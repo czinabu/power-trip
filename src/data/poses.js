@@ -33,25 +33,25 @@ export const FOOTWORK = {
                walk: { base: 0.6, amp: 0.82, lift: 0.95, crouch: 0.65 } },   // coiled, on the balls of the feet (guard walk: light and springy, up on the toes, ready to leap)
   niman:     { crouch: -0.1,  splay: 0.26, lead: 0.28, lean: 0.02, width: 1.1,
                walk: { base: 0.75, amp: 0.72, lift: 0.7, crouch: 0.7 } },   // balanced and easy, ready to move or cast (guard walk: easy and balanced, nothing wasted)
-  djemso:    { crouch: -0.17, splay: 0.52, lead: 0.08, lean: 0.12, width: 1.3,
+  djemso:    { crouch: -0.1, splay: 0.36, lead: 0.08, lean: 0.05, width: 1.3,
                walk: { base: 0.85, amp: 0.66, lift: 0.55, crouch: 0.85 } },   // wide, rooted, square to the foe (guard walk: rooted and heavy: short, flat-footed steps that keep the wide base)
-  shien:     { crouch: -0.22, splay: 0.42, lead: 0.3,  lean: 0.14, width: 1.2,
+  shien:     { crouch: -0.14, splay: 0.32, lead: 0.3,  lean: 0.07, width: 1.2,
                walk: { base: 0.8, amp: 0.68, lift: 0.6, crouch: 0.8 } },   // low and coiled, weight forward over the lead foot (guard walk: low and coiled, the weight carried over the lead foot)
-  juyo:      { crouch: -0.26, splay: 0.3,  lead: 0.44, lean: 0.2,  width: 1.15,
+  juyo:      { crouch: -0.18, splay: 0.26,  lead: 0.44, lean: 0.12,  width: 1.15,
                walk: { base: 0.7, amp: 0.74, lift: 0.6, crouch: 0.8 } },   // pitched forward and low, a predator about to spring (guard walk: a predator's stalk: low, quick and quiet)
-  vaapad:    { crouch: -0.18, splay: 0.38, lead: 0.3,  lean: 0.08, width: 1.2,
+  vaapad:    { crouch: -0.1, splay: 0.28, lead: 0.3,  lean: 0.03, width: 1.2,
                walk: { base: 0.85, amp: 0.62, lift: 0.55, crouch: 0.9 } },   // Mace Windu's: upright, balanced, utterly still (guard walk: Mace Windu's: upright, deliberate, every step placed)
-  staff:     { crouch: -0.2,  splay: 0.6,  lead: 0.3,  lean: 0.06, width: 1.3,
+  staff:     { crouch: -0.12,  splay: 0.42,  lead: 0.3,  lean: 0.03, width: 1.3,
                walk: { base: 0.8, amp: 0.66, lift: 0.6, crouch: 0.8 } },   // the saber staff: wide and planted, the off foot a step ahead (guard walk: wide and planted, the staff's reach kept between him and the foe)
-  jarkai:    { crouch: -0.3,  splay: 0.44, lead: 0.4,  lean: 0.12, width: 1.2,    // Jar'Kai, both regular: knees well bent, the left foot a long step ahead, one blade high and one low
+  jarkai:    { crouch: -0.18,  splay: 0.34, lead: 0.4,  lean: 0.06, width: 1.2,    // Jar'Kai, both regular: knees well bent, the left foot a long step ahead, one blade high and one low
                walk: { base: 0.8, amp: 0.66, lift: 0.6, crouch: 0.55 } },
-  jarkaiRev: { crouch: -0.28, splay: 0.5,  lead: 0.24, lean: 0.14, width: 1.25,   // Jar'Kai, both reverse (Ahsoka, Maul): wide, low and nearly square, coiled over the balls of the feet
+  jarkaiRev: { crouch: -0.18, splay: 0.38,  lead: 0.24, lean: 0.07, width: 1.25,   // Jar'Kai, both reverse (Ahsoka, Maul): wide, low and nearly square, coiled over the balls of the feet
                walk: { base: 0.8, amp: 0.66, lift: 0.65, crouch: 0.55 } },
-  jarkaiMix: { crouch: -0.3,  splay: 0.62, lead: -0.14, lean: 0.16, width: 1.45, roll: -0.08, shift: -0.36, sit: 0.08,   // Jar'Kai, mixed grip (Ahsoka): a wide low lunge onto the bent right knee, the left leg stretched out after it, the left shoulder leading
+  jarkaiMix: { crouch: -0.2,  splay: 0.48, lead: -0.14, lean: 0.16, width: 1.45, roll: -0.08, shift: -0.36, sit: 0.08,   // Jar'Kai, mixed grip (Ahsoka): a wide low lunge onto the bent right knee, the left leg stretched out after it, the left shoulder leading
                walk: { base: 0.5, amp: 0.64, lift: 0.6, crouch: 0.6, shift: 0.15 } },
-  darksaber: { crouch: -0.2,  splay: 0.46, lead: 0.2,  lean: 0.18, width: 1.25,
+  darksaber: { crouch: -0.12,  splay: 0.34, lead: 0.2,  lean: 0.1, width: 1.25,
                walk: { base: 0.75, amp: 0.7, lift: 0.6, crouch: 0.8 } },   // braced against a blade that pulls (guard walk: braced behind the heavy blade, short steps)
-  forceReady:{ crouch: -0.3,  splay: 0.66, lead: 0.04, lean: 0.1,  width: 1.35,
+  forceReady:{ crouch: -0.16,  splay: 0.42, lead: 0.04, lean: 0.1,  width: 1.35,
                walk: { base: 0.7, amp: 0.7, lift: 0.6, crouch: 0.6 } },   // the holstered Jedi: feet set wide, knees bent, a low Force-ready guard (guard walk: palms up, a low wide shuffle)
   brawler:   { crouch: -0.15, splay: 0.24, lead: 0.36, lean: 0.12, width: 1.1,
                walk: { base: 0.8, amp: 0.72, lift: 0.6, crouch: 0.8 } },   // the holstered Mando: knees bent, left foot leading (guard walk: a boxer's step: the lead foot first, the rear one following)
@@ -130,7 +130,7 @@ export const SABER_GUARDS = {
     // in one hand held out low in front of the weapon hip with the blade slanting down and forward at the foe's legs,
     // ready to rip upward; the off hand raised and clawed beside the head
     juyo: {
-      ready: { hand: [0.3, -0.1, 0.38], blade: [0.1, -0.35, 0.93], twist: 0.22, torso: 0.08, lean: 0.18, pole: [0.8, -0.4, -0.4],
+      ready: { hand: [0.3, -0.1, 0.38], blade: [0.1, -0.35, 0.93], twist: 0.22, torso: 0.08, lean: 0.1, pole: [0.8, -0.4, -0.4],
                off: { hand: [-0.42, 0.3, 0.32], pole: [-0.6, -0.6, -0.3] } },
       // a hard two-handed bar thrown high across the front; it meets the blow and is already coming back
       block: { hand: [0.02, 0.36, 0.4], blade: [-0.9, 0.42, 0.1], two: true, twist: 0.08, lean: 0.14, pole: [0.6, -0.8, 0],
@@ -146,7 +146,7 @@ export const SABER_GUARDS = {
     // FORM V DJEM SO — Anakin against Dooku (Revenge of the Sith) and Luke on Bespin (The Empire Strikes Back): both hands
     // on the hilt up by the weapon shoulder, beside the ear, the blade cocked up and back, ready to hammer down
     djemso: {
-      ready: { hand: [0.16, 0.3, 0.2], blade: [0.2, 0.8, -0.56], two: true, twist: 0.2, torso: 0.05, pole: [0.7, -0.6, -0.2] },
+      ready: { hand: [0.16, 0.2, 0.22], blade: [0.2, 0.8, -0.56], two: true, twist: 0.2, torso: 0.05, pole: [0.8, -0.55, -0.2] },
       // Vader's wall: blade near level across the face, two hands, leaning into the hit (hilt central so both hands reach)
       block: { hand: [0.0, 0.34, 0.4], blade: [-0.95, 0.3, 0.05], two: true, twist: 0.05, lean: 0.24, pole: [0.6, -0.8, 0] },
     },
@@ -216,14 +216,14 @@ export const SABER_GUARDS = {
     // Kylo Ren's trailing guard: saber arm hanging long and low out at the weapon side, blade raked down and back so
     // the tip drags near the floor behind him; hunched forward, off hand raised out ahead, clawed
     djemso: {
-      ready: { hand: [0.4, -0.24, 0.12], blade: [0.62, -0.45, -0.64], twist: -0.18, lean: 0.14, pole: [0.5, -0.3, -0.8],
+      ready: { hand: [0.4, -0.24, 0.12], blade: [0.62, -0.45, -0.64], twist: -0.18, lean: 0.07, pole: [0.5, -0.3, -0.8],
                off: { hand: [-0.55, 0.15, 0.4], pole: [-0.7, -0.5, -0.3] } },
       block: { hand: [0.16, 0.26, 0.42], blade: [0.08, -1, 0.18], two: true, twist: 0, lean: 0.22, pole: [0.9, -0.1, -0.3] },
     },
     // SHIEN: Kylo Ren's trailing guard (the old reverse-grip Djem So stance): saber arm hanging long and low out at the
     // weapon side, blade raked down and back, hunched forward, off hand raised out ahead, clawed
     shien: {
-      ready: { hand: [0.4, -0.24, 0.12], blade: [0.62, -0.45, -0.64], twist: -0.18, lean: 0.14, pole: [0.5, -0.3, -0.8],
+      ready: { hand: [0.4, -0.24, 0.12], blade: [0.62, -0.45, -0.64], twist: -0.18, lean: 0.07, pole: [0.5, -0.3, -0.8],
                off: { hand: [-0.55, 0.15, 0.4], pole: [-0.7, -0.5, -0.3] } },
       // the forearm up across the body, blade hanging down in front: a wall the bolts glance off back down the line
       block: { hand: [0.1, 0.24, 0.42], blade: [0.3, -0.94, 0.14], twist: 0.05, lean: 0.08, pole: [0.9, -0.2, -0.3],

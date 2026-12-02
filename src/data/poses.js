@@ -29,9 +29,9 @@ export const FOOTWORK = {
                walk: { base: 1.0, amp: 0.56, lift: 0.45, crouch: 0.95 } },   // a fencer's line: feet narrow and close, upright (guard walk: a fencer's advance and retreat: short, gliding, the lead foot always ahead)
   soresu:    { crouch: -0.14, splay: 0.38, lead: 0.48, lean: 0.0,  width: 1.2,
                walk: { base: 0.9, amp: 0.58, lift: 0.5, crouch: 0.8 } },   // Obi-Wan's wide, low, side-on stance, upright over it (guard walk: Obi-Wan's: a low side-on shuffle that never gives up the stance)
-  ataru:     { crouch: -0.24, splay: 0.12, lead: 0.42, lean: 0.16, width: 0.86,
+  ataru:     { crouch: -0.16, splay: 0.14, lead: 0.4,  lean: 0.08, width: 0.86,
                walk: { base: 0.6, amp: 0.82, lift: 0.95, crouch: 0.65 } },   // coiled, on the balls of the feet (guard walk: light and springy, up on the toes, ready to leap)
-  niman:     { crouch: -0.17, splay: 0.34, lead: 0.28, lean: 0.06, width: 1.15,
+  niman:     { crouch: -0.1,  splay: 0.26, lead: 0.28, lean: 0.02, width: 1.1,
                walk: { base: 0.75, amp: 0.72, lift: 0.7, crouch: 0.7 } },   // balanced and easy, ready to move or cast (guard walk: easy and balanced, nothing wasted)
   djemso:    { crouch: -0.17, splay: 0.52, lead: 0.08, lean: 0.12, width: 1.3,
                walk: { base: 0.85, amp: 0.66, lift: 0.55, crouch: 0.85 } },   // wide, rooted, square to the foe (guard walk: rooted and heavy: short, flat-footed steps that keep the wide base)
@@ -70,7 +70,7 @@ export const SABER_GUARDS = {
     // side turned back, both hands on the hilt at the weapon side of the belly, the blade angled up across the body at
     // the foe's eyes; coiled to spring. (The hilt sat too low for the off hand to reach it: it now closes on the pommel.)
     ataru: {
-      ready: { hand: [0.06, 0.02, 0.3], blade: [-0.3, 0.72, 0.62], two: true, twist: -0.38, torso: -0.1, pole: [0.6, -0.7, -0.3] },
+      ready: { hand: [0.1, -0.1, 0.32], blade: [-0.3, 0.72, 0.62], two: true, twist: -0.34, torso: -0.1, pole: [0.85, -0.5, -0.2] },   // (the fists by the weapon hip, elbows off the ribs)
       // a quick two-handed high cover: blade flat over the brow, both fists up before the forehead (hilt central so
       // the off hand reaches the pommel). Ataru lets go only in the air (SWING_STYLE.ataru hands, data/agility.js)
       block: { hand: [0.04, 0.5, 0.36], blade: [-0.92, 0.28, 0.25], two: true, twist: -0.12, lean: 0.02, pole: [0.7, -0.4, -0.3],
@@ -119,7 +119,7 @@ export const SABER_GUARDS = {
     // FORM VI NIMAN — the Clone Wars general's guard: easy and balanced, saber in one hand at the middle, tip up at the
     // foe, the off hand open and forward so a Push or a Pull is one gesture away
     niman: {
-      ready: { hand: [0.24, 0.0, 0.32], blade: [-0.28, 0.72, 0.62], twist: 0.18, torso: 0.06, lean: 0.05, pole: [0.7, -0.6, -0.3], palm: 1,
+      ready: { hand: [0.24, -0.08, 0.34], blade: [-0.28, 0.72, 0.62], twist: 0.18, torso: 0.06, lean: 0.02, pole: [0.8, -0.55, -0.25], palm: 1,
                off: { hand: [-0.36, 0.18, 0.44], pole: [-0.5, -0.85, 0.15] },
                offMove: { hand: [-0.3, -0.1, 0.34], pole: OFF_POLE } },
       // the blade up before the chest in both hands: Niman's stable two-handed guard (the idle keeps the Force hand open)

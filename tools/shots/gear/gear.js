@@ -52,7 +52,25 @@ if (set === 'hilts'){
     put(sab.group, `${body} · ${EMITTER_IDS[i]} · ${POMMEL_IDS[i]}`);
   });
 }
-const cols = set === 'sidearms' ? 3 : set === 'hilts' ? 1 : 2;
+if (set === 'packs'){
+  // the Mando's gadgets on him: each jetpack (the winged and heavy forge packs too) and both vambrace gadgets, seen from
+  // behind over his left shoulder; only his upper half is framed
+  const { buildHeroModel } = await import('../../../src/player/model/index.js');
+  const { resolveLook } = await import('../../../src/player/model/appearance.js');
+  for (const [jetpack, vambrace] of [['standard', 'whistler'], ['boba', 'flame'], ['winged', 'whistler'], ['heavy', 'flame']]){
+    const target = { cloth: [] }, look = resolveLook({ mando: { parts: { jetpack, vambrace } } });
+    const vis = buildHeroModel(target, look);
+    for (const m of target.mandoParts || []) m.visible = true;
+    for (const m of [...(target.trooperParts || []), ...(target.headBare || [])]) m.visible = false;
+    if (target.rig.skirt) target.rig.skirt.visible = false;
+    vis.traverse(o => { if (o.userData && o.userData.weapon) o.visible = false; });
+    strip(vis);
+    const g = new THREE.Group(); g.add(vis); g.rotation.y = Math.PI + 0.6 + turn;
+    vis.traverse(o => { if (o.isMesh) o.frustumCulled = false; });
+    put(g, `${jetpack} · ${vambrace}`);
+  }
+}
+const cols = set === 'packs' ? 4 : set === 'sidearms' ? 3 : set === 'hilts' ? 1 : 2;
 const wMax = Math.max(...items.map(({ g }) => seen(g).getSize(new THREE.Vector3()).x)), hMax = Math.max(...items.map(({ g }) => seen(g).getSize(new THREE.Vector3()).y));
 const gapX = wMax + 0.15, gapY = hMax + (set === 'hilts' ? 0.06 : 0.12);
 items.forEach(({ g }, i) => {
@@ -62,6 +80,7 @@ items.forEach(({ g }, i) => {
 });
 const all = new THREE.Box3(); for (const { g } of items) all.union(seen(g));
 const ctr = all.getCenter(new THREE.Vector3()), size = all.getSize(new THREE.Vector3());
+if (set === 'packs'){ ctr.y = all.max.y - size.y * 0.27; size.y *= 0.5; }   // (the upper half)
 const aspect = innerWidth / innerHeight;
 camera.fov = 20; camera.aspect = aspect; camera.near = 0.05; camera.updateProjectionMatrix();
 const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));

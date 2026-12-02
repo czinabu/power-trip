@@ -1,13 +1,13 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // GEAR BENCH SHOTS (testing only): shoots tools/shots/gear (the heroes' weapons side on), Blender gear and procedural:
-//   npx vite --port 5181 &   node tools/shots/gear.mjs <out-dir> [set ...]     (sets: sidearms longguns sabers hilts)
+//   npx vite --port 5181 &   node tools/shots/gear.mjs <out-dir> [set ...]     (sets: sidearms longguns sabers hilts packs)
 //   QS='&turn=0.6' adds to each page's query; ONLY=blender or ONLY=before shoots one side; DPR=2 for sharper shots
 import { chromium } from 'playwright';
 import { mkdirSync } from 'fs';
 import path from 'path';
 
 const out = path.resolve(process.argv[2] || 'shots/gear');
-const sets = process.argv.slice(3).length ? process.argv.slice(3) : ['sidearms', 'longguns', 'sabers', 'hilts'];
+const sets = process.argv.slice(3).length ? process.argv.slice(3) : ['sidearms', 'longguns', 'sabers', 'hilts', 'packs'];
 const URL = process.env.URL || 'http://localhost:5181', QS = process.env.QS || '';
 mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({ ...(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {}), args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });

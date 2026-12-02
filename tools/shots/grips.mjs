@@ -30,7 +30,7 @@ await page.addInitScript(() => {
   Element.prototype.requestPointerLock = function(){ return Promise.reject(new DOMException('shots', 'NotSupportedError')); };
 });
 page.on('pageerror', e => console.log('page error', e.message));
-await page.goto(pathToFileURL(process.env.DIST || path.join(root, 'dist/index.html')).href);
+await page.goto(pathToFileURL(process.env.DIST || path.join(root, 'dist/index.html')).href + (process.env.QS ? '?' + process.env.QS : ''));
 const run = ms => page.waitForTimeout(ms);
 await page.waitForFunction(() => window.GAME && window.GAME.G && document.getElementById('hero-jedi'), null, { timeout: 60000 });
 await page.evaluate(() => { document.getElementById('hero-jedi').click(); document.getElementById('mode-sandbox').click(); });

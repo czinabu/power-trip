@@ -42,7 +42,7 @@ const hero = which => {
   return g;
 };
 
-if (row === 'heroes') for (const h of ['jedi', 'mando', 'trooper']) put(hero(h), h);
+if (row === 'heroes') for (const h of ['jedi', 'mando', 'trooper']) if (!q.get('only') || q.get('only') === h) put(hero(h), h);
 if (row === 'foes') for (const [k, t] of Object.entries(ENEMY_TYPES)) { try { put(buildEnemyMesh(t, { seed: 3, wear: 0.1 }), k); } catch (e) { console.log('foe ' + k + ': ' + e.message); } }
 if (row === 'bosses') for (const k of ['sith', 'mando']) { try { const b = buildBoss(k); put(b.group || b, k); } catch (e) { console.log('boss ' + k + ': ' + e.message); } }
 if (row === 'allies'){
@@ -53,7 +53,7 @@ if (row === 'allies'){
 if (row === 'civ') for (const kind of Object.keys(CIV_LOOKS)) { try { put(buildCivilian(kind, 1), kind); } catch (e) { console.log('civ ' + kind + ': ' + e.message); } }
 
 const gap = row === 'bosses' ? 3.2 : row === 'heroes' ? 1.3 : 1.5;
-items.forEach(({ g }, i) => { g.position.set((i - (items.length - 1) / 2) * gap, 0, 0); g.rotation.y = side ? Math.PI / 2 : 0; });
+items.forEach(({ g }, i) => { g.position.set((i - (items.length - 1) / 2) * gap, 0, 0); g.rotation.y = side ? Math.PI / 2 : +(q.get('turn') || 0); });
 scene.traverse(o => { if (o.isMesh) o.castShadow = true; });
 const half = (items.length - 1) / 2 * gap + 0.7;
 const aspect = innerWidth / innerHeight;
@@ -61,6 +61,8 @@ camera.fov = 30; camera.aspect = aspect; camera.updateProjectionMatrix();
 const H = row === 'bosses' ? 4.4 : 3.0, t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
 const dist = Math.max(half / (t * aspect), (H / 2) / t) * 1.05;
 camera.position.set(0, H * 0.5, dist); camera.lookAt(0, H * 0.47, 0);
+// &focus=upper: closer on the heads and shoulders (model detail shots)
+if (q.get('focus') === 'upper'){ camera.position.set(0, 2.45, 2.1); camera.lookAt(0, 2.3, 0); }
 // labels under each body
 const labels = document.createElement('div'); labels.style.cssText = 'position:fixed;inset:0;pointer-events:none;font:600 13px system-ui;color:#cfd6e2;letter-spacing:.08em';
 document.body.appendChild(labels);

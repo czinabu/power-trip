@@ -15,6 +15,7 @@ import { makeCloth } from './cloth.js';
 import { KEEL } from './shapes.js';
 import { mountLoadout, WEAPON_MODELS } from './weapons.js';
 import { heroWear } from './wear.js';
+import { refined, CAPTURE } from './refine.js';
 
 /* THE HEROES' FRAME, under every look's build (appearance.js): the outfits were drawn with arms as thick as legs and a
    chest as wide and deep as a barrel, so the figure read as one block. arms and legs thin the limbs (the arms the more),
@@ -73,7 +74,7 @@ function dress(R, S, hero, PARTS, player){
     style: S,
     parts: hero.parts,   // every slot's pick, so one slot can fit around another (hair tucked under a raised hood)
     mat: (key, over) => S.mat(key, over),
-    add(geo, mat, parent, p, r, o){ const m = S.add(geo, mat, parent, p, r, o); shape(m, parent); parts.push(m); return m; },
+    add(geo, mat, parent, p, r, o){ const m = S.add(refined(geo, mat), mat, parent, p, r, o); shape(m, parent); parts.push(m); return m; },
     group(parent, p = [0,0,0], r = [0,0,0]){ const g = new THREE.Group(); g.position.set(...p); g.rotation.set(...r); parent.add(g); parts.push(g); return g; },
     /* a skinned chain over `bones` (see skin.js): rings [{t, w, d, z?}] along it, bending at the distances `at`.
        dir -1 runs down a limb, +1 up the spine. The build knobs are baked per vertex, by how much each bone carries it.
@@ -81,11 +82,12 @@ function dress(R, S, hero, PARTS, player){
        warp(v) reshapes each rest-pose vertex (a THREE.Vector3 in the first bone's frame) before it is weighted. */
     skin(mat, rings, { bones, at, blend = 0.06, profile = KEEL, dir = -1, outline, open, warp }){
       rings = rings.map(r => r.p ? { ...r, p: rounded(r.p) } : r);
-      const geo = chainGeo(rings, at, blend, rounded(profile), dir, open ? { capTop: false, capBottom: false } : undefined);
+      let geo = chainGeo(rings, at, blend, rounded(profile), dir, open ? { capTop: false, capBottom: false } : undefined);
       if (warp){
         const p = geo.attributes.position, v = new THREE.Vector3();
         for (let i = 0; i < p.count; i++){ warp(v.fromBufferAttribute(p, i)); p.setXYZ(i, v.x, v.y, v.z); }
       }
+      geo = refined(geo, mat, true);   // Blender's refined twin, if it has one (model/refine.js): taken before the build knobs, so any body shape fits it
       const fit = bones.map(b => limbJoints.has(b) ? [limb(b), limb(b)] : (b === R.chest || b === R.torso) ? [wide(b), HERO_FRAME.depth] : [1, 1]);
       const weigh = (x, y) => chainWeights(dir * y, at, blend);
       const p = geo.attributes.position;
@@ -118,6 +120,7 @@ function dress(R, S, hero, PARTS, player){
     const pick = hero.parts[slot];
     const fn = variants[pick] || Object.values(variants)[0];
     if (!variants[pick]) console.warn(`look: no ${slot} variant "${pick}", using the first one`);
+    if (CAPTURE.on) CAPTURE.slot = (PARTS === JEDI_PARTS ? 'jedi' : PARTS === MANDO_PARTS ? 'mando' : 'trooper') + '/' + slot + '/' + pick;
     fn(HR, k, player);
   }
   return { parts };

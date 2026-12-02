@@ -13,6 +13,7 @@
     "desktop": "node desktop/build.mjs run",
     "desktop:exe": "node desktop/build.mjs exe",
     "desktop:prepare": "node desktop/build.mjs prepare",
+    "blender:capture": "node tools/blender/capture.mjs",
     "smoke": "node tools/smoke/smoke.mjs",
     "smoke:coop": "node tools/smoke/coop.mjs",
     "smoke:trooper": "node tools/smoke/trooper.mjs",

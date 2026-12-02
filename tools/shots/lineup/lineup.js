@@ -16,7 +16,9 @@ const { renderer, camera, composer, renderPass, aoPass, hemi, sun, rim } = RND;
 const scene = new THREE.Scene();
 for (const l of [hemi, sun, rim]) if (l){ scene.add(l); if (l.target) scene.add(l.target); }
 renderPass.scene = scene; if (aoPass) aoPass.scene = scene;
-const { buildHeroModel } = await import('../../../src/player/model/index.js');
+const { buildHeroModel, HERO_FRAME } = await import('../../../src/player/model/index.js');
+// &frame=<json>: try other hero proportions (model/index.js HERO_FRAME), e.g. {"waist":0.8}
+try { Object.assign(HERO_FRAME, JSON.parse(new URLSearchParams(location.search).get('frame') || '{}')); } catch(e){}
 const { buildEnemyMesh } = await import('../../../src/enemies/mesh.js');
 const { buildBoss } = await import('../../../src/boss/mesh.js');
 const { buildCivilian, CIV_LOOKS } = await import('../../../src/enemies/civilian.js');

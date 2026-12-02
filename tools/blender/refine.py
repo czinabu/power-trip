@@ -70,6 +70,72 @@ def jedi_skull(ob, lo, hi):
         z -= -0.004 * bump(0.22, 0.1, y) * smooth(0.04, 0.1, -z)
         v.co = B(x, y, z)
 
+
+# ---- ANATOMY: limbs and torsos reshaped like a body (ANAT=<strength>, 0 off, 1 the default) ----
+# Profiles along the limb, t in metres from its first joint (arm: shoulder 0, elbow 0.34, wrist 0.64; leg: hip 0,
+# knee 0.49, ankle 0.94; torso: hips 0, waist 0.13, chest 0.43). wx scales the width, zf the front, zb the back.
+ANAT = float(os.environ.get('ANAT', '1'))
+PROF = {
+  'arm':   {'t':  [-0.06, 0.0, 0.08, 0.17, 0.27, 0.34, 0.40, 0.46, 0.56, 0.64],
+            'wx': [1.0, 1.1, 1.06, 1.0, 0.93, 0.84, 1.0, 1.05, 0.86, 0.78],
+            'zf': [1.0, 1.0, 1.0, 1.14, 1.02, 0.86, 1.02, 1.05, 0.86, 0.7],
+            'zb': [1.0, 1.06, 1.14, 1.08, 0.96, 0.95, 1.0, 1.02, 0.86, 0.7]},
+  'leg':   {'t':  [-0.06, 0.05, 0.2, 0.36, 0.45, 0.5, 0.56, 0.64, 0.74, 0.86, 0.94],
+            'wx': [1.0, 1.05, 1.03, 0.9, 0.82, 0.86, 0.94, 1.06, 0.92, 0.74, 0.78],
+            'zf': [1.0, 1.06, 1.12, 1.0, 0.9, 1.02, 0.92, 0.9, 0.86, 0.8, 0.85],
+            'zb': [1.06, 1.04, 1.0, 0.94, 0.86, 0.86, 1.14, 1.28, 1.02, 0.78, 0.85]},
+  'torso': {'t':  [-0.12, -0.04, 0.08, 0.2, 0.32, 0.45, 0.56, 0.66, 0.76, 0.85],
+            'wx': [0.98, 1.0, 0.94, 0.88, 0.94, 1.04, 1.07, 1.04, 0.95, 0.9],
+            'zf': [1.0, 1.0, 0.97, 0.94, 0.98, 1.04, 1.07, 1.0, 0.95, 0.95],
+            'zb': [1.06, 1.12, 1.0, 0.94, 0.98, 1.03, 1.06, 1.05, 1.0, 1.0]},
+}
+def lerp_prof(P, key, t):
+    ts, vs = P['t'], P[key]
+    if t <= ts[0]: return vs[0]
+    for i in range(len(ts) - 1):
+        if t <= ts[i + 1]:
+            u = (t - ts[i]) / (ts[i + 1] - ts[i]); u = u * u * (3 - 2 * u)
+            return vs[i] + (vs[i + 1] - vs[i]) * u
+    return vs[-1]
+# part key -> (profile, how t is read: 'down' t = off - y, 'up' t = y + off, strength, roundness)
+ANATOMY = {
+  'p386_1g3ky2h4vcl5x':  ('arm', 'down', 0.0, 1.0, 0.7),    # the flight suit's sleeves (Mando, trooper)
+  'p394_1752karjf0g9x':  ('leg', 'down', 0.0, 1.0, 0.7),    # the flight suit's legs
+  'p738_12qn5zfp1dlm7':  ('torso', 'up', 0.0, 1.0, 0.25),   # the flight suit's body
+  'p386_jcgs7p12jh0as':  ('arm', 'down', 0.0, 0.5, 0.4),    # the Jedi's sleeves (loose cloth: half)
+  'p386_12t393w1urhpeq': ('arm', 'down', 0.0, 0.5, 0.4),
+  'p254_1yuqjcy1yr3gow': ('leg', 'down', 0.0, 0.8, 0.6),    # the Jedi's trousers
+  'p1260_1dkxvgf71zgso': ('arm', 'down', 0.0, 0.6, 0.3),    # the outer robe's sleeves
+  'p482_1x3k0z6ifccnp':  ('torso', 'up', 0.0, 0.7, 0.2),    # the Jedi's tunic
+  'p130_k0wwagfjoy3f':   ('leg', 'down', 0.07, 1.0, 0.6),   # trooper thigh shell
+  'p130_ihpx8a1wb2xtp':  ('leg', 'down', 0.565, 1.0, 0.6),  # trooper greave
+  'p98_vil215vqypuu':    ('arm', 'down', 0.095, 1.0, 0.6),  # trooper bicep shell
+  'p98_18xizxj9hrteb':   ('arm', 'down', 0.385, 1.0, 0.6),  # trooper bracer
+  'p44_174lenl1e1gp1q':  ('leg', 'down', 0.57, 0.8, 0.5),   # Mando greave
+  'p44_1ktxzn810c04xx':  ('arm', 'down', 0.38, 0.8, 0.5),   # Mando bracer
+}
+def anatomy(ob, spec):
+    prof, way, off, k, rnd = spec
+    P = PROF[prof]; k *= ANAT; rnd = min(1.0, rnd * ANAT)
+    vs = ob.data.vertices
+    pts = [T(v.co) for v in vs]
+    # each ring's half extents (rings share a height), to round a squared section toward an ellipse
+    rings = {}
+    for (x, y, z) in pts:
+        r = rings.setdefault(round(y, 4), [1e-6, 1e-6, 0.0, 0.0])
+        r[0] = max(r[0], abs(x)); r[1] = max(r[1], abs(z))
+    for v, (x, y, z) in zip(vs, pts):
+        t = off - y if way == 'down' else y + off
+        if rnd > 0:
+            a, b = rings[round(y, 4)][:2]
+            e = math.sqrt((x / a) ** 2 + (z / b) ** 2)
+            if e > 1e-6:
+                f = 1 + rnd * (1 / e - 1) * 0.6 * min(1.0, e)   # toward the ellipse through the ring's extents
+                x *= f; z *= f
+        x *= 1 + k * (lerp_prof(P, 'wx', t) - 1)
+        z *= 1 + k * (lerp_prof(P, 'zf' if z > 0 else 'zb', t) - 1)
+        v.co = B(x, y, z)
+
 # (by slot and material, and the shell's vertex count, so only the shell itself is sculpted, not the parts on it)
 SCULPT = {'mando/helmet:beskar': (282, mando_bucket), 'trooper/helmet:plate': (362, trooper_shell), 'jedi/head:skin': (282, jedi_skull)}
 
@@ -136,6 +202,7 @@ for part in parts:
     bpy.data.objects.remove(keep)
     sculpt = SCULPT.get('/'.join((part.get('slot') or '//').split('/')[:2]) + ':' + part['mat'])
     if sculpt and sculpt[0] == len(part['p']) // 3: sculpt[1](ob, lo, hi); stats['sculpted'] += 1
+    if part['key'] in ANATOMY and ANAT > 0: anatomy(ob, ANATOMY[part['key']]); stats['anatomy'] = stats.get('anatomy', 0) + 1
     stats['refined'] += 1
     stats['tris_out'] += sum(len(pl.vertices) - 2 for pl in ob.data.polygons)
 

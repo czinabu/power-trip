@@ -1,0 +1,17 @@
+# POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
+# THE GEAR PASS: models every hero weapon and gadget and writes src/player/model/gear.glb (see README.md).
+#   blender -b -P tools/blender/gear/build.py      (or the bpy module: v/bin/python tools/blender/gear/build.py)
+import sys, os
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
+import kit, pistols, rifles, hilts, sabers, gadgets
+OUT = os.environ.get('GEAR_OUT') or os.path.join(HERE, '..', '..', '..', 'src', 'player', 'model', 'gear.glb')
+ONLY = os.environ.get('GEAR_ONLY', '')
+
+kit.reset()
+for fn in [*pistols.ALL, *rifles.ALL, *hilts.ALL, *sabers.ALL, *gadgets.ALL]:
+    if ONLY and ONLY not in fn.__name__: continue
+    fn()
+obs = kit.finish()
+for o in obs: print(f'  {o.name}: {len(o.data.polygons)} tris')
+tris = kit.export(os.path.abspath(OUT))
+print(f'gear.glb: {len(obs)} meshes, {tris} tris, {os.path.getsize(OUT) // 1024} KB')

@@ -1,7 +1,7 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // GUN STANCE STILLS (testing only): a gunner per weapon, whole body, front and side, one still per phase:
 //   npm run build && node tools/shots/guns.mjs <out-dir> <mando|trooper> [weapons] [phases]
-//   weapons: comma list (mando: single,dual,carbine,repeater,disruptor,fists; trooper: rifle,pistols,launcher)
+//   weapons: comma list ('-' keeps what he holds: the Jedi's lit saber) (mando: single,dual,carbine,repeater,disruptor,fists; trooper: rifle,pistols,launcher)
 //   phases: idle (the rest), aim (the sights up), fire (aimed and firing), guard (RMB held). QS=body=new films the
 //   new body, POS=x,y,z where he stands (the trooper's hub wants 0,0,4), VIEWS=front,side,back, DIST=<an index.html>
 import { chromium } from 'playwright';
@@ -41,6 +41,7 @@ await page.evaluate(() => { for (const e of GAME.enemies) e.hp = 0; GAME.G.unloc
 await run(1000);
 await page.evaluate(() => window.__freeze());
 const STEP = 1000 / 30;
+const FILM = +(process.env.FILM || 0);   // FILM=<frames>: a clip (every third frame kept) instead of one still
 const POS = (process.env.POS || '0,0,-6').split(',').map(Number);
 async function frame(file, view){
   await page.evaluate(ms => window.__step(ms), STEP);
@@ -62,12 +63,14 @@ async function frame(file, view){
   if (file) writeFileSync(file, Buffer.from(img.split(',')[1], 'base64'));
 }
 for (const w of WEAP){
-  const got = await page.evaluate(w => { GAME.switchWeapon(w); return GAME.player.weapon; }, w);
+  const got = w === '-' ? w : await page.evaluate(w => { GAME.switchWeapon(w); return GAME.player.weapon; }, w);
   if (got !== w){ console.log('no weapon', w, 'got', got); continue; }
   for (const ph of PH) for (const v of VIEWS){
     await page.evaluate(pos => { const p = GAME.player; p.group.position.set(...pos); p.vel.set(0, 0, 0); p.moveVel.set(0, 0, 0); GAME.G.yaw = 0; p.blockHeld = false; }, POS);
     for (let i = 0; i < 70; i++){ await page.evaluate(ph => { const p = GAME.player; if (ph === 'guard') p.blockHeld = true; if (ph === 'aim') p.aiming = 1; if (ph === 'fire'){ p.aiming = 1; p.firing = true; } }, ph); await frame(null, v); }
-    await frame(path.join(out, `${hero}-${w}-${ph}-${v}.jpg`), v);
+    if (FILM){ const dir = path.join(out, `${hero}-${w}-${ph}-${v}`); mkdirSync(dir, { recursive: true });
+      for (let i = 0; i < FILM; i++) await frame(i % 3 ? null : path.join(dir, String(i / 3).padStart(3, '0') + '.jpg'), v); }
+    else await frame(path.join(out, `${hero}-${w}-${ph}-${v}.jpg`), v);
     await page.evaluate(() => { GAME.player.blockHeld = false; GAME.player.aiming = 0; GAME.player.firing = false; });
   }
 }

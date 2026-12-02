@@ -99,6 +99,14 @@ export function footingLegs(dt, R, vis, still, splay){
     _v.applyMatrix4(_inv);
     const side = i === 0 ? -1 : 1;
     const hipY = R.hips.position.y - 0.06;
+    // the standing weight shift (player/animation.js IDLE_SHIFT) carries the hips over the planted feet: the foot taken
+    // into the shifted, tipped hips' frame, so the legs take it up and the feet stay where they are
+    const ws = player._idleShift;
+    if (ws){
+      _v.x -= ws.x;
+      const c = Math.cos(-ws.roll), sn = Math.sin(-ws.roll), x = _v.x, y = _v.y - R.hips.position.y;
+      _v.x = x * c - y * sn; _v.y = R.hips.position.y + x * sn + y * c;
+    }
     const out = solveLeg(_v.z, _v.y - hipY, _v.x - DIM.hipX * side, toe - vis.rotation.x);
     // a locked foot keeps its heading in the world: it turns at the ankle instead of spinning with the body
     const tw = Math.atan2(Math.sin(f.yaw - yaw), Math.cos(f.yaw - yaw));

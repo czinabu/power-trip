@@ -215,6 +215,7 @@ function coverCrouch(){
   const k = 1 - Math.min(1, v.peek * 1.25);
   return v.low ? clamp(DIM.hipY - Math.max(0.42, v.top - 0.55), 0.2, 0.55) * k : 0.12 * k;
 }
+const IDLE_SHIFT = { x: 0.032, roll: 0.045 };   // the standing weight shift: how far the hips drift (m) and tip (rad)
 function animateLegsAndTorso(dt, dr, R, planted, POSE){
   const vis = player.vis;
   /* ================= rig animation ================= */
@@ -282,10 +283,16 @@ function animateLegsAndTorso(dt, dr, R, planted, POSE){
   // (stepping out of it, a guard walk carries only `walk.shift` of that lean, or the far leg would buckle under it)
   const offC = planted ? lerp(1, WK && WK.shift != null ? WK.shift : 1, gw * GS.w) : 0;
   const fwX = (POSE.shift || 0) * offC, fwZ = -(POSE.sit || 0) * offC;
-  R.hips.position.x = dr(R.hips.position.x, (B ? B.sway * bw * calm : 0) + (SH ? SH.x : 0) + fwX, 20);
+  // STANDING STILL the weight drifts slowly from foot to foot (never quite a rhythm: two slow waves), the hip over the
+  // loaded leg riding up, so a hero stood waiting is never a statue. Fades in after a moment still, out at once on a move
+  const still = planted && hSpeed < 0.15 && player.grounded && !player.flip && !(player.atkT > 0) && !(player.meleeT > 0);
+  const idk = player._idleK = dr(player._idleK || 0, still ? 1 : 0, still ? 1.2 : 10);
+  const wsh = idk * (Math.sin(G.gt * 0.47) * 0.8 + Math.sin(G.gt * 0.19 + 1.3) * 0.35);
+  player._idleShift = idk > 0.001 ? { x: wsh * IDLE_SHIFT.x, roll: wsh * IDLE_SHIFT.roll } : null;   // (anim/footing.js keeps the feet planted under it)
+  R.hips.position.x = dr(R.hips.position.x, (B ? B.sway * bw * calm : 0) + (SH ? SH.x : 0) + fwX + wsh * IDLE_SHIFT.x, 20);
   R.hips.position.z = dr(R.hips.position.z, (B ? B.surge * bw : 0) + (SH ? SH.z : 0) + fwZ, 20);
   R.hips.rotation.x = dr(R.hips.rotation.x, (B ? B.pitch * bw : 0) + player._landPitch, 20);
-  R.hips.rotation.z = dr(R.hips.rotation.z, B ? -B.roll * bw * calm : 0, 20);
+  R.hips.rotation.z = dr(R.hips.rotation.z, (B ? -B.roll * bw * calm : 0) + wsh * IDLE_SHIFT.roll, 20);
   if (GS.body) R.hips.rotation.y = dr(R.hips.rotation.y, B ? B.yaw * bw * along : 0, 20);   // (else anim/agility.js turns the Jedi's)
   player._legIK = null;   // set below while the feet are solved onto the floor (ankle angles per leg)
   // legs: stride + knee lift (+ knee = the shin folds back, a real knee bend); the Jedi's air, flip and dive legs come from anim/agility.js

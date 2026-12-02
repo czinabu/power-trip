@@ -16,6 +16,7 @@ import { carriedLight } from '../../fx/lights.js';
 import { bladeCoreGeo, bladeGlowGeo, bladeGlowMat, BLADE_CORE } from '../../fx/blade-glow.js';
 import { startHandoff } from '../anim/handoff.js';
 import { buildHilt } from './hilt.js';
+import { addGear, hasGear } from './gear.js';
 
 const glowMat = (color, opacity) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false });
 /* THE FIST — where a closed hand holds what it grips, in the wrist joint's frame (the right hand; the left mirrors x): the
@@ -84,42 +85,48 @@ export const WEAPON_MODELS = {
       const brass = S.mat('accent', { c: 0xc8a24a }), steel = S.mat('gunMetal', { c: 0xc4c9d2 }), wood = S.mat('leather', { c: 0x5a3a22 });
       // BLASTER PISTOL (the Mando's single)
       { const b = looks.blaster;
-        S.add(block(0.046, 0.15, 0.06, 0.3), wood, b, [0, -0.02, 0], [0.34, 0, 0]);                      // the wooden grip
-        S.add(block(0.05, 0.075, 0.2, 0.3), 'gunDark', b, [0, 0.085, 0.07]);                             // the frame
-        S.add(block(0.058, 0.04, 0.17, 0.3), 'gunMetal', b, [0, 0.14, 0.09]);                            // the slide
-        S.add(loft([{ y:-0.15, w:0.04, d:0.04 }, { y:0.15, w:0.04, d:0.04 }], ngon(8)), 'gunDark', b, [0, 0.115, 0.22], [Math.PI/2, 0, 0]);   // the barrel
-        S.add(loft([{ y:-0.05, w:0.058, d:0.058 }, { y:0.05, w:0.068, d:0.068 }], ngon(8)), steel, b, [0, 0.115, 0.34], [Math.PI/2, 0, 0]);     // the silver muzzle sleeve
-        S.add(block(0.008, 0.012, 0.26, 0.2), brass, b, [0.03, 0.095, 0.17], [0,0,0], { outline: false });   // the brass rail…
-        S.add(block(0.008, 0.012, 0.26, 0.2), brass, b, [-0.03, 0.095, 0.17], [0,0,0], { outline: false });
-        S.add(block(0.024, 0.04, 0.036, 0.2), 'gunDark', b, [0, 0.175, 0.0]);                            // the rear sight
-        const loop = new THREE.Mesh(new THREE.TorusGeometry(0.032, 0.007, 6, 14), brass); loop.rotation.y = Math.PI/2; loop.position.set(0, 0.035, 0.06); b.add(loop);   // the round trigger loop
+        if (!addGear(S, 'pistol-blaster', b, { brass, steel, wood })){
+          S.add(block(0.046, 0.15, 0.06, 0.3), wood, b, [0, -0.02, 0], [0.34, 0, 0]);                      // the wooden grip
+          S.add(block(0.05, 0.075, 0.2, 0.3), 'gunDark', b, [0, 0.085, 0.07]);                             // the frame
+          S.add(block(0.058, 0.04, 0.17, 0.3), 'gunMetal', b, [0, 0.14, 0.09]);                            // the slide
+          S.add(loft([{ y:-0.15, w:0.04, d:0.04 }, { y:0.15, w:0.04, d:0.04 }], ngon(8)), 'gunDark', b, [0, 0.115, 0.22], [Math.PI/2, 0, 0]);   // the barrel
+          S.add(loft([{ y:-0.05, w:0.058, d:0.058 }, { y:0.05, w:0.068, d:0.068 }], ngon(8)), steel, b, [0, 0.115, 0.34], [Math.PI/2, 0, 0]);     // the silver muzzle sleeve
+          S.add(block(0.008, 0.012, 0.26, 0.2), brass, b, [0.03, 0.095, 0.17], [0,0,0], { outline: false });   // the brass rail…
+          S.add(block(0.008, 0.012, 0.26, 0.2), brass, b, [-0.03, 0.095, 0.17], [0,0,0], { outline: false });
+          S.add(block(0.024, 0.04, 0.036, 0.2), 'gunDark', b, [0, 0.175, 0.0]);                            // the rear sight
+          const loop = new THREE.Mesh(new THREE.TorusGeometry(0.032, 0.007, 6, 14), brass); loop.rotation.y = Math.PI/2; loop.position.set(0, 0.035, 0.06); b.add(loop);   // the round trigger loop
+        }
         emitter(b, 0xffb84a, 0.4); }
       // DUAL BLASTERS (the Mando's pair)
       { const d = looks.duals;
-        S.add(block(0.044, 0.15, 0.016, 0.3), 'gunMetal', d, [0, -0.02, -0.026], [0.34, 0, 0]);          // the open grip: its rear strap…
-        S.add(block(0.044, 0.15, 0.016, 0.3), 'gunMetal', d, [0, -0.02, 0.026], [0.34, 0, 0]);           // …and front strap, a gap between
-        S.add(block(0.062, 0.022, 0.08, 0.3), steel, d, [0, -0.1, -0.03], [0.34, 0, 0]);                 // the flared butt
-        S.add(block(0.05, 0.07, 0.15, 0.3), 'gunMetal', d, [0, 0.07, 0.02]);                             // the body
-        S.add(loft([{ y:-0.2, w:0.05, d:0.05 }, { y:0.2, w:0.046, d:0.046 }], ngon(10)), steel, d, [0, 0.115, 0.2], [Math.PI/2, 0, 0]);    // the long barrel
-        for (const z of [0.2, 0.3]) S.add(block(0.052, 0.012, 0.07, 0.2), brass, d, [0, 0.142, z], [0,0,0], { outline: false });             // its brass inlays
-        S.add(loft([{ y:-0.03, w:0.046, d:0.046 }, { y:0.03, w:0.07, d:0.07 }], ngon(10)), steel, d, [0, 0.115, 0.37], [Math.PI/2, 0, 0]);   // the flared muzzle
-        for (let i = 0; i < 3; i++) S.add(loft([{ y:-0.004, w:0.066, d:0.066 }, { y:0.004, w:0.066, d:0.066 }], ngon(10)), 'gunDark', d, [0, 0.115, -0.04 - i*0.014], [Math.PI/2, 0, 0], { outline: false });   // the ribbed rear cap
-        S.add(block(0.01, 0.04, 0.026, 0.2), steel, d, [0, 0.055, 0.05], [0.5, 0, 0], { outline: false });  // the trigger spur
+        if (!addGear(S, 'pistol-duals', d, { brass, steel })){
+          S.add(block(0.044, 0.15, 0.016, 0.3), 'gunMetal', d, [0, -0.02, -0.026], [0.34, 0, 0]);          // the open grip: its rear strap…
+          S.add(block(0.044, 0.15, 0.016, 0.3), 'gunMetal', d, [0, -0.02, 0.026], [0.34, 0, 0]);           // …and front strap, a gap between
+          S.add(block(0.062, 0.022, 0.08, 0.3), steel, d, [0, -0.1, -0.03], [0.34, 0, 0]);                 // the flared butt
+          S.add(block(0.05, 0.07, 0.15, 0.3), 'gunMetal', d, [0, 0.07, 0.02]);                             // the body
+          S.add(loft([{ y:-0.2, w:0.05, d:0.05 }, { y:0.2, w:0.046, d:0.046 }], ngon(10)), steel, d, [0, 0.115, 0.2], [Math.PI/2, 0, 0]);    // the long barrel
+          for (const z of [0.2, 0.3]) S.add(block(0.052, 0.012, 0.07, 0.2), brass, d, [0, 0.142, z], [0,0,0], { outline: false });             // its brass inlays
+          S.add(loft([{ y:-0.03, w:0.046, d:0.046 }, { y:0.03, w:0.07, d:0.07 }], ngon(10)), steel, d, [0, 0.115, 0.37], [Math.PI/2, 0, 0]);   // the flared muzzle
+          for (let i = 0; i < 3; i++) S.add(loft([{ y:-0.004, w:0.066, d:0.066 }, { y:0.004, w:0.066, d:0.066 }], ngon(10)), 'gunDark', d, [0, 0.115, -0.04 - i*0.014], [Math.PI/2, 0, 0], { outline: false });   // the ribbed rear cap
+          S.add(block(0.01, 0.04, 0.026, 0.2), steel, d, [0, 0.055, 0.05], [0.5, 0, 0], { outline: false });  // the trigger spur
+        }
         emitter(d, 0xffb84a, 0.4); }
       // DC-17 (the trooper's)
       { const t = looks.dc17;
-        S.add(block(0.05, 0.15, 0.062, 0.3), 'gunDark', t, [0, -0.02, 0], [0.34, 0, 0]);                 // the straight grip
-        S.add(block(0.06, 0.022, 0.07, 0.3), 'accent', t, [0, -0.1, -0.03], [0.34, 0, 0]);               // the flared magazine base
-        S.add(block(0.052, 0.08, 0.27, 0.3), 'gunMetal', t, [0, 0.1, 0.12]);                             // the slab slide
-        S.add(block(0.062, 0.014, 0.3, 0.3), 'gunDark', t, [0, 0.055, 0.13]);                            // the lower rail
-        for (const sx of [-1, 1]){
-          S.add(block(0.006, 0.026, 0.1, 0.1), 'gunDark', t, [0.027*sx, 0.115, 0.1], [0,0,0], { outline: false });                          // the recessed side window
-          for (let i = 0; i < 3; i++) S.add(block(0.006, 0.05, 0.012, 0.1), 'gunDark', t, [0.027*sx, 0.1, 0.17 + i*0.035], [0.5, 0, 0], { outline: false });   // the three slats
+        if (!addGear(S, 'pistol-dc17', t)){
+          S.add(block(0.05, 0.15, 0.062, 0.3), 'gunDark', t, [0, -0.02, 0], [0.34, 0, 0]);                 // the straight grip
+          S.add(block(0.06, 0.022, 0.07, 0.3), 'accent', t, [0, -0.1, -0.03], [0.34, 0, 0]);               // the flared magazine base
+          S.add(block(0.052, 0.08, 0.27, 0.3), 'gunMetal', t, [0, 0.1, 0.12]);                             // the slab slide
+          S.add(block(0.062, 0.014, 0.3, 0.3), 'gunDark', t, [0, 0.055, 0.13]);                            // the lower rail
+          for (const sx of [-1, 1]){
+            S.add(block(0.006, 0.026, 0.1, 0.1), 'gunDark', t, [0.027*sx, 0.115, 0.1], [0,0,0], { outline: false });                          // the recessed side window
+            for (let i = 0; i < 3; i++) S.add(block(0.006, 0.05, 0.012, 0.1), 'gunDark', t, [0.027*sx, 0.1, 0.17 + i*0.035], [0.5, 0, 0], { outline: false });   // the three slats
+          }
+          S.add(loft([{ y:-0.05, w:0.034, d:0.034 }, { y:0.05, w:0.03, d:0.03 }], ngon(8)), 'gunMetal', t, [0, 0.105, 0.3], [Math.PI/2, 0, 0]);   // the barrel stub
+          S.add(loft([{ y:-0.02, w:0.03, d:0.03 }, { y:0.02, w:0.03, d:0.03 }], ngon(8)), 'gunDark', t, [0, 0.105, -0.04], [Math.PI/2, 0, 0]);   // the rear rod…
+          S.add(loft([{ y:-0.008, w:0.06, d:0.06 }, { y:0.008, w:0.06, d:0.06 }], ngon(10)), 'gunMetal', t, [0, 0.105, -0.07], [Math.PI/2, 0, 0]);   // …and its disc
+          S.add(block(0.052, 0.012, 0.16, 0.2), 'gunDark', t, [0, 0.15, 0.1], [0,0,0], { outline: false });  // the ribbed top plate
         }
-        S.add(loft([{ y:-0.05, w:0.034, d:0.034 }, { y:0.05, w:0.03, d:0.03 }], ngon(8)), 'gunMetal', t, [0, 0.105, 0.3], [Math.PI/2, 0, 0]);   // the barrel stub
-        S.add(loft([{ y:-0.02, w:0.03, d:0.03 }, { y:0.02, w:0.03, d:0.03 }], ngon(8)), 'gunDark', t, [0, 0.105, -0.04], [Math.PI/2, 0, 0]);   // the rear rod…
-        S.add(loft([{ y:-0.008, w:0.06, d:0.06 }, { y:0.008, w:0.06, d:0.06 }], ngon(10)), 'gunMetal', t, [0, 0.105, -0.07], [Math.PI/2, 0, 0]);   // …and its disc
-        S.add(block(0.052, 0.012, 0.16, 0.2), 'gunDark', t, [0, 0.15, 0.1], [0,0,0], { outline: false });  // the ribbed top plate
         emitter(t, 0x6ab8ff, 0.38); }
       g.userData.looks = looks;
       return { group: g, looks };
@@ -130,15 +137,17 @@ export const WEAPON_MODELS = {
     hold: 'rifle-2h', socket: 'handR', grip: { pos: FIST, rot: [1.15, 0, 0] }, muzzle: [0, 0.11, 0.96],
     build(S){
       const g = new THREE.Group();
-      S.add(block(0.06, 0.1, 0.18, 0.3), 'gunDark', g, [0, 0.06, -0.14]);
-      S.add(block(0.07, 0.1, 0.52, 0.3), 'gunMetal', g, [0, 0.1, 0.16]);
-      S.add(loft([{ y:-0.3, w:0.048, d:0.048 }, { y:0.3, w:0.04, d:0.04 }], ngon(6)), 'gunMetal', g, [0, 0.11, 0.56], [Math.PI/2, 0, 0]);
-      for (const sx of [-1, 1]) S.add(loft([{ y:0, w:0.03, d:0.03 }, { y:0.16, w:0.002, d:0.002 }], ngon(4)), 'gunMetal', g, [0.028*sx, 0.11, 0.82], [Math.PI/2, 0, 0]);
+      if (!addGear(S, 'disruptor', g)){
+        S.add(block(0.06, 0.1, 0.18, 0.3), 'gunDark', g, [0, 0.06, -0.14]);
+        S.add(block(0.07, 0.1, 0.52, 0.3), 'gunMetal', g, [0, 0.1, 0.16]);
+        S.add(loft([{ y:-0.3, w:0.048, d:0.048 }, { y:0.3, w:0.04, d:0.04 }], ngon(6)), 'gunMetal', g, [0, 0.11, 0.56], [Math.PI/2, 0, 0]);
+        for (const sx of [-1, 1]) S.add(loft([{ y:0, w:0.03, d:0.03 }, { y:0.16, w:0.002, d:0.002 }], ngon(4)), 'gunMetal', g, [0.028*sx, 0.11, 0.82], [Math.PI/2, 0, 0]);
+        S.add(loft([{ y:-0.1, w:0.06, d:0.06 }, { y:0.1, w:0.06, d:0.06 }], ngon(8, Math.PI/8)), 'gunDark', g, [0, 0.185, 0.16], [Math.PI/2, 0, 0]);
+        S.add(block(0.05, 0.12, 0.06, 0.3), 'gunDark', g, [0, 0, 0.04], [0.3, 0, 0]);
+      }
       const prongGlow = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), glowMat(0x7fe0ff, 0)); prongGlow.position.set(0, 0.11, 0.92); g.add(prongGlow);
-      S.add(loft([{ y:-0.1, w:0.06, d:0.06 }, { y:0.1, w:0.06, d:0.06 }], ngon(8, Math.PI/8)), 'gunDark', g, [0, 0.185, 0.16], [Math.PI/2, 0, 0]);
       const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.02, 8), new THREE.MeshBasicMaterial({ color: 0x66ddff }));
       lens.rotation.x = Math.PI/2; lens.position.set(0, 0.185, 0.055); g.add(lens);
-      S.add(block(0.05, 0.12, 0.06, 0.3), 'gunDark', g, [0, 0, 0.04], [0.3, 0, 0]);
       return { group: g, prongGlow };
     },
   },
@@ -149,16 +158,18 @@ export const WEAPON_MODELS = {
     hold: 'rifle-2h', socket: 'handR', grip: { pos: FIST, rot: [1.15, 0, 0] }, muzzle: [0, 0.11, 0.76],
     build(S){
       const g = new THREE.Group();
-      S.add(block(0.05, 0.08, 0.26, 0.3), 'gunDark', g, [0, 0.07, -0.2]);                     // stock
-      S.add(block(0.07, 0.11, 0.36, 0.3), 'gunMetal', g, [0, 0.1, 0.12]);                    // receiver
-      S.add(loft([{ y:-0.15, w:0.07, d:0.07 }, { y:0.15, w:0.066, d:0.066 }], ngon(8, Math.PI/8)), 'gunDark', g, [0, 0.11, 0.44], [Math.PI/2, 0, 0]);   // barrel shroud
-      for (let i = 0; i < 3; i++) S.add(block(0.074, 0.012, 0.03, 0.2), 'gunMetal', g, [0, 0.148, 0.36 + i*0.07], [0,0,0], { outline: false });   // vent slots
-      S.add(loft([{ y:-0.06, w:0.036, d:0.036 }, { y:0.06, w:0.032, d:0.032 }], ngon(6)), 'gunMetal', g, [0, 0.11, 0.66], [Math.PI/2, 0, 0]);     // muzzle
-      S.add(block(0.05, 0.13, 0.07, 0.3), 'gunDark', g, [0, -0.02, 0.2], [-0.12, 0, 0]);      // power cell
+      if (!addGear(S, 'carbine', g)){
+        S.add(block(0.05, 0.08, 0.26, 0.3), 'gunDark', g, [0, 0.07, -0.2]);                     // stock
+        S.add(block(0.07, 0.11, 0.36, 0.3), 'gunMetal', g, [0, 0.1, 0.12]);                    // receiver
+        S.add(loft([{ y:-0.15, w:0.07, d:0.07 }, { y:0.15, w:0.066, d:0.066 }], ngon(8, Math.PI/8)), 'gunDark', g, [0, 0.11, 0.44], [Math.PI/2, 0, 0]);   // barrel shroud
+        for (let i = 0; i < 3; i++) S.add(block(0.074, 0.012, 0.03, 0.2), 'gunMetal', g, [0, 0.148, 0.36 + i*0.07], [0,0,0], { outline: false });   // vent slots
+        S.add(loft([{ y:-0.06, w:0.036, d:0.036 }, { y:0.06, w:0.032, d:0.032 }], ngon(6)), 'gunMetal', g, [0, 0.11, 0.66], [Math.PI/2, 0, 0]);     // muzzle
+        S.add(block(0.05, 0.13, 0.07, 0.3), 'gunDark', g, [0, -0.02, 0.2], [-0.12, 0, 0]);      // power cell
+        S.add(block(0.04, 0.05, 0.08, 0.2), 'gunDark', g, [0, 0.185, 0.08]);                    // reflex sight
+        S.add(block(0.05, 0.12, 0.06, 0.3), 'gunDark', g, [0, 0, 0.0], [0.3, 0, 0]);            // grip
+        S.add(block(0.074, 0.02, 0.06, 0.2), 'accent', g, [0, 0.1, -0.02], [0,0,0], { outline: false });
+      }
       const cell = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.03, 0.05), new THREE.MeshBasicMaterial({ color: 0x8fe8ff })); cell.position.set(0, -0.06, 0.205); g.add(cell);
-      S.add(block(0.04, 0.05, 0.08, 0.2), 'gunDark', g, [0, 0.185, 0.08]);                    // reflex sight
-      S.add(block(0.05, 0.12, 0.06, 0.3), 'gunDark', g, [0, 0, 0.0], [0.3, 0, 0]);            // grip
-      S.add(block(0.074, 0.02, 0.06, 0.2), 'accent', g, [0, 0.1, -0.02], [0,0,0], { outline: false });
       return { group: g };
     },
   },
@@ -171,67 +182,76 @@ export const WEAPON_MODELS = {
     build(S, rifle = {}){
       const g = new THREE.Group();
       // (the stock is each module's own, below: the bare regular rifle (or the locker's stock on it), the Auto Barrel's skeletal frame, the Marksman's finned stock)
-      // the receiver and the grip
-      S.add(loft([{ y:-0.17, w:0.07, d:0.1 }, { y:0.17, w:0.066, d:0.095 }], chamfer(0.35)), 'gunMetal', g, [0, 0.1, 0.08], [Math.PI/2, 0, 0]);
-      S.add(block(0.072, 0.03, 0.3, 0.3), 'gunDark', g, [0, 0.145, 0.08]);                     // its top rail
-      S.add(block(0.05, 0.12, 0.06, 0.3), 'gunDark', g, [0, 0, 0.0], [0.3, 0, 0]);            // grip
-      S.add(block(0.012, 0.05, 0.04, 0.2), 'gunDark', g, [0, 0.03, 0.06], [0, 0, 0], { outline: false });   // trigger guard
-      // the power pack slotted in the left side, its cell lit
-      S.add(block(0.05, 0.06, 0.14, 0.3), 'gunDark', g, [-0.055, 0.085, 0.1]);
+      if (!addGear(S, 'dc15', g)){
+        S.add(loft([{ y:-0.17, w:0.07, d:0.1 }, { y:0.17, w:0.066, d:0.095 }], chamfer(0.35)), 'gunMetal', g, [0, 0.1, 0.08], [Math.PI/2, 0, 0]);
+        S.add(block(0.072, 0.03, 0.3, 0.3), 'gunDark', g, [0, 0.145, 0.08]);                     // its top rail
+        S.add(block(0.05, 0.12, 0.06, 0.3), 'gunDark', g, [0, 0, 0.0], [0.3, 0, 0]);            // grip
+        S.add(block(0.012, 0.05, 0.04, 0.2), 'gunDark', g, [0, 0.03, 0.06], [0, 0, 0], { outline: false });   // trigger guard
+        // the power pack slotted in the left side, its cell lit
+        S.add(block(0.05, 0.06, 0.14, 0.3), 'gunDark', g, [-0.055, 0.085, 0.1]);
+        // the barrel shroud (a long vented tube) and the barrel inside it to the muzzle
+        S.add(loft([{ y:-0.22, w:0.062, d:0.062 }, { y:0.22, w:0.056, d:0.056 }], ngon(10)), 'gunDark', g, [0, 0.11, 0.47], [Math.PI/2, 0, 0]);
+        for (let i = 0; i < 6; i++) S.add(block(0.064, 0.012, 0.022, 0.2), 'gunMetal', g, [0, 0.142, 0.32 + i*0.055], [0, 0, 0], { outline: false });   // the vents
+        S.add(loft([{ y:-0.13, w:0.03, d:0.03 }, { y:0.13, w:0.028, d:0.028 }], ngon(8)), 'gunMetal', g, [0, 0.11, 0.82], [Math.PI/2, 0, 0]);
+        S.add(loft([{ y:-0.025, w:0.044, d:0.044 }, { y:0.025, w:0.04, d:0.04 }], ngon(8)), 'gunDark', g, [0, 0.11, 0.93], [Math.PI/2, 0, 0]);   // the flash hider
+        // the front sight
+        S.add(block(0.012, 0.035, 0.02, 0.2), 'gunDark', g, [0, 0.15, 0.68], [0, 0, 0], { outline: false });
+      }
       const cell = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.025, 0.08), new THREE.MeshBasicMaterial({ color: 0x8fe8ff })); cell.position.set(-0.081, 0.085, 0.1); g.add(cell);
-      // the barrel shroud (a long vented tube) and the barrel inside it to the muzzle
-      S.add(loft([{ y:-0.22, w:0.062, d:0.062 }, { y:0.22, w:0.056, d:0.056 }], ngon(10)), 'gunDark', g, [0, 0.11, 0.47], [Math.PI/2, 0, 0]);
-      for (let i = 0; i < 6; i++) S.add(block(0.064, 0.012, 0.022, 0.2), 'gunMetal', g, [0, 0.142, 0.32 + i*0.055], [0, 0, 0], { outline: false });   // the vents
-      S.add(loft([{ y:-0.13, w:0.03, d:0.03 }, { y:0.13, w:0.028, d:0.028 }], ngon(8)), 'gunMetal', g, [0, 0.11, 0.82], [Math.PI/2, 0, 0]);
-      S.add(loft([{ y:-0.025, w:0.044, d:0.044 }, { y:0.025, w:0.04, d:0.04 }], ngon(8)), 'gunDark', g, [0, 0.11, 0.93], [Math.PI/2, 0, 0]);   // the flash hider
-      // the front sight
-      S.add(block(0.012, 0.035, 0.02, 0.2), 'gunDark', g, [0, 0.15, 0.68], [0, 0, 0], { outline: false });
       // THE MODULES (data/trooper.js RIFLE_MODS): each fitted module is a set of parts of its own; setRifleMod shows one
       const lit = (w, h, d, col, pos, par) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color: col })); m.position.set(...pos); par.add(m); return m; };
       const mods = { burst: new THREE.Group(), auto: new THREE.Group(), marksman: new THREE.Group() };
       for (const k in mods){ mods[k].visible = k === 'burst'; g.add(mods[k]); }
       // the skeletal stock, the Auto Barrel's: a frame, its butt plate and the struts back to the receiver
-      { const a = mods.auto;
+      if (!hasGear('dc15-auto')){ const a = mods.auto;
         S.add(block(0.04, 0.13, 0.04, 0.3), 'gunDark', a, [0, 0.05, -0.32]);
         for (const y of [0.1, 0.0]) S.add(block(0.022, 0.022, 0.24, 0.3), 'gunDark', a, [0, y, -0.2], [y ? 0.06 : -0.1, 0, 0]); }
       // BURST (stock): the short scope on the top rail, offset left, with its lens
       { const b = mods.burst;
-        S.add(loft([{ y:-0.09, w:0.04, d:0.04 }, { y:0.07, w:0.04, d:0.04 }, { y:0.09, w:0.05, d:0.05 }], ngon(8)), 'gunDark', b, [-0.02, 0.19, 0.12], [Math.PI/2, 0, 0]);
-        for (const z of [0.07, 0.17]) S.add(block(0.02, 0.03, 0.02, 0.2), 'gunDark', b, [-0.012, 0.165, z], [0, 0, 0], { outline: false });
+        if (!addGear(S, 'dc15-burst', b)){
+          S.add(loft([{ y:-0.09, w:0.04, d:0.04 }, { y:0.07, w:0.04, d:0.04 }, { y:0.09, w:0.05, d:0.05 }], ngon(8)), 'gunDark', b, [-0.02, 0.19, 0.12], [Math.PI/2, 0, 0]);
+          for (const z of [0.07, 0.17]) S.add(block(0.02, 0.03, 0.02, 0.2), 'gunDark', b, [-0.012, 0.165, z], [0, 0, 0], { outline: false });
+        }
         const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.01, 8), new THREE.MeshBasicMaterial({ color: 0x66ddff }));
         lens.rotation.x = Math.PI/2; lens.position.set(-0.02, 0.19, 0.216); b.add(lens);
         // the regular DC-15 has no stock: a short butt block and the carry sling hung under it (or the locker's stock)
-        if (!dc15Stock(S, b, rifle.stock)) S.add(block(0.04, 0.09, 0.1, 0.3), 'gunDark', b, [0, 0.07, -0.2]);
-        S.add(block(0.008, 0.012, 0.52, 0.2), 'leather', b, [0.034, 0.03, 0.04], [0.03, 0, 0], { outline: false });
-        S.add(block(0.034, 0.012, 0.01, 0.2), 'leather', b, [0.02, 0.03, -0.2], [0,0,0], { outline: false }); }
+        if (!dc15Stock(S, b, rifle.stock) && !addGear(S, 'dc15-butt', b)) S.add(block(0.04, 0.09, 0.1, 0.3), 'gunDark', b, [0, 0.07, -0.2]);
+        if (!addGear(S, 'dc15-sling', b)){
+          S.add(block(0.008, 0.012, 0.52, 0.2), 'leather', b, [0.034, 0.03, 0.04], [0.03, 0, 0], { outline: false });
+          S.add(block(0.034, 0.012, 0.01, 0.2), 'leather', b, [0.02, 0.03, -0.2], [0,0,0], { outline: false });
+        } }
       // AUTO BARREL: a fat finned heat sink over the front of the barrel, a drum cell slung under the receiver (its
       // charge ring lit), a foregrip, and an open reflex sight in place of the scope
       { const a = mods.auto;
-        S.add(loft([{ y:-0.13, w:0.09, d:0.09 }, { y:0.13, w:0.084, d:0.084 }], ngon(10)), 'gunMetal', a, [0, 0.11, 0.76], [Math.PI/2, 0, 0]);
-        for (let i = 0; i < 5; i++) S.add(loft([{ y:-0.006, w:0.12, d:0.12 }, { y:0.006, w:0.12, d:0.12 }], ngon(10)), 'gunDark', a, [0, 0.11, 0.66 + i*0.05], [Math.PI/2, 0, 0], { outline: false });   // the cooling fins
-        S.add(loft([{ y:-0.045, w:0.13, d:0.13 }, { y:0.045, w:0.13, d:0.13 }], ngon(12)), 'gunDark', a, [0, -0.01, 0.2], [0, 0, Math.PI/2]);   // the drum cell
+        if (!addGear(S, 'dc15-auto', a)){
+          S.add(loft([{ y:-0.13, w:0.09, d:0.09 }, { y:0.13, w:0.084, d:0.084 }], ngon(10)), 'gunMetal', a, [0, 0.11, 0.76], [Math.PI/2, 0, 0]);
+          for (let i = 0; i < 5; i++) S.add(loft([{ y:-0.006, w:0.12, d:0.12 }, { y:0.006, w:0.12, d:0.12 }], ngon(10)), 'gunDark', a, [0, 0.11, 0.66 + i*0.05], [Math.PI/2, 0, 0], { outline: false });   // the cooling fins
+          S.add(loft([{ y:-0.045, w:0.13, d:0.13 }, { y:0.045, w:0.13, d:0.13 }], ngon(12)), 'gunDark', a, [0, -0.01, 0.2], [0, 0, Math.PI/2]);   // the drum cell
+          S.add(block(0.03, 0.1, 0.035, 0.3), 'gunDark', a, [0, 0.03, 0.5], [-0.25, 0, 0]);   // the foregrip
+          S.add(block(0.05, 0.016, 0.06, 0.2), 'gunDark', a, [0, 0.165, 0.1]);   // the reflex sight: its base…
+          S.add(block(0.05, 0.05, 0.008, 0.2), 'gunDark', a, [0, 0.19, 0.12], [0, 0, 0], { outline: false });   // …its frame
+        }
         for (const sx of [-1, 1]){ const ring = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.007, 4, 16), new THREE.MeshBasicMaterial({ color: 0xffb84a }));
           ring.rotation.y = Math.PI/2; ring.position.set(0.047 * sx, -0.01, 0.2); a.add(ring); }   // its charge rings, lit
-        S.add(block(0.03, 0.1, 0.035, 0.3), 'gunDark', a, [0, 0.03, 0.5], [-0.25, 0, 0]);   // the foregrip
-        S.add(block(0.05, 0.016, 0.06, 0.2), 'gunDark', a, [0, 0.165, 0.1]);   // the reflex sight: its base…
-        S.add(block(0.05, 0.05, 0.008, 0.2), 'gunDark', a, [0, 0.19, 0.12], [0, 0, 0], { outline: false });   // …its frame
         lit(0.03, 0.03, 0.004, 0xffb84a, [0, 0.19, 0.124], a); }
       // MARKSMAN SCOPE (the DC-15's sniper configuration): a long barrel to a boxy muzzle brake, a scope hung UNDER
       // the barrel with a lit lens, a short open sight on top, and a finned stock with a cheek rest
       { const m = mods.marksman;
-        S.add(block(0.03, 0.04, 0.05, 0.2), 'gunDark', m, [-0.01, 0.185, 0.1]);   // the top sight
-        S.add(block(0.012, 0.03, 0.02, 0.2), 'gunMetal', m, [-0.01, 0.21, 0.1], [0,0,0], { outline: false });
-        S.add(loft([{ y:-0.1, w:0.056, d:0.056 }, { y:0.1, w:0.056, d:0.056 }], ngon(10)), 'gunDark', m, [0, 0.03, 0.55], [Math.PI/2, 0, 0]);   // the scope tube under the barrel
-        S.add(loft([{ y:-0.02, w:0.07, d:0.07 }, { y:0.02, w:0.07, d:0.07 }], ngon(10)), 'gunMetal', m, [0, 0.03, 0.66], [Math.PI/2, 0, 0]);    // its objective bell
+        if (!addGear(S, 'dc15-marksman', m)){
+          S.add(block(0.03, 0.04, 0.05, 0.2), 'gunDark', m, [-0.01, 0.185, 0.1]);   // the top sight
+          S.add(block(0.012, 0.03, 0.02, 0.2), 'gunMetal', m, [-0.01, 0.21, 0.1], [0,0,0], { outline: false });
+          S.add(loft([{ y:-0.1, w:0.056, d:0.056 }, { y:0.1, w:0.056, d:0.056 }], ngon(10)), 'gunDark', m, [0, 0.03, 0.55], [Math.PI/2, 0, 0]);   // the scope tube under the barrel
+          S.add(loft([{ y:-0.02, w:0.07, d:0.07 }, { y:0.02, w:0.07, d:0.07 }], ngon(10)), 'gunMetal', m, [0, 0.03, 0.66], [Math.PI/2, 0, 0]);    // its objective bell
+          S.add(block(0.03, 0.05, 0.03, 0.2), 'gunMetal', m, [0, 0.07, 0.5], [0,0,0], { outline: false });   // its mount
+          S.add(loft([{ y:-0.1, w:0.026, d:0.026 }, { y:0.1, w:0.024, d:0.024 }], ngon(8)), 'gunMetal', m, [0, 0.11, 1.05], [Math.PI/2, 0, 0]);   // the barrel extension
+          S.add(block(0.06, 0.04, 0.07, 0.3), 'gunDark', m, [0, 0.11, 1.17]);   // the boxy muzzle brake…
+          for (const sx of [-1, 1]) S.add(block(0.006, 0.026, 0.05, 0.1), 'gunMetal', m, [0.031 * sx, 0.11, 1.17], [0, 0, 0], { outline: false });   // …its ports
+          S.add(block(0.036, 0.1, 0.22, 0.3), 'gunDark', m, [0, 0.09, -0.27]);   // the stock body
+          S.add(block(0.045, 0.05, 0.14, 0.3), 'gunMetal', m, [0, 0.15, -0.24]);   // the cheek rest
+          S.add(block(0.012, 0.15, 0.13, 0.3), 'gunMetal', m, [0, 0.18, -0.4], [-0.45, 0, 0]);   // the stock's rear fin
+        }
         const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.01, 10), new THREE.MeshBasicMaterial({ color: 0x9fe8ff }));
         lens.rotation.x = Math.PI/2; lens.position.set(0, 0.03, 0.685); m.add(lens);
-        S.add(block(0.03, 0.05, 0.03, 0.2), 'gunMetal', m, [0, 0.07, 0.5], [0,0,0], { outline: false });   // its mount
-        S.add(loft([{ y:-0.1, w:0.026, d:0.026 }, { y:0.1, w:0.024, d:0.024 }], ngon(8)), 'gunMetal', m, [0, 0.11, 1.05], [Math.PI/2, 0, 0]);   // the barrel extension
-        S.add(block(0.06, 0.04, 0.07, 0.3), 'gunDark', m, [0, 0.11, 1.17]);   // the boxy muzzle brake…
-        for (const sx of [-1, 1]) S.add(block(0.006, 0.026, 0.05, 0.1), 'gunMetal', m, [0.031 * sx, 0.11, 1.17], [0, 0, 0], { outline: false });   // …its ports
-        S.add(block(0.036, 0.1, 0.22, 0.3), 'gunDark', m, [0, 0.09, -0.27]);   // the stock body
-        S.add(block(0.045, 0.05, 0.14, 0.3), 'gunMetal', m, [0, 0.15, -0.24]);   // the cheek rest
-        S.add(block(0.012, 0.15, 0.13, 0.3), 'gunMetal', m, [0, 0.18, -0.4], [-0.45, 0, 0]);   // the stock's rear fin
       }
       dc15Finish(S, g, rifle.finish, rifle.mark);
       return { group: g, mods };
@@ -244,22 +264,26 @@ export const WEAPON_MODELS = {
     hold: 'rifle-2h', socket: 'handR', grip: { pos: FIST, rot: [1.15, 0, 0] }, muzzle: [0, 0.1, 0.88],
     build(S){
       const g = new THREE.Group();
-      S.add(block(0.09, 0.14, 0.42, 0.3), 'gunMetal', g, [0, 0.1, 0.1]);                     // receiver
-      for (let i = 0; i < 4; i++) S.add(block(0.12, 0.012, 0.03, 0.2), 'gunDark', g, [0, 0.1 + (i - 1.5)*0.032, 0.36], [0,0,0], { outline: false });   // heat fins
-      S.add(block(0.06, 0.09, 0.2, 0.3), 'gunDark', g, [0, 0.08, -0.2]);                      // short butt
       const spinner = new THREE.Group(); spinner.position.set(0, 0.1, 0.36); g.add(spinner);
-      for (let i = 0; i < 3; i++){
-        const a = i * Math.PI * 2 / 3;
-        S.add(loft([{ y:0, w:0.03, d:0.03 }, { y:0.5, w:0.028, d:0.028 }], ngon(6)), 'gunMetal', spinner, [Math.cos(a)*0.032, Math.sin(a)*0.032, 0], [Math.PI/2, 0, 0]);
-      }
-      S.add(loft([{ y:-0.02, w:0.1, d:0.1 }, { y:0.02, w:0.1, d:0.1 }], ngon(8, Math.PI/8)), 'gunDark', spinner, [0, 0, 0.42], [Math.PI/2, 0, 0]);   // barrel clamp
-      S.add(loft([{ y:-0.08, w:0.12, d:0.12 }, { y:0.08, w:0.12, d:0.12 }], ngon(10)), 'gunDark', g, [0, -0.04, 0.16], [0, 0, Math.PI/2]);   // drum cell
       const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.17, 10), new THREE.MeshBasicMaterial({ color: 0xff8a4a }));
       drum.rotation.z = Math.PI/2; drum.position.set(0, -0.04, 0.16); g.add(drum);
-      S.add(block(0.03, 0.03, 0.22, 0.2), 'gunDark', g, [0, 0.215, 0.1]);                     // carry handle
-      for (const z of [0.0, 0.2]) S.add(block(0.03, 0.06, 0.03, 0.2), 'gunDark', g, [0, 0.185, z]);
-      S.add(block(0.05, 0.12, 0.06, 0.3), 'gunDark', g, [0, 0, -0.02], [0.3, 0, 0]);          // grip
-      S.add(block(0.094, 0.02, 0.08, 0.2), 'accent', g, [0, 0.172, -0.06], [0,0,0], { outline: false });
+      if (!addGear(S, 'repeater-barrels', spinner)){
+        for (let i = 0; i < 3; i++){
+          const a = i * Math.PI * 2 / 3;
+          S.add(loft([{ y:0, w:0.03, d:0.03 }, { y:0.5, w:0.028, d:0.028 }], ngon(6)), 'gunMetal', spinner, [Math.cos(a)*0.032, Math.sin(a)*0.032, 0], [Math.PI/2, 0, 0]);
+        }
+        S.add(loft([{ y:-0.02, w:0.1, d:0.1 }, { y:0.02, w:0.1, d:0.1 }], ngon(8, Math.PI/8)), 'gunDark', spinner, [0, 0, 0.42], [Math.PI/2, 0, 0]);   // barrel clamp
+      }
+      if (!addGear(S, 'repeater', g)){
+        S.add(block(0.09, 0.14, 0.42, 0.3), 'gunMetal', g, [0, 0.1, 0.1]);                     // receiver
+        for (let i = 0; i < 4; i++) S.add(block(0.12, 0.012, 0.03, 0.2), 'gunDark', g, [0, 0.1 + (i - 1.5)*0.032, 0.36], [0,0,0], { outline: false });   // heat fins
+        S.add(block(0.06, 0.09, 0.2, 0.3), 'gunDark', g, [0, 0.08, -0.2]);                      // short butt
+        S.add(loft([{ y:-0.08, w:0.12, d:0.12 }, { y:0.08, w:0.12, d:0.12 }], ngon(10)), 'gunDark', g, [0, -0.04, 0.16], [0, 0, Math.PI/2]);   // drum cell
+        S.add(block(0.03, 0.03, 0.22, 0.2), 'gunDark', g, [0, 0.215, 0.1]);                     // carry handle
+        for (const z of [0.0, 0.2]) S.add(block(0.03, 0.06, 0.03, 0.2), 'gunDark', g, [0, 0.185, z]);
+        S.add(block(0.05, 0.12, 0.06, 0.3), 'gunDark', g, [0, 0, -0.02], [0.3, 0, 0]);          // grip
+        S.add(block(0.094, 0.02, 0.08, 0.2), 'accent', g, [0, 0.172, -0.06], [0,0,0], { outline: false });
+      }
       return { group: g, spinner, drum };
     },
   },
@@ -267,9 +291,11 @@ export const WEAPON_MODELS = {
   darksaber: {
     hold: 'saber-1h', socket: 'handR', grip: { pos: FIST, rot: [Math.PI + HILT_TURN[0], 0, 0] },   // (its blade runs up +y: the hilt turned end for end)
     build(S){
-      const g = new THREE.Group();
-      S.add(loft([{ y:-0.14, w:0.07, d:0.07 }, { y:0.12, w:0.082, d:0.082 }, { y:0.14, w:0.07, d:0.07 }], ngon(8, Math.PI/8)), S.mat('gunDark', { c: 0x0c0d11 }), g);
-      S.add(block(0.06, 0.05, 0.06, 0.4), S.mat('gunDark', { c: 0x2a2030 }), g, [0, -0.16, 0]);
+      const g = new THREE.Group(), black = S.mat('gunDark', { c: 0x0c0d11 }), plum = S.mat('gunDark', { c: 0x2a2030 });
+      if (!addGear(S, 'darksaber', g, { black, plum })){
+        S.add(loft([{ y:-0.14, w:0.07, d:0.07 }, { y:0.12, w:0.082, d:0.082 }, { y:0.14, w:0.07, d:0.07 }], ngon(8, Math.PI/8)), black, g);
+        S.add(block(0.06, 0.05, 0.06, 0.4), plum, g, [0, -0.16, 0]);
+      }
       const blade = new THREE.Mesh(plate([[-0.035,0],[0.035,0],[0.04,1.1],[0,1.2],[-0.04,1.1]], 0.02, 0), new THREE.MeshBasicMaterial({ color: 0x07060c }));
       blade.position.y = 0.12;
       const edge = new THREE.Mesh(new THREE.BoxGeometry(0.11, 1.24, 0.012), glowMat(0xe7dcff, 0.9)); edge.position.y = 0.72;
@@ -427,6 +453,7 @@ export function mountLoadout(R, S, player, hilt, rifle){
 /* THE DC-15's STOCK and FINISH, as the ARMORY LOCKER built them (data/trooper-locker.js). Looks only. */
 // the regular rifle's stock, fitted in the locker in place of its butt block; false for the butt block as issued
 function dc15Stock(S, g, stock){
+  if ((stock === 'full' || stock === 'folded') && addGear(S, 'dc15-stock-' + stock, g)) return true;   // (Blender's: model/gear.js)
   if (stock === 'full'){
     // a solid stock from the receiver back, a rubber butt pad on its end
     S.add(loft([{ y:-0.15, w:0.045, d:0.1 }, { y:0.13, w:0.05, d:0.075 }], chamfer(0.35)), 'gunDark', g, [0, 0.07, -0.2], [Math.PI/2 + 0.08, 0, 0]);

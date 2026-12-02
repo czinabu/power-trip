@@ -1,0 +1,81 @@
+// POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
+// GEAR BENCH (testing only): the heroes' weapons, built by the game's own weapon code (model/weapons.js, hilt.js,
+// gear.js) and lit by its own renderer, laid out side on. ?set=sidearms|longguns|sabers|hilts &gear=0 for the
+// procedural shapes (before). &turn=<rad> turns each piece about its vertical axis; &zoom= scales the view.
+import * as THREE from 'three';
+{ const html = await (await fetch('/index.html')).text(), doc = new DOMParser().parseFromString(html, 'text/html');
+  for (const n of [...doc.body.children]) if (n.tagName !== 'SCRIPT'){ n.style && (n.style.visibility = 'hidden'); document.body.appendChild(document.importNode(n, true)); }
+  for (const l of doc.querySelectorAll('link[rel=stylesheet], style')) document.head.appendChild(document.importNode(l, true)); }
+window.requestAnimationFrame = () => 0;
+await import('../../../src/main.js');
+const RND = await import('../../../src/engine/renderer.js');
+const { renderer, camera, composer, renderPass, aoPass, hemi, sun, rim } = RND;
+const scene = new THREE.Scene();
+for (const l of [hemi, sun, rim]) if (l){ scene.add(l); if (l.target) scene.add(l.target); }
+renderPass.scene = scene; if (aoPass) aoPass.scene = scene;
+const { makeStyle } = await import('../../../src/player/model/styles.js');
+const { WEAPON_MODELS } = await import('../../../src/player/model/weapons.js');
+const q = new URLSearchParams(location.search);
+const set = q.get('set') || 'sidearms', turn = +(q.get('turn') || 0), zoom = +(q.get('zoom') || 1);
+scene.background = new THREE.Color(0x2a2f38); scene.fog = null;
+const S = makeStyle('ink');
+
+const items = [];
+const put = (g, label) => { const p = new THREE.Group(); p.add(g); scene.add(p); items.push({ g: p, label }); };
+const strip = g => g.traverse(o => { if (o.isPointLight) o.intensity = 0; });
+// a gun lies side on, muzzle to the right: undo its mount's tilt so the barrel runs level
+const gun = (id, opts, pick) => {
+  const w = WEAPON_MODELS[id].build(S, opts); strip(w.group);
+  if (pick) pick(w);
+  w.group.rotation.y = -Math.PI / 2 + turn;
+  return w.group;
+};
+if (set === 'sidearms') for (const look of ['blaster', 'duals', 'dc17']) put(gun('pistol', undefined, w => { for (const k in w.looks) w.looks[k].visible = k === look; }), look);
+if (set === 'longguns'){
+  for (const id of ['disruptor', 'carbine', 'repeater']) put(gun(id), id);
+  for (const mod of ['burst', 'auto', 'marksman']) put(gun('dc15', {}, w => { for (const k in w.mods) w.mods[k].visible = k === mod; }), 'dc15 ' + mod);
+}
+if (set === 'sabers'){
+  const sab = WEAPON_MODELS.saber.build(S, {}); strip(sab.group); sab.blade.visible = sab.glow.visible = false; sab.group.rotation.set(0, turn, -Math.PI / 2); put(sab.group, 'saber');
+  const dk = WEAPON_MODELS.darksaber.build(S); strip(dk.group); for (const b of dk.blades) b.visible = false; dk.group.rotation.set(0, turn, -Math.PI / 2); put(dk.group, 'darksaber');
+}
+// bounds of what shows (hidden modules, blades and glows left out)
+const seen = g => { const b = new THREE.Box3(); g.updateMatrixWorld(true);
+  g.traverse(o => { if (!o.isMesh || o.material?.side === THREE.BackSide) return; for (let p = o; p; p = p.parent) if (!p.visible) return; b.expandByObject(o); }); return b; };
+if (set === 'hilts'){
+  // every workbench part, a saber per row of the parts list: body i, emitter i, pommel i
+  const { BODY_IDS, EMITTER_IDS, POMMEL_IDS } = { BODY_IDS: ['apprentice', 'guardian', 'sentinel', 'duelist', 'temple', 'exile', 'grandmaster'],
+    EMITTER_IDS: ['plain', 'shroud', 'crown', 'bell', 'vented', 'seeker', 'ascendant'], POMMEL_IDS: ['cap', 'ring', 'flanged', 'weighted', 'spike', 'holocron', 'starfall'] };
+  BODY_IDS.forEach((body, i) => {
+    const sab = WEAPON_MODELS.saber.build(S, { body, emitter: EMITTER_IDS[i], pommel: POMMEL_IDS[i] }); strip(sab.group);
+    sab.blade.visible = sab.glow.visible = false; sab.group.rotation.set(0, turn, -Math.PI / 2);
+    put(sab.group, `${body} · ${EMITTER_IDS[i]} · ${POMMEL_IDS[i]}`);
+  });
+}
+const cols = set === 'sidearms' ? 3 : set === 'hilts' ? 1 : 2;
+const wMax = Math.max(...items.map(({ g }) => seen(g).getSize(new THREE.Vector3()).x)), hMax = Math.max(...items.map(({ g }) => seen(g).getSize(new THREE.Vector3()).y));
+const gapX = wMax + 0.15, gapY = hMax + (set === 'hilts' ? 0.06 : 0.12);
+items.forEach(({ g }, i) => {
+  const c = seen(g).getCenter(new THREE.Vector3());
+  g.children[0].position.sub(c);
+  g.position.set((i % cols - (Math.min(cols, items.length) - 1) / 2) * gapX, -Math.floor(i / cols) * gapY, 0);
+});
+const all = new THREE.Box3(); for (const { g } of items) all.union(seen(g));
+const ctr = all.getCenter(new THREE.Vector3()), size = all.getSize(new THREE.Vector3());
+const aspect = innerWidth / innerHeight;
+camera.fov = 20; camera.aspect = aspect; camera.near = 0.05; camera.updateProjectionMatrix();
+const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+const dist = Math.max((size.x / 2 + 0.06) / (t * aspect), (size.y / 2 + 0.1) / t) / zoom;
+camera.position.set(ctr.x, ctr.y + dist * 0.08, ctr.z + dist); camera.lookAt(ctr);
+sun.position.set(ctr.x + 3, ctr.y + 6, ctr.z + 5); if (sun.target){ sun.target.position.copy(ctr); }
+const labels = document.createElement('div'); labels.style.cssText = 'position:fixed;inset:0;pointer-events:none;font:600 13px system-ui;color:#cfd6e2;letter-spacing:.08em';
+document.body.appendChild(labels);
+renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight);
+composer.render();
+for (const { g, label } of items){
+  const b = seen(g), p = new THREE.Vector3((b.min.x + b.max.x) / 2, b.min.y - 0.03, 0).project(camera);
+  const d = document.createElement('div'); d.textContent = label.toUpperCase();
+  d.style.cssText = `position:absolute;left:${(p.x * 0.5 + 0.5) * innerWidth}px;top:${(-p.y * 0.5 + 0.5) * innerHeight}px;transform:translateX(-50%)`;
+  labels.appendChild(d);
+}
+window.__ready = true;

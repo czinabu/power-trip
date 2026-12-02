@@ -80,7 +80,7 @@ items.forEach(({ g }, i) => {
 });
 const all = new THREE.Box3(); for (const { g } of items) all.union(seen(g));
 const ctr = all.getCenter(new THREE.Vector3()), size = all.getSize(new THREE.Vector3());
-if (set === 'packs'){ ctr.y = all.max.y - size.y * 0.27; size.y *= 0.5; }   // (the upper half)
+if (set === 'packs'){ ctr.y = all.max.y - size.y * 0.25; size.y *= 0.56; }   // (the upper half)
 const aspect = innerWidth / innerHeight;
 camera.fov = 20; camera.aspect = aspect; camera.near = 0.05; camera.updateProjectionMatrix();
 const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
@@ -92,7 +92,7 @@ document.body.appendChild(labels);
 renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight);
 composer.render();
 for (const { g, label } of items){
-  const b = seen(g), p = new THREE.Vector3((b.min.x + b.max.x) / 2, b.min.y - 0.03, 0).project(camera);
+  const b = seen(g), p = new THREE.Vector3((b.min.x + b.max.x) / 2, set === 'packs' ? b.max.y + 0.08 : b.min.y - 0.03, 0).project(camera);   // (the packs: over the heads, their feet are out of frame)
   const d = document.createElement('div'); d.textContent = label.toUpperCase();
   d.style.cssText = `position:absolute;left:${(p.x * 0.5 + 0.5) * innerWidth}px;top:${(-p.y * 0.5 + 0.5) * innerHeight}px;transform:translateX(-50%)`;
   labels.appendChild(d);

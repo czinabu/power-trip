@@ -10,13 +10,13 @@
 
 import { offGrip } from '../../data/forms.js';
 import * as THREE from 'three';
+import { addGear, hasGear } from './gear.js';
 import { loft, plate, block, ngon, chamfer } from './shapes.js';
 import { glow } from '../../engine/renderer.js';
 import { carriedLight } from '../../fx/lights.js';
 import { bladeCoreGeo, bladeGlowGeo, bladeGlowMat, BLADE_CORE } from '../../fx/blade-glow.js';
 import { startHandoff } from '../anim/handoff.js';
 import { buildHilt } from './hilt.js';
-import { addGear, hasGear } from './gear.js';
 
 const glowMat = (color, opacity) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false });
 /* THE FIST — where a closed hand holds what it grips, in the wrist joint's frame (the right hand; the left mirrors x): the

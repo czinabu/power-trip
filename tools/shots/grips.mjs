@@ -67,7 +67,8 @@ async function frame(file){
     // the fist: the palm's centre (wrist space y −0.07·scale, a little to the palm side) to the hilt's axis
     const axisDist = (wr, root, side = 1) => {
       if (!root || !root.visible) return null;
-      const pc = new V(-0.035 * side, -0.1, 0.0); wr.localToWorld(pc);   // (the fist's hollow: model/weapons.js FIST)
+      const body = (wr.userData.hands || []).some(h => h.body);   // (the new body's own hand, ?body=new: its hollow sits further down)
+      const pc = body ? new V(0.015 * side, -0.135, -0.005) : new V(-0.035 * side, -0.1, 0.0); wr.localToWorld(pc);   // (the fist's hollow: model/weapons.js FIST)
       const a = new V(0, -0.65, 0), b = new V(0, 0.2, 0); root.localToWorld(a); root.localToWorld(b);   // (down to the staff's off grip)
       const ab = b.clone().sub(a), t = Math.max(0, Math.min(1, pc.clone().sub(a).dot(ab) / ab.lengthSq()));
       return pc.distanceTo(a.clone().addScaledVector(ab, t));

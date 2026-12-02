@@ -27,7 +27,7 @@ export const FOOTWORK = {
                walk: { base: 0.8, amp: 0.74, lift: 0.75, crouch: 0.7 } },   // square and athletic, feet under the shoulders (guard walk: plain, even steps square to the foe)
   makashi:   { crouch: -0.07, splay: 0.1,  lead: 0.32, lean: 0.0,  width: 0.9,
                walk: { base: 1.0, amp: 0.56, lift: 0.45, crouch: 0.95 } },   // a fencer's line: feet narrow and close, upright (guard walk: a fencer's advance and retreat: short, gliding, the lead foot always ahead)
-  soresu:    { crouch: -0.22, splay: 0.5,  lead: 0.56, lean: 0.0,  width: 1.25,
+  soresu:    { crouch: -0.14, splay: 0.38, lead: 0.48, lean: 0.0,  width: 1.2,
                walk: { base: 0.9, amp: 0.58, lift: 0.5, crouch: 0.8 } },   // Obi-Wan's wide, low, side-on stance, upright over it (guard walk: Obi-Wan's: a low side-on shuffle that never gives up the stance)
   ataru:     { crouch: -0.24, splay: 0.12, lead: 0.42, lean: 0.16, width: 0.86,
                walk: { base: 0.6, amp: 0.82, lift: 0.95, crouch: 0.65 } },   // coiled, on the balls of the feet (guard walk: light and springy, up on the toes, ready to leap)
@@ -109,8 +109,8 @@ export const SABER_GUARDS = {
     // or hood in every look. The off arm reaches out long toward them, palm forward and fingers open. Both hands sit
     // inside arm's reach (bent elbows).
     soresu: {
-      ready: { hand: [0.26, 0.74, 0.17], blade: [-0.85, 0.15, 0.5], twist: 0.85, torso: 0.3, lean: 0.0, pole: [1, 0, -0.1], palm: 1, gaze: 0.7,
-               off: { hand: [-0.83, 0.35, 0.25], pole: [-0.7, -0.7, 0] },
+      ready: { hand: [0.24, 0.6, 0.2], blade: [-0.85, 0.15, 0.5], twist: 0.8, torso: 0.28, lean: 0.0, pole: [1, -0.25, -0.1], palm: 1, gaze: 0.7,   // (the fist just over the brow, not stretched above it)
+               off: { hand: [-0.66, 0.26, 0.32], pole: [-0.7, -0.7, 0] },   // (the reaching arm long but its elbow soft)
                offMove: { hand: [-0.3, -0.1, 0.34], pole: OFF_POLE } },   // walking, the reaching hand drops to a loose carry
       // blade upright before the face, both hands on the hilt: the turtle's wall (the idle keeps Obi-Wan's open arm)
       block: { hand: [0.06, 0.02, 0.42], blade: [-0.12, 1, 0.12], two: true, twist: 0, lean: 0.06, pole: POLE,

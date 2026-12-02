@@ -1311,8 +1311,8 @@ function animateMandoPose(dt, dr, vis, R, pp, f, r){
 // a hit on it knocks the fist down and back
 const GUARD_POSE = { hand: [0.05, 0.55, 0.33], pole: new THREE.Vector3(-1, 0.3, 0.1).normalize(), sag: 0.2, jolt: [0.05, 0.12] };
 const GUARD_HOLDS = { hackA: 1, hackB: 1 };
-// the Mando's fighting stance (fists), chest space: the lead (left) fist out before the cheek, the rear one by the chin
-const BRAWL_GUARD = { lead: [-0.08, 0.42, 0.36], rear: [0.12, 0.36, 0.2],
+// the Mando's fighting stance (fists), chest space: the lead (left) fist out at chin height (clear of the visor), the rear one by the chin
+const BRAWL_GUARD = { lead: [-0.1, 0.32, 0.42], rear: [0.12, 0.31, 0.22],
   poleL: new THREE.Vector3(-0.35, -0.9, 0.05).normalize(), poleR: new THREE.Vector3(0.4, -0.9, 0).normalize() };
 const _bq = new THREE.Quaternion(), _bq2 = new THREE.Quaternion();   // the close-quarters beats thrown from behind the raised arm
 const _gq = new THREE.Quaternion(), _gq2 = new THREE.Quaternion(), _gt = new THREE.Vector3();

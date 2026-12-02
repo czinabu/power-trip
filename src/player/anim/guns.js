@@ -11,7 +11,7 @@ import { DIM } from '../model/rig.js';
 const Z = new THREE.Vector3(0, 0, 1), Y = new THREE.Vector3(0, 1, 0);
 const _aim = new THREE.Vector3(), _d = new THREE.Vector3(), _h = new THREE.Vector3(), _p = new THREE.Vector3(), _m = new THREE.Matrix4();
 const POLE_R = new THREE.Vector3(0.6, -0.8, -0.1).normalize(), POLE_L = new THREE.Vector3(-0.6, -0.8, -0.1).normalize();
-const LOW_DIR = new THREE.Vector3(0.05, -0.75, 0.66).normalize();
+const LOW_DIR = new THREE.Vector3(0.05, -0.55, 0.84).normalize();
 
 /* THE TROOPER'S DC-17 REST (Captain Rex's carry): between shots the gun hand holds its pistol up by the shoulder, muzzle
    to the sky, and the off hand lets the other hang at his side, muzzle at the ground. Hand points and muzzle directions
@@ -43,7 +43,7 @@ function pistolArm(R, arm, gun, aimDir, k, recoil, pole, rest = null){
   const sh = arm.sh.position;
   const sx = Math.sign(sh.x);
   // hip: a low ready by the holster, muzzle angled at the ground ahead (or the trooper's rest: REX above)
-  const hip = rest ? _h.copy(rest.hand) : _h.set(0.24 * sx, -0.42, 0.16);
+  const hip = rest ? _h.copy(rest.hand) : _h.set(0.23 * sx, -0.33, 0.24);   // (elbows soft, the hands a little ahead of the hips)
   // drawn: arm nearly straight down the aim line from the shoulder (point shooting), recoil lifts it
   const reach = DIM.upper + DIM.fore - 0.04 - recoil * 0.12;
   _p.copy(sh).addScaledVector(aimDir, reach);
@@ -218,7 +218,7 @@ export function rifleLowered(){ draw.rifle = 0; }
 /* LONG-GUN REST (the low ready): carried across the body, the stock by the gun-side hip, the muzzle angled down at the
    deck ahead and across to the off side; the off hand stays on the foregrip from below, as it does shouldered. Both
    hands on IK (as the aim is), so the carry holds the gun in the fists on any body. */
-const REST_HAND = new THREE.Vector3(0.17, -0.3, 0.24), REST_DIR = new THREE.Vector3(-0.42, -0.5, 0.76).normalize();
+const REST_HAND = new THREE.Vector3(0.17, -0.28, 0.26), REST_DIR = new THREE.Vector3(-0.4, -0.32, 0.86).normalize();
 export function rifleRest(dt, R, player){
   const gun = player.rifleMesh;
   if (!gun) return;

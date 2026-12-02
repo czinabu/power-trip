@@ -15,7 +15,7 @@ MUSCLE = float(argv[3]) if len(argv) > 3 else 0.8
 WEIGHT = float(argv[4]) if len(argv) > 4 else 0.45
 # how thick each part of the body is round its bone, against MakeHuman's man fitted to the rig (1: as he is): the
 # outfits' armour and robes were cut for the old, slimmer code body, so the new one sits a little inside them
-THICK = {'pelvis': 0.95, 'spine': 0.95, 'chest': 0.97, 'neck': 0.95, 'head': 0.95, 'thigh': 0.97, 'shin': 0.97, 'foot': 1.0,
+THICK = {'pelvis': 0.95, 'spine': 0.95, 'chest': 0.97, 'neck': 0.95, 'head': 0.93, 'thigh': 0.97, 'shin': 0.97, 'foot': 1.0,
          'clav': 1.0, 'upper': 1.0, 'fore': 1.0, 'hand': 1.0}
 BUILD = float(argv[6]) if len(argv) > 6 else 1.0   # how athletic (0: MakeHuman's average man)
 SUBDIV = int(argv[5]) if len(argv) > 5 else 0   # extra smoothing (MakeHuman's cage is already ~13k quads)
@@ -124,12 +124,13 @@ def auto_weights(mesh_ob, arm_ob):
 # MakeHuman's joints, paired with where each must land on the game's rig
 mid = lambda a, b: (np.array(a) + np.array(b)) / 2
 up = np.array([0, 1, 0])
+HEAD_LEN = float(np.linalg.norm(J['head-2'] - J['head'])) * 0.97   # MakeHuman's skull, joint to crown, at the man's scale
 FIT = [   # (bone, mh head, mh tail, game head, game tail, parent)
     ('pelvis', J['pelvis'], J['spine-3'], G['hips'], G['torso'], None),
     ('spine', J['spine-3'], J['spine-1'], G['torso'], G['chest'], 'pelvis'),
     ('chest', J['spine-1'], J['neck'], G['chest'], G['head'] - Vector((0, 0.09, 0.01)), 'spine'),
     ('neck', J['neck'], J['head'], G['head'] - Vector((0, 0.09, 0.01)), G['head'] + Vector((0, 0.05, 0.01)), 'chest'),   # the neck's own length, not stretched
-    ('head', J['head'], J['head-2'], G['head'] + Vector((0, 0.05, 0.01)), G['head'] + Vector((0, 0.36, 0.01)), 'neck'),
+    ('head', J['head'], J['head-2'], G['head'] + Vector((0, 0.05, 0.01)), G['head'] + Vector((0, 0.05 + HEAD_LEN, 0.01)), 'neck'),   # the skull at its own length (stretched to the helmets' height it read too long)
 ]
 for s, l, side in ((1, 'l', 'R'), (-1, 'r', 'L')):   # MakeHuman's left (+x) is the rig's R side
     FIT += [

@@ -46,6 +46,17 @@ const hero = which => {
   return g;
 };
 
+// &body=1: the new Blender body (model/hero-body.glb) standing beside the heroes, in the Ink style
+if (row === 'heroes' && q.get('body')){
+  const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
+  const { makeStyle } = await import('../../../src/player/model/styles.js');
+  const url = (await import('../../../src/player/model/hero-body.glb?url')).default;
+  const gl = await new GLTFLoader().loadAsync(url);
+  let geo; gl.scene.traverse(o => { if (o.isMesh && !geo) geo = o.geometry; });
+  const g2 = new THREE.BufferGeometry(); g2.setAttribute('position', geo.attributes.position); g2.setIndex(geo.index); g2.computeVertexNormals();
+  const vis = new THREE.Group(); makeStyle('ink').add(g2, q.get('body') === 'suit' ? 'suit' : 'skin', vis); vis.scale.set(-1.18, 1.18, 1.18);
+  const g = new THREE.Group(); g.add(vis); put(g, 'new body');
+}
 if (row === 'heroes') for (const h of ['jedi', 'mando', 'trooper']) if (!q.get('only') || q.get('only') === h) put(hero(h), h);
 if (row === 'foes') for (const [k, t] of Object.entries(ENEMY_TYPES)) { try { put(buildEnemyMesh(t, { seed: 3, wear: 0.1 }), k); } catch (e) { console.log('foe ' + k + ': ' + e.message); } }
 if (row === 'bosses') for (const k of ['sith', 'mando']) { try { const b = buildBoss(k); put(b.group || b, k); } catch (e) { console.log('boss ' + k + ': ' + e.message); } }

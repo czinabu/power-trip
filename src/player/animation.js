@@ -27,7 +27,7 @@ import { saberIsDual } from './model/weapons.js';
 import { DARK_DUR } from './mando/darksaber.js';
 import { FORM_OF, FOOTWORK, FOOTWORK_GRIP, SWING_STYLE } from '../data/poses.js';
 import { isDual, offGrip } from '../data/forms.js';
-import { pistolPose, riflePose, rifleLowered, restGun, sprintArms } from './anim/guns.js';
+import { pistolPose, riflePose, rifleLowered, rifleRest, restGun, sprintArms } from './anim/guns.js';
 import { MIRROR, DIM } from './model/rig.js';
 import { solveArm } from './anim/ik.js';
 import { saberPose, guardPose, swingPose, deflectPose, applySaberPose, releaseSaberPose, airGuard } from './anim/saber.js';
@@ -794,6 +794,7 @@ export function footwork(){
 function formFootwork(){
   if (isGunner() && player.weapon === 'fists') return FOOTWORK.brawler;
   if (isGunner() && player.weapon === 'darksaber') return FOOTWORK.darksaber;
+  if (isGunner()) return FOOTWORK.gunner;   // a blaster or a long gun in hand
   if (!isGunner() && player.holstered) return FOOTWORK.forceReady;   // saber on the belt: the wide, low Force-ready base
   const form = FORM_OF[G.stance] || 'niman', alt = !isGunner() && heldGrip() === 'reverse' && FOOTWORK_GRIP.reverse[form];
   if (!isGunner() && isDual(G.stance) && offGrip(G.stance) !== heldGrip()) return FOOTWORK.jarkaiMix;   // Jar'Kai's mixed grip: Ahsoka's lunge
@@ -935,13 +936,7 @@ function animateMandoPose(dt, dr, vis, R, pp, f, r){
   } else if (twoH && !player.zoom && player.aiming <= 0 && !player.blockHeld){
     // LONG-GUN REST — carried low across the body; the barrel only swings OUT when you aim (RMB) or attack
     rifleLowered();
-    R.armR.sh.rotation.x = dr(R.armR.sh.rotation.x, -0.42, 12);
-    R.armR.sh.rotation.y = dr(R.armR.sh.rotation.y, 0.06, 12);
-    R.armR.sh.rotation.z = dr(R.armR.sh.rotation.z, -0.1, 12);
-    R.armR.el.rotation.x = dr(R.armR.el.rotation.x, -0.95, 12);
-    R.armL.sh.rotation.x = dr(R.armL.sh.rotation.x, -0.55, 12);
-    R.armL.sh.rotation.y = dr(R.armL.sh.rotation.y, 0.12, 12);
-    R.armL.el.rotation.x = dr(R.armL.el.rotation.x, -0.75, 12);
+    rifleRest(dt, R, player);
     if (sprK > 0.001) sprintArms(dt, R, player, sprK, player.runPhase || 0, true, false, SP.arms);   // (sprinting: the DC-15 one-handed, the free arm pumping)
   } else if (w === 'fists'){
     // HOLSTERED — a fighting stance between blows: side-on with the left shoulder leading, the lead fist out at eye
@@ -949,11 +944,16 @@ function animateMandoPose(dt, dr, vis, R, pp, f, r){
     // close-quarters beats below pose the swings)
     mandoAimPoint();
     if (player.meleeT <= 0){
-      const bob = Math.sin(G.gt * 4.4) * 0.035, sh = player.guardUp;   // RMB: the lead forearm comes up as the beskar guard (the pose itself is laid on below)
-      R.armL.sh.rotation.x = dr(R.armL.sh.rotation.x, sh ? -1.5 : -1.4 - bob, 12); R.armL.sh.rotation.y = dr(R.armL.sh.rotation.y, sh ? 0.25 : 0.05, 12);
-      R.armL.el.rotation.x = dr(R.armL.el.rotation.x, sh ? -1.6 : -1.25, 12);
-      R.armR.sh.rotation.x = dr(R.armR.sh.rotation.x, -1.1 + bob, 12); R.armR.sh.rotation.y = dr(R.armR.sh.rotation.y, 0.2, 12);
-      R.armR.el.rotation.x = dr(R.armR.el.rotation.x, -1.9, 12);
+      const bob = Math.sin(G.gt * 4.4) * 0.035;
+      // both fists on IK (chest space), eased in from wherever the last blow left the arms: the lead one out by the cheek,
+      // the rear one guarding the chin, the elbows down over the ribs (the beskar guard is laid on below with RMB)
+      const F = BRAWL_GUARD, k = Math.min(1, dt * 12);
+      for (const [A, P, sx] of [[R.armL, F.lead, -1], [R.armR, F.rear, 1]]){
+        _bq.copy(A.sh.quaternion); _bq2.copy(A.el.quaternion);
+        solveArm(A, _gt.set(P[0], P[1] + bob * sx, P[2]), sx < 0 ? F.poleL : F.poleR);
+        A.sh.quaternion.copy(_bq.slerp(A.sh.quaternion, k)); A.el.quaternion.copy(_bq2.slerp(A.el.quaternion, k));
+        A.wr.quaternion.slerp(_IDQ, k);
+      }
       R.torso.rotation.y = dr(R.torso.rotation.y, 0.32, 10);   // bladed: the lead shoulder turned to the foe
       if (player.grounded) vis.position.y = dr(vis.position.y, -0.03 + Math.abs(bob) * 0.6, 10);
     }
@@ -976,8 +976,8 @@ function animateMandoPose(dt, dr, vis, R, pp, f, r){
     if (w !== 'fists'){ restGun(player.pistols.R, dt); restGun(player.pistols.L, dt); }   // (holstered guns hang still)
     if (w !== 'darksaber' && player.darkT <= 0) R.chest.rotation.y = dr(R.chest.rotation.y, 0, 10);
   }
-  // DISRUPTOR barrel: aimed by riflePose while shouldered; otherwise lies back along the forearm at rest
-  if (player.rifleMesh && w !== 'fists' && !(gunsIK && twoH && (player.zoom || player.aiming > 0 || player.blockHeld || sprK > 0.001))){
+  // LONG-GUN barrel: aimed by riflePose while shouldered, carried by rifleRest at the low ready; under an FK pose it lies back along the forearm
+  if (player.rifleMesh && w !== 'fists' && !(gunsIK && twoH)){   // (on IK, shouldered or at the low ready, the hands point it: anim/guns.js)
     const out = player.zoom || player.aiming > 0 || player.stabT > 0;
     player.rifleMesh.rotation.x = dr(player.rifleMesh.rotation.x, out ? 1.15 : -0.35, 9);
     player.rifleMesh.rotation.y = dr(player.rifleMesh.rotation.y, 0, 9);
@@ -1310,7 +1310,11 @@ function animateMandoPose(dt, dr, vis, R, pp, f, r){
 // arm shows past the body from behind) · sag: how far the fist drops when the stamina is nearly gone · jolt: how far
 // a hit on it knocks the fist down and back
 const GUARD_POSE = { hand: [0.05, 0.55, 0.33], pole: new THREE.Vector3(-1, 0.3, 0.1).normalize(), sag: 0.2, jolt: [0.05, 0.12] };
-const GUARD_HOLDS = { hackA: 1, hackB: 1 };   // the close-quarters beats thrown from behind the raised arm
+const GUARD_HOLDS = { hackA: 1, hackB: 1 };
+// the Mando's fighting stance (fists), chest space: the lead (left) fist out before the cheek, the rear one by the chin
+const BRAWL_GUARD = { lead: [-0.08, 0.42, 0.36], rear: [0.12, 0.36, 0.2],
+  poleL: new THREE.Vector3(-0.35, -0.9, 0.05).normalize(), poleR: new THREE.Vector3(0.4, -0.9, 0).normalize() };
+const _bq = new THREE.Quaternion(), _bq2 = new THREE.Quaternion();   // the close-quarters beats thrown from behind the raised arm
 const _gq = new THREE.Quaternion(), _gq2 = new THREE.Quaternion(), _gt = new THREE.Vector3();
 
 /* CAPTURED UPPER BODY — with the motion-captured stride the chest twists against the pelvis and the head holds

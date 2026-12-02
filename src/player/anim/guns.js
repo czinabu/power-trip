@@ -164,7 +164,7 @@ function overShoulder(dir, side){
    `k` (0..1) blends it in over whatever the arms already hold this frame (Rex's carry, the long-gun rest), so the
    sprint eases in and out; `ph` is the stride's clock (player.runPhase: the right arm forward as sin(ph) rises).
    Tuning: data/trooper.js sprint.arms. */
-const _save = Array.from({ length: 6 }, () => new THREE.Quaternion());
+const _save = Array.from({ length: 7 }, () => new THREE.Quaternion());
 // one arm: `a` 1 swung fully forward … -1 fully back; side +1 the right arm, -1 the left
 function swingArm(arm, a, side, P){
   const fw = Math.max(0, a), bk = Math.max(0, -a);
@@ -214,6 +214,25 @@ const OFF_FIST = new THREE.Vector3(...fistAt(-1));
    the muzzle) and the gun sits on the palm, its top the way the left palm faces (the wrist's +x) */
 const FORE_AXIS = new THREE.Vector3(0, 0, 1), FORE_UP = new THREE.Vector3(1, 0, 0), FORE_REST = new THREE.Quaternion();
 export function rifleLowered(){ draw.rifle = 0; }
+
+/* LONG-GUN REST (the low ready): carried across the body, the stock by the gun-side hip, the muzzle angled down at the
+   deck ahead and across to the off side; the off hand stays on the foregrip from below, as it does shouldered. Both
+   hands on IK (as the aim is), so the carry holds the gun in the fists on any body. */
+const REST_HAND = new THREE.Vector3(0.17, -0.3, 0.24), REST_DIR = new THREE.Vector3(-0.42, -0.5, 0.76).normalize();
+export function rifleRest(dt, R, player){
+  const gun = player.rifleMesh;
+  if (!gun) return;
+  rememberRest(gun);
+  // (eased in from what the arms held: lowered off the shoulder, or picked back up after a blow)
+  const J = [R.armR.sh, R.armR.el, R.armR.wr, R.armL.sh, R.armL.el, R.armL.wr, gun];
+  J.forEach((j, i) => _save[i].copy(j.quaternion));
+  R.chest.rotation.y += (-0.12 - R.chest.rotation.y) * Math.min(1, dt * 10);
+  gripAt(R, R.armR, _h.copy(REST_HAND), POLE_R, gun.position, () => holdAim(R.chest, R.armR.wr, gun, Z, REST_DIR, gun.userData.restQ, Y, Y));
+  pointInChest(R.chest, gun, _p.set(0, 0.03, 0.4), _h);
+  gripAt(R, R.armL, _h, _p.set(-0.5, -0.85, -0.1).normalize(), OFF_FIST, () => holdAim(R.chest, R.armL.wr, null, FORE_AXIS, REST_DIR, FORE_REST, FORE_UP, Y));
+  const k = Math.min(1, dt * 12);
+  J.forEach((j, i) => j.quaternion.copy(_save[i].slerp(j.quaternion, k)));
+}
 
 /* hand a gun back to its mount rotation (when an FK pose — brace, flight, punch — owns the arm) */
 export function restGun(gun, dt){

@@ -23,7 +23,7 @@ export const FORM_OF = { shiicho: 'shiicho', makashi: 'makashi', soresu: 'soresu
    feet keep in the stride, amp/lift scale the step length and foot lift, crouch and shift = the shares of the stance's
    hip drop and off-centre hips kept on the move */
 export const FOOTWORK = {
-  shiicho:   { crouch: -0.16, splay: 0.36, lead: 0.2,  lean: 0.08, width: 1.1,
+  shiicho:   { crouch: -0.08, splay: 0.22, lead: 0.24, lean: 0.04, width: 1.05,
                walk: { base: 0.8, amp: 0.74, lift: 0.75, crouch: 0.7 } },   // square and athletic, feet under the shoulders (guard walk: plain, even steps square to the foe)
   makashi:   { crouch: -0.1,  splay: 0.1,  lead: 0.3,  lean: 0.0,  width: 0.9,
                walk: { base: 1.0, amp: 0.56, lift: 0.45, crouch: 0.95 } },   // a fencer's line: feet narrow and close, upright (guard walk: a fencer's advance and retreat: short, gliding, the lead foot always ahead)
@@ -80,7 +80,7 @@ export const SABER_GUARDS = {
     // (Attack of the Clones), Kit Fisto and Luke on the sail barge. Square to the foe, both hands on the hilt on the centre
     // line in front of the stomach, arms forward, the blade angled out at the foe's throat (a swordsman's middle guard)
     shiicho: {
-      ready: { hand: [0.04, -0.04, 0.32], blade: [-0.04, 0.62, 0.78], two: true, twist: -0.02, torso: 0, lean: 0.06, pole: [0.6, -0.75, -0.2] },
+      ready: { hand: [0.02, -0.2, 0.34], blade: [-0.02, 0.56, 0.83], two: true, twist: -0.02, torso: 0, lean: 0.03, pole: [0.6, -0.75, -0.2] },   // (the fists at the navel, elbows soft by the ribs)
       // a broad two-handed bar across the front, the blade near level (hilt central so the off hand reaches the pommel)
       block: { hand: [-0.02, 0.3, 0.36], blade: [-0.9, 0.4, 0.15], two: true, twist: 0.04, lean: 0.12, pole: [0.6, -0.8, 0] },
     },

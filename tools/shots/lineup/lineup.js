@@ -22,6 +22,8 @@ const { buildBoss } = await import('../../../src/boss/mesh.js');
 const { buildCivilian, CIV_LOOKS } = await import('../../../src/enemies/civilian.js');
 const { ENEMY_TYPES } = await import('../../../src/data/enemies.js');
 const q = new URLSearchParams(location.search);
+// &style=ink|forged|shard and &crease=<0..1> (0: smooth shading) for look experiments
+{ const { STYLE_DEFS } = await import('../../../src/player/model/styles.js'); if (q.get('crease') != null) for (const d of Object.values(STYLE_DEFS)) d.crease = +q.get('crease'); if (q.get('outline') === '0') for (const d of Object.values(STYLE_DEFS)) d.outline = 0; }
 const row = q.get('row') || 'heroes', side = q.get('side') === '1';
 scene.background = new THREE.Color(0x2a2f38);
 scene.fog = null;
@@ -31,7 +33,7 @@ floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
 const items = [];
 const put = (g, label) => { scene.add(g); items.push({ g, label }); };
 const hero = which => {
-  const target = { cloth: [] }, vis = buildHeroModel(target, {});
+  const target = { cloth: [] }, vis = buildHeroModel(target, q.get('style') ? { style: q.get('style') } : {});
   const g = new THREE.Group(); g.add(vis);
   const show = (list, on) => { for (const m of list || []) m.visible = on; };
   show(target.mandoParts, which === 'mando'); show(target.trooperParts, which === 'trooper'); show(target.headBare, which === 'jedi');

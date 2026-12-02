@@ -24,7 +24,10 @@ dst = argv[1] if len(argv) > 1 else 'src/player/model/hero-refine.glb'
 HARD = {'beskar', 'beskar2', 'plate', 'grey', 'visor', 'mark', 'accent', 'trim', 'boot', 'eyes'}
 SOFT_ANGLE, HARD_ANGLE = 62.0, 38.0
 MIN_SIZE = 0.09    # metres: smaller parts are left alone
-HOLD = 0.55        # how far back toward the procedural surface a subdivided vertex is drawn (0 smooth, 1 as it was)
+import os
+SMOOTH = os.environ.get('REFINE_PROFILE') == 'smooth'   # experiment: a soft, dense, realistic surface
+if SMOOTH: SOFT_ANGLE, HARD_ANGLE, MIN_SIZE = 85.0, 70.0, 0.03
+HOLD = 0.2 if SMOOTH else 0.55        # how far back toward the procedural surface a subdivided vertex is drawn (0 smooth, 1 as it was)
 
 # ---- hand sculpts for the headpieces, run after the refine (three.js axes: x across, y up, z forward) ----
 def T(v): return v.x, v.z, -v.y            # Blender -> three
@@ -114,7 +117,7 @@ for part in parts:
     bm.to_mesh(me); bm.free()
     cage = me.copy()
     mod = ob.modifiers.new('sub', 'SUBSURF')
-    mod.levels = mod.render_levels = 1
+    mod.levels = mod.render_levels = 2 if SMOOTH else 1
     mod.use_creases = True
     mod.boundary_smooth = 'PRESERVE_CORNERS'
     bpy.context.view_layer.objects.active = ob

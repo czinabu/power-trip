@@ -16,6 +16,7 @@ import { carriedLight } from '../../fx/lights.js';
 import { bladeCoreGeo, bladeGlowGeo, bladeGlowMat, BLADE_CORE } from '../../fx/blade-glow.js';
 import { startHandoff } from '../anim/handoff.js';
 import { buildHilt } from './hilt.js';
+import { BODY } from './body.js';
 
 const glowMat = (color, opacity) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false });
 /* THE FIST — where a closed hand holds what it grips, in the wrist joint's frame (the right hand; the left mirrors x): the
@@ -23,6 +24,8 @@ const glowMat = (color, opacity) => new THREE.MeshBasicMaterial({ color, transpa
    weapon mounts its grip HERE, not on the wrist joint, so a hilt or a blaster's grip passes through the fingers, and
    anything that turns it (the pose's aim, a flourish, a blade kept out of the body) turns it about the fist. */
 export const FIST = [-0.035, -0.1, 0];
+// the new body's own hand (model/body.js, ?body=new) is longer and closes further down: its hollow, measured off its curled fingers
+if (BODY.on && BODY.data?.fingers) FIST.splice(0, 3, 0.015, -0.135, -0.005);
 export const fistAt = (side = 1) => [FIST[0] * side, FIST[1], FIST[2]];
 /* A HILT IN THE FIST runs across the hand, through the curled fingers: the regular blade leaves the thumb side (the hand's
    +z) leaning a little on toward the knuckles, as a hammer grip holds a sword, and the reverse blade leaves the little

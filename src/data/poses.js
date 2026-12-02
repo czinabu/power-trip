@@ -25,7 +25,7 @@ export const FORM_OF = { shiicho: 'shiicho', makashi: 'makashi', soresu: 'soresu
 export const FOOTWORK = {
   shiicho:   { crouch: -0.08, splay: 0.22, lead: 0.24, lean: 0.01, width: 1.05,
                walk: { base: 0.8, amp: 0.74, lift: 0.75, crouch: 0.7 } },   // square and athletic, feet under the shoulders (guard walk: plain, even steps square to the foe)
-  makashi:   { crouch: -0.1,  splay: 0.1,  lead: 0.3,  lean: 0.0,  width: 0.9,
+  makashi:   { crouch: -0.07, splay: 0.1,  lead: 0.32, lean: 0.0,  width: 0.9,
                walk: { base: 1.0, amp: 0.56, lift: 0.45, crouch: 0.95 } },   // a fencer's line: feet narrow and close, upright (guard walk: a fencer's advance and retreat: short, gliding, the lead foot always ahead)
   soresu:    { crouch: -0.22, splay: 0.5,  lead: 0.56, lean: 0.0,  width: 1.25,
                walk: { base: 0.9, amp: 0.58, lift: 0.5, crouch: 0.8 } },   // Obi-Wan's wide, low, side-on stance, upright over it (guard walk: Obi-Wan's: a low side-on shuffle that never gives up the stance)
@@ -88,11 +88,11 @@ export const SABER_GUARDS = {
     // with the blade carrying the line and the off hand at the back with its elbow flared. Two blocks alternate
     // (level across the belly, diagonal across the head)
     makashi: {
-      // IDLE: the saber arm held straight out to the weapon side and a little down, the blade carrying the same line; the
+      // IDLE: the saber arm reaching forward at the foe, elbow soft, the blade carrying the arm's line to his chest; the
       // off hand set on the small of the back with its elbow flared out to the side (the arm makes a triangle).
       // FIGHTING (offFight: a foe near, or a blow given or taken a moment ago): the off arm drops out low to the side,
       // a little bent, for balance. Walking out of a fight keeps the hand on the back.
-      ready: { hand: [0.78, 0.0, 0.19], blade: [0.8, -0.5, 0.3], twist: 0.04, torso: 0.0, lean: 0.0, pole: [0.2, -1, 0.3],
+      ready: { hand: [0.36, -0.06, 0.5], blade: [0.12, 0.16, 0.98], twist: 0.1, torso: 0.0, lean: 0.0, pole: [0.35, -1, -0.1],   // (the new body: the arm reaching forward at the foe, elbow soft, the tip at his chest: Dooku's en garde)
                off: { hand: [-0.2, -0.02, -0.27], pole: [-1, 0, -0.1], sway: 0.12 },   // (a hand on the back doesn't swing with a walk)
                offFight: { hand: [-0.66, -0.08, 0.04], pole: [-0.2, -1, -0.3] } },
       // BLOCK 1: the blade held level across the belly, tip toward the off side; the off hand on the back, elbow flared

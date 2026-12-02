@@ -434,6 +434,7 @@ const FINGERS = (() => {   // the strip's section: four knuckle ridges across th
   return pts;
 })();
 export function hand(A, k, mat){
+  if (k.bodyHands){ k.bodyHands(); return; }   // the new body (model/body.js) brings its own
   const s = A.side, w = k.group(A.wr);
   w.scale.setScalar(1.15);
   k.add(loft([{ y:-0.098, w:0.05, d:0.078 }, { y:-0.07, w:0.056, d:0.086, x:-0.002*s }, { y:-0.02, w:0.054, d:0.08 }, { y:0.012, w:0.048, d:0.064 }], chamfer(0.35)), mat, w);
@@ -452,7 +453,21 @@ export function hand(A, k, mat){
 export function curlHand(h, c){
   if (Math.abs(c - h.curl) < 1e-3) return;
   h.curl = c;
+  if (h.body) return curlBodyHand(h, c);
   const s = -h.side;
   h.kn.rotation.z = s * (0.12 + 1.2 * c); h.mid.rotation.z = s * (0.15 + 1.25 * c); h.tip.rotation.z = s * (0.1 + 0.65 * c);
   h.tb.rotation.z = h.side * 0.3 * (1 - c) + s * 0.55 * c; h.tt.rotation.z = s * 0.8 * c;
+}
+
+/* the new body's hand (model/body.js bodyHands): each finger's three joints fold about their hinges, the knuckle least
+   and the middle joint most, the little finger a touch further than the index; the thumb's root swings across the palm
+   and its two joints wrap over the fingers. c 0 is a flat open palm, ~0.3 a hand at rest, 1 a fist round a grip.
+   h.trigger (0..1) holds the index finger straighter, along a trigger guard */
+const FOLD = [[0.55, 0.35, 0.45], [1.35, 1.6, 0.95], [1.45, 1.65, 0.95], [1.5, 1.65, 0.95], [1.55, 1.65, 0.95]];   // full-fist angle of each joint (rad)
+const REST = [[0.1, 0.1, 0.1], [0.12, 0.15, 0.1], [0.14, 0.18, 0.1], [0.16, 0.2, 0.12], [0.18, 0.22, 0.14]];        // the slight curl of an open hand
+export function curlBodyHand(h, c){
+  for (let f = 0; f < 5; f++){
+    const ch = h.fingers[f], cf = f === 1 ? c * (1 - 0.55 * h.trigger) : c;
+    for (let j = 0; j < 3; j++) ch[j].g.quaternion.setFromAxisAngle(ch[j].axis, REST[f][j] * (1 - c) + FOLD[f][j] * cf);
+  }
 }

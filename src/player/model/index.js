@@ -16,7 +16,7 @@ import { KEEL } from './shapes.js';
 import { mountLoadout, WEAPON_MODELS } from './weapons.js';
 import { heroWear } from './wear.js';
 import { refined, CAPTURE } from './refine.js';
-import { BODY, bodyBones, bodyWeigh, weighOf } from './body.js';
+import { BODY, bodyBones, bodyHands, bodyWeigh, weighOf } from './body.js';
 
 /* THE HEROES' FRAME, under every look's build (appearance.js): the outfits were drawn with arms as thick as legs and a
    chest as wide and deep as a barrel, so the figure read as one block. arms and legs thin the limbs (the arms the more),
@@ -118,6 +118,8 @@ function dress(R, S, hero, PARTS, player){
       const legs = [R.legL, R.legR].flatMap(L => [[L.hip, L.knee, 0.1], [L.knee, L.ank, 0.08]]);
       return [...legs, [R.hips, R.chest, 0.15], ...extra];
     },
+    // the new body's own hands stand in for the code-built ones (jedi.js hand): the body is drawn, hands and all
+    bodyHands: BODY.on && BODY.data.fingers ? () => { needsBody = true; } : null,
     seam(geo, color, parent, p, r){ if (!hero.seams || skipping(parent)) return null; const m = S.seam(geo, color, parent, p, r); parts.push(m); return m; },
   };
   let needsBody = false;
@@ -141,6 +143,7 @@ function dress(R, S, hero, PARTS, player){
     if (CAPTURE.on) CAPTURE.slot = (PARTS === JEDI_PARTS ? 'jedi' : PARTS === MANDO_PARTS ? 'mando' : 'trooper') + '/' + slot + '/' + pick;
     fn(HR, k, player);
   }
+  if (needsBody || newGear.length) if (BODY.data.fingers) bodyHands(R, (parent, p) => k.group(parent, p));
   if (needsBody){
     const bones = bodyBones(R);
     const m = S.addSkinned(PARTS === JEDI_PARTS || BODY.bare ? BODY.data.geo : BODY.data.headless, BODY.bare ? 'plate' : 'suit', R.vis, R.vis, bones, bodyWeigh);

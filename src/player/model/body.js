@@ -50,11 +50,16 @@ async function load(){
       const g = new THREE.BufferGeometry(); g.setAttribute('position', B.geo.attributes.position); g.setIndex(keep); g.computeVertexNormals();
       return g;
     };
-    const ends = ['armL.wr', 'armR.wr', 'legL.ank', 'legR.ank'].map(n => joints.find(j => j.replace(/[.\s]/g, '') === n.replace('.', '')));
+    // the finger joints (the skeleton's armRf21-style bones), where they stand in the rig's frame at rest
+    gl.scene.updateMatrixWorld(true);
+    const fingers = {};
+    for (const b of body.skeleton.bones) if (/^arm[LR]f\d\d$/.test(b.name)) fingers[b.name] = b.getWorldPosition(new THREE.Vector3());
+    const hands = Object.keys(fingers).length === 30;   // a body with real hands keeps them (else gloves, as before)
+    const ends = (hands ? ['legL.ank', 'legR.ank'] : ['armL.wr', 'armR.wr', 'legL.ank', 'legR.ank']).map(n => joints.find(j => j.replace(/[.\s]/g, '') === n.replace('.', '')));
     const head = joints.find(j => j === 'head');
     // the armour cut from the body in Blender: named hero__material__piece
     const gear = meshes.filter(m => m !== body).map(m => { const [hero, mat, piece] = m.name.split('__'); return { hero, mat, piece, ...take(m) }; });
-    BODY.data = { geo: without(ends), headless: without([...ends, head]), joints, W: B.W, gear };
+    BODY.data = { geo: without(ends), headless: without([...ends, head]), joints, W: B.W, gear, fingers: hands ? fingers : null };
   } catch (e){
     console.warn('hero-body.glb did not load; heroes keep their code-built bodies', e);
     BODY.on = false;
@@ -69,7 +74,48 @@ export function bodyBones(R){
     const L = R['leg' + s], A = R['arm' + s];
     Object.assign(by, { ['leg' + s + 'hip']: L.hip, ['leg' + s + 'knee']: L.knee, ['leg' + s + 'ank']: L.ank, ['arm' + s + 'sh']: A.sh, ['arm' + s + 'el']: A.el, ['arm' + s + 'wr']: A.wr });
   }
+  for (const s of ['L', 'R']) for (const [n, g] of Object.entries(R['arm' + s].wr.userData.bodyFingers || {})) by[n] = g;
   return BODY.data.joints.map(n => by[n.replace(/[.\s]/g, '')] || R.hips);
+}
+
+/* THE BODY'S HANDS: a group for every finger joint, hung off the wrist where Blender put it (the rig at rest), filed on
+   the wrist for bodyBones and as a hand that model/life.js curls (jedi.js curlHand). Each joint folds about its own
+   hinge: square to the finger and the palm's normal, so the fingers close into the palm; the thumb comes across.
+   group(parent, p) makes and keeps a group (the outfit build's k.group, so a rebuild clears them). */
+export function bodyHands(R, group){
+  const F = BODY.data.fingers;
+  R.vis.updateWorldMatrix(true, true);
+  for (const s of ['L', 'R']){
+    const A = R['arm' + s], wr = A.wr, side = A.side;
+    if (wr.userData.bodyFingers) continue;
+    const at = (f, k) => wr.worldToLocal(R.vis.localToWorld(F[`arm${s}f${f}${k}`].clone()));   // a joint in the wrist's frame
+    const tip = (f) => { const a = at(f, 3), b = at(f, 2); return a.clone().add(a.clone().sub(b).multiplyScalar(0.8)); };
+    // the palm: across the knuckles (index to little finger), down the hand (wrist to the middle knuckle)
+    const across = at(5, 1).sub(at(2, 1)).normalize(), down = at(3, 1).normalize();
+    const n = new THREE.Vector3().crossVectors(across, down).normalize();
+    // the palm faces the body at rest: in toward the middle (−x for the hand on +x)
+    const wx = R.vis.worldToLocal(wr.getWorldPosition(new THREE.Vector3())).x;
+    const inward = wr.worldToLocal(R.vis.localToWorld(new THREE.Vector3(-Math.sign(wx), 0, 0))).sub(wr.worldToLocal(R.vis.localToWorld(new THREE.Vector3())));
+    if (n.dot(inward) < 0) n.negate();
+    const fingers = [], made = {};
+    for (let f = 1; f <= 5; f++){
+      const chain = [];
+      let parent = wr, base = new THREE.Vector3();
+      for (let k = 1; k <= 3; k++){
+        const p = at(f, k), g = group(parent, p.clone().sub(base).toArray());
+        const d = (k < 3 ? at(f, k + 1) : tip(f)).sub(p).normalize();
+        // the hinge: fingers fold toward the palm; the thumb's root swings across it toward the little finger
+        const toward = f === 1 && k === 1 ? at(3, 1).sub(p).normalize().add(n).normalize() : n;
+        const axis = new THREE.Vector3().crossVectors(d, toward).normalize();
+        chain.push({ g, axis });
+        made[`arm${s}f${f}${k}`] = g;
+        parent = g; base = p;
+      }
+      fingers.push(chain);
+    }
+    wr.userData.bodyFingers = made;
+    (wr.userData.hands || (wr.userData.hands = [])).push({ body: true, fingers, side, curl: -1, trigger: 0 });
+  }
 }
 export const bodyWeigh = (x, y, z) => BODY.data.W.get(key(x, y, z)) || [[0, 1]];
 export const weighOf = W => (x, y, z) => W.get(key(x, y, z)) || [[0, 1]];

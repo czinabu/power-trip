@@ -60,7 +60,8 @@ def joint(name):
     return V[ids].mean(axis=0)
 J = {n: joint(n) for n in ['pelvis', 'spine-3', 'spine-1', 'neck', 'head', 'head-2',
                            'l-upper-leg', 'l-knee', 'l-ankle', 'l-foot-2', 'r-upper-leg', 'r-knee', 'r-ankle', 'r-foot-2',
-                           'l-clavicle', 'l-shoulder', 'l-elbow', 'l-hand', 'l-finger-3-4', 'r-clavicle', 'r-shoulder', 'r-elbow', 'r-hand', 'r-finger-3-4']}
+                           'l-clavicle', 'l-shoulder', 'l-elbow', 'l-hand', 'l-finger-3-4', 'r-clavicle', 'r-shoulder', 'r-elbow', 'r-hand', 'r-finger-3-4']
+                       + [f'{l}-finger-{f}-{k}' for l in 'lr' for f in range(1, 6) for k in range(1, 5)]}
 ground = V[sorted({i for f in groups['body'] for i in f})][:, 1].min()
 
 # ---------- 3. the game's joints (model/rig.js), in the rig's frame: y up, facing +z, armR/legR at +x ----------
@@ -165,6 +166,13 @@ for n, h, t, gh, gt, p in FIT:
     t = THICK.get(n.rstrip('LR'), 1.0)   # thinner round the bone, so the body fits inside the outfits' armour
     pb.matrix = Matrix.Translation(nh) @ q.to_matrix().to_4x4() @ rest @ Matrix.Diagonal((t, k, t, 1))
     bpy.context.view_layer.update()
+# the finger joints ride with the hand: where the posed hand bone carries MakeHuman's own (the rig's frame)
+FINGER = {}
+for l, side in (('l', 'R'), ('r', 'L')):
+    pb = mh_arm.pose.bones[f'hand{side}']
+    D = pb.matrix @ pb.bone.matrix_local.inverted()
+    for f in range(1, 6):
+        for k in range(1, 5): FINGER[(side, f, k)] = TH(D @ B(J[f'{l}-finger-{f}-{k}']))
 bpy.ops.object.mode_set(mode='OBJECT')
 bpy.context.view_layer.objects.active = body
 for m in body.modifiers:
@@ -181,6 +189,10 @@ for side in ('L', 'R'):
            (f'leg{side}.ank', G[f'ank{side}'], G[f'ank{side}'] + Vector((0, -0.08, 0.2)), f'leg{side}.knee'),
            (f'arm{side}.sh', G[f'sh{side}'], G[f'el{side}'], 'chest'), (f'arm{side}.el', G[f'el{side}'], G[f'wr{side}'], f'arm{side}.sh'),
            (f'arm{side}.wr', G[f'wr{side}'], G[f'wr{side}'] + (G[f'wr{side}'] - G[f'el{side}']).normalized() * 0.18, f'arm{side}.el')]
+    # the fingers, three bones each (1 the thumb), off the wrist: arm<side>.f<finger>.<bone> ('armRf21' once loaded)
+    for f in range(1, 6):
+        for k in range(1, 4):
+            GB += [(f'arm{side}.f{f}.{k}', FINGER[(side, f, k)], FINGER[(side, f, k + 1)], f'arm{side}.wr' if k == 1 else f'arm{side}.f{f}.{k - 1}')]
 rig = armature('rig', GB)
 # the skin weights: MakeHuman's own hand-painted weights for its default skeleton (CC0, default_weights.mhw beside
 # the base mesh), each of its bones folded into the rig joint that moves that part of the body. They bend the shoulders
@@ -196,7 +208,8 @@ def fold(b):
     if n == 'neck01': return [('chest', 0.5), ('head', 0.5)]
     if n.startswith('upperarm'): return [(f'arm{side}.sh', 1)]
     if n.startswith('lowerarm'): return [(f'arm{side}.el', 1)]
-    if n.startswith(('wrist', 'finger', 'metacarpal')): return [(f'arm{side}.wr', 1)]
+    if n.startswith('finger'): f, k = n[6:].split('-'); return [(f'arm{side}.f{f}.{k}', 1)]
+    if n.startswith(('wrist', 'metacarpal')): return [(f'arm{side}.wr', 1)]
     if n.startswith('upperleg'): return [(f'leg{side}.hip', 1)]
     if n.startswith('lowerleg'): return [(f'leg{side}.knee', 1)]
     if n.startswith(('foot', 'toe')): return [(f'leg{side}.ank', 1)]

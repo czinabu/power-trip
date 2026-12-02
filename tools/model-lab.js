@@ -134,7 +134,7 @@ function figure(poseName){
   if (P.fly){ for (const g of t.jetGlow) g.material.opacity = 0.9; }
   t.blade.light.intensity = 2.5;   // the saber's real light floods a close-up; keep it low so the model reads
   t.yaw = P.yaw || 0;
-  gripHands(t, 1, P.grip || { L: 0.45, R: 1 });   // how closed each hand is (model/life.js)
+  gripHands(t, 1, { ...(P.grip || { L: 0.45, R: 1 }), RT: mando && P.weapon !== 'fists' ? 1 : 0, LT: P.weapon === 'dual' ? 1 : 0 });   // how closed each hand is (model/life.js)
   settleCloth(t);   // drape the robe panels and cape hem over the pose
   return t;
 }

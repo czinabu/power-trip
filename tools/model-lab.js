@@ -34,6 +34,11 @@ floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
 
 /* ---- poses: joint angles lifted from animation.js (guards, swing, Force push, Mando aim, flight) ---- */
 const POSES = {
+  jedi_relaxed: {
+    label: 'At rest (blade put out)', hero: 'jedi', saberOff: true, grip: { L: 0.3, R: 0.3 },
+    armR: { sh: [-0.06, 0.05, 0.22], el: [-0.32, 0, 0] }, armL: { sh: [-0.06, -0.05, -0.22], el: [-0.3, 0, 0] },   // (anim/ease.js RELAXED)
+    legL: { hip: [0, 0, -0.04], knee: [0.04, 0, 0] }, legR: { hip: [0, 0, 0.04], knee: [0.04, 0, 0] },
+  },
   jedi_guard: {
     label: 'Djem So guard', hero: 'jedi',
     armR: { sh: [-1.05, -0.95, -0.5], el: [-1.2, 0, 0] }, armL: { sh: [-0.45, 0.3, 0.12], el: [-0.85, 0, 0] },
@@ -115,7 +120,7 @@ function figure(poseName){
   for (const m of t.trooperParts) m.visible = trooper;
   for (const m of t.headBare) m.visible = !mando;
   R.skirt.visible = !mando;
-  t.saberHand.visible = !mando;
+  t.saberHand.visible = !mando && !P.saberOff;
   t.pistols.L.visible = mando && P.weapon === 'dual';
   t.pistols.R.visible = mando && (P.weapon === 'dual' || P.weapon === 'single');
   setPistolLook(t, trooper ? 'pistols' : P.weapon);

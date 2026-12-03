@@ -18,11 +18,16 @@ const LOW_DIR = new THREE.Vector3(0.05, -0.55, 0.84).normalize();
    are in chest space (armR is the gun hand; its shoulder sits at +x). `up` is the way the pistol's top faces: the
    raised one turned so its sights face back toward him. */
 const REX = {
-  R: { hand: new THREE.Vector3(0.33, 0.42, 0.2), dir: new THREE.Vector3(0.08, 1, 0.12).normalize(), up: new THREE.Vector3(0.2, 0, -1).normalize() },
+  // (the fist just under the shoulder and out in front, so the elbow hangs by the ribs and the forearm stands up: the
+  // pistol rises past the helmet's cheek instead of the hand lying on the visor with the elbow cocked out level)
+  R: { hand: new THREE.Vector3(0.29, 0.27, 0.3), dir: new THREE.Vector3(0.1, 1, 0.08).normalize(), up: new THREE.Vector3(0.3, 0, -1).normalize() },
   L: { hand: new THREE.Vector3(-0.29, -0.4, 0.09), dir: new THREE.Vector3(-0.03, -0.95, 0.3).normalize(), up: new THREE.Vector3(0, 0.3, 1).normalize() },
 };
 // ON THE RUN both come up: the off hand's pistol raised by its shoulder as the gun hand's is (REX.R, mirrored)
-const REX_RUN_L = { hand: new THREE.Vector3(-0.33, 0.42, 0.2), dir: new THREE.Vector3(-0.08, 1, 0.12).normalize(), up: new THREE.Vector3(-0.2, 0, -1).normalize() };
+const REX_RUN_L = { hand: new THREE.Vector3(-0.29, 0.27, 0.3), dir: new THREE.Vector3(-0.1, 1, 0.08).normalize(), up: new THREE.Vector3(-0.3, 0, -1).normalize() };
+// the raised arm's elbow: down by the ribs and a little back (the drawn arm's pole, out and down, cocked it out level)
+const REX_POLE_R = new THREE.Vector3(0.25, -1, -0.15).normalize(), REX_POLE_L = new THREE.Vector3(-0.25, -1, -0.15).normalize();
+const _poleR = new THREE.Vector3(), _poleL = new THREE.Vector3();
 const _restL = { hand: new THREE.Vector3(), dir: new THREE.Vector3(), up: new THREE.Vector3() };
 const _u = new THREE.Vector3();
 
@@ -56,10 +61,22 @@ function pistolArm(R, arm, gun, aimDir, k, recoil, pole, rest = null){
   gripAt(R, arm, hip, pole, gun.position, () => holdAim(R.chest, arm.wr, gun, Z, _d, gun.userData.restQ || gun.quaternion, Y, _u));
 }
 
+/* THE MANDO AT EASE on the hero select's stand: the blaster hangs in the gun hand beside the thigh, muzzle down and a
+   little ahead, finger off the trigger; the off arm hangs loose at his side, the hand by the leg. Both on IK, so the
+   pose holds on any body (the old joint angles crossed the gun hand over to the off hand on the new one). */
+const EASE_R = { hand: new THREE.Vector3(0.3, -0.42, 0.1), dir: new THREE.Vector3(0.12, -0.9, 0.42).normalize(), up: new THREE.Vector3(1, 0, 0) };
+const EASE_L = new THREE.Vector3(-0.31, -0.44, 0.04), EASE_POLE_L = new THREE.Vector3(-0.4, -0.2, -1).normalize();
+export function mandoRest(R, gun){
+  R.chest.updateWorldMatrix(true, false);
+  pistolArm(R, R.armR, gun, Z, 0, 0, new THREE.Vector3(0.4, -0.2, -1).normalize(), EASE_R);
+  solveArm(R.armL, EASE_L, EASE_POLE_L);
+  R.armL.wr.quaternion.identity();
+}
+
 /* the trooper's pistols at rest (REX), for a figure with no aim to follow: the hero select's stand, the model lab */
 export function rexRest(R, pistols){
   R.chest.updateWorldMatrix(true, false);
-  pistolArm(R, R.armR, pistols.R, Z, 0, 0, POLE_R, REX.R);
+  pistolArm(R, R.armR, pistols.R, Z, 0, 0, REX_POLE_R, REX.R);
   pistolArm(R, R.armL, pistols.L, Z, 0, 0, POLE_L, REX.L);
 }
 
@@ -97,11 +114,11 @@ export function pistolPose(dt, R, player, worldAim, dual, mode = {}){
   const fired = player.firePistol || 1;   // dual: the gun that just fired kicks
   const aimR = aimFrom(R.chest, R.armR.sh.position, worldAim, _aim);
   if (backRun) overShoulder(aimR, 1);
-  pistolArm(R, R.armR, player.pistols.R, aimR, draw.R, twoGuns ? (fired < 0 ? rec : rec * 0.3) : backL ? 0 : rec, POLE_R, rex ? REX.R : null);
+  pistolArm(R, R.armR, player.pistols.R, aimR, draw.R, twoGuns ? (fired < 0 ? rec : rec * 0.3) : backL ? 0 : rec, rex ? _poleR.copy(REX_POLE_R).lerp(POLE_R, draw.R).normalize() : POLE_R, rex ? REX.R : null);
   if (dual){
     const aimL = aimFrom(R.chest, R.armL.sh.position, worldAim, _aim);
     if (backRun) overShoulder(aimL, -1);
-    pistolArm(R, R.armL, player.pistols.L, aimL, draw.L, backRun ? (backL ? rec : 0) : fired > 0 ? rec : rec * 0.3, POLE_L, rex ? restL : null);
+    pistolArm(R, R.armL, player.pistols.L, aimL, draw.L, backRun ? (backL ? rec : 0) : fired > 0 ? rec : rec * 0.3, rex ? _poleL.copy(POLE_L).lerp(REX_POLE_L, draw.run * (1 - draw.L)).normalize() : POLE_L, rex ? restL : null);
   } else if (braced){
     // off arm: forearm up across the chest, fist forward (where the Mando's guard arm waits while a shot has it lowered)
     solveArm(R.armL, _h.set(-0.14, 0.08, 0.42), POLE_L);

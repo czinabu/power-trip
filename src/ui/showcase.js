@@ -20,7 +20,7 @@ import { STANCES, SWING_PATTERNS, stanceUnlocked } from '../data/stances.js';
 import { FORM_OF, FOOTWORK, FOOTWORK_GRIP } from '../data/poses.js';
 import { FORMS, formGrip, forkClosed, isStaff, isDual } from '../data/forms.js';
 import { guardPose, swingPose, applySaberPose, releaseSaberPose, saberPose } from '../player/anim/saber.js';
-import { rexRest, riflePose } from '../player/anim/guns.js';
+import { rexRest, riflePose, mandoRest } from '../player/anim/guns.js';
 
 const HERO_X = 0.72;     // where the figure stands across the screen (0 = left edge, 1 = right)
 const TURN = 0.32;       // turntable speed while customizing, rad/s (on the title screen the camera orbits instead)
@@ -79,7 +79,8 @@ const POSES = {
    foot. Set as a target for the game's saber IK (anim/saber.js guardPose, chest space as in data/poses.js) */
 const v3 = (a) => new THREE.Vector3(...a);
 const JEDI_IDLE = {
-  hand: v3([0.32, -0.28, 0.28]), blade: v3([0.34, -0.42, 0.84]).normalize(), pole: v3([0.6, -0.8, -0.1]).normalize(), two: false,
+  // (the blade out to the weapon side and down past the knee, clear of the legs and the floor, not across in front of them)
+  hand: v3([0.33, -0.28, 0.22]), blade: v3([0.52, -0.58, 0.62]).normalize(), pole: v3([0.6, -0.8, -0.1]).normalize(), two: false,
   twist: 0.1, torso: 0, lean: 0, gaze: 0.35,
   off: { hand: v3([-0.32, -0.4, 0.12]), pole: v3([-0.5, -0.85, -0.2]).normalize(), sway: 0 },
 };
@@ -350,6 +351,7 @@ function dress(hero, settle = true){   // (settle: false, for warmStand, leaves 
     stage.updateMatrixWorld(true);
     riflePose(1, R, { rifleMesh: fig.rifleMesh, recoil: 0 }, fig.vis.localToWorld(new THREE.Vector3(0.6, 0.2, 6)));
   } else if (trooper) rexRest(R, fig.pistols);   // the DC-17s Rex's way, as he carries them in the fight: one up, one down
+  else if (mando){ stage.updateMatrixWorld(true); mandoRest(R, fig.pistols.R); }   // at ease, the blaster down by the thigh
   if (settle) settleCloth(fig);
   figTop = measureTop();
 }

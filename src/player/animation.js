@@ -1303,13 +1303,15 @@ function animateMandoPose(dt, dr, vis, R, pp, f, r){
   // === BESKAR PARRY — the left forearm snaps up across the body, the vambrace square to the incoming fire, for the
   // parry's window and a beat after a catch (mando/weapons.js beskarPress / beskarCatch). Laid over whatever the arm
   // was doing: the off hand lets go of a long gun's foregrip or swings the second pistol up with it.
-  if (player.beskarPose > 0 && w !== 'darksaber' && !player.slamming){
-    const rt = 46;
-    R.armL.sh.rotation.x = dr(R.armL.sh.rotation.x, -1.6, rt);
-    R.armL.sh.rotation.y = dr(R.armL.sh.rotation.y, 0.5, rt);
-    R.armL.sh.rotation.z = dr(R.armL.sh.rotation.z, 0.1, rt);
-    R.armL.el.rotation.x = dr(R.armL.el.rotation.x, -1.85, rt);
-    R.armL.wr.quaternion.slerp(_IDQ, Math.min(1, dt * rt));
+  // (eased on and off: up fast for the window, then handed back to the hold over a beat, so a tap on RMB with a long
+  // gun reads as one flick of the vambrace and the off hand settling back on the foregrip, not a twitch)
+  const bk = player.beskarK = dr(player.beskarK || 0, player.beskarPose > 0 && w !== 'darksaber' && !player.slamming ? 1 : 0, player.beskarPose > 0 ? 30 : 11);
+  if (bk > 0.001){
+    const A = R.armL;
+    _bq.copy(A.sh.quaternion); _bq2.copy(A.el.quaternion); _gq.copy(A.wr.quaternion);
+    A.sh.rotation.set(-1.6, 0.5, 0.1); A.el.rotation.set(-1.85, 0, 0);
+    A.sh.quaternion.copy(_bq.slerp(A.sh.quaternion, bk)); A.el.quaternion.copy(_bq2.slerp(A.el.quaternion, bk));
+    A.wr.quaternion.copy(_gq.slerp(_IDQ, bk));
   }
   // === THE BESKAR GUARD (data/mando.js BESKAR_GUARD) — the left forearm held up before the face, the vambrace square
   // to what is coming. Laid over whatever the arm was doing (like the parry above, which snaps past it), so it holds
@@ -1318,7 +1320,7 @@ function animateMandoPose(dt, dr, vis, R, pp, f, r){
   const gk = player.guardK = dr(player.guardK || 0, player.guardUp && !(player.meleeT > 0 && !GUARD_HOLDS[player.meleeKind]) && !player.slamming ? 1 : 0, 20);   // (it holds through the vibroblade's cuts from behind it; the bash and a catch pose the arm themselves)
   player.guardJolt = Math.max(0, (player.guardJolt || 0) - dt * 7);
   player.guardSag = dr(player.guardSag || 0, player.guardUp && player.stam < maxStam() * BESKAR_GUARD.low ? 1 : 0, 6);
-  if (gk > 0.01 && !(player.beskarPose > 0)){
+  if (gk > 0.01 && !(bk > 0.5)){
     const P = GUARD_POSE, j = player.guardJolt, sag = player.guardSag, shake = sag * Math.sin(G.gt * 34) * 0.012;
     const A = R.armL;
     _gq.copy(A.sh.quaternion); const el0 = A.el.rotation.x;

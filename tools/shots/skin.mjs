@@ -28,6 +28,9 @@ const PHASES = {
   jump: [[1, K(' ', true)], [2, K(' ', false)], [10, K(' ', true)], [2, K(' ', false)], [44]],
   fire: [[1, M(0, true)], [36], [1, M(0, false)], [16]],
   aim: [[1, M(2, true)], [20, M(0, true)], [24], [1, M(0, false)], [1, M(2, false)], [16]],
+  // tap fire at a foe standing ahead (TARGET=1 puts one there), and the same with the sights up
+  tap: Array.from({ length: 6 }, () => [[1, M(0, true)], [7, M(0, false)]]).flat(),
+  sights: [[1, M(2, true)], [12], ...Array.from({ length: 5 }, () => [[1, M(0, true)], [7, M(0, false)]]).flat(), [1, M(2, false)], [12]],
   jet: [[1, K(' ', true)], [2, K(' ', false)], [10, K(' ', true)], [50], [1, K(' ', false)], [40]],
 };
 const DEFAULT = { jedi: 'idle,run,cuts,dash,jump', mando: 'idle,run,fire,aim,jet', trooper: 'idle,run,fire,aim,jump' };
@@ -45,8 +48,9 @@ await page.addInitScript(() => {
   try { for (const h of ['jedi', 'mando', 'trooper']){ localStorage.setItem('sw_camp_' + h, '1'); localStorage.setItem('sw_trained_' + h, '1'); } localStorage.setItem('sw_fullscreen', '0'); localStorage.setItem('jpt_quality', 'low'); } catch(e){}
   Element.prototype.requestPointerLock = function(){ return Promise.reject(new DOMException('shots', 'NotSupportedError')); };
 });
-if (process.env.CLOSE) await page.addInitScript(([c, d]) => { window.__close = c; window.__closeD = d; }, [process.env.CLOSE, +(process.env.CLOSE_D || 0.9)]);
+if (process.env.CLOSE) await page.addInitScript(([c, d]) => { window.__close = c; window.__closeD = d[0]; window.__closeUp = d[1]; }, [process.env.CLOSE, [+(process.env.CLOSE_D || 0.9), +(process.env.CLOSE_UP || 0)]]);
 if (process.env.PROBE) await page.addInitScript(() => { window.__probe = true; });
+if (process.env.ARMS){ await page.addInitScript(() => { window.__arms = true; }); page.on('console', m => { if (m.text().startsWith('arms')) console.log(m.text()); }); }
 page.on('pageerror', e => console.log('page error', e.message));
 await page.goto(pathToFileURL(process.env.DIST || path.join(root, 'dist/index.html')).href + (QUERY ? '?' + QUERY : ''));
 const run = ms => page.waitForTimeout(ms);
@@ -63,6 +67,9 @@ async function frame(file){
   await page.evaluate(ms => window.__step(ms), STEP);
   const img = await page.evaluate(([shoot, view]) => {
     const p = GAME.player, g = p.group, c = GAME.camera;
+    // (the game's own camera is put back after the shot: the hero aims down its crosshair, so a film camera left in
+    // front of him would have him aim back through himself)
+    const keep = { p: c.position.clone(), q: c.quaternion.clone(), fov: c.fov, aspect: c.aspect };
     p.stam = 999; p.force = 999; if (p.fuel != null) p.fuel = 999;
     const x = g.position.x, y = g.position.y, z = g.position.z, ry = g.rotation.y - Math.PI * 2 * view;
     c.position.set(x + Math.sin(ry) * 4.2, y + 1.35, z + Math.cos(ry) * 4.2);
@@ -71,6 +78,7 @@ async function frame(file){
       const [a, j] = window.__close.split('.'), T = c.position.constructor, at = new T();
       (j ? p.rig[a][j] : p.rig[a]).getWorldPosition(at);
       const k = window.__closeD || 0.9;
+      at.y += window.__closeUp || 0;
       c.position.set(at.x + Math.sin(ry) * k, at.y + 0.25 * k, at.z + Math.cos(ry) * k); c.lookAt(at);
     }
     c.fov = 40; c.aspect = innerWidth / innerHeight; c.updateProjectionMatrix(); c.updateMatrixWorld();
@@ -117,7 +125,19 @@ async function frame(file){
       }
       for (const s of ['L', 'R']){ m('wrTwist' + s, tw(R['arm' + s].wr)); m('shTwist' + s, tw(R['arm' + s].sh)); m('elbow' + s, bend(R['arm' + s].el)); m('knee' + s, bend(R['leg' + s].knee)); m('hipTwist' + s, tw(R['leg' + s].hip)); }
     }
-    return shoot ? GAME.gfx.renderer.domElement.toDataURL('image/jpeg', 0.88) : null;
+    if (window.__arms && p.rig){
+      // ARMS=1: each frame, the off hand and the gun hand (chest frame, cm) and how far each moved since the last frame
+      const R = p.rig, T = c.position.constructor, inv = R.chest.matrixWorld.clone().invert();
+      const at = o => new T().setFromMatrixPosition(o.matrixWorld).applyMatrix4(inv);
+      const L = at(R.armL.wr), Rr = at(R.armR.wr), E = at(R.armL.el), was = window.__was || { L, Rr, E };
+      const cm = v => v.toArray().map(x => Math.round(x * 100)).join(',');
+      const rm = p.rifleMesh && p.rifleMesh.visible ? at(p.rifleMesh) : null;
+      console.log('arms', window.__ph, (window.__n = (window.__n || 0) + 1), 'L', cm(L), 'jumpL', Math.round(L.distanceTo(was.L) * 100), 'jumpEl', Math.round(E.distanceTo(was.E) * 100), 'R', cm(Rr), 'jumpR', Math.round(Rr.distanceTo(was.Rr) * 100), 'rifle', rm ? cm(rm) : '-', 'w', p.weapon, 'aim', !!p.blockHeld, 'fire', !!p.firing);
+      window.__was = { L, Rr, E };
+    }
+    const img = shoot ? GAME.gfx.renderer.domElement.toDataURL('image/jpeg', 0.88) : null;
+    c.position.copy(keep.p); c.quaternion.copy(keep.q); c.fov = keep.fov; c.aspect = keep.aspect; c.updateProjectionMatrix(); c.updateMatrixWorld();
+    return img;
   }, [!!file, VIEW]);
   if (file) writeFileSync(file, Buffer.from(img.split(',')[1], 'base64'));
 }
@@ -131,7 +151,10 @@ if (HERO === 'jedi' && await page.evaluate(() => !!GAME.player.unlit)){ await ac
 for (let i = 0; i < 30; i++) await frame();
 for (const ph of LIST){
   await page.evaluate(() => { const p = GAME.player; p.group.position.set(0, 0, -10); p.vel.set(0, 0, 0); p.moveVel && p.moveVel.set(0, 0, 0); GAME.G.yaw = 0; GAME.G.pitch = 0.2; });
+  if (process.env.TARGET) await page.evaluate(() => { for (const e of GAME.enemies) e.hp = 0; const T = GAME.camera.position.constructor; const e = GAME.spawnEnemy(Object.keys(GAME.ENEMY_TYPES)[0], new T(0, 0, -18)); if (e){ e.hp = e.maxHp = 1e9; e.frozen = true; } });
+  for (const k of ['p', 'a', 'd']) await act(K(k, false));
   for (let i = 0; i < 24; i++) await frame();
+  await page.evaluate(ph => { window.__ph = ph; window.__n = 0; }, ph);
   const dir = path.join(out, `${HERO}-${ph}`); mkdirSync(dir, { recursive: true });
   let n = 0;
   for (const [frames, a] of PHASES[ph]){

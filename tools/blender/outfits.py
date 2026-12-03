@@ -143,11 +143,16 @@ SIDES = (('R', 1), ('L', -1))
 
 # ================= THE CLONE TROOPER: Phase II plastoid over the black bodysuit =================
 def trooper():
-    T = 'torso-arc+phase2'; A = 'arms-arc+phase2+captain'; Lg = 'legs-arc+phase2'
+    # (the Commando's Katarn kit wears the same plates but for its own heavier chest, shoulders, gauntlets and knees)
+    T = 'torso-arc+phase2+commando'; A = 'arms-arc+phase2+captain'; Lg = 'legs-arc+phase2+commando'
     C = ('chest', 'torso')
     # the cuirass: a broad chest plate shaped to the pecs, its lower edge stepping up to the sternum
     chest = [(-0.2, 1.9), (0.2, 1.9), (0.235, 1.78), (0.225, 1.64), (0.15, 1.57), (0.05, 1.555), (0, 1.565), (-0.05, 1.555), (-0.15, 1.57), (-0.225, 1.64), (-0.235, 1.78)]
-    add(front_plate(f'trooper__plate__chest__{T}', chest, C, 1, lift=0.012, thick=0.016, relax=4))
+    add(front_plate(f'trooper__plate__chest__torso-arc+phase2', chest, C, 1, lift=0.012, thick=0.016, relax=4))
+    # the Commando's Katarn cuirass: deeper, squarer, standing well proud of the suit, with a grey keel down its middle
+    katarn = [(-0.215, 1.93), (0.215, 1.93), (0.25, 1.8), (0.245, 1.6), (0.18, 1.53), (-0.18, 1.53), (-0.245, 1.6), (-0.25, 1.8)]
+    add(front_plate('trooper__plate__katarn__torso-commando', katarn, C, 1, lift=0.024, thick=0.022, relax=4))
+    add(front_plate('trooper__grey__keel__torso-commando', [(-0.022, 1.86), (0.022, 1.86), (0.022, 1.62), (-0.022, 1.62)], C, 1, lift=0.048, thick=0.006, bevel=0.001))
     # the abdomen: two banded plates over the stomach, a dark gap between
     add(front_plate(f'trooper__plate__abs1__{T}', [(-0.12, 1.535), (0.12, 1.535), (0.125, 1.45), (-0.125, 1.45)], C + ('hips',), 1, lift=0.01, thick=0.013))
     add(front_plate(f'trooper__plate__abs2__{T}', [(-0.125, 1.43), (0.125, 1.43), (0.13, 1.34), (-0.13, 1.34)], C + ('hips',), 1, lift=0.01, thick=0.013))
@@ -177,7 +182,13 @@ def trooper():
         add(crop(f'trooper__plate__bell{s}__{A}', (f'arm{s}.sh', 'chest'), [('x', '>' if x > 0 else '<', 0.22 * x), ('y', '>', 1.72), ('z', '>', -0.16), ('z', '<', 0.16)],
                  lift=0.016, thick=0.016, smooth=4, relax=3))
         # the bicep plate and the forearm gauntlet, each a ring round the limb
-        add(band(f'trooper__plate__bicep{s}__{A}', a, e, x, (f'arm{s}.sh',), 0.42, 0.82, lift=0.01, thick=0.012))
+        add(band(f'trooper__plate__bicep{s}__{A}+commando', a, e, x, (f'arm{s}.sh',), 0.42, 0.82, lift=0.01, thick=0.012))
+        # the Commando's: a broad two-deep shoulder shell over the bell and the top of the arm, and a heavy gauntlet
+        add(crop(f'trooper__plate__kbell{s}__arms-commando', (f'arm{s}.sh', 'chest'), [('x', '>' if x > 0 else '<', 0.2 * x), ('y', '>', 1.68), ('z', '>', -0.18), ('z', '<', 0.18)],
+                 lift=0.04, thick=0.022, smooth=4, relax=3))
+        add(band(f'trooper__plate__klame{s}__arms-commando', a, e, x, (f'arm{s}.sh',), 0.12, 0.36, ang=(-1.8, 2.4), lift=0.03, thick=0.016))
+        add(band(f'trooper__plate__kfore{s}__arms-commando', e, w, x, (f'arm{s}.el',), 0.16, 0.9, lift=0.022, thick=0.018, relax=2))
+        add(band(f'trooper__grey__kcuff{s}__arms-commando', e, w, x, (f'arm{s}.el',), 0.68, 0.8, lift=0.042, thick=0.004, bevel=0.001))
         add(band(f'trooper__plate__fore{s}__{A}', e, w, x, (f'arm{s}.el',), 0.18, 0.88, lift=0.01, thick=0.013))
         # the thigh: a shell over the front and the outside of the thigh, open down the inside
         h, kn, an = f'hip{s}', f'knee{s}', f'ank{s}'
@@ -185,6 +196,8 @@ def trooper():
         # the knee cop and the greave (the shin plate wraps round to the calf)
         for mat, tag in (('plate', 'legs-phase2'), ('mark', 'legs-arc')):   # (an ARC's in the legion colour)
             add(band(f'trooper__{mat}__knee{s}__{tag}', h, kn, x, (f'leg{s}.hip', f'leg{s}.knee'), 0.9, 1.08, ang=(-0.9, 0.9), lift=0.016, thick=0.014))
+        # the Commando's: a big square knee guard standing off the joint
+        add(band(f'trooper__plate__kknee{s}__legs-commando', h, kn, x, (f'leg{s}.hip', f'leg{s}.knee'), 0.86, 1.12, ang=(-1.1, 1.1), lift=0.03, thick=0.018))
         # an ARC's legion bands round the forearm gauntlets
         add(band(f'trooper__mark__band{s}__arms-arc+captain', e, w, x, (f'arm{s}.el',), 0.44, 0.62, lift=0.024, thick=0.006, bevel=0.002))
         add(band(f'trooper__plate__shin{s}__{Lg}', kn, an, x, (f'leg{s}.knee',), 0.14, 0.84, lift=0.012, thick=0.014))

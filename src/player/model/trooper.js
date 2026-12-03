@@ -287,13 +287,17 @@ function commandoTorso(R, k){
   for (const [y, w] of [[0.1, 0.3], [0.2, 0.32]]) k.add(loft([{ y:0, w, d:0.09 }, { y:0.075, w: w + 0.02, d:0.095 }], SOFT), 'plate', R.torso, [0, y - 0.04, 0.1]);
   // a broad armoured belt with a squad-colour buckle
   k.add(loft([{ y:0.0, w:0.43, d:0.3 }, { y:0.085, w:0.425, d:0.295 }], SOFT_BODY), 'plate', R.torso, [0, -0.035, 0]);
-  k.add(block(0.07, 0.05, 0.02, 0.3), 'mark', R.torso, [0, 0.01, 0.152], [0, 0, 0], { outline: false });
-  // the field pack: a big two-part box on the back, its top canted, a smaller cell on each side
-  const P = k.group(R.chest, [0, 0.17, -0.25]);
-  k.add(block(0.4, 0.42, 0.17, 0.3), 'plate', P, [0, 0, 0]);
-  k.add(block(0.34, 0.12, 0.15, 0.3, 0.85), 'plate', P, [0, 0.25, -0.01], [-0.25, 0, 0]);
-  k.add(block(0.36, 0.014, 0.172, 0.2), 'grey', P, [0, 0.06, 0], [0, 0, 0], { outline: false });
-  for (const sx of [-1, 1]) k.add(block(0.08, 0.28, 0.13, 0.3), 'plate', P, [0.23*sx, -0.04, 0.02]);
+  // (on the new body Blender's Katarn plates stand in for the code-built ones above: the buckle and the pack still go on,
+  // on its belt and over its back plate)
+  k.keep(() => {
+    k.add(block(0.07, 0.05, 0.02, 0.3), 'mark', R.torso, [0, 0.01, k.armoured ? 0.17 : 0.152], [0, 0, 0], { outline: false });
+    // the field pack: a big two-part box on the back, its top canted, a smaller cell on each side
+    const P = k.group(R.chest, [0, 0.17, k.armoured ? -0.255 : -0.25]);
+    k.add(block(0.4, 0.42, 0.17, 0.3), 'plate', P, [0, 0, 0]);
+    k.add(block(0.34, 0.12, 0.15, 0.3, 0.85), 'plate', P, [0, 0.25, -0.01], [-0.25, 0, 0]);
+    k.add(block(0.36, 0.014, 0.172, 0.2), 'grey', P, [0, 0.06, 0], [0, 0, 0], { outline: false });
+    for (const sx of [-1, 1]) k.add(block(0.08, 0.28, 0.13, 0.3), 'plate', P, [0.23*sx, -0.04, 0.02]);
+  });
 }
 function commandoArms(R, k){
   for (const A of [R.armL, R.armR]){
@@ -306,8 +310,11 @@ function commandoArms(R, k){
     // the gauntlet: a heavy shell over the bracer, flaring at the wrist
     k.add(limb(0.2, [[0,0.13,0.13,0.006],[0.6,0.15,0.145,0.008],[1,0.142,0.138,0.006]], SOFT_LIMB), 'plate', A.el, [0, -0.06, 0]);
     k.add(limb(0.022, [[0,0.152,0.147],[1,0.15,0.145]], SOFT_LIMB), 'grey', A.el, [0, -0.15, 0], [0, 0, 0], { outline: false });
-    if (s < 0) k.add(block(0.03, 0.09, 0.012, 0.3), 'glow', A.el, [0, -0.17, 0.075], [0, 0, 0], { outline: false });   // the lit wrist readout
-    else k.add(block(0.06, 0.12, 0.03, 0.25), 'grey', A.el, [0, -0.16, 0.074]);   // the blade housing
+    k.keep(() => {   // (on Blender's heavier gauntlet too, set out onto it)
+      const z = k.armoured ? 0.02 : 0;
+      if (s < 0) k.add(block(0.03, 0.09, 0.012, 0.3), 'glow', A.el, [0, -0.17, 0.075 + z], [0, 0, 0], { outline: false });   // the lit wrist readout
+      else k.add(block(0.06, 0.12, 0.03, 0.25), 'grey', A.el, [0, -0.16, 0.074 + z]);   // the blade housing
+    });
   }
 }
 function commandoHelmet(R, k){

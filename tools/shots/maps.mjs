@@ -4,7 +4,7 @@
 // before and after.
 //   npm run build && npm run shots:maps -- [outDir] [map,map,...]   (QUALITY=high|medium|low, default high; PW_CHROMIUM
 //   a Chromium binary, when Playwright's own isn't installed; PITCH=-0.4 tips the camera up to look at what towers over
-//   the floor, saved as <map>-<view>-up.png)
+//   the floor, saved as <map>-<view>-up.png; QS=dress=0 adds a query string, e.g. to shoot the worlds undressed)
 
 import { chromium } from 'playwright';
 import { fileURLToPath, pathToFileURL } from 'url';
@@ -27,7 +27,7 @@ await page.addInitScript(q => {
 const errors = [];
 page.on('pageerror', e => errors.push(e.message));
 await page.addInitScript(p => { window.__shotPitch = p; }, Number(process.env.PITCH || 0));
-await page.goto(pathToFileURL(path.join(root, 'dist/index.html')).href);
+await page.goto(pathToFileURL(path.join(root, 'dist/index.html')).href + (process.env.QS ? '?' + process.env.QS : ''));
 await page.waitForFunction(() => window.GAME && window.GAME.G, null, { timeout: 30000 });
 await page.$eval('#hero-jedi', el => el.click()); await page.$eval('#mode-sandbox', el => el.click());
 const tap = async sel => { if (await page.isVisible(sel)) await page.click(sel, { timeout: 1500 }).catch(() => {}); };

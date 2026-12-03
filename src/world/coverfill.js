@@ -21,6 +21,7 @@ import { COVER_FILL } from '../data/map-scale.js';
 import { MISSIONS } from '../data/missions.js';
 import { BATTLE_MAPS } from '../data/battlemaps.js';
 import { NOT_PLACES } from './spread.js';
+import { skin } from './dress.js';
 
 const LOW = 1.25, TALL = 2.4, HALF_T = 0.55;   // the low wall's top, the tall block's top, a wall's half-thickness
 // a collider with no box of its own to draw (a rock or a log drawn round it)
@@ -65,13 +66,13 @@ const STYLES = {
     for (let i = 0; i < n; i++){
       const s = -w.hl + (i + 0.5) * step, x = w.x + (w.ax ? s : 0), z = w.z + (w.ax ? 0 : s), m = i % 3 === 1 ? M.box2 : M.body;
       const hh = LOW - (i % 2) * 0.08;   // (a hair uneven, so the row reads as crates, not one block)
-      K.deco(new THREE.BoxGeometry(w.ax ? step - 0.06 : HALF_T * 2, hh, w.ax ? HALF_T * 2 : step - 0.06), m, x, hh / 2, z);
+      if (!skin(K.deco(new THREE.BoxGeometry(w.ax ? step - 0.06 : HALF_T * 2, hh, w.ax ? HALF_T * 2 : step - 0.06), m, x, hh / 2, z), 'set-crate'))
       K.deco(new THREE.BoxGeometry(w.ax ? step - 0.02 : 1.16, 0.08, w.ax ? 1.16 : step - 0.02), M.cap, x, LOW * 0.5, z);
     }
     if (t){
-      K.box(t.x, t.z, w.ax ? t.hl : 0.65, w.ax ? 0.65 : t.hl, TALL, M.box2);
+      if (!skin(K.box(t.x, t.z, w.ax ? t.hl : 0.65, w.ax ? 0.65 : t.hl, TALL, M.box2), 'set-container'))
       for (const y of [0.7, TALL - 0.5]) K.deco(new THREE.BoxGeometry(w.ax ? t.hl * 2 + 0.04 : 1.34, 0.1, w.ax ? 1.34 : t.hl * 2 + 0.04), M.stripe, t.x, y, t.z);
-      { const ox = (R() - 0.5) * t.hl; K.box(t.x + (w.ax ? ox : 0), t.z + (w.ax ? 0 : ox), 0.45, 0.45, 0.5, M.body, { y: TALL }); }   // a crate left on top
+      { const ox = (R() - 0.5) * t.hl; skin(K.box(t.x + (w.ax ? ox : 0), t.z + (w.ax ? 0 : ox), 0.45, 0.45, 0.5, M.body, { y: TALL }), 'set-crate'); }   // a crate left on top
     }
   },
   sandbags(K, F, M, w, t){   // a sandbag wall; a plate-steel shield with bags at its foot for the tall
@@ -103,7 +104,7 @@ const STYLES = {
   },
   logs(K, F, M, w, t){   // a fallen trunk on its side (a box underneath, so it collides as one); a mossy rock at its end
     hit(w.x, w.z, w.ax ? w.hl : HALF_T, w.ax ? HALF_T : w.hl, LOW);
-    K.deco(new THREE.CylinderGeometry(LOW * 0.5, LOW * 0.56, w.hl * 2 + 0.3, 9), M.body, w.x, LOW * 0.5, w.z, w.ax ? 0 : Math.PI / 2, 0, w.ax ? Math.PI / 2 : 0);
+    skin(K.deco(new THREE.CylinderGeometry(LOW * 0.5, LOW * 0.56, w.hl * 2 + 0.3, 9), M.body, w.x, LOW * 0.5, w.z, w.ax ? 0 : Math.PI / 2, 0, w.ax ? Math.PI / 2 : 0), 'set-log');
     K.deco(new THREE.BoxGeometry(w.ax ? w.hl * 1.4 : 0.5, 0.12, w.ax ? 0.5 : w.hl * 1.4), M.cap, w.x, LOW + 0.02, w.z);
     if (t){ const e = Math.max(t.hl * 1.1, 0.95);   // (the rock is turned: its collider holds it whichever way it lies)
             hit(t.x, t.z, e, e, TALL);

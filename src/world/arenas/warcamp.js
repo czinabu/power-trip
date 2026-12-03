@@ -30,6 +30,7 @@ export function buildWarcampArena(L){
   const metalD = new THREE.MeshStandardMaterial({ color: pal.metalD ?? 0x2e3238, roughness: 0.6, metalness: 0.45 });
   const sand   = new THREE.MeshStandardMaterial({ color: pal.sand ?? 0x6a6250, roughness: 1 });
   const crate  = new THREE.MeshStandardMaterial({ color: pal.crate ?? 0x4a4a42, roughness: 0.85 });
+  crate.userData.dressSet = 'cargo';   // (its boxes are dressed as crates and containers: world/dress.js)
   const rock   = new THREE.MeshStandardMaterial({ color: pal.rock ?? 0x5a5a5e, roughness: 0.95 });
   const red    = new THREE.MeshBasicMaterial({ color: pal.red ?? 0xff3a2a });
   const lamp   = new THREE.MeshBasicMaterial({ color: pal.lamp ?? 0xffe0b0 });

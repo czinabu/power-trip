@@ -9,6 +9,7 @@
 
 import * as THREE from 'three';
 import { solids } from '../../state.js';
+import { skin } from '../dress.js';
 
 /* a cover wall in a PLAN: [x, z, half-length, h, alongX (1) or alongZ (0)] → the box it stands as */
 export const wallBox = ([x, z, hl, h, ax]) => ({ x, z, hx: ax ? hl : 0.55, hz: ax ? 0.55 : hl, h });
@@ -32,8 +33,9 @@ export function fieldKit(K, R){
      a starship hull plate (o.plate) or broken (o.jag). mats: { body, cap } */
   const wall = (w, mats, o = {}) => {
     const b = wallBox(w), ax = w[4];
-    K.box(b.x, b.z, b.hx, b.hz, b.h, mats.body);
+    const body = K.box(b.x, b.z, b.hx, b.hz, b.h, mats.body);
     const solid = solids[solids.length - 1];
+    if (o.bags) skin(body, 'set-sandbags');   // (courses of bags under the top row: tools/blender/world)
     if (mats.cap) K.deco(new THREE.BoxGeometry(b.hx*2 + 0.1, 0.16, b.hz*2 + 0.14), mats.cap, b.x, b.h + 0.06, b.z);
     if (o.bags){   // sandbag rows: rounded bags laid along the top
       const len = b.hx*2 > b.hz*2 ? b.hx*2 : b.hz*2, n = Math.floor(len / 0.9);
@@ -65,6 +67,7 @@ export function fieldKit(K, R){
         solids.push({ x: px, z: pz, hx: ax ? l/2 : 0.4, hz: ax ? 0.4 : l/2, h: b.h + 0.2 + h/2, box: true });   // a chunk you stand on
       }
     }
+    return body;
   };
   /* a boulder or rock outcrop: collides as a column, drawn as a lumpy faceted rock (two shards) */
   const rock = (x, z, r, h, mat, mat2, y0 = 0) => {   // (y0: it sits on something, a ridge's top)
@@ -96,8 +99,8 @@ export function fieldKit(K, R){
   };
   /* a crate stack: a tall crate with a short one beside it, so it climbs in two hops (1.1 then 2.2) */
   const crates = (x, z, mat, mat2, flip = 1, y = 0) => {   // (y: standing on a terrace)
-    K.box(x, z, 0.9, 0.9, 2.2, mat, { y });
-    K.box(x + 1.7*flip, z + 0.2, 0.8, 0.8, 1.1, mat2 || mat, { y });
+    skin(K.box(x, z, 0.9, 0.9, 2.2, mat, { y }), 'set-crate');
+    skin(K.box(x + 1.7*flip, z + 0.2, 0.8, 0.8, 1.1, mat2 || mat, { y }), 'set-crate');
   };
   /* a BANK: one terrace of a ridge or a rise. It collides as a climbable box (y…y+h), and draws as a sloped frustum
      whose foot spreads `skirt` past the box, so a stack of them reads as a hillside, not a flight of crates */

@@ -6,6 +6,7 @@ import { V3 } from '../../utils.js';
 import { shared, solids, hazardZones } from '../../state.js';
 import { spawnVent, spawnBarrel } from '../hazards.js';
 import { arenaKit, seeded, at } from './kit.js';
+import { skin } from '../dress.js';
 
 const RING0 = 22;   // radius of the cover pods (at the authored size; see S below)
 
@@ -46,7 +47,7 @@ export function buildPlainsArena(L){
   solids.push({ x: 0, z: mz, r: 2.0, h: 4.2 }, { x: 0, z: mz, r: 1.5, h: 7.5 });   // (its lean puts the foot a little wider)
   for (let i = 0; i < 5; i++) K.deco(new THREE.BoxGeometry(0.18, 1.5 + R()*1.3, 0.18), voidGlow, -0.6 + R()*1.2, 3 + R()*6.5, mz - 0.3 + R()*0.6, 0, 0, -0.3 + R()*0.6);
   hazardZones.push({ kind:'point', cx:0, cz:mz, r:3.0, period:7, warnDur:1.3, activeDur:1.1, dmg:20, color:voidC, flash:true, t:2.4 });
-  for (const sx of [-1, 1]) K.column(sx*4.6, mz - 1.0, 0.8, 5 + R()*2.5, stoneD, { taper: 0.7, seg: 7 });
+  for (const sx of [-1, 1]) skin(K.column(sx*4.6, mz - 1.0, 0.8, 5 + R()*2.5, stoneD, { taper: 0.7, seg: 7 }), 'set-pillar-broken');
 
   // ---- SITH VENTS — the cardinals at r 12, the edge of the duelling ground ----
   for (let i = 0; i < 4; i++){ const [x, z] = at(i * Math.PI/2, 12 * S); spawnVent(V3(x, 0, z)); }
@@ -106,11 +107,11 @@ export function buildPlainsArena(L){
     const a = k * Math.PI/4;
     if (k === 2 || k === 6) continue;
     const [x, z] = at(a, 26 * S), h = 3.2 + R()*2.6;
-    K.column(x, z, 0.8, h, stone, { taper: 0.8, seg: 7 });
+    skin(K.column(x, z, 0.8, h, stone, { taper: 0.8, seg: 7 }), 'set-pillar-broken');
   }
 
   // ---- RUBBLE you step over ----
   for (const [x, z, len, ax] of [[6, 16, 1.6, true], [-17, -4, 1.8, false], [15, 15, 1.4, true], [-3, -13, 1.7, true], [-24, 14, 1.5, false], [9, -25, 1.6, false]]){
-    K.rubble(x*S, z*S, len, 0.3, stoneD, ax);
+    skin(K.rubble(x*S, z*S, len, 0.3, stoneD, ax), 'set-drum-fluted');
   }
 }

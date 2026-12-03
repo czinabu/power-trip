@@ -6,6 +6,7 @@ import { V3 } from '../../utils.js';
 import { shared, hazardZones } from '../../state.js';
 import { spawnVent, spawnBarrel } from '../hazards.js';
 import { arenaKit, seeded, at } from './kit.js';
+import { skin } from '../dress.js';
 
 const D = Math.PI / 4;   // the diagonals
 
@@ -70,7 +71,7 @@ export function buildFoundryArena(L){
   for (let i = 0; i < 4; i++) for (const s of [-1, 1]){
     const a = D + i * Math.PI/2 + s * 0.35, [x, z] = at(a, 13.5 * S);
     const tall = s > 0, hx = 1.4 + R()*0.3, hz = 1.1 + R()*0.2, h = tall ? 2.8 : 1.4;
-    K.box(x, z, hx, hz, h, (i + (s > 0 ? 1 : 0)) % 3 === 0 ? rust : metal);
+    skin(K.box(x, z, hx, hz, h, (i + (s > 0 ? 1 : 0)) % 3 === 0 ? rust : metal), 'set-machine');
     K.deco(new THREE.BoxGeometry(0.2, 0.1, hz*1.8), stripe, x, h*0.5, z);   // a hazard-stripe pipe across it
     blocks.push(a);
   }
@@ -85,7 +86,7 @@ export function buildFoundryArena(L){
   // ---- SUPPORT GIRDERS — six at r 17.5 (wall-kick, cavernous read), on the cardinal lines and between ----
   for (let i = 0; i < 6; i++){
     const a = (i / 6) * Math.PI*2, [x, z] = at(a, 17.5 * S), h = 9 + R()*3;
-    K.column(x, z, 0.7, h, metalD, { seg: 6, taper: 1 });
+    skin(K.column(x, z, 0.7, h, metalD, { seg: 6, taper: 1 }), 'set-girder');
     K.deco(new THREE.CylinderGeometry(0.91, 0.91, 0.5, 6), stripe, x, 1.0, z);
   }
 

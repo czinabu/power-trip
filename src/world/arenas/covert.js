@@ -45,6 +45,7 @@ export function buildCovertArena(L){
   const imp    = new THREE.MeshStandardMaterial({ color: pal.imperial ?? 0x3a3e46, roughness: 0.5, metalness: 0.7 });
   const stripe = new THREE.MeshStandardMaterial({ color: pal.stripe ?? 0xd9a43a, roughness: 0.6, metalness: 0.4 });
   const crate  = new THREE.MeshStandardMaterial({ color: pal.crate ?? 0x6a5a48, roughness: 0.85 });
+  crate.userData.dressSet = 'cargo';   // (its boxes are dressed as crates and containers: world/dress.js)
   const glass  = new THREE.MeshBasicMaterial({ color: pal.glass ?? 0x1a2430 });
   const warm   = new THREE.MeshBasicMaterial({ color: pal.lamp ?? 0xffa860 });
   const fire   = new THREE.MeshBasicMaterial({ color: pal.fire ?? 0xff7a2a });

@@ -6,6 +6,7 @@ import { V3 } from '../../utils.js';
 import { hazardZones } from '../../state.js';
 import { spawnBarrel } from '../hazards.js';
 import { arenaKit, seeded } from './kit.js';
+import { skin } from '../dress.js';
 
 /* THE SITH AMPHITHEATRE (half-size 32). A sunken duelling floor in the Citadel, open to the storm, ringed with tiered
    stands where the cult watches. The last waves are fought on the floor and Vexis steps down off his throne for the end:
@@ -83,11 +84,11 @@ export function buildSithArena(L){
   for (const x of [-14, 14]) for (const z of [-17, -3, 11]){
     const h = 13 + R()*3, r = 1.2;
     if (x > 0 && z === 11){   // one of them has fallen: the stump, and the shaft lying across the floor
-      K.column(x, z, r, 3.2, stone, { taper: 0.95 });
-      K.rubble(x - 5.4, z + 1.5, 7.5, 0.55, stone, true);
+      skin(K.column(x, z, r, 3.2, stone, { taper: 0.95 }), 'set-pillar-broken');
+      skin(K.rubble(x - 5.4, z + 1.5, 7.5, 0.55, stone, true), 'set-drum-fluted');
       continue;
     }
-    K.column(x, z, r, h, stone, { taper: 0.82 });
+    skin(K.column(x, z, r, h, stone, { taper: 0.82 }), 'set-col-fluted');   // (tools/blender/world)
     K.box(x, z, r*1.3, r*1.3, 0.5, stoneD, { climbable: true });   // its plinth
     K.deco(new THREE.BoxGeometry(0.16, h*0.6, 0.06), glow, x, h*0.45, z + r*0.85).userData.noBake = true;
   }
@@ -100,7 +101,7 @@ export function buildSithArena(L){
     K.deco(new THREE.BoxGeometry(0.8, 0.35, 0.6), stone, cx - sx*0.6, 1.45, cz, 0, 0.4, 0);
   }
   for (const [x, z, len, ax] of [[-7, 6, 1.6, true], [6, -8, 1.4, false], [-24, -6, 1.8, false], [25, 4, 1.5, true], [-4, 24, 1.6, true]]){
-    K.rubble(x, z, len, 0.3, stoneD, ax);
+    skin(K.rubble(x, z, len, 0.3, stoneD, ax), 'set-drum-fluted');
   }
 
   // ---- BROKEN PIECES across the lane from the south gate to the dais (1.4, vault them): no straight shot down it ----

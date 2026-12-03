@@ -16,7 +16,7 @@ import { KEEL } from './shapes.js';
 import { mountLoadout, WEAPON_MODELS } from './weapons.js';
 import { heroWear } from './wear.js';
 import { refined, CAPTURE } from './refine.js';
-import { BODY, bodyBones, bodyHands, bodyWeigh, weighOf } from './body.js';
+import { BODY, bodyBones, bodyHands, fitBody } from './body.js';
 
 /* THE HEROES' FRAME, under every look's build (appearance.js): the outfits were drawn with arms as thick as legs and a
    chest as wide and deep as a barrel, so the figure read as one block. arms and legs thin the limbs (the arms the more),
@@ -139,6 +139,13 @@ function dress(R, S, hero, PARTS, player){
   k.armoured = newGear.length > 0;   // (untagged armour stands in for every body slot)
   // (the new body is slimmer front to back than the old: the back mount, for the pack and what hangs there, sits closer)
   if (k.armoured) R.back.position.z = -0.07;
+  /* the build on the new body (body.js fitBody): Blender's body is each hero's broadest build (the Jedi's BROAD, the
+     others' HEAVY); standard and lean take it in from there, limbs round their bones and the trunk to the spine.
+     k.bodyFit tells the code-built pieces that sit on its surface (packs, signets, marks) how far it came in */
+  const BROADEST = { jedi: [1.1, 1.07], mando: [1.12, 1.08], trooper: [1.12, 1.08] }[heroName];
+  const less = (top, v, by) => 1 - Math.max(0, top - (v ?? 1)) * by;
+  k.bodyFit = BODY.on ? { limb: less(BROADEST[0], hero.build.bulk, 1.8), wide: less(BROADEST[1], hero.build.shoulders, 1.6), deep: less(BROADEST[0], hero.build.bulk, 1.1) } : { limb: 1, wide: 1, deep: 1 };
+  if (k.armoured) R.back.position.z += 0.15 * (1 - k.bodyFit.deep);   // (the back came in: the pack and cape with it)
   // (the Jedi in his Blender outfit wears the new body's own head: jedi.js face leaves its code head out)
   k.bodyHead = PARTS === JEDI_PARTS && k.armoured;
   const ends = new Set([R.armL.wr, R.armR.wr, R.legL.ank, R.legR.ank]);
@@ -160,7 +167,8 @@ function dress(R, S, hero, PARTS, player){
   if (needsBody || newGear.length) if (BODY.data.fingers) bodyHands(R, (parent, p) => k.group(parent, p));
   if (needsBody){
     const bones = bodyBones(R);
-    const m = S.addSkinned(PARTS === JEDI_PARTS || BODY.bare ? BODY.data.geo : BODY.data.headless, BODY.bare ? 'plate' : PARTS === JEDI_PARTS && newGear.length ? 'skin' : 'suit', R.vis, R.vis, bones, bodyWeigh);   // (under the Jedi's own clothes, his skin)
+    const fitted = fitBody(PARTS === JEDI_PARTS || BODY.bare ? BODY.data.geo : BODY.data.headless, BODY.data.W, k.bodyFit);
+    const m = S.addSkinned(fitted.geo, BODY.bare ? 'plate' : PARTS === JEDI_PARTS && newGear.length ? 'skin' : 'suit', R.vis, R.vis, bones, fitted.weigh);   // (under the Jedi's own clothes, his skin)
     parts.push(m);
   }
   skipSlot = false;
@@ -170,7 +178,10 @@ function dress(R, S, hero, PARTS, player){
     // (a material named ...-matte drops the rim light, which would trace a beard's edge in white, and is lifted just
     // out of the black-cloth fill (styles.js), which greys a black beard at the grazing angles it is all made of)
     const matOf = g => g.mat.endsWith('-matte') ? S.mat(g.mat.slice(0, -6), { noRim: 1, shade: 1.25 }) : g.mat;
-    for (const g of newGear) parts.push(S.addSkinned(g.geo, matOf(g), R.vis, R.vis, bones, weighOf(g.W), { outline: !/film$/.test(g.piece) }));
+    for (const g of newGear){
+      const fitted = fitBody(g.geo, g.W, k.bodyFit);
+      parts.push(S.addSkinned(fitted.geo, matOf(g), R.vis, R.vis, bones, fitted.weigh, { outline: !/film$/.test(g.piece) }));
+    }
   }
   return { parts };
 }

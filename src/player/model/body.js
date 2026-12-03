@@ -53,6 +53,7 @@ async function load(){
     // the finger joints (the skeleton's armRf21-style bones), where they stand in the rig's frame at rest
     gl.scene.updateMatrixWorld(true);
     const fingers = {};
+    const rest = body.skeleton.bones.map(b => b.getWorldPosition(new THREE.Vector3()));   // every joint at rest (fitBody)
     for (const b of body.skeleton.bones) if (/^arm[LR]f\d\d$/.test(b.name)) fingers[b.name] = b.getWorldPosition(new THREE.Vector3());
     const hands = Object.keys(fingers).length === 30;   // a body with real hands keeps them (else gloves, as before)
     const ends = (hands ? ['legL.ank', 'legR.ank'] : ['armL.wr', 'armR.wr', 'legL.ank', 'legR.ank']).map(n => joints.find(j => j.replace(/[.\s]/g, '') === n.replace('.', '')));
@@ -63,7 +64,7 @@ async function load(){
       const [hero, mat, piece, tag] = m.name.split('__'), [slot, vars] = (tag || '').split('-');
       return { hero, mat, piece, slot: slot || null, variants: vars ? vars.split('+') : [], ...take(m) };
     });
-    BODY.data = { geo: without(ends), headless: without([...ends, head]), joints, W: B.W, gear, fingers: hands ? fingers : null };
+    BODY.data = { geo: without(ends), headless: without([...ends, head]), joints, rest, W: B.W, gear, fingers: hands ? fingers : null };
   } catch (e){
     console.warn('hero-body.glb did not load; heroes keep their code-built bodies', e);
     BODY.on = false;
@@ -122,4 +123,44 @@ export function bodyHands(R, group){
   }
 }
 export const bodyWeigh = (x, y, z) => BODY.data.W.get(key(x, y, z)) || [[0, 1]];
+/* THE BUILD ON THE BODY (the customizer's lean / standard / broad): the body and every outfit piece cut from it are
+   taken in toward their bones, vertex by vertex, by how much each bone carries the vertex: a limb round its own axis,
+   the trunk toward the spine (wide across, deep front to back). The joints never move, so poses, holds and hitboxes
+   stay as they are, and every piece keeps fitting the body under it because both move the same way.
+   fit: { limb, wide, deep } (1 = the body as Blender made it). Returns { geo, weigh } for styles.js addSkinned. */
+const FITTED = new Map();
+export function fitBody(geo, W, fit){
+  if (fit.limb === 1 && fit.wide === 1 && fit.deep === 1) return { geo, weigh: weighOf(W) };
+  const id = geo.uuid + ':' + fit.limb.toFixed(3) + ':' + fit.wide.toFixed(3) + ':' + fit.deep.toFixed(3);
+  if (FITTED.has(id)) return FITTED.get(id);
+  // (from the joints where Blender stood them, the rig at rest: never the live rig, which may be mid-stride)
+  const { joints, rest } = BODY.data, at = n => rest[joints.findIndex(j => j.replace(/[.\s]/g, '') === n)];
+  const trunk = new Set(['hips', 'torso', 'chest'].map(n => joints.indexOf(n))), limbs = new Map();
+  for (const s of ['L', 'R']) for (const [a, b] of [['arm' + s + 'sh', 'arm' + s + 'el'], ['arm' + s + 'el', 'arm' + s + 'wr'], ['leg' + s + 'hip', 'leg' + s + 'knee'], ['leg' + s + 'knee', 'leg' + s + 'ank']]){
+    const p = at(a), q = at(b);
+    if (p && q) limbs.set(joints.findIndex(j => j.replace(/[.\s]/g, '') === a), { p, ax: q.clone().sub(p).normalize() });
+  }
+  const out = geo.clone(), pos = out.attributes.position, W2 = new Map();
+  out.userData = {};   // (a clone SHARES the source's userData, where styles.js files its styled copy: this shape is its own)
+  const v = new THREE.Vector3(), q = new THREE.Vector3(), d = new THREE.Vector3(), sum = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++){
+    v.fromBufferAttribute(pos, i);
+    const ws = W.get(key(v.x, v.y, v.z)) || [[0, 1]];
+    sum.set(0, 0, 0); let tot = 0;
+    for (const [b, w] of ws){
+      const L = limbs.get(b);
+      if (L){ d.copy(v).sub(L.p); const along = d.dot(L.ax); q.copy(L.ax).multiplyScalar(along); d.sub(q).multiplyScalar(fit.limb); q.add(d).add(L.p); }
+      else if (trunk.has(b)) q.set(v.x * fit.wide, v.y, v.z * fit.deep);
+      else q.copy(v);
+      sum.addScaledVector(q, w); tot += w;
+    }
+    if (tot > 0) sum.divideScalar(tot); else sum.copy(v);
+    pos.setXYZ(i, sum.x, sum.y, sum.z);
+    W2.set(key(Math.fround(sum.x), Math.fround(sum.y), Math.fround(sum.z)), ws);   // (as the float32 attribute holds it)
+  }
+  out.computeVertexNormals();
+  const res = { geo: out, weigh: weighOf(W2) };
+  FITTED.set(id, res);
+  return res;
+}
 export const weighOf = W => (x, y, z) => W.get(key(x, y, z)) || [[0, 1]];

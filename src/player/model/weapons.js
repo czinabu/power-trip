@@ -25,7 +25,7 @@ const glowMat = (color, opacity) => new THREE.MeshBasicMaterial({ color, transpa
    weapon mounts its grip HERE, not on the wrist joint, so a hilt or a blaster's grip passes through the fingers, and
    anything that turns it (the pose's aim, a flourish, a blade kept out of the body) turns it about the fist. */
 export const FIST = [-0.035, -0.1, 0];
-// the new body's own hand (model/body.js, ?body=new) is longer and closes further down: its hollow, measured off its curled fingers
+// the new body's own hand (model/body.js) is longer and closes further down: its hollow, measured off its curled fingers
 if (BODY.on && BODY.data?.fingers) FIST.splice(0, 3, 0.015, -0.135, -0.005);
 export const fistAt = (side = 1) => [FIST[0] * side, FIST[1], FIST[2]];
 /* A HILT IN THE FIST runs across the hand, through the curled fingers: the regular blade leaves the thumb side (the hand's

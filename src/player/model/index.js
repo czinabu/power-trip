@@ -15,6 +15,8 @@ import { makeCloth } from './cloth.js';
 import { KEEL } from './shapes.js';
 import { mountLoadout, WEAPON_MODELS } from './weapons.js';
 import { heroWear } from './wear.js';
+import { refined, CAPTURE } from './refine.js';
+import { BODY, bodyBones, bodyHands, bodyWeigh, weighOf } from './body.js';
 
 /* THE HEROES' FRAME, under every look's build (appearance.js): the outfits were drawn with arms as thick as legs and a
    chest as wide and deep as a barrel, so the figure read as one block. arms and legs thin the limbs (the arms the more),
@@ -73,19 +75,23 @@ function dress(R, S, hero, PARTS, player){
     style: S,
     parts: hero.parts,   // every slot's pick, so one slot can fit around another (hair tucked under a raised hood)
     mat: (key, over) => S.mat(key, over),
-    add(geo, mat, parent, p, r, o){ const m = S.add(geo, mat, parent, p, r, o); shape(m, parent); parts.push(m); return m; },
+    add(geo, mat, parent, p, r, o){ if (skipping(parent)) return new THREE.Group(); const m = S.add(refined(geo, mat), mat, parent, p, r, o); shape(m, parent); parts.push(m); return m; },
     group(parent, p = [0,0,0], r = [0,0,0]){ const g = new THREE.Group(); g.position.set(...p); g.rotation.set(...r); parent.add(g); parts.push(g); return g; },
     /* a skinned chain over `bones` (see skin.js): rings [{t, w, d, z?}] along it, bending at the distances `at`.
        dir -1 runs down a limb, +1 up the spine. The build knobs are baked per vertex, by how much each bone carries it.
        A ring's own section `p` is rounded like the profile; `open` leaves the chain's ends uncapped (an open hem), and
        warp(v) reshapes each rest-pose vertex (a THREE.Vector3 in the first bone's frame) before it is weighted. */
     skin(mat, rings, { bones, at, blend = 0.06, profile = KEEL, dir = -1, outline, open, warp }){
+      // the new body (model/body.js, ?body=new) stands in for the flight suit's limbs and torso (not its thin hoses)
+      if (BODY.on && mat === 'suit' && Math.max(...rings.map(r => r.w)) > 0.08){ needsBody = true; return null; }
+      if (skipping(bones[0])) return null;
       rings = rings.map(r => r.p ? { ...r, p: rounded(r.p) } : r);
-      const geo = chainGeo(rings, at, blend, rounded(profile), dir, open ? { capTop: false, capBottom: false } : undefined);
+      let geo = chainGeo(rings, at, blend, rounded(profile), dir, open ? { capTop: false, capBottom: false } : undefined);
       if (warp){
         const p = geo.attributes.position, v = new THREE.Vector3();
         for (let i = 0; i < p.count; i++){ warp(v.fromBufferAttribute(p, i)); p.setXYZ(i, v.x, v.y, v.z); }
       }
+      geo = refined(geo, mat, true);   // Blender's refined twin, if it has one (model/refine.js): taken before the build knobs, so any body shape fits it
       const fit = bones.map(b => limbJoints.has(b) ? [limb(b), limb(b)] : (b === R.chest || b === R.torso) ? [wide(b), HERO_FRAME.depth] : [1, 1]);
       const weigh = (x, y) => chainWeights(dir * y, at, blend);
       const p = geo.attributes.position;
@@ -108,17 +114,63 @@ function dress(R, S, hero, PARTS, player){
       return C;
     },
     // collision capsules for cloth: both legs, plus the pelvis-to-chest core
+    // (over the new body's Blender armour the capsules swell by the plates' depth, so the cloth drapes over the plate)
     bodyCapsules(extra = []){
-      const legs = [R.legL, R.legR].flatMap(L => [[L.hip, L.knee, 0.1], [L.knee, L.ank, 0.08]]);
-      return [...legs, [R.hips, R.chest, 0.15], ...extra];
+      const pad = k.armoured ? 0.035 : 0;
+      const legs = [R.legL, R.legR].flatMap(L => [[L.hip, L.knee, 0.1 + pad], [L.knee, L.ank, 0.08 + pad]]);
+      return [...legs, [R.hips, R.chest, 0.15 + pad], ...extra];
     },
-    seam(geo, color, parent, p, r){ if (!hero.seams) return null; const m = S.seam(geo, color, parent, p, r); parts.push(m); return m; },
+    // the new body is wearing Blender's armour (set below, before the slots are built)
+    armoured: false,
+    bodyHead: false,
+    // the new body's own hands stand in for the code-built ones (jedi.js hand): the body is drawn, hands and all
+    bodyHands: BODY.on && BODY.data.fingers ? () => { needsBody = true; } : null,
+    // pieces a slot keeps even where Blender's outfit stands in for it (the Mando's swinging belt gear, his jetpack hoses)
+    keep(fn){ const was = skipSlot; skipSlot = false; try { fn(); } finally { skipSlot = was; } },
+    seam(geo, color, parent, p, r){ if (!hero.seams || skipping(parent)) return null; const m = S.seam(geo, color, parent, p, r); parts.push(m); return m; },
   };
+  let needsBody = false;
+  /* the new body's own outfit (model/body.js): when Blender has armour for this hero, the code-built armour of the
+     body slots is left out (all but what hangs off the hands and feet: gloves and boots) and Blender's goes on */
+  const heroName = PARTS === JEDI_PARTS ? 'jedi' : PARTS === MANDO_PARTS ? 'mando' : 'trooper';
+  // (a piece made for one slot goes on only with the variants it names; a variant with none stays code-built)
+  const newGear = BODY.on ? BODY.data.gear.filter(g => g.hero === heroName && (!g.slot || g.variants.includes(hero.parts[g.slot]))) : [];
+  const oldGear = newGear.some(g => !g.slot);
+  k.armoured = newGear.length > 0;   // (untagged armour stands in for every body slot)
+  // (the new body is slimmer front to back than the old: the back mount, for the pack and what hangs there, sits closer)
+  if (k.armoured) R.back.position.z = -0.07;
+  // (the Jedi in his Blender outfit wears the new body's own head: jedi.js face leaves its code head out)
+  k.bodyHead = PARTS === JEDI_PARTS && k.armoured;
+  const ends = new Set([R.armL.wr, R.armR.wr, R.legL.ank, R.legR.ank]);
+  let skipSlot = false;
+  function skipping(parent){
+    if (!skipSlot) return false;
+    for (let o = parent; o; o = o.parent) if (ends.has(o)) return false;
+    return true;
+  }
   for (const [slot, variants] of Object.entries(PARTS)){
+    skipSlot = BODY.bare || (oldGear && ['legs', 'torso', 'arms', 'chest', 'vambrace'].includes(slot)) || newGear.some(g => g.slot === slot);
+    if (BODY.bare) needsBody = true;
     const pick = hero.parts[slot];
     const fn = variants[pick] || Object.values(variants)[0];
     if (!variants[pick]) console.warn(`look: no ${slot} variant "${pick}", using the first one`);
+    if (CAPTURE.on) CAPTURE.slot = (PARTS === JEDI_PARTS ? 'jedi' : PARTS === MANDO_PARTS ? 'mando' : 'trooper') + '/' + slot + '/' + pick;
     fn(HR, k, player);
+  }
+  if (needsBody || newGear.length) if (BODY.data.fingers) bodyHands(R, (parent, p) => k.group(parent, p));
+  if (needsBody){
+    const bones = bodyBones(R);
+    const m = S.addSkinned(PARTS === JEDI_PARTS || BODY.bare ? BODY.data.geo : BODY.data.headless, BODY.bare ? 'plate' : PARTS === JEDI_PARTS && newGear.length ? 'skin' : 'suit', R.vis, R.vis, bones, bodyWeigh);   // (under the Jedi's own clothes, his skin)
+    parts.push(m);
+  }
+  skipSlot = false;
+  if (newGear.length){
+    const bones = bodyBones(R);
+    // (a piece named ...film, the buzz cut and the stubble, lies on the skin with no ink line round it)
+    // (a material named ...-matte drops the rim light, which would trace a beard's edge in white, and is lifted just
+    // out of the black-cloth fill (styles.js), which greys a black beard at the grazing angles it is all made of)
+    const matOf = g => g.mat.endsWith('-matte') ? S.mat(g.mat.slice(0, -6), { noRim: 1, shade: 1.25 }) : g.mat;
+    for (const g of newGear) parts.push(S.addSkinned(g.geo, matOf(g), R.vis, R.vis, bones, weighOf(g.W), { outline: !/film$/.test(g.piece) }));
   }
   return { parts };
 }

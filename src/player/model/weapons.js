@@ -12,11 +12,12 @@ import { offGrip } from '../../data/forms.js';
 import * as THREE from 'three';
 import { addGear, hasGear } from './gear.js';
 import { loft, plate, block, ngon, chamfer } from './shapes.js';
-import { glow } from '../../engine/renderer.js';
+import { glow, glow as GLOW } from '../../engine/renderer.js';
 import { carriedLight } from '../../fx/lights.js';
 import { bladeCoreGeo, bladeGlowGeo, bladeGlowMat, BLADE_CORE } from '../../fx/blade-glow.js';
 import { startHandoff } from '../anim/handoff.js';
 import { buildHilt } from './hilt.js';
+import { BODY } from './body.js';
 
 const glowMat = (color, opacity) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false });
 /* THE FIST — where a closed hand holds what it grips, in the wrist joint's frame (the right hand; the left mirrors x): the
@@ -24,6 +25,8 @@ const glowMat = (color, opacity) => new THREE.MeshBasicMaterial({ color, transpa
    weapon mounts its grip HERE, not on the wrist joint, so a hilt or a blaster's grip passes through the fingers, and
    anything that turns it (the pose's aim, a flourish, a blade kept out of the body) turns it about the fist. */
 export const FIST = [-0.035, -0.1, 0];
+// the new body's own hand (model/body.js, ?body=new) is longer and closes further down: its hollow, measured off its curled fingers
+if (BODY.on && BODY.data?.fingers) FIST.splice(0, 3, 0.015, -0.135, -0.005);
 export const fistAt = (side = 1) => [FIST[0] * side, FIST[1], FIST[2]];
 /* A HILT IN THE FIST runs across the hand, through the curled fingers: the regular blade leaves the thumb side (the hand's
    +z) leaning a little on toward the knuckles, as a hammer grip holds a sword, and the reverse blade leaves the little
@@ -44,7 +47,7 @@ export const WEAPON_MODELS = {
       const glow = new THREE.Mesh(bladeGlowGeo(0.085, 0.06, 1.6), bladeGlowMat(0x33bbff, 0.45));
       glow.position.y = 0.95;
       glow.userData.saberTrail = { hilt: -1 };   // its streak (fx/trail.js) follows this glow, emitter end down
-      const light = carriedLight(new THREE.PointLight(0x44bbff, SABER_LIGHT * glow.light, 9)); light.position.y = 0.9;
+      const light = carriedLight(new THREE.PointLight(0x44bbff, SABER_LIGHT * GLOW.light, 9)); light.position.y = 0.9;
       root.add(blade, glow, light);
       /* THE SABER STAFF (data/forms.js staff): the hilt runs on past the pommel to a second emitter, STAFF.end below the
          fist, and a second blade leaves it the other way. The off hand closes on the hilt at STAFF.off. The second

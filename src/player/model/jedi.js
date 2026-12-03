@@ -37,6 +37,11 @@ const STUB = (() => {
   return outer.concat(inner.reverse());
 })();
 
+// where the hair's code-built pieces hang off the head: the old code head, or the new body's (bigger and deeper behind;
+// Blender grows the caps and beards from its scalp and jaw: tools/blender/outfits.py jedi)
+const HEAD_AT = k => k.bodyHead
+  ? { knot: [0, 0.29, -0.06], braid: [0.115, 0.15, -0.06] }
+  : { knot: [0, 0.34, -0.04], fall: [0, 0.26, -0.05], lockX: 0.112, lockY: 0, lockZ: -0.03, braid: [0.1, 0.2, -0.05] };
 export const JEDI_PARTS = {
   legs: {
     // dark trousers into tall chiseled boots
@@ -183,34 +188,40 @@ export const JEDI_PARTS = {
     topknot(R, k){
       cap(R, k, 0.008);
       if (k.parts.head === 'hood') return;   // under a raised hood the knot is let down: only the cropped sides show
-      const knot = k.group(R.head, [0, 0.34, -0.04], [-0.35, 0, 0]);
-      hair(R, knot, 0.25);
-      k.add(loft([{ y:-0.035, w:0.07, d:0.07 }, { y:0.0, w:0.095, d:0.095 }, { y:0.04, w:0.08, d:0.08 }, { y:0.06, w:0.03, d:0.03 }], ngon(8, Math.PI/8)), 'hair', knot, [0, 0.03, -0.01]);
-      k.add(block(0.08, 0.02, 0.05, 0.3), k.mat('leather'), R.head, [0, 0.345, -0.04], [-0.35, 0, 0]);   // the tie
+      k.keep(() => {   // (on the new head, Blender's cap stands in for cap(): the knot still goes on, on its crown)
+        const at = HEAD_AT(k), knot = k.group(R.head, at.knot, [-0.35, 0, 0]);
+        hair(R, knot, 0.25);
+        k.add(loft([{ y:-0.035, w:0.07, d:0.07 }, { y:0.0, w:0.095, d:0.095 }, { y:0.04, w:0.08, d:0.08 }, { y:0.06, w:0.03, d:0.03 }], ngon(8, Math.PI/8)), 'hair', knot, [0, 0.03, -0.01]);
+        k.add(block(0.08, 0.02, 0.05, 0.3), k.mat('leather'), R.head, [at.knot[0], at.knot[1] + 0.005, at.knot[2]], [-0.35, 0, 0]);   // the tie
+      });
     },
     // shoulder-length, falling behind the ears to the nape
     long(R, k){
       cap(R, k, 0.016);
-      if (k.parts.head === 'hood'){   // under a raised hood: the locks framing the face, the rest tucked in behind
-        for (const sx of [-1, 1]) k.add(loft([{ y:0.02, w:0.03, d:0.07 }, { y:0.24, w:0.04, d:0.12 }], chamfer(0.4)), 'hair', R.head, [0.112*sx, 0, -0.03]);
-        return;
-      }
-      // the fall behind: hung from a pivot at the crown so it sways and lags the head (model/life.js hairSway)
-      const fall = k.group(R.head, [0, 0.26, -0.05]);
-      hair(R, fall, 0.6);
-      k.add(loft([
-        { y:-0.1, w:0.2, d:0.07, z:-0.085 }, { y:0.02, w:0.235, d:0.1, z:-0.08 },
-        { y:0.16, w:0.25, d:0.15, z:-0.06 }, { y:0.26, w:0.23, d:0.17, z:-0.05 },
-      ], chamfer(0.45)), 'hair', fall, [0, -0.26, 0.05]);
-      for (const sx of [-1, 1]) k.add(loft([{ y:0.02, w:0.03, d:0.07 }, { y:0.24, w:0.04, d:0.12 }], chamfer(0.4)), 'hair', R.head, [0.112*sx, 0, -0.03]);
+      k.keep(() => {   // (the locks and the fall hang off Blender's cap on the new head, set out to its size)
+        const at = HEAD_AT(k);
+        const locks = () => { for (const sx of [-1, 1]) k.add(loft([{ y:0.02, w:0.03, d:0.07 }, { y:0.24, w:0.04, d:0.12 }], chamfer(0.4)), 'hair', R.head, [at.lockX*sx, at.lockY, at.lockZ]); };
+        if (k.bodyHead) return;   // (on the new head Blender's long cap falls to the shoulders itself)
+        if (k.parts.head === 'hood'){ locks(); return; }   // under a raised hood: the locks framing the face, the rest tucked in behind
+        // the fall behind: hung from a pivot at the crown so it sways and lags the head (model/life.js hairSway)
+        const fall = k.group(R.head, at.fall);
+        hair(R, fall, 0.6);
+        k.add(loft([
+          { y:-0.1, w:0.2, d:0.07, z:-0.085 }, { y:0.02, w:0.235, d:0.1, z:-0.08 },
+          { y:0.16, w:0.25, d:0.15, z:-0.06 }, { y:0.26, w:0.23, d:0.17, z:-0.05 },
+        ], chamfer(0.45)), 'hair', fall, [0, -0.26, 0.05]);
+        locks();
+      });
     },
     // a Padawan's crop with the learner's braid hanging behind the right ear
     braid(R, k){
       cap(R, k, 0.004, { outline: false });
-      const b = k.group(R.head, [0.1, 0.2, -0.05], [0, 0, 0.12]);
-      hair(R, b, 1.2);   // it swings (model/life.js hairSway)
-      for (let i = 0; i < 6; i++) k.add(block(0.026, 0.045, 0.026, 0.45), 'hair', b, [0, -i * 0.04, 0.003 * i], [0.1 * (i % 2 ? 1 : -1), 0, 0]);
-      k.add(shard(0.022, 0.04, 0.022), 'hair', b, [0, -0.25, 0.02], [Math.PI, 0, 0]);
+      k.keep(() => {
+        const b = k.group(R.head, HEAD_AT(k).braid, [0, 0, 0.12]);
+        hair(R, b, 1.2);   // it swings (model/life.js hairSway)
+        for (let i = 0; i < 6; i++) k.add(block(0.026, 0.045, 0.026, 0.45), 'hair', b, [0, -i * 0.04, 0.003 * i], [0.1 * (i % 2 ? 1 : -1), 0, 0]);
+        k.add(shard(0.022, 0.04, 0.022), 'hair', b, [0, -0.25, 0.02], [Math.PI, 0, 0]);
+      });
     },
   },
 
@@ -258,7 +269,10 @@ export const JEDI_PARTS = {
      legs on a stride and trails behind a run
    - the sleeves: skinned over shoulder and elbow, belled wide at the wrist, the hand coming out of the cuff */
 function outerRobe(R, k, hooded){
-  const ring = (t, w, d, z, open, fold = 0.02, wall = 0.9) => ({ t, w, d, z, p: hoodRing(open, fold, wall) });
+  // (over the new body's Blender outfit, a size up so it sits over the tunic, not inside it. The robe's body and sleeves
+  // are Blender's there (tools/blender/outfits.py); the skirts, collar and lying hood stay these)
+  const P = k.armoured ? 1.15 : 1;
+  const ring = (t, w, d, z, open, fold = 0.02, wall = 0.9) => ({ t, w: w * P, d: d * P, z, p: hoodRing(open, fold, wall) });
   const T = DIM.chestY;   // the chest joint, up the torso
   k.skin('robe', [
     ring(-0.11,      0.47, 0.38, -0.01, 0.78, 0.03, 0.96),   // over the hips, where the skirts take over
@@ -287,30 +301,32 @@ function outerRobe(R, k, hooded){
     const hole = k.group(R.chest, A.sh.position.toArray(), [A.sh.rotation.x, A.sh.rotation.y, A.sh.rotation.z]);
     // (under a raised hood the sleeve top starts lower, tucked under the cowl instead of standing out past it)
     k.skin('robe', [
-      ...seg(DIM.upper, [[hooded ? -0.2 : -0.32,0.24,0.22],[-0.1,0.22,0.215],[0.3,0.2,0.2],[0.75,0.185,0.185],[1,0.18,0.18]]),
-      ...seg(DIM.fore, [[0.15,0.18,0.18],[0.5,0.2,0.2],[0.8,0.25,0.25],[0.97,0.29,0.29]], DIM.upper),
+      ...seg(DIM.upper, [[hooded ? -0.2 : -0.32,0.24,0.22],[-0.1,0.22,0.215],[0.3,0.2,0.2],[0.75,0.185,0.185],[1,0.18,0.18]].map(([t, w, d]) => [t, w * P, d * P])),
+      ...seg(DIM.fore, [[0.15,0.18,0.18],[0.5,0.2,0.2],[0.8,0.25,0.25],[0.97,0.29,0.29]].map(([t, w, d]) => [t, w * P, d * P]), DIM.upper),
     ], { bones: [hole, A.sh, A.el], at: [0.02, DIM.upper], blend: 0.07, profile: hoodRing(0, 0.025, 0.9), open: true });
   }
   if (hooded) return;
-  // hood down: a rolled collar round the neck that widens into a yoke over the shoulders (rounding off the sleeve
-  // tops), falling lower at the back where the hood lies
-  const cr = (t, w, d, z, open, fold, wall) => ({ y: t, w, d, z, p: hoodRing(open, fold, wall) });
-  k.add(warpGeo(loft([
-    cr(0.35, 0.66, 0.44, -0.03, 0.42, 0.04, 0.97),   // a yoke that rounds over the shoulders, not a square edge
-    cr(0.39, 0.62, 0.41, -0.03, 0.42, 0.04, 0.9),
-    cr(0.43, 0.54, 0.37, -0.035,0.45, 0.035,0.88),
-    cr(0.465,0.38, 0.32, -0.04, 0.5,  0.02, 0.85),
-    cr(0.5,  0.28, 0.27, -0.045,0.58, 0.01, 0.82),
-  ], hoodRing(0.5), { capTop: false, capBottom: false }), cowlDrape({ neck: 0.5, len: 0.15, zc: -0.03, back: 0.1, front: 0.03, side: 0.07, width: 0.33 })), 'robe', R.chest);
-  // the hood itself, emptied and lying flat in folds between the shoulder blades, its point hanging lowest
-  k.add(loft([
-    { y: 0.08, w: 0.05, d: 0.03, z: -0.235 },
-    { y: 0.14, w: 0.18, d: 0.07, z: -0.24 },
-    { y: 0.26, w: 0.3,  d: 0.12, z: -0.24 },
-    { y: 0.37, w: 0.35, d: 0.15, z: -0.22 },
-    { y: 0.45, w: 0.32, d: 0.14, z: -0.18 },
-    { y: 0.49, w: 0.26, d: 0.1,  z: -0.14 },
-  ], hoodRing(0, 0.05, 0.6)), 'robe', R.chest);
+  k.keep(() => {
+    // hood down: a rolled collar round the neck that widens into a yoke over the shoulders (rounding off the sleeve
+    // tops), falling lower at the back where the hood lies
+    const cr = (t, w, d, z, open, fold, wall) => ({ y: t, w: w * P, d: d * P, z, p: hoodRing(open, fold, wall) });
+    if (!k.armoured) k.add(warpGeo(loft([
+      cr(0.35, 0.66, 0.44, -0.03, 0.42, 0.04, 0.97),   // a yoke that rounds over the shoulders, not a square edge
+      cr(0.39, 0.62, 0.41, -0.03, 0.42, 0.04, 0.9),
+      cr(0.43, 0.54, 0.37, -0.035,0.45, 0.035,0.88),
+      cr(0.465,0.38, 0.32, -0.04, 0.5,  0.02, 0.85),
+      cr(0.5,  0.28, 0.27, -0.045,0.58, 0.01, 0.82),
+    ], hoodRing(0.5), { capTop: false, capBottom: false }), cowlDrape({ neck: 0.5, len: 0.15, zc: -0.03, back: 0.1, front: 0.03, side: 0.07, width: 0.33 })), 'robe', R.chest);   // (over the Blender robe its own shoulders and neck do this)
+    // the hood itself, emptied and lying flat in folds between the shoulder blades, its point hanging lowest
+    k.add(loft([
+      { y: 0.08, w: 0.05, d: 0.03, z: -0.235 },
+      { y: 0.14, w: 0.18, d: 0.07, z: -0.24 },
+      { y: 0.26, w: 0.3,  d: 0.12, z: -0.24 },
+      { y: 0.37, w: 0.35, d: 0.15, z: -0.22 },
+      { y: 0.45, w: 0.32, d: 0.14, z: -0.18 },
+      { y: 0.49, w: 0.26, d: 0.1,  z: -0.14 },
+    ], hoodRing(0, 0.05, 0.6)), 'robe', R.chest);
+  });
 }
 
 /* a robe panel's rest shape in the skirt's frame (u across, v down): hangs from the belt where `flap` sits, widening
@@ -334,8 +350,11 @@ function robeLow(R, k){ return R.skirt.userData.low || (R.skirt.userData.low = k
    brows set in a frown, a nose with a bridge and wings, lips, cheekbones and a chin. All of it sits just proud of the
    skull and draws no ink line of its own, so it reads as features rather than parts stuck on */
 function face(R, k){
-  k.add(loft([{ y:-0.1, w:0.12, d:0.12 }, { y:0.06, w:0.105, d:0.105 }], ngon(10, Math.PI/10)), 'skin', R.head);   // neck
-  k.add(loft([
+  // (on the new body, with his Blender outfit, the body's own modelled head is drawn: this code head's pieces are left
+  // out, though its lids, brows and jaw stay as empty pivots for model/life.js)
+  const add = k.bodyHead ? () => null : k.add;
+  add(loft([{ y:-0.1, w:0.12, d:0.12 }, { y:0.06, w:0.105, d:0.105 }], ngon(10, Math.PI/10)), 'skin', R.head);   // neck
+  add(loft([
     { y:0.02, w:0.114, d:0.118, z:0.035 },
     { y:0.06, w:0.172, d:0.178, z:0.015 },
     { y:0.12, w:0.205, d:0.218 },
@@ -345,37 +364,37 @@ function face(R, k){
     { y:0.33, w:0.07, d:0.09, z:-0.01 },
   ], SOFT_HEAD), 'skin', R.head);
   const flat = { outline: false }, dark = k.mat('skin', { shade: 0.62 }), deep = k.mat('skin', { shade: 0.42 }), socket = k.mat('skin', { shade: 0.8 });
-  k.add(block(0.17, 0.03, 0.04, 0.45), k.mat('skin', { shade: 0.8 }), R.head, [0, 0.192, 0.1], [0.25, 0, 0], flat);   // brow ridge
+  add(block(0.17, 0.03, 0.04, 0.45), k.mat('skin', { shade: 0.8 }), R.head, [0, 0.192, 0.1], [0.25, 0, 0], flat);   // brow ridge
   // the nose: a bridge down from the brow, the tip, and a wing either side
-  k.add(loft([{ y:-0.035, w:0.044, d:0.05, z:0.014 }, { y:-0.02, w:0.038, d:0.046, z:0.012 }, { y:0.02, w:0.024, d:0.028, z:0.004 }, { y:0.05, w:0.02, d:0.016 }], ngon(3, Math.PI/2)),
+  add(loft([{ y:-0.035, w:0.044, d:0.05, z:0.014 }, { y:-0.02, w:0.038, d:0.046, z:0.012 }, { y:0.02, w:0.024, d:0.028, z:0.004 }, { y:0.05, w:0.02, d:0.016 }], ngon(3, Math.PI/2)),
     'skin', R.head, [0, 0.15, 0.106], [-0.08, 0, 0], flat);
   const lids = [], brows = [];
   for (const sx of [-1, 1]){
-    k.add(block(0.03, 0.055, 0.045, 0.4), 'skin', R.head, [0.105*sx, 0.15, -0.005]);   // ears
-    k.add(block(0.016, 0.016, 0.02, 0.4), dark, R.head, [0.017*sx, 0.118, 0.115], [0, 0, 0], flat);   // nostril wing
+    add(block(0.03, 0.055, 0.045, 0.4), 'skin', R.head, [0.105*sx, 0.15, -0.005]);   // ears
+    add(block(0.016, 0.016, 0.02, 0.4), dark, R.head, [0.017*sx, 0.118, 0.115], [0, 0, 0], flat);   // nostril wing
     // the eye: a socket in shadow, the white, the iris, and the lid (scaled down open, to full when it blinks)
-    k.add(plate([[-0.03,0.003],[-0.011,0.013],[0.018,0.012],[0.032,0.002],[0.014,-0.01],[-0.014,-0.01]], 0.008, 0.002), socket, R.head, [0.046*sx, 0.168, 0.108], [0, 0.22*sx, 0], flat);
-    k.add(plate([[-0.021,0],[-0.007,0.007],[0.01,0.006],[0.021,0],[0.007,-0.006],[-0.009,-0.006]], 0.006, 0.0015), k.mat('skin', { c: 0xb9ae9e }), R.head, [0.046*sx, 0.168, 0.113], [0, 0.22*sx, 0], flat);
-    k.add(block(0.013, 0.013, 0.006, 0.35), 'eyes', R.head, [0.043*sx, 0.167, 0.117], [0, 0.22*sx, 0], flat);
+    add(plate([[-0.03,0.003],[-0.011,0.013],[0.018,0.012],[0.032,0.002],[0.014,-0.01],[-0.014,-0.01]], 0.008, 0.002), socket, R.head, [0.046*sx, 0.168, 0.108], [0, 0.22*sx, 0], flat);
+    add(plate([[-0.021,0],[-0.007,0.007],[0.01,0.006],[0.021,0],[0.007,-0.006],[-0.009,-0.006]], 0.006, 0.0015), k.mat('skin', { c: 0xb9ae9e }), R.head, [0.046*sx, 0.168, 0.113], [0, 0.22*sx, 0], flat);
+    add(block(0.013, 0.013, 0.006, 0.35), 'eyes', R.head, [0.043*sx, 0.167, 0.117], [0, 0.22*sx, 0], flat);
     const lid = k.group(R.head, [0.046*sx, 0.178, 0.115], [0, 0.22*sx, 0]);
-    k.add(plate([[-0.028,0.002],[0.028,0.002],[0.026,-0.02],[0,-0.024],[-0.026,-0.02]], 0.008, 0.002), dark, lid, [0, 0, 0], [0, 0, 0], flat);
+    add(plate([[-0.028,0.002],[0.028,0.002],[0.026,-0.02],[0,-0.024],[-0.026,-0.02]], 0.008, 0.002), dark, lid, [0, 0, 0], [0, 0, 0], flat);
     lid.scale.y = 0.3; lids.push(lid);
     // brows: hair, low at the inner end (a Jedi's level frown). Each on its own pivot so it can knit, lift and frown
     // (model/life.js express)
     const brow = k.group(R.head, [0.048*sx, 0.194, 0.114], [0, 0.22*sx, 0.14*sx]);
-    k.add(block(0.046, 0.009, 0.012, 0.4), 'hair', brow, [0, 0, 0], [0, 0, 0], flat);
+    add(block(0.046, 0.009, 0.012, 0.4), 'hair', brow, [0, 0, 0], [0, 0, 0], flat);
     brow.userData.rest = { y: brow.position.y, z: brow.rotation.z, side: sx }; brows.push(brow);
-    k.add(block(0.04, 0.022, 0.03, 0.45), 'skin', R.head, [0.068*sx, 0.128, 0.088], [0, 0.55*sx, 0], flat);   // cheekbone
+    add(block(0.04, 0.022, 0.03, 0.45), 'skin', R.head, [0.068*sx, 0.128, 0.088], [0, 0.55*sx, 0], flat);   // cheekbone
   }
   R.head.userData.lids = lids; R.head.userData.brows = brows;
   // the mouth: a dark line between an upper lip and a fuller lower one, over a squared chin. The lower lip and chin hang
   // from a JAW hinge under the ears, so the mouth opens to talk, shout on a heavy blow or grit through a hit
-  k.add(block(0.056, 0.012, 0.012, 0.4), dark, R.head, [0, 0.094, 0.108], [0, 0, 0], flat);
+  add(block(0.056, 0.012, 0.012, 0.4), dark, R.head, [0, 0.094, 0.108], [0, 0, 0], flat);
   const jaw = k.group(R.head, [0, 0.11, 0.02]);
-  k.add(block(0.05, 0.03, 0.02, 0.3), deep, jaw, [0, -0.02, 0.083], [0, 0, 0], flat);   // the dark inside, seen as it opens
-  k.add(block(0.054, 0.006, 0.01, 0.2), deep, jaw, [0, -0.023, 0.091], [0, 0, 0], flat);
-  k.add(block(0.046, 0.014, 0.014, 0.45), k.mat('skin', { shade: 0.85 }), jaw, [0, -0.032, 0.085], [0, 0, 0], flat);
-  k.add(block(0.07, 0.036, 0.04, 0.45), 'skin', jaw, [0, -0.064, 0.065], [-0.2, 0, 0], flat);
+  add(block(0.05, 0.03, 0.02, 0.3), deep, jaw, [0, -0.02, 0.083], [0, 0, 0], flat);   // the dark inside, seen as it opens
+  add(block(0.054, 0.006, 0.01, 0.2), deep, jaw, [0, -0.023, 0.091], [0, 0, 0], flat);
+  add(block(0.046, 0.014, 0.014, 0.45), k.mat('skin', { shade: 0.85 }), jaw, [0, -0.032, 0.085], [0, 0, 0], flat);
+  add(block(0.07, 0.036, 0.04, 0.45), 'skin', jaw, [0, -0.064, 0.065], [-0.2, 0, 0], flat);
   R.head.userData.jaw = jaw;
 }
 
@@ -434,6 +453,7 @@ const FINGERS = (() => {   // the strip's section: four knuckle ridges across th
   return pts;
 })();
 export function hand(A, k, mat){
+  if (k.bodyHands){ k.bodyHands(); return; }   // the new body (model/body.js) brings its own
   const s = A.side, w = k.group(A.wr);
   w.scale.setScalar(1.15);
   k.add(loft([{ y:-0.098, w:0.05, d:0.078 }, { y:-0.07, w:0.056, d:0.086, x:-0.002*s }, { y:-0.02, w:0.054, d:0.08 }, { y:0.012, w:0.048, d:0.064 }], chamfer(0.35)), mat, w);
@@ -452,7 +472,21 @@ export function hand(A, k, mat){
 export function curlHand(h, c){
   if (Math.abs(c - h.curl) < 1e-3) return;
   h.curl = c;
+  if (h.body) return curlBodyHand(h, c);
   const s = -h.side;
   h.kn.rotation.z = s * (0.12 + 1.2 * c); h.mid.rotation.z = s * (0.15 + 1.25 * c); h.tip.rotation.z = s * (0.1 + 0.65 * c);
   h.tb.rotation.z = h.side * 0.3 * (1 - c) + s * 0.55 * c; h.tt.rotation.z = s * 0.8 * c;
+}
+
+/* the new body's hand (model/body.js bodyHands): each finger's three joints fold about their hinges, the knuckle least
+   and the middle joint most, the little finger a touch further than the index; the thumb's root swings across the palm
+   and its two joints wrap over the fingers. c 0 is a flat open palm, ~0.3 a hand at rest, 1 a fist round a grip.
+   h.trigger (0..1) holds the index finger straighter, along a trigger guard */
+const FOLD = [[0.55, 0.35, 0.45], [1.35, 1.6, 0.95], [1.45, 1.65, 0.95], [1.5, 1.65, 0.95], [1.55, 1.65, 0.95]];   // full-fist angle of each joint (rad)
+const REST = [[0.1, 0.1, 0.1], [0.12, 0.15, 0.1], [0.14, 0.18, 0.1], [0.16, 0.2, 0.12], [0.18, 0.22, 0.14]];        // the slight curl of an open hand
+export function curlBodyHand(h, c){
+  for (let f = 0; f < 5; f++){
+    const ch = h.fingers[f], cf = f === 1 ? c * (1 - 0.55 * h.trigger) : c;
+    for (let j = 0; j < 3; j++) ch[j].g.quaternion.setFromAxisAngle(ch[j].axis, REST[f][j] * (1 - c) + FOLD[f][j] * cf);
+  }
 }

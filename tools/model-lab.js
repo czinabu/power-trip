@@ -34,6 +34,11 @@ floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
 
 /* ---- poses: joint angles lifted from animation.js (guards, swing, Force push, Mando aim, flight) ---- */
 const POSES = {
+  jedi_relaxed: {
+    label: 'At rest (blade put out)', hero: 'jedi', saberOff: true, grip: { L: 0.3, R: 0.3 },
+    armR: { sh: [-0.06, 0.05, 0.22], el: [-0.32, 0, 0] }, armL: { sh: [-0.06, -0.05, -0.22], el: [-0.3, 0, 0] },   // (anim/ease.js RELAXED)
+    legL: { hip: [0, 0, -0.04], knee: [0.04, 0, 0] }, legR: { hip: [0, 0, 0.04], knee: [0.04, 0, 0] },
+  },
   jedi_guard: {
     label: 'Djem So guard', hero: 'jedi',
     armR: { sh: [-1.05, -0.95, -0.5], el: [-1.2, 0, 0] }, armL: { sh: [-0.45, 0.3, 0.12], el: [-0.85, 0, 0] },
@@ -115,7 +120,7 @@ function figure(poseName){
   for (const m of t.trooperParts) m.visible = trooper;
   for (const m of t.headBare) m.visible = !mando;
   R.skirt.visible = !mando;
-  t.saberHand.visible = !mando;
+  t.saberHand.visible = !mando && !P.saberOff;
   t.pistols.L.visible = mando && P.weapon === 'dual';
   t.pistols.R.visible = mando && (P.weapon === 'dual' || P.weapon === 'single');
   setPistolLook(t, trooper ? 'pistols' : P.weapon);
@@ -134,7 +139,7 @@ function figure(poseName){
   if (P.fly){ for (const g of t.jetGlow) g.material.opacity = 0.9; }
   t.blade.light.intensity = 2.5;   // the saber's real light floods a close-up; keep it low so the model reads
   t.yaw = P.yaw || 0;
-  gripHands(t, 1, P.grip || { L: 0.45, R: 1 });   // how closed each hand is (model/life.js)
+  gripHands(t, 1, { ...(P.grip || { L: P.weapon === 'dual' ? 1 : 0.45, R: 1 }), RT: mando && P.weapon !== 'fists' ? 1 : 0, LT: P.weapon === 'dual' ? 1 : 0 });   // how closed each hand is (model/life.js)
   settleCloth(t);   // drape the robe panels and cape hem over the pose
   return t;
 }
@@ -174,4 +179,4 @@ renderer.setAnimationLoop(t => {
   placeLabels();
   composer.render();
 });
-window.LAB = { figs, POSES, scene, camera, curlHand };
+window.LAB = { figs, POSES, scene, camera, curlHand, THREE };

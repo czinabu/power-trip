@@ -1,0 +1,125 @@
+// POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
+/* THE NEW HERO BODY (trial, off unless ?body=new): a real human body modelled in Blender (tools/blender/body.py, from
+   MakeHuman's CC0 base mesh), fitted joint for joint onto the rig and skinned to its joints there. It replaces the
+   code-built suit/skin chains of an outfit; the outfit's armour, helmets and gear still go on top.
+   heroBody() gives the geometry (in the rig's frame, rest pose), the rig joint each skin index means, and a weigh()
+   that answers by position, which is what styles.js addSkinned asks of a skinned part (its ink hull re-indexes). */
+
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import bodyUrl from './hero-body.glb?url';
+
+const Q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
+export const BODY = { on: Q.get('body') === 'new' || Q.get('body') === 'bare', bare: Q.get('body') === 'bare', data: null };   // bare: the body alone, no outfit (pose checks)
+
+const key = (x, y, z) => Math.round(x * 1e4) + ',' + Math.round(y * 1e4) + ',' + Math.round(z * 1e4);
+
+async function load(){
+  if (!BODY.on) return;
+  try {
+    const gl = await new GLTFLoader().loadAsync(bodyUrl);
+    const meshes = [];
+    gl.scene.traverse(o => { if (o.isSkinnedMesh) meshes.push(o); });
+    const body = meshes.find(m => m.name === 'body') || meshes[0];
+    if (!body) throw new Error('no skinned mesh');
+    const joints = body.skeleton.bones.map(b => b.name);
+    // a skinned mesh's vertices in the rig's frame, its skin weights filed by position (see bodyWeigh)
+    const take = mesh => {
+      mesh.updateWorldMatrix(true, false);
+      const src = mesh.geometry, geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', src.attributes.position.clone().applyMatrix4(mesh.matrixWorld));
+      geo.setIndex(src.index); geo.computeVertexNormals();
+      const p = geo.attributes.position, si = src.attributes.skinIndex, sw = src.attributes.skinWeight, W = new Map();
+      // (each mesh's skin indices are into its own joint list: mapped onto the body's)
+      const map = mesh.skeleton.bones.map(b => joints.indexOf(b.name));
+      const wOf = (i, jn) => { for (let j = 0; j < 4; j++) if (map[si.getComponent(i, j)] === jn) return sw.getComponent(i, j); return 0; };
+      for (let i = 0; i < p.count; i++){
+        const w = [];
+        for (let j = 0; j < 4; j++){ const v = sw.getComponent(i, j); if (v > 1e-4) w.push([map[si.getComponent(i, j)], v]); }
+        W.set(key(p.getX(i), p.getY(i), p.getZ(i)), w);
+      }
+      return { geo, W, wOf };
+    };
+    const B = take(body);
+    // the body as a hero wears it: no hands or feet (gloves and boots are the outfit's), and without the head and neck
+    // under a helmet. A triangle goes when the dropped joints carry all three of its corners
+    const without = names => {
+      const js = names.map(n => joints.indexOf(n)), ix = B.geo.index.array, keep = [];
+      const gone = i => js.reduce((a, j) => a + B.wOf(i, j), 0) > 0.5;
+      for (let t = 0; t < ix.length; t += 3) if (!(gone(ix[t]) && gone(ix[t+1]) && gone(ix[t+2]))) keep.push(ix[t], ix[t+1], ix[t+2]);
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', B.geo.attributes.position); g.setIndex(keep); g.computeVertexNormals();
+      return g;
+    };
+    // the finger joints (the skeleton's armRf21-style bones), where they stand in the rig's frame at rest
+    gl.scene.updateMatrixWorld(true);
+    const fingers = {};
+    for (const b of body.skeleton.bones) if (/^arm[LR]f\d\d$/.test(b.name)) fingers[b.name] = b.getWorldPosition(new THREE.Vector3());
+    const hands = Object.keys(fingers).length === 30;   // a body with real hands keeps them (else gloves, as before)
+    const ends = (hands ? ['legL.ank', 'legR.ank'] : ['armL.wr', 'armR.wr', 'legL.ank', 'legR.ank']).map(n => joints.find(j => j.replace(/[.\s]/g, '') === n.replace('.', '')));
+    const head = joints.find(j => j === 'head');
+    // the outfits cut from the body in Blender (tools/blender/outfits.py)
+    const gear = meshes.filter(m => m !== body).map(m => {
+      // hero__material__piece__slot-variant+variant: the outfit slot (and the variants of it) the piece stands in for
+      const [hero, mat, piece, tag] = m.name.split('__'), [slot, vars] = (tag || '').split('-');
+      return { hero, mat, piece, slot: slot || null, variants: vars ? vars.split('+') : [], ...take(m) };
+    });
+    BODY.data = { geo: without(ends), headless: without([...ends, head]), joints, W: B.W, gear, fingers: hands ? fingers : null };
+  } catch (e){
+    console.warn('hero-body.glb did not load; heroes keep their code-built bodies', e);
+    BODY.on = false;
+  }
+}
+await load();
+
+// the rig joint a skin bone stands for (bone names as GLTFLoader sanitizes them: 'legL.hip' → 'legLhip')
+export function bodyBones(R){
+  const by = { hips: R.hips, torso: R.torso, chest: R.chest, head: R.head };
+  for (const s of ['L', 'R']){
+    const L = R['leg' + s], A = R['arm' + s];
+    Object.assign(by, { ['leg' + s + 'hip']: L.hip, ['leg' + s + 'knee']: L.knee, ['leg' + s + 'ank']: L.ank, ['arm' + s + 'sh']: A.sh, ['arm' + s + 'el']: A.el, ['arm' + s + 'wr']: A.wr });
+  }
+  for (const s of ['L', 'R']) for (const [n, g] of Object.entries(R['arm' + s].wr.userData.bodyFingers || {})) by[n] = g;
+  return BODY.data.joints.map(n => by[n.replace(/[.\s]/g, '')] || R.hips);
+}
+
+/* THE BODY'S HANDS: a group for every finger joint, hung off the wrist where Blender put it (the rig at rest), filed on
+   the wrist for bodyBones and as a hand that model/life.js curls (jedi.js curlHand). Each joint folds about its own
+   hinge: square to the finger and the palm's normal, so the fingers close into the palm; the thumb comes across.
+   group(parent, p) makes and keeps a group (the outfit build's k.group, so a rebuild clears them). */
+export function bodyHands(R, group){
+  const F = BODY.data.fingers;
+  R.vis.updateWorldMatrix(true, true);
+  for (const s of ['L', 'R']){
+    const A = R['arm' + s], wr = A.wr, side = A.side;
+    if (wr.userData.bodyFingers) continue;
+    const at = (f, k) => wr.worldToLocal(R.vis.localToWorld(F[`arm${s}f${f}${k}`].clone()));   // a joint in the wrist's frame
+    const tip = (f) => { const a = at(f, 3), b = at(f, 2); return a.clone().add(a.clone().sub(b).multiplyScalar(0.8)); };
+    // the palm: across the knuckles (index to little finger), down the hand (wrist to the middle knuckle)
+    const across = at(5, 1).sub(at(2, 1)).normalize(), down = at(3, 1).normalize();
+    const n = new THREE.Vector3().crossVectors(across, down).normalize();
+    // the palm faces the body at rest: in toward the middle (−x for the hand on +x)
+    const wx = R.vis.worldToLocal(wr.getWorldPosition(new THREE.Vector3())).x;
+    const inward = wr.worldToLocal(R.vis.localToWorld(new THREE.Vector3(-Math.sign(wx), 0, 0))).sub(wr.worldToLocal(R.vis.localToWorld(new THREE.Vector3())));
+    if (n.dot(inward) < 0) n.negate();
+    const fingers = [], made = {};
+    for (let f = 1; f <= 5; f++){
+      const chain = [];
+      let parent = wr, base = new THREE.Vector3();
+      for (let k = 1; k <= 3; k++){
+        const p = at(f, k), g = group(parent, p.clone().sub(base).toArray());
+        const d = (k < 3 ? at(f, k + 1) : tip(f)).sub(p).normalize();
+        // the hinge: fingers fold toward the palm; the thumb's root swings across it toward the little finger
+        const toward = f === 1 && k === 1 ? at(3, 1).sub(p).normalize().add(n).normalize() : n;
+        const axis = new THREE.Vector3().crossVectors(d, toward).normalize();
+        chain.push({ g, axis });
+        made[`arm${s}f${f}${k}`] = g;
+        parent = g; base = p;
+      }
+      fingers.push(chain);
+    }
+    wr.userData.bodyFingers = made;
+    (wr.userData.hands || (wr.userData.hands = [])).push({ body: true, fingers, side, curl: -1, trigger: 0 });
+  }
+}
+export const bodyWeigh = (x, y, z) => BODY.data.W.get(key(x, y, z)) || [[0, 1]];
+export const weighOf = W => (x, y, z) => W.get(key(x, y, z)) || [[0, 1]];

@@ -32,14 +32,15 @@ export function blink(target, dt){
   }
 }
 
-/* ease each hand toward its grip: want = { L, R } curls (0..1) */
+/* ease each hand toward its grip: want = { L, R } curls (0..1); LT / RT (0..1) lay that hand's index finger along a trigger */
 export function gripHands(target, dt, want){
   const R = target.rig;
   if (!R) return;
-  for (const [A, c] of [[R.armL, want.L], [R.armR, want.R]]){
+  for (const [A, c, tr] of [[R.armL, want.L, want.LT], [R.armR, want.R, want.RT]]){
     const hs = A.wr.userData.hands;
     if (!hs) continue;
     for (const h of hs){
+      if (h.body && (tr || 0) !== h.trigger){ h.trigger = tr || 0; h.curl = h.curl < 0 ? -1 : h.curl + 1e-2; }   // (a body hand: the index finger along the trigger guard, or not)
       const cur = h.curl < 0 ? c : h.curl;
       curlHand(h, cur + (c - cur) * Math.min(1, dt * 14));
     }

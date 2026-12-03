@@ -30,7 +30,7 @@ await page.addInitScript(() => {
   Element.prototype.requestPointerLock = function(){ return Promise.reject(new DOMException('shots', 'NotSupportedError')); };
 });
 page.on('pageerror', e => console.log('page error', e.message));
-await page.goto(pathToFileURL(process.env.DIST || path.join(root, 'dist/index.html')).href);
+await page.goto(pathToFileURL(process.env.DIST || path.join(root, 'dist/index.html')).href + (process.env.QS ? '?' + process.env.QS : ''));
 const run = ms => page.waitForTimeout(ms);
 await page.waitForFunction(() => window.GAME && window.GAME.G && document.getElementById('hero-jedi'), null, { timeout: 60000 });
 await page.evaluate(() => { document.getElementById('hero-jedi').click(); document.getElementById('mode-sandbox').click(); });
@@ -67,7 +67,8 @@ async function frame(file){
     // the fist: the palm's centre (wrist space y −0.07·scale, a little to the palm side) to the hilt's axis
     const axisDist = (wr, root, side = 1) => {
       if (!root || !root.visible) return null;
-      const pc = new V(-0.035 * side, -0.1, 0.0); wr.localToWorld(pc);   // (the fist's hollow: model/weapons.js FIST)
+      const body = (wr.userData.hands || []).some(h => h.body);   // (the new body's own hand, ?body=new: its hollow sits further down)
+      const pc = body ? new V(0.015 * side, -0.135, -0.005) : new V(-0.035 * side, -0.1, 0.0); wr.localToWorld(pc);   // (the fist's hollow: model/weapons.js FIST)
       const a = new V(0, -0.65, 0), b = new V(0, 0.2, 0); root.localToWorld(a); root.localToWorld(b);   // (down to the staff's off grip)
       const ab = b.clone().sub(a), t = Math.max(0, Math.min(1, pc.clone().sub(a).dot(ab) / ab.lengthSq()));
       return pc.distanceTo(a.clone().addScaledVector(ab, t));

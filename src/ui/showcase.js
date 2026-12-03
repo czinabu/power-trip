@@ -193,7 +193,7 @@ function cpuSkin(root){
   root.traverse(o => { if (o.isSkinnedMesh && !(o.parent && o.parent.isSkinnedMesh)) tops.push(o); });
   for (const sm of tops) swap(sm, sm.parent);
 }
-const _bm = [new THREE.Matrix4(), new THREE.Matrix4(), new THREE.Matrix4(), new THREE.Matrix4()], _bt = new THREE.Matrix4();
+const _bm = [], _bt = new THREE.Matrix4();
 function chainVisible(o){ for (; o; o = o.parent) if (!o.visible) return false; return true; }
 function updateCpuSkin(){
   if (!cpuSkinned.length) return;
@@ -201,7 +201,8 @@ function updateCpuSkin(){
   for (const { sm, rm } of cpuSkinned){
     rm.visible = sm.visible;
     if (!chainVisible(rm)) continue;
-    const bones = sm.skeleton.bones, inv = sm.skeleton.boneInverses, n = Math.min(bones.length, 4);
+    const bones = sm.skeleton.bones, inv = sm.skeleton.boneInverses, n = bones.length;
+    while (_bm.length < n) _bm.push(new THREE.Matrix4());
     for (let j = 0; j < n; j++){   // vertex → bone → back into the mesh's own space, one matrix per bone
       _bt.multiplyMatrices(bones[j].matrixWorld, inv[j]).multiply(sm.bindMatrix);
       _bm[j].multiplyMatrices(sm.bindMatrixInverse, _bt);

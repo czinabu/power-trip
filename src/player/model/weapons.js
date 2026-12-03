@@ -11,7 +11,7 @@
 import { offGrip } from '../../data/forms.js';
 import * as THREE from 'three';
 import { loft, plate, block, ngon, chamfer } from './shapes.js';
-import { glow } from '../../engine/renderer.js';
+import { glow, glow as GLOW } from '../../engine/renderer.js';
 import { carriedLight } from '../../fx/lights.js';
 import { bladeCoreGeo, bladeGlowGeo, bladeGlowMat, BLADE_CORE } from '../../fx/blade-glow.js';
 import { startHandoff } from '../anim/handoff.js';
@@ -46,7 +46,7 @@ export const WEAPON_MODELS = {
       const glow = new THREE.Mesh(bladeGlowGeo(0.085, 0.06, 1.6), bladeGlowMat(0x33bbff, 0.45));
       glow.position.y = 0.95;
       glow.userData.saberTrail = { hilt: -1 };   // its streak (fx/trail.js) follows this glow, emitter end down
-      const light = carriedLight(new THREE.PointLight(0x44bbff, SABER_LIGHT * glow.light, 9)); light.position.y = 0.9;
+      const light = carriedLight(new THREE.PointLight(0x44bbff, SABER_LIGHT * GLOW.light, 9)); light.position.y = 0.9;
       root.add(blade, glow, light);
       /* THE SABER STAFF (data/forms.js staff): the hilt runs on past the pommel to a second emitter, STAFF.end below the
          fist, and a second blade leaves it the other way. The off hand closes on the hilt at STAFF.off. The second

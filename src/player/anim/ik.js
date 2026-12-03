@@ -110,7 +110,13 @@ const TWIST_BAND = 1.6;   // past this roll either way (rad) the forearm keeps t
 const _e1 = new THREE.Vector3(), _e2 = new THREE.Vector3(), _e3 = new THREE.Vector3(), _f1 = new THREE.Vector3(), _f2 = new THREE.Vector3(), _f3 = new THREE.Vector3();
 const _mA = new THREE.Matrix4(), _mB = new THREE.Matrix4(), _qW = new THREE.Quaternion(), _qT = new THREE.Quaternion(), _qS = new THREE.Quaternion(), _qR = new THREE.Quaternion();
 const HAND = new THREE.Vector3(0, -1, 0), ALT = new THREE.Vector3(0, 0, 1);
-export function holdAim(chest, wr, node, axis, dir, rest, upAxis = null, upHint = null, lim = WRIST_LIMITS, memo = wr.userData){
+/* `rate` (rad/s, 0 = none): the most the wrist may turn from where it was last frame. A lightsaber hand passes `WRIST_RATE`:
+   where the least-bend answer jumps (a blade laid right along the forearm, an off fist sliding round the pommel) the hand
+   would flip over in one frame; it turns at that rate instead, and the hilt rolls in the fingers for the rest, so the
+   blade still points exactly where the pose asks. */
+export const WRIST_RATE = 16;
+const _qP = new THREE.Quaternion();
+export function holdAim(chest, wr, node, axis, dir, rest, upAxis = null, upHint = null, lim = WRIST_LIMITS, memo = wr.userData, rate = 0){
   const el = wr.parent;
   el.updateWorldMatrix(true, false);
   relRot(el, chest, _q2);   // chest → elbow frame
@@ -160,6 +166,14 @@ export function holdAim(chest, wr, node, axis, dir, rest, upAxis = null, upHint 
     _qS.setFromAxisAngle(_e3.set(bx / (a || 1), 0, bz / (a || 1)), a);
   } else _qS.identity();
   _qW.copy(_qS).multiply(_qT.setFromAxisAngle(_e3.set(0, 1, 0), ta));
+  if (rate > 0){
+    // (a new frame: what the wrist was when it ended; the passes within a frame all turn from that)
+    const now = performance.now(), M = memo._rateQ || (memo._rateQ = { last: new THREE.Quaternion().copy(_qW), from: new THREE.Quaternion().copy(_qW), t: now, dt: 0 });
+    if (now !== M.t){ M.from.copy(M.last); M.dt = Math.min(0.1, (now - M.t) / 1000); M.t = now; }
+    const most = rate * M.dt, gap = 2 * Math.acos(Math.min(1, Math.abs(_qW.dot(M.from))));
+    if (M.dt > 0 && gap > most && gap > 1e-4) _qW.copy(_qP.copy(M.from).slerp(_qW, most / gap));
+    M.last.copy(_qW);
+  }
   wr.quaternion.copy(_qW);
   if (node && node.parent === wr){   // (only a weapon really in this hand: one clipped on the belt or holstered keeps the turn its socket gave it)
     // what the wrist couldn't do, the hilt does: it rolls in the fingers by the rest of the way (about the fist)
@@ -212,37 +226,70 @@ export function gripAt(R, arm, target, pole, fistLocal, aim, k = 1, ease = false
        or drops, as a real arm does when the hand comes across.
    TORSO is the body in chest space (an upright ellipse from the belt to the collar, the shoulders' own joint left out). */
 export const TORSO = { rx: 0.2, rz: 0.15, lo: -0.75, top: 0.28, back: -0.16, pad: 0.05 };
+// the head too (an ellipsoid in chest space, measured off the Blender body): an overhead chamber can't run the forearm
+// down through the skull
+export const HEAD = { y: 0.58, z: 0.02, rx: 0.115, ry: 0.17, rz: 0.14 };
+// the build: TORSO is the standard build's trunk; a lean or broad hero's is taken in or let out across (x) and front to
+// back (z) the way model/body.js fitBody shaped the body (anim/saber.js sets it from the rig before it solves)
+export const BODY_FIT = { x: 1, z: 1 };
 const _sw = new THREE.Vector3(), _st = new THREE.Vector3(), _sd = new THREE.Vector3(), _su = new THREE.Vector3(), _sv = new THREE.Vector3(), _se = new THREE.Vector3(), _sp = new THREE.Vector3(), _sq = new THREE.Vector3(), _sP = new THREE.Vector3();
 // how far a chest-space point sinks into the torso (padded by the limb's own thickness), and how far round behind the back
-function bodyCost(q, pad){
+export function bodyCost(q, pad){
   let c = 0;
   if (q.y > TORSO.lo && q.y < TORSO.top){
-    const rx = TORSO.rx + pad, rz = TORSO.rz + pad, k = Math.hypot(q.x / rx, q.z / rz);
+    const rx = TORSO.rx * BODY_FIT.x + pad, rz = TORSO.rz * BODY_FIT.z + pad, k = Math.hypot(q.x / rx, q.z / rz);
     if (k < 1) c += (1 - k) * rz;
   }
-  if (q.z < TORSO.back && Math.abs(q.x) < TORSO.rx + 0.12 && q.y < TORSO.top + 0.3) c += (TORSO.back - q.z) * 0.6;
+  const back = TORSO.back * BODY_FIT.z;
+  if (q.z < back && Math.abs(q.x) < TORSO.rx * BODY_FIT.x + 0.12 && q.y < TORSO.top + 0.3) c += (back - q.z) * 0.6;
+  if (q.y > HEAD.y - HEAD.ry - pad){
+    const k = Math.hypot(q.x / (HEAD.rx + pad), (q.y - HEAD.y) / (HEAD.ry + pad), (q.z - HEAD.z) / (HEAD.rz + pad));
+    if (k < 1) c += (1 - k) * HEAD.rx;
+  }
   return c;
 }
-function armCost(S, E, T){
+export function armCost(S, E, T){
   let c = 0;
   for (let i = 3; i <= 10; i++) c += bodyCost(_sq.copy(S).lerp(E, i / 10), TORSO.pad);   // (the upper arm, past the shoulder's own round)
   for (let i = 1; i <= 10; i++) c += bodyCost(_sq.copy(E).lerp(T, i / 10), TORSO.pad * 0.8);
   return c;
 }
+/* HOW CLEAR AN ARM CAN BE: the least the arm from shoulder S can sink into the body (bodyCost, summed along it) while
+   its wrist is on T, over the whole ring of elbows that reach T (0: some elbow clears). anim/saber.js asks it before
+   it solves a cut, to bring a hilt held tight in to the body out far enough in front that both arms can reach it
+   without passing through the chest, the belly or the head. */
+const _rd = new THREE.Vector3(), _ru = new THREE.Vector3(), _rw = new THREE.Vector3(), _rc = new THREE.Vector3(), _re = new THREE.Vector3(), _rT = new THREE.Vector3();
+export function reachCost(S, target){
+  const a = DIM.upper, b = DIM.fore;
+  const d = _rd.subVectors(target, S), dist = THREE.MathUtils.clamp(d.length(), 0.08, a + b - 0.002);
+  const dn = d.normalize(), Tw = _rT.copy(S).addScaledVector(dn, dist);
+  const ca = THREE.MathUtils.clamp((a * a + dist * dist - b * b) / (2 * a * dist), -1, 1), r = a * Math.sqrt(1 - ca * ca);
+  const C = _rc.copy(S).addScaledVector(dn, a * ca);
+  const u = _ru.set(0, -1, 0).addScaledVector(dn, dn.y);
+  if (u.lengthSq() < 1e-6) u.set(1, 0, 0).addScaledVector(dn, -dn.x);
+  u.normalize();
+  let lo = Infinity;
+  for (let i = 0; i < 24 && lo > 0; i++){
+    _re.copy(u).applyAxisAngle(dn, i * Math.PI / 12).multiplyScalar(r).add(C);
+    lo = Math.min(lo, armCost(S, _re, Tw));
+  }
+  return lo;
+}
 const CLEAR = 1e-4, STEP = 0.22, EDGE = 0.03, KEEP = 0.45, ELBOW_RATE = 22, POLE_FIRM = 0.5;   // clear enough; the ring search's step, the margin past the edge (rad); how much the last way is preferred; how fast the elbow settles (/s); how far off the arm's line a pole must lie to hold the elbow alone
 export function solveArmClear(arm, target, pole){
   const a = DIM.upper, b = DIM.fore, S = arm.sh.position;
   const T = _st.copy(target);
+  // never round behind the back (first: brought forward from behind, a wrist mustn't land inside the torso)
+  if (T.z < TORSO.back * BODY_FIT.z && Math.abs(T.x) < TORSO.rx * BODY_FIT.x + 0.12) T.z = TORSO.back * BODY_FIT.z;
   // the wrist itself out of the torso: out along its own way from the body's middle (level), past the padded edge
   if (T.y > TORSO.lo && T.y < TORSO.top){
-    const rx = TORSO.rx + TORSO.pad, rz = TORSO.rz + TORSO.pad, k = Math.hypot(T.x / rx, T.z / rz);
+    const rx = TORSO.rx * BODY_FIT.x + TORSO.pad, rz = TORSO.rz * BODY_FIT.z + TORSO.pad, k = Math.hypot(T.x / rx, T.z / rz);
     if (k < 1){
       if (k < 1e-3){ T.z = rz; }
       else if (T.z < 0 && Math.abs(T.x) < rx * 0.7){ T.x = Math.sign(T.x || S.x) * rx * 0.9; T.z = Math.max(T.z, -rz * 0.2); }   // (behind the middle: round to its side)
       else { T.x /= k; T.z /= k; }
     }
   }
-  if (T.z < TORSO.back && Math.abs(T.x) < TORSO.rx + 0.12) T.z = TORSO.back;   // never round behind the back
   const d = _sd.subVectors(T, S), dist = THREE.MathUtils.clamp(d.length(), 0.08, a + b - 0.002);
   const dn = d.normalize();
   // the ring of elbows: centre and radius from the triangle's sides, the pole's own spot on it first

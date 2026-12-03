@@ -146,6 +146,9 @@ function dress(R, S, hero, PARTS, player){
   const less = (top, v, by) => 1 - Math.max(0, top - (v ?? 1)) * by;
   k.bodyFit = BODY.on ? { limb: less(BROADEST[0], hero.build.bulk, 1.8), wide: less(BROADEST[1], hero.build.shoulders, 1.6), deep: less(BROADEST[0], hero.build.bulk, 1.1) } : { limb: 1, wide: 1, deep: 1 };
   if (k.armoured) R.back.position.z += 0.15 * (1 - k.bodyFit.deep);   // (the back came in: the pack and cape with it)
+  // (and the arms' idea of the trunk they keep clear of, against the standard build's: anim/ik.js BODY_FIT)
+  const STD = { wide: less(BROADEST[1], 1, 1.6), deep: less(BROADEST[0], 1, 1.1) };
+  (R.chest.userData.bodyFit || (R.chest.userData.bodyFit = {}))[heroName] = BODY.on ? { x: k.bodyFit.wide / STD.wide, z: k.bodyFit.deep / STD.deep } : { x: 1, z: 1 };
   // (the Jedi in his Blender outfit wears the new body's own head: jedi.js face leaves its code head out)
   k.bodyHead = PARTS === JEDI_PARTS && k.armoured;
   const ends = new Set([R.armL.wr, R.armR.wr, R.legL.ank, R.legR.ank]);

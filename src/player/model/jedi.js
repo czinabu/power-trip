@@ -258,7 +258,10 @@ export const JEDI_PARTS = {
      legs on a stride and trails behind a run
    - the sleeves: skinned over shoulder and elbow, belled wide at the wrist, the hand coming out of the cuff */
 function outerRobe(R, k, hooded){
-  const ring = (t, w, d, z, open, fold = 0.02, wall = 0.9) => ({ t, w, d, z, p: hoodRing(open, fold, wall) });
+  // (over the new body's Blender outfit, a size up so it sits over the tunic, not inside it. The robe's body and sleeves
+  // are Blender's there (tools/blender/outfits.py); the skirts, collar and lying hood stay these)
+  const P = k.armoured ? 1.15 : 1;
+  const ring = (t, w, d, z, open, fold = 0.02, wall = 0.9) => ({ t, w: w * P, d: d * P, z, p: hoodRing(open, fold, wall) });
   const T = DIM.chestY;   // the chest joint, up the torso
   k.skin('robe', [
     ring(-0.11,      0.47, 0.38, -0.01, 0.78, 0.03, 0.96),   // over the hips, where the skirts take over
@@ -287,30 +290,32 @@ function outerRobe(R, k, hooded){
     const hole = k.group(R.chest, A.sh.position.toArray(), [A.sh.rotation.x, A.sh.rotation.y, A.sh.rotation.z]);
     // (under a raised hood the sleeve top starts lower, tucked under the cowl instead of standing out past it)
     k.skin('robe', [
-      ...seg(DIM.upper, [[hooded ? -0.2 : -0.32,0.24,0.22],[-0.1,0.22,0.215],[0.3,0.2,0.2],[0.75,0.185,0.185],[1,0.18,0.18]]),
-      ...seg(DIM.fore, [[0.15,0.18,0.18],[0.5,0.2,0.2],[0.8,0.25,0.25],[0.97,0.29,0.29]], DIM.upper),
+      ...seg(DIM.upper, [[hooded ? -0.2 : -0.32,0.24,0.22],[-0.1,0.22,0.215],[0.3,0.2,0.2],[0.75,0.185,0.185],[1,0.18,0.18]].map(([t, w, d]) => [t, w * P, d * P])),
+      ...seg(DIM.fore, [[0.15,0.18,0.18],[0.5,0.2,0.2],[0.8,0.25,0.25],[0.97,0.29,0.29]].map(([t, w, d]) => [t, w * P, d * P]), DIM.upper),
     ], { bones: [hole, A.sh, A.el], at: [0.02, DIM.upper], blend: 0.07, profile: hoodRing(0, 0.025, 0.9), open: true });
   }
   if (hooded) return;
-  // hood down: a rolled collar round the neck that widens into a yoke over the shoulders (rounding off the sleeve
-  // tops), falling lower at the back where the hood lies
-  const cr = (t, w, d, z, open, fold, wall) => ({ y: t, w, d, z, p: hoodRing(open, fold, wall) });
-  k.add(warpGeo(loft([
-    cr(0.35, 0.66, 0.44, -0.03, 0.42, 0.04, 0.97),   // a yoke that rounds over the shoulders, not a square edge
-    cr(0.39, 0.62, 0.41, -0.03, 0.42, 0.04, 0.9),
-    cr(0.43, 0.54, 0.37, -0.035,0.45, 0.035,0.88),
-    cr(0.465,0.38, 0.32, -0.04, 0.5,  0.02, 0.85),
-    cr(0.5,  0.28, 0.27, -0.045,0.58, 0.01, 0.82),
-  ], hoodRing(0.5), { capTop: false, capBottom: false }), cowlDrape({ neck: 0.5, len: 0.15, zc: -0.03, back: 0.1, front: 0.03, side: 0.07, width: 0.33 })), 'robe', R.chest);
-  // the hood itself, emptied and lying flat in folds between the shoulder blades, its point hanging lowest
-  k.add(loft([
-    { y: 0.08, w: 0.05, d: 0.03, z: -0.235 },
-    { y: 0.14, w: 0.18, d: 0.07, z: -0.24 },
-    { y: 0.26, w: 0.3,  d: 0.12, z: -0.24 },
-    { y: 0.37, w: 0.35, d: 0.15, z: -0.22 },
-    { y: 0.45, w: 0.32, d: 0.14, z: -0.18 },
-    { y: 0.49, w: 0.26, d: 0.1,  z: -0.14 },
-  ], hoodRing(0, 0.05, 0.6)), 'robe', R.chest);
+  k.keep(() => {
+    // hood down: a rolled collar round the neck that widens into a yoke over the shoulders (rounding off the sleeve
+    // tops), falling lower at the back where the hood lies
+    const cr = (t, w, d, z, open, fold, wall) => ({ y: t, w: w * P, d: d * P, z, p: hoodRing(open, fold, wall) });
+    k.add(warpGeo(loft([
+      cr(0.35, 0.66, 0.44, -0.03, 0.42, 0.04, 0.97),   // a yoke that rounds over the shoulders, not a square edge
+      cr(0.39, 0.62, 0.41, -0.03, 0.42, 0.04, 0.9),
+      cr(0.43, 0.54, 0.37, -0.035,0.45, 0.035,0.88),
+      cr(0.465,0.38, 0.32, -0.04, 0.5,  0.02, 0.85),
+      cr(0.5,  0.28, 0.27, -0.045,0.58, 0.01, 0.82),
+    ], hoodRing(0.5), { capTop: false, capBottom: false }), cowlDrape({ neck: 0.5, len: 0.15, zc: -0.03, back: 0.1, front: 0.03, side: 0.07, width: 0.33 })), 'robe', R.chest);
+    // the hood itself, emptied and lying flat in folds between the shoulder blades, its point hanging lowest
+    k.add(loft([
+      { y: 0.08, w: 0.05, d: 0.03, z: -0.235 },
+      { y: 0.14, w: 0.18, d: 0.07, z: -0.24 },
+      { y: 0.26, w: 0.3,  d: 0.12, z: -0.24 },
+      { y: 0.37, w: 0.35, d: 0.15, z: -0.22 },
+      { y: 0.45, w: 0.32, d: 0.14, z: -0.18 },
+      { y: 0.49, w: 0.26, d: 0.1,  z: -0.14 },
+    ], hoodRing(0, 0.05, 0.6)), 'robe', R.chest);
+  });
 }
 
 /* a robe panel's rest shape in the skirt's frame (u across, v down): hangs from the belt where `flap` sits, widening

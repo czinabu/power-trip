@@ -16,7 +16,7 @@ const VIEWS = (process.env.VIEWS || 'front,side').split(',');
 mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const page = await browser.newPage({ viewport: { width: 420, height: 560 } });
-await page.addInitScript(() => {
+await page.addInitScript((look) => {
   const real = performance.now.bind(performance), rRAF = window.requestAnimationFrame.bind(window);
   let frozen = null, queue = [];
   performance.now = () => frozen == null ? real() : frozen;
@@ -24,9 +24,10 @@ await page.addInitScript(() => {
   window.__freeze = () => { frozen = real(); };
   window.__step = ms => { frozen += ms; const q = queue; queue = []; for (const cb of q) cb(frozen); };
   try { for (const h of ['jedi', 'mando', 'trooper']){ localStorage.setItem('sw_camp_' + h, '1'); localStorage.setItem('sw_trained_' + h, '1'); }
-    localStorage.setItem('sw_fullscreen', '0'); localStorage.setItem('jpt_quality', 'low'); } catch(e){}
+    localStorage.setItem('sw_fullscreen', '0'); localStorage.setItem('jpt_quality', 'low');
+    if (look) localStorage.setItem('sw_look', look); } catch(e){}   // LOOK='{"jedi":{"outerRobe":"on"}}': customizer picks
   Element.prototype.requestPointerLock = function(){ return Promise.reject(new DOMException('shots', 'NotSupportedError')); };
-});
+}, process.env.LOOK || '');
 page.on('pageerror', e => console.log('page error', e.message));
 await page.goto(pathToFileURL(process.env.DIST || path.join(root, 'dist/index.html')).href + (process.env.QS ? '?' + process.env.QS : ''));
 const run = ms => page.waitForTimeout(ms);

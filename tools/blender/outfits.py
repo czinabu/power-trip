@@ -263,6 +263,18 @@ def jedi():
         add(band(f'jedi__boot__boot{s}__{Lg}', kn, an, x, (f'leg{s}.knee', f'leg{s}.ank'), -0.02, 1.0, lift=0.016, thick=0.012, relax=2))
         add(band(f'jedi__boot__cuff{s}__{Lg}', kn, an, x, (f'leg{s}.knee',), -0.04, 0.08, lift=0.026, thick=0.01))
 
+    # THE OUTER ROBE (the customizer's): its body over the tunic, open down the front, and roomy sleeves to the wrist,
+    # a size out from everything under them (its skirts, collar and hood stay code-built: the skirts are real cloth)
+    R_ = 'robe-outer'
+    add(cut(f'jedi__robe__robe__{R_}', lambda i, p: (_top[i] in ('chest', 'torso') or _top[i] in ('armR.sh', 'armL.sh') and p.y > 1.7) and 1.1 <= p.y <= 1.95 and not (p.z > 0 and abs(p.x) < 0.12),
+            lambda p: Vector((math.copysign(0.12, p.x), p.y, p.z)) if p.z > 0.05 and abs(p.x) < 0.16 else (Vector((p.x, 1.95, p.z)) if p.y > 1.9 and abs(p.x) < 0.14 else p),
+            lift=0.05, thick=0.012, relax=3))
+    for s, x in SIDES:
+        e, w = f'el{s}', f'wr{s}'
+        fr = bone_frame(e, w, x); L = (G[w] - G[e]).length
+        add(cut(f'jedi__robe__rsleeve{s}__{R_}', lambda i, p, s=s, fr=fr: _top[i] == f'arm{s}.sh' or (_top[i] == f'arm{s}.el' and ring_coords(p, fr)[0] <= 0.85),
+                lambda p, fr=fr, L=L: p if p.y > 1.4 else p + fr[2] * (0.85 - ring_coords(p, fr)[0]) * L, lift=0.055, thick=0.012, relax=3))
+
 if 'trooper' in OUTFITS: trooper()
 if 'mando' in OUTFITS: mando()
 if 'jedi' in OUTFITS: jedi()

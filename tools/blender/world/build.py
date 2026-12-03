@@ -1,6 +1,7 @@
 # POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 # THE WORLD DRESSING KIT: the Blender-modelled pieces world/dress.js sets on every arena's props as it bakes them
-# (column bases and capitals, collars, rubble, vents, pipe runs). Written to src/world/dress.glb.
+# (column bases and capitals, collars, rubble, vents, pipe runs) and the set pieces it skins props with (the set-*
+# ids: see dress.js). Written to src/world/dress.glb.
 #   v/bin/python tools/blender/world/build.py      (or blender -b -P tools/blender/world/build.py)
 # Every piece is a unit piece, origin at its foot, y up, sized 1 across (dress.js scales it to the prop it dresses), in
 # one of three tones of its host's material: 'host', 'dark' (a value below), 'lit' (a value above). No boolean cuts:

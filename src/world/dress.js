@@ -13,7 +13,13 @@
    The pieces past the plain bands are Blender-modelled (tools/blender/world/build.py → dress.glb), in the host prop's
    own colour (host) or a value either side of it (dark, lit), so every world's palette still paints them. Nothing here
    touches a solid: the dressing hugs the faces (a few centimetres proud at most, rubble lies against the foot) and it
-   is placed by a hash of the prop's position, so a map dresses the same way every time. Off with ?dress=0. */
+   is placed by a hash of the prop's position, so a map dresses the same way every time.
+
+   SET PIECES (the set-* ids) go further: a whole prop remodelled in Blender (fluted columns, stone-block walls, crates
+   and containers, tanks, machines, girders, sandbags, boulders, logs, bark trunks, statues). skin() stretches one over
+   a builder's own box or cylinder, so its solid and every hook on it stay the layout's; builders call it on their
+   signature props, and this pass skins a few kinds by itself (stone worlds' low walls, a crate material's boxes, every
+   faceted rock). Off with ?dress=0, which shows the plain layout. */
 
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -230,8 +236,6 @@ export function skin(mesh, id){
   if (host.length) mesh.geometry = host.length > 1 ? mergeGeometries(host, false) : host[0];
   else mesh.visible = false;
   mesh.userData.dressed = true; mesh.userData.noDetail = true; mesh.userData.noEdge = true;
-  const st = DRESS.stats || (DRESS.stats = {});   // (triangles by piece, for the shot tools)
-  st[id] = (st[id] || 0) + parts.reduce((n, p) => n + p.geo.attributes.position.count / 3, 0);
   return mesh;
 }
 /* a set piece standing as scenery of its own: `size` its height (it keeps its own proportions), at (x, y, z) facing ry */
@@ -260,19 +264,12 @@ export function dressArena(group, kind = DRESS.kind){
     const t = o.geometry.type;
     if (t === 'BoxGeometry' || t === 'CylinderGeometry' || (t === 'DodecahedronGeometry' && !o.geometry.parameters.detail)) list.push(o);
   });
-  const tri = g => (g.index ? g.index.count : g.attributes.position.count) / 3;
   for (const o of list){
     o.userData.dressed = true;
-    const before = tri(o.geometry), n0 = group.children.length;
-    const box = o.geometry.type === 'BoxGeometry';
-    if (box) dressBox(o, group, kind);
+    if (o.geometry.type === 'BoxGeometry') dressBox(o, group, kind);
     else if (o.geometry.type === 'DodecahedronGeometry') skin(o, 'set-rock' + Math.floor(hash(o.position.x, o.position.y, o.position.z) * 3));   // a faceted boulder
     else dressColumn(o, group, kind);
-    const st = DRESS.stats || (DRESS.stats = {});
-    st.chamfer = (st.chamfer || 0) + tri(o.geometry) - before;
-    for (const f of group.children.slice(n0)) f.traverse(m => { if (m.isMesh){ const k = m.geometry.userData.boxLike ? 'slab' : (m.geometry.userData.kit || 'kit'); st[k] = (st[k] || 0) + tri(m.geometry); } });
   }
-  globalThis.__dress = DRESS;
   group.updateMatrixWorld(true);
   DRESS.count = list.length;
   return list.length;
@@ -289,7 +286,7 @@ async function load(){
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', o.geometry.attributes.position);
       g.setIndex(o.geometry.index);
-      const flat = g.toNonIndexed(); flat.computeVertexNormals(); flat.userData.kit = id.replace(/[0-9]+$/, '');   // (flat facets, as the rest of the arena's props)
+      const flat = g.toNonIndexed(); flat.computeVertexNormals();   // (flat facets, as the rest of the arena's props)
       if (!KIT.has(id)) KIT.set(id, []);
       KIT.get(id).push({ geo: flat, tone, outline: ol !== '0' });
     });

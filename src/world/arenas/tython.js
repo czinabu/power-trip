@@ -213,6 +213,7 @@ function landing(L, K, pal, R){
     live(K.deco(new THREE.BoxGeometry(0.42, 0.5, 0.42), glowM(0xffe2a8), x, 4.7, z));
   }
   const crate = std(pal.wood ?? 0x7a5230, 0.85), band = std(pal.bronze ?? 0x9a7440, 0.5, 0.5);
+  crate.userData.dressSet = 'cargo';   // (its boxes are dressed as crates and containers: world/dress.js)
   for (const [x, z, n] of [[-22, -4, 2], [-20, 8, 1], [22, -2, 3], [24, 10, 1]]){
     for (let k = 0; k < n; k++){
       const cx = x + (k === 1 ? 1.5 : 0), cz = z + (k === 2 ? 1.5 : 0), y = k === 2 ? 0 : 0;

@@ -49,6 +49,7 @@ export function buildKaminoArena(L){
   const metalD = new THREE.MeshStandardMaterial({ color: pal.metalD ?? 0x3e4852, roughness: 0.6, metalness: 0.45 });
   const glass  = new THREE.MeshStandardMaterial({ color: pal.glass ?? 0x9ad8f0, roughness: 0.1, metalness: 0.1, transparent: true, opacity: 0.4 });
   const crate  = new THREE.MeshStandardMaterial({ color: pal.crate ?? 0x6a7480, roughness: 0.8 });
+  crate.userData.dressSet = 'cargo';   // (its boxes are dressed as crates and containers: world/dress.js)
   const gold   = new THREE.MeshStandardMaterial({ color: pal.gold ?? 0xc8a050, roughness: 0.4, metalness: 0.6 });
   const lamp   = new THREE.MeshBasicMaterial({ color: pal.lamp ?? 0xd8f0ff });
   const screen = new THREE.MeshBasicMaterial({ color: pal.screen ?? 0x6ad8ff });

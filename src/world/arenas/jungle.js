@@ -48,6 +48,7 @@ export function buildJungleArena(L){
   const metalD = new THREE.MeshStandardMaterial({ color: pal.metalD ?? 0x3a4036, roughness: 0.6, metalness: 0.5 });
   const bag    = new THREE.MeshStandardMaterial({ color: pal.bag ?? 0x6a6448, roughness: 0.95 });
   const crate  = new THREE.MeshStandardMaterial({ color: pal.crate ?? 0x5a5038, roughness: 0.85 });
+  crate.userData.dressSet = 'cargo';   // (its boxes are dressed as crates and containers: world/dress.js)
   const stripe = new THREE.MeshStandardMaterial({ color: pal.stripe ?? 0xb08a2a, roughness: 0.6, metalness: 0.3 });
   const lamp   = new THREE.MeshBasicMaterial({ color: pal.lamp ?? 0xffc070 });
   const fungus = new THREE.MeshBasicMaterial({ color: pal.fungus ?? 0x5affd0 });
@@ -76,7 +77,7 @@ export function buildJungleArena(L){
     }
   }
   for (const [x, z, hl, ax] of LOGS){
-    K.rubble(x, z, hl * 2, 0.4, barkD, ax);
+    skin(K.rubble(x, z, hl * 2, 0.4, barkD, ax), 'set-log');
     picture(K.deco(new THREE.BoxGeometry(ax ? hl * 1.6 : 0.5, 0.08, ax ? 0.5 : hl * 1.6), moss, x, 0.72, z));   // moss along its back
   }
   for (const [x, z, r, h] of ROCKS) F.rock(x, z, r, h, stoneD, moss);

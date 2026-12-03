@@ -280,6 +280,7 @@ function mandoHold(o){
   });
   // CRATES lashed down along both walls, a strap of the clan's gold over each stack
   const crate = std(0x5a4632, 0.85), band = M.trim;
+  crate.userData.dressSet = 'cargo';   // (its boxes are dressed as crates and containers: world/dress.js)
   for (const [x, z, n] of [[-wx, -5, 2], [-wx, 9, 3], [wx, -5, 1], [wx, 9, 2], [-wx + 1.6, 10.2, 1]]){
     for (let k = 0; k < n; k++){
       const cz = z + (k === 1 ? 1.4 : 0), y = k === 2 ? 1.2 : 0;

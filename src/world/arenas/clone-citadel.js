@@ -469,6 +469,7 @@ function deck(K, pal, M, R){
   for (const s of [-1, 1]) for (const z of [-8, 8]) trooper(s * 44, z, s > 0 ? PI / 2 : -PI / 2, { variant: 1 });
   // CARGO: crates in stacks by the walls, fuel carts by the pads (cover you can climb)
   const crate = std(0x6a7480, 0.8, 0.2), crateD = std(0x4a545e, 0.8, 0.2);
+  crate.userData.dressSet = 'cargo';   // (its boxes are dressed as crates and containers: world/dress.js)
   for (const [x, z, n] of [[-40, -40, 2], [40, -40, 3], [-40, 40, 3], [40, 40, 2], [-18, 40, 1], [18, 40, 2], [-20, -42, 1], [20, -42, 2]]){
     for (let k = 0; k < n; k++){ const hx = 1.3 - k * 0.15; K.box(x + (k % 2) * 0.4, z, hx, hx, 1.3, k % 2 ? crateD : crate, { y: k * 1.3, climbable: k === 0 }); }
     K.deco(new THREE.BoxGeometry(0.06, 0.4, 2.0), M.red, x + 1.32, 0.7, z).userData.passThrough = true;

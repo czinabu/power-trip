@@ -94,6 +94,7 @@ export function buildGrasslandArena(L){
   const metal  = new THREE.MeshStandardMaterial({ color: pal.metal ?? 0x6a727e });
   const imp    = new THREE.MeshStandardMaterial({ color: pal.imperial ?? 0x3a3e46 });
   const crate  = new THREE.MeshStandardMaterial({ color: pal.crate ?? 0x7a6a52 });
+  crate.userData.dressSet = 'cargo';   // (its boxes are dressed as crates and containers: world/dress.js)
   const scorch = new THREE.MeshBasicMaterial({ color: pal.scorch ?? 0x3a3428, transparent: true, opacity: 0.75, depthWrite: false });
   const stripe = new THREE.MeshStandardMaterial({ color: pal.stripe ?? 0xd9a43a });
   const lamp   = new THREE.MeshBasicMaterial({ color: pal.lamp ?? 0xffc070 });

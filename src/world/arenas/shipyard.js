@@ -33,6 +33,7 @@ export function buildShipyardArena(L){
   const metalD = new THREE.MeshStandardMaterial({ color: pal.metalD ?? 0x33383e, roughness: 0.65, metalness: 0.45 });
   const yellow = new THREE.MeshStandardMaterial({ color: pal.yellow ?? 0xd0a030, roughness: 0.6, metalness: 0.3 });
   const crate  = new THREE.MeshStandardMaterial({ color: pal.crate ?? 0x5a5040, roughness: 0.85 });
+  crate.userData.dressSet = 'cargo';   // (its boxes are dressed as crates and containers: world/dress.js)
   const lamp   = new THREE.MeshBasicMaterial({ color: pal.lamp ?? 0xffd890 });
   const red    = new THREE.MeshBasicMaterial({ color: pal.red ?? 0xff3a2a });
   const glow   = new THREE.MeshBasicMaterial({ color: pal.glow ?? 0x6ac8ff });

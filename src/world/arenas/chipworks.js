@@ -29,6 +29,7 @@ export function buildChipworksArena(L){
   const metalD = new THREE.MeshStandardMaterial({ color: pal.metalD ?? 0x2a2e34, roughness: 0.6, metalness: 0.45 });
   const imp    = new THREE.MeshStandardMaterial({ color: pal.imperial ?? 0x3a3e46, roughness: 0.6, metalness: 0.4 });
   const crate  = new THREE.MeshStandardMaterial({ color: pal.crate ?? 0x5a5040, roughness: 0.85 });
+  crate.userData.dressSet = 'cargo';   // (its boxes are dressed as crates and containers: world/dress.js)
   const belt   = new THREE.MeshStandardMaterial({ color: pal.belt ?? 0x1e1e20, roughness: 0.8 });
   const stripe = new THREE.MeshStandardMaterial({ color: pal.stripe ?? 0xd0a030, roughness: 0.6, metalness: 0.3 });
   const glow   = new THREE.MeshBasicMaterial({ color: pal.glow ?? 0xff7a2a });

@@ -7,6 +7,7 @@ import { hazardZones } from '../../state.js';
 import { spawnBarrel } from '../hazards.js';
 import { arenaKit, seeded } from './kit.js';
 import { buildSanctum, shelfFaces } from '../sanctum.js';
+import { skin } from '../dress.js';
 
 /* THE BURNING ARCHIVE (half-size 30, from its level's arena). The great reading hall under the temple, its vault burned through in places:
      · the READING DAIS in the middle: a low stepped round of stone with the archive's holocron plinth on top;
@@ -102,7 +103,7 @@ export function buildArchiveArena(L){
     K.box(x, z, ax ? hl : 0.5, ax ? 0.5 : hl, 1.1, woodD);
     for (let n = 0; n < 3; n++) K.deco(new THREE.CylinderGeometry(0.08, 0.08, 0.4, 6), scroll, x + (R() - 0.5)*hl, 1.14, z + (R() - 0.5), Math.PI/2, R()*3, 0);
   }
-  for (const [x, z, len, ax] of [[-1, 11, 1.4, true], [11, 4, 1.2, false], [-13, -11, 1.5, true], [3, -12, 1.3, false]]) K.rubble(x*S, z*S, len, 0.28, stoneD, ax);
+  for (const [x, z, len, ax] of [[-1, 11, 1.4, true], [11, 4, 1.2, false], [-13, -11, 1.5, true], [3, -12, 1.3, false]]) skin(K.rubble(x*S, z*S, len, 0.28, stoneD, ax), 'set-drum-fluted');
 
   // ---- the archivists' SCAFFOLD (the overwatch climb) in the north-west ----
   K.gantry(-18*S, -18*S, { a: wood, b: woodD, strut: trim, beacon: pal.fire ?? 0xff8a2a }, [1, 1]);

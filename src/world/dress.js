@@ -28,7 +28,9 @@ const KIT = new Map();   // piece id -> [{ geo, tone }]
 // the dressing family of a world's floor (data/worlds.js floor.kind): decks are metal, everything else stone
 // (and the industrial layouts, whatever their floor: Mustafar's forgeworks stand on basalt)
 const INDUSTRIAL = new Set(['foundry', 'forge', 'shipyard', 'hangar', 'chipworks', 'meltworks', 'ironroad', 'frigate', 'garrison']);
-export const dressKind = (floorKind, layout) => floorKind === 'deck' || INDUSTRIAL.has(layout) ? 'metal' : 'stone';
+export const dressKind = (floorKind, layout) => floorKind === 'deck' || INDUSTRIAL.has(layout) ? 'metal'
+  : floorKind === 'snow' || floorKind === 'ice' || floorKind === 'parquet' ? 'plain'   // (snow berms and a dojo's panels: edges and rocks only)
+  : 'stone';
 
 /* ---------- materials: the host's colour, a value darker, a value lighter (bake turns each into its toon) ---------- */
 const MATS = new Map();
@@ -102,7 +104,16 @@ function dressBox(o, group, kind){
   const sx = Math.abs(_s.x), sy = Math.abs(_s.y), sz = Math.abs(_s.z);
   const W = P.width * sx, H = P.height * sy, D = P.depth * sz, min = Math.min(W, H, D);
   if (min < 0.06) return;   // (a slat, a sliver of trim: left as it is)
-  // the chamfer: a few centimetres, a little more on big blocks
+  const host = o.material;
+  // cargo (a builder's crate material, userData.dressSet 'cargo'): a long box is a container, the rest crates
+  if (host && host.userData && host.userData.dressSet === 'cargo' && !o.userData.noDress){
+    o.getWorldQuaternion(_q); _up.set(0, 1, 0).applyQuaternion(_q);
+    const long = Math.max(W, D), short = Math.min(W, D);
+    if (_up.y > 0.995 && H >= 0.4 && H <= 6){
+      const id = long >= 3.6 && H >= 1.4 && long / short >= 1.6 ? 'set-container' : long <= 3.2 ? 'set-crate' : null;
+      if (id && skin(o, id)) return;
+    }
+  }
   // a free-standing stone wall (thin, long, about head height, on the floor): dressed stone blocks in courses
   if (kind === 'stone' && !o.userData.noDress){
     o.getWorldQuaternion(_q); _up.set(0, 1, 0).applyQuaternion(_q); o.getWorldPosition(_p);
@@ -112,9 +123,9 @@ function dressBox(o, group, kind){
       if (skin(o, id)) return;
     }
   }
-  // (only prop-sized blocks: a chamfer is invisible on a tower or a far wall, and each one quadruples its triangles)
+  // the chamfer: a few centimetres, a little more on big blocks (only prop-sized ones: a chamfer is invisible on a tower
+  // or a far wall, and each one quadruples its triangles)
   const b = Math.min(0.08, Math.max(0.015, min * 0.1));
-  const host = o.material;
   if (Math.max(W, H, D) <= 8) o.geometry = chamferedBox(P.width, P.height, P.depth, b / sx, b / sy, b / sz);
   // only upright props standing on the ground get the courses and the dressing
   o.getWorldQuaternion(_q); _up.set(0, 1, 0).applyQuaternion(_q);
@@ -138,7 +149,7 @@ function dressBox(o, group, kind){
         piece(f, host, 'rubble' + Math.floor(r() * 6), [x, bot, z], s, r() * 6.28);
       }
     }
-  } else {
+  } else if (kind === 'metal'){
     slab(f, host, 'dark', W + 0.06, Math.min(0.2, H * 0.12), D + 0.06, 0, bot + Math.min(0.1, H * 0.06), 0);   // the kick plate
     if (H >= 1.6) slab(f, host, 'lit', W + 0.05, 0.08, D + 0.05, 0, top - 0.16, 0);   // the lip
     if (H >= 2.2){
@@ -171,7 +182,7 @@ function dressColumn(o, group, kind){
   if (kind === 'stone'){
     piece(f, host, 'col-base-stone', [0, bot, 0], rb);
     piece(f, host, 'col-cap-stone', [0, top - 0.5 * rt, 0], rt);
-  } else {
+  } else if (kind === 'metal'){
     piece(f, host, 'col-foot-metal', [0, bot, 0], rb);
     for (const t of [0.3, 0.75]) piece(f, host, 'col-band-metal', [0, bot + H * t, 0], rb + (rt - rb) * t);
   }

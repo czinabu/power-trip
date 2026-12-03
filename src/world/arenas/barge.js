@@ -46,6 +46,7 @@ export function buildBargeArena(L){
   const hullM  = new THREE.MeshStandardMaterial({ color: pal.hullM ?? 0x3a4450, roughness: 0.7, metalness: 0.5 });
   const stripe = new THREE.MeshStandardMaterial({ color: pal.stripe ?? 0xd9a43a, roughness: 0.6, metalness: 0.4 });
   const crate  = new THREE.MeshStandardMaterial({ color: pal.crate ?? 0x4a5a5a, roughness: 0.8 });
+  crate.userData.dressSet = 'cargo';   // (its boxes are dressed as crates and containers: world/dress.js)
   const bar    = new THREE.MeshStandardMaterial({ color: pal.bar ?? 0x1e2228, roughness: 0.4, metalness: 0.8 });
   const lamp   = new THREE.MeshBasicMaterial({ color: pal.lamp ?? 0xe8f0ff });
   const red    = new THREE.MeshBasicMaterial({ color: pal.alarm ?? 0xff3a2a });

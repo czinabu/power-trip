@@ -36,6 +36,7 @@ export function buildOutpostArena(L){
   const hullD  = new THREE.MeshStandardMaterial({ color: pal.hullD ?? 0x4a4e52, roughness: 0.6, metalness: 0.5 });
   const stripe = new THREE.MeshStandardMaterial({ color: pal.stripe ?? 0xd9a43a, roughness: 0.6, metalness: 0.4 });
   const crate  = new THREE.MeshStandardMaterial({ color: pal.crate ?? 0x8a7458, roughness: 0.85 });
+  crate.userData.dressSet = 'cargo';   // (its boxes are dressed as crates and containers: world/dress.js)
   const glass  = new THREE.MeshBasicMaterial({ color: pal.glass ?? 0x2a3a4a });
   const warm   = new THREE.MeshBasicMaterial({ color: pal.lamp ?? 0xffc070 });
   const cloths = (pal.cloth || [0xb8402a, 0x2a6a8a, 0xd8a03a, 0x5a7a3a]).map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.9, side: THREE.DoubleSide }));

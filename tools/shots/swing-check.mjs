@@ -200,7 +200,7 @@ for (const build of BUILDS) for (const page0 of ['regular', 'reverse', 'mixed'])
       out.arm = +(ad * 100).toFixed(1); out.armAt = ac;
       if (window.__dbg){
         const inv = R.chest.matrixWorld.clone().invert(), cs = q => q.applyMatrix4(inv).toArray().map(x => x.toFixed(2)).join(',');
-        out.dbg = 'vert ' + (ak >= 0 ? cs(new T(pos[ak * 3], pos[ak * 3 + 1], pos[ak * 3 + 2])) : '-') + ' two ' + (window.__sp ? window.__sp.two.toFixed(2) + ' reach ' + window.__sp.reach.toFixed(2) + ' room ' + window.__sp.room.toArray().map(x => x.toFixed(2)) + ' offRoom ' + window.__sp.offRoom.toArray().map(x => x.toFixed(2)) + ' ok ' + window.__ROOM.ok : '?') + ' wrL ' + cs(R.armL.wr.getWorldPosition(new T())) + ' elL ' + cs(R.armL.el.getWorldPosition(new T())) + ' wrR ' + cs(R.armR.wr.getWorldPosition(new T())) + ' twist ' + R.chest.rotation.y.toFixed(2) + ' torsoY ' + R.torso.rotation.y.toFixed(2);
+        out.dbg = 'vert ' + (ak >= 0 ? cs(new T(pos[ak * 3], pos[ak * 3 + 1], pos[ak * 3 + 2])) : '-') + ' wrL ' + cs(R.armL.wr.getWorldPosition(new T())) + ' elL ' + cs(R.armL.el.getWorldPosition(new T())) + ' wrR ' + cs(R.armR.wr.getWorldPosition(new T())) + ' twist ' + R.chest.rotation.y.toFixed(2) + ' torsoY ' + R.torso.rotation.y.toFixed(2);
       }
       // the joints' turns (each against the group, so a whole-body turn counts once, at the hips) and the blade tip
       const gq = p.group.getWorldQuaternion(new p.group.quaternion.constructor()).invert();

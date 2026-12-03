@@ -51,7 +51,7 @@ import { bossDown } from '../game/autosave.js';
 import { noteTrophy } from '../game/hub-growth.js';
 import { stepDropIn } from '../game/drop-in.js';
 
-const DEAD = 1, WALKING = 2, WARBRINGER = 4;
+const DEAD = 1, WALKING = 2, WARBRINGER = 4, NAMED = 8;   // (NAMED: a champion or boss, so a guest judges its blade by the named rule: data/duel.js PERFECT)
 let sentAt = 0, hitsAt = 0, hostSent = false, runListeners = [];
 const byNid = new Map();   // the guest's puppets, by the host's number for each foe
 
@@ -71,7 +71,7 @@ function snapshot(){
     const g = e.group, u = g.userData;
     list.push([e.nid, e.type, r2(g.position.x), r2(g.position.y), r2(g.position.z), r2(g.rotation.x), r2(g.rotation.y), r2(g.rotation.z),
       r2(g.scale.x), Math.round(e.hp), Math.round(e.maxHp), e.state,
-      (e.dead ? DEAD : 0) | (e.walking ? WALKING : 0) | (e.warbringer ? WARBRINGER : 0), e.elite || '',
+      (e.dead ? DEAD : 0) | (e.walking ? WALKING : 0) | (e.warbringer ? WARBRINGER : 0) | (e.champion || e.boss ? NAMED : 0), e.elite || '',
       u.weaponArm ? r2(u.weaponArm.rotation.x) : 0, u.staff ? r2(u.staff.rotation.z) : 0,
       u.bodyMat ? u.bodyMat.emissive.getHex() : 0, u.bodyMat ? r2(u.bodyMat.emissiveIntensity) : 0,
       u.weaponArm ? r2(u.weaponArm.rotation.z) : 0, u.staff ? r2(u.staff.rotation.x) : 0,   // (the weapon's other axis: which line a guard or block covers)
@@ -164,6 +164,7 @@ function makePuppet(rec){
     aimLine: null, want: { pos: V3(rec[2], rec[3], rec[4]), rx: rec[5], ry: rec[6], rz: rec[7] },
     born: state === 'spawn' ? G.gt : -1e9 };   // a foe just arriving (not one already fighting when we joined): ui/threats.js marks it
   g.position.set(rec[2], rec[3], rec[4]);
+  if (flags & NAMED) e.named = true;
   if (flags & WARBRINGER){
     e.warbringer = e.champion = true;
     g.userData.bodyMat.color.lerp(new THREE.Color(0xff2a2a), 0.4);   // the crimson cast

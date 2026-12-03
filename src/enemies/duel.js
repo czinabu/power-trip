@@ -70,7 +70,7 @@ const skill = e => (e.dp && e.dp.elite ? eliteRamp() : 1);
 
 /* ---------------- breath (DUEL.breath): a duellist's own stamina ---------------- */
 // a skilled blade's breath is paced for a long duel: everything costs it less (data/duel.js PERFECT.breath)
-const breathMul = e => (e.dp && !e.dp.brace && e.dp.block >= PERFECT.guard ? PERFECT.breath : 1);
+const breathMul = e => (e.dp && !e.dp.brace && e.dp.block >= PERFECT.guard ? perfectFor(e, 'breath') : 1);
 // spend `amt` if it has it (true), or come up short (false). A foe without a breath pool always has it.
 function spend(e, amt){
   if (e.breath == null) return true;
@@ -178,7 +178,9 @@ const showsGuard = e => e.dp && e.dp.block >= 0.4;
 /* A SKILLED BLADE (data/duel.js PERFECT): a duellist that holds a guard, on the host's screen or a guest's (the puppet's
    profile comes with the snapshot). Its duels are fought on the blades and end on a perfect strike. */
 export const skilled = e => !!e && !!e.dp && !e.dp.brace && e.dp.block >= PERFECT.guard && !e.converted;
-const named = e => !!(e.champion || e.boss || e.warbringer);
+const named = e => !!(e.champion || e.boss || e.warbringer || e.named);   // (e.named: a guest's puppet of the host's champion, net/foes.js)
+// a PERFECT number for this skilled blade: the rank and file's gentler one (PERFECT.rank), or a named one's/boss's own
+export const perfectFor = (e, k) => (e && !named(e) && PERFECT.rank[k] != null ? PERFECT.rank[k] : PERFECT[k]);
 const strainOf = e => e.net ? (e.ng ? e.ng[NG.posture] / 100 : 0) : clamp((e.posture || 0) / ((e.dp && e.dp.posture) || 1), 0, 1);
 
 /* ---------------- per-frame (called from ai.js for every living duelling foe) ---------------- */
@@ -186,7 +188,8 @@ export function updateDuel(e, dt, dist){
   const g = e.group, p = e.dp;
   if (e.disarm) updateDisarm(e, dt);   // MAKASHI took its blade: the hilt in flight, on the floor, or coming back (disarm.js)
   // posture drains back once the foe has been left alone for a moment
-  if (e.posture > 0 && G.gt - e.postureAt > DUEL.posture.regenDelay) e.posture = Math.max(0, e.posture - DUEL.posture.regen * dt);
+  // (a skilled blade of the rank and file keeps its strain longer: data/duel.js PERFECT.rank regen)
+  if (e.posture > 0 && G.gt - e.postureAt > DUEL.posture.regenDelay) e.posture = Math.max(0, e.posture - DUEL.posture.regen * (skilled(e) ? perfectFor(e, 'regen') : 1) * dt);
   // breath comes back once it stops spending; winded, it stays out of the fight until it has enough of it again
   if (e.breath != null){
     const B = DUEL.breath;
@@ -738,7 +741,7 @@ export function duelDefend(e, line, kind, heavy, at){
 function strainFor(e, kind, heavy){
   const P = DUEL.posture;
   const k = kind === 'riposte' ? 'cut' : kind;
-  return (k === 'finisher' ? P.finisher : k === 'punchHeavy' ? P.punchHeavy : k === 'punch' ? P.punch : P.cut) * (!isGunner() ? formPostureMul() : heavy ? P.heavyMul : 1) * weighed(k) * matchup(e).posture * (skilled(e) ? PERFECT.strain : 1);
+  return (k === 'finisher' ? P.finisher : k === 'punchHeavy' ? P.punchHeavy : k === 'punch' ? P.punch : P.cut) * (!isGunner() ? formPostureMul() : heavy ? P.heavyMul : 1) * weighed(k) * matchup(e).posture * (skilled(e) ? perfectFor(e, 'strain') : 1);
 }
 /* A LATE BLOCK (data/duel.js PERFECT) — a skilled blade's guard was not on this cut (the open side, a riposte, a cut into
    its recovery), but it still gets its weapon across: the blades meet and nothing lands, at `mul` × the strain of a cut
@@ -774,7 +777,7 @@ function beatAside(e, at, ax, az){
 export function parriedBlade(e, ax, az){
   if (!skilled(e)) return false;
   drainBreath(e, DUEL.breath.parried);
-  if (addPosture(e, DUEL.posture.parry * PERFECT.parry * matchup(e).posture, ax, az)) return true;
+  if (addPosture(e, DUEL.posture.parry * perfectFor(e, 'parry') * matchup(e).posture, ax, az)) return true;
   if (e.winded){ staggerEnemy(e, ax, az); return true; }   // nothing left: the parry lays it open
   if (rallyOnParry(e)) return true;
   e.state = 'recover'; e.st = PERFECT.reset; e.plan = null; e.counterQueued = false; e.openUntil = 0;

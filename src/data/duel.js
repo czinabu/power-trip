@@ -105,6 +105,13 @@ export const PERFECT = {
   wound: { rank: 1, named: 0.34 }, reset: 0.55,
   composed: 0.35, bindAt: 0.5,
   guardStam: 1.1, hurt: 0.2,
+  regen: 1,
+  /* THE RANK AND FILE'S SKILLED BLADES (magnaguards, acolytes, form fighters: any skilled blade that isn't named, a
+     champion or a boss) are the run's regular fights and often come two or three at a time, so their side of the rule
+     is gentler: these replace the numbers above for them. Their guard strains faster and its strain lingers (`regen` ×
+     the usual posture regen), their blows on your guard cost less breath, a crushed guard still halves the blow, and a
+     clean hit costs what the blow deals (no `hurt` floor). Named duellists and bosses keep the numbers above. */
+  rank: { strain: 0.65, parry: 0.8, breath: 0.45, regen: 0.4, guardStam: 0.8, hurt: 0, crushed: 0.5 },
 };
 
 export const DUEL = {

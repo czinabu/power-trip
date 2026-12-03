@@ -29,7 +29,7 @@ def ring_coords(p, frame):
     ang = math.atan2(r.dot(side), r.dot(fr))   # 0 at the front, + toward the outside, ±π behind
     return t, ang
 
-def cut(name, keep, snap=None, lift=0.01, thick=0.012, bevel=0.003, smooth=2):
+def cut(name, keep, snap=None, lift=0.01, thick=0.012, bevel=0.003, smooth=2, relax=1):
     """a piece: the body faces whose every corner passes keep(i, p), its open edge snapped by snap(p) -> p,
        lifted `lift` off the skin and `thick` thick"""
     ok = [keep(i, p) for i, p in enumerate(_P)]
@@ -50,7 +50,7 @@ def cut(name, keep, snap=None, lift=0.01, thick=0.012, bevel=0.003, smooth=2):
     if snap:
         for v in rim: v.co = B(snap(TH(v.co)))
     # a little smoothing over the whole patch: armour is pressed plate, not skin with every muscle
-    bmesh.ops.smooth_vert(bm, verts=[v for v in bm.verts if not v.is_boundary], factor=0.4, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+    for _ in range(relax): bmesh.ops.smooth_vert(bm, verts=[v for v in bm.verts if not v.is_boundary], factor=0.4, use_axis_x=True, use_axis_y=True, use_axis_z=True)
     bm.normal_update()
     for v in bm.verts: v.co += v.normal * lift
     bm.to_mesh(ob.data); bm.free()
@@ -131,12 +131,12 @@ def trooper():
     C = ('chest', 'torso')
     # the cuirass: a broad chest plate shaped to the pecs, its lower edge stepping up to the sternum
     chest = [(-0.2, 1.9), (0.2, 1.9), (0.235, 1.78), (0.225, 1.64), (0.15, 1.57), (0.05, 1.555), (0, 1.565), (-0.05, 1.555), (-0.15, 1.57), (-0.225, 1.64), (-0.235, 1.78)]
-    add(front_plate(f'trooper__plate__chest__{T}', chest, C, 1, lift=0.012, thick=0.016))
+    add(front_plate(f'trooper__plate__chest__{T}', chest, C, 1, lift=0.012, thick=0.016, relax=4))
     # the abdomen: two banded plates over the stomach, a dark gap between
     add(front_plate(f'trooper__plate__abs1__{T}', [(-0.12, 1.535), (0.12, 1.535), (0.125, 1.45), (-0.125, 1.45)], C + ('hips',), 1, lift=0.01, thick=0.013))
     add(front_plate(f'trooper__plate__abs2__{T}', [(-0.125, 1.43), (0.125, 1.43), (0.13, 1.34), (-0.13, 1.34)], C + ('hips',), 1, lift=0.01, thick=0.013))
     # the back plate, and the kidney plate under it
-    add(front_plate(f'trooper__plate__back__{T}', [(-0.2, 1.9), (0.2, 1.9), (0.225, 1.62), (0.16, 1.52), (-0.16, 1.52), (-0.225, 1.62)], C, -1, lift=0.012, thick=0.016))
+    add(front_plate(f'trooper__plate__back__{T}', [(-0.2, 1.9), (0.2, 1.9), (0.225, 1.62), (0.16, 1.52), (-0.16, 1.52), (-0.225, 1.62)], C, -1, lift=0.012, thick=0.016, relax=4))
     add(front_plate(f'trooper__plate__kidney__{T}', [(-0.17, 1.5), (0.17, 1.5), (0.17, 1.33), (-0.17, 1.33)], C + ('hips',), -1, lift=0.01, thick=0.013))
     # the belt: a white band all round the waist (over the body's hips and waist, not the arms hanging by it)
     add(cut(f'trooper__plate__belt__{T}', lambda i, p: _top[i] in ('hips', 'torso') and 1.19 <= p.y <= 1.29,
@@ -158,8 +158,8 @@ def trooper():
     for s, x in SIDES:
         a, e, w = f'sh{s}', f'el{s}', f'wr{s}'
         # the shoulder bell: the cap over the deltoid, its rim flaring a little at the bottom
-        add(cut(f'trooper__plate__bell{s}__{A}', lambda i, p, s=s, x=x: _top[i] in (f'arm{s}.sh', 'chest') and p.x * x > 0.22 and p.y > 1.72 and abs(p.z) < 0.16,
-                lambda p: Vector((p.x, max(p.y, 1.72), p.z)), lift=0.014, thick=0.016))
+        add(cut(f'trooper__plate__bell{s}__{A}', lambda i, p, s=s, x=x: _top[i] == f'arm{s}.sh' and p.x * x > 0.22 and p.y > 1.72 and abs(p.z) < 0.16,
+                lambda p: Vector((p.x, max(p.y, 1.72), p.z)), lift=0.016, thick=0.016, smooth=4, relax=3))
         # the bicep plate and the forearm gauntlet, each a ring round the limb
         add(band(f'trooper__plate__bicep{s}__{A}', a, e, x, (f'arm{s}.sh',), 0.42, 0.82, lift=0.01, thick=0.012))
         add(band(f'trooper__plate__fore{s}__{A}', e, w, x, (f'arm{s}.el',), 0.18, 0.88, lift=0.01, thick=0.013))

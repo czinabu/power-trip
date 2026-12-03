@@ -82,7 +82,7 @@ function dress(R, S, hero, PARTS, player){
        A ring's own section `p` is rounded like the profile; `open` leaves the chain's ends uncapped (an open hem), and
        warp(v) reshapes each rest-pose vertex (a THREE.Vector3 in the first bone's frame) before it is weighted. */
     skin(mat, rings, { bones, at, blend = 0.06, profile = KEEL, dir = -1, outline, open, warp }){
-      // the new body (model/body.js, ?body=new) stands in for the flight suit's limbs and torso (not its thin hoses)
+      // the new body (model/body.js) stands in for the flight suit's limbs and torso (not its thin hoses)
       if (BODY.on && mat === 'suit' && Math.max(...rings.map(r => r.w)) > 0.08){ needsBody = true; return null; }
       if (skipping(bones[0])) return null;
       rings = rings.map(r => r.p ? { ...r, p: rounded(r.p) } : r);

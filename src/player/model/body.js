@@ -1,5 +1,5 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
-/* THE NEW HERO BODY (trial, off unless ?body=new): a real human body modelled in Blender (tools/blender/body.py, from
+/* THE HERO BODY (on by default; ?body=old brings back the code-built one to compare): a real human body modelled in Blender (tools/blender/body.py, from
    MakeHuman's CC0 base mesh), fitted joint for joint onto the rig and skinned to its joints there. It replaces the
    code-built suit/skin chains of an outfit; the outfit's armour, helmets and gear still go on top.
    heroBody() gives the geometry (in the rig's frame, rest pose), the rig joint each skin index means, and a weigh()
@@ -10,7 +10,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import bodyUrl from './hero-body.glb?url';
 
 const Q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
-export const BODY = { on: Q.get('body') === 'new' || Q.get('body') === 'bare', bare: Q.get('body') === 'bare', data: null };   // bare: the body alone, no outfit (pose checks)
+export const BODY = { on: Q.get('body') !== 'old', bare: Q.get('body') === 'bare', data: null };   // bare: the body alone, no outfit (pose checks)
 
 const key = (x, y, z) => Math.round(x * 1e4) + ',' + Math.round(y * 1e4) + ',' + Math.round(z * 1e4);
 

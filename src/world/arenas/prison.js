@@ -27,6 +27,7 @@ export function buildPrisonArena(L){
   const stripe = new THREE.MeshStandardMaterial({ color: pal.stripe ?? 0xd9a43a, roughness: 0.6 });
   const conts  = (pal.containers || [0x5a6a5e, 0x7a5a3a, 0x4a5a72]).map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.8, metalness: 0.25 }));
   const crate  = new THREE.MeshStandardMaterial({ color: pal.crate ?? 0x7e6a50, roughness: 0.9 });
+  crate.userData.dressSet = 'cargo';   // (its boxes are dressed as crates and containers: world/dress.js)
   const red    = new THREE.MeshBasicMaterial({ color: pal.red ?? 0xff3a2a });
   const lamp   = new THREE.MeshBasicMaterial({ color: pal.lamp ?? 0xffd090 });
   const shockC = pal.shock ?? 0x6ad8ff;

@@ -7,6 +7,7 @@ import { shared, hazardZones } from '../../state.js';
 import { spawnBarrel } from '../hazards.js';
 import { arenaKit, seeded, at } from './kit.js';
 import { setTempleDoors } from '../doorway.js';
+import { skin, setPiece } from '../dress.js';
 
 /* LEVEL 1 — the TEMPLE COURTYARD (half-size 21). The opener teaches the toolkit on a readable, symmetric plan:
      · a walkable ZIGGURAT in the centre: contested high ground with a summit brazier that ERUPTS on a slow, telegraphed
@@ -43,7 +44,7 @@ export function buildTempleArena(L){
   K.deco(new THREE.RingGeometry(3.7, 4.2, 40),
     new THREE.MeshBasicMaterial({ color: pal.inlay ?? 0x8a6e2e, transparent: true, opacity: 0.5, side: THREE.DoubleSide }), 0, 0.03, 0, -Math.PI/2);
   // ---- SUMMIT BRAZIER — the courtyard's glowing landmark; the flame is live (flickered in updateAmbient) ----
-  K.deco(new THREE.CylinderGeometry(0.46, 0.3, 0.34, 12), stoneD, 0, 1.5 + 0.17, 0);
+  skin(K.deco(new THREE.CylinderGeometry(0.46, 0.3, 0.34, 12), trim, 0, 1.5 + 0.17, 0), 'set-brazier');
   shared.templeBrazier = K.deco(new THREE.ConeGeometry(0.38, 0.8, 10), new THREE.MeshBasicMaterial({ color: fireC }), 0, 1.5 + 0.66, 0);
   shared.templeBrazier.userData.noBake = true;   // it flickers (fx/ambient.js)
   // the summit ERUPTS on a slow cycle (1.4s amber warning): it only punishes standing on top
@@ -52,9 +53,9 @@ export function buildTempleArena(L){
   // ---- GRAND COLUMNS — eight at r 13, offset so the north spawn lane and the cardinal lanes stay open ----
   for (let i = 0; i < 8; i++){
     const a = (i / 8) * Math.PI*2 + Math.PI/8, [x, z] = at(a, 13 * S), h = 8.4 + R()*1.1, rad = 0.85;
-    K.column(x, z, rad, h, stone, { taper: 0.84 });
-    K.deco(new THREE.BoxGeometry(rad*2.4, 0.4, rad*2.4), stoneD, x, 0.2, z);            // plinth
-    K.deco(new THREE.BoxGeometry(rad*2.7, 0.45, rad*2.7), stoneD, x, h - 0.22, z);       // capital
+    skin(K.column(x, z, rad, h, stone, { taper: 0.84 }), 'set-col-fluted');   // (the Blender pieces: tools/blender/world)
+    skin(K.deco(new THREE.BoxGeometry(rad*2.4, 0.4, rad*2.4), stoneD, x, 0.2, z), 'set-base-attic');            // plinth
+    skin(K.deco(new THREE.BoxGeometry(rad*2.7, 0.45, rad*2.7), stoneD, x, h - 0.22, z), 'set-cap-doric');       // capital
     K.slab(x, z, rad*1.35, rad*1.35, h - 0.45, h);                                       // (it overhangs the shaft: stand on all of it)
     if (i % 2 === 0){   // a hanging banner on every other column, on the courtyard side
       const ban = K.deco(new THREE.PlaneGeometry(1.0, 3.2),
@@ -70,15 +71,15 @@ export function buildTempleArena(L){
 
   // ---- BROKEN WALLS — east and west, along z (axis-aligned so collision matches the mesh), vaultable at 1.5 ----
   for (const sx of [-1, 1]){
-    K.box(sx*8.5*S, 0, 0.3, 2.0, 1.5, stoneD);
+    skin(K.box(sx*8.5*S, 0, 0.3, 2.0, 1.5, stoneD), 'set-ashlar0');
     K.deco(new THREE.BoxGeometry(0.34, 0.3, 1.6), stone, sx*8.5*S, 1.6, -0.6 + R()*0.4, 0, 0.12*sx, 0);   // askew cap stone
   }
   // ---- CORNER RUINS — an L on each diagonal, corner outward, so the inside faces the dais and the outside faces the
   // edge where foes arrive. One arm is lower (1.2) to vault, one taller (1.65) to hide behind ----
   for (const [sx, sz] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]){
     const cx = sx*7.5*S, cz = sz*7.5*S;
-    K.box(cx - sx*1.3, cz, 1.3, 0.3, 1.65, stoneD);          // arm along x, toward the centre line
-    K.box(cx, cz - sz*1.4, 0.3, 1.1, 1.2, stone);             // arm along z
+    skin(K.box(cx - sx*1.3, cz, 1.3, 0.3, 1.65, stoneD), 'set-ashlar1');          // arm along x, toward the centre line
+    skin(K.box(cx, cz - sz*1.4, 0.3, 1.1, 1.2, stone), 'set-ashlar2');             // arm along z
     K.deco(new THREE.BoxGeometry(0.7, 0.3, 0.5), stone, cx - sx*0.5, 1.8, cz, 0, 0.3, 0);
   }
 
@@ -91,7 +92,7 @@ export function buildTempleArena(L){
 
   // ---- low RUBBLE you step over (toppled drums, all under STEP_UP) ----
   for (const [x, z, len, ax] of [[-4.5, 4.8, 1.6, true], [5.2, -5.0, 1.4, false], [-11.5, -6.5, 1.8, true], [12.0, 7.5, 1.5, false], [-2.5, -15.5, 1.7, true], [15.5, -2.5, 1.4, false]]){
-    K.rubble(x*S, z*S, len, 0.3, stoneD, ax);
+    skin(K.rubble(x*S, z*S, len, 0.3, stoneD, ax), 'set-drum-fluted');
   }
 
   // ---- FUEL DRUMS — beside the walls and the south lane, where foes bunch up on their way in ----
@@ -131,7 +132,11 @@ function templeFront(K, m){
     d(new THREE.BoxGeometry(1.7, 0.6, 1.7), m.stoneD, sx * (DW / 2 + 1.9), 0.3, F - 1.0);
     d(new THREE.BoxGeometry(1.7, 0.6, 1.7), m.trim, sx * (DW / 2 + 1.9), WH - 2.7, F - 1.0);
     // a brazier on a stone foot before each column, burning
-    d(new THREE.CylinderGeometry(0.5, 0.32, 0.9, 10), m.stoneD, sx * (DW / 2 + 3.6), 0.45, F - 1.4);
+    skin(d(new THREE.CylinderGeometry(0.5, 0.32, 0.9, 10), m.trim, sx * (DW / 2 + 3.6), 0.45, F - 1.4), 'set-brazier');
+    // a robed guardian on a pedestal either side of the doors, keeping watch over the courtyard
+    d(new THREE.BoxGeometry(2.6, 1.6, 2.2), m.stoneD, sx * (DW / 2 + 9), 0.8, F - 1.6);
+    const gd = setPiece(shared.arenaGroup, 'set-guardian', m.stone, sx * (DW / 2 + 9), 1.6, F - 1.6, 8.6, Math.PI);
+    if (gd){ gd.castShadow = false; gd.userData.passThrough = true; gd.traverse(o => { o.castShadow = false; o.userData.passThrough = true; }); }
     d(new THREE.ConeGeometry(0.36, 0.75, 9), new THREE.MeshBasicMaterial({ color: m.fireC }), sx * (DW / 2 + 3.6), 1.25, F - 1.4);
     // a long banner either side
     const ban = d(new THREE.PlaneGeometry(1.5, 6.5), new THREE.MeshStandardMaterial({ color: m.pal.banner ?? 0x6e1f24, roughness: 0.9, side: THREE.DoubleSide }), sx * (DW / 2 + 5.6), WH - 5.4, F - 0.62);

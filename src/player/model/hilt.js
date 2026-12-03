@@ -13,6 +13,7 @@
 
 import * as THREE from 'three';
 import { loft, block, ngon, shard } from './shapes.js';
+import { addGear } from './gear.js';
 
 const ROUND = ngon(10, Math.PI / 10);
 const GRIP_LO = -0.17, GRIP_HI = 0.08, EMIT = 0.17;
@@ -202,15 +203,17 @@ export function buildHilt(S, root, parts = {}){
   };
   const out = { body: piece([1, STRETCH, 1], GRIP_HI) };
   const grip = K.to;
-  BODIES[body](K);
+  // each part as Blender modelled it (model/gear.js), or its procedural shape
+  const part = (kind, id, LIST, first) => { const k = LIST[id] ? id : first; if (!addGear(S, `hilt-${kind}-${k}`, K.to, K)) LIST[k](K); };
+  part('body', body, BODIES, 'apprentice');
   // the bright bands: one where the grip meets the emitter, one at its foot just above the pommel (unstretched, so they stay thin)
   K.to = out.body;
   K.add(ring(GRIP_HI - 0.012, GRIP_HI, 0.084), K.band, [0, 0, 0], [0, 0, 0], false);
   K.add(ring(GRIP_END, GRIP_END + 0.014, 0.084), K.band, [0, 0, 0], [0, 0, 0], false);
   out.emitter = piece(EMIT_SCALE, GRIP_HI);
-  (EMITTERS[parts.emitter] || EMITTERS.plain)(K);
+  part('emitter', parts.emitter, EMITTERS, 'plain');
   out.pommel = piece(POMMEL_SCALE, GRIP_LO, GRIP_END - GRIP_LO);
-  (POMMELS[parts.pommel] || POMMELS.cap)(K);
+  part('pommel', parts.pommel, POMMELS, 'cap');
   // while the saber staff is out its own long hilt runs on below the fist (weapons.js), so the grip draws back to its old end
   out.staffFit = (on) => {
     grip.scale.y = on ? 1 : STRETCH; grip.position.y = GRIP_HI * (1 - grip.scale.y);

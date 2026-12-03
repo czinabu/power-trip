@@ -77,6 +77,7 @@ export function buildPursuitArena(L){
   const imp    = new THREE.MeshStandardMaterial({ color: pal.imperial ?? 0x3a3e46, roughness: 0.5, metalness: 0.7 });
   const stripe = new THREE.MeshStandardMaterial({ color: pal.stripe ?? 0xd9a43a, roughness: 0.6, metalness: 0.4 });
   const crate  = new THREE.MeshStandardMaterial({ color: pal.crate ?? 0x8a7458, roughness: 0.85, metalness: 0.1 });
+  crate.userData.dressSet = 'cargo';   // (its boxes are dressed as crates and containers: world/dress.js)
   const dark   = new THREE.MeshStandardMaterial({ color: 0x2a2220, roughness: 0.9, metalness: 0.05 });
   const cloth  = (pal.cloth || [0xb8402a, 0x2a6a8a, 0xd8a03a]).map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.9, side: THREE.DoubleSide }));
   const warm   = new THREE.MeshBasicMaterial({ color: pal.lamp ?? 0xffc070 });

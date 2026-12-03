@@ -36,6 +36,7 @@ export function buildFrigateArena(L){
   const glass  = new THREE.MeshStandardMaterial({ color: pal.glass ?? 0x7ad8c8, roughness: 0.1, metalness: 0.1, transparent: true, opacity: 0.45 });
   const bacta  = new THREE.MeshBasicMaterial({ color: pal.bacta ?? 0x3ac8a8, transparent: true, opacity: 0.55 });
   const crate  = new THREE.MeshStandardMaterial({ color: pal.crate ?? 0x5a5a52, roughness: 0.85 });
+  crate.userData.dressSet = 'cargo';   // (its boxes are dressed as crates and containers: world/dress.js)
   const lamp   = new THREE.MeshBasicMaterial({ color: pal.lamp ?? 0xff6a4a });   // emergency light
   const screen = new THREE.MeshBasicMaterial({ color: pal.screen ?? 0x6ac8ff });
   const K = arenaKit(), R = seeded(57);

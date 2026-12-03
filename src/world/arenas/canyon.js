@@ -26,6 +26,7 @@ export function buildCanyonArena(L){
   const rockD  = new THREE.MeshStandardMaterial({ color: pal.rockD ?? 0x8a5838, roughness: 0.95 });
   const sand   = new THREE.MeshStandardMaterial({ color: pal.sand ?? 0xc8a070, roughness: 1 });
   const crate  = new THREE.MeshStandardMaterial({ color: pal.crate ?? 0x4a4a42, roughness: 0.85 });
+  crate.userData.dressSet = 'cargo';   // (its boxes are dressed as crates and containers: world/dress.js)
   const metalD = new THREE.MeshStandardMaterial({ color: pal.metalD ?? 0x2e3238, roughness: 0.6, metalness: 0.45 });
   const tarp   = new THREE.MeshStandardMaterial({ color: pal.tarp ?? 0x5a2a24, roughness: 0.9, side: THREE.DoubleSide });
   const ember  = new THREE.MeshBasicMaterial({ color: pal.ember ?? 0xff8a3a });

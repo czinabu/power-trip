@@ -35,6 +35,7 @@ export function buildDestroyerArena(L){
   const metal  = new THREE.MeshStandardMaterial({ color: pal.metal ?? 0x7a8088, roughness: 0.5, metalness: 0.35 });
   const metalD = new THREE.MeshStandardMaterial({ color: pal.metalD ?? 0x32363e, roughness: 0.6, metalness: 0.35 });
   const crate  = new THREE.MeshStandardMaterial({ color: pal.crate ?? 0x4a4e54, roughness: 0.85 });
+  crate.userData.dressSet = 'cargo';   // (its boxes are dressed as crates and containers: world/dress.js)
   const lamp   = new THREE.MeshBasicMaterial({ color: pal.lamp ?? 0xe8f0ff });
   const screen = new THREE.MeshBasicMaterial({ color: pal.screen ?? 0x6ac8ff });
   const red    = new THREE.MeshBasicMaterial({ color: pal.warn ?? 0xff4a3a });

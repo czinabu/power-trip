@@ -31,6 +31,7 @@ export function buildHangarArena(L){
   const stripe = new THREE.MeshStandardMaterial({ color: pal.stripe ?? 0xd06a2a, roughness: 0.6 });
   const pod    = new THREE.MeshStandardMaterial({ color: pal.pod ?? 0xb0aa9a, roughness: 0.8 });
   const crate  = new THREE.MeshStandardMaterial({ color: pal.crate ?? 0x6a5a48, roughness: 0.9 });
+  crate.userData.dressSet = 'cargo';   // (its boxes are dressed as crates and containers: world/dress.js)
   const lamp   = new THREE.MeshBasicMaterial({ color: pal.lamp ?? 0xffc070 });
   const shield = new THREE.MeshBasicMaterial({ color: pal.shield ?? 0x7ad8ff, transparent: true, opacity: 0.12, side: THREE.DoubleSide, depthWrite: false, fog: false });
   const snowO  = new THREE.MeshBasicMaterial({ color: pal.outside ?? 0xc8d4e0, fog: false, side: THREE.DoubleSide });

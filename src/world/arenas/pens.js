@@ -37,6 +37,7 @@ export function buildPensArena(L){
   const black  = new THREE.MeshStandardMaterial({ color: pal.spire ?? 0x15161b, roughness: 0.45, metalness: 0.6 });
   const stripe = new THREE.MeshStandardMaterial({ color: pal.stripe ?? 0xb83a2a, roughness: 0.6 });
   const crate  = new THREE.MeshStandardMaterial({ color: pal.crate ?? 0x5a5448, roughness: 0.9 });
+  crate.userData.dressSet = 'cargo';   // (its boxes are dressed as crates and containers: world/dress.js)
   const red    = new THREE.MeshBasicMaterial({ color: pal.red ?? 0xff3a2a });
   const lamp   = new THREE.MeshBasicMaterial({ color: pal.lamp ?? 0xffe0b0 });
   const guide  = new THREE.MeshBasicMaterial({ color: pal.guide ?? 0x7ad8ff });

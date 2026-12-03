@@ -40,6 +40,7 @@ export function buildGarrisonArena(L){
   const metalD = new THREE.MeshStandardMaterial({ color: pal.metalD ?? 0x3a3e46, roughness: 0.6, metalness: 0.45 });
   const door   = new THREE.MeshStandardMaterial({ color: pal.door ?? 0x5a5e66, roughness: 0.5, metalness: 0.55 });
   const crate  = new THREE.MeshStandardMaterial({ color: pal.crate ?? 0x5a5a52, roughness: 0.85 });
+  crate.userData.dressSet = 'cargo';   // (its boxes are dressed as crates and containers: world/dress.js)
   const stripe = new THREE.MeshStandardMaterial({ color: pal.stripe ?? 0xc8a03a, roughness: 0.6, metalness: 0.3 });
   const red    = new THREE.MeshBasicMaterial({ color: pal.red ?? 0xff3a2a });
   const lamp   = new THREE.MeshBasicMaterial({ color: pal.lamp ?? 0xd8e8ff });

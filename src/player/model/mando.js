@@ -3,6 +3,7 @@
 // way jedi.js works. Every Mando part starts hidden; setHero() shows them for the bounty hunter.
 // The jetpack variant must set player.jetGlow / jetFuelSegs / jetMissileMesh (flight.js and gadgets.js drive them).
 
+import { addGear } from './gear.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { loft, limb, plate, block, shard, chamfer, ngon, KEEL, SHIELD, HEAD } from './shapes.js';
@@ -25,6 +26,8 @@ function rivets(k, parent, pts, r = [0, 0, 0]){
 
 const mirror = pts => pts.map(([x, y]) => [-x, y]).reverse();
 const SEAM_COOL = 0x5fd8ff, SEAM_WARM = 0xff7a3d;
+// a gadget as Blender modelled it (model/gear.js), placed through the outfit's own kit; false: build the procedural one
+const kitGear = (k, id, parent) => addGear(k.style, id, parent, {}, k.add);
 
 export const MANDO_PARTS = {
   legs: {
@@ -178,14 +181,14 @@ export const MANDO_PARTS = {
     winged(R, k, player){
       MANDO_PARTS.jetpack.standard(R, k, player);
       const wing = [[0,0.14],[0.12,0.1],[0.26,-0.02],[0.24,-0.08],[0.1,-0.04],[0,-0.12]];
-      for (const sx of [-1, 1]){
+      if (!kitGear(k, 'jetpack-winged', R.back)) for (const sx of [-1, 1]){
         k.add(plate(wing, 0.022, 0.006), 'beskar', R.back, [0.23*sx, 0.03, -0.2], [0, 0, -0.25*sx], { scale: [sx*0.85, 0.85, 1] });
         k.add(plate([[0,0.02],[0.2,-0.04],[0.2,-0.06],[0,-0.02]], 0.024, 0.004), 'accent', R.back, [0.25*sx, 0.04, -0.215], [0, 0, -0.25*sx], { outline: false, scale: [sx*0.85, 0.85, 1] });
       }
     },
     heavy(R, k, player){
       MANDO_PARTS.jetpack.standard(R, k, player);
-      for (const sx of [-1, 1]){
+      if (!kitGear(k, 'jetpack-heavy', R.back)) for (const sx of [-1, 1]){
         k.add(loft([{ y:-0.17, w:0.1, d:0.1 }, { y:0.12, w:0.1, d:0.1 }, { y:0.16, w:0.06, d:0.06 }], ngon(8, Math.PI/8)), 'beskar', R.back, [0.31*sx, -0.04, -0.19]);
         for (const y of [-0.1, 0.06]) k.add(block(0.14, 0.02, 0.1, 0.2), 'strap', R.back, [0.26*sx, y, -0.19], [0, 0, 0], { outline: false });
         k.add(loft([{ y:-0.035, w:0.05, d:0.05 }, { y:0.025, w:0.085, d:0.085 }], ngon(8, Math.PI/8)), 'beskar2', R.back, [0.31*sx, -0.25, -0.19]);
@@ -197,21 +200,23 @@ export const MANDO_PARTS = {
     // four-fifths as wide and half as deep, so it no longer fills the over-the-shoulder view.
     standard(R, k, player){
       const jet = k.group(R.back, [0, 0.02, -0.22]);   // its -z faces the camera
-      k.add(block(0.34, 0.4, 0.1, 0.3), 'suit', jet, [0, 0, 0.04]);
-      k.add(block(0.16, 0.34, 0.05, 0.3), 'beskar2', jet, [0, -0.01, -0.025]);
-      k.add(block(0.022, 0.3, 0.02, 0.3), 'accent', jet, [0, -0.01, -0.055]);
-      for (const sx of [-1, 1]){
-        k.add(block(0.03, 0.3, 0.03, 0.3), 'beskar', jet, [0.1*sx, -0.01, -0.02]);
-        for (let i = 0; i < 3; i++) k.add(new THREE.BoxGeometry(0.034, 0.01, 0.02), 'suit', jet, [0.1*sx, -0.11 + i*0.1, -0.036], [0,0,0], { outline: false });
-        // tank: a slim cylinder with a domed cap
-        k.add(loft([{ y:-0.19, w:0.115, d:0.11 }, { y:0.14, w:0.115, d:0.11 }, { y:0.19, w:0.085, d:0.08 }, { y:0.235, w:0.03, d:0.03 }], ngon(8, Math.PI/8)), 'beskar2', jet, [0.19*sx, 0, 0.015]);
-        // a collar under the tank, then a small bell that flares downward
-        k.add(loft([{ y:-0.02, w:0.07, d:0.07 }, { y:0.02, w:0.07, d:0.07 }], ngon(8, Math.PI/8)), 'suit', jet, [0.19*sx, -0.21, 0.015]);
-        k.add(loft([{ y:-0.075, w:0.085, d:0.085 }, { y:-0.02, w:0.05, d:0.05 }, { y:0.02, w:0.05, d:0.05 }], ngon(8, Math.PI/8)), 'beskar', jet, [0.19*sx, -0.24, 0.015]);
-        k.seam(new THREE.BoxGeometry(0.005, 0.14, 0.005), SEAM_COOL, jet, [0.19*sx, 0.02, -0.036]);
+      if (!kitGear(k, 'jetpack-standard', jet)){
+        k.add(block(0.34, 0.4, 0.1, 0.3), 'suit', jet, [0, 0, 0.04]);
+        k.add(block(0.16, 0.34, 0.05, 0.3), 'beskar2', jet, [0, -0.01, -0.025]);
+        k.add(block(0.022, 0.3, 0.02, 0.3), 'accent', jet, [0, -0.01, -0.055]);
+        for (const sx of [-1, 1]){
+          k.add(block(0.03, 0.3, 0.03, 0.3), 'beskar', jet, [0.1*sx, -0.01, -0.02]);
+          for (let i = 0; i < 3; i++) k.add(new THREE.BoxGeometry(0.034, 0.01, 0.02), 'suit', jet, [0.1*sx, -0.11 + i*0.1, -0.036], [0,0,0], { outline: false });
+          // tank: a slim cylinder with a domed cap
+          k.add(loft([{ y:-0.19, w:0.115, d:0.11 }, { y:0.14, w:0.115, d:0.11 }, { y:0.19, w:0.085, d:0.08 }, { y:0.235, w:0.03, d:0.03 }], ngon(8, Math.PI/8)), 'beskar2', jet, [0.19*sx, 0, 0.015]);
+          // a collar under the tank, then a small bell that flares downward
+          k.add(loft([{ y:-0.02, w:0.07, d:0.07 }, { y:0.02, w:0.07, d:0.07 }], ngon(8, Math.PI/8)), 'suit', jet, [0.19*sx, -0.21, 0.015]);
+          k.add(loft([{ y:-0.075, w:0.085, d:0.085 }, { y:-0.02, w:0.05, d:0.05 }, { y:0.02, w:0.05, d:0.05 }], ngon(8, Math.PI/8)), 'beskar', jet, [0.19*sx, -0.24, 0.015]);
+        }
+        // the missile mount: a short collar on top of the core
+        k.add(loft([{ y:-0.03, w:0.1, d:0.1 }, { y:0.03, w:0.075, d:0.075 }], ngon(8, Math.PI/8)), 'beskar', jet, [0, 0.22, 0.01]);
       }
-      // the missile mount: a short collar on top of the core
-      k.add(loft([{ y:-0.03, w:0.1, d:0.1 }, { y:0.03, w:0.075, d:0.075 }], ngon(8, Math.PI/8)), 'beskar', jet, [0, 0.22, 0.01]);
+      for (const sx of [-1, 1]) k.seam(new THREE.BoxGeometry(0.005, 0.14, 0.005), SEAM_COOL, jet, [0.19*sx, 0.02, -0.036]);   // (the tanks' lit seams)
 
       // back missile: shown once the JETPACK MISSILE ability is unlocked, hidden while it recharges
       const jmiss = new THREE.Group(); jmiss.position.set(0, 0.34, 0.0); jmiss.scale.setScalar(0.72); jet.add(jmiss);
@@ -230,19 +235,21 @@ export const MANDO_PARTS = {
     boba(R, k, player){
       const jet = k.group(R.back, [0, 0.01, -0.21]);   // its -z faces the camera
       jet.scale.setScalar(0.86);
-      k.add(block(0.4, 0.58, 0.18, 0.3), 'suit', jet);
-      k.add(block(0.24, 0.48, 0.1, 0.3), 'beskar2', jet, [0, 0, -0.1]);
-      for (const sx of [-1, 1]){
-        k.add(block(0.08, 0.44, 0.06, 0.35), 'beskar', jet, [0.055*sx, 0, -0.16]);
-        for (let i = 0; i < 5; i++) k.add(new THREE.BoxGeometry(0.088, 0.012, 0.03), 'suit', jet, [0.055*sx, -0.17 + i*0.085, -0.19], [0,0,0], { outline: false });
-        k.add(loft([{ y:-0.25, w:0.2, d:0.2 }, { y:0.2, w:0.2, d:0.2 }, { y:0.26, w:0.16, d:0.16 }, { y:0.32, w:0.06, d:0.06 }], ngon(8, Math.PI/8)), 'beskar2', jet, [0.2*sx, -0.02, 0]);
-        k.add(loft([{ y:-0.09, w:0.09, d:0.09 }, { y:0.08, w:0.17, d:0.17 }], ngon(8, Math.PI/8)), 'beskar', jet, [0.2*sx, -0.35, 0.01], [0, 0, -0.1*sx]);
-        k.seam(new THREE.BoxGeometry(0.006, 0.2, 0.006), SEAM_COOL, jet, [0.055*sx, 0, -0.195]);
+      if (!kitGear(k, 'jetpack-boba', jet)){
+        k.add(block(0.4, 0.58, 0.18, 0.3), 'suit', jet);
+        k.add(block(0.24, 0.48, 0.1, 0.3), 'beskar2', jet, [0, 0, -0.1]);
+        for (const sx of [-1, 1]){
+          k.add(block(0.08, 0.44, 0.06, 0.35), 'beskar', jet, [0.055*sx, 0, -0.16]);
+          for (let i = 0; i < 5; i++) k.add(new THREE.BoxGeometry(0.088, 0.012, 0.03), 'suit', jet, [0.055*sx, -0.17 + i*0.085, -0.19], [0,0,0], { outline: false });
+          k.add(loft([{ y:-0.25, w:0.2, d:0.2 }, { y:0.2, w:0.2, d:0.2 }, { y:0.26, w:0.16, d:0.16 }, { y:0.32, w:0.06, d:0.06 }], ngon(8, Math.PI/8)), 'beskar2', jet, [0.2*sx, -0.02, 0]);
+          k.add(loft([{ y:-0.09, w:0.09, d:0.09 }, { y:0.08, w:0.17, d:0.17 }], ngon(8, Math.PI/8)), 'beskar', jet, [0.2*sx, -0.35, 0.01], [0, 0, -0.1*sx]);
+        }
+        k.add(block(0.028, 0.46, 0.03, 0.3), 'accent', jet, [0, 0, -0.2]);
+        k.add(loft([{ y:-0.15, w:0.03, d:0.03 }, { y:0.15, w:0.022, d:0.022 }], ngon(6)), 'beskar', jet, [0.13, 0.46, -0.02]);
+        k.add(shard(0.04, 0.07, 0.04), 'accent', jet, [0.13, 0.6, -0.02]);
+        k.add(loft([{ y:-0.05, w:0.17, d:0.17 }, { y:0.05, w:0.12, d:0.12 }], ngon(8, Math.PI/8)), 'beskar', jet, [0, 0.32, 0]);
       }
-      k.add(block(0.028, 0.46, 0.03, 0.3), 'accent', jet, [0, 0, -0.2]);
-      k.add(loft([{ y:-0.15, w:0.03, d:0.03 }, { y:0.15, w:0.022, d:0.022 }], ngon(6)), 'beskar', jet, [0.13, 0.46, -0.02]);
-      k.add(shard(0.04, 0.07, 0.04), 'accent', jet, [0.13, 0.6, -0.02]);
-      k.add(loft([{ y:-0.05, w:0.17, d:0.17 }, { y:0.05, w:0.12, d:0.12 }], ngon(8, Math.PI/8)), 'beskar', jet, [0, 0.32, 0]);
+      for (const sx of [-1, 1]) k.seam(new THREE.BoxGeometry(0.006, 0.2, 0.006), SEAM_COOL, jet, [0.055*sx, 0, -0.195]);   // (the core's lit seams)
 
       const jmiss = new THREE.Group(); jmiss.position.set(0, 0.43, -0.03); jet.add(jmiss);
       packMissile(k, jmiss);
@@ -260,6 +267,7 @@ export const MANDO_PARTS = {
 /* the jetpack's shared pieces: the back missile (JETPACK MISSILE), the nozzle glow flight.js fades in, and the LED fuel
    gauge (6 segments a tank, filled bottom → top by flight.js) */
 function packMissile(k, jmiss){
+  if (addGear(k.style, 'jet-missile', jmiss)) return;   // (Blender's: model/gear.js)
   k.style.add(loft([{ y:-0.15, w:0.124, d:0.124 }, { y:0.15, w:0.124, d:0.124 }], ngon(8, Math.PI/8)), k.mat('beskar2'), jmiss);
   k.style.add(loft([{ y:0.15, w:0.124, d:0.124 }, { y:0.28, w:0.001, d:0.001 }], ngon(8, Math.PI/8)), k.mat('accent'), jmiss);
   for (let fi = 0; fi < 3; fi++){ const a = fi/3*Math.PI*2;
@@ -394,12 +402,14 @@ function vambrace(R, k, kind){
       for (let i = 0; i < 3; i++) k.add(plate([[-0.055,0],[0.055,0],[0.058,-0.07],[-0.058,-0.07]], 0.022, 0.006), 'beskar', A.el, [0, -0.035 - i*0.055, 0.066 + i*0.002], [-0.05, 0, 0]);
       rivets(k, A.el, [[0.045, -0.06, 0.082], [-0.045, -0.06, 0.082]]);
     } else if (kind === 'whistler' && left){
+      if (kitGear(k, 'vambrace-whistler', A.el)) continue;
       // the rack: a block on the outside of the forearm, the tube mouths facing the wrist
       k.add(block(0.055, 0.15, 0.08, 0.25), 'beskar2', A.el, [0.075*s, -0.13, 0.008]);
       k.add(block(0.058, 0.02, 0.083, 0.2), 'accent', A.el, [0.075*s, -0.07, 0.008], [0, 0, 0], { outline: false });   // its accent band
       const mouth = loft([{ y:-0.005, w:0.016, d:0.016 }, { y:0.005, w:0.016, d:0.016 }], ngon(6));
       for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) k.add(mouth, 'accent', A.el, [0.075*s + (j - 0.5)*0.022, -0.207, -0.016 + i*0.024], [0, 0, 0], { outline: false });
     } else if (kind === 'flame' && !left){
+      if (kitGear(k, 'vambrace-flame', A.el)) continue;
       // the tank along the underside of the forearm and the nozzle under the wrist
       k.add(loft([{ y:-0.07, w:0.04, d:0.04 }, { y:0.07, w:0.04, d:0.04 }], ngon(10)), 'beskar2', A.el, [0, -0.12, -0.066]);
       k.add(loft([{ y:-0.02, w:0.03, d:0.03 }, { y:0.02, w:0.022, d:0.022 }], ngon(8)), 'accent', A.el, [0, -0.21, -0.062]);

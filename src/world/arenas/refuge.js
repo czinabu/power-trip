@@ -31,6 +31,7 @@ export function buildRefugeArena(L){
   const imp    = new THREE.MeshStandardMaterial({ color: pal.imperial ?? 0x3a3e46, roughness: 0.5, metalness: 0.7 });
   const stripe = new THREE.MeshStandardMaterial({ color: pal.stripe ?? 0xd9a43a, roughness: 0.6, metalness: 0.4 });
   const crate  = new THREE.MeshStandardMaterial({ color: pal.crate ?? 0x7a6a52, roughness: 0.85, metalness: 0.1 });
+  crate.userData.dressSet = 'cargo';   // (its boxes are dressed as crates and containers: world/dress.js)
   const warm   = new THREE.MeshBasicMaterial({ color: pal.lamp ?? 0xffc070 });
   const red    = new THREE.MeshBasicMaterial({ color: 0xff3a2a });
   const K = arenaKit(), R = seeded(57);

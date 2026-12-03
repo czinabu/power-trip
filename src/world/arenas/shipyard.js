@@ -7,6 +7,7 @@ import { solids } from '../../state.js';
 import { spawnBarrel } from '../hazards.js';
 import { V3 } from '../../utils.js';
 import { arenaKit, seeded } from './kit.js';
+import { skin } from '../dress.js';
 
 /* THE YARD (64 across, half 32), at dusk in the rain.
      · a FREIGHTER in its cradle in the middle (hull 3.4 along x: hard cover with a roof, a stack of crates to climb it
@@ -32,6 +33,7 @@ export function buildShipyardArena(L){
   const metalD = new THREE.MeshStandardMaterial({ color: pal.metalD ?? 0x33383e, roughness: 0.65, metalness: 0.45 });
   const yellow = new THREE.MeshStandardMaterial({ color: pal.yellow ?? 0xd0a030, roughness: 0.6, metalness: 0.3 });
   const crate  = new THREE.MeshStandardMaterial({ color: pal.crate ?? 0x5a5040, roughness: 0.85 });
+  crate.userData.dressSet = 'cargo';   // (its boxes are dressed as crates and containers: world/dress.js)
   const lamp   = new THREE.MeshBasicMaterial({ color: pal.lamp ?? 0xffd890 });
   const red    = new THREE.MeshBasicMaterial({ color: pal.red ?? 0xff3a2a });
   const glow   = new THREE.MeshBasicMaterial({ color: pal.glow ?? 0x6ac8ff });
@@ -47,12 +49,12 @@ export function buildShipyardArena(L){
   picture(K.deco(new THREE.ConeGeometry(3.2, 4, 10), hull, 10, 1.9, 6, 0, 0, -Math.PI / 2));   // the nose (over the cradle's end: a picture)
   K.box(9.3, 6, 1.2, 2.4, 2.4, hullD);                                         // the nose's solid root
   for (const x of [-6, 0, 6]) K.deco(new THREE.BoxGeometry(0.6, 1.0, 6.3), yellow, x, 0.5, 6);   // the cradle's arms under the hull
-  K.box(-1, 1.9, 0.9, 0.9, 1.2, crate, { climbable: false }); K.box(1, 1.6, 0.8, 0.7, 2.3, crate);   // crates to climb the hull from the south
+  skin(K.box(-1, 1.9, 0.9, 0.9, 1.2, crate, { climbable: false }), 'set-crate'); skin(K.box(1, 1.6, 0.8, 0.7, 2.3, crate), 'set-crate');   // crates to climb the hull from the south
   for (const x of [-7, -3, 3, 7]) picture(K.deco(new THREE.BoxGeometry(1.2, 0.3, 0.06), red, x, 3.0, 2.78));
 
   // ---- the CRANE: two legs and a beam overhead, a hanging hook block ----
   for (const sx of [-1, 1]){
-    K.column(sx * 13, 6, 0.9, 16, yellow, { seg: 8, taper: 1 });
+    skin(K.column(sx * 13, 6, 0.9, 16, yellow, { seg: 8, taper: 1 }), 'set-girder');
     K.box(sx * 13, 6, 1.1, 1.1, 0.6, metalD, { climbable: true });   // its foot: a step
   }
   picture(K.deco(new THREE.BoxGeometry(28, 1.2, 1.6), yellow, 0, 16.4, 6));
@@ -62,15 +64,15 @@ export function buildShipyardArena(L){
   // ---- CONTAINERS: stacks round the edges, half-height ones in the lanes ----
   for (const [x, z, ax, stacked] of CONTAINERS){
     const hx = ax ? 3 : 1.25, hz = ax ? 1.25 : 3, mat = box[Math.floor(R() * box.length)];
-    K.box(x, z, hx, hz, 2.6, mat);
+    if (!skin(K.box(x, z, hx, hz, 2.6, mat), 'set-container'))
     for (const k of [-0.6, 0, 0.6]) picture(K.deco(new THREE.BoxGeometry(ax ? 0.08 : hx * 2 + 0.04, 2.2, ax ? hz * 2 + 0.04 : 0.08), metalD, x + (ax ? k * hx : 0), 1.3, z + (ax ? 0 : k * hz)));
-    if (stacked){ K.box(x + (ax ? 0.3 : 0), z + (ax ? 0 : 0.3), hx, hz, 2.6, box[Math.floor(R() * box.length)], { y: 2.6 }); }
+    if (stacked){ skin(K.box(x + (ax ? 0.3 : 0), z + (ax ? 0 : 0.3), hx, hz, 2.6, box[Math.floor(R() * box.length)], { y: 2.6 }), 'set-container'); }
   }
   for (const [x, z, ax] of LOW) K.box(x, z, ax ? 2.6 : 1.2, ax ? 1.2 : 2.6, 1.6, box[Math.floor(R() * box.length)]);
 
   // ---- the fuel TANKS (south-east) and the loading GANTRY (north-west) ----
   for (const [x, z, r] of [[23, -12, 2.2], [27, -6, 1.8]]){
-    K.column(x, z, r, 5, metal, { seg: 12, taper: 1 });
+    skin(K.column(x, z, r, 5, metal, { seg: 12, taper: 1 }), 'set-tank');
     K.deco(new THREE.SphereGeometry(r, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), metal, x, 5, z);
     solids[solids.length - 1].h = 5 + r * 0.85;   // (the dome is part of its top)
     picture(K.deco(new THREE.CylinderGeometry(r + 0.02, r + 0.02, 0.3, 12, 1, true), yellow, x, 3.2, z));

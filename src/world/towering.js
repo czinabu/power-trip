@@ -13,6 +13,7 @@
 //   K: the backdrop's own helpers (put, mat, glowMat, keepOut, since, angles, P, rand2, crag, lim) — see backdrop.js
 
 import * as THREE from 'three';
+import { skin } from './dress.js';
 
 const PI = Math.PI;
 // the angle that turns a piece standing at polar angle `az` to face the middle of the arena (its local +Z inward)
@@ -51,6 +52,7 @@ export const TALL = {
       const r = half * pick(R, o.r, 1.2), [x, z] = K.P(a, r), H = pick(R, o.h, 70), tr = pick(R, o.trunk, [2.2, 3.6]), n0 = grp.children.length;
       const lean = (R() - 0.5) * 0.06, ix = -Math.cos(a), iz = -Math.sin(a);
       const trunk = K.put(grp, new THREE.CylinderGeometry(tr * 0.55, tr, H, 9), bark, x, H / 2, z, lean, R() * PI, -lean);
+      skin(trunk, 'set-trunk-slim');   // (ridged bark: tools/blender/world)
       const foot = [trunk];
       // root buttresses: thin fins leaning out from the foot
       for (let k = 0; k < 4; k++){

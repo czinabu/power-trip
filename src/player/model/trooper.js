@@ -353,7 +353,10 @@ function kama(R, k){
    Markings are thin painted plates in the legion colour ('mark') laid just proud of the white: they follow whatever
    helmet and plates he wears, since every helmet shares the same shell and every torso the same pec plates. */
 // a frame laid on the left pec plate's face (the plate torso() builds), x running out across the chest, y up it
-function leftPec(R, k){ return k.group(R.chest, [-0.012, 0.09, 0.137], [-0.1, -0.24, 0]); }
+// (the new body's Blender cuirass is fuller and steeper than the code-built one: the marks go on its face, and the arm
+// marks on the outside of its thicker bicep plates and bells)
+function leftPec(R, k){ return k.armoured ? k.group(R.chest, [-0.012, 0.05, 0.195], [-0.245, -0.05, 0]) : k.group(R.chest, [-0.012, 0.09, 0.137], [-0.1, -0.24, 0]); }
+const armOut = (k, old) => k.armoured ? old + 0.028 : old;
 function markStripes(R, k){
   // one stripe from the brow back over the crown, in five pieces laid along the dome
   const helm = k.group(R.head);
@@ -361,7 +364,7 @@ function markStripes(R, k){
   for (const [y, z, f] of [[0.335, 0.105, 0.95], [0.375, 0.055, 0.45], [0.392, -0.01, 0], [0.37, -0.075, -0.55], [0.325, -0.125, -1.0]])
     k.add(plate([[-0.026,0.036],[0.026,0.036],[0.026,-0.036],[-0.026,-0.036]], 0.006, 0.002), 'mark', helm, [0, y + 0.004, z + 0.004 * Math.sign(z)], [f - Math.PI/2, 0, 0], { outline: false });
   // and one down the outside of each arm, over the bicep shell
-  for (const A of [R.armL, R.armR]) k.add(block(0.012, 0.17, 0.045, 0.2), 'mark', A.sh, [0.073 * A.side, -0.1, 0], [0, 0, 0], { outline: false });
+  for (const A of [R.armL, R.armR]) k.add(block(0.012, 0.17, 0.045, 0.2), 'mark', A.sh, [armOut(k, 0.073) * A.side, -0.1, 0], [0, 0, 0], { outline: false });
 }
 function markTally(R, k){
   // hash marks on the left pec: four strokes and the one across them, then two more
@@ -382,7 +385,7 @@ function markChevrons(R, k){
   const P = leftPec(R, k);
   const chev = [[0,0.012],[0.05,-0.018],[0.05,-0.03],[0,0],[-0.05,-0.03],[-0.05,-0.018]];
   for (let i = 0; i < 3; i++) k.add(plate(chev, 0.006, 0.002), 'mark', P, [-0.085, 0.14 - i * 0.03, 0.028], [0, 0, 0], { outline: false });
-  for (const A of [R.armL, R.armR]) k.add(block(0.012, 0.03, 0.08, 0.2), 'mark', A.sh, [0.074 * A.side, -0.02, 0], [0, 0, 0], { outline: false });
+  for (const A of [R.armL, R.armR]) k.add(block(0.012, 0.03, 0.08, 0.2), 'mark', A.sh, [armOut(k, 0.074) * A.side, -0.02, 0], [0, 0, 0], { outline: false });
 }
 function gearCommand(R, k){
   // the Marshal's command array: a rangefinder stalk either side of the bucket, and a lit sensor bar across the brow

@@ -18,6 +18,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { ConvexGeometry } from 'three/addons/geometries/ConvexGeometry.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import dressUrl from './dress.glb?url';
 
 const Q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
@@ -165,6 +166,62 @@ function dressColumn(o, group, kind){
   }
 }
 
+/* ---------- set pieces (tools/blender/world/build.py, the set-* ids) ---------- */
+const BOUNDS = new Map();
+function boundsOf(id){
+  if (!BOUNDS.has(id)){
+    const b = new THREE.Box3();
+    for (const p of KIT.get(id)){ p.geo.computeBoundingBox(); b.union(p.geo.boundingBox); }
+    BOUNDS.set(id, b);
+  }
+  return BOUNDS.get(id);
+}
+const _c0 = new THREE.Vector3(), _c1 = new THREE.Vector3(), _z0 = new THREE.Vector3(), _z1 = new THREE.Vector3();
+/* SKIN one of an arena's own props with a set piece: the piece is stretched to the prop's own bounds and takes its
+   material (its dark and lit parts a value either side), so the layout (collision, cover, climbing, the solid the
+   builder pushed for it) is untouched and only the look changes. Returns the mesh; leaves it as it was without the kit */
+export function skin(mesh, id){
+  const parts = DRESS.on && KIT.get(id);
+  if (!parts || !mesh || !mesh.geometry) return mesh;
+  const src = boundsOf(id), g = mesh.geometry;
+  g.computeBoundingBox();
+  src.getCenter(_c0); src.getSize(_z0); g.boundingBox.getCenter(_c1); g.boundingBox.getSize(_z1);
+  // a piece modelled long in x skins a prop long in z turned a quarter (a wall along z gets its blocks along z)
+  const turn = Math.abs(_z0.x - _z0.z) > 0.2 * Math.max(_z0.x, _z0.z) && (_z0.x > _z0.z) !== (_z1.x > _z1.z);
+  if (turn) [_z0.x, _z0.z] = [_z0.z, _z0.x];
+  const m = new THREE.Matrix4().makeTranslation(_c1.x, _c1.y, _c1.z)
+    .multiply(new THREE.Matrix4().makeScale(_z1.x / (_z0.x || 1), _z1.y / (_z0.y || 1), _z1.z / (_z0.z || 1)))
+    .multiply(turn ? new THREE.Matrix4().makeRotationY(Math.PI / 2) : new THREE.Matrix4())
+    .multiply(new THREE.Matrix4().makeTranslation(-_c0.x, -_c0.y, -_c0.z));
+  const host = [];
+  for (const p of parts){
+    const geo = p.geo.clone().applyMatrix4(m);
+    geo.computeVertexNormals();
+    if (p.tone === 'host' && p.outline){ host.push(geo); continue; }
+    const c = new THREE.Mesh(geo, toneMat(mesh.material, p.tone));
+    c.castShadow = mesh.castShadow; c.receiveShadow = true;
+    c.userData.noDetail = true; c.userData.noEdge = true; c.userData.dressed = true;
+    if (!p.outline) c.userData.noOutline = true;
+    mesh.add(c);
+  }
+  if (host.length) mesh.geometry = host.length > 1 ? mergeGeometries(host, false) : host[0];
+  else mesh.visible = false;
+  mesh.userData.dressed = true; mesh.userData.noDetail = true; mesh.userData.noEdge = true;
+  return mesh;
+}
+/* a set piece standing as scenery of its own: `size` its height (it keeps its own proportions), at (x, y, z) facing ry */
+export function setPiece(parent, id, mat, x, y, z, size, ry = 0){
+  if (!DRESS.on || !KIT.get(id)) return null;
+  const b = boundsOf(id), h = b.max.y - b.min.y, k = size / (h || 1);
+  const box = new THREE.BoxGeometry(1, 1, 1);
+  box.scale((b.max.x - b.min.x) * k, h * k, (b.max.z - b.min.z) * k);
+  box.translate((b.max.x + b.min.x) / 2 * k, h * k / 2, (b.max.z + b.min.z) / 2 * k);
+  const mesh = new THREE.Mesh(box, mat);
+  mesh.position.set(x, y, z); mesh.rotation.y = ry; mesh.castShadow = true; mesh.receiveShadow = true;
+  parent.add(mesh);
+  return skin(mesh, id);
+}
+
 /* dress every static prop of `group` (called by world/ink.js bakeArena before it merges them) */
 export function dressArena(group, kind = DRESS.kind){
   if (!DRESS.on || !KIT.size) return 0;
@@ -200,14 +257,14 @@ async function load(){
     const gltf = await new GLTFLoader().loadAsync(dressUrl);
     gltf.scene.traverse(o => {
       if (!o.isMesh) return;
-      const [id, tone] = o.name.split('~');
+      const [id, tone, ol] = o.name.split('~');
       if (!tone || tone === 'hull') return;
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', o.geometry.attributes.position);
       g.setIndex(o.geometry.index);
       const flat = g.toNonIndexed(); flat.computeVertexNormals(); flat.userData.kit = id.replace(/[0-9]+$/, '');   // (flat facets, as the rest of the arena's props)
       if (!KIT.has(id)) KIT.set(id, []);
-      KIT.get(id).push({ geo: flat, tone });
+      KIT.get(id).push({ geo: flat, tone, outline: ol !== '0' });
     });
   } catch (e){
     console.warn('dress.glb did not load; the arenas bake undressed', e);

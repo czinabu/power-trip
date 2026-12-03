@@ -241,6 +241,12 @@ if SUBDIV:
 OUTFITS = os.environ.get('OUTFITS', 'trooper,mando,jedi').split(',')
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'outfits.py')).read())
 
+# ---------- 8. the helper joints that keep the bends and twists smooth (deform.py), on the body and every outfit piece ----------
+import importlib.util
+_spec = importlib.util.spec_from_file_location('deform', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'deform.py'))
+_deform = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(_deform)
+_deform.deform(rig, [body] + [g for g in GEAR if g.type == 'MESH' and g.vertex_groups])
+
 print('BODY', len(body.data.vertices), 'verts', len(body.data.polygons), 'faces; scale', round(S, 4))
 for o in scene.objects: o.select_set(o in [body, rig] + GEAR)
 print('GEAR', [g.name for g in GEAR])

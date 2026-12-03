@@ -200,8 +200,11 @@ export function riflePose(dt, R, player, worldAim, thrust = 0){
   R.chest.rotation.y += (-0.38 + Math.max(0, thrust) * 0.34 - R.chest.rotation.y) * Math.min(1, dt * (stab ? 24 : 10));   // bladed behind the stock
   const dir = aimFrom(R.chest, _p.set(0.1, 0.3, 0), worldAim, _aim);
   const rec = player.recoil || 0;
-  _h.set(0.13, 0.17 - rec * 0.05 - (stab ? 0.14 : 0), 0.2 - rec * 0.1).addScaledVector(dir, 0.08 + thrust * 0.36);
-  _d.copy(dir); _d.y += rec * 0.35; _d.normalize();
+  _h.set(0.13, 0.17 - (stab ? 0.14 : 0), 0.2).addScaledVector(dir, 0.08 + thrust * 0.36);
+  // brought up off the low ready (or back on to the aim after a shot) rather than jumped there: a spear stab drives at once
+  carryTo(_h, dir, stab ? 1 : Math.min(1, dt * 15));
+  _h.y -= rec * 0.05; _h.z -= rec * 0.1;
+  _d.y += rec * 0.35; _d.normalize();
   const gun = player.rifleMesh;
   gripAt(R, R.armR, _h, POLE_R, gun.position, () => holdAim(R.chest, R.armR.wr, gun, Z, _d, gun.userData.restQ || gun.quaternion, Y, Y));
   // off hand under the barrel, about a forearm out from the trigger hand: its fist closed round the foregrip from below,
@@ -214,6 +217,19 @@ const OFF_FIST = new THREE.Vector3(...fistAt(-1));
    the muzzle) and the gun sits on the palm, its top the way the left palm faces (the wrist's +x) */
 const FORE_AXIS = new THREE.Vector3(0, 0, 1), FORE_UP = new THREE.Vector3(1, 0, 0), FORE_REST = new THREE.Quaternion();
 export function rifleLowered(){ draw.rifle = 0; }
+/* WHERE THE LONG GUN IS (chest space: the trigger hand, the way the barrel points), eased between the low ready and the
+   shoulder so the gun travels from one to the other with both hands on it, instead of the arms jumping a hand's
+   length a frame. Writes the eased place into `hand` and _d. (Kept as numbers in `draw`, so a stand-in's gunMemo
+   keeps its own.) */
+function carryTo(hand, dir, k){
+  if (draw.cx == null || k >= 1){ draw.cx = hand.x; draw.cy = hand.y; draw.cz = hand.z; draw.dx = dir.x; draw.dy = dir.y; draw.dz = dir.z; }
+  else {
+    draw.cx += (hand.x - draw.cx) * k; draw.cy += (hand.y - draw.cy) * k; draw.cz += (hand.z - draw.cz) * k;
+    draw.dx += (dir.x - draw.dx) * k; draw.dy += (dir.y - draw.dy) * k; draw.dz += (dir.z - draw.dz) * k;
+  }
+  hand.set(draw.cx, draw.cy, draw.cz);
+  _d.set(draw.dx, draw.dy, draw.dz).normalize();
+}
 
 /* LONG-GUN REST (the low ready): carried across the body, the stock by the gun-side hip, the muzzle angled down at the
    deck ahead and across to the off side; the off hand stays on the foregrip from below, as it does shouldered. Both
@@ -227,9 +243,12 @@ export function rifleRest(dt, R, player){
   const J = [R.armR.sh, R.armR.el, R.armR.wr, R.armL.sh, R.armL.el, R.armL.wr, gun];
   J.forEach((j, i) => _save[i].copy(j.quaternion));
   R.chest.rotation.y += (-0.12 - R.chest.rotation.y) * Math.min(1, dt * 10);
-  gripAt(R, R.armR, _h.copy(REST_HAND), POLE_R, gun.position, () => holdAim(R.chest, R.armR.wr, gun, Z, REST_DIR, gun.userData.restQ, Y, Y));
+  // (lowered off the shoulder over a beat, not dropped: the gun's place eases, both hands stay on it)
+  carryTo(_h.copy(REST_HAND), REST_DIR, Math.min(1, dt * 9));
+  const dir = _aim.copy(_d);
+  gripAt(R, R.armR, _h, POLE_R, gun.position, () => holdAim(R.chest, R.armR.wr, gun, Z, dir, gun.userData.restQ, Y, Y));
   pointInChest(R.chest, gun, _p.set(0, 0.03, 0.4), _h);
-  gripAt(R, R.armL, _h, _p.set(-0.5, -0.85, -0.1).normalize(), OFF_FIST, () => holdAim(R.chest, R.armL.wr, null, FORE_AXIS, REST_DIR, FORE_REST, FORE_UP, Y));
+  gripAt(R, R.armL, _h, _p.set(-0.5, -0.85, -0.1).normalize(), OFF_FIST, () => holdAim(R.chest, R.armL.wr, null, FORE_AXIS, dir, FORE_REST, FORE_UP, Y));
   const k = Math.min(1, dt * 12);
   J.forEach((j, i) => j.quaternion.copy(_save[i].slerp(j.quaternion, k)));
 }

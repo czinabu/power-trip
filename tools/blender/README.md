@@ -28,3 +28,15 @@ Compare in any page with `?refine=0` (procedural shapes only).
 ## Seeing it
 
 `tools/shots/lineup/?row=heroes&only=mando&focus=upper&turn=0.8` (and `&refine=0` for before).
+
+## Smooth bends and twists (`deform.py`)
+
+The rig has one joint per limb segment, so on its own the skinned body wrung its wrists thin when a hand turned over,
+caved its shoulders in when an arm rolled or went overhead, and pinched elbows and knees. `deform.py` adds the helper
+joints a game rig uses for that (forearm and upper-arm twist joints, and half-bend joints at the shoulder, elbow, hip
+and knee) and re-weights the body and every outfit piece onto them; armour twists as one piece rather than shearing.
+The game turns each helper from its joint every frame (`src/player/model/body.js` `bodyHelpers`), so no animation
+code changes. `body.py` runs it before it exports; to re-weight an exported body on its own:
+`python tools/blender/deform.py -- src/player/model/hero-body.glb`. Check it with the range-of-motion page:
+`npx vite --port 5181 &  node tools/shots/rom.mjs <out-dir>` (heroes held in the poses that bend a body hardest), and
+in motion with `node tools/shots/skin.mjs <out-dir> <hero>` after a build (`PROBE=1` prints how thin each joint gets).

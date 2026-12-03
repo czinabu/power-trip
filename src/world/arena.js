@@ -1,6 +1,7 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // Arena group and buildArena(), which dispatches to the arena builders.
 
+import { DRESS, dressKind } from './dress.js';
 import { OUTSKIRTS_STYLE } from '../data/outskirts.js';
 import * as THREE from 'three';
 import { renderer, scene, camera, hemi, sun } from '../engine/renderer.js';
@@ -333,6 +334,7 @@ export function buildArena(L){
   solidsChanged();   // (the collision queries' packed copy of the solids is read again: world/collision.js)
   buildNav();   // the enemy pathing grid follows the new layout (enemies/nav.js)
   // INK: cel-shade every static prop and merge them into a handful of draw calls (glows and hazards stay live)
+  if (T) DRESS.kind = dressKind(T.floor && T.floor.kind);   // stone or metal dressing (world/dress.js)
   if (T && !shared.auditBuild) shared.arenaBake = bakeArena(shared.arenaGroup, T.ink ?? 0.045);   // (the collision audit reads every prop as its own mesh: tools/collision-audit.js)
   player.grime = 0;   // a fresh field: the soot of the last fight comes off the hero (player/model/wear.js)
   for (const f of arenaBuilt) f();

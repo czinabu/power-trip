@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { registerProp, fadeTex, FADE_W } from './camblock.js';
 import { DETAIL } from '../data/depth.js';
+import { dressArena } from './dress.js';
 
 export const INK = 0x07060a;   // the model outline colour
 
@@ -267,6 +268,7 @@ export function inkify(mesh, width = 0.04){
    width: outline thickness in world units. far: a backdrop (outlines grow with distance, see inkHull). */
 export const ARENA_INK_GROW = 16;
 export function bakeArena(group, width = 0.045, far = false){
+  if (!far) dressArena(group);   // chamfered edges and the Blender-modelled dressing first (world/dress.js)
   group.updateMatrixWorld(true);
   const buckets = new Map();
   const baked = [];
@@ -350,7 +352,7 @@ export function bakeArena(group, width = 0.045, far = false){
 function detailOf(o, g){
   const n = g.attributes.position.count, a = new Float32Array(n * 2);
   let k = 0, foot = 0;
-  if (o.geometry.type === 'BoxGeometry' && !o.userData.noDetail){
+  if ((o.geometry.type === 'BoxGeometry' || o.geometry.userData.boxLike) && !o.userData.noDetail){
     g.computeBoundingBox();
     const b = g.boundingBox, h = b.max.y - b.min.y, w = Math.max(b.max.x - b.min.x, b.max.z - b.min.z);
     if (h >= DETAIL.minH && w >= DETAIL.panel * 0.6){ k = h >= DETAIL.litH && w >= DETAIL.panel * 1.5 ? (o.userData.windows ? 3 : 2) : 1; foot = b.min.y; }
@@ -364,7 +366,7 @@ function detailOf(o, g){
 const _es = new THREE.Vector3(), _ec = new THREE.Vector3(), _eh = new THREE.Vector3();
 function edgeOf(o, sg, g){
   const n = g.attributes.position.count, P = new Float32Array(n * 3), H = new Float32Array(n * 3);
-  if (sg.type === 'BoxGeometry' && !o.userData.noEdge){
+  if ((sg.type === 'BoxGeometry' || sg.userData.boxLike) && !o.userData.noEdge){
     if (!sg.boundingBox) sg.computeBoundingBox();
     o.getWorldScale(_es); _es.set(Math.abs(_es.x), Math.abs(_es.y), Math.abs(_es.z));
     sg.boundingBox.getCenter(_ec); sg.boundingBox.getSize(_eh).multiplyScalar(0.5).multiply(_es);

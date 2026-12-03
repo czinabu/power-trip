@@ -364,11 +364,15 @@ const OWL = [[0,0.03],[0.02,0.045],[0.07,0.03],[0.05,0.0],[0.028,-0.005],[0.012,
 // the frame on the outside of the left shoulder that a signet lies in (+z out of the shoulder), fitted to the arms worn
 function shoulderFace(R, k){
   const A = R.armL.side < 0 ? R.armL : R.armR, s = A.side, arms = k.parts.arms;
-  const at = arms === 'heavy' ? { p: [0.04*s, 0.045, 0], tilt: -0.36*s, out: 0.128, y: -0.01 }
+  // (on the new body Blender's pauldrons sit lower and further out than the code-built ones: the signet goes on their face)
+  const at = k.armoured ? (arms === 'heavy' ? { p: [0, -0.03, 0], tilt: -0.28*s, out: 0.14, y: -0.03, z: -0.016 }
+      : arms === 'bare' ? { p: [0, -0.06, 0], tilt: 0, out: 0.085, y: -0.04 }
+      : { p: [0, -0.03, 0], tilt: -0.28*s, out: 0.123, y: -0.03, z: -0.016 })
+    : arms === 'heavy' ? { p: [0.04*s, 0.045, 0], tilt: -0.36*s, out: 0.128, y: -0.01 }
     : arms === 'bare' ? { p: [0, -0.02, 0], tilt: 0, out: 0.074, y: -0.04 }
     : { p: [0.025*s, 0.035, 0], tilt: -0.32*s, out: 0.106, y: -0.015 };
   const pad = k.group(A.sh, at.p, [0, 0, at.tilt]);
-  return k.group(pad, [at.out * s, at.y, 0], [0, s * Math.PI/2, 0]);
+  return k.group(pad, [at.out * s, at.y, at.z || 0], [0, s * Math.PI/2, 0]);
 }
 function signet(R, k, shape){
   k.add(plate(shape, 0.006, 0.002), 'accent', shoulderFace(R, k), [0, 0, 0.004], [0, 0, 0], { outline: false, scale: 1.6 });
@@ -380,7 +384,10 @@ function jaigEyes(R, k){
   for (const sx of [-1, 1]) k.add(plate(mark, 0.006, 0.002), 'accent', helm, [0.018*sx, 0.25, 0.123], [-0.12, sx*0.32, 0], { outline: false, scale: [sx * 1.3, 1.3, 1] });
 }
 function vambrace(R, k, kind){
-  for (const A of [R.armL, R.armR]){
+  for (const Arm of [R.armL, R.armR]){
+    // (on the new body each piece goes on over Blender's thicker gauntlet: set out from the bone, a size up)
+    const A = k.armoured ? { side: Arm.side, el: k.group(Arm.el) } : Arm;
+    if (k.armoured) A.el.scale.set(1.3, 1, 1.3);
     const s = A.side, left = s < 0;
     if (kind === 'plated'){
       // three overlapping plates down the forearm's top, each a little bigger than the gauntlet plate under it
@@ -401,6 +408,12 @@ function vambrace(R, k, kind){
   }
 }
 function chestKit(R, k, kind){
+  // (on the new body the collar and the mantle go on over Blender's broader cuirass and pauldrons: a size out)
+  if (k.armoured && (kind === 'gorget' || kind === 'mantle')){
+    const g = k.group(R.chest, [0, 0, 0.012]);
+    if (kind === 'gorget') g.scale.set(1.12, 1, 1.32); else g.scale.set(1.3, 1, 1.28);
+    R = { ...R, chest: g };
+  }
   if (kind === 'gorget'){
     // a forged collar over the throat, standing proud of the suit's own, rivets at its front corners
     k.add(loft([{ y:0.33, w:0.28, d:0.235 }, { y:0.37, w:0.26, d:0.22 }, { y:0.415, w:0.205, d:0.18 }], SOFT), 'beskar', R.chest);

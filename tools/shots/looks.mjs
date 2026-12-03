@@ -52,6 +52,7 @@ async function frame(file, view, fov = +(process.env.FOV || 34), midy = +(proces
     const yw = window.__camYaw ?? p.faceYaw, fx = Math.sin(yw), fz = Math.cos(yw), d = 6.2;
     if (view === 'front') c.position.set(mid.x + fx * d - fz * d * 0.35, mid.y + d * 0.12, mid.z + fz * d + fx * d * 0.35);
     else if (view === 'back') c.position.set(mid.x - fx * d + fz * d * 0.3, mid.y + d * 0.2, mid.z - fz * d - fx * d * 0.3);
+    else if (view === 'left') c.position.set(mid.x + fz * d, mid.y + d * 0.06, mid.z - fx * d);   // (from his left)
     else c.position.set(mid.x - fz * d, mid.y + d * 0.06, mid.z + fx * d);
     c.lookAt(mid); c.fov = FOV; c.aspect = innerWidth / innerHeight; c.updateProjectionMatrix(); c.updateMatrixWorld();
     if (shoot) GAME.gfx.composer.render();
@@ -67,12 +68,13 @@ const HEAD = /hair|beard|hood|helm|visor|hgear|signet|marking/i;   // rows also 
 const SKIP = new Set(['hilt', 'emitter', 'pommel', 'wear', 'stock', 'finish', 'specialist']);
 const rows = CUSTOMIZE[hero].filter(r => r.kind === 'part' && !SKIP.has(r.id) && (!process.env.ROWS || process.env.ROWS.split(',').includes(r.id)));
 for (const r of rows) for (const o of r.options){
-  const picks = { [hero]: { [r.id]: o.id } };
+  const picks = { [hero]: { ...JSON.parse(process.env.EXTRA || '{}'), [r.id]: o.id } };   // EXTRA='{"shoulders":"heavy"}': other picks held the same
   await page.evaluate(picks => { try { localStorage.setItem('sw_look_kept', JSON.stringify(picks)); localStorage.setItem('sw_look', JSON.stringify(picks)); } catch(e){} GAME.restyle(); }, picks);
   for (const v of VIEWS){
     await page.evaluate(pos => { const p = GAME.player; p.group.position.set(...pos); p.vel.set(0, 0, 0); p.moveVel.set(0, 0, 0); GAME.G.yaw = 0; }, POS);
     for (let i = 0; i < 50; i++) await frame(null, v);
     await frame(path.join(out, `${hero}-${r.id}-${o.id}-${v}.jpg`), v);
+    if (process.env.PROBE && o.id !== 'none'){ console.log(await page.evaluate(src => (0, eval)(src), process.env.PROBE)); process.exit(0); }
     if (HEAD.test(r.id)) await frame(path.join(out, `${hero}-${r.id}-${o.id}-${v}-head.jpg`), v, 12, 2.05);
   }
 }

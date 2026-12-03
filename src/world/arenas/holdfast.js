@@ -7,6 +7,7 @@ import { V3 } from '../../utils.js';
 import { solids } from '../../state.js';
 import { spawnBarrel } from '../hazards.js';
 import { arenaKit, seeded } from './kit.js';
+import { skin } from '../dress.js';
 
 /* THE OLD HOLDFAST (half-size 30). A clearing in a cedar forest at misty dawn, and in it the ruin of a fort the clans
    built when they still held this world:
@@ -121,7 +122,7 @@ export function buildHoldfastArena(L){
     if (Math.hypot(x, z - 4) < 19 || !clear(x, z, 1.2)) continue;
     if (Math.abs(x) < 6 && z < -10) continue;   // the lane the hunters come up to the gate
     const r = 0.5 + R()*0.4, h = 17.5 + R()*5, top = h - 1.2, cr = 2.6 + R()*1.4;   // tall cedars: the canopy is out of anyone's reach
-    K.column(x, z, r, h, bark, { seg: 8, taper: 0.7 });
+    skin(K.column(x, z, r, h, bark, { seg: 8, taper: 0.7 }), 'set-trunk');
     const c = K.deco(new THREE.ConeGeometry(cr, 4.6, 8), R() < 0.5 ? leaf : leafL, x, top + 2.3, z);
     c.rotation.y = R() * 3;
     K.deco(new THREE.ConeGeometry(cr*0.75, 3.4, 8), leafL, x, top + 4.6, z);

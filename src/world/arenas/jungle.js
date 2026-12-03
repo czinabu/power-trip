@@ -8,6 +8,7 @@ import { spawnBarrel } from '../hazards.js';
 import { V3 } from '../../utils.js';
 import { arenaKit, seeded } from './kit.js';
 import { fieldKit } from './field.js';
+import { skin } from '../dress.js';
 
 /* THE JUNGLE FIREBASE (76 across, half 38), at night. The company's camp under giant trees, laid out for the prologue:
      · the FIREBASE in the south (z −18…−34): prefab huts, a sandbag line at z −18 with the middle open, and the
@@ -56,7 +57,7 @@ export function buildJungleArena(L){
 
   // ---- the JUNGLE: giant trunks with a root skirt, a canopy far overhead, buttress roots ----
   for (const [x, z, r, h] of TREES){
-    K.column(x, z, r, h, bark, { taper: 0.7, seg: 9 });
+    skin(K.column(x, z, r, h, bark, { taper: 0.7, seg: 9 }), 'set-trunk');
     solids.push({ x, z, r: r * 1.45, h: 0.45, climbable: true });   // the root skirt: a step up to the trunk
     K.deco(new THREE.CylinderGeometry(r * 1.2, r * 1.6, 0.45, 9), barkD, x, 0.22, z, 0, R() * 3, 0);
     for (let i = 0; i < 4; i++){   // buttress roots flaring out (inside the skirt's footprint, no higher than a step over it)
@@ -94,7 +95,7 @@ export function buildJungleArena(L){
   F.wall([-18, 7.6, 2.2, 2.0, 1], { body: stone, cap: stoneD }, { jag: true });   // the north wall, open on the east for the walk
   F.wall([-14, -3.6, 3, 1.5, 1], { body: stone, cap: moss }, { jag: true });
   for (const [x, z, h] of [[-19, -2.6, 4.6], [-8.6, -2.6, 3.0], [-19, 6.6, 3.6], [-8.6, 6.6, 5.2]]){
-    K.column(x, z, 0.6, h, stone, { taper: 0.95, seg: 8 });
+    skin(K.column(x, z, 0.6, h, stone, { taper: 0.95, seg: 8 }), 'set-pillar-broken');
     K.deco(new THREE.BoxGeometry(1.5, 0.35, 1.5), stoneD, x, h + 0.17, z);
     solids.push({ x, z, hx: 0.75, hz: 0.75, h: h + 0.35, box: true });   // the capital you stand on
   }

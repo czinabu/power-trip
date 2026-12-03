@@ -26,7 +26,9 @@ export const DRESS = { on: Q.get('dress') !== '0', kind: 'stone', count: 0 };
 const KIT = new Map();   // piece id -> [{ geo, tone }]
 
 // the dressing family of a world's floor (data/worlds.js floor.kind): decks are metal, everything else stone
-export const dressKind = (floorKind) => floorKind === 'deck' ? 'metal' : 'stone';
+// (and the industrial layouts, whatever their floor: Mustafar's forgeworks stand on basalt)
+const INDUSTRIAL = new Set(['foundry', 'forge', 'shipyard', 'hangar', 'chipworks', 'meltworks', 'ironroad', 'frigate', 'garrison']);
+export const dressKind = (floorKind, layout) => floorKind === 'deck' || INDUSTRIAL.has(layout) ? 'metal' : 'stone';
 
 /* ---------- materials: the host's colour, a value darker, a value lighter (bake turns each into its toon) ---------- */
 const MATS = new Map();
@@ -101,10 +103,19 @@ function dressBox(o, group, kind){
   const W = P.width * sx, H = P.height * sy, D = P.depth * sz, min = Math.min(W, H, D);
   if (min < 0.06) return;   // (a slat, a sliver of trim: left as it is)
   // the chamfer: a few centimetres, a little more on big blocks
-  // (only prop-sized blocks: a chamfer is invisible on a 40 m tower or a far wall, and each one quadruples its triangles)
+  // a free-standing stone wall (thin, long, about head height, on the floor): dressed stone blocks in courses
+  if (kind === 'stone' && !o.userData.noDress){
+    o.getWorldQuaternion(_q); _up.set(0, 1, 0).applyQuaternion(_q); o.getWorldPosition(_p);
+    const thin = Math.min(W, D), long = Math.max(W, D);
+    if (_up.y > 0.995 && _p.y - H / 2 < 0.35 && H >= 0.9 && H <= 3.2 && thin <= 1.2 && long >= 1.8 && long / H >= 1.15){
+      const r = long / H, id = r > 2.2 ? 'set-ashlar0' : r > 1.7 ? 'set-ashlar2' : 'set-ashlar1';
+      if (skin(o, id)) return;
+    }
+  }
+  // (only prop-sized blocks: a chamfer is invisible on a tower or a far wall, and each one quadruples its triangles)
   const b = Math.min(0.08, Math.max(0.015, min * 0.1));
   const host = o.material;
-  if (Math.max(W, H, D) <= 12) o.geometry = chamferedBox(P.width, P.height, P.depth, b / sx, b / sy, b / sz);
+  if (Math.max(W, H, D) <= 8) o.geometry = chamferedBox(P.width, P.height, P.depth, b / sx, b / sy, b / sz);
   // only upright props standing on the ground get the courses and the dressing
   o.getWorldQuaternion(_q); _up.set(0, 1, 0).applyQuaternion(_q);
   if (_up.y < 0.995) return;
@@ -179,10 +190,11 @@ function boundsOf(id){
 const _c0 = new THREE.Vector3(), _c1 = new THREE.Vector3(), _z0 = new THREE.Vector3(), _z1 = new THREE.Vector3();
 /* SKIN one of an arena's own props with a set piece: the piece is stretched to the prop's own bounds and takes its
    material (its dark and lit parts a value either side), so the layout (collision, cover, climbing, the solid the
-   builder pushed for it) is untouched and only the look changes. Returns the mesh; leaves it as it was without the kit */
+   builder pushed for it) is untouched and only the look changes. Returns the mesh, or null (and leaves it as it was)
+   without the kit, so a builder can keep its own trim for the plain look: if (!skin(m, id)) addTrim() */
 export function skin(mesh, id){
   const parts = DRESS.on && KIT.get(id);
-  if (!parts || !mesh || !mesh.geometry) return mesh;
+  if (!parts || !mesh || !mesh.geometry) return null;
   const src = boundsOf(id), g = mesh.geometry;
   g.computeBoundingBox();
   src.getCenter(_c0); src.getSize(_z0); g.boundingBox.getCenter(_c1); g.boundingBox.getSize(_z1);
@@ -207,6 +219,8 @@ export function skin(mesh, id){
   if (host.length) mesh.geometry = host.length > 1 ? mergeGeometries(host, false) : host[0];
   else mesh.visible = false;
   mesh.userData.dressed = true; mesh.userData.noDetail = true; mesh.userData.noEdge = true;
+  const st = DRESS.stats || (DRESS.stats = {});   // (triangles by piece, for the shot tools)
+  st[id] = (st[id] || 0) + parts.reduce((n, p) => n + p.geo.attributes.position.count / 3, 0);
   return mesh;
 }
 /* a set piece standing as scenery of its own: `size` its height (it keeps its own proportions), at (x, y, z) facing ry */
@@ -233,14 +247,16 @@ export function dressArena(group, kind = DRESS.kind){
     const m = o.material;
     if (!o.visible || !m || Array.isArray(m) || !(m.isMeshStandardMaterial || m.isMeshToonMaterial) || m.map || m.transparent) return;
     const t = o.geometry.type;
-    if (t === 'BoxGeometry' || t === 'CylinderGeometry') list.push(o);
+    if (t === 'BoxGeometry' || t === 'CylinderGeometry' || (t === 'DodecahedronGeometry' && !o.geometry.parameters.detail)) list.push(o);
   });
   const tri = g => (g.index ? g.index.count : g.attributes.position.count) / 3;
   for (const o of list){
     o.userData.dressed = true;
     const before = tri(o.geometry), n0 = group.children.length;
     const box = o.geometry.type === 'BoxGeometry';
-    if (box) dressBox(o, group, kind); else dressColumn(o, group, kind);
+    if (box) dressBox(o, group, kind);
+    else if (o.geometry.type === 'DodecahedronGeometry') skin(o, 'set-rock' + Math.floor(hash(o.position.x, o.position.y, o.position.z) * 3));   // a faceted boulder
+    else dressColumn(o, group, kind);
     const st = DRESS.stats || (DRESS.stats = {});
     st.chamfer = (st.chamfer || 0) + tri(o.geometry) - before;
     for (const f of group.children.slice(n0)) f.traverse(m => { if (m.isMesh){ const k = m.geometry.userData.boxLike ? 'slab' : (m.geometry.userData.kit || 'kit'); st[k] = (st[k] || 0) + tri(m.geometry); } });

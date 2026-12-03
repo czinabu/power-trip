@@ -339,7 +339,7 @@ function commandoHelmet(R, k){
    swings with the stride, the legs push it aside, and it settles when he stops. Its top hides under the belt. */
 function kama(R, k){
   const A0 = 0.62, A1 = Math.PI * 2 - 0.62;   // round from the front of one hip, behind, to the other: open over the codpiece
-  const RX = 0.22, RZ = 0.165, DROP = 0.6;
+  const RX = k.armoured ? 0.265 : 0.22, RZ = k.armoured ? 0.205 : 0.165, DROP = 0.6;   // (round the new body's belt and plates: model/index.js)
   k.cloth('cloth', R.hips, { W: 11, H: 6, thick: 0.012, outline: true, capsules: k.bodyCapsules(), slack: 0.55,
     rest: (u, v) => {
       const a = A0 + (u + 1) / 2 * (A1 - A0), flare = 1 + v * 0.38;

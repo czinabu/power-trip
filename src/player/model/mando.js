@@ -78,6 +78,8 @@ export const MANDO_PARTS = {
       for (const sx of [-1, 1]) k.add(block(0.006, 0.17, 0.006, 0.2), 'suit', R.chest, [0.205*sx, 0.2, 0.118], [0, 0, 0.25*sx], { outline: false });
       // GEAR THAT MOVES: two pouches and a cable coil on the belt, each on a pivot that bounces and lags with the stride
       // (model/life.js gearSway)
+      // (kept when the new body's Blender outfit stands in for the rest of the torso: tools/blender/outfits.py)
+      k.keep(() => {
       const gear = (x, z, ry) => { const g = k.group(R.hips, [x, 0.08, z], [0, ry, 0]); g.userData.rest = g.rotation.clone(); (R.hips.userData.gear || (R.hips.userData.gear = [])).push(g); return g; };
       for (const sx of [-1, 1]){
         const p = gear(0.17*sx, 0.11, 0.35*sx);
@@ -92,6 +94,7 @@ export const MANDO_PARTS = {
         { t:0.0, w:0.03, d:0.03, x:0.15*sx, z:-0.16 }, { t:0.1, w:0.03, d:0.03, x:0.16*sx, z:-0.2 },
         { t:0.22, w:0.03, d:0.03, x:0.15*sx, z:-0.24 }, { t:0.32, w:0.03, d:0.03, x:0.13*sx, z:-0.27 },
       ], { bones: [R.hips, R.torso, R.chest], at: [DIM.torsoY, DIM.torsoY + DIM.chestY], blend: 0.07, profile: ngon(6), dir: 1 });
+      });
     },
   },
 

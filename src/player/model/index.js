@@ -114,12 +114,18 @@ function dress(R, S, hero, PARTS, player){
       return C;
     },
     // collision capsules for cloth: both legs, plus the pelvis-to-chest core
+    // (over the new body's Blender armour the capsules swell by the plates' depth, so the cloth drapes over the plate)
     bodyCapsules(extra = []){
-      const legs = [R.legL, R.legR].flatMap(L => [[L.hip, L.knee, 0.1], [L.knee, L.ank, 0.08]]);
-      return [...legs, [R.hips, R.chest, 0.15], ...extra];
+      const pad = k.armoured ? 0.035 : 0;
+      const legs = [R.legL, R.legR].flatMap(L => [[L.hip, L.knee, 0.1 + pad], [L.knee, L.ank, 0.08 + pad]]);
+      return [...legs, [R.hips, R.chest, 0.15 + pad], ...extra];
     },
+    // the new body is wearing Blender's armour (set below, before the slots are built)
+    armoured: false,
     // the new body's own hands stand in for the code-built ones (jedi.js hand): the body is drawn, hands and all
     bodyHands: BODY.on && BODY.data.fingers ? () => { needsBody = true; } : null,
+    // pieces a slot keeps even where Blender's outfit stands in for it (the Mando's swinging belt gear, his jetpack hoses)
+    keep(fn){ const was = skipSlot; skipSlot = false; try { fn(); } finally { skipSlot = was; } },
     seam(geo, color, parent, p, r){ if (!hero.seams || skipping(parent)) return null; const m = S.seam(geo, color, parent, p, r); parts.push(m); return m; },
   };
   let needsBody = false;
@@ -128,7 +134,8 @@ function dress(R, S, hero, PARTS, player){
   const heroName = PARTS === JEDI_PARTS ? 'jedi' : PARTS === MANDO_PARTS ? 'mando' : 'trooper';
   // (a piece made for one slot goes on only with the variants it names; a variant with none stays code-built)
   const newGear = BODY.on ? BODY.data.gear.filter(g => g.hero === heroName && (!g.slot || g.variants.includes(hero.parts[g.slot]))) : [];
-  const oldGear = newGear.some(g => !g.slot);   // (untagged armour stands in for every body slot)
+  const oldGear = newGear.some(g => !g.slot);
+  k.armoured = newGear.length > 0;   // (untagged armour stands in for every body slot)
   const ends = new Set([R.armL.wr, R.armR.wr, R.legL.ank, R.legR.ank]);
   let skipSlot = false;
   function skipping(parent){

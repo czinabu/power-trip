@@ -123,15 +123,13 @@ export const MANDO_PARTS = {
     // the pack. (The pack's front face sits at chest z ≈ -0.26, the back plate at ≈ -0.14.)
     // half cape off the left shoulder (Boba): a strip shows beside the left tank, the ragged hem below the pack
     half(R, k){
-      R.cape.position.set(-0.2, 0.36, -0.2); R.cape.rotation.set(0, 0, 0);
-      k.add(plate([[-0.18,0.0],[0.13,0.0],[0.15,-0.74],[-0.2,-0.74]], 0.012, 0.004), 'cloth', R.cape, [0, 0, 0], [0, 0, 0], { outline: false });
-      capeHem(R, k, { top: [-0.2, 0.15], bottom: [-0.22, 0.12], drop: [-0.4, -0.24], dip: 0.04 });
+      R.cape.position.set(-0.2, 0.36, k.armoured ? -0.192 : -0.2); R.cape.rotation.set(0, 0, 0);
+      capeCloth(R, k, { top: [-0.18, 0.13], bottom: [-0.24, 0.12], drop: [-1.14, -0.98], dip: 0.04 });
     },
     // full cape across both shoulders, down to the knees below the pack
     full(R, k){
-      R.cape.position.set(0, 0.36, -0.2); R.cape.rotation.set(0, 0, 0);
-      k.add(plate([[-0.26,0.0],[0.26,0.0],[0.29,-0.74],[-0.29,-0.74]], 0.012, 0.004), 'cloth', R.cape, [0, 0, 0], [0, 0, 0], { outline: false });
-      capeHem(R, k, { top: [-0.29, 0.29], bottom: [-0.33, 0.33], drop: [-0.5, -0.5], dip: 0.06 });
+      R.cape.position.set(0, 0.36, k.armoured ? -0.192 : -0.2); R.cape.rotation.set(0, 0, 0);
+      capeCloth(R, k, { top: [-0.26, 0.26], bottom: [-0.33, 0.33], drop: [-1.24, -1.24], dip: 0.06 });
     },
     none(){},
   },
@@ -279,17 +277,20 @@ function fuelGauge(jet, x, z, y0, dy, [w, h, d]){
   return segs;
 }
 
-/* the cape below the pack is real cloth (cloth.js), pinned along the bottom of the top panel: it trails, flutters
-   and swings on a turn by itself, and the legs and hips push it aside. top/bottom = [left x, right x],
-   drop = how far each side hangs, dip = extra length at the middle */
-function capeHem(R, k, { top, bottom, drop, dip }){
+/* the cape is real cloth (cloth.js) from the shoulders down, pinned along its top in the gap between the back plate
+   and the pack. It hangs, trails, flutters and swings on a turn by itself, and the legs and hips push it aside. Its
+   leash is short near the top (slack), so the part behind the pack keeps to the gap and never swings through it, while
+   the hem below the pack swings free. top/bottom = [left x, right x] at the shoulders and the hem, drop = how far each
+   side hangs, dip = extra length at the middle */
+function capeCloth(R, k, { top, bottom, drop, dip }){
   const lerp = (a, b, t) => a + (b - a) * t;
   R.cape.userData.hem = k.group(R.cape, [0, -0.74, 0]);   // marks the cape as worn under the pack (animation.js)
-  k.cloth('cloth', R.cape, { W: 6, H: 7, thick: 0.012, outline: false, capsules: k.bodyCapsules(), slack: 0.8,
+  k.cloth('cloth', R.cape, { W: 7, H: 13, thick: 0.012, outline: false, capsules: k.bodyCapsules(), slack: 0.32,
     rest: (u, v) => {
       const t = (u + 1) / 2;
+      // soft folds running down it, deepening and widening toward the hem, so it reads as hanging cloth
       return [lerp(lerp(top[0], top[1], t), lerp(bottom[0], bottom[1], t), v),
-        -0.73 + v * (lerp(drop[0], drop[1], t) - dip * (1 - Math.abs(u))), 0];
+        v * (lerp(drop[0], drop[1], t) - dip * (1 - Math.abs(u))), -0.035 * (0.3 + v) * (1 + Math.cos(u * Math.PI * 3)) - 0.01 * v];
     } });
 }
 

@@ -299,13 +299,13 @@ function outerRobe(R, k, hooded){
     // hood down: a rolled collar round the neck that widens into a yoke over the shoulders (rounding off the sleeve
     // tops), falling lower at the back where the hood lies
     const cr = (t, w, d, z, open, fold, wall) => ({ y: t, w: w * P, d: d * P, z, p: hoodRing(open, fold, wall) });
-    k.add(warpGeo(loft([
+    if (!k.armoured) k.add(warpGeo(loft([
       cr(0.35, 0.66, 0.44, -0.03, 0.42, 0.04, 0.97),   // a yoke that rounds over the shoulders, not a square edge
       cr(0.39, 0.62, 0.41, -0.03, 0.42, 0.04, 0.9),
       cr(0.43, 0.54, 0.37, -0.035,0.45, 0.035,0.88),
       cr(0.465,0.38, 0.32, -0.04, 0.5,  0.02, 0.85),
       cr(0.5,  0.28, 0.27, -0.045,0.58, 0.01, 0.82),
-    ], hoodRing(0.5), { capTop: false, capBottom: false }), cowlDrape({ neck: 0.5, len: 0.15, zc: -0.03, back: 0.1, front: 0.03, side: 0.07, width: 0.33 })), 'robe', R.chest);
+    ], hoodRing(0.5), { capTop: false, capBottom: false }), cowlDrape({ neck: 0.5, len: 0.15, zc: -0.03, back: 0.1, front: 0.03, side: 0.07, width: 0.33 })), 'robe', R.chest);   // (over the Blender robe its own shoulders and neck do this)
     // the hood itself, emptied and lying flat in folds between the shoulder blades, its point hanging lowest
     k.add(loft([
       { y: 0.08, w: 0.05, d: 0.03, z: -0.235 },

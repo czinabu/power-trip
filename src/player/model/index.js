@@ -136,6 +136,8 @@ function dress(R, S, hero, PARTS, player){
   const newGear = BODY.on ? BODY.data.gear.filter(g => g.hero === heroName && (!g.slot || g.variants.includes(hero.parts[g.slot]))) : [];
   const oldGear = newGear.some(g => !g.slot);
   k.armoured = newGear.length > 0;   // (untagged armour stands in for every body slot)
+  // (the new body is slimmer front to back than the old: the back mount, for the pack and what hangs there, sits closer)
+  if (k.armoured) R.back.position.z = -0.07;
   const ends = new Set([R.armL.wr, R.armR.wr, R.legL.ank, R.legR.ank]);
   let skipSlot = false;
   function skipping(parent){

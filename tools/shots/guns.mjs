@@ -15,7 +15,7 @@ const PH = (process.argv[5] || 'idle,aim').split(',');
 const VIEWS = (process.env.VIEWS || 'front,side').split(',');
 mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-const page = await browser.newPage({ viewport: { width: 420, height: 560 } });
+const page = await browser.newPage({ viewport: { width: +(process.env.VW || 420), height: +(process.env.VH || 560) } });
 await page.addInitScript((look) => {
   const real = performance.now.bind(performance), rRAF = window.requestAnimationFrame.bind(window);
   let frozen = null, queue = [];

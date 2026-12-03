@@ -51,10 +51,14 @@ def cut(name, keep, snap=None, lift=0.01, thick=0.012, bevel=0.003, smooth=2, re
         for v in rim: v.co = B(snap(TH(v.co)))
     # a little smoothing over the whole patch: armour is pressed plate, not skin with every muscle
     for _ in range(relax): bmesh.ops.smooth_vert(bm, verts=[v for v in bm.verts if not v.is_boundary], factor=0.4, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+    # (snapping can pile rim points onto each other: merge them, or the thickness spikes out of the folds they leave)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.002)
+    bmesh.ops.dissolve_degenerate(bm, dist=0.001, edges=bm.edges)
     bm.normal_update()
-    for v in bm.verts: v.co += v.normal * lift
+    for v in bm.verts: v.co += v.normal * (lift(TH(v.co)) if callable(lift) else lift)   # (a lift can vary over the piece)
     bm.to_mesh(ob.data); bm.free()
-    sol = ob.modifiers.new('sol', 'SOLIDIFY'); sol.thickness = thick; sol.offset = 1; sol.use_rim = True; sol.use_even_offset = True
+    sol = ob.modifiers.new('sol', 'SOLIDIFY'); sol.thickness = thick; sol.offset = 1; sol.use_rim = True; sol.use_even_offset = False
+    sol.thickness_clamp = 1.0   # (even offset spikes out where the patch folds sharply: clamp it to the edges' length)
     bpy.context.view_layer.objects.active = ob; bpy.ops.object.modifier_apply(modifier='sol')
     if bevel:
         bv = ob.modifiers.new('bev', 'BEVEL'); bv.width = bevel; bv.segments = 2; bv.limit_method = 'ANGLE'; bv.angle_limit = math.radians(50)
@@ -120,6 +124,17 @@ def band(name, a, b, out, bones, t0, t1, ang=None, **kw):
         return p + ax * (tt - t) * L
     return cut(name, keep, snap, **kw)
 
+def crop(name, bones, rules, **kw):
+    """a piece cut square from the surface: the faces on `bones` inside every rule (axis, '>' or '<', value), each edge
+       snapped onto the rule it lies nearest, so a crop over a rounded shoulder has a clean rim all round, not one
+       that follows the body's quads or the seam between two joints' weights"""
+    ax = {'x': 0, 'y': 1, 'z': 2}; pick = on(*bones)
+    inside_ = lambda p: all((p[ax[a]] > v) if op == '>' else (p[ax[a]] < v) for a, op, v in rules)
+    def snap(p):
+        a, op, v = min(rules, key=lambda r: abs(p[ax[r[0]]] - r[2]))
+        q = p.copy(); q[ax[a]] = v; return q
+    return cut(name, lambda i, p: pick(i) and inside_(p), snap, **kw)
+
 GEAR = []
 def add(o):
     if o: GEAR.append(o)
@@ -153,13 +168,13 @@ def trooper():
     for k, x in enumerate((-0.11, -0.05, 0.05, 0.11)):
         add(box(f'trooper__grey__ammo{k}__torso-arc', (x, 1.83, 0.19), (0.045, 0.055, 0.03), 'chest', 0.005))
     for tag, lo in (('arms-arc', 1.6), ('arms-captain', 1.68)):
-        add(cut(f'trooper__mark__pauldron__{tag}', lambda i, p, lo=lo: _top[i] in ('armL.sh', 'chest') and p.x < -0.2 and p.y > lo and abs(p.z) < 0.2,
-                lambda p, lo=lo: Vector((p.x, max(p.y, lo), p.z)), lift=0.035, thick=0.012))
+        add(crop(f'trooper__mark__pauldron__{tag}', ('armL.sh', 'chest'), [('x', '<', -0.2), ('y', '>', lo), ('z', '>', -0.2), ('z', '<', 0.2)],
+                 lift=0.035, thick=0.012, smooth=3, relax=2))
     for s, x in SIDES:
         a, e, w = f'sh{s}', f'el{s}', f'wr{s}'
         # the shoulder bell: the cap over the deltoid, its rim flaring a little at the bottom
-        add(cut(f'trooper__plate__bell{s}__{A}', lambda i, p, s=s, x=x: _top[i] == f'arm{s}.sh' and p.x * x > 0.22 and p.y > 1.72 and abs(p.z) < 0.16,
-                lambda p: Vector((p.x, max(p.y, 1.72), p.z)), lift=0.016, thick=0.016, smooth=4, relax=3))
+        add(crop(f'trooper__plate__bell{s}__{A}', (f'arm{s}.sh', 'chest'), [('x', '>' if x > 0 else '<', 0.22 * x), ('y', '>', 1.72), ('z', '>', -0.16), ('z', '<', 0.16)],
+                 lift=0.016, thick=0.016, smooth=4, relax=3))
         # the bicep plate and the forearm gauntlet, each a ring round the limb
         add(band(f'trooper__plate__bicep{s}__{A}', a, e, x, (f'arm{s}.sh',), 0.42, 0.82, lift=0.01, thick=0.012))
         add(band(f'trooper__plate__fore{s}__{A}', e, w, x, (f'arm{s}.el',), 0.18, 0.88, lift=0.01, thick=0.013))
@@ -207,10 +222,10 @@ def mando():
     for s, x in SIDES:
         a, e, w = f'sh{s}', f'el{s}', f'wr{s}'
         # the pauldron (the right one in the accent colour), and the heavy pair: a broad cap with a lame under it
-        add(cut(f'mando__{"accent" if x > 0 else "beskar"}__pauldron{s}__arms-pauldrons', lambda i, p, s=s, x=x: _top[i] == f'arm{s}.sh' and p.x * x > 0.22 and p.y > 1.74 and abs(p.z) < 0.15,
-                lambda p: Vector((p.x, max(p.y, 1.74), p.z)), lift=0.026, thick=0.018, smooth=4, relax=3))
-        add(cut(f'mando__accent__cap{s}__arms-heavy', lambda i, p, s=s, x=x: _top[i] in (f'arm{s}.sh', 'chest') and p.x * x > 0.2 and p.y > 1.76 and abs(p.z) < 0.17,
-                lambda p: Vector((p.x, max(p.y, 1.76), p.z)), lift=0.04, thick=0.02, smooth=4, relax=3))
+        add(crop(f'mando__{"accent" if x > 0 else "beskar"}__pauldron{s}__arms-pauldrons', (f'arm{s}.sh', 'chest'), [('x', '>' if x > 0 else '<', 0.22 * x), ('y', '>', 1.74), ('z', '>', -0.15), ('z', '<', 0.15)],
+                 lift=0.026, thick=0.018, smooth=4, relax=3))
+        add(crop(f'mando__accent__cap{s}__arms-heavy', (f'arm{s}.sh', 'chest'), [('x', '>' if x > 0 else '<', 0.2 * x), ('y', '>', 1.76), ('z', '>', -0.17), ('z', '<', 0.17)],
+                 lift=0.04, thick=0.02, smooth=4, relax=3))
         add(band(f'mando__beskar__lame{s}__arms-heavy', a, e, x, (f'arm{s}.sh',), 0.2, 0.36, ang=(-1.6, 2.2), lift=0.028, thick=0.014))
         # the gauntlet: a beskar sleeve over the forearm, for every arm
         for tag in ('arms-pauldrons', 'arms-heavy', 'arms-bare'):
@@ -266,14 +281,19 @@ def jedi():
     # THE OUTER ROBE (the customizer's): its body over the tunic, open down the front, and roomy sleeves to the wrist,
     # a size out from everything under them (its skirts, collar and hood stay code-built: the skirts are real cloth)
     R_ = 'robe-outer'
-    add(cut(f'jedi__robe__robe__{R_}', lambda i, p: (_top[i] in ('chest', 'torso') or _top[i] in ('armR.sh', 'armL.sh') and p.y > 1.7) and 1.1 <= p.y <= 1.95 and not (p.z > 0 and abs(p.x) < 0.12),
-            lambda p: Vector((math.copysign(0.12, p.x), p.y, p.z)) if p.z > 0.05 and abs(p.x) < 0.16 else (Vector((p.x, 1.95, p.z)) if p.y > 1.9 and abs(p.x) < 0.14 else p),
-            lift=0.05, thick=0.012, relax=3))
+    # open down the front in a long V that widens toward the hem, so the tunic, tabards and belt show between its edges
+    gap = lambda y: 0.11 + max(0, 1.9 - y) * 0.12
+    opened = lambda p: p.z > 0 and abs(p.x) < gap(p.y)
+    add(cut(f'jedi__robe__robe__{R_}', lambda i, p: (_top[i] in ('chest', 'torso') or _top[i] in ('armR.sh', 'armL.sh') and p.y > 1.7) and 1.1 <= p.y <= 1.95 and not opened(p),
+            lambda p: Vector((math.copysign(gap(p.y), p.x), p.y, p.z)) if p.z > 0.04 and abs(p.x) < gap(p.y) + 0.06 else (Vector((p.x, 1.95, p.z)) if p.y > 1.9 and abs(p.x) < 0.14 else p),
+            lift=0.05, thick=0.012, relax=3, smooth=3, bevel=0))
     for s, x in SIDES:
         e, w = f'el{s}', f'wr{s}'
         fr = bone_frame(e, w, x); L = (G[w] - G[e]).length
-        add(cut(f'jedi__robe__rsleeve{s}__{R_}', lambda i, p, s=s, fr=fr: _top[i] == f'arm{s}.sh' or (_top[i] == f'arm{s}.el' and ring_coords(p, fr)[0] <= 0.85),
-                lambda p, fr=fr, L=L: p if p.y > 1.4 else p + fr[2] * (0.85 - ring_coords(p, fr)[0]) * L, lift=0.055, thick=0.012, relax=3))
+        # the sleeve: roomy from the shoulder, belling out wide over the forearm to a deep cuff at the wrist
+        bell = lambda p, fr=fr: 0.05 + 0.1 * max(0.0, min(1.0, (ring_coords(p, fr)[0] - 0.1) / 0.8)) if p.y < 1.56 else 0.05
+        add(cut(f'jedi__robe__rsleeve{s}__{R_}', lambda i, p, s=s, fr=fr: _top[i] == f'arm{s}.sh' or (_top[i] == f'arm{s}.el' and ring_coords(p, fr)[0] <= 0.9),
+                lambda p, fr=fr, L=L: p if p.y > 1.4 else p + fr[2] * (0.9 - ring_coords(p, fr)[0]) * L, lift=bell, thick=0.012, relax=3))
 
 if 'trooper' in OUTFITS: trooper()
 if 'mando' in OUTFITS: mando()

@@ -339,10 +339,12 @@ function commandoHelmet(R, k){
    swings with the stride, the legs push it aside, and it settles when he stops. Its top hides under the belt. */
 function kama(R, k){
   const A0 = 0.62, A1 = Math.PI * 2 - 0.62;   // round from the front of one hip, behind, to the other: open over the codpiece
-  const RX = k.armoured ? 0.265 : 0.22, RZ = k.armoured ? 0.205 : 0.165, DROP = 0.6;   // (round the new body's belt and plates: model/index.js)
-  k.cloth('cloth', R.hips, { W: 11, H: 6, thick: 0.012, outline: true, capsules: k.bodyCapsules(), slack: 0.55,
+  // (on the new body: snug round the belt at the top, flaring over the thigh plates below it: model/index.js)
+  const RX = k.armoured ? 0.235 : 0.22, RZ = k.armoured ? 0.185 : 0.165, DROP = 0.6, FLARE = k.armoured ? 0.42 : 0.38;
+  k.cloth('cloth', R.hips, { W: 13, H: 7, thick: 0.012, outline: true, capsules: k.bodyCapsules(), slack: 0.55,
     rest: (u, v) => {
-      const a = A0 + (u + 1) / 2 * (A1 - A0), flare = 1 + v * 0.38;
+      // soft folds round it, deepening toward the hem, so it hangs as cloth rather than a cone
+      const a = A0 + (u + 1) / 2 * (A1 - A0), flare = (1 + v * FLARE) * (1 + 0.11 * v * Math.sin(a * 6));
       return [Math.sin(a) * RX * flare, 0.1 - v * DROP, Math.cos(a) * RZ * flare];
     } });
 }

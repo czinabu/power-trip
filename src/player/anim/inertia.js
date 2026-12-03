@@ -13,6 +13,8 @@
 
 import * as THREE from 'three';
 import { G, player, isGunner } from '../../state.js';
+import { saberPose } from './saber.js';
+import { armCost } from './ik.js';
 
 export const INERTIA = {
   time: 0.16,        // s for a joint to close on its new pose after a change of move
@@ -21,7 +23,9 @@ export const INERTIA = {
   min: 0.07,         // rad: a joint that jumped less than this at a change of move is left alone (the pose already blends it)
   minPos: 0.025,     // m: the same for the body's own shift (hips, the flip pivot)
   teleport: 0.75,    // rad in one frame with no change of move: still a snap, blended the same way
-  most: 2.5,         // rad: further than this is a turn right round, not a pose change: it snaps as before
+  most: 2.5,         // rad: further than this is a turn right round, not a pose change: it snaps as before…
+  mostArm: 3.2,      // …except an arm joint, which never turns right round in a frame for real: a shoulder, elbow or wrist that
+                     // does (an arm straightening as a hand lets go of the hilt, its elbow coming down the other side) is blended
   mostPos: 0.6,      // m
 };
 
@@ -36,8 +40,9 @@ function jointsOf(R, vis){
   return J.filter(Boolean);
 }
 function build(R, vis){
+  const arms = new Set([R.armL, R.armR].filter(Boolean).flatMap(a => [a.sh, a.el, a.wr]));
   return { rig: R, key: '', dt: 0, tracks: jointsOf(R, vis).map(node => ({
-    node, pos: node === vis || node === R.hips,
+    node, pos: node === vis || node === R.hips, arm: arms.has(node), most: arms.has(node) ? INERTIA.mostArm : INERTIA.most,
     raw: new THREE.Euler(), rawP: new THREE.Vector3(), has: false,          // the pose's own values, handed back next frame
     out: new THREE.Quaternion(), outP: new THREE.Vector3(),                  // what was shown
     prev: new THREE.Quaternion(), prevP: new THREE.Vector3(), seen: 0,       // ...and the frame before (to carry its motion on)
@@ -114,6 +119,11 @@ export function inertiaApply(dt){
   const key = moveKey(), changed = S.key !== '' && key !== S.key;
   const T = changed ? blendTime(S.key, key) : INERTIA.time, wNew = 4.75 / T;   // (the close is within 5% by T)
   const ratio = S.dt > 0 ? Math.min(2, dt / S.dt) : 0;
+  /* ARMS ON A LIGHTSABER: the saber pose (anim/saber.js) solved them this frame by IK, clear of the body. A blend laid
+     over that joint by joint can swing the arm straight through the chest to get where it is going, so each arm's blend
+     is laid on only as far as it keeps the arm out of the body (keepArmsClear, below). */
+  const ownArms = saberPose.armsRig === S.rig;
+  saberPose.armsRig = null;
   for (const t of S.tracks){
     const n = t.node;
     t.raw.copy(n.rotation); _q.copy(n.quaternion);   // the pose's own
@@ -128,10 +138,10 @@ export function inertiaApply(dt){
       _q3.copy(_q).invert(); _q2.multiply(_q3);                             // the offset: carried-on pose × pose⁻¹
       if (_q2.w < 0){ _q2.x = -_q2.x; _q2.y = -_q2.y; _q2.z = -_q2.z; _q2.w = -_q2.w; }
       const ang = 2 * Math.acos(Math.min(1, _q2.w));
-      if (ang > INERTIA.min && ang < INERTIA.most){
+      if (ang > INERTIA.min && ang < t.most){
         const s = Math.sqrt(Math.max(1e-12, 1 - _q2.w * _q2.w));
         t.axis.set(_q2.x / s, _q2.y / s, _q2.z / s); t.ang = ang; t.vel = 0; t.w = wNew;
-      } else if (ang >= INERTIA.most){ t.ang = t.vel = 0; }
+      } else if (ang >= t.most){ t.ang = t.vel = 0; }
       if (t.pos){
         _v.copy(t.outP).sub(t.prevP).multiplyScalar(ratio).add(t.outP).sub(t.rawP);
         const d = _v.length();
@@ -145,7 +155,7 @@ export function inertiaApply(dt){
     if (t.ang > 1e-4){
       [t.ang, t.vel] = closeOn(t.ang, t.vel, t.w, dt);
       if (t.ang < 1e-4) t.ang = t.vel = 0;
-      else { n.quaternion.premultiply(_q2.setFromAxisAngle(t.axis, t.ang)); }
+      else if (!(ownArms && t.arm)) n.quaternion.premultiply(_q2.setFromAxisAngle(t.axis, t.ang));
     }
     if (t.pos && t.off.lengthSq() > 1e-8){
       const e = Math.exp(-t.wp * dt);
@@ -158,5 +168,39 @@ export function inertiaApply(dt){
     t.out.copy(n.quaternion); if (t.pos) t.outP.copy(n.position);
     t.has = true; t.seen = Math.min(2, t.seen + 1);
   }
+  if (ownArms) keepArmsClear(S);
   S.key = key; S.dt = dt;
+}
+
+/* KEEP THE ARMS CLEAR — a saber arm's blend (shoulder, elbow and wrist together) is laid on as far as it can go without
+   sinking the arm into the trunk or the head any deeper than the pose's own arm does (anim/ik.js armCost, chest space),
+   and what can't be laid on is dropped, so the arm closes on the pose by a way round the body instead of through it. */
+const _sq = new THREE.Quaternion(), _eq = new THREE.Quaternion(), _E = new THREE.Vector3(), _W = new THREE.Vector3();
+const _tq = new THREE.Quaternion();
+function armAt(A, f, tSh, tEl){
+  _sq.copy(A.sh.quaternion); if (tSh.ang > 1e-4) _sq.premultiply(_tq.setFromAxisAngle(tSh.axis, tSh.ang * f));
+  _eq.copy(A.el.quaternion); if (tEl.ang > 1e-4) _eq.premultiply(_tq.setFromAxisAngle(tEl.axis, tEl.ang * f));
+  _E.copy(A.el.position).applyQuaternion(_sq).add(A.sh.position);
+  _W.copy(A.wr.position).applyQuaternion(_eq).applyQuaternion(_sq).add(_E);
+  return armCost(A.sh.position, _E, _W);
+}
+function keepArmsClear(S){
+  const R = S.rig;
+  for (const A of [R.armL, R.armR]){
+    if (!A) continue;
+    const T = S.tracks, tSh = T.find(t => t.node === A.sh), tEl = T.find(t => t.node === A.el), tWr = T.find(t => t.node === A.wr);
+    if (!tSh || !tEl || !tWr || (tSh.ang < 1e-4 && tEl.ang < 1e-4 && tWr.ang < 1e-4)) continue;
+    let f = 1;
+    const ok = armAt(A, 0, tSh, tEl) + 0.002;
+    if (armAt(A, 1, tSh, tEl) > ok){
+      let lo = 0, hi = 1;
+      for (let i = 0; i < 6; i++){ const m = (lo + hi) / 2; if (armAt(A, m, tSh, tEl) <= ok) lo = m; else hi = m; }
+      f = lo;
+    }
+    for (const t of [tSh, tEl, tWr]){
+      t.ang *= f; t.vel *= f;
+      if (t.ang > 1e-4) t.node.quaternion.premultiply(_q2.setFromAxisAngle(t.axis, t.ang));
+      t.out.copy(t.node.quaternion);
+    }
+  }
 }

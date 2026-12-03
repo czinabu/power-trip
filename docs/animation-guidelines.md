@@ -117,6 +117,31 @@ Reverse-grip rules (Shien always; Niman when the grip preference is reverse):
   except the catches and a shot's recoil (left out of the move key there). The blade's sweep for hits runs on the pose's
   own joints, before the blend, so timing is the pose code's.
 - A new state that changes the hero's pose belongs in `moveKey` in that file.
+- **A lightsaber arm** (one the saber pose solved this frame, `applySaberPose`) is blended only as far as the blend keeps
+  it out of the body (`keepArmsClear`): joint by joint, a blend could swing the arm straight through the chest to get
+  where it was going. An arm joint that turns right round in a frame is blended too (`mostArm`). The wrist turns at most
+  `WRIST_RATE` a second (`ik.js holdAim`), the hilt rolling in the fingers for the rest, so the blade still points where
+  the pose asks.
+
+## Arms and blades on the Blender body
+
+The body the arms keep clear of is measured off the Blender body: the trunk (`TORSO` in `anim/ik.js`, let out or taken
+in for the lean / standard / broad build by `BODY_FIT`, set from `model/index.js`) and the head (`HEAD`). Every saber
+pose (guards, cuts, catches, moving or standing, every mode and the customizer stand) goes through `applySaberPose`:
+
+- **Room for the arms** (`roomFor` in `anim/saber.js`): before an arm is solved, `reachCost` asks whether any elbow
+  can reach the fist (and, two-handed, the pommel) without the arm or the fist sinking into the trunk or the head. If
+  none can, the hilt is brought out the least way that clears (forward, out to its own side, or up and forward, at most
+  `ROOM.most`; Jar'Kai's off hilt `ROOM.offMost`), eased in and out. A two-handed hilt carried where the off arm can't
+  follow even then (a follow-through far past the weapon hip, a chamber behind the weapon shoulder) is let go by the
+  off hand for those frames and taken again on the way back (`saberPose.reach`); the staff never lets go.
+- The off arm's elbow eases from its free pole to the two-handed one with the grip (it used to flip half way).
+- A cut's wind-up leaves from rest (`windOut`): the old ease left at three times the wind-up's average speed on its
+  first frame.
+- To measure it: `npm run build && node tools/shots/swing-check.mjs [builds] [form[:grip],…] [moves]` plays every
+  form's cuts, standing (`string`, `right`, `left`, `low`, `stab`, `spin`, `guard`) and on the move (`run`, `strafeR`, `strafeL`, `back`,
+  `sprint`), on each build, and prints how deep any blade or forearm sinks into the skinned body and every joint that
+  snaps (`JSON=<file>` keeps it, `SHOTS=<dir>` films it, `DIST=<an index.html>` checks another build).
 - **The body's helper joints** (`tools/blender/deform.py`, driven by `bodyHelpers` in `src/player/model/body.js`): the
   Blender body is weighted onto forearm and upper-arm twist joints and half-bend joints at the shoulder, elbow, hip and
   knee, each turned from its own joint every frame. A pose only ever sets the rig's joints; a wrist turned right over or

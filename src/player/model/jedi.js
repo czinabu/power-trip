@@ -339,8 +339,11 @@ function robeLow(R, k){ return R.skirt.userData.low || (R.skirt.userData.low = k
    brows set in a frown, a nose with a bridge and wings, lips, cheekbones and a chin. All of it sits just proud of the
    skull and draws no ink line of its own, so it reads as features rather than parts stuck on */
 function face(R, k){
-  k.add(loft([{ y:-0.1, w:0.12, d:0.12 }, { y:0.06, w:0.105, d:0.105 }], ngon(10, Math.PI/10)), 'skin', R.head);   // neck
-  k.add(loft([
+  // (on the new body, with his Blender outfit, the body's own modelled head is drawn: this code head's pieces are left
+  // out, though its lids, brows and jaw stay as empty pivots for model/life.js)
+  const add = k.bodyHead ? () => null : k.add;
+  add(loft([{ y:-0.1, w:0.12, d:0.12 }, { y:0.06, w:0.105, d:0.105 }], ngon(10, Math.PI/10)), 'skin', R.head);   // neck
+  add(loft([
     { y:0.02, w:0.114, d:0.118, z:0.035 },
     { y:0.06, w:0.172, d:0.178, z:0.015 },
     { y:0.12, w:0.205, d:0.218 },
@@ -350,37 +353,37 @@ function face(R, k){
     { y:0.33, w:0.07, d:0.09, z:-0.01 },
   ], SOFT_HEAD), 'skin', R.head);
   const flat = { outline: false }, dark = k.mat('skin', { shade: 0.62 }), deep = k.mat('skin', { shade: 0.42 }), socket = k.mat('skin', { shade: 0.8 });
-  k.add(block(0.17, 0.03, 0.04, 0.45), k.mat('skin', { shade: 0.8 }), R.head, [0, 0.192, 0.1], [0.25, 0, 0], flat);   // brow ridge
+  add(block(0.17, 0.03, 0.04, 0.45), k.mat('skin', { shade: 0.8 }), R.head, [0, 0.192, 0.1], [0.25, 0, 0], flat);   // brow ridge
   // the nose: a bridge down from the brow, the tip, and a wing either side
-  k.add(loft([{ y:-0.035, w:0.044, d:0.05, z:0.014 }, { y:-0.02, w:0.038, d:0.046, z:0.012 }, { y:0.02, w:0.024, d:0.028, z:0.004 }, { y:0.05, w:0.02, d:0.016 }], ngon(3, Math.PI/2)),
+  add(loft([{ y:-0.035, w:0.044, d:0.05, z:0.014 }, { y:-0.02, w:0.038, d:0.046, z:0.012 }, { y:0.02, w:0.024, d:0.028, z:0.004 }, { y:0.05, w:0.02, d:0.016 }], ngon(3, Math.PI/2)),
     'skin', R.head, [0, 0.15, 0.106], [-0.08, 0, 0], flat);
   const lids = [], brows = [];
   for (const sx of [-1, 1]){
-    k.add(block(0.03, 0.055, 0.045, 0.4), 'skin', R.head, [0.105*sx, 0.15, -0.005]);   // ears
-    k.add(block(0.016, 0.016, 0.02, 0.4), dark, R.head, [0.017*sx, 0.118, 0.115], [0, 0, 0], flat);   // nostril wing
+    add(block(0.03, 0.055, 0.045, 0.4), 'skin', R.head, [0.105*sx, 0.15, -0.005]);   // ears
+    add(block(0.016, 0.016, 0.02, 0.4), dark, R.head, [0.017*sx, 0.118, 0.115], [0, 0, 0], flat);   // nostril wing
     // the eye: a socket in shadow, the white, the iris, and the lid (scaled down open, to full when it blinks)
-    k.add(plate([[-0.03,0.003],[-0.011,0.013],[0.018,0.012],[0.032,0.002],[0.014,-0.01],[-0.014,-0.01]], 0.008, 0.002), socket, R.head, [0.046*sx, 0.168, 0.108], [0, 0.22*sx, 0], flat);
-    k.add(plate([[-0.021,0],[-0.007,0.007],[0.01,0.006],[0.021,0],[0.007,-0.006],[-0.009,-0.006]], 0.006, 0.0015), k.mat('skin', { c: 0xb9ae9e }), R.head, [0.046*sx, 0.168, 0.113], [0, 0.22*sx, 0], flat);
-    k.add(block(0.013, 0.013, 0.006, 0.35), 'eyes', R.head, [0.043*sx, 0.167, 0.117], [0, 0.22*sx, 0], flat);
+    add(plate([[-0.03,0.003],[-0.011,0.013],[0.018,0.012],[0.032,0.002],[0.014,-0.01],[-0.014,-0.01]], 0.008, 0.002), socket, R.head, [0.046*sx, 0.168, 0.108], [0, 0.22*sx, 0], flat);
+    add(plate([[-0.021,0],[-0.007,0.007],[0.01,0.006],[0.021,0],[0.007,-0.006],[-0.009,-0.006]], 0.006, 0.0015), k.mat('skin', { c: 0xb9ae9e }), R.head, [0.046*sx, 0.168, 0.113], [0, 0.22*sx, 0], flat);
+    add(block(0.013, 0.013, 0.006, 0.35), 'eyes', R.head, [0.043*sx, 0.167, 0.117], [0, 0.22*sx, 0], flat);
     const lid = k.group(R.head, [0.046*sx, 0.178, 0.115], [0, 0.22*sx, 0]);
-    k.add(plate([[-0.028,0.002],[0.028,0.002],[0.026,-0.02],[0,-0.024],[-0.026,-0.02]], 0.008, 0.002), dark, lid, [0, 0, 0], [0, 0, 0], flat);
+    add(plate([[-0.028,0.002],[0.028,0.002],[0.026,-0.02],[0,-0.024],[-0.026,-0.02]], 0.008, 0.002), dark, lid, [0, 0, 0], [0, 0, 0], flat);
     lid.scale.y = 0.3; lids.push(lid);
     // brows: hair, low at the inner end (a Jedi's level frown). Each on its own pivot so it can knit, lift and frown
     // (model/life.js express)
     const brow = k.group(R.head, [0.048*sx, 0.194, 0.114], [0, 0.22*sx, 0.14*sx]);
-    k.add(block(0.046, 0.009, 0.012, 0.4), 'hair', brow, [0, 0, 0], [0, 0, 0], flat);
+    add(block(0.046, 0.009, 0.012, 0.4), 'hair', brow, [0, 0, 0], [0, 0, 0], flat);
     brow.userData.rest = { y: brow.position.y, z: brow.rotation.z, side: sx }; brows.push(brow);
-    k.add(block(0.04, 0.022, 0.03, 0.45), 'skin', R.head, [0.068*sx, 0.128, 0.088], [0, 0.55*sx, 0], flat);   // cheekbone
+    add(block(0.04, 0.022, 0.03, 0.45), 'skin', R.head, [0.068*sx, 0.128, 0.088], [0, 0.55*sx, 0], flat);   // cheekbone
   }
   R.head.userData.lids = lids; R.head.userData.brows = brows;
   // the mouth: a dark line between an upper lip and a fuller lower one, over a squared chin. The lower lip and chin hang
   // from a JAW hinge under the ears, so the mouth opens to talk, shout on a heavy blow or grit through a hit
-  k.add(block(0.056, 0.012, 0.012, 0.4), dark, R.head, [0, 0.094, 0.108], [0, 0, 0], flat);
+  add(block(0.056, 0.012, 0.012, 0.4), dark, R.head, [0, 0.094, 0.108], [0, 0, 0], flat);
   const jaw = k.group(R.head, [0, 0.11, 0.02]);
-  k.add(block(0.05, 0.03, 0.02, 0.3), deep, jaw, [0, -0.02, 0.083], [0, 0, 0], flat);   // the dark inside, seen as it opens
-  k.add(block(0.054, 0.006, 0.01, 0.2), deep, jaw, [0, -0.023, 0.091], [0, 0, 0], flat);
-  k.add(block(0.046, 0.014, 0.014, 0.45), k.mat('skin', { shade: 0.85 }), jaw, [0, -0.032, 0.085], [0, 0, 0], flat);
-  k.add(block(0.07, 0.036, 0.04, 0.45), 'skin', jaw, [0, -0.064, 0.065], [-0.2, 0, 0], flat);
+  add(block(0.05, 0.03, 0.02, 0.3), deep, jaw, [0, -0.02, 0.083], [0, 0, 0], flat);   // the dark inside, seen as it opens
+  add(block(0.054, 0.006, 0.01, 0.2), deep, jaw, [0, -0.023, 0.091], [0, 0, 0], flat);
+  add(block(0.046, 0.014, 0.014, 0.45), k.mat('skin', { shade: 0.85 }), jaw, [0, -0.032, 0.085], [0, 0, 0], flat);
+  add(block(0.07, 0.036, 0.04, 0.45), 'skin', jaw, [0, -0.064, 0.065], [-0.2, 0, 0], flat);
   R.head.userData.jaw = jaw;
 }
 

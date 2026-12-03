@@ -122,6 +122,7 @@ function dress(R, S, hero, PARTS, player){
     },
     // the new body is wearing Blender's armour (set below, before the slots are built)
     armoured: false,
+    bodyHead: false,
     // the new body's own hands stand in for the code-built ones (jedi.js hand): the body is drawn, hands and all
     bodyHands: BODY.on && BODY.data.fingers ? () => { needsBody = true; } : null,
     // pieces a slot keeps even where Blender's outfit stands in for it (the Mando's swinging belt gear, his jetpack hoses)
@@ -138,6 +139,8 @@ function dress(R, S, hero, PARTS, player){
   k.armoured = newGear.length > 0;   // (untagged armour stands in for every body slot)
   // (the new body is slimmer front to back than the old: the back mount, for the pack and what hangs there, sits closer)
   if (k.armoured) R.back.position.z = -0.07;
+  // (the Jedi in his Blender outfit wears the new body's own head: jedi.js face leaves its code head out)
+  k.bodyHead = PARTS === JEDI_PARTS && k.armoured;
   const ends = new Set([R.armL.wr, R.armR.wr, R.legL.ank, R.legR.ank]);
   let skipSlot = false;
   function skipping(parent){

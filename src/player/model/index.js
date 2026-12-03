@@ -166,7 +166,11 @@ function dress(R, S, hero, PARTS, player){
   skipSlot = false;
   if (newGear.length){
     const bones = bodyBones(R);
-    for (const g of newGear) parts.push(S.addSkinned(g.geo, g.mat, R.vis, R.vis, bones, weighOf(g.W)));
+    // (a piece named ...film, the buzz cut and the stubble, lies on the skin with no ink line round it)
+    // (a material named ...-matte drops the rim light, which would trace a beard's edge in white, and is lifted just
+    // out of the black-cloth fill (styles.js), which greys a black beard at the grazing angles it is all made of)
+    const matOf = g => g.mat.endsWith('-matte') ? S.mat(g.mat.slice(0, -6), { noRim: 1, shade: 1.25 }) : g.mat;
+    for (const g of newGear) parts.push(S.addSkinned(g.geo, matOf(g), R.vis, R.vis, bones, weighOf(g.W), { outline: !/film$/.test(g.piece) }));
   }
   return { parts };
 }

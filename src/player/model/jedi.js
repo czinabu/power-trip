@@ -37,6 +37,11 @@ const STUB = (() => {
   return outer.concat(inner.reverse());
 })();
 
+// where the hair's code-built pieces hang off the head: the old code head, or the new body's (bigger and deeper behind;
+// Blender grows the caps and beards from its scalp and jaw: tools/blender/outfits.py jedi)
+const HEAD_AT = k => k.bodyHead
+  ? { knot: [0, 0.29, -0.06], braid: [0.115, 0.15, -0.06] }
+  : { knot: [0, 0.34, -0.04], fall: [0, 0.26, -0.05], lockX: 0.112, lockY: 0, lockZ: -0.03, braid: [0.1, 0.2, -0.05] };
 export const JEDI_PARTS = {
   legs: {
     // dark trousers into tall chiseled boots
@@ -183,34 +188,40 @@ export const JEDI_PARTS = {
     topknot(R, k){
       cap(R, k, 0.008);
       if (k.parts.head === 'hood') return;   // under a raised hood the knot is let down: only the cropped sides show
-      const knot = k.group(R.head, [0, 0.34, -0.04], [-0.35, 0, 0]);
-      hair(R, knot, 0.25);
-      k.add(loft([{ y:-0.035, w:0.07, d:0.07 }, { y:0.0, w:0.095, d:0.095 }, { y:0.04, w:0.08, d:0.08 }, { y:0.06, w:0.03, d:0.03 }], ngon(8, Math.PI/8)), 'hair', knot, [0, 0.03, -0.01]);
-      k.add(block(0.08, 0.02, 0.05, 0.3), k.mat('leather'), R.head, [0, 0.345, -0.04], [-0.35, 0, 0]);   // the tie
+      k.keep(() => {   // (on the new head, Blender's cap stands in for cap(): the knot still goes on, on its crown)
+        const at = HEAD_AT(k), knot = k.group(R.head, at.knot, [-0.35, 0, 0]);
+        hair(R, knot, 0.25);
+        k.add(loft([{ y:-0.035, w:0.07, d:0.07 }, { y:0.0, w:0.095, d:0.095 }, { y:0.04, w:0.08, d:0.08 }, { y:0.06, w:0.03, d:0.03 }], ngon(8, Math.PI/8)), 'hair', knot, [0, 0.03, -0.01]);
+        k.add(block(0.08, 0.02, 0.05, 0.3), k.mat('leather'), R.head, [at.knot[0], at.knot[1] + 0.005, at.knot[2]], [-0.35, 0, 0]);   // the tie
+      });
     },
     // shoulder-length, falling behind the ears to the nape
     long(R, k){
       cap(R, k, 0.016);
-      if (k.parts.head === 'hood'){   // under a raised hood: the locks framing the face, the rest tucked in behind
-        for (const sx of [-1, 1]) k.add(loft([{ y:0.02, w:0.03, d:0.07 }, { y:0.24, w:0.04, d:0.12 }], chamfer(0.4)), 'hair', R.head, [0.112*sx, 0, -0.03]);
-        return;
-      }
-      // the fall behind: hung from a pivot at the crown so it sways and lags the head (model/life.js hairSway)
-      const fall = k.group(R.head, [0, 0.26, -0.05]);
-      hair(R, fall, 0.6);
-      k.add(loft([
-        { y:-0.1, w:0.2, d:0.07, z:-0.085 }, { y:0.02, w:0.235, d:0.1, z:-0.08 },
-        { y:0.16, w:0.25, d:0.15, z:-0.06 }, { y:0.26, w:0.23, d:0.17, z:-0.05 },
-      ], chamfer(0.45)), 'hair', fall, [0, -0.26, 0.05]);
-      for (const sx of [-1, 1]) k.add(loft([{ y:0.02, w:0.03, d:0.07 }, { y:0.24, w:0.04, d:0.12 }], chamfer(0.4)), 'hair', R.head, [0.112*sx, 0, -0.03]);
+      k.keep(() => {   // (the locks and the fall hang off Blender's cap on the new head, set out to its size)
+        const at = HEAD_AT(k);
+        const locks = () => { for (const sx of [-1, 1]) k.add(loft([{ y:0.02, w:0.03, d:0.07 }, { y:0.24, w:0.04, d:0.12 }], chamfer(0.4)), 'hair', R.head, [at.lockX*sx, at.lockY, at.lockZ]); };
+        if (k.bodyHead) return;   // (on the new head Blender's long cap falls to the shoulders itself)
+        if (k.parts.head === 'hood'){ locks(); return; }   // under a raised hood: the locks framing the face, the rest tucked in behind
+        // the fall behind: hung from a pivot at the crown so it sways and lags the head (model/life.js hairSway)
+        const fall = k.group(R.head, at.fall);
+        hair(R, fall, 0.6);
+        k.add(loft([
+          { y:-0.1, w:0.2, d:0.07, z:-0.085 }, { y:0.02, w:0.235, d:0.1, z:-0.08 },
+          { y:0.16, w:0.25, d:0.15, z:-0.06 }, { y:0.26, w:0.23, d:0.17, z:-0.05 },
+        ], chamfer(0.45)), 'hair', fall, [0, -0.26, 0.05]);
+        locks();
+      });
     },
     // a Padawan's crop with the learner's braid hanging behind the right ear
     braid(R, k){
       cap(R, k, 0.004, { outline: false });
-      const b = k.group(R.head, [0.1, 0.2, -0.05], [0, 0, 0.12]);
-      hair(R, b, 1.2);   // it swings (model/life.js hairSway)
-      for (let i = 0; i < 6; i++) k.add(block(0.026, 0.045, 0.026, 0.45), 'hair', b, [0, -i * 0.04, 0.003 * i], [0.1 * (i % 2 ? 1 : -1), 0, 0]);
-      k.add(shard(0.022, 0.04, 0.022), 'hair', b, [0, -0.25, 0.02], [Math.PI, 0, 0]);
+      k.keep(() => {
+        const b = k.group(R.head, HEAD_AT(k).braid, [0, 0, 0.12]);
+        hair(R, b, 1.2);   // it swings (model/life.js hairSway)
+        for (let i = 0; i < 6; i++) k.add(block(0.026, 0.045, 0.026, 0.45), 'hair', b, [0, -i * 0.04, 0.003 * i], [0.1 * (i % 2 ? 1 : -1), 0, 0]);
+        k.add(shard(0.022, 0.04, 0.022), 'hair', b, [0, -0.25, 0.02], [Math.PI, 0, 0]);
+      });
     },
   },
 

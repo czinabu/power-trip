@@ -29,7 +29,7 @@ def ring_coords(p, frame):
     ang = math.atan2(r.dot(side), r.dot(fr))   # 0 at the front, + toward the outside, ±π behind
     return t, ang
 
-def cut(name, keep, snap=None, lift=0.01, thick=0.012, bevel=0.003, smooth=2, relax=1):
+def cut(name, keep, snap=None, lift=0.01, thick=0.012, bevel=0.003, smooth=2, relax=1, post=None):
     """a piece: the body faces whose every corner passes keep(i, p), its open edge snapped by snap(p) -> p,
        lifted `lift` off the skin and `thick` thick"""
     ok = [keep(i, p) for i, p in enumerate(_P)]
@@ -56,6 +56,7 @@ def cut(name, keep, snap=None, lift=0.01, thick=0.012, bevel=0.003, smooth=2, re
     bmesh.ops.dissolve_degenerate(bm, dist=0.001, edges=bm.edges)
     bm.normal_update()
     for v in bm.verts: v.co += v.normal * (lift(TH(v.co)) if callable(lift) else lift)   # (a lift can vary over the piece)
+    if post: post(bm)   # (more shaping of the lifted patch before it is given thickness: long hair's fall)
     bm.to_mesh(ob.data); bm.free()
     sol = ob.modifiers.new('sol', 'SOLIDIFY'); sol.thickness = thick; sol.offset = 1; sol.use_rim = True; sol.use_even_offset = False
     sol.thickness_clamp = 1.0   # (even offset spikes out where the patch folds sharply: clamp it to the edges' length)
@@ -294,6 +295,44 @@ def jedi():
         bell = lambda p, fr=fr: 0.05 + 0.1 * max(0.0, min(1.0, (ring_coords(p, fr)[0] - 0.1) / 0.8)) if p.y < 1.56 else 0.05
         add(cut(f'jedi__robe__rsleeve{s}__{R_}', lambda i, p, s=s, fr=fr: _top[i] == f'arm{s}.sh' or (_top[i] == f'arm{s}.el' and ring_coords(p, fr)[0] <= 0.9),
                 lambda p, fr=fr, L=L: p if p.y > 1.4 else p + fr[2] * (0.9 - ring_coords(p, fr)[0]) * L, lift=bell, thick=0.012, relax=3))
+
+    # THE HAIR AND BEARDS (the customizer's): grown from the new head's own scalp and jaw, so they fit it exactly. A cap
+    # swells from a thin hairline to its fullest at the crown; the beard hugs the jaw and chin, the mouth left clear. The
+    # knot, the fall of long hair and the Padawan braid hang off these from code (jedi.js, k.keep)
+    HC = 0.02   # (the head's middle, front to back: the face is at z ~0.16, the back of the skull at ~-0.12)
+    def hairline(p):   # 2.195 at the brow, 2.14 over the ears, down behind them to a broad, level nape (2.0)
+        a = abs(math.atan2(p.x, p.z - HC))
+        if a < math.pi / 2: return 2.195 - a / (math.pi / 2) * 0.055
+        return 2.14 - min(1.0, (a - math.pi / 2) / 0.55) * 0.14
+    ear = lambda p: abs(p.x) > 0.095 and p.y < 2.15 and abs(p.z - HC) < 0.07
+    scalp = lambda i, p: _top[i] == 'head' and p.y >= hairline(p) and not ear(p)
+    to_line = lambda p: Vector((p.x, hairline(p), p.z))
+    full_at = lambda p: max(0.0, min(1.0, (p.y - hairline(p)) / 0.06))   # 0 at the hairline, 1 a little above it
+    for v, top, th in (('short', 0.016, 0.006), ('topknot', 0.009, 0.004)):
+        add(cut(f'jedi__hair__cap__hair-{v}', scalp, to_line, lift=lambda p, top=top: 0.003 + top * full_at(p), thick=th, bevel=0.002, relax=2))
+    # long: the same cap, fuller, and from behind the ears it falls on down past the nape to the shoulders, flaring out
+    def fall(bm):
+        behind = lambda v: abs(math.atan2(TH(v.co).x, TH(v.co).z - HC)) > 1.95
+        edges = [e for e in bm.edges if e.is_boundary and all(behind(v) for v in e.verts)]
+        for level, out in ((1.93, 0.012), (1.86, 0.024), (1.8, 0.032)):   # (each row level, so it ends in a straight hem)
+            got = bmesh.ops.extrude_edge_only(bm, edges=edges)
+            new = [g for g in got['geom'] if isinstance(g, bmesh.types.BMVert)]
+            for v in new:
+                p = TH(v.co); r = Vector((p.x, 0, p.z - HC)); r = r.normalized() if r.length > 1e-6 else Vector((0, 0, -1))
+                v.co = B(Vector((p.x, level, p.z)) + r * out)
+            edges = [g for g in got['geom'] if isinstance(g, bmesh.types.BMEdge) and all(v in new for v in g.verts)]
+        bm.normal_update()
+    add(cut('jedi__hair__cap__hair-long', scalp, to_line, lift=lambda p: 0.004 + 0.02 * full_at(p), thick=0.007, bevel=0.002, relax=2, post=fall))
+    # buzz and the Padawan's crop: a film just off the scalp, no ink line (a piece named ...film is drawn without one)
+    add(cut(f'jedi__hair__capfilm__hair-buzz+braid', scalp, to_line, lift=0.0025, thick=0.002, bevel=0, relax=1))
+    # beards: the jaw and chin below the lips, up the cheeks to the sideburns; the moustache over the upper lip
+    jaw = lambda i, p: _top[i] == 'head' and p.z > -0.03 and p.y > 1.93 and (p.y < 2.016 or (abs(p.x) > 0.058 and p.y < 2.1)) and not ear(p)
+    chin = lambda i, p: _top[i] == 'head' and p.z > 0.1 and 1.968 < p.y < 2.016 and abs(p.x) < 0.04
+    lip = lambda i, p: _top[i] == 'head' and p.z > 0.11 and 2.034 < p.y < 2.058 and abs(p.x) < 0.048
+    add(cut('jedi__hair-matte__beard__beard-full', jaw, None, lift=lambda p: 0.002 + 0.009 * max(0.0, min(1.0, (2.07 - p.y) / 0.09)), thick=0.004, bevel=0.002, relax=2))
+    add(cut('jedi__hair-matte__chin__beard-goatee', chin, None, lift=0.004, thick=0.016, bevel=0.002, relax=1))
+    add(cut('jedi__hair-matte__lip__beard-full+goatee+moustache', lip, None, lift=0.003, thick=0.008, bevel=0.002, relax=1))
+    add(cut('jedi__stubble__stubblefilm__beard-stubble', lambda i, p: jaw(i, p) or lip(i, p), None, lift=0.0015, thick=0.001, bevel=0, relax=1))
 
 if 'trooper' in OUTFITS: trooper()
 if 'mando' in OUTFITS: mando()

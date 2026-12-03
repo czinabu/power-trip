@@ -57,6 +57,7 @@ export function animatePlayer(dt, pp, st, f, r, moving){
   inertiaReset();   // every joint back as the pose left it, before the pose damps from it (anim/inertia.js)
   handoffReset(); flourishReset();   // the hilt back to its grip before the pose aims it (anim/ease.js: the ignite / retract spin goes on after)
   mocapUpper(R, null);   // take last frame's captured chest twist off, so every pose below works from its own values
+  turnLead(R, 0, 0);   // (and last frame's turn lead)
   poseBody(dt, dr, vis, planted, POSE, moving);
   const { ph, inten, gait } = animateLegsAndTorso(dt, dr, R, planted, POSE);
   animateArms(dt, dr, vis, R, st, planted, moving, ph, inten, gait);
@@ -70,6 +71,12 @@ export function animatePlayer(dt, pp, st, f, r, moving){
   stepHandoffs(dt);   // a hilt changing hands (the belt and back) slides into its new hold (anim/handoff.js)
   clearHeldBlades(R);   // last of all: no lit blade left inside the body, whatever turned it after the pose (anim/bladeclear.js)
   inertiaApply(dt);   // a change of move blends in instead of snapping (anim/inertia.js)
+  // TURNING the eyes go first, the shoulders follow, the hips come round last: the turn's speed leads the head and the
+  // chest round ahead of the body (less with a gun up, so the sights stay near the reticle)
+  const tw = wrapAngle(player.faceYaw - (player._lastFace ?? player.faceYaw)); player._lastFace = player.faceYaw;
+  player._turnW = dr(player._turnW || 0, dt > 0 ? clamp(tw / dt, -12, 12) : 0, 10);
+  const lk = isGunner() && (player.aiming > 0 || player.firing || player.zoom) ? 0.4 : 1;
+  turnLead(R, clamp(player._turnW * TURN_LEAD.chest, -TURN_LEAD.max, TURN_LEAD.max) * lk, clamp(player._turnW * TURN_LEAD.head, -TURN_LEAD.headMax, TURN_LEAD.headMax));
   secondaryMotion(dt, vis, R);
   stepCloth(player, dt, player.group.position.y + 0.02);   // the robe panels and cape hem (model/cloth.js), after the pose
   blink(player, dt); gripHands(player, dt, handGrip());   // the eyes blink, the fingers close on what they hold (model/life.js)
@@ -78,6 +85,15 @@ export function animatePlayer(dt, pp, st, f, r, moving){
     hurt: player.flinchT > 0 ? clamp(player.flinchT / (player.flinchMax || 0.3), 0, 1) : 0, talk: !!player.talking });
 
   // (the saber hum is driven from audio/director.js)
+}
+
+const TURN_LEAD = { chest: 0.05, max: 0.26, head: 0.045, headMax: 0.24 };   // per rad/s of turn: how far ahead the torso and the head go
+// lays the turn lead on (torso and head yaw), taking last frame's off first so the poses damp from their own values
+const _leads = new WeakMap();
+function turnLead(R, chest, head){
+  let L = _leads.get(R); if (!L) _leads.set(R, L = { chest: 0, head: 0 });
+  R.torso.rotation.y += chest - L.chest; R.head.rotation.y += head - L.head;
+  L.chest = chest; L.head = head;
 }
 
 /* how closed each hand is (model/life.js): 1 a fist on a hilt or a grip, 0 an open palm thrown at the foe. The Jedi's

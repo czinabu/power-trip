@@ -2,7 +2,7 @@
 // GUN STANCE STILLS (testing only): a gunner per weapon, whole body, front and side, one still per phase:
 //   npm run build && node tools/shots/guns.mjs <out-dir> <mando|trooper> [weapons] [phases]
 //   weapons: comma list ('-' keeps what he holds: the Jedi's lit saber) (mando: single,dual,carbine,repeater,disruptor,fists; trooper: rifle,pistols,launcher)
-//   phases: idle (the rest), aim (the sights up), fire (aimed and firing), guard (RMB held). QS=body=new films the
+//   phases: turn (FILM only: the view swung round and back, from a fixed camera), idle (the rest), aim (the sights up), fire (aimed and firing), guard (RMB held). QS=body=new films the
 //   new body, POS=x,y,z where he stands (the trooper's hub wants 0,0,4), VIEWS=front,side,back, DIST=<an index.html>
 import { chromium } from 'playwright';
 import { mkdirSync, writeFileSync } from 'fs';
@@ -50,7 +50,7 @@ async function frame(file, view){
     p.stam = 999;
     const sp = c.position.clone(), sq = c.quaternion.clone(), sf = c.fov;
     const mid = new V(g.position.x, g.position.y + 1.05, g.position.z);
-    const fx = Math.sin(p.faceYaw), fz = Math.cos(p.faceYaw), d = 6.2;
+    const yw = window.__camYaw ?? p.faceYaw, fx = Math.sin(yw), fz = Math.cos(yw), d = 6.2;
     if (view === 'front') c.position.set(mid.x + fx * d - fz * d * 0.35, mid.y + d * 0.12, mid.z + fz * d + fx * d * 0.35);
     else if (view === 'back') c.position.set(mid.x - fx * d + fz * d * 0.3, mid.y + d * 0.2, mid.z - fz * d - fx * d * 0.3);
     else c.position.set(mid.x - fz * d, mid.y + d * 0.06, mid.z + fx * d);
@@ -69,7 +69,13 @@ for (const w of WEAP){
     await page.evaluate(pos => { const p = GAME.player; p.group.position.set(...pos); p.vel.set(0, 0, 0); p.moveVel.set(0, 0, 0); GAME.G.yaw = 0; p.blockHeld = false; }, POS);
     for (let i = 0; i < 70; i++){ await page.evaluate(ph => { const p = GAME.player; if (ph === 'guard') p.blockHeld = true; if (ph === 'aim') p.aiming = 1; if (ph === 'fire'){ p.aiming = 1; p.firing = true; } }, ph); await frame(null, v); }
     if (FILM){ const dir = path.join(out, `${hero}-${w}-${ph}-${v}`); mkdirSync(dir, { recursive: true });
-      for (let i = 0; i < FILM; i++) await frame(i % 3 ? null : path.join(dir, String(i / 3).padStart(3, '0') + '.jpg'), v); }
+      if (ph === 'turn') await page.evaluate(() => { window.__camYaw = GAME.player.faceYaw; });
+      for (let i = 0; i < FILM; i++){
+        // TURN: the view swung a quarter round to the right and back, then a half turn round (a fixed camera films it)
+        if (ph === 'turn' && [20, 80, 140].includes(i)) await page.evaluate(i => { GAME.G.yaw += i === 20 ? -1.6 : i === 80 ? 1.6 : Math.PI; }, i);
+        await frame(i % 3 ? null : path.join(dir, String(i / 3).padStart(3, '0') + '.jpg'), v);
+      }
+      await page.evaluate(() => { window.__camYaw = null; }); }
     else await frame(path.join(out, `${hero}-${w}-${ph}-${v}.jpg`), v);
     await page.evaluate(() => { GAME.player.blockHeld = false; GAME.player.aiming = 0; GAME.player.firing = false; });
   }

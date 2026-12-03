@@ -57,8 +57,12 @@ async function load(){
     const hands = Object.keys(fingers).length === 30;   // a body with real hands keeps them (else gloves, as before)
     const ends = (hands ? ['legL.ank', 'legR.ank'] : ['armL.wr', 'armR.wr', 'legL.ank', 'legR.ank']).map(n => joints.find(j => j.replace(/[.\s]/g, '') === n.replace('.', '')));
     const head = joints.find(j => j === 'head');
-    // the armour cut from the body in Blender: named hero__material__piece
-    const gear = meshes.filter(m => m !== body).map(m => { const [hero, mat, piece] = m.name.split('__'); return { hero, mat, piece, ...take(m) }; });
+    // the outfits cut from the body in Blender (tools/blender/outfits.py)
+    const gear = meshes.filter(m => m !== body).map(m => {
+      // hero__material__piece__slot-variant+variant: the outfit slot (and the variants of it) the piece stands in for
+      const [hero, mat, piece, tag] = m.name.split('__'), [slot, vars] = (tag || '').split('-');
+      return { hero, mat, piece, slot: slot || null, variants: vars ? vars.split('+') : [], ...take(m) };
+    });
     BODY.data = { geo: without(ends), headless: without([...ends, head]), joints, W: B.W, gear, fingers: hands ? fingers : null };
   } catch (e){
     console.warn('hero-body.glb did not load; heroes keep their code-built bodies', e);

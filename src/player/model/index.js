@@ -126,7 +126,9 @@ function dress(R, S, hero, PARTS, player){
   /* the new body's own outfit (model/body.js): when Blender has armour for this hero, the code-built armour of the
      body slots is left out (all but what hangs off the hands and feet: gloves and boots) and Blender's goes on */
   const heroName = PARTS === JEDI_PARTS ? 'jedi' : PARTS === MANDO_PARTS ? 'mando' : 'trooper';
-  const newGear = BODY.on ? BODY.data.gear.filter(g => g.hero === heroName) : [];
+  // (a piece made for one slot goes on only with the variants it names; a variant with none stays code-built)
+  const newGear = BODY.on ? BODY.data.gear.filter(g => g.hero === heroName && (!g.slot || g.variants.includes(hero.parts[g.slot]))) : [];
+  const oldGear = newGear.some(g => !g.slot);   // (untagged armour stands in for every body slot)
   const ends = new Set([R.armL.wr, R.armR.wr, R.legL.ank, R.legR.ank]);
   let skipSlot = false;
   function skipping(parent){
@@ -135,7 +137,7 @@ function dress(R, S, hero, PARTS, player){
     return true;
   }
   for (const [slot, variants] of Object.entries(PARTS)){
-    skipSlot = BODY.bare || (newGear.length > 0 && ['legs', 'torso', 'arms', 'chest', 'vambrace'].includes(slot));
+    skipSlot = BODY.bare || (oldGear && ['legs', 'torso', 'arms', 'chest', 'vambrace'].includes(slot)) || newGear.some(g => g.slot === slot);
     if (BODY.bare) needsBody = true;
     const pick = hero.parts[slot];
     const fn = variants[pick] || Object.values(variants)[0];

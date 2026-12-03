@@ -237,79 +237,9 @@ if SUBDIV:
     bpy.ops.object.modifier_apply(modifier='sub')
 
 
-# ---------- 7. ARMOUR cut from the body itself: each plate is a patch of the body's surface (picked by where it is
-# on the rig), lifted off it and given thickness, and keeps the body's skin weights, so it fits and moves with him ----------
-def region(pred):
-    """faces of the body whose every vertex passes pred(p, n) (p, n in the rig's frame)"""
-    me = body.data
-    ok = [pred(TH(v.co), TH(v.normal)) for v in me.vertices]
-    return [f.index for f in me.polygons if all(ok[i] for i in f.vertices)]
-J3 = {k: (v.x, v.y, v.z) for k, v in G.items()}
-def near(p, j, r): q = G[j]; return (p.x - q.x) ** 2 + (p.y - q.y) ** 2 + (p.z - q.z) ** 2 < r * r
-def along(p, a, b):   # how far p lies along the bone a -> b (0 at a, 1 at b) and how far off its line
-    A, Bv = G[a], G[b]; d = Bv - A; t = (p - A).dot(d) / d.length_squared
-    return t, (p - (A + d * t)).length
-_shell = {}
-def shell(lift, thick):
-    """the whole body lifted off its skin by `lift` and given `thick`ness: what every plate is cut out of"""
-    k = (lift, thick)
-    if k in _shell: return _shell[k]
-    ob = body.copy(); ob.data = body.data.copy(); ob.name = f'shell{lift}'; scene.collection.objects.link(ob)
-    for m in list(ob.modifiers): ob.modifiers.remove(m)
-    bm = bmesh.new(); bm.from_mesh(ob.data); bm.normal_update()
-    for v in bm.verts: v.co += v.normal * lift
-    bm.to_mesh(ob.data); bm.free()
-    sol = ob.modifiers.new('sol', 'SOLIDIFY'); sol.thickness = thick; sol.offset = 1; sol.use_rim = True
-    bpy.context.view_layer.objects.active = ob; bpy.ops.object.modifier_apply(modifier='sol')
-    ob.hide_set(True); _shell[k] = ob
-    return ob
-
-def plate(name, outline, z=(-1, 1), lift=0.012, thick=0.016, mirror=False):
-    """a plate: the body's shell cut by a prism, `outline` [(x, y)] in the rig's frame (front view), from z[0] to z[1]"""
-    if mirror: outline = [(-x, y) for x, y in reversed(outline)]
-    src = shell(lift, thick)
-    ob = src.copy(); ob.data = src.data.copy(); ob.name = name; scene.collection.objects.link(ob); ob.hide_set(False)
-    # the cutter
-    cm = bpy.data.meshes.new(name + '_cut'); bm = bmesh.new()
-    lo = [bm.verts.new(B(Vector((x, y, z[0])))) for x, y in outline]; hi = [bm.verts.new(B(Vector((x, y, z[1])))) for x, y in outline]
-    n = len(outline)
-    bm.faces.new(lo[::-1]); bm.faces.new(hi)
-    for i in range(n): bm.faces.new([lo[i], lo[(i + 1) % n], hi[(i + 1) % n], hi[i]])
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(cm); bm.free()
-    cut = bpy.data.objects.new(name + '_cut', cm); scene.collection.objects.link(cut)
-    # (the shell crosses itself where limbs touch: the exact solver with self-intersection handles that; the fast
-    # one is the fallback)
-    keep = ob.data.copy()
-    for solver in ('EXACT', 'FLOAT'):
-        bo = ob.modifiers.new('cut', 'BOOLEAN'); bo.operation = 'INTERSECT'; bo.object = cut; bo.solver = solver
-        if solver == 'EXACT': bo.use_self = True
-        bpy.context.view_layer.objects.active = ob; bpy.ops.object.modifier_apply(modifier='cut')
-        if ob.data.polygons: break
-        ob.data = keep.copy()
-    bpy.data.objects.remove(cut)
-    if not ob.data.polygons: print('GEAR empty', name); bpy.data.objects.remove(ob); return None
-    arm = ob.modifiers.new('rig', 'ARMATURE'); arm.object = rig; ob.parent = rig
-    return ob
-
-GEAR = []
-def both(fn):
-    for side, m in (('R', False), ('L', True)): GEAR.append(fn(side, m))
-def mando_gear():
-    ch, sh = G['chest'].y, G['shR']
-    # the pecs: two shaped plates over the upper chest, a gap down the sternum
-    both(lambda s, m: plate(f'mando__beskar__pec{s}', [(0.02, ch + 0.08), (0.17, ch + 0.1), (0.2, ch + 0.22), (0.15, ch + 0.32), (0.02, ch + 0.3)], (0.0, 0.4), mirror=m))
-    both(lambda s, m: plate(f'mando__{"accent" if s == "R" else "beskar"}__pauldron{s}', [(0.17, sh.y - 0.08), (0.36, sh.y - 0.1), (0.36, sh.y + 0.15), (0.2, sh.y + 0.15)], (-0.3, 0.3), 0.02, 0.02, m))
-    both(lambda s, m: plate(f'mando__beskar2__thigh{s}', [(0.04, 1.0), (0.2, 1.0), (0.2, 0.78), (0.12, 0.7), (0.04, 0.78)], (0.0, 0.4), mirror=m))
-    both(lambda s, m: plate(f'mando__beskar__knee{s}', [(0.04, 0.64), (0.18, 0.64), (0.18, 0.56), (0.11, 0.5), (0.04, 0.56)], (0.02, 0.4), 0.016, 0.016, m))
-    both(lambda s, m: plate(f'mando__beskar2__shin{s}', [(0.02, 0.47), (0.22, 0.47), (0.2, 0.2), (0.03, 0.2)], (-0.4, 0.4), mirror=m))
-    both(lambda s, m: plate(f'mando__beskar2__bracer{s}', [(0.18, 1.5), (0.45, 1.5), (0.45, 1.28), (0.18, 1.28)], (-0.4, 0.4), mirror=m))
-    GEAR.append(plate('mando__beskar2__abs', [(-0.1, 1.38), (0.1, 1.38), (0.11, 1.56), (-0.11, 1.56)], (0.02, 0.4)))
-    GEAR.append(plate('mando__beskar2__back', [(-0.15, 1.6), (0.15, 1.6), (0.13, 1.86), (-0.13, 1.86)], (-0.4, -0.02)))
-    GEAR.append(plate('mando__strap__belt', [(-0.3, 1.17), (0.3, 1.17), (0.3, 1.25), (-0.3, 1.25)], (-0.4, 0.4), 0.008, 0.02))
-import os
-if os.environ.get('GEAR'): mando_gear()   # (outfits come later: off for now)
-GEAR = [g for g in GEAR if g]
-for o in _shell.values(): bpy.data.objects.remove(o)
+# ---------- 7. THE OUTFITS, cut from the body itself (outfits.py): OUTFITS=trooper,mando,jedi picks which (all by default) ----------
+OUTFITS = os.environ.get('OUTFITS', 'trooper,mando,jedi').split(',')
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'outfits.py')).read())
 
 print('BODY', len(body.data.vertices), 'verts', len(body.data.polygons), 'faces; scale', round(S, 4))
 for o in scene.objects: o.select_set(o in [body, rig] + GEAR)

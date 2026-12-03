@@ -1,0 +1,176 @@
+# POWER TRIP (c) 2026 Caleb Zinabu. All rights reserved. See LICENSE.
+# THE OUTFITS, cut from the hero body (run by body.py, which hands over body, rig, G, B, TH and scene).
+# Every armour plate and cloth layer is a patch of the body's own surface: picked by which joint carries it and where
+# it sits, its edge drawn clean (onto a ring round the bone, or onto an outline seen from the front), lifted off the
+# skin, given thickness and a bevelled rim. It keeps the body's skin weights, so it fits every curve and bends with
+# him. Each piece is exported as  hero__material__piece__slot-variant+variant  and model/index.js swaps it in for the
+# code-built slot (the variants named) it stands for; a variant with no pieces here (the Commando's) stays code-built.
+import bpy, bmesh, math
+from mathutils import Vector
+
+GROUPS = [g.name for g in body.vertex_groups]
+_top = []   # each body vertex's heaviest joint
+for v in body.data.vertices:
+    gs = sorted(((g.weight, GROUPS[g.group]) for g in v.groups), reverse=True)
+    _top.append(gs[0][1] if gs else 'hips')
+_P = [TH(v.co) for v in body.data.vertices]
+
+def bone_frame(a, b, out):
+    """a limb bone's frame: its axis, and the way 'front' (+z) and 'out' (away from the body's middle) lie round it"""
+    A, Bv = G[a], G[b]; ax = (Bv - A).normalized()
+    fr = Vector((0, 0, 1)); fr = (fr - ax * fr.dot(ax)).normalized()
+    side = ax.cross(fr) * (1 if out > 0 else -1)
+    return A, Bv, ax, fr, side
+
+def ring_coords(p, frame):
+    A, Bv, ax, fr, side = frame
+    d = p - A; t = d.dot(ax) / (Bv - A).length
+    r = d - ax * d.dot(ax)
+    ang = math.atan2(r.dot(side), r.dot(fr))   # 0 at the front, + toward the outside, ±π behind
+    return t, ang
+
+def cut(name, keep, snap=None, lift=0.01, thick=0.012, bevel=0.003, smooth=2):
+    """a piece: the body faces whose every corner passes keep(i, p), its open edge snapped by snap(p) -> p,
+       lifted `lift` off the skin and `thick` thick"""
+    ok = [keep(i, p) for i, p in enumerate(_P)]
+    ob = body.copy(); ob.data = body.data.copy(); ob.name = name; scene.collection.objects.link(ob)
+    for m in list(ob.modifiers): ob.modifiers.remove(m)
+    bm = bmesh.new(); bm.from_mesh(ob.data)
+    bm.verts.ensure_lookup_table()
+    gone = [f for f in bm.faces if not all(ok[v.index] for v in f.verts)]
+    bmesh.ops.delete(bm, geom=gone, context='FACES')
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
+    if not bm.faces: print('GEAR empty', name); bm.free(); bpy.data.objects.remove(ob); return None
+    # the open edge: drawn onto its line, then evened along itself so it reads as a cut, not as the body's quads
+    rim = [v for v in bm.verts if v.is_boundary]
+    for _ in range(smooth):
+        if snap:
+            for v in rim: v.co = B(snap(TH(v.co)))
+        bmesh.ops.smooth_vert(bm, verts=rim, factor=0.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+    if snap:
+        for v in rim: v.co = B(snap(TH(v.co)))
+    # a little smoothing over the whole patch: armour is pressed plate, not skin with every muscle
+    bmesh.ops.smooth_vert(bm, verts=[v for v in bm.verts if not v.is_boundary], factor=0.4, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+    bm.normal_update()
+    for v in bm.verts: v.co += v.normal * lift
+    bm.to_mesh(ob.data); bm.free()
+    sol = ob.modifiers.new('sol', 'SOLIDIFY'); sol.thickness = thick; sol.offset = 1; sol.use_rim = True; sol.use_even_offset = True
+    bpy.context.view_layer.objects.active = ob; bpy.ops.object.modifier_apply(modifier='sol')
+    if bevel:
+        bv = ob.modifiers.new('bev', 'BEVEL'); bv.width = bevel; bv.segments = 2; bv.limit_method = 'ANGLE'; bv.angle_limit = math.radians(50)
+        bpy.ops.object.modifier_apply(modifier='bev')
+    arm = ob.modifiers.new('rig', 'ARMATURE'); arm.object = rig; ob.parent = rig
+    return ob
+
+def box(name, centre, size, bone, round_=0.006):
+    """a pouch or a buckle: a bevelled box hung on one joint"""
+    me = bpy.data.meshes.new(name); bm = bmesh.new()
+    bmesh.ops.create_cube(bm, size=1.0)
+    for v in bm.verts: v.co = Vector((v.co.x * size[0], v.co.y * size[2], v.co.z * size[1]))   # (x, y up, z depth) in Blender axes
+    bm.to_mesh(me); bm.free()
+    ob = bpy.data.objects.new(name, me); scene.collection.objects.link(ob)
+    bv = ob.modifiers.new('bev', 'BEVEL'); bv.width = round_; bv.segments = 2
+    bpy.context.view_layer.objects.active = ob; bpy.ops.object.modifier_apply(modifier='bev')
+    for v in ob.data.vertices: v.co += B(centre)
+    vg = ob.vertex_groups.new(name=bone); vg.add(list(range(len(ob.data.vertices))), 1.0, 'REPLACE')
+    arm = ob.modifiers.new('rig', 'ARMATURE'); arm.object = rig; ob.parent = rig
+    return ob
+
+# ---- picking helpers ----
+def on(*bones):
+    s = set(bones); return lambda i: _top[i] in s
+def inside(poly, x, y):
+    c = False; n = len(poly)
+    for k in range(n):
+        (x1, y1), (x2, y2) = poly[k], poly[(k + 1) % n]
+        if (y1 > y) != (y2 > y) and x < (x2 - x1) * (y - y1) / (y2 - y1) + x1: c = not c
+    return c
+def to_outline(poly):
+    """snap: the nearest point of the outline's edge (seen from the front), the depth kept"""
+    def f(p):
+        best, bd = None, 9
+        for k in range(len(poly)):
+            (x1, y1), (x2, y2) = poly[k], poly[(k + 1) % len(poly)]
+            dx, dy = x2 - x1, y2 - y1; t = max(0, min(1, ((p.x - x1) * dx + (p.y - y1) * dy) / (dx * dx + dy * dy)))
+            qx, qy = x1 + dx * t, y1 + dy * t; d = (qx - p.x) ** 2 + (qy - p.y) ** 2
+            if d < bd: bd, best = d, (qx, qy)
+        return Vector((best[0], best[1], p.z))
+    return f
+def front_plate(name, poly, bones, face, zmin=0.0, **kw):
+    """a plate seen from the front (face +1) or the back (-1): the body inside the outline on that side"""
+    pick = on(*bones)
+    return cut(name, lambda i, p: pick(i) and p.z * face > zmin and inside(poly, p.x, p.y), to_outline(poly), **kw)
+def mirrored(poly): return [(-x, y) for x, y in reversed(poly)]
+def band(name, a, b, out, bones, t0, t1, ang=None, **kw):
+    """a limb plate: the ring of the bone a->b from t0 to t1 (0 at a, 1 at b), all round or over ang=(lo, hi)
+       (0 the front, + the outside); its rims snapped onto the rings"""
+    fr = bone_frame(a, b, out); A, Bv, ax, *_ = fr; L = (Bv - A).length; pick = on(*bones)
+    def keep(i, p):
+        if not pick(i): return False
+        t, g = ring_coords(p, fr)
+        return t0 <= t <= t1 and (ang is None or ang[0] <= g <= ang[1])
+    def snap(p):
+        t, g = ring_coords(p, fr)
+        if ang is not None:
+            # the nearer of its own edges: a ring end, or a long side
+            ends = min(abs(t - t0), abs(t - t1)) * L; r = (p - A - ax * (p - A).dot(ax)).length
+            sides = min(abs(g - ang[0]), abs(g - ang[1])) * r
+            if sides < ends: return p
+        tt = t0 if abs(t - t0) < abs(t - t1) else t1
+        return p + ax * (tt - t) * L
+    return cut(name, keep, snap, **kw)
+
+GEAR = []
+def add(o):
+    if o: GEAR.append(o)
+SIDES = (('R', 1), ('L', -1))
+
+# ================= THE CLONE TROOPER: Phase II plastoid over the black bodysuit =================
+def trooper():
+    T = 'torso-arc+phase2'; A = 'arms-arc+phase2+captain'; Lg = 'legs-arc+phase2'
+    C = ('chest', 'torso')
+    # the cuirass: a broad chest plate shaped to the pecs, its lower edge stepping up to the sternum
+    chest = [(-0.2, 1.9), (0.2, 1.9), (0.235, 1.78), (0.225, 1.64), (0.15, 1.57), (0.05, 1.555), (0, 1.565), (-0.05, 1.555), (-0.15, 1.57), (-0.225, 1.64), (-0.235, 1.78)]
+    add(front_plate(f'trooper__plate__chest__{T}', chest, C, 1, lift=0.012, thick=0.016))
+    # the abdomen: two banded plates over the stomach, a dark gap between
+    add(front_plate(f'trooper__plate__abs1__{T}', [(-0.12, 1.535), (0.12, 1.535), (0.125, 1.45), (-0.125, 1.45)], C + ('hips',), 1, lift=0.01, thick=0.013))
+    add(front_plate(f'trooper__plate__abs2__{T}', [(-0.125, 1.43), (0.125, 1.43), (0.13, 1.34), (-0.13, 1.34)], C + ('hips',), 1, lift=0.01, thick=0.013))
+    # the back plate, and the kidney plate under it
+    add(front_plate(f'trooper__plate__back__{T}', [(-0.2, 1.9), (0.2, 1.9), (0.225, 1.62), (0.16, 1.52), (-0.16, 1.52), (-0.225, 1.62)], C, -1, lift=0.012, thick=0.016))
+    add(front_plate(f'trooper__plate__kidney__{T}', [(-0.17, 1.5), (0.17, 1.5), (0.17, 1.33), (-0.17, 1.33)], C + ('hips',), -1, lift=0.01, thick=0.013))
+    # the belt: a white band all round the waist (over the body's hips and waist, not the arms hanging by it)
+    add(cut(f'trooper__plate__belt__{T}', lambda i, p: _top[i] in ('hips', 'torso') and 1.19 <= p.y <= 1.29,
+            lambda p: Vector((p.x, 1.19 if abs(p.y - 1.19) < abs(p.y - 1.29) else 1.29, p.z)), lift=0.018, thick=0.012))
+    for k, x in enumerate((-0.17, -0.09, 0.09, 0.17)):   # its pouches
+        add(box(f'trooper__plate__pouch{k}__{T}', (x, 1.235, 0.135 if abs(x) < 0.1 else 0.105), (0.06, 0.07, 0.04), 'hips'))
+    add(box(f'trooper__grey__buckle__{T}', (0, 1.235, 0.15), (0.075, 0.06, 0.03), 'hips', 0.008))
+    # the codpiece and the butt plate
+    add(front_plate(f'trooper__plate__cod__{T}', [(-0.08, 1.18), (0.08, 1.18), (0.05, 1.02), (0, 0.99), (-0.05, 1.02)], ('hips', 'legL.hip', 'legR.hip'), 1, lift=0.012, thick=0.014))
+    add(front_plate(f'trooper__plate__butt__{T}', [(-0.15, 1.18), (0.15, 1.18), (0.12, 1.02), (-0.12, 1.02)], ('hips', 'legL.hip', 'legR.hip'), -1, lift=0.012, thick=0.014))
+    # THE ARC'S GEAR: the black collar yoke over the top of the cuirass with its ammo pouches, and the pauldron on the left
+    # shoulder in the legion colour (a captain's is smaller)
+    add(front_plate('trooper__grey__yoke__torso-arc', [(-0.16, 1.95), (0.16, 1.95), (0.2, 1.86), (0.12, 1.79), (-0.12, 1.79), (-0.2, 1.86)], C, 1, zmin=0.04, lift=0.03, thick=0.01))
+    for k, x in enumerate((-0.11, -0.05, 0.05, 0.11)):
+        add(box(f'trooper__grey__ammo{k}__torso-arc', (x, 1.83, 0.19), (0.045, 0.055, 0.03), 'chest', 0.005))
+    for tag, lo in (('arms-arc', 1.6), ('arms-captain', 1.68)):
+        add(cut(f'trooper__mark__pauldron__{tag}', lambda i, p, lo=lo: _top[i] in ('armL.sh', 'chest') and p.x < -0.2 and p.y > lo and abs(p.z) < 0.2,
+                lambda p, lo=lo: Vector((p.x, max(p.y, lo), p.z)), lift=0.035, thick=0.012))
+    for s, x in SIDES:
+        a, e, w = f'sh{s}', f'el{s}', f'wr{s}'
+        # the shoulder bell: the cap over the deltoid, its rim flaring a little at the bottom
+        add(cut(f'trooper__plate__bell{s}__{A}', lambda i, p, s=s, x=x: _top[i] in (f'arm{s}.sh', 'chest') and p.x * x > 0.22 and p.y > 1.72 and abs(p.z) < 0.16,
+                lambda p: Vector((p.x, max(p.y, 1.72), p.z)), lift=0.014, thick=0.016))
+        # the bicep plate and the forearm gauntlet, each a ring round the limb
+        add(band(f'trooper__plate__bicep{s}__{A}', a, e, x, (f'arm{s}.sh',), 0.42, 0.82, lift=0.01, thick=0.012))
+        add(band(f'trooper__plate__fore{s}__{A}', e, w, x, (f'arm{s}.el',), 0.18, 0.88, lift=0.01, thick=0.013))
+        # the thigh: a shell over the front and the outside of the thigh, open down the inside
+        h, kn, an = f'hip{s}', f'knee{s}', f'ank{s}'
+        add(band(f'trooper__plate__thigh{s}__{Lg}', h, kn, x, (f'leg{s}.hip',), 0.2, 0.8, ang=(-1.2, 2.6), lift=0.012, thick=0.014))
+        # the knee cop and the greave (the shin plate wraps round to the calf)
+        for mat, tag in (('plate', 'legs-phase2'), ('mark', 'legs-arc')):   # (an ARC's in the legion colour)
+            add(band(f'trooper__{mat}__knee{s}__{tag}', h, kn, x, (f'leg{s}.hip', f'leg{s}.knee'), 0.9, 1.08, ang=(-0.9, 0.9), lift=0.016, thick=0.014))
+        # an ARC's legion bands round the forearm gauntlets
+        add(band(f'trooper__mark__band{s}__arms-arc+captain', e, w, x, (f'arm{s}.el',), 0.44, 0.62, lift=0.024, thick=0.006, bevel=0.002))
+        add(band(f'trooper__plate__shin{s}__{Lg}', kn, an, x, (f'leg{s}.knee',), 0.14, 0.84, lift=0.012, thick=0.014))
+
+if 'trooper' in OUTFITS: trooper()

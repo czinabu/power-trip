@@ -117,6 +117,10 @@ Reverse-grip rules (Shien always; Niman when the grip preference is reverse):
   except the catches and a shot's recoil (left out of the move key there). The blade's sweep for hits runs on the pose's
   own joints, before the blend, so timing is the pose code's.
 - A new state that changes the hero's pose belongs in `moveKey` in that file.
+- **The body's helper joints** (`tools/blender/deform.py`, driven by `bodyHelpers` in `src/player/model/body.js`): the
+  Blender body is weighted onto forearm and upper-arm twist joints and half-bend joints at the shoulder, elbow, hip and
+  knee, each turned from its own joint every frame. A pose only ever sets the rig's joints; a wrist turned right over or
+  an arm thrown overhead keeps its shape on its own. Check a change with `tools/shots/rom.mjs` and `tools/shots/skin.mjs`.
 
 ## Mandalorian
 

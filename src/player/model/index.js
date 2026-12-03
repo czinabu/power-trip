@@ -16,7 +16,7 @@ import { KEEL } from './shapes.js';
 import { mountLoadout, WEAPON_MODELS } from './weapons.js';
 import { heroWear } from './wear.js';
 import { refined, CAPTURE } from './refine.js';
-import { BODY, bodyBones, bodyHands, fitBody } from './body.js';
+import { BODY, bodyBones, bodyHands, bodyHelpers, fitBody } from './body.js';
 
 /* THE HEROES' FRAME, under every look's build (appearance.js): the outfits were drawn with arms as thick as legs and a
    chest as wide and deep as a barrel, so the figure read as one block. arms and legs thin the limbs (the arms the more),
@@ -165,6 +165,7 @@ function dress(R, S, hero, PARTS, player){
     fn(HR, k, player);
   }
   if (needsBody || newGear.length) if (BODY.data.fingers) bodyHands(R, (parent, p) => k.group(parent, p));
+  if (needsBody || newGear.length) bodyHelpers(R, (parent, p) => k.group(parent, p));
   if (needsBody){
     const bones = bodyBones(R);
     const fitted = fitBody(PARTS === JEDI_PARTS || BODY.bare ? BODY.data.geo : BODY.data.headless, BODY.data.W, k.bodyFit);

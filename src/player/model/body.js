@@ -80,6 +80,7 @@ export function bodyBones(R){
     Object.assign(by, { ['leg' + s + 'hip']: L.hip, ['leg' + s + 'knee']: L.knee, ['leg' + s + 'ank']: L.ank, ['arm' + s + 'sh']: A.sh, ['arm' + s + 'el']: A.el, ['arm' + s + 'wr']: A.wr });
   }
   for (const s of ['L', 'R']) for (const [n, g] of Object.entries(R['arm' + s].wr.userData.bodyFingers || {})) by[n] = g;
+  Object.assign(by, R.vis.userData.bodyHelpers || {});
   return BODY.data.joints.map(n => by[n.replace(/[.\s]/g, '')] || R.hips);
 }
 
@@ -122,6 +123,40 @@ export function bodyHands(R, group){
     (wr.userData.hands || (wr.userData.hands = [])).push({ body: true, fingers, side, curl: -1, trigger: 0 });
   }
 }
+/* THE BODY'S HELPER JOINTS (tools/blender/deform.py weights the body and its outfits onto them): each hangs where its
+   joint pivots and follows a share of that joint's turn, worked out as the rig is drawn (its matrix update), so every
+   pose, blend and mode drives them with nothing new to call. They spread a wrist's or upper arm's roll along the limb
+   (no wrung wrist, no caved shoulder) and take half a bend at the elbow, knee, hip and shoulder (no pinched joints).
+   A twist is the turn about the bone (the rig's limbs run down their own y); the swing is the rest. */
+const _tw = new THREE.Quaternion(), _sw = new THREE.Quaternion(), _I = new THREE.Quaternion();
+function split(q){   // q = swing · twist (twist about y)
+  _tw.set(0, q.y, 0, q.w);
+  if (_tw.lengthSq() < 1e-10) _tw.identity(); else { _tw.normalize(); if (_tw.w < 0){ _tw.x = -_tw.x; _tw.y = -_tw.y; _tw.z = -_tw.z; _tw.w = -_tw.w; } }
+  _sw.copy(q).multiply(_tw.clone().invert());
+}
+const HELPERS = s => ({
+  // name: [parent, the joint it follows, where it pivots (that joint), its turn from the joint's]
+  [`arm${s}tw1`]: [`arm${s}.el`, `arm${s}.wr`, null, (q, o) => { split(q); o.slerpQuaternions(_I, _tw, 1 / 3); }],
+  [`arm${s}tw2`]: [`arm${s}.el`, `arm${s}.wr`, null, (q, o) => { split(q); o.slerpQuaternions(_I, _tw, 2 / 3); }],
+  [`arm${s}up1`]: ['chest', `arm${s}.sh`, 1, (q, o) => { split(q); o.copy(_sw); }],
+  [`arm${s}up2`]: ['chest', `arm${s}.sh`, 1, (q, o) => { split(q); const t = _tw.clone(); o.copy(_sw).multiply(t.slerp(_I, 0.5)); }],
+  [`arm${s}shm`]: ['chest', `arm${s}.sh`, 1, (q, o) => { split(q); o.slerpQuaternions(_I, _sw, 0.5); }],
+  [`arm${s}elm`]: [`arm${s}.sh`, `arm${s}.el`, 1, (q, o) => o.slerpQuaternions(_I, q, 0.5)],
+  [`leg${s}knm`]: [`leg${s}.hip`, `leg${s}.knee`, 1, (q, o) => o.slerpQuaternions(_I, q, 0.5)],
+  [`leg${s}hpm`]: ['hips', `leg${s}.hip`, 1, (q, o) => o.slerpQuaternions(_I, q, 0.5)],
+});
+export function bodyHelpers(R, group){
+  if (R.vis.userData.bodyHelpers || !BODY.data.joints.some(n => /tw1$/.test(n))) return;
+  const J = n => { const [a, b] = n.split('.'); return b ? R[a][b] : R[a]; }, made = {};
+  for (const s of ['L', 'R']) for (const [name, [parent, joint, pivot, turn]] of Object.entries(HELPERS(s))){
+    const P = J(parent), D = J(joint);
+    const g = group(P, pivot ? D.position.toArray() : [0, 0, 0]);
+    // (the rig's joints never move off their pivots, so the place is set once; the turn every update)
+    g.updateMatrix = function(){ turn(D.quaternion, this.quaternion); this.matrix.compose(this.position, this.quaternion, this.scale); this.matrixWorldNeedsUpdate = true; };
+    made[name] = g;
+  }
+  R.vis.userData.bodyHelpers = made;
+}
 export const bodyWeigh = (x, y, z) => BODY.data.W.get(key(x, y, z)) || [[0, 1]];
 /* THE BUILD ON THE BODY (the customizer's lean / standard / broad): the body and every outfit piece cut from it are
    taken in toward their bones, vertex by vertex, by how much each bone carries the vertex: a limb round its own axis,
@@ -140,6 +175,11 @@ export function fitBody(geo, W, fit){
     const p = at(a), q = at(b);
     if (p && q) limbs.set(joints.findIndex(j => j.replace(/[.\s]/g, '') === a), { p, ax: q.clone().sub(p).normalize() });
   }
+  // the helper joints (bodyHelpers) and the limb each one serves
+  const HELPS = new Map(), ix = n => joints.findIndex(j => j.replace(/[.\s]/g, '') === n);
+  for (const s of ['L', 'R']) for (const [h, of] of [['tw1', 'el'], ['tw2', 'el'], ['elm', 'el'], ['up1', 'sh'], ['up2', 'sh'], ['shm', 'sh']]) HELPS.set(ix('arm' + s + h), ix('arm' + s + of));
+  for (const s of ['L', 'R']) for (const [h, of] of [['knm', 'knee'], ['hpm', 'hip']]) HELPS.set(ix('leg' + s + h), ix('leg' + s + of));
+  HELPS.delete(-1);
   const out = geo.clone(), pos = out.attributes.position, W2 = new Map();
   out.userData = {};   // (a clone SHARES the source's userData, where styles.js files its styled copy: this shape is its own)
   const v = new THREE.Vector3(), q = new THREE.Vector3(), d = new THREE.Vector3(), sum = new THREE.Vector3();
@@ -148,7 +188,7 @@ export function fitBody(geo, W, fit){
     const ws = W.get(key(v.x, v.y, v.z)) || [[0, 1]];
     sum.set(0, 0, 0); let tot = 0;
     for (const [b, w] of ws){
-      const L = limbs.get(b);
+      const L = limbs.get(b) || limbs.get(HELPS.get(b));   // (a helper joint is taken in round the limb it serves)
       if (L){ d.copy(v).sub(L.p); const along = d.dot(L.ax); q.copy(L.ax).multiplyScalar(along); d.sub(q).multiplyScalar(fit.limb); q.add(d).add(L.p); }
       else if (trunk.has(b)) q.set(v.x * fit.wide, v.y, v.z * fit.deep);
       else q.copy(v);

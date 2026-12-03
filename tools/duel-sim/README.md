@@ -10,7 +10,7 @@ node tools/duel-sim/report.mjs /tmp/m.jsonl          # add --md for markdown tab
 ```
 
 Plans: `matrix` (every hero form × every foe form × ranks I–IV; narrow with `--ranks`, `--forms`, `--foes`),
-`adapt` (masters that switch form), `crowd` (acolyte, trooper and magnaguard packs), `early` (wave acolytes 1–8),
+`adapt` (masters that switch form), `crowd` (acolyte, trooper, magnaguard, sentinel and mixed packs), `early` (wave acolytes 1–8),
 `one` (`--form ataru --foe djemso --rank knight`), `bosses` (Darth Vexis, survival's warbringer and the Jedi story's
 champions as their missions scale them: `tools/duel-sim/bosses.mjs`; narrow with `--foes vexis,warden`; `--adaptive`
 answers a counter by switching form; `--mission` fights them as the Missions list does, a fresh hero against foes at

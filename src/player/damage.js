@@ -29,8 +29,8 @@ import { showBanner } from '../ui/banners.js';
 import { overlay, setOverlayState } from '../ui/menus.js';
 import { diffDmgMul, diffWindow } from '../data/difficulty.js';
 import { masteryXp } from '../game/progression.js';
-import { DUEL, PERFECT } from '../data/duel.js';
-import { startLock, lockKindAt, skilled, addPosture } from '../enemies/duel.js';
+import { DUEL } from '../data/duel.js';
+import { startLock, lockKindAt, skilled, addPosture, perfectFor } from '../enemies/duel.js';
 import { contactPoint, parryContact, recoilSwing, knockWeapon, formWeight, theirSparks } from './jedi/clash.js';
 import { mandoCatch } from './mando/melee.js';
 import { tutEvent } from '../game/tutor-bus.js';
@@ -307,7 +307,7 @@ export function hurtPlayer(dmg, fromPos, silent, melee, chip, opts){
         // steered it to by hand it's a CLEAN block (cheaper); on a side it hasn't reached yet it is BEATEN (it holds, barely)
         const meet = melee && !player.holstered ? guardMeets(opts && opts.line) : 'covered';
         const GT = meet === 'clean' ? GUARD_TURN.clean : meet === 'beaten' ? GUARD_TURN.beaten : null;
-        player.stam = Math.max(0, player.stam - CFG.player.blockStamCost * heavy * player.up.blockStam * (stance().blockStamMul || 1) * crush * (!isGunner() && player.holstered ? CFG.holster.ward.stamMul : 1) * (GT ? GT.stam : 1) * (duelBlow && !pvpBlow ? PERFECT.guardStam : 1));   // (a Force ward breathes harder than a blade's guard)
+        player.stam = Math.max(0, player.stam - CFG.player.blockStamCost * heavy * player.up.blockStam * (stance().blockStamMul || 1) * crush * (!isGunner() && player.holstered ? CFG.holster.ward.stamMul : 1) * (GT ? GT.stam : 1) * (duelBlow && !pvpBlow ? perfectFor(opts.by, 'guardStam') : 1));   // (a Force ward breathes harder than a blade's guard)
         player.stamDelay = stamDelay();
         clashFlash(V3(pp.x + fwd().x * 0.8, 1.5, pp.z + fwd().z * 0.8), meet === 'beaten' ? 0xff6a3a : stance().blade, meet === 'beaten');   // the blow meets the blade
         G.shake = Math.max(G.shake, 0.15 * heavy * (meet === 'beaten' ? 2 : 1));
@@ -335,7 +335,7 @@ export function hurtPlayer(dmg, fromPos, silent, melee, chip, opts){
         return 'blocked';
       }
       else if (guard){
-        if (!duelBlow) dmg *= 0.5;   // guard crushed (out of stamina) — half damage bleeds through (a skilled blade's lands in full)
+        dmg *= duelBlow ? (pvpBlow ? 1 : perfectFor(opts.by, 'crushed') ?? 1) : 0.5;   // guard crushed (out of stamina) — half damage bleeds through (a named skilled blade's lands in full)
         if (heavyMelee){ guardBreak(fromPos); broke = true; }
       }
     }
@@ -347,7 +347,7 @@ export function hurtPlayer(dmg, fromPos, silent, melee, chip, opts){
   }
   if (open && !silent && !chip){ player.gbT = 0; }   // the next hit lands in full: the window closes on it
   // THE PERFECT STRIKE on you: a skilled duellist's blade got past your guard (not a sparring partner's: the duel mode scores those)
-  if (duelBlow && !pvpBlow && !G.duel) dmg = Math.max(dmg, maxHp() * PERFECT.hurt);
+  if (duelBlow && !pvpBlow && !G.duel) dmg = Math.max(dmg, maxHp() * perfectFor(opts.by, 'hurt'));   // (the rank and file's floor is 0: PERFECT.rank)
   dmg *= (1 - (player.up.dr || 0));   // UNSTOPPABLE damage reduction
   if (!chip) dmg *= trooperHurtMul(fromPos, melee);   // THE ARC TROOPER: thin plate in the open, the face soaking it in cover (trooper/cover.js)
   if (player.boon && player.boon.adrenal && player.hp < maxHp()*0.35) dmg *= 0.75;   // ADRENALINE boon — tougher when cornered

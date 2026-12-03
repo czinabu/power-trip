@@ -75,7 +75,9 @@ function jobs(){
   } else if (PLAN === 'crowd'){
     const packs = { acolytes: [{ type: 'acolyte', rank: 'adept', form: 'shiicho' }, { type: 'acolyte', rank: 'adept', form: 'shiicho' }, { type: 'acolyte', rank: 'adept', form: 'ataru' }],
                     troopers: Array.from({ length: 6 }, (_, i) => ({ type: i % 3 === 2 ? 'blaster' : 'grunt' })),
-                    guards: Array.from({ length: 3 }, () => ({ type: 'duelist' })) };
+                    guards: Array.from({ length: 3 }, () => ({ type: 'duelist' })),
+                    sentinels: Array.from({ length: 3 }, () => ({ type: 'phalanx' })),
+                    mixed: [{ type: 'duelist' }, { type: 'acolyte', rank: 'adept', form: 'shiicho' }, { type: 'phalanx' }, { type: 'grunt' }] };
     const forms = opt('forms', FORMS.join()).split(',');
     for (const [pack, foes] of Object.entries(packs)) for (const form of forms) for (let r = 0; r < REPS; r++)
       J.push({ tag: 'crowd', form, foe: pack, rank: '-', cfg: { form, loadout: loadoutFor(form), foes, depth: 6, seed: s++ * 31337 + r, tmax: 120, spread: 6 } });

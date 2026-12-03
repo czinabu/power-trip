@@ -45,21 +45,21 @@ const FILM = +(process.env.FILM || 0);   // FILM=<frames>: a clip (every third f
 const POS = (process.env.POS || '0,0,-6').split(',').map(Number);
 async function frame(file, view){
   await page.evaluate(ms => window.__step(ms), STEP);
-  const img = await page.evaluate(([shoot, view]) => {
+  const img = await page.evaluate(([shoot, view, FOV, MIDY]) => {
     const p = GAME.player, g = p.group, c = GAME.camera, V = g.position.constructor;
     p.stam = 999;
     const sp = c.position.clone(), sq = c.quaternion.clone(), sf = c.fov;
-    const mid = new V(g.position.x, g.position.y + 1.05, g.position.z);
+    const mid = new V(g.position.x, g.position.y + MIDY, g.position.z);
     const yw = window.__camYaw ?? p.faceYaw, fx = Math.sin(yw), fz = Math.cos(yw), d = 6.2;
     if (view === 'front') c.position.set(mid.x + fx * d - fz * d * 0.35, mid.y + d * 0.12, mid.z + fz * d + fx * d * 0.35);
     else if (view === 'back') c.position.set(mid.x - fx * d + fz * d * 0.3, mid.y + d * 0.2, mid.z - fz * d - fx * d * 0.3);
     else c.position.set(mid.x - fz * d, mid.y + d * 0.06, mid.z + fx * d);
-    c.lookAt(mid); c.fov = 34; c.aspect = innerWidth / innerHeight; c.updateProjectionMatrix(); c.updateMatrixWorld();
+    c.lookAt(mid); c.fov = FOV; c.aspect = innerWidth / innerHeight; c.updateProjectionMatrix(); c.updateMatrixWorld();
     if (shoot) GAME.gfx.composer.render();
     const img = shoot ? GAME.gfx.renderer.domElement.toDataURL('image/jpeg', 0.9) : null;
     c.position.copy(sp); c.quaternion.copy(sq); c.fov = sf; c.updateProjectionMatrix(); c.updateMatrixWorld();
     return img;
-  }, [!!file, view]);
+  }, [!!file, view, +(process.env.FOV || 34), +(process.env.MIDY || 1.05)]);
   if (file) writeFileSync(file, Buffer.from(img.split(',')[1], 'base64'));
 }
 for (const w of WEAP){

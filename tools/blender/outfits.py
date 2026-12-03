@@ -177,24 +177,24 @@ def trooper():
 def mando():
     T = 'torso-cuirass'; Lg = 'legs-armored'
     C = ('chest', 'torso')
-    # the pecs: two shaped plates over the upper chest, a gap down the sternum, their outer corners swept up
-    pec = [(0.022, 1.615), (0.19, 1.63), (0.228, 1.72), (0.2, 1.83), (0.12, 1.86), (0.03, 1.83)]
-    add(front_plate(f'mando__beskar__pecR__{T}', pec, C, 1, lift=0.012, thick=0.02, relax=4))
-    add(front_plate(f'mando__beskar__pecL__{T}', mirrored(pec), C, 1, lift=0.012, thick=0.02, relax=4))
-    # the keystone under them, in the accent colour, and the two abdomen plates
-    add(front_plate(f'mando__accent__keystone__{T}', [(-0.04, 1.605), (0.04, 1.605), (0.03, 1.53), (0, 1.5), (-0.03, 1.53)], C, 1, lift=0.012, thick=0.018))
-    add(front_plate(f'mando__beskar2__abs1__{T}', [(-0.12, 1.49), (-0.05, 1.49), (0, 1.47), (0.05, 1.49), (0.12, 1.49), (0.125, 1.415), (-0.125, 1.415)], C + ('hips',), 1, lift=0.01, thick=0.015, relax=2))
-    add(front_plate(f'mando__beskar2__abs2__{T}', [(-0.125, 1.4), (0.125, 1.4), (0.13, 1.33), (-0.13, 1.33)], C + ('hips',), 1, lift=0.01, thick=0.015, relax=2))
+    # the pecs: two broad plates meeting down the sternum, a notch at the top of the seam for the keystone, their lower
+    # edges sweeping down and in to a point over the ribs
+    pec = [(0.045, 1.865), (0.17, 1.875), (0.228, 1.78), (0.215, 1.645), (0.11, 1.56), (0.008, 1.6), (0.008, 1.685), (0.045, 1.695)]
+    add(front_plate(f'mando__beskar__pecR__{T}', pec, C, 1, zmin=0.085, lift=0.014, thick=0.02, relax=4))
+    add(front_plate(f'mando__beskar__pecL__{T}', mirrored(pec), C, 1, zmin=0.085, lift=0.014, thick=0.02, relax=4))
+    # the keystone set into the notch between them, standing a little proud
+    add(front_plate(f'mando__accent__keystone__{T}', [(-0.026, 1.855), (0.026, 1.855), (0.036, 1.82), (0.036, 1.735), (0.026, 1.7), (-0.026, 1.7), (-0.036, 1.735), (-0.036, 1.82)], C, 1, lift=0.022, thick=0.018))
+    # the one broad abdomen plate under them, its top edge following theirs
+    add(front_plate(f'mando__beskar__abs__{T}', [(-0.1, 1.54), (0, 1.585), (0.1, 1.54), (0.14, 1.47), (0.125, 1.36), (-0.125, 1.36), (-0.14, 1.47)], C + ('hips',), 1, lift=0.012, thick=0.016, relax=3))
     # the back plate
     add(front_plate(f'mando__beskar2__back__{T}', [(-0.17, 1.86), (0.17, 1.86), (0.19, 1.7), (0.15, 1.6), (-0.15, 1.6), (-0.19, 1.7)], C, -1, lift=0.012, thick=0.018, relax=4))
-    # the leather: the belt round the waist, and the harness straps over each shoulder, over the plate, front and back
+    # the leather: the belt round the waist, and the harness straps over the shoulders at the back
     add(cut(f'mando__strap__belt__{T}', lambda i, p: _top[i] in ('hips', 'torso') and 1.18 <= p.y <= 1.28,
             lambda p: Vector((p.x, 1.18 if abs(p.y - 1.18) < abs(p.y - 1.28) else 1.28, p.z)), lift=0.02, thick=0.012))
     add(box(f'mando__beskar__buckle__{T}', (0, 1.23, 0.16), (0.06, 0.055, 0.025), 'hips', 0.008))
     for s, x in SIDES:
         st = [(0.115 * x, 1.93), (0.155 * x, 1.93), (0.165 * x, 1.56), (0.125 * x, 1.56)]
         st = st if x > 0 else mirrored([(-a, b) for a, b in st])
-        add(front_plate(f'mando__strap__strap{s}__{T}', st, C, 1, lift=0.036, thick=0.008, bevel=0.002))
         add(front_plate(f'mando__strap__strapB{s}__{T}', st, C, -1, lift=0.034, thick=0.008, bevel=0.002))
     for s, x in SIDES:
         h, kn, an = f'hip{s}', f'knee{s}', f'ank{s}'
@@ -216,5 +216,53 @@ def mando():
         for tag in ('arms-pauldrons', 'arms-heavy', 'arms-bare'):
             add(band(f'mando__beskar2__fore{s}{tag[5:]}__{tag}', e, w, x, (f'arm{s}.el',), 0.42, 0.92, lift=0.01, thick=0.016, relax=2))
 
+# ================= THE JEDI: a wrapped tunic and tabards over trousers and tall boots =================
+def jedi():
+    T = 'torso-tunic'; A = 'arms-sleeves'; Lg = 'legs-boots'
+    BODYB = ('chest', 'torso', 'hips')
+    ARM = lambda i: _top[i].startswith('arm')
+    # the under-tunic: the whole torso from the hips to a round collar at the base of the neck, and the upper arms (so no
+    # skin shows at the seam where the over-tunic meets the sleeves)
+    add(cut(f'jedi__tunic__under__{T}', lambda i, p: (_top[i] in BODYB or _top[i] in ('armR.sh', 'armL.sh')) and 1.06 <= p.y <= 1.93,
+            lambda p: Vector((p.x, min(p.y, 1.93) if p.y > 1.5 else max(p.y, 1.06), p.z)), lift=0.01, thick=0.006, relax=2))
+    # the over-tunic: the same, wrapped over it with a deep V at the front, down to the sternum
+    vee = lambda p: p.z > 0 and p.y > 1.6 and abs(p.x) < (p.y - 1.6) * 0.42
+    def neckline(p):   # the V's two sides, the collar at the back, the hem; the armholes stay where they are
+        if p.z > 0 and 1.6 < p.y and abs(p.x) < 0.13: return Vector((math.copysign((p.y - 1.6) * 0.42, p.x), p.y, p.z))
+        if p.y > 1.85 and abs(p.x) < 0.13: return Vector((p.x, 1.91, p.z))
+        if p.y < 1.1: return Vector((p.x, 1.04, p.z))
+        return p
+    add(cut(f'jedi__tunic__over__{T}', lambda i, p: _top[i] in BODYB and 1.04 <= p.y <= 1.91 and not ARM(i) and not vee(p),
+            neckline, lift=0.018, thick=0.008, relax=2, smooth=3))
+    # the tabards: one strip each side, from the belt at the front up over the shoulder and down the back to the belt
+    for s, x in SIDES:
+        add(cut(f'jedi__tabard__tab{s}__{T}', lambda i, p, x=x: _top[i] in BODYB and not ARM(i) and 0.06 <= p.x * x <= 0.135 and p.y >= 1.12,
+                lambda p, x=x: Vector((x * (0.06 if p.x * x < 0.0975 else 0.135), p.y, p.z)) if p.y > 1.14 else Vector((p.x, 1.12, p.z)),
+                lift=0.03, thick=0.007, bevel=0.002, relax=2))
+    # the obi: a wide sash round the waist, the leather belt cinched over it, a metal buckle
+    def ring_cut(name, lo, hi, lift, thick):
+        return cut(name, lambda i, p: _top[i] in ('hips', 'torso') and lo <= p.y <= hi and not ARM(i),
+                   lambda p: Vector((p.x, lo if abs(p.y - lo) < abs(p.y - hi) else hi, p.z)), lift=lift, thick=thick)
+    add(ring_cut(f'jedi__tabard__obi__{T}', 1.15, 1.31, 0.04, 0.01))
+    add(ring_cut(f'jedi__leather__belt__{T}', 1.2, 1.26, 0.052, 0.008))
+    add(box(f'jedi__trim__buckle__{T}', (0, 1.23, 0.175), (0.07, 0.065, 0.02), 'hips', 0.008))
+    for s, x in SIDES:
+        a, e, w = f'sh{s}', f'el{s}', f'wr{s}'
+        # the sleeve: the tunic over shoulder and upper arm to most of the way down the forearm, and the leather bracer
+        fr = bone_frame(e, w, x); L = (G[w] - G[e]).length; CUFF = 0.55
+        def sleeve_keep(i, p, s=s, fr=fr):
+            return _top[i] == f'arm{s}.sh' or (_top[i] == f'arm{s}.el' and ring_coords(p, fr)[0] <= CUFF)
+        def cuff(p, fr=fr, L=L):   # (only the cuff: the seam at the shoulder, up by the armpit, stays where it is)
+            return p if p.y > 1.4 else p + fr[2] * (CUFF - ring_coords(p, fr)[0]) * L
+        add(cut(f'jedi__tunic__sleeve{s}__{A}', sleeve_keep, cuff, lift=0.018, thick=0.008, relax=2))
+        add(band(f'jedi__leather__bracer{s}__{A}', e, w, x, (f'arm{s}.el',), 0.5, 0.94, lift=0.012, thick=0.01))
+        # the trousers from the waist to the ankle, and the tall boot over the shin to the knee
+        h, kn, an = f'hip{s}', f'knee{s}', f'ank{s}'
+        add(cut(f'jedi__robe__trousers{s}__{Lg}', lambda i, p, s=s, x=x: (_top[i] in (f'leg{s}.hip', f'leg{s}.knee') or (_top[i] == 'hips' and p.x * x >= 0 and p.y < 1.14)) and p.y > 0.14,
+                lambda p: Vector((p.x, 0.14, p.z)) if p.y < 0.6 else p, lift=0.006, thick=0.006, relax=2))
+        add(band(f'jedi__boot__boot{s}__{Lg}', kn, an, x, (f'leg{s}.knee', f'leg{s}.ank'), -0.02, 1.0, lift=0.016, thick=0.012, relax=2))
+        add(band(f'jedi__boot__cuff{s}__{Lg}', kn, an, x, (f'leg{s}.knee',), -0.04, 0.08, lift=0.026, thick=0.01))
+
 if 'trooper' in OUTFITS: trooper()
 if 'mando' in OUTFITS: mando()
+if 'jedi' in OUTFITS: jedi()

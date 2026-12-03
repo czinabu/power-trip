@@ -155,7 +155,7 @@ function dress(R, S, hero, PARTS, player){
   if (needsBody || newGear.length) if (BODY.data.fingers) bodyHands(R, (parent, p) => k.group(parent, p));
   if (needsBody){
     const bones = bodyBones(R);
-    const m = S.addSkinned(PARTS === JEDI_PARTS || BODY.bare ? BODY.data.geo : BODY.data.headless, BODY.bare ? 'plate' : 'suit', R.vis, R.vis, bones, bodyWeigh);
+    const m = S.addSkinned(PARTS === JEDI_PARTS || BODY.bare ? BODY.data.geo : BODY.data.headless, BODY.bare ? 'plate' : PARTS === JEDI_PARTS && newGear.length ? 'skin' : 'suit', R.vis, R.vis, bones, bodyWeigh);   // (under the Jedi's own clothes, his skin)
     parts.push(m);
   }
   skipSlot = false;

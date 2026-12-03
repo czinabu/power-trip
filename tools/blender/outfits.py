@@ -203,7 +203,7 @@ def mando():
         add(band(f'mando__beskar__knee{s}__{Lg}', h, kn, x, (f'leg{s}.hip', f'leg{s}.knee'), 0.92, 1.07, ang=(-0.8, 0.8), lift=0.018, thick=0.016))
         add(band(f'mando__beskar2__shin{s}__{Lg}', kn, an, x, (f'leg{s}.knee',), 0.12, 0.8, ang=(-1.5, 1.6), lift=0.012, thick=0.016, relax=2))
     # the holster on the right thigh
-    add(box(f'mando__strap__holster__{Lg}', (0.215, 0.8, 0.03), (0.06, 0.17, 0.085), 'legR.hip', 0.01))
+    add(box(f'mando__strap__holster__{Lg}', (0.19, 0.8, 0.02), (0.05, 0.17, 0.08), 'legR.hip', 0.01))
     for s, x in SIDES:
         a, e, w = f'sh{s}', f'el{s}', f'wr{s}'
         # the pauldron (the right one in the accent colour), and the heavy pair: a broad cap with a lame under it
@@ -214,7 +214,7 @@ def mando():
         add(band(f'mando__beskar__lame{s}__arms-heavy', a, e, x, (f'arm{s}.sh',), 0.2, 0.36, ang=(-1.6, 2.2), lift=0.028, thick=0.014))
         # the gauntlet: a beskar sleeve over the forearm, for every arm
         for tag in ('arms-pauldrons', 'arms-heavy', 'arms-bare'):
-            add(band(f'mando__beskar2__fore{s}{tag[5:]}__{tag}', e, w, x, (f'arm{s}.el',), 0.14, 0.86, lift=0.012, thick=0.016, relax=2))
+            add(band(f'mando__beskar2__fore{s}{tag[5:]}__{tag}', e, w, x, (f'arm{s}.el',), 0.42, 0.92, lift=0.01, thick=0.016, relax=2))
 
 if 'trooper' in OUTFITS: trooper()
 if 'mando' in OUTFITS: mando()

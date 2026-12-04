@@ -15,7 +15,9 @@
 //   landing backwards, which the game then has to turn back round (anim/agility.js settleYaw).
 //
 // `roll` is the ground ROLL, the duel dodge on SHIFT in a fight (player/mobility.js, tuning in data/mobility.js): it
-// stays on the ground, so a negative lift keeps a somersault low (a shoulder roll) and the rest are sidesteps.
+// stays on the ground, so a negative lift keeps a somersault low (a shoulder roll) and the rest are sidesteps. A roll
+// BACK never somersaults: SHIFT with no key rolls back, toward the camera, and a back roll turned the hero upside
+// down right in front of it. Every form steps, slides or hops back upright instead.
 
 /* ---------------- JEDI — per form ---------------- */
 export const AGILITY = {
@@ -30,7 +32,7 @@ export const AGILITY = {
     roll: {
       side: { bank: 0.22, drop: 0.2, legs: 'slide', arms: null },
       fwd:  { somer: 1, lift: -0.45, legs: 'tuck', arms: 'tuck' },                     // a plain shoulder roll
-      back: { somer: -1, lift: -0.45, legs: 'tuck', arms: 'tuck' },
+      back: { pitch: -0.18, drop: 0.2, legs: 'stride', arms: null },                   // a broad step back, guard kept (a back somersault turned the hero over in the camera's face)
     },
     jump:   { tuck: 0.55, arms: null },
     double: { pitch: 0.1, lift: 0.2, legs: 'straddle', arms: 'layout', tuckHold: 1 },  // a broad straddle leap, arms flung wide: no flip, all reach
@@ -111,7 +113,7 @@ export const AGILITY = {
     roll: {
       side: { roll: 1, lift: 0.15, legs: 'split', arms: 'layout' },                                      // a low cartwheel
       fwd:  { somer: 1, lift: -0.35, legs: 'tuck', arms: 'tuck' },                                       // dive roll
-      back: { somer: -1, lift: -0.35, legs: 'tuck', arms: 'tuck' },                                      // back roll
+      back: { pitch: -0.12, lift: 0.22, legs: 'tuck', arms: null },                                     // a light hop back, knees snapped up
     },
     jump:   { tuck: 1.0, spin: 1, arms: 'tuck' },                    // a tap jump turns a full twist in the tuck
     double: { somer: 1, twist: 1, lift: 0.4, legs: 'tuck', arms: 'tuck' },              // front flip with a full twist
@@ -138,7 +140,7 @@ export const AGILITY = {
     roll: {
       side: { spin: 1, tilt: 0.15, lift: 0.05, legs: 'stride', arms: null, ease: 'twirl' },              // a spinning sidestep
       fwd:  { somer: 1, lift: -0.45, legs: 'tuck', arms: 'tuck' },                                       // shoulder roll
-      back: { somer: -1, lift: -0.45, legs: 'tuck', arms: 'tuck' },
+      back: { pitch: -0.16, drop: 0.16, legs: 'slide', arms: null },                   // a balanced back-step
     },
     jump:   { tuck: 0.7, arms: null },
     double: { somer: 1, lift: 0.35, legs: 'layout', arms: 'layout' },                   // a clean layout front flip
@@ -167,7 +169,7 @@ export const AGILITY = {
     roll: {
       side: { spin: 1, tilt: 0.2, lift: 0.08, legs: 'stride', arms: 'wheel', ease: 'twirl' },           // a spinning sidestep, the staff propellered
       fwd:  { somer: 1, lift: -0.4, legs: 'tuck', arms: 'tuck' },                                        // a dive roll over the staff, hugged in
-      back: { somer: -1, lift: -0.4, legs: 'tuck', arms: 'tuck' },
+      back: { pitch: -0.14, lift: 0.18, legs: 'stride', arms: null },                  // a hop back behind the staff
     },
     jump:   { tuck: 0.6, arms: 'vault' },
     double: { somer: 1, lift: 0.45, legs: 'pike', arms: 'vault' },                                      // Maul's leap: a long pike, the staff level overhead
@@ -222,7 +224,7 @@ export const AGILITY = {
     roll: {
       side: { roll: 1, lift: 0.1, legs: 'split', arms: 'layout' },
       fwd:  { somer: 1, lift: -0.35, legs: 'tuck', arms: 'tuck' },
-      back: { somer: -1, lift: -0.35, legs: 'tuck', arms: 'tuck' },
+      back: { pitch: -0.2, drop: 0.22, legs: 'slide', arms: null },                    // a coiled slide back
     },
     jump:   { tuck: 0.9, spin: 1, arms: 'tuck' },
     double: { somer: 2, lift: 0.4, legs: 'tuck', arms: 'hammer' },                     // a whipping double front tuck, blade raised to hammer
@@ -248,7 +250,7 @@ export const AGILITY = {
     roll: {
       side: { bank: 0.2, drop: 0.2, legs: 'slide', arms: null },
       fwd:  { somer: 1, lift: -0.45, legs: 'tuck', arms: 'tuck' },
-      back: { somer: -1, lift: -0.45, legs: 'tuck', arms: 'tuck' },
+      back: { pitch: -0.18, drop: 0.18, legs: 'slide', arms: null },                   // a prowling slide back
     },
     jump:   { tuck: 0.6, arms: null },
     double: { somer: 1, lift: 0.3, legs: 'pike', arms: 'hammer' },                     // one decisive front pike, the blade cocked to come down
@@ -275,7 +277,7 @@ export const AGILITY = {
     roll: {
       side: { bank: 0.28, drop: 0.24, legs: 'slide', arms: null },
       fwd:  { spin: 2, tilt: 0.12, lift: 0.08, legs: 'stride', arms: 'layout', ease: 'twirl' },   // THE SPIN ADVANCE (Ahsoka): two turns upright, the reverse-grip blade wheeling round, bolts sent home (player/mobility.js)
-      back: { somer: -1, lift: -0.4, legs: 'tuck', arms: 'tuck' },
+      back: { pitch: -0.22, drop: 0.24, legs: 'slide', arms: null },                   // a braced slide back behind the blade
     },
     jump:   { tuck: 0.75, arms: null },                               // knees snapped up, no spin (a half spin landed him backwards)
     double: { spin: 1, tilt: 1.1, lift: 0.35, legs: 'split', arms: 'tuck', ease: 'twirl' },   // Starkiller's corkscrew: laid flat, one full turn

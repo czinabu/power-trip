@@ -3,8 +3,9 @@
 // chiseled geometry kit (player/model/shapes.js), then BAKED so a crowd stays cheap to draw.
 //
 //   1. A design function dresses a scene graph with k.add() / k.slot() / k.glow(), exactly like a hero outfit.
-//   2. bake() merges every styled mesh into one mesh per material per SLOT (a slot is a group the game animates:
-//      the weapon arm, the staff, the shield, the boss's saber hand), plus ONE ink-outline hull per slot.
+//   2. bake() merges every styled mesh into ONE mesh per SLOT (a slot is a group the game animates: the weapon arm,
+//      the staff, the shield, the boss's saber hand), every material's colour and surface carried per vertex, plus ONE
+//      ink-outline hull per slot. (Only a see-through or self-lit part keeps a draw of its own.)
 //      Glows (eyes, thrusters, the bomb core, blades) stay as their own live meshes, since the game pulses them.
 //      A BONE (k.bone: the legs, the waist, the neck) is a joint inside a slot: its meshes still merge into the slot's,
 //      skinned to it, so it bends without costing a draw call of its own. A bone given a blend radius bends SMOOTHLY:
@@ -14,15 +15,16 @@
 //      joints, as the heroes have (player/model/skin.js). It merges into the body's own mesh whichever slots its
 //      joints belong to (an arm's shoulder and elbow are another slot's), so the body under the armour is one piece
 //      from the neck to the wrists and the ankles, at no draw call of its own.
-//   3. instantiate() builds a fresh group from the cached bake: shared geometry and materials, except the armour
-//      material ('armor' key), which every unit gets its own copy of so hit flashes and elite tints stay per unit.
+//   3. instantiate() builds a fresh group from the cached bake: shared geometry, drawn by ONE material of the unit's own
+//      (bodyMat), whose colour, emissive and wear land on the armour parts alone, so hit flashes, elite tints and saber
+//      cuts stay per unit.
 //
 // A design runs once per enemy type; every spawn after that only creates groups and meshes.
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { bladeGlowMat } from '../fx/blade-glow.js';
-import { makeStyle } from '../player/model/styles.js';
+import { makeStyle, inkMergedMaterial, inkAttrs, backFaces } from '../player/model/styles.js';
 import { chainGeo, chainWeights } from '../player/model/skin.js';
 import { DETAIL } from '../player/model/shapes.js';
 
@@ -260,12 +262,34 @@ function bake(root){
     const hull = o.children.find(c => c.isMesh && !c.userData.key);
     if (hull){ hullMat = hull.material; s.hulls.push(skin(strip(hull.geometry).applyMatrix4(rel), s, o)); }
   });
+  /* ONE DRAW PER SLOT: every opaque part of a slot, whatever its material, merges into one geometry that carries each
+     part's colour and surface per vertex (player/model/styles.js inkAttrs), drawn by the unit's own material. The armour
+     parts ('armor', 1) and the trim plates ('armor2', 2) are marked so the unit's tint, hit flash, wind-up glow and wear
+     still land on them alone. A two-sided part (cloth) goes in twice, once wound the other way. Only a see-through or
+     self-lit part keeps a draw of its own. */
+  const src = { armor: null, armor2: null };
   for (const s of slots){
-    s.meshes = [...s.byKey].map(([key, { mat, geos }]) => ({ key, mat, geo: mergeGeometries(geos) }));
-    s.hull = s.hulls.length ? mergeGeometries(s.hulls) : null;
+    s.hull = s.hulls.length ? mergeGeometries(s.hulls) : null;   // (first: a skin chain's geometry is also its hull's)
     s.hullMat = hullMat;
+    s.meshes = []; s.merged = null;
+    const parts = [];
+    for (const [key, { mat, geos }] of s.byKey){
+      if (mat.transparent || (mat.emissive && mat.emissiveIntensity > 0 && mat.emissive.getHex() !== 0)){ s.meshes.push({ key, mat, geo: mergeGeometries(geos) }); continue; }
+      const sel = key === 'armor' ? 1 : key === 'armor2' ? 2 : 0;
+      if (sel) src[key] = mat;
+      for (const g of geos){
+        inkAttrs(g, mat, sel); parts.push(g);
+        if (mat.side === THREE.DoubleSide) parts.push(backFaces(g));
+      }
+    }
+    if (parts.length){
+      s.merged = mergeGeometries(parts);
+      if (!s.merged) throw new Error('kit bake: the parts of slot ' + s.name + ' do not merge');
+      s.merged.computeBoundingSphere();
+    }
     delete s.byKey; delete s.hulls; delete s.boneIdx; delete s.joints;
   }
+  slots.armor = src.armor; slots.plate = src.armor2;
   return slots;
 }
 // position + normal only, non-indexed, so every part merges with every other
@@ -282,7 +306,9 @@ export function bakeDesign(id, design, colors = {}){
   if (CACHE.has(id)) return CACHE.get(id);
   const k = makeBuilder(colors);
   design(k);
-  const baked = { slots: bake(k.root) };
+  const slots = bake(k.root);
+  // the unit's tintable colours start as the design's armour and trim plates (and their surface: inkAttrs reads it)
+  const baked = { slots, armor: slots.armor, plate: slots.plate };
   CACHE.set(id, baked);
   return baked;
 }
@@ -302,8 +328,8 @@ function makeWear(o){
     uHit: { value: Array.from({ length: HITS }, () => new THREE.Vector4(0, 0, 0, 0)) },
     uHitK: { value: Array.from({ length: HITS }, () => new THREE.Vector4(0, 0, 0, 0)) } };
 }
-// both of a unit's plate materials (the armour and its darker trim) share one set of wear uniforms, so a cut runs on
-// across the seam between them
+// the unit's armour and its darker trim plates share one set of wear uniforms, so a cut runs on across the seam
+// between them (both are drawn by the unit's one merged material: inkSel marks them)
 function wearArmor(m, src, W){
   const base = src.onBeforeCompile, key = src.customProgramCacheKey();
   m.userData.wear = W;
@@ -324,6 +350,8 @@ function wearArmor(m, src, W){
                    mix(mix(wHash(i + vec3(0,0,1)), wHash(i + vec3(1,0,1)), f.x), mix(wHash(i + vec3(0,1,1)), wHash(i + vec3(1,1,1)), f.x), f.y), f.z);
       }
       ` + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      float scarHot = 0.0;
+      if (vInkSel > 0.5){   // (the armour and trim plates only: the rest of the merged body keeps its own colours)
       {
         float n = wNoise(vRest * 9.0 + uSeed) * 0.65 + wNoise(vRest * 23.0 - uSeed) * 0.35;
         float chip = step(0.8 - 0.14 * uWear, n);                          // hard-edged chips, Ink style
@@ -332,7 +360,6 @@ function wearArmor(m, src, W){
         float grime = (1.0 - smoothstep(0.05, 0.75, h)) * (0.25 + 0.5 * wNoise(vRest * 4.0 + uSeed * 3.0));
         diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.55, 0.48, 0.4), step(0.18, grime * uWear) * 0.8);
       }
-      float scarHot = 0.0;
       {
         float scarChar = 0.0;
         for (int i = 0; i < ${SCARS}; i++){
@@ -380,6 +407,7 @@ function wearArmor(m, src, W){
             diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.55, 0.57, 0.6), lip);
           }
         }
+      }
       }`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       totalEmissiveRadiance += vec3(2.6, 0.8, 0.2) * scarHot;   // over 1: the bloom catches a fresh cut`);
@@ -391,8 +419,15 @@ function wearArmor(m, src, W){
    plus every slot by name and every tagged live object (tags ending in [] collect into arrays). */
 export function instantiate(baked, o = {}){
   const groups = new Map();
-  let bodyMat = null, plateMat = null, W = null;
+  let W = null;
   const wear = () => W || (W = makeWear(o));
+  /* the unit's OWN material: it draws all its slots' merged parts. Its colour is the armour's (inkSel 1), so the game
+     tints it, flashes it and glows it through bodyMat as it always has; plateMat.color is the trim plates' (inkSel 2) */
+  const bodyMat = inkMergedMaterial({ color: baked.armor ? baked.armor.color : 0xffffff, plate: baked.plate ? baked.plate.color.clone() : new THREE.Color(1, 1, 1) });
+  bodyMat.emissive.setHex(0); bodyMat.emissiveIntensity = 0;
+  wearArmor(bodyMat, bodyMat, wear());
+  const plateMat = { color: bodyMat.userData.plate, userData: { wear: W } };
+  bodyMat.userData.armorSurf = baked.armor || null;   // (a torn-off plate's shard is drawn in it: enemies/marks.js)
   const ud = {}, binds = [], joints = new Map();   // joints: 'slot/bone' → its group
   const extras = [];   // [a slot's bone list, the other slots' joints its skin also follows (bake: a skin chain)]
   for (const s of baked.slots){
@@ -420,21 +455,13 @@ export function instantiate(baked, o = {}){
       binds.push([sm, bones]);
       return sm;
     };
-    for (const { key, mat, geo } of s.meshes){
-      let m = mat;
-      if (key === 'armor'){
-        if (!bodyMat){
-          bodyMat = mat.clone(); bodyMat.emissive.setHex(0); bodyMat.emissiveIntensity = 0;
-          // clone() drops the shader hooks: carry the Ink surface (chrome on the plates) and add this unit's wear
-          wearArmor(bodyMat, mat, wear());
-        }
-        m = bodyMat;
-      } else if (key === 'armor2'){
-        // the trim plates are this unit's own too: they wear, and take saber cuts, with the armour
-        if (!plateMat){ plateMat = mat.clone(); wearArmor(plateMat, mat, wear()); }
-        m = plateMat;
-      }
-      const mesh = Mesh(geo, m);
+    if (s.merged){
+      const mesh = Mesh(s.merged, bodyMat);
+      mesh.castShadow = true;
+      g.add(mesh);
+    }
+    for (const { mat, geo } of s.meshes){   // (a see-through or self-lit part: its own draw)
+      const mesh = Mesh(geo, mat);
       mesh.castShadow = true;
       g.add(mesh);
     }
@@ -464,7 +491,7 @@ export function instantiate(baked, o = {}){
     m.bind(skels.get(bones), m.matrixWorld);
   }
   // the body's own skinned mesh: enemies/scars.js reads its skeleton to pin a cut to the plate it landed on
-  const bodySkin = (binds.find(([m]) => m.parent === root && m.material === bodyMat) || [])[0] || null;
+  const bodySkin = (binds.find(([m]) => m.parent === root && m.material === bodyMat) || [])[0] || null;   // (the body slot's merged mesh)
   root.userData = { ...ud, bodyMat, plateMat, bodySkin };
   return root;
 }

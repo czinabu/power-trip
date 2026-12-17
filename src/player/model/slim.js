@@ -35,7 +35,7 @@ export function slim(target, { partner = null } = {}){
   for (const J of joints){
     const buckets = new Map();
     for (const c of J.children){
-      if (!c.isMesh || c.isSkinnedMesh || !c.visible || keep.has(c) || c.morphTargetInfluences) continue;
+      if (!c.isMesh || c.isSkinnedMesh || !c.visible || keep.has(c) || c.morphTargetInfluences || !(c.layers.mask & 1)) continue;   // (not drawn: a part of a merged outfit, model/merge.js)
       if (c.children.length && !hullOf(c)) continue;
       const key = c.material.uuid + '|' + Object.keys(c.geometry.attributes).sort().join(',') + '|' + c.castShadow;
       (buckets.get(key) || buckets.set(key, []).get(key)).push(c);

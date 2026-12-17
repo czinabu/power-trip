@@ -148,16 +148,46 @@ const DETAIL_FRAG = `
     normal = normalize(abs(det) * normal - grad);
   }
   #endif`;
-function inkSurface(m, metal, rough, rimK = 1, kind = 0, hero = false){
+/* the same detail in a MERGED surface (inkMergedMaterial): the kind comes per vertex, so it's picked at run time. The
+   bump is worked out for every pixel (0 where a part has none) and its derivatives taken outside any branch, so two
+   parts of different kinds side by side in one draw still shade as they did as separate meshes */
+const DETAIL_FRAG_MERGED = `
+  {
+    vec3 q = vDetP;
+    float kd = vInkS.w, h = 0.0;
+    if (kd > 2.5) h = dNoise(q * 80.0) * 0.0011;
+    else if (kd > 1.5) h = dNoise(vec3(q.x * 9.0, q.y * 2.6, q.z * 9.0)) * 0.6 * 0.012 + dNoise(vec3(q.x * 60.0, q.y * 160.0, q.z * 60.0)) * 0.0012;
+    else if (kd > 0.5) h = (dNoise(q * 16.0) * 0.65 + dNoise(q * 42.0) * 0.35) * 0.004;
+    h *= uDetail;
+    vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition);
+    vec3 r1 = cross(sy, normal), r2 = cross(normal, sx);
+    float det = dot(sx, r1) * faceDirection;
+    vec3 grad = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2);
+    if (kd > 0.5) normal = normalize(abs(det) * normal - grad);
+  }`;
+/* merged: the MERGED variant (inkMergedMaterial below): metal, roughness, rim and detail kind come per vertex
+   (inkSurf), and so does the colour (inkCol), except where inkSel picks the material's own colour (1: diffuse, the part
+   the game tints and flashes) or the second plate colour (2: uPlate). Everything else is the same surface. */
+function inkSurface(m, metal, rough, rimK = 1, kind = 0, hero = false, merged = null){
+  m.userData.inkSurf = { metal, rough, rimK, kind, hero };
   m.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, { uSky: SKY, uGround: GROUND, uMetal: { value: metal }, uRough: { value: rough }, uFill: darkFill, uRim: inkRim, uRimK: { value: rimK }, uDetail: surfaceDetail,
+    Object.assign(sh.uniforms, { uSky: SKY, uGround: GROUND, uFill: darkFill, uRim: inkRim, uDetail: surfaceDetail,
       uHero: hero ? heroRim : ONE, uCastFog: castFog });
-    sh.vertexShader = 'varying vec3 vDetP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vDetP = position;');
+    if (merged) sh.uniforms.uPlate = { value: merged.plate };
+    else Object.assign(sh.uniforms, { uMetal: { value: metal }, uRough: { value: rough }, uRimK: { value: rimK } });
+    sh.vertexShader = 'varying vec3 vDetP;\n' + (merged ? 'attribute vec3 inkCol;\nattribute vec4 inkSurf;\nattribute float inkSel;\nvarying vec3 vInkCol;\nvarying vec4 vInkS;\nvarying float vInkSel;\n' : '')
+      + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vDetP = position;' + (merged ? ' vInkCol = inkCol; vInkS = inkSurf; vInkSel = inkSel;' : ''));
     // (in the source, not m.defines: a unit's own armour material is a clone(), and clone() drops defines)
-    sh.fragmentShader = `#define DETAIL_KIND ${kind}\n` + sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform vec3 uSky, uGround;\nuniform float uMetal, uRough, uFill, uRim, uRimK, uDetail, uHero, uCastFog;\nvarying vec3 vDetP;' + DETAIL_GLSL)
-      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>' + DETAIL_FRAG)
+    sh.fragmentShader = (merged ? '#define INK_MERGED\n' : `#define DETAIL_KIND ${kind}\n`) + sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform vec3 uSky, uGround;\nuniform float uFill, uRim, uDetail, uHero, uCastFog;\nvarying vec3 vDetP;'
+        + (merged ? '\nuniform vec3 uPlate;\nvarying vec3 vInkCol;\nvarying vec4 vInkS;\nvarying float vInkSel;\n#define uMetal vInkS.x\n#define uRough vInkS.y\n#define uRimK vInkS.z\n'
+                  : '\nuniform float uMetal, uRough, uRimK;') + DETAIL_GLSL)
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>' + (merged ? DETAIL_FRAG_MERGED : DETAIL_FRAG))
       .replace('#include <fog_fragment>', CAST_FOG_GLSL)
+      // (merged: the part's own colour, before the stock colour step, so the armour wear that follows it sees it)
+      .replace('#include <color_fragment>', merged ? 'diffuseColor.rgb = vInkSel < 0.5 ? vInkCol : vInkSel < 1.5 ? diffuse : uPlate;\n#include <color_fragment>' : '#include <color_fragment>')
+      // (merged: the material's emissive, the hit flash and the wind-up glow, lights only the parts that take its colour)
+      .replace('#include <emissivemap_fragment>', merged ? 'totalEmissiveRadiance *= step(0.5, vInkSel) * step(vInkSel, 1.5);\n#include <emissivemap_fragment>' : '#include <emissivemap_fragment>')
       .replace('#include <opaque_fragment>', `
         vec3 vv = normalize(vViewPosition);   // towards the camera
         vec3 nn = normalize(normal);
@@ -203,8 +233,51 @@ function inkSurface(m, metal, rough, rimK = 1, kind = 0, hero = false){
         }
         #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => 'ink-surface-' + (metal > 0 ? 'm' : 'c') + kind;
+  m.customProgramCacheKey = () => merged ? 'ink-surface-merged' + (hero ? 'h' : '') : 'ink-surface-' + (metal > 0 ? 'm' : 'c') + kind;
   return m;
+}
+
+/* ONE MATERIAL FOR A WHOLE CHARACTER — every opaque part of a model drawn in one draw call instead of one per material.
+   The parts' own colours and surfaces ride on the merged geometry (inkAttrs); this material's own colour, emissive and
+   opacity are the ones the game changes at run time (an NPC's armour: its tint, hit flash and wind-up glow), and apply
+   only to the parts marked for them (inkSel 1). plate: the colour inkSel 2 parts take (a second, darker plate colour
+   the game can also retint), held by reference so changing it shows at once. */
+export function inkMergedMaterial(o = {}){
+  const plate = o.plate || new THREE.Color(1, 1, 1);
+  const m = inkSurface(new THREE.MeshToonMaterial({ color: o.color != null ? o.color : 0xffffff, gradientMap: toonRamp() }), 0, 0.8, 1, 0, !!o.hero, { plate });
+  m.userData.plate = plate;
+  return m;
+}
+/* the per-vertex surface of one part for a merged model: its material's colour (or which tintable colour it takes), its
+   metal, roughness, rim and detail kind. Added to a NON-INDEXED geometry in place */
+const _ic = new THREE.Color();
+export function inkAttrs(g, mat, sel = 0){
+  const n = g.attributes.position.count, S = (mat.userData && mat.userData.inkSurf) || { metal: 0, rough: 0.8, rimK: 1, kind: 0 };
+  _ic.copy(mat.color || _ic.setRGB(1, 1, 1));
+  const col = new Float32Array(n * 3), surf = new Float32Array(n * 4), s = new Float32Array(n);
+  for (let i = 0; i < n; i++){
+    col[i*3] = _ic.r; col[i*3+1] = _ic.g; col[i*3+2] = _ic.b;
+    surf[i*4] = S.metal; surf[i*4+1] = S.rough; surf[i*4+2] = S.rimK; surf[i*4+3] = S.kind;
+    s[i] = sel;
+  }
+  g.setAttribute('inkCol', new THREE.BufferAttribute(col, 3));
+  g.setAttribute('inkSurf', new THREE.BufferAttribute(surf, 4));
+  g.setAttribute('inkSel', new THREE.BufferAttribute(s, 1));
+  return g;
+}
+/* a two-sided part (cloth) inside a merged one-sided draw: the part again, every triangle wound the other way with its
+   normals flipped, so its back shows as it did with side: DoubleSide. Non-indexed geometry; returns the copy */
+export function backFaces(g){
+  const c = g.clone();
+  for (const name of Object.keys(c.attributes)){
+    const at = c.attributes[name], a = at.array, k = at.itemSize;
+    for (let t = 0; t + 2 < at.count; t += 3) for (let j = 0; j < k; j++){
+      const i1 = (t + 1) * k + j, i2 = (t + 2) * k + j, x = a[i1]; a[i1] = a[i2]; a[i2] = x;
+    }
+  }
+  const nrm = c.attributes.normal;
+  if (nrm) for (let i = 0; i < nrm.array.length; i++) nrm.array[i] = -nrm.array[i];
+  return c;
 }
 
 /* STYLED-SHAPE CACHE — the crease pass (prep) and the ink hull (outlineGeo) are most of what building a model costs, and
@@ -314,6 +387,7 @@ export function makeStyle(name = 'ink', colors = {}){
   function inkMaterial(){
     if (outlineMat) return outlineMat;
     outlineMat = new THREE.MeshBasicMaterial({ color: 0x07060a, side: THREE.BackSide });
+    outlineMat.userData.inkOff = cfg.outline;   // (how far it pushes out: model/merge.js bakes it into a merged hull)
     outlineMat.onBeforeCompile = sh => {
       sh.uniforms.uCastFog = castFog;
       sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>',

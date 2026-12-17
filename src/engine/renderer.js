@@ -3,6 +3,7 @@
 // resize handling.
 
 import * as THREE from 'three';
+import './still-matrix.js';   // an object's matrix is rebuilt only when it has moved (engine/still-matrix.js)
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -205,23 +206,37 @@ export function standPost(on){
    lights again. Nothing moves between the passes of one frame, so the main loop's draw refreshes the matrices once and
    the passes after it skip that walk (frameOnce.on: fx/lights.js settles its light count once too). */
 export const frameOnce = { on: false, lights: false };
+/* BONES ONCE A FRAME — three.js (r160) refreshes a skinned body's bones, and re-uploads its bone texture to the GPU,
+   once per "render frame", but it counts a new one halfway through each render (between the scene walk and the shadow
+   map) and again for every pass: each body's bones went up two or three times a frame. Inside the main draw the bones
+   can't move between passes, so a skeleton refreshed once this draw keeps that. (Outside it: portraits, the codex, the
+   showcase, every call refreshes as before.) */
+let _drawN = 0;
+const _skelUpdate = THREE.Skeleton.prototype.update;
+THREE.Skeleton.prototype.update = function(){
+  if (frameOnce.on){ if (this._drawN === _drawN) return; this._drawN = _drawN; }
+  _skelUpdate.call(this);
+};
 export function drawFrame(){
   scene.updateMatrixWorld();
   scene.matrixWorldAutoUpdate = false;
-  frameOnce.on = true; frameOnce.lights = false;
+  frameOnce.on = true; frameOnce.lights = false; _drawN++;
   try { composer.render(); }
   finally { scene.matrixWorldAutoUpdate = true; frameOnce.on = false; }
 }
 
 /* SHADER VARIANTS, NOT RE-RESOLVED — one material on both skinned and rigid meshes (a character's cloth on its skinned
-   body and on its rigid kit, the ambient-occlusion pass's normal material on everything) needs two programs, and three.js
-   re-resolves which one (a costly lookup that makes garbage) every time consecutive draws switch between them.
-   1. Opaque draws of one material are sorted skinned-together (three's own order otherwise: material, then depth), so a
-      material switches at most once a pass.
-   2. An override material (the AO normals, one material for the whole scene) and the sun's shadow-depth material (three
-      draws every caster with one) are drawn on skinned meshes through a twin of their own, so neither copy ever
-      switches. The shadow material is set up per caster just before its draw (which faces, alpha): the twin takes that
-      on each draw. */
+   body and on its rigid kit, the ambient-occlusion pass's normal material on everything, the sun's shadow-depth material
+   on every caster) needs two programs, and three.js keeps one program per material: it re-resolved which (a costly lookup
+   that makes garbage) every time consecutive draws switched between them, a dozen and more times a frame in a fight.
+   The same goes for instanced meshes (a crowd of grass, rubble, the battle's tracers) against plain ones: the AO pass's
+   one material switched between them every frame.
+   So a skinned or instanced mesh draws through a VIEW of its material, one per kind: an object whose prototype is the
+   material itself, so every setting, colour, map, uniform and version is read live from the original (a hit flash, a
+   fade, needsUpdate all show at once), but with an id of its own, which three.js keys its program and uniform state on. The original keeps
+   the plain program, each view its own, and none of them ever switches. A material's own shader hooks
+   (onBeforeCompile) run for the view too: every hook in the game hands the shader shared uniform objects (never keeps
+   the shader it was given), so both programs read the same live values. A new hook must do the same. */
 renderer.setOpaqueSort((a, b) => {
   if (a.groupOrder !== b.groupOrder) return a.groupOrder - b.groupOrder;
   if (a.renderOrder !== b.renderOrder) return a.renderOrder - b.renderOrder;
@@ -231,29 +246,25 @@ renderer.setOpaqueSort((a, b) => {
   if (a.z !== b.z) return a.z - b.z;
   return a.id - b.id;
 });
-const _skinTwins = new WeakMap();
-function skinTwin(m){
-  let t = _skinTwins.get(m);
-  if (!t || t.userData.srcVersion !== m.version){
-    if (t) t.dispose();
-    t = m.clone(); t.userData.srcVersion = m.version;
-    _skinTwins.set(m, t);
-  }
+const _views = [null, new WeakMap(), new WeakMap(), new WeakMap()];   // by variant: 1 skinned · 2 instanced · 3 instanced with colours
+let _viewId = 1e9;   // (well clear of three's own material ids, which count up from 0)
+function variantView(m, v){
+  const map = _views[v];
+  let t = map.get(m);
+  if (t !== undefined) return t;
+  // (a point light's shadow material carries its light in three's own state for it, set per draw: no view of that)
+  if (m.isMeshDistanceMaterial){ map.set(m, m); return m; }
+  t = Object.create(m);
+  Object.defineProperty(t, 'id', { value: _viewId++ });
+  t._listeners = {};   // (its own events: three's dispose hook on the view mustn't land on the original's list)
+  map.set(m, t);
+  m.addEventListener('dispose', () => { t.dispatchEvent({ type: 'dispose' }); map.delete(m); });
   return t;
 }
-const SHADOW_STATE = ['visible', 'wireframe', 'side', 'alphaMap', 'alphaTest', 'map', 'clipShadows', 'clippingPlanes', 'clipIntersection',
-  'displacementMap', 'displacementScale', 'displacementBias', 'wireframeLinewidth', 'linewidth'];
 const _rbd = renderer.renderBufferDirect.bind(renderer);
 renderer.renderBufferDirect = (cam, sc, geo, mat, obj, group) => {
-  if (obj.isSkinnedMesh){
-    // (no scene: the shadow map's draw. A material with its own shader hooks isn't copied: clone() would drop them)
-    if ((sc ? sc.overrideMaterial === mat : mat.isMeshDepthMaterial) && !Object.prototype.hasOwnProperty.call(mat, 'onBeforeCompile')){
-      const t = skinTwin(mat);
-      if (!sc) for (const k of SHADOW_STATE) t[k] = mat[k];
-      mat = t;
-    }
-  }
-  return _rbd(cam, sc, geo, mat, obj, group);
+  const v = obj.isSkinnedMesh ? 1 : obj.isInstancedMesh ? (obj.instanceColor ? 3 : 2) : 0;
+  return _rbd(cam, sc, geo, v ? variantView(mat, v) : mat, obj, group);
 };
 
 export const hemi = new THREE.HemisphereLight(0x8fb0d6, 0x231a16, 0.62);   // dimmer ambient → more contrast & mood

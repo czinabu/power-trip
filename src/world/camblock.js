@@ -106,8 +106,8 @@ export function updatePropFade(cam, px, py, pz, dt, spare = 0.3){
     _a.set(px, py + LINES[1], pz).applyMatrix4(pr.inv);
     if (!pr.box.containsPoint(_a)){
       _a.copy(cam).applyMatrix4(pr.inv);
-      for (const h of LINES){
-        const len = Math.hypot(px - cam.x, py + h - cam.y, pz - cam.z);
+      for (let li = 0; li < LINES.length; li++){
+        const h = LINES[li], len = Math.hypot(px - cam.x, py + h - cam.y, pz - cam.z);
         if (len <= spare) continue;
         const k = 1 - spare / len;
         _b.set(cam.x + (px - cam.x)*k, cam.y + (py + h - cam.y)*k, cam.z + (pz - cam.z)*k).applyMatrix4(pr.inv);
@@ -130,19 +130,20 @@ export function fadeOverhead(above = 3.2){
   fadeTex.needsUpdate = true;
 }
 
-/* slab test: does segment a→b pass through box at all (starting inside counts) */
+/* slab test: does segment a→b pass through box at all (starting inside counts). Axis by axis, by name: no list of the
+   axes made per call (this runs for every prop near the camera's sight lines, every frame) */
+const T = new Float64Array(2);   // the stretch [T[0], T[1]] of the segment still inside every slab so far
+function clipAxis(o, d, lo, hi){
+  if (Math.abs(d) < 1e-9) return !(o < lo || o > hi);
+  let n = (lo - o) / d, f = (hi - o) / d;
+  if (n > f){ const s = n; n = f; f = s; }
+  if (n > T[0]) T[0] = n;
+  if (f < T[1]) T[1] = f;
+  return T[0] <= T[1];
+}
 function segHitsBox(a, b, box){
-  let t0 = 0, t1 = 1;
-  for (const ax of ['x', 'y', 'z']){
-    const o = a[ax], d = b[ax] - o, lo = box.min[ax], hi = box.max[ax];
-    if (Math.abs(d) < 1e-9){ if (o < lo || o > hi) return false; continue; }
-    let n = (lo - o) / d, f = (hi - o) / d;
-    if (n > f){ const s = n; n = f; f = s; }
-    if (n > t0) t0 = n;
-    if (f < t1) t1 = f;
-    if (t0 > t1) return false;
-  }
-  return true;
+  T[0] = 0; T[1] = 1;
+  return clipAxis(a.x, b.x - a.x, box.min.x, box.max.x) && clipAxis(a.y, b.y - a.y, box.min.y, box.max.y) && clipAxis(a.z, b.z - a.z, box.min.z, box.max.z);
 }
 
 /* slab test: the t in [0,1] where segment a→b first enters box, or -1 if it never does (or starts inside) */
@@ -164,16 +165,7 @@ export function sightClear(ax, ay, az, bx, by, bz){
 }
 
 function segEnterBox(a, b, box){
-  let t0 = 0, t1 = 1;
-  for (const ax of ['x', 'y', 'z']){
-    const o = a[ax], d = b[ax] - o, lo = box.min[ax], hi = box.max[ax];
-    if (Math.abs(d) < 1e-9){ if (o < lo || o > hi) return -1; continue; }
-    let n = (lo - o) / d, f = (hi - o) / d;
-    if (n > f){ const s = n; n = f; f = s; }
-    if (n > t0) t0 = n;
-    if (f < t1) t1 = f;
-    if (t0 > t1) return -1;
-  }
-  // t0 === 0 means the head starts inside this box: no entry point to stop at
-  return t0 > 0 ? t0 : -1;
+  if (!segHitsBox(a, b, box)) return -1;
+  // T[0] === 0 means the head starts inside this box: no entry point to stop at
+  return T[0] > 0 ? T[0] : -1;
 }

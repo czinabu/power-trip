@@ -6,6 +6,7 @@
 
 import { G, player } from '../state.js';
 import { playerPos } from '../player/helpers.js';
+import { camStyle } from '../data/camera-style.js';
 
 export const GLANCE = { delay: 0, turn: 0.7, hold: 1.1, near: 6, pitch: [-0.05, 0.32] };
 
@@ -16,6 +17,7 @@ const ease = (k) => k * k * (3 - 2 * k);
 // look at (x, z): after `delay` seconds the view swings there over `turn` and holds for `hold`. A spot the hero is
 // already standing by is not worth a look; neither is one while locked on a foe (the lock owns the view)
 export function glanceAt(x, z, opts = {}){
+  if (!camStyle().glance){ L = null; return; }   // (only the CINEMATIC camera style turns the view for you: data/camera-style.js)
   const o = { ...GLANCE, ...opts };
   L = { x, z, t: -o.delay, turn: o.turn, hold: o.hold, near: o.near, from: null, set: null };
 }

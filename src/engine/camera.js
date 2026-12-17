@@ -9,6 +9,7 @@ import { fwd, rightV, playerPos, stance } from '../player/helpers.js';
 import { mandoWeapon } from '../player/mando/weapons.js';
 import { cameraClearance, updatePropFade } from '../world/camblock.js';
 import { CFG } from '../data/config.js';
+import { camStyle } from '../data/camera-style.js';
 import { DUEL } from '../data/duel.js';
 import { TROOPER } from '../data/trooper.js';
 import { LOCK_CAM } from '../enemies/duel.js';
@@ -22,7 +23,7 @@ export const jaAim = Object.assign(new THREE.Vector3(), { live: false });
    CAMERA — third person follow
    ============================================================ */
 let lastOts = 0, lastAds = false;
-let camDist = 5, camFov = 60, camLift = 0, camRise = 0, jaYaw = 0, jaLive = false, deadAt = -1, fovPunch = 0;
+let camDist = 5, camFov = 60, kickS = 0, camLift = 0, camRise = 0, jaYaw = 0, jaLive = false, deadAt = -1, fovPunch = 0;
 /* SMOOTHED FOLLOW INPUTS — things the rig reads off the hero's velocity, which can change in a single frame (a dash, a
    stop, a hit's shove, a boost cut): each eases toward its new value on its own rate instead of jumping with it.
    leadX/Z: the look-ahead into the motion · dive: the boost dive's drop · roll: the bank into a strafe · stiff: the
@@ -236,7 +237,7 @@ function lockShot(){
 }
 
 // a cutscene ended (game/cutscene.js): the Jedi rig starts over from its ideal spot instead of swooping in from before it
-export function resetCameraRig(){ jaLive = false; camFov = camera.fov; punch = null; swap.live = false; boom = -1; leadX = leadZ = diveS = rollS = stiffS = dipS = 0; }
+export function resetCameraRig(){ jaLive = false; camFov = camera.fov; kickS = 0; punch = null; swap.live = false; boom = -1; leadX = leadZ = diveS = rollS = stiffS = dipS = 0; }
 
 // BATTLE SETUP (game/battlesim.js): the lens hangs over the map at shared.planCam, tipped down at its pitch
 function updatePlanCam(){
@@ -318,11 +319,14 @@ export function updateCamera(dt){
   }
   // camera breathes with the action: pulls back HARD at high flight speed (Mando), softer otherwise, + for the boss
   const adsFly = isGunner() && (player.blockHeld || player.zoom);   // aiming → steadier, tighter camera
-  const pullback = jedi ? 0 : clamp(speed * 0.14, 0, 4);   // (JA's range doesn't stretch with speed)
+
   // COMBAT FRAMING — a pack closing in pushes the lens back and up so the whole brawl stays on screen; a quiet
   // arena (between waves, nothing near) tucks it in closer for a grounded, over-the-shoulder feel
   const boss = bossUp();
-  const crowd = crowdAround(pp);
+  const S = camStyle();   // CAMERA STYLE (Settings · CAMERA, data/camera-style.js): how much of this moves on its own
+  const pullback = jedi ? 0 : clamp(speed * 0.14, 0, 4) * S.speedPull;   // (JA's range doesn't stretch with speed)
+  // (a crowd only counts once it's a real one: a foe or two closing in doesn't push the lens out)
+  const crowd = Math.max(0, crowdAround(pp) - S.crowdFrom);
   let frame = Math.min(C.crowdMax, crowd * C.crowdPull);
   let lift = Math.min(1, crowd / 5) * C.crowdLift;
   if (boss){
@@ -330,7 +334,7 @@ export function updateCamera(dt){
     const bd = Math.hypot(boss.group.position.x - pp.x, boss.group.position.z - pp.z);
     frame = Math.max(frame, C.bossDist + clamp(1 - (bd - 3) / 9, 0, 1) * (C.bossNear - C.bossDist));
     lift = Math.max(lift, C.crowdLift);
-  } else if (G.mode === 'play' && crowd < 0.3 && shared.levelPhase !== 'fighting') frame = C.calmDist;
+  } else if (S.calm && G.mode === 'play' && crowd < 0.3 && shared.levelPhase !== 'fighting') frame = C.calmDist;
   if (jedi && !boss){ frame *= C.ja.frame; lift *= C.ja.frame; }   // (the boss still gets the full pull: its windups need the room)
   // DUEL FRAMING — locked onto a foe, back off with the gap between you so both blades stay on screen
   const lt = player.lockTarget, lp = lt && lt.group && lt.group.position;
@@ -339,7 +343,7 @@ export function updateCamera(dt){
   camLift += (lift - camLift) * Math.min(1, dt*2);
   const wantDist = ((jedi ? C.ja.range : C.mandoDist) + pullback + frame) * distMul;
   // draw back quicker than we settle in, so a closing pack is framed before it lands its first hit
-  camDist += (wantDist - camDist) * Math.min(1, dt * (wantDist > camDist ? 3.5 : 2.2));
+  camDist += (wantDist - camDist) * Math.min(1, dt * (wantDist > camDist ? 3.5 : 2.2) * S.zoomRate);   // (the style's zoomRate: a gentler push in and out)
   const cosP = Math.cos(G.pitch), sinP = Math.sin(G.pitch);
   // DEATH — the view slowly rises and draws back off the fallen hero (real time: the death slow-mo would stall it)
   let dk = 0;
@@ -347,7 +351,7 @@ export function updateCamera(dt){
   else deadAt = -1;
   // (a scoped disruptor keeps its sight picture: no punch-in through a scope)
   // (aiming down the sights: only a touch of it, so the shot and the sight picture stay put)
-  const pw = player.zoom ? 0 : punchWeight() * (adsFly ? 0.35 : 1);
+  const pw = player.zoom ? 0 : punchWeight() * (adsFly ? 0.35 : 1) * S.punch;
   const d = (camDist + dk*3) * (1 - PUNCH_DIST * pw);
   // where the lens is clipped back toward (JA traces from the aim point; the Mando's rig from the hero's head)
   let ox = pp.x, oy = ty, oz = pp.z, floorY = pp.y;
@@ -451,7 +455,7 @@ export function updateCamera(dt){
     camera.position.x += wob(now, 0.0) * tr * C.shake * 1.6;
     camera.position.y += wob(now, 1.7) * tr * C.shake * 1.6;
     camera.position.z += wob(now, 3.1) * tr * C.shake;
-    shakeRoll = wob(now, 5.3) * tr * C.shakeRoll;
+    shakeRoll = wob(now, 5.3) * tr * C.shakeRoll * S.shakeRoll;
   }
   // HIT KICK — taking a blow knocks the lens away from where it came from, then springs back
   if (player.camKickT != null){
@@ -497,7 +501,7 @@ export function updateCamera(dt){
   if (adsFly){ rollGain *= 0.35; rollMax *= 0.45; }
   // (eased: the strafe speed jumps on a dash, a stop or a shove, and the bank used to jump with it)
   rollS += (clamp(-strafe * rollGain, -rollMax, rollMax) - rollS) * ease(C.rollRate, dt);
-  camera.rotateZ(rollS * (1 - kw) + shakeRoll + (G.camRoll || 0));   // (a listing deck: game/twists/list.js)
+  camera.rotateZ(rollS * S.roll * (1 - kw) + shakeRoll + (G.camRoll || 0) * S.list);   // (the style's roll: COMFORT and STANDARD hold the horizon level; G.camRoll: a listing deck, game/twists/list.js)
   // FOV kick on dashes and at speed (and the trooper's sprint: data/trooper.js sprint.fov); down the sights the view narrows by the gun's own `adsZoom` (degrees), and a
   // scope drops to its `scopeFov` (data/mando.js, data/trooper.js): each gun aims with its own magnification
   const adsCut = adsZoomNow();
@@ -506,10 +510,18 @@ export function updateCamera(dt){
   if (G.mode === 'play' && !player.zoom && player.fin && player.fin.cam && G.finCam !== false) fovPunch = Math.min(FINISHER.cam, fovPunch + dt * FINISHER.cam * 6);   // a big SABER FINISHER: the view pushes in while it plays
   else if (G.mode === 'play' && !player.zoom && (G.hitstop > 0.04 || G.slowmo < 0.9)) fovPunch = C.impactFov;
   else fovPunch = Math.max(0, fovPunch - dt * C.impactFov * 4);
-  const wantFov = player.zoom ? scopeFov() : (baseFov(C) + (adsCut > 0 ? 0 : (player.dashT > 0 ? 10 : 0) + clamp(speed * 0.2, 0, 6) + (isTrooper() ? TROOPER.sprint.fov * (player._sprK || 0) : 0)) + (stance().fovKick || 0) - adsCut);   // (no speed kick down the sights)
+  /* THE VIEW'S WIDTH, in two parts. The player's own zoom (down the sights, a scope) is camFov, on its own quick ease. The
+     automatic swings ride on top as one sum, capped by the style (S.fovSwing) and eased on its rate: the kicks (a dash,
+     speed, the trooper's sprint, the form's own kick) minus the push-ins (an impact or a finisher, a story punch-in,
+     the lock-on squeeze). Stacked uncapped they could move the view 15° and more while you play, which is what made
+     the world seem to stretch and shrink */
+  const restFov = player.zoom ? scopeFov() : baseFov(C) - adsCut;
   // previewing the FOV setting (often while paused, dt = 0): snap so the view follows the slider at once
-  camFov = G.fovPreview ? wantFov : camFov + (wantFov - camFov) * Math.min(1, dt * (player.zoom || adsCut > 0 ? C.adsIn : lastAds ? C.adsOut : 7));
-  if (adsCut > 0 || player.zoom) lastAds = true; else if (Math.abs(wantFov - camFov) < 0.5) lastAds = false;
-  const fov = camFov - fovPunch - PUNCH_FOV * pw - lw * DUEL.lock.cam.fov * (0.5 + 0.5 * Math.abs(LOCK_CAM.bal)) - (kw > 0 ? KC.fov : 0);
+  camFov = G.fovPreview ? restFov : camFov + (restFov - camFov) * Math.min(1, dt * (player.zoom || adsCut > 0 ? C.adsIn : lastAds ? C.adsOut : 7));
+  if (adsCut > 0 || player.zoom) lastAds = true; else if (Math.abs(restFov - camFov) < 0.5) lastAds = false;
+  const kickWant = player.zoom ? 0 : (adsCut > 0 ? 0 : (player.dashT > 0 ? 10 : 0) + clamp(speed * 0.2, 0, 6) + (isTrooper() ? TROOPER.sprint.fov * (player._sprK || 0) : 0)) + (stance().fovKick || 0);   // (no speed kick down the sights)
+  kickS = G.fovPreview ? kickWant : kickS + (kickWant - kickS) * ease(player.zoom || adsCut > 0 ? Math.max(S.fovRate, C.adsIn) : S.fovRate, dt);   // (going down the sights clears it as fast as the zoom comes in)
+  const swing = clamp(kickS - fovPunch - PUNCH_FOV * pw - lw * DUEL.lock.cam.fov * (0.5 + 0.5 * Math.abs(LOCK_CAM.bal)), -S.fovSwing, S.fovSwing);
+  const fov = camFov + swing - (kw > 0 ? KC.fov : 0);   // (the kill cam is a cut of its own: its lens narrows as it always did)
   if (Math.abs(camera.fov - fov) > 0.02){ camera.fov = fov; camera.updateProjectionMatrix(); }
 }

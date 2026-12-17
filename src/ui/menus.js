@@ -11,6 +11,7 @@ import { shared, G, player, isGunner, isTrooper } from '../state.js';
 import { applySaberGrip } from '../player/model/weapons.js';
 import { setHero } from '../player/hero.js';
 import { setStrafeMode } from '../player/strafe.js';
+import { CAMERA_STYLES, DEFAULT_CAMERA_STYLE } from '../data/camera-style.js';
 import './settings-tips.js';   // the "i" explainers on every setting
 import { startLevel, retryLevel, retryIsBoss, startCoopCampaign } from '../game/flow.js';
 import { coopRun } from '../net/run.js';
@@ -670,6 +671,14 @@ function setRumble(v){
 { const sl = document.getElementById('rumblesl');
   if (sl){ sl.addEventListener('pointerdown', (e) => e.stopPropagation()); sl.addEventListener('click', (e) => e.stopPropagation());
     sl.addEventListener('input', (e) => setRumble(parseFloat(e.target.value))); } }
+// CAMERA — how much the camera moves on its own: COMFORT, STANDARD (the default) or CINEMATIC (data/camera-style.js)
+function setCamStyle(v){
+  G.camStyle = CAMERA_STYLES.includes(v) ? v : DEFAULT_CAMERA_STYLE;
+  try { localStorage.setItem('sw_camstyle', G.camStyle); } catch(e){}
+  const sv = document.getElementById('camstyleval'); if (sv) sv.textContent = G.camStyle.toUpperCase();
+}
+{ let v; try { v = localStorage.getItem('sw_camstyle'); } catch(e){} setCamStyle(v); }
+document.getElementById('camstylectl')?.addEventListener('click', (e) => { e.stopPropagation(); audioInit(); setCamStyle(CAMERA_STYLES[(CAMERA_STYLES.indexOf(G.camStyle) + 1) % CAMERA_STYLES.length]); });
 // CAMERA SWAY — how much the Jedi's camera trails him as he moves (engine/camera.js): 100% is Jedi Academy's lag
 function setCamSway(v){
   G.camSway = Math.max(0, Math.min(1.5, isNaN(v) ? 0.8 : v));
@@ -789,7 +798,7 @@ const setResetConfirm = (on) => resetBox.classList.toggle('confirming', on);
 function resetSettings(){
   setMasterVol(1); setMusicVol(0.8); setSfxVol(1);
   setMouseSens(1); setAdsSens(0.4); setPadSens(1); setPadInvert(false); setPadAssist(true);
-  setShakeScale(1); setRumble(1); setFlashScale(1); setCamSway(0.8); setFov(CFG.camera.fov);
+  setShakeScale(1); setRumble(1); setFlashScale(1); setCamSway(0.8); setCamStyle(DEFAULT_CAMERA_STYLE); setFov(CFG.camera.fov);
   setFinToggle('finSlow', true); setFinToggle('finCam', true); setFinToggle('killCam', true); setSkywar('auto'); setCompass(true); setMinimap(true);
   setStrafeMode('toggle'); setCutMouse(false); setSaberAssist('low'); setGuardRings('fading');
   setAimHint(true); setSwingMirror(false); setSaberGrip('regular');

@@ -10,6 +10,7 @@ import { shared, G, enemies, player, isGunner } from '../state.js';
 import { camera } from '../engine/renderer.js';
 import { playerPos, fwd } from './helpers.js';
 import { duelHooks } from '../game/duel-hooks.js';
+import { camStyle, RELOCK_CONE } from '../data/camera-style.js';
 
 const alive = t => !!t && (t === rival ? rivalUp() : t === shared.boss ? t.hp > 0 : !t.dead && !t.converted && t.state !== 'spawn');
 /* DUEL MODE: the other fighter, as something to lock onto (game/duel-hooks.js bodies: there only while a round is being
@@ -24,8 +25,9 @@ function rivalUp(){
 }
 const posOf = t => t.group.position;
 
-// the foe closest to the middle of the view (angle matters more than distance), within range and the view cone
-function pickTarget(exclude){
+// the foe closest to the middle of the view (angle matters more than distance), within range and the view cone (`cone`:
+// a tighter one, for a re-lock that mustn't swing the view)
+function pickTarget(exclude, cone){
   const L = CFG.player.lockOn, pp = playerPos(), f = fwd();
   let best = null, bs = -1e9;
   const consider = (t) => {
@@ -33,7 +35,7 @@ function pickTarget(exclude){
     const p = posOf(t), dx = p.x - pp.x, dz = p.z - pp.z, d = Math.hypot(dx, dz);
     if (d > L.range || d < 0.01) return;
     const c = (dx * f.x + dz * f.z) / d;
-    if (c < L.cone) return;
+    if (c < (cone ?? L.cone)) return;
     const sc = c * 2 - d / L.range;
     if (sc > bs){ bs = sc; best = t; }
   };
@@ -49,17 +51,19 @@ function pickTarget(exclude){
      · a quick tap of a direction (to pick a cut: jedi/cutaim.js) doesn't move the feet; hold it and you step
      · the mouse and the right stick barely turn the view, so a flick places the guard or aims a cut (jedi/guardline.js,
        jedi/cutaim.js) and the fight stays framed
-   It lets go when the foe falls or the gap opens (handed to the next foe in view), or on the lock button.
-     look/pitch how much of a look still turns the view (pitch: only while the guard is up)
+   It lets go when the foe falls or the gap opens, or on the lock button. Whether the lock then moves on to another foe is
+   the CAMERA style's (data/camera-style.js `relock`): a hop to a foe across the screen swings the whole view.
+     look/pitch how much of a look still turns the view (pitch: only while the guard is up); `look` is the CAMERA style's
+                focusLook now (this is CINEMATIC's)
      tap/reach  a direction held under `tap` s inside `reach` m of the foe is a cut's aim, not a step */
 export const FOCUS = { look: 0.15, pitch: 0.45, tap: 0.16, reach: 5 };
 function dropLock(){
   player.lockTarget = null; player.focusOn = false; player.lockLoose = false;
 }
 // a look of dx mouse pixels: how much of it turns the view (engine/input.js)
-export const focusLook = () => player.focusOn ? FOCUS.look : 1;
+export const focusLook = () => player.focusOn ? camStyle().focusLook : 1;
 // the right stick's x this pad frame: the same answer for a pad (engine/gamepad.js)
-export const focusStick = () => player.focusOn ? FOCUS.look : 1;
+export const focusStick = () => player.focusOn ? camStyle().focusLook : 1;
 export const focusPitch = () => player.focusOn && player.blockHeld ? FOCUS.pitch : 1;
 /* the feet in a focused duel (player/locomotion.js, before it reads `want`): steps are taken round the foe itself (not
    round wherever the easing view points), and a direction only tapped is a cut's aim, not a step */
@@ -98,8 +102,13 @@ export function updateLockOn(dt){
   if (t && (isGunner() || G.mode !== 'play' || G.duelFocus === 'off')) t = player.lockTarget = null;
   if (t){
     const pp = playerPos();
-    // the foe fell or ran out of reach: hand the lock to the next foe in view, or let it go
-    if (!alive(t) || Math.hypot(posOf(t).x - pp.x, posOf(t).z - pp.z) > L.keep) t = player.lockTarget = pickTarget(t);
+    // the foe fell or ran out of reach: hand the lock on (to the next foe in view, or only to one already by the
+    // crosshair, by the CAMERA style), or let it go
+    if (!alive(t) || Math.hypot(posOf(t).x - pp.x, posOf(t).z - pp.z) > L.keep){
+      const R = camStyle().relock;
+      t = player.lockTarget = R === 'none' ? null : pickTarget(t, R === 'near' ? RELOCK_CONE : undefined);
+      if (!t) player.focusOn = false;
+    }
   }
   player.lockLoose = false;   // (a lock is the player's own: it never loosens)
   player.focusOn = !!t;

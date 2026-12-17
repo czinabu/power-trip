@@ -1,0 +1,36 @@
+// POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
+// CAMERA STYLE (Settings · CAMERA): how much the camera moves on its own. Every hero, every mode: it's read by the follow
+// rig (engine/camera.js), the lock-on (player/lockon.js) and the objective glance (game/glance.js).
+//   COMFORT   the steadiest view: no banking, the smallest FOV swings, a slow, rare zoom, and a lock that never hops
+//   STANDARD  the default: no banking, FOV swings held to a few degrees, the zoom eases and only reacts to a real crowd
+//   CINEMATIC the camera as it was before the comfort pass: strafe banking, full FOV kicks, the objective glance
+// The player's own zoom (aiming down the sights, a scope), shake (the SHAKE slider), the kill cam and the finisher's
+// slow-mo keep their own settings.
+//   fovSwing  the most (degrees) the automatic FOV changes may move the view off its rest, all of them together:
+//             dash and speed kicks, the trooper's sprint, a form's kick, an impact or finisher push-in, a story punch-in,
+//             the lock-on squeeze
+//   fovRate   how fast (per second) those kicks ease in and out
+//   roll      share of the bank into a strafe (and of a listing deck's tilt: `list`)
+//   shakeRoll share of the screen shake that tilts the horizon (the rest of the shake still moves the lens)
+//   zoomRate  share of the follow distance's easing speed: lower is a slower, gentler push in and out
+//   speedPull share of the gunners' pull back at speed (a fast boost or a sprint backs the lens off for room)
+//   crowdFrom how many foes close in before the lens backs off for the crowd (0: from the first one)
+//   calm      between waves, ease back out a touch (an empty arena reads roomier)
+//   punch     share of a story beat's punch-in (the lens tucking in and leaning toward a foe's rage)
+//   glance    on an objective handoff, swing the view to where the next one is
+//   relock    a locked foe falls: 'any' hands the lock to the next foe in view; 'near' only to one already near the
+//             crosshair (no swing across the screen); 'none' lets go and waits for the lock button
+//   focusLook share of a mouse or stick look that still turns the view while locked on
+import { G } from '../state.js';
+
+export const CAMERA_STYLES = ['comfort', 'standard', 'cinematic'];
+export const CAMERA_STYLE = {
+  comfort:   { fovSwing: 2,   fovRate: 3, roll: 0, list: 0.35, shakeRoll: 0,   zoomRate: 0.45, speedPull: 0.5,  crowdFrom: 3, calm: false, punch: 0.3, glance: false, relock: 'none', focusLook: 0.55 },
+  standard:  { fovSwing: 4,   fovRate: 4, roll: 0, list: 0.7,  shakeRoll: 0.5, zoomRate: 0.6,  speedPull: 0.75, crowdFrom: 2, calm: false, punch: 0.6, glance: false, relock: 'near', focusLook: 0.45 },
+  cinematic: { fovSwing: 1e9, fovRate: 7, roll: 1, list: 1,    shakeRoll: 1,   zoomRate: 1,    speedPull: 1,    crowdFrom: 0, calm: true,  punch: 1,   glance: true,  relock: 'any',  focusLook: 0.15 },
+};
+export const DEFAULT_CAMERA_STYLE = 'standard';
+// 'near' re-lock: the next foe must sit within this cone of the view's centre (cosine of the angle off it: ~22°)
+export const RELOCK_CONE = 0.93;
+// the player's current style's numbers
+export const camStyle = () => CAMERA_STYLE[G.camStyle] || CAMERA_STYLE[DEFAULT_CAMERA_STYLE];

@@ -74,6 +74,9 @@ const RUNS = [
   ...['hall', 'council', 'training', 'archives', 'forge'].map(w => ['temple ' + w, `GAME.hub.startHub('${w}')`]),   // the hidden temple's wings (game/hub.js)
   ...['gate', 'square', 'bazaar', 'temple'].map(w => ['zone jedha ' + w, `GAME.zone.startZone('jedha', { at: '${w}' })`]),   // the open zone, streamed round each waystone (game/zone.js)
   // ...and a patrol's fight in the bazaar, by the spice trader (a quest giver: game/zone-quests.js)
+  // THE BIG FIGHT: twenty foes of every kind round the hero on the Grassland mission (the case the draw-call work is measured on)
+  ['big fight grassland', `GAME.startMission('grassland'); const P = GAME.player.group.position; const K = ['grunt', 'blaster', 'brute', 'duelist', 'acolyte', 'phalanx', 'sniper', 'officer', 'grenadier', 'lancer'];
+    for (let i = 0; i < 20; i++){ const a = i / 20 * Math.PI * 2, r = 6 + (i % 3) * 2.5; GAME.spawnEnemy(K[i % K.length], new GAME.camera.position.constructor(P.x + Math.cos(a) * r, 0, P.z + Math.sin(a) * r), { keep: true }); }`],
   ['zone jedha fight', `GAME.zone.startZone('jedha', { at: 'bazaar' }); for (let i = 0; i < 8; i++) GAME.spawnEnemy(['grunt', 'blaster', 'officer', 'brute'][i % 4], new GAME.camera.position.constructor(-72 + i * 1.5, 0, 0))`],
 ];
 const rows = [];

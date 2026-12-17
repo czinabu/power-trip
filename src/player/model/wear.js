@@ -20,6 +20,8 @@ export function heroWear(parts, wear = 0.4){
     seen.add(m); m.userData.heroWear = W;
     const base = m.onBeforeCompile, key = m.customProgramCacheKey ? m.customProgramCacheKey() : '';
     const ink = m.userData.ink, metal = ink ? ((MATERIALS[ink.key] || {}).m || 0) : (m.metalness || 0);
+    // a merged outfit (model/merge.js) carries every part's metal per vertex: the plates chip, the cloth wears, by part
+    const merged = !!(m.userData.inkSurf && m.userData.plate);
     m.onBeforeCompile = (sh, r) => {
       if (base) base.call(m, sh, r);
       Object.assign(sh.uniforms, W);
@@ -43,7 +45,14 @@ export function heroWear(parts, wear = 0.4){
           float dust = step(h + (n - 0.5) * 0.25, 0.12 + 0.55 * uHWear);
           vec3 dustC = vec3(0.52, 0.47, 0.4);
           diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.rgb, dustC * dot(diffuseColor.rgb, vec3(0.6)) * 2.0 + dustC * 0.08, 0.6), dust);
-          ${metal > 0.4
+          ${merged ? `if (vInkS.x > 0.285){   // (metal over 0.4: styles.js lifts it to (m - 0.2) / 0.7)
+          float chip = step(0.86 - 0.16 * uHWear, n);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42, 0.44, 0.47), chip * 0.8);
+          } else {
+          float pale = step(0.9 - 0.12 * uHWear, n), stain = step(n, 0.08 + 0.1 * uHWear);
+          diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.18 + 0.02, pale * 0.5);
+          diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.62, stain * 0.6);
+          }` : metal > 0.4
             ? `// chipped paint on the plates: bare grey metal at the edges of the wear
           float chip = step(0.86 - 0.16 * uHWear, n);
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42, 0.44, 0.47), chip * 0.8);`
@@ -56,7 +65,7 @@ export function heroWear(parts, wear = 0.4){
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.06, 0.05, 0.045), soot * 0.85);
         }`);
     };
-    m.customProgramCacheKey = () => key + '-hwear' + (metal > 0.4 ? 'm' : 'c');
+    m.customProgramCacheKey = () => key + '-hwear' + (merged ? 'x' : metal > 0.4 ? 'm' : 'c');
     m.needsUpdate = true;
   };
   for (const p of parts) p.traverse(o => { if (o.isMesh) (Array.isArray(o.material) ? o.material : [o.material]).forEach(patch); });

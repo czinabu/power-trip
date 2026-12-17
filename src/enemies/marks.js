@@ -8,6 +8,7 @@ import { scene } from '../engine/renderer.js';
 import { rand } from '../utils.js';
 import { HITS } from './kit.js';
 import { burst } from '../fx/particles.js';
+import { inkAttrs } from '../player/model/styles.js';
 
 export const scarClock = () => performance.now() / 1000;
 
@@ -79,7 +80,9 @@ const SHARD = (() => {
 })();
 function flingPlate(group, at, dir){
   const u = group.userData;
-  const m = new THREE.Mesh(SHARD, u.bodyMat);
+  // (drawn in the unit's own merged material: the shard carries the armour's surface and takes the armour's colour)
+  const M = u.bodyMat, shard = M.userData.shard || (M.userData.shard = inkAttrs((SHARD.index ? SHARD.toNonIndexed() : SHARD.clone()), M.userData.armorSurf || M, 1));
+  const m = new THREE.Mesh(shard, M);
   m.castShadow = true;
   m.position.copy(at);
   m.scale.setScalar(group.scale.x * (u.legScale || 1));

@@ -17,6 +17,7 @@ import { mountLoadout, WEAPON_MODELS } from './weapons.js';
 import { heroWear } from './wear.js';
 import { refined, CAPTURE } from './refine.js';
 import { BODY, bodyBones, bodyHands, bodyHelpers, fitBody } from './body.js';
+import { mergeHero, namedByTarget, MERGE } from './merge.js';
 
 /* THE HEROES' FRAME, under every look's build (appearance.js): the outfits were drawn with arms as thick as legs and a
    chest as wide and deep as a barrel, so the figure read as one block. arms and legs thin the limbs (the arms the more),
@@ -38,9 +39,6 @@ export function buildHeroModel(target, lookIn = {}){
   const trooper = dress(R, makeStyle(look.style, look.trooper.palette), look.trooper, TROOPER_PARTS, target);
   for (const p of trooper.parts) p.visible = false;
   mountLoadout(R, S, target, look.jedi.hilt, { ...look.trooper.rifle, mark: look.trooper.palette.mark });   // (the saber the workbench built: model/hilt.js; the DC-15 the locker built)
-  // dust, scuffs and the fight's soot (model/wear.js): each hero worn as much as its look says
-  target.wearU = [heroWear(jedi.parts, look.jedi.wear ?? 0.4), heroWear(mando.parts, look.mando.wear ?? 0.4), heroWear(trooper.parts, look.trooper.wear ?? 0.4)];
-
   target.vis = R.vis;
   target.rig = {
     hips: R.hips, torso: R.torso, chest: R.chest, head: R.head, back: R.back, cape: R.cape,
@@ -51,6 +49,15 @@ export function buildHeroModel(target, lookIn = {}){
   target.headBare = jedi.parts;   // setHero() shows these for the Jedi and hides them for the Mando
   target.look = look;
   R.vis.scale.set(1.18 * MIRROR, 1.18, 1.18);   // mirrored so the weapon hand (armR) is his RIGHT hand
+  // each outfit drawn in one draw call (model/merge.js): the parts stay in the tree as its bones
+  if (!CAPTURE.on && MERGE.on){
+    const keep = namedByTarget(target);
+    for (const h of [jedi, mando, trooper]) mergeHero(target, R.vis, h.parts, keep);
+    // the robe's flaps hang off the skirt joint, which hides for the gunners: merged on their own, under it, they hide with it
+    if (R.skirt) mergeHero(target, R.skirt, [...R.skirt.children], namedByTarget(target, { skirt: false }));
+  }
+  // dust, scuffs and the fight's soot (model/wear.js): each hero worn as much as its look says
+  target.wearU = [heroWear(jedi.parts, look.jedi.wear ?? 0.4), heroWear(mando.parts, look.mando.wear ?? 0.4), heroWear(trooper.parts, look.trooper.wear ?? 0.4)];
   return R.vis;
 }
 

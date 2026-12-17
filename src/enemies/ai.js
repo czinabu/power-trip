@@ -54,6 +54,47 @@ const STUCK_AFTER = 0.5;    // window (s) over which a chasing foe must make hea
 const CVS = { x: 0, z: 0, pace: 1 };
 const steer = { x: 0, z: 0 }, appr = { x: 0, z: 0 }, civNudge = { x: 0, z: 0 }, CIV_AIM = V3(0, 0, 0), WIDE = V3(0, 0, 0);
 
+/* THE CROWD'S HOT LOOPS, KEPT SMALL — every foe checks every other foe (separation) and every solid (obstacle avoidance)
+   each frame. Inside updateEnemies (too big for the engine's optimizing compiler) those loops boxed each number and made
+   an iterator per pass: most of a busy fight's per-frame garbage, and so its GC hitches. Out here they're small plain
+   loops the engine optimizes, and a cheap squared-distance check skips every solid out of reach before any square root. */
+const SEP = { x: 0, z: 0 }, AV = { str: 0, perp: 0, od: 0, rad: 0 };
+function separation(e, x, z, out){
+  let sx = 0, sz = 0;
+  for (let k = 0, n = enemies.length; k < n; k++){
+    const o = enemies[k];
+    if (o === e || o.dead) continue;
+    const op = o.group.position, dx = x - op.x, dz = z - op.z;
+    const d2 = dx*dx + dz*dz;
+    if (d2 < 2.6 && d2 > 0.001){ const inv = 0.9/Math.sqrt(d2); sx += dx*inv; sz += dz*inv; }
+  }
+  out.x = sx; out.z = sz;
+}
+// the one solid most in the way of heading (hx, hz) from (x, z), or null; its strength and geometry go in `out`
+function solidThreat(x, z, hx, hz, er, out){
+  let threat = null, threatStr = 0, threatPerp = 0, threatOd = 0, threatRad = 0;
+  for (let k = 0, n = solids.length; k < n; k++){
+    const c = solids[k];
+    if (c.climbable || c.y0) continue;   // shallow steps (the temple dais) and hills are walked OVER, slabs under
+    const ox = c.x - x, oz = c.z - z, od2 = ox*ox + oz*oz;
+    // (hx + hz ≥ hypot(hx, hz): a bound on the reach that needs no root, so the far solids cost one compare)
+    const far = (c.box ? c.hx + c.hz : c.r) + er + 5.5;
+    if (od2 > far * far) continue;
+    const od = Math.sqrt(od2) || 1;
+    const orad = (c.box ? Math.sqrt(c.hx*c.hx + c.hz*c.hz) : c.r) + er + 0.5;
+    const look = orad + 5;
+    if (od > look) continue;
+    const ahead = (ox/od)*hx + (oz/od)*hz;       // is the solid in front of us?
+    if (ahead <= 0.15) continue;                 // beside/behind — not in the way
+    const perp = -ox*hz + oz*hx;                 // signed lateral offset from our heading
+    if (Math.abs(perp) > orad) continue;         // our path already clears it
+    const str = (1 - od/look) * ahead;
+    if (str > threatStr){ threatStr = str; threat = c; threatPerp = perp; threatOd = od; threatRad = orad; }
+  }
+  out.str = threatStr; out.perp = threatPerp; out.od = threatOd; out.rad = threatRad;
+  return threat;
+}
+
 // a ranged foe lets fly at its target's TORSO including height — so a foe on a ledge gets shot AT, and bolts arc up to
 // reach you (rather than skimming the ground and hitting you on top by accident). spread jitters a burst's later shots.
 // wide: a shot at a hero in a duel (enemies/bubble.js), which mostly tears past them
@@ -245,12 +286,7 @@ export function updateEnemies(dtAll){
         if (!pathing && !onAlly && e.appr && tgtPos && approachSteer(e, dt, tgtPos, dist, appr)){ wx = appr.x; wz = appr.z; }
         let mx = wx, mz = wz;
         // separation from other enemies
-        for (const o of enemies){
-          if (o === e || o.dead) continue;
-          const dx = g.position.x - o.group.position.x, dz = g.position.z - o.group.position.z;
-          const d2 = dx*dx + dz*dz;
-          if (d2 < 2.6 && d2 > 0.001){ const inv = 0.9/Math.sqrt(d2); mx += dx*inv; mz += dz*inv; }
-        }
+        separation(e, g.position.x, g.position.z, SEP); mx += SEP.x; mz += SEP.z;
         // STALKING — a melee foe without an attack token holds a ring just outside its reach and circles,
         // so a crowd takes turns instead of piling into one wall of swings (see ENGAGE / director.js)
         // (in a DUEL BUBBLE the melee troops and the saboteurs prowl its edge instead: data/duel-bubble.js hold)
@@ -315,21 +351,8 @@ export function updateEnemies(dtAll){
         // is what pinned foes against cover; committing to one side lets them flow around it.
         if (!pathing){
           let hx = mx, hz = mz; const hl = Math.hypot(hx, hz) || 1; hx /= hl; hz /= hl;
-          let threat = null, threatStr = 0, threatPerp = 0, threatOd = 0, threatRad = 0;
-          for (const c of solids){
-            if (c.climbable || c.y0) continue;   // shallow steps (the temple dais) and hills are walked OVER, slabs under
-            const ox = c.x - g.position.x, oz = c.z - g.position.z;
-            const od = Math.hypot(ox, oz) || 1;
-            const orad = (c.box ? Math.hypot(c.hx, c.hz) : c.r) + er + 0.5;
-            const look = orad + 5;
-            if (od > look) continue;
-            const ahead = (ox/od)*hx + (oz/od)*hz;       // is the solid in front of us?
-            if (ahead <= 0.15) continue;                 // beside/behind — not in the way
-            const perp = -ox*hz + oz*hx;                 // signed lateral offset from our heading
-            if (Math.abs(perp) > orad) continue;         // our path already clears it
-            const str = (1 - od/look) * ahead;
-            if (str > threatStr){ threatStr = str; threat = c; threatPerp = perp; threatOd = od; threatRad = orad; }
-          }
+          const threat = solidThreat(g.position.x, g.position.z, hx, hz, er, AV);
+          const threatStr = AV.str, threatPerp = AV.perp, threatOd = AV.od, threatRad = AV.rad;
           if (threat){
             // commit to a side: keep steering the same way until this obstacle is behind us
             if (e.avoid !== threat){ e.avoid = threat; e.avoidSide = threatPerp >= 0 ? 1 : -1; }

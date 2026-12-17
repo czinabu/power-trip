@@ -60,6 +60,11 @@ mini.innerHTML = '<div class="mm-frame"><canvas></canvas><b class="mm-n">N</b></
 (document.getElementById('hud') || document.body).appendChild(mini);
 const mcv = mini.querySelector('canvas'), mctx = mcv.getContext('2d'), mN = mini.querySelector('.mm-n'), mKey = mini.querySelector('.mm-key kbd');
 mini.addEventListener('click', (e) => { e.stopPropagation(); audioInit(); openZoneMap(); });
+// its size on screen, as the browser reports it after laying the page out: reading clientWidth at each redraw made the
+// browser lay the page out mid-frame instead (30 times a second, in every zone and story map)
+let mcvCss = 0;
+if (typeof ResizeObserver === 'function') new ResizeObserver((es) => { for (const e of es) mcvCss = Math.round(e.contentRect.width); }).observe(mcv);
+const miniCss = () => mcvCss || mcv.clientWidth || 160;
 
 let art = null, fullArt = null, artZ = null;
 function artFor(Z){
@@ -133,7 +138,7 @@ function renderMini(dt){
   if (area) return renderAreaMini();
   const Z = zoneDef(), A = artFor(Z);
   // the canvas at the size it is shown, in device pixels
-  const css = mcv.clientWidth || 160, dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.round(css * dpr);
+  const css = miniCss(), dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.round(css * dpr);
   if (mcv.width !== W){ mcv.width = mcv.height = W; }
   const ctx = mctx, R = ZONE_MAP.range, k = W / (2 * R), u = Math.max(4, W / 34);   // k: pixels per metre · u: a mark's size
   const h = compassHeading() * Math.PI / 180, c = Math.cos(h), s = Math.sin(h);
@@ -175,7 +180,7 @@ function renderMini(dt){
 // the minimap in a story map or a hub's wing: the same turning square, drawn from the room's own plan
 function renderAreaMini(){
   const A = areaMapArt();
-  const css = mcv.clientWidth || 160, dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.round(css * dpr);
+  const css = miniCss(), dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.round(css * dpr);
   if (mcv.width !== W){ mcv.width = mcv.height = W; }
   const ctx = mctx, R = areaRange(), k = W / (2 * R), u = Math.max(4, W / 34);
   const h = compassHeading() * Math.PI / 180, c = Math.cos(h), s = Math.sin(h);

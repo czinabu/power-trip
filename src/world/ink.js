@@ -325,13 +325,13 @@ export function bakeArena(group, width = 0.045, far = false){
     if (!merged) continue;
     const m = new THREE.Mesh(merged, seeThrough(b.mat, true));
     m.castShadow = b.shadow; m.receiveShadow = true;
-    m.userData.baked = true;
+    m.userData.baked = true; m.matrixAutoUpdate = false;   // (merged in place: it never moves, so its matrix is never rebuilt)
     group.add(m); calls++;
     if (b.outline && width > 0){
       /* (in the arena the line also thickens past ARENA_INK_GROW metres: the 4-5 cm a prop's outline is near the lens was
          under a pixel by mid-field, so cover and walls out there lost their ink and read as flat grey shapes) */
       const hull = new THREE.Mesh(hullGeo(merged), seeThrough(inkHull(width, far ? 40 : ARENA_INK_GROW)));
-      hull.userData.baked = true;
+      hull.userData.baked = true; hull.matrixAutoUpdate = false;
       group.add(hull); calls++;
     }
   }
@@ -341,7 +341,7 @@ export function bakeArena(group, width = 0.045, far = false){
     if (!merged) continue;
     const m = new THREE.Mesh(merged, b.mat);
     m.castShadow = b.cast; m.receiveShadow = b.receive;
-    m.userData.baked = true;
+    m.userData.baked = true; m.matrixAutoUpdate = false;   // (merged in place: it never moves, so its matrix is never rebuilt)
     group.add(m); calls++;
   }
   return { meshes: baked.length, calls };

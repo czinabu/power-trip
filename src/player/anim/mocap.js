@@ -36,7 +36,6 @@ function at(arr, p){
   const x = ((p % 1) + 1) % 1 * MOCAP_N, i = Math.floor(x), t = x - i;
   return arr[i] + (arr[(i + 1) % MOCAP_N] - arr[i]) * t;
 }
-const blend = (W, get, p) => W.reduce((s, [c, w]) => s + at(get(c), p) * w, 0);
 
 /* The stride for this speed: length (metres per cycle, two steps) and each foot's share of the cycle on the ground.
    Past the fastest clip a runner quickens rather than lengthens: the stride grows a little, the cadence takes the
@@ -70,19 +69,31 @@ function clipPhase(c, F, p, D){
 export function mocapFoot(m, i, p, strideRig){
   const F = i === 0 ? 'left' : 'right', D = m.duty[i];
   const k = strideRig * D / m.sweep;   // rig units per clip leg length along the travel
-  const b = key => m.W.reduce((s, [c, w]) => s + at(c[F][key], clipPhase(c, F, p, D)) * w, 0);
-  return { s: b('s') * k, x: b('x') * LEG, h: b('h') * LEG * Math.min(1.4, Math.sqrt(k / LEG)), toe: b('toe') };
+  return { s: footAt(m.W, F, 's', p, D) * k, x: footAt(m.W, F, 'x', p, D) * LEG, h: footAt(m.W, F, 'h', p, D) * LEG * Math.min(1.4, Math.sqrt(k / LEG)),
+           toe: footAt(m.W, F, 'toe', p, D) };
+}
+/* (the blends below are plain loops: every walking body samples them each frame, and a reduce with a destructured
+   [clip, weight] made garbage on every call) */
+function footAt(W, F, key, p, D){
+  let s = 0;
+  for (let j = 0; j < W.length; j++){ const c = W[j][0]; s += at(c[F][key], clipPhase(c, F, p, D)) * W[j][1]; }
+  return s;
+}
+function partAt(W, part, key, p){
+  let s = 0;
+  for (let j = 0; j < W.length; j++) s += at(W[j][0][part][key], p) * W[j][1];
+  return s;
 }
 
 /* The pelvis and chest at cycle phase p (0 = left heel strike): pelvis offsets in rig units (y up, sway right, surge
    forward) and rotations (yaw + = left hip forward, roll + = left hip up, pitch + = tipped forward); the chest's
    twist relative to the pelvis the same way. */
 export function mocapBody(m, p){
-  const g = (part, key) => blend(m.W, c => c[part][key], p);
+  const W = m.W;
   return {
-    y: g('pelvis', 'y') * LEG, sway: g('pelvis', 'sway') * LEG, surge: g('pelvis', 'surge') * LEG,
-    yaw: g('pelvis', 'yaw'), roll: g('pelvis', 'roll'), pitch: g('pelvis', 'pitch'),
-    cyaw: g('chest', 'yaw'), croll: g('chest', 'roll'),
+    y: partAt(W, 'pelvis', 'y', p) * LEG, sway: partAt(W, 'pelvis', 'sway', p) * LEG, surge: partAt(W, 'pelvis', 'surge', p) * LEG,
+    yaw: partAt(W, 'pelvis', 'yaw', p), roll: partAt(W, 'pelvis', 'roll', p), pitch: partAt(W, 'pelvis', 'pitch', p),
+    cyaw: partAt(W, 'chest', 'yaw', p), croll: partAt(W, 'chest', 'roll', p),
   };
 }
 

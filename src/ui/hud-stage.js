@@ -67,8 +67,14 @@ export function updateHudStage(dt, playing){
       }
     } else if ((card.upT += dt, card.hold -= dt) <= 0){ const c = card; dropCard(); c.hide(); }
   }
-  if ((measureT -= Math.max(dt, 1 / 60)) <= 0){ measureT = STAGE.every; layout(); }
+  if ((measureT -= Math.max(dt, 1 / 60)) <= 0){ measureT = STAGE.every; measureSoon(); }
 }
+/* MEASURED BETWEEN FRAMES — reading a box's place mid-frame, after the frame's HUD has changed its words and bars, makes
+   the browser lay the whole page out there and then (a few ms, every tenth of a second: a regular little hitch). Right
+   after the frame is drawn the page is already laid out, so the measure waits for that: the next task after this frame */
+let measurePending = false;
+const measureTask = () => { measurePending = false; layout(); };
+function measureSoon(){ if (!measurePending){ measurePending = true; setTimeout(measureTask, 0); } }
 
 /* ---------- the places ---------- */
 function setPx(el, prop, px){

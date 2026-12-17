@@ -89,10 +89,12 @@ export function updateFoley(dt){
     s.half = half;
     if (Math.hypot(q.x - p.x, q.z - p.z) > 26) continue;
     const es = Math.hypot(lg.vx || 0, lg.vz || 0);
-    if (es < 1.2 || tooSoon('fstep', 0.05)) continue;
+    // (at most a dozen foe footfalls a second: each is three or four little voices of half a dozen audio nodes, built
+    // and thrown away, and a packed fight's feet were building a hundred nodes a second for a texture no ear can count)
+    if (es < 1.2 || tooSoon('fstep', 0.08)) continue;
     budget--;
     const heavy = e.type === 'brute' || e.type === 'phalanx' || (e.t && e.t.scale > 1.2), w = heavy ? 1.5 : 0.8;
     floor()(w, q);
-    if (!/jedi|sith|acolyte|duelist/.test(e.type)) N({ pos: q, color: 'pink', g: 0.012 * w, a: 0.004, d: 0.09, filt: { type: 'bandpass', f: 3800, q: 1.4 } });   // armour plates
+    if (Math.hypot(q.x - p.x, q.z - p.z) < 14 && !/jedi|sith|acolyte|duelist/.test(e.type)) N({ pos: q, color: 'pink', g: 0.012 * w, a: 0.004, d: 0.09, filt: { type: 'bandpass', f: 3800, q: 1.4 } });   // armour plates
   }
 }

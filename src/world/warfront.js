@@ -159,7 +159,7 @@ export function buildWarfront(T, L){
   if (!F) return;
   const grp = new THREE.Group(); grp.userData.noBake = true; grp.userData.noSolid = true;   // (it flies: never collision, world/autosolid.js)
   shared.arenaGroup.add(grp);
-  Object.assign(W, { on: true, F, grp, half: L.arena / 2, halfZ: (L.arenaZ || L.arena) / 2, cx: 0, cz: 0,
+  Object.assign(W, { on: true, F, grp, trHi: undefined, flHi: undefined, pfHi: undefined, half: L.arena / 2, halfZ: (L.arenaZ || L.arena) / 2, cx: 0, cz: 0,
     ships: [], walkers: [], tracers: [], flashes: [], puffs: [], columns: [], later: [], nextBlast: rand(0.5, 2), nextVolley: rand(0.2, 1), t: 0 });
   W.reach = F.reach ?? [1.5, 4.5];   // the ring the ground battle fills, in half-widths of the play space
 
@@ -336,8 +336,9 @@ export function updateWarfront(dt){
     }
     sh.t += dt;
     const k = sh.t / sh.dur;
-    sh.wing.forEach((m, j) => {
-      if (m.userData.lost) return;   // shot down this pass (world/skywar.js): its wreck is falling on its own
+    for (let j = 0; j < sh.wing.length; j++){
+      const m = sh.wing[j];
+      if (m.userData.lost) continue;   // shot down this pass (world/skywar.js): its wreck is falling on its own
       // a loose formation: wingmen trail back and out to alternating sides
       _v.lerpVectors(sh.from, sh.to, k);
       _w.subVectors(sh.to, sh.from).normalize();
@@ -345,7 +346,7 @@ export function updateWarfront(dt){
       m.position.set(_v.x - _w.x * back - _w.z * side * 16, _v.y + side * 2 + Math.sin(W.t * 1.3 + j) * 1.5, _v.z - _w.z * back + _w.x * side * 16);
       _s.copy(m.position).add(_w);
       m.lookAt(_s); m.rotateZ(Math.sin(W.t * 0.9 + j * 2) * 0.25);
-    });
+    }
     if (fl.fire && (sh.fireT -= dt) <= 0){   // fighters strafe the ground battle as they pass
       sh.fireT = rand(0.4, 1.1) / heat;
       const m = sh.wing[Math.floor(Math.random() * sh.wing.length)];
@@ -410,7 +411,7 @@ export function updateWarfront(dt){
     W.later.push({ t: until, p: hit.setY(0.6), near: hz.r });
   }
   // walker shots landing
-  W.later = W.later.filter(h => (h.t -= dt) > 0 || (land(h), false));
+  { const L = W.later; let n = 0; for (let k = 0; k < L.length; k++){ const h = L[k]; if ((h.t -= dt) > 0) L[n++] = h; else land(h); } L.length = n; }
   if (W.troopIM) updateTroops(dt, heat);
   // the ground battle: blasts and volleys, faster as the fight climbs
   if (F.blasts && (W.nextBlast -= dt) <= 0){
@@ -424,8 +425,9 @@ export function updateWarfront(dt){
   }
   // draw the pools
   let i = 0;
-  W.tracers = W.tracers.filter(t => (t.t += dt) < t.dur);
-  for (const t of W.tracers){
+  { const L = W.tracers; let n = 0; for (let k = 0; k < L.length; k++){ const t = L[k]; if ((t.t += dt) < t.dur) L[n++] = t; } L.length = n; }   // (kept in place: no new list a frame)
+  for (let n = 0; n < W.tracers.length; n++){
+    const t = W.tracers[n];
     if (t.t < 0) continue;
     const k = t.t / t.dur;
     _v.lerpVectors(t.a, t.b, k); _w.subVectors(t.b, t.a).normalize();
@@ -435,22 +437,24 @@ export function updateWarfront(dt){
     W.tr.setColorAt(i, _c.setHex(t.color).multiplyScalar(2.2));
     i++;
   }
-  for (; i < W.tr.count; i++) W.tr.setMatrixAt(i, ZERO);
+  { const used = i, hi = W.trHi ?? W.tr.count; for (; i < hi; i++) W.tr.setMatrixAt(i, ZERO); W.trHi = used; }   // (only the slots used last frame need hiding again)
   W.tr.instanceMatrix.needsUpdate = true; W.tr.instanceColor.needsUpdate = true;
   i = 0;
-  W.flashes = W.flashes.filter(f => (f.t += dt) < f.dur);
-  for (const f of W.flashes){
+  { const L = W.flashes; let n = 0; for (let k = 0; k < L.length; k++){ const f = L[k]; if ((f.t += dt) < f.dur) L[n++] = f; } L.length = n; }
+  for (let n = 0; n < W.flashes.length; n++){
+    const f = W.flashes[n];
     const k = f.t / f.dur;
     W.fl.setMatrixAt(i, _m.compose(f.p, _q.identity(), _s.setScalar(f.size * (0.15 + Math.sqrt(k) * 0.45))));
     W.fl.setColorAt(i, _c.setHex(f.col ?? F.flash ?? 0xffa040).multiplyScalar(3 * f.k * (1 - k) * (1 - k)));
     i++;
   }
-  for (; i < W.fl.count; i++) W.fl.setMatrixAt(i, ZERO);
+  { const used = i, hi = W.flHi ?? W.fl.count; for (; i < hi; i++) W.fl.setMatrixAt(i, ZERO); W.flHi = used; }   // (only the slots used last frame need hiding again)
   W.fl.instanceMatrix.needsUpdate = true; W.fl.instanceColor.needsUpdate = true;
   i = 0;
   const wind = F.wind ?? [3, 1];
-  W.puffs = W.puffs.filter(p => (p.t += dt) < p.life);
-  for (const p of W.puffs){
+  { const L = W.puffs; let n = 0; for (let k = 0; k < L.length; k++){ const p = L[k]; if ((p.t += dt) < p.life) L[n++] = p; } L.length = n; }
+  for (let n = 0; n < W.puffs.length; n++){
+    const p = W.puffs[n];
     const k = p.t / p.life;
     p.p.y += p.rise * dt * (1 - k * 0.5); p.p.x += wind[0] * p.drift * dt; p.p.z += wind[1] * p.drift * dt;
     const s = p.size * (0.5 + k * 1.3) * (k > 0.75 ? (1 - k) * 4 : 1);
@@ -459,7 +463,7 @@ export function updateWarfront(dt){
     else W.pf.setColorAt(i, _c.copy(W.smokeCol).multiplyScalar(k < 0.08 ? 2.2 : 1));   // fresh smoke still lit by the fire
     i++;
   }
-  for (; i < W.pf.count; i++) W.pf.setMatrixAt(i, ZERO);
+  { const used = i, hi = W.pfHi ?? W.pf.count; for (; i < hi; i++) W.pf.setMatrixAt(i, ZERO); W.pfHi = used; }   // (only the slots used last frame need hiding again)
   W.pf.instanceMatrix.needsUpdate = true; W.pf.instanceColor.needsUpdate = true;
 }
 

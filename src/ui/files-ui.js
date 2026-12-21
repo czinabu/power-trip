@@ -5,7 +5,7 @@
 // sandbox, training, the temple, co-op) reads that file's ranks, cards, crafting, choices and wins from then on.
 
 import { G } from '../state.js';
-import { FILES, activeFile, fileExists, fileInfo, fileGet, noteActive, switchFile, deleteFile } from '../engine/save-files.js';
+import { FILES, activeFile, fileExists, fileInfo, fileGet, noteActive, switchFile, deleteFile, exportFile, readBackup, importFile, BACKUP_MAX } from '../engine/save-files.js';
 import { profileOf, rankNeeds } from '../game/profile.js';
 import { chapterOrder, forHero } from '../data/campaign.js';
 import { heroName } from '../game/wardrobe.js';
@@ -22,6 +22,8 @@ const panel = document.getElementById('files');
 const HEROES = ['jedi', 'mando', 'trooper'];
 const WHO = { jedi: 'JEDI', mando: 'MANDO', trooper: 'CLONE' };
 let armed = null;   // the delete waiting on its second click
+let backup = null;  // a backup read in and waiting for a file to go into ({ at, hero, keys })
+let note = '';      // what just happened, said under the list
 
 // 'JEDI KNIGHT', 'MANDO VERD', 'CLONE SERGEANT' for a rank index
 const rankLabel = (hero, r) => { const R = (TRACKS[hero] || TRACKS.jedi).ranks; return WHO[hero] + ' ' + (R[Math.min(r | 0, R.length - 1)] || R[0]).nm; };
@@ -86,7 +88,8 @@ if (line){
 const frame = () => new Promise(r => requestAnimationFrame(() => r()));
 const wait = (ms) => new Promise(r => setTimeout(r, ms));
 let switching = false;
-async function switchTo(n){
+// load: a backup to put into file n first (it may be the file being played)
+async function switchTo(n, load = null){
   if (switching) return; switching = true;
   closeFiles();
   const b = document.getElementById('boot');
@@ -99,7 +102,7 @@ async function switchTo(n){
     await wait(380); await frame();
   }
   try {
-    if (switchFile(n)){
+    if (load ? importFile(n, load) && (n === activeFile() || switchFile(n)) : switchFile(n)){
       G.resumeRun = null; clearParked();
       let d, m; try { d = localStorage.getItem('sw_diff'); m = localStorage.getItem('sw_mission'); } catch(e){}
       setDiff(d || 'knight'); setMission(m || 'refuge');
@@ -107,7 +110,10 @@ async function switchTo(n){
       goHome();             // the menu as after a run: hero and kit rebuilt from this file, locks and ticks refreshed
       reloadLook();         // and dressed in this file's look
       shown = ''; refreshLine();
-    } else S.uiDeny();
+    } else {
+      S.uiDeny();
+      if (load){ openFiles(); note = 'That backup could not be stored: this browser is out of room. Nothing was changed.'; render(); }
+    }
   } catch(e){ console.error(e); }
   if (b){
     await frame(); await frame(); await frame();   // the menu drawn on the new file before the screen lifts
@@ -125,22 +131,47 @@ function render(){
     const live = n === activeFile(), has = live || fileExists(n), info = fileInfo(n) || {};
     const ranks = has ? ranksOf(n) : [];
     const title = has ? 'SAVE FILE ' + n : 'EMPTY';
-    const desc = !has ? 'Start a new save file here' : (ranks.join(' · ') || 'Fresh start') + (live ? ' · Playing now' : info.at ? ' · ' + when(info.at) : '');
+    const desc = !has ? (backup ? 'Nothing in it yet' : 'Start a new save file here') : (ranks.join(' · ') || 'Fresh start') + (live ? ' · Playing now' : info.at ? ' · ' + when(info.at) : '');
     let btn;
-    if (live) btn = '<div class="fl-tag">PLAYING</div>';
+    if (backup) btn = `<div class="btn${armed === 'put' + n ? ' warn' : ''}" data-act="put" data-n="${n}">${!has ? 'PUT IT HERE' : armed === 'put' + n ? 'REPLACE FILE ' + n + '?' : 'REPLACE'}</div>`;
+    else if (live) btn = '<div class="fl-tag">PLAYING</div>';
     else if (busy) btn = '';
     else btn = `<div class="btn" data-act="use" data-n="${n}">${has ? 'PLAY' : 'NEW FILE'}</div>`;
-    const del = has && !live ? `<div class="sv-del${armed === n ? ' warn' : ''}" data-act="del" data-n="${n}" title="Delete this save file">${armed === n ? 'DELETE?' : '✕'}</div>` : '';
+    const save = has && !backup ? `<div class="sv-del fl-save" data-act="save" data-n="${n}" title="Save a backup of this file to your device">BACK UP</div>` : '';
+    const del = has && !live && !backup ? `<div class="sv-del${armed === n ? ' warn' : ''}" data-act="del" data-n="${n}" title="Delete this save file">${armed === n ? 'DELETE?' : '✕'}</div>` : '';
     html += `<div class="sv-slot${has ? '' : ' empty'}${live ? ' live' : ''}"><div class="sv-n">${n}</div>
-      <div class="sv-info"><div class="sv-t">${title}</div><div class="sv-d">${desc}</div></div>${btn}${del}</div>`;
+      <div class="sv-info"><div class="sv-t">${title}</div><div class="sv-d">${desc}</div></div>${btn}${save}${del}</div>`;
   }
-  html += '<p class="sv-note">' + (busy
+  if (!busy) html += '<div class="fl-row">' + (backup ? '<div class="btn" data-act="cancel">CANCEL</div>' : '<div class="btn" data-act="load">LOAD A BACKUP</div>') + '</div>';
+  html += '<p class="sv-note" aria-live="polite">' + (note ? note : backup ? 'Backup from ' + when(backup.at) + '. Pick the save file it goes into.' : busy
     ? 'Leave the co-op room to switch save files.'
-    : 'Each save file keeps its own ranks, ability cards, crafting, story choices, wins and saves. Settings are shared.') + '</p>';
+    : 'Each save file keeps its own ranks, ability cards, crafting, story choices, wins and saves. Settings are shared. A backup moves a file between browsers, or between the website and the Windows app.') + '</p>';
   document.getElementById('fllist').innerHTML = html;
 }
-export function openFiles(){ armed = null; panel.classList.add('open'); render(); }
-function closeFiles(){ panel.classList.remove('open'); armed = null; }
+/* BACKUPS: a save file kept as a file on the player's device (engine/save-files.js has what's in it) */
+function saveBackup(n){
+  const url = URL.createObjectURL(new Blob([exportFile(n)], { type: 'application/json' }));
+  const d = new Date(), two = (x) => String(x).padStart(2, '0');
+  const a = document.createElement('a');
+  a.href = url; a.download = 'power-trip-save-' + n + '-' + d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate()) + '.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  note = 'Backup of save file ' + n + ' made. Keep it somewhere safe.';
+}
+const picker = document.createElement('input');
+picker.type = 'file'; picker.accept = '.json,application/json'; picker.id = 'flpick'; picker.hidden = true;
+panel.appendChild(picker);
+picker.addEventListener('change', async () => {
+  const f = picker.files[0]; picker.value = '';
+  if (!f) return;
+  let b = null; try { if (f.size <= BACKUP_MAX) b = readBackup(await f.text()); } catch(e){}
+  armed = null; backup = b; note = b ? '' : 'That is not a Power Trip backup.';
+  if (!b) S.uiDeny();
+  render();
+});
+
+export function openFiles(){ backup = null; note = ''; armed = null; panel.classList.add('open'); render(); }
+function closeFiles(){ panel.classList.remove('open'); armed = null; backup = null; note = ''; }
 
 panel.addEventListener('click', (e) => {
   e.stopPropagation();   // the panel must never launch the game
@@ -148,6 +179,15 @@ panel.addEventListener('click', (e) => {
   const b = e.target.closest('[data-act]');
   if (!b){ if (armed){ armed = null; render(); } return; }
   const n = +b.dataset.n;
+  note = '';
+  if (b.dataset.act === 'save'){ armed = null; saveBackup(n); return render(); }
+  if (b.dataset.act === 'load'){ armed = null; render(); return picker.click(); }
+  if (b.dataset.act === 'cancel'){ armed = null; backup = null; return render(); }
+  if (b.dataset.act === 'put'){
+    if (connected()){ S.uiDeny(); backup = null; return render(); }
+    if ((n === activeFile() || fileExists(n)) && armed !== 'put' + n){ armed = 'put' + n; return render(); }
+    return switchTo(n, backup);
+  }
   if (b.dataset.act === 'use'){
     if (connected()){ S.uiDeny(); return render(); }
     switchTo(n);

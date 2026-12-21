@@ -216,7 +216,13 @@ function inkSurface(m, metal, rough, rimK = 1, kind = 0, hero = false, merged = 
         {
           float upw = clamp(inverseTransformDirection(nn, viewMatrix).y, 0.0, 1.0);
           float band = smoothstep(0.42, 0.52, rim);   // stepped, like the cel bands: an edge, not a glow
+          // where the surface turns edge-on within a pixel or two (a hem, a strap, a plate's lip) the band is thinner than
+          // a pixel and breaks up into white specks along the ink: it goes there, and stays on broad curves
+          band *= 1.0 - smoothstep(0.18, 0.5, fwidth(rim));
           vec3 rimC = mix(uSky, vec3(1.0), 0.45) * (0.45 + 0.55 * upw);
+          // cloth, leather and skin light up in their own colour, not white (metal and white plate still catch the sky)
+          float dl = dot(diffuseColor.rgb, vec3(0.333));
+          rimC *= mix(min(diffuseColor.rgb / max(dl, 0.02), vec3(1.6)) * (0.35 + 0.65 * smoothstep(0.02, 0.5, dl)), vec3(1.0), uMetal);
           vec3 rimAdd = rimC * band * uRim * uRimK * uHero * (1.0 - 0.6 * uMetal);
           /* an edge, never a glow: pale cloth and skin already sit near the bloom threshold, so the rim only gets
              the headroom left under it (a light tunic keeps its edge light but never blooms like a saber) */

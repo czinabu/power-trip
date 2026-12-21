@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { scene } from '../engine/renderer.js';
 import { G, player, isGunner, enemies, shared } from '../state.js';
-import { stance, bladeColor } from '../player/helpers.js';
+import { stance } from '../player/helpers.js';
 import { FORM_OF, SWING_STYLE } from '../data/poses.js';
 import { fitStaffBlades, saberIsStaff } from '../player/model/weapons.js';
 import { solidAt } from '../world/collision.js';
@@ -62,7 +62,11 @@ export const TRAIL_TUNE = {
   // flick of light near the tip, not a wide sheet that hangs in the air
   life: 0.55,                  // × each form's life: the streak fades this much sooner
   glow: 0.6,                   // × its brightness (the ink streak's opacity, for the Darksaber)
-  reach: 0.5,                  // the streak reaches full strength no lower than this far up the blade (0 hilt · 1 tip)
+  mid: 0.35,                   // × the glow where it reaches `reach`: it climbs from there to the tip, so a cut reads as an arc of
+                               //   light off the point, not a flat sheet of colour beside the blade
+  reach: 0.55,                 // the streak reaches `mid` no lower than this far up the blade (0 hilt · 1 tip)…
+  soft: 0.3,                   // …fading in over this much of the blade below that
+  taper: 1.4,                  // and it narrows to the tip's own path as it ages (a power on what is left of its life): a crescent
 };
 const MAXS = 48, MAXP = 420;   // frame samples kept per blade; points drawn per ribbon
 const BLADES = new Map();      // glow mesh → its blade state (samples, ribbon)
@@ -210,8 +214,8 @@ export function updateTrail(dt){
       // nothing streaking: keep only this frame's blade, so the next streak starts from where the blade really was
       if (!b.s.some(p => p.w > 0)) b.s.splice(0, b.s.length - 1);
       (b.color || (b.color = new THREE.Color())).setHex(dark ? 0xd9ccff
-        : mine ? (riposte ? 0xffe27a : bladeColor())   // a riposte cuts a brilliant GOLD arc
-        : b.m.material.color.getHex());
+        : mine && riposte ? 0xffe27a   // a riposte cuts a brilliant GOLD arc
+        : b.m.material.color.getHex());   // the blade's own colour, as it is drawn
     } else { b.lt = null; b.gap = true; }
     drawBlade(b);
   }
@@ -219,7 +223,7 @@ export function updateTrail(dt){
 }
 
 // a blade's streak: its frame samples, densified round the arc, drawn as a three-row ribbon
-const _pa = [], _H = new THREE.Vector3(), _D = new THREE.Vector3();
+const _f = [0, 0, 1], _pa = [], _H = new THREE.Vector3(), _D = new THREE.Vector3();
 /* CENTRIPETAL Catmull-Rom (Barry-Goldman, alpha ½) through p1 → p2 at u ∈ [0, 1]. Unlike the uniform kind it doesn't
    overshoot or loop where the samples bunch up and spread out, which is every saber cut: slow chamber, a strike that
    covers a metre a frame, a braking follow-through. Measured against a blade recorded at 240 fps, it (on the emitter
@@ -269,25 +273,27 @@ function drawBlade(b){
   }
   const pl = S[n0 - 1]; add(pl.h, pl.d, pl.len, pl.age, pl.w);
   const pos = R.pos.array, col = R.col.array, cfg = b.cfg, dark = !!b.tag.dark, base = Math.max(cfg.base, TRAIL_TUNE.reach);
-  const life = cfg.life * TRAIL_TUNE.life, glow = TRAIL_TUNE.glow;
+  const life = cfg.life * T.life, glow = T.glow;
   const band = (x) => Math.ceil(x * 4) / 4;   // the fade is QUANTISED into cel bands, so the streak reads as flat painted arcs
   let o = 0, c = 0;
   for (let i = 0; i < n; i++){
     const p = _pa[i];
-    // emitter · the point the streak reaches full strength · tip
-    for (const f of [0, base, 1]){ pos[o++] = p.h.x + p.d.x * p.len * f; pos[o++] = p.h.y + p.d.y * p.len * f; pos[o++] = p.h.z + p.d.z * p.len * f; }
+    const fa = Math.max(0, 1 - p.age / life);
+    // where it fades in from · where it shows · tip, the first two closing on the tip as this part of the cut ages
+    const f1 = 1 - (1 - base) * Math.pow(fa, T.taper);
+    _f[0] = Math.max(0, f1 - T.soft * fa); _f[1] = f1;
+    for (const f of _f){ pos[o++] = p.h.x + p.d.x * p.len * f; pos[o++] = p.h.y + p.d.y * p.len * f; pos[o++] = p.h.z + p.d.z * p.len * f; }
     // brightness by AGE, not by place in the list (the subdivisions crowd where the blade moved most): the newest
     // couple of frames burn white, then the streak cools down the bands to nothing
-    const fa = Math.max(0, 1 - p.age / life);
     const k = band(fa * fa * fa * p.w) * glow;
     const hot = Math.pow(fa, 7) * p.w * cfg.core > 0.3 ? 1 : 0;   // a hard white leading edge, not a soft blend
     let a = 1;
     if (dark){ _c.setRGB(0.05, 0.04, 0.08).lerp(_cw, hot); a = k; }
     else _c.copy(b.color).multiplyScalar(k).lerp(_cw, hot * 0.85 * glow * (k > 0 ? 1 : 0));
-    // the emitter row fades to nothing, so the streak grows out of the hilt instead of a hard line along it
+    // the lowest row fades to nothing, so the streak grows out of the blade instead of a hard line along it
     if (dark){ col[c++] = _c.r; col[c++] = _c.g; col[c++] = _c.b; col[c++] = 0; }
     else { col[c++] = 0; col[c++] = 0; col[c++] = 0; col[c++] = 1; }
-    for (let r = 0; r < 2; r++){ col[c++] = _c.r; col[c++] = _c.g; col[c++] = _c.b; col[c++] = a; }
+    for (let r = 0; r < 2; r++){ const m = r ? 1 : T.mid; if (dark){ col[c++] = _c.r; col[c++] = _c.g; col[c++] = _c.b; col[c++] = a * m; } else { col[c++] = _c.r * m; col[c++] = _c.g * m; col[c++] = _c.b * m; col[c++] = a; } }
   }
   R.pos.needsUpdate = true; R.col.needsUpdate = true;
   R.geo.setDrawRange(0, (n - 1) * 12);

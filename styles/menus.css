@@ -854,6 +854,10 @@ html.desktop-app #overlay.st-pause #exitBtn{grid-column:span 3;order:10;margin-t
   border:1px solid transparent;color:var(--ink-faint);font-size:13px}
 .sv-del:hover{color:#ffb4a8;border-color:rgba(255,90,80,.45)}
 .sv-del.warn{color:#ffb4a8;border-color:rgba(255,90,80,.6);width:auto;padding:0 8px;font:600 11px/1 var(--font-ui);letter-spacing:1.2px}
+.sv-del.fl-save{width:auto;padding:0 8px;font:600 11px/1 var(--font-ui);letter-spacing:1.2px;color:var(--ink-dim);white-space:nowrap}
+.sv-del.fl-save:hover{color:var(--ink);border-color:var(--edge-lit)}
+.fl-row{display:flex;justify-content:flex-end}
+.fl-row .btn{padding:9px 14px;font-size:12px;letter-spacing:1.5px}
 .sv-note{margin:12px 0 0;font-size:13px;line-height:1.4;color:var(--ink-dim)}
 @media (max-width:520px){.sv-slot{flex-wrap:wrap}}
 

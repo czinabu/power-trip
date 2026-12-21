@@ -102,8 +102,9 @@ export const CUSTOMIZE = {
       { id: 'council', name: 'Council white', set: pal({ robe: 0xcfc8b8, tabard: 0xa8873e }), earn: { top: 'Grand Master' } },   // (the post-game's: the top rank's)
     ] },
     { id: 'tunic', label: 'TUNIC', kind: 'color', options: [
-      { id: 'tan',   name: 'Tan',      set: pal({ tunic: 0x9c7d58 }) },
+      // (cream first, so it is what a new Jedi wears: tan is so near a skin tone that his back read as bare from the play camera)
       { id: 'cream', name: 'Cream',    set: pal({ tunic: 0xd2c4a2 }) },
+      { id: 'tan',   name: 'Tan',      set: pal({ tunic: 0x9c7d58 }) },
       { id: 'white', name: 'White',    set: pal({ tunic: 0xe6e2d8 }), unlock: 'siege' },
       { id: 'brown', name: 'Brown',    set: pal({ tunic: 0x7a5c3e }), unlock: 'refuge' },
       { id: 'grey',  name: 'Grey',     set: pal({ tunic: 0x6e6a66 }), unlock: 'hoth' },

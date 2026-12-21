@@ -97,6 +97,9 @@ try {
 
   // DROP IN MID-MISSION: in a second room, the host starts a story mission and walks far from its start; a friend joins
   // the run and is set down with the party
+  // (the first room's pages are done with: left open, four games go on drawing behind this one, and on a small runner the
+  // new room's two starve and time out)
+  for (const p of [host, guest, late, forged]) await p.close();
   const host2 = await open('host2'), third = await open('third');
   await host2.click('#mode-coop'); await host2.click('#coophost');
   await host2.waitForFunction(() => document.querySelector('#coopstatus .code'), null, poll);

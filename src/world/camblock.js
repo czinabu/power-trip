@@ -14,7 +14,7 @@ import * as THREE from 'three';
 const props = [];   // { inv: Matrix4 (world → mesh local), box: Box3 (local), solid: lens may not sit inside it, c, r: world bounding sphere }
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3();
 
-// per-prop fade (0 solid … 1 faded), one byte per prop id, read by the baked materials' vertex shader (ink.js SEE)
+// per-prop fade (the share of its pixels dropped: 0 solid … 1 gone), one byte per prop id, read by the baked materials' vertex shader (ink.js SEE)
 export const FADE_W = 256, FADE_H = 64;
 const fade = new Float32Array(FADE_W * FADE_H);
 const fadeBytes = new Uint8Array(FADE_W * FADE_H);
@@ -95,6 +95,10 @@ export function cameraClearance(ax, ay, az, bx, by, bz, margin = 0.35){
    the rest ease back to solid. A prop the hero stands inside or right against is left alone (the line only counts
    up to `spare` short of the hero), so the wall at their back never flickers, and so is one whose box holds the hero's chest (an archway they walk under). */
 const LINES = [0.5, 1.1, 1.8];
+/* how much of a faded prop goes, as a share of its pixels (ink.js SEE drops that many). A prop hanging clear over the
+   hero's head (an awning, a gantry deck) goes entirely: the lens looks down THROUGH it, so half a cloth would lie
+   over half the screen for as long as they stand under it. */
+export const FADE_TO = 0.55, FADE_OVER = 1, OVER_HEAD = 2.1;
 export function updatePropFade(cam, px, py, pz, dt, spare = 0.3){
   const ease = Math.min(1, dt * 8);
   const reach = Math.hypot(px - cam.x, py + 1 - cam.y, pz - cam.z) + 2;   // a prop that can cut a sight line is within this of the hero
@@ -111,7 +115,7 @@ export function updatePropFade(cam, px, py, pz, dt, spare = 0.3){
         if (len <= spare) continue;
         const k = 1 - spare / len;
         _b.set(cam.x + (px - cam.x)*k, cam.y + (py + h - cam.y)*k, cam.z + (pz - cam.z)*k).applyMatrix4(pr.inv);
-        if (segHitsBox(_a, _b, pr.box)){ hit = 1; break; }
+        if (segHitsBox(_a, _b, pr.box)){ hit = pr.lowY > py + OVER_HEAD ? FADE_OVER : FADE_TO; break; }
       }
     }
     const v = fade[i], nv = Math.abs(hit - v) < 0.01 ? hit : v + (hit - v) * ease;
@@ -126,7 +130,7 @@ export function updatePropFade(cam, px, py, pz, dt, spare = 0.3){
 /* OVERHEAD — the sandbox's battle setup looks down on the whole floor (game/battlesim.js): every prop hanging clear above
    head height (rafters, roofs, gantries) fades out of the way. Play's own fade (updatePropFade) eases them back after */
 export function fadeOverhead(above = 3.2){
-  for (let i = 0; i < props.length; i++) if (props[i].lowY > above){ fade[i] = 1; fadeBytes[i] = 255; }
+  for (let i = 0; i < props.length; i++) if (props[i].lowY > above){ fade[i] = FADE_TO; fadeBytes[i] = Math.round(FADE_TO * 255); }
   fadeTex.needsUpdate = true;
 }
 

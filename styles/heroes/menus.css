@@ -359,16 +359,16 @@ body.fovpreview[data-hero="mando"] #settings .howto-panel{background:transparent
 #overlay:is(.st-menu,.vpicking) .sec-label{font-family:var(--hx-label);letter-spacing:var(--hx-label-ls);color:var(--hx-dim)}
 #overlay:is(.st-menu,.vpicking) .sec-label::after{background:var(--hx-line)}
 /* the tiles (modes, groups, difficulty, heroes) and the buttons: the hero's plates with an ink edge */
-#overlay:is(.st-menu,.vpicking) :is(.modeopt,.herocard,.mp-fold,#herobio){--bc:var(--hx-accent-hi);border:0;border-radius:0;background:var(--hx-paper);
+#overlay:is(.st-menu,.vpicking) :is(.modeopt,.herocard,.mp-fold){--bc:var(--hx-accent-hi);border:0;border-radius:0;background:var(--hx-paper);
   box-shadow:inset 0 0 0 1px var(--hx-line),0 0 0 2px var(--hx-ink);backdrop-filter:none;-webkit-backdrop-filter:none;transition:none}
 #overlay:is(.st-menu,.vpicking) :is(.modeopt,.herocard,.mp-fold):hover{box-shadow:inset 0 0 0 1px var(--hx-soft),0 0 0 2px var(--hx-ink)}
 #overlay:is(.st-menu,.vpicking) :is(.modeopt.sel,.herocard.sel,.mp-sec.open>.mp-fold),#overlay:is(.st-menu,.vpicking) #modeselect .modeopt.temple.wayin{
   background:var(--hx-paper-2);box-shadow:inset 0 0 0 2px var(--hx-accent),0 0 0 2px var(--hx-ink)}
-#overlay:is(.st-menu,.vpicking) #modeselect .mgroups .modeopt.sel{background:var(--hx-paper);box-shadow:inset 0 0 0 1px var(--hx-line),0 0 0 2px var(--hx-ink)}
+
 #overlay:is(.st-menu,.vpicking) .modeopt.locked{background:transparent;background-image:repeating-linear-gradient(-45deg,transparent 0 6px,rgba(255,255,255,.025) 6px 8px)}
 #overlay:is(.st-menu,.vpicking) .modeopt .lockt{border:0;border-radius:0;color:var(--hx-accent-hi);background:var(--hx-ink);box-shadow:inset 0 0 0 1px var(--hx-line)}
-#overlay:is(.st-menu,.vpicking) :is(.modeopt .mt,.herocard .hn,.msub-t,#stepMode){font-family:var(--hx-display);font-weight:var(--hx-display-w);letter-spacing:var(--hx-display-ls)}
-#overlay:is(.st-menu,.vpicking) :is(.msub-t,#stepMode){color:var(--hx-accent-hi);text-shadow:0 2px 0 var(--hx-ink)}
+#overlay:is(.st-menu,.vpicking) :is(.modeopt .mt,.herocard .hn,#stepMode){font-family:var(--hx-display);font-weight:var(--hx-display-w);letter-spacing:var(--hx-display-ls)}
+#overlay:is(.st-menu,.vpicking) #stepMode{color:var(--hx-accent-hi);text-shadow:0 2px 0 var(--hx-ink)}
 #overlay:is(.st-menu,.vpicking) .herocard .hrole,#overlay:is(.st-menu,.vpicking) #hero-mando .hrole{font-family:var(--hx-label);color:var(--hx-accent)}
 #overlay:is(.st-menu,.vpicking) .herocard .hi{border:0;border-radius:0;background:var(--hx-ink);box-shadow:inset 0 0 0 1px var(--hx-line)}
 #overlay:is(.st-menu,.vpicking) #herobio{border-left:0;color:var(--hx-soft)}
@@ -407,12 +407,12 @@ body.fovpreview[data-hero="mando"] #settings .howto-panel{background:transparent
 [data-hero="jedi"] #overlay:is(.st-menu,.vpicking) .btn{font-family:'Cinzel',Georgia,serif;font-weight:700;letter-spacing:.06em}
 [data-hero="jedi"] #overlay:is(.st-menu,.vpicking) .btn.primary{font-family:var(--font-ui);letter-spacing:.16em;box-shadow:0 0 0 2px var(--hx-ink),0 0 0 3px var(--hx-accent-hi),0 0 0 5px var(--hx-ink)}
 /* the Mandalorian: chamfered plates, stencil titles and angular labels, an ember strip on the picked one */
-[data-hero="mando"] #overlay:is(.st-menu,.vpicking) :is(.modeopt,.herocard,.mp-fold,#herobio,.btn){background:var(--hx-plate);clip-path:var(--hx-chamfer);box-shadow:inset 0 0 0 1px var(--hx-line),inset 0 0 0 2px var(--hx-ink)}
+[data-hero="mando"] #overlay:is(.st-menu,.vpicking) :is(.modeopt,.herocard,.mp-fold,.btn){background:var(--hx-plate);clip-path:var(--hx-chamfer);box-shadow:inset 0 0 0 1px var(--hx-line),inset 0 0 0 2px var(--hx-ink)}
 [data-hero="mando"] #overlay:is(.st-menu,.vpicking) :is(.modeopt,.herocard,.mp-fold,.btn):hover{box-shadow:inset 0 -3px 0 var(--hx-accent),inset 0 0 0 1px var(--hx-line)}
 [data-hero="mando"] #overlay:is(.st-menu,.vpicking) :is(.modeopt.sel,.herocard.sel,.mp-sec.open>.mp-fold),[data-hero="mando"] #overlay:is(.st-menu,.vpicking) #modeselect .modeopt.temple.wayin{
   box-shadow:inset 0 3px 0 var(--hx-accent),inset 0 0 0 1px var(--hx-accent),inset 0 0 0 2px var(--hx-ink)}
 [data-hero="mando"] #overlay:is(.st-menu,.vpicking) .brk::before,[data-hero="mando"] #overlay:is(.st-menu,.vpicking) .brk::after{display:none}
-[data-hero="mando"] #overlay:is(.st-menu,.vpicking) :is(.modeopt .mt,.herocard .hn,.msub-t,#stepMode){text-transform:uppercase;letter-spacing:.14em}
+[data-hero="mando"] #overlay:is(.st-menu,.vpicking) :is(.modeopt .mt,.herocard .hn,#stepMode){text-transform:uppercase;letter-spacing:.14em}
 [data-hero="mando"] #overlay:is(.st-menu,.vpicking) .btn{font-family:var(--hx-label);font-weight:600;letter-spacing:.14em}
 [data-hero="mando"] #overlay:is(.st-menu,.vpicking) .btn.primary,[data-hero="mando"] #overlay:is(.st-menu,.vpicking) .cz-tabs span.on{color:var(--hx-on-accent);
   background:linear-gradient(180deg,var(--hx-accent-hi) 0 22%,var(--hx-accent) 22% 70%,var(--hx-accent-lo) 70%);box-shadow:none}

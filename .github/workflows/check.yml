@@ -23,7 +23,7 @@ jobs:
           - { name: co-op rooms, suites: 'smoke:coop-invite smoke:coop-three smoke:coop-four' }
           - { name: cutscenes, suites: 'smoke:cutscenes' }
           - { name: maps, suites: 'smoke:maps' }
-          - { name: collision and saves, suites: 'smoke:collision smoke:files smoke:crash' }
+          - { name: collision and saves, suites: 'smoke:collision smoke:files smoke:menus smoke:crash' }
     name: ${{ matrix.name }}
     steps:
       - uses: actions/checkout@v4

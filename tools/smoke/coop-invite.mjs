@@ -73,11 +73,13 @@ try {
   step('the room list shows each player\'s device: ' + (await host.evaluate(() => document.getElementById('cooproster').textContent)));
 
   // a link whose time is up is turned away before it tries; a made-up token is turned away by the host
-  const late = await open('late', queryOf(link).replace(/exp=\d+/, 'exp=1000'));
-  await failedWith(late, 'expired');
+  // (each page closes once it's done with: four games open at once on a slow runner outlast the limit)
+  const openLate = async () => { const p = await open('late', queryOf(link).replace(/exp=\d+/, 'exp=1000')); await failedWith(p, 'expired'); return p; };
+  let late = await openLate();
+  await late.close();
   const forged = await open('forged', queryOf(link).replace(/inv=[a-z0-9]+/, 'inv=zzzzzz'));
   await failedWith(forged, 'expired');
-  await forged.close();   // (done with: every page left open slows the rest)
+  await forged.close();
   if (await host.evaluate(() => GAME.coopNet.guests) !== 1) throw new Error('an expired invite got into the room');
   step('an expired link and a made-up token are both turned away');
 
@@ -85,6 +87,8 @@ try {
   await host.evaluate(() => { document.getElementById('cooplock').click(); });
   await host.waitForFunction(() => document.getElementById('cooplock').textContent === 'UNLOCK ROOM', null, poll);
   await guest.waitForFunction(() => true, null, poll);
+  late = await openLate();   // (its co-op panel is open, on a link that ran out)
+  await late.waitForFunction(() => getComputedStyle(document.getElementById('coopcode')).visibility === 'visible', null, poll);   // (faded in)
   await late.evaluate(() => { document.getElementById('coopcode').value = ''; });
   await late.fill('#coopcode', code); await late.click('#coopjoin');
   await failedWith(late, 'locked');

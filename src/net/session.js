@@ -132,7 +132,7 @@ export async function join(code, retry = false, inv){
       if (mine !== peer) return;
       if (net.status === 'joining') fail('Timed out. Check the code, or try again.');
       else if (net.status === 'reconnecting') rejoin();
-    }, 15000);
+    }, retry ? 15000 : 45000);   // (a first join waits longer: a slow computer, or a host still loading a map, takes 20 s to answer; a wrong code fails at once)
   });
 }
 // for the co-op smoke test: a guest's link to the host drops as if the network went (not a leave)

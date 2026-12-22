@@ -15,6 +15,10 @@ from kitlib import *
 
 ARMS = 'arms-pauldrons+heavy+bare'; T = 'torso-cuirass'; LG = 'legs-armored'; HELM = 'helmet-tvisor+clean+crest'
 fold = lambda x: abs(math.sin(x))          # a run of folds: round backs, sharp valleys
+def interp(t, x):
+    for (a, p), (b, q) in zip(t, t[1:]):
+        if x <= b: return lerp(p, q, clamp((x - a) / (b - a)))
+    return t[-1][1]
 def wob(p, s, k=1.0): return noise.noise(Vector(p) * s) * k
 
 # ================= THE HELMET =================
@@ -25,10 +29,11 @@ YB = lambda th: 2.166 + 0.016 * smooth(0.25, 1.1, th)          # the bar's lower
 YA = lambda th: 2.226 + 0.004 * math.cos(th)                    # its upper edge, under the brow
 STEM = lambda y: lerp(0.105, 0.2, smooth(1.97, 2.17, y))        # the stem's half-width (radians): opens upward
 BAR = 0.98                                                      # how far round the bar runs
+CHEEK = lambda y: lerp(0.60, BAR, smooth(1.965, 2.165, y))      # below it, the hard line the cheek is pressed in to
 def bottom(th): return Y0 + 0.018 * smooth(0.5, 1.3, th) - 0.012 * smooth(2.0, 2.9, th) + 0.01 * (1 - smooth(0.0, 0.3, th))
 def helmet_r(th, y):
     """the bucket's own surface: how far out it stands at angle th, height y"""
-    w, df, db = 0.158, 0.186, 0.178
+    w, df, db = 0.152, 0.180, 0.170
     c, s = math.cos(th), abs(math.sin(th)); d = df if c > 0 else db; e = 2.55
     r = ((s / w) ** e + (abs(c) / d) ** e) ** (-1 / e)
     # the profile: a jaw drawn in a little, walls near upright, a round crown
@@ -37,8 +42,7 @@ def helmet_r(th, y):
     # the brow: a band standing proud over the visor, the dome set back behind it
     r += 0.0085 * smooth(2.222, 2.228, y) * (1 - smooth(2.262, 2.268, y)) * (1 - 0.55 * smooth(1.3, 1.9, th))
     # the cheeks: pressed in below the bar, from beside the stem to a hard line that sweeps back to the jaw
-    back = lerp(0.62, 1.12, smooth(1.99, 2.15, y)); yb = YB(th)
-    r -= 0.0155 * smooth(STEM(y) + 0.075, STEM(y) + 0.14, th) * (1 - smooth(back, back + 0.045, th)) * (1 - smooth(yb - 0.022, yb - 0.012, y))
+    c1 = CHEEK(y); r -= 0.016 * smooth(STEM(y) + 0.055, STEM(y) + 0.095, th) * (1 - smooth(c1 - 0.05, c1, th)) * (1 - smooth(YB(th) - 0.026, YB(th) - 0.016, y))
     # the ear's sunk panel, and a step round the nape
     r -= 0.004 * smooth(1.8, 1.84, th) * smooth(2.075, 2.08, y) * (1 - smooth(2.262, 2.268, y)) * (1 - smooth(2.6, 2.64, th))
     return r
@@ -47,24 +51,23 @@ def hp(th, y, sgn, off=0.0):
 
 def helmet():
     # columns (key angle at a height), rows (key height at an angle): the visor's cells fall exactly between them
-    us = [('s', k / 3) for k in range(4)] + [('b', k / 9) for k in range(1, 10)] + [('r', k / 17) for k in range(1, 18)]
+    us = [('s', k / 3) for k in range(4)] + [('i', 0.055), ('i', 0.095)] + [('b', k / 7) for k in range(1, 7)] + [('e', 0.05), ('e', 0.0)] + [('r', k / 17) for k in range(1, 18)]
     def th_of(u, y):
-        k, x = u; st = STEM(min(y, 2.226))
-        return st * x if k == 's' else lerp(st, BAR, x) if k == 'b' else lerp(BAR, math.pi, x)
-    rows = [('l', k / 9) for k in range(10)] + [('v', k / 3) for k in range(1, 4)] + [('w', k / 3) for k in range(1, 4)] + [('d', k / 13) for k in range(1, 13)]
+        k, x = u; st = STEM(min(y, 2.226)); c1 = CHEEK(y)
+        return st * x if k == 's' else st + x if k == 'i' else c1 - x if k == 'e' else lerp(st + 0.095, c1 - 0.05, x) if k == 'b' else lerp(c1, math.pi, x)
+    rows = [('l', k / 7) for k in range(7)] + [('u', 0.026), ('u', 0.016), ('u', 0.0)] + [('v', k / 3) for k in range(1, 4)] + [('w', k / 3) for k in range(1, 4)] + [('d', k / 13) for k in range(1, 13)]
     def y_of(v, th):
         k, x = v; a, b = YA(min(th, 1.1)), YB(min(th, 1.1)); brow = 2.2655
-        return lerp(bottom(th), b, x) if k == 'l' else lerp(b, a, x) if k == 'v' else lerp(a, brow, x) if k == 'w' else brow + (YT - brow) * math.sin(x * math.pi / 2) ** 0.93
+        return lerp(bottom(th), b - 0.026, x) if k == 'l' else b - x if k == 'u' else lerp(b, a, x) if k == 'v' else lerp(a, brow, x) if k == 'w' else brow + (YT - brow) * math.sin(x * math.pi / 2) ** 0.93
     M, G = Mesh(), Mesh(); nu, nv = len(us), len(rows)
     ids = {}
-    def shade(th, y, v):
+    def shade(th, y, v, u):
         s = 1.0
         if v[0] == 'w': s = 1.12
         if v[0] == 'd' and v[1] < 0.1: s = 0.86
-        if v[0] == 'l':
-            back = lerp(0.62, 1.12, smooth(1.99, 2.15, y))
-            if STEM(y) + 0.1 < th < back + 0.02: s = 0.84                     # the pressed cheek sits in shadow
-            if abs(th - back - 0.05) < 0.03: s = 1.3                           # and its edge catches the light
+        if v[0] in 'lu' and v[1] != 0.0 or v[0] == 'l':
+            if u[0] == 'b' or (u[0] in 'ie' and u[1] in (0.095, 0.05)): s = 0.80 if v != ('u', 0.016) else 1.0   # the pressed cheek sits in shadow
+            if u in (('e', 0.0), ('s', 1.0), ('i', 0.055)): s = 1.28                    # and its edge catches the light
         return s
     for sgn in (1, -1):
         for i, u in enumerate(us):
@@ -72,9 +75,9 @@ def helmet():
                 y = y_of(v, 0.5); th = th_of(u, y)
                 for _ in range(3): y = y_of(v, th); th = th_of(u, y)
                 if (i == 0 or i == nu - 1) and sgn < 0: ids[(sgn, i, j)] = ids[(1, i, j)]; continue
-                ids[(sgn, i, j)] = M.vert(hp(th, y, sgn), shade(th, y, v))
+                ids[(sgn, i, j)] = M.vert(hp(th, y, sgn), shade(th, y, v, u))
     col = lambda i: us[i][0]
-    visor = lambda i, j: (j + 1 <= 9 + 3 and us[i + 1][0] == 's') or (9 <= j < 12 and us[i + 1][0] == 'b')
+    visor = lambda i, j: (j + 1 <= 9 + 3 and us[i + 1][0] == 's') or (9 <= j < 12 and us[i + 1][0] in 'ibe')
     top = M.vert((0, YT + 0.001, -0.002)); rim = {}
     IN = 0.02
     def sunk(k):   # the visor's edge taken straight in, behind the plate
@@ -171,28 +174,32 @@ def add_plate(name, outline, at, weight='plate', ink=0.8, shade=None, occlude=Tr
 def face_out_plate(M, at, outline):
     c = Vector((sum(p[0] for p in outline) / len(outline), sum(p[1] for p in outline) / len(outline))); p, n = at(c.x, c.y)
     # the face's biggest triangle near the middle tells which way the whole plate is wound
-    best = min(M.f, key=lambda f: (sum((M.v[i] for i in f), Vector()) / len(f) - p - n * 0.03).length)
+    near = lambda f: sum((M.v[i] for i in f), Vector()) / len(f) - p
+    best = max((f for f in M.f if (near(f) - n * near(f).dot(n)).length < 0.022) , key=lambda f: near(f).dot(n), default=M.f[0])
     a, b, d = (M.v[best[k]] for k in (0, 1, 2))
     if (b - a).cross(d - a).dot(n) < 0: M.f = [tuple(reversed(f)) for f in M.f]
 
 # ================= THE CUIRASS: beskar over a padded vest =================
 def cuirass():
     F, K = face_map(1, 0.3), face_map(-1, 0.3)
-    # two square breastplates either side of a narrow sunk spine, their lower corners cut back over the ribs
-    pec = [(0.021, 1.868, 0.008), (0.135, 1.893, 0.02), (0.186, 1.835, 0.03), (0.214, 1.735, 0.03), (0.205, 1.632, 0.02), (0.128, 1.572, 0.02), (0.021, 1.594, 0.008)]
-    def relief(x, y):   # the plate's one break: a soft step under the breast, so light turns across it
-        return 0.008 * smooth(1.60, 1.72, y) * (1 - smooth(1.76, 1.90, y)) + 0.003 * smooth(0.05, 0.10, abs(x))
+    # two square breastplates either side of a narrow sunk spine. They hang straight from the breast to a level lower
+    # edge (plate, not muscle), so they lie on a barrel of their own and not on the body
+    def barrel(u, v):
+        z = lambda x, y: 0.007 + interp(((1.56, 0.163), (1.64, 0.166), (1.70, 0.160), (1.75, 0.146), (1.80, 0.122), (1.85, 0.094), (1.90, 0.066)), y) - 0.045 * (abs(x) / 0.2) ** 5
+        e = 0.004; p = Vector((u, v, z(u, v))); n = Vector((z(u - e, v) - z(u + e, v), z(u, v - e) - z(u, v + e), 2 * e)).normalized()
+        return p, (n + Vector((0, 0, 0.35))).normalized()
+    pec = [(0.021, 1.862, 0.006), (0.060, 1.876, 0.02), (0.146, 1.888, 0.012), (0.182, 1.812, 0.03), (0.200, 1.716, 0.02), (0.190, 1.630, 0.012), (0.152, 1.586, 0.012), (0.021, 1.578, 0.006)]
     for s, x in SIDES:
-        add_plate(f'mando__beskar__pec{s}__{T}', pec if x > 0 else mirror(pec), F, lift=0.017, thick=0.018, bevel=0.008, crown=0.003, height=relief, ds=0.02)
-    add_plate(f'mando__beskar2__spine__{T}', [(-0.03, 1.872), (0.03, 1.872), (0.03, 1.588), (-0.03, 1.588)], F, lift=0.012, thick=0.010, bevel=0.004, crown=0, ink=0.4, tone=0.85)
+        add_plate(f'mando__beskar__pec{s}__{T}', pec if x > 0 else mirror(pec), barrel, lift=0.012, thick=0.018, bevel=0.008, crown=0.002, ds=0.016, shade=lambda p: lerp(0.84, 1.05, smooth(1.58, 1.74, p.y)))
+        # a pressed border along the top, where the straps run in under it
+        top = [(0.070 * x, 1.862), (0.142 * x, 1.874), (0.156 * x, 1.848), (0.074 * x, 1.838)]
+        add_plate(f'mando__beskar2__lip{s}__{T}', top, barrel, lift=0.029, thick=0.008, bevel=0.004, crown=0, r=0.005, ink=0.35)
+    add_plate(f'mando__beskar2__spine__{T}', [(-0.03, 1.872), (0.03, 1.872), (0.03, 1.588), (-0.03, 1.588)], barrel, lift=0.007, thick=0.010, bevel=0.004, crown=0, ink=0.4, tone=0.85)
     # the iron heart: the long diamond every Mandalorian wears there, in the accent colour
-    add_plate(f'mando__accent__heart__{T}', [(0, 1.80), (0.0185, 1.742), (0.0135, 1.68), (0, 1.645), (-0.0135, 1.68), (-0.0185, 1.742)], F, lift=0.02, thick=0.014, bevel=0.004, crown=0.003, r=0.003, ds=0.014, ink=0.45)
+    add_plate(f'mando__accent__heart__{T}', [(0, 1.80), (0.0185, 1.742), (0.0135, 1.68), (0, 1.645), (-0.0135, 1.68), (-0.0185, 1.742)], barrel, lift=0.015, thick=0.014, bevel=0.004, crown=0.003, r=0.003, ds=0.014, ink=0.45)
     # the belly plate tucks up under the breastplates; a raised panel down its middle
     add_plate(f'mando__beskar2__belly__{T}', [(-0.128, 1.592), (0.128, 1.592), (0.142, 1.52), (0.108, 1.385, 0.03), (-0.108, 1.385, 0.03), (-0.142, 1.52)], F, lift=0.010, thick=0.014, bevel=0.007, crown=0.006)
     add_plate(f'mando__beskar__panel__{T}', [(-0.052, 1.555), (0.052, 1.555), (0.040, 1.415), (-0.040, 1.415)], F, lift=0.024, thick=0.009, bevel=0.005, crown=0.002, ink=0.45)
-    for s, x in SIDES:   # the rib plates under the arm: they carry the armour round his side
-        rib = [(0.150 * x, 1.555), (0.206 * x, 1.585), (0.208 * x, 1.47), (0.152 * x, 1.42)]
-        add_plate(f'mando__beskar2__rib{s}__{T}', rib, F, lift=0.010, thick=0.011, bevel=0.006, ink=0.6, tone=0.92)
     # the back: a broad yoke plate, and a kidney plate over the belt
     add_plate(f'mando__beskar__back__{T}', [(-0.155, 1.885), (0.155, 1.885), (0.2, 1.79), (0.19, 1.66), (0.12, 1.575), (-0.12, 1.575), (-0.19, 1.66), (-0.2, 1.79)], K, lift=0.012, thick=0.016, bevel=0.008, crown=0.003)
     add_plate(f'mando__beskar2__kidney__{T}', [(-0.115, 1.475), (0.115, 1.475), (0.145, 1.335), (-0.145, 1.335)], K, lift=0.012, thick=0.014, bevel=0.007, crown=0.004)
@@ -239,7 +246,7 @@ def belt():
     add_plate(f'mando__strap__apron__{T}', [(-0.055, 1.19), (0.055, 1.19), (0.043, 1.045, 0.02), (-0.043, 1.045, 0.02)], face_map(1, 0.6), HP, lift=0.010, thick=0.010, bevel=0.005, ink=0.6)
 
 # ================= THE ARMS =================
-def pad_map(s, x, rx=0.108, ry=0.112, rz=0.118, dy=-0.012, dx=0.0):
+def pad_map(s, x, rx=0.110, ry=0.092, rz=0.116, dy=-0.010, dx=-0.022):
     c = JOINT[f'arm{s}.sh'] + Vector((dx * x, dy, 0)); R = 0.112
     def f(u, v):   # u round the shoulder (0 straight out), v up over it
         a, e = u / R, v / R; d = Vector((math.cos(a) * math.cos(e) * x, math.sin(e), math.sin(a) * math.cos(e)))
@@ -250,20 +257,20 @@ def pauldrons():
     for s, x in SIDES:
         W = {f'arm{s}.up1': 0.62, f'arm{s}.shm': 0.38}
         mat = 'accent' if x > 0 else 'beskar'; at = pad_map(s, x)
-        bell = [(-0.098, -0.088, 0.03), (0.098, -0.088, 0.03), (0.112, 0.03, 0.03), (0.078, 0.132, 0.03), (-0.078, 0.132, 0.03), (-0.112, 0.03, 0.03)]
+        bell = [(-0.118, -0.098, 0.03), (0.118, -0.098, 0.03), (0.150, 0.01, 0.04), (0.128, 0.152, 0.04), (-0.128, 0.152, 0.04), (-0.150, 0.01, 0.04)]
         add_plate(f'mando__{mat}__bell{s}__arms-pauldrons', bell, at, W, lift=0.0, thick=0.017, bevel=0.009, crown=0.002, back=True, ds=0.021)
         # a raised keel down its middle and a border along the lower edge
-        add_plate(f'mando__{"beskar" if x > 0 else "beskar2"}__bellkeel{s}__arms-pauldrons', [(-0.012, -0.052), (0.012, -0.052), (0.017, 0.105), (-0.017, 0.105)], at, W, lift=0.014, thick=0.011, bevel=0.005, crown=0, ink=0.4)
-        add_plate(f'mando__beskar2__bellrim{s}__arms-pauldrons', [(-0.09, -0.082), (0.09, -0.082), (0.093, -0.062), (-0.093, -0.062)], at, W, lift=0.014, thick=0.008, bevel=0.003, crown=0, r=0.006, ink=0.35)
+        add_plate(f'mando__{"beskar" if x > 0 else "beskar2"}__bellkeel{s}__arms-pauldrons', [(-0.012, -0.052), (0.012, -0.052), (0.017, 0.125), (-0.017, 0.125)], at, W, lift=0.014, thick=0.011, bevel=0.005, crown=0, ink=0.4)
+        add_plate(f'mando__beskar2__bellrim{s}__arms-pauldrons', [(-0.107, -0.088), (0.107, -0.088), (0.113, -0.066), (-0.113, -0.066)], at, W, lift=0.014, thick=0.008, bevel=0.003, crown=0, r=0.006, ink=0.35)
         # the heavy pair: a broad cap over the whole shoulder with two lames under it
-        big = pad_map(s, x, 0.128, 0.128, 0.136, -0.004)
-        cap = [(-0.108, -0.045, 0.02), (0.108, -0.045, 0.02), (0.126, 0.05, 0.03), (0.082, 0.148, 0.03), (-0.082, 0.148, 0.03), (-0.126, 0.05, 0.03)]
+        big = pad_map(s, x, 0.132, 0.108, 0.136, 0.0)
+        cap = [(-0.108, -0.045, 0.02), (0.108, -0.045, 0.02), (0.126, 0.05, 0.03), (0.100, 0.160, 0.03), (-0.100, 0.160, 0.03), (-0.126, 0.05, 0.03)]
         add_plate(f'mando__accent__cap{s}__arms-heavy', cap, big, W, lift=0.0, thick=0.022, bevel=0.010, crown=0.004, back=True, ds=0.022)
         add_plate(f'mando__beskar__capridge{s}__arms-heavy', [(-0.10, -0.040), (0.10, -0.040), (0.105, -0.015), (-0.105, -0.015)], big, W, lift=0.019, thick=0.010, bevel=0.004, crown=0, r=0.008, ink=0.4)
-        for k, (lo, hi, g) in enumerate(((-0.092, -0.03, 0.118), (-0.138, -0.076, 0.106))):
-            add_plate(f'mando__{"beskar" if k == 0 else "beskar2"}__lame{s}{k}__arms-heavy', [(-0.096, lo, 0.02), (0.096, lo, 0.02), (0.104, hi), (-0.104, hi)], pad_map(s, x, g, g, g + 0.008, -0.006), W, lift=0.0, thick=0.014, bevel=0.007, crown=0.001, back=True)
+        for k, (lo, hi, g) in enumerate(((-0.100, -0.03, 0.120), (-0.150, -0.084, 0.108))):
+            add_plate(f'mando__{"beskar" if k == 0 else "beskar2"}__lame{s}{k}__arms-heavy', [(-0.096, lo, 0.02), (0.096, lo, 0.02), (0.104, hi), (-0.104, hi)], pad_map(s, x, g, 0.1, g - 0.004, -0.006), W, lift=0.0, thick=0.014, bevel=0.007, crown=0.001, back=True)
         # the scout's: a quilted pad and a strap, no plate
-        add_plate(f'mando__strap__pad{s}__arms-bare', [(-0.07, -0.05, 0.03), (0.07, -0.05, 0.03), (0.075, 0.085, 0.03), (-0.075, 0.085, 0.03)], pad_map(s, x, 0.088, 0.088, 0.096, -0.012), W, lift=0.0, thick=0.010, bevel=0.007, crown=0.004, back=True, ink=0.6)
+        add_plate(f'mando__strap__pad{s}__arms-bare', [(-0.07, -0.05, 0.03), (0.07, -0.05, 0.03), (0.075, 0.085, 0.03), (-0.075, 0.085, 0.03)], pad_map(s, x, 0.112, 0.084, 0.104, -0.012), W, lift=0.0, thick=0.010, bevel=0.007, crown=0.004, back=True, ink=0.6)
 
 def gauntlets():
     for s, x in SIDES:
@@ -308,7 +315,7 @@ def gloves(s, x):
         t = L.coords(BP[i])[0]; tip = max((w for n, w in BW[i].items() if n.startswith(f'arm{s}.f')), default=0)
         ids[i] = M.vert(half[i] + N[i].normalized() * lerp(0.0065, 0.0035, tip), lerp(0.92, 1.45, smooth(0.4, 0.9, tip)))   # (the worn, paler fingers)
     M.f = [tuple(ids[i] for i in f) for f in keep]
-    piece(f'mando__strap__glove{s}__{ARMS}', M, 'body', ink=0.6)
+    piece(f'mando__strap__glove{s}__{ARMS}', M, 'body', ink=0.6); PIECES[-1]['W'] = [BW[i] for i in N]   # (the hand's own weights: at rest it hangs against the thigh)
     # the plate on the back of the hand
     hand = Surface({f'hand{s}', f'fore{s}'}); w = JOINT[f'arm{s}.wr']
     def back(u, v):
@@ -452,19 +459,21 @@ def neck():
 
 def cowl():
     """the cape's own cloth wound round the neck, its end crossing the front to the off shoulder"""
-    n, m = 60, 18; M = Mesh(); R = []
-    for i in range(n):
-        a = i / n * math.tau; d = Vector((math.sin(a), 0, math.cos(a))); fr = 0.5 + 0.5 * math.cos(a); left = 0.5 - 0.5 * math.sin(a)
-        big = lerp(0.112, 0.124, abs(math.sin(a))) + 0.010 * (1 - fr); cy = 1.925 - 0.024 * fr + 0.006 * math.sin(2 * a) + 0.008 * (1 - fr); rr, rh = 0.040 + 0.010 * left + 0.006 * (1 - fr), 0.047 + 0.006 * left
-        ring = []
-        for j in range(m):
-            b = j / m * math.tau; ph = 2.5 * b + 1.35 * a + 0.9 * wob(Vector((math.sin(a), math.cos(b), math.cos(a))), 2.2); f = fold(ph)
-            k = 0.86 + 0.24 * f; outw = clamp(0.35 + math.cos(b))
-            ring.append(M.vert(d * (big + math.cos(b) * rr * k) + Vector((0, cy + math.sin(b) * rh * k, 0)), lerp(0.56, 1.14, f) * lerp(0.75, 1, outw)))
-        R.append(ring)
-    for i in range(n): M.bridge(R[i], R[(i + 1) % n])
+    n, m = 56, 14; M = Mesh()
+    # three turns of it, each a soft flat roll at its own tilt: (radius, height, thickness, depth, tilt, which way it dips)
+    for big, cy, rr, rh, tilt, way, k in ((0.128, 1.912, 0.034, 0.038, 0.030, 0.35, 0), (0.114, 1.936, 0.031, 0.036, 0.017, -0.75, 1), (0.100, 1.962, 0.026, 0.028, 0.010, 2.2, 2)):
+        R = []
+        for i in range(n):
+            a = i / n * math.tau; d = Vector((math.sin(a), 0, math.cos(a))); ring = []; dip = math.cos(a - way)
+            fat = 1 + 0.22 * math.sin(2 * a + k * 2.1)
+            for j in range(m):
+                b = j / m * math.tau; f = fold(1.5 * b + a + k * 1.3 + 0.35 * math.sin(2 * a + k)); g = 0.90 + 0.15 * f
+                ring.append(M.vert(d * (big * (1 + 0.05 * abs(math.sin(a))) + math.cos(b) * rr * g * fat) + Vector((0, cy - tilt * dip + math.sin(b) * rh * g * fat, 0.004)),
+                                   lerp(0.66, 1.16, f) * lerp(0.62, 1.05, smooth(-0.9, 0.5, math.sin(b) * 0.6 + math.cos(b)))))
+            R.append(ring)
+        for i in range(n): M.bridge(R[i], R[(i + 1) % n])
     M.outward()
-    piece('mando__cloth__cowl__cape-half+full', M, {'chest': 0.9, 'head': 0.1}, ink=0.75)
+    piece('mando__cloth__cowl__cape-half+full', M, {'chest': 0.9, 'head': 0.1}, ink=0.7)
     # over the shoulders behind: the cape's gathered top, from the cowl down to where the cape hangs free
     for tag, lo, hi in (('half', -0.215, 0.09), ('full', -0.215, 0.215)):
         Y = Mesh(); rows = []

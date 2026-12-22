@@ -57,3 +57,7 @@ file is listed in `OUTFITS` (`model/body.js`); its pieces replace that hero's in
 - **A new option:** add the piece under a new variant, name the variant in `MANDO_PARTS` (`model/mando.js`), and add the row in
   `data/customize.js` (a new slot also needs its default in `model/appearance.js`).
 - **Looking at it:** `node tools/shots/hero-sheet.mjs <out-dir> mando [looks.json] [views]` shoots any looks from any side.
+
+## The trooper's armour
+
+Modelled on its own in `trooper/` (see its README) and shipped as `hero-trooper.glb`.

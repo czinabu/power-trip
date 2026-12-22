@@ -9,9 +9,10 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import bodyUrl from './hero-body.glb?url';
 import mandoUrl from './hero-mando.glb?url';
+import trooperUrl from './hero-trooper.glb?url';
 
-// a hero's own outfit file (tools/blender/<hero>.py): its pieces stand in for that hero's pieces in hero-body.glb
-const OUTFITS = { mando: mandoUrl };
+// a hero's own outfit file (tools/blender/<hero>.py or <hero>/): its pieces stand in for that hero's pieces in hero-body.glb
+const OUTFITS = { mando: mandoUrl, trooper: trooperUrl };
 
 const Q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
 export const BODY = { on: Q.get('body') !== 'old', bare: Q.get('body') === 'bare', data: null };   // bare: the body alone, no outfit (pose checks)

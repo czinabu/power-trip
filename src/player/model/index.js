@@ -116,7 +116,7 @@ function dress(R, S, hero, PARTS, player){
        pushed out of the capsules [[jointA, jointB, radius]] */
     cloth(mat, anchor, { W, H, rest, thick = 0.02, capsules = [], outline = true, slack, pull }){
       const C = makeCloth({ anchor, W, Hn: H, rest, thick, capsules, root: R.vis, slack, pull,
-        material: S.mat(mat), outlineMaterial: outline ? S.outline() : null });
+        material: typeof mat === 'string' ? S.mat(mat) : mat, outlineMaterial: outline ? S.outline() : null });
       player.cloth.push(C); parts.push(C.mesh);
       return C;
     },

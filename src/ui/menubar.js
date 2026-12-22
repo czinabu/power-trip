@@ -117,7 +117,7 @@ function goTab(t){
   const p = pageNow();
   if (p) PAGES[p].close();
   closeMissionPage();
-  if (t === 'online'){ if (menuTab() !== 'play' || menuStep() !== 'mode') showMenuStep('mode'); $('mode-coop').click(); return; }
+  if (t === 'online'){ if (menuTab() !== 'play' || menuStep() !== 'mode') showMenuStep('mode'); $('mode-coop').click(); draw(); return; }
   if (t === 'play') showMenuStep('mode'); else { showMenuStep('mode'); setMenuTab(t); }
   overlay.scrollTop = 0;
   draw(); firstTile();
@@ -134,6 +134,7 @@ function goBack(){ const p = pageNow(); if (p){ PAGES[p].close(); draw(); } }
 function turn(d){
   if (!overlay.classList.contains('nav-on') || asking()) return false;
   audioInit(); S.uiClick();
+  draw();   // (the redraw waits for a frame: on a slow one, a second press would turn from the tab before)
   const p = pageNow();
   if (bar.classList.contains('pages')){
     const list = row(PAGES[p].tab), i = list.indexOf(p);

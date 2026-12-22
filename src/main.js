@@ -48,6 +48,7 @@ import { RAMP, TROOP_MELEE, TROOP_FIRE, PINCER, ORDERS, GRENADE, LUNGE } from '.
 import { tacticsRamp } from './enemies/tactics.js';
 import './boss/light.js';
 import { updateVents, updateBarrels, hazardContains, updateHazardZones } from './world/hazards.js';
+import { updateLoose } from './world/loose.js';
 import { spawnBoss, damageBoss, bossStagger, updateBoss, updateRings } from './boss/boss.js';
 import { updateFinale, finaleMove, spawnFinale } from './boss/finale.js';
 import { FOCUS, focusTier, focusDmgMul, focusRegenMul, addFocus, updateFocus } from './player/jedi/focus.js';
@@ -245,7 +246,7 @@ function tick(ts){
     updateFinale(wdt);   // a final boss on a duellist's body: his phases, his moves, his bar (boss/finale.js)
     updateRings(dt);
     updateVents(dt);
-    updateBarrels(dt);
+    updateBarrels(dt); updateLoose(dt);   // (and the loose stones and canisters: world/loose.js)
     updateHazardZones(dt);
     updateSaberThrow(dt);
     updateRockets(dt);

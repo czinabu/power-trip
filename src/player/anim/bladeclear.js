@@ -84,6 +84,39 @@ function clear(node, chest, staff){
   }
 }
 
+/* THE LEGS — a deep step or a low cut can bring a thigh or a shin up into the blade, which the body column above doesn't
+   know about. Each is a line with a thickness: the blade is turned about the fist until it passes beside it. */
+const THIGH = 0.1, SHIN = 0.075;
+const _a = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3();
+function clearLegs(node, R){
+  const list = cores(node).filter(m => shown(m, node));
+  if (!list.length) return;
+  for (let it = 0; it < 3; it++){
+    node.updateWorldMatrix(true, true);
+    node.getWorldPosition(_pc);
+    let worst = 0;
+    for (const L of [R.legL, R.legR]) for (const [from, to, r] of [[L.hip, L.knee, THIGH], [L.knee, L.ank, SHIN]]){
+      from.getWorldPosition(_a); to.getWorldPosition(_d).sub(_a);
+      const len = _d.lengthSq();
+      if (len < 1e-6) continue;
+      for (const m of list){
+        const h = m.geometry.parameters.height;
+        for (let s = -0.5; s <= 0.5001; s += 0.05){
+          m.localToWorld(_q.set(0, s * h, 0));
+          if (_q.distanceTo(_pc) < NEAR) continue;
+          _c.copy(_a).addScaledVector(_d, Math.max(0, Math.min(1, _t.subVectors(_q, _a).dot(_d) / len)));
+          const gap = _q.distanceTo(_c);
+          if (r - gap > worst && gap > 1e-4){ worst = r - gap; _wp.copy(_q); _wn.subVectors(_q, _c).normalize(); }
+        }
+      }
+    }
+    if (worst < 0.004) return;
+    const L = _wp.distanceTo(_pc), ax = _t.crossVectors(_wp.sub(_pc), _wn);
+    if (ax.lengthSq() < 1e-10) return;
+    turnWorld(node, ax.normalize(), (worst + 0.01) / L);
+  }
+}
+
 // after the whole pose (animatePlayer), every lit blade in a hand of the hero you play
 export function clearHeldBlades(R){
   const chest = R && R.chest;
@@ -93,7 +126,7 @@ export function clearHeldBlades(R){
     return;
   }
   if (player.holstered) return;
-  if (inHand(player.saberHand)) clear(player.saberHand, chest, !!(player.saberBladeRoot && player.saberBladeRoot.userData.staff));
+  if (inHand(player.saberHand)){ clear(player.saberHand, chest, !!(player.saberBladeRoot && player.saberBladeRoot.userData.staff)); clearLegs(player.saberHand, R); }
   const O = player.offSaber;
-  if (O && O.node.visible && !player.offAway && O.node.parent === R.sockets.handL) clear(O.node, chest);   // (Jar'Kai's second, in the off hand)
+  if (O && O.node.visible && !player.offAway && O.node.parent === R.sockets.handL){ clear(O.node, chest); clearLegs(O.node, R); }   // (Jar'Kai's second, in the off hand)
 }

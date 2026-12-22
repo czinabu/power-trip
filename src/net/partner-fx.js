@@ -16,6 +16,9 @@ import { spawnPushWave, spawnGroundShock } from '../fx/vfx.js';
 import { palmPoints } from '../fx/palms.js';
 import { S } from '../audio/sfx.js';
 import { noteLightning } from '../audio/force.js';
+import { CFG } from '../data/config.js';
+import { roomShove } from '../world/loose.js';
+import { LOOSE } from '../data/room-react.js';
 
 const r2 = (n) => Math.round(n * 100) / 100;
 
@@ -52,6 +55,7 @@ export function partnerPower(mate, k, color, r, hands, x, z){
   if (k === 'push') S.push(at); else if (k === 'pull') S.pull(at); else if (k === 'repulse') S.repulse(at); else if (k === 'slam') S.slam(at);
   if (seen && (k === 'push' || k === 'pull')){
     const y = mate.group.rotation.y, dir = V3(Math.sin(y), 0, Math.cos(y));
+    const f0 = V3(x, mate.group.position.y, z); roomShove(f0, dir, r * 2, Math.cos(CFG.abilities[k].angle), k === 'push' ? LOOSE.push : -LOOSE.pull, false);
     if (k === 'push'){ spawnPushWave(null, dir, color, 0.6, hs, mate); return; }
     for (const at of palmPoints(hs, mate)){   // the pull: streaks drawn in out of the front into the reaching palm
       sparks(V3(at.x + dir.x * 5, at.y, at.z + dir.z * 5), color, 5, 22, { dir: dir.clone().negate(), cone: 0.15, life: 0.22, grav: 0, stretch: 4, size: 0.4 });
@@ -59,6 +63,7 @@ export function partnerPower(mate, k, color, r, hands, x, z){
     }
     return;
   }
+  if (k === 'repulse') roomShove(V3(x, mate ? mate.group.position.y : 0, z), null, r, -1, LOOSE.push, false);
   spawnGroundShock(V3(x, 0.1, z), color, r, 0.45, 0.7);
   if (seen && k === 'repulse') for (const at of palmPoints(hs, mate)) inkSprite({ pos: at, shape: 'star', points: 8, sharp: 0.18, color, size: [0.2, 0.9], life: 0.14, steps: 2, coreW: 0.4 });
 }

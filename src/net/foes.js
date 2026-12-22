@@ -52,8 +52,10 @@ import { bossDown } from '../game/autosave.js';
 import { noteTrophy } from '../game/hub-growth.js';
 import { stepDropIn } from '../game/drop-in.js';
 import { fallOf } from '../enemies/shotreact.js';
+import { flungPose, flungLegs } from '../enemies/flung.js';
+import { FLUNG } from '../data/room-react.js';
 
-const DEAD = 1, WALKING = 2, WARBRINGER = 4, NAMED = 8, ALIGHT = 16;   // (NAMED: a champion or boss, so a guest judges its blade by the named rule: data/duel.js PERFECT)
+const DEAD = 1, WALKING = 2, WARBRINGER = 4, NAMED = 8, ALIGHT = 16, SLUMP = 32, SAG = 64;   // (NAMED: a champion or boss, so a guest judges its blade by the named rule: data/duel.js PERFECT)
 let sentAt = 0, hitsAt = 0, hostSent = false, runListeners = [];
 const byNid = new Map();   // the guest's puppets, by the host's number for each foe
 
@@ -73,7 +75,7 @@ function snapshot(){
     const g = e.group, u = g.userData;
     list.push([e.nid, e.type, r2(g.position.x), r2(g.position.y), r2(g.position.z), r2(g.rotation.x), r2(g.rotation.y), r2(g.rotation.z),
       r2(g.scale.x), Math.round(e.hp), Math.round(e.maxHp), e.state,
-      (e.dead ? DEAD : 0) | (e.walking ? WALKING : 0) | (e.warbringer ? WARBRINGER : 0) | (e.champion || e.boss ? NAMED : 0) | (e.fireT > G.gt ? ALIGHT : 0), e.elite || '',
+      (e.dead ? DEAD : 0) | (e.walking ? WALKING : 0) | (e.warbringer ? WARBRINGER : 0) | (e.champion || e.boss ? NAMED : 0) | (e.fireT > G.gt ? ALIGHT : 0) | (e.slump ? (e.slump < 1 ? SAG : SLUMP) : 0), e.elite || '',
       u.weaponArm ? r2(u.weaponArm.rotation.x) : 0, u.staff ? r2(u.staff.rotation.z) : 0,
       u.bodyMat ? u.bodyMat.emissive.getHex() : 0, u.bodyMat ? r2(u.bodyMat.emissiveIntensity) : 0,
       u.weaponArm ? r2(u.weaponArm.rotation.z) : 0, u.staff ? r2(u.staff.rotation.x) : 0,   // (the weapon's other axis: which line a guard or block covers)
@@ -192,6 +194,7 @@ function applyRec(e, rec){
   const dying = !!(flags & DEAD);
   if (dying && !e.dead){ burst(e.group.position, 0x888888, 6, 4, 3); duelWon(e); if (e.warbringer && !e.look){ bossDown(); noteTrophy('warbringer'); } }   // (the host's Warbringer down: this guest saves too, game/autosave.js; a finale boss's own 'down' does: boss/finale.js)   // (a duellist down: enemies/guardcue.js)
   e.dead = dying;
+  e.slump = flags & SLUMP ? 1 : flags & SAG ? FLUNG.slump.skilled : 0;   // down a wall (enemies/flung.js)
   const u = e.group.userData;
   if (u.weaponArm){ u.weaponArm.rotation.x = wA; if (wZ != null) u.weaponArm.rotation.z = wZ; u.weaponArm.rotation.y = wY || 0; }
   if (cut){   // limbs the host's saber (or the partner's) took: lift them off here too (this player's own cut flies off the way their blade went)
@@ -413,7 +416,8 @@ export function updatePuppets(dt){
         e.hpBarFill.material.color.setHex(frac > 0.5 ? 0xff3b3b : frac > 0.22 ? 0xff8a2a : 0xffd24a);
       }
     }
-    updateLegs(e, g, dt, e.dead || NO_FEET[e.state] ? 'off' : (e.t.fly || e.state === 'leap') ? 'air' : e.walking ? 'walk' : 'ground');
+    flungPose(e, g, dt);
+    updateLegs(e, g, dt, flungLegs(e) || (e.dead || NO_FEET[e.state] ? 'off' : (e.t.fly || e.state === 'leap') ? 'air' : e.walking ? 'walk' : 'ground'));
     updateUpper(e, g, dt, null, e.dead || NO_FEET[e.state] ? 'off' : 'on');   // breath, glances, the wind-up twist (enemies/upper.js)
     defeatLife(e, g, dt);   // a felled foe: its knees, a droid's throes, the dropped blaster (enemies/defeat.js)
     updatePuppetDuel(e, dt);

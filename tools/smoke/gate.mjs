@@ -137,9 +137,10 @@ try {
       console.log('resumed', JSON.stringify(back));
       if (back.story !== 'gate' || back.ch !== 4 || !back.primary) fail('the Act IV save did not resume on its chapter with its kit');
     }
-    // the end (the Jedi's run): the gate's own choice, then this screen's epilogue
+    // the end (the Jedi's run): Kharel falls, and with the fight over (the choice waits for that: game/campaign.js
+    // choiceClear) come the gate's own choice, then this screen's epilogue
     if (hero === 'jedi'){
-      await p.evaluate(() => { clearInterval(window._keep); GAME.campaignWon(() => { window._won = true; }); });
+      await p.evaluate(() => { GAME.finaleMove('defeat', 3); });
       await p.waitForFunction(() => document.querySelector('#chapcard.open .cc-choice'), null, poll);
       await shot(p, 'gate-choice');
       await p.evaluate(() => document.querySelector('#chapcard.open [data-go="sealed"]').click());

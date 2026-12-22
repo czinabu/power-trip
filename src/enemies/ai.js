@@ -51,6 +51,8 @@ import { hooks } from '../net/run.js';
 import { coverSteer, vsTrooper, heroExposedFrom, heroAimH, suppSlow } from './coverfight.js';
 import { dangerSteer } from './danger.js';
 import { CIV, CIV_TUNE, civSteer, civSeparate, civTarget } from '../game/civilians.js';
+import { flungPose, flungLegs, slumpDead } from './flung.js';
+import { FLUNG } from '../data/room-react.js';
 
 const NAV_EVERY = 0.1;      // seconds between a foe's route checks (the field itself refreshes in nav.js)
 const STUCK_AFTER = 0.5;    // window (s) over which a chasing foe must make headway, or it sidesteps to work itself free
@@ -670,12 +672,13 @@ export function updateEnemies(dtAll){
         break;
       }
       case 'stagger': {
+        if (e.slump && e.st < FLUNG.slump.up) e.slump = 0;   // up off the wall (enemies/flung.js)
         // a parried foe reels — leans back, weapon flung up, fully exposed
         g.userData.bodyMat.emissive.setHex(0xffcc44);
         g.userData.bodyMat.emissiveIntensity = Math.max(0, e.st) * 0.9;
         if (g.userData.weaponArm) g.userData.weaponArm.rotation.x = dampToward(g.userData.weaponArm.rotation.x, 0.9, dt, 9);
         if (g.userData.staff){ g.userData.staff.rotation.z = dampToward(g.userData.staff.rotation.z, 1.7, dt, 9); }
-        g.rotation.x = -0.34 * Math.min(1, Math.max(e.st,0) * 2.2);   // recoil back, then recover upright
+        g.rotation.x = (e.slump ? -0.1 : -0.34) * Math.min(1, Math.max(e.st,0) * 2.2);   // recoil back, then recover upright
         if (e.stumble > 0){ e.stumble -= dt; g.position.x += tx * -3.4 * dt; g.position.z += tz * -3.4 * dt; }
         if (e.st <= 0){ e.state = 'recover'; e.st = 0.4; g.rotation.x = 0; g.userData.bodyMat.emissiveIntensity = 0; }
         break;
@@ -702,6 +705,11 @@ export function updateEnemies(dtAll){
         }
         break;
       case 'ragdoll': {
+        if (e.slump){   // thrown dead into a wall: down it slides, and it is left sitting there (enemies/flung.js)
+          e.vel.y -= 14 * dt; g.position.y = Math.max(0, g.position.y + e.vel.y * dt);
+          if (g.position.y <= 0){ e.vel.set(0, 0, 0); e.state = 'fade'; e.st = CORPSE; }
+          break;
+        }
         // a reaction to what the killing cut took (enemies/defeat.js) owns the body until it lets go
         const dm = defeatMotion(e, g, dt);
         if (dm === 'down'){ e.state = 'fade'; e.st = CORPSE; break; }
@@ -910,7 +918,7 @@ export function updateEnemies(dtAll){
       collideSolids(g.position, 0.5 * (e.t.scale || 1), false);
       g.position.y = by;
       const mx = g.position.x - bx, mz = g.position.z - bz;
-      if (mx || mz){ const m = Math.hypot(mx, mz), nx = mx / m, nz = mz / m, vn = e.vel.x * nx + e.vel.z * nz; if (vn < 0){ if (vn < -3) hurlWall(e, nx, nz); if (e.state === 'knockdown') hitsWall(e, nx, nz, -vn); e.vel.x -= nx * vn * 1.4; e.vel.z -= nz * vn * 1.4; } }
+      if (mx || mz){ const m = Math.hypot(mx, mz), nx = mx / m, nz = mz / m, vn = e.vel.x * nx + e.vel.z * nz; if (vn < 0){ if (vn < -3) hurlWall(e, nx, nz); if (slumpDead(e, nx, nz, -vn)) e.wallT = 0; if (e.state === 'knockdown') hitsWall(e, nx, nz, -vn); e.vel.x -= nx * vn * 1.4; e.vel.z -= nz * vn * 1.4; } }
     }
     if (e.hurlT > G.gt && (e.state === 'ragdoll' || e.state === 'knockdown')) hurlBodies(e);
     const ax = g.position.x, az = g.position.z, thrown = hurlFlying(e), go = e.wallT > G.gt && (e.skid || e.state === 'knockdown' && e.vel), gx = go ? go.x : 0, gz = go ? go.z : 0;
@@ -926,7 +934,8 @@ export function updateEnemies(dtAll){
       }
     }
     // LEGS — the hero's planted-foot gait on what the unit actually did this frame (enemies/gait.js)
-    updateLegs(e, g, dt, e.legMode || (e.dead || NO_FEET[e.state] ? 'off' : (t.fly || e.state === 'leap') ? 'air' : e.walking ? 'walk' : 'ground'));   // (legMode: a final boss's move sets it, boss/finale.js)
+    flungPose(e, g, dt);
+    updateLegs(e, g, dt, e.legMode || flungLegs(e) || (e.dead || NO_FEET[e.state] ? 'off' : (t.fly || e.state === 'leap') ? 'air' : e.walking ? 'walk' : 'ground'));   // (legMode: a final boss's move sets it, boss/finale.js)
     // UPPER BODY — aim, look, breathe, kick and flinch over the pose (enemies/upper.js)
     updateUpper(e, g, dt, tgtPos, e.upperMode || (e.state === 'stasis' ? 'hold' : e.dead || NO_REACT[e.state] ? 'off' : 'on'));
     if (e.dead) defeatLife(e, g, dt);   // the knees, a droid's throes, the dropped blaster (enemies/defeat.js)

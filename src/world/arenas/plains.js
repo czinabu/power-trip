@@ -35,19 +35,21 @@ export function buildPlainsArena(L){
   const voidC  = pal.voidGlow ?? 0x9a3bff;
   const voidGlow = new THREE.MeshBasicMaterial({ color: voidC, fog: false });   // ominous violet void-rifts (bloom)
   const K = arenaKit(), R = seeded(37);
+  const kids = shared.arenaGroup.children, named = shared.anchors = { altar: null, pillars: [], pods: [], caps: [], steps: [], gantry: [], decks: [], walls: [], bastions: [], columns: [] };   // the pieces redrawn once the layout stands (plains-look.js)
   // the plan is authored at 72 m across; a bigger arena spreads every piece out by the same share (sizes stay)
   const S = L.arena / 72, RING = RING0 * S;
 
   // ---- the ALTAR — a broken spire at the far south with violet rifts, flanked by two shattered pillars. The boss
   // spawns at z = -(half-6), in front of it, and advances out ----
-  const mz = -shared.arenaHalf * 0.92;
+  const mz = -shared.arenaHalf * 0.92, a0 = kids.length;
   K.box(0, mz, 2.4, 2.0, 3.0, dark);
   K.deco(new THREE.CylinderGeometry(0.5, 1.6, 11, 6), dark, 0, 6.5, mz, 0, 0, 0.05);
   solids.push({ x: 0, z: mz, r: 1.6, h: 12 });   // the spire collides as a column (not a wall-kick pillar)
   solids.push({ x: 0, z: mz, r: 2.0, h: 4.2 }, { x: 0, z: mz, r: 1.5, h: 7.5 });   // (its lean puts the foot a little wider)
   for (let i = 0; i < 5; i++) K.deco(new THREE.BoxGeometry(0.18, 1.5 + R()*1.3, 0.18), voidGlow, -0.6 + R()*1.2, 3 + R()*6.5, mz - 0.3 + R()*0.6, 0, 0, -0.3 + R()*0.6);
+  named.altar = { z: mz, parts: kids.slice(a0) };
   hazardZones.push({ kind:'point', cx:0, cz:mz, r:3.0, period:7, warnDur:1.3, activeDur:1.1, dmg:20, color:voidC, flash:true, t:2.4 });
-  for (const sx of [-1, 1]) skin(K.column(sx*4.6, mz - 1.0, 0.8, 5 + R()*2.5, stoneD, { taper: 0.7, seg: 7 }), 'set-pillar-broken');
+  for (const sx of [-1, 1]){ const m = K.column(sx*4.6, mz - 1.0, 0.8, 5 + R()*2.5, stoneD, { taper: 0.7, seg: 7 }); skin(m, 'set-pillar-broken'); named.pillars.push(m); }
 
   // ---- SITH VENTS — the cardinals at r 12, the edge of the duelling ground ----
   for (let i = 0; i < 4; i++){ const [x, z] = at(i * Math.PI/2, 12 * S); spawnVent(V3(x, 0, z)); }
@@ -59,12 +61,12 @@ export function buildPlainsArena(L){
     if (k === 7) continue;
     const [x, z] = at(a, RING), alongZ = Math.abs(Math.cos(a)) >= Math.abs(Math.sin(a));
     const len = 4.6, th = 0.6, h = k % 2 ? 2.4 : 1.7;
-    K.box(x, z, alongZ ? th/2 : len/2, alongZ ? len/2 : th/2, h, k % 3 ? stone : stoneD);
-    K.deco(new THREE.BoxGeometry(alongZ ? th*1.1 : len*0.45, 0.3, alongZ ? len*0.45 : th*1.1), stoneD,
-      x + (R()-0.5)*0.4, h + 0.12, z + (R()-0.5)*0.4, 0, (R()-0.5)*0.5, 0);   // broken cap stone
+    named.pods.push(K.box(x, z, alongZ ? th/2 : len/2, alongZ ? len/2 : th/2, h, k % 3 ? stone : stoneD));
+    named.caps.push(K.deco(new THREE.BoxGeometry(alongZ ? th*1.1 : len*0.45, 0.3, alongZ ? len*0.45 : th*1.1), stoneD,
+      x + (R()-0.5)*0.4, h + 0.12, z + (R()-0.5)*0.4, 0, (R()-0.5)*0.5, 0));   // broken cap stone
     // the step block sits inward of the wall, off-centre toward the clockwise end
     const [ix, iz] = at(a, RING - 1.4);
-    K.box(ix - Math.sin(a)*1.2, iz + Math.cos(a)*1.2, 0.7, 0.7, 1.1, stone);
+    named.steps.push(K.box(ix - Math.sin(a)*1.2, iz + Math.cos(a)*1.2, 0.7, 0.7, 1.1, stone));
     // fuel drums behind the pods away from the north spawn lane
     if (Math.sin(a) < 0.8){ const [bx, bz] = at(a, RING - 3.4); spawnBarrel(V3(bx, 0, bz)); }
   }
@@ -72,42 +74,42 @@ export function buildPlainsArena(L){
   for (const sx of [-1, 1]) spawnBarrel(V3(sx * 7, 0, mz + 8));
 
   // ---- OVERWATCH gantry — the eighth pod slot (east-south-east), climbing inward ----
-  { const [gx, gz] = at(-Math.PI/8, RING - 1); K.gantry(gx, gz, { a: stoneD, b: stone, strut: dark, beacon: pal.beacon ?? voidC }, [-1, 1]); }
+  { const [gx, gz] = at(-Math.PI/8, RING - 1), n0 = kids.length; K.gantry(gx, gz, { a: stoneD, b: stone, strut: dark, beacon: pal.beacon ?? voidC }, [-1, 1]); named.gantry = kids.slice(n0); }
 
   // ---- two climbable RUIN PLATFORMS in the NW and SE diagonal lanes (0.5 then 1.0) ----
   for (const a of [3*Math.PI/4, -Math.PI/4]){
     const [x, z] = at(a, 17 * S);
-    K.box(x, z, 2.4, 2.4, 0.5, stoneD, { climbable: true });
-    K.box(x, z, 1.6, 1.6, 1.0, stone, { climbable: true });
+    named.decks.push(K.box(x, z, 2.4, 2.4, 0.5, stoneD, { climbable: true }),
+      K.box(x, z, 1.6, 1.6, 1.0, stone, { climbable: true }));
   }
 
   // ---- the MIDDLE RING — cover round the duelling ground, which itself stays open (r < 11 authored) ----
   // the ruin platforms' inner faces (toward the duelling ground)
   for (const a of [3*Math.PI/4, -Math.PI/4]){
     const [x, z] = at(a, 17 * S), sx = Math.sign(Math.cos(a)), sz = Math.sign(Math.sin(a));
-    K.box(x, z - sz*2.7, 2.0, 0.3, 1.6, stoneD);                 // along x, on the side toward the centre
-    K.box(x - sx*2.7, z + sz*0.4, 0.3, 1.4, 1.6, stone);          // and a short return along z
+    named.walls.push(K.box(x, z - sz*2.7, 2.0, 0.3, 1.6, stoneD));                 // along x, on the side toward the centre
+    named.walls.push(K.box(x - sx*2.7, z + sz*0.4, 0.3, 1.4, 1.6, stone));          // and a short return along z
   }
   // the NE and SW diagonals: a broken wall square to the centre's line, a step block behind it
   for (const a of [Math.PI/4, -3*Math.PI/4]){
     const [x, z] = at(a, 18 * S), sx = Math.sign(Math.cos(a)), sz = Math.sign(Math.sin(a));
-    K.box(x - sx*1.0, z - sz*1.0, 2.2, 0.3, 1.7, stone);
-    K.deco(new THREE.BoxGeometry(1.0, 0.3, 0.7), stoneD, x - sx*1.6, 1.85, z - sz*1.0, 0, 0.3, 0);   // a fallen cap stone
-    K.box(x + sx*1.2, z + sz*0.6, 0.7, 0.7, 1.1, stoneD);       // the step behind: up and over
+    named.walls.push(K.box(x - sx*1.0, z - sz*1.0, 2.2, 0.3, 1.7, stone));
+    named.caps.push(K.deco(new THREE.BoxGeometry(1.0, 0.3, 0.7), stoneD, x - sx*1.6, 1.85, z - sz*1.0, 0, 0.3, 0));   // a fallen cap stone
+    named.steps.push(K.box(x + sx*1.2, z + sz*0.6, 0.7, 0.7, 1.1, stoneD));       // the step behind: up and over
   }
   // two stubs across the altar lane, a gap between them for the boss's walk out
-  for (const sx of [-1, 1]) K.box(sx * 4.6, -19 * S, 1.6, 0.3, 1.6, sx > 0 ? stone : stoneD);   // (a 6 m gap: the boss is big)
+  for (const sx of [-1, 1]) named.walls.push(K.box(sx * 4.6, -19 * S, 1.6, 0.3, 1.6, sx > 0 ? stone : stoneD));   // (a 6 m gap: the boss is big)
 
   // ---- a BASTION in each corner, past the edge ring ----
   { const c = shared.arenaHalf - 7;
-    for (const [sx, sz] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) K.bastion(sx*c, sz*c, sx, sz, { a: stoneD, b: stone }); }
+    for (const [sx, sz] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) named.bastions.push(K.bastion(sx*c, sz*c, sx, sz, { a: stoneD, b: stone })); }
 
   // ---- broken COLUMNS at r 26 in the lanes (wall-kicks); the north lane and the altar lane stay open ----
   for (let k = 0; k < 8; k++){
     const a = k * Math.PI/4;
     if (k === 2 || k === 6) continue;
     const [x, z] = at(a, 26 * S), h = 3.2 + R()*2.6;
-    skin(K.column(x, z, 0.8, h, stone, { taper: 0.8, seg: 7 }), 'set-pillar-broken');
+    const m = K.column(x, z, 0.8, h, stone, { taper: 0.8, seg: 7 }); skin(m, 'set-pillar-broken'); named.columns.push(m);
   }
 
   // ---- RUBBLE you step over ----

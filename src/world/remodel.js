@@ -25,11 +25,14 @@ import { remodelPrison } from './arenas/prison-look.js';
 import { remodelPens } from './arenas/pens-look.js';
 import { remodelHangar } from './arenas/hangar-look.js';
 import { remodelForgeworks } from './arenas/foundry-look.js';
+import { remodelDojo } from './arenas/dojo-look.js';
+import { remodelPlains } from './arenas/plains-look.js';
 
 const LOOKS = { outpost: remodelSaltHollow, covert: remodelCovert, barge: remodelBarge, holdfast: remodelHoldfast, citadel: remodelCitadel,
   meltworks: remodelMeltworks, ironroad: remodelIronRoad, graveyard: remodelGraveyard, pursuit: remodelKhelDar, icefront: remodelIceFront,
   temple: remodelTemple, archive: remodelArchive, jedhaNight: remodelTemple, refuge: remodelRefuge,
-  grassland: remodelGrassSea, prison: remodelPrison, foundry: remodelForgeworks, pens: remodelPens, hangar: remodelHangar, approach: remodelApproach, sith: remodelSith };
+  grassland: remodelGrassSea, prison: remodelPrison, foundry: remodelForgeworks, pens: remodelPens, hangar: remodelHangar, approach: remodelApproach, sith: remodelSith,
+  dojo: remodelDojo, plains: remodelPlains };
 export const LOOK_OLD = typeof location !== 'undefined' && new URLSearchParams(location.search).get('look') === 'old';
 
 export function remodel(L, T){

@@ -12,7 +12,7 @@ import { shared } from '../../state.js';
 import { qualityLevel } from '../../engine/quality.js';
 import { remodelKit } from '../remodel-kit.js';
 import { ruinWalls, awning as awnAt, crateList, guardianParts, garrisonParts, cisternParts, templeParts } from './zone-kit.js';
-import { roundBlock, archPanel, archFrame, awning, turned, jar, agave, palm, butte, merlons, pennon, pleated, guardianStatue, sunburst, plate, rectFrame, rng } from '../shapes.js';
+import { roundBlock, archPanel, archFrame, awning, flame, turned, jar, agave, palm, butte, merlons, pennon, pleated, guardianStatue, sunburst, plate, rectFrame, rng } from '../shapes.js';
 
 let LITE = false;   // (the Low setting: the smallest repeated details are left off. Set as each chunk's kit is made)
 const PI = Math.PI, flat = { flat: true }, thin = { thin: true };
@@ -26,7 +26,7 @@ export function lookKit(group, pal){
   const K = remodelKit(group, pal), { M, G } = K, two = THREE.DoubleSide;
   const m = { clay: [M(pal.clay1), M(pal.clay2), M(pal.clay3)], stone: M(pal.stone), stoneD: M(pal.stoneD), pale: M(pal.pale), trim: M(pal.trim), tile: M(pal.tile), red: M(pal.red), gold: M(pal.gold), goldD: M(pal.goldD), dark: M(pal.recess), wood: M(pal.wood), woodD: M(pal.woodD),
     rock: M(pal.rock), rockD: M(pal.rockD), leaf: M(pal.leaf), leaf2: M(pal.leaf, two), bark: M(pal.bark), statue: M(pal.statue), statueD: M(pal.statueD), metal: M(pal.metal), metalD: M(pal.metalD), imp: M(pal.imp), impD: M(pal.impD), impM: M(pal.impM), hull: M(pal.hull),
-    cloth: [pal.cloth1, pal.cloth2, pal.cloth3, pal.cloth4].map(c => M(c, two)), lamp: G(pal.lamp), kyber: G(pal.kyber), beacon: G(pal.beacon), spice: (pal.spice || [pal.cloth1, pal.cloth2]).map(c => M(c)) };
+    cloth: [pal.cloth1, pal.cloth2, pal.cloth3, pal.cloth4].map(c => M(c, two)), lamp: G(pal.window ?? pal.lamp), camp: G(pal.lamp), kyber: G(pal.kyber), crystal: G(pal.crystal ?? pal.kyber), fire: G(pal.fire ?? pal.lamp), hot: G(pal.hot ?? pal.lamp), gate: G(pal.gate ?? pal.kyber), deep: G(pal.deep ?? pal.recess), mid: G(pal.void ?? pal.recess), beacon: G(pal.beacon), spice: (pal.spice || [pal.cloth1, pal.cloth2]).map(c => M(c)) };
   /* a piece's body: the mesh the lens fades and steers round; everything sheaved after it hangs on it until the next */
   const L = { K, m, pal, S: null,
     body(geo, mat, x, y, z, o){ L.end(); const b = K.put(geo, mat, x, y, z, o); b.userData.passThrough = false; K.host = b; L.S = K.sheaf(); L.at = [x, y, z]; return b; },
@@ -67,6 +67,16 @@ function brokenWall(hx, h, hz, R, holes = true){
   s.moveTo(-half, 0); for (let i = 0; i < n; i++){ const x0 = -half + i / n * half * 2, x1 = -half + (i + 1) / n * half * 2, y = Math.min(h + 0.25, top(i)); s.lineTo(x0 + (i ? 0.08 : 0), y); s.lineTo(x1 - 0.1, y - 0.1 - R() * 0.25); } s.lineTo(half, 0); s.closePath();
   if (holes && half > 2 && h > 2.6) for (const x of [-half * 0.45, half * 0.45]) if (R() < 0.7){ const p = new THREE.Path(), w = 0.42; p.moveTo(x - w, 1.1); p.lineTo(x + w, 1.1); p.lineTo(x + w, 1.75); p.absarc(x, 1.75, w * 0.98, 0, PI, false); p.closePath(); if (h * 0.66 > 2.4) s.holes.push(p); }
   const g = new THREE.ExtrudeGeometry(s, { depth: t * 2, bevelEnabled: false, curveSegments: 5 }).translate(0, 0, -t); return al ? g : g.rotateY(PI / 2);
+}
+// a mask of the CHOIR, k its half-width, on a face looking +z: a pale plate, two slits lit from behind, a line down the brow
+function mask(F, m, x, y, k){
+  F(new THREE.CircleGeometry(k, 12).scale(0.86, 1.25, 1).translate(x, y, 0.01), m.metalD); F(new THREE.CircleGeometry(k * 0.86, 12).scale(0.86, 1.25, 1).translate(x, y, 0.025), m.pale);
+  for (const s of [-1, 1]){ F(new THREE.CircleGeometry(k * 0.3, 3).scale(1.1, 0.7, 1).rotateZ(s > 0 ? PI + 0.35 : -0.35).translate(x + s * k * 0.4, y + k * 0.12, 0.04), m.dark); F(B(k * 0.26, k * 0.08, 0.02).rotateZ(s * 0.35).translate(x + s * k * 0.4, y + k * 0.16, 0.05), m.gate); }
+  for (const s of [-1, 0, 1]) F(B(k * 0.08, k * (s ? 0.3 : 0.4), 0.02, x + s * k * 0.2, y - k * 0.68, 0.035), m.dark); F(new THREE.CircleGeometry(k * 0.24, 3).rotateZ(-PI / 2).translate(x, y + k * 0.86, 0.035), m.red);
+}
+// cut RUNES up a face looking +z: n of them from y0, step apart, each a stroke and two or three marks across it
+function runes(F, m, R, x, y0, n, step, k, z = 0.02){
+  for (let i = 0; i < n; i++){ const y = y0 + i * step, q = i % 4 === 3 ? m.hot : m.gate; F(B(0.08 * k, 0.8 * k, 0.03, x, y, z), q); for (let j = 0; j < 2 + (R() * 2 | 0); j++) F(B(0.46 * k, 0.08 * k, 0.03).rotateZ((R() - 0.5) * 2).translate(x + (R() - 0.5) * 0.2 * k, y + (R() - 0.5) * 0.7 * k, z), q); }
 }
 // one round-shouldered MERLON of a battlement, hx × h × hz about its middle, in a dozen faces
 function merlon(hx, h, hz, along = true){
@@ -114,7 +124,7 @@ export const ZONE_LOOKS = {
   },
 
   house(p, L){
-    const R = rng(p.s), { m, K } = L, wall = m.clay[p.tone % 3], other = m.clay[(p.tone + 1) % 3];
+    const R = rng(p.s), { m, K, pal } = L, wall = m.clay[p.tone % 3], other = m.clay[(p.tone + 1) % 3];
     if (p.ruined){
       ruinWalls(p).forEach((w, i) => { L.body(brokenWall(w.hx, w.h, w.hz, R), wall, w.x, 0, w.z); const al = w.hx > w.hz, S = L.S;
         S(block(w.hx + 0.1, 0.5, w.hz + 0.1, { r: 0.08 }), m.stoneD, thin); if (i % 2) rubble(S, m.stone, R, al ? (R() - 0.5) * w.hx : 0.7, al ? 0.7 : (R() - 0.5) * w.hz, 0.8, 4); if (R() < 0.5) S(agave(0.5 + R() * 0.3, R() * 99 | 0, 8).translate(al ? w.hx * 0.7 : -0.6, 0, al ? -0.6 : w.hz * 0.7), m.leaf, flat); });
@@ -124,7 +134,7 @@ export const ZONE_LOOKS = {
     }
     const { hx, hz, h } = p, H = h + 0.77; L.body(roundBlock(hx, H, hz, { r: 0.45, batter: 0.1, lip: 0.24, seg: 2 }), wall, p.x, H / 2, p.z); L.at = [p.x, 0, p.z]; const S = L.S;
     S(block(hx + 0.13, 0.75, hz + 0.13, { r: 0.4, lip: 0.14 }), m.stone, thin);
-    const two = h > 6.5, door = R() * 4 | 0, back = R() * 4 | 0, live = R() < 0.65, paint = R() < 0.5 ? m.tile : m.red, shut = R() < 0.5 ? m.tile : m.wood;
+    const two = h > 6.5, door = R() * 4 | 0, back = R() * 4 | 0, live = R() < (pal.dead ? 0.2 : 0.65), paint = R() < 0.5 ? m.tile : m.red, shut = R() < 0.5 ? m.tile : m.wood;
     if (two) S(block(hx + 0.05, 0.24, hz + 0.05, { r: 0.4, lip: 0.05 }).translate(0, h * 0.5, 0), m.trim, thin);
     L.sides(hx, hz, (i, F, half) => {
       const lean = y => -0.1 * y / H, dt = i === door ? (R() - 0.5) * half : 99;
@@ -212,7 +222,7 @@ export const ZONE_LOOKS = {
     L.body(mergeGeometries(tops[0]), cl, p.x, 0, p.z); const S = L.S; S(mergeGeometries(tops[1]), m.cloth[3]);
     S(turned([[0.14, 0], [0.05, 0.2], [0.1, 0.32], [0, 0.6]], 6).translate(0, h + 1.45, 0), m.gold, flat);
     for (const sx of [-1, 1]) for (const sz of [-1, 1]){ S(C(0.1, 0.14, h + 0.1, sx * (hx - 0.2), h / 2, sz * (hz - 0.2), 6), m.wood, thin); S(C(0.02, 0.02, 1.9).rotateZ(sx * 0.75).translate(sx * (hx + 0.3), h * 0.6, sz * (hz - 0.2)), m.woodD, flat); }
-    lantern(S, m, 0, h - 0.1, 0, 1.4);
+    lantern(S, m, 0, h - 0.1, 0, 1.4, m.camp);
   },
   well(p, L){
     const { m } = L, r = p.r; L.body(turned([[r * 0.78, 0.8], [r * 0.8, 1.02], [r, 1.02], [r, 0.8], [r * 0.94, 0.7], [r * 1.0, 0]].reverse(), 24), m.stone, p.x, 0, p.z); const S = L.S; S(C(r * 0.97, r * 0.99, 0.3, 0, 0.45, 0, 24), m.tile, flat); S(new THREE.CircleGeometry(r * 0.8, 20).rotateX(-PI / 2).translate(0, 0.72, 0), m.dark, flat);
@@ -224,7 +234,7 @@ export const ZONE_LOOKS = {
       else { L.body(turned([[s * 0.8, 0], [s * 0.98, h * 0.3], [s * 0.98, h * 0.7], [s * 0.84, h], [0, h]], 12), t < 0.8 ? m.rock : m.wood, c.x, 0, c.z); for (const y of [0.22, 0.78]) L.S(C(s * 1.0, s * 1.0, 0.1, 0, h * y, 0, 12), m.goldD, flat); L.S(C(s * 0.8, s * 0.8, 0.06, 0, h + 0.02, 0, 12), t < 0.8 ? m.spice[p.s % m.spice.length] : m.woodD, flat); } });
   },
   lamp(p, L){
-    const { m } = L, h = p.h, lit = p.pilgrim ? m.kyber : m.lamp; L.body(turned([[0.3, 0], [0.26, 0.3], [0.13, 0.5], [0.1, h * 0.55], [0.14, h * 0.58], [0.09, h * 0.62], [0.08, h]], 8), m.metalD, p.x, 0, p.z); const S = L.S;
+    const { m } = L, h = p.h, lit = p.pilgrim ? m.kyber : m.camp; L.body(turned([[0.3, 0], [0.26, 0.3], [0.13, 0.5], [0.1, h * 0.55], [0.14, h * 0.58], [0.09, h * 0.62], [0.08, h]], 8), m.metalD, p.x, 0, p.z); const S = L.S;
     S(turned([[0.36, 0], [0.34, 0.16], [0.24, 0.24]], 8), m.stone, flat); S(C(0.2, 0.2, 0.1, 0, 0.42, 0), m.gold, flat); S(turned([[0.16, h - 0.05], [0.34, h + 0.12], [0.3, h + 0.16]], 6), m.gold); S(C(0.26, 0.2, 0.55, 0, h + 0.44, 0, 6), lit, flat); for (let i = 0; i < 6; i++) S(B(0.045, 0.6, 0.045, 0, h + 0.44, 0.27).rotateY(i / 6 * PI * 2), m.metalD, flat); S(turned([[0.4, h + 0.72], [0.22, h + 0.92], [0.05, h + 1.05], [0.07, h + 1.13], [0, h + 1.3]], 6), m.gold);
   },
   arch(p, L){
@@ -240,7 +250,7 @@ export const ZONE_LOOKS = {
       F(new THREE.ExtrudeGeometry(b, { depth: 0.14, bevelEnabled: false, curveSegments: 10 }), m.tile); F(B(a * 2 + 4, 0.12, 0.12, 0, h + 0.5, 0.02), m.gold); for (let i = 0; i < 13; i++) F(gem(0.17).translate(-a - 1 + i * (a + 1) / 6, h + 0.75, 0.04), i % 2 ? m.red : m.gold);
       for (const u of [-1, 1]){ F(archFrame(1.1, 2.4, 0.16, 0.12, 5).translate(u * (a + 1), 1.9, -0.02), m.pale); F(archPanel(1.1, 2.4).translate(u * (a + 1), 1.9, 0.02), m.dark); lantern((g, mt) => F(g, mt), m, u * (a + 1), 2.5, 0.12, 1.5); } }
     const c = m.cloth[0]; T(pennon(1.9, 2.7, 0.7).translate(0, h - 2.0, 0), c, thin); T(new THREE.RingGeometry(0.34, 0.5, 18).translate(0, h - 1.6, 0.03), m.gold); T(new THREE.RingGeometry(0.34, 0.5, 18).rotateY(PI).translate(0, h - 1.6, -0.03), m.gold);
-    for (const u of [-1, 1]) for (let i = 1; i < 6; i++){ const t = i / 6, x = u * (1 + (a - 1.2) * t), y = h - 0.85 - Math.sin(t * PI) * 0.5 - t * t * 1.9; T(new THREE.ConeGeometry(0.2, 0.42, 3).rotateX(PI).scale(1, 1, 0.1).translate(x, y - 0.2, 0), m.cloth[i % 4], flat); }
+    if (!L.pal.dead) for (const u of [-1, 1]) for (let i = 1; i < 6; i++){ const t = i / 6, x = u * (1 + (a - 1.2) * t), y = h - 0.85 - Math.sin(t * PI) * 0.5 - t * t * 1.9; T(new THREE.ConeGeometry(0.2, 0.42, 3).rotateX(PI).scale(1, 1, 0.1).translate(x, y - 0.2, 0), m.cloth[i % 4], flat); }
   },
   column(p, L){
     const R = rng(p.s); columnAt(L, p.x, p.z, p.r, p.h, 0, R, p); if (R() < 0.5) L.S(agave(0.7, R() * 99 | 0, 9).translate(p.r * 1.2, 0, 0.5), L.m.leaf, flat);
@@ -262,18 +272,18 @@ export const ZONE_LOOKS = {
   outcrop(p, L){
     const R = rng(p.s), { m } = L; L.body(hill(p.a, p.h, p.b, p.s % 977), m.rock, p.x, 0, p.z); const S = L.S;
     for (let i = 0; i < 7; i++){ const a = i / 7 * PI * 2 + R() * 0.5, d = 0.94, s = 0.5 + R() * 0.7; S(new THREE.DodecahedronGeometry(s, 0).scale(1.25, 0.8, 1).rotateY(R() * 3).translate(Math.cos(a) * p.a * d, 0.2, Math.sin(a) * p.b * d), m.rockD, thin); if (R() < 0.4) S(agave(0.6, R() * 99 | 0, 9).translate(Math.cos(a + 0.4) * (p.a + 0.3), 0, Math.sin(a + 0.4) * (p.b + 0.3)), m.leaf, flat); }
-    for (let i = 0; i < 4; i++){ const a = R() * 6.28, d = 0.75, y = p.h * Math.sqrt(1 - d * d); for (let k = 0; k < 3; k++) S(new THREE.OctahedronGeometry(0.16 + R() * 0.1).scale(1, 2.4, 1).rotateZ((k - 1) * 0.5).translate(Math.cos(a) * p.a * d + (k - 1) * 0.2, y + 0.05, Math.sin(a) * p.b * d), m.kyber, flat); }   // seams of kyber left in it
+    for (let i = 0; i < 4; i++){ const a = R() * 6.28, d = 0.75, y = p.h * Math.sqrt(1 - d * d); for (let k = 0; k < 3; k++) S(new THREE.OctahedronGeometry(0.16 + R() * 0.1).scale(1, 2.4, 1).rotateZ((k - 1) * 0.5).translate(Math.cos(a) * p.a * d + (k - 1) * 0.2, y + 0.05, Math.sin(a) * p.b * d), m.crystal, flat); }   // seams of kyber left in it
   },
   spire(p, L){ const { m } = L; L.body(butte(p.r * 0.98, p.h, p.s % 991, { slim: 0.95, seg: 18, flat: 1, skirt: 0.2 }), m.rock, p.x, 0, p.z); rubble(L.S, m.rockD, rng(p.s), 0, 0, p.r * 1.5, 7, 0, 2); },
   crystal(p, L){
     const R = rng(p.s), { m } = L, r = p.r; L.body(new THREE.DodecahedronGeometry(r, 0).scale(1.05, 0.5, 1.05).rotateY(R() * 3), m.rockD, p.x, 0.15, p.z); L.at = [p.x, 0, p.z]; const S = L.S;
-    for (let i = 0; i < 7; i++){ const a = i / 7 * PI * 2 + R(), k = i ? 0.55 + R() * 0.5 : 1.35, t = i ? 0.35 + R() * 0.3 : 0.08; S(mergeGeometries([new THREE.CylinderGeometry(0.17, 0.12, 0.8, 5).translate(0, 0.4, 0), new THREE.ConeGeometry(0.17, 0.34, 5).translate(0, 0.97, 0)]).scale(k, k, k).rotateX(t).rotateY(a).translate(Math.sin(a) * r * 0.35, 0.3, Math.cos(a) * r * 0.35), m.kyber, flat); }
+    for (let i = 0; i < 7; i++){ const a = i / 7 * PI * 2 + R(), k = i ? 0.55 + R() * 0.5 : 1.35, t = i ? 0.35 + R() * 0.3 : 0.08; S(mergeGeometries([new THREE.CylinderGeometry(0.17, 0.12, 0.8, 5).translate(0, 0.4, 0), new THREE.ConeGeometry(0.17, 0.34, 5).translate(0, 0.97, 0)]).scale(k, k, k).rotateX(t).rotateY(a).translate(Math.sin(a) * r * 0.35, 0.3, Math.cos(a) * r * 0.35), m.crystal, flat); }
   },
   rails(p, L){ const { m, K } = L, R = rng(p.s); L.S = K.sheaf(); L.at = [p.x, 0, p.z]; const T = g => p.alongX ? g : g.rotateY(PI / 2); for (const s of [-1, 1]) L.S(T(B(p.len, 0.1, 0.1, 0, 0.12, s * 0.6)), m.metal, flat); for (let t = -p.len / 2; t < p.len / 2; t += 1.1) L.S(T(B(0.3, 0.09, 1.9).rotateY((R() - 0.5) * 0.12).translate(t, 0.045, 0)), m.woodD, flat); },
   mouth(p, L){
     const { m } = L, f = p.face[1]; L.body(block(7, 9, 1.6, { r: 0.8, batter: 0.4, lip: 0.6 }), m.rock, p.x, 0, p.z); const T = (g, mt, o = flat) => L.S(g.translate(0, 0, 1.6).rotateY(f > 0 ? 0 : PI), mt, o);
     T(archFrame(3.4, 4.6, 0.6, 0.36, 9), m.stone, {}); T(archPanel(3.4, 4.6).translate(0, 0, 0.05), m.dark); T(archFrame(4.7, 5.35, 0.12, 0.4, 9), m.gold); T(B(9.4, 0.7, 0.5, 0, 6.3, -0.1), m.stone, thin); for (let i = 0; i < 9; i++) T(gem(0.24).translate(-4 + i, 6.3, 0.18), i % 2 ? m.tile : m.gold);
-    for (const s of [-1, 1]){ T(turned([[0.55, 0], [0.5, 0.4], [0.38, 0.5], [0.34, 5], [0.55, 5.6], [0.55, 5.95]], 12).translate(s * 3.6, 0, 0.05), m.pale, thin); lantern((g, mt) => T(g, mt), m, s * 2.5, 2.7, 0.35, 1.5); T(new THREE.OctahedronGeometry(0.3).scale(1, 2.2, 1).translate(s * 5.4, 1.0, 0.1), m.kyber); }
+    for (const s of [-1, 1]){ T(turned([[0.55, 0], [0.5, 0.4], [0.38, 0.5], [0.34, 5], [0.55, 5.6], [0.55, 5.95]], 12).translate(s * 3.6, 0, 0.05), m.pale, thin); lantern((g, mt) => T(g, mt), m, s * 2.5, 2.7, 0.35, 1.5); T(new THREE.OctahedronGeometry(0.3).scale(1, 2.2, 1).translate(s * 5.4, 1.0, 0.1), m.crystal); }
   },
   dome(p, L){
     const { m } = L, r = p.r, y = p.y, prof = [[r, 0], [r * 1.03, r * 0.16], [r * 0.95, r * 0.42], [r * 0.7, r * 0.68], [r * 0.36, r * 0.83], [0.01, r * 0.88]];
@@ -303,7 +313,7 @@ export const ZONE_LOOKS = {
   stone(p, L){   // a pilgrim's STONE: a carved slab, round-headed, a kyber chip or a ring of gold let into it, candles at its foot
     const R = rng(p.s), { m } = L, w = p.w / 2, h = p.h, ry = p.alongX ? 0 : PI / 2, kind = R() * 3 | 0, s = new THREE.Shape(); s.moveTo(-w, 0); s.lineTo(w, 0); if (kind === 0){ s.lineTo(w * 0.92, h - w); s.absarc(0, h - w * 0.95, w * 0.92, 0, PI, false); } else if (kind === 1){ s.lineTo(w * 0.9, h * 0.86); s.lineTo(0, h); s.lineTo(-w * 0.9, h * 0.86); } else { s.lineTo(w * 0.8, h * 0.95); s.lineTo(-w * 0.2, h); s.lineTo(-w * 0.86, h * 0.88); } s.closePath();
     const mt = R() < 0.5 ? m.stoneD : m.pale, T = (g, q, o = flat) => L.S(g.rotateY(ry), q, o); L.body(new THREE.ExtrudeGeometry(s, { depth: p.d * 0.8, bevelEnabled: true, bevelThickness: p.d * 0.1, bevelSize: 0.05, bevelSegments: 1, curveSegments: 6 }).translate(0, 0, -p.d * 0.4).rotateY(ry), mt, p.x, 0, p.z);
-    T(block(w + 0.2, 0.3, p.d / 2 + 0.2, { r: 0.12 }), m.stone, thin); for (const q of [0, PI]){ const F = (g, a) => T(g.translate(0, 0, p.d / 2 + 0.02).rotateY(q), a); F(new THREE.RingGeometry(w * 0.4, w * 0.56, 16).translate(0, h * 0.7, 0), m.goldD); F(gem(w * 0.2).translate(0, h * 0.7, 0), kind ? m.kyber : m.tile); for (let i = 0; i < 3; i++) F(new THREE.PlaneGeometry(w * (1.1 - i * 0.2), 0.05).translate(0, h * 0.44 - i * 0.18, 0), m.dark); }
+    T(block(w + 0.2, 0.3, p.d / 2 + 0.2, { r: 0.12 }), m.stone, thin); for (const q of [0, PI]){ const F = (g, a) => T(g.translate(0, 0, p.d / 2 + 0.02).rotateY(q), a); if (L.pal.dead) mask(F, m, 0, h * 0.68, w * 0.62); else { F(new THREE.RingGeometry(w * 0.4, w * 0.56, 16).translate(0, h * 0.7, 0), m.goldD); F(gem(w * 0.2).translate(0, h * 0.7, 0), kind ? m.kyber : m.tile); } for (let i = 0; i < 3; i++) F(new THREE.PlaneGeometry(w * (1.1 - i * 0.2), 0.05).translate(0, h * 0.44 - i * 0.18, 0), m.dark); }
     for (let i = 0; i < 3; i++) if (R() < 0.6){ const x = (R() - 0.5) * w * 2, q = 0.12 + R() * 0.22; T(C(0.05, 0.06, q, x, q / 2, p.d / 2 + 0.42, 6), m.pale); T(new THREE.ConeGeometry(0.035, 0.12, 5).translate(x, q + 0.06, p.d / 2 + 0.42), m.lamp); } if (R() < 0.35) T(agave(0.4, R() * 99 | 0, 8).translate(w + 0.2, 0, 0), m.leaf);
   },
   fountain(p, L){
@@ -337,7 +347,7 @@ export const ZONE_LOOKS = {
       if (q.k === 'wall'){ const half = al ? hx : hz; L.body(block(hx, h, hz, { r: 0.12, batter: 0.06 }), m.imp, x, 0, z); const S = L.S; S(block(hx + 0.1, 1.0, hz + 0.1, { r: 0.12, lip: 0.2 }), m.impD, thin); S(block(hx + 0.16, 0.34, hz + 0.16, { r: 0.1 }).translate(0, h - 0.28, 0), m.impD, thin);
         L.sides(hx, hz, (i, F) => { const n = Math.max(1, Math.round(half * 2 / 5)), w = half * 2 / n; for (let k = 0; k < n; k++){ const t = -half + (k + 0.5) * w; F(plate(w - 0.7, 3.9, 0.3, 0.07, 2), k % 3 === 1 ? m.impM : m.imp, t, 3.3, -0.04, thin); F(B(w - 1.3, 0.12, 0.05), k % 3 === 1 ? m.beacon : m.impD, t, 4.7, 0.05); if (k % 2) for (let j = 0; j < 3; j++) F(B(1.1, 0.1, 0.05), m.impD, t, 1.9 + j * 0.24, 0.05); F(B(0.34, h - 0.9, 0.24), m.impD, -half + k * w, (h + 0.6) / 2, 0.02, thin); } F(B(half * 2, 0.24, 0.06), m.red, 0, h - 0.62, 0); }, al ? [2, 3] : [0, 1]); }
       else if (q.k === 'tower'){ const t = h - 0.4; L.body(block(2.2, t, 2.2, { r: 0.35, batter: 0.2, lip: 0.2 }), m.imp, x, 0, z); const S = L.S; S(block(2.5, 1.4, 2.5, { r: 0.3, lip: 0.4 }), m.impD, thin); S(block(2.5, 1.7, 2.5, { r: 0.3, lip: 0.2 }).translate(0, t - 1.9, 0), m.impD); S(block(2.35, 0.3, 2.35, { r: 0.3 }).translate(0, t - 0.25, 0), m.imp); S(C(0.3, 0.42, 0.5, 0, t + 0.2, 0), m.beacon, flat); S(C(0.04, 0.05, 2.6, 1.6, t + 1.2, 1.6, 5), m.impD, flat);
-        L.sides(2.2, 2.2, (i, F) => { F(B(3.6, 0.5, 0.06), m.lamp, 0, t - 1.0, 0.3); F(plate(2.6, 4.6, 0.3, 0.07, 2), m.impM, 0, 4.4, -0.08, thin); const d = 0.85; F(new THREE.RingGeometry(d * 0.72, d, 6), m.red, 0, 5.2, 0.02); F(new THREE.CircleGeometry(d * 0.3, 6), m.red, 0, 5.2, 0.02); for (let k = 0; k < 6; k++) F(B(0.12, 0.5, 0.02).translate(0, d * 0.55, 0).rotateZ(k / 6 * PI * 2), m.red, 0, 5.2, 0.02); for (let k = 0; k < 4; k++) F(B(1.6, 0.1, 0.05), m.impD, 0, 2.7 + k * 0.25, 0.0); }); }
+        L.sides(2.2, 2.2, (i, F) => { F(B(3.6, 0.5, 0.06), m.lamp, 0, t - 1.0, 0.3); F(plate(2.6, 4.6, 0.3, 0.07, 2), m.impM, 0, 4.4, -0.08, thin); if (L.pal.dead) mask((g, q) => F(g, q, 0, 0, 0.02), m, 0, 5.0, 0.95); else { const d = 0.85; F(new THREE.RingGeometry(d * 0.72, d, 6), m.red, 0, 5.2, 0.02); F(new THREE.CircleGeometry(d * 0.3, 6), m.red, 0, 5.2, 0.02); for (let k = 0; k < 6; k++) F(B(0.12, 0.5, 0.02).translate(0, d * 0.55, 0).rotateZ(k / 6 * PI * 2), m.red, 0, 5.2, 0.02); } for (let k = 0; k < 4; k++) F(B(1.6, 0.1, 0.05), m.impD, 0, 2.7 + k * 0.25, 0.0); }); }
       else if (q.k === 'block'){ L.body(block(hx, h, hz, { r: 0.4, batter: 0.22, lip: 0.3 }), m.imp, x, 0, z); const S = L.S, front = z < 0 ? 2 : 3; S(block(hx + 0.12, 0.8, hz + 0.12, { r: 0.35, lip: 0.2 }), m.impD, thin); S(block(hx + 0.12, 0.4, hz + 0.12, { r: 0.35 }).translate(0, h - 0.35, 0), m.impD, thin);
         L.sides(hx, hz, (i, F, half) => { const n = Math.max(1, Math.round(half * 2 / 2.7)), w = half * 2 / n; for (let k = 0; k < n; k++){ const t = -half + (k + 0.5) * w; if (i === front && Math.abs(t) < 1.8) continue; F(rectFrame(1.3, 0.55, 0.16, 0.12, 0.1, 2), m.impD, t, h * 0.62, -0.13); F(plate(1.3, 0.55, 0.16, 0.05, 2), R() < 0.6 ? m.lamp : m.dark, t, h * 0.62, -0.13); F(plate(w - 0.7, 1.7, 0.16, 0.07, 2), k % 2 ? m.impM : m.imp, t, h * 0.28, -0.05, thin); } F(B(half * 2 - 0.6, 0.2, 0.06), m.red, 0, h - 0.75, -0.15);
           if (i === front){ F(rectFrame(2.2, 2.9, 0.3, 0.3, 0.24, 2), m.impD, 0, 1.45, -0.04, thin); F(plate(2.2, 2.9, 0.3, 0.1, 2), m.metalD, 0, 1.45, -0.02); F(B(0.08, 2.7, 0.03), m.dark, 0, 1.4, 0.09); F(B(1.9, 0.14, 0.12), m.lamp, 0, 3.35, 0.1); } });
@@ -348,7 +358,7 @@ export const ZONE_LOOKS = {
       else if (q.k === 'crate'){ L.body(block(hx, h, hz, { r: 0.12, batter: 0 }), m.metal, x, 0, z); L.sides(hx, hz, (i, F) => { F(plate(1.1, 1.0, 0.1, 0.05, 1), m.metalD, 0, 0.8, -0.01); F(B(0.5, 0.1, 0.05), m.lamp, 0, 1.36, 0.0); }); L.S(block(hx + 0.05, 0.16, hz + 0.05, { r: 0.12 }).translate(0, h - 0.16, 0), m.impD, thin); }
       else if (q.k === 'gantry'){ L.body(block(hx, h, hz, { r: 0.08, batter: 0 }), m.metalD, x, 0, z); const S = L.S; for (const [u, v] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) S(B(0.24, h, 0.24, u * hx, h / 2, v * hz), m.imp, thin); S(block(hx + 0.12, 0.2, hz + 0.12, { r: 0.08 }).translate(0, h - 0.2, 0), m.red, thin); L.sides(hx, hz, (i, F, half) => { for (let y = 1; y < h - 0.6; y += 1.3) F(B(half * 2.6, 0.1, 0.06).rotateZ((y / 1.3 | 0) % 2 ? 0.45 : -0.45), m.impM, 0, y, 0.04); }); }
     }
-    L.end(); L.S = K.sheaf(); L.at = [0, 0, 0]; for (const bz of [-24, 24]){ const f = g => g.rotateY(PI / 2).translate(p.x0 + W + 0.2, 3.3, bz); L.S(f(new THREE.PlaneGeometry(2.4, 4.6)), m.cloth[0], flat); L.S(f(new THREE.RingGeometry(0.5, 0.72, 6).translate(0, 0.5, 0.03)), m.pale, flat); L.S(f(new THREE.CircleGeometry(0.2, 6).translate(0, 0.5, 0.03)), m.pale, flat); }
+    L.end(); L.S = K.sheaf(); L.at = [0, 0, 0]; for (const bz of [-24, 24]){ const f = g => g.rotateY(PI / 2).translate(p.x0 + W + 0.2, 3.3, bz); L.S(f(new THREE.PlaneGeometry(2.4, 4.6)), m.cloth[0], flat); if (L.pal.dead) mask((g, q) => L.S(f(g), q, flat), m, 0, 0.5, 0.6); else { L.S(f(new THREE.RingGeometry(0.5, 0.72, 6).translate(0, 0.5, 0.03)), m.pale, flat); L.S(f(new THREE.CircleGeometry(0.2, 6).translate(0, 0.5, 0.03)), m.pale, flat); } }
   },
 
   *cistern(p, L){
@@ -382,7 +392,53 @@ export const ZONE_LOOKS = {
       else if (q.k === 'statue'){ const g = guardianStatue(0.9); L.body(g.stone, m.statue, x, F0 + 0.75, z); L.S(g.dark, m.dark, flat); L.S(g.gold, m.gold, thin); L.S(g.blade, m.metal, thin); L.S(turned([[1.42, -0.75], [1.4, -0.3], [1.2, -0.18], [1.24, 0], [0, 0]], 12), m.stoneD); for (let k = 0; k < 7; k++){ const a = k / 7 * PI - PI / 2, e = 0.14 + R() * 0.26, cx = Math.sin(a) * 1.9, cz = Math.cos(a) * 1.9; L.S(C(0.07, 0.08, e, cx, e / 2 - 0.75, cz, 6), m.pale, flat); L.S(new THREE.ConeGeometry(0.05, 0.16, 5).translate(cx, e - 0.67, cz), m.lamp, flat); } }
     }
     // braziers' light and garlands down the colonnade
-    L.end(); K.strings([-1, 1].flatMap(s => [1, 2, 3, 4].map(i => [new THREE.Vector3(X + s * i * 4, F0 + 9.1, Z + 19), new THREE.Vector3(X + s * (i + 1) * 4, F0 + 9.1, Z + 19)])), { cloth: m.cloth, dark: m.woodD, glow: m.lamp, size: 0.9 });
+    L.end(); if (!L.pal.dead) K.strings([-1, 1].flatMap(s => [1, 2, 3, 4].map(i => [new THREE.Vector3(X + s * i * 4, F0 + 9.1, Z + 19), new THREE.Vector3(X + s * (i + 1) * 4, F0 + 9.1, Z + 19)])), { cloth: m.cloth, dark: m.woodD, glow: m.lamp, size: 0.9 });
+  },
+
+  /* ---------------- the ruins of the Sith Gate ---------------- */
+  // the GATE: a ring of carved wedges, the void turning slowly in it (painted: arms of light round a pale eye)
+  gatering(p, L){
+    const { m, K } = L, R = rng(77), { x, z, r } = p, t = 1.1, F0 = 0.8, cy = F0 + r + t * 0.4;
+    for (const [hx, hz, h] of [[r + 4, 4.4, 0.4], [r + 3, 3.6, 0.8]]){ L.body(block(hx, h, hz, { r: 0.3, batter: 0.02, lip: 0.06 }), h > 0.5 ? m.stone : m.stoneD, x, 0, z); L.S(B(hx * 2 - 0.5, 0.02, 0.14, 0, h + 0.005, hz - 0.4), m.gate, flat); L.S(B(hx * 2 - 0.5, 0.02, 0.14, 0, h + 0.005, -hz + 0.4), m.gate, flat); }
+    for (const s of [-1, 1]){ const h = r * 0.9; L.body(block(t * 1.3, h, t * 1.6, { r: 0.24, batter: 0.12, lip: 0.12 }), m.stone, x + s * r, F0, z); L.S(block(t * 1.45, 1.1, t * 1.75, { r: 0.24 }), m.stoneD, thin); for (const q of [0, PI]) runes((g, a) => L.S(g.translate(0, 0, t * 1.55).rotateY(q), a, flat), m, R, 0, 2.2, 4, 1.4, 1.3); }
+    L.body(new THREE.TorusGeometry(r, t, 8, 40), m.statueD, x, cy, z); const S = L.S;
+    for (let i = 0; i < 24; i++){ const a = i / 24 * PI * 2; S(roundBlock(1.08, i % 2 ? 2.7 : 2.4, t * 1.3, { r: 0.2, batter: 0.04, lip: 0.08, seg: 1 }).translate(0, r + 0.25, 0).rotateZ(a - PI / 2), i % 2 ? m.stone : m.stoneD); for (const q of [-1, 1]) runes((g, mt) => { if (q < 0) g.rotateY(PI); S(g.rotateZ(a - PI / 2), mt, flat); }, m, R, 0, r + 0.35, 1, 1, 1.5, t * 1.34); }
+    for (const q of [0, PI]){ const f = g => g.rotateY(q); S(f(new THREE.CircleGeometry(r - t * 0.9, 48).translate(0, 0, 0.1)), m.deep, flat); S(f(new THREE.TorusGeometry(r - t * 0.9, 0.16, 5, 48).translate(0, 0, 0.5)), m.hot, flat);
+      for (let k = 0; k < 7; k++){ const s = new THREE.Shape(), n = 16, P = (i, o) => { const u = i / n, a = k * PI * 2 / 7 + u * 3.4 + o * (0.34 - u * 0.2), d = 0.5 + u * (r - 1.8); return [Math.cos(a) * d, Math.sin(a) * d]; }; s.moveTo(...P(0, 0)); for (let i = 1; i <= n; i++) s.lineTo(...P(i, 0)); for (let i = n; i >= 0; i--) s.lineTo(...P(i, 1)); s.closePath(); S(f(new THREE.ShapeGeometry(s).translate(0, 0, 0.14 + (k % 2) * 0.03)), k % 2 ? m.gate : m.mid, flat); }
+      S(f(new THREE.CircleGeometry(1.5, 28).translate(0, 0, 0.2)), m.gate, flat); S(f(new THREE.CircleGeometry(0.85, 24).translate(0, 0, 0.23)), m.hot, flat); }
+  },
+  obelisk(p, L){
+    const { m } = L, r = p.r, h = p.h, R = rng(p.s || 9); L.body(block(r * 1.6, 1.2, r * 1.6, { r: 0.24, batter: 0.06 }), m.stoneD, p.x, 0, p.z); L.S(block(r * 1.25, 1.1, r * 1.25, { r: 0.2, batter: 0.08 }).translate(0, 1.2, 0), m.stone);
+    L.body(new THREE.CylinderGeometry(r * 0.62, r * 1.38, h - 5, 4).rotateY(PI / 4).translate(0, 2.3 + (h - 5) / 2, 0), m.statueD, p.x, 0, p.z); const S = L.S; S(new THREE.ConeGeometry(r * 0.66, 2.9, 4).rotateY(PI / 4).translate(0, h - 1.3, 0), m.gold);
+    for (const y of [2.6, h * 0.62, h - 3]) { const q = r * (0.98 - 0.54 * (y - 2.3) / (h - 5)) + 0.06; S(B(q * 2, 0.5, q * 2, 0, y, 0), m.metalD, thin); }
+    for (let i = 0; i < 4; i++) runes((g, mt) => S(g.rotateX(-r * 0.54 / (h - 5)).translate(0, 0, r * 1.02).rotateY(i * PI / 2), mt, flat), m, R, 0, 4.2, Math.floor((h * 0.6 - 4) / 1.9), 1.9, 1.7, 0.02);
+  },
+  // a lord of the Sith in black stone, the same robed figure as the Order's guardians, its eyes still lit
+  sithstatue(p, L){
+    const { m } = L, y = 1.4, k = p.h / 6.5, g = guardianStatue(k), ry = g2 => g2.rotateY(p.face || 0); L.body(block(1.5, y, 1.5, { r: 0.18, batter: 0.1, lip: 0.1 }), m.stoneD, p.x, 0, p.z);
+    L.S(block(1.6, 0.4, 1.6, { r: 0.18 }), m.stone, thin); L.S(block(1.52, 0.24, 1.52, { r: 0.18 }).translate(0, y - 0.24, 0), m.metalD, thin); L.sides(1.5, 1.5, (i, F) => { F(plate(1.7, 0.6, 0.1, 0.04, 1), m.dark, 0, 0.8, -0.06); F(B(1.2, 0.06, 0.03), m.gate, 0, 0.8, -0.01); });
+    L.body(ry(g.stone), m.statue, p.x, y, p.z); const S = L.S; S(ry(g.dark), m.dark, flat); S(ry(g.gold), m.gold, thin); S(ry(g.blade), m.red, thin); for (const s of [-1, 1]) S(ry(B(0.2, 0.07, 0.05).rotateZ(s * 0.3).translate(s * 0.17, 5.98, 0.52).scale(k, k, k)), m.hot, flat);
+  },
+  brazier(p, L){
+    const { m } = L, n = Math.abs(Math.round(p.x * 7 + p.z * 3)) % 97 + 1; L.body(turned([[0.52, 0], [0.5, 0.14], [0.26, 0.3], [0.2, 0.8], [0.34, 0.95], [0.66, 1.16], [0.74, 1.4], [0.62, 1.4], [0, 1.24]], 12), m.metalD, p.x, 0, p.z); const S = L.S; S(C(0.71, 0.66, 0.1, 0, 1.24, 0, 12), m.gold, flat);
+    S(flame(0.4, 1.2, n).translate(0, 1.95, 0), m.fire, flat); S(flame(0.22, 0.75, n + 5).translate(0, 1.72, 0.03), m.hot, flat); for (let i = 0; i < 3; i++) S(B(0.08, 0.5, 0.12, 0, 0.24, 0.5).rotateY(i / 3 * PI * 2), m.metal, flat);
+  },
+  // the CLIFFS: strata of black rock, broken back in steps, its line running on from one stretch to the next
+  cliff(p, L){
+    const { m } = L, al = p.hx > p.hz, [fx, fz] = p.face, half = al ? p.hx : p.hz, d0 = al ? p.hz : p.hx, c = al ? p.x : p.z, side = fx + fz, P = [], I = [], nu = 16, rows = [0, 0.1, 0.22, 0.3, 0.46, 0.52, 0.7, 0.76, 0.93, 1], R = rng(p.s);
+    const w = (u, q) => Math.sin(u * 0.31 + q) * 0.5 + Math.sin(u * 0.83 + q * 2.3) * 0.32 + Math.sin(u * 1.9 + q * 4.1) * 0.18, top = u => 17.5 + w(u, 9 + side) * 2.4;
+    rows.forEach((v, j) => { for (let i = 0; i <= nu; i++){ const u = c - half + i / nu * half * 2, crack = Math.pow(Math.abs(Math.sin(u * 0.62 + side * 2 + j * 0.05)), 0.35), out = 1.5 - v * 1.5 + w(u, (j >> 1) * 1.7 + side) * 0.7 + (crack - 1) * 1.3 * (v < 0.95 ? 1 : 0.3) + (j % 2 ? 0 : 0.25); P.push(u - c, v * top(u) - (j ? 0 : 0.3), d0 + Math.max(0.05, out)); } });
+    for (let i = 0; i <= nu; i++){ const u = c - half + i / nu * half * 2; P.push(u - c, top(u) - 0.6, -d0); } const n = nu + 1, R0 = rows.length;
+    for (let j = 0; j < R0; j++) for (let i = 0; i < nu; i++){ const a = j * n + i; I.push(a, a + 1, a + n, a + 1, a + n + 1, a + n); }
+    let g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g = g.toNonIndexed(); g.computeVertexNormals(); const ry = Math.atan2(fx, fz), mir = al ? (fz > 0 ? 1 : -1) : (fx > 0 ? -1 : 1); if (mir < 0){ const q = g.attributes.position; for (let i = 0; i < q.count; i++) q.setX(i, -q.getX(i)); for (let i = 0; i < q.count; i += 3){ const a = [q.getX(i), q.getY(i), q.getZ(i)]; q.setXYZ(i, q.getX(i + 1), q.getY(i + 1), q.getZ(i + 1)); q.setXYZ(i + 1, ...a); } g.computeVertexNormals(); }
+    L.body(g.rotateY(ry), m.rock, p.x, 0, p.z); const S = L.S, T = (q, mt, o) => S(q.rotateY(ry), mt, o);
+    for (let i = 0; i < 6; i++){ const t = -half + (i + R()) * half / 3, s = 0.6 + R() * 1.1; T(new THREE.DodecahedronGeometry(s, 0).scale(1.2, 0.8, 0.9).rotateY(R() * 3).translate(t, s * 0.3, d0 + 1.4), m.rockD, thin); if (R() < 0.3) T(agave(0.9, R() * 99 | 0, 9).translate(t + 1.4, 0, d0 + 1.7), m.leaf, flat); }
+    if (p.x < -48 && p.z < -48){ const t = (R() - 0.5) * half * 1.4, y = 3 + R() * 5;   // (the quarry's red seams run up into the rock)
+      for (let k = 0; k < 4; k++) T(new THREE.OctahedronGeometry(0.32 + R() * 0.2).scale(1, 2.6, 1).rotateX(0.9).rotateZ((k - 1.5) * 0.45).translate(t + (k - 1.5) * 0.5, y + R() * 0.5, d0 + 0.6), m.crystal, flat); }
+  },
+  barricade(p, L){
+    const { m } = L, al = p.hx > p.hz, half = al ? p.hx : p.hz; L.body(block(p.hx, 1.3, p.hz, { r: 0.1, batter: 0.06, lip: 0.06 }), m.hull, p.x, 0, p.z);
+    L.sides(p.hx, p.hz, (i, F, h2) => { if (h2 < 1) return; const n = Math.round(half / 0.9), w = half * 2 / n; for (let k = 0; k < n; k++){ F(plate(w - 0.18, 0.86, 0.1, 0.05, 1), k % 3 === 1 ? m.cloth[1] : m.hull, -half + (k + 0.5) * w, 0.66, -0.02); } F(B(half * 2, 0.12, 0.06), m.metalD, 0, 1.2, -0.02); for (const s of [-1, 1]) F(B(0.16, 1.5, 0.16).rotateX(-0.25), m.metal, s * (half - 0.4), 0.7, 0.2); }, al ? [2, 3] : [0, 1]);
   },
 };
 
@@ -391,6 +447,6 @@ export function zoneGround(plan, pal){
   const out = shared.groundPools = shared.groundPools || [], pool = (x, z, r, color, a) => out.push({ x, z, r, color, a });
   for (const p of plan.pieces){
     if (p.t === 'lamp') pool(p.x, p.z, 4.2, p.pilgrim ? pal.kyber : pal.lamp, 0.34); else if (p.t === 'waystone') pool(p.x, p.z, 4.5, p.gate ? pal.lamp : pal.kyber, 0.34);
-    else if (p.t === 'crystal') pool(p.x, p.z, 2.8, pal.kyber, 0.4); else if (p.t === 'shrine') pool(p.x, p.z + p.w / 2 + 1, 3, pal.kyber, 0.3); else if (p.t === 'stall' && (p.s & 3) === 0) pool(p.x, p.z, 3, pal.lamp, 0.3); else if (p.t === 'tent') pool(p.x, p.z, 4.6, pal.lamp, 0.26);
+    else if (p.t === 'crystal') pool(p.x, p.z, 2.8, pal.crystal ?? pal.kyber, 0.4); else if (p.t === 'brazier') pool(p.x, p.z, 4.4, pal.fire, 0.36); else if (p.t === 'gatering') pool(p.x, p.z - 6, 14, pal.gate, 0.4); else if (p.t === 'shrine') pool(p.x, p.z + p.w / 2 + 1, 3, pal.kyber, 0.3); else if (p.t === 'stall' && (p.s & 3) === 0) pool(p.x, p.z, 3, pal.lamp, 0.3); else if (p.t === 'tent') pool(p.x, p.z, 4.6, pal.lamp, 0.26);
   }
 }

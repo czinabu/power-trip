@@ -47,7 +47,9 @@ export function heroWear(parts, wear = 0.4){
           diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.rgb, dustC * dot(diffuseColor.rgb, vec3(0.6)) * 2.0 + dustC * 0.08, 0.6), dust);
           ${merged ? `if (vInkS.x > 0.285){   // (metal over 0.4: styles.js lifts it to (m - 0.2) / 0.7)
           float chip = step(0.86 - 0.16 * uHWear, n);
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42, 0.44, 0.47), chip * 0.8);
+          diffuseColor.rgb = uBeskar > 3.5
+            ? mix(diffuseColor.rgb, vec3(0.42, 0.45, 0.48), chip * (1.0 - beskarBare(diffuseColor.rgb)))   // paint chips to bright beskar; bare beskar takes no mark
+            : mix(diffuseColor.rgb, vec3(0.42, 0.44, 0.47), chip * 0.8);
           } else {
           float pale = step(0.9 - 0.12 * uHWear, n), stain = step(n, 0.08 + 0.1 * uHWear);
           diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.18 + 0.02, pale * 0.5);
@@ -55,7 +57,9 @@ export function heroWear(parts, wear = 0.4){
           }` : metal > 0.4
             ? `// chipped paint on the plates: bare grey metal at the edges of the wear
           float chip = step(0.86 - 0.16 * uHWear, n);
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42, 0.44, 0.47), chip * 0.8);`
+          diffuseColor.rgb = uBeskar > 3.5
+            ? mix(diffuseColor.rgb, vec3(0.42, 0.45, 0.48), chip * (1.0 - beskarBare(diffuseColor.rgb)))   // paint chips to bright beskar; bare beskar takes no mark
+            : mix(diffuseColor.rgb, vec3(0.42, 0.44, 0.47), chip * 0.8);`
             : `// worn pale patches and darker stains on cloth, leather and skin
           float pale = step(0.9 - 0.12 * uHWear, n), stain = step(n, 0.08 + 0.1 * uHWear);
           diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.18 + 0.02, pale * 0.5);

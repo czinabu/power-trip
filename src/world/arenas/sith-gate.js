@@ -30,23 +30,29 @@ export const SITH_GATE_SPOTS = {
 // its world: the void past the gate, violet light from the ring, a cold moon-white key from nowhere in particular
 Object.assign(MISSION_WORLDS, {
   sithGate: {
-    sky: { top: 0x040208, horizon: 0x2a1640, below: 0x0a0610, bands: 7, stars: 220,
-      sun: { el: 0.34, az: -1.6, color: 0xc8a8ff, halo: 0x6a3aa8, size: 26, kind: 'moon' },
-      clouds: { color: 0x2a1a3a, under: 0x120a1a, count: 14, lo: 0.2, hi: 0.7 },
-      ridges: [{ color: 0x120a18, h: 0.08, rough: 0.1, spiky: 1.4, seed: 44 }, { color: 0x0c0612, h: 0.05, rough: 0.14, spiky: 1.8, seed: 9 }] },
-    fog: 0x1a1028, fogStart: 0.45, fogEnd: 2.2,
-    light: { sun: 0xc0b0f0, sunI: 1.2, dir: [10, 44, 30], hemiSky: 0x6a5a98, hemiGround: 0x1e1626, fill: 0.95, rim: 0xb46bff, rimI: 0.8 },
-    floor: { kind: 'flagstone', base: 0x3a3442, seed: 57 },
-    outer: 0x1a1420,
-    pal: { stone: 0x4e4858, stoneD: 0x322c3a, dark: 0x141018, metal: 0x5a5662, gate: 0xb46bff, seal: 0x9a6aff, beskar: 0x8a8e98, ember: 0xff7a3a },
+    sky: { painted: true, top: 0x0c0a24, mid: 0x34205c, horizon: 0xa060c8, below: 0x241440, bands: 18, stars: 240,
+      sun: { el: 0.34, az: -1.6, color: 0xf0e0ff, halo: 0x9a64d8, size: 26, kind: 'moon' },
+      streaks: { color: 0x7c48b0, count: 34 },
+      cumulus: { count: 30, lit: 0xa874d0, mid: 0x6c4498, shade: 0x3c2864, rim: 0x201840, lo: 0.1, hi: 0.8, size: 105, seed: 44 } },
+    fog: 0x54407c, fogStart: 0.6, fogEnd: 3.0, haze: { len: 150, max: 0.66 },
+    light: { sun: 0xf8f0fc, sunI: 1.8, dir: [10, 44, 30], hemiSky: 0xaca8bc, hemiGround: 0x645c68, fill: 0.95, rim: 0xd48cff, rimI: 0.8 },
+    grade: { sat: 0.86, contrast: 1.07, shadow: 0xf0e8ff, high: 0xfff4f8 },
+    floor: { kind: 'flagstone', base: 0x74717a, seed: 57 },
+    outer: 0x382c4c,
+    ground: { wear: 0x5c5862, drift: 0x908c98, foot: 0x201a34, wind: 0.3,
+      streets: [[[0, 0.9], [0, 0.4], [0, -0.1], [0, -0.7], 4]] },
+    pal: { stone: 0x8c8892, stoneD: 0x646069, dark: 0x403a4a, metal: 0xa88c5c, rock: 0x584c6c, rockD: 0x483c5c, recess: 0x1c1430, gate: 0xc074ff, pale: 0xf4d8ff, void: 0x7c38c8, deep: 0x30146c, seal: 0xa87aff, beskar: 0xa4a8b4, ember: 0xff8a3a, hot: 0xffe0a0 },
+    surf: { kinds: { stone: ['stone', 'stoneD', 'dark'], metal: ['metal', 'beskar', 0x64587c], rock: ['rock', 'rockD', 0x50446c, 0x605078, 0x4c4068, 0x5c4c78] },
+      stain: { stone: 0x6c5c84, metal: 0x5c4838, rock: 0x7c64a0 },
+      dust: 0x8c80a4, dustAmt: 0.24, shade: 0xbcb8e0, hatch: 0.16 },
     backdrop: [
-      { kind: 'spires', count: 14, r: [1.9, 2.6], h: [24, 46], color: 0x140e1a, color2: 0x1c1424, skip: [[-Math.PI / 2, 0.5]] },
-      { kind: 'colossi', az: [-1.05, -2.1], r: 1.75, h: [84, 96], color: 0x18121e, color2: 0x201828, dark: 0x060408, metal: 0x2a2232, blade: 0xb46bff, eyes: 0xb46bff },
+      { kind: 'spires', count: 14, r: [1.9, 2.6], h: [24, 46], color: 0x50446c, color2: 0x605078, skip: [[-Math.PI / 2, 0.5]] },
+      { kind: 'colossi', az: [-1.05, -2.1], r: 1.75, h: [84, 96], color: 0x4c4068, color2: 0x5c4c78, dark: 0x241c38, metal: 0x64587c, blade: 0xd48cff, eyes: 0xd48cff },
     ],
-    ambient: { kind: 'ash', color: 0xc8a8ff, count: 130, size: 0.2, opacity: 0.45 },
-      mist: { color: 0x4a2a6a, count: 36, size: 10, opacity: 0.16 },
-    hazards: { barrel: 0x6a2a50 },
-    beats: { fog: 0x24163a, fill: 1.08, tint: 0xb090ff },
+    ambient: { kind: 'ash', color: 0xe0c0ff, count: 130, size: 0.2, opacity: 0.45 },
+    mist: { color: 0x8c5cc0, count: 36, size: 10, opacity: 0.14 },
+    hazards: { barrel: 0x8c3c5c },
+    beats: { fog: 0x6c2c70, fill: 1.08, tint: 0xffa0c0 },
     sound: 'plains',
   },
 });
@@ -67,6 +73,10 @@ export function buildSithGateArena(L){
   const S = SITH_GATE_SPOTS, H = SITH_GATE.half;
   shared.gateWards = [{ style: 'seal', at: S.seal }, { style: 'sky', at: S.sky, y: S.skyY }, { style: 'line', at: S.line }];   // (the guardian's ward: boss/kharel.js)
 
+  const kids = shared.arenaGroup.children, named = shared.anchors = {};   // the pieces redrawn once the layout stands (sith-gate-look.js)
+  let n0 = kids.length;
+  const mark = (k, one) => { const l = kids.slice(n0); n0 = kids.length; if (one) (named[k] = named[k] || []).push(l); else named[k] = l; };
+
   // ---- THE GATE: a ring of black stone standing on its edge at the north end, the veil of the void inside it ----
   const gz = SITH_GATE.ring.z, gr = SITH_GATE.ring.r;
   const ring = K.deco(new THREE.TorusGeometry(gr, 1.1, 10, 48), dark, 0, gr + 0.6, gz);
@@ -78,12 +88,15 @@ export function buildSithGateArena(L){
     K.box(sx * 5.6, gz, 1.6, 1.6, 3.4, stoneD);   // its feet
     K.deco(new THREE.BoxGeometry(0.2, 2.6, 0.06), glow, sx * 5.6, 1.6, gz + 1.62).userData.noBake = true;
   }
+  mark('gate');
   // runes round the ring, lit
   for (let i = 0; i < 18; i++){
     const a = i / 18 * Math.PI * 2, x = Math.cos(a) * (gr + 1.5), y = gr + 0.6 + Math.sin(a) * (gr + 1.5);
     if (y < 1) continue;
     flat(K.deco(new THREE.BoxGeometry(0.35, 0.7, 0.08), glow, x, y, gz + 0.9, 0, 0, a));
   }
+
+  mark('runes');
 
   // ---- THE VESSEL'S DAIS: two low round rises in the middle of the floor, the chains running off it to the anchors ----
   for (const [r, h] of [[5.2, 0.35], [3.4, 0.7]]){
@@ -92,6 +105,7 @@ export function buildSithGateArena(L){
     K.slab(S.dais[0], S.dais[1], r * 0.72, r * 0.72, 0, h, { climbable: true });   // (each rise under a step: walked up)
   }
   flat(K.deco(new THREE.RingGeometry(5.5, 5.9, 48), inlay, S.dais[0], 0.04, S.dais[1], -Math.PI / 2));
+  mark('dais');
   // the chains: beskar links in a line from the dais to each anchor, lying slack on the floor (pictures)
   for (const to of [S.seal, S.sky, S.line]){
     const dx = to[0] - S.dais[0], dz = to[1] - S.dais[1], len = Math.hypot(dx, dz), n = Math.floor(len / 0.9);
@@ -101,6 +115,8 @@ export function buildSithGateArena(L){
     }
   }
 
+  mark('chains');
+
   // ---- THE FORCE SEAL (west): a rune ring cut into the floor round a standing stone ----
   flat(K.deco(new THREE.RingGeometry(2.4, 2.75, 40), inlay, S.seal[0], 0.04, S.seal[1], -Math.PI / 2));
   for (let i = 0; i < 8; i++){
@@ -108,6 +124,8 @@ export function buildSithGateArena(L){
     flat(K.deco(new THREE.BoxGeometry(0.5, 0.04, 0.16), glow, S.seal[0] + Math.cos(a) * 3.1, 0.05, S.seal[1] + Math.sin(a) * 3.1, 0, -a, 0));
   }
   K.column(S.seal[0] - 3.4, S.seal[1] - 2.6, 0.7, 4.2, stoneD, { taper: 0.7, seg: 6 });
+
+  mark('seal');
 
   // ---- THE HIGH LOCK (east): a broken stair-tower, its deck 4 m up, four climbable steps on the floor side ----
   const [tx, tz] = S.sky, top = S.skyY;
@@ -117,6 +135,8 @@ export function buildSithGateArena(L){
   K.column(tx + 1.9, tz + 1.9, 0.35, top + 3.2, dark, { wallKick: false, seg: 6, taper: 0.6 });   // a broken post on the deck's far corner
   flat(K.deco(new THREE.SphereGeometry(0.26, 8, 6), ember, tx + 1.9, top + 3.4, tz + 1.9));
 
+  mark('tower');
+
   // ---- THE LINE (south): a broken barricade across the floor, a gap in the middle where the anchor stands ----
   for (const sx of [-1, 1]){
     K.box(sx * 5.2, S.line[1] - 1.2, 2.6, 0.35, 1.3, stoneD);
@@ -124,6 +144,8 @@ export function buildSithGateArena(L){
     K.deco(new THREE.BoxGeometry(0.8, 0.35, 0.6), stone, sx * 4.2, 1.45, S.line[1] - 1.2, 0, 0.4 * sx, 0);
   }
   flat(K.deco(new THREE.PlaneGeometry(22, 0.25), inlay, 0, 0.03, S.line[1] + 0.8, -Math.PI / 2));
+
+  mark('line');
 
   // ---- the RING OF PILLARS (r 19): cover from his lightning, wall-kick faces ----
   for (let i = 0; i < 10; i++){
@@ -134,6 +156,7 @@ export function buildSithGateArena(L){
     K.column(x, z, 1.0, h, stone, { taper: 0.84 });
     K.box(x, z, 1.35, 1.35, 0.45, stoneD, { climbable: true });
     if (!broken) flat(K.deco(new THREE.BoxGeometry(0.14, h * 0.5, 0.06), glow, x - Math.cos(a) * 0.95, h * 0.5, z - Math.sin(a) * 0.95, 0, -a + Math.PI / 2, 0));
+    mark('pillars', true);
   }
   // ---- LOW WALLS on the diagonals (vault them) and rubble you step over ----
   for (const [sx, sz] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]){
@@ -142,13 +165,17 @@ export function buildSithGateArena(L){
     K.box(cx, cz, 1.8, 0.35, 1.3, stoneD);
     K.box(cx + sx * 1.6, cz - sz * 1.4, 0.35, 1.2, 1.3, stoneD);
   }
+  mark('low');
   for (const [x, z, len, ax] of [[-7, 4, 1.6, true], [8, 3, 1.4, false], [-12, -14, 1.8, false], [12, -15, 1.5, true], [-21, 10, 1.6, false]]) K.rubble(x, z, len, 0.3, stoneD, ax);
+
+  mark('rubble');
 
   // ---- the edge: a lip of broken stone round the floor, the dark below it (pictures past the bounds) ----
   for (let i = 0; i < 28; i++){
     const a = i / 28 * Math.PI * 2, r = H + 1.5 + R() * 2;
     flat(K.deco(new THREE.BoxGeometry(3 + R() * 3, 1.2 + R() * 2.5, 2.2), i % 2 ? stoneD : dark, Math.cos(a) * r, 0.4, Math.sin(a) * r, 0, -a, (R() - 0.5) * 0.3));
   }
+  mark('edge');
   // the light the gate throws on the floor
   flat(K.deco(new THREE.CircleGeometry(11, 40), new THREE.MeshBasicMaterial({ color: glowC, transparent: true, opacity: 0.08, depthWrite: false, toneMapped: false }), 0, 0.03, gz + 6, -Math.PI / 2));
 }

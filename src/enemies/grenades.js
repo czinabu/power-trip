@@ -19,6 +19,7 @@ import { hurtPlayer } from '../player/damage.js';
 import { hooks } from '../net/run.js';
 import { enemyDmgScale } from '../game/survival.js';
 import { damageEnemy } from './damage.js';
+import { clearDanger } from './danger.js';
 import { damageBoss } from '../boss/boss.js';
 import { blastAllies } from '../allies/squad.js';
 import { civBlast } from '../game/civilians.js';
@@ -76,7 +77,7 @@ export function throwGrenade(e, from, at, friendly){
   const d = Math.hypot(at.x - from.x, at.z - from.z);
   const T = clamp(d / 16, GRENADE.flight[0], GRENADE.flight[1]);
   grenades.push({ ball, core, ring, fill, from: from.clone(), to: V3(at.x, 0.16, at.z), T, t: 0, fuse: e.t.fuse, fuseMax: e.t.fuse + T,
-    R, dmg: e.t.dmg, friendly: !!friendly, landed: false, vel: null, beep: 0, foeDmg: e.t.foeDmg, foeKnock: e.t.foeKnock, onBlast: e.t.onBlast });
+    R, dmg: e.t.dmg, friendly: !!friendly, landed: false, vel: null, beep: 0, foeDmg: e.t.foeDmg, foeKnock: e.t.foeKnock, onBlast: e.t.onBlast, onLand: e.t.onLand });
   if (!friendly && hooks.gren) hooks.gren(e, from, at);   // co-op: thrown on the other screen too
   if (friendly) sfx(320, 0.12, 'triangle', 0.05, 180); else tellSound('area');
 }
@@ -99,6 +100,7 @@ export function grenadeKnock(pos, pp){
   kd.normalize(); player.vel.addScaledVector(kd, GRENADE.knock); if (GRENADE.lift) player.vy = Math.max(player.vy, GRENADE.lift);
 }
 export function clearGrenades(){
+  clearDanger();
   for (const g of grenades) scene.remove(g.ball, g.ring, g.fill);
   grenades.length = 0;
 }
@@ -126,7 +128,7 @@ export function updateGrenades(dt){
       p.x += n.drop.x * dt; p.y += n.drop.y * dt; p.z += n.drop.z * dt;
       if (sweepSolids(LOB_PREV.x, LOB_PREV.y, LOB_PREV.z, p.x, p.y, p.z, BALL_R)){ p.x = LOB_PREV.x; p.z = LOB_PREV.z; n.drop.x = n.drop.z = 0; }
       const floor = groundAt(p.x, p.z, p.y + 0.3) + BALL_R;
-      if (p.y <= floor){ p.y = floor; n.drop = null; n.landed = true; burst(p, 0x888888, 3, 2, 2); sfx(160, 0.06, 'square', 0.04, 120); }
+      if (p.y <= floor){ p.y = floor; n.drop = null; n.landed = true; if (n.onLand) n.onLand(p); burst(p, 0x888888, 3, 2, 2); sfx(160, 0.06, 'square', 0.04, 120); }
       n.ring.position.set(p.x, floor - BALL_R + 0.07, p.z); n.fill.position.copy(n.ring.position).setY(n.ring.position.y - 0.005);
     } else if (!n.landed){
       n.t += dt;
@@ -136,7 +138,7 @@ export function updateGrenades(dt){
       n.ball.rotation.x += dt * 9;
       const p = n.ball.position;
       if (sweepSolids(LOB_PREV.x, LOB_PREV.y, LOB_PREV.z, p.x, p.y, p.z, BALL_R)) bounceOff(n, LOB_PREV);   // it met a wall: it drops off it
-      else if (k >= 1){ n.landed = true; burst(n.to, 0x888888, 3, 2, 2); sfx(160, 0.06, 'square', 0.04, 120); }
+      else if (k >= 1){ n.landed = true; if (n.onLand) n.onLand(n.to); burst(n.to, 0x888888, 3, 2, 2); sfx(160, 0.06, 'square', 0.04, 120); }
     }
     // the fuse: the fill closes on the rim, the core blinks faster
     const burn = 1 - clamp(n.fuse / n.fuseMax, 0, 1);
@@ -160,7 +162,7 @@ function explode(n){
   const turned = n.vel || n.friendly;
   const foeDmg = n.foeDmg ?? (turned ? GRENADE.pushedDmg : GRENADE.foeDmg), knock = n.foeKnock ?? (turned ? GRENADE.pushedKnock : GRENADE.foeKnock);   // (a thrower can set its own: the trooper's ion grenade)
   if (n.onBlast) n.onBlast(pos, n.R);
-  for (const o of enemies){
+  if (foeDmg > 0) for (const o of enemies){   // (0: the ion grenade does its own, player/trooper/abilities.js)
     if (o.dead || o.converted) continue;
     const d = o.group.position.distanceTo(pos), op = o.group.position;
     if (d < n.R && !blastCovered(pos, op.x, op.y, op.z)) damageEnemy(o, foeDmg * (1 - d / n.R * 0.4), o.group.position.clone().sub(pos).setY(0).normalize(), knock);

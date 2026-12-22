@@ -23,6 +23,9 @@ export const FOCUS = {
   decay: 16, hitLoss: 0.55, gainHit: 4, gainFin: 7, gainDeflect: 7, gainParry: 16, gainKill: 6,
   spell: 6, after: 67,   // UNLEASHED lasts this many seconds, then leaves the meter here
   spellHit: 1.5,         // each hit you take while UNLEASHED costs this many seconds of it
+  // THE SAME CUT AGAIN pays less: × each entry for the 1st, 2nd, 3rd... landing of one cut in a row (no key held is a
+  // cut too), forgotten after `forget` s. Any other cut, or a riposte, pays in full
+  repeat: [1, 0.75, 0.5, 0.35], forget: 3,
   ripBonus: 0.8,   // UNLEASHED: a parry's riposte window runs this much longer, and the riposte cut costs no stamina
   names: ['', 'FOCUSED', 'ATTUNED', 'UNLEASHED'],
 };
@@ -36,6 +39,14 @@ export function riposteWindow(base){ return freeRiposte() ? base + FOCUS.ripBonu
 export function focusRegenMul(){ return isGunner() ? 1 : FOCUS.regen[focusTier()]; }
 export function focusMoveMul(){ return isGunner() ? 1 : FOCUS.move[focusTier()]; }
 export function addFocus(n){ if (isGunner() || G.mode !== 'play' || unleashed()) return; player.focus = clamp((player.focus || 0) + n, 0, 100); player.focusHitT = 0; }
+// the share of a landed cut's Focus this swing earns (FOCUS.repeat). Call once per swing that lands
+export function cutFocus(sw){
+  if (!sw || sw.riposte) return 1;
+  const now = G.gt, same = player.focusCut === sw.dir && Math.abs(now - (player.focusCutT ?? -99)) < FOCUS.forget;
+  if (player.focusSw !== sw){ player.focusCutN = same ? (player.focusCutN || 0) + 1 : 0; player.focusSw = sw; }
+  player.focusCut = sw.dir; player.focusCutT = now;
+  return FOCUS.repeat[Math.min(player.focusCutN, FOCUS.repeat.length - 1)];
+}
 // a blow got through: the meter drops, or an UNLEASHED spell is cut shorter
 export function focusHurt(){
   if (unleashed()) player.unleashT = Math.max(0.01, player.unleashT - FOCUS.spellHit);

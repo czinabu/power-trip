@@ -1,0 +1,109 @@
+// POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
+// The Mando's body behind each gadget: the left arm (the vambrace) and the lean and turn of the chest, laid over whatever
+// the arms were doing (the guns: anim/guns.js). Timings: data/mando.js MANDO.gadget; the gadgets call gadgetPose().
+//
+// Everything is in chest space (+x his right, +y up, +z ahead), solved on IK like the beskar guard (player/animation.js).
+
+import * as THREE from 'three';
+import { G, player } from '../../state.js';
+import { clamp } from '../../utils.js';
+import { MANDO } from '../../data/mando.js';
+import { DIM } from '../model/rig.js';
+import { solveArm } from './ik.js';
+import { aimFrom } from './guns.js';
+
+const smooth01 = k => k * k * (3 - 2 * k);
+export function gadgetPose(kind){ player.gadget = { kind, t: 0 }; }
+const active = () => player.flaming ? 'flame' : player.gadget ? player.gadget.kind : null;
+// the gun waits, lowered, while the left arm works (a shot, a scope or RMB still brings it up)
+export function gunTucked(){
+  if (player.flaming) return true;
+  return !player.flowSig && !!player.gadget && !player.firing && !player.zoom && !player.blockHeld && G.gt - (player.lastShotT ?? -9) > 0.4;
+}
+
+const DOWN = new THREE.Vector3(-0.55, -0.85, 0).normalize(), OUT = new THREE.Vector3(-1, -0.12, -0.1).normalize(), BACK = new THREE.Vector3(-0.75, 0.1, -0.7).normalize();
+const _aim = new THREE.Vector3(), _hand = new THREE.Vector3(), _pole = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), IDQ = new THREE.Quaternion();
+const _a = new THREE.Vector3(), _b = new THREE.Vector3();
+// a pose worked out each frame: the fist (chest space), the elbow's pole, the lean (torso x, + forward), the chest's
+// turn (+ brings the left shoulder ahead) and how far the hips sink
+const P = { hand: _hand, pole: _pole, lean: 0, turn: 0, sink: 0 };
+const kick = (t, at, fade) => t < at ? 0 : Math.exp(-(t - at) / fade);
+// keys: [time, x, y, z], eased between
+function path(keys, t, out){
+  let i = 0; while (i < keys.length - 2 && t > keys[i + 1][0]) i++;
+  const A = keys[i], B = keys[i + 1], k = smooth01(clamp((t - A[0]) / (B[0] - A[0]), 0, 1));
+  return out.copy(_a.set(A[1], A[2], A[3])).lerp(_b.set(B[1], B[2], B[3]), k);
+}
+const track = (keys, t) => { let i = 0; while (i < keys.length - 2 && t > keys[i + 1][0]) i++; const A = keys[i], B = keys[i + 1]; return A[1] + (B[1] - A[1]) * smooth01(clamp((t - A[0]) / (B[0] - A[0]), 0, 1)); };
+const OVER = [[0, -0.3, 0.2, 0.1], [0.13, -0.36, 0.62, -0.26], [0.2, -0.24, 0.8, 0.3], [0.29, -0.08, 0.3, 0.56], [0.4, 0.06, -0.08, 0.36], [0.7, -0.05, -0.2, 0.25]];
+const UNDER = [[0, -0.3, -0.2, 0.15], [0.12, -0.38, -0.22, -0.34], [0.2, -0.3, -0.06, 0.42], [0.3, -0.22, 0.42, 0.52], [0.55, -0.25, 0.1, 0.35]];
+
+function shape(kind, t, d, sh){
+  const reach = DIM.upper + DIM.fore, T = MANDO.gadget;
+  P.pole.copy(DOWN); P.lean = 0; P.turn = 0; P.sink = 0;
+  if (kind === 'flame'){
+    // the arm thrust out down the stream, the body leaning in behind it; the roar trembles through the fist
+    const j = Math.sin(G.gt * 47) * 0.006 + Math.sin(G.gt * 31) * 0.005;
+    P.hand.copy(sh).addScaledVector(d, reach * 0.95); P.hand.y += j; P.hand.x += j * 0.6;
+    P.lean = 0.28; P.turn = 0.5; P.sink = 0.07;
+  } else if (kind === 'rocket'){
+    // braced: the arm locked out, then the launch kicks back through the elbow and the shoulder
+    const c = kick(t, T.rocket.at, 0.1);
+    P.hand.copy(sh).addScaledVector(d, reach * (0.97 - 0.34 * c)); P.hand.y += 0.13 * c;
+    P.lean = 0.16 - 0.36 * c; P.turn = 0.46 - 0.62 * c; P.sink = 0.07;
+  } else if (kind === 'birds'){
+    // the wrist comes up level before him, elbow out, and holds dead still; the flock lifts off it with a small bob
+    const c = kick(t, T.birds.at, 0.09);
+    P.hand.copy(sh).addScaledVector(d, reach * 0.68); P.hand.x += 0.1; P.hand.y += 0.03 - 0.07 * c;
+    P.pole.copy(OUT); P.lean = 0.05 - 0.07 * c; P.turn = 0.34;
+  } else if (kind === 'deto'){
+    path(OVER, t, P.hand); P.pole.copy(t < 0.2 ? BACK : DOWN);
+    P.turn = track([[0, 0], [0.12, -0.5], [0.27, 0.6], [0.45, 0.5], [0.7, 0]], t);
+    P.lean = track([[0, 0], [0.12, -0.16], [0.28, 0.3], [0.45, 0.22], [0.7, 0]], t); P.sink = 0.05;
+  } else if (kind === 'lob'){
+    path(UNDER, t, P.hand);
+    P.turn = track([[0, 0], [0.12, -0.4], [0.28, 0.45], [0.55, 0]], t);
+    P.lean = track([[0, 0.05], [0.12, 0.2], [0.3, 0], [0.55, 0]], t); P.sink = 0.09;
+  } else {
+    // the grapple: the wrist snaps out down the line; a foe is then hauled in hand to hip with the whole turn of the
+    // hips, a wall drags the arm (and him after it)
+    const at = player.grappleActive ? player.grappleActive.t : 1, pull = kind === 'yank' ? smooth01(clamp(at / 0.16, 0, 1)) : 0;
+    const out = smooth01(clamp(t / 0.07, 0, 1));
+    P.hand.copy(sh).addScaledVector(d, reach * (0.6 + 0.37 * out)); P.hand.y += 0.1 * (1 - out);
+    P.lean = 0.1 * out; P.turn = 0.45 * out;
+    if (pull > 0){
+      P.hand.lerp(_a.set(-0.34, -0.2, 0.02), pull); P.pole.lerp(BACK, pull).normalize();
+      P.lean = 0.1 - 0.24 * pull; P.turn = 0.45 - 1.05 * pull; P.sink = 0.1 * pull;
+    } else if (kind === 'reel') P.lean = 0.22 * out;
+  }
+}
+
+/* laid on after the guns are posed. aim: the world point under the reticle; free: false while another move owns the
+   arms (a blow, the slam, a hang), which drops the pose at once. Returns nothing; the lean goes through gadgetLean(). */
+let k = 0, kindNow = null, tNow = 0;
+export function poseGadget(dt, R, vis, aim, free){
+  const g = player.gadget;
+  if (g){
+    g.t += dt;
+    const over = g.t > (MANDO.gadget[g.kind] || MANDO.gadget.reel).time && !((g.kind === 'yank' || g.kind === 'reel') && player.grappleActive);
+    if (over || !free) player.gadget = null;
+  }
+  const kind = free ? active() : null;
+  if (kind){ kindNow = kind; tNow = player.gadget && kind !== 'flame' ? player.gadget.t : 0; } else tNow += dt;
+  k += ((kind ? 1 : 0) - k) * Math.min(1, dt * (kind ? (kind === 'birds' ? 20 : 32) : free ? 9 : 40));
+  if (k < 0.004){ k = 0; lean = 0; return; }
+  const A = R.armL, sh = A.sh.position;
+  aimFrom(R.chest, sh, aim, _aim);
+  if (_aim.z < 0.15){ _aim.z = 0.15; _aim.normalize(); }   // never a hand reaching behind his own back
+  shape(kindNow, tNow, _aim, sh);
+  lean = P.lean * k;
+  R.chest.rotation.y += (P.turn - R.chest.rotation.y) * Math.min(1, dt * 34) * k;
+  vis.position.y -= P.sink * k * Math.min(1, dt * 12);
+  _q.copy(A.sh.quaternion); const el = A.el.rotation.x, ely = A.el.rotation.y, elz = A.el.rotation.z;
+  solveArm(A, P.hand, P.pole);
+  _q2.copy(A.sh.quaternion); A.sh.quaternion.copy(_q).slerp(_q2, k);
+  A.el.rotation.set(el + (A.el.rotation.x - el) * k, ely * (1 - k), elz * (1 - k));
+  A.wr.quaternion.slerp(IDQ, k);
+}
+let lean = 0;
+export const gadgetLean = () => lean;

@@ -13,7 +13,7 @@
 export const DEFAULT_LOOK = {
   style: 'ink',
   jedi: {
-    parts: { legs: 'boots', waist: 'panels', torso: 'tunic', head: 'bald', robe: 'none', hair: 'bald', beard: 'none', arms: 'sleeves' },
+    parts: { legs: 'boots', waist: 'panels', torso: 'tunic', head: 'bald', robe: 'none', hair: 'bald', beard: 'none', arms: 'sleeves', marks: 'none' },
     palette: {
       robe: 0x3b2a1e, tunic: 0xd2c4a2, tabard: 0x6b4f37, leather: 0x23170f,
       skin: 0x5c3826, hair: 0x140e0a, eyes: 0x2a1a10, boot: 0x1a120c, trim: 0xb08a4a,

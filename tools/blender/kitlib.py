@@ -335,11 +335,12 @@ def pack(path):
     """the exported file made small: weights and paint as bytes instead of floats, nothing else touched"""
     import json, struct, numpy as np
     raw = open(path, 'rb').read(); n = struct.unpack('<I', raw[12:16])[0]; J = json.loads(raw[20:20 + n]); data = raw[28 + n:]; out = bytearray(); views = []
-    byte = {}
+    byte = {}; place = {}
     for m in J['meshes']:
         for p in m['primitives']:
             for k, i in p['attributes'].items():
                 if k in ('WEIGHTS_0', 'COLOR_0'): byte[i] = k
+                if k in ('POSITION', '_NRM'): place[i] = 8192 if k == 'POSITION' else 256
     kinds = {5120: np.int8, 5121: np.uint8, 5122: np.int16, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}; width = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4, 'MAT4': 16}
     for i, a in enumerate(J['accessors']):
         v = J['bufferViews'][a['bufferView']]; o = v.get('byteOffset', 0) + a.get('byteOffset', 0); t = kinds[a['componentType']]; w = width[a['type']]
@@ -349,6 +350,7 @@ def pack(path):
             if byte[i] == 'WEIGHTS_0': r = np.arange(len(q)); q[r, q.argmax(1)] += 255 - q.sum(1)      # (they still sum to one)
             else: q[np.abs(f - 0.5) < 0.004] = 128
             x = q.astype(np.uint8); a['componentType'] = 5121; a['normalized'] = True
+        if i in place: x = (np.round(x.astype(np.float64) * place[i]) / place[i]).astype(np.float32)      # (an eighth of a millimetre: finer digits only make the file harder to compress)
         b = x.tobytes(); view = {'buffer': 0, 'byteOffset': len(out), 'byteLength': len(b)}
         if 'target' in v: view['target'] = v['target']
         views.append(view); out += b + bytes(-len(b) % 4); a['bufferView'] = i; a.pop('byteOffset', None)

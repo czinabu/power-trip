@@ -345,7 +345,7 @@ function outerRobe(R, k, hooded){
    toward the hem */
 const pipe = a => Math.cos(a * 6 + 1.1 * Math.sin(a * 2));   // its folds round him: 1 a crest, -1 a valley
 function tunicSkirt(R, k, len, full = 1){
-  k.cloth('tunic', R.skirt, { W: 31, H: 6, paint: (u, v) => 0.9 + pipe(u * Math.PI * 1.02) * (0.12 + 0.24 * v) - 0.12 * (1 - v), thick: 0.016, slack: 0.34, pull: 0.012, capsules: k.bodyCapsules(),
+  k.cloth('tunic', R.skirt, { W: 31, H: 6, passes: 2, paint: (u, v) => 0.9 + pipe(u * Math.PI * 1.02) * (0.12 + 0.24 * v) - 0.12 * (1 - v), thick: 0.016, slack: 0.34, pull: 0.012, capsules: k.bodyCapsules(),
     rest: (u, v) => {
       const a = u * Math.PI * 1.02, fold = pipe(a) * 0.036 * full * Math.min(1, v * 1.6);
       const rx = 0.172 + 0.085 * full * v + fold, rz = 0.142 + 0.085 * full * v + fold;

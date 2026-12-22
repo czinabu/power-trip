@@ -8,6 +8,8 @@
 //   X  GUNSHIP STRAFE   (the final power) a gunship lays a line of blasts from him toward the crosshair
 // Tuning: data/trooper.js TROOPER (read through abil(), so mastery ranks apply). Every cast spends ability energy.
 
+import { primeFoe } from './setups.js';
+import { SETUPS } from '../../data/setups.js';
 import * as THREE from 'three';
 import { G, shared, enemies, player } from '../../state.js';
 import { scene } from '../../engine/renderer.js';
@@ -101,7 +103,7 @@ export function reconScan(){
   for (const e of enemies){
     if (e.dead || e.converted) continue;
     if (Math.hypot(e.group.position.x - pp.x, e.group.position.z - pp.z) > A.range) continue;
-    e.scanT = until; e.scanMul = A.mark; n++;
+    primeFoe(e, 'scan', until - G.gt); e.scanMul = A.mark; n++;
     if (!e.scanTag){
       const tag = new THREE.Mesh(new THREE.OctahedronGeometry(0.16, 0), new THREE.MeshBasicMaterial({ color: 0xff5a4a, toneMapped: false, depthTest: false, transparent: true }));
       tag.renderOrder = 998; scene.add(tag); e.scanTag = tag; scanTags.push(e);
@@ -166,7 +168,7 @@ function ionBurst(pos, A){
   for (const e of enemies){
     if (e.dead || e.converted) continue;
     if (distToBody(e, pos) > A.radius || e.state === 'spawn') continue;
-    breakShield(e);
+    breakShield(e); primeFoe(e, 'ion', SETUPS.setOff.ion.time);   // set up: the bash or an ordered shot sets the charge off (setups.js)
     damageEnemy(e, A.dmg * player.up.dmg * (player.up.ordnance || 1), null, 0);   // (no way to it: a shove would take a brute out of the stun)
     if (e.dead || e.hyper || e.state === 'lock' || e.state === 'grasped') continue;
     const mech = e.t.fly || e.t.model === 'b1' || e.t.model === 'magna';

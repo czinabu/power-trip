@@ -663,7 +663,7 @@ function shoot(a, e){
   const F = TROOPER.command.flank, fod = isFodder(e), tr = isTrooper() || (a.markTr && e === a.mark), fl = flankMul(a, e);
   fireBolt(muzzle, dir, a.role.boltSpeed, a.role.dmg * (SQUAD.dmg[diffKey()] || 1) * (fod ? 1 : tr ? (e.fin || e === shared.boss ? F.boss : F.share) : COMMAND.markEliteDmg) * (player.up.squadDmg || 1) * fl * (a.dmgMul || 1) * rally, true, true, a);
   bolts[bolts.length - 1].ally = a;
-  if (!fod && tr){ const b = bolts[bolts.length - 1]; b.keep = F.keep; b.guard = fl > 1 ? F.guard : 0; b.hold = e !== a.mark; }   // (the trooper's: the last of it is his; hold: SUPPRESS on it, enemies/bolts.js squadBoltTurned)
+  if (!fod && tr){ const b = bolts[bolts.length - 1]; b.keep = F.keep; b.guard = fl > 1 ? F.guard : 0; b.hold = e !== a.mark; b.marked = e === a.mark; }   // (the trooper's: the last of it is his; hold: SUPPRESS on it, enemies/bolts.js squadBoltTurned)
   bolts[bolts.length - 1].mark = fod ? null : e;   // an elite only takes the bolts meant for it (enemies/bolts.js)
   bolts[bolts.length - 1].mesh.material.color.setHex(isMando() ? 0xffa040 : 0x4aa8ff);
   burst(muzzle, a.t.eye, 2, 3, 1, 0.5);

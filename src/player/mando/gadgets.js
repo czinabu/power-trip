@@ -26,7 +26,7 @@ import { sweepHit, distToBody, chestPos, bodyRadius, bodyHeight } from '../../en
 import { tutEvent } from '../../game/tutor-bus.js';
 import { trainAbility } from '../../game/upgrades.js';
 import { gauntletPoint, palmPoints, castFrom } from '../../fx/palms.js';
-import { tagTarget, tagMul, isTagged, moveOf } from '../gun-moves.js';
+import { tagTarget, tagMul, isTagged, moveOf, armoured } from '../gun-moves.js';
 import { spendJetCharge } from './mobility.js';
 
 // BACTA STIM (G) — the Mando's mirror of Force Mend: a quick injector channel that restores the same big chunk of
@@ -88,7 +88,7 @@ function rocketExplode(pos, big, at){
   for (const e of enemies){
     if (e.dead || e.converted || e.state === 'spawn') continue;
     const d = distToBody(e, pos);   // the blast reaches the body, not just the feet
-    if (d < radius){ const kd = TMP.subVectors(e.group.position, pos).setY(0).normalize().clone(); damageEnemy(e, A.dmg * (1 - d/radius*0.4) * dmgMul * (at ? 1 : tagMul(e)), kd, A.knock); flinchEnemy(e, kd, big ? 0.9 : 0.6); if (!big && !at) tutEvent('rocketHit', e); }
+    if (d < radius){ const kd = TMP.subVectors(e.group.position, pos).setY(0).normalize().clone(); damageEnemy(e, A.dmg * (1 - d/radius*0.4) * dmgMul * (at ? (armoured(e) && at.role ? at.role.armour : 1) : tagMul(e)), kd, A.knock); flinchEnemy(e, kd, big ? 0.9 : 0.6); if (!big && !at) tutEvent('rocketHit', e); }
   }
   if (shared.boss && shared.boss.hp > 0 && shared.boss.group.position.distanceTo(pos) < radius + 1){
     damageBoss(A.dmg * dmgMul);

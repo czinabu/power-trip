@@ -1,6 +1,7 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // Blaster bolts (enemy and player) in flight.
 
+import { finishShot, setOff } from '../player/trooper/setups.js';
 import { domeStops } from '../player/trooper/abilities.js';
 import { teamDomeStops } from '../fx/team-dome.js';
 import * as THREE from 'three';
@@ -325,6 +326,7 @@ export function updateBolts(dt){
         } else if (b.ally){
           // a squadmate's bolt: plain damage, a small rock, nothing for the hero's streak or Focus (enemies/damage.js)
           damageEnemy(e, b.dmg, b.dir, 3, false, false, { ally: true, by: b.ally, keep: b.keep, pin: !!(b.ally && (b.ally.spec ? b.ally.spec.pins : b.ally.def && b.ally.def.pins)) }); kill = true;   // (pin: the ARC trooper's heavy)
+          if (b.marked) setOff(e, b.dir, b);   // SET OFF: the trooper's clones on the foe he put them on (player/trooper/setups.js)
           if (b.guard && !e.dead && isGuarding(e)) guardImpact(e, b.guard);   // a flanker wears its guard down (data/trooper.js flank)
           markHit(e.group, b.mesh.position, b.dir, 'scorch');   // the bolt leaves its scorch (enemies/scars.js)
           if (b.src && b.src.group && !e.dead){ e.avenge = b.src; e.avengeT = G.gt + SQUAD.avengeFor; e.allyCheck = 0; }   // the trooper it hit may turn on whoever shot it (allies/squad.js foeAllyTarget)
@@ -343,7 +345,7 @@ export function updateBolts(dt){
           if (b.playerShot) dmg = gunHitDmg(b, e, isHead, dmg) * creedHitMul(e);   // the gun's signature move (player/gun-moves.js: QUICKDRAW); NO QUARTER, NO PRISONERS (game/creed.js)
           damageEnemy(e, dmg, b.dir, 6, false, false, b.deflected || b.playerShot ? { deflected: !!b.deflected, shot: !!b.playerShot } : undefined); flinchEnemy(e, b.dir, b.flinch || 0.4); kill = true;   // (deflected, shot: what a raid boss's sunder bar reads, boss/roles.js)
           if (b.pierce > 0){ b.pierce--; (b.hitSet || (b.hitSet = new Set())).add(e); kill = false; }   // OVERCHARGE, PLANT, STEADY BREATH: on into the next body   // bolts make foes recoil (a heavy gun's, or a ricochet, harder)
-          if (b.playerShot && isTrooper()){ foeShotHit(e, b); flowShotHit(e, b.dir); }   // (BATTLE RHYTHM: a flank)
+          if (b.playerShot && isTrooper()){ foeShotHit(e, b); flowShotHit(e, b.dir); finishShot(e, b.dir); }   // (BATTLE RHYTHM: a flank)
           markHit(e.group, b.mesh.position, b.dir, 'scorch', { heavy: dmg >= 30 });   // a scorch where it struck; a helmet cracks (enemies/scars.js)
           if (!isHead) boltImpact(b.mesh.position, b.mesh.material.color.getHex(), b.dir);
           if (b.playerShot){ if (G.stats) G.stats.shotsHit++; hitMarker(e.dead ? 'kill' : (isHead ? 'head' : 'hit')); gunHitAfter(b, e, isHead); }

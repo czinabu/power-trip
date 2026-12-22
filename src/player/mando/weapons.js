@@ -41,6 +41,7 @@ import { coverHoldsFire, coverShotMul, heroSuppSpread } from '../trooper/cover.j
 import { addFlow, flowSpreadMul } from '../gunner-flow.js';
 import { stowHeat, drawHeat, ventBegins, snapVent, takeHotShot } from './gunheat.js';
 import { duelDefend, perfectStrike } from '../../enemies/duel.js';
+import { pointBlank, lastManCool } from '../trooper/setups.js';
 import { gunId, ventCharged, shotMove, gunBurstStart, gunDrawn, gunHeatMul, gunSwayMul, updateGunMoves, overchargeStart, overchargeTick, overchargeShot, coveringShake } from '../gun-moves.js';
 
 /* ============================================================
@@ -137,7 +138,7 @@ export function updateReload(dt){
   if (W && W.fire === 'twin'){ coolTwin(W, dt); return; }
   if (!W || W.melee){ player.heat = Math.max(0, player.heat - (W && W.cool || 0.6) * dt); player.overheat = false; return; }
   if (player.heatDelay <= 0 || player.overheat){           // overheated coils always bleed; otherwise wait out the delay
-    const rate = (player.overheat ? (W.overCool || 0.42) : (W.cool || 0.6)) * (player.up.heatCool || 1) * (player.up.coolMul || 1);   // (coolMul: the locker's power pack, the forged beskar: game/saber-bench.js)
+    const rate = (player.overheat ? (W.overCool || 0.42) : (W.cool || 0.6)) * (player.up.heatCool || 1) * (player.up.coolMul || 1) * lastManCool();   // (coolMul: the locker's power pack, the forged beskar: game/saber-bench.js)
     if (player.jamT > 0) player.jamT -= dt;   // (a missed active vent holds the coils hot a moment longer)
     else player.heat = Math.max(0, player.heat - rate * dt);
   }
@@ -162,7 +163,7 @@ export function pistolHot(side){ return side > 0 ? !!player.oR : !!player.oL; }
 function coolTwin(W, dt){
   syncTwin();
   if (player.jamT > 0){ player.jamT -= dt; pushTwin(); return; }   // a missed active vent holds both hot a moment longer
-  const mul = (player.up.heatCool || 1) * (player.up.coolMul || 1);
+  const mul = (player.up.heatCool || 1) * (player.up.coolMul || 1) * lastManCool();
   for (const k of ['R', 'L']){
     const over = player['o' + k];
     if (player.heatDelay > 0 && !over) continue;
@@ -296,6 +297,7 @@ export function fireTrigger(){
     else spearStab(W);                                                              // hip → electric spear stab
     return;
   }
+  if (pointBlank()) return;   // the bash's follow-up, hot gun or not (trooper/setups.js)
   if (player.overheat){ if ((player.dryT || 0) <= 0){ player.dryT = 0.25; sfx(120, 0.04, 'square', 0.04, 80); } return; }   // dry-fire CLICK while overheated
   if (W.fire === 'twin'){ fireTwin(W); return; }   // the trooper's twin DC-17s: each click, the other pistol
   if (W.fire === 'launcher'){   // the trooper's AT launcher (the Commando's): one heavy rocket a pull

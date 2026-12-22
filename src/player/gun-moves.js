@@ -116,6 +116,7 @@ export function shotMove(W, braced){
   const id = gunId(), M = id && moveOf(id);
   if (!M) return OUT;
   const tag = OUT.tag = { gun: id };
+  if (W.role){ tag.role = W.role; tag.fear = W.role.fear || 1; }
   if (id === 'single' && isMando() && G.gt < (player.quickT || 0)){   // QUICKDRAW
     player.quickT = 0; tag.quick = true;
   } else if (id === 'dual' && isMando() && kataNow(M)){                 // GUN KATA
@@ -135,7 +136,7 @@ export function shotMove(W, braced){
     player.coverAt = G.gt;
   }
   const ch = ventCharged(id);
-  if (ch){ OUT.dmg *= ch.dmg; tag.fear = ch.fear || 1; if (ch.pierce) tag.pierce = (tag.pierce || 0) + ch.pierce; }
+  if (ch){ OUT.dmg *= ch.dmg; tag.fear = (tag.fear || 1) * (ch.fear || 1); if (ch.pierce) tag.pierce = (tag.pierce || 0) + ch.pierce; }
   if ((id === 'carbine' || id === 'burst') && player.burstRec) tag.burst = player.burstRec.id;   // TAG BURST / TRIPLE TAP
   return OUT;
 }
@@ -160,9 +161,23 @@ function coveringNow(M){
 }
 
 /* ---------------- what a bolt struck ---------------- */
+// WHAT THE GUN IS FOR (data/trooper.js `role`): the change to a hit on `e` that flew from `from`
+export const armoured = (e) => !!(e && e.t && (e.t.heavy || e.t.shield));
+function gunRole(R, e, from, isHead){
+  let k = 1;
+  if (R.armour && armoured(e)) k *= R.armour;
+  if (from){
+    const d = from.distanceTo(e.group.position);
+    if (R.mid && d >= R.mid[0] && d <= R.mid[1]) k *= R.mid[2];
+    if (R.near && d <= R.near[0]) k *= R.near[1];
+    if (R.farHead && isHead && d >= R.farHead[0]) k *= R.farHead[1];
+  }
+  return k;
+}
 // before the damage: the move's change to it. `dmg` already has the headshot multiplier when it's a head.
 export function gunHitDmg(b, e, isHead, dmg){
   if (!b.gun) return dmg;
+  if (b.role) dmg *= gunRole(b.role, e, b.origin, isHead);
   if (isMando()) dmg = hauledBlow(e, dmg);   // a foe the grapple just hauled in (mando/gadgets.js)
   const M = moveOf(b.gun);
   if (b.quick){

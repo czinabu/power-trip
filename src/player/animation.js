@@ -27,6 +27,7 @@ import { saberIsDual } from './model/weapons.js';
 import { DARK_DUR } from './mando/darksaber.js';
 import { FORM_OF, FOOTWORK, FOOTWORK_GRIP, SWING_STYLE } from '../data/poses.js';
 import { isDual, offGrip } from '../data/forms.js';
+import { pointBlankDrive, stockJab } from './trooper/setups.js';
 import { pistolPose, riflePose, rifleLowered, rifleRest, restGun, sprintArms } from './anim/guns.js';
 import { MIRROR, DIM } from './model/rig.js';
 import { solveArm } from './anim/ik.js';
@@ -959,6 +960,9 @@ function animateMandoPose(dt, dr, vis, R, pp, f, r){
                  : k < pk ? -0.3 + 1.3 * (1 - (1 - (k - c) / (pk - c)) ** 3)
                  : k < 0.65 ? 1 : 1 - smooth01((k - 0.65) / 0.35);
     riflePose(dt, R, player, mandoAimPoint(), thrust);
+  } else if (twoH && isTrooper() && (player.pbMove > 0 || stockJab(player) !== 0)){
+    // THE RIFLE BASH and its POINT-BLANK follow-up (trooper/setups.js): the gun chambered back, then driven into the foe
+    riflePose(dt, R, player, mandoAimPoint(), player.pbMove > 0 ? pointBlankDrive() : stockJab(player));
   } else if (twoH && player.flip && player.flip.kind === 'roll' && player.flip.t < player.flip.dur * 0.7){
     rifleLowered();
     rifleRest(dt, R, player, true);   // THE COMBAT ROLL: the long gun hugged across the chest, up on the target as he rises (anim/agility.js rollBody)
@@ -1111,7 +1115,7 @@ function animateMandoPose(dt, dr, vis, R, pp, f, r){
   const mLean = mT > 0 ? ML.lean * smooth01((ML.time - mT) / ML.in) * smooth01(mT / (ML.time * 0.45)) : 0;
   // the slam: arched back through the wind-up, hunched over the fist on the way down and in the landing
   const sLean = player.slamming ? (player.slamWind > 0 ? -0.3 : 0.3) : player.slamLandT > 0 ? 0.5 * smooth01(player.slamLandT / 0.2) : 0;
-  if (!(player.meleeT > 0)) R.torso.rotation.x = dr(R.torso.rotation.x, (player.weapon === 'fists' && player.grounded ? 0.1 : 0) + mLean + sLean + gadgetLean() + (isTrooper() ? TROOPER.sprint.hunch * (player._sprK || 0) : 0), mLean > 0 || sLean || gadgetLean() ? 18 : 12);   // settle a knee/charge/dive hunch (the fighting stance keeps the chin down)
+  if (!(player.meleeT > 0)) R.torso.rotation.x = dr(R.torso.rotation.x, (player.weapon === 'fists' && player.grounded ? 0.1 : 0) + mLean + sLean + gadgetLean() + 0.22 * Math.max(0, pointBlankDrive()) + (isTrooper() ? TROOPER.sprint.hunch * (player._sprK || 0) : 0), mLean > 0 || sLean || gadgetLean() ? 18 : 12);   // settle a knee/charge/dive hunch (the fighting stance keeps the chin down)
   if (w !== 'darksaber') R.torso.rotation.z = dr(R.torso.rotation.z, 0, 12);   // no gun pose leans the chest to a side, so nothing left there by another move stays
   if (mLean > 0.01) headToReticle(R, mandoAimPoint(), dt, 16);
   wristBlade(dt, R, player.meleeT > 0 && BLADE_OUT[player.meleeKind]);

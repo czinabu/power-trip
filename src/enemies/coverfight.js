@@ -49,6 +49,8 @@ function fear(e){
   e.fearAt = G.gt;
   return e.fear || 0;
 }
+// how frightened it is right now, 0..1 (the ring at its feet: player/trooper/setups.js)
+export const fearOf = (e) => e.fearAt == null ? 0 : Math.max(0, (e.fear || 0) - SF.decay * (G.gt - e.fearAt));
 function frighten(e, amt){
   if (e.dead || e.converted || e.fin || e.champion || e.ff) return;   // (a boss or a duellist doesn't scare)
   const f = fear(e) + amt * (e.t.heavy ? 0.5 : 1) * (e.elite ? 0.6 : 1);
@@ -74,6 +76,7 @@ export function squadPin(e){
   if (e.fin || e.champion) return false;   // (a boss or a named duellist isn't held by it)
   e.suppT = Math.max(e.suppT || 0, G.gt + S.pin);
   if (e.dp && e.dp.deflect) e.supHold = G.gt + S.pin;
+  if (hooks.setup && !(e.pinTold > G.gt + 0.8)){ e.pinTold = e.suppT; hooks.setup({ k: 'pin', n: e.nid, s: S.pin }); }   // co-op: a guest trooper sees it pinned too, and can finish it (player/trooper/setups.js)
   return !was;
 }
 // a bolt of his in flight: the foes it tears past (once each)

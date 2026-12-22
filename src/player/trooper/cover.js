@@ -13,6 +13,7 @@
 // A face is only ever walked where the body fits: another crate jutting across it stops the shuffle (no sticking and
 // popping through it), and one that carries the face on past its end (crates in a row) takes the shuffle straight across.
 
+import { lastManShake } from './setups.js';
 import { G, player, solids, isTrooper } from '../../state.js';
 import { TROOPER } from '../../data/trooper.js';
 import { CFG } from '../../data/config.js';
@@ -412,7 +413,7 @@ export function suppressHero(amt){
   player.suppAt = G.gt;
 }
 const suppK = () => clamp(((player.supp || 0) - SH.from) / (1 - SH.from), 0, 1);
-export const heroSuppSpread = () => isTrooper() ? 1 + suppK() * SH.spread * flowSuppMul() : 1;   // (BATTLE RHYTHM steadies it: player/gunner-flow.js)
+export const heroSuppSpread = () => isTrooper() ? 1 + suppK() * SH.spread * flowSuppMul() * lastManShake() : 1;   // (BATTLE RHYTHM steadies it: player/gunner-flow.js)
 export const heroSuppSlow = () => isTrooper() ? 1 - suppK() * (1 - SH.slow) : 1;
 let vig = null;
 export function updateHeroSupp(dt){

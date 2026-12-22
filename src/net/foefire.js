@@ -7,6 +7,7 @@
 //   blast        a bomb, slam or grenade going off: the guest checks its own hero against it
 //   tell / gren  the warning rings and the thrown grenade's landing mark, so the guest can see what is coming
 
+import { primeFoe, setOffFx } from '../player/trooper/setups.js';
 import { dangerZone, flushFoes, breakShield } from '../enemies/danger.js';
 import { G, shared, player, bolts, enemies } from '../state.js';
 import { V3 } from '../utils.js';
@@ -225,6 +226,17 @@ on('dng', (m) => {
   if (!asHost()) return;
   if (m.k === 's'){ breakShield(enemies.find(o => o.nid === m.n), true); return; }
   if (m.k === 'z') dangerZone(m.x, m.z, m.r, m.s, true); else flushFoes(m.x, m.z, m.r, m.s, m.hx, m.hz, true);
+});
+
+// the ARC trooper's setups (player/trooper/setups.js). A guest's scan or ion on the host's foe goes to the host, whose
+// clones set it off; the host's squad pinning a foe goes to the guests; what goes off is drawn on the other screens
+hooks.setup = (d) => { if (d.n != null && (asGuest() ? d.k !== 'pin' : asHost() && (d.k === 'pin' || d.k === 'fx'))) send({ t: 'stp', ...d, s: r2(d.s || 0) }); };
+on('stp', (m) => {
+  const e = enemies.find(o => o.nid === m.n);
+  if (!e || e.dead || !e.group) return;
+  if (m.k === 'fx') setOffFx(e, m.w);
+  else if (m.k === 'pin'){ if (asGuest()) e.suppT = Math.max(e.suppT || 0, G.gt + m.s); }
+  else if (asHost() && (m.k === 'ion' || m.k === 'scan')) primeFoe(e, m.k, m.s, true);
 });
 
 /* ---------------- the marksman's laser sight and the lancer's lunge line (sent at the pose rate per foe) ---------------- */

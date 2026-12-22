@@ -158,6 +158,38 @@ const checks = await page.evaluate(() => {
   GAME.damageEnemy(trap, 1e9);
   arm(); const far = mark(6.4), before = far.hp; __step(1); const waits = far.hp === before; tap('f'); __step(4);
   ok('it waits for a foe further off, and F again blows it', waits && far.hp < before, { waits, hp: far.hp });
+  GAME.damageEnemy(far, 1e9);
+
+  // SETUPS (player/trooper/setups.js): a pinned foe is finished from behind, a scanned or ionised one is set off, the bash
+  // stops a brute and opens a point-blank shot, and the last man standing gets his second wind
+  const click = () => { for (const t of ['mousedown', 'mouseup']) document.dispatchEvent(new MouseEvent(t, { button: 0, bubbles: true })); };
+  const foe = (type, z, turned, dx = 0) => {   // a foe `z` m ahead of him, its back to him if `turned`
+    GAME.spawnEnemy(type, p.group.position.clone().set(dx, 0, Z + z)); const e = enemies[enemies.length - 1];
+    e.hp = e.maxHp = 1000; e.state = 'recover'; e.st = 9; e.group.position.set(dx, 0, Z + z); e.group.rotation.y = turned ? 0 : Math.PI; return e;
+  };
+  const clear = () => { for (const e of enemies) if (!e.dead) GAME.damageEnemy(e, 1e9); __step(20); at(0, Z); p.heat = 0; p.overheat = false; p.fireCd = 0; p.bashCd = 0; };
+  const hold = (e, x, z, ry) => { e.group.position.set(x, 0, z); e.group.rotation.y = ry; };
+  const shoot = (turned) => {
+    clear(); const e = foe('grunt', 9, turned); let ex = 0; __step(2);
+    for (let i = 0; i < 30; i++){ hold(e, ex, Z + 9, turned ? 0 : Math.PI); const c = GAME.camera, d = c.getWorldDirection(c.position.clone()); G.pitch += (Math.asin(d.y) - Math.atan2(1.2 - c.position.y, Z + 9 - c.position.z)) * 0.5; ex = c.position.x + d.x / d.z * (Z + 9 - c.position.z); __step(1); }   // (stood on the crosshair's line)
+    e.suppT = G.gt + 3; e.finishT = -99; click();
+    for (let i = 0; i < 40; i++){ hold(e, ex, Z + 9, turned ? 0 : Math.PI); __step(1); }
+    return { hp: Math.round(e.hp), finishT: e.finishT, openUntil: e.openUntil };
+  };
+  const rear = shoot(true), front = shoot(false);
+  ok('a pinned foe shot in the back takes a finishing hit, and one shot in the front does not', rear.finishT > 0 && rear.openUntil > 0 && !(front.finishT > 0) && front.hp < 1000, { rear, front });
+  clear(); const sc = foe('grunt', 1.8); sc.scanT = G.gt + 5; sc.scanMul = 1; sc.scanAt = -99; tap('e'); __step(2);
+  ok('the bash sets off a scanned foe', sc.setOffT > 0 && !(sc.scanT > G.gt) && sc.hp < 1000 - 100, { hp: Math.round(sc.hp) });
+  clear(); const io = foe('grunt', 1.8), by = foe('grunt', 4.5, false, 1); io.ionT = G.gt + 5; io.ionAt = -99; tap('e'); __step(2);
+  ok('an ionised one jumps to the foe beside it', io.setOffT > 0 && by.hp < 1000, { beside: Math.round(by.hp) });
+  clear(); const br = foe('brute', 2.2); br.state = 'windup'; br.st = br.wu = 0.8; tap('e'); __step(1);
+  ok('the bash breaks off a brute\'s swing', br.state === 'stagger', { state: br.state });
+  __step(4); const was = br.hp; click(); let drive = p.pbMove > 0; for (let i = 0; i < 20; i++){ br.group.position.set(0, 0, Z + 2.2); __step(1); }
+  ok('and the trigger is a point-blank shot', drive && was - br.hp > 60, { dealt: Math.round(was - br.hp) });
+  clear(); const wit = foe('grunt', 14); p.lastManAt = -99; p.lastManT = 0; if (!squad.allies.length) squad.spawnSquad(2); __step(10);
+  const before2 = p.lastManT > G.gt; for (const a of squad.allies) squad.hurtAlly(a, 1e9); __step(4);
+  ok('the last clone down is his second wind', !before2 && p.lastManT > G.gt, { left: +((p.lastManT || 0) - G.gt).toFixed(1), down: squad.allies.map(a => a.state) });
+  GAME.damageEnemy(wit, 1e9);
   return out;
 });
 for (const c of checks) console.log((c.pass ? 'ok    ' : 'FAIL  ') + c.name + '  ' + JSON.stringify(c.got));

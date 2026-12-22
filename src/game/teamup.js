@@ -708,7 +708,7 @@ export function resetTeamups(){
 }
 on('closed', () => { T.heard.clear(); T.offers.clear(); T.offer = null; });
 
-/* ---------------- THE PROMPT (under the crosshair) ---------------- */
+/* ---------------- THE PROMPT (at the foot of the screen) ---------------- */
 function prompt(p){
   const key = p ? p.kind + p.k + p.name + (p.kind === 'cd' ? Math.ceil(T.cdUntil - G.gt) : '') : '';
   if (key === T.shown && !(p && pad.active !== T.padShown)) return;

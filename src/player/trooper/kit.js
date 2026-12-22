@@ -31,6 +31,7 @@ import { resetCommand } from './command.js';
 import { coverKey, coverTrigger, settleIntoCover, coverAhead, slideIntoCover, updateHeroSupp, resetCover, inCover } from './cover.js';
 import { trooperShiftDown, rolling } from './roll.js';
 import { resetBound } from './bound.js';
+import { setOff, bashLanded, updateSetups, resetSetups } from './setups.js';
 
 /* ---------- INPUT (engine/input.js hands the trooper's presses here) ---------- */
 // LMB: the rifle's burst (or its module: held for the auto barrel), or the next pistol. RMB: aim (the steady stance): a
@@ -130,9 +131,10 @@ export function updateTrooperKit(dt){
   updateTrooperPowers(dt);
   updateRhythmLamps();   // BATTLE RHYTHM's steps, on his pack
   updateCalls(dt);
+  updateSetups(dt);   // the fear rings, the finishing hit's clones, the point-blank shot, the last man standing (setups.js)
 }
 export const fragMax = () => TROOPER.frag.charges + (player.up.fragExtra || 0);   // FRAG POUCH (data/trooper-progression.js) adds one
-export function resetTrooperKit(){ if (!rifleMods().includes(player.rifleMod)){ player.rifleMod = 'burst'; syncWeaponMesh(); } player.fragCharges = fragMax(); player.fragT = 0; player.bashCd = 0; resetCover(); resetBound(); player.toCover = null; resetTrooperPowers(); resetCalls(); resetCommand(); }
+export function resetTrooperKit(){ if (!rifleMods().includes(player.rifleMod)){ player.rifleMod = 'burst'; syncWeaponMesh(); } player.fragCharges = fragMax(); player.fragT = 0; player.bashCd = 0; resetCover(); resetBound(); resetSetups(); player.toCover = null; resetTrooperPowers(); resetCalls(); resetCommand(); }
 function fragTarget(F, from){
   const aim = mandoAimPoint(), ray = mandoAimRay();
   const o = ray.origin, d = ray.direction;
@@ -167,22 +169,26 @@ export function rifleBash(){
   player.bashCd = A.cd; player.aiming = 0.4; player.recoil = 0.6; player.recoilKick = 0.6;
   const f = fwd(), pp = playerPos(), cosLim = Math.cos(A.arc);
   player.vel.addScaledVector(f, 5);
-  let hit = 0;
+  let hit = 0, near = null, nk = null, nd = 0;
   for (const e of enemies){
     if (e.dead || e.converted || e.state === 'spawn') continue;
     TMP.subVectors(e.group.position, pp);
     if (Math.abs(TMP.y) > 2.2) continue;
     TMP.y = 0;
-    if (TMP.length() - bodyRadius(e) > A.range) continue;
+    const td = TMP.length();
+    if (td - bodyRadius(e) > A.range) continue;
     const kd = TMP.lengthSq() < 0.001 ? f.clone() : TMP.clone().normalize();
     if (TMP.lengthSq() > 0.001 && kd.dot(f) < cosLim) continue;
     if (isGuarding(e)) guardImpact(e, DUEL.posture.kick);   // like a kick: the answer to a guard
+    setOff(e, kd);   // a foe under ion, a scan or pinned goes off (setups.js)
     damageEnemy(e, A.dmg * player.up.dmg, kd, A.knock); flinchEnemy(e, kd, 0.6);
     if (!e.dead && !e.t.heavy){ e.state = 'stagger'; e.st = A.stun; }
+    if (!e.dead && (!near || td < nd)){ near = e; nk = kd; nd = td; }
     hit++;
   }
   if (shared.boss && shared.boss.hp > 0 && shared.boss.group.position.distanceTo(pp) < A.range + 1.2) damageBoss(A.dmg * 0.5);
   const ip = V3(pp.x + f.x * 1.2, pp.y + 1.3, pp.z + f.z * 1.2);
+  if (near) bashLanded(near, nk);   // a brute breaks off, and the trigger is a point-blank shot into the nearest one
   if (hit){
     tutEvent('kick');
     G.hitstop = Math.max(G.hitstop, 0.05); G.shake = Math.max(G.shake, 0.3);

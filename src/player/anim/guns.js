@@ -4,7 +4,7 @@
 // Same chest-space IK as the saber (anim/ik.js); visual only, bolts still leave from muzzleOrigin() in weapons.js.
 
 import * as THREE from 'three';
-import { solveArm, holdAim, gripAt, pointInChest } from './ik.js';
+import { solveArm, holdAim, gripAt, pointInChest, trueAim, WRIST_LIMITS, WRIST_RATE } from './ik.js';
 import { fistAt } from '../model/weapons.js';
 import { DIM } from '../model/rig.js';
 
@@ -58,7 +58,8 @@ function pistolArm(R, arm, gun, aimDir, k, recoil, pole, rest = null){
   _d.y += recoil * 0.5; _d.normalize();          // muzzle flip
   _u.copy(rest ? _u.copy(rest.up).lerp(Y, k).normalize() : Y);
   // the gun's grip in the fist, the wrist pointing it (anim/ik.js holdAim): the hand points the gun, not the gun alone
-  gripAt(R, arm, hip, pole, gun.position, () => holdAim(R.chest, arm.wr, gun, Z, _d, gun.userData.restQ || gun.quaternion, Y, _u));
+  gripAt(R, arm, hip, pole, gun.position, () => holdAim(R.chest, arm.wr, gun, Z, _d, gun.userData.restQ || gun.quaternion, Y, _u, WRIST_LIMITS, undefined, rest ? WRIST_RATE : 0));   // (the trooper's carry has the pistol's top turned toward him: coming down from a shot over the shoulder the hand has to roll half round, and without a rate it did in one frame, the pistol pointing backwards)
+  if (rest) trueAim(R.chest, arm.wr, gun, Z, _d);
 }
 
 /* THE MANDO AT EASE on the hero select's stand: the blaster hangs in the gun hand beside the thigh, muzzle down and a

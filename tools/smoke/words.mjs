@@ -4,7 +4,7 @@
 //   · one word is up at a time: a higher rank takes the floor at once, the same rank once the first has been read,
 //     a lower one waits its turn, a MINOR one is dropped; damage numbers go through untouched;
 //   · a ROUTINE word is shown CALL.teach times, then left to the blade (and still shown in training);
-//   · the ranking only quiets the Jedi: for a gunner a ROUTINE word still shows;
+//   · the ranking holds for a gunner too: his ROUTINE words are named twice, then left to the sparks and sounds;
 //   · DUEL CUES on MINIMAL (the default) leaves routine blade work unsaid, and still says what ends a duel.
 // Fails on any page or console error.   npm run build && npm run smoke:words
 
@@ -121,11 +121,11 @@ try {
   check(kept.every(s => s === 'POLE VAULT'), 'in training a move is named every time');
   await tr.close();
 
-  /* ---- a gunner is not quieted ---- */
+  /* ---- a gunner's routine words go quiet too ---- */
   const mando = await boot('mando', false);
   const m = [];
-  for (let i = 0; i < 4; i++){ m.push(await mando.evaluate(() => say('BOWLED'))); await wait(mando, C.word + 0.1); }
-  check(m.every(s => s === 'BOWLED'), 'the Mandalorian\'s BOWLED still shows every time');
+  for (let i = 0; i < 4; i++){ m.push(await mando.evaluate(() => say('READY'))); await wait(mando, C.word + 0.1); }
+  check(m.slice(0, 2).every(s => s === 'READY') && m.slice(2).every(s => s === ''), 'the Mandalorian\'s READY is said twice, then left to its sound (' + m.map(s => s || '·').join(' ') + ')');
   check(await mando.evaluate(() => say('ROCKET')) === 'ROCKET' && await mando.evaluate(() => say('HEADSHOT')) === 'ROCKET', 'but his words are one at a time too');
   await mando.close();
 } catch(e){ check(false, e.message); }

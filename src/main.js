@@ -60,6 +60,9 @@ import { updateVFX } from './fx/vfx.js';
 import './player/movement.js';
 import './world/collision.js';
 import { updateRockets, updateBirds, updateDetos, updateGrapple } from './player/mando/gadgets.js';
+import { detos } from './state.js';
+import { updatePairings } from './player/mando/pairings.js';
+import { updateBurning } from './enemies/burning.js';
 import { mandoWeapon, spawnBlasterBolt, hitMarker } from './player/mando/weapons.js';
 import './player/mando/darksaber.js';
 import { hurtPlayer } from './player/damage.js';
@@ -184,6 +187,7 @@ import { dropLink as coopDrop, net as coopNet } from './net/session.js';
 import { hooks as coopHooks, coopRun } from './net/run.js';
 import { continueOnLaunch } from './ui/saves-ui.js';
 import './ui/exit-game.js';   // EXIT GAME on the title and pause screens, in the desktop app only
+import './ui/menubar.js';   // the bar that ties the home screen's tabs and every menu page together
 import './ui/files-ui.js';   // the title screen's save file line and the files panel   // NEW GAME / SAVE GAME / LOAD GAME and the save-slot panel
 
 setHero(G.hero);   // initialise control text + crosshair for the default hero
@@ -245,7 +249,8 @@ function tick(ts){
     updateHazardZones(dt);
     updateSaberThrow(dt);
     updateRockets(dt);
-    updateBirds(dt); updateDetos(dt); updateGrapple(dt);
+    updateBirds(dt); updateDetos(dt); updateGrapple(dt); updatePairings();
+    updateBurning(wdt);
     if (G.streakT > 0){
       G.streakT -= dt;
       if (G.streakT <= 0){ G.streak = 0; document.getElementById('streak').style.opacity = '0'; }
@@ -307,7 +312,7 @@ tick();
 window.GAME = { restyle: refreshWorn, run: RUN_STATE, PROFILE, MEDALS, MEDAL_DATA, arcadeId: () => randomArcadeId(), missionById: defById,
   remixes: { weekly: weeklyRemixId, idFor: remixIdFor, pool: () => REMIX_POOL().map(m => m.id) }, TWIST_DECK, infiltrate: { info: infiltrateInfo, INFIL },
   missionDefs: () => ({ ...MISSION_LIST, ...Object.fromEntries(SIDE_ALL.map(q => [SIDE_PFX + q.slug, defById(SIDE_PFX + q.slug)])) }),
-  NGPLUS, ALIGNMENT, shared, coopRun, coopHooks, partnerShown, partnerInfo, partnerMate, teamup: { info: teamupInfo, press: teamupPress, reset: resetTeamups, TEAMUP, TEAMUPS }, CFG, ENEMY_TYPES, LEVELS, BOSS_CFG, BOSS_MANDO, STANCES, SKILLS, MANDO, MANDO_WEAPONS, G, enemies, player, pillars, solids, rockets, bolts,
+  NGPLUS, ALIGNMENT, shared, coopRun, coopHooks, partnerShown, partnerInfo, partnerMate, teamup: { info: teamupInfo, press: teamupPress, reset: resetTeamups, TEAMUP, TEAMUPS }, CFG, ENEMY_TYPES, LEVELS, BOSS_CFG, BOSS_MANDO, STANCES, SKILLS, MANDO, MANDO_WEAPONS, G, enemies, player, pillars, solids, rockets, detos, bolts,
   startLevel, startWave, spawnEnemy, startTutorial, startMission, skipObjective, startSandbox, sandboxSpawn, sandboxClear, setSandboxKit, sandboxKitAll, missionState, twistState, skipStep, trainingProgress, lessonList, openLessonBoard, spawnBoss, queueSpawn, checkUnlocks, switchStance, setHero,
   openSkillTree, damageEnemy, damageBoss, updateHud, nextStoreGoal, enemyHpScale, eliteChance, ELITES, cycleQuality, forceBarrier, forceMend, updatePlayer, updateEnemies, updateBolts, fireBolt, endRun, updateFlow, startEndless, startEndlessWave, genEndlessWave, MUTATORS, ENDLESS_POWERS, buyPower, keys, camera, SEE, charFadeState, CHAR_SEE,
   tryAttack, castGesture, saberThrow, forcePush, forceSlam, forceRepulse, stance, applySwingDamage, spawnChampion, startWave, bomberExplode, MUSIC, audioInit,

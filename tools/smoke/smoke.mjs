@@ -217,7 +217,7 @@ for (const [hero, mode, mission] of [['jedi', 'campaign'], ['mando', 'campaign']
   try {
     await page.goto(page_url);
     await page.waitForFunction(() => window.GAME && window.GAME.G, null, { timeout: 30000 });
-    await page.click('#grp-story');   // a real click (the title screen's first step): fullscreen needs a user gesture
+    await page.click('#menubar [data-tab=system]');   // a real click (the home screen's SYSTEM tab): fullscreen needs a user gesture
     const on = await page.waitForFunction(() => !!document.fullscreenElement, null, { timeout: 3000 }).then(() => true, () => false);
     if (!on) problems.push('the first click did not go fullscreen');
     await page.click('#settoggle');

@@ -44,12 +44,13 @@ const THEMES = {
     halo: '#fff0c2', ink: '#1c0608', far: '#4b1212', glow: 0xff8a3a, rim: 0xff5a2a, key: 0xfff0dc,
     stars: false, planet: { c: '#ffe2b0', shade: '#a33a1c', ring: false }, skyline: 'mesas', suns: 2,
   },
-  // the clone trooper: a stormy dusk over a city of spires, in the legion's blue. TROOPER until his promotion to ARC
+  // the clone trooper: a storm over a city of spires, sea grey with a cold light behind it, so the armour's paint is the
+  // colour on screen and it never reads as the Jedi's blue night. TROOPER until his promotion to ARC
   trooper: {
     get word(){ return heroName('trooper'); },
-    sky: ['#05101c', '#123a5c', '#2f7fd6', '#c8e6ff'],
-    halo: '#e8f4ff', ink: '#040a12', far: '#0e2236', glow: 0x4aa8ff, rim: 0x2f7fd6, key: 0xf2f6ff,
-    stars: true, planet: { c: '#cfe0f0', shade: '#2a4a6a', ring: false }, skyline: 'spires', suns: 0,
+    sky: ['#0b1114', '#26363b', '#5f7f86', '#dcebe8'],
+    halo: '#f1faf6', ink: '#070b0d', far: '#1b292d', glow: 0x9fd4d2, rim: 0x5fa0b0, key: 0xf2f6ff,
+    stars: true, planet: { c: '#d3dfdc', shade: '#3c5157', ring: false }, skyline: 'spires', suns: 0,
   },
 };
 

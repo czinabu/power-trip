@@ -1,0 +1,106 @@
+// POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
+// MENUS SMOKE — boots the BUILT game on the home screen and walks the menu bar (ui/menubar.js) as each hero: every mode in
+// the open, the four tabs and every page with Q / E, Esc back to PLAY one step at a time, 1 2 3 for the hero, the arrows
+// and Enter with the ring; then the same bar over the pause screen; then all of it again on a stand-in controller.
+//   npm run build && npm run smoke:menus            (SHOTS=<dir> also saves screenshots; HEROES=jedi,mando,trooper)
+
+import { chromium } from 'playwright';
+import { fileURLToPath, pathToFileURL } from 'url';
+import path from 'path';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const url = pathToFileURL(path.join(root, 'dist/index.html')).href, SHOTS = process.env.SHOTS;
+const launch = () => chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
+const BENCH = { jedi: 'SABER', mando: 'FORGE', trooper: 'LOCKER' }, MAST = { jedi: 'MASTERY', mando: 'ARMORY', trooper: 'ARMORY' };
+let failed = false;
+
+async function run(hero){
+  const browser = await launch();
+  const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  const problems = [], check = (ok, what) => { if (!ok) problems.push(what); };
+  page.on('pageerror', e => problems.push('page error: ' + e.message));
+  await page.addInitScript((h) => {
+    localStorage.setItem('jpt_quality', 'low'); localStorage.setItem('sw_fullscreen', '0'); localStorage.setItem('sw_asktrain', '1'); localStorage.setItem('sw_hero', h);
+    for (const x of ['jedi', 'mando', 'trooper']) localStorage.setItem('sw_camp_' + x, '1');
+    const gp = { id: 'stand-in', index: 0, connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
+    window.__pad = gp; navigator.getGamepads = () => window.__padOn ? [gp] : [];
+  }, hero);
+  const wait = (ms = 160) => page.waitForTimeout(ms);
+  const key = async (k) => { await page.keyboard.press(k); await wait(); };
+  const at = () => page.evaluate(() => {
+    const bar = document.getElementById('menubar'), vis = getComputedStyle(bar).display !== 'none';
+    const row = bar.classList.contains('pages') ? '#mbpages' : '#mbtabs', on = document.querySelector(row + ' .on');
+    return !vis ? 'no bar' : (bar.classList.contains('pages') ? 'page ' : 'tab ') + (on ? on.textContent.trim() : '?');
+  });
+  const is = async (want, what) => { const now = await at(); check(now === want, `${what}: ${now}, not ${want}`); };
+  const heroNow = () => page.evaluate(() => GAME.G.hero);
+  const padPress = async (i) => { await page.evaluate((i) => { __pad.buttons[i] = { pressed: true, value: 1 }; }, i); await wait(140); await page.evaluate((i) => { __pad.buttons[i] = { pressed: false, value: 0 }; }, i); await wait(180); };
+  const ring = () => page.evaluate(() => { const e = document.querySelector('.padfocus'); return e ? e.id || e.dataset.page || e.dataset.tab || e.className : null; });
+  try {
+    await page.goto(url);
+    await page.waitForFunction(() => window.GAME && document.body.classList.contains('booted') && document.body.classList.contains('in-menu'), null, { timeout: 60000, polling: 200 });
+    await page.evaluate((h) => document.getElementById('hero-' + h).click(), hero); await wait(400);
+
+    // PLAY: every mode in the open, inside the window
+    await is('tab PLAY', 'the home screen opens on PLAY');
+    const hid = await page.evaluate(() => ['temple', 'campaign', 'mission', 'gate', 'arcade', 'endless', 'sandbox', 'training'].filter(m => {
+      const r = document.getElementById('mode-' + m).getBoundingClientRect(); return r.width < 20 || r.top < 0 || r.bottom > innerHeight; }));
+    check(!hid.length, 'modes out of view on PLAY: ' + hid);
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, hero + '-play.png') });
+
+    // the tabs, round with E and back with Q
+    for (const t of ['HERO', 'ONLINE', 'SYSTEM', 'PLAY']){ await key('e'); await is('tab ' + t, 'E'); }
+    for (const t of ['SYSTEM', 'ONLINE', 'HERO']){ await key('q'); await is('tab ' + t, 'Q'); }
+
+    // the HERO pages: in from a tile, round the row, out to the tab, then PLAY
+    await page.click('#cztoggle'); await wait(); await is('page APPEARANCE', 'the APPEARANCE tile');
+    for (const t of [BENCH[hero], MAST[hero], 'PROFILE', 'CODEX', 'APPEARANCE']){ await key('e'); await is('page ' + t, 'E in the hero pages');
+      check(await page.evaluate(() => [...document.querySelectorAll('#forms.open,#profile.open,#codex.open,#settings.open')].length <= 1), t + ' opened over another page'); }
+    await key('Escape'); await is('tab HERO', 'Esc from a hero page');
+    await key('Escape'); await is('tab PLAY', 'Esc from the HERO tab');
+
+    // the SYSTEM pages
+    await page.click('#menubar [data-tab=system]'); await wait(); await page.click('#settoggle'); await wait(); await is('page SETTINGS', 'the SETTINGS tile');
+    for (const t of ['CONTROLS', 'SAVE FILES', 'ROADMAP', 'SETTINGS']){ await key('e'); await is('page ' + t, 'E in the system pages'); }
+    await page.click('#mbback'); await wait(); await is('tab SYSTEM', 'the bar\'s back'); await key('Escape');
+
+    // the hero from anywhere, and the arrows with Enter
+    for (const [k, h] of [['1', 'jedi'], ['2', 'mando'], ['3', 'trooper'], [String(['jedi', 'mando', 'trooper'].indexOf(hero) + 1), hero]]){ await key(k); check(await heroNow() === h, `key ${k} picked ${await heroNow()}`); }
+    await key('ArrowDown'); check(await ring() === 'mode-temple', 'the first arrow puts the ring on the first row: ' + await ring());
+    await key('ArrowDown'); check(/^mode-(campaign|mission|gate)$/.test(await ring() || ''), 'the next arrow goes down to the story: ' + await ring());
+    await page.evaluate(() => document.dispatchEvent(new CustomEvent('pad-focus', { detail: document.getElementById('mode-campaign') })));
+    await key('Enter'); check(await page.isVisible('#diffselect'), 'Enter opens the ready step');
+    check(await ring() === 'goText', 'the ring waits on BEGIN: ' + await ring());
+    await key('Escape'); check(await page.isVisible('#mode-campaign'), 'Esc goes back to the modes');
+
+    // a controller: bumpers, triggers, B
+    await page.evaluate(() => { window.__padOn = true; window.dispatchEvent(Object.assign(new Event('gamepadconnected'), { gamepad: __pad })); }); await wait(300);
+    await padPress(5); await is('tab HERO', 'RB');
+    check(!!await ring(), 'the ring shows on the tab\'s first tile');
+    await padPress(0); check(/^page /.test(await at()), 'A opens the tile: ' + await at());
+    const a = await at(); await padPress(5); check(await at() !== a, 'RB turns to the next page: ' + await at());
+    await padPress(1); await is('tab HERO', 'B from a page'); await padPress(1); await is('tab PLAY', 'B from the tab');
+    const was = await heroNow(); await padPress(7); check(await heroNow() !== was, 'RT changes the hero'); await padPress(6); check(await heroNow() === was, 'LT changes it back');
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, hero + '-pad.png') });
+    await page.evaluate(() => { window.__padOn = false; window.dispatchEvent(new Event('gamepaddisconnected')); }); await wait();
+
+    // over the pause screen: the pages that belong there, and back to PAUSED
+    await page.mouse.move(600, 400); await page.mouse.move(640, 420);
+    await page.click('#mode-training'); await page.click('#goText');
+    await page.waitForFunction(() => { const f = document.querySelector('#forms.open [data-go]'); if (f) f.click(); return GAME.G.mode === 'play' && !GAME.G.paused; }, null, { timeout: 60000, polling: 300 });
+    await wait(600);
+    for (let i = 0; i < 4 && !await page.evaluate(() => document.getElementById('overlay').classList.contains('st-pause')); i++){ await page.keyboard.press('Tab'); await wait(500); }
+    await is('no bar', 'the pause screen itself');
+    await page.click('#settoggle'); await wait(); await is('page SETTINGS', 'settings over the pause screen');
+    await key('e'); await is('page CONTROLS', 'E over the pause screen'); await key('e'); await is('page SETTINGS', 'only the pages that belong there');
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, hero + '-pause-settings.png') });
+    await page.click('#mbback'); await wait(); await is('no bar', 'back to PAUSED');
+    check(await page.evaluate(() => GAME.G.paused && document.getElementById('overlay').classList.contains('st-pause')), 'still paused after closing a page');
+  } catch (e){ problems.push('script: ' + e.message.split('\n').slice(0, 4).join(' | ')); if (SHOTS) await page.screenshot({ path: path.join(SHOTS, hero + '-stuck.png') }).catch(() => {}); }
+  await browser.close();
+  console.log(`${problems.length ? 'FAIL' : 'ok  '} menus as the ${hero}`);
+  for (const p of problems) console.log('     ' + p);
+  if (problems.length) failed = true;
+}
+for (const h of (process.env.HEROES || 'jedi,mando,trooper').split(',')) await run(h);   // one at a time: each draws the whole stand in software
+process.exit(failed ? 1 : 0);

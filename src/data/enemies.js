@@ -32,7 +32,7 @@ export const ENEMY_TYPES = {
   // fly/hover above it) and rains bolts. Squishy & a priority target: counter it with ranged tools / Force powers /
   // by deflecting its own fire back — the saber can't reach it. Dies by tumbling out of the sky.
   // Knocked down (a Pull, a Push, a slam) it drops, and the crash WRECKS ITS JETPACK: it gets up and fights on foot as a
-  // blaster trooper. A blow with blastKnock or more behind it (Repulse 36, a Mando rocket 38, the jet missile 28) blows
+  // blaster trooper. A blow with blastKnock or more behind it (Repulse 36, the Mando's wrist rocket at any rank, the jet missile 28) blows
   // it out of the sky outright, whatever its health.
   flyer:   { hp: 46,  speed: 7.6, dmg: 10, range: 17,  windup: 0.66, recover: 1.05,
              scale: 0.96, color: 0x55708e, eye: 0x66ccff, model: 'jet', ranged: true, boltSpeed: 25, fly: true, blastKnock: 28, score: 2 },

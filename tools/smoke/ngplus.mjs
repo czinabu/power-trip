@@ -77,7 +77,7 @@ for (const hero of HEROES){
     check((await open(ngRows)).every(x => !x), `${hero}: NEW GAME+'s legendary parts are still locked`);
 
     // the NEW GAME+ button on the campaign step
-    await page.click('#grp-story'); await page.click('#mode-campaign');
+    await page.click('#mode-campaign');
     await page.waitForTimeout(300);
     const btn = await page.evaluate(() => { const b = document.getElementById('campNgBtn'); return b && getComputedStyle(b).display !== 'none' ? b.textContent : null; });
     check(!!btn && /NEW GAME\+ I(?!I)/.test(btn), `${hero}: the campaign step offers NEW GAME+ I (${btn && btn.slice(0, 40)})`);

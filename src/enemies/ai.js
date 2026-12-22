@@ -37,6 +37,7 @@ import { throwGrenade, lobClear, grenadeTell } from './grenades.js';
 const LOB_FROM = V3();
 import { updateLegs } from './gait.js';
 import { updateUpper } from './upper.js';
+import { panicStep } from './burning.js';
 import { hurlFlying, hurlWall, hurlBodies, hitsWall } from './brace.js';
 import { defeatMotion, defeatLife } from './defeat.js';
 import { MOVE } from '../data/movement.js';
@@ -243,6 +244,7 @@ export function updateEnemies(dtAll){
           if (hd > 0.5){ g.position.x += hx / hd * e.spd * 0.7 * dt; g.position.z += hz / hd * e.spd * 0.7 * dt; g.rotation.y = Math.atan2(hx, hz); }
           break;
         }
+        if (e.panicT > G.gt && panicStep(e, dt, hp)) break;   // on fire: it runs, whatever it was doing (burning.js)
         // DUELLING — a foe that just turned your blade answers at once (duel.js), if a turn is free for it
         if (e.counterQueued && tgtPos && !e.converted && !onAlly){
           e.counterQueued = false;

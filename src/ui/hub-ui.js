@@ -62,6 +62,7 @@ const backToForge = () => setTimeout(() => {
   if (!forging || workbenchOpen() || kitBenchOpen() || overlay.classList.contains('customizing')) return;   // (or turned to another tab of it: ui/page-tabs.js)
   forging = false; if (G.fromHub && G.mode === 'menu') goTemple();
 }, 0);
+export const forgeVisit = () => forging && G.fromHub && G.mode === 'menu';   // (the menu bar stays away meanwhile: ui/menubar.js)
 document.addEventListener('customizer-closed', backToForge);
 document.addEventListener('workbench-closed', backToForge);
 document.addEventListener('kitbench-closed', backToForge);

@@ -52,6 +52,7 @@
 <link rel="stylesheet" href="/styles/heroes/hub.css">
 <link rel="stylesheet" href="/styles/heroes/waiting.css">
 <link rel="stylesheet" href="/styles/heroes/group-choice.css">
+<link rel="stylesheet" href="/styles/heroes/home.css">
 </head>
 <body class="in-menu" data-hero="jedi">
 <!-- the loading screen: painted first, over everything, until the title screen's 3D stage has drawn (styles/boot.css, src/ui/boot.js),
@@ -220,104 +221,107 @@
 <div id="overlay" class="st-menu">
   <div class="fan-note">Fan-made, free, non-commercial. Not affiliated with Lucasfilm or Disney.</div>
   <div class="build-ver" id="buildver" aria-label="Game version" title="Game version: co-op players should match"></div>
+  <!-- THE MENU BAR (ui/menubar.js): the home screen's four tabs, or, while a page is open, that page and its neighbours.
+       ONLINE is the co-op tile: it opens the co-op panel (ui/coop-ui.js) -->
+  <nav id="menubar" aria-label="Menu">
+    <div class="mb-back" id="mbback" data-back="1"></div>
+    <kbd class="mb-k" data-k="prev"></kbd>
+    <div class="mb-tabs" id="mbtabs">
+      <div class="mb-tab on" data-tab="play">PLAY</div>
+      <div class="mb-tab" data-tab="hero">HERO<i class="mb-new"></i></div>
+      <div class="mb-tab" id="mode-coop" data-tab="online">ONLINE</div>
+      <div class="mb-tab" data-tab="system">SYSTEM</div>
+    </div>
+    <div class="mb-tabs" id="mbpages"></div>
+    <kbd class="mb-k" data-k="next"></kbd>
+    <!-- THE HERO CARD (ui/files-ui.js): who you are playing, in which save file, and their rank. A click opens the files
+         panel to switch, start a new one or delete -->
+    <div id="fileline" role="button" title="Switch save file or start a new one"><span class="fl-emb"></span><span class="fl-main"><span class="fl-file">SAVE FILE 1</span><span class="fl-t">JEDI</span><span class="fl-r"><span class="fl-rank"></span></span></span><span class="fl-next"><span class="fl-nk"></span><span class="fl-bar"><i></i></span><span class="fl-nv"></span></span><span class="fl-k">SWITCH</span></div>
+  </nav>
+  <!-- the three heroes, always in view under the stand (1 2 3, or a pad's triggers) -->
+  <div id="herodock">
+    <div id="heroselect">
+      <div class="herocard brk sel" id="hero-jedi">
+        <svg class="hi" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="gj" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#7fe3ff"/><stop offset="1" stop-color="#e9fbff"/></linearGradient></defs>
+          <line x1="14" y1="50" x2="52" y2="12" stroke="#35c8ff" stroke-width="7" stroke-linecap="round" opacity=".35"/>
+          <line x1="16" y1="48" x2="52" y2="12" stroke="url(#gj)" stroke-width="3" stroke-linecap="round"/>
+          <rect x="6" y="47" width="14" height="6" rx="1.5" transform="rotate(-45 13 50)" fill="#b9c6d2"/><rect x="11" y="45" width="2" height="9" transform="rotate(-45 13 50)" fill="#4a5866"/></svg>
+        <div class="htext">
+          <div class="hn">JEDI</div>
+          <div class="hrole">Melee duelist</div>
+          <ul class="hd">
+            <li>Three saber forms for crowds, all-round or brutes</li>
+            <li>Time your block to parry blows and deflect bolts</li>
+            <li>Force powers: push, pull and more as you grow</li>
+          </ul>
+        </div>
+      </div>
+      <div class="herocard brk" id="hero-mando">
+        <svg class="hi" viewBox="0 0 64 64" aria-hidden="true"><path d="M14 30c0-12 8-20 18-20s18 8 18 20v18c0 3-2 5-5 5H19c-3 0-5-2-5-5z" fill="#b8c4cf"/><path d="M14 30c0-12 8-20 18-20s18 8 18 20" fill="none" stroke="#e6eef5" stroke-width="1.5" opacity=".7"/>
+          <path d="M20 26h24v6H35v16h-6V32h-9z" fill="#0b1118"/><circle cx="18" cy="40" r="1.6" fill="#7d8b97"/></svg>
+        <div class="htext">
+          <div class="hn">MANDALORIAN</div>
+          <div class="hrole">Ranged hunter</div>
+          <ul class="hd">
+            <li>Blasters: aim for the head, mind the heat</li>
+            <li>Jetpack flight, boosts and diving strikes</li>
+            <li>Gadgets: flame, rockets and more as you grow</li>
+          </ul>
+        </div>
+      </div>
+      <!-- the clone ARC trooper -->
+      <div class="herocard brk" id="hero-trooper">
+        <svg class="hi" viewBox="0 0 64 64" aria-hidden="true"><path d="M15 32c0-13 7-21 17-21s17 8 17 21v8c0 4-3 8-7 9l-4 4h-12l-4-4c-4-1-7-5-7-9z" fill="#e8ebee"/>
+          <path d="M18 27h28v5h-11v12l-3 3-3-3V32H18z" fill="#0b1118"/><path d="M32 11v15" stroke="#2f7fd6" stroke-width="4"/><circle cx="25" cy="50" r="2.4" fill="#9aa4ae"/><circle cx="39" cy="50" r="2.4" fill="#9aa4ae"/>
+          <path d="M46 20l3-12" stroke="#7d8b97" stroke-width="2"/></svg>
+        <div class="htext">
+          <div class="hn">ARC TROOPER</div>
+          <div class="hrole">Squad leader</div>
+          <ul class="hd">
+            <li>DC-15 bursts, or a twin DC-17 on each mouse button</li>
+            <li>On foot: roll, slide, frag grenades, R in the beat to vent</li>
+            <li>Leads a squad of clones (H)</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="navhint"></div>
   <div class="ov-inner">
     <header class="ov-head">
       <h1>POWER TRIP</h1>
-      <h2 id="ovsub">CHOOSE YOUR LEGEND</h2>
-      <!-- THE HERO CARD (ui/files-ui.js): who you are playing, in which save file, and their rank. A click (or the pad's A)
-           opens the files panel to switch, start a new one or delete -->
-      <div id="fileline" role="button" title="Switch save file or start a new one"><span class="fl-emb"></span><span class="fl-main"><span class="fl-file">SAVE FILE 1</span><span class="fl-t">JEDI</span><span class="fl-r"><span class="fl-rank"></span></span></span><span class="fl-next"><span class="fl-nk"></span><span class="fl-bar"><i></i></span><span class="fl-nv"></span></span><span class="fl-k">SWITCH</span></div>
+      <h2 id="ovsub"></h2>
       <div id="ovctx"></div>
     </header>
     <div id="runsummary"></div>
-    <!-- the results screen's next run, folded to one line: CHANGE opens the title screen's two steps under it (ui/menus.js setPicking) -->
+    <!-- the results screen's next run, folded to one line: CHANGE opens the home screen's modes and hero cards under it (ui/menus.js setPicking) -->
     <div id="nextrun"><span class="nr-k">NEXT</span><span id="nrWhat"></span><div class="btn" id="vchange">CHANGE</div></div>
-    <!-- the title screen in two steps (ui/menus.js showMenuStep): pick a MODE first, then the HERO and DIFFICULTY for it.
-         MISSIONS and CO-OP open their own page and panel from the first step -->
+    <!-- the home screen (ui/menus.js showMenuStep): press a MODE, then BEGIN on its ready step. The hero is picked in the
+         dock under the stand, any time; MISSIONS opens its own page -->
     <section id="setup" class="camp">
       <div id="modestep">
-        <div class="sec-label">MODE</div>
-        <!-- CONTINUE on top, then the temple, STORY, QUICK PLAY, FREEPLAY and ONLINE: STORY, QUICK PLAY and FREEPLAY open a short list in their place
-             (ui/menus.js openGroup), ONLINE is the co-op tile and opens its panel -->
+        <!-- PLAY: CONTINUE on top, the hub, then every mode in the open, one press each (ui/menus.js) -->
         <div id="modeselect">
           <!-- CONTINUE: one click back to the last thing this file was playing (a story chapter, Act IV, a mission, survival,
                the sandbox or the hub), shown only when there's something to continue (ui/menus.js refreshContinue) -->
           <div class="modeopt brk major wide continue" id="mode-continue" hidden><span class="mt">CONTINUE</span><span class="md" id="contMd"></span></div>
-          <div class="mgroups">
-            <!-- the hub, a row like the rest: it steps aside while CONTINUE already goes there -->
-            <div class="modeopt brk mgroup temple" id="mode-temple"><span class="mt">THE HIDDEN TEMPLE</span><span class="md">Your hub on Tython: gather your party, pick a mission</span></div>
-            <div class="modeopt brk mgroup" id="grp-story" data-grp="story"><span class="mt">STORY</span><span class="md" id="grpStoryMd">Campaign and missions</span></div>
-            <div class="modeopt brk mgroup" id="grp-arcade" data-grp="arcade"><span class="mt">QUICK PLAY</span><span class="md">Challenges and survival</span></div>
-            <div class="modeopt brk mgroup" id="grp-freeplay" data-grp="freeplay"><span class="mt">FREEPLAY</span><span class="md" id="grpFreeMd">Sandbox and training</span></div>
-            <div class="modeopt brk mgroup" id="mode-coop"><span class="mt">ONLINE</span><span class="md">Co-op: play the story with up to 3 friends</span></div>
-          </div>
-          <div class="msub" id="sub-story" data-grp="story">
-            <div class="msub-head"><div class="btn step-back msub-back">‹ BACK</div><span class="msub-t">STORY</span></div>
-            <div class="modeopt brk sel" id="mode-campaign"><span class="mt">CAMPAIGN</span><span class="md">13 chapters, three acts</span></div>
-            <div class="modeopt brk locked" id="mode-gate"><span class="mt">ACT IV · THE SITH GATE</span><span class="md">Beat any hero's campaign</span></div>
-            <div class="modeopt brk" id="mode-mission"><span class="mt">MISSIONS</span><span class="md">Story and side missions</span></div>
-          </div>
-          <div class="msub" id="sub-arcade" data-grp="arcade">
-            <div class="msub-head"><div class="btn step-back msub-back">‹ BACK</div><span class="msub-t">QUICK PLAY</span></div>
-            <div class="modeopt brk" id="mode-arcade"><span class="mt">CHALLENGES</span><span class="md">Random missions, no story, any hero</span></div>
-            <div class="modeopt brk" id="mode-endless"><span class="mt">SURVIVAL</span><span class="md">Endless waves, one high score</span></div>
-          </div>
-          <div class="msub" id="sub-freeplay" data-grp="freeplay">
-            <div class="msub-head"><div class="btn step-back msub-back">‹ BACK</div><span class="msub-t">FREEPLAY</span></div>
-            <div class="modeopt brk" id="mode-sandbox"><span class="mt">SANDBOX</span><span class="md">Any foe, any power</span></div>
-            <div class="modeopt brk" id="mode-training"><span class="mt">TRAINING</span><span class="md">Learn the controls and powers</span></div>
-          </div>
+          <!-- the hub, one press away; it steps aside while CONTINUE already goes there -->
+          <div class="modeopt brk temple" id="mode-temple"><span class="mt">THE HIDDEN TEMPLE</span><span class="md">Your hub on Tython: gather your party, pick a mission</span></div>
+          <div class="sec-label ml-story">STORY</div>
+          <div class="modeopt brk sel m3" id="mode-campaign"><span class="mt">CAMPAIGN</span><span class="md">13 chapters, three acts</span></div>
+          <div class="modeopt brk m3" id="mode-mission"><span class="mt">MISSIONS</span><span class="md">Story and side missions</span></div>
+          <div class="modeopt brk locked m3" id="mode-gate"><span class="mt">ACT IV</span><span class="md">Beat any hero's campaign</span></div>
+          <div class="sec-label ml-any">ANY TIME</div>
+          <div class="modeopt brk m2" id="mode-arcade"><span class="mt">CHALLENGES</span><span class="md">Random missions, no story</span></div>
+          <div class="modeopt brk m2" id="mode-endless"><span class="mt">SURVIVAL</span><span class="md">Endless waves, one high score</span></div>
+          <div class="modeopt brk m2" id="mode-sandbox"><span class="mt">SANDBOX</span><span class="md">Any foe, any power</span></div>
+          <div class="modeopt brk m2" id="mode-training"><span class="mt">TRAINING</span><span class="md">Learn the controls and powers</span></div>
         </div>
       </div>
       <div id="herostep">
-        <div class="step-head"><div class="btn step-back" id="stepBack">‹ MODES</div><div class="btn step-back" id="stepTemple" style="display:none">‹ TEMPLE</div><div class="step-mode"><span class="step-k">MODE</span><span id="stepMode">CAMPAIGN</span></div></div>
-        <div class="sec-label">HERO<span class="cz-open" id="cztoggle" title="Change how your hero looks">CUSTOMIZE</span></div>
-        <div id="heroselect">
-          <div class="herocard brk sel" id="hero-jedi">
-            <svg class="hi" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="gj" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#7fe3ff"/><stop offset="1" stop-color="#e9fbff"/></linearGradient></defs>
-              <line x1="14" y1="50" x2="52" y2="12" stroke="#35c8ff" stroke-width="7" stroke-linecap="round" opacity=".35"/>
-              <line x1="16" y1="48" x2="52" y2="12" stroke="url(#gj)" stroke-width="3" stroke-linecap="round"/>
-              <rect x="6" y="47" width="14" height="6" rx="1.5" transform="rotate(-45 13 50)" fill="#b9c6d2"/><rect x="11" y="45" width="2" height="9" transform="rotate(-45 13 50)" fill="#4a5866"/></svg>
-            <div class="htext">
-              <div class="hn">JEDI</div>
-              <div class="hrole">Melee duelist</div>
-              <ul class="hd">
-                <li>Three saber forms for crowds, all-round or brutes</li>
-                <li>Time your block to parry blows and deflect bolts</li>
-                <li>Force powers: push, pull and more as you grow</li>
-              </ul>
-            </div>
-          </div>
-          <div class="herocard brk" id="hero-mando">
-            <svg class="hi" viewBox="0 0 64 64" aria-hidden="true"><path d="M14 30c0-12 8-20 18-20s18 8 18 20v18c0 3-2 5-5 5H19c-3 0-5-2-5-5z" fill="#b8c4cf"/><path d="M14 30c0-12 8-20 18-20s18 8 18 20" fill="none" stroke="#e6eef5" stroke-width="1.5" opacity=".7"/>
-              <path d="M20 26h24v6H35v16h-6V32h-9z" fill="#0b1118"/><circle cx="18" cy="40" r="1.6" fill="#7d8b97"/></svg>
-            <div class="htext">
-              <div class="hn">MANDALORIAN</div>
-              <div class="hrole">Ranged hunter</div>
-              <ul class="hd">
-                <li>Blasters: aim for the head, mind the heat</li>
-                <li>Jetpack flight, boosts and diving strikes</li>
-                <li>Gadgets: flame, rockets and more as you grow</li>
-              </ul>
-            </div>
-          </div>
-          <!-- the clone ARC trooper -->
-          <div class="herocard brk" id="hero-trooper">
-            <svg class="hi" viewBox="0 0 64 64" aria-hidden="true"><path d="M15 32c0-13 7-21 17-21s17 8 17 21v8c0 4-3 8-7 9l-4 4h-12l-4-4c-4-1-7-5-7-9z" fill="#e8ebee"/>
-              <path d="M18 27h28v5h-11v12l-3 3-3-3V32H18z" fill="#0b1118"/><path d="M32 11v15" stroke="#2f7fd6" stroke-width="4"/><circle cx="25" cy="50" r="2.4" fill="#9aa4ae"/><circle cx="39" cy="50" r="2.4" fill="#9aa4ae"/>
-              <path d="M46 20l3-12" stroke="#7d8b97" stroke-width="2"/></svg>
-            <div class="htext">
-              <div class="hn">ARC TROOPER</div>
-              <div class="hrole">Squad leader</div>
-              <ul class="hd">
-                <li>DC-15 bursts, or a twin DC-17 on each mouse button</li>
-                <li>On foot: roll, slide, frag grenades, R in the beat to vent</li>
-                <li>Leads a squad of clones (H)</li>
-              </ul>
-            </div>
-          </div>
-        </div>
-        <ul id="herobio" class="hd"></ul>
+        <div class="step-head"><div class="btn step-back" id="stepBack">‹ BACK</div><div class="btn step-back" id="stepTemple" style="display:none">‹ TEMPLE</div><div class="step-mode"><span id="stepMode">CAMPAIGN</span></div></div>
+        <div class="sec-label hero-lab">HERO</div>
+        <div id="heroslot"></div>   <!-- (the results screen's CHANGE panel borrows the hero cards here: ui/menus.js placeHeroes) -->
         <div class="sec-label">DIFFICULTY</div>
         <div id="diffselect">
           <div class="modeopt brk" id="diff-padawan"><span class="mt">GENTLE</span><span class="md">Forgiving</span></div>
@@ -354,6 +358,8 @@
       <div class="cz-lock" id="czlock"></div>
       <div class="cz-hint">Drag the stand to turn your hero · <kbd>Esc</kbd> done</div>
     </section>
+    <!-- the HERO tab: who the picked hero is, over the tiles for their pages (ui/menubar.js) -->
+    <section id="heropage"><div class="hp-name" id="hpName"></div><div class="hp-role" id="hpRole"></div><ul id="herobio" class="hd"></ul></section>
     <div class="ov-actions">
       <div class="btn primary go" id="goText">BEGIN</div>
       <!-- the pause screen's section labels (styles/menus.css: PAUSE SCREEN); hidden on every other screen -->
@@ -371,12 +377,14 @@
       <div class="btn" id="saveBtn">SAVE GAME</div>
       <div class="btn" id="loadBtn">LOAD GAME</div>
       <div class="btn fsctl" id="fsBtn" title="Fill the whole screen"><svg class="fsic" viewBox="0 0 16 16" aria-hidden="true"><path class="fs-in" d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/><path class="fs-out" d="M6 2v4H2M14 6h-4V2M10 14v-4h4M2 10h4v4"/></svg><span class="fs-l">FULLSCREEN <span class="fsval">OFF</span></span></div>
+      <div class="btn cz-open" id="cztoggle">APPEARANCE</div>
       <div class="btn" id="settoggle">SETTINGS</div>
       <div class="btn" id="ctltoggle">CONTROLS</div>
       <div class="btn" id="cxtoggle">CODEX<span class="cx-badge"></span></div>
       <div class="btn" id="pfBtn">PROFILE<span class="pf-badge">NEW</span></div>
       <div class="btn" id="wbBtn" title="Build your lightsaber">SABER</div>
       <div class="btn" id="coopBtn">CO-OP</div>
+      <div class="btn" id="filesBtn">SAVE FILES</div>
       <div class="btn" id="rmtoggle">ROADMAP</div>
       <div class="btn" id="exitBtn">EXIT GAME</div>   <!-- the desktop app only (ui/exit-game.js) -->
     </div>
@@ -421,44 +429,56 @@
     <div class="howto-panel">
       <div class="howto-head"><div class="howto-title">SETTINGS</div><div class="howto-x" id="setclose">✕</div></div>
       <div class="set-grid">
+        <div class="set-col">
         <div class="set-grp"><h4>DISPLAY</h4>
           <div class="setpill fsctl" title="Fill the whole screen">FULLSCREEN<span class="setval fsval">OFF</span></div>
           <div class="setpill" id="gfxctl">GRAPHICS<span class="setval" id="gfxval">HIGH</span><span class="gfxhint">P</span></div>
           <div class="setpill" id="fpscapctl" title="MATCH SCREEN draws a frame every time your screen refreshes, so a 120 or 144 Hz screen gets 120 or 144 frames a second. A cap (144, 120, 60, 30) saves power and heat on a laptop">FRAME RATE<span class="setval" id="fpscapval">MATCH SCREEN</span></div>
           <div class="setpill" id="resctl" title="AUTO lowers the render resolution a little when the game can't keep up with your screen's refresh rate, and raises it again when it can, so play stays smooth. FULL always draws at the GRAPHICS setting's full resolution">RESOLUTION<span class="setval" id="resval">AUTO</span></div>
           <div class="setpill" id="fpsctl" title="A small counter in the top right corner: frames a second, your screen's refresh rate, and the resolution when AUTO has lowered it">FPS COUNTER<span class="setval" id="fpsval">OFF</span></div>
-          <label class="setpill" title="How hard the screen shakes on hits and explosions">SHAKE<input type="range" id="shakesl" min="0" max="1.5" step="0.05" value="1"><span class="setval" id="shakeval">100%</span></label>
-          <label class="setpill" title="How bright the full-screen flashes are (parries, explosions, hits). 0 turns them off">FLASHES<input type="range" id="flashsl" min="0" max="1.5" step="0.05" value="1"><span class="setval" id="flashval">100%</span></label>
-          <div class="setpill" id="camstylectl" title="How much the camera moves on its own. STANDARD keeps the horizon level, holds the automatic zoom and FOV swings to a few degrees, and never turns the view for you. COMFORT is the steadiest: the smallest FOV swings, a slow zoom, and a lock-on that lets go when its foe falls. CINEMATIC is the full show: banking into strafes, big dash and impact kicks, and a look at each new objective">CAMERA<span class="setval" id="camstyleval">STANDARD</span></div>
-          <label class="setpill" title="Jedi: how much the camera trails you as you run, strafe and roll, so you and the crosshair drift to the side (100% is Jedi Academy's; 0 keeps you locked in the centre)">CAMERA SWAY<input type="range" id="swaysl" min="0" max="1.5" step="0.05" value="0.8"><span class="setval" id="swayval">80%</span></label>
-          <div class="setpill" id="skywarctl" title="The battle in the sky past the edge: capital ships, gunships, shootdowns and big explosions on the horizon. Visual only. AUTO follows GRAPHICS (and plays a lighter version on phones), LIGHT plays less of it, OFF turns it off">SKY BATTLE<span class="setval" id="skywarval">AUTO</span></div>
-          <div class="setpill" id="finslowctl" title="Saber finishers: a short dip into slow motion on the killing blow">FINISHER SLOW-MO<span class="setval" id="finslowval">ON</span></div>
-          <div class="setpill" id="fincamctl" title="Saber finishers: the camera pushes in a touch while one plays">FINISHER CAMERA<span class="setval" id="fincamval">ON</span></div>
-          <div class="setpill" id="compassctl" title="The strip along the top of the screen: which way you face (N, E, S, W), with a gold mark for the objective, your party, and in the hub the stations and doors">COMPASS<span class="setval" id="compassval">ON</span></div>
-          <div class="setpill" id="minimapctl" title="The corner map in an open zone, on the big story maps and in your hub: the ground round you, the objective, the waystones or stations, your squad and party. M opens the full map either way">MINIMAP<span class="setval" id="minimapval">ON</span></div>
-          <div class="setpill" id="killcamctl" title="Big kills (the last foe of a fight, a duellist finished, a boss) get a short cinematic shot in slow motion. Only when nothing else is a threat; moving or attacking cuts it short">KILL CAM<span class="setval" id="killcamval">ON</span></div>
           <label class="setpill" id="fovpill" title="Field of view: how wide the camera sees">FOV<input type="range" id="fovsl" min="50" max="90" step="1" value="60"><span class="setval" id="fovval">60°</span></label>
+          <div class="setpill" id="skywarctl" title="The battle in the sky past the edge: capital ships, gunships, shootdowns and big explosions on the horizon. Visual only. AUTO follows GRAPHICS (and plays a lighter version on phones), LIGHT plays less of it, OFF turns it off">SKY BATTLE<span class="setval" id="skywarval">AUTO</span></div>
         </div>
+        <div class="set-grp"><h4>CONTROLLER</h4>
+          <label class="setpill" title="Controller: how fast the right stick turns the view">STICK SENS<input type="range" id="padsl" min="0.4" max="2.2" step="0.05" value="1"><span class="setval" id="padval">1.0×</span></label>
+          <div class="setpill" id="padinvctl" title="Controller: push the right stick up to look down">INVERT Y<span class="setval" id="padinvval">OFF</span></div>
+          <label class="setpill" title="Controller only: how hard the pad rumbles on hits, parries, blows you take, saber locks, explosions and shots. 0 turns it off">RUMBLE<input type="range" id="rumblesl" min="0" max="1.5" step="0.05" value="1"><span class="setval" id="rumbleval">100%</span></label>
+          <div class="setpill" id="padassistctl" title="Controller, blasters only: the view slows a little as the crosshair crosses a foe and leans gently toward it while you aim or move. It never turns the view on its own. Mouse aim is never assisted">AIM ASSIST<span class="setval" id="padassistval">ON</span></div>
+        </div>
+        </div>
+        <div class="set-col">
         <div class="set-grp"><h4>AUDIO</h4>
           <label class="setpill">VOLUME<input type="range" id="volsl" min="0" max="1" step="0.05" value="1"><span class="setval" id="volval">100%</span></label>
           <label class="setpill">MUSIC<input type="range" id="mussl" min="0" max="1" step="0.05" value="0.8"><span class="setval" id="musval">80%</span></label>
           <label class="setpill">EFFECTS<input type="range" id="fxsl" min="0" max="1" step="0.05" value="1"><span class="setval" id="fxval">100%</span></label>
         </div>
-        <div class="set-grp"><h4>CONTROLS</h4>
+        <div class="set-grp"><h4>CAMERA AND EFFECTS</h4>
+          <div class="setpill" id="camstylectl" title="How much the camera moves on its own. STANDARD keeps the horizon level, holds the automatic zoom and FOV swings to a few degrees, and never turns the view for you. COMFORT is the steadiest: the smallest FOV swings, a slow zoom, and a lock-on that lets go when its foe falls. CINEMATIC is the full show: banking into strafes, big dash and impact kicks, and a look at each new objective">CAMERA<span class="setval" id="camstyleval">STANDARD</span></div>
+          <label class="setpill" title="Jedi: how much the camera trails you as you run, strafe and roll, so you and the crosshair drift to the side (100% is Jedi Academy's; 0 keeps you locked in the centre)">CAMERA SWAY<input type="range" id="swaysl" min="0" max="1.5" step="0.05" value="0.8"><span class="setval" id="swayval">80%</span></label>
+          <label class="setpill" title="How hard the screen shakes on hits and explosions">SHAKE<input type="range" id="shakesl" min="0" max="1.5" step="0.05" value="1"><span class="setval" id="shakeval">100%</span></label>
+          <label class="setpill" title="How bright the full-screen flashes are (parries, explosions, hits). 0 turns them off">FLASHES<input type="range" id="flashsl" min="0" max="1.5" step="0.05" value="1"><span class="setval" id="flashval">100%</span></label>
+          <div class="setpill" id="finslowctl" title="Saber finishers: a short dip into slow motion on the killing blow">FINISHER SLOW-MO<span class="setval" id="finslowval">ON</span></div>
+          <div class="setpill" id="fincamctl" title="Saber finishers: the camera pushes in a touch while one plays">FINISHER CAMERA<span class="setval" id="fincamval">ON</span></div>
+          <div class="setpill" id="killcamctl" title="Big kills (the last foe of a fight, a duellist finished, a boss) get a short cinematic shot in slow motion. Only when nothing else is a threat; moving or attacking cuts it short">KILL CAM<span class="setval" id="killcamval">ON</span></div>
+        </div>
+        </div>
+        <div class="set-col">
+        <div class="set-grp"><h4>MOUSE AND COMBAT</h4>
           <label class="setpill">SENSITIVITY<input type="range" id="senssl" min="0.4" max="2.2" step="0.05" value="1"><span class="setval" id="sensval">1.0×</span></label>
           <label class="setpill" title="Mouse look while scoped in with the disruptor, against the normal sensitivity">SCOPE SENS<input type="range" id="adssl" min="0.1" max="1" step="0.05" value="0.4"><span class="setval" id="adsval">40%</span></label>
           <div class="setpill" id="strafectl" title="TOGGLE: press ALT (tap LB) to start strafing, again to stop. HOLD: strafe only while ALT (LB) is held">STRAFE<span class="setval" id="strafeval">TOGGLE</span><span class="gfxhint">ALT</span></div>
           <div class="setpill" id="duelfocusctl" title="ON: the middle mouse button (R3 on a pad) locks onto a foe. While locked you circle it instead of walking off, a tapped direction aims a cut without stepping, and a flick or a direction key steers your guard without swinging the view. Nothing ever locks on by itself. OFF: no lock-on">LOCK-ON<span class="setval" id="duelfocusval">ON</span></div>
           <div class="setpill" id="cutaimctl" title="MOUSE: flick the mouse the way you want the blade to travel just before you cut. KEYS: the movement keys pick the cut">CUT AIM<span class="setval" id="cutaimval">KEYS</span></div>
           <div class="setpill" id="assistctl" title="A light aim assist for the saber, cut by cut: put the crosshair on a foe and your cut turns a little toward it and lunges at it. It never holds a lock or moves the view. LOW (default), NORMAL (a wider pull), or OFF: every cut goes exactly where you face">SABER ASSIST<span class="setval" id="assistval">LOW</span></div>
-          <div class="setpill" id="guardringctl" title="How much is drawn over a saber duel. MINIMAL (default): the blades alone, with one thin line for a duellist's guard strain. GUIDED: a ring on the side a duellist's guard covers (fading as you win duels), a mark for the side its strike comes from, and a word for each exchange. FULL: all of it, always">DUEL CUES<span class="setval" id="guardringval">MINIMAL</span></div>
-          <div class="setpill" id="aimhintctl" title="ON: the Jedi's crosshair turns red when it is on a foe. OFF: it stays white, read the fight yourself">AIM HINT<span class="setval" id="aimhintval">ON</span></div>
           <div class="setpill" id="swingctl" title="Mirror which way your directional saber cuts sweep">SWING<span class="setval" id="swingval">NORMAL</span></div>
           <div class="setpill" id="gripctl" title="The saber grip, for a form that lets you choose: regular or reverse">GRIP<span class="setval" id="gripval">REGULAR</span><span class="gfxhint">G</span></div>
-          <label class="setpill" title="Controller: how fast the right stick turns the view">STICK SENS<input type="range" id="padsl" min="0.4" max="2.2" step="0.05" value="1"><span class="setval" id="padval">1.0×</span></label>
-          <div class="setpill" id="padinvctl" title="Controller: push the right stick up to look down">INVERT Y<span class="setval" id="padinvval">OFF</span></div>
-          <label class="setpill" title="Controller only: how hard the pad rumbles on hits, parries, blows you take, saber locks, explosions and shots. 0 turns it off">RUMBLE<input type="range" id="rumblesl" min="0" max="1.5" step="0.05" value="1"><span class="setval" id="rumbleval">100%</span></label>
-          <div class="setpill" id="padassistctl" title="Controller, blasters only: the view slows a little as the crosshair crosses a foe and leans gently toward it while you aim or move. It never turns the view on its own. Mouse aim is never assisted">AIM ASSIST<span class="setval" id="padassistval">ON</span></div>
+        </div>
+        <div class="set-grp"><h4>ON SCREEN</h4>
+          <div class="setpill" id="compassctl" title="The strip along the top of the screen: which way you face (N, E, S, W), with a gold mark for the objective, your party, and in the hub the stations and doors">COMPASS<span class="setval" id="compassval">ON</span></div>
+          <div class="setpill" id="minimapctl" title="The corner map in an open zone, on the big story maps and in your hub: the ground round you, the objective, the waystones or stations, your squad and party. M opens the full map either way">MINIMAP<span class="setval" id="minimapval">ON</span></div>
+          <div class="setpill" id="aimhintctl" title="ON: the Jedi's crosshair turns red when it is on a foe. OFF: it stays white, read the fight yourself">AIM HINT<span class="setval" id="aimhintval">ON</span></div>
+          <div class="setpill" id="guardringctl" title="How much is drawn over a saber duel. MINIMAL (default): the blades alone, with one thin line for a duellist's guard strain. GUIDED: a ring on the side a duellist's guard covers (fading as you win duels), a mark for the side its strike comes from, and a word for each exchange. FULL: all of it, always">DUEL CUES<span class="setval" id="guardringval">MINIMAL</span></div>
+        </div>
         </div>
       </div>
       <div class="set-reset" id="setreset">

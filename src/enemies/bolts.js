@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { CFG } from '../data/config.js';
 import { stamDelay } from '../player/stamina.js';
 import { abil } from '../data/mastery.js';
+import { FORCE_FOES } from '../data/force-foes.js';
 import { scene } from '../engine/renderer.js';
 import { sfx, S } from '../audio/sfx.js';
 import { V3, clamp, TMP } from '../utils.js';
@@ -230,8 +231,9 @@ export function updateBolts(dt){
       }
       if (d < abil('barrier').radius && near && player.barrierT > 0){
         // FORCE BARRIER auto-deflects bolts from any angle back into the crowd — no aim, no timing
-        b.friendly = true; b.deflected = true; b.speed *= 1.3; b.dmg = 20; b.pvpRes = 'deflected';
-        const tgt = nearestEnemyInCone(40, -1);
+        const caught = G.gt - (player.barrierAt ?? -9) < FORCE_FOES.barrier.catch;   // caught as the bubble snapped up: straight back at the shooter, and harder
+        b.friendly = true; b.deflected = true; b.speed *= 1.3; b.dmg = caught ? FORCE_FOES.barrier.bolt : 20; b.pvpRes = 'deflected';
+        const tgt = caught && b.src && b.src.group && !b.src.dead ? b.src : nearestEnemyInCone(40, -1);
         if (tgt && tgt !== shared.boss) b.dir.subVectors(tgt.group.position, b.mesh.position).setY(0).normalize();
         else b.dir.negate();
         b.mesh.material.color.setHex(0x6fd0ff);

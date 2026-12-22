@@ -20,6 +20,8 @@ import { heroAim, aimFrom, inAim, bossInAim, columnInAim, alongAim } from '../ai
 import { groundAt, solidAt } from '../../world/collision.js';
 import { ensureJudgeLines } from './judgement-fx.js';
 import { damageEnemy, flinchEnemy } from '../../enemies/damage.js';
+import { batsThrow, catchesStorm } from '../../enemies/brace.js';
+import { FORCE_FOES } from '../../data/force-foes.js';
 import { damageBoss, bossStun, bossStagger } from '../../boss/boss.js';
 import { finalePush } from '../../boss/finale.js';
 import { cancelSwing } from './combat.js';
@@ -113,7 +115,7 @@ export function forcePush(){
     if (d < 0.05) TMP.copy(f);
     TMP.normalize();
     const close = flow && d < FL.near;
-    damageEnemy(e, (A.dmg + (close ? FL.dmg : 0)) * forcePower(), TMP.clone(), pushKnock(d, A) * (close ? FL.knockMul : 1), false, false, { slide: true });   // (too light to floor it: it skids back, damage.js shoveSlide)
+    damageEnemy(e, (A.dmg + (close ? FL.dmg : 0)) * forcePower(), TMP.clone(), pushKnock(d, A) * (close ? FL.knockMul : 1), false, false, { slide: true, power: 'push' });   // (too light to floor it: it skids back, damage.js shoveSlide)
     pushed++;
     tutEvent('pushHit', e);
   }
@@ -371,6 +373,9 @@ function flyThrown(sp, dt){
     if (e.dead || e.converted || sp.hitSet.has(e)) continue;
     if (distToBody(e, sp.mesh.position) < 1.0){   // the spinning blade's disc touches the body
       sp.hitSet.add(e);
+      // a skilled blade standing ready bats it home (past it, coming back at its unguarded back, it lands)
+      const back = sp.returning ? -1 : 1;
+      if (batsThrow(e, back > 0 ? sp.dir.x : pp.x - sp.mesh.position.x, back > 0 ? sp.dir.z : pp.z - sp.mesh.position.z)){ sp.returning = true; continue; }
       damageEnemy(e, A.dmg, sp.dir.clone(), 12);
     }
   }
@@ -409,7 +414,7 @@ export function forcePull(){
     const ep = e.group.position;
     sparks(V3(ep.x, ep.y + 1.5, ep.z), stance().blade, 4, d * 2.4, { dir: TMP.clone().negate(), cone: 0.15, life: 0.3, grav: 0, stretch: 4 });   // yanked: streaks toward you
     // hauled in exactly as hard as a Push at this rank shoves it away, only never past you (pullKnock, pullRoom)
-    damageEnemy(e, 0, TMP.clone().negate(), pullKnock(d, A), false, false, { slide: pullRoom(d, A) });
+    damageEnemy(e, 0, TMP.clone().negate(), pullKnock(d, A), false, false, { slide: pullRoom(d, A), power: 'pull' });
     n++;
   }
   // the Force reaching out and closing: ripple rings collapsing back into the reaching palm (both, holstered), which
@@ -466,7 +471,7 @@ export function forceRepulse(){
     TMP.y = 0;
     if (!inReach(e, pp, radius)) continue;
     const kd = TMP.clone().normalize();
-    damageEnemy(e, dmg, kd, knock); flinchEnemy(e, kd, 0.8);
+    damageEnemy(e, dmg, kd, knock, false, false, { slide: true, power: 'repulse' }); flinchEnemy(e, kd, 0.8);
   }
   if (shared.boss && shared.boss.hp > 0 && shared.boss.group.position.distanceTo(pp) < radius){
     damageBoss(dmg);
@@ -495,8 +500,9 @@ export function barrierShove(power, knock){
     if (e.dead || e.converted || e.state === 'spawn') continue;
     TMP.subVectors(e.group.position, pp); TMP.y = 0;
     if (!inReach(e, pp, A.knockR)) continue;
+    if (e.state === 'strike' && !e.struck && player.barrierT > 0) continue;   // its blow is already on the way: let it come and be thrown back (player/damage.js)
     const kd = TMP.normalize().clone();
-    damageEnemy(e, 1, kd, knock); flinchEnemy(e, kd, 0.3);   // pure shove — ~no damage
+    damageEnemy(e, 1, kd, knock, false, false, { slide: true, power: 'barrier' });   // pure shove: a stagger and a skid, nobody floored
   }
 }
 export function forceBarrier(){
@@ -506,7 +512,7 @@ export function forceBarrier(){
   // the cooldown only starts once the bubble drops, so uptime can never reach 100% (Ataru's −35% cooldown plus
   // mastery used to let a 4.5s, 80% bubble come back every 4.6s — permanent near-immunity)
   player.force -= cost; player.cds.barrier = A.cd * cdMul(stance(), 'barrier') + A.dur; trainAbility('barrier');
-  player.barrierT = A.dur;
+  player.barrierT = A.dur; player.barrierAt = G.gt;   // (a blow in the first beat is thrown back: player/damage.js)
   ensureBarrierMesh();
   castGesture('push', 0.3);
   const pp = playerPos(), col = 0x6fd0ff;
@@ -592,13 +598,15 @@ export function updateJudgement(dt){
   const dmg = A.dmg * (stance().powerDmg || 1) * (up ? 1.9 : 1) * forcePower();
   const maxT = A.targets + (up ? 3 : 0);
   const tpos = [];
+  const J = FORCE_FOES.judge;
   for (const { e } of found.slice(0, maxT)){
-    damageEnemy(e, dmg, null, 0);
-    if (!e.dead && !e.t.heavy && e.state !== 'ragdoll' && e.state !== 'grasped'){ e.state = 'recover'; e.st = 0.3; }   // lightning locks them up
+    // the nearest takes it whole, the links less; a skilled guard catches most of it and wears out; the rest lock up
+    const part = (tpos.length ? J.link : 1) * (catchesStorm(e, pp.x, pp.z) ? J.through : 1);
+    damageEnemy(e, dmg * part, null, 0, false, false, { power: 'judge' });
     tpos.push(chestPos(e));
   }
   if (tpos.length < maxT && bossInAim(aim, A.range, cosLim, 0.16)){
-    damageBoss(dmg);
+    damageBoss(dmg * (tpos.length ? J.link : 1));
     const bp = shared.boss.group.position;
     tpos.push(V3(bp.x, bp.y + 2.2, bp.z));
   }

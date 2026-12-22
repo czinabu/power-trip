@@ -97,9 +97,10 @@ try {
   // (every wait from here on follows the host's game clock: on a slow runner two minutes is only a few seconds of the fight)
   const onHostClock = { clock: host };
   await waitGame(guest, () => GAME.finale && GAME.finale.net, null, { ...onHostClock, what: 'the boss on the guest' });
-  const bhp = await host.evaluate(() => GAME.finale.hp);
+  // (the share of his health left, not the points: a guest counted in only after he spawned scales him up, boss/duo.js)
+  const bhp = await host.evaluate(() => GAME.finale.hp / GAME.finale.maxHp);
   await guest.evaluate(() => GAME.damageEnemy(GAME.finale, 60, null, 0, false, false));
-  await waitGame(host, (h) => GAME.finale && GAME.finale.hp < h, bhp, { what: 'the guest\'s blow on the host\'s boss' });
+  await waitGame(host, (h) => GAME.finale && GAME.finale.hp / GAME.finale.maxHp < h - 0.005, bhp, { what: 'the guest\'s blow on the host\'s boss' });
   const ghp = await guest.evaluate(() => GAME.player.hp);
   await host.evaluate(() => { const b = GAME.finale; GAME.coopHooks.hurt(b, 7, b.group.position, 'bossmelee', false); });
   await waitGame(guest, (h) => GAME.player.hp < h, ghp, { ...onHostClock, what: 'the boss\'s blow on the guest' });

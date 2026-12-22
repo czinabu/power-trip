@@ -40,3 +40,7 @@ code changes. `body.py` runs it before it exports; to re-weight an exported body
 `python tools/blender/deform.py -- src/player/model/hero-body.glb`. Check it with the range-of-motion page:
 `npx vite --port 5181 &  node tools/shots/rom.mjs <out-dir>` (heroes held in the poses that bend a body hardest), and
 in motion with `node tools/shots/skin.mjs <out-dir> <hero>` after a build (`PROBE=1` prints how thin each joint gets).
+
+## The trooper's armour
+
+Modelled on its own in `trooper/` (see its README) and shipped as `hero-trooper.glb`.

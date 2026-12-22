@@ -14,9 +14,13 @@ import { loft, limb, plate, block, chamfer, ngon, KEEL, SHIELD, HEAD } from './s
 import { hand } from './jedi.js';
 import { seg, rounded } from './skin.js';
 import { DIM } from './rig.js';
+import { BODY } from './body.js';
 
 // rounded sections, as the hero and NPC passes use (enemies/mesh.js SOFT*): pressed armour, not cut blocks
 const SOFT = rounded(chamfer(0.42)), SOFT_HEAD = rounded(HEAD), SOFT_BODY = rounded(SHIELD), SOFT_LIMB = rounded(chamfer(0.4));
+/* BLENDER'S ARMOUR (hero-trooper.glb, tools/blender/trooper) stands in for every slot it has pieces for (model/index.js): the
+   code-built shapes below are what he wears if that file is missing, or with ?body=old. made(slot): is it standing in here? */
+const made = slot => !!(BODY.on && BODY.data && BODY.data.gear.some(g => g.hero === 'trooper' && g.slot === slot));
 const mirror = pts => pts.map(([x, y]) => [-x, y]).reverse();
 
 export const TROOPER_PARTS = {
@@ -50,6 +54,8 @@ export const TROOPER_PARTS = {
     // rangefinder and markings, no crest (Rex)
     captain(R, k){ helmet(R, k, { rangefinder: true, brow: true }); },
     phase2(R, k){ helmet(R, k, {}); },
+    // the first issue's bucket: a tall fin, a plain T-visor (Blender's; without it, the Phase II one)
+    phase1(R, k){ helmet(R, k, { crest: true }); },
     // the Katarn helmet: a round dome with a ridge down the crown, the lit T-visor sweeping up at its ends, a jutting
     // jaw guard with its breather slots
     commando(R, k){ commandoHelmet(R, k); },
@@ -59,6 +65,8 @@ export const TROOPER_PARTS = {
     long(R, k){ kama(R, k); },
     none(){},
   },
+  // (what the kama's cloth is trimmed with: read by kamaMat below)
+  kamatrim: { plain(){}, trim(){}, hazard(){} },
   // THE ARMORY LOCKER's looks (data/trooper-locker.js): the company markings, painted in the legion colour, and the gear
   // clipped to the bucket
   marking: {
@@ -76,6 +84,8 @@ export const TROOPER_PARTS = {
     mohawk(R, k){ gearMohawk(R, k); },
     command(R, k){ gearCommand(R, k); },
   },
+  // how much of the plate is painted in the legion colour, past his rank's own marks (Blender's)
+  livery: { none(){}, full(){} },
   // what he carries on his back, over the pack every clone wears
   backpack: {
     standard(){},
@@ -101,6 +111,7 @@ function legs(R, k, arc){
     // the panel on the front of the shin under the knee, in the legion colour (Rex, Fives)
     if (arc) k.add(plate([[-0.05,0],[0.05,0],[0.042,-0.15],[0,-0.18],[-0.042,-0.15]], 0.012, 0.004), 'mark', L.knee, [0, -0.09, 0.082], [-0.03, 0, 0], { outline: false });
     // the boot: one rounded shoe, the toe low and the heel square, with a black sole under it and a cuff over the ankle
+    if (made('legs')) continue;   // (Blender's armour brings its own boots)
     const boot = k.group(L.ank, [0, 0, 0], [Math.PI/2, 0, 0]);   // its +y runs toe-ward, +z down
     k.add(loft([
       { y:-0.085, w:0.12, d:0.13, z:0.0 }, { y:-0.04, w:0.13, d:0.15, z:0.0 }, { y:0.05, w:0.135, d:0.12, z:0.015 },
@@ -264,6 +275,7 @@ function helmet(R, k, { crest, rangefinder, brow }){
    The Commando fork's kit (data/trooper-progression.js): bulkier everywhere than the ARC's Phase II plates, laid over
    the same bodysuit and base shells, with the lit visor ('glow') and a squad colour ('mark') only in small accents. */
 function commandoLegs(R, k){
+  if (made('legs')) return;
   for (const L of [R.legL, R.legR]){
     // the thigh guard: a broad plate over the front and outside of the thigh
     k.add(limb(DIM.thigh - 0.18, [[0,0.235,0.225,0.012],[0.45,0.236,0.222,0.016],[1,0.19,0.188,0.012]], SOFT_LIMB), 'plate', L.hip, [0, -0.1, 0.004]);
@@ -279,6 +291,7 @@ function commandoLegs(R, k){
   }
 }
 function commandoTorso(R, k){
+  if (made('torso')) return;
   // the chest plate over the cuirass, squared off, and the armoured abdomen plates
   k.add(loft([
     { y:0.02, w:0.47, d:0.31, z:0.016 }, { y:0.12, w:0.53, d:0.32, z:0.014 }, { y:0.24, w:0.55, d:0.31, z:0.01 }, { y:0.32, w:0.5, d:0.29 },
@@ -300,6 +313,7 @@ function commandoTorso(R, k){
   });
 }
 function commandoArms(R, k){
+  if (made('arms')) return;
   for (const A of [R.armL, R.armR]){
     const s = A.side;
     // the shoulder plate: a broad rounded shell flaring out over the bell and the top of the arm, two plates deep
@@ -348,12 +362,50 @@ function kama(R, k){
   const A0 = 0.62, A1 = Math.PI * 2 - 0.62;   // round from the front of one hip, behind, to the other: open over the codpiece
   // (on the new body: snug round the belt at the top, flaring over the thigh plates below it: model/index.js)
   const RX = k.armoured ? 0.235 : 0.22, RZ = k.armoured ? 0.185 : 0.165, DROP = 0.6, FLARE = k.armoured ? 0.42 : 0.38;
-  k.cloth('cloth', R.hips, { W: 13, H: 7, thick: 0.012, outline: true, capsules: k.bodyCapsules(), slack: 0.55,
+  const C = k.cloth(kamaMat(k), R.hips, { W: 17, H: 9, thick: 0.012, outline: true, slack: 0.55,
+    // (a little clear of the plates: a stride in a coarse weave would let the thigh plate through between two threads)
+    capsules: k.bodyCapsules().map(([a, b, r]) => [a, b, r + (k.armoured ? 0.028 : 0)]),
     rest: (u, v) => {
       // soft folds round it, deepening toward the hem, so it hangs as cloth rather than a cone
       const a = A0 + (u + 1) / 2 * (A1 - A0), flare = (1 + v * FLARE) * (1 + 0.11 * v * Math.sin(a * 6));
       return [Math.sin(a) * RX * flare, 0.1 - v * DROP, Math.cos(a) * RZ * flare];
     } });
+  // where each particle sits on the cloth, for the pattern: x its angle round him, y how far down (0 belt, 1 hem);
+  // z tells the outside of the cloth from its lining
+  const at = new Float32Array(C.n * 2 * 3);
+  for (let i = 0; i < C.n * 2; i++){
+    const j = i % C.n;
+    at[i*3] = A0 + (j % C.W) / (C.W - 1) * (A1 - A0); at[i*3+1] = Math.floor(j / C.W) / (C.Hn - 1); at[i*3+2] = i < C.n ? 1 : 0;
+  }
+  C.mesh.geometry.setAttribute('kamaAt', new THREE.BufferAttribute(at, 3));
+}
+/* the kama's cloth: drawn folds that widen toward the hem and a stitched hem line, and the KAMA TRIM in the legion colour
+   (`kamatrim`): `trim` a band round the hem and up both front edges, `hazard` slanted bars along the hem. Drawn in the
+   shader, so the edges stay crisp however the cloth swings. */
+const KAMA_TRIM = { plain: 0, trim: 1, hazard: 2 };
+function kamaMat(k){
+  const trim = KAMA_TRIM[k.parts.kamatrim] || 0, m = k.mat('cloth', { kama: 1 }), base = m.onBeforeCompile, key = m.customProgramCacheKey();
+  const mark = k.mat('mark').color;
+  m.onBeforeCompile = (sh, r) => {
+    if (base) base.call(m, sh, r);
+    sh.uniforms.uKMark = { value: mark };
+    sh.vertexShader = 'attribute vec3 kamaAt;\nvarying vec3 vKama;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vKama = kamaAt;');
+    sh.fragmentShader = 'varying vec3 vKama;\nuniform vec3 uKMark;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      {
+        float a = vKama.x, v = vKama.y, out1 = step(0.5, vKama.z);
+        // the folds: the crest of each one catches the light, the hollow beside it goes darker (the same sine the cloth hangs in)
+        float f = sin(a * 6.0 + 0.35 * sin(v * 3.0 + a * 2.0)), w = 0.35 + 0.5 * v;
+        diffuseColor.rgb *= 1.0 + 0.55 * step(1.0 - 0.32 * w, f) * smoothstep(0.1, 0.14, v) - 0.45 * step(1.0 - 0.42 * w, -f);
+        diffuseColor.rgb += 0.022 * step(1.0 - 0.32 * w, f) * smoothstep(0.1, 0.14, v);
+        float edge = min(a - 0.62, ${(Math.PI * 2 - 0.62).toFixed(4)} - a);   // from the nearer front edge, in radians
+        float hem = 1.0 - v, seam = step(abs(hem - 0.1), 0.007) + step(abs(edge - 0.13), 0.009) * step(0.1, hem);
+        ${trim === 0 ? 'diffuseColor.rgb *= 1.0 - 0.55 * min(seam, 1.0);'
+          : trim === 1 ? 'float band = max(step(0.035, hem) * step(hem, 0.135), step(0.05, edge) * step(edge, 0.17) * step(0.035, hem));\n        diffuseColor.rgb = mix(diffuseColor.rgb, uKMark, band * out1);'
+          : 'float bar = step(0.5, fract(a * 3.2 + hem * 2.2)) * step(0.05, hem) * step(hem, 0.2);\n        float line = step(abs(hem - 0.225), 0.008);\n        diffuseColor.rgb = mix(diffuseColor.rgb, uKMark, max(bar, line) * out1);'}
+      }`);
+  };
+  m.customProgramCacheKey = () => key + '-kama' + trim;
+  return m;
 }
 
 /* ---------- the ARMORY LOCKER's markings and helmet gear (data/trooper-locker.js) ----------
@@ -395,6 +447,7 @@ function markChevrons(R, k){
   for (const A of [R.armL, R.armR]) k.add(block(0.012, 0.03, 0.08, 0.2), 'mark', A.sh, [armOut(k, 0.074) * A.side, -0.02, 0], [0, 0, 0], { outline: false });
 }
 function gearCommand(R, k){
+  if (made('hgear')) return;
   // the Marshal's command array: a rangefinder stalk either side of the bucket, and a lit sensor bar across the brow
   const helm = k.group(R.head);
   for (const sx of [-1, 1]){
@@ -406,6 +459,7 @@ function gearCommand(R, k){
   bar.position.set(0, 0.333, 0.145); bar.rotation.x = -0.25; helm.add(bar);
 }
 function gearMacro(R, k){
+  if (made('hgear')) return;
   // macrobinoculars on a hinge over the right ear, swung down in front of the right eye
   const helm = k.group(R.head);
   k.add(loft([{ y:-0.015, w:0.04, d:0.04 }, { y:0.015, w:0.034, d:0.034 }], ngon(10)), 'grey', helm, [0.145, 0.25, 0.03], [0, 0, Math.PI/2]);   // the hinge

@@ -75,6 +75,7 @@ import { buildLife, clearLife } from './life.js';
 import { buildSkywar } from './skywar.js';
 import { buildGrass, clearGrass } from './grass.js';
 import { spreadMark, spreadBuilt } from './spread.js';
+import { buildLoose } from './loose.js';
 import { fillCover } from './coverfill.js';
 import { SPREAD, GROW } from '../data/map-scale.js';
 import { buildLandmarks } from './landmarks.js';
@@ -347,6 +348,7 @@ export function buildArena(L){
   if (T && T.ground){ PLAN.tex.value = paintGroundPlan(T, L.arena, L.arenaZ || L.arena); PLAN.size.value.set(L.arena, L.arenaZ || L.arena); }
   if (T && !shared.auditBuild) shared.arenaBake = bakeArena(shared.arenaGroup, T.ink ?? 0.045, false, !!T.surf);   // (the collision audit reads every prop as its own mesh: tools/collision-audit.js)
   player.grime = 0;   // a fresh field: the soot of the last fight comes off the hero (player/model/wear.js)
+  buildLoose();   // stones or canisters along the walls, for the Force to throw (world/loose.js)
   for (const f of arenaBuilt) f();
 }
 

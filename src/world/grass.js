@@ -21,6 +21,7 @@ import * as THREE from 'three';
 import { shared, solids, hazardZones, player } from '../state.js';
 import { toonUnique } from './ink.js';
 import { qualityLevel } from '../engine/quality.js';
+import { topGust } from '../fx/wind.js';
 
 const S = { on: false, uni: null };
 
@@ -69,12 +70,12 @@ function grassMaterial(o){
   S.uni = {
     uTime: { value: 0 }, uWind: { value: new THREE.Vector2(Math.cos(a), Math.sin(a)) },
     uSway: { value: o.sway ?? 0.55 }, uSpeed: { value: o.speed ?? 1 }, uSheen: { value: o.sheen ?? 0.35 },
-    uHero: { value: new THREE.Vector3(0, -99, 0) }, uRoot: { value: new THREE.Color(o.root ?? 0x4a5a24) },
+    uHero: { value: new THREE.Vector3(0, -99, 0) }, uBlast: { value: new THREE.Vector4() }, uBlastWay: { value: new THREE.Vector2() }, uRoot: { value: new THREE.Color(o.root ?? 0x4a5a24) },
   };
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, S.uni);
     sh.vertexShader = `attribute float aH;
-      uniform float uTime, uSway, uSpeed; uniform vec2 uWind; uniform vec3 uHero;
+      uniform float uTime, uSway, uSpeed; uniform vec2 uWind, uBlastWay; uniform vec3 uHero; uniform vec4 uBlast;
       varying float vGust, vH;
       ` + sh.vertexShader.replace('#include <project_vertex>', `
       vec4 mvPosition = vec4(transformed, 1.0);
@@ -92,6 +93,8 @@ function grassMaterial(o){
         vec2 push = uWind * bend * uSway;
         vec2 away = mvPosition.xz - uHero.xz; float d = length(away);   // the hero parts the grass
         push += (d > 0.01 ? away / d : vec2(0.0)) * smoothstep(1.8, 0.4, d) * 0.9;
+        vec2 off = mvPosition.xz - uBlast.xy; float bd = length(off);   // a Force shove or a blast lays it flat (fx/wind.js)
+        push += (dot(uBlastWay, uBlastWay) > 0.1 ? uBlastWay : bd > 0.01 ? off / bd : vec2(0.0)) * smoothstep(uBlast.z, uBlast.z * 0.4, bd) * uBlast.w;
         mvPosition.xz += push * hh;
         mvPosition.y -= dot(push, push) * hh * 0.35;
         vGust = gust * (0.6 + 0.4 * ripple) * aH; vH = aH;
@@ -202,6 +205,7 @@ export function updateGrass(dt){
   S.uni.uTime.value += dt;
   const p = player.group && player.group.position;
   if (p) S.uni.uHero.value.copy(p);
+  topGust(S.uni.uBlast.value, S.uni.uBlastWay.value);
 }
 
 /* for the smoke tests and the console */

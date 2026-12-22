@@ -440,6 +440,15 @@ function dropPiece(P){
   if (P.o.parent) P.o.parent.remove(P.o);
 }
 /* a new arena: clear them all */
+/* a Force shove takes the pieces and dropped blasters lying in its way too: way(x, z) → [dx, dz, speed] or null */
+export function shovePieces(way){
+  for (const P of pieces){
+    if (P.t > HOLD) continue;
+    const w = way(P.o.position.x, P.o.position.z);
+    if (!w) continue;
+    P.v.set(w[0] * w[2], rand(2.5, 4.5), w[1] * w[2]); P.spin.set(rand(-7, 7), rand(-7, 7), rand(-7, 7)); P.rest = false; P.o.position.y += 0.05;
+  }
+}
 export function clearSevered(){
   for (const P of pieces) dropPiece(P); pieces.length = 0;
   for (const B of burns) B.hot.material.dispose(); burns.length = 0;

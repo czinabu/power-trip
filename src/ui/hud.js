@@ -15,7 +15,7 @@ import { shared, G, enemies, player, isGunner, isTrooper, isMando, hasPack, boss
 import { MANDO, MANDO_WEAPONS, weaponUnlocked, kitOf, signatureWeapon, BESKAR_GUARD } from '../data/mando.js';
 import { abil } from '../data/mastery.js';
 import { maxHp, maxStam } from '../player/helpers.js';
-import { FOCUS, focusTier } from '../player/jedi/focus.js';
+import { FOCUS, focusTier, focusFill } from '../player/jedi/focus.js';
 import { flowDef, flowTier, flowKeyLabel } from '../player/gunner-flow.js';
 import { furyKind } from '../player/jedi/fury.js';
 import { mandoWeapon, shotSpread } from '../player/mando/weapons.js';
@@ -183,7 +183,7 @@ export function updateHud(){
   // FORCE FOCUS meter — Jedi only (hidden for the Mando by CSS)
   if (!isGunner()){
     const fcw = $('fcwrap'), t = focusTier();
-    $('fcbar').style.width = (player.focus || 0) + '%';
+    $('fcbar').style.width = focusFill() + '%';   // (UNLEASHED: the time left in it)
     setText($('fclabel'), t > 0 ? ('FOCUS · ' + FOCUS.names[t]) : 'FOCUS');
     fcw.classList.toggle('t3', t >= 3);
   }

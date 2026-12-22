@@ -18,7 +18,7 @@ export const SWING_WEIGHT = {
   hold: 0.2,      // s from the press: still held by then, the cut commits to a heavy
   drawAt: 0.85,   // how far into its chamber a held cut waits (fraction of the chamber)
   light: { speed: 1.08, dmg: 0.88, knock: 0.9, posture: 0.85 },
-  heavy: { speed: 0.82, dmg: 1.45, knock: 1.35, posture: 1.6, stam: 0.6, hitstop: 0.06, shake: 0.35 },
+  heavy: { speed: 0.82, dmg: 1.45, knock: 1.35, posture: 1.6, stam: 0.6, hitstop: 0.08, shake: 0.35 },
   // how a heavy LOOKS (player/anim/saber.js, player/animation.js): the extra draw past the chamber (of the chamber-to-
   // strike gap) and lift (m), how far the tip lays back, how far the blade carries past the follow-through, the
   // shoulders' extra drop; the body's counter-turn away from the cut while drawn (rad), its sink (m), how much harder

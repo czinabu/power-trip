@@ -140,7 +140,7 @@ function humStack(pos, at, p, o){
 function bladePunch(pos, at, k, crack){
   const C = o => play(Object.assign({ pos, at, bus: 'clash' }, o));
   if (crack > 0) C({ src: 'noise', g: 0.19 * k * crack, a: 0.0004, d: 0.022, filt: { type: 'bandpass', f: rand(2600, 3400), q: 0.8 }, drive: 1, pri: 2 });
-  C({ type: 'sine', f: rand(200, 240), f2: 85, ft: 0.045, g: 0.16 * k, a: 0.0005, d: 0.06, drive: 0.5, panK: 0.3, pri: 2 });
+  C({ type: 'sine', f: rand(200, 240) * ring, f2: 85 * ring, ft: 0.045, g: 0.16 * k, a: 0.0005, d: 0.06, drive: 0.5, panK: 0.3, pri: 2 });
   C({ src: 'noise', color: 'pink', g: 0.09 * k, a: 0.0005, d: 0.035, filt: { type: 'bandpass', f: 320, q: 1.1 }, drive: 0.6, panK: 0.3 });
   const sub = rand(72, 88);
   C({ type: 'sine', f: sub * 1.6, f2: sub * 0.6, ft: 0.08, g: 0.2 * k, a: 0.0008, d: 0.14, panK: 0.25, pri: 2 });
@@ -370,10 +370,11 @@ export function chargeRelease(form, c, pos){
    All on the clash bus (engine.js glue compressor). The form tunes the surge (its hum pitch) and how long the arc spits
    (FORM_SOUND damp: Soresu soaks a blow, Djem So's rages on). Each clash rolls its own pitch, level, length (a short spit to a long tear), arc rate and a
    slight pan drift, so a duel never repeats; a big hit (a parry, a bind) is heavier and longer all through. */
-export function clash(pos, big, form, pew = 1, lenK = 1){   // pew: how loud its blaster "pyew" (an ignition's is subtle); lenK: stretch it
+export function clash(pos, big, form, pew = 1, lenK = 1, ring = 1){   // ring: × the arc's and the surge's pitch
+    // pew: how loud its blaster "pyew" (an ignition's is subtle); lenK: stretch it
   form = form || (!isGunner() ? G.stance : null);   // (no form named: the hero's own blade)
   const v = FORM_SOUND[form] || FORM_SOUND.niman, dm = v.damp, k = (big ? 1.3 : 1) * rand(0.86, 1.06);
-  const hp = (HUM_PITCH[form] || SABER_PITCH) * rand(0.94, 1.06), len = (big ? 0.42 : 0.28) * Math.min(1.3, dm) * rand(0.65, 1.5) * lenK;   // short spits to long tearing ones
+  const hp = (HUM_PITCH[form] || SABER_PITCH) * rand(0.94, 1.06) * ring, len = (big ? 0.42 : 0.28) * Math.min(1.3, dm) * rand(0.65, 1.5) * lenK;   // short spits to long tearing ones
   const drift = (Math.random() < 0.5 ? -1 : 1) * rand(0.06, 0.16), buzz = rand(55, 85);   // the arc's buzz rate (Hz)
   const C = o => play(Object.assign({ pos, bus: 'clash' }, o));
   const CN = o => C(Object.assign({ src: 'noise' }, o));

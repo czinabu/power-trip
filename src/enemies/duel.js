@@ -181,6 +181,8 @@ export const skilled = e => !!e && !!e.dp && !e.dp.brace && e.dp.block >= PERFEC
 const named = e => !!(e.champion || e.boss || e.warbringer || e.named);   // (e.named: a guest's puppet of the host's champion, net/foes.js)
 // a PERFECT number for this skilled blade: the rank and file's gentler one (PERFECT.rank), or a named one's/boss's own
 export const perfectFor = (e, k) => (e && !named(e) && PERFECT.rank[k] != null ? PERFECT.rank[k] : PERFECT[k]);
+// how far a strained guard has begun to give, 0-1 (data/duel.js press.sag)
+export const tiredOf = e => !e.dp || e.dp.brace ? 0 : clamp((strainOf(e) - DUEL.press.sag.from) / (1 - DUEL.press.sag.from), 0, 1);
 const strainOf = e => e.net ? (e.ng ? e.ng[NG.posture] / 100 : 0) : clamp((e.posture || 0) / ((e.dp && e.dp.posture) || 1), 0, 1);
 
 /* ---------------- per-frame (called from ai.js for every living duelling foe) ---------------- */
@@ -344,11 +346,18 @@ function barLook(b, lean){
 // the guard on its line, or (a cut read and about to be met: readCut) the block out on the cut's line, snapped there fast
 function guardPose(e, dt){
   const u = e.group.userData;
+  // knocked WIDE (pressGuard): the weapon is flung out to the side and hangs there while the opening lasts. A strained
+  // guard sags on its way to breaking (data/duel.js press)
+  const wide = G.gt < (e.wideUntil || 0), X = DUEL.press, tired = tiredOf(e);
   const blk = e.blockLine && G.gt - e.blockAt < DUEL.read.hold;
   const P = blk ? BLOCK_POSE : GUARD_POSE, line = blk ? e.blockLine : e.guard, k = blk ? DUEL.read.rate : 9;
   // (its form's own guard on the line: enemies/foestance.js. A line with no pose of its own, an angle cut's or a
   // thrust's, takes the high guard)
-  const p = guardArm(e, P, line, blk);
+  let p = guardArm(e, P, line, blk);
+  if (wide || tired > 0){
+    const o = wide ? X.wide : X.sag, a = u.staff ? o.staff : o.arm, s = wide ? 1 : tired * (blk ? 0.35 : 1);
+    p = [p[0] + a[0] * s, p[1] + a[1] * s * (u.staff || p[1] >= 0 ? 1 : -1)];
+  }
   if (u.staff){
     u.staff.rotation.z = dampToward(u.staff.rotation.z, p[0], dt, k);
     u.staff.rotation.x = dampToward(u.staff.rotation.x, p[1], dt, k);
@@ -655,6 +664,7 @@ export function duelDefend(e, line, kind, heavy, at){
   // A SKILLED BLADE (data/duel.js PERFECT) can't be cut out of its own attack from the front: its blade beats yours
   // aside and its strike comes on. Slipping clear of a cut, it is simply gone
   if (sk && e.boundUntil > G.gt) return null;   // MAKASHI holds its blade: the riposte off the bind lands (enemies/disarm.js)
+  if (front && openWide(e)) return null;   // knocked WIDE by a run of different cuts (pressGuard): this one lands
   if (sk && front && !e.disarm && !(e.stunT > 0)){
     if (e.dodgeT > 0) return 'dodge';
     if (e.state === 'windup' || (e.state === 'strike' && !e.struck)) return beatAside(e, at, dx / dl, dz / dl);
@@ -698,7 +708,7 @@ export function duelDefend(e, line, kind, heavy, at){
   }
   // PARRY — a mash is read, whatever line it comes in on: the blade is thrown off and it answers at once
   if (dec === 'parry' && spend(e, DUEL.breath.block)){
-    e.rhyN = 0; e.counterQueued = true; e.guard = line;
+    e.rhyN = 0; e.counterQueued = true; e.guard = line; e.prFresh = false;
     const cp = at || V3(g.position.x + dx / dl * 0.7, g.position.y + 1.5, g.position.z + dz / dl * 0.7);
     punishMash(cp, e.form);
     floater(V3(g.position.x, g.position.y + 1.3, g.position.z), 'PARRIED', '#ff8a5a');
@@ -717,6 +727,7 @@ export function duelDefend(e, line, kind, heavy, at){
   const same = ang != null && e.lastAng != null ? angDist(ang, e.lastAng) < DUEL.arc.repeat : e.lastLine === line;
   e.lineStreak = same ? e.lineStreak + 1 : 1;
   e.lastLine = line; e.lastAng = ang; e.guard = line;
+  const pressed = ang != null && pressGuard(e, line, ang);
   const P = DUEL.posture;
   const cost = strainFor(e, kind, heavy);   // (× the form counter: a form that beats its own breaks it faster)   // saber forms set their own strain (Ataru 0.8, Niman 1, Djem So 1.5); fists and the darksaber keep the heavy multiplier
   // the flash goes where the blades cross (`at`, from player/jedi/clash.js), else just in front of the foe
@@ -725,9 +736,10 @@ export function duelDefend(e, line, kind, heavy, at){
   e.arcFlash = 0.6;
   clashFlash(cp, isGunner() ? 0xffd28a : stance().blade, false);
   clashSparks(cp, 0xffe9b0, 4);
-  S.clash(cp, false, e.form);
-  G.hitstop = Math.max(G.hitstop, 0.05); G.shake = Math.max(G.shake, 0.2);
+  S.clash(cp, false, e.form, strainRing(e));
+  G.hitstop = Math.max(G.hitstop, DUEL.clash.hitstop); G.shake = Math.max(G.shake, 0.2);
   if (p.tire && !isGunner()){ player.stam = Math.max(0, player.stam - p.tire); player.stamDelay = stamDelay(); }   // SORESU: the wall wears you out
+  if (pressed) return throwWide(e, cp);
   if (e.lineStreak >= DUEL.adaptAfter) floater(V3(g.position.x, g.position.y + 1.3, g.position.z), 'READ YOU', '#ffb35a');
   // (a cut back in on the line you just faked: the guard you fooled is standing right there)
   else callout(V3(g.position.x, g.position.y + 2.2, g.position.z), e.baitLine === line && G.gt < (e.baitUntil || 0) ? 'SAME SIDE' : 'BLOCKED', '#c8d4e0');
@@ -749,6 +761,7 @@ function strainFor(e, kind, heavy){
 function lateBlock(e, line, kind, heavy, at, ax, az, mul){
   if (!spend(e, DUEL.breath.block)){ drainBreath(e, DUEL.breath.block); return null; }
   const g = e.group;
+  const pressed = (kind === 'cut' || kind === 'finisher') && pressGuard(e, line, arrival(player.swing));
   e.lineStreak = 0; e.lastLine = line; e.lastAng = null;
   if (LINES.includes(line)){ e.guard = line; e.guardT = rand(DUEL.guardShift[0], DUEL.guardShift[1]); }
   e.blockLine = line; e.blockAt = G.gt;   // its weapon whips over onto the line (guardPose)
@@ -757,18 +770,51 @@ function lateBlock(e, line, kind, heavy, at, ax, az, mul){
   e.arcFlash = 0.6;
   clashFlash(cp, isGunner() ? 0xffd28a : stance().blade, true);
   clashSparks(cp, 0xffe9b0, 6);
-  S.clash(cp, true, e.form);
-  G.hitstop = Math.max(G.hitstop, 0.06); G.shake = Math.max(G.shake, 0.28);
+  S.clash(cp, true, e.form, strainRing(e));
+  G.hitstop = Math.max(G.hitstop, DUEL.clash.hitstopLate); G.shake = Math.max(G.shake, 0.28);
   if (e.dp.tire && !isGunner()){ player.stam = Math.max(0, player.stam - e.dp.tire); player.stamDelay = stamDelay(); }
+  if (pressed) return throwWide(e, cp);
   return 'block';
 }
+/* PRESSING A GUARD (data/duel.js press) — called for each cut a guard turns. Counts the different cuts in a row, and
+   says on the foe (`prFresh`) whether this one was new, which is what keeps your string going (player/jedi/clash.js
+   bounceOff). True when this cut is the one that knocks the guard wide. */
+function pressGuard(e, line, ang){
+  const X = DUEL.press, now = G.gt, live = now - (e.prAt ?? -9) < X.memory;
+  const same = live && (ang != null && e.prAng != null ? angDist(ang, e.prAng) < DUEL.arc.repeat : e.prLine === line);
+  e.prN = live && !same ? (e.prN || 0) + 1 : 1;
+  e.prAt = now; e.prLine = line; e.prAng = ang; e.prFresh = !same;
+  return e.prN >= X.cuts && now >= (e.wideNext || 0);
+}
+// the guard is knocked wide: it can't answer for a moment. (On a co-op guest's screen the puppet carries it, as a feint's bait)
+function throwWide(e, cp){
+  const X = DUEL.press, g = e.group;
+  e.prN = 0; e.wideUntil = G.gt + X.open; e.wideNext = G.gt + (named(e) ? X.restNamed : X.rest);
+  e.lineStreak = 0; e.blockLine = null; e.counterQueued = false; e.riposteNext = false;
+  if (!e.net){ e.state = 'recover'; e.st = Math.max(e.st || 0, X.open); e.plan = null; g.userData.bodyMat.emissiveIntensity = 0; }
+  clashSparks(cp, 0xffd24a, 7); clashFlash(cp, 0xffd24a, true);
+  knockWeapon(e, 0.9);
+  G.shake = Math.max(G.shake, 0.4);
+  floater(V3(g.position.x, g.position.y + 1.4, g.position.z), 'OPENING', '#ffd24a');
+  tutEvent('pressOpen', e);
+  return 'block';
+}
+// the cut into a guard knocked wide: it lands, and the opening is spent
+function openWide(e){
+  if (!(G.gt < (e.wideUntil || 0))) return false;
+  e.wideUntil = 0; e.wideHit = G.gt;
+  return true;
+}
+// how much higher the clash rings off a guard about to give
+const strainRing = e => 1 + DUEL.press.sag.pitch * tiredOf(e);
 // a cut into a skilled blade's own attack: beaten aside, its strike comes on (no strain: this is not how a guard breaks)
 function beatAside(e, at, ax, az){
   const g = e.group, cp = at || V3(g.position.x + ax * 0.7, g.position.y + 1.5, g.position.z + az * 0.7);
+  e.prFresh = false;   // (its attack beat your cut aside: the string breaks)
   clashFlash(cp, isGunner() ? 0xffd28a : stance().blade, false);
   clashSparks(cp, 0xffe9b0, 3);
   S.clash(cp, false, e.form);
-  G.hitstop = Math.max(G.hitstop, 0.04);
+  G.hitstop = Math.max(G.hitstop, DUEL.clash.hitstop);
   return 'block';
 }
 /* YOU PARRIED A SKILLED BLADE'S STRIKE (enemies/ai.js) — the parry strains its guard hard; it does not floor it. A guard
@@ -792,7 +838,9 @@ export function perfectStrike(e, dmg, ax, az){
   if (!skilled(e) || e.dead || e.dmgRule || !(dmg > 0)) return dmg;
   const W = PERFECT.wound, big = named(e), max = e.maxHp || e.hp || dmg;
   // (a staggered or frozen foe already takes × 1.5: enemies/damage.js)
-  const need = max * (big ? W.named : W.rank) / (e.state === 'stagger' || e.state === 'stasis' ? 1.5 : 1);
+  // (an opening made by pressing its guard, not breaking it, is worth less: data/duel.js press.wound)
+  const part = G.gt - (e.wideHit ?? -9) < 0.05 ? DUEL.press.wound : 1;
+  const need = max * (big ? W.named : W.rank) * part / (e.state === 'stagger' || e.state === 'stasis' ? 1.5 : 1);
   const g = e.group, cp = V3(g.position.x, g.position.y + 1.5, g.position.z);
   floater(V3(g.position.x, g.position.y + 1.9, g.position.z), 'PERFECT STRIKE', '#fff2b0', 'decisive');
   clashFlash(cp, 0xfff2b0, true);
@@ -1344,6 +1392,7 @@ function netDefend(e, line, kind, heavy, at){
   const R = DUEL.rhythm;   // your rhythm at it, kept here: a mash builds a streak it can read
   e.rhyN = G.gt - (e.rhyAt ?? -9) < R.gap ? (e.rhyN || 0) + 1 : 1; e.rhyAt = G.gt;
   if ((Math.sin(g.rotation.y) * dx + Math.cos(g.rotation.y) * dz) / dl < (skilled(e) ? PERFECT.flank : 0.35)) return null;   // the flank or the back always lands
+  if (!n[NG.brace] && openWide(e)) return null;       // knocked wide by a run of different cuts (pressGuard)
   if (!n[NG.brace] && fooledBy(e, line)) return null;   // it bit on your feint (baitGuards): the real cut gets through
   const P = DUEL.posture;
   const M = matchup(e);   // the form counter (enemies/foeform.js), from the puppet's form
@@ -1356,8 +1405,9 @@ function netDefend(e, line, kind, heavy, at){
     if (hooks.guard) hooks.guard(e, kind, mul * k, line);
     e.arcFlash = 0.6;
     const cp = at || V3(g.position.x + dx / dl * 0.7, g.position.y + 1.5, g.position.z + dz / dl * 0.7);
-    clashFlash(cp, isGunner() ? 0xffd28a : stance().blade, true); clashSparks(cp, 0xffe9b0, 6); S.clash(cp, true, e.form);
-    G.hitstop = Math.max(G.hitstop, 0.06); G.shake = Math.max(G.shake, 0.28);
+    clashFlash(cp, isGunner() ? 0xffd28a : stance().blade, true); clashSparks(cp, 0xffe9b0, 6); S.clash(cp, true, e.form, strainRing(e));
+    G.hitstop = Math.max(G.hitstop, DUEL.clash.hitstopLate); G.shake = Math.max(G.shake, 0.28);
+    if ((kind === 'cut' || kind === 'finisher') && pressGuard(e, line, arrival(player.swing))) return throwWide(e, cp);
     return 'block';
   };
   if (sk && (e.state === 'windup' || e.state === 'strike')) return beatAside(e, at, dx / dl, dz / dl);
@@ -1374,7 +1424,7 @@ function netDefend(e, line, kind, heavy, at){
   // a mash is read and thrown off, whatever line it comes in on
   if (p.parry && e.rhyN > R.after && kind !== 'finisher' && fresh && Math.random() < p.parry * m * M.parry){
     if (hooks.guard) hooks.guard(e, 'parry', 0, line);
-    e.rhyN = 0;
+    e.rhyN = 0; e.prFresh = false;
     punishMash(at || V3(g.position.x + dx / dl * 0.7, g.position.y + 1.5, g.position.z + dz / dl * 0.7), e.form);
     floater(V3(g.position.x, g.position.y + 1.3, g.position.z), 'PARRIED', '#ff8a5a');
     return 'block';
@@ -1393,8 +1443,9 @@ function netDefend(e, line, kind, heavy, at){
   const cp = at || V3(g.position.x + dx / dl * 0.7, g.position.y + 1.5, g.position.z + dz / dl * 0.7);
   clashFlash(cp, isGunner() ? 0xffd28a : stance().blade, false);
   clashSparks(cp, 0xffe9b0, 4);
-  S.clash(cp, false, e.form);
-  G.hitstop = Math.max(G.hitstop, 0.05); G.shake = Math.max(G.shake, 0.2);
+  S.clash(cp, false, e.form, strainRing(e));
+  G.hitstop = Math.max(G.hitstop, DUEL.clash.hitstop); G.shake = Math.max(G.shake, 0.2);
+  if (ang != null && pressGuard(e, line, ang)) return throwWide(e, cp);
   callout(V3(g.position.x, g.position.y + 2.2, g.position.z), n[NG.read] ? 'READ YOU' : 'BLOCKED', n[NG.read] ? '#ffb35a' : '#c8d4e0');
   return 'block';
 }

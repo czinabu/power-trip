@@ -16,7 +16,7 @@ import { trooperHurtMul } from './trooper/cover.js';
 import { MANDO, BESKAR_GUARD } from '../data/mando.js';
 import { fwd, playerPos, stance, maxHp, maxStam } from './helpers.js';
 import { flinchEnemy, staggerEnemy } from '../enemies/damage.js';
-import { FOCUS, addFocus, riposteWindow } from './jedi/focus.js';
+import { FOCUS, addFocus, focusHurt, riposteWindow } from './jedi/focus.js';
 import { addFury } from './jedi/fury.js';
 import { deflectAnim, cancelSwing } from './jedi/combat.js';
 import { wakeBlade } from './holster.js';
@@ -371,7 +371,7 @@ export function hurtPlayer(dmg, fromPos, silent, melee, chip, opts){
   noteDamage(dmg, fromPos, opts, chip, silent);
   G.waveDmg = (G.waveDmg || 0) + dmg; if (!chip) G.waveHits = (G.waveHits || 0) + 1;   // a blocked blow's chip doesn't spoil a flawless wave
   player.lastHurt = G.gt;
-  if (!isGunner() && !chip) player.focus = (player.focus || 0) * FOCUS.hitLoss;
+  if (!isGunner() && !chip) focusHurt();
   if (isGunner() && !chip && dmg > 0) flowHurt();   // the gunners' flow meters (player/gunner-flow.js)   // FORCE FOCUS — a clean trade is broken when you're hit (not by block chip)
   if (fromPos){ player.hitFrom = V3(fromPos.x, 1.4, fromPos.z); player.dmgIndT = 1.0; }   // THREAT — point the damage arc at the source
   // HIT REACTION — a blow that lands knocks the swing loose and slows your feet for a beat. A short immunity after

@@ -27,18 +27,37 @@ export const MANDO = {
   flightLean: { fwd: 1.2, back: 1.05, side: 1.1, sideUp: 0.22, rate: 8 },
   boostDash: { speed: 30, time: 0.30, cd: 0.6, fuel: 16 },      // ROCKET BOOST on the ground (SHIFT twice); spends jet fuel · the dive and air dodge: data/mobility.js
   // ABILITY base costs are deliberately STEEP — upgrades (player.up.abilityCostMul) bring them down
-  flame: { range: 8.5, angle: 0.5, dmg: 42, knock: 4, fuel: 52 },  // F (HELD) — flamethrower, Force/sec in a cone (drains faster now)
+  flame: { range: 8.5, angle: 0.5, dmg: 36, knock: 4, fuel: 40,   // F (HELD) — flamethrower, Force/sec in a cone
+    // SET ALIGHT (enemies/burning.js): a foe licked for `catch` s burns on for `burn` s at `burnDmg` a second, and the
+    // rank and file panic for `panic` s: they drop what they were doing and run (× `run` speed)
+    catch: 0.3, burn: 3.2, burnDmg: 5, panic: 2.2, run: 1.25 },
   // Q — wrist rocket: a PRECISE stagger. Knocks down the foe it hits and anyone right beside it, minimal damage. It used
   // to be a 6.6m, 60-knock blast every 2.4s from wave 1 (area denial on demand, and the same job as the detonator); the
   // wide blast now belongs to the THERMAL DETONATOR, and mastery grows the rocket back toward it late in the run.
-  rocket: { cost: 34, cd: 4.0, speed: 34, dmg: 6, radius: 3.2, knock: 24 },
+  // Its JOB is breaking things: it floors troopers, sets off a jet trooper's pack, staggers a brute for `heavy` s (less if
+  // hit again inside `again` s) and cuts a boss's wind-up short (`opening` below).
+  rocket: { cost: 34, cd: 4.0, speed: 34, dmg: 14, radius: 3.2, knock: 24, heavy: 1.7, again: 6 },
+  // A BOSS'S OPENING — a rocket, detonator, jetpack missile or Darksaber slash landing while a boss is winding up or in the
+  // middle of a move that can be broken cuts it short and leaves him open this long (s), once in `again` s whatever did
+  // it. A raid boss's sunder bar takes `sunder` of its length instead (boss/finale.js breakMove).
+  opening: { again: 9, sunder: 0.12, rocket: 1.5, deto: 1.5, dark: 1.3, missile: 1.9 },
+  // FIGHTING PAYS (player/mando/pairings.js, player/gunner-flow.js): with a fight on, power comes back × `regen` on its
+  // own, and feats return the rest (power each; the same feat pays again only after `gap` s). Never jet fuel.
+  pay: { regen: 0.65, gap: 0.3, head: 3, headKill: 5, ricochet: 6, airKill: 4, takedown: 12, catch: 3, opening: 10, combo: 10, dive: 5 },
+  // PAIRINGS, one gadget setting up the next: a burning foe yanked in lights whoever it passes (`spread` m) · a detonator
+  // shot out of the air (a bolt inside `shot` m of it, `clear` m or more from him) blows early and × `air` bigger and harder · a foe the rocket throws
+  // into a wall stays open `wall` s, and takes `wallDmg`
+  pairing: { spread: 2.4, shot: 0.9, clear: 4, air: { dmg: 1.4, radius: 1.3 }, wall: 2.2, wallDmg: 14 },
   // late/heavy ordnance is TAXING — long cooldowns + steep Force so the big blasts are a deliberate beat, not spam
   jetMissile: { cost: 74, cd: 14.0, speed: 30, dmg: 180, radius: 11, knock: 28 },  // Z — Boba-Fett back launcher: HUGE blast
   dark: { cost: 36, cd: 0.6, dmg: 78, range: 5.6, arc: 1.4, knock: 20 },      // DARKSABER weapon — LMB slash
   // DARKSABER THROW (RMB + LMB, Darksaber in hand) — hurl the spinning blade, then the gauntlet's grappling line latches
   // on and reels it home, cutting again on the way back. Every foe it touches is cut once going out and once coming back.
   darkThrow: { cost: 30, cd: 6.0, dmg: 58, speed: 30, range: 18, latch: 0.16, reelSpeed: 40, knock: 10 },
-  birds: { cost: 48, cd: 7.5, count: 6, dmg: 20, radius: 2.6, speed: 26, knock: 6 },   // V — whistling birds (homing)
+  // V — whistling birds (homing). They strike only what he has MARKED: foes in clear sight that the reticle has swept over
+  // (inside `sweep` of it, in screen units) in the last `keep` s, up to `range` m off. Nothing swept: whoever is nearest the
+  // reticle inside `loose`.
+  birds: { cost: 48, cd: 12, count: 6, dmg: 20, radius: 2.6, speed: 26, knock: 6, range: 32, sweep: 0.13, keep: 2.5, loose: 0.4 },
   deto:  { cost: 42, cd: 5.2, fuse: 1.15, dmg: 72, radius: 6.5, knock: 22, range: 26, minRange: 3, flight: [0.35, 0.9] },   // thrown onto the reticle (range m; flight s, near → far)           // V — thermal detonator (sticky) — THE Mando area blast (radius 5.5→6.5 as the rocket shrank)
   // grapple: `snap` the wrist's flick before the line flies · `near` how far off a body's edge (rad) the reticle may be ·
   // `open` how long a foe hauled in stays reeling, and the one strong follow-up it is open to (bonus damage, reach m), not on
@@ -48,7 +67,8 @@ export const MANDO = {
   // then the jets flip and drive him down; the landing is a superhero three-point with the fist in the deck. The
   // farther he falls the harder it lands (up to boost× damage/radius from fallFull m), and foes inside core are stunned.
   slam:  { cost: 34, dmg: 46, radius: 9, knock: 14, diveVel: 44, wind: 0.3, rise: 5, core: 3.5, stun: 1.4,
-           fallFull: 12, boost: 1.35 },                     // X (air) — jetpack slam (jet fuel)
+           fallFull: 12, boost: 1.35,
+           speedFrom: 10, speedFull: 30, rush: 0.3 },       // and the speed he had when he called it adds up to `rush` more
   // (the E melee kit — string, catch, charge, dive kick, takedown — is tuned in data/duel.js MANDO_MELEE)
   // BACTA STIM (G) — the Mando's self-heal: jam a bacta injector into the gauntlet line. Mirrors the Jedi's Force
   // Mend (a quick channel → a big restore). Mutually exclusive with HUNTER'S CREED (heal-per-kill) so you commit to

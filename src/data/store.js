@@ -98,7 +98,7 @@ export const MANDO_STORE = [
   { id:'bacta',   tier:2, stage:5, chapter:'trial-acrobat', cost:150, pick:true, avail:()=>!player.up.lifesteal, ico:'✚', nm:'BACTA STIM', ds:'Channel a fast self-heal (+30% vit) · G · LOCKS Hunter\'s Creed',
     owned:()=>!!G.unlocked.bacta, buy(){ G.unlocked.bacta = true; } },
   // LATE fork (after wave 7) — whistling birds OR thermal detonator (comes BEFORE the signature weapon)
-  { id:'birds',   tier:3, stage:6, chapter:'trial-knight', cost:250, fork:'m_late', ico:'✺', nm:'WHISTLING BIRDS', ds:'Homing micro-missile swarm · V',
+  { id:'birds',   tier:3, stage:6, chapter:'trial-knight', cost:250, fork:'m_late', ico:'✺', nm:'WHISTLING BIRDS', ds:'Homing swarm for every foe you mark · V',
     owned:()=>!!G.unlocked.birds, buy(){ G.unlocked.birds = true; } },
   { id:'deto',    tier:3, stage:6, chapter:'trial-knight', cost:250, fork:'m_late', ico:'◉', nm:'THERMAL DETONATOR', ds:'Sticky charge thrown onto the crosshair → big AoE · V',
     owned:()=>!!G.unlocked.deto, buy(){ G.unlocked.deto = true; } },

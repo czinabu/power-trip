@@ -50,6 +50,7 @@ function buildSpecimens(){
   for (const m of [glowTrailMat, darkTrailMat]) specimen(new THREE.Mesh(cgeo, m));
   specimen(new THREE.Line(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(6), 3)),
                           new THREE.LineBasicMaterial({ color: 0xbfe8ff })));   // grapple and Darksaber lines
+  { const b = buildEnemyMesh({ ...ENEMY_TYPES[MARSHAL_BOSS.type], ...MARSHAL_BOSS.dress }).userData.capes.cloth[0].mesh; specimen(seeThroughSpecimen(b.clone())); specimen(b); }   // a boss's real cape, solid and see-through
   specimen(buildEnemyMesh(ENEMY_TYPES.grunt));   // the skinned, outlined trooper material every foe and squadmate shares
   // the same dithered see-through, as a squadmate or a foe in front of the lens wears it (world/charfade.js): the trooper
   // build, a heavy and a saber wielder (their faces, robes and blades), so none builds its program mid-fight

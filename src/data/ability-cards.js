@@ -68,7 +68,7 @@ export const ABILITY_CARDS = {
   graspMulti:{ name: "DARK LORD'S GRIP", hud: 'HOLD C', clip: grip, lines: ['Force Grasp takes up to three foes at once, fanned out ahead of you. F hurls them all.'] },
   judgeUp:{ name: 'STORM OF JUDGEMENT', hud: 'R', clip: judge, lines: ['Judgement strikes three more foes and hits 1.9 times as hard.'] },
   repulseUp:{ name: 'FORCE NOVA', hud: 'R', clip: repulse, lines: ['Repulse erupts with vast range and power.'] },
-  grapple:{ name: 'GRAPPLING HOOK', hud: 'X', clip: grapple, lines: ['Fire a line to reel yourself to cover, or yank a foe in to you.',
+  grapple:{ name: 'GRAPPLING HOOK', hud: 'X', clip: grapple, lines: ['Fire a line to reel yourself to cover, or yank a foe in to you, wide open to your next blow.',
                                   'Choosing it locks the Jetpack Slam.'] },
   mslam:  { name: 'JETPACK SLAM', hud: 'X', clip: mslam, lines: ['In the air, drive down on the jetpack: a ground-pound shockwave on landing.',
                                   'Choosing it locks the Grappling Hook.'] },

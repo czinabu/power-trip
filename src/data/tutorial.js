@@ -23,7 +23,7 @@
 //   say    the teacher's line · keys: keycaps ('/' and '+' stay as separators, '·' splits groups) · do: the task
 //   needs  the step only runs once the story has reached this form or unlock (else the lesson skips it)
 //   ev     a training event to count (game/tutor-bus.js): doubleJump dash slide vault climb roll wallrun finisher parry
-//          deflect perfectDodge cancel pushHit kill headshot vent guardBlock beskarTurn catch charge takedown bash rocketHit
+//          deflect perfectDodge cancel pushHit kill headshot vent snapVent guardBlock beskarTurn catch charge takedown bash rocketHit
 //          heavyHit heavyDraw kick riposte swoop shatter palmHit chargedPalm palmPush pullStrike sweep forceTakedown forceCounter grab headbutt throw
 //          cutHit (data.dir: which key picked a cut that landed) cutHeight (data.h: high / mid / low, where it was aimed)
 //          guardBreak (a duellist's guard shattered) saberFinisher (a form's finisher landed on a broken guard)
@@ -420,6 +420,8 @@ export const LESSONS = {
           spawn: dummies([[-3, -12], [3, -12]]) },
         { say: 'A hot barrel is a dead hunter. Clear the heat before it locks.',
           keys: 'LMB · R', do: 'Fire, then vent your heat', ev: 'vent', need: 1 },
+        { say: 'Fast hands do better. Slam the vent shut at the right moment and the next shots hit harder.',
+          keys: 'LMB · R · R', do: 'Fire, vent, then press R again as the gold band lights beside the reticle', ev: 'snapVent', need: 1 },
         { say: 'Beskar does not burn. Raise your arm to their fire and it stops there. Face it: the arm covers your front, and every bolt it stops costs you breath.',
           keys: 'HOLD RMB', do: 'Block 3 bolts on your vambrace', ev: 'guardBlock', need: 3, spawn: shooter([9, 6]) },
         { say: 'You guard or you shoot. The moment you fire, the arm comes down on its own, and it is back up half a second after your last shot. Guard up, wait for your gap, then shoot. The gold brackets round your reticle tell you which: closed on it, you are covered; hanging open, you are not.',
@@ -530,7 +532,7 @@ export const LESSONS = {
     { id: 'gear', group: 'more', any: ['grapple', 'mslam', 'birds', 'deto', 'bacta'], name: 'FORGED GEAR', sub: 'The gadgets the story has opened to you',
       done: 'In a real run each pair is a choice: you will carry one of the two.',
       steps: [
-        { needs: 'grapple', sec: 'FORGED GEAR', give: { unlocked: { grapple: true, slam: false } }, say: 'Pull yourself into the fight, or pull the fight to you.',
+        { needs: 'grapple', sec: 'FORGED GEAR', give: { unlocked: { grapple: true, slam: false } }, say: 'Pull yourself into the fight, or pull the fight to you. One hauled in is wide open: hit it before it finds its feet.',
           keys: 'X', do: 'Fire the grappling hook', use: ['cd', 'grapple'], need: 2, respawn: true, spawn: dummies([[0, -9]]) },
         { needs: 'mslam', give: { unlocked: { slam: true, grapple: false } }, say: 'Drop from the sky and shake the ground.',
           keys: 'HOLD SPACE · X', do: 'Jet up, then slam down by the targets', use: ['flag', 'slamming'], need: 1, respawn: true, spawn: dummies(CROWD) },

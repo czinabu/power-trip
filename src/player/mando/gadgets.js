@@ -16,14 +16,16 @@ import { damageEnemy, flinchEnemy, staggerEnemy } from '../../enemies/damage.js'
 import { blastMarks } from '../../enemies/scars.js';
 import { damageBoss, bossStagger } from '../../boss/boss.js';
 import { spawnGroundShock } from '../../fx/vfx.js';
-import { collideSolids } from '../../world/collision.js';
+import { collideSolids, sweepSolids, sweepT } from '../../world/collision.js';
+import { lastAim } from '../aim.js';
+import { gadgetPose } from '../anim/gadgetpose.js';
 import { explosion, inkSprite, sparks, puff, motes, muzzleFlash, screenAngle, dustRing } from '../../fx/ink.js';
 import { mandoAimPoint, mandoAimRay, aCost } from './weapons.js';
 import { abil } from '../../data/mastery.js';
-import { sweepHit, distToBody, chestPos } from '../../enemies/bodyshape.js';
+import { sweepHit, distToBody, chestPos, bodyRadius, bodyHeight } from '../../enemies/bodyshape.js';
 import { tutEvent } from '../../game/tutor-bus.js';
 import { trainAbility } from '../../game/upgrades.js';
-import { gauntletPoint, palmPoints } from '../../fx/palms.js';
+import { gauntletPoint, palmPoints, castFrom } from '../../fx/palms.js';
 import { tagTarget, tagMul, isTagged, moveOf } from '../gun-moves.js';
 
 // BACTA STIM (G) — the Mando's mirror of Force Mend: a quick injector channel that restores the same big chunk of
@@ -44,9 +46,13 @@ export function mandoRocket(){
   const A = abil('rocket');
   if (!G.unlocked.rocket || player.flaming || player.cds.rocket > 0 || player.force < aCost(A.cost)) return;
   player.force -= aCost(A.cost); player.cds.rocket = A.cd; player.aiming = 0.6; trainAbility('rocket');
-  const pp = playerPos();
+  gadgetPose('rocket');
+  castFrom(['gauntlet'], MANDO.gadget.rocket.at, launchRocket);   // it leaves once the arm is out and braced
+}
+function launchRocket([origin]){   // the wrist rocket leaves the launcher on his left vambrace (fx/palms.js)
+  if (G.mode !== 'play') return;
+  const A = abil('rocket'), pp = playerPos();
   const f = fwd();
-  const origin = gauntletPoint();   // the wrist rocket leaves the launcher on his left vambrace (fx/palms.js)
   const aim = mandoAimPoint();   // fly the rocket toward the crosshair (with the same slight magnetism)
   const dir = V3(aim.x - origin.x, aim.y - origin.y, aim.z - origin.z).normalize();
   const m = new THREE.Mesh(new THREE.CapsuleGeometry(0.08, 0.26, 4, 6),
@@ -161,14 +167,19 @@ export function whistlingBirds(){
   const A = abil('birds');
   if (!G.unlocked.birds || player.cds.birds > 0 || player.force < aCost(A.cost)) return;
   player.force -= aCost(A.cost); player.cds.birds = A.cd; player.aiming = 0.6; trainAbility('birds');
-  const pp = playerPos();
+  gadgetPose('birds');
+  sfx(1400, 0.16, 'sine', 0.025, 2300);   // the tubes charge as the wrist comes level
+  castFrom(['gauntlet'], MANDO.gadget.birds.at, launchBirds);   // a still beat, then the flock leaves
+}
+function launchBirds([gp]){
+  if (G.mode !== 'play') return;
+  const A = abil('birds'), pp = playerPos();
   // DISTRIBUTE the swarm — assign each bird a DIFFERENT nearby foe (round-robin), so they only pile onto one
   // target if there's only one in range
   const foes = enemies.filter(e => !e.dead && !e.converted && e.state !== 'spawn')
     .sort((a, b) => (isTagged(b) - isTagged(a)) || a.group.position.distanceTo(pp) - b.group.position.distanceTo(pp)).slice(0, A.count);   // (TAG BURST: tagged foes first)
   if (shared.boss && shared.boss.hp > 0 && foes.length < A.count) foes.push(shared.boss);
   // the swarm leaves the launcher on his left vambrace (fx/palms.js) in a fan, then each bird finds its mark
-  const gp = gauntletPoint();
   for (let i = 0; i < A.count; i++){
     const m = new THREE.Mesh(new THREE.SphereGeometry(0.08, 6, 5), new THREE.MeshBasicMaterial({ color: 0xbfe8ff }));
     m.position.set(gp.x + rand(-0.05,0.05), gp.y + rand(0,0.05), gp.z + rand(-0.05,0.05));
@@ -225,10 +236,12 @@ export function updateBirds(dt){
 /* THERMAL DETONATOR — thrown where the reticle is: onto the foe it's over, else the spot on the floor it points at,
    held between minRange and range (aimed at the sky, it goes as far as it can). */
 const DETO_G = 26;
-function detoTarget(A, from){
+function detoTarget(A, from, mark){
   const tg = tagTarget(from, A.range);   // TAG BURST: a tagged foe in range is where it lands (player/gun-moves.js)
   if (tg){ const c = chestPos(tg); return V3(c.x, Math.max(0.16, c.y - 0.6), c.z); }
   const aim = mandoAimPoint(), ray = mandoAimRay();
+  // off everything at the release, but on a foe as he wound up: that foe is who it was meant for
+  if (!player.lockOn && mark && mark.group && !mark.dead && from.distanceTo(chestPos(mark)) < A.range){ const c = chestPos(mark); return V3(c.x, Math.max(0.16, c.y - 0.6), c.z); }
   const o = ray.origin, d = ray.direction, floor = 0;   // (the floor it rests on: updateDetos)
   let to;
   if (player.lockOn) to = V3(aim.x, Math.max(floor + 0.16, aim.y - 0.6), aim.z);
@@ -243,23 +256,39 @@ export function thermalDetonator(){
   const A = abil('deto');
   if (!G.unlocked.deto || player.cds.deto > 0 || player.force < aCost(A.cost)) return;
   player.force -= aCost(A.cost); player.cds.deto = A.cd; player.aiming = 0.6; trainAbility('deto');
-  const pp = playerPos();
-  const from = palmPoints(['L'])[0], to = detoTarget(A, from);   // lobbed out of his left hand
-  // lobbed to land on it: a short flight up close, a longer arc far out (all inside the fuse)
-  const dx = to.x - from.x, dz = to.z - from.z, dist = Math.hypot(dx, dz);
-  const T = A.flight[0] + (A.flight[1] - A.flight[0]) * clamp((dist - A.minRange) / (A.range - A.minRange), 0, 1);
-  const vel = V3(dx / T, (to.y - from.y + 0.5 * DETO_G * T * T) / T, dz / T);
+  // a real throw: it rides in his left hand through the wind-up and leaves it at the release (updateDetos); over the
+  // arm, or under it to a spot close by
+  const from = palmPoints(['L'])[0], to = detoTarget(A, from), mark = player.lockOn ? lastAim.target : null;
+  const near = Math.hypot(to.x - from.x, to.z - from.z) < MANDO.gadget.deto.under;
+  gadgetPose(near ? 'lob' : 'deto');
   const m = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), new THREE.MeshStandardMaterial({ color: 0x2a2e33, metalness: 0.6, roughness: 0.4 }));
   const band = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.04, 6, 12), new THREE.MeshBasicMaterial({ color: 0xff5a2a }));
   band.rotation.x = Math.PI/2; m.add(band);
-  m.position.copy(from); scene.add(m);
-  detos.push({ mesh: m, band, vel, fuse: A.fuse, stuck: null, stuckOff: null });
+  m.position.copy(from); m.scale.setScalar(0.6); scene.add(m);
+  detos.push({ mesh: m, band, vel: V3(0, 0, 0), fuse: A.fuse, stuck: null, stuckOff: null, held: MANDO.gadget.deto.at, mark });
+  sfx(900, 0.05, 'square', 0.03, 1300);   // the thumb arms it
+  floater(playerPos(), 'DETONATOR', '#ff8a3a');
+}
+function throwDeto(g){
+  const A = abil('deto'), from = palmPoints(['L'])[0], to = detoTarget(A, from, g.mark);   // where the reticle is as it leaves the hand
+  // lobbed to land on it: a short flight up close, a longer arc far out (all inside the fuse)
+  const dx = to.x - from.x, dz = to.z - from.z, dist = Math.hypot(dx, dz);
+  const T = A.flight[0] + (A.flight[1] - A.flight[0]) * clamp((dist - A.minRange) / (A.range - A.minRange), 0, 1);
+  g.vel.set(dx / T, (to.y - from.y + 0.5 * DETO_G * T * T) / T, dz / T);
+  g.mesh.position.copy(from); g.prev = from.clone();
   S.jump(); sfx(300, 0.1, 'square', 0.04, 160);
-  floater(pp, 'DETONATOR', '#ff8a3a');
 }
 export function updateDetos(dt){
   for (let i = detos.length-1; i >= 0; i--){
-    const g = detos[i]; g.fuse -= dt;
+    const g = detos[i];
+    if (g.held > 0){   // still in his hand
+      g.held -= dt;
+      g.mesh.position.copy(palmPoints(['L'])[0]);
+      if (g.held > 0) continue;
+      throwDeto(g);
+    }
+    if (g.mesh.scale.x < 1) g.mesh.scale.setScalar(Math.min(1, g.mesh.scale.x + dt * 3));
+    g.fuse -= dt;
     if (g.stuck){
       // ride the enemy it stuck to
       if (g.stuck.dead) g.stuck = null;
@@ -293,61 +322,108 @@ export function updateDetos(dt){
 }
 
 /* ===== GRAPPLING HOOK — reel toward cover/big foes, or yank a light foe to you (C) ===== */
+// WHAT THE HOOK BITES: the body the reticle is on, else the one whose edge is nearest it (inside `near`, in clear
+// reach), else the solid under the reticle, at the spot it is hit. Returns { tgt, pt } or null.
+const _gv = new THREE.Vector3();
+function grappleTarget(A){
+  const pp = playerPos(), aim = mandoAimPoint(), o = V3(pp.x, pp.y + 1.4, pp.z), on = lastAim.target;
+  const open = (p, slack) => !sweepSolids(o.x, o.y, o.z, p.x, p.y, p.z) || sweepT * o.distanceTo(p) > o.distanceTo(p) - slack;
+  const hookable = e => !e.dead && !e.converted && e.state !== 'spawn';
+  if (on && on === shared.boss) return o.distanceTo(aim) < A.range ? { tgt: on, pt: on.group.position.clone().setY(on.group.position.y + 1.4) } : null;
+  if (on && hookable(on) && o.distanceTo(chestPos(on)) - bodyRadius(on) < A.range && open(chestPos(on), 0.6)) return { tgt: on, pt: chestPos(on).clone() };
+  const ro = lastAim.o, rd = lastAim.d;
+  let best = null, off = A.near;
+  for (const e of enemies){
+    if (!hookable(e)) continue;
+    const c = chestPos(e), gy = e.group.position.y;
+    if (o.distanceTo(c) > A.range) continue;
+    const along = (c.x - ro.x) * rd.x + (c.y - ro.y) * rd.y + (c.z - ro.z) * rd.z;
+    if (along < 1) continue;
+    _gv.copy(rd).multiplyScalar(along).add(ro);
+    const y = clamp(_gv.y, gy + 0.2, gy + bodyHeight(e));   // anywhere up the body counts
+    const a = Math.atan2(Math.max(0, Math.hypot(_gv.x - c.x, _gv.y - y, _gv.z - c.z) - bodyRadius(e)), along);
+    if (a < off && open(c, 0.6)){ off = a; best = e; }
+  }
+  if (best) return { tgt: best, pt: chestPos(best).clone() };
+  // a wall, a pillar or a crate: a line from his chest through the spot under the reticle, a little past it
+  _gv.copy(aim).sub(o).normalize();
+  const L = Math.min(A.range, o.distanceTo(aim) + 1), ex = o.x + _gv.x * L, ey = o.y + _gv.y * L, ez = o.z + _gv.z * L;
+  for (const pad of [0, 0.5]) if (sweepSolids(o.x, o.y, o.z, ex, ey, ez, pad)){
+    const t = sweepT * L;
+    return t > 1.5 ? { tgt: null, pt: V3(o.x + _gv.x * t, o.y + _gv.y * t, o.z + _gv.z * t) } : null;
+  }
+  return null;
+}
+// too big to haul: these reel HIM in
+const anchored = e => e === shared.boss || !!(e.t.heavy || e.t.boss || e.fin || e.finId || e.champion || e.warbringer || e.hyper);
 export function grappleHook(){
   const A = abil('grapple');
   if (!G.unlocked.grapple || player.cds.grapple > 0 || player.force < aCost(A.cost) || player.grappleActive) return;
-  const pp = playerPos(), aim = mandoAimPoint();
-  const dir = V3(aim.x - pp.x, aim.y - (pp.y+1.4), aim.z - pp.z).normalize();
-  // find the nearest enemy OR solid roughly along the aim within range
-  let tgt = null, tgtPt = null, bestT = A.range, yank = false;
-  const o = V3(pp.x, pp.y+1.4, pp.z);
-  for (const e of enemies){
-    if (e.dead || e.converted || e.state === 'spawn') continue;
-    TMP.subVectors(e.group.position, o); const along = TMP.dot(dir);
-    if (along < 1 || along > bestT) continue;
-    const perp = Math.hypot(TMP.x - dir.x*along, TMP.y - dir.y*along, TMP.z - dir.z*along);
-    if (perp < 1.6 + along*0.04){ bestT = along; tgt = e; tgtPt = e.group.position.clone().setY(1.4); }
-  }
-  if (!tgt){   // try a solid (pillar / crate) to reel toward
-    for (const c of solids){
-      if (c.mound) continue;
-      const cx = c.x - o.x, cz = c.z - o.z; const along = cx*dir.x + cz*dir.z;
-      if (along < 1.5 || along > bestT) continue;
-      const perp = Math.abs(cx*-dir.z + cz*dir.x);
-      const cr = (c.box ? Math.hypot(c.hx, c.hz) : c.r) + 1.2;
-      if (perp < cr){ bestT = along; tgtPt = V3(c.x - dir.x*((c.box?Math.hypot(c.hx,c.hz):c.r)+0.6), 1.6, c.z - dir.z*((c.box?Math.hypot(c.hx,c.hz):c.r)+0.6)); tgt = null; }
-    }
-  }
-  if (!tgtPt){ if (G.gt - player.lastWinded > 0.4){ player.lastWinded = G.gt; floater(pp, 'NO ANCHOR', '#ff9a66'); } return; }
+  const pp = playerPos(), hit = grappleTarget(A);
+  if (!hit){ if (G.gt - player.lastWinded > 0.4){ player.lastWinded = G.gt; floater(pp, 'NO ANCHOR', '#ff9a66'); } return; }
   player.force -= aCost(A.cost); player.cds.grapple = A.cd; player.aiming = 0.6; trainAbility('grapple');
-  yank = tgt && !tgt.t.heavy && tgt !== shared.boss;   // light foes get yanked TO you; heavy/boss/cover reel YOU in
-  player.grappleActive = { tgt, tgtPt: tgtPt.clone(), yank, t: 0 };
-  S.dash(); sfx(900, 0.06, 'square', 0.05, 320); sfx(160, 0.12, 'sawtooth', 0.06, 70);
+  const yank = !!hit.tgt && !anchored(hit.tgt);   // light foes get yanked TO you; heavy/boss/cover reel YOU in
+  // `wait`: the wrist's flick, then the line's flight, before anything is hauled
+  player.grappleActive = { tgt: hit.tgt, tgtPt: hit.pt, yank, t: -(A.snap + hit.pt.distanceTo(pp) / A.line), snap: A.snap, fly: hit.pt.distanceTo(pp) / A.line };
+  gadgetPose(yank ? 'yank' : 'reel');
+  sfx(900, 0.06, 'square', 0.05, 320);
   floater(pp, yank ? 'YANK!' : 'GRAPPLE', '#9fd6ff');
+}
+
+/* THE HAUL'S OPENING — a foe just hauled in is open to one strong follow-up: the next blow, shot or spear from close by
+   lands with a bonus (data/mando.js grapple.bonus). The takedown (E) works on it too, since it is reeling. */
+export function hauledBlow(e, dmg){
+  const A = abil('grapple');
+  if (!(e.hauledT > G.gt) || !(dmg > 0)) return dmg;
+  const p = e.group.position, pp = playerPos();
+  if (Math.hypot(p.x - pp.x, p.z - pp.z) > A.bonusReach) return dmg;
+  e.hauledT = 0;
+  floater(V3(p.x, p.y + 2.3, p.z), 'REELED IN', '#9fd6ff');
+  inkSprite({ pos: chestPos(e).clone(), shape: 'star', points: 7, sharp: 0.18, color: 0xbfe8ff, size: [0.6, 1.5], life: 0.14, steps: 2, coreW: 0.4 });
+  sfx(240, 0.12, 'square', 0.07, 90); G.hitstop = Math.max(G.hitstop, 0.06);
+  return dmg + A.bonus * (player.up.dmg || 1);
+}
+function endHaul(G2, A){
+  const e = G2.tgt;
+  e.clinched = false;
+  // hauled in again so soon it keeps its feet better: no bonus blow, a short reel (so the hook can't hold one foe for good)
+  const again = G.gt - (e.hauledAt ?? -99) < A.again; e.hauledAt = G.gt;
+  e.state = 'stagger'; e.st = again ? 0.45 : A.open; e.stumble = 0.2; e.hauledT = again ? 0 : G.gt + A.open + 0.25;
+  player.grappleActive = null;
 }
 
 export function updateGrapple(dt){
   const G2 = player.grappleActive;
-  if (!shared._grappleLine){ const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(6), 3)); shared._grappleLine = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0xbfe8ff })); shared._grappleLine.frustumCulled = false; shared._grappleLine.visible = false; scene.add(shared._grappleLine); }
+  if (!shared._grappleLine){ const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(6), 3)); shared._grappleLine = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0xbfe8ff })); shared._grappleLine.frustumCulled = false; scene.add(shared._grappleLine); }
   if (!G2){ shared._grappleLine.visible = false; return; }
-  G2.t += dt;
-  const pp = playerPos();
-  const anchor = G2.tgt && !G2.tgt.dead ? (G2.tgt.group ? G2.tgt.group.position.clone().setY(1.4) : G2.tgtPt) : G2.tgtPt;
-  // draw the cable
-  shared._grappleLine.visible = true;
-  const a = shared._grappleLine.geometry.attributes.position;
-  a.setXYZ(0, pp.x, pp.y+1.45, pp.z); a.setXYZ(1, anchor.x, anchor.y, anchor.z); a.needsUpdate = true;
-  if (G2.yank && G2.tgt && !G2.tgt.dead){
-    // pull the foe toward the player
-    TMP.set(pp.x - G2.tgt.group.position.x, 0, pp.z - G2.tgt.group.position.z); const d = TMP.length();
-    if (d < 2.2 || G2.t > 0.6){ G2.tgt.state = 'stagger'; G2.tgt.st = 0.7; G2.tgt.stumble = 0.2; player.grappleActive = null; return; }
-    TMP.normalize(); G2.tgt.group.position.addScaledVector(TMP, abil('grapple').pullSpeed * 0.6 * dt);
-    if (Math.random() < 0.5) burst(G2.tgt.group.position.clone().setY(1.4), 0x9fd6ff, 1, 3, 2, 0.5);
+  const was = G2.t; G2.t += dt;
+  const A = abil('grapple'), pp = playerPos(), live = G2.tgt && !G2.tgt.dead;
+  const anchor = live ? (G2.tgt === shared.boss ? G2.tgt.group.position.clone().setY(G2.tgt.group.position.y + 1.4) : chestPos(G2.tgt).clone()) : G2.tgtPt;
+  // the cable, out of the launcher on his left wrist
+  const line = shared._grappleLine, a = line.geometry.attributes.position, w = gauntletPoint();
+  const out = G2.t >= 0 ? 1 : clamp(1 + G2.t / G2.fly, 0, 1);
+  line.visible = out > 0;
+  a.setXYZ(0, w.x, w.y, w.z); a.setXYZ(1, w.x + (anchor.x - w.x) * out, w.y + (anchor.y - w.y) * out, w.z + (anchor.z - w.z) * out); a.needsUpdate = true;
+  if (G2.t < 0) return;
+  if (was < 0){   // it bites
+    S.dash(); sfx(160, 0.12, 'sawtooth', 0.06, 70); sparks(anchor, 0xbfe8ff, 6, 8, { life: 0.18, size: 0.35 });
+    G.shake = Math.max(G.shake, 0.12);
+  }
+  if (G2.yank){
+    if (!live){ player.grappleActive = null; return; }
+    // pull the foe toward the player; it can't swing on the way in. (A foe a co-op host owns is held the way the
+    // clinch holds one, so the host moves the real foe too: net/foes.js sendCtl)
+    const e = G2.tgt, g = e.group.position;
+    TMP.set(pp.x - g.x, 0, pp.z - g.z); const d = TMP.length();
+    if (d < 2.2 || G2.t > 0.6){ endHaul(G2, A); return; }
+    if (e.net){ e.state = 'grasped'; e.clinched = true; } else { e.state = 'stagger'; e.st = 0.25; e.stumble = 0; }
+    TMP.normalize(); g.addScaledVector(TMP, Math.min(d - 2, A.pullSpeed * 0.6 * dt));
+    if (Math.random() < 0.5) burst(chestPos(e).clone(), 0x9fd6ff, 1, 3, 2, 0.5);
   } else {
     // reel the player toward the anchor
     TMP.set(anchor.x - pp.x, 0, anchor.z - pp.z); const d = TMP.length();
     if (d < 2.2 || G2.t > 0.7){ player.grappleActive = null; player.vel.multiplyScalar(0.4); return; }
-    TMP.normalize(); player.vel.addScaledVector(TMP, abil('grapple').pullSpeed * dt * 4);
+    TMP.normalize(); player.vel.addScaledVector(TMP, A.pullSpeed * dt * 4);
     player.vy = Math.max(player.vy, 3.5);   // a little lift so you clear ledges
     if (Math.random() < 0.5) burst(V3(pp.x, pp.y+1.2, pp.z), 0x9fd6ff, 1, 3, 2, 0.5);
   }

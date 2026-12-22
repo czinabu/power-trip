@@ -78,10 +78,10 @@ export const PAD_CONTROLS = {
     ]},
     { title: 'FIGHT', rows: [
       ['{lmb}', 'Fire', 'Headshots deal far more damage'],
-      ['{r}', 'Vent heat', 'Cool down before you overheat'],
+      ['{r}', 'Vent heat', 'Cool down before you overheat · press {r} again as the gold band lights beside the reticle and the vent snaps shut early with a few hot shots loaded (one try a vent) · a gun you put away keeps its heat and cools slowly'],
       ['TAP {rmb}', 'Beskar parry', 'Just as a bolt reaches you: the vambrace ricochets it back at the shooter, harder · just as a blow lands: it turns on the beskar and the attacker reels · every blaster and your fists, in the air too (the Darksaber parries like a lightsaber) · with the Disruptor a tap parries and a hold scopes · mistimed, it locks out for a moment'],
       ['HOLD {rmb}', 'Guard / brace / scope', 'Single blaster or fists: the beskar guard, a raised vambrace that stops bolts and soaks blows from the front for stamina (firing lowers it for a moment) · other guns: a steadier aim or the scope · scoped look speed is the SCOPE SENS setting'],
-      ['{lmb} (disruptor)', 'Spear stab', 'Unscoped, the disruptor is an electric spear: a quick thrust that lunges in and stuns · pull again to keep jabbing', 1],
+      ['{lmb} (disruptor)', 'Spear stab', 'Unscoped, the disruptor is an electric spear: a quick thrust that lunges in and stuns · each jab spends the rifle\'s charge, a raised guard turns it, and a foe jabbed again soon after shakes the shock off · pull again to keep jabbing', 1],
       ['{e}', 'Close quarters', 'Jab, cross, knee, vibroblade, each one stepping you in to arm\'s length · tap {e} as a blow lands to catch it on the vambrace'],
       ['HOLD {e}', 'Clinch', 'Keep it held through a blow and take the foe by the collar · {e}: beskar headbutt (the third floors it) · {lmb}: throw it the way you face, bowling over whoever it hits · brutes and guarding duellists can\'t be held', 1],
       ['{w} + {e}', 'Jet charge', 'Burn in and shoulder-check a foe a few strides ahead', 1],

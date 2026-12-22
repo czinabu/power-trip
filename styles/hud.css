@@ -158,6 +158,9 @@ body.mando #gfmeter.on{display:block}
 .wslots{display:flex;gap:3px}
 .wslot{display:flex;align-items:center;gap:5px;padding:4px 8px;border-radius:6px;font-size:10.5px;letter-spacing:1.5px;color:var(--ink-dim)}
 .wslot .kc{font-size:10px}
+/* a put-away gun still hot: a heat line along its slot, red while it is locked */
+.wslot.warm{background:linear-gradient(90deg,#ff9a5a,#ff9a5a) left bottom/var(--heat,0%) 2px no-repeat}
+.wslot.warm.locked{background-image:linear-gradient(90deg,#ff3a1a,#ff3a1a);color:#ff9a7a}
 .wslot.on{background:rgba(255,255,255,.08);color:var(--ink)}
 .wslot.on .kc{border-color:var(--accent);color:var(--accent)}
 .wslot.lock{opacity:.35}
@@ -362,6 +365,14 @@ body.mando #guardcue{display:block}
 #energymeter.twin #energyfill2{display:block;left:0;right:auto}
 #energymeter.twin #energyfill.hot,#energymeter.twin #energyfill2.hot{background:linear-gradient(0deg,#ff3a1a,#ffd2a8)}
 #energymeter.over #energyfill2{background:linear-gradient(0deg,#ff3a1a,#ffd2a8)}
+/* the Mando's snap vent: the window's band on the bar while the gun vents, the bar gold while the hot shots last */
+#ventband{display:none;position:absolute;left:0;right:0;bottom:42%;height:40%;background:rgba(255,196,106,.42);
+  box-shadow:0 1px 0 #ffc46a,0 -1px 0 #ffc46a}
+#energymeter.vent{width:8px}
+#energymeter.vent #ventband{display:block}
+#energymeter.now{border-color:#ffc46a;box-shadow:0 0 10px rgba(255,196,106,.9)}
+#energymeter.loaded{border-color:#ffc46a}
+#energymeter.loaded #energyfill{background:linear-gradient(0deg,#ff9a3a,#fff0c0)}
 #energymeter.saberbar{border-color:rgba(180,140,255,.7)}
 #energymeter.saberbar #energyfill{background:linear-gradient(0deg,#9a5cff,#e0ccff)}
 #energymeter.saberbar.over #energyfill{background:linear-gradient(0deg,#ff3a1a,#ffd2a8)}

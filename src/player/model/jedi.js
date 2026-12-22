@@ -73,7 +73,7 @@ export const JEDI_PARTS = withBlender({
        stand out past the skirt's, so they lie on it instead of falling through */
     panels(R, k){
       const robed = k.parts.robe === 'outer';   // (under the outer robe: a slimmer skirt, and no tails behind, where its own skirts lie)
-      tunicSkirt(R, k, robed ? 0.4 : 0.43, robed ? 0.8 : 1);
+      tunicSkirt(R, k, robed ? 0.4 : 0.43, robed ? 0.45 : 1);
       const over = k.bodyCapsules().map(([a, b, r]) => [a, b, r + 0.035]);
       if (k.parts.torso === 'plain') return;   // (no tabards, so no tails)
       for (const sx of [-1, 1]){

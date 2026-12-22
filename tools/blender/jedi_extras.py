@@ -56,7 +56,7 @@ for s, x in SIDES:
     lap = lambda a, t: 0.0055 * (1 - ((t - T1) / (T0 - T1) * TURNS + a / math.tau * x) % 1.0)      # (each turn laid over the last: a step that climbs round the arm)
     rows = [(0.395, 0.0)] + [(lerp(T1, T0, k / 40), 0.0125) for k in range(41)] + [(0.972, 0.001)]
     M = sleeve(A, rows, n=22, even=0.25, wave=lap, tones=[0.6] + [1.0] * 41 + [0.6]); M.s = [q * (0.62 if ((A.coords(p)[0] - T1) / (T0 - T1) * TURNS + A.coords(p)[1] / math.tau * x) % 1.0 > 0.86 else 1.0) for q, p in zip(M.s, M.v)]
-    file(f'jedi__tabard__wrap{s}__arms-wraps', M, ink=0.6)
+    file(f'jedi__tabard__wrap{s}__arms-wraps', M, weight=armw, ink=0.6)
 
 # ================= A SASH for the plain tunic: one band from his left shoulder to the right hip, front and back =================
 SH = [(-0.02, 1.24, 0.16), (0.03, 1.4, 0.17), (-0.05, 1.6, 0.19), (-0.13, 1.82, 0.14), (-0.165, 1.93, 0.0), (-0.12, 1.84, -0.13), (-0.02, 1.6, -0.16), (0.05, 1.4, -0.14), (0.08, 1.24, -0.12)]

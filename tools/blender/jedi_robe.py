@@ -51,6 +51,16 @@ for k in range(160):
 _d = {i: _at[i] - _was[i] for i in _rim}; _mv = [_d.get(i, Vector()) for i in range(len(ROBE.v))]
 for _ in range(12): _mv = [_d[i] if i in _d else sum((_mv[j] for j in _nb2[i]), Vector()) / max(1, len(_nb2[i])) * 0.95 for i in range(len(_mv))]
 ROBE.v = [p + m for p, m in zip(ROBE.v, _mv)]
+# the front panels below the breast, where the hollow under the chest crumples them: drawn smooth, then let out forwards
+_trunk = [sum(x for n, x in w.items() if n.startswith('arm')) < 0.5 for w in W_]
+_soft = [smooth(1.4, 1.5, p.y) * smooth(1.76, 1.68, p.y) * smooth(0.03, 0.09, p.z) if t else 0 for p, t in zip(ROBE.v, _trunk)]
+for _ in range(60): ROBE.v = [p.lerp(sum((ROBE.v[j] for j in (_rim[i] if i in _rim else _nb2[i])), Vector()) / len(_rim[i] if i in _rim else _nb2[i]), 0.5 * k) if k > 0 else p for i, (p, k) in enumerate(zip(ROBE.v, _soft))]
+_out = []
+for p, k in zip(ROBE.v, _soft):
+    d = Vector((p.x * 2, 0, 1)).normalized(); hit = _all.bvh.ray_cast(p + d * 0.12, -d, 0.2)[0] if k > 0 else None; _out.append(max(0.0, 0.016 - (p - hit).dot(d)) * min(1, k * 2) if hit else 0.0)
+for _ in range(5): _out = [max(o, sum(_out[j] for j in nb) / max(1, len(nb)) * 0.98) for o, nb in zip(_out, _nb2)]
+for _ in range(6): _out = [(o + sum(_out[j] for j in nb) / max(1, len(nb))) / 2 for o, nb in zip(_out, _nb2)]
+ROBE.v = [p + Vector((p.x * 2, 0, 1)).normalized() * min(o, 0.07) for p, o in zip(ROBE.v, _out)]
 RSK = Skin(ROBE); R2, W2 = thicken(ROBE, W_, 0.012, 0.45); file('jedi__robe__robe__robe-outer', R2, W2, occlude=False, ao=0.8)
 # ---- the cowl: cloth slumped over the shoulders, laid out by rays from a point inside the chest
 CO = Vector((0, 1.80, -0.02))

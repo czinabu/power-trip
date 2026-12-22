@@ -90,6 +90,16 @@ def file(name, M, W=None, **kw):
 
 TRUNKF = [f for f in BF if all(BR[i] in ('hips', 'torso', 'chest', 'thighR', 'thighL') for i in f)]
 TRUNKV = BVHTree.FromPolygons(BP, TRUNKF)
+ARMF = {s: [f for f in BF if all(BR[i] in ('fore' + s, 'hand' + s, 'upper' + s) for i in f)] for s in 'RL'}
+ARMV = {s: BVHTree.FromPolygons(BP, ARMF[s]) for s in 'RL'}
+def armw(p):
+    """the weights of the arm under a point, never those of the hip it hangs beside"""
+    s = 'R' if p.x > 0 else 'L'; hit, _, i, _ = ARMV[s].find_nearest(p); acc = {}
+    for j in ARMF[s][i]:
+        k = 1 / (0.004 + (BP[j] - hit).length)
+        for n, y in BW[j].items():
+            if n.startswith('arm' + s): acc[n] = acc.get(n, 0) + y * k
+    return top4(acc)
 def waistw(p):
     """the weights of the trunk under a point, never those of an arm hanging beside it"""
     hit, _, i, _ = TRUNKV.find_nearest(p); acc = {}
@@ -329,12 +339,12 @@ for s, x in SIDES:
     A = K.ARM[s]
     # the bracer: a cuff of stiff leather, its two rims rolled, a plate laid along the outside and two straps with buckles
     rows = [(0.4, 0.004), (0.405, 0.022), (0.425, 0.026), (0.45, 0.02), (0.47, 0.017), (0.6, 0.015), (0.75, 0.014), (0.9, 0.0135), (0.92, 0.016), (0.945, 0.021), (0.965, 0.018), (0.97, 0.002)]
-    file(f'jedi__leather__bracer{s}__arms-sleeves', sleeve(A, rows, n=24, even=0.35, tones=[0.7, 1.5, 1.6, 1.3, 1.1, 1.15, 1.15, 1.1, 1.3, 1.6, 1.4, 0.7]), ink=0.8)
+    file(f'jedi__leather__bracer{s}__arms-sleeves', sleeve(A, rows, n=24, even=0.35, tones=[0.7, 1.5, 1.6, 1.3, 1.1, 1.15, 1.15, 1.1, 1.3, 1.6, 1.4, 0.7]), weight=armw, ink=0.8)
     BR_ = Skin(PIECES[-1]['M'])
     at = lambda t, a: A.point(t, a, 0.09)
     for k, t in enumerate((0.55, 0.8)):
         ring = [at(t, i / 12 * math.tau - math.pi) for i in range(13)]
-        file(f'jedi__leather__bstrap{s}{k}__arms-sleeves', strap(BR_, ring, 0.011, thick=0.006, lift=0.002, cols=2, tone=2.0, ends=(False, False), ease=2), ink=0.35)
+        file(f'jedi__leather__bstrap{s}{k}__arms-sleeves', strap(BR_, ring, 0.011, thick=0.006, lift=0.002, cols=2, tone=2.0, ends=(False, False), ease=2), weight=armw, ink=0.35)
         b = box((0, 0, 0), (0.026, 0.03, 0.01), 0.003, 1.0); c, n = BR_.near(at(t, math.pi / 2 - 0.5)); u = n.cross(A.ax).normalized()
         file(f'jedi__trim__bbuckle{s}{k}__arms-sleeves', b.moved(lambda p: c + n * (0.009 + p.z) + A.ax * p.y + u * p.x), weight='plate', ink=0.3)
 

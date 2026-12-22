@@ -35,6 +35,7 @@ export function growWing(K, hub, wing, st, o = {}){
    (each mesh gets a dimmed copy of its material: a material can be shared with other wings through a cache, and the
    copy keeps the dark in this wing alone) */
 function dimWing(k){
+  shared.wingDim = k;   // (the pieces redrawn after this burn as low: world/remodel-kit.js)
   const copies = new Map();
   const dim = (mat) => {
     if (!mat || mat.userData.water || mat.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile) return null;   // (a shader of its own stays as it is)

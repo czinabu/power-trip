@@ -10,16 +10,16 @@ import { butte, roundBlock } from './shapes.js';
 const PLAIN = { dressed: true, noEdge: true, noDetail: true };
 
 export function remodelKit(group, pal){
-  const mats = new Map();
+  const mats = new Map(), dim = shared.wingDim ?? 1;   // (a hub's wing still waiting for its lights: growth-kit.js)
   const make = (id, f) => { if (!mats.has(id)) mats.set(id, f()); return mats.get(id); };
   const K = {
     host: null,   // the wall the pieces being added hang on (they fade with it when it stands before the lens)
     M: (c, side) => make(c + '|' + (side || 0), () => new THREE.MeshStandardMaterial({ color: c, side: side || THREE.FrontSide })),
-    G: c => make('g' + c, () => new THREE.MeshBasicMaterial({ color: c })),
-    /* add a piece to the group; o: { ry, rx, rz, flat (no ink line of its own), high (strung overhead), s (scale) } */
+    G: c => make('g' + c, () => { const m = new THREE.MeshBasicMaterial({ color: c }); if (dim < 1) m.color.multiplyScalar(Math.max(dim * 0.6, 0.06)); return m; }),
+    /* add a piece to the group; o: { ry, rx, rz, flat (no ink line of its own), thin (casts no shadow), high (strung overhead), s (scale) } */
     put(geo, mat, x, y, z, o = {}){
       const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(o.rx || 0, o.ry || 0, o.rz || 0); if (o.s) m.scale.set(...o.s);
-      m.castShadow = !o.flat; m.receiveShadow = true;
+      m.castShadow = !o.flat && !o.thin; m.receiveShadow = true;
       Object.assign(m.userData, PLAIN, { passThrough: true, noOutline: !!o.flat, propOf: K.host, noLens: !!o.high });
       group.add(m); return m;
     },
@@ -28,7 +28,7 @@ export function remodelKit(group, pal){
     /* many small pieces drawn as one mesh a material: b = K.sheaf(); b(geo, mat, { flat, high })…; b.done(x, y, z, { ry }) */
     sheaf(){
       const lots = new Map(), plain = g => { const q = g.index ? g.toNonIndexed() : g; for (const k of Object.keys(q.attributes)) if (k !== 'position' && k !== 'normal') q.deleteAttribute(k); return q; };
-      const b = (geo, mat, o = {}) => { const id = mat.uuid + (o.flat ? 'f' : '') + (o.high ? 'h' : ''); if (!lots.has(id)) lots.set(id, { mat, o, l: [] }); lots.get(id).l.push(plain(geo)); };
+      const b = (geo, mat, o = {}) => { const id = mat.uuid + (o.flat ? 'f' : '') + (o.high ? 'h' : '') + (o.thin ? 't' : ''); if (!lots.has(id)) lots.set(id, { mat, o, l: [] }); lots.get(id).l.push(plain(geo)); };
       b.done = (x = 0, y = 0, z = 0, o = {}) => {
         for (const q of lots.values()){
           const g = mergeGeometries(q.l); g.computeBoundingBox(); const { min, max } = g.boundingBox;
@@ -79,7 +79,7 @@ export function remodelKit(group, pal){
       flags.forEach((l, i) => l.length && K.put(mergeGeometries(l), cloth[i], 0, 0, 0, o));
     },
     /* a pool of lamplight or firelight painted on the floor (world/groundplan.js) */
-    pool(x, z, r, color, a = 0.3){ (shared.groundPools = shared.groundPools || []).push({ x, z, r, color, a }); },
+    pool(x, z, r, color, a = 0.3){ (shared.groundPools = shared.groundPools || []).push({ x, z, r, color, a: a * dim }); },
     /* faint shafts of light under lamps: [x, y, z, foot radius] each, all in one see-through mesh */
     shafts(list, color, opacity = 0.07){
       const cone = ([x, y, z, r]) => { const g = new THREE.CylinderGeometry(r * 0.09, r, y, 18, 3, true), p = g.attributes.position, c = []; for (let i = 0; i < p.count; i++){ const k = Math.pow(Math.max(0, p.getY(i) / y + 0.5), 1.6); c.push(k, k, k); } g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); return g.translate(x, y / 2, z); };   // (fading out toward the floor)

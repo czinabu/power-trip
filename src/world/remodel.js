@@ -43,6 +43,7 @@ import { remodelHall } from './arenas/hall-look.js';
 import { remodelForge } from './arenas/forge-look.js';
 import { remodelTython } from './arenas/tython-look.js';
 import { remodelCovertHub } from './arenas/covert-hub-look.js';
+import { remodelCloneCitadel } from './arenas/clone-citadel-look.js';
 
 const LOOKS = { outpost: remodelSaltHollow, covert: remodelCovert, barge: remodelBarge, holdfast: remodelHoldfast, citadel: remodelCitadel,
   meltworks: remodelMeltworks, ironroad: remodelIronRoad, graveyard: remodelGraveyard, pursuit: remodelKhelDar, icefront: remodelIceFront,
@@ -53,11 +54,13 @@ const LOOKS = { outpost: remodelSaltHollow, covert: remodelCovert, barge: remode
   warcamp: remodelWarcamp, canyon: remodelCanyon, relay: remodelRelay, shipyard: remodelShipyard,
   destroyer: remodelDestroyer, sithGate: remodelSithGate, throne: remodelThrone, hall: remodelHall, forge: remodelForge,
   tyHall: remodelTython, tyCouncil: remodelTython, tyLanding: remodelTython, tyTraining: remodelTython, tyArchive: remodelTython, tyTrophy: remodelTython, tyForge: remodelTython,
-  mfForge: remodelCovertHub, mfClan: remodelCovertHub, mfPit: remodelCovertHub, mfVault: remodelCovertHub, mfHangar: remodelCovertHub };
+  mfForge: remodelCovertHub, mfClan: remodelCovertHub, mfPit: remodelCovertHub, mfVault: remodelCovertHub, mfHangar: remodelCovertHub,
+  kmDeck: remodelCloneCitadel, kmWar: remodelCloneCitadel, kmRange: remodelCloneCitadel, kmHalls: remodelCloneCitadel, kmArmory: remodelCloneCitadel };
 export const LOOK_OLD = typeof location !== 'undefined' && new URLSearchParams(location.search).get('look') === 'old';
 
 export function remodel(L, T){
   const fn = LOOKS[L.layout], at = shared.anchors || {};
   shared.anchors = shared.groundPools = null;
   if (fn && !LOOK_OLD) fn(shared.arenaGroup, at, T);
+  shared.wingDim = null;
 }

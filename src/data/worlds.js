@@ -1311,15 +1311,20 @@ const TY = { outskirts: false, sky: TY_SKY, haze: { len: 200, max: 0.6 }, grade:
 const TY_GROUND = { wear: 0x8c8480, drift: 0xc4b8a4, foot: 0x4c4c6c, wind: 0.1 };
 /* THE CLONE CITADEL ON KAMINO, the ARC trooper's hub (data/hub-kamino.js, world/arenas/clone-citadel.js): white halls on
    stilts over a grey storm ocean. Lightning off the sea lights every window; the pods of the city stand out of the rain */
-const KM_SKY = { top: 0x16202a, horizon: 0x56687a, below: 0x1c2a34, bands: 6, stars: 0,
-  clouds: { color: 0x3a4a58, under: 0x1a2630, count: 34, lo: 0.08, hi: 0.95 } };
+const KM_SKY = { painted: true, top: 0x101c2c, mid: 0x24405c, horizon: 0x7c9cb4, below: 0x2c465c, bands: 16, streaks: { color: 0x7ca8b4, count: 24 },
+  cumulus: { count: 34, lit: 0x587690, mid: 0x385270, shade: 0x243850, rim: 0x162234, lo: 0.1, hi: 0.96, size: 96, seed: 12 } };
 const KM_VIEW = [
-  { kind: 'pods', count: 7, r: [1.5, 2.2], h: [34, 64], size: [12, 22], color: 0xd8dee4, color2: 0x8a98a6, glow: 0xd8f0ff },
+  { kind: 'pods', count: 7, r: [1.5, 2.2], h: [34, 64], size: [12, 22], color: 0xd4dede, color2: 0x98b0bc, glow: 0xffe4b0 },
 ];
-const KM_LIGHT = { sun: 0xdce8f4, sunI: 1.25, dir: [24, 44, -18], hemiSky: 0xb8cce0, hemiGround: 0x3a4450, fill: 1.05, rim: 0x8ad8ff, rimI: 0.5 };
+const KM_LIGHT = { sun: 0xfff0dc, sunI: 1.75, dir: [24, 44, -18], hemiSky: 0xb4ccec, hemiGround: 0x6c7084, fill: 1.0, rim: 0x8ae8ff, rimI: 0.55 };
 const KM_STORM = { every: [5, 11], fill: 0.7, sky: 1.1, ramp: 1, fogFlash: 0.3, color: 0xdce8ff };
-const KM_PAL = { wall: 0xe8ecef, wallD: 0xb8c2ca, panel: 0xd2d9df, trim: 0x8ea0ae, metal: 0x9aa6b2, metalD: 0x3e4852, glass: 0x9ad8f0,
-  glow: 0xd8f0ff, holo: 0x6ad8ff, red: 0xc23a30, blue: 0x2f7fd6, sea: 0x20384a, pod: 0xffb84a, podFluid: 0x5ad0c0, rack: 0x4a545e, mat: 0x5a6672 };
+const KM_PAL = { wall: 0xe4e8ec, wallD: 0x98aec4, panel: 0xccd8e4, trim: 0x7490ac, metal: 0x94a8b8, metalD: 0x3e5068, glass: 0x9ad8f0, dome: 0x7898b8,
+  glow: 0xdcf6ff, lamp: 0xffdca0, hall: 0xc4e0ec, holo: 0x6ad8ff, red: 0xd04c3c, blue: 0x2c78b8, gold: 0xe0a848, crate: 0x7088a0, sea: 0x2c6078, pod: 0xf09034, podFluid: 0x5ad0c0, rack: 0x4a5c70, mat: 0x5a6672,
+  armour: 0xf0f0ec, under: 0x2c3444, recess: 0x18222e };
+const KM_SURF = { kinds: { metal: ['wallD', 'trim', 'metal', 'metalD', 'gold', 'crate', 'blue', 'red'] },   // (the shells stay smooth: bare porcelain)
+  stain: { metal: 0x7c94a4 }, dust: 0xa8bccc, dustAmt: 0.05, shade: 0xa4bce4, hatch: 0.12 };
+const KM = { haze: { len: 260, max: 0.45 }, grade: { sat: 1.08, contrast: 1.06, shadow: 0xecf0fc, high: 0xfff8ee }, pal: KM_PAL, surf: KM_SURF };
+const KM_GROUND = { wear: 0x64748a, drift: 0x98acbc, foot: 0x243448, wind: 0.2 };
 const KM_BEATS = { fog: 0x4a5a68, fill: 1.0, tint: 0xd8ecff };
 export const HUB_WORLDS = {
   tyHall: { ...TY, fog: 0xc8dce4, fogStart: 1.0, fogEnd: 3.4, light: TY_LIGHT,
@@ -1356,23 +1361,22 @@ export const HUB_WORLDS = {
   // the clone citadel (KM_*: see above)
   // (art pass: the hangar was all one pale value, white walls on a near-white deck under a strong fill, so nothing had
   // depth. Less fill and a harder sun so the shadows read, a deck a step darker than the walls, a touch more contrast)
-  kmDeck: { mist: false, sky: KM_SKY, fog: 0x56687a, fogStart: 0.9, fogEnd: 3.0, light: { ...KM_LIGHT, fill: 0.86, sunI: 1.4 }, storm: KM_STORM,
-    grade: { contrast: 1.14 },
-    floor: { kind: 'deck', base: 0x8c96a0, stripe: 0x5a8aa8, seed: 61 }, outer: 0x2a3a46, pal: KM_PAL, backdrop: KM_VIEW,
+  kmDeck: { mist: false, ...KM, sky: KM_SKY, fog: 0x56687a, fogStart: 0.9, fogEnd: 3.0, light: KM_LIGHT, storm: KM_STORM,
+    floor: { kind: 'deck', base: 0x7c8ea0, stripe: 0x5a8aa8, seed: 61 }, outer: 0x2a3a46, ground: { ...KM_GROUND, puddles: { n: 22, color: 0x30647c, lit: 0xa8dce4 } }, backdrop: KM_VIEW,
     ambient: { kind: 'dust', color: 0xd8e8f8, count: 90, size: 0.18 },
     warfront: { flyers: [{ kind: 'gunship', count: 2, alt: [60, 120], speed: [26, 40], every: [14, 26] }], epic: false },
     beats: KM_BEATS, sound: 'plains' },
-  kmWar: { mist: false, sky: KM_SKY, fog: 0x4a5a68, fogStart: 1.0, fogEnd: 3.4, light: { ...KM_LIGHT, dir: [-10, 40, -30] }, storm: KM_STORM,
-    floor: { kind: 'deck', base: 0x6a7682, stripe: 0x4a7aa0, seed: 67 }, outer: 0x2a3a46, pal: KM_PAL, backdrop: KM_VIEW,
+  kmWar: { mist: false, ...KM, sky: KM_SKY, fog: 0x4a5a68, fogStart: 1.0, fogEnd: 3.4, light: { ...KM_LIGHT, dir: [-10, 40, -30] }, storm: KM_STORM,
+    floor: { kind: 'deck', base: 0x70829a, stripe: 0x4a7aa0, seed: 67 }, outer: 0x2a3a46, ground: KM_GROUND, backdrop: KM_VIEW,
     ambient: { kind: 'dust', color: 0xb8e0ff, count: 60, size: 0.18 }, beats: KM_BEATS, sound: 'plains' },
-  kmRange: { mist: false, sky: KM_SKY, fog: 0x4a5a68, fogStart: 1.1, fogEnd: 3.6, light: { ...KM_LIGHT, dir: [30, 42, 14] }, storm: KM_STORM,
-    floor: { kind: 'deck', base: 0x8a949e, stripe: 0xc89a3a, seed: 71 }, outer: 0x2a3a46, pal: KM_PAL, backdrop: KM_VIEW, glow: 0.8,
+  kmRange: { mist: false, ...KM, sky: KM_SKY, fog: 0x4a5a68, fogStart: 1.1, fogEnd: 3.6, light: { ...KM_LIGHT, dir: [30, 42, 14] }, storm: KM_STORM,
+    floor: { kind: 'deck', base: 0x8092a2, stripe: 0xc89a3a, seed: 71 }, outer: 0x2a3a46, ground: KM_GROUND, backdrop: KM_VIEW, glow: 0.8,
     ambient: { kind: 'dust', color: 0xd8e8f8, count: 60, size: 0.18 }, beats: KM_BEATS, sound: 'plains' },
-  kmHalls: { mist: false, sky: KM_SKY, fog: 0x3a4e5a, fogStart: 0.8, fogEnd: 2.8, light: { ...KM_LIGHT, sunI: 1.0, fill: 0.95, dir: [-14, 46, 20] }, storm: KM_STORM,
-    floor: { kind: 'deck', base: 0x7a8690, stripe: 0x5ad0c0, seed: 73 }, outer: 0x22323e, pal: KM_PAL, backdrop: KM_VIEW,
+  kmHalls: { mist: false, ...KM, sky: KM_SKY, fog: 0x3a4e5a, fogStart: 0.8, fogEnd: 2.8, light: { ...KM_LIGHT, sunI: 1.4, dir: [-14, 46, 20] }, storm: KM_STORM,
+    floor: { kind: 'deck', base: 0x6c8090, stripe: 0x5ad0c0, seed: 73 }, outer: 0x22323e, ground: KM_GROUND, backdrop: KM_VIEW,
     ambient: { kind: 'dust', color: 0xffd8a0, count: 110, size: 0.18 }, beats: { ...KM_BEATS, tint: 0xffe8c8 }, sound: 'plains' },
-  kmArmory: { mist: false, sky: KM_SKY, fog: 0x4a5a68, fogStart: 1.1, fogEnd: 3.6, light: { ...KM_LIGHT, dir: [-12, 44, 18] }, storm: KM_STORM,
-    floor: { kind: 'deck', base: 0x727e88, stripe: 0xc23a30, seed: 79 }, outer: 0x2a3a46, pal: KM_PAL, backdrop: KM_VIEW,
+  kmArmory: { mist: false, ...KM, sky: KM_SKY, fog: 0x4a5a68, fogStart: 1.1, fogEnd: 3.6, light: { ...KM_LIGHT, dir: [-12, 44, 18] }, storm: KM_STORM,
+    floor: { kind: 'deck', base: 0x788894, stripe: 0xc23a30, seed: 79 }, outer: 0x2a3a46, ground: KM_GROUND, backdrop: KM_VIEW,
     ambient: { kind: 'dust', color: 0xd8e8f8, count: 50, size: 0.16 }, beats: KM_BEATS, sound: 'plains' },
 };
 

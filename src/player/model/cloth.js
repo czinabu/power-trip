@@ -196,9 +196,9 @@ function step(C, segs, floor, iters = ITER, h = H, air = true){
 
 /* a cloth laid over another (the tabard's tails on the tunic's skirt): each particle is kept on the outer side of the
    nearest point of the one below. The push moves where it was as well, so it adds no speed */
-const LAY = 0.022, LAY_MOST = 0.05;   // how far proud it lies, and the most it is moved in a frame
+const LAY = 0.022, LAY_MOST = 0.08;   // how far proud it lies, and the most it is moved in a frame
 function layOver(C){
-  const U = C.over, P = C.pos, Q = C.prev, S = U.pos, n = U.n, gap = LAY * C.scale, far = 0.2 * C.scale, m = C.anchor.matrixWorld.elements;
+  const U = C.over, P = C.pos, Q = C.prev, S = U.pos, W = U.W, n = U.n, gap = LAY * C.scale, far = 0.2 * C.scale, m = C.anchor.matrixWorld.elements;
   for (let i = C.W * 3; i < C.n * 3; i += 3){
     const x = P[i], y = P[i+1], z = P[i+2];
     let near = far * far, k = -1;
@@ -208,7 +208,14 @@ function layOver(C){
     let nx = x - m[12], nz = z - m[14]; const rad = Math.sqrt(nx*nx + nz*nz);
     if (rad < 1e-4) continue;
     nx /= rad; nz /= rad;
-    const out = Math.min(LAY_MOST * C.scale, gap + (S[k*3] - m[12]) * nx + (S[k*3+2] - m[14]) * nz - rad);
+    // the furthest out of that point and its neighbours: between the points the skirt's folds stand prouder than any one
+    let reach = -1e9;
+    const c = k % W;
+    for (let j = 0; j < 5; j++){
+      const q = j === 0 ? k : j === 1 ? (c ? k - 1 : k) : j === 2 ? (c < W - 1 ? k + 1 : k) : j === 3 ? (k >= W ? k - W : k) : k + W < n ? k + W : k;
+      reach = Math.max(reach, (S[q*3] - m[12]) * nx + (S[q*3+2] - m[14]) * nz);
+    }
+    const out = Math.min(LAY_MOST * C.scale, gap + reach - rad);
     if (out <= 0) continue;
     P[i] += nx * out; P[i+2] += nz * out; Q[i] += nx * out; Q[i+2] += nz * out;
   }

@@ -33,9 +33,11 @@ export function flowPace(){
   return 1 + Math.min(F.paceMax, F.pace * (n - 1));
 }
 
-/* A ROLL IN A ROW — straight after the last one the body is only turning over: it covers the same ground but is safe for
-   a shorter time. Anything else in between (a breath, a perfect dodge) and the next is as good as ever. */
-export function rollFreshness(){
+/* DODGING OVER AND OVER: how much of its safe time this roll or dash has (1 = all of it; data/mobility.js roll.tired).
+   Call it once as each one begins. */
+export function dodgeFreshness(){
   const T = MOBILITY.roll.tired;
-  return G.gt - (player.rollRunAt ?? -99) < T.gap ? T.iframes : 1;
+  player.dodgeRun = G.gt - (player.dodgeRunAt ?? -99) < T.gap ? (player.dodgeRun || 0) + 1 : 1;
+  player.dodgeRunAt = G.gt;
+  return player.dodgeRun > T.free ? T.iframes : 1;
 }

@@ -58,6 +58,7 @@ export function updateFormDodge(dt){
     burst(V3(e.group.position.x, 1.2, e.group.position.z), sweep ? stance().blade : 0xd8c8a8, 5, 4, 2, 0.6);
     if (d.hit.size === 1){
       player.formDodgeAt = G.gt;
+      if (!sweep) player.vel.multiplyScalar(D.stop);   // the weight goes into them: you don't run on through
       floater(pp, sweep ? 'CLEARING STEP' : 'SHOULDER DRIVE', sweep ? '#8fb4ff' : '#c9a0ff');
       G.shake = Math.max(G.shake, sweep ? 0.12 : 0.28);
       S.land(sweep ? 0.3 : 0.8);

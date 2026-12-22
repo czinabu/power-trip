@@ -21,7 +21,9 @@ export const MOBILITY = {
     drag: 5.5,       // ...that eases out fast (was a flat 2.6 glide at 14: the same ~3.4 m, but no burst and no plant)
     time: 0.42,      // the whole roll (the body move); the feet are yours again after it
     iframes: 0.3,    // (was 0.24) covers the burst, ~80% of the distance;  invulnerable from the start for this long: a perfect dodge counts from the roll's start too
-    tired: { gap: 1.3, iframes: 0.5 },   // a roll this soon (s) after the last one began is safe for only this share of the time
+    // DODGING OVER AND OVER: from the third roll or dash on, with less than `gap` s between them, each is safe for only this
+    // share of its time (a roll into a dash is still two good ones; a breath or a perfect dodge makes the next as good as new)
+    tired: { free: 2, gap: 1.3, iframes: 0.4 },
     cd: 0.3,         // gap after a roll before the next one
     redash: 0.3,     // a second SHIFT this soon into a roll turns it into a Force dash
     swingLock: 0.08, // the blade is slow to swing out of the roll's last beat
@@ -112,7 +114,7 @@ export const MOBILITY = {
       charges: 2, recharge: 1.3, dashCost: 1.4,
       airControl: 0.85, airDmg: 1.25, airParry: false, evadeIframes: 0.8,
       roll: { speed: 0.95, iframes: 1.35, cd: 0.7, stam: 1.2 },   // a heavy, planted sidestep that stays safe longest (and costs most)
-      dodge: { kind: 'drive', r: 1.9, knock: 22, from: 0.02, to: 0.36, cd: 1.2 },   // forward: the shoulder shoves what it meets
+      dodge: { kind: 'drive', r: 1.9, knock: 16, stop: 0.4, from: 0.02, to: 0.36, cd: 1.2 },   // forward: the shoulder shoves what it meets
       swingMove: 1.4,     // footwork mid-swing: the heavy cuts walk the foe down instead of planting
     },
   },

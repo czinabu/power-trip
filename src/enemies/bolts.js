@@ -244,6 +244,7 @@ export function updateBolts(dt){
         // the guard pays for the catch: Soresu's held guard a little, Makashi (no answer to blasters) dearly
         const dsm = stance().deflectStamMul || 0;
         if (spinSend && !parried) tutEvent('spinSend');
+        if (guardSend && player.stepGuardUntil > G.gt) tutEvent('guardStep');   // SORESU's step (jedi/form-dodge.js)
         if (!parried && !spinSend && (guardSend || dsm)){ player.stam = Math.max(0, player.stam - (guardSend ? 7 * (stance().blockStamMul || 1) : 0) - 3 * dsm); player.stamDelay = stamDelay(); }
         b.friendly = true; b.deflected = true; b.speed *= 1.4; b.dmg = parried ? 42 : 22 * (stance().deflectDmg || 1);   // (Shien sends its deflects home harder)
         b.pvpRes = parried ? 'parried' : 'deflected';

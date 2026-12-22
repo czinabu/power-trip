@@ -37,7 +37,7 @@ export const STANCES = {
             duelBlockMul: 1.0,    // LORE: Form I's broad cuts are easy to read, but a duellist no longer turns extra of them (was +10%: the starting form lost every boss duel)
             deflectScatter: 0.08, // basic blast deflection, taught early: bolts go back loosely (rad)
             gait: { amp: 1.0, lift: 1.0, bob: 0.5, lean: 1.0 },   // MOVEMENT: plain, square, athletic
-            syn: 'CROWDS · sweeps roll off a guard to the next foe · W in rhythm: Sarlacc Advance · finisher disarms blaster troopers · duellists read it' },
+            syn: 'CROWDS · dodge: Clearing Step · sweeps roll off a guard to the next foe · W in rhythm: Sarlacc Advance · finisher disarms blaster troopers · duellists read it' },
   /* FORM II MAKASHI — the duellist's form (Dooku): one hand, side-on, precise and economical, made to beat other blades.
      Narrow, quick cuts and thrusts; it reads a duellist's feints and stands its ground. Its weakness is blaster fire. */
   makashi: { name: 'MAKASHI — DUELS', form: 'makashi', formNo: 'II', blade: 0xffb02e,
@@ -50,7 +50,7 @@ export const STANCES = {
             deflectScatter: 0.16, // LORE: Makashi has little answer to blaster fire — deflects fly wild (rad)…
             deflectStamMul: 1.5,  // …and every bolt caught on the blade costs half again the stamina
             gait: { amp: 0.92, lift: 1.1, bob: 0.3, lean: 0.9 },   // MOVEMENT: light, upright, a fencer's measured steps
-            syn: 'DUELS · +40% vs blade users · parry, riposte: disarm a duellist · reads feints · hard to guard-break · narrow arc · WEAK vs blasters' },
+            syn: 'DUELS · +40% vs blade users · parry, riposte: disarm a duellist · step back, cut: Loaded Thrust · reads feints · hard to guard-break · narrow arc · WEAK vs blasters' },
   /* FORM III SORESU — the wall (Obi-Wan): tight, economical blocks that send blaster fire home and wear an attacker out.
      It wins by outlasting; it has the least offence of any form. */
   soresu:  { name: 'SORESU — DEFENCE', form: 'soresu', formNo: 'III', blade: 0xcfe2ff,
@@ -63,7 +63,7 @@ export const STANCES = {
             guardRegen: 1.4,      // stamina refills 40% faster while the guard is up
             deflectScatter: 0.04, // the form built for blaster fire: deflects go back nearly true (rad)
             gait: { amp: 0.9, lift: 0.9, bob: 0.35, lean: 0.85 },   // MOVEMENT: low, short, controlled
-            syn: 'DEFENCE · held guard returns bolts · cheapest guard, little chip · tires attackers · widest parry · LOW damage' },
+            syn: 'DEFENCE · held guard returns bolts · guard stays up through a dodge · cheapest guard, little chip · tires attackers · widest parry · LOW damage' },
   ataru:  { name: 'ATARU — FAST', form: 'ataru', formNo: 'IV', blade: 0x35c8ff,
             dmg: 1.18, heavyDmg: 0.85, speed: 0.92, knock: 0.38, stamina: 6, lunge: 1.4, move: 1.15, accel: 1.3, twist: 0.4, bladeLen: 0.94,
             radiusMult: 1.2, forceRegen: 1.5,   // (BALANCE: Shii-Cho keeps the widest arc: Ataru's role is the back line, not the crowd) costMult: { push: 0.7, pull: 0.7 },
@@ -111,7 +111,7 @@ export const STANCES = {
             deflectScatter: 0.06, // Djem So answers blades; sending bolts home is its sister variant Shien's craft (rad)
             powerScale: 1.35, powerCostMul: 1.3,   // SYNERGY: Force powers hit with BRUTE scale (+35% radius/knock) but cost +30% Force
             gait: { amp: 1.2, lift: 0.78, bob: 0.85, lean: 0.8 },   // MOVEMENT: long, heavy, planted strides — a juggernaut's weighty stomp
-            syn: 'BRUTES & BOSS · breaks guards fast · heavies hyper-armoured · block, then Fluid Riposte · W + riposte: Forward Stomp · finisher floors · BIG but costly Force powers · G: Shien' },
+            syn: 'BRUTES & BOSS · breaks guards fast · heavies hyper-armoured · dodge forward: Shoulder Drive · block, then Fluid Riposte · W + riposte: Forward Stomp · finisher floors · BIG but costly Force powers · G: Shien' },
   /* FORM V SHIEN — Djem So's sister variant (Ahsoka, Starkiller): the reverse grip, built to send blaster fire home.
      Every bolt it deflects flies straight back at the shooter and hits half again as hard; its cuts are strong but it
      gives up Djem So's raw power against armour. G swaps between the two Form V variants. */
@@ -143,7 +143,7 @@ export const STANCES = {
             zigzag: { reach: 1.1, fwd: 1.2, furyReach: 0.8, fast: 0.15 },   // THE ONSLAUGHT: W in rhythm breaks the cut in on a slant, zig then zag; further and quicker with fury (jedi/combat.js)
             deflectScatter: 0.12,
             gait: { amp: 1.15, lift: 1.15, bob: 0.6, lean: 1.3 },   // MOVEMENT: driving forward, never still
-            syn: 'FURY · Force-fuelled swings · hits build fury (+35% dmg, quicker cuts, breaks guards, hands breath back) · W in rhythm: the Onslaught zig-zags in · TAKES more damage the fuller the fury' },
+            syn: 'FURY · Force-fuelled swings · hits build fury (+35% dmg, quicker cuts, breaks guards, hands breath back) · dodge at a foe: Passing Step to its back · W in rhythm: the Onslaught zig-zags in · TAKES more damage the fuller the fury' },
   /* FORM VII VAAPAD — Mace Windu's own Form VII: Juyo's ferocity let in and turned outward. It feeds on the opponent's
      aggression: every blow turned on its guard builds fury, a parry finds the attacker's SHATTERPOINT (the next cut on
      that foe lands double and floors it). Juyo and Vaapad fork. */
@@ -156,7 +156,7 @@ export const STANCES = {
             furyTaken: 1.3,       // walking the edge of the dark side: the fuller the fury, the harder blows land (+30% at full)
             deflectScatter: 0.06,
             gait: { amp: 1.05, lift: 1.0, bob: 0.45, lean: 1.1 },   // MOVEMENT: poised, then explosive
-            syn: 'CONTROL · blocks and parries build fury (+50% dmg) · a parry finds the Shatterpoint: next cut ×2, a strike through it · the fuller the fury, the harder you are hit' },
+            syn: 'CONTROL · blocks and parries build fury (+50% dmg) · a parry finds the Shatterpoint: next cut ×2, a strike through it · a perfect dodge finds it too · the fuller the fury, the harder you are hit' },
   /* THE SABER STAFF — not one of the seven forms but a weapon of its own (the Jedi Temple Guard, Maul): a long hilt
      held in both hands with a blade at each end (data/forms.js staff). A SPEED weapon: quick, flowing strings that wheel
      from one end to the other, so every cut sweeps the front with one blade and the back with the other (jedi/bladehit.js

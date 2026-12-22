@@ -14,7 +14,7 @@ export const PAD_CONTROLS = {
       ['{mouse}', 'Look', 'Speed: Settings · STICK SENS · with CUT AIM: MOUSE, a flick just before {lmb} aims the cut'],
       ['{space}', 'Jump', 'Again in the air to double-jump'],
       ['HOLD {space}', 'Force leap and glide', 'Spends Force'],
-      ['{shift}', 'Roll / dash', 'In a fight, a quick roll any way you push {LS}: it costs some stamina (each form spends its own share), with a moment of invulnerability · again mid-roll (or in the air) to Force dash, which spends a charge (the pips on the slot) and some Force · out of a fight it just dashes, free · roll or dash just as a blow lands for a perfect dodge'],
+      ['{shift}', 'Roll / dash', 'In a fight, a quick roll any way you push {LS}: it costs some stamina (each form spends its own share), with a moment of invulnerability, shorter each time if you roll over and over · each form dodges its own way (see its card) · again mid-roll (or in the air) to Force dash, which spends a charge (the pips on the slot) and some Force · out of a fight it just dashes, free, but a blow still lands · roll or dash just as a blow lands for a perfect dodge'],
       ['{q}', 'Run / walk', 'Switches between run (the default; forward sprints) and walk; the sprint turns wide, and in a fight it burns stamina (it gives out before your guard does), the walk is a brisk, menacing pace, fights included'],
       ['HOLD {alt}', 'Strafe', 'Keeps you facing the crosshair while you move: sidestep, backpedal and circle a foe · no sprint while strafing · it also opens the {alt} layer: hold it for the Force powers · a quick tap of {alt} on its own toggles strafe on and off (Settings · STRAFE: HOLD turns the tap off)'],
       ['{control}', 'Force slide', 'Out of a sprint: a long skid forward that ducks blaster fire and bowls troops over · attack out of it to sweep', 1],
@@ -23,7 +23,7 @@ export const PAD_CONTROLS = {
       ['{space}', 'Vault / climb', 'Press it right in front of low cover while running at it to vault over in one move; jump at a ledge to pull up'],
       ['{LS}', 'Ledge hang', 'Catch a high lip to hang; push the stick sideways to shimmy, up (or {space}) climbs, down drops', 1],
       ['{w}', 'Wall-run', 'Jump or flip at a tall wall at any angle and run along it; {space} kicks off it. Jump at it square and {space} backflips off it instead', 1],
-      ['FLOW', 'Parkour pays', 'Every vault, climb, slide, wall-run and roll refunds Force; chain different moves for more, and the cut right after one hits harder', 1],
+      ['FLOW', 'Parkour pays', 'Every vault, climb, slide, wall-run and roll refunds Force; chain different moves for more, and the cut right after one hits harder · Dodges, dashes and second jumps link the chain too: it keeps your pace up, and every third different move hands a dash back', 1],
       ['{shift}', 'Landing roll', 'Just before a hard landing, or you stagger', 1],
     ]},
     { title: 'FIGHT', rows: [

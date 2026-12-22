@@ -25,3 +25,6 @@ export const maxHp = () => CFG.player.maxHp + (player.up.hpMax || 0);   // inclu
 
 // the guard is up: held, or kept up through Soresu's step (jedi/form-dodge.js)
 export const guardUp = () => player.blockHeld || (player.stepGuardUntil > G.gt && !(player.atkT > 0));
+
+// a roll, dash or evade is keeping blows off right now (the soft part of a Force dash doesn't: player/movement.js)
+export const dashSafe = () => player.dashT > 0 && !(player.dashSoftUntil > G.gt && G.gt >= (player.dashSoftFrom || 0));

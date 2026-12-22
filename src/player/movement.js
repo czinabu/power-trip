@@ -22,7 +22,7 @@ import { tutEvent } from '../game/tutor-bus.js';
 import { MOBILITY } from '../data/mobility.js';
 import { inCombat, formMob, groundRoll, rollRedash, spendCharge, airborneInCombat } from './mobility.js';
 import { forceCostMul, floorCost } from '../data/force-level.js';
-import { flowMove } from './flow.js';
+import { flowMove, dodgeFreshness } from './flow.js';
 
 /* MOMENTUM in a chain of moves: each move sends you where it says, instead of piling its push on top of whatever the
    last move left. The run's momentum (moveVel) and the impulses (vel) are steered together. */
@@ -78,7 +78,8 @@ export function forceDash(){
   player.force -= cost;   // the dash spends Force (in a fight)
   flowMove('dash');
   player.cds.dash = MOBILITY.dash.gap;
-  player.dashSoftUntil = fight ? 0 : G.gt + A.time;   // out of a fight it only gets you there: a blow still lands (player/damage.js)
+  // out of a fight it only gets you there, and one too many in a row covers only its start: past that a blow lands (helpers.js dashSafe)
+  player.dashSoftFrom = fight ? G.gt + A.time * dodgeFreshness() : 0; player.dashSoftUntil = G.gt + A.time;
   player.dashT = A.time; player.dashStartT = G.gt;   // PERFECT DODGE reads the dash's start (player/damage.js)
   player.dodgeKind = 'dash'; player.dashSpent = fight;   // a perfect dodge gives a spent charge back
   if (!isGunner() && stance().swoop) player.momentum = { kind: 'swoop', until: G.gt + A.time + 0.5 };   // ATARU: cut out of it for the Hawk-Bat Swoop (jedi/combat.js)

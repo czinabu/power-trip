@@ -15,7 +15,7 @@ import { fwd, rightV, playerPos, stance } from './helpers.js';
 import { cancelSwing } from './jedi/combat.js';
 import { flipStyle, launchFlip, formNow } from './anim/agility.js';
 import { tutEvent } from '../game/tutor-bus.js';
-import { flowMove, rollFreshness } from './flow.js';
+import { flowMove, dodgeFreshness } from './flow.js';
 import { startFormDodge } from './jedi/form-dodge.js';
 
 
@@ -104,8 +104,7 @@ export function groundRoll(){
   }
   const FD = formMob().dodge, own = startFormDodge(FD, dir, dd);   // what the form's dodge does besides (jedi/form-dodge.js)
   if (!own) player.vel.addScaledVector(dir, R.speed * (F.speed || 1) * (dd === 'back' && FD && FD.back || 1));
-  player.dashT = Math.max(player.dashT, R.iframes * (F.iframes || 1) * rollFreshness()); player.dashSoftUntil = 0;
-  player.rollRunAt = G.gt;
+  player.dashT = Math.max(player.dashT, R.iframes * (F.iframes || 1) * dodgeFreshness()); player.dashSoftUntil = 0;
   player.dashStartT = G.gt;   // a perfect dodge counts from the roll's start (player/damage.js)
   player.dodgeKind = 'roll'; player.dashSpent = false;
   player.rollT = R.time; player.rollAt = G.gt;

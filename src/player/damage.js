@@ -46,7 +46,7 @@ import { guardMeets, guardFlash } from './jedi/guardline.js';
 import { GUARD_TURN } from '../data/duel-guard.js';
 import { minimalCues } from '../enemies/guardcue.js';
 import { storeBlow } from './jedi/form-dodge.js';
-import { guardUp } from './helpers.js';
+import { guardUp, dashSafe } from './helpers.js';
 
 /* SHIEN — pressed by several blades (STANCES crowdRiposte { n, r }): at least n duellists within r m of you, so a blow
    taken on the held guard readies its wheeling riposte, as Djem So's guard always does */
@@ -79,7 +79,7 @@ export function perfectDodge(fromPos){
     if (player.dashSpent){ refundCharge(); player.dashSpent = false; }
     if (player.dodgeKind === 'dash') player.force = clamp(player.force + MOBILITY.dash.cost * P.refund, 0, CFG.player.maxForce);
     player.riposteT = riposteWindow(CFG.player.riposteTime); player.fluidRip = false;   // the next cut answers it
-    player.cds.dash = 0; player.cds.roll = 0; player.rollRunAt = -99;
+    player.cds.dash = 0; player.cds.roll = 0; player.dodgeRun = 0;
     if (storeBlow(fromPos)) addFury(stance().furyParry);   // VAAPAD: the slipped blow is kept (jedi/form-dodge.js)
     addFocus(FOCUS.gainParry);
   }
@@ -186,7 +186,7 @@ export function hurtPlayer(dmg, fromPos, silent, melee, chip, opts){
   // moment after (net/foes.js stamps awayAt); foes leave you be meanwhile (player/players.js huntable)
   if (coopRun.live && (G.paused || G.skillSelect || performance.now() - (player.awayAt ?? -1e9) < AWAY_GRACE)) return 'none';
   if (!silent) wakeBlade();   // the blade was put out (5): a blow lights it on reflex, too late to guard this one (player/holster.js)
-  if (player.dashT > 0 && !(player.dashSoftUntil > G.gt)){ if (!silent) perfectDodge(fromPos); return 'none'; }
+  if (dashSafe()){ if (!silent) perfectDodge(fromPos); return 'none'; }
   if (melee && opts && opts.by && opts.by.ff) dmg *= matchup(opts.by).hurt;   // the form counter: a blade whose form beats yours cuts deeper (enemies/foeform.js)
   const raw = dmg;
   // A SKILLED BLADE's blow (a guard-holding duellist's, or another player's in a duel): the duel is fought on the blades

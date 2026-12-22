@@ -248,49 +248,61 @@ try { const q = new URLSearchParams(location.search).get('world'); if (q) setWor
 
 /* TRAINING GROUNDS — the two tutorial arenas (data/tutorial.js) keep one look whatever WORLD is picked */
 export const TRAINING_WORLDS = {
-  hall: {   // the Jedi training hall: an open terrace high on the temple mountain, at dawn
-    sky: { top: 0x35609e, horizon: 0xf0d2b0, below: 0xa8a0a0, bands: 7, stars: 12,
-      sun: { el: 0.14, color: 0xfff0d0, halo: 0xffd0a0, size: 24 },
-      clouds: { color: 0xf6dcc4, under: 0xb09098, count: 12, lo: 0.3, hi: 0.7 },
-      ridges: [{ color: 0x8a8ca4, h: 0.16, rough: 0.12, spiky: 0.5, seed: 4 }, { color: 0x6c7088, h: 0.08, rough: 0.08, seed: 11 }] },
-    fog: 0xc4b8c0, fogStart: 0.75, fogEnd: 3.0,
-    // art pass: less fill and a darker floor than the pale terrace stone, so white troopers don't sink into it
-    light: { sun: 0xffe6c4, sunI: 1.7, dir: [-20, 34, 30], hemiSky: 0xbcd0f0, hemiGround: 0x4e4a56, fill: 0.7, rim: 0x9ad8ff, rimI: 0.5 },
-    floor: { kind: 'flagstone', base: 0x88827a, seed: 6 },
-    outer: 0x8a8480,
-    pal: { stone: 0xb4b0a6, stoneD: 0x88847c, trim: 0xd8c48a, kyber: 0x5ad2ff },
+  hall: {   // the Jedi training hall: an open terrace high on the temple mountain, ivory and gold in the first light
+    sky: { painted: true, top: 0x3c7cc0, mid: 0x9cc8dc, horizon: 0xffe0b0, below: 0xe8d0c4, bands: 16,
+      sun: { el: 0.16, color: 0xfff4d8, halo: 0xffd090, size: 26 },
+      streaks: { color: 0xfff0dc, count: 20 },
+      cumulus: { count: 34, lit: 0xfff4e4, mid: 0xf4d0c0, shade: 0xb0a0c0, rim: 0x9088b4, lo: 0.02, hi: 0.8, size: 96, seed: 31 } },
+    fog: 0xd8c8cc, fogStart: 1.0, fogEnd: 4.6, haze: { len: 170, max: 0.66 },
+    light: { sun: 0xffecc8, sunI: 1.95, dir: [-20, 34, 30], hemiSky: 0xb8d0f0, hemiGround: 0x7c7478, fill: 0.85, rim: 0x9ad8ff, rimI: 0.5 },
+    grade: { sat: 1.1, contrast: 1.06, shadow: 0xe4ecff, high: 0xfff4e2 },
+    floor: { kind: 'flagstone', base: 0xa09c98, seed: 6 },   // (a value under the ivory, so white troopers don't sink into it)
+    outer: 0xb0a8ac,
+    ground: { wear: 0x8c8688, drift: 0xc8bcb4, foot: 0x4c4c6c, wind: 0.2,
+      streets: [[[0, 0.8], [0, 0.3], [0, -0.3], [0, -0.75], 3]] },
+    pal: { stone: 0xd4ccbc, stoneD: 0x9c9490, ivory: 0xf0e8d8, trim: 0xd8ac4c, kyber: 0x64dcff, pale: 0xe8fcff, blue: 0x3c6498, recess: 0x5c6080, wood: 0x7c5440, rock: 0x8c88a4, rockD: 0x747490,
+      leaf: 0x7ca46c, blossom: 0xf0a4b4, blossomL: 0xfcd0d0, water: 0x4c9cb8, waterL: 0xb4ecf0, sun: 0xffe0a0 },
+    surf: { kinds: { stone: ['stone', 'stoneD', 'ivory', 0xcfc8ba, 0xb0aaa4, 0xc4beb6], rock: ['rock', 'rockD'], metal: ['trim'], plaster: ['blue'], cloth: [0x2a3e6a], wood: ['wood', 0x6a4630], leaf: ['leaf', 'blossom', 'blossomL'] },
+      stain: { stone: 0xc4b498, rock: 0xc4b0b4, metal: 0x8c6430, plaster: 0x5c88b8, cloth: 0x90b0d8, wood: 0x4c3028, leaf: 0xd87c98 },
+      dust: 0xe0d0c0, dustAmt: 0.24, shade: 0xa4b4f0, hatch: 0.16 },
     backdrop: [
-      { kind: 'cliffs', count: 16, r: [1.5, 2.3], h: [10, 22], w: 0.32, color: 0x7c7c92, color2: 0x686a82, skip: [[-1.6, 0.4]] },
+      { kind: 'cliffs', count: 16, r: [1.5, 2.3], h: [10, 22], w: 0.32, color: 0x8c88a4, color2: 0x747490, skip: [[-1.6, 0.4]] },
       { kind: 'temple', az: -1.6, r: 2.3, scale: 1.2, size: 600,   // the Jedi Temple's ziggurat, its tallest spire ~800 m up
       color: 0xb0aaa4, color2: 0xc4beb6, glow: 0x9ad8ff },
       { kind: 'crystals', count: 7, r: [1.15, 1.3], h: [3, 6], color: 0x8ad8ff, glow: 0x3aa8ff, skip: [[-1.6, 0.5]] },
       // TOWERING (world/towering.js): the temple mountain's peaks, snow on their shoulders, high over the terrace
-      { kind: 'bluffs', count: 7, r: [1.4, 1.7], h: [80, 125], w: 0.34, color: 0x7c7c92, color2: 0x686a82, cap: 0xece8f4, skip: [[-1.6, 0.55]] },
+      { kind: 'bluffs', count: 7, r: [1.4, 1.7], h: [80, 125], w: 0.34, color: 0x8c88a4, color2: 0x747490, cap: 0xf4f0f8, skip: [[-1.6, 0.55]] },
     ],
     ambient: { kind: 'dust', color: 0xfff0d8, count: 110, size: 0.26 },
     // peacetime above the clouds: only a cruiser passing high over the temple now and then
     warfront: { flyers: [{ kind: 'dropship', count: 1, alt: [110, 160], speed: [30, 45], every: [18, 30], color: 0xd8d4cc, color2: 0xa83a2a }], epic: false },   // (a calm training terrace: no sky battle)
-    beats: { fog: 0xc8b0b0, fill: 1.0, tint: 0xffe0c0 },
+    beats: { fog: 0xd8b8b0, fill: 1.0, tint: 0xffe0c0 },
     sound: 'temple',
   },
-  forge: {   // the Armorer's forge: the covert's yard in a canyon, at night, lit by the hearth
-    sky: { top: 0x060814, horizon: 0x5a2c1c, below: 0x1a1210, bands: 6, stars: 80,
-      sun: { el: 0.5, color: 0xe0d8d0, size: 14, kind: 'moon' },
-      clouds: { color: 0x3a2a2a, under: 0x1a1214, count: 10, lo: 0.4, hi: 0.9 },
-      ridges: [{ color: 0x24181a, h: 0.14, rough: 0.1, spiky: 0.3, seed: 15 }] },
-    fog: 0x3a2420, fogStart: 0.72, fogEnd: 2.9,
-    light: { sun: 0xffc090, sunI: 1.75, dir: [22, 40, -26], hemiSky: 0xc08a70, hemiGround: 0x2a1a16, fill: 0.95, rim: 0xff8a40, rimI: 0.6 },
-    floor: { kind: 'deck', base: 0x55504c, stripe: 0xd9a43a, seed: 12 },
-    outer: 0x2a2220,
-    pal: { metal: 0x606870, metalD: 0x30343a, beskar: 0xb0b8c0, sand: 0x806a52, stripe: 0xd9a43a, molten: 0xff7a1e, beacon: 0xff8a3a },
+  forge: {   // the Armorer's forge: the covert's yard in a moonlit canyon, warm round the hearth
+    sky: { painted: true, top: 0x141c44, mid: 0x3c4478, horizon: 0xc88074, below: 0x54405c, bands: 16, stars: 160,
+      sun: { el: 0.5, color: 0xf4ecdc, halo: 0x6c74b0, size: 14, kind: 'moon' },
+      streaks: { color: 0x6c6ca0, count: 22 },
+      cumulus: { count: 22, lit: 0xb898b0, mid: 0x74689c, shade: 0x44447c, rim: 0x30346c, lo: 0.24, hi: 0.94, size: 90, seed: 41 } },
+    fog: 0x745c78, fogStart: 0.9, fogEnd: 4.0, haze: { len: 160, max: 0.6 },
+    light: { sun: 0xffe4d0, sunI: 1.8, dir: [22, 40, -26], hemiSky: 0xa8acd4, hemiGround: 0x6c5458, fill: 0.95, rim: 0xffa050, rimI: 0.7 },
+    grade: { sat: 1.08, contrast: 1.06, shadow: 0xe8e8ff, high: 0xfff2e4 },
+    floor: { kind: 'deck', base: 0x787480, stripe: 0xe0a440, seed: 12 },
+    outer: 0x584858,
+    ground: { wear: 0x645e6c, drift: 0x94848c, foot: 0x28243c, wind: 0.2,
+      streets: [[[0, 0.8], [0, 0.2], [0, -0.35], 3]] },
+    pal: { metal: 0x8c94a4, metalD: 0x545a6c, beskar: 0xc4ccd4, sand: 0xb09470, sandL: 0xc8b08c, stripe: 0xe0a440, molten: 0xff8428, hot: 0xffe090, beacon: 0xffa04c, rock: 0x8c6464, rockD: 0x6c4c5c, brick: 0x7c6464, paint: 0x9c3c34, plate: 0xa8acb4, recess: 0x24243c, water: 0x3c7c94, waterL: 0x9cd8e0 },
+    surf: { kinds: { metal: ['metal', 'metalD', 'beskar', 'stripe', 'paint', 'plate'], rock: ['rock', 'rockD'], stone: ['brick'], plaster: ['sand', 'sandL'], cloth: [0x5a2a20] },
+      stain: { metal: 0x84584c, rock: 0xc0886c, stone: 0x5c4c54, plaster: 0x8c7050, cloth: 0xc89858 },
+      dust: 0xa88c84, dustAmt: 0.24, shade: 0xa4a8ec, hatch: 0.18 },
     backdrop: [
-      { kind: 'cliffs', count: 18, r: [1.4, 2.1], h: [14, 26], w: 0.34, color: 0x3a2a26, color2: 0x2e2220 },
-      { kind: 'stacks', count: 3, r: [1.5, 1.7], h: [16, 22], color: 0x2e2a2c, band: 0xd9a43a, glow: 0xff8a2a, smoke: 0x4a3a38 },
-      // TOWERING (world/towering.js): the canyon's walls, sheer and black, closing over the yard
-      { kind: 'bluffs', count: 10, r: [1.25, 1.45], h: [60, 90], w: 0.32, color: 0x4e3a32, color2: 0x42302a, glow: 0xff8a3a, glows: 0.25 },
+      { kind: 'cliffs', count: 18, r: [1.4, 2.1], h: [14, 26], w: 0.34, color: 0x8c6464, color2: 0x6c4c5c },
+      { kind: 'stacks', count: 3, r: [1.5, 1.7], h: [16, 22], color: 0x545a6c, band: 0xe0a440, glow: 0xff8a2a, smoke: 0x7c6c80 },
+      // TOWERING (world/towering.js): the canyon's walls, sheer, closing over the yard
+      { kind: 'bluffs', count: 10, r: [1.25, 1.45], h: [60, 90], w: 0.32, color: 0x8c6464, color2: 0x6c4c5c, glow: 0xff8a3a, glows: 0.25 },
     ],
-    ambient: { kind: 'embers', color: 0xff8a3a, count: 150 },
-    beats: { fog: 0x5a2a1a, fill: 1.05, tint: 0xff8a50 },
+    ambient: { kind: 'embers', color: 0xff9a4a, count: 150 },
+    beats: { fog: 0x7c4c50, fill: 1.05, tint: 0xff9a68 },
     sound: 'foundry',
   },
   dojo: {   // the training room inside the temple on Jedha, by night: lantern gold on warm wood, moonlight blue in the windows

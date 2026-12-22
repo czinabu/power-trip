@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { remodelKit } from '../remodel-kit.js';
 import { roundBlock, turned, pennon, flame, lattice, rng } from '../shapes.js';
 
+const fire = (r, h, seed) => flame(r, h, seed).translate(0, h / 2, 0);   // (stood on its foot)
 const PI = Math.PI, flat = { flat: true }, both = { flat: true, high: true };
 
 export function remodelThrone(group, at, T){
@@ -55,7 +56,7 @@ export function remodelThrone(group, at, T){
     const steps = at.steps.filter(m => size(m).height > 0.1), lights = at.steps.filter(m => size(m).height <= 0.1); steps.forEach((m, i) => { const p = size(m), hx = p.width / 2, hz = p.depth / 2, h = p.height, D = K.sheaf(); K.host = null; redraw(m, roundBlock(hx, h, hz, { r: 0.1, batter: 0, lip: 0.03, seg: 1 }), i % 2 ? green : greenD); D(B(p.width - 0.3, 0.05, 0.03, 0, h - 0.24, -hz - 0.01), lamp, flat); D(B(p.width - 0.1, 0.06, 0.03, 0, h - 0.05, -hz - 0.01), brass, flat); D(B(2.2, 0.02, p.depth, 0, h + 0.005, -0.01), cushion, flat); for (const s of [-1, 1]) D(B(0.1, 0.022, p.depth, s * 1.15, h + 0.006, -0.01), brass, flat); D.done(m.position.x, 0, m.position.z); }); drop(lights);
     const [seat, a1, a2, back, line] = at.seat, p = size(seat), D = K.sheaf(), x = seat.position.x, z = seat.position.z, y = p.height; K.host = seat; drop([line, back]); redraw(seat, roundBlock(p.width / 2, p.height, p.depth / 2, { r: 0.12, batter: 0.02, lip: 0.05, seg: 1 }), red); for (const a of [a1, a2]) redraw(a, roundBlock(0.2, 1.0, 0.62, { r: 0.1, batter: 0.04, lip: 0.06, seg: 2 }), red);
     D(oct(0.95, 1.6, 0.45).rotateY(PI).translate(0, y + 1.35, 0.44), brass, flat); D(roundBlock(0.82, 2.9, 0.12, { r: 0.1, batter: 0.06, lip: 0.05, seg: 1 }).translate(0, y + 1.3, 0.34), red); D(roundBlock(0.55, 2.0, 0.05, { r: 0.1, batter: 0.04, lip: 0.05, seg: 1 }).translate(0, y + 1.2, 0.2), cushion, flat); D(roundBlock(0.7, 0.14, 0.42, { r: 0.12, batter: 0.02, lip: 0.05, seg: 2 }).translate(0, y + 0.02, -0.08), cushion, flat); for (const s of [-1, 1]) D(B(0.44, 0.08, 1.28, s * 1.05, y + 0.48, 0), brass, flat); D.done(x, 0, z); K.host = null;
-    for (const s of [-1, 1]){ const F = K.sheaf(); F(turned([[0.5, 0], [0.5, 0.14], [0.16, 0.3], [0.12, 2.2], [0.5, 2.5], [0.58, 2.75], [0, 2.6]], 10).translate(0, 0, 0), brass, flat); F(flame(0.4, 1.0, 5 + s).translate(0, 2.6, 0), lamp, flat); F(flame(0.2, 0.6, 3).translate(0, 2.62, -0.05), hot, flat); F.done(s * 3.1, top0 - 0.64, zb - 0.62); K.pool(s * 4, zb - 5.4, 4.4, pal.lamp, 0.3); }
+    for (const s of [-1, 1]){ const F = K.sheaf(); F(turned([[0.5, 0], [0.5, 0.14], [0.16, 0.3], [0.12, 2.2], [0.5, 2.5], [0.58, 2.75], [0, 2.6]], 10).translate(0, 0, 0), brass, flat); F(fire(0.4, 1.0, 5 + s).translate(0, 2.6, 0), lamp, flat); F(fire(0.2, 0.6, 3).translate(0, 2.62, -0.05), hot, flat); F.done(s * 3.1, top0 - 0.64, zb - 0.62); K.pool(s * 4, zb - 5.4, 4.4, pal.lamp, 0.3); }
     K.pool(0, zb - 6.5, 6.5, pal.glow, 0.34); }
 
   // ---- the PLANTERS: jade troughs with a brass lip, clipped shrubs on the low ones ----

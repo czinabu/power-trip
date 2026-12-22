@@ -23,14 +23,15 @@ export function buildDojoArena(L){
   const panel  = new THREE.MeshStandardMaterial({ color: pal.panel ?? 0xcfc4ae, roughness: 0.9, metalness: 0.0 });
   const metal  = new THREE.MeshStandardMaterial({ color: pal.metal ?? 0x8a8a86, roughness: 0.45, metalness: 0.6 });
   const crest  = new THREE.MeshStandardMaterial({ color: pal.crest ?? 0x2a140e, roughness: 0.6, metalness: 0.1 });
-  const K = arenaKit(), R = seeded(57);
+  const K = arenaKit(), R = seeded(57), kids = shared.arenaGroup.children;
+  const named = shared.anchors = { mat: [], walls: [], corners: [], beams: [], crest: [], door: [], seats: [], backs: [], slats: [] };   // the pieces redrawn once the layout stands (dojo-look.js)
   const H = (L.arena || DOJO.half * 2) / 2, W = DOJO.wallH;   // (the room is as big as its level says: data/sandbox.js)
 
   // ---- the DUELLING MAT — flat inlays on the wooden floor (live, not baked: a flat disc needs no outline) ----
   const flat = (geo, color, y, rz = 0) => {
     const m = new THREE.Mesh(geo, toon(color));
     m.rotation.set(-Math.PI/2, 0, rz); m.position.y = y; m.receiveShadow = true; m.userData.noBake = true;
-    shared.arenaGroup.add(m); return m;
+    shared.arenaGroup.add(m); named.mat.push(m); return m;
   };
   const inlay = pal.inlay ?? 0x6a2618;
   flat(new THREE.CircleGeometry(DOJO.mat, 72), pal.mat ?? 0xe6dcc6, 0.015);
@@ -46,6 +47,7 @@ export function buildDojoArena(L){
     const ns = side === 'n' || side === 's', s = side === 'n' || side === 'e' ? 1 : -1;
     const off = H + 0.9, len = H*2 + 2.4;
     const put = (geo, mat, a, y, b) => ns ? K.deco(geo, mat, a, y, s*b) : K.deco(geo, mat, s*b, y, a, 0, Math.PI/2);
+    const n0 = kids.length;
     put(new THREE.BoxGeometry(len, W, 0.6), panel, 0, W/2, off + 0.3);
     put(new THREE.BoxGeometry(len, 0.7, 0.3), woodD, 0, 0.35, off - 0.1);    // skirting
     put(new THREE.BoxGeometry(len, 0.35, 0.34), wood, 0, 4.3, off - 0.12);   // head-height rail
@@ -56,17 +58,18 @@ export function buildDojoArena(L){
       // small slatted vents low on every other bay, like the room's air grilles
       if (Math.abs(a) % 8 === 4) for (let k = 0; k < 3; k++) put(new THREE.BoxGeometry(0.5, 0.06, 0.1), woodD, a + 1.6, 1.5 + k*0.16, off - 0.05);
     }
+    named.walls.push(kids.slice(n0));
   };
   for (const s of ['n', 's', 'e', 'w']) wallAt(s);
   shared.arenaWalled = true;   // the walls are only a picture to the movement clamp; bolts stop on them (enemies/bolts.js)
   shared.arenaWallFace = H + 0.5;   // the inner face of the pilasters and plinth: the hero can walk up to it and wall-run on it
   // the corners: tall square posts where the walls meet
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) K.deco(new THREE.BoxGeometry(1.6, W, 1.6), woodD, sx*(H + 0.9), W/2, sz*(H + 0.9));
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) named.corners.push(K.deco(new THREE.BoxGeometry(1.6, W, 1.6), woodD, sx*(H + 0.9), W/2, sz*(H + 0.9)));
   // ceiling beams over the floor, high enough to stay out of a jetpack's way
-  for (let x = -Math.floor((H - 6) / 8) * 8; x <= H - 6; x += 8){ K.deco(new THREE.BoxGeometry(0.7, 0.9, H*2 + 2.4), woodD, x, W + 0.2, 0); K.slab(x, 0, 0.35, H, W - 0.25, W + 0.65); }
+  for (let x = -Math.floor((H - 6) / 8) * 8; x <= H - 6; x += 8){ named.beams.push(K.deco(new THREE.BoxGeometry(0.7, 0.9, H*2 + 2.4), woodD, x, W + 0.2, 0)); K.slab(x, 0, 0.35, H, W - 0.25, W + 0.65); }
 
   // ---- the JEDI CREST on the north wall, over the centre line ----
-  { const z = H + 0.55, y = 8.6;
+  { const z = H + 0.55, y = 8.6, n0 = kids.length;
     K.deco(new THREE.BoxGeometry(5.4, 5.2, 0.12), panel, 0, y, z);
     const ex = (shape, depth = 0.12) => new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false });
     // the blade: a long thin diamond pointing up
@@ -85,22 +88,24 @@ export function buildDojoArena(L){
     const star = new THREE.Shape(); star.moveTo(0, 0.42); star.lineTo(0.09, 0.09); star.lineTo(0.42, 0); star.lineTo(0.09, -0.09);
     star.lineTo(0, -0.42); star.lineTo(-0.09, -0.09); star.lineTo(-0.42, 0); star.lineTo(-0.09, 0.09); star.closePath();
     K.deco(ex(star), crest, 0, y - 1.15, z - 0.14, 0, Math.PI);
+    named.crest = kids.slice(n0);
   }
 
   // ---- the DOOR — a sealed round-topped hatch in the north wall, east of the crest ----
-  { const x = 12, z = H + 0.6;
+  { const x = 12, z = H + 0.6, n0 = kids.length;
     K.deco(new THREE.BoxGeometry(4.2, 5.4, 0.2), metal, x, 2.7, z - 0.1);
     K.deco(new THREE.CylinderGeometry(2.1, 2.1, 0.2, 24), metal, x, 5.4, z - 0.02, Math.PI/2);   // the round top (its lower half sits behind the frame)
     K.deco(new THREE.BoxGeometry(3.2, 4.9, 0.12), panel, x, 2.45, z - 0.24);
     K.deco(new THREE.BoxGeometry(0.08, 4.9, 0.14), woodD, x, 2.45, z - 0.3);   // the seam where the leaves meet
-    K.deco(new THREE.BoxGeometry(4.6, 0.3, 0.6), wood, x, 0.15, z - 0.4); }
+    K.deco(new THREE.BoxGeometry(4.6, 0.3, 0.6), wood, x, 0.15, z - 0.4);
+    named.door = kids.slice(n0); }
 
   // ---- BENCHES — two tiers along the east and west walls, like the viewing benches round the old training rooms ----
   for (const sx of [-1, 1]){
     for (const z of [-DOJO.benchZ/2 - 0.5, DOJO.benchZ/2 + 0.5]){
-      K.box(sx*(H - 2.4), z, 0.55, 5.6, 0.45, wood, { climbable: true });   // the seat: steps straight up
-      K.box(sx*(H - 1.2), z, 0.65, 5.6, 0.95, woodD);                        // the back tier: a hop up
-      K.deco(new THREE.BoxGeometry(1.2, 0.08, 11.3), woodD, sx*(H - 2.4), 0.47, z);
+      named.seats.push(K.box(sx*(H - 2.4), z, 0.55, 5.6, 0.45, wood, { climbable: true }));   // the seat: steps straight up
+      named.backs.push(K.box(sx*(H - 1.2), z, 0.65, 5.6, 0.95, woodD));                        // the back tier: a hop up
+      named.slats.push(K.deco(new THREE.BoxGeometry(1.2, 0.08, 11.3), woodD, sx*(H - 2.4), 0.47, z));
     }
   }
 

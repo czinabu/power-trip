@@ -142,7 +142,7 @@ function dress(R, S, hero, PARTS, player){
      body slots is left out (all but what hangs off the hands and feet: gloves and boots) and Blender's goes on */
   const heroName = PARTS === JEDI_PARTS ? 'jedi' : PARTS === MANDO_PARTS ? 'mando' : 'trooper';
   // (a piece made for one slot goes on only with the variants it names; a variant with none stays code-built)
-  const newGear = BODY.on ? BODY.data.gear.filter(g => g.hero === heroName && (!g.slot || g.variants.includes(hero.parts[g.slot]))) : [];
+  const newGear = BODY.on ? BODY.data.gear.filter(g => g.hero === heroName && (!g.slot || g.variants.includes(hero.parts[g.slot])) && (!g.also || g.also.variants.includes(hero.parts[g.also.slot]))) : [];
   const oldGear = newGear.some(g => !g.slot);
   k.ownBody = newGear.some(g => g.piece === 'body');   // (a whole outfit of its own, gloves and boots too: hero-<name>.glb)
   k.armoured = newGear.length > 0;   // (untagged armour stands in for every body slot)

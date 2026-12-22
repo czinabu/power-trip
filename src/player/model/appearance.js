@@ -23,10 +23,10 @@ export const DEFAULT_LOOK = {
   },
   mando: {
     parts: { legs: 'armored', torso: 'cuirass', arms: 'pauldrons', helmet: 'tvisor', cape: 'half', jetpack: 'standard',
-             signet: 'none', vambrace: 'standard', chest: 'none', helmod: 'none' },   // (the last four, and the jetpack: the BESKAR FORGE, data/beskar-forge.js)
+             signet: 'none', vambrace: 'standard', chest: 'none', helmod: 'none', paint: 'none' },   // (the last four, and the jetpack: the BESKAR FORGE, data/beskar-forge.js)
     palette: {
       beskar: 0x9aa7b5, beskar2: 0x667381, suit: 0x2e343d, accent: 0xb84327,
-      visor: 0x07090c, cloth: 0x7b6b52, strap: 0x3a2e22,
+      visor: 0x07090c, cloth: 0x7b6b52, strap: 0x4d3623,
     },
     build: { bulk: 1, shoulders: 1, head: 1 },
     seams: true,

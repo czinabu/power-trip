@@ -8,10 +8,11 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import bodyUrl from './hero-body.glb?url';
+import mandoUrl from './hero-mando.glb?url';
 import trooperUrl from './hero-trooper.glb?url';
 
-// a hero's own outfit file (tools/blender/<hero>): its pieces stand in for that hero's pieces in hero-body.glb
-const OUTFITS = { trooper: trooperUrl };
+// a hero's own outfit file (tools/blender/<hero>.py or <hero>/): its pieces stand in for that hero's pieces in hero-body.glb
+const OUTFITS = { mando: mandoUrl, trooper: trooperUrl };
 
 const Q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
 export const BODY = { on: Q.get('body') !== 'old', bare: Q.get('body') === 'bare', data: null };   // bare: the body alone, no outfit (pose checks)
@@ -88,8 +89,9 @@ async function load(){
     const pieces = [...meshes.filter(m => m !== body && !own[m.name.split('__')[0]]), ...Object.values(own).flat()];
     const gear = pieces.map(m => {
       // hero__material__piece__slot-variant+variant: the outfit slot (and the variants of it) the piece stands in for
-      const [hero, mat, piece, tag] = m.name.split('__'), [slot, vars] = (tag || '').split('-');
-      return { hero, mat, piece, slot: slot || null, variants: vars ? vars.split('+') : [], ...take(m) };
+      // (tag&tag: a piece that also needs another slot's variant, as a signet is shaped to the shoulder it is on)
+      const [hero, mat, piece, tag] = m.name.split('__'), [[slot, vars], also] = (tag || '').split('&').map(t => t.split('-'));
+      return { hero, mat, piece, slot: slot || null, variants: vars ? vars.split('+') : [], also: also ? { slot: also[0], variants: also[1].split('+') } : null, ...take(m) };
     });
     BODY.data = { geo: without(ends), headless: without([...ends, head]), joints, rest, W: B.W, gear, fingers: hands ? fingers : null };
   } catch (e){

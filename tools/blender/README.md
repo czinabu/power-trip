@@ -41,6 +41,23 @@ code changes. `body.py` runs it before it exports; to re-weight an exported body
 `npx vite --port 5181 &  node tools/shots/rom.mjs <out-dir>` (heroes held in the poses that bend a body hardest), and
 in motion with `node tools/shots/skin.mjs <out-dir> <hero>` after a build (`PROBE=1` prints how thin each joint gets).
 
+## A hero's own outfit (`kitlib.py`, `mando.py`)
+
+`mando.py` models the whole Mandalorian outfit piece by piece on the hero body and writes `src/player/model/hero-mando.glb`
+(about 6 seconds): `python3 tools/blender/mando.py`. `kitlib.py` is the kit it is built from (pressed plates drawn as an
+outline and laid on the body, lofts, limb frames, baked contact shadow, export), ready for the other heroes. A new hero's
+file is listed in `OUTFITS` (`model/body.js`); its pieces replace that hero's in `hero-body.glb`.
+
+- **Names:** `hero__material__piece__slot-variant+variant`. No tag: always worn. `slot-variant&slot-variant`: needs both (a
+  signet is shaped to the shoulder it sits on). A piece named `body` is the hero's whole suit and stands in for the shared one.
+- **Vertex colour (linear):** red is painted light and shadow over the piece's palette colour (0.5: unchanged, 1: twice as
+  bright). Green is the ink line's width (0.5: the usual, 0: none). Blue is shadow bias (0.5: none).
+- **Weights:** plates on the trunk ride the trunk alone. Gloves take the hand's own weights, not the nearest skin (at rest the
+  hands hang against the thighs).
+- **A new option:** add the piece under a new variant, name the variant in `MANDO_PARTS` (`model/mando.js`), and add the row in
+  `data/customize.js` (a new slot also needs its default in `model/appearance.js`).
+- **Looking at it:** `node tools/shots/hero-sheet.mjs <out-dir> mando [looks.json] [views]` shoots any looks from any side.
+
 ## The trooper's armour
 
 Modelled on its own in `trooper/` (see its README) and shipped as `hero-trooper.glb`.

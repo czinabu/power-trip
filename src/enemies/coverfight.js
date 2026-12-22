@@ -61,6 +61,21 @@ function frighten(e, amt){
     if (!was && G.gt - (e.pinCallT ?? -9) > 3){ e.pinCallT = G.gt; floater(V3(e.group.position.x, e.group.position.y + 2.6, e.group.position.z), 'PINNED', '#9fd4ff'); }
   } else e.fear = f;
 }
+/* how fast a PINNED foe moves (× its pace). The squad's SUPPRESS zone (data/trooper.js command.suppress) holds a saber
+   where it stands behind its guard (`supHold`), and only slows a brute's walk in */
+export function suppSlow(e){
+  if (!(e.suppT > G.gt)) return 1;
+  const S = TROOPER.command.suppress;
+  return e.supHold > G.gt ? S.hold : e.t.heavy ? S.slowHeavy : S.slow;
+}
+// SUPPRESS catches this foe for a pin's length (the order's first volley, then every squad bolt that reaches it there)
+export function squadPin(e){
+  const S = TROOPER.command.suppress, was = e.suppT > G.gt;
+  if (e.fin || e.champion) return false;   // (a boss or a named duellist isn't held by it)
+  e.suppT = Math.max(e.suppT || 0, G.gt + S.pin);
+  if (e.dp && e.dp.deflect) e.supHold = G.gt + S.pin;
+  return !was;
+}
 // a bolt of his in flight: the foes it tears past (once each)
 export function suppressFoes(b){
   const p = b.mesh.position;
@@ -71,10 +86,10 @@ export function suppressFoes(b){
     if (Math.hypot(p.x - g.x, p.y - (g.y + 1.3), p.z - g.z) > SF.near) continue;
     const set = b.supSet || (b.supSet = new Set());
     if (set.has(e)) continue;
-    set.add(e); frighten(e, SF.perBolt);
+    set.add(e); frighten(e, SF.perBolt * (b.fear || 1));
   }
 }
-export const foeShotHit = (e) => frighten(e, SF.perHit);
+export const foeShotHit = (e, b) => frighten(e, SF.perHit * ((b && b.fear) || 1));   // (b.fear: a gun charged by a perfect vent, data/trooper.js)
 // the guns' signature moves (player/gun-moves.js): pin one outright, or shake it by `amt` of a pin
 export const pinFoe = (e) => frighten(e, 9);
 export const shakeFoe = (e, amt) => frighten(e, amt);

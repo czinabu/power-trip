@@ -28,6 +28,10 @@ export const MATERIALS = {
   hair:    { c: 0x140e0a, r: 0.8 },
   stubble: { c: 0x2a1a12, r: 0.9, o: 0.38, noRim: true },   // a few days' growth: see-through, over the skin (the new body's, Blender's)
   eyes:    { c: 0x2a1a10, r: 0.3 },
+  tattoo:  { c: 0x1b2226, r: 0.7, noRim: true },   // a Mirialan's marks, a Zabrak's
+  horn:    { c: 0xb9a583, r: 0.6 },
+  clonewar: { c: 0xa9a294, r: 0.5, m: 0 },   // the Republic plate a Jedi general wore over his tunic
+  sclera:  { c: 0xe6ddd0, r: 0.5, noRim: true },   // the white of an eye, and its highlight
   boot:    { c: 0x1a120c, r: 0.6 },
   trim:    { c: 0xb08a4a, r: 0.4, m: 0.7 },
   // Mandalorian
@@ -134,7 +138,10 @@ export const surfaceDetail = { value: 1 };   // one knob for the whole cast (0 =
    clean cel bands, shadows that fall cool instead of beige, and over them a thin clear coat, a crisp soft-white sheen
    where a plate faces the open sky and a small hard sun glint (inkSurface below). wear.js scuffs it its own way:
    plastoidScuff is 0..1, scrapes in a few patches and rubbed plate edges, and none at all when fresh */
+/* (safeUnit: normalize, but a direction of no length keeps the one it had. A sliver of a triangle seen edge-on has no
+   screen derivatives to speak of, and normalize(0) is NaN) */
 const DETAIL_GLSL = `
+  vec3 safeUnit(vec3 v, vec3 was){ float l = dot(v, v); return l > 1e-30 ? v * inversesqrt(l) : was; }
   #define BESKAR_FORGED(q) (dNoise((q) * vec3(7.0, 5.0, 7.0)) * 0.0022)
   float beskarBare(vec3 c){ float hi = max(c.r, max(c.g, c.b)); return 1.0 - smoothstep(0.42, 0.6, (hi - min(c.r, min(c.g, c.b))) / max(hi, 1e-3)); }
   float dHash(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
@@ -190,7 +197,7 @@ const DETAIL_FRAG = `
     vec3 r1 = cross(sy, normal), r2 = cross(normal, sx);
     float det = dot(sx, r1) * faceDirection;
     vec3 grad = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2);
-    normal = normalize(abs(det) * normal - grad);
+    normal = safeUnit(abs(det) * normal - grad, normal);
   }
   #endif`;
 /* the same detail in a MERGED surface (inkMergedMaterial): the kind comes per vertex, so it's picked at run time. The
@@ -210,8 +217,32 @@ const DETAIL_FRAG_MERGED = `
     vec3 r1 = cross(sy, normal), r2 = cross(normal, sx);
     float det = dot(sx, r1) * faceDirection;
     vec3 grad = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2);
-    if (kd > 0.5) normal = normalize(abs(det) * normal - grad);
+    if (kd > 0.5) normal = safeUnit(abs(det) * normal - grad, normal);
   }`;
+/* THE HEROES' CEL BANDS, in place of the stock ramp lookup (gradientmap_pars_fragment). The same four steps, but:
+   - cut by the CLEAN normal, taken before the surface detail bends it: noise in a hard step is a ragged, speckled edge
+   - each step's edge is smoothed over a pixel, which a nearest-filtered ramp can't be
+   - a Blender piece's painted SHADOW BIAS (inkBias, 0.5 none) moves a point into shadow sooner or keeps it lit, so a
+     fold's valley or the hollow under a collar holds its shadow whichever way he turns
+   - the shadow steps are tinted, warm on skin and cool on cloth, instead of falling to grey */
+const HERO_BANDS = `
+  vec3 gBandN; float gBias; vec3 gTint;
+  vec3 getGradientIrradiance(vec3 n, vec3 l){
+    float x = dot(gBandN, l) * 0.5 + 0.5 + gBias, w = max(fwidth(x) * 0.75, 0.002);
+    float b = 0.275 + 0.313 * smoothstep(0.25 - w, 0.25 + w, x) + 0.334 * smoothstep(0.5 - w, 0.5 + w, x) + 0.078 * smoothstep(0.75 - w, 0.75 + w, x);
+    return b * mix(vec3(1.0), gTint, 1.0 - b);
+  }`;
+/* ...and their darks lifted: near-black wool, leather and skin come up a little (and a touch less saturated, which the
+   screen's own contrast puts back), so folds and faces painted on them can be read. Light colours are left alone.
+   The colour is held at 0 first: with multisampling, a pixel a triangle only clips reads its painted colour from beyond
+   the triangle's edge, where it can run below zero, and exp() of that is astronomically large: one such pixel, spread
+   by the bloom, was a black box flashing round the hero */
+const heroLift = kind => `
+  { diffuseColor.rgb = max(diffuseColor.rgb, vec3(0.0)); float hl = dot(diffuseColor.rgb, vec3(0.3333)), sk = 1.0 - step(0.5, ${kind}); diffuseColor.rgb = mix(vec3(hl), diffuseColor.rgb, 0.86 - 0.08 * sk) * (1.0 + (0.95 + 0.55 * sk) * exp(-hl * 13.0)); }`;
+const heroBandSetup = (metal, kind, bias) => `
+  gBandN = normal; gBias = ${bias};
+  gTint = ${metal} > 0.0 ? vec3(1.0) : ${kind} < 0.5 ? vec3(1.3, 0.86, 0.74) : vec3(0.94, 0.97, 1.16);
+`;
 /* merged: the MERGED variant (inkMergedMaterial below): metal, roughness, rim and detail kind come per vertex
    (inkSurf), and so does the colour (inkCol), except where inkSel picks the material's own colour (1: diffuse, the part
    the game tints and flashes) or the second plate colour (2: uPlate). Everything else is the same surface. */
@@ -222,17 +253,18 @@ function inkSurface(m, metal, rough, rimK = 1, kind = 0, hero = false, merged = 
       uHero: hero ? heroRim : ONE, uCastFog: castFog });
     if (merged) sh.uniforms.uPlate = { value: merged.plate };
     else Object.assign(sh.uniforms, { uMetal: { value: metal }, uRough: { value: rough }, uRimK: { value: rimK } });
-    sh.vertexShader = 'varying vec3 vDetP;\n' + (merged ? 'attribute vec3 inkCol;\nattribute vec4 inkSurf;\nattribute float inkSel;\nvarying vec3 vInkCol;\nvarying vec4 vInkS;\nvarying float vInkSel;\n' : '')
-      + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vDetP = position;' + (merged ? ' vInkCol = inkCol; vInkS = inkSurf; vInkSel = inkSel;' : ''));
+    sh.vertexShader = 'varying vec3 vDetP;\n' + (merged ? 'attribute vec3 inkCol;\nattribute vec4 inkSurf;\nattribute float inkSel;\nvarying vec3 vInkCol;\nvarying vec4 vInkS;\nvarying float vInkSel;\n' + (hero ? 'attribute float inkBias;\nvarying float vInkBias;\n' : '') : '')
+      + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vDetP = position;' + (merged ? ' vInkCol = inkCol; vInkS = inkSurf; vInkSel = inkSel;' + (hero ? ' vInkBias = inkBias;' : '') : ''));
     // (in the source, not m.defines: a unit's own armour material is a clone(), and clone() drops defines)
     sh.fragmentShader = (merged ? '#define INK_MERGED\n' : `#define DETAIL_KIND ${kind}\n`) + sh.fragmentShader
       .replace('#include <common>', '#include <common>\nuniform vec3 uSky, uGround;\nuniform float uFill, uRim, uDetail, uHero, uCastFog;\nvarying vec3 vDetP;'
-        + (merged ? '\n#define uBeskar vInkS.w' : '\n#define uBeskar float(DETAIL_KIND)') + (merged ? '\nuniform vec3 uPlate;\nvarying vec3 vInkCol;\nvarying vec4 vInkS;\nvarying float vInkSel;\n#define uMetal vInkS.x\n#define uRough vInkS.y\n#define uRimK vInkS.z\n'
+        + (merged ? '\n#define uBeskar vInkS.w' : '\n#define uBeskar float(DETAIL_KIND)') + (merged ? '\nuniform vec3 uPlate;\nvarying vec3 vInkCol;\nvarying vec4 vInkS;\nvarying float vInkSel;\n' + (hero ? 'varying float vInkBias;\n' : '') + '#define uMetal vInkS.x\n#define uRough vInkS.y\n#define uRimK vInkS.z\n'
                   : '\nuniform float uMetal, uRough, uRimK;') + DETAIL_GLSL)
-      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>' + (merged ? DETAIL_FRAG_MERGED : DETAIL_FRAG))
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>' + (hero ? heroBandSetup('uMetal', merged ? 'vInkS.w' : 'float(DETAIL_KIND)', merged ? '(vInkBias - 0.5) * 0.8' : '0.0') : '') + (merged ? DETAIL_FRAG_MERGED : DETAIL_FRAG))
+      .replace('#include <gradientmap_pars_fragment>', hero ? HERO_BANDS : '#include <gradientmap_pars_fragment>')
       .replace('#include <fog_fragment>', CAST_FOG_GLSL)
       // (merged: the part's own colour, before the stock colour step, so the armour wear that follows it sees it)
-      .replace('#include <color_fragment>', merged ? 'diffuseColor.rgb = vInkSel < 0.5 ? vInkCol : vInkSel < 1.5 ? diffuse : uPlate;\n#include <color_fragment>' : '#include <color_fragment>')
+      .replace('#include <color_fragment>', (merged ? 'diffuseColor.rgb = vInkSel < 0.5 ? vInkCol : vInkSel < 1.5 ? diffuse : uPlate;\n#include <color_fragment>' : '#include <color_fragment>') + (hero ? heroLift(merged ? 'vInkS.w' : 'float(DETAIL_KIND)') : ''))
       // (merged: the material's emissive, the hit flash and the wind-up glow, lights only the parts that take its colour)
       .replace('#include <emissivemap_fragment>', merged ? 'totalEmissiveRadiance *= step(0.5, vInkSel) * step(vInkSel, 1.5);\n#include <emissivemap_fragment>' : '#include <emissivemap_fragment>')
       .replace('#include <opaque_fragment>', `
@@ -308,11 +340,17 @@ function inkSurface(m, metal, rough, rimK = 1, kind = 0, hero = false, merged = 
              push the lit surface past the bloom threshold and the whole sleeve flares like a blade. Soft-cap the
              luminance just under it; only blades, bolts and FX (unlit, emissive) glow */
           float ol = dot(outgoingLight, vec3(0.2126, 0.7152, 0.0722));   // the bloom's own luminance weights (green counts most)
-          if (ol > 0.6) outgoingLight *= (0.6 + 0.12 * (1.0 - exp(-(ol - 0.6) / 0.12))) / ol;
+          ${hero ? `/* (a hero, who carries the blade: rolled off sooner and over a longer range, so a pale face or a cream tunic beside
+             it keeps its drawn shadows, and drawn back toward its own colour as it goes, not bleached to the blade's white) */
+          if (ol > 0.4){
+            float over = 1.0 - exp(-(ol - 0.4) / 0.4), dl = max(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)), 0.02);
+            outgoingLight = mix(outgoingLight / ol, diffuseColor.rgb / dl, 0.55 * over * over) * (0.4 + 0.24 * over);
+          }` : 'if (ol > 0.6) outgoingLight *= (0.6 + 0.12 * (1.0 - exp(-(ol - 0.6) / 0.12))) / ol;'}
         }
+        outgoingLight = clamp(outgoingLight, 0.0, 64.0);   // (whatever a pixel came to, a colour the bloom can spread)
         #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => merged ? 'ink-surface-merged' + (hero ? 'h' : '') : 'ink-surface-' + (metal > 0 ? 'm' : 'c') + kind;
+  m.customProgramCacheKey = () => merged ? 'ink-surface-merged' + (hero ? 'h' : '') : 'ink-surface-' + (metal > 0 ? 'm' : 'c') + kind + (hero ? 'h' : '');
   return m;
 }
 
@@ -384,6 +422,9 @@ function geoKey(g, posOnly = false){
   if (!posOnly) for (const gr of g.groups) sig += 'g' + gr.start + '.' + gr.count + '.' + gr.materialIndex;
   return sig + ':' + (h[0] >>> 0).toString(36) + (h[1] >>> 0).toString(36);
 }
+
+// the ink line is full width where distance × tan(half the lens) passes INK_REF (about the play camera), never under INK_MIN of it
+const INK_REF = '2.4', INK_MIN = '0.3';
 
 export function makeStyle(name = 'ink', colors = {}){
   const cfg = STYLE_DEFS[name] || STYLE_DEFS.forged;
@@ -472,17 +513,33 @@ export function makeStyle(name = 'ink', colors = {}){
   function inkMaterial(wide = false){
     if (wide ? wideMat : outlineMat) return wide ? wideMat : outlineMat;
     const m = new THREE.MeshBasicMaterial({ color: 0x07060a, side: THREE.BackSide });
-    m.userData.inkOff = cfg.outline;   // (how far it pushes out: model/merge.js bakes it into a merged hull)
+    m.userData.inkOff = cfg.outline;   // (how far it pushes out)
     m.onBeforeCompile = sh => {
       sh.uniforms.uCastFog = castFog;
-      sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>',
-        `vec3 transformed = position + normal * ${cfg.outline.toFixed(4)}${wide ? ' * inkWide' : ''};`);
+      /* THE INK LINE'S WIDTH FOLLOWS THE CAMERA: a fixed width in metres that suits a fight is a slab of black in a
+         close-up. It is full width from the play camera out, and thins as the lens comes in (or zooms), so the line
+         stays a few pixels wide. Pushed out after skinning, along the skinned normal */
+      sh.vertexShader = sh.vertexShader.replace('#include <skinning_vertex>', `#include <skinning_vertex>
+        {
+          #ifdef USE_SKINNING
+            vec3 inkN = objectNormal;
+          #else
+            vec3 inkN = normal;
+          #endif
+          float inkL = length(inkN);
+          vec4 inkP = vec4(transformed, 1.0);
+          #ifdef USE_INSTANCING
+            inkP = instanceMatrix * inkP;
+          #endif
+          float inkZ = -(modelViewMatrix * inkP).z / projectionMatrix[1][1];
+          if (inkL > 1e-5) transformed += inkN / inkL * ${cfg.outline.toFixed(4)}${wide ? ' * inkWide' : ''} * clamp(inkZ / ${INK_REF}, ${INK_MIN}, 1.0);
+        }`);
       if (wide) sh.vertexShader = 'attribute float inkWide;\n' + sh.vertexShader;
       // the outline fades with the body it wraps (CAST FOG)
       sh.fragmentShader = 'uniform float uCastFog;\n' + sh.fragmentShader.replace('#include <fog_fragment>', CAST_FOG_GLSL);
     };
-    m.customProgramCacheKey = () => (wide ? 'ink-outline-wide' : 'ink-outline-castfog') + cfg.outline.toFixed(4);
-    if (wide){ m.userData.plain = inkMaterial(); wideMat = m; } else outlineMat = m;
+    m.customProgramCacheKey = () => (wide ? 'ink-outline-wide2' : 'ink-outline-castfog2') + cfg.outline.toFixed(4);
+    if (wide) wideMat = m; else { outlineMat = m; m.userData.wide = () => inkMaterial(true); }   // (merge.js: a merged hull carries every part's own width)
     return m;
   }
 

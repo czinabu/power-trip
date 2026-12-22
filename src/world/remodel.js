@@ -32,13 +32,22 @@ import { remodelKamino } from './arenas/kamino-look.js';
 import { remodelGarrison } from './arenas/garrison-look.js';
 import { remodelFrigate } from './arenas/frigate-look.js';
 import { remodelChipworks } from './arenas/chipworks-look.js';
+import { remodelWarcamp } from './arenas/warcamp-look.js';
+import { remodelCanyon } from './arenas/canyon-look.js';
+import { remodelRelay } from './arenas/relay-look.js';
+import { remodelShipyard } from './arenas/shipyard-look.js';
+import { remodelDestroyer } from './arenas/destroyer-look.js';
+import { remodelSithGate } from './arenas/sith-gate-look.js';
+import { remodelThrone } from './arenas/throne-look.js';
 
 const LOOKS = { outpost: remodelSaltHollow, covert: remodelCovert, barge: remodelBarge, holdfast: remodelHoldfast, citadel: remodelCitadel,
   meltworks: remodelMeltworks, ironroad: remodelIronRoad, graveyard: remodelGraveyard, pursuit: remodelKhelDar, icefront: remodelIceFront,
   temple: remodelTemple, archive: remodelArchive, jedhaNight: remodelTemple, refuge: remodelRefuge,
   grassland: remodelGrassSea, prison: remodelPrison, foundry: remodelForgeworks, pens: remodelPens, hangar: remodelHangar, approach: remodelApproach, sith: remodelSith,
   dojo: remodelDojo, plains: remodelPlains, jungle: remodelJungle, kamino: remodelKamino,
-  garrison: remodelGarrison, frigate: remodelFrigate, chipworks: remodelChipworks };
+  garrison: remodelGarrison, frigate: remodelFrigate, chipworks: remodelChipworks,
+  warcamp: remodelWarcamp, canyon: remodelCanyon, relay: remodelRelay, shipyard: remodelShipyard,
+  destroyer: remodelDestroyer, sithGate: remodelSithGate, throne: remodelThrone };
 export const LOOK_OLD = typeof location !== 'undefined' && new URLSearchParams(location.search).get('look') === 'old';
 
 export function remodel(L, T){

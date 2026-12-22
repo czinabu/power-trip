@@ -7,6 +7,7 @@
 //   blast        a bomb, slam or grenade going off: the guest checks its own hero against it
 //   tell / gren  the warning rings and the thrown grenade's landing mark, so the guest can see what is coming
 
+import { dangerZone, flushFoes, breakShield } from '../enemies/danger.js';
 import { G, shared, player, bolts, enemies } from '../state.js';
 import { V3 } from '../utils.js';
 import { scene } from '../engine/renderer.js';
@@ -216,6 +217,14 @@ on('fpin', (m) => {
   if (!e || e.dead || e.converted) return;
   e.suppT = Math.max(e.suppT || 0, G.gt + (m.s || 0));
   e.fear = 0.35; e.fearAt = G.gt;
+});
+
+// a guest trooper's frag or barrage: the host's foes are the ones that have to run (enemies/danger.js)
+hooks.danger = (d) => { if (!asGuest()) return false; send({ t: 'dng', ...d, x: r2(d.x), z: r2(d.z) }); return true; };
+on('dng', (m) => {
+  if (!asHost()) return;
+  if (m.k === 's'){ breakShield(enemies.find(o => o.nid === m.n), true); return; }
+  if (m.k === 'z') dangerZone(m.x, m.z, m.r, m.s, true); else flushFoes(m.x, m.z, m.r, m.s, m.hx, m.hz, true);
 });
 
 /* ---------------- the marksman's laser sight and the lancer's lunge line (sent at the pose rate per foe) ---------------- */

@@ -29,7 +29,15 @@ export function remodelKit(group, pal){
     sheaf(){
       const lots = new Map(), plain = g => { const q = g.index ? g.toNonIndexed() : g; for (const k of Object.keys(q.attributes)) if (k !== 'position' && k !== 'normal') q.deleteAttribute(k); return q; };
       const b = (geo, mat, o = {}) => { const id = mat.uuid + (o.flat ? 'f' : '') + (o.high ? 'h' : ''); if (!lots.has(id)) lots.set(id, { mat, o, l: [] }); lots.get(id).l.push(plain(geo)); };
-      b.done = (x = 0, y = 0, z = 0, o = {}) => { for (const q of lots.values()) K.put(mergeGeometries(q.l), q.mat, x, y, z, { ...q.o, ...o }); lots.clear(); };
+      b.done = (x = 0, y = 0, z = 0, o = {}) => {
+        for (const q of lots.values()){
+          const g = mergeGeometries(q.l); g.computeBoundingBox(); const { min, max } = g.boundingBox;
+          // (scattered right across the map, one box round it all would hold every spot the lens wants: it never turns the camera)
+          const wide = !K.host && max.x - min.x > 24 && max.z - min.z > 24;
+          K.put(g, q.mat, x, y, z, { ...q.o, ...o, ...(wide ? { high: true } : null) });
+        }
+        lots.clear();
+      };
       b.into = parent => { for (const q of lots.values()){ const m = new THREE.Mesh(mergeGeometries(q.l), q.mat); Object.assign(m.userData, PLAIN, { passThrough: true, noOutline: true }); m.receiveShadow = true; parent.add(m); } lots.clear(); };   // (inside a live piece: a door that vanishes)
       return b;
     },

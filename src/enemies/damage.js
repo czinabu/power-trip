@@ -17,6 +17,8 @@ import { addStreak } from '../player/damage.js';
 import { gainXp, killBonus } from '../game/progression.js';
 import { ENGAGE } from '../data/enemies.js';
 import { DUEL } from '../data/duel.js';
+import { HOLDFAST } from '../data/duel.js';
+import { shrugs } from './holdfast.js';
 import { hitStop, killStop } from '../data/impact.js';
 import { CFG } from '../data/config.js';
 import { dropToken } from './director.js';
@@ -26,7 +28,7 @@ import { hideIndicators } from './cleanup.js';
 import { duelWon } from './guardcue.js';
 import { bossDown } from '../game/autosave.js';
 import { SQUAD } from '../data/allies.js';
-import { TROOPER } from '../data/trooper.js';
+import { squadPin } from './coverfight.js';
 import { gainCP } from '../player/trooper/command.js';
 import { queueHit, hooks, coopRun } from '../net/run.js';
 import { teamCheck } from '../game/teamstrike.js';
@@ -138,8 +140,7 @@ export function damageEnemy(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
   const sup = G.suppress;
   // (and the trooper's heavy, HAMMER, pins whatever its rotary hits: data/allies.js `pins`)
   if (byAlly && dmg > 0 && ((opts && opts.pin) || (sup && sup.until > G.gt && Math.hypot(e.group.position.x - sup.x, e.group.position.z - sup.z) < sup.r + 2))){
-    if (!(e.suppT > G.gt)) floater(V3(e.group.position.x, e.group.position.y + 2.2, e.group.position.z), 'PINNED', '#ffd35a');
-    e.suppT = G.gt + TROOPER.command.suppress.pin;
+    if (squadPin(e)) floater(V3(e.group.position.x, e.group.position.y + 2.2, e.group.position.z), 'PINNED', '#ffd35a');   // (enemies/coverfight.js)
   }
   const guest = MERC.guest;   // a co-op guest's blow, applied here for them (net/foes.js): its feel and this hero's boons are theirs, not this hero's
   if (dmg > 0 && !byAlly && !guest){
@@ -152,7 +153,7 @@ export function damageEnemy(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
   // (not a bolt burning a body held up as a shield: held in the grasp, it is recovering from nothing)
   else if (!tick && !byAlly && knockDir && dmg > 0 && !e.converted && !(opts && opts.bodyShield) && G.gt < (e.openUntil || 0)){
     dmg *= DUEL.open.dmg;
-    if (e.openShown !== e.openUntil){ e.openShown = e.openUntil; floater(V3(e.group.position.x, e.group.position.y + 1.9, e.group.position.z), 'OPENING', '#ffe27a'); }
+    if (e.openShown !== e.openUntil){ e.openShown = e.openUntil; floater(V3(e.group.position.x, e.group.position.y + 1.9, e.group.position.z), 'OPENING', '#ffe27a', 'minor'); }
   }
   // TEAM STRIKE (online co-op): a blow on a foe another hero struck a moment ago lands harder (game/teamstrike.js)
   if (!tick && !byAlly && knockDir && dmg > 0 && !e.converted) dmg *= teamCheck(e, guest ? 'g' + (MERC.from ?? '') : 'me');
@@ -161,12 +162,14 @@ export function damageEnemy(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
   // (a body held up as a HUMAN SHIELD takes its own side's fire on the back and flank, limp: no deflector, enemies/bolts.js)
   if (e.t.shield && !e.shieldBroken && knockDir && !tick && dmg > 0 && !(opts && opts.bodyShield)){
     const ang = e.group.rotation.y, efx = Math.sin(ang), efz = Math.cos(ang);
-    // (where the blow came from: this hero, or for a guest's blow, back along its own way)
-    const dpx = guest ? -knockDir.x : playerPos().x - e.group.position.x, dpz = guest ? -knockDir.z : playerPos().z - e.group.position.z;
+    // (where the blow came from: this hero, or for a guest's or a squadmate's, back along its own way)
+    const away = guest || byAlly;
+    const dpx = away ? -knockDir.x : playerPos().x - e.group.position.x, dpz = away ? -knockDir.z : playerPos().z - e.group.position.z;
     const dl = Math.hypot(dpx, dpz) || 1;
     if ((efx*dpx + efz*dpz)/dl > 0.3){   // attacker is in the shield's frontal arc
-      const guardBreak = !!isFinisher || (!guest && ((!isGunner() && G.stance === 'djemso') || !!(player.swing && player.swing.riposte)));
-      e.shieldHp -= dmg * (guardBreak ? 2.4 : 1.0);
+      const guardBreak = !!isFinisher || (!away && ((!isGunner() && G.stance === 'djemso') || !!(player.swing && (player.swing.riposte || player.swing.heavy))));
+      const light = !guardBreak && !byAlly && !!(opts && opts.blade);   // a light cut: the shield all but shrugs it off (enemies/holdfast.js)
+      e.shieldHp -= dmg * (guardBreak ? 2.4 : light ? HOLDFAST.shield.wear : 1.0);
       const sp = V3(e.group.position.x + efx*0.55, 1.45, e.group.position.z + efz*0.55);
       spawnHitSpark(sp, e.t.eye, 0.8);
       if (!isGunner() || player.darkT > 0 || shared.saberProj) S.saberHit(sp, 1); else S.shieldHit(sp);   // a saber on it: the clash
@@ -178,7 +181,7 @@ export function damageEnemy(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
         staggerEnemy(e, -efx, -efz);     // shattering the guard staggers it wide open
         dmg *= guardBreak ? 0.7 : 0.35;  // the breaking blow still bleeds some through
       } else {
-        dmg *= guardBreak ? 0.5 : 0.12;  // chip mostly deflects off the front
+        dmg *= guardBreak ? 0.5 : light ? HOLDFAST.shield.chip : 0.12;  // chip mostly deflects off the front
         if (!guardBreak) floater(e.group.position, 'BLOCKED', '#8fbfe0');
       }
     }
@@ -191,6 +194,7 @@ export function damageEnemy(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
   const blownUp = e.t.fly && e.t.blastKnock && knockDir && !tick && knockPow >= e.t.blastKnock && !(opts && opts.launch === false);
   if (blownUp) dmg = Math.max(dmg, e.hp);
   if (SIM_WATCH.hit && dmg > 0) SIM_WATCH.hit(e, Math.min(dmg, Math.max(0, e.hp)), opts);   // (the sims: who did the work, game/sim-watch.js)
+  if (opts && opts.keep && e.hp - dmg < e.maxHp * opts.keep) dmg = Math.max(0, e.hp - e.maxHp * opts.keep);   // (the trooper's squad on a big foe: the last of it is the hero's)
   e.hp -= dmg;
   e.flash = Math.max(e.flash, tick ? 0.06 : 0.16);
   const p = e.group.position;
@@ -307,6 +311,8 @@ export function damageEnemy(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
       e.state = 'knockdown'; e.st = 0.95;   // brutes stay down a touch longer
       e.vel.copy(knockDir.clone().multiplyScalar(slideCap(shoveCap(knockPow * 0.5, opts), opts)));
       e.vel.y = opts && opts.shove ? 3 : 4.5;
+    } else if (opts && opts.blade && !isFinisher && !guest && !(player.swing && (player.swing.heavy || player.swing.riposte)) && G.stance !== 'djemso' && shrugs(e)){
+      // (it has had enough of light cuts: it takes them standing and swings through them, enemies/holdfast.js)
     } else {
       nudgeFoe(e, knockDir, 0.8);  // otherwise brutes only stagger (rocked back a step)
       // ...and a light blow does NOT break a brute's wind-up or swing: parry it, floor it, or get clear

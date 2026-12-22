@@ -260,6 +260,7 @@ html.desktop-app #overlay.st-menu.tab-system .ov-actions #exitBtn{position:relat
   #overlay:is(.st-menu,.vpicking) .herocard{padding:7px 2px;justify-content:center;text-align:center}
   #overlay.st-menu .herocard :is(.hi,.hrole){display:none}
   #overlay.st-menu .fan-note{right:12px;bottom:6px;font-size:10px}
+  #overlay.st-menu.customizing .fan-note{display:none}
   #overlay.st-menu .build-ver{display:none!important}
   #overlay.st-menu .ov-actions .btn.btn:not(.go){min-height:0}
   .hp-name{font-size:34px}

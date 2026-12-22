@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { spawnBarrel } from '../hazards.js';
 import { V3 } from '../../utils.js';
+import { shared } from '../../state.js';
 import { arenaKit, seeded } from './kit.js';
 
 /* THE MAIN HANGAR AND THE REACTOR DECK (64 across, half 32).
@@ -44,12 +45,17 @@ export function buildDestroyerArena(L){
   const K = arenaKit(), R = seeded(71);
   const picture = m => { m.userData.passThrough = true; m.castShadow = false; return m; };
   const S = DESTROYER_SPOTS;
+  const kids = shared.arenaGroup.children, named = shared.anchors = {};   // the pieces redrawn once the layout stands (destroyer-look.js)
+  let n0 = kids.length;
+  const mark = (k, one) => { const l = kids.slice(n0); n0 = kids.length; if (one) (named[k] = named[k] || []).push(l); else named[k] = l; };
 
   // ---- the HANGAR'S MOUTH along the south edge: the shield across it, the hull's lip over it ----
   picture(K.deco(new THREE.PlaneGeometry(62, 14), shield, 0, 7, -32.4));
   picture(K.deco(new THREE.BoxGeometry(66, 3, 2), wallD, 0, 15, -32.6));
   for (const sx of [-1, 1]) picture(K.deco(new THREE.BoxGeometry(2, 16, 2), wallD, sx * 32.6, 8, -32.6));
   for (let x = -28; x <= 28; x += 7) picture(K.deco(new THREE.BoxGeometry(2.2, 0.2, 0.3), lamp, x, 0.11, -31));   // the landing lights
+
+  mark('mouth');
 
   // ---- the SHUTTLE: the party's stolen shuttle, set down nose-in, ramp toward the deck ----
   { const [sx, sz] = S.shuttle;
@@ -60,11 +66,14 @@ export function buildDestroyerArena(L){
     K.box(sx + 4.1, sz - 1.2, 0.9, 1.2, 0.5, metalD, { climbable: true });   // the ramp's foot
     picture(K.deco(new THREE.PlaneGeometry(2.2, 0.8), screen, sx + 3.22, 2.4, sz + 1.5, 0, Math.PI / 2, 0)); }
 
+  mark('shuttle');
+
   // ---- the FIGHTER RACK along the east side: hulls hung on a frame over the deck, tall cover between them ----
   for (const z of [-27, -19, -11]){
     K.box(26.5, z, 1.4, 2.6, 6, metalD);                                   // the rack's upright
     K.column(22.5, z, 1.5, 4.2, metal, { seg: 12, taper: 1 });            // a fighter's ball cockpit, hung
     for (const s of [-1, 1]) picture(K.deco(new THREE.BoxGeometry(0.3, 4.6, 3.6), metalD, 22.5, 3.2, z + s * 2.2));   // its wings
+    mark('racks', true);
   }
   K.box(14, -24, 1.3, 0.9, 1.9, crate); K.box(14, -21.4, 0.9, 0.9, 1.2, crate);   // a fuel cart and its tank
   // ---- crate stacks in the bay: tall cover for the guards' beats ----
@@ -73,15 +82,19 @@ export function buildDestroyerArena(L){
     K.box(x + 2.3, z + 0.3, 0.9, 0.9, h * 0.55, crate);
   }
   for (const [x, z] of [[9, -28], [-28, -26]]) spawnBarrel(V3(x, 0, z));
+  mark('cargo');
   // ---- the CONTROL BOOTH on the west wall: a step up, a desk of screens ----
   K.box(-29, -14, 2.6, 4.2, 0.9, wall, { climbable: true });
   K.box(-30.8, -14, 0.6, 3.2, 1.4, wallD, { y: 0.9 });
   for (const dz of [-2, 0, 2]) picture(K.deco(new THREE.PlaneGeometry(1.2, 0.6), screen, -30.18, 2.0, -14 + dz, -0.3, Math.PI / 2, 0));
 
+  mark('booth');
+
   // ---- the BULKHEAD at z −6: open in the middle (the blast door, slid up) and a crawlway at each end ----
   for (const [x0, x1] of [[-24, -6], [6, 24]]){
     K.box((x0 + x1) / 2, -6, (x1 - x0) / 2, 0.6, 5, wallD);
     picture(K.deco(new THREE.BoxGeometry(x1 - x0, 0.25, 1.24), red, (x0 + x1) / 2, 4.2, -6));
+    mark('bulk', true);
   }
   for (const sx of [-1, 1]){
     K.column(sx * 6.7, -6, 0.75, 5.6, metalD, { seg: 8, taper: 1 });
@@ -91,20 +104,25 @@ export function buildDestroyerArena(L){
   picture(K.deco(new THREE.BoxGeometry(14.6, 1.2, 1.4), metalD, 0, 5.8, -6));   // the blast door, up in its frame
   picture(K.deco(new THREE.BoxGeometry(12, 0.2, 0.2), red, 0, 5.1, -6.8));
 
+  mark('gate');
+
   // ---- the REACTOR DECK: the column, a ring of conduit housings, the three couplings ----
   { const [cx, cz] = S.reactor;
     K.column(cx, cz, 3.4, 30, metalD, { seg: 16, taper: 0.85 });
     for (let y = 1.4; y < 30; y += 3.2) picture(K.deco(new THREE.TorusGeometry(3.3 - y * 0.017, 0.12, 4, 24), core, cx, y, cz, Math.PI / 2));
+    mark('core');
     for (let k = 0; k < 6; k++){                                              // conduit housings, every 60°, with gaps to slip through
       const a = k * Math.PI / 3 + Math.PI / 6, x = cx + Math.sin(a) * 9, z = cz + Math.cos(a) * 9;
       K.box(x, z, 1.2, 1.2, 2.1, wall);
       picture(K.deco(new THREE.BoxGeometry(0.3, 0.3, 4.5), core, cx + Math.sin(a) * 6, 0.3, cz + Math.cos(a) * 6, 0, a, 0));   // the feed in the floor
+      mark('housings', true);
     }
   }
   // the sealed coupling in the west: a clamp housing with a violet seal on it
   { const [x, z] = S.couplings.seal;
     K.box(x - 2.4, z, 0.9, 1.6, 3.4, metalD);
     picture(K.deco(new THREE.TorusGeometry(0.9, 0.12, 6, 20), new THREE.MeshBasicMaterial({ color: 0x9a6aff }), x - 1.45, 1.8, z, 0, Math.PI / 2, 0)); }
+  mark('seal');
   // the gantry in the north: a deck up at 2.6, climbed by two steps from the east, the coupling up on it
   { const [x, z] = S.couplings.sky, y = S.gantryY;
     K.box(x, z + 0.6, 4.2, 1.8, y, metal, { climbable: true });
@@ -112,21 +130,28 @@ export function buildDestroyerArena(L){
     K.box(x + 7.4, z + 0.6, 0.9, 1.4, 1.75, metalD, { climbable: true });
     picture(K.deco(new THREE.BoxGeometry(8.4, 0.08, 0.08), metalD, x, y + 1.1, z - 1.2));
     picture(K.deco(new THREE.BoxGeometry(1.2, 1.6, 0.5), metalD, x, y + 0.8, z + 1.9)); }
+  mark('gantry');
   // the gun crews' line in the east: a long terminal bank
   { const [x, z] = S.couplings.line;
     K.box(x + 2.6, z, 0.7, 2.8, 1.7, wallD);
     for (const dz of [-1.6, 0, 1.6]) picture(K.deco(new THREE.PlaneGeometry(1.2, 0.6), screen, x + 1.88, 1.4, z + dz, 0, -Math.PI / 2, 0)); }
+  mark('line');
   // tall cover on the reactor deck's sides and south half
   for (const [x, z, h] of [[-12, 0, 2.2], [12, 0, 2.2], [-24, 20, 2.4], [24, 20, 2.4], [-11, 24, 1.8], [14, 24, 1.8]]) K.box(x, z, 1.2, 1.0, h, crate);
+
+  mark('cover');
 
   // ---- the deck's walls past the edge, the bridge lift's doors, ribs overhead (pictures beyond the play space) ----
   for (const sx of [-1, 1]){
     picture(K.deco(new THREE.BoxGeometry(1, 12, 66), wall, sx * 32.6, 6, 0));
     for (let z = -26; z <= 26; z += 8) picture(K.deco(new THREE.BoxGeometry(0.2, 0.3, 2.6), lamp, sx * 32, 9.4, z));
+    mark('side', true);
   }
   picture(K.deco(new THREE.BoxGeometry(66, 12, 1), wall, 0, 6, 32.6));
   picture(K.deco(new THREE.BoxGeometry(5, 7, 0.3), metalD, 0, 3.5, 32));
   picture(K.deco(new THREE.BoxGeometry(0.2, 6.6, 0.32), lamp, 0, 3.5, 32));
+  mark('end');
   for (let z = -26; z <= 26; z += 8) picture(K.deco(new THREE.BoxGeometry(64, 0.8, 1.0), metalD, 0, 13, z));
+  mark('ribs');
   for (let i = 0; i < 12; i++) picture(K.deco(new THREE.BoxGeometry(0.5, 0.04, 0.5), metal, (R() - 0.5) * 50, 0.03, (R() - 0.5) * 50, 0, R() * 3, 0));
 }

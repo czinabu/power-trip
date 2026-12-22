@@ -29,6 +29,10 @@ export function buildThroneArena(L){
   const K = arenaKit(), R = seeded(73);
   const H = (L.arena || THRONE.half * 2) / 2, W = THRONE.wallH, off = H + 0.9;   // (as big as its level says: data/sandbox.js)
 
+  const kids = shared.arenaGroup.children, named = shared.anchors = { bays: [], H, off, W };   // the pieces redrawn once the layout stands (throne-look.js)
+  let n0 = kids.length;
+  const mark = (k, one) => { const l = kids.slice(n0); n0 = kids.length; if (one) (named[k] = named[k] || []).push(l); else named[k] = l; };
+
   // a bar from (a0, y0) to (a1, y1) laid in a wall's plane (a: along the wall), for the window frames' chamfers
   const bar = (put, a0, y0, a1, y1, t, mat, d) => {
     const len = Math.hypot(a1 - a0, y1 - y0);
@@ -45,10 +49,12 @@ export function buildThroneArena(L){
     put(new THREE.BoxGeometry(len, W, 0.6), greenD, 0, W/2, off + 0.6);        // the back of the wall
     put(new THREE.BoxGeometry(len, 0.8, 0.5), green, 0, 0.4, off - 0.1);         // the plinth
     put(new THREE.BoxGeometry(len, 1.2, 1.0), greenD, 0, W - 0.6, off - 0.2);    // the cornice
+    mark('wall', true);
     for (let a = -H; a <= H + 0.01; a += 6){
       put(new THREE.BoxGeometry(1.6, W, 0.7), green, a, W/2, off - 0.05);       // pilaster
       put(new THREE.BoxGeometry(0.12, W - 2.4, 0.08), frame, a - 0.5, W/2, off - 0.42);   // its inlaid lines
       put(new THREE.BoxGeometry(0.12, W - 2.4, 0.08), frame, a + 0.5, W/2, off - 0.42);
+      mark('pilasters', true);
       if (a >= H) continue;
       // the window in the next bay (skipped behind the throne, where the wall carries the dais)
       const c = a + 3;
@@ -68,6 +74,7 @@ export function buildThroneArena(L){
       put(new THREE.BoxGeometry(0.14, 2.4, 0.16), frame, c, y0 + 1.2, d - 0.1);
       bar(put, x0, y1 - ch, x0 + ch, y1, 0.22, frame, d - 0.1); bar(put, x1 - ch, y1, x1, y1 - ch, 0.22, frame, d - 0.1);
       bar(put, x0, y0 + ch, x0 + ch, y0, 0.22, frame, d - 0.1); bar(put, x1 - ch, y0, x1, y0 + ch, 0.22, frame, d - 0.1);
+      mark('windows', true); named.bays.push([side, c]);
       // amber running lights on the plinth under each window
       for (const dx of [-0.5, 0.5]) put(new THREE.BoxGeometry(0.7, 0.08, 0.04), amber, c + dx, 0.55, off - 0.37);
     }
@@ -76,8 +83,11 @@ export function buildThroneArena(L){
   shared.arenaWalled = true;   // the walls are only a picture to the movement clamp; bolts stop on them (enemies/bolts.js)
   shared.arenaWallFace = H + 0.5;   // the inner face of the pilasters and plinth: the hero can walk up to it and wall-run on it
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) K.deco(new THREE.BoxGeometry(1.8, W, 1.8), greenD, sx*(H + 0.9), W/2, sz*(H + 0.9));
+  mark('corners');
   // ceiling girders, high over the floor
   for (let z = -Math.floor((H - 4) / 10) * 10 + 5; z <= H - 6; z += 10){ K.deco(new THREE.BoxGeometry(H*2 + 2.4, 1.0, 0.8), frame, 0, W + 0.3, z); K.slab(0, z, H, 0.4, W - 0.2, W + 0.8); }
+
+  mark('girders');
 
   // ---- the THRONE — a stepped dais against the north wall, the throne, its glowing back-panel and two lamps ----
   { const D = THRONE.dais, zb = H;   // the wall's face
@@ -87,6 +97,7 @@ export function buildThroneArena(L){
       K.deco(new THREE.BoxGeometry(0.5, W, 0.4), greenD, sx*(D.w + 0.2), W/2, zb - 0.2);
       for (let k = 0; k < 4; k++) K.deco(new THREE.BoxGeometry(0.06, W - 3, 0.06), frame, sx*(2.6 + k*0.18), W/2 + 0.6, zb - 0.12);
     }
+    mark('alcove');
     // the steps: five walkable rises, each a little narrower and deeper into the alcove, an amber strip on each riser
     const steps = 5, rise = 0.32, run = 0.85;
     for (let i = 0; i < steps; i++){
@@ -94,12 +105,14 @@ export function buildThroneArena(L){
       K.box(0, z, hx, hz, h, i % 2 ? greenD : green, { climbable: true });
       for (const dx of [-1.6, 0, 1.6]) K.deco(new THREE.BoxGeometry(1.0, 0.06, 0.04), amber, dx * (hx / D.w), h - rise/2, z - hz - 0.02);
     }
+    mark('steps');
     const top = steps * rise, zt = zb - 1.0;
     // the throne: a seat, two blocky arms and a tall back
     K.box(0, zt, 0.9, 0.55, top + 0.55, throne);
     for (const sx of [-1, 1]) K.deco(new THREE.BoxGeometry(0.35, 1.0, 1.2), throne, sx*1.05, top + 0.5, zt);
     K.deco(new THREE.BoxGeometry(1.4, 2.6, 0.25), throne, 0, top + 1.3, zt + 0.45);
     K.deco(new THREE.BoxGeometry(0.5, 0.06, 0.04), amber, 0, top + 0.12, zt - 0.6);
+    mark('seat');
     // the glowing back-panel: an elongated octagon of orange glass in a dark frame, a lattice laid over it
     const py = top + 4.6, ph = 6.2, pw = 1.6;
     K.deco(new THREE.BoxGeometry(pw*2 + 0.5, ph + 0.5, 0.1), frame, 0, py, zb - 0.12);
@@ -114,12 +127,16 @@ export function buildThroneArena(L){
     }
   }
 
+  mark('panel');
+
   // ---- amber light dashes set into the floor seams (flat, never in the way) ----
   for (let i = 0; i < 16; i++){
     const x = (R() - 0.5) * (H*2 - 6), z = (R() - 0.5) * (H*2 - 10) - 2, along = R() < 0.5;
     for (let k = 0; k < 3; k++) K.deco(new THREE.BoxGeometry(along ? 0.18 : 0.06, 0.02, along ? 0.06 : 0.18), amber,
       x + (along ? k*0.3 : 0), 0.012, z + (along ? 0 : k*0.3));
   }
+
+  mark('dashes');
 
   // ---- the PALACE PLANTERS (level-design pass): the room is the Mandalorian's test floor, and a gunslinger needs
   // something to test against. Along the west wall, three planters at the cover heights every map uses: a step you walk
@@ -132,6 +149,7 @@ export function buildThroneArena(L){
       const sx = -Math.sign(x);   // the face toward the middle of the room carries a lit band, so the heights read
       K.deco(new THREE.BoxGeometry(0.04, 0.08, hz*2 - 0.3), amber, x + sx*(hx + 0.02), h - 0.22, z);
       K.deco(new THREE.BoxGeometry(0.04, 0.08, hz*2 - 0.3), amber, x + sx*(hx + 0.02), 0.22, z);
+      mark('planters', true);
     };
     planter(-(H - 5), -10, 1.0, 1.6, 0.75, { climbable: true });
     planter(-(H - 5), 0, 0.5, 2.2, 1.6);

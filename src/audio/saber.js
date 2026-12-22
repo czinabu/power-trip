@@ -140,7 +140,7 @@ function humStack(pos, at, p, o){
 function bladePunch(pos, at, k, crack){
   const C = o => play(Object.assign({ pos, at, bus: 'clash' }, o));
   if (crack > 0) C({ src: 'noise', g: 0.19 * k * crack, a: 0.0004, d: 0.022, filt: { type: 'bandpass', f: rand(2600, 3400), q: 0.8 }, drive: 1, pri: 2 });
-  C({ type: 'sine', f: rand(200, 240) * ring, f2: 85 * ring, ft: 0.045, g: 0.16 * k, a: 0.0005, d: 0.06, drive: 0.5, panK: 0.3, pri: 2 });
+  C({ type: 'sine', f: rand(200, 240), f2: 85, ft: 0.045, g: 0.16 * k, a: 0.0005, d: 0.06, drive: 0.5, panK: 0.3, pri: 2 });
   C({ src: 'noise', color: 'pink', g: 0.09 * k, a: 0.0005, d: 0.035, filt: { type: 'bandpass', f: 320, q: 1.1 }, drive: 0.6, panK: 0.3 });
   const sub = rand(72, 88);
   C({ type: 'sine', f: sub * 1.6, f2: sub * 0.6, ft: 0.08, g: 0.2 * k, a: 0.0008, d: 0.14, panK: 0.25, pri: 2 });

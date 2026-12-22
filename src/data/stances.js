@@ -30,7 +30,7 @@ export const STANCES = {
      knocks a blaster out of a trooper's hands (DISARMING SLASH). Its clumsier bladework is what duellists read. */
   shiicho: { name: 'SHII-CHO — CROWDS', form: 'shiicho', formNo: 'I', blade: 0x4a86ff,
             dmg: 1.35, heavyDmg: 1.0, speed: 0.7, knock: 1.1, stamina: 9, lunge: 1.15, move: 1.0, accel: 1.0, twist: 0.6, bladeLen: 1.0,
-            radiusMult: 1.35, comboGap: 1.0, fovKick: 0, postureMul: 1.0, parryBonus: 0.05,   // (FORGIVING: the first form's parry window runs a little wide)
+            radiusMult: 1.35, comboGap: 1.0, fovKick: 0, postureMul: 1.15, parryBonus: 0.08,   // (FORGIVING: the first form's parry window runs a little wide)
             finisherArc: 1.3,     // ROLE: the Sarlacc Sweep reaches ~30% further, all the way round (SWING_STYLE.shiicho finisher spin)
             disarm: 6,            // DISARMING SLASH: a finisher on a blaster trooper knocks its gun loose for this many seconds
             sweepThrough: true,   // ROLE: a flat cut, a spin or the finisher rolls off a guard that turns it and carries on to the next foe (jedi/clash.js)
@@ -66,7 +66,7 @@ export const STANCES = {
             syn: 'DEFENCE · held guard returns bolts · guard stays up through a dodge · cheapest guard, little chip · tires attackers · widest parry · LOW damage' },
   ataru:  { name: 'ATARU — FAST', form: 'ataru', formNo: 'IV', blade: 0x35c8ff,
             dmg: 1.18, heavyDmg: 0.85, speed: 0.92, knock: 0.38, stamina: 6, lunge: 1.4, move: 1.15, accel: 1.3, twist: 0.4, bladeLen: 0.94,
-            radiusMult: 1.2, forceRegen: 1.5,   // (BALANCE: Shii-Cho keeps the widest arc: Ataru's role is the back line, not the crowd) costMult: { push: 0.7, pull: 0.7 },
+            radiusMult: 1.2, parryBonus: 0.03, forceRegen: 1.5,   // (BALANCE: Shii-Cho keeps the widest arc: Ataru's role is the back line, not the crowd) costMult: { push: 0.7, pull: 0.7 },
             comboGap: 1.25, fovKick: 6,
             reach: { lungeMax: 3.9, range: 6.5, from: 1.4, strike: 1.15 },   // ROLE: the lunge closes up to 3.9m (others 2.4) and finds foes out to 6.5m (others 5), enough to cross the 3.2m stalker ring to an officer behind it. Ataru's short, quick cuts land inside ~1.3m, so its lunge starts from 1.4m and stops 1.15m off the foe (it used to leave a dead zone from 1.4 to 2.4m: too far for the blade, too close for the lunge)
             moveAtk: 1.5,         // PASSIVE: keeps most of its footwork mid-swing (every other form plants its feet) — kite while you cleave
@@ -82,9 +82,9 @@ export const STANCES = {
             syn: 'BACK LINE · +60% vs officers, snipers, grenadiers, jet troopers · +35% air cuts · dash into a cut: Hawk-Bat Swoop · guard, W, SPACE: flip over a foe · snappy Force casts · tires in long strings · WEAK vs armor' },
   niman:  { name: 'NIMAN — BALANCED', form: 'niman', formNo: 'VI', blade: 0x3aff8c,
             dmg: 1.7, heavyDmg: 1.25, speed: 0.64, knock: 0.85, stamina: 9, lunge: 1.15, move: 1.0, accel: 1.0, twist: 0.55, bladeLen: 1.0,
-            radiusMult: 1.0, cdMult: 0.85, defCdMult: 0.5, postureMul: 1.1, parryBonus: 0.12, comboGap: 1.0, fovKick: 0,
+            radiusMult: 1.0, cdMult: 0.85, defCdMult: 0.5, postureMul: 1.0, parryBonus: 0.07, comboGap: 1.0, fovKick: 0,
             parryRefund: 16,      // PASSIVE: the duelist's form — a clean parry feeds extra Force back…
-            parryBreath: 20,      // …and steadies the breath: this much stamina back (FORGIVING: Niman lost most boss duels; player/damage.js)
+            parryBreath: 14,      // …and steadies the breath: this much stamina back (FORGIVING: Niman lost most boss duels; player/damage.js)
             powerCostMul: 0.85,   // LORE: saber and Force as one — powers cost 15% less…
             castMul: 0.85,        // …snap off a little quicker…
             castFlow: true,       // …and a power cast mid-string keeps the string going: no late-cancel stamina cost (combat.js)
@@ -99,7 +99,7 @@ export const STANCES = {
             // clearly the SLOWEST swing (well under medium's 1.0) — heavy, deliberate, weighty — but the big LUNGE
             // and high damage make each committed stroke land hard, so it reads as power, not sluggishness.
             dmg: 2.25, heavyDmg: 2.23, speed: 0.48, knock: 1.6, stamina: 18, lunge: 1.4, move: 0.85, accel: 0.6, twist: 1.0, bladeLen: 1.14,   // (BALANCE: dmg trimmed from 2.4 / 2.38, the strongest form against champions)
-            radiusMult: 0.8, postureMul: 1.5, forceRegen: 0.7, comboGap: 0.7, fovKick: -4,
+            radiusMult: 0.8, postureMul: 1.7, parryBonus: 0.05, forceRegen: 0.7, comboGap: 0.7, fovKick: -4,
             atkDR: 0.15,          // PASSIVE: armored commitment — soak 15% damage WHILE mid-swing
             heavyArmor: 0.45,     // HYPER-ARMOUR: a heavy cut (held) soaks 45% and no blow knocks it loose (player/damage.js)
             sunder: 0.6,          // THE SUNDERING OVERHEAD: a heavy overhead (W, held) caught on a guard still strains 60% of its posture (jedi/combat.js)

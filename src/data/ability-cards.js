@@ -69,7 +69,7 @@ export const ABILITY_CARDS = {
   graspMulti:{ name: "DARK LORD'S GRIP", hud: 'HOLD C', clip: grip, lines: ['Force Grasp takes up to three foes at once, fanned out ahead of you. F hurls them all.'] },
   judgeUp:{ name: 'STORM OF JUDGEMENT', hud: 'R', clip: judge, lines: ['Judgement strikes three more foes and hits 1.9 times as hard.'] },
   repulseUp:{ name: 'FORCE NOVA', hud: 'R', clip: repulse, lines: ['Repulse erupts with vast range and power.'] },
-  grapple:{ name: 'GRAPPLING HOOK', hud: 'X', clip: grapple, lines: ['Fire a line to reel yourself to cover, or yank a foe in to you.',
+  grapple:{ name: 'GRAPPLING HOOK', hud: 'X', clip: grapple, lines: ['Fire a line to reel yourself to cover, or yank a foe in to you, wide open to your next blow.',
                                   'Choosing it locks the Jetpack Slam.'] },
   mslam:  { name: 'JETPACK SLAM', hud: 'X', clip: mslam, lines: ['In the air, drive down on the jetpack: a ground-pound shockwave on landing.',
                                   'Choosing it locks the Grappling Hook.'] },
@@ -88,7 +88,7 @@ export const ABILITY_CARDS = {
   // ---------------- the ARC trooper's (data/trooper-progression.js TROOPER_AUTO / TROOPER_STORE) ----------------
   // (no clip recorded yet: the card shows its words alone, ui/ability-card.js)
   scan:     { clip: at('t-scan'), lines: ['Press Q to send out a pulse that marks every foe nearby.', 'Marked foes take more damage from you and from the squad.'] },
-  frag3:    { clip: at('t-frag3'), lines: ['A third frag grenade on your belt. Press G to throw one onto the crosshair; they refill one at a time.'] },
+  frag3:    { clip: at('t-frag3'), lines: ['A third frag grenade on your belt. Press G to throw one onto the crosshair and foes near it break from cover; they refill one at a time.'] },
   modAuto:  { clip: at('t-modAuto'), lines: ['The DC-15 takes an auto barrel. With the rifle in hand, press 1 again to fit it.',
                       'Hold LMB to fire lighter bolts in a stream: more heat and a wider cone, made for crowds and suppression.'] },
   modScope: { clip: at('t-modScope'), lines: ['The DC-15 takes a marksman scope. With the rifle in hand, press 1 again to fit it.',
@@ -97,9 +97,9 @@ export const ABILITY_CARDS = {
   bshield:  { clip: at('t-bshield'), name: 'BUBBLE SHIELD', hud: 'V', lines: ['Press V to raise a dome where you stand. Enemy bolts stop at its edge, for you and the squad.'] },
   medic:    { clip: at('t-medic'), name: 'FIELD MEDIC', hud: 'MMB', lines: ['Patch joins the squad. He patches up whoever is near and runs to get the downed up on his own.',
                       'Your own revives take half as long, and you knit slowly once clear of the fight.'] },
-  ion:      { clip: at('t-ion'), name: 'ION GRENADE', hud: 'F', lines: ['Press F to throw a grenade that stuns everything in the blast and drops shields. Droids and jet troopers stay stunned twice as long.'] },
-  breach:   { clip: at('t-breach'), name: 'BREACH CHARGE', hud: 'F', lines: ['Press F to slap a charge down ahead: it blows a cone forward and launches everything in it.'] },
-  commander:{ clip: at('t-commander'), name: 'ARC COMMANDER', hud: 'Z', lines: ['Press Z to call an artillery barrage on the crosshair: the shells walk down round it.', 'A fourth clone joins the line, the squad hits harder, and so do your shots from cover. You take a little less too.'] },
+  ion:      { clip: at('t-ion'), name: 'ION GRENADE', hud: 'F', lines: ['Press F to throw a grenade that stuns everything in the blast and drops shields. Droids and jet troopers stay stunned twice as long.', 'It does little harm on its own: hit them while they reel.'] },
+  breach:   { clip: at('t-breach'), name: 'BREACH CHARGE', hud: 'F', lines: ['Press F to slap a charge down ahead. It blows forward when a foe comes close, or when you press F again.', 'It hits brutes and shield bearers hardest, and cracks a duellist\'s guard.'] },
+  commander:{ clip: at('t-commander'), name: 'ARC COMMANDER', hud: 'Z', lines: ['Press Z to call an artillery barrage on the crosshair. It falls for several seconds: foes run from the ring and stay out of it.', 'A fourth clone joins the line, the squad hits harder, and so do your shots from cover. You take a little less too.'] },
   commando: { clip: at('t-commando'), name: 'COMMANDO', hud: '3', lines: ['Katarn plate: more vitality, tougher in cover, no penalty out in the open, and a braced aim (hold RMB, feet planted) soaks fire from the front. Foes come for you before the squad.', 'The rifle\'s AT launcher is on key 3: one heavy rocket a pull. You hit a little harder.'] },
   // the trooper's promotions (game/wardrobe.js PROMOTIONS, game/look-unlocks.js): his kit, not a power
   'promote-sergeant': { kicker: 'RANK EARNED', name: 'PROMOTED · SERGEANT',
@@ -118,5 +118,5 @@ export const ABILITY_CARDS = {
   'promote-commando': { clip: at('t-promotion'), kicker: 'RANK EARNED', name: 'CLONE COMMANDO',
               lines: ['You took the Commando\'s path. The Katarn plate is yours: the lit-visor helmet, the heavy shoulders, the field pack.',
                       'You wear it from the next chapter, and the customizer has it from now on.'] },
-  strafe:   { clip: at('t-strafe'), name: 'GUNSHIP STRAFING RUN', hud: 'X', lines: ['Press X to call a gunship: it lays a line of blasts from you toward the crosshair.'] },
+  strafe:   { clip: at('t-strafe'), name: 'GUNSHIP STRAFING RUN', hud: 'X', lines: ['Press X to call a gunship: it clears a line from you toward the crosshair. Nothing you carry hits harder.'] },
 };

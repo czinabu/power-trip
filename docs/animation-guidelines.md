@@ -292,3 +292,11 @@ To preview: `npm run dev`, play, or capture frames with a fixed camera; the pose
 - **Slide**, a baseball slide (`kneeslide` / `slideLegs` in `src/player/anim/agility.js`, the Mando's in `mandoBody`): he drops in over the first sixth, hips right down on the floor, leaning back a little with the torso turned sideways to the skid (`SLIDE_TWIST`, `twist` in `MANDO_MOBILITY.slide`). The right leg goes straight out along the floor, toes up; the left knee drops out to the side with its shin folded under the lead leg. Out of it he POPS UP (`slidePop`): the folded foot plants under the hips in a squat (`POP_LEGS`), the chest comes forward over it (`SLIDE_POP`, `pop`), and he rises straight into the run. Dust kicks up along the skid (`locomotion.js`). The Jedi's free hand trails behind and the saber hand carries the blade up and clear (`slide` in `AIR_GUARDS`; bare-handed, `bareArms`); the Mando's arms stay on his weapon.
 - **Wall-run** (Jedi), after Cal in Jedi: Fallen Order / Survivor (`wallState` / `wallLegs`): the run knows how far the face is (`wallBeside` gives `d`), and the body is set over against it so the feet land on the wall; it rolls out from the feet (`animation.js`) and pitches into the run. The legs sprint (`WALL_STRIDE`): knee high through the swing, the sole flat on the face, driving back behind the hips; the shoulders counter-swing. The arm away from the wall is thrown wide and the near arm held in (`wallW` / `wallO`). Eased on at the catch and off at the drop.
 - All of it is visual: slide time, speed, ducking, wall-run speed and time, and hit boxes are unchanged.
+
+## The Mandalorian's gadgets
+
+Every gadget has a body behind it (`src/player/anim/gadgetpose.js`, timings in `MANDO.gadget`, `src/data/mando.js`): the
+arm is out before anything leaves it, the chest turns to bring that shoulder ahead, and the gun waits low meanwhile.
+Flame: arm locked out, leaning in. Rocket: braced, then a kick back through the shoulder. Birds: wrist level, a still
+beat, then the flock. Detonator: a real throw, overarm far and underarm close, the detonator in the hand until release.
+Grapple: a snap of the wrist, then a haul from the hips. Dead Eye: the gun snaps head to head just ahead of each shot.

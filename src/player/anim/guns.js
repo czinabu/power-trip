@@ -37,7 +37,7 @@ const draw = { R: 0, L: 0, rifle: 0, run: 0 };
 export function gunMemo(o){ const was = { ...draw }; if (o) Object.assign(draw, o); return was; }
 
 /* the reticle point (world) → a unit aim direction from a shoulder, in chest space */
-function aimFrom(chest, shoulder, worldPoint, out){
+export function aimFrom(chest, shoulder, worldPoint, out){
   chest.updateWorldMatrix(true, false);
   out.copy(worldPoint).applyMatrix4(_m.copy(chest.matrixWorld).invert());
   return out.sub(shoulder).normalize();
@@ -98,7 +98,7 @@ export function pistolPose(dt, R, player, worldAim, dual, mode = {}){
     _restL.up.copy(REX.L.up).lerp(REX_RUN_L.up, k).normalize();
     restL = _restL;
   }
-  const hot = braced || player.firing || player.aiming > 0 || player.zoom;
+  const hot = !mode.tuck && (braced || player.firing || player.aiming > 0 || player.zoom);
   const twoGuns = dual && !backRun;
   player.backHand = backRun && dual ? backHand(R, worldAim, player.backHand) : 'R';
   const backL = player.backHand === 'L';

@@ -48,14 +48,14 @@ const lit = m => m.emissive && m.emissiveIntensity > 0 && m.emissive.getHex() !=
    bone: the merged skeleton's index for each of the part's bones (or the one bone of a rigid part). off: push every
    vertex out along its normal first (a hull's ink line, baked in) */
 function piece(geo, { M, A, bone, off = 0, ink = null, flip = false, zeroNormals = false }){
-  const pos = geo.attributes.position, nrm = geo.attributes.normal, n = pos.count;
+  const pos = geo.attributes.position, nrm = geo.attributes.normal, n = pos.count, wide = off ? geo.attributes.inkWide : null;
   const si = geo.attributes.skinIndex, sw = geo.attributes.skinWeight;
   const P = new Float32Array(n * 3), N = new Float32Array(n * 3), I = new Uint16Array(n * 4), W = new Float32Array(n * 4);
   const nm = M ? new THREE.Matrix3().getNormalMatrix(M) : null;
   const nms = A ? A.map(a => new THREE.Matrix3().getNormalMatrix(a)) : null;
   for (let i = 0; i < n; i++){
     _v.fromBufferAttribute(pos, i);
-    if (nrm){ _w.fromBufferAttribute(nrm, i); if (off) _v.addScaledVector(_w, off); } else _w.set(0, 1, 0);
+    if (nrm){ _w.fromBufferAttribute(nrm, i); if (off) _v.addScaledVector(_w, wide ? off * wide.getX(i) : off); } else _w.set(0, 1, 0);
     if (M){
       _v.applyMatrix4(M); _w.applyMatrix3(nm);
       I[i*4] = bone; W[i*4] = 1;
@@ -78,7 +78,7 @@ function piece(geo, { M, A, bone, off = 0, ink = null, flip = false, zeroNormals
   }
   let index = geo.index ? Uint32Array.from(geo.index.array) : Uint32Array.from({ length: n }, (_, i) => i);
   if (flip) for (let t = 0; t + 2 < index.length; t += 3){ const x = index[t+1]; index[t+1] = index[t+2]; index[t+2] = x; }
-  return { P, N, I, W, index, n, ink };
+  return { P, N, I, W, index, n, ink, shade: ink ? geo.attributes.color : null, bias: ink ? geo.attributes.inkBias : null };
 }
 // a two-sided part: the same vertices again with their normals turned round, every triangle wound the other way
 function backOf(p){
@@ -92,7 +92,7 @@ function build(pieces, withInk){
   for (const p of pieces){ nv += p.n; ni += p.index.length; }
   const P = new Float32Array(nv * 3), N = new Float32Array(nv * 3), I = new Uint16Array(nv * 4), W = new Float32Array(nv * 4);
   const index = new (nv > 65535 ? Uint32Array : Uint16Array)(ni);
-  const col = withInk ? new Float32Array(nv * 3) : null, surf = withInk ? new Float32Array(nv * 4) : null, sel = withInk ? new Float32Array(nv) : null;
+  const col = withInk ? new Float32Array(nv * 3) : null, surf = withInk ? new Float32Array(nv * 4) : null, sel = withInk ? new Float32Array(nv) : null, bias = withInk ? new Float32Array(nv) : null;
   let v = 0, k = 0;
   for (const p of pieces){
     P.set(p.P, v * 3); N.set(p.N, v * 3); I.set(p.I, v * 4); W.set(p.W, v * 4);
@@ -100,8 +100,10 @@ function build(pieces, withInk){
     if (withInk){
       const c = p.ink.color, s = p.ink.surf;
       for (let i = v; i < v + p.n; i++){
-        col[i*3] = c.r; col[i*3+1] = c.g; col[i*3+2] = c.b;
+        const k = p.shade ? p.shade.getX(i - v) : 1;   // (light and shadow painted on in Blender: model/body.js)
+        col[i*3] = c.r * k; col[i*3+1] = c.g * k; col[i*3+2] = c.b * k;
         surf[i*4] = s.metal; surf[i*4+1] = s.rough; surf[i*4+2] = s.rimK; surf[i*4+3] = s.kind;
+        bias[i] = p.bias ? p.bias.getX(i - v) : 0.5;
       }
     }
     v += p.n; k += p.index.length;
@@ -115,6 +117,7 @@ function build(pieces, withInk){
     g.setAttribute('inkCol', new THREE.BufferAttribute(col, 3));
     g.setAttribute('inkSurf', new THREE.BufferAttribute(surf, 4));
     g.setAttribute('inkSel', new THREE.BufferAttribute(sel, 1));
+    g.setAttribute('inkBias', new THREE.BufferAttribute(bias, 1));   // (a Blender piece's shadow bias, 0.5: none; model/body.js)
   }
   g.setIndex(new THREE.BufferAttribute(index, 1));
   g.computeBoundingSphere();
@@ -156,7 +159,7 @@ export function mergeHero(T, root, parts, keep = namedByTarget(T)){
     B.body.push(body);
     if (m.side === THREE.DoubleSide) B.body.push(backOf(body));
     for (const h of o.children) if (isHull(h) && h.visible){
-      hullMat = hullMat || h.material;
+      hullMat = hullMat || h.material.userData.plain || h.material;
       // (the hull's ink line, pushed out along its normals by its material, is baked into the merged hull's vertices)
       B.hull.push(piece(h.geometry, { ...place(h), off: h.material.userData.inkOff || 0, zeroNormals: true }));
       h.layers.set(HIDDEN_LAYER);

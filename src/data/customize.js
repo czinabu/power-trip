@@ -204,6 +204,15 @@ export const CUSTOMIZE = {
       { id: 'commando', name: 'Commando', set: parts({ helmet: 'commando' }), unlock: 'mustafar', fork: 'commando' },
       { id: 'captain', name: 'Captain',  set: parts({ helmet: 'captain' }), unlock: 'trial-first' },
       { id: 'phase2',  name: 'Trooper',  set: parts({ helmet: 'phase2' }) },
+      { id: 'phase1',  name: 'Phase I',  set: parts({ helmet: 'phase1' }), unlock: 'archive' },
+    ] },
+    // the glass in the bucket's visor (the Commando's lit one keeps its own colour)
+    { id: 'visor', label: 'VISOR', kind: 'color', options: [
+      { id: 'black',  name: 'Black',  set: pal({ visor: 0x07090c }) },
+      { id: 'cobalt', name: 'Cobalt', set: pal({ visor: 0x0d3a7a }), unlock: 'refuge' },
+      { id: 'amber',  name: 'Amber',  set: pal({ visor: 0xa85a10 }), unlock: 'jakku' },
+      { id: 'crimson', name: 'Crimson', set: pal({ visor: 0x7a1414 }), unlock: 'trial-first' },
+      { id: 'jade',   name: 'Jade',   set: pal({ visor: 0x0f5a38 }), unlock: 'chase' },
     ] },
     { id: 'shoulders', label: 'SHOULDERS', kind: 'part', forkPick: { commando: 'commando' }, options: [
       { id: 'arc',     name: 'ARC pauldron', set: parts({ arms: 'arc' }), unlock: 'mustafar' },
@@ -234,12 +243,22 @@ export const CUSTOMIZE = {
       { id: 'violet', name: 'Violet',           set: pal({ mark: 0x6a4a9a }), unlock: 'jakku' },
       { id: 'black',  name: 'Black',            set: pal({ mark: 0x1f2126 }), unlock: 'chase' },
     ] },
+    // how much of the armour the legion's colour covers: his rank's own marks, or painted bands over every plate
+    { id: 'livery', label: 'LEGION PAINT', kind: 'part', options: [
+      { id: 'none', name: 'Rank marks',  set: parts({ livery: 'none' }) },
+      { id: 'full', name: 'Full legion', set: parts({ livery: 'full' }), unlock: 'hoth' },
+    ] },
     { id: 'cloth', label: 'KAMA COLOUR', kind: 'color', options: [
       { id: 'black', name: 'Black', set: pal({ cloth: 0x141518 }) },
       { id: 'blue',  name: 'Blue',  set: pal({ cloth: 0x22406a }), unlock: 'mustafar' },
       { id: 'red',   name: 'Red',   set: pal({ cloth: 0x6a1d1a }), unlock: 'spearhead' },
       { id: 'khaki', name: 'Khaki', set: pal({ cloth: 0x7b6b52 }), unlock: 'chase' },
       { id: 'grey',  name: 'Grey',  set: pal({ cloth: 0x4a4c50 }), unlock: 'won' },
+    ] },
+    { id: 'kamatrim', label: 'KAMA TRIM', kind: 'part', options: [
+      { id: 'plain',  name: 'Plain',         set: parts({ kamatrim: 'plain' }) },
+      { id: 'trim',   name: 'Legion trim',   set: parts({ kamatrim: 'trim' }), unlock: 'mustafar' },
+      { id: 'hazard', name: 'Hazard stripes', set: parts({ kamatrim: 'hazard' }), unlock: 'spearhead' },
     ] },
     // THE ARMORY LOCKER's rows (data/trooper-locker.js): the power pack and the squad specialist (the two sidegrades),
     // the armour paint (the plates' colour: it was the PLATES row here, same id), the company markings, the helmet gear and

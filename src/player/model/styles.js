@@ -337,6 +337,7 @@ export function makeStyle(name = 'ink', colors = {}){
     }
     if (d.e){ m.emissive = new THREE.Color(d.e); m.emissiveIntensity = d.ei ?? 1; }
     if (d.side) m.side = d.side;
+    if (d.paint) m.vertexColors = true;   // (a Blender piece's painted light and shadow: model/body.js; merge.js bakes it in)
     if (d.o != null){ m.transparent = true; m.opacity = d.o; m.depthWrite = false; }   // see-through parts (light stubble)
     m.userData.ink = { key, over };
     mats.set(id, m);
@@ -349,6 +350,7 @@ export function makeStyle(name = 'ink', colors = {}){
 
   function prep(g){
     if (g.userData.styled) return g.userData.styled;
+    if (g.userData.ownNormals) return g;   // (shaded as Blender left it)
     // the same part built again (every model builds fresh geometry, and most parts repeat across a model's looks and
     // across models): the crease pass already done for an identical shape is reused (geoKey)
     const key = !cfg.gradient && !cfg.jitter ? cfg.label + ':' + geoKey(g) : null;
@@ -379,10 +381,11 @@ export function makeStyle(name = 'ink', colors = {}){
 
   function outlineGeo(g){
     if (g.userData.hull) return g.userData.hull;
-    const key = geoKey(g, true);   // (positions only: the hull keeps nothing else)
+    // (positions only: the hull keeps nothing else but a Blender piece's own ink widths, baked in by model/merge.js)
+    const wide = g.attributes.inkWide, key = geoKey(g, true) + (wide ? ':' + hashArray(wide.array, 0x811c9dc5, 0x9747b28c).join('.') : '');
     if (HULLS.has(key)) return (g.userData.hull = HULLS.get(key));
     const c = g.clone();
-    for (const k of Object.keys(c.attributes)) if (k !== 'position') c.deleteAttribute(k);
+    for (const k of Object.keys(c.attributes)) if (k !== 'position' && k !== 'inkWide') c.deleteAttribute(k);
     const m = mergeVertices(c, 1e-4);
     m.computeVertexNormals();
     g.userData.hull = m;
@@ -390,19 +393,23 @@ export function makeStyle(name = 'ink', colors = {}){
     return m;
   }
 
-  function inkMaterial(){
-    if (outlineMat) return outlineMat;
-    outlineMat = new THREE.MeshBasicMaterial({ color: 0x07060a, side: THREE.BackSide });
-    outlineMat.userData.inkOff = cfg.outline;   // (how far it pushes out: model/merge.js bakes it into a merged hull)
-    outlineMat.onBeforeCompile = sh => {
+  let wideMat = null;
+  // wide: for a part that carries its own ink widths (inkWide)
+  function inkMaterial(wide = false){
+    if (wide ? wideMat : outlineMat) return wide ? wideMat : outlineMat;
+    const m = new THREE.MeshBasicMaterial({ color: 0x07060a, side: THREE.BackSide });
+    m.userData.inkOff = cfg.outline;   // (how far it pushes out: model/merge.js bakes it into a merged hull)
+    m.onBeforeCompile = sh => {
       sh.uniforms.uCastFog = castFog;
       sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>',
-        `vec3 transformed = position + normal * ${cfg.outline.toFixed(4)};`);
+        `vec3 transformed = position + normal * ${cfg.outline.toFixed(4)}${wide ? ' * inkWide' : ''};`);
+      if (wide) sh.vertexShader = 'attribute float inkWide;\n' + sh.vertexShader;
       // the outline fades with the body it wraps (CAST FOG)
       sh.fragmentShader = 'uniform float uCastFog;\n' + sh.fragmentShader.replace('#include <fog_fragment>', CAST_FOG_GLSL);
     };
-    outlineMat.customProgramCacheKey = () => 'ink-outline-castfog' + cfg.outline.toFixed(4);
-    return outlineMat;
+    m.customProgramCacheKey = () => (wide ? 'ink-outline-wide' : 'ink-outline-castfog') + cfg.outline.toFixed(4);
+    if (wide){ m.userData.plain = inkMaterial(); wideMat = m; } else outlineMat = m;
+    return m;
   }
 
   /* place a styled mesh: S.add(geo, 'beskar', parent, [x,y,z], [rx,ry,rz], {shadow, outline, scale}) */
@@ -448,10 +455,11 @@ export function makeStyle(name = 'ink', colors = {}){
       m.bind(skeleton, m.matrixWorld);
       return m;
     };
-    const m = bind(new THREE.SkinnedMesh(skinned(prep(geo)), typeof key === 'string' ? mat(key) : key), root);
+    const painted = geo.attributes.color && typeof key === 'string';
+    const m = bind(new THREE.SkinnedMesh(skinned(prep(geo)), typeof key === 'string' ? mat(key, painted ? { paint: 1 } : {}) : key), root);
     m.castShadow = o.shadow !== false;
     if (cfg.outline && o.outline !== false){
-      const hull = bind(new THREE.SkinnedMesh(skinned(outlineGeo(geo)), inkMaterial()), m);
+      const hull = bind(new THREE.SkinnedMesh(skinned(outlineGeo(geo)), inkMaterial(!!geo.attributes.inkWide)), m);
       hull.castShadow = false;
     }
     return m;

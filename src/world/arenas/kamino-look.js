@@ -52,7 +52,7 @@ export function remodelKamino(group, at, T){
   block(at.low, blue); drop(at.drillMarks); at.drill.forEach(m => block(m, M(pal.drill)));
 
   // ---- the CITY WALLS past the edge, and the HOOPS over the hall ----
-  for (const c of at.city){ const [m, ...w] = c.parts, p = size(m), S = K.sheaf(), side = c.side, len = side ? p.depth : p.width; K.host = null; drop(w); m.userData.noDetail = true; shell(S, len - 0.4, p.height, 0.5, { step: 7, win: 1.05, y: 4.3 });
+  for (const c of at.city){ const [m, ...w] = c.parts, p = size(m), q = K.span(m), S = K.sheaf(), side = c.side, len = side ? q[2] : q[0]; K.host = null; drop(w); m.userData.noDetail = true; shell(S, len - 0.4, p.height, 0.5, { step: 7, win: 1.05, y: 4.3 });
     S(new THREE.CylinderGeometry(0.75, 0.75, len, 10).rotateZ(PI / 2).translate(0, p.height, 0), wall); S.done(m.position.x, 0, m.position.z, { ry: side ? -side * PI / 2 : PI }); }
   if (at.ribs.length){ const S = K.sheaf(), W = Math.max(...at.city.filter(c => c.side).map(c => Math.abs(c.parts[0].position.x))) - 0.3;
     for (const m of at.ribs){ const z = m.position.z, P = Array.from({ length: 15 }, (_, i) => { const u = PI - i / 14 * PI; return new THREE.Vector3(Math.cos(u) * W, 8.2 + Math.sin(u) * 6.5, z); }); S(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P), 34, 0.42, 6), wall, high); S(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P.map(v => new THREE.Vector3(v.x * 0.985, v.y - 0.45, z))), 34, 0.07, 4), lamp, both); }

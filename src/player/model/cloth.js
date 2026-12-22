@@ -10,18 +10,26 @@
 // It renders as a thin closed slab (front, back and edge), so the Ink outline hull works on it like any mesh.
 
 import * as THREE from 'three';
+import { windAt, windClock } from '../../fx/wind.js';
 
-const H = 1 / 120;           // fixed simulation step
+const H = 1 / 120;           // the simulation step aimed for: a frame is cut into whole steps of about this
 const ITER = 6;              // constraint passes per step
 const GRAVITY = -9.8;
-const DAMP = 0.985;          // velocity kept per step (air drag)
+const DAMP = 0.99;           // velocity kept per H (the weave's own losses)
+/* THE AIR pushes on each patch of cloth by how squarely it meets it (fx/wind.js: a breeze, a blast, the hero's own speed
+   through still air). So a cape fills and lifts at a sprint and slips edge-on through a turn. Moving air is never smooth:
+   RIPPLE is the share of its speed that runs down the cloth as a travelling wave, which is what makes a hem flutter. */
+const AIR = 2.6, RIPPLE = 0.3;
+const _air = [0, 0, 0];
 const _m = new THREE.Matrix4(), _inv = new THREE.Matrix4(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _p = new THREE.Vector3();
 
 /* opts: anchor (rig joint the top row is pinned to), W×Hn grid, rest(u, v) → [x, y, z] in the anchor's frame
    (u -1..1 across, v 0..1 down), thick (slab thickness), capsules [[jointA, jointB, radius]] in model units,
+   pack: { joint, x, y, front, back } a box worn over the cloth (the jetpack), in its joint's frame: half as wide as it is,
+   its underside, its near face and its far one. The cloth hangs between it and the body, and swings free below it
    root (vis: the mesh lives under it so it hides with the hero), passes (constraint passes a step: a wide, short cloth on a
    tight leash holds together with fewer) */
-export function makeCloth({ anchor, W, Hn, rest, thick, capsules, root, material, outlineMaterial, slack = 0.5, pull = 0.004, paint = null, passes = ITER }){
+export function makeCloth({ anchor, W, Hn, rest, thick, capsules, root, material, outlineMaterial, slack = 0.5, loose = 0, pull = 0.004, pack = null, paint = null, passes = ITER }){
   const n = W * Hn;
   const local = [];
   for (let r = 0; r < Hn; r++) for (let c = 0; c < W; c++)
@@ -45,7 +53,9 @@ export function makeCloth({ anchor, W, Hn, rest, thick, capsules, root, material
   const tether = local.map((p, i) => p.distanceTo(local[i % W]));
   // how far each particle may stray from where the animated body would carry it: a little at the belt, more at the
   // hem. A heavy robe swings and flares but never flies out flat like a flag.
-  const reach = tether.map(t => t * slack + 0.01);
+  // (`loose`: how much further the hem may go than the shoulders, for a piece that must stay close at the top)
+  const longest = Math.max(...tether, 1e-6);
+  const reach = tether.map(t => t * slack * (1 + loose * Math.max(0, t / longest - 0.4) / 0.6) + 0.01);
 
   // slab geometry: front layer, back layer, then the edge walls between them
   const geo = new THREE.BufferGeometry();
@@ -78,16 +88,16 @@ export function makeCloth({ anchor, W, Hn, rest, thick, capsules, root, material
   root.add(mesh);
   if (outlineMaterial){ const hull = new THREE.Mesh(geo, outlineMaterial); hull.frustumCulled = false; mesh.add(hull); }
 
-  const C = { mesh, anchor, root, W, Hn, n, local, pos, prev, links, lk, ll, lw, tether, reach, pull, passes, thick, capsules, acc: 0, live: false, wound: null, scale: 1,
-              pin: new Float32Array(n * 3), segs: new Float32Array(capsules.length * 7) };
+  const C = { mesh, anchor, root, W, Hn, n, local, pos, prev, links, lk, ll, lw, tether, reach, pull, passes, thick, capsules, pack, h: H, live: false, wound: null, scale: 1,
+              pin: new Float32Array(n * 3), pin0: new Float32Array(n * 3), pin1: new Float32Array(n * 3),
+              segs: new Float32Array(capsules.length * 7), segs0: new Float32Array(capsules.length * 7), segs1: new Float32Array(capsules.length * 7) };
   resetCloth(C);
   return C;
 }
 
 function pinned(C, i, out){ return out.copy(C.local[i]).applyMatrix4(C.anchor.matrixWorld); }
-// where the animated body carries every particle this frame (the anchor doesn't move between the frame's steps)
-function pinAll(C){
-  const T = C.pin;
+// where the animated body carries every particle this frame
+function pinAll(C, T = C.pin){
   for (let i = 0; i < C.n; i++){ pinned(C, i, _p); T[i*3] = _p.x; T[i*3+1] = _p.y; T[i*3+2] = _p.z; }
 }
 
@@ -99,7 +109,8 @@ export function resetCloth(C){
     pinned(C, i, _p);
     C.pos[i*3] = C.prev[i*3] = _p.x; C.pos[i*3+1] = C.prev[i*3+1] = _p.y; C.pos[i*3+2] = C.prev[i*3+2] = _p.z;
   }
-  C.acc = 0;
+  C.h = H;
+  pinAll(C, C.pin1); capsules(C, C.segs1);
   writeMesh(C);
 }
 
@@ -120,15 +131,41 @@ function collide(C, segs){
   }
 }
 
-function step(C, segs, floor, iters = ITER){
-  const P = C.pos, Q = C.prev, W = C.W, T = C.pin;
+/* the jetpack: cloth that swings into it goes back the short way, to its near face or out under it */
+const _pk = new THREE.Matrix4();
+function packOut(C){
+  const K = C.pack, P = C.pos, m = K.joint.matrixWorld;
+  _pk.copy(m).invert();
+  for (let i = C.W; i < C.n; i++){
+    _p.set(P[i*3], P[i*3+1], P[i*3+2]).applyMatrix4(_pk);
+    if (_p.y < K.y || _p.y > K.y + 0.6 || _p.z > K.front || _p.z < K.back || Math.abs(_p.x) > K.x) continue;
+    if (K.front - _p.z < _p.y - K.y || C.tether[i] < 0.6) _p.z = K.front; else _p.y = K.y;
+    _p.applyMatrix4(m); P[i*3] = _p.x; P[i*3+1] = _p.y; P[i*3+2] = _p.z;
+  }
+}
+
+function step(C, segs, floor, iters = ITER, h = H, air = true){
+  const P = C.pos, Q = C.prev, W = C.W, T = C.pin, n = C.n;
+  // (the steps vary a little in length with the frame: the speed carried over is scaled to match)
+  const carry = Math.min(2, h / C.h) * Math.pow(DAMP, h / H), fall = GRAVITY * h * h, t = windClock(), push = Math.min(0.5, AIR * h);
+  C.h = h;
   for (let i = 0; i < C.n; i++){
     if (i < W){ Q[i*3] = P[i*3]; Q[i*3+1] = P[i*3+1]; Q[i*3+2] = P[i*3+2]; P[i*3] = T[i*3]; P[i*3+1] = T[i*3+1]; P[i*3+2] = T[i*3+2]; continue; }
-    for (let k = 0; k < 3; k++){
-      const v = (P[i*3+k] - Q[i*3+k]) * DAMP;
-      Q[i*3+k] = P[i*3+k];
-      P[i*3+k] += v + (k === 1 ? GRAVITY * H * H : 0);
+    let vx = (P[i*3] - Q[i*3]) * carry, vy = (P[i*3+1] - Q[i*3+1]) * carry, vz = (P[i*3+2] - Q[i*3+2]) * carry;
+    if (air){
+      // the patch's facing, off its neighbours
+      const c = i % W, l = (c ? i - 1 : i) * 3, r = (c < W - 1 ? i + 1 : i) * 3, u = (i - W) * 3, d = (i + W < n ? i + W : i) * 3;
+      const ax = P[r] - P[l], ay = P[r+1] - P[l+1], az = P[r+2] - P[l+2], bx = P[d] - P[u], by = P[d+1] - P[u+1], bz = P[d+2] - P[u+2];
+      let nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx;
+      const nl = Math.sqrt(nx*nx + ny*ny + nz*nz) || 1; nx /= nl; ny /= nl; nz /= nl;
+      windAt(P[i*3], P[i*3+1], P[i*3+2], _air);
+      const rx = _air[0] - vx / h, ry = _air[1] - vy / h, rz = _air[2] - vz / h, sp = Math.sqrt(rx*rx + ry*ry + rz*rz);
+      const row = (i - c) / W, wave = Math.sin(t * 17 - row * 1.1 + c * 0.7) * Math.sin(t * 6.3 + c * 0.9 + row * 0.4);
+      const f = (rx * nx + ry * ny + rz * nz + sp * RIPPLE * wave) * push * h;
+      vx += nx * f; vy += ny * f; vz += nz * f;
     }
+    Q[i*3] = P[i*3]; Q[i*3+1] = P[i*3+1]; Q[i*3+2] = P[i*3+2];
+    P[i*3] += vx; P[i*3+1] += vy + fall; P[i*3+2] += vz;
   }
   const s = C.scale, lk = C.lk, ll = C.ll, lw = C.lw, L = ll.length;
   for (let it = 0; it < iters; it++){
@@ -152,6 +189,7 @@ function step(C, segs, floor, iters = ITER){
       if (d > max){ const k = max / d; P[i*3] = ax + dx * k; P[i*3+1] = ay + dy * k; P[i*3+2] = az + dz * k; }
     }
     if (iters === ITER || it === iters - 1) collide(C, segs);
+    if (C.pack && it >= iters - 2) packOut(C);
   }
   for (let i = W; i < C.n; i++) if (P[i*3+1] < floor) P[i*3+1] = floor;
 }
@@ -210,8 +248,7 @@ function shown(C){
 }
 
 // the legs and hips this frame, in world space (into the cloth's own buffer)
-function capsules(C){
-  const S = C.segs;
+function capsules(C, S = C.segs){
   C.capsules.forEach(([a, b, r], j) => {
     const e = a.matrixWorld.elements, f = b.matrixWorld.elements;
     S[j*7] = e[12]; S[j*7+1] = e[13]; S[j*7+2] = e[14]; S[j*7+3] = f[12]; S[j*7+4] = f[13]; S[j*7+5] = f[14]; S[j*7+6] = r * C.scale;
@@ -252,10 +289,19 @@ export function stepCloth(target, dt, floor = -Infinity, view = null, lean = fal
     pinned(C, 0, _p);
     const jump = Math.hypot(_p.x - C.pos[0], _p.y - C.pos[1], _p.z - C.pos[2]);
     if (!C.live || jump > 1.5){ resetCloth(C); C.live = true; continue; }   // shown again, or teleported
-    const segs = capsules(C);
-    pinAll(C);
-    C.acc = Math.min(C.acc + dt, 4 * H);
-    while (C.acc >= H){ step(C, segs, floor, Math.min(iters, C.passes)); C.acc -= H; }
+    if (dt <= 0) continue;
+    /* the frame is cut into whole steps, and the body carried from last frame's pose to this one's across them: the cloth
+       always ends the frame exactly where the body is, at any frame rate (a fixed clock left over a step here and there,
+       and at 144 Hz the cape's collar trailed the shoulders on the frames it skipped) */
+    [C.pin0, C.pin1] = [C.pin1, C.pin0]; [C.segs0, C.segs1] = [C.segs1, C.segs0];
+    pinAll(C, C.pin1); capsules(C, C.segs1);
+    const n = Math.max(1, Math.min(4, Math.round(dt / H))), h = Math.min(dt, 4 * H) / n;
+    for (let j = 1; j <= n; j++){
+      const f = j / n, g = 1 - f;
+      for (let i = 0; i < C.pin.length; i++) C.pin[i] = C.pin0[i] * g + C.pin1[i] * f;
+      for (let i = 0; i < C.segs.length; i++) C.segs[i] = C.segs0[i] * g + C.segs1[i] * f;
+      step(C, C.segs, floor, Math.min(iters, C.passes), h);
+    }
     writeMesh(C);
   }
 }
@@ -269,7 +315,7 @@ export function settleCloth(target, seconds = 1.5){
     resetCloth(C);
     const segs = capsules(C);
     pinAll(C);
-    for (let t = 0; t < seconds; t += H) step(C, segs, -Infinity);
+    for (let t = 0; t < seconds; t += H) step(C, segs, -Infinity, ITER, H, false);
     writeMesh(C);
     C.live = true;
   }

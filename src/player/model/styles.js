@@ -43,7 +43,7 @@ export const MATERIALS = {
   cloth:   { c: 0x7b6b52, r: 0.96, side: THREE.DoubleSide },
   strap:   { c: 0x3a2e22, r: 0.8 },
   // Clone trooper (its own style: model/trooper.js)
-  plate:   { c: 0xd3d5d3, r: 0.38, m: 0.45 },    // plastoid: glossy, so it catches the arena's sky and a sun glint like beskar does, not flat white
+  plate:   { c: 0xd3d5d3, r: 0.38, m: 0.45 },    // plastoid: a satin white shell (PLASTOID below)
   grey:    { c: 0x26282c, r: 0.5,  m: 0.4 },
   mark:    { c: 0x2f7fd6, r: 0.4,  m: 0.45 },
   glow:    { c: 0x2a9ae8, r: 0.2,  m: 0.1, e: 0x3ab8ff, ei: 1.5, noRim: true },   // the Commando's lit visor and wrist readout
@@ -116,12 +116,14 @@ const CAST_FOG_GLSL = `
    rest-pose position and tilt the shading normal the way a bump map would). Plates get a faint hammered, pressed
    texture, cloth a woven grain with long vertical folds, leather a fine pebble. It only bends the light, so the cel
    bands break up a little along the surface instead of sliding across it like plastic; silhouettes don't change. */
-export const DETAIL_KIND = { hard: 1, cloth: 2, grain: 3, beskar: 4 };
+export const DETAIL_KIND = { hard: 1, cloth: 2, grain: 3, beskar: 4, plastoid: 5 };
+const PLASTOID = new Set(['plate','grey','mark']);   // the playable trooper's (an npc: trooper keeps the pressed plate)
 const BESKAR = new Set(['beskar','beskar2']);
 const HARD = new Set(['accent','trim','plate','grey','mark','armor','armor2','shield','metal','gun','gunDark','gunMetal','hilt']);
 const CLOTH = new Set(['robe','tunic','tabard','cloth','suit']);
 const GRAIN = new Set(['leather','strap','boot']);
 export function detailKind(key){
+  if (PLASTOID.has(key)) return 5;
   const k = String(key).replace(/^npc:/, '');
   return BESKAR.has(k) ? 4 : HARD.has(k) ? 1 : CLOTH.has(k) ? 2 : GRAIN.has(k) ? 3 : 0;
 }
@@ -132,6 +134,10 @@ export const surfaceDetail = { value: 1 };   // one knob for the whole cast (0 =
    the ground coming up from dark. The skyline is uneven round the compass, so it slides over the plates as he turns.
    beskarGrain is the ingots' folded, wavy grain: very faint, and only up close (it fades before it could shimmer).
    beskarBare: 1 for a silver, grey or black plate, 0 for a coat of paint (told by how strong its colour is) */
+/* PLASTOID, the clones' armour: a moulded white composite under a satin coat, not metal. So no hammer marks and no chrome:
+   clean cel bands, shadows that fall cool instead of beige, and over them a thin clear coat, a crisp soft-white sheen
+   where a plate faces the open sky and a small hard sun glint (inkSurface below). wear.js scuffs it its own way:
+   plastoidScuff is 0..1, scrapes in a few patches and rubbed plate edges, and none at all when fresh */
 const DETAIL_GLSL = `
   #define BESKAR_FORGED(q) (dNoise((q) * vec3(7.0, 5.0, 7.0)) * 0.0022)
   float beskarBare(vec3 c){ float hi = max(c.r, max(c.g, c.b)); return 1.0 - smoothstep(0.42, 0.6, (hi - min(c.r, min(c.g, c.b))) / max(hi, 1e-3)); }
@@ -140,6 +146,17 @@ const DETAIL_GLSL = `
     vec3 i = floor(p), f = fract(p); f = f*f*(3.0 - 2.0*f);
     return mix(mix(mix(dHash(i), dHash(i + vec3(1,0,0)), f.x), mix(dHash(i + vec3(0,1,0)), dHash(i + vec3(1,1,0)), f.x), f.y),
                mix(mix(dHash(i + vec3(0,0,1)), dHash(i + vec3(1,0,1)), f.x), mix(dHash(i + vec3(0,1,1)), dHash(i + vec3(1,1,1)), f.x), f.y), f.z);
+  }
+  float plastoidScuff(vec3 q, float wear, float px, float bend){
+    float seen = step(0.01, wear) * (1.0 - smoothstep(0.012, 0.03, px));
+    // scrapes, on a slant, in the few patches where he has been knocked
+    float patchy = smoothstep(0.7 - 0.2 * wear, 0.73 - 0.2 * wear, dNoise(q * 5.5 + 3.0));
+    vec3 d = vec3(q.x * 0.8 + q.y * 0.6, q.y * 0.8 - q.x * 0.6, q.z);
+    float at = dNoise(vec3(d.x * 20.0, d.y * 230.0, d.z * 20.0)), aa = clamp(px * 60.0, 0.015, 0.25), cut = 0.83 - 0.09 * wear;
+    float scrape = patchy * smoothstep(cut - aa, cut + aa, at);
+    // and the plates' lips rubbed through to the dark: bend is how tightly the surface turns, per metre
+    float lip = smoothstep(55.0, 80.0, bend) * smoothstep(0.66 - 0.2 * wear, 0.69 - 0.2 * wear, dNoise(q * 38.0)) * (1.0 - smoothstep(0.004, 0.01, px));
+    return max(scrape, lip) * seen;
   }
   vec3 beskarEnv(vec3 r, vec3 sky, vec3 ground, float px){
     float a = atan(r.x, r.z);
@@ -167,6 +184,8 @@ const DETAIL_FRAG = `
                + dNoise(vec3(q.x * 60.0, q.y * 160.0, q.z * 60.0)) * 0.0012);                          // the weave
     #elif DETAIL_KIND == 4
       float h = BESKAR_FORGED(q);
+    #elif DETAIL_KIND == 5
+      float h = 0.0;   // (moulded smooth)
     #else
       float h = dNoise(q * 80.0) * 0.0011;                                                                // pebbled leather
     #endif
@@ -185,7 +204,8 @@ const DETAIL_FRAG_MERGED = `
   {
     vec3 q = vDetP;
     float kd = vInkS.w, h = 0.0;
-    if (kd > 3.5) h = BESKAR_FORGED(q);
+    if (kd > 4.5) h = 0.0;
+    else if (kd > 3.5) h = BESKAR_FORGED(q);
     else if (kd > 2.5) h = dNoise(q * 80.0) * 0.0011;
     else if (kd > 1.5) h = dNoise(vec3(q.x * 9.0, q.y * 2.6, q.z * 9.0)) * 0.6 * 0.012 + dNoise(vec3(q.x * 60.0, q.y * 160.0, q.z * 60.0)) * 0.0012;
     else if (kd > 0.5) h = (dNoise(q * 16.0) * 0.65 + dNoise(q * 42.0) * 0.35) * 0.004;
@@ -255,7 +275,21 @@ function inkSurface(m, metal, rough, rimK = 1, kind = 0, hero = false, merged = 
           float horizon = 1.0 - smoothstep(0.0, w * 1.5 + 0.03, abs(r.y));   // the dark line where sky meets ground
           vec3 env = mix(uGround * 0.5, uSky * (0.75 + 0.6 * smoothstep(0.35, 0.9, r.y)), sky) * (1.0 - 0.55 * horizon);
           vec3 metalLit = outgoingLight * 0.45 + env * diffuseColor.rgb * 1.5;
-          if (uBeskar > 3.5){
+          bool plastoid = uBeskar > 4.5;
+          if (plastoid){
+            // painted white stays white: most of a warm sun's colour is taken out of the light (it turned the plates to skin),
+            // and the shadow side cools
+            const vec3 LUM = vec3(0.2126, 0.7152, 0.0722);
+            vec3 lamp = outgoingLight / max(diffuseColor.rgb, vec3(0.01));
+            lamp = mix(vec3(dot(lamp, LUM)), lamp, 0.18) * mix(vec3(0.76, 0.88, 1.14), vec3(1.0), smoothstep(0.3, 0.7, lit));
+            metalLit = diffuseColor.rgb * lamp;
+            // bright, never glowing: a long roll-off under the bloom threshold, so the bands stay apart in full sun
+            float pl = dot(metalLit, LUM);
+            if (pl > 0.28) metalLit *= (0.28 + 0.38 * (1.0 - exp(-(pl - 0.28) / 0.38))) / pl;
+            // the clear coat: a sheen with a drawn edge where the plate mirrors the open sky, stronger edge-on
+            float cw = 0.03 + nnPx, sheen = smoothstep(0.55 - cw, 0.55 + cw, r.y) * 0.5 + smoothstep(0.86 - cw, 0.86 + cw, r.y) * 0.5;
+            metalLit += (0.08 + 0.12 * rim) * sheen * min(1.0, 1.6 * dot(uSky, LUM));
+          } else if (uBeskar > 3.5){
             float bare = beskarBare(diffuseColor.rgb);
             vec3 silver = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.333))), 0.45 * bare);
             // bare metal is nearly all reflection; a coat of paint keeps its colour under a glossy one
@@ -265,12 +299,12 @@ function inkSurface(m, metal, rough, rimK = 1, kind = 0, hero = false, merged = 
             float ml = dot(metalLit, vec3(0.2126, 0.7152, 0.0722));
             if (ml > 0.42) metalLit *= (0.42 + 0.2 * (1.0 - exp(-(ml - 0.42) / 0.3))) / ml;
           }
-          outgoingLight = mix(outgoingLight, metalLit, uMetal);
+          outgoingLight = mix(outgoingLight, metalLit, plastoid ? 1.0 : uMetal);
           #if NUM_DIR_LIGHTS > 0
-            float glint = pow(max(dot(nn, normalize(directionalLights[0].direction + vv)), 0.0), mix(90.0, 18.0, uRough));
-            surf += directionalLights[0].color * smoothstep(0.45, 0.6, glint) * step(0.6, lit) * uMetal * 0.7;
+            float glint = pow(max(dot(nn, normalize(directionalLights[0].direction + vv)), 0.0), plastoid ? 70.0 : mix(90.0, 18.0, uRough));
+            surf += directionalLights[0].color * smoothstep(0.45, 0.6, glint) * step(0.6, lit) * uMetal * (plastoid ? 0.35 : 0.7);
           #endif
-          surf += uSky * smoothstep(0.45, 0.55, rim) * uMetal * (uBeskar > 3.5 ? 0.18 : 0.45);
+          surf += uSky * smoothstep(0.45, 0.55, rim) * uMetal * (plastoid ? 0.3 : uBeskar > 3.5 ? 0.18 : 0.45);
         } else {
           surf += uSky * rim * (1.0 - uRough) * 0.35 * diffuseColor.rgb;   // leather catches a little; wool almost none
           // dark cloth in the arena: an albedo-independent sky fill plus a cool rim so black robes keep their folds and edges

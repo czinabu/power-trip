@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { shared } from '../state.js';
-import { butte } from './shapes.js';
+import { butte, roundBlock } from './shapes.js';
 
 const PLAIN = { dressed: true, noEdge: true, noDetail: true };
 
@@ -30,10 +30,21 @@ export function remodelKit(group, pal){
       const lots = new Map(), plain = g => { const q = g.index ? g.toNonIndexed() : g; for (const k of Object.keys(q.attributes)) if (k !== 'position' && k !== 'normal') q.deleteAttribute(k); return q; };
       const b = (geo, mat, o = {}) => { const id = mat.uuid + (o.flat ? 'f' : '') + (o.high ? 'h' : ''); if (!lots.has(id)) lots.set(id, { mat, o, l: [] }); lots.get(id).l.push(plain(geo)); };
       b.done = (x = 0, y = 0, z = 0, o = {}) => { for (const q of lots.values()) K.put(mergeGeometries(q.l), q.mat, x, y, z, { ...q.o, ...o }); lots.clear(); };
+      b.into = parent => { for (const q of lots.values()){ const m = new THREE.Mesh(mergeGeometries(q.l), q.mat); Object.assign(m.userData, PLAIN, { passThrough: true, noOutline: true }); m.receiveShadow = true; parent.add(m); } lots.clear(); };   // (inside a live piece: a door that vanishes)
       return b;
     },
     drop(list){ for (const m of list || []) if (m && m.parent){ m.parent.remove(m); m.geometry.dispose(); } },
     size: m => m.geometry.parameters,
+    // a box's true [width, height, depth]: a piece along the room's edge is stretched when the room is spread (world/spread.js)
+    span: m => { const p = m.geometry.parameters; return [p.width * m.scale.x, p.height * m.scale.y, p.depth * m.scale.z]; },
+    /* the steps of a climbable tower (arenas/kit.js gantry): soft-edged blocks with corner posts, ribs and a painted lip */
+    towers(list, body, trim, stripe){
+      for (const m of list){ if (m.geometry.type !== 'BoxGeometry') continue; const { width: w, height: h, depth: d } = K.size(m); if (h < 2) continue; const hx = w / 2, hz = d / 2, S = K.sheaf(), F = { flat: true }; K.host = m;
+        K.redraw(m, roundBlock(hx, h, hz, { r: 0.18, batter: 0.03, lip: 0.06, seg: 2 }), body);
+        for (const a of [-1, 1]) for (const b of [-1, 1]) S(new THREE.BoxGeometry(0.28, h - 0.1, 0.28).translate(a * (hx - 0.1), h / 2 - 0.05, b * (hz - 0.1)), trim, F);
+        for (let y = 1.3; y < h - 0.5; y += 1.3) S(new THREE.BoxGeometry(w + 0.04, 0.12, d + 0.04).translate(0, y, 0), trim, F);
+        S(new THREE.BoxGeometry(w + 0.08, 0.16, d + 0.08).translate(0, h - 0.24, 0), stripe, F); S.done(m.position.x, 0, m.position.z); }
+      K.host = null; },
     /* a wall's own frame: t along it, y up, out from it. (nx, nz) is the way it faces, d how far it stands from (cx, cz) */
     face(cx, cz, nx, nz, d){ const ry = Math.atan2(nx, nz);
       return (geo, mat, t, y, out = 0, o = {}) => K.put(geo, mat, cx + nx * (d + out) + nz * t, y, cz + nz * (d + out) - nx * t, { ...o, ry: ry + (o.ry || 0) }); },

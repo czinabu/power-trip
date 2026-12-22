@@ -83,12 +83,13 @@ export function flowShotHit(e, dir){
   e.flowFlankT = G.gt;
   addFlow('flank');
 }
-// he got into cover (trooper/cover.js takeCover): a dash from the last cover to a new one, or into it under fire
+// he got into cover (trooper/cover.js takeCover): a dash from the last cover to a new one (true), or into it under fire
 export function flowCoverTaken(){
-  if (!isTrooper()) return;
+  if (!isTrooper()) return false;
   const pp = playerPos(), L = player.flowCoverLeft;
   const moved = L && G.gt - L.t < RHYTHM.coverMove && Math.hypot(pp.x - L.x, pp.z - L.z) > 3;
   if (moved || (player.supp || 0) >= RHYTHM.coverSupp) addFlow('coverMove');
+  return !!moved;
 }
 export function flowCoverLeft(){ const pp = playerPos(); player.flowCoverLeft = { t: G.gt, x: pp.x, z: pp.z }; }
 // the hero's own kill (enemies/damage.js, after the fight's last-foe beat)

@@ -152,9 +152,9 @@ def legs():
         BO = Tube((xc, 0.046, 0), (0, 0, 1), (0, 1, 0), (x, 0, 0), [(-0.104, .0, .0, .0, .0), (-0.100, .040, .034, .026, .032), (-0.088, .062, .048, .036, .045), (-0.05, .080, .056, .040, .053), (0.0, .078, .059, .040, .056), (0.045, .062, .062, .040, .057), (0.10, .045, .064, .040, .056), (0.155, .036, .060, .040, .052), (0.195, .025, .047, .037, .042), (0.214, .012, .028, .030, .026), (0.220, .0, .0, .0, .0)], 2.9,
                   lambda d, z: 0.005 * smooth(16, 12, np.abs(d)) * smooth(-0.02, 0.02, z) * smooth(0.215, 0.19, z), at=None)
         BO.at = [(r[0], r[0]) for r in BO.rows]
-        plate(name('plate', f'shoe{s}', Lg, *PH2, 'commando'), BO, ring([(0, .2198), (180, .2198)], [(0, -.1038), (180, -.1038)]), w, lift=0.0, thick=0.0, bevel=0, step=0.015, line=0.4, closed=True, shade=0.8)
+        plate(name('plate', f'shoe{s}', Lg, *PH2, 'commando'), BO, ring([(0, .2198), (180, .2198)], [(0, -.1038), (180, -.1038)]), w, lift=0.0, thick=0.0, bevel=0, step=0.015, line=0.4, closed=True, shade=0.9)
         plate(name('grey', f'sole{s}', Lg, *PH2, 'commando'), BO, [(112, -.097), (112, .20), (118, .212), (242, .212), (248, .20), (248, -.097)], w, lift=0.002, thick=0.004, bevel=0, step=0.024, line=0.12)
-        plate(name('plate', f'instep{s}', Lg, *PH2, 'commando'), BO, [(-98, .012), (98, .012), (98, .052), (-98, .052)], w, lift=0.003, thick=0.007, bevel=0.003, step=0.016, line=0.24, shade=0.86)
+        plate(name('plate', f'instep{s}', Lg, *PH2, 'commando'), BO, [(-98, .012), (98, .012), (98, .052), (-98, .052)], w, lift=0.003, thick=0.007, bevel=0.003, step=0.016, line=0.24, shade=0.95)
         for d in (92, -92): disc(name('plate', f'bootdisc{s}', Lg, *PH2, 'commando'), seat(BO, d, .032, 0.006), [(0.021, 0), (0.021, 0.006), (0.016, 0.009)], w, seg=14, line=0.2)
 
 # ================= THE ARMS =================
@@ -234,6 +234,7 @@ if not os.environ.get('FAST'):
         k = frozenset(v for v in KITS if wears(p, v))
         if k: groups.setdefault(k, []).append(p)
     groups = [(mine, [q for q in PIECES if all(wears(q, v) for v in k)]) for k, mine in groups.items()]
+    groups = [([p for p in mine if not p.name.split('__')[2].startswith('shoe')], over) for mine, over in groups]   # (a shoe is too coarse to hold it: it smears)
     occlude(groups, BODY)
 tris = finish(rig, OUT)
 for v in ('arc', 'phase2', 'captain', 'commando'): print(v, sum(t for n, t in tris.items() if v in n.split('__')[3].split('-')[1].split('+')))

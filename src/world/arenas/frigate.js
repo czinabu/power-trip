@@ -4,7 +4,7 @@
 // chips kept the records; its power is out and its decks are open to whoever docks.
 
 import * as THREE from 'three';
-import { solids } from '../../state.js';
+import { shared, solids } from '../../state.js';
 import { spawnBarrel } from '../hazards.js';
 import { V3 } from '../../utils.js';
 import { arenaKit, seeded } from './kit.js';
@@ -40,69 +40,79 @@ export function buildFrigateArena(L){
   const lamp   = new THREE.MeshBasicMaterial({ color: pal.lamp ?? 0xff6a4a });   // emergency light
   const screen = new THREE.MeshBasicMaterial({ color: pal.screen ?? 0x6ac8ff });
   const K = arenaKit(), R = seeded(57);
+  const kids = shared.arenaGroup.children, named = shared.anchors = { bulk: [], frame: [], shuttle: [], lift: null, tanks: [], cots: [], core: [], desks: [], breakers: [], gallery: [], side: [], ribs: [] };   // the pieces redrawn once the layout stands (frigate-look.js)
   const picture = m => { m.userData.passThrough = true; m.castShadow = false; return m; };
 
   // ---- the BULKHEAD across the deck, open in the middle and at both ends ----
   for (const [x0, x1] of [[-22, -6], [6, 22]]){
-    K.box((x0 + x1) / 2, -9, (x1 - x0) / 2, 0.5, 4, wallD);
+    const n0 = kids.length; K.box((x0 + x1) / 2, -9, (x1 - x0) / 2, 0.5, 4, wallD);
     picture(K.deco(new THREE.BoxGeometry(x1 - x0, 0.3, 1.02), red, (x0 + x1) / 2, 2.2, -9));
     for (const x of [x0 + 2, x1 - 2]) picture(K.deco(new THREE.BoxGeometry(0.5, 0.2, 1.04), lamp, x, 3.5, -9));
+    named.bulk.push(kids.slice(n0));
   }
-  for (const sx of [-1, 1]) K.column(sx * 6.6, -9, 0.7, 4.6, metalD, { seg: 8, taper: 1 });   // the frame of the open middle
+  const f0 = kids.length; for (const sx of [-1, 1]) K.column(sx * 6.6, -9, 0.7, 4.6, metalD, { seg: 8, taper: 1 });   // the frame of the open middle
   picture(K.deco(new THREE.BoxGeometry(14, 0.6, 1.2), metalD, 0, 4.6, -9));
+  named.frame = kids.slice(f0);
 
   // ---- the HANGAR: the band's shuttle, cargo and the lift ----
-  { const sx = -16, sz = -19;   // the shuttle: a squat hull nose-in, its ramp down toward the deck
+  { const sx = -16, sz = -19, n0 = kids.length;   // the shuttle: a squat hull nose-in, its ramp down toward the deck
     K.box(sx, sz, 4, 3, 3.0, metal);
     K.deco(new THREE.BoxGeometry(8.2, 0.4, 6.2), metalD, sx, 3.2, sz); solids[solids.length - 1].h = 3.4;
     // folded wings: hinged at the roof's edge and swung up, clear over the heads of whoever stands by the ramp (they
     // used to droop to chest height right over the spawn, slicing through the squad and the opening's camera)
     for (const s of [-1, 1]) picture(K.deco(new THREE.BoxGeometry(2.6, 0.25, 5), metalD, sx + s * 5.2, 3.75, sz, 0, 0, s * 0.4));
     K.box(sx + 4.9, sz - 1.5, 0.9, 1.0, 0.5, metalD, { climbable: true });   // the ramp's foot
-    picture(K.deco(new THREE.PlaneGeometry(2.2, 0.8), screen, sx + 4.02, 2.2, sz, 0, Math.PI / 2, 0)); }
+    picture(K.deco(new THREE.PlaneGeometry(2.2, 0.8), screen, sx + 4.02, 2.2, sz, 0, Math.PI / 2, 0));
+    named.shuttle = kids.slice(n0); }
   for (const [x, z, f] of [[20, -22, -1], [4, -25, 1], [24, -14, -1]]) { K.box(x, z, 0.9, 0.9, 2.2, crate); K.box(x + 1.7 * f, z + 0.2, 0.8, 0.8, 1.1, crate); }
-  K.box(10, -14, 2.4, 2.4, 0.5, metalD, { climbable: true });   // the cargo lift, stopped half up
+  named.lift = K.box(10, -14, 2.4, 2.4, 0.5, metalD, { climbable: true });   // the cargo lift, stopped half up
   for (const [x, z] of [[-3, -16], [16, -25]]) spawnBarrel(V3(x, 0, z));
 
   // ---- the MEDICAL BAY: bacta tank rows, cots, the records core ----
   for (const sx of [-1, 1]) for (let i = 0; i < 4; i++){
-    const x = sx * 15, z = -2 + i * 6.5;
+    const x = sx * 15, z = -2 + i * 6.5, n0 = kids.length;
     K.column(x, z, 1.0, 3.2, glass, { seg: 12, taper: 1 });
     picture(K.deco(new THREE.CylinderGeometry(0.85, 0.85, 2.4 - (i % 2) * 0.9, 12), bacta, x, 1.6 - (i % 2) * 0.45, z));   // two drained, two still full
     K.deco(new THREE.CylinderGeometry(1.15, 1.15, 0.4, 12), metalD, x, 0.2, z);
     K.deco(new THREE.CylinderGeometry(1.15, 1.15, 0.45, 12), metalD, x, 3.4, z);
+    named.tanks.push({ full: !(i % 2), parts: kids.slice(n0) });
   }
-  for (const sx of [-1, 1]) for (const z of [0, 7, 16]) K.box(sx * 8, z, 1.0, 1.9, 0.7, wall, { climbable: true });   // cots
-  { const [cx, cz] = FRIGATE_SPOTS.core;   // the core: a data column in a ring of console desks
+  for (const sx of [-1, 1]) for (const z of [0, 7, 16]) named.cots.push(K.box(sx * 8, z, 1.0, 1.9, 0.7, wall, { climbable: true }));   // cots
+  { const [cx, cz] = FRIGATE_SPOTS.core, n0 = kids.length;   // the core: a data column in a ring of console desks
     // the data column runs up through every deck of the ship (26 m): screens climb it, a lit ring at each deck it passes
     K.column(cx, cz, 1.0, 26, metalD, { seg: 10, taper: 0.8 });
     for (let k = 0; k < 6; k++) picture(K.deco(new THREE.BoxGeometry(0.15, 3.6, 0.15), screen, cx + Math.cos(k) * 1.02, 3.6, cz + Math.sin(k) * 1.02));
     for (let y = 8; y < 26; y += 5){ const r = 1.0 - 0.2 * y / 26;
       picture(K.deco(new THREE.TorusGeometry(r + 0.06, 0.08, 4, 18), screen, cx, y, cz, Math.PI / 2));
       for (let k = 0; k < 4; k++) picture(K.deco(new THREE.BoxGeometry(0.12, 2.2, 0.12), screen, cx + Math.cos(k * 1.57 + y) * (r + 0.02), y + 1.6, cz + Math.sin(k * 1.57 + y) * (r + 0.02))); }
+    named.core = kids.slice(n0);
     for (const [dx, dz, ry] of [[0, -3, 0], [2.6, 1.6, -2.1], [-2.6, 1.6, 2.1]]){
-      K.box(cx + dx, cz + dz, dz ? 0.5 : 1.3, dz ? 1.3 : 0.5, 1.5, wallD);
+      named.desks.push(K.box(cx + dx, cz + dz, dz ? 0.5 : 1.3, dz ? 1.3 : 0.5, 1.5, wallD));
       picture(K.deco(new THREE.PlaneGeometry(1.0, 0.45), screen, cx + dx * 0.85, 1.7, cz + dz * 0.85, -0.6, ry, 0));
     }
   }
   // the breakers: tall panels on the side walls, a striped box under each
   for (const [x, z] of FRIGATE_SPOTS.breakers){
-    const s = Math.sign(x);
+    const s = Math.sign(x), n0 = kids.length;
     K.box(x + s * 1.6, z, 0.6, 1.4, 3.2, metalD);
     picture(K.deco(new THREE.PlaneGeometry(1.6, 0.9), lamp, x + s * 0.98, 2.2, z, 0, -s * Math.PI / 2, 0));
+    named.breakers.push({ s, parts: kids.slice(n0) });
   }
   // the OBSERVATION GALLERY across the back: a step up, a rail, and the sealed doors behind
-  K.box(0, 25.5, 14, 2.5, 1.2, wall, { climbable: true });
+  const g0 = kids.length; K.box(0, 25.5, 14, 2.5, 1.2, wall, { climbable: true });
   picture(K.deco(new THREE.BoxGeometry(28, 0.08, 0.08), metalD, 0, 2.3, 23.1));
   for (const x of [-12, -6, 0, 6, 12]) picture(K.deco(new THREE.CylinderGeometry(0.05, 0.05, 1.1, 5), metalD, x, 1.75, 23.1));
+  named.gallery = kids.slice(g0);
   // the deck's side walls and the far wall, past the edge (pictures beyond the play space)
   for (const sx of [-1, 1]){
-    picture(K.deco(new THREE.BoxGeometry(1, 8, 60), wall, sx * 28.6, 4, 0));
+    const n0 = kids.length; picture(K.deco(new THREE.BoxGeometry(1, 8, 60), wall, sx * 28.6, 4, 0));
     for (let z = -24; z <= 24; z += 8) picture(K.deco(new THREE.BoxGeometry(0.2, 0.3, 2.4), lamp, sx * 28, 6.4, z));
+    named.side.push({ side: sx, parts: kids.slice(n0) });
   }
-  picture(K.deco(new THREE.BoxGeometry(60, 8, 1), wall, 0, 4, 28.6));
+  const e0 = kids.length; picture(K.deco(new THREE.BoxGeometry(60, 8, 1), wall, 0, 4, 28.6));
   picture(K.deco(new THREE.BoxGeometry(8, 6, 0.2), red, 0, 3, 28));
+  named.side.push({ side: 0, parts: kids.slice(e0) });
   // ribs overhead (out of reach) and a scatter of dropped trays and gurneys
-  for (let z = -24; z <= 24; z += 8) picture(K.deco(new THREE.BoxGeometry(56, 0.6, 0.8), metalD, 0, 9, z));
+  for (let z = -24; z <= 24; z += 8) named.ribs.push(picture(K.deco(new THREE.BoxGeometry(56, 0.6, 0.8), metalD, 0, 9, z)));
   for (let i = 0; i < 10; i++) picture(K.deco(new THREE.BoxGeometry(0.6, 0.05, 0.4), metal, (R() - 0.5) * 40, 0.03, (R() - 0.5) * 40, 0, R() * 3, 0));
 }

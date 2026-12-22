@@ -46,12 +46,13 @@ export function buildGarrisonArena(L){
   const lamp   = new THREE.MeshBasicMaterial({ color: pal.lamp ?? 0xd8e8ff });
   const screen = new THREE.MeshBasicMaterial({ color: pal.screen ?? 0x4ad2ff });
   const K = arenaKit(), R = seeded(13), F = fieldKit(K, R);
+  const kids = shared.arenaGroup.children, named = shared.anchors = { field: [], walls: [], front: [], doors: [], bars: null, lintels: [], desks: [], lockers: [], banks: [], strips: [], gate: [], gateLamps: [], carrier: [], gantry: [], pad: [], masts: [] };   // the pieces redrawn once the layout stands (garrison-look.js)
   const picture = m => { m.userData.passThrough = true; m.castShadow = false; return m; };
 
   // ---- the CELL BLOCK's walls (gaps where the doors go) ----
   // (each wall's cap is part of the wall's mesh, so a wider build moves the two as one: world/spread.js stretches a long
   //  piece that stands up high, and a cap on its own would run on past the wall it sits on)
-  const capped = (m, geo) => { const c = new THREE.Mesh(geo, wallD); c.position.y = H / 2 + 0.1; c.castShadow = c.receiveShadow = true; m.add(c); };
+  const capped = (m, geo) => { named.walls.push(m); const c = new THREE.Mesh(geo, wallD); c.position.y = H / 2 + 0.1; c.castShadow = c.receiveShadow = true; m.add(c); };
   const wx = (x0, x1, z) => capped(K.box((x0 + x1) / 2, z, (x1 - x0) / 2, T, H, wall), new THREE.BoxGeometry(x1 - x0, 0.2, T * 2 + 0.2));
   const wz = (z0, z1, x) => capped(K.box(x, (z0 + z1) / 2, T, (z1 - z0) / 2, H, wall), new THREE.BoxGeometry(T * 2 + 0.2, 0.2, z1 - z0));
   wx(-21.3, -15.3, 2); wx(-12.7, 12.7, 2); wx(15.3, 21.3, 2);   // the front: door 0 at x −14, door 4 at x 14
@@ -60,8 +61,8 @@ export function buildGarrisonArena(L){
   wz(2, 7.7, -7); wz(10.3, 16, -7);   // A | B, door 1 at z 9
   wz(2, 7.7, 7); wz(10.3, 16, 7);     // B | C, door 2 at z 9
   // the IMPERIAL trim: a dark band and red lamps along the front, a stripe over each door
-  picture(K.deco(new THREE.BoxGeometry(42.6, 0.5, 0.05), wallD, 0, 1.0, 1.68));
-  for (const x of [-19, -9, 0, 9, 19]) picture(K.deco(new THREE.BoxGeometry(0.5, 0.18, 0.08), red, x, 3.6, 1.66));
+  named.front.push(picture(K.deco(new THREE.BoxGeometry(42.6, 0.5, 0.05), wallD, 0, 1.0, 1.68)));
+  for (const x of [-19, -9, 0, 9, 19]) named.front.push(picture(K.deco(new THREE.BoxGeometry(0.5, 0.18, 0.08), red, x, 3.6, 1.66)));
 
   // ---- the DOORS, in breach order: a blast door in each gap, a lintel over it ----
   const blastDoor = (x, z, alongX) => {
@@ -72,11 +73,12 @@ export function buildGarrisonArena(L){
     band.position.y = 1.6; g.add(band);
     for (const y of [0.8, 2.5]){ const r = new THREE.Mesh(new THREE.BoxGeometry(alongX ? hx * 1.6 : hx * 2 + 0.06, 0.08, alongX ? hz * 2 + 0.06 : hz * 1.6), metalD); r.position.y = y; g.add(r); }
     g.position.set(x, 0, z); g.traverse(m => { if (m.isMesh){ m.castShadow = true; m.receiveShadow = true; } });
-    K.deco(new THREE.BoxGeometry(alongX ? 2.6 : T * 2, H - dh, alongX ? T * 2 : 2.6), wall, x, dh + (H - dh) / 2, z);   // the lintel
+    named.lintels.push(K.deco(new THREE.BoxGeometry(alongX ? 2.6 : T * 2, H - dh, alongX ? T * 2 : 2.6), wall, x, dh + (H - dh) / 2, z));   // the lintel
     K.slab(x, z, alongX ? 1.3 : T, alongX ? T : 1.3, dh, H);
     const solid = { x, z, hx, hz, h: dh, box: true };
     solids.push(solid);
     K.deco(new THREE.BoxGeometry(alongX ? 0.6 : 0.06, 0.25, alongX ? 0.06 : 0.6), red, x + (alongX ? 0 : 0.34), dh + 0.25, z + (alongX ? -0.34 : 0)).userData.passThrough = true;
+    named.doors.push({ g, alongX, dh });
     return { g, solid };
   };
   const mkDoor = (x, z, alongX) => { const d = blastDoor(x, z, alongX); shared.arenaGroup.add(d.g); addDoor(d.g, d.solid, [x, z]); };
@@ -93,43 +95,47 @@ export function buildGarrisonArena(L){
   mkDoor(14, 2, true);
 
   // ---- inside the block: A the guard room, B the interrogation hall, C the cells ----
-  K.box(-18, 6, 1.2, 0.6, 1.1, metal);                          // A: the duty desk
+  named.desks.push(K.box(-18, 6, 1.2, 0.6, 1.1, metal));                          // A: the duty desk
   picture(K.deco(new THREE.PlaneGeometry(0.9, 0.5), screen, -18, 1.4, 5.38, -0.4, Math.PI, 0));
-  K.box(-20.2, 12, 0.5, 2.2, 2.3, metalD);                      // A: lockers on the west wall
+  named.lockers.push(K.box(-20.2, 12, 0.5, 2.2, 2.3, metalD));                      // A: lockers on the west wall
   K.box(-11, 13.8, 0.9, 0.9, 1.6, crate);                       // A: a crate of riot batons
-  K.box(0, 13.4, 2.2, 0.7, 1.0, metal);                         // B: the interrogation table
+  named.desks.push(K.box(0, 13.4, 2.2, 0.7, 1.0, metal));                         // B: the interrogation table
   K.box(-4.2, 4.4, 0.8, 0.8, 1.6, crate); K.box(4.2, 4.4, 0.8, 0.8, 1.6, crate);
-  for (const x of [-5.6, 5.6]){ K.box(x, 15.3, 0.6, 0.5, 2.4, metalD); picture(K.deco(new THREE.PlaneGeometry(0.8, 0.6), screen, x, 1.7, 14.78, 0, Math.PI, 0)); }   // B: console banks
+  for (const x of [-5.6, 5.6]){ named.banks.push(K.box(x, 15.3, 0.6, 0.5, 2.4, metalD)); picture(K.deco(new THREE.PlaneGeometry(0.8, 0.6), screen, x, 1.7, 14.78, 0, Math.PI, 0)); }   // B: console banks
   K.box(11.5, 7, 0.9, 0.9, 1.6, crate);                         // C: crates and the jailer's desk (the crate by the east wall's door: it
                                                                 //  moves with that wall when the block spreads, so it never lands in door 4's mouth)
-  K.box(10.6, 13.6, 1.2, 0.6, 1.1, metal);
-  for (const x of [-14, 0, 14]) for (const z of [5, 13]) picture(K.deco(new THREE.BoxGeometry(1.4, 0.08, 0.4), lamp, x, H - 0.2, z));   // ceiling strips (no ceiling: on the wall tops' line)
+  named.desks.push(K.box(10.6, 13.6, 1.2, 0.6, 1.1, metal));
+  for (const x of [-14, 0, 14]) for (const z of [5, 13]) named.strips.push(picture(K.deco(new THREE.BoxGeometry(1.4, 0.08, 0.4), lamp, x, H - 0.2, z)));   // ceiling strips (no ceiling: on the wall tops' line)
 
   // ---- the YARD: the gate, the troop carrier, barricades, two guard towers and the landing pad ----
   for (const sx of [-1, 1]){
-    K.box(sx * 7, -27.5, 3, 0.6, 3.6, wallD);                  // the gate's walls, open between
-    K.column(sx * 4.2, -27.5, 0.6, 5, metalD, { wallKick: false, seg: 8, taper: 1 });
-    K.deco(new THREE.SphereGeometry(0.22, 8, 6), red, sx * 4.2, 5.3, -27.5);
+    named.gate.push(K.box(sx * 7, -27.5, 3, 0.6, 3.6, wallD));                  // the gate's walls, open between
+    named.gate.push(K.column(sx * 4.2, -27.5, 0.6, 5, metalD, { wallKick: false, seg: 8, taper: 1 }));
+    named.gateLamps.push(K.deco(new THREE.SphereGeometry(0.22, 8, 6), red, sx * 4.2, 5.3, -27.5));
   }
   { // the troop carrier: a long boxy hull on its landing struts (hull 2.6: hard cover, a roof to fight from)
-    const cx = 10, cz = -13;
+    const cx = 10, cz = -13, n0 = kids.length;
     K.box(cx, cz, 4.2, 1.8, 2.6, metal);
     K.deco(new THREE.BoxGeometry(8.6, 0.3, 3.8), metalD, cx, 2.75, cz); solids[solids.length - 1].h = 2.9;
     K.box(cx - 4.9, cz, 0.7, 1.2, 1.4, metalD, { climbable: true });   // the ramp's step
     picture(K.deco(new THREE.BoxGeometry(8.4, 0.25, 0.05), stripe, cx, 1.6, cz - 1.82));
+    named.carrier = kids.slice(n0);
   }
   for (const w of [[-4, -8, 2.6, 1.6, 1], [3, -18, 2.4, 1.6, 1], [-19, -4, 2.2, 1.6, 0], [20, -4, 2.2, 1.6, 0], [-5, -19, 1.8, 1.6, 0]]) F.wall(w, { body: metal, cap: metalD });   // (1.6: tall enough to stop a bolt)
+  const g0 = kids.length;
   K.gantry(-24, -24, { a: metal, b: metalD, strut: metalD, beacon: 0xff3a2a }, [1, 1]);
   K.gantry(23, -23, { a: metal, b: metalD, strut: metalD, beacon: 0xff3a2a }, [-1, 1]);
+  named.gantry = kids.slice(g0);
   for (const [x, z, f] of [[-24, -10, 1], [25, -12, -1], [18, -26, -1]]) F.crates(x, z, crate, metalD, f);
-  { const [px, pz] = GARRISON_SPOTS.pad;   // the landing pad: a low deck with lamps round it
+  { const [px, pz] = GARRISON_SPOTS.pad, n0 = kids.length;   // the landing pad: a low deck with lamps round it
     K.box(px, pz, 5, 4.5, 0.22, metalD, { climbable: true });
     for (const sx of [-1, 1]) picture(K.deco(new THREE.BoxGeometry(0.3, 0.04, 8.6), stripe, px + sx * 4.6, 0.23, pz));
-    for (const sx of [-1, 1]) for (const dz of [-3.8, 0, 3.8]) picture(K.deco(new THREE.SphereGeometry(0.15, 8, 6), lamp, px + sx * 4.5, 0.32, pz + dz)); }
+    for (const sx of [-1, 1]) for (const dz of [-3.8, 0, 3.8]) picture(K.deco(new THREE.SphereGeometry(0.15, 8, 6), lamp, px + sx * 4.5, 0.32, pz + dz));
+    named.pad = kids.slice(n0); }
   for (const [x, z] of [[-2, -12], [17, -21], [-23, -16]]) spawnBarrel(V3(x, 0, z));
   // floodlight masts over the yard
   for (const [x, z] of [[-26, 0], [26, 0], [0, -24]]){
     K.column(x, z, 0.2, 7, metalD, { wallKick: false, seg: 6, taper: 1 });
-    picture(K.deco(new THREE.BoxGeometry(1.2, 0.5, 0.5), lamp, x, 7.2, z));
+    named.masts.push(picture(K.deco(new THREE.BoxGeometry(1.2, 0.5, 0.5), lamp, x, 7.2, z)));
   }
 }

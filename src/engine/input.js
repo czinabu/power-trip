@@ -50,6 +50,7 @@ import { pingHere } from '../net/ping.js';
 import { noteFlick } from '../player/jedi/cutaim.js';
 import { noteGuardFlick } from '../player/jedi/guardline.js';
 import { trooperMouseDown, trooperKey, trooperCycle } from '../player/trooper/kit.js';
+import { trooperShiftUp, trooperShiftDrop } from '../player/trooper/roll.js';
 import { flowSignature } from '../player/gunner-flow.js';
 import { teamupPress, teamupBusy, teamupAnswerable } from '../game/teamup.js';
 import { TEAMUP } from '../data/teamups.js';
@@ -287,10 +288,10 @@ document.addEventListener('keydown', (e) => {
   }
   // (R on the fallen screen retries: ui/menus.js, through the same quick way back in as its RETRY button)
 });
-document.addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; if (e.key.toLowerCase() === 'f') fInteract = false; if (e.key.toLowerCase() === 'h' || (e.key.toLowerCase() === 't' && !isGunner())) wheelKeyUp(); if (e.key.toLowerCase() === 'c' && !isGunner()) pullRelease(); if (e.key === 'Alt') e.preventDefault(); });
+document.addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; if (e.key === 'Shift' || e.key === 'shift') trooperShiftUp(); if (e.key.toLowerCase() === 'f') fInteract = false; if (e.key.toLowerCase() === 'h' || (e.key.toLowerCase() === 't' && !isGunner())) wheelKeyUp(); if (e.key.toLowerCase() === 'c' && !isGunner()) pullRelease(); if (e.key === 'Alt') e.preventDefault(); });
 // A held key whose keyup never arrives (ALT-TAB, ALT+click, a browser menu, focus lost) would stay down forever: strafe stuck
 // on, and no sprint or slide. Losing focus releases everything; any key event that says ALT is up releases ALT.
-window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; fInteract = false; atkRelease(); player.guardKey = false; player.guardBack = false; });
+window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; fInteract = false; trooperShiftDrop(); atkRelease(); player.guardKey = false; player.guardBack = false; });
 // (only for real input: the pad's own key events never say ALT, and LB held + a face button must keep the strafe)
 document.addEventListener('keydown', (e) => { if (e.isTrusted && !e.altKey && keys['alt']) keys['alt'] = false; }, true);
 document.addEventListener('mousedown', (e) => { if (e.isTrusted && !e.altKey && keys['alt']) keys['alt'] = false; }, true);

@@ -19,7 +19,7 @@ import { bark } from '../fx/barks.js';
 import { shared, G, enemies, bolts, player, isGunner, isMando, heroKey, isTrooper, bossUp } from '../state.js';
 import { playerPos, maxHp } from '../player/helpers.js';
 import { SCALE } from '../data/coop.js';
-import { heroesHere, players } from '../player/players.js';
+import { heroesHere, players, huntable } from '../player/players.js';
 import { buildEnemyMesh } from '../enemies/mesh.js';
 import { updateLegs } from '../enemies/gait.js';
 import { updateUpper } from '../enemies/upper.js';
@@ -523,6 +523,29 @@ function markLive(a){
   if (m && (m.dead || m.converted || !enemies.includes(m) || G.gt - a.markT > COMMAND.markFor)){ a.mark = null; a.flank = 0; }
   return a.mark;
 }
+/* BOUNDING (player/trooper/bound.js): a trooper hero running from cover to cover, and the clones near them shoot at
+   whoever has them in their sights. The hero this squadmate is covering, or null */
+function boundHero(a){
+  const p = a.group.position;
+  for (const h of players) if (h.bounding && huntable(h) && Math.hypot(h.pos.x - p.x, h.pos.z - p.z) < TROOPER.bound.near) return h;
+  return null;
+}
+// is foe e after hero h? (not on a squadmate, and h is the nearest hero to it)
+function aimsAt(e, h){
+  if (e.allyTgt || !e.t.ranged) return false;
+  const d2 = (o) => (o.pos.x - e.group.position.x) ** 2 + (o.pos.z - e.group.position.z) ** 2, d = d2(h);
+  return players.every(o => o === h || !huntable(o) || d2(o) >= d);
+}
+// the run starts: they look up from what they're doing and fire at once, and one of them calls it
+let coverCallT = -99;
+function coverTheRun(a){
+  const h = boundHero(a);
+  if (h && !a.boundFor){
+    a.seekT = 0; a.fireT = Math.min(a.fireT, rand(0.05, 0.35));
+    if (h.local && G.gt - coverCallT > 12 && enemies.some(e => !e.dead && aimsAt(e, h))){ coverCallT = G.gt; say(a, 'COVERING YOU!', 'GO.'); }
+  }
+  a.boundFor = h;
+}
 function pickTarget(a){
   const g = a.group.position, pp = playerPos();
   // ATTACK TARGET: the mark first, whenever it's in reach and sight
@@ -542,6 +565,7 @@ function pickTarget(a){
     // nearest first (the trooper's SCOUT: furthest first, the far line); the trooper you're fighting, one shooting at this squadmate, or one close to you jump the queue
     const s = (a.role.far ? -d : d) - (e === focus ? 10 : 0) - (e.allyTgt === a ? 4 : 0) - (Math.hypot(e.group.position.x - pp.x, e.group.position.z - pp.z) < 6 ? 3 : 0)
       - (sup && Math.hypot(e.group.position.x - sup.x, e.group.position.z - sup.z) < sup.r ? TROOPER.command.suppress.prefer : 0)
+      - (a.boundFor && aimsAt(e, a.boundFor) ? TROOPER.bound.prefer : 0)
       - (DUEL.on && Math.hypot(e.group.position.x - DUEL.cx, e.group.position.z - DUEL.cz) < DUEL.r ? DUEL_RING.near : 0);   // a trooper come in on the duel: first
     if (s >= bs) continue;
     if (segBlockedBySolids(g.x, g.z, e.group.position.x, e.group.position.z)) continue;
@@ -1374,6 +1398,7 @@ function updateAlly(a, dt, medic, pp){
     a.throwAt = null;
   }
   // SHOOT — the rank and file only (data/allies.js FODDER); never while getting the hero up
+  coverTheRun(a);
   if ((a.seekT -= dt) <= 0){ a.seekT = rand(0.3, 0.5); a.target = medic ? null : pickTarget(a); }
   const e = a.target && !a.target.dead && enemies.includes(a.target) ? a.target : (a.target = null);
   const sp2 = Math.hypot(a.mv.x, a.mv.z);
@@ -1387,7 +1412,7 @@ function updateAlly(a, dt, medic, pp){
   if (a.role.noFire){ bodyStep(a, g, dt, sp2 < 3.2 ? 'walk' : 'ground', e ? e.group.position : null, undefined, hc); return; }   // (the foundling as a SPOTTER: eyes on, no shots: allies/apprentice.js)
   if (a.burstLeft > 0 && e && (a.burstT -= dt) <= 0){ a.burstLeft--; a.burstT = a.role.burstGap; shoot(a, e); }
   if ((a.fireT -= dt) <= 0 && e && Math.abs(dy) < 0.3){
-    a.fireT = rand(a.role.every[0], a.role.every[1]) * (a.fireMul || 1) * (a.inCover && !a.eng ? COMMAND.coverFire : 1) * (G.suppress && G.suppress.until > G.gt ? TROOPER.command.suppress.fire : 1);
+    a.fireT = rand(a.role.every[0], a.role.every[1]) * (a.fireMul || 1) * (a.inCover && !a.eng ? COMMAND.coverFire : 1) * (G.suppress && G.suppress.until > G.gt ? TROOPER.command.suppress.fire : a.boundFor ? TROOPER.bound.fire : 1);
     shoot(a, e);
     a.burstLeft = a.role.burst - 1; a.burstT = a.role.burstGap;
   }

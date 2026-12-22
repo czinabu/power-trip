@@ -1,0 +1,41 @@
+// POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
+// THE AIR the cloth moves in (player/model/cloth.js): a world's breeze, and the gusts a fight makes. A blast, a Force push
+// or a jetpack calls gust(); every cape, robe and kama near it is blown by it. Real seconds, no scene objects, no allocation
+// per frame.
+
+const GUSTS = Array.from({ length: 8 }, () => ({ t: 0, life: 1, x: 0, y: 0, z: 0, r: 1, v: 0, dx: 0, dy: 0, dz: 0, aimed: false }));
+const BREEZE = { x: 0, z: 0, v: 0 };
+let clock = 0;
+
+/* the world's breeze: heading (radians) and speed (m/s). Indoors 0: the cloth hangs still */
+export function setBreeze(heading = 0.6, speed = 0){ BREEZE.x = Math.cos(heading); BREEZE.z = Math.sin(heading); BREEZE.v = speed; }
+
+/* a puff of air from `at`, out to `radius` m, `speed` m/s at its heart, dying over `life` s. `dir` (a unit vector) blows
+   one way; without it, outward from `at` */
+export function gust(at, radius, speed, life = 0.35, dir = null){
+  let g = GUSTS[0];
+  for (const o of GUSTS) if (o.t < g.t) g = o;   // the most spent one gives way
+  g.t = g.life = life; g.x = at.x; g.y = at.y; g.z = at.z; g.r = radius; g.v = speed; g.aimed = !!dir;
+  if (dir){ g.dx = dir.x; g.dy = dir.y; g.dz = dir.z; }
+}
+export function stepWind(dt){
+  clock += dt;
+  for (const g of GUSTS) if (g.t > 0) g.t -= dt;
+}
+/* the air's velocity at a point, written into out[0..2] */
+export function windAt(x, y, z, out){
+  // the breeze comes and goes in long uneven breaths that travel along with it
+  const p = clock * 0.9 - (x * BREEZE.x + z * BREEZE.z) * 0.15;
+  const b = BREEZE.v * (0.55 + 0.45 * Math.sin(p) * Math.sin(p * 0.37 + 1.3));
+  let wx = BREEZE.x * b, wy = 0, wz = BREEZE.z * b;
+  for (const g of GUSTS){
+    if (g.t <= 0) continue;
+    const dx = x - g.x, dy = y - g.y, dz = z - g.z, d = Math.sqrt(dx*dx + dy*dy + dz*dz);
+    if (d >= g.r) continue;
+    const v = g.v * (1 - d / g.r) * (g.t / g.life);
+    if (g.aimed){ wx += g.dx * v; wy += g.dy * v; wz += g.dz * v; }
+    else { const k = v / Math.max(d, 0.3); wx += dx * k; wy += dy * k + v * 0.25; wz += dz * k; }
+  }
+  out[0] = wx; out[1] = wy; out[2] = wz;
+}
+export const windClock = () => clock;

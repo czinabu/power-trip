@@ -15,7 +15,7 @@ import { shared, G, enemies, player, isGunner, isTrooper, isMando, hasPack, boss
 import { MANDO, MANDO_WEAPONS, weaponUnlocked, kitOf, signatureWeapon, BESKAR_GUARD } from '../data/mando.js';
 import { abil } from '../data/mastery.js';
 import { maxHp, maxStam } from '../player/helpers.js';
-import { FOCUS, focusTier } from '../player/jedi/focus.js';
+import { FOCUS, focusTier, focusFill } from '../player/jedi/focus.js';
 import { flowDef, flowTier, flowKeyLabel } from '../player/gunner-flow.js';
 import { furyKind } from '../player/jedi/fury.js';
 import { mandoWeapon, shotSpread } from '../player/mando/weapons.js';
@@ -183,7 +183,7 @@ export function updateHud(){
   // FORCE FOCUS meter — Jedi only (hidden for the Mando by CSS)
   if (!isGunner()){
     const fcw = $('fcwrap'), t = focusTier();
-    $('fcbar').style.width = (player.focus || 0) + '%';
+    $('fcbar').style.width = focusFill() + '%';   // (UNLEASHED: the time left in it)
     setText($('fclabel'), t > 0 ? ('FOCUS · ' + FOCUS.names[t]) : 'FOCUS');
     fcw.classList.toggle('t3', t >= 3);
   }
@@ -402,8 +402,8 @@ export function updateHud(){
     document.getElementById('ab-jet').classList.toggle('cool', !!player.jetActive);
     mandoShiftSlot();
     if (isTrooper()){   // the trooper's hint chips say what its keys do
-      const sb = $('ab-boost');   // (no jet charges and no cooldown on a sprint: it's held SHIFT)
-      setText(sb.querySelector('.an'), 'SPRINT'); sb.classList.remove('cool'); if (sb._chg) setHtml(sb._chg, '');
+      const sb = $('ab-boost');   // (no jet charges: a tap is the combat roll, on its short gap, and held it's the sprint)
+      setText(sb.querySelector('.an'), 'ROLL'); sb.classList.toggle('cool', player.cds.roll > 0); if (sb._chg) setHtml(sb._chg, '');
       if (meleeEl) setText(meleeEl.querySelector('.an'), 'BASH');
       if (braceEl) setText(braceEl.querySelector('.an'), mandoWeapon().scope ? 'SCOPE' : 'AIM');   // the marksman module raises a scope
     }

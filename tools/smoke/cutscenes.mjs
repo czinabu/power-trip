@@ -15,7 +15,7 @@ import path from 'path';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const url = pathToFileURL(path.join(root, 'dist/index.html')).href + '?peerhost=127.0.0.1&peerport=9021';
 const server = PeerServer({ port: 9021, host: '127.0.0.1', path: '/' });
-const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
 const errors = [];
 const poll = { timeout: 120000, polling: 250 };   // a slow runner's sim crawls: a mission takes a while to reach its duel
 
@@ -54,7 +54,11 @@ try {
     const gt = await page.evaluate(() => GAME.G.gt);
     await page.waitForTimeout(1500);
     if (await page.evaluate((g) => GAME.G.gt !== g, gt)) fail(hero + ': the fight ran on under the opening scene');
-    await page.waitForFunction(() => !GAME.G.cutscene, null, poll);   // it ends on its own...
+    // it ends on its own, shot by shot: the limit is on each shot, not the whole scene (over a minute of frames, more than
+    // a slow runner draws in one limit), so a scene that sticks on a shot still fails
+    const shotNow = () => page.evaluate(() => GAME.G.cutscene ? GAME.cutscene.shotInfo().split(':')[0] : null);
+    for (let at = await shotNow(); at !== null; at = await shotNow())
+      await page.waitForFunction(was => !GAME.G.cutscene || GAME.cutscene.shotInfo().split(':')[0] !== was, at, poll);
     if (await page.evaluate(() => document.body.classList.contains('cutscene'))) fail(hero + ': the letterbox stayed up');
     if (hero === 'jedi' && !(await page.evaluate(() => GAME.G.talkStaged === 'last-lesson'))) fail(hero + ': chapter 1\'s scene with Ilsa was not staged in the opening');
     // ...and holding Space skips one (chapter 2's opening, with the Inquisitor or VX-7 watching)

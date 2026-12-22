@@ -194,12 +194,13 @@ const checks = await page.evaluate(() => {
   // GUN WEIGHT (player/anim/gun-weight.js, enemies/shotreact.js): a shot rocks him and flinches the foe where it struck,
   // the marksman throws what it kills and the burst drops it, and the vent is a move of its own
   const kill = (mod) => {
-    clear(); p.rifleMod = mod; const e = foe('blaster', 9); __step(40); let rock = 0; p.aimOff.x = p.aimOff.y = 0;
-    for (let i = 0; i < 40; i++){ hold(e, 0, Z + 9, Math.PI); const c = GAME.camera, d = c.getWorldDirection(c.position.clone()); G.pitch += (Math.asin(d.y) - Math.atan2(1.3 - c.position.y, Z + 9 - c.position.z)) * 0.5; __step(1); }
+    clear(); p.rifleMod = mod; const e = foe('blaster', 9); __step(40); let rock = 0, ex = 0; p.aimOff.x = p.aimOff.y = 0;
+    for (let i = 0; i < 40; i++){ hold(e, ex, Z + 9, Math.PI); const c = GAME.camera, d = c.getWorldDirection(c.position.clone()); G.pitch += (Math.asin(d.y) - Math.atan2(1.3 - c.position.y, Z + 9 - c.position.z)) * 0.5; ex = c.position.x + d.x / d.z * (Z + 9 - c.position.z); __step(1); }   // (stood on the crosshair's line)
     const c0 = p.rig.chest.rotation.x; e.hp = 10; click();
-    for (let i = 0; i < 90; i++){ if (!e.dead) hold(e, 0, Z + 9, Math.PI); __step(1); if (i < 12) rock = Math.min(rock, p.rig.chest.rotation.x - c0); }
-    return { dead: !!e.dead, thrown: +Math.hypot(e.group.position.x, e.group.position.z - Z - 9).toFixed(2), rock: +rock.toFixed(3) };
+    for (let i = 0; i < 90; i++){ if (!e.dead) hold(e, ex, Z + 9, Math.PI); __step(1); if (i < 12) rock = Math.min(rock, p.rig.chest.rotation.x - c0); }
+    return { dead: !!e.dead, thrown: +Math.hypot(e.group.position.x - ex, e.group.position.z - Z - 9).toFixed(2), rock: +rock.toFixed(3) };
   };
+  squad.clearSquad();   // (revived by now, and a clone's own shot could take the kill)
   const drop = kill('burst'), thrown = kill('marksman'); p.rifleMod = 'burst';
   ok('a burst drops a foe where it stood and the marksman throws it', drop.dead && thrown.dead && drop.thrown < 1.5 && thrown.thrown > drop.thrown + 1.5 && thrown.rock < -0.03, { drop, thrown });
   clear(); p.heat = 0.7; tap('r'); __step(2);

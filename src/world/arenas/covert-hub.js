@@ -23,10 +23,12 @@ import { templeFolk } from './tython-folk.js';
 
 const pic = (m) => { m.userData.passThrough = true; m.castShadow = false; return m; };   // past the edge: a picture, baked
 const AMBER = 0xffb35a;
+// a piece redrawn once the hall stands (covert-hub-look.js)
+const mark = (k, v) => { (shared.anchors[k] ||= []).push(v); return v; };
 
 /* the dispatcher: world/arena.js hands every mf* layout here */
 export function buildCovertHubArena(L){
-  shared.hubAnim = [];
+  shared.hubAnim = []; shared.anchors = {};
   const wing = Object.keys(COVERT_WINGS).find(k => COVERT_WINGS[k].level.layout === L.layout) || 'forge';
   const pal = L.pal || {}, K = arenaKit(), R = seeded(wing.length * 37 + 11);
   const M = mats(pal);
@@ -57,7 +59,7 @@ function mats(pal){
 /* a COVERT MAP console: a squat metal post with the covert's five wings turning over it in amber (fast travel) */
 function mapConsole(K, pal, x, z, s = 1){
   const M = mats(pal);
-  K.column(x, z, 0.6 + s * 0.6, 1.1, M.metalD, { wallKick: false, seg: 8, taper: 0.85 });
+  mark('consoles', K.column(x, z, 0.6 + s * 0.6, 1.1, M.metalD, { wallKick: false, seg: 8, taper: 0.85 }));
   K.deco(new THREE.CylinderGeometry(0.75 + s * 0.65, 0.75 + s * 0.65, 0.12, 8), M.brass, x, 1.14, z);
   const g = new THREE.Group(); g.position.set(x, 2.0 + s * 0.4, z); shared.arenaGroup.add(g);
   const hm = holoM(pal.ring ?? AMBER, 0.16 + s * 0.14), k = 0.35 + s * 0.45;
@@ -69,19 +71,20 @@ function mapConsole(K, pal, x, z, s = 1){
 }
 /* a BRAZIER: an iron bowl on three legs, the fire in it live (it flickers) */
 function brazier(K, M, x, z, h = 1.6, solid = true){
-  if (solid) K.column(x, z, 0.35, h - 0.3, M.metalD, { wallKick: false, seg: 6, taper: 0.7 });
-  else K.deco(new THREE.CylinderGeometry(0.18, 0.3, h - 0.3, 6), M.metalD, x, (h - 0.3) / 2, z);
-  K.deco(new THREE.CylinderGeometry(0.75, 0.42, 0.45, 10), M.metal, x, h - 0.1, z);
+  const stem = solid ? K.column(x, z, 0.35, h - 0.3, M.metalD, { wallKick: false, seg: 6, taper: 0.7 })
+    : K.deco(new THREE.CylinderGeometry(0.18, 0.3, h - 0.3, 6), M.metalD, x, (h - 0.3) / 2, z);
+  const bowl = K.deco(new THREE.CylinderGeometry(0.75, 0.42, 0.45, 10), M.metal, x, h - 0.1, z), fires = []; mark('braziers', { stem, bowl, fires, h });
   K.deco(new THREE.CylinderGeometry(0.6, 0.6, 0.06, 10), M.hot, x, h + 0.1, z).userData.noBake = true;
   for (let n = 0; n < 3; n++){
     const f = live(K.deco(new THREE.ConeGeometry(0.28, 0.9 - n * 0.15, 7), n % 2 ? M.ember : M.fire, x + (n - 1) * 0.22, h + 0.5, z + (n === 1 ? 0.15 : -0.1)));
-    anim(f, (o, t, b) => { const k = 0.85 + Math.sin(t * (7 + n * 2.3) + x) * 0.15; o.scale.set(1, k, 1); o.position.y = b.y + (k - 1) * 0.4; });
+    fires.push(f); anim(f, (o, t, b) => { const k = 0.85 + Math.sin(t * (7 + n * 2.3) + x) * 0.15; o.scale.set(1, k, 1); o.position.y = b.y + (k - 1) * 0.4; });
   }
 }
 /* a CLAN BANNER hung from a bar: rust cloth, a brass hem, the clan's mark (a ring round a spear point) in gold */
 function clanBanner(K, M, x, y, z, ry, w, h){
   const grp = new THREE.Group(); grp.position.set(x, y, z); grp.rotation.y = ry; shared.arenaGroup.add(grp);
   const add = (geo, mat, px, py, pz = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(px, py, pz); m.userData.passThrough = true; m.castShadow = false; grp.add(m); return m; };
+  mark('banners', { grp, w, h });
   const cloth = new THREE.MeshStandardMaterial({ color: M.cloth, roughness: 0.9, side: THREE.DoubleSide });
   const dark = new THREE.MeshStandardMaterial({ color: M.clothD, roughness: 0.9, side: THREE.DoubleSide });
   const gold = new THREE.MeshBasicMaterial({ color: 0xe0b060, side: THREE.DoubleSide });
@@ -125,30 +128,31 @@ function room(K, M, R, wing, o = {}){
   const strata = [M.rockD, M.rock, M.rockD, M.rockL];
   for (const side of ['n', 's', 'e', 'w']){
     const door = doorSides.includes(side) && !(o.open || []).includes(side);
+    const wall = mark('walls', { th: SIDES[side], off, Wh, bay, dw: door ? dw : 0, dh, bands: [], heaps: [], piers: [], banners: !!o.banners });
     // the wall in bands of strata, cut for the door
     let y = 0, b = 0;
     while (y < Wh){
       const h = Math.min(Wh - y, 2.5 + R() * 3.5), m = strata[b++ % strata.length];
       if (door && y < dh){
         const seg = (len - dw) / 2;
-        put(side, new THREE.BoxGeometry(seg, h, 3), m, -(dw + seg) / 2, y + h / 2, off + 1.5);
-        put(side, new THREE.BoxGeometry(seg, h, 3), m, (dw + seg) / 2, y + h / 2, off + 1.5);
-      } else put(side, new THREE.BoxGeometry(len, h, 3), m, 0, y + h / 2, off + 1.5);
+        wall.bands.push(put(side, new THREE.BoxGeometry(seg, h, 3), m, -(dw + seg) / 2, y + h / 2, off + 1.5));
+        wall.bands.push(put(side, new THREE.BoxGeometry(seg, h, 3), m, (dw + seg) / 2, y + h / 2, off + 1.5));
+      } else wall.bands.push(put(side, new THREE.BoxGeometry(len, h, 3), m, 0, y + h / 2, off + 1.5));
       y += h;
     }
     // rough rock heaped at the foot of the wall, and chunks standing proud of it
     for (let a = -off; a < off; a += 3 + R() * 3){
       if (door && Math.abs(a) < dw / 2 + 2) continue;
       const s = 1.2 + R() * 1.8;
-      put(side, new THREE.DodecahedronGeometry(1, 0), R() < 0.5 ? M.rock : M.rockD, a, s * 0.4, off + 0.4, R(), R(), R()).scale.set(s * 1.4, s, s * 0.8);
+      const m = put(side, new THREE.DodecahedronGeometry(1, 0), R() < 0.5 ? M.rock : M.rockD, a, s * 0.4, off + 0.4, R(), R(), R()); m.scale.set(s * 1.4, s, s * 0.8); wall.heaps.push(m);
     }
     // the PIERS: hewn square, two beskar bands, a capital, a brazier at the foot of every other one
     let k = 0;
     for (let a = bay / 2; a < off - 1; a += bay) for (const sa of [a, -a]){
       if (door && Math.abs(sa) < dw / 2 + 1.6) continue;
-      put(side, new THREE.BoxGeometry(2.4, Wh, 1.6), M.stoneD, sa, Wh / 2, off - 0.2);
-      for (const by of [2.6, Wh * 0.55]) put(side, new THREE.BoxGeometry(2.6, 0.5, 1.8), M.beskar, sa, by, off - 0.2);
-      put(side, new THREE.BoxGeometry(3.2, 1.0, 2.2), M.stone, sa, Wh - 0.6, off - 0.3);
+      const body = put(side, new THREE.BoxGeometry(2.4, Wh, 1.6), M.stoneD, sa, Wh / 2, off - 0.2), rings = [];
+      for (const by of [2.6, Wh * 0.55]) rings.push(put(side, new THREE.BoxGeometry(2.6, 0.5, 1.8), M.beskar, sa, by, off - 0.2));
+      wall.piers.push({ a: sa, body, rings, cap: put(side, new THREE.BoxGeometry(3.2, 1.0, 2.2), M.stone, sa, Wh - 0.6, off - 0.3) });
       if ((k++ + (side === 'e' || side === 'w' ? 1 : 0)) % 2 === 0 && o.braziers !== false){
         const [ox, oz] = SIDE_OUT[side], al = side === 'n' || side === 's';
         brazier(K, M, al ? sa : ox * (H + 1.2), al ? oz * (H + 1.2) : sa, 1.7, false);
@@ -160,10 +164,10 @@ function room(K, M, R, wing, o = {}){
       const th = SIDES[side], nx = Math.sin(th), nz = Math.cos(th);
       clanBanner(K, M, -nx * (off - 0.6) + Math.cos(th) * sa, Wh * 0.6, -nz * (off - 0.6) - Math.sin(th) * sa, th, 3.0, Math.min(10, Wh * 0.5));
     }
-    if (door) greatDoor(K, M, side, put, off, dw, dh, o.doorGlow ?? 0xffb070);
+    if (door) wall.door = greatDoor(K, M, side, put, off, dw, dh, o.doorGlow ?? 0xffb070);
   }
   // corner piers
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) pic(K.deco(new THREE.BoxGeometry(4, Wh, 4), M.stoneD, sx * (off + 0.6), Wh / 2, sz * (off + 0.6)));
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) mark('corners', pic(K.deco(new THREE.BoxGeometry(4, Wh, 4), M.stoneD, sx * (off + 0.6), Wh / 2, sz * (off + 0.6))));
   // the ROOF: slabs of rock round the opening, beams of iron across it
   if (o.roof !== false){
     const [hx, hz, hw, hd] = o.hole || [0, 0, 0, 0], T = 2.4, Y = Wh + T / 2, E = off + 3;
@@ -173,23 +177,25 @@ function room(K, M, R, wing, o = {}){
     } else slab(-E, E, -E, E);
     for (let x = -off + bay / 2; x < off; x += bay){
       if (hw > 0 && Math.abs(x - hx) < hw) continue;
-      pic(K.deco(new THREE.BoxGeometry(1.2, 1.6, off * 2), M.metalD, x, Wh - 0.6, 0)).castShadow = false;
+      mark('beams', pic(K.deco(new THREE.BoxGeometry(1.2, 1.6, off * 2), M.metalD, x, Wh - 0.6, 0))).castShadow = false;
     }
   }
   return { off, Wh };
 }
 /* a GREAT DOOR: a beskar frame in the wall, its two leaves slid back into the rock, the hall beyond lit warm */
 function greatDoor(K, M, side, put, off, dw, dh, glow){
+  const jambs = [], leaves = [];
   for (const sx of [-1, 1]){
-    put(side, new THREE.BoxGeometry(1.4, dh + 1.2, 2.2), M.beskar, sx * (dw / 2 + 0.7), (dh + 1.2) / 2, off - 0.1);
-    put(side, new THREE.BoxGeometry(dw * 0.18, dh - 0.4, 0.5), M.metal, sx * (dw / 2 - dw * 0.09 + 0.2), dh / 2, off + 1.4);   // the leaf, nearly all the way back
+    jambs.push(put(side, new THREE.BoxGeometry(1.4, dh + 1.2, 2.2), M.beskar, sx * (dw / 2 + 0.7), (dh + 1.2) / 2, off - 0.1));
+    leaves.push(put(side, new THREE.BoxGeometry(dw * 0.18, dh - 0.4, 0.5), M.metal, sx * (dw / 2 - dw * 0.09 + 0.2), dh / 2, off + 1.4));   // the leaf, nearly all the way back
   }
-  put(side, new THREE.BoxGeometry(dw + 4.2, 1.6, 2.4), M.beskar, 0, dh + 0.8, off - 0.1);
-  put(side, new THREE.BoxGeometry(dw + 1.4, 0.3, 2.5), M.brass, 0, dh + 1.7, off - 0.1);
+  const lintel = put(side, new THREE.BoxGeometry(dw + 4.2, 1.6, 2.4), M.beskar, 0, dh + 0.8, off - 0.1);
+  const line = put(side, new THREE.BoxGeometry(dw + 1.4, 0.3, 2.5), M.brass, 0, dh + 1.7, off - 0.1);
   // the passage beyond: a floor, a warm glow at its end
   put(side, new THREE.BoxGeometry(dw, 0.2, 8), M.stoneD, 0, -0.05, off + 4);
   put(side, new THREE.PlaneGeometry(dw, dh), new THREE.MeshBasicMaterial({ color: glow, fog: false }), 0, dh / 2, off + 7.5, 0, PI);
   for (const sx of [-1, 1]) put(side, new THREE.BoxGeometry(0.6, dh, 8), M.rockD, sx * (dw / 2 + 0.3), dh / 2, off + 4);
+  return { jambs, leaves, lintel, line };
 }
 /* a COLOSSAL FOUNDER: an armoured warrior of the clan's first days, hewn in dark stone with beskar plates, a spear
    planted beside them. The helmet is the clan's own: a domed crown, a narrow slit, a crest down the middle */
@@ -197,7 +203,7 @@ function founder(K, M, x, z, ry, s){
   const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; shared.arenaGroup.add(g);
   const add = (geo, mat, px, py, pz, rx = 0, rz = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(px * s, py * s, pz * s); m.rotation.set(rx, 0, rz); m.castShadow = true; m.receiveShadow = true; g.add(m); return m; };
   const b = 2.4 / s;
-  K.box(x, z, 2.6 * s / 1.6, 2.6 * s / 1.6, 2.4, M.stoneD);
+  mark('founders', { g, s, b, base: K.box(x, z, 2.6 * s / 1.6, 2.6 * s / 1.6, 2.4, M.stoneD) });
   add(new THREE.BoxGeometry(3.6, 0.3, 3.6), M.brass, 0, b, 0);
   for (const sx of [-1, 1]){
     add(new THREE.BoxGeometry(0.8, 3.4, 0.9), M.stone, sx * 0.55, b + 1.7, 0);                       // legs
@@ -259,23 +265,24 @@ function forge(L, K, pal, R, M){
 
   // ---- the FURNACE: a stepped plinth, an iron drum two storeys high banded in beskar, a glowing mouth toward the
   // door the hero comes in by, the flue rising through the roof ----
-  roundStep(K, 0, 0, 9, 0.45, M.stoneD, 8);
+  mark('daises', [0, 0, 9, 0.45, 8]); roundStep(K, 0, 0, 9, 0.45, M.stoneD, 8);
   roundStep(K, 0, 0, 7.6, 0.9, M.stone, 8);
   K.deco(new THREE.TorusGeometry(9, 0.12, 6, 8), M.brass, 0, 0.45, 0, -PI / 2).userData.noOutline = true;
-  K.column(0, 0, 6.2, 13, M.metalD, { wallKick: false, seg: 16, taper: 0.9 });
-  for (const y of [1.6, 6.4, 11.6]) K.deco(new THREE.CylinderGeometry(6.3 - y * 0.05, 6.3 - y * 0.05, 0.7, 16), M.beskar, 0, y, 0);
-  for (let i = 0; i < 16; i++){ const a = i / 16 * PI * 2; K.deco(new THREE.BoxGeometry(0.34, 11, 0.34), M.metal, Math.cos(a) * 5.95, 6.5, Math.sin(a) * 5.95, 0, -a, 0); }   // ribs
-  K.deco(new THREE.CylinderGeometry(3.6, 5.8, 5, 16), M.metalD, 0, 15.5, 0);   // the hood
+  const drum = K.column(0, 0, 6.2, 13, M.metalD, { wallKick: false, seg: 16, taper: 0.9 }), hoops = [], ribs = [];
+  for (const y of [1.6, 6.4, 11.6]) hoops.push(K.deco(new THREE.CylinderGeometry(6.3 - y * 0.05, 6.3 - y * 0.05, 0.7, 16), M.beskar, 0, y, 0));
+  for (let i = 0; i < 16; i++){ const a = i / 16 * PI * 2; ribs.push(K.deco(new THREE.BoxGeometry(0.34, 11, 0.34), M.metal, Math.cos(a) * 5.95, 6.5, Math.sin(a) * 5.95, 0, -a, 0)); }   // ribs
+  const hood = K.deco(new THREE.CylinderGeometry(3.6, 5.8, 5, 16), M.metalD, 0, 15.5, 0);   // the hood
   K.deco(new THREE.CylinderGeometry(3.8, 3.8, 0.6, 16), M.beskar, 0, 18, 0);
   const flue = K.deco(new THREE.CylinderGeometry(2.8, 3.6, Wh + 6, 14), M.metalD, 0, 18 + (Wh + 6) / 2, 0); flue.userData.passThrough = true;
+  mark('furnace', { drum, hoops, ribs, hood, flue });
   for (const y of [24, 31, 37]) pic(K.deco(new THREE.CylinderGeometry(3.1, 3.1, 0.5, 14), M.beskar, 0, y, 0));
   // its mouth: an arch of molten light on the south face, a pool of it spilling out onto the plinth, the glow pulsing
   const MZ = 6.0;
   const mouth = live(K.deco(new THREE.PlaneGeometry(5.4, 5.4), M.molten, 0, 3.6, MZ));
   live(K.deco(new THREE.CircleGeometry(2.7, 20, 0, PI), M.molten, 0, 6.3, MZ + 0.01));
-  K.deco(new THREE.TorusGeometry(2.95, 0.36, 8, 20, PI), M.beskar, 0, 6.3, MZ + 0.05);
-  for (const sx of [-1, 1]) K.deco(new THREE.BoxGeometry(0.7, 6.3, 0.7), M.beskar, sx * 2.95, 3.15, MZ + 0.05);
-  const core = live(K.deco(new THREE.PlaneGeometry(3.6, 4.0), M.hot, 0, 3.0, MZ + 0.02));
+  const jaws = [K.deco(new THREE.TorusGeometry(2.95, 0.36, 8, 20, PI), M.beskar, 0, 6.3, MZ + 0.05)]; shared.anchors.jaws = jaws;
+  for (const sx of [-1, 1]) jaws.push(K.deco(new THREE.BoxGeometry(0.7, 6.3, 0.7), M.beskar, sx * 2.95, 3.15, MZ + 0.05));
+  const core = shared.anchors.core = live(K.deco(new THREE.PlaneGeometry(3.6, 4.0), M.hot, 0, 3.0, MZ + 0.02));
   live(K.deco(new THREE.CircleGeometry(3.4, 20, 0, PI), holoM(0xff9a3a, 0.35), 0, 0.93, MZ + 0.2, -PI / 2));   // its glow spilling on the plinth
   anim(core, (o, t) => { const k = 0.85 + Math.sin(t * 2.1) * 0.08 + Math.sin(t * 5.3) * 0.05; o.scale.set(k, k, 1); });
   anim(mouth, (o, t) => { o.scale.y = 1 + Math.sin(t * 1.7) * 0.03; });
@@ -304,7 +311,7 @@ function forge(L, K, pal, R, M){
     const a = i / 4 * PI * 2 + PI / 4, x = Math.cos(a) * RC, z = Math.sin(a) * RC, y = 13, pour = i % 2 === 0;
     const c = new THREE.Group(); c.position.set(x, y, z); c.rotation.set(pour ? 0.5 * Math.cos(a + PI / 2) : 0, 0, pour ? -0.5 * Math.sin(a + PI / 2) : 0); g.add(c);
     const add = (geo, m, py) => { const mm = new THREE.Mesh(geo, m); mm.position.y = py; mm.userData.passThrough = true; c.add(mm); return mm; };
-    add(new THREE.CylinderGeometry(1.4, 1.0, 1.8, 12), M.metalD, 0);
+    mark('crucibles', add(new THREE.CylinderGeometry(1.4, 1.0, 1.8, 12), M.metalD, 0));
     add(new THREE.TorusGeometry(1.4, 0.14, 6, 14), M.beskar, 0.9).rotation.x = PI / 2;
     add(new THREE.CircleGeometry(1.25, 14), M.molten, 0.86).rotation.x = -PI / 2;
     for (const sx of [-1, 1]){ const ch = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, Wh - y, 4), M.metalD); ch.position.set(x + sx * 1.2 * Math.cos(a + PI / 2), (Wh + y) / 2 + 1, z + sx * 1.2 * Math.sin(a + PI / 2)); pic(ch); g.add(ch); }
@@ -335,8 +342,7 @@ function forge(L, K, pal, R, M){
     for (let k = -2; k <= 2; k++) K.deco(new THREE.CylinderGeometry(0.05, 0.05, 1.6, 5), M.metalD, ax - 3.0, 1.5, az - 0.4 + k * 0.5);
     // a mannequin with a half-finished suit beside it
     K.column(ax + 2.6, az - 2.0, 0.25, 1.6, M.metalD, { wallKick: false, seg: 6 });
-    K.deco(new THREE.BoxGeometry(1.2, 1.1, 0.6), M.beskar, ax + 2.6, 2.2, az - 2.0);
-    K.deco(new THREE.SphereGeometry(0.34, 10, 8), M.beskar, ax + 2.6, 3.1, az - 2.0); }
+    mark('suits', { chest: K.deco(new THREE.BoxGeometry(1.2, 1.1, 0.6), M.beskar, ax + 2.6, 2.2, az - 2.0), rest: [K.deco(new THREE.SphereGeometry(0.34, 10, 8), M.beskar, ax + 2.6, 3.1, az - 2.0)], y: 1.62, ry: 0 }); }
 
   // ---- the two FOUNDERS, colossal, either side of the furnace, facing the way in ----
   for (const sx of [-1, 1]) founder(K, M, sx * 30, -16, Math.atan2(sx * 30, -16 - 30) + PI, 1.55);
@@ -344,20 +350,19 @@ function forge(L, K, pal, R, M){
   for (let i = 0; i < 8; i++){
     const a = i / 8 * PI * 2 + PI / 8, x = Math.cos(a) * 31, z = Math.sin(a) * 31;
     if (Math.abs(x) > 26 && Math.abs(z + 16) < 8) continue;   // (the founders stand there)
-    K.column(x, z, 2.4, Wh, M.rock, { seg: 9, taper: 0.9 });
-    K.deco(new THREE.CylinderGeometry(3.0, 3.2, 1.2, 9), M.stoneD, x, 0.6, z);
-    for (const y of [4, 12]) K.deco(new THREE.CylinderGeometry(2.45, 2.45, 0.5, 9), M.beskar, x, y, z);
+    const col = K.column(x, z, 2.4, Wh, M.rock, { seg: 9, taper: 0.9 }), foot = K.deco(new THREE.CylinderGeometry(3.0, 3.2, 1.2, 9), M.stoneD, x, 0.6, z), rings = [];
+    for (const y of [4, 12]) rings.push(K.deco(new THREE.CylinderGeometry(2.45, 2.45, 0.5, 9), M.beskar, x, y, z));
+    mark('columns', { col, foot, rings, Wh });
     brazier(K, M, x - Math.cos(a) * 3.6, z - Math.sin(a) * 3.6, 1.7);
   }
   // ---- WORKBENCHES and stacked ingots round the floor: low cover you hop on ----
   for (const [x, z, hx, hz] of [[-20, 8, 2.4, 1.0], [20, 6, 2.4, 1.0], [-14, -24, 1.0, 2.4], [14, -24, 1.0, 2.4]]){
-    K.box(x, z, hx, hz, 1.0, M.wood, { climbable: true });
+    mark('benches', K.box(x, z, hx, hz, 1.0, M.wood, { climbable: true }));
     K.deco(new THREE.BoxGeometry(hx * 2 + 0.1, 0.08, hz * 2 + 0.1), M.metalD, x, 1.02, z);
-    for (let k = 0; k < 3; k++) K.deco(new THREE.BoxGeometry(0.7, 0.22, 0.35), M.beskar, x + (R() - 0.5) * hx, 1.17 + k * 0.22, z + (R() - 0.5) * hz, 0, R());
+    for (let k = 0; k < 3; k++) mark('ingots', K.deco(new THREE.BoxGeometry(0.7, 0.22, 0.35), M.beskar, x + (R() - 0.5) * hx, 1.17 + k * 0.22, z + (R() - 0.5) * hz, 0, R()));
   }
   for (const [x, z] of [[-22, 24], [24, -4], [-25, -6]]){
-    K.box(x, z, 0.9, 0.6, 0.6, M.beskar, { climbable: true });
-    K.deco(new THREE.BoxGeometry(1.4, 0.4, 0.9), M.beskar, x, 0.8, z);
+    mark('stacks', [K.box(x, z, 0.9, 0.6, 0.6, M.beskar, { climbable: true }), K.deco(new THREE.BoxGeometry(1.4, 0.4, 0.9), M.beskar, x, 0.8, z)]);
   }
   // great banners hanging from the roof over the four lanes
   for (const [x, z, ry] of [[-11, -26, 0], [11, -26, 0], [-26, 11, PI / 2], [26, 11, -PI / 2]]) clanBanner(K, M, x, 22, z, ry, 3.6, 13);
@@ -371,9 +376,9 @@ function clan(L, K, pal, R, M){
   room(K, M, R, 'clan', { wallH: 20, bay: 8, doorW: 9, doorH: 11, banners: true, hole: [0, 0, 6, 6] });
   shaft(new THREE.Vector3(0, 22, 0), new THREE.Vector3(-2, 0, 4), 5, 0xdce8ff, 0.07);
   // the raised floor and the WAR TABLE: an octagon of beskar, the hunt turning over it in amber
-  roundStep(K, 0, 0, 13, 0.45, M.stoneD, 8);
+  mark('daises', [0, 0, 13, 0.45, 8]); roundStep(K, 0, 0, 13, 0.45, M.stoneD, 8);
   K.deco(new THREE.TorusGeometry(13, 0.14, 6, 8), M.brass, 0, 0.45, 0, -PI / 2).userData.noOutline = true;
-  K.column(0, 0, 3.8, 1.25, M.metalD, { wallKick: false, seg: 8, taper: 1 });
+  shared.anchors.table = K.column(0, 0, 3.8, 1.25, M.metalD, { wallKick: false, seg: 8, taper: 1 });
   K.deco(new THREE.CylinderGeometry(4.1, 4.1, 0.2, 8), M.beskar, 0, 1.32, 0);
   live(K.deco(new THREE.RingGeometry(2.8, 3.4, 8), glowM(AMBER, 0.6), 0, 1.44, 0, -PI / 2));
   const hunt = new THREE.Group(); hunt.position.set(0, 4.0, 0); shared.arenaGroup.add(hunt);
@@ -390,18 +395,18 @@ function clan(L, K, pal, R, M){
   for (let i = 0; i < 10; i++){
     const a = -PI / 2 + (i - 4.5) / 10 * PI * 1.6, r = 10.4, x = Math.cos(a) * r, z = Math.sin(a) * r;
     if (z > 8) continue;
-    K.box(x, z, 0.8, 0.8, 1.0, M.metalD);
+    const seat = K.box(x, z, 0.8, 0.8, 1.0, M.metalD);
     K.deco(new THREE.BoxGeometry(1.7, 0.16, 1.7), M.beskar, x, 1.08, z, 0, -a);
-    const back = K.deco(new THREE.BoxGeometry(1.8, 2.2, 0.3), M.metalD, x + Math.cos(a) * 0.8, 1.6, z + Math.sin(a) * 0.8, 0, -a + PI / 2); back.userData.passThrough = true;
+    const back = K.deco(new THREE.BoxGeometry(1.8, 2.2, 0.3), M.metalD, x + Math.cos(a) * 0.8, 1.6, z + Math.sin(a) * 0.8, 0, -a + PI / 2); back.userData.passThrough = true; mark('seats', { seat, back, a });
   }
   // tripod braziers on the four diagonals of the dais
   for (const [sx, sz] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) brazier(K, M, sx * 9.5, sz * 9.5, 2.0);
   // the HEARTH along the north wall: a long trench of fire on a stone kerb
-  K.box(0, -H + 3, 9, 1.2, 0.6, M.stoneD, { climbable: true });
+  shared.anchors.hearth = K.box(0, -H + 3, 9, 1.2, 0.6, M.stoneD, { climbable: true });
   live(K.deco(new THREE.PlaneGeometry(17, 1.8), M.hot, 0, 0.62, -H + 3, -PI / 2));
   for (let x = -8; x <= 8; x += 1.3){
     const f = live(K.deco(new THREE.ConeGeometry(0.5, 1.4 + R(), 7), (x * 3 | 0) % 2 ? M.fire : M.ember, x, 1.3, -H + 3 + (R() - 0.5) * 0.8));
-    anim(f, (o, t, b) => { const k = 0.8 + Math.sin(t * 6 + x * 2) * 0.2; o.scale.set(1, k, 1); o.position.y = b.y + (k - 1) * 0.6; });
+    mark('fires', f); anim(f, (o, t, b) => { const k = 0.8 + Math.sin(t * 6 + x * 2) * 0.2; o.scale.set(1, k, 1); o.position.y = b.y + (k - 1) * 0.6; });
   }
   clanBanner(K, M, 0, 13, -H - 2.0, 0, 6, 12);   // the clan's great banner over the hearth
   // ARMOUR STANDS along the side walls: the clan's spare suits, each in its own colours
@@ -411,11 +416,11 @@ function clan(L, K, pal, R, M){
     const x = sx * (H - 2.6), c = std(suits[n++ % suits.length], 0.5, 0.5);
     K.box(x, z, 0.6, 0.6, 0.3, M.stoneD);
     K.column(x, z, 0.12, 2.8, M.metalD, { wallKick: false, seg: 6 });
-    K.deco(new THREE.BoxGeometry(0.6, 1.2, 1.3), c, x, 2.6, z);
-    for (const sz of [-1, 1]) K.deco(new THREE.BoxGeometry(0.7, 0.4, 0.6), M.beskar, x, 3.1, z + sz * 0.85, sz * 0.3);
-    K.deco(new THREE.SphereGeometry(0.4, 12, 8, 0, PI * 2, 0, PI * 0.6), c, x, 3.55, z);
-    K.deco(new THREE.CylinderGeometry(0.4, 0.38, 0.4, 12), c, x, 3.4, z);
-    K.deco(new THREE.BoxGeometry(0.06, 0.08, 0.5), M.dark, x - sx * 0.39, 3.5, z);
+    const chest = K.deco(new THREE.BoxGeometry(0.6, 1.2, 1.3), c, x, 2.6, z), rest = []; mark('suits', { chest, rest, y: 2.0, ry: -sx * PI / 2, color: suits[(n - 1) % suits.length] });
+    for (const sz of [-1, 1]) rest.push(K.deco(new THREE.BoxGeometry(0.7, 0.4, 0.6), M.beskar, x, 3.1, z + sz * 0.85, sz * 0.3));
+    rest.push(K.deco(new THREE.SphereGeometry(0.4, 12, 8, 0, PI * 2, 0, PI * 0.6), c, x, 3.55, z));
+    rest.push(K.deco(new THREE.CylinderGeometry(0.4, 0.38, 0.4, 12), c, x, 3.4, z));
+    rest.push(K.deco(new THREE.BoxGeometry(0.06, 0.08, 0.5), M.dark, x - sx * 0.39, 3.5, z));
   }
 }
 
@@ -431,41 +436,38 @@ function pit(L, K, pal, R, M){
   for (let i = 0; i < 8; i++){
     const a = i / 8 * PI * 2 + PI / 8, x = 12 + Math.cos(a) * 11.6, z = Math.sin(a) * 11.6;
     if (Math.abs(z) < 4 && x < 12) continue;   // (the way in from the door)
-    K.column(x, z, 0.45, 2.4, M.metalD, { wallKick: false, seg: 8 });
+    mark('posts', K.column(x, z, 0.45, 2.4, M.metalD, { wallKick: false, seg: 8 }));
     brazier(K, M, x, z, 2.6, false);
   }
-  for (let k = 0; k < 3; k++) K.box(H - 5.4 + k * 1.2, 0, 0.6, 7, 0.45 * (k + 1), M.stoneD, { climbable: true });   // the tiers, east
+  for (let k = 0; k < 3; k++) mark('tiers', K.box(H - 5.4 + k * 1.2, 0, 0.6, 7, 0.45 * (k + 1), M.stoneD, { climbable: true }));   // the tiers, east
   // the TARGET RANGE along the north wall: a firing line, the targets on posts beyond it
-  for (const [x0, x1] of [[-22, -8], [0, 14]]) K.box((x0 + x1) / 2, -27.5, (x1 - x0) / 2, 0.4, 1.0, M.metal, { climbable: true });
+  for (const [x0, x1] of [[-22, -8], [0, 14]]) mark('rails', K.box((x0 + x1) / 2, -27.5, (x1 - x0) / 2, 0.4, 1.0, M.metal, { climbable: true }));
   for (let x = -20; x <= 12; x += 5){
     const z = -34 + (x % 2 ? 1 : 0);
     K.column(x, z, 0.18, 2.0, M.metalD, { wallKick: false, seg: 6 });
     K.box(x, z, 0.9, 0.1, 2.0, M.metal);   // (a plate on its post)
-    K.deco(new THREE.BoxGeometry(1.8, 2.2, 0.2), M.metal, x, 3.0, z);
+    mark('targets', K.deco(new THREE.BoxGeometry(1.8, 2.2, 0.2), M.metal, x, 3.0, z));
     for (const [r0, r1, c] of [[0.5, 0.7, 0xd83a2a], [0.2, 0.32, 0xd83a2a]]) live(K.deco(new THREE.RingGeometry(r0, r1, 20), glowM(c), x, 3.0, z + 0.12));
   }
   // the GAUNTLET in the south: pillars stepping up for the jump, hoops in the air for the jetpack, a scaffold to climb
   for (const [x, z, h] of [[-18, 28, 1.2], [-12, 30, 2.4], [-6, 28, 3.6], [0, 30, 4.8]]){
-    K.column(x, z, 1.3, h, M.rock, { seg: 8, taper: 0.95 });
-    K.deco(new THREE.CylinderGeometry(1.35, 1.35, 0.2, 8), M.beskar, x, h, z);
+    mark('steps', [K.column(x, z, 1.3, h, M.rock, { seg: 8, taper: 0.95 }), K.deco(new THREE.CylinderGeometry(1.35, 1.35, 0.2, 8), M.beskar, x, h, z)]);
   }
-  K.gantry(12, 24, { a: M.metalD, b: M.metal, strut: M.brass, beacon: AMBER }, [1, 1]);
+  { const n = shared.arenaGroup.children.length; K.gantry(12, 24, { a: M.metalD, b: M.metal, strut: M.brass, beacon: AMBER }, [1, 1]); shared.anchors.tower = shared.arenaGroup.children.slice(n); }
   for (let i = 0; i < 4; i++){
     const hoop = live(K.deco(new THREE.TorusGeometry(2.2, 0.16, 8, 32), glowM(AMBER, 0.85), -14 + i * 7, 8 + i * 2.2, 22 - i * 1.5));
     anim(hoop, (o, t, b) => { o.rotation.y = Math.sin(t * 0.5 + i) * 0.4; o.position.y = b.y + Math.sin(t * 1.1 + i) * 0.3; });
   }
   // RACKS of blasters and spears along the east wall, training dummies about the floor
   for (const z of [-16, 16]){
-    K.box(H - 1.2, z, 0.4, 3.4, 1.8, M.wood);
+    mark('racks', K.box(H - 1.2, z, 0.4, 3.4, 1.8, M.wood));
     for (let k = -3; k <= 3; k++){
       if (k % 2) K.deco(new THREE.BoxGeometry(0.2, 0.3, 1.0), M.metalD, H - 1.7, 1.2 + (k & 2 ? 0.4 : 0), z + k * 0.9, 0, 0, 0.1);
       else K.deco(new THREE.CylinderGeometry(0.05, 0.05, 3.0, 5), M.metal, H - 1.7, 1.9, z + k * 0.9);
     }
   }
   for (const [x, z] of [[-20, -10], [-14, 12], [-2, -12], [24, -24]]){
-    K.column(x, z, 0.4, 2.0, M.wood, { seg: 8, taper: 1 });
-    K.deco(new THREE.BoxGeometry(1.0, 0.9, 0.6), std(0x6a5a40, 0.95), x, 1.9, z);
-    K.deco(new THREE.SphereGeometry(0.32, 8, 6), std(0x6a5a40, 0.95), x, 2.6, z);
+    mark('dummies', [K.column(x, z, 0.4, 2.0, M.wood, { seg: 8, taper: 1 }), K.deco(new THREE.BoxGeometry(1.0, 0.9, 0.6), std(0x6a5a40, 0.95), x, 1.9, z), K.deco(new THREE.SphereGeometry(0.32, 8, 6), std(0x6a5a40, 0.95), x, 2.6, z)]);
   }
 }
 
@@ -475,9 +477,9 @@ function vault(L, K, pal, R, M){
   room(K, M, R, 'vault', { wallH: 16, bay: 8, doorW: 9, doorH: 10, banners: false, hole: [0, 0, 4, 4], doorGlow: 0xffa060 });
   shaft(new THREE.Vector3(0, 18, 0), new THREE.Vector3(0, 0, 2), 4, 0xdce8ff, 0.07);
   // the walls plated in beskar to head height inside
-  for (const [x, z, w, d] of [[0, -H - 0.4, H * 2, 0.4], [0, H + 0.4, H * 2, 0.4], [-H - 0.4, 0, 0.4, H * 2]]) pic(K.deco(new THREE.BoxGeometry(w, 5, d), M.metal, x, 2.5, z));
+  for (const [x, z, w, d] of [[0, -H - 0.4, H * 2, 0.4], [0, H + 0.4, H * 2, 0.4], [-H - 0.4, 0, 0.4, H * 2]]) mark('plates', pic(K.deco(new THREE.BoxGeometry(w, 5, d), M.metal, x, 2.5, z)));
   // the great round VAULT DOOR, rolled back beside the way in
-  pic(K.deco(new THREE.CylinderGeometry(6, 6, 1.4, 32), M.metal, H + 1.2, 6.4, 12.5, 0, 0, PI / 2));
+  shared.anchors.round = pic(K.deco(new THREE.CylinderGeometry(6, 6, 1.4, 32), M.metal, H + 1.2, 6.4, 12.5, 0, 0, PI / 2));
   pic(K.deco(new THREE.TorusGeometry(5.6, 0.4, 8, 32), M.beskar, H + 0.4, 6.4, 12.5, 0, PI / 2, 0));
   for (let i = 0; i < 8; i++){ const a = i / 8 * PI * 2; pic(K.deco(new THREE.CylinderGeometry(0.35, 0.35, 1.8, 8), M.brass, H + 1.2, 6.4 + Math.sin(a) * 4.6, 12.5 + Math.cos(a) * 4.6, 0, 0, PI / 2)); }
   pic(K.deco(new THREE.CylinderGeometry(2.0, 2.0, 1.8, 6), M.metalD, H + 1.2, 6.4, 12.5, 0, 0, PI / 2));
@@ -487,8 +489,8 @@ function vault(L, K, pal, R, M){
     const cx = (x0 + x1) / 2, hx = (x1 - x0) / 2, z = sz * (H - 1.4), face = sz < 0 ? 0 : PI;
     K.slab(cx, z, hx, 0.9, 0, 7.2);   // (the whole case is solid: you can't walk in among the helmets)
     K.deco(new THREE.BoxGeometry(hx * 2, 7.2, 0.5), M.stoneD, cx, 3.6, z + sz * 0.65);
-    for (const ex of [x0, x1]) K.deco(new THREE.BoxGeometry(0.4, 7.4, 1.9), M.stoneD, ex, 3.7, z);
-    K.deco(new THREE.BoxGeometry(hx * 2 + 0.4, 0.3, 2.0), M.stoneD, cx, 7.3, z);
+    const ends = [x0, x1].map(ex => K.deco(new THREE.BoxGeometry(0.4, 7.4, 1.9), M.stoneD, ex, 3.7, z));
+    mark('cases', { ends, top: K.deco(new THREE.BoxGeometry(hx * 2 + 0.4, 0.3, 2.0), M.stoneD, cx, 7.3, z), cx, hx, z, sz });
     for (let t = 0; t < 4; t++){
       const y = 0.9 + t * 1.6;
       K.deco(new THREE.BoxGeometry(hx * 2, 0.14, 1.7), M.brass, cx, y - 0.07, z);
@@ -499,8 +501,8 @@ function vault(L, K, pal, R, M){
   }
   for (const m of helms){ m.castShadow = false; g.add(m); }
   // the BOUNTY ARCHIVE: a round dais, a projector, a quarry turning in amber over it with the puck's rings
-  roundStep(K, 0, 0, 5.5, 0.35, M.stoneD, 12);
-  K.column(0, 0, 1.9, 1.15, M.metalD, { wallKick: false, seg: 12, taper: 0.9 });
+  mark('daises', [0, 0, 5.5, 0.35, 12]); roundStep(K, 0, 0, 5.5, 0.35, M.stoneD, 12);
+  shared.anchors.table = K.column(0, 0, 1.9, 1.15, M.metalD, { wallKick: false, seg: 12, taper: 0.9 });
   K.deco(new THREE.CylinderGeometry(2.1, 2.1, 0.14, 12), M.beskar, 0, 1.2, 0);
   const q = new THREE.Group(); q.position.set(0, 2.0, 0); g.add(q);
   { const hm = holoM(AMBER, 0.2);
@@ -512,16 +514,16 @@ function vault(L, K, pal, R, M){
     const beam = live(new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.6, 2.4, 12, 1, true), holoM(AMBER, 0.035))); beam.position.y = 1.0; q.add(beam); }
   spinner(q, 0.5);
   // the SIGNET and the MISSION RECORDS: a lit pedestal each before the west wall, the clan's mark huge over them
-  K.column(-22, -6, 0.8, 1.2, M.stoneD, { wallKick: false, seg: 8, taper: 0.85 });
+  mark('stands', K.column(-22, -6, 0.8, 1.2, M.stoneD, { wallKick: false, seg: 8, taper: 0.85 }));
   const sig = live(K.deco(new THREE.TorusGeometry(0.45, 0.09, 8, 24), glowM(0xffd27a), -22, 2.2, -6));
   anim(sig, (o, t, b) => { o.rotation.y = t * 0.8; o.position.y = b.y + Math.sin(t * 1.3) * 0.1; });
-  K.column(-22, 6, 0.8, 1.2, M.stoneD, { wallKick: false, seg: 8, taper: 0.85 });
+  mark('stands', K.column(-22, 6, 0.8, 1.2, M.stoneD, { wallKick: false, seg: 8, taper: 0.85 }));
   for (let k = 0; k < 5; k++){ const p = live(K.deco(new THREE.CylinderGeometry(0.22, 0.22, 0.08, 12), glowM(k % 2 ? 0xffb35a : 0x7ad8ff), -22, 1.5 + k * 0.18, 6)); anim(p, (o, t, b) => { o.rotation.y = t * (0.4 + k * 0.2); o.position.y = b.y + Math.sin(t * 1.2 + k) * 0.03; }); }
   clanBanner(K, M, -H - 1.6, 8.5, 0, PI / 2, 6, 10);
   // BESKAR: stacked ingots and strongboxes, low cover about the floor
   for (const [x, z] of [[9, -12], [9, 12], [-10, -14], [-10, 14], [18, 0]]){
-    K.box(x, z, 1.1, 0.7, 0.7, M.metalD, { climbable: true });
-    for (let k = 0; k < 4; k++) K.deco(new THREE.BoxGeometry(0.8, 0.22, 0.4), M.beskar, x + (k % 2 - 0.5) * 0.9, 0.82 + Math.floor(k / 2) * 0.22, z + (R() - 0.5) * 0.5);
+    mark('chests', K.box(x, z, 1.1, 0.7, 0.7, M.metalD, { climbable: true }));
+    for (let k = 0; k < 4; k++) mark('ingots', K.deco(new THREE.BoxGeometry(0.8, 0.22, 0.4), M.beskar, x + (k % 2 - 0.5) * 0.9, 0.82 + Math.floor(k / 2) * 0.22, z + (R() - 0.5) * 0.5));
   }
 }
 
@@ -531,8 +533,8 @@ function hangar(L, K, pal, R, M){
   // open to the sky: the roof is only a rim round a great opening, the ruins of the city at its edge
   const { Wh } = room(K, M, R, 'hangar', { wallH: 16, bay: 10, doorW: 10, doorH: 12, banners: false, hole: [0, 4, 30, 30] });
   for (const [x, z, w, d] of [[-24, -20, 8, 5], [22, 28, 10, 6], [28, -8, 5, 12], [-28, 18, 6, 9]]){   // broken masonry on the rim
-    pic(K.deco(new THREE.BoxGeometry(w, 6 + R() * 6, d), M.rockL, x * 1.3, Wh + 4, z * 1.3, 0, R() * 0.4, 0));
-    pic(K.deco(new THREE.BoxGeometry(w * 0.6, 3 + R() * 4, d * 0.5), M.stone, x * 1.3 + 2, Wh + 10, z * 1.3, 0, R() * 0.6, 0));
+    const low = pic(K.deco(new THREE.BoxGeometry(w, 6 + R() * 6, d), M.rockL, x * 1.3, Wh + 4, z * 1.3, 0, R() * 0.4, 0));
+    mark('ruins', [low, pic(K.deco(new THREE.BoxGeometry(w * 0.6, 3 + R() * 4, d * 0.5), M.stone, x * 1.3 + 2, Wh + 10, z * 1.3, 0, R() * 0.6, 0))]);
   }
   // the ROOF DOORS: two great beskar plates rolled back over the rim, and a crane's boom reaching out over the pad
   for (const sx of [-1, 1]) pic(K.deco(new THREE.BoxGeometry(26, 1.2, 64), M.metal, sx * 44, Wh + 2.6, 4, 0, 0, sx * 0.08));
@@ -555,15 +557,12 @@ function hangar(L, K, pal, R, M){
   huntersShip(PX, PZ + 1, 0.6, pal);
   // fuel and cargo: tanks, crates stacked to climb, a cart of tools
   for (const [x, z] of [[-24, 20], [-18, 26]]){
-    K.column(x, z, 1.6, 4.4, M.metal, { seg: 12, taper: 1 });
-    K.deco(new THREE.CylinderGeometry(1.65, 1.65, 0.3, 12), std(0xd9a43a, 0.6, 0.4), x, 3.4, z);
-    K.deco(new THREE.SphereGeometry(1.6, 12, 6, 0, PI * 2, 0, PI / 2), M.metal, x, 4.4, z);
+    mark('tanks', [K.column(x, z, 1.6, 4.4, M.metal, { seg: 12, taper: 1 }), K.deco(new THREE.CylinderGeometry(1.65, 1.65, 0.3, 12), std(0xd9a43a, 0.6, 0.4), x, 3.4, z), K.deco(new THREE.SphereGeometry(1.6, 12, 6, 0, PI * 2, 0, PI / 2), M.metal, x, 4.4, z)]);
   }
   for (const [x, z, h] of [[22, -14, 1.0], [24.5, -14, 2.0], [22, -11.5, 1.0], [20, 14, 1.0], [-14, -24, 1.0]]){
-    K.box(x, z, 1.15, 1.15, h, M.wood, { climbable: h <= 1.0 });
-    K.deco(new THREE.BoxGeometry(2.35, 0.1, 2.35), std(0xd9a43a, 0.6, 0.4), x, h * 0.6, z);
+    mark('crates', [K.box(x, z, 1.15, 1.15, h, M.wood, { climbable: h <= 1.0 }), K.deco(new THREE.BoxGeometry(2.35, 0.1, 2.35), std(0xd9a43a, 0.6, 0.4), x, h * 0.6, z)]);
   }
-  K.gantry(24, 20, { a: M.metalD, b: M.metal, strut: std(0xd9a43a, 0.6, 0.4), beacon: AMBER }, [1, 1]);
+  { const n = shared.arenaGroup.children.length; K.gantry(24, 20, { a: M.metalD, b: M.metal, strut: std(0xd9a43a, 0.6, 0.4), beacon: AMBER }, [1, 1]); shared.anchors.tower = shared.arenaGroup.children.slice(n); }
   // a fuel line and a power cable snaking to the pad
   for (const [x0, z0, x1, z1] of [[-22, 18, -10, 10], [24, -12, 14, -6]]){
     const len = Math.hypot(x1 - x0, z1 - z0);
@@ -582,7 +581,7 @@ function hangar(L, K, pal, R, M){
     } }
   // work lamps on tall posts round the pad
   for (const [x, z] of [[-14, -6], [14, -6], [-14, 18], [14, 18]]){
-    K.column(x, z, 0.2, 5.5, M.metalD, { wallKick: false, seg: 6 });
+    mark('lamps', K.column(x, z, 0.2, 5.5, M.metalD, { wallKick: false, seg: 6 }));
     K.deco(new THREE.BoxGeometry(0.9, 0.4, 0.5), std(0xffd8a0, 0.6, 0, 0.9), x, 5.6, z);
     live(K.deco(new THREE.CircleGeometry(3.4, 20), holoM(0xffd8a0, 0.06), x, 0.03, z, -PI / 2));
   }

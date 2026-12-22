@@ -219,3 +219,27 @@ export function sunburst(r, n = 16){
   for (let k = 0; k < n; k++){ const l = k % 2 ? 0.36 : 0.52; rays.push(new THREE.ConeGeometry(r * 0.06, r * l, 3, 1, true).translate(0, r * (0.46 + l / 2), 0).rotateZ(k / n * PI * 2)); }
   return { rays: mergeGeometries(rays), disc: new THREE.CylinderGeometry(r * 0.36, r * 0.36, 0.05, 20).rotateX(PI / 2), gem: new THREE.CylinderGeometry(r * 0.13, r * 0.13, 0.12, 4).rotateX(PI / 2) };
 }
+/* a clan HELM s tall, its rim on y = 0, facing +z: { shell, slit, crest } (a domed crown, one narrow slit, a fin down the middle) */
+export function clanHelm(s = 1){
+  const f = g => g.scale(s, s, s);
+  return { shell: f(new THREE.LatheGeometry([[0.36, 0], [0.4, 0.1], [0.4, 0.5], [0.37, 0.7], [0.24, 0.9], [0.01, 0.97]].map(p => new THREE.Vector2(...p)), 12)),
+    slit: f(new THREE.CylinderGeometry(0.41, 0.41, 0.09, 8, 1, true, -0.85, 1.7).translate(0, 0.46, 0)), crest: f(new THREE.BoxGeometry(0.06, 0.2, 0.62).translate(0, 0.92, -0.04)) };
+}
+/* an ARMOURED WARRIOR, about 8 tall at s = 1, facing +z, a spear planted at their right hand: { stone, plate, gold, dark, cape } */
+export function clanStatue(s = 1){
+  const all = l => mergeGeometries(l.map(g => { const q = g.index ? g.toNonIndexed() : g; for (const k of Object.keys(q.attributes)) if (k !== 'position' && k !== 'normal') q.deleteAttribute(k); return q; })).scale(s, s, s);
+  const limb = (a, b, r0, r1) => { const A = new THREE.Vector3(...a), d = new THREE.Vector3(...b).sub(A), l = d.length(); return new THREE.CylinderGeometry(r1, r0, l, 7).translate(0, l / 2, 0).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())).translate(...a); };
+  const lathe = (p, n = 9) => new THREE.LatheGeometry(p.map(q => new THREE.Vector2(...q)), n), helm = clanHelm(1.7), up = g => g.translate(0, 6.55, 0.05);
+  const stone = [lathe([[0.62, 3.1], [0.78, 3.6], [0.95, 5.2], [0.9, 6.1], [0.34, 6.5], [0.32, 6.8]]).scale(1.05, 1, 0.72)], plate = [up(helm.shell)], gold = [up(helm.crest)], dark = [up(helm.slit)];
+  for (const x of [-1, 1]){
+    stone.push(limb([x * 0.62, 0.9, 0], [x * 0.42, 3.4, 0], 0.4, 0.5));
+    plate.push(lathe([[0.5, 0], [0.52, 0.3], [0.36, 0.7], [0.5, 1.55], [0.4, 1.7]], 8).scale(1, 1, 1.25).translate(x * 0.64, 0, 0.08), new THREE.SphereGeometry(0.42, 7, 5).scale(1, 1, 0.6).translate(x * 0.55, 1.95, 0.32),
+      new THREE.SphereGeometry(0.72, 9, 5, 0, PI * 2, 0, PI * 0.55).scale(1, 0.85, 1).rotateZ(-x * 0.5).translate(x * 1.12, 5.75, 0), new THREE.BoxGeometry(0.62, 1.25, 0.12).rotateX(-0.12).translate(x * 0.42, 2.85, 0.62));
+    gold.push(new THREE.TorusGeometry(0.62, 0.06, 3, 12).scale(1, 1, 1).rotateX(PI / 2).rotateZ(-x * 0.5).translate(x * 1.16, 5.66, 0));
+  }
+  stone.push(limb([1.2, 5.6, 0], [1.5, 4.35, 0.35], 0.32, 0.28), limb([1.5, 4.35, 0.35], [1.62, 4.75, 1.1], 0.3, 0.24), limb([-1.2, 5.6, 0], [-1.45, 4.3, 0.1], 0.32, 0.28), limb([-1.45, 4.3, 0.1], [-0.95, 3.6, 0.72], 0.3, 0.24));
+  plate.push(lathe([[0.86, 4.35], [0.98, 4.75], [1.16, 5.4], [1.08, 5.95], [0.5, 6.35]], 10).scale(1, 1, 0.82), lathe([[0.86, 3.75], [0.9, 4.05], [0.84, 4.3]], 10).scale(1, 1, 0.8), new THREE.ConeGeometry(0.26, 1.3, 4).translate(1.62, 9.6, 1.15));
+  gold.push(lathe([[0.86, 3.3], [0.9, 3.42], [0.86, 3.66]], 10).scale(1.02, 1, 0.8), new THREE.CylinderGeometry(0.24, 0.24, 0.1, 4).rotateX(PI / 2).translate(0, 5.3, 0.95), new THREE.CylinderGeometry(0.17, 0.17, 0.3, 6).translate(1.62, 8.85, 1.15));
+  dark.push(new THREE.CylinderGeometry(0.09, 0.09, 8.9, 6).translate(1.62, 4.45, 1.15));
+  return { stone: all(stone), plate: all(plate), gold: all(gold), dark: all(dark), cape: all([pleated([[1.5, 0.15, 0.2], [1.3, 2.2, 0.2], [1.12, 4.6, 0.12], [0.98, 6.1, 0]], 9, 18).scale(1, 1, 0.55).translate(0, 0, -0.42)]) };
+}

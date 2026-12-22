@@ -17,6 +17,7 @@ import { HUBS, SIDE_OUT, wingByLayout } from '../../data/hub.js';
 import { PI, std, glowM, holoM, waterM, live, anim, spinner, roundStep, hubStations, hubDoorSigns } from './hub-kit.js';
 import { templeFolk } from './tython-folk.js';
 import { put, turned, radiusAt, seamRing, profile, plan, engine, leg, navLight } from './ship-kit.js';
+import { dressShuttle } from './parked-ships-look.js';
 import { growWing } from './growth-kit.js';
 import { buildGrowth } from '../../game/hub-growth.js';
 
@@ -306,6 +307,7 @@ function shuttle(K, pal, x, z, y0 = 0){
   }
   live(put(g, new THREE.PlaneGeometry(2.3, 2.1), glowM(0xfff0d0, 0.92), 0, gy + 1.15, rz0 + 0.04));   // the lit hold
   put(g, new THREE.BoxGeometry(2.7, 0.18, 0.2), metal, 0, gy + 2.25, rz0 + 0.06);
+  dressShuttle(g, { gold, stripe, hullD, panel, dark, lit: glowM(0xffe0a0, 0.95) }, { cy, gy, radius: z => radiusAt(prof, z) });
   // COLLISION: the hull solid from the floor up (you walk round it, not under), the nose, the wings overhead slabs, the
   // engines' columns, and two low hidden steps up the ramp
   K.slab(x, z - 0.2, 2.6, 6.0, 0, gy + 3.4);

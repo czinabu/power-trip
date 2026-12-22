@@ -34,7 +34,7 @@ const LOOK = {
 const pic = (m) => { m.castShadow = false; m.receiveShadow = false; m.userData.passThrough = true; return m; };   // overhead / past the edge
 
 export function buildHeroShip(L){
-  shared.hubAnim = [];
+  shared.hubAnim = []; shared.anchors = { kind: null };
   const C = LOOK[L.layout] || LOOK.shJedi, found = wingByLayout(L.layout);
   const hubId = found ? found.hub : C.hub, Hb = HUBS[hubId], W = Hb.wings[SHIP_WING];
   const K = arenaKit(), R = seeded(L.layout.length * 53 + 7), H = shared.arenaHalf, low = qualityLevel() === 'low';
@@ -44,14 +44,19 @@ export function buildHeroShip(L){
     glow: glowM(C.glow), holo: holoM(C.holo, 0.4), screen: glowM(C.holo, 0.85),
   };
   const o = { K, M, C, H, R, low };
-  shell(o);
-  cockpit(o);
-  galaxyTable(o);
-  ({ jedi: jediHold, trooper: trooperHold, mando: mandoHold })[C.kind](o);
-  ramp(o);
+  // each part of the ship is kept by name, its solid pieces apart from its dressing, for the redraw (hero-ship-look.js)
+  const at = shared.anchors, part = (k, f) => {
+    const n = shared.arenaGroup.children.length, solid = [], { box, column } = K;
+    K.box = (...a) => { const m = box(...a); solid.push(m); return m; }; K.column = (...a) => { const m = column(...a); solid.push(m); return m; };
+    f(o); Object.assign(K, { box, column }); at[k] = { solid, rest: shared.arenaGroup.children.slice(n).filter(m => !solid.includes(m)) };
+  };
+  part('shell', shell); part('cockpit', cockpit); part('table', galaxyTable);
+  part('hold', { jedi: jediHold, trooper: trooperHold, mando: mandoHold }[C.kind]);
+  part('ramp', ramp);
+  Object.assign(at, { kind: C.kind, low });
   outside(o, shipAt(hubId));   // (the world the ship last jumped to)
   // every station's rings and sign, the console by the ramp a small lit post, the sign over the ramp
-  hubStations(W, K, { ring: C.holo, tall: [], beacon: (x, z) => console_(o, x, z), sign: { ink: '#eaf6ff', edge: css(C.holo, 0.85) } });
+  hubStations(W, K, { ring: C.holo, stone: { stone: C.hullD, trim: C.trim, glow: C.holo }, tall: [], beacon: (x, z) => part('post', () => console_(o, x, z)), sign: { ink: '#eaf6ff', edge: css(C.holo, 0.85) } });
   hubDoorSigns(W, Hb.wings, K, { signY: 4.6, runner: C.holo, sign: { ink: '#eaf6ff', edge: css(C.holo, 0.85) } });
 }
 const css = (c, a) => { const k = new THREE.Color(c); return 'rgba(' + Math.round(k.r * 255) + ',' + Math.round(k.g * 255) + ',' + Math.round(k.b * 255) + ',' + a + ')'; };
@@ -333,7 +338,7 @@ function outside({ C }, world){
   c.globalAlpha = 1;
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
   const planet = new THREE.Mesh(new THREE.SphereGeometry(10, 40, 24), new THREE.MeshBasicMaterial({ map: tex, fog: false }));
-  planet.position.set(-9, 4, -36);   // (inside the sky dome: arena × 1.7) planet.rotation.z = 0.35;
+  planet.position.set(-9, 4, -36); planet.rotation.z = 0.35;   // (inside the sky dome: arena × 1.7)
   planet.userData.noBake = true; planet.userData.passThrough = true; planet.castShadow = false; planet.receiveShadow = false;
   g.add(planet);
   // its night side: a dark sphere offset toward us, so the world reads lit from one side

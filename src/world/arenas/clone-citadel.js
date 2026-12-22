@@ -16,6 +16,7 @@ import { buildEnemyMesh } from '../../enemies/mesh.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { toon } from '../ink.js';
 import { put, profile, plan, engine, navLight } from './ship-kit.js';
+import { dressGunship } from './parked-ships-look.js';
 import { growWing } from './growth-kit.js';
 import { buildGrowth } from '../../game/hub-growth.js';
 
@@ -412,6 +413,7 @@ function gunship(K, M, pal, x, z, yaw, o = {}){
   }
   live(navLight(g, 0xff3a2a, 0, 4.95, 1.8, 0.1));
   for (const az of [-0.6, 3.0]) put(g, new THREE.CylinderGeometry(0.025, 0.025, 1.1, 4), dark, 0.5, 5.3, az, 0.25);
+  dressGunship(g, { hullD, mark, dark, chrome, seam, lit: glowM(0xd8f0ff, 0.8) });
   if (o.y || o.live) return g;
   // collision: the bay and nose to the roof, the wings overhead, the boom over the ramp (the boxes turned with the ship,
   // a quarter turn at a time)

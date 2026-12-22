@@ -78,8 +78,9 @@ export function hubStations(W, K, o = {}){
    face, which looks along z toward `dir` (the side you come in from) */
 export function callStone(K, x, z, dir = 1, c = {}){
   const bz = z - 0.9 * dir, fz = bz + 0.37 * dir;
-  K.box(x, bz, 1.5, 0.35, 2.1, std(c.stone ?? 0xa89f8c));
-  K.deco(new THREE.BoxGeometry(3.3, 0.18, 0.9), std(c.trim ?? 0xd8b860, 0.45, 0.55), x, 2.18, bz);
+  const slab = K.box(x, bz, 1.5, 0.35, 2.1, std(c.stone ?? 0xa89f8c));
+  const cap = K.deco(new THREE.BoxGeometry(3.3, 0.18, 0.9), std(c.trim ?? 0xd8b860, 0.45, 0.55), x, 2.18, bz);
+  if (shared.anchors) shared.anchors.callStone = { slab, cap, dir };   // (a look may recut it: world/arenas/hero-ship-look.js)
   for (let i = 0; i < 6; i++){
     const lit = glowM(c.glow ?? 0x5ad2ff, 0.85);   // (one each: they pulse out of step)
     const px = x - 1.0 + (i % 3) * 1.0, py = 0.75 + Math.floor(i / 3) * 0.7;

@@ -243,3 +243,48 @@ export function clanStatue(s = 1){
   dark.push(new THREE.CylinderGeometry(0.09, 0.09, 8.9, 6).translate(1.62, 4.45, 1.15));
   return { stone: all(stone), plate: all(plate), gold: all(gold), dark: all(dark), cape: all([pleated([[1.5, 0.15, 0.2], [1.3, 2.2, 0.2], [1.12, 4.6, 0.12], [0.98, 6.1, 0]], 9, 18).scale(1, 1, 0.55).translate(0, 0, -0.42)]) };
 }
+/* an OPENING standing on y = 0, its top corners rounded to r, traced from x0 to x1 into a wall's outline */
+export function notch(s, x0, x1, h, r){ s.lineTo(x0, 0); s.lineTo(x0, h - r); s.absarc(x0 + r, h - r, r, PI, PI / 2, true); s.lineTo(x1 - r, h); s.absarc(x1 - r, h - r, r, PI / 2, 0, true); s.lineTo(x1, 0); }
+/* the raised band round such an opening, w wide and h high, facing +z */
+export function notchFrame(w, h, r, band, depth, seg = 6){
+  const s = new THREE.Shape(), R = r + band, W = w / 2 + band, H = h + band;
+  s.moveTo(-W, 0); s.lineTo(-W, H - R); s.absarc(-W + R, H - R, R, PI, PI / 2, true); s.lineTo(W - R, H); s.absarc(W - R, H - R, R, PI / 2, 0, true); s.lineTo(W, 0);
+  s.lineTo(w / 2, 0); s.lineTo(w / 2, h - r); s.absarc(w / 2 - r, h - r, r, 0, PI / 2, false); s.lineTo(-w / 2 + r, h); s.absarc(-w / 2 + r, h - r, r, PI / 2, PI, false); s.lineTo(-w / 2, 0); s.closePath();
+  return new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: false, curveSegments: seg });
+}
+/* a ROUNDED RECTANGLE round its own middle: the outline (a Shape or a hole's Path), a flat plate, a raised frame */
+export function roundRect(w, h, r, S = THREE.Shape, x = 0, y = 0){
+  const s = new S(), a = w / 2, b = h / 2; r = Math.min(r, a, b);
+  s.moveTo(x - a + r, y - b); s.lineTo(x + a - r, y - b); s.absarc(x + a - r, y - b + r, r, -PI / 2, 0, false); s.lineTo(x + a, y + b - r); s.absarc(x + a - r, y + b - r, r, 0, PI / 2, false);
+  s.lineTo(x - a + r, y + b); s.absarc(x - a + r, y + b - r, r, PI / 2, PI, false); s.lineTo(x - a, y - b + r); s.absarc(x - a + r, y - b + r, r, PI, PI * 1.5, false); return s;
+}
+export const pill = (w, h, r = Math.min(w, h) / 2, seg = 5) => new THREE.ShapeGeometry(roundRect(w, h, r), seg);
+export const plate = (w, h, r, depth, seg = 4) => new THREE.ExtrudeGeometry(roundRect(w, h, r), { depth, bevelEnabled: false, curveSegments: seg });
+export function rectFrame(w, h, r, band, depth, seg = 5){ const s = roundRect(w + band * 2, h + band * 2, r + band); s.holes.push(roundRect(w, h, r, THREE.Path)); return new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: false, curveSegments: seg }); }
+
+/* a CLONE TROOPER on parade, life size, his boots on y = 0, facing +z: { white, under, cloth, gun, visor }, each part one mesh.
+   rest: his rifle grounded; officer: a cloth kama and a pauldron; legs: false leaves them off, and trooperLeg() is one alone,
+   hung from the hip (a squad on the march swings them) */
+const joined = l => mergeGeometries(l.map(g => { const q = g.index ? g.toNonIndexed() : g; for (const k of Object.keys(q.attributes)) if (k !== 'position' && k !== 'normal') q.deleteAttribute(k); return q; }));
+const strut = (a, b, r0, r1, n = 6) => { const A = new THREE.Vector3(...a), d = new THREE.Vector3(...b).sub(A), l = d.length(); return new THREE.CylinderGeometry(r1, r0, l, n).translate(0, l / 2, 0).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())).translate(...a); };
+const legParts = x => ({ white: [strut([x, 0.94, 0], [x * 1.05, 0.62, 0.02], 0.11, 0.085), strut([x * 1.05, 0.54, 0.02], [x * 1.08, 0.13, -0.01], 0.075, 0.1), new THREE.SphereGeometry(0.075, 6, 4).translate(x * 1.05, 0.58, 0.05)],
+  under: [strut([x, 1.0, 0], [x * 1.08, 0.12, 0], 0.075, 0.065, 5), roundBlock(0.075, 0.13, 0.15, { r: 0.05, batter: 0.01, lip: 0.04, seg: 1 }).translate(x * 1.08, 0.065, 0.04)] });
+export function trooperLeg(){ const l = legParts(0.0001); return { white: joined(l.white).translate(0, -0.99, 0), under: joined(l.under).translate(0, -0.99, 0) }; }
+export function cloneTrooper({ rest = false, officer = false, legs = true } = {}){
+  const L = (p, n = 9) => new THREE.LatheGeometry(p.map(q => new THREE.Vector2(...q)), n);
+  const white = [L([[0.17, 1.08], [0.18, 1.2], [0.23, 1.26], [0.265, 1.42], [0.24, 1.55], [0.1, 1.61]]).scale(1, 1, 0.72), roundBlock(0.16, 0.3, 0.07, { r: 0.04, batter: 0.01, lip: 0.03, seg: 1 }).translate(0, 1.42, -0.23),
+    L([[0.125, 1.63], [0.16, 1.68], [0.158, 1.82], [0.14, 1.91], [0.08, 1.975], [0.001, 1.99]], 11).scale(1, 1, 1.08)];
+  const under = [L([[0.17, 0.96], [0.19, 1.0], [0.17, 1.1]]).scale(1, 1, 0.78), new THREE.CylinderGeometry(0.09, 0.09, 0.12, 7).translate(0, 1.6, 0)];
+  const cloth = [new THREE.BoxGeometry(0.035, 0.05, 0.3).translate(0, 1.985, -0.01), new THREE.BoxGeometry(0.3, 0.05, 0.02).translate(0, 1.47, 0.186)];
+  const visor = [new THREE.CylinderGeometry(0.168, 0.168, 0.055, 8, 1, true, -0.85, 1.7).translate(0, 1.795, 0.006), new THREE.BoxGeometry(0.045, 0.12, 0.03).translate(0, 1.73, 0.166)], gun = [];
+  for (const s of [-1, 1]){
+    cloth.push(new THREE.SphereGeometry(0.115, 7, 4, 0, PI * 2, 0, PI * 0.55).rotateZ(-s * 0.55).translate(s * 0.29, 1.5, 0));
+    const hand = rest ? [s * 0.34, 0.98, 0.06] : [s * 0.09, s < 0 ? 1.14 : 1.24, 0.29], elbow = [s * 0.33, 1.23, rest ? 0 : 0.03];
+    white.push(strut([s * 0.3, 1.47, 0], elbow, 0.075, 0.062), strut(elbow, hand, 0.068, 0.055)); under.push(new THREE.SphereGeometry(0.055, 5, 4).translate(...hand));
+    if (legs){ const l = legParts(s * 0.115); white.push(...l.white); under.push(...l.under); }
+  }
+  const rifle = [new THREE.BoxGeometry(0.05, 0.09, 0.42).translate(0, 0, 0), new THREE.CylinderGeometry(0.018, 0.018, 0.36, 5).rotateX(PI / 2).translate(0, 0.015, 0.36), new THREE.BoxGeometry(0.04, 0.12, 0.16).translate(0, -0.03, -0.27), new THREE.BoxGeometry(0.035, 0.04, 0.16).translate(0, 0.075, 0.02)];
+  for (const g of rifle) gun.push(rest ? g.rotateX(-PI / 2).translate(0.4, 0.5, 0.1) : g.rotateX(0.25).rotateY(-1.05).translate(-0.02, 1.2, 0.31));
+  if (officer){ cloth.push(new THREE.CylinderGeometry(0.2, 0.3, 0.42, 10, 1, true, 0.7, PI * 2 - 1.4).translate(0, 0.82, 0), new THREE.SphereGeometry(0.19, 8, 5, 0, PI * 2, 0, PI * 0.5).scale(1.1, 0.7, 1).translate(0.24, 1.48, 0)); }
+  return { white: joined(white), under: joined(under), cloth: joined(cloth), gun: joined(gun), visor: joined(visor) };
+}

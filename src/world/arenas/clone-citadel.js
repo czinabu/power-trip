@@ -22,10 +22,12 @@ import { buildGrowth } from '../../game/hub-growth.js';
 // how far the citadel has grown (game/hub-growth.js, the host's in a party), while a wing is built: who is back at their post
 let ST = null;
 const has = (id) => !ST || ST.restored.has(id);
+// a piece redrawn once the wing stands (clone-citadel-look.js)
+const mark = (k, v) => { (shared.anchors[k] ||= []).push(v); return v; };
 
 /* the dispatcher: world/arena.js hands every km* layout here */
 export function buildCloneCitadel(L){
-  shared.hubAnim = [];
+  shared.hubAnim = []; shared.anchors = {};
   const wings = HUBS.kamino.wings, found = wingByLayout(L.layout), wing = found && found.hub === 'kamino' ? found.id : 'deck';
   const pal = { ...PAL, ...(L.pal || {}) }, K = arenaKit(), R = seeded(wing.length * 37 + 11), W = wings[wing];
   const M = mats(pal);
@@ -77,10 +79,12 @@ function rainGlass(tint){
 function shell(K, M, pal, o){
   const g = shared.arenaGroup, H = shared.arenaHalf, off = H + 2, len = off * 2 + 2, Wh = o.wallH, T = 1.6, bay = o.bay ?? 7;
   const dW = o.doorW ?? 10, dH = o.doorH ?? 12;
+  let wall = null;
   const put = (side, geo, mat, a, y, d) => {
     const [ox, oz] = SIDE_OUT[side];
     const m = K.deco(geo, mat, ox ? ox * d : a, y, oz ? oz * d : a);
     if (ox) m.rotation.y = PI / 2;
+    wall.parts.push(m);
     return pic(m);
   };
   // a run of wall from a0 to a1 along the side, y0 to y1 high, with gaps cut where `cuts` say
@@ -97,6 +101,7 @@ function shell(K, M, pal, o){
   for (const side of ['n', 's', 'e', 'w']){
     const door = (o.doors || []).includes(side), mouthTop = o.open && o.open[side];
     const [w0, w1] = (o.winBy && o.winBy[side]) || o.win || [Wh * 0.45, Wh * 0.8];
+    wall = mark('walls', { side, off, len, Wh, w0, w1, bay, dW, dH, door, mouthTop, rain: M.rain, parts: [], portal: [] });
     const doorCut = door ? [[-dW / 2, dW / 2]] : [];
     const winCuts = bays.slice(0, -1).map((a, i) => [a + 0.6, bays[i + 1] - 0.6]).filter(([c0, c1]) => c1 - c0 > 1.5);
     if (mouthTop){
@@ -128,7 +133,7 @@ function shell(K, M, pal, o){
       const h = mouthTop ? (Math.abs(a) < dW / 2 + 6 ? Wh : Wh - mouthTop) : Wh, y = mouthTop && Math.abs(a) >= dW / 2 + 6 ? mouthTop + h / 2 : h / 2;
       const p = put(side, new THREE.CylinderGeometry(0.55, 0.55, h, 12), M.white, a, y, off - 0.1); p.rotation.y = 0;
     }
-    if (door) portal(K, M, side, off, dW, dH);
+    if (door) wall.portal = portal(K, M, side, off, dW, dH);
   }
   // the DOME: a low ribbed cap over the whole room, a ring of light round its crown
   const R0 = off * Math.SQRT2 + 1, rise = o.rise ?? 12, sy = rise / R0;
@@ -146,6 +151,7 @@ function shell(K, M, pal, o){
     add(new THREE.Mesh(new THREE.TorusGeometry(r, 0.22, 5, 64), M.glow)).rotation.x = PI / 2;
     cap.children[cap.children.length - 1].position.y = y;
   }
+  mark('dome', { cap, parts: [...cap.children], R0, rise, Wh });
   const crown = add(new THREE.Mesh(new THREE.CircleGeometry(R0 * 0.2, 40), glowM(pal.glow, 0.9)));
   crown.rotation.x = PI / 2; crown.position.y = R0 - 0.6;
   // the SEA far below the windows, and the stilts of the city standing out of it
@@ -155,8 +161,8 @@ function shell(K, M, pal, o){
 }
 /* a DOOR: a rounded white portal, light running round its frame, a lit corridor beyond */
 function portal(K, M, side, off, dW, dH){
-  const [ox, oz] = SIDE_OUT[side], ry = ox ? PI / 2 : 0;
-  const at = (a, y, d, geo, mat) => { const m = K.deco(geo, mat, ox ? ox * d : a, y, oz ? oz * d : a); m.rotation.y = ry; return pic(m); };
+  const [ox, oz] = SIDE_OUT[side], ry = ox ? PI / 2 : 0, all = [];
+  const at = (a, y, d, geo, mat) => { const m = K.deco(geo, mat, ox ? ox * d : a, y, oz ? oz * d : a); m.rotation.y = ry; all.push(m); return pic(m); };
   for (const s of [-1, 1]){
     at(s * (dW / 2 + 0.6), dH / 2, off - 0.4, new THREE.BoxGeometry(1.2, dH, 2.4), M.white);
     at(s * (dW / 2 + 0.05), dH / 2, off - 1.65, new THREE.BoxGeometry(0.16, dH - 0.4, 0.1), M.glow);
@@ -168,6 +174,7 @@ function portal(K, M, side, off, dW, dH){
   for (const s of [-1, 1]) at(s * (dW / 2 + 0.3), dH / 2, off + deep / 2, new THREE.BoxGeometry(0.6, dH, deep), M.panel).rotation.y = ry + (ox ? 0 : 0);
   at(0, dH + 0.2, off + deep / 2, new THREE.BoxGeometry(dW + 1.2, 0.4, deep), M.panel);
   at(0, dH / 2, off + deep, new THREE.PlaneGeometry(dW, dH), new THREE.MeshBasicMaterial({ color: 0xa8c8dc })).rotation.y = ry + (ox > 0 || oz > 0 ? PI : 0);
+  return all;
 }
 /* past a hangar mouth: the deck running on out over the sea, a hazard edge, a rail, and rain sheeting down past it */
 function apron(K, M, pal, side, off, len){
@@ -195,7 +202,7 @@ function apron(K, M, pal, side, off, len){
 /* ---------------- the props every wing shares ---------------- */
 /* a TRANSIT BEACON: a slim white post with a blue ring of light turning over it (fast travel from any wing) */
 function beacon(K, M, x, z){
-  K.column(x, z, 0.4, 1.6, M.white, { wallKick: false, seg: 12, taper: 0.7 });
+  mark('beacons', K.column(x, z, 0.4, 1.6, M.white, { wallKick: false, seg: 12, taper: 0.7 }));
   K.deco(new THREE.CylinderGeometry(0.62, 0.62, 0.12, 16), M.metalD, x, 1.62, z);
   const ring = live(K.deco(new THREE.TorusGeometry(0.42, 0.05, 6, 32), M.screen, x, 2.3, z, PI / 2));
   anim(ring, (o, t, b) => { o.position.y = b.y + Math.sin(t * 1.4) * 0.1; o.rotation.x = PI / 2 + Math.sin(t * 0.9) * 0.4; o.rotation.z = t; });
@@ -244,6 +251,7 @@ function trooper(x, z, yaw, o = {}){
   add(0.21, 0.045, 0.03, FIG.visor, 0, 1.8, 0.145);
   add(0.05, 0.12, 0.03, FIG.visor, 0, 1.73, 0.15);
   if (!o.y) solids.push({ x, z, r: 0.45, h: 1.9 });
+  mark('clones', { g, rest: !!o.rest, officer: v === 4, cloth: o.cloth ?? PAL.blue });
   return g;
 }
 /* A SQUAD ON THE MARCH: `n` clones in a column of twos, walking a closed loop round and round, in step. The whole squad
@@ -271,6 +279,7 @@ function marchingSquad(n, path, len, o = {}){
   const mat = toon(0xffffff).clone(); mat.vertexColors = true;
   const bodies = new THREE.InstancedMesh(body, mat, n), legs = new THREE.InstancedMesh(leg, mat, n * 2);
   for (const m of [bodies, legs]){ live(m); m.castShadow = true; m.frustumCulled = false; shared.arenaGroup.add(m); }
+  mark('squads', { bodies, legs, cloth: C });
   const speed = o.speed ?? 1.5, gap = 1.5, M4 = new THREE.Matrix4(), L4 = new THREE.Matrix4(), R4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
   const one = new THREE.Vector3(1, 1, 1), at = new THREE.Vector3();
   anim(bodies, (obj, t) => {
@@ -420,9 +429,9 @@ function gunship(K, M, pal, x, z, yaw, o = {}){
 function deck(K, pal, M, R){
   shell(K, M, pal, { wallH: 30, rise: 14, doors: ['n', 'e', 'w', 's'], win: [16, 26], bay: 8, open: { e: 22, w: 22 }, doorW: 10, doorH: 12 });
   // the FACILITY MAP: a dais under the crown, a projector, and the citadel itself turning in blue light over it
-  roundStep(K, 0, 0, 12, 0.35, M.panel, 64);
+  roundStep(K, 0, 0, 12, 0.35, M.panel, 64); mark('daises', [0, 0, 12, 0.35]);
   live(K.deco(new THREE.RingGeometry(11.2, 11.6, 64), M.screen, 0, 0.37, 0, -PI / 2));
-  K.column(0, 0, 1.6, 1.4, M.metalD, { wallKick: false, seg: 16, taper: 0.8 });
+  shared.anchors.pedestals = [K.column(0, 0, 1.6, 1.4, M.metalD, { wallKick: false, seg: 16, taper: 0.8 })];
   live(K.deco(new THREE.CylinderGeometry(3.2, 1.2, 3.4, 24, 1, true), holoM(pal.holo, 0.06), 0, 3.1, 0));
   const map = new THREE.Group(); map.position.set(0, 5.2, 0); shared.arenaGroup.add(map);
   { const hm = M.holo, hw = holoM(0xbfeaff, 0.45);
@@ -471,16 +480,16 @@ function deck(K, pal, M, R){
   const crate = std(0x6a7480, 0.8, 0.2), crateD = std(0x4a545e, 0.8, 0.2);
   crate.userData.dressSet = 'cargo';   // (its boxes are dressed as crates and containers: world/dress.js)
   for (const [x, z, n] of [[-40, -40, 2], [40, -40, 3], [-40, 40, 3], [40, 40, 2], [-18, 40, 1], [18, 40, 2], [-20, -42, 1], [20, -42, 2]]){
-    for (let k = 0; k < n; k++){ const hx = 1.3 - k * 0.15; K.box(x + (k % 2) * 0.4, z, hx, hx, 1.3, k % 2 ? crateD : crate, { y: k * 1.3, climbable: k === 0 }); }
-    K.deco(new THREE.BoxGeometry(0.06, 0.4, 2.0), M.red, x + 1.32, 0.7, z).userData.passThrough = true;
+    for (let k = 0; k < n; k++){ const hx = 1.3 - k * 0.15; mark('crates', K.box(x + (k % 2) * 0.4, z, hx, hx, 1.3, k % 2 ? crateD : crate, { y: k * 1.3, climbable: k === 0 })); }
+    mark('tags', K.deco(new THREE.BoxGeometry(0.06, 0.4, 2.0), M.red, x + 1.32, 0.7, z)).userData.passThrough = true;
   }
   for (const [x, z] of [[-40, -14], [40, -12], [-40, 14], [40, 14]]){
-    K.box(x, z, 1.0, 1.6, 1.0, M.metalD, { climbable: true });
-    K.column(x, z - 0.6, 0.6, 1.9, M.red, { wallKick: false, seg: 10, taper: 1 });
+    mark('carts', [K.box(x, z, 1.0, 1.6, 1.0, M.metalD, { climbable: true }),
+      K.column(x, z - 0.6, 0.6, 1.9, M.red, { wallKick: false, seg: 10, taper: 1 })]);
   }
   // the CRANES: two gantry beams across the hangar under the dome, a lit hook hanging from each
   for (const z of [-24, 24]){
-    pic(K.deco(new THREE.BoxGeometry(100, 1.2, 1.6), M.metalD, 0, 27, z));
+    mark('cranes', pic(K.deco(new THREE.BoxGeometry(100, 1.2, 1.6), M.metalD, 0, 27, z)));
     const hx = z < 0 ? -10 : 12;
     pic(K.deco(new THREE.BoxGeometry(3, 1, 2.4), M.metalD, hx, 26, z));
     for (const s of [-1, 1]) pic(K.deco(new THREE.CylinderGeometry(0.06, 0.06, 6, 4), M.metal, hx + s * 1.2, 23, z));
@@ -488,24 +497,26 @@ function deck(K, pal, M, R){
     const gs = gunship(K, M, pal, hx, z, z < 0 ? 0.2 : PI - 0.3, { y: 15.2, tilt: z < 0 ? 0.04 : -0.05 });
     gs.traverse(m => { if (m.isMesh) m.userData.passThrough = true; });
   }
+  const from = shared.arenaGroup.children.length;
   // the GALLERY: a walkway along the north wall over the deck, officers looking down on the drill
   pic(K.deco(new THREE.BoxGeometry(60, 0.6, 3.2), M.panel, 0, 9.7, -48.4));
   pic(K.deco(new THREE.BoxGeometry(60, 0.1, 0.15), M.glow, 0, 9.4, -46.8));
   pic(K.deco(new THREE.BoxGeometry(60, 0.14, 0.14), M.trim, 0, 11.1, -46.9));
   for (let x = -29; x <= 29; x += 2) pic(K.deco(new THREE.BoxGeometry(0.08, 1.1, 0.08), M.trim, x, 10.55, -46.9));
   for (const x of [-28, -14, 14, 28]) pic(K.deco(new THREE.CylinderGeometry(0.4, 0.4, 9.4, 10), M.white, x, 4.7, -48));
+  shared.anchors.gallery = shared.arenaGroup.children.slice(from);
   for (const x of [-22, -8, 9, 21]) trooper(x, -48.2, 0, { y: 10, cloth: 0x7a6a3a, variant: 4 });
   // banners of the army hung from the cornice: the citadel's own mark, a white ring and bar on blue
-  for (const [x, z, ry] of [[-20, -49.4, 0], [20, -49.4, 0], [-20, 49.4, PI], [20, 49.4, PI]]) K.banner(x, 22, z, ry, 4, 12, pal.blue, 0xe8ecef, 0xe8ecef);
+  for (const [x, z, ry] of [[-20, -49.4, 0], [20, -49.4, 0], [-20, 49.4, PI], [20, 49.4, PI]]) mark('banners', { grp: K.banner(x, 22, z, ry, 4, 12, pal.blue, 0xe8ecef, 0xe8ecef), w: 4, h: 12 });
 }
 
 /* ---------------- THE WAR ROOM ---------------- */
 function warroom(K, pal, M, R){
   shell(K, M, pal, { wallH: 20, rise: 9, doors: ['s'], win: [9, 16], winBy: { n: [1.6, 18] }, bay: 7 });
   // the HOLOTABLE on its raised floor, a rail round the edge, and the war itself over it: a planet, the fleets, the fronts
-  roundStep(K, 0, 0, 12, 0.5, M.panel, 64);
+  roundStep(K, 0, 0, 12, 0.5, M.panel, 64); mark('daises', [0, 0, 12, 0.5]);
   live(K.deco(new THREE.RingGeometry(11.6, 12, 64), M.screen, 0, 0.52, 0, -PI / 2));
-  K.column(0, 0, 4.2, 1.1, M.metalD, { wallKick: false, seg: 40, taper: 1 });
+  mark('pedestals', K.column(0, 0, 4.2, 1.1, M.metalD, { wallKick: false, seg: 40, taper: 1 }));
   K.deco(new THREE.CylinderGeometry(4.35, 4.35, 0.14, 40), M.trim, 0, 1.15, 0);
   live(K.deco(new THREE.CircleGeometry(4.1, 40), holoM(pal.holo, 0.35), 0, 1.24, 0, -PI / 2));
   const war = new THREE.Group(); war.position.set(0, 4.0, 0); shared.arenaGroup.add(war);
@@ -527,13 +538,13 @@ function warroom(K, pal, M, R){
     const a = -PI / 2 + (i - 4.5) / 10 * PI * 1.7, r = 16.5, x = Math.cos(a) * r, z = Math.sin(a) * r;
     if (z > 12) continue;
     const yaw = Math.atan2(-x, -z);
-    const desk = K.box(x, z, 1.1, 0.5, 1.0, M.metalD); desk.rotation.y = yaw;
+    const desk = K.box(x, z, 1.1, 0.5, 1.0, M.metalD); desk.rotation.y = yaw; mark('desks', desk);
     const scr = pic(K.deco(new THREE.PlaneGeometry(1.8, 0.7), M.screen, x - Math.sin(yaw) * 0.1, 1.25, z - Math.cos(yaw) * 0.1, -0.6, yaw, 0));
     scr.userData.noBake = false;
   }
   if (has('hall')) for (const [x, z, yaw] of [[-16, 6, -PI / 2 + 0.6], [16, 6, PI / 2 - 0.6], [-8, -18, 0.3], [10, -17, -0.2]]) trooper(x, z, yaw + PI, { variant: 4, cloth: 0x7a6a3a });   // (the officers back: data/hub-growth.js)
   // the wall of glass onto the storm: a rail under it, the officers' walk
-  K.box(0, -31, 30, 0.3, 1.1, M.trim);
+  mark('rails', K.box(0, -31, 30, 0.3, 1.1, M.trim));
   // a holo-screen on each side wall: the front lines
   for (const s of [-1, 1]){
     live(K.deco(new THREE.PlaneGeometry(10, 5), holoM(pal.holo, 0.18), s * 32.6, 5, 0, 0, -s * PI / 2, 0));
@@ -548,11 +559,11 @@ function range(K, pal, M, R){
   const H = shared.arenaHalf;
   // the SHOOTING LANES: a firing line north of its station, booths, and lanes running away to the north wall with
   // droid targets popping up and down along them
-  K.box(-6, -21, 11, 0.5, 1.1, M.metalD);
+  mark('rails', K.box(-6, -21, 11, 0.5, 1.1, M.metalD));
   pic(K.deco(new THREE.BoxGeometry(22.4, 0.1, 1.2), M.trim, -6, 1.15, -21));
   for (let k = 0; k <= 5; k++){
     const x = -17 + k * 4.4;
-    K.box(x, -23, 0.12, 1.6, 2.2, M.panel);   // the booth dividers
+    mark('booths', K.box(x, -23, 0.12, 1.6, 2.2, M.panel));   // the booth dividers
     pic(K.deco(new THREE.BoxGeometry(0.16, 0.03, H - 25), std(0xc89a3a, 0.7), x, 0.03, -(21 + (H - 21) / 2)));
   }
   const tgt = std(0xb8bec4, 0.6, 0.3), eye = glowM(0xff6a3a);
@@ -573,10 +584,10 @@ function range(K, pal, M, R){
     live(K.deco(new THREE.PlaneGeometry(19 * Math.sqrt(1 - (k / 5) ** 2), 0.1), holoM(pal.holo, 0.6), 14, 0.04, k * 2, -PI / 2));
   }
   live(K.deco(new THREE.TorusGeometry(10, 0.2, 6, 64), M.screen, 14, 9, 0, PI / 2));
-  for (const a of [0.4, 2.0, 3.6, 5.2]) pic(K.deco(new THREE.BoxGeometry(0.3, 9, 0.3), M.metalD, 14 + Math.cos(a) * 10, 4.5, Math.sin(a) * 10));
+  for (const a of [0.4, 2.0, 3.6, 5.2]) mark('simPosts', pic(K.deco(new THREE.BoxGeometry(0.3, 9, 0.3), M.metalD, 14 + Math.cos(a) * 10, 4.5, Math.sin(a) * 10)));
   // the cover: low walls to crouch behind and full-height ones to lean out from, edged in light
   for (const [x, z, hx, hz, h] of [[9, -5, 1.6, 0.4, 1.2], [19, -4, 0.4, 1.6, 2.4], [12, 5, 0.4, 1.4, 2.4], [20, 5, 1.5, 0.4, 1.2], [15, -1, 0.9, 0.9, 1.2], [8, 2, 1.2, 0.35, 1.2], [16, -8, 1.4, 0.35, 2.4]]){
-    K.box(x, z, hx, hz, h, M.panel, { climbable: h < 2 });
+    mark('blocks', K.box(x, z, hx, hz, h, M.panel, { climbable: h < 2 }));
     live(K.deco(new THREE.BoxGeometry(hx * 2 + 0.05, 0.08, hz * 2 + 0.05), M.screen, x, h + 0.02, z));
     live(K.deco(new THREE.BoxGeometry(hx * 2 + 0.05, 0.06, hz * 2 + 0.05), M.screen, x, 0.06, z));
   }
@@ -588,9 +599,10 @@ function range(K, pal, M, R){
   }
   // the KILLHOUSE: a mock-up of rooms in the south of the range, its doorway facing the station, a red light over it
   const kh = std(0x9aa4ae, 0.7, 0.2);
-  K.box(-10, 22, 3, 0.3, 3.4, kh); K.box(-2, 22, 3, 0.3, 3.4, kh);   // the front wall, a doorway in its middle pic(K.deco(new THREE.BoxGeometry(2, 0.8, 0.6), kh, -6, 3.0, 22));
-  K.box(-13, 28, 0.3, 6, 3.4, kh); K.box(1, 28, 0.3, 6, 3.4, kh); K.box(-6, 34, 7, 0.3, 3.4, kh);
-  K.box(-8.5, 28, 0.3, 3, 3.4, kh); K.box(-2, 30, 3, 0.3, 3.4, kh);
+  const room = (...b) => mark('killhouse', K.box(...b, kh));
+  room(-10, 22, 3, 0.3, 3.4); room(-2, 22, 3, 0.3, 3.4);   // the front wall, a doorway in its middle pic(K.deco(new THREE.BoxGeometry(2, 0.8, 0.6), kh, -6, 3.0, 22));
+  room(-13, 28, 0.3, 6, 3.4); room(1, 28, 0.3, 6, 3.4); room(-6, 34, 7, 0.3, 3.4);
+  room(-8.5, 28, 0.3, 3, 3.4); room(-2, 30, 3, 0.3, 3.4);
   live(K.deco(new THREE.BoxGeometry(1.4, 0.3, 0.3), glowM(0xff3a2a), -6, 3.9, 21.7));
   K.sign('LIVE FIRE', -6, 4.6, 21.6, PI, { w: 3, ink: '#ff9a8a', edge: 'rgba(255,90,70,.85)' });
   // the lanes come alive: bolts flying downrange from the booths, a number over every lane, lamps hung over the line
@@ -607,7 +619,7 @@ function range(K, pal, M, R){
   }
   // the instructor's tower over the killhouse: a deck on legs, a rail round it, a lamp over it, someone up there watching
   for (const [lx, lz] of [[3, 24], [7, 24], [3, 28], [7, 28]]) K.column(lx, lz, 0.18, 5.2, M.metalD, { wallKick: false, seg: 6, taper: 1 });
-  K.box(5, 26, 2.4, 2.4, 0.3, M.panel, { y: 5.2 });
+  mark('decks', K.box(5, 26, 2.4, 2.4, 0.3, M.panel, { y: 5.2 }));
   pic(K.deco(new THREE.BoxGeometry(4.8, 0.1, 0.1), M.trim, 5, 6.5, 23.6)); pic(K.deco(new THREE.BoxGeometry(0.1, 0.1, 4.8), M.trim, 2.6, 6.5, 26));
   if (has('yard')) trooper(5, 25, PI + 0.6, { y: 5.5, cloth: 0x7a6a3a, variant: 4, rest: true });
   // the scoreboard over the sim: a holo-screen of the last runs, ranked
@@ -615,11 +627,11 @@ function range(K, pal, M, R){
   for (let k = 0; k < 5; k++) live(K.deco(new THREE.PlaneGeometry(5.6 - k * 0.7, 0.22), holoM(k ? pal.holo : 0xffd27a, 0.55), 14 - k * 0.35, 9.6 - k * 0.5, -11.55));
   K.sign('SIM RECORDS', 14, 10.6, -11.5, 0, { w: 3.2, ink: '#d8f0ff', edge: 'rgba(120,210,255,.85)' });
   // a cleaning bench by the west wall: rifles stripped down on it
-  K.box(-30, -14, 0.8, 2.6, 1.0, M.metalD);
+  mark('benches', K.box(-30, -14, 0.8, 2.6, 1.0, M.metalD));
   for (let k = 0; k < 4; k++) pic(K.deco(new THREE.BoxGeometry(0.16, 0.1, 1.0), k % 2 ? M.white : FIG.gun || M.metalD, -30 + (k % 2 ? 0.2 : -0.2), 1.06, -15.4 + k * 0.9));
   // racks of rifles along the east wall, ammunition by them
   for (const z of [-14, 14]) rack(K, M, 34, z, -PI / 2, 6);
-  for (const [x, z] of [[30, -26], [30, 26], [-30, -26], [-30, 26]]) K.box(x, z, 1.2, 0.8, 1.0, std(0x4a545e, 0.8, 0.2), { climbable: true });
+  for (const [x, z] of [[30, -26], [30, 26], [-30, -26], [-30, 26]]) mark('crates', K.box(x, z, 1.2, 0.8, 1.0, std(0x4a545e, 0.8, 0.2), { climbable: true }));
 }
 /* a RIFLE RACK: a frame against a wall, `n` rifles stood in it */
 function rack(K, M, x, z, ry, n){
@@ -633,6 +645,7 @@ function rack(K, M, x, z, ry, n){
     add(new THREE.BoxGeometry(0.08, 0.3, 0.22), M.white, px, 0.75, 0.1);
     add(new THREE.CylinderGeometry(0.035, 0.035, 0.5, 6), M.metalD, px, 1.9, 0.02);
   }
+  mark('racks', { g, n, frame: g.children.slice(0, 4) });
   const c = Math.cos(ry), s = Math.sin(ry), hx = n * 0.3 + 0.4, hz = 0.4;
   solids.push({ x, z, hx: Math.abs(c) > 0.5 ? hx : hz, hz: Math.abs(c) > 0.5 ? hz : hx, h: 2.0, box: true });
   return g;
@@ -645,13 +658,15 @@ function halls(K, pal, M, R){
   const glassG = [], fluidG = [];   // every pod's glass and fluid, merged into one mesh each at the end (see-through: no bake)
   const tubeAt = (list, r, h, x, y, z, open) => { const q = new THREE.CylinderGeometry(r, r, h, 10, 1, open); q.translate(x, y, z); list.push(q); };
   // a GROWTH POD: a glass tube of fluid on a white base, the shape of a body lit amber inside it
+  const pods = shared.anchors.pods = [], old = shared.anchors.podParts = [], bit = (m) => { old.push(pic(m)); };
   const pod = (x, z, y = 0, s = 1, solid = true) => {
-    pic(K.deco(new THREE.CylinderGeometry(0.75 * s, 0.85 * s, 0.5 * s, 10), cap, x, y + 0.25 * s, z));
-    pic(K.deco(new THREE.CapsuleGeometry(0.22 * s, 0.7 * s, 2, 6), amber, x, y + 1.6 * s, z));   // the body growing inside
+    pods.push([x, z, y, s]);
+    bit(K.deco(new THREE.CylinderGeometry(0.75 * s, 0.85 * s, 0.5 * s, 10), cap, x, y + 0.25 * s, z));
+    bit(K.deco(new THREE.CapsuleGeometry(0.22 * s, 0.7 * s, 2, 6), amber, x, y + 1.6 * s, z));   // the body growing inside
     tubeAt(fluidG, 0.66 * s, 2.3 * s, x, y + 1.7 * s, z, false);
     tubeAt(glassG, 0.74 * s, 2.5 * s, x, y + 1.7 * s, z, true);
-    pic(K.deco(new THREE.CylinderGeometry(0.62 * s, 0.78 * s, 0.4 * s, 10), cap, x, y + 3.1 * s, z));
-    pic(K.deco(new THREE.TorusGeometry(0.76 * s, 0.05 * s, 3, 12), M.glow, x, y + 0.55 * s, z, PI / 2));
+    bit(K.deco(new THREE.CylinderGeometry(0.62 * s, 0.78 * s, 0.4 * s, 10), cap, x, y + 3.1 * s, z));
+    bit(K.deco(new THREE.TorusGeometry(0.76 * s, 0.05 * s, 3, 12), M.glow, x, y + 0.55 * s, z, PI / 2));
     if (solid) solids.push({ x, z, r: 0.85, h: 3.3 });
   };
   // the floor's rows: either side of the reading floor, a gap down the middle of each row to walk through
@@ -663,18 +678,18 @@ function halls(K, pal, M, R){
   // and the ARMY waiting overhead: tiers of pods on racks climbing into the haze, row behind row
   for (const side of [-1, 1]) for (let t = 0; t < 3; t++){
     const y = 7 + t * 5, z = side * (12 + t * 6);
-    pic(K.deco(new THREE.BoxGeometry(66, 0.5, 2.4), M.metalD, -3, y - 0.25, z));
+    mark('tiers', { m: pic(K.deco(new THREE.BoxGeometry(66, 0.5, 2.4), M.metalD, -3, y - 0.25, z)), side });
     pic(K.deco(new THREE.BoxGeometry(66, 0.1, 0.12), M.glow, -3, y + 0.05, z - side * 1.2));
     for (let x = -32; x <= 26; x += 2.4) pod(x, z, y, 0.85, false);
   }
-  for (const s of [-1, 1]) for (let x = -30; x <= 26; x += 14) pic(K.deco(new THREE.BoxGeometry(0.6, 18, 0.6), M.metalD, x, 9, s * 24));   // the racks' posts
+  for (const s of [-1, 1]) for (let x = -30; x <= 26; x += 14) mark('rackPosts', pic(K.deco(new THREE.BoxGeometry(0.6, 18, 0.6), M.metalD, x, 9, s * 24)));   // the racks' posts
   for (const [list, mat, order] of [[fluidG, glowM(pal.podFluid, 0.42), 2], [glassG, glowM(0xd8f4ff, 0.14), 3]]){
-    const m = live(new THREE.Mesh(mergeGeometries(list, false), mat)); m.renderOrder = order; shared.arenaGroup.add(m);
+    const m = live(new THREE.Mesh(mergeGeometries(list, false), mat)); m.renderOrder = order; shared.arenaGroup.add(m); mark('tubes', m);
     for (const q of list) q.dispose();
   }
   // the GENOME TERMINAL: a round desk, and the strand of the army's genome turning over it
-  roundStep(K, 0, 0, 5.5, 0.35, M.panel, 40);
-  K.column(0, 0, 2.2, 1.15, M.metalD, { wallKick: false, seg: 24, taper: 1 });
+  roundStep(K, 0, 0, 5.5, 0.35, M.panel, 40); mark('daises', [0, 0, 5.5, 0.35]);
+  mark('pedestals', K.column(0, 0, 2.2, 1.15, M.metalD, { wallKick: false, seg: 24, taper: 1 }));
   K.deco(new THREE.CylinderGeometry(2.35, 2.35, 0.12, 24), M.trim, 0, 1.2, 0);
   const helix = new THREE.Group(); helix.position.set(0, 1.6, 0); shared.arenaGroup.add(helix);
   for (let i = 0; i < 26; i++){
@@ -687,7 +702,7 @@ function halls(K, pal, M, R){
   spinner(helix, 0.5);
   // the SERVICE RECORD and the MISSION LOGS: a console each at the far end of the reading floor
   for (const z of [-4.5, 4.5]){
-    K.box(-22, z, 0.8, 0.7, 1.1, M.metalD);
+    mark('desks', K.box(-22, z, 0.8, 0.7, 1.1, M.metalD));
     pic(K.deco(new THREE.PlaneGeometry(1.4, 0.9), M.screen, -21.2, 1.6, z, 0, PI / 2 - 0.25, 0));
     const holo = live(K.deco(new THREE.BoxGeometry(0.5, 0.5, 0.5), glowM(z < 0 ? 0x7ad8ff : 0xffd27a), -22, 2.4, z, PI / 4, 0, PI / 4));
     anim(holo, (o, t, b) => { o.rotation.y = t * 0.8; o.position.y = b.y + Math.sin(t * 1.3) * 0.1; });
@@ -701,12 +716,12 @@ function armory(K, pal, M, R){
   shell(K, M, pal, { wallH: 15, rise: 7, doors: ['n'], win: [8, 12.5], bay: 7 });
   const H = shared.arenaHalf;
   // the ARMOUR STAND: a suit of armour on a lit plinth, the bench in front of it laid out with parts
-  roundStep(K, 0, 6, 7, 0.35, M.panel, 40);
+  roundStep(K, 0, 6, 7, 0.35, M.panel, 40); mark('daises', [0, 6, 7, 0.35]);
   live(K.deco(new THREE.RingGeometry(6.6, 7.0, 48), M.screen, 0, 0.37, 6, -PI / 2));
-  K.column(0, 10, 1.2, 0.7, M.metalD, { wallKick: false, seg: 20, taper: 1 });
+  mark('pedestals', K.column(0, 10, 1.2, 0.7, M.metalD, { wallKick: false, seg: 20, taper: 1 }));
   showTrooper(0, 10, PI, { y: 0.7, variant: 4 });
   live(K.deco(new THREE.CylinderGeometry(0.6, 2.2, 8, 24, 1, true), holoM(0xd8f0ff, 0.07), 0, 4.6, 10));
-  K.box(0, 6, 2.2, 0.9, 1.0, M.metalD);
+  mark('benches', K.box(0, 6, 2.2, 0.9, 1.0, M.metalD));
   K.deco(new THREE.BoxGeometry(4.6, 0.12, 2.0), M.trim, 0, 1.06, 6);
   for (const [x, z, w, h] of [[-1.4, 5.8, 0.5, 0.3], [-0.5, 6.2, 0.9, 0.2], [0.8, 5.9, 0.4, 0.4], [1.6, 6.3, 0.6, 0.15]]) K.deco(new THREE.BoxGeometry(w, h, 0.4), x > 0 ? M.white : M.metalD, x, 1.12 + h / 2, z);
   const part = live(K.deco(new THREE.SphereGeometry(0.28, 12, 8), M.holo, 0, 2.2, 6));
@@ -714,21 +729,21 @@ function armory(K, pal, M, R){
   // armour on its stands down both walls, and lockers between them
   for (const s of [-1, 1]){
     for (let z = -16; z <= 16; z += 6.5){
-      K.column(s * 24, z, 0.7, 0.4, M.metalD, { wallKick: false, seg: 12, taper: 1 });
+      mark('pedestals', K.column(s * 24, z, 0.7, 0.4, M.metalD, { wallKick: false, seg: 12, taper: 1 }));
       // (every stand full once the armory's restocked; until then every other one stands empty)
       if (has('heart') || Math.round((z + 16) / 6.5) % 2 === 0){ trooper(s * 24, z, s > 0 ? -PI / 2 : PI / 2, { y: 0.4, rest: true, cloth: s > 0 ? PAL.blue : PAL.red }); solids.push({ x: s * 24, z, r: 0.75, h: 2.4 }); }
     }
     for (const z of [-19.5, -9.6, -3.2, 3.2, 9.6, 19.5]) rack(K, M, s * 28.6, z, s > 0 ? -PI / 2 : PI / 2, 4);
   }
   // crates of kit and a weapons table on the way in
-  for (const [x, z] of [[-10, -12], [10, -12], [-12, 18], [12, 18]]){ K.box(x, z, 1.1, 0.8, 0.9, std(0x4a545e, 0.8, 0.2), { climbable: true }); K.deco(new THREE.BoxGeometry(0.06, 0.3, 1.4), M.red, x + 1.12, 0.55, z).userData.passThrough = true; }
-  K.box(-8, 0, 0.8, 2.4, 1.0, M.metalD);
+  for (const [x, z] of [[-10, -12], [10, -12], [-12, 18], [12, 18]]){ mark('crates', K.box(x, z, 1.1, 0.8, 0.9, std(0x4a545e, 0.8, 0.2), { climbable: true })); mark('tags', K.deco(new THREE.BoxGeometry(0.06, 0.3, 1.4), M.red, x + 1.12, 0.55, z)).userData.passThrough = true; }
+  mark('benches', K.box(-8, 0, 0.8, 2.4, 1.0, M.metalD));
   for (let k = 0; k < 4; k++) K.deco(new THREE.BoxGeometry(0.16, 0.12, 1.1), M.metalD, -8 + (k - 1.5) * 0.35, 1.08, -1.2 + k * 0.8);
-  K.banner(0, 10, H + 0.6, PI, 5, 8, pal.blue, 0xe8ecef, 0xe8ecef);
+  mark('banners', { grp: K.banner(0, 10, H + 0.6, PI, 5, 8, pal.blue, 0xe8ecef, 0xe8ecef), w: 5, h: 8 });
   // the LOCKERS by the door, a pair of tall white ones to every bay, a lit name strip on each
   for (const sx of [-1, 1]) for (let k = 0; k < 4; k++){
     const x = sx * (8 + k * 1.6);
-    K.box(x, -H + 0.7, 0.7, 0.5, 2.6, M.white);
+    mark('lockers', K.box(x, -H + 0.7, 0.7, 0.5, 2.6, M.white));
     pic(K.deco(new THREE.BoxGeometry(0.04, 2.2, 0.02), M.metalD, x, 1.3, -H + 1.21));
     pic(K.deco(new THREE.BoxGeometry(0.5, 0.06, 0.02), M.screen, x, 2.3, -H + 1.22));
   }
@@ -750,8 +765,8 @@ function armory(K, pal, M, R){
     const y = 1.4 + r * 1.3, x0 = sx * 9;
     pic(K.deco(new THREE.BoxGeometry(9, 0.12, 0.9), M.rack, x0, y, H + 0.9));
     for (let k = -3; k <= 3; k++){
-      pic(K.deco(new THREE.SphereGeometry(0.2, 8, 6), helm, x0 + k * 1.2, y + 0.28, H + 0.85));
-      pic(K.deco(new THREE.BoxGeometry(0.26, 0.05, 0.04), visor, x0 + k * 1.2, y + 0.32, H + 0.63));
+      mark('helmets', [pic(K.deco(new THREE.SphereGeometry(0.2, 8, 6), helm, x0 + k * 1.2, y + 0.28, H + 0.85)),
+        pic(K.deco(new THREE.BoxGeometry(0.26, 0.05, 0.04), visor, x0 + k * 1.2, y + 0.32, H + 0.63))]);
     }
   }
 }

@@ -110,28 +110,31 @@ export const WORLD_DIRECTIONS = {
         blasts: 0.45, tracers: { rate: 0.8, colors: [0xff3a2a, 0xff7a3a] }, columns: 3, smoke: 0x6a5460 },
       beats: { fog: 0xd88868, fill: 1.06, tint: 0xff9a68 },
     },
-    foundry: {   // MUSTAFAR — the forgeworks on the lava flats
-      sky: { top: 0x1a0a08, horizon: 0xc8461c, below: 0x3a1408, bands: 7, stars: 0,
-        clouds: { color: 0x4a2a24, under: 0x24120e, count: 24, lo: 0.3, hi: 0.95 },
-        ridges: [{ color: 0x2a120c, h: 0.14, rough: 0.1, spiky: 0.6, seed: 5 }, { color: 0x150a08, h: 0.07, rough: 0.12, seed: 9 }] },
-      fog: 0x5e2616, fogStart: 0.72, fogEnd: 2.9,
-      // art pass: a cool rim from the ash sky against the lava key, so troopers and the hero cut out of the red murk;
-      // the forge metal a cooler steel than the basalt it stands on
-      light: { sun: 0xffb080, sunI: 1.8, dir: [30, 40, -27], hemiSky: 0xe8987a, hemiGround: 0x5a2416, fill: 0.92, rim: 0x7a96e0, rimI: 0.6 },
-      floor: { kind: 'basalt', base: 0x443a38, glow: 0xff7a1e, seed: 9 },
-      outer: 0x1e1414,
-      pal: { metal: 0x606a76, metalD: 0x30363e, rust: 0x6b4a32, stripe: 0xd9a43a, molten: 0xff7a1e, beacon: 0xff5040 },
+    foundry: {   // MUSTAFAR: the forge on the lava flats, violet basalt under an ash sky, everything lit from below by the melt
+      sky: { painted: true, top: 0x1c1430, mid: 0x74304c, horizon: 0xff9448, below: 0x5c2830, bands: 16,
+        streaks: { color: 0xc85c48, count: 24 },
+        cumulus: { count: 30, lit: 0xe87c50, mid: 0x8c4050, shade: 0x482c4c, rim: 0x281c38, lo: 0.3, hi: 0.96, size: 96, seed: 19 } },
+      fog: 0x843c44, fogStart: 0.72, fogEnd: 3.2, haze: { len: 210, max: 0.72 },
+      // a cool rim from the ash sky against the lava's key, so troopers and the hero cut out of the red
+      light: { sun: 0xffc090, sunI: 2.0, dir: [30, 38, -27], hemiSky: 0xb8a4dc, hemiGround: 0xa85c48, fill: 1.0, rim: 0x8ca4f0, rimI: 0.65 },
+      grade: { sat: 1.1, contrast: 1.07, shadow: 0xe2dcff, high: 0xffeed8 },
+      floor: { kind: 'basalt', base: 0x6c5c70, glow: 0xff7a1e, seed: 9 },
+      outer: 0x4c3c50, outskirts: false,   // (the basalt walls and the lava flats are its land)
+      ground: { wear: 0x504458, drift: 0x947c84, foot: 0x281c30, wind: 0.4,
+        streets: [[[0, 1], [0, 0.45], [0, 0.18], 3], [[0, -1], [0, -0.18], 3], [[-1, 0], [-0.2, 0], 3], [[1, 0], [0.2, 0], 3]] },
+      pal: { metal: 0x8088a0, metalD: 0x545870, rust: 0xa4583c, stripe: 0xe4a040, molten: 0xff7a1e, hot: 0xffd070, beacon: 0xff5040,
+             iron: 0x4c4860, basalt: 0x78688a, basaltD: 0x5c5070, cloth: 0xa82c2c },
+      surf: { kinds: { metal: ['metal', 'metalD', 'rust', 'stripe', 'iron'], rock: ['basalt', 'basaltD', 0x6c5c7c, 0x54486a], cloth: ['cloth'] },
+        stain: { metal: 0xa8583c, rock: 0xb47c7c, cloth: 0xe0a070 },
+        dust: 0x9c848c, dustAmt: 0.35, shade: 0xa898f0, hatch: 0.22 },
       backdrop: [
         { kind: 'volcano', az: 2.4, r: 2.6, scale: 0.75, size: 3000,   // a real Mustafar peak: kilometres across, kilometres off
-        color: 0x2a1a18, lava: 0xff6a1a },
-        // the forgeworks' plant halls and smelter towers wall in the floor, lava light in their vents
-        { kind: 'district', h: [14, 30], w: [8, 15], color: 0x3c424c, color2: 0x4c535e, trim: 0x7a5236, setback: 0.4, slits: 0xff7a1e, gap: 10, alleys: 0.2, recess: 0x1a0c08 },
-        { kind: 'spires', count: 14, r: [1.6, 2.4], h: [10, 24], color: 0x241816, color2: 0x30201c, glow: 0xff5a14, skip: [[2.4, 0.4]] },
-        { kind: 'stacks', count: 4, r: [1.6, 1.8], h: [18, 26], color: 0x2e2a2c, band: 0xd9a43a, glow: 0xff8a2a, smoke: 0x5a4440, skip: [[2.4, 0.5]] },
-        { kind: 'lavaflows', count: 7, lava: 0xff6a1a, crust: 0x1a0c08, w: 1.4, reach: 3.0 },
-        // TOWERING (world/towering.js): black basalt walls climbing past the plant halls, and a crane spanning the floor
-        { kind: 'bluffs', count: 7, r: [1.6, 1.85], h: [70, 110], w: 0.32, color: 0x241816, color2: 0x30201c, glow: 0xff5a14, glows: 0.5, skip: [[2.4, 0.5]] },
-        { kind: 'gantry', axis: 'x', at: 0.25, y: 34, color: 0x3c424c, color2: 0x30363e, stripe: 0xd9a43a, lamp: 0xff5040 },
+          color: 0x54486a, lava: 0xff6a1a },
+        { kind: 'buttes', count: 13, r: [2.4, 3.2], h: [44, 84], w: [16, 28], slim: [0.3, 0.8], spur: 0.5, colors: [0x6c5c7c, 0x54486a], seed: 6, skip: [[2.4, 0.4]] },
+        { kind: 'stacks', count: 5, r: [2.0, 2.3], h: [34, 48], color: 0x545870, band: 0xe4a040, glow: 0xff8a2a, smoke: 0x6c4454, skip: [[2.4, 0.5]] },
+        { kind: 'lavaflows', count: 9, lava: 0xff6a1a, crust: 0x3c2c3c, w: 1.6, reach: 3.2 },
+        // TOWERING (world/towering.js): the crane spanning the floor
+        { kind: 'gantry', axis: 'x', at: 0.25, y: 34, color: 0x545870, color2: 0x4c4860, stripe: 0xe4a040, lamp: 0xff5040 },
       ],
       // vents are lava geysers here: dark crust → amber warning → a molten burst
       hazards: { vent: 0x2e2626, ventIdle: 0x2a0e06, ventActive: 0xff8a2a, barrel: 0x8a3020 },
@@ -623,24 +626,30 @@ export const MISSION_WORLDS = {
     hazards: { barrel: 0xa33820 },
     sound: 'temple',
   },
-  prison: {   // the prison outpost on Lothal: a grey Imperial yard under the Grass Sea's afternoon sky
-    sky: { top: 0x3e6aa8, horizon: 0xf0d098, below: 0x9a9a6a, bands: 7, stars: 0,
-      sun: { el: 0.24, color: 0xfff0c0, halo: 0xffd890, size: 20 },
-      clouds: { color: 0xeee0c8, under: 0xb09c88, count: 12, lo: 0.45, hi: 0.9 },
-      ridges: [{ color: 0x8a9a7a, h: 0.07, rough: 0.05, seed: 6 }] },
-    fog: 0xb8b896, fogStart: 0.85, fogEnd: 3.2,   // art pass: a less milky haze so the yard doesn't wash out
-    light: { sun: 0xfff0d0, sunI: 1.7, dir: [-24, 40, 26], hemiSky: 0xbcd0f0, hemiGround: 0x4a4e52, fill: 0.85, rim: 0xffd8a0, rimI: 0.45 },
-    floor: { kind: 'deck', base: 0x6a6e72, stripe: 0xd9a43a, seed: 31 },
-    outer: 0x767c44,
-    pal: { wall: 0x7a8088, wallD: 0x50565e, imperial: 0x3a3e46, stripe: 0xd9a43a, containers: [0x5a6a5e, 0x7a5a3a, 0x4a5a72], crate: 0x7e6a50,
-           red: 0xff3a2a, lamp: 0xffd090, shock: 0x6ad8ff, paint: 0xd8d0b8 },
+  prison: {   // the prison outpost on Lothal: a steel-blue Imperial yard under the Grass Sea's teal afternoon sky
+    sky: { painted: true, top: 0x1f6c9c, mid: 0x62bcc4, horizon: 0xffe2ac, below: 0xb0a878, bands: 16,
+      sun: { el: 0.24, color: 0xfff4cc, halo: 0xffdc94, size: 24 },
+      streaks: { color: 0xfff0d0, count: 20 },
+      cumulus: { count: 20, lit: 0xfff4dc, mid: 0xf4d4b4, shade: 0xa8a8c0, rim: 0x7c90b0, lo: 0.36, hi: 0.95, size: 86, seed: 8 } },
+    fog: 0xc4d0c0, fogStart: 0.85, fogEnd: 3.8, haze: { len: 230, max: 0.68 },
+    light: { sun: 0xffe8bc, sunI: 2.05, dir: [-24, 36, 26], hemiSky: 0xbcd8f4, hemiGround: 0x84867c, fill: 1.0, rim: 0xffd8a0, rimI: 0.5 },
+    grade: { sat: 1.1, contrast: 1.06, shadow: 0xdfe4ff, high: 0xfff4da },
+    floor: { kind: 'deck', base: 0x7c8898, stripe: 0xe0a440, seed: 31 },
+    outer: 0x8c8c48,
+    ground: { wear: 0x5e687c, drift: 0xb4a878, foot: 0x343c50, wind: 0.4,
+      streets: [[[0, 0.95], [0, 0.5], [0, 0.2], 3.6], [[-0.8, -0.6], [-0.3, -0.3], [0, 0], 2.6], [[0.85, 0], [0.4, 0], [0, 0], 2.6]] },
+    pal: { wall: 0xa0acb8, wallD: 0x74829a, imperial: 0x4c566c, stripe: 0xe0a440, containers: [0x4c8478, 0xc0703c, 0x4870a4], crate: 0xa87c50,
+           red: 0xff4a34, lamp: 0xffd08a, slit: 0xffdc9c, shock: 0x6ad8ff, paint: 0xe8dcc0, cloth: 0xb03830, bone: 0xe8dcc8, recess: 0x232838 },
+    surf: { kinds: { metal: ['wall', 'wallD', 'imperial', 'stripe', 'containers', 0xa0a8b4, 0x848c9c], rock: [0xb48c74, 0x987468, 0xc49a78], cloth: ['cloth'] },
+      stain: { metal: 0xa0684c, rock: 0xe4c094, cloth: 0xe4c8a0 },
+      dust: 0xb8ac80, dustAmt: 0.35, shade: 0x9ca8f0, hatch: 0.2 },
     backdrop: [
-      { kind: 'spires', count: 16, r: [1.6, 2.4], h: [18, 36], w: [3, 6], color: 0x8a8070, color2: 0x7a705e },
-      { kind: 'dunes', count: 12, r: [1.3, 1.6], h: 4, color: 0x767c44 },
-      { kind: 'destroyer', az: -1.3, r: 2.2, y: 40, scale: 1.1, color: 0x8a8c96, color2: 0x767884, glow: 0x9ad8ff },
-      // TOWERING (world/towering.js): the outpost's command tower and Lothal's great rock spires, close in
-      { kind: 'tower', az: -0.5, r: 1.6, h: 140, w: 22, sides: 4, tiers: 4, color: 0x6a6e72, color2: 0x4e5258, glow: 0xff3a2a, windows: 0xfff0c8, beacon: 0xff3a2a },
-      { kind: 'spires', count: 5, r: [1.4, 1.65], h: [60, 85], w: [7, 11], depth: 1, color: 0x8a8070, color2: 0x7a705e, skip: [[-0.5, 0.3], [-1.3, 0.3]] },
+      { kind: 'buttes', count: 18, r: [1.9, 2.8], h: [26, 60], w: [8, 14], slim: [0.85, 1], spur: 0.5, colors: [0xb48c74, 0x987468, 0xc49a78], seed: 14 },
+      { kind: 'dunes', count: 12, r: [1.3, 1.6], h: 4, color: 0x8c8c48, seed: 0x2b516752 },
+      { kind: 'destroyer', az: -1.3, r: 2.2, y: 40, scale: 1.1, color: 0xa0a8b4, color2: 0x848c9c, glow: 0x9ad8ff },
+      // TOWERING (world/towering.js): the outpost's command tower; and Lothal's great cones, close in
+      { kind: 'tower', az: -0.5, r: 1.6, h: 140, w: 22, sides: 4, tiers: 4, color: 0x74829a, color2: 0x4c566c, glow: 0xff4a34, windows: 0xffdc9c, beacon: 0xff4a34 },
+      { kind: 'buttes', count: 6, r: [2.9, 3.8], h: [90, 150], w: [20, 30], slim: [0.8, 1], spur: 0.4, colors: [0xb48c74, 0x987468], seed: 32, skip: [[-0.5, 0.3], [-1.3, 0.3]] },
     ],
     ambient: { kind: 'dust', color: 0xfff0c8, count: 120, size: 0.26 },
     warfront: { flyers: [{ kind: 'tie', count: 1, wing: 2, alt: [40, 90], speed: [70, 100], every: [8, 14], fire: 0x5aff6a }, { kind: 'dropship', count: 1, alt: [45, 70], speed: [22, 32], every: [12, 20] }] },
@@ -958,26 +967,33 @@ MISSION_WORLDS.meltworks = {
    They are two to three times the size of a campaign arena, so fog starts nearer (as a share of the arena) and the
    backdrop sits further out; the sky dome and the sun's shadow box ride along with the hero (world/atmosphere.js). */
 export const BATTLE_WORLDS = {
-  grassland: {   // the Grass Sea of Lothal: golden grass and rock spires under a big afternoon sky
-    sky: { top: 0x3e6aa8, horizon: 0xf0d098, below: 0x9a9a6a, bands: 7, stars: 0,
-      sun: { el: 0.22, color: 0xfff0c0, halo: 0xffd890, size: 20 },
-      clouds: { color: 0xf8e8d0, under: 0xc0a890, count: 14, lo: 0.45, hi: 0.9 },
-      ridges: [{ color: 0x8a9a7a, h: 0.07, rough: 0.05, seed: 6 }, { color: 0x7a8a68, h: 0.04, rough: 0.06, seed: 13 }] },
-    fog: 0xc8c4a0, fogStart: 0.42, fogEnd: 1.65,
-    light: { sun: 0xfff0d0, sunI: 1.75, dir: [-26, 40, 30], hemiSky: 0xbcd0f0, hemiGround: 0x4a4a32, fill: 0.76, rim: 0xa8c0f0, rimI: 0.45 },
-    floor: { kind: 'grass', base: 0x7e8448, seed: 21 },
-    outer: 0x767c44,
-    pal: { stone: 0x8e8470, stoneD: 0x6a6252, bag: 0x9e9070, metal: 0x7a828e, imperial: 0x3e424a, crate: 0x7e6a50,
-           stripe: 0xd9a43a, lamp: 0xffc070, scorch: 0x3a3626, blast: 0xff7a30, beacon: 0xff5040 },
+  grassland: {   // the Grass Sea of Lothal: gold and green grass under a teal afternoon sky, banded cones of rock to the horizon
+    sky: { painted: true, top: 0x1f6c9c, mid: 0x62bcc4, horizon: 0xffe2ac, below: 0xb0a878, bands: 16,
+      sun: { el: 0.24, color: 0xfff4cc, halo: 0xffdc94, size: 24 },
+      streaks: { color: 0xfff0d0, count: 20 },
+      cumulus: { count: 24, lit: 0xfff4dc, mid: 0xf4d4b4, shade: 0xa8a8c0, rim: 0x7c90b0, lo: 0.36, hi: 0.95, size: 96, seed: 17 } },
+    fog: 0xc8d0b8, fogStart: 0.5, fogEnd: 2.3, haze: { len: 260, max: 0.7 },
+    light: { sun: 0xffecc0, sunI: 2.05, dir: [-26, 36, 30], hemiSky: 0xbcdcf4, hemiGround: 0x7c7c5c, fill: 0.95, rim: 0xffdca8, rimI: 0.45 },
+    grade: { sat: 1.1, contrast: 1.06, shadow: 0xe2e6ff, high: 0xfff4da },
+    floor: { kind: 'grass', base: 0x8c8e48, hi: 0xb4a858, line: 0x64743c, seed: 21 },
+    outer: 0x8c8c48,
+    ground: { wear: 0xb09468, drift: 0xb4aa5c, foot: 0x3c4434, wind: 0.6,
+      streets: [[[0, 0.62], [-0.02, 0.4], [0.06, 0.18], [0.02, -0.12], [0, -0.4], [0, -0.66], 3.6], [[-0.7, 0.3], [-0.3, 0.22], [0.06, 0.18], 2.4], [[0.02, -0.12], [0.42, -0.1], [0.8, -0.02], 2.4], [[-0.5, -0.66], [0, -0.66], [0.5, -0.66], 3]] },
+    pal: { stone: 0xc49a78, stoneD: 0xa07868, turf: 0x8c8c48, bag: 0xc0a478, metal: 0x8894a4, imperial: 0x5c6880, plate: 0x8c98ac, crate: 0xa87c50,
+           stripe: 0xe0a440, lamp: 0xffcc80, scorch: 0x4a4038, blast: 0xff7a30, beacon: 0xff5040, ship: 0xe4dcc8, shipMark: 0xc05c34, glass: 0x34607c, tie: 0x808c9c, cloth: 0xb03830, strip: 0xbcecff },
+    surf: { kinds: { metal: ['metal', 'imperial', 'plate', 'stripe', 'ship', 'shipMark', 'tie', 0xa0a8b4, 0x848c9c], rock: ['stone', 'stoneD', 0xb48c74, 0x987468], stone: ['bag'], cloth: ['cloth'] },
+      stain: { metal: 0x9c5c40, rock: 0xe4c094, stone: 0x94784c, cloth: 0xe4c8a0 },
+      dust: 0xb8a868, dustAmt: 0.38, shade: 0xa0a8f0, hatch: 0.2 },
     backdrop: [
-      { kind: 'spires', count: 26, r: [1.35, 2.3], h: [26, 78], w: [4, 9], color: 0x7c6c5a, color2: 0x6a5c4c },   // art pass: darker rock, so the spires stand off the pale sky; scale pass: towering, so the hero feels small
-      { kind: 'dunes', count: 14, r: [1.08, 1.3], h: 4, color: 0x767c44 },
-      { kind: 'walker', az: -1.9, r: 1.7, scale: 1.4, color: 0x8a909a, color2: 0x6a7078, glow: 0xff5a3a },
-      { kind: 'destroyer', az: -1.3, r: 2.0, y: 46, scale: 1.3, color: 0x8a8c96, color2: 0x767884, glow: 0x9ad8ff },
+      { kind: 'buttes', count: 22, r: [1.5, 2.3], h: [30, 82], w: [8, 14], slim: [0.85, 1], spur: 0.5, colors: [0xb48c74, 0x987468, 0xc49a78], seed: 9 },
+      { kind: 'buttes', count: 12, r: [2.6, 3.4], h: [90, 150], w: [18, 28], slim: [0.8, 1], spur: 0.4, colors: [0xb48c74, 0x987468], seed: 23 },
+      { kind: 'dunes', count: 14, r: [1.08, 1.3], h: 4, color: 0x8c8c48, seed: 0x420493d3 },
+      { kind: 'walker', az: -1.9, r: 1.7, scale: 1.4, color: 0xa0a8b4, color2: 0x848c9c, glow: 0xff5a3a },
+      { kind: 'destroyer', az: -1.3, r: 2.0, y: 46, scale: 1.3, color: 0xa0a8b4, color2: 0x848c9c, glow: 0x9ad8ff },
     ],
     ambient: { kind: 'dust', color: 0xfff0c8, count: 160, size: 0.28 },
     // the GRASS SEA itself: waist-high grass in patches, green going gold, rippling under a steady westerly (world/grass.js)
-    grass: { root: 0x4e5a26, tip: 0xa8b058, dry: 0xd0b060, height: [0.6, 1.5], cover: 0.5, density: 1.5, reach: 1.45,
+    grass: { root: 0x5c6430, tip: 0xb8b054, dry: 0xe8bc64, height: [0.6, 1.5], cover: 0.5, density: 1.5, reach: 1.45,
              wind: 0.5, sway: 0.6, speed: 1, sheen: 0.4 },
     // the liberation of Lothal: X-wings and TIEs dogfighting over the grass, rebel and Imperial lines trading fire out
     // on both flanks (in the gaps the rolling hills leave east and west), two walkers grinding in behind the outpost,

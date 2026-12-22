@@ -43,6 +43,7 @@ import { clearHeldBlades } from './anim/bladeclear.js';
 import { stepCloth } from './model/cloth.js';
 import { blink, gripHands, express } from './model/life.js';
 import { jediAirLegs, jediAgilityArms, jediAgilityPost, mandoAgilityPost, gunnerAgilityLegs, landingStyle, slamPitch, headToReticle } from './anim/agility.js';
+import { guardUp } from './helpers.js';
 
 const smooth01 = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
 
@@ -105,7 +106,7 @@ function handGrip(){
   if (player.stowed && relaxed()) return { R: 0.3, L: 0.3 };   // the blade put out and clipped on (5): both hands hang loose, half open
   if (isGunner()){
     const w = gunLook(player.weapon);   // (the trooper's guns are held like the Mando's: data/trooper.js)
-    return { R: 1, RT: w === 'fists' ? 0 : 1, LT: w === 'dual' ? 1 : 0, L: w === 'dual' || w === 'fists' ? 1 : MANDO_WEAPONS[w] && MANDO_WEAPONS[w].twoHand ? 0.8 : 0.45 };
+    return { holdR: w === 'fists' ? 'fist' : player.darksaberMesh?.visible ? 'hilt' : 'grip', holdL: w === 'fists' ? 'fist' : 'grip', R: 1, RT: w === 'fists' ? 0 : 1, LT: w === 'dual' ? 1 : 0, L: w === 'dual' || w === 'fists' ? 1 : MANDO_WEAPONS[w] && MANDO_WEAPONS[w].twoHand ? 0.8 : 0.45 };
   }
   const bare = player.holstered, pulling = player.castKind === 'pull';
   const thrown = player.castT > 0 ? (pulling ? 0.2 + 0.5 * (1 - clamp(player.castT / (player.castMax || 1), 0, 1)) : 0) : null;
@@ -113,7 +114,8 @@ function handGrip(){
   // holstered: the jab and cross land as Force-wreathed fists, every other strike an open palm; a gathered charge cups them
   const power = pk === 'jab' || pk === 'cross' ? 1 : player.palmT > 0 ? 0 : bare && player.palmHold ? 0.4 : player.judgeT > 0 ? 0.55 : thrown;
   const free = power ?? (player.blockHeld ? 0.08 : 0.25);
-  return { L: bare ? free : power ?? (0.45 + 0.55 * saberPose.two) * (1 - 0.8 * saberPose.palm), R: bare ? free : 1 };
+  const off = !bare && !!player.offSaber?.node.visible;   // (Jar'Kai: a hilt in each fist)
+  return { L: bare ? free : off ? 1 : power ?? (0.45 + 0.55 * saberPose.two) * (1 - 0.8 * saberPose.palm), R: bare ? free : 1, holdR: bare ? 'fist' : 'hilt', holdL: bare || !off && saberPose.two < 0.01 ? 'fist' : 'hilt' };
 }
 
 // Body facing, plus the whole-body moves: slam dive, flips/twirls, and the Jedi's lean into velocity.
@@ -620,7 +622,7 @@ function animateArms(dt, dr, vis, R, st, planted, moving, ph, inten, gait){
     vis.rotation.y = dr(vis.rotation.y, 0, 12);
   } else if (held){
     // GUARD — each form holds its own recognizable ready guard, and its own block (data/poses.js)
-    const blocking = player.blockHeld;
+    const blocking = guardUp();
     // a moving hero isn't a statue — the guard rides the stride a little (the shape still reads)
     const sway = { y: moving && !blocking ? Math.sin(ph * 2) * 0.025 * inten : Math.sin(G.gt * 1.9) * 0.01,
                    z: moving && !blocking ? Math.sin(ph) * 0.04 * inten * gait.amp : 0,

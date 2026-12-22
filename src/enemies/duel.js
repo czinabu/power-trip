@@ -973,7 +973,7 @@ export function addPosture(e, amt, awayX, awayZ){
   if (!e.dp || e.dead) return false;
   e.posture += amt; e.postureAt = G.gt;
   if (e.posture < e.dp.posture) return false;
-  e.posture = 0; e.lineStreak = 0; e.counterQueued = false;
+  e.posture = 0; e.lineStreak = 0; e.counterQueued = false; e.digN = 0;   // (nor is it dug in any more: enemies/brace.js)
   staggerEnemy(e, awayX, awayZ, e.dp.brace ? 'POSTURE BROKEN' : 'GUARD BROKEN');
   tutEvent('guardBreak', e);
   e.st += 0.3;   // a broken guard stays open a touch longer than a parried swing
@@ -1364,7 +1364,7 @@ export function endLock(){
    meet its own cuts with the same rules a solo fight has (the sealed arc, the off-line odds). A cut the guest's screen
    turns is sent back (hooks.guard), and the host puts the posture and breath it costs on the real foe. */
 const NG = { line: 0, up: 1, posture: 2, breath: 3, read: 4, block: 5, brace: 6, winded: 7,
-  lock: 8, push: 9, deflect: 10, dodge: 11, parry: 12, flip: 13, side: 14, max: 15, elite: 16, strike: 17, shield: 18 };   // (17: the line its wind-up comes in on, for this player's guard: player/jedi/guardline.js)
+  lock: 8, push: 9, deflect: 10, dodge: 11, parry: 12, flip: 13, side: 14, max: 15, elite: 16, strike: 17, shield: 18, dig: 19 };   // (17: the line its wind-up comes in on, for this player's guard: player/jedi/guardline.js)
 const STRIKE_LINES = ['L', 'R', 'H', 'Lo', 'T'];   // (8 on: its profile, for the puppet's e.dp)
 const line0 = e => LINES[e.ng ? e.ng[NG.line] : 2] || 'H';
 // host: a duellist's guard as the snapshot sends it, or 0
@@ -1378,7 +1378,7 @@ export function duelRec(e){
     p.lock ? 1 : 0, Math.round((p.push || 0) * 100), Math.round((p.deflect || 0) * 100), Math.round((p.dodge || 0) * 100),
     Math.round((p.parry || 0) * 100), Math.round((p.flip || 0) * 100), Math.round((p.side || 0) * 100), p.posture || 0, p.elite ? 1 : 0,
     (e.state === 'windup' || e.state === 'strike') && e.plan ? STRIKE_LINES.indexOf(e.plan.side) : -1,
-    e.t.shield && !e.shieldBroken ? 1 : 0];
+    e.t.shield && !e.shieldBroken ? 1 : 0, e.digT > 0 ? 1 : 0];
 }
 // guest: the line a host's duellist is winding up on (null: not striking), from the snapshot
 export const netStrikeLine = e => (e.ng && e.ng[NG.strike] >= 0 ? STRIKE_LINES[e.ng[NG.strike]] : null);
@@ -1386,6 +1386,7 @@ export const netStrikeLine = e => (e.ng && e.ng[NG.strike] >= 0 ? STRIKE_LINES[e
 // Makashi bonus read), rebuilt only when it changes
 export function netProfile(e){
   const n = e.ng;
+  if (n && n[NG.dig]) e.digT = Math.max(e.digT || 0, 0.2);   // (bracing against a shove: enemies/brace.js)
   e.shieldUp = !!(n && n[NG.shield]);   // (a sentinel's shield: enemies/holdfast.js)
   if (!n || n.length <= NG.elite){ e.dp = null; e.dpKey = ''; return; }
   const key = n.slice(NG.block, NG.elite + 1).join();

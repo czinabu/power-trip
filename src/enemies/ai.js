@@ -37,6 +37,7 @@ import { throwGrenade, lobClear, grenadeTell } from './grenades.js';
 const LOB_FROM = V3();
 import { updateLegs } from './gait.js';
 import { updateUpper } from './upper.js';
+import { hurlFlying, hurlWall, hurlBodies } from './brace.js';
 import { defeatMotion, defeatLife } from './defeat.js';
 import { MOVE } from '../data/movement.js';
 import { patrolStep } from './patrol.js';
@@ -900,9 +901,12 @@ export function updateEnemies(dtAll){
       collideSolids(g.position, 0.5 * (e.t.scale || 1), false);
       g.position.y = by;
       const mx = g.position.x - bx, mz = g.position.z - bz;
-      if (mx || mz){ const m = Math.hypot(mx, mz), nx = mx / m, nz = mz / m, vn = e.vel.x * nx + e.vel.z * nz; if (vn < 0){ e.vel.x -= nx * vn * 1.4; e.vel.z -= nz * vn * 1.4; } }
+      if (mx || mz){ const m = Math.hypot(mx, mz), nx = mx / m, nz = mz / m, vn = e.vel.x * nx + e.vel.z * nz; if (vn < 0){ if (vn < -3) hurlWall(e, nx, nz); e.vel.x -= nx * vn * 1.4; e.vel.z -= nz * vn * 1.4; } }
     }
+    if (e.hurlT > G.gt && (e.state === 'ragdoll' || e.state === 'knockdown')) hurlBodies(e);
+    const ax = g.position.x, az = g.position.z, thrown = hurlFlying(e);
     clampToArena(g.position, (e.state === 'ragdoll' || e.state === 'knockdown') ? e.vel : null, e);
+    if (thrown && (ax !== g.position.x || az !== g.position.z)) hurlWall(e, Math.sign(g.position.x - ax), Math.sign(g.position.z - az), true);   // (the edge of the arena is a wall too)
     // SAFETY — a LIVING foe must never be stuck under the floor or pitched into a broken (side/upside-down) angle.
     if (!e.dead){
       if (g.position.y < 0) g.position.y = 0;

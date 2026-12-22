@@ -1,0 +1,25 @@
+// POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
+/* HOW FOES TAKE A FORCE POWER (enemies/brace.js) — a power that works every time on everyone is the only one worth casting,
+   so the ones who know the Force learn from it, and the ones too big to throw still show it landed. */
+export const FORCE_FOES = {
+  /* DIGGING IN: a skilled blade is thrown in full by the first shove. Within `memory` s of the last one the second only
+     skids it (`reel` s of stumbling), and from the third on it is braced: it slides `give` m behind its blade and fights
+     on. Breaking its guard clears it. A Repulse is never fully braced. Blasts that would floor it count as shoves too. */
+  brace: { memory: 6, reel: 0.8, give: 0.55, hold: 0.7 },
+  /* A BRUTE too heavy to throw gives at least `step` m and drops its arm for `reel` s, which breaks a wind-up; it can't be
+     made to again for `poise` s (until then it only gives ground). */
+  brute: { step: 0.8, reel: 0.8, poise: 3 },
+  // a thrown saber met by a ready skilled guard: batted home, for this share of the guard
+  bat: 0.45,
+  /* JUDGEMENT: the first foe takes it in full, each link after it `link` of that. A skilled guard facing the storm catches
+     it: `through` of the damage lands, and every tick eats `strain` of the guard until it breaks. */
+  judge: { link: 0.5, through: 0.35, strain: 0.055 },
+  /* REPULSE: a body it hurls hits what it is thrown into. For `time` s after the blast, meeting a wall or another foe at
+     over `speed` m/s does `dmg` × the blast's damage to it (and to the foe it hit, who staggers), once each. */
+  hurl: { time: 1.3, speed: 4.5, dmg: 0.8, reach: 1.5 },
+  /* BARRIER: the shove as it snaps up staggers `reel` s and floors nobody; a melee blow or a bolt caught in the first
+     `catch` s goes back at whoever sent it (`back` × the blow, never less than `min`; a bolt does `bolt`). */
+  barrier: { reel: 0.7, catch: 0.25, back: 1.5, min: 24, bolt: 38 },
+};
+// the powers as the co-op link names them (net/run.js queueHit): a guest's cast is judged on the host's foes the same way
+export const POWER_IDS = ['', 'push', 'pull', 'judge', 'repulse', 'barrier'];

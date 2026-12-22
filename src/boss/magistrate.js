@@ -32,6 +32,7 @@ import { players } from '../player/players.js';
 import { queueSpawn } from '../game/flow.js';
 import { S } from '../audio/sfx.js';
 import { hooks } from '../net/run.js';
+import { dashSafe } from '../player/helpers.js';
 
 const DEF = MAGISTRATE, MV = DEF.moves;
 const ss = (a, b, x) => { const k = clamp((x - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
@@ -124,7 +125,7 @@ function areaHit(e, at, r, dmg, knock = 0){
     const dx = p.pos.x - at.x, dz = p.pos.z - at.z, d = Math.hypot(dx, dz);
     if (d > r) continue;
     if (p.local){
-      if (player.dashT > 0 || p.pos.y > 1.3){ floater(playerPos(), 'EVADED', '#bfe8ff'); continue; }
+      if (dashSafe() || p.pos.y > 1.3){ floater(playerPos(), 'EVADED', '#bfe8ff'); continue; }
       const res = hurtHero(e, p, dmg, null, { blast: true, unblockable: true });
       if (knock && res === 'hit'){ const l = d || 1; player.vel.x += dx / l * knock; player.vel.z += dz / l * knock; }
     } else if (hooks.hurt) hooks.hurt(e, dmg, at, 'zap', true);
@@ -274,7 +275,7 @@ const bash = {
       g.position.x += C.tx * 0.8; g.position.z += C.tz * 0.8;
       burst(above(e, 1.3), 0xffd27a, 10, 7, 2, 0.7); S.slam(g.position); G.shake = Math.max(G.shake, 0.4);
       if (C.dist < c.reach + 0.8 && C.hero.local){
-        if (player.dashT > 0) floater(playerPos(), 'EVADED', '#bfe8ff');
+        if (dashSafe()) floater(playerPos(), 'EVADED', '#bfe8ff');
         else {
           const r = hurtHero(e, C.hero, c.dmg, g.position, { melee: true, unblockable: true, noClash: true });
           if (r === 'hit'){ player.vel.x += C.tx * c.knock; player.vel.z += C.tz * c.knock; player.vel.y = Math.max(player.vel.y, 4); }
@@ -419,7 +420,7 @@ const flame = {
         if (d > c.range || d < 0.01) continue;
         const ang = Math.atan2(Math.sin(Math.atan2(dx, dz) - yaw), Math.cos(Math.atan2(dx, dz) - yaw));
         if (Math.abs(ang) > c.arc + 0.12) continue;
-        if (p.local){ if (!(player.dashT > 0)) hurtHero(e, p, c.dmg, tip.clone(), {}); }
+        if (p.local){ if (!(dashSafe())) hurtHero(e, p, c.dmg, tip.clone(), {}); }
         else if (hooks.hurt) hooks.hurt(e, c.dmg, tip, 'zap', false);
       }
     }

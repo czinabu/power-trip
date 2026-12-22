@@ -25,18 +25,31 @@ const glowMat = (color, opacity) => new THREE.MeshBasicMaterial({ color, transpa
    weapon mounts its grip HERE, not on the wrist joint, so a hilt or a blaster's grip passes through the fingers, and
    anything that turns it (the pose's aim, a flourish, a blade kept out of the body) turns it about the fist. */
 export const FIST = [-0.035, -0.1, 0];
-// the new body's own hand (model/body.js) is longer and closes further down: its hollow, measured off its curled fingers
-if (BODY.on && BODY.data?.fingers) FIST.splice(0, 3, 0.015, -0.135, -0.005);
+// the new body's own hand (model/body.js) is longer and closes further down: its hollow, off the palm in
+// the curl of the fingers, solved with them (model/jedi.js CLOSED.grip)
+if (BODY.on && BODY.data?.fingers) FIST.splice(0, 3, -0.054, -0.142, 0);
 export const fistAt = (side = 1) => [FIST[0] * side, FIST[1], FIST[2]];
 /* A HILT IN THE FIST runs across the hand, through the curled fingers: the regular blade leaves the thumb side (the hand's
    +z) leaning a little on toward the knuckles, as a hammer grip holds a sword, and the reverse blade leaves the little
    finger's side. (The saber's built blade runs down its root's −y, flipped for the regular grip: see applySaberGrip.) */
 export const HILT_TURN = [-1.31, 0, 0];
+/* A SABER in the new body's hand slants with the knuckles in the hollow of the fingers. Solved with the closed hand
+   (model/jedi.js CLOSED.hilt); the left hand mirrors both */
+export const SABER_FIST = [...FIST];
+if (BODY.on && BODY.data?.fingers){ SABER_FIST.splice(0, 3, -0.056, -0.147, 0); hiltAlong(0.33, 0.24, -0.91); }
+function hiltAlong(x, y, z){   // HILT_TURN, leaned the shortest way until the hilt runs along (x, y, z)
+  const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(...HILT_TURN)), up = new THREE.Vector3(0, 1, 0).applyQuaternion(q);
+  const e = new THREE.Euler().setFromQuaternion(q.premultiply(new THREE.Quaternion().setFromUnitVectors(up, new THREE.Vector3(x, y, z).normalize())));
+  HILT_TURN.splice(0, 3, e.x, e.y, e.z);
+}
+function endForEnd(r){ const e = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromEuler(new THREE.Euler(...r)).multiply(new THREE.Quaternion(1, 0, 0, 0))); return [e.x, e.y, e.z]; }
+export const saberFistAt = (side = 1) => [SABER_FIST[0] * side, SABER_FIST[1], SABER_FIST[2]];
+export const hiltTurn = (side = 1) => [HILT_TURN[0], HILT_TURN[1] * side, HILT_TURN[2] * side];
 export const SABER_LIGHT = 8, DARK_LIGHT = 6;   // the blade PointLights at full, in a dark arena (scaled by glow.light)
 
 export const WEAPON_MODELS = {
   saber: {
-    hold: 'saber-1h', socket: 'handR', grip: { pos: FIST, rot: HILT_TURN },
+    hold: 'saber-1h', socket: 'handR', grip: { pos: SABER_FIST, rot: HILT_TURN },
     // hilt: the workbench's parts (look.jedi.hilt: model/hilt.js), so every saber the hero carries is the one they built
     build(S, hilt){
       const g = new THREE.Group(), root = new THREE.Group(); g.add(root);   // root flips for the regular grip (see applySaberGrip)
@@ -292,7 +305,7 @@ export const WEAPON_MODELS = {
   },
 
   darksaber: {
-    hold: 'saber-1h', socket: 'handR', grip: { pos: FIST, rot: [Math.PI + HILT_TURN[0], 0, 0] },   // (its blade runs up +y: the hilt turned end for end)
+    hold: 'saber-1h', socket: 'handR', grip: { pos: SABER_FIST, rot: endForEnd(HILT_TURN) },   // (its blade runs up +y: the hilt turned end for end)
     build(S){
       const g = new THREE.Group(), black = S.mat('gunDark', { c: 0x0c0d11 }), plum = S.mat('gunDark', { c: 0x2a2030 });
       if (!addGear(S, 'darksaber', g, { black, plum })){
@@ -359,8 +372,8 @@ function mountOffSaber(R, S, player, hilt){
   w.light.parent.remove(w.light);
   w.blade.material = player.blade.blade.material;
   w.glow.material = player.blade.glow.material;
-  w.group.position.set(...fistAt(-1));
-  w.group.rotation.set(...HILT_TURN);
+  w.group.position.set(...saberFistAt(-1));
+  w.group.rotation.set(...hiltTurn(-1));
   w.group.userData.weapon = { id: 'saberOff', hold: 'saber-1h' };
   w.group.userData.restQ = w.group.quaternion.clone();
   w.group.userData.restP = w.group.position.clone();
@@ -395,7 +408,7 @@ export function syncOffSaber(hero, allowed = true){
   }
   if (O.node.parent !== hero.rig?.sockets?.handL && hero.rig?.sockets?.handL){   // (back from the belt: into the off hand)
     const from = O.node.parent, p = O.node.position.clone(), q = O.node.quaternion.clone();
-    hero.rig.sockets.handL.add(O.node); O.node.position.set(...fistAt(-1)); O.node.quaternion.copy(O.node.userData.restQ);
+    hero.rig.sockets.handL.add(O.node); O.node.position.set(...saberFistAt(-1)); O.node.quaternion.copy(O.node.userData.restQ);
     if (from && (hero.reach || hero._reachHold)) startHandoff(O.node, from, p, q);   // (the off hand took it off the belt with the reach: anim/handoff.js)
   }
   if (!O.node.visible) return;

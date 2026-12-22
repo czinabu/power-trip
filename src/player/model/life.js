@@ -11,6 +11,7 @@
 //     palm (a Force push), between them a relaxed hand or a hooked claw (jedi.js hand, curlHand)
 
 import { curlHand } from './jedi.js';
+import { saberFistAt } from './weapons.js';
 import { stepWear } from './wear.js';
 import * as THREE from 'three';
 
@@ -33,19 +34,38 @@ export function blink(target, dt){
   }
 }
 
-/* ease each hand toward its grip: want = { L, R } curls (0..1); LT / RT (0..1) lay that hand's index finger along a trigger */
+/* ease each hand toward its grip: want = { L, R } curls (0..1); LT / RT (0..1) lay that hand's index finger along a trigger;
+   holdL / holdR name what it closes on: 'fist' (nothing), 'hilt' or a gun's 'grip' (model/jedi.js curlBodyHand) */
 export function gripHands(target, dt, want){
   const R = target.rig;
   if (!R) return;
-  for (const [A, c, tr] of [[R.armL, want.L, want.LT], [R.armR, want.R, want.RT]]){
+  for (const [A, c, tr, hold = 'fist'] of [[R.armL, want.L, want.LT, want.holdL], [R.armR, want.R, want.RT, want.holdR]]){
     const hs = A.wr.userData.hands;
     if (!hs) continue;
     for (const h of hs){
-      if (h.body && (tr || 0) !== h.trigger){ h.trigger = tr || 0; h.curl = h.curl < 0 ? -1 : h.curl + 1e-2; }   // (a body hand: the index finger along the trigger guard, or not)
+      if (h.body && ((tr || 0) !== h.trigger || hold !== h.hold)){ h.trigger = tr || 0; h.hold = hold; h.curl = h.curl < 0 ? -1 : h.curl + 1e-2; }   // (a body hand: the index finger along the trigger guard, or not)
       const cur = h.curl < 0 ? c : h.curl;
       curlHand(h, cur + (c - cur) * Math.min(1, dt * 14));
     }
   }
+}
+
+/* the hands of a figure with no fight code behind it (the menu's stand, a co-op partner): each closes on what is seen in
+   it, and the off hand on the hilt too while it is up against it; an empty hand hangs loose */
+const _hf = new THREE.Vector3(), _want = {};
+export function holdHands(target, dt){
+  const R = target.rig;
+  if (!R || !R.sockets) return;
+  const S = target.saberHand, O = target.offSaber && target.offSaber.node, D = target.darksaberMesh, P = target.pistols || {}, G = target.rifleMesh, H = R.sockets;
+  const inHand = (o, h) => !!o && o.visible && o.parent === h && o.scale.x > 0.01;
+  const saber = inHand(S, H.handR), rifle = inHand(G, H.handR), gun = rifle || inHand(P.R, H.handR), gunL = inHand(P.L, H.handL);
+  _want.R = saber || gun || inHand(D, H.handR) ? 1 : 0.3; _want.holdR = gun ? 'grip' : 'hilt'; _want.RT = gun ? 1 : 0;
+  _want.L = gunL ? 1 : rifle ? 0.8 : inHand(O, H.handL) ? 1 : 0.4; _want.holdL = gunL || rifle ? 'grip' : 'hilt'; _want.LT = gunL ? 1 : 0;
+  if (saber && _want.L < 1 && target.saberBladeRoot){
+    target.saberBladeRoot.worldToLocal(R.armL.wr.localToWorld(_hf.set(...saberFistAt(-1))));
+    if (Math.hypot(_hf.x, _hf.z) < 0.05 && _hf.y < 0.1 && _hf.y > -0.6) _want.L = 1;
+  }
+  gripHands(target, dt, _want);
 }
 
 /* ---------- sway: hair and belt gear on springs ---------- */

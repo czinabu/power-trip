@@ -19,6 +19,7 @@
     "smoke:trooper": "node tools/smoke/trooper.mjs",
     "smoke:trooper-moves": "node tools/smoke/trooper-moves.mjs",
     "smoke:mando-moves": "node tools/smoke/mando-moves.mjs",
+    "smoke:jedi-moves": "node tools/smoke/jedi-moves.mjs",
     "sim:trooper": "node tools/trooper-sim/sim.mjs",
     "sim:mando": "node tools/mando-sim/sim.mjs",
     "smoke:maps": "node tools/smoke/maps.mjs",

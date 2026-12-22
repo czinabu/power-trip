@@ -44,6 +44,7 @@ import { coopRun, hitQueue, striker } from './run.js';
 import { partnerMate } from './partner.js';
 import { STANCES } from '../data/stances.js';
 import { masterBlade } from '../data/saber-cast.js';
+import { POWER_IDS } from '../data/force-foes.js';
 import { duelRec, updatePuppetDuel, netProfile, updateSaberLock, LOCK } from '../enemies/duel.js';
 import { meetFoe, meetWarbringer } from '../game/codex.js';
 import { duelWon } from '../enemies/guardcue.js';
@@ -105,13 +106,13 @@ function hostTick(){
 on('hits', (m) => {
   if (net.role !== 'host') return;
   let felled = false;
-  for (const [id, dmg, kx, kz, kpow, fin, tick, shove, blade, shield, slide, roles, cut] of m.h || []){
+  for (const [id, dmg, kx, kz, kpow, fin, tick, shove, blade, shield, slide, roles, cut, cast] of m.h || []){
     if (id === 'B'){ if (shared.boss && !shared.boss.net) damageBoss(dmg, !!tick); continue; }   // the boss
     const e = enemies.find(o => o.nid === id);
     if (!e || e.dead) continue;
     MERC.guest = true; MERC.from = m.from; MERC.struck = false; striker.p = partnerMate(m.from);   // (a yielded foe struck down here is that guest's deed, not this hero's: game/alignment.js)
     const pinned = e.suppT > G.gt;   // (the guest's KILL CONFIRMED asks: game/creed.js)
-    try { damageEnemy(e, dmg, kx || kz ? V3(kx, 0, kz) : null, kpow, !!fin, !!tick, shove || shield || slide || e.fin ? { shove: shove || undefined, bodyShield: !!shield, slide: slide === -1 ? true : slide > 0 ? slide : undefined, rt: roles || 0 } : undefined); }   // (rt: a raid boss's role tags from the guest's screen, boss/roles.js)   // (shield: a bolt the guest's held body caught; slide: their Force shove, which skids what it can't floor)
+    try { damageEnemy(e, dmg, kx || kz ? V3(kx, 0, kz) : null, kpow, !!fin, !!tick, shove || shield || slide || cast || e.fin ? { shove: shove || undefined, power: POWER_IDS[cast] || undefined, bodyShield: !!shield, slide: slide === -1 ? true : slide > 0 ? slide : undefined, rt: roles || 0 } : undefined); }   // (rt: a raid boss's role tags from the guest's screen, boss/roles.js)   // (shield: a bolt the guest's held body caught; slide: their Force shove, which skids what it can't floor)
     finally { MERC.guest = false; MERC.from = null; striker.p = null; }
     if (MERC.struck){ MERC.struck = false; tellGuestStruck(m.from); }
     if (e.dead) sendTo(m.from, { t: 'kb', p: pinned ? 1 : 0, x: +e.group.position.x.toFixed(1), z: +e.group.position.z.toFixed(1) });   // the killing blow was theirs: their kill cards pay out there

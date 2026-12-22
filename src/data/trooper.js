@@ -128,8 +128,8 @@ export const TROOPER = {
        speed / drag  the push (m/s) and how fast it eases out · `time` the whole tumble, up on his feet at the end
        iframes  untouchable for this long from the start · `cd` gap after it: mashed, he's safe about 3 s in every 10
        reach  a roll ending this near cover he was going into takes it · `into` how squarely he has to be going into it
-       hips   hip height at the bottom of the tumble (m) · `spin` the part of `time` the turn over takes */
-  roll: { tap: 0.2, speed: 12, drag: 4.5, time: 0.5, iframes: 0.32, cd: 0.55, reach: 1.7, into: 0.3, hips: 0.5, spin: 0.8 },
+       spin   the part of `time` the turn over takes */
+  roll: { tap: 0.2, speed: 12, drag: 4.5, time: 0.5, iframes: 0.32, cd: 0.55, reach: 1.7, into: 0.3, spin: 0.85 },
   /* BOUNDING (player/trooper/bound.js): fire and move. Leaving cover he held `hold` s starts it, at most every `gap` s:
      for `time` s his sprint is × `speed` and fire that tears past shakes him × `supp`, and squadmates within `near` m go
      for foes that have him in their sights (`prefer` m nearer in their eyes), firing × `fire` as long between shots.

@@ -72,6 +72,14 @@ const checks = await page.evaluate(() => {
   for (let i = 0; i < 600; i++){ if (i % 10 === 2) key('Shift', true); if (i % 10 === 5) key('Shift', false); __step(1); if (p.dashT > 0) safe++; }
   ok('mashing it is safe 25 to 35% of the time', safe / 600 > 0.25 && safe / 600 < 0.35, { share: +(safe / 600).toFixed(2) });
 
+  // ...and it leaves him standing straight, whichever gun and whichever way (a fast turn used to bake a lean into the chest)
+  let lean = 0;
+  for (const gun of ['1', '2']) for (const way of ['a', 'd', 's']){
+    at(0, Z); tap(gun, 2); __step(30); key(way, true); tap('Shift'); key(way, false); __step(120);
+    lean = Math.max(lean, Math.abs(p.rig.torso.rotation.z), Math.abs(p.vis.rotation.z), Math.abs(p.rig.chest.rotation.x));
+  }
+  ok('he stands straight after a roll', lean < 0.03, { lean: +lean.toFixed(3) });
+
   // the slide out of a sprint keeps his pace
   at(0, Z); key('w', true); key('Shift', true); __step(60); o = pos(); tap('c'); __step(56);
   ok('a slide out of a sprint keeps his pace', gone(o) > pace * 0.97, { slid: +gone(o).toFixed(1), sprint: +pace.toFixed(1) });

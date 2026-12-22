@@ -11,7 +11,7 @@ import { FORM_OF } from '../../data/poses.js';
 import { MOCAP_ON, mocapAirLegs, airPhase, mocapFlip, flipTurn, flipLegs } from './mocap.js';
 import { MOCAP_MOVES } from '../../data/mocap.js';
 import { MANDO_MOBILITY } from '../../data/mobility.js';
-import { TROOPER } from '../../data/trooper.js';
+import { TROOPER, gunLook } from '../../data/trooper.js';
 import { mandoAimPoint } from '../mando/weapons.js';
 
 const TAU = Math.PI * 2;
@@ -408,33 +408,51 @@ const DIVE_LEGS = [0.12, 0.28, 0.06, 0.45, 0.14];     // laid out behind in the 
 const DIVE_LEGS_BACK = [-0.55, 0.85, -0.3, 0.55, 0.16];   // on his back: knees up, boots toward the target
 const GETUP_LEGS = [-1.2, 1.9, 0.15, 1.5, 0.18];      // one knee planted, pushing up
 const BASE_LEGS = [-0.55, 2.4, -0.95, 0.02, 0.6];      // the right leg out, the left folded under (the body leans back on top)
-const RISE_LEGS = [-1.15, 1.75, 0.1, 1.45, 0.16];     // out of the tumble: one knee up, the other pushing off
-const _q = new THREE.Quaternion(), _ax = new THREE.Vector3(1, 0, 0);
-/* THE ARC TROOPER'S COMBAT ROLL (player/trooper/roll.js): down into a ball, once over about the hips along the way he's
-   going (backward when he rolls back, his front still to the target), and up off one knee. The guns are hugged in through
-   the tumble and come up as he turns back to the reticle. */
+const ROLL_BALL = [-2.3, 2.5, -2.15, 2.5, 0.1];   // knees to the chest
+const _q = new THREE.Quaternion(), _ax = new THREE.Vector3(1, 0, 0), _jp = new THREE.Vector3();
+// how far the lowest part of the body is over (or under) his boots' level: each joint and how thick he is round it (m)
+function lowest(R, vis){
+  vis.updateWorldMatrix(true, true);
+  const y0 = player.group.position.y;
+  let low = Infinity;
+  const at = (o, r) => { if (o){ low = Math.min(low, o.getWorldPosition(_jp).y - y0 - r); } };
+  at(R.head, 0.12); at(R.chest, 0.2); at(R.hips, 0.17);
+  for (const A of [R.armL, R.armR]){ at(A.sh, 0.13); at(A.el, 0.08); }
+  for (const L of [R.legL, R.legR]){ at(L.knee, 0.09); at(L.ank, 0.09); }
+  return low;
+}
+/* THE ARC TROOPER'S COMBAT ROLL (player/trooper/roll.js): down off his feet, over the shoulders and the back in a ball,
+   his boots planted under him while he is still leaning back, and up out of the squat (backward when he rolls back, his
+   front still to the target). Whatever part of him is lowest is on the floor all the way through, so he rolls along it
+   instead of turning in the air. The guns are hugged in and come up as he turns back to the reticle. */
 function rollBody(dt, dr, vis, R, fl){
   const D = TROOPER.roll;
   fl.t += dt;
   const p = fl.t / fl.dur;
-  if (p >= 1){ vis.rotation.set(0, 0, 0); vis.position.set(0, 0, 0); player.flip = null; return; }
-  const q = clamp(p / D.spin, 0, 1), turn = q * q * (3 - 2 * q) * 0.45 + q * 0.55;   // quick off the mark, nearly even through
-  const ball = smooth(p / 0.18) * (1 - smooth((p - D.spin * 0.85) / (1 - D.spin * 0.85)));   // tucked in, then opening up
-  if (p > D.spin * 0.8) fl.face = null;   // (coming up: round to the target)
-  _q.setFromAxisAngle(_ax, (fl.back ? -1 : 1) * Math.PI * 2 * turn);
+  if (p >= 1){ vis.rotation.set(0, 0, 0); vis.position.set(0, 0, 0); R.chest.rotation.x = 0; player.flip = null; return; }
+  const q = clamp(p / D.spin, 0, 1), turn = q * q * (3 - 2 * q) * 0.45 + q * 0.55;
+  const way = fl.back ? -1 : 1, left = Math.PI * 2 * (1 - turn);   // what's left of the turn: his lean as the boots come down
+  const plant = smooth((turn - 0.62) / 0.16), up = smooth((p - 0.7) / 0.3);
+  const ball = smooth(p / 0.16) * (1 - up);
+  if (p > 0.6) fl.face = null;   // (coming up: round to the target)
+  _q.setFromAxisAngle(_ax, way * Math.PI * 2 * turn);
   vis.quaternion.copy(_q);
-  _v.set(0, COM, 0).applyQuaternion(_q);
-  vis.position.set(-_v.x, COM - _v.y - (COM - D.hips) * ball, -_v.z);
-  poseLegs(R, dr, p < D.spin * 0.8 ? LEGS.tuck : RISE_LEGS, Math.max(ball, 0.35 * (1 - p)), 26);
-  // the chest folds over the knees, the chin tucks, and both arms wrap the guns in against it
-  R.torso.rotation.x = dr(R.torso.rotation.x, 0.75 * ball, 24);
-  if (R.head) R.head.rotation.x = dr(R.head.rotation.x, 0.5 * ball, 24);
-  const k = ball;
-  for (const [A, s] of [[R.armR, 1], [R.armL, -1]]){
-    A.sh.rotation.x += (-0.75 - A.sh.rotation.x) * k;
-    A.sh.rotation.z += (0.12 * s - A.sh.rotation.z) * k;
-    A.el.rotation.x += (-1.9 - A.el.rotation.x) * k;
+  // the legs: balled up, then the shins stood upright under him whatever his lean, then straightening
+  const hip = -1.8 + 1.65 * up, knee = clamp(-hip + way * Math.min(left, 0.9), 0.3, 2.5);
+  poseLegs(R, dr, mixLegs(ROLL_BALL, [hip, knee, hip + 0.25, knee - 0.1, 0.12], plant), Math.max(ball, plant * (1 - up * 0.6)), 48);
+  const curl = ball * (1 - 0.45 * plant);   // the back rounded, the chin on the chest
+  R.torso.rotation.x = 1.05 * curl; R.chest.rotation.x = 0.4 * curl;
+  R.head.rotation.x = 0.65 * ball * (1 - plant) - 0.5 * plant * ball;   // (his eyes up as the boots come down)
+  // the pistols wrapped in against the chest (a long gun is held across it by both hands: anim/guns.js rifleRest)
+  if (gunLook(player.weapon) === 'dual') for (const [A, s] of [[R.armR, 1], [R.armL, -1]]){
+    A.sh.rotation.x += (-0.75 - A.sh.rotation.x) * ball;
+    A.sh.rotation.z += (0.12 * s - A.sh.rotation.z) * ball;
+    A.el.rotation.x += (-1.9 - A.el.rotation.x) * ball;
   }
+  // turned about the hips, and set down on the floor
+  _v.set(0, COM, 0).applyQuaternion(_q);
+  vis.position.set(-_v.x, 0, -_v.z);
+  vis.position.y -= lowest(R, vis);
 }
 function mandoBody(dt, dr, vis, R, fl){
   if (fl.kind === 'roll'){ rollBody(dt, dr, vis, R, fl); return; }

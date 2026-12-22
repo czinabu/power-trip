@@ -79,6 +79,7 @@ import { fillCover } from './coverfill.js';
 import { SPREAD, GROW } from '../data/map-scale.js';
 import { buildLandmarks } from './landmarks.js';
 import { autoSolids } from './autosolid.js';
+import { setBreeze } from '../fx/wind.js';
 
 /* ============================================================
    ARENA
@@ -156,6 +157,7 @@ export function buildArena(L){
   shared.arenaLayout = (T && T.sound) || L.layout || 'temple';   // the training grounds borrow a campaign arena's sound
   setHazardStyle(T && (T.hazards || {}));
   setSurfaces(T);   // (which colours take a painted surface: world/surface.js)
+  setBreeze(T && T.ground ? T.ground.wind : 0.6, T && T.mist !== false ? 1.8 : 0);   // a light breeze outdoors, for every cape and robe (fx/wind.js)
   if (T) buildWorld(L, T);
   else {
   clearAtmosphere();

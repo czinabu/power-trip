@@ -304,7 +304,8 @@ function capeCloth(R, k, { neck, top, bottom, drop, dip }){
   const fold = (u, v) => Math.abs(Math.sin((u + 1) / 2 * Math.PI * pleats + 0.35 * Math.sin(v * 2.2 + u * 2)));
   const worn = u => 0.018 * Math.sin(u * 7.3) + 0.012 * Math.sin(u * 17 + 1);   // the hem has seen better days
   R.cape.userData.hem = k.group(R.cape, [0, -0.74, 0]);   // marks the cape as worn under the pack (animation.js)
-  const C = k.cloth('cloth', R.cape, { W, H, thick: 0.012, capsules: k.bodyCapsules(), slack: 0.32,
+  const C = k.cloth('cloth', R.cape, { W, H, thick: 0.012, capsules: k.bodyCapsules([[R.hips, R.hips, 0.235]]), slack: 0.32, loose: 1.1,
+    pack: k.parts.jetpack === 'none' ? null : { joint: R.back, x: 0.22, y: -0.26, front: -0.15, back: -0.42 },
     rest: (u, v) => {
       const t = (u + 1) / 2, deep = 0.012 + 0.05 * v;
       // gathered in under the cowl, it spreads over the shoulders in the first hand's breadth

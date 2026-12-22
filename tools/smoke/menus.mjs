@@ -25,7 +25,9 @@ async function run(hero){
     const gp = { id: 'stand-in', index: 0, connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
     window.__pad = gp; navigator.getGamepads = () => window.__padOn ? [gp] : [];
   }, hero);
-  const wait = (ms = 160) => page.waitForTimeout(ms);
+  // the menus redraw, and the pad is read, once a frame: on a slow machine 160 ms can pass without one, so wait for frames too
+  const frames = (n) => page.evaluate((n) => new Promise(done => { const f = () => n-- > 0 ? requestAnimationFrame(f) : done(); f(); }), n);
+  const wait = async (ms = 160) => { await page.waitForTimeout(ms); await frames(3); };
   const key = async (k) => { await page.keyboard.press(k); await wait(); };
   const at = () => page.evaluate(() => {
     const bar = document.getElementById('menubar'), vis = getComputedStyle(bar).display !== 'none';

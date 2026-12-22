@@ -11,6 +11,7 @@ import { FORM_OF } from '../../data/poses.js';
 import { MOCAP_ON, mocapAirLegs, airPhase, mocapFlip, flipTurn, flipLegs } from './mocap.js';
 import { MOCAP_MOVES } from '../../data/mocap.js';
 import { MANDO_MOBILITY } from '../../data/mobility.js';
+import { TROOPER } from '../../data/trooper.js';
 import { mandoAimPoint } from '../mando/weapons.js';
 
 const TAU = Math.PI * 2;
@@ -407,7 +408,36 @@ const DIVE_LEGS = [0.12, 0.28, 0.06, 0.45, 0.14];     // laid out behind in the 
 const DIVE_LEGS_BACK = [-0.55, 0.85, -0.3, 0.55, 0.16];   // on his back: knees up, boots toward the target
 const GETUP_LEGS = [-1.2, 1.9, 0.15, 1.5, 0.18];      // one knee planted, pushing up
 const BASE_LEGS = [-0.55, 2.4, -0.95, 0.02, 0.6];      // the right leg out, the left folded under (the body leans back on top)
+const RISE_LEGS = [-1.15, 1.75, 0.1, 1.45, 0.16];     // out of the tumble: one knee up, the other pushing off
+const _q = new THREE.Quaternion(), _ax = new THREE.Vector3(1, 0, 0);
+/* THE ARC TROOPER'S COMBAT ROLL (player/trooper/roll.js): down into a ball, once over about the hips along the way he's
+   going (backward when he rolls back, his front still to the target), and up off one knee. The guns are hugged in through
+   the tumble and come up as he turns back to the reticle. */
+function rollBody(dt, dr, vis, R, fl){
+  const D = TROOPER.roll;
+  fl.t += dt;
+  const p = fl.t / fl.dur;
+  if (p >= 1){ vis.rotation.set(0, 0, 0); vis.position.set(0, 0, 0); player.flip = null; return; }
+  const q = clamp(p / D.spin, 0, 1), turn = q * q * (3 - 2 * q) * 0.45 + q * 0.55;   // quick off the mark, nearly even through
+  const ball = smooth(p / 0.18) * (1 - smooth((p - D.spin * 0.85) / (1 - D.spin * 0.85)));   // tucked in, then opening up
+  if (p > D.spin * 0.8) fl.face = null;   // (coming up: round to the target)
+  _q.setFromAxisAngle(_ax, (fl.back ? -1 : 1) * Math.PI * 2 * turn);
+  vis.quaternion.copy(_q);
+  _v.set(0, COM, 0).applyQuaternion(_q);
+  vis.position.set(-_v.x, COM - _v.y - (COM - D.hips) * ball, -_v.z);
+  poseLegs(R, dr, p < D.spin * 0.8 ? LEGS.tuck : RISE_LEGS, Math.max(ball, 0.35 * (1 - p)), 26);
+  // the chest folds over the knees, the chin tucks, and both arms wrap the guns in against it
+  R.torso.rotation.x = dr(R.torso.rotation.x, 0.75 * ball, 24);
+  if (R.head) R.head.rotation.x = dr(R.head.rotation.x, 0.5 * ball, 24);
+  const k = ball;
+  for (const [A, s] of [[R.armR, 1], [R.armL, -1]]){
+    A.sh.rotation.x += (-0.75 - A.sh.rotation.x) * k;
+    A.sh.rotation.z += (0.12 * s - A.sh.rotation.z) * k;
+    A.el.rotation.x += (-1.9 - A.el.rotation.x) * k;
+  }
+}
 function mandoBody(dt, dr, vis, R, fl){
+  if (fl.kind === 'roll'){ rollBody(dt, dr, vis, R, fl); return; }
   fl.t += dt;
   const p = clamp(fl.t / fl.dur, 0, 1);
   if (fl.kind === 'dive' && !fl.landT && fl.t > 0.08 && player.grounded) fl.landT = fl.t;   // the plate hits the deck

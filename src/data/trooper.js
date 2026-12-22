@@ -122,8 +122,24 @@ export const TROOPER = {
   },
   // JUMP: no pack under him. A short, heavy hop (× CFG.player.jumpVel) that falls harder than it rose (× gravity): enough to
   // vault, climb and clear a step, never a bound. No wall-runs, no wall-kicks. In the air the keys only nudge him.
-  jump: { vel: 0.7, fall: 1.7, airControl: 0.3, diveWindow: 0.7 },   // `diveWindow`: SPACE again within this many s of the hop is the combat dive
-  /* SPRINT (hold SHIFT, pad B: player/trooper/sprint.js): forward at `mul` × his run. No dive, no jetpack: he runs for it.
+  jump: { vel: 0.7, fall: 1.7, airControl: 0.3 },
+  /* COMBAT ROLL (tap SHIFT, pad B: player/trooper/roll.js): his one dodge, on his feet, any way he's going.
+       tap    SHIFT let go within this many s is a roll; held longer it was the sprint
+       speed / drag  the push (m/s) and how fast it eases out · `time` the whole tumble, up on his feet at the end
+       iframes  untouchable for this long from the start · `cd` gap after it: mashed, he's safe about 3 s in every 10
+       reach  a roll ending this near cover he was going into takes it · `into` how squarely he has to be going into it
+       hips   hip height at the bottom of the tumble (m) · `spin` the part of `time` the turn over takes */
+  roll: { tap: 0.2, speed: 12, drag: 4.5, time: 0.5, iframes: 0.32, cd: 0.55, reach: 1.7, into: 0.3, hips: 0.5, spin: 0.8 },
+  /* BOUNDING (player/trooper/bound.js): fire and move. Leaving cover he held `hold` s starts it, at most every `gap` s:
+     for `time` s his sprint is × `speed` and fire that tears past shakes him × `supp`, and squadmates within `near` m go
+     for foes that have him in their sights (`prefer` m nearer in their eyes), firing × `fire` as long between shots.
+     Reaching cover he hasn't been in for `forget` s dumps `vent` of the gun's heat bar */
+  bound: { hold: 0.4, gap: 3, time: 1.8, speed: 1.15, supp: 0.5, near: 16, prefer: 12, fire: 0.45, forget: 10, vent: 0.35 },
+  /* SLIDE (C, nothing beside him: player/parkour.js trySlide). Out of a sprint it keeps his pace: at least `speed`, or the
+     run's own plus `boost`, bled at `drag` a second over `time` s, and `cd` s before the next. (The Mando's is his own:
+     data/mobility.js) */
+  slide: { speed: 10, boost: 2, drag: 0.35, time: 0.8, cd: 0.6 },
+  /* SPRINT (hold SHIFT, pad B: player/trooper/sprint.js): forward at `mul` × his run. No jetpack: he runs for it.
      He can't shoot or aim at a sprint (either drops him to a run), so the pace buys repositioning, not damage.
        lean  how far the whole body pitches into it (rad) · hunch  the chest's extra fold over it · fov  the camera's
              widening at full sprint (degrees) · blendIn / blendOut  how fast (1/s) the sprint's body comes and goes

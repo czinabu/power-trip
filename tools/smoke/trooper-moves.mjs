@@ -1,0 +1,120 @@
+// POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
+// TROOPER MOVES SMOKE — the ARC trooper's fire and move, on the BUILT game with the clock held (a fixed 1/60 s a frame,
+// so a slow machine can't change the result): a tap of SHIFT rolls and a hold sprints, the roll takes him out of cover
+// and into the next, breaking from cover is a faster sprint, new cover cools the gun once, the slide keeps his pace, and
+// the squad turns on whoever is aiming at him while he runs.
+//   npm run build && node tools/smoke/trooper-moves.mjs
+
+import { chromium } from 'playwright';
+import { fileURLToPath, pathToFileURL } from 'url';
+import path from 'path';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--mute-audio'] });
+const page = await browser.newPage({ viewport: { width: 320, height: 180 } });
+const errors = [];
+page.on('pageerror', e => errors.push('page error: ' + e.message));
+await page.addInitScript(() => {
+  const real = performance.now.bind(performance), raf = requestAnimationFrame.bind(window);
+  let held = null, q = [];
+  performance.now = () => held == null ? real() : held;
+  window.requestAnimationFrame = (f) => { if (held == null) return raf(f); q.push(f); return q.length; };
+  window.__hold = () => { held = real(); };
+  window.__step = (n = 1) => { for (let i = 0; i < n; i++){ held += 1000 / 60; const run = q; q = []; for (const f of run) f(held); } };
+  try {
+    for (const [k, v] of Object.entries({ jpt_quality: 'low', sw_fullscreen: '0', sw_asktrain: '1', sw_camp_trooper: '1', sw_trained_trooper: '1', sw_sandbox_map: 'grassland' })) localStorage.setItem(k, v);
+  } catch (e){ /* no storage: the defaults do */ }
+  Element.prototype.requestPointerLock = () => Promise.reject(new DOMException('no lock here', 'NotSupportedError'));
+});
+await page.goto(pathToFileURL(path.join(root, 'dist/index.html')).href + '?trooper');
+await page.waitForFunction(() => window.GAME && GAME.G && document.getElementById('hero-trooper'), null, { timeout: 90000 });
+await page.evaluate(() => { document.getElementById('hero-trooper').click(); document.getElementById('mode-sandbox').click(); });
+for (let i = 0; i < 60 && !(await page.evaluate(() => GAME.G.mode === 'play')); i++){
+  await page.evaluate(() => { for (const s of ['#goText', '#trainNo', '#forms [data-go]']){ const x = document.querySelector(s); if (x && x.offsetParent) x.click(); } });
+  await page.waitForTimeout(500);
+}
+await page.waitForTimeout(3000);
+await page.evaluate(() => __hold());
+await page.waitForTimeout(600);   // (the frame already asked for lands, and asks for its next one on the held clock)
+
+const checks = await page.evaluate(() => {
+  const { G, player: p, solids, enemies, squad } = GAME, out = [];
+  const ok = (name, pass, got) => out.push({ name, pass: !!pass, got });
+  if (GAME.gfx && GAME.gfx.composer) GAME.gfx.composer.render = () => {};
+  G.sandboxGod = true;
+  const key = (k, on) => document.dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { key: k, bubbles: true }));
+  const tap = (k, n = 4) => { key(k, true); __step(n); key(k, false); };
+  const box = (x, z, h = 1.2) => ({ box: true, x, z, hx: 1.2, hz: 0.6, h });
+  const at = (x, z) => {
+    for (const k of ['w', 'a', 's', 'd', ' ', 'Shift', 'c']) key(k, false);
+    __step(70);
+    p.group.position.x = x; p.group.position.z = z; p.vel.set(0, 0, 0); p.moveVel.set(0, 0, 0);
+    p.cover = null; p.flip = null; p.slideT = 0; for (const c in p.cds) p.cds[c] = 0;
+    G.yaw = 0; G.pitch = 0; __step(2);
+  };
+  const Z = -40, pos = () => ({ x: p.group.position.x, z: p.group.position.z });
+  const gone = (o) => Math.hypot(p.group.position.x - o.x, p.group.position.z - o.z);
+  solids.length = 0;
+
+  // a tap rolls, a hold sprints, and SPACE twice is only the hop
+  at(0, Z); let o = pos();
+  key('w', true); tap('Shift'); __step(1);
+  ok('a tap of SHIFT rolls', p.dodgeKind === 'combatroll' && p.flip && p.flip.kind === 'roll' && p.dashT > 0, { kind: p.dodgeKind });
+  __step(34); ok('the roll ends on his feet', !p.flip && p.grounded, { m: +gone(o).toFixed(1) });
+  at(0, Z); p.dodgeKind = null; key('w', true); key('Shift', true); __step(40);
+  const pace = Math.hypot(p.moveVel.x, p.moveVel.z);
+  ok('holding SHIFT sprints', p.sprinting, { pace });
+  key('Shift', false); __step(4); ok('letting go of a sprint is no roll', p.dodgeKind === null, { kind: p.dodgeKind });
+  at(0, Z); p.dodgeKind = null; tap(' '); __step(6); tap(' '); __step(4);
+  ok('SPACE twice is no dive', p.dodgeKind === null && !p.flip, { kind: p.dodgeKind });
+  // mashed, he is safe about a third of the time
+  at(0, Z); let safe = 0;
+  for (let i = 0; i < 600; i++){ if (i % 10 === 2) key('Shift', true); if (i % 10 === 5) key('Shift', false); __step(1); if (p.dashT > 0) safe++; }
+  ok('mashing it is safe 25 to 35% of the time', safe / 600 > 0.25 && safe / 600 < 0.35, { share: +(safe / 600).toFixed(2) });
+
+  // the slide out of a sprint keeps his pace
+  at(0, Z); key('w', true); key('Shift', true); __step(60); o = pos(); tap('c'); __step(56);
+  ok('a slide out of a sprint keeps his pace', gone(o) > pace * 0.97, { slid: +gone(o).toFixed(1), sprint: +pace.toFixed(1) });
+
+  // cover to cover: a faster sprint, a cooler gun, once for each cover
+  solids.length = 0; solids.push(box(0, Z + 1.3), box(0, Z + 14), box(9, Z + 1.3, 2.4));
+  at(0, Z); tap('c'); __step(40); ok('C takes cover', p.cover && p.cover.c === solids[0], {});
+  p.heat = 0.8; p.heatDelay = 9;
+  tap('c'); key('a', true); key('w', true); key('Shift', true); __step(36);
+  ok('breaking from cover sprints faster', p.boundT > G.gt && Math.hypot(p.moveVel.x, p.moveVel.z) > pace * 1.08, { pace: +Math.hypot(p.moveVel.x, p.moveVel.z).toFixed(1) });
+  const jump = (c, s) => { for (const k of ['w', 'a', 'Shift']) key(k, false); p.group.position.x = c.x; p.group.position.z = c.z + s; p.moveVel.set(0, 0, 0); G.yaw = 0; __step(2); tap('c'); __step(20); return p.cover && p.cover.c === c; };
+  const there = jump(solids[1], -1.3);
+  ok('new cover cools the gun', there && p.heat < 0.5, { there, heat: p.heat });
+  p.heat = 0.8; p.heatDelay = 9; tap('c'); __step(20);
+  const back = jump(solids[0], -1.3);
+  ok('going straight back does not', back && p.heat > 0.75, { back, heat: p.heat });
+
+  // the roll out of cover, and into the next
+  at(0, Z); tap('c'); __step(40); key('s', true); tap('Shift'); __step(2);
+  ok('the roll takes him out of cover', !p.cover && p.dodgeKind === 'combatroll', {});
+  at(9, Z - 3.6); key('w', true); tap('Shift'); key('w', false); __step(45);
+  ok('a roll into cover takes it', p.cover && p.cover.c === solids[2], { z: +(p.group.position.z - Z).toFixed(2) });
+
+  // the squad covers the run: a rifleman far off aiming at him comes before a nearer foe on nobody
+  solids.length = 0; at(0, Z);
+  const mates = squad.allies.filter(a => !a.role.melee && !a.role.noFire && !a.role.far);
+  ok('there is a squad to test with', mates.length, { mates: mates.length });
+  if (mates.length){
+    const v = p.group.position.clone();
+    const foe = (type, z) => { GAME.spawnEnemy(type, v.clone().set(0, 0, Z + z)); return enemies[enemies.length - 1]; };
+    const near = foe('grunt', 9), far = foe('blaster', 15);
+    const settle = () => { for (const [e, z] of [[near, 9], [far, 15]]){ e.group.position.set(0, 0, Z + z); e.hp = e.maxHp = 1e6; e.allyTgt = null; e.allyCheck = 9; if (e.state === 'spawn') e.state = 'chase'; } p.group.position.set(0, 0, Z); mates.forEach((a, k) => { a.group.position.set(k ? -2 : 2, 0, Z + 1); a.mark = a.rush = null; }); };
+    const run = (n) => { for (let i = 0; i < n; i++){ settle(); __step(1); } };
+    p.boundT = 0; run(60);
+    ok('the squad shoots the nearest foe', mates.every(a => a.target === near), { on: mates.map(a => a.target && a.target.type) });
+    p.boundT = G.gt + 5; run(3);
+    ok('while he runs, it shoots whoever aims at him', mates.every(a => a.target === far), { on: mates.map(a => a.target && a.target.type) });
+    p.boundT = 0; run(60);
+    ok('and goes back to the nearest after', mates.every(a => a.target === near), { on: mates.map(a => a.target && a.target.type) });
+  }
+  return out;
+});
+for (const c of checks) console.log((c.pass ? 'ok    ' : 'FAIL  ') + c.name + '  ' + JSON.stringify(c.got));
+for (const e of errors) console.log('FAIL  ' + e);
+await browser.close();
+process.exit(checks.some(c => !c.pass) || errors.length ? 1 : 0);

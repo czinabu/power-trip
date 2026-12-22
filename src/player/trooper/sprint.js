@@ -1,6 +1,6 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
-// THE ARC TROOPER'S SPRINT (hold SHIFT, pad B): no jetpack and no dive (that's the Mando's), so he runs for the next
-// cover instead. Forward only, both arms pumping (anim/guns.js sprintArms: the DC-15 one-handed), and aiming or the trigger drops him back to
+// THE ARC TROOPER'S SPRINT (hold SHIFT, pad B; a tap is his combat roll: trooper/roll.js): no jetpack, so he runs for
+// the next cover instead, faster for a moment as he breaks from it (trooper/bound.js). Forward only, both arms pumping (anim/guns.js sprintArms: the DC-15 one-handed), and aiming or the trigger drops him back to
 // a run. C out of a sprint is the slide, and a slide at cover ahead carries him into it (trooper/cover.js coverKey).
 // Tuning: data/trooper.js TROOPER.sprint. player/locomotion.js reads this for player.sprinting.
 

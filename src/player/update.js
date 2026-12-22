@@ -12,7 +12,7 @@ import { sfx } from '../audio/sfx.js';
 import { V3, rand, clamp } from '../utils.js';
 import { burst } from '../fx/particles.js';
 import { floater, screenFlash } from '../fx/floaters.js';
-import { shared, G, player, isGunner, isMando } from '../state.js';
+import { shared, G, player, isGunner, isMando, isTrooper } from '../state.js';
 import { fwd, rightV, playerPos, stance, maxHp, maxStam } from './helpers.js';
 import { focusRegenMul, updateFocus } from './jedi/focus.js';
 import { barrierShove, mendComplete, updateJudgement, updateJumpAttack } from './jedi/force.js';
@@ -33,6 +33,7 @@ import { updateJetCharges } from './mando/mobility.js';
 import { updateForceStrike } from './jedi/palm.js';
 import { noteStamina } from '../game/readout.js';
 import { updateTrooperKit } from './trooper/kit.js';
+import { trooperRoll } from './trooper/roll.js';
 import { updateOffThrow } from './jedi/offthrow.js';
 import { syncOffSaber } from './model/weapons.js';
 import { updateGunnerFlow } from './gunner-flow.js';
@@ -71,7 +72,10 @@ function flushBuffered(){
     player.atkBuf = null;
     if (go && (!isGunner() || player.weapon === 'darksaber') && !player.holstered) tryAttack();
   }
-  if (player.rollBuf != null && !(player.cds.roll > 0)){
+  if (isTrooper()){   // the combat roll (trooper/roll.js), once the last one is done and his boots are down
+    if (player.rollBuf != null && !fresh(player.rollBuf)) player.rollBuf = null;
+    if (player.rollBuf != null && !(player.cds.roll > 0) && player.grounded) trooperRoll();
+  } else if (player.rollBuf != null && !(player.cds.roll > 0)){
     const go = fresh(player.rollBuf);
     player.rollBuf = null;
     if (go && player.grounded && inCombat() && !(player.flinchT > 0) && !player.mantle && !player.hang && !(player.landStagT > 0)) groundRoll();

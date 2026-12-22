@@ -90,11 +90,11 @@ export function remodelDojo(group, at, T){
 
   // ---- the ROOF: boards over the beams, joists across them ----
   for (const m of at.beams){ m.material = wood; m.castShadow = false; }
-  { const S = K.sheaf(); S(new THREE.BoxGeometry(face * 2, 0.2, face * 2).translate(0, W + 0.95, 0), woodD, high); for (let z = -H + 2.5; z < H; z += 5) S(new THREE.BoxGeometry(face * 2, 0.34, 0.34).translate(0, W + 0.68, z), wood, high); S.done(); }
+  { const S = K.sheaf(); S(new THREE.PlaneGeometry(face * 2, face * 2).rotateX(PI / 2).translate(0, W + 0.85, 0), M(pal.boards), high); for (let z = -H + 2.5; z < H; z += 5) S(new THREE.BoxGeometry(face * 2, 0.34, 0.34).translate(0, W + 0.68, z), wood, high); S.done(); }
 
   // ---- the MAT: woven panels in a ring, a star at the heart of it ----
   { const S = K.sheaf(), r = size(at.mat[0]).radius, ring = (a, b, m, y) => S(new THREE.RingGeometry(a, b, 72).rotateX(-PI / 2).translate(0, y, 0), m, flat), mat = M(pal.mat), hi = M(pal.matHi), lo = M(pal.matLo); drop(at.mat);
-    ring(0, r, woodD, 0.012); ring(0, r - 0.3, mat, 0.018); for (let k = 0; k < 24; k += 2) S(new THREE.RingGeometry(9.8, r - 1.0, 6, 1, k / 24 * PI * 2, PI / 12).rotateX(-PI / 2).translate(0, 0.024, 0), lo, flat);
+    ring(r - 0.3, r, woodD, 0.018); ring(3.3, r - 0.3, mat, 0.018); for (let k = 0; k < 24; k += 2) S(new THREE.RingGeometry(9.8, r - 1.0, 6, 1, k / 24 * PI * 2, PI / 12).rotateX(-PI / 2).translate(0, 0.024, 0), lo, flat);
     for (let k = 0; k < 24; k++) S(new THREE.PlaneGeometry(r - 1.0 - 9.8, 0.07).rotateX(-PI / 2).translate((r - 1.0 + 9.8) / 2, 0.03, 0).rotateY(k / 24 * PI * 2), woodD, flat);
     ring(r - 1.0, r - 0.72, red, 0.032); ring(r - 0.62, r - 0.5, gold, 0.032); ring(9.2, 9.8, red, 0.032); ring(8.94, 9.06, gold, 0.032); ring(0, 3.3, hi, 0.024); ring(3.0, 3.3, red, 0.032);
     for (let k = 0; k < 8; k++) S(blade(k % 2 ? 1.5 : 2.6, k % 2 ? 0.3 : 0.42).rotateX(-PI / 2).rotateY(k / 8 * PI * 2).translate(0, k % 2 ? 0.034 : 0.04, 0), k % 2 ? gold : red, flat);

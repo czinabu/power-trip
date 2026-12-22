@@ -6,7 +6,8 @@
 #   - a painted SHADE per vertex (contact shadow baked by ray, light on the edges, dark in the seams), which the game
 #     multiplies into the piece's palette colour (model/merge.js), so every customizer colour keeps working.
 # Everything here is in the rig's frame: x to the armR side, y up, z to the front, metres.
-import bpy, bmesh, math, os, sys
+import bpy, bmesh, json, math, os, struct, sys
+import numpy as np
 from mathutils import Vector, geometry, noise
 from mathutils.bvhtree import BVHTree
 
@@ -217,6 +218,23 @@ def plate(outline, at, lift=0.006, thick=0.012, bevel=0.007, crown=0.004, ds=0.0
             if in_poly(inner2, c): M.f.append(tuple(reversed([ids[i] for i in f])))
     return M
 
+def sheet(outline, at, off=0.001, ds=0.018, r=0.004, tone=1.0):
+    """paint: an outline laid on a surface with no thickness, `off` proud of it"""
+    P = resample(rounded(outline, r, 2), ds); M = Mesh(); n = len(P)
+    if area(P) < 0: P.reverse()
+    lo = Vector((min(p.x for p in P), min(p.y for p in P))); hi = Vector((max(p.x for p in P), max(p.y for p in P))); pts = list(P); y = lo.y + ds * 0.5
+    while y < hi.y:
+        x = lo.x + ds * 0.5
+        while x < hi.x:
+            q = Vector((x, y))
+            if in_poly(P, q) and edge_dist(P, q) > ds * 0.45: pts.append(q)
+            x += ds
+        y += ds
+    V2, _, F2, _, _, _ = geometry.delaunay_2d_cdt(pts, [(i, (i + 1) % n) for i in range(n)], [], 1, 1e-6)
+    for q in V2: p, nn = at(q.x, q.y); M.vert(p + nn * off, tone)
+    M.f = [tuple(f) for f in F2 if in_poly(P, sum((V2[i] for i in f), Vector((0, 0))) / len(f))]
+    return M
+
 def loft(rings, tones=None, cap0=True, cap1=True):
     M = Mesh(); R = [M.ring(r, tones[i] if tones else 1.0) for i, r in enumerate(rings)]
     for a, b in zip(R, R[1:]): M.bridge(a, b)
@@ -268,22 +286,25 @@ def weights_at(p):
 def top4(acc):
     t = sorted(acc.items(), key=lambda kv: -kv[1])[:4]; s = sum(x for _, x in t) or 1; return {n: x / s for n, x in t}
 
-def piece(name, M, weight='body', ink=1.0, shade=None, occlude=True, ao=1.0, bias=None, normals=None):
+def piece(name, M, weight='body', ink=1.0, shade=None, occlude=True, ao=1.0, bias=None, normals=None, keep=1.0):
     """file a finished piece as hero__material__piece__slot-variant+variant. weight: 'body' (bends as the body under it),
        'plate' (one set of weights for the whole piece: it never bends), a {joint: weight}, or fn(p) -> one of those.
        ink: the width of its outline against the game's; shade(p) paints more on; occlude: it shadows what is round it.
        ink and bias (a shadow bias, 0 none, below it falls into shadow sooner) may be fn(p); normals: its own, one a point,
-       for shading calmer than the surface (a face), which the game then keeps"""
+       for shading calmer than the surface (a face), which the game then keeps;
+       keep: the share of its triangles kept on the way out (the flattest go first)"""
     if weight == 'plate':
         acc = {}
         for p in M.v:
             for n, x in weights_at(p).items(): acc[n] = acc.get(n, 0) + x
-        w = top4(acc); W = [w] * len(M.v)
+        # (a plate on the trunk rides the trunk alone: the arms' share would lift it off when he raises them)
+        core = {n: x for n, x in acc.items() if n in ('hips', 'torso', 'chest')}
+        w = top4(core if sum(core.values()) > 0.5 * sum(acc.values()) else acc); W = [w] * len(M.v)
     elif isinstance(weight, dict): W = [weight] * len(M.v)
     elif callable(weight): W = [top4(weight(p)) for p in M.v]
     else: W = [weights_at(p) for p in M.v]
     if shade: M.s = [s * shade(p) for s, p in zip(M.s, M.v)]
-    PIECES.append(dict(name=name, M=M, W=W, ink=ink, occlude=occlude, ao=ao, bias=bias, normals=normals))
+    PIECES.append(dict(name=name, M=M, W=W, ink=ink, occlude=occlude, ao=ao, bias=bias, normals=normals, keep=keep))
     return M
 
 def bake_shadow(reach=0.10, rays=26, floor=0.5):
@@ -335,7 +356,7 @@ def pack(path):
     open(path, 'wb').write(struct.pack('<III', 0x46546C67, 2, 28 + len(js) + len(out)) + struct.pack('<II', len(js), 0x4E4F534A) + js + struct.pack('<II', len(out), 0x004E4942) + bytes(out))
 
 def export(path):
-    objs = []
+    objs = []; count = 0
     for q in PIECES:
         M = q['M']; me = bpy.data.meshes.new(q['name']); bm = M.bm()
         lay = bm.verts.layers.float_color.new('shade')
@@ -353,13 +374,13 @@ def export(path):
             for n, x in w.items():
                 if n not in G: G[n] = ob.vertex_groups.new(name=n)
                 G[n].add([i], x, 'REPLACE')
-        if q.get('keep', 1) < 1:      # (thinned out for the game: keep, the share of its triangles left)
-            d = ob.modifiers.new('thin', 'DECIMATE'); d.ratio = q['keep']; d.use_collapse_triangulate = True
-            bpy.context.view_layer.objects.active = ob; bpy.ops.object.modifier_apply(modifier='thin')
+        if q.get('keep', 1) < 1:
+            bpy.context.view_layer.objects.active = ob; d = ob.modifiers.new('fewer', 'DECIMATE'); d.ratio = q['keep']; d.use_collapse_triangulate = True; bpy.ops.object.modifier_apply(modifier='fewer')
+        count += len(me.polygons)
         ob.parent = rig; m = ob.modifiers.new('rig', 'ARMATURE'); m.object = rig; objs.append(ob)
     for o in scene.objects: o.select_set(o in objs or o is rig)
     body.select_set(False)
     bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', use_selection=True, export_normals=False, export_texcoords=False,
                               export_vertex_color='ACTIVE', export_materials='NONE', export_skins=True, export_animations=False, export_yup=True, export_attributes=True)
     pack(path)
-    print('KIT', len(objs), 'pieces,', sum(len(o.data.vertices) for o in objs), 'verts,', sum(len(o.data.polygons) for o in objs), 'triangles ->', path, os.path.getsize(path) // 1024, 'KB')
+    print('KIT', len(objs), 'pieces,', sum(len(o.data.vertices) for o in objs), 'verts,', count, 'triangles ->', path, os.path.getsize(path) // 1024, 'KB')

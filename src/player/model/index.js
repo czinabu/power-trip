@@ -116,7 +116,7 @@ function dress(R, S, hero, PARTS, player){
        pushed out of the capsules [[jointA, jointB, radius]] */
     cloth(mat, anchor, { W, H, rest, thick = 0.02, capsules = [], outline = true, slack, pull, paint }){
       const C = makeCloth({ anchor, W, Hn: H, rest, thick, capsules, root: R.vis, slack, pull, paint,
-        material: paint ? S.mat(mat, { paint: 1 }) : S.mat(mat), outlineMaterial: outline ? S.outline() : null });
+        material: typeof mat !== 'string' ? mat : paint ? S.mat(mat, { paint: 1 }) : S.mat(mat), outlineMaterial: outline ? S.outline() : null });
       player.cloth.push(C); parts.push(C.mesh);
       return C;
     },
@@ -145,7 +145,7 @@ function dress(R, S, hero, PARTS, player){
   const meets = w => { if (!w) return true; const no = w[0] === '!', [slot, v] = w.replace('!', '').split('-'); return (hero.parts[slot] === v) !== no; };
   // (under a raised hood long hair is swept back out of the way: its fall would come through the cloth)
   const worn = hero.parts.head === 'hood' && heroName === 'jedi' && ['long', 'waves', 'locs'].includes(hero.parts.hair) ? { ...hero.parts, hair: 'swept' } : hero.parts;
-  const newGear = BODY.on ? BODY.data.gear.filter(g => g.hero === heroName && (!g.slot || g.variants.includes(worn[g.slot])) && meets(g.when)) : [];
+  const newGear = BODY.on ? BODY.data.gear.filter(g => g.hero === heroName && (!g.slot || g.variants.includes(worn[g.slot])) && (!g.also || g.also.variants.includes(hero.parts[g.also.slot])) && meets(g.when)) : [];
   const oldGear = newGear.some(g => !g.slot);
   k.ownBody = newGear.some(g => g.piece === 'body');   // (a whole outfit of its own, gloves and boots too: hero-<name>.glb)
   k.armoured = newGear.length > 0;   // (untagged armour stands in for every body slot)

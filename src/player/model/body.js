@@ -10,9 +10,10 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import bodyUrl from './hero-body.glb?url';
 import mandoUrl from './hero-mando.glb?url';
 import jediUrl from './hero-jedi.glb?url';
+import trooperUrl from './hero-trooper.glb?url';
 
-// a hero's own outfit file (tools/blender/<hero>.py): its pieces stand in for that hero's pieces in hero-body.glb
-const OUTFITS = { jedi: jediUrl, mando: mandoUrl };
+// a hero's own outfit file (tools/blender/<hero>.py or <hero>/): its pieces stand in for that hero's pieces in hero-body.glb
+const OUTFITS = { jedi: jediUrl, mando: mandoUrl, trooper: trooperUrl };
 
 const Q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
 export const BODY = { on: Q.get('body') !== 'old', bare: Q.get('body') === 'bare', data: null };   // bare: the body alone, no outfit (pose checks)
@@ -94,10 +95,11 @@ async function load(){
     }
     const pieces = [...meshes.filter(m => m !== body && !own[m.name.split('__')[0]]), ...Object.values(own).flat()];
     const gear = pieces.map(m => {
-      // hero__material__piece__slot-variant+variant: the outfit slot (and the variants of it) the piece stands in for.
+      // hero__material__piece__slot-variant+variant: the outfit slot (and the variants of it) the piece stands in for
+      // (tag&tag: a piece that also needs another slot's variant, as a signet is shaped to the shoulder it is on).
       // A fifth part, slot-variant or !slot-variant, asks for (or bars) a choice in another slot as well (index.js)
-      const [hero, mat, piece, tag, when] = m.name.split('__'), [slot, vars] = (tag || '').split('-');
-      return { hero, mat, piece, slot: slot || null, variants: vars ? vars.split('+') : [], when: when || null, ...take(m) };
+      const [hero, mat, piece, tag, when] = m.name.split('__'), [[slot, vars], also] = (tag || '').split('&').map(t => t.split('-'));
+      return { hero, mat, piece, slot: slot || null, variants: vars ? vars.split('+') : [], also: also ? { slot: also[0], variants: also[1].split('+') } : null, when: when || null, ...take(m) };
     });
     BODY.data = { geo: without(ends), headless: without([...ends, head]), joints, rest, W: B.W, gear, fingers: hands ? fingers : null };
   } catch (e){

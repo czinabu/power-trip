@@ -27,9 +27,10 @@ const _m = new THREE.Matrix4(), _inv = new THREE.Matrix4(), _a = new THREE.Vecto
    (u -1..1 across, v 0..1 down), thick (slab thickness), capsules [[jointA, jointB, radius]] in model units,
    pack: { joint, x, y, front, back } a box worn over the cloth (the jetpack), in its joint's frame: half as wide as it is,
    its underside, its near face and its far one. The cloth hangs between it and the body, and swings free below it
+   sparse: pushed out of the body on every second pass only (a big cape over many capsules, for a third less)
    root (vis: the mesh lives under it so it hides with the hero), passes (constraint passes a step: a wide, short cloth on a
    tight leash holds together with fewer) */
-export function makeCloth({ anchor, W, Hn, rest, thick, capsules, root, material, outlineMaterial, slack = 0.5, loose = 0, pull = 0.004, pack = null, paint = null, passes = ITER }){
+export function makeCloth({ anchor, W, Hn, rest, thick, capsules, root, material, outlineMaterial, slack = 0.5, loose = 0, pull = 0.004, pack = null, paint = null, passes = ITER, sparse = false }){
   const n = W * Hn;
   const local = [];
   for (let r = 0; r < Hn; r++) for (let c = 0; c < W; c++)
@@ -88,7 +89,7 @@ export function makeCloth({ anchor, W, Hn, rest, thick, capsules, root, material
   root.add(mesh);
   if (outlineMaterial){ const hull = new THREE.Mesh(geo, outlineMaterial); hull.frustumCulled = false; mesh.add(hull); }
 
-  const C = { mesh, anchor, root, W, Hn, n, local, pos, prev, links, lk, ll, lw, tether, reach, pull, passes, thick, capsules, pack, h: H, live: false, wound: null, scale: 1,
+  const C = { mesh, anchor, root, W, Hn, n, local, pos, prev, links, lk, ll, lw, tether, reach, pull, passes, thick, capsules, pack, sparse, h: H, live: false, wound: null, scale: 1,
               pin: new Float32Array(n * 3), pin0: new Float32Array(n * 3), pin1: new Float32Array(n * 3),
               segs: new Float32Array(capsules.length * 7), segs0: new Float32Array(capsules.length * 7), segs1: new Float32Array(capsules.length * 7) };
   resetCloth(C);
@@ -188,7 +189,7 @@ function step(C, segs, floor, iters = ITER, h = H, air = true){
       const dx = P[i*3] - ax, dy = P[i*3+1] - ay, dz = P[i*3+2] - az, d = Math.sqrt(dx*dx + dy*dy + dz*dz), max = C.reach[i] * s;
       if (d > max){ const k = max / d; P[i*3] = ax + dx * k; P[i*3+1] = ay + dy * k; P[i*3+2] = az + dz * k; }
     }
-    if (iters === ITER || it === iters - 1) collide(C, segs);
+    if (it === iters - 1 || (iters === ITER && (!C.sparse || it % 2))) collide(C, segs);
     if (C.pack && it >= iters - 2) packOut(C);
   }
   for (let i = W; i < C.n; i++) if (P[i*3+1] < floor) P[i*3+1] = floor;

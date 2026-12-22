@@ -55,7 +55,7 @@ export function buildSaberist(k, t, L, H){
   if (robed) outerRobe(k, w);
   if (L.cloak){
     // (a Sith lord's cloak is wider and longer, its hem torn into points: lordPlates)
-    if (L.armour === 'lord') H.cape(k, LORD_CAPE(w), [0, 1.9, -0.22], 0.07);
+    if (L.armour === 'lord') H.cape(k, LORD_CAPE(w), [0, 1.9, -0.22], 0.07, 0.014, 'cloth', { skirted: 0.22 });
     else H.cape(k, [[-0.3*w,0],[0.3*w,0],[0.4*w,-1.5],[0.14,-1.62],[-0.14,-1.62],[-0.4*w,-1.5]], [0, 1.86, -0.2], 0.07);
     // the cloak's fall over the shoulders, and the hood lying back below the collar
     k.add(loft([{ y:1.7, w:0.6*w, d:0.2, z:-0.1 }, { y:1.84, w:0.5*w, d:0.18, z:-0.11 }, { y:1.9, w:0.3, d:0.12, z:-0.12 }], SOFT), 'cloth');

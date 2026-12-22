@@ -2,6 +2,7 @@
 // CLOTH CHECK (testing only): runs a hero through a walk, a sprint, a hard stop, a spin, a jump and a blast on a held
 // clock in the sandbox, films the cloth from behind and to the side, and measures it:
 //   npm run build && node tools/shots/cloth.mjs <out-dir> <jedi|mando|trooper>      (DIST=<an index.html>: another build)
+//   MODE=survival or MODE=<a story mission's id> plays it there, foes and all, instead of the empty sandbox
 //   HZ=144 steps the game at another frame rate · FILM=0 measures only
 // lag: how far the drawn cloth's pinned edge sits from the joint it hangs from (cm, mean and worst: it should be 0) ·
 // swing: how far the hem strays from where a stiff cloth would be (cm) · ms: what stepping the cloth costs a frame
@@ -12,6 +13,7 @@ import path from 'path';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const out = process.argv[2] || path.join(root, 'shots-cloth'), hero = process.argv[3] || 'jedi';
 const HZ = +(process.env.HZ || 60), FILM = process.env.FILM !== '0', EVERY = Math.max(1, Math.round(HZ / 20));
+const MODE = process.env.MODE || 'sandbox';
 const LOOKS = { jedi: { outerRobe: 'on' }, mando: { cape: 'full' }, trooper: {} };
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const page = await browser.newPage({ viewport: { width: 480, height: 480 } });
@@ -38,21 +40,29 @@ for (let i = 0; i < 30 && !(await page.evaluate(() => GAME.G.mode === 'play')); 
   await page.evaluate(() => { for (const s of ['#goText', '#trainNo', '#forms [data-go]']){ const b = document.querySelector(s); if (b && b.offsetParent) b.click(); } });
   await page.waitForTimeout(500);
 }
-await page.waitForTimeout(4000);
-const info = await page.evaluate(() => {
-  GAME.sandboxClear && GAME.sandboxClear(); for (const e of GAME.enemies) e.hp = 0;
+await page.waitForTimeout(MODE === 'sandbox' ? 4000 : 1000);
+if (MODE !== 'sandbox'){
+  await page.evaluate(m => { GAME.G.sandbox = false; m === 'survival' ? GAME.startEndless() : GAME.startMission(m); }, MODE);
+  for (let i = 0; i < 20; i++){
+    await page.waitForTimeout(500);
+    await page.evaluate(() => { const b = document.querySelector('#chapcard.open [data-go]'); if (b) b.click(); if (GAME.G.cutscene) GAME.cutscene.skipScene(); if (GAME.G.paused){ const g = document.getElementById('goText'); if (g) g.click(); } });
+    if (i > 5 && await page.evaluate(() => GAME.G.mode === 'play' && !GAME.G.paused && !GAME.G.cutscene)) break;
+  }
+}
+const info = await page.evaluate(MODE => {
+  if (MODE === 'sandbox'){ GAME.sandboxClear && GAME.sandboxClear(); for (const e of GAME.enemies) e.hp = 0; }
   GAME.player.hp = GAME.player.maxHp = 1e5; GAME.G.sandboxGod = true;
   window.__freeze();
   const comp = GAME.gfx.composer; window.__draw = comp.render.bind(comp); comp.render = () => {};
   return GAME.player.cloth.map(C => C.W + 'x' + C.Hn);
-});
+}, MODE);
 if (FILM) mkdirSync(out, { recursive: true });
 const key = (k, on) => page.evaluate(([k, on]) => document.dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { key: k })), [k, on]);
 let shot = 0;
 async function phase(name, secs, side = 2.45){
   const r = await page.evaluate(([n, ms, EVERY, FILM, side]) => {
     const p = GAME.player, c = GAME.camera, V = c.position.constructor, a = new V(), b = new V(), q = new V(), imgs = [];
-    let lag = 0, worst = 0, k = 0, swing = 0, sw = 0;
+    let bad = 0, lag = 0, worst = 0, k = 0, swing = 0, sw = 0;
     for (let f = 0; f < n; f++){
       window.__step(ms);
       p.group.updateMatrixWorld(true);
@@ -64,6 +74,7 @@ async function phase(name, secs, side = 2.45){
           a.set(v[i*3] + v[(C.n+i)*3], v[i*3+1] + v[(C.n+i)*3+1], v[i*3+2] + v[(C.n+i)*3+2]).multiplyScalar(0.5).applyMatrix4(C.root.matrixWorld);
           b.copy(C.local[i]).applyMatrix4(C.anchor.matrixWorld);
           const d = a.distanceTo(b) * 100;
+          if (!Number.isFinite(d)){ bad++; continue; }
           if (i < C.W){ lag += d; k++; worst = Math.max(worst, d); } else { swing += d; sw++; }
         }
       }
@@ -74,10 +85,10 @@ async function phase(name, secs, side = 2.45){
         window.__draw(); imgs.push(GAME.gfx.renderer.domElement.toDataURL('image/jpeg', 0.88));
       }
     }
-    return { lag: lag / (k || 1), worst, swing: swing / (sw || 1), imgs };
+    return { bad, state: `${GAME.G.mode}${GAME.G.endless ? ' survival' : ''} hp ${Math.round(GAME.player.hp)} foes ${GAME.enemies.length}`, lag: lag / (k || 1), worst, swing: swing / (sw || 1), imgs };
   }, [Math.round(secs * HZ), 1000 / HZ, EVERY, FILM, side]);
   for (const im of r.imgs) writeFileSync(path.join(out, `${hero}-${String(shot++).padStart(4, '0')}.jpg`), Buffer.from(im.split(',')[1], 'base64'));
-  console.log(`  ${name.padEnd(8)} lag ${r.lag.toFixed(2)} (worst ${r.worst.toFixed(1)}) cm · hem swing ${r.swing.toFixed(1)} cm${FILM ? ` · frames to ${shot - 1}` : ''}`);
+  console.log(`  ${name.padEnd(8)} lag ${r.lag.toFixed(2)} (worst ${r.worst.toFixed(1)}) cm · hem swing ${r.swing.toFixed(1)} cm${r.bad ? ` · BROKEN points ${r.bad}` : ''}${MODE === 'sandbox' ? '' : ` · ${r.state}`}${FILM ? ` · frames to ${shot - 1}` : ''}`);
 }
 console.log(`${hero} at ${HZ} Hz, cloths ${info.join(' ')}`);
 await phase('idle', 1.5);

@@ -76,6 +76,7 @@ function makeBuilder(colors){
   // methods default their parent to this.root, so k.within(group) gives a builder that dresses that group instead
   const k = {
     root, body: root,
+    colorOf: key => mat(key).color,
     within(g){ return { ...this, root: g }; },
     /* a SKINNED CHAIN: one continuous surface along `bones` (design joints: bones, or slot groups), as the heroes'
        (player/model/skin.js). rings [{t, w, d, x?, z?}] run along it (t in model units from its start; dir -1 down a
@@ -308,7 +309,7 @@ export function bakeDesign(id, design, colors = {}){
   design(k);
   const slots = bake(k.root);
   // the unit's tintable colours start as the design's armour and trim plates (and their surface: inkAttrs reads it)
-  const baked = { slots, armor: slots.armor, plate: slots.plate };
+  const baked = { slots, armor: slots.armor, plate: slots.plate, sheets: k.root.userData.sheets || null };   // (sheets: a boss's real cloth, enemies/realcape.js)
   CACHE.set(id, baked);
   return baked;
 }

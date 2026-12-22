@@ -283,7 +283,7 @@ two-handed holds. That means:
   crossing the front as the hit lands. Swing durations and hit arcs are untouched.
 - The Mando's blasters use the same solver (`anim/guns.js`): low at the hip until he shoots, then up one-handed down
   the aim line; the disruptor is shouldered with the off hand on the foregrip.
-- Cloth (robe panels, cape) is a damped spring per panel in `animation.js` (`secondaryMotion`).
+- Cloth (robe panels, cape) is a damped spring per panel in `animation.js` (`secondaryMotion`). The bosses (Vexis, Kharel, the Marshal, the Magistrate) wear the heroes' Verlet cloth (`src/enemies/realcape.js`); every other foe keeps three sprung bands (`enemies/upper.js` `capeSwing`). Check with `tools/shots/boss-cloth.mjs`.
 
 To preview: `npm run dev`, play, or capture frames with a fixed camera; the poses hot-reload with Vite.
 

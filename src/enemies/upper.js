@@ -77,6 +77,12 @@ export function updateUpper(o, g, dt, aim, mode = 'on'){
     else if (o.t && !o.t.ranged && o.state === 'strike') twist = -0.26;
     else if (o.stanceTwist) twist = o.stanceTwist;   // a duellist's form turns its guard its own way (enemies/foestance.js)
   }
+  // BRACED against a Force shove: the chest driven down into it behind the blade · a brute rocked by one sags off its weapon
+  // arm (enemies/brace.js)
+  if (o.digT > 0) o.digT -= dt;
+  if (o.dropT > 0) o.dropT -= dt;
+  U.dig = ease(U.dig || 0, mode !== 'off' && o.digT > 0 ? 1 : 0, dt, o.digT > 0 ? 24 : 7);
+  U.drop = ease(U.drop || 0, mode !== 'off' && o.dropT > 0 ? 1 : 0, dt, o.dropT > 0 ? 16 : 5);
   const r = mode === 'off' ? 6 : 9;
   U.yaw = ease(U.yaw, yaw, dt, r); U.pitch = ease(U.pitch, pitch, dt, r);
   U.hy = ease(U.hy, hy, dt, aim ? r + 3 : ST.gr); U.hp = ease(U.hp, hp, dt, r + 3);
@@ -105,9 +111,9 @@ export function updateUpper(o, g, dt, aim, mode = 'on'){
   // the trunk further and turns it off the side it landed on, a wind-up coils the shoulders round and drops the weapon
   // shoulder, and the strike throws them through and over the front foot
   const B = u.soft ? 1 : 0, tw = U.twist * (1 + 0.55 * B), drive = Math.max(0, -U.twist) * B;
-  ch.rotation.set(U.pitch + breath - kick * 0.16 + U.fl * (0.3 + 0.26 * B) + drive * 0.5 + ST.cp * U.st + (on ? o.stanceLean || 0 : 0),
-    U.yaw + tw - U.fr * 0.3 * B, -U.fr * (0.25 + 0.2 * B) + shift - U.twist * 0.3 * B);
-  if (hd) hd.rotation.set(U.hx0 + U.hp - breath * 0.6 + kick * 0.05 + U.fl * 0.2 - snap * 0.55 + ST.hp * U.st + talk * Math.sin(U.t * 7.3) * 0.04,
+  ch.rotation.set(U.pitch + breath - kick * 0.16 + U.fl * (0.3 + 0.26 * B) + drive * 0.5 + U.dig * 0.42 + U.drop * 0.5 + ST.cp * U.st + (on ? o.stanceLean || 0 : 0),
+    U.yaw + tw - U.fr * 0.3 * B, -U.fr * (0.25 + 0.2 * B) + shift - U.twist * 0.3 * B - U.drop * 0.3);
+  if (hd) hd.rotation.set(U.hx0 - U.dig * 0.3 + U.drop * 0.2 + U.hp - breath * 0.6 + kick * 0.05 + U.fl * 0.2 - snap * 0.55 + ST.hp * U.st + talk * Math.sin(U.t * 7.3) * 0.04,
     U.hy - tw * 0.6 + U.fr * 0.2 * B - snap * (U.snapSide || 0) * 0.4, -U.fr * 0.15 + snap * (U.snapSide || 0) * 0.35 + U.ht - shift * 0.6);
   if (u.lids || u.jaw) faceLife(U, o, u, dt, mode, talk);
   if (u.gearL || u.gearR || u.gearB) gearSwing(U, o, g, u, dt, mode);

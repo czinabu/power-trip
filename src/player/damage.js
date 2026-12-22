@@ -15,7 +15,8 @@ import { shared, G, enemies, player, isGunner } from '../state.js';
 import { trooperHurtMul } from './trooper/cover.js';
 import { MANDO, BESKAR_GUARD } from '../data/mando.js';
 import { fwd, playerPos, stance, maxHp, maxStam } from './helpers.js';
-import { flinchEnemy, staggerEnemy } from '../enemies/damage.js';
+import { damageEnemy, flinchEnemy, staggerEnemy } from '../enemies/damage.js';
+import { FORCE_FOES } from '../data/force-foes.js';
 import { FOCUS, addFocus, focusHurt, riposteWindow } from './jedi/focus.js';
 import { addFury } from './jedi/fury.js';
 import { deflectAnim, cancelSwing } from './jedi/combat.js';
@@ -189,6 +190,17 @@ export function hurtPlayer(dmg, fromPos, silent, melee, chip, opts){
   if (dashSafe()){ if (!silent) perfectDodge(fromPos); return 'none'; }
   if (melee && opts && opts.by && opts.by.ff) dmg *= matchup(opts.by).hurt;   // the form counter: a blade whose form beats yours cuts deeper (enemies/foeform.js)
   const raw = dmg;
+  // FORCE BARRIER, caught as it snaps up: a melee blow in its first beat is thrown back at whoever swung it
+  if (melee && fromPos && !silent && !chip && player.barrierT > 0 && G.gt - (player.barrierAt ?? -9) < FORCE_FOES.barrier.catch){
+    const by = opts && opts.by, pp = playerPos();
+    TMP.subVectors(fromPos, pp).setY(0); if (TMP.lengthSq() < 1e-4) TMP.copy(fwd()); TMP.normalize();
+    const d = TMP.clone(), at = V3(pp.x + d.x * 1.3, pp.y + 1.4, pp.z + d.z * 1.3);
+    spawnHitSpark(at, 0x6fd0ff, 1.6); spawnGroundShock(pp.clone().setY(pp.y + 0.1), 0x6fd0ff, 4, 0.3, 0.7); S.deflect(at);
+    floater(pp, 'THROWN BACK', '#bfe8ff', 'key');
+    G.hitstop = Math.max(G.hitstop, 0.09); G.shake = Math.max(G.shake, 0.45);
+    if (by && by !== shared.boss && !by.dead && enemies.includes(by)) damageEnemy(by, Math.max(FORCE_FOES.barrier.min, raw * FORCE_FOES.barrier.back), d, 0);
+    return 'parried';
+  }
   // A SKILLED BLADE's blow (a guard-holding duellist's, or another player's in a duel): the duel is fought on the blades
   // (data/duel.js PERFECT). A held guard takes it on breath alone, and one that lands clean is its perfect strike
   const pvpBlow = !!(opts && opts.pvp);

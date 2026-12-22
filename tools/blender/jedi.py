@@ -262,7 +262,7 @@ def tunic_fold(p, n, arm):
         h += body_ * 0.011 * ridge(ang * 9 + 1.3 * math.sin(ang * 3), 1.5) * bump(p.y, 1.385, 0.05)
     return h * 1.0
 TUNIC, W_ = grown(tunic_keep, ease=tunic_ease, fold=tunic_fold, src=SM)
-TW = W_; file('jedi__tunic__tunic__torso-tunic', TUNIC, W_)
+TW = W_; file('jedi__tunic__tunic__torso-tunic+plain+armour', TUNIC, W_)
 TS = Skin(TUNIC)
 
 # the collar bands: the inner tunic's thin one in the V, and the outer tunic's broad one wrapped left over right down
@@ -270,10 +270,10 @@ TS = Skin(TUNIC)
 def band_path(x, low, tuck=0.0):
     return [(0.0, 1.995, -0.09), (0.06 * x, 1.985, -0.07), ((0.1 - tuck) * x, 1.96, 0.0), ((0.088 - tuck) * x, 1.895, 0.1), ((0.045 - tuck * 0.6) * x, 1.8, 0.16), (0, VEE, 0.18)] + low
 for s, x in SIDES:
-    file(f'jedi__tunic__inner{s}__torso-tunic', strap(TS, band_path(x, [(-0.02 * x, 1.655, 0.19)], 0.016), 0.02, thick=0.011, lift=0.002 if x > 0 else 0.005, cols=4, tone=1.14), ink=0.6)
+    file(f'jedi__tunic__inner{s}__torso-tunic+plain+armour', strap(TS, band_path(x, [(-0.02 * x, 1.655, 0.19)], 0.016), 0.02, thick=0.011, lift=0.002 if x > 0 else 0.005, cols=4, tone=1.14), ink=0.6)
 for s, x in SIDES:
     top = x < 0; low = [(-0.05 * x, 1.6, 0.185), (-0.085 * x, 1.48, 0.17), (-0.1 * x, 1.33, 0.14)] if top else [(-0.03 * x, 1.645, 0.19)]
-    file(f'jedi__tunic__band{s}__torso-tunic', strap(TS, band_path(x, low), lambda t: 0.034, thick=0.017, lift=0.012 if top else 0.007, cols=5, tone=0.9, edge=1.24), ink=0.75)
+    file(f'jedi__tunic__band{s}__torso-tunic+plain+armour', strap(TS, band_path(x, low), lambda t: 0.034, thick=0.017, lift=0.012 if top else 0.007, cols=5, tone=0.9, edge=1.24), ink=0.75)
 
 # ================= THE TABARDS: broad strips from the belt over the shoulder and down the back, closing to a Y =================
 for s, x in SIDES:
@@ -290,27 +290,27 @@ def scrunch(a, k, n):
     v = k / (n - 1); pinch = 0.55 + 0.45 * abs(math.cos(a))      # (its folds run together at the sides)
     return 0.013 * ridge(v * math.pi * 5.6 / pinch * 0.75 + 0.9 * math.sin(a * 2 + 0.5) + 0.35 * math.sin(a * 5), 1.5) * smooth(0, 0.12, v) * (1 - smooth(0.88, 1, v))
 OY = [lerp(1.142, 1.345, k / 17) for k in range(18)]
-file('jedi__tabard__obi__torso-tunic', girdle(UNDER, [(y, 0.002 if k in (0, 17) else 0.011) for k, y in enumerate(OY)], n=56, wave=lambda a, k: scrunch(a, k, 18), tones=[0.86] * 18), weight=waistw)
+file('jedi__tabard__obi__torso-tunic+plain+armour', girdle(UNDER, [(y, 0.002 if k in (0, 17) else 0.011) for k, y in enumerate(OY)], n=56, wave=lambda a, k: scrunch(a, k, 18), tones=[0.86] * 18), weight=waistw)
 OBI = Skin(PIECES[-1]['M']); print('waist', max(p.x for p in OBI.v), max(p.z for p in OBI.v), min(p.z for p in OBI.v))
 def beltline(y0, y1, lift, th, tone=1.0): return [(y0, lift - 0.006), (y0 + 0.004, lift + th * 0.8), (y0 + 0.011, lift + th), (y1 - 0.011, lift + th), (y1 - 0.004, lift + th * 0.8), (y1, lift - 0.006)]
 BT = [0.7, 1.25, 1.0, 1.0, 1.3, 0.7]
-file('jedi__leather__belt__torso-tunic', girdle(OBI, beltline(1.2, 1.29, 0.002, 0.014), n=48, tones=BT), weight=waistw, ink=0.8)
+file('jedi__leather__belt__torso-tunic+plain+armour', girdle(OBI, beltline(1.2, 1.29, 0.002, 0.014), n=48, tones=BT), weight=waistw, ink=0.8)
 BELT = Skin(PIECES[-1]['M'])
-file('jedi__leather__strap__torso-tunic', girdle(BELT, beltline(1.23, 1.26, 0.0, 0.008), n=48, tones=[1.2, 1.7, 1.45, 1.45, 1.7, 1.2]), weight=waistw, ink=0.35)
+file('jedi__leather__strap__torso-tunic+plain+armour', girdle(BELT, beltline(1.23, 1.26, 0.0, 0.008), n=48, tones=[1.2, 1.7, 1.45, 1.45, 1.7, 1.2]), weight=waistw, ink=0.35)
 def hang(name, mat, M, ang, y, lift, ink=0.5, **kw):
     """set a block on the belt at an angle round the waist (0 the front, + toward armR)"""
     d = Vector((math.sin(ang), 0, math.cos(ang))); hit = BELT.bvh.ray_cast(Vector((0, y, 0)) + d * 0.6, -d)[0]; r = d.cross(Vector((0, 1, 0))) * -1
     file(name, M.moved(lambda p: hit + d * (lift + p.z) + Vector((0, p.y, 0)) + r * p.x), weight={'hips': 0.75, 'torso': 0.25}, ink=ink)
 # the buckle, food capsules in twos, a pouch each side of the hips and a broad one across the back
-hang('jedi__trim__buckle__torso-tunic', 'trim', box((0, 0, 0), (0.088, 0.078, 0.022), 0.008), 0, 1.245, 0.008)
-hang('jedi__leather__buckle2__torso-tunic', 'leather', box((0, 0, 0), (0.05, 0.042, 0.02), 0.005, 0.8), 0, 1.245, 0.018, 0.25)
+hang('jedi__trim__buckle__torso-tunic+plain+armour', 'trim', box((0, 0, 0), (0.088, 0.078, 0.022), 0.008), 0, 1.245, 0.008)
+hang('jedi__leather__buckle2__torso-tunic+plain+armour', 'leather', box((0, 0, 0), (0.05, 0.042, 0.02), 0.005, 0.8), 0, 1.245, 0.018, 0.25)
 for k, a in enumerate((-0.52, -0.74, 0.52)):
-    hang(f'jedi__trim__capsule{k}__torso-tunic', 'trim', loft([[(math.cos(i / 10 * math.tau) * r, y, math.sin(i / 10 * math.tau) * r) for i in range(10)] for y, r in ((-0.036, 0.011), (-0.031, 0.016), (0.031, 0.016), (0.036, 0.011))], [0.8, 1.1, 1.1, 1.3]), a, 1.245, 0.018, 0.4)
+    hang(f'jedi__trim__capsule{k}__torso-tunic+plain+armour', 'trim', loft([[(math.cos(i / 10 * math.tau) * r, y, math.sin(i / 10 * math.tau) * r) for i in range(10)] for y, r in ((-0.036, 0.011), (-0.031, 0.016), (0.031, 0.016), (0.036, 0.011))], [0.8, 1.1, 1.1, 1.3]), a, 1.245, 0.018, 0.4)
 def pouch(w, h, d):
     M = box((0, 0, 0), (w, h, d), 0.011, 1.25); M.join(box((0, h * 0.24, d * 0.12), (w * 1.07, h * 0.52, d * 1.02), 0.009, 1.5)); M.join(box((0, h * 0.02, d * 0.62), (0.018, 0.022, 0.01), 0.003, 2.0)); return M
-hang('jedi__leather__pouchL__torso-tunic', 'leather', pouch(0.092, 0.105, 0.046), -1.12, 1.232, 0.02, 0.6)
-hang('jedi__leather__pouchB__torso-tunic', 'leather', pouch(0.15, 0.088, 0.046), math.pi, 1.24, 0.02, 0.6)
-hang('jedi__leather__pouchB2__torso-tunic', 'leather', pouch(0.066, 0.088, 0.04), math.pi - 0.78, 1.24, 0.018, 0.6)
+hang('jedi__leather__pouchL__torso-tunic+plain+armour', 'leather', pouch(0.092, 0.105, 0.046), -1.12, 1.232, 0.02, 0.6)
+hang('jedi__leather__pouchB__torso-tunic+plain+armour', 'leather', pouch(0.15, 0.088, 0.046), math.pi, 1.24, 0.02, 0.6)
+hang('jedi__leather__pouchB2__torso-tunic+plain+armour', 'leather', pouch(0.066, 0.088, 0.04), math.pi - 0.78, 1.24, 0.018, 0.6)
 
 # ================= THE TROUSERS =================
 def trouser_fold(p, n, arm):
@@ -375,7 +375,7 @@ for s, x in SIDES:
     c, n = BS.near(S.point(0.4, 1.2, 0.12)); u = n.cross(S.ax).normalized()
     file(f'jedi__trim__lbuckle{s}__legs-boots', box((0, 0, 0), (0.03, 0.036, 0.01), 0.003).moved(lambda p: c + n * (0.01 + p.z) + S.ax * p.y + u * p.x), weight='plate', ink=0.3)
 
-exec(open(os.path.join(HERE, 'jedi_robe.py')).read())
+for part in ('jedi_extras.py', 'jedi_robe.py'): exec(open(os.path.join(HERE, part)).read())
 
 bake_shadow(reach=0.09, rays=22, floor=0.56)
 # (cloth is modelled finer than the game needs, so its folds are true, then thinned)

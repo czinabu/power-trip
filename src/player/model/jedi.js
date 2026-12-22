@@ -42,7 +42,13 @@ const STUB = (() => {
 const HEAD_AT = k => k.bodyHead
   ? { knot: [0, 0.238, -0.075], braid: [0.083, 0.09, -0.04] }
   : { knot: [0, 0.34, -0.04], fall: [0, 0.26, -0.05], lockX: 0.112, lockY: 0, lockZ: -0.03, braid: [0.1, 0.2, -0.05] };
-export const JEDI_PARTS = {
+// the outfit choices that are Blender's alone (tools/blender/jedi_extras.py): in code each is the plain one it stands beside
+function withBlender(P){
+  P.torso.plain = P.torso.armour = P.torso.tunic; P.arms.wraps = P.arms.sleeves;
+  P.hair.waves = P.hair.long; P.hair.locs = P.hair.long; P.hair.swept = P.hair.coils = P.hair.short;
+  return P;
+}
+export const JEDI_PARTS = withBlender({
   legs: {
     // dark trousers into tall chiseled boots
     boots(R, k){
@@ -69,6 +75,7 @@ export const JEDI_PARTS = {
       const robed = k.parts.robe === 'outer';   // (under the outer robe: a slimmer skirt, and no tails behind, where its own skirts lie)
       tunicSkirt(R, k, robed ? 0.4 : 0.43, robed ? 0.8 : 1);
       const over = k.bodyCapsules().map(([a, b, r]) => [a, b, r + 0.035]);
+      if (k.parts.torso === 'plain') return;   // (no tabards, so no tails)
       for (const sx of [-1, 1]){
         k.cloth('tabard', R.skirt, { W: 4, H: 7, rest: tail(0.074*sx, 1, 0.056, 0.52), paint: hem, thick: 0.02, capsules: over, slack: 0.4 });
         if (!robed) k.cloth('tabard', R.skirt, { W: 4, H: 8, rest: tail(0.07*sx, -1, 0.058, 0.68), paint: hem, thick: 0.02, capsules: over, slack: 0.45 });
@@ -110,6 +117,9 @@ export const JEDI_PARTS = {
       k.add(plate([[-0.025,0],[0.025,0],[0.03,-0.2],[0,-0.23],[-0.03,-0.2]], 0.012, 0.003), 'tabard', R.torso, [0.11, 0.1, 0.165], [0.05, 0, 0.12]);
     },
   },
+
+  // scars, tattoos and horns: Blender's alone (tools/blender/jedi_extras.py)
+  marks: { none(){}, scar(){}, scars(){}, mirialan(){}, zabrak(){} },
 
   head: {
     // bare head: chiseled skull, brow ridge, nose, ears
@@ -259,7 +269,7 @@ export const JEDI_PARTS = {
       }
     },
   },
-};
+});
 
 /* THE OUTER ROBE (Anakin's, Obi-Wan's): worn open over the tunic, from the shoulders to the shins, with wide sleeves.
    Three parts so each moves with what it covers, and a hood either way:

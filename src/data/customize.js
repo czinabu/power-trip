@@ -57,6 +57,10 @@ export const CUSTOMIZE = {
       { id: 'topknot', name: 'Topknot',  set: parts({ hair: 'topknot' }) },
       { id: 'long',    name: 'Long',     set: parts({ hair: 'long' }) },
       { id: 'braid',   name: 'Padawan',  set: parts({ hair: 'braid' }) },
+      { id: 'waves',   name: 'Waves',    set: parts({ hair: 'waves' }) },
+      { id: 'swept',   name: 'Swept back', set: parts({ hair: 'swept' }) },
+      { id: 'coils',   name: 'Coils',    set: parts({ hair: 'coils' }) },
+      { id: 'locs',    name: 'Locs',     set: parts({ hair: 'locs' }) },
     ] },
     { id: 'beard', label: 'FACIAL HAIR', kind: 'part', options: [
       { id: 'none',      name: 'Clean',     set: parts({ beard: 'none' }) },
@@ -80,6 +84,22 @@ export const CUSTOMIZE = {
       { id: 'blue',  name: 'Blue',  set: pal({ eyes: 0x2c5a8a }) },
       { id: 'grey',  name: 'Grey',  set: pal({ eyes: 0x5e6670 }) },
       { id: 'sith',  name: 'Sith gold', set: pal({ eyes: 0xd8a020 }), unlock: 'won' },
+    ] },
+    { id: 'marks', label: 'MARKINGS', kind: 'part', options: [
+      { id: 'none',     name: 'None',     set: parts({ marks: 'none' }) },
+      { id: 'scar',     name: 'Eye scar', set: parts({ marks: 'scar' }) },
+      { id: 'scars',    name: 'Claw scars', set: parts({ marks: 'scars' }) },
+      { id: 'mirialan', name: 'Mirialan', set: parts({ marks: 'mirialan' }) },
+      { id: 'zabrak',   name: 'Zabrak',   set: parts({ marks: 'zabrak' }) },
+    ] },
+    { id: 'outfit', label: 'OUTFIT', kind: 'part', options: [
+      { id: 'tabards', name: 'Tabards',      set: parts({ torso: 'tunic' }) },
+      { id: 'plain',   name: 'Plain tunic',  set: parts({ torso: 'plain' }) },
+      { id: 'armour',  name: 'Clone Wars armour', set: parts({ torso: 'armour' }), unlock: 'siege' },
+    ] },
+    { id: 'forearms', label: 'FOREARMS', kind: 'part', options: [
+      { id: 'bracers', name: 'Bracers', set: parts({ arms: 'sleeves' }) },
+      { id: 'wraps',   name: 'Wraps',   set: parts({ arms: 'wraps' }) },
     ] },
     { id: 'hood', label: 'HOOD', kind: 'part', options: [
       { id: 'down', name: 'Down', set: parts({ head: 'bald' }) },
@@ -109,6 +129,22 @@ export const CUSTOMIZE = {
       { id: 'brown', name: 'Brown',    set: pal({ tunic: 0x7a5c3e }), unlock: 'refuge' },
       { id: 'grey',  name: 'Grey',     set: pal({ tunic: 0x6e6a66 }), unlock: 'hoth' },
       { id: 'black', name: 'Black',    set: pal({ tunic: 0x2e2a28 }), unlock: 'chase' },
+    ] },
+    // belt, bracers and boots, as one set of leathers
+    { id: 'leather', label: 'LEATHERS', kind: 'color', options: [
+      { id: 'dark',    name: 'Dark brown', set: pal({ leather: 0x23170f, boot: 0x1a120c }) },
+      { id: 'saddle',  name: 'Saddle tan', set: pal({ leather: 0x6b4426, boot: 0x4a2f1c }) },
+      { id: 'black',   name: 'Black',      set: pal({ leather: 0x121214, boot: 0x0e0e10 }) },
+      { id: 'grey',    name: 'Slate',      set: pal({ leather: 0x3c3f45, boot: 0x2a2c31 }), unlock: 'siege' },
+      { id: 'oxblood', name: 'Oxblood',    set: pal({ leather: 0x4a1a16, boot: 0x33110f }), unlock: 'mustafar' },
+    ] },
+    // the buckles, the food capsules on the belt
+    { id: 'trim', label: 'METALWORK', kind: 'color', options: [
+      { id: 'brass',  name: 'Brass',      set: pal({ trim: 0xb08a4a }) },
+      { id: 'steel',  name: 'Steel',      set: pal({ trim: 0x9aa4b0 }) },
+      { id: 'iron',   name: 'Black iron', set: pal({ trim: 0x33363c }) },
+      { id: 'copper', name: 'Copper',     set: pal({ trim: 0xa85c38 }) },
+      { id: 'gold',   name: 'Gold',       set: pal({ trim: 0xe0b040 }), unlock: 'won' },
     ] },
     // THE SABER WORKBENCH's rows (data/saber-parts.js): the kyber crystal (the blade's colour: the form's own, blue / green /
     // violet so the colour tells the stance, or a crystal in a hue no form uses), the hilt, the emitter and the pommel.

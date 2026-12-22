@@ -27,7 +27,7 @@ def robe_fold(p, n, arm):
     return h
 ROBE, W_ = grown(robe_keep, ease=robe_ease, fold=robe_fold, src=relaxed(BP, BF, 22, 0.6), snap=robe_snap)
 # let out wherever something under it stands prouder, then eased, so nothing he wears comes through the wool
-_all = Skin(*[q['M'] for q in PIECES if q['name'].split('__')[-1] in ('torso-tunic', 'arms-sleeves')])
+_all = Skin(*[q['M'] for q in PIECES if q['name'].split('__')[-1] in ('torso-tunic', 'torso-tunic+plain+armour', 'arms-sleeves') or '__pec' in q['name'] or '__ribs' in q['name']])
 _n = normals(ROBE.v, ROBE.f); _nb2 = [set() for _ in ROBE.v]
 for f in ROBE.f:
     for i in range(len(f)): a, b = f[i], f[(i + 1) % len(f)]; _nb2[a].add(b); _nb2[b].add(a)
@@ -37,6 +37,16 @@ for p, q in zip(ROBE.v, _n):
 for _ in range(6): _out = [max(o, sum(_out[j] for j in nb) / max(1, len(nb)) * 0.985) for o, nb in zip(_out, _nb2)]
 for _ in range(4): _out = [(o + sum(_out[j] for j in nb) / max(1, len(nb))) / 2 for o, nb in zip(_out, _nb2)]
 ROBE.v = [p + q * min(o, 0.075) for p, q, o in zip(ROBE.v, _n, _out)]
+_ec = {}
+for f in ROBE.f:
+    for i in range(len(f)): k = tuple(sorted((f[i], f[(i + 1) % len(f)]))); _ec[k] = _ec.get(k, 0) + 1
+_rim = {}
+for (a, b), c in _ec.items():
+    if c == 1: _rim.setdefault(a, []).append(b); _rim.setdefault(b, []).append(a)
+for _ in range(3): ROBE.v = [p if i in _rim else p.lerp(sum((ROBE.v[j] for j in _nb2[i]), Vector()) / len(_nb2[i]), 0.35) for i, p in enumerate(ROBE.v)]
+for _ in range(14):      # (its edges run clean again)
+    q = {i: ROBE.v[i].lerp((ROBE.v[r[0]] + ROBE.v[r[1]]) / 2, 0.5) for i, r in _rim.items() if len(r) == 2}
+    for i, p in q.items(): ROBE.v[i] = p
 RSK = Skin(ROBE); R2, W2 = thicken(ROBE, W_, 0.012, 0.45); file('jedi__robe__robe__robe-outer', R2, W2, occlude=False, ao=0.8)
 # ---- the cowl: cloth slumped over the shoulders, laid out by rays from a point inside the chest
 CO = Vector((0, 1.80, -0.02))

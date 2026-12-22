@@ -6,7 +6,7 @@ def skin_keep(i, p):
     r = BR[i]
     if r.startswith('hand'): return True
     if r.startswith('fore'): return K.ARM[r[-1]].coords(p)[0] > 0.86
-    return r == 'head' or p.y > 2.02 or (r == 'chest' and p.y > 1.66 and abs(p.x) < 0.13 and p.z > -0.12)
+    return r == 'head' or p.y > 2.02 or (r == 'chest' and p.y > 1.67 and abs(p.x) < (max(0.03, (p.y - 1.7) * 0.43 + 0.03) if p.z > 0 else 0.1) and (p.z > 0 or p.y > 1.86))
 
 def ball(p, c, r):
     """how near p is to c, 1 at it and 0 by r (a number, or one for each axis), eased"""

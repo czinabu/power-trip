@@ -28,6 +28,9 @@ export const MATERIALS = {
   hair:    { c: 0x140e0a, r: 0.8 },
   stubble: { c: 0x2a1a12, r: 0.9, o: 0.38, noRim: true },   // a few days' growth: see-through, over the skin (the new body's, Blender's)
   eyes:    { c: 0x2a1a10, r: 0.3 },
+  tattoo:  { c: 0x1b2226, r: 0.7, noRim: true },   // a Mirialan's marks, a Zabrak's
+  horn:    { c: 0xb9a583, r: 0.6 },
+  clonewar: { c: 0xa9a294, r: 0.5, m: 0 },   // the Republic plate a Jedi general wore over his tunic
   sclera:  { c: 0xe6ddd0, r: 0.5, noRim: true },   // the white of an eye, and its highlight
   boot:    { c: 0x1a120c, r: 0.6 },
   trim:    { c: 0xb08a4a, r: 0.4, m: 0.7 },

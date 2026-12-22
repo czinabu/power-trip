@@ -554,7 +554,7 @@ function hangar(L, K, pal, R, M){
     anim(l, (o, t) => { o.scale.setScalar(0.7 + (Math.sin(t * 3 + sx + sz * 2) > 0 ? 0.5 : 0)); });
   }
   shared.refugeShip = null;
-  huntersShip(PX, PZ + 1, 0.6, pal);
+  shared.anchors.ship = { g: huntersShip(PX, PZ + 1, 0.6, pal), x: PX, z: PZ + 1, ry: 0.6 };
   // fuel and cargo: tanks, crates stacked to climb, a cart of tools
   for (const [x, z] of [[-24, 20], [-18, 26]]){
     mark('tanks', [K.column(x, z, 1.6, 4.4, M.metal, { seg: 12, taper: 1 }), K.deco(new THREE.CylinderGeometry(1.65, 1.65, 0.3, 12), std(0xd9a43a, 0.6, 0.4), x, 3.4, z), K.deco(new THREE.SphereGeometry(1.6, 12, 6, 0, PI * 2, 0, PI / 2), M.metal, x, 4.4, z)]);

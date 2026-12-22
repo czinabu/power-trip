@@ -1304,7 +1304,7 @@ const TY_LIGHT = { sun: 0xffeccc, sunI: 1.9, dir: [-22, 44, 26], hemiSky: 0xbcd4
 const TY_GRADE = { sat: 1.1, contrast: 1.06, shadow: 0xe4ecff, high: 0xfff4e2 };
 const TY_PAL = { stone: 0xdccfb8, stoneD: 0xa8988c, wall: 0xc4b4a0, rib: 0xece2ce, roof: 0xc8bcac, coffer: 0x3c6c98, tile: 0x2c6490, recess: 0x3c4464, trim: 0xd8a84c, kyber: 0x64d8ff, leaf: 0x5c9c5c, leafD: 0x3c7c5c, leafL: 0xa8c46c, water: 0x5cb8d8,
   wood: 0x8c5c40, woodD: 0x5c3c38, cloth: 0x2c5c94, red: 0x9c3c34, mat: 0xb89c74, bronze: 0xa8783c, lamp: 0xffd48c, hall: 0xb8a080, rock: 0x746c84, rockD: 0x58506c, rockL: 0x908898 };
-const TY_SURF = { kinds: { stone: ['stone', 'stoneD', 'rib', 'roof'], plaster: ['tile', 'coffer', 'mat', 'cloth'], metal: ['trim', 'bronze'], wood: ['wood', 'woodD'], cloth: ['red'], leaf: ['leaf', 'leafD', 'leafL', 0x3c7c5c, 0x5c9c5c, 0x2c6858], bark: [0x6c4c3c], rock: ['rock', 'rockD', 'rockL', 0x7c9484, 0x64847c, 0x7088a4, 0x7c94ac] },
+const TY_SURF = { kinds: { stone: ['stone', 'stoneD', 'rib', 'roof'], plaster: ['tile', 'coffer', 'mat', 'cloth'], metal: ['trim', 'bronze', 0xb4ad9c], wood: ['wood', 'woodD'], cloth: ['red'], leaf: ['leaf', 'leafD', 'leafL', 0x3c7c5c, 0x5c9c5c, 0x2c6858], bark: [0x6c4c3c], rock: ['rock', 'rockD', 'rockL', 0x7c9484, 0x64847c, 0x7088a4, 0x7c94ac] },
   stain: { stone: 0xc8b090, plaster: 0x4c94b4, metal: 0x8c5c2c, wood: 0x4c2c28, cloth: 0xd8b468, leaf: 0xc4cc6c, bark: 0x7c8c5c, rock: 0xa4b4a4 },
   dust: 0xe0d4bc, dustAmt: 0.2, shade: 0xa4b4f0, hatch: 0.16 };
 const TY = { outskirts: false, sky: TY_SKY, haze: { len: 200, max: 0.6 }, grade: TY_GRADE, pal: TY_PAL, surf: TY_SURF, backdrop: TY_VIEW };
@@ -1321,7 +1321,7 @@ const KM_STORM = { every: [5, 11], fill: 0.7, sky: 1.1, ramp: 1, fogFlash: 0.3, 
 const KM_PAL = { wall: 0xe4e8ec, wallD: 0x98aec4, panel: 0xccd8e4, trim: 0x7490ac, metal: 0x94a8b8, metalD: 0x3e5068, glass: 0x9ad8f0, dome: 0x7898b8,
   glow: 0xdcf6ff, lamp: 0xffdca0, hall: 0xc4e0ec, holo: 0x6ad8ff, red: 0xd04c3c, blue: 0x2c78b8, gold: 0xe0a848, crate: 0x7088a0, sea: 0x2c6078, pod: 0xf09034, podFluid: 0x5ad0c0, rack: 0x4a5c70, mat: 0x5a6672,
   armour: 0xf0f0ec, under: 0x2c3444, recess: 0x18222e };
-const KM_SURF = { kinds: { metal: ['wallD', 'trim', 'metal', 'metalD', 'gold', 'crate', 'blue', 'red'] },   // (the shells stay smooth: bare porcelain)
+const KM_SURF = { kinds: { metal: ['wallD', 'trim', 'metal', 'metalD', 'gold', 'crate', 'blue', 'red', 0xb8bec4] },   // (the shells stay smooth: bare porcelain)
   stain: { metal: 0x7c94a4 }, dust: 0xa8bccc, dustAmt: 0.05, shade: 0xa4bce4, hatch: 0.12 };
 const KM = { haze: { len: 260, max: 0.45 }, grade: { sat: 1.08, contrast: 1.06, shadow: 0xecf0fc, high: 0xfff8ee }, pal: KM_PAL, surf: KM_SURF };
 const KM_GROUND = { wear: 0x64748a, drift: 0x98acbc, foot: 0x243448, wind: 0.2 };
@@ -1388,7 +1388,7 @@ const MF_PAL = { rock: 0x64546c, rockD: 0x4c4058, rockL: 0x7c6a80, stone: 0xb08c
   metal: 0x6c7488, metalD: 0x444458, trim: 0xe0a040, wood: 0x84503c, molten: 0xff7a1e, hot: 0xffc860, fire: 0xff7c24, lamp: 0xffc070, hall: 0xe89c58,
   cloth: 0xb0342c, clothD: 0x3c2840, recess: 0x20182c, ring: 0xffb35a, sand: 0xc4986c, hull: 0x7c8c88, stripe: 0xe0a040, ruin: 0xb08478, ruinD: 0x8c6474 };
 const MF_LIGHT = { sun: 0xffd4a0, sunI: 1.75, dir: [14, 44, 20], hemiSky: 0xa49cd8, hemiGround: 0x744c50, fill: 1.15, rim: 0xff9a50, rimI: 0.6 };
-const MF_SURF = { kinds: { rock: ['rock', 'rockD', 'rockL'], stone: ['stone', 'stoneD'], metal: ['metal', 'metalD', 'beskar', 'trim'], wood: ['wood'], plaster: ['sand', 'ruin', 'ruinD', 0x6a5a40] },
+const MF_SURF = { kinds: { rock: ['rock', 'rockD', 'rockL'], stone: ['stone', 'stoneD'], metal: ['metal', 'metalD', 'beskar', 'trim', 'hull'], wood: ['wood'], plaster: ['sand', 'ruin', 'ruinD', 0x6a5a40] },
   stain: { rock: 0x8c6070, stone: 0x8c5c54, metal: 0x6c4c54, wood: 0x4c2c30, plaster: 0x7c4c50 }, dust: 0xc8a080, dustAmt: 0.25, shade: 0x9c98ec, hatch: 0.2 };
 const MF = { outskirts: false, haze: { len: 160, max: 0.45 }, grade: { sat: 1.12, contrast: 1.06, shadow: 0xe6e0ff, high: 0xfff4e0 }, pal: MF_PAL, surf: MF_SURF };
 const MF_GROUND = { wear: 0x7c6c70, drift: 0xb08c74, foot: 0x342840, wind: 0.1 };
@@ -1484,17 +1484,28 @@ export const ZONE_WORLDS = {
 // itself is a mesh the cabin builds), the cabin lit cool and even from overhead, its floor a value under the hull
 const SH_SKY = { top: 0x02030a, horizon: 0x0c1430, below: 0x02030a, bands: 5, stars: 700,
   sun: { az: 0.9, el: 0.35, color: 0xfff4e0, halo: 0xffe0b0, size: 9 } };
-const SH_LIGHT = { sun: 0xf4f0ff, sunI: 1.15, dir: [8, 46, 12], hemiSky: 0xd8e4ff, hemiGround: 0x8a8678, fill: 1.6, rim: 0x9ad8ff, rimI: 0.45 };
+const SH_LIGHT = { sun: 0xfff0dc, sunI: 1.6, dir: [10, 44, 14], hemiSky: 0xd0d8f4, hemiGround: 0x8c8078, fill: 1.15, rim: 0x9ad8ff, rimI: 0.5 };
+const SH = { mist: false, sky: SH_SKY, clear: 0x02030a, fogStart: 3, fogEnd: 9, outer: 0x02030a, outskirts: false, backdrop: [], grade: { sat: 1.1, contrast: 1.06, shadow: 0xeae6ff, high: 0xfff6e8 } };
+const SH_GROUND = { wear: 0x6c6470, drift: 0xa09890, foot: 0x282438, wind: 0 };
 export const SHIP_WORLDS = {
-  shJedi: { mist: false, sky: SH_SKY, clear: 0x02030a, fog: 0x1a2030, fogStart: 3, fogEnd: 9, light: { ...SH_LIGHT, sun: 0xfff2dc, hemiSky: 0xfff0d8 },
-    floor: { kind: 'deck', base: 0x8a7a64, stripe: 0xd8b860, seed: 83 }, outer: 0x02030a, outskirts: false, pal: {}, backdrop: [],
+  // the Jedi's: ivory and carved wood under a night-blue vault, gold on every rib
+  shJedi: { ...SH, fog: 0x1a2030, light: { ...SH_LIGHT, hemiSky: 0xe0d8e8 },
+    floor: { kind: 'deck', base: 0x947658, stripe: 0xd8b860, seed: 83 }, ground: SH_GROUND,
+    pal: { wall: 0xe8dcc4, wallD: 0xb49c80, dado: 0x8c5838, rib: 0xf0e8d4, vault: 0x34588c, trim: 0xe0b050, accent: 0x2c6ca4, seat: 0x2c6ca4, metal: 0x94887c, dark: 0x2c2430, deck: 0x9c7854, walk: 0x2c5c90, lamp: 0xffe0a0, holo: 0x6fc8ff, day: 0xfff0d0, crate: 0x8c5838 },
+    surf: { kinds: { wood: ['dado', 'deck'], metal: ['trim', 'metal'], cloth: ['walk', 'seat'] }, stain: { wood: 0x5c3428, metal: 0xa07c4c, cloth: 0x244c7c }, dust: 0xd8c4a0, dustAmt: 0.04, shade: 0xa8a4e8, hatch: 0.14 },
     ambient: { kind: 'dust', color: 0xfff4dc, count: 40, size: 0.16 }, beats: { fog: 0x1a2030, fill: 1.0, tint: 0xfff0d8 }, sound: 'temple' },
-  shTrooper: { mist: false, sky: SH_SKY, clear: 0x02030a, fog: 0x1a2030, fogStart: 3, fogEnd: 9, light: SH_LIGHT,
-    floor: { kind: 'deck', base: 0x6a7682, stripe: 0xc23a30, seed: 89 }, outer: 0x02030a, outskirts: false, pal: {}, backdrop: [],
+  // the trooper's: the citadel's white shells, with the unit's red
+  shTrooper: { ...SH, fog: 0x1a2030, light: SH_LIGHT,
+    floor: { kind: 'deck', base: 0x7c8ca0, stripe: 0xd04c3c, seed: 89 }, ground: SH_GROUND,
+    pal: { wall: 0xe4e8ec, wallD: 0x98aec4, dado: 0x7c92aa, rib: 0xeef0f0, vault: 0x7c9cbc, trim: 0x98aec4, accent: 0xd04c3c, seat: 0x44566e, metal: 0x94a8b8, dark: 0x2c3a4e, deck: 0x7c8ea2, walk: 0x54687e, lamp: 0xe4f6ff, holo: 0x6ad8ff, day: 0xd8f0fc, crate: 0x7088a0 },
+    surf: { kinds: { metal: ['wallD', 'dado', 'accent', 'metal', 'deck', 'walk', 'crate'], cloth: ['seat'] }, stain: { metal: 0x7c94a4, cloth: 0x34445c }, dust: 0xa8bccc, dustAmt: 0.03, shade: 0xa4bce4, hatch: 0.12 },
     ambient: { kind: 'dust', color: 0xd8e8f8, count: 30, size: 0.14 }, beats: { fog: 0x1a2030, fill: 1.0, tint: 0xd8ecff }, sound: 'plains' },
-  shMando: { mist: false, sky: SH_SKY, clear: 0x02030a, fog: 0x201a16, fogStart: 3, fogEnd: 9, light: { ...SH_LIGHT, sun: 0xffe0c0, hemiSky: 0xe8c8a8, fill: 1.15 },
-    floor: { kind: 'deck', base: 0x4e4a46, stripe: 0xd9a43a, seed: 97 }, outer: 0x02030a, outskirts: false, pal: {}, backdrop: [],
-    ambient: { kind: 'embers', color: 0xffb060, count: 30 }, beats: { fog: 0x201a16, fill: 1.0, tint: 0xffd0a0 }, sound: 'foundry' },
+  // the Mando's: patched plate and rust, warm caged lamps, the clan's gold
+  shMando: { ...SH, fog: 0x2c2028, light: { ...SH_LIGHT, sun: 0xffd8a8, hemiSky: 0xc8a8c0, hemiGround: 0x90604c },
+    floor: { kind: 'deck', base: 0x74686c, stripe: 0xe0a040, seed: 97 }, ground: SH_GROUND,
+    pal: { wall: 0x8c8c88, wallD: 0x64606c, dado: 0x7c4438, rib: 0x5c5868, vault: 0x54485c, trim: 0xe0a040, accent: 0xb0402c, seat: 0x8c5838, metal: 0x7c8090, dark: 0x342c3c, deck: 0x74686c, walk: 0x4c4450, lamp: 0xffc878, holo: 0xffb35a, day: 0xffc48c, crate: 0x9c6c48 },
+    surf: { kinds: { metal: ['wall', 'wallD', 'dado', 'trim', 'accent', 'metal', 'deck', 'walk'], wood: ['crate'], cloth: ['seat'] }, stain: { metal: 0x84584c, wood: 0x5c3428, cloth: 0x5c3428 }, dust: 0xc8a080, dustAmt: 0.12, shade: 0xa49cf0, hatch: 0.2 },
+    ambient: { kind: 'embers', color: 0xffb060, count: 30 }, beats: { fog: 0x2c2028, fill: 1.0, tint: 0xffd0a0 }, sound: 'foundry' },
 };
 
 export function themeFor(L){

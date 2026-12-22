@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { remodelKit } from '../remodel-kit.js';
+import { remodelHuntersShip } from './parked-ships-look.js';
 import { roundBlock, turned, pleated, archPanel, archFrame, pennon, flame, sunburst, clanHelm, clanStatue, rng } from '../shapes.js';
 
 const PI = Math.PI, flat = { flat: true }, high = { high: true };
@@ -18,6 +19,8 @@ export function remodelCovertHub(group, at, T){
   const gem = (r, x, y, z, d = 0.06) => new THREE.CylinderGeometry(r, r, d, 4).rotateX(PI / 2).translate(x, y, z);   // a lozenge facing +z
   const block = (m, mat, r = 0.1, batter = 0.02) => { const p = size(m); redraw(m, roundBlock(p.width / 2, p.height, p.depth / 2, { r, batter, lip: 0.05, seg: 2 }), mat); return p; };
   const bar = m => { const p = size(m); redraw(m, roundBlock(p.width / 2, p.height, p.depth / 2, { r: 0.04, batter: 0.06, lip: 0.02, seg: 1 }), beskar); };
+
+  if (at.ship) remodelHuntersShip(K, at.ship, pal);
 
   // ---- the WALLS: an arch between every pair of piers, a lit slit window high in every other one, a frieze over the lot ----
   each('walls', w => { const S = K.sheaf(), f = -w.off, top = w.Wh * 0.8, clear = a => !w.dw || Math.abs(a) > w.dw / 2 + 2.4; K.host = w.bands[0];

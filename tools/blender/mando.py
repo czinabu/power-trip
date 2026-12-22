@@ -475,6 +475,9 @@ def flightsuit():
         q = abs(((p.x / 0.034) + 0.5) % 1 - 0.5) * 2; quilt = vest * (1 - q ** 6)
         off = 0.0065 + 0.0115 * (h - 0.35 * amp) + 0.011 * vest + 0.004 * quilt * vest + 0.006 * leg * bump(p.y, 0.62, 0.1)
         s = lerp(1.0, lerp(0.58, 1.18, clamp(h / max(amp, 0.05))), clamp(amp * 1.4)) * lerp(1.0, 0.82 + 0.5 * (1 - q ** 5), vest)
+        # (tucked in under the greave and the gauntlet)
+        if leg > 0.3 and p.y < 0.6: t, a, _ = SHIN[sd].coords(p); off = lerp(off, -0.004, smooth(0.13, 0.19, t - 0.055 * (1 - math.cos(a)) * 0.5))
+        if arm > 0.3: off = lerp(off, -0.003, smooth(0.27, 0.32, ARM[sd].coords(p)[0]))
         M.vert(p + n * off, s)
     M.f = F; P = piece('mando__suit__body__', M, 'body', ink=0.9, keep=0.55); PIECES[-1]['W'] = W
     return PIECES[-1]

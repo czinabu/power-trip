@@ -10,7 +10,7 @@ const VIEWS = {   // turn: which way he faces (0: the camera)
   front: { turn: 0.35, eye: [0, 1.5, 5.9], at: [0, 1.42, 0] }, back: { turn: 2.7, eye: [0, 1.7, 5.9], at: [0, 1.42, 0] }, side: { turn: 1.57, eye: [0, 1.5, 5.9], at: [0, 1.42, 0] },
   upper: { turn: 0.4, eye: [0, 2.45, 2.5], at: [0, 2.25, 0] }, nape: { turn: 2.7, eye: [0, 2.6, 2.6], at: [0, 2.2, 0] },
   head: { turn: 0.5, eye: [0, 2.68, 1.5], at: [0, 2.58, 0] }, waist: { turn: 0.4, eye: [0, 1.6, 2.4], at: [0, 1.45, 0] }, legs: { turn: 0.4, eye: [0, 0.8, 2.6], at: [0, 0.55, 0] },
-  left: { turn: -1.35, eye: [0, 1.9, 2.6], at: [0, 1.75, 0] }, right: { turn: 1.35, eye: [0, 1.9, 2.6], at: [0, 1.75, 0] },
+  calves: { turn: 2.7, eye: [0, 0.9, 2.6], at: [0, 0.6, 0] }, left: { turn: -1.35, eye: [0, 1.9, 2.6], at: [0, 1.75, 0] }, right: { turn: 1.35, eye: [0, 1.9, 2.6], at: [0, 1.75, 0] },
   play: { turn: 3.3, eye: [0.5, 2.6, 5.2], at: [0.5, 1.7, 0], fov: 55 },
 };
 mkdirSync(out, { recursive: true });

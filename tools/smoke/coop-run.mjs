@@ -124,7 +124,9 @@ try {
     await guest.waitForFunction((n) => GAME.enemies.some(o => o.nid === n), fn, poll);
     const saw = [];
     for (let i = 1; i <= 3; i++){
-      await host.evaluate((n) => { const e = GAME.enemies.find(o => o.nid === n); e.state = 'chase'; e.st = 0; e.digAt = e.digN ? GAME.G.gt : -99; e.group.position.y = 0; e.vel.set(0, 0, 0); }, fn);
+      // (stood still first: still skidding from the last shove, a slow runner lets it hit a wall before the next blow
+      // arrives, and a foe broken open against a wall forgets the shoves it had learnt, so the count never gets to three)
+      await host.evaluate((n) => { const e = GAME.enemies.find(o => o.nid === n); e.state = 'chase'; e.st = 0; e.digAt = e.digN ? GAME.G.gt : -99; e.group.position.y = 0; e.vel.set(0, 0, 0); e.skid = null; e.wallT = 0; }, fn);
       await guest.evaluate((n) => { const e = GAME.enemies.find(o => o.nid === n); GAME.damageEnemy(e, 1, new GAME.camera.position.constructor(-1, 0, 0), 24, false, false, { slide: true, power: 'push' }); }, fn);
       await host.waitForFunction(([n, i]) => GAME.enemies.find(o => o.nid === n).digN === i, [fn, i], poll);
       saw.push(await host.evaluate((n) => GAME.enemies.find(o => o.nid === n).state === 'knockdown', fn));

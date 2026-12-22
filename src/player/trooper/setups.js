@@ -30,6 +30,7 @@ import { allies } from '../../allies/squad.js';
 import { hooks } from '../../net/run.js';
 import { spawnBlasterBolt } from '../mando/weapons.js';
 import { gunKick } from '../anim/gun-weight.js';
+import { tutEvent } from '../../game/tutor-bus.js';
 
 const live = (e) => !!e && !e.dead && !e.converted && !!e.group;
 const headOf = (e, up = 2.5) => { const p = e.group.position; return V3(p.x, p.y + up * ((e.t && e.t.scale) || 1), p.z); };
@@ -182,6 +183,7 @@ function pointBlankShot(){
   G.shake = Math.max(G.shake, 0.4);
   if (!player.overheat) player.heat = Math.min(0.99, (player.heat || 0) + P.heat);
   if (!live(e)) return;
+  tutEvent('pointBlank');
   G.hitstop = Math.max(G.hitstop, 0.06);
   inkSprite({ pos: to, shape: 'star', points: 7, sharp: 0.2, color: P.color, size: [0.6, 2.2], life: 0.16, fadeAt: 0.4, steps: 2, coreW: 0.45 });
   sparks(to, 0xfff1c8, 12, 14, { dir: flat, cone: 0.6, life: 0.28 });

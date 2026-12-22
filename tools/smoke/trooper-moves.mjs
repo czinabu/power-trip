@@ -190,6 +190,32 @@ const checks = await page.evaluate(() => {
   const before2 = p.lastManT > G.gt; for (const a of squad.allies) squad.hurtAlly(a, 1e9); __step(4);
   ok('the last clone down is his second wind', !before2 && p.lastManT > G.gt, { left: +((p.lastManT || 0) - G.gt).toFixed(1), down: squad.allies.map(a => a.state) });
   GAME.damageEnemy(wit, 1e9);
+
+  // GUN WEIGHT (player/anim/gun-weight.js, enemies/shotreact.js): a shot rocks him and flinches the foe where it struck,
+  // the marksman throws what it kills and the burst drops it, and the vent is a move of its own
+  const kill = (mod) => {
+    clear(); p.rifleMod = mod; const e = foe('blaster', 9); __step(40); let rock = 0; p.aimOff.x = p.aimOff.y = 0;
+    for (let i = 0; i < 40; i++){ hold(e, 0, Z + 9, Math.PI); const c = GAME.camera, d = c.getWorldDirection(c.position.clone()); G.pitch += (Math.asin(d.y) - Math.atan2(1.3 - c.position.y, Z + 9 - c.position.z)) * 0.5; __step(1); }
+    const c0 = p.rig.chest.rotation.x; e.hp = 10; click();
+    for (let i = 0; i < 90; i++){ if (!e.dead) hold(e, 0, Z + 9, Math.PI); __step(1); if (i < 12) rock = Math.min(rock, p.rig.chest.rotation.x - c0); }
+    return { dead: !!e.dead, thrown: +Math.hypot(e.group.position.x, e.group.position.z - Z - 9).toFixed(2), rock: +rock.toFixed(3) };
+  };
+  const drop = kill('burst'), thrown = kill('marksman'); p.rifleMod = 'burst';
+  ok('a burst drops a foe where it stood and the marksman throws it', drop.dead && thrown.dead && drop.thrown < 1.5 && thrown.thrown > drop.thrown + 1.5 && thrown.rock < -0.03, { drop, thrown });
+  clear(); p.heat = 0.7; tap('r'); __step(2);
+  ok('venting is a move of its own', !!p.ventAct && p.ventAct.kind === 'vent', { act: p.ventAct && p.ventAct.kind }); __step(60);
+
+  // THE STRIKES (fx/strikes.js): each still hurts what it lands on, and puts its picture away after itself
+  for (const [k, key, z] of [['strafe', 'x', 12], ['artillery', 'z', 12], ['ion', 'f', 8]]){
+    clear(); G.unlocked[k] = true; if (k === 'ion') G.unlocked.breach = false; p.cds[k] = 0; p.force = 100;
+    const e = foe('brute', z); e.hp = e.maxHp = 1e5; const n0 = GAME.scene ? GAME.scene.children.length : 0; let most = 0;
+    for (let i = 0; i < 20; i++){ hold(e, 0, Z + z, Math.PI); const c = GAME.camera, d = c.getWorldDirection(c.position.clone()); G.pitch += (Math.asin(d.y) - Math.atan2(0 - c.position.y, Z + z - c.position.z)) * 0.5; __step(1); }
+    const h0 = e.hp; p.force = 100; tap(key);
+    for (let i = 0; i < 420; i++){ hold(e, 0, Z + z, Math.PI); __step(1); const s = GAME.strikes(); most = Math.max(most, s.live + s.queue); }
+    const s = GAME.strikes();
+    ok(k + ' lands, is drawn, and leaves nothing behind', e.hp < h0 && most > 0 && s.live === 0 && s.queue === 0, { dealt: Math.round(h0 - e.hp), most, left: s });
+  }
+  clear();
   return out;
 });
 for (const c of checks) console.log((c.pass ? 'ok    ' : 'FAIL  ') + c.name + '  ' + JSON.stringify(c.got));

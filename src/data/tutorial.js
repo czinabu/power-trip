@@ -23,7 +23,7 @@
 //   say    the teacher's line · keys: keycaps ('/' and '+' stay as separators, '·' splits groups) · do: the task
 //   needs  the step only runs once the story has reached this form or unlock (else the lesson skips it)
 //   ev     a training event to count (game/tutor-bus.js): doubleJump dash slide vault climb roll wallrun finisher parry
-//          deflect perfectDodge cancel pushHit kill headshot vent snapVent guardBlock beskarTurn catch charge takedown bash rocketHit
+//          deflect perfectDodge cancel pushHit kill headshot vent snapVent guardBlock beskarTurn catch charge takedown bash pointBlank rocketHit
 //          heavyHit heavyDraw kick riposte swoop shatter palmHit chargedPalm palmPush pullStrike sweep forceTakedown forceCounter grab headbutt throw
 //          cutHit (data.dir: which key picked a cut that landed) cutHeight (data.h: high / mid / low, where it was aimed)
 //          guardBreak (a duellist's guard shattered) saberFinisher (a form's finisher landed on a broken guard)
@@ -622,7 +622,7 @@ export const LESSONS = {
           spawn: dummies([[-5, -10], [5, -10], [0, -12]]) },
         { say: 'They fire out of a slide. Never stop shooting.',
           keys: 'HOLD SHIFT · C · LMB', do: 'Sprint, slide (C) and fire as you skid', ev: 'slide', need: 1 },
-        { say: 'On the move they are covering fire: anything you hit out of a sprint or a slide, or running for the next cover, is pinned, and the rest keep their heads down.',
+        { say: 'On the move they are covering fire: anything you hit out of a sprint or a slide, or running for the next cover, is pinned, and the rest keep their heads down. A pinned man shows gold at his sides and back: put one in there and the squad finishes it with you.',
           keys: 'HOLD SHIFT · LMB', do: 'Sprint, then fire and hit a target on the way: covering fire', ev: 'coveringFire', need: 1, respawn: true,
           spawn: dummies([[-3, -9], [3, -9]]) },
       ] },
@@ -645,6 +645,8 @@ export const LESSONS = {
           spawn: dummies([[-1, -11], [1, -11], [0, -12.5]]) },
         { say: 'Too close to shoot? Hit them with the stock.',
           keys: 'E', do: 'Bash the target with the rifle', ev: 'kick', need: 2, respawn: true, spawn: dummies([[0, -4]], { sparring: true }) },
+        { say: 'While it is still reeling, pull the trigger. Point blank, nobody gets up from that.',
+          keys: 'E · LMB', do: 'Bash the target, then fire at once', ev: 'pointBlank', need: 1, respawn: true, spawn: dummies([[0, -4]], { sparring: true }) },
         { say: 'Now all of it, on a live target.',
           keys: 'LMB · G · E', do: 'Take down the trooper', ev: 'kill', of: 'blaster', need: 1,
           spawn: [{ type: 'blaster', at: [9, 6], rooted: true }] },

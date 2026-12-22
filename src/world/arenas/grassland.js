@@ -100,13 +100,15 @@ export function buildGrasslandArena(L){
   const lamp   = new THREE.MeshBasicMaterial({ color: pal.lamp ?? 0xffc070 });
   const red    = new THREE.MeshBasicMaterial({ color: 0xff3a2a });
   const K = arenaKit(), R = seeded(71), F = fieldKit(K, R);
-  const named = shared.anchors = { field: [], needles: [], hulks: [], bunker: null };   // the pieces redrawn once the layout stands (ironroad-look.js)
+  const named = shared.anchors = { field: [], needles: [], hulks: [], bunker: null, ship: null };   // the pieces redrawn once the layout stands (grassland-look.js, ironroad-look.js)
 
   // ---- the LANDING FIELD — the allied pad (walkable) with a gunship on it, supply crates, flak guns, the sandbag line ----
   K.box(0, 58, 10, 7, 0.24, metal, { climbable: true });
   for (const sx of [-1, 1]) K.deco(new THREE.BoxGeometry(0.4, 0.04, 13.4), stripe, sx*9.5, 0.25, 58);
   for (const sx of [-1, 1]) for (const dz of [-6, 0, 6]) K.deco(new THREE.SphereGeometry(0.18, 8, 6), lamp, sx*9.2, 0.36, 58 + dz);
+  const ship0 = F.mark();
   gunship(K, 0, 59.5, { hull: pal.ship ?? 0xb8b4a8, dark: metal, mark: pal.shipMark ?? 0xa04a2a, glow: lamp, glass: pal.glass ?? 0x2a3440 });
+  named.ship = shared.arenaGroup.children.slice(ship0);
   for (const [x, z, f] of [[-16, 52, 1], [16, 54, -1], [-28, 60, 1], [28, 60, -1], [-6, 46, -1], [38, 50, 1]]) F.crates(x, z, crate, stoneD, f);
   for (const w of PLAN.bags) F.wall(w, { body: bag, cap: bag }, { bags: true });
   for (const [x, z, ry] of [[-20, 48, 0.5], [20, 48, -0.4]]) flak(K, x, z, ry, { bag, gun: imp, metal });

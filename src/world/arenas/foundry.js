@@ -35,7 +35,7 @@ export function buildFoundryArena(L){
   const K = arenaKit(), R = seeded(23);
   // the plan is authored at 52 m across; a bigger arena spreads every piece out by the same share (sizes stay)
   const S = L.arena / 52;
-  const named = shared.anchors = { stack: null, girders: [], blocks: [], channels: [] };   // the pieces redrawn once the layout stands (meltworks-look.js)
+  const named = shared.anchors = { stack: null, girders: [], blocks: [], channels: [], decks: [], bastions: [] };   // the pieces redrawn once the layout stands (foundry-look.js, meltworks-look.js)
 
   // ---- central SMELTER — base housing + stack (collides as one cylinder), a molten band and gold rings ----
   K.box(0, 0, 2.8, 2.8, 1.2, metalD);
@@ -63,8 +63,7 @@ export function buildFoundryArena(L){
   // ---- two stepped catwalk PLATFORMS in the east and west lanes (climbable: 0.5 then 1.0) ----
   for (const sx of [-1, 1]){
     const px = sx * 10.5 * S;
-    K.box(px, 0, 2.4, 2.4, 0.5, metal, { climbable: true });
-    K.box(px, 0, 1.6, 1.6, 1.0, metalD, { climbable: true });
+    named.decks.push(K.box(px, 0, 2.4, 2.4, 0.5, metal, { climbable: true }), K.box(px, 0, 1.6, 1.6, 1.0, metalD, { climbable: true }));
     K.deco(new THREE.BoxGeometry(3.3, 0.08, 3.3), stripe, px, 1.0, 0);
   }
 
@@ -99,5 +98,5 @@ export function buildFoundryArena(L){
 
   // ---- a BASTION in each corner: plate steps behind a blast wall ----
   { const c = shared.arenaHalf - 7;
-    for (const [sx, sz] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) K.bastion(sx*c, sz*c, sx, sz, { a: metalD, b: rust }); }
+    for (const [sx, sz] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) named.bastions.push(K.bastion(sx*c, sz*c, sx, sz, { a: metalD, b: rust })); }
 }

@@ -25,6 +25,13 @@ export function remodelKit(group, pal){
     },
     // redraw an anchored mesh: a new shape (and material) in the same place
     redraw(m, geo, mat){ if (!m) return; m.geometry.dispose(); m.geometry = geo; if (mat) m.material = mat; Object.assign(m.userData, PLAIN); },
+    /* many small pieces drawn as one mesh a material: b = K.sheaf(); b(geo, mat, { flat, high })…; b.done(x, y, z, { ry }) */
+    sheaf(){
+      const lots = new Map(), plain = g => { const q = g.index ? g.toNonIndexed() : g; for (const k of Object.keys(q.attributes)) if (k !== 'position' && k !== 'normal') q.deleteAttribute(k); return q; };
+      const b = (geo, mat, o = {}) => { const id = mat.uuid + (o.flat ? 'f' : '') + (o.high ? 'h' : ''); if (!lots.has(id)) lots.set(id, { mat, o, l: [] }); lots.get(id).l.push(plain(geo)); };
+      b.done = (x = 0, y = 0, z = 0, o = {}) => { for (const q of lots.values()) K.put(mergeGeometries(q.l), q.mat, x, y, z, { ...q.o, ...o }); lots.clear(); };
+      return b;
+    },
     drop(list){ for (const m of list || []) if (m && m.parent){ m.parent.remove(m); m.geometry.dispose(); } },
     size: m => m.geometry.parameters,
     /* a wall's own frame: t along it, y up, out from it. (nx, nz) is the way it faces, d how far it stands from (cx, cz) */

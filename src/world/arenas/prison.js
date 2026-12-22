@@ -3,7 +3,7 @@
 
 import * as THREE from 'three';
 import { V3 } from '../../utils.js';
-import { hazardZones } from '../../state.js';
+import { shared, hazardZones } from '../../state.js';
 import { spawnBarrel } from '../hazards.js';
 import { arenaKit } from './kit.js';
 
@@ -34,6 +34,8 @@ export function buildPrisonArena(L){
   const shock  = new THREE.MeshBasicMaterial({ color: shockC, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false });
   const paint  = new THREE.MeshBasicMaterial({ color: pal.paint ?? 0xc8c0a8, transparent: true, opacity: 0.4, side: THREE.DoubleSide, depthWrite: false });
   const K = arenaKit();
+  const named = shared.anchors = { sides: [], towers: [], containers: [], pens: [], posts: [], grates: [] };   // the pieces redrawn once the yard stands (prison-look.js)
+  const mark = () => shared.arenaGroup.children.length, since = n0 => shared.arenaGroup.children.slice(n0);
   const H = (L.arena || PRISON.half * 2) / 2, W = PRISON.wallH, off = H + 1.0;   // (as big as its level says)
   const S = H / PRISON.half;   // the yard was laid out for 52 m: a bigger one spreads it out by the same share (sizes stay)
 
@@ -41,7 +43,7 @@ export function buildPrisonArena(L){
   for (const side of ['n', 's', 'e', 'w']){
     const ns = side === 'n' || side === 's', s = side === 'n' || side === 'e' ? 1 : -1, len = H*2 + 2.6;
     // (+z is south here: the player's side. 'n' at -z, so flip s for the z walls)
-    const sz = side === 'n' ? -1 : side === 's' ? 1 : s;
+    const sz = side === 'n' ? -1 : side === 's' ? 1 : s, n0 = mark();
     const put = (geo, mat, a, y, d) => ns ? K.deco(geo, mat, a, y, sz*d) : K.deco(geo, mat, sz*d, y, a, 0, Math.PI/2, 0);
     put(new THREE.BoxGeometry(len, W, 0.8), wallD, 0, W/2, off + 0.6);
     put(new THREE.BoxGeometry(len, 0.7, 0.6), imp, 0, 0.35, off);
@@ -58,13 +60,15 @@ export function buildPrisonArena(L){
       put(new THREE.BoxGeometry(8, 6, 0.5), imp, 0, 3, off);
       for (let k = -3; k <= 3; k += 1.5) put(new THREE.BoxGeometry(0.5, 6, 0.1), stripe, k, 3, off - 0.3);
     }
+    named.sides.push({ nx: ns ? 0 : -sz, nz: ns ? -sz : 0, gate: side === 's', half: H, off, h: W, parts: since(n0) });
   }
   // searchlight towers at the corners
   for (const sx of [-1, 1]) for (const sz of [-1, 1]){
-    const x = sx*(off + 0.6), z = sz*(off + 0.6);
+    const x = sx*(off + 0.6), z = sz*(off + 0.6), n0 = mark();
     K.deco(new THREE.BoxGeometry(3, W + 4, 3), wallD, x, (W + 4)/2, z);
     K.deco(new THREE.BoxGeometry(3.6, 1.6, 3.6), imp, x, W + 4.8, z);
     K.deco(new THREE.SphereGeometry(0.5, 10, 8), lamp, x - sx*1.6, W + 4.8, z - sz*1.6).userData.noBake = true;
+    named.towers.push({ x, z, sx, sz, h: W + 4, parts: since(n0) });
   }
 
   // ---- the roll-call ring painted on the deck, and the four SHOCK GRATES round it ----
@@ -73,19 +77,21 @@ export function buildPrisonArena(L){
   [[-8, -8], [8, -8], [-8, 8], [8, 8]].forEach(([x, z], i) => {
     K.deco(new THREE.PlaneGeometry(3.2, 3.2), shock, x, 0.04, z, -Math.PI/2);
     for (let k = -1.2; k <= 1.21; k += 0.6) K.deco(new THREE.BoxGeometry(3.2, 0.04, 0.1), imp, x, 0.05, z + k);
+    named.grates.push([x, z]);
     hazardZones.push({ kind: 'point', cx: x, cz: z, r: 1.9, period: 7, warnDur: 1.4, activeDur: 0.9, dmg: 14, color: shockC, flash: true, t: i * 1.75 });
   });
 
   // ---- CARGO CONTAINERS: [x, z, half-length, alongX, colour] ----
   const container = (x0, z0, hl, ax, mat, y = 0) => {
     const x = x0*S, z = z0*S;
-    const hx = ax ? hl : 1.25, hz = ax ? 1.25 : hl, h = 2.5;
+    const hx = ax ? hl : 1.25, hz = ax ? 1.25 : hl, h = 2.5, n0 = mark();
     K.box(x, z, hx, hz, h, mat, { y });
     for (let t = -hl + 0.5; t <= hl - 0.5 + 0.01; t += 0.75){   // corrugated ribs down both long sides
       for (const sd of [-1, 1]) K.deco(new THREE.BoxGeometry(ax ? 0.12 : 0.06, h - 0.3, ax ? 0.06 : 0.12), mat, ax ? x + t : x + sd*(hx + 0.02), y + h/2, ax ? z + sd*(hz + 0.02) : z + t);
     }
     K.deco(new THREE.BoxGeometry(hx*2 + 0.06, 0.16, hz*2 + 0.06), imp, x, y + h - 0.06, z);
     K.deco(new THREE.BoxGeometry(ax ? 0.08 : 1.6, 0.3, ax ? 1.6 : 0.08), stripe, ax ? x + hl + 0.02 : x, y + 1.6, ax ? z : z + hl + 0.02);   // stencil on the doors
+    named.containers.push({ x, y, z, hl, ax, h, parts: since(n0) });
   };
   container(-13, -3, 3.0, 0, conts[0]);
   container(-13, -3, 2.8, 0, conts[1], 2.5);   // stacked: the yard's tallest climb that isn't a tower
@@ -101,8 +107,10 @@ export function buildPrisonArena(L){
   // ---- the HOLDING PENS along the east wall: short partitions you vault ----
   for (const z0 of [-7, -1, 5]){
     const z = z0*S;
+    const n0 = mark();
     K.box(H - 3.5, z, 3.0, 0.3, 1.3, wall);
     K.deco(new THREE.BoxGeometry(6.06, 0.12, 0.66), stripe, H - 3.5, 1.3, z);
+    named.pens.push({ x: H - 3.5, z, parts: since(n0) });
   }
 
   // ---- supply crates you step over, lamp posts, fuel drums ----
@@ -113,6 +121,7 @@ export function buildPrisonArena(L){
     K.column(x, z, 0.18, 4.6, imp, { wallKick: false, seg: 8, taper: 1 });
     K.deco(new THREE.BoxGeometry(0.7, 0.24, 0.4), imp, x, 4.7, z);
     K.deco(new THREE.BoxGeometry(0.5, 0.08, 0.3), lamp, x, 4.56, z).userData.noBake = true;
+    named.posts.push([x, z]);
   }
   for (const [x, z] of [[-21, -13], [10, -22], [21, 9]]) spawnBarrel(V3(x*S, 0, z*S));
 }

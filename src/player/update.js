@@ -15,6 +15,7 @@ import { floater, screenFlash } from '../fx/floaters.js';
 import { shared, G, player, isGunner, isMando, isTrooper } from '../state.js';
 import { fwd, rightV, playerPos, stance, maxHp, maxStam } from './helpers.js';
 import { focusRegenMul, updateFocus } from './jedi/focus.js';
+import { passiveForce } from './jedi/earn.js';
 import { barrierShove, mendComplete, updateJudgement, updateJumpAttack } from './jedi/force.js';
 import { updateAirCut } from './jedi/aerial.js';
 import { updateGrasp } from './jedi/grasp.js';
@@ -94,7 +95,7 @@ function updatePlayerMeters(dt, pp, st){
   if (player.swingLock > 0) player.swingLock -= dt;     // DJEM SO cancel — slow to swing again
   // NO Force regen while Force-gliding — otherwise regen would outpace the glide cost and the descent would be free
   if (!player.gliding)
-    player.force = clamp(player.force + CFG.player.forceRegen * (st.forceRegen || 1) * player.up.forceRegen * focusRegenMul() * (holstered() ? CFG.holster.regen : 1) * (G.mut === 'windfall' ? 2 : 1) * dt, 0, CFG.player.maxForce);
+    player.force = clamp(player.force + CFG.player.forceRegen * (st.forceRegen || 1) * player.up.forceRegen * focusRegenMul() * passiveForce() * (holstered() ? CFG.holster.regen : 1) * (G.mut === 'windfall' ? 2 : 1) * dt, 0, CFG.player.maxForce);
   if (G.gt - player.lastHurt > CFG.player.hpRegenDelay)
     player.hp = clamp(player.hp + CFG.player.hpRegen * dt, 0, maxHp());
   if (player.stamDelay > 0) player.stamDelay -= dt;

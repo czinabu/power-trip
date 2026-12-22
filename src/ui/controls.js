@@ -154,7 +154,8 @@ const TIPS = {
   jedi: [
     '<b>Pause</b> with TAB (or ESC); TAB or ENTER resumes. TAB keeps you in fullscreen, where ESC may drop you out.',
     '<b>Stamina</b> is the violet gauge beside your crosshair. Swings and blocks spend it; run dry and your guard breaks.',
-    '<b>Force</b> (bottom-left bar) powers your abilities and refills over time.',
+    '<b>Force</b> (bottom-left bar) powers your abilities and refills over time. In a fight a Jedi with the saber out refills slower, and earns the rest: cuts that land, parries and kills with the blade all pay Force.',
+    '<b>Powers set up the blade:</b> a duellist you <b>Pull</b> can\'t turn your next cut, a foe you <b>Push</b> into a wall hangs there long enough to finish, and a roll or dash that meets your <b>thrown saber</b> coming home catches it into a rising cut.',
     '<b>Focus</b> builds with clean hits and parries and boosts your damage. Taking a hit breaks it.',
     '<b>Forms:</b> a campaign run starts on Shii-Cho, the first form every Jedi learns, and the masters you meet teach you the others. Each time you learn one you meditate and choose the three you carry on 1 / 2 / 3; you can re-pick them from the pause screen\'s Forms page at the start of each chapter (in survival, between waves), until the fighting starts. Each form you learn also opens its own lesson in Training.',
     { forms: ['makashi', 'soresu'], t: '<b>Sandbox forms:</b> Shii-Cho sweeps crowds, its finisher disarms blaster troopers, and W with a cut in rhythm is the <b>Sarlacc Advance</b>; Makashi beats other blades, and a parry then a quick riposte <b>disarms</b> a duellist, but bolts cost it; Soresu holds its guard and sends bolts home. Pick yours in the sandbox panel (B).' },

@@ -37,7 +37,7 @@ import { throwGrenade, lobClear, grenadeTell } from './grenades.js';
 const LOB_FROM = V3();
 import { updateLegs } from './gait.js';
 import { updateUpper } from './upper.js';
-import { hurlFlying, hurlWall, hurlBodies } from './brace.js';
+import { hurlFlying, hurlWall, hurlBodies, hitsWall } from './brace.js';
 import { defeatMotion, defeatLife } from './defeat.js';
 import { MOVE } from '../data/movement.js';
 import { patrolStep } from './patrol.js';
@@ -864,7 +864,12 @@ export function updateEnemies(dtAll){
     // height is then applied so they STAND on the surface underfoot (flat floor = 0). Tall sheer crates still block.
     if (!e.dead && !e.t.fly && e.state !== 'ragdoll' && e.state !== 'knockdown' && e.state !== 'fade' && e.state !== 'spawn' && e.state !== 'leap' && e.state !== 'grasped'){
       if (CIV.list.length) civSeparate(g, 0.7 * (e.t.scale || 1));   // (never through someone being got out: game/civilians.js)
+      const wx = g.position.x, wz = g.position.z;
       const sup = collideSolids(g.position, 0.7 * (e.t.scale || 1), true);
+      if (e.skid && e.wallT > G.gt){   // skidding from a Push into something solid
+        const ox = g.position.x - wx, oz = g.position.z - wz, ol = Math.hypot(ox, oz);
+        if (ol > 1e-3) hitsWall(e, ox / ol, oz / ol, -(e.skid.x * ox + e.skid.z * oz) / ol);
+      }
       g.position.y = sup + (e.flipY || 0);   // (the stride's bob is the legs': enemies/gait.js; an Ataru master's backflip lifts it: duel.js)
     }
     // STUCK CHECK — over a short window, a chasing foe that covered under a third of the ground it tried to (pinned in
@@ -901,12 +906,13 @@ export function updateEnemies(dtAll){
       collideSolids(g.position, 0.5 * (e.t.scale || 1), false);
       g.position.y = by;
       const mx = g.position.x - bx, mz = g.position.z - bz;
-      if (mx || mz){ const m = Math.hypot(mx, mz), nx = mx / m, nz = mz / m, vn = e.vel.x * nx + e.vel.z * nz; if (vn < 0){ if (vn < -3) hurlWall(e, nx, nz); e.vel.x -= nx * vn * 1.4; e.vel.z -= nz * vn * 1.4; } }
+      if (mx || mz){ const m = Math.hypot(mx, mz), nx = mx / m, nz = mz / m, vn = e.vel.x * nx + e.vel.z * nz; if (vn < 0){ if (vn < -3) hurlWall(e, nx, nz); if (e.state === 'knockdown') hitsWall(e, nx, nz, -vn); e.vel.x -= nx * vn * 1.4; e.vel.z -= nz * vn * 1.4; } }
     }
     if (e.hurlT > G.gt && (e.state === 'ragdoll' || e.state === 'knockdown')) hurlBodies(e);
-    const ax = g.position.x, az = g.position.z, thrown = hurlFlying(e);
+    const ax = g.position.x, az = g.position.z, thrown = hurlFlying(e), go = e.wallT > G.gt && (e.skid || e.state === 'knockdown' && e.vel), gx = go ? go.x : 0, gz = go ? go.z : 0;
     clampToArena(g.position, (e.state === 'ragdoll' || e.state === 'knockdown') ? e.vel : null, e);
     if (thrown && (ax !== g.position.x || az !== g.position.z)) hurlWall(e, Math.sign(g.position.x - ax), Math.sign(g.position.z - az), true);   // (the edge of the arena is a wall too)
+    if (go && (ax !== g.position.x || az !== g.position.z)) hitsWall(e, Math.sign(g.position.x - ax), Math.sign(g.position.z - az), ax !== g.position.x ? Math.abs(gx) : Math.abs(gz));
     // SAFETY — a LIVING foe must never be stuck under the floor or pitched into a broken (side/upside-down) angle.
     if (!e.dead){
       if (g.position.y < 0) g.position.y = 0;

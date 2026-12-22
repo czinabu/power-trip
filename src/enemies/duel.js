@@ -810,8 +810,8 @@ function throwWide(e, cp){
 }
 // the cut into a guard knocked wide: it lands, and the opening is spent
 function openWide(e){
-  if (!(G.gt < (e.wideUntil || 0))) return false;
-  e.wideUntil = 0; e.wideHit = G.gt;
+  if (!(G.gt < (e.wideUntil || 0) || G.gt < (e.pullOpen || 0))) return false;   // (pullOpen: dragged off its footing by a Force Pull, data/force-foes.js)
+  e.wideUntil = 0; e.pullOpen = 0; e.wideHit = G.gt;
   return true;
 }
 // how much higher the clash rings off a guard about to give

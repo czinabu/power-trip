@@ -19,7 +19,8 @@ import { ENGAGE } from '../data/enemies.js';
 import { DUEL } from '../data/duel.js';
 import { HOLDFAST } from '../data/duel.js';
 import { shrugs } from './holdfast.js';
-import { digIn, showBrace, reelBrute, stormLock, armHurl } from './brace.js';
+import { earnForce } from '../player/jedi/earn.js';
+import { digIn, showBrace, reelBrute, stormLock, armHurl, armWall } from './brace.js';
 import { FORCE_FOES } from '../data/force-foes.js';
 import { hitStop, killStop } from '../data/impact.js';
 import { CFG } from '../data/config.js';
@@ -93,6 +94,8 @@ export function spareEnemy(e){
 const NET_KILL_HOLD = 0.6;   // seconds a puppet this player has just killed is taken as dead for the kill's beat (the host's word follows)
 function netBlow(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
   if (opts && opts.ally) return;
+  // (a shove counts here too, so this screen knows if the pulled foe's guard is open: duel.js netDefend)
+  if (opts && opts.power && knockDir && !tick && digIn(e, opts.power) < 1 && opts.power === 'pull') e.pullOpen = G.gt + FORCE_FOES.pull.open;
   const p = e.group.position, kill = !tick && dmg > 0 && e.hp > 0 && dmg >= e.hp && !(e.netKillT > G.gt - NET_KILL_HOLD);
   let cut;
   if (opts && opts.blade && !tick && dmg > 0 && knockDir){
@@ -102,6 +105,7 @@ function netBlow(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
     if (P) e.cutHint = { dir: P.dir, n: P.n, t: G.gt };   // which way the pieces go when the host's word arrives (net/foes.js)
   }
   queueHit(e, dmg, knockDir, knockPow, isFinisher, tick, opts && opts.shove, opts && opts.blade, opts && opts.bodyShield, opts && opts.slide, takesRoles(e) && !tick ? roleTags(e, opts) : 0, cut, opts && opts.power);   // (a raid boss: what kind of blow it was, seen from here: boss/roles.js)
+  if (kill && opts && opts.blade) earnForce('kill');
   if (kill){ flowKill(e, knockDir); e.netKillT = G.gt; }   // (a blow that will kill it feeds the guest's own flow meter: player/gunner-flow.js)
   if (tick){   // a flame or a held power: embers and pooled numbers, no freeze
     e.burn = (e.burn || 0) + dmg;
@@ -239,6 +243,8 @@ export function damageEnemy(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
   const cast = opts && opts.power;
   const dug = e.hp > 0 && knockDir && !tick && !isFinisher && !byAlly && !(opts && (opts.blade || opts.shove || opts.launch === false)) && (cast || knockPow > 16) ? digIn(e, cast) : 0;
   if (cast === 'repulse') armHurl(e, dmg);
+  if (cast === 'push' && dug < 2 && e.hp > 0) armWall(e);
+  if (cast === 'pull' && dug < 1 && e.hp > 0) e.pullOpen = G.gt + FORCE_FOES.pull.open;   // dragged off its footing (enemies/duel.js duelDefend)
   if (e.hp <= 0){
     e.dead = true; e.state = 'ragdoll'; e.st = 0;
     hideIndicators(e);   // bars, laser sight, lunge line: gone with the life, not a frame later (cleanup.js)
@@ -293,6 +299,7 @@ export function damageEnemy(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
       if (player.boon.blood) player.hp = clamp(player.hp + maxHp()*0.04, 0, maxHp());                          // BLOODTHIRST boon
       if (player.boon.momentum){ player.momentumStacks = Math.min(5, (player.momentumStacks||0)+1); player.momentumT = 5; }  // MOMENTUM boon
     }
+    if (!guest && opts && opts.blade) earnForce('kill');   // (cut down: jedi/earn.js)
     addFocus(FOCUS.gainKill);   // FORCE FOCUS — a felled foe feeds the flow
     burst(V3(p.x, p.y+1.2, p.z), 0xffaa44, 12, 8, 5);
     spawnHitSpark(cp, 0xffcc55, power*1.3);

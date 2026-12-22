@@ -31,8 +31,8 @@ export const MATERIALS = {
   boot:    { c: 0x1a120c, r: 0.6 },
   trim:    { c: 0xb08a4a, r: 0.4, m: 0.7 },
   // Mandalorian
-  beskar:  { c: 0x9aa7b5, r: 0.34, m: 0.9 },
-  beskar2: { c: 0x667381, r: 0.4,  m: 0.85 },
+  beskar:  { c: 0x9aa7b5, r: 0.12, m: 0.96 },
+  beskar2: { c: 0x667381, r: 0.18, m: 0.94 },
   suit:    { c: 0x2e343d, r: 0.75, m: 0.15 },
   accent:  { c: 0xb84327, r: 0.5,  m: 0.35 },
   visor:   { c: 0x07090c, r: 0.15, m: 0.8, e: 0x0c2630, ei: 0.6 },
@@ -112,21 +112,45 @@ const CAST_FOG_GLSL = `
    rest-pose position and tilt the shading normal the way a bump map would). Plates get a faint hammered, pressed
    texture, cloth a woven grain with long vertical folds, leather a fine pebble. It only bends the light, so the cel
    bands break up a little along the surface instead of sliding across it like plastic; silhouettes don't change. */
-export const DETAIL_KIND = { hard: 1, cloth: 2, grain: 3 };
-const HARD = new Set(['beskar','beskar2','accent','trim','plate','grey','mark','armor','armor2','shield','metal','gun','gunDark','gunMetal','hilt']);
+export const DETAIL_KIND = { hard: 1, cloth: 2, grain: 3, beskar: 4 };
+const BESKAR = new Set(['beskar','beskar2']);
+const HARD = new Set(['accent','trim','plate','grey','mark','armor','armor2','shield','metal','gun','gunDark','gunMetal','hilt']);
 const CLOTH = new Set(['robe','tunic','tabard','cloth','suit']);
 const GRAIN = new Set(['leather','strap','boot']);
 export function detailKind(key){
   const k = String(key).replace(/^npc:/, '');
-  return HARD.has(k) ? 1 : CLOTH.has(k) ? 2 : GRAIN.has(k) ? 3 : 0;
+  return BESKAR.has(k) ? 4 : HARD.has(k) ? 1 : CLOTH.has(k) ? 2 : GRAIN.has(k) ? 3 : 0;
 }
 export const surfaceDetail = { value: 1 };   // one knob for the whole cast (0 = smooth plastic, as before)
+/* BESKAR, as the show has it: bare plates are polished to a mirror, one clean silver with no hammer marks, and nothing
+   scratches them. So instead of the shared pressed-plate noise they get only a long, shallow forged swell that bends the
+   reflection, and beskarEnv draws a drawn-chrome mirror: a deep sky paling to the horizon, a hard dark skyline, then
+   the ground coming up from dark. The skyline is uneven round the compass, so it slides over the plates as he turns.
+   beskarGrain is the ingots' folded, wavy grain: very faint, and only up close (it fades before it could shimmer).
+   beskarBare: 1 for a silver, grey or black plate, 0 for a coat of paint (told by how strong its colour is) */
 const DETAIL_GLSL = `
+  #define BESKAR_FORGED(q) (dNoise((q) * vec3(7.0, 5.0, 7.0)) * 0.0022)
+  float beskarBare(vec3 c){ float hi = max(c.r, max(c.g, c.b)); return 1.0 - smoothstep(0.42, 0.6, (hi - min(c.r, min(c.g, c.b))) / max(hi, 1e-3)); }
   float dHash(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
   float dNoise(vec3 p){
     vec3 i = floor(p), f = fract(p); f = f*f*(3.0 - 2.0*f);
     return mix(mix(mix(dHash(i), dHash(i + vec3(1,0,0)), f.x), mix(dHash(i + vec3(0,1,0)), dHash(i + vec3(1,1,0)), f.x), f.y),
                mix(mix(dHash(i + vec3(0,0,1)), dHash(i + vec3(1,0,1)), f.x), mix(dHash(i + vec3(0,1,1)), dHash(i + vec3(1,1,1)), f.x), f.y), f.z);
+  }
+  vec3 beskarEnv(vec3 r, vec3 sky, vec3 ground, float px){
+    float a = atan(r.x, r.z);
+    float y = r.y - 0.05 * sin(a * 3.0 + 0.6) - 0.03 * sin(a * 7.0);
+    float sl = dot(sky, vec3(0.333)), gl = dot(ground, vec3(0.333));
+    vec3 s = mix(vec3(sl), sky, 0.55), g = mix(vec3(gl), ground, 0.7);
+    float w = 0.02 + px;
+    vec3 up = s * mix(1.5, 0.5, smoothstep(0.02, 0.6, y));
+    up = mix(up, s * 1.2, smoothstep(0.86 - w, 0.86 + w, y));                       // the light straight overhead
+    vec3 dn = mix(g * 0.25 + s * 0.05, g * 0.9 + s * 0.3, smoothstep(-0.05, -0.8, y));
+    return mix(dn, up, smoothstep(-w, w, y));
+  }
+  float beskarGrain(vec3 q, float px){
+    float v = q.y * 46.0 + dNoise(q * 9.0) * 9.0 + dNoise(q * 23.0) * 3.0;
+    return (sin(v * 6.2832) * 0.5) * (1.0 - smoothstep(0.12, 0.4, px * 110.0));
   }`;
 const DETAIL_FRAG = `
   #if DETAIL_KIND > 0
@@ -137,6 +161,8 @@ const DETAIL_FRAG = `
     #elif DETAIL_KIND == 2
       float h = (dNoise(vec3(q.x * 9.0, q.y * 2.6, q.z * 9.0)) * 0.6 * 0.012                             // long folds
                + dNoise(vec3(q.x * 60.0, q.y * 160.0, q.z * 60.0)) * 0.0012);                          // the weave
+    #elif DETAIL_KIND == 4
+      float h = BESKAR_FORGED(q);
     #else
       float h = dNoise(q * 80.0) * 0.0011;                                                                // pebbled leather
     #endif
@@ -155,7 +181,8 @@ const DETAIL_FRAG_MERGED = `
   {
     vec3 q = vDetP;
     float kd = vInkS.w, h = 0.0;
-    if (kd > 2.5) h = dNoise(q * 80.0) * 0.0011;
+    if (kd > 3.5) h = BESKAR_FORGED(q);
+    else if (kd > 2.5) h = dNoise(q * 80.0) * 0.0011;
     else if (kd > 1.5) h = dNoise(vec3(q.x * 9.0, q.y * 2.6, q.z * 9.0)) * 0.6 * 0.012 + dNoise(vec3(q.x * 60.0, q.y * 160.0, q.z * 60.0)) * 0.0012;
     else if (kd > 0.5) h = (dNoise(q * 16.0) * 0.65 + dNoise(q * 42.0) * 0.35) * 0.004;
     h *= uDetail;
@@ -180,7 +207,7 @@ function inkSurface(m, metal, rough, rimK = 1, kind = 0, hero = false, merged = 
     // (in the source, not m.defines: a unit's own armour material is a clone(), and clone() drops defines)
     sh.fragmentShader = (merged ? '#define INK_MERGED\n' : `#define DETAIL_KIND ${kind}\n`) + sh.fragmentShader
       .replace('#include <common>', '#include <common>\nuniform vec3 uSky, uGround;\nuniform float uFill, uRim, uDetail, uHero, uCastFog;\nvarying vec3 vDetP;'
-        + (merged ? '\nuniform vec3 uPlate;\nvarying vec3 vInkCol;\nvarying vec4 vInkS;\nvarying float vInkSel;\n#define uMetal vInkS.x\n#define uRough vInkS.y\n#define uRimK vInkS.z\n'
+        + (merged ? '\n#define uBeskar vInkS.w' : '\n#define uBeskar float(DETAIL_KIND)') + (merged ? '\nuniform vec3 uPlate;\nvarying vec3 vInkCol;\nvarying vec4 vInkS;\nvarying float vInkSel;\n#define uMetal vInkS.x\n#define uRough vInkS.y\n#define uRimK vInkS.z\n'
                   : '\nuniform float uMetal, uRough, uRimK;') + DETAIL_GLSL)
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>' + (merged ? DETAIL_FRAG_MERGED : DETAIL_FRAG))
       .replace('#include <fog_fragment>', CAST_FOG_GLSL)
@@ -194,18 +221,30 @@ function inkSurface(m, metal, rough, rimK = 1, kind = 0, hero = false, merged = 
         float lit = dot(reflectedLight.directDiffuse, vec3(0.333)) / max(dot(diffuseColor.rgb, vec3(0.333)), 1e-3);
         float rim = pow(1.0 - clamp(dot(nn, vv), 0.0, 1.0), 3.0);
         vec3 surf = vec3(0.0);
+        float nnPx = 1.5 * length(fwidth(nn)), detPx = length(fwidth(vDetP));   // (out here: a derivative inside a per-pixel branch is undefined)
         if (uMetal > 0.0){
           vec3 r = inverseTransformDirection(reflect(-vv, nn), viewMatrix);   // world-space reflection
           float w = mix(0.015, 0.2, uRough);
           float sky = smoothstep(-w, w, r.y);
           float horizon = 1.0 - smoothstep(0.0, w * 1.5 + 0.03, abs(r.y));   // the dark line where sky meets ground
           vec3 env = mix(uGround * 0.5, uSky * (0.75 + 0.6 * smoothstep(0.35, 0.9, r.y)), sky) * (1.0 - 0.55 * horizon);
-          outgoingLight = mix(outgoingLight, outgoingLight * 0.45 + env * diffuseColor.rgb * 1.5, uMetal);
+          vec3 metalLit = outgoingLight * 0.45 + env * diffuseColor.rgb * 1.5;
+          if (uBeskar > 3.5){
+            float bare = beskarBare(diffuseColor.rgb);
+            vec3 silver = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.333))), 0.45 * bare);
+            // bare metal is nearly all reflection; a coat of paint keeps its colour under a glossy one
+            metalLit = mix(outgoingLight * 0.7, outgoingLight * 0.22, bare) + beskarEnv(r, uSky, uGround, nnPx) * silver * mix(0.8, 1.7, bare);
+            metalLit *= 1.0 + 0.07 * bare * beskarGrain(vDetP, detPx);
+            // polished, never glowing: the brightest band rolls off under the bloom threshold, and only the sun's glint passes it
+            float ml = dot(metalLit, vec3(0.2126, 0.7152, 0.0722));
+            if (ml > 0.42) metalLit *= (0.42 + 0.2 * (1.0 - exp(-(ml - 0.42) / 0.3))) / ml;
+          }
+          outgoingLight = mix(outgoingLight, metalLit, uMetal);
           #if NUM_DIR_LIGHTS > 0
             float glint = pow(max(dot(nn, normalize(directionalLights[0].direction + vv)), 0.0), mix(90.0, 18.0, uRough));
             surf += directionalLights[0].color * smoothstep(0.45, 0.6, glint) * step(0.6, lit) * uMetal * 0.7;
           #endif
-          surf += uSky * smoothstep(0.45, 0.55, rim) * uMetal * 0.45;
+          surf += uSky * smoothstep(0.45, 0.55, rim) * uMetal * (uBeskar > 3.5 ? 0.18 : 0.45);
         } else {
           surf += uSky * rim * (1.0 - uRough) * 0.35 * diffuseColor.rgb;   // leather catches a little; wool almost none
           // dark cloth in the arena: an albedo-independent sky fill plus a cool rim so black robes keep their folds and edges

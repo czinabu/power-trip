@@ -8,6 +8,7 @@ import { burst } from '../fx/particles.js';
 import { shared, G, keys, player, isGunner, isTrooper, hasPack } from '../state.js';
 import { TROOPER } from '../data/trooper.js';
 import { updateCover, heroSuppSlow } from './trooper/cover.js';
+import { flightTop, runningOn } from './mando/momentum.js';
 import { trooperSprint } from './trooper/sprint.js';
 import { boundSpeed } from './trooper/bound.js';
 import { strafing } from './strafe.js';
@@ -88,9 +89,14 @@ export function updateMovement(dt, pp, st, f, r){
       want.normalize();
       let acc = MANDO.airAccel * (player.hovering ? AM.hoverAccel : AM.accel);
       if (want.x * player.moveVel.x + want.z * player.moveVel.z < 0) acc *= AM.counter;
+      const was = Math.hypot(player.moveVel.x, player.moveVel.z);
       player.moveVel.addScaledVector(want, acc * dt);
+      // with the jets out the keys steer and brake, but speed past a glide has to come off the pack or out of a move
+      const lit = player.jetActive || player.boosting || player.hovering || player.jetKickT > 0, now = Math.hypot(player.moveVel.x, player.moveVel.z);
+      const most = Math.max(was, AM.glide);
+      if (!lit && now > most){ player.moveVel.x *= most / now; player.moveVel.z *= most / now; }
     }
-    const cap = player.hovering ? AM.hoverSpeed : MANDO.airSpeedMax;
+    const cap = player.hovering ? AM.hoverSpeed : flightTop(dt);
     let hsp = Math.hypot(player.moveVel.x, player.moveVel.z);
     if (hsp > cap){ const s2 = Math.max(cap/hsp, 1 - dt*5); player.moveVel.x *= s2; player.moveVel.z *= s2; }   // ease back to the cap
     const drag = player.hovering ? (moving ? AM.hoverDrift : AM.hoverStop) : MANDO.airDrag;   // hover = a platform; free flight = momentum carries
@@ -135,14 +141,16 @@ export function updateMovement(dt, pp, st, f, r){
       // RUN mode (Jedi, on the ground): a very short wind-up and wind-down, full speed in a fraction of a second
       const run = !isGunner() && player.sprintOn && !airborne;
       const gunRun = isGunner() && !airborne;   // Mando and trooper on their feet: quick start, firm plant
-      let accel = gunRun ? (against ? MOVE.gunnerBrake : MOVE.gunnerAccel) * (st.accel || 1) : run ? (against ? MOVE.runBrake : MOVE.runAccel) * (st.accel || 1)
+      const foot = isTrooper() ? null : MANDO_MOBILITY.foot;   // (the Mando's beskar: a slower start, a harder plant)
+      let accel = gunRun ? (against ? foot ? foot.brake : MOVE.gunnerBrake : foot ? foot.accel : MOVE.gunnerAccel) * (st.accel || 1) : run ? (against ? MOVE.runBrake : MOVE.runAccel) * (st.accel || 1)
                       : (against ? MOVE.brake : MOVE.accel) * (st.accel || 1) * (player.sprinting && !against ? MOVE.sprintAccel : 1);
       // WEIGHT (MOVE.ease): the feet answer at once, but the last of the speed builds and the last of a stop settles
       // instead of both clipping flat, so a start leans in and a stop sits back for a beat
       if (!airborne && topSpeed > 0.5){
         const E = MOVE.ease, sp = Math.hypot(player.moveVel.x, player.moveVel.z) / topSpeed;
         const along = moving && sp > 0.01 ? want.dot(player.moveVel) / (want.length() * sp * topSpeed) : 0;   // (a turn keeps its full bite: only speeding up along the way you're going tapers)
-        if (moving && !against && sp > E.from && along > 0.95) accel *= 1 - (1 - E.accel) * Math.min(1, (sp - E.from) / (1 - E.from));
+        if (gunRun && foot && !against && sp > 1.05) accel = runningOn() ? MANDO_MOBILITY.flare.runBleed : foot.bleed;
+        else if (moving && !against && sp > E.from && along > 0.95) accel *= 1 - (1 - E.accel) * Math.min(1, (sp - E.from) / (1 - E.from));
         else if (!moving && !(player.pivotT > 0) && sp < E.stopBelow) accel *= E.brake;
       }
       if (airborne) accel = MOVE.accel * (st.accel || 1) * (player.gliding ? 0.5 : isTrooper() ? TROOPER.jump.airControl : MOVE.airControl) * airControlMul();   // a leap in a fight steers less

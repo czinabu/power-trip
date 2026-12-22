@@ -8,6 +8,7 @@ import { burst } from '../fx/particles.js';
 import { G, keys, player, isGunner, isTrooper } from '../state.js';
 import { TROOPER } from '../data/trooper.js';
 import { rolling } from './trooper/roll.js';
+import { tryFlare, slideHop } from './mando/momentum.js';
 import { coverJump } from './trooper/cover.js';
 import { DJUMP_FORCE, WALLKICK_FORCE } from '../data/mando.js';
 import { fwd, rightV, playerPos, stance } from './helpers.js';
@@ -18,7 +19,7 @@ import { tryOverflip } from './jedi/overflip.js';
 import { MOVE } from '../data/movement.js';
 import { tryVault, findLedge, startMantle, requestRoll, hangClimb, wallBeside } from './parkour.js';
 import { tutEvent } from '../game/tutor-bus.js';
-import { MOBILITY, MANDO_MOBILITY } from '../data/mobility.js';
+import { MOBILITY } from '../data/mobility.js';
 import { inCombat, formMob, groundRoll, rollRedash, spendCharge, airborneInCombat } from './mobility.js';
 import { forceCostMul, floorCost } from '../data/force-level.js';
 
@@ -106,6 +107,7 @@ export function doJump(){
   const coyote = !player.grounded && player.vy <= 0.5 && G.gt - (player.lastGroundT ?? -9) < MOVE.coyote
                  && G.gt - (player.lastJumpT ?? -9) > MOVE.coyote;
   const onGround = player.grounded || coyote;
+  if (tryFlare()) return;   // the Mando, about to hit the ground hard: the jets catch him (mando/momentum.js)
   if (isTrooper() && player.cover){ if (coverJump()) return; }   // in cover: SPACE vaults low cover, or steps off tall cover into a hop (trooper/cover.js)
   if (onGround && !player.blockHeld && !rolling() && tryVault(playerPos())) return;   // running at low cover: up and over it
   // THE ARC TROOPER: a short, heavy hop off the ground, and nothing off it (no wall-kick, no pack): data/trooper.js jump.
@@ -117,8 +119,8 @@ export function doJump(){
   if (isGunner()){
     // a ground hop to kick off the ground; sustained flight is HOLD SPACE (jetpack in updatePlayer)
     if (onGround){
-      // out of a slide: a long, low hop that keeps the slide's speed (data/mobility.js MANDO_MOBILITY.slide.hop)
-      if (player.slideT > 0){ player.moveVel.multiplyScalar(MANDO_MOBILITY.slide.hop); player.slideT = 0; }
+      // out of a slide: a long, low hop that keeps the slide's speed, on fuel past the first (mando/momentum.js)
+      if (player.slideT > 0){ slideHop(); player.slideT = 0; }
       player.vy = CFG.player.jumpVel * 0.9; player.grounded = false; player.lastJumpT = G.gt; S.jump();
     }
     return;

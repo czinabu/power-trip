@@ -25,6 +25,7 @@ import { tutEvent } from '../../game/tutor-bus.js';
 import { trainAbility } from '../../game/upgrades.js';
 import { gauntletPoint, palmPoints } from '../../fx/palms.js';
 import { tagTarget, tagMul, isTagged, moveOf } from '../gun-moves.js';
+import { spendJetCharge } from './mobility.js';
 
 // BACTA STIM (G) — the Mando's mirror of Force Mend: a quick injector channel that restores the same big chunk of
 // vitality (reuses the mendT channel + mendComplete). Steep Force + long cooldown; locked against HUNTER'S CREED.
@@ -423,7 +424,7 @@ export function mandoBoostDash(onGround = player.grounded){
   // the ROCKET BOOST on the ground: a long thruster shove with i-frames. A second SHIFT
   // early in a dive (mando/mobility.js mandoShift). In the AIR, SHIFT is the air dodge, and held, the flight boost.
   const A = MANDO.boostDash;
-  if (G.mode !== 'play' || !onGround || player.cds.dash > 0 || player.jet < A.fuel) return;
+  if (G.mode !== 'play' || !onGround || player.cds.dash > 0 || player.jet < A.fuel || !spendJetCharge()) return;
   player.cds.dash = A.cd; player.dashT = A.time; player.dashStartT = G.gt;   // i-frames (+ the perfect-dodge clock)
   player.dodgeKind = 'boost'; player.slideT = 0;
   tutEvent('dash');

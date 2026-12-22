@@ -11,6 +11,7 @@ import { burst } from '../fx/particles.js';
 import { floater } from '../fx/floaters.js';
 import { shared, G, solids, keys, player, enemies, isGunner, isTrooper } from '../state.js';
 import { TROOPER } from '../data/trooper.js';
+import { mandoLanding, slideKicks } from './mando/momentum.js';
 import { staggerEnemy } from '../enemies/damage.js';
 import { fwd, rightV, playerPos } from './helpers.js';
 import { launchFlip, rushFlip } from './anim/agility.js';
@@ -217,7 +218,7 @@ export function trySlide(){
   if (!jedi) player.cds.slide = SL.time + SL.cd;
   tutEvent('slide');
   flowLink('slide');
-  player.moveVel.multiplyScalar((jedi ? hs + MOVE.forceSlideBoost : Math.max(SL.speed, hs + SL.boost)) / hs);
+  player.moveVel.multiplyScalar((jedi ? hs + MOVE.forceSlideBoost : isTrooper() || slideKicks() ? Math.max(SL.speed, hs + SL.boost) : hs) / hs);
   player.sprinting = false;
   if (jedi) player.flip = { t: 0, dur: MOVE.forceSlideTime, pitch: -0.6, bank: -0.1, drop: 0.78, legs: 'kneeslide', arms: 'slide', side: 1, ease: 'twirl' };
   // the Mando's goes in feet first, like sliding into base, facing the way he skids (anim/agility.js mandoBody)
@@ -355,6 +356,7 @@ export function updateWallRun(dt, pp){
 /* LANDING — a hard touchdown buckles the knees for a beat (slow, no jump or dash) unless a roll was called for
    just before it. Returns true if it rolled. Called by locomotion on the frame the Jedi lands. */
 export function landingImpact(impact){
+  if (isGunner() && !isTrooper() && !player.slamming && !player.jetActive && mandoLanding(impact)) return false;
   if (isGunner() && !player.slamming && !player.jetActive){
     // GUNNERS shed speed on a drop and stumble on a very hard one (no roll window; the Mando's jet landings are exempt)
     const L = MOVE.gunnerLand;

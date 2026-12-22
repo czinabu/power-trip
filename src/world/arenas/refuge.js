@@ -35,10 +35,11 @@ export function buildRefugeArena(L){
   const warm   = new THREE.MeshBasicMaterial({ color: pal.lamp ?? 0xffc070 });
   const red    = new THREE.MeshBasicMaterial({ color: 0xff3a2a });
   const K = arenaKit(), R = seeded(57);
+  const named = shared.anchors = { pad: null, house: null, posts: [], masts: [], line: [], gates: [], walls: [], rocks: [], path: [] };   // the pieces redrawn once the layout stands (refuge-look.js)
 
   // ---- the LANDING PAD — a broad, low deck (walkable) with hazard-striped edges and landing lights ----
   { const [px, pz] = REFUGE_SPOTS.pad;
-    K.box(px, pz, 9, 7.5, 0.22, metal, { climbable: true });
+    named.pad = K.box(px, pz, 9, 7.5, 0.22, metal, { climbable: true });
     for (const sx of [-1, 1]) K.deco(new THREE.BoxGeometry(0.35, 0.04, 15), stripe, px + sx*8.6, 0.23, pz);
     K.deco(new THREE.BoxGeometry(17.5, 0.04, 0.35), stripe, px, 0.23, pz - 7.2);
     for (const sx of [-1, 1]) for (const dz of [-6.6, 0, 6.6]) K.deco(new THREE.SphereGeometry(0.16, 8, 6), warm, px + sx*8.3, 0.32, pz + dz); }
@@ -48,26 +49,23 @@ export function buildRefugeArena(L){
   // ---- the REFUGE — a stone shelter in the west with a lit doorway facing the pad ----
   { const [dx, dz] = REFUGE_SPOTS.path[0];
     const cx = dx - 3.6;
-    K.box(cx, dz, 3.4, 4.5, 4.2, stoneD);
-    K.deco(new THREE.BoxGeometry(7.4, 0.5, 9.6), stone, cx, 4.45, dz);
-    K.deco(new THREE.BoxGeometry(5.2, 1.6, 7.2), stone, cx - 0.4, 5.5, dz);   // upper storey, set back
+    named.house = { x: cx, z: dz, walls: K.box(cx, dz, 3.4, 4.5, 4.2, stoneD), slab: K.deco(new THREE.BoxGeometry(7.4, 0.5, 9.6), stone, cx, 4.45, dz), upper: K.deco(new THREE.BoxGeometry(5.2, 1.6, 7.2), stone, cx - 0.4, 5.5, dz) };   // upper storey, set back
     solids.push({ x: cx, z: dz, hx: 3.7, hz: 4.8, y0: 4.2, h: 4.7, box: true });   // the roof slab overhangs the walls
     solids.push({ x: cx - 0.4, z: dz, hx: 2.6, hz: 3.6, h: 6.3, box: true });             // and the upper storey stands on it
-    K.deco(new THREE.PlaneGeometry(1.7, 2.5), warm, cx + 3.42, 1.25, dz, 0, Math.PI/2, 0);   // the lit doorway
-    K.deco(new THREE.BoxGeometry(0.5, 0.35, 2.6), stone, cx + 3.55, 2.65, dz);
+    named.house.door = K.deco(new THREE.PlaneGeometry(1.7, 2.5), warm, cx + 3.42, 1.25, dz, 0, Math.PI/2, 0);   // the lit doorway
+    named.house.lintel = K.deco(new THREE.BoxGeometry(0.5, 0.35, 2.6), stone, cx + 3.55, 2.65, dz);
     for (const sz of [-1, 1]){ K.column(cx + 3.9, dz + sz*1.6, 0.25, 1.4, stoneD, { wallKick: false, seg: 8 }); K.deco(new THREE.SphereGeometry(0.22, 8, 6), warm, cx + 3.9, 1.6, dz + sz*1.6); } }
   // the path to the ramp: worn flagstones and low lamps
   { const P = REFUGE_SPOTS.path;
     for (let i = 0; i < P.length - 1; i++){
       const [ax, az] = P[i], [bx, bz] = P[i+1], len = Math.hypot(bx - ax, bz - az);
-      K.deco(new THREE.BoxGeometry(len + 0.6, 0.03, 1.5), stone, (ax+bx)/2, 0.02, (az+bz)/2, 0, -Math.atan2(bz - az, bx - ax), 0);
+      named.path.push([ax, az, bx, bz]); K.deco(new THREE.BoxGeometry(len + 0.6, 0.03, 1.5), stone, (ax+bx)/2, 0.02, (az+bz)/2, 0, -Math.atan2(bz - az, bx - ax), 0);
     } }
 
   // ---- UPLINK MASTS — the Empire's antenna towers, set just outside each console's spot ----
   for (const [x, z] of REFUGE_SPOTS.uplinks){
     const d = Math.hypot(x, z), mx = x + x/d*2.4, mz = z + z/d*2.4;
-    K.column(mx, mz, 0.5, 9, imp, { wallKick: false, seg: 6, taper: 0.4 });
-    K.box(mx, mz, 1.0, 1.0, 0.5, imp);
+    named.masts.push({ m: K.column(mx, mz, 0.5, 9, imp, { wallKick: false, seg: 6, taper: 0.4 }), foot: K.box(mx, mz, 1.0, 1.0, 0.5, imp), x: mx, z: mz, a: Math.atan2(x, z) });
     for (const y of [3.5, 5.8]) K.deco(new THREE.BoxGeometry(2.2, 0.12, 0.12), imp, mx, y, mz, 0, Math.atan2(x, z), 0);
     K.deco(new THREE.CylinderGeometry(0.05, 0.05, 1.6, 4), imp, mx, 9.8, mz);
     K.deco(new THREE.SphereGeometry(0.2, 8, 6), red, mx, 10.6, mz);
@@ -78,10 +76,10 @@ export function buildRefugeArena(L){
   { const W = REFUGE_SPOTS.wall, half = L.arena / 2;
     for (const sx of [-1, 1]){
       const x0 = W.gap, x1 = half + 0.5, cx = sx * (x0 + x1) / 2, hx = (x1 - x0) / 2;
-      K.box(cx, W.z, hx, 0.5, 2.6, imp);
+      named.line.push(K.box(cx, W.z, hx, 0.5, 2.6, imp));
       K.deco(new THREE.BoxGeometry(hx * 2 + 0.05, 0.12, 1.05), stripe, cx, 2.62, W.z);
       for (let x = x0 + 2; x < x1 - 1; x += 4.5) K.deco(new THREE.BoxGeometry(0.4, 2.7, 1.2), metal, sx * x, 1.35, W.z);   // buttresses
-      K.column(sx * x0, W.z, 0.6, 3.4, imp, { wallKick: false, seg: 8, taper: 1 });                                       // the gate posts
+      named.gates.push(K.column(sx * x0, W.z, 0.6, 3.4, imp, { wallKick: false, seg: 8, taper: 1 }));                                       // the gate posts
       K.deco(new THREE.SphereGeometry(0.22, 8, 6), warm, sx * x0, 3.6, W.z);
     } }
 
@@ -89,7 +87,7 @@ export function buildRefugeArena(L){
   for (let i = 0; i < 9; i++){
     const a = (i / 9) * Math.PI*2 + 0.2, r = 12 + R()*5, [x, z] = at(a, r);
     if (z > REFUGE_SPOTS.wall.z - 2.5) continue;   // south of the barricade only: the ramp side stays clear for the line
-    if (i % 3 === 0){ const ax = R() < 0.5; K.box(x, z, ax ? 2.4 : 0.35, ax ? 0.35 : 2.4, 1.3, stone); }   // low wall
+    if (i % 3 === 0){ const ax = R() < 0.5; named.walls.push(K.box(x, z, ax ? 2.4 : 0.35, ax ? 0.35 : 2.4, 1.3, stone)); }   // low wall
     else { K.box(x, z, 0.8, 0.8, 1.1, crate); if (R() < 0.6) K.box(x + 1.3, z + 0.3, 0.6, 0.6, 0.8, crate); }
   }
   // ---- boulders round the rim: the valley walls closing in (solid, out of the lanes) ----
@@ -98,7 +96,7 @@ export function buildRefugeArena(L){
     if (z > 14 && Math.abs(x) < 11) continue;   // behind the transport stays open
     if (REFUGE_SPOTS.uplinks.some(([ux, uz]) => Math.hypot(x - ux, z - uz) < 6)) continue;
     const r = 1.2 + R()*1.2;
-    K.column(x, z, r, 1.4 + R()*2.2, stoneD, { wallKick: false, seg: 7, taper: 0.7 });
+    named.rocks.push(K.column(x, z, r, 1.4 + R()*2.2, stoneD, { wallKick: false, seg: 7, taper: 0.7 }));
   }
   shared.templeBrazier = null;
 }

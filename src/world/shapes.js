@@ -115,6 +115,17 @@ export function butte(r, h, seed = 1, { slim = 0.3, seg = 26, flat = 0.75, skirt
   for (let i = 0; i < seg; i++) I.push(mid, t0 + (i + 1) % seg, t0 + i);
   return facets(geo(P, I));
 }
+/* a MOUNTAIN r wide and h tall, its foot on y = 0: { rock, snow }. Ridges run down from a broken summit; the snow lies above
+   `line` (0..1), reaching lower in the gullies */
+export function peak(r, h, seed = 1, line = 0.5){
+  const R = rng(seed), n = 26, us = [0, 0.14, 0.28, 0.42, 0.55, 0.67, 0.78, 0.88, 0.95], ph = [R() * 6, R() * 6, R() * 6], jag = us.map(() => Array.from({ length: n }, () => R() - 0.5));
+  const lean = [(R() - 0.5) * 0.3, (R() - 0.5) * 0.3], ridge = a => 0.6 * Math.abs(Math.sin(a * 2.5 + ph[0])) + 0.4 * Math.abs(Math.sin(a * 5.5 + ph[1])), at = (u, i, j, k) => { const a = i / n * PI * 2 + Math.sin(u * 5 + ph[2]) * 0.12, q = Math.pow(1 - u, 1.15) * r * (0.68 + 0.5 * ridge(a)) * (1 + jag[j][i] * 0.16) * k;
+    return [Math.cos(a) * q + lean[0] * u * r, u * h * (1 + jag[j][(i * 7) % n] * 0.05 * (u > 0 ? 1 : 0)), Math.sin(a) * q + lean[1] * u * r]; };
+  const shell = (from, k, low) => { const P = [], I = [], rows = us.length - from; for (let j = from; j < us.length; j++) for (let i = 0; i < n; i++){ const a = i / n * PI * 2; P.push(...at(j === from && low ? us[j] - (1 - ridge(a)) * 0.13 + jag[j][i] * 0.05 : us[j], i, j, k)); }
+    for (let j = 0; j < rows - 1; j++) for (let i = 0; i < n; i++){ const a = j * n + i, b = j * n + (i + 1) % n; I.push(a, a + n, b, b, a + n, b + n); }
+    const t = P.length / 3, t0 = (rows - 1) * n; P.push(lean[0] * r, h * 1.02, lean[1] * r); for (let i = 0; i < n; i++) I.push(t, t0 + (i + 1) % n, t0 + i); return facets(geo(P, I)); };
+  return { rock: shell(0, 1, false), snow: shell(us.findIndex(u => u >= line), 1.035, true) };
+}
 /* a natural ROCK ARCH, span wide and h high, facing z */
 export function rockArch(span, h, thick, seed = 1){
   const R = rng(seed), g = new THREE.TorusGeometry(1, 1, 8, 22, PI), p = g.attributes.position, ph = [R() * 6, R() * 6, R() * 6];

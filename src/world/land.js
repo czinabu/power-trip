@@ -5,11 +5,14 @@
      arch    one natural rock arch: az, r, span, h, thick, color
      souk    a desert town packed round the edge: soft-cornered houses, domes, wind towers, arched doors: gap, colors, domes…
      palms   clumps of palms just past the edge: az, r, h, bark, leaf
+     peaks   ridged mountains under snow: count, r, h, w, colors, snow, line (where the snow starts, 0..1)
+     pines   a belt of conifers past the edge: count, r, h, bark, colors
      hulk    a wedge of a warship run aground, broadside on, sunk in the sand: az, r, len, color, color2, dark, sand, flip */
 
 import * as THREE from 'three';
 import { ConvexGeometry } from 'three/addons/geometries/ConvexGeometry.js';
-import { roundBlock, archPanel, butte, rockArch, palm } from './shapes.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { roundBlock, archPanel, butte, rockArch, palm, peak, cedar } from './shapes.js';
 
 const PI = Math.PI, one = (R, v) => Array.isArray(v) ? v[0] + R() * (v[1] - v[0]) : v;
 export const LAND = {
@@ -66,6 +69,23 @@ export const LAND = {
         K.put(grp, p.trunk, K.mat(o.bark), px, 0, pz); K.put(grp, p.crown, K.mat(o.leaf), px, 0, pz);
       }
     }
+  },
+  peaks(grp, o, half, R, K){
+    (o.az || K.angles(o.count, R, o.skip)).forEach((a, i) => {
+      const [x, z] = K.P(a, half * one(R, o.r)), w = one(R, o.w), h = one(R, o.h), p = peak(w, h, i * 41 + (o.seed || 3), o.line ?? 0.5), ry = R() * PI * 2, n0 = grp.children.length;
+      K.put(grp, p.rock, K.mat(o.colors[i % o.colors.length]), x, -1, z, 0, ry, 0); K.put(grp, p.snow, K.mat(o.snow), x, -1, z, 0, ry, 0);
+      K.keepOut(K.since(grp, n0));
+    });
+  },
+  pines(grp, o, half, R, K){   // (one mesh a colour: a belt is a couple of draw calls)
+    const [lx, lz] = K.lim(), crowns = o.colors.map(() => []), trunks = [];
+    for (let i = 0; i < o.count; i++){
+      const a = (i + R() * 0.8) / o.count * PI * 2, h = one(R, o.h), w = h * (0.2 + R() * 0.05), f = Math.max(Math.abs(Math.cos(a)) / (lx + w + 3), Math.abs(Math.sin(a)) / (lz + w + 3));   // (clear of the square's sides, crowns and all)
+      if ((o.skip || []).some(([q, d]) => Math.abs(Math.atan2(Math.sin(a - q), Math.cos(a - q))) < d)) continue;
+      const d = 1 / f + R() * R() * half * (o.deep ?? 0.8), x = Math.cos(a) * d, z = Math.sin(a) * d;
+      crowns[i % crowns.length].push(cedar(w, h * 0.88, i + 5, h > 13 ? 5 : 4).rotateY(R() * 6).translate(x, h * 0.12, z)); trunks.push(new THREE.CylinderGeometry(w * 0.09, w * 0.14, h * 0.4, 6).toNonIndexed().translate(x, h * 0.2 - 0.3, z));
+    }
+    crowns.forEach((l, i) => l.length && K.put(grp, mergeGeometries(l), K.mat(o.colors[i]), 0, 0, 0)); const t = mergeGeometries(trunks); t.deleteAttribute('uv'); K.put(grp, t, K.mat(o.bark), 0, 0, 0);
   },
   hulk(grp, o, half, R, K){
     const [x, z] = K.P(o.az, half * o.r), L = o.len, W = L * 0.24, H = L * 0.085, g = new THREE.Group(), h = new THREE.Group(), n0 = grp.children.length;

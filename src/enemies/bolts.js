@@ -350,6 +350,7 @@ export function updateBolts(dt){
           }
           if (b.playerShot) dmg = gunHitDmg(b, e, isHead, dmg) * creedHitMul(e);   // the gun's signature move (player/gun-moves.js: QUICKDRAW); NO QUARTER, NO PRISONERS (game/creed.js)
           damageEnemy(e, dmg, b.dir, 6, false, false, SHOT_HIT[b.gun] ? shotOpts(e, b, hit) : b.deflected || b.playerShot ? { deflected: !!b.deflected, shot: !!b.playerShot } : undefined); flinchEnemy(e, b.dir, SHOT_HIT[b.gun] ? shotFlinch(b) : b.flinch || 0.4); kill = true;   // (deflected, shot: what a raid boss's sunder bar reads, boss/roles.js)
+          if (isHead && b.playerShot && (e.dead || e.netKillT === G.gt)) addFlow('headKill');
           if (b.pierce > 0){ b.pierce--; (b.hitSet || (b.hitSet = new Set())).add(e); kill = false; }   // OVERCHARGE, PLANT, STEADY BREATH: on into the next body   // bolts make foes recoil (a heavy gun's, or a ricochet, harder)
           if (b.playerShot && isTrooper()){ foeShotHit(e, b); flowShotHit(e, b.dir); finishShot(e, b.dir); }   // (BATTLE RHYTHM: a flank)
           markHit(e.group, b.mesh.position, b.dir, 'scorch', { heavy: dmg >= 30 });   // a scorch where it struck; a helmet cracks (enemies/scars.js)

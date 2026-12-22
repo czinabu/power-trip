@@ -14,16 +14,23 @@
 /* HUNTER'S EYE — the Mandalorian: precision and style. Headshots, ricochets, kills on the wing and the vibroblade. */
 export const HUNT = {
   thresh: [34, 67, 100], decay: 9, ebb: 2.5, idle: 2.2,
-  gain: { head: 9, ricochet: 14, airKill: 12, kill: 3, takedown: 14, headKill: 6 },
+  // (melee: a string's last blow · catch: the grapple lands · opening: a boss's move cut short · combo: one gadget setting
+  // up another, player/mando/pairings.js · dive: a dive kick at speed)
+  gain: { head: 9, ricochet: 14, airKill: 12, kill: 3, takedown: 14, headKill: 6, melee: 8, catch: 8, opening: 16, combo: 18, dive: 12 },
+  // VARIETY: the same feat again within `window` s of the last pays less each time; any other feat starts it fresh.
+  // (`plain`: these neither wear out nor freshen the rest)
+  repeat: { window: 6, mul: [1, 0.75, 0.55, 0.4], plain: { kill: 1, headKill: 1 } },
   hurt: 0.6,
   names: ['', 'STEADY', 'ON THE HUNT', 'DEAD EYE'],
   steady: 0.7,      // tier 1+: the reticle's bloom and the blasters' cone × this
   jetRegen: 1.45,   // tier 2+: the jetpack's fuel comes back × this
-  /* DEAD EYE (the signature, T · pad LB + R3): the world drops into slow motion, he tags up to `max` heads nearest the
+  /* DEAD EYE (the signature, T · pad LB + R3), a FINISHER: the world drops into slow motion, he tags up to `max` heads nearest the
      reticle (on screen, in `range` m, in clear sight) and puts one bolt through each, `gap` s of game time apart.
-     dmg is each bolt's damage before the headshot multiplier; speed its bolt speed. `slow` / `hold` the slow motion
+     It drops the rank and file outright; with bolts to spare,
+     the big ones among them (heavies, duellists, a boss) take up to `per` each. dmg is each bolt's damage before the
+     headshot multiplier; speed its bolt speed. `slow` / `hold` the slow motion
      (solo only: a co-op world can't slow for one hero). `cone` how far off the reticle (screen units, 0..1) a head may be. */
-  deadEye: { max: 3, range: 46, cone: 0.55, gap: 0.07, delay: 0.08, dmg: 48, speed: 140, slow: 0.25, hold: 0.55, color: 0xffc46a },
+  deadEye: { max: 6, per: 4, range: 46, cone: 0.55, gap: 0.07, delay: 0.08, dmg: 48, speed: 140, slow: 0.25, hold: 0.55, color: 0xffc46a },
 };
 
 /* BATTLE RHYTHM — the ARC trooper: position and teamwork. Perfect vents, pins, flanks, the squad's kills and moving

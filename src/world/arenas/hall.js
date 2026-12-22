@@ -52,6 +52,10 @@ export function buildHallArena(L){
   const K = arenaKit(), R = seeded(31);
   const flat = (m) => { m.userData.passThrough = true; m.castShadow = false; return m; };   // floor inlays: pictures, not props
 
+  const kids = shared.arenaGroup.children, named = shared.anchors = {};   // the pieces redrawn once the layout stands (hall-look.js)
+  let n0 = kids.length;
+  const mark = (k, one) => { const l = kids.slice(n0); n0 = kids.length; if (one) (named[k] = named[k] || []).push(l); else named[k] = l; };
+
   /* ---------------- the DUELLING CIRCLE — a low walkable dais (under STEP_UP) ringed in kyber light ---------------- */
   K.box(0, 0, 3.4, 3.4, 0.3, stoneD, { climbable: true });
   K.deco(new THREE.BoxGeometry(6.85, 0.05, 6.85), trim, 0, 0.3, 0);
@@ -68,6 +72,8 @@ export function buildHallArena(L){
     flat(K.deco(new THREE.CircleGeometry(0.22, 12), glow, x, 0.035, z, -Math.PI/2));
   }
 
+  mark('dais');
+
   /* ---------------- the TEMPLE GATE and the HOLOCRON — the north edge, behind the spawn ---------------- */
   for (const sx of [-1, 1]){
     K.box(sx * 5.4, 21.2, 1.1, 1.1, 9.5, stone);
@@ -79,12 +85,15 @@ export function buildHallArena(L){
   K.slab(0, 21.2, 7.2, 1.3, 9.5, 10.9);
   K.deco(new THREE.BoxGeometry(14.6, 0.14, 2.7), trim, 0, 9.5, 21.2);
   K.sign('THE TRAINING HALL', 0, 10.2, 19.85, Math.PI, { w: 6.2 });
+  mark('gate');
   { const [x, z] = HALL_SPOTS.holocron;   // the holocron that keeps the lessons
     K.column(x, z, 0.5, 1.05, stoneD, { wallKick: false, seg: 8, taper: 0.8 });
     K.deco(new THREE.CylinderGeometry(0.62, 0.62, 0.1, 8), trim, x, 1.08, z);
     const holo = K.deco(new THREE.OctahedronGeometry(0.32), new THREE.MeshBasicMaterial({ color: kyber, transparent: true, opacity: 0.9 }), x, 1.62, z, 0.3, 0.5, 0);
     holo.userData.passThrough = true;
     flat(K.deco(new THREE.CircleGeometry(1.1, 24), new THREE.MeshBasicMaterial({ color: kyber, transparent: true, opacity: 0.18, depthWrite: false }), x, 0.03, z, -Math.PI/2)); }
+
+  mark('holo');
 
   /* ---------------- the LANES — lit strips from the entry to each station ---------------- */
   const lane = (pts, w = 0.12) => { for (let i = 1; i < pts.length; i++) K.strip(pts[i-1][0], pts[i-1][1], pts[i][0], pts[i][1], w, kyber, 0.35); };
@@ -96,6 +105,8 @@ export function buildHallArena(L){
   lane([[4, -5.5], [11.5, -12.5]]);                               // to the garden
   for (const x of [-14.2, -9.8]) K.strip(x, 8.5, x, -8.5, 0.08, pal.trim ?? 0xd8c48a, 0.45);   // the west lane's edges
 
+  mark('lanes');
+
   /* ---------------- VAULTING BLOCKS — three low blocks across the west lane, spaced for a run between each ---------------- */
   for (const z of HALL_SPOTS.vault.z){
     K.box(HALL_SPOTS.vault.x, z, 1.8, 0.35, 1.05, stone);
@@ -104,10 +115,14 @@ export function buildHallArena(L){
   }
   K.sign('THE LANES', -12, 4.6, 9.4, 0, { w: 3.4 });
 
+  mark('vault');
+
   /* ---------------- the SLIDE GATE — a low kyber-lit bar across the north lane ---------------- */
   K.slideGate(HALL_SPOTS.gate[0], HALL_SPOTS.gate[1], 1.6, trim, glow);
   for (const s of [-1, 1]) K.deco(new THREE.SphereGeometry(0.14, 8, 6), glow, HALL_SPOTS.gate[0], 1.82, HALL_SPOTS.gate[1] + s * 1.6).userData.passThrough = true;
   K.sign('SLIDE', HALL_SPOTS.gate[0], 2.35, HALL_SPOTS.gate[1], Math.PI/2, { w: 1.6, size: 64 });
+
+  mark('slide');
 
   /* ---------------- the WATCHTOWER — three tiers stepping up into the south-west corner ---------------- */
   HALL_SPOTS.tower.forEach(([x, z, h, s], i) => {
@@ -115,6 +130,7 @@ export function buildHallArena(L){
     K.deco(new THREE.BoxGeometry(s*2 + 0.06, 0.08, 4.06), trim, x, h, z);
     for (let y = 1.2; y < h - 0.4; y += 1.2) flat(K.deco(new THREE.BoxGeometry(s*2 + 0.02, 0.05, 4.02), stoneL, x, y, z));   // coursed stone
   });
+  mark('tower');
   { const [x, z, h] = HALL_SPOTS.tower[2];   // lanterns on the summit's back corners: the climb's goal reads from the floor
     for (const dx of [-1.3, 1.3]){
       K.column(x + dx, z - 1.65, 0.16, h + 1.5, trim, { wallKick: false, seg: 8, taper: 1 });
@@ -122,6 +138,8 @@ export function buildHallArena(L){
     }
     K.banner(HALL_SPOTS.tower[0][0] + 2.02, 1.4, HALL_SPOTS.tower[0][1], Math.PI/2, 1.2, 1.9, BANNER, CREAM, kyber); }
   K.sign('WATCHTOWER', -14.2, 9.4, -16, 0, { w: 3.6 });
+
+  mark('lanterns');
 
   /* ---------------- the RUNNING WALL — a long tall face on the east lane, carved with a frieze ---------------- */
   { const W = HALL_SPOTS.wall;
@@ -132,6 +150,8 @@ export function buildHallArena(L){
     K.deco(new THREE.BoxGeometry(1.4, 0.3, W.hz*2 + 0.4), stone, W.x, W.h + 0.15, W.z);
     for (const z of [-4.5, 0, 4.5]) K.banner(W.x + 0.62, 3.0, W.z + z, Math.PI/2, 1.2, 3.6, BANNER, CREAM, kyber);   // on its back, over the edge
     K.sign('RUNNING WALL', W.x - 0.66, 4.3, W.z, -Math.PI/2, { w: 3.8 }); }
+
+  mark('wall');
 
   /* ---------------- the BOLT RANGE — a raised gallery on the south edge where the training remotes hover ---------------- */
   { const F = HALL_SPOTS.range;
@@ -144,6 +164,8 @@ export function buildHallArena(L){
       K.deco(new THREE.SphereGeometry(0.1, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff5040 }), x, 3.35, F.z - 0.08).userData.passThrough = true;   // the remote's eye
     }
     K.sign('BOLT RANGE', 0, 0.66, F.z + 1.62, 0, { w: 3.6 }); }
+
+  mark('range');
 
   /* ---------------- the MEDITATION GARDEN — a still pool, a tree and stone benches in the south-east ---------------- */
   { const [gx, gz] = HALL_SPOTS.garden;
@@ -165,6 +187,8 @@ export function buildHallArena(L){
     }
     K.sign('MEDITATION GARDEN', gx, 2.5, gz + 4.6, 0, { w: 3.8 }); }
 
+  mark('garden');
+
   /* ---------------- the SABER RACKS — practice blades on stands in the north-east ---------------- */
   { const [rx, rz] = HALL_SPOTS.racks;
     for (const dz of [-1.6, 1.6]){
@@ -178,6 +202,8 @@ export function buildHallArena(L){
     }
     K.sign('SABER RACKS', rx, 2.5, rz - 2.2, 0, { w: 3.2 }); }
 
+  mark('racks');
+
   /* ---------------- the BALUSTRADE — a low parapet round the terrace's edge, the clouds beyond ---------------- */
   { const E = 23.4, gateGap = 6.6;
     const runX = (z, x0, x1) => { const hx = (x1 - x0) / 2; K.box((x0 + x1) / 2, z, hx, 0.22, 0.95, stone); K.deco(new THREE.BoxGeometry(hx*2 + 0.1, 0.12, 0.58), trim, (x0 + x1) / 2, 0.95, z); };
@@ -188,6 +214,8 @@ export function buildHallArena(L){
       K.deco(new THREE.BoxGeometry(0.62, 1.25, 0.62), stoneD, x, 0.62, z);
       K.deco(new THREE.SphereGeometry(0.16, 8, 6), glow, x, 1.38, z).userData.passThrough = true;
     } }
+
+  mark('rail');
 
   /* ---------------- COLUMNS and BANNERS — the hall's ring, slender (not runnable) and clear of every station ---------------- */
   for (let i = 0; i < 12; i++){
@@ -206,6 +234,7 @@ export function buildHallArena(L){
     K.deco(new THREE.BoxGeometry(2.05, 0.08, 2.05), trim, x, h - 0.42, z);
     const n = Math.hypot(x, z), ry = Math.atan2(-x / n, -z / n);   // a banner on the side that faces the circle
     K.banner(x - x / n * 0.68, h - 3.2, z - z / n * 0.68, ry, 1.1, 3.8, BANNER, CREAM, kyber);
+    mark('columns', true);
   }
 
   /* ---------------- BRAZIERS — four kyber fires on the circle's diagonals ---------------- */
@@ -215,6 +244,7 @@ export function buildHallArena(L){
     const f = K.deco(new THREE.ConeGeometry(0.34, 0.75, 8), flame, x, 1.72, z);
     f.userData.passThrough = true;
     K.deco(new THREE.SphereGeometry(0.3, 10, 8), glow, x, 1.5, z).userData.passThrough = true;
+    mark('braziers', true);
   }
   shared.templeBrazier = null;
 }

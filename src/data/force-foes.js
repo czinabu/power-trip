@@ -17,6 +17,16 @@ export const FORCE_FOES = {
   /* REPULSE: a body it hurls hits what it is thrown into. For `time` s after the blast, meeting a wall or another foe at
      over `speed` m/s does `dmg` × the blast's damage to it (and to the foe it hit, who staggers), once each. */
   hurl: { time: 1.3, speed: 4.5, dmg: 0.8, reach: 1.5 },
+  /* PULLED OFF ITS FOOTING: a skilled blade a Pull drags in (the first in a while, not one it has dug in against) can't turn the next cut from
+     the front for `open` s. It counts as an opening made by pressure, not a broken guard (data/duel.js press.wound). */
+  pull: { open: 1.2 },
+  /* INTO A WALL: a foe a Push drives into a wall, a crate or the arena's edge at over `speed` m/s within `time` s is stunned
+     against it for `stun` s (long enough to walk up and finish it) and takes `dmg`. A skilled blade is only caught like that
+     once in `again` s: after that it takes the knock and keeps its feet. */
+  wall: { time: 1.1, speed: 3, stun: 2.4, dmg: 10, again: 20 },
+  /* CATCH: roll or dash at your thrown saber within `reach` m once it is `min` m out and it is back in the hand, straight
+     into a rising cut (× `dmg`, `knock` floors a light foe); `cd` of the throw's cooldown is left. */
+  catch: { reach: 3, min: 3, dmg: 1.35, knock: 18, cd: 0.5 },
   /* BARRIER: the shove as it snaps up staggers `reel` s and floors nobody; a melee blow or a bolt caught in the first
      `catch` s goes back at whoever sent it (`back` × the blow, never less than `min`; a bolt does `bolt`). */
   barrier: { reel: 0.7, catch: 0.25, back: 1.5, min: 24, bolt: 38 },

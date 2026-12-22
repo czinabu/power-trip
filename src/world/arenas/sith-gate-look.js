@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { remodelKit } from '../remodel-kit.js';
 import { roundBlock, turned, flame, rng } from '../shapes.js';
 
+const fire = (r, h, seed) => flame(r, h, seed).translate(0, h / 2, 0);   // (stood on its foot)
 const PI = Math.PI, flat = { flat: true }, both = { flat: true, high: true };
 
 export function remodelSithGate(group, at, T){
@@ -17,7 +18,7 @@ export function remodelSithGate(group, at, T){
   const bake = l => { for (const m of l) m.userData.noBake = false; };
   /* a cut rune: a few strokes in a hand's height, facing +z */
   const rune = (S, x, y, z, k, m = glow) => { S(B(0.07 * k, 0.8 * k, 0.04, x, y, z), m, flat); for (let i = 0; i < 2 + R() * 2; i++) S(new THREE.BoxGeometry(0.4 * k, 0.07 * k, 0.04).rotateZ((R() - 0.5) * 2).translate(x + (R() - 0.5) * 0.24 * k, y + (R() - 0.5) * 0.7 * k, z), m, flat); };
-  const brazier = (x, z, k = 1) => { const S = K.sheaf(); S(turned([[0.42, 0], [0.42, 0.1], [0.14, 0.24], [0.14, 0.8], [0.5, 1.02], [0.56, 1.2], [0, 1.1]], 10).scale(k, k, k), metal, flat); S(flame(0.34 * k, 0.95 * k, x * 7 + z).translate(0, 1.1 * k, 0), ember, flat); S(flame(0.18 * k, 0.6 * k, z).translate(0, 1.12 * k, 0.04), hot, flat); S.done(x, 0, z); K.pool(x, z, 4.4, pal.ember, 0.4); };
+  const brazier = (x, z, k = 1) => { const S = K.sheaf(); S(turned([[0.42, 0], [0.42, 0.1], [0.14, 0.24], [0.14, 0.8], [0.5, 1.02], [0.56, 1.2], [0, 1.1]], 10).scale(k, k, k), metal, flat); S(fire(0.34 * k, 0.95 * k, Math.round(x * 7 + z)).translate(0, 1.1 * k, 0), ember, flat); S(fire(0.18 * k, 0.6 * k, z).translate(0, 1.12 * k, 0.04), hot, flat); S.done(x, 0, z); K.pool(x, z, 4.4, pal.ember, 0.4); };
 
   // ---- THE GATE: a ring built of wedges, carved and lit, the void turning in it ----
   { const [ring, edge, veil, f1, s1, f2, s2] = at.gate, y = ring.position.y, z = ring.position.z, r = ring.geometry.parameters.radius, S = K.sheaf(); K.host = null; drop([edge, veil, s1, s2]); drop(at.runes);
@@ -44,7 +45,7 @@ export function remodelSithGate(group, at, T){
     for (const s of steps){ const q = size(s); redraw(s, roundBlock(q.width / 2, q.height, q.depth / 2, { r: 0.14, batter: 0.03, lip: 0.06, seg: 1 }), stoneD); }
     for (let k = 0; k < 4; k++){ const T2 = g => g.rotateY(k * PI / 2); S(T2(B(3.2, 0.24, 0.1, 0, 3.4, hx)), stoneD, flat); for (const u of [-2.05, 2.05]) S(T2(B(0.5, h - 0.1, 0.12, u, h / 2, hx - 0.02)), stoneD, flat); if (k !== 3){ S(T2(new THREE.PlaneGeometry(1.5, 2.2).translate(0, 1.5, hx + 0.01)), cut, flat); const q = K.sheaf(); for (const u of [-0.4, 0.4]) for (const y of [1.0, 2.0]) rune(q, u, y, hx + 0.04, 1.0); q.done(m.position.x, 0, m.position.z, { ...flat, ry: k * PI / 2 }); } }
     S(new THREE.RingGeometry(1.2, 1.36, 28).rotateX(-PI / 2).translate(0, h + 0.13, 0), glow, flat); S.done(m.position.x, 0, m.position.z);
-    const pp = size(post); redraw(post, turned([[0.35, -pp.height / 2], [0.35, -pp.height / 2 + h], [0.24, -pp.height / 2 + h + 0.4], [0.2, pp.height / 2 - 0.3], [0.42, pp.height / 2 - 0.1], [0.42, pp.height / 2], [0, pp.height / 2]], 8), dark); drop([orb]); const F = K.sheaf(); F(flame(0.4, 1.1, 5), ember, both); F(flame(0.2, 0.7, 3).translate(0, 0.02, 0.05), hot, both); F.done(post.position.x, pp.height, post.position.z); K.host = null; K.pool(m.position.x - 1, m.position.z + 4, 5, pal.ember, 0.24); }
+    const pp = size(post); redraw(post, turned([[0.35, -pp.height / 2], [0.35, -pp.height / 2 + h], [0.24, -pp.height / 2 + h + 0.4], [0.2, pp.height / 2 - 0.3], [0.42, pp.height / 2 - 0.1], [0.42, pp.height / 2], [0, pp.height / 2]], 8), dark); drop([orb]); const F = K.sheaf(); F(fire(0.4, 1.1, 5), ember, both); F(fire(0.2, 0.7, 3).translate(0, 0.02, 0.05), hot, both); F.done(post.position.x, pp.height, post.position.z); K.host = null; K.pool(m.position.x - 1, m.position.z + 4, 5, pal.ember, 0.24); }
 
   // ---- broken walls, pillars bound in metal, rubble ----
   const wall = m => { const p = size(m); if (!p.width) return; const S = K.sheaf(), hx = p.width / 2, hz = p.depth / 2, h = p.height, ax = hx > hz, L = ax ? hx : hz, W = ax ? hz : hx; K.host = m; redraw(m, roundBlock(hx, h, hz, { r: 0.14, batter: 0.05, lip: 0.06, seg: 1 }), stone); S(B(L * 2 + 0.08, 0.2, W * 2 + 0.12, 0, h - 0.12, 0), stoneD, flat); S(B(L * 2 + 0.08, 0.24, W * 2 + 0.1, 0, 0.12, 0), stoneD, flat); for (const s of [-1, 1]) for (let u = -L + 0.6; u < L - 0.3; u += 0.9) rune(S, u, 0.72, s * (W + 0.01), 0.62, R() < 0.3 ? pale : glow); S.done(m.position.x, 0, m.position.z, { ry: ax ? 0 : PI / 2 }); };

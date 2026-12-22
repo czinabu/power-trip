@@ -25,6 +25,7 @@ import { scene } from '../engine/renderer.js';
 import { foeProfile, FORM_SWITCH } from '../data/foe-forms.js';
 import { diffHpMul } from '../data/difficulty.js';
 import { heroScale, DUO } from '../data/coop.js';
+import { MANDO } from '../data/mando.js';
 import { duoHp, duoHit, duoPick, duoWheel, duoHeard, updateDuo, strikerOf } from './duo.js';
 import { spawnEnemy } from '../enemies/spawn.js';
 import { setFoeForm } from '../enemies/foeform.js';
@@ -218,6 +219,37 @@ function pincer(e, F){
   }
   pincerFx(e, F.def);
   if (hooks.fin) hooks.fin({ k: 'pc', n: e.nid });
+}
+/* A MOVE BROKEN (the Mandalorian's heavy gadgets: player/mando/pairings.js, data/mando.js opening) — a blast or the
+   Darksaber landing while he winds up, or in the middle of a move that can be broken, cuts it short and leaves him open.
+   Once in `again` seconds whatever did it, so it can't hold him. A raid boss's sunder bar takes a share instead.
+   True when it broke something. */
+const canBreak = (e) => {
+  const F = e && e.fin;
+  if (!F || F.over || e.dead || e.hyper || G.gt < (F.brokeAt ?? -99) + MANDO.opening.again) return false;
+  if (F.sig) return !UNBROKEN[F.sig.id] && !F.sig.open;
+  return e.state === 'windup';
+};
+export function breakMove(e, k){
+  if (!canBreak(e)) return false;
+  const F = e.fin, O = MANDO.opening;
+  F.brokeAt = G.gt;
+  if (F.sd) teamupSunder(e, O.sunder);
+  else {
+    if (F.sig) endSig(e, true);
+    staggerEnemy(e, 0, 0, 'MOVE BROKEN');
+    e.st = O[k] || 1.4; e.openUntil = G.gt + e.st;
+  }
+  breakFx(e);
+  if (hooks.fin) hooks.fin({ k: 'bm', n: e.nid, sd: F.sd ? 1 : 0 });
+  return true;
+}
+hooks.breakMove = breakMove;   // (reached through the hook: the gadgets load long before the bosses do)
+function breakFx(e){
+  const g = e && e.group; if (!g) return;
+  burst(V3(g.position.x, 1.7 * g.scale.y, g.position.z), 0xffb04a, 22, 10, 5, 1);
+  spawnGroundShock(V3(g.position.x, 0.1, g.position.z), 0xffb04a, 3, 0.35, 0.7);
+  S.stun(g.position); G.shake = Math.max(G.shake, 0.6); G.hitstop = Math.max(G.hitstop, 0.09);
 }
 function pincerFx(e, def){
   const g = e && e.group;
@@ -550,6 +582,11 @@ export function finaleNet(m){
   if (m.k === 'sd'){ setSunderHud(m.v, m.p, m.o); return; }   // the sunder bar (a raid boss)
   if (m.k === 'ag'){ duoHeard(puppetOfNid(m.n), m.s); return; }   // a party: who he's on now (boss/duo.js)
   if (m.k === 'pc'){ pincerFx(puppetOfNid(m.n), D && D.def); return; }   // ...and two of them caught him between them
+  if (m.k === 'bm'){   // a gadget broke his move
+    const pe = puppetOfNid(m.n); breakFx(pe);
+    if (pe && !m.sd) floater(V3(pe.group.position.x, pe.group.position.y + 1.4, pe.group.position.z), 'MOVE BROKEN', '#ffe27a', 'key');
+    return;
+  }
   if (m.k === 'sb'){ if (D) showBanner((D.def.sunder && D.def.sunder.broke) || 'BROKEN OPEN', (D.def.sunder && D.def.sunder.brokeSub) || '', 2.4, { kicker: D.def.name }); return; }
   if (m.k === 'phase'){
     guestNet.phase = m.p; MUSIC.bossPhase(m.p);

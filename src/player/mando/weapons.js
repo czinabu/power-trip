@@ -4,6 +4,7 @@
 import { rumble } from '../../engine/rumble.js';
 import * as THREE from 'three';
 import { hooks } from '../../net/run.js';
+import { lick } from '../../enemies/burning.js';
 import { duelHooks } from '../../game/duel-hooks.js';
 import { scene, camera } from '../../engine/renderer.js';
 import { sfx, S } from '../../audio/sfx.js';
@@ -612,6 +613,7 @@ export function updateFlame(dt){
     if (d < 0.1 || !inAim(e, aim, range, cosLim, 0.12)) continue;   // the stream licks any of the body inside its fan, up or down the aim
     TMP.normalize();
     damageEnemy(e, dmg, null, 0, false, true);                 // tick = true → no spazz
+    if (!G.duel) lick(e, dt);   // a moment in it and they catch: they burn on, and the rank and file panic (enemies/burning.js)
     if (!e.dead && !e.t.heavy) e.group.position.addScaledVector(TMP, A.knock*dt);   // gentle, steady shove
   }
   if (bossInAim(aim, range, cosLim, 0.12)) damageBoss(dmg, true);

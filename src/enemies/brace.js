@@ -75,6 +75,21 @@ export function stormLock(e){
   e.state = 'recover'; e.st = 0.3;
 }
 
+/* DRIVEN INTO A WALL by a Push (armed in damage.js, met in ai.js by a skidding or thrown body): it hangs there, open */
+export function armWall(e){ e.wallT = G.gt + F.wall.time; }
+export function hitsWall(e, nx, nz, speed){   // (nx, nz: out of the wall)
+  if (!(G.gt < (e.wallT || 0)) || speed < F.wall.speed || e.dead) return;
+  e.wallT = 0; e.skid = null;
+  const p = e.group.position;
+  burst(V3(p.x - nx * 0.5, p.y + 1.2, p.z - nz * 0.5), 0xb8c2c8, 10, 6, 4); S.punch(p, 1); G.shake = Math.max(G.shake, 0.4);
+  damageEnemy(e, F.wall.dmg, V3(nx, 0, nz), 0);
+  if (e.dead || e.noFloor || e.warbringer || e.yielding || e.state === 'yield') return;
+  if (skilled(e)){ if (G.gt - (e.wallAt ?? -99) < F.wall.again) return; e.wallAt = G.gt; }
+  e.vel.set(0, 0, 0); e.group.rotation.x = 0; e.group.rotation.z = 0;
+  staggerEnemy(e, nx, nz, 'AGAINST THE WALL'); e.stumble = 0;
+  e.st = F.wall.stun;
+}
+
 /* THROWN INTO THINGS — armed by a Repulse (damage.js), run for a floored or felled body by ai.js */
 export function armHurl(e, dmg){ e.hurlT = G.gt + F.hurl.time; e.hurlD = dmg * F.hurl.dmg; e.hurlHit = null; }
 export const hurlFlying = e => G.gt < (e.hurlT || 0) && (e.state === 'ragdoll' || e.state === 'knockdown') && Math.hypot(e.vel.x, e.vel.z) > F.hurl.speed;

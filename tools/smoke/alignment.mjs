@@ -61,6 +61,7 @@ try {
   check(m.pairs, 'all six path cards are on the run\'s card list');
 
   // the profile page: the meter, the cards' LIGHT / DARK tiles and what unlocks them, the LIGHT & DARK tab
+  await page.click('#menubar [data-tab=hero]');
   await page.click('#pfBtn');
   await page.waitForSelector('#profile.open .pf-align');
   check(await page.isVisible('#profile .pf-align .pf-al-bar b'), 'the profile shows the meter');

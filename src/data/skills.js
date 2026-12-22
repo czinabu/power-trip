@@ -83,7 +83,7 @@ export const MANDO_SKILLS = [
   { id:'gam',     ico:'⛨', nm:'FULL BESKAR\'GAM', tier:2, max:2, ds:'Brace soaks +18% · +15 max vit',
     fl:'Let them break their blades on you.', apply(){ player.up.braceDR = (player.up.braceDR || 0) + 0.18; player.up.hpMax += 15; player.hp = Math.min(player.hp + 15, maxHp()); } },
   { id:'ord',     ico:'✸', nm:'ORDNANCE EXPERT',  tier:2, max:2, ds:'+45% rocket, detonator &amp; bird damage · bigger blasts',
-    // only on offer once you carry real ordnance: the wrist rocket alone deals 6 damage, so taking this before
+    // only on offer once you carry real ordnance: the wrist rocket alone deals 14 damage, so taking this before
     // the birds / detonator / missile arrive was a wasted point
     avail:()=>!!(G.unlocked.birds || G.unlocked.deto || G.unlocked.jetmissile),
     fl:'If one charge is good, six are better.', apply(){ player.up.rocketDmg = (player.up.rocketDmg || 1) * 1.45; player.up.rocketR = (player.up.rocketR || 1) * 1.2; } },

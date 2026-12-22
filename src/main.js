@@ -286,6 +286,7 @@ function tick(ts){
   updateAmbient(G.paused ? 0 : rawDt);
   stepWind(fxDt);   // the breeze and the gusts that blow the cloth (fx/wind.js)
   updateScorch(dt);
+  updateStrikeFx(dt);   // the trooper's artillery, gunship, breach and ion, yours or a partner's (fx/strikes.js)
   updateSevered(fxDt);
   updateParticles(fxDt);
   updateTeamupFx(fxDt);   // a team-up's tracers (game/teamup.js)
@@ -315,7 +316,7 @@ window.GAME = { restyle: refreshWorn, run: RUN_STATE, PROFILE, MEDALS, MEDAL_DAT
   missionDefs: () => ({ ...MISSION_LIST, ...Object.fromEntries(SIDE_ALL.map(q => [SIDE_PFX + q.slug, defById(SIDE_PFX + q.slug)])) }),
   NGPLUS, ALIGNMENT, shared, coopRun, coopHooks, partnerShown, partnerInfo, partnerMate, teamup: { info: teamupInfo, press: teamupPress, reset: resetTeamups, TEAMUP, TEAMUPS }, CFG, ENEMY_TYPES, LEVELS, BOSS_CFG, BOSS_MANDO, STANCES, SKILLS, MANDO, MANDO_WEAPONS, G, enemies, player, pillars, solids, rockets, detos, bolts,
   startLevel, startWave, spawnEnemy, startTutorial, startMission, skipObjective, startSandbox, sandboxSpawn, sandboxClear, setSandboxKit, sandboxKitAll, missionState, twistState, skipStep, trainingProgress, lessonList, openLessonBoard, spawnBoss, queueSpawn, checkUnlocks, switchStance, setHero,
-  openSkillTree, damageEnemy, damageBoss, updateHud, nextStoreGoal, enemyHpScale, eliteChance, ELITES, cycleQuality, forceBarrier, forceMend, updatePlayer, updateEnemies, updateBolts, fireBolt, endRun, updateFlow, startEndless, startEndlessWave, genEndlessWave, MUTATORS, ENDLESS_POWERS, buyPower, keys, camera, SEE, charFadeState, CHAR_SEE,
+  strikes: strikesLive, openSkillTree, damageEnemy, damageBoss, updateHud, nextStoreGoal, enemyHpScale, eliteChance, ELITES, cycleQuality, forceBarrier, forceMend, updatePlayer, updateEnemies, updateBolts, fireBolt, endRun, updateFlow, startEndless, startEndlessWave, genEndlessWave, MUTATORS, ENDLESS_POWERS, buyPower, keys, camera, SEE, charFadeState, CHAR_SEE,
   tryAttack, castGesture, saberThrow, forcePush, forceSlam, forceRepulse, stance, applySwingDamage, spawnChampion, startWave, bomberExplode, MUSIC, audioInit,
   spawnBoss, updateBoss, bossStagger, BOSS_CFG, BOSS_MANDO, rings, finaleMove, spawnFinale,
   BOONS, BOON_BY_ID, rollBoons, pickBoon, hurtPlayer, abil, MASTERY_JEDI, MASTERY_MANDO, trainAbility, masteryNext, earnWavePoint,
@@ -439,5 +440,6 @@ import * as RUN_STATE from './game/run-state.js';
 import './fx/cues.js';   // what a quiet callout does instead of its word (data/callouts.js)
 import { wordUp, wordStats, clearWords, floater as sayWord, callout as sayBig } from './fx/floaters.js';
 import { CALL as CALLOUTS, rankOf as calloutRank } from './data/callouts.js';
+import { updateStrikeFx, strikesLive } from './fx/strikes.js';
 Object.assign(window.GAME, { raids: RAIDS_RT });   // the raids (data/raids.js): what the raid smoke suite (tools/smoke/raid.mjs) reads
 Object.assign(window.GAME, { words: { up: wordUp, stats: wordStats, clear: clearWords, say: sayWord, big: sayBig, rank: calloutRank, cfg: CALLOUTS } });   // one word at a time (fx/floaters.js, data/callouts.js), for tests

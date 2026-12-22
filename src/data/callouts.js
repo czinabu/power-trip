@@ -13,7 +13,8 @@
      ROUTINE   said by the sound and the blade instead (fx/cues.js). The word still shows the first CALL.teach times a
                session, and always in training, so a move still gets its name once; after that it is a glint and a chime
 
-   ROUTINE and MINOR only quiet the Jedi (the hero with a hundred labels): for a gunner they rank as NOTICE.
+   The ranking is the same for every hero: the gunners' own routine words (a pin, a Triple Tap, the gun ready again) are
+   listed below with the Jedi's.
 
    A label is looked up by its exact text, then by the longest PREFIX it starts with (for built labels: 'FLOW ×3',
    'PARRY! ⟲ RIPOSTE READY'), then by PATTERN. A call site whose text comes from data passes its rank by name instead:
@@ -64,7 +65,7 @@ export const LABELS = {
   ...list('minor', [
     'RIPOSTE!', 'COUNTER-RIPOSTE!', 'EXECUTE', 'INTERRUPT', 'FORCE TAKEDOWN', 'CROWD CLEARED',
     'NOT FOOLED', 'OVERSHOT', 'OUT OF REACH', 'CAUGHT MID-AIR', 'EVADED', 'REFLECTED!', 'PUSHED BACK!',
-    'HEADSHOT', 'PINNED', 'JETPACK BUSTED', 'TOO HEAVY', 'UNHURT', 'JOINED', 'SPLIT',
+    'HEADSHOT', 'JETPACK BUSTED', 'TOO HEAVY', 'UNHURT', 'JOINED', 'SPLIT',
     'ARMOR HOLDS', 'RESISTED', 'HE HOLDS', 'HE STANDS FIRM', 'WARDED',
   ]),
   /* ---- ROUTINE: said by the hero's blade ---- */
@@ -74,9 +75,13 @@ export const LABELS = {
     'PERFECT STRING', 'FLOW CAST',
   ]),
   /* ---- ROUTINE: said by a spark on the foe ---- */
-  ...list('foe', ['SLIPPED', 'SIDESTEP', 'FLIPPED CLEAR', 'DEFLECTED', 'MET IT']),
+  ...list('foe', ['SLIPPED', 'SIDESTEP', 'FLIPPED CLEAR', 'DEFLECTED', 'MET IT',
+    'PINNED', 'SWEPT', 'TRIPLE TAP', 'TAGGED', 'STEADY', 'CLEAN SHOT', 'QUICKDRAW']),   // the gunners' (a pinned foe: its gold arc, player/trooper/setups.js)
   /* ---- ROUTINE: the call site's own sound and sparks already say it ---- */
   ...list('routine', [
+    'COVERING FIRE', 'SWEEP', 'GUN KATA', 'BREATH HELD', 'PLANTED', 'OVERCHARGED',        // a gun's signature move
+    'READY', 'RIGHT READY', 'LEFT READY', 'COILS COOLED',                         // the gun, cool again
+    'ION OUT', 'BUBBLE SHIELD', 'BREACH CHARGE',                                  // the trooper's gear, thrown or set
     'BLOCK', 'DEFLECT', 'PARRY!', 'RICOCHET!', 'COVERED', 'CLASH',                // blade on bolt, blade on blade
     'PALM PUSH', 'PULL', 'PULL-IN', 'SHOCKWAVE', 'FORCE BARRIER', 'MENDING…', 'RETURNED',   // a power, cast
     'GRASPED', 'HURLED', 'DROPPED', 'BOWLED', 'BRACED',                           // the Force grasp
@@ -89,7 +94,7 @@ export const PREFIXES = {
   'PARRY! ': KINDS.decisive, 'FORCE PARRY': KINDS.decisive, 'SHATTERPOINT ·': KINDS.decisive, 'PHOENIX': KINDS.decisive,
   'IT BEARS DOWN': KINDS.decisive, 'DARK VOLLEY': KINDS.decisive, 'WARDED ·': KINDS.decisive, 'HE TURNS ON': KINDS.decisive,
   'DEFLECTED ·': KINDS.key,
-  'FLOW ×': KINDS.move, 'EXCHANGE ×': KINDS.foe,
+  'TRIPLE TAP +': KINDS.foe, 'FLOW ×': KINDS.move, 'EXCHANGE ×': KINDS.foe,
 };
 
 // anything else that carries an instruction or names an opening ('IN COVER · FLANK HIM', 'STUCK — OPEN') is KEY for every hero

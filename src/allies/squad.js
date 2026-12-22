@@ -50,6 +50,7 @@ import { buildHeroAlly, attachHeroAlly, dropHeroAlly, stepHeroAlly, stepHeroPupp
 import { heroAllyDef } from '../data/hero-allies.js';
 import { unaware } from '../enemies/patrol.js';
 import { squadPin } from '../enemies/coverfight.js';
+import { reactBefore, reactAfter, tickSquadReact } from './squad-react.js';
 
 export const allies = [];
 /* CO-OP (net/squad.js fills this in; null in solo): the host's browser runs the squad and the guest's draws it as puppets
@@ -663,7 +664,7 @@ function shoot(a, e){
   const F = TROOPER.command.flank, fod = isFodder(e), tr = isTrooper() || (a.markTr && e === a.mark), fl = flankMul(a, e);
   fireBolt(muzzle, dir, a.role.boltSpeed, a.role.dmg * (SQUAD.dmg[diffKey()] || 1) * (fod ? 1 : tr ? (e.fin || e === shared.boss ? F.boss : F.share) : COMMAND.markEliteDmg) * (player.up.squadDmg || 1) * fl * (a.dmgMul || 1) * rally, true, true, a);
   bolts[bolts.length - 1].ally = a;
-  if (!fod && tr){ const b = bolts[bolts.length - 1]; b.keep = F.keep; b.guard = fl > 1 ? F.guard : 0; b.hold = e !== a.mark; }   // (the trooper's: the last of it is his; hold: SUPPRESS on it, enemies/bolts.js squadBoltTurned)
+  if (!fod && tr){ const b = bolts[bolts.length - 1]; b.keep = F.keep; b.guard = fl > 1 ? F.guard : 0; b.hold = e !== a.mark; b.marked = e === a.mark; }   // (the trooper's: the last of it is his; hold: SUPPRESS on it, enemies/bolts.js squadBoltTurned)
   bolts[bolts.length - 1].mark = fod ? null : e;   // an elite only takes the bolts meant for it (enemies/bolts.js)
   bolts[bolts.length - 1].mesh.material.color.setHex(isMando() ? 0xffa040 : 0x4aa8ff);
   burst(muzzle, a.t.eye, 2, 3, 1, 0.5);
@@ -1198,7 +1199,8 @@ export function updateSquad(dt){
   updateMarkTag(dt);
   if (!guest()){ updateIntercept(dt, pp); updateFocus(dt); }
   const revivers = [];
-  for (const a of allies){ if (a.net) updatePuppet(a, dt); else updateAlly(a, dt, a === medic ? medicTo : null, pp); }
+  tickSquadReact(dt);
+  allies.forEach((a, i) => { if (!a.hb && standing(a)) reactBefore(a, dt); if (a.net) updatePuppet(a, dt); else updateAlly(a, dt, a === medic ? medicTo : null, pp); if (!a.hb && standing(a)) reactAfter(a, i, allies.length); });   // (heads down under artillery, a cheer for the gunship: squad-react.js)
   for (const a of allies) if (standing(a)) revivers.push({ kind: a.ord.kind === 'revive' ? 'medic' : 'ally', pos: a.group.position, hitAt: a.hitAt });
   updateRevive(dt, revivers);
 }

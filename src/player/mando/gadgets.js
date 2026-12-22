@@ -26,8 +26,9 @@ import { sweepHit, distToBody, chestPos, bodyRadius, bodyHeight } from '../../en
 import { tutEvent } from '../../game/tutor-bus.js';
 import { trainAbility } from '../../game/upgrades.js';
 import { gauntletPoint, palmPoints, castFrom } from '../../fx/palms.js';
-import { tagTarget, tagMul, isTagged, moveOf } from '../gun-moves.js';
+import { tagTarget, tagMul, isTagged, moveOf, armoured } from '../gun-moves.js';
 import { spendJetCharge } from './mobility.js';
+import { gunKick } from '../anim/gun-weight.js';
 import { tryOpening, dragFire, shotOut, watchThrow } from './pairings.js';
 import { addFlow, marks, clearShot } from '../gunner-flow.js';
 
@@ -94,7 +95,7 @@ function rocketExplode(pos, big, at){
     const kd = TMP.subVectors(e.group.position, pos).setY(0).normalize().clone();
     if (!at) tryOpening(e, big ? 'missile' : 'rocket');   // a boss's wind-up blown apart (pairings.js)
     const mine = !at && !big;   // the wrist rocket's job: a jet trooper's pack goes up, whatever the rocket's rank
-    damageEnemy(e, A.dmg * (1 - d/radius*0.4) * dmgMul * (at ? 1 : tagMul(e)), kd, mine && e.t.blastKnock ? Math.max(A.knock, e.t.blastKnock) : A.knock);
+    damageEnemy(e, A.dmg * (1 - d/radius*0.4) * dmgMul * (at ? (armoured(e) && at.role ? at.role.armour : 1) : tagMul(e)), kd, mine && e.t.blastKnock ? Math.max(A.knock, e.t.blastKnock) : A.knock);
     flinchEnemy(e, kd, big ? 0.9 : 0.6);
     if (!mine) continue;
     tutEvent('rocketHit', e);
@@ -120,7 +121,7 @@ export function launchAtRocket(origin, dir, W){
   if (hooks.pbolt) hooks.pbolt({ mesh: m, dir, speed: W.speed }, 0xff8a2a, 2.6);
   muzzleFlash(origin, dir, 0xffb04a, 1.1);
   for (let n = 0; n < 3; n++) puff(origin.clone().addScaledVector(dir, -0.4 - n*0.3), 0x8a8580, 0.45, 0.4, V3(rand(-1,1), rand(0.5,1.5), rand(-1,1)), { delay: n*0.03, op: 0.8 });
-  player.recoil = 0.5; player.recoilKick = 0.5; G.shake = Math.max(G.shake, 0.4);
+  player.recoil = 0.5; player.recoilKick = 0.5; gunKick(); G.shake = Math.max(G.shake, 0.4);
   S.rocket(); sfx(64, 0.3, 'sawtooth', 0.08, 44);
 }
 /* ===== JETPACK MISSILE (Z) — Boba Fett back-launcher: a slow heavy missile with a HUGE blast ===== */

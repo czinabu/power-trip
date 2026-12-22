@@ -13,6 +13,7 @@ import { HUNT, RHYTHM } from '../data/gunner-flow.js';
 import { MANDO, MANDO_WEAPONS, HEADSHOT_MULT, kitOf } from '../data/mando.js';
 import { damageEnemy, flinchEnemy } from '../enemies/damage.js';
 import { champHeadMul } from '../enemies/coverfight.js';
+import { lastMan } from './trooper/setups.js';
 import { skilled } from '../enemies/duel.js';
 import { spawnHitSpark } from '../fx/vfx.js';
 import { camera } from '../engine/renderer.js';
@@ -334,11 +335,11 @@ export function updateGunnerFlow(dt){
   }
   player.flowIdle = (player.flowIdle || 0) + dt;
   const t = flowTier();
-  const drain = t >= 3 ? D.ebb : player.flowIdle > D.idle ? D.decay : 0;
+  const drain = lastMan() ? 0 : t >= 3 ? D.ebb : player.flowIdle > D.idle ? D.decay : 0;
   if (drain) player.flow = Math.max(0, (player.flow || 0) - drain * dt);
   if (t > (player._flowTier || 0)){   // a tier-up beat
     const pp = playerPos(), col = isMando() ? '#ffc46a' : '#9fd4ff', hex = isMando() ? 0xffc46a : 0x9fd4ff;
-    floater(V3(pp.x, pp.y + 2.2, pp.z), D.names[t], col);
+    floater(V3(pp.x, pp.y + 2.2, pp.z), D.names[t], col, 'notice');
     burst(V3(pp.x, pp.y + 1.4, pp.z), hex, 10, 6, 4);
     sfx(t >= 3 ? 660 : 440, 0.16, 'sine', 0.08, t >= 3 ? 1200 : 820);
     if (D.calls) squadCalls(t);

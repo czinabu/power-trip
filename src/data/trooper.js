@@ -9,17 +9,23 @@
      fire 'burst'  the DC-15 rifle: one click fires `burst` bolts `burstGap` apart. RMB aims (the steady stance)
      fire 'twin'   the twin DC-17s, semi-auto: each LMB click fires the other pistol (each on its own `fireCd`, no two
                    shots closer than `twinGap`), a heat bar each (one cooks off, the other fires on); RMB aims
+     role          what the gun is FOR (player/gun-moves.js gunRole): `fear` its bolts pin × as fast · `armour` × on a brute
+                   or a shield bearer · `mid` [from, to, ×] its best range (m) · `near` [to, ×] close in · `farHead` [from, ×]
+                   a headshot from at least that far
      col           the bolt colour (clone blue, where the Mando's run orange) */
 export const TROOPER_WEAPONS = {
   rifle:   { name: 'DC-15 RIFLE', short: 'DC-15', fire: 'burst', burst: 3, burstGap: 0.075, fireCd: 0.36, dmg: 15, dual: false, col: 0x4aa8ff,
+             role: { fear: 1.45, mid: [9, 28, 1.12] },   // the pinning rifle, best at mid range
              heat: 0.075, cool: 0.62, overCool: 0.45, hipSpread: 0.008, braceSpread: 0.003, braceDmg: 1.1, foStart: 20, foEnd: 46, foMin: 0.55,
              twoHand: true, vent: 0.5, adsZoom: 17, trooper: true },
   pistols: { name: 'TWIN DC-17s', short: 'DC-17s', fire: 'twin', fireCd: 0.15, twinGap: 0.07, dmg: 21, dual: true, col: 0x6ab8ff,
-             heat: 0.07, cool: 0.8, overCool: 0.52, hipSpread: 0.01, braceSpread: 0.006, braceDmg: 1, foStart: 10, foEnd: 26, foMin: 0.4,
+             heat: 0.07, cool: 0.8, overCool: 0.52, hipSpread: 0.01, braceSpread: 0.006, braceDmg: 1, foStart: 9, foEnd: 24, foMin: 0.3,
+             role: { near: [8, 1.1], armour: 0.75 },   // close in and on the move: they fade with range and glance off plate
              vent: 0.5, adsZoom: 12, trooper: true },
   // the Commando's anti-armour module (key 3): one heavy rocket a pull, a long reload between, and it cooks the gun
   launcher: { name: 'AT LAUNCHER', short: 'LAUNCHER', fire: 'launcher', fireCd: 2.6, dmg: 100, radius: 3.4, knock: 26, speed: 30, dual: false, col: 0xffa04a,
               heat: 0.45, cool: 0.5, overCool: 0.4, hipSpread: 0, braceSpread: 0, braceDmg: 1, foStart: 999, foEnd: 999, foMin: 1,
+              role: { armour: 2 },   // armour and groups
               twoHand: true, vent: 0.9, adsZoom: 10, trooper: true },
 };
 /* THE MODULAR DC-15 — one rifle, its MODULES swapped by pressing 1 again while it's in hand (player/trooper/kit.js
@@ -33,9 +39,13 @@ export const TROOPER_WEAPONS = {
 export const RIFLE_MODS = {
   burst:    { label: 'BURST' },
   auto:     { label: 'AUTO BARREL', unlock: 'modAuto', fire: 'auto', fireCd: 0.1, dmg: 11, heat: 0.036, cool: 0.55, overCool: 0.42,
-              hipSpread: 0.016, braceSpread: 0.009, foStart: 16, foEnd: 38, size: 1.15, kick: 0.14, chatter: true },
+              hipSpread: 0.016, braceSpread: 0.009, foStart: 16, foEnd: 38,
+              role: { fear: 1.3, armour: 0.7 },   // crowds: it keeps a line's heads down, and rattles off a brute
+              size: 1.15, kick: 0.14, chatter: true },
   marksman: { label: 'MARKSMAN SCOPE', unlock: 'modScope', fire: 'semi', fireCd: 0.8, dmg: 58, heat: 0.4, cool: 0.55, overCool: 0.42,
-              hipSpread: 0.008, braceSpread: 0, braceDmg: 1.25, foStart: 40, foEnd: 80, foMin: 0.8, scope: true, scopeFov: 28, vent: 0.6,
+              hipSpread: 0.008, braceSpread: 0, braceDmg: 1.25, foStart: 40, foEnd: 80, foMin: 0.8,
+              role: { farHead: [22, 1.3] },   // heads and weak points, far off
+              scope: true, scopeFov: 28, vent: 0.6,
               size: 2.4, kick: 0.6, heavy: true, col: 0xa8ecff },
 };
 export const RIFLE_MOD_ORDER = ['burst', 'auto', 'marksman'];
@@ -47,13 +57,13 @@ export const TROOPER_WEAPON_ORDER = ['rifle', 'pistols', 'launcher'];
 // since each has its own signature move and mastery (data/gun-moves.js). `unlock` as RIFLE_MODS.
 export const TROOPER_ARMORY = {
   burst:    { name: 'DC-15 · BURST', slot: 'RIFLE · 1', tag: 'THE STANDARD', col: 0x4aa8ff,
-              best: 'Troopers at any range, heads above cover', lore: 'The stock DC-15: three bolts a pull, and every clone learns it first.' },
+              best: 'Mid range: it pins a foe fastest, and a pinned foe can be finished', lore: 'The stock DC-15: three bolts a pull, and every clone learns it first.' },
   auto:     { name: 'DC-15 · AUTO BARREL', slot: 'RIFLE · 1 AGAIN', tag: 'SUPPRESSION', col: 0x6ab8ff, unlock: 'modAuto',
-              best: 'Crowds, and pinning a line so the squad can move', lore: 'A barrel built to keep firing. Lighter bolts, and a lot of them.' },
+              best: 'Crowds, and pinning a line so the squad can move. Weak on brutes', lore: 'A barrel built to keep firing. Lighter bolts, and a lot of them.' },
   marksman: { name: 'DC-15 · MARKSMAN', slot: 'RIFLE · 1 AGAIN', tag: 'PRECISION', col: 0xa8ecff, unlock: 'modScope',
-              best: 'Officers, snipers, anything far off', lore: 'A scope and a heavy cell. One shot, placed.' },
+              best: 'Heads, from far off: a long headshot hits harder still', lore: 'A scope and a heavy cell. One shot, placed.' },
   pistols:  { name: 'TWIN DC-17s', slot: 'SIDEARMS · 2', tag: 'ON THE MOVE', col: 0x6ab8ff,
-              best: 'Close work, and fire on the way to the next cover', lore: 'A pistol in each hand, firing in turn. They shoot straight out of a sprint or a slide.' },
+              best: 'Close work and on the move. They fade past a room\'s length and glance off plate', lore: 'A pistol in each hand, firing in turn. They shoot straight out of a sprint or a slide.' },
 };
 // the trooper's guns borrow the Mando's held-weapon models and poses for now: the rifle is the carbine's model on the
 // long-gun mount, the pistols the dual blasters (player/animation.js, holster.js, model/weapons.js)

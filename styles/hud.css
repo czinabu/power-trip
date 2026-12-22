@@ -819,8 +819,8 @@ body.objview #objlist{opacity:.25}
 body.compass-on #bosswrap{top:48px}
 @media (max-width:700px){ #compass{width:min(300px,34vw);top:4px} #compass .cp-l{font-size:12px} #compass .cp-l.mid{font-size:9px} body.compass-on #bosswrap{top:40px} }
 
-/* ---------- TEAM-UP (game/teamup.js): the prompt under the crosshair when a partner (or an ally) is close and the setup is right ---------- */
-#teamupp{position:fixed;left:50%;top:calc(50% + 78px);transform:translate(-50%,4px);display:flex;align-items:center;gap:8px;
+/* ---------- TEAM-UP (game/teamup.js): the prompt at the foot of the screen, clear of the hero, when a partner (or an ally) is close and the setup is right ---------- */
+#teamupp{position:fixed;left:50%;bottom:62px;transform:translate(-50%,4px);display:flex;align-items:center;gap:8px;
   padding:6px 14px 6px 6px;border-radius:var(--r-lg);background:rgba(4,10,20,.72);box-shadow:0 4px 16px rgba(0,0,0,.35);border:1px solid rgba(255,210,90,.25);
   font:700 13px/1 var(--font-ui);letter-spacing:2.2px;color:var(--ink);opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;z-index:4;white-space:nowrap}
 #teamupp.on{opacity:1;transform:translate(-50%,0)}

@@ -184,6 +184,16 @@ export function holdAim(chest, wr, node, axis, dir, rest, upAxis = null, upHint 
   return _qW;
 }
 
+/* the last word on where a held gun points: the arm is solved again after the wrist is turned (gripAt), and when the hand is
+   rolling over fast that moves the gun off its aim for a frame. This turns the gun in the fist back onto `dir` (chest space). */
+export function trueAim(chest, wr, node, axis, dir){
+  if (!node || node.parent !== wr) return;
+  wr.updateWorldMatrix(true, false);
+  relRot(wr, chest, _q2);
+  const want = _f1.copy(dir).applyQuaternion(_q2).normalize(), cur = _e3.copy(axis).applyQuaternion(node.quaternion).normalize();
+  node.quaternion.premultiply(_qR.setFromUnitVectors(cur, want));
+}
+
 /* GRIP AT — solve `arm` so its FIST (fistLocal, in the wrist's frame) lands on `target` (chest space) rather than its wrist
    joint: the pose's hand point is where the hilt is held, so the blade's path is the pose's own whatever the wrist does.
    `aim` turns the wrist (and the hilt) once the arm is posed; the fist's offset from the wrist that results is carried

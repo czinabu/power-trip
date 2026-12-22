@@ -21,7 +21,7 @@ let failed = false;
 const check = (ok, what) => { console.log((ok ? 'ok: ' : 'FAIL: ') + what); if (!ok) failed = true; };
 
 // [hero, beaten campaign?, lessons to run through]
-const RUNS = [['jedi', false, []], ['jedi', true, ['formv', 'niman', 'formvii']], ['mando', false, []], ['mando', true, ['dual', 'signature']]];
+const RUNS = [['jedi', false, []], ['jedi', true, ['formv', 'niman', 'formvii']], ['mando', false, []], ['mando', true, ['dual', 'signature']], ['trooper', true, ['close']]];
 for (const [hero, full, lessons] of RUNS){
   const label = hero + (full ? ' (story done)' : ' (fresh)');
   const errors = [];

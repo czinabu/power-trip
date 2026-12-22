@@ -19,7 +19,7 @@ def _standard():   # the body as the standard build wears it, in the rig's frame
     for v in _b.data.vertices:
         w = _b.matrix_world @ v.co; p = np.array([w.x, w.z, -w.y, 1]); t = sum(g.weight for g in v.groups) or 1
         P.append((sum((FITM.get(names[g.group], np.eye(4)) @ p) * g.weight for g in v.groups) / t)[:3] if v.groups else p[:3])
-    return np.array(P), [list(f.vertices) for f in _b.data.polygons]
+    P = np.array(P); return P, [list(f.vertices) for f in _b.data.polygons if P[list(f.vertices), 1].min() < 1.99]   # (no head under the bucket)
 BODY = _standard()
 for o in [o for o in bpy.data.objects if o.type == 'MESH']: bpy.data.objects.remove(o)
 
@@ -217,6 +217,13 @@ from options import options
 trunk(); legs(); arms(); helmets(globals()); phase1(globals()); commando(globals())
 CHESTFACE = Face(TRUNK); CHESTFACE.press = lambda x, y: 0.013 * smooth(-0.007, 0.007, y - 1.695) * smooth(1.915, 1.86, y)
 options(globals())
+
+# ---- the fit of the buckets: every helmet, and all that clips to it, drawn in round the head joint (side to side, up from
+# the rim, front to back) ----
+SLIM = tuple(float(x) for x in os.environ.get('SLIM', '0.86,0.97,0.92').split(',')); RIM = V3(0, 2.03 - 0.055, 0)
+for p in PIECES:
+    if set(p.weight(p.v[:1])[0]) == {'head'}:
+        p.v = RIM + (p.v - RIM) * SLIM; p.n = p.n / SLIM; p.n /= np.linalg.norm(p.n, axis=1)[:, None]
 
 # ---- the painted shade in the creases: each look's plates darken each other ----
 if not os.environ.get('FAST'):

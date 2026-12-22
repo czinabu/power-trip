@@ -569,7 +569,7 @@ def chest_kits():
         dip = lambda px, pz, y: y - 0.030 * max(0, pz / 0.18) + 0.020 * (px / 0.19) ** 2
         G = Mesh(); R = []
         for y, w, d, sh in ((y0, w0 - 0.012, d0 - 0.012, 0.4), (y0, w0, d0, 0.9), (y0 + 0.007, w0 + 0.003, d0 + 0.003, 1.3), (y1 - 0.006, w1 + 0.002, d1 + 0.002, 1.0), (y1, w1 - 0.002, d1 - 0.002, 1.3), (y1 - 0.004, w1 - 0.016, d1 - 0.016, 0.5)):
-            R.append(G.ring([(px, dip(px, pz, y), pz + 0.004) for px, pz in oval(0, 0, w + 0.004, d + 0.012, 40, 2.2, d)], sh))
+            R.append(G.ring([(px, dip(px, pz, y), pz + 0.004) for px, pz in oval(0, 0, w - 0.012 * k, d + 0.012 - 0.008 * k, 40, 2.2, d - 0.010 * k)], sh))
         for a, b in zip(R, R[1:]): G.bridge(a, b)
         piece(f'mando__{mt}__gorget{k}__chest-gorget', face_out(G, (0, 1.9, 0)), {'chest': 1.0}, ink=0.6)
     # the war mantle: a broad collar of plate over both shoulders, banded in the accent colour, lower before and behind
@@ -695,6 +695,11 @@ helmet(); cuirass(); pauldrons(); gauntlets(); legs(); suit = flightsuit(); neck
 chest_kits(); helmet_mods(); signets(); markings()
 
 # the unearned and heavier pieces cast no baked shadow: they are not on every Mando
+# the bucket's fit, with everything that rides on it: how wide, tall and deep it is against the shape drawn above
+FIT = Vector((0.86, 0.955, 0.90))
+for q in PIECES:
+    if all(w == {'head': 1.0} for w in q['W']): q['M'].moved(lambda p: Vector((p.x * FIT.x, 2.05 + (p.y - 2.05) * FIT.y, p.z * FIT.z)))
+
 BASE = {'torso', 'legs', 'cape', ''}
 for q in PIECES:
     tag = q['name'].split('__')[3]

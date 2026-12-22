@@ -114,9 +114,9 @@ function dress(R, S, hero, PARTS, player){
     },
     /* a hanging piece of real cloth (see cloth.js): top row pinned to `anchor`, rest(u, v) → [x, y, z] in its frame,
        pushed out of the capsules [[jointA, jointB, radius]] */
-    cloth(mat, anchor, { W, H, rest, thick = 0.02, capsules = [], outline = true, slack, loose, pull, pack }){
-      const C = makeCloth({ anchor, W, Hn: H, rest, thick, capsules, root: R.vis, slack, loose, pull, pack,
-        material: typeof mat === 'string' ? S.mat(mat) : mat, outlineMaterial: outline ? S.outline() : null });
+    cloth(mat, anchor, { W, H, rest, thick = 0.02, capsules = [], outline = true, slack, loose, pull, pack, paint, passes }){
+      const C = makeCloth({ anchor, W, Hn: H, rest, thick, capsules, root: R.vis, slack, loose, pull, pack, paint, passes,
+        material: typeof mat !== 'string' ? mat : paint ? S.mat(mat, { paint: 1 }) : S.mat(mat), outlineMaterial: outline ? S.outline() : null });
       player.cloth.push(C); parts.push(C.mesh);
       return C;
     },
@@ -142,7 +142,10 @@ function dress(R, S, hero, PARTS, player){
      body slots is left out (all but what hangs off the hands and feet: gloves and boots) and Blender's goes on */
   const heroName = PARTS === JEDI_PARTS ? 'jedi' : PARTS === MANDO_PARTS ? 'mando' : 'trooper';
   // (a piece made for one slot goes on only with the variants it names; a variant with none stays code-built)
-  const newGear = BODY.on ? BODY.data.gear.filter(g => g.hero === heroName && (!g.slot || g.variants.includes(hero.parts[g.slot])) && (!g.also || g.also.variants.includes(hero.parts[g.also.slot]))) : [];
+  const meets = w => { if (!w) return true; const no = w[0] === '!', [slot, v] = w.replace('!', '').split('-'); return (hero.parts[slot] === v) !== no; };
+  // (under a raised hood long hair is swept back out of the way: its fall would come through the cloth)
+  const worn = hero.parts.head === 'hood' && heroName === 'jedi' && ['long', 'waves', 'locs'].includes(hero.parts.hair) ? { ...hero.parts, hair: 'swept' } : hero.parts;
+  const newGear = BODY.on ? BODY.data.gear.filter(g => g.hero === heroName && (!g.slot || g.variants.includes(worn[g.slot])) && (!g.also || g.also.variants.includes(hero.parts[g.also.slot])) && meets(g.when)) : [];
   const oldGear = newGear.some(g => !g.slot);
   k.ownBody = newGear.some(g => g.piece === 'body');   // (a whole outfit of its own, gloves and boots too: hero-<name>.glb)
   k.armoured = newGear.length > 0;   // (untagged armour stands in for every body slot)

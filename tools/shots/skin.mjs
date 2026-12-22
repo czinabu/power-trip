@@ -48,6 +48,8 @@ await page.addInitScript(() => {
   try { for (const h of ['jedi', 'mando', 'trooper']){ localStorage.setItem('sw_camp_' + h, '1'); localStorage.setItem('sw_trained_' + h, '1'); } localStorage.setItem('sw_fullscreen', '0'); localStorage.setItem('jpt_quality', 'low'); } catch(e){}
   Element.prototype.requestPointerLock = function(){ return Promise.reject(new DOMException('shots', 'NotSupportedError')); };
 });
+if (process.env.LOOK) await page.addInitScript(l => { localStorage.setItem('sw_look_kept', l); localStorage.setItem('sw_look', l); }, process.env.LOOK);   // LOOK='{"jedi":{"outerRobe":"on"}}': customizer picks
+if (process.env.UP) await page.addInitScript(u => { window.__up = u; }, +process.env.UP);   // (UP=<metres>: aim higher, for the head)
 if (process.env.CLOSE) await page.addInitScript(([c, d]) => { window.__close = c; window.__closeD = d[0]; window.__closeUp = d[1]; }, [process.env.CLOSE, [+(process.env.CLOSE_D || 0.9), +(process.env.CLOSE_UP || 0)]]);
 if (process.env.PROBE) await page.addInitScript(() => { window.__probe = true; });
 if (process.env.ARMS){ await page.addInitScript(() => { window.__arms = true; }); page.on('console', m => { if (m.text().startsWith('arms')) console.log(m.text()); }); }
@@ -73,7 +75,7 @@ async function frame(file){
     p.stam = 999; p.force = 999; if (p.fuel != null) p.fuel = 999;
     const x = g.position.x, y = g.position.y, z = g.position.z, ry = g.rotation.y - Math.PI * 2 * view;
     c.position.set(x + Math.sin(ry) * 4.2, y + 1.35, z + Math.cos(ry) * 4.2);
-    c.lookAt(x, y + 0.95, z);
+    c.lookAt(x, y + 0.95 + (window.__up || 0), z);
     if (window.__close && p.rig){   // CLOSE=armL.el etc: a close look at one joint
       const [a, j] = window.__close.split('.'), T = c.position.constructor, at = new T();
       (j ? p.rig[a][j] : p.rig[a]).getWorldPosition(at);

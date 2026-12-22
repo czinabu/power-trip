@@ -28,7 +28,8 @@ export function blink(target, dt){
   const shut = B.k > 0 ? Math.sin(B.k / 0.14 * Math.PI) : 0;
   for (const head of R.head.children){
     const lids = head.userData.lids;
-    if (lids) for (const l of lids) l.scale.y = OPEN + (1 - OPEN) * shut;
+    // (Blender's lids roll down over the eyeball; the code-built ones, and other heroes', stretch)
+    if (lids) for (const l of lids) if (l.userData.roll) l.rotation.x = l.userData.roll[0] + (l.userData.roll[1] - l.userData.roll[0]) * shut; else l.scale.y = OPEN + (1 - OPEN) * shut;
   }
 }
 

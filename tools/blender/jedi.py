@@ -287,11 +287,11 @@ for s, x in SIDES:
 
 # ================= THE TABARDS: broad strips from the belt over the shoulder and down the back, closing to a Y =================
 for s, x in SIDES:
-    path = [(0.083 * x, 1.24, 0.15), (0.092 * x, 1.4, 0.16), (0.118 * x, 1.62, 0.19), (0.152 * x, 1.82, 0.13), (0.172 * x, 1.93, 0.0),
-            (0.15 * x, 1.83, -0.13), (0.112 * x, 1.62, -0.17), (0.078 * x, 1.4, -0.14), (0.068 * x, 1.24, -0.12)]
-    half = lambda t: lerp(0.062, 0.088, smooth(0, 0.5, t) * (1 - smooth(0.5, 1, t)))
+    path = [(0.083 * x, 1.24, 0.15), (0.092 * x, 1.4, 0.16), (0.118 * x, 1.62, 0.19), (0.162 * x, 1.82, 0.13), (0.19 * x, 1.93, 0.0),
+            (0.162 * x, 1.83, -0.13), (0.112 * x, 1.62, -0.17), (0.078 * x, 1.4, -0.14), (0.068 * x, 1.24, -0.12)]
+    half = lambda t: lerp(0.062, 0.079, smooth(0, 0.5, t) * (1 - smooth(0.5, 1, t)))
     wave = lambda u, t, x=x: 0.006 * ridge(u * 3.4 * x + 0.8 + t * 3, 2.2) * (1 - 0.8 * bump(t, 0.5, 0.12))
-    file(f'jedi__tabard__tab{s}__torso-tunic', strap(TS, path, half, thick=0.017, lift=0.014, cols=9, ds=0.026, ease=14, wave=wave), ink=1.0)
+    file(f'jedi__tabard__tab{s}__torso-tunic', strap(TS, path, half, thick=0.017, lift=0.014, cols=9, ds=0.026, ease=14, wave=wave), ink=1.0, ao=0.35)      # (clear of the collar at the neck; its own contact shadow kept faint, or it reads as dirt)
 TRUNK_ = Mesh(); TRUNK_.v = TUNIC.v; TRUNK_.f = [f for f in TUNIC.f if all(sum(w for n, w in TW[i].items() if n.startswith('arm')) < 0.4 for i in f)]
 UNDER = Skin(TRUNK_, *[q['M'] for q in PIECES if '__tab' in q['name'] or '__band' in q['name']])
 

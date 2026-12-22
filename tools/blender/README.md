@@ -69,6 +69,8 @@ file is listed in `OUTFITS` (`model/body.js`). `hero-body.glb` holds the body al
 `python3 tools/blender/jedi.py` writes `hero-jedi.glb` (about 20 seconds). `jedi.py` holds the body, the tunic (grown from the
 body's own surface with `grown()`, then folded), the obi, belt, bracers and boots, and runs the rest in turn:
 
+- `jedi_hands.py`: his hands, cut finer at the knuckles, joints and nails, then sculpted and painted. The finger joints stay
+  the body's; the poses are `CLOSED`, `LOOSE` and `OPEN` in `model/jedi.js` (film them with `tools/shots/hands.mjs`).
 - `jedi_head.py`: the sculpted face, eyes, lids, brows and jaw. The game moves the last three (`model/jedi.js` `faceJoints`,
   `model/life.js`), so a new piece that sits on them needs their weights.
 - `jedi_hair.py`: every hairstyle and beard. Under a raised hood the long ones swap to `swept` (`model/index.js`).

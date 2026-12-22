@@ -41,8 +41,11 @@ export function heroWear(parts, wear = 0.4){
         {
           float n = hNoise(vHRest * 26.0) * 0.6 + hNoise(vHRest * 61.0 + 7.0) * 0.4;
           float h = (vHWY - uHBase) / uHScale;                                    // height above the feet, in metres
-          // dust from the boots up: a hard line that rises with the wear, broken by the noise
-          float dust = step(h + (n - 0.5) * 0.25, 0.12 + 0.55 * uHWear);
+          // dust from the boots up: a wash that fades out as it climbs and climbs higher with the wear, brushed a little upward
+          // (no hard edge, no round noise: over the top of a boot either one read as mould)
+          float brush = h + (hNoise(vHRest * vec3(48.0, 7.0, 48.0)) - 0.5) * 0.05, dustTop = 0.1 + 0.5 * uHWear;
+          float dust = step(0.01, uHWear) * (0.55 + 0.3 * uHWear) * (1.0 - smoothstep(dustTop * 0.1, dustTop, brush));
+          float clean = step(dust, 0.05);   // (dusted cloth and leather take no patches or stains on top)
           vec3 dustC = vec3(0.52, 0.47, 0.4);
           bool plastoid = uBeskar > 4.5;
           float scuff = plastoidScuff(vHRest, uHWear, length(fwidth(vHRest)), length(fwidth(normalize(vNormal))) / max(length(fwidth(vHRest)), 1e-5));
@@ -58,7 +61,7 @@ export function heroWear(parts, wear = 0.4){
             ? mix(diffuseColor.rgb, vec3(0.42, 0.45, 0.48), chip * (1.0 - beskarBare(diffuseColor.rgb)))   // paint chips to bright beskar; bare beskar takes no mark
             : mix(diffuseColor.rgb, vec3(0.42, 0.44, 0.47), chip * 0.8);
           } else {
-          float pale = step(0.9 - 0.12 * uHWear, n), stain = step(n, 0.08 + 0.1 * uHWear);
+          float pale = clean * step(0.9 - 0.12 * uHWear, n), stain = clean * step(n, 0.08 + 0.1 * uHWear);
           diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.18 + 0.02, pale * 0.5);
           diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.62, stain * 0.6);
           }` : metal > 0.4
@@ -68,7 +71,7 @@ export function heroWear(parts, wear = 0.4){
             ? mix(diffuseColor.rgb, vec3(0.42, 0.45, 0.48), chip * (1.0 - beskarBare(diffuseColor.rgb)))   // paint chips to bright beskar; bare beskar takes no mark
             : mix(diffuseColor.rgb, vec3(0.42, 0.44, 0.47), chip * 0.8);`
             : `// worn pale patches and darker stains on cloth, leather and skin
-          float pale = step(0.9 - 0.12 * uHWear, n), stain = step(n, 0.08 + 0.1 * uHWear);
+          float pale = clean * step(0.9 - 0.12 * uHWear, n), stain = clean * step(n, 0.08 + 0.1 * uHWear);
           diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.18 + 0.02, pale * 0.5);
           diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.62, stain * 0.6);`}
           // soot from the hits taken this fight

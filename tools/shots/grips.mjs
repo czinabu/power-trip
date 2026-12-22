@@ -15,6 +15,7 @@ const out = process.argv[2] || path.join(root, 'shots-grips');
 const LIST = (process.argv[3] || 'shiicho,soresu,djemso,niman+r,staff,jarkai').split(',');
 const VIEWS = (process.env.VIEWS || 'front,side').split(',');
 const FRAMES = +(process.env.FRAMES || 60), WIDE = process.env.WIDE === '2' ? 2 : !!process.env.WIDE;
+const EVERY = +(process.env.EVERY || 1);   // EVERY=n keeps one frame in n (the measurements still take them all)
 const FPS = 30, STEP = 1000 / FPS;
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
@@ -63,19 +64,19 @@ async function frame(file){
     else c.position.set(mid.x - fz * d, mid.y + d * 0.1, mid.z + fx * d);
     c.lookAt(mid);
     c.fov = wide ? 36 : 40; c.aspect = innerWidth / innerHeight; c.updateProjectionMatrix(); c.updateMatrixWorld();
-    GAME.gfx.composer.render();
-    // the fist: the palm's centre (wrist space y −0.07·scale, a little to the palm side) to the hilt's axis
+    if (shoot) GAME.gfx.composer.render();
+    // the fist: the hollow of the fingers to the hilt's axis
     const axisDist = (wr, root, side = 1) => {
       if (!root || !root.visible) return null;
       const body = (wr.userData.hands || []).some(h => h.body);   // (the new body's own hand, ?body=new: its hollow sits further down)
-      const pc = body ? new V(0.015 * side, -0.135, -0.005) : new V(-0.035 * side, -0.1, 0.0); wr.localToWorld(pc);   // (the fist's hollow: model/weapons.js FIST)
+      const pc = body ? new V(-0.056 * side, -0.147, 0) : new V(-0.035 * side, -0.1, 0.0); wr.localToWorld(pc);   // (the fist's hollow: model/weapons.js SABER_FIST)
       const a = new V(0, -0.65, 0), b = new V(0, 0.2, 0); root.localToWorld(a); root.localToWorld(b);   // (down to the staff's off grip)
       const ab = b.clone().sub(a), t = Math.max(0, Math.min(1, pc.clone().sub(a).dot(ab) / ab.lengthSq()));
       return pc.distanceTo(a.clone().addScaledVector(ab, t));
     };
     // how far the off fist's hollow (the hilt's line through it, model/weapons.js HILT_TURN) turns off the main hilt (degrees)
     const ang = (wr, root) => {
-      const a = new V(0, -0.27, 1).normalize().transformDirection(wr.matrixWorld), b = new V(0, 1, 0).transformDirection(root.matrixWorld);
+      const a = new V(-0.33, 0.24, -0.91).normalize().transformDirection(wr.matrixWorld), b = new V(0, 1, 0).transformDirection(root.matrixWorld);
       return Math.acos(Math.min(1, Math.abs(a.dot(b)))) * 180 / Math.PI;
     };
     // THE ARMS IN THE BODY: points down each arm (from a third of the way down the upper arm to the wrist) in chest
@@ -149,7 +150,7 @@ for (const entry of LIST){
         if (ph === 'bolts' && i % 12 === 0) await page.evaluate(z => { const Z = [[1, 0], [-1, 0], [1, 0.6], [-1, 0.6], [1, -0.6], [-1, -0.6], [0, 0], [0.1, 0.6]][z % 8];
           GAME.player.blockHeld = true; GAME.player.deflectAnim = { t: 0, dur: 0.3, pose: null, side: Z[0], h: Z[1] }; }, i / 12);
         if (ph === 'cuts' && i % 15 === 0) await page.evaluate(() => { GAME.player.atkHeld = false; GAME.tryAttack(); });
-        await frame(path.join(dir, String(i).padStart(3, '0') + '.jpg'));
+        await frame(i % EVERY ? null : path.join(dir, String(i).padStart(3, '0') + '.jpg'));
       }
       await page.evaluate(() => { GAME.player.blockHeld = false; GAME.G.cutscene = false; GAME.player.deflectAnim = null; });
       if (ph === 'sprint'){ await key('w', false); await key('Shift', false); }

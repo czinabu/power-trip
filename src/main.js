@@ -16,7 +16,7 @@ import { ENEMY_TYPES } from './data/enemies.js';
 import { LEVELS } from './data/levels.js';
 import { BOSS_CFG, BOSS_MANDO } from './data/bosses.js';
 import { camera, composer, renderer, scene, drawFrame } from './engine/renderer.js';
-import { cycleQuality, qualityGovernor, frameStart, resolutionInfo } from './engine/quality.js';
+import { cycleQuality, qualityGovernor, frameStart, resolutionInfo, setOnStand } from './engine/quality.js';
 import { audioInit } from './audio/sfx.js';
 import { MUSIC } from './audio/music.js';
 import { updateAudio } from './audio/director.js';
@@ -304,6 +304,7 @@ function tick(ts){
   // the title screen draws its own stage (painted backdrop + the hero on a turntable) instead of the arena
   // far foes and squadmates stop casting shadows (engine/far-shadow.js): most of what a co-op fight's bigger waves cost
   if (!showcaseActive() && G.mode !== 'menu'){ farShadows(enemies, bossLike); farShadows(allies); }
+  setOnStand(showcaseActive());   // (the stand is drawn at full resolution whatever the last fight settled on)
   if (showcaseActive()) renderShowcase(rawDt); else { leaveShowcase(); drawFrame(); }
   bootFrame();   // the loading screen lifts once the first frames are drawn (ui/boot.js)
   qualityGovernor(!showcaseActive() && !G.paused && !G.skillSelect && !G.cutscene && G.mode === 'play');

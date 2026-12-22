@@ -58,6 +58,7 @@ function noiseTile(oct, cells, seed){
 }
 let TEX = null;
 const sharp = () => qualityLevel() === 'low' ? 1 : 4;   // (every painted pixel reads it: on Low one plain read, not four)
+const blend = () => qualityLevel() === 'low' ? THREE.LinearMipmapNearestFilter : THREE.LinearMipmapLinearFilter;   // (and from one size of the tile, not two)
 export function surfaceTexture(){
   if (TEX) return TEX;
   const big = noiseTile(4, 4, 3), fine = noiseTile(3, 32, 9), M = N - 1;
@@ -128,8 +129,8 @@ export function surfaceTexture(){
   });
   TEX = new THREE.DataArrayTexture(data, N, N, SURF_KINDS.length);
   TEX.wrapS = TEX.wrapT = THREE.RepeatWrapping;
-  TEX.minFilter = THREE.LinearMipmapLinearFilter; TEX.magFilter = THREE.LinearFilter;
-  TEX.generateMipmaps = true; TEX.anisotropy = sharp(); TEX.needsUpdate = true;
+  TEX.magFilter = THREE.LinearFilter;
+  TEX.generateMipmaps = true; TEX.minFilter = blend(); TEX.anisotropy = sharp(); TEX.needsUpdate = true;
   return TEX;
 }
 
@@ -138,7 +139,7 @@ let CUR = null;   // { by: Map(colour → kind), S }
 export function setSurfaces(T){
   CUR = null;
   if (!T || !T.surf) return;
-  if (TEX && TEX.anisotropy !== sharp()){ TEX.anisotropy = sharp(); TEX.needsUpdate = true; }
+  if (TEX && TEX.anisotropy !== sharp()){ TEX.anisotropy = sharp(); TEX.minFilter = blend(); TEX.needsUpdate = true; }
   const by = new Map(), pal = T.pal || {};
   for (const kind in T.surf.kinds) for (const c of T.surf.kinds[kind]) for (const v of [].concat(typeof c === 'string' ? pal[c] : c)) if (v != null) by.set(v, kind);
   CUR = { by, S: T.surf };

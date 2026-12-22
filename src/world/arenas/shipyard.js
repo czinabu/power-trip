@@ -3,7 +3,7 @@
 // chapter DOCK SHIFT: a wave chapter staged here, data/campaign-trooper.js).
 
 import * as THREE from 'three';
-import { solids } from '../../state.js';
+import { shared, solids } from '../../state.js';
 import { spawnBarrel } from '../hazards.js';
 import { V3 } from '../../utils.js';
 import { arenaKit, seeded } from './kit.js';
@@ -23,7 +23,7 @@ const CONTAINERS = [   // [x, z, alongX, stacked]
   [-22, -9, 1, 1], [-15, -18, 0, 0], [16, -19, 1, 1], [25, 3, 0, 1], [-26, 8, 0, 0], [21, 22, 1, 0], [-8, 25, 1, 1], [5, 26, 1, 0],
 ];
 const LOW = [[9, -8, 1], [-9, -7, 1], [-17, 1, 0], [15, 12, 0], [-5, -26, 1], [9, -27, 0], [-24, -24, 0]];   // short containers (1.6: still stops a bolt): [x, z, alongX]
-const COLORS = [0x8a4a2a, 0x2a5a7a, 0x6a6a3a, 0x7a2a2a, 0x3a6a4a];
+const COLORS = [0xb8643c, 0x3c7898, 0x98904c, 0xa84440, 0x4c8c68];   // (data/worlds.js shipyard paints these as metal)
 
 export function buildShipyardArena(L){
   const pal = L.pal || {};
@@ -39,27 +39,29 @@ export function buildShipyardArena(L){
   const glow   = new THREE.MeshBasicMaterial({ color: pal.glow ?? 0x6ac8ff });
   const box = COLORS.map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.75, metalness: 0.25 }));
   const K = arenaKit(), R = seeded(31);
+  const kids = shared.arenaGroup.children, named = shared.anchors = { ship: [], crane: [], low: [], bands: [], gantry: [], lamps: [], wet: [] }, mark = () => kids.length;   // the pieces redrawn once the layout stands (shipyard-look.js)
   const picture = m => { m.userData.passThrough = true; m.castShadow = false; return m; };
 
   // ---- the FREIGHTER in its cradle: a long hull, a raised bridge at the back, its nose cone to the east ----
-  K.box(0, 6, 8, 3.2, 3.4, hull);
+  const f0 = mark(); K.box(0, 6, 8, 3.2, 3.4, hull);
   K.deco(new THREE.BoxGeometry(16.2, 0.3, 6.6), hullD, 0, 3.55, 6); solids[solids.length - 1].h = 3.7;
   K.box(-5, 6, 2.2, 2.2, 5.2, hullD);                                          // the bridge
   picture(K.deco(new THREE.BoxGeometry(0.06, 0.6, 3.2), glow, -2.76, 4.4, 6));  // its viewport
   picture(K.deco(new THREE.ConeGeometry(3.2, 4, 10), hull, 10, 1.9, 6, 0, 0, -Math.PI / 2));   // the nose (over the cradle's end: a picture)
   K.box(9.3, 6, 1.2, 2.4, 2.4, hullD);                                         // the nose's solid root
   for (const x of [-6, 0, 6]) K.deco(new THREE.BoxGeometry(0.6, 1.0, 6.3), yellow, x, 0.5, 6);   // the cradle's arms under the hull
+  named.ship = kids.slice(f0);
   skin(K.box(-1, 1.9, 0.9, 0.9, 1.2, crate, { climbable: false }), 'set-crate'); skin(K.box(1, 1.6, 0.8, 0.7, 2.3, crate), 'set-crate');   // crates to climb the hull from the south
-  for (const x of [-7, -3, 3, 7]) picture(K.deco(new THREE.BoxGeometry(1.2, 0.3, 0.06), red, x, 3.0, 2.78));
+  for (const x of [-7, -3, 3, 7]) named.ship.push(picture(K.deco(new THREE.BoxGeometry(1.2, 0.3, 0.06), red, x, 3.0, 2.78)));
 
   // ---- the CRANE: two legs and a beam overhead, a hanging hook block ----
   for (const sx of [-1, 1]){
     skin(K.column(sx * 13, 6, 0.9, 16, yellow, { seg: 8, taper: 1 }), 'set-girder');
     K.box(sx * 13, 6, 1.1, 1.1, 0.6, metalD, { climbable: true });   // its foot: a step
   }
-  picture(K.deco(new THREE.BoxGeometry(28, 1.2, 1.6), yellow, 0, 16.4, 6));
+  const c0 = mark(); picture(K.deco(new THREE.BoxGeometry(28, 1.2, 1.6), yellow, 0, 16.4, 6));
   picture(K.deco(new THREE.BoxGeometry(1.4, 1.0, 1.4), metalD, 3, 13.5, 6));
-  picture(K.deco(new THREE.CylinderGeometry(0.05, 0.05, 2.8, 4), metalD, 3, 15, 6));
+  picture(K.deco(new THREE.CylinderGeometry(0.05, 0.05, 2.8, 4), metalD, 3, 15, 6)); named.crane = kids.slice(c0);
 
   // ---- CONTAINERS: stacks round the edges, half-height ones in the lanes ----
   for (const [x, z, ax, stacked] of CONTAINERS){
@@ -68,7 +70,7 @@ export function buildShipyardArena(L){
     for (const k of [-0.6, 0, 0.6]) picture(K.deco(new THREE.BoxGeometry(ax ? 0.08 : hx * 2 + 0.04, 2.2, ax ? hz * 2 + 0.04 : 0.08), metalD, x + (ax ? k * hx : 0), 1.3, z + (ax ? 0 : k * hz)));
     if (stacked){ skin(K.box(x + (ax ? 0.3 : 0), z + (ax ? 0 : 0.3), hx, hz, 2.6, box[Math.floor(R() * box.length)], { y: 2.6 }), 'set-container'); }
   }
-  for (const [x, z, ax] of LOW) K.box(x, z, ax ? 2.6 : 1.2, ax ? 1.2 : 2.6, 1.6, box[Math.floor(R() * box.length)]);
+  for (const [x, z, ax] of LOW) named.low.push(K.box(x, z, ax ? 2.6 : 1.2, ax ? 1.2 : 2.6, 1.6, box[Math.floor(R() * box.length)]));
 
   // ---- the fuel TANKS (south-east) and the loading GANTRY (north-west) ----
   for (const [x, z, r] of [[23, -12, 2.2], [27, -6, 1.8]]){
@@ -77,12 +79,12 @@ export function buildShipyardArena(L){
     solids[solids.length - 1].h = 5 + r * 0.85;   // (the dome is part of its top)
     picture(K.deco(new THREE.CylinderGeometry(r + 0.02, r + 0.02, 0.3, 12, 1, true), yellow, x, 3.2, z));
   }
-  K.gantry(-24, 18, { a: metal, b: metalD, strut: metalD, beacon: 0xffb040 }, [1, -1]);
+  const g0 = mark(); K.gantry(-24, 18, { a: metal, b: metalD, strut: metalD, beacon: 0xffb040 }, [1, -1]); named.gantry = kids.slice(g0);
 
   // ---- lamps on posts, painted lanes, drums and puddles ----
   for (const [x, z] of [[-10, -14], [10, -14], [-20, 15], [20, 14], [0, 20], [-28, -20], [28, 18]]){
     K.column(x, z, 0.14, 4.2, metalD, { wallKick: false, seg: 6, taper: 1 });
-    K.deco(new THREE.SphereGeometry(0.24, 8, 6), lamp, x, 4.35, z);
+    named.lamps.push(K.deco(new THREE.SphereGeometry(0.24, 8, 6), lamp, x, 4.35, z));
   }
   for (const x of [-4.6, 4.6]) picture(K.deco(new THREE.PlaneGeometry(0.3, 44), yellow, x, 0.02, -2, -Math.PI / 2));
   for (const [x, z] of [[-5, -12], [6, 16], [19, -2], [-20, 22]]) spawnBarrel(V3(x, 0, z));
@@ -90,5 +92,6 @@ export function buildShipyardArena(L){
   for (let i = 0; i < 14; i++){
     const r = 0.8 + R() * 1.8;
     picture(K.deco(new THREE.CircleGeometry(r, 14), wet, (R() - 0.5) * 56, 0.015, (R() - 0.5) * 56, -Math.PI / 2)).receiveShadow = false;
+    named.wet.push(kids.at(-1));
   }
 }

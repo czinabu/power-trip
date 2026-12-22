@@ -44,10 +44,17 @@ export function heroWear(parts, wear = 0.4){
           // dust from the boots up: a hard line that rises with the wear, broken by the noise
           float dust = step(h + (n - 0.5) * 0.25, 0.12 + 0.55 * uHWear);
           vec3 dustC = vec3(0.52, 0.47, 0.4);
+          bool plastoid = uBeskar > 4.5;
+          float scuff = plastoidScuff(vHRest, uHWear, length(fwidth(vHRest)), length(fwidth(normalize(vNormal))) / max(length(fwidth(vHRest)), 1e-5));
+          if (plastoid){
+            // (plastoid wipes clean: dirt only streaks up from the boots in two thin washes, and none when he is fresh)
+            float rise = h + (hNoise(vHRest * vec3(34.0, 5.0, 34.0)) - 0.5) * 0.3, top = 0.5 * uHWear;
+            dust = (step(rise, top) * 0.3 + step(rise, top * 0.45) * 0.35) * step(0.01, uHWear);
+          }
           diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.rgb, dustC * dot(diffuseColor.rgb, vec3(0.6)) * 2.0 + dustC * 0.08, 0.6), dust);
           ${merged ? `if (vInkS.x > 0.285){   // (metal over 0.4: styles.js lifts it to (m - 0.2) / 0.7)
-          float chip = step(0.86 - 0.16 * uHWear, n);
-          diffuseColor.rgb = uBeskar > 3.5
+          float chip = step(0.86 - 0.16 * uHWear, n) * step(0.5, uBeskar);   // (not the visor: glass has no paint)
+          diffuseColor.rgb = plastoid ? mix(diffuseColor.rgb, dot(diffuseColor.rgb, vec3(0.333)) > 0.09 ? vec3(0.1, 0.105, 0.12) : vec3(0.3, 0.31, 0.33), scuff * 0.75) : uBeskar > 3.5
             ? mix(diffuseColor.rgb, vec3(0.42, 0.45, 0.48), chip * (1.0 - beskarBare(diffuseColor.rgb)))   // paint chips to bright beskar; bare beskar takes no mark
             : mix(diffuseColor.rgb, vec3(0.42, 0.44, 0.47), chip * 0.8);
           } else {
@@ -56,8 +63,8 @@ export function heroWear(parts, wear = 0.4){
           diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.62, stain * 0.6);
           }` : metal > 0.4
             ? `// chipped paint on the plates: bare grey metal at the edges of the wear
-          float chip = step(0.86 - 0.16 * uHWear, n);
-          diffuseColor.rgb = uBeskar > 3.5
+          float chip = step(0.86 - 0.16 * uHWear, n) * step(0.5, uBeskar);   // (not the visor: glass has no paint)
+          diffuseColor.rgb = plastoid ? mix(diffuseColor.rgb, dot(diffuseColor.rgb, vec3(0.333)) > 0.09 ? vec3(0.1, 0.105, 0.12) : vec3(0.3, 0.31, 0.33), scuff * 0.75) : uBeskar > 3.5
             ? mix(diffuseColor.rgb, vec3(0.42, 0.45, 0.48), chip * (1.0 - beskarBare(diffuseColor.rgb)))   // paint chips to bright beskar; bare beskar takes no mark
             : mix(diffuseColor.rgb, vec3(0.42, 0.44, 0.47), chip * 0.8);`
             : `// worn pale patches and darker stains on cloth, leather and skin

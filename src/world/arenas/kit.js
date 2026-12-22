@@ -115,13 +115,12 @@ export function arenaKit(){
      raised position with cover facing the fight, instead of an empty patch of floor a long way from anything; it's
      still a corner (cornered, and the steps are open to the flanks). (sx, sz) points outward, toward the corner. */
   const bastion = (cx, cz, sx, sz, mats) => {
-    box(cx, cz, 2.3, 2.3, 0.5, mats.a, { climbable: true });
-    box(cx + sx*0.8, cz + sz*0.8, 1.4, 1.4, 1.0, mats.b, { climbable: true });
+    const steps = [box(cx, cz, 2.3, 2.3, 0.5, mats.a, { climbable: true }),
+      box(cx + sx*0.8, cz + sz*0.8, 1.4, 1.4, 1.0, mats.b, { climbable: true })];
     // the guard walls on the two inner sides: one along x (facing the arena north/south), one shorter along z
-    box(cx - sx*0.4, cz - sz*2.6, 1.9, 0.3, 1.6, mats.b);
-    box(cx - sx*2.6, cz + sz*0.3, 0.3, 1.2, 1.6, mats.a);
+    const walls = [box(cx - sx*0.4, cz - sz*2.6, 1.9, 0.3, 1.6, mats.b), box(cx - sx*2.6, cz + sz*0.3, 0.3, 1.2, 1.6, mats.a)];
     deco(new THREE.BoxGeometry(0.7, 0.3, 0.5), mats.a, cx - sx*0.9, 1.75, cz - sz*2.6, 0, 0.3, 0);   // a fallen cap stone
-    column(cx + sx*2.6, cz - sz*1.4, 0.55, 3.4, mats.b, { taper: 0.8, seg: 7 });
+    return { steps, walls, post: column(cx + sx*2.6, cz - sz*1.4, 0.55, 3.4, mats.b, { taper: 0.8, seg: 7 }) };
   };
   return { box, column, slab, deco, gantry, rubble, slideGate, sign, banner, strip, bastion };
 }

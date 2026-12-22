@@ -15,9 +15,12 @@ import { remodelIronRoad } from './arenas/ironroad-look.js';
 import { remodelGraveyard } from './arenas/graveyard-look.js';
 import { remodelKhelDar } from './arenas/pursuit-look.js';
 import { remodelIceFront } from './arenas/icefront-look.js';
+import { remodelTemple } from './arenas/temple-look.js';
+import { remodelArchive } from './arenas/archive-look.js';
 
 const LOOKS = { outpost: remodelSaltHollow, covert: remodelCovert, barge: remodelBarge, holdfast: remodelHoldfast, citadel: remodelCitadel,
-  meltworks: remodelMeltworks, ironroad: remodelIronRoad, graveyard: remodelGraveyard, pursuit: remodelKhelDar, icefront: remodelIceFront };
+  meltworks: remodelMeltworks, ironroad: remodelIronRoad, graveyard: remodelGraveyard, pursuit: remodelKhelDar, icefront: remodelIceFront,
+  temple: remodelTemple, archive: remodelArchive };
 export const LOOK_OLD = typeof location !== 'undefined' && new URLSearchParams(location.search).get('look') === 'old';
 
 export function remodel(L, T){

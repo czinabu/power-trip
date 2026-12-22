@@ -171,3 +171,12 @@ export function hullPlate(hl, h, t, seed = 1){
   for (let i = 0; i < Math.round(hl * (low ? 0.4 : 0.9)); i++){ const w = 0.6 + R() * 1.0, q = 0.4 + R() * (low ? 0.2 : 0.8); shell.push(new THREE.BoxGeometry(w, q, 0.12).toNonIndexed().translate((R() - 0.5) * (hl * 2 - w), q / 2 + 0.15 + R() * (h * 0.7 - q), t * 1.02)); }   // plating bolted over plating
   return { shell: mergeGeometries(shell), frame: mergeGeometries(frame) };
 }
+/* a swallow-tailed BANNER w wide and h long, flat in xy with its middle at the origin, its tails `cut` deep */
+export function pennon(w, h, cut = 0.5){ const s = new THREE.Shape(); s.moveTo(-w / 2, h / 2); s.lineTo(w / 2, h / 2); s.lineTo(w / 2, -h / 2); s.lineTo(0, -h / 2 + cut); s.lineTo(-w / 2, -h / 2); s.closePath(); return new THREE.ShapeGeometry(s); }
+/* a tongue of FLAME r wide and h tall, its middle at the origin: a fat foot drawn up into a leaning point, two licks beside it */
+export function flame(r, h, seed = 1){
+  const R = rng(seed * 31), one = (k, x, z) => { const g = new THREE.LatheGeometry([[0, -0.5], [0.7, -0.46], [1, -0.3], [0.86, -0.12], [0.5, 0.06], [0.26, 0.24], [0.1, 0.4], [0, 0.5]].map(([q, y]) => new THREE.Vector2(q * r * k, y * h * k)), 7), p = g.attributes.position, a = R() * 6.28;
+    for (let i = 0; i < p.count; i++){ const t = Math.max(0, p.getY(i) / (h * k) + 0.2); p.setX(i, p.getX(i) + Math.cos(a) * t * t * r * 0.9); p.setZ(i, p.getZ(i) + Math.sin(a) * t * t * r * 0.9); }
+    return g.translate(x, -h * (1 - k) / 2, z); };
+  const a = R() * 6.28; return mergeGeometries([one(1, 0, 0), one(0.62, Math.cos(a) * r * 0.7, Math.sin(a) * r * 0.7), one(0.5, -Math.cos(a) * r * 0.75, -Math.sin(a) * r * 0.6)]);
+}

@@ -31,13 +31,14 @@ export function buildTempleArena(L){
   const trim   = new THREE.MeshStandardMaterial({ color: pal.trim ?? 0xb89a5a, roughness: 0.5, metalness: 0.55 });
   const fireC  = pal.brazier ?? 0xff8a2a;
   const K = arenaKit(), R = seeded(11);
+  const at_ = shared.anchors = { steps: [], columns: [], banners: [], hems: [], walls: [], bastions: [], gantry: [], front: null };   // the pieces redrawn once the layout stands (temple-look.js)
   // the plan is authored at 42 m across; a bigger arena spreads every piece out by the same share (sizes stay)
   const S = L.arena / 42;
 
   // ---- central ZIGGURAT — stepped and walkable (each step under STEP_UP), summit 1.5. The base is deliberately tight:
   // a foe blocked at the base can still reach a player on the summit, so the dais is contested, never a safe perch ----
   for (const t of [ {r:3.2, h:0.4}, {r:2.6, h:0.8}, {r:2.0, h:1.2}, {r:1.5, h:1.5} ]){
-    K.box(0, 0, t.r, t.r, t.h, stone, { climbable: true });   // foes walk up the steps; avoidance ignores climbables
+    at_.steps.push(K.box(0, 0, t.r, t.r, t.h, stone, { climbable: true }));   // foes walk up the steps; avoidance ignores climbables
     K.deco(new THREE.BoxGeometry(t.r*2+0.05, 0.06, t.r*2+0.05), trim, 0, t.h, 0);   // a crisp gold lip on each step
   }
   // a gold inlay ring set into the floor around the dais — a focal anchor
@@ -53,7 +54,7 @@ export function buildTempleArena(L){
   // ---- GRAND COLUMNS — eight at r 13, offset so the north spawn lane and the cardinal lanes stay open ----
   for (let i = 0; i < 8; i++){
     const a = (i / 8) * Math.PI*2 + Math.PI/8, [x, z] = at(a, 13 * S), h = 8.4 + R()*1.1, rad = 0.85;
-    skin(K.column(x, z, rad, h, stone, { taper: 0.84 }), 'set-col-fluted');   // (the Blender pieces: tools/blender/world)
+    const col = K.column(x, z, rad, h, stone, { taper: 0.84 }); at_.columns.push({ m: col, x, z, h, rad }); skin(col, 'set-col-fluted');   // (the Blender pieces: tools/blender/world)
     skin(K.deco(new THREE.BoxGeometry(rad*2.4, 0.4, rad*2.4), stoneD, x, 0.2, z), 'set-base-attic');            // plinth
     skin(K.deco(new THREE.BoxGeometry(rad*2.7, 0.45, rad*2.7), stoneD, x, h - 0.22, z), 'set-cap-doric');       // capital
     K.slab(x, z, rad*1.35, rad*1.35, h - 0.45, h);                                       // (it overhangs the shaft: stand on all of it)
@@ -61,34 +62,35 @@ export function buildTempleArena(L){
       const ban = K.deco(new THREE.PlaneGeometry(1.0, 3.2),
         new THREE.MeshStandardMaterial({ color: pal.banner ?? 0x6e1f24, roughness: 0.9, side: THREE.DoubleSide }),
         x - Math.cos(a)*(rad+0.02), h - 2.4, z - Math.sin(a)*(rad+0.02), 0, -a + Math.PI/2, 0);
-      ban.castShadow = false;
+      ban.castShadow = false; at_.banners.push(ban);
       const hem = K.deco(new THREE.PlaneGeometry(1.0, 0.28),
         new THREE.MeshStandardMaterial({ color: pal.trim ?? 0xb89a5a, roughness: 0.6, metalness: 0.4, side: THREE.DoubleSide }),
         ban.position.x, h - 4.0, ban.position.z, 0, ban.rotation.y, 0);
-      hem.castShadow = false;
+      hem.castShadow = false; at_.hems.push(hem);
     }
   }
 
   // ---- BROKEN WALLS — east and west, along z (axis-aligned so collision matches the mesh), vaultable at 1.5 ----
   for (const sx of [-1, 1]){
-    skin(K.box(sx*8.5*S, 0, 0.3, 2.0, 1.5, stoneD), 'set-ashlar0');
+    const w = K.box(sx*8.5*S, 0, 0.3, 2.0, 1.5, stoneD); at_.walls.push(w); skin(w, 'set-ashlar0');
     K.deco(new THREE.BoxGeometry(0.34, 0.3, 1.6), stone, sx*8.5*S, 1.6, -0.6 + R()*0.4, 0, 0.12*sx, 0);   // askew cap stone
   }
   // ---- CORNER RUINS — an L on each diagonal, corner outward, so the inside faces the dais and the outside faces the
   // edge where foes arrive. One arm is lower (1.2) to vault, one taller (1.65) to hide behind ----
   for (const [sx, sz] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]){
     const cx = sx*7.5*S, cz = sz*7.5*S;
-    skin(K.box(cx - sx*1.3, cz, 1.3, 0.3, 1.65, stoneD), 'set-ashlar1');          // arm along x, toward the centre line
-    skin(K.box(cx, cz - sz*1.4, 0.3, 1.1, 1.2, stone), 'set-ashlar2');             // arm along z
+    const a = K.box(cx - sx*1.3, cz, 1.3, 0.3, 1.65, stoneD), b = K.box(cx, cz - sz*1.4, 0.3, 1.1, 1.2, stone);   // an arm along x, toward the centre line, and one along z
+    at_.walls.push(a, b); skin(a, 'set-ashlar1'); skin(b, 'set-ashlar2');
     K.deco(new THREE.BoxGeometry(0.7, 0.3, 0.5), stone, cx - sx*0.5, 1.8, cz, 0, 0.3, 0);
   }
 
   // ---- OVERWATCH gantry — south-east, between two columns, clear of the cardinal lanes ----
-  K.gantry(10*S, -12*S, { a: stoneD, b: stone, strut: trim, beacon: fireC });
+  { const n0 = shared.arenaGroup.children.length;
+    K.gantry(10*S, -12*S, { a: stoneD, b: stone, strut: trim, beacon: fireC }); at_.gantry = shared.arenaGroup.children.slice(n0, n0 + 3); }
 
   // ---- a BASTION in each corner ----
   { const c = shared.arenaHalf - 6;
-    for (const [sx, sz] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) K.bastion(sx*c, sz*c, sx, sz, { a: stoneD, b: stone }); }
+    for (const [sx, sz] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) at_.bastions.push(K.bastion(sx*c, sz*c, sx, sz, { a: stoneD, b: stone })); }
 
   // ---- low RUBBLE you step over (toppled drums, all under STEP_UP) ----
   for (const [x, z, len, ax] of [[-4.5, 4.8, 1.6, true], [5.2, -5.0, 1.4, false], [-11.5, -6.5, 1.8, true], [12.0, 7.5, 1.5, false], [-2.5, -15.5, 1.7, true], [15.5, -2.5, 1.4, false]]){
@@ -106,7 +108,7 @@ export function buildTempleArena(L){
    can swing: world/doorway.js) and a short firelit passage behind them, the burning archive somewhere down it */
 function templeFront(K, m){
   const H = shared.arenaHalf, F = H + 2, DW = 5.6, DH = 8.4, WH = 14, len = H * 2 + 18;
-  const mats = [];
+  const mats = [], banners = [];
   const d = (geo, mat, x, y, z, rx, ry, rz) => { const o = K.deco(geo, mat, x, y, z, rx, ry, rz); o.castShadow = false; o.userData.passThrough = true; mats.push(o); return o; };
   const dark = new THREE.MeshStandardMaterial({ color: 0x2a1a10, roughness: 1, emissive: 0x3a1608, emissiveIntensity: 1 });   // (lit by the fire down the hall)
   const glow = new THREE.MeshBasicMaterial({ color: 0xff7a32, fog: false });
@@ -140,8 +142,9 @@ function templeFront(K, m){
     d(new THREE.ConeGeometry(0.36, 0.75, 9), new THREE.MeshBasicMaterial({ color: m.fireC }), sx * (DW / 2 + 3.6), 1.25, F - 1.4);
     // a long banner either side
     const ban = d(new THREE.PlaneGeometry(1.5, 6.5), new THREE.MeshStandardMaterial({ color: m.pal.banner ?? 0x6e1f24, roughness: 0.9, side: THREE.DoubleSide }), sx * (DW / 2 + 5.6), WH - 5.4, F - 0.62);
-    ban.castShadow = false;
+    ban.castShadow = false; banners.push(ban);
   }
+  shared.anchors.front = { F, DW, DH, WH, len, banners };
   d(new THREE.BoxGeometry(DW + 0.6, 0.7, 1.2), m.trim, 0, DH + 0.35, F - 0.25);
   d(new THREE.BoxGeometry(DW + 5.6, 0.9, 2.2), m.stone, 0, WH - 2.0, F - 0.9);                // the entablature on the columns
   const gw = DW / 2 + 3.4, tri = new THREE.Shape([new THREE.Vector2(-gw, 0), new THREE.Vector2(gw, 0), new THREE.Vector2(0, 2.4)]);

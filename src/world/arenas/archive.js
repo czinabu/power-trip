@@ -3,7 +3,7 @@
 
 import * as THREE from 'three';
 import { V3 } from '../../utils.js';
-import { hazardZones } from '../../state.js';
+import { shared, hazardZones } from '../../state.js';
 import { spawnBarrel } from '../hazards.js';
 import { arenaKit, seeded } from './kit.js';
 import { buildSanctum, shelfFaces } from '../sanctum.js';
@@ -34,6 +34,7 @@ export function buildArchiveArena(L){
   const ember  = new THREE.MeshBasicMaterial({ color: pal.ember ?? 0xffc060 });
   const holo   = new THREE.MeshBasicMaterial({ color: pal.holo ?? 0x7ad8ff });
   const K = arenaKit(), R = seeded(29);
+  const at = shared.anchors = { steps: [], plinth: null, cube: null, stacks: [], fallen: [], gantry: [], vault: 0 };   // the pieces redrawn once the layout stands (archive-look.js)
   const H = (L.arena || ARCHIVE.half * 2) / 2, W = ARCHIVE.wallH;   // (as big as its level says)
   const S = H / ARCHIVE.half;   // the stacks were placed for a 48 m hall: a bigger one spreads them out by the same share (sizes stay)
 
@@ -50,12 +51,12 @@ export function buildArchiveArena(L){
 
   // ---- the READING DAIS: three low walkable rounds, the holocron plinth on top ----
   for (const [r, h] of [[3.4, 0.35], [2.6, 0.7], [1.8, 1.05]]){
-    K.box(0, 0, r, r, h, stone, { climbable: true });
+    at.steps.push(K.box(0, 0, r, r, h, stone, { climbable: true }));
     K.deco(new THREE.BoxGeometry(r*2 + 0.06, 0.06, r*2 + 0.06), trim, 0, h, 0);
   }
-  K.box(0, 0, 0.45, 0.45, 2.0, stoneD);
+  at.plinth = K.box(0, 0, 0.45, 0.45, 2.0, stoneD);
   const cube = K.deco(new THREE.BoxGeometry(0.42, 0.42, 0.42), holo, 0, 2.35, 0, Math.PI/4, Math.PI/4, 0);
-  cube.userData.noBake = true;
+  cube.userData.noBake = true; at.cube = cube; at.vault = W + 13;
 
   // ---- the STACKS: tall shelf runs, [x, z, half-length, alongX, burning] ----
   const stacks = [
@@ -66,7 +67,7 @@ export function buildArchiveArena(L){
   for (const [x0, z0, hl, ax, burn] of stacks){
     const x = x0*S, z = z0*S;
     const hx = ax ? hl : 0.55, hz = ax ? 0.55 : hl, h = 3.4;
-    K.box(x, z, hx, hz, h, burn ? char : wood);
+    const st = { body: K.box(x, z, hx, hz, h, burn ? char : wood), x, z, hl, ax, burn, h, cap: null, flames: [] }; at.stacks.push(st);
     // the shelves' faces: rows of data cards both sides (the burning runs are only charred ledges now)
     for (const sd of [-1, 1]){
       if (!burn){
@@ -82,13 +83,13 @@ export function buildArchiveArena(L){
       if (ax) K.deco(new THREE.BoxGeometry(0.16, h, hz*2 + 0.12), trim, x + sd*(hl - 0.06), h/2, z);
       else K.deco(new THREE.BoxGeometry(hx*2 + 0.12, h, 0.16), trim, x, h/2, z + sd*(hl - 0.06));
     }
-    K.deco(new THREE.BoxGeometry(hx*2 + 0.2, 0.25, hz*2 + 0.2), trim, x, h + 0.12, z);
+    st.cap = K.deco(new THREE.BoxGeometry(hx*2 + 0.2, 0.25, hz*2 + 0.2), trim, x, h + 0.12, z);
     if (burn){
       // flames along the top, and the run flares on a cycle: don't stand in front of it
       for (let n = 0; n < 4; n++){
         const t = (n / 3 - 0.5) * (hl*2 - 1), fx = ax ? x + t : x, fz = ax ? z : z + t;
         const f = K.deco(new THREE.ConeGeometry(0.42, 1.1 + R()*0.6, 7), n % 2 ? fire : ember, fx, h + 0.75, fz);
-        f.userData.noBake = true; f.castShadow = false;
+        f.userData.noBake = true; f.castShadow = false; st.flames.push(f);
       }
       hazardZones.push({ kind: 'line', cx: x, cz: z, dirX: ax ? 1 : 0, dirZ: ax ? 0 : 1, halfLen: hl, halfW: 1.6,
                          period: 9, warnDur: 1.5, activeDur: 1.1, dmg: 18, color: pal.fire ?? 0xff8a2a, flash: true, t: R() * 9 });
@@ -100,13 +101,14 @@ export function buildArchiveArena(L){
   // ---- FALLEN SHELVES (vault them) and scroll cases you step over ----
   for (const [x0, z0, hl, ax] of [[-5, 4.5, 2.2, 1], [6, -4, 2.0, 0], [-12, 15, 2.4, 1], [13, -15, 2.2, 0], [17, 11, 1.8, 1]]){
     const x = x0*S, z = z0*S;
-    K.box(x, z, ax ? hl : 0.5, ax ? 0.5 : hl, 1.1, woodD);
+    at.fallen.push({ body: K.box(x, z, ax ? hl : 0.5, ax ? 0.5 : hl, 1.1, woodD), x, z, hl, ax });
     for (let n = 0; n < 3; n++) K.deco(new THREE.CylinderGeometry(0.08, 0.08, 0.4, 6), scroll, x + (R() - 0.5)*hl, 1.14, z + (R() - 0.5), Math.PI/2, R()*3, 0);
   }
   for (const [x, z, len, ax] of [[-1, 11, 1.4, true], [11, 4, 1.2, false], [-13, -11, 1.5, true], [3, -12, 1.3, false]]) skin(K.rubble(x*S, z*S, len, 0.28, stoneD, ax), 'set-drum-fluted');
 
   // ---- the archivists' SCAFFOLD (the overwatch climb) in the north-west ----
-  K.gantry(-18*S, -18*S, { a: wood, b: woodD, strut: trim, beacon: pal.fire ?? 0xff8a2a }, [1, 1]);
+  { const n0 = shared.arenaGroup.children.length;
+    K.gantry(-18*S, -18*S, { a: wood, b: woodD, strut: trim, beacon: pal.fire ?? 0xff8a2a }, [1, 1]); at.gantry = shared.arenaGroup.children.slice(n0, n0 + 3); }
 
   // ---- FUEL DRUMS the Empire brought to burn it with, by the doors ----
   for (const [x, z] of [[-20, 6], [20, -6], [8, -20]]) spawnBarrel(V3(x*S, 0, z*S));

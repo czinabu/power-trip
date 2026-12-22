@@ -72,38 +72,43 @@ export const WORLD_DIRECTIONS = {
   worlds: {
     label: 'Road to the Sith',
     temple: {   // JEDHA — the holy city at golden hour
-      sky: { top: 0x46689a, horizon: 0xd9a46a, below: 0xb08458, bands: 7, stars: 0,
-        sun: { el: 0.2, color: 0xffe2a8, halo: 0xe8b070, size: 18 },
-        clouds: { color: 0xe8c08e, under: 0xb88a62, count: 10, lo: 0.5, hi: 0.85 },
-        ridges: [{ color: 0xb88a5e, h: 0.1, rough: 0.04, seed: 3 }, { color: 0x9c7250, h: 0.06, rough: 0.06, seed: 8 }] },
-      // art pass: a paler, less orange dust haze so the city steps back in layers; a cool rim against the warm key so
-      // figures lift off the sandstone; the floor a greyer stone than the walls round it
-      fog: 0xd0b08a, fogStart: 0.75, fogEnd: 3.0,
-      light: { sun: 0xffdcae, sunI: 1.7, dir: [15, 34, 37], hemiSky: 0xb8c8e4, hemiGround: 0x6a5240, fill: 0.7, rim: 0x9ab4e8, rimI: 0.5 },
-      floor: { kind: 'flagstone', base: 0x9c866a, seed: 4 },
-      outer: 0xb08a5e,
-      pal: { stone: 0xb89a70, stoneD: 0x8e7250, trim: 0xd8b46a, banner: 0xa8402a, brazier: 0xffa040, inlay: 0xc08a3a },
+      sky: { painted: true, top: 0x34509c, mid: 0xd0a4a8, horizon: 0xffd894, below: 0xc89474, bands: 16,
+        sun: { el: 0.2, color: 0xfff0c4, halo: 0xffb878, size: 26 },
+        streaks: { color: 0xffdcb4, count: 18 },
+        cumulus: { count: 20, lit: 0xffe4bc, mid: 0xf4b498, shade: 0xb4849c, rim: 0x866a9c, lo: 0.4, hi: 0.94, size: 84, seed: 23 } },
+      fog: 0xe0b098, fogStart: 0.95, fogEnd: 4.2, haze: { len: 170, max: 0.7 },
+      // a warm key on rose sandstone, a blue-violet fill: figures lift off the walls and the shade is a colour
+      light: { sun: 0xffdca8, sunI: 2.05, dir: [15, 34, 37], hemiSky: 0xbcccf8, hemiGround: 0xa07c64, fill: 0.96, rim: 0x9ab4e8, rimI: 0.55 },
+      grade: { sat: 1.1, contrast: 1.06, shadow: 0xe4e2ff, high: 0xfff2dc },
+      floor: { kind: 'flagstone', base: 0xb89c84, seed: 4 },
+      outer: 0xb89074,
+      ground: { wear: 0x9c7c68, drift: 0xe0bc94, foot: 0x4c3448, wind: 0.8,
+        streets: [[[-1, 0], [-0.3, 0], 4], [[0.3, 0], [1, 0], 4], [[0, -1], [0, -0.3], 4]],
+        plaza: { at: [0, 0], r: 9.5, stone: 0xd8bc9c, stone2: 0xc09c84, tile: 0xa83c34, tile2: 0xd8a448 },
+        way: { x: 0, z0: 0.36, z1: 1, w: 5, stone: 0xd0b494, stone2: 0xb89880, tile: 0xa83c34 } },
+      pal: { stone: 0xe0bc98, stoneD: 0xcc9c84, trim: 0xe0b458, banner: 0xa8342c, brazier: 0xffa040, inlay: 0xc08a3a, door: 0x6c4030,
+        tile: 0x2c7c8c, dome: 0xe0a848, domeD: 0xa86c38, recess: 0x3c2838, lamp: 0xffcc78, leaf: 0x6c8c4c, clay: 0xb4603c, wood: 0x7c4c34, cloth: [0xa8342c, 0xe0a840, 0xf0dcbc, 0x2c7c8c] },
+      surf: { kinds: { plaster: ['clay', 0xd8a88c, 0xe8c8a4, 0xc88c78], stone: ['stone', 'stoneD', 'tile', 'dome', 0xb08478, 0xc89c84], cloth: ['banner', 'cloth'], leaf: ['leaf'], wood: ['wood', 'door'], rock: [0xc07c64, 0xa86858], metal: [0xa8a4b4, 0x9088a0] },
+        stain: { plaster: 0xb0604c, stone: 0x94605c, cloth: 0xe8c088, leaf: 0xa8b060, wood: 0x502c20, rock: 0xe0a880, metal: 0x9c6048 },
+        dust: 0xe0b88c, dustAmt: 0.45, shade: 0xa8a4f0, hatch: 0.22 },
       backdrop: [
-        // the holy city closes in round the courtyard: sandstone blocks four to six storeys high, domes and towers on top
-        { kind: 'district', h: [12, 24], w: [7, 13], color: 0xc29c6e, color2: 0xa8845a, trim: 0x86643f, roof: 0x9c5e3a, domes: 0.3, spires: 0.12, setback: 0.3, gap: 9 },
-        // NiJedha's great wall, out past the district
-        { kind: 'ramparts', r: 2.3, segments: 30, h: 9, color: 0xae8c64, color2: 0x987a56, roof: 0x7a4e32, gaps: [-2.4] },
-        { kind: 'statue', az: -2.4, r: 2.1, scale: 1.3, color: 0xa88a66, color2: 0x8e7052, dark: 0x4a3828, metal: 0x7a7266 },
-        // the holy city itself, packed between the walls and the mesas (towers stretch out to 2-5 half-widths)
-        { kind: 'towers', count: 34, r: [1.75, 2.6], h: [10, 22], color: 0xa8865e, color2: 0x96764f, skip: [[-2.4, 0.35], [-1.8, 0.2]] },
-        { kind: 'mesas', count: 9, r: [2.2, 2.7], h: [20, 36], w: [18, 34], color: 0xae7a52, color2: 0x986a48, skip: [[-2.4, 0.45]] },
-        { kind: 'dunes', count: 10, r: [1.75, 2.0], h: 4, color: 0xbc9064 },
+        // the holy city closes in round the courtyard: rose sandstone houses, gold domes and wind towers
+        { kind: 'souk', h: [10, 20], w: [10, 15], gap: 9, streets: 24, rows: 2, domes: 0.34, towers: 0.3, colors: [0xd8a88c, 0xe8c8a4, 0xc88c78], domeColors: [0xe0a848, 0x2c7c8c, 0xe8c8a4], doors: [0xa8342c, 0x2c7c8c], recess: 0x3c2838, beam: 0x7c4c34 },
+        // NiJedha's great wall, out past the houses
+        { kind: 'ramparts', r: 2.6, segments: 30, h: 13, color: 0xc89c84, color2: 0xb08478, roof: 0xa8342c, gaps: [-2.4] },
+        { kind: 'buttes', count: 9, r: [4.2, 6.5], h: [50, 95], w: [40, 70], slim: [0, 0.3], spur: 0.4, colors: [0xc07c64, 0xa86858], seed: 12 },
+        { kind: 'dunes', seed: 0x36009d51, count: 10, r: [1.75, 2.0], h: 4, color: 0xd8b08c },
         // the Empire is already here: a Star Destroyer hangs over the holy city (the threat the campaign walks toward)
-        { kind: 'destroyer', az: -1.8, r: 2.3, y: 22, scale: 1.2, color: 0x8a8c96, color2: 0x767884, glow: 0x9ad8ff },
+        { kind: 'destroyer', az: -1.8, r: 2.6, y: 26, scale: 1.2, color: 0xa8a4b4, color2: 0x9088a0, glow: 0x9ad8ff },
         // TOWERING (world/towering.js): the holy city's guardians, standing over the rooftops: you fight at their feet
-        { kind: 'colossi', az: [0.7, 2.05, -0.55], r: 1.95, h: [82, 96], color: 0xae8c64, color2: 0x987a56, dark: 0x4a3828, metal: 0x7a7266 },
+        { kind: 'colossi', az: [0.7, 2.05, -0.55], r: 1.95, h: [82, 96], color: 0xc89c84, color2: 0xb08478, dark: 0x4a3440, metal: 0xe0a848 },
       ],
       hazards: { vent: 0x5a4430, ventIdle: 0x2a1e12, barrel: 0xa33820 },
       ambient: { kind: 'dust', color: 0xffe2b0, count: 130, size: 0.3 },
       // the occupation: TIE patrols over the holy city, the partisans hitting the garrison street by street (Rogue One)
       warfront: { flyers: [{ kind: 'tie', count: 2, wing: 2, alt: [35, 70], speed: [70, 100], every: [5, 10], fire: 0x5aff6a }],
-        blasts: 0.45, tracers: { rate: 0.8, colors: [0xff3a2a, 0xff7a3a] }, columns: 3, smoke: 0x4a4038 },
-      beats: { fog: 0xc0784a, fill: 1.06, tint: 0xff9a68 },
+        blasts: 0.45, tracers: { rate: 0.8, colors: [0xff3a2a, 0xff7a3a] }, columns: 3, smoke: 0x6a5460 },
+      beats: { fog: 0xd88868, fill: 1.06, tint: 0xff9a68 },
     },
     foundry: {   // MUSTAFAR — the forgeworks on the lava flats
       sky: { top: 0x1a0a08, horizon: 0xc8461c, below: 0x3a1408, bands: 7, stars: 0,
@@ -576,25 +581,33 @@ export const MISSION_WORLDS = {
     beats: { fog: 0xdc9c7c, fill: 1.06, tint: 0xffa070 },
     sound: 'temple',
   },
-  archive: {   // the temple archive on Jedha, burning: a smoke-brown sky over the holy city, the stacks alight
-    sky: { top: 0x3a3440, horizon: 0xd88a4a, below: 0x8a6448, bands: 7, stars: 0,
-      sun: { el: 0.16, color: 0xffc080, halo: 0xff9050, size: 22 },
-      clouds: { color: 0x5a4640, under: 0x2e2420, count: 18, lo: 0.3, hi: 0.9 },
-      ridges: [{ color: 0x9c7250, h: 0.08, rough: 0.05, seed: 3 }] },
-    fog: 0x8a5a3a, fogStart: 0.8, fogEnd: 3.0,
-    // art pass: a cooler smoke-shadow rim against the fire light, a greyer floor than the sandstone walls, and the
-    // charred stacks a burnt umber rather than a black hole in the frame
-    light: { sun: 0xffc890, sunI: 1.7, dir: [18, 34, 30], hemiSky: 0xc0a898, hemiGround: 0x4e3628, fill: 0.82, rim: 0x8ea4dc, rimI: 0.5 },
-    floor: { kind: 'flagstone', base: 0x8e7a62, seed: 23 },
-    outer: 0x7a5c40,
-    pal: { stone: 0xb89a70, stoneD: 0x8e7250, trim: 0xd8b46a, wood: 0x5e3c24, woodD: 0x3e2618, char: 0x3a2a20, scroll: 0xd8c8a0,
-           fire: 0xff8a2a, ember: 0xffc060, holo: 0x7ad8ff, sky: 0x6a4a3a },
+  archive: {   // the temple archive on Jedha, burning: a smoke-violet sky over the holy city, the stacks alight
+    sky: { painted: true, top: 0x38305c, mid: 0xb4606c, horizon: 0xffb070, below: 0x8a5c58, bands: 16,
+      sun: { el: 0.16, color: 0xffe0a0, halo: 0xff9050, size: 24 },
+      streaks: { color: 0xffa080, count: 16 },
+      cumulus: { count: 24, lit: 0xf4a07c, mid: 0xb4606c, shade: 0x6a4468, rim: 0x3c3058, lo: 0.3, hi: 0.94, size: 90, seed: 9 } },
+    fog: 0x7c4a5c, fogStart: 0.95, fogEnd: 4.0, haze: { len: 150, max: 0.62 },
+    // firelight against cool smoke shadow: pale rose stone, dark walnut stacks, the data cards the one blue thing in it
+    light: { sun: 0xffd0a0, sunI: 1.8, dir: [18, 34, 30], hemiSky: 0xa8a0e0, hemiGround: 0x8a605c, fill: 0.8, rim: 0x8ea4dc, rimI: 0.55 },
+    grade: { sat: 1.1, contrast: 1.06, shadow: 0xe4e0ff, high: 0xfff0dc },
+    floor: { kind: 'flagstone', base: 0x866e70, seed: 23 },
+    outer: 0x6c5054,
+    ground: { wear: 0x64505a, drift: 0x9c8480, foot: 0x34243c, wind: 0.8,
+      streets: [[[-0.9, -0.5], [0, -0.35], [0.9, -0.5], 3], [[-0.9, 0.5], [0, 0.6], 3]],
+      plaza: { at: [0, 0], r: 8.5, stone: 0xa88c88, stone2: 0x8a7078, tile: 0x2c6c8c, tile2: 0xd8a448 },
+      way: { x: 0, z0: 0.3, z1: 1, w: 5, stone: 0x9c8280, stone2: 0x846c74, tile: 0x9c3430 } },
+    pal: { stone: 0xbc9480, stoneD: 0x80606c, trim: 0xe0b458, wood: 0x7c4c38, woodD: 0x583430, char: 0x44303c, scroll: 0xe8d8b0,
+           fire: 0xff8a2a, ember: 0xffc860, holo: 0x7ad8ff, sky: 0x6a4a3a, roof: 0x5c4664, rib: 0x94727c, banner: 0xa02c30, window: 0xffb878, door: 0x8a5444,
+           recess: 0x2c1e30, lamp: 0xffd080, cloth: [0xa02c30, 0x2c6c8c] },
+    surf: { kinds: { stone: ['stone', 'stoneD', 'roof', 'rib', 0xb08474, 0x946c6c], wood: ['wood', 'woodD', 'char'], cloth: ['banner', 'cloth'], plaster: [0xb88470, 0xa07068], metal: [0x9c90a4, 0x847890] },
+      stain: { stone: 0x8c5c60, wood: 0x40201c, cloth: 0xe0a860, plaster: 0x90504c, metal: 0x8c5444 },
+      dust: 0xb89c94, dustAmt: 0.3, shade: 0xaaa0f0, hatch: 0.22 },
     // seen through the hall's open windows and the burned-out vault (world/sanctum.js)
     backdrop: [
-      { kind: 'district', h: [14, 26], w: [7, 13], color: 0xa8865e, color2: 0x8e7050, trim: 0x8a6a46, roof: 0x9a6a42, domes: 0.3, spires: 0.12, setback: 0.3, gap: 22 },
-      { kind: 'destroyer', az: -1.8, r: 2.3, y: 24, scale: 1.2, color: 0x8a8c96, color2: 0x767884, glow: 0x9ad8ff },
+      { kind: 'souk', h: [14, 26], w: [10, 15], gap: 20, streets: 0, rows: 2, domes: 0.34, towers: 0.3, colors: [0xb88470, 0xa07068], domeColors: [0xe0a848, 0xb88470], doors: [0x9c3430], recess: 0x34243c, beam: 0x583430 },
+      { kind: 'destroyer', az: -1.8, r: 2.3, y: 24, scale: 1.2, color: 0x9c90a4, color2: 0x847890, glow: 0x9ad8ff },
       // TOWERING (world/towering.js): the guardians standing over the holy city, seen through the hall's windows
-      { kind: 'colossi', az: [0.7, 2.2], r: 1.95, h: [80, 92], color: 0xa8865e, color2: 0x8e7050, dark: 0x4a3828, metal: 0x7a7266 },
+      { kind: 'colossi', az: [0.7, 2.2], r: 1.95, h: [80, 92], color: 0xb08474, color2: 0x946c6c, dark: 0x3c2838, metal: 0xe0a848 },
     ],
     ambient: { kind: 'embers', color: 0xff9a40, count: 180 },
     warfront: { flyers: [{ kind: 'tie', count: 2, wing: 2, alt: [35, 70], speed: [70, 100], every: [5, 10], fire: 0x5aff6a }],

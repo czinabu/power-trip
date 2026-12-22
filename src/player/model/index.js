@@ -129,6 +129,7 @@ function dress(R, S, hero, PARTS, player){
     },
     // the new body is wearing Blender's armour (set below, before the slots are built)
     armoured: false,
+    ownBody: false,
     bodyHead: false,
     // the new body's own hands stand in for the code-built ones (jedi.js hand): the body is drawn, hands and all
     bodyHands: BODY.on && BODY.data.fingers ? () => { needsBody = true; } : null,
@@ -143,6 +144,7 @@ function dress(R, S, hero, PARTS, player){
   // (a piece made for one slot goes on only with the variants it names; a variant with none stays code-built)
   const newGear = BODY.on ? BODY.data.gear.filter(g => g.hero === heroName && (!g.slot || g.variants.includes(hero.parts[g.slot]))) : [];
   const oldGear = newGear.some(g => !g.slot);
+  k.ownBody = newGear.some(g => g.piece === 'body');   // (a whole outfit of its own, gloves and boots too: hero-<name>.glb)
   k.armoured = newGear.length > 0;   // (untagged armour stands in for every body slot)
   // (the new body is slimmer front to back than the old: the back mount, for the pack and what hangs there, sits closer)
   if (k.armoured) R.back.position.z = -0.07;
@@ -176,7 +178,8 @@ function dress(R, S, hero, PARTS, player){
   }
   if (needsBody || newGear.length) if (BODY.data.fingers) bodyHands(R, (parent, p) => k.group(parent, p));
   if (needsBody || newGear.length) bodyHelpers(R, (parent, p) => k.group(parent, p));
-  if (needsBody){
+  // (a hero whose own outfit has a piece named 'body', its suit in one skin, wears that in place of the shared one)
+  if (needsBody && (!k.ownBody || BODY.bare)){
     const bones = bodyBones(R);
     const fitted = fitBody(PARTS === JEDI_PARTS || BODY.bare ? BODY.data.geo : BODY.data.headless, BODY.data.W, k.bodyFit);
     const m = S.addSkinned(fitted.geo, BODY.bare ? 'plate' : PARTS === JEDI_PARTS && newGear.length ? 'skin' : 'suit', R.vis, R.vis, bones, fitted.weigh);   // (under the Jedi's own clothes, his skin)
@@ -191,7 +194,7 @@ function dress(R, S, hero, PARTS, player){
     const matOf = g => g.mat.endsWith('-matte') ? S.mat(g.mat.slice(0, -6), { noRim: 1, shade: 1.25 }) : g.mat;
     for (const g of newGear){
       const fitted = fitBody(g.geo, g.W, k.bodyFit);
-      parts.push(S.addSkinned(fitted.geo, matOf(g), R.vis, R.vis, bones, fitted.weigh, { outline: !/film$/.test(g.piece) }));
+      parts.push(S.addSkinned(fitted.geo, matOf(g), R.vis, R.vis, bones, fitted.weigh, { outline: !/film$/.test(g.piece) && g.ink }));
     }
   }
   return { parts };

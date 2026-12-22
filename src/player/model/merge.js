@@ -48,14 +48,14 @@ const lit = m => m.emissive && m.emissiveIntensity > 0 && m.emissive.getHex() !=
    bone: the merged skeleton's index for each of the part's bones (or the one bone of a rigid part). off: push every
    vertex out along its normal first (a hull's ink line, baked in) */
 function piece(geo, { M, A, bone, off = 0, ink = null, flip = false, zeroNormals = false }){
-  const pos = geo.attributes.position, nrm = geo.attributes.normal, n = pos.count;
+  const pos = geo.attributes.position, nrm = geo.attributes.normal, n = pos.count, wide = off ? geo.attributes.inkWide : null;
   const si = geo.attributes.skinIndex, sw = geo.attributes.skinWeight;
   const P = new Float32Array(n * 3), N = new Float32Array(n * 3), I = new Uint16Array(n * 4), W = new Float32Array(n * 4);
   const nm = M ? new THREE.Matrix3().getNormalMatrix(M) : null;
   const nms = A ? A.map(a => new THREE.Matrix3().getNormalMatrix(a)) : null;
   for (let i = 0; i < n; i++){
     _v.fromBufferAttribute(pos, i);
-    if (nrm){ _w.fromBufferAttribute(nrm, i); if (off) _v.addScaledVector(_w, off); } else _w.set(0, 1, 0);
+    if (nrm){ _w.fromBufferAttribute(nrm, i); if (off) _v.addScaledVector(_w, wide ? off * wide.getX(i) : off); } else _w.set(0, 1, 0);
     if (M){
       _v.applyMatrix4(M); _w.applyMatrix3(nm);
       I[i*4] = bone; W[i*4] = 1;
@@ -78,7 +78,7 @@ function piece(geo, { M, A, bone, off = 0, ink = null, flip = false, zeroNormals
   }
   let index = geo.index ? Uint32Array.from(geo.index.array) : Uint32Array.from({ length: n }, (_, i) => i);
   if (flip) for (let t = 0; t + 2 < index.length; t += 3){ const x = index[t+1]; index[t+1] = index[t+2]; index[t+2] = x; }
-  return { P, N, I, W, index, n, ink };
+  return { P, N, I, W, index, n, ink, shade: ink && geo.attributes.shade ? geo.attributes.shade.array : null };
 }
 // a two-sided part: the same vertices again with their normals turned round, every triangle wound the other way
 function backOf(p){
@@ -100,7 +100,8 @@ function build(pieces, withInk){
     if (withInk){
       const c = p.ink.color, s = p.ink.surf;
       for (let i = v; i < v + p.n; i++){
-        col[i*3] = c.r; col[i*3+1] = c.g; col[i*3+2] = c.b;
+        const k = p.shade ? p.shade[i - v] : 1;   // (light and shadow painted on in Blender: model/body.js)
+        col[i*3] = c.r * k; col[i*3+1] = c.g * k; col[i*3+2] = c.b * k;
         surf[i*4] = s.metal; surf[i*4+1] = s.rough; surf[i*4+2] = s.rimK; surf[i*4+3] = s.kind;
       }
     }

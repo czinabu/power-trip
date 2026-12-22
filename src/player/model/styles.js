@@ -379,10 +379,11 @@ export function makeStyle(name = 'ink', colors = {}){
 
   function outlineGeo(g){
     if (g.userData.hull) return g.userData.hull;
-    const key = geoKey(g, true);   // (positions only: the hull keeps nothing else)
+    // (positions only: the hull keeps nothing else but a Blender piece's own ink widths, baked in by model/merge.js)
+    const wide = g.attributes.inkWide, key = geoKey(g, true) + (wide ? ':' + hashArray(wide.array, 0x811c9dc5, 0x9747b28c).join('.') : '');
     if (HULLS.has(key)) return (g.userData.hull = HULLS.get(key));
     const c = g.clone();
-    for (const k of Object.keys(c.attributes)) if (k !== 'position') c.deleteAttribute(k);
+    for (const k of Object.keys(c.attributes)) if (k !== 'position' && k !== 'inkWide') c.deleteAttribute(k);
     const m = mergeVertices(c, 1e-4);
     m.computeVertexNormals();
     g.userData.hull = m;

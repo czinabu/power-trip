@@ -8,6 +8,10 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import bodyUrl from './hero-body.glb?url';
+import mandoUrl from './hero-mando.glb?url';
+
+// a hero's own outfit file (tools/blender/<hero>.py): its pieces stand in for that hero's pieces in hero-body.glb
+const OUTFITS = { mando: mandoUrl };
 
 const Q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
 export const BODY = { on: Q.get('body') !== 'old', bare: Q.get('body') === 'bare', data: null };   // bare: the body alone, no outfit (pose checks)
@@ -29,6 +33,16 @@ async function load(){
       const src = mesh.geometry, geo = new THREE.BufferGeometry();
       geo.setAttribute('position', src.attributes.position.clone().applyMatrix4(mesh.matrixWorld));
       geo.setIndex(src.index); geo.computeVertexNormals();
+      /* the PAINT an outfit script lays on a piece (tools/blender/kitlib.py), as its vertex colour. Red: how light or
+         dark each point is against the piece's own colour (0.5: as it is), multiplied in by merge.js. Green: how wide
+         its ink line runs there against the usual (0.5: the same, 0: none) */
+      const c = src.attributes.color; let ink = true;
+      if (c){
+        const sh = new Float32Array(c.count), iw = new Float32Array(c.count);
+        for (let i = 0; i < c.count; i++){ sh[i] = c.getX(i) * 2; iw[i] = Math.round(c.getY(i) * 200) / 100; }
+        geo.setAttribute('shade', new THREE.BufferAttribute(sh, 1)); geo.setAttribute('inkWide', new THREE.BufferAttribute(iw, 1));
+        ink = iw.some(w => w > 0);
+      }
       const p = geo.attributes.position, si = src.attributes.skinIndex, sw = src.attributes.skinWeight, W = new Map();
       // (each mesh's skin indices are into its own joint list: mapped onto the body's)
       const map = mesh.skeleton.bones.map(b => joints.indexOf(b.name));
@@ -38,7 +52,7 @@ async function load(){
         for (let j = 0; j < 4; j++){ const v = sw.getComponent(i, j); if (v > 1e-4) w.push([map[si.getComponent(i, j)], v]); }
         W.set(key(p.getX(i), p.getY(i), p.getZ(i)), w);
       }
-      return { geo, W, wOf };
+      return { geo, W, wOf, ink };
     };
     const B = take(body);
     // the body as a hero wears it: no hands or feet (gloves and boots are the outfit's), and without the head and neck
@@ -59,7 +73,15 @@ async function load(){
     const ends = (hands ? ['legL.ank', 'legR.ank'] : ['armL.wr', 'armR.wr', 'legL.ank', 'legR.ank']).map(n => joints.find(j => j.replace(/[.\s]/g, '') === n.replace('.', '')));
     const head = joints.find(j => j === 'head');
     // the outfits cut from the body in Blender (tools/blender/outfits.py)
-    const gear = meshes.filter(m => m !== body).map(m => {
+    const own = {};
+    for (const [hero, url] of Object.entries(OUTFITS)){
+      try {
+        const f = await new GLTFLoader().loadAsync(url); own[hero] = [];
+        f.scene.traverse(o => { if (o.isSkinnedMesh) own[hero].push(o); });
+      } catch (e){ console.warn(`hero-${hero}.glb did not load; the ${hero} keeps the shared outfit`, e); delete own[hero]; }
+    }
+    const pieces = [...meshes.filter(m => m !== body && !own[m.name.split('__')[0]]), ...Object.values(own).flat()];
+    const gear = pieces.map(m => {
       // hero__material__piece__slot-variant+variant: the outfit slot (and the variants of it) the piece stands in for
       const [hero, mat, piece, tag] = m.name.split('__'), [slot, vars] = (tag || '').split('-');
       return { hero, mat, piece, slot: slot || null, variants: vars ? vars.split('+') : [], ...take(m) };

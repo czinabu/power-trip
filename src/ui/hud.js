@@ -497,7 +497,7 @@ function mandoShiftSlot(){
   }
   setHtml(el._chg, '<i class="on"></i>'.repeat(n) + '<i></i>'.repeat(Math.max(0, A.charges - n)));
   const fl = player.flip, diving = !!fl && fl.kind === 'dive' && !fl.landT;   // in a dive's air SHIFT is the jet dive
-  const cool = diving ? (!!fl.jet || player.jet < MANDO_MOBILITY.dive.jet.fuel)
+  const cool = diving ? (!!fl.jet || player.jet < MANDO_MOBILITY.dive.jet.fuel || (fight && n < 1))
              : air ? (player.jet < A.fuel || (fight && n < 1)) : player.cds.roll > 0;
   el.classList.toggle('cool', cool);
   setText(el.querySelector('.an'), diving ? 'JET DIVE' : air ? 'AIR DODGE' : 'DIVE');

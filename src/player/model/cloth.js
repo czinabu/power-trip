@@ -27,8 +27,9 @@ const _m = new THREE.Matrix4(), _inv = new THREE.Matrix4(), _a = new THREE.Vecto
    (u -1..1 across, v 0..1 down), thick (slab thickness), capsules [[jointA, jointB, radius]] in model units,
    pack: { joint, x, y, front, back } a box worn over the cloth (the jetpack), in its joint's frame: half as wide as it is,
    its underside, its near face and its far one. The cloth hangs between it and the body, and swings free below it
-   root (vis: the mesh lives under it so it hides with the hero) */
-export function makeCloth({ anchor, W, Hn, rest, thick, capsules, root, material, outlineMaterial, slack = 0.5, loose = 0, pull = 0.004, pack = null }){
+   root (vis: the mesh lives under it so it hides with the hero), passes (constraint passes a step: a wide, short cloth on a
+   tight leash holds together with fewer) */
+export function makeCloth({ anchor, W, Hn, rest, thick, capsules, root, material, outlineMaterial, slack = 0.5, loose = 0, pull = 0.004, pack = null, paint = null, passes = ITER }){
   const n = W * Hn;
   const local = [];
   for (let r = 0; r < Hn; r++) for (let c = 0; c < W; c++)
@@ -66,6 +67,11 @@ export function makeCloth({ anchor, W, Hn, rest, thick, capsules, root, material
     idx.push(a, b, d, b, e, d);                       // front faces +normal
     idx.push(n + a, n + d, n + b, n + b, n + d, n + e);   // back faces −normal
   }
+  if (paint){   // light and shadow painted on for its folds, as Blender's pieces carry (body.js): paint(u, v), the inside darker
+    const col = new Float32Array(n * 2 * 3);
+    for (let r = 0; r < Hn; r++) for (let c = 0; c < W; c++){ const i = r * W + c, s = paint(c / (W - 1) * 2 - 1, r / (Hn - 1)); col.fill(s, i * 3, i * 3 + 3); col.fill(s * 0.6, (n + i) * 3, (n + i) * 3 + 3); }
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  }
   const ring = [];   // the boundary, walked once round the grid
   for (let c = 0; c < W; c++) ring.push(c);
   for (let r = 1; r < Hn; r++) ring.push(r * W + W - 1);
@@ -82,7 +88,7 @@ export function makeCloth({ anchor, W, Hn, rest, thick, capsules, root, material
   root.add(mesh);
   if (outlineMaterial){ const hull = new THREE.Mesh(geo, outlineMaterial); hull.frustumCulled = false; mesh.add(hull); }
 
-  const C = { mesh, anchor, root, W, Hn, n, local, pos, prev, links, lk, ll, lw, tether, reach, pull, thick, capsules, pack, h: H, live: false, wound: null, scale: 1,
+  const C = { mesh, anchor, root, W, Hn, n, local, pos, prev, links, lk, ll, lw, tether, reach, pull, passes, thick, capsules, pack, h: H, live: false, wound: null, scale: 1,
               pin: new Float32Array(n * 3), pin0: new Float32Array(n * 3), pin1: new Float32Array(n * 3),
               segs: new Float32Array(capsules.length * 7), segs0: new Float32Array(capsules.length * 7), segs1: new Float32Array(capsules.length * 7) };
   resetCloth(C);
@@ -188,42 +194,50 @@ function step(C, segs, floor, iters = ITER, h = H, air = true){
   for (let i = W; i < C.n; i++) if (P[i*3+1] < floor) P[i*3+1] = floor;
 }
 
-// the slab: each particle's normal from its neighbours, front and back layers half a thickness either side
-const _n = new THREE.Vector3(), _du = new THREE.Vector3(), _dv = new THREE.Vector3();
+/* the slab: each particle's normal from its neighbours, front and back layers half a thickness either side. The mesh's own
+   normals come from the same sums (out of the slab's face, and leaning outward round its edge, so the ink hull wraps the
+   edge too). Plain numbers throughout: this runs for every cloth every frame */
 function writeMesh(C){
-  const P = C.pos, W = C.W, Hn = C.Hn, n = C.n, V = C.mesh.geometry.attributes.position.array;
+  const P = C.pos, W = C.W, Hn = C.Hn, n = C.n, g = C.mesh.geometry, V = g.attributes.position.array;
+  if (!g.attributes.normal) g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(n * 6), 3).setUsage(THREE.DynamicDrawUsage));
+  const O = g.attributes.normal.array;
   C.root.updateWorldMatrix(true, false);
-  _inv.copy(C.root.matrixWorld).invert();
-  const at = (c, r) => { c = Math.max(0, Math.min(W - 1, c)); r = Math.max(0, Math.min(Hn - 1, r)); const i = (r * W + c) * 3; return _p.set(P[i], P[i+1], P[i+2]); };
-  const half = C.thick * 0.5 * C.scale;
+  const e = _inv.copy(C.root.matrixWorld).invert().elements;
+  const e0 = e[0], e1 = e[1], e2 = e[2], e4 = e[4], e5 = e[5], e6 = e[6], e8 = e[8], e9 = e[9], e10 = e[10], e12 = e[12], e13 = e[13], e14 = e[14];
+  const half = C.thick * 0.5 * C.scale, n3 = n * 3;
   for (let r = 0; r < Hn; r++) for (let c = 0; c < W; c++){
-    _du.copy(at(c + 1, r)).sub(at(c - 1, r));
-    _dv.copy(at(c, r + 1)).sub(at(c, r - 1));
-    _n.crossVectors(_du, _dv).normalize();
-    const i = r * W + c;
-    _a.set(P[i*3], P[i*3+1], P[i*3+2]);
-    _b.copy(_a).addScaledVector(_n, half).applyMatrix4(_inv);
-    V[i*3] = _b.x; V[i*3+1] = _b.y; V[i*3+2] = _b.z;
-    _b.copy(_a).addScaledVector(_n, -half).applyMatrix4(_inv);
-    V[(n+i)*3] = _b.x; V[(n+i)*3+1] = _b.y; V[(n+i)*3+2] = _b.z;
+    const i = (r * W + c) * 3, l = c > 0 ? i - 3 : i, q = c < W - 1 ? i + 3 : i, u = r > 0 ? i - W * 3 : i, d = r < Hn - 1 ? i + W * 3 : i;
+    const ax = P[q] - P[l], ay = P[q+1] - P[l+1], az = P[q+2] - P[l+2], bx = P[d] - P[u], by = P[d+1] - P[u+1], bz = P[d+2] - P[u+2];
+    let nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx;
+    let k = 1 / (Math.sqrt(nx*nx + ny*ny + nz*nz) || 1); nx *= k; ny *= k; nz *= k;
+    const x = P[i], y = P[i+1], z = P[i+2];
+    let fx = x + nx * half, fy = y + ny * half, fz = z + nz * half;
+    V[i] = e0 * fx + e4 * fy + e8 * fz + e12; V[i+1] = e1 * fx + e5 * fy + e9 * fz + e13; V[i+2] = e2 * fx + e6 * fy + e10 * fz + e14;
+    fx = x - nx * half; fy = y - ny * half; fz = z - nz * half;
+    V[n3+i] = e0 * fx + e4 * fy + e8 * fz + e12; V[n3+i+1] = e1 * fx + e5 * fy + e9 * fz + e13; V[n3+i+2] = e2 * fx + e6 * fy + e10 * fz + e14;
+    // outward from the cloth's edge
+    let ox = 0, oy = 0, oz = 0; const ci = c === 0 ? -1 : c === W - 1 ? 1 : 0, ri = r === 0 ? -1 : r === Hn - 1 ? 1 : 0;
+    if (ci){ k = 0.8 * ci / (Math.sqrt(ax*ax + ay*ay + az*az) || 1); ox += ax * k; oy += ay * k; oz += az * k; }
+    if (ri){ k = 0.8 * ri / (Math.sqrt(bx*bx + by*by + bz*bz) || 1); ox += bx * k; oy += by * k; oz += bz * k; }
+    for (let s = 1, o = i; s >= -1; s -= 2, o += n3){
+      const mx = ox + nx * s, my = oy + ny * s, mz = oz + nz * s;
+      const lx = e0 * mx + e4 * my + e8 * mz, ly = e1 * mx + e5 * my + e9 * mz, lz = e2 * mx + e6 * my + e10 * mz;
+      k = 1 / (Math.sqrt(lx*lx + ly*ly + lz*lz) || 1); O[o] = lx * k; O[o+1] = ly * k; O[o+2] = lz * k;
+    }
   }
-  const g = C.mesh.geometry;
-  g.attributes.position.needsUpdate = true;
+  g.attributes.position.needsUpdate = g.attributes.normal.needsUpdate = true;
   const sign = Math.sign(C.root.matrixWorld.determinant());
   if (C.wound !== sign){
     // the faces were wound for the world; the model is mirrored (after it's dressed), so whenever the mirroring
-    // changes, check which way they face in its frame
-    g.computeVertexNormals();
-    const nr = g.attributes.normal, mid = Math.floor(Hn / 2) * W + Math.floor(W / 2);
-    _a.set(V[mid*3] - V[(n+mid)*3], V[mid*3+1] - V[(n+mid)*3+1], V[mid*3+2] - V[(n+mid)*3+2]);   // back → front
-    if (_a.dot(_b.fromBufferAttribute(nr, mid)) < 0){
-      const ix = g.index.array;
+    // changes, check which way they face in its frame: the middle square's front face against the normal there
+    const ix = g.index.array, m = ((Hn - 1 >> 1) * (W - 1) + (W - 1 >> 1)) * 12, A = ix[m] * 3, B = ix[m+1] * 3, D = ix[m+2] * 3;
+    _a.set(V[B] - V[A], V[B+1] - V[A+1], V[B+2] - V[A+2]); _b.set(V[D] - V[A], V[D+1] - V[A+1], V[D+2] - V[A+2]);
+    if (_a.cross(_b).dot(_b.set(O[A], O[A+1], O[A+2])) < 0){
       for (let k = 0; k < ix.length; k += 3){ const t = ix[k+1]; ix[k+1] = ix[k+2]; ix[k+2] = t; }
       g.index.needsUpdate = true;
     }
     C.wound = sign;
   }
-  g.computeVertexNormals();
 }
 
 // shown = the mesh and the joint it hangs from are both visible (the Jedi's robe hides with the skirt)
@@ -286,7 +300,7 @@ export function stepCloth(target, dt, floor = -Infinity, view = null, lean = fal
       const f = j / n, g = 1 - f;
       for (let i = 0; i < C.pin.length; i++) C.pin[i] = C.pin0[i] * g + C.pin1[i] * f;
       for (let i = 0; i < C.segs.length; i++) C.segs[i] = C.segs0[i] * g + C.segs1[i] * f;
-      step(C, C.segs, floor, iters, h);
+      step(C, C.segs, floor, Math.min(iters, C.passes), h);
     }
     writeMesh(C);
   }

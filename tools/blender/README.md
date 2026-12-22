@@ -46,7 +46,8 @@ in motion with `node tools/shots/skin.mjs <out-dir> <hero>` after a build (`PROB
 `mando.py` models the whole Mandalorian outfit piece by piece on the hero body and writes `src/player/model/hero-mando.glb`
 (about 6 seconds): `python3 tools/blender/mando.py`. `kitlib.py` is the kit it is built from (pressed plates drawn as an
 outline and laid on the body, lofts, limb frames, baked contact shadow, export), ready for the other heroes. A new hero's
-file is listed in `OUTFITS` (`model/body.js`); its pieces replace that hero's in `hero-body.glb`.
+file is listed in `OUTFITS` (`model/body.js`). `hero-body.glb` holds the body alone: every playable hero has a file of his own
+(the pieces `outfits.py` once cut for them are gone from it).
 
 - **Names:** `hero__material__piece__slot-variant+variant`. No tag: always worn. `slot-variant&slot-variant`: needs both (a
   signet is shaped to the shoulder it sits on). A piece named `body` is the hero's whole suit and stands in for the shared one.
@@ -56,7 +57,25 @@ file is listed in `OUTFITS` (`model/body.js`); its pieces replace that hero's in
   hands hang against the thighs).
 - **A new option:** add the piece under a new variant, name the variant in `MANDO_PARTS` (`model/mando.js`), and add the row in
   `data/customize.js` (a new slot also needs its default in `model/appearance.js`).
+- **A fifth part of the name**, `slot-variant` or `!slot-variant`, asks for or bars a choice in another slot
+  (`jedi__clonewar__bellR__torso-armour__!robe-outer`: the shoulder bells come off under the outer robe).
+- **Weights gone wrong** show as cloth stretched between two joints when he moves. `python3 tools/blender/stretch.py
+  src/player/model/hero-<name>.glb` bends the arms, knees and head and lists the pieces that tear.
+- **Calm faces:** `piece(..., normals=[...])` ships a piece's own normals (as `_NRM`), which the game then keeps.
 - **Looking at it:** `node tools/shots/hero-sheet.mjs <out-dir> mando [looks.json] [views]` shoots any looks from any side.
+
+### The Jedi (`jedi.py`)
+
+`python3 tools/blender/jedi.py` writes `hero-jedi.glb` (about 20 seconds). `jedi.py` holds the body, the tunic (grown from the
+body's own surface with `grown()`, then folded), the obi, belt, bracers and boots, and runs the rest in turn:
+
+- `jedi_head.py`: the sculpted face, eyes, lids, brows and jaw. The game moves the last three (`model/jedi.js` `faceJoints`,
+  `model/life.js`), so a new piece that sits on them needs their weights.
+- `jedi_hair.py`: every hairstyle and beard. Under a raised hood the long ones swap to `swept` (`model/index.js`).
+- `jedi_extras.py`: scars, tattoos and horns (`film()`: a mark drawn as a function over the face), wraps, sash, armour.
+- `jedi_robe.py`: the outer robe and hood, last, because it is pushed clear of everything under it.
+
+The skirts and tabard tails are cloth made in code (`model/jedi.js`, `model/cloth.js`).
 
 ## The trooper's armour
 

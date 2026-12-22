@@ -145,7 +145,7 @@ wider than `BIG_ARENA` (100, `world/arena.js`) counts as one, and `shared.arenaB
 
 ## The painted look
 
-A richer look inside the same ink style, so far on all of the Mandalorian's story maps and the Jedi's, and much of the trooper's (`jungle`, `kamino`, `garrison`, `frigate`, `chipworks`; `dojo`, `plains` as Exegol, `approach`, `sith`, `pens`, `hangar`, `grassland`, `prison`, `foundry` as Mustafar, `temple`, `archive`, `jedhaNight`, `refuge`, `icefront`, `pursuit`, `meltworks`, `ironroad`, `graveyard`, `outpost`, `covert`, `barge`,
+A richer look inside the same ink style, so far on every story map of the Mandalorian's, the Jedi's and the trooper's (`warcamp`, `canyon`, `relay`, `shipyard`, `jungle`, `kamino`, `garrison`, `frigate`, `chipworks`; `dojo`, `plains` as Exegol, `approach`, `sith`, `pens`, `hangar`, `grassland`, `prison`, `foundry` as Mustafar, `temple`, `archive`, `jedhaNight`, `refuge`, `icefront`, `pursuit`, `meltworks`, `ironroad`, `graveyard`, `outpost`, `covert`, `barge`,
 `holdfast`, `citadel`). Nothing changes for a world that doesn't ask for it. A world opts in with these keys in `data/worlds.js`:
 
 - `surf`: which palette colours are plaster, rock, wood and so on. They get a painted texture projected in world

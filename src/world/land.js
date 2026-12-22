@@ -4,9 +4,11 @@
      buttes  wind-cut tablelands: az (angles) or count, r (half-widths out), h, w (radius, m), slim, colors
      arch    one natural rock arch: az, r, span, h, thick, color
      souk    a desert town packed round the edge: soft-cornered houses, domes, wind towers, arched doors: gap, colors, domes…
-     palms   clumps of palms just past the edge: az, r, h, bark, leaf */
+     palms   clumps of palms just past the edge: az, r, h, bark, leaf
+     hulk    a wedge of a warship run aground, broadside on, sunk in the sand: az, r, len, color, color2, dark, sand, flip */
 
 import * as THREE from 'three';
+import { ConvexGeometry } from 'three/addons/geometries/ConvexGeometry.js';
 import { roundBlock, archPanel, butte, rockArch, palm } from './shapes.js';
 
 const PI = Math.PI, one = (R, v) => Array.isArray(v) ? v[0] + R() * (v[1] - v[0]) : v;
@@ -64,5 +66,21 @@ export const LAND = {
         K.put(grp, p.trunk, K.mat(o.bark), px, 0, pz); K.put(grp, p.crown, K.mat(o.leaf), px, 0, pz);
       }
     }
+  },
+  hulk(grp, o, half, R, K){
+    const [x, z] = K.P(o.az, half * o.r), L = o.len, W = L * 0.24, H = L * 0.085, g = new THREE.Group(), h = new THREE.Group(), n0 = grp.children.length;
+    g.position.set(x, 0, z); g.rotation.y = Math.atan2(-x, -z) + (o.flip ? PI : 0); grp.add(g); g.add(h);
+    h.position.y = L * 0.045; h.rotation.set(o.flip ? -0.2 : 0.2, 0, o.pitch ?? -0.1);            // the bow dug in, the near side down
+    const m = K.mat(o.color), m2 = K.mat(o.color2), dk = K.mat(o.dark), V = (a, b, c) => new THREE.Vector3(a * L, b, c), solid = l => { const q = new ConvexGeometry(l); q.deleteAttribute('uv'); return q; };
+    // one wedge in plan, `a` its stern, `b` its bow, from y0 up to y1, drawn in toward the top
+    const wedge = (a, b, w, y0, y1, k = 0.8) => solid([V(b, y0, 0), V(a, y0, w), V(a, y0, -w), V(a + (b - a) * (1 - k) * 0.4, y1, w * k), V(a + (b - a) * (1 - k) * 0.4, y1, -w * k), V(a + (b - a) * k, y1, 0)]);
+    K.put(h, wedge(-0.5, 0.5, W, 0, H, 0.72), m, 0, 0, 0); K.put(h, wedge(-0.49, 0.48, W * 0.98, -H * 0.18, 0, 1.0), dk, 0, 0, 0); K.put(h, wedge(-0.5, 0.5, W, -H, -H * 0.18, 1.0), m2, 0, 0, 0);
+    K.put(h, wedge(-0.44, 0.1, W * 0.5, H, H * 1.5, 0.85), m2, 0, 0, 0); K.put(h, wedge(-0.42, -0.04, W * 0.36, H * 1.5, H * 1.95, 0.85), m, 0, 0, 0);
+    K.put(h, new THREE.BoxGeometry(L * 0.05, H * 1.1, W * 0.22), m2, -L * 0.36, H * 2.4, 0); K.put(h, new THREE.BoxGeometry(L * 0.055, H * 0.42, W * 0.62), m, -L * 0.355, H * 3.05, 0);
+    for (const s of [-1, 1]) K.put(h, new THREE.IcosahedronGeometry(H * 0.24, 1), m, -L * 0.36, H * 3.45, s * W * 0.2);
+    for (const s of [-0.55, 0, 0.55]) K.put(h, new THREE.CylinderGeometry(H * 0.62, H * 0.5, L * 0.05, 12, 1), dk, -L * 0.52, 0, s * W, 0, 0, PI / 2);
+    // the sand it ploughed up, along both sides
+    for (let i = 0; i < 7; i++) K.put(grp, new THREE.SphereGeometry(1, 12, 5, 0, PI * 2, 0, PI / 2), K.mat(o.sand), x + Math.cos(g.rotation.y) * (i / 6 - 0.45) * L * 1.05, -0.4, z - Math.sin(g.rotation.y) * (i / 6 - 0.45) * L * 1.05, 0, R() * 3, 0, [L * (0.13 + R() * 0.05), L * (0.035 + R() * 0.035), L * (0.12 + R() * 0.04)]);
+    K.keepOut(K.since(grp, n0));
   },
 };

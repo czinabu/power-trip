@@ -8,7 +8,7 @@
 // +z is the hero's side (north, where allies start); the enemy comes from -z.
 
 import * as THREE from 'three';
-import { solids } from '../../state.js';
+import { shared, solids } from '../../state.js';
 import { skin } from '../dress.js';
 
 /* a cover wall in a PLAN: [x, z, half-length, h, alongX (1) or alongZ (0)] → the box it stands as */
@@ -29,10 +29,13 @@ export function coverSpots(walls, side, step = 2.6){
 }
 
 export function fieldKit(K, R){
+  /* name what was just put up for the map's remodeller (world/remodel.js), if its builder keeps a list of that kind */
+  const mark = () => shared.arenaGroup.children.length;
+  const log = (kind, n0, o) => { const l = shared.anchors && shared.anchors[kind]; if (l) l.push({ ...o, parts: shared.arenaGroup.children.slice(n0) }); };
   /* a cover wall from a PLAN row: a solid box and a cap along the top, dressed as sandbags (o.bags), buttressed (o.buttress),
      a starship hull plate (o.plate) or broken (o.jag). mats: { body, cap } */
   const wall = (w, mats, o = {}) => {
-    const b = wallBox(w), ax = w[4];
+    const b = wallBox(w), ax = w[4], n0 = mark();
     const body = K.box(b.x, b.z, b.hx, b.hz, b.h, mats.body);
     const solid = solids[solids.length - 1];
     if (o.bags) skin(body, 'set-sandbags');   // (courses of bags under the top row: tools/blender/world)
@@ -67,6 +70,7 @@ export function fieldKit(K, R){
         solids.push({ x: px, z: pz, hx: ax ? l/2 : 0.4, hz: ax ? 0.4 : l/2, h: b.h + 0.2 + h/2, box: true });   // a chunk you stand on
       }
     }
+    log('field', n0, { kind: o.bags ? 'bags' : o.plate ? 'plate' : o.jag ? 'jag' : o.buttress ? 'buttress' : 'wall', ax, body });
     return body;
   };
   /* a boulder or rock outcrop: collides as a column, drawn as a lumpy faceted rock (two shards) */
@@ -81,11 +85,13 @@ export function fieldKit(K, R){
   };
   /* a tall rock SPIRE (the grasslands' needles): a wall-kick column, tapered, with a broken crown and a skirt of rubble */
   const spire = (x, z, r, h, mat, mat2) => {
+    const n0 = mark();
     K.column(x, z, r, h, mat, { taper: 0.45, seg: 7 });
     K.deco(new THREE.ConeGeometry(r*0.55, h*0.22, 6), mat2 || mat, x + r*0.1, h + h*0.08, z, 0.1, R()*3, 0.08);
     K.deco(new THREE.CylinderGeometry(r*1.25, r*1.45, 0.5, 7), mat2 || mat, x, 0.25, z, 0, R()*3, 0);
     solids.push({ x: x + r*0.1, z, r: r*0.3, h: h*1.12 });                 // the broken crown
     solids.push({ x, z, r: r*1.4, h: 0.5, climbable: true });             // the rubble skirt: a step up to the spire
+    log('needles', n0, { r, h });
   };
   /* a low DRIFT or dune you walk over: a climbable step under STEP_UP, drawn as a squashed mound */
   const drift = (x, z, hx, hz, mat) => {
@@ -166,7 +172,8 @@ export function fieldKit(K, R){
   const walkerHulk = (x, z, alongX, mats) => {
     const L = (dx, dz) => alongX ? [x + dx, z + dz] : [x + dz, z + dx];
     const hb = (dx, dz, hl, hw, h, mat, o) => { const [px, pz] = L(dx, dz); return K.box(px, pz, alongX ? hl : hw, alongX ? hw : hl, h, mat, o); };
-    const hull = hb(0, 0, 7.5, 3.0, 4.2, mats.hull);
+    const n0 = mark(), hull = hb(0, 0, 7.5, 3.0, 4.2, mats.hull);
+    log('hulks', n0, { alongX });
     hull.rotation[alongX ? 'x' : 'z'] = 0.05;   // rolled a touch onto its side
     hb(9.6, 0.8, 2.1, 1.5, 2.6, mats.dark);                     // the head, nose down in the ground
     { const [px, pz] = L(7.8, 0.6); K.deco(new THREE.CylinderGeometry(0.8, 0.8, 2.6, 8), mats.dark, px, 2.4, pz, alongX ? 0 : Math.PI/2, 0, alongX ? Math.PI/2 : 0);   // neck
@@ -182,7 +189,7 @@ export function fieldKit(K, R){
     for (let i = -2; i <= 2; i++){ const [px, pz] = L(i * 2.8, 3.05); K.deco(new THREE.BoxGeometry(alongX ? 2.4 : 0.2, 2.6, alongX ? 0.2 : 2.4), mats.plate || mats.dark, px, 2.3, pz); }
     { const [px, pz] = L(11.2, 0.8); K.deco(new THREE.BoxGeometry(alongX ? 1.2 : 0.4, 0.4, alongX ? 0.4 : 1.2), mats.dark, px, 0.9, pz); }
   };
-  return { wall, rock, spire, drift, crater, crates, walkerHulk, bank, ridge, rise, glacier };
+  return { wall, rock, spire, drift, crater, crates, walkerHulk, bank, ridge, rise, glacier, mark, log };
 }
 
 /* a WINDING TRENCH LINE as PLAN rows: a path of corners, each leg running along x or along z (collision is

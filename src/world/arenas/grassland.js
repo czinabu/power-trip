@@ -100,6 +100,7 @@ export function buildGrasslandArena(L){
   const lamp   = new THREE.MeshBasicMaterial({ color: pal.lamp ?? 0xffc070 });
   const red    = new THREE.MeshBasicMaterial({ color: 0xff3a2a });
   const K = arenaKit(), R = seeded(71), F = fieldKit(K, R);
+  const named = shared.anchors = { field: [], needles: [], hulks: [], bunker: null };   // the pieces redrawn once the layout stands (ironroad-look.js)
 
   // ---- the LANDING FIELD — the allied pad (walkable) with a gunship on it, supply crates, flak guns, the sandbag line ----
   K.box(0, 58, 10, 7, 0.24, metal, { climbable: true });
@@ -129,10 +130,12 @@ export function buildGrasslandArena(L){
     const a = (i / 9) * Math.PI * 2 + 0.3 + (R() - 0.5) * 0.4, r = 12 + R() * 14, h = 30 + R() * 34;
     const d = Math.max(135 + R() * 40, outside(a, r * 1.9, 4)), x = Math.cos(a) * d, z = Math.sin(a) * d;
     if (Math.abs(Math.cos(a)) > 0.93) continue;   // (the flank gaps, as for the hills)
+    const n0 = F.mark();
     // two stacked, twisted tiers and a broken cap: a butte worn by the wind, not a drum
     K.deco(new THREE.CylinderGeometry(r * 0.7, r, h * 0.62, 7), stoneD, x, h * 0.31 - 0.5, z, 0, R() * 3, 0);
     K.deco(new THREE.CylinderGeometry(r * 0.5, r * 0.66, h * 0.4, 6), i % 2 ? stone : stoneD, x + r * 0.08, h * 0.8 - 0.5, z - r * 0.06, 0, R() * 3, 0);
     K.deco(new THREE.DodecahedronGeometry(1, 0), stone, x + r * 0.1, h - 0.5, z, R(), R() * 3, R()).scale.set(r * 0.5, h * 0.06, r * 0.45);
+    F.log('needles', n0, { r, h, mesa: true });
     K.deco(new THREE.CylinderGeometry(r * 1.5, r * 1.9, h * 0.22, 9), turf, x, h * 0.11 - 0.5, z, 0, R() * 3, 0);        // a grassy talus
   }
   for (const [x, z, r, h] of PLAN.rocks) F.rock(x, z, r, h, stoneD, stone);
@@ -165,7 +168,7 @@ export function buildGrasslandArena(L){
   for (const w of PLAN.outpost) F.wall(w, { body: imp, cap: stripe }, { buttress: true });
   for (const w of PLAN.barricades) F.wall(w, { body: metal, cap: stripe });
   // the command bunker: climbs crate (1.1) → step (2.2) → roof (3.4)
-  K.box(0, -57, 6, 4, 3.4, imp);
+  named.bunker = K.box(0, -57, 6, 4, 3.4, imp);
   K.deco(new THREE.BoxGeometry(12.2, 0.2, 8.2), stripe, 0, 3.45, -57);
   K.deco(new THREE.PlaneGeometry(3, 1.2), lamp, 0, 2.1, -52.98);
   K.box(7.2, -54.6, 1.2, 1.2, 2.2, metal); K.box(9.2, -53.6, 0.8, 0.8, 1.1, crate);
@@ -250,6 +253,7 @@ function tieWreck(K, x, z, c){
 /* a GIANT spire: a huge needle that narrows in weathered steps (each a little off the last, so it never reads as a
    built tower), slabs of rock jutting from its flanks high overhead, a broken crown and fallen boulders at its foot */
 function giant(K, F, R, x, z, r, h, mat, mat2){
+  const n0 = F.mark();
   K.column(x, z, r, h * 0.36, mat, { taper: 0.86, seg: 7 });                   // the foot: the collision column
   pillarsTop(x, z, r, h);
   let y = h * 0.36, rad = r * 0.86;
@@ -265,6 +269,7 @@ function giant(K, F, R, x, z, r, h, mat, mat2){
     c.scale.set(rr * 0.7, h * 0.06, rr * 0.55);
   }
   K.deco(new THREE.ConeGeometry(r*0.34, h*0.1, 6), mat2, x + r*0.05, h + h*0.04, z, 0.1, R()*3, -0.07);
+  F.log('needles', n0, { r, h });
   for (let i = 0; i < 4; i++){
     const a = R() * Math.PI * 2, d = r * (1.35 + R()*0.35);
     const rr = 0.9 + R()*0.9, rh = 1.1 + R()*1.2, px = x + Math.cos(a)*d, pz = z + Math.sin(a)*d;

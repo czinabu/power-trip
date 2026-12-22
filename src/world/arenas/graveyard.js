@@ -3,7 +3,7 @@
 
 import * as THREE from 'three';
 import { V3 } from '../../utils.js';
-import { solids } from '../../state.js';
+import { shared, solids } from '../../state.js';
 import { spawnBarrel, spawnVent } from '../hazards.js';
 import { arenaKit, seeded } from './kit.js';
 import { fieldKit, coverSpots } from './field.js';
@@ -60,18 +60,19 @@ export function buildGraveyardArena(L){
   const plasma = new THREE.MeshBasicMaterial({ color: pal.plasma ?? 0x6ad8ff });
   const red    = new THREE.MeshBasicMaterial({ color: 0xff3a2a });
   const K = arenaKit(), R = seeded(97), F = fieldKit(K, R);
+  const at = shared.anchors = { field: [], tents: [], ship: null, shipTop: null, bell: null };   // the pieces redrawn once the layout stands (graveyard-look.js)
 
   // ---- the SCAVENGER CAMP — tents, the freighter, the scrap line ----
   for (const [x, z, hx, hz, h] of [[-22, 62, 3, 2.5, 2.4], [-8, 70, 2.5, 2, 2.2], [24, 64, 3, 2.5, 2.4], [40, 56, 2.2, 2, 2.0]]){
     K.box(x, z, hx, hz, h, rust);
-    K.deco(new THREE.ConeGeometry(Math.hypot(hx, hz)*1.08, 1.4, 4, 1, true), cloth, x, h + 0.62, z, 0, Math.PI/4, 0);
+    at.tents[at.tents.length] = K.deco(new THREE.ConeGeometry(Math.hypot(hx, hz)*1.08, 1.4, 4, 1, true), cloth, x, h + 0.62, z, 0, Math.PI/4, 0);
     for (const [f, up] of [[0.5, 0.62], [0.2, 1.05]]) solids.push({ x, z, r: Math.min(hx, hz) * f * 1.4, h: h + up });   // the tent's peak
     { const e = Math.hypot(hx, hz) * 0.76; K.slab(x, z, e, e, h - 0.15, h + 0.15, { soft: true }); }   // and its cloth skirt past the walls
     K.deco(new THREE.PlaneGeometry(1.2, 1.6), lamp, x, 0.85, z - hz - 0.02, 0, Math.PI, 0);
   }
   // the freighter: a saucer on the sand (collides as one wide drum), cockpit off the starboard side, a lit ramp
-  K.column(6, 60, 6, 2.6, hull, { wallKick: false, seg: 20, taper: 0.94 });
-  K.deco(new THREE.CylinderGeometry(4.6, 5.8, 0.8, 20), hullD, 6, 3.0, 60);
+  at.ship = K.column(6, 60, 6, 2.6, hull, { wallKick: false, seg: 20, taper: 0.94 });
+  at.shipTop = K.deco(new THREE.CylinderGeometry(4.6, 5.8, 0.8, 20), hullD, 6, 3.0, 60);
   solids.push({ x: 6, z: 60, r: 5.2, h: 3.4 });   // the upper hull ring on the drum
   K.deco(new THREE.CylinderGeometry(1.0, 1.0, 3.6, 10), hullD, 12.6, 1.4, 56.6, Math.PI/2, 0, 0.5);
   for (const t of [-0.75, 0, 0.75]) solids.push({ x: 12.6 - 0.48*1.8*t, z: 56.6 + 0.88*1.8*t, r: 1.1, h: 2.4 });   // the cockpit tube reaches the sand past the drum: it collides along its length
@@ -86,7 +87,7 @@ export function buildGraveyardArena(L){
   // the buried ENGINE BELL: a wide round rim (collides as a column), its dark throat, and two debris steps up the
   // north side (1.6, then 3.3, then the rim at 5)
   { const [x, z, r, h] = PLAN.engine;
-    K.column(x, z, r, h, hullD, { wallKick: false, seg: 18, taper: 0.86 });
+    at.bell = K.column(x, z, r, h, hullD, { wallKick: false, seg: 18, taper: 0.86 });
     K.deco(new THREE.TorusGeometry(r*0.9, 0.35, 6, 18), hull, x, h, z, Math.PI/2);
     K.deco(new THREE.CircleGeometry(r*0.8, 18), dark, x, h + 0.02, z, -Math.PI/2);
     for (let i = 0; i < 6; i++) K.deco(new THREE.BoxGeometry(0.6, h*0.8, 0.3), hull, x + Math.cos(i*1.05)*r*0.92, h*0.45, z + Math.sin(i*1.05)*r*0.92, 0, -i*1.05, 0);

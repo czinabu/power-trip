@@ -26,6 +26,7 @@ import { cancelSwing } from './combat.js';
 import { rushFlip, endFlip } from '../anim/agility.js';
 import { spawnPushWave, spawnGroundShock } from '../../fx/vfx.js';
 import { inkSprite, sparks, motes, dustRing, barrierMaterial, bindBarrier } from '../../fx/ink.js';
+import { gust } from '../../fx/wind.js';
 import { castFrom, castHands } from '../../fx/palms.js';
 import { hooks } from '../../net/run.js';
 import { tutEvent } from '../../game/tutor-bus.js';
@@ -100,6 +101,7 @@ export function forcePush(){
   S.push();
   G.shake = Math.max(G.shake, 0.3);
   castGesture('push', 0.28);                       // off-hand palm-thrust
+  gust(pp.clone().addScaledVector(aim.dir, 1.4).setY(pp.y + 1), 4, 14, 0.35);   // the air kicks back off the shove: his robes blow (fx/wind.js)
   spawnPushWave(pp.clone(), aim.dir.clone(), col, 0.6);  // a modest shove out of the palm (both palms, holstered)
   const cosLim = Math.cos(A.angle);
   let pushed = 0;
@@ -443,6 +445,7 @@ export function forceRepulse(){
   castGesture('push', 0.34);
   const pp = playerPos(), col = stance().blade;
   spawnPlayerRing(pp.clone(), radius, col);
+  gust(pp, radius, 24, 0.45);   // the burst throws the robes out all round (fx/wind.js)
   spawnGroundShock(pp.clone().setY(0.1), col, radius + 1, 0.4, 0.7);
   spawnGroundShock(pp.clone().setY(0.1), 0xffffff, radius + (up ? 6 : 3), up ? 0.7 : 0.5, 0.4);
   // the cast: a hot starburst in the thrown palm(s), a radial spray of streaks off them and dust thrown out along the floor

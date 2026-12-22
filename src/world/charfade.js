@@ -1,13 +1,15 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // CHARACTER SEE-THROUGH — a squadmate, a foe, a boss, a co-op partner or the story's voice on set standing between the lens and the hero (or
 // right up against the lens) turns see-through, whole and in its own shape, the way props do (world/camblock.js).
+// The Jedi does the same in reverse: squared up with one foe hidden behind their own back, the hero thins out (never the
+// blade) while that foe winds up and strikes, so the attack can be read, and is solid again after (CHAR_SEE.hero).
 // Props bake an id into their vertices; characters are live groups that share materials across a crowd, so a unit
 // that starts blocking gets its OWN clone of each material with a screen-door dither (no transparency sorting), and
 // gets its real materials back once it eases solid again. Anything the game changes on the real materials while the
 // clone shows (a hit flash, an elite tint, a windup glow) is copied across every frame, so nothing is lost or stale.
 
 import * as THREE from 'three';
-import { shared, G, enemies } from '../state.js';
+import { shared, G, enemies, player, isGunner, bossUp } from '../state.js';
 import { allies } from '../allies/squad.js';
 import { partnerPuppet } from '../net/partner.js';
 import { onSetGroups } from '../game/onset.js';
@@ -21,6 +23,10 @@ export const CHAR_SEE = {
   spare: 0.9,     // a body this close to the hero along the sight line (or past them) never fades: it is beside them, not in the way
   nearLens: 1.4,  // a body this close to the lens fades whatever the line
   easeIn: 9, easeOut: 5,
+  // THE HERO over their own duel: amt = the share of pixels dropped; a foe within `reach` m of the hero whose chest sits
+  // within `core` m of the line the hero's body blocks shows through in full, easing off by `edge`. over: how high up the hero the look at that chest passes: in full
+  // below the first height, not at all above the second (the foe shows over their head)
+  hero: { amt: 0.5, reach: 5, core: 0.3, edge: 0.6, over: [2.1, 2.7] },
 };
 
 const live = new Map();   // group → { see: uniform {value}, pairs: [[mesh, real, clone]], v }
@@ -43,12 +49,18 @@ function seeClone(src, uni){
   return m;
 }
 
-function swapIn(group){
+// every node of a unit, but nothing under the ones in `skip`
+function walk(o, skip, f){
+  if (skip && skip.includes(o)) return;
+  f(o);
+  for (const c of o.children) walk(c, skip, f);
+}
+function swapIn(group, skip){
   let cache = kept.get(group);
   if (!cache){ cache = { see: { value: 0 }, clones: new Map() }; kept.set(group, cache); }
   const see = cache.see, pairs = [];
   see.value = 0;
-  group.traverse(o => {
+  walk(group, skip, o => {
     if (!o.isMesh || !o.material || Array.isArray(o.material)) return;
     if (o.material.depthTest === false) return;   // overlays drawn over everything (health and guard bars) stay crisp
     const real = o.material;
@@ -107,22 +119,45 @@ function blocking(cam, hx, hy, hz, len, pos, r, hgt){
 }
 
 const seen = new Set();
-function want(group, target, dt){
+function want(group, target, dt, amt = CHAR_SEE.amt, skip){
   if (!group) return;
   seen.add(group);
   let rec = live.get(group);
-  if (!rec){ if (target === 0) return; rec = swapIn(group); }
+  if (!rec){ if (target === 0) return; rec = swapIn(group, skip); }
   const k = Math.min(1, dt * (target > rec.v ? CHAR_SEE.easeIn : CHAR_SEE.easeOut));
   rec.v += (target - rec.v) * k;
   if (target === 0 && rec.v < 0.02){ swapOut(group, rec); return; }
-  rec.see.value = rec.v * CHAR_SEE.amt;
+  rec.see.value = rec.v * amt;
   mirror(rec);
 }
 
-/* per frame, after the camera has settled: cam = the lens, (px, py, pz) the hero's feet. Off (a cutscene, a pause, the
+// what stays solid while the hero thins: the blades (in hand, thrown or on the belt)
+const heroSkip = () => [player.saberHand, player.offSaber && player.offSaber.node].filter(Boolean);
+// is the foe standing at q (its live position) winding up or striking?
+function attacking(q){
+  const b = bossUp(), f = b && b.group && b.group.position === q ? b : enemies.find(e => e.group && e.group.position === q);
+  return !!f && (f.state === 'windup' || f.state === 'strike');
+}
+/* how much the Jedi's own body hides the foe they are duelling (q: its feet), 0-1 */
+function heroHides(cam, px, py, pz, q){
+  const H = CHAR_SEE.hero;
+  if (!q || !attacking(q) || isGunner() || Math.hypot(q.x - px, q.z - pz) > H.reach) return 0;
+  const dx = q.x - cam.x, dz = q.z - cam.z, fl = dx * dx + dz * dz || 1e-4;
+  const t = ((px - cam.x) * dx + (pz - cam.z) * dz) / fl;
+  if (t <= 0 || t >= 1) return 0;   // the foe isn't beyond the hero
+  const off = Math.hypot(px - cam.x - dx * t, pz - cam.z - dz * t);
+  const ly = cam.y + ((q.y || 0) + 1.2 - cam.y) * t - py;   // how high up the hero the look at the foe's chest passes
+  if (ly < -0.2) return 0;
+  const c = v => Math.max(0, Math.min(1, v));
+  return c((H.edge - off) / (H.edge - H.core)) * c((H.over[1] - ly) / (H.over[1] - H.over[0]));
+}
+
+/* per frame, after the camera has settled: cam = the lens, (px, py, pz) the hero's feet, foe = the feet of the one
+   they are duelling (engine/camera.js duelFoe), if any. Off (a cutscene, a pause, the
    menus) everything eases back to solid */
-export function updateCharFade(cam, px, py, pz, dt, on = true){
+export function updateCharFade(cam, px, py, pz, dt, on = true, foe = null){
   seen.clear();
+  want(player.group, on ? heroHides(cam, px, py, pz, foe) : 0, dt, CHAR_SEE.hero.amt, heroSkip());
   const hx = px, hy = py + 1.1, hz = pz;
   const len = Math.hypot(hx - cam.x, hy - cam.y, hz - cam.z);
   const test = (g, r, h) => on && g && g.visible && g.parent ? blocking(cam, hx, hy, hz, len, g.position, r, h) : 0;
@@ -144,6 +179,24 @@ export function seeThroughSpecimen(group){
     o.material = seeClone(o.material, { value: 0.5 });
   });
   return group;
+}
+
+/* the same warm-up for the hero as they are dressed now: one hidden mesh per new surface they'd wear thinned out */
+const heroWarm = new Set();
+export function heroSeeSpecimens(){
+  const out = [];
+  if (isGunner() || !player.group) return out;
+  walk(player.group, heroSkip(), o => {
+    if (!o.isMesh || !o.material || Array.isArray(o.material) || o.material.depthTest === false) return;
+    const m = seeClone(o.material, { value: 0.5 });
+    const key = [m.type, m.customProgramCacheKey(), !!o.isSkinnedMesh, m.vertexColors, !!m.map, !!m.normalMap, m.side, m.transparent].join('|');
+    if (heroWarm.has(key)){ m.dispose(); return; }
+    heroWarm.add(key);
+    const s = o.isSkinnedMesh ? new THREE.SkinnedMesh(o.geometry, m) : new THREE.Mesh(o.geometry, m);
+    if (o.isSkinnedMesh) s.bind(o.skeleton, o.bindMatrix);
+    out.push(s);
+  });
+  return out;
 }
 
 export const charFadeState = () => [...live.values()].map(r => +r.v.toFixed(2));

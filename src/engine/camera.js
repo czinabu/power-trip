@@ -44,7 +44,7 @@ const wob = (t, s) => (Math.sin(t*23.1 + s) * 0.55 + Math.sin(t*37.7 + s*2.3) * 
    so the two sit either side of the crosshair instead of stacked one behind the other */
 let duelSide = 0, duelSign = 1;
 const _dh = camera.position.clone(), _df = camera.position.clone();
-function duelFoe(pp){
+export function duelFoe(pp){
   const lt = player.lockTarget;
   if (lt && !lt.dead && lt.group) return lt.group.position;
   const b = bossUp();
@@ -339,6 +339,11 @@ export function updateCamera(dt){
   // DUEL FRAMING — locked onto a foe, back off with the gap between you so both blades stay on screen
   const lt = player.lockTarget, lp = lt && lt.group && lt.group.position;
   if (lp) frame = Math.max(frame, clamp(Math.hypot(lp.x - pp.x, lp.z - pp.z) * C.duelPull, 0, C.duelMax)) + (player.focusOn ? C.focusBack : 0);
+  // A DUEL, blade to blade: the lens rises a little, so the foe shows over the hero's shoulders (world/charfade.js thins the hero too)
+  if (jedi && G.mode === 'play' && !G.cutscene){
+    const q = duelFoe(pp);
+    if (q) lift = Math.max(lift, C.ja.duelLift * clamp((C.ja.duelLiftFar - Math.hypot(q.x - pp.x, q.z - pp.z)) / 2, 0, 1));
+  }
   if (adsFly) lift *= 0.3;   // don't drift the reticle's eye-line while aiming
   camLift += (lift - camLift) * Math.min(1, dt*2);
   const wantDist = ((jedi ? C.ja.range : C.mandoDist) + pullback + frame) * distMul;

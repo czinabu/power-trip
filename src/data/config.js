@@ -145,6 +145,8 @@ export const CFG = {
       cameraDamp: 0.3,        // cg_thirdPersonCameraDamp: the same for the lens; JA stiffens it toward 1 as the view
                               // tips toward straight up/down ((pitch / 115°)²) and on fast turns (over 1° per ms)
       horz: 0,                // cg_thirdPersonHorzOffset 0, as in JA: square behind the hero; only moving (the lag) puts him off to a side
+      duelLift: 0.3,          // squared up with one foe blade to blade, the lens and its aim point rise this much...
+      duelLiftFar: 6,         // ...easing in over the last 2 m from here (metres)
       duel: 0,                // ON TOP OF JA: squared up with one foe (the lock-on target, the boss, a lone duellist close in;
                               // engine/camera.js duelFoe), the lens and its aim point slide this share of `duelSide` sideways
                               // together, so the foe's wind-up shows beside the hero instead of behind his back (0 = JA's square-on: Caleb wants the duel camera regular, centred like the rest)

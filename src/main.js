@@ -67,6 +67,7 @@ import { updatePlayer } from './player/update.js';
 import './world/arena.js';
 import './world/textures.js';
 import { updateAmbient } from './fx/ambient.js';
+import { stepWind, gust, setBreeze } from './fx/wind.js';
 import { updateScorch } from './fx/scorch.js';
 import { updateSevered, scarBody, severLimbs, applyCuts } from './enemies/scars.js';
 import './world/arenas/temple.js';
@@ -107,7 +108,7 @@ import './ui/customizer.js';
 import './data/difficulty.js';
 import './engine/input.js';
 import './engine/gamepad.js';
-import { updateCamera } from './engine/camera.js';
+import { updateCamera, duelFoe } from './engine/camera.js';
 import { KC, killCam } from './engine/killcam.js';
 import { updateCharFade, charFadeState, CHAR_SEE } from './world/charfade.js';
 import { updateCutscene } from './game/cutscene.js';
@@ -277,6 +278,7 @@ function tick(ts){
   const fxDt = G.cutscene && !G.paused && !G.skillSelect ? rawDt : dt;
   updateJudgeFX();
   updateAmbient(G.paused ? 0 : rawDt);
+  stepWind(fxDt);   // the breeze and the gusts that blow the cloth (fx/wind.js)
   updateScorch(dt);
   updateSevered(fxDt);
   updateParticles(fxDt);
@@ -286,7 +288,7 @@ function tick(ts){
   updateCamera(dt);
   updateBarks(G.paused || G.skillSelect ? 0 : rawDt, G.mode === 'play' && !G.cutscene && !G.paused && !G.skillSelect && !showcaseActive());   // mid-fight lines over the speakers' heads (fx/barks.js)
   // squadmates, foes, a boss or a partner standing between the lens and the hero turn see-through (world/charfade.js)
-  { const pp = player.group.position; updateCharFade(camera.position, pp.x, pp.y, pp.z, rawDt, G.mode === 'play' && !G.cutscene && !G.paused && !G.sbPlan && !G.sbMenu); }
+  { const pp = player.group.position; updateCharFade(camera.position, pp.x, pp.y, pp.z, rawDt, G.mode === 'play' && !G.cutscene && !G.paused && !G.sbPlan && !G.sbMenu, duelFoe(pp)); }
   MUSIC.updateState();   // adaptive score follows the fight (menu → combat → boss surge → victory/death)
   updateAudio(rawDt);    // saber hum, jetpack, flamethrower, ambience, muffle
   // the blades' streaks last of all, off every blade where it is now (posed, cut-scened, framed), so a streak never
@@ -335,6 +337,7 @@ import { SIM_WATCH } from './game/sim-watch.js';
 Object.assign(window.GAME, { simWatch: SIM_WATCH });
 Object.assign(window.GAME, { invite: { last: lastInvite, open: (link) => coopArrive(parseInvite(link)) } });   // co-op invite links (net/invite.js), for tests   // the combat sims' listeners (tools/duel-sim, trooper-sim, mando-sim)
 Object.assign(window.GAME, { APPRENTICE });   // the Padawan, the foundling, the trooper's second (allies/apprentice.js), for tests
+Object.assign(window.GAME, { wind: { gust, setBreeze } });   // the air the cloth moves in, for tools/shots/cloth.mjs
 Object.assign(window.GAME, { bladeLook: BLADE_U });   // the lightsaber glow's live tuning (fx/blade-glow.js), for tests
 Object.assign(window.GAME.duel, { info: duelInfo, practice: startPractice, challenge: duelChallenge, answer: duelAnswer, rematch: duelRematch, leave: leaveDuel, balcony: toBalcony, honours: duelHonours, open: openChallenge, testBlow: pvpTestBlow, guardAgo: pvpGuardAgo, incoming: pvpIncoming, pvp: pvpInfo });   // duel mode (game/duel-mode.js), for tests
 Object.assign(window.GAME, { walker: { state: walkerState, skipStep: walkerSkipStep }, chase: { state: chaseState } });   // the walker takedown (game/walker.js) and the zone chase (game/zone-chase.js), for tests

@@ -117,7 +117,8 @@ export const MOBILITY = {
    but the get-up is his weight showing: that's the window to punish. Tap SHIFT again early in the dive for the full
    ROCKET BOOST (data/mando.js MANDO.boostDash, it spends jet fuel).
    IN THE AIR a SHIFT tap is an AIR DODGE: a straight, hard thruster kick the way you press (no flips: the pack does
-   the work) with i-frames that also stops the fall for a beat. It spends one of a few JET CHARGES (refilling over time) plus a little fuel. Keep SHIFT held and it
+   the work) with i-frames that also stops the fall for a beat. It spends one of a few JET CHARGES (refilling over time) plus a little fuel; the jet
+   dive and the rocket boost spend from the same few, so escapes can't be strung together for ever. Keep SHIFT held and it
    becomes the directional boost (data/mando.js boostThrust). In the air he steers hard, brakes hard against his
    momentum, and the hover (RMB in the air) strafes quickly.
    ALT / C is the TACTICAL SLIDE out of any run (bracing too): feet first like a runner sliding into base, leaning back
@@ -153,11 +154,41 @@ export const MANDO_MOBILITY = {
     lift: 2.5,       // the fall is stopped: vertical speed is at least this after the kick
     fuel: 6,         // jet fuel per dodge, on top of a charge
     charges: 3,      // jet charges held
-    recharge: 1.6,   // seconds to refill one charge in a fight (×0.25 out of one)
+    recharge: 2.4,   // seconds to refill one charge in a fight (×0.25 out of one)
     gap: 0.22,       // seconds between two air dodges
   },
+  // SWOOP: a boost dive pulled level turns the fall into forward speed (mando/momentum.js)
+  swoop: {
+    diveLook: 0.28,  // the aim at least this far down (rad) while boosting builds a dive...
+    pullLook: 0.12,  // ...and brought up past this pulls out of it (so does SPACE)...
+    pullBy: 0.4,     // ...or up by this much from the dive's steepest, however steep that was
+    minFall: 12,     // m/s of fall a dive needs before there's anything to swoop with
+    pull: 11,        // how fast the fall is caught (1/s)
+    keep: 0.65,      // share of the fall that comes out as speed
+    lift: 1.5,       // m/s up he levels out at
+    time: 0.5,       // seconds the pull-out can last
+    top: 38,         // m/s, over the flight's own 24 (data/mando.js airSpeedMax)...
+    ebb: 9,          // ...and the extra bleeds off at this many m/s each second
+  },
+  // FLARE: SPACE this close to touchdown fires the jets for a clean landing (generous on purpose: a hair late counts too)
+  flare: {
+    window: 0.3,     // seconds before touchdown
+    late: 0.1,       // seconds after it
+    minFall: 11,     // m/s: a plain hop comes down slower and needs no catching
+    fullFall: 26,    // m/s that pays the most fuel back
+    fuel: [8, 24],   // fuel back at once, least to most
+    hold: 0.45,      // SPACE held on past this climbs again
+    run: 0.7, runBleed: 9,   // for this many seconds his feet carry the speed on, losing only this much (m/s²)
+  },
+  // a hard landing nobody flared (with the pack on: before it's forged the shared gunner landing applies)
+  land: { heavyFrom: 13, span: 15, keep: [0.6, 0.25], stagger: [0.12, 0.4] },
+  // FEET: beskar is heavy. A slower start than the trooper's, and a harder plant (data/movement.js gunnerAccel/Brake)
+  // (bleed: m/s² he comes down to a run at when he lands faster than his legs can go)
+  foot: { accel: 46, brake: 125, bleed: 34 },
   air: {
+    boostAfter: 0.14,   // SHIFT held this long lights the boost: a tap is only the dodge
     accel: 1.5,      // × the WASD flight thrust (data/mando.js airAccel)
+    glide: 9,        // m/s the keys alone can reach with the jets out: more takes the pack, a slide or a dive
     counter: 2.4,    // pressing against your momentum brakes this much harder still
     hoverSpeed: 9,   // top strafe speed while hovering (RMB in the air; was 6)
     hoverAccel: 2.6, // × the flight thrust while hovering
@@ -173,6 +204,10 @@ export const MANDO_MOBILITY = {
     steer: 1.6,      // rad/s the keys can bend the slide
     cd: 0.5,         // gap after a slide ends
     hop: 1.15,       // a jump out of the slide keeps its speed × this into the air
+    again: 2.2,      // another slide-jump within this many seconds is the pack's work:
+    fuel: 18, fuelMore: 10, fuelMax: 48,   // it burns this much, more for each one in a row, up to this...
+    jetHop: 5,       // ...for this much more speed (m/s)
+    dryHop: 0.85,    // with too little in the tank (or no pack yet) neither the slide nor the jump adds any: it keeps this share
     lean: 0.6,       // how far back he lies into it (rad): feet first along the skid
     roll: 0.12,      // a touch of roll onto the hip (rad)
     pop: 0.42,       // how far forward the chest comes over the planted foot as he pops back up (rad)

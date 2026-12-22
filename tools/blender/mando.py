@@ -13,7 +13,7 @@ import os, sys, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kitlib import *
 
-ARMS = 'arms-pauldrons+heavy+bare'; T = 'torso-cuirass'; LG = 'legs-armored'; HELM = 'helmet-tvisor+clean+crest'
+HELMS = 'helmet-tvisor+clean+crest'; ARMS = 'arms-pauldrons+heavy+bare'; T = 'torso-cuirass'; LG = 'legs-armored'; HELM = HELMS + '+owl'
 fold = lambda x: abs(math.sin(x))          # a run of folds: round backs, sharp valleys
 def interp(t, x):
     for (a, p), (b, q) in zip(t, t[1:]):
@@ -25,11 +25,23 @@ def wob(p, s, k=1.0): return noise.noise(Vector(p) * s) * k
 # Drawn as rows (bottom to top) and columns (round from the middle of the face to the back) that bend to follow the
 # visor's own edges, so the T is cut clean with no stepping. th: 0 the front, pi the back.
 H = JOINT['head']; Y0, YT = 1.972, 2.432
-YB = lambda th: 2.166 + 0.016 * smooth(0.25, 1.1, th)          # the bar's lower edge: lifts toward the ears
-YA = lambda th: 2.226 + 0.004 * math.cos(th)                    # its upper edge, under the brow
-STEM = lambda y: lerp(0.105, 0.2, smooth(1.97, 2.17, y))        # the stem's half-width (radians): opens upward
-BAR = 0.98                                                      # how far round the bar runs
-CHEEK = lambda y: lerp(0.60, BAR, smooth(1.965, 2.165, y))      # below it, the hard line the cheek is pressed in to
+def visor_of(kind):
+    """the visor's edges for a kind of helmet. YB, YA: the bar's lower and upper edge; STEM: the stem's half-width
+       (radians); CHEEK: below the bar, the hard line the cheek is pressed in to"""
+    global YB, YA, STEM, CHEEK, BAR
+    if kind == 'owl':      # the Nite Owls': the brow drawn down to the middle, the bar swept round the cheekbones
+        BAR = 1.06
+        YB = lambda th: 2.150 - 0.022 * bump(th, 0.52, 0.26) + 0.044 * smooth(0.55, 1.1, th)
+        YA = lambda th: 2.200 + 0.034 * smooth(0.02, 0.95, th)
+        STEM = lambda y: lerp(0.21, 0.13, smooth(1.97, 2.15, y))
+        CHEEK = lambda y: lerp(0.52, BAR, smooth(1.965, 2.15, y) ** 1.3)
+    else:                  # the old T: a level bar that lifts toward the ears, a stem that opens upward
+        BAR = 0.98
+        YB = lambda th: 2.166 + 0.016 * smooth(0.25, 1.1, th)
+        YA = lambda th: 2.226 + 0.004 * math.cos(th)
+        STEM = lambda y: lerp(0.105, 0.2, smooth(1.97, 2.17, y))
+        CHEEK = lambda y: lerp(0.60, BAR, smooth(1.965, 2.165, y))
+visor_of('t')
 def bottom(th): return Y0 + 0.018 * smooth(0.5, 1.3, th) - 0.012 * smooth(2.0, 2.9, th) + 0.01 * (1 - smooth(0.0, 0.3, th))
 def helmet_r(th, y):
     """the bucket's own surface: how far out it stands at angle th, height y"""
@@ -40,7 +52,7 @@ def helmet_r(th, y):
     r *= lerp(0.925, 1.0, smooth(1.97, 2.2, y)) if c > 0 else lerp(0.985, 1.0, smooth(1.97, 2.1, y)) + 0.05 * (1 - smooth(1.965, 2.03, y))
     if y > 2.245: r *= max(0.0, 1 - ((y - 2.245) / (YT - 2.245)) ** 2.25) ** (1 / 2.25)
     # the brow: a band standing proud over the visor, the dome set back behind it
-    r += 0.0085 * smooth(2.222, 2.228, y) * (1 - smooth(2.262, 2.268, y)) * (1 - 0.55 * smooth(1.3, 1.9, th))
+    r += 0.0085 * smooth(YA(min(th, 1.1)) - 0.007, YA(min(th, 1.1)) - 0.001, y) * (1 - smooth(2.262, 2.268, y)) * (1 - 0.55 * smooth(1.3, 1.9, th))
     # the cheeks: pressed in below the bar, from beside the stem to a hard line that sweeps back to the jaw
     c1 = CHEEK(y); r -= 0.016 * smooth(STEM(y) + 0.055, STEM(y) + 0.095, th) * (1 - smooth(c1 - 0.05, c1, th)) * (1 - smooth(YB(th) - 0.026, YB(th) - 0.016, y))
     # the ear's sunk panel, and a step round the nape
@@ -49,7 +61,7 @@ def helmet_r(th, y):
 def hp(th, y, sgn, off=0.0):
     r = helmet_r(th, y) + off; return Vector((math.sin(th) * r * sgn, y, math.cos(th) * r - 0.002))
 
-def helmet():
+def bucket(HELM):
     # columns (key angle at a height), rows (key height at an angle): the visor's cells fall exactly between them
     us = [('s', k / 3) for k in range(4)] + [('i', 0.055), ('i', 0.095)] + [('b', k / 7) for k in range(1, 7)] + [('e', 0.05), ('e', 0.0)] + [('r', k / 17) for k in range(1, 18)]
     def th_of(u, y):
@@ -108,6 +120,9 @@ def helmet():
     # the plate's own rim lights: nothing here bends, so it all rides the head
     piece(f'mando__beskar__bucket__{HELM}', M, HD, ink=0.8, ao=0.8)
     piece(f'mando__visor__glass__{HELM}', G, HD, ink=0, occlude=False, ao=0)
+def helmet():
+    HD = {'head': 1.0}
+    visor_of('owl'); bucket('helmet-owl'); owl(); visor_of('t'); bucket(HELMS)
     on_shell = lambda sgn, off=0.0: (lambda u, v: (hp(u, v, sgn, off), (hp(u, v, sgn, 0.01) - hp(u, v, sgn)).normalized()))
     at = lambda sgn, mid: (lambda u, v: on_shell(sgn)(mid + u / 0.165, v))
     for s, x in SIDES:
@@ -141,6 +156,17 @@ def helmet():
     # the crested helmet's swept cheek plates
     for s, x in SIDES:
         add_plate(f'mando__beskar2__cheek{s}__helmet-crest', [(-0.05, 2.15), (0.035, 2.158), (0.06, 2.08), (0.03, 1.995), (-0.035, 2.0), (-0.075, 2.06)], at(x, 1.02), HD, lift=0.002, thick=0.012, bevel=0.005, crown=0.002, ink=0.6)
+
+def shell(u, v):
+    """the bucket drawn on as a sheet: u the angle from the middle of the face (+ his right), v the height"""
+    g = 1 if u >= 0 else -1; p = hp(abs(u), v, g); return p, (hp(abs(u), v, g, 0.01) - p).normalized()
+def owl():
+    """the Nite Owls' helmet: swept brow wings that run back past the ears, and the owl's beak between them"""
+    HD = {'head': 1.0}
+    for s, x in SIDES:
+        wing = [(0.05, 2.214), (0.10, 2.262), (0.55, 2.300), (1.10, 2.342), (1.95, 2.372), (1.62, 2.312), (1.12, 2.262), (0.55, 2.236)]
+        add_plate(f'mando__beskar2__wing{s}__helmet-owl', [(a * 0.165 * x, y, 0.004) for a, y in wing], lambda u, v: shell(u / 0.165, v), HD, lift=0.007, thick=0.010, bevel=0.005, crown=0, ds=0.018, ink=0.5)
+    add_plate('mando__accent__beak__helmet-owl', [(0, 2.350), (0.020, 2.282), (0.007, 2.212), (-0.007, 2.212), (-0.020, 2.282)], lambda u, v: shell(u / 0.165, v), HD, lift=0.006, thick=0.010, bevel=0.004, crown=0.001, r=0.003, ds=0.014, ink=0.4)
 
 def crest():
     """the raised fin from brow to nape, tallest behind the crown"""
@@ -180,14 +206,14 @@ def face_out_plate(M, at, outline):
     if (b - a).cross(d - a).dot(n) < 0: M.f = [tuple(reversed(f)) for f in M.f]
 
 # ================= THE CUIRASS: beskar over a padded vest =================
+def barrel(u, v):
+    z = lambda x, y: 0.007 + interp(((1.56, 0.163), (1.64, 0.166), (1.70, 0.160), (1.75, 0.146), (1.80, 0.122), (1.85, 0.094), (1.90, 0.066)), y) - 0.045 * (abs(x) / 0.2) ** 5
+    e = 0.004; p = Vector((u, v, z(u, v))); n = Vector((z(u - e, v) - z(u + e, v), z(u, v - e) - z(u, v + e), 2 * e)).normalized()
+    return p, (n + Vector((0, 0, 0.35))).normalized()
 def cuirass():
     F, K = face_map(1, 0.3), face_map(-1, 0.3)
     # two square breastplates either side of a narrow sunk spine. They hang straight from the breast to a level lower
     # edge (plate, not muscle), so they lie on a barrel of their own and not on the body
-    def barrel(u, v):
-        z = lambda x, y: 0.007 + interp(((1.56, 0.163), (1.64, 0.166), (1.70, 0.160), (1.75, 0.146), (1.80, 0.122), (1.85, 0.094), (1.90, 0.066)), y) - 0.045 * (abs(x) / 0.2) ** 5
-        e = 0.004; p = Vector((u, v, z(u, v))); n = Vector((z(u - e, v) - z(u + e, v), z(u, v - e) - z(u, v + e), 2 * e)).normalized()
-        return p, (n + Vector((0, 0, 0.35))).normalized()
     pec = [(0.021, 1.862, 0.006), (0.060, 1.876, 0.02), (0.146, 1.888, 0.012), (0.182, 1.812, 0.03), (0.200, 1.716, 0.02), (0.190, 1.630, 0.012), (0.152, 1.586, 0.012), (0.021, 1.578, 0.006)]
     for s, x in SIDES:
         add_plate(f'mando__beskar__pec{s}__{T}', pec if x > 0 else mirror(pec), barrel, lift=0.012, thick=0.018, bevel=0.008, crown=0.002, ds=0.016, shade=lambda p: lerp(0.84, 1.05, smooth(1.58, 1.74, p.y)))
@@ -198,12 +224,12 @@ def cuirass():
     # the iron heart: the long diamond every Mandalorian wears there, in the accent colour
     add_plate(f'mando__accent__heart__{T}', [(0, 1.80), (0.0185, 1.742), (0.0135, 1.68), (0, 1.645), (-0.0135, 1.68), (-0.0185, 1.742)], barrel, lift=0.015, thick=0.014, bevel=0.004, crown=0.003, r=0.003, ds=0.014, ink=0.45)
     # the belly plate tucks up under the breastplates; a raised panel down its middle
-    add_plate(f'mando__beskar2__belly__{T}', [(-0.128, 1.592), (0.128, 1.592), (0.142, 1.52), (0.108, 1.385, 0.03), (-0.108, 1.385, 0.03), (-0.142, 1.52)], F, lift=0.010, thick=0.014, bevel=0.007, crown=0.006)
-    add_plate(f'mando__beskar__panel__{T}', [(-0.052, 1.555), (0.052, 1.555), (0.040, 1.415), (-0.040, 1.415)], F, lift=0.024, thick=0.009, bevel=0.005, crown=0.002, ink=0.45)
+    add_plate(f'mando__beskar2__belly__{T}', [(-0.128, 1.592), (0.128, 1.592), (0.142, 1.52), (0.108, 1.385, 0.03), (-0.108, 1.385, 0.03), (-0.142, 1.52)], F, lift=0.016, thick=0.014, bevel=0.007, crown=0.006)
+    add_plate(f'mando__beskar__panel__{T}', [(-0.052, 1.555), (0.052, 1.555), (0.040, 1.415), (-0.040, 1.415)], F, lift=0.031, thick=0.009, bevel=0.005, crown=0.002, ink=0.45)
     # the back: a broad yoke plate, and a kidney plate over the belt
-    add_plate(f'mando__beskar__back__{T}', [(-0.155, 1.885), (0.155, 1.885), (0.2, 1.79), (0.19, 1.66), (0.12, 1.575), (-0.12, 1.575), (-0.19, 1.66), (-0.2, 1.79)], K, lift=0.012, thick=0.016, bevel=0.008, crown=0.003)
-    add_plate(f'mando__beskar2__kidney__{T}', [(-0.115, 1.475), (0.115, 1.475), (0.145, 1.335), (-0.145, 1.335)], K, lift=0.012, thick=0.014, bevel=0.007, crown=0.004)
-    add_plate(f'mando__beskar2__lumbar__{T}', [(-0.05, 1.555), (0.05, 1.555), (0.05, 1.49), (-0.05, 1.49)], K, lift=0.010, thick=0.010, bevel=0.005, ink=0.5)
+    add_plate(f'mando__beskar__back__{T}', [(-0.155, 1.885), (0.155, 1.885), (0.2, 1.79), (0.19, 1.66), (0.12, 1.575), (-0.12, 1.575), (-0.19, 1.66), (-0.2, 1.79)], K, lift=0.022, thick=0.016, bevel=0.008, crown=0.003)
+    add_plate(f'mando__beskar2__kidney__{T}', [(-0.115, 1.475), (0.115, 1.475), (0.145, 1.335), (-0.145, 1.335)], K, lift=0.021, thick=0.014, bevel=0.007, crown=0.004)
+    add_plate(f'mando__beskar2__lumbar__{T}', [(-0.05, 1.555), (0.05, 1.555), (0.05, 1.49), (-0.05, 1.49)], K, lift=0.020, thick=0.010, bevel=0.005, ink=0.5)
     # leather straps over the shoulders hold front to back
     for s, x in SIDES:
         path = []
@@ -260,7 +286,7 @@ def pauldrons():
         bell = [(-0.118, -0.098, 0.03), (0.118, -0.098, 0.03), (0.150, 0.01, 0.04), (0.128, 0.152, 0.04), (-0.128, 0.152, 0.04), (-0.150, 0.01, 0.04)]
         add_plate(f'mando__{mat}__bell{s}__arms-pauldrons', bell, at, W, lift=0.0, thick=0.017, bevel=0.009, crown=0.002, back=True, ds=0.021)
         # a raised keel down its middle and a border along the lower edge
-        add_plate(f'mando__{"beskar" if x > 0 else "beskar2"}__bellkeel{s}__arms-pauldrons', [(-0.012, -0.052), (0.012, -0.052), (0.017, 0.125), (-0.017, 0.125)], at, W, lift=0.014, thick=0.011, bevel=0.005, crown=0, ink=0.4)
+        if x > 0: add_plate(f'mando__beskar__bellkeel{s}__arms-pauldrons', [(-0.012, -0.052), (0.012, -0.052), (0.017, 0.125), (-0.017, 0.125)], at, W, lift=0.014, thick=0.011, bevel=0.005, crown=0, ink=0.4)
         add_plate(f'mando__beskar2__bellrim{s}__arms-pauldrons', [(-0.107, -0.088), (0.107, -0.088), (0.113, -0.066), (-0.113, -0.066)], at, W, lift=0.014, thick=0.008, bevel=0.003, crown=0, r=0.006, ink=0.35)
         # the heavy pair: a broad cap over the whole shoulder with two lames under it
         big = pad_map(s, x, 0.132, 0.108, 0.136, 0.0)
@@ -284,7 +310,7 @@ def gauntlets():
         at = L.map(1.45, 0.066, rad)
         # the plate on the outside of the arm
         add_plate(f'mando__beskar__gplate{s}__{ARMS}', [(-0.036, 0.112), (0.036, 0.112), (0.032, 0.235), (-0.032, 0.235)], at, W, lift=0.0, thick=0.013, bevel=0.005, crown=0.001, ink=0.5)
-        V = 'vambrace-standard'
+        V = 'vambrace-standard+flame' if x < 0 else 'vambrace-standard+whistler'; forge_vambrace(s, x, L, at, rad, W)
         if x < 0:   # his left: the keypad and the launcher's twin tubes
             for i in range(3):
                 for j in range(2): piece(f'mando__accent__key{i}{j}__{V}', place(box((0, 0, 0), (0.012, 0.012, 0.008), 0.0025, 1.1), L, 0.50 + i * 0.075, 1.45 + (j - 0.5) * 0.36, 0.015, rad(0.5, 1.45)), W, ink=0, occlude=False)
@@ -315,7 +341,7 @@ def gloves(s, x):
         t = L.coords(BP[i])[0]; tip = max((w for n, w in BW[i].items() if n.startswith(f'arm{s}.f')), default=0)
         ids[i] = M.vert(half[i] + N[i].normalized() * lerp(0.0065, 0.0035, tip), lerp(0.92, 1.45, smooth(0.4, 0.9, tip)))   # (the worn, paler fingers)
     M.f = [tuple(ids[i] for i in f) for f in keep]
-    piece(f'mando__strap__glove{s}__{ARMS}', M, 'body', ink=0.6); PIECES[-1]['W'] = [BW[i] for i in N]   # (the hand's own weights: at rest it hangs against the thigh)
+    piece(f'mando__strap__glove{s}__{ARMS}', M, 'body', ink=0.6, keep=0.75); PIECES[-1]['W'] = [BW[i] for i in N]   # (the hand's own weights: at rest it hangs against the thigh)
     # the plate on the back of the hand
     hand = Surface({f'hand{s}', f'fore{s}'}); w = JOINT[f'arm{s}.wr']
     def back(u, v):
@@ -323,6 +349,11 @@ def gloves(s, x):
     y = w.y; add_plate(f'mando__beskar__knuckle{s}__{ARMS}', [(-0.026, y - 0.032), (0.026, y - 0.032), (0.034, y - 0.058), (0.028, y - 0.088), (-0.028, y - 0.088), (-0.034, y - 0.058)], back, {f'arm{s}.wr': 1.0}, lift=0.006, thick=0.009, bevel=0.004, crown=0.003, ds=0.016, r=0.005, ink=0.45)
 
 # ================= THE LEGS =================
+def greave_rad(L):
+    def rad(t, a):
+        c = math.cos(a); base = lerp(0.080, 0.060, smooth(0.1, 0.85, t)) + 0.010 * bump(t, 0.32, 0.2) * (1 - c) * 0.5
+        return max(L.radius(clamp(t, 0.12, 0.8), a) + 0.010, base) + 0.007 * bump((a + math.pi) % math.tau - math.pi, 0, 0.22)   # (a keel down the shin)
+    return rad
 def legs():
     for s, x in SIDES:
         Q, L = THIGH[s], SHIN[s]
@@ -338,9 +369,7 @@ def legs():
         kn = L.map(0.0, 0.072)
         add_plate(f'mando__beskar__cop{s}__{LG}', [(-0.052, -0.062, 0.02), (0.052, -0.062, 0.02), (0.062, 0.0, 0.02), (0.036, 0.062, 0.02), (-0.036, 0.062, 0.02), (-0.062, 0.0, 0.02)], kn, {f'leg{s}.knm': 1.0}, lift=0.020, thick=0.016, bevel=0.008, crown=0.010, back=True)
         n = 26; G = Mesh(); R = []
-        def rad(t, a):
-            c = math.cos(a); base = lerp(0.080, 0.060, smooth(0.1, 0.85, t)) + 0.010 * bump(t, 0.32, 0.2) * (1 - c) * 0.5
-            return max(L.radius(clamp(t, 0.12, 0.8), a) + 0.010, base) + 0.007 * bump(a if a < math.pi else a - math.tau, 0, 0.22)   # (a keel down the shin)
+        rad = greave_rad(L)
         for t, o, sh in ((0.155, -0.012, 0.4), (0.15, 0.0, 0.8), (0.165, 0.007, 1.3), (0.20, 0.007, 1.05), (0.225, 0.006, 1.2), (0.235, 0.0, 0.7), (0.34, 0, 1), (0.46, 0, 1), (0.58, 0, 1), (0.70, 0, 0.98), (0.80, 0.001, 0.75), (0.81, 0.007, 1.25), (0.87, 0.008, 1.05), (0.90, 0.007, 1.25), (0.91, 0.0, 0.7), (0.905, -0.014, 0.4)):
             rise = lambda a: 0.055 * math.cos(a) * (1 - smooth(0.15, 0.4, t)) + 0.02 * math.cos(a) * smooth(0.75, 0.9, t)
             R.append(G.ring([L.point(t - rise(k / n * math.tau), k / n * math.tau, rad(t, k / n * math.tau) + o) for k in range(n)], sh))
@@ -447,7 +476,7 @@ def flightsuit():
         off = 0.0065 + 0.0115 * (h - 0.35 * amp) + 0.011 * vest + 0.004 * quilt * vest + 0.006 * leg * bump(p.y, 0.62, 0.1)
         s = lerp(1.0, lerp(0.58, 1.18, clamp(h / max(amp, 0.05))), clamp(amp * 1.4)) * lerp(1.0, 0.82 + 0.5 * (1 - q ** 5), vest)
         M.vert(p + n * off, s)
-    M.f = F; P = piece('mando__suit__body__', M, 'body', ink=0.9); PIECES[-1]['W'] = W
+    M.f = F; P = piece('mando__suit__body__', M, 'body', ink=0.9, keep=0.55); PIECES[-1]['W'] = W
     return PIECES[-1]
 
 def neck():
@@ -473,30 +502,200 @@ def cowl():
             R.append(ring)
         for i in range(n): M.bridge(R[i], R[(i + 1) % n])
     M.outward()
-    piece('mando__cloth__cowl__cape-half+full', M, {'chest': 0.9, 'head': 0.1}, ink=0.7)
-    # over the shoulders behind: the cape's gathered top, from the cowl down to where the cape hangs free
-    for tag, lo, hi in (('half', -0.215, 0.09), ('full', -0.215, 0.215)):
-        Y = Mesh(); rows = []
-        for j in range(9):
-            v = j / 8; row = []
-            for i in range(25):
-                u = i / 24; x = lerp(lerp(max(lo, -0.11), min(hi, 0.11), u), lerp(lo, hi, u), smooth(0, 0.75, v)); y = lerp(1.952, 1.845, v) - 0.03 * (abs(x) / 0.2) ** 2
-                p, nn = TRUNK.cast(Vector((x, min(y, 1.90), -0.6)), Vector((0, 0, 1))); f = fold(u * (9 if tag == 'full' else 7) + 0.8 * v)
-                row.append(Y.vert(Vector((x, y, min(p.z, -0.085 - 0.05 * v) - 0.038 - 0.014 * f * smooth(0, 0.4, v))), lerp(0.6, 1.12, f)))
-            rows.append(row)
-        for a, b in zip(rows, rows[1:]): Y.bridge(a, b, closed=False)
-        k = len(Y.v); Y.v += [p + Vector((0, 0, 0.012)) for p in Y.v]; Y.s += [0.5] * k; Y.f += [tuple(reversed([i + k for i in f])) for f in Y.f]
-        edge = [r[0] for r in rows] + rows[-1][1:] + [r[-1] for r in reversed(rows[:-1])] + list(reversed(rows[0][1:-1]))
-        for a, b in zip(edge, edge[1:] + edge[:1]): Y.f.append((a, a + k, b + k, b))
-        piece(f'mando__cloth__yoke__cape-{tag}', Y.outward(), {'chest': 1.0}, ink=0.7, occlude=tag == 'half')
+    piece('mando__cloth__cowl__cape-half+full', M, {'chest': 0.9, 'head': 0.1}, ink=0.7, keep=0.5)
+
+# ================= THE FORGE: what the Armorer adds (data/beskar-forge.js) =================
+TR2 = Surface({'hips', 'torso', 'chest'})
+def trunk_w(p):
+    w = {n: x for n, x in weights_at(p).items() if n in ('hips', 'torso', 'chest')}
+    return w or {'chest': smooth(1.45, 1.6, p.y), 'torso': 1 - smooth(1.45, 1.6, p.y)}
+def sling(hi, lo, lift, n=64):
+    """a loop slung over one shoulder and under the other arm, pulled tight over everything worn there: returns
+       path(a) -> (point, out, along). hi, lo: where it crosses over the shoulder and round the far hip"""
+    hi, lo = Vector(hi), Vector(lo); c = (hi + lo) / 2; e1 = (hi - lo).normalized(); e2 = Vector((0, 0, 1)); V, F = [], []
+    for q in PIECES:
+        if q['name'].split('__')[3] == T: k = len(V); V += q['M'].v; F += [tuple(i + k for i in f) for f in q['M'].f]
+    bvh = BVHTree.FromPolygons(V, F); R = []
+    for i in range(n):
+        a = i / n * math.tau; d = e1 * math.cos(a) + e2 * math.sin(a); best = 0.0
+        for off in (-0.03, 0.0, 0.03):
+            o = c + d * 0.7 + e1.cross(e2) * off; h = bvh.ray_cast(o, -d, 0.7)[0]
+            if h is not None: best = max(best, (h - c).dot(d))
+            h, _, _, _ = TR2.bvh.ray_cast(o, -d, 0.7)
+            if h is not None: best = max(best, (h - c).dot(d) + 0.024)
+        R.append(best)
+    P = [c + (e1 * math.cos(i / n * math.tau) + e2 * math.sin(i / n * math.tau)) * r for i, r in enumerate(R)]
+    # pulled tight: any point that lies inside the line between its neighbours is drawn out to it
+    for _ in range(60):
+        for i in range(n):
+            m = (P[i - 1] + P[(i + 1) % n]) / 2; d = (P[i] - c).normalized()
+            if (m - c).dot(d) > (P[i] - c).dot(d): P[i] = c + d * (m - c).dot(d)
+    def path(a):
+        f = (a / math.tau % 1) * n; i = int(f) % n; t = f - int(f); p = P[i].lerp(P[(i + 1) % n], t); al = (P[(i + 1) % n].lerp(P[(i + 2) % n], t) - P[i - 1].lerp(P[i], t)).normalized()
+        out = al.cross(e1.cross(e2)).normalized(); out = out if out.dot(p - c) > 0 else -out; return p + out * lift, out, al
+    return path, e1.cross(e2).normalized()
+def band(path, wide, half, thick, n=64, folds=0.0):
+    M = Mesh(); m = 9 if folds else 5; R = []
+    for i in range(n):
+        p, o, al = path(i / n * math.tau); ring = []
+        for j in range(m):
+            q = j / (m - 1) * 2 - 1; f = fold(q * 4.2 + 0.7 * math.sin(i / n * math.tau * 2)) if folds else 1 - abs(q) ** 6
+            ring.append(M.vert(p + wide * q * half + o * (thick * (1 - 0.5 * q * q if folds else 1) + folds * f), lerp(0.66, 1.14, f) if folds else (1.2 if abs(q) == 0.5 else 0.9)))
+        ring += [M.vert(p + wide * q * half - o * 0.006, 0.5) for q in (1, -1)]; R.append(ring)
+    for a, b in zip(R, R[1:] + R[:1]): M.bridge(a, b)
+    return M.outward()
+def seat(M, p, o, al):
+    """a block modelled at the origin (y along the strap, z out of it) set on the strap"""
+    x = al.cross(o); return M.moved(lambda q: p + x * q.x + al * q.y + o * q.z)
+def chest_kits():
+    path, w = sling((-0.115, 1.905, 0), (0.165, 1.330, 0), 0.004)
+    piece('mando__strap__bandolier__chest-bandolier', band(path, w, 0.026, 0.009), trunk_w, ink=0.6)
+    for i in range(18):   # power cells, all the way round: he is mostly seen from behind
+        a = i / 18 * math.tau; p, o, al = path(a)
+        if abs(math.cos(a)) > 0.93: continue
+        c = loft([[(px, y, pz + 0.014) for px, pz in oval(0, 0, rr, rr, 8, 2)] for y, rr in ((-0.026, 0.007), (-0.022, 0.0125), (0.016, 0.0125), (0.024, 0.008))], (0.8, 1, 1, 1.35))
+        # (across the strap, as cartridges sit)
+        c.moved(lambda q: Vector((q.y, q.x, q.z))); W = trunk_w(p)
+        piece(f'mando__beskar2__shell{i}__chest-bandolier', seat(c, p, o, al).outward(), W, ink=0.45)
+    path, w = sling((0.120, 1.905, 0), (-0.170, 1.290, 0), 0.004)
+    piece('mando__cloth__sash__chest-sash', band(path, w, 0.052, 0.008, folds=0.010), trunk_w, ink=0.7)
+    p, o, al = path(math.pi * 0.86)
+    piece('mando__strap__knot__chest-sash', seat(box((0, 0, 0.018), (0.112, 0.034, 0.026), 0.009, 1.1), p, o, al), {'hips': 0.5, 'torso': 0.5}, ink=0.5)
+    # the gorget: three lames stepped up the throat, standing round the cowl
+    for k, (y0, y1, w0, d0, w1, d1, mt) in enumerate(((1.868, 1.915, 0.196, 0.182, 0.176, 0.170, 'beskar'), (1.905, 1.942, 0.178, 0.170, 0.162, 0.160, 'beskar2'), (1.934, 1.962, 0.164, 0.160, 0.156, 0.156, 'beskar'))):
+        dip = lambda px, pz, y: y - 0.030 * max(0, pz / 0.18) + 0.020 * (px / 0.19) ** 2
+        G = Mesh(); R = []
+        for y, w, d, sh in ((y0, w0 - 0.012, d0 - 0.012, 0.4), (y0, w0, d0, 0.9), (y0 + 0.007, w0 + 0.003, d0 + 0.003, 1.3), (y1 - 0.006, w1 + 0.002, d1 + 0.002, 1.0), (y1, w1 - 0.002, d1 - 0.002, 1.3), (y1 - 0.004, w1 - 0.016, d1 - 0.016, 0.5)):
+            R.append(G.ring([(px, dip(px, pz, y), pz + 0.004) for px, pz in oval(0, 0, w + 0.004, d + 0.012, 40, 2.2, d)], sh))
+        for a, b in zip(R, R[1:]): G.bridge(a, b)
+        piece(f'mando__{mt}__gorget{k}__chest-gorget', face_out(G, (0, 1.9, 0)), {'chest': 1.0}, ink=0.6)
+    # the war mantle: a broad collar of plate over both shoulders, banded in the accent colour, lower before and behind
+    low = lambda px, pz: 0.062 * (abs(px) / 0.30) ** 2
+    def ring(M, y, w, d, sh, rise=1.0): return M.ring([(px, y + low(px, pz) * rise, pz * (1.0 if pz > 0 else 0.93)) for px, pz in oval(0, 0, w, d, 48, 2.5)], sh)
+    for nm, mt, rows, ink in (('mantle', 'beskar2', ((1.796, 0.292, 0.192, 0.4, 1), (1.796, 0.304, 0.204, 0.85, 1), (1.804, 0.307, 0.207, 1.3, 1), (1.835, 0.298, 0.202, 1.0, 1), (1.872, 0.262, 0.186, 1.0, 0.7), (1.905, 0.214, 0.170, 1.0, 0.3), (1.925, 0.176, 0.160, 1.25, 0), (1.918, 0.160, 0.146, 0.5, 0)), 0.8),
+                              ('mantleband', 'accent', ((1.812, 0.302, 0.202, 0.5, 1), (1.812, 0.311, 0.211, 1.0, 1), (1.816, 0.3125, 0.2125, 1.25, 1), (1.832, 0.309, 0.2095, 1.0, 1), (1.836, 0.306, 0.207, 1.2, 1), (1.836, 0.296, 0.198, 0.5, 1)), 0.4),
+                              ('mantlecollar', 'beskar', ((1.916, 0.178, 0.162, 0.5, 0), (1.916, 0.186, 0.168, 1.0, 0), (1.922, 0.188, 0.170, 1.3, 0), (1.950, 0.172, 0.164, 1.0, 0), (1.955, 0.166, 0.160, 1.3, 0), (1.950, 0.154, 0.150, 0.5, 0)), 0.5)):
+        M = Mesh(); R = [ring(M, *q) for q in rows]
+        for a, b in zip(R, R[1:]): M.bridge(a, b)
+        piece(f'mando__{mt}__{nm}__chest-mantle', face_out(M, (0, 1.80, 0)), {'chest': 1.0}, ink=ink)
+
+def forge_vambrace(s, x, L, at, rad, W):
+    """what goes on over the gauntlet: overlapping plate on both arms, whistling birds on his left, the flame projector
+       on his right"""
+    for k in range(3):   # the plates lap like shingles, the top one outermost
+        v = 0.185 - k * 0.052
+        add_plate(f'mando__{"beskar" if k != 1 else "beskar2"}__lap{s}{k}__vambrace-plated', [(-0.058, v), (0.058, v), (0.062, v + 0.066, 0.02), (0, v + 0.080), (-0.062, v + 0.066, 0.02)], at, W, lift=0.012 + k * 0.007, thick=0.013, bevel=0.005, crown=0.002, skirt=0.02, ink=0.6)
+    if x < 0:
+        V = 'vambrace-whistler'; r0 = rad(0.55, 1.45)
+        piece(f'mando__beskar2__rack__{V}', place(box((0, 0, 0.012), (0.062, 0.135, 0.040), 0.007), L, 0.56, 1.45, 0.012, r0), W, ink=0.65)
+        piece(f'mando__accent__rackband__{V}', place(box((0, 0.040, 0.012), (0.066, 0.018, 0.044), 0.004), L, 0.56, 1.45, 0.012, r0), W, ink=0.35)
+        for i in range(4):   # the birds in their tubes: noses out of the rack toward the wrist
+            for j in range(2):
+                bird = loft([[(px + (i - 1.5) * 0.0145, y - 0.066, pz + 0.004 + j * 0.0155) for px, pz in oval(0, 0, r, r, 8, 2)] for y, r in ((-0.022, 0.0008), (-0.010, 0.0045), (0.004, 0.0052))], (1.35, 1.1, 0.8))
+                piece(f'mando__accent__bird{i}{j}__{V}', place(bird, L, 0.56, 1.45, 0.012, r0), W, ink=0.2)
+    else:
+        V = 'vambrace-flame'; a = 1.45; r0 = rad(0.5, a)
+        tank = loft([[(px, y, pz + 0.014) for px, pz in oval(0, 0, r, r, 12, 2)] for y, r in ((-0.060, 0.010), (-0.054, 0.020), (0.046, 0.021), (0.056, 0.012), (0.062, 0.006))], (0.8, 1.1, 1, 1.2, 1))
+        piece(f'mando__beskar2__tank__{V}', place(tank, L, 0.45, a, 0.012, r0), W, ink=0.6)
+        for k, y in enumerate((-0.032, 0.026)): piece(f'mando__strap__tankband{k}__{V}', place(box((0, y, 0.012), (0.052, 0.014, 0.050), 0.005), L, 0.45, a, 0.012, r0), W, ink=0.35)
+        noz = loft([[(px, y, pz + 0.014) for px, pz in oval(0, 0, r, r, 12, 2)] for y, r in ((-0.112, 0.008), (-0.113, 0.016), (-0.092, 0.0165), (-0.086, 0.009), (-0.058, 0.009))], (0.25, 1.2, 1, 0.7, 0.9))
+        piece(f'mando__accent__muzzle__{V}', place(noz, L, 0.45, a, 0.012, r0), W, ink=0.5)
+
+def helmet_mods():
+    HD = {'head': 1.0}
+    for s, x in SIDES:
+        # swept fins off the back of the dome: thin blades that lean out
+        o = Vector((0.092 * x, 2.335, -0.040)); u = Vector((0.16 * x, 0.42, -0.90)).normalized(); v = Vector((0.30 * x, 0.90, 0.30)); v = (v - u * v.dot(u)).normalized(); n = u.cross(v).normalized() * x
+        add_plate(f'mando__beskar2__fin{s}__helmod-fins', [(-0.055, -0.03), (0.055, -0.035), (0.205, 0.060, 0.004), (0.165, 0.080, 0.006), (0.02, 0.055, 0.02)], lambda a, b, o=o, u=u, v=v, n=n: (o + u * a + v * b, n), HD, lift=-0.007, thick=0.014, bevel=0.005, crown=0.001, back=True, skirt=0.0, ink=0.6)
+        # horns: out from the temples, then up and back to a point, ringed at the root
+        path, rr = [], []
+        for k in range(13):
+            t = k / 12; path.append((x * (0.122 + 0.085 * math.sin(t * 1.9)), 2.300 + 0.185 * t ** 1.35, 0.018 - 0.085 * t ** 1.6)); rr.append(lerp(0.027, 0.003, t ** 1.15) + (0.004 if k in (2, 4) else 0))
+        H_ = tube(path, rr, 12); H_.s = [lerp(0.8, 1.2, i // 12 / 12) * (0.72 if i // 12 in (3, 5) else 1) for i in range(len(H_.v))]
+        piece(f'mando__beskar2__horn{s}__helmod-horns', H_, HD, ink=0.7)
+        piece(f'mando__beskar__root{s}__helmod-horns', tube([(x * 0.112, 2.292, 0.022), (x * 0.136, 2.306, 0.017)], [0.036, 0.033], 14, 1.05), HD, ink=0.5)
+    # the plume: a brush of cloth from brow to nape, combed in tufts
+    K = Mesh(); R = []
+    for k in range(49):
+        u = k / 48; v = lerp(0.30, 1.78, u); a = min(v, 2 - v); y = 2.2655 + (YT - 2.2655) * math.sin(clamp(a) * math.pi / 2)
+        r = helmet_r(0.0 if v <= 1 else math.pi, y); z = (r if v <= 1 else -r) - 0.002; n = Vector((0, y - 2.24, z)).normalized(); p = Vector((0, y, z)); f = fold(k * math.pi / 5 + 0.4)
+        h = 0.020 + 0.088 * smooth(0, 0.35, u) * (1 - 0.55 * smooth(0.65, 1.0, u)) + 0.012 * f; w = 0.020 + 0.006 * f; lean = Vector((0, 0, -1)) * 0.035 * smooth(0, 0.5, u)
+        R.append(K.ring([p + Vector((q * w, 0, 0)) + n * t + lean * (t / 0.1) for q, t in ((-0.7, -0.006), (-1.0, h * 0.35), (-1.05, h * 0.75), (-0.5, h), (0.5, h), (1.05, h * 0.75), (1.0, h * 0.35), (0.7, -0.006))]))
+        for i, q in zip(R[-1], (0.5, 0.75, 1.0, 1.25, 1.25, 1.0, 0.75, 0.5)): K.s[i] = q * lerp(0.7, 1.12, f)
+    for a, b in zip(R, R[1:]): K.bridge(a, b, closed=False)
+    K.cap(R[0], True); K.cap(R[-1]); piece('mando__cloth__plume__helmod-plume', K.outward(), HD, ink=0.7)
+    # the crown: a band round the dome with blades standing off it, tallest at the brow, all the way round
+    C = Mesh(); R = []
+    for y, o, sh in ((2.292, -0.004, 0.5), (2.292, 0.008, 0.9), (2.296, 0.011, 1.3), (2.312, 0.011, 1.0), (2.316, 0.008, 1.3), (2.318, -0.006, 0.6)):
+        R.append(C.ring([shell(((i / 40 * 2 + 1) % 2 - 1) * math.pi, y)[0] + shell(((i / 40 * 2 + 1) % 2 - 1) * math.pi, y)[1] * o for i in range(40)], sh))
+    for a, b in zip(R, R[1:]): C.bridge(a, b)
+    piece('mando__beskar__circlet__helmod-crown', face_out(C), HD, ink=0.5)
+    for i in range(13):
+        a = (i - 6) / 13 * math.tau; h = lerp(0.052, 0.105, (0.5 + 0.5 * math.cos(a)) ** 1.5) * (1 if i % 2 == 0 else 0.72); p, n = shell(clamp(a, -math.pi, math.pi), 2.304); f = Vector((n.x, 0, n.z)).normalized(); side = Vector((f.z, 0, -f.x)); up = Vector((0, 1, 0)) + f * 0.10
+        add_plate(f'mando__beskar2__blade{i}__helmod-crown', [(-0.016, -0.008, 0.003), (0.016, -0.008, 0.003), (0.012, h * 0.55, 0.006), (0, h, 0.002), (-0.012, h * 0.55, 0.006)], lambda a_, b_, p=p, f=f, side=side, up=up: (p + f * 0.010 + side * a_ + up * b_, f), HD, lift=-0.004, thick=0.009, bevel=0.003, crown=0.001, r=0.003, ds=0.016, back=True, skirt=0.0, ink=0.45)
+
+# ---------- paint: the clan's signet and the markings, in the accent colour ----------
+def decal(name, outline, at, W, off, ds=0.018, r=0.003, tone=1.05):
+    M = sheet(outline, at, off + 0.0022, ds, r, tone); c = [sum(q[k] for q in outline) / len(outline) for k in (0, 1)]; n = Vector()
+    for f in M.f: n += (M.v[f[1]] - M.v[f[0]]).cross(M.v[f[2]] - M.v[f[0]])
+    if n.dot(at(*c)[1]) < 0: M.f = [tuple(reversed(f)) for f in M.f]
+    piece(name, M, W, ink=0, occlude=False, ao=0.5)
+def _star(n, r1, r0): return [(math.cos(math.pi / 2 + i * math.pi / n) * (r0 if i % 2 else r1), math.sin(math.pi / 2 + i * math.pi / n) * (r0 if i % 2 else r1)) for i in range(2 * n)]
+def _arc(a, r): return (math.cos(a) * r, math.sin(a) * r)
+SHAPES = dict(BROKEN_WARD=[_arc(0.9 + i / 12 * 4.6, 0.06) for i in range(13)] + [_arc(5.5 - i / 12 * 4.6, 0.036) for i in range(13)], STAR5=_star(5, 0.066, 0.026), SUN8=_star(8, 0.068, 0.036),
+    MUDHORN=[(0, 0.078), (0.013, 0.032), (0.03, 0.034), (0.062, 0.058), (0.054, 0.016), (0.036, -0.004), (0.03, -0.036), (0.014, -0.06), (0, -0.052), (-0.014, -0.06), (-0.03, -0.036), (-0.036, -0.004), (-0.054, 0.016), (-0.062, 0.058), (-0.03, 0.034), (-0.013, 0.032)],
+    MYTHOSAUR=[(0,0.045),(0.03,0.04),(0.05,0.06),(0.07,0.045),(0.045,0.02),(0.03,-0.015),(0.012,-0.05),(0,-0.04),(-0.012,-0.05),(-0.03,-0.015),(-0.045,0.02),(-0.07,0.045),(-0.05,0.06),(-0.03,0.04)],
+    MANDALORE=[(0,0.03),(0.022,0.035),(0.028,0.072),(0.04,0.05),(0.055,0.075),(0.058,0.04),(0.075,0.035),(0.05,0.012),(0.032,-0.02),(0.014,-0.055),(0,-0.045),(-0.014,-0.055),(-0.032,-0.02),(-0.05,0.012),(-0.075,0.035),(-0.058,0.04),(-0.055,0.075),(-0.04,0.05),(-0.028,0.072),(-0.022,0.035)],
+    GATEFALL=[(0,0.07),(0.012,0.025),(0.05,0.03),(0.022,0.004),(0.06,-0.045),(0.005,-0.02),(-0.035,-0.06),(-0.018,-0.012),(-0.06,0.01),(-0.014,0.022)],
+    OWL=[(0,0.03),(0.02,0.045),(0.07,0.03),(0.05,0.0),(0.028,-0.005),(0.012,-0.05),(0,-0.035),(-0.012,-0.05),(-0.028,-0.005),(-0.05,0.0),(-0.07,0.03),(-0.02,0.045)],
+)   # (as in model/mando.js, which draws them when this file is missing)
+def signets():
+    """each mark laid on the face of whichever left shoulder he wears"""
+    W = {'armL.up1': 0.62, 'armL.shm': 0.38}
+    for arms, at, off, dy, k in (('pauldrons', pad_map('L', -1), 0.0175, 0.028, 1.15), ('heavy', pad_map('L', -1, 0.132, 0.108, 0.136, 0.0), 0.0245, 0.058, 1.15), ('bare', pad_map('L', -1, 0.112, 0.084, 0.104, -0.012), 0.013, 0.016, 0.85)):
+        for name, key in (('mudhorn', 'MUDHORN'), ('mythosaur', 'MYTHOSAUR'), ('owl', 'OWL'), ('mandalore', 'MANDALORE'), ('brokenward', 'BROKEN_WARD'), ('gatefall', 'GATEFALL'), ('honourstar', 'STAR5'), ('sunburst', 'SUN8')):
+            P = SHAPES[key]; decal(f'mando__accent__sig{arms}__signet-{name}&arms-{arms}', [(u * k, v * k + dy, 0.0015) for u, v in P], at, W, off + 0.002, ds=0.016)
+    for s, x in SIDES:   # the jaig eyes: swept marks over the visor
+        eye = [(0.03, 2.262), (0.16, 2.300), (0.50, 2.312), (0.80, 2.292), (0.90, 2.258), (0.84, 2.254), (0.70, 2.280), (0.46, 2.293), (0.20, 2.282), (0.06, 2.250)]
+        for tag, dy in (('tvisor+clean+crest', 0.012), ('owl', 0.055)): decal(f'mando__accent__jaig{s}__signet-jaig&helmet-{tag}', [(a * 0.165 * x, y + dy, 0.002) for a, y in eye], lambda u, v: shell(u / 0.165, v), {'head': 1.0}, 0.0005)
+
+def markings():
+    HD = {'head': 1.0}; hs = lambda u, v: shell(u / 0.165, v); CH = {'chest': 1.0}; L = SHIN['L']
+    shin = lambda sd: SHIN[sd].map(0.0, 0.075, greave_rad(SHIN[sd]))
+    pec = lambda u, v: barrel(u, v)
+    # RACING STRIPES: a pair back over the dome, one down each breastplate's outer third, a band round each greave
+    for s, x in SIDES:
+        def over(u, v, x=x):   # v: 0 the brow to 2 the nape, over the crown
+            a = min(v, 2 - v); y = 2.2655 + (YT - 2.2655) * math.sin(clamp(a) * math.pi / 2); r = helmet_r(0.0 if v <= 1 else math.pi, y); z = (r if v <= 1 else -r) - 0.002
+            q = Vector((u, 0, 0)); dz = math.sqrt(max(0.0, 1 - (abs(u) / 0.16) ** 2.4)); c = Vector((u, 2.24 + (y - 2.24) * dz ** 0.55, z * dz ** 0.55)); n = Vector((u * 1.2, y - 2.24, z)).normalized(); return c, n
+        S_ = Mesh(); R = []
+        for k in range(33):
+            v = lerp(0.10, 1.9, k / 32); R.append(S_.ring([over(x * q, v)[0] + over(x * q, v)[1] * 0.0032 for q in (0.030, 0.037, 0.044, 0.051)]))
+        for a, b in zip(R, R[1:]): S_.bridge(a, b, closed=False)
+        piece(f'mando__accent__domestripe{s}__paint-stripes', face_out(S_), HD, ink=0, occlude=False, ao=0.5)
+        decal(f'mando__accent__pecstripe{s}__paint-stripes', [(0.098 * x, 1.868), (0.122 * x, 1.872), (0.122 * x, 1.594), (0.098 * x, 1.592)], pec, CH, 0.0330)
+        decal(f'mando__accent__shinstripe{s}__paint-stripes', [(-0.075, 0.185), (0.075, 0.185), (0.075, 0.205), (-0.075, 0.205)], shin(s), {f'leg{s}.knee': 1.0}, 0.0005)
+        # CHEVRONS: down the breastplates to the heart, on the greaves, and between the eyes
+        for k in range(2): decal(f'mando__accent__pecchev{s}{k}__paint-chevrons', [(0.030 * x, 1.690 - k * 0.042), (0.165 * x, 1.760 - k * 0.042), (0.165 * x, 1.738 - k * 0.042), (0.030 * x, 1.668 - k * 0.042)], pec, CH, 0.0330)
+        for k in range(3): decal(f'mando__accent__shinchev{s}{k}__paint-chevrons', [(-0.05, 0.135 + k * 0.032), (0, 0.160 + k * 0.032), (0.05, 0.135 + k * 0.032), (0.05, 0.149 + k * 0.032), (0, 0.174 + k * 0.032), (-0.05, 0.149 + k * 0.032)], shin(s), {f'leg{s}.knee': 1.0}, 0.0005)
+    for k in range(2): decal(f'mando__accent__nape{k}__paint-chevrons', [(-0.075, 2.305 + k * 0.026), (0, 2.275 + k * 0.026), (0.075, 2.305 + k * 0.026), (0.075, 2.318 + k * 0.026), (0, 2.288 + k * 0.026), (-0.075, 2.318 + k * 0.026)], lambda u, v: shell(math.copysign(math.pi - abs(u) / 0.16, u if u else 1), v), HD, 0.0012)
+    # CLAW MARKS: three slashes raked over the side of the helmet, the breast and the thigh
+    slash = lambda x0, y0, w, h, t: [(x0, y0, 0.001), (x0 + w * 0.5 + t, y0 - h * 0.45, 0.004), (x0 + w, y0 - h, 0.001), (x0 + w * 0.5 - t, y0 - h * 0.55, 0.004)]
+    for k in range(3):
+        decal(f'mando__accent__clawhead{k}__paint-claws', slash(-0.175 + k * 0.030, 2.385 - 0.010 * abs(k - 1), 0.075, 0.105, 0.0075), hs, HD, 0.0015)
+        decal(f'mando__accent__clawback{k}__paint-claws', [(math.copysign(u, 1), v, r) for u, v, r in slash(0.030 + k * 0.030, 2.385 - 0.010 * abs(k - 1), 0.055, 0.110, 0.0075)], lambda u, v: shell(math.pi - abs(u) / 0.16, v), HD, 0.0015)
+        decal(f'mando__accent__clawpec{k}__paint-claws', slash(0.060 + k * 0.032, 1.850 - 0.012 * abs(k - 1), 0.045, 0.190, 0.0085), pec, CH, 0.0330)
+        decal(f'mando__accent__clawthigh{k}__paint-claws', slash(-0.055 + k * 0.024, 0.130 + 0.13, 0.030, 0.120, 0.006), THIGH['L'].map(0.32, 0.092), {'legL.hip': 1.0}, 0.0275)
 
 # ================= ALL OF HIM =================
 helmet(); cuirass(); pauldrons(); gauntlets(); legs(); suit = flightsuit(); neck(); cowl()
+chest_kits(); helmet_mods(); signets(); markings()
 
 # the unearned and heavier pieces cast no baked shadow: they are not on every Mando
+BASE = {'torso', 'legs', 'cape', ''}
 for q in PIECES:
     tag = q['name'].split('__')[3]
-    if tag and any(k in tag for k in ('heavy', 'crest', 'pauldrons')) and tag not in (ARMS, HELM): q['occlude'] = False
+    if tag not in (ARMS, HELM, HELMS) and tag.split('-')[0] not in BASE: q['occlude'] = False
 bake_shadow()
 
 def tidy(q):

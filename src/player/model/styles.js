@@ -321,6 +321,7 @@ export function makeStyle(name = 'ink', colors = {}){
     const id = key + JSON.stringify(over);
     if (mats.has(id)) return mats.get(id);
     const d = { ...MATERIALS[key], ...(colors[key] != null ? { c: colors[key] } : {}), ...over };
+    if (key === 'visor' && colors.visorGlow != null){ d.e = colors.visorGlow; d.ei = 1; }   // (a tinted visor lights in its own hue)
     if (d.shade) d.c = new THREE.Color(d.c).multiplyScalar(d.shade).getHex();
     let m;
     if (cfg.toon){

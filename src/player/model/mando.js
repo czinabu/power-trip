@@ -87,13 +87,15 @@ export const MANDO_PARTS = {
       for (const sx of [-1, 1]){
         const p = gear(0.17*sx, 0.11, 0.35*sx);
         k.add(block(0.07, 0.085, 0.055, 0.3), 'strap', p, [0, -0.045, 0.012]);
-        k.add(block(0.074, 0.025, 0.06, 0.3), 'suit', p, [0, -0.002, 0.014], [0, 0, 0], { outline: false });
+        k.add(block(0.077, 0.042, 0.062, 0.3), 'strap', p, [0, -0.008, 0.014], [0.05, 0, 0]);
+        k.add(block(0.014, 0.014, 0.008, 0.3), 'beskar', p, [0, -0.024, 0.048], [0, 0, 0], { outline: false });
       }
       const coil = gear(-0.2, -0.06, -1.2);
       k.add(new THREE.TorusGeometry(0.045, 0.012, 5, 10), 'suit', coil, [0, -0.06, -0.01], [0, Math.PI/2, 0]);
       // JETPACK HOSES: from the belt up into the pack's underside, skinned over the hips, waist and chest so they bend
       // and twist with the body instead of cutting through it (none on a bare back: no pack yet, game/pack.js)
-      if (k.parts.jetpack !== 'none') for (const sx of [-1, 1]) k.skin('suit', [
+      // (and none through a cape: it hangs over where they run)
+      if (k.parts.jetpack !== 'none') for (const sx of k.ownBody && k.parts.cape === 'full' ? [] : k.ownBody && k.parts.cape === 'half' ? [1] : [-1, 1]) k.skin('suit', [
         { t:0.0, w:0.03, d:0.03, x:0.15*sx, z:-0.16 }, { t:0.1, w:0.03, d:0.03, x:0.16*sx, z:-0.2 },
         { t:0.22, w:0.03, d:0.03, x:0.15*sx, z:-0.24 }, { t:0.32, w:0.03, d:0.03, x:0.13*sx, z:-0.27 },
       ], { bones: [R.hips, R.torso, R.chest], at: [DIM.torsoY, DIM.torsoY + DIM.chestY], blend: 0.07, profile: ngon(6), dir: 1 });
@@ -117,6 +119,8 @@ export const MANDO_PARTS = {
     clean(R, k){ helmet(R, k, {}); },
     // a raised crest along the dome and swept cheek guards (Death Watch)
     crest(R, k){ helmet(R, k, { crest: true, cheeks: true }); },
+    // the Nite Owls': brow wings swept back past the ears (Blender's; the code-built one is the clean bucket)
+    owl(R, k){ helmet(R, k, { cheeks: true }); },
   },
 
   cape: {
@@ -127,15 +131,18 @@ export const MANDO_PARTS = {
     // half cape off the left shoulder (Boba): a strip shows beside the left tank, the ragged hem below the pack
     half(R, k){
       R.cape.position.set(-0.2, 0.36, k.armoured ? -0.192 : -0.2); R.cape.rotation.set(0, 0, 0);
-      capeCloth(R, k, { top: [-0.18, 0.13], bottom: [-0.24, 0.12], drop: [-1.14, -0.98], dip: 0.04 });
+      capeCloth(R, k, { neck: [0.03, 0.27], top: [-0.13, 0.19], bottom: [-0.2, 0.19], drop: [-1.14, -0.98], dip: 0.04 });
     },
     // full cape across both shoulders, down to the knees below the pack
     full(R, k){
       R.cape.position.set(0, 0.36, k.armoured ? -0.192 : -0.2); R.cape.rotation.set(0, 0, 0);
-      capeCloth(R, k, { top: [-0.26, 0.26], bottom: [-0.33, 0.33], drop: [-1.24, -1.24], dip: 0.06 });
+      capeCloth(R, k, { neck: [-0.13, 0.13], top: [-0.25, 0.25], bottom: [-0.33, 0.33], drop: [-1.24, -1.24], dip: 0.06 });
     },
     none(){},
   },
+
+  // THE MARKINGS painted over the armour in the accent colour: all Blender's (tools/blender/mando.py markings)
+  paint: { none(){}, stripes(){}, chevrons(){}, claws(){} },
 
   // THE BESKAR FORGE's pieces (data/beskar-forge.js): looks only
   signet: {
@@ -288,18 +295,31 @@ function fuelGauge(jet, x, z, y0, dy, [w, h, d]){
 /* the cape is real cloth (cloth.js) from the shoulders down, pinned along its top in the gap between the back plate
    and the pack. It hangs, trails, flutters and swings on a turn by itself, and the legs and hips push it aside. Its
    leash is short near the top (slack), so the part behind the pack keeps to the gap and never swings through it, while
-   the hem below the pack swings free. top/bottom = [left x, right x] at the shoulders and the hem, drop = how far each
+   the hem below the pack swings free. neck/top/bottom = [left x, right x] at the collar, the shoulders and the hem, drop = how far each
    side hangs, dip = extra length at the middle */
-function capeCloth(R, k, { top, bottom, drop, dip }){
-  const lerp = (a, b, t) => a + (b - a) * t;
+function capeCloth(R, k, { neck, top, bottom, drop, dip }){
+  const lerp = (a, b, t) => a + (b - a) * t, ease = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+  const W = 13, H = 14, pleats = Math.max(2, Math.round((top[1] - top[0]) / 0.105));
+  // gathered folds: round backs with sharp valleys, soft at the shoulders and deep at the hem. No two run alike
+  const fold = (u, v) => Math.abs(Math.sin((u + 1) / 2 * Math.PI * pleats + 0.35 * Math.sin(v * 2.2 + u * 2)));
+  const worn = u => 0.018 * Math.sin(u * 7.3) + 0.012 * Math.sin(u * 17 + 1);   // the hem has seen better days
   R.cape.userData.hem = k.group(R.cape, [0, -0.74, 0]);   // marks the cape as worn under the pack (animation.js)
-  k.cloth('cloth', R.cape, { W: 7, H: 13, thick: 0.012, outline: false, capsules: k.bodyCapsules(), slack: 0.32,
+  const C = k.cloth('cloth', R.cape, { W, H, thick: 0.012, capsules: k.bodyCapsules(), slack: 0.32,
     rest: (u, v) => {
-      const t = (u + 1) / 2;
-      // soft folds running down it, deepening and widening toward the hem, so it reads as hanging cloth
-      return [lerp(lerp(top[0], top[1], t), lerp(bottom[0], bottom[1], t), v),
-        v * (lerp(drop[0], drop[1], t) - dip * (1 - Math.abs(u))), -0.035 * (0.3 + v) * (1 + Math.cos(u * Math.PI * 3)) - 0.01 * v];
+      const t = (u + 1) / 2, deep = 0.012 + 0.05 * v;
+      // gathered in under the cowl, it spreads over the shoulders in the first hand's breadth
+      const g = ease(v / 0.2), up = k.ownBody ? 1 - g : 0, tuck = k.parts.chest === 'gorget' || k.parts.chest === 'mantle' ? 0.012 : 0.05;
+      return [lerp(lerp(lerp(neck[0], neck[1], t), lerp(top[0], top[1], t), k.ownBody ? g : 1), lerp(bottom[0], bottom[1], t), v),
+        v * (lerp(drop[0], drop[1], t) - dip * (1 - Math.abs(u)) + worn(u) * v) + up * 0.035 - 0.02 * u * u * g * (1 - v), up * tuck - 0.028 * v - deep * fold(u, v)];
     } });
+  // light on the folds' backs, shadow in their valleys and up under the collar (painted, as Blender's pieces are)
+  const n = W * H, col = new Float32Array(n * 2 * 3);
+  for (let i = 0; i < n * 2; i++){
+    const u = (i % n % W) / (W - 1) * 2 - 1, v = Math.floor(i % n / W) / (H - 1);
+    col.fill((0.55 + 0.62 * fold(u, v)) * (0.72 + 0.28 * Math.min(1, v * 4)) * (v > 0.96 ? 1.15 : 1), i * 3, i * 3 + 3);
+  }
+  C.mesh.geometry.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  C.mesh.material = k.mat('cloth', { paint: 1 });
 }
 
 /* the bucket: dome, T-visor and chin guard, then the optional rangefinder stalk, crest and cheek guards */
@@ -357,7 +377,7 @@ function arms(R, k, pauldrons){
 
 /* ---------- the BESKAR FORGE's pieces (data/beskar-forge.js) ---------- */
 // THE SIGNETS: flat outlines ([x, y], about ±0.06), painted in the accent colour on the outside of the left shoulder
-const MUDHORN = [[-0.055,-0.03],[-0.04,0.0],[-0.045,0.035],[-0.02,0.02],[0.0,0.045],[0.012,0.025],[0.03,0.05],[0.06,0.062],[0.045,0.02],[0.055,-0.01],[0.03,-0.035],[0.005,-0.02],[-0.02,-0.045]];
+const MUDHORN = [[0, 0.078], [0.013, 0.032], [0.03, 0.034], [0.062, 0.058], [0.054, 0.016], [0.036, -0.004], [0.03, -0.036], [0.014, -0.06], [0, -0.052], [-0.014, -0.06], [-0.03, -0.036], [-0.036, -0.004], [-0.054, 0.016], [-0.062, 0.058], [-0.03, 0.034], [-0.013, 0.032]];
 const MYTHOSAUR = [[0,0.045],[0.03,0.04],[0.05,0.06],[0.07,0.045],[0.045,0.02],[0.03,-0.015],[0.012,-0.05],[0,-0.04],[-0.012,-0.05],[-0.03,-0.015],[-0.045,0.02],[-0.07,0.045],[-0.05,0.06],[-0.03,0.04]];
 // the Mand'alor's: the mythosaur's skull under a three-pointed crown
 const MANDALORE = [[0,0.03],[0.022,0.035],[0.028,0.072],[0.04,0.05],[0.055,0.075],[0.058,0.04],[0.075,0.035],[0.05,0.012],[0.032,-0.02],[0.014,-0.055],[0,-0.045],[-0.014,-0.055],[-0.032,-0.02],[-0.05,0.012],[-0.075,0.035],[-0.058,0.04],[-0.055,0.075],[-0.04,0.05],[-0.028,0.072],[-0.022,0.035]];
@@ -392,6 +412,7 @@ function jaigEyes(R, k){
   for (const sx of [-1, 1]) k.add(plate(mark, 0.006, 0.002), 'accent', helm, [0.018*sx, 0.25, 0.123], [-0.12, sx*0.32, 0], { outline: false, scale: [sx * 1.3, 1.3, 1] });
 }
 function vambrace(R, k, kind){
+  if (k.ownBody) return;   // (Blender's: tools/blender/mando.py forge_vambrace)
   for (const Arm of [R.armL, R.armR]){
     // (on the new body each piece goes on over Blender's thicker gauntlet: set out from the bone, a size up)
     const A = k.armoured ? { side: Arm.side, el: k.group(Arm.el) } : Arm;

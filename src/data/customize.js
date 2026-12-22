@@ -132,6 +132,7 @@ export const CUSTOMIZE = {
       { id: 'clean',  name: 'Classic', set: parts({ helmet: 'clean' }) },
       { id: 'tvisor', name: 'Hunter',  set: parts({ helmet: 'tvisor' }), unlock: 'trial-first' },
       { id: 'crest',  name: 'Crested', set: parts({ helmet: 'crest' }), unlock: 'mustafar' },
+      { id: 'owl',    name: 'Nite Owl', set: parts({ helmet: 'owl' }), unlock: 'refuge' },
     ] },
     { id: 'shoulders', label: 'SHOULDERS', kind: 'part', options: [
       { id: 'pauldrons', name: 'Pauldrons', set: parts({ arms: 'pauldrons' }), unlock: 'refuge' },
@@ -163,6 +164,27 @@ export const CUSTOMIZE = {
       { id: 'violet', name: 'Violet', set: pal({ accent: 0x6a3a8a }), unlock: 'mustafar' },
       { id: 'white',  name: 'White',  set: pal({ accent: 0xd8dde2 }), unlock: 'trial-knight' },
       { id: 'black',  name: 'Black',  set: pal({ accent: 0x1f2126 }), unlock: 'chase' },
+    ] },
+    // painted over the plate in the accent colour (tools/blender/mando.py markings)
+    { id: 'paint', label: 'MARKINGS', kind: 'part', options: [
+      { id: 'none',     name: 'None',     set: parts({ paint: 'none' }) },
+      { id: 'stripes',  name: 'Stripes',  set: parts({ paint: 'stripes' }) },
+      { id: 'chevrons', name: 'Chevrons', set: parts({ paint: 'chevrons' }), unlock: 'archive' },
+      { id: 'claws',    name: 'Claw marks', set: parts({ paint: 'claws' }), unlock: 'siege' },
+    ] },
+    { id: 'visor', label: 'VISOR', kind: 'color', options: [
+      { id: 'black',  name: 'Black',  sw: 0x16343f, set: pal({ visor: 0x07090c, visorGlow: 0x07161c }) },
+      { id: 'amber',  name: 'Amber',  sw: 0xc27a1e, set: pal({ visor: 0x2a1604, visorGlow: 0x7a4206 }) },
+      { id: 'blue',   name: 'Blue',   sw: 0x2f7fb8, set: pal({ visor: 0x04121f, visorGlow: 0x0c4a78 }), unlock: 'lothal' },
+      { id: 'red',    name: 'Red',    sw: 0xa8201c, set: pal({ visor: 0x1c0404, visorGlow: 0x6a0c0a }), unlock: 'jakku' },
+      { id: 'green',  name: 'Green',  sw: 0x3f8a3a, set: pal({ visor: 0x06160a, visorGlow: 0x1a5a20 }), unlock: 'chase' },
+    ] },
+    { id: 'leather', label: 'LEATHER', kind: 'color', options: [
+      { id: 'brown', name: 'Brown', set: pal({ strap: 0x4d3623 }) },
+      { id: 'black', name: 'Black', set: pal({ strap: 0x211f20 }) },
+      { id: 'tan',   name: 'Tan',   set: pal({ strap: 0x8a6440 }), unlock: 'archive' },
+      { id: 'grey',  name: 'Grey',  set: pal({ strap: 0x55565a }), unlock: 'hoth' },
+      { id: 'oxblood', name: 'Oxblood', set: pal({ strap: 0x4a1c1a }), unlock: 'siege' },
     ] },
     { id: 'suit', label: 'FLIGHT SUIT', kind: 'color', options: [
       { id: 'charcoal', name: 'Charcoal', set: pal({ suit: 0x2e343d }) },

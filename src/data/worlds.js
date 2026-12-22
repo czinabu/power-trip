@@ -145,31 +145,33 @@ export const WORLD_DIRECTIONS = {
       beats: { fog: 0x7a2210, fill: 1.12, tint: 0xff6a40 },
     },
     plains: {   // EXEGOL — the Sith wastes under a lightning storm
-      sky: { top: 0x06060c, horizon: 0x4a5266, below: 0x16141c, bands: 6, stars: 0,
-        clouds: { color: 0x525a70, under: 0x20242e, count: 30, lo: 0.25, hi: 0.95 },
-        ridges: [{ color: 0x14121a, h: 0.12, rough: 0.12, spiky: 1.2, seed: 21 }] },
-      // art pass: a darker, warmer ash floor so the white armour pops off it, and a lighter haze cap so the monoliths
-      // and the Citadel stay dark silhouettes against the storm instead of one blue-grey wash
-      fog: 0x3c485c, fogStart: 0.2, fogEnd: 1.15, haze: { len: 40, max: 0.8 },
-      light: { sun: 0xb4c4e8, sunI: 1.3, dir: [14, 50, 40], hemiSky: 0x8a9cc0, hemiGround: 0x2e2a36, fill: 0.85, rim: 0x8a9cf0, rimI: 0.7 },
-      floor: { kind: 'ash', base: 0x56505c, seed: 13 },
-      outer: 0x2c2834,
-      pal: { stone: 0x726678, stoneD: 0x463c4c, dark: 0x1a1620, voidGlow: 0x7f8ee0, beacon: 0x7f8ee0 },
+      sky: { painted: true, top: 0x0a0f1a, mid: 0x26344a, horizon: 0x587088, below: 0x3a4a5e, bands: 16,
+        streaks: { color: 0x4a5e76, count: 26 },
+        cumulus: { count: 32, lit: 0x4a5e76, mid: 0x3c4e66, shade: 0x2c3c52, rim: 0x26344a, lo: 0.24, hi: 0.96, size: 100, seed: 19 } },
+      // thick blue storm fog, as on the road to the Citadel (MISSION_WORLDS.approach): what's near reads clear, the rest is a shape
+      fog: 0x50667e, fogStart: 0.06, fogEnd: 0.88, haze: { len: 50, max: 0.89 },
+      light: { sun: 0xc8d8f0, sunI: 1.55, dir: [14, 50, 40], hemiSky: 0x8ca4c4, hemiGround: 0x484c5c, fill: 0.92, rim: 0xb4ccf4, rimI: 0.65 },
+      grade: { sat: 0.9, contrast: 1.06, shadow: 0xe0e6fc, high: 0xf0f6ff },
+      floor: { kind: 'ash', base: 0x5a6472, seed: 13 },
+      outer: 0x505c6a, outskirts: false,   // (the monoliths and the wastes are its land)
+      ground: { wear: 0x465262, drift: 0x78868e, foot: 0x222c3c, wind: 0.6,
+        streets: [[[-0.62, 0.62], [0, 0], [0.62, -0.62], 3], [[0.62, 0.62], [0, 0], [-0.62, -0.62], 3]],
+        plaza: { at: [0, 0], r: 9.4, stone: 0x666f7c, stone2: 0x4c5664, tile: 0x90302a, tile2: 0x2c3448 },
+        way: { x: 0, z0: -0.86, z1: 0.95, w: 5, stone: 0x646c7a, stone2: 0x505a68, tile: 0x98342e } },
+      pal: { stone: 0x747e8e, stoneD: 0x505a6c, dark: 0x343850, metal: 0x78828e, voidGlow: 0x8ae4f4, beacon: 0xff4a38, cloth: 0xac2c30, bone: 0xd4d8d4, eyes: 0xff4a3a },
+      surf: { kinds: { stone: ['stone', 'stoneD', 'dark', 0x343c54, 0x404a62], metal: ['metal'], cloth: ['cloth'], rock: [0x4a586c, 0x3c4a5e] },
+        stain: { stone: 0x4c5c68, metal: 0x905848, cloth: 0x5c4450, rock: 0xa8b4b8 },
+        dust: 0x94a4ac, dustAmt: 0.38, shade: 0x94a4f4, hatch: 0.22 },
       backdrop: [
-        { kind: 'pyramid', az: -Math.PI/2, r: 2.2, scale: 1.0, size: 1500,   // the Sith Citadel: a mountain of a building
-        color: 0x1a1620, color2: 0x241e2a, glow: 0x8a98e8 },
-        // Sith monoliths stand round the duelling ground, violet light in their slits
-        { kind: 'district', h: [18, 36], w: [5, 10], d: [5, 9], color: 0x1a1620, color2: 0x241e2a, roof: 0x2c2634, spires: 0.35, slits: 0x7f8ee0, streets: 16, alleys: 0.35, gap: 12 },
-        { kind: 'spires', count: 14, r: [1.5, 2.3], h: [14, 34], color: 0x221e2a, color2: 0x2c2634, skip: [[-Math.PI/2, 0.45]] },
-        { kind: 'cliffs', count: 12, r: [1.8, 2.5], h: [10, 18], w: 0.35, color: 0x24202c, color2: 0x1c1822, skip: [[-Math.PI/2, 0.5]] },
-        // TOWERING (world/towering.js): Sith colossi over the dead city, and needles of black rock right at the edge
-        { kind: 'colossi', az: [0.35, 2.75], r: 1.85, h: [80, 95], color: 0x1a1620, color2: 0x241e2a, dark: 0x08060a, metal: 0x2c2634, blade: 0xff3a3a, eyes: 0xff3a3a },
-        { kind: 'spires', count: 6, r: [1.5, 1.7], h: [60, 90], w: [7, 11], depth: 1, color: 0x221e2a, color2: 0x2c2634, skip: [[-Math.PI/2, 0.5], [0.35, 0.25], [2.75, 0.25]] },
+        { kind: 'pyramid', az: -Math.PI/2, r: 2.2, scale: 1.0, size: 1500, color: 0x343c54, color2: 0x404a62, glow: 0xa8f0f0 },   // the Sith Citadel: a mountain of a building
+        { kind: 'buttes', count: 16, r: [2.1, 3.2], h: [40, 90], w: [8, 14], slim: [0.85, 1], spur: 0.5, colors: [0x4a586c, 0x3c4a5e], seed: 14, skip: [[-Math.PI/2, 0.4]] },
+        // TOWERING (world/towering.js): Sith colossi over the wastes
+        { kind: 'colossi', az: [0.35, 2.75], r: 1.85, h: [80, 95], color: 0x343c54, color2: 0x404a62, dark: 0x141828, metal: 0x586478, blade: 0xff4a3a, eyes: 0xff4a3a },
       ],
-      // vents are Sith vents: violet when they fire
-      hazards: { vent: 0x2a2632, ventIdle: 0x140c22, ventActive: 0x9aa6ee, barrel: 0x8a2a30 },
+      // vents are Sith vents: cold blue when they fire
+      hazards: { vent: 0x343850, ventIdle: 0x1a2438, ventActive: 0x8ae4f4, barrel: 0x8a2a30 },
       ambient: { kind: 'ash', color: 0xa0aac0, count: 120, size: 0.22, opacity: 0.45 },
-      mist: { color: 0x7e8aa4, count: 46, size: 11, opacity: 0.16 },
+      mist: { color: 0x7a90ac, count: 44, size: 14, opacity: 0.28 },
       // the last battle: Resistance X-wings diving through the Sith fleet's TIEs (red X-wing bolts, green TIE fire), the ground forces below
       warfront: { flyers: [{ kind: 'tie', count: 2, wing: 3, alt: [40, 110], speed: [80, 120], every: [3, 7], color2: 0x4a1218, fire: 0x5aff6a },
         { kind: 'xwing', count: 2, wing: 2, alt: [40, 110], speed: [80, 120], every: [3, 7], fire: 0xff3a2a }],
@@ -291,18 +293,24 @@ export const TRAINING_WORLDS = {
     beats: { fog: 0x5a2a1a, fill: 1.05, tint: 0xff8a50 },
     sound: 'foundry',
   },
-  dojo: {   // the sandbox's training room inside the temple: warm wood and cream panels under a dark ceiling, lamp-lit
+  dojo: {   // the training room inside the temple on Jedha, by night: lantern gold on warm wood, moonlight blue in the windows
     mist: false,   // indoors
-    sky: { top: 0x1a0e0a, horizon: 0x3a2218, below: 0x2a1810, bands: 5, stars: 0 },
-    fog: 0x2a1a14, fogStart: 1.4, fogEnd: 4.0, clear: 0x1a0e0a,
-    light: { sun: 0xffe2c0, sunI: 1.45, dir: [-12, 40, 18], hemiSky: 0xffd8b8, hemiGround: 0x4a2a1e, fill: 1.0, rim: 0xffc890, rimI: 0.35 },
-    floor: { kind: 'parquet', base: 0x6a3020, seed: 8 },
+    sky: { top: 0x1a1220, horizon: 0x3a2430, below: 0x2a1c24, bands: 5, stars: 0 },
+    fog: 0x3a2834, fogStart: 1.4, fogEnd: 4.4, clear: 0x1a1220,
+    light: { sun: 0xffe0b4, sunI: 1.55, dir: [-12, 40, 18], hemiSky: 0xc8b8f0, hemiGround: 0x7a4c3c, fill: 0.95, rim: 0x9cc0f4, rimI: 0.5 },
+    grade: { sat: 1.08, contrast: 1.05, shadow: 0xe4e0ff, high: 0xfff0dc },
+    floor: { kind: 'parquet', base: 0x7a4634, seed: 8 },
     glow: 0.6,   // the pale duelling mat, not the dark parquet, fills the view: ease the bloom and blade light for it
-    outer: 0x3a1a12,
-    pal: { wood: 0x5a2a1c, woodD: 0x3a1a12, panel: 0xcfc4ae, metal: 0x8a8a86, crest: 0x2a140e, mat: 0xa8946f, matHi: 0xb6a27c, inlay: 0x6a2618 },   // mat: sanded tan, not near-white (a lit blade blew cream out)
+    outer: 0x3a2420,
+    ground: { wear: 0x5c3228, drift: 0x9c6448, foot: 0x2c1828, wind: 0.4 },
+    pal: { wood: 0x8a5038, woodD: 0x54302c, panel: 0xd4bc9c, metal: 0xa4a4b0, crest: 0x2a140e, mat: 0xba9a68, matHi: 0xc4a878, matLo: 0xa8895a, inlay: 0x8c2c28,   // mat: sanded tan, not near-white (a lit blade blew cream out)
+      gold: 0xd8a44c, blue: 0x2c5484, moon: 0x7c9ce0, city: 0x5470b4, cityD: 0x384c88, paper: 0xe8b070, lamp: 0xffd490 },
+    surf: { kinds: { wood: ['wood', 'woodD'], plaster: ['panel'], metal: ['gold', 'metal'] },
+      stain: { wood: 0x40201c, plaster: 0xc4a888, metal: 0x8c5c34 },
+      dust: 0xb08c70, dustAmt: 0.12, shade: 0xa8a0f0, hatch: 0.2 },
     backdrop: [],
     ambient: { kind: 'dust', color: 0xfff0d8, count: 70, size: 0.2 },
-    beats: { fog: 0x2a1a14, fill: 1.0, tint: 0xffe0c0 },
+    beats: { fog: 0x3a2834, fill: 1.0, tint: 0xffe0c0 },
     sound: 'temple',
   },
   throne: {   // the Mandalorian's sandbox: the palace throne room at Sundari, grey daylight through tall windows

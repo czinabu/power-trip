@@ -90,7 +90,8 @@ try {
   late = await openLate();   // (its co-op panel is open, on a link that ran out)
   await late.waitForFunction(() => getComputedStyle(document.getElementById('coopcode')).visibility === 'visible', null, poll);   // (faded in)
   await late.evaluate(() => { document.getElementById('coopcode').value = ''; });
-  await late.fill('#coopcode', code); await late.click('#coopjoin');
+  await late.fill('#coopcode', code);
+  await late.evaluate(() => document.getElementById('coopjoin').click());   // (a mouse click waits for this page to draw, and with two halls drawing behind it a slow runner takes over 30 s)
   await failedWith(late, 'locked');
   step('a locked room turns a new player away');
   await guest.evaluate(() => GAME.coopDrop());

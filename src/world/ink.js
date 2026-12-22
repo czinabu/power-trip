@@ -8,7 +8,7 @@ import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometr
 import { registerProp, fadeTex, FADE_W } from './camblock.js';
 import { DETAIL } from '../data/depth.js';
 import { dressArena } from './dress.js';
-import { surfaceFor, surfaceUniforms, SURF_PARS, SURF_GLSL, SHADE_GLSL, shadeOf } from './surface.js';
+import { surfaceFor, surfaceUniforms, SURF_PARS, surfGlsl, surfLite, SHADE_GLSL, shadeOf } from './surface.js';
 
 export const INK = 0x07060a;   // the model outline colour
 
@@ -128,9 +128,10 @@ const seeCache = new Map();
 /* the see-through variant of a baked arena material (cached per source material, shared across rebuilds).
    shade: a SURFACE (not an outline hull) also takes the arena's form shading (PROP_SHADE below) */
 export function seeThrough(src, shade = false){
-  const id = src.uuid + (shade ? '|s' : '');
+  const surf = shade && src.userData.surf, lite = surf && surfLite();   // (a change of quality gets its own version at the next build)
+  const id = src.uuid + (shade ? '|s' : '') + (lite ? 'l' : '');
   if (seeCache.has(id)) return seeCache.get(id);
-  const surf = shade && src.userData.surf, m = src.clone();
+  const m = src.clone();
   const prev = src.onBeforeCompile, key = src.customProgramCacheKey();
   m.userData = {};   // (clone() copies it through JSON; nothing reads it past here)
   m.onBeforeCompile = (sh, r) => {
@@ -154,11 +155,11 @@ export function seeThrough(src, shade = false){
     * mix(${PROP_SHADE.foot.toFixed(3)}, 1.0, smoothstep(0.0, ${PROP_SHADE.footH.toFixed(2)}, vPropY))
     * (1.0 + ${PROP_SHADE.crown.toFixed(3)} * smoothstep(${PROP_SHADE.crownY[0].toFixed(1)}, ${PROP_SHADE.crownY[1].toFixed(1)}, vPropY));
 ${SCALE_GLSL}
-${EDGE_GLSL}${surf ? SURF_GLSL : ''}`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+${EDGE_GLSL}${surf ? surfGlsl(lite) : ''}`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
   totalEmissiveRadiance += uLamp * vWin;`);
     if (surf) sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>' + SHADE_GLSL);
   };
-  m.customProgramCacheKey = () => key + '|see' + (shade ? 's' : '') + (surf ? 'p' : '');
+  m.customProgramCacheKey = () => key + '|see' + (shade ? 's' : '') + (surf ? lite ? 'pl' : 'p' : '');
   seeCache.set(id, m);
   return m;
 }

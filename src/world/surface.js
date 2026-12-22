@@ -57,8 +57,9 @@ function noiseTile(oct, cells, seed){
   return out;
 }
 let TEX = null;
-const sharp = () => qualityLevel() === 'low' ? 1 : 4;   // (every painted pixel reads it: on Low one plain read, not four)
-const blend = () => qualityLevel() === 'low' ? THREE.LinearMipmapNearestFilter : THREE.LinearMipmapLinearFilter;   // (and from one size of the tile, not two)
+export const surfLite = () => qualityLevel() === 'low';
+const sharp = () => surfLite() ? 1 : 4;   // (every painted pixel reads it: on Low one plain read, not four)
+const blend = () => surfLite() ? THREE.LinearMipmapNearestFilter : THREE.LinearMipmapLinearFilter;   // (and from one size of the tile, not two)
 export function surfaceTexture(){
   if (TEX) return TEX;
   const big = noiseTile(4, 4, 3), fine = noiseTile(3, 32, 9), M = N - 1;
@@ -167,13 +168,18 @@ export const SURF_PARS = `
 uniform mediump sampler2DArray uSurfTex; uniform vec4 uSurfA; uniform vec3 uStain, uDust, uShade; uniform float uHatch;
 float vHatch = 0.0;
 `;
-/* the paint: laid on along whichever way the surface faces, with that side's own gradients (so no seam where it turns) */
-export const SURF_GLSL = `
+/* the paint: laid on along whichever way the surface faces, with that side's own gradients (so no seam where it turns).
+   lite (the Low setting, whose texture takes one plain read anyway): the tile's size is picked from how far the pixel steps,
+   without turning the gradients too. It looks the same and gives back about half of what the paint costs a slow machine */
+export const surfGlsl = lite => `
   { vec3 an = abs(vDetN), wp = vDetW, gx = dFdx(vDetW), gy = dFdy(vDetW);
     bool up = an.y > max(an.x, an.z), sx = an.x > an.z;
-    vec2 q = up ? wp.xz : sx ? wp.zy : wp.xy, qx = up ? gx.xz : sx ? gx.zy : gx.xy, qy = up ? gy.xz : sx ? gy.zy : gy.xy;
+    vec2 q = up ? wp.xz : sx ? wp.zy : wp.xy;
     q += vec2(vPropK * 37.0, uSurfA.x == 1.0 ? 0.0 : vPropK * 11.0);   // (rock beds line up from butte to butte)
-    vec4 t = textureGrad(uSurfTex, vec3(q * uSurfA.y, uSurfA.x), qx * uSurfA.y, qy * uSurfA.y);
+${lite ? `
+    vec4 t = textureLod(uSurfTex, vec3(q * uSurfA.y, uSurfA.x), 0.5 * log2(max(dot(gx, gx), dot(gy, gy)) * uSurfA.y * uSurfA.y * ${(N * N).toFixed(1)}));` : `
+    vec2 qx = up ? gx.xz : sx ? gx.zy : gx.xy, qy = up ? gy.xz : sx ? gy.zy : gy.xy;
+    vec4 t = textureGrad(uSurfTex, vec3(q * uSurfA.y, uSurfA.x), qx * uSurfA.y, qy * uSurfA.y);`}
     diffuseColor.rgb = mix(diffuseColor.rgb, uStain * (0.55 + t.r * 0.9), t.g);
     diffuseColor.rgb *= (1.0 + (t.r - 0.5) * 2.0 * uSurfA.z * (1.0 - t.g)) * (1.0 - t.b * 0.8);
     float ledge = smoothstep(0.6, 0.95, vDetN.y) * (0.35 + t.r), foot = 1.0 - smoothstep(0.15, 0.5 + t.r * 1.3, vPropY);

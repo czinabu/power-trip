@@ -1290,18 +1290,25 @@ export const BATTLE_WORLDS = {
 /* THE HIDDEN TEMPLE ON TYTHON (the hub: data/hub.js, world/arenas/tython.js) — one look per wing, all of a piece: pale
    limestone and gold under a clear Deep Core morning, Tython's green mountains and waterfalls outside the open arches,
    blue kyber light inside. Every wing is its own build (a wing loads when you walk through its door) */
-const TY_SKY = { top: 0x2f6fb4, horizon: 0xd8ecf0, below: 0x8aa89a, bands: 7, stars: 0,
-  sun: { el: 0.34, color: 0xfff6dc, halo: 0xffe8b0, size: 22 },
-  clouds: { color: 0xf8f4ec, under: 0xb8c4c8, count: 16, lo: 0.25, hi: 0.75 },
-  ridges: [{ color: 0x5e8a74, h: 0.2, rough: 0.14, spiky: 0.5, seed: 7 }, { color: 0x48705e, h: 0.11, rough: 0.1, spiky: 0.3, seed: 13 }] };
-const TY_VIEW = [   // what the open arches look out on: forested ridges, the snow-capped peaks, a far waterfall cliff
-  { kind: 'cliffs', count: 18, r: [1.6, 2.4], h: [14, 30], w: 0.32, color: 0x4e7a5e, color2: 0x5e8a68 },
-  { kind: 'spires', count: 10, r: [1.9, 2.6], h: [26, 50], color: 0x6a8a78, color2: 0x587866 },
-  { kind: 'bluffs', count: 8, r: [1.4, 1.75], h: [95, 150], w: 0.34, color: 0x6c8a86, color2: 0x5a7874, cap: 0xf2f4f8 },
+const TY_SKY = { painted: true, top: 0x2c74c4, mid: 0x84c4e0, horizon: 0xfff0cc, below: 0xc4d8c8, bands: 16,
+  sun: { el: 0.34, color: 0xfff8dc, halo: 0xffe0a0, size: 24 },
+  streaks: { color: 0xfff8e8, count: 16 },
+  cumulus: { count: 30, lit: 0xfffaf0, mid: 0xe4e0e4, shade: 0x98b0d0, rim: 0x7c9cc8, lo: 0.04, hi: 0.8, size: 92, seed: 23 } };
+const TY_VIEW = [   // what the open arches look out on: a belt of pines, green cliffs, range behind range of snow peaks
+  { kind: 'pines', count: 52, r: [1.2, 1.5], h: [10, 18], bark: 0x6c4c3c, colors: [0x3c7c5c, 0x5c9c5c, 0x2c6858], deep: 0.7 },
+  { kind: 'cliffs', count: 7, r: [2.1, 2.7], h: [12, 20], w: 0.3, color: 0x7c9484, color2: 0x64847c },
+  { kind: 'peaks', count: 9, r: [2.6, 3.2], h: [60, 95], w: [34, 46], colors: [0x7088a4, 0x7c94ac], snow: 0xf8f4f4, line: 0.5, seed: 14 },
+  { kind: 'peaks', count: 9, r: [4.4, 5.8], h: [120, 180], w: [60, 84], colors: [0x7c94ac, 0x7088a4], snow: 0xf8f4f4, line: 0.4, seed: 37 },
 ];
-const TY_LIGHT = { sun: 0xfff0d6, sunI: 1.75, dir: [-22, 44, 26], hemiSky: 0xcfe2f4, hemiGround: 0x5a564c, fill: 0.92, rim: 0x8ad8ff, rimI: 0.45 };
-const TY_PAL = { stone: 0xd6cfbe, stoneD: 0xa89f8c, trim: 0xd8b860, kyber: 0x5ad2ff, leaf: 0x4a8a4e, leafD: 0x36703c, water: 0x6ac8e8,
-  wood: 0x7a5230, woodD: 0x52361e, cloth: 0x2e6a8a, mat: 0xa8946f, bronze: 0x9a7440, rock: 0x3a3a46, rockD: 0x2a2a34 };
+const TY_LIGHT = { sun: 0xffeccc, sunI: 1.9, dir: [-22, 44, 26], hemiSky: 0xbcd4f4, hemiGround: 0x7c7068, fill: 0.88, rim: 0x8ad8ff, rimI: 0.45 };
+const TY_GRADE = { sat: 1.1, contrast: 1.06, shadow: 0xe4ecff, high: 0xfff4e2 };
+const TY_PAL = { stone: 0xdccfb8, stoneD: 0xa8988c, wall: 0xc4b4a0, rib: 0xece2ce, roof: 0xc8bcac, coffer: 0x3c6c98, tile: 0x2c6490, recess: 0x3c4464, trim: 0xd8a84c, kyber: 0x64d8ff, leaf: 0x5c9c5c, leafD: 0x3c7c5c, leafL: 0xa8c46c, water: 0x5cb8d8,
+  wood: 0x8c5c40, woodD: 0x5c3c38, cloth: 0x2c5c94, red: 0x9c3c34, mat: 0xb89c74, bronze: 0xa8783c, lamp: 0xffd48c, hall: 0xb8a080, rock: 0x746c84, rockD: 0x58506c, rockL: 0x908898 };
+const TY_SURF = { kinds: { stone: ['stone', 'stoneD', 'rib', 'roof'], plaster: ['tile', 'coffer', 'mat', 'cloth'], metal: ['trim', 'bronze'], wood: ['wood', 'woodD'], cloth: ['red'], leaf: ['leaf', 'leafD', 'leafL', 0x3c7c5c, 0x5c9c5c, 0x2c6858], bark: [0x6c4c3c], rock: ['rock', 'rockD', 'rockL', 0x7c9484, 0x64847c, 0x7088a4, 0x7c94ac] },
+  stain: { stone: 0xc8b090, plaster: 0x4c94b4, metal: 0x8c5c2c, wood: 0x4c2c28, cloth: 0xd8b468, leaf: 0xc4cc6c, bark: 0x7c8c5c, rock: 0xa4b4a4 },
+  dust: 0xe0d4bc, dustAmt: 0.2, shade: 0xa4b4f0, hatch: 0.16 };
+const TY = { outskirts: false, sky: TY_SKY, haze: { len: 200, max: 0.6 }, grade: TY_GRADE, pal: TY_PAL, surf: TY_SURF, backdrop: TY_VIEW };
+const TY_GROUND = { wear: 0x8c8480, drift: 0xc4b8a4, foot: 0x4c4c6c, wind: 0.1 };
 /* THE CLONE CITADEL ON KAMINO, the ARC trooper's hub (data/hub-kamino.js, world/arenas/clone-citadel.js): white halls on
    stilts over a grey storm ocean. Lightning off the sea lights every window; the pods of the city stand out of the rain */
 const KM_SKY = { top: 0x16202a, horizon: 0x56687a, below: 0x1c2a34, bands: 6, stars: 0,
@@ -1315,36 +1322,36 @@ const KM_PAL = { wall: 0xe8ecef, wallD: 0xb8c2ca, panel: 0xd2d9df, trim: 0x8ea0a
   glow: 0xd8f0ff, holo: 0x6ad8ff, red: 0xc23a30, blue: 0x2f7fd6, sea: 0x20384a, pod: 0xffb84a, podFluid: 0x5ad0c0, rack: 0x4a545e, mat: 0x5a6672 };
 const KM_BEATS = { fog: 0x4a5a68, fill: 1.0, tint: 0xd8ecff };
 export const HUB_WORLDS = {
-  tyHall: { sky: TY_SKY, fog: 0xc8d8dc, fogStart: 1.0, fogEnd: 3.4, light: TY_LIGHT,
-    floor: { kind: 'flagstone', base: 0x9a9284, seed: 17 }, outer: 0x8a8476, pal: TY_PAL, backdrop: TY_VIEW,
+  tyHall: { ...TY, fog: 0xc8dce4, fogStart: 1.0, fogEnd: 3.4, light: TY_LIGHT,
+    floor: { kind: 'flagstone', base: 0xa49a90, seed: 17 }, outer: 0x8a8476, ground: TY_GROUND,
     ambient: { kind: 'dust', color: 0xfff4dc, count: 120, size: 0.24 },
     warfront: { flyers: [{ kind: 'freighter', count: 1, alt: [140, 200], speed: [20, 30], every: [30, 50] }], epic: false },
-    beats: { fog: 0xc8d8dc, fill: 1.0, tint: 0xfff0d8 }, sound: 'temple' },
-  tyCouncil: { sky: TY_SKY, fog: 0xc8d8dc, fogStart: 1.0, fogEnd: 3.4, light: { ...TY_LIGHT, dir: [10, 40, -30] },
-    floor: { kind: 'flagstone', base: 0x8e877a, seed: 23 }, outer: 0x8a8476, pal: TY_PAL, backdrop: TY_VIEW,
-    ambient: { kind: 'dust', color: 0xfff4dc, count: 70, size: 0.22 }, beats: { fog: 0xc8d8dc, fill: 1.0, tint: 0xfff0d8 }, sound: 'temple' },
+    beats: { fog: 0xc8dce4, fill: 1.0, tint: 0xfff0d8 }, sound: 'temple' },
+  tyCouncil: { ...TY, fog: 0xc8dce4, fogStart: 1.0, fogEnd: 3.4, light: { ...TY_LIGHT, dir: [10, 40, -30] },
+    floor: { kind: 'flagstone', base: 0xa0968c, seed: 23 }, outer: 0x8a8476, ground: TY_GROUND,
+    ambient: { kind: 'dust', color: 0xfff4dc, count: 70, size: 0.22 }, beats: { fog: 0xc8dce4, fill: 1.0, tint: 0xfff0d8 }, sound: 'temple' },
   // the landing platform: the council chamber's terrace out under the sky, a shuttle on its pad, ships passing over
-  tyLanding: { sky: TY_SKY, fog: 0xc8d8dc, fogStart: 1.0, fogEnd: 3.4, light: { ...TY_LIGHT, dir: [-18, 42, 24] },
-    floor: { kind: 'flagstone', base: 0x958d7e, seed: 29 }, outer: 0x8a8476, pal: TY_PAL, backdrop: TY_VIEW,
+  tyLanding: { ...TY, backdrop: TY_VIEW.map(v => v.kind === 'peaks' ? { ...v, r: v.r.map(r => r * 1.75), h: v.h.map(h => h * 1.2) } : v), fog: 0xc8dce4, fogStart: 1.0, fogEnd: 3.4, light: { ...TY_LIGHT, dir: [-34, 40, -8] },
+    floor: { kind: 'flagstone', base: 0xa89e90, seed: 29 }, outer: 0x8a8476, ground: TY_GROUND,
     ambient: { kind: 'dust', color: 0xfff4dc, count: 60, size: 0.22 },
     warfront: { flyers: [{ kind: 'freighter', count: 2, alt: [90, 160], speed: [18, 28], every: [18, 34] }], epic: false },
-    beats: { fog: 0xc8d8dc, fill: 1.0, tint: 0xfff0d8 }, sound: 'temple' },
-  tyTraining: { mist: false, sky: TY_SKY, fog: 0xc8d4d0, fogStart: 1.1, fogEnd: 3.6, light: { ...TY_LIGHT, dir: [30, 42, 14] },
-    floor: { kind: 'parquet', base: 0x7a4a2a, seed: 31 }, outer: 0x5a3a22, pal: TY_PAL, backdrop: TY_VIEW, glow: 0.7,
-    ambient: { kind: 'dust', color: 0xfff0d8, count: 80, size: 0.2 }, beats: { fog: 0xc8d4d0, fill: 1.0, tint: 0xffe8c8 }, sound: 'temple' },
-  tyArchive: { mist: false, sky: { ...TY_SKY, top: 0x24508a }, fog: 0x8a98a8, fogStart: 1.1, fogEnd: 3.6,
-    light: { ...TY_LIGHT, sunI: 1.5, fill: 0.85, dir: [-14, 46, 20] },
-    floor: { kind: 'flagstone', base: 0x6e6a66, seed: 41 }, outer: 0x5a5650, pal: TY_PAL, backdrop: TY_VIEW,
-    ambient: { kind: 'dust', color: 0xd8f0ff, count: 90, size: 0.2 }, beats: { fog: 0x8a98a8, fill: 1.0, tint: 0xd8ecff }, sound: 'temple' },
+    beats: { fog: 0xc8dce4, fill: 1.0, tint: 0xfff0d8 }, sound: 'temple' },
+  tyTraining: { mist: false, ...TY, fog: 0xc8d8dc, fogStart: 1.1, fogEnd: 3.6, light: { ...TY_LIGHT, dir: [30, 42, 14] },
+    floor: { kind: 'parquet', base: 0x946044, seed: 31 }, outer: 0x5a3a22, ground: TY_GROUND, glow: 0.7,
+    ambient: { kind: 'dust', color: 0xfff0d8, count: 80, size: 0.2 }, beats: { fog: 0xc8d8dc, fill: 1.0, tint: 0xffe8c8 }, sound: 'temple' },
+  tyArchive: { mist: false, ...TY, fog: 0x9cb0c8, fogStart: 1.1, fogEnd: 3.6,
+    light: { ...TY_LIGHT, sunI: 1.75, fill: 0.86, dir: [-14, 46, 20] },
+    floor: { kind: 'flagstone', base: 0x8c8484, seed: 41 }, outer: 0x5a5650, ground: TY_GROUND,
+    ambient: { kind: 'dust', color: 0xd8f0ff, count: 90, size: 0.2 }, beats: { fog: 0x9cb0c8, fill: 1.0, tint: 0xd8ecff }, sound: 'temple' },
   // the trophy hall past the archives: warm lamplight on pale stone, a little dust in the air
-  tyTrophy: { mist: false, sky: TY_SKY, fog: 0xb0a490, fogStart: 1.1, fogEnd: 3.6,
-    light: { ...TY_LIGHT, sunI: 1.45, fill: 0.9, dir: [16, 46, -18] },
-    floor: { kind: 'flagstone', base: 0x847a6c, seed: 43 }, outer: 0x5a5650, pal: TY_PAL, backdrop: TY_VIEW,
-    ambient: { kind: 'dust', color: 0xfff0d0, count: 70, size: 0.2 }, beats: { fog: 0xb0a490, fill: 1.0, tint: 0xfff0d8 }, sound: 'temple' },
-  tyForge: { mist: false, sky: { top: 0x0a0e1c, horizon: 0x1e3a5a, below: 0x0e1420, bands: 5, stars: 0 }, clear: 0x0a0e1c,
-    fog: 0x1a2a3e, fogStart: 1.2, fogEnd: 3.8,
-    light: { sun: 0xbfe6ff, sunI: 1.3, dir: [-10, 44, 18], hemiSky: 0x6ab8ff, hemiGround: 0x1e1a28, fill: 1.0, rim: 0x5ad2ff, rimI: 0.7 },
-    floor: { kind: 'basalt', base: 0x3e3e4a, seed: 47 }, outer: 0x22222c, pal: TY_PAL, backdrop: [],
+  tyTrophy: { mist: false, ...TY, fog: 0xc8bcb0, fogStart: 1.1, fogEnd: 3.6,
+    light: { ...TY_LIGHT, sunI: 1.75, fill: 0.88, dir: [16, 46, 18] },
+    floor: { kind: 'flagstone', base: 0x9c9088, seed: 43 }, outer: 0x5a5650, ground: TY_GROUND,
+    ambient: { kind: 'dust', color: 0xfff0d0, count: 70, size: 0.2 }, beats: { fog: 0xc8bcb0, fill: 1.0, tint: 0xfff0d8 }, sound: 'temple' },
+  tyForge: { mist: false, sky: { top: 0x24285c, horizon: 0x3c5c94, below: 0x24285c, bands: 5, stars: 0 }, clear: 0x24285c, grade: { sat: 1.1, contrast: 1.06, shadow: 0xe4e4ff, high: 0xf0f8ff }, haze: { len: 130, max: 0.5 },
+    fog: 0x44507c, fogStart: 1.2, fogEnd: 3.8,
+    light: { sun: 0xd0e8ff, sunI: 1.7, dir: [-10, 44, 18], hemiSky: 0xa4b4e0, hemiGround: 0x745c74, fill: 1.0, rim: 0x5ad2ff, rimI: 0.7 },
+    floor: { kind: 'basalt', base: 0x706c84, seed: 47 }, outer: 0x4c485c, ground: { wear: 0x605c74, drift: 0x8c88a0, foot: 0x24244c, wind: 0.1 }, pal: TY_PAL, surf: TY_SURF, backdrop: [],
     ambient: { kind: 'embers', color: 0x8ae0ff, count: 110 }, beats: { fog: 0x1a2a3e, fill: 1.0, tint: 0xb8e8ff }, sound: 'temple' },
   // the clone citadel (KM_*: see above)
   // (art pass: the hangar was all one pale value, white walls on a near-white deck under a strong fill, so nothing had

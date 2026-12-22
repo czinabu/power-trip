@@ -41,6 +41,7 @@ import { remodelSithGate } from './arenas/sith-gate-look.js';
 import { remodelThrone } from './arenas/throne-look.js';
 import { remodelHall } from './arenas/hall-look.js';
 import { remodelForge } from './arenas/forge-look.js';
+import { remodelTython } from './arenas/tython-look.js';
 
 const LOOKS = { outpost: remodelSaltHollow, covert: remodelCovert, barge: remodelBarge, holdfast: remodelHoldfast, citadel: remodelCitadel,
   meltworks: remodelMeltworks, ironroad: remodelIronRoad, graveyard: remodelGraveyard, pursuit: remodelKhelDar, icefront: remodelIceFront,
@@ -49,7 +50,8 @@ const LOOKS = { outpost: remodelSaltHollow, covert: remodelCovert, barge: remode
   dojo: remodelDojo, plains: remodelPlains, jungle: remodelJungle, kamino: remodelKamino,
   garrison: remodelGarrison, frigate: remodelFrigate, chipworks: remodelChipworks,
   warcamp: remodelWarcamp, canyon: remodelCanyon, relay: remodelRelay, shipyard: remodelShipyard,
-  destroyer: remodelDestroyer, sithGate: remodelSithGate, throne: remodelThrone, hall: remodelHall, forge: remodelForge };
+  destroyer: remodelDestroyer, sithGate: remodelSithGate, throne: remodelThrone, hall: remodelHall, forge: remodelForge,
+  tyHall: remodelTython, tyCouncil: remodelTython, tyLanding: remodelTython, tyTraining: remodelTython, tyArchive: remodelTython, tyTrophy: remodelTython, tyForge: remodelTython };
 export const LOOK_OLD = typeof location !== 'undefined' && new URLSearchParams(location.search).get('look') === 'old';
 
 export function remodel(L, T){

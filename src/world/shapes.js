@@ -191,3 +191,31 @@ export function flame(r, h, seed = 1){
     return g.translate(x, -h * (1 - k) / 2, z); };
   const a = R() * 6.28; return mergeGeometries([one(1, 0, 0), one(0.62, Math.cos(a) * r * 0.7, Math.sin(a) * r * 0.7), one(0.5, -Math.cos(a) * r * 0.75, -Math.sin(a) * r * 0.6)]);
 }
+
+/* a FLUTED column or a DRAPED robe: a turned profile ([radius, height, how deep the folds] each) with n folds round it */
+export function pleated(pts, n, seg = n * 3){
+  const P = [], I = [];
+  for (const [r, y, d = 0] of pts) for (let i = 0; i < seg; i++){ const a = i / seg * PI * 2, q = r * (1 - d * (0.5 + 0.5 * Math.cos(a * n))); P.push(Math.cos(a) * q, y, Math.sin(a) * q); }
+  for (let j = 0; j < pts.length - 1; j++) for (let i = 0; i < seg; i++){ const a = j * seg + i, b = j * seg + (i + 1) % seg; I.push(a, a + seg, b, b, a + seg, b + seg); }
+  return geo(P, I);
+}
+/* a GUARDIAN of the Order in carved stone, 6.6 tall at s = 1, its feet on y = 0, facing +z: a draped robe and mantle, an open cowl,
+   both hands on the hilt of a blade planted point-down. The parts by material: { stone, dark, gold, blade } */
+export function guardianStatue(s = 1){
+  const all = l => mergeGeometries(l.map(g => { const q = g.index ? g.toNonIndexed() : g; for (const k of Object.keys(q.attributes)) if (k !== 'position' && k !== 'normal') q.deleteAttribute(k); return q; })).scale(s, s, s);
+  const limb = (a, b, r0, r1) => { const A = new THREE.Vector3(...a), d = new THREE.Vector3(...b).sub(A), l = d.length(); return new THREE.CylinderGeometry(r1, r0, l, 8).translate(0, l / 2, 0).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())).translate(...a); };
+  const stone = [pleated([[1.34, 0.28, 0.17], [1.2, 0.8, 0.2], [0.94, 2.3, 0.2], [0.76, 3.7, 0.12], [0.9, 4.6, 0.04], [0.84, 5.05], [0.45, 5.45], [0.01, 5.5]], 11, 22),
+    pleated([[1.08, 4.0, 0.12], [1.04, 4.6, 0.06], [0.82, 5.2], [0.42, 5.6]], 11, 22),
+    new THREE.SphereGeometry(0.64, 11, 7, PI / 2 + 0.75, PI * 2 - 1.5).scale(1, 1.2, 1.08).translate(0, 5.95, 0), new THREE.ConeGeometry(0.34, 0.7, 8).rotateX(-0.9).translate(0, 6.35, -0.42),
+    new THREE.BoxGeometry(0.44, 0.36, 0.36).translate(0, 3.62, 1.12)];
+  for (const x of [-1, 1]) stone.push(limb([x * 0.84, 4.75, 0], [x * 0.7, 3.75, 0.55], 0.36, 0.4), limb([x * 0.72, 3.72, 0.5], [x * 0.2, 3.62, 1.05], 0.4, 0.24));
+  return { stone: all(stone), dark: all([new THREE.SphereGeometry(0.5, 8, 6).translate(0, 5.9, 0.02)]),
+    gold: all([pleated([[1.36, 0.0, 0.17], [1.37, 0.28, 0.17]], 11, 22), new THREE.TorusGeometry(0.8, 0.07, 3, 16).rotateX(PI / 2).translate(0, 3.6, 0), new THREE.CylinderGeometry(0.09, 0.11, 1.1, 8).translate(0, 3.7, 1.18), new THREE.SphereGeometry(0.15, 8, 6).translate(0, 4.3, 1.18), new THREE.BoxGeometry(0.95, 0.14, 0.2).translate(0, 3.12, 1.18)]),
+    blade: all([new THREE.BoxGeometry(0.24, 3.1, 0.1).translate(0, 1.55, 1.18), new THREE.BoxGeometry(0.08, 2.9, 0.16).translate(0, 1.6, 1.18)]) };
+}
+/* a SUNBURST r wide, facing +z: { rays (with its ring), disc, gem } */
+export function sunburst(r, n = 16){
+  const rays = [new THREE.TorusGeometry(r * 0.4, r * 0.05, 3, 20)];
+  for (let k = 0; k < n; k++){ const l = k % 2 ? 0.36 : 0.52; rays.push(new THREE.ConeGeometry(r * 0.06, r * l, 3, 1, true).translate(0, r * (0.46 + l / 2), 0).rotateZ(k / n * PI * 2)); }
+  return { rays: mergeGeometries(rays), disc: new THREE.CylinderGeometry(r * 0.36, r * 0.36, 0.05, 20).rotateX(PI / 2), gem: new THREE.CylinderGeometry(r * 0.13, r * 0.13, 0.12, 4).rotateX(PI / 2) };
+}

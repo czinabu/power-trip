@@ -3,7 +3,7 @@
 
 import * as THREE from 'three';
 import { V3 } from '../../utils.js';
-import { hazardZones } from '../../state.js';
+import { hazardZones, shared } from '../../state.js';
 import { spawnBarrel } from '../hazards.js';
 import { arenaKit, seeded } from './kit.js';
 import { skin } from '../dress.js';
@@ -31,6 +31,8 @@ export function buildSithArena(L){
   const glow   = new THREE.MeshBasicMaterial({ color: glowC });
   const inlay  = new THREE.MeshBasicMaterial({ color: glowC, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false });
   const K = arenaKit(), R = seeded(66);
+  const named = shared.anchors = { tiers: [], cult: [], braziers: [], corners: [], throne: null, dais: [], pillars: [], walls: [], rods: [] };   // the pieces redrawn once the hall stands (sith-look.js)
+  const count = () => shared.arenaGroup.children.length, since = n0 => shared.arenaGroup.children.slice(n0);
   const H = SITH.half, W = SITH.wallH, off = H + 1.0;
 
   // ---- the STANDS: tiers rising on every side but the throne's ----
@@ -38,28 +40,34 @@ export function buildSithArena(L){
     const ns = side === 'n' || side === 's', sz = side === 'n' || side === 'w' ? -1 : 1;
     const put = (geo, mat, a, y, d) => ns ? K.deco(geo, mat, a, y, sz*d) : K.deco(geo, mat, sz*d, y, a, 0, Math.PI/2, 0);
     for (let k = 0; k < 6; k++){
-      const len = (H + k*1.6)*2 + 2, h = 1.2 + k*1.3, d = off + k*1.6;
+      const len = (H + k*1.6)*2 + 2, h = 1.2 + k*1.3, d = off + k*1.6, n0 = count();
       if (side === 'n'){   // the throne's wall takes the middle of the north side
         for (const sa of [-1, 1]) put(new THREE.BoxGeometry(len/2 - 10, h, 1.6), k % 2 ? stoneD : stone, sa*(len/4 + 5), h/2, d);
       } else put(new THREE.BoxGeometry(len, h, 1.6), k % 2 ? stoneD : stone, 0, h/2, d);
+      named.tiers.push({ k, h, d, ns, sz, parts: since(n0) });
       // the cult, standing on the tiers
       for (let a = -H + 2; a < H - 2; a += 3.4 + R()*2.4){
         if (R() < 0.45 || (side === 'n' && Math.abs(a) < 11)) continue;
+        const c0 = count();
         put(new THREE.ConeGeometry(0.42, 1.9, 7), robe, a, h + 0.95, d);
         put(new THREE.SphereGeometry(0.2, 7, 6), robe, a, h + 1.95, d);
+        named.cult.push({ h, parts: since(c0) });
       }
     }
     // violet braziers along the front of the stands
     for (let a = -H + 6; a <= H - 6 + 0.01; a += 13){
       if (side === 'n' && Math.abs(a) < 11) continue;
+      const n0 = count();
       put(new THREE.CylinderGeometry(0.5, 0.35, 1.2, 8), dark, a, 0.6 + 1.2, off);
       put(new THREE.ConeGeometry(0.35, 0.9, 8), glow, a, 2.85, off).userData.noBake = true;
+      named.braziers.push(since(n0));
     }
   }
   // the corners of the stands, filled
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) K.deco(new THREE.BoxGeometry(10, 6, 10), stoneD, sx*(off + 4), 3, sz*(off + 4));
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) named.corners.push(K.deco(new THREE.BoxGeometry(10, 6, 10), stoneD, sx*(off + 4), 3, sz*(off + 4)));
 
   // ---- the THRONE: a wall, two hooded colossi, the seat, and the dais in front ----
+  const throne0 = count();
   K.deco(new THREE.BoxGeometry(22, W + 6, 2), dark, 0, (W + 6)/2, -(off + 2));
   K.deco(new THREE.BoxGeometry(0.4, W + 4, 0.1), glow, 0, (W + 4)/2, -(off + 0.95)).userData.noBake = true;
   for (const sx of [-1, 1]){
@@ -69,10 +77,11 @@ export function buildSithArena(L){
     K.deco(new THREE.BoxGeometry(2.8, 1.2, 2.8), stoneD, x, 0.6, z);
   }
   K.deco(new THREE.BoxGeometry(3.2, 6, 1.2), dark, 0, 1.2 + 3, -(off - 0.2));          // the throne's back
+  named.throne = { off, parts: since(throne0) };
   K.box(0, -(H - 0.9), 1.4, 0.9, 1.2 + 1.0, dark);                                     // its seat (on the top rise)
   for (const sx of [-1, 1]) K.deco(new THREE.BoxGeometry(0.3, 1.5, 1.6), metal, sx*1.55, 2.6, -(H - 0.9));
   for (const [hx, hz, h, z] of [[7, 2.6, 0.4, -(H - 2.6)], [5.4, 2.0, 0.8, -(H - 2.0)], [3.6, 1.4, 1.2, -(H - 1.4)]]){
-    K.box(0, z, hx, hz, h, stone, { climbable: true });
+    named.dais.push(K.box(0, z, hx, hz, h, stone, { climbable: true }));
     K.deco(new THREE.BoxGeometry(hx*2 + 0.06, 0.06, 0.12), glow, 0, h + 0.01, z + hz);
   }
 
@@ -88,7 +97,7 @@ export function buildSithArena(L){
       skin(K.rubble(x - 5.4, z + 1.5, 7.5, 0.55, stone, true), 'set-drum-fluted');
       continue;
     }
-    skin(K.column(x, z, r, h, stone, { taper: 0.82 }), 'set-col-fluted');   // (tools/blender/world)
+    named.pillars.push({ x, z, r, h, m: skin(K.column(x, z, r, h, stone, { taper: 0.82 }), 'set-col-fluted') });   // (tools/blender/world)
     K.box(x, z, r*1.3, r*1.3, 0.5, stoneD, { climbable: true });   // its plinth
     K.deco(new THREE.BoxGeometry(0.16, h*0.6, 0.06), glow, x, h*0.45, z + r*0.85).userData.noBake = true;
   }
@@ -96,8 +105,7 @@ export function buildSithArena(L){
   // ---- LOW WALLS on the diagonals: L-shaped, vault them ----
   for (const [sx, sz] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]){
     const cx = sx*22, cz = sz*20;
-    K.box(cx - sx*1.6, cz, 1.6, 0.35, 1.3, stoneD);
-    K.box(cx, cz - sz*1.5, 0.35, 1.2, 1.3, stoneD);
+    named.walls.push(K.box(cx - sx*1.6, cz, 1.6, 0.35, 1.3, stoneD), K.box(cx, cz - sz*1.5, 0.35, 1.2, 1.3, stoneD));
     K.deco(new THREE.BoxGeometry(0.8, 0.35, 0.6), stone, cx - sx*0.6, 1.45, cz, 0, 0.4, 0);
   }
   for (const [x, z, len, ax] of [[-7, 6, 1.6, true], [6, -8, 1.4, false], [-24, -6, 1.8, false], [25, 4, 1.5, true], [-4, 24, 1.6, true]]){
@@ -106,7 +114,7 @@ export function buildSithArena(L){
 
   // ---- BROKEN PIECES across the lane from the south gate to the dais (1.4, vault them): no straight shot down it ----
   for (const [x, z, hx, ry] of [[-3.2, 0.5, 1.8, 0.0], [3.4, -12.5, 1.6, 0.0]]){
-    K.box(x, z, hx, 0.5, 1.4, stoneD);
+    named.walls.push(K.box(x, z, hx, 0.5, 1.4, stoneD));
     K.deco(new THREE.BoxGeometry(hx*1.1, 0.4, 0.7), stone, x + 0.4, 1.55, z, 0.2, 0.3 + ry, 0.12);   // a chunk fallen on it
   }
 
@@ -115,6 +123,7 @@ export function buildSithArena(L){
 
   // ---- LIGHTNING RODS: the storm comes down through them ----
   [[-21, 5], [21, -9], [8, 21]].forEach(([x, z], i) => {
+    named.rods.push([x, z]);
     K.column(x, z, 0.22, 6.5, metal, { wallKick: false, seg: 6, taper: 0.4 });
     K.deco(new THREE.SphereGeometry(0.32, 8, 6), glow, x, 6.7, z).userData.noBake = true;
     K.deco(new THREE.RingGeometry(2.4, 2.7, 24), inlay, x, 0.03, z, -Math.PI/2);

@@ -25,14 +25,19 @@ async function run(hero){
     const gp = { id: 'stand-in', index: 0, connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
     window.__pad = gp; navigator.getGamepads = () => window.__padOn ? [gp] : [];
   }, hero);
-  const wait = (ms = 160) => page.waitForTimeout(ms);
+  // a slow machine draws only a few frames a second, so nothing here trusts a fixed time: a press lasts until the game has
+  // drawn past it, and a check looks again until it holds or 10 s are up
+  const frames = (n = 2) => page.evaluate((n) => new Promise(done => { const f = () => n-- > 0 ? requestAnimationFrame(f) : done(); f(); }), n);
+  const wait = async (ms = 160) => { await page.waitForTimeout(ms); await frames(); };
+  const until = async (fn, good) => { const t0 = Date.now(); let v = await fn(); while (!good(v) && Date.now() - t0 < 10000){ await page.waitForTimeout(100); v = await fn(); } return v; };
+  const soon = async (fn, good, what) => { const v = await until(fn, good); check(good(v), what + ': ' + v); return v; };
   const key = async (k) => { await page.keyboard.press(k); await wait(); };
   const at = () => page.evaluate(() => {
     const bar = document.getElementById('menubar'), vis = getComputedStyle(bar).display !== 'none';
     const row = bar.classList.contains('pages') ? '#mbpages' : '#mbtabs', on = document.querySelector(row + ' .on');
     return !vis ? 'no bar' : (bar.classList.contains('pages') ? 'page ' : 'tab ') + (on ? on.textContent.trim() : '?');
   });
-  const is = async (want, what) => { const now = await at(); check(now === want, `${what}: ${now}, not ${want}`); };
+  const is = async (want, what) => { const now = await until(at, v => v === want); check(now === want, `${what}: ${now}, not ${want}`); };
   const heroNow = () => page.evaluate(() => GAME.G.hero);
   const padPress = async (i) => { await page.evaluate((i) => { __pad.buttons[i] = { pressed: true, value: 1 }; }, i); await wait(140); await page.evaluate((i) => { __pad.buttons[i] = { pressed: false, value: 0 }; }, i); await wait(180); };
   const ring = () => page.evaluate(() => { const e = document.querySelector('.padfocus'); return e ? e.id || e.dataset.page || e.dataset.tab || e.className : null; });
@@ -52,6 +57,10 @@ async function run(hero){
     for (const t of ['HERO', 'ONLINE', 'SYSTEM', 'PLAY']){ await key('e'); await is('tab ' + t, 'E'); }
     for (const t of ['SYSTEM', 'ONLINE', 'HERO']){ await key('q'); await is('tab ' + t, 'Q'); }
 
+    // presses quicker than the screen draws (a slow machine, or quick hands): each one still counts
+    const quick = await page.evaluate(() => ['e', 'e', 'q', 'q'].map(k => { window.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true })); return document.querySelector('#mbtabs .on').dataset.tab; }).join());
+    check(quick === 'online,system,online,hero', 'four quick presses: ' + quick); await wait(); await is('tab HERO', 'after four quick presses');
+
     // the HERO pages: in from a tile, round the row, out to the tab, then PLAY
     await page.click('#cztoggle'); await wait(); await is('page APPEARANCE', 'the APPEARANCE tile');
     for (const t of [BENCH[hero], MAST[hero], 'PROFILE', 'CODEX', 'APPEARANCE']){ await key('e'); await is('page ' + t, 'E in the hero pages');
@@ -65,22 +74,22 @@ async function run(hero){
     await page.click('#mbback'); await wait(); await is('tab SYSTEM', 'the bar\'s back'); await key('Escape');
 
     // the hero from anywhere, and the arrows with Enter
-    for (const [k, h] of [['1', 'jedi'], ['2', 'mando'], ['3', 'trooper'], [String(['jedi', 'mando', 'trooper'].indexOf(hero) + 1), hero]]){ await key(k); check(await heroNow() === h, `key ${k} picked ${await heroNow()}`); }
-    await key('ArrowDown'); check(await ring() === 'mode-temple', 'the first arrow puts the ring on the first row: ' + await ring());
-    await key('ArrowDown'); check(/^mode-(campaign|mission|gate)$/.test(await ring() || ''), 'the next arrow goes down to the story: ' + await ring());
+    for (const [k, h] of [['1', 'jedi'], ['2', 'mando'], ['3', 'trooper'], [String(['jedi', 'mando', 'trooper'].indexOf(hero) + 1), hero]]){ await key(k); await soon(heroNow, v => v === h, `key ${k} picked`); }
+    await key('ArrowDown'); await soon(ring, v => v === 'mode-temple', 'the first arrow puts the ring on the first row');
+    await key('ArrowDown'); await soon(ring, v => /^mode-(campaign|mission|gate)$/.test(v || ''), 'the next arrow goes down to the story');
     await page.evaluate(() => document.dispatchEvent(new CustomEvent('pad-focus', { detail: document.getElementById('mode-campaign') })));
-    await key('Enter'); check(await page.isVisible('#diffselect'), 'Enter opens the ready step');
-    check(await ring() === 'goText', 'the ring waits on BEGIN: ' + await ring());
-    await key('Escape'); check(await page.isVisible('#mode-campaign'), 'Esc goes back to the modes');
+    await key('Enter'); await soon(() => page.isVisible('#diffselect'), v => v, 'Enter opens the ready step');
+    await soon(ring, v => v === 'goText', 'the ring waits on BEGIN');
+    await key('Escape'); await soon(() => page.isVisible('#mode-campaign'), v => v, 'Esc goes back to the modes');
 
     // a controller: bumpers, triggers, B
     await page.evaluate(() => { window.__padOn = true; window.dispatchEvent(Object.assign(new Event('gamepadconnected'), { gamepad: __pad })); }); await wait(300);
     await padPress(5); await is('tab HERO', 'RB');
-    check(!!await ring(), 'the ring shows on the tab\'s first tile');
-    await padPress(0); check(/^page /.test(await at()), 'A opens the tile: ' + await at());
-    const a = await at(); await padPress(5); check(await at() !== a, 'RB turns to the next page: ' + await at());
+    await soon(ring, v => !!v, 'the ring shows on the tab\'s first tile');
+    await padPress(0); await soon(at, v => /^page /.test(v), 'A opens the tile');
+    const a = await at(); await padPress(5); await soon(at, v => v !== a, 'RB turns to the next page');
     await padPress(1); await is('tab HERO', 'B from a page'); await padPress(1); await is('tab PLAY', 'B from the tab');
-    const was = await heroNow(); await padPress(7); check(await heroNow() !== was, 'RT changes the hero'); await padPress(6); check(await heroNow() === was, 'LT changes it back');
+    const was = await heroNow(); await padPress(7); await soon(heroNow, v => v !== was, 'RT changes the hero'); await padPress(6); await soon(heroNow, v => v === was, 'LT changes it back');
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, hero + '-pad.png') });
     await page.evaluate(() => { window.__padOn = false; window.dispatchEvent(new Event('gamepaddisconnected')); }); await wait();
 

@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { CFG } from '../data/config.js';
 import { stamDelay } from '../player/stamina.js';
 import { abil } from '../data/mastery.js';
+import { FORCE_FOES } from '../data/force-foes.js';
 import { scene } from '../engine/renderer.js';
 import { sfx, S } from '../audio/sfx.js';
 import { V3, clamp, TMP } from '../utils.js';
@@ -15,7 +16,7 @@ import { shared, G, enemies, bolts, player, isGunner, isTrooper } from '../state
 import { duelHooks } from '../game/duel-hooks.js';
 import { heroHitBand, suppressHero } from '../player/trooper/cover.js';
 import { TROOPER } from '../data/trooper.js';
-import { suppressFoes, foeShotHit, champHeadMul } from './coverfight.js';
+import { suppressFoes, foeShotHit, champHeadMul, squadPin } from './coverfight.js';
 const SUPP = TROOPER.suppress;
 const inBand = (h) => { const B = heroHitBand(); return h > B[0] && h < B[1]; };
 import { SQUAD } from '../data/allies.js';
@@ -34,7 +35,7 @@ import { BESKAR_PARRY, BESKAR_GUARD } from '../data/mando.js';
 import { hurtPlayer } from '../player/damage.js';
 import { deflectAnim, anticipateDeflect } from '../player/jedi/combat.js';
 import { boltGuard } from '../data/force-level.js';
-import { deflectPlayerBolt } from './duel.js';
+import { deflectPlayerBolt, guardImpact, isGuarding } from './duel.js';
 import { bladePointNear } from '../player/jedi/clash.js';
 import { sweepHit, headPos } from './bodyshape.js';
 import { tutEvent } from '../game/tutor-bus.js';
@@ -47,6 +48,7 @@ import { hooks } from '../net/run.js';
 import { addFlow, flowShotHit } from '../player/gunner-flow.js';
 import { gunHitDmg, gunHitAfter } from '../player/gun-moves.js';
 import { creedHitMul } from '../game/creed.js';
+import { guardUp } from '../player/helpers.js';
 
 /* ============================================================
    PROJECTILES — blaster bolts & boss orbs
@@ -204,7 +206,7 @@ export function updateBolts(dt){
       const airOk = airParryOk();
       // SORESU's held guard sends bolts home too, over a wider front, walking or standing (STANCES.soresu guardDeflect)
       const gd = !isGunner() ? stance().guardDeflect : 0;
-      const guardSend = !!gd && near && player.blockHeld && !airGuardLost() && player.stam > 0
+      const guardSend = !!gd && near && guardUp() && !airGuardLost() && player.stam > 0
         && TMP.subVectors(b.mesh.position, pp).setY(0).lengthSq() > 0.001 && TMP.normalize().dot(fwd()) > -gd;
       // SHIEN's SPIN ADVANCE: the wheeling blade catches a bolt from any side and sends it home (player/mobility.js)
       const spinSend = near && !isGunner() && player.spinGuardUntil > G.gt;
@@ -219,7 +221,7 @@ export function updateBolts(dt){
       const beskar = near && facing && G.hero === 'mando' && player.beskarT > 0;
       // bolt-ABSORB (no reflect) is the other defensive guard — Jedi (any stance) or the Mando DARKSABER. DUAL/DISRUPTOR
       // bracing is offensive-only and lets bolts straight through.
-      const blocking = near && facing && player.blockHeld && !airGuardLost() && player.stam > 0 && (!isGunner() || player.weapon === 'darksaber');
+      const blocking = near && facing && guardUp() && !airGuardLost() && player.stam > 0 && (!isGunner() || player.weapon === 'darksaber');
       // a certain catch is about to land: let the blade start its flourish early (jedi/combat.js anticipateDeflect)
       if (!b.anticip && near && facing && d > RD && d < RD + b.speed * 0.14){ b.anticip = true; anticipateDeflect(b.mesh.position, (d - RD + 0.1) / b.speed); }
       // a perfect parry is about to land (the window will still be open when it arrives): the reward's implosion rises
@@ -230,8 +232,9 @@ export function updateBolts(dt){
       }
       if (d < abil('barrier').radius && near && player.barrierT > 0){
         // FORCE BARRIER auto-deflects bolts from any angle back into the crowd — no aim, no timing
-        b.friendly = true; b.deflected = true; b.speed *= 1.3; b.dmg = 20; b.pvpRes = 'deflected';
-        const tgt = nearestEnemyInCone(40, -1);
+        const caught = G.gt - (player.barrierAt ?? -9) < FORCE_FOES.barrier.catch;   // caught as the bubble snapped up: straight back at the shooter, and harder
+        b.friendly = true; b.deflected = true; b.speed *= 1.3; b.dmg = caught ? FORCE_FOES.barrier.bolt : 20; b.pvpRes = 'deflected';
+        const tgt = caught && b.src && b.src.group && !b.src.dead ? b.src : nearestEnemyInCone(40, -1);
         if (tgt && tgt !== shared.boss) b.dir.subVectors(tgt.group.position, b.mesh.position).setY(0).normalize();
         else b.dir.negate();
         b.mesh.material.color.setHex(0x6fd0ff);
@@ -243,6 +246,7 @@ export function updateBolts(dt){
         // the guard pays for the catch: Soresu's held guard a little, Makashi (no answer to blasters) dearly
         const dsm = stance().deflectStamMul || 0;
         if (spinSend && !parried) tutEvent('spinSend');
+        if (guardSend && player.stepGuardUntil > G.gt) tutEvent('guardStep');   // SORESU's step (jedi/form-dodge.js)
         if (!parried && !spinSend && (guardSend || dsm)){ player.stam = Math.max(0, player.stam - (guardSend ? 7 * (stance().blockStamMul || 1) : 0) - 3 * dsm); player.stamDelay = stamDelay(); }
         b.friendly = true; b.deflected = true; b.speed *= 1.4; b.dmg = parried ? 42 : 22 * (stance().deflectDmg || 1);   // (Shien sends its deflects home harder)
         b.pvpRes = parried ? 'parried' : 'deflected';
@@ -316,14 +320,16 @@ export function updateBolts(dt){
         const h = sweepHit(e, PREV, b.mesh.position, BOLT_R);
         if (h && (!hit || h.t < hit.t)){ hit = h; foe = e; }
       }
-      const bp = shared.boss && shared.boss.hp > 0 && !b.ally && !onBody ? shared.boss.group.position : null;
+      const bp = shared.boss && shared.boss.hp > 0 && (!b.ally || b.mark === shared.boss) && !onBody ? shared.boss.group.position : null;
       const bossT = bp ? segCylinder(PREV, b.mesh.position, bp, 1.6, bp.y, bp.y + 3.4) : -1;
       if (foe && !(bossT >= 0 && bossT < hit.t)){
         const e = foe;
         b.mesh.position.lerpVectors(PREV, b.mesh.position, hit.t);   // the impact shows where it struck
-        if (b.ally){
+        if (b.ally && squadBoltTurned(e, b)){ kill = true;   // SUPPRESS on a saber: turned on its blade, but it has to stand there and do it
+        } else if (b.ally){
           // a squadmate's bolt: plain damage, a small rock, nothing for the hero's streak or Focus (enemies/damage.js)
-          damageEnemy(e, b.dmg, b.dir, 3, false, false, { ally: true, by: b.ally, pin: !!(b.ally && (b.ally.spec ? b.ally.spec.pins : b.ally.def && b.ally.def.pins)) }); kill = true;   // (pin: the ARC trooper's heavy)
+          damageEnemy(e, b.dmg, b.dir, 3, false, false, { ally: true, by: b.ally, keep: b.keep, pin: !!(b.ally && (b.ally.spec ? b.ally.spec.pins : b.ally.def && b.ally.def.pins)) }); kill = true;   // (pin: the ARC trooper's heavy)
+          if (b.guard && !e.dead && isGuarding(e)) guardImpact(e, b.guard);   // a flanker wears its guard down (data/trooper.js flank)
           markHit(e.group, b.mesh.position, b.dir, 'scorch');   // the bolt leaves its scorch (enemies/scars.js)
           if (b.src && b.src.group && !e.dead){ e.avenge = b.src; e.avengeT = G.gt + SQUAD.avengeFor; e.allyCheck = 0; }   // the trooper it hit may turn on whoever shot it (allies/squad.js foeAllyTarget)
           boltImpact(b.mesh.position, b.mesh.material.color.getHex(), b.dir);
@@ -342,7 +348,7 @@ export function updateBolts(dt){
           damageEnemy(e, dmg, b.dir, 6, false, false, b.deflected || b.playerShot ? { deflected: !!b.deflected, shot: !!b.playerShot } : undefined); flinchEnemy(e, b.dir, b.flinch || 0.4); kill = true;   // (deflected, shot: what a raid boss's sunder bar reads, boss/roles.js)
           if (isHead && b.playerShot && (e.dead || e.netKillT === G.gt)) addFlow('headKill');
           if (b.pierce > 0){ b.pierce--; (b.hitSet || (b.hitSet = new Set())).add(e); kill = false; }   // OVERCHARGE, PLANT, STEADY BREATH: on into the next body   // bolts make foes recoil (a heavy gun's, or a ricochet, harder)
-          if (b.playerShot && isTrooper()){ foeShotHit(e); flowShotHit(e, b.dir); }   // (BATTLE RHYTHM: a flank)
+          if (b.playerShot && isTrooper()){ foeShotHit(e, b); flowShotHit(e, b.dir); }   // (BATTLE RHYTHM: a flank)
           markHit(e.group, b.mesh.position, b.dir, 'scorch', { heavy: dmg >= 30 });   // a scorch where it struck; a helmet cracks (enemies/scars.js)
           if (!isHead) boltImpact(b.mesh.position, b.mesh.material.color.getHex(), b.dir);
           if (b.playerShot){ if (G.stats) G.stats.shotsHit++; hitMarker(e.dead ? 'kill' : (isHead ? 'head' : 'hit')); gunHitAfter(b, e, isHead); }
@@ -350,9 +356,10 @@ export function updateBolts(dt){
       } else if (bossT >= 0){
         b.mesh.position.lerpVectors(PREV, b.mesh.position, bossT);
         let dmg = boltDamage(b);   // range falloff
-        const isHead = b.mesh.position.y >= bp.y + 2.4;
+        if (b.ally && b.keep) dmg = shared.boss.hp > shared.boss.maxHp * b.keep ? dmg : 0;   // (the trooper's squad: the last of it is the hero's)
+        const isHead = !b.ally && b.mesh.position.y >= bp.y + 2.4;
         if (isHead){ dmg *= 1.8; floater(V3(bp.x, 3.0, bp.z), 'HEADSHOT', '#ffd24a'); sfx(1900,0.08,'square',0.06,420); }
-        damageBoss(dmg); kill = true;
+        if (dmg > 0) damageBoss(dmg); kill = true;
         markHit(shared.boss.group, b.mesh.position, b.dir, 'scorch');
         boltImpact(b.mesh.position, b.mesh.material.color.getHex(), b.dir);
         if (b.playerShot){ if (G.stats) G.stats.shotsHit++; hitMarker(shared.boss.hp <= 0 ? 'kill' : (isHead ? 'head' : 'hit')); }
@@ -362,6 +369,14 @@ export function updateBolts(dt){
     if (b.pvp && b.pvpRes && duelHooks.boltDone) duelHooks.boltDone(b, b.pvpRes);   // DUEL MODE: a foe's bolt, judged here (net/pvp.js)
     if (kill){ scene.remove(b.mesh); bolts.splice(i,1); }
   }
+}
+// the trooper's SUPPRESS on a saber duellist: a squadmate's bolt is turned on the blade (harmless: it goes wide), and
+// turning them keeps it standing there (enemies/coverfight.js squadPin). True when it was
+function squadBoltTurned(e, b){
+  if (!b.hold || !e.dp || !e.dp.deflect || !isGuarding(e)) return false;
+  squadPin(e); e.arcFlash = 0.4;
+  spawnHitSpark(b.mesh.position.clone(), e.t.eye, 0.6); S.deflect(b.mesh.position);
+  return true;
 }
 /* HUMAN SHIELD — the first held body along a hostile bolt's step this frame: { e, t, mine }, or null. A body counts while
    it is 'grasped': a Jedi's Force grasp (player/jedi/grasp.js) or a Mando's clinch (player/mando/melee.js), this hero's or

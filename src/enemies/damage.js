@@ -19,6 +19,8 @@ import { ENGAGE } from '../data/enemies.js';
 import { DUEL } from '../data/duel.js';
 import { HOLDFAST } from '../data/duel.js';
 import { shrugs } from './holdfast.js';
+import { digIn, showBrace, reelBrute, stormLock, armHurl } from './brace.js';
+import { FORCE_FOES } from '../data/force-foes.js';
 import { hitStop, killStop } from '../data/impact.js';
 import { CFG } from '../data/config.js';
 import { dropToken } from './director.js';
@@ -28,7 +30,7 @@ import { hideIndicators } from './cleanup.js';
 import { duelWon } from './guardcue.js';
 import { bossDown } from '../game/autosave.js';
 import { SQUAD } from '../data/allies.js';
-import { TROOPER } from '../data/trooper.js';
+import { squadPin } from './coverfight.js';
 import { gainCP } from '../player/trooper/command.js';
 import { queueHit, hooks, coopRun } from '../net/run.js';
 import { teamCheck } from '../game/teamstrike.js';
@@ -52,6 +54,8 @@ import { SIM_WATCH } from '../game/sim-watch.js';
    standing put. A number is the most ground it may cover, skidding or thrown (a Pull stops short of the hero). */
 const SLIDE_THROW = 0.45;   // about the ground a floored foe covers per point of knock (its throw, bounce and settle)
 const slideCap = (v, opts) => opts && typeof opts.slide === 'number' ? Math.min(v, opts.slide / SLIDE_THROW) : v;
+/* opts.power: which Force power it is ('push' | 'pull' | 'judge' | 'repulse' | 'barrier'), so a skilled blade can dig in
+   against the shoves and a brute can show it landed (enemies/brace.js, data/force-foes.js). */
 /* opts.ally: a squadmate's bolt (allies/squad.js). It lands as plain damage: no opening bonus, no hitstop or shake, and a
    kill it makes pays SQUAD.killXp of the XP and feeds no streak, Focus, lifesteal or boon (data/allies.js). */
 // how fast a floored or killed foe leaves across the ground: a blade's shove is capped (opts.shove), anything else is not
@@ -97,7 +101,7 @@ function netBlow(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
     cut = P ? P.mask : 0;
     if (P) e.cutHint = { dir: P.dir, n: P.n, t: G.gt };   // which way the pieces go when the host's word arrives (net/foes.js)
   }
-  queueHit(e, dmg, knockDir, knockPow, isFinisher, tick, opts && opts.shove, opts && opts.blade, opts && opts.bodyShield, opts && opts.slide, takesRoles(e) && !tick ? roleTags(e, opts) : 0, cut);   // (a raid boss: what kind of blow it was, seen from here: boss/roles.js)
+  queueHit(e, dmg, knockDir, knockPow, isFinisher, tick, opts && opts.shove, opts && opts.blade, opts && opts.bodyShield, opts && opts.slide, takesRoles(e) && !tick ? roleTags(e, opts) : 0, cut, opts && opts.power);   // (a raid boss: what kind of blow it was, seen from here: boss/roles.js)
   if (kill){ flowKill(e, knockDir); e.netKillT = G.gt; }   // (a blow that will kill it feeds the guest's own flow meter: player/gunner-flow.js)
   if (tick){   // a flame or a held power: embers and pooled numbers, no freeze
     e.burn = (e.burn || 0) + dmg;
@@ -140,8 +144,7 @@ export function damageEnemy(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
   const sup = G.suppress;
   // (and the trooper's heavy, HAMMER, pins whatever its rotary hits: data/allies.js `pins`)
   if (byAlly && dmg > 0 && ((opts && opts.pin) || (sup && sup.until > G.gt && Math.hypot(e.group.position.x - sup.x, e.group.position.z - sup.z) < sup.r + 2))){
-    if (!(e.suppT > G.gt)) floater(V3(e.group.position.x, e.group.position.y + 2.2, e.group.position.z), 'PINNED', '#ffd35a');
-    e.suppT = G.gt + TROOPER.command.suppress.pin;
+    if (squadPin(e)) floater(V3(e.group.position.x, e.group.position.y + 2.2, e.group.position.z), 'PINNED', '#ffd35a');   // (enemies/coverfight.js)
   }
   const guest = MERC.guest;   // a co-op guest's blow, applied here for them (net/foes.js): its feel and this hero's boons are theirs, not this hero's
   if (dmg > 0 && !byAlly && !guest){
@@ -163,11 +166,12 @@ export function damageEnemy(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
   // (a body held up as a HUMAN SHIELD takes its own side's fire on the back and flank, limp: no deflector, enemies/bolts.js)
   if (e.t.shield && !e.shieldBroken && knockDir && !tick && dmg > 0 && !(opts && opts.bodyShield)){
     const ang = e.group.rotation.y, efx = Math.sin(ang), efz = Math.cos(ang);
-    // (where the blow came from: this hero, or for a guest's blow, back along its own way)
-    const dpx = guest ? -knockDir.x : playerPos().x - e.group.position.x, dpz = guest ? -knockDir.z : playerPos().z - e.group.position.z;
+    // (where the blow came from: this hero, or for a guest's or a squadmate's, back along its own way)
+    const away = guest || byAlly;
+    const dpx = away ? -knockDir.x : playerPos().x - e.group.position.x, dpz = away ? -knockDir.z : playerPos().z - e.group.position.z;
     const dl = Math.hypot(dpx, dpz) || 1;
     if ((efx*dpx + efz*dpz)/dl > 0.3){   // attacker is in the shield's frontal arc
-      const guardBreak = !!isFinisher || (!guest && ((!isGunner() && G.stance === 'djemso') || !!(player.swing && (player.swing.riposte || player.swing.heavy))));
+      const guardBreak = !!isFinisher || (!away && ((!isGunner() && G.stance === 'djemso') || !!(player.swing && (player.swing.riposte || player.swing.heavy))));
       const light = !guardBreak && !byAlly && !!(opts && opts.blade);   // a light cut: the shield all but shrugs it off (enemies/holdfast.js)
       e.shieldHp -= dmg * (guardBreak ? 2.4 : light ? HOLDFAST.shield.wear : 1.0);
       const sp = V3(e.group.position.x + efx*0.55, 1.45, e.group.position.z + efz*0.55);
@@ -194,6 +198,7 @@ export function damageEnemy(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
   const blownUp = e.t.fly && e.t.blastKnock && knockDir && !tick && knockPow >= e.t.blastKnock && !(opts && opts.launch === false);
   if (blownUp) dmg = Math.max(dmg, e.hp);
   if (SIM_WATCH.hit && dmg > 0) SIM_WATCH.hit(e, Math.min(dmg, Math.max(0, e.hp)), opts);   // (the sims: who did the work, game/sim-watch.js)
+  if (opts && opts.keep && e.hp - dmg < e.maxHp * opts.keep) dmg = Math.max(0, e.hp - e.maxHp * opts.keep);   // (the trooper's squad on a big foe: the last of it is the hero's)
   e.hp -= dmg;
   e.flash = Math.max(e.flash, tick ? 0.06 : 0.16);
   const p = e.group.position;
@@ -230,6 +235,10 @@ export function damageEnemy(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
   if (e.sparring && e.hp < 1){ e.hp = 1; tutEvent('sparDown', e); }   // TRAINING: a sparring partner takes the blow but never falls (beating it down still counts)
   if (e.hpFloor && e.hp < e.hpFloor) e.hp = e.hpFloor;   // MISSIONS: a fleeing quarry breaks away at this, it doesn't fall
   if (e.hp > 0 && dmg > 0 && !tick) foeBeaten(e);   // LIGHT AND DARK: a beaten duellist yields, its blade thrown down (game/alignment.js)
+  // DIGGING IN: a skilled blade shoved (or blown off its feet) again and again learns to stand it (enemies/brace.js)
+  const cast = opts && opts.power;
+  const dug = e.hp > 0 && knockDir && !tick && !isFinisher && !byAlly && !(opts && (opts.blade || opts.shove || opts.launch === false)) && (cast || knockPow > 16) ? digIn(e, cast) : 0;
+  if (cast === 'repulse') armHurl(e, dmg);
   if (e.hp <= 0){
     e.dead = true; e.state = 'ragdoll'; e.st = 0;
     hideIndicators(e);   // bars, laser sight, lunge line: gone with the life, not a frame later (cleanup.js)
@@ -297,8 +306,14 @@ export function damageEnemy(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
     if (!e.converted) flowKill(e, knockDir);   // the gunners' flow meters (player/gunner-flow.js): after the last-foe beat, so it keeps its shot
   } else if (opts && opts.launch === false){
     // no launch: the caller decides how it reels (a flinch, a shove, a stagger)
-  } else if (opts && opts.slide && knockDir && !tick && (e.noFloor || knockPow <= (e.t.heavy ? 26 : 16))){
-    shoveSlide(e, knockDir, knockPow, typeof opts.slide === 'number' ? opts.slide : Infinity);   // a Force shove under the knockdown bar: a skid on its feet, not a launch
+  } else if (dug > 1){   // braced behind its blade: it gives a little ground and fights on
+    showBrace(e, knockDir, true);
+    shoveSlide(e, knockDir, 16, FORCE_FOES.brace.give, 0);
+  } else if (dug || (opts && opts.slide && knockDir && !tick && (e.noFloor || cast === 'barrier' || knockPow <= (e.t.heavy ? 26 : 16)))){
+    if (dug) showBrace(e, knockDir, false);
+    shoveSlide(e, knockDir, dug ? Math.min(knockPow, 16) : knockPow, opts && typeof opts.slide === 'number' ? opts.slide : Infinity,
+      dug ? FORCE_FOES.brace.reel : cast === 'barrier' && knockPow > 16 ? FORCE_FOES.barrier.reel : undefined, !!dug);
+    if (e.t.heavy && cast) reelBrute(e, knockDir);   // a Force shove under the knockdown bar: a skid on its feet, not a launch
   } else if (knockDir && knockPow > 16 && !e.t.heavy && !e.noFloor){
     // a LIVE knockdown — controlled tip-back, stops acting, then gets up (NOT the free-spin death ragdoll).
     // A JET TROOPER drops out of the air too, and the crash breaks its jetpack (ai.js knockdown).
@@ -325,6 +340,7 @@ export function damageEnemy(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
     staggerEnemy(e, knockDir.x, knockDir.z, 'STAGGERED');
     e.st = K.stun * (e.t.staff ? 1.3 : e.t.heavy ? 1.2 : 1);
   }
+  if (cast === 'judge' && !e.dead) stormLock(e);
   // ECHO STRIKE boon — the blow rings out a second time for 40% (only if the first didn't kill; guarded vs recursion)
   if (player.boon && player.boon.echo && !byAlly && !guest && !tick && knockDir && !e.dead && !e._echoing && dmg > 0){
     e._echoing = true; damageEnemy(e, dmg*0.4, knockDir, 0, false, false); e._echoing = false;
@@ -346,19 +362,19 @@ export function nudgeFoe(e, dir, dist){
    `knock` × perKnock metres (less for a brute, far less for a champion or final boss), easing to a stop over a few
    tenths (enemies/ai.js runs e.skid, so pillars and the arena's edge still stop it), and reels for `stun` s. A brute
    mid-swing keeps swinging; a champion or final boss never reels, and a move that can't be broken (e.hyper) isn't moved. */
-export function shoveSlide(e, dir, knock, most = Infinity){
+export function shoveSlide(e, dir, knock, most = Infinity, stun = CFG.abilities.shove.stun, dug = false){   // (stun 0: it isn't rocked at all · dug: a skilled blade that the last shove floored, a named one too, skids and reels like anyone)
   if (!e || e.dead || e.converted || e.hyper || !dir) return;
   if (e.state === 'lock' || e.state === 'grasped' || e.state === 'stasis' || e.state === 'spawn' || e.state === 'yield') return;
-  const C = CFG.abilities.shove, tough = !!(e.champion || e.warbringer || e.noFloor);
+  const C = CFG.abilities.shove, tough = !!(e.champion || e.warbringer || e.noFloor) && !(dug && !e.noFloor);
   const d = dir.clone().setY(0); if (d.lengthSq() < 1e-6) return; d.normalize();
-  const dist = Math.min(most, Math.max(0, knock) * C.perKnock * (tough ? C.champ : e.t.heavy ? C.heavy : 1));
+  const dist = Math.min(most, Math.max(e.t.heavy && !tough ? FORCE_FOES.brute.step : 0, Math.max(0, knock) * C.perKnock * (tough ? C.champ : e.t.heavy ? C.heavy : 1)));
   if (dist < 0.05) return;
   e.skid = d.multiplyScalar(dist * C.decay);   // a decaying velocity: v0 / decay is the ground it covers
-  if (!tough){
+  if (!tough && stun > 0){
     const swinging = e.state === 'windup' || e.state === 'strike';
     if (!(e.t.heavy && swinging) && e.state !== 'stagger' && e.state !== 'knockdown' && e.state !== 'getup'){
       if (swinging){ e.volley = false; if (e.aimLine) e.aimLine.visible = false; easeWeaponHome(e.group, 0.016); if (e.group.userData.bodyMat) e.group.userData.bodyMat.emissiveIntensity = 0; }
-      if (e.state !== 'recover' || e.st < C.stun){ e.state = 'recover'; e.st = C.stun; }
+      if (e.state !== 'recover' || e.st < stun){ e.state = 'recover'; e.st = stun; }
     }
   }
   const p = e.group.position;

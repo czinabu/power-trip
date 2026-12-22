@@ -38,6 +38,7 @@ import { trooperRoll } from './trooper/roll.js';
 import { updateOffThrow } from './jedi/offthrow.js';
 import { syncOffSaber } from './model/weapons.js';
 import { updateGunnerFlow } from './gunner-flow.js';
+import { updateFormDodge } from './jedi/form-dodge.js';
 
 // Per-frame player update. Each step below runs in this exact order every frame; the order matters
 // (e.g. movement feeds the jetpack, both feed gravity/landing, and the pose reads the landed state).
@@ -137,7 +138,7 @@ function updatePlayerMeters(dt, pp, st){
     if (player.mendT <= 0) mendComplete();
   }
   updateJudgement(dt);
-  if (!isGunner()){ updateJumpAttack(dt); updateAirCut(dt); updateGrasp(dt); }   // the jump attack's wind-up, the aerial cut, the Force grasp
+  if (!isGunner()){ updateJumpAttack(dt); updateAirCut(dt); updateGrasp(dt); updateFormDodge(dt); }   // the jump attack's wind-up, the aerial cut, the Force grasp
   if (player.momentumT > 0){ player.momentumT -= dt; if (player.momentumT <= 0) player.momentumStacks = 0; }   // MOMENTUM boon decay
   updateFocus(dt);   // FORCE FOCUS meter (decay/ebb/tier-ups)
   updateGunnerFlow(dt);    // the gunners' HUNTER'S EYE / BATTLE RHYTHM and their signature moves (gunner-flow.js)

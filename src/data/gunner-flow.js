@@ -34,12 +34,16 @@ export const HUNT = {
 };
 
 /* BATTLE RHYTHM — the ARC trooper: position and teamwork. Perfect vents, pins, flanks, the squad's kills and moving
-   cover to cover under fire. Out in the open a hit breaks it far more than one taken in cover. */
+   cover to cover under fire. A hit in the open sets it back further than one taken in cover. Tuned to fill about once in a
+   good half-minute fight. Each step shows on him (the lamps on his pack: player/trooper/rhythm-lamps.js) and a squadmate
+   calls it (`calls`). */
 export const RHYTHM = {
-  thresh: [34, 67, 100], decay: 8, ebb: 2.5, idle: 2.4,
-  gain: { vent: 14, pin: 6, flank: 4, flankKill: 10, coverKill: 5, kill: 3, squadKill: 4, coverMove: 8 },
-  hurt: 0.55, hurtCover: 0.88,
+  thresh: [34, 67, 100], decay: 5, ebb: 2, idle: 4,
+  gain: { vent: 16, pin: 9, flank: 5, flankKill: 13, coverKill: 8, kill: 5, squadKill: 6, coverMove: 12 },
+  hurt: 0.75, hurtCover: 0.94,
   names: ['', 'STEADY', 'IN STEP', 'COORDINATED FIRE'],
+  calls: [[], ['WE\'VE GOT THE RHYTHM!', 'STEADY, KEEP IT UP!'], ['RIGHT WITH YOU, SIR!', 'IN STEP, SIR!'], ['ON YOUR CALL, SIR!', 'ALL GUNS READY, SIR!']],
+  callGap: 9,   // s between those calls (the last always comes)
   coverMove: 3.0,   // a dash to new cover counts as cover-to-cover if he left the last one this recently (s)...
   coverSupp: 0.3,   // ...or if he gets into cover while at least this suppressed
   flankDot: 0.25,   // a shot counts as a FLANK when it strikes the foe from its side or back (its facing · the shot's way > this)

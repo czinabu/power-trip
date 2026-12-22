@@ -38,6 +38,7 @@ const LOB_FROM = V3();
 import { updateLegs } from './gait.js';
 import { updateUpper } from './upper.js';
 import { panicStep } from './burning.js';
+import { hurlFlying, hurlWall, hurlBodies } from './brace.js';
 import { defeatMotion, defeatLife } from './defeat.js';
 import { MOVE } from '../data/movement.js';
 import { patrolStep } from './patrol.js';
@@ -47,12 +48,13 @@ import { heroFor } from './targets.js';
 import { updateBubble, heldBy, wideAim } from './bubble.js';
 import { BUBBLE } from '../data/duel-bubble.js';
 import { hooks } from '../net/run.js';
-import { coverSteer, vsTrooper, heroExposedFrom, heroAimH } from './coverfight.js';
+import { coverSteer, vsTrooper, heroExposedFrom, heroAimH, suppSlow } from './coverfight.js';
+import { dangerSteer } from './danger.js';
 import { CIV, CIV_TUNE, civSteer, civSeparate, civTarget } from '../game/civilians.js';
 
 const NAV_EVERY = 0.1;      // seconds between a foe's route checks (the field itself refreshes in nav.js)
 const STUCK_AFTER = 0.5;    // window (s) over which a chasing foe must make headway, or it sidesteps to work itself free
-const CVS = { x: 0, z: 0, pace: 1 };
+const CVS = { x: 0, z: 0, pace: 1 }, DNG = { x: 0, z: 0 };
 const steer = { x: 0, z: 0 }, appr = { x: 0, z: 0 }, civNudge = { x: 0, z: 0 }, CIV_AIM = V3(0, 0, 0), WIDE = V3(0, 0, 0);
 
 /* THE CROWD'S HOT LOOPS, KEPT SMALL — every foe checks every other foe (separation) and every solid (obstacle avoidance)
@@ -262,7 +264,7 @@ export function updateEnemies(dtAll){
         // OFFICER — calls a volley or a flank with you in sight (tactics.js) · LANCER — plants and lunges from mid range
         if (t.officer && tgtPos && !onAlly && !held && tryOrder(e, dt, dist, tgtPos)) break;   // (no volley called on a duel)
         // (a lancer circling in the ring waits its turn like the rest: it lunges with a token, or to close from afar)
-        if (t.lancer && tgtPos && !held && (e.token || dist > t.range + ENGAGE.ringPad + 1) && tryLunge(e, dt, dist, tgtPos)) break;
+        if (t.lancer && tgtPos && !held && !(e.supHold > G.gt) && (e.token || dist > t.range + ENGAGE.ringPad + 1) && tryLunge(e, dt, dist, tgtPos)) break;
         // WARBRINGER mid-boss — periodically LEAPS and quakes the ground where you stand (dash/jump it)
         if (e.warbringer && !e.converted && !e.winded && dist > 4.5 && dist < 17 && (e.leapCd = (e.leapCd || 3) - dt) <= 0){
           e.state = 'leapwind'; e.st = 0.55;
@@ -345,7 +347,12 @@ export function updateEnemies(dtAll){
           paceMul = 0.6;
         }
         // THE COVER FIGHT (against the ARC trooper): its own cover spot, the peek for a shot, the flank round his cover
-        if (!onAlly && !tgtCiv && tgtPos === hp && !held && coverSteer(e, dt, hero, dist, CVS)){ mx = CVS.x; mz = CVS.z; paceMul = CVS.pace ?? 1; }
+        // (first of all, out from under the trooper's grenade or barrage: enemies/danger.js)
+        DNG.x = mx; DNG.z = mz;
+        const fleeing = !e.converted && dangerSteer(e, DNG, CVS);
+        mx = DNG.x; mz = DNG.z;
+        if (fleeing){ mx = CVS.x; mz = CVS.z; paceMul = 1.2; e.cvHold = false; }
+        else if (!onAlly && !tgtCiv && tgtPos === hp && !held && coverSteer(e, dt, hero, dist, CVS)){ mx = CVS.x; mz = CVS.z; paceMul = CVS.pace ?? 1; }
         else e.cvHold = false;
         // OBSTACLE AVOIDANCE — arc around pillars & crates instead of grinding into them.
         // Steer around only the SINGLE most-threatening solid and LOCK the turn direction while we're
@@ -380,7 +387,7 @@ export function updateEnemies(dtAll){
           mx = ux - uz * e.unstickSide * 1.4; mz = uz + ux * e.unstickSide * 1.4;
         }
         const ml = Math.hypot(mx, mz) || 1;
-        const esp = e.rooted ? 0 : e.spd * paceMul * (mutOn('berserk') ? 1.3 : 1) * (e.suppT > G.gt ? TROOPER.command.suppress.slow : 1);   // PINNED (the ARC trooper's SUPPRESS): a crawl · BERSERK mutator: enemies surge in faster · a ROOTED training foe holds its spot
+        const esp = e.rooted ? 0 : e.spd * paceMul * (mutOn('berserk') ? 1.3 : 1) * suppSlow(e);   // PINNED (the ARC trooper's SUPPRESS): a crawl · BERSERK mutator: enemies surge in faster · a ROOTED training foe holds its spot
         // MOMENTUM — the hero's ground handling (data/movement.js MOVE): speed builds at `accel`, stopping or turning
         // back against the momentum brakes harder, and reversing hard at speed plants the feet for a beat (a pivot)
         const mv = e.mv || (e.mv = { x: 0, z: 0 });
@@ -400,7 +407,7 @@ export function updateEnemies(dtAll){
         e.stepX = g.position.x - mv.x * dt; e.stepZ = g.position.z - mv.z * dt;
         e.stepWant = (!t.fly && dist > t.range + ENGAGE.ringPad + 1.5) ? esp * dt : 0;
         // (grounded y comes from the surface height set after collision — so foes can WALK UP the dais; flyers hover)
-        if (dist < t.range + footReach(e) && !stalking && !measure){
+        if (dist < t.range + footReach(e) && !stalking && !measure && !fleeing){
           if (t.bomber){ e.state = 'fuse'; e.st = t.fuse; tellFx('area', g.position, t.blastR, t.fuse); }   // light the fuse
           // COVER GATE: a hidden ranged ground trooper won't commit to a windup it can't land — it just keeps
           // peeking (cover-seeking movement above) until exposed or the anti-turtle valve kicks in.
@@ -896,9 +903,12 @@ export function updateEnemies(dtAll){
       collideSolids(g.position, 0.5 * (e.t.scale || 1), false);
       g.position.y = by;
       const mx = g.position.x - bx, mz = g.position.z - bz;
-      if (mx || mz){ const m = Math.hypot(mx, mz), nx = mx / m, nz = mz / m, vn = e.vel.x * nx + e.vel.z * nz; if (vn < 0){ e.vel.x -= nx * vn * 1.4; e.vel.z -= nz * vn * 1.4; } }
+      if (mx || mz){ const m = Math.hypot(mx, mz), nx = mx / m, nz = mz / m, vn = e.vel.x * nx + e.vel.z * nz; if (vn < 0){ if (vn < -3) hurlWall(e, nx, nz); e.vel.x -= nx * vn * 1.4; e.vel.z -= nz * vn * 1.4; } }
     }
+    if (e.hurlT > G.gt && (e.state === 'ragdoll' || e.state === 'knockdown')) hurlBodies(e);
+    const ax = g.position.x, az = g.position.z, thrown = hurlFlying(e);
     clampToArena(g.position, (e.state === 'ragdoll' || e.state === 'knockdown') ? e.vel : null, e);
+    if (thrown && (ax !== g.position.x || az !== g.position.z)) hurlWall(e, Math.sign(g.position.x - ax), Math.sign(g.position.z - az), true);   // (the edge of the arena is a wall too)
     // SAFETY — a LIVING foe must never be stuck under the floor or pitched into a broken (side/upside-down) angle.
     if (!e.dead){
       if (g.position.y < 0) g.position.y = 0;

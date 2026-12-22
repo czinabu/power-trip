@@ -138,7 +138,10 @@ export const surfaceDetail = { value: 1 };   // one knob for the whole cast (0 =
    clean cel bands, shadows that fall cool instead of beige, and over them a thin clear coat, a crisp soft-white sheen
    where a plate faces the open sky and a small hard sun glint (inkSurface below). wear.js scuffs it its own way:
    plastoidScuff is 0..1, scrapes in a few patches and rubbed plate edges, and none at all when fresh */
+/* (safeUnit: normalize, but a direction of no length keeps the one it had. A sliver of a triangle seen edge-on has no
+   screen derivatives to speak of, and normalize(0) is NaN) */
 const DETAIL_GLSL = `
+  vec3 safeUnit(vec3 v, vec3 was){ float l = dot(v, v); return l > 1e-30 ? v * inversesqrt(l) : was; }
   #define BESKAR_FORGED(q) (dNoise((q) * vec3(7.0, 5.0, 7.0)) * 0.0022)
   float beskarBare(vec3 c){ float hi = max(c.r, max(c.g, c.b)); return 1.0 - smoothstep(0.42, 0.6, (hi - min(c.r, min(c.g, c.b))) / max(hi, 1e-3)); }
   float dHash(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
@@ -194,7 +197,7 @@ const DETAIL_FRAG = `
     vec3 r1 = cross(sy, normal), r2 = cross(normal, sx);
     float det = dot(sx, r1) * faceDirection;
     vec3 grad = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2);
-    normal = normalize(abs(det) * normal - grad);
+    normal = safeUnit(abs(det) * normal - grad, normal);
   }
   #endif`;
 /* the same detail in a MERGED surface (inkMergedMaterial): the kind comes per vertex, so it's picked at run time. The
@@ -214,7 +217,7 @@ const DETAIL_FRAG_MERGED = `
     vec3 r1 = cross(sy, normal), r2 = cross(normal, sx);
     float det = dot(sx, r1) * faceDirection;
     vec3 grad = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2);
-    if (kd > 0.5) normal = normalize(abs(det) * normal - grad);
+    if (kd > 0.5) normal = safeUnit(abs(det) * normal - grad, normal);
   }`;
 /* THE HEROES' CEL BANDS, in place of the stock ramp lookup (gradientmap_pars_fragment). The same four steps, but:
    - cut by the CLEAN normal, taken before the surface detail bends it: noise in a hard step is a ragged, speckled edge
@@ -230,9 +233,12 @@ const HERO_BANDS = `
     return b * mix(vec3(1.0), gTint, 1.0 - b);
   }`;
 /* ...and their darks lifted: near-black wool, leather and skin come up a little (and a touch less saturated, which the
-   screen's own contrast puts back), so folds and faces painted on them can be read. Light colours are left alone */
+   screen's own contrast puts back), so folds and faces painted on them can be read. Light colours are left alone.
+   The colour is held at 0 first: with multisampling, a pixel a triangle only clips reads its painted colour from beyond
+   the triangle's edge, where it can run below zero, and exp() of that is astronomically large: one such pixel, spread
+   by the bloom, was a black box flashing round the hero */
 const heroLift = kind => `
-  { float hl = dot(diffuseColor.rgb, vec3(0.3333)), sk = 1.0 - step(0.5, ${kind}); diffuseColor.rgb = mix(vec3(hl), diffuseColor.rgb, 0.86 - 0.08 * sk) * (1.0 + (0.95 + 0.55 * sk) * exp(-hl * 13.0)); }`;
+  { diffuseColor.rgb = max(diffuseColor.rgb, vec3(0.0)); float hl = dot(diffuseColor.rgb, vec3(0.3333)), sk = 1.0 - step(0.5, ${kind}); diffuseColor.rgb = mix(vec3(hl), diffuseColor.rgb, 0.86 - 0.08 * sk) * (1.0 + (0.95 + 0.55 * sk) * exp(-hl * 13.0)); }`;
 const heroBandSetup = (metal, kind, bias) => `
   gBandN = normal; gBias = ${bias};
   gTint = ${metal} > 0.0 ? vec3(1.0) : ${kind} < 0.5 ? vec3(1.3, 0.86, 0.74) : vec3(0.94, 0.97, 1.16);
@@ -336,11 +342,15 @@ function inkSurface(m, metal, rough, rimK = 1, kind = 0, hero = false, merged = 
           float ol = dot(outgoingLight, vec3(0.2126, 0.7152, 0.0722));   // the bloom's own luminance weights (green counts most)
           ${hero ? `/* (a hero, who carries the blade: rolled off sooner and over a longer range, so a pale face or a cream tunic beside
              it keeps its drawn shadows, and drawn back toward its own colour as it goes, not bleached to the blade's white) */
+          /* and a coloured light (his own blade close by) tints him, never dyes him: brown skin went ghostly blue, or magenta */
+          float own = max(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)), 0.02);
+          outgoingLight = mix(outgoingLight, diffuseColor.rgb * (ol / own), 0.65 * smoothstep(0.0, 0.12, ol));
           if (ol > 0.4){
             float over = 1.0 - exp(-(ol - 0.4) / 0.4), dl = max(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)), 0.02);
             outgoingLight = mix(outgoingLight / ol, diffuseColor.rgb / dl, 0.55 * over * over) * (0.4 + 0.24 * over);
           }` : 'if (ol > 0.6) outgoingLight *= (0.6 + 0.12 * (1.0 - exp(-(ol - 0.6) / 0.12))) / ol;'}
         }
+        outgoingLight = clamp(outgoingLight, 0.0, 64.0);   // (whatever a pixel came to, a colour the bloom can spread)
         #include <opaque_fragment>`);
   };
   m.customProgramCacheKey = () => merged ? 'ink-surface-merged' + (hero ? 'h' : '') : 'ink-surface-' + (metal > 0 ? 'm' : 'c') + kind + (hero ? 'h' : '');

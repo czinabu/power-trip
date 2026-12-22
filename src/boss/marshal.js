@@ -38,6 +38,7 @@ import { allies } from '../allies/squad.js';
 import { queueSpawn } from '../game/flow.js';
 import { S } from '../audio/sfx.js';
 import { hooks } from '../net/run.js';
+import { dashSafe } from '../player/helpers.js';
 
 const DEF = MARSHAL_BOSS, MV = DEF.moves;
 const ss = (a, b, x) => { const k = clamp((x - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
@@ -89,7 +90,7 @@ function areaHit(e, at, r, dmg, knock = 0){
     const dx = p.pos.x - at.x, dz = p.pos.z - at.z, d = Math.hypot(dx, dz);
     if (d > r) continue;
     if (p.local){
-      if (player.dashT > 0 || p.pos.y > 1.3){ floater(playerPos(), 'EVADED', '#bfe8ff'); continue; }
+      if (dashSafe() || p.pos.y > 1.3){ floater(playerPos(), 'EVADED', '#bfe8ff'); continue; }
       const res = hurtHero(e, p, dmg, null, { blast: true, unblockable: true });
       if (knock && res === 'hit'){ const l = d || 1; player.vel.x += dx / l * knock; player.vel.z += dz / l * knock; }
     } else if (hooks.hurt) hooks.hurt(e, dmg, at, 'zap', true);
@@ -313,7 +314,7 @@ function tickPulses(dt){
         if (Math.abs(d - r) > c.w) continue;
         P.hit.add(p);
         if (p.local){
-          if (player.dashT > 0 || p.pos.y > 1.2){ floater(playerPos(), 'EVADED', '#bfe8ff'); continue; }
+          if (dashSafe() || p.pos.y > 1.2){ floater(playerPos(), 'EVADED', '#bfe8ff'); continue; }
           hurtHero(P.e, p, c.dmg, null, { unblockable: true, blast: true });
           floater(playerPos(), 'THE SIGNAL', '#d0a0ff');
         } else if (hooks.hurt) hooks.hurt(P.e, c.dmg, P.at, 'zap', true);

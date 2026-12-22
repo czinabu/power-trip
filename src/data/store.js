@@ -123,7 +123,7 @@ export const JEDI_STORE = [
   // I — SIDEARM fork (after wave 3): reach OR survivability. Picking one LOCKS the other.
   { id:'throw',   force:4, tier:1, stage:2, chapter:'trial-first', cost:90,  fork:'j_arm', ico:'✦', nm:'SABER THROW', ds:'Hurl the blade — it returns · RMB+LMB',
     owned:()=>!!G.unlocked.throw,   buy(){ G.unlocked.throw = true; } },
-  { id:'barrier', force:4, tier:1, stage:2, chapter:'trial-first', cost:90,  fork:'j_arm', ico:'⛨', nm:'FORCE BARRIER', ds:'Bubble: knockback on cast, −damage &amp; bolt-deflect, then a parting shove · V',
+  { id:'barrier', force:4, tier:1, stage:2, chapter:'trial-first', cost:90,  fork:'j_arm', ico:'⛨', nm:'FORCE BARRIER', ds:'Bubble: staggers on cast, −damage &amp; bolt-deflect. Raise it as a blow lands to throw the blow back · V',
     owned:()=>!!G.unlocked.barrier, buy(){ G.unlocked.barrier = true; } },
   // II — SUSTAIN fork (after wave 5): clear breathing room with an AOE knockdown, OR knit your wounds. Offense vs sustain.
   { id:'jslam',   force:5, tier:2, stage:4, chapter:'trial-acrobat', cost:170, fork:'j_util', ico:'▼', nm:'JUMP ATTACK', ds:'X: leap, wind up and bring the blade down in a shockwave',
@@ -131,9 +131,9 @@ export const JEDI_STORE = [
   { id:'mend',    force:5, tier:2, stage:4, chapter:'trial-acrobat', cost:170, fork:'j_util', avail:()=>!player.up.lifesteal, ico:'✚', nm:'FORCE MEND', ds:'Channel a big self-heal (+30% vit) · X · LOCKS Vampiric Blade',
     owned:()=>!!G.unlocked.mend,    buy(){ G.unlocked.mend = true; } },
   // III — ASCENSION fork (after wave 7): your ULTIMATE. The two most powerful Force powers, choose ONE.
-  { id:'judge',   force:8, tier:3, stage:6, chapter:'mustafar', cost:300, fork:'j_ult', ico:'⚡', nm:'FORCE JUDGEMENT', ds:'Chain-lightning channel · R',
+  { id:'judge',   force:8, tier:3, stage:6, chapter:'mustafar', cost:300, fork:'j_ult', ico:'⚡', nm:'FORCE JUDGEMENT', ds:'Chain lightning: hardest on the nearest foe, wears down a duellist\'s guard · R',
     owned:()=>!!G.unlocked.judge,   buy(){ G.unlocked.judge = true; } },
-  { id:'repulse', force:8, tier:3, stage:6, chapter:'mustafar', cost:300, fork:'j_ult', ico:'❂', nm:'FORCE REPULSE', ds:'360° concussive knockback blast · R',
+  { id:'repulse', force:8, tier:3, stage:6, chapter:'mustafar', cost:300, fork:'j_ult', ico:'❂', nm:'FORCE REPULSE', ds:'360° blast: foes thrown into walls or each other are hurt again · R',
     owned:()=>!!G.unlocked.repulse, buy(){ G.unlocked.repulse = true; } },
   // LATE (after wave 8) — not a fork: the Force Grasp takes several foes at once
   { id:'graspMulti', force:9, tier:4, stage:7, chapter:'chase', cost:380, avail:()=>!!G.unlocked.pull && masteryRank('pull') >= CFG.abilities.grasp.pullRank, ico:'⟲', nm:"DARK LORD'S GRIP", ds:'Hold C to grasp up to 3 foes at once · F hurls them all',

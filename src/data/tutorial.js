@@ -33,6 +33,7 @@
 //          perfectString (a string struck fully in rhythm into its finisher)
 //          the guns' signature moves (player/gun-moves.js): quickdraw gunKata tagBurst plant overcharge tripleTap sweep
 //          steadyBreath coveringFire
+//          flow (a chain of three different moves) formDodge guardStep loadedThrust (a form's own dodge: player/jedi/form-dodge.js)
 //   alt    a second event that also passes the step (sparDown: a sparring partner beaten to its last sliver)
 //   of     with ev 'kill': only foes of this type count · stance / weapon: only while in that saber form / loadout
 //   air    only counts off the ground · grip: only while the saber is held in this grip ('reverse')
@@ -244,6 +245,8 @@ export const LESSONS = {
           keys: '2 · HOLD RMB', do: 'In Soresu, turn 4 bolts with your guard', ev: 'deflect', stance: 'soresu', need: 4, spawn: shooter() },
         { say: 'Every blow it blocks tires the one who throws it. Let your partner wear himself out on your blade.',
           keys: 'TAP RMB', do: 'In Soresu, parry 3 strikes', ev: 'parry', stance: 'soresu', need: 3, spawn: partner() },
+        { say: 'Even your step is a guard. Roll aside from the fire: the blade stays up through it, whether you hold the button or not.',
+          keys: 'A + SHIFT', do: 'In Soresu, turn a bolt during a dodge', ev: 'guardStep', stance: 'soresu', need: 1, spawn: shooter() },
       ] },
     { id: 'ataru', group: 'more', form: 'ataru', name: 'FORM IV · ATARU', sub: 'The acrobat: cuts in the air, the Hawk-Bat Swoop and the flip over', loadout: ['shiicho', 'ataru', null],
       done: 'Ataru is joy in motion. Never stand still with it.',
@@ -273,6 +276,9 @@ export const LESSONS = {
           spawn: dummies(CIRCLE, { sparring: true }) },
         { say: 'Answer the blow with your whole body. Block it, then hold W and riposte: the Forward Stomp drives through any guard and rocks everyone near.',
           keys: 'HOLD RMB · W + LMB', do: 'In Djem So, land a Forward Stomp riposte', ev: 'stomp', stance: 'djemso', need: 1, spawn: partner() },
+        { say: 'Even your dodge gives no ground. Go forward, and the shoulder shoves whatever stands there.',
+          keys: 'W + SHIFT', do: 'In Djem So, drive 2 foes back with your shoulder', ev: 'formDodge', stance: 'djemso', need: 2, respawn: true,
+          spawn: dummies([[0, -4], [-2.5, -4.5], [2.5, -4.5]], { sparring: true }) },
         { needs: 'shien', sec: 'SHIEN', say: 'Form V has a second road: Shien. Press G and the blade turns over in your hand. Shien always holds a reverse grip.',
           keys: 'G', do: 'Swap to Shien', poll: 'stance', stance: 'shien', need: 0.4 },
         { needs: 'shien', say: 'Shien sends blaster fire straight back at the one who fired it, harder than it came.',
@@ -289,6 +295,9 @@ export const LESSONS = {
         { say: 'Meet its strike the moment it lands, and answer at once. Makashi catches the blade in the parry and binds it, and the riposte off the bind takes it from the hand.',
           keys: 'TAP RMB · LMB', do: 'In Makashi, parry a strike, then riposte at once to disarm the Magnaguard', ev: 'disarm', stance: 'makashi', need: 1,
           spawn: partner('duelist', [0, -6]) },
+        { say: 'Give half a step, and the thrust is loaded. Dodge back from them, then cut: it reaches much farther.',
+          keys: 'S + SHIFT · LMB', do: 'In Makashi, throw 2 loaded thrusts out of a step back', ev: 'loadedThrust', stance: 'makashi', need: 2, respawn: true,
+          spawn: dummies([[0, -4], [-2.5, -4.5], [2.5, -4.5]], { sparring: true }) },
         { say: 'Now finish it.',
           keys: 'LMB', do: 'In Makashi, defeat the Magnaguard', ev: 'kill', of: 'duelist', stance: 'makashi', need: 1,
           spawn: [{ type: 'duelist', at: [0, -6] }] },
@@ -315,10 +324,15 @@ export const LESSONS = {
           keys: '2 · LMB', do: 'In Juyo, cut down 5 targets', ev: 'kill', stance: 'juyo', need: 5, respawn: true, spawn: dummies(CROWD) },
         { say: 'Never come at them the same way twice. Cut, then hold W and cut again in rhythm: the Onslaught breaks in on a slant, zig, then zag. The more fury, the further and faster.',
           keys: 'LMB · W + LMB', do: 'In Juyo, land 3 Onslaught cuts', ev: 'onslaught', stance: 'juyo', need: 3, respawn: true, spawn: dummies(CROWD, { sparring: true }) },
+        { say: 'Never where they look for you. Dodge straight at a foe, and you pass it and come round to its back.',
+          keys: 'W + SHIFT · LMB', do: 'In Juyo, pass 2 foes and end at their backs', ev: 'formDodge', stance: 'juyo', need: 2, respawn: true,
+          spawn: dummies([[0, -5], [-3, -5.5], [3, -5.5]], { sparring: true }) },
         { sec: 'VAAPAD', loadout: ['shiicho', 'vaapad', null], say: 'Vaapad takes the fury from the one who attacks you. Your blocks and parries feed it.',
           keys: '2 · TAP RMB', do: 'In Vaapad, parry 2 strikes', ev: 'parry', stance: 'vaapad', need: 2, spawn: partner() },
         { say: 'A parry in Vaapad finds the attacker\'s Shatterpoint. It glints on them: strike, and the blade drives into the flaw, lands double and floors them.',
           keys: 'TAP RMB · LMB', do: 'Parry, then strike the Shatterpoint', ev: 'shatter', stance: 'vaapad', need: 1, spawn: partner() },
+        { say: 'A blow you slip at the last instant is yours too. Dodge just as it lands, and the Shatterpoint shows.',
+          keys: 'A + SHIFT', do: 'In Vaapad, store a blow with a perfect dodge', ev: 'formDodge', stance: 'vaapad', need: 1, spawn: partner() },
       ] },
 
     { id: 'staff', group: 'more', form: 'staff', name: 'THE SABER STAFF', sub: 'Two blades: every cut covers front and back, and the Pole Vault', loadout: ['shiicho', 'staff', null],
@@ -595,9 +609,9 @@ export const LESSONS = {
           spawn: dummies([[-4, -14], [0, -15], [4, -14]]) },
         { say: 'Bring it up to your eye when it counts. The cone closes and the reticle settles.',
           keys: 'HOLD RMB · LMB', do: 'Aim in and drop a target', ev: 'kill', need: 1, respawn: true, spawn: dummies([[0, -15]]) },
-        { say: 'All three bolts on one of them and the burst\'s heat comes back to you. Every one of those on the head adds a bonus hit. Triple tap.',
+        { say: 'All three bolts on one of them and half the burst\'s heat comes back to you. Every one of those on the head adds a bonus hit. Triple tap.',
           keys: 'HOLD RMB · LMB', do: 'Land a whole burst on one target: 2 triple taps', ev: 'tripleTap', need: 2, respawn: true, spawn: dummies([[0, -12]]) },
-        { say: 'Run it hot. When it locks, wait for the beat and hit R: do it right and the coils clear at once.',
+        { say: 'Run it hot. When it locks, wait for the beat and hit R: do it right and the coils clear at once, and the gun hits harder for a few seconds.',
           keys: 'LMB · R', do: 'Overheat the rifle, then vent it with R (on the beat clears it at once)', ev: 'vent', need: 1 },
       ] },
     { id: 'pistols', group: 'basics', name: 'TWIN DC-17s', sub: 'A pistol in each hand, firing in turn',

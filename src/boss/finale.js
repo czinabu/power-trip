@@ -53,6 +53,7 @@ import { staggerEnemy } from '../enemies/damage.js';
 import { tuneBoss, MODS } from '../data/raids.js';
 import { ROLE, roleTags } from './roles.js';
 import { noteTrophy } from '../game/hub-growth.js';   // (a boss down: a trophy for the hub's hall)
+import { dashSafe } from '../player/helpers.js';
 
 // the final bosses by id (boss/vexis.js registers his). Kept on the function itself, so a boss's file can register
 // whichever order the modules load in
@@ -475,7 +476,7 @@ export function repulseRing(e, r, dmg, knock){
     const dx = p.pos.x - at.x, dz = p.pos.z - at.z, d = Math.hypot(dx, dz);
     if (d > r) continue;
     if (p.local){
-      if (player.dashT > 0 || p.pos.y > 1.1){ floater(playerPos(), 'EVADED', '#bfe8ff'); continue; }
+      if (dashSafe() || p.pos.y > 1.1){ floater(playerPos(), 'EVADED', '#bfe8ff'); continue; }
       hurtHero(e, p, dmg, null, { unblockable: true });
       const l = d || 1; player.vel.x += dx / l * knock; player.vel.z += dz / l * knock;
     } else if (hooks.hurt) hooks.hurt(e, dmg, g.position, 'zap', true);

@@ -169,7 +169,9 @@ export const ORDERS = [
 ];
 // the ARC trooper's wheel: SUPPRESS takes SPREAD / STACK's place (the trooper's squad stays spread)
 export const SUPPRESS_ORDER = { id: 'suppress', name: 'SUPPRESS', note: 'Pin the foes round the crosshair: they slow and hold their fire', icon: '≋' };
-export const TROOPER_ORDERS = ORDERS.map(o => o.id === 'formation' ? SUPPRESS_ORDER : o);
+// (and his ATTACK is the flank: data/trooper.js command.flank)
+const FLANK_ORDER = { ...ORDERS.find(o => o.id === 'attack'), note: 'Two flank it, it turns on them, and its back is yours' };
+export const TROOPER_ORDERS = ORDERS.map(o => o.id === 'formation' ? SUPPRESS_ORDER : o.id === 'attack' ? FLANK_ORDER : o);
 export const ordersFor = (trooper) => trooper ? TROOPER_ORDERS : ORDERS;
 export const COMMAND = {
   tapTime: 0.22,             // H held longer than this (real seconds) opens the wheel

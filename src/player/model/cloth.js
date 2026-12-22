@@ -27,9 +27,10 @@ const _m = new THREE.Matrix4(), _inv = new THREE.Matrix4(), _a = new THREE.Vecto
    (u -1..1 across, v 0..1 down), thick (slab thickness), capsules [[jointA, jointB, radius]] in model units,
    pack: { joint, x, y, front, back } a box worn over the cloth (the jetpack), in its joint's frame: half as wide as it is,
    its underside, its near face and its far one. The cloth hangs between it and the body, and swings free below it
+   sparse: pushed out of the body on every second pass only (a big cape over many capsules, for a third less)
    root (vis: the mesh lives under it so it hides with the hero), passes (constraint passes a step: a wide, short cloth on a
-   tight leash holds together with fewer) */
-export function makeCloth({ anchor, W, Hn, rest, thick, capsules, root, material, outlineMaterial, slack = 0.5, loose = 0, pull = 0.004, pack = null, paint = null, passes = ITER }){
+   tight leash holds together with fewer), over: the cloth this one lies on (made first), which it never sinks into */
+export function makeCloth({ anchor, W, Hn, rest, thick, capsules, root, material, outlineMaterial, slack = 0.5, loose = 0, pull = 0.004, pack = null, paint = null, passes = ITER, sparse = false, over = null }){
   const n = W * Hn;
   const local = [];
   for (let r = 0; r < Hn; r++) for (let c = 0; c < W; c++)
@@ -88,7 +89,7 @@ export function makeCloth({ anchor, W, Hn, rest, thick, capsules, root, material
   root.add(mesh);
   if (outlineMaterial){ const hull = new THREE.Mesh(geo, outlineMaterial); hull.frustumCulled = false; mesh.add(hull); }
 
-  const C = { mesh, anchor, root, W, Hn, n, local, pos, prev, links, lk, ll, lw, tether, reach, pull, passes, thick, capsules, pack, h: H, live: false, wound: null, scale: 1,
+  const C = { mesh, anchor, root, W, Hn, n, local, pos, prev, links, lk, ll, lw, tether, reach, pull, passes, thick, capsules, pack, sparse, over, h: H, live: false, wound: null, scale: 1,
               pin: new Float32Array(n * 3), pin0: new Float32Array(n * 3), pin1: new Float32Array(n * 3),
               segs: new Float32Array(capsules.length * 7), segs0: new Float32Array(capsules.length * 7), segs1: new Float32Array(capsules.length * 7) };
   resetCloth(C);
@@ -188,10 +189,37 @@ function step(C, segs, floor, iters = ITER, h = H, air = true){
       const dx = P[i*3] - ax, dy = P[i*3+1] - ay, dz = P[i*3+2] - az, d = Math.sqrt(dx*dx + dy*dy + dz*dz), max = C.reach[i] * s;
       if (d > max){ const k = max / d; P[i*3] = ax + dx * k; P[i*3+1] = ay + dy * k; P[i*3+2] = az + dz * k; }
     }
-    if (iters === ITER || it === iters - 1) collide(C, segs);
+    if (it === iters - 1 || (iters === ITER && (!C.sparse || it % 2))) collide(C, segs);
     if (C.pack && it >= iters - 2) packOut(C);
   }
   for (let i = W; i < C.n; i++) if (P[i*3+1] < floor) P[i*3+1] = floor;
+}
+
+/* a cloth laid over another (the tabard's tails on the tunic's skirt): each particle is kept on the outer side of the
+   nearest point of the one below. The push moves where it was as well, so it adds no speed */
+const LAY = 0.022, LAY_MOST = 0.08;   // how far proud it lies, and the most it is moved in a frame
+function layOver(C){
+  const U = C.over, P = C.pos, Q = C.prev, S = U.pos, W = U.W, n = U.n, gap = LAY * C.scale, far = 0.2 * C.scale, m = C.anchor.matrixWorld.elements;
+  for (let i = C.W * 3; i < C.n * 3; i += 3){
+    const x = P[i], y = P[i+1], z = P[i+2];
+    let near = far * far, k = -1;
+    for (let j = 0; j < n; j++){ const dx = x - S[j*3], dy = y - S[j*3+1], dz = z - S[j*3+2], d = dx*dx + dy*dy + dz*dz; if (d < near){ near = d; k = j; } }
+    if (k < 0) continue;
+    // straight out from the hips' axis, so neighbours move together and the strip never crumples
+    let nx = x - m[12], nz = z - m[14]; const rad = Math.sqrt(nx*nx + nz*nz);
+    if (rad < 1e-4) continue;
+    nx /= rad; nz /= rad;
+    // the furthest out of that point and its neighbours: between the points the skirt's folds stand prouder than any one
+    let reach = -1e9;
+    const c = k % W;
+    for (let j = 0; j < 5; j++){
+      const q = j === 0 ? k : j === 1 ? (c ? k - 1 : k) : j === 2 ? (c < W - 1 ? k + 1 : k) : j === 3 ? (k >= W ? k - W : k) : k + W < n ? k + W : k;
+      reach = Math.max(reach, (S[q*3] - m[12]) * nx + (S[q*3+2] - m[14]) * nz);
+    }
+    const out = Math.min(LAY_MOST * C.scale, gap + reach - rad);
+    if (out <= 0) continue;
+    P[i] += nx * out; P[i+2] += nz * out; Q[i] += nx * out; Q[i+2] += nz * out;
+  }
 }
 
 /* the slab: each particle's normal from its neighbours, front and back layers half a thickness either side. The mesh's own
@@ -302,6 +330,7 @@ export function stepCloth(target, dt, floor = -Infinity, view = null, lean = fal
       for (let i = 0; i < C.segs.length; i++) C.segs[i] = C.segs0[i] * g + C.segs1[i] * f;
       step(C, C.segs, floor, Math.min(iters, C.passes), h);
     }
+    if (C.over && shown(C.over)) layOver(C);
     writeMesh(C);
   }
 }
@@ -316,6 +345,7 @@ export function settleCloth(target, seconds = 1.5){
     const segs = capsules(C);
     pinAll(C);
     for (let t = 0; t < seconds; t += H) step(C, segs, -Infinity, ITER, H, false);
+    if (C.over && shown(C.over)) layOver(C);
     writeMesh(C);
     C.live = true;
   }

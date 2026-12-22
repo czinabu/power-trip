@@ -13,7 +13,7 @@ import { benchOpen, renderBench } from './bench-stage.js';
 import { kitSet, kitSets } from './kit-stage.js';
 import { applySaberGrip, setSaberStaff, setSaberDual, syncOffSaber, setPistolLook, setLongGun, setRifleMod } from '../player/model/weapons.js';
 import { settleCloth, stepCloth } from '../player/model/cloth.js';
-import { blink } from '../player/model/life.js';
+import { blink, holdHands } from '../player/model/life.js';
 import { wornLook, loadPicks } from '../player/mesh.js';
 import { heroName } from '../game/wardrobe.js';
 import { STANCES, SWING_PATTERNS, stanceUnlocked } from '../data/stances.js';
@@ -352,6 +352,7 @@ function dress(hero, settle = true){   // (settle: false, for warmStand, leaves 
     riflePose(1, R, { rifleMesh: fig.rifleMesh, recoil: 0 }, fig.vis.localToWorld(new THREE.Vector3(0.6, 0.2, 6)));
   } else if (trooper) rexRest(R, fig.pistols);   // the DC-17s Rex's way, as he carries them in the fight: one up, one down
   else if (mando){ stage.updateMatrixWorld(true); mandoRest(R, fig.pistols.R); }   // at ease, the blaster down by the thigh
+  stage.updateMatrixWorld(true); holdHands(fig, 1);
   if (settle) settleCloth(fig);
   figTop = measureTop();
 }
@@ -721,6 +722,7 @@ export function renderShowcase(dt){
     const L = P.legL, Rr = P.legR;
     R.legL.hip.rotation.z = L.hip[2] - shift * 0.035; R.legR.hip.rotation.z = Rr.hip[2] - shift * 0.035;
   }
+  holdHands(fig, dt);   // the fingers close on what the figure holds
   stepCloth(fig, dt, PED_H);
   blink(fig, dt);   // and a blink now and then (model/life.js)
   updateCpuSkin();

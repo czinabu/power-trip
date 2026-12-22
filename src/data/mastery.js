@@ -20,16 +20,16 @@ import { growPower } from './force-level.js';
    ============================================================ */
 export const MASTERY_JEDI = [
   { id:'push', nm:'FORCE PUSH', ico:'➤', cost:[250, 500], uses:[20, 45], r2:3, base:()=>CFG.abilities.push, owned:()=>!!G.unlocked.push,
-    ranks:[ { ds:'Shoves 60% harder · wider cone', mul:{ knock:1.6, angle:1.2 } },
-            { ds:'Full-power LAUNCH (+75% shove) · −35% cooldown · +25% reach', mul:{ knock:1.75, cd:0.65, range:1.25 } } ] },
+    ranks:[ { ds:'Shoves 15% harder · much wider cone', mul:{ knock:1.15, angle:1.3 } },
+            { ds:'Full-power LAUNCH (+15% shove) · −35% cooldown · +25% reach', mul:{ knock:1.15, cd:0.65, range:1.25 } } ] },
   { id:'pull', nm:'FORCE PULL', ico:'⟲', cost:[300, 550], uses:[14, 32], r2:4, base:()=>CFG.abilities.pull, owned:()=>!!G.unlocked.pull,
-    ranks:[ { ds:'Unlocks FORCE GRASP (hold C) · hauls 60% harder · +30% reach · wider grasp', mul:{ range:1.3, angle:1.2 } },
-            { ds:'Full-power YANK (+75% haul) · −40% cooldown · −30% Force cost', mul:{ cd:0.6, cost:0.7 } } ] },   // (its haul is a Push's shove at the same rank: abilAt, below)
+    ranks:[ { ds:'Unlocks FORCE GRASP (hold C) · hauls 15% harder · +30% reach · wider grasp', mul:{ range:1.3, angle:1.2 } },
+            { ds:'Full-power YANK (+15% haul) · −40% cooldown · −30% Force cost', mul:{ cd:0.6, cost:0.7 } } ] },   // (its haul is a Push's shove at the same rank: abilAt, below)
   { id:'throw', nm:'SABER THROW', ico:'✦', cost:[350, 650], uses:[12, 28], r2:5, base:()=>CFG.abilities.throw, owned:()=>!!G.unlocked.throw,
     ranks:[ { ds:'+60% blade damage', mul:{ dmg:1.6 } },
             { ds:'Flies 30% further &amp; faster · −35% cooldown', mul:{ range:1.3, speed:1.25, cd:0.65 } } ] },
   { id:'barrier', nm:'FORCE BARRIER', ico:'⛨', cost:[350, 650], uses:[8, 18], r2:5, base:()=>CFG.abilities.barrier, owned:()=>!!G.unlocked.barrier,
-    ranks:[ { ds:'Lasts +1.5s · harder cast shove', add:{ dur:1.5 }, mul:{ castKnock:1.4 } },
+    ranks:[ { ds:'Lasts +1.5s · longer cast shove', add:{ dur:1.5 }, mul:{ castKnock:1.4 } },
             { ds:'Blocks 80% damage · −35% cooldown · wider shoves', add:{ dr:0.1 }, mul:{ cd:0.65, knockR:1.25 } } ] },
   { id:'jslam', nm:'JUMP ATTACK', ico:'▼', cost:[450, 800], uses:[10, 24], r2:6, base:()=>CFG.abilities.slam, owned:()=>!!G.unlocked.slam,
     ranks:[ { ds:'Double damage · +25% radius', mul:{ dmg:2, radius:1.25, strike:1.4 } },
@@ -83,9 +83,9 @@ export const MASTERY_TROOPER = [
             { ds:'−35% cooldown · −25% energy', mul:{ cd:0.65, cost:0.75 } } ] },
   { id:'breach', nm:'BREACH CHARGE', ico:'▣', cost:[350, 650], uses:[8, 18], r2:6, base:()=>TROOPER.breach, owned:()=>!!G.unlocked.breach,
     ranks:[ { ds:'+40% damage · +25% reach', mul:{ dmg:1.4, range:1.25 } },
-            { ds:'−35% cooldown · a shorter fuse', mul:{ cd:0.65, fuse:0.6 } } ] },
+            { ds:'−35% cooldown · arms faster', mul:{ cd:0.65, fuse:0.6 } } ] },
   { id:'artillery', nm:'ARTILLERY BARRAGE', ico:'✸', cost:[500, 850], uses:[5, 12], r2:9, base:()=>TROOPER.artillery, owned:()=>!!G.unlocked.artillery,
-    ranks:[ { ds:'+3 shells · +20% blast radius', add:{ shells:3 }, mul:{ radius:1.2 } },
+    ranks:[ { ds:'+3 shells, so it falls longer · +20% blast radius', add:{ shells:3 }, mul:{ radius:1.2 } },
             { ds:'−35% cooldown · lands faster', mul:{ cd:0.65, delay:0.6 } } ] },
   { id:'strafe', nm:'GUNSHIP STRAFE', ico:'✈', cost:[650, 1000], uses:[4, 10], r2:10, base:()=>TROOPER.strafe, owned:()=>!!G.unlocked.strafe,
     ranks:[ { ds:'+40% damage · +4 blasts', mul:{ dmg:1.4 }, add:{ blasts:4 } },

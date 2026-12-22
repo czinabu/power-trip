@@ -73,12 +73,12 @@ export const JEDI_PARTS = withBlender({
        stand out past the skirt's, so they lie on it instead of falling through */
     panels(R, k){
       const robed = k.parts.robe === 'outer';   // (under the outer robe: a slimmer skirt, and no tails behind, where its own skirts lie)
-      tunicSkirt(R, k, robed ? 0.4 : 0.43, robed ? 0.45 : 1, robed ? 1.25 : Math.PI * 1.02);   // (under the outer robe, only the part its open front shows: the rest would kick through the wool)
+      const skirt = tunicSkirt(R, k, robed ? 0.4 : 0.43, robed ? 0.45 : 1, robed ? 1.25 : Math.PI * 1.02);   // (under the outer robe, only the part its open front shows: the rest would kick through the wool)
       const over = k.bodyCapsules().map(([a, b, r]) => [a, b, r + 0.035]);
       if (k.parts.torso === 'plain') return;   // (no tabards, so no tails)
       for (const sx of [-1, 1]){
-        k.cloth('tabard', R.skirt, { W: 4, H: 7, rest: tail(0.074*sx, 1, 0.056, 0.52), paint: hem, thick: 0.02, capsules: over, slack: 0.4 });
-        if (!robed) k.cloth('tabard', R.skirt, { W: 4, H: 8, rest: tail(0.07*sx, -1, 0.058, 0.68), paint: hem, thick: 0.02, capsules: over, slack: 0.45 });
+        k.cloth('tabard', R.skirt, { W: 4, H: 7, rest: tail(0.074*sx, 1, 0.056, 0.52), paint: hem, thick: 0.02, capsules: over, over: skirt, slack: 0.4 });
+        if (!robed) k.cloth('tabard', R.skirt, { W: 4, H: 8, rest: tail(0.07*sx, -1, 0.058, 0.68), paint: hem, thick: 0.02, capsules: over, over: skirt, slack: 0.45 });
       }
     },
     // one long robe to the shin, no split
@@ -345,7 +345,8 @@ function outerRobe(R, k, hooded){
    toward the hem */
 const pipe = a => Math.cos(a * 6 + 1.1 * Math.sin(a * 2));   // its folds round him: 1 a crest, -1 a valley
 function tunicSkirt(R, k, len, full = 1, arc = Math.PI * 1.02){
-  k.cloth('tunic', R.skirt, { W: arc < 2 ? 15 : 31, H: 6, passes: 2, paint: (u, v) => 0.9 + pipe(u * arc) * (0.12 + 0.24 * v) - 0.12 * (1 - v), thick: 0.016, slack: 0.34, pull: 0.012, capsules: k.bodyCapsules(),
+  return k.cloth('tunic', R.skirt, { W: arc < 2 ? 15 : 31, H: 6, passes: 2, paint: (u, v) => 0.9 + pipe(u * arc) * (0.12 + 0.24 * v) - 0.12 * (1 - v), thick: 0.016, slack: 0.58, pull: 0.012,
+    capsules: k.bodyCapsules().map(([a, b, r], i) => [a, b, i === 0 || i === 2 ? r + 0.025 : r]),   // (the thighs as thick as his trousers, and slack enough to ride over a raised knee: they came through it)
     rest: (u, v) => {
       const a = u * arc, fold = pipe(a) * 0.036 * full * Math.min(1, v * 1.6);
       const rx = 0.172 + 0.085 * full * v + fold, rz = 0.142 + 0.085 * full * v + fold;
@@ -523,15 +524,32 @@ export function curlHand(h, c){
   h.tb.rotation.z = h.side * 0.3 * (1 - c) + s * 0.55 * c; h.tt.rotation.z = s * 0.8 * c;
 }
 
-/* the new body's hand (model/body.js bodyHands): each finger's three joints fold about their hinges, the knuckle least
-   and the middle joint most, the little finger a touch further than the index; the thumb's root swings across the palm
-   and its two joints wrap over the fingers. c 0 is a flat open palm, ~0.3 a hand at rest, 1 a fist round a grip.
-   h.trigger (0..1) holds the index finger straighter, along a trigger guard */
-const FOLD = [[0.55, 0.35, 0.45], [1.35, 1.6, 0.95], [1.45, 1.65, 0.95], [1.5, 1.65, 0.95], [1.55, 1.65, 0.95]];   // full-fist angle of each joint (rad)
-const REST = [[0.1, 0.1, 0.1], [0.12, 0.15, 0.1], [0.14, 0.18, 0.1], [0.16, 0.2, 0.12], [0.18, 0.22, 0.14]];        // the slight curl of an open hand
+/* the new body's hand (model/body.js bodyHands). Each finger's three joints fold about their hinges and its knuckle also
+   turns in the plane of the palm (`draw`: the fingers drawn together, + toward the thumb); the thumb's root turns
+   as a whole (`thumb`, a rotation vector in the right wrist's frame, mirrored for the left), then its two joints fold.
+   A hand goes from OPEN (c 0, a palm thrown at a foe: fingers spread) through REST (REST_AT: hanging loose, each finger
+   a little more curled than the last) to closed (c 1) on what h.hold names: a `hilt`, a gun's `grip`, or itself (`fist`).
+   h.trigger (0..1) holds the index finger straighter, along a trigger guard.
+   The hilt's angles were solved off the mesh: each bone tangent to a grip of
+   the hilt's girth at SABER_FIST, and the gun's the same at FIST (weapons.js) */
+const REST_AT = 0.35;
+const OPEN = { fold: [[0, 0, 0], [0.02, 0.06, 0.05], [0.02, 0.06, 0.05], [0.03, 0.08, 0.05], [0.04, 0.1, 0.06]], draw: [0, 0, 0, 0, 0], thumb: [0, 0, 0] };
+const LOOSE = { fold: [[0, 0.16, 0.22], [0.08, 0.32, 0.2], [0.16, 0.42, 0.26], [0.22, 0.48, 0.3], [0.26, 0.46, 0.3]], draw: [0, -0.06, 0, 0.13, 0.26], thumb: [0.1, 0.25, 0.4] };
+const CLOSED = {
+  fist: { fold: [[0, 0.73, 1.12], [1.3, 1.6, 0.8], [1.38, 1.6, 0.85], [1.42, 1.62, 0.85], [1.42, 1.6, 0.8]], draw: [0, -0.05, 0, 0.09, 0.16], thumb: [-0.82, -0.77, 0.58] },
+  hilt: { fold: [[0, 0.32, 0.32], [0.51, 0.15, 0.95], [0.86, 0.22, 1.1], [1, 0.04, 0.89], [0.84, 0, 0.32]], draw: [0, -0.06, 0, 0.12, 0.22], thumb: [-0.9, -0.96, 0.14] },
+  grip: { fold: [[0, 0.28, 0.75], [0.65, 0.47, 0.74], [0.94, 0.06, 1.08], [0.96, 0.08, 0.55], [1.15, 0.5, 0.15]], draw: [0, -0.03, 0, 0.08, 0.14], thumb: [-1.14, -0.9, 0.34] },
+};
+const _hq = new THREE.Quaternion(), _hv = new THREE.Vector3();
 export function curlBodyHand(h, c){
+  const A = c < REST_AT ? OPEN : LOOSE, B = c < REST_AT ? LOOSE : CLOSED[h.hold] || CLOSED.fist, k = c < REST_AT ? c / REST_AT : (c - REST_AT) / (1 - REST_AT);
+  const mix = (a, b) => a + (b - a) * k, m = h.side;   // (side: 1 the right hand, -1 the left)
   for (let f = 0; f < 5; f++){
-    const ch = h.fingers[f], cf = f === 1 ? c * (1 - 0.55 * h.trigger) : c;
-    for (let j = 0; j < 3; j++) ch[j].g.quaternion.setFromAxisAngle(ch[j].axis, REST[f][j] * (1 - c) + FOLD[f][j] * cf);
+    const ch = h.fingers[f], straight = f === 1 ? 1 - 0.55 * h.trigger * k * (c < REST_AT ? 0 : 1) : 1;
+    for (let j = 0; j < 3; j++) ch[j].g.quaternion.setFromAxisAngle(ch[j].axis, mix(A.fold[f][j], B.fold[f][j]) * straight);
+    if (f) ch[0].g.quaternion.premultiply(_hq.setFromAxisAngle(h.palm, mix(A.draw[f], B.draw[f]) * m));
   }
+  _hv.set(mix(A.thumb[0], B.thumb[0]), mix(A.thumb[1], B.thumb[1]) * m, mix(A.thumb[2], B.thumb[2]) * m);
+  const a = _hv.length();
+  if (a > 1e-5) h.fingers[0][0].g.quaternion.premultiply(_hq.setFromAxisAngle(_hv.divideScalar(a), a));
 }

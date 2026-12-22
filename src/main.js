@@ -67,6 +67,7 @@ import { updatePlayer } from './player/update.js';
 import './world/arena.js';
 import './world/textures.js';
 import { updateAmbient } from './fx/ambient.js';
+import { stepWind, gust, setBreeze } from './fx/wind.js';
 import { updateScorch } from './fx/scorch.js';
 import { updateSevered, scarBody, severLimbs, applyCuts } from './enemies/scars.js';
 import './world/arenas/temple.js';
@@ -277,6 +278,7 @@ function tick(ts){
   const fxDt = G.cutscene && !G.paused && !G.skillSelect ? rawDt : dt;
   updateJudgeFX();
   updateAmbient(G.paused ? 0 : rawDt);
+  stepWind(fxDt);   // the breeze and the gusts that blow the cloth (fx/wind.js)
   updateScorch(dt);
   updateSevered(fxDt);
   updateParticles(fxDt);
@@ -335,6 +337,7 @@ import { SIM_WATCH } from './game/sim-watch.js';
 Object.assign(window.GAME, { simWatch: SIM_WATCH });
 Object.assign(window.GAME, { invite: { last: lastInvite, open: (link) => coopArrive(parseInvite(link)) } });   // co-op invite links (net/invite.js), for tests   // the combat sims' listeners (tools/duel-sim, trooper-sim, mando-sim)
 Object.assign(window.GAME, { APPRENTICE });   // the Padawan, the foundling, the trooper's second (allies/apprentice.js), for tests
+Object.assign(window.GAME, { wind: { gust, setBreeze } });   // the air the cloth moves in, for tools/shots/cloth.mjs
 Object.assign(window.GAME, { bladeLook: BLADE_U });   // the lightsaber glow's live tuning (fx/blade-glow.js), for tests
 Object.assign(window.GAME.duel, { info: duelInfo, practice: startPractice, challenge: duelChallenge, answer: duelAnswer, rematch: duelRematch, leave: leaveDuel, balcony: toBalcony, honours: duelHonours, open: openChallenge, testBlow: pvpTestBlow, guardAgo: pvpGuardAgo, incoming: pvpIncoming, pvp: pvpInfo });   // duel mode (game/duel-mode.js), for tests
 Object.assign(window.GAME, { walker: { state: walkerState, skipStep: walkerSkipStep }, chase: { state: chaseState } });   // the walker takedown (game/walker.js) and the zone chase (game/zone-chase.js), for tests

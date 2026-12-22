@@ -17,6 +17,7 @@ import { addStreak } from '../player/damage.js';
 import { gainXp, killBonus } from '../game/progression.js';
 import { ENGAGE } from '../data/enemies.js';
 import { DUEL } from '../data/duel.js';
+import { hitStop, killStop } from '../data/impact.js';
 import { CFG } from '../data/config.js';
 import { dropToken } from './director.js';
 import { tutEvent } from '../game/tutor-bus.js';
@@ -115,12 +116,12 @@ function netBlow(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
   }
   spawnHitSpark(cp, col, power);
   if (kill){
-    G.hitstop = Math.max(G.hitstop, isFinisher ? 0.1 : 0.05); G.shake = Math.max(G.shake, 0.38); foeFreeze(e, isFinisher ? 0.1 : 0.05);
+    const ks = killStop(isFinisher, opts && opts.blade); G.hitstop = Math.max(G.hitstop, ks); G.shake = Math.max(G.shake, 0.38); foeFreeze(e, ks);
     S.kill(cp, !!e.t.heavy); S.killSting(!!e.t.heavy);
     burst(V3(p.x, p.y + 1.2, p.z), 0xffaa44, 12, 8, 5);
     spawnHitSpark(cp, 0xffcc55, power * 1.3);
   } else {
-    G.hitstop = Math.max(G.hitstop, 0.02 + power * 0.028); G.shake = Math.max(G.shake, 0.12 + power * 0.13); foeFreeze(e, 0.02 + power * 0.028);
+    const hs = hitStop(power, opts && opts.blade); G.hitstop = Math.max(G.hitstop, hs); G.shake = Math.max(G.shake, 0.12 + power * 0.13); foeFreeze(e, hs);
   }
   if (!(opts && opts.slide)) floater(p, Math.round(Math.min(dmg, Math.max(e.hp, 1))), kill ? '#ffd24a' : '#bfe8ff');
   S.impact(cp, power);
@@ -212,8 +213,9 @@ export function damageEnemy(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
       sparks(cp, col, Math.round(2 + power*1.5), 6 + power*3, { dir: kd, cone: 1, life: 0.2, size: 0.36 });
       spawnHitSpark(cp, col, power);
       if (e.hp > 0 && !byAlly && !guest){   // (a guest's blow freezes and shakes their screen, not this one: netBlow)
-        G.hitstop = Math.max(G.hitstop, 0.02 + power*0.028);   // a micro-freeze on impact — the core of "punch"
-        foeFreeze(e, 0.02 + power*0.028);   // (co-op: the struck foe holds for it too)
+        const hs = hitStop(power, opts && opts.blade);
+        G.hitstop = Math.max(G.hitstop, hs);   // a micro-freeze on impact — the core of "punch"
+        foeFreeze(e, hs);   // (co-op: the struck foe holds for it too)
         G.shake   = Math.max(G.shake,   0.12 + power*0.13);
       }
     }
@@ -263,7 +265,7 @@ export function damageEnemy(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
       burst(V3(p.x, p.y+1.2, p.z), 0xffaa44, 8, 6, 4);
       return;
     }
-    if (!guest){ G.hitstop = Math.max(G.hitstop, isFinisher ? 0.1 : 0.05); G.shake = Math.max(G.shake, 0.38); foeFreeze(e, isFinisher ? 0.1 : 0.05); }
+    if (!guest){ const ks = killStop(isFinisher, opts && opts.blade); G.hitstop = Math.max(G.hitstop, ks); G.shake = Math.max(G.shake, 0.38); foeFreeze(e, ks); }
     addStreak(e.t.score);
     if (!e.converted){
       const xp = e.t.score * 4 * killBonus() * (e.elite ? 1.6 : 1);

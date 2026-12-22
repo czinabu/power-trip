@@ -9,9 +9,11 @@ import { floater } from '../../fx/floaters.js';
 import { G, keys, player, shared, hasPack } from '../../state.js';
 import { JET_CEILING } from '../../data/map-rules.js';
 import { MANDO } from '../../data/mando.js';
+import { MANDO_MOBILITY } from '../../data/mobility.js';
 import { _look, _lh } from './weapons.js';
 import { thrust, jetIgnite } from '../../fx/ink.js';
 import { flowJetMul } from '../gunner-flow.js';
+import { updateSwoop, flaring } from './momentum.js';
 
 export function updateMandoFlight(dt, pp, f, r){
   // NO PACK YET (the Armorer forges it at the close of Act I: game/pack.js): he's on his feet, like the ARC trooper.
@@ -24,7 +26,8 @@ export function updateMandoFlight(dt, pp, f, r){
   }
   // JETPACK — its OWN limited fuel (player.jet). Drains fast in the air, recovers on the ground.
   const fuelMul = player.up.fuelEff || 1;
-  const holdJet = !!keys[' '] && !player.hang && player.jet > 0 && G.mode === 'play' && player.darkT <= 0;
+  const flare = flaring(!!keys[' ']);   // the press that caught a landing isn't a climb
+  const holdJet = !!keys[' '] && !flare && !player.hang && player.jet > 0 && G.mode === 'play' && player.darkT <= 0;
   const wasJet = player.jetActive;
   player.jetActive = holdJet && (!player.grounded || player.vy > -0.2);
   // HOVER engages while airborne and holding RMB (brace OR disruptor scope), not thrusting, with fuel left —
@@ -61,14 +64,15 @@ export function updateMandoFlight(dt, pp, f, r){
     player.jet = Math.max(0, player.jet - MANDO.jetHover * (player.up.jetHoverMul || 1.7) * fuelMul * dt);
     thrust(dt, 0.4);
   } else {
-    // recover fuel — a trickle in the air, fast on the ground (so you can't fly/hover forever)
-    player.jet = Math.min(player.jetMax, player.jet + (player.grounded ? MANDO.jetRegenGround : MANDO.jetRegen) * flowJetMul() * dt);   // (HUNTER'S EYE: player/gunner-flow.js)
+    // recover fuel — a trickle in the air or on a slide, fast on his feet (so you can't fly/hover forever)
+    player.jet = Math.min(player.jetMax, player.jet + (player.grounded && !(player.slideT > 0) ? MANDO.jetRegenGround : MANDO.jetRegen) * flowJetMul() * dt);   // (HUNTER'S EYE: player/gunner-flow.js)
   }
   // DIRECTIONAL BOOST — HOLD SHIFT in the air to drive HARD where you're moving/facing; look DOWN to DIVE. This
   // is the committed, momentum-building, fuel-hungry thrust (the ground SHIFT tap is a dodge, handled on keydown).
   // (the SHIFT that started a ground dive doesn't count until it's let go: mando/mobility.js)
   if (!keys['shift']) player.shiftGround = false;
-  const boostHeld = !!keys['shift'] && !player.shiftGround && !player.grounded && player.jet > 0 && G.mode === 'play' && player.darkT <= 0;
+  player.shiftHeldT = keys['shift'] ? (player.shiftHeldT || 0) + dt : 0;   // (a tap is only the dodge: tapping never flies him along for free)
+  const boostHeld = !!keys['shift'] && player.shiftHeldT > MANDO_MOBILITY.air.boostAfter && !player.shiftGround && !player.grounded && player.jet > 0 && G.mode === 'play' && player.darkT <= 0;
   player.boosting = boostHeld;
   if (boostHeld){
     const jetPow = player.up.jetPow || 0.62;
@@ -78,10 +82,11 @@ export function updateMandoFlight(dt, pp, f, r){
     if (_lh.lengthSq() < 1e-3) _lh.copy(f);                 // no WASD → boost the way you FACE
     _lh.normalize();
     player.moveVel.addScaledVector(_lh, MANDO.boostThrust * jetPow * dt);    // strong horizontal momentum (carries)
-    if (_look.y < -0.1) player.vy += _look.y * MANDO.boostDiveAccel * dt;    // looking down while boosting → DIVE, building speed
+    if (_look.y < -0.1 && !(player.swoop > 0)) player.vy += _look.y * MANDO.boostDiveAccel * dt;    // looking down while boosting → DIVE, building speed
+    updateSwoop(dt, _lh);
     player.jet = Math.max(0, player.jet - MANDO.boostDrain * fuelMul * dt);
     thrust(dt, 1.4, _lh);
-  }
+  } else player.diveV = player.diveLook = player.swoop = 0;
   // a jet dive's kick (mando/mobility.js jetDive) burns hot for a beat
   if (player.jetKickT > 0){ player.jetKickT -= dt; if (player.flip && player.flip.dx != null) thrust(dt, 1.4, _lh.set(player.flip.dx, 0, player.flip.dz)); }
   const flying = player.jetActive || player.boosting || player.jetKickT > 0;

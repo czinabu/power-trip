@@ -73,6 +73,7 @@ import { queueSecrets } from './secrets.js';
 import { resetGunMoves } from '../player/gun-moves.js';
 import { setPhase, homePhase } from './run-state.js';
 import { fadeTo, liftFade, fadedOut, doorDark } from '../world/doorway.js';
+import { resetMomentum } from '../player/mando/momentum.js';
 
 /* ============================================================
    LEVEL / WAVE FLOW

@@ -23,6 +23,16 @@ function stickOr(dflt){
   return d.lengthSq() > 0.01 ? d.normalize() : dflt;
 }
 
+/* JET CHARGES — every kick of the pack that gets him out of the way (air dodge, jet dive, rocket boost) spends one in a
+   fight. Out of a fight they're free. */
+export const hasJetCharge = () => !inCombat() || (player.jetCharges ?? MM.airDodge.charges) >= 1;
+export function spendJetCharge(){
+  if (!hasJetCharge()) return false;
+  if (inCombat()) player.jetCharges = (player.jetCharges ?? MM.airDodge.charges) - 1;
+  player.chargeSpent = inCombat();   // a perfect dodge gives it back (player/damage.js)
+  return true;
+}
+
 /* SHIFT pressed. Air: the air dodge (held on, it becomes the flight boost in mando/flight.js). Ground: the combat
    dive, legs only. SHIFT again while the dive is in the air lights the pack (jetDive), and holding it then flies on;
    again just after a dive comes down is the rocket boost. The same in every mode, fight or no fight. */
@@ -36,6 +46,7 @@ export function mandoShift(){
   const onGround = player.grounded || (G.gt - (player.lastGroundT ?? -9) < 0.12 && player.vy <= 0.5 && !player.jetActive);
   if (!onGround && !redash){ airDodge(); return; }
   if (!redash){ mandoDive(); return; }
+  if (!hasJetCharge()) return;   // (the skid and the get-up play out)
   if (player.flip){   // the boost takes the dive (or the slide) over: back to the thruster skid
     player.flip = null; player.vis.rotation.set(0, 0, 0); player.vis.position.set(0, 0, 0);
   }
@@ -47,7 +58,7 @@ export function mandoShift(){
 function jetDive(fl){
   const J = MM.dive.jet;
   player.shiftGround = false;
-  if (!isMando() || fl.jet || player.jet < J.fuel || player.darkT > 0) return false;
+  if (!isMando() || fl.jet || player.jet < J.fuel || player.darkT > 0 || !spendJetCharge()) return false;
   fl.jet = true;
   player.jet -= J.fuel;
   const dir = V3(fl.dx, 0, fl.dz);
@@ -80,7 +91,7 @@ export function mandoDive(){
   player.vy = D.pop; player.grounded = false; player.lastJumpT = G.gt;   // push off: a real leap
   player.dashT = Math.max(player.dashT, D.iframes);
   player.dashStartT = G.gt;   // a perfect dodge counts from the dive's start (player/damage.js)
-  player.dodgeKind = 'dive'; player.dashSpent = false; player.rollAt = G.gt;
+  player.dodgeKind = 'dive'; player.dashSpent = player.chargeSpent = false; player.rollAt = G.gt;
   player.cds.roll = D.time + D.cd;
   tutEvent('dash');
   // the dive's way in the body's frame: the lay-out leans that way (anim/agility.js mandoBody)
@@ -92,7 +103,7 @@ export function mandoDive(){
   return true;
 }
 
-/* JET CHARGES — the air dodge spends one; they refill one at a time, faster out of a fight. */
+/* JET CHARGES — the air dodge, the jet dive and the rocket boost each spend one (spendJetCharge); they refill one at a time, faster out of a fight. */
 export function updateJetCharges(dt){
   if (!isMando()) return;
   const A = MM.airDodge;
@@ -109,10 +120,7 @@ export function updateJetCharges(dt){
 export function airDodge(){
   const A = MM.airDodge;
   if (player.cds.airDodge > 0 || player.jet < A.fuel || player.slamming || player.darkT > 0) return false;
-  if (inCombat()){
-    if ((player.jetCharges ?? A.charges) < 1) return false;
-    player.jetCharges = (player.jetCharges ?? A.charges) - 1;
-  }
+  if (!spendJetCharge()) return false;
   player.jet -= A.fuel;
   player.cds.airDodge = A.gap;
   const dir = stickOr(fwd().clone().negate());

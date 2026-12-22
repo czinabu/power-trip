@@ -108,7 +108,7 @@ import './ui/customizer.js';
 import './data/difficulty.js';
 import './engine/input.js';
 import './engine/gamepad.js';
-import { updateCamera } from './engine/camera.js';
+import { updateCamera, duelFoe } from './engine/camera.js';
 import { KC, killCam } from './engine/killcam.js';
 import { updateCharFade, charFadeState, CHAR_SEE } from './world/charfade.js';
 import { updateCutscene } from './game/cutscene.js';
@@ -288,7 +288,7 @@ function tick(ts){
   updateCamera(dt);
   updateBarks(G.paused || G.skillSelect ? 0 : rawDt, G.mode === 'play' && !G.cutscene && !G.paused && !G.skillSelect && !showcaseActive());   // mid-fight lines over the speakers' heads (fx/barks.js)
   // squadmates, foes, a boss or a partner standing between the lens and the hero turn see-through (world/charfade.js)
-  { const pp = player.group.position; updateCharFade(camera.position, pp.x, pp.y, pp.z, rawDt, G.mode === 'play' && !G.cutscene && !G.paused && !G.sbPlan && !G.sbMenu); }
+  { const pp = player.group.position; updateCharFade(camera.position, pp.x, pp.y, pp.z, rawDt, G.mode === 'play' && !G.cutscene && !G.paused && !G.sbPlan && !G.sbMenu, duelFoe(pp)); }
   MUSIC.updateState();   // adaptive score follows the fight (menu → combat → boss surge → victory/death)
   updateAudio(rawDt);    // saber hum, jetpack, flamethrower, ambience, muffle
   // the blades' streaks last of all, off every blade where it is now (posed, cut-scened, framed), so a streak never

@@ -7,7 +7,7 @@ import { DUEL } from '../../data/duel.js';
 import { clashSparks } from '../../fx/ink.js';
 import { shared, G, enemies, player, isGunner } from '../../state.js';
 import { playerPos, stance } from '../helpers.js';
-import { cutLine, duelDefend, isGuarding } from '../../enemies/duel.js';
+import { cutLine, duelDefend, isGuarding, tiredOf } from '../../enemies/duel.js';
 import { bladeClash, jarStamina } from '../damage.js';
 import { bladeSegment } from './bladehit.js';
 
@@ -166,15 +166,16 @@ export function meetBlades(sw, pts, far = false){
   return false;
 }
 
-/* THE BOUNCE — a guard turned the cut: it jars the arm, costs breath and breaks the string (DUEL.bounce), and the
-   blade kicks back along the arc it came in on. `e` (optional) is the foe whose weapon caught it, knocked aside. */
+/* THE BOUNCE — a guard turned the cut: it jars the arm, costs breath (DUEL.bounce), and the blade kicks back along the
+   arc it came in on. It breaks the string too, unless the cut came in on a new side (DUEL.press): then your place is kept
+   and it costs less. `e` (optional) is the foe whose weapon caught it, knocked aside. */
 export function bounceOff(e, cp){
-  const B = DUEL.bounce;
-  jarStamina(B.stam);
+  const B = DUEL.bounce, X = DUEL.press, fresh = !!(e && e.prFresh && player.swing);   // (a cut on a new side: enemies/duel.js pressGuard)
+  jarStamina(B.stam * (fresh ? X.stam : 1));
   player.swingLock = Math.max(player.swingLock || 0, B.lock);
-  player.queuedAtk = false; player.comboStep = 2;
+  player.queuedAtk = false; player.comboStep = fresh ? player.swing.step || 0 : 2;
   if (cp) recoilSwing(cp);
-  if (e){ knockWeapon(e, 0.5); if (cp) theirSparks(e, cp); }
+  if (e){ if (!(G.gt < (e.wideUntil || 0))) knockWeapon(e, 0.5 * (1 + X.sag.recoil * tiredOf(e))); if (cp) theirSparks(e, cp); }
 }
 
 /* RECOIL — the swing runs backwards a short way from where it met the other blade, then hands back to the guard

@@ -34,7 +34,9 @@ export function remodelKamino(group, at, T){
   // ---- the GROWTH PODS ----
   for (const l of at.pods){ const [glass, base, top, line] = l, x = glass.position.x, z = glass.position.z, S = K.sheaf(); K.host = glass; drop([line]);
     redraw(base, turned([[1.15, -0.22], [1.15, -0.05], [1.0, 0.12], [1.02, 0.23], [0, 0.23]], 18), wall); redraw(top, turned([[0, -0.25], [1.02, -0.25], [1.1, -0.1], [1.05, 0.12], [0.5, 0.32], [0.3, 0.8], [0, 0.8]], 18), wall);
-    S(new THREE.CylinderGeometry(0.62, 0.7, 2.86, 14).translate(0, 1.88, 0), fluid, flat); for (const y of [0.5, 3.3]) S(new THREE.TorusGeometry(0.98, 0.06, 5, 24).rotateX(PI / 2).translate(0, y, 0), lamp, flat);
+    redraw(glass, new THREE.CylinderGeometry(0.93, 0.93, 3.3, 18), fluid);
+    for (let k = 0; k < 12; k++){ const a = R() * 6.28; S(new THREE.CircleGeometry(0.03 + R() * 0.05, 8).translate(0, 0.7 + R() * 2.4, 0.95).rotateY(a), lamp, flat); }   // bubbles
+    for (const y of [0.5, 3.3]) S(new THREE.TorusGeometry(0.98, 0.06, 5, 24).rotateX(PI / 2).translate(0, y, 0), lamp, flat);
     for (let k = 0; k < 3; k++) S(new THREE.BoxGeometry(0.1, 2.9, 0.12).translate(0, 1.9, 0.96).rotateY(k / 3 * PI * 2 + 0.5), wallD, flat);
     S(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0, 4.2, 0], [0, 6, 0], [0.25, 8, 0.1], [0.1, 10.4, 0]].map(v => new THREE.Vector3(...v))), 10, 0.09, 5), wallD, high);
     S.done(x, 0, z); K.pool(x, z, 3.2, pal.fluid, 0.36); }

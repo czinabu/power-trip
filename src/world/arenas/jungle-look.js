@@ -24,13 +24,13 @@ export function remodelJungle(group, at, T){
     const { m, r, h } = t, x = m.position.x, z = m.position.z, S = K.sheaf(); K.host = m; drop(t.crown);
     for (let k = 0; k < 6; k++){ const a = k / 6 * PI * 2 + R(), d = k ? r * 2.0 : 0, q = r * (k ? 1.7 : 2.5) * (0.85 + R() * 0.3); S(clump(q, i * 7 + k).translate(Math.cos(a) * d, h + (k ? R() * 1.2 : 2.0), Math.sin(a) * d), k === 0 ? leafL : k % 2 ? leaf : leafD, high); }
     // shelves of fungus climbing one side of the trunk, moss up the other
-    const a0 = R() * 6.28; for (let k = 0; k < 5; k++){ const y = 0.9 + k * 0.62 + R() * 0.25, a = a0 + (R() - 0.5) * 1.1, q = r * (1 - 0.3 * y / h) * 0.93, w = 0.42 - k * 0.045; S(turned([[0, 0.02], [w * 0.7, 0], [w, 0.09], [w * 0.5, 0.15], [0, 0.16]], 9).translate(Math.cos(a) * q, y, Math.sin(a) * q), fungus, flat); }
+    const a0 = R() * 6.28; for (let k = 0; k < 5; k++){ const y = 0.9 + k * 0.62 + R() * 0.25, a = a0 + (R() - 0.5) * 1.1, q = r * (1 - 0.3 * y / h) * 0.93, w = 0.42 - k * 0.045; S(turned([[0, 0], [w * 0.6, 0.02], [w, 0.12], [w * 0.92, 0.17], [w * 0.45, 0.26], [0, 0.28]], 9).translate(Math.cos(a) * q, y, Math.sin(a) * q), fungus, flat); }
     S.done(x, 0, z); K.pool(x + Math.cos(a0) * r * 1.5, z + Math.sin(a0) * r * 1.5, 2.6, pal.fungus, 0.24);
   });
   K.host = null;
 
   // ---- the FLOOR: ferns, glowing caps ----
-  { const S = K.sheaf(); at.ferns.forEach((m, i) => { const s = size(m).radius / 0.7; S(agave(0.95 * s, i + 3, 8).translate(m.position.x, 0, m.position.z), i % 3 === 0 ? leafL : i % 3 === 1 ? leaf : leafD, flat); }); drop(at.ferns);
+  { const S = K.sheaf(); at.ferns.forEach((m, i) => { const s = size(m).radius / 0.7; S(agave(1.3 * s, i + 3, 9).translate(m.position.x, 0, m.position.z), i % 3 ? leafL : leaf, flat); }); drop(at.ferns);
     at.fungus.forEach((m, i) => { const x = m.position.x, z = m.position.z; for (let k = 0; k < 3; k++){ const q = 0.17 - k * 0.04, dx = k * 0.24 - 0.2, dz = (k % 2) * 0.22, y = 0.34 - k * 0.09; S(new THREE.CylinderGeometry(0.03, 0.045, y, 5).translate(x + dx, y / 2, z + dz), stone, flat); S(turned([[q, 0], [q * 0.85, q * 0.5], [q * 0.4, q * 0.85], [0, q * 0.95]], 8).translate(x + dx, y - 0.03, z + dz), fungus, flat); } K.pool(x, z, 1.7, pal.fungus, 0.3); }); drop(at.fungus); S.done(); }
   for (const s of at.rocks){ const m = s.parts[0], x = m.position.x, z = m.position.z, { r, h } = s; drop(s.parts); K.host = null;   // boulders: one worn block under a cap of moss
     const a = put(roundBlock(r * 0.86, h, r * 0.82, { r: r * 0.5, batter: 0.2, lip: 0.1, seg: 2 }), stoneD, x, h / 2, z, { ry: 0 }); K.host = a; put(roundBlock(r * 0.72, 0.2, r * 0.68, { r: r * 0.45, batter: 0.1, lip: 0.1, seg: 2 }), moss, x, h, z, flat); }

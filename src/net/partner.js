@@ -13,7 +13,7 @@ import { slim } from '../player/model/slim.js';
 import { farShadow } from '../engine/far-shadow.js';
 import { qualityLevel } from '../engine/quality.js';
 import { stepCloth } from '../player/model/cloth.js';
-import { blink } from '../player/model/life.js';
+import { blink, holdHands } from '../player/model/life.js';
 import { footDust } from '../fx/footdust.js';
 import { lookOf, loadPicks, disposeTree } from '../player/mesh.js';
 import { wornPicks } from '../data/customize.js';
@@ -212,7 +212,7 @@ function stepPartner(P, dt){
   stepPose(track, puppet, performance.now());
   farShadow(P, P.puppet.group);   // far off, no shadow (each one is some eighty more draws in the shadow pass: engine/far-shadow.js)
   stepCloth(puppet, dt, g.position.y + 0.02, camera, qualityLevel() === 'low');   // their robe and cape swing here too, after the pose (less of it far off, and on LOW, the tier weak machines end up on)
-  blink(puppet, dt);   // and they blink (model/life.js); their hands keep the grip they were built with
+  blink(puppet, dt); holdHands(puppet, dt);   // and they blink, and their hands close on what they hold (model/life.js)
   partnerSteps(P, dt);   // and their feet kick up dust at a run (fx/footdust.js)
   // the name tag follows the head on screen
   const t = nameTag(P);

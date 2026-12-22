@@ -159,7 +159,7 @@ export function bodyHands(R, group){
       fingers.push(chain);
     }
     wr.userData.bodyFingers = made;
-    (wr.userData.hands || (wr.userData.hands = [])).push({ body: true, fingers, side, curl: -1, trigger: 0 });
+    (wr.userData.hands || (wr.userData.hands = [])).push({ body: true, fingers, palm: n, side, curl: -1, trigger: 0, hold: 'fist' });
   }
 }
 /* THE BODY'S HELPER JOINTS (tools/blender/deform.py weights the body and its outfits onto them): each hangs where its

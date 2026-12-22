@@ -2,6 +2,7 @@
 # Everything is drawn mirrored on one side (x is |x|), in the rig's frame: brow 2.16, eyes 2.128, nose tip 2.08, mouth
 # 2.035, chin 1.967. The face moves on five extra bones of its own (jaw, a brow and an upper lid each side), which the
 # game turns in model/life.js.
+exec(open(os.path.join(HERE, 'jedi_hands.py')).read())
 def skin_keep(i, p):
     r = BR[i]
     if r.startswith('hand'): return True
@@ -56,12 +57,12 @@ def sculpt(p):
     if q.z > 0.118 and r.length < EYE_R + 0.0012 and abs(q.x - EYE.x) < 0.024: q = EYE + r.normalized() * (EYE_R + 0.0012)
     return Vector((q.x * x, q.y, q.z))
 
-F_ = [f for f in BF if all(skin_keep(i, BP[i]) for i in f)]
+F_ = [f for f in SKF if all(skin_keep(i, BP[i]) for i in f)]
 # (the inside of the mouth and the backs of the eye sockets are never seen: left out)
 inside = lambda p: p.y > 2.0 and p.z > 0.05 and ((abs(p.x) < 0.045 and 2.0 < p.y < 2.065 and p.z < 0.128 - abs(p.x) * 0.35) or (Vector((abs(p.x), p.y, p.z)) - Vector((0.0405, 2.129, 0.112))).length < 0.0235 and p.z < 0.119 and not abs(p.x) > 0.058)
 F_ = [f for f in F_ if not all(inside(BP[i]) for i in f)]
 ids = sorted({i for f in F_ for i in f}); at_ = {o: n for n, o in enumerate(ids)}
-SKIN = Mesh(); SKIN.v = [sculpt(BP[i]) for i in ids]; SKIN.f = [tuple(at_[i] for i in f) for f in F_]; SKIN.s = [1.0] * len(ids)
+SKIN = Mesh(); SKIN.v = [hand_sculpt(i) if BR[i].startswith('hand') else sculpt(BP[i]) for i in ids]; SKIN.f = [tuple(at_[i] for i in f) for f in F_]; SKIN.s = [1.0] * len(ids)
 
 # ---- the shading normals: a calmer face than its surface. Broad planes from a smoothed copy, the true ones kept at the features
 _calm = normals(relaxed(SKIN.v, SKIN.f, 9), SKIN.f); _true = normals(SKIN.v, SKIN.f)
@@ -82,14 +83,14 @@ def face_paint(i, raw, p):
             seam = smooth(0.0035, 0.0008, abs(q.y - 2.0345)) * smooth(0.036, 0.03, q.x); s *= lerp(1, 0.2, seam)
             lip = smooth(0.031, 0.024, q.x) * (smooth(2.0165, 2.0195, q.y) * (1 if q.y < 2.0345 else 0) * 0.13 + smooth(2.049, 2.0455, q.y) * (1 if q.y >= 2.0345 else 0) * 0.2); s *= 1 - lip
     return s
-SKIN.s = [face_paint(i, BP[o], p) for (i, o), p in zip(enumerate(ids), SKIN.v)]
+SKIN.s = [hand_paint(o) if BR[o].startswith('hand') else face_paint(i, BP[o], p) for (i, o), p in zip(enumerate(ids), SKIN.v)]
 for n, o in enumerate(ids):      # (looking up the nose)
     if BP[o].z > 0.115 and 2.055 < BP[o].y < 2.09 and 0.003 < abs(BP[o].x) < 0.03 and _true[n].y < -0.75: SKIN.s[n] *= 0.45
 
 def face_ink(p):
     """the ink round him: full on the skull, jaw and ears, thin down the profile, none where the lids, nostrils and lips fold"""
     q = Vector((abs(p.x), p.y, p.z))
-    if q.y < 1.95: return 0.75
+    if q.y < 1.95: return lerp(0.55, 0.75, smooth(1.1, 1.24, q.y))      # (finer on the fingers)
     quiet = max(ball(q, (0.041, 2.128, 0.12), (0.045, 0.034, 0.05)), ball(q, (0.016, 2.073, 0.145), (0.04, 0.032, 0.05)), ball(q, (0.0, 2.034, 0.145), (0.062, 0.028, 0.06)), 0.8 * smooth(0.094, 0.099, q.x) * smooth(2.05, 2.07, q.y) * smooth(0.0, 0.02, q.z))
     return lerp(1.0, 0.5, smooth(0.07, 0.12, q.z)) * (1 - smooth(0.0, 0.45, quiet))
 

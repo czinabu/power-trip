@@ -20,6 +20,7 @@ import { pinFoe, shakeFoe } from '../enemies/coverfight.js';
 import { upToast } from '../game/upgrades.js';
 import { tutEvent } from '../game/tutor-bus.js';
 import { onFileSwitch } from '../engine/save-files.js';
+import { hauledBlow } from './mando/gadgets.js';
 import { inCover } from './trooper/cover.js';
 import { runEarns } from '../game/run-state.js';
 
@@ -157,6 +158,7 @@ function coveringNow(M){
 // before the damage: the move's change to it. `dmg` already has the headshot multiplier when it's a head.
 export function gunHitDmg(b, e, isHead, dmg){
   if (!b.gun) return dmg;
+  if (isMando()) dmg = hauledBlow(e, dmg);   // a foe the grapple just hauled in (mando/gadgets.js)
   const M = moveOf(b.gun);
   if (b.quick){
     dmg *= isHead ? M.head : HEADSHOT_MULT;

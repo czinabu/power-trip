@@ -10,7 +10,7 @@
 
 import * as THREE from 'three';
 import { HUNT, RHYTHM } from '../data/gunner-flow.js';
-import { MANDO_WEAPONS, HEADSHOT_MULT } from '../data/mando.js';
+import { MANDO_WEAPONS, HEADSHOT_MULT, kitOf } from '../data/mando.js';
 import { damageEnemy, flinchEnemy } from '../enemies/damage.js';
 import { champHeadMul } from '../enemies/coverfight.js';
 import { spawnHitSpark } from '../fx/vfx.js';
@@ -20,11 +20,11 @@ import { padKey } from '../engine/gamepad.js';
 import { padLayout } from '../data/gamepad.js';
 import { coopRun, hooks } from '../net/run.js';
 import { MERC } from '../game/alignment.js';
-import { G, enemies, bolts, solids, player, isGunner, isMando, isTrooper } from '../state.js';
+import { shared, G, enemies, bolts, solids, player, isGunner, isMando, isTrooper } from '../state.js';
 import { playerPos, fwd, rightV } from './helpers.js';
 import { crosshairPoint } from './aim.js';
 import { headPos, chestPos } from '../enemies/bodyshape.js';
-import { spawnBlasterBolt } from './mando/weapons.js';
+import { spawnBlasterBolt, switchWeapon } from './mando/weapons.js';
 import { fireBolt } from '../enemies/bolts.js';
 import { allies } from '../allies/squad.js';
 import { sfx } from '../audio/sfx.js';
@@ -170,7 +170,10 @@ function deadEye(pp){
   const S = HUNT.deadEye, list = marks(S.range, S.cone, S.max);
   if (!list.length){ floater(V3(pp.x, pp.y + 2.3, pp.z), 'NO TARGETS', '#ffc46a'); sfx(160, 0.08, 'square', 0.03, 120); return true; }
   player.flow = 0; player._flowTier = 0; player.flowReady = false;
-  player.flowSig = { kind: 'deadEye', shots: list.map((m, i) => ({ e: m.e, at: G.gt + S.delay + S.gap * i })), end: G.gt + S.delay + S.gap * list.length + 0.1 };
+  // a blade or empty hands: the sidearm comes out for it, and goes back after
+  let back = null;
+  if (MANDO_WEAPONS[player.weapon].melee && !shared.darkProj){ back = player.weapon; switchWeapon(kitOf().sidearm || 'single'); }
+  player.flowSig = { back, kind: 'deadEye', shots: list.map((m, i) => ({ e: m.e, at: G.gt + S.delay + S.gap * i })), end: G.gt + S.delay + S.gap * list.length + 0.1 };
   for (const m of list){
     const h = headPos(m.e, V3());
     floater(V3(h.x, h.y + 0.5, h.z), '◎', '#ffc46a');
@@ -200,6 +203,19 @@ function coordinatedFire(pp){
   tutEvent('volley');
   return true;
 }
+/* DEAD EYE's gun arm: the point it aims through, snapping from marked head to marked head just ahead of each shot
+   (player/animation.js). Anything else playing: the reticle's own point. */
+const _de = new THREE.Vector3(), _deTo = new THREE.Vector3();
+let deOn = false;
+export function deadEyeAim(aim, dt){
+  const S = player.flowSig;
+  if (!S || S.kind !== 'deadEye'){ deOn = false; return aim; }
+  const s = S.shots.find(q => G.gt < q.at + 0.025 && q.e && q.e.group) || S.shots[S.shots.length - 1];
+  if (!s || !s.e || !s.e.group) return aim;
+  headPos(s.e, _deTo);
+  if (!deOn){ deOn = true; _de.copy(aim); }
+  return _de.lerp(_deTo, 1 - Math.exp(-dt * 60));
+}
 /* one shot of the signature, when its moment comes. The bolt is drawn flying (a partner sees it too: mando/weapons.js
    spawnBlasterBolt's co-op hook) but it never misses: the blow lands when the bolt gets there (landSig), so a body in
    between or a foe that steps can't waste the move the meter paid for. */
@@ -215,6 +231,7 @@ function fireSig(s, kind){
     const W = MANDO_WEAPONS[player.weapon] && !MANDO_WEAPONS[player.weapon].melee ? MANDO_WEAPONS[player.weapon] : MANDO_WEAPONS.single;
     spawnBlasterBolt(from, V3(to.x - from.x, to.y - from.y, to.z - from.z).normalize(), 0, S.color, 1.35, W, { spread: 0, to, quiet: true });
     sfx(1500, 0.07, 'square', 0.06, 380);
+    player.recoil = 0.34; player.recoilKick = 0.34;
     G.shake = Math.max(G.shake, 0.2);
   } else {
     S = RHYTHM.volley;
@@ -272,7 +289,8 @@ export function updateGunnerFlow(dt){
         } }
       else if (s.hitAt != null && !s.hit){ live = true; if (G.gt >= s.hitAt){ s.hit = true; landSig(s, S.kind); } }
     }
-    if (!live || G.gt > S.end + 2) player.flowSig = null;
+    if (S.kind === 'deadEye') player.aiming = Math.max(player.aiming, 0.35);   // the gun is up for all of it (deadEyeAim)
+    if (!live || G.gt > S.end + 2){ player.flowSig = null; if (S.back) switchWeapon(S.back); }
     return;
   }
   player.flowIdle = (player.flowIdle || 0) + dt;

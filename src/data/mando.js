@@ -40,7 +40,10 @@ export const MANDO = {
   darkThrow: { cost: 30, cd: 6.0, dmg: 58, speed: 30, range: 18, latch: 0.16, reelSpeed: 40, knock: 10 },
   birds: { cost: 48, cd: 7.5, count: 6, dmg: 20, radius: 2.6, speed: 26, knock: 6 },   // V — whistling birds (homing)
   deto:  { cost: 42, cd: 5.2, fuse: 1.15, dmg: 72, radius: 6.5, knock: 22, range: 26, minRange: 3, flight: [0.35, 0.9] },   // thrown onto the reticle (range m; flight s, near → far)           // V — thermal detonator (sticky) — THE Mando area blast (radius 5.5→6.5 as the rocket shrank)
-  grapple: { cost: 18, cd: 1.2, range: 26, pullSpeed: 42 },                            // C — grappling hook
+  // grapple: `snap` the wrist's flick before the line flies · `near` how far off a body's edge (rad) the reticle may be ·
+  // `open` how long a foe hauled in stays reeling, and the one strong follow-up it is open to (bonus damage, reach m), not on
+  // the same foe twice inside `again` s
+  grapple: { cost: 18, cd: 1.2, range: 26, pullSpeed: 42, snap: 0.07, line: 150, near: 0.05, open: 1.0, bonus: 38, bonusReach: 5, again: 5 },                            // C — grappling hook
   // X (air) — jetpack slam (jet fuel). A beat of wind-up (the pack fires up, he rises a little with the fist cocked),
   // then the jets flip and drive him down; the landing is a superhero three-point with the fist in the deck. The
   // farther he falls the harder it lands (up to boost× damage/radius from fallFull m), and foes inside core are stunned.
@@ -53,6 +56,10 @@ export const MANDO = {
   // 55b) — at 14s its total healing-per-fight didn't clearly beat just taking BESKAR PLATING's free heal-on-pickup,
   // making the 200-XP purchase (now 150, see MANDO_STORE) feel pointless next to Hunter's Creed's free per-kill trickle.
   bacta: { cost: 42, cd: 10.0, channel: 0.5 },
+  // THE GADGETS' BODY MOVEMENTS (player/anim/gadgetpose.js) — how long each plays (s) and when the thing itself leaves:
+  // the arm is out before anything flies. deto.under: a throw closer than this (m) goes underarm
+  gadget: { rocket: { time: 0.62, at: 0.11 }, birds: { time: 0.66, at: 0.26 }, deto: { time: 0.62, at: 0.2, under: 8 },
+            lob: { time: 0.55, at: 0.2 }, yank: { time: 0.75 }, reel: { time: 0.6 } },
 };
 // THE GUNS. fire: 'semi'(1/click) · 'auto'(hold) · 'burst'(a click fires `burst` bolts `burstGap` s apart) · 'rifle'(disruptor) · 'saber'(melee)
 // ENERGY model (Battlefront-2 style): no ammo. Each shot adds HEAT; cap it and you OVERHEAT and must wait for a full
@@ -66,28 +73,38 @@ export const MANDO = {
 // `slot`: the LOADOUT slot the gun goes in (KIT_SLOTS below) — a SIDEARM on 1, a PRIMARY on 2. `twoHand` guns are
 // shouldered (one long-gun model at a time: player/model/weapons.js); only the disruptor has a `scope` on RMB.
 // BRACING is the core skill: it tightens the cone hard, boosts damage, and stretches your effective range.
+/* HEAT BETWEEN GUNS — a gun put away keeps its heat and cools at `holster` × its own rate; one put away overheated is
+   still locked when it comes back out until it has cooled (player/mando/gunheat.js). */
+export const GUN_HEAT = { holster: 0.45 };
+/* THE SNAP VENT — press R to vent, then R again inside the window (a share of the vent) and the breech snaps shut early
+   with a few HOT SHOTS loaded (each gun's `hotShots`, × mul damage, for `hold` s), if it had at least minHeat to shed.
+   One try a vent. An overheat can't be snapped: that is what running it dry costs. */
+export const SNAP_VENT = { window: [0.42, 0.82], mul: 1.3, hold: 3.5, minHeat: 0.35 };
 export const MANDO_WEAPONS = {
   single:    { name: 'BLASTER PISTOL', short: 'PISTOL', slot: 'sidearm', fire: 'semi', fireCd: 0.15, dmg: 32, dual: false, heat: 0.115, cool: 0.6, overCool: 0.46,
-               hipSpread: 0.005, braceSpread: 0.002, braceDmg: 1.08, foStart: 18, foEnd: 44, foMin: 0.5, kick: 0.3, adsZoom: 18, vent: 0.45 },   // bolts track the reticle: a tight hip cone, tighter braced
-  dual:      { name: 'DUAL BLASTERS', short: 'DUAL', slot: 'sidearm', fire: 'auto', fireCd: 0.11, dmg: 13, dual: true,  heat: 0.066, cool: 0.66, overCool: 0.5,
-               hipSpread: 0.014, braceSpread: 0.006, braceDmg: 1.12, foStart: 8, foEnd: 24, foMin: 0.35, kick: 0.18, adsZoom: 12, vent: 0.6 },    // a touch looser, but still honest to the reticle
+               hipSpread: 0.005, braceSpread: 0.002, braceDmg: 1.08, foStart: 18, foEnd: 44, foMin: 0.5, kick: 0.3, adsZoom: 18, vent: 0.45, hotShots: 3 },   // bolts track the reticle: a tight hip cone, tighter braced
+  dual:      { name: 'DUAL BLASTERS', short: 'DUAL', slot: 'sidearm', fire: 'auto', fireCd: 0.11, dmg: 32, dual: true,  heat: 0.045, cool: 0.66, overCool: 0.5,
+               hipSpread: 0.014, braceSpread: 0.006, braceDmg: 1.12, foStart: 10, foEnd: 24, foMin: 0.25, kick: 0.18, adsZoom: 12, vent: 0.6, hotShots: 8 },    // a touch looser, but still honest to the reticle
   // PULSE CARBINE — the mid-range primary: three-round bursts that kick up the target (the reticle settles back on
   // its own between bursts), accurate even from the hip, shorter falloff than the pistol, no guard behind it
   carbine:   { name: 'PULSE CARBINE', short: 'CARBINE', slot: 'primary', fire: 'burst', burst: 3, burstGap: 0.068, fireCd: 0.36, dmg: 21, heat: 0.046, cool: 0.72, overCool: 0.55,
                hipSpread: 0.007, braceSpread: 0.003, braceDmg: 1.1, foStart: 22, foEnd: 52, foMin: 0.55, kick: 0.17, climb: 3.2, flinch: 0.5,
-               size: 1.25, col: 0x8fe8ff, twoHand: true, adsZoom: 17, vent: 0.55 },
+               size: 1.25, col: 0x8fe8ff, twoHand: true, adsZoom: 17, vent: 0.55, hotShots: 6 },
   // HEAVY REPEATER — the crowd shredder: it SPINS UP while the trigger is held (spin.from → spin.to seconds between
   // shots over spin.up s; it winds back down over spin.down once you let go), heavy recoil and a wide cone, every bolt
   // rocks the foe, he walks slower while it fires (slow), and it cooks fast: an overheat or a vent costs a long beat
   repeater:  { name: 'HEAVY REPEATER', short: 'REPEATER', slot: 'primary', fire: 'auto', fireCd: 0.055, dmg: 15, heat: 0.021, cool: 0.4, overCool: 0.26,
                hipSpread: 0.024, braceSpread: 0.011, braceDmg: 1.06, foStart: 14, foEnd: 36, foMin: 0.45, kick: 0.24, climb: 0.9, flinch: 0.25,
-               size: 1.7, col: 0xff8a4a, twoHand: true, spin: { from: 0.22, to: 0.055, up: 1.1, down: 1.4 }, slow: 0.55, adsZoom: 9, vent: 1.1 },
+               size: 1.7, col: 0xff8a4a, twoHand: true, spin: { from: 0.22, to: 0.055, up: 1.1, down: 1.4 }, slow: 0.55, adsZoom: 9, vent: 1.1, hotShots: 12 },
   disruptor: { name: 'DISRUPTOR', short: 'DISRUPTOR', fire: 'rifle', fireCd: 0.7, dmg: 150, dual: false, heat: 0.42, cool: 0.5, overCool: 0.4,
-               hipSpread: 0, braceSpread: 0, braceDmg: 1, foStart: 999, foEnd: 999, foMin: 1, vent: 0.7,
-               twoHand: true, scope: true, scopeFov: 22, stabDmg: 38, stabRange: 5.2, stabStun: 2.0,   // pinpoint sniper; else a fast electric spear
+               hipSpread: 0, braceSpread: 0, braceDmg: 1, foStart: 999, foEnd: 999, foMin: 1, vent: 0.7, hotShots: 1,
+               twoHand: true, scope: true, scopeFov: 22, stabDmg: 38, stabRange: 5.2,   // pinpoint sniper; else a fast electric spear
                // the stab: the whole move (s), the share of it where the prongs land (chamber → drive), the gap to the next
                // jab (a click inside the last stretch queues it), and the lunge
-               stabTime: 0.34, stabHit: 0.3, stabCd: 0.38, stabQueue: 0.14, stabLunge: 9 },
+               stabTime: 0.34, stabHit: 0.3, stabCd: 0.38, stabQueue: 0.14, stabLunge: 9,
+               // each jab spends charge (heat), and a ready guard can turn it (enemies/duel.js). The shock (s) wears off on a
+               // foe jabbed again inside `forget` s: full, then less, then only a flinch; a final boss shakes it off sooner
+               stabHeat: 0.17, stabShock: [2.0, 1.0, 0.5], stabShockBoss: [1.2, 0.4], stabForget: 6, stabJar: 0.16 },
   darksaber: { name: 'DARKSABER', short: 'DARKSABER', fire: 'saber', melee: true },                              // LMB slash; unlocked at the wave-5 fork
   fists:     { name: 'HOLSTERED', short: 'HOLSTER', fire: 'fists', melee: true },                              // 4: weapon holstered, LMB throws the close-quarters string (not in the wheel)
   ...TROOPER_WEAPONS,                                                                       // the clone trooper's DC-15 and twin DC-17s (data/trooper.js)
@@ -116,7 +133,7 @@ export const ARMORY_CODEX = {
               pros: ['Pinpoint, with the longest reach of the blasters', 'The only gun with the held beskar guard: hold RMB and the vambrace stops fire and blows from the front', 'Headshots hit 2.4×'],
               cons: ['One bolt at a time', 'Firing lowers the guard for half a second'] },
   dual:     { tag: 'CLOSE WORK', best: 'Rushing troopers and anything within ten metres', lore: 'Two pistols, one in each hand. Fire poured out up close, and nothing behind it.',
-              pros: ['Hold the trigger: they pour fire', 'The fastest kill up close', 'Bracing (RMB) tightens them into real damage'],
+              pros: ['Hold the trigger: they pour fire', 'The hardest-hitting blasters inside ten metres', 'Bracing (RMB) tightens them into real damage'],
               cons: ['Harsh falloff past ten metres', 'No held guard: bracing is offence only, so the timed parry (tap RMB) is the defence'] },
   carbine:  { tag: 'MID RANGE', best: 'Troopers at mid range, officers, jet troopers', lore: 'A shouldered pulse carbine. Three bolts a pull, steady from the hip.',
               pros: ['Three-round bursts, accurate even moving', 'Long reach before damage drops off', 'A quick vent'],
@@ -125,8 +142,8 @@ export const ARMORY_CODEX = {
               pros: ['Spins up to the highest fire rate of any gun', 'Every bolt rocks the foe it hits', 'Holds a crowd back on its own'],
               cons: ['Slow to wind up, wide cone, heavy recoil', 'You walk slower while it fires', 'Cooks fast, and an overheat or a vent costs a long beat', 'No held guard, only the timed parry (tap RMB)'] },
   disruptor: { tag: 'SIGNATURE', best: 'Far targets, elites, and a line of them', lore: 'A disruptor rifle the Armorer forges for him. In the scope it ends a fight from afar; from the hip its prongs are a spear.',
-              pros: ['One heavy shot in the scope (hold RMB)', 'Unscoped, an electric spear that stuns', 'Overcharged, it tears through a whole line'],
-              cons: ['Slow to fire again', 'Cooks after a couple of shots', 'No held guard: a tap of RMB parries, a hold scopes'] },
+              pros: ['One heavy shot in the scope (hold RMB)', 'Unscoped, an electric spear: the first jab stuns hard', 'Overcharged, it tears through a whole line'],
+              cons: ['Slow to fire again', 'Cooks after a couple of shots, and the spear draws on the same charge', 'A raised guard turns the spear, and a foe shakes off repeat shocks', 'No held guard: a tap of RMB parries, a hold scopes'] },
 };
 const _gunOwned = { single: () => true, dual: () => !!G.unlocked.dual, carbine: () => !!G.unlocked.carbine, repeater: () => !!G.unlocked.repeater,
   disruptor: () => !!G.unlocked.disruptor, darksaber: () => !!player.up.darksaber, fists: () => true };

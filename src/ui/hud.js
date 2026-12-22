@@ -12,12 +12,13 @@ import { CFG } from '../data/config.js';
 import { LEVELS } from '../data/levels.js';
 import { clamp } from '../utils.js';
 import { shared, G, enemies, player, isGunner, isTrooper, isMando, hasPack, bossUp } from '../state.js';
-import { MANDO, MANDO_WEAPONS, weaponUnlocked, kitOf, signatureWeapon, BESKAR_GUARD } from '../data/mando.js';
+import { SNAP_VENT, MANDO, MANDO_WEAPONS, weaponUnlocked, kitOf, signatureWeapon, BESKAR_GUARD } from '../data/mando.js';
 import { abil } from '../data/mastery.js';
 import { maxHp, maxStam } from '../player/helpers.js';
 import { FOCUS, focusTier, focusFill } from '../player/jedi/focus.js';
 import { flowDef, flowTier, flowKeyLabel } from '../player/gunner-flow.js';
 import { furyKind } from '../player/jedi/fury.js';
+import { stowedHeat, ventFrac } from '../player/mando/gunheat.js';
 import { mandoWeapon, shotSpread } from '../player/mando/weapons.js';
 import { gunId, moveOf } from '../player/gun-moves.js';
 import { MUTATORS } from '../data/mutators.js';
@@ -141,6 +142,15 @@ function cdSlot(id, key, cost, base){
   if (cost != null) el.classList.toggle('nofp', left <= 0 && player.force < (base ? floorCost(cost * (player.up.abilityCostMul || 1), base) : cost * (player.up.abilityCostMul || 1)));   // the price the cast actually charges (a Jedi power: never under the cost floor)
 }
 
+// a put-away gun keeps its heat (player/mando/gunheat.js): its slot shows how hot it still is
+function slotHeat(wrap){
+  for (const el of wrap.children){
+    const w = el.dataset.w, s = w && w !== player.weapon ? stowedHeat(w) : null, h = s ? Math.round(s.h * 25) * 4 : 0;
+    const k = h + (s && s.over ? 'o' : '');
+    if (el._h === k) continue;
+    el._h = k; el.style.setProperty('--heat', h + '%'); el.classList.toggle('warm', h > 0); el.classList.toggle('locked', !!(s && s.over));
+  }
+}
 // MANDO weapon slots: 1 the sidearm · 2 the primary (the loadout: data/mando.js) · 3 the signature weapon (Disruptor or
 // Darksaber, whichever you took) · 4 holstered
 function renderWeaponSlots(){
@@ -150,7 +160,9 @@ function renderWeaponSlots(){
   const mods = isTrooper() ? rifleMods() : [];   // the DC-15's modules the run has handed over (player/trooper/kit.js)
   let key = player.weapon + sig + (player.rifleMod || '') + mods.length;
   for (const [, w] of slots) key += (w || '-') + (w && weaponUnlocked(w) ? '1' : '0');
-  const wrap = $('wslots'); if (wrap._k === key) return;
+  const wrap = $('wslots');
+  if (!isTrooper()) slotHeat(wrap);
+  if (wrap._k === key) return;
   wrap._k = key;
   // only what you carry: an empty or still-locked slot is noise from the first minute (the key still says which number it is)
   wrap.innerHTML = slots.filter(([, w]) => w && weaponUnlocked(w)).map(([k, w]) => {
@@ -160,7 +172,7 @@ function renderWeaponSlots(){
       const cur = player.rifleMod || 'burst';
       nm += ' <span class="wmod">' + MOD_TAG[cur] + '</span><span class="wpips">' + mods.map(m => '<i class="' + (m === cur ? 'on' : '') + '"></i>').join('') + '</span>';
     }
-    return '<span class="wslot' + (player.weapon === w ? ' on' : '') + '"><span class="kc">' + k + '</span>' + nm + '</span>';
+    return '<span class="wslot' + (player.weapon === w ? ' on' : '') + '" data-w="' + w + '"><span class="kc">' + k + '</span>' + nm + '</span>';
   }).join('');
 }
 
@@ -230,10 +242,17 @@ export function updateHud(){
         if (twin){ ef2.style.height = ((1 - (player.hL || 0)) * 100) + '%'; ef.classList.toggle('hot', !!player.oR); ef2.classList.toggle('hot', !!player.oL); }
         else ef.classList.remove('hot');
         em.classList.remove('saberbar');
+        // the Mando's vent: the bar fills back as the gun vents, the band is the SNAP VENT's window (mando/gunheat.js)
+        const vk = isMando() ? ventFrac() : -1;
+        em.classList.toggle('vent', vk >= 0 && !player.snapTried);
+        if (vk >= 0){ ef.style.height = (vk * 100) + '%';
+          em.classList.toggle('now', !player.snapTried && vk >= SNAP_VENT.window[0] && vk <= SNAP_VENT.window[1]); }
+        else em.classList.remove('now');
+        em.classList.toggle('loaded', !!player.hotShots);
         em.classList.toggle('over', player.overheat);
       }
       // out of the way while it's full: it fades in as soon as it drains and out a moment after it fills back up
-      const lvl = saber ? player.stam / maxStam() : 1 - Math.max(player.heat || 0, player.hR || 0, player.hL || 0);
+      const lvl = !saber && (player.ventT > 0 || player.hotShots) && isMando() ? 0 : saber ? player.stam / maxStam() : 1 - Math.max(player.heat || 0, player.hR || 0, player.hL || 0);
       if (lvl < 0.995 || em.classList.contains('over')) gaugeFullAt = G.gt;
       em.classList.toggle('full', G.gt - gaugeFullAt > 0.7);
       em.style.transform = !dynamicCrosshair() ? 'translate(' + player.aimOff.x.toFixed(1) + 'px,' + player.aimOff.y.toFixed(1) + 'px)' : jx.tf;

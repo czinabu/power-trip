@@ -20,7 +20,7 @@ import { fwd, rightV, playerPos, maxStam } from '../helpers.js';
 import { crosshairPoint, crosshairRay, lastAim, aimFrom, inAim, bossInAim, heroCrosshair } from '../aim.js';
 import { inReach, bodyRadius, bodyHeight, sweepHit } from '../../enemies/bodyshape.js';
 import { sweepSolids } from '../../world/collision.js';
-import { damageEnemy } from '../../enemies/damage.js';
+import { damageEnemy, flinchEnemy } from '../../enemies/damage.js';
 import { updateMandoMelee } from './melee.js';
 import { fireBolt } from '../../enemies/bolts.js';
 import { damageBoss } from '../../boss/boss.js';
@@ -35,10 +35,12 @@ import { mandoMelee } from './melee.js';
 import { syncHolster } from '../holster.js';
 import { trainHeld } from '../../game/upgrades.js';
 import { squadStanding } from '../../allies/squad.js';
-import { launchAtRocket } from './gadgets.js';
+import { launchAtRocket, hauledBlow } from './gadgets.js';
 import { gunLook, TROOPER } from '../../data/trooper.js';
 import { coverHoldsFire, coverShotMul, heroSuppSpread } from '../trooper/cover.js';
 import { addFlow, flowSpreadMul } from '../gunner-flow.js';
+import { stowHeat, drawHeat, ventBegins, snapVent, takeHotShot } from './gunheat.js';
+import { duelDefend, perfectStrike } from '../../enemies/duel.js';
 import { shotMove, gunBurstStart, gunDrawn, gunHeatMul, gunSwayMul, updateGunMoves, overchargeStart, overchargeTick, overchargeShot, coveringShake } from '../gun-moves.js';
 
 /* ============================================================
@@ -80,8 +82,9 @@ export function switchWeapon(name){
   if (!weaponUnlocked(name)){ floater(playerPos(), 'LOCKED', '#ff9a66'); sfx(120, 0.1, 'square', 0.05, 70); return; }
   const W = MANDO_WEAPONS[name], was = player.weapon, wasUnlit = !!player.unlit;
   player.unlit = false; player.stowed = false; player.reach = null; player.stowPend = false; if (wasUnlit) extendBlade(0);   // (the Darksaber put out with 5 comes back lit next time it's drawn: player/holster.js)
+  stowHeat(was);   // the gun put away keeps its heat (mando/gunheat.js)
   player.weapon = name; player.zoom = false; player.scopeT = 0;
-  player.heat = 0; player.overheat = false; player.ventT = 0; player.fireCd = 0.12; player.fireCdL = 0;
+  drawHeat(name); player.fireCd = 0.12; player.fireCdL = 0;
   player.spin = 0; player.burstLeft = 0; player.burstQ = false; player.gunSlow = 1;
   syncWeaponMesh();
   gunDrawn(name);   // the pistol out of the holster opens its QUICKDRAW (player/gun-moves.js)
@@ -92,10 +95,12 @@ export function switchWeapon(name){
 // MANUAL VENT (R) — dump heat fast for a clean weapon, at the cost of a short fire lockout (a BF2 active-cooldown beat)
 export function startReload(){
   if (isTrooper() && player.overheat && !mandoWeapon().melee){ activeVent(); return; }   // the trooper's active vent
+  if (snapVent()) return;   // R again as it vents: THE SNAP VENT (mando/gunheat.js)
   const W = mandoWeapon();
   if (W.melee || player.heat <= 0.02 || player.overheat) return;
   // each gun vents in its own time (W.vent): the pistol flicks its heat off, the repeater dumps a cloud of coolant
   const t = W.vent || 0.45;
+  ventBegins(t);
   player.heat = 0; player.ventT = t; player.fireCd = Math.max(player.fireCd, t); player.burstLeft = 0; player.spin = 0;
   tutEvent('vent');
   sfx(300, 0.12, 'square', 0.05, 90); sfx(140, 0.1, 'triangle', 0.05, 60); floater(playerPos(), 'VENT', '#9cc8e8');
@@ -418,9 +423,11 @@ function fireBlaster(W, hand){
   const spread = shotSpread(W);   // (HUNTER'S EYE steadies it: player/gunner-flow.js) boosting blooms the cone hard · SUPPRESSED (the trooper): the aim shakes (trooper/cover.js)
   const mv = shotMove(W, steadyAim);   // the gun's SIGNATURE MOVE and mastery (player/gun-moves.js)
   const opts = { spread: mv.spread != null ? mv.spread : spread, foMin, to: aim, tag: mv.tag };
-  const dmg = dmg0 * mv.dmg;
+  const hot = takeHotShot();   // the SNAP VENT's few stronger shots (mando/gunheat.js)
+  const dmg = dmg0 * mv.dmg * hot;
+  player.lastShotT = G.gt;
   if (mv.tag && mv.tag.covering) coveringShake(playerPos(), aim);
-  const col = W.col || (steadyAim ? 0xffd24a : 0xffb84a);   // braced bolts glint hotter (a long gun, or the trooper's guns, fire their own colour)
+  const col = hot > 1 ? 0xfff0c0 : W.col || (steadyAim ? 0xffd24a : 0xffb84a);   // braced bolts glint hotter (a long gun, or the trooper's guns, fire their own colour)
   if (hand){   // one named pistol (the trooper's twin DC-17s)
     const o = muzzleOrigin(hand);
     spawnBlasterBolt(o, V3(aim.x-o.x, aim.y-o.y, aim.z-o.z).normalize(), dmg, col, 1.15, W, opts);
@@ -428,14 +435,14 @@ function fireBlaster(W, hand){
     // running away: one hand fires back over his shoulder (he faces the camera, so his gun hand is on screen-left;
     // anim/guns.js switches to the left hand, screen-right, when the target is round on that side)
     const o = muzzleOrigin(player.backHand === 'L' ? 1 : -1);
-    spawnBlasterBolt(o, V3(aim.x-o.x, aim.y-o.y, aim.z-o.z).normalize(), dmg, col, 1.1, W, opts);
+    spawnBlasterBolt(o, V3(aim.x-o.x, aim.y-o.y, aim.z-o.z).normalize(), dmg, col, hot > 1 ? 1.45 : 1.1, W, opts);
   } else if (W.dual){
     const side = player.firePistol; player.firePistol = -side;
     const o = muzzleOrigin(side);
-    spawnBlasterBolt(o, V3(aim.x-o.x, aim.y-o.y, aim.z-o.z).normalize(), dmg, col, 1.1, W, opts);
+    spawnBlasterBolt(o, V3(aim.x-o.x, aim.y-o.y, aim.z-o.z).normalize(), dmg, col, hot > 1 ? 1.45 : 1.1, W, opts);
   } else {
     const o = muzzleOrigin(0.06);
-    spawnBlasterBolt(o, V3(aim.x-o.x, aim.y-o.y, aim.z-o.z).normalize(), dmg, col, W.size || 1.5, W, opts);
+    spawnBlasterBolt(o, V3(aim.x-o.x, aim.y-o.y, aim.z-o.z).normalize(), dmg, col, (W.size || 1.5) * (hot > 1 ? 1.3 : 1), W, opts);
   }
   const kick = (W.kick || 0.3) * (steadyAim ? 0.55 : 1) * (1 + inacc * 1.3);   // recoil grows with speed & boost
   player.recoil = kick; player.recoilKick = kick;
@@ -459,7 +466,7 @@ function fireRifle(W){
   const o = muzzleOrigin(0.06);
   const mv = shotMove(W, true), oc = overchargeShot();   // OVERCHARGE: a held trigger (player/gun-moves.js)
   const tag = { ...(mv.tag || {}), ...(oc ? { pierce: oc.pierce, over: true } : {}) };
-  spawnBlasterBolt(o, V3(aim.x-o.x, aim.y-o.y, aim.z-o.z).normalize(), W.dmg * player.up.dmg * mv.dmg * (oc ? oc.dmg : 1), oc ? 0xbff4ff : 0x7fe0ff, oc ? 2.8 : 2.0, W, { to: aim, tag });
+  spawnBlasterBolt(o, V3(aim.x-o.x, aim.y-o.y, aim.z-o.z).normalize(), W.dmg * player.up.dmg * mv.dmg * takeHotShot() * (oc ? oc.dmg : 1), oc ? 0xbff4ff : 0x7fe0ff, oc ? 2.8 : 2.0, W, { to: aim, tag });
   if (oc){ G.hitstop = Math.max(G.hitstop, 0.08); sfx(60, 0.3, 'sawtooth', 0.08, 30); }
   // the wake hangs along the bolt's real line: from the rifle's barrel tip (where the bolt now leaves) to the aimed point,
   // not from the shoulder origin (that skewed the rings off the crosshair, worst on near targets)
@@ -486,6 +493,11 @@ function disruptorWake(from, dir, reach = 99){
 // the reticle, chambers back a hand and drives out (the pose: anim/guns.js riflePose); the prongs land at the drive's
 // peak (stabStrike, from updateMandoCombat), a beat after the click. Its own clock: a shot just before doesn't block it.
 function spearStab(W){
+  if (player.overheat || player.ventT > 0){   // no charge left in the prongs (they draw on the rifle's)
+    player.stabQ = false;
+    if (G.gt - (player.lastWinded || -9) > 0.4){ player.lastWinded = G.gt; sfx(190, 0.06, 'square', 0.04, 120); floater(playerPos(), 'NO CHARGE', '#ff9a66'); }
+    return;
+  }
   if (player.stabT > 0 || (player.stabCdT || 0) > 0){
     if (Math.max(player.stabT, player.stabCdT || 0) < W.stabQueue) player.stabQ = true;   // mashing: the next jab is queued
     return;
@@ -496,11 +508,20 @@ function spearStab(W){
   if (player.rifleProngGlow) player.rifleProngGlow.material.opacity = 1;
   S.swing('fast'); sfx(1300, 0.08, 'sawtooth', 0.03, 200);
 }
+// how long this jab shocks the foe: full the first time, less each time it is jabbed again soon after, then nothing
+// (a move that can't be broken isn't: e.hyper)
+function spearShock(e, W){
+  const again = G.gt - (e.shockAt ?? -99) < W.stabForget;
+  e.shockN = again ? (e.shockN || 0) + 1 : 0; e.shockAt = G.gt;
+  if (e.hyper) return 0;
+  return (e.fin || e.finId || e.t.boss ? W.stabShockBoss : W.stabShock)[e.shockN] || 0;
+}
 function stabStrike(W){
   player.stabHit = true;
   const f = fwd(), pp = playerPos();
   player.vel.addScaledVector(f, W.stabLunge);   // a committed spear LUNGE — drives you onto the target
   S.zap();
+  addHeat({ heat: W.stabHeat });   // each jab spends charge
   // the arc crackles off the prongs at full reach
   if (player.rifleProngGlow){
     const tip = player.rifleProngGlow.getWorldPosition(V3());
@@ -510,8 +531,16 @@ function stabStrike(W){
   let best = null, bd = W.stabRange;
   for (const e of enemies){ if (e.dead || e.converted || e.state === 'spawn') continue; TMP.subVectors(e.group.position, pp); TMP.y = 0; const d = TMP.length() - bodyRadius(e); if (d < bd && inReach(e, pp, W.stabRange, f, 0.4)){ bd = d; best = e; } }   // the prongs reach the body
   if (best){
-    best.state = 'stagger'; best.st = W.stabStun; best.stumble = 0.3;
-    damageEnemy(best, W.stabDmg * player.up.dmg, f, 10);
+    // a ready guard turns the point aside (enemies/duel.js): no wound, no shock, and the arm jars back
+    const turned = duelDefend(best, 'T', 'punchHeavy', true);
+    if (turned === 'block' || turned === 'dodge'){
+      player.stabCdT += W.stabJar; player.stabQ = false; player.recoil = 0.35;
+      return;
+    }
+    const stun = spearShock(best, W);
+    if (stun > 0){ best.state = 'stagger'; best.st = stun; best.stumble = 0.3; }
+    else flinchEnemy(best, f, 0.2);
+    damageEnemy(best, hauledBlow(best, perfectStrike(best, W.stabDmg * player.up.dmg, f.x, f.z)), f, 10);
     hitMarker(best.dead ? 'kill' : 'hit');
     const hp = best.group.position;
     spawnHitSpark(V3(hp.x, 1.5, hp.z), 0xaff0ff, 1.4);
@@ -520,7 +549,7 @@ function stabStrike(W){
       color: 0x7fe0ff, size: [0.5, 0.8], life: 0.12, delay: n * 0.04, steps: 2, coreW: 0.35 });
     sparks(V3(hp.x, 1.5, hp.z), 0x9fdcff, 10, 10, { life: 0.3, size: 0.45 });
     G.shake = Math.max(G.shake, 0.3); G.hitstop = Math.max(G.hitstop, 0.06);
-    floater(hp, 'STUN', '#aff0ff');
+    if (stun > 0) floater(hp, stun > 0.6 ? 'STUN' : 'STUN FADING', '#aff0ff');
   } else if (shared.boss && shared.boss.hp > 0 && shared.boss.group.position.distanceTo(pp) < W.stabRange + 1){ damageBoss(W.stabDmg * player.up.dmg); }
 }
 export function mandoFlame(){   // keydown cue only — the stream itself is HELD (handled in updateFlame)

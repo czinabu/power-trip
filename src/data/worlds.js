@@ -1020,7 +1020,7 @@ export const BATTLE_WORLDS = {
       { kind: 'hulk', az: 0.6, r: 2.4, len: 130, flip: true, color: 0xa0a4a4, color2: 0x84888c, dark: 0x4a4450, sand: 0xc49868 },
       { kind: 'buttes', az: [-1.3, -0.95, -0.2, 1.05, 1.5, 1.95, 2.6, 3.05], r: [1.6, 2.3], h: [22, 58], w: [12, 24], slim: [0.15, 0.7], spur: 0.5, colors: [0xc87850, 0xb46444, 0xd89464], seed: 8 },
       { kind: 'arch', az: -1.72, r: 1.75, span: 40, h: 36, thick: 8, color: 0xc87850 },
-      { kind: 'dunes', count: 18, r: [1.05, 1.35], h: 5, color: 0xc49868 },
+      { kind: 'dunes', count: 18, r: [1.05, 1.35], h: 5, color: 0xc49868, seed: 0xca839227 },
     ],
     ambient: { kind: 'dust', color: 0xffe8c0, count: 180, size: 0.26 },
     // after the war: scavengers picking over the wrecks, a freighter lifting off, the odd salvage fight in the dunes

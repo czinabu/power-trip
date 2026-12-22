@@ -145,7 +145,7 @@ wider than `BIG_ARENA` (100, `world/arena.js`) counts as one, and `shared.arenaB
 
 ## The painted look
 
-A richer look inside the same ink style, so far on five of the Mandalorian's story maps (`outpost`, `covert`, `barge`,
+A richer look inside the same ink style, so far on eight of the Mandalorian's story maps (`meltworks`, `ironroad`, `graveyard`, `outpost`, `covert`, `barge`,
 `holdfast`, `citadel`). Nothing changes for a world that doesn't ask for it. A world opts in with these keys in `data/worlds.js`:
 
 - `surf`: which palette colours are plaster, rock, wood and so on. They get a painted texture projected in world

@@ -449,6 +449,7 @@ const BUILD = {
   },
   /* low DUNES / snow drifts just outside the edge so the floor doesn't end in a hard line */
   dunes(grp, o, half, R){
+    if (o.seed) R = rng(o.seed);   // its own dice: dunes are ground, so they stay put when what's listed before them changes
     for (const a of angles(o.count, R, o.skip)){
       const r = half * (o.r[0] + R()*(o.r[1] - o.r[0])), [x, z] = P(a, r), w = half*(0.25 + R()*0.2);
       const h = o.h * (0.6 + R()*0.6);

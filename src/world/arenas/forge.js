@@ -2,7 +2,7 @@
 // Training arena (Mandalorian): the Armorer's forge, an open covert yard under the night sky.
 
 import * as THREE from 'three';
-import { solids } from '../../state.js';
+import { shared, solids } from '../../state.js';
 import { arenaKit, seeded, at } from './kit.js';
 
 /* THE ARMORER'S FORGE (half-size 24). The covert's yard in a canyon, laid out as stations round the forge, each one
@@ -43,6 +43,10 @@ export function buildForgeArena(L){
   const SIGN = { ink: '#ffcf8a', edge: 'rgba(255,160,70,.9)', plate: 'rgba(20,12,10,.85)' };
   const pic = (m) => { m.userData.passThrough = true; return m; };
 
+  const kids = shared.arenaGroup.children, named = shared.anchors = {};   // the pieces redrawn once the layout stands (forge-look.js)
+  let n0 = kids.length;
+  const mark = (k, one) => { const l = kids.slice(n0); n0 = kids.length; if (one) (named[k] = named[k] || []).push(l); else named[k] = l; };
+
   /* ---------------- the FORGE — a round hearth with a molten crucible, a hood on four posts, anvils, a quench tank ---------------- */
   K.column(0, 0, 2.0, 1.3, metalD, { wallKick: false, seg: 14, taper: 1.05 });
   K.deco(new THREE.CylinderGeometry(1.4, 1.4, 0.12, 16), molten, 0, 1.33, 0);
@@ -67,6 +71,8 @@ export function buildForgeArena(L){
   }
   K.sign('THE FORGE', 0, 9.6, 0, Math.PI, { ...SIGN, w: 3.2 });
 
+  mark('hearth');
+
   /* ---------------- the COVERT DOOR — a round blast door in the rock behind the spawn ---------------- */
   K.box(0, 23.0, 9.5, 1.0, 9, rock);
   for (const sx of [-1, 1]) K.box(sx * 12.5, 22.4, 3.5, 1.6, 7 + R() * 2, rock);
@@ -77,6 +83,8 @@ export function buildForgeArena(L){
   pic(K.deco(new THREE.BoxGeometry(7.0, 0.14, 0.1), stripe, 0, 4.0, 21.7));
   K.sign('THE ARMORER\'S FORGE', 0, 8.6, 21.9, Math.PI, { ...SIGN, w: 5.6 });
 
+  mark('door');
+
   /* ---------------- the LANES — hazard strips from the door to each station ---------------- */
   const lane = (pts) => { for (let i = 1; i < pts.length; i++) K.strip(pts[i-1][0], pts[i-1][1], pts[i][0], pts[i][1], 0.14, ORANGE, 0.5); };
   lane([[0, 19], [0, 3.2]]);
@@ -85,6 +93,8 @@ export function buildForgeArena(L){
   lane([[0, -3.2], [0, -7.6]]);
   for (const x of [-13.2, -8.8]) K.strip(x, 7, x, -4, 0.08, ORANGE, 0.5);
 
+  mark('lanes');
+
   /* ---------------- the CRATE ROW — low beskar crates across the west lane ---------------- */
   for (const z of FORGE_SPOTS.crates.z){
     K.box(FORGE_SPOTS.crates.x, z, 1.7, 0.45, 1.0, metal);
@@ -92,15 +102,20 @@ export function buildForgeArena(L){
   }
   K.sign('CRATE ROW', -11, 3.8, 7.6, 0, { ...SIGN, w: 3.0 });
 
+  mark('crates');
+
   /* ---------------- the LOOKOUT — the overwatch gantry, the first place the jetpack takes you ---------------- */
   K.gantry(FORGE_SPOTS.lookout[0], FORGE_SPOTS.lookout[1], { a: metalD, b: metal, strut: stripe, beacon: pal.beacon ?? 0xff8a3a });
   K.sign('LOOKOUT', 13.6, 10.2, -9.4, 0, { ...SIGN, w: 2.8 });
+
+  mark('lookout');
 
   /* ---------------- the FIRING LINE — a low sandbag wall (cover you shoot over) facing the range ---------------- */
   { const F = FORGE_SPOTS.line;
     K.box(0, F.z, F.hx, 0.45, 0.95, sand, { climbable: false });
     for (let i = 0; i < 9; i++) K.deco(new THREE.CapsuleGeometry(0.28, 1.1, 2, 6), sand, -F.hx + 0.8 + i * (F.hx*2 - 1.6) / 8, 1.05, F.z, 0, 0, Math.PI/2);
     K.sign('FIRING LINE', 0, 0.55, F.z + 0.47, 0, { ...SIGN, w: 2.6 }); }
+  mark('line');
   // the RANGE: a plated berm closes it, the targets' silhouettes painted on the plates, a lamp at each end
   { const B = FORGE_SPOTS.berm;
     K.box(0, B.z, B.hx, 0.8, 2.8, metalD);
@@ -116,9 +131,13 @@ export function buildForgeArena(L){
     }
     K.sign('THE RANGE', 0, 3.9, B.z + 0.4, 0, { ...SIGN, w: 3.0 }); }
 
+  mark('berm');
+
   /* ---------------- the SLIDE GATE — a low hazard-striped bar across the north lane ---------------- */
   K.slideGate(FORGE_SPOTS.gate[0], FORGE_SPOTS.gate[1], 1.6, metalD, stripe);
   K.sign('SLIDE', FORGE_SPOTS.gate[0], 2.35, FORGE_SPOTS.gate[1], Math.PI/2, { ...SIGN, w: 1.6, size: 64 });
+
+  mark('slide');
 
   /* ---------------- the ARMOURY — weapon racks in the north-east ---------------- */
   { const [ax, az] = FORGE_SPOTS.armoury;
@@ -134,6 +153,8 @@ export function buildForgeArena(L){
     K.box(ax, az + 1.62, 2.1, 0.08, 4.1, metalD);   // the banner's frame
     K.sign('ARMOURY', ax, 4.6, az - 1.7, 0, { ...SIGN, w: 2.6 }); }
 
+  mark('armoury');
+
   /* ---------------- the INGOT STORE — beskar stacked on pallets in the south-west ---------------- */
   { const [ix, iz] = FORGE_SPOTS.ingots;
     for (const [dx, dz] of [[0, 0], [2.6, -0.6], [-0.6, 2.4]]){
@@ -144,6 +165,8 @@ export function buildForgeArena(L){
     K.column(ix + 4.4, iz + 2.2, 0.55, 1.1, metal, { wallKick: false, seg: 10, taper: 1 });
     K.sign('INGOTS', ix + 1.2, 2.4, iz + 3.7, 0, { ...SIGN, w: 2.2 }); }
 
+  mark('ingots');
+
   /* ---------------- the FENCE — lamp posts and a low rail round the yard (the canyon walls beyond) ---------------- */
   { const E = 23.2;
     for (let k = -E; k <= E + 0.01; k += 4.64) for (const [x, z] of [[k, -E], [E, k], [-E, k]]){
@@ -152,6 +175,8 @@ export function buildForgeArena(L){
     }
     const rail = (x, z, hx, hz) => { K.box(x, z, hx, hz, 0.9, metalD); K.deco(new THREE.BoxGeometry(hx*2 + 0.04, 0.1, hz*2 + 0.04), stripe, x, 0.9, z); };
     rail(0, -E, E, 0.12); rail(E, 2, 0.12, E - 2); rail(-E, 2, 0.12, E - 2); }
+
+  mark('fence');
 
   /* ---------------- quench tanks and crates round the edge (all solid, none in a lane) ---------------- */
   for (let i = 0; i < 8; i++){
@@ -168,5 +193,6 @@ export function buildForgeArena(L){
       K.box(x, z, ax ? 0.5 : 1.6, ax ? 1.6 : 0.5, 2.2 + R()*0.4, metal);              // ingot rack
       for (let k = 0; k < 3; k++) K.deco(new THREE.BoxGeometry(ax ? 0.9 : 2.8, 0.14, ax ? 2.8 : 0.9), beskar, x, 0.6 + k*0.6, z);
     }
+    mark('edge', true);
   }
 }

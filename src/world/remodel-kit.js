@@ -82,7 +82,7 @@ export function remodelKit(group, pal){
     pool(x, z, r, color, a = 0.3){ (shared.groundPools = shared.groundPools || []).push({ x, z, r, color, a }); },
     /* faint shafts of light under lamps: [x, y, z, foot radius] each, all in one see-through mesh */
     shafts(list, color, opacity = 0.07){
-      const cone = ([x, y, z, r]) => { const g = new THREE.CylinderGeometry(r * 0.09, r, y, 18, 3, true), p = g.attributes.position, c = []; for (let i = 0; i < p.count; i++){ const k = Math.pow(p.getY(i) / y + 0.5, 1.6); c.push(k, k, k); } g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); return g.translate(x, y / 2, z); };   // (fading out toward the floor)
+      const cone = ([x, y, z, r]) => { const g = new THREE.CylinderGeometry(r * 0.09, r, y, 18, 3, true), p = g.attributes.position, c = []; for (let i = 0; i < p.count; i++){ const k = Math.pow(Math.max(0, p.getY(i) / y + 0.5), 1.6); c.push(k, k, k); } g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); return g.translate(x, y / 2, z); };   // (fading out toward the floor)
       const m = new THREE.Mesh(mergeGeometries(list.map(cone)), new THREE.MeshBasicMaterial({ color, vertexColors: true, transparent: true, opacity, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
       Object.assign(m.userData, PLAIN, { passThrough: true, noBake: true, noLens: true }); m.castShadow = m.receiveShadow = false; group.add(m);
     },

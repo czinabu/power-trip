@@ -73,7 +73,7 @@ export const JEDI_PARTS = withBlender({
        stand out past the skirt's, so they lie on it instead of falling through */
     panels(R, k){
       const robed = k.parts.robe === 'outer';   // (under the outer robe: a slimmer skirt, and no tails behind, where its own skirts lie)
-      tunicSkirt(R, k, robed ? 0.4 : 0.43, robed ? 0.45 : 1);
+      tunicSkirt(R, k, robed ? 0.4 : 0.43, robed ? 0.45 : 1, robed ? 1.25 : Math.PI * 1.02);   // (under the outer robe, only the part its open front shows: the rest would kick through the wool)
       const over = k.bodyCapsules().map(([a, b, r]) => [a, b, r + 0.035]);
       if (k.parts.torso === 'plain') return;   // (no tabards, so no tails)
       for (const sx of [-1, 1]){
@@ -344,10 +344,10 @@ function outerRobe(R, k, hooded){
 /* the tunic below the belt: one sheet wrapped all round from a slit at the front, falling in uneven pipe folds that open
    toward the hem */
 const pipe = a => Math.cos(a * 6 + 1.1 * Math.sin(a * 2));   // its folds round him: 1 a crest, -1 a valley
-function tunicSkirt(R, k, len, full = 1){
-  k.cloth('tunic', R.skirt, { W: 31, H: 6, passes: 2, paint: (u, v) => 0.9 + pipe(u * Math.PI * 1.02) * (0.12 + 0.24 * v) - 0.12 * (1 - v), thick: 0.016, slack: 0.34, pull: 0.012, capsules: k.bodyCapsules(),
+function tunicSkirt(R, k, len, full = 1, arc = Math.PI * 1.02){
+  k.cloth('tunic', R.skirt, { W: arc < 2 ? 15 : 31, H: 6, passes: 2, paint: (u, v) => 0.9 + pipe(u * arc) * (0.12 + 0.24 * v) - 0.12 * (1 - v), thick: 0.016, slack: 0.34, pull: 0.012, capsules: k.bodyCapsules(),
     rest: (u, v) => {
-      const a = u * Math.PI * 1.02, fold = pipe(a) * 0.036 * full * Math.min(1, v * 1.6);
+      const a = u * arc, fold = pipe(a) * 0.036 * full * Math.min(1, v * 1.6);
       const rx = 0.172 + 0.085 * full * v + fold, rz = 0.142 + 0.085 * full * v + fold;
       return [Math.sin(a) * rx, 0.01 - v * len * (1 + 0.03 * Math.cos(a * 4)), Math.cos(a) * rz + 0.008];
     } });

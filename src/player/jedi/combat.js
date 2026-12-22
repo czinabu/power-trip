@@ -15,7 +15,8 @@ import { shared, G, enemies, barrels, keys, player, isGunner } from '../../state
 import { fwd, rightV, playerPos, stance, heldGrip } from '../helpers.js';
 import { damageEnemy, flinchEnemy, nearestEnemyInCone, staggerEnemy, interruptEnemy } from '../../enemies/damage.js';
 import { damageBoss } from '../../boss/boss.js';
-import { FOCUS, focusTier, focusDmgMul, addFocus, freeRiposte } from './focus.js';
+import { shieldStops } from '../../enemies/holdfast.js';
+import { FOCUS, cutFocus, focusTier, focusDmgMul, addFocus, freeRiposte } from './focus.js';
 import { spawnHitSpark, spawnGroundShock } from '../../fx/vfx.js';
 import { inkSprite, sparks, clashFlash, clashSparks } from '../../fx/ink.js';
 import { scorchGround } from '../../fx/scorch.js';
@@ -463,6 +464,12 @@ export function applySwingDamage(step, only){
           turned++; if (dres === 'block' && !blocker){ blocker = e; blockAt = at; } return false;
         }
       }
+      // a SENTINEL'S SHIELD stops a light cut from the front dead (enemies/holdfast.js): it wears the shield and bounces
+      if (!isDark && !finisher && !riposte && !back && !mom && !(sw0 && sw0.heavy) && G.stance !== 'djemso' && shieldStops(e, pp.x, pp.z)){
+        damageEnemy(e, dmg, f.clone(), 0, false, false, bladeOpts(sw0 && sw0.hitAt && sw0.hitAt.get(e)));
+        turned++; if (!blocker){ blocker = e; blockAt = sw0 && sw0.hitAt && sw0.hitAt.get(e) && sw0.hitAt.get(e).at; }
+        return false;
+      }
       // VAAPAD — SHATTERPOINT: the foe whose attack you parried takes the next cut ×2, and it floors it
       const shat = !!(st.shatter && e.shatterUntil > G.gt);
       if (shat){
@@ -524,7 +531,7 @@ export function applySwingDamage(step, only){
     }
     if (mom && !sw0.momFx){ sw0.momFx = true; floater(playerPos(), MOM_LABEL[mom] || 'MOMENTUM', '#9fe0c8'); }
     G.shake = Math.max(G.shake, finisher ? 0.5 : 0.2);
-    addFocus(finisher ? FOCUS.gainFin : FOCUS.gainHit);   // FORCE FOCUS — clean bladework builds the flow
+    addFocus((finisher ? FOCUS.gainFin : FOCUS.gainHit) * cutFocus(sw0));   // FORCE FOCUS — clean bladework builds the flow
     if (perfect && !sw0.pfFx){
       sw0.pfFx = true;
       addFocus(FOCUS.gainFin * PERFECT.focus);

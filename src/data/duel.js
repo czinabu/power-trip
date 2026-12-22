@@ -145,6 +145,11 @@ export const DUEL = {
      radians at the point of breaking), its recoils grow by `sag.recoil`, and the clash rings up to `sag.pitch` higher. */
   press: { cuts: 3, memory: 3, stam: 0.5, open: 0.9, wound: 0.5, rest: 5, restNamed: 8,
            sag: { from: 0.35, arm: [0.5, 0.3], staff: [0.3, -0.45], recoil: 0.9, pitch: 0.35 }, wide: { arm: [0.35, 1.15], staff: [1.1, -0.3] } },
+  /* A GUARD HELD TOO LONG — a duellist whose target has done nothing but guard for `after` s (× `padawan` on Padawan, × `wall`
+     behind Soresu, the form made to hold) stops trading blows with it: its next attack is a THRUST, which a held guard
+     can't stop (the white parry-or-dodge tell: thrustTell), and it measures its distance for `beat` × as long. At most one
+     of these every `every` s from the whole crowd. */
+  siege: { after: 2.5, padawan: 1.8, wall: 2, beat: 0.4, every: 4 },
   bounce: { stam: 8, lock: 0.22 },   // a cut turned by a guard bounces off: this much stamina and a short re-swing lockout
   /* BLADE ON BLADE (player/jedi/clash.js) — your cut meets a weapon that is READY for it (a guard, or a strike in
      flight) where the two actually cross. reach: how close the blades must pass (m, glow included: generous on
@@ -397,3 +402,9 @@ export const MANDO_MELEE = {
     takedownReach: 1.6,   // behind the guard a takedown reaches this much further: the bash stumbles foes back out of arm's length
   },
 };
+
+/* HOLDING FAST (enemies/holdfast.js) — what a light cut does to a sentinel's shield and to a brute.
+   shield: a light cut from the front bounces off; it wears the shield at `wear` × its damage, and `chip` of it gets through.
+   brute: after `rocks` light cuts, each within `memory` s of the last, it stops flinching at them for `time` s.
+   keep: only one foe at a time holds fast, and it stays that one for this many seconds after your last cut on it. */
+export const HOLDFAST = { keep: 2.5, shield: { wear: 0.6, chip: 0.05 }, brute: { rocks: 2, memory: 1.6, time: 2.6 } };

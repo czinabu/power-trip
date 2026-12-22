@@ -66,6 +66,6 @@ and each hero's version of it.
 2. The live HUD: vitals and meters, the ability and stance/loadout cluster (bottom right), banners, captions,
    compass, squad panel, co-op chips, and the vitals' fight fade.
 3. Menus: profile **done**; settings, controls, saves, save files, co-op, codex, roadmap, sandbox, battle setup,
-   confirms and the title screen in each hero's look **done** (settings, controls, saves and the roadmap follow the
+   confirms, the home screen and its tab bar in each hero's look **done** (settings, controls, saves and the roadmap follow the
    hero too, not the house look). Still to do: the forms and mastery pages, the hub and zone panels, ability cards,
    the store; the forge, workbench and hub maps onto the shared tokens.

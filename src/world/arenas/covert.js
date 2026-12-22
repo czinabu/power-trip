@@ -54,6 +54,7 @@ export function buildCovertArena(L){
   const red    = new THREE.MeshBasicMaterial({ color: 0xff3a2a });
   const dark   = new THREE.MeshBasicMaterial({ color: 0x0a0806 });
   const K = arenaKit(), R = seeded(88), H = L.arena / 2;
+  const at = shared.anchors = { cliffs: [], mouth: [], huts: [], boulders: [], fires: [], lamps: [] };   // the pieces redrawn once the layout stands (covert-look.js)
   const flame = (x, y, z, s = 1) => { for (let n = 0; n < 3; n++){
     const f = K.deco(new THREE.ConeGeometry(0.34*s, (0.9 + R()*0.6)*s, 7), n % 2 ? fire : ember, x + (n - 1)*0.45*s, y + 0.45*s, z + (R() - 0.5)*0.5*s);
     f.userData.noBake = true; f.userData.passThrough = true; f.castShadow = false; } };
@@ -63,16 +64,16 @@ export function buildCovertArena(L){
     for (let a = -H - 2; a <= H + 2; a += 4.5){
       if (side === 'n' && Math.abs(a) < 9) continue;   // (the hangar's mouth)
       const h = 18 + R()*10, d = H + 2.5 + R()*2, w = 4.6 + R()*1.4, th = 3 + R()*2, m = R() < 0.5 ? rock : rockD;
-      if (side === 'n') K.deco(new THREE.BoxGeometry(w, h, th), m, a, h/2, d, 0, (R() - 0.5)*0.2, 0);
-      else K.deco(new THREE.BoxGeometry(th, h, w), m, (side === 'e' ? 1 : -1) * d, h/2, a, 0, (R() - 0.5)*0.2, 0);
+      if (side === 'n') at.cliffs.push(K.deco(new THREE.BoxGeometry(w, h, th), m, a, h/2, d, 0, (R() - 0.5)*0.2, 0));
+      else at.cliffs.push(K.deco(new THREE.BoxGeometry(th, h, w), m, (side === 'e' ? 1 : -1) * d, h/2, a, 0, (R() - 0.5)*0.2, 0));
     }
   }
   // the hangar's mouth: a dark arch in the north wall, a beskar lintel, work lamps either side
   K.deco(new THREE.PlaneGeometry(18, 13), dark, 0, 6.5, H + 3.4, 0, Math.PI, 0);
-  K.deco(new THREE.BoxGeometry(20, 3.2, 3), rockD, 0, 14.6, H + 3.2);
+  at.mouth.push(K.deco(new THREE.BoxGeometry(20, 3.2, 3), rockD, 0, 14.6, H + 3.2));
   K.deco(new THREE.BoxGeometry(18.4, 0.6, 0.6), beskar, 0, 13.0, H + 1.8);
   for (const sx of [-1, 1]){
-    K.deco(new THREE.BoxGeometry(2.2, 13, 3.4), rockD, sx*10.2, 6.5, H + 3.2);
+    at.mouth.push(K.deco(new THREE.BoxGeometry(2.2, 13, 3.4), rockD, sx*10.2, 6.5, H + 3.2));
     K.deco(new THREE.SphereGeometry(0.3, 8, 6), warm, sx*8.6, 9.5, H + 1.6);
   }
 
@@ -84,8 +85,7 @@ export function buildCovertArena(L){
 
   // ---- the TUNNEL DOOR: a rock spur in the west with a round blast door, the clan's signet over it ----
   { const [dx, dz] = COVERT_SPOTS.door, cx = dx - 4.4;
-    K.box(cx, dz, 4.0, 5.2, 7.0, rock);
-    K.box(cx - 1.4, dz + 1.0, 3.0, 3.6, 10.0, rockD);
+    at.spur = [K.box(cx, dz, 4.0, 5.2, 7.0, rock), K.box(cx - 1.4, dz + 1.0, 3.0, 3.6, 10.0, rockD)];
     K.deco(new THREE.CylinderGeometry(1.6, 1.6, 0.3, 20), beskar, cx + 4.05, 1.7, dz, 0, 0, Math.PI/2);   // the door
     K.deco(new THREE.TorusGeometry(1.75, 0.18, 8, 24), stripe, cx + 4.1, 1.7, dz, 0, Math.PI/2, 0);
     K.deco(new THREE.PlaneGeometry(1.2, 2.2), warm, cx + 4.22, 1.2, dz, 0, Math.PI/2, 0);                    // ajar: the halls lit behind it
@@ -110,7 +110,7 @@ export function buildCovertArena(L){
 
   // ---- the old FORGE's hearth in the north-east of the yard, still glowing, an anvil beside it ----
   { const [fx, fz] = COVERT_SPOTS.forge;
-    K.column(fx, fz, 1.7, 1.2, metalD, { wallKick: false, seg: 14, taper: 1.05 });
+    at.forge = K.column(fx, fz, 1.7, 1.2, metalD, { wallKick: false, seg: 14, taper: 1.05 });
     K.deco(new THREE.CylinderGeometry(1.2, 1.2, 0.1, 16), molten, fx, 1.23, fz).userData.noBake = true;
     K.deco(new THREE.TorusGeometry(1.35, 0.12, 8, 18), stripe, fx, 1.25, fz, Math.PI/2);
     K.box(fx + 3.2, fz - 1.0, 0.5, 0.32, 0.6, metalD);
@@ -120,17 +120,18 @@ export function buildCovertArena(L){
 
   // ---- the DWELLINGS: domed clay houses in the yard, some of them burning ----
   for (const [x, z, r, burning] of [[-17, -12, 2.6, 1], [-8, -24, 2.2, 0], [17, -19, 2.8, 1], [15, -1, 2.0, 0], [-24, 22, 2.2, 0], [22, 24, 2.0, 1]]){
-    K.column(x, z, r, 2.4, burning ? char : clay, { wallKick: false, seg: 14, taper: 1 });
-    K.deco(new THREE.SphereGeometry(r, 14, 6, 0, Math.PI*2, 0, Math.PI/2), burning ? char : clayD, x, 2.4, z).scale.y = 0.5;
+    const hut = K.column(x, z, r, 2.4, burning ? char : clay, { wallKick: false, seg: 14, taper: 1 });
+    const dome = K.deco(new THREE.SphereGeometry(r, 14, 6, 0, Math.PI*2, 0, Math.PI/2), burning ? char : clayD, x, 2.4, z); dome.scale.y = 0.5;
     solids.push({ x, z, r: r * 0.92, y0: 2.4, h: 2.4 + r * 0.45 });
     const a = Math.atan2(-z, -x);
-    K.deco(new THREE.PlaneGeometry(0.9, 1.7), burning ? fire : warm, x + Math.cos(a)*(r + 0.02), 0.85, z + Math.sin(a)*(r + 0.02), 0, Math.PI/2 - a, 0);
+    const door = K.deco(new THREE.PlaneGeometry(0.9, 1.7), burning ? fire : warm, x + Math.cos(a)*(r + 0.02), 0.85, z + Math.sin(a)*(r + 0.02), 0, Math.PI/2 - a, 0);
+    at.huts.push({ hut, dome, door, a, burning });
     if (burning) flame(x, 2.4 + r*0.45, z, 1.3);
   }
 
   // ---- BOULDERS fallen from the rim, and the clan's cargo: cover across the yard ----
   for (const [x, z, r, h] of [[-9, -11, 1.3, 1.5], [10, -11, 1.5, 2.2], [-13, 1, 1.1, 2.6], [8, -26, 1.2, 1.3], [-26, -14, 1.6, 2.8], [26, 12, 1.4, 2.0]]){
-    K.column(x, z, r, h, R() < 0.5 ? rock : rockD, { seg: 7, taper: 0.75 });
+    at.boulders.push(K.column(x, z, r, h, R() < 0.5 ? rock : rockD, { seg: 7, taper: 0.75 }));
   }
   for (const [x, z, hx, hz, h] of [[-7, -2, 0.7, 0.7, 1.0], [7, -4, 1.2, 0.6, 0.9], [12, 8, 0.7, 1.3, 1.1], [-11, 8, 1.2, 0.6, 1.0], [-3, -16, 0.8, 0.8, 1.3], [20, 2, 0.6, 0.6, 1.4]]){
     K.box(x, z, hx, hz, h, crate, { climbable: h <= 1.1 });

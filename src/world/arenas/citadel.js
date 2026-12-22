@@ -34,6 +34,7 @@ export function buildCitadelArena(L){
   const molten = new THREE.MeshBasicMaterial({ color: pal.molten ?? 0xff6a1a, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false });
   const visor  = new THREE.MeshBasicMaterial({ color: 0x0a0a0c });
   const K = arenaKit(), R = seeded(73), H = CITADEL.half, off = H + 1.0;
+  const at = shared.anchors = { walls: [], caps: [], pillars: [], fires: [], grates: [] };   // the pieces redrawn once the layout stands (citadel-look.js)
   const flame = (x, y, z, s = 1) => { for (let n = 0; n < 3; n++){
     const f = K.deco(new THREE.ConeGeometry(0.34*s, (0.9 + R()*0.6)*s, 7), n % 2 ? fire : ember, x + (n - 1)*0.4*s, y + 0.45*s, z + (R() - 0.5)*0.4*s);
     f.userData.noBake = true; f.userData.passThrough = true; f.castShadow = false; } };
@@ -52,8 +53,8 @@ export function buildCitadelArena(L){
   for (const side of ['n', 's', 'e', 'w']){
     const ns = side === 'n' || side === 's', s = side === 's' || side === 'e' ? 1 : -1;
     const put = (geo, mat, a, y, d) => ns ? K.deco(geo, mat, a, y, s*d) : K.deco(geo, mat, s*d, y, a, 0, Math.PI/2, 0);
-    put(new THREE.BoxGeometry(H*2 + 6, 12, 2), iron, 0, 6, off + 1);
-    put(new THREE.BoxGeometry(H*2 + 6, 0.6, 3), ironD, 0, 12.3, off + 1);
+    at.walls.push(put(new THREE.BoxGeometry(H*2 + 6, 12, 2), iron, 0, 6, off + 1));
+    at.caps.push(put(new THREE.BoxGeometry(H*2 + 6, 0.6, 3), ironD, 0, 12.3, off + 1));
     for (let a = -H; a <= H; a += 8){
       if (side === 'n' && Math.abs(a) < 10) continue;
       put(new THREE.BoxGeometry(1.4, 12, 1.2), ironD, a, 6, off - 0.2);
@@ -68,8 +69,8 @@ export function buildCitadelArena(L){
   }
 
   // ---- the THRONE: a seat of stacked helmets on three rises, his furnace glowing behind it ----
-  K.deco(new THREE.BoxGeometry(20, 18, 2), ironD, 0, 9, -(off + 1.2));
-  K.deco(new THREE.CircleGeometry(4.2, 28), molten, 0, 10, -(off + 0.15));   // the furnace's eye, through the wall
+  at.back = K.deco(new THREE.BoxGeometry(20, 18, 2), ironD, 0, 9, -(off + 1.2));
+  at.eye = K.deco(new THREE.CircleGeometry(4.2, 28), molten, 0, 10, -(off + 0.15));   // the furnace's eye, through the wall
   for (const [hx, hz, h, z] of [[8, 2.6, 0.4, -(H - 2.6)], [6, 2.0, 0.8, -(H - 2.0)], [4, 1.4, 1.2, -(H - 1.4)]]){
     K.box(0, z, hx, hz, h, iron, { climbable: true });
     K.deco(new THREE.BoxGeometry(hx*2 + 0.06, 0.06, 0.12), new THREE.MeshBasicMaterial({ color: fireC }), 0, h + 0.01, z + hz).userData.noBake = true;
@@ -82,7 +83,7 @@ export function buildCitadelArena(L){
   }
   // braziers flanking the dais
   for (const sx of [-1, 1]){
-    K.column(sx*9.5, -(H - 3), 0.8, 1.6, ironD, { wallKick: false, seg: 8, taper: 1.2 });
+    at.fires[at.fires.length] = K.column(sx*9.5, -(H - 3), 0.8, 1.6, ironD, { wallKick: false, seg: 8, taper: 1.2 });
     flame(sx*9.5, 1.6, -(H - 3), 1.1);
   }
   // the foundlings' cage, empty now, by the throne's east side
@@ -96,7 +97,7 @@ export function buildCitadelArena(L){
   // ---- the IRON PILLARS: two rows down the yard, fire baskets on top ----
   for (const x of [-14, 14]) for (const z of [-17, -3, 11]){
     const h = 9 + R()*1.5, r = 1.1;
-    K.column(x, z, r, h, iron, { taper: 0.9, seg: 8 });
+    at.pillars.push(K.column(x, z, r, h, iron, { taper: 0.9, seg: 8 }));
     K.box(x, z, r*1.35, r*1.35, 0.6, ironD, { climbable: true });
     for (let y = 1.5; y < h; y += 2.2) K.deco(new THREE.TorusGeometry(r*0.96, 0.08, 4, 16), rivet, x, y, z, Math.PI/2);
     K.deco(new THREE.CylinderGeometry(1.1, 0.7, 0.8, 8), ironD, x, h + 0.4, z);
@@ -117,7 +118,7 @@ export function buildCitadelArena(L){
 
   // ---- the SLAG GRATES: the furnace vents through them on a cycle ----
   [[-20, -4], [20, 12], [-6, 14]].forEach(([x, z], i) => {
-    K.deco(new THREE.BoxGeometry(4.6, 0.06, 4.6), ironD, x, 0.03, z);
+    at.grates.push(K.deco(new THREE.BoxGeometry(4.6, 0.06, 4.6), ironD, x, 0.03, z));
     for (let t = -1.8; t <= 1.8; t += 0.6) K.deco(new THREE.BoxGeometry(0.12, 0.07, 4.2), new THREE.MeshBasicMaterial({ color: fireC }), x + t, 0.04, z).userData.noBake = true;
     hazardZones.push({ kind: 'point', cx: x, cz: z, r: 2.4, period: 10, warnDur: 1.6, activeDur: 1.0, dmg: 18, color: fireC, flash: true, t: i * 3.3 });
   });

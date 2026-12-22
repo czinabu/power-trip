@@ -125,3 +125,34 @@ export function rockArch(span, h, thick, seed = 1){
   }
   return facets(g);
 }
+
+/* a CEDAR's crown h tall and r wide, its foot on y = 0: drooping skirts of boughs, ragged round the hem */
+export function cedar(r, h, seed = 1, tiers = 4){
+  const R = rng(seed), P = [], I = [], n = 18;
+  for (let t = 0; t < tiers; t++){
+    const u = t / tiers, y0 = u * h * 0.86, y1 = y0 + h / tiers * 1.55, q = r * (1 - u * 0.8), b = P.length / 3, turn = R() * 6;
+    P.push(0, Math.min(h, y1), 0);
+    for (let k = 0; k < 2; k++) for (let i = 0; i < n; i++){
+      const a = i / n * PI * 2 + turn, tip = i % 2 ? 0.72 : 0.92 + R() * 0.16, f = k ? tip : 0.45;
+      P.push(Math.cos(a) * q * f, k ? y0 - (i % 2 ? 0 : q * 0.16) : y0 + (y1 - y0) * 0.42, Math.sin(a) * q * f);
+    }
+    for (let i = 0; i < n; i++){ const j = (i + 1) % n, c = b + 1 + i, d = b + 1 + j; I.push(b, d, c, c, d, c + n, d, d + n, c + n); }
+    const m = P.length / 3; P.push(0, y0 + h * 0.03, 0); for (let i = 0; i < n; i++) I.push(m, b + 1 + n + i, b + 1 + n + (i + 1) % n);   // the underside
+  }
+  return facets(geo(P, I));
+}
+/* BATTLEMENTS round a tower r wide: n merlons h tall on y = 0, some fallen */
+export function merlons(r, h, n = 12, seed = 1, gone = 0.2){
+  const R = rng(seed), l = [];
+  for (let i = 0; i < n; i++){ const a = i / n * PI * 2, k = R() < gone ? 0.35 : 1; l.push(new THREE.BoxGeometry(r * PI / n * 1.05, h * k, 0.55).translate(0, h * k / 2, r - 0.28).rotateY(a)); }
+  return mergeGeometries(l);
+}
+/* a LATTICE beam len long (along x, middle at the origin), h deep and w wide: four chords and the zigzag between them */
+export function lattice(len, h, w, t = 0.1){
+  const l = [], n = Math.max(2, Math.round(len / h)), bar = (x0, y0, x1, y1, z) => { const d = Math.hypot(x1 - x0, y1 - y0); l.push(new THREE.BoxGeometry(d, t, t).rotateZ(Math.atan2(y1 - y0, x1 - x0)).translate((x0 + x1) / 2, (y0 + y1) / 2, z)); };
+  for (const z of [-w / 2, w / 2]){
+    for (const y of [-h / 2, h / 2]) l.push(new THREE.BoxGeometry(len, t * 1.6, t * 1.6).translate(0, y, z));
+    for (let i = 0; i < n; i++){ const a = -len / 2 + i / n * len, b = a + len / n; bar(a, i % 2 ? h / 2 : -h / 2, b, i % 2 ? -h / 2 : h / 2, z); }
+  }
+  return mergeGeometries(l);
+}

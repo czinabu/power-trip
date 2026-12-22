@@ -1,6 +1,6 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
-// THE CLONE ARC TROOPER's own kit: the input map, the frag grenade and the rifle bash. SHIFT is his sprint
-// (player/trooper/sprint.js, read by locomotion.js): the dive is the Mando's.
+// THE CLONE ARC TROOPER's own kit: the input map, the frag grenade and the rifle bash. SHIFT held is his
+// sprint (player/trooper/sprint.js, read by locomotion.js), tapped his combat roll (roll.js): the dive is the Mando's.
 // Its guns (the DC-15 burst rifle and the twin DC-17s) fire through the Mando's gun code (mando/weapons.js), since both
 // are gunners; the tuning is data/trooper.js.
 
@@ -27,6 +27,8 @@ import { trooperPowerKey, updateTrooperPowers, resetTrooperPowers } from './abil
 import { battlefieldCall, updateCalls, resetCalls } from '../../allies/calls.js';
 import { resetCommand } from './command.js';
 import { coverKey, coverTrigger, settleIntoCover, coverAhead, slideIntoCover, updateHeroSupp, resetCover, inCover } from './cover.js';
+import { trooperShiftDown, rolling } from './roll.js';
+import { resetBound } from './bound.js';
 
 /* ---------- INPUT (engine/input.js hands the trooper's presses here) ---------- */
 // LMB: the rifle's burst (or its module: held for the auto barrel), or the next pistol. RMB: aim (the steady stance): a
@@ -40,7 +42,8 @@ export function trooperMouseDown(button){
   if (button === 2 && !(player.gbT > 0)){ player.blockHeld = true; if (mandoWeapon().scope) player.zoom = true; }
 }
 export function trooperKey(k, repeat){
-  if (G.mode !== 'play') return;   // (SHIFT is held for the sprint: locomotion.js reads it)
+  if (G.mode !== 'play') return;
+  if (k === 'shift' && !repeat) trooperShiftDown();   // held: the sprint (locomotion.js reads it) · let go quickly: the combat roll (roll.js)
   if (k === 'c' && !repeat && !coverKey()) trySlideToCover();   // COVER beside cover (cover.js); else a SLIDE out of a run, firing as you go
   if (k === 'g' && !repeat) fragGrenade();
   if (k === 'e' && !repeat) rifleBash();
@@ -91,6 +94,12 @@ function updateToCover(){
   if (!q) return;
   const C = TROOPER.cover, age = G.gt - q.at;
   if (age > 2 || inCover()){ player.toCover = null; return; }
+  if (q.kind === 'roll'){   // the combat roll: up on his feet beside the cover he was rolling for
+    if (rolling() || !player.grounded) return;
+    player.toCover = null;
+    settleIntoCover(TROOPER.roll.reach, TROOPER.roll.into, q.from);
+    return;
+  }
   const sp = Math.hypot(player.moveVel.x, player.moveVel.z);
   if (player.slideT > 0 && player.grounded && sp > 2.5){
     const g = coverAhead(playerPos(), V3(player.moveVel.x / sp, 0, player.moveVel.z / sp), Math.min(C.slideAhead, sp * 0.5));
@@ -120,7 +129,7 @@ export function updateTrooperKit(dt){
   updateCalls(dt);
 }
 export const fragMax = () => TROOPER.frag.charges + (player.up.fragExtra || 0);   // FRAG POUCH (data/trooper-progression.js) adds one
-export function resetTrooperKit(){ if (!rifleMods().includes(player.rifleMod)){ player.rifleMod = 'burst'; syncWeaponMesh(); } player.fragCharges = fragMax(); player.fragT = 0; player.bashCd = 0; resetCover(); player.toCover = null; resetTrooperPowers(); resetCalls(); resetCommand(); }
+export function resetTrooperKit(){ if (!rifleMods().includes(player.rifleMod)){ player.rifleMod = 'burst'; syncWeaponMesh(); } player.fragCharges = fragMax(); player.fragT = 0; player.bashCd = 0; resetCover(); resetBound(); player.toCover = null; resetTrooperPowers(); resetCalls(); resetCommand(); }
 function fragTarget(F, from){
   const aim = mandoAimPoint(), ray = mandoAimRay();
   const o = ray.origin, d = ray.direction;

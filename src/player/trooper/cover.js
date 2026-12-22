@@ -25,6 +25,7 @@ import { tutEvent } from '../../game/tutor-bus.js';
 import { findLedge, startMantle } from '../parkour.js';
 import { fireTrigger } from '../mando/weapons.js';
 import { flowSuppMul, flowCoverTaken, flowCoverLeft } from '../gunner-flow.js';
+import { boundLeft, boundTaken, boundAlong, boundSupp } from './bound.js';
 
 const C = TROOPER.cover, A = TROOPER.armor, SH = TROOPER.suppress.onHero;
 
@@ -159,7 +160,7 @@ export function takeCover(f, quiet){
   if (!f || !isTrooper()) return false;
   const pp = playerPos();
   player.cover = coverFrom(f, pp);
-  flowCoverTaken();   // cover to cover, or into it under fire: BATTLE RHYTHM (player/gunner-flow.js)
+  boundTaken(f.c, flowCoverTaken());   // BOUNDING: new cover cools the gun (bound.js) · cover to cover, or into it under fire: BATTLE RHYTHM (player/gunner-flow.js)
   player.moveVel.set(0, 0, 0); player.slideT = 0; player.wallRun = null;
   if (player.flip && (player.flip.kind === 'slide' || player.flip.kind === 'dive')) player.flip = null;
   player.shotQ = false;
@@ -173,11 +174,13 @@ export function takeCover(f, quiet){
 // the shuffle has walked off this face onto the one that carries it on (crates in a row): the same cover, a new solid
 function handOver(g, pp){
   const old = player.cover;
+  boundAlong(old.c); boundAlong(g.c);
   player.cover = coverFrom(g, pp, old);
   player.cover.blend = 0.35;   // (a step across the seam, not a fresh dive in)
 }
 export function leaveCover(){
   if (!player.cover) return;
+  boundLeft(player.cover);   // BOUNDING: off to the next one (bound.js)
   player.cover = null; player.shotQ = false;
   flowCoverLeft();
 }
@@ -231,13 +234,14 @@ export function slideIntoCover(g, sp){
   tutEvent('slide');
   return true;
 }
-// the end of a slide: cover close by takes him in
-export function settleIntoCover(reach){
+// the end of a slide or a roll: cover close by takes him in. `into`: how squarely he has to be going into it (-1 to 1) ·
+// `but`: not this solid (the cover he rolled out of)
+export function settleIntoCover(reach, into = -0.2, but = null){
   if (!isTrooper() || player.cover || G.mode !== 'play' || !player.grounded) return false;
   const pp = playerPos(), sp = Math.hypot(player.moveVel.x + player.vel.x, player.moveVel.z + player.vel.z);
   const dir = sp > 0.5 ? V3((player.moveVel.x + player.vel.x) / sp, 0, (player.moveVel.z + player.vel.z) / sp) : null;
   const f = findCover(pp, reach, dir);
-  if (!f || (dir && -(f.nx * dir.x + f.nz * dir.z) < -0.2)) return false;   // (only cover he was heading for, not one he slid away from)
+  if (!f || f.c === but || (dir && -(f.nx * dir.x + f.nz * dir.z) < into)) return false;   // (only cover he was heading for, not one he slid away from)
   player.vel.set(0, 0, 0);
   return takeCover(f);
 }
@@ -404,7 +408,7 @@ export const coverShotMul = () => player.cover && player.cover.peek > 0.5 ? (pla
 export function suppressHero(amt){
   if (!isTrooper() || G.mode !== 'play') return;
   const hidden = coverHidden();
-  player.supp = clamp((player.supp || 0) + amt * (hidden ? 0.35 : 1) * (player.up.suppRes || 1), 0, 1);
+  player.supp = clamp((player.supp || 0) + amt * (hidden ? 0.35 : 1) * (player.up.suppRes || 1) * boundSupp(), 0, 1);
   player.suppAt = G.gt;
 }
 const suppK = () => clamp(((player.supp || 0) - SH.from) / (1 - SH.from), 0, 1);

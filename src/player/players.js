@@ -9,6 +9,7 @@
 import { G, player, isTrooper } from '../state.js';
 import { coopRun } from '../net/run.js';
 import { coverInfo } from './trooper/cover.js';
+import { bounding } from './trooper/bound.js';
 
 const me = {
   id: 'local', local: true, name: 'YOU',
@@ -19,6 +20,7 @@ const me = {
   get away(){ return coopRun.live && (G.paused || G.skillSelect); },   // co-op: in a menu (paused, picking upgrades): foes leave them be
   get trooper(){ return isTrooper(); },   // the ARC trooper: foes fight him the cover fight (enemies/coverfight.js)
   get cover(){ return coverInfo(); },     // ...and the cover he is in: { nx, nz, low, top, hidden } or null (trooper/cover.js)
+  get bounding(){ return bounding(); },   // running from cover to cover: the squad shoots at whoever aims at him (trooper/bound.js)
 };
 export const players = [me];
 export const localPlayer = me;

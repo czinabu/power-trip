@@ -9,7 +9,8 @@ import { S } from '../audio/sfx.js';
 import { V3, clamp } from '../utils.js';
 import { burst } from '../fx/particles.js';
 import { floater } from '../fx/floaters.js';
-import { shared, G, solids, keys, player, enemies, isGunner } from '../state.js';
+import { shared, G, solids, keys, player, enemies, isGunner, isTrooper } from '../state.js';
+import { TROOPER } from '../data/trooper.js';
 import { staggerEnemy } from '../enemies/damage.js';
 import { fwd, rightV, playerPos } from './helpers.js';
 import { launchFlip, rushFlip } from './anim/agility.js';
@@ -207,7 +208,7 @@ export function updateHang(dt, pp){
    run, braced too, carries far, steers a little, keeps his aim dead steady, and a jump out of it is a long hop. */
 export function trySlide(){
   if (!player.grounded || player.slideT > 0 || player.mantle || player.hang || G.mode !== 'play') return;
-  const jedi = !isGunner(), SL = MANDO_MOBILITY.slide;
+  const jedi = !isGunner(), SL = isTrooper() ? { ...MANDO_MOBILITY.slide, ...TROOPER.slide } : MANDO_MOBILITY.slide;   // (the trooper's keeps his sprint's pace: data/trooper.js slide)
   if (!jedi && (player.dashT > 0 || player.meleeT > 0 || player.stabT > 0 || player.cds.slide > 0)) return;
   const hs = Math.hypot(player.moveVel.x, player.moveVel.z);
   if (hs < (jedi ? MOVE.slideMinSpeed : SL.minSpeed)) return;

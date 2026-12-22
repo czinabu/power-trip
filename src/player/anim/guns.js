@@ -252,7 +252,9 @@ function carryTo(hand, dir, k){
    deck ahead and across to the off side; the off hand stays on the foregrip from below, as it does shouldered. Both
    hands on IK (as the aim is), so the carry holds the gun in the fists on any body. */
 const REST_HAND = new THREE.Vector3(0.17, -0.28, 0.26), REST_DIR = new THREE.Vector3(-0.4, -0.32, 0.86).normalize();
-export function rifleRest(dt, R, player){
+// (`tuck`: hugged flat across the chest, the muzzle up by the off shoulder, for the trooper's combat roll: anim/agility.js)
+const TUCK_HAND = new THREE.Vector3(0.16, -0.16, 0.24), TUCK_DIR = new THREE.Vector3(-0.8, 0.58, 0.12).normalize();
+export function rifleRest(dt, R, player, tuck = false){
   const gun = player.rifleMesh;
   if (!gun) return;
   rememberRest(gun);
@@ -261,12 +263,12 @@ export function rifleRest(dt, R, player){
   J.forEach((j, i) => _save[i].copy(j.quaternion));
   R.chest.rotation.y += (-0.12 - R.chest.rotation.y) * Math.min(1, dt * 10);
   // (lowered off the shoulder over a beat, not dropped: the gun's place eases, both hands stay on it)
-  carryTo(_h.copy(REST_HAND), REST_DIR, Math.min(1, dt * 9));
+  carryTo(_h.copy(tuck ? TUCK_HAND : REST_HAND), tuck ? TUCK_DIR : REST_DIR, Math.min(1, dt * (tuck ? 26 : 9)));
   const dir = _aim.copy(_d);
   gripAt(R, R.armR, _h, POLE_R, gun.position, () => holdAim(R.chest, R.armR.wr, gun, Z, dir, gun.userData.restQ, Y, Y));
-  pointInChest(R.chest, gun, _p.set(0, 0.03, 0.4), _h);
+  pointInChest(R.chest, gun, _p.set(0, 0.03, tuck ? 0.3 : 0.4), _h);
   gripAt(R, R.armL, _h, _p.set(-0.5, -0.85, -0.1).normalize(), OFF_FIST, () => holdAim(R.chest, R.armL.wr, null, FORE_AXIS, dir, FORE_REST, FORE_UP, Y));
-  const k = Math.min(1, dt * 12);
+  const k = Math.min(1, dt * (tuck ? 30 : 12));
   J.forEach((j, i) => j.quaternion.copy(_save[i].slerp(j.quaternion, k)));
 }
 

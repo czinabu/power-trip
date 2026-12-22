@@ -117,7 +117,7 @@ function goTab(t){
   const p = pageNow();
   if (p) PAGES[p].close();
   closeMissionPage();
-  if (t === 'online'){ if (menuTab() !== 'play' || menuStep() !== 'mode') showMenuStep('mode'); $('mode-coop').click(); return; }
+  if (t === 'online'){ if (menuTab() !== 'play' || menuStep() !== 'mode') showMenuStep('mode'); $('mode-coop').click(); draw(); return; }   // (drawn now, not next frame: a quick second press turns on from here)
   if (t === 'play') showMenuStep('mode'); else { showMenuStep('mode'); setMenuTab(t); }
   overlay.scrollTop = 0;
   draw(); firstTile();

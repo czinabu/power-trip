@@ -45,7 +45,6 @@ const clearUps = (page) => page.evaluate(() => {
 });
 async function launch(page, hero){
   await page.$eval('#hero-' + hero, el => el.click());
-  await page.evaluate(() => document.getElementById('grp-story').click());
   await page.$eval('#mode-gate', el => el.click());
   for (let i = 0; i < 6 && !(await page.evaluate(() => GAME.G.mode === 'play')); i++){
     if (await page.isVisible('#goText')) await page.click('#goText', { timeout: 2000 }).catch(() => {});
@@ -66,7 +65,6 @@ try {
   // 2 · each hero: the veteran's kit, the recap card, the right chapters
   for (const hero of (process.env.HEROES || 'jedi,mando,trooper').split(',')){
     const p = await open(hero, true);
-    await p.evaluate(() => document.getElementById('grp-story').click());
     if (hero === 'jedi') await shot(p, 'menu-story');
     await launch(p, hero);
     const st = await p.evaluate(() => ({ story: GAME.G.storyHero, ch: GAME.G.chapter, ids: GAME.chapters().map(c => c.id), recap: !!document.querySelector('#chapcard .gx-recap'),
@@ -131,7 +129,6 @@ try {
       await p.evaluate(() => { clearInterval(window._keep); document.getElementById('homeBtn').click(); });
       await p.click('#homeYes').catch(() => {});
       await p.waitForFunction(() => GAME.G.mode === 'menu', null, poll);
-      await p.evaluate(() => document.getElementById('grp-story').click());
       const md = await p.evaluate(() => ({ gate: document.querySelector('#mode-gate .md').textContent, camp: document.querySelector('#mode-campaign .md').textContent }));
       console.log('menu', JSON.stringify(md));
       if (!/^Continue · ACT IV · CH 5/.test(md.gate) || /ACT IV/.test(md.camp)) fail('the Act IV save is not on its own tile');

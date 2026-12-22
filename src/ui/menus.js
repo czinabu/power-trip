@@ -74,7 +74,7 @@ let _homeT = 0, _homeLeft = 0;
 export const isMenuState = () => _ovState === 'menu';
 /* THE RESULTS SCREEN'S CHANGE PANEL — the victory screen leads with the results and the next run's actions; the mode,
    hero and difficulty pickers fold away behind one line (NEXT: CHALLENGE · ONE ON ONE · JEDI · KNIGHT   CHANGE) and open
-   as the title screen's own two steps. _endPick is what was just played, so PLAY AGAIN stays PLAY AGAIN until the
+   as the home screen's own modes and ready step. _endPick is what was just played, so PLAY AGAIN stays PLAY AGAIN until the
    pick really changes (then the button names what it begins). */
 let _endPick = null;
 const pickKey = () => G.modeSel + '|' + (G.modeSel === 'mission' ? G.missionId : '');
@@ -83,11 +83,17 @@ export const isPickingState = () => _ovState === 'menu' || (_ovState === 'victor
 // the menu and the results screen both follow a new pick: the headline / button and the NEXT line
 export function refreshPicks(){ if (_ovState === 'menu' || _ovState === 'victory') setOverlayState(_ovState); }
 function setPicking(on){
-  overlay.classList.toggle('vpicking', on);
+  overlay.classList.toggle('vpicking', on); placeHeroes();
   document.getElementById('vchange').textContent = on ? 'DONE' : 'CHANGE';
   if (on){ closeMissionPage(); showMenuStep('mode'); document.getElementById('nextrun').scrollIntoView({ block: 'start', behavior: 'smooth' }); }
   else { closeMissionPage(); overlay.scrollTop = 0; }
   refreshNextRun();
+}
+// the three hero cards stand in the dock under the hero, on every home tab; the CHANGE panel has no stand, so there they
+// sit in its own ready step
+function placeHeroes(){
+  const cards = document.getElementById('heroselect'), to = document.getElementById(overlay.classList.contains('vpicking') ? 'heroslot' : 'herodock');
+  if (cards.parentElement !== to) to.appendChild(cards);
 }
 export const DIFF_NAME = { padawan: 'GENTLE', knight: 'STANDARD', master: 'BRUTAL' };
 function refreshNextRun(){
@@ -114,63 +120,39 @@ const nextHub = () => HUBS[hubIdFor()];
 const beginLabel = () => G.modeSel === 'temple' ? 'ENTER ' + nextHub().home : G.modeSel === 'endless' ? 'BEGIN SURVIVAL' : G.modeSel === 'training' ? 'BEGIN TRAINING' : G.modeSel === 'mission' ? 'BEGIN MISSION' : G.modeSel === 'sandbox' ? 'ENTER THE SANDBOX' : G.modeSel === 'campaign' && canResume() ? 'CONTINUE CAMPAIGN' : G.modeSel === 'gate' ? (gateRun() ? 'CONTINUE ACT IV' : 'BEGIN ACT IV') : 'BEGIN CAMPAIGN';
 // ACT IV's own saved run for the picked hero (kept apart from the stories': game/saves.js latestRun)
 const gateRun = () => latestRun(G.hero, 'gate');
-/* THE TITLE SCREEN'S TWO STEPS — 'mode' (pick a mode: CAMPAIGN, MISSIONS, CO-OP...) and then 'hero' (the hero, the
-   difficulty and BEGIN for that mode). MISSIONS opens its own page and CO-OP its panel straight from the first step. */
+/* THE HOME SCREEN'S PLAY TAB — 'mode' (CONTINUE, the hub and every mode in the open) and then 'hero', the ready step: the
+   difficulty, the saves and BEGIN for the mode picked. The hero is picked in the dock under the stand at any time.
+   MISSIONS and CHALLENGES open their own page straight from the modes. (The tabs: ui/menubar.js) */
 let _step = 'mode';
 export const menuStep = () => _step;
 const STEP_NAME = { campaign: 'CAMPAIGN', gate: 'ACT IV · THE SITH GATE', endless: 'SURVIVAL', training: 'TRAINING', sandbox: 'SANDBOX', mission: 'MISSION', temple: 'THE HIDDEN TEMPLE', zone: 'OPEN ZONE' };
-export function showMenuStep(step, group = null){
+export function showMenuStep(step){
   _step = step === 'hero' ? 'hero' : 'mode';
-  openGroup(_step === 'mode' ? group : null);
+  setMenuTab('play');
   overlay.classList.toggle('step-mode', _step === 'mode');
   overlay.classList.toggle('step-hero', _step === 'hero');
   document.getElementById('stepMode').textContent = STEP_NAME[G.modeSel] || 'CAMPAIGN';
   if (_ovState === 'menu'){ setOverlayState('menu'); overlay.scrollTop = 0; }   // the headline and BEGIN follow the step
   else refreshPicks();   // (the results screen's CHANGE panel stays where it is)
 }
-/* THE MODE GROUPS — the first step is the temple on top and four entries under it (the temple steps aside while a group is open): STORY (campaign, missions),
-   QUICK PLAY (challenges, the Missions page's board of random contracts; survival), FREEPLAY (sandbox, training)
-   and ONLINE (the co-op tile, which opens its panel). The first three swap their short list in for the four (and the temple); ‹ BACK, Esc or the pad's B closes it again. The hero step's ‹ MODES comes back
-   to the list its mode was picked from. */
-let _group = null;
-const GROUPS = ['story', 'arcade', 'freeplay'];
-let _contTo = null;   // where CONTINUE goes now ('campaign', 'temple'…, null while it's down: refreshContinue)
-const GROUP_OF = { campaign: 'story', gate: 'story', mission: 'story', endless: 'arcade', sandbox: 'freeplay', training: 'freeplay' };
-const groupOf = (m) => m === 'mission' && isArcadeId(G.missionId) ? 'arcade' : GROUP_OF[m];
-export const menuGroup = () => _group;
-function openGroup(g){
-  const was = _group;
-  _group = GROUPS.includes(g) ? g : null;
-  overlay.classList.toggle('mgrp', !!_group);
-  for (const k of GROUPS) overlay.classList.toggle('grp-' + k, _group === k);
-  // the hub tile steps aside while a list is open (styles/menus.css), so the pad's ring is put where the eye goes:
-  // on the list's picked (or first) entry when it opens, back on the group's tile when it closes
-  if (_step !== 'mode' || was === _group) return;
-  const to = _group ? document.querySelector('#sub-' + _group + ' .modeopt.sel') || document.querySelector('#sub-' + _group + ' .modeopt')
-    : was && document.getElementById('grp-' + was);
-  if (to) document.dispatchEvent(new CustomEvent('pad-focus', { detail: to }));
+/* THE HOME TABS — PLAY (above), HERO (the hero's look, bench, mastery, profile, codex) and SYSTEM (settings, controls, save
+   files, roadmap, fullscreen, exit). ONLINE is the co-op panel. Each tab shows its own part of the one column (styles/heroes/home.css) */
+export const MENU_TABS = ['play', 'hero', 'system'];
+let _tab = 'play';
+export const menuTab = () => _tab;
+export function setMenuTab(t){
+  _tab = MENU_TABS.includes(t) ? t : 'play';
+  for (const k of MENU_TABS) overlay.classList.toggle('tab-' + k, _tab === k);
 }
-function refreshGroups(){
+// CHALLENGES and MISSIONS are both G.modeSel 'mission': which of the two tiles is the picked one
+function refreshTiles(){
   const arc = G.modeSel === 'mission' && isArcadeId(G.missionId);
-  for (const k of GROUPS) document.getElementById('grp-' + k).classList.toggle('sel', groupOf(G.modeSel) === k);
   document.getElementById('mode-arcade').classList.toggle('sel', arc);
   document.getElementById('mode-mission').classList.toggle('sel', G.modeSel === 'mission' && !arc);
-  // STORY carries where the campaign stands, so a saved run reads from the top level (unless CONTINUE, right above it,
-  // already says so)
-  const md = document.getElementById('grpStoryMd');
-  if (md) md.textContent = canResume() && !continuesStory() ? 'Continue · ' + resumeProgress() + ' · ' + resumeLabel().replace(/^CHAPTER \d+ · /, '') : 'Campaign and missions';
 }
-for (const k of GROUPS) document.getElementById('grp-' + k).addEventListener('click', (e) => { e.stopPropagation(); audioInit(); openGroup(k); });
-for (const b of document.querySelectorAll('.msub-back')) b.addEventListener('click', (e) => { e.stopPropagation(); audioInit(); openGroup(null); });
-// Esc (the pad's B) closes an open group first. Capture phase, registered ahead of the CHANGE panel's own Esc below
-window.addEventListener('keydown', (e) => {
-  if (e.key !== 'Escape' || !_group || _step !== 'mode' || !isPickingState() || overlay.style.display === 'none' || panelOpen()) return;
-  if (/\b(customizing|mpage|confirming|newconfirming|exitconfirming|asktrain)\b/.test(overlay.className)) return;
-  e.stopImmediatePropagation(); openGroup(null);
-}, true);
-/* the quiet row's buttons (settings, controls, codex, profile, roadmap) wear an icon beside their name on the title
-   screen (styles/menus.css); the pause screen keeps just the words */
-const BTN_ICON = { formsBtn: 'sabers', settoggle: 'gear', ctltoggle: 'pad', cxtoggle: 'book', pfBtn: 'user', wbBtn: 'wrench', rmtoggle: 'map' };
+/* the pages' buttons (the tiles on the HERO and SYSTEM tabs) wear an icon beside their name on the home screen
+   (styles/heroes/home.css); the pause screen keeps just the words */
+const BTN_ICON = { cztoggle: 'helm', formsBtn: 'sabers', settoggle: 'gear', ctltoggle: 'pad', cxtoggle: 'book', pfBtn: 'user', wbBtn: 'wrench', filesBtn: 'list', rmtoggle: 'map', exitBtn: 'door' };
 function setBtnLabel(el, text){ const l = el.querySelector('.bl'); if (l) l.textContent = text; else el.textContent = text; }
 for (const id in BTN_ICON){
   const el = document.getElementById(id); if (!el) continue;
@@ -184,7 +166,7 @@ export function setOverlayState(state){
   if (state === 'victory' && _endPick === null) _endPick = pickKey();   // a fresh results screen: what was just played
   if (state !== 'victory'){ _endPick = null; overlay.classList.remove('vpicking'); disarmHome(); }
   _ovState = state;
-  hubWords(); refreshGroups(); refreshContinue(state);
+  placeHeroes(); hubWords(); refreshTiles(); refreshContinue(state);
   overlay.classList.remove('st-menu', 'st-pause', 'st-dead', 'st-victory', 'confirming', 'newconfirming', 'exitconfirming');
   overlay.classList.add('st-' + state);
   document.body.classList.toggle('in-menu', state === 'menu');
@@ -200,17 +182,17 @@ export function setOverlayState(state){
   document.getElementById('skipBtn').style.display = state === 'pause' && G.training ? 'inline-flex' : 'none';
   document.getElementById('lessonsBtn').style.display = state === 'pause' && G.training ? 'inline-flex' : 'none';
   document.getElementById('pzTrain').style.display = state === 'pause' && G.training ? '' : 'none';   // the pause screen's TRAINING label
-  document.getElementById('formsBtn').style.display = '';   // (on the menu styles/menus.css hides it for any hero but the Jedi, as the hero changes)
-  setBtnLabel(document.getElementById('formsBtn'), state === 'menu' ? 'MASTERY' : G.hero === 'mando' || G.hero === 'trooper' ? 'ARMORY' : 'FORMS & MASTERY');   // the Jedi's forms page with the Force and mastery (ui/forms-ui.js), the gunners' guns, their moves and mastery (ui/armory-ui.js)
+  document.getElementById('formsBtn').style.display = '';
+  setBtnLabel(document.getElementById('formsBtn'), state === 'menu' && !isGunner() ? 'MASTERY' : G.hero === 'mando' || G.hero === 'trooper' ? 'ARMORY' : 'FORMS & MASTERY');   // the Jedi's forms page with the Force and mastery (ui/forms-ui.js), the gunners' guns, their moves and mastery (ui/armory-ui.js)
   const go = document.getElementById('goText'), sub = document.getElementById('ovsub');
   const firstStep = _step === 'mode' && !overlay.classList.contains('mpage');   // (the Missions page opens from the first step and names its mission)
   if (state === 'menu' && G.modeSel === 'campaign' && canResume()){   // a loaded save picks the campaign up where it was
-    go.textContent = 'CONTINUE CAMPAIGN'; sub.textContent = firstStep ? 'CHOOSE YOUR LEGEND' : resumeLabel();
+    go.textContent = 'CONTINUE CAMPAIGN'; sub.textContent = firstStep ? '' : resumeLabel();
   } else if (state === 'menu' && firstStep){
-    go.textContent = 'BEGIN'; sub.textContent = 'CHOOSE YOUR LEGEND';
+    go.textContent = 'BEGIN'; sub.textContent = '';
   } else if (state === 'menu'){
     go.textContent = beginLabel();
-    sub.textContent = G.modeSel === 'temple' ? nextHub().place + ' · GATHER YOUR PARTY' : G.modeSel === 'endless' ? 'HOW LONG CAN YOU HOLD?' : G.modeSel === 'training' ? 'LEARN THE CONTROLS AND POWERS' : G.modeSel === 'mission' ? (missionOpen(G.missionId) ? missionTitle(G.missionId) : 'LOCKED MISSION') : G.modeSel === 'sandbox' ? (sandboxFull() ? 'ANY FOE, ANY POWER' : 'THE STORY SO FAR') : G.modeSel === 'gate' ? 'ANY HEROES, ONE GATE' : 'CHOOSE YOUR LEGEND';
+    sub.textContent = G.modeSel === 'temple' ? nextHub().place + ' · GATHER YOUR PARTY' : G.modeSel === 'endless' ? 'HOW LONG CAN YOU HOLD?' : G.modeSel === 'training' ? 'LEARN THE CONTROLS AND POWERS' : G.modeSel === 'mission' ? (missionOpen(G.missionId) ? missionTitle(G.missionId) : 'LOCKED MISSION') : G.modeSel === 'sandbox' ? (sandboxFull() ? 'ANY FOE, ANY POWER' : 'THE STORY SO FAR') : G.modeSel === 'gate' ? 'ANY HEROES, ONE GATE' : 'THE STORY, FROM THE START';
   } else if (state === 'pause'){
     go.textContent = 'RESUME'; sub.textContent = 'PAUSED';
     const where = G.hub ? curHub().name + ' · ' + ((shared.arenaLevel && shared.arenaLevel.name.split('—')[1]) || '').trim() : G.chapter >= 0 ? (storyHero() === 'gate' ? 'ACT IV · ' : 'CAMPAIGN · ') + chapterLabel() : G.training ? 'TRAINING' : G.sandbox ? 'SANDBOX' : G.mission ? (isArcadeId(G.missionId) ? 'CHALLENGE · ' : isRaidId(G.missionId) ? 'RAID · ' : '') + missionTitle(G.missionId) : G.endless ? 'SURVIVAL' : 'CAMPAIGN';
@@ -230,9 +212,10 @@ export function setOverlayState(state){
   queueFit();
 }
 
-/* FIT THE MENU — the title screen's column always fits the window without scrolling: when the window is too short for
-   it (a laptop screen, the Missions page, the customizer's rows), the whole column is scaled down to fit. Other
-   screens scroll as before. */
+/* FIT THE MENU — the home screen's column is scaled down a little when the window is too short for it, never so far that the
+   words get hard to read: past MIN_FIT it scrolls. The long lists (the missions, the customizer's rows) scroll on their own.
+   Other screens scroll as before. */
+const MIN_FIT = 0.84;
 let _fitQueued = false;
 function queueFit(){ if (!_fitQueued){ _fitQueued = true; requestAnimationFrame(fitMenu); } }
 function fitMenu(){
@@ -240,8 +223,8 @@ function fitMenu(){
   const inner = overlay.querySelector('.ov-inner');
   inner.style.zoom = '';
   if (_ovState !== 'menu') return;
-  const z = Math.min(1, (window.innerHeight - 10) / inner.offsetHeight);
-  if (z < 0.995) inner.style.zoom = Math.max(0.55, z).toFixed(3);
+  const z = Math.min(1, window.innerHeight / inner.offsetHeight);   // (its padding keeps the bar and the hints clear)
+  if (z < 0.995) inner.style.zoom = Math.max(MIN_FIT, z).toFixed(3);
 }
 window.addEventListener('resize', queueFit);
 new MutationObserver(queueFit).observe(overlay, { attributes: true, attributeFilter: ['class'] });   // customizing on and off
@@ -301,16 +284,10 @@ function continueLine(to){
     default:        return dedupe('Story · ' + resumeProgressOf(to.run));
   }
 }
-// is CONTINUE up and taking you into the saved story run? (then the STORY row doesn't repeat it)
-function continuesStory(){
-  const el = document.getElementById('mode-continue');
-  return !!el && !el.hidden && _contTo === 'campaign';
-}
 function refreshContinue(state = _ovState){
   const el = document.getElementById('mode-continue'); if (!el) return;
   const to = state === 'menu' && G.mode === 'menu' && !G.coopJoin ? continueTarget() : null;
   el.hidden = !to;
-  if ((to && to.m) !== _contTo){ _contTo = to && to.m; refreshGroups(); }
   // the temple row steps aside while CONTINUE already goes there, and is the marked way in while there's no CONTINUE
   const temple = document.getElementById('mode-temple');
   temple.hidden = !!to && to.m === 'temple';
@@ -442,7 +419,7 @@ export function setModeSel(m){
   G.modeSel = m;
   for (const k of ['campaign', 'gate', 'mission', 'endless', 'training', 'sandbox', 'temple']) document.getElementById('mode-' + k).classList.toggle('sel', m === k);
   document.getElementById('setup').classList.toggle('camp', m === 'campaign');
-  refreshTile(); refreshGroups();
+  refreshTile(); refreshTiles();
   document.dispatchEvent(new Event('campaignmark'));   // (the NEW GAME+ button follows the mode: ui/saves-ui.js)
   document.getElementById('stepMode').textContent = m === 'temple' ? nextHub().name : STEP_NAME[m] || 'CAMPAIGN';
   refreshPicks();   // headline + button follow the mode
@@ -458,26 +435,21 @@ function pickUpSavedRun(){
   followHero();
   refreshCampaignMark(); refreshMissionMark(); refreshNextRun();
 }
-document.getElementById('mode-mission').addEventListener('click', (e) => { e.stopPropagation(); audioInit(); setModeSel('mission'); openMissionPage(false); refreshGroups(); });   // its own page: ui/missions-ui.js
+document.getElementById('mode-mission').addEventListener('click', (e) => { e.stopPropagation(); audioInit(); setModeSel('mission'); openMissionPage(false); refreshTiles(); });   // its own page: ui/missions-ui.js
 // ARCADE: the same page with only the board of random contracts
-document.getElementById('mode-arcade').addEventListener('click', (e) => { e.stopPropagation(); audioInit(); setModeSel('mission'); openMissionPage(true); refreshGroups(); });
+document.getElementById('mode-arcade').addEventListener('click', (e) => { e.stopPropagation(); audioInit(); setModeSel('mission'); openMissionPage(true); refreshTiles(); });
 // back to the modes: the ‹ MODES button, Esc, or the pad's B (engine/gamepad.js). Runs in the capture phase so it sees the
 // screen before Esc closes the customizer or a panel on top of it (then that Esc is theirs, not a step back)
 document.getElementById('vchange').addEventListener('click', (e) => { e.stopPropagation(); audioInit(); setPicking(!overlay.classList.contains('vpicking')); });
-document.getElementById('stepBack').addEventListener('click', (e) => { e.stopPropagation(); audioInit(); showMenuStep('mode', groupOf(G.modeSel)); });
+document.getElementById('stepBack').addEventListener('click', (e) => { e.stopPropagation(); audioInit(); showMenuStep('mode'); });
 window.addEventListener('keydown', (e) => {
   const picking = _ovState === 'victory' && overlay.classList.contains('vpicking');
   // the results screen's CHANGE panel on its first step: Esc (the pad's B) folds it away again, back to the results
   if (e.key === 'Escape' && picking && _step === 'mode' && overlay.style.display !== 'none' && !panelOpen() && !/\bmpage\b/.test(overlay.className)){ setPicking(false); return; }
   if (e.key !== 'Escape' || _step !== 'hero' || (_ovState !== 'menu' && !picking) || overlay.style.display === 'none' || panelOpen()) return;
   if (/\b(customizing|mpage)\b/.test(overlay.className) || (G.mode !== 'menu' && !picking)) return;
-  showMenuStep('mode', groupOf(G.modeSel));
+  showMenuStep('mode');
 }, true);
-// the hero step names what the picked hero does, under the three name plates
-{ const bio = document.getElementById('herobio'), cards = document.getElementById('heroselect');
-  const fill = () => { const sel = cards.querySelector('.herocard.sel .hd'); bio.innerHTML = sel ? sel.innerHTML : ''; };
-  new MutationObserver(fill).observe(cards, { subtree: true, attributes: true, attributeFilter: ['class'] });
-  fill(); }
 // CO-OP is a tile but not a mode: it opens the room panel (ui/coop-ui.js)
 // MISSIONS: the mode tile opens the Missions page (ui/missions-ui.js); the picked mission is remembered
 { let id; try { id = localStorage.getItem('sw_mission'); } catch(e){} setMission(id || G.missionId); }
@@ -488,7 +460,7 @@ function refreshCampaignMark(){
   const done = localStorage.getItem('sw_camp_' + G.hero) === '1';
   md.innerHTML = canResume() ? resumeProgress() + ' · ' + resumeLabel().replace(/^CHAPTER \d+ · /, '')
                : '13 chapters, three acts' + (done ? ' · <span class="ok">✓</span> beaten' : '');
-  refreshGroups();
+  refreshTiles();
   document.dispatchEvent(new Event('campaignmark'));   // (the NEW GAME+ button follows the hero: ui/saves-ui.js)
 }
 // TRAINING marks which heroes have finished it
@@ -810,7 +782,7 @@ document.getElementById('setresetyes').addEventListener('click', (e) => { e.stop
 showMenuStep('mode');
 
 // UI SOUND — a soft tick when the pointer lands on something you can pick, a firmer blip when you pick it
-const UI_PICK = '.herocard, .modeopt, .btn, .setpill, .card, .howto-hero span, .howto-x, .cz-open, .cz-sw, .cz-chip, .cz-tabs span';
+const UI_PICK = '.mb-tab, .mb-back, .herocard, .modeopt, .btn, .setpill, .card, .howto-hero span, .howto-x, .cz-open, .cz-sw, .cz-chip, .cz-tabs span';
 let _hoverEl = null;
 document.addEventListener('pointerover', (e) => {
   const el = e.target.closest(UI_PICK);
@@ -898,7 +870,7 @@ document.addEventListener('pointerlockerror', () => {
 // Chrome / Edge, see fullscreen.js) a quick Esc pauses and resumes too, so closing the pause screen with Esc no longer
 // drops you out of fullscreen. Runs in the capture phase so it sees the screen before Esc closes a panel on top of it.
 export const panelOpen = () => howto.classList.contains('open') || settings.classList.contains('open') || document.getElementById('saves').classList.contains('open') || overlay.classList.contains('newconfirming') || overlay.classList.contains('exitconfirming') ||
-  document.getElementById('roadmap').classList.contains('open') || document.getElementById('codex').classList.contains('open') || document.getElementById('forms').classList.contains('open') || document.getElementById('coop').classList.contains('open') || overlay.classList.contains('confirming') || overlay.classList.contains('asktrain');
+  document.getElementById('roadmap').classList.contains('open') || document.getElementById('files').classList.contains('open') || document.getElementById('profile').classList.contains('open') || document.getElementById('codex').classList.contains('open') || document.getElementById('forms').classList.contains('open') || document.getElementById('coop').classList.contains('open') || overlay.classList.contains('confirming') || overlay.classList.contains('asktrain');
 window.addEventListener('keydown', (e) => {
   if (e.repeat || (e.key !== 'Escape' && e.key !== 'Enter' && e.key !== 'Tab')) return;
   const tab = e.key === 'Tab', esc = e.key === 'Escape' || tab;   // Tab pauses exactly as a quick Esc does
@@ -927,7 +899,7 @@ window.addEventListener('keydown', (e) => {
   if (panelOpen() || /\b(customizing|newconfirming|confirming|asktrain)\b/.test(overlay.className)) return;
   if (document.activeElement && /^(INPUT|TEXTAREA|SELECT|BUTTON|A)$/.test(document.activeElement.tagName)) return;
   const cont = document.getElementById('mode-continue');
-  if (cont && cont.offsetParent && _step === 'mode' && !_group){ e.preventDefault(); cont.click(); return; }   // the modes step: CONTINUE, when it's there
+  if (cont && cont.offsetParent && _step === 'mode'){ e.preventDefault(); cont.click(); return; }   // the modes step: CONTINUE, when it's there
   const go = document.getElementById('goText'); if (!go || !go.offsetParent) return;   // (only where the button shows: not on the modes step)
   e.preventDefault(); audioInit(); beginFromMenu();
 });

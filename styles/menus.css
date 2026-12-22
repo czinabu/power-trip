@@ -58,11 +58,6 @@
 .setup-row{display:grid;grid-template-columns:1fr 1.25fr;gap:14px}
 #overlay.st-menu .setup-row{grid-template-columns:1fr;gap:18px}
 #modeselect,#diffselect{display:flex;gap:6px}
-/* modes: the two ways into the story (CAMPAIGN, MISSIONS) get the wide top row, the rest share the row under it */
-#modeselect{display:grid;grid-template-columns:repeat(6,1fr)}
-#modeselect .modeopt{grid-column:span 2}
-#modeselect .modeopt.major{grid-column:span 3}
-#modeselect .modeopt.wide{grid-column:span 6}
 /* NEW GAME / LOAD GAME sit under the modes while CAMPAIGN is picked (the title screen's action row carries only CONTINUE/BEGIN) */
 #campsaves{display:none;gap:6px;margin-top:6px}
 #setup.camp #campsaves{display:flex}
@@ -72,21 +67,11 @@
 #setup:not(.camp) #campNgBtn,#overlay.vpicking #campNgBtn{display:none!important}
 #campNgBtn .ng-sub{display:block;margin-top:3px;font:500 10.5px/1.35 var(--font-ui);letter-spacing:.4px;color:var(--ink-soft);white-space:normal}
 #campNgBtn.armed{background:rgba(255,210,74,.14);border-color:var(--gold)}
-#modeselect .modeopt:not(.major) .mt{font-size:15px}
 /* ---------- THE TITLE SCREEN'S TWO STEPS (ui/menus.js showMenuStep): MODE first, then HERO + DIFFICULTY + BEGIN ---------- */
 #modestep,#herostep{display:flex;flex-direction:column;gap:10px;animation:rise .25s var(--ease)}
 #modestep .sec-label,#herostep .sec-label{margin:0}
 #overlay:is(.st-menu,.vpicking).step-mode #herostep,#overlay:is(.st-menu,.vpicking).step-hero #modestep{display:none}
 #overlay.st-menu.step-mode:not(.mpage) .ov-actions .go{display:none}   /* the first step has nothing to BEGIN yet */
-/* step one: the modes get the room the whole column used to share, their lines wrap instead of cutting off */
-#overlay:is(.st-menu,.vpicking) #modeselect{gap:8px;grid-template-columns:1fr 1fr}
-#overlay:is(.st-menu,.vpicking) #modeselect .modeopt,#overlay:is(.st-menu,.vpicking) #modeselect .modeopt.major,#overlay:is(.st-menu,.vpicking) #modeselect .modeopt.wide{grid-column:auto}
-#overlay:is(.st-menu,.vpicking) #modeselect .modeopt{opacity:1;padding:15px 34px 14px 16px;min-height:62px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center}
-#overlay:is(.st-menu,.vpicking) #modeselect .modeopt.major{min-height:96px;padding:18px 36px 18px 18px}
-#overlay:is(.st-menu,.vpicking) #modeselect .modeopt.major .mt{font:700 26px/1 var(--font-display);letter-spacing:2.5px}
-#overlay:is(.st-menu,.vpicking) #modeselect .modeopt.major .md{font-size:14px;margin-top:7px}
-#overlay:is(.st-menu,.vpicking) #modeselect .modeopt:not(.major) .mt{font-size:17px}
-#overlay:is(.st-menu,.vpicking) #modeselect .modeopt .md{line-height:1.35}
 /* a quiet chevron: every tile leads on (to the hero step, the Missions page or the co-op panel) */
 #modeselect .modeopt .mt::after{content:'›';position:absolute;right:14px;top:50%;transform:translateY(-50%);font:600 26px/1 var(--font-ui);color:var(--ink-faint);transition:color .15s,transform .15s}
 #modeselect .modeopt:hover .mt::after{color:var(--ink-soft);transform:translate(3px,-50%)}
@@ -105,26 +90,11 @@
 .step-mode{display:flex;flex-direction:column;gap:4px}
 .step-mode .step-k{font:600 11px/1 var(--font-ui);letter-spacing:2.5px;color:var(--ink-faint)}
 #stepMode{font:700 24px/1 var(--font-display);letter-spacing:2.5px;color:var(--gold)}
-/* the three heroes side by side as name plates, and what the picked one does under them */
-#overlay:is(.st-menu,.vpicking).step-hero #heroselect{grid-template-columns:repeat(3,1fr)}
-#overlay:is(.st-menu,.vpicking).step-hero .herocard{flex-direction:column;align-items:flex-start;gap:9px;padding:12px 12px 13px}
-#overlay:is(.st-menu,.vpicking).step-hero .herocard .hn{font-size:20px;white-space:nowrap}
-#overlay:is(.st-menu,.vpicking).step-hero .herocard .hrole{font-size:12px}
-#herobio{display:none;list-style:none;margin:2px 0 4px;padding:10px 14px 11px;border-left:2px solid var(--accent);background:rgba(8,18,33,.55);border-radius:0 var(--r) var(--r) 0}
-#overlay:is(.st-menu,.vpicking).step-hero #herobio{display:block}
-#overlay:is(.st-menu,.vpicking).step-hero #hero-trooper{grid-column:auto}
+#herobio{list-style:none;margin:2px 0 4px;padding:10px 14px 11px;background:rgba(8,18,33,.55)}
 #herobio li{position:relative;padding-left:14px;margin-top:2px}
 #herobio li:first-child{margin-top:0}
 #herobio li::before{content:'';position:absolute;left:0;top:.6em;width:5px;height:5px;transform:rotate(45deg);background:var(--accent)}
 #herostep #campsaves{margin-top:2px}
-@media (max-width:520px){
-  /* a phone: the modes two to a row, on solid plates so the hero behind them doesn't show through */
-  #overlay:is(.st-menu,.vpicking) :is(#modeselect,#diffselect) .modeopt,#overlay:is(.st-menu,.vpicking) .herocard,#herobio{background-color:rgba(6,13,24,.9)}
-  #overlay:is(.st-menu,.vpicking).step-hero .herocard .hi{display:none}
-  #overlay:is(.st-menu,.vpicking).step-hero .herocard .hn{font-size:17px;letter-spacing:1px}
-  #overlay:is(.st-menu,.vpicking).step-hero .herocard{padding:10px 9px}
-  #overlay:is(.st-menu,.vpicking) #modeselect .modeopt.major{min-height:80px}
-}
 /* ---------- THE MISSIONS PAGE: swaps in for the menu column while MISSIONS is open (ui/missions-ui.js) ---------- */
 #missionpage{display:none;width:100%;margin-top:22px;flex-direction:column;gap:12px;cursor:default;animation:rise .25s var(--ease)}
 #overlay:is(.st-menu,.vpicking).mpage #missionpage{display:flex}
@@ -227,17 +197,7 @@
 .modeopt .md .ok{color:var(--xp)} .modeopt .md .no{color:var(--danger-soft)}
 /* actions */
 .ov-actions{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:28px}
-#overlay.st-menu .ov-actions{justify-content:flex-start}
-/* menu column: BEGIN gets the full width; settings / help / co-op / roadmap share one quiet row under it (fullscreen
-   is an icon button at the end of that row on the menu, and the small corner toggle on the pause screen, see .fsmini) */
-#overlay.st-menu .ov-actions{gap:6px;margin-top:22px}
-#overlay.st-menu .ov-actions .btn{box-sizing:border-box}
-#overlay.st-menu .ov-actions .go{flex:1 0 100%;margin-bottom:4px}
-#overlay.st-menu .ov-actions .btn:not(.go){flex:1 1 30%;min-width:0;white-space:nowrap;padding:9px 6px;font-size:12px;letter-spacing:1.5px;
-  background:rgba(8,18,33,.45)}
 #fsBtn .fsic{display:none}
-#overlay.st-menu #fsBtn{order:9;position:relative;display:flex;align-items:center;justify-content:center;flex:0 0 auto;min-width:0;padding:9px 10px}
-#overlay.st-menu #fsBtn .fs-l{display:none}
 #overlay.st-menu #fsBtn .fsic{display:block;width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 #fsBtn .fsic .fs-out,html.is-fs #fsBtn .fsic .fs-in{display:none}
 html.is-fs #fsBtn .fsic .fs-out{display:inline}
@@ -800,38 +760,6 @@ html.desktop-app #overlay.st-pause #exitBtn{grid-column:span 3;order:10;margin-t
 #autosave.on{opacity:1;transform:none}
 #autosave.bad{color:#ff9a8a}
 #saves .howto-panel{width:min(620px,100%)}
-/* THE HERO CARD (ui/files-ui.js): under the title, who you're playing (the hero, their rank and how far up the ranks), in
-   which save file, with SWITCH on it. The whole card opens the files panel; its panel is the save slots' cards */
-#fileline{display:none}
-#overlay.st-menu #fileline{display:flex;align-items:center;gap:16px;box-sizing:border-box;width:100%;margin-top:18px;padding:12px 16px 12px 12px;
-  cursor:pointer;pointer-events:auto;color:var(--ink-soft);border:1px solid var(--edge);border-radius:var(--r-lg);background:rgba(6,14,26,.72);transition:border-color .15s}
-#fileline .fl-emb{flex:none;display:flex;width:58px;height:58px;box-sizing:border-box;padding:7px;border:1px solid var(--edge);border-radius:var(--r);background:rgba(255,255,255,.04)}
-#fileline .fl-emb svg{width:100%;height:100%}
-#fileline .fl-main{flex:0 1 auto;min-width:0;display:flex;flex-direction:column;gap:6px}
-#fileline .fl-file{font:600 11px/1 var(--font-ui);letter-spacing:2px;color:var(--ink-faint)}
-#fileline .fl-t{font:700 28px/1 var(--font-display);letter-spacing:2px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#fileline .fl-r{display:flex;align-items:center;gap:10px;font:600 12.5px/1 var(--font-ui);letter-spacing:1.6px;color:var(--ink-dim);white-space:nowrap}
-#fileline .fl-rank{color:var(--accent)}
-#fileline .fl-rank:empty{display:none}
-/* the next rank, between the name and SWITCH: what it is, a bar, and the first thing it still asks */
-#fileline .fl-next{flex:1 1 0;min-width:120px;max-width:240px;margin-left:auto;display:flex;flex-direction:column;gap:7px;font:600 12.5px/1 var(--font-ui);letter-spacing:1.4px;color:var(--ink-dim);white-space:nowrap}
-#fileline .fl-nk{overflow:hidden;text-overflow:ellipsis}
-#fileline .fl-bar{display:block;height:6px;background:var(--edge)}
-#fileline .fl-bar i{display:block;height:100%;width:0;background:var(--accent)}
-#fileline .fl-nv{font-size:13px;color:var(--ink-soft);letter-spacing:.6px;overflow:hidden;text-overflow:ellipsis}
-#fileline .fl-k{flex:none;align-self:center;padding:9px 14px;border:1px solid var(--edge);background:rgba(6,14,26,.85);border-radius:6px;font:600 12px/1 var(--font-ui);letter-spacing:1.6px;color:var(--ink-dim);transition:color .15s,border-color .15s}
-#fileline:is(:hover,.padfocus){border-color:var(--edge-lit)}
-#fileline:is(:hover,.padfocus) .fl-k{color:var(--ink);border-color:var(--edge-lit)}
-@media (max-width:520px),(max-height:500px){
-  #overlay.st-menu #fileline{margin-top:10px;padding:7px 10px;gap:10px}
-  #fileline .fl-emb{width:40px;height:40px;padding:5px}
-  #fileline .fl-t{font-size:20px}
-  #fileline .fl-k{padding:7px 10px;font-size:11px}
-  #overlay.st-menu #fileline{flex-wrap:wrap}
-  #fileline .fl-main{flex:1 1 0}
-  #fileline .fl-next{order:3;flex:1 0 100%;max-width:none;margin-left:0;flex-direction:row;align-items:center;gap:10px;font-size:11.5px}
-  #fileline .fl-bar{flex:1 1 auto;min-width:40px}
-}
 #files{position:fixed;inset:0;z-index:25;display:none;align-items:center;justify-content:center;padding:24px;box-sizing:border-box;
   background:rgba(1,4,10,.72);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);cursor:default}
 #files.open{display:flex}
@@ -889,7 +817,7 @@ html.desktop-app #overlay.st-pause #exitBtn{grid-column:span 3;order:10;margin-t
 #nrWhat{flex:1;min-width:0;font:600 14px/1.3 var(--font-ui);letter-spacing:1.8px;color:var(--ink);text-transform:uppercase}
 #vchange{flex:none;padding:7px 14px;font-size:12px;letter-spacing:2px;background:rgba(8,18,33,.6)}
 #overlay.vpicking #vchange{color:var(--gold);border-color:rgba(255,210,74,.55)}
-/* CHANGE open: the title screen's two steps (mode, then hero + difficulty) or the Missions page, in the menu's column width */
+/* CHANGE open: the title screen's play tab (mode, then hero + difficulty) or the Missions page, in the menu's column width */
 #overlay.vpicking #setup,#overlay.vpicking #missionpage{width:min(700px,100%);margin-top:14px;text-align:left}
 #overlay.vpicking #campsaves{display:none}   /* (LOAD GAME is on the action row; a new game is the title screen's) */
 #overlay.vpicking #runsummary :is(.rs-grid,.rs-boons,.rs-readout){display:none}   /* the title and score stay: the picker gets the room */
@@ -1034,8 +962,7 @@ body.pad .kbonly{display:none}
   background:rgba(1,4,10,.72);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);cursor:default}
 #forms.open{display:flex}
 #forms .howto-panel{width:min(1080px,100%)}
-#overlay:not(.st-pause,.st-menu) #formsBtn,body.mando #overlay.st-menu #formsBtn{display:none}   /* MASTERY on the menu is the Jedi's (the Mando's and trooper's heroes have no forms) */
-#overlay.st-menu .ov-actions .btn.btn:not(.go){flex-basis:17%}   /* (five in the menu's quiet row with MASTERY; the four grow to fill it without) */
+#overlay:not(.st-pause,.st-menu) #formsBtn{display:none}
 .fm-sec{margin:14px 0 8px;font-size:12px;letter-spacing:2.4px;font-weight:700;color:var(--ink-faint);border-bottom:1px solid var(--edge);padding-bottom:3px}
 .fm-slots{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .fm-slot{display:flex;align-items:center;gap:10px;padding:11px 14px;border:1px solid var(--edge-mid);border-left:3px solid var(--c,var(--edge-mid));border-radius:var(--r);
@@ -1533,59 +1460,11 @@ body.wb-open #overlay{background:none}
   .kb-panel .kb-load .kb-fx i{display:none}
 }
 @media (max-height:700px) and (min-width:721px){.wb-att p,.kb-load p{display:none}}
-/* ---------- THE TITLE SCREEN'S MODE GROUPS (ui/menus.js openGroup): the temple on top, STORY / QUICK PLAY / FREEPLAY /
-   ONLINE under it; the first three swap their short list in for the temple and the four while open ---------- */
-#overlay:is(.st-menu,.vpicking) #modeselect{display:flex;flex-direction:column;gap:10px}
-.mgroups,.msub{display:flex;flex-direction:column;gap:6px}
-.msub{display:none;animation:rise .2s var(--ease)}
-#overlay.mgrp .mgroups{display:none}
-/* the temple is a row of the list (it steps aside while CONTINUE already goes there: ui/menus.js refreshContinue) */
-#modeselect .modeopt[hidden]{display:none!important}
-#overlay.grp-story #sub-story,#overlay.grp-arcade #sub-arcade,#overlay.grp-freeplay #sub-freeplay{display:flex}
-#overlay:is(.st-menu,.vpicking) #modeselect :is(.mgroups,.msub) .modeopt{min-height:58px;padding:12px 36px 12px 18px}
-#overlay:is(.st-menu,.vpicking) #modeselect :is(.mgroups,.msub) .modeopt .mt{font:700 19px/1 var(--font-display);letter-spacing:2.5px}
-#overlay:is(.st-menu,.vpicking) #modeselect :is(.mgroups,.msub) .modeopt .md{margin-top:5px}
-/* a group reads as a list, not a wall of tiles: quiet plates, the picked one's gold edge on the left */
-#modeselect .mgroups .modeopt{background:rgba(8,18,33,.5)}
-/* the top level marks no pick: CONTINUE wears the gold, or the temple's brackets while there is nothing to continue; the
-   lists under the groups still mark the mode last picked */
-#modeselect .mgroups .modeopt.sel{background:rgba(8,18,33,.5);border-color:var(--edge)}
-#modeselect .mgroups .modeopt.sel::before,#modeselect .mgroups .modeopt.sel::after{opacity:0}
-#overlay:is(.st-menu,.vpicking) #modeselect .modeopt.temple.wayin{border-color:rgba(255,210,74,.7)}
-#overlay:is(.st-menu,.vpicking) #modeselect .modeopt.temple.wayin::before,#overlay:is(.st-menu,.vpicking) #modeselect .modeopt.temple.wayin::after{opacity:1;border-color:var(--gold)}
-.msub-head{display:flex;align-items:center;gap:14px;margin-bottom:2px}
-.msub-head .msub-back{padding:7px 12px;font-size:12px;letter-spacing:2px;background:rgba(8,18,33,.7)}
-.msub-t{font:700 20px/1 var(--font-display);letter-spacing:2.5px;color:var(--gold)}
-/* the quiet row on the title screen: SETTINGS, CONTROLS, CODEX, PROFILE and ROADMAP, each with an icon beside its name.
-   MASTERY and the SABER bench stay off it (the pause screen, the forms page, the customizer and the temple have them) */
 .btn .bi{display:none}
-#overlay.st-menu #formsBtn,#overlay.st-menu #wbBtn{display:none!important}
-#overlay.st-menu .ov-actions .btn.btn.icbtn.icbtn:not(.go){flex:1 1 0;gap:7px;padding:9px 6px}
-#overlay.st-menu .ov-actions .btn.icbtn .bi{display:block;font-size:15px;color:var(--ink-dim)}
-#overlay.st-menu .ov-actions .btn.icbtn:is(:hover,.padfocus) .bi{color:var(--ink)}
-#overlay.st-menu .ov-actions .btn.icbtn :is(.cx-badge,.pf-badge){margin-left:0}
-/* the quiet row sizes each button to its own name (they wrap to a second row rather than squeeze), and the CODEX count and the
-   PROFILE NEW tag sit on the button's top-right corner so they never push into the next button */
-#overlay.st-menu .ov-actions .btn.btn.icbtn.icbtn:not(.go){flex:1 1 auto;min-width:max-content;position:relative;padding:9px 6px;gap:5px;justify-content:center}   /* (snug, so the fullscreen icon fits on the row's end) */
-#overlay.st-menu .ov-actions .btn.icbtn :is(.cx-badge,.pf-badge){position:absolute;top:-7px;right:-5px;margin:0;pointer-events:none;z-index:1;box-shadow:0 0 0 2px #07101c}
-#overlay.st-menu .ov-actions .btn.icbtn .pf-badge{padding:2px 4px;font-size:9px}
-#overlay.st-menu .ov-actions #exitBtn:not(.go){flex:1 1 auto;min-width:max-content}
-@media (max-width:520px){   /* a phone: the five names without their icons, three and two */
-  #overlay.st-menu .ov-actions .btn.btn.icbtn.icbtn:not(.go){flex:1 1 28%;letter-spacing:1px;padding:9px 8px}
-  #overlay.st-menu .ov-actions .btn.icbtn .bi{display:none}
-}
 /* the arcade face of the Missions page: only its board, always out */
 .mp-arcade.open-always>.mp-fold{cursor:default}
 .mp-arcade.open-always>.mp-fold .mp-arrow{display:none}
 
-/* ---------- CONTINUE (ui/menus.js refreshContinue): the first tile when this save file has somewhere to go back to.
-   It wears the gold as the quickest way in, the one big tile; the rows under it are the list ---------- */
-#modeselect .modeopt.continue[hidden]{display:none!important}
-#overlay.mgrp #modeselect .modeopt.continue,#overlay.vpicking #modeselect .modeopt.continue{display:none!important}
-#overlay:is(.st-menu) #modeselect .modeopt.continue{min-height:84px;padding:16px 40px 16px 22px;border-color:rgba(255,210,74,.85);
-  background:linear-gradient(90deg,rgba(255,210,74,.16),rgba(8,18,33,.55) 70%)}
-#overlay:is(.st-menu) #modeselect .modeopt.continue .mt{font-size:28px;letter-spacing:3px;color:var(--gold)}
-#overlay:is(.st-menu) #modeselect .modeopt.continue::before,#overlay:is(.st-menu) #modeselect .modeopt.continue::after{opacity:1;border-color:var(--gold)}
 
 #coopjoinrun.pulse,#coopjointemple.pulse{animation:coopGo 1.2s ease-in-out infinite}
 @keyframes coopGo{50%{box-shadow:0 0 0 2px var(--gold),0 0 22px rgba(255,200,90,.5)}}

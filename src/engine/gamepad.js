@@ -41,9 +41,12 @@ function setActive(on){
   document.body.classList.toggle('pad-ps', on && pad.family === 'ps');
   // a pad plays without the pointer lock (a pad press can't take it); the mouse takes it back with a click on the game
   if (on && !document.pointerLockElement) shared.lockFallback = true;
-  if (on) for (const el of document.querySelectorAll('.pg[data-b]')) el.textContent = PAD_GLYPHS[pad.family][el.dataset.b];   // button prompts
+  if (on) glyphs();
   if (!on){ clearFocus(); releaseAll(); setStickKeys(0, 0); padMove.on = false; }   // the keyboard took over: nothing stays held
 }
+// the button prompts, in the pad's own names (and again when the menu bar writes new ones: ui/menubar.js)
+function glyphs(){ if (pad.active) for (const el of document.querySelectorAll('.pg[data-b]')) el.textContent = PAD_GLYPHS[pad.family][el.dataset.b]; }
+document.addEventListener('pad-glyphs', glyphs);
 window.addEventListener('mousemove', (e) => { if (e.isTrusted && Math.abs(e.movementX) + Math.abs(e.movementY) > 4) setActive(false); });
 window.addEventListener('mousedown', (e) => { if (e.isTrusted) setActive(false); });
 window.addEventListener('keydown', (e) => { if (e.isTrusted) setActive(false); });
@@ -216,7 +219,35 @@ function setFocus(el){
 }
 function navReset(){ navHold.dir = null; }
 // a panel that moves the ring itself (the sandbox panel's section jumps, ui/sandbox-ui.js)
-document.addEventListener('pad-focus', (e) => { if (pad.active && e.detail) setFocus(e.detail); });
+document.addEventListener('pad-focus', (e) => { if ((pad.active || keyNav) && e.detail) setFocus(e.detail); });
+
+/* ---------- THE SAME RING ON THE KEYBOARD: the arrows move it over any menu, Enter presses what it is on ----------
+   The first arrow shows the ring where the eye is; the mouse puts it away again. The Missions page moves its own pick with
+   the arrows (ui/missions-ui.js), and a text box or a slider clicked into keeps its keys. */
+let keyNav = false;
+const ARROWS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
+const keyRing = () => { ensureFocus(candidates()); };
+function keysOff(){ if (keyNav){ keyNav = false; clearFocus(); } }
+window.addEventListener('mousemove', (e) => { if (e.isTrusted && Math.abs(e.movementX) + Math.abs(e.movementY) > 4) keysOff(); });
+window.addEventListener('mousedown', keysOff);
+window.addEventListener('keydown', (e) => {
+  if (pad.active && !e.isTrusted) return;
+  const dir = ARROWS[e.key], ent = e.key === 'Enter';
+  if ((!dir && !(ent && keyNav)) || e.ctrlKey || e.altKey || e.metaKey || !ovUp() || G.cutscene) return;
+  if (/\bmpage\b/.test(overlay.className) && !panelUp()) return;
+  const a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;
+  if (ent){
+    if (e.repeat) return;
+    if (!valid(focus, candidates())) return;   // (nothing under the ring any more: Enter means the screen's main button)
+    e.preventDefault(); e.stopImmediatePropagation(); audioInit();
+    if (focus.tagName === 'INPUT') focus.focus(); else focus.click();
+    setTimeout(() => { if (keyNav && ovUp()) keyRing(); }, 80);   // (a page opened: the ring goes with it)
+    return;
+  }
+  e.preventDefault(); e.stopImmediatePropagation();
+  if (!keyNav || !focus){ keyNav = true; keyRing(); return; }
+  step(dir);
+}, true);
 
 // the fixed layer an element sits in (the menu, a panel over it, the upgrade screen)
 function layerOf(el){
@@ -261,6 +292,7 @@ function valid(el, list){ return el && el.isConnected && list.includes(el); }
 function defaultFocus(list){
   const go = document.getElementById('goText');
   if (list.includes(go)) return go;
+  const inPage = list.filter(el => !el.closest('#menubar, #herodock')); if (inPage.length) list = inPage;   // (the page's own first thing, not the bar over it)
   let best = null, bs = Infinity;
   for (const el of list){ const r = el.getBoundingClientRect(), s = r.top * 3 + r.left; if (s < bs){ bs = s; best = el; } }
   return best;
@@ -308,7 +340,7 @@ function slide(dir){
   sl.dispatchEvent(new Event('change', { bubbles: true }));
   return true;
 }
-const panelUp = () => ['howto', 'settings', 'saves', 'coop', 'roadmap', 'forms', 'codex', 'zonemap', 'zonepanel'].some(id => { const el = document.getElementById(id); return !!el && el.classList.contains('open'); }) ||
+const panelUp = () => ['howto', 'settings', 'saves', 'files', 'profile', 'coop', 'roadmap', 'forms', 'codex', 'zonemap', 'zonepanel'].some(id => { const el = document.getElementById(id); return !!el && el.classList.contains('open'); }) ||
   sandboxOpen() || /\b(confirming|newconfirming|exitconfirming|asktrain|customizing|kitbench)\b/.test(overlay.className) || document.body.classList.contains('wb-open');   // (the benches: B closes them, ui/workbench.js, ui/kitbench.js)
 
 function menu(btn, down, lx, ly, ry, dt){
@@ -325,16 +357,19 @@ function menu(btn, down, lx, ly, ry, dt){
     if (focus){ if (focus.tagName === 'INPUT') focus.focus(); else focus.click(); }
   }
   if (sandboxOpen() && (down(4) || down(5))) document.dispatchEvent(new CustomEvent('sb-tab', { detail: down(5) ? 1 : -1 }));   // LB / RB — jump between the sandbox panel's sections (ui/sandbox-ui.js)
-  else if (down(4) || down(5)){   // LB / RB — APPEARANCE | LOCKER / FORGE: turn between the customizer and a gunner's bench (ui/page-tabs.js)
+  else if ((down(4) || down(5)) && !document.dispatchEvent(new CustomEvent('menu-turn', { detail: down(5) ? 1 : -1, cancelable: true }))){}   // LB / RB — the menu bar's tabs or the open page's neighbours (ui/menubar.js took it)
+  else if (down(4) || down(5)){   // ...or, at a hub's forge, APPEARANCE | LOCKER / FORGE: the customizer and a gunner's bench (ui/page-tabs.js)
     const tab = [...document.querySelectorAll('.pg-tabs [data-pg="' + (down(5) ? 'bench' : 'look') + '"]')].find(el => el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden');
     if (tab && !tab.classList.contains('on')) tab.click();
   }
+  if (down(6) || down(7)) document.dispatchEvent(new CustomEvent('menu-hero', { detail: down(7) ? 1 : -1 }));   // LT / RT — the hero on the home screen (ui/menubar.js)
   if (down(1)){   // B — back: close what's on top, or resume from the pause screen
-    if (panelUp() || (ovUp() && ((/\bst-menu\b/.test(overlay.className) && /\b(mpage|step-hero|mgrp)\b/.test(overlay.className)) || /\bvpicking\b/.test(overlay.className)))){ sendKey('escape', true); sendKey('escape', false); }   // (the Missions page, the hero step or an open STORY / FREEPLAY list: back to the modes; the results screen's CHANGE panel: closed, ui/missions-ui.js and ui/menus.js)
+    if (panelUp() || (ovUp() && ((/\bst-menu\b/.test(overlay.className) && /\b(mpage|step-hero|tab-hero|tab-system)\b/.test(overlay.className)) || /\bvpicking\b/.test(overlay.className)))){ sendKey('escape', true); sendKey('escape', false); }   // (the Missions page, the ready step, the HERO or SYSTEM tab: back to PLAY; the results screen's CHANGE panel: closed, ui/missions-ui.js and ui/menus.js)
     else if (ovUp() && overlay.classList.contains('st-pause')){ sendKey('tab', true); sendKey('tab', false); }
   }
   if (down(9)){   // MENU — resume from pause; anywhere else on the overlay, the main button
     if (ovUp() && overlay.classList.contains('st-pause') && !panelUp()){ sendKey('tab', true); sendKey('tab', false); }
+    else if (ovUp() && !panelUp() && overlay.classList.contains('st-menu')){ sendKey('enter', true); sendKey('enter', false); }   // (home: CONTINUE, or the ready step's BEGIN, as Enter does)
     else if (ovUp() && !panelUp()) document.getElementById('goText').click();
     else if (G.cutscene) skipScene();   // a cutscene (game/cutscene.js)
     else if (G.cardUp){ const go = document.querySelector('#chapcard.open .go, #meditate.open .go, #armory.open [data-go]'); if (go) go.click(); }   // the chapter card's BEGIN (game/campaign.js), the meditation's CONTINUE / RISE (game/meditation.js), the new gun's CARRY (ui/armory-ui.js)

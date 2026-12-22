@@ -184,6 +184,7 @@ export function startLevel(idx, opts){
   player.blockHeld = false;
   player.parryT = 0; player.parryLockT = 0;
   player.riposteT = 0;
+  player.formDodge = null; player.stepGuardUntil = player.dashSoftUntil = 0; player.dodgeRun = 0; player.dodgeRunAt = player.formDodgeAt = player.aimedAt = -99; player.flowN = 0; player.flowLast = null;
   player.mantle = null; player.wallRun = null; player.wallRunUsed = false; player.landStagT = 0;   // parkour state
   player.jetCharges = null; player.dodgeKind = null;   // the Mando's air-dodge charges refill to full
   player.hang = null; player.slideT = 0; player.sprinting = false; player._sprK = 0; player.sprintOn = true; player.strafeLatch = false; player.pivotT = 0; player.flinchT = 0;

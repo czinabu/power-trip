@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { CFG } from '../data/config.js';
 import { stamDelay } from '../player/stamina.js';
 import { abil } from '../data/mastery.js';
+import { FORCE_FOES } from '../data/force-foes.js';
 import { scene } from '../engine/renderer.js';
 import { sfx, S } from '../audio/sfx.js';
 import { V3, clamp, TMP } from '../utils.js';
@@ -48,6 +49,7 @@ import { hooks } from '../net/run.js';
 import { addFlow, flowShotHit } from '../player/gunner-flow.js';
 import { gunHitDmg, gunHitAfter } from '../player/gun-moves.js';
 import { creedHitMul } from '../game/creed.js';
+import { guardUp } from '../player/helpers.js';
 
 /* ============================================================
    PROJECTILES — blaster bolts & boss orbs
@@ -205,7 +207,7 @@ export function updateBolts(dt){
       const airOk = airParryOk();
       // SORESU's held guard sends bolts home too, over a wider front, walking or standing (STANCES.soresu guardDeflect)
       const gd = !isGunner() ? stance().guardDeflect : 0;
-      const guardSend = !!gd && near && player.blockHeld && !airGuardLost() && player.stam > 0
+      const guardSend = !!gd && near && guardUp() && !airGuardLost() && player.stam > 0
         && TMP.subVectors(b.mesh.position, pp).setY(0).lengthSq() > 0.001 && TMP.normalize().dot(fwd()) > -gd;
       // SHIEN's SPIN ADVANCE: the wheeling blade catches a bolt from any side and sends it home (player/mobility.js)
       const spinSend = near && !isGunner() && player.spinGuardUntil > G.gt;
@@ -220,7 +222,7 @@ export function updateBolts(dt){
       const beskar = near && facing && G.hero === 'mando' && player.beskarT > 0;
       // bolt-ABSORB (no reflect) is the other defensive guard — Jedi (any stance) or the Mando DARKSABER. DUAL/DISRUPTOR
       // bracing is offensive-only and lets bolts straight through.
-      const blocking = near && facing && player.blockHeld && !airGuardLost() && player.stam > 0 && (!isGunner() || player.weapon === 'darksaber');
+      const blocking = near && facing && guardUp() && !airGuardLost() && player.stam > 0 && (!isGunner() || player.weapon === 'darksaber');
       // a certain catch is about to land: let the blade start its flourish early (jedi/combat.js anticipateDeflect)
       if (!b.anticip && near && facing && d > RD && d < RD + b.speed * 0.14){ b.anticip = true; anticipateDeflect(b.mesh.position, (d - RD + 0.1) / b.speed); }
       // a perfect parry is about to land (the window will still be open when it arrives): the reward's implosion rises
@@ -231,8 +233,9 @@ export function updateBolts(dt){
       }
       if (d < abil('barrier').radius && near && player.barrierT > 0){
         // FORCE BARRIER auto-deflects bolts from any angle back into the crowd — no aim, no timing
-        b.friendly = true; b.deflected = true; b.speed *= 1.3; b.dmg = 20; b.pvpRes = 'deflected';
-        const tgt = nearestEnemyInCone(40, -1);
+        const caught = G.gt - (player.barrierAt ?? -9) < FORCE_FOES.barrier.catch;   // caught as the bubble snapped up: straight back at the shooter, and harder
+        b.friendly = true; b.deflected = true; b.speed *= 1.3; b.dmg = caught ? FORCE_FOES.barrier.bolt : 20; b.pvpRes = 'deflected';
+        const tgt = caught && b.src && b.src.group && !b.src.dead ? b.src : nearestEnemyInCone(40, -1);
         if (tgt && tgt !== shared.boss) b.dir.subVectors(tgt.group.position, b.mesh.position).setY(0).normalize();
         else b.dir.negate();
         b.mesh.material.color.setHex(0x6fd0ff);
@@ -244,6 +247,7 @@ export function updateBolts(dt){
         // the guard pays for the catch: Soresu's held guard a little, Makashi (no answer to blasters) dearly
         const dsm = stance().deflectStamMul || 0;
         if (spinSend && !parried) tutEvent('spinSend');
+        if (guardSend && player.stepGuardUntil > G.gt) tutEvent('guardStep');   // SORESU's step (jedi/form-dodge.js)
         if (!parried && !spinSend && (guardSend || dsm)){ player.stam = Math.max(0, player.stam - (guardSend ? 7 * (stance().blockStamMul || 1) : 0) - 3 * dsm); player.stamDelay = stamDelay(); }
         b.friendly = true; b.deflected = true; b.speed *= 1.4; b.dmg = parried ? 42 : 22 * (stance().deflectDmg || 1);   // (Shien sends its deflects home harder)
         b.pvpRes = parried ? 'parried' : 'deflected';

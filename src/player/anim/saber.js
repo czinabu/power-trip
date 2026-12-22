@@ -8,7 +8,7 @@ import { AIR_GUARDS } from '../../data/agility.js';
 import { CUT_ANGLE } from '../../data/stances.js';
 import { DIM } from '../model/rig.js';
 import { solveArm, solveArmClear, reachCost, bodyCost, BODY_FIT, WRIST_RATE, WRIST_LIMITS, holdAim, gripAt, pointInChest, wristInChest, axisInChest, slerpDir, arcLerp } from './ik.js';
-import { STAFF, HILT_TURN, fistAt } from '../model/weapons.js';
+import { STAFF, hiltTurn, saberFistAt } from '../model/weapons.js';
 import { SWING_WEIGHT } from '../../data/swing-weight.js';
 
 const V = (a) => new THREE.Vector3(a[0], a[1], a[2]);
@@ -792,8 +792,8 @@ function roomFor(R, h, d, two, staff, arm = R.armR, out, most = ROOM.most){
 // eased toward what's needed (a move of the hilt, chest space)
 function roomEase(cur, want, dt){ cur.lerp(want, Math.min(1, dt * ROOM.rate)); }
 // the off hand's fist on the main hilt: FIST mirrored, and the hilt laid through it as in the main hand (model/weapons.js)
-const OFF_FIST = new THREE.Vector3(...fistAt(-1));
-const OFF_REST_Q = new THREE.Quaternion().setFromEuler(new THREE.Euler(...HILT_TURN)), OFF_FLIP = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI);
+const OFF_FIST = new THREE.Vector3(...saberFistAt(-1));
+const OFF_REST_Q = new THREE.Quaternion().setFromEuler(new THREE.Euler(...hiltTurn(-1))), OFF_FLIP = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI);
 
 /* JAR'KAI'S FOLLOW-UP — the off hand swings the SAME cut as the main hand, the same way across the body (a cut to the
    left takes both blades left), on a parallel arc shifted across to the off side, a beat behind: wind-up from wherever

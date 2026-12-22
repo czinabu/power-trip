@@ -18,6 +18,7 @@ import { launchFlip, rushFlip } from './anim/agility.js';
 import { STEP_UP } from '../world/collision.js';
 import { tutEvent } from '../game/tutor-bus.js';
 import { overflipStep } from './jedi/overflip.js';
+import { flowStep } from './flow.js';
 
 const smooth = k => k * k * (3 - 2 * k);
 const easeOut = k => 1 - (1 - k) * (1 - k);
@@ -59,17 +60,12 @@ export function findLedge(pp, dir, minUp, maxUp){
 /* FLOW — a parkour move refunds a little Force (Jedi) or jet fuel (Mando), more when it chains off a different one,
    and opens a MOMENTUM window for the next blow (momentumStrike / momentumShot). */
 export function flowLink(kind){
-  const F = MOVE.flow, last = player.flowLast || {};
-  const fresh = G.gt - (last[kind] ?? -99) >= F.sameCd;
-  last[kind] = G.gt; player.flowLast = last;
+  const F = MOVE.flow;
   player.momentum = { kind, until: G.gt + Math.max(F.strikeWindow, kind === 'slide' ? MOVE.slideTime + 0.2 : 0) };
-  if (!fresh) return;
-  player.flowN = G.gt - (player.flowT ?? -99) < F.window && player.flowKind !== kind ? (player.flowN || 0) + 1 : 1;
-  player.flowT = G.gt; player.flowKind = kind;
+  if (!flowStep(kind)) return;
   const pay = F.refund * (player.flowN > 1 ? F.chainMul : 1);
   if (isGunner()) player.jet = Math.min(player.jetMax, player.jet + pay * F.fuelMul);
   else player.force = Math.min(CFG.player.maxForce, player.force + pay);
-  if (player.flowN > 1) floater(playerPos(), 'FLOW ×' + player.flowN, '#9fe0c8');
   // on a chase (a story pursuit), each move also SURGES the run: faster for a moment, more when it chains
   if (G.gt < (G.chaseSurgeT ?? -1)){
     player.surgeT = G.gt + F.surgeTime;

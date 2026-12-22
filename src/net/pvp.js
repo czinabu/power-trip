@@ -39,6 +39,7 @@ import { hurtPlayer } from '../player/damage.js';
 import { columnInAim } from '../player/aim.js';
 import { worldKey } from '../player/players.js';
 import { blastCovered } from '../world/collision.js';
+import { dashSafe } from '../player/helpers.js';
 
 const r2 = (n) => Math.round(n * 100) / 100;
 const fromOf = (m) => m.from || 0;   // (the host's own messages carry no seat: it is seat 0)
@@ -242,7 +243,7 @@ let lastBurnSaid = -9;
 
 on('dfp', (m) => {
   if (!forMe(m) || !isFoe(fromOf(m)) || G.duel.phase !== 'fight') return;
-  if (player.dashT > 0) return void floater(playerPos(), 'SLIPPED IT', '#9fe6ff');   // a dash slips the Force too
+  if (dashSafe()) return void floater(playerPos(), 'SLIPPED IT', '#9fe6ff');   // a dash slips the Force too
   const F = DUEL_MODE.force[m.k === 'pull' ? 'pull' : 'push'], dx = +m.dx || 0, dz = +m.dz || 0;
   if (player.atkT > 0) cancelSwing();
   player.blockHeld = false;

@@ -12,6 +12,7 @@ import { carriedLight } from '../fx/lights.js';
 import { bladeCoreGeo, bladeGlowGeo, BLADE_CORE } from '../fx/blade-glow.js';
 import { loft, limb, plate, block, shard, chamfer, ngon, HEAD, gripHand } from '../player/model/shapes.js';
 import { bakeDesign, instantiate } from '../enemies/kit.js';
+import { attachCapes, freeCapes } from '../enemies/realcape.js';
 import { legs, hips, torso, pauldrons, sideArm, upper, cape, NECK, SOFT, SOFT_COLLAR, SOFT_LIMB, dome, cap } from '../enemies/mesh.js';
 
 const PI = Math.PI;
@@ -46,7 +47,7 @@ function sith(k, L){
   for (const s of [-1, 1]) seam(b, L.seam, b.root, [0.2*s, 1.58, 0.19], [0.008, 0.24, 0.008], [0, 0, 0.3*s]);
   seam(b, L.seam, b.root, [0, 1.12, 0.17], [0.28, 0.008, 0.008]);
   // cape from both shoulders to the ankles, streaming behind him as he comes (enemies/upper.js)
-  cape(b, [[-0.44,0],[0.44,0],[0.56,-1.62],[0.2,-1.72],[-0.2,-1.72],[-0.56,-1.62]], [0, 1.86, -0.27], 0.08, 0.016);
+  cape(b, [[-0.44,0],[0.44,0],[0.56,-1.62],[0.2,-1.72],[-0.2,-1.72],[-0.56,-1.62]], [0, 1.86, -0.27], 0.08, 0.016, 'cloth', { skirted: 0.27 });
   sideArm(b, w, -1, [-0.18, 0, 0.1]);
   // helm: a skull-like dome, a flared neck guard, a fanged breather, burning eye slits — under a raised hood
   const h = b.bone('head', b.root, [0, 1.95, 0], [0,0,0], NECK);
@@ -138,6 +139,7 @@ export function buildBoss(kind){
   const L = LOOKS[kind === 'mando' ? 'mando' : 'sith'];
   const baked = bakeDesign('boss:' + kind, k => {
     // the weapon shoulder rides the chest too: a group there that undoes the body's scale, so the arm keeps its place
+    k.realCape = true;   // (enemies/realcape.js)
     const up = (kind === 'mando' ? mando : sith)(k, L);
     const arm = up.group(up.root); arm.scale.setScalar(1 / BODY);
     weaponArm(k.within(arm), L, kind);
@@ -151,6 +153,7 @@ export function buildBoss(kind){
   g.userData = vis.userData;
   g.userData.armSwing = [0.55, 0];   // the free left arm swings with his stride (enemies/upper.js)
   g.userData.vis = vis; g.userData.legScale = BODY;
+  attachCapes(vis.userData, vis, baked.sheets); freeCapes(g);
   g.scale.setScalar(1.35);
   return g;
 }

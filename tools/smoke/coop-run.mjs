@@ -116,6 +116,23 @@ try {
     if (await guest.evaluate(() => GAME.bolts.some(b => !b.friendly && b.bid))) throw new Error('the bolt flew on through the held foe on the guest');
   }
   await guest.evaluate((n) => { const e = GAME.enemies.find(o => o.nid === n); e.state = 'knockdown'; e.st = 1; }, t3);
+  // a guest's Force shoves are judged on the host's foe as its own would be: a duellist falls to the first, only skids
+  // for the second and braces for the third, which the guest sees (enemies/brace.js)
+  {
+    const fn = await host.evaluate(() => { const p = GAME.player.group.position; GAME.spawnEnemy('duelist', new GAME.camera.position.constructor(p.x - 4, 0, p.z)); const e = GAME.enemies[GAME.enemies.length - 1]; e.hp = e.maxHp = 9999; e.state = 'chase'; e.st = 0; return e.nid; });
+    await guest.waitForFunction((n) => GAME.enemies.some(o => o.nid === n), fn, poll);
+    const saw = [];
+    for (let i = 1; i <= 3; i++){
+      await host.evaluate((n) => { const e = GAME.enemies.find(o => o.nid === n); e.state = 'chase'; e.st = 0; e.digAt = e.digN ? GAME.G.gt : -99; e.group.position.y = 0; e.vel.set(0, 0, 0); }, fn);
+      await guest.evaluate((n) => { const e = GAME.enemies.find(o => o.nid === n); GAME.damageEnemy(e, 1, new GAME.camera.position.constructor(-1, 0, 0), 24, false, false, { slide: true, power: 'push' }); }, fn);
+      await host.waitForFunction(([n, i]) => GAME.enemies.find(o => o.nid === n).digN === i, [fn, i], poll);
+      saw.push(await host.evaluate((n) => GAME.enemies.find(o => o.nid === n).state === 'knockdown', fn));
+      if (i === 3) await guest.waitForFunction((n) => GAME.enemies.find(o => o.nid === n).digT > 0, fn, poll);
+    }
+    if (saw.join() !== 'true,false,false') throw new Error('a guest\'s three shoves floored the host\'s duellist: ' + saw);
+    await host.evaluate((n) => { const e = GAME.enemies.find(o => o.nid === n); GAME.damageEnemy(e, 1e5, new GAME.camera.position.constructor(-1, 0, 0), 4); }, fn);
+    console.log('ok: a guest\'s shoves: the host\'s duellist falls once, then digs in');
+  }
   // the marksman's laser sight and the lancer's line are drawn on the guest
   await host.evaluate((n) => { const e = GAME.enemies.find(o => o.nid === n), p = e.group.position; GAME.coopHooks.aim(e, p, { x: p.x + 5, y: p.y, z: p.z }, 0.5); GAME.coopHooks.lunge(e, p, 0, 6, true, 0.5); }, t3);
   await guest.waitForFunction((n) => { const e = GAME.enemies.find(o => o.nid === n); return e && e.aimLine && e.aimLine.visible && e.lungeLine && e.lungeLine.visible; }, t3, poll);

@@ -342,6 +342,9 @@ function inkSurface(m, metal, rough, rimK = 1, kind = 0, hero = false, merged = 
           float ol = dot(outgoingLight, vec3(0.2126, 0.7152, 0.0722));   // the bloom's own luminance weights (green counts most)
           ${hero ? `/* (a hero, who carries the blade: rolled off sooner and over a longer range, so a pale face or a cream tunic beside
              it keeps its drawn shadows, and drawn back toward its own colour as it goes, not bleached to the blade's white) */
+          /* and a coloured light (his own blade close by) tints him, never dyes him: brown skin went ghostly blue, or magenta */
+          float own = max(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)), 0.02);
+          outgoingLight = mix(outgoingLight, diffuseColor.rgb * (ol / own), 0.65 * smoothstep(0.0, 0.12, ol));
           if (ol > 0.4){
             float over = 1.0 - exp(-(ol - 0.4) / 0.4), dl = max(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)), 0.02);
             outgoingLight = mix(outgoingLight / ol, diffuseColor.rgb / dl, 0.55 * over * over) * (0.4 + 0.24 * over);

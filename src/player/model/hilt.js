@@ -21,6 +21,8 @@ const GRIP_LO = -0.17, GRIP_HI = 0.08, EMIT = 0.17;
 const EMIT_SCALE = [1.3, 1, 1.3], POMMEL_SCALE = [1.3, 1.5, 1.3];
 // the builders below draw the grip to GRIP_LO; in the hand it is stretched on down to GRIP_END, so more hilt shows below
 // the fist (where the gameplay camera sees it) without moving the blade, the hands or the staff (weapons.js STAFF)
+// and drawn slimmer than the builders say, so the fingers close round it (jedi.js CLOSED.hilt is solved for this girth)
+const GIRTH = 0.84;
 const GRIP_END = -0.25, STRETCH = (GRIP_HI - GRIP_END) / (GRIP_HI - GRIP_LO);
 // each body's metal: the emitter and the pommel are made in it too, so a part always matches the hilt it is fitted to
 // band: the bright ring at each end of the grip, in the hilt's own colour, so the finish reads from across a room
@@ -201,15 +203,15 @@ export function buildHilt(S, root, parts = {}){
     if (scale){ const s = new THREE.Group(); s.scale.set(...scale); s.position.y = anchor * (1 - scale[1]) + shift; g.add(s); K.to = s; }
     return g;
   };
-  const out = { body: piece([1, STRETCH, 1], GRIP_HI) };
+  const out = { body: piece([GIRTH, STRETCH, GIRTH], GRIP_HI) };
   const grip = K.to;
   // each part as Blender modelled it (model/gear.js), or its procedural shape
   const part = (kind, id, LIST, first) => { const k = LIST[id] ? id : first; if (!addGear(S, `hilt-${kind}-${k}`, K.to, K)) LIST[k](K); };
   part('body', body, BODIES, 'apprentice');
   // the bright bands: one where the grip meets the emitter, one at its foot just above the pommel (unstretched, so they stay thin)
   K.to = out.body;
-  K.add(ring(GRIP_HI - 0.012, GRIP_HI, 0.084), K.band, [0, 0, 0], [0, 0, 0], false);
-  K.add(ring(GRIP_END, GRIP_END + 0.014, 0.084), K.band, [0, 0, 0], [0, 0, 0], false);
+  K.add(ring(GRIP_HI - 0.012, GRIP_HI, 0.074), K.band, [0, 0, 0], [0, 0, 0], false);
+  K.add(ring(GRIP_END, GRIP_END + 0.014, 0.074), K.band, [0, 0, 0], [0, 0, 0], false);
   out.emitter = piece(EMIT_SCALE, GRIP_HI);
   part('emitter', parts.emitter, EMITTERS, 'plain');
   out.pommel = piece(POMMEL_SCALE, GRIP_LO, GRIP_END - GRIP_LO);

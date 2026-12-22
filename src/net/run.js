@@ -1,7 +1,9 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // The shared Survival run, as the two browsers see it (net/foes.js fills it in): what the host's run looks like right now,
-// and the hits this browser has landed on the host's foes, waiting to go over the connection. No imports, so the game's
-// own modules can read it without a cycle.
+// and the hits this browser has landed on the host's foes, waiting to go over the connection. It imports only plain data, so
+// the game's own modules can read it without a cycle.
+
+import { POWER_IDS } from '../data/force-foes.js';
 
 /* the host's run, last heard of: on while the host is fighting a Survival run, with its arena and wave */
 export const coopRun = { on: false, k: 'e', mid: '', lv: 0, ch: -1, a2: null, sh: null, ng: 0, wf: 0, ar: 0, as: 1, w: 0, wt: 0, ph: '', mut: null,
@@ -13,12 +15,12 @@ export const coopRun = { on: false, k: 'e', mid: '', lv: 0, ch: -1, a2: null, sh
 /* hits the guest has landed on puppet foes. A continuous source (the flamethrower, a held Force power) calls damageEnemy
    every frame, so ticks on one foe are summed into one entry; foes.js sends the lot about 20 times a second */
 export const hitQueue = [];
-export function queueHit(e, dmg, knockDir, knockPow, finisher, tick, shove, blade, shield, slide, roles, cut){   // (shove: a blade's cap on the throw, enemies/damage.js; blade: a saber cut, which may sever a limb on the host; shield: a bolt caught on a held body, enemies/bolts.js)
+export function queueHit(e, dmg, knockDir, knockPow, finisher, tick, shove, blade, shield, slide, roles, cut, power){   // (shove: a blade's cap on the throw, enemies/damage.js; blade: a saber cut, which may sever a limb on the host; shield: a bolt caught on a held body, enemies/bolts.js)
   if (tick){
     const same = hitQueue.find(h => h[0] === e.nid && h[6]);
     if (same){ same[1] += dmg; return; }
   }
-  hitQueue.push([e.nid, dmg, knockDir ? +knockDir.x.toFixed(2) : 0, knockDir ? +knockDir.z.toFixed(2) : 0, knockPow || 0, finisher ? 1 : 0, tick ? 1 : 0, shove || 0, blade ? 1 : 0, shield ? 1 : 0, slide === true ? -1 : slide ? Math.max(0.05, Math.round(slide * 100) / 100) : 0, roles || 0, cut]);   // (slide: a Force shove, which skids what it can't floor: -1, or the most ground it may cover; roles: a raid boss's role tags, boss/roles.js; cut: the parts a killing saber cut takes, picked off this player's blade, enemies/scars.js pickCuts, or undefined for a blow that isn't a cut)
+  hitQueue.push([e.nid, dmg, knockDir ? +knockDir.x.toFixed(2) : 0, knockDir ? +knockDir.z.toFixed(2) : 0, knockPow || 0, finisher ? 1 : 0, tick ? 1 : 0, shove || 0, blade ? 1 : 0, shield ? 1 : 0, slide === true ? -1 : slide ? Math.max(0.05, Math.round(slide * 100) / 100) : 0, roles || 0, cut, Math.max(0, POWER_IDS.indexOf(power || ''))]);   // (slide: a Force shove, which skids what it can't floor: -1, or the most ground it may cover; roles: a raid boss's role tags, boss/roles.js; cut: the parts a killing saber cut takes, picked off this player's blade, enemies/scars.js pickCuts, or undefined for a blow that isn't a cut)
 }
 
 /* who struck the blow being applied right now, when it isn't this browser's hero: the host sets it to a guest's hero

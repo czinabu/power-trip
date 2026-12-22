@@ -141,6 +141,14 @@ export const bloomPass = new UnrealBloomPass(new THREE.Vector2(innerWidth, inner
    blurs a quarter of the pixels (the glow is a blur, it looks the same), and a 1x screen keeps the look it was tuned on */
 { const _bloomSize = bloomPass.setSize.bind(bloomPass);
   bloomPass.setSize = (w, h) => { const k = 1 / Math.max(1, renderer.getPixelRatio()); _bloomSize(Math.max(2, Math.round(w * k)), Math.max(2, Math.round(h * k))); }; }
+/* ONE BAD PIXEL STAYS ONE PIXEL: a surface shader that divides by nothing on some sliver of a triangle leaves a pixel that
+   is no number (or an infinite one), and the bloom's wide blur spreads it into a black box that flashes on and off. The
+   bloom reads the frame through this: such a pixel gives it no light */
+{ const m = bloomPass.materialHighPassFilter, was = 'vec4 texel = texture2D( tDiffuse, vUv );';
+  if (m.fragmentShader.includes(was)) m.fragmentShader = m.fragmentShader.replace(was, was + `
+      bool sound = texel.r >= 0.0 && texel.g >= 0.0 && texel.b >= 0.0 && texel.r + texel.g + texel.b < 60000.0;
+      if (!sound) texel = vec4(0.0, 0.0, 0.0, 1.0);`);
+  else console.warn('bloom: the high-pass shader changed, bad pixels are not screened out'); }
 composer.addPass(bloomPass);
 /* SCENE GLOW — the bloom and the blade lights are tuned for a dark arena. In a bright one (pale stone, ice, snow) the
    sunlit floor already sits near the bloom threshold, so the bloom hazes the whole view, and a blade's light lifts a

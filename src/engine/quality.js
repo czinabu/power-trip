@@ -27,6 +27,17 @@ let qualityIdx = QUALITY_LEVELS.indexOf(readKey(manualQuality ? 'jpt_quality' : 
 const touchFirst = () => { try { return matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches; } catch(e){ return false; } };
 const defaultIdx = () => touchFirst() ? 1 : 2;
 if (qualityIdx < 0) qualityIdx = defaultIdx();   // default HIGH (MEDIUM on a touch device)
+/* A TIER THE GOVERNOR LOWERED ISN'T FOR GOOD: one bad stretch (a busy computer, a heavy build since made quicker) would
+   otherwise leave the game on LOW on every visit after. A visit a day or more after the last step down starts one tier
+   higher; if it has to come down again, the next try waits twice as long (up to 16 days), so a machine that needs the
+   lower tier is hardly ever bothered. jpt_quality_try: when to try next, and how many days that wait was */
+const DAY_MS = 86400000;
+let tryDays = 0;
+const readTry = () => { const [at, days] = (readKey('jpt_quality_try') || '').split('/').map(Number); return { at: at || 0, days: days || 0 }; };
+if (!manualQuality && qualityIdx < defaultIdx() && Date.now() >= readTry().at){
+  qualityIdx++;
+  try { localStorage.setItem('jpt_quality_auto', QUALITY_LEVELS[qualityIdx]); } catch(e){}
+}
 /* RESOLUTION SCALE — a share of the tier's pixel ratio (1 = the tier's full resolution). AUTO (the RESOLUTION setting)
    lets the frame-rate governor below move it in steps to hold the screen's refresh rate; FULL keeps it at 1. The last
    scale is remembered (jpt_rscale) so the next visit starts where this one settled, not at a stutter */
@@ -34,9 +45,27 @@ const RES_STEPS = [1, 0.9, 0.8, 0.7, 0.6];
 let autoRes = readKey('jpt_autores') !== '0';
 let resStep = Math.max(0, RES_STEPS.indexOf(+readKey('jpt_rscale')));
 let resScale = RES_STEPS[resStep];
+/* HOW FAR AUTO MAY GO, in pixels drawn per CSS pixel. Under one the picture is stretched over the screen and looks soft,
+   so that is only worth it to reach a smooth 60, never to chase a 120 or 144 Hz screen; and under SOFTEST it looks plainly
+   blurred, so it never goes there (a tier down is the next help). goalAt: the frame rate worth being on step i for, 0 for
+   a step that isn't allowed */
+const SHARP = 1, SOFTEST = 0.8, SMOOTH_FPS = 60;
+const tierRatio = () => Math.min(devicePixelRatio, QUALITY[QUALITY_LEVELS[qualityIdx]].pixelRatio);
+function goalAt(i){
+  if (i <= 0) return targetFps();
+  if (i >= RES_STEPS.length) return 0;
+  const pr = tierRatio() * RES_STEPS[i] + 1e-6;
+  return pr >= SHARP ? targetFps() : pr >= SOFTEST ? Math.min(targetFps(), SMOOTH_FPS) : 0;
+}
+/* the menus' hero stand is one figure on a painted backdrop, cheap to draw, and the governor doesn't time it: it's drawn at
+   the tier's full resolution whatever the last fight settled on, and antialiased even on a LOW the governor chose (a LOW
+   picked by hand stays plain LOW everywhere) */
+let onStand = true;
 function applyQuality(){
   const q = QUALITY[QUALITY_LEVELS[qualityIdx]];
-  const pr = Math.max(0.5, Math.min(devicePixelRatio, q.pixelRatio) * (autoRes ? resScale : 1));
+  while (resStep > 0 && !goalAt(resStep)) resStep--;   // (a lower step saved before, or allowed on the tier above)
+  resScale = RES_STEPS[resStep];
+  const pr = Math.max(0.5, tierRatio() * (autoRes && !onStand ? resScale : 1));
   renderer.setPixelRatio(pr);
   // the composer keeps a pixel ratio of its own (read once, when it was made): without this every tier, and the
   // resolution scale, still drew the scene, the AO and the bloom at the full screen resolution, only the canvas shrank
@@ -47,13 +76,18 @@ function applyQuality(){
   }
   bloomPass.enabled = q.bloom;
   aoPass.enabled = q.ao;
-  setMSAA(q.msaa);
+  setMSAA(onStand && !manualQuality ? Math.max(4, q.msaa) : q.msaa);
   const grain = document.getElementById('grain');
   if (grain) grain.style.display = q.grain ? '' : 'none';
   renderer.setSize(innerWidth, innerHeight);   // pixel-ratio change needs a resize to take hold
   composer.setSize(innerWidth, innerHeight);
   const gv = document.getElementById('gfxval');   // keep the pause-menu selector label in sync
   if (gv) gv.textContent = QUALITY_LEVELS[qualityIdx].toUpperCase();
+}
+/* the main loop says each frame, before it draws, whether the menu stand is what's on screen */
+export function setOnStand(on){
+  if (on === onStand) return;
+  onStand = on; applyQuality();
 }
 /* the tier in use right now ('low' | 'medium' | 'high'): for builders that scale how much they scatter (world/grass.js) */
 export const qualityLevel = () => QUALITY_LEVELS[qualityIdx];
@@ -67,7 +101,7 @@ export function cycleQuality(){
 /* Settings · RESET TO DEFAULTS: forget the picked tier and the governor's, start again on the default tier (the governor may still step down) */
 export function resetQuality(){
   manualQuality = false; qualityIdx = defaultIdx(); resStep = 0; resScale = 1;
-  try { for (const k of ['jpt_quality', 'jpt_quality_auto', 'jpt_rscale']) localStorage.removeItem(k); } catch(e){}
+  try { for (const k of ['jpt_quality', 'jpt_quality_auto', 'jpt_quality_try', 'jpt_rscale']) localStorage.removeItem(k); } catch(e){}
   applyQuality();
   setFrameCap(0); setAutoRes(true); setFpsCounter(false);
 }
@@ -176,7 +210,7 @@ function countFrame(now){
   if (now - fpsT < 500) return;
   const fps = Math.round(fpsN * 1000 / (now - fpsT));
   fpsT = now; fpsN = 0;
-  fpsEl.textContent = fps + ' FPS' + (displayHz ? '  ·  ' + displayHz + ' HZ' : '') + (resScale < 1 ? '  ·  RES ' + Math.round(resScale * 100) + '%' : '');
+  fpsEl.textContent = fps + ' FPS' + (displayHz ? '  ·  ' + displayHz + ' HZ' : '') + (resScale < 1 && !onStand ? '  ·  RES ' + Math.round(resScale * 100) + '%' : '');
 }
 
 /* the main loop's first call each frame: senses the refresh rate, holds a frame back when it would beat the FRAME RATE
@@ -199,14 +233,16 @@ export function frameStart(){
 /* GOVERNOR — holds the screen's refresh rate (or the cap) by moving the resolution scale in steps, and as a last resort
    steps the GRAPHICS tier down. Counts only real play frames, in one-second windows: the first seconds after a load or a
    mode switch are shader compiles, a hidden tab or a pause isn't the GPU's fault.
-   - two windows short of the target (under 92%): one step down in resolution (unless the game's own script already takes
+   The target is per step (goalAt): the screen's rate while the picture stays sharp, 60 at most for a step that softens it.
+   - two windows short of the next step's target (under 92%): one step down in resolution (unless the game's own script already takes
      the whole frame). If the next window isn't quicker, one more step (with vsync a frame a little too slow waits a whole
      refresh, so one step may not show); still no quicker and the frame isn't waiting on pixels (the CPU is the limit:
      many foes, many draws), so the steps are taken back and it isn't tried again for a while (30 s, doubling)
-   - four windows on target: one step back up. If that drops it short again, it's taken back and tried later (8 s, doubling)
+   - four windows on this step's target: one step back up. If that drops it short again, it's taken back and tried later (8 s, doubling)
    - five windows under 40 fps with the resolution already as low as it goes (or not the limit, or the frame's own work
      takes the whole frame so pixels can't help): one GRAPHICS tier down,
-     never back up and never once a tier was picked by hand; remembered (jpt_quality_auto) for the next visit */
+     never back up in the same visit (a later one tries, see jpt_quality_try) and never once a tier was picked by hand;
+     remembered (jpt_quality_auto) for the next visit */
 const WINDOW_MS = 1000, GRACE_MS = 4000, SLOW_FPS = 40, SETTLE_MS = 600;
 let winStart = 0, winFrames = 0, lastFrame = 0, graceUntil = performance.now() + GRACE_MS;
 let lowWins = 0, okWins = 0, slowWins = 0, probe = 0, probeFps = 0, winJs = 0;
@@ -235,30 +271,29 @@ export function qualityGovernor(playing){
   if (!winStart){ winStart = now; winFrames = 0; return; }
   winFrames++; winJs += now - frameT0;
   if (now - winStart < WINDOW_MS) return;
-  const fps = winFrames * 1000 / (now - winStart), target = targetFps(), jsMs = winJs / winFrames;
+  const fps = winFrames * 1000 / (now - winStart), jsMs = winJs / winFrames;
   winStart = 0; winFrames = 0; winJs = 0;
-  const lastStep = RES_STEPS.length - 1;
+  const goal = goalAt(resStep + 1), short = fps < goal * 0.92;   // short: a step down is allowed, and there's a rate to win by it
   // the window right after a step: did it help?
   if (probe < 0){
     if (fps >= probeFps * 1.06){ probe = 0; return; }   // it helped: keep it
     // with vsync a frame that's a little too slow waits a whole refresh, so one step may not show yet: try one more
-    if (probe === -1 && resStep < lastStep){ probe = -2; setResStep(resStep + 1, now); return; }
+    if (probe === -1 && short){ probe = -2; setResStep(resStep + 1, now); return; }
     setResStep(resStep - (probe === -2 ? 2 : 1), now); downLockUntil = now + downLockMs; downLockMs = Math.min(downLockMs * 2, 300000);
     probe = 0;
     return;
   }
   if (probe > 0){
     probe = 0;
-    if (fps < target * 0.92){ setResStep(resStep + 1, now); upLockUntil = now + upLockMs; upLockMs = Math.min(upLockMs * 2, 120000); }
+    if (short){ setResStep(resStep + 1, now); upLockUntil = now + upLockMs; upLockMs = Math.min(upLockMs * 2, 120000); }
     return;
   }
   if (autoRes){
-    const r = fps / target;
-    if (r < 0.92){
+    if (short){
       okWins = 0; lowWins++;
       // (not when the game's own script already takes the whole frame: fewer pixels won't make that any quicker)
-      if (lowWins >= 2 && resStep < lastStep && now >= downLockUntil && jsMs < 900 / target){ lowWins = 0; probe = -1; probeFps = fps; setResStep(resStep + 1, now); return; }
-    } else if (r >= 0.97){
+      if (lowWins >= 2 && now >= downLockUntil && jsMs < 900 / goal){ lowWins = 0; probe = -1; probeFps = fps; setResStep(resStep + 1, now); return; }
+    } else if (fps >= goalAt(resStep) * 0.97){
       lowWins = 0; okWins++;
       if (okWins >= 4 && resStep > 0 && now >= upLockUntil){ okWins = 0; probe = 1; setResStep(resStep - 1, now); return; }
     } else { lowWins = 0; okWins = 0; }
@@ -269,9 +304,10 @@ export function qualityGovernor(playing){
   // resolution can still give... unless the frame's own work already takes all of it (a co-op fight's crowd: every body's
   // draws and their shadows, engine/far-shadow.js). Fewer pixels can't help that, so the governor never tried them, and
   // until now that also kept it off the tier step below, which can (it draws fewer shadows), for good
-  if (autoRes && resStep < lastStep && now >= downLockUntil && jsMs < 900 / target) return;
+  if (autoRes && short && now >= downLockUntil && jsMs < 900 / goal) return;
   slowWins = 0; qualityIdx--; graceUntil = now + GRACE_MS;
-  try { localStorage.setItem('jpt_quality_auto', QUALITY_LEVELS[qualityIdx]); } catch(e){}
+  if (!tryDays) tryDays = Math.min(16, readTry().days * 2 || 1);   // (once a visit: two tiers down in one bad fight is one failed try)
+  try { localStorage.setItem('jpt_quality_auto', QUALITY_LEVELS[qualityIdx]); localStorage.setItem('jpt_quality_try', (Date.now() + tryDays * DAY_MS) + '/' + tryDays); } catch(e){}
   pendingApply = true;
   showQualityToast('GRAPHICS LOWERED TO ' + QUALITY_LEVELS[qualityIdx].toUpperCase() + ' FOR SMOOTHER PLAY  ·  P TO CHANGE');
 }

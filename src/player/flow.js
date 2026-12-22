@@ -25,7 +25,8 @@ export function flowStep(kind, showFrom = 2){
   return n;
 }
 // a Jedi's dodge, dash or second jump: it links the chain, with none of parkour's Force refund or stronger cut
-export function flowMove(kind){ if (!isGunner()) flowStep(kind, 3); }
+// (true when it closes a set of three: that hands the dash back, and in a fight earns a little Focus)
+export function flowMove(kind){ const n = isGunner() ? 0 : flowStep(kind, 3); return n > 0 && n % MOVE.flow.dashEvery === 0; }
 // the pace a chain keeps (× top speed on the ground, player/locomotion.js)
 export function flowPace(){
   const F = MOVE.flow, n = player.flowN || 0;

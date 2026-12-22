@@ -69,11 +69,12 @@ const checks = await page.evaluate(() => {
   clear();
 
   // FLOW
-  form('niman'); at(); step(20); let c0;
+  form('niman'); at(); step(20); let c0; p.focus = 0;
   key('d', true); tap('Shift'); step(26); const n1 = p.flowN; c0 = p.dashCharges;
   tap(' '); step(6); tap(' '); step(4); const n2 = p.flowN; tap('Shift'); step(4); const n3 = p.flowN; key('d', false);
   ok('a roll, a leap and a dash make a chain of three', n1 === 1 && n2 === 2 && n3 === 3, { n1, n2, n3 });
   ok('the third hands the dash back', c0 != null && p.dashCharges >= c0 - 0.05, { before: c0, after: p.dashCharges });
+  ok('and earns a little Focus', p.focus > 0 && p.focus <= 5, { focus: p.focus });
   const top = (n) => { at(); key('w', true); let v = 0; step(100, () => { p.flowN = n; p.flowT = G.gt; v = Math.hypot(p.moveVel.x, p.moveVel.z); }); key('w', false); return v; };
   const v1 = top(0), v3 = top(3); ok('and keeps more pace', v3 > v1 * 1.08 && v3 < v1 * 1.25, { plain: r2(v1), flow3: r2(v3) });
   at(); dodge('d', 30); dodge('d', 30); ok('the same move twice is no flow', p.flowN === 1, { n: p.flowN });

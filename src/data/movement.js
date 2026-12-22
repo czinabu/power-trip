@@ -76,7 +76,8 @@ export const MOVE = {
   // `strikeDmg` harder (a slide cut floors what it hits), and the Mando's shots hit `shotDmg` harder while it lasts.
   // Jedi: dodges, dashes and second jumps link the chain too (player/flow.js). From the second move on it keeps `pace` more
   // top speed a link (up to paceMax), and every `dashEvery`th different move hands back a Force dash charge.
-  flow: { pace: 0.07, paceMax: 0.2, dashEvery: 3, window: 2.0, refund: 6, chainMul: 1.5, fuelMul: 1.6, sameCd: 2.5,
+  // In a fight that third move also earns `focus` (of 100; a parry earns several times that).
+  flow: { focus: 3, pace: 0.07, paceMax: 0.2, dashEvery: 3, window: 2.0, refund: 6, chainMul: 1.5, fuelMul: 1.6, sameCd: 2.5,
           strikeWindow: 0.7, strikeDmg: 1.4, strikeKnock: 1.3, shotDmg: 1.25,
           // on a story chase each move also surges the run: top speed ×surge for surgeTime s, +surgeChain per chain link
           surge: 1.2, surgeChain: 0.06, surgeMax: 1.38, surgeTime: 1.6 },

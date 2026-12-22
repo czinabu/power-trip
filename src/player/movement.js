@@ -23,6 +23,7 @@ import { MOBILITY } from '../data/mobility.js';
 import { inCombat, formMob, groundRoll, rollRedash, spendCharge, airborneInCombat } from './mobility.js';
 import { forceCostMul, floorCost } from '../data/force-level.js';
 import { flowMove, dodgeFreshness } from './flow.js';
+import { addFocus } from './jedi/focus.js';
 
 /* MOMENTUM in a chain of moves: each move sends you where it says, instead of piling its push on top of whatever the
    last move left. The run's momentum (moveVel) and the impulses (vel) are steered together. */
@@ -76,7 +77,7 @@ export function forceDash(){
   if (!spendCharge()) return;
   if (player.atkT > 0) cancelSwing();   // DASH-CANCEL — bail a swing into an evasive dash in any direction
   player.force -= cost;   // the dash spends Force (in a fight)
-  flowMove('dash');
+  if (flowMove('dash') && fight) addFocus(MOVE.flow.focus);
   player.cds.dash = MOBILITY.dash.gap;
   // out of a fight it only gets you there, and one too many in a row covers only its start: past that a blow lands (helpers.js dashSafe)
   player.dashSoftFrom = fight ? G.gt + A.time * dodgeFreshness() : 0; player.dashSoftUntil = G.gt + A.time;
@@ -142,7 +143,7 @@ export function doJump(){
     player.grounded = false;
     const dur = 0.72;                                 // slower, more cinematic — the spin hangs with the arc
     const safe = fight ? Math.min(dur, MOBILITY.air.evadeIframes * (formMob().evadeIframes || 1)) : dur;
-    player.dashT = Math.max(player.dashT, safe); player.dashSoftUntil = 0; flowMove('evade');
+    player.dashT = Math.max(player.dashT, safe); player.dashSoftUntil = 0; if (flowMove('evade')) addFocus(MOVE.flow.focus);
     player.dashStartT = G.gt; player.dodgeKind = 'evade'; player.dashSpent = fight && MOBILITY.air.evadeCharge;
     let dir = 'back', side = 1, push = fwd().multiplyScalar(-20);                               // BACK flip, away
     if (keys['w']){ dir = 'fwd'; push = fwd().multiplyScalar(22); }                             // FRONT handspring, far forward
@@ -198,7 +199,7 @@ export function doJump(){
   if (player.airLeft > 0 && player.vy > 0 && player.force >= djCost){
     player.airLeft--;
     player.force = Math.max(0, player.force - djCost);   // the double jump spends Force
-    flowMove('leap');
+    if (flowMove('leap') && inCombat()) addFocus(MOVE.flow.focus);
     player.doubleJumped = true;        // arms the aerial Force Slam
     tutEvent('doubleJump');
     player.vy = CFG.player.jumpVel * 1.35;   // a big, epic Force-leap on the second jump

@@ -32,6 +32,7 @@ import { bossDown } from '../game/autosave.js';
 import { SQUAD } from '../data/allies.js';
 import { squadPin } from './coverfight.js';
 import { gainCP } from '../player/trooper/command.js';
+import { shotFall, fallCode } from './shotreact.js';
 import { queueHit, hooks, coopRun } from '../net/run.js';
 import { teamCheck } from '../game/teamstrike.js';
 import { foeBeaten, foeFell, MERC } from '../game/alignment.js';
@@ -101,7 +102,7 @@ function netBlow(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
     cut = P ? P.mask : 0;
     if (P) e.cutHint = { dir: P.dir, n: P.n, t: G.gt };   // which way the pieces go when the host's word arrives (net/foes.js)
   }
-  queueHit(e, dmg, knockDir, knockPow, isFinisher, tick, opts && opts.shove, opts && opts.blade, opts && opts.bodyShield, opts && opts.slide, takesRoles(e) && !tick ? roleTags(e, opts) : 0, cut, opts && opts.power);   // (a raid boss: what kind of blow it was, seen from here: boss/roles.js)
+  queueHit(e, dmg, knockDir, knockPow, isFinisher, tick, opts && opts.shove, opts && opts.blade, opts && opts.bodyShield, opts && opts.slide, takesRoles(e) && !tick ? roleTags(e, opts) : 0, cut, opts && opts.power, fallCode(opts && opts.fall));   // (a raid boss: what kind of blow it was, seen from here: boss/roles.js)
   if (kill){ flowKill(e, knockDir); e.netKillT = G.gt; }   // (a blow that will kill it feeds the guest's own flow meter: player/gunner-flow.js)
   if (tick){   // a flame or a held power: embers and pooled numbers, no freeze
     e.burn = (e.burn || 0) + dmg;
@@ -250,7 +251,8 @@ export function damageEnemy(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
     if (e.t.bomber && !e._blew) bomberExplode(e);   // a SABOTEUR killed before its fuse still goes off — don't kill it point-blank
     if (e.t.officer) officerDown(e);   // an OFFICER down: the squad around it falters (tactics.js)
     const d = knockDir ? knockDir.clone().setY(0) : fwd();
-    if (opts && opts.launch === false){   // folds up and drops: a step back with the blow, then onto its back
+    if (opts && opts.fall && shotFall(e, d, opts.fall)){   // shot down: how depends on the gun (enemies/shotreact.js)
+    } else if (opts && opts.launch === false){   // folds up and drops: a step back with the blow, then onto its back
       e.crumple = true;
       e.vel.copy(d.multiplyScalar(Math.min(knockPow || 0, 8) * 0.35));
       e.vel.y = 1.5;

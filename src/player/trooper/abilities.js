@@ -32,6 +32,8 @@ import { distToBody, bodyRadius } from '../../enemies/bodyshape.js';
 import { damageBoss } from '../../boss/boss.js';
 import { abil } from '../../data/mastery.js';
 import { trainAbility } from '../../game/upgrades.js';
+import { strikeFx, resetStrikeFx } from '../../fx/strikes.js';
+import { hooks } from '../../net/run.js';
 
 const aCost = (c) => c * (player.up.abilityCostMul || 1);
 // ready to cast: owned, off cooldown, enough energy (says why not, once in a while)
@@ -56,6 +58,8 @@ function groundAim(reach, minRange = 0){
   const k = clamp(dist, minRange, reach) / dist;
   return V3(pp.x + dx * k, 0, pp.z + dz * k);
 }
+// a strike's look and sound, here and on a co-op partner's screen (fx/strikes.js)
+function show(d){ for (const k in d) if (typeof d[k] === 'number') d[k] = Math.round(d[k] * 1000) / 1000; strikeFx(d); if (hooks.strike) hooks.strike(d); }
 // one blast: damage falling off to the rim, a knock away from the centre, the boss and barrels too
 function blast(pos, R, dmg, knock, o = {}){
   const mul = player.up.dmg * (player.up.ordnance || 1);
@@ -70,12 +74,6 @@ function blast(pos, R, dmg, knock, o = {}){
     if (o.lift && !e.dead && !e.t.heavy && e.vel) e.vel.y = Math.max(e.vel.y, o.lift);
   }
   if (shared.boss && shared.boss.hp > 0 && shared.boss.group.position.distanceTo(pos) < R + 1) damageBoss(dmg * mul * 0.6);
-}
-function boom(pos, R, big){
-  explosion(pos, R, big);
-  burst(V3(pos.x, 1, pos.z), 0xffae2a, big ? 18 : 12, 10, 6);
-  flashLight(0xffa040, big ? 12 : 7, R * 2.6, V3(pos.x, 1.2, pos.z), 0.28);
-  G.shake = Math.max(G.shake, big ? 0.8 : 0.5); S.boom(pos, big ? 1.4 : 1);
 }
 
 /* ---------- the keys (player/trooper/kit.js hands them over) ---------- */
@@ -158,13 +156,11 @@ export function ionGrenade(){
   trainAbility('ion');
   player.aiming = 0.6;
   const from = palmPoints(['L'])[0], to = groundAim(A.reach, A.minRange);
-  throwGrenade({ t: { blastR: A.radius, fuse: A.fuse, dmg: 0, foeDmg: 0, color: 0x7fd0ff, onBlast: (pos) => ionBurst(pos, A) } }, from, to, true);
+  throwGrenade({ t: { blastR: A.radius, fuse: A.fuse, dmg: 0, foeDmg: 0, color: 0x7fd0ff, noFire: true, onBlast: (pos) => ionBurst(pos, A) } }, from, to, true);
   S.jump(); floater(playerPos(), 'ION OUT', '#9fd4ff');
 }
 function ionBurst(pos, A){
-  spawnGroundShock(V3(pos.x, 0.1, pos.z), 0x7fd0ff, A.radius + 1, 0.5, 0.8);
-  sparks(V3(pos.x, 1, pos.z), 0x9fe8ff, 18, 10, { life: 0.4 });
-  sfx(1800, 0.3, 'sawtooth', 0.04, 300);
+  show({ k: 'ion', x: pos.x, y: pos.y, z: pos.z, r: A.radius });
   for (const e of enemies){
     if (e.dead || e.converted) continue;
     if (distToBody(e, pos) > A.radius || e.state === 'spawn') continue;
@@ -216,8 +212,7 @@ function updateCharges(dt){
     if (!c.now && c.life > 0 && !tripped(c)) continue;
     const A = c.A, p = c.mesh.position, cosLim = Math.cos(A.arc);
     scene.remove(c.mesh); charges.splice(i, 1);
-    boom(p, 2.5, true);
-    for (let s = 1; s <= 4; s++) burst(V3(p.x + c.f.x * s * 2, 1, p.z + c.f.z * s * 2), 0xffae2a, 6, 8, 5);
+    show({ k: 'br', x: p.x, z: p.z, fx: c.f.x, fz: c.f.z, r: A.range, a: A.arc });
     const mul = player.up.dmg * (player.up.ordnance || 1);
     for (const e of enemies){
       if (e.dead || e.converted || e.state === 'spawn') continue;
@@ -239,6 +234,7 @@ function updateCharges(dt){
 
 /* ---------- ARTILLERY BARRAGE (Z, Commander) ---------- */
 const strikes = [];   // { x, z, t, R, dmg, knock, mark }
+const shots = (n) => strikes.slice(-n).map(s => [+s.x.toFixed(2), +s.z.toFixed(2), +s.t.toFixed(3)]);   // the ones just called in, for the picture
 function markAt(x, z, R, color){
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.92, 1, 32), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.7, depthWrite: false, toneMapped: false }));
   ring.rotation.x = -Math.PI / 2; ring.position.set(x, 0.07, z); ring.scale.setScalar(R); ring.renderOrder = 4; scene.add(ring);
@@ -253,15 +249,15 @@ export function artillery(){
   dangerZone(c.x, c.z, A.spread + A.clear, A.delay + A.shells * A.gap);   // the foes run from it, and stay out (enemies/danger.js)
   for (let i = 0; i < A.shells; i++){
     const a = rand(0, Math.PI * 2), r = Math.sqrt(Math.random()) * A.spread;
-    strikes.push({ x: c.x + Math.cos(a) * r, z: c.z + Math.sin(a) * r, t: A.delay + i * A.gap, R: A.radius, dmg: A.dmg, knock: A.knock, whistle: true,
+    strikes.push({ x: c.x + Math.cos(a) * r, z: c.z + Math.sin(a) * r, t: A.delay + i * A.gap, R: A.radius, dmg: A.dmg, knock: A.knock,
                    mark: i === A.shells - 1 ? mark : null });
   }
+  show({ k: 'art', r: A.radius, s: shots(A.shells) });
   sfx(300, 0.2, 'square', 0.05, 200); sfx(600, 0.15, 'square', 0.04, 600);
   floater(playerPos(), 'ARTILLERY INBOUND', '#ffb46a');
 }
 
 /* ---------- GUNSHIP STRAFING RUN (X) ---------- */
-let gunship = null;
 export function strafingRun(){
   const A = abil('strafe');
   if (!ready('strafe', 'strafe', A)) return;
@@ -271,37 +267,21 @@ export function strafingRun(){
   for (let i = 0; i < A.blasts; i++){
     const s = 4 + (A.length - 4) * i / Math.max(1, A.blasts - 1);
     strikes.push({ x: pp.x + ux * s + rand(-1, 1), z: pp.z + uz * s + rand(-1, 1), t: A.delay + i * A.gap, R: A.radius, dmg: A.dmg, knock: A.knock,
-                   mark: null, bolt: true });
+                   mark: null });
   }
-  // the gunship: a dark wedge that sweeps over the line, high and fast
-  const g = new THREE.Group();
-  const hull = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.8, 5.5), new THREE.MeshBasicMaterial({ color: 0x3a4a3c }));
-  const wing = new THREE.Mesh(new THREE.BoxGeometry(8, 0.2, 1.6), new THREE.MeshBasicMaterial({ color: 0x334134 }));
-  wing.position.z = -0.6; g.add(hull, wing);
-  g.rotation.y = Math.atan2(ux, uz);
-  scene.add(g);
-  gunship = { g, x0: pp.x - ux * 14, z0: pp.z - uz * 14, ux, uz, t: 0, T: A.delay + A.blasts * A.gap + 1.2, len: A.length + 28 };
-  sfx(90, 1.4, 'sawtooth', 0.06, 140);
+  // (the ship flies ahead of where its guns are hitting, so he sees it over the line and not only its shadow)
+  show({ k: 'gun', x: pp.x - ux * 13, z: pp.z - uz * 13, ux, uz, T: A.delay + A.blasts * A.gap + 1.6, len: A.length + 68, r: A.radius, s: shots(A.blasts) });
   floater(pp, 'GUNSHIP ON THE LINE', '#ffb46a');
 }
 
 function updateStrikes(dt){
   for (let i = strikes.length - 1; i >= 0; i--){
     const s = strikes[i]; s.t -= dt;
-    if (s.whistle && s.t < 0.5 && !s.whistled){ s.whistled = true; sfx(1600, 0.45, 'sine', 0.025, 500); }
     if (s.t > 0) continue;
     strikes.splice(i, 1);
     const p = V3(s.x, 0, s.z);
-    boom(p, s.R, !!s.bolt);
-    if (s.bolt) burst(V3(p.x, 6, p.z), 0x7fff9a, 4, 20, 2);
     blast(p, s.R, s.dmg, s.knock);
     if (s.mark) scene.remove(s.mark);
-  }
-  if (gunship){
-    const gs = gunship; gs.t += dt;
-    const k = gs.t / gs.T;
-    gs.g.position.set(gs.x0 + gs.ux * gs.len * k, 12 - Math.sin(k * Math.PI) * 3, gs.z0 + gs.uz * gs.len * k);
-    if (gs.t >= gs.T){ scene.remove(gs.g); gunship = null; }
   }
 }
 
@@ -319,5 +299,5 @@ export function resetTrooperPowers(){
   for (const c of charges) scene.remove(c.mesh); charges.length = 0;
   for (const s of strikes) if (s.mark) scene.remove(s.mark); strikes.length = 0;
   for (const e of scanTags) if (e.scanTag){ scene.remove(e.scanTag); e.scanTag = null; } scanTags.length = 0;
-  if (gunship){ scene.remove(gunship.g); gunship = null; }
+  resetStrikeFx();
 }

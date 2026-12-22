@@ -46,6 +46,7 @@ import { puppetOf, runKind } from './foes.js';
 import { addFlow } from '../player/gunner-flow.js';
 import { teamFx } from '../game/teamstrike.js';
 import { bossDown } from '../game/autosave.js';
+import { strikeFx } from '../fx/strikes.js';
 
 const asHost = () => net.role === 'host' && connected() && !!runKind() && !G.coopGuest;
 const asGuest = () => net.role === 'guest' && connected() && G.coopGuest;
@@ -238,6 +239,10 @@ on('stp', (m) => {
   else if (m.k === 'pin'){ if (asGuest()) e.suppT = Math.max(e.suppT || 0, G.gt + m.s); }
   else if (asHost() && (m.k === 'ion' || m.k === 'scan')) primeFoe(e, m.k, m.s, true);
 });
+
+// a trooper's artillery, gunship, breach or ion: the picture and the sound on the partner's screen (fx/strikes.js)
+hooks.strike = (d) => { if (asHost() || asGuest()) send({ t: 'stk', d }); };
+on('stk', (m) => { if ((asHost() || asGuest()) && m.d && ['art', 'gun', 'br', 'ion'].includes(m.d.k)) strikeFx(m.d); });
 
 /* ---------------- the marksman's laser sight and the lancer's lunge line (sent at the pose rate per foe) ---------------- */
 const due = (e, key) => { const now = performance.now(); if (now - (e[key] || 0) < 50) return false; e[key] = now; return true; };

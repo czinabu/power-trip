@@ -80,6 +80,7 @@ import { SPREAD, GROW } from '../data/map-scale.js';
 import { buildLandmarks } from './landmarks.js';
 import { autoSolids } from './autosolid.js';
 import { setBreeze } from '../fx/wind.js';
+import { resetStrikeFx } from '../fx/strikes.js';
 
 /* ============================================================
    ARENA
@@ -125,6 +126,7 @@ export function buildArena(L){
   { const s = arenaScaleFor(L);
     shared.arenaScale = s;
     if (s !== 1) L = { ...L, arena: Math.round(L.arena * s / 2) * 2 }; }
+  resetStrikeFx();
   clearScorch();   // last arena's burn marks
   clearSevered();  // and any severed arms still lying about
   clearAir();

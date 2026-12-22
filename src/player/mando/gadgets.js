@@ -28,6 +28,7 @@ import { trainAbility } from '../../game/upgrades.js';
 import { gauntletPoint, palmPoints, castFrom } from '../../fx/palms.js';
 import { tagTarget, tagMul, isTagged, moveOf, armoured } from '../gun-moves.js';
 import { spendJetCharge } from './mobility.js';
+import { gunKick } from '../anim/gun-weight.js';
 
 // BACTA STIM (G) — the Mando's mirror of Force Mend: a quick injector channel that restores the same big chunk of
 // vitality (reuses the mendT channel + mendComplete). Steep Force + long cooldown; locked against HUNTER'S CREED.
@@ -106,7 +107,7 @@ export function launchAtRocket(origin, dir, W){
   if (hooks.pbolt) hooks.pbolt({ mesh: m, dir, speed: W.speed }, 0xff8a2a, 2.6);
   muzzleFlash(origin, dir, 0xffb04a, 1.1);
   for (let n = 0; n < 3; n++) puff(origin.clone().addScaledVector(dir, -0.4 - n*0.3), 0x8a8580, 0.45, 0.4, V3(rand(-1,1), rand(0.5,1.5), rand(-1,1)), { delay: n*0.03, op: 0.8 });
-  player.recoil = 0.5; player.recoilKick = 0.5; G.shake = Math.max(G.shake, 0.4);
+  player.recoil = 0.5; player.recoilKick = 0.5; gunKick(); G.shake = Math.max(G.shake, 0.4);
   S.rocket(); sfx(64, 0.3, 'sawtooth', 0.08, 44);
 }
 /* ===== JETPACK MISSILE (Z) — Boba Fett back-launcher: a slow heavy missile with a HUGE blast ===== */

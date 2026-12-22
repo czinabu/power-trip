@@ -45,6 +45,7 @@ import { stepCloth } from './model/cloth.js';
 import { blink, gripHands, express } from './model/life.js';
 import { jediAirLegs, jediAgilityArms, jediAgilityPost, mandoAgilityPost, gunnerAgilityLegs, landingStyle, slamPitch, headToReticle } from './anim/agility.js';
 import { guardUp } from './helpers.js';
+import { gunWeight, gunWeightOff } from './anim/gun-weight.js';
 
 const smooth01 = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
 
@@ -58,6 +59,7 @@ export function animatePlayer(dt, pp, st, f, r, moving){
   const POSE = footwork();
 
   const vis = player.vis, R = player.rig;
+  gunWeightOff();   // the last shot's kick, for the same reason as the turn lead (anim/gun-weight.js)
   turnLead(R, 0, 0);   // last frame's turn lead off first: it went on after the blend, and with it still on, the blend can't tell the torso is its own and would leave itself baked in
   inertiaReset();   // every joint back as the pose left it, before the pose damps from it (anim/inertia.js)
   handoffReset(); flourishReset();   // the hilt back to its grip before the pose aims it (anim/ease.js: the ignite / retract spin goes on after)
@@ -81,6 +83,7 @@ export function animatePlayer(dt, pp, st, f, r, moving){
   player._turnW = dr(player._turnW || 0, dt > 0 ? clamp(tw / dt, -12, 12) : 0, 10);
   const lk = isGunner() && (player.aiming > 0 || player.firing || player.zoom) ? 0.4 : 1;
   turnLead(R, clamp(player._turnW * TURN_LEAD.chest, -TURN_LEAD.max, TURN_LEAD.max) * lk, clamp(player._turnW * TURN_LEAD.head, -TURN_LEAD.headMax, TURN_LEAD.headMax));
+  gunWeight(dt, R);   // the trooper's guns kick his whole body (anim/gun-weight.js)
   secondaryMotion(dt, vis, R);
   stepCloth(player, dt, player.group.position.y + 0.02);   // the robe panels and cape hem (model/cloth.js), after the pose
   blink(player, dt); gripHands(player, dt, handGrip());   // the eyes blink, the fingers close on what they hold (model/life.js)
@@ -822,6 +825,7 @@ export function footwork(){
 function formFootwork(){
   if (isGunner() && player.weapon === 'fists') return FOOTWORK.brawler;
   if (isGunner() && player.weapon === 'darksaber') return FOOTWORK.darksaber;
+  if (isTrooper() && player.weapon === 'launcher') return FOOTWORK.launcher;   // braced under the tube
   if (isGunner()) return FOOTWORK.gunner;   // a blaster or a long gun in hand
   if (!isGunner() && player.holstered) return FOOTWORK.forceReady;   // saber on the belt: the wide, low Force-ready base
   const form = FORM_OF[G.stance] || 'niman', alt = !isGunner() && heldGrip() === 'reverse' && FOOTWORK_GRIP.reverse[form];

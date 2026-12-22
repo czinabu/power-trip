@@ -57,6 +57,8 @@ export const FOOTWORK = {
                walk: { base: 0.8, amp: 0.72, lift: 0.6, crouch: 0.8 } },   // the holstered Mando: knees bent, left foot leading (guard walk: a boxer's step: the lead foot first, the rear one following)
   gunner:    { crouch: -0.06, splay: 0.18, lead: 0.2,  lean: 0.03, width: 1.0,
                walk: { base: 0.85, amp: 0.7, lift: 0.6, crouch: 0.8 } },   // the Mando and the trooper with a gun in hand: feet about hip width, the off foot half a step ahead, knees soft
+  launcher:  { crouch: -0.15, splay: 0.34, lead: 0.5,  lean: 0.09, width: 1.3,
+               walk: { base: 0.8, amp: 0.6, lift: 0.5, crouch: 0.9 } },   // the trooper under his AT launcher: a long, low brace, the weight on the front foot
   atEase:    { crouch: -0.015, splay: 0.08, lead: 0.07, lean: 0,   width: 1 },      // every hero in a cutscene: stood up straight, feet under the hips (anim/ease.js)
 };
 

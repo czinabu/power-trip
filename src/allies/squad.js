@@ -50,6 +50,7 @@ import { buildHeroAlly, attachHeroAlly, dropHeroAlly, stepHeroAlly, stepHeroPupp
 import { heroAllyDef } from '../data/hero-allies.js';
 import { unaware } from '../enemies/patrol.js';
 import { squadPin } from '../enemies/coverfight.js';
+import { reactBefore, reactAfter, tickSquadReact } from './squad-react.js';
 
 export const allies = [];
 /* CO-OP (net/squad.js fills this in; null in solo): the host's browser runs the squad and the guest's draws it as puppets
@@ -1198,7 +1199,8 @@ export function updateSquad(dt){
   updateMarkTag(dt);
   if (!guest()){ updateIntercept(dt, pp); updateFocus(dt); }
   const revivers = [];
-  for (const a of allies){ if (a.net) updatePuppet(a, dt); else updateAlly(a, dt, a === medic ? medicTo : null, pp); }
+  tickSquadReact(dt);
+  allies.forEach((a, i) => { if (!a.hb && standing(a)) reactBefore(a, dt); if (a.net) updatePuppet(a, dt); else updateAlly(a, dt, a === medic ? medicTo : null, pp); if (!a.hb && standing(a)) reactAfter(a, i, allies.length); });   // (heads down under artillery, a cheer for the gunship: squad-react.js)
   for (const a of allies) if (standing(a)) revivers.push({ kind: a.ord.kind === 'revive' ? 'medic' : 'ally', pos: a.group.position, hitAt: a.hitAt });
   updateRevive(dt, revivers);
 }

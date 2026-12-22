@@ -29,6 +29,7 @@ import { shakeFoe, fearOf } from '../../enemies/coverfight.js';
 import { allies } from '../../allies/squad.js';
 import { hooks } from '../../net/run.js';
 import { spawnBlasterBolt } from '../mando/weapons.js';
+import { gunKick } from '../anim/gun-weight.js';
 
 const live = (e) => !!e && !e.dead && !e.converted && !!e.group;
 const headOf = (e, up = 2.5) => { const p = e.group.position; return V3(p.x, p.y + up * ((e.t && e.t.scale) || 1), p.z); };
@@ -176,7 +177,7 @@ function pointBlankShot(){
   const b = bolts[bolts.length - 1];
   if (b){ b.ghost = true; b.life = dist / (b.speed || 60); }
   const flat = V3(d.x, 0, d.z).normalize();
-  player.recoil = 0.75; player.recoilKick = 0.75;
+  player.recoil = 0.75; player.recoilKick = 0.75; gunKick(1, 1.4);
   S.blaster(); sfx(85, 0.2, 'sawtooth', 0.09, 38);
   G.shake = Math.max(G.shake, 0.4);
   if (!player.overheat) player.heat = Math.min(0.99, (player.heat || 0) + P.heat);

@@ -43,6 +43,7 @@ import { stowHeat, drawHeat, ventBegins, snapVent, takeHotShot } from './gunheat
 import { duelDefend, perfectStrike } from '../../enemies/duel.js';
 import { pointBlank, lastManCool } from '../trooper/setups.js';
 import { gunId, ventCharged, shotMove, gunBurstStart, gunDrawn, gunHeatMul, gunSwayMul, updateGunMoves, overchargeStart, overchargeTick, overchargeShot, coveringShake } from '../gun-moves.js';
+import { gunKick, ventAct } from '../anim/gun-weight.js';
 
 /* ============================================================
    MANDALORIAN — jetpack, dual blasters, flamethrower, wrist rockets
@@ -101,7 +102,7 @@ export function startReload(){
   if (W.melee || player.heat <= 0.02 || player.overheat) return;
   // each gun vents in its own time (W.vent): the pistol flicks its heat off, the repeater dumps a cloud of coolant
   const t = W.vent || 0.45;
-  ventBegins(t);
+  ventBegins(t); ventAct('vent', t);
   player.heat = 0; player.ventT = t; player.fireCd = Math.max(player.fireCd, t); player.burstLeft = 0; player.spin = 0;
   tutEvent('vent');
   sfx(300, 0.12, 'square', 0.05, 90); sfx(140, 0.1, 'triangle', 0.05, 60); floater(playerPos(), 'VENT', '#9cc8e8');
@@ -118,13 +119,13 @@ function activeVent(){
   player.ventTried = true;
   const V = TROOPER.vent, t = G.gt - (player.overheatAt || 0);
   if (t >= V.window[0] && t <= V.window[1]){
-    player.heat = 0; player.overheat = false; player.ventT = 0.12; player.fireCd = Math.min(player.fireCd, 0.12);
+    player.heat = 0; player.overheat = false; player.ventT = 0.12; player.fireCd = Math.min(player.fireCd, 0.12); ventAct('perfect');
     tutEvent('vent');
     if (!G.duel && V.charge[gunId()]) player.chargeT = G.gt + V.charge.time;   // ...and the gun comes back CHARGED (player/gun-moves.js; a duel's vent only cools)
     sfx(880, 0.06, 'square', 0.05, 1320); sfx(1320, 0.08, 'triangle', 0.04, 1760); sfx(160, 0.22, 'sawtooth', 0.05, 420); floater(playerPos(), 'PERFECT VENT', '#9fe6ff');
     addFlow('vent');   // BATTLE RHYTHM (player/gunner-flow.js)
   } else {
-    player.jamT = V.jam;
+    player.jamT = V.jam; ventAct('jam');
     sfx(110, 0.16, 'sawtooth', 0.06, 60); floater(playerPos(), 'JAMMED', '#ff9a66');
   }
 }
@@ -303,7 +304,7 @@ export function fireTrigger(){
   if (W.fire === 'launcher'){   // the trooper's AT launcher (the Commando's): one heavy rocket a pull
     if (player.fireCd > 0) return;
     player.aiming = 0.8;
-    const aim = mandoAimPoint(), o = muzzleOrigin(0.06);
+    const aim = mandoAimPoint(), o = gunMuzzle(muzzleOrigin(0.06)).clone();   // (off the tube on his shoulder)
     launchAtRocket(o, V3(aim.x-o.x, aim.y-o.y, aim.z-o.z).normalize(), W);
     player.fireCd = shotGap(W); addHeat(W);
     return;
@@ -450,7 +451,7 @@ function fireBlaster(W, hand){
     spawnBlasterBolt(o, V3(aim.x-o.x, aim.y-o.y, aim.z-o.z).normalize(), dmg, col, (W.size || 1.5) * sz, W, opts);
   }
   const kick = (W.kick || 0.3) * (steadyAim ? 0.55 : 1) * (1 + inacc * 1.3);   // recoil grows with speed & boost
-  player.recoil = kick; player.recoilKick = kick;
+  player.recoil = kick; player.recoilKick = kick; gunKick(W.dual && !player.backRun ? -player.firePistol : 1);   // (the trooper's body takes it: anim/gun-weight.js)
   // CLIMB: each shot walks the reticle (and so the next bolt) up; it settles back on its own (updateMandoCombat),
   // so a burst lands high unless you pull it down. Bracing halves it.
   if (W.climb) player.aimOff.y -= W.climb * (steadyAim ? 0.5 : 1) * (1 + inacc);

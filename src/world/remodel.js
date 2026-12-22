@@ -10,8 +10,12 @@ import { remodelCovert } from './arenas/covert-look.js';
 import { remodelBarge } from './arenas/barge-look.js';
 import { remodelHoldfast } from './arenas/holdfast-look.js';
 import { remodelCitadel } from './arenas/citadel-look.js';
+import { remodelMeltworks } from './arenas/meltworks-look.js';
+import { remodelIronRoad } from './arenas/ironroad-look.js';
+import { remodelGraveyard } from './arenas/graveyard-look.js';
 
-const LOOKS = { outpost: remodelSaltHollow, covert: remodelCovert, barge: remodelBarge, holdfast: remodelHoldfast, citadel: remodelCitadel };
+const LOOKS = { outpost: remodelSaltHollow, covert: remodelCovert, barge: remodelBarge, holdfast: remodelHoldfast, citadel: remodelCitadel,
+  meltworks: remodelMeltworks, ironroad: remodelIronRoad, graveyard: remodelGraveyard };
 export const LOOK_OLD = typeof location !== 'undefined' && new URLSearchParams(location.search).get('look') === 'old';
 
 export function remodel(L, T){

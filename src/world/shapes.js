@@ -156,3 +156,18 @@ export function lattice(len, h, w, t = 0.1){
   }
   return mergeGeometries(l);
 }
+/* a torn HULL PLATE hl half-long (along x), h tall and t half-thick, standing on y = 0: { shell, frame }. The skin of a
+   starship on its +z side, ragged along the top, and the ribs that held it, bare on the other */
+export function hullPlate(hl, h, t, seed = 1){
+  const R = rng(seed), s = new THREE.Shape(), n = Math.max(4, Math.round(hl * 1.6)), low = h < 2;
+  s.moveTo(-hl, 0);
+  for (let i = 0; i <= n; i++){ const x = -hl + i / n * hl * 2, y = h * (low ? 0.9 : 0.86) + R() * (low ? 0.24 : h * 0.2); s.lineTo(x, y); if (i < n && R() < 0.6) s.lineTo(x + hl * 2 / n * 0.75, y - R() * (low ? 0.14 : h * 0.1)); }   // (torn, not cut)
+  s.lineTo(hl, 0); s.closePath();
+  const shell = [new THREE.ExtrudeGeometry(s, { depth: t * 0.7, bevelEnabled: false }).translate(0, 0, t * 0.3)], frame = [], bar = (w, hh, d, x, y, z, rz = 0) => frame.push(new THREE.BoxGeometry(w, hh, d).rotateZ(rz).translate(x, y, z));
+  const ribs = Math.max(2, Math.round(hl / 1.1));
+  for (let i = 0; i <= ribs; i++){ const x = -hl + 0.15 + i / ribs * (hl * 2 - 0.3), q = h * (0.82 + R() * 0.24); bar(0.2, q, t * 1.0, x, q / 2, -t * 0.2); }
+  for (let y = low ? 0.55 : 1.2; y < h * 0.85; y += low ? 0.6 : 1.5) bar(hl * 2, 0.12, t * 0.35, 0, y, t * 0.12);
+  for (let i = 0; i < ribs; i++) if (R() < 0.45){ const w = hl * 2 / ribs, q = Math.min(h * 0.6, w * 1.4); bar(Math.hypot(w, q), 0.1, 0.1, -hl + (i + 0.5) * w, 0.2 + q / 2 + R() * (h * 0.3), 0, (i % 2 ? 1 : -1) * Math.atan2(q, w)); }   // a brace here and there
+  for (let i = 0; i < Math.round(hl * (low ? 0.4 : 0.9)); i++){ const w = 0.6 + R() * 1.0, q = 0.4 + R() * (low ? 0.2 : 0.8); shell.push(new THREE.BoxGeometry(w, q, 0.12).toNonIndexed().translate((R() - 0.5) * (hl * 2 - w), q / 2 + 0.15 + R() * (h * 0.7 - q), t * 1.02)); }   // plating bolted over plating
+  return { shell: mergeGeometries(shell), frame: mergeGeometries(frame) };
+}

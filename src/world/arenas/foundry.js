@@ -35,10 +35,11 @@ export function buildFoundryArena(L){
   const K = arenaKit(), R = seeded(23);
   // the plan is authored at 52 m across; a bigger arena spreads every piece out by the same share (sizes stay)
   const S = L.arena / 52;
+  const named = shared.anchors = { stack: null, girders: [], blocks: [], channels: [] };   // the pieces redrawn once the layout stands (meltworks-look.js)
 
   // ---- central SMELTER — base housing + stack (collides as one cylinder), a molten band and gold rings ----
   K.box(0, 0, 2.8, 2.8, 1.2, metalD);
-  K.column(0, 0, 2.0, 6, metal, { wallKick: false });
+  named.stack = K.column(0, 0, 2.0, 6, metal, { wallKick: false });
   K.deco(new THREE.CylinderGeometry(1.32, 1.32, 1.5, 12), molten, 0, 1.95, 0);
   for (const sy of [4.2, 5.0]) K.deco(new THREE.TorusGeometry(2.05, 0.12, 8, 16), stripe, 0, sy, 0, Math.PI/2);
 
@@ -46,6 +47,7 @@ export function buildFoundryArena(L){
   // (1.0s amber warning, 1.1s burn) so the four never flare together ----
   for (let i = 0; i < 4; i++){
     const a = D + i * Math.PI/2, r0 = 3.6, r1 = 12 * S, len = r1 - r0, [cx, cz] = at(a, (r0 + r1) / 2);
+    named.channels.push({ x: cx, z: cz, len, a });
     K.deco(new THREE.PlaneGeometry(0.6, len), molten, cx, 0.05, cz, -Math.PI/2, 0, -a + Math.PI/2).castShadow = false;
     for (const s of [-1, 1]){   // a dark iron lip along both banks so the channel reads as a trench
       const [ox, oz] = [Math.cos(a + Math.PI/2) * 0.45 * s, Math.sin(a + Math.PI/2) * 0.45 * s];
@@ -71,7 +73,8 @@ export function buildFoundryArena(L){
   for (let i = 0; i < 4; i++) for (const s of [-1, 1]){
     const a = D + i * Math.PI/2 + s * 0.35, [x, z] = at(a, 13.5 * S);
     const tall = s > 0, hx = 1.4 + R()*0.3, hz = 1.1 + R()*0.2, h = tall ? 2.8 : 1.4;
-    skin(K.box(x, z, hx, hz, h, (i + (s > 0 ? 1 : 0)) % 3 === 0 ? rust : metal), 'set-machine');
+    const block = K.box(x, z, hx, hz, h, (i + (s > 0 ? 1 : 0)) % 3 === 0 ? rust : metal);
+    named.blocks.push({ m: block, x, z, hx, hz, h }); skin(block, 'set-machine');
     K.deco(new THREE.BoxGeometry(0.2, 0.1, hz*1.8), stripe, x, h*0.5, z);   // a hazard-stripe pipe across it
     blocks.push(a);
   }
@@ -86,7 +89,8 @@ export function buildFoundryArena(L){
   // ---- SUPPORT GIRDERS — six at r 17.5 (wall-kick, cavernous read), on the cardinal lines and between ----
   for (let i = 0; i < 6; i++){
     const a = (i / 6) * Math.PI*2, [x, z] = at(a, 17.5 * S), h = 9 + R()*3;
-    skin(K.column(x, z, 0.7, h, metalD, { seg: 6, taper: 1 }), 'set-girder');
+    const post = K.column(x, z, 0.7, h, metalD, { seg: 6, taper: 1 });
+    named.girders.push({ m: post, x, z, h }); skin(post, 'set-girder');
     K.deco(new THREE.CylinderGeometry(0.91, 0.91, 0.5, 6), stripe, x, 1.0, z);
   }
 

@@ -30,9 +30,9 @@ export const AGILITY = {
       back: { pitch: -0.18, drop: 0.14, legs: 'stride', arms: null },                  // a step back to sweep room
     },
     roll: {
-      side: { bank: 0.22, drop: 0.2, legs: 'slide', arms: null },
-      fwd:  { somer: 1, lift: -0.45, legs: 'tuck', arms: 'tuck' },                     // a plain shoulder roll
-      back: { pitch: -0.18, drop: 0.2, legs: 'stride', arms: null },                   // a broad step back, guard kept (a back somersault turned the hero over in the camera's face)
+      side: { spin: 1, tilt: 0.12, drop: 0.12, legs: 'stride', arms: 'layout', ease: 'twirl' },   // THE CLEARING STEP: a wide turn, the blade swept round
+      fwd:  { spin: 1, tilt: 0.12, drop: 0.12, legs: 'stride', arms: 'layout', ease: 'twirl' },
+      back: { spin: -1, tilt: 0.1, drop: 0.12, legs: 'stride', arms: 'layout', ease: 'twirl' },
     },
     jump:   { tuck: 0.55, arms: null },
     double: { pitch: 0.1, lift: 0.2, legs: 'straddle', arms: 'layout', tuckHold: 1 },  // a broad straddle leap, arms flung wide: no flip, all reach
@@ -85,7 +85,7 @@ export const AGILITY = {
     },
     roll: {
       side: { bank: 0.18, drop: 0.18, legs: 'slide', arms: null },
-      fwd:  { somer: 1, lift: -0.5, legs: 'tuck', arms: 'tuck' },
+      fwd:  { pitch: 0.14, drop: 0.16, legs: 'slide', arms: null },                    // a short step in, the guard never dropping
       back: { pitch: -0.18, drop: 0.18, legs: 'slide', arms: null },
     },
     jump:   { tuck: 0.5, arms: null },
@@ -196,7 +196,7 @@ export const AGILITY = {
     },
     roll: {
       side: { bank: 0.3, drop: 0.28, legs: 'slide', arms: null },                      // a planted sidestep, guard up
-      fwd:  { somer: 1, lift: -0.45, legs: 'tuck', arms: 'tuck' },                     // a heavy shoulder roll
+      fwd:  { pitch: 0.5, bank: 0.12, drop: 0.24, legs: 'slide', arms: null },         // THE SHOULDER DRIVE
       back: { pitch: -0.22, drop: 0.28, legs: 'slide', arms: null },                   // a braced back-step
     },
     jump:   { tuck: 0.45, arms: null },

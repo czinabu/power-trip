@@ -38,6 +38,8 @@ import { flowReady, queuePullStrike } from './palm.js';
 import { trainAbility } from '../../game/upgrades.js';
 import { floorCost, baseCost } from '../../data/force-level.js';
 import { flowCastMul, noteFlowCast } from './flowcast.js';
+import { roomShove } from '../../world/loose.js';
+import { LOOSE } from '../../data/room-react.js';
 
 /* trigger the off-hand reaching gesture used by every Force power */
 // a Jedi power's Force cost after the survival cost cuts (ATTUNEMENT, DEEP RESERVES, FORCE NEXUS) — the same
@@ -119,6 +121,8 @@ export function forcePush(){
     pushed++;
     tutEvent('pushHit', e);
   }
+  roomShove(pp, aim.dir, A.range, cosLim, LOOSE.push);   // the room goes with them (world/loose.js)
+  gust(pp.clone().addScaledVector(aim.dir, A.range * 0.45), A.range * 0.6, 16, 0.5, f);
   // launch barrels
   for (const b of barrels){
     const bp = b.mesh.position;
@@ -424,6 +428,7 @@ export function forcePull(){
   S.pull();
   G.shake = Math.max(G.shake, 0.3);
   const cosLim = Math.cos(A.angle);
+  roomShove(pp, aim.dir, A.range, cosLim, -LOOSE.pull);
   let n = 0;
   for (const e of enemies){
     if (e.dead || e.converted || e.state === 'spawn' || e.state === 'stasis') continue;
@@ -484,6 +489,7 @@ export function forceRepulse(){
   screenFlash('radial-gradient(ellipse at center, rgba(150,210,255,'+(up?0.55:0.4)+'), transparent 60%)', up ? 0.9 : 0.6, 0.32);
   G.shake = Math.max(G.shake, up ? 1.5 : 1.1); G.hitstop = Math.max(G.hitstop, 0.1);
   S.repulse(null, up);
+  roomShove(pp, null, radius, -1, LOOSE.push);
   for (const e of enemies){
     if (e.dead || e.converted || e.state === 'spawn') continue;
     TMP.subVectors(e.group.position, pp);

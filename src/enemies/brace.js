@@ -11,6 +11,10 @@ import { burst } from '../fx/particles.js';
 import { spawnHitSpark } from '../fx/vfx.js';
 import { skilled, isGuarding, guardImpact } from './duel.js';
 import { damageEnemy, hitReact, staggerEnemy, easeWeaponHome } from './damage.js';
+import { slumpAt } from './flung.js';
+import { FLUNG } from '../data/room-react.js';
+import { solidAt } from '../world/collision.js';
+import { scorch } from '../fx/scorch.js';
 
 /* a shove meets a foe: 0 it works in full · 1 it only skids · 2 it is braced. Only a skilled blade learns */
 export function digIn(e, power){
@@ -88,11 +92,15 @@ export function hitsWall(e, nx, nz, speed){   // (nx, nz: out of the wall)
   e.vel.set(0, 0, 0); e.group.rotation.x = 0; e.group.rotation.z = 0;
   staggerEnemy(e, nx, nz, 'AGAINST THE WALL'); e.stumble = 0;
   e.st = F.wall.stun;
+  slumpAt(e, nx, nz, skilled(e) ? FLUNG.slump.skilled : 1);
+  wallMark(p, nx, nz);
 }
 
 /* THROWN INTO THINGS — armed by a Repulse (damage.js), run for a floored or felled body by ai.js */
 export function armHurl(e, dmg){ e.hurlT = G.gt + F.hurl.time; e.hurlD = dmg * F.hurl.dmg; e.hurlHit = null; }
 export const hurlFlying = e => G.gt < (e.hurlT || 0) && (e.state === 'ragdoll' || e.state === 'knockdown') && Math.hypot(e.vel.x, e.vel.z) > F.hurl.speed;
+// where a body struck, the wall keeps a scuff
+const wallMark = (p, nx, nz) => { for (const d of [0.4, 0.6, 0.8, 1.05]) if (solidAt(p.x - nx * d, p.y + 1.2, p.z - nz * d)) return scorch(V3(p.x - nx * (d - 0.17), p.y + 1.2, p.z - nz * (d - 0.17)), 1.3, V3(nx, 0, nz), { heat: 0, strength: 0.5 }); };
 function smack(e, nx, nz){
   const p = e.group.position;
   burst(V3(p.x, p.y + 1, p.z), 0xb8c2c8, 8, 6, 4); S.punch(p, 1); G.shake = Math.max(G.shake, 0.3);
@@ -100,7 +108,7 @@ function smack(e, nx, nz){
 }
 export function hurlWall(e, nx, nz, sure){   // (nx, nz: out of the face it hit · sure: the caller already knows it was flying)
   if (!sure && !hurlFlying(e)) return;
-  smack(e, nx, nz); e.hurlT = 0;
+  smack(e, nx, nz); e.hurlT = 0; wallMark(e.group.position, nx, nz);
 }
 export function hurlBodies(e){
   if (!hurlFlying(e)) return;

@@ -48,6 +48,7 @@ export function updateLegs(o, g, dt, mode = 'ground'){
   L.ax += ((L.vx - pvx) / dt - L.ax) * ka; L.az += ((L.vz - pvz) / dt - L.az) * ka;
   const legs = [[u.thighL, u.shinL, u.footL], [u.thighR, u.shinR, u.footR]];
 
+  const B = o.bend, slump = B ? B.slump : 0, skid = B ? B.skid : 0;   // moved by the Force (enemies/flung.js)
   if (mode === 'off' || mode === 'air'){
     // nothing to stand on: the feet let go, the legs hang (a little bent in the air) and the body settles.
     // FALLING (a death, a knockdown): the knees give as the body tips, one more than the other, so it folds as it goes
@@ -59,7 +60,11 @@ export function updateLegs(o, g, dt, mode = 'ground'){
     const hip = mode === 'air' ? -0.18 : 0, knee = mode === 'air' ? 0.4 : 0;
     const want = [0, 1].map(i => {
       const fh = f * (fwd ? -0.55 : -0.35) * (i ? 0.55 : 1), fk = f * (fwd ? 0.75 : 1.05) * (i ? 0.45 : 1);
-      return [hip * (i ? 0.6 : 1.2) + fh - kn * (i ? 0.25 : 0.55), knee + fk + kn * (i ? 1.75 : 1.55)];
+      let h = hip * (i ? 0.6 : 1.2) + fh - kn * (i ? 0.25 : 0.55), k = knee + fk + kn * (i ? 1.75 : 1.55);
+      if (B && B.f){ const t = Math.abs(B.f); h = lerp(h, B.f < 0 ? (i ? -0.95 : -0.6) : (i ? 0.35 : 0.7), t); k = lerp(k, B.f < 0 ? (i ? 0.35 : 0.8) : (i ? 0.5 : 0.9), t); }   // thrown: the legs trail where it came from
+      if (skid){ h = lerp(h, i ? -0.72 : -0.28, skid); k = lerp(k, i ? 0.42 : 0.62, skid); }   // heels dug in ahead of it
+      if (slump){ h = lerp(h, i ? -1.55 : -1.42, slump); k = lerp(k, i ? 0.12 : 0.38, slump) + slump * (1 - slump) * 2.4; }   // sat down the wall, legs out
+      return [h, k];
     });
     legs.forEach(([th, sh, ft], i) => {
       th.rotation.x = ease(th.rotation.x, want[i][0], dt, 10); th.rotation.z = ease(th.rotation.z, 0, dt, 10);
@@ -67,13 +72,13 @@ export function updateLegs(o, g, dt, mode = 'ground'){
     });
     // kneeling, the body comes down so the lower of each knee and foot meets the floor
     let drop = 0;
-    if (kn > 0){
+    if (kn > 0 || slump > 0 || skid > 0){
       let low = 0;
       legs.forEach(([th, sh]) => {
         const h = th.rotation.x, k = sh.rotation.x, kneeY = -THIGH * Math.cos(h), ankY = kneeY - SHIN * Math.cos(h + k);
         low = Math.min(low, kneeY - 0.06, ankY);
       });
-      drop = Math.max(0, LEG_L + low) * ls;   // how much shorter the folded legs stand
+      drop = Math.max(0, LEG_L + low + slump * 0.1) * ls;   // how much shorter the folded legs stand (sat down: on its seat)
     }
     vis.position.set(0, -drop, 0); vis.rotation.set(0, 0, 0);
     L.lean = L.bank = L.bob = L.sway = 0;

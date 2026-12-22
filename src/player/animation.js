@@ -43,6 +43,7 @@ import { clearHeldBlades } from './anim/bladeclear.js';
 import { stepCloth } from './model/cloth.js';
 import { blink, gripHands, express } from './model/life.js';
 import { jediAirLegs, jediAgilityArms, jediAgilityPost, mandoAgilityPost, gunnerAgilityLegs, landingStyle, slamPitch, headToReticle } from './anim/agility.js';
+import { guardUp } from './helpers.js';
 
 const smooth01 = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
 
@@ -621,7 +622,7 @@ function animateArms(dt, dr, vis, R, st, planted, moving, ph, inten, gait){
     vis.rotation.y = dr(vis.rotation.y, 0, 12);
   } else if (held){
     // GUARD — each form holds its own recognizable ready guard, and its own block (data/poses.js)
-    const blocking = player.blockHeld;
+    const blocking = guardUp();
     // a moving hero isn't a statue — the guard rides the stride a little (the shape still reads)
     const sway = { y: moving && !blocking ? Math.sin(ph * 2) * 0.025 * inten : Math.sin(G.gt * 1.9) * 0.01,
                    z: moving && !blocking ? Math.sin(ph) * 0.04 * inten * gait.amp : 0,

@@ -20,6 +20,7 @@
 import { clamp } from '../utils.js';
 import { LID_OPEN } from './detail.js';
 import { solveHolds } from './holds.js';
+import { stepCapes } from './realcape.js';
 import { stanceArms, fistFollow } from './foestance.js';
 
 const ease = (cur, want, dt, rate) => cur + (want - cur) * (1 - Math.exp(-rate * dt));
@@ -110,7 +111,8 @@ export function updateUpper(o, g, dt, aim, mode = 'on'){
     U.hy - tw * 0.6 + U.fr * 0.2 * B - snap * (U.snapSide || 0) * 0.4, -U.fr * 0.15 + snap * (U.snapSide || 0) * 0.35 + U.ht - shift * 0.6);
   if (u.lids || u.jaw) faceLife(U, o, u, dt, mode, talk);
   if (u.gearL || u.gearR || u.gearB) gearSwing(U, o, g, u, dt, mode);
-  if (u.cape0) capeSwing(U, g, u, dt, mode);
+  if (u.capes) stepCapes(u, dt, g.position.y + 0.03);   // a boss's: real cloth (enemies/realcape.js)
+  else if (u.cape0) capeSwing(U, g, u, dt, mode);
   if (u.offArm || u.offArmR) armsSwing(U, o, g, u, dt, mode, breath);
   if (u.elbowOff && mode !== 'off') stanceArms(o, u, dt);   // a duellist's free hand: its form's pose, or both hands on the hilt (enemies/foestance.js)
   if (u.fist) fistFollow(u);   // a saber foe's fingers stay closed round its hilt as the wrist tips it (enemies/foestance.js)

@@ -14,6 +14,7 @@ import * as THREE from 'three';
 import { loft, limb, plate, block, shard, chamfer, ngon, gripHand, KEEL, SHIELD, HEAD } from '../player/model/shapes.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { bakeDesign, instantiate } from './kit.js';
+import { wearsRealCape, attachCapes, freeCapes } from './realcape.js';
 import { bladeCoreGeo, bladeGlowGeo, BLADE_CORE } from '../fx/blade-glow.js';
 import { rounded } from '../player/model/skin.js';
 import { lookPool, lookKey, FOE_LOOKS } from '../data/foe-looks.js';
@@ -242,7 +243,16 @@ export function upper(k){
    curves rather than hinging. It hangs from `at` on the chest, tipped back by `tilt`; outline [[x, y]] runs from y 0
    down. Like the legs, it bends the chest's own mesh, so a cape that moves costs no draw call of its own. */
 export const CAPE_BANDS = 3;
-export function cape(k, outline, at, tilt = 0.08, depth = 0.014, key = 'cloth'){
+/* A boss's (k.realCape) is real cloth instead: the outline is left for enemies/realcape.js to hang. o.trim: a colour key for
+   the hem's edge; o.skirted: how far (radius) stiff robes under it keep it off the legs. Returns pin(x, y): the joint for
+   something sewn onto the cape at that point of its outline */
+export function cape(k, outline, at, tilt = 0.08, depth = 0.014, key = 'cloth', o = {}){
+  if (k.realCape){
+    const top = k.bone('cape0', k.root, at, [tilt, 0, 0]), sheets = k.body.userData.sheets || (k.body.userData.sheets = []);
+    const S = { bone: 'cape0', outline, depth, color: k.colorOf(key), trim: o.trim ? k.colorOf(o.trim) : null, skirted: o.skirted || 0, pins: [] };
+    sheets.push(S);
+    return { real: true, pin(x, y){ const bone = 'sewn' + S.pins.length; S.pins.push({ x, y, bone }); return k.bone(bone, top, [x, y, 0]); } };
+  }
   const len = -Math.min(...outline.map(([, y]) => y)), seg = len / CAPE_BANDS;
   let bone = k.bone('cape0', k.root, at, [tilt, 0, 0]);
   const bones = [];
@@ -252,7 +262,8 @@ export function cape(k, outline, at, tilt = 0.08, depth = 0.014, key = 'cloth'){
     const band = clipY(outline, -seg * (i + 1), -seg * i).map(([x, y]) => [x, y + seg * i]);
     if (band.length > 2) k.add(plate(band, depth, 0), key, bone, [0, 0, 0], [0, 0, 0], { outline: false });
   }
-  return { bones, seg };   // (a band's bone and its length: something sewn onto the cape rides its band)
+  const band = y => Math.min(CAPE_BANDS - 1, Math.floor(-y / seg));
+  return { pin: (x, y) => k.group(bones[band(y)], [x, y + seg * band(y), 0]) };   // (something sewn onto the cape rides its band)
 }
 // the part of polygon `pts` between heights lo and hi (Sutherland–Hodgman against the two lines)
 function clipY(pts, lo, hi){
@@ -957,8 +968,7 @@ export const MODELS = {
     const w = 1.1;
     legs(k, w, { boot: 'armor2' }); hips(k, w, { holster: true });
     // the kama: long armoured cloth behind, gold at the hem, and plated flaps over the hips
-    const km = cape(k, [[-0.3,0],[0.3,0],[0.34,-0.6],[0.22,-0.7],[0,-0.66],[-0.22,-0.7],[-0.34,-0.6]], [0, 1.08, -0.19], 0.1, 0.018, 'armor2');
-    k.add(plate([[-0.34,-0.56],[0.34,-0.56],[0.34,-0.6],[0.22,-0.7],[0,-0.66],[-0.22,-0.7],[-0.34,-0.6]].map(([x, y]) => [x, y + km.seg * 2]), 0.022, 0.004), 'gold', km.bones[2], [0, 0, -0.006], [0,0,0], { outline: false });
+    cape(k, [[-0.3,0],[0.3,0],[0.34,-0.6],[0.22,-0.7],[0,-0.66],[-0.22,-0.7],[-0.34,-0.6]], [0, 1.08, -0.19], 0.1, 0.018, 'armor2', { trim: 'gold' });
     for (const [x, ry] of [[-0.22, -0.5], [0.22, 0.5]]){
       const kg = k.group(k.root, [x*w, 1.06, 0.07], [0.08, ry, 0]);
       k.add(plate([[-0.13,0],[0.13,0],[0.15,-0.42],[-0.15,-0.42]], 0.024, 0.006), 'armor2', kg);
@@ -1023,8 +1033,8 @@ export const MODELS = {
     ];
     const SKEY = ['metal', 'gold', 'armor', 'shield', 'mark'];
     for (let i = 0; i < 9; i++){
-      const b = ws.bones[Math.min(2, (i / 3) | 0)], x = ((i % 3) - 1) * 0.2 + (i % 2 ? 0.04 : -0.03);
-      k.add(plate(SIGIL[i % SIGIL.length], 0.012, 0.003), SKEY[i % SKEY.length], b, [x, -ws.seg * 0.45, -0.012], [0, PI, (i % 4 - 1.5) * 0.25], { outline: false });
+      const x = ((i % 3) - 1) * 0.2 + (i % 2 ? 0.04 : -0.03), b = ws.pin(x, -0.94 / CAPE_BANDS * (((i / 3) | 0) + 0.45));
+      k.add(plate(SIGIL[i % SIGIL.length], 0.012, 0.003), SKEY[i % SKEY.length], b, [0, 0, -0.012], [0, PI, (i % 4 - 1.5) * 0.25], { outline: false });
     }
     // tassets: armoured plates over the thighs, gold at the hem
     for (const s of [-1, 1]){
@@ -1126,7 +1136,9 @@ export function buildEnemyMesh(t, o = {}){
     if (own.tunic == null) pal.armor = { ...pal.armor, c: shade(t.color, 0.6) };
     if (own.cloak == null) pal.cloth = t.cloth ?? pal.cloth;
   }
+  const real = wearsRealCape(t.model, o.look);   // a boss's cape is real cloth (enemies/realcape.js)
   const baked = bakeDesign(id, k => {
+    k.realCape = real;
     k.soft = true; k.rig = newRig({ ...LEG_E, waist: WAIST });   // one continuous body under the plates (enemies/softbody.js)
     k.v = L.v || 0; k.dv = L.dv || 0; k.face = F; k.badge = IMPERIAL.has(t.model); k.look = look;
     k.fem = !!L.fem; k.bw = L.fem ? 0.86 : 1; k.hv = L.hv || 0; k.kit = L.kit || 0; k.hat = L.hat || null; k.cap = L.cap;
@@ -1156,6 +1168,7 @@ export function buildEnemyMesh(t, o = {}){
      the world's x axis, so a wind-up lean, a hit's rock or a knockdown went sideways on a foe facing east or west.) */
   g.rotation.order = 'YXZ';
   g.add(vis);
+  if (baked.sheets) attachCapes(vis.userData, vis, baked.sheets);
   const u = g.userData = vis.userData;
   u.armSwing = ARM_SWING[t.model] || null;
   u.model = t.model;   // its stance (enemies/upper.js STANCE)
@@ -1169,5 +1182,6 @@ export function buildEnemyMesh(t, o = {}){
   if (u.eye) u.eyeMat = u.eye.material || u.eye.children[0].material;
   u.eyeBase = u.eye ? u.eye.scale.clone() : new THREE.Vector3(1, 1, 1);
   g.scale.setScalar(t.scale);
+  if (u.capes) freeCapes(g);
   return g;
 }

@@ -27,6 +27,7 @@ import { playerPos, fwd } from '../player/helpers.js';
 import { hurtPlayer } from '../player/damage.js';
 import { S } from '../audio/sfx.js';
 import { hooks } from '../net/run.js';
+import { dashSafe } from '../player/helpers.js';
 
 const MV = VEXIS.moves;
 const ss = (a, b, x) => { const k = clamp((x - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
@@ -349,7 +350,7 @@ const choke = {
     if (!M.closed){
       M.closed = true;
       const inside = flatD(C.pp, M.at) < c.r + 0.2 && !C.hero.down;
-      if (!inside || (C.hero.local && player.dashT > 0)){ if (C.hero.local) floater(playerPos(), 'EVADED', '#bfe8ff'); M.open = true; M.missT = t; return false; }
+      if (!inside || (C.hero.local && dashSafe())){ if (C.hero.local) floater(playerPos(), 'EVADED', '#bfe8ff'); M.open = true; M.missT = t; return false; }
       if (!C.hero.local){ if (hooks.hurt) hooks.hurt(e, c.dmg * c.hold / c.tick + c.throwDmg, g.position, 'zap', true); M.missT = t; return false; }
       M.held = true; M.hx = C.pp.x; M.hz = C.pp.z; M.tick = 0;
       S.stun(C.pp);
@@ -481,7 +482,7 @@ const storm = {
       S.zap(m.at);
       for (const p of [C.hero]){
         if (p.down || flatD(p.pos, m.at) > c.r) continue;
-        if (p.local && player.dashT > 0) continue;
+        if (p.local && dashSafe()) continue;
         hurtHero(e, p, c.dmg, m.at, { blast: true, unblockable: true });
       }
       net('strike', e, { x: m.at.x, z: m.at.z });

@@ -12,6 +12,8 @@
 export const MOBILITY = {
   combat: {
     range: 18,       // a live foe this close (metres) means you're in a fight...
+    aimed: 40,       // a Jedi is also in one while a gun this close is being aimed at them, and for...
+    aimLinger: 1.5,  // ...this long after
     linger: 3,       // ...and you stay in one this many seconds after the last blow you took or landed
   },
   roll: {
@@ -19,6 +21,9 @@ export const MOBILITY = {
     drag: 5.5,       // ...that eases out fast (was a flat 2.6 glide at 14: the same ~3.4 m, but no burst and no plant)
     time: 0.42,      // the whole roll (the body move); the feet are yours again after it
     iframes: 0.3,    // (was 0.24) covers the burst, ~80% of the distance;  invulnerable from the start for this long: a perfect dodge counts from the roll's start too
+    // DODGING OVER AND OVER: from the third roll or dash on, with less than `gap` s between them, each is safe for only this
+    // share of its time (a roll into a dash is still two good ones; a breath or a perfect dodge makes the next as good as new)
+    tired: { free: 2, gap: 1.3, iframes: 0.4 },
     cd: 0.3,         // gap after a roll before the next one
     redash: 0.3,     // a second SHIFT this soon into a roll turns it into a Force dash
     swingLock: 0.08, // the blade is slow to swing out of the roll's last beat
@@ -33,7 +38,7 @@ export const MOBILITY = {
   },
   explore: {
     rechargeMul: 0.25,   // out of combat a charge refills 4× as fast...
-    free: true,          // ...and a dash costs neither a charge nor Force
+    free: true,          // ...and a dash costs neither a charge nor Force. It gets you there, but a blow still lands
   },
   air: {
     control: 0.6,        // × the air steering (data/movement.js airControl) while in a fight
@@ -51,18 +56,21 @@ export const MOBILITY = {
       charges: 2, recharge: 1.1, dashCost: 1.1,
       airControl: 0.95, airDmg: 1.1, airParry: false, evadeIframes: 0.9,
       roll: { speed: 1.0, iframes: 1.1, cd: 0.9, stam: 1.0 },
+      dodge: { kind: 'sweep', r: 2.9, knock: 13, from: 0.1, to: 0.34, cd: 2.5 },   // the clearing step: a wide turn that pushes back what stands close
       swingMove: 1.3,     // the broad sweeps carry the feet into the crowd
     },
     makashi: {   // the fencer: quick light steps instead of rolls, a fast cheap dash, nothing in the air
       charges: 2, recharge: 0.85, dashCost: 0.7,
       airControl: 0.9, airDmg: 1.2, airParry: false, evadeIframes: 0.8,
       roll: { speed: 1.1, iframes: 0.9, cd: 0.75, stam: 0.75 },
+      dodge: { kind: 'load', time: 1.1, lunge: 1.9, reach: 1.6, back: 0.62 },   // back (or no key): a half step that loads a longer thrust
       swingMove: 1.25,    // the lunge: thrusts step in on the line
     },
-    soresu: {    // economy of motion: a short guarded slide, safest roll, barely moves while cutting
+    soresu: {    // economy of motion: a short step behind a guard that never drops, barely moves while cutting
       charges: 2, recharge: 1.2, dashCost: 1.2,
       airControl: 0.9, airDmg: 1.2, airParry: false, evadeIframes: 0.9,
-      roll: { speed: 0.9, iframes: 1.4, cd: 0.8, stam: 0.85 },
+      roll: { speed: 0.8, iframes: 1.0, cd: 0.8, stam: 0.85 },
+      dodge: { kind: 'guard', time: 0.75 },   // the guard stays up through the step and just after, button held or not
       swingMove: 0.8,
     },
     ataru: {
@@ -86,12 +94,14 @@ export const MOBILITY = {
       charges: 3, recharge: 1.0, dashCost: 0.8,
       airControl: 1.2, airDmg: 1.2, airParry: false, evadeIframes: 1.1,
       roll: { speed: 1.08, iframes: 0.9, cd: 0.85, stam: 0.85 },
+      dodge: { kind: 'pass', range: 4.4, near: 0.9, cone: 0.8, behind: 1.6, wide: 1.15, dur: 0.4, window: 0.8, cd: 2.5 },   // forward at a foe: past it and round to its back
       swingMove: 1.35,    // every cut drives forward
     },
     vaapad: {   // controlled: a safe roll, a steady dash
       charges: 2, recharge: 1.0, dashCost: 1.0,
       airControl: 1.0, airDmg: 1.1, airParry: false, evadeIframes: 1.0,
       roll: { speed: 1.0, iframes: 1.2, cd: 0.8, stam: 0.95 },
+      dodge: { kind: 'store' },   // a perfect dodge keeps the blow, as a parry does (STANCES.vaapad shatter)
       swingMove: 1.15,
     },
     shien: {    // Djem So's lighter sister: a quicker dash and a safe roll, still planted mid-swing
@@ -104,6 +114,7 @@ export const MOBILITY = {
       charges: 2, recharge: 1.3, dashCost: 1.4,
       airControl: 0.85, airDmg: 1.25, airParry: false, evadeIframes: 0.8,
       roll: { speed: 0.95, iframes: 1.35, cd: 0.7, stam: 1.2 },   // a heavy, planted sidestep that stays safe longest (and costs most)
+      dodge: { kind: 'drive', r: 1.9, knock: 16, stop: 0.4, from: 0.02, to: 0.36, cd: 1.2 },   // forward: the shoulder shoves what it meets
       swingMove: 1.4,     // footwork mid-swing: the heavy cuts walk the foe down instead of planting
     },
   },

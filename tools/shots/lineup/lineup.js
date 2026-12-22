@@ -35,8 +35,8 @@ floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
 
 const items = [];
 const put = (g, label) => { scene.add(g); items.push({ g, label }); };
-const hero = which => {
-  const target = { cloth: [] }, vis = buildHeroModel(target, q.get('style') ? { style: q.get('style') } : {});
+const hero = (which, look = JSON.parse(q.get('look') || '{}')) => {   // &look=<json>: a partial look (model/appearance.js)
+  const target = { cloth: [] }, vis = buildHeroModel(target, q.get('style') ? { style: q.get('style'), ...look } : look);
   const g = new THREE.Group(); g.add(vis);
   const show = (list, on) => { for (const m of list || []) m.visible = on; };
   show(target.mandoParts, which === 'mando'); show(target.trooperParts, which === 'trooper'); show(target.headBare, which === 'jedi');
@@ -97,4 +97,11 @@ for (const { g, label } of items){
   d.style.cssText = `position:absolute;left:${(p.x * 0.5 + 0.5) * innerWidth}px;top:${(-p.y * 0.5 + 0.5) * innerHeight}px;transform:translateX(-50%)`;
   labels.appendChild(d);
 }
+// one page, many pictures (tools/shots/hero-sheet.mjs): the hero built again in another look, seen from anywhere
+window.__shoot = ({ which, look, turn = 0, eye, at, fov = 30 }) => {
+  if (look){ for (const { g } of items) scene.remove(g); items.length = 0; labels.replaceChildren(); put(hero(which, look), which); }
+  for (const { g } of items) g.rotation.y = turn;
+  camera.fov = fov; camera.updateProjectionMatrix(); camera.position.set(...eye); camera.lookAt(...at); composer.render();
+  return renderer.domElement.toDataURL('image/jpeg', 0.92);
+};
 window.__ready = true;

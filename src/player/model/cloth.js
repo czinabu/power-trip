@@ -20,7 +20,7 @@ const _m = new THREE.Matrix4(), _inv = new THREE.Matrix4(), _a = new THREE.Vecto
 /* opts: anchor (rig joint the top row is pinned to), W×Hn grid, rest(u, v) → [x, y, z] in the anchor's frame
    (u -1..1 across, v 0..1 down), thick (slab thickness), capsules [[jointA, jointB, radius]] in model units,
    root (vis: the mesh lives under it so it hides with the hero) */
-export function makeCloth({ anchor, W, Hn, rest, thick, capsules, root, material, outlineMaterial, slack = 0.5, pull = 0.004 }){
+export function makeCloth({ anchor, W, Hn, rest, thick, capsules, root, material, outlineMaterial, slack = 0.5, pull = 0.004, paint = null }){
   const n = W * Hn;
   const local = [];
   for (let r = 0; r < Hn; r++) for (let c = 0; c < W; c++)
@@ -55,6 +55,11 @@ export function makeCloth({ anchor, W, Hn, rest, thick, capsules, root, material
     const a = r * W + c, b = a + 1, d = a + W, e = d + 1;
     idx.push(a, b, d, b, e, d);                       // front faces +normal
     idx.push(n + a, n + d, n + b, n + b, n + d, n + e);   // back faces −normal
+  }
+  if (paint){   // light and shadow painted on for its folds, as Blender's pieces carry (body.js): paint(u, v), the inside darker
+    const col = new Float32Array(n * 2 * 3);
+    for (let r = 0; r < Hn; r++) for (let c = 0; c < W; c++){ const i = r * W + c, s = paint(c / (W - 1) * 2 - 1, r / (Hn - 1)); col.fill(s, i * 3, i * 3 + 3); col.fill(s * 0.6, (n + i) * 3, (n + i) * 3 + 3); }
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   }
   const ring = [];   // the boundary, walked once round the grid
   for (let c = 0; c < W; c++) ring.push(c);

@@ -268,10 +268,12 @@ def weights_at(p):
 def top4(acc):
     t = sorted(acc.items(), key=lambda kv: -kv[1])[:4]; s = sum(x for _, x in t) or 1; return {n: x / s for n, x in t}
 
-def piece(name, M, weight='body', ink=1.0, shade=None, occlude=True, ao=1.0):
+def piece(name, M, weight='body', ink=1.0, shade=None, occlude=True, ao=1.0, bias=None, normals=None):
     """file a finished piece as hero__material__piece__slot-variant+variant. weight: 'body' (bends as the body under it),
        'plate' (one set of weights for the whole piece: it never bends), a {joint: weight}, or fn(p) -> one of those.
-       ink: the width of its outline against the game's; shade(p) paints more on; occlude: it shadows what is round it"""
+       ink: the width of its outline against the game's; shade(p) paints more on; occlude: it shadows what is round it.
+       ink and bias (a shadow bias, 0 none, below it falls into shadow sooner) may be fn(p); normals: its own, one a point,
+       for shading calmer than the surface (a face), which the game then keeps"""
     if weight == 'plate':
         acc = {}
         for p in M.v:
@@ -281,7 +283,7 @@ def piece(name, M, weight='body', ink=1.0, shade=None, occlude=True, ao=1.0):
     elif callable(weight): W = [top4(weight(p)) for p in M.v]
     else: W = [weights_at(p) for p in M.v]
     if shade: M.s = [s * shade(p) for s, p in zip(M.s, M.v)]
-    PIECES.append(dict(name=name, M=M, W=W, ink=ink, occlude=occlude, ao=ao))
+    PIECES.append(dict(name=name, M=M, W=W, ink=ink, occlude=occlude, ao=ao, bias=bias, normals=normals))
     return M
 
 def bake_shadow(reach=0.10, rays=26, floor=0.5):
@@ -308,13 +310,40 @@ def bake_shadow(reach=0.10, rays=26, floor=0.5):
             see = 1 - hit / max(tot, 1e-6)
             M.s[i] *= lerp(1.0, lerp(floor, 1.0, smooth(0.0, 0.85, see)), q['ao'])
 
+def pack(path):
+    """the exported file made small: weights and paint as bytes instead of floats, nothing else touched"""
+    import json, struct, numpy as np
+    raw = open(path, 'rb').read(); n = struct.unpack('<I', raw[12:16])[0]; J = json.loads(raw[20:20 + n]); data = raw[28 + n:]; out = bytearray(); views = []
+    byte = {}
+    for m in J['meshes']:
+        for p in m['primitives']:
+            for k, i in p['attributes'].items():
+                if k in ('WEIGHTS_0', 'COLOR_0'): byte[i] = k
+    kinds = {5120: np.int8, 5121: np.uint8, 5122: np.int16, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}; width = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4, 'MAT4': 16}
+    for i, a in enumerate(J['accessors']):
+        v = J['bufferViews'][a['bufferView']]; o = v.get('byteOffset', 0) + a.get('byteOffset', 0); t = kinds[a['componentType']]; w = width[a['type']]
+        x = np.frombuffer(data, t, a['count'] * w, o).reshape(-1, w)
+        if i in byte and t is not np.uint8:
+            f = x.astype(np.float64) / (1 if t is np.float32 else np.iinfo(t).max); q = np.round(np.clip(f, 0, 1) * 255)
+            if byte[i] == 'WEIGHTS_0': r = np.arange(len(q)); q[r, q.argmax(1)] += 255 - q.sum(1)      # (they still sum to one)
+            else: q[np.abs(f - 0.5) < 0.004] = 128
+            x = q.astype(np.uint8); a['componentType'] = 5121; a['normalized'] = True
+        b = x.tobytes(); view = {'buffer': 0, 'byteOffset': len(out), 'byteLength': len(b)}
+        if 'target' in v: view['target'] = v['target']
+        views.append(view); out += b + bytes(-len(b) % 4); a['bufferView'] = i; a.pop('byteOffset', None)
+    J['bufferViews'] = views; J['buffers'] = [{'byteLength': len(out)}]; js = json.dumps(J, separators=(',', ':')).encode(); js += b' ' * (-len(js) % 4)
+    open(path, 'wb').write(struct.pack('<III', 0x46546C67, 2, 28 + len(js) + len(out)) + struct.pack('<II', len(js), 0x4E4F534A) + js + struct.pack('<II', len(out), 0x004E4942) + bytes(out))
+
 def export(path):
     objs = []
     for q in PIECES:
         M = q['M']; me = bpy.data.meshes.new(q['name']); bm = M.bm()
         lay = bm.verts.layers.float_color.new('shade')
-        for v, s in zip(bm.verts, M.s):
-            c = clamp(s / 2); v[lay] = (c, clamp(q['ink'] / 2), 0.5, 1); v.co = B(v.co)   # (red: the shade, 0.5 unchanged; green: ink width, 0.5 the usual; blue: shadow bias, 0.5 none)
+        nl = bm.verts.layers.float_vector.new('_NRM') if q.get('normals') else None
+        ink = q['ink'] if callable(q['ink']) else (lambda p, i=q['ink']: i); bias = q.get('bias') or (lambda p: 0.0)
+        for k, (v, s) in enumerate(zip(bm.verts, M.s)):
+            if nl: v[nl] = q['normals'][k]      # (in the rig's frame, as the game wants it: model/body.js)
+            c = clamp(s / 2); v[lay] = (c, clamp(ink(v.co) / 2), clamp(0.5 + bias(v.co)), 1); v.co = B(v.co)   # (red: the shade, 0.5 unchanged; green: ink width, 0.5 the usual; blue: shadow bias, 0.5 none)
         bmesh.ops.triangulate(bm, faces=bm.faces)
         bm.to_mesh(me); bm.free()
         me.color_attributes.active_color_index = 0; me.color_attributes.render_color_index = 0
@@ -324,9 +353,13 @@ def export(path):
             for n, x in w.items():
                 if n not in G: G[n] = ob.vertex_groups.new(name=n)
                 G[n].add([i], x, 'REPLACE')
+        if q.get('keep', 1) < 1:      # (thinned out for the game: keep, the share of its triangles left)
+            d = ob.modifiers.new('thin', 'DECIMATE'); d.ratio = q['keep']; d.use_collapse_triangulate = True
+            bpy.context.view_layer.objects.active = ob; bpy.ops.object.modifier_apply(modifier='thin')
         ob.parent = rig; m = ob.modifiers.new('rig', 'ARMATURE'); m.object = rig; objs.append(ob)
     for o in scene.objects: o.select_set(o in objs or o is rig)
     body.select_set(False)
     bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', use_selection=True, export_normals=False, export_texcoords=False,
-                              export_vertex_color='ACTIVE', export_materials='NONE', export_skins=True, export_animations=False, export_yup=True)
-    print('KIT', len(objs), 'pieces,', sum(len(q['M'].v) for q in PIECES), 'verts,', sum(len(f) - 2 for q in PIECES for f in q['M'].f), 'triangles ->', path, os.path.getsize(path) // 1024, 'KB')
+                              export_vertex_color='ACTIVE', export_materials='NONE', export_skins=True, export_animations=False, export_yup=True, export_attributes=True)
+    pack(path)
+    print('KIT', len(objs), 'pieces,', sum(len(o.data.vertices) for o in objs), 'verts,', sum(len(o.data.polygons) for o in objs), 'triangles ->', path, os.path.getsize(path) // 1024, 'KB')

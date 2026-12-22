@@ -40,7 +40,7 @@ const STUB = (() => {
 // where the hair's code-built pieces hang off the head: the old code head, or the new body's (bigger and deeper behind;
 // Blender grows the caps and beards from its scalp and jaw: tools/blender/outfits.py jedi)
 const HEAD_AT = k => k.bodyHead
-  ? { knot: [0, 0.29, -0.06], braid: [0.115, 0.15, -0.06] }
+  ? { knot: [0, 0.238, -0.075], braid: [0.083, 0.09, -0.04] }
   : { knot: [0, 0.34, -0.04], fall: [0, 0.26, -0.05], lockX: 0.112, lockY: 0, lockZ: -0.03, braid: [0.1, 0.2, -0.05] };
 export const JEDI_PARTS = {
   legs: {
@@ -62,16 +62,17 @@ export const JEDI_PARTS = {
   },
 
   waist: {
-    // split robe panels: each hangs from its own flap joint so it can swing on its own
+    /* the tunic's own skirt to mid-thigh, and the tabards' four tails over it, two in front and two (longer) behind: all
+       real cloth, pinned under the obi, kicked by the legs, streaming and settling on their own. The tails' capsules
+       stand out past the skirt's, so they lie on it instead of falling through */
     panels(R, k){
-      k.add(loft([{ y:-0.12, w:0.3, d:0.2 }, { y:0, w:0.34, d:0.22 }, { y:0.14, w:0.31, d:0.2 }], SOFT_SHIELD), 'robe', R.hips);
-      k.add(loft([{ y:-0.4, w:0.41, d:0.33 }, { y:-0.26, w:0.38, d:0.29 }, { y:-0.12, w:0.355, d:0.255 }, { y:0.02, w:0.32, d:0.225 }], SOFT), 'robe', R.skirt);
-      // the four panels are real cloth: pinned at the belt, kicked by the legs, streaming and settling on their own
-      const body = k.bodyCapsules([[R.skirt, robeLow(R, k), 0.14]]);
-      k.cloth('tabard', R.skirt, { W: 4, H: 8, rest: panel(R.flaps.F, 0.11, 0.55, 0.14), thick: 0.022, capsules: body });
-      k.cloth('robe',   R.skirt, { W: 5, H: 8, rest: panel(R.flaps.B, 0.15, 0.64, 0.12), thick: 0.022, capsules: body });
-      k.cloth('robe',   R.skirt, { W: 3, H: 7, rest: panel(R.flaps.L, 0.085, 0.47, 0.16), thick: 0.022, capsules: body });
-      k.cloth('robe',   R.skirt, { W: 3, H: 7, rest: panel(R.flaps.R, 0.085, 0.47, 0.16), thick: 0.022, capsules: body });
+      const robed = k.parts.robe === 'outer';   // (under the outer robe: a slimmer skirt, and no tails behind, where its own skirts lie)
+      tunicSkirt(R, k, robed ? 0.4 : 0.43, robed ? 0.8 : 1);
+      const over = k.bodyCapsules().map(([a, b, r]) => [a, b, r + 0.035]);
+      for (const sx of [-1, 1]){
+        k.cloth('tabard', R.skirt, { W: 4, H: 7, rest: tail(0.074*sx, 1, 0.056, 0.52), paint: hem, thick: 0.02, capsules: over, slack: 0.4 });
+        if (!robed) k.cloth('tabard', R.skirt, { W: 4, H: 8, rest: tail(0.07*sx, -1, 0.058, 0.68), paint: hem, thick: 0.02, capsules: over, slack: 0.45 });
+      }
     },
     // one long robe to the shin, no split
     long(R, k){
@@ -287,11 +288,12 @@ function outerRobe(R, k, hooded){
   const open = 0.62, len = 0.86;
   // (heavy wool: a short leash and a firm pull back to its drape, so a sprint swings the hem behind instead of
   // flinging it up over the knees)
-  k.cloth('robe', R.skirt, { W: 12, H: 9, thick: 0.018, slack: 0.26, pull: 0.02,
-    capsules: k.bodyCapsules([[R.skirt, robeLow(R, k), 0.21]]),
+  k.cloth('robe', R.skirt, { W: k.bodyHead ? 25 : 12, H: 9, paint: k.bodyHead ? (u, v) => 1 + Math.cos(u * 17) * 0.3 * Math.min(1, v * 1.5 + 0.2) : null, thick: 0.018, slack: 0.26, pull: 0.02,
+    capsules: k.bodyCapsules([[R.skirt, robeLow(R, k), k.bodyHead ? 0.235 : 0.21]]),
     rest: (u, v) => {
       const a = Math.PI/2 + open + (u + 1) / 2 * (Math.PI*2 - open*2);
-      const rx = 0.225 + 0.15 * v, rz = 0.18 + 0.12 * v;
+      const n = k.bodyHead ? 1 : 0, fold = n * Math.cos(u * 17) * 0.022 * Math.min(1, v * 1.5);   // (over the Blender outfit: a size out, falling in long folds)
+      const rx = 0.225 + n * 0.02 + 0.15 * v + fold, rz = 0.18 + n * 0.035 + 0.12 * v + fold;
       return [Math.cos(a) * rx, 0.04 - v * len * (0.94 + 0.06 * Math.abs(Math.sin(a))), Math.sin(a) * rz - 0.01];
     } });
   // the sleeves: roomy from the shoulder, belled wide at the wrist. Each hangs from an ARMHOLE: a fixed joint on the
@@ -305,7 +307,7 @@ function outerRobe(R, k, hooded){
       ...seg(DIM.fore, [[0.15,0.18,0.18],[0.5,0.2,0.2],[0.8,0.25,0.25],[0.97,0.29,0.29]].map(([t, w, d]) => [t, w * P, d * P]), DIM.upper),
     ], { bones: [hole, A.sh, A.el], at: [0.02, DIM.upper], blend: 0.07, profile: hoodRing(0, 0.025, 0.9), open: true });
   }
-  if (hooded) return;
+  if (hooded || k.bodyHead) return;   // (Blender's hood lies down too: tools/blender/jedi_robe.py)
   k.keep(() => {
     // hood down: a rolled collar round the neck that widens into a yoke over the shoulders (rounding off the sleeve
     // tops), falling lower at the back where the hood lies
@@ -329,6 +331,24 @@ function outerRobe(R, k, hooded){
   });
 }
 
+/* the tunic below the belt: one sheet wrapped all round from a slit at the front, falling in uneven pipe folds that open
+   toward the hem */
+const pipe = a => Math.cos(a * 6 + 1.1 * Math.sin(a * 2));   // its folds round him: 1 a crest, -1 a valley
+function tunicSkirt(R, k, len, full = 1){
+  k.cloth('tunic', R.skirt, { W: 31, H: 6, paint: (u, v) => 0.9 + pipe(u * Math.PI * 1.02) * (0.12 + 0.24 * v) - 0.12 * (1 - v), thick: 0.016, slack: 0.34, pull: 0.012, capsules: k.bodyCapsules(),
+    rest: (u, v) => {
+      const a = u * Math.PI * 1.02, fold = pipe(a) * 0.036 * full * Math.min(1, v * 1.6);
+      const rx = 0.172 + 0.085 * full * v + fold, rz = 0.142 + 0.085 * full * v + fold;
+      return [Math.sin(a) * rx, 0.01 - v * len * (1 + 0.03 * Math.cos(a * 4)), Math.cos(a) * rz + 0.008];
+    } });
+}
+// its paint: darker under the belt, the turned edges and hem catching the light
+const hem = (u, v) => (0.72 + 0.28 * Math.min(1, v * 3)) * (Math.abs(u) > 0.9 || v > 0.95 ? 1.28 : 0.95);
+// a tabard's tail: x across from the middle, face 1 in front or -1 behind, w its half-width at the belt, len down from it
+function tail(x, face, w, len){
+  return (u, v) => [x * (1 + 0.28 * v) + u * w * (1 + 0.2 * v), 0.02 - v * len, face * (0.172 + 0.1 * v - 0.25 * Math.abs(x) * (1 - v)) + 0.008];
+}
+
 /* a robe panel's rest shape in the skirt's frame (u across, v down): hangs from the belt where `flap` sits, widening
    to a pointed hem, tilted out by `tilt`, `z` in front of the flap. The cloth hangs from the skirt itself; the flap
    joint only says where (its springs would otherwise drag the cloth's rest shape around) */
@@ -346,10 +366,25 @@ function panel(flap, w, len, tilt, z = 0.02, flare = 0.25){
 // the bottom of the robe's under-tube, for the panels to drape over
 function robeLow(R, k){ return R.skirt.userData.low || (R.skirt.userData.low = k.group(R.skirt, [0, -0.36, 0])); }
 
+/* the face Blender modelled (tools/blender/jedi_head.py) moves on joints of its own: the jaw, a brow and an upper lid
+   each side, standing where Blender put them. model/life.js turns them (blink, express) */
+function faceJoints(R, k){
+  const J = {}, U = R.head.userData;
+  U.lids = []; U.brows = [];
+  J.jaw = U.jaw = k.group(R.head, [0, 0.06, 0.03]);
+  for (const [s, x] of [['R', 1], ['L', -1]]){
+    const lid = J['lid' + s] = k.group(R.head, [0.0405 * x, 0.0975, 0.1115]), brow = J['brow' + s] = k.group(R.head, [0.043 * x, 0.128, 0.142]);
+    lid.userData.roll = [-0.95, 0.26]; lid.rotation.x = -0.95; U.lids.push(lid);   // open, shut
+    brow.userData.rest = { y: brow.position.y, z: 0, side: x }; U.brows.push(brow);
+  }
+  U.faceJoints = J;
+}
+
 /* the face: a chiselled skull, then eyes that look back (white, a dark iris, an upper lid that blinks: model/life.js),
    brows set in a frown, a nose with a bridge and wings, lips, cheekbones and a chin. All of it sits just proud of the
    skull and draws no ink line of its own, so it reads as features rather than parts stuck on */
 function face(R, k){
+  if (k.bodyHead) return faceJoints(R, k);
   // (on the new body, with his Blender outfit, the body's own modelled head is drawn: this code head's pieces are left
   // out, though its lids, brows and jaw stay as empty pivots for model/life.js)
   const add = k.bodyHead ? () => null : k.add;

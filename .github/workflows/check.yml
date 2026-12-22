@@ -7,6 +7,12 @@ on:
   push:
     branches: [main]
 
+# A pull request's older run is stopped when a newer commit arrives, so the queue holds only runs somebody still needs.
+# Each push to main is a group of its own (its run id) and is never stopped: the Windows release waits for main's checks.
+concurrency:
+  group: check-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
 # The suites run side by side in groups, each on its own machine: one that fails doesn't stop the others from running, and
 # the whole check takes as long as its slowest group. `check` at the end passes only if every group did.
 jobs:

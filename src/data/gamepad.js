@@ -77,7 +77,7 @@ export const PAD_BINDS = {
   },
   mando: {
     base: {
-      A:  { key: ' ', label: 'Hop · hold for jetpack', note: 'Burns fuel' },
+      A:  { key: ' ', label: 'Hop · hold for jetpack', note: 'Burns fuel · tap just before a hard landing to flare: speed kept, fuel back' },
       B:  { key: 'shift', label: 'Combat dive', note: 'Again mid-dive for a jet dive · in the air an air dodge, hold to boost' },
       X:  { key: 'r', label: 'Vent heat' },
       Y:  { key: 'f', label: 'Flamethrower (hold)', note: 'Unlocks after wave 2 · with a prompt up (TALK, a temple station), interacts instead' },

@@ -105,7 +105,7 @@ function handGrip(){
   if (player.stowed && relaxed()) return { R: 0.3, L: 0.3 };   // the blade put out and clipped on (5): both hands hang loose, half open
   if (isGunner()){
     const w = gunLook(player.weapon);   // (the trooper's guns are held like the Mando's: data/trooper.js)
-    return { holdR: w === 'fists' ? 'fist' : 'grip', holdL: w === 'fists' ? 'fist' : 'grip', R: 1, RT: w === 'fists' ? 0 : 1, LT: w === 'dual' ? 1 : 0, L: w === 'dual' || w === 'fists' ? 1 : MANDO_WEAPONS[w] && MANDO_WEAPONS[w].twoHand ? 0.8 : 0.45 };
+    return { holdR: w === 'fists' ? 'fist' : player.darksaberMesh?.visible ? 'hilt' : 'grip', holdL: w === 'fists' ? 'fist' : 'grip', R: 1, RT: w === 'fists' ? 0 : 1, LT: w === 'dual' ? 1 : 0, L: w === 'dual' || w === 'fists' ? 1 : MANDO_WEAPONS[w] && MANDO_WEAPONS[w].twoHand ? 0.8 : 0.45 };
   }
   const bare = player.holstered, pulling = player.castKind === 'pull';
   const thrown = player.castT > 0 ? (pulling ? 0.2 + 0.5 * (1 - clamp(player.castT / (player.castMax || 1), 0, 1)) : 0) : null;
@@ -113,7 +113,8 @@ function handGrip(){
   // holstered: the jab and cross land as Force-wreathed fists, every other strike an open palm; a gathered charge cups them
   const power = pk === 'jab' || pk === 'cross' ? 1 : player.palmT > 0 ? 0 : bare && player.palmHold ? 0.4 : player.judgeT > 0 ? 0.55 : thrown;
   const free = power ?? (player.blockHeld ? 0.08 : 0.25);
-  return { L: bare ? free : power ?? (0.45 + 0.55 * saberPose.two) * (1 - 0.8 * saberPose.palm), R: bare ? free : 1, holdR: bare ? 'fist' : 'hilt', holdL: bare || saberPose.two < 0.01 && !player.offSaber?.node.visible ? 'fist' : 'hilt' };
+  const off = !bare && !!player.offSaber?.node.visible;   // (Jar'Kai: a hilt in each fist)
+  return { L: bare ? free : off ? 1 : power ?? (0.45 + 0.55 * saberPose.two) * (1 - 0.8 * saberPose.palm), R: bare ? free : 1, holdR: bare ? 'fist' : 'hilt', holdL: bare || !off && saberPose.two < 0.01 ? 'fist' : 'hilt' };
 }
 
 // Body facing, plus the whole-body moves: slam dive, flips/twirls, and the Jedi's lean into velocity.

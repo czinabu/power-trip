@@ -73,10 +73,11 @@ for s, x in SIDES:
     flip = (lambda o: o) if x > 0 else mirror
     file(f'jedi__clonewar__pec{s}__torso-armour', shell(flip([(0.004, 1.795), (0.055, 1.835), (0.115, 1.885), (0.165, 1.875), (0.192, 1.8), (0.196, 1.69), (0.168, 1.618), (0.088, 1.598), (0.004, 1.612)]), FM, lift=0.03, thick=0.022, bevel=0.01, crown=0.016, ds=0.024, r=0.016), ink=0.9)
     file(f'jedi__clonewar__blade{s}__torso-armour__!robe-outer', shell(flip([(0.02, 1.9), (0.13, 1.905), (0.18, 1.82), (0.188, 1.7), (0.13, 1.64), (0.02, 1.68)]), BM, lift=0.03, thick=0.02, bevel=0.01, crown=0.013, ds=0.026, r=0.018), ink=0.9)
-file('jedi__clonewar__ribs__torso-armour', shell(sym(RIBS), FM, lift=0.026, thick=0.018, bevel=0.008, crown=0.006, ds=0.024, r=0.012), ink=0.9)
+file('jedi__clonewar__ribs__torso-armour__!robe-outer', shell(sym(RIBS), FM, lift=0.026, thick=0.018, bevel=0.008, crown=0.006, ds=0.024, r=0.012), ink=0.9)
+file('jedi__clonewar__ribsin__torso-armour__robe-outer', shell(sym([(x * 0.66, y) for x, y in RIBS]), FM, lift=0.026, thick=0.018, bevel=0.008, crown=0.006, ds=0.024, r=0.012), ink=0.9)
 file('jedi__clonewar__spine__torso-armour__!robe-outer', shell(sym([(0.0, 1.655), (0.012, 1.655), (0.1, 1.62), (0.13, 1.6), (0.1, 1.535), (0.0, 1.52)]), BM, lift=0.026, thick=0.018, bevel=0.008, crown=0.006, ds=0.026, r=0.012), ink=0.9)
 # the crest of the Order, cut in a darker metal on the breast (his left)
-c, nn = FM(-0.095, 1.765); file('jedi__trim__crest__torso-armour', shell([(-0.118, 1.79), (-0.095, 1.8), (-0.072, 1.79), (-0.078, 1.755), (-0.095, 1.735), (-0.112, 1.755)], FM, lift=0.06, thick=0.006, bevel=0.003, crown=0.0, ds=0.02, r=0.004), ink=0.4)
+c, nn = FM(-0.095, 1.765); file('jedi__trim__crest__torso-armour', shell([(-0.118, 1.79), (-0.095, 1.8), (-0.072, 1.79), (-0.078, 1.755), (-0.095, 1.735), (-0.112, 1.755)], FM, lift=0.066, thick=0.012, bevel=0.003, crown=0.0, ds=0.02, r=0.004), ink=0.4)
 for s, x in SIDES:
     U = K.UPPER[s]; ev = lambda t, a: 0.1 * math.sqrt(max(0.12, 1 - (t * UL / 0.082) ** 2)) if t < 0 else 0.1      # (domed over the point of the shoulder)
     mp = U.map(centre=math.pi / 2, R=0.1, even=ev)

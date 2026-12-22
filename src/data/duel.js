@@ -135,12 +135,22 @@ export const DUEL = {
   // POSTURE — what each kind of blow costs a guard (blocked cuts build it; posture drains back when left alone)
   posture: { cut: 14, finisher: 26, heavyMul: 1.6, kick: 45, parry: 55, punch: 12, punchHeavy: 30, charge: 50, regen: 9, regenDelay: 1.6 },
   jarGap: 0.45,           // seconds: blade contacts (clash, bounce) closer together than this cost stamina once, not each
+  /* PRESSING A GUARD (enemies/duel.js pressGuard) — a blocked cut still leads somewhere, if you keep moving the blade.
+     A cut turned on a NEW side (or angle: arc.repeat) keeps your place in the string and costs `stam` × the bounce's
+     breath; the same cut again breaks the string, as before. The `cuts`th different cut in a row (each within `memory`
+     s of the last) knocks the guard WIDE: for `open` s it can't answer and the next cut lands. On a skilled blade that
+     blow takes `wound` × a perfect strike's wound (breaking its guard is still worth more), and a guard knocked wide is
+     wise to it for `rest` s (`restNamed`: a named duellist, a champion or a boss).
+     THE GUARD SHOWS ITS STRAIN on the foe: from `sag.from` of its posture its weapon sags (`sag.arm` / `sag.staff`
+     radians at the point of breaking), its recoils grow by `sag.recoil`, and the clash rings up to `sag.pitch` higher. */
+  press: { cuts: 3, memory: 3, stam: 0.5, open: 0.9, wound: 0.5, rest: 5, restNamed: 8,
+           sag: { from: 0.35, arm: [0.5, 0.3], staff: [0.3, -0.45], recoil: 0.9, pitch: 0.35 }, wide: { arm: [0.35, 1.15], staff: [1.1, -0.3] } },
   bounce: { stam: 8, lock: 0.22 },   // a cut turned by a guard bounces off: this much stamina and a short re-swing lockout
   /* BLADE ON BLADE (player/jedi/clash.js) — your cut meets a weapon that is READY for it (a guard, or a strike in
      flight) where the two actually cross. reach: how close the blades must pass (m, glow included: generous on
      purpose); recoil: seconds the swing takes to kick back off the other blade; back: how much of the swing it rewinds;
-     hitstop: the freeze on contact. The boss's blows clash too (data/bosses.js combo.clashGap). */
-  clash: { reach: 0.22, recoil: 0.17, back: 0.3, hitstop: 0.07 },
+     hitstop: the freeze on contact (hitstopLate: a guard that only just got there). Kept under a landed cut's: data/impact.js. The boss's blows clash too (data/bosses.js combo.clashGap). */
+  clash: { reach: 0.22, recoil: 0.17, back: 0.3, hitstop: 0.03, hitstopLate: 0.04 },
   /* BREATH — a duellist's stamina (profile `stam`). What each act costs it; it refills `regen`/s once it has gone
      `regenDelay` s without spending. Below `winded` × its pool it is WINDED: it can't block, slip or counter, its guard
      arc goes dark, and it gives up its attack turn and backs off until it is over `recover` × its pool again. Your

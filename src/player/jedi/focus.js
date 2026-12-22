@@ -13,29 +13,46 @@ import { playerPos } from '../helpers.js';
    ============================================================ */
 /* ============================================================
    FORCE FOCUS — a Jedi combat-FLOW meter. Landing saber hits, deflections, and (especially) PARRIES build FOCUS; it
-   decays out of combat, EBBS at the peak, and DROPS when you take a hit. Rising tiers ramp saber damage, Force regen
+   decays out of combat and DROPS when you take a hit. Filled to the top it is UNLEASHED: a spell of `spell` seconds at the
+   top tier, spent rather than drained by accident, that ends on the middle tier (`after`), so the next has to be earned. Rising tiers ramp saber damage, Force regen
    and footwork — so the deep bladework (parry/riposte/deflect/cleave) finally PAYS OFF, and trading hits is punished.
    (Mando keeps its own kit; Focus is Jedi-only.)
    ============================================================ */
 export const FOCUS = {
   thresh: [34, 67, 98], dmg: [1, 1.12, 1.2, 1.3], regen: [1, 1.3, 1.6, 2.0], move: [1, 1.0, 1.05, 1.12],
-  decay: 16, ebb: 13, hitLoss: 0.55, gainHit: 4, gainFin: 7, gainDeflect: 7, gainParry: 16, gainKill: 6,
+  decay: 16, hitLoss: 0.55, gainHit: 4, gainFin: 7, gainDeflect: 7, gainParry: 16, gainKill: 6,
+  spell: 6, after: 67,   // UNLEASHED lasts this many seconds, then leaves the meter here
+  spellHit: 1.5,         // each hit you take while UNLEASHED costs this many seconds of it
   ripBonus: 0.8,   // UNLEASHED: a parry's riposte window runs this much longer, and the riposte cut costs no stamina
   names: ['', 'FOCUSED', 'ATTUNED', 'UNLEASHED'],
 };
-export function focusTier(){ const f = player.focus || 0; return f >= FOCUS.thresh[2] ? 3 : f >= FOCUS.thresh[1] ? 2 : f >= FOCUS.thresh[0] ? 1 : 0; }
+export const unleashed = () => !isGunner() && player.unleashT > 0 && player.focus > 0;   // (a reset empties the meter, and the spell with it)
+// the meter's fill, 0-100: the Focus built, or (UNLEASHED) how much of the spell is left
+export const focusFill = () => unleashed() ? player.unleashT / FOCUS.spell * 100 : player.focus || 0;
+export function focusTier(){ const f = player.focus || 0; return unleashed() ? 3 : f >= FOCUS.thresh[1] ? 2 : f >= FOCUS.thresh[0] ? 1 : 0; }
 export function focusDmgMul(){ return isGunner() ? 1 : FOCUS.dmg[focusTier()]; }
 export function freeRiposte(){ return !isGunner() && focusTier() >= 3; }
 export function riposteWindow(base){ return freeRiposte() ? base + FOCUS.ripBonus : base; }
 export function focusRegenMul(){ return isGunner() ? 1 : FOCUS.regen[focusTier()]; }
 export function focusMoveMul(){ return isGunner() ? 1 : FOCUS.move[focusTier()]; }
-export function addFocus(n){ if (isGunner() || G.mode !== 'play') return; player.focus = clamp((player.focus || 0) + n, 0, 100); player.focusHitT = 0; }
+export function addFocus(n){ if (isGunner() || G.mode !== 'play' || unleashed()) return; player.focus = clamp((player.focus || 0) + n, 0, 100); player.focusHitT = 0; }
+// a blow got through: the meter drops, or an UNLEASHED spell is cut shorter
+export function focusHurt(){
+  if (unleashed()) player.unleashT = Math.max(0.01, player.unleashT - FOCUS.spellHit);
+  else player.focus = (player.focus || 0) * FOCUS.hitLoss;
+}
 export function updateFocus(dt){
   if (isGunner()) return;
   player.focusHitT = (player.focusHitT || 0) + dt;
+  if (unleashed()){
+    player.unleashT -= dt;
+    if (player.unleashT <= 0){ player.unleashT = 0; player.focus = FOCUS.after; player.focusHitT = 0; }
+  } else {
+    player.unleashT = 0;
+    if (player.focus >= FOCUS.thresh[2]){ player.focus = 100; player.unleashT = FOCUS.spell; }
+    else if (player.focusHitT > 1.6) player.focus = Math.max(0, (player.focus || 0) - FOCUS.decay * dt);   // out of combat it fades
+  }
   const t = focusTier();
-  const drain = t >= 3 ? FOCUS.ebb : (player.focusHitT > 1.6 ? FOCUS.decay : 0);   // top tier ebbs; else decays out of combat
-  if (drain) player.focus = Math.max(0, (player.focus || 0) - drain*dt);
   if (t > (player._focusTier || 0)){   // a tier-up beat
     const pp = playerPos();
     floater(V3(pp.x, 2.2, pp.z), FOCUS.names[t], t >= 3 ? '#ffd24a' : '#8fe0ff');

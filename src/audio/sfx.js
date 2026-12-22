@@ -178,7 +178,7 @@ export const S = {
   deflect: (pos) => { if (!tooSoon('defl', 0.03)) SB.deflect(pos); },
   // form: whose blade rings (the hero's form, or a form master's): FORM_SOUND
   block: (pos, form) => SB.clash(pos, false, form),
-  clash: (pos, big, form) => SB.clash(pos, big, form),
+  clash: (pos, big, form, ring) => SB.clash(pos, big, form, 1, 1, ring),   // ring: pitched up off a guard about to give
   // a PERFECT parry: a big clash that flares into a surge of the hum and a spitting shower, the perfect-parry reward on
   // top (the sub shockwave), and the score and ambience duck ~6 dB for half a second under it
   parry: (pos, form) => {

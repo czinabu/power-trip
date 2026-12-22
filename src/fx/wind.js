@@ -4,6 +4,8 @@
 // per frame.
 
 const GUSTS = Array.from({ length: 8 }, () => ({ t: 0, life: 1, x: 0, y: 0, z: 0, r: 1, v: 0, dx: 0, dy: 0, dz: 0, aimed: false }));
+const blastFns = [];   // told of every strong burst: the loose things it throws (world/loose.js)
+export const onBlast = f => blastFns.push(f);
 const BREEZE = { x: 0, z: 0, v: 0 };
 let clock = 0;
 
@@ -17,6 +19,14 @@ export function gust(at, radius, speed, life = 0.35, dir = null){
   for (const o of GUSTS) if (o.t < g.t) g = o;   // the most spent one gives way
   g.t = g.life = life; g.x = at.x; g.y = at.y; g.z = at.z; g.r = radius; g.v = speed; g.aimed = !!dir;
   if (dir){ g.dx = dir.x; g.dy = dir.y; g.dz = dir.z; }
+  else if (speed >= 20) for (const f of blastFns) f(at.x, at.y, at.z, radius);
+}
+/* the strongest gust blowing: for what is moved by one at a time (world/grass.js). where: x, z, radius, strength · way: its heading, 0 when it blows outward */
+export function topGust(where, way){
+  let b = null, bv = 0;
+  for (const g of GUSTS){ const v = g.t > 0 ? g.v * g.t / g.life : 0; if (v > bv && g.r > 2){ bv = v; b = g; } }
+  if (!b){ where.w = 0; return; }
+  where.set(b.x, b.z, b.r, Math.min(1.6, bv / 12)); way.set(b.aimed ? b.dx : 0, b.aimed ? b.dz : 0);
 }
 export function stepWind(dt){
   clock += dt;

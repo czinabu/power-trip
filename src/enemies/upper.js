@@ -115,6 +115,14 @@ export function updateUpper(o, g, dt, aim, mode = 'on'){
     U.yaw + tw - U.fr * 0.3 * B, -U.fr * (0.25 + 0.2 * B) + shift - U.twist * 0.3 * B - U.drop * 0.3);
   if (hd) hd.rotation.set(U.hx0 - U.dig * 0.3 + U.drop * 0.2 + U.hp - breath * 0.6 + kick * 0.05 + U.fl * 0.2 - snap * 0.55 + ST.hp * U.st + talk * Math.sin(U.t * 7.3) * 0.04,
     U.hy - tw * 0.6 + U.fr * 0.2 * B - snap * (U.snapSide || 0) * 0.4, -U.fr * 0.15 + snap * (U.snapSide || 0) * 0.35 + U.ht - shift * 0.6);
+  // MOVED BY THE FORCE (enemies/flung.js): thrown, the trunk folds round the shove (or arches, thrown forward); skidding, it
+  // folds over its braced legs; down a wall, the chest sags and the head hangs
+  const bend = o.bend;
+  if (bend && (bend.f || bend.s || bend.skid || bend.slump)){
+    ch.rotation.x += -bend.f * (bend.f < 0 ? 0.75 : 0.5) + bend.skid * 0.5 + bend.slump * 0.3; ch.rotation.z -= bend.s * 0.4;
+    ch.rotation.x = clamp(ch.rotation.x, -0.7, 0.95);
+    if (hd){ hd.rotation.x += -bend.f * 0.4 - bend.skid * 0.15 + bend.slump * 0.5; hd.rotation.z += bend.slump * 0.25 * (U.lollSide || (U.lollSide = Math.random() < 0.5 ? -1 : 1)); }
+  }
   if (u.lids || u.jaw) faceLife(U, o, u, dt, mode, talk);
   if (u.gearL || u.gearR || u.gearB) gearSwing(U, o, g, u, dt, mode);
   if (u.capes) stepCapes(u, dt, g.position.y + 0.03);   // a boss's: real cloth (enemies/realcape.js)
@@ -155,6 +163,10 @@ function armsSwing(U, o, g, u, dt, mode, breath){
     const k = A.fl;   // felled: the arm lets go of its pose and flops out to the side, palm to the floor
     a.rotation.x = (b.x + swing + (amp[i] ? breath * 0.6 : 0)) * (1 - k) - k * (0.25 + A.out * 0.5);
     a.rotation.z = (b.z + s * amp[i] * A.sw * 0.06) * (1 - k) + s * k * (0.95 + A.out);
+    // thrown by the Force, the arms are left behind, reaching back the way it came; braced or down a wall they open out
+    const B = o.bend, q = B ? Math.min(1, Math.max(Math.abs(B.f), B.skid * 0.7)) : 0;
+    if (q){ a.rotation.x += ((B.f > 0 ? 0.9 : -1.45) - a.rotation.x) * q; a.rotation.z += (s * 0.4 - a.rotation.z) * q; }
+    if (B && B.slump){ a.rotation.x += (-0.35 - a.rotation.x) * B.slump; a.rotation.z += (s * 0.35 - a.rotation.z) * B.slump; }
     a.rotation.y = b.y;
   });
 }

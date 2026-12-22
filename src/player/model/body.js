@@ -33,14 +33,19 @@ async function load(){
       const src = mesh.geometry, geo = new THREE.BufferGeometry();
       geo.setAttribute('position', src.attributes.position.clone().applyMatrix4(mesh.matrixWorld));
       geo.setIndex(src.index); geo.computeVertexNormals();
-      /* the PAINT an outfit script lays on a piece (tools/blender/kitlib.py), as its vertex colour. Red: how light or
-         dark each point is against the piece's own colour (0.5: as it is), multiplied in by merge.js. Green: how wide
-         its ink line runs there against the usual (0.5: the same, 0: none) */
+      // (a piece that ships its own normals keeps them, and skips the crease pass: styles.js prep)
+      const nrm = mesh !== body && src.attributes.normal;
+      if (nrm){ geo.setAttribute('normal', nrm.clone().applyNormalMatrix(new THREE.Matrix3().getNormalMatrix(mesh.matrixWorld))); geo.userData.ownNormals = true; }
+      /* the PAINT an outfit script lays on a piece (tools/blender/kitlib.py), as its vertex colour (linear):
+         red    how light or dark each point is against the piece's own colour (0.5: as it is), multiplied in (color)
+         green  how wide its ink line runs there against the usual (0.5: the same, 0: none) (inkWide)
+         blue   its shadow bias (0.5: none; lower falls into shadow sooner), carried through for the shader (inkBias) */
       const c = src.attributes.color; let ink = true;
       if (c){
-        const sh = new Float32Array(c.count), iw = new Float32Array(c.count);
-        for (let i = 0; i < c.count; i++){ sh[i] = c.getX(i) * 2; iw[i] = Math.round(c.getY(i) * 200) / 100; }
-        geo.setAttribute('shade', new THREE.BufferAttribute(sh, 1)); geo.setAttribute('inkWide', new THREE.BufferAttribute(iw, 1));
+        const n = c.count, sh = new Float32Array(n * 3), iw = new Float32Array(n), bias = new Float32Array(n);
+        for (let i = 0; i < n; i++){ sh[i*3] = sh[i*3+1] = sh[i*3+2] = c.getX(i) * 2; iw[i] = Math.round(c.getY(i) * 200) / 100; bias[i] = c.getZ(i); }
+        geo.setAttribute('color', new THREE.BufferAttribute(sh, 3)); geo.setAttribute('inkWide', new THREE.BufferAttribute(iw, 1));
+        geo.setAttribute('inkBias', new THREE.BufferAttribute(bias, 1));
         ink = iw.some(w => w > 0);
       }
       const p = geo.attributes.position, si = src.attributes.skinIndex, sw = src.attributes.skinWeight, W = new Map();
@@ -220,7 +225,16 @@ export function fitBody(geo, W, fit){
     pos.setXYZ(i, sum.x, sum.y, sum.z);
     W2.set(key(Math.fround(sum.x), Math.fround(sum.y), Math.fround(sum.z)), ws);   // (as the float32 attribute holds it)
   }
-  out.computeVertexNormals();
+  if (geo.userData.ownNormals){   // (its own normals turn with the surface: by as much as the plain ones do)
+    const was = geo.clone(); was.computeVertexNormals();
+    const own = out.attributes.normal.clone(); out.computeVertexNormals();
+    const a = was.attributes.normal, b = out.attributes.normal, turn = new THREE.Quaternion();
+    for (let i = 0; i < own.count; i++){
+      turn.setFromUnitVectors(d.fromBufferAttribute(a, i), q.fromBufferAttribute(b, i));
+      v.fromBufferAttribute(own, i).applyQuaternion(turn); own.setXYZ(i, v.x, v.y, v.z);
+    }
+    out.setAttribute('normal', own); out.userData.ownNormals = true;
+  } else out.computeVertexNormals();
   const res = { geo: out, weigh: weighOf(W2) };
   FITTED.set(id, res);
   return res;

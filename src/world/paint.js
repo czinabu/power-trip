@@ -118,6 +118,7 @@ function paintPaintedSky(s){
     for (const du of [-W, 0, W]) for (const [f, a, col] of [[4.2, 0.14, s.sun.halo], [2.7, 0.22, s.sun.halo], [1.7, 0.4, s.sun.halo], [1, 1, s.sun.color], [0.7, 1, 0xfffbe8]]){ x.globalAlpha = a; x.fillStyle = css(col ?? s.sun.color); x.beginPath(); x.arc(su + du, v, r*f, 0, 7); x.fill(); }
     x.globalAlpha = 1;
   }
+  for (let i = 0; i < (s.stars || 0); i++){ x.fillStyle = 'rgba(255,255,255,' + (0.3 + R()*0.5).toFixed(2) + ')'; x.beginPath(); x.arc(R()*W, R()*HZ*0.5, 1 + R()*1.4, 0, 7); x.fill(); }
   if (s.streaks) for (let i = 0; i < s.streaks.count; i++){   // high thin cloud, tapering at both ends
     const cx = R()*W, cy = HZ*(0.18 + R()*0.45), len = 160 + R()*420, th = 2 + R()*6, tilt = (R() - 0.5)*30;
     x.fillStyle = css(s.streaks.color); x.globalAlpha = 0.25 + R()*0.35;

@@ -5,7 +5,7 @@
    needs texture coordinates and nothing about the layout changes.
 
      surf: {
-       kinds: { plaster: [colour or palette key, …], rock: […], wood, metal, cloth, stone },   // which colours get which paint
+       kinds: { plaster: [colour or palette key, …], rock: […], wood, metal, cloth, stone, bark, leaf },   // which colours get which paint
        stain: { plaster: 0xb5683f, … },   // the second colour a kind shows (the brick, the rust, the cloth's stripe)
        dust: 0xd9b98c, dustAmt: 0.5,      // sand settled on ledges and along the foot of walls
        shade: 0x8f9ce0,                   // what the shadow side leans toward
@@ -20,7 +20,7 @@
 import * as THREE from 'three';
 
 const N = 512;
-export const SURF_KINDS = ['plaster', 'rock', 'wood', 'metal', 'cloth', 'stone'];
+export const SURF_KINDS = ['plaster', 'rock', 'wood', 'metal', 'cloth', 'stone', 'bark', 'leaf'];
 // metres one tile covers, how strongly its value shows, how much dust it takes
 const SPEC = {
   plaster: { m: 6,   k: 0.75, dust: 1 },
@@ -29,6 +29,8 @@ const SPEC = {
   metal:   { m: 3.2, k: 0.7,  dust: 0.5 },
   cloth:   { m: 2.0, k: 0.6,  dust: 0.15 },
   stone:   { m: 3.0, k: 0.8,  dust: 0.9 },
+  bark:    { m: 5.0, k: 0.8,  dust: 0.5 },
+  leaf:    { m: 5.0, k: 0.75, dust: 0 },
 };
 
 /* ---------- the tiles ---------- */
@@ -100,6 +102,16 @@ export function surfaceTexture(){
       const a = at(big, x + 55, y + 210), f = at(fine, x, y);
       o[0] = 0.5 + (flat(a, 5) - 0.45) * 0.42 + (f - 0.5) * 0.12;
       o[2] = f < 0.14 ? 0.5 : 0.4 * (1 - step(0.002, 0.008, Math.abs(at(big, x + 400, y + 10) - 0.52)));
+    },
+    bark(x, y, o){
+      const w = Math.sin(y / N * Math.PI * 6) * 10 + (at(big, x, y) - 0.5) * 40, u = ((x + w) & M) / 32, e = u % 1, id = Math.floor(u), g = at(fine, x + w, y * 0.15 + id * 60);
+      o[0] = 0.5 + (hash(id, 3, 8) - 0.5) * 0.3 + (flat(g, 4) - 0.45) * 0.3; if (g > 0.78) o[1] = 0.5;              // plates, and moss in a few of them
+      o[2] = (e < 0.1 ? 0.8 : 0) * step(0.25, 0.4, at(fine, id * 40, y * 0.25));
+    },
+    leaf(x, y, o){
+      const r = y >> 5, cx = ((x + (r & 1) * 24 + (at(big, x, y) - 0.5) * 40) & 47) / 24 - 1, cy = (y & 31) / 31, tip = cy - cx * cx * 0.8;   // overlapping sprays
+      o[0] = 0.5 + (flat(at(big, x, y), 4) - 0.45) * 0.4 + (cy - 0.5) * 0.22; if (at(fine, x, y) > 0.66) o[1] = 0.4;
+      o[2] = 0.45 * (1 - step(0.04, 0.12, Math.abs(tip - 0.12))) * step(0.35, 0.6, at(big, x + 200, y));
     },
   };
   const o = [0, 0, 0];

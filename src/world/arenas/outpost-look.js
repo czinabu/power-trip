@@ -5,33 +5,16 @@
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { roundBlock, archPanel, archFrame, awning, jar, agave, butte, rng } from '../shapes.js';
+import { remodelKit } from '../remodel-kit.js';
+import { roundBlock, archPanel, archFrame, awning, jar, agave, rng } from '../shapes.js';
 
 const PI = Math.PI;
 
 export function remodelSaltHollow(group, at, T){
-  const pal = T.pal, R = rng(97), mats = new Map();
-  const M = (c, side) => { const id = c + '|' + (side || 0); if (!mats.has(id)) mats.set(id, new THREE.MeshStandardMaterial({ color: c, side: side || THREE.FrontSide })); return mats.get(id); };
-  const G = c => { const id = 'g' + c; if (!mats.has(id)) mats.set(id, new THREE.MeshBasicMaterial({ color: c })); return mats.get(id); };
+  const K = remodelKit(group, T.pal), { M, G, put, redraw, drop, size, face } = K, pal = T.pal, R = rng(97);
   const wall = M(pal.adobe), wallD = M(pal.adobeD), pink = M(pal.rose), wood = M(pal.trim), teal = M(pal.teal), tealD = M(pal.tealD), dark = M(pal.recess),
     metal = M(pal.metal), rust = M(pal.rust), leaf = M(pal.leaf), clay = M(pal.clay), glow = G(pal.lamp), aqua = G(pal.aqua);
   const cloth = pal.cloth.map(c => M(c, THREE.DoubleSide));
-
-  let host = null;   // the wall the pieces being added hang on (they fade with it when it stands before the lens)
-  /* add a piece to the group; o: { ry, rx, rz, flat (no ink line of its own), s (scale) } */
-  const put = (geo, mat, x, y, z, o = {}) => {
-    const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(o.rx || 0, o.ry || 0, o.rz || 0); if (o.s) m.scale.set(...o.s);
-    m.castShadow = !o.flat; m.receiveShadow = true;
-    Object.assign(m.userData, { passThrough: true, dressed: true, noEdge: true, noDetail: true, noOutline: !!o.flat, propOf: host, noLens: !!o.high });
-    group.add(m); return m;
-  };
-  // redraw an anchored mesh: a new shape (and material) in the same place
-  const redraw = (m, geo, mat) => { if (!m) return; m.geometry.dispose(); m.geometry = geo; if (mat) m.material = mat; Object.assign(m.userData, { dressed: true, noEdge: true, noDetail: true }); };
-  const drop = list => { for (const m of list || []) if (m.parent){ m.parent.remove(m); m.geometry.dispose(); } };
-  const size = m => m.geometry.parameters;
-  /* a wall's own frame: t along it, y up, out from it. (nx, nz) is the way it faces, d how far it stands from (cx, cz) */
-  const face = (cx, cz, nx, nz, d) => { const ry = Math.atan2(nx, nz);
-    return (geo, mat, t, y, out = 0, o = {}) => put(geo, mat, cx + nx * (d + out) + nz * t, y, cz + nz * (d + out) - nx * t, { ...o, ry: ry + (o.ry || 0) }); };
 
   const window_ = (F, t, y, w, h, lean, lit) => {
     F(archPanel(w, h), lit ? glow : dark, t, y, 0.03 - lean, { flat: true });
@@ -52,7 +35,7 @@ export function remodelSaltHollow(group, at, T){
   // ---- THE CANTINA ----
   const can = at.cantina;
   if (can){
-    host = can;
+    K.host = can;
     const { width: w, height: h, depth: d } = size(can), cx = can.position.x, cz = can.position.z, hx = w / 2, hz = d / 2, lean = y => 0.22 * y / h;
     redraw(can, roundBlock(hx, h, hz, { r: 1.3, batter: 0.22, lip: 0.4, seg: 5 }));
     const f = face(cx, cz, 0, 1, hz), b = face(cx, cz, 0, -1, hz), e = face(cx, cz, 1, 0, hx), v = face(cx, cz, -1, 0, hx);
@@ -83,7 +66,7 @@ export function remodelSaltHollow(group, at, T){
   // ---- THE GUILD HALL ----
   const lo = at.guild, hi = at.guildUp;
   if (lo && hi){
-    host = lo;
+    K.host = lo;
     const a = size(lo), c = size(hi), x = lo.position.x, z = lo.position.z, X = hi.position.x, Z = hi.position.z;
     redraw(lo, roundBlock(a.width / 2, a.height, a.depth / 2, { r: 0.7, batter: 0.1, lip: 0.25 }), pink);
     redraw(hi, roundBlock(c.width / 2, c.height, c.depth / 2, { r: 1.0, batter: 0.2, lip: 0.35, seg: 5 }));
@@ -106,7 +89,7 @@ export function remodelSaltHollow(group, at, T){
   // ---- THE CONDENSER: the town's landmark. Swept fins, glowing tanks, a collar of dishes, a mast ----
   const cd = at.condenser;
   if (cd){
-    host = cd;
+    K.host = cd;
     const x = cd.position.x, z = cd.position.z;
     drop(at.fins);
     redraw(at.condenserFoot, roundBlock(1, 1, 1, { r: 0.95, batter: 0.12, lip: 0.15, seg: 5 }), teal);
@@ -120,7 +103,7 @@ export function remodelSaltHollow(group, at, T){
   // ---- THE SHACKS: beehive huts ----
   for (const s of at.shacks || []){
     const { radiusBottom: r, height: h } = size(s.hut), x = s.hut.position.x, z = s.hut.position.z, a = s.a, i = at.shacks.indexOf(s);
-    host = s.hut;
+    K.host = s.hut;
     redraw(s.hut, new THREE.LatheGeometry([[r * 0.995, -h / 2], [r * 0.985, 0], [r * 0.95, h * 0.36], [r * 0.93, h / 2]].map(p => new THREE.Vector2(...p)), 22), [wall, pink, wall, wallD, pink, wall][i % 6]);
     s.dome.material = i % 2 ? M(pal.dome) : teal; drop([s.door]);
     const F = face(x, z, Math.cos(a), Math.sin(a), r * Math.cos(0.36) - 0.04);
@@ -132,7 +115,7 @@ export function remodelSaltHollow(group, at, T){
 
   // ---- THE STALLS ----
   (at.stalls || []).forEach((s, i) => {
-    host = s.counter;
+    K.host = s.counter;
     const c = cloth[(i + 1) % cloth.length], m = s.cloth;
     redraw(m, awning(3.4, 5.4, 0.22, 0.4).rotateY(0), c);
     const k = s.counter, x = k.position.x, z = k.position.z, y = k.position.y + size(k).height / 2;
@@ -142,13 +125,11 @@ export function remodelSaltHollow(group, at, T){
     for (const o of [-1.5, 0.3, 1.7]) lamp(x - 0.4, 2.0, z + o);
   });
 
-  host = null;
+  K.host = null;
 
   // ---- the town's low outer walls, and the red mesa standing in it ----
   for (const m of at.edge || []){ const p = size(m); redraw(m, roundBlock(p.width / 2, p.height, p.depth / 2, { r: 0.5, batter: 0.15, lip: 0.2, seg: 3 }), R() < 0.35 ? pink : null); }
-  { const rocks = group.children.filter(o => o.isMesh && o.geometry.type === 'DodecahedronGeometry' && o.scale.y > 4);
-    if (rocks.length){ const f = rocks[0], x = f.position.x, z = f.position.z, r = Math.max(f.scale.x, f.scale.z), top = Math.max(...rocks.map(o => o.position.y + o.scale.y * 0.9));
-      drop(rocks); put(butte(r * 0.94, top, 11, { slim: 0.75, flat: 1, skirt: 0.1, seg: 26 }), M(pal.mesa), x, 0, z); } }
+  K.buttes(M(pal.mesa), 11);
 
   // ---- STRINGS of pennants and lamps from the condenser out over the square, well over head height ----
   if (cd){
@@ -156,16 +137,6 @@ export function remodelSaltHollow(group, at, T){
     if (can) for (const s of [-1, 1]) to.push([can.position.x + s * 5.6, 4.5, can.position.z + 3.6]);
     if (hi) to.push([hi.position.x - 2.9, 6.6, hi.position.z + 3.2], [hi.position.x - 2.9, 6.6, hi.position.z - 3.2]);
     for (const s of at.stalls || []) to.push([s.counter.position.x + 0.4, 3.1, s.counter.position.z + 2.4]);
-    const flags = cloth.map(() => []), line = [], bulbs = [], up = new THREE.Vector3(0, 1, 0);
-    to.forEach((t, j) => {
-      const b = new THREE.Vector3(...t), len = from.distanceTo(b), n = Math.round(len / 1.15), sag = len * 0.075, P = u => new THREE.Vector3().lerpVectors(from, b, u).addScaledVector(up, -sag * 4 * u * (1 - u));
-      const ry = Math.atan2(-(b.z - from.z), b.x - from.x);
-      line.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({ length: 9 }, (_, i) => P(i / 8))), 16, 0.025, 3).toNonIndexed());
-      for (let i = 1; i < n; i++){ const p = P(i / n);
-        if (i % 4 === 0){ bulbs.push(new THREE.SphereGeometry(0.12, 6, 5).toNonIndexed().translate(p.x, p.y - 0.14, p.z)); continue; }
-        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-0.27, 0, 0, 0.27, 0, 0, 0, -0.62, 0.05], 3)); g.computeVertexNormals(); g.rotateY(ry); g.translate(p.x, p.y, p.z); flags[(i + j) % flags.length].push(g); }
-    });
-    put(mergeGeometries(line), dark, 0, 0, 0, { flat: true, high: true }); put(mergeGeometries(bulbs), glow, 0, 0, 0, { flat: true, high: true });
-    flags.forEach((l, i) => l.length && put(mergeGeometries(l), cloth[i], 0, 0, 0, { flat: true, high: true }));
+    K.strings(to.map(t => [from, new THREE.Vector3(...t)]), { cloth, dark, glow });
   }
 }

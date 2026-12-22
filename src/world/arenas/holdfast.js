@@ -4,7 +4,7 @@
 
 import * as THREE from 'three';
 import { V3 } from '../../utils.js';
-import { solids } from '../../state.js';
+import { shared, solids } from '../../state.js';
 import { spawnBarrel } from '../hazards.js';
 import { arenaKit, seeded } from './kit.js';
 import { skin } from '../dress.js';
@@ -41,6 +41,7 @@ export function buildHoldfastArena(L){
   const ember  = new THREE.MeshBasicMaterial({ color: pal.ember ?? 0xffc060 });
   const water  = new THREE.MeshBasicMaterial({ color: pal.water ?? 0x1e3a3a });
   const K = arenaKit(), R = seeded(57), H = L.arena / 2, W = HOLDFAST_SPOTS.walls;
+  const at = shared.anchors = { walls: [], moss: [], posts: [], fires: [], cairns: [], trees: [] };   // the pieces redrawn once the layout stands (holdfast-look.js)
   const flame = (x, y, z, s = 1) => { for (let n = 0; n < 3; n++){
     const f = K.deco(new THREE.ConeGeometry(0.3*s, (0.8 + R()*0.5)*s, 7), n % 2 ? fire : ember, x + (n - 1)*0.35*s, y + 0.4*s, z + (R() - 0.5)*0.4*s);
     f.userData.noBake = true; f.userData.passThrough = true; f.castShadow = false; } };
@@ -51,7 +52,7 @@ export function buildHoldfastArena(L){
     for (let i = 0; i < n; i++){
       const t0 = i / n, t1 = (i + 1) / n, cx = x0 + (x1 - x0)*(t0 + t1)/2, cz = z0 + (z1 - z0)*(t0 + t1)/2, half = len / n / 2;
       const r = R(), h = r < 0.16 ? 0.9 : 2.6 + R()*1.4;
-      K.box(cx, cz, alongX ? half : 0.6, alongX ? 0.6 : half, h, R() < 0.5 ? stone : stoneD, { climbable: h < 1 });
+      at.walls.push(K.box(cx, cz, alongX ? half : 0.6, alongX ? 0.6 : half, h, R() < 0.5 ? stone : stoneD, { climbable: h < 1 }));
       if (h > 1 && R() < 0.5) K.deco(new THREE.BoxGeometry(alongX ? half*2 + 0.02 : 1.24, 0.14, alongX ? 1.24 : half*2 + 0.02), moss, cx, h + 0.07, cz);
     }
   };
@@ -61,16 +62,16 @@ export function buildHoldfastArena(L){
   wall(-W.x, W.z0, -W.gap, W.z0);              // south, west of the gate
   wall(W.gap, W.z0, W.x, W.z0);                // south, east of the gate
   for (const sx of [-1, 1]){                   // the gate's posts, and the clan's mark over where the gate stood
-    K.column(sx * (W.gap + 0.4), W.z0, 1.0, 5.2, stoneD, { seg: 8, taper: 0.9 });
+    at.posts.push(K.column(sx * (W.gap + 0.4), W.z0, 1.0, 5.2, stoneD, { seg: 8, taper: 0.9 }));
     K.deco(new THREE.SphereGeometry(0.5, 10, 8, 0, Math.PI*2, 0, Math.PI/2), beskar, sx * (W.gap + 0.4), 5.2, W.z0);
   }
   K.deco(new THREE.BoxGeometry(2.6, 0.12, 2.6), stoneD, 0, 0.06, W.z0);   // the threshold
 
   // ---- the WATCHTOWER at the north wall, its top broken off ----
   { const [tx, tz] = HOLDFAST_SPOTS.tower;
-    K.column(tx, tz, 3.2, 11, stone, { seg: 10, taper: 0.92 });
+    at.tower = K.column(tx, tz, 3.2, 11, stone, { seg: 10, taper: 0.92 });
     K.deco(new THREE.TorusGeometry(3.0, 0.3, 6, 20), stoneD, tx, 7.5, tz, Math.PI/2);
-    K.deco(new THREE.PlaneGeometry(1.4, 2.6), new THREE.MeshBasicMaterial({ color: 0x0a0a08 }), tx, 1.3, tz - 3.0, 0, Math.PI, 0);
+    at.towerDoor = K.deco(new THREE.PlaneGeometry(1.4, 2.6), new THREE.MeshBasicMaterial({ color: 0x0a0a08 }), tx, 1.3, tz - 3.0, 0, Math.PI, 0);
     K.banner(tx, 5.2, tz - 3.0, Math.PI, 1.8, 2.6, 0x3a3a2a, 0xa8b0b8, 0xa8b0b8); }
 
   // ---- the COURTYARD: the well, a fallen statue, the camp Brakka kept, braziers ----
@@ -90,7 +91,7 @@ export function buildHoldfastArena(L){
   K.column(5, 14, 0.8, 0.4, stoneD, { wallKick: false, seg: 10, taper: 1.1 });
   flame(5, 0.4, 14, 0.8);
   for (const [x, z] of [[-11, -6], [11, -6], [-11, 15], [11, 15]]){   // braziers
-    K.column(x, z, 0.55, 1.2, stoneD, { wallKick: false, seg: 8, taper: 1.15 });
+    at.fires.push(K.column(x, z, 0.55, 1.2, stoneD, { wallKick: false, seg: 8, taper: 1.15 }));
     flame(x, 1.2, z, 0.8);
   }
   K.rubble(-3, 4, 3.4, 0.55, stoneD, true);   // fallen stones you step over
@@ -125,14 +126,15 @@ export function buildHoldfastArena(L){
     skin(K.column(x, z, r, h, bark, { seg: 8, taper: 0.7 }), 'set-trunk');
     const c = K.deco(new THREE.ConeGeometry(cr, 4.6, 8), R() < 0.5 ? leaf : leafL, x, top + 2.3, z);
     c.rotation.y = R() * 3;
-    K.deco(new THREE.ConeGeometry(cr*0.75, 3.4, 8), leafL, x, top + 4.6, z);
+    at.trees.push({ low: c, high: K.deco(new THREE.ConeGeometry(cr*0.75, 3.4, 8), leafL, x, top + 4.6, z), r: cr, y: top, h: 7.4 });
     keep.push([x, z, 1.2]); n++;
   }
   // the forest wall past the clearing's edge
   for (let a = 0; a < Math.PI*2; a += 0.21){
     const d = (H + 3 + R()*3) / Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a))), x = Math.cos(a)*d, z = Math.sin(a)*d, h = 12 + R()*6;   // (out past the square's edge, corners too)
     K.deco(new THREE.CylinderGeometry(0.6, 0.8, h, 7), bark, x, h/2, z);
-    K.deco(new THREE.ConeGeometry(3.6 + R(), 7, 8), R() < 0.5 ? leaf : leafL, x, h + 1.5, z);
+    const r = 3.6 + R();
+    at.trees.push({ low: K.deco(new THREE.ConeGeometry(r, 7, 8), R() < 0.5 ? leaf : leafL, x, h + 1.5, z), r, y: h - 4, h: 10 });
   }
 
   // ---- the OVERWATCH scaffold against the east wall, inside ----

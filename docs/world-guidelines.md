@@ -21,9 +21,9 @@ Survival mode rotates through the same three worlds.
 | `src/world/ink.js` | `bakeArena()` turns every static prop into toon materials, merges them per material and adds one outline hull per material. `toon()`, `inkify()` for live objects. |
 | `src/world/paint.js` | Painted textures: `paintSky()` (hard colour bands, flat clouds, horizon ridges, sun or moon, aurora) and `paintFloor()` (flagstone, sand, basalt, deck, ash, snow, ice). |
 | `src/world/backdrop.js` | Everything past the arena edge: mesas, spires, cliffs, towers, smokestacks, crystals, ramparts, dunes, lava rivers, and the landmarks (statue, temple, volcano, pyramid, walker, Star Destroyer). |
-| `src/world/surface.js` | The painted surfaces (plaster, rock, wood, metal, cloth, stone) a world opts into with `surf`. |
+| `src/world/surface.js` | The painted surfaces (plaster, rock, wood, metal, cloth, stone, bark, leaf) a world opts into with `surf`. |
 | `src/world/groundplan.js` | The worn streets, plaza, footings and drifts painted over the floor from the layout, opted into with `ground`. |
-| `src/world/remodel.js`, `src/world/shapes.js`, `src/world/arenas/outpost-look.js` | The richer building shapes put over a finished layout, and the kit they are made of. |
+| `src/world/remodel.js`, `src/world/remodel-kit.js`, `src/world/shapes.js`, `src/world/arenas/*-look.js` | The richer building shapes put over a finished layout, and the kit they are made of. |
 | `src/world/land.js` | The richer backdrop kinds: `buttes`, `arch`, `souk`, `palms`. |
 | `src/world/atmosphere.js` | Applies a world's lights and fog, then runs it live: mood beats and lightning. |
 
@@ -143,20 +143,22 @@ wider than `BIG_ARENA` (100, `world/arena.js`) counts as one, and `shared.arenaB
   the map), and the flow field (filled 46 m of walking distance out; foes beyond that walk straight in).
 - Fog starts nearer as a share of the arena (`fogStart` 0.3–0.45) so the far side softens into the haze.
 
-## The painted look (Salt Hollow only, for now)
+## The painted look
 
-Salt Hollow (`outpost`) is the trial of a richer look inside the same ink style. Nothing changes for a world that
-doesn't ask for it. A world opts in with these keys in `data/worlds.js`:
+A richer look inside the same ink style, so far on five of the Mandalorian's story maps (`outpost`, `covert`, `barge`,
+`holdfast`, `citadel`). Nothing changes for a world that doesn't ask for it. A world opts in with these keys in `data/worlds.js`:
 
 - `surf`: which palette colours are plaster, rock, wood and so on. They get a painted texture projected in world
   space (no UVs needed), dust at the foot, and cool hatched shadows. The world's outlines also bake into one mesh.
 - `ground`: the colours of the ground plan, which is drawn from the arena's own `solids`.
+  It can also hold a `plaza`, a laid `way`, `puddles`, and the pools of light a remodeller adds.
 - `sky.painted`: streaks, stacked cumulus and distant tablelands in place of the flat bands.
 
 Shapes are swapped by `remodel()`, which runs after the layout, the auto colliders and the cover fill, just before the
 bake. So it can never change collision: **keep each new shape inside the collider it stands for**, and compare
 `solids` before and after. `?look=old` skips this step only. Flag trim with `propOf` (it fades with its building) and
-anything strung overhead with `noLens` (it never pulls the camera in). Run `npm run smoke:collision` after touching a
+anything strung overhead with `noLens`
+(`remodel-kit.js` does both: `K.host` and `high`) (it never pulls the camera in). Run `npm run smoke:collision` after touching a
 backdrop kind: a palm crown over the edge counts as a prop you would walk through.
 
 ## Performance

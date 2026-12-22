@@ -8,10 +8,13 @@
    A world turns it on with `ground: { … }` in data/worlds.js. It is a picture: nothing here is collision.
 
    ground: { streets: [[[x, z], [x, z], …, width], …] (in half-widths of the arena), wear: colour, drift: colour,
-             foot: colour, plaza: { at: [x, z], r, stone, stone2, tile, tile2 }, wind: angle } */
+             foot: colour, plaza: { at: [x, z], r, stone, stone2, tile, tile2 }, wind: angle,
+             way: { x, z0, z1, w, stone, stone2, tile } (a laid processional way along z),
+             puddles: { n, color, lit } (standing water) }
+   A remodeller adds pools of lamplight and firelight (shared.groundPools: world/remodel-kit.js). */
 
 import * as THREE from 'three';
-import { solids } from '../state.js';
+import { shared, solids } from '../state.js';
 import { qualityLevel } from '../engine/quality.js';
 
 const css = (h, a = 1) => `rgba(${h >> 16 & 255},${h >> 8 & 255},${h & 255},${a})`;
@@ -71,6 +74,23 @@ export function paintGroundPlan(T, W, D){
     c.fillStyle = css(P.drift, 0.5); for (let i = 0; i < 16; i++){ const a = R() * 6.28, q = r * (0.5 + R() * 0.6) * k, s = (0.4 + R() * 1.1) * k; blob(x + Math.cos(a) * q, y + Math.sin(a) * q, s * 1.7, s * 0.6, P.wind ?? 0.4); }   // sand blown over it
   }
 
+  // ---- a laid way, straight up the map: big slabs between two courses of tile ----
+  if (P.way){
+    const w = P.way, half = w.w / 2, z0 = w.z0 * D / 2, z1 = w.z1 * D / 2, n = Math.round((z1 - z0) / 2.4), d = (z1 - z0) / n;
+    const slab = (x0, z, wd, dp, col) => { c.fillStyle = css(col); c.fillRect(X(x0), Y(z), wd * k, dp * kz); const v = R(); c.fillStyle = v < 0.5 ? `rgba(20,14,30,${v * 0.4})` : `rgba(255,236,214,${(v - 0.5) * 0.24})`; c.fillRect(X(x0), Y(z), wd * k, dp * kz); c.strokeStyle = 'rgba(28,20,30,0.8)'; c.lineWidth = 0.06 * k; c.strokeRect(X(x0), Y(z), wd * k, dp * kz); };
+    for (let i = 0; i < n; i++){
+      const z = z0 + i * d, m = i % 2 ? 2 : 3;
+      for (let j = 0; j < m; j++) slab(w.x - half + j * w.w / m, z, w.w / m, d, (i + j) % 3 ? w.stone : w.stone2);
+      for (const s of [-1, 1]) for (let q = 0; q < 3; q++) slab(w.x + s * (half + 0.3) - 0.3, z + q * d / 3, 0.6, d / 3, q % 2 ? w.tile : w.stone2);
+    }
+  }
+  // ---- standing water: dark round the rim, the sky lying in it in flat streaks ----
+  if (P.puddles) for (let i = 0; i < P.puddles.n; i++){
+    const x = (R() - 0.5) * W * 0.94, z = (R() - 0.5) * D * 0.94, s = 0.7 + R() * 2.2;
+    c.fillStyle = css(P.foot, 0.4); blob(X(x), Y(z), s * 1.7 * k, s * 0.95 * kz); c.fillStyle = css(P.puddles.color, 0.72); blob(X(x), Y(z), s * 1.5 * k, s * 0.8 * kz);
+    c.fillStyle = css(P.puddles.lit, 0.5); for (let q = 0; q < 3; q++) blob(X(x + (R() - 0.5) * s), Y(z + (q - 1) * s * 0.35), s * (0.4 + R() * 0.4) * k, 0.07 * kz * (1 + R()));
+  }
+
   // ---- the footings: a dark skirt round everything on the floor, sand banked on the windward side ----
   const wx = Math.cos(P.wind ?? 0.4), wz = Math.sin(P.wind ?? 0.4);
   const on = solids.filter(s => !s.mound && !((s.y0 || 0) > 0.4) && s.h > 0.5);
@@ -92,6 +112,8 @@ export function paintGroundPlan(T, W, D){
       blob(X(px), Y(pz), (side ? q : q * 1.8) * k, (side ? q * 1.8 : q) * k);
     }
   }
+  // ---- pools of light, in flat steps ----
+  for (const p of shared.groundPools || []) for (const f of [1, 0.72, 0.44]){ c.fillStyle = css(p.color, p.a * 0.42); blob(X(p.x), Y(p.z), p.r * f * k, p.r * f * kz); }
   tex.needsUpdate = true;
   return tex;
 }

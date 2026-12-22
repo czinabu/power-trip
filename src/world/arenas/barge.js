@@ -53,6 +53,7 @@ export function buildBargeArena(L){
   const cell   = new THREE.MeshBasicMaterial({ color: pal.cell ?? 0x6a8aa0 });
   const dark   = new THREE.MeshBasicMaterial({ color: 0x06080a });
   const K = arenaKit(), R = seeded(41), H = L.arena / 2;
+  const at = shared.anchors = { blocks: [], floods: [] };   // the pieces redrawn once the layout stands (barge-look.js)
 
   // ---- the RAILS round the deck's edge, posts along them, bollards for the mooring lines ----
   for (const side of ['n', 's', 'e', 'w']){
@@ -80,8 +81,7 @@ export function buildBargeArena(L){
     const cx = sx * 20.8, front = sx * 16.4, hx = 4.4, hz = 10, h = 4.6;
     if (L.cells) cellBlock(K, sx, cx, front, hx, hz, h, steel, steelD, stripe, bar, dark, red);
     else {
-      K.box(cx, -2, hx, hz, h, steel);
-      K.deco(new THREE.BoxGeometry(hx*2 + 0.3, 0.4, hz*2 + 0.3), steelD, cx, h + 0.2, -2);
+      at.blocks.push({ wall: K.box(cx, -2, hx, hz, h, steel), roof: K.deco(new THREE.BoxGeometry(hx*2 + 0.3, 0.4, hz*2 + 0.3), steelD, cx, h + 0.2, -2), sx });
     }
     for (let z = -11; z <= 7; z += 3){
       if (sx < 0 && Math.abs(z - (BARGE_SPOTS.door[1])) < 1.6) continue;
@@ -106,8 +106,8 @@ export function buildBargeArena(L){
 
   // ---- the WARDEN'S TOWER in the south: a steel block, a lit window band, a searchlight on its roof ----
   { const tz = -24;
-    K.box(0, tz, 6, 3.2, 6.8, steel);
-    K.deco(new THREE.BoxGeometry(12.1, 0.9, 6.5), lamp, 0, 4.8, tz).userData.noBake = true;
+    at.tower = K.box(0, tz, 6, 3.2, 6.8, steel);
+    (at.band = K.deco(new THREE.BoxGeometry(12.1, 0.9, 6.5), lamp, 0, 4.8, tz)).userData.noBake = true;
     K.deco(new THREE.BoxGeometry(12.06, 0.4, 6.46), steelD, 0, 6.62, tz);
     K.column(3.6, tz, 0.5, 8.2, steelD, { wallKick: false, seg: 8 });
     K.deco(new THREE.CylinderGeometry(0.7, 0.5, 0.8, 10), steelD, 3.6, 8.6, tz, Math.PI/2.6, 0, 0);
@@ -118,9 +118,9 @@ export function buildBargeArena(L){
 
   // ---- the LOADING CRANE over the middle of the deck, a container hanging off it ----
   { const cx = -6, cz = -12, top = 10.5, reach = 12;
-    K.column(cx, cz, 0.7, top, rust, { seg: 8, taper: 0.8 });
+    at.crane = K.column(cx, cz, 0.7, top, rust, { seg: 8, taper: 0.8 });
     K.box(cx, cz, 1.4, 1.4, 0.8, steelD);
-    K.deco(new THREE.BoxGeometry(reach, 0.8, 0.9), rust, cx + reach/2 - 0.6, top + 0.4, cz);
+    at.jib = K.deco(new THREE.BoxGeometry(reach, 0.8, 0.9), rust, cx + reach/2 - 0.6, top + 0.4, cz);
     K.slab(cx + reach/2 - 0.6, cz, reach/2, 0.45, top, top + 0.8);
     const hx = cx + reach - 2.4;
     K.deco(new THREE.CylinderGeometry(0.04, 0.04, 3.6, 4), bar, hx, top - 1.8, cz).userData.passThrough = true;
@@ -136,7 +136,7 @@ export function buildBargeArena(L){
   }
   // FLOODLIGHT poles, white light raking the deck through the rain
   for (const [x, z] of [[-11, 14], [11, 12], [-9, -7], [10, -7], [-22, -24], [22, -24]]){
-    K.column(x, z, 0.22, 7, steelD, { wallKick: false, seg: 6, taper: 1 });
+    at.floods.push({ pole: K.column(x, z, 0.22, 7, steelD, { wallKick: false, seg: 6, taper: 1 }), dir: Math.sign(-z || 1) });
     K.deco(new THREE.BoxGeometry(1.0, 0.4, 0.4), steelD, x, 7.1, z);
     K.deco(new THREE.BoxGeometry(0.8, 0.22, 0.06), lamp, x, 7.0, z + Math.sign(-z || 1) * 0.22).userData.noBake = true;
   }

@@ -657,16 +657,27 @@ export const MISSION_WORLDS = {
     hazards: { barrel: 0xa33820 },
     sound: 'temple',
   },
-  hangar: {   // the rebel hangar on Hoth: a cave cut in the glacier, work lamps and the shield's blue at the mouth
+  hangar: {   // the rebel hangar on Hoth: a blue ice cave with warm work lamps, the sunrise on the snow outside the shield
     mist: false,   // indoors
-    sky: { top: 0x0e1218, horizon: 0x2a3444, below: 0x1a2028, bands: 5, stars: 0 },
-    fog: 0x3a4658, fogStart: 1.3, fogEnd: 3.8, clear: 0x0e1218,
-    light: { sun: 0xe8f0ff, sunI: 1.45, dir: [-14, 40, 22], hemiSky: 0xb8cce8, hemiGround: 0x343c4a, fill: 0.82, rim: 0xffb070, rimI: 0.5 },
-    floor: { kind: 'snow', base: 0x5e6c80, seed: 37 },   // art pass: packed, trodden snow, a value below the white troopers
-    outer: 0x5a6474,
-    pal: { ice: 0x9ab4cc, iceD: 0x6e88a4, rock: 0x4a5462, metal: 0x8a929c, metalD: 0x4a525c, stripe: 0xd06a2a, pod: 0xb0aa9a, crate: 0x6a5a48,
-           lamp: 0xffc070, shield: 0x7ad8ff, outside: 0xc8d4e0, dusk: 0x5a6e8a, mark: 0xd06a2a, shed: 0xbfe8ff },
-    backdrop: [],
+    sky: { painted: true, top: 0x3468a8, mid: 0x8cc0dc, horizon: 0xffd8bc, below: 0xc0cce0, bands: 16,
+      sun: { el: 0.16, az: 1.2, color: 0xfff2dc, halo: 0xffc8a0, size: 24 },
+      streaks: { color: 0xf8ecec, count: 18 },
+      cumulus: { count: 22, lit: 0xfff0e6, mid: 0xe8ccd4, shade: 0x98a8cc, rim: 0x7488b4, lo: 0.34, hi: 0.95, size: 88, seed: 14 } },
+    fog: 0x6c84ac, fogStart: 1.3, fogEnd: 5.5, haze: { len: 200, max: 0.55 },
+    light: { sun: 0xffe8d0, sunI: 1.95, dir: [-14, 40, 24], hemiSky: 0xb0d0fc, hemiGround: 0x68789c, fill: 0.95, rim: 0xffb070, rimI: 0.6 },
+    grade: { sat: 1.1, contrast: 1.06, shadow: 0xdce6ff, high: 0xfff2e4 },
+    floor: { kind: 'snow', base: 0x7c94b8, seed: 37 },   // packed, trodden snow, a value below the white troopers
+    outer: 0xb0c4e0,
+    ground: { wear: 0x64789c, drift: 0xd4e4f4, foot: 0x303c60, wind: 0.2,
+      streets: [[[0, 0.95], [0, 0.4], [0, 0], [0, -0.4], [0, -0.95], 5], [[-0.6, -0.1], [0, 0], [0.6, 0.05], 2.8]] },
+    pal: { ice: 0x9ccce4, iceD: 0x7cacd4, rock: 0x7088b0, metal: 0xb0b8c0, metalD: 0x64708c, stripe: 0xe07c34, pod: 0xd8ccb0, crate: 0xa87c54,
+           lamp: 0xffc870, shield: 0x7ad8ff, outside: 0xdce8f4, dusk: 0xf0d8cc, mark: 0xe07c34, shed: 0xbfe8ff, snow: 0xe4eef8, cloth: 0xd46c30, glass: 0x34587c, recess: 0x2c3450 },
+    surf: { kinds: { rock: ['ice', 'iceD', 'rock', 0x9ccce4, 0x84b4d8], metal: ['metal', 'metalD', 'stripe', 'pod'], wood: ['crate'], cloth: ['cloth'] },
+      stain: { rock: 0xe8f6fc, metal: 0xa0684c, wood: 0x64442c, cloth: 0xf4dcb8 },
+      dust: 0xe4eef8, dustAmt: 0.4, shade: 0x94b0f4, hatch: 0.18 },
+    backdrop: [
+      { kind: 'buttes', az: [0.95, 1.25, 1.62, 1.95, 2.3], r: [5, 7], h: [16, 40], w: [20, 34], slim: [0.1, 0.5], colors: [0x9ccce4, 0x84b4d8], seed: 6 },   // the glaciers across the snowfield, out through the shield
+    ],
     ambient: { kind: 'snow', color: 0xf4f8ff, count: 140, size: 0.2, opacity: 0.6 },
     beats: { fog: 0x4a5468, fill: 1.0, tint: 0xd8e0ff },
     hazards: { barrel: 0xa33820 },
@@ -705,21 +716,26 @@ export const MISSION_WORLDS = {
     beats: { fog: 0x2a2440, fill: 1.06, tint: 0xb090ff },
     sound: 'plains',
   },
-  pens: {   // the Inquisitor prison moon Tessaril: black wet rock at night under a gas giant, rain, a storm over the spire
-    sky: { top: 0x05070e, horizon: 0x2a3048, below: 0x10121a, bands: 6, stars: 60,
-      sun: { el: 0.42, az: 2.2, color: 0x8a7aa8, halo: 0x4a4466, size: 70, kind: 'moon' },   // the gas giant Tessaril circles
-      clouds: { color: 0x3a4058, under: 0x161a26, count: 26, lo: 0.3, hi: 0.95 },
-      ridges: [{ color: 0x12141c, h: 0.22, rough: 0.18, spiky: 1.0, seed: 17 }, { color: 0x1c1f2a, h: 0.12, rough: 0.1, spiky: 0.5, seed: 4 }] },
-    fog: 0x2a3042, fogStart: 0.45, fogEnd: 2.2,
-    light: { sun: 0xb8c0e8, sunI: 1.25, dir: [20, 44, 30], hemiSky: 0x7a88b0, hemiGround: 0x22242c, fill: 0.95, rim: 0xff6a5a, rimI: 0.55 },
-    floor: { kind: 'basalt', base: 0x3a3c44, seed: 53 },
-    outer: 0x22242c,
-    pal: { rock: 0x40424c, rockD: 0x2c2e36, wall: 0x50545e, wallD: 0x30333a, spire: 0x15161b, stripe: 0xb83a2a, crate: 0x5a5448,
-           red: 0xff3a2a, lamp: 0xffe0b0, guide: 0x7ad8ff, puddle: 0x1a2230, shock: 0x9a7aff },
-    backdrop: [   // (the scale pass: the crater's rim stands right at the edge and towers over the prison, the far peaks behind it)
-      { kind: 'cliffs', count: 16, r: [1.2, 1.45], h: [46, 78], w: 0.34, depth: 1, color: 0x1c1e26, color2: 0x23252d, skip: [[-Math.PI/2, 0.55]] },
-      { kind: 'cliffs', count: 18, r: [1.9, 2.6], h: [30, 60], w: 0.3, color: 0x1e2028, color2: 0x26282f, skip: [[-Math.PI/2, 0.35]] },
-      { kind: 'spires', count: 12, r: [1.4, 2.0], h: [24, 48], color: 0x1a1c22, color2: 0x22242a, skip: [[-Math.PI/2, 0.5]] },
+  pens: {   // the Inquisitor prison moon Tessaril: wet blue rock at night under a violet gas giant, rain in the searchlights
+    sky: { painted: true, top: 0x141c48, mid: 0x3c4c8c, horizon: 0x8c7cb8, below: 0x2c3050, bands: 16, stars: 90,
+      sun: { el: 0.42, az: 2.2, color: 0xc8a4dc, halo: 0x7c64b0, size: 70, kind: 'moon' },   // the gas giant Tessaril circles
+      streaks: { color: 0x7c78b4, count: 16 },
+      cumulus: { count: 26, lit: 0x8c8cc4, mid: 0x545c94, shade: 0x343c6c, rim: 0x20284c, lo: 0.3, hi: 0.95, size: 96, seed: 29 } },
+    fog: 0x3c4870, fogStart: 0.6, fogEnd: 2.9, haze: { len: 150, max: 0.66 },
+    light: { sun: 0xd0dcff, sunI: 1.95, dir: [22, 38, 30], hemiSky: 0xa2aed4, hemiGround: 0x645c70, fill: 0.95, rim: 0xff8068, rimI: 0.6 },
+    grade: { sat: 1.08, contrast: 1.07, shadow: 0xe6e2fa, high: 0xf8f4fa },
+    floor: { kind: 'basalt', base: 0x606a84, seed: 53 },
+    outer: 0x48506c, outskirts: false,   // (the crater's rim is its land)
+    ground: { wear: 0x44506c, drift: 0x7484a4, foot: 0x20283c, wind: 0.4, puddles: 0.4,
+      streets: [[[0, 0.64], [-0.33, 0.48], [-0.57, 0.17], [-0.43, -0.1], [0, -0.14], 3.4], [[0, -0.2], [0, -0.55], 4], [[0, -0.5], [0.62, -0.62], 2.6], [[0, -0.5], [-0.62, -0.62], 2.6]] },
+    pal: { rock: 0x6c7898, rockD: 0x545e80, wall: 0x7c88a4, wallD: 0x505a78, spire: 0x343450, stripe: 0xbc4434, crate: 0x8c7460,
+           red: 0xff4a38, lamp: 0xffd8a0, guide: 0x7ad8ff, cell: 0xffc880, puddle: 0x3c5480, shock: 0x9a7aff, beam: 0xc8d8ff, cloth: 0xa42c34, bone: 0xd8d4dc, recess: 0x1c2038 },
+    surf: { kinds: { rock: ['rock', 'rockD', 0x5c6488, 0x4c5478], metal: ['wall', 'wallD', 'spire', 'stripe'], cloth: ['cloth'], wood: ['crate'] },
+      stain: { rock: 0x8c94b8, metal: 0x84584c, cloth: 0xc48c84, wood: 0x503c34 },
+      dust: 0x8494b4, dustAmt: 0.25, shade: 0x8c90f4, hatch: 0.2 },
+    backdrop: [   // the crater's rim stands right at the edge and towers over the prison, the far peaks behind it
+      { kind: 'buttes', count: 15, r: [1.5, 1.75], h: [40, 68], w: [14, 20], slim: [0.3, 0.8], spur: 0.5, colors: [0x5c6488, 0x4c5478], seed: 11, skip: [[-Math.PI/2, 0.55]] },
+      { kind: 'buttes', count: 12, r: [2.4, 3.2], h: [80, 130], w: [22, 34], slim: [0.4, 0.9], spur: 0.4, colors: [0x4c5478, 0x5c6488], seed: 27, skip: [[-Math.PI/2, 0.4]] },
     ],
     ambient: { kind: 'rain', color: 0xa8b8d8, count: 420, size: 0.14, opacity: 0.55 },
       mist: { color: 0x4a5470, count: 36, size: 10, opacity: 0.14 },

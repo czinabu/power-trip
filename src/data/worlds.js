@@ -546,27 +546,34 @@ export const MISSION_WORLDS = {
     sound: 'plains',
   },
   pursuit: {   // the spaceport at Khel Dar: a sandstone port town in the late-afternoon sun, a Star Destroyer over the docks
-    sky: { top: 0x3a5c92, horizon: 0xf0b070, below: 0xb08a62, bands: 7, stars: 0,
-      sun: { el: 0.16, color: 0xffe0a0, halo: 0xffb070, size: 22 },
-      clouds: { color: 0xf0c898, under: 0xb08868, count: 9, lo: 0.5, hi: 0.85 },
-      ridges: [{ color: 0xc09060, h: 0.08, rough: 0.05, seed: 7 }, { color: 0xa47a52, h: 0.05, rough: 0.07, seed: 2 }] },
-    fog: 0xd8a878, fogStart: 0.9, fogEnd: 3.4,
-    light: { sun: 0xffdcb0, sunI: 1.75, dir: [-22, 34, 18], hemiSky: 0xbcd0f0, hemiGround: 0x7a5a3a, fill: 0.8, rim: 0xffc890, rimI: 0.5 },
-    floor: { kind: 'flagstone', base: 0xb49470, seed: 17 },
-    outer: 0xb08a5e,
-    pal: { wall: 0xc8a67c, wallD: 0xa8845c, trim: 0x8a6440, roof: 0x7a5236, metal: 0x6a727e, imperial: 0x3a3e46, stripe: 0xd9a43a,
-           crate: 0x8a7458, cloth: [0xb8402a, 0x2a6a8a, 0xd8a03a, 0x5a7a3a], lamp: 0xffc070, glass: 0x2a4a6a },
+    sky: { painted: true, top: 0x2a5aa4, mid: 0x6cb4cc, horizon: 0xffd89c, below: 0xd0a07c, bands: 16,
+      sun: { el: 0.2, color: 0xfff0c0, halo: 0xffc880, size: 24 },
+      streaks: { color: 0xffeccc, count: 16 },
+      cumulus: { count: 20, lit: 0xfff0d4, mid: 0xf6c8a0, shade: 0xc09aac, rim: 0x9880a4, lo: 0.38, hi: 0.94, size: 88, seed: 31 } },
+    fog: 0xe8c0a0, fogStart: 1.3, fogEnd: 5.2, haze: { len: 200, max: 0.66 },
+    light: { sun: 0xffe0ac, sunI: 2.1, dir: [-22, 36, 14], hemiSky: 0xc4dcfc, hemiGround: 0xb08464, fill: 1.0, rim: 0xffc890, rimI: 0.45 },
+    grade: { sat: 1.1, contrast: 1.06, shadow: 0xe4e4ff, high: 0xfff2dc },
+    floor: { kind: 'flagstone', base: 0xc4a484, seed: 17 },
+    outer: 0xc09a78,
+    ground: { wear: 0xa88468, drift: 0xe4c49c, foot: 0x543848, wind: 0.8,
+      streets: [[[0, -0.99], [0, -0.6], 4.4], [[0.1, -0.59], [-0.68, -0.58], 4], [[-0.68, -0.58], [-0.68, -0.3], 2.6], [[-0.7, -0.275], [0.72, -0.275], 3.4], [[0.64, -0.24], [0.64, -0.03], 3], [[0.5, 0.0], [-0.6, 0.17], 4], [[-0.45, 0.19], [-0.45, 0.48], 3], [[-0.8, 0.52], [0.8, 0.52], 4.4], [[0.62, 0.56], [0.62, 0.77], 2.4], [[0.6, 0.8], [0, 0.86], 4]],
+      plaza: { at: [7, 18], r: 8.5, stone: 0xdcc4a4, stone2: 0xc4a488, tile: 0x2c8c94, tile2: 0xc45c40 } },
+    pal: { wall: 0xecccaa, wallD: 0xd8a486, rose: 0xd48c78, trim: 0x96583c, roof: 0x2f949c, teal: 0x2f949c, tealD: 0x226c7c, metal: 0x8c94a0, imperial: 0x5c6474, stripe: 0xe0a040,
+           crate: 0xa87850, cloth: [0xc4483a, 0x2c84a0, 0xe4a83c, 0x6c9448], lamp: 0xffcc78, glass: 0x2a4a6a, recess: 0x3a2838, leaf: 0x5c9050, bark: 0x9a7050, clay: 0xc0694a },
+    surf: { kinds: { plaster: ['wall', 'wallD', 'rose', 'clay'], wood: ['trim', 'crate'], metal: ['metal', 'imperial', 'stripe', 0xa8acb8, 0x9094a4], cloth: ['cloth'], leaf: ['leaf'], bark: ['bark'], stone: ['teal', 'tealD'] },
+      stain: { plaster: 0xb8684a, wood: 0x64402c, metal: 0xa05c38, cloth: 0xf0dcb8, leaf: 0xa8c060, bark: 0x6c4c34, stone: 0x54b0b0 },
+      dust: 0xe0bc90, dustAmt: 0.45, shade: 0xa4a4f0, hatch: 0.22 },
     backdrop: [
       // the Empire's ship hangs over the docks at the end of the run: the place the quarry is running for
       // the town runs on past the route: more sandstone blocks, domes and towers
-      { kind: 'district', h: [10, 22], w: [7, 12], color: 0xc8a67c, color2: 0xa8845c, trim: 0x8a6440, roof: 0x7a5236, domes: 0.25, spires: 0.1, setback: 0.3, gap: 6, streets: 0 },
-      { kind: 'destroyer', az: Math.PI/2, r: 5.2, y: 34, scale: 1.1, color: 0x8a8c96, color2: 0x767884, glow: 0x9ad8ff },
+      { kind: 'souk', h: [9, 19], w: [10, 15], gap: 6, streets: 0, rows: 2, domes: 0.3, towers: 0.25, colors: [0xecccaa, 0xd8a486, 0xd48c78], domeColors: [0x2f949c, 0xecccaa], doors: [0x2f949c, 0xc0694a], recess: 0x3a2838, beam: 0x96583c },
+      { kind: 'destroyer', az: Math.PI/2, r: 5.2, y: 34, scale: 1.1, color: 0xa8acb8, color2: 0x9094a4, glow: 0x9ad8ff },
     ],
-    ambient: { kind: 'dust', color: 0xffe2b0, count: 420, size: 0.3 },
+    ambient: { kind: 'dust', color: 0xffe2b0, count: 220, size: 0.26 },
     // a working port under occupation: freighters lifting off, a TIE pair on patrol, trouble in a few streets
     warfront: { flyers: [{ kind: 'freighter', count: 2, alt: [40, 120], speed: [30, 55], every: [8, 16] }, { kind: 'tie', count: 1, wing: 2, alt: [40, 80], speed: [70, 100], every: [8, 14] }],
-      blasts: 0.15, tracers: { rate: 0.4, colors: [0xff3a2a, 0xff7a3a] }, columns: 2, smoke: 0x4a4038 },
-    beats: { fog: 0xd08a5a, fill: 1.06, tint: 0xffa070 },
+      blasts: 0.15, tracers: { rate: 0.4, colors: [0xff3a2a, 0xff7a3a] }, columns: 2, smoke: 0x6a5860 },
+    beats: { fog: 0xdc9c7c, fill: 1.06, tint: 0xffa070 },
     sound: 'temple',
   },
   archive: {   // the temple archive on Jedha, burning: a smoke-brown sky over the holy city, the stacks alight
@@ -961,26 +968,31 @@ export const BATTLE_WORLDS = {
     hazards: { barrel: 0xa33820 },
     sound: 'temple',
   },
-  icefront: {   // the Ice Front on Hoth: a grey-blue snowfield under low cloud, snow on the wind
-    sky: { top: 0x5a6e8a, horizon: 0xc8d4e0, below: 0x8a96a6, bands: 6, stars: 0,
-      sun: { el: 0.18, color: 0xf0f4ff, halo: 0xc8d8f0, size: 16 },
-      clouds: { color: 0xd8e0ea, under: 0x8a98aa, count: 26, lo: 0.2, hi: 0.9 },
-      ridges: [{ color: 0x8a9ab0, h: 0.16, rough: 0.12, spiky: 0.5, seed: 19 }, { color: 0x6e7e96, h: 0.08, rough: 0.08, seed: 4 }] },
-    // art pass: the snowfield and haze a step darker and bluer (the white troopers were sinking into it), less flat
-    // fill so the drifts and berms show their form, a warm rim from the low sun on the fighters
-    fog: 0x909eb4, fogStart: 0.3, fogEnd: 1.35,
-    light: { sun: 0xeef4ff, sunI: 1.55, dir: [24, 38, 34], hemiSky: 0xb4c6e2, hemiGround: 0x3e4656, fill: 0.8, rim: 0xffb080, rimI: 0.5 },
-    floor: { kind: 'snow', base: 0x66768e, seed: 27 },   // mid grey-blue, never white: the troopers must read against it
-    outer: 0x8494a6,
-    pal: { snow: 0x909eb2, snowD: 0x6a7a90, bag: 0x8a7a5e, ice: 0x7e96b0, rock: 0x5a6474, plank: 0x6a5a48, metal: 0x8a929c, metalD: 0x4a525c, imperial: 0x3a3e46,
-           stripe: 0xd9a43a, lamp: 0xffc070, shield: 0x7ad8ff, scorch: 0x3a4252, blast: 0xff7a40, beacon: 0xff5040 },
+  icefront: {   // the Ice Front on Hoth: a blue snowfield at sunup, peach light on the ice, snow on the wind
+    sky: { painted: true, top: 0x3468a8, mid: 0x8cc0dc, horizon: 0xffdcc4, below: 0xa8bcd4, bands: 16,
+      sun: { el: 0.15, color: 0xfff2dc, halo: 0xffc8a0, size: 24 },
+      streaks: { color: 0xf8ecec, count: 22 },
+      cumulus: { count: 24, lit: 0xfff0e6, mid: 0xe8ccd4, shade: 0x98a8cc, rim: 0x7488b4, lo: 0.34, hi: 0.95, size: 92, seed: 14 } },
+    // the floor stays a middle blue and the sun warm: the white troopers have to read against it
+    fog: 0xb4c8e0, fogStart: 0.5, fogEnd: 2.2, haze: { len: 240, max: 0.72 },
+    light: { sun: 0xffe6cc, sunI: 2.0, dir: [28, 34, 30], hemiSky: 0xb8d4fc, hemiGround: 0x7080a4, fill: 0.95, rim: 0xffb080, rimI: 0.5 },
+    grade: { sat: 1.1, contrast: 1.06, shadow: 0xdce8ff, high: 0xfff2e4 },
+    floor: { kind: 'snow', base: 0x849cc0, seed: 27 },   // a middle blue, never white: the troopers must read against it
+    outer: 0x9cb0d0,
+    ground: { wear: 0x6c84ac, drift: 0xe0ecf8, foot: 0x34446c, wind: 0.4,
+      streets: [[[0, 0.62], [0.02, 0.42], [-0.13, 0.12], [-0.1, -0.2], [0, -0.7], 4], [[-0.9, 0.36], [0, 0.4], [0.9, 0.36], 2.4], [[-0.9, 0.05], [0, 0.05], [0.9, 0.05], 2.4], [[-0.6, -0.84], [0.6, -0.84], 3]] },
+    pal: { snow: 0xd4e2f2, snowD: 0xa4b8d6, bag: 0xb49a74, ice: 0x8cc4e0, rock: 0x707c98, plank: 0x9c7450, metal: 0xa8b0bc, metalD: 0x687488, imperial: 0x5c6478,
+           stripe: 0xe0a040, lamp: 0xffcc78, shield: 0x7ad8ff, scorch: 0x3a4468, blast: 0xff7a40, beacon: 0xff5040, glacier: 0x9ccce4, glacierD: 0x84b4d8, glacierCap: 0xe4eef8, paint: 0xc4583c },
+    surf: { kinds: { rock: ['ice', 'glacier', 'glacierD'], stone: ['rock', 'bag'], metal: ['metal', 'metalD', 'imperial', 'stripe', 'paint', 0x98a4b8, 0x808ca4], wood: ['plank'] },
+      stain: { rock: 0xe8f6fc, stone: 0x8c98b0, metal: 0x9c6448, wood: 0x64442c },
+      dust: 0xe4eef8, dustAmt: 0.5, shade: 0x94b0f4, hatch: 0.18 },
     backdrop: [
       // the cliffs leave the south open: that's where the walkers come from, and the far ones stand in the gap
-      { kind: 'cliffs', count: 20, r: [1.4, 2.2], h: [16, 32], w: 0.3, color: 0x6a7a92, color2: 0x58687e, skip: [[-1.57, 0.75]] },
-      { kind: 'dunes', count: 16, r: [1.06, 1.3], h: 4, color: 0x7a8aa0, skip: [[-0.3, 0.3], [Math.PI + 0.3, 0.3]] },   // (the flanks' soldier lines stand clear)
-      { kind: 'walker', az: -0.95, r: 2.5, scale: 1.6, color: 0x7a8494, color2: 0x5e6878, glow: 0xff5a3a, stand: true },   // the far layer: more of them coming
-      { kind: 'walker', az: -2.3, r: 2.8, scale: 1.4, color: 0x7a8494, color2: 0x5e6878, glow: 0xff5a3a, stand: true },
-      { kind: 'walker', az: -1.75, r: 3.4, scale: 1.3, color: 0x7a8494, color2: 0x5e6878, glow: 0xff5a3a, stand: true },
+      { kind: 'buttes', az: [-0.55, -0.2, 0.2, 0.62, 1.0, 2.1, 2.5, 2.95, 3.35, 3.7], r: [1.7, 2.3], h: [24, 50], w: [16, 28], slim: [0.1, 0.5], colors: [0x9ccce4, 0x84b4d8], seed: 6 },
+      { kind: 'dunes', count: 16, r: [1.06, 1.3], h: 4, color: 0xa8bcd8, seed: 0x74e4e1a5, skip: [[-0.3, 0.3], [Math.PI + 0.3, 0.3]] },   // (the flanks' soldier lines stand clear)
+      { kind: 'walker', az: -0.95, r: 2.5, scale: 1.6, color: 0x98a4b8, color2: 0x808ca4, glow: 0xff5a3a, stand: true },   // the far layer: more of them coming
+      { kind: 'walker', az: -2.3, r: 2.8, scale: 1.4, color: 0x98a4b8, color2: 0x808ca4, glow: 0xff5a3a, stand: true },
+      { kind: 'walker', az: -1.75, r: 3.4, scale: 1.3, color: 0x98a4b8, color2: 0x808ca4, glow: 0xff5a3a, stand: true },
     ],
     ambient: { kind: 'snow', color: 0xf4f8ff, count: 420, size: 0.24, opacity: 0.8 },
     // the Battle of Hoth: AT-ATs marching on the shield generator from the south, snowspeeders circling their legs
@@ -988,13 +1000,13 @@ export const BATTLE_WORLDS = {
     // shakes the ground, and their cannons fire the crater strikes on the field. Rebel and Imperial lines fight it out on
     // both flanks, speeders scream low over the trenches, and the smoke is soft grey that the light comes through.
     warfront: { walkers: 3, walkerAz: -Math.PI/2, walkerSpread: 0.42, walkerRing: [2.6, 1.4], walkerSpeed: 1.3, walkerStride: 0.75,
-      stomp: true, walkerStrikes: true, speedersPer: 2, walker: { color: 0x7a8494, color2: 0x5e6878, scale: 1.2 },
+      stomp: true, walkerStrikes: true, speedersPer: 2, walker: { color: 0x98a4b8, color2: 0x808ca4, scale: 1.2 },
       flyers: [{ kind: 'speeder', count: 2, wing: 2, alt: [14, 26], speed: [48, 64], every: [5, 10], far: 3, spread: 0.9, fire: 0xff5a3a }],
       troops: { fronts: [{ x: 92, z: -26, len: 16, ax: 1, gap: 26, n: 10 }, { x: -92, z: -26, len: 16, ax: 1, gap: 26, n: 10 },
                          { x: 130, z: -44, len: 20, ax: 1, gap: 30, n: 9 }, { x: -130, z: -44, len: 20, ax: 1, gap: 30, n: 9 }],
                 colors: [0xa89a7a, 0xe8ecf2], fire: [0xff7a3a, 0xff3a2a], rate: 1, drop: 0.08 },
       blasts: 0.75, tracers: { rate: 1.4, colors: [0xff3a2a, 0xff7a3a] }, columns: 4, smoke: { color: 0x737b88, opacity: 0.42 }, wind: [5, 0] },
-    beats: { fog: 0x8a90a4, fill: 1.04, tint: 0xd8e0ff },
+    beats: { fog: 0xb8b0c8, fill: 1.04, tint: 0xd8e0ff },
     hazards: { barrel: 0xa33820 },
     sound: 'plains',
   },

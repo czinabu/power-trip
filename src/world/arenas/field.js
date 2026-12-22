@@ -158,12 +158,14 @@ export function fieldKit(K, R){
   const glacier = (x0, z0, x1, z1, h, mats, o = {}) => {
     const len = Math.hypot(x1 - x0, z1 - z0), n = Math.max(2, Math.round(len / (o.every ?? 9))), ry = Math.atan2(x1 - x0, z1 - z0);
     for (let i = 0; i < n; i++){
+      const n0 = mark();
       const t = (i + 0.5) / n, x = x0 + (x1 - x0) * t + (R() - 0.5) * 3, z = z0 + (z1 - z0) * t + (R() - 0.5) * 3;
       const hh = h[0] + R() * (h[1] - h[0]), w = 7 + R() * 7, d = 6 + R() * 6, lean = (R() - 0.5) * 0.12;
       const slab = K.deco(new THREE.CylinderGeometry(0.62, 1, 1, 5, 1).rotateY(R() * 3), R() < 0.5 ? mats.body : (mats.body2 || mats.body), x, hh / 2 - 1, z, lean, ry, lean);
       slab.scale.set(d, hh, w); slab.castShadow = false; slab.userData.passThrough = true;
       const cap = K.deco(new THREE.ConeGeometry(1, 1, 5).rotateY(R() * 3), mats.cap || mats.body, x, hh - 1 + hh * 0.06, z, lean, ry, lean);
       cap.scale.set(d * 0.66, hh * 0.16, w * 0.66); cap.castShadow = false; cap.userData.passThrough = true;
+      log('glacier', n0, { r: d, w, h: hh, ry });
     }
   };
   /* a DOWNED WALKER hulk you can climb and fight from: the hull lies along x (or z), the head off one end and the

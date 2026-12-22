@@ -83,6 +83,7 @@ export function buildPursuitArena(L){
   const warm   = new THREE.MeshBasicMaterial({ color: pal.lamp ?? 0xffc070 });
   const glass  = new THREE.MeshBasicMaterial({ color: 0x1c2630 });
   const K = arenaKit(), R = seeded(91);
+  const at = shared.anchors = { houses: [], wins: [], doors: [], awnings: [], stalls: [], banners: [], towers: [], lamps: [], shrubs: [], spire: null, basin: null, statue: null, head: null, arch: null };   // the pieces redrawn once the layout stands (pursuit-look.js)
   const half = L.arena / 2, halfZ = (L.arenaZ || L.arena) / 2;
 
   // ---- THE TOWN — every metre outside the corridors becomes a building block ----
@@ -105,7 +106,7 @@ export function buildPursuitArena(L){
   function house(x, z, w, d){
     const cx = x + w/2, cz = z + d/2, h = 5.6 + R() * 5.2;
     const m = R() < 0.5 ? wall : wallD;
-    K.box(cx, cz, w/2, d/2, h, m);
+    const house = { m: K.box(cx, cz, w/2, d/2, h, m), h, faces: [] };
     const block = solids[solids.length - 1];
     const faces = [[0, -1], [0, 1], [-1, 0], [1, 0]];
     let street = false;
@@ -113,17 +114,17 @@ export function buildPursuitArena(L){
       const len = fx ? d : w, ox = cx + fx * (w/2 + 0.6), oz = cz + fz * (d/2 + 0.6);
       // does this face look onto a street? sample along it, just outside
       if (![-0.4, 0, 0.4].some(t => isOpen(ox + (fz ? t * len : 0), oz + (fx ? t * len : 0)))) continue;
-      street = true;
+      street = true; house.faces.push([fx, fz, len]);
       const ry = fx ? Math.PI/2 : 0, px = cx + fx * (w/2 + 0.04), pz = cz + fz * (d/2 + 0.04);
       // a row of windows on the upper storey, a door (sometimes lit, sometimes with an awning) at street level
       for (let u = -len/2 + 1.6; u < len/2 - 1.2; u += 2.6 + R()){
         const wx = px + (fz ? u : 0), wz = pz + (fx ? u : 0);
-        if (h > 6.5 && R() < 0.7) K.deco(new THREE.BoxGeometry(0.9, 1.2, 0.1), glass, wx, h - 2.2, wz, 0, ry, 0);
+        if (h > 6.5 && R() < 0.7) at.wins.push({ m: K.deco(new THREE.BoxGeometry(0.9, 1.2, 0.1), glass, wx, h - 2.2, wz, 0, ry, 0), fx, fz, of: house.m });
         if (R() < 0.18){
           const lit = R() < 0.4;
-          K.deco(new THREE.BoxGeometry(1.3, 2.3, 0.1), lit ? warm : dark, wx, 1.15, wz, 0, ry, 0);
+          at.doors.push({ m: K.deco(new THREE.BoxGeometry(1.3, 2.3, 0.1), lit ? warm : dark, wx, 1.15, wz, 0, ry, 0), lit, fx, fz, of: house.m });
           if (R() < 0.5){   // an awning over the door: walk under it, land on it
-            K.deco(new THREE.BoxGeometry(fx ? 1.3 : 2.2, 0.06, fx ? 2.2 : 1.3), cloth[Math.floor(R() * cloth.length)],
+            at.awnings[at.awnings.length] = K.deco(new THREE.BoxGeometry(fx ? 1.3 : 2.2, 0.06, fx ? 2.2 : 1.3), cloth[Math.floor(R() * cloth.length)],
               wx + fx * 0.65, 2.6, wz + fz * 0.65, fz ? -fz * 0.25 : 0, 0, fx ? fx * 0.25 : 0);
             solids.push({ x: wx + fx * 0.65, z: wz + fz * 0.65, hx: fx ? 0.65 : 1.1, hz: fx ? 1.1 : 0.65, y0: 2.4, h: 2.78, box: true, soft: true });
           }
@@ -132,11 +133,11 @@ export function buildPursuitArena(L){
     }
     // parapet and roof clutter (only where it can be seen: blocks on the street)
     if (!street) return;
-    K.deco(new THREE.BoxGeometry(w + 0.3, 0.35, d + 0.3), trim, cx, h + 0.17, cz);
+    at.houses.push(house); house.cap = K.deco(new THREE.BoxGeometry(w + 0.3, 0.35, d + 0.3), trim, cx, h + 0.17, cz);
     block.h = h + 0.35;   // the roof you run on is the parapet's top
     if (R() < 0.35){   // a dome on the roof: a hill you run up and over
       const r = Math.min(w, d) * 0.32;
-      K.deco(new THREE.SphereGeometry(r, 12, 8, 0, Math.PI*2, 0, Math.PI/2), roof, cx, h + 0.3, cz);
+      house.dome = K.deco(new THREE.SphereGeometry(r, 12, 8, 0, Math.PI*2, 0, Math.PI/2), roof, cx, h + 0.3, cz);
       solids.push(mound(cx, cz, r, r, 0, h + 0.3, h + 0.3 + r));
     }
     else if (R() < 0.4) K.deco(new THREE.CylinderGeometry(0.06, 0.06, 2.4, 4), metal, cx + (R() - 0.5) * w * 0.6, h + 1.4, cz + (R() - 0.5) * d * 0.6);
@@ -145,11 +146,11 @@ export function buildPursuitArena(L){
   // the skyline past the town: tall port towers either side of the run and a control spire over the docks (no collision)
   for (let z = -150; z < 150; z += 16 + R() * 10) for (const sx of [-1, 1]){
     const x = sx * (36 + R() * 18), h = 14 + R() * 22, r = 2.2 + R() * 2.2;
-    K.deco(new THREE.CylinderGeometry(r * 0.75, r, h, 8), R() < 0.5 ? wall : wallD, x, h/2, z);
-    K.deco(new THREE.CylinderGeometry(r * 1.15, r * 0.8, 1.2, 8), trim, x, h + 0.6, z);
-    if (R() < 0.5) K.deco(new THREE.SphereGeometry(r * 0.8, 10, 6, 0, Math.PI*2, 0, Math.PI/2), roof, x, h + 1.2, z);
+    const t = { m: K.deco(new THREE.CylinderGeometry(r * 0.75, r, h, 8), R() < 0.5 ? wall : wallD, x, h/2, z), r, h };
+    at.towers.push(t); t.cap = K.deco(new THREE.CylinderGeometry(r * 1.15, r * 0.8, 1.2, 8), trim, x, h + 0.6, z);
+    if (R() < 0.5) t.dome = K.deco(new THREE.SphereGeometry(r * 0.8, 10, 6, 0, Math.PI*2, 0, Math.PI/2), roof, x, h + 1.2, z);
   }
-  { const sx = 40, sz = 150; K.deco(new THREE.CylinderGeometry(2.2, 3.4, 40, 10), wallD, sx, 20, sz);
+  { const sx = 40, sz = 150; at.spire = K.deco(new THREE.CylinderGeometry(2.2, 3.4, 40, 10), wallD, sx, 20, sz);
     K.deco(new THREE.CylinderGeometry(6, 4.5, 3.2, 12), trim, sx, 41.6, sz);
     K.deco(new THREE.CylinderGeometry(6.1, 6.1, 1.2, 12), glass, sx, 41.4, sz); }
 
@@ -162,15 +163,15 @@ export function buildPursuitArena(L){
       const px = x + (alongZ ? side * 0.8 : s * 1.5), pz = z + (alongZ ? s * 1.5 : 0.8 * -Math.sign(z));
       K.deco(new THREE.CylinderGeometry(0.05, 0.05, 2.5, 4), trim, px, 1.25, pz);
     }
-    K.deco(new THREE.BoxGeometry(alongZ ? 2.0 : 3.6, 0.06, alongZ ? 3.6 : 2.0), cloth[ci % cloth.length], x, 2.55, z, 0, 0, alongZ ? -side * 0.18 : 0);
+    at.stalls[at.stalls.length] = K.deco(new THREE.BoxGeometry(alongZ ? 2.0 : 3.6, 0.06, alongZ ? 3.6 : 2.0), cloth[ci % cloth.length], x, 2.55, z, 0, 0, alongZ ? -side * 0.18 : 0);
     solids.push({ x, z, hx: alongZ ? 1.0 : 1.8, hz: alongZ ? 1.8 : 1.0, y0: 2.35, h: 2.75, box: true, soft: true });   // the awning: walk under it, land on it
   };
   const crates = (x, z, tall) => {        // a stack: a low crate beside a taller one (a two-move climb)
     K.box(x, z, 0.75, 0.75, 1.1, crate);
     if (tall) K.box(x + 1.4, z + 0.2, 0.7, 0.7, 2.1, crate);
   };
-  const lamp = (x, z) => { K.column(x, z, 0.12, 3.2, metal, { wallKick: false, seg: 6 }); K.deco(new THREE.SphereGeometry(0.22, 8, 6), warm, x, 3.35, z); };
-  const banner = (x0, x1, z, y, ci) => K.deco(new THREE.BoxGeometry(Math.abs(x1 - x0), 0.9, 0.04), cloth[ci % cloth.length], (x0 + x1)/2, y, z);
+  const lamp = (x, z) => { at.lamps[at.lamps.length] = K.column(x, z, 0.12, 3.2, metal, { wallKick: false, seg: 6 }); K.deco(new THREE.SphereGeometry(0.22, 8, 6), warm, x, 3.35, z); };
+  const banner = (x0, x1, z, y, ci) => at.banners.push(K.deco(new THREE.BoxGeometry(Math.abs(x1 - x0), 0.9, 0.04), cloth[ci % cloth.length], (x0 + x1)/2, y, z));
 
   // ---- START YARD: your ride, parked ----
   K.box(-5.2, -151, 1.1, 2.4, 0.9, metal);
@@ -236,18 +237,18 @@ export function buildPursuitArena(L){
   for (const x of [12, 24]) lamp(x, -14);
 
   // ---- THE PLAZA: a fountain and its statue, planters, a gate arch to the north-west ----
-  K.column(7, 18, 2.8, 0.8, wallD, { wallKick: false, seg: 16, taper: 1 });
+  at.basin = K.column(7, 18, 2.8, 0.8, wallD, { wallKick: false, seg: 16, taper: 1 });
   K.deco(new THREE.CylinderGeometry(2.5, 2.5, 0.1, 16), new THREE.MeshBasicMaterial({ color: 0x5aa0c0 }), 7, 0.82, 18);
-  K.column(7, 18, 0.7, 4.6, wall, { seg: 8 });
-  K.deco(new THREE.SphereGeometry(0.75, 10, 8), wall, 7, 5.1, 18);
+  at.statue = K.column(7, 18, 0.7, 4.6, wall, { seg: 8 });
+  at.head = K.deco(new THREE.SphereGeometry(0.75, 10, 8), wall, 7, 5.1, 18);
   solids.push({ x: 7, z: 18, r: 0.7, h: 5.8 });   // the statue's head
   for (const [x, z] of [[-20, 4], [20, 10], [16, 26], [-4, 26], [-20, 18]]){
     K.box(x, z, 1.2, 1.2, 0.9, trim);
-    K.deco(new THREE.SphereGeometry(0.9, 8, 6), new THREE.MeshStandardMaterial({ color: 0x5a7a3a, roughness: 0.9 }), x, 1.3, z);
+    at.shrubs[at.shrubs.length] = K.deco(new THREE.SphereGeometry(0.9, 8, 6), new THREE.MeshStandardMaterial({ color: 0x5a7a3a, roughness: 0.9 }), x, 1.3, z);
     solids.push({ x, z, r: 0.85, h: 2.1 });   // the shrub in it
   }
   { const ax = -16; for (const sx of [-1, 1]) K.column(ax + sx * 8.6, 29.5, 0.6, 6.5, wallD, { seg: 8, taper: 1 });
-    K.deco(new THREE.BoxGeometry(18.4, 1.2, 1.4), wallD, ax, 7.0, 29.5);
+    at.arch = K.deco(new THREE.BoxGeometry(18.4, 1.2, 1.4), wallD, ax, 7.0, 29.5);
     solids.push({ x: ax, z: 29.5, hx: 9.2, hz: 0.7, y0: 6.4, h: 7.6, box: true }); }   // the arch's lintel, overhead
   for (const [x, z] of [[-24, -4], [24, -4], [-24, 28], [24, 28]]) lamp(x, z);
 

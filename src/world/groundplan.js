@@ -23,15 +23,16 @@ function rng(seed){ let s = seed >>> 0 || 1; return () => ((s = Math.imul(s ^ (s
 let cv = null, tex = null;
 /* the sheet, painted for the arena as it stands. Its alpha is how much of the ground it covers */
 export function paintGroundPlan(T, W, D){
-  const P = T.ground, N = qualityLevel() === 'high' ? 2048 : 1024;
-  if (!cv || cv.width !== N){
-    cv = document.createElement('canvas'); cv.width = cv.height = N;
+  const P = T.ground, full = qualityLevel() === 'high' ? 2048 : 1024, long = D > W * 2, N = long ? full / 2 : full, NZ = long ? full * 2 : full;   // (a long chase gets a long sheet)
+  if (!cv || cv.width !== N || cv.height !== NZ){
+    cv = document.createElement('canvas'); cv.width = N; cv.height = NZ;
     if (tex) tex.dispose();
     tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
   }
-  const c = cv.getContext('2d'), R = rng(T.seed || 41), k = N / W, kz = N / D;
+  const c = cv.getContext('2d'), R = rng(T.seed || 41), k = N / W, kz = D === W ? NZ / D : k;
   const X = x => (x + W / 2) * k, Y = z => (z + D / 2) * kz;
-  c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, N, N); c.fillStyle = css(P.drift, 0.02); c.fillRect(0, 0, N, N); c.lineCap = c.lineJoin = 'round';
+  c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, N, NZ); c.fillStyle = css(P.drift, 0.02); c.fillRect(0, 0, N, NZ); if (kz === k) c.setTransform(1, 0, 0, NZ / D / k, 0, 0);   // (drawn square to the ground, squashed onto the sheet)
+  c.lineCap = c.lineJoin = 'round';
   // a ragged blob: a circle whose edge wanders
   const blob = (x, y, rx, ry, rot = 0) => { const n = 14, ph = R() * 6; c.beginPath(); for (let i = 0; i <= n; i++){ const a = i / n * Math.PI * 2, f = 1 + 0.16 * Math.sin(a * 3 + ph) + 0.09 * Math.sin(a * 5 + ph * 2), u = Math.cos(a) * rx * f, v = Math.sin(a) * ry * f; c.lineTo(x + u * Math.cos(rot) - v * Math.sin(rot), y + u * Math.sin(rot) + v * Math.cos(rot)); } c.fill(); };
 

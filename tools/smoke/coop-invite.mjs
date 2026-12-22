@@ -30,7 +30,7 @@ async function open(name, query = ''){
           localStorage.setItem('sw_camp_jedi', '1'); localStorage.setItem('sw_camp_mando', '1'); } catch(e){}
     Element.prototype.requestPointerLock = function(){ return Promise.reject(new DOMException('smoke test', 'NotSupportedError')); };
   });
-  await page.goto(url + query);
+  await page.goto(url + query, { timeout: 120000 });
   await page.waitForFunction(() => window.GAME && window.GAME.G, null, poll);
   return page;
 }
@@ -77,6 +77,7 @@ try {
   await failedWith(late, 'expired');
   const forged = await open('forged', queryOf(link).replace(/inv=[a-z0-9]+/, 'inv=zzzzzz'));
   await failedWith(forged, 'expired');
+  await forged.close();   // (done with: every page left open slows the rest)
   if (await host.evaluate(() => GAME.coopNet.guests) !== 1) throw new Error('an expired invite got into the room');
   step('an expired link and a made-up token are both turned away');
 
@@ -99,7 +100,7 @@ try {
   // the run and is set down with the party
   // (the first room's pages are done with: left open, four games go on drawing behind this one, and on a small runner the
   // new room's two starve and time out)
-  for (const p of [host, guest, late, forged]) await p.close();
+  for (const p of [host, guest, late]) await p.close();
   const host2 = await open('host2'), third = await open('third');
   await host2.click('#mode-coop'); await host2.click('#coophost');
   await host2.waitForFunction(() => document.querySelector('#coopstatus .code'), null, poll);

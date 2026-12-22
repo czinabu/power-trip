@@ -1,0 +1,97 @@
+// POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
+/* THE GROUND PLAN. A floor tile repeats every nine metres and knows nothing about the map on top of it, so walls and
+   crates look set down on wallpaper. This paints one sheet the size of the whole arena, worked out from the finished
+   layout (its solids, wherever the builders put them), and the ground shader (world/ink.js toonGround) lays it over the tile:
+     - a dark footing round everything that stands on the floor, and sand drifted up on its windward side;
+     - the streets, worn darker and smoother by feet and skids, with ruts down them;
+     - a laid PLAZA (T.ground.plaza), rings of stone and coloured tile, for the place the map is built round.
+   A world turns it on with `ground: { … }` in data/worlds.js. It is a picture: nothing here is collision.
+
+   ground: { streets: [[[x, z], [x, z], …, width], …] (in half-widths of the arena), wear: colour, drift: colour,
+             foot: colour, plaza: { at: [x, z], r, stone, stone2, tile, tile2 }, wind: angle } */
+
+import * as THREE from 'three';
+import { solids } from '../state.js';
+import { qualityLevel } from '../engine/quality.js';
+
+const css = (h, a = 1) => `rgba(${h >> 16 & 255},${h >> 8 & 255},${h & 255},${a})`;
+function rng(seed){ let s = seed >>> 0 || 1; return () => ((s = Math.imul(s ^ (s >>> 15), 1 | s) + 0x6D2B79F5 >>> 0) % 100000) / 100000; }
+
+let cv = null, tex = null;
+/* the sheet, painted for the arena as it stands. Its alpha is how much of the ground it covers */
+export function paintGroundPlan(T, W, D){
+  const P = T.ground, N = qualityLevel() === 'high' ? 2048 : 1024;
+  if (!cv || cv.width !== N){
+    cv = document.createElement('canvas'); cv.width = cv.height = N;
+    if (tex) tex.dispose();
+    tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  }
+  const c = cv.getContext('2d'), R = rng(T.seed || 41), k = N / W, kz = N / D;
+  const X = x => (x + W / 2) * k, Y = z => (z + D / 2) * kz;
+  c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, N, N); c.fillStyle = css(P.drift, 0.02); c.fillRect(0, 0, N, N); c.lineCap = c.lineJoin = 'round';
+  // a ragged blob: a circle whose edge wanders
+  const blob = (x, y, rx, ry, rot = 0) => { const n = 14, ph = R() * 6; c.beginPath(); for (let i = 0; i <= n; i++){ const a = i / n * Math.PI * 2, f = 1 + 0.16 * Math.sin(a * 3 + ph) + 0.09 * Math.sin(a * 5 + ph * 2), u = Math.cos(a) * rx * f, v = Math.sin(a) * ry * f; c.lineTo(x + u * Math.cos(rot) - v * Math.sin(rot), y + u * Math.sin(rot) + v * Math.cos(rot)); } c.fill(); };
+
+  // ---- the streets: overlapping worn patches along each line, then ruts ----
+  for (const st of P.streets || []){
+    const w = st[st.length - 1], pts = st.slice(0, -1).map(([x, z]) => [x * W / 2, z * D / 2]);
+    for (let pass = 0; pass < 2; pass++) for (let i = 1; i < pts.length; i++){
+      const [ax, az] = pts[i - 1], [bx, bz] = pts[i], len = Math.hypot(bx - ax, bz - az), rot = Math.atan2(bz - az, bx - ax);
+      c.fillStyle = css(P.wear, pass ? 0.3 : 0.2);
+      for (let u = 0; u < len; u += w * 0.3){ const t = u / len, o = (R() - 0.5) * w * 0.4, ww = w * (pass ? 0.34 : 0.6) * (0.8 + R() * 0.4);
+        blob(X(ax + (bx - ax) * t - Math.sin(rot) * o), Y(az + (bz - az) * t + Math.cos(rot) * o), w * 0.55 * k, ww * k, rot); }
+      if (!pass) continue;
+      for (const side of [-0.9, 0.9, -1.35, 1.35]){   // skid and cart ruts, broken off and picked up again
+        c.strokeStyle = css(P.foot, 0.32); c.lineWidth = 0.09 * k;
+        for (let u = R() * 3; u < len; u += 3 + R() * 5){ const l = 2 + R() * 5; c.beginPath();
+          for (let v = u; v <= Math.min(len, u + l); v += 0.5){ const t = v / len, o = side + Math.sin(v * 0.35 + side) * 0.25; c.lineTo(X(ax + (bx - ax) * t - Math.sin(rot) * o), Y(az + (bz - az) * t + Math.cos(rot) * o)); } c.stroke(); }
+      }
+    }
+  }
+
+  // ---- the plaza ----
+  if (P.plaza){
+    const p = P.plaza, x = X(p.at[0]), y = Y(p.at[1]);
+    const ring = (r0, r1, n, col, turn = 0) => { for (let i = 0; i < n; i++){
+      const a0 = (i + turn) / n * Math.PI * 2, a1 = (i + 1 + turn) / n * Math.PI * 2, v = R();
+      if (r1 >= p.r * 0.98 && v < 0.16) continue;                                    // a few slabs gone from the outer edge
+      c.beginPath(); c.arc(x, y, r1 * k, a0, a1); c.arc(x, y, r0 * k, a1, a0, true); c.closePath();
+      c.fillStyle = css(col(i), 1); c.fill(); c.fillStyle = v < 0.5 ? `rgba(40,20,40,${v * 0.24})` : `rgba(255,240,210,${(v - 0.5) * 0.3})`; c.fill();
+      c.strokeStyle = 'rgba(52,34,40,0.75)'; c.lineWidth = 0.055 * k; c.stroke(); } };
+    const S = i => i % 3 ? p.stone : p.stone2, r = p.r;
+    c.fillStyle = css(P.foot, 0.3); blob(x, y, r * 1.07 * k, r * 1.07 * k);
+    ring(r * 0.86, r, 40, S); ring(r * 0.72, r * 0.86, 30, S, 0.5);
+    ring(r * 0.64, r * 0.72, 56, i => i % 2 ? p.tile : p.tile2);
+    ring(r * 0.46, r * 0.64, 24, S, 0.3);
+    for (let i = 0; i < 12; i++){   // a star of tile round the middle
+      const a = i / 12 * Math.PI * 2, b = Math.PI / 12; c.beginPath();
+      for (const [q, e] of [[r * 0.46, a], [r * 0.34, a + b * 0.6], [r * 0.2, a], [r * 0.34, a - b * 0.6]]) c.lineTo(x + Math.cos(e) * q * k, y + Math.sin(e) * q * k);
+      c.closePath(); c.fillStyle = css(i % 2 ? p.tile : p.tile2); c.fill(); c.strokeStyle = 'rgba(52,34,40,0.75)'; c.stroke();
+    }
+    c.fillStyle = css(P.drift, 0.5); for (let i = 0; i < 16; i++){ const a = R() * 6.28, q = r * (0.5 + R() * 0.6) * k, s = (0.4 + R() * 1.1) * k; blob(x + Math.cos(a) * q, y + Math.sin(a) * q, s * 1.7, s * 0.6, P.wind ?? 0.4); }   // sand blown over it
+  }
+
+  // ---- the footings: a dark skirt round everything on the floor, sand banked on the windward side ----
+  const wx = Math.cos(P.wind ?? 0.4), wz = Math.sin(P.wind ?? 0.4);
+  const on = solids.filter(s => !s.mound && !((s.y0 || 0) > 0.4) && s.h > 0.5);
+  for (const [grow, a] of [[0.75, 0.16], [0.4, 0.24], [0.16, 0.4]]){
+    c.fillStyle = css(P.foot, a);
+    for (const s of on){
+      if (s.box){ c.beginPath(); c.roundRect(X(s.x - s.hx - grow), Y(s.z - s.hz - grow), (s.hx + grow) * 2 * k, (s.hz + grow) * 2 * kz, grow * k); c.fill(); }
+      else { c.beginPath(); c.arc(X(s.x), Y(s.z), (s.r + grow) * k, 0, 7); c.fill(); }
+    }
+  }
+  for (const s of on){
+    const hx = s.box ? s.hx : s.r, hz = s.box ? s.hz : s.r;
+    if (Math.max(hx, hz) < 0.4 || Math.max(hx, hz) > 12) continue;
+    c.fillStyle = css(P.drift, 0.4);
+    const n = Math.min(9, 2 + Math.round((hx + hz) * 0.8));
+    for (let i = 0; i < n; i++){
+      const t = R() * 2 - 1, side = R() < Math.abs(wx) / (Math.abs(wx) + Math.abs(wz));
+      const px = side ? s.x - Math.sign(wx) * (hx + 0.35) : s.x + t * hx, pz = side ? s.z + t * hz : s.z - Math.sign(wz) * (hz + 0.35), q = 0.35 + R() * 0.6;
+      blob(X(px), Y(pz), (side ? q : q * 1.8) * k, (side ? q * 1.8 : q) * k);
+    }
+  }
+  tex.needsUpdate = true;
+  return tex;
+}

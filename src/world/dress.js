@@ -25,6 +25,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { ConvexGeometry } from 'three/addons/geometries/ConvexGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { surfaceFor } from './surface.js';
 import dressUrl from './dress.glb?url';
 
 const Q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
@@ -44,9 +45,13 @@ function toneMat(host, tone){
   // only the dark tone is a material of its own: the host's colour (and 'lit', which the toon ramp and the painted edges
   // already lift) bake into the host's own bucket, so dressing a world adds one bucket per host colour at most
   if (tone !== 'dark') return host;
-  const c = host.color.clone().multiplyScalar(0.7);
-  const id = c.getHex() + '|' + (host.side || 0);
-  if (!MATS.has(id)) MATS.set(id, new THREE.MeshStandardMaterial({ color: c, roughness: 0.8, side: host.side }));
+  const c = host.color.clone().multiplyScalar(0.7), surf = surfaceFor(host);   // (the dark tone keeps its host's paint)
+  const id = c.getHex() + '|' + (host.side || 0) + (surf ? '|' + surf.kind : '');
+  if (!MATS.has(id)){
+    const m = new THREE.MeshStandardMaterial({ color: c, roughness: 0.8, side: host.side });
+    if (surf) m.userData.surf = surf.kind;
+    MATS.set(id, m);
+  }
   return MATS.get(id);
 }
 

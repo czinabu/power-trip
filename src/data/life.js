@@ -36,7 +36,7 @@ export const LIFE = {
   citadel: { traffic: { craft: 10, rings: [1.5, 3.0], alt: [24, 50], cross: 0, speed: [12, 20], hauler: 0.8, colors: [0x3a3a40, 0x5a4a40], light: 0xff7a3a } },
   // Tipoca City: a few shuttles running between the stilt towers through the storm
   kamino: { traffic: { craft: 6, rings: [1.6, 3.4], alt: [26, 48], cross: 0, speed: [16, 24], hauler: 0, colors: [0xd8dce0, 0xb8c0c8], light: 0xcfe8ff } },
-  // Salt Hollow at noon: a couple of skiffs and a slow hauler out on the flat, low over the salt
+  // Salt Hollow in the afternoon: a couple of skiffs and a slow hauler out on the flat, low over the salt
   outpost: { traffic: { craft: 4, rings: [1.5, 3.2], alt: [6, 14], cross: 0, speed: [10, 18], hauler: 0.4, colors: [0xc8b89a, 0x9a8a72], light: false } },
   // the temple and the forgeworks change planet with the world
   temple: {

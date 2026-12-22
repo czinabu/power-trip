@@ -8,6 +8,7 @@ import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometr
 import { registerProp, fadeTex, FADE_W } from './camblock.js';
 import { DETAIL } from '../data/depth.js';
 import { dressArena } from './dress.js';
+import { surfaceFor, surfaceUniforms, SURF_PARS, SURF_GLSL, SHADE_GLSL, shadeOf } from './surface.js';
 
 export const INK = 0x07060a;   // the model outline colour
 
@@ -22,9 +23,10 @@ function ramp(){
 }
 
 const toonCache = new Map();
+let surfId = 0;
 /* a cel-shaded material for an arena surface (cached per colour/side/emissive, shared across rebuilds) */
 export function toon(color, o = {}){
-  const id = color + '|' + (o.side || 0) + '|' + (o.emissive || 0) + '|' + (o.ei || 0) + '|' + (o.map ? o.map.uuid : '') + (o.decal ? '|d' : '');
+  const id = color + '|' + (o.side || 0) + '|' + (o.emissive || 0) + '|' + (o.ei || 0) + '|' + (o.map ? o.map.uuid : '') + (o.decal ? '|d' : '') + (o.surf ? '|' + o.surf.kind + (o.surf.S.id ||= ++surfId) : '');
   if (toonCache.has(id)) return toonCache.get(id);
   const m = new THREE.MeshToonMaterial({ color, gradientMap: ramp() });
   if (o.side) m.side = o.side;
@@ -32,6 +34,7 @@ export function toon(color, o = {}){
   if (o.map) m.map = o.map;
   // a decal (a far window sitting a few centimetres proud of its wall: world/backdrop.js) keeps its polygon offset
   if (o.decal){ m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -4; }
+  if (o.surf) m.userData.surf = o.surf;   // (a painted surface, laid on when it's baked: world/surface.js)
   toonCache.set(id, m);
   return m;
 }
@@ -42,15 +45,22 @@ export function toon(color, o = {}){
    up. Laid-out floors (flagstones, deck plates, boards) keep their grid and only get the patches. */
 const groundCache = new Map();
 export function toonGround(color, o = {}){
-  const id = color + '|' + (o.map ? o.map.uuid : '') + '|' + (o.mix ? 1 : 0) + '|' + (o.macro ?? 0.08);
+  const id = color + '|' + (o.map ? o.map.uuid : '') + '|' + (o.mix ? 1 : 0) + '|' + (o.macro ?? 0.08) + (o.surf ? '|' + (o.surf.id ||= ++surfId) : '') + (o.plan ? '|p' : '');
   if (groundCache.has(id)) return groundCache.get(id);
   const m = new THREE.MeshToonMaterial({ color, gradientMap: ramp() });
   if (o.map) m.map = o.map;
   const macro = (o.macro ?? 0.08).toFixed(3), mix = o.mix && o.map;
+  // a world with painted surfaces (o.surf): its shadows take the same lean on the ground, and o.plan ({ value: texture }, size)
+  // lays the arena's painted plan over the tile (world/groundplan.js)
+  const S = o.surf, plan = o.plan;
   m.onBeforeCompile = sh => {
+    if (S) sh.uniforms.uShade = shadeOf(S);
+    if (plan){ sh.uniforms.uPlan = plan.tex; sh.uniforms.uPlanSize = plan.size; }
     sh.vertexShader = 'varying vec3 vGWorld;\n' + sh.vertexShader
       .replace('#include <project_vertex>', '#include <project_vertex>\n  vGWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     sh.fragmentShader = `varying vec3 vGWorld;
+      ${S ? 'uniform vec3 uShade; const float vHatch = 0.0, uHatch = 0.0;' : ''}
+      ${plan ? 'uniform sampler2D uPlan; uniform vec2 uPlanSize;' : ''}
       float gHash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float gNoise(vec2 p){
         vec2 i = floor(p), f = fract(p); f = f*f*(3.0 - 2.0*f);
@@ -66,9 +76,12 @@ export function toonGround(color, o = {}){
         diffuseColor *= gTex;
       #endif
       float gMac = gNoise(vGWorld.xz * 0.025) * 0.65 + gNoise(vGWorld.xz * 0.08 + 7.0) * 0.35;
-      diffuseColor.rgb *= 1.0 + (gMac - 0.5) * 2.0 * ${macro};`);
+      diffuseColor.rgb *= 1.0 + (gMac - 0.5) * 2.0 * ${macro};${plan ? `
+      { vec4 gp = texture2D(uPlan, vec2(vGWorld.x / uPlanSize.x + 0.5, 0.5 - vGWorld.z / uPlanSize.y));
+        diffuseColor.rgb = mix(diffuseColor.rgb, gp.rgb * (0.75 + 0.25 * diffuseColor.rgb / max(diffuse, 1e-3)), gp.a); }` : ''}`);
+    if (S) sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>' + SHADE_GLSL);
   };
-  m.customProgramCacheKey = () => 'toon-ground' + (mix ? 'm' : '') + macro;
+  m.customProgramCacheKey = () => 'toon-ground' + (mix ? 'm' : '') + macro + (S ? 's' : '') + (plan ? 'p' : '');
   groundCache.set(id, m);
   return m;
 }
@@ -117,10 +130,12 @@ const seeCache = new Map();
 export function seeThrough(src, shade = false){
   const id = src.uuid + (shade ? '|s' : '');
   if (seeCache.has(id)) return seeCache.get(id);
-  const m = src.clone();
+  const surf = shade && src.userData.surf, m = src.clone();
   const prev = src.onBeforeCompile, key = src.customProgramCacheKey();
+  m.userData = {};   // (clone() copies it through JSON; nothing reads it past here)
   m.onBeforeCompile = (sh, r) => {
     prev.call(src, sh, r);
+    if (surf) surfaceUniforms(sh, surf);
     sh.uniforms.uSeeTex = SEE.tex; sh.uniforms.uSeeAmt = SEE.amt;
     if (shade){ sh.uniforms.uLamp = SCALE_U.lamp; sh.uniforms.uLit = SCALE_U.lit; }
     sh.vertexShader = `attribute float aProp;\nuniform sampler2D uSeeTex;\nvarying float vSee;\n${shade ? 'varying float vPropK;\nvarying float vPropY;\nattribute vec2 aDet;\nvarying vec2 vDet;\nvarying vec3 vDetW;\nvarying vec3 vDetN;\nattribute vec3 aEdgeP;\nattribute vec3 aEdgeH;\nvarying vec3 vEdgeP;\nvarying vec3 vEdgeH;\n' : ''}` + sh.vertexShader
@@ -131,7 +146,7 @@ export function seeThrough(src, shade = false){
   vPropY = (modelMatrix * vec4(transformed, 1.0)).y;
   vDet = aDet; vDetW = (modelMatrix * vec4(transformed, 1.0)).xyz; vDetN = normalize(mat3(modelMatrix) * objectNormal);
   vEdgeP = aEdgeP; vEdgeH = aEdgeH;` : ''}`);
-    sh.fragmentShader = `varying float vSee;\nuniform float uSeeAmt;\n${shade ? 'varying float vPropK;\nvarying float vPropY;\nvarying vec2 vDet;\nvarying vec3 vDetW;\nvarying vec3 vDetN;\nvarying vec3 vEdgeP;\nvarying vec3 vEdgeH;\nuniform vec3 uLamp;\nuniform float uLit;\nfloat vWin = 0.0;\n' : ''}` + sh.fragmentShader
+    sh.fragmentShader = `varying float vSee;\nuniform float uSeeAmt;\n${shade ? 'varying float vPropK;\nvarying float vPropY;\nvarying vec2 vDet;\nvarying vec3 vDetW;\nvarying vec3 vDetN;\nvarying vec3 vEdgeP;\nvarying vec3 vEdgeH;\nuniform vec3 uLamp;\nuniform float uLit;\nfloat vWin = 0.0;\n' : ''}${surf ? SURF_PARS : ''}` + sh.fragmentShader
       .replace('void main() {', `void main() {
   if (vSee > 0.0 && vSee * uSeeAmt > fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))) discard;`);
     if (shade) sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
@@ -139,10 +154,11 @@ export function seeThrough(src, shade = false){
     * mix(${PROP_SHADE.foot.toFixed(3)}, 1.0, smoothstep(0.0, ${PROP_SHADE.footH.toFixed(2)}, vPropY))
     * (1.0 + ${PROP_SHADE.crown.toFixed(3)} * smoothstep(${PROP_SHADE.crownY[0].toFixed(1)}, ${PROP_SHADE.crownY[1].toFixed(1)}, vPropY));
 ${SCALE_GLSL}
-${EDGE_GLSL}`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+${EDGE_GLSL}${surf ? SURF_GLSL : ''}`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
   totalEmissiveRadiance += uLamp * vWin;`);
+    if (surf) sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>' + SHADE_GLSL);
   };
-  m.customProgramCacheKey = () => key + '|see' + (shade ? 's' : '');
+  m.customProgramCacheKey = () => key + '|see' + (shade ? 's' : '') + (surf ? 'p' : '');
   seeCache.set(id, m);
   return m;
 }
@@ -265,13 +281,23 @@ export function inkify(mesh, width = 0.04){
 /* BAKE an arena: every MeshStandardMaterial / MeshToonMaterial mesh under `group` is converted to the toon look,
    merged per material, and given one outline hull per material. Unlit glows (MeshBasicMaterial: lava, braziers,
    beacons, the sky), points, lines and anything flagged userData.noBake stay live and untouched.
+   oneInk: every outline in one mesh (they all share the ink material), so a world with many colours pays one draw for its ink.
    width: outline thickness in world units. far: a backdrop (outlines grow with distance, see inkHull). */
 export const ARENA_INK_GROW = 16;
-export function bakeArena(group, width = 0.045, far = false){
+export function bakeArena(group, width = 0.045, far = false, oneInk = false){
   if (!far) dressArena(group);   // chamfered edges and the Blender-modelled dressing first (world/dress.js)
   group.updateMatrixWorld(true);
   const buckets = new Map();
   const baked = [];
+  // each prop's see-through id. A building's trim (userData.propOf: the wall it hangs on) goes with its building, so they
+  // fade together; what's strung overhead (userData.noLens) neither fades nor turns the camera aside
+  const ids = new Map();
+  const propId = o => {
+    if (o.userData.noLens) return -1;
+    const host = o.userData.propOf || o;
+    if (!ids.has(host)) ids.set(host, registerProp(host));
+    return ids.get(host);
+  };
   /* static GLOWS (window panes, lamps, beacons, molten channels: plain unlit colour) aren't inked, but a city's worth of
      them is hundreds of draw calls, paid again in the shadow and ambient-occlusion passes. They merge per material
      too, untouched otherwise: same material, same shadows, no outline */
@@ -295,7 +321,7 @@ export function bakeArena(group, width = 0.045, far = false){
     if (src && src.isMeshBasicMaterial && staticGlow(o, group)){ glow(o); return; }
     if (!src || Array.isArray(src) || !(src.isMeshStandardMaterial || src.isMeshToonMaterial)) return;
     const mat = src.isMeshToonMaterial ? src
-      : toon(src.color.getHex(), { side: src.side, emissive: src.emissive && src.emissive.getHex(), ei: src.emissiveIntensity, decal: src.polygonOffset });
+      : toon(src.color.getHex(), { side: src.side, emissive: src.emissive && src.emissive.getHex(), ei: src.emissiveIntensity, decal: src.polygonOffset, surf: surfaceFor(src) });
     const g = new THREE.BufferGeometry();
     const sg = o.geometry;
     g.setAttribute('position', sg.attributes.position.clone());
@@ -304,7 +330,7 @@ export function bakeArena(group, width = 0.045, far = false){
     g.setIndex(sg.index ? sg.index.clone()
       : new THREE.BufferAttribute(Uint32Array.from({ length: sg.attributes.position.count }, (_, i) => i), 1));
     g.applyMatrix4(o.matrixWorld);
-    g.setAttribute('aProp', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(registerProp(o)), 1));
+    g.setAttribute('aProp', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(propId(o)), 1));
     g.setAttribute('aDet', detailOf(o, g));
     edgeOf(o, sg, g);
     const key = mat.uuid + (o.castShadow ? 's' : '') + (o.userData.noOutline || src.side === THREE.DoubleSide ? 'n' : '');
@@ -319,6 +345,12 @@ export function bakeArena(group, width = 0.045, far = false){
   }
   for (const o of baked){ if (o.parent) o.parent.remove(o); o.geometry.dispose(); }
   let calls = 0;
+  const inks = [];
+  const ink = geo => {
+    const hull = new THREE.Mesh(geo, seeThrough(inkHull(width, far ? 40 : ARENA_INK_GROW)));
+    hull.userData.baked = true; hull.matrixAutoUpdate = false;
+    group.add(hull); calls++;
+  };
   for (const b of buckets.values()){
     const merged = mergeGeometries(b.geos, false);
     for (const g of b.geos) g.dispose();
@@ -330,11 +362,10 @@ export function bakeArena(group, width = 0.045, far = false){
     if (b.outline && width > 0){
       /* (in the arena the line also thickens past ARENA_INK_GROW metres: the 4-5 cm a prop's outline is near the lens was
          under a pixel by mid-field, so cover and walls out there lost their ink and read as flat grey shapes) */
-      const hull = new THREE.Mesh(hullGeo(merged), seeThrough(inkHull(width, far ? 40 : ARENA_INK_GROW)));
-      hull.userData.baked = true; hull.matrixAutoUpdate = false;
-      group.add(hull); calls++;
+      if (oneInk) inks.push(hullGeo(merged)); else ink(hullGeo(merged));
     }
   }
+  if (inks.length){ ink(mergeGeometries(inks, false)); for (const g of inks) g.dispose(); }
   for (const b of glows.values()){
     const merged = mergeGeometries(b.geos, false);
     for (const g of b.geos) g.dispose();

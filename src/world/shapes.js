@@ -1,0 +1,127 @@
+// POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
+/* SHAPES for the remodelled worlds (world/remodel.js, world/land.js): the forms a box can't give. Soft-cornered adobe
+   blocks with leaning walls, arches, sagging cloth, turned pots, wind-cut buttes. Plain geometry, no materials: they go
+   into the same Ink bake as everything else. */
+
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+const PI = Math.PI;
+export function rng(seed){ let s = seed >>> 0 || 1; return () => ((s = Math.imul(s ^ (s >>> 15), 1 | s) + 0x6D2B79F5 >>> 0) % 100000) / 100000; }
+
+/* an ADOBE BLOCK in a box's bounds (hx, hz half-sizes, h tall, middle at the origin like a BoxGeometry): corners rounded
+   to r, walls leaning in by `batter` toward the top, the top edge rolled over by `lip` */
+export function roundBlock(hx, h, hz, { r = 0.5, batter = 0.12, lip = 0.18, seg = 4 } = {}){
+  r = Math.min(r, hx * 0.95, hz * 0.95); lip = Math.min(lip, h * 0.3);
+  const ring = [];
+  for (let c = 0; c < 4; c++) for (let i = 0; i <= seg; i++){
+    const a = (c + i / seg) * PI / 2, sx = c === 0 || c === 3 ? 1 : -1, sz = c < 2 ? 1 : -1;
+    ring.push([sx * (hx - r), sz * (hz - r), Math.cos(a), Math.sin(a)]);
+  }
+  const rows = [[-h / 2, 0, 0], [h / 2 - lip, batter, 0.05]];
+  for (let k = 1; k <= 2; k++){ const t = k / 2 * PI / 2; rows.push([h / 2 - lip + Math.sin(t) * lip, batter + (1 - Math.cos(t)) * lip, Math.sin(t)]); }
+  const P = [], Nn = [], I = [], n = ring.length;
+  for (const [y, inset, ny] of rows) for (const [cx, cz, nx, nz] of ring){
+    const q = Math.max(0, r - inset), k = inset > r ? inset - r : 0;
+    P.push(cx - Math.sign(cx) * k + nx * q, y, cz - Math.sign(cz) * k + nz * q);
+    const f = Math.sqrt(Math.max(0, 1 - ny * ny)); Nn.push(nx * f, ny, nz * f);
+  }
+  for (let j = 0; j < rows.length - 1; j++) for (let i = 0; i < n; i++){
+    const a = j * n + i, b = j * n + (i + 1) % n; I.push(a, a + n, b, b, a + n, b + n);
+  }
+  const mid = P.length / 3, top = (rows.length - 1) * n;
+  P.push(0, h / 2, 0); Nn.push(0, 1, 0);
+  for (let i = 0; i < n; i++) I.push(mid, top + (i + 1) % n, top + i);
+  return geo(P, I, Nn);
+}
+function geo(P, I, Nn){
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I);
+  if (Nn) g.setAttribute('normal', new THREE.Float32BufferAttribute(Nn, 3)); else g.computeVertexNormals();
+  return g;
+}
+const facets = g => { const f = g.index ? g.toNonIndexed() : g; f.computeVertexNormals(); return f; };
+
+/* an ARCH, its foot on y = 0, facing +z: the filled opening, and the raised band round it */
+function archShape(w, h){ const s = new THREE.Shape(), r = w / 2; s.moveTo(-r, 0); s.lineTo(-r, h - r); s.absarc(0, h - r, r, PI, 0, true); s.lineTo(r, 0); s.closePath(); return s; }
+export const archPanel = (w, h) => new THREE.ShapeGeometry(archShape(w, h), 8);
+export function archFrame(w, h, band = 0.22, depth = 0.16){
+  const R = w / 2 + band, r = w / 2, s = new THREE.Shape(), y = h - r;
+  s.moveTo(-R, 0); s.lineTo(-R, y); s.absarc(0, y, R, PI, 0, true); s.lineTo(R, 0); s.lineTo(r, 0); s.lineTo(r, y); s.absarc(0, y, r, 0, PI, false); s.lineTo(-r, 0); s.closePath();
+  return new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: false, curveSegments: 8 });
+}
+
+/* a CLOTH stretched over a w × d frame (flat in xz, middle at the origin), sagging by `sag`, with a scalloped valance hung
+   off its +z and −z edges */
+export function awning(w, d, sag = 0.25, drop = 0.35){
+  const nx = 12, nz = 6, P = [], I = [];
+  for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++){
+    const u = i / nx, v = j / nz; P.push((u - 0.5) * w, -sag * Math.sin(u * PI) ** 0.6 * Math.sin(v * PI) + 0.04 * Math.sin(u * PI * 6), (v - 0.5) * d);
+  }
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++){ const a = j * (nx + 1) + i; I.push(a, a + nx + 1, a + 1, a + 1, a + nx + 1, a + nx + 2); }
+  for (const s of [-1, 1]){
+    const m = nx * 2, b = P.length / 3;
+    for (let i = 0; i <= m; i++){ const u = i / m, x = (u - 0.5) * w, y = 0.04 * Math.sin(u * PI * 6); P.push(x, y, s * d / 2, x, y - drop * (i % 4 === 0 ? 0.45 : i % 4 === 2 ? 1 : 0.85), s * (d / 2 + 0.05)); }
+    for (let i = 0; i < m; i++){ const a = b + i * 2; if (s > 0) I.push(a, a + 1, a + 2, a + 2, a + 1, a + 3); else I.push(a, a + 2, a + 1, a + 2, a + 3, a + 1); }
+  }
+  return geo(P, I);
+}
+
+/* a pot, a jar, a basket: a turned profile ([radius, height] pairs) */
+export const turned = (pts, seg = 8) => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), seg);
+export const jar = (r, h) => turned([[0, 0], [r * 0.6, 0], [r, h * 0.4], [r * 0.85, h * 0.7], [r * 0.45, h * 0.86], [r * 0.6, h], [r * 0.35, h * 0.95]]);
+
+/* a clump of spiky desert leaves */
+export function agave(r, seed = 1, n = 11){
+  const R = rng(seed), list = [];
+  for (let i = 0; i < n; i++){
+    const g = new THREE.ConeGeometry(r * 0.13, r * (0.9 + R() * 0.5), 4); g.scale(1, 1, 0.45); g.translate(0, r * 0.5, 0);
+    g.rotateX(0.25 + (i % 3) * 0.32 + R() * 0.15); g.rotateY(i / n * PI * 2 + R() * 0.3); list.push(g);
+  }
+  return mergeGeometries(list, false);
+}
+/* a PALM h tall: { trunk, crown } */
+export function palm(h, seed = 1){
+  const R = rng(seed), lean = (R() - 0.5) * 0.24, P = [], I = [], seg = 7, rows = 9, bend = t => lean * h * t * t;
+  for (let j = 0; j <= rows; j++) for (let i = 0; i < seg; i++){ const t = j / rows, a = i / seg * PI * 2, r = h * 0.035 * (1.25 - t * 0.55) * (j % 2 ? 1.14 : 0.94); P.push(bend(t) + Math.cos(a) * r, t * h, Math.sin(a) * r); }
+  for (let j = 0; j < rows; j++) for (let i = 0; i < seg; i++){ const a = j * seg + i, b = j * seg + (i + 1) % seg; I.push(a, a + seg, b, b, a + seg, b + seg); }
+  const cp = [], ci = [], top = bend(1), n = 11;
+  for (let f = 0; f < n; f++){
+    const a = f / n * PI * 2 + R() * 0.4, L = h * (0.34 + R() * 0.12), up = 0.35 + (f % 3) * 0.3, ca = Math.cos(a), sa = Math.sin(a), b0 = cp.length / 3;
+    for (let k = 0; k <= 6; k++){ const t = k / 6, out = L * t, y = h + L * (up * t - (0.85 + up * 0.6) * t * t), w = L * 0.17 * Math.sin(PI * (0.12 + t * 0.86));
+      for (const [s, dy] of [[-1, -w * 0.55], [0, 0], [1, -w * 0.55]]) cp.push(top + ca * out - sa * s * w, y + dy, sa * out + ca * s * w); }
+    for (let k = 0; k < 6; k++) for (let s = 0; s < 2; s++){ const p = b0 + k * 3 + s; ci.push(p, p + 1, p + 3, p + 1, p + 4, p + 3); }
+  }
+  return { trunk: facets(geo(P, I)), crown: facets(geo(cp, ci)) };
+}
+
+/* a BUTTE: a wind-cut tableland, foot on y = 0. A skirt of scree, sheer fluted walls between ledges, a flat broken top.
+   r its radius, h its height; `slim` 0 (a wide mesa) → 1 (a needle), `flat` squashes it in z */
+export function butte(r, h, seed = 1, { slim = 0.3, seg = 26, flat = 0.75, skirt = 0.35 } = {}){
+  const R = rng(seed), ph = Array.from({ length: 6 }, () => R() * PI * 2);
+  const lobes = a => 1 + 0.12 * Math.sin(a * 2 + ph[0]) + 0.09 * Math.sin(a * 3 + ph[1]) + 0.05 * Math.sin(a * 5 + ph[2]);
+  const flute = a => Math.pow(Math.abs(Math.sin(a * 5.5 + ph[3] + Math.sin(a * 2 + ph[4]))), 0.5) * 0.11 + Math.pow(Math.abs(Math.sin(a * 11 + ph[5])), 0.6) * 0.045 - 0.1;
+  const l1 = 0.42 + R() * 0.14, l2 = 0.74 + R() * 0.08, in1 = 0.8 - slim * 0.1, in2 = in1 * (0.8 - slim * 0.12);
+  // [height, radius, how fluted, how ragged]
+  const rows = [[0, 1 + skirt, 0, 0], [0.07, 1 + skirt * 0.5, 0.2, 0.2], [0.17, 1.0, 0.7, 0.3], [l1 * 0.6, 0.96, 1, 0.2], [l1, 0.93, 1, 0.5], [l1 + 0.025, in1 + 0.03, 0.5, 0.5],
+    [l1 + 0.07, in1, 1, 0.2], [l2, in1 * 0.96, 1, 0.5], [l2 + 0.02, in2 + 0.03, 0.4, 0.5], [l2 + 0.05, in2, 1, 0.2], [0.965, in2 * 0.97, 1, 0.6], [0.99, in2 * 0.86, 0.3, 0.8]];
+  const P = [], I = [];
+  rows.forEach(([y, q, fl, rag]) => { for (let i = 0; i < seg; i++){
+    const a = i / seg * PI * 2, f = q * lobes(a) * (1 + flute(a) * fl), up = y + rag * (Math.floor((Math.sin(a * 4 + ph[2]) + 1) * 2) / 4 - 0.25) * 0.05;
+    P.push(Math.cos(a) * r * f, up * h, Math.sin(a) * r * f * flat);
+  } });
+  for (let j = 0; j < rows.length - 1; j++) for (let i = 0; i < seg; i++){ const a = j * seg + i, b = j * seg + (i + 1) % seg; I.push(a, a + seg, b, b, a + seg, b + seg); }
+  const mid = P.length / 3, t0 = (rows.length - 1) * seg; P.push(0, h, 0);
+  for (let i = 0; i < seg; i++) I.push(mid, t0 + (i + 1) % seg, t0 + i);
+  return facets(geo(P, I));
+}
+/* a natural ROCK ARCH, span wide and h high, facing z */
+export function rockArch(span, h, thick, seed = 1){
+  const R = rng(seed), g = new THREE.TorusGeometry(1, 1, 8, 22, PI), p = g.attributes.position, ph = [R() * 6, R() * 6, R() * 6];
+  for (let j = 0; j <= 8; j++) for (let i = 0; i <= 22; i++){
+    const a = i / 22 * PI, b = j / 8 * PI * 2, foot = Math.pow(Math.abs(Math.cos(a)), 3), t = thick * (0.72 + foot * 0.95) * (1 + 0.13 * Math.sin(a * 7 + ph[0]) + 0.1 * Math.sin(a * 13 + b * 2 + ph[1]) + 0.08 * Math.sin(b * 3 + ph[2]));
+    const c = Math.cos(b), s = Math.sin(b), k = j * 23 + i;
+    p.setXYZ(k, Math.cos(a) * (span / 2 + c * t), Math.pow(Math.sin(a), 0.75) * (h - thick * 0.6) + Math.sin(a) * c * t * 0.75, s * t * 0.8);
+  }
+  return facets(g);
+}

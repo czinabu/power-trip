@@ -13,6 +13,9 @@ import { buildAmbient } from '../fx/ambient.js';
 import { themeFor, WORLD } from '../data/worlds.js';
 import { paintSky, paintFloor } from './paint.js';
 import { buildBackdrop } from './backdrop.js';
+import { setSurfaces } from './surface.js';
+import { paintGroundPlan } from './groundplan.js';
+import { remodel } from './remodel.js';
 import { bakeArena, toon, toonGround, farHaze } from './ink.js';
 import { resetCamBlockers } from './camblock.js';
 import { resetDoorway } from './doorway.js';
@@ -152,6 +155,7 @@ export function buildArena(L){
   const T = themeFor(L);
   shared.arenaLayout = (T && T.sound) || L.layout || 'temple';   // the training grounds borrow a campaign arena's sound
   setHazardStyle(T && (T.hazards || {}));
+  setSurfaces(T);   // (which colours take a painted surface: world/surface.js)
   if (T) buildWorld(L, T);
   else {
   clearAtmosphere();
@@ -335,7 +339,11 @@ export function buildArena(L){
   buildNav();   // the enemy pathing grid follows the new layout (enemies/nav.js)
   // INK: cel-shade every static prop and merge them into a handful of draw calls (glows and hazards stay live)
   if (T) DRESS.kind = dressKind(T.floor && T.floor.kind, L.layout);   // stone or metal dressing (world/dress.js)
-  if (T && !shared.auditBuild) shared.arenaBake = bakeArena(shared.arenaGroup, T.ink ?? 0.045);   // (the collision audit reads every prop as its own mesh: tools/collision-audit.js)
+  // the look's last pass, once every solid stands where it will: the signature buildings remodelled over their colliders, and the
+  // ground painted from the layout
+  if (T && !shared.auditBuild) remodel(LP, T);
+  if (T && T.ground){ PLAN.tex.value = paintGroundPlan(T, L.arena, L.arenaZ || L.arena); PLAN.size.value.set(L.arena, L.arenaZ || L.arena); }
+  if (T && !shared.auditBuild) shared.arenaBake = bakeArena(shared.arenaGroup, T.ink ?? 0.045, false, !!T.surf);   // (the collision audit reads every prop as its own mesh: tools/collision-audit.js)
   player.grime = 0;   // a fresh field: the soot of the last fight comes off the hero (player/model/wear.js)
   for (const f of arenaBuilt) f();
 }
@@ -359,7 +367,7 @@ function disposeArena(g){
 
 /* a themed world: painted sky, lights + fog (atmosphere.js), painted floor, an outer ground that runs out to the
    horizon, and the backdrop landmarks (baked here with a thicker outline so they read at distance) */
-const ORGANIC = new Set(['sand', 'snow', 'ice', 'grass', 'ash', 'basalt']);   // ground without a laid-out grid: its tile can be turned to break the repeat
+const ORGANIC = new Set(['sand', 'snow', 'ice', 'grass', 'ash', 'basalt', 'salt']);   // ground without a laid-out grid: its tile can be turned to break the repeat
 export function outskirtsStyle(L, T){
   const e = OUTSKIRTS_STYLE[L.layout], st = e && typeof e === 'object' ? e[WORLD] : e;   // (some layouts change planet with the world)
   if (st) return st;
@@ -368,6 +376,7 @@ export function outskirtsStyle(L, T){
   if (kinds.has('giants') || (T.floor && T.floor.kind === 'grass')) return 'forest';
   return 'rocks';
 }
+const PLAN = { tex: { value: null }, size: { value: new THREE.Vector2(1, 1) } };   // the ground plan's uniforms, shared by every build
 function buildWorld(L, T){
   const lt = T.light, sunSpec = T.sky.sun && { ...T.sky.sun, az: T.sky.sun.az ?? Math.atan2(lt.dir[2], lt.dir[0]) };
   const tx = painted(T, () => ({ sky: paintSky({ ...T.sky, sun: sunSpec }), floor: paintFloor(T.floor) }));
@@ -385,12 +394,12 @@ function buildWorld(L, T){
 
   const floorTex = tx.floor;
   floorTex.repeat.set(W/9, D/9);
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, D, 8, long ? 40 : 8), toonGround(0xffffff, { map: floorTex, mix: ORGANIC.has(T.floor.kind) }));
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, D, 8, long ? 40 : 8), toonGround(0xffffff, { map: floorTex, mix: ORGANIC.has(T.floor.kind), surf: T.surf, plan: T.ground && PLAN }));
   floor.rotation.x = -Math.PI/2; floor.receiveShadow = true; floor.userData.noBake = true;
   shared.arenaGroup.add(floor);
   // the ground past the edge: a plain ring (no outline), a hair lower so the floor always wins where they overlap
   const outerR = Math.max(W, D)*(roam && !long ? 1.6 : 1.2);
-  const outer = new THREE.Mesh(new THREE.RingGeometry(W*0.5, outerR, 48, 1), toonGround(T.outer ?? T.floor.base, { macro: 0.1 }));
+  const outer = new THREE.Mesh(new THREE.RingGeometry(W*0.5, outerR, 48, 1), toonGround(T.outer ?? T.floor.base, { macro: 0.1, surf: T.surf }));
   outer.rotation.x = -Math.PI/2; outer.position.y = -0.04; outer.receiveShadow = true; outer.userData.noBake = true;
   shared.arenaGroup.add(outer);
   // a dark ink line marks the playable edge (the same square the movement clamp uses; a long arena is walled in instead)
@@ -408,7 +417,7 @@ function buildWorld(L, T){
   shared.arenaGroup.add(back);
   back.userData.backdrop = true;   // (no auto colliders past the edge: world/autosolid.js)
   solids.push(...back.userData.solids);   // the edge's hills, where they run in over the play space
-  if (!shared.auditBuild) bakeArena(back, T.inkFar ?? 0.16, true);
+  if (!shared.auditBuild) bakeArena(back, T.inkFar ?? 0.16, true, !!T.surf);
   // the backdrop stands far past the arena's fog: it takes the far haze instead (world/ink.js), glows included
   back.traverse(o => { if (o.isMesh || o.isPoints) o.material = farHaze(o.material); });
   // the HORIZON: the sky dome and the ground run out past the furthest landmark

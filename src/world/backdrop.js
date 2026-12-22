@@ -10,6 +10,7 @@
 import * as THREE from 'three';
 import { mound } from './collision.js';
 import { TALL } from './towering.js';
+import { LAND } from './land.js';
 import { OUTSKIRTS } from '../data/outskirts.js';
 
 const PI = Math.PI;
@@ -362,16 +363,16 @@ const BUILD = {
   outskirts(grp, o, half, R){
     const S = OUTSKIRTS[o.style]; if (!S) return;
     const T = o.T || {}, pal = T.pal || {}, list = T.backdrop || [], halfZ = LIM[1];
-    const city = list.find(b => b.kind === 'district') || list.find(b => b.kind === 'towers' || b.kind === 'stacks');
+    const city = list.find(b => b.kind === 'district' || b.kind === 'souk') || list.find(b => b.kind === 'towers' || b.kind === 'stacks');
     // hold clear of the map's own edge ring (a district stands just past the wall: start behind it)
-    const near = S.clear + (list.some(b => b.kind === 'district') ? (list.find(b => b.kind === 'district').gap ?? 10) + 16 : 0);
+    const near = S.clear + (list.some(b => b.kind === 'district' || b.kind === 'souk') ? (list.find(b => b.kind === 'district' || b.kind === 'souk').gap ?? 10) + 16 : 0);
     const ground = T.outer ?? (T.floor && T.floor.base) ?? 0x404040;
     const out = (x, z, r) => Math.abs(x) - r > half + near || Math.abs(z) - r > halfZ + near;   // wholly past the clear band
     const dOf = (x, z) => Math.max(Math.abs(x) / half, Math.abs(z) / halfZ);
     const span = (S.to - S.from), ext = S.to * Math.max(half, halfZ);
     const lamp = pal.lamp ?? pal.windows ?? (city && city.windows) ?? 0xffc070;
     if (o.style === 'city' || o.style === 'town'){
-      const cols = city ? [city.color, city.color2 ?? city.color] : [pal.metal ?? pal.stone ?? pal.wall ?? ground, pal.metalD ?? pal.stoneD ?? pal.wallD ?? dim(ground, 0.8)];
+      const cols = city ? city.colors ?? [city.color, city.color2 ?? city.color] : [pal.metal ?? pal.stone ?? pal.wall ?? ground, pal.metalD ?? pal.stoneD ?? pal.wallD ?? dim(ground, 0.8)];
       const roof = (city && (city.roof ?? city.trim)) ?? pal.roof ?? dim(cols[0], 0.7);
       const av = S.avenue / 2;
       for (let x = -ext; x <= ext; x += S.cell) for (let z = -ext; z <= ext; z += S.cell){
@@ -380,7 +381,7 @@ const BUILD = {
         if (!out(cx, cz, r) || R() > S.fill) continue;
         if (Math.abs(cx) < av + bw / 2 + 2 || Math.abs(cz) < av + bd / 2 + 2) continue;   // the avenues out stay open
         const t = Math.min(1, (dOf(cx, cz) - S.from) / span), h = (S.h[0] + (S.h[1] - S.h[0]) * t) * rand2(R, 0.65, 1.3);
-        const col = cols[R() < 0.5 ? 0 : 1];
+        const col = cols[Math.floor(R() * cols.length)];
         put(grp, new THREE.BoxGeometry(bw, h, bd), mat(col), cx, h / 2, cz).userData.windows = true;
         if (R() < S.setback){ const h2 = h * rand2(R, 0.2, 0.45); put(grp, new THREE.BoxGeometry(bw * 0.6, h2, bd * 0.6), mat(cols[1]), cx, h + h2 / 2, cz); }
         else put(grp, new THREE.BoxGeometry(bw + 0.5, 0.7, bd + 0.5), mat(roof), cx, h + 0.35, cz);   // a parapet
@@ -536,7 +537,7 @@ function stretch(objs, k, half, halfZ, whole, size){
 
 /* build a theme's backdrop into its own group (baked by the caller with a thick outline). halfZ: a long arena's
    half-depth (the play space is half × halfZ). The hills that reach the play space come back in grp.userData.solids. */
-const PIECES = new Set(['outskirts', 'district', 'mesas', 'spires', 'cliffs', 'towers', 'stacks', 'crystals', 'ramparts', 'wreck', 'lavaflows', 'dunes', ...Object.keys(TALL)]);   // these keep each piece out themselves
+const PIECES = new Set(['outskirts', 'district', 'mesas', 'spires', 'cliffs', 'towers', 'stacks', 'crystals', 'ramparts', 'wreck', 'lavaflows', 'dunes', ...Object.keys(TALL), ...Object.keys(LAND)]);   // these keep each piece out themselves
 // the helpers the towering pieces (world/towering.js) build with
 const KIT = { put, mat, glowMat, keepOut, since, angles, P, rand2, crag: s => crag(s), lim: () => LIM };
 export function buildBackdrop(list, half, seed = 1, halfZ = half){
@@ -545,7 +546,7 @@ export function buildBackdrop(list, half, seed = 1, halfZ = half){
   const R = rng(seed);
   LIM = [half, halfZ];
   for (const o of list || []){
-    const fn = BUILD[o.kind] || TALL[o.kind];
+    const fn = BUILD[o.kind] || TALL[o.kind] || LAND[o.kind];
     if (!fn) continue;
     const n0 = grp.children.length;
     const s0 = grp.userData.solids.length;

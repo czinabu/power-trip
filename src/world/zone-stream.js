@@ -54,12 +54,12 @@ export function buildZoneArena(L, opts = {}){
   ZS.look = L.painted && !RAW && !LOOK_OLD ? L.pal : null;   // (a world with painted surfaces draws its pieces with zones/zone-look.js)
   const sky = new THREE.Group();
   sky.name = 'zone-skyline';
-  const draw = drawer(sky);
+  const KS = meshKit(sky, ZS.M);   // (always the plain meshes here: the arena's auto colliders are read off them. paintSkyline puts the painted ones in after)
   for (const p of plan.pieces){
     const K = KINDS[p.t]; if (!K) continue;
     K.solids(p, solids);
     if (p.t === 'column' || p.t === 'tower' || p.t === 'minaret') pillars.push({ x: p.x, z: p.z, r: p.r, h: p.h });   // (wall-kick posts)
-    if (p.sky){ draw(p); continue; }
+    if (p.sky){ K.mesh(p, KS); continue; }
     chunkAt(p.x, p.z).pieces.push(p);
   }
   // the auto colliders (world/autosolid.js) for the whole zone, worked out now from each chunk's meshes (built, read and
@@ -82,6 +82,12 @@ export function buildZoneArena(L, opts = {}){
   // the streets round where everyone lands are in before the first frame
   const [sx, sz] = Z.spawn;
   for (const c of ZS.chunks) if (RAW || rectDist(c, sx, sz) <= T.warm) buildChunk(c);
+}
+/* the skyline in its painted look: world/remodel.js, once the collision is worked out and before the arena is baked */
+export function paintSkyline(){
+  const sky = ZS.look && shared.arenaGroup.getObjectByName('zone-skyline'); if (!sky) return;
+  for (const o of [...sky.children]){ sky.remove(o); o.traverse(q => { if (q.geometry) q.geometry.dispose(); }); }
+  const draw = drawer(sky); for (const p of zonePlan().pieces) if (p.sky && KINDS[p.t]) draw(p);
 }
 export function clearZoneStream(){ ZS.on = false; ZS.job = null; ZS.Z = null; ZS.chunks = []; ZS.root = null; ZS.extra = []; }
 
@@ -122,11 +128,33 @@ function buildChunk(c, ms = Infinity){
     if (over() || !job.draw(c.pieces[job.i], over)){ ZS.job = job; return; }
     job.i++;
   }
-  if (job === ZS.job){ ZS.job = null; if (ms < Infinity && performance.now() - t0 > ms / 2){ ZS.job = job; return; } }   // (the bake gets a frame of its own)
-  const g = job.g;
-  ZS.root.add(g);
-  if (!RAW){ propOwner(c.key); try { bakeArena(g, ZS.ink); } finally { propOwner(null); } }
-  c.grp = g; ZS.built++; ZS.stats.builds++; ZS.stats.ms = performance.now() - t0;
+  // the bake, a share of the chunk's meshes at a time (BAKE_VERTS), each in a frame of its own when this frame is timed
+  if (!job.lots) job.lots = RAW ? [] : bakeLots(job.g);
+  while (job.lots.length){
+    if (ms < Infinity && performance.now() - t0 > ms / 2){ ZS.job = job; return; }
+    const lot = job.lots.shift();
+    propOwner(c.key); try { bakeArena(lot, ZS.ink); } finally { propOwner(null); }
+  }
+  if (ZS.job === job) ZS.job = null;
+  ZS.root.add(job.g);
+  c.grp = job.g; ZS.built++; ZS.stats.builds++; ZS.stats.ms = performance.now() - t0;
+}
+/* a chunk's meshes parted into groups of about BAKE_VERTS corners. A detail stays with the body it hangs on (userData.propOf),
+   which is always drawn just before it: a lot only ever starts at a mesh of its own */
+const BAKE_VERTS = 24000;
+function bakeLots(g){
+  const lots = []; let lot = null, n = 0;
+  for (const o of [...g.children]){
+    if (!lot || (n > BAKE_VERTS && !o.userData.propOf)){ lot = new THREE.Group(); lots.push(lot); n = 0; }
+    lot.add(o); o.traverse(q => { if (q.geometry && q.geometry.attributes.position) n += q.geometry.index ? q.geometry.index.count : q.geometry.attributes.position.count; });
+  }
+  for (const l of lots) g.add(l);
+  return lots;
+}
+// give up the chunk in hand: what it has baked already is let go, its camera props with it
+function dropJob(){
+  const job = ZS.job; ZS.job = null; if (!job) return;
+  job.g.traverse(o => { if (o.geometry) o.geometry.dispose(); }); dropProps(job.c.key);
 }
 function dropChunk(c){
   if (!c.grp) return;
@@ -147,6 +175,7 @@ export function updateZoneStream(force, x, z){
   const low = qualityLevel() === 'low', build = low ? T.buildLow : T.build, drop = low ? T.dropLow : T.drop;
   const eyes = [x != null ? { x, z } : camera.getWorldPosition(_p).clone()];
   for (const e of ZS.extra) eyes.push({ x: e.x, z: e.z });
+  if (force) dropJob();
   let want = null, wd = Infinity, n = 0;
   for (const c of ZS.chunks){
     let d = Infinity;
@@ -157,8 +186,7 @@ export function updateZoneStream(force, x, z){
       if (d < wd){ wd = d; want = c; }
     }
   }
-  if (force || (ZS.job && ZS.job.c.grp)) ZS.job = null;
-  else if (want){
+  if (!force && want){
     if (wd <= T.rush) buildChunk(want);   // (right on top of someone: whole, now)
     else buildChunk(ZS.job ? ZS.job.c : want, T.frameMs);
   }

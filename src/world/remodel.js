@@ -46,9 +46,9 @@ import { remodelCovertHub } from './arenas/covert-hub-look.js';
 import { remodelCloneCitadel } from './arenas/clone-citadel-look.js';
 import { remodelHeroShip } from './arenas/hero-ship-look.js';
 import { zoneGround } from './zones/zone-look.js';
-import { zonePlan } from './zone-stream.js';
+import { zonePlan, paintSkyline } from './zone-stream.js';
 
-const paintZone = (group, at, T) => { if (T.surf) zoneGround(zonePlan(), T.pal); };   // (an open zone's pieces are drawn chunk by chunk: world/zone-stream.js)
+const paintZone = (group, at, T) => { if (T.surf){ paintSkyline(); zoneGround(zonePlan(), T.pal); } };   // (an open zone's pieces are drawn chunk by chunk: world/zone-stream.js)
 
 const LOOKS = { outpost: remodelSaltHollow, covert: remodelCovert, barge: remodelBarge, holdfast: remodelHoldfast, citadel: remodelCitadel,
   meltworks: remodelMeltworks, ironroad: remodelIronRoad, graveyard: remodelGraveyard, pursuit: remodelKhelDar, icefront: remodelIceFront,

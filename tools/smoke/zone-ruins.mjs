@@ -77,8 +77,10 @@ for (const hero of HEROES){
     await page.waitForTimeout(600); await settle();
     await stand(sx, sz); await frames();
     let opt = await shipPanel();
-    check(await opt.count() > 0, `${hero}: the ${hubId}'s mode table lists the Sith gate`);
-    check(await opt.evaluate(el => /GATE WAKES/.test(el.textContent)).catch(() => false), `${hero}: it is locked, naming Act IV's first chapter`);
+    // (a hero with Act IV still ahead sees its locks folded into one MORE TO COME line: ui/hub-ui.js foldLater)
+    const fold = page.locator('#hubpanel .hb-o', { hasText: 'MORE TO COME' }).first(), folded = await fold.count() > 0;
+    check(await opt.count() > 0 || (folded && await fold.evaluate(el => /gate ruins/i.test(el.textContent))), `${hero}: the ${hubId}'s mode table names the Sith gate`);
+    check(folded || await opt.evaluate(el => /GATE WAKES/.test(el.textContent)).catch(() => false), `${hero}: it is locked, until Act IV's first chapter`);
     await page.keyboard.press('Escape'); await until(() => !document.getElementById('hubpanel').classList.contains('open'), null, 5000);
     await page.evaluate(() => { const p = GAME.PROFILE.profileOf(); p.cleared['gate-wake'] = 1; });   // (as a close of the chapter records it: game/profile.js)
     opt = await shipPanel();

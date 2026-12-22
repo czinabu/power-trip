@@ -63,9 +63,9 @@ async function load(){
     const B = take(body);
     // the body as a hero wears it: no hands or feet (gloves and boots are the outfit's), and without the head and neck
     // under a helmet. A triangle goes when the dropped joints carry all three of its corners
-    const without = names => {
+    const without = (names, top = Infinity) => {   // (top: everything over this height goes too)
       const js = names.map(n => joints.indexOf(n)), ix = B.geo.index.array, keep = [];
-      const gone = i => js.reduce((a, j) => a + B.wOf(i, j), 0) > 0.5;
+      const gone = i => js.reduce((a, j) => a + B.wOf(i, j), 0) > 0.5 || B.geo.attributes.position.getY(i) > top;
       for (let t = 0; t < ix.length; t += 3) if (!(gone(ix[t]) && gone(ix[t+1]) && gone(ix[t+2]))) keep.push(ix[t], ix[t+1], ix[t+2]);
       const g = new THREE.BufferGeometry(); g.setAttribute('position', B.geo.attributes.position); g.setIndex(keep); g.computeVertexNormals();
       return g;
@@ -93,7 +93,7 @@ async function load(){
       const [hero, mat, piece, tag] = m.name.split('__'), [[slot, vars], also] = (tag || '').split('&').map(t => t.split('-'));
       return { hero, mat, piece, slot: slot || null, variants: vars ? vars.split('+') : [], also: also ? { slot: also[0], variants: also[1].split('+') } : null, ...take(m) };
     });
-    BODY.data = { geo: without(ends), headless: without([...ends, head]), joints, rest, W: B.W, gear, fingers: hands ? fingers : null };
+    BODY.data = { geo: without(ends), headless: without([...ends, head], rest[joints.indexOf(head)].y - 0.04)   /* (the lips and nose lean on other joints: they'd show through a slim visor) */, joints, rest, W: B.W, gear, fingers: hands ? fingers : null };
   } catch (e){
     console.warn('hero-body.glb did not load; heroes keep their code-built bodies', e);
     BODY.on = false;

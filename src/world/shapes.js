@@ -45,10 +45,10 @@ const facets = g => { const f = g.index ? g.toNonIndexed() : g; f.computeVertexN
 /* an ARCH, its foot on y = 0, facing +z: the filled opening, and the raised band round it */
 function archShape(w, h){ const s = new THREE.Shape(), r = w / 2; s.moveTo(-r, 0); s.lineTo(-r, h - r); s.absarc(0, h - r, r, PI, 0, true); s.lineTo(r, 0); s.closePath(); return s; }
 export const archPanel = (w, h) => new THREE.ShapeGeometry(archShape(w, h), 8);
-export function archFrame(w, h, band = 0.22, depth = 0.16){
+export function archFrame(w, h, band = 0.22, depth = 0.16, seg = 8){
   const R = w / 2 + band, r = w / 2, s = new THREE.Shape(), y = h - r;
   s.moveTo(-R, 0); s.lineTo(-R, y); s.absarc(0, y, R, PI, 0, true); s.lineTo(R, 0); s.lineTo(r, 0); s.lineTo(r, y); s.absarc(0, y, r, 0, PI, false); s.lineTo(-r, 0); s.closePath();
-  return new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: false, curveSegments: 8 });
+  return new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: false, curveSegments: seg });
 }
 
 /* a CLOTH stretched over a w × d frame (flat in xz, middle at the origin), sagging by `sag`, with a scalloped valance hung

@@ -3,7 +3,7 @@
 
 import * as THREE from 'three';
 import { V3 } from '../../utils.js';
-import { hazardZones, solids } from '../../state.js';
+import { hazardZones, shared, solids } from '../../state.js';
 import { spawnBarrel } from '../hazards.js';
 import { arenaKit, seeded } from './kit.js';
 import { fieldKit, coverSpots, strike, trenchRows } from './field.js';
@@ -72,10 +72,11 @@ export function buildIcefrontArena(L){
   const shield = new THREE.MeshBasicMaterial({ color: pal.shield ?? 0x7ad8ff });
   const red    = new THREE.MeshBasicMaterial({ color: 0xff3a2a });
   const K = arenaKit(), R = seeded(83), F = fieldKit(K, R);
+  const at = shared.anchors = { field: [], needles: [], hulks: [], glacier: [], gen: null, cannon: null, blast: null };   // the pieces redrawn once the layout stands (icefront-look.js)
 
   // ---- the RISE the base stands on, then the ALLIED BASE — shield generator, ion cannon, the hangar's blast wall ----
   const P = PLAN.rise, Y = F.rise(P.x0, P.x1, P.z0, P.z1, P.tiers, { body: snowD, cap: snow }, { inset: 4 });
-  K.column(0, 56, 3.2, 6.5 + Y, metalD, { wallKick: false, seg: 12, taper: 0.8 });
+  at.gen = K.column(0, 56, 3.2, 6.5 + Y, metalD, { wallKick: false, seg: 12, taper: 0.8 });
   K.box(0, 56, 4.4, 4.4, 1.2, metal, { y: Y });
   K.deco(new THREE.SphereGeometry(3.0, 14, 8, 0, Math.PI*2, 0, Math.PI/2), metal, 0, 6.5 + Y, 56);
   K.deco(new THREE.CylinderGeometry(0.35, 0.5, 4, 8), metalD, 0, 10.5 + Y, 56);
@@ -84,13 +85,13 @@ export function buildIcefrontArena(L){
   for (const [r, h] of [[2.95, 7.2], [2.6, 8.0], [2.0, 8.7], [1.2, 9.25], [0.7, 13.5]]) solids.push({ x: 0, z: 56, r, h: h + Y });
   for (let i = 0; i < 6; i++) K.deco(new THREE.BoxGeometry(0.3, 1.1, 0.12), shield, Math.cos(i*1.05)*3.25, 3.8 + Y, 56 + Math.sin(i*1.05)*3.25, 0, -i*1.05 + Math.PI/2, 0);
   // the ion cannon (west): a ball turret on a squat drum
-  K.column(-32, 58, 2.6, 4 + Y, metalD, { wallKick: false, seg: 10, taper: 0.9 });
+  at.cannon = K.column(-32, 58, 2.6, 4 + Y, metalD, { wallKick: false, seg: 10, taper: 0.9 });
   K.deco(new THREE.SphereGeometry(3.4, 14, 10), metal, -32, 6.2 + Y, 58);
   K.deco(new THREE.CylinderGeometry(0.5, 0.6, 5, 8), metalD, -32, 7.6 + Y, 54.6, Math.PI/2 - 0.5, 0, 0);
   for (const [r, h] of [[3.3, 7.0], [3.0, 7.8], [2.4, 8.6], [1.6, 9.2], [0.8, 9.5]]) solids.push({ x: -32, z: 58, r, h: h + Y });   // the ball turret, in rings
   solids.push({ x: -32, z: 54.2, hx: 0.6, hz: 1.9, y0: 6.3 + Y, h: 8.8 + Y, box: true });                   // the barrel, overhead
   // the hangar blast wall along the back, with a lit door slot and two supply stacks on the middle terrace
-  K.box(26, 64, 14, 1.2, 4.6 + Y, rock);
+  at.blast = K.box(26, 64, 14, 1.2, 4.6 + Y, rock);
   K.deco(new THREE.PlaneGeometry(10, 2.6), lamp, 26, 1.4 + Y, 62.78, 0, Math.PI, 0);
   for (const [x, z, f] of [[14, 52, 1], [40, 52, -1]]) F.crates(x, z, plank, metalD, f, Y * 2 / 3);
 

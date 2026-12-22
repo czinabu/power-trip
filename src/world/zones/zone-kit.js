@@ -54,6 +54,7 @@ export function meshKit(grp, M){
 /* ---------------- solids ---------------- */
 const box = (out, x, z, hx, hz, h, o = {}) => out.push({ x, z, hx, hz, h, box: true, ...o });
 // a part of a bigger piece (the guardian, the garrison…): a mound, a column or a box
+// (`k` names a part for the painted look: zone-look.js)
 const partSolid = (s, out) => { if (!s.solid) return; if (s.mound) out.push(s.mound); else if (s.r) col(out, s.x, s.z, s.r, s.h, s.o); else box(out, s.x, s.z, s.hx, s.hz, s.h, s.o); };
 const col = (out, x, z, r, h, o = {}) => out.push({ x, z, r, h, ...o });
 
@@ -435,7 +436,7 @@ const leafCache = new WeakMap();
 function leafMat(M){ if (!leafCache.has(M)){ const m = std(0x6a8a4a); m.side = THREE.DoubleSide; leafCache.set(M, m); } return leafCache.get(M); }
 
 /* ---------------- the parts behind the bigger pieces (shared by their solids and meshes, so they always agree) ---------------- */
-function ruinWalls(p){
+export function ruinWalls(p){
   const t = 0.35, R = seeded(p.s ^ 0x5151), gap = R() * 4 | 0, out = [];
   const sides = [[0, -1], [0, 1], [-1, 0], [1, 0]];
   sides.forEach(([sx, sz], i) => {
@@ -448,13 +449,13 @@ function ruinWalls(p){
   });
   return out;
 }
-function awning(p){
+export function awning(p){
   const side = p.awn.side, o = [[1, 0], [-1, 0], [0, 1], [0, -1]][side], alongX = o[1] !== 0;
   const hx = alongX ? Math.min(p.hx * 0.5, 2.2) : 0.9, hz = alongX ? 0.9 : Math.min(p.hz * 0.5, 2.2);
   const x = p.x + o[0] * (p.hx + 0.9), z = p.z + o[1] * (p.hz + 0.9);
   return { x, z, hx, hz, alongX, ox: p.x + o[0] * (p.hx + 1.7), oz: p.z + o[1] * (p.hz + 1.7) };
 }
-function crateList(p){
+export function crateList(p){
   const R = seeded(p.s ^ 0x2222), out = [];
   for (let i = 0; i < p.n; i++){
     const s = 0.55 + R() * 0.35, h = i === 0 ? 0.9 : 0.9 + R() * 0.9;
@@ -464,7 +465,7 @@ function crateList(p){
 }
 
 /* THE FALLEN GUARDIAN, as parts: { solid, x, z, hx, hz | r, h, o, draw(K, M) } */
-function guardianParts(p){
+export function guardianParts(p){
   const x = p.x, z = p.z, out = [];
   const B = (bx, bz, hx, hz, h, draw, o) => out.push({ solid: true, x: bx, z: bz, hx, hz, h, o, draw });
   // the plinth: three walk-up steps to its top at 1.4, the feet still standing on it
@@ -487,18 +488,18 @@ function guardianParts(p){
 }
 
 /* THE GARRISON, as parts */
-function garrisonParts(p){
+export function garrisonParts(p){
   const out = [], T = 0.8, H = 6.5;
-  const B = (x, z, hx, hz, h, draw, o) => out.push({ solid: true, x, z, hx, hz, h, o, draw });
+  let k = null; const B = (x, z, hx, hz, h, draw, o) => out.push({ k, solid: true, x, z, hx, hz, h, o, draw });
   const D = (draw) => out.push({ solid: false, draw });
   const { x0, z0, x1, z1 } = p, [g0, g1] = p.gate;
   const wallSeg = (x, z, hx, hz) => B(x, z, hx, hz, H, (K, M) => { K.box(x, 0, z, hx, H, hz, M.imp); K.box(x, 0, z, hx + 0.1, 1.0, hz + 0.1, M.impD); K.box(x, H - 0.3, z, hx + 0.15, 0.4, hz + 0.15, M.red); });
-  wallSeg((x0 + x1) / 2, z0, (x1 - x0) / 2, T); wallSeg((x0 + x1) / 2, z1, (x1 - x0) / 2, T); wallSeg(x1, (z0 + z1) / 2, T, (z1 - z0) / 2);
+  k = 'wall'; wallSeg((x0 + x1) / 2, z0, (x1 - x0) / 2, T); wallSeg((x0 + x1) / 2, z1, (x1 - x0) / 2, T); wallSeg(x1, (z0 + z1) / 2, T, (z1 - z0) / 2);
   wallSeg(x0, (z0 + g0) / 2, T, (g0 - z0) / 2); wallSeg(x0, (g1 + z1) / 2, T, (z1 - g1) / 2);
   // the gate towers, a beacon on each
-  for (const gz of [g0 - 2.2, g1 + 2.2]) B(x0, gz, 2.5, 2.5, H + 4.1, (K, M) => { K.box(x0, 0, gz, 2.2, H + 4, 2.2, M.imp); K.box(x0, H + 3.6, gz, 2.5, 0.5, 2.5, M.impD); K.box(x0, H + 4.1, gz, 0.3, 0.4, 0.3, M.beacon).userData.noOutline = true; });
+  k = 'tower'; for (const gz of [g0 - 2.2, g1 + 2.2]) B(x0, gz, 2.5, 2.5, H + 4.1, (K, M) => { K.box(x0, 0, gz, 2.2, H + 4, 2.2, M.imp); K.box(x0, H + 3.6, gz, 2.5, 0.5, 2.5, M.impD); K.box(x0, H + 4.1, gz, 0.3, 0.4, 0.3, M.beacon).userData.noOutline = true; });
   // the barracks and the command block
-  for (const [bx, bz, hx, hz, h] of [[72, -20, 8, 4.5, 6], [72, 20, 8, 4.5, 6], [100, -18, 6, 6, 9]]){
+  k = 'block'; for (const [bx, bz, hx, hz, h] of [[72, -20, 8, 4.5, 6], [72, 20, 8, 4.5, 6], [100, -18, 6, 6, 9]]){
     B(bx, bz, hx, hz, h, (K, M) => {
       K.box(bx, 0, bz, hx, h, hz, M.imp); K.box(bx, h - 0.2, bz, hx + 0.2, 0.4, hz + 0.2, M.impD);
       for (let t = -hx + 1.6; t < hx - 1; t += 2.4) K.box(bx + t, h * 0.6, bz + (bz < 0 ? hz : -hz) + (bz < 0 ? 0.03 : -0.03), 0.6, 0.5, 0.05, M.dark).userData.noOutline = true;
@@ -506,28 +507,28 @@ function garrisonParts(p){
     });
   }
   // the comm mast on the command block (seen across the city)
-  out.push({ solid: true, x: 100, z: -18, r: 0.6, h: 22, draw: (K, M) => { K.cyl(100, 9, -18, 0.5, 13, M.impD, 6, 0.5); K.box(100, 18, -18, 2.4, 0.2, 0.2, M.impD); K.box(100, 20, -18, 1.6, 0.2, 0.2, M.impD); K.box(100, 22, -18, 0.35, 0.35, 0.35, M.beacon).userData.noOutline = true; } });
+  out.push({ k: 'mast', solid: true, x: 100, z: -18, r: 0.6, h: 22, draw: (K, M) => { K.cyl(100, 9, -18, 0.5, 13, M.impD, 6, 0.5); K.box(100, 18, -18, 2.4, 0.2, 0.2, M.impD); K.box(100, 20, -18, 1.6, 0.2, 0.2, M.impD); K.box(100, 22, -18, 0.35, 0.35, 0.35, M.beacon).userData.noOutline = true; } });
   // the landing deck: steps up its west face to 1.8
-  [[7.5, 0.45], [7, 0.9], [6.5, 1.35], [6, 1.8]].forEach(([s, h], i) => B(92 + (7.5 - s), 16, s, 6.5, h, (K, M) => K.box(92 + (7.5 - s), 0, 16, s, h, 6.5, i % 2 ? M.impD : M.imp), { climbable: true }));
+  k = 'deck'; [[7.5, 0.45], [7, 0.9], [6.5, 1.35], [6, 1.8]].forEach(([s, h], i) => B(92 + (7.5 - s), 16, s, 6.5, h, (K, M) => K.box(92 + (7.5 - s), 0, 16, s, h, 6.5, i % 2 ? M.impD : M.imp), { climbable: true }));
   D((K, M) => { K.flat(K.add(new THREE.RingGeometry(3.6, 4.1, 32), M.beacon, 92.5, 1.82, 16, -PI / 2)); });
   // barricades and cover in the yard (low enough to vault)
-  for (const [bx, bz, along] of [[64, -6, 0], [64, 8, 0], [80, -4, 1], [86, 4, 1], [80, -28, 1], [100, 2, 0], [106, 24, 1], [68, 28, 1]]){
+  k = 'barrier'; for (const [bx, bz, along] of [[64, -6, 0], [64, 8, 0], [80, -4, 1], [86, 4, 1], [80, -28, 1], [100, 2, 0], [106, 24, 1], [68, 28, 1]]){
     const hx = along ? 2.4 : 0.5, hz = along ? 0.5 : 2.4;
     B(bx, bz, hx, hz, 1.35, (K, M) => { K.box(bx, 0, bz, hx, 1.35, hz, M.impD); K.box(bx, 1.25, bz, hx + 0.05, 0.12, hz + 0.05, M.red); });
   }
-  for (const [cx, cz] of [[60, -26], [62, 26], [108, -28], [108, 8], [88, -10]]){ B(cx, cz, 0.8, 0.8, 1.6, (K, M) => { K.box(cx, 0, cz, 0.8, 1.6, 0.8, M.metal); K.box(cx, 1.5, cz, 0.84, 0.1, 0.84, M.impD); }); }
+  k = 'crate'; for (const [cx, cz] of [[60, -26], [62, 26], [108, -28], [108, 8], [88, -10]]){ B(cx, cz, 0.8, 0.8, 1.6, (K, M) => { K.box(cx, 0, cz, 0.8, 1.6, 0.8, M.metal); K.box(cx, 1.5, cz, 0.84, 0.1, 0.84, M.impD); }); }
   // a three-tier gantry in the north-east corner: a vantage point (each tier above a single jump)
-  [[104, -28, 1.3, 2.6], [106, -26, 1.2, 5.1], [108, -24, 1.6, 7.7]].forEach(([gx, gz, s, h], i) => B(gx, gz, s, s, h, (K, M) => { K.box(gx, 0, gz, s, h, s, i % 2 ? M.impD : M.metal); }));
+  k = 'gantry'; [[104, -28, 1.3, 2.6], [106, -26, 1.2, 5.1], [108, -24, 1.6, 7.7]].forEach(([gx, gz, s, h], i) => B(gx, gz, s, s, h, (K, M) => { K.box(gx, 0, gz, s, h, s, i % 2 ? M.impD : M.metal); }));
   // banners of the occupation on the inner walls
   D((K, M) => { for (const bz of [-24, 24]) K.pic(K.box(x0 + T + 0.05, 3, bz, 0.04, 3, 1.1, M.red)); });
   return out;
 }
 
 /* THE DROWNED CISTERN, as parts */
-function cisternParts(p){
-  const out = [], { x0, z0, x1, z1 } = p;
-  const B = (x, z, hx, hz, h, draw, o) => out.push({ solid: true, x, z, hx, hz, h, o, draw });
-  const C = (x, z, r, h, draw, o) => out.push({ solid: true, x, z, r, h, o, draw });
+export function cisternParts(p){
+  const out = [], { x0, z0, x1, z1 } = p; let k = 'rim';
+  const B = (x, z, hx, hz, h, draw, o) => out.push({ k, solid: true, x, z, hx, hz, h, o, draw });
+  const C = (x, z, r, h, draw, o) => out.push({ k: 'column', solid: true, x, z, r, h, o, draw });
   const D = (draw) => out.push({ solid: false, draw });
   // the rim: a low wall you step over (0.5), gaps on the west and north where the stairs come down
   const rim = (x, z, hx, hz) => B(x, z, hx, hz, 0.5, (K, M) => { K.box(x, 0, z, hx, 0.5, hz, M.stoneD); K.box(x, 0.45, z, hx + 0.08, 0.1, hz + 0.08, M.trim); }, { climbable: true });
@@ -538,41 +539,41 @@ function cisternParts(p){
   D((K, M) => { const w = K.add(new THREE.PlaneGeometry(x1 - x0 - 1.2, z1 - z0 - 1.2), M.water, mx, 0.12, mz, -PI / 2); w.userData.passThrough = true; w.userData.noBake = true; w.castShadow = false; });
   // broken columns standing in the water, a fallen one to walk along
   for (const [cx, cz, h] of [[70, 72, 7], [82, 72, 3.4], [94, 72, 7], [70, 88, 2.6], [94, 88, 7], [82, 96, 4]]) C(cx, cz, h > 5 ? 1.3 : 1.0, h > 5 ? h + 0.4 : h, (K, M) => { K.cyl(cx, 0, cz, 1.2, 0.6, M.stoneD, 10); K.cyl(cx, 0.6, cz, 1.0, h - 0.6, M.stone[2], 12, 0.9); if (h > 5) K.box(cx, h - 0.1, cz, 1.3, 0.5, 1.3, M.trim); });
-  B(80, 82, 6, 0.8, 1.6, (K, M) => K.add(new THREE.CylinderGeometry(0.8, 0.8, 12, 10), M.stone[2], 80, 0.8, 82, 0, 0, PI / 2), { climbable: false });
+  k = 'fallen'; B(80, 82, 6, 0.8, 1.6, (K, M) => K.add(new THREE.CylinderGeometry(0.8, 0.8, 12, 10), M.stone[2], 80, 0.8, 82, 0, 0, PI / 2), { climbable: false });
   // the dam wall at the basin's back (east and south), water trickling over it
-  B(x1 + 3.4, mz, 2.4, (z1 - z0) / 2 + 2, 9, (K, M) => { K.box(x1 + 3.4, 0, mz, 2.4, 9, (z1 - z0) / 2 + 2, M.wall); K.box(x1 + 3.4, 8.6, mz, 2.6, 0.5, (z1 - z0) / 2 + 2.2, M.trim); for (let t = -16; t <= 16; t += 8){ const f = K.add(new THREE.PlaneGeometry(1.4, 8.6), M.water, x1 + 0.98, 4.4, mz + t, 0, -PI / 2, 0); f.userData.passThrough = true; f.userData.noBake = true; f.castShadow = false; } });
+  k = 'dam'; B(x1 + 3.4, mz, 2.4, (z1 - z0) / 2 + 2, 9, (K, M) => { K.box(x1 + 3.4, 0, mz, 2.4, 9, (z1 - z0) / 2 + 2, M.wall); K.box(x1 + 3.4, 8.6, mz, 2.6, 0.5, (z1 - z0) / 2 + 2.2, M.trim); for (let t = -16; t <= 16; t += 8){ const f = K.add(new THREE.PlaneGeometry(1.4, 8.6), M.water, x1 + 0.98, 4.4, mz + t, 0, -PI / 2, 0); f.userData.passThrough = true; f.userData.noBake = true; f.castShadow = false; } });
   // a rock shelf in the far corner with a cave mouth in it (a crystal cave: game/zone.js)
-  out.push({ solid: true, mound: { mound: true, climbable: true, x: 99, z: 100, a: 6, b: 5, cos: 1, sin: 0, base: 0, h: 3.6 }, draw: (K, M) => { const m = K.add(new THREE.SphereGeometry(1, 12, 8, 0, PI * 2, 0, PI / 2), M.rock, 99, 0, 100); m.scale.set(6, 3.6, 5); } });
+  out.push({ k: 'shelf', solid: true, mound: { mound: true, climbable: true, x: 99, z: 100, a: 6, b: 5, cos: 1, sin: 0, base: 0, h: 3.6 }, draw: (K, M) => { const m = K.add(new THREE.SphereGeometry(1, 12, 8, 0, PI * 2, 0, PI / 2), M.rock, 99, 0, 100); m.scale.set(6, 3.6, 5); } });
   return out;
 }
 
 /* THE TEMPLE, as parts */
-function templeParts(p){
-  const out = [], x = p.x, z = p.z;
-  const B = (bx, bz, hx, hz, h, draw, o) => out.push({ solid: true, x: bx, z: bz, hx, hz, h, o, draw });
-  const C = (cx, cz, r, h, draw) => out.push({ solid: true, x: cx, z: cz, r, h, draw });
+export function templeParts(p){
+  const out = [], x = p.x, z = p.z; let k = 'step';
+  const B = (bx, bz, hx, hz, h, draw, o) => out.push({ k, solid: true, x: bx, z: bz, hx, hz, h, o, draw });
+  const C = (cx, cz, r, h, draw) => out.push({ k, solid: true, x: cx, z: cz, r, h, draw });
   // the stepped plinth: three walk-up steps to the floor at 1.2
   [[26, 24, 0.4], [25, 23, 0.8], [24, 22, 1.2]].forEach(([hx, hz, h], i) => B(x, z, hx, hz, h, (K, M) => { K.box(x, 0, z, hx, h, hz, i % 2 ? M.stoneD : M.stone[2]); K.box(x, h - 0.06, z, hx + 0.05, 0.1, hz + 0.05, M.trim); }, { climbable: true }));
   const F = 1.2;   // the floor's height
   // the colonnade along the front
-  for (let i = -5; i <= 5; i++){ if (Math.abs(i) < 1) continue; const cx = x + i * 4, cz = z + 19; C(cx, cz, 0.9, F + 10, (K, M) => { K.cyl(cx, F, cz, 1.1, 0.7, M.stoneD, 10); K.cyl(cx, F + 0.7, cz, 0.9, 9.3, M.stone[2], 12, 0.88); K.box(cx, F + 9.9, cz, 1.15, 0.6, 1.15, M.trim); }); }
-  B(x, z + 19, 22, 1.2, F + 12.2, (K, M) => { K.box(x, F + 10.4, z + 19, 22, 1.8, 1.2, M.stone[2]); K.box(x, F + 12.1, z + 19, 22.2, 0.3, 1.4, M.trim); }, { y0: F + 10.4 });
+  k = 'column'; for (let i = -5; i <= 5; i++){ if (Math.abs(i) < 1) continue; const cx = x + i * 4, cz = z + 19; C(cx, cz, 0.9, F + 10, (K, M) => { K.cyl(cx, F, cz, 1.1, 0.7, M.stoneD, 10); K.cyl(cx, F + 0.7, cz, 0.9, 9.3, M.stone[2], 12, 0.88); K.box(cx, F + 9.9, cz, 1.15, 0.6, 1.15, M.trim); }); }
+  k = 'lintel'; B(x, z + 19, 22, 1.2, F + 12.2, (K, M) => { K.box(x, F + 10.4, z + 19, 22, 1.8, 1.2, M.stone[2]); K.box(x, F + 12.1, z + 19, 22.2, 0.3, 1.4, M.trim); }, { y0: F + 10.4 });
   // the hall: tall walls round three sides and a front wall with a great door; broken tops
   const wh = F + 14;
   const hw = (bx, bz, hx, hz, h) => B(bx, bz, hx, hz, h, (K, M) => { K.box(bx, F, bz, hx, h - F, hz, M.stone[0]); K.box(bx, F, bz, hx + 0.12, 1.2, hz + 0.12, M.stoneD); K.box(bx, F + 7, bz, hx + 0.1, 0.35, hz + 0.1, M.trim); });
-  hw(x - 17, z - 4, 1, 12, wh); hw(x + 17, z - 4, 1, 12, wh - 3); hw(x, z - 16, 18, 1, wh);
+  k = 'hall'; hw(x - 17, z - 4, 1, 12, wh); hw(x + 17, z - 4, 1, 12, wh - 3); hw(x, z - 16, 18, 1, wh);
   hw(x - 10.5, z + 8, 6.5, 1, wh - 2); hw(x + 10.5, z + 8, 6.5, 1, wh);
-  B(x, z + 8, 4, 1, wh + 1, (K, M) => { K.box(x, F + 9, z + 8, 4, wh - F - 8, 1, M.stone[0]); K.box(x, F + 8.6, z + 8, 4.2, 0.5, 1.2, M.trim); }, { y0: F + 9 });   // over the great door
+  k = 'over'; B(x, z + 8, 4, 1, wh + 1, (K, M) => { K.box(x, F + 9, z + 8, 4, wh - F - 8, 1, M.stone[0]); K.box(x, F + 8.6, z + 8, 4.2, 0.5, 1.2, M.trim); }, { y0: F + 9 });   // over the great door
   // tall windows on the side walls (dark slits), a dais at the heart with a ring of light round it
   out.push({ solid: false, draw: (K, M) => { for (const sx of [-1, 1]) for (let t = -12; t <= 4; t += 5.3){ const m = K.box(x + sx * 15.95, F + 4, z + t, 0.05, 6, 0.9, M.dark); m.userData.noOutline = true; } } });
-  [[5, 0.4], [4, 0.8]].forEach(([r, h]) => C(x, z - 6, r, F + h, (K, M) => K.cyl(x, F, z - 6, r, h, M.stoneD, 24)));
+  k = 'dais'; [[5, 0.4], [4, 0.8]].forEach(([r, h]) => C(x, z - 6, r, F + h, (K, M) => K.cyl(x, F, z - 6, r, h, M.stoneD, 24)));
   out.push({ solid: false, draw: (K, M) => { K.flat(K.add(new THREE.RingGeometry(4.2, 4.6, 40), M.lamp, x, F + 0.82, z - 6, -PI / 2)); } });
   // fallen roof beams across the hall floor (low, climbable)
-  for (const [bx, bz, along] of [[x - 8, z - 10, 1], [x + 7, z + 2, 0]]) B(bx, bz, along ? 4 : 0.6, along ? 0.6 : 4, F + 0.7, (K, M) => K.box(bx, F, bz, along ? 4 : 0.6, 0.7, along ? 0.6 : 4, M.wood), { climbable: true });
+  k = 'beam'; for (const [bx, bz, along] of [[x - 8, z - 10, 1], [x + 7, z + 2, 0]]) B(bx, bz, along ? 4 : 0.6, along ? 0.6 : 4, F + 0.7, (K, M) => K.box(bx, F, bz, along ? 4 : 0.6, 0.7, along ? 0.6 : 4, M.wood), { climbable: true });
   // the side courts (meditation, game/zone.js): low walls and planters, and a statue of a robed figure on each side
   for (const sx of [-1, 1]){
     const cx = x + sx * 21.5;
-    out.push({ solid: true, x: cx, z: z - 12, r: 1.2, h: F + 6, draw: (K, M) => { K.cyl(cx, F, z - 12, 1.4, 1.2, M.stoneD, 10); K.cyl(cx, F + 1.2, z - 12, 0.9, 3.4, M.statue, 10, 0.7); K.add(new THREE.SphereGeometry(0.6, 10, 8), M.statue, cx, F + 5.1, z - 12); } });
+    out.push({ k: 'statue', solid: true, x: cx, z: z - 12, r: 1.2, h: F + 6, draw: (K, M) => { K.cyl(cx, F, z - 12, 1.4, 1.2, M.stoneD, 10); K.cyl(cx, F + 1.2, z - 12, 0.9, 3.4, M.statue, 10, 0.7); K.add(new THREE.SphereGeometry(0.6, 10, 8), M.statue, cx, F + 5.1, z - 12); } });
   }
   return out;
 }

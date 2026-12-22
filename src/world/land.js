@@ -9,6 +9,7 @@
      pines   a belt of conifers past the edge: count, r, h, bark, colors
      hulk    a wedge of a warship run aground, broadside on, sunk in the sand: az, r, len, color, color2, dark, sand, flip */
 
+import { qualityLevel } from '../engine/quality.js';
 import * as THREE from 'three';
 import { ConvexGeometry } from 'three/addons/geometries/ConvexGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -41,7 +42,7 @@ export const LAND = {
         const h0 = new THREE.Group(); h0.position.set(nz ? c : nx * off, 0, nz ? nz * off : c); h0.rotation.y = ry; grp.add(h0);
         const m = K.mat(pick(o.colors)), put = (g, mt, x, y, z, ro) => { const q = K.put(h0, g, mt, x, y, z); if (ro) q.rotation.y = ro; return q; };
         const flat = q => { q.userData.noOutline = true; return q; };
-        put(roundBlock(w / 2, h, d / 2, { r: 0.9, batter: 0.3, lip: 0.35, seg: 3 }), m, 0, h / 2, 0);
+        put(roundBlock(w / 2, h, d / 2, { r: 0.9, batter: 0.3, lip: 0.35, seg: o.backs ? 2 : 3 }), m, 0, h / 2, 0);
         const t = R();
         if (t < o.domes){ const r = Math.min(w, d) * 0.36; put(new THREE.CylinderGeometry(r * 1.04, r * 1.1, 0.7, 14), m, 0, h + 0.3, 0); put(new THREE.SphereGeometry(r, 14, 6, 0, PI * 2, 0, PI / 2), K.mat(pick(o.domeColors)), 0, h + 0.6, 0).scale.y = 0.9; }
         else if (t < o.domes + (o.towers ?? 0.2)){   // a wind tower: slots near its top to catch the breeze
@@ -53,9 +54,10 @@ export const LAND = {
         if (row === 0){
           const dx = (R() - 0.5) * w * 0.4, face = d / 2 - 0.02;
           flat(put(archPanel(1.7, 3.0), R() < 0.5 ? K.mat(pick(o.doors)) : rec, dx, 0, face + 0.03));
-          for (let y = h > 5 ? 1.6 : 2; y < h - 1.4; y += 3) for (let q = -w / 2 + 1.6; q < w / 2 - 1.2; q += 2.4) if ((y > 3.4 || Math.abs(q - dx) > 1.7) && R() < 0.6) flat(put(archPanel(0.8, 1.3), rec, q, y, face - 0.3 * y / h + 0.05));
-          for (let q = -w / 2 + 1.3; q < w / 2 - 1; q += 1.3) flat(put(new THREE.BoxGeometry(0.22, 0.22, 0.7), beam, q, h - 0.75, face - 0.05));
+          for (let y = h > 5 ? 1.6 : 2; y < h - 1.4; y += 3) for (let q = -w / 2 + 1.6; q < w / 2 - 1.2; q += 2.4) if ((y > 3.4 || Math.abs(q - dx) > 1.7) && R() < 0.6 && !(o.backs && y < 6)) flat(put(archPanel(0.8, 1.3, o.backs ? 3 : undefined), rec, q, y, face - 0.3 * y / h + 0.05));
+          if (!o.backs) for (let q = -w / 2 + 1.3; q < w / 2 - 1; q += 1.3) flat(put(new THREE.BoxGeometry(0.22, 0.22, 0.7), beam, q, h - 0.75, face - 0.05));
         }
+        else if (o.backs && qualityLevel() !== 'low') for (let y = h * 0.5; y < h - 2; y += 3.4) for (let q = -w / 2 + 2; q < w / 2 - 1.4; q += 3.1) flat(put(archPanel(1.0, 1.7, 3), rec, q, y, d / 2 - 0.3 * y / h + 0.03));   // (over a wide map the row behind shows its upper floors)
         h0.updateMatrixWorld(true); K.keepOut([h0]);
         u += w + R() * 1.2;
       }

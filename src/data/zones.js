@@ -25,7 +25,8 @@ export const ZONE_TUNE = {
   buildLow: 64,     // ...on Low quality (phones)
   drop: 112,        // m: a built chunk this far from every camera it serves is thrown away (a gap over `build`, so a hero
   dropLow: 88,      //    pacing along a chunk's edge doesn't build and drop it over and over)
-  perFrame: 1,      // chunks built per frame at most, nearest first (the first ones round the spawn are built at once)
+  frameMs: 5,       // ms a frame may spend drawing the chunk being built, nearest first (the ones round the spawn are built at once)
+  rush: 36,         // m: ...unless one is still missing this close to a camera: then it's built whole in one frame
   warm: 40,         // m: on arrival, every chunk this close is built before the loading screen lifts
   reach: 2.6,       // m: close enough to a waystone to use it
   respawn: 2.4,     // s from a fall to waking at the nearest touched waystone

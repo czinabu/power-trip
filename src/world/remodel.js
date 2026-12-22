@@ -45,6 +45,10 @@ import { remodelTython } from './arenas/tython-look.js';
 import { remodelCovertHub } from './arenas/covert-hub-look.js';
 import { remodelCloneCitadel } from './arenas/clone-citadel-look.js';
 import { remodelHeroShip } from './arenas/hero-ship-look.js';
+import { zoneGround } from './zones/zone-look.js';
+import { zonePlan } from './zone-stream.js';
+
+const paintZone = (group, at, T) => { if (T.surf) zoneGround(zonePlan(), T.pal); };   // (an open zone's pieces are drawn chunk by chunk: world/zone-stream.js)
 
 const LOOKS = { outpost: remodelSaltHollow, covert: remodelCovert, barge: remodelBarge, holdfast: remodelHoldfast, citadel: remodelCitadel,
   meltworks: remodelMeltworks, ironroad: remodelIronRoad, graveyard: remodelGraveyard, pursuit: remodelKhelDar, icefront: remodelIceFront,
@@ -57,7 +61,8 @@ const LOOKS = { outpost: remodelSaltHollow, covert: remodelCovert, barge: remode
   tyHall: remodelTython, tyCouncil: remodelTython, tyLanding: remodelTython, tyTraining: remodelTython, tyArchive: remodelTython, tyTrophy: remodelTython, tyForge: remodelTython,
   mfForge: remodelCovertHub, mfClan: remodelCovertHub, mfPit: remodelCovertHub, mfVault: remodelCovertHub, mfHangar: remodelCovertHub,
   kmDeck: remodelCloneCitadel, kmWar: remodelCloneCitadel, kmRange: remodelCloneCitadel, kmHalls: remodelCloneCitadel, kmArmory: remodelCloneCitadel,
-  shJedi: remodelHeroShip, shTrooper: remodelHeroShip, shMando: remodelHeroShip };
+  shJedi: remodelHeroShip, shTrooper: remodelHeroShip, shMando: remodelHeroShip,
+  zoJedha: paintZone, zoRuins: paintZone };
 export const LOOK_OLD = typeof location !== 'undefined' && new URLSearchParams(location.search).get('look') === 'old';
 
 export function remodel(L, T){

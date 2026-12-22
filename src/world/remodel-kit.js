@@ -75,7 +75,7 @@ export function remodelKit(group, pal){
           const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-0.27 * k, 0, 0, 0.27 * k, 0, 0, 0, -0.62 * k, 0.05], 3)); g.computeVertexNormals(); g.rotateY(ry); g.translate(p.x, p.y, p.z); flags[(i + j) % flags.length].push(g); }
       });
       const o = { flat: true, high: true };
-      K.put(mergeGeometries(line), dark, 0, 0, 0, o); K.put(mergeGeometries(bulbs), glow, 0, 0, 0, o);
+      K.put(mergeGeometries(line), dark, 0, 0, 0, o); if (bulbs.length) K.put(mergeGeometries(bulbs), glow, 0, 0, 0, o);
       flags.forEach((l, i) => l.length && K.put(mergeGeometries(l), cloth[i], 0, 0, 0, o));
     },
     /* a pool of lamplight or firelight painted on the floor (world/groundplan.js) */

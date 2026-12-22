@@ -254,7 +254,7 @@ export function buildArena(L){
   else if (/^km[A-Z]/.test(L.layout)){ buildCloneCitadel(LP); }   // the clone citadel on Kamino, the trooper's hub
   else if (/^mf[A-Z]/.test(L.layout)){ buildCovertHubArena(LP); }   // the hidden covert, the Mando's hub (data/hub-covert.js)
   else if (/^sh[A-Z]/.test(L.layout)){ buildHeroShip(LP); }   // a hero's ship, a wing of their hub (data/hero-ships.js)
-  else if (/^zo[A-Z]/.test(L.layout)){ buildZoneArena({ ...LP, ink: T && T.ink }); }   // an open zone, streamed in chunks (world/zone-stream.js, data/zones.js)
+  else if (/^zo[A-Z]/.test(L.layout)){ buildZoneArena({ ...LP, ink: T && T.ink, painted: !!(T && T.surf) }); }   // an open zone, streamed in chunks (world/zone-stream.js, data/zones.js)
   else {
   // pick a spot at least `gap` clear of every other obstacle so cover stays SPREAD OUT — clustered obstacles
   // form walls that trap the enemy AI. Returns null if no open spot is found (so we just place fewer).

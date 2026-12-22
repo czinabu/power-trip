@@ -7,7 +7,7 @@
 //   · CHUNKS: the zone is cut into squares (Z.chunk metres across); a chunk's meshes are built, inked and merged
 //     (world/ink.js bakeArena) when a camera it serves comes within ZONE_TUNE.build of it, and thrown away when every one
 //     is past ZONE_TUNE.drop: geometry freed, its camera props let go (world/camblock.js dropProps). At most
-//     ZONE_TUNE.perFrame are built a frame, nearest first. On Low quality the reach is shorter, and the fog with it.
+//     one is built at a time, nearest first, over as many frames as it needs (ZONE_TUNE.frameMs each). On Low quality the reach is shorter, and the fog with it.
 //   · THE SKYLINE: the few landmarks you steer by (the temple's dome and minarets, the shrines' broken tower, the
 //     garrison's mast) are built once with the arena and never dropped, so the city reads from anywhere.
 // Each browser streams round its own camera; in co-op the host also keeps the chunks round every hero its foes fight, so
@@ -20,15 +20,18 @@ import { bakeArena } from './ink.js';
 import { autoSolids } from './autosolid.js';
 import { propOwner, dropProps } from './camblock.js';
 import { KINDS, zoneMats, meshKit } from './zones/zone-kit.js';
+import { ZONE_LOOKS, lookKit } from './zones/zone-look.js';
 import { planJedha } from './zones/jedha-plan.js';
 import { planRuins } from './zones/ruins-plan.js';
 import { ZONE_TUNE as T, zoneByLayout } from '../data/zones.js';
 import { qualityLevel } from '../engine/quality.js';
 
+const LOOK_OLD = typeof location !== 'undefined' && new URLSearchParams(location.search).get('look') === 'old';   // (as world/remodel.js)
+
 const PLANS = { zoJedha: planJedha, zoRuins: planRuins };
 const planCache = new Map();
 let RAW = false;   // the collision audit (tools/collision-audit.js): every chunk built at once, unbaked, so each prop is its own mesh
-const ZS = { on: false, Z: null, n: 0, size: 0, chunk: 0, chunks: [], root: null, M: null, ink: 0.045, built: 0, extra: [], stats: { builds: 0, drops: 0, ms: 0 } };
+const ZS = { on: false, Z: null, n: 0, size: 0, chunk: 0, chunks: [], root: null, M: null, ink: 0.045, built: 0, job: null, extra: [], stats: { builds: 0, drops: 0, ms: 0 } };
 
 export const zoneStream = () => ZS;
 export const zoneStreaming = () => ZS.on;
@@ -39,7 +42,7 @@ export function buildZoneArena(L, opts = {}){
   RAW = !!opts.raw || !!shared.auditBuild;
   const Z = zoneByLayout(L.layout), plan = Z && planOf(L.layout, Z);
   if (!plan) return;
-  ZS.on = true; ZS.Z = Z; ZS.size = Z.size; ZS.chunk = Z.chunk; ZS.n = Math.ceil(Z.size / Z.chunk);
+  ZS.on = true; ZS.job = null; ZS.Z = Z; ZS.size = Z.size; ZS.chunk = Z.chunk; ZS.n = Math.ceil(Z.size / Z.chunk);
   ZS.M = zoneMats(L.pal || {}); ZS.ink = L.ink ?? 0.045; ZS.built = 0; ZS.extra = []; ZS.stats = { builds: 0, drops: 0, ms: 0, autoMs: 0 };
   // every chunk's list of pieces (a piece belongs to the chunk its middle stands in)
   const half = Z.size / 2;
@@ -48,14 +51,15 @@ export function buildZoneArena(L, opts = {}){
     const x0 = -half + i * Z.chunk, z0 = -half + j * Z.chunk;
     ZS.chunks.push({ i, j, x0, z0, x1: x0 + Z.chunk, z1: z0 + Z.chunk, pieces: [], grp: null, key: { chunk: i + ',' + j } });
   }
+  ZS.look = L.painted && !RAW && !LOOK_OLD ? L.pal : null;   // (a world with painted surfaces draws its pieces with zones/zone-look.js)
   const sky = new THREE.Group();
   sky.name = 'zone-skyline';
-  const KS = meshKit(sky, ZS.M);
+  const draw = drawer(sky);
   for (const p of plan.pieces){
     const K = KINDS[p.t]; if (!K) continue;
     K.solids(p, solids);
     if (p.t === 'column' || p.t === 'tower' || p.t === 'minaret') pillars.push({ x: p.x, z: p.z, r: p.r, h: p.h });   // (wall-kick posts)
-    if (p.sky){ K.mesh(p, KS); continue; }
+    if (p.sky){ draw(p); continue; }
     chunkAt(p.x, p.z).pieces.push(p);
   }
   // the auto colliders (world/autosolid.js) for the whole zone, worked out now from each chunk's meshes (built, read and
@@ -79,7 +83,7 @@ export function buildZoneArena(L, opts = {}){
   const [sx, sz] = Z.spawn;
   for (const c of ZS.chunks) if (RAW || rectDist(c, sx, sz) <= T.warm) buildChunk(c);
 }
-export function clearZoneStream(){ ZS.on = false; ZS.Z = null; ZS.chunks = []; ZS.root = null; ZS.extra = []; }
+export function clearZoneStream(){ ZS.on = false; ZS.job = null; ZS.Z = null; ZS.chunks = []; ZS.root = null; ZS.extra = []; }
 
 // the plan of the zone being played (or of `Z`): every piece as plain data (the map draws its streets from it: ui/zone-map-art.js)
 export const zonePlan = (Z = ZS.Z) => Z ? planOf(Z.level.layout, Z) : null;
@@ -93,12 +97,33 @@ function chunkAt(x, z){
 }
 const rectDist = (c, x, z) => Math.hypot(Math.max(c.x0 - x, 0, x - c.x1), Math.max(c.z0 - z, 0, z - c.z1));
 
-function buildChunk(c){
+// how a piece is drawn into `g`: its painted look where the world has one, else its plain mesh
+function drawer(g){
+  const K = meshKit(g, ZS.M), L = ZS.look && lookKit(g, ZS.look);
+  if (L){ L.group = g; L.raw = ZS.M; }
+  // over(): true once this frame's time is up. False back: a great compound stopped part way, call again with the same piece
+  let part = null;
+  return (p, over) => {
+    if (!L || !ZONE_LOOKS[p.t]){ KINDS[p.t].mesh(p, K); return true; }
+    const it = part || ZONE_LOOKS[p.t](p, L); part = null;
+    if (it) while (!it.next().done) if (over && over()){ part = it; return false; }
+    L.end(); return true;
+  };
+}
+// build a chunk. ms: how long this frame may spend drawing its pieces; one that runs over goes on in the next frame
+// (ZS.job) and only appears once it's baked. Left out, the chunk is finished here and now
+function buildChunk(c, ms = Infinity){
   if (c.grp || !ZS.root) return;
   const t0 = performance.now();
-  const g = new THREE.Group(); g.name = 'zone-chunk-' + c.key.chunk;
-  const K = meshKit(g, ZS.M);
-  for (const p of c.pieces) KINDS[p.t].mesh(p, K);
+  let job = ZS.job && ZS.job.c === c ? ZS.job : null;
+  if (!job){ const g = new THREE.Group(); g.name = 'zone-chunk-' + c.key.chunk; job = { c, g, draw: drawer(g), i: 0 }; }
+  const over = () => performance.now() - t0 > ms;
+  while (job.i < c.pieces.length){
+    if (over() || !job.draw(c.pieces[job.i], over)){ ZS.job = job; return; }
+    job.i++;
+  }
+  if (job === ZS.job){ ZS.job = null; if (ms < Infinity && performance.now() - t0 > ms / 2){ ZS.job = job; return; } }   // (the bake gets a frame of its own)
+  const g = job.g;
   ZS.root.add(g);
   if (!RAW){ propOwner(c.key); try { bakeArena(g, ZS.ink); } finally { propOwner(null); } }
   c.grp = g; ZS.built++; ZS.stats.builds++; ZS.stats.ms = performance.now() - t0;
@@ -132,7 +157,11 @@ export function updateZoneStream(force, x, z){
       if (d < wd){ wd = d; want = c; }
     }
   }
-  if (want) for (let k = 0; k < T.perFrame && want; k++){ buildChunk(want); want = null; }
+  if (force || (ZS.job && ZS.job.c.grp)) ZS.job = null;
+  else if (want){
+    if (wd <= T.rush) buildChunk(want);   // (right on top of someone: whole, now)
+    else buildChunk(ZS.job ? ZS.job.c : want, T.frameMs);
+  }
   return n;
 }
 /* every chunk at once (tests and the collision audit) */

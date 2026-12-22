@@ -5,3 +5,4 @@ smoke-*.png
 shots-*/
 desktop/game/
 desktop/release/
+__pycache__/

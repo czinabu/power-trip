@@ -314,7 +314,7 @@ def export(path):
         M = q['M']; me = bpy.data.meshes.new(q['name']); bm = M.bm()
         lay = bm.verts.layers.float_color.new('shade')
         for v, s in zip(bm.verts, M.s):
-            c = clamp(s / 2); v[lay] = (c, clamp(q['ink'] / 2), 0, 1); v.co = B(v.co)   # (red 0.5: the palette colour as it is; green 0.5: the usual ink width)
+            c = clamp(s / 2); v[lay] = (c, clamp(q['ink'] / 2), 0.5, 1); v.co = B(v.co)   # (red: the shade, 0.5 unchanged; green: ink width, 0.5 the usual; blue: shadow bias, 0.5 none)
         bmesh.ops.triangulate(bm, faces=bm.faces)
         bm.to_mesh(me); bm.free()
         me.color_attributes.active_color_index = 0; me.color_attributes.render_color_index = 0

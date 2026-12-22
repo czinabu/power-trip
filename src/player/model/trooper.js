@@ -394,9 +394,9 @@ function kamaMat(k){
       {
         float a = vKama.x, v = vKama.y, out1 = step(0.5, vKama.z);
         // the folds: the crest of each one catches the light, the hollow beside it goes darker (the same sine the cloth hangs in)
-        float f = sin(a * 6.0 + 0.35 * sin(v * 3.0 + a * 2.0)), w = 0.35 + 0.5 * v;
-        diffuseColor.rgb *= 1.0 + 0.55 * step(1.0 - 0.32 * w, f) * smoothstep(0.1, 0.14, v) - 0.45 * step(1.0 - 0.42 * w, -f);
-        diffuseColor.rgb += 0.022 * step(1.0 - 0.32 * w, f) * smoothstep(0.1, 0.14, v);
+        float f = sin(a * 6.0 + 0.35 * sin(v * 3.0 + a * 2.0)), w = smoothstep(0.06, 1.0, v);   // (each starts as a point under the belt)
+        float crest = step(1.0 - 0.3 * w, f), hollow = step(1.0 - 0.4 * w, -f);
+        diffuseColor.rgb = diffuseColor.rgb * (1.0 + 0.5 * crest - 0.5 * hollow) + vec3(0.022, 0.026, 0.036) * crest;
         float edge = min(a - 0.62, ${(Math.PI * 2 - 0.62).toFixed(4)} - a);   // from the nearer front edge, in radians
         float hem = 1.0 - v, seam = step(abs(hem - 0.1), 0.007) + step(abs(edge - 0.13), 0.009) * step(0.1, hem);
         ${trim === 0 ? 'diffuseColor.rgb *= 1.0 - 0.55 * min(seam, 1.0);'

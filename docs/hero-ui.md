@@ -45,6 +45,20 @@ in the project files (`hero-ui/hero-ui-direction.html`).
    in first, foe tips next, rewards (skill points, masteries, unlocks, codex) wait for a lull and repeats merge.
    New pop-ups should use `pushPopup` (or `upToast`), never put their own element up directly.
 
+## The menus
+
+One menu system, drawn three ways. `ui/menubar.js` owns the bar; `styles/heroes/home.css` owns the home screen's layout
+and each hero's version of it.
+
+- **Four tabs: PLAY, HERO, ONLINE, SYSTEM.** Every mode sits on PLAY in the open, CONTINUE first. No mode hides behind a group.
+- **Pages have neighbours.** A page opened from HERO or SYSTEM turns the bar into a row of the pages beside it, with the
+  way back at its left. Over the pause screen the same bar shows only the pages that belong there. A new page is one line in
+  `PAGES` in `ui/menubar.js`; the bar, the keys and the controller follow.
+- **The hero switch stays in view** under the stand, on every tab, and the whole menu changes with it.
+- **The same moves everywhere.** Q / E or LB / RB turn tabs and pages, 1 2 3 or LT / RT pick the hero, the arrows or the
+  stick move the ring, Enter or A selects, Esc or B goes back one step. The hints at the foot follow what is in hand.
+- `npm run smoke:menus` walks all of it as each hero.
+
 ## Phases
 
 0. Tokens, `data-hero`, the ink rules, the pop-up queue. **Done.**

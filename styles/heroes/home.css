@@ -257,12 +257,17 @@ html.desktop-app #overlay.st-menu.tab-system .ov-actions #exitBtn{position:relat
   #overlay.st-menu::before{width:56vw!important}
   [data-hero="trooper"] #overlay.st-menu .ov-inner::after{left:calc(56vw - 10px)}
   #overlay.st-menu.nav-on #herodock{width:41vw!important;left:78%!important;bottom:24px!important}
-  #overlay:is(.st-menu,.vpicking) .herocard{padding:7px 6px;justify-content:center;text-align:center}
+  #overlay:is(.st-menu,.vpicking) .herocard{padding:7px 2px;justify-content:center;text-align:center}
   #overlay.st-menu .herocard :is(.hi,.hrole){display:none}
   #overlay.st-menu .fan-note{right:12px;bottom:6px;font-size:10px}
   #overlay.st-menu .build-ver{display:none!important}
   #overlay.st-menu .ov-actions .btn.btn:not(.go){min-height:0}
   .hp-name{font-size:34px}
+  #overlay:is(.st-menu,.vpicking) #modeselect .modeopt.m3{padding:10px 9px}
+  #overlay:is(.st-menu,.vpicking) #modeselect .modeopt.m3 .mt{font-size:14.5px;letter-spacing:0}
+  [data-hero] #overlay:is(.st-menu,.vpicking) .herocard .hn{font-size:12px;letter-spacing:0}
+  /* BEGIN stays in reach under a long ready step */
+  #overlay.st-menu.step-hero:not(.customizing) .ov-actions{position:sticky;bottom:0;z-index:3;padding:6px 0;margin:0;background:var(--hx-paper-solid)}
   #overlay.st-menu #czrows{max-height:none;overflow:visible}
   #overlay.st-menu.tab-system:not(.customizing) .ov-actions::before{font-size:28px}
 }

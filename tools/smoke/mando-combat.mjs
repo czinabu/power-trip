@@ -91,9 +91,10 @@ const checks = await page.evaluate(() => {
   far.fireT = G.gt + 3; far.fireMine = true; G.unlocked.slam = false; press('x'); const hooked = !!p.grappleActive; G.unlocked.slam = true; step(50, () => by.fireT > G.gt);
   ok('a burning foe yanked in lights whoever it passes', by.fireT > G.gt, { hooked, lit: by.fireT > G.gt });
   clear(); G.unlocked.birds = false; [a] = put(['brute', 16]); hold([a], 200); G.mandoKit = { sidearm: 'single', primary: 'carbine' }; if (p.weapon !== 'single') GAME.switchWeapon('single'); step(40); aim(chest(a), 40);
-  const ds = []; const D0 = GAME.detos; press('v'); let burstAt = -1; const hp0 = a.hp;
-  step(70, (i) => { const g = D0[D0.length - 1]; if (g && !(g.held > 0)){ aim(() => g.mesh.position.clone().addScaledVector(g.vel, 0.05)); if (i % 4 === 0){ p.fireCd = 0; click(); } if (g.air){ burstAt = i; } } return burstAt >= 0 || (i > 20 && !D0.length); });
-  ok('a detonator shot in the air goes off', burstAt >= 0 || p.flow >= 18, { burstAt, flow: r1(p.flow) }); G.unlocked.birds = true;
+  // (a shot has to meet it: a throw or two may be missed, so he gets four)
+  const D0 = GAME.detos; let burstAt = -1, throws = 0;
+  while (throws++ < 4 && burstAt < 0 && p.flow < 18){ step(60); hold([a], 200); p.flow = 0; p.force = 100; p.cds.birds = 0; p.cds.deto = 0; aim(chest(a), 40); press('v'); step(70, (i) => { const g = D0[D0.length - 1]; if (g && !(g.held > 0)){ aim(() => g.mesh.position.clone().addScaledVector(g.vel, 0.05)); if (i % 4 === 0){ p.fireCd = 0; click(); } if (g.air){ burstAt = i; } } return burstAt >= 0 || (i > 20 && !D0.length); }); }
+  ok('a detonator shot in the air goes off', burstAt >= 0 || p.flow >= 18, { throws, flow: r1(p.flow) }); G.unlocked.birds = true;
 
   // THE BIRDS' MARKS
   clear(); [a] = put(['blaster', 9]); hold([a], 90); { const d = cam.getWorldDirection(v(0, 0, 0)), l = Math.hypot(d.x, d.z); solids.push({ x: d.x / l * 5, z: d.z / l * 5, r: 1.4, h: 6 }); }

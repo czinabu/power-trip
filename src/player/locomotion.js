@@ -30,6 +30,7 @@ import { swingMoveMul, airControlMul, inCombat } from './mobility.js';
 import { padMove } from '../engine/gamepad.js';
 import { focusMove } from './lockon.js';
 import { forceCostMul } from '../data/force-level.js';
+import { flowPace } from './flow.js';
 
 // Horizontal movement: WASD steering on the ground (or Mando air momentum), plus lunge/dash impulse velocity.
 // Returns whether there is movement input this frame (the pose code reads it).
@@ -42,6 +43,7 @@ export function updateMovement(dt, pp, st, f, r){
                    * (1 + (player.momentumStacks || 0) * 0.06)                          // MOMENTUM boon — kills build speed
                    * (player.surgeT > G.gt ? player.surgeMul : 1)                      // CHASE SURGE — parkour on a story pursuit
                    * (player.boon && player.boon.adrenal && player.hp < maxHp()*0.35 ? 1.18 : 1)    // ADRENALINE boon — desperate burst
+                   * flowPace()                                                          // FLOW — a chain of different moves keeps its pace (player/flow.js)
                    * focusMoveMul()                                                      // FORCE FOCUS — lighter on the feet in flow
                    * (player.gunSlow || 1)                                               // the HEAVY REPEATER weighs him down while it fires (mando/weapons.js)
                    * heroSuppSlow()                                                      // SUPPRESSED (the ARC trooper): heavier feet under fire (trooper/cover.js)

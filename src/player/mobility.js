@@ -15,6 +15,8 @@ import { fwd, rightV, playerPos, stance } from './helpers.js';
 import { cancelSwing } from './jedi/combat.js';
 import { flipStyle, launchFlip, formNow } from './anim/agility.js';
 import { tutEvent } from '../game/tutor-bus.js';
+import { flowMove, rollFreshness } from './flow.js';
+import { startFormDodge } from './jedi/form-dodge.js';
 
 
 // the current form's mobility tuning (Niman's when the stance has no entry)
@@ -31,12 +33,16 @@ export function inCombat(){
   _c = false;
   if (bossUp()) return (_c = true);
   if (G.gt - (player.lastHurt ?? -9) < C.linger || G.gt - (player.lastStrikeT ?? -9) < C.linger) return (_c = true);
+  const jedi = !isGunner();
+  if (jedi && G.gt - (player.aimedAt ?? -9) < C.aimLinger) return (_c = true);
   const range = isGunner() ? MANDO_MOBILITY.combat.range : C.range;
   const pp = playerPos(), r2 = range * range;
   for (const e of enemies){
     if (e.dead || e.converted || e.state === 'spawn') continue;
     const dx = e.group.position.x - pp.x, dz = e.group.position.z - pp.z;
     if (dx * dx + dz * dz < r2) return (_c = true);
+    // a gun being aimed at you from farther out is a fight too (a marksman reaches 32 m)
+    if (jedi && e.state === 'windup' && e.t && (e.t.ranged || e.t.sniper) && !e.allyTgt && dx * dx + dz * dz < C.aimed * C.aimed){ player.aimedAt = G.gt; return (_c = true); }
   }
   return _c;
 }
@@ -96,8 +102,10 @@ export function groundRoll(){
     const a = Math.max(0, v.x * dir.x + v.z * dir.z);
     v.x = dir.x * a; v.z = dir.z * a;
   }
-  player.vel.addScaledVector(dir, R.speed * (F.speed || 1));
-  player.dashT = Math.max(player.dashT, R.iframes * (F.iframes || 1));
+  const FD = formMob().dodge, own = startFormDodge(FD, dir, dd);   // what the form's dodge does besides (jedi/form-dodge.js)
+  if (!own) player.vel.addScaledVector(dir, R.speed * (F.speed || 1) * (dd === 'back' && FD && FD.back || 1));
+  player.dashT = Math.max(player.dashT, R.iframes * (F.iframes || 1) * rollFreshness()); player.dashSoftUntil = 0;
+  player.rollRunAt = G.gt;
   player.dashStartT = G.gt;   // a perfect dodge counts from the roll's start (player/damage.js)
   player.dodgeKind = 'roll'; player.dashSpent = false;
   player.rollT = R.time; player.rollAt = G.gt;
@@ -113,7 +121,9 @@ export function groundRoll(){
     tutEvent('spinAdvance');
   }
   tutEvent('dash');   // the dodge lessons count a roll as a dash
-  launchFlip({ ...flipStyle('roll', dd), t: 0, dur: R.time, side: side ? (drr >= 0 ? 1 : -1) : 1 }, dd);
+  flowMove('dodge');
+  if (own) launchFlip({ spin: 1, tilt: 0.35, drop: 0.1, legs: 'stride', arms: null, ease: 'twirl', t: 0, dur: FD.dur, side: 1 }, 'fwd');
+  else launchFlip({ ...flipStyle('roll', dd), t: 0, dur: R.time, side: side ? (drr >= 0 ? 1 : -1) : 1 }, dd);
   burst(playerPos().clone().setY(0.25), 0xb9c2cc, 6, 3, 1.5, 0.8);
   S.land(0.25);
   return true;

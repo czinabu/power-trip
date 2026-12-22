@@ -47,6 +47,7 @@ import { hooks } from '../net/run.js';
 import { addFlow, flowShotHit } from '../player/gunner-flow.js';
 import { gunHitDmg, gunHitAfter } from '../player/gun-moves.js';
 import { creedHitMul } from '../game/creed.js';
+import { guardUp } from '../player/helpers.js';
 
 /* ============================================================
    PROJECTILES — blaster bolts & boss orbs
@@ -204,7 +205,7 @@ export function updateBolts(dt){
       const airOk = airParryOk();
       // SORESU's held guard sends bolts home too, over a wider front, walking or standing (STANCES.soresu guardDeflect)
       const gd = !isGunner() ? stance().guardDeflect : 0;
-      const guardSend = !!gd && near && player.blockHeld && !airGuardLost() && player.stam > 0
+      const guardSend = !!gd && near && guardUp() && !airGuardLost() && player.stam > 0
         && TMP.subVectors(b.mesh.position, pp).setY(0).lengthSq() > 0.001 && TMP.normalize().dot(fwd()) > -gd;
       // SHIEN's SPIN ADVANCE: the wheeling blade catches a bolt from any side and sends it home (player/mobility.js)
       const spinSend = near && !isGunner() && player.spinGuardUntil > G.gt;
@@ -219,7 +220,7 @@ export function updateBolts(dt){
       const beskar = near && facing && G.hero === 'mando' && player.beskarT > 0;
       // bolt-ABSORB (no reflect) is the other defensive guard — Jedi (any stance) or the Mando DARKSABER. DUAL/DISRUPTOR
       // bracing is offensive-only and lets bolts straight through.
-      const blocking = near && facing && player.blockHeld && !airGuardLost() && player.stam > 0 && (!isGunner() || player.weapon === 'darksaber');
+      const blocking = near && facing && guardUp() && !airGuardLost() && player.stam > 0 && (!isGunner() || player.weapon === 'darksaber');
       // a certain catch is about to land: let the blade start its flourish early (jedi/combat.js anticipateDeflect)
       if (!b.anticip && near && facing && d > RD && d < RD + b.speed * 0.14){ b.anticip = true; anticipateDeflect(b.mesh.position, (d - RD + 0.1) / b.speed); }
       // a perfect parry is about to land (the window will still be open when it arrives): the reward's implosion rises

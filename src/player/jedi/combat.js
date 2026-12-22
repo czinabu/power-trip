@@ -45,6 +45,7 @@ import { assistTarget, comboRange } from './saberassist.js';
 import { armWeight, cutMul, holding } from './weight.js';
 import { weightOf } from '../../data/swing-weight.js';
 import { duelHooks } from '../../game/duel-hooks.js';
+import { MOBILITY } from '../../data/mobility.js';
 
 /* COMBO RHYTHM — fractions of a swing. A press before `open` is too early (and costs this link its flow); a single
    press from `open` on links in rhythm, and the next cut leaves at `at` (just after the follow-through). A press up to
@@ -126,6 +127,7 @@ export function tryAttack(flow = false){
   // (after a duellist's parried strike it cuts back in on the line that strike left open: jedi/guardline.js)
   const ripPat = ripNow && player.ripLine ? ripostePattern(player.ripLine) : null;
   if (ripNow) pat = ripPat || SWING_PATTERNS.forward;
+  else if (mom === 'thrust') pat = SWING_PATTERNS.thrust;   // MAKASHI: the step back loaded it (jedi/form-dodge.js)
   // BACK STRIKE — attacking while retreating (S) whirls the blade behind you to punish
   // anything closing on your back, knocking it away. No aim-assist turn: you stay facing forward.
   const backStrike = dirKey === 'back' && !ripNow;
@@ -180,6 +182,12 @@ export function tryAttack(flow = false){
   if (mom === 'overflip'){   // ATARU: the cut straight out of the FLIP OVER, into the back it landed behind (jedi/overflip.js)
     floater(playerPos(), 'STRIKE TO THE BACK', '#7fe0ff');
   }
+  if (mom === 'thrust'){
+    lunge *= MOBILITY.forms.makashi.dodge.lunge;
+    floater(playerPos(), 'LOADED THRUST', '#ffcf7a');
+    tutEvent('loadedThrust');
+  }
+  if (mom === 'pass') floater(playerPos(), 'CUT TO THE BACK', '#ff8a7a');   // JUYO: out of the passing step
   if (mom === 'swoop'){
     lunge *= 2; player.vy = Math.max(player.vy, 4.5); player.grounded = false;
     floater(playerPos(), 'HAWK-BAT SWOOP', '#7fe0ff');
@@ -188,10 +196,10 @@ export function tryAttack(flow = false){
   // SABER ASSIST (jedi/saberassist.js, Settings): the foe nearest the crosshair is the one this cut is for. The body
   // turns a little toward it (animation.js poseBody) and the lunge closes on it. Off, or nobody near the crosshair: the
   // lunge takes the nearest foe ahead, as it always did. A back strike never turns.
-  const aimed = backStrike ? null : assistTarget(comboRange(st));
+  const aimed = backStrike ? null : assistTarget(comboRange(st) + (mom === 'thrust' ? MOBILITY.forms.makashi.dodge.reach : 0));
   if (aimed) player.swing.assist = aimed;
   const tgt = backStrike ? nearestEnemyInCone(CFG.player.comboRange, -0.35, true)
-                         : aimed || nearestEnemyInCone(comboRange(st), 0.6);
+                         : aimed || nearestEnemyInCone(comboRange(st) + (mom === 'thrust' ? MOBILITY.forms.makashi.dodge.reach : 0), 0.6);
   // VAAPAD — THE SHATTERPOINT STRIKE: a cut at the foe whose attack it turned is one decisive lunge into the flaw it found,
   // the world slowing round it (the hit itself lands ×2 and floors it: applySwingDamage)
   if (tgt && !backStrike && !isGunner() && st.shatter && tgt.shatterUntil > G.gt && !ripNow){

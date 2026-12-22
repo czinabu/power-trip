@@ -45,6 +45,8 @@ import { duelHooks } from '../game/duel-hooks.js';
 import { guardMeets, guardFlash } from './jedi/guardline.js';
 import { GUARD_TURN } from '../data/duel-guard.js';
 import { minimalCues } from '../enemies/guardcue.js';
+import { storeBlow } from './jedi/form-dodge.js';
+import { guardUp } from './helpers.js';
 
 /* SHIEN — pressed by several blades (STANCES crowdRiposte { n, r }): at least n duellists within r m of you, so a blow
    taken on the held guard readies its wheeling riposte, as Djem So's guard always does */
@@ -77,7 +79,8 @@ export function perfectDodge(fromPos){
     if (player.dashSpent){ refundCharge(); player.dashSpent = false; }
     if (player.dodgeKind === 'dash') player.force = clamp(player.force + MOBILITY.dash.cost * P.refund, 0, CFG.player.maxForce);
     player.riposteT = riposteWindow(CFG.player.riposteTime); player.fluidRip = false;   // the next cut answers it
-    player.cds.dash = 0; player.cds.roll = 0;
+    player.cds.dash = 0; player.cds.roll = 0; player.rollRunAt = -99;
+    if (storeBlow(fromPos)) addFury(stance().furyParry);   // VAAPAD: the slipped blow is kept (jedi/form-dodge.js)
     addFocus(FOCUS.gainParry);
   }
   const pp = playerPos();
@@ -183,7 +186,7 @@ export function hurtPlayer(dmg, fromPos, silent, melee, chip, opts){
   // moment after (net/foes.js stamps awayAt); foes leave you be meanwhile (player/players.js huntable)
   if (coopRun.live && (G.paused || G.skillSelect || performance.now() - (player.awayAt ?? -1e9) < AWAY_GRACE)) return 'none';
   if (!silent) wakeBlade();   // the blade was put out (5): a blow lights it on reflex, too late to guard this one (player/holster.js)
-  if (player.dashT > 0){ if (!silent) perfectDodge(fromPos); return 'none'; }
+  if (player.dashT > 0 && !(player.dashSoftUntil > G.gt)){ if (!silent) perfectDodge(fromPos); return 'none'; }
   if (melee && opts && opts.by && opts.by.ff) dmg *= matchup(opts.by).hurt;   // the form counter: a blade whose form beats yours cuts deeper (enemies/foeform.js)
   const raw = dmg;
   // A SKILLED BLADE's blow (a guard-holding duellist's, or another player's in a duel): the duel is fought on the blades
@@ -256,9 +259,9 @@ export function hurtPlayer(dmg, fromPos, silent, melee, chip, opts){
   }
   // defense: hold RMB to BLOCK (absorb only); a freshly-timed RMB CLICK opens the parry window (a blast can't be parried)
   // MID-AIR in a fight the guard can't hold: only Ataru keeps a timed parry up there (player/mobility.js)
-  else if (!silent && !open && !(opts && opts.blast) && ((player.blockHeld && !airGuardLost()) || (player.parryT > 0 && airParryOk())) && fromPos){
+  else if (!silent && !open && !(opts && opts.blast) && ((guardUp() && !airGuardLost()) || (player.parryT > 0 && airParryOk())) && fromPos){
     TMP.subVectors(fromPos, playerPos()); TMP.y = 0;
-    const guard = player.blockHeld && !airGuardLost();
+    const guard = guardUp() && !airGuardLost();
     const contact = opts && opts.by ? parryContact(opts.by) : null;   // where the foe's blade really is: our blade goes to meet it there
     if (TMP.lengthSq() > 0.001 && TMP.normalize().dot(fwd()) > (opts && opts.arc != null ? opts.arc : 0.1)){   // (a bolt: the front the Jedi's blade covers at his Force Level, enemies/bolts.js)
       const pp = playerPos();

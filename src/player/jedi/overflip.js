@@ -63,7 +63,7 @@ export function tryOverflip(){
   player.vel.set(0, 0, 0); player.moveVel.set(0, 0, 0); player.vy = 0;
   player.wallRun = null; player.gliding = false;
   // the whole flip clears the blade: it is over the foe's head
-  player.dashT = Math.max(player.dashT || 0, O.dur); player.dashStartT = G.gt; player.dodgeKind = 'evade'; player.dashSpent = false;
+  player.dashT = Math.max(player.dashT || 0, O.dur); player.dashSoftUntil = 0; player.dashStartT = G.gt; player.dodgeKind = 'evade'; player.dashSpent = false;
   // a front somersault, pike to tuck; the turn of the view makes it a twisting one
   player.flip = { t: 0, dur: O.dur, somer: 1, lift: 0.2, legs: 'tuck', arms: 'tuck', side: 1, ease: 'twirl', face: G.yaw };
   player.momentum = { kind: 'overflip', until: G.gt + O.dur + O.window };
@@ -79,8 +79,9 @@ const smooth = k => k * k * (3 - 2 * k);
 // one frame of the flip (parkour.js updateMantle hands it over): a high arc over the foe, the view turning with it
 export function overflipStep(m, k, pp){
   const o = m.over;
-  pp.x = m.x0 + (m.x1 - m.x0) * k;
-  pp.z = m.z0 + (m.z1 - m.z0) * k;
+  const w = Math.sin(k * Math.PI);   // (Juyo's passing step goes round the foe, not over it: jedi/form-dodge.js)
+  pp.x = m.x0 + (m.x1 - m.x0) * k + (o.sx || 0) * w;
+  pp.z = m.z0 + (m.z1 - m.z0) * k + (o.sz || 0) * w;
   pp.y = m.y0 + (m.y1 - m.y0) * k + 4 * o.peak * k * (1 - k);
   const tk = smooth(clamp((k - 0.15) / 0.7, 0, 1));   // the turn happens over the top
   G.yaw = o.yaw0 + wrap(o.yaw1 - o.yaw0) * tk;

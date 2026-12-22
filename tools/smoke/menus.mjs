@@ -15,7 +15,7 @@ const BENCH = { jedi: 'SABER', mando: 'FORGE', trooper: 'LOCKER' }, MAST = { jed
 let failed = false;
 
 async function run(hero){
-  const browser = await launch();   // (its own browser: pages sharing one draw too slowly together)
+  const browser = await launch();
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   const problems = [], check = (ok, what) => { if (!ok) problems.push(what); };
   page.on('pageerror', e => problems.push('page error: ' + e.message));
@@ -87,7 +87,7 @@ async function run(hero){
     // over the pause screen: the pages that belong there, and back to PAUSED
     await page.mouse.move(600, 400); await page.mouse.move(640, 420);
     await page.click('#mode-training'); await page.click('#goText');
-    await page.waitForFunction(() => { const f = document.querySelector('#forms.open [data-go]'); if (f) f.click(); return GAME.G.mode === 'play' && !GAME.G.paused; }, null, { timeout: 40000, polling: 300 });
+    await page.waitForFunction(() => { const f = document.querySelector('#forms.open [data-go]'); if (f) f.click(); return GAME.G.mode === 'play' && !GAME.G.paused; }, null, { timeout: 60000, polling: 300 });
     await wait(600);
     for (let i = 0; i < 4 && !await page.evaluate(() => document.getElementById('overlay').classList.contains('st-pause')); i++){ await page.keyboard.press('Tab'); await wait(500); }
     await is('no bar', 'the pause screen itself');
@@ -102,5 +102,5 @@ async function run(hero){
   for (const p of problems) console.log('     ' + p);
   if (problems.length) failed = true;
 }
-await Promise.all((process.env.HEROES || 'jedi,mando,trooper').split(',').map(run));
+for (const h of (process.env.HEROES || 'jedi,mando,trooper').split(',')) await run(h);   // one at a time: each draws the whole stand in software
 process.exit(failed ? 1 : 0);

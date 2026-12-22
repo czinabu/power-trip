@@ -303,7 +303,7 @@ export const TRAINING_WORLDS = {
     glow: 0.6,   // the pale duelling mat, not the dark parquet, fills the view: ease the bloom and blade light for it
     outer: 0x3a2420,
     ground: { wear: 0x5c3228, drift: 0x9c6448, foot: 0x2c1828, wind: 0.4 },
-    pal: { wood: 0x8a5038, woodD: 0x54302c, panel: 0xd4bc9c, metal: 0xa4a4b0, crest: 0x2a140e, mat: 0xba9a68, matHi: 0xc4a878, matLo: 0xa8895a, inlay: 0x8c2c28,   // mat: sanded tan, not near-white (a lit blade blew cream out)
+    pal: { wood: 0x8a5038, woodD: 0x54302c, panel: 0xd4bc9c, metal: 0xa4a4b0, crest: 0x2a140e, boards: 0x3c2220, mat: 0xba9a68, matHi: 0xc4a878, matLo: 0xa8895a, inlay: 0x8c2c28,   // mat: sanded tan, not near-white (a lit blade blew cream out)
       gold: 0xd8a44c, blue: 0x2c5484, moon: 0x7c9ce0, city: 0x5470b4, cityD: 0x384c88, paper: 0xe8b070, lamp: 0xffd490 },
     surf: { kinds: { wood: ['wood', 'woodD'], plaster: ['panel'], metal: ['gold', 'metal'] },
       stain: { wood: 0x40201c, plaster: 0xc4a888, metal: 0x8c5c34 },

@@ -56,10 +56,11 @@ export function buildKaminoArena(L){
   const red    = new THREE.MeshBasicMaterial({ color: pal.red ?? 0xff4a3a });
   const sea    = new THREE.MeshStandardMaterial({ color: pal.sea ?? 0x2a4a5a, roughness: 0.05, metalness: 0.6, transparent: true, opacity: 0.55 });
   const K = arenaKit(), R = seeded(71);
+  const kids = shared.arenaGroup.children, named = shared.anchors = { ring: null, walls: [], windows: [], gate: [], pods: [], low: null, stacks: [], drill: [], drillMarks: [], city: [], ribs: [], lamps: [], sea: [] };   // the pieces redrawn once the layout stands (kamino-look.js)
   const picture = m => { m.userData.passThrough = true; m.castShadow = false; return m; };
 
   // ---- the LANDING PLATFORM: the pad's ring, cargo sleds and crates ----
-  picture(K.deco(new THREE.RingGeometry(5.2, 5.6, 32), lamp, KAMINO_SPOTS.pad[0], 0.02, KAMINO_SPOTS.pad[1], -Math.PI / 2));
+  named.ring = picture(K.deco(new THREE.RingGeometry(5.2, 5.6, 32), lamp, KAMINO_SPOTS.pad[0], 0.02, KAMINO_SPOTS.pad[1], -Math.PI / 2));
   for (const [x, z, ax] of [[-15, -20, 1], [15, -18, 0], [-6, -28, 1], [24, -26, 1], [-25, -15, 0]])
     K.box(x, z, ax ? 2.4 : 1.1, ax ? 1.1 : 2.4, 1.6, crate);   // cargo sleds (1.6: stops a bolt)
   for (const [x, z] of [[8, -27], [-22, -26]]){ K.box(x, z, 0.9, 0.9, 2.2, crate); K.box(x + 1.7, z + 0.3, 0.8, 0.8, 1.1, crate); }
@@ -70,36 +71,39 @@ export function buildKaminoArena(L){
 
   // ---- the HALL WALL across the deck, open in the middle and at both ends ----
   for (const [x0, x1] of [[-26, -8], [8, 26]]){
-    K.box((x0 + x1) / 2, -12, (x1 - x0) / 2, 0.5, 4.5, wall);
-    picture(K.deco(new THREE.BoxGeometry(x1 - x0, 0.25, 1.04), wallD, (x0 + x1) / 2, 3.4, -12));
-    for (let x = x0 + 3; x < x1 - 1; x += 5) picture(K.deco(new THREE.CircleGeometry(0.6, 16), screen, x, 2.6, -12.52, 0, Math.PI, 0));   // the round windows
+    named.walls.push(K.box((x0 + x1) / 2, -12, (x1 - x0) / 2, 0.5, 4.5, wall));
+    named.windows.push(picture(K.deco(new THREE.BoxGeometry(x1 - x0, 0.25, 1.04), wallD, (x0 + x1) / 2, 3.4, -12)));
+    for (let x = x0 + 3; x < x1 - 1; x += 5) named.windows.push(picture(K.deco(new THREE.CircleGeometry(0.6, 16), screen, x, 2.6, -12.52, 0, Math.PI, 0)));   // the round windows
   }
-  for (const sx of [-1, 1]) K.column(sx * 8.6, -12, 0.7, 5.2, metalD, { seg: 10, taper: 1 });
-  picture(K.deco(new THREE.BoxGeometry(18, 0.7, 1.3), wallD, 0, 5.2, -12));
+  for (const sx of [-1, 1]) named.gate.push(K.column(sx * 8.6, -12, 0.7, 5.2, metalD, { seg: 10, taper: 1 }));
+  named.gate.push(picture(K.deco(new THREE.BoxGeometry(18, 0.7, 1.3), wallD, 0, 5.2, -12)));
 
   // ---- the CLONING HALL: growth pods in rows, the sea on the floor, the archive stacks ----
   for (const [x, z] of PODS){
+    const n0 = kids.length;
     K.column(x, z, 0.95, 3.4, glass, { seg: 12, taper: 1 });
     K.deco(new THREE.CylinderGeometry(1.15, 1.15, 0.45, 12), metalD, x, 0.22, z);
     K.deco(new THREE.CylinderGeometry(1.1, 1.1, 0.5, 12), metalD, x, 3.6, z);
     picture(K.deco(new THREE.CylinderGeometry(0.06, 0.06, 6, 5), metalD, x, 6.8, z));   // its feed line up into the dark
+    named.pods.push(kids.slice(n0));
   }
   for (const [x, z, w, d] of [[-16, 4, 14, 20], [16, 4, 14, 20], [0, -4, 10, 8]])
-    picture(K.deco(new THREE.PlaneGeometry(w, d), sea, x, 0.03, z, -Math.PI / 2)).receiveShadow = false;
+    named.sea.push(picture(K.deco(new THREE.PlaneGeometry(w, d), sea, x, 0.03, z, -Math.PI / 2))), named.sea.at(-1).receiveShadow = false;
   // the low wall in front of the hall's door (cover for the push in)
-  K.box(0, -5, 2.6, 0.6, 1.6, wallD);
+  named.low = K.box(0, -5, 2.6, 0.6, 1.6, wallD);
   for (const [x, z] of KAMINO_SPOTS.archives){   // each stack: a tall gold cabinet behind its console
-    const back = z > 18 ? 1 : 0;
+    const back = z > 18 ? 1 : 0, n0 = kids.length;
     K.box(x, z + 2.2, 1.6, 0.6, 3.2, gold);
     K.box(x, z + 1.2, 1.0, 0.4, 1.1, metalD, { climbable: true });
     picture(K.deco(new THREE.PlaneGeometry(1.4, 0.5), screen, x, 1.3, z + 0.79, -0.5, 0, 0));
     if (!back) for (const k of [-1, 0, 1]) picture(K.deco(new THREE.BoxGeometry(0.2, 2.6, 0.04), lamp, x + k * 1.0, 1.7, z + 1.58));
+    named.stacks.push(kids.slice(n0));
   }
 
   // ---- the TRAINING LEVEL: drill walls and the instructor's box ----
   for (const [x, z, ax] of [[-20, 22, 1], [20, 22, 1], [-9, 27, 0], [9, 27, 0], [-24, 27, 0], [24, 27, 0]])
-    K.box(x, z, ax ? 2.6 : 0.5, ax ? 0.5 : 2.2, 1.6, wallD);
-  for (const [x, z] of [[-20, 21.4], [20, 21.4]]) picture(K.deco(new THREE.BoxGeometry(5.2, 0.12, 0.05), red, x, 1.4, z));
+    named.drill.push(K.box(x, z, ax ? 2.6 : 0.5, ax ? 0.5 : 2.2, 1.6, wallD));
+  for (const [x, z] of [[-20, 21.4], [20, 21.4]]) named.drillMarks.push(picture(K.deco(new THREE.BoxGeometry(5.2, 0.12, 0.05), red, x, 1.4, z)));
   if (!L.sealed) K.box(0, 29, 4, 0.8, 1.2, metal, { climbable: true });   // the instructor's box: a step up at the back (the sealed archive's wall runs through it)
   picture(K.deco(new THREE.PlaneGeometry(3.2, 1.2), screen, 0, 3.0, 29.7, 0, Math.PI, 0));
 
@@ -107,14 +111,15 @@ export function buildKaminoArena(L){
 
   // ---- the city around it: a wall past the east and west edges, the storm beyond, lamps overhead ----
   for (const sx of [-1, 1]){
-    picture(K.deco(new THREE.BoxGeometry(1, 9, 42), wall, sx * 30.6, 4.5, 9));
+    const n0 = kids.length; picture(K.deco(new THREE.BoxGeometry(1, 9, 42), wall, sx * 30.6, 4.5, 9));
     for (let z = -8; z <= 26; z += 6) picture(K.deco(new THREE.CircleGeometry(0.7, 16), screen, sx * 30.05, 4.2, z, 0, -sx * Math.PI / 2, 0));
+    named.city.push({ side: sx, parts: kids.slice(n0) });
   }
-  picture(K.deco(new THREE.BoxGeometry(62, 9, 1), wall, 0, 4.5, 30.6));
-  for (let z = -8; z <= 28; z += 9) picture(K.deco(new THREE.BoxGeometry(56, 0.5, 0.7), wallD, 0, 9.5, z));
+  named.city.push({ side: 0, parts: [picture(K.deco(new THREE.BoxGeometry(62, 9, 1), wall, 0, 4.5, 30.6))] });
+  for (let z = -8; z <= 28; z += 9) named.ribs.push(picture(K.deco(new THREE.BoxGeometry(56, 0.5, 0.7), wallD, 0, 9.5, z)));
   for (const [x, z] of [[-16, -16], [16, -24], [0, -18], [-28, 0], [28, 8]]){
     K.column(x, z, 0.14, 4.4, metalD, { wallKick: false, seg: 6, taper: 1 });
-    K.deco(new THREE.SphereGeometry(0.24, 8, 6), lamp, x, 4.55, z);
+    named.lamps.push(K.deco(new THREE.SphereGeometry(0.24, 8, 6), lamp, x, 4.55, z));
   }
   for (let i = 0; i < 10; i++){
     const r = 0.8 + R() * 1.6;

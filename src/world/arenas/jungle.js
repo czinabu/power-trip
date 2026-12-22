@@ -3,7 +3,7 @@
 // order66). Built like the refuge: a PLAN-free authored layout, its spots exported for the mission to read.
 
 import * as THREE from 'three';
-import { solids } from '../../state.js';
+import { shared, solids } from '../../state.js';
 import { spawnBarrel } from '../hazards.js';
 import { V3 } from '../../utils.js';
 import { arenaKit, seeded } from './kit.js';
@@ -54,11 +54,12 @@ export function buildJungleArena(L){
   const fungus = new THREE.MeshBasicMaterial({ color: pal.fungus ?? 0x5affd0 });
   const red    = new THREE.MeshBasicMaterial({ color: pal.red ?? 0xff3a2a });
   const K = arenaKit(), R = seeded(66), F = fieldKit(K, R);
+  const kids = shared.arenaGroup.children, named = shared.anchors = { field: [], trees: [], logs: [], rocks: [], ferns: [], fungus: [], platform: null, caps: [], mosaic: null, huts: [], posts: [], relays: [], pad: [] };   // the pieces redrawn once the layout stands (jungle-look.js)
   const picture = m => { m.userData.passThrough = true; m.castShadow = false; return m; };   // only a picture (ferns, canopy)
 
   // ---- the JUNGLE: giant trunks with a root skirt, a canopy far overhead, buttress roots ----
   for (const [x, z, r, h] of TREES){
-    skin(K.column(x, z, r, h, bark, { taper: 0.7, seg: 9 }), 'set-trunk');
+    const m = K.column(x, z, r, h, bark, { taper: 0.7, seg: 9 }), t = { m, r, h, crown: [] }; skin(m, 'set-trunk'); named.trees.push(t);
     solids.push({ x, z, r: r * 1.45, h: 0.45, climbable: true });   // the root skirt: a step up to the trunk
     K.deco(new THREE.CylinderGeometry(r * 1.2, r * 1.6, 0.45, 9), barkD, x, 0.22, z, 0, R() * 3, 0);
     for (let i = 0; i < 4; i++){   // buttress roots flaring out (inside the skirt's footprint, no higher than a step over it)
@@ -68,7 +69,7 @@ export function buildJungleArena(L){
     // the canopy: flat layered crowns high above the fight (pictures: nothing up there to land on)
     for (let k = 0; k < 3; k++){
       const cr = r * (3.2 - k * 0.7), cy = h - 1 + k * 1.6;
-      picture(K.deco(new THREE.CylinderGeometry(cr * 0.8, cr, 1.4, 9), k % 2 ? leafD : leaf, x + (R() - 0.5) * 2, cy, z + (R() - 0.5) * 2, 0, R() * 3, 0));
+      t.crown.push(picture(K.deco(new THREE.CylinderGeometry(cr * 0.8, cr, 1.4, 9), k % 2 ? leafD : leaf, x + (R() - 0.5) * 2, cy, z + (R() - 0.5) * 2, 0, R() * 3, 0)));
     }
     // hanging vines
     for (let i = 0; i < 3; i++){
@@ -80,58 +81,61 @@ export function buildJungleArena(L){
     skin(K.rubble(x, z, hl * 2, 0.4, barkD, ax), 'set-log');
     picture(K.deco(new THREE.BoxGeometry(ax ? hl * 1.6 : 0.5, 0.08, ax ? 0.5 : hl * 1.6), moss, x, 0.72, z));   // moss along its back
   }
-  for (const [x, z, r, h] of ROCKS) F.rock(x, z, r, h, stoneD, moss);
+  for (const [x, z, r, h] of ROCKS){ const n0 = kids.length; F.rock(x, z, r, h, stoneD, moss); named.rocks.push({ r, h, x, z, parts: kids.slice(n0) }); }
   // ferns and glowing fungus scattered over the floor, kept off the lanes the fight runs along
   for (let i = 0; i < 70; i++){
     const x = (R() - 0.5) * 70, z = (R() - 0.5) * 70;
     if (Math.abs(z - 28) < 7 && Math.abs(x - 8) < 9) continue;   // not on the pad
     const s = 0.5 + R() * 0.7;
-    picture(K.deco(new THREE.ConeGeometry(0.7 * s, 0.9 * s, 5, 1, true), R() < 0.5 ? leaf : leafD, x, 0.4 * s, z, Math.PI, R() * 3, 0));
-    if (R() < 0.35) picture(K.deco(new THREE.SphereGeometry(0.12, 6, 4), fungus, x + 0.5, 0.1, z + 0.3));
+    named.ferns.push(picture(K.deco(new THREE.ConeGeometry(0.7 * s, 0.9 * s, 5, 1, true), R() < 0.5 ? leaf : leafD, x, 0.4 * s, z, Math.PI, R() * 3, 0)));
+    if (R() < 0.35) named.fungus.push(picture(K.deco(new THREE.SphereGeometry(0.12, 6, 4), fungus, x + 0.5, 0.1, z + 0.3)));
   }
 
   // ---- the RUIN: a stone platform (a low step), broken walls round it, the General's last stand ----
-  K.box(-14, 2, 6, 5, 0.4, stone, { climbable: true });
+  named.platform = K.box(-14, 2, 6, 5, 0.4, stone, { climbable: true });
   F.wall([-20.5, 2, 4, 2.4, 0], { body: stone, cap: stoneD }, { jag: true });
   F.wall([-18, 7.6, 2.2, 2.0, 1], { body: stone, cap: stoneD }, { jag: true });   // the north wall, open on the east for the walk
   F.wall([-14, -3.6, 3, 1.5, 1], { body: stone, cap: moss }, { jag: true });
   for (const [x, z, h] of [[-19, -2.6, 4.6], [-8.6, -2.6, 3.0], [-19, 6.6, 3.6], [-8.6, 6.6, 5.2]]){
     skin(K.column(x, z, 0.6, h, stone, { taper: 0.95, seg: 8 }), 'set-pillar-broken');
-    K.deco(new THREE.BoxGeometry(1.5, 0.35, 1.5), stoneD, x, h + 0.17, z);
+    named.caps.push(K.deco(new THREE.BoxGeometry(1.5, 0.35, 1.5), stoneD, x, h + 0.17, z));
     solids.push({ x, z, hx: 0.75, hz: 0.75, h: h + 0.35, box: true });   // the capital you stand on
   }
-  picture(K.deco(new THREE.CircleGeometry(2.4, 18), moss, -14, 0.42, 2, -Math.PI / 2));   // an old mosaic, grown over
+  named.mosaic = picture(K.deco(new THREE.CircleGeometry(2.4, 18), moss, -14, 0.42, 2, -Math.PI / 2));   // an old mosaic, grown over
 
   // ---- the FIREBASE: prefab huts, the sandbag line, crates and the camp's lamps ----
   for (const w of [[-26, -18, 4, 1.1, 1], [-12, -18, 3.5, 1.1, 1], [12, -18, 3.5, 1.1, 1], [26, -18, 4, 1.1, 1]]) F.wall(w, { body: bag, cap: bag }, { bags: true });
   for (const [x, z, hx, hz] of [[-11, -30, 3.2, 2.2], [10, -31, 3.2, 2.2], [-1, -33.5, 2.6, 1.8]]){
-    K.box(x, z, hx, hz, 2.8, metal);
+    const n0 = kids.length; K.box(x, z, hx, hz, 2.8, metal);
     K.deco(new THREE.BoxGeometry(hx * 2 + 0.3, 0.25, hz * 2 + 0.3), metalD, x, 2.92, z);
     solids[solids.length - 1].h = 3.05;
     K.deco(new THREE.BoxGeometry(hx * 2 + 0.02, 0.2, 0.06), stripe, x, 2.2, z + hz + 0.01);   // the company's stripe
     K.deco(new THREE.PlaneGeometry(1.0, 0.5), lamp, x, 2.35, z + hz + 0.03);
+    named.huts.push({ hx, hz, parts: kids.slice(n0) });
   }
   for (const [x, z, f] of [[27, -33, -1], [-30, -22, 1], [5, -25, -1]]) F.crates(x, z, crate, metalD, f);
   for (const [x, z] of [[-7, -21], [7, -21], [-17, -26], [16, -24]]){   // camp lamps on posts
     K.column(x, z, 0.12, 2.4, metalD, { wallKick: false, seg: 6, taper: 1 });
-    K.deco(new THREE.SphereGeometry(0.2, 8, 6), lamp, x, 2.55, z);
+    named.posts.push(K.deco(new THREE.SphereGeometry(0.2, 8, 6), lamp, x, 2.55, z));
   }
   // the COMMS RELAYS: lattice masts with a red beacon, set just behind each console
   for (const [x, z] of JUNGLE_SPOTS.relays){
-    const mz = z - 2.6;
+    const mz = z - 2.6, n0 = kids.length;
     K.box(x, mz, 1.1, 1.1, 0.6, metalD);
     K.column(x, mz, 0.45, 11, metalD, { wallKick: false, seg: 4, taper: 0.4 });
     for (const y of [3.5, 6, 8.5]) K.deco(new THREE.BoxGeometry(2.4, 0.12, 0.12), metalD, x, y, mz);
     K.deco(new THREE.SphereGeometry(0.22, 8, 6), red, x, 11.6, mz);
     K.box(x, z - 0.9, 0.5, 0.3, 1.1, metal);   // the console
     K.deco(new THREE.PlaneGeometry(0.7, 0.35), fungus, x, 0.95, z - 0.58, -0.5, 0, 0);
+    named.relays.push(kids.slice(n0));
   }
   for (const [x, z] of [[-4, -27], [14, -27], [-24, -14]]) spawnBarrel(V3(x, 0, z));
 
   // ---- the LANDING ZONE: a cleared pad with landing lamps, a few crates at its edge ----
-  { const [px, pz] = JUNGLE_SPOTS.lz;
+  { const [px, pz] = JUNGLE_SPOTS.lz, n0 = kids.length;
     K.box(px, pz, 6, 5, 0.22, metal, { climbable: true });
     for (const sx of [-1, 1]) K.deco(new THREE.BoxGeometry(0.3, 0.04, 9.6), stripe, px + sx * 5.7, 0.23, pz);
     for (const sx of [-1, 1]) for (const dz of [-4.4, 0, 4.4]) K.deco(new THREE.SphereGeometry(0.16, 8, 6), lamp, px + sx * 5.5, 0.32, pz + dz);
+    named.pad = kids.slice(n0);
     F.crates(px + 9, pz + 2, crate, metalD, -1); }
 }

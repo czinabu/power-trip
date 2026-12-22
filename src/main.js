@@ -2,6 +2,7 @@
 // Entry point: imports every module in the original load order, then runs the main loop (tick) and exposes window.GAME.
 
 import './engine/fastmath.js';     // first of all: a fast Math.hypot (engine/fastmath.js)
+import './ui/crash-report.js';     // the net under everything after it: an error is caught and can be reported (ui/crash-report.js)
 import './engine/save-files.js';   // before anything reads localStorage: the active save file's keys (engine/save-files.js)
 import './ui/boot.js';   // first: the loading screen hears that the game's code is in (ui/boot.js)
 { const bv = document.getElementById('buildver'); if (bv && typeof __BUILD_LABEL__ !== 'undefined') bv.textContent = __BUILD_LABEL__; }   // build label on the main menu (vite.config.js)

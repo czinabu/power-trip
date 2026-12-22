@@ -96,3 +96,18 @@ room code (`src/net/session.js`).
   The desktop app asks the live site (`POWER_TRIP_WEB_URL`) for the same credentials.
 - The `smoke:coop*` suites in `package.json` cover connecting, shared runs, the campaign, missions, bosses, raids,
   open zones, duels, and three- and four-player rooms (including a host leaving).
+
+## Checks and releases
+
+- `.github/workflows/check.yml` runs the smoke suites in groups, each on its own machine, so one failure doesn't hide
+  the others. Its last job, `check`, passes only when every group did. Add a new suite to the group it belongs with.
+- The scheduled Windows release (`desktop-release.yml`) goes out only when `check` passed on `main` for that commit.
+  Starting the workflow by hand skips that wait.
+- Run co-op suites one at a time on a small machine: each opens several games at once, and two together time out.
+
+## Backups and crash reports
+
+- `src/engine/save-files.js` writes and reads the backup files made in the SAVE FILES panel (`exportFile`, `readBackup`,
+  `importFile`). `npm run smoke:files` covers them.
+- `src/ui/crash-report.js` shows a card when the game hits an error, with a report to copy. Nothing is sent anywhere.
+  `npm run smoke:crash` covers it.

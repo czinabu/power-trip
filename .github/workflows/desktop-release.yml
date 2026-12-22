@@ -3,6 +3,8 @@
 # says a new version is out and links here.
 # It runs by itself every 3 hours and releases only if main has changed since the last release; to release
 # right away, run it from the Actions tab: "Desktop release" -> Run workflow (on main).
+# It also waits for main's own checks (check.yml): a commit they failed, or haven't finished with, is not released. The next
+# run looks again. Run workflow releases without waiting.
 # Each release is numbered <major>.<minor>.<this workflow's run number>, so every one is newer than the last.
 # The website, Vercel previews and the main check don't depend on any of this.
 name: Desktop release
@@ -14,6 +16,7 @@ on:
 
 permissions:
   contents: write   # create the release and upload the .exe files
+  actions: read     # see whether main's checks passed
 
 concurrency:
   group: desktop-release
@@ -32,6 +35,8 @@ jobs:
           REPO: ${{ github.repository }}
         run: |
           if [ "${{ github.event_name }}" != "schedule" ]; then echo "go=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          checks=$(gh api "repos/$REPO/actions/workflows/check.yml/runs?head_sha=${{ github.sha }}&event=push&per_page=1" --jq '.workflow_runs[0].conclusion // .workflow_runs[0].status // "none"')
+          if [ "$checks" != "success" ]; then echo "::warning::main's checks: $checks. Not releasing ${{ github.sha }}."; echo "go=false" >> "$GITHUB_OUTPUT"; exit 0; fi
           tag=$(gh api "repos/$REPO/releases/latest" --jq .tag_name 2>/dev/null || true)
           if [ -z "$tag" ]; then echo "No release yet: releasing."; echo "go=true" >> "$GITHUB_OUTPUT"; exit 0; fi
           last=$(gh api "repos/$REPO/commits/$tag" --jq .sha)

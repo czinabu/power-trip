@@ -147,7 +147,9 @@ body.fovpreview #settings .howto-panel{background:transparent;box-shadow:none;an
 :is(#saves,#files) .sv-slot.empty .sv-n{color:var(--hx-dim)}
 :is(#saves,#files) .sv-t{font-family:var(--hx-label);letter-spacing:.08em}
 :is(#saves,#files) .sv-del{border-radius:0}
-:is(#saves,#files) .sv-del:hover,:is(#saves,#files) .sv-del.warn{color:var(--danger-soft);border-color:transparent;box-shadow:inset 0 0 0 1px var(--danger-soft)}
+:is(#saves,#files) .sv-del:not(.fl-save):hover,:is(#saves,#files) .sv-del.warn{color:var(--danger-soft);border-color:transparent;box-shadow:inset 0 0 0 1px var(--danger-soft)}
+#files .fl-save{font-family:var(--hx-label);color:var(--hx-soft)}
+#files .fl-save:hover{color:var(--hx-text);border-color:transparent;box-shadow:inset 0 0 0 1px var(--hx-accent)}
 #files .fl-tag{font-family:var(--hx-label);color:var(--hx-accent-hi)}
 
 /* THE CODEX: the list, the stage, the entry */

@@ -1,0 +1,13 @@
+/* THE CRASH REPORT (src/ui/crash-report.js): a small card in the corner after an error the game got past, or in the
+   middle of the screen when it can't go on. Over everything, the loading screen included; it reads no hero tokens, so it
+   still draws if the rest of the page never came up. */
+#crash{position:fixed;z-index:200;right:16px;bottom:16px;width:min(360px,calc(100vw - 32px));box-sizing:border-box;padding:16px 18px;
+  background:#0b0f16;color:#e8edf4;border:1px solid #46566c;box-shadow:0 0 0 2px #000,0 10px 30px rgba(0,0,0,.6);font:500 14px/1.45 Barlow,system-ui,sans-serif;pointer-events:auto;cursor:default}
+#crash[hidden]{display:none}
+#crash.big{right:50%;bottom:50%;transform:translate(50%,50%);width:min(460px,calc(100vw - 32px));padding:24px 26px}
+#crash h2{margin:0 0 6px;font:700 17px/1.2 Barlow,system-ui,sans-serif;color:#fff}
+#crash p{margin:0 0 12px}
+#crash .cr-row{display:flex;flex-wrap:wrap;gap:8px}
+#crash button{padding:9px 13px;border:1px solid #5d7190;background:#1a2433;color:#fff;font:600 13px/1 Barlow,system-ui,sans-serif;cursor:pointer}
+#crash button:hover,#crash button:focus-visible{background:#28374d;border-color:#9db6d8;outline:none}
+#crash textarea{width:100%;height:120px;margin:10px 0 0;box-sizing:border-box;background:#05070b;color:#b9c6d8;border:1px solid #2c3a4e;font:12px/1.4 'IBM Plex Mono',monospace;resize:vertical;user-select:text}

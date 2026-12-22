@@ -1,12 +1,14 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // SAVE FILES SMOKE — boots the BUILT game with an old player's progress (from before save files), checks it is file 1, starts
 // a NEW save file 2 from the title screen's line (in place, no reload), checks it starts fresh with the settings shared,
-// earns a little there, switches back to file 1 with nothing lost, then deletes file 2.
+// earns a little there, switches back to file 1 with nothing lost, then deletes file 2. Last, BACKUPS: file 1 out to
+// a download and back in, into an empty file and over the one being played.
 //   npm run build && npm run smoke:files            (SHOTS=<dir> also saves screenshots)
 
 import { chromium } from 'playwright';
 import { fileURLToPath, pathToFileURL } from 'url';
 import path from 'path';
+import { readFile } from 'fs/promises';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const shots = process.env.SHOTS;
@@ -71,5 +73,26 @@ await page.click('[data-act="del"][data-n="2"]'); await shot('04-delete-confirm'
 await page.click('[data-act="del"][data-n="2"]');
 check(await page.evaluate(() => document.querySelector('#fllist .sv-slot:nth-child(2)').classList.contains('empty')), 'file 2 deleted, its card empty');
 check(await page.evaluate(() => localStorage.getItem('sw_camp_jedi') === '1'), 'deleting file 2 leaves file 1 alone');
+// BACKUPS: file 1 saved out, put into the empty file 2, then a doctored one refused or cleaned; the file played can be replaced
+const [dl] = await Promise.all([page.waitForEvent('download'), page.click('[data-act="save"][data-n="1"]')]);
+const backup = await readFile(await dl.path(), 'utf8'), B = JSON.parse(backup);
+check(/^power-trip-save-1-\d{4}-\d\d-\d\d\.json$/.test(dl.suggestedFilename()) && B.keys.sw_camp_jedi === '1' && !!B.keys.sw_profile, 'BACK UP downloads file 1 with its progress');
+check(!Object.keys(B.keys).some(k => /^(sw_sens|sw_files|jpt_|sw_f\d:)/.test(k)), 'the backup holds no settings and no other file');
+const give = (text) => page.setInputFiles('#flpick', { name: 'b.json', mimeType: 'application/json', buffer: Buffer.from(text) });
+await give('{"hello":1}');
+await page.waitForFunction(() => /not a Power Trip backup/.test(document.querySelector('#fllist .sv-note').textContent), null, { timeout: 5000 });
+check(true, 'some other file is turned away');
+await give(JSON.stringify({ ...B, keys: { ...B.keys, sw_sens: '9', other: 'x', sw_evil: '<img src=x>' } }));
+await page.waitForSelector('[data-act="put"][data-n="2"]'); await shot('05-backup-where');
+await page.click('[data-act="put"][data-n="2"]'); await switched(2);
+check(await page.evaluate(() => localStorage.getItem('sw_camp_jedi') === '1' && GAME.PROFILE.profileOf('jedi').xp >= 200), 'the backup is played from file 2, its progress back');
+check(await page.evaluate(() => localStorage.getItem('sw_sens') === '1.7' && localStorage.getItem('other') === null && !localStorage.getItem('sw_evil').includes('<')), 'only progress was taken from it: settings kept, stray keys dropped, no markup');
+// onto the file being played: asked twice, then replaced
+await page.evaluate(() => localStorage.setItem('sw_mission_pursuit_mando', '1'));
+await page.click('#fileline'); await give(backup); await page.waitForSelector('[data-act="put"][data-n="2"]');
+await page.click('[data-act="put"][data-n="2"]');
+check(await page.evaluate(() => localStorage.getItem('sw_mission_pursuit_mando') === '1' && /REPLACE FILE 2\?/.test(document.querySelector('[data-act="put"][data-n="2"]').textContent)), 'replacing a file asks first');
+await page.click('[data-act="put"][data-n="2"]'); await page.waitForTimeout(400); await switched(2);
+check(await page.evaluate(() => localStorage.getItem('sw_mission_pursuit_mando') === null && localStorage.getItem('sw_camp_jedi') === '1'), 'the file being played is replaced by the backup');
 check(!errors.length, 'no page errors' + (errors.length ? ':\n' + errors.join('\n') : ''));
 await browser.close();

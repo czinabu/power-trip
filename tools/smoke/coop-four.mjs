@@ -75,15 +75,20 @@ try {
   for (const g of guests) await g.waitForFunction(() => GAME.enemies.filter(e => e.net).length >= 3, null, poll);
   if (await guests[2].evaluate(() => GAME.enemies.some(e => !e.net))) throw new Error('a guest is running foes of its own');
   // a blow lands on exactly the guest it was meant for: the second one
+  // (the wave's own foes are fighting all this while, so what they send across is held back until this one blow is measured)
+  await host.evaluate(() => { const H = GAME.coopHooks; H.kept = { hurt: H.hurt, bolt: H.bolt, blast: H.blast }; H.hurt = H.bolt = H.blast = () => {}; });
+  const heldAt = await host.evaluate(() => GAME.G.gt);
+  await waitGame(host, (t) => GAME.G.gt > t + 2, heldAt, { what: 'the shots already in the air to land' });
   const hps = await Promise.all(guests.map(g => g.evaluate(() => GAME.player.hp)));
   await host.evaluate(() => {
     const info = GAME.partnerInfo().all.find(p => p.slot === 2), e = GAME.enemies[0];
-    e.hero = GAME.partnerMate(2); GAME.coopHooks.hurt(e, 6, e.group.position, 'melee', true);
+    e.hero = GAME.partnerMate(2); GAME.coopHooks.kept.hurt(e, 6, e.group.position, 'melee', true);
   });
   await guests[1].waitForFunction((hp) => GAME.player.hp < hp, hps[1], poll);
   await host.waitForTimeout(800);
   const after = await Promise.all(guests.map(g => g.evaluate(() => GAME.player.hp)));
   if (after[0] < hps[0] || after[2] < hps[2]) throw new Error('a blow meant for the second guest hurt another: ' + hps + ' -> ' + after);
+  await host.evaluate(() => { const H = GAME.coopHooks; Object.assign(H, H.kept); delete H.kept; });
   // a guest's blow reaches the host's foe
   const target = await guests[2].evaluate(() => GAME.enemies.find(e => e.net).nid);
   const hp0 = await host.evaluate((n) => GAME.enemies.find(e => e.nid === n).hp, target);

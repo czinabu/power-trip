@@ -109,7 +109,7 @@ export function inkHull(width, grow = 0){
    sorting against the merged arena meshes); shadows are drawn with a separate depth material and stay whole. */
 export const SEE = {
   tex: { value: fadeTex },
-  amt: { value: 0.55 },     // share of a fully faded prop's pixels dropped: 0 = solid, 1 = gone
+  amt: { value: 1 },        // × every prop's own fade, which is already the share of its pixels dropped (camblock.js FADE_TO)
 };
 const seeCache = new Map();
 /* the see-through variant of a baked arena material (cached per source material, shared across rebuilds).

@@ -7,10 +7,24 @@ on:
   push:
     branches: [main]
 
+# The suites run side by side in groups, each on its own machine: one that fails doesn't stop the others from running, and
+# the whole check takes as long as its slowest group. `check` at the end passes only if every group did.
 jobs:
-  check:
+  suites:
     runs-on: ubuntu-24.04   # Playwright 1.56 has no Chromium for ubuntu-latest (26.04)
-    timeout-minutes: 65   # the suites take just over 50 minutes now (smoke, the co-op ones, cutscenes, maps, collision); 50 cut runs off at smoke:collision
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: heroes, suites: 'smoke' }
+          - { name: co-op runs, suites: 'smoke:coop smoke:coop-run' }
+          - { name: co-op story, suites: 'smoke:coop-campaign smoke:coop-mission' }
+          - { name: co-op rooms, suites: 'smoke:coop-invite smoke:coop-three smoke:coop-four' }
+          - { name: cutscenes, suites: 'smoke:cutscenes' }
+          - { name: maps, suites: 'smoke:maps' }
+          - { name: collision and saves, suites: 'smoke:collision smoke:files smoke:crash' }
+    name: ${{ matrix.name }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -19,24 +33,37 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
-      - run: npm run balance:check
-      - name: Roadmap entries live one per file in src/data/roadmap/ (see its README)
-        run: test ! -e src/data/roadmap.js || { echo '::error file=src/data/roadmap.js::src/data/roadmap.js is gone; add your entry as a new file in src/data/roadmap/ instead (see src/data/roadmap/README.md)'; exit 1; }
       - run: npx playwright install --with-deps chromium
-      - run: npm run smoke
-      - run: npm run smoke:coop
-      - run: npm run smoke:coop-run
-      - run: npm run smoke:coop-campaign
-      - run: npm run smoke:coop-mission
-      - run: npm run smoke:coop-invite
-      - run: npm run smoke:coop-four
-      - run: npm run smoke:coop-three
-      - run: npm run smoke:cutscenes
-      - run: npm run smoke:maps
-      - run: npm run smoke:collision
+      - name: ${{ matrix.suites }}
+        # (every suite of the group runs, even after one fails)
+        run: |
+          bad=''
+          for s in ${{ matrix.suites }}; do echo "::group::$s"; npm run "$s" || bad="$bad $s"; echo '::endgroup::'; done
+          if [ -n "$bad" ]; then echo "::error::Failed:$bad"; exit 1; fi
       - if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: smoke-screens
+          name: smoke-screens-${{ strategy.job-index }}
           path: smoke-*.png
           if-no-files-found: ignore
+
+  data:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run balance:check
+      - name: Roadmap entries live one per file in src/data/roadmap/ (see its README)
+        run: test ! -e src/data/roadmap.js || { echo '::error file=src/data/roadmap.js::src/data/roadmap.js is gone; add your entry as a new file in src/data/roadmap/ instead (see src/data/roadmap/README.md)'; exit 1; }
+
+  check:
+    needs: [suites, data]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - run: test "${{ needs.suites.result }}" = success && test "${{ needs.data.result }}" = success

@@ -56,13 +56,14 @@ export function flushToDisk(){ try { window.powerTripDesktop?.flush?.(); } catch
    device's settings plus the active file's keys by their plain names, never another file's. The prefix follows the
    active file, so a switch (switchFile below) takes effect on the very next read, with no reload. */
 let pre = prefix(meta.active);
+let dirty = () => {};   // the key list below is stale
 if (raw){
   const map = (k) => { k = String(k); return pre && fileScoped(k) ? pre + k : k; };
   /* the active file's key list, built once and kept until something is added or removed (here, or by another tab: the
      raw length moves). Rebuilt on every key(i), a walk of localStorage was O(n²): with a few hundred keys, a save on a
      phone took a good part of a second */
   let viewKeys = null, viewPre = null, viewLen = -1;
-  const dirty = () => { viewKeys = null; };
+  dirty = () => { viewKeys = null; };
   const view = () => {
     const n = raw.len.call(ls);
     if (viewKeys && viewPre === pre && viewLen === n) return viewKeys;
@@ -80,6 +81,7 @@ if (raw){
    drop it, so it is read again from the new file after a switch. Most of the game reads localStorage live and needs none. */
 const hooks = [];
 export const onFileSwitch = (fn) => { hooks.push(fn); };
+const dropCopies = (n) => { for (const fn of hooks){ try { fn(n); } catch(e){ console.warn('save file switch:', e); } } };
 
 /* ---------- the files ---------- */
 // read a key as file n has it (for the files panel's cards: another file's rank)
@@ -98,7 +100,7 @@ export function switchFile(n){
   if (!meta.files[n]) meta.files[n] = { at: Date.now(), fresh: true };
   if (!writeMeta(meta)) return false;
   pre = prefix(n);
-  for (const fn of hooks){ try { fn(n); } catch(e){ console.warn('save file switch:', e); } }
+  dropCopies(n);
   return true;
 }
 // delete file n's progress for good (never the one being played)
@@ -107,4 +109,44 @@ export function deleteFile(n){
   for (const k of keysOf(n)) rDel(k);
   meta.files[n] = null;
   return writeMeta(meta);
+}
+
+/* ---------- backups ----------
+   A save file as one small JSON file the player keeps (ui/files-ui.js: BACK UP / LOAD A BACKUP): its keys by their plain
+   names, so it goes back into any of the three files, on the website or in the Windows app. Settings stay out of it:
+   they belong to the device. */
+const BACKUP = 'power-trip-save';
+export const BACKUP_MAX = 6e6;   // characters: past any real save, and past what a browser would store anyway
+export function exportFile(n){
+  const keys = {};
+  for (const k of keysOf(n)) keys[n === 1 ? k : k.slice(prefix(n).length)] = rGet(k);
+  return JSON.stringify({ kind: BACKUP, v: 1, at: Date.now(), hero: (meta.files[n] || {}).hero || null, keys });
+}
+// a backup's text, checked: { at, hero, keys } or null when it isn't one of ours. The file may have been through anyone's
+// hands, so only this game's own progress keys are taken, and no markup rides in on a value the menus later draw
+const plain = (v) => v.replace(/<|\\u003c/gi, '');
+export function readBackup(text){
+  let d = null; try { if (typeof text === 'string' && text.length <= BACKUP_MAX) d = JSON.parse(text); } catch(e){}
+  if (!d || d.kind !== BACKUP || d.v !== 1 || !d.keys || typeof d.keys !== 'object') return null;
+  const keys = {};
+  for (const k of Object.keys(d.keys)) if (/^sw_[\w:.@-]{1,120}$/.test(k) && fileScoped(k) && typeof d.keys[k] === 'string') keys[k] = plain(d.keys[k]);
+  if (!Object.keys(keys).length) return null;
+  return { at: Number.isFinite(d.at) ? d.at : Date.now(), hero: ['jedi', 'mando', 'trooper'].includes(d.hero) ? d.hero : null, keys };
+}
+/* put a backup into file n, replacing what it held. All or nothing: if the browser runs out of room partway, the file
+   goes back to what it was. (Into the file being played too: every module's copy of the old progress is dropped) */
+export function importFile(n, b){
+  if (!raw || !b || !(n >= 1 && n <= FILES)) return false;
+  const old = keysOf(n).map(k => [k, rGet(k)]);
+  const clear = () => { for (const k of keysOf(n)) rDel(k); };
+  clear();
+  let ok = true;
+  for (const k in b.keys) if (!rSet(prefix(n) + k, b.keys[k])){ ok = false; break; }
+  const was = meta.files[n];
+  if (ok){ meta.files[n] = { at: b.at, ...(b.hero ? { hero: b.hero } : {}) }; ok = writeMeta(meta); }
+  if (!ok){ clear(); for (const [k, v] of old) rSet(k, v); meta.files[n] = was; writeMeta(meta); }
+  dirty();
+  if (ok && n === meta.active) dropCopies(n);
+  if (ok) flushToDisk();
+  return ok;
 }

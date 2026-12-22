@@ -26,7 +26,7 @@ async function open(name){
           localStorage.setItem('sw_camp_jedi', '1'); localStorage.setItem('sw_camp_mando', '1'); } catch(e){}   // Survival unlocked
     Element.prototype.requestPointerLock = function(){ return Promise.reject(new DOMException('smoke test', 'NotSupportedError')); };
   });
-  await page.goto(url);
+  await page.goto(url, { timeout: 120000 });
   await page.waitForFunction(() => window.GAME && window.GAME.G, null, poll);
   return page;
 }
@@ -94,19 +94,22 @@ try {
   // defeat show on the guest's screen too
   await guest.evaluate(() => { document.getElementById('skilltree').style.display = 'none'; GAME.G.skillSelect = false; });
   await host.evaluate(() => { for (const e of GAME.enemies) GAME.damageEnemy(e, 99999, null, 0, false, false); GAME.G.spawnQueue.length = 0; GAME.shared.levelPhase = 'bossfight'; GAME.spawnBoss(); });
-  await guest.waitForFunction(() => GAME.finale && GAME.finale.net, null, poll);
-  const bhp = await host.evaluate(() => GAME.finale.hp);
+  // (every wait from here on follows the host's game clock: on a slow runner two minutes is only a few seconds of the fight)
+  const onHostClock = { clock: host };
+  await waitGame(guest, () => GAME.finale && GAME.finale.net, null, { ...onHostClock, what: 'the boss on the guest' });
+  // (the share of his health left, not the points: a guest counted in only after he spawned scales him up, boss/duo.js)
+  const bhp = await host.evaluate(() => GAME.finale.hp / GAME.finale.maxHp);
   await guest.evaluate(() => GAME.damageEnemy(GAME.finale, 60, null, 0, false, false));
-  await host.waitForFunction((h) => GAME.finale && GAME.finale.hp < h, bhp, poll);
+  await waitGame(host, (h) => GAME.finale && GAME.finale.hp / GAME.finale.maxHp < h - 0.005, bhp, { what: 'the guest\'s blow on the host\'s boss' });
   const ghp = await guest.evaluate(() => GAME.player.hp);
   await host.evaluate(() => { const b = GAME.finale; GAME.coopHooks.hurt(b, 7, b.group.position, 'bossmelee', false); });
-  await guest.waitForFunction((h) => GAME.player.hp < h, ghp, poll);
+  await waitGame(guest, (h) => GAME.player.hp < h, ghp, { ...onHostClock, what: 'the boss\'s blow on the guest' });
   await host.bringToFront();   // the beat and the defeat run on the host's frames, which a background page does not get
   await host.evaluate(() => GAME.finaleMove('beat'));
-  await guest.waitForFunction(() => /PHASE II/.test((document.getElementById('bossphase') || {}).textContent || ''), null, poll);
+  await waitGame(guest, () => /PHASE II/.test((document.getElementById('bossphase') || {}).textContent || ''), null, { ...onHostClock, what: 'phase II on the guest\'s screen' });
   // the host's boss falls: the guest's fight ends too
   await host.evaluate(() => { GAME.finaleMove('repulse', 3); GAME.finale.hp = 1; });
-  await guest.waitForFunction(() => GAME.G.mode !== 'play' && !GAME.finale, null, poll);
+  await waitGame(guest, () => GAME.G.mode !== 'play' && !GAME.finale, null, { ...onHostClock, what: 'the end of the guest\'s fight' });
   ok = true;
   console.log('ok   co-op campaign: the guest joined the host\'s level, shows its foes as puppets, and followed the wave clear');
 } catch(e){ errors.push(e.message); for (const p of browser.contexts().flatMap(c => c.pages())) errors.push(JSON.stringify(await p.evaluate(() => ({ mode: GAME.G.mode, guest: GAME.G.coopGuest, lv: GAME.G.levelIdx, wave: GAME.G.wave, phase: GAME.shared.levelPhase, chapter: GAME.G.chapter, gt: +GAME.G.gt.toFixed(1), foes: GAME.enemies.map(e => [e.nid, !!e.net]), boss: GAME.finale ? [GAME.finale.state, GAME.finale.hp, !!GAME.finale.net] : null, status: document.getElementById('coopstatus').textContent })).catch(x => x.message))); }

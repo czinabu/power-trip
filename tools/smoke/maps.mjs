@@ -14,7 +14,8 @@ import path from 'path';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const page_url = pathToFileURL(path.join(root, 'dist/index.html')).href;
 const GAME_SECONDS = +(process.env.SMOKE_SECONDS || 10);
-const REAL_LIMIT_MS = 120000;
+const HIT_SECONDS = 30;          // game time the hero gets to land a first blow (a run goes on past GAME_SECONDS only for this)
+const REAL_LIMIT_MS = 240000;
 if (!existsSync(path.join(root, 'dist/index.html'))){ console.error('dist/index.html missing: run `npm run build` first'); process.exit(1); }
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
@@ -69,8 +70,8 @@ for (const [hero, mode, map] of RUNS){
     await page.evaluate(() => { window.__frames = 0; const f = () => { window.__frames++; requestAnimationFrame(f); }; requestAnimationFrame(f); });
     const startGt = await page.evaluate(() => GAME.G.gt);
     await page.keyboard.down('w');
-    let everHit = false, outside = null;
-    for (let step = 0; ; step++){
+    let everHit = false, outside = null, moveAt = startGt, moves = 0;
+    for (;;){
       const s = await page.evaluate(() => {
         const { G, player, enemies } = GAME;
         player.hp = Math.max(player.hp, 1e3);
@@ -84,9 +85,11 @@ for (const [hero, mode, map] of RUNS){
                  hit: (G.stats && G.stats.kills) > 0 || enemies.some(e => e.maxHp && e.hp < e.maxHp) };
       });
       everHit = everHit || s.hit; if (s.off) outside = s.off;
-      if (s.gt - startGt >= GAME_SECONDS || s.mode !== 'play' || Date.now() - t0 > REAL_LIMIT_MS) break;
+      if (s.gt - startGt >= (everHit ? GAME_SECONDS : Math.max(GAME_SECONDS, HIT_SECONDS)) || s.mode !== 'play' || Date.now() - t0 > REAL_LIMIT_MS) break;
       await page.mouse.down(); await page.waitForTimeout(60); await page.mouse.up();
-      if (step % 4 === 0) await page.keyboard.press(step % 8 ? 'Space' : 'Shift');
+      // a dash or a jump now and then, by the GAME's clock: a slow runner plays at a tenth of real time, and paced by the wall
+      // he would do nothing but dodge there, and never get a swing in
+      if (s.gt >= moveAt){ moveAt = s.gt + 0.8; await page.keyboard.press(moves++ % 2 ? 'Space' : 'Shift'); }
       if (s.near < 2.5){ await page.keyboard.up('w'); await page.keyboard.down('s'); await page.waitForTimeout(150); await page.keyboard.up('s'); await page.keyboard.down('w'); }
       await page.waitForTimeout(120);
     }

@@ -17,6 +17,8 @@ import { addStreak } from '../player/damage.js';
 import { gainXp, killBonus } from '../game/progression.js';
 import { ENGAGE } from '../data/enemies.js';
 import { DUEL } from '../data/duel.js';
+import { HOLDFAST } from '../data/duel.js';
+import { shrugs } from './holdfast.js';
 import { hitStop, killStop } from '../data/impact.js';
 import { CFG } from '../data/config.js';
 import { dropToken } from './director.js';
@@ -151,7 +153,7 @@ export function damageEnemy(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
   // (not a bolt burning a body held up as a shield: held in the grasp, it is recovering from nothing)
   else if (!tick && !byAlly && knockDir && dmg > 0 && !e.converted && !(opts && opts.bodyShield) && G.gt < (e.openUntil || 0)){
     dmg *= DUEL.open.dmg;
-    if (e.openShown !== e.openUntil){ e.openShown = e.openUntil; floater(V3(e.group.position.x, e.group.position.y + 1.9, e.group.position.z), 'OPENING', '#ffe27a'); }
+    if (e.openShown !== e.openUntil){ e.openShown = e.openUntil; floater(V3(e.group.position.x, e.group.position.y + 1.9, e.group.position.z), 'OPENING', '#ffe27a', 'minor'); }
   }
   // TEAM STRIKE (online co-op): a blow on a foe another hero struck a moment ago lands harder (game/teamstrike.js)
   if (!tick && !byAlly && knockDir && dmg > 0 && !e.converted) dmg *= teamCheck(e, guest ? 'g' + (MERC.from ?? '') : 'me');
@@ -165,8 +167,9 @@ export function damageEnemy(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
     const dpx = away ? -knockDir.x : playerPos().x - e.group.position.x, dpz = away ? -knockDir.z : playerPos().z - e.group.position.z;
     const dl = Math.hypot(dpx, dpz) || 1;
     if ((efx*dpx + efz*dpz)/dl > 0.3){   // attacker is in the shield's frontal arc
-      const guardBreak = !!isFinisher || (!away && ((!isGunner() && G.stance === 'djemso') || !!(player.swing && player.swing.riposte)));
-      e.shieldHp -= dmg * (guardBreak ? 2.4 : 1.0);
+      const guardBreak = !!isFinisher || (!away && ((!isGunner() && G.stance === 'djemso') || !!(player.swing && (player.swing.riposte || player.swing.heavy))));
+      const light = !guardBreak && !byAlly && !!(opts && opts.blade);   // a light cut: the shield all but shrugs it off (enemies/holdfast.js)
+      e.shieldHp -= dmg * (guardBreak ? 2.4 : light ? HOLDFAST.shield.wear : 1.0);
       const sp = V3(e.group.position.x + efx*0.55, 1.45, e.group.position.z + efz*0.55);
       spawnHitSpark(sp, e.t.eye, 0.8);
       if (!isGunner() || player.darkT > 0 || shared.saberProj) S.saberHit(sp, 1); else S.shieldHit(sp);   // a saber on it: the clash
@@ -178,7 +181,7 @@ export function damageEnemy(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
         staggerEnemy(e, -efx, -efz);     // shattering the guard staggers it wide open
         dmg *= guardBreak ? 0.7 : 0.35;  // the breaking blow still bleeds some through
       } else {
-        dmg *= guardBreak ? 0.5 : 0.12;  // chip mostly deflects off the front
+        dmg *= guardBreak ? 0.5 : light ? HOLDFAST.shield.chip : 0.12;  // chip mostly deflects off the front
         if (!guardBreak) floater(e.group.position, 'BLOCKED', '#8fbfe0');
       }
     }
@@ -308,6 +311,8 @@ export function damageEnemy(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
       e.state = 'knockdown'; e.st = 0.95;   // brutes stay down a touch longer
       e.vel.copy(knockDir.clone().multiplyScalar(slideCap(shoveCap(knockPow * 0.5, opts), opts)));
       e.vel.y = opts && opts.shove ? 3 : 4.5;
+    } else if (opts && opts.blade && !isFinisher && !guest && !(player.swing && (player.swing.heavy || player.swing.riposte)) && G.stance !== 'djemso' && shrugs(e)){
+      // (it has had enough of light cuts: it takes them standing and swings through them, enemies/holdfast.js)
     } else {
       nudgeFoe(e, knockDir, 0.8);  // otherwise brutes only stagger (rocked back a step)
       // ...and a light blow does NOT break a brute's wind-up or swing: parry it, floor it, or get clear

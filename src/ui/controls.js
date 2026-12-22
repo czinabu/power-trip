@@ -77,10 +77,10 @@ const CONTROLS = {
     ]},
     { title: 'FIGHT', rows: [
       ['LMB', 'Fire', 'Headshots deal far more damage'],
-      ['R', 'Vent heat', 'Cool down before you overheat'],
+      ['R', 'Vent heat', 'Cool down before you overheat · press R again as the gold band lights beside the reticle and the vent snaps shut early with a few hot shots loaded (one try a vent) · a gun you put away keeps its heat and cools slowly'],
       ['TAP RMB', 'Beskar parry', 'Just as a bolt reaches you: the vambrace ricochets it back at the shooter, harder · just as a blow lands: it turns on the beskar and the attacker reels · every blaster and your fists, in the air too (the Darksaber parries like a lightsaber) · with the Disruptor a tap parries and a hold scopes · mistimed, it locks out for a moment'],
       ['HOLD RMB', 'Guard / brace / scope', 'Single blaster or fists: the beskar guard, a raised vambrace that stops bolts and soaks blows from the front for stamina (firing lowers it for a moment) · other guns: a steadier aim or the scope · scoped look speed is the SCOPE SENS setting'],
-      ['LMB (disruptor)', 'Spear stab', 'Unscoped, the disruptor is an electric spear: a quick thrust that lunges in and stuns · click again to keep jabbing', 1],
+      ['LMB (disruptor)', 'Spear stab', 'Unscoped, the disruptor is an electric spear: a quick thrust that lunges in and stuns · each jab spends the rifle\'s charge, a raised guard turns it, and a foe jabbed again soon after shakes the shock off · click again to keep jabbing', 1],
       ['E', 'Close quarters', 'Jab, cross, knee, vibroblade, each one stepping you in to arm\'s length · tap E as a blow lands to catch it on the vambrace'],
       ['HOLD E', 'Clinch', 'Keep E held through a blow and take the foe by the collar · E: beskar headbutt (the third floors it) · LMB: throw it the way you face, bowling over whoever it hits · brutes and guarding duellists can\'t be held', 1],
       ['W + E', 'Jet charge', 'Burn in and shoulder-check a foe a few strides ahead', 1],
@@ -174,7 +174,7 @@ const TIPS = {
   ],
   mando: [
     '<b>Pause</b> with TAB (or ESC); TAB or ENTER resumes. TAB keeps you in fullscreen, where ESC may drop you out.',
-    '<b>Heat</b> is the gauge beside your reticle. Fill it and you overheat; press <b>R</b> to vent early.',
+    '<b>Heat</b> is the gauge beside your reticle. Fill it and you overheat; press <b>R</b> to vent early, and <b>R</b> again on the gold band to snap the vent shut with hot shots loaded. A holstered gun keeps its heat.',
     '<b>Jet fuel</b> shows on the lights of your jetpack. The reticle turns orange when it runs low.',
     '<b>Gadget power</b> (bottom-left bar) fuels flame, rockets and other gadgets.',
     'The reticle turns <b>gold</b> when a target is under it.',

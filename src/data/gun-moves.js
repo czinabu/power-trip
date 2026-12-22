@@ -58,12 +58,12 @@ export const GUN_MOVES = {
                charge: 0.9, tap: 0.22, pierce: 3, dmg: 1.25, m: { charge: 0.65, pierce: 4 } },
 
   /* ---------------- the ARC trooper ---------------- */
-  // TRIPLE TAP: all three bolts of a burst on one foe: the burst's heat comes back × `refund`, and each of them that
+  // TRIPLE TAP: all three bolts of a burst on one foe: `refund` × the burst's heat comes back, and each of them that
   // struck the head adds `bonus` × the bolt's damage on top
   burst: { name: 'TRIPLE TAP', how: [['LMB', 'all three bolts on one foe'], ['', 'on the head for more']],
-           ds: 'Put a whole burst into one foe and the burst\'s heat comes back. Every bolt of it on the head adds a bonus hit.',
+           ds: 'Put a whole burst into one foe and half the burst\'s heat comes back. Every bolt of it on the head adds a bonus hit.',
            master: 'More heat back and a heavier bonus',
-           refund: 1, bonus: 0.5, m: { refund: 1.6, bonus: 0.8 } },
+           refund: 0.5, bonus: 0.5, m: { refund: 0.8, bonus: 0.8 } },
   // SWEEP: in one unbroken hold of the trigger, every foe the stream lands on after the first is PINNED outright
   auto:  { name: 'SWEEP', how: [['HOLD LMB', 'drag it across their line']],
            ds: 'Hold the trigger and drag it across their line: every foe it touches after the first is pinned.',

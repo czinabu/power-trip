@@ -24,6 +24,7 @@ import { tutEvent } from '../../game/tutor-bus.js';
 import { masteryXp } from '../../game/progression.js';
 import { diffWindow } from '../../data/difficulty.js';
 import { mandoGuarding } from './weapons.js';
+import { hauledBlow } from './gadgets.js';
 import { flowTakedown } from '../gunner-flow.js';
 
 const DOWNED = { stagger: 1, knockdown: 1, getup: 1 };
@@ -160,7 +161,7 @@ function landStrike(B){
     if (B.name === 'bash' && isGuarding(e)) guardImpact(e, M.guard.posture);
     const dres = duelDefend(e, B.line, cut ? 'cut' : B.heavy ? 'punchHeavy' : 'punch', B.heavy);
     if (dres === 'block' || dres === 'dodge'){ turned++; continue; }
-    damageEnemy(e, perfectStrike(e, dmg, away.x, away.z), away, B.knock, B.heavy, false, blowOpts(B, e, f));   // (past a skilled blade's guard: the perfect strike, enemies/duel.js)   // fists rock a foe, they don't launch it
+    damageEnemy(e, hauledBlow(e, perfectStrike(e, dmg, away.x, away.z)), away, B.knock, B.heavy, false, blowOpts(B, e, f));   // (past a skilled blade's guard: the perfect strike, enemies/duel.js)   // fists rock a foe, they don't launch it
     if (!cut) markHit(e.group, contactAt(e, B.zone), f, 'dent', { heavy: B.heavy });   // the fist dents the plate, a heavy blow can tear it off (enemies/scars.js)
     if (!e.dead){
       // the bash staggers light foes for a takedown; a brute only gets rocked

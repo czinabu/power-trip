@@ -71,6 +71,7 @@ import { stageHolds } from '../ui/hud-stage.js';
 import { setFoeLook } from '../enemies/look.js';
 import { queueSecrets } from './secrets.js';
 import { resetGunMoves } from '../player/gun-moves.js';
+import { resetGunHeat } from '../player/mando/gunheat.js';
 import { setPhase, homePhase } from './run-state.js';
 import { fadeTo, liftFade, fadedOut, doorDark } from '../world/doorway.js';
 import { resetMomentum } from '../player/mando/momentum.js';
@@ -152,6 +153,8 @@ export function startLevel(idx, opts){
   player.darkT = 0; player.darkApplied = false; if (player.darksaberMesh) player.darksaberMesh.visible = false;
   player.zoom = false; player.scopeT = 0; player.aiming = 0; player.recoilKick = 0; player.stabT = 0; player.stabQ = false; player.stabCdT = 0; player.missileT = 0; player.heat = 0; player.overheat = false; player.ventT = 0;
   player.spin = 0; player.burstLeft = 0; player.burstQ = false; player.gunSlow = 1; player.beskarT = 0; player.beskarLockT = 0; player.beskarPose = 0;   // the repeater's spin, a carbine burst, the beskar parry
+  resetGunHeat();   // every gun cold again (player/mando/gunheat.js)
+  player.gadget = null;
   resetGunMoves();   // the guns' signature moves: a plant, a held breath, a charge, the tags (player/gun-moves.js)
   player.jet = player.jetMax;
   // a fresh campaign starts with the basic blasters; mid-campaign keep the equipped (if still unlocked)

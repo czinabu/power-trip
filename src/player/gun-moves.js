@@ -20,7 +20,9 @@ import { pinFoe, shakeFoe } from '../enemies/coverfight.js';
 import { upToast } from '../game/upgrades.js';
 import { tutEvent } from '../game/tutor-bus.js';
 import { onFileSwitch } from '../engine/save-files.js';
+import { hauledBlow } from './mando/gadgets.js';
 import { inCover } from './trooper/cover.js';
+import { TROOPER } from '../data/trooper.js';
 import { runEarns } from '../game/run-state.js';
 
 /* ---------------- which gun, and its numbers at its rank ---------------- */
@@ -62,7 +64,9 @@ export function gunRank(id){
   return run;
 }
 export const gunDmgMul = (id = gunId()) => id && gunRank(id) >= 1 ? GUN_RANKS.dmg : 1;
-export const gunHeatMul = (id = gunId()) => (id && gunRank(id) >= 2 ? GUN_RANKS.heat : 1) * (player.planted && id === 'repeater' ? moveOf('repeater').heat : 1);
+/* THE PERFECT VENT's CHARGE (data/trooper.js vent.charge): the trooper's gun as it is for a few seconds after one, or null */
+export const ventCharged = (id = gunId()) => isTrooper() && player.chargeT > G.gt ? TROOPER.vent.charge[id] || null : null;
+export const gunHeatMul = (id = gunId()) => (id && gunRank(id) >= 2 ? GUN_RANKS.heat : 1) * ((ventCharged(id) || {}).heat || 1) * (player.planted && id === 'repeater' ? moveOf('repeater').heat : 1);
 // [points, points wanted, moves, moves wanted] toward the next rank (null at MASTER)
 export function gunProgress(id, run = G){
   const r = run === G ? gunRank(id) : ((run.gunRank || {})[id] || 0);
@@ -97,7 +101,7 @@ export function rankLine(id, r){
   return GUN_MOVES[id].name + ': ' + GUN_MOVES[id].master;
 }
 export function resetGunMoves(){
-  player.quickT = 0; player.planted = false; player.dCharge = 0; player.burstRec = null; player.sweep = null;
+  player.chargeT = 0; player.quickT = 0; player.planted = false; player.dCharge = 0; player.burstRec = null; player.sweep = null;
   player.breath = 0; player.breathLeft = 0; player.breathOut = 0; player.kataAt = -9; player.coverAt = -9;
   for (const e of tagged) clearTag(e);
   tagged.length = 0;
@@ -130,6 +134,8 @@ export function shotMove(W, braced){
     if (G.gt - (player.coverAt || -9) > 1.2){ floater(playerPos(), 'COVERING FIRE', '#9fd4ff'); }
     player.coverAt = G.gt;
   }
+  const ch = ventCharged(id);
+  if (ch){ OUT.dmg *= ch.dmg; tag.fear = ch.fear || 1; if (ch.pierce) tag.pierce = (tag.pierce || 0) + ch.pierce; }
   if ((id === 'carbine' || id === 'burst') && player.burstRec) tag.burst = player.burstRec.id;   // TAG BURST / TRIPLE TAP
   return OUT;
 }
@@ -157,6 +163,7 @@ function coveringNow(M){
 // before the damage: the move's change to it. `dmg` already has the headshot multiplier when it's a head.
 export function gunHitDmg(b, e, isHead, dmg){
   if (!b.gun) return dmg;
+  if (isMando()) dmg = hauledBlow(e, dmg);   // a foe the grapple just hauled in (mando/gadgets.js)
   const M = moveOf(b.gun);
   if (b.quick){
     dmg *= isHead ? M.head : HEADSHOT_MULT;

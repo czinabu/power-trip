@@ -4,6 +4,8 @@
 // Its guns (the DC-15 burst rifle and the twin DC-17s) fire through the Mando's gun code (mando/weapons.js), since both
 // are gunners; the tuning is data/trooper.js.
 
+import { updateRhythmLamps } from './rhythm-lamps.js';
+import { flushFoes } from '../../enemies/danger.js';
 import { G, shared, enemies, player } from '../../state.js';
 import { TROOPER, TROOPER_WEAPON_ORDER, RIFLE_MODS, RIFLE_MOD_ORDER } from '../../data/trooper.js';
 import { MANDO_WEAPONS } from '../../data/mando.js';
@@ -126,6 +128,7 @@ export function updateTrooperKit(dt){
   updateToCover();
   updateHeroSupp(dt);   // suppression on him, and the cover chip (cover.js)
   updateTrooperPowers(dt);
+  updateRhythmLamps();   // BATTLE RHYTHM's steps, on his pack
   updateCalls(dt);
 }
 export const fragMax = () => TROOPER.frag.charges + (player.up.fragExtra || 0);   // FRAG POUCH (data/trooper-progression.js) adds one
@@ -150,7 +153,9 @@ export function fragGrenade(){
   }
   player.fragCharges--; player.aiming = 0.6;
   const from = palmPoints(['L'])[0], to = fragTarget(F, from);
-  throwGrenade({ t: { blastR: F.radius, fuse: F.fuse, dmg: 0 } }, from, to, true);   // friendly: it hurts foes, never you or the squad
+  const pp = playerPos();
+  throwGrenade({ t: { blastR: F.radius, fuse: F.fuse, dmg: 0, foeDmg: F.dmg * (player.up.ordnance || 1), foeKnock: F.knock,
+    onLand: (p) => flushFoes(p.x, p.z, F.flush.r, F.flush.time, pp.x, pp.z) } }, from, to, true);   // friendly: it hurts foes, never you or the squad
   S.jump(); floater(playerPos(), 'FRAG OUT', '#9fd4ff');
   tutEvent('grenade');
 }

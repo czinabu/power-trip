@@ -115,6 +115,7 @@ function applyGear(hero, pose){
     m.quaternion.set(s[5], s[6], s[7], s[8]).normalize();
   });
   const fx = pose.fx || {}, B = hero.blade;
+  if (Array.isArray(fx.gd)){ if (hero.guardAt == null) hero.guardAt = G.gt; hero.guardSeen = G.gt; } else if (G.gt - (hero.guardSeen ?? -9) > 0.8) hero.guardAt = null;   // since when it has been up (enemies/duel.js besieging)
   hero.guardNet = Array.isArray(fx.gd) ? fx.gd : null;   // their guard (jedi/guardline.js guardState): for a mode that shows or judges it
   if (B){
     B.blade.visible = B.glow.visible = !!fx.blade;

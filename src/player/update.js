@@ -111,6 +111,11 @@ function updatePlayerMeters(dt, pp, st){
   if (player.gbT > 0) player.gbT -= dt;                // GUARD BREAK window (damage.js)
   if (player.flinchT > 0) player.flinchT -= dt;        // HIT REACTION recovery
   if (player.blockHeld) player.blockT += dt;
+  // how long you have done nothing but guard (enemies/duel.js besieging): dropping it for a moment and raising it again
+  // doesn't start the count over; a swing or a clean parry (riposteT) does
+  if (player.atkT > 0 || player.riposteT > 0) player.siegeT = 0;
+  else if (player.blockHeld){ player.siegeT = (player.siegeT || 0) + dt; player.siegeOff = 0; }
+  else if ((player.siegeOff = (player.siegeOff || 0) + dt) > 0.8) player.siegeT = 0;
   // FORCE BARRIER bubble — track its life and animate the shimmering shell around the player
   if (player.barrierT > 0){
     const wasUp = player.barrierT;

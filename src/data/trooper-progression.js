@@ -62,9 +62,9 @@ export const TROOPER_STORE = [
   { id:'medic', tier:2, stage:3, chapter:'trial-first', cost:150, fork:'t_mid', ico:'✚', nm:'FIELD MEDIC', ds:'Patch joins the squad · revives take half as long · you knit slowly once clear of a hit',
     owned:()=>!!G.unlocked.medic, buy(){ G.unlocked.medic = true; if (squadSize() < SQUAD.max) addSquadmate(); } },
   // FORK II (after the Acrobat's trial) — control
-  { id:'ion', tier:3, stage:6, chapter:'trial-acrobat', cost:250, fork:'t_late', ico:'ϟ', nm:'ION GRENADE', ds:'Stuns everything in the blast (droids and jet troopers twice as long) and drops shields · F',
+  { id:'ion', tier:3, stage:6, chapter:'trial-acrobat', cost:250, fork:'t_late', ico:'ϟ', nm:'ION GRENADE', ds:'Stuns everything in the blast (droids and jet troopers twice as long, brutes too) and drops shields · F',
     owned:()=>!!G.unlocked.ion, buy(){ G.unlocked.ion = true; } },
-  { id:'breach', tier:3, stage:6, chapter:'trial-acrobat', cost:250, fork:'t_late', ico:'▣', nm:'BREACH CHARGE', ds:'Slap a charge down ahead: it blows a cone forward and launches all in it · F',
+  { id:'breach', tier:3, stage:6, chapter:'trial-acrobat', cost:250, fork:'t_late', ico:'▣', nm:'BREACH CHARGE', ds:'A trap: it blows a cone forward when a foe comes close, or on F again · breaks armour, shields and guards · F',
     owned:()=>!!G.unlocked.breach, buy(){ G.unlocked.breach = true; } },
   // SIGNATURE fork (Mustafar) — the identity choice (tuning: data/trooper.js TROOPER.fork). Each leans one way and keeps a
   // little of the other: the ARC COMMANDER is the squad's damage (most of it through the clones and from cover) with a
@@ -80,7 +80,7 @@ export const TROOPER_STORE = [
       player.up.hpMax += F.hp; player.hp = Math.min(player.hp + F.hp, maxHp());
       player.up.openArmor = (player.up.openArmor || 1) * F.open; player.up.coverArmor = (player.up.coverArmor || 1) * F.cover; player.up.brace = F.brace; player.up.taunt = F.taunt; player.up.suppRes = F.suppRes; } },
   // FINAL (Spearhead) — the showpiece, after the signature
-  { id:'strafe', tier:5, stage:9, chapter:'spearhead', cost:560, final:true, avail:()=>!!(G.unlocked.artillery || G.unlocked.launcher), ico:'✈', nm:'GUNSHIP STRAFING RUN', ds:'A gunship lays a line of blasts from you toward the crosshair · X',
+  { id:'strafe', tier:5, stage:9, chapter:'spearhead', cost:560, final:true, avail:()=>!!(G.unlocked.artillery || G.unlocked.launcher), ico:'✈', nm:'GUNSHIP STRAFING RUN', ds:'The heaviest strike there is: a gunship clears a line from you toward the crosshair · X',
     owned:()=>!!G.unlocked.strafe, buy(){ G.unlocked.strafe = true; } },
 ];
 

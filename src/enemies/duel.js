@@ -520,6 +520,14 @@ export function cutLands(e){
   G.shake = Math.max(G.shake, 0.4);
 }
 
+/* is this foe facing a guard that has been held up too long (data/duel.js siege)? A co-op partner's guard counts the same */
+function besieging(e){
+  const h = e.hero, X = DUEL.siege, local = !h || h.local;
+  if (e.sparring) return false;
+  const held = local ? (isGunner() ? 0 : player.siegeT || 0) : h.guardAt != null ? G.gt - h.guardAt : 0;
+  const wall = local && G.stance === 'soresu' ? X.wall : 1;
+  return held > X.after * wall * (G.diff === 'padawan' ? X.padawan : 1);
+}
 /* ---------------- offence: plan a wind-up ---------------- */
 // called the moment a duelling foe commits to a swing (ai.js has set e.wu / e.st / the telegraph)
 export function planAttack(e, quick){
@@ -536,6 +544,7 @@ export function planAttack(e, quick){
     const rd = (!isGunner() ? stance().readMul || 1 : 1) * matchup(e).tricks;   // Makashi reads intent: fewer feints and held strikes get through; so does a form that counters its own (enemies/foeform.js)
     plan.feint = !honest && !plan.thrust && Math.random() < p.feint * m * r * rd;
     plan.hold = !honest && !plan.feint && !plan.thrust && Math.random() < p.delay * m * r * rd ? rand(DUEL.delayHold[0], DUEL.delayHold[1]) : 0;
+    if (!plan.thrust && Math.abs(G.gt - (G.siegeAt ?? -99)) > DUEL.siege.every && besieging(e)){ plan.thrust = true; plan.feint = false; plan.hold = 0; G.siegeAt = G.gt; }
     e.tricked = plan.feint || plan.hold > 0 || plan.thrust;
     plan.chain = stringLen(e);
     if (e.winded) plan.chain = 0;
@@ -638,7 +647,7 @@ export function measuring(e, dt, dist){
   if (!e.dp || !e.dp.footwork || !e.token || e.winded){ e.measT = null; return false; }
   if (e.measT == null){
     if (dist > e.t.range + F.reachIn + F.measure + 1.5) return false;
-    e.measT = rand(F.beat[0], F.beat[1]) * (G.diff === 'padawan' ? F.padawan : 1);
+    e.measT = rand(F.beat[0], F.beat[1]) * (G.diff === 'padawan' ? F.padawan : 1) * (besieging(e) ? DUEL.siege.beat : 1);
   }
   if (e.measT > 0){ e.measT -= dt; return true; }
   return false;
@@ -842,7 +851,7 @@ export function perfectStrike(e, dmg, ax, az){
   const part = G.gt - (e.wideHit ?? -9) < 0.05 ? DUEL.press.wound : 1;
   const need = max * (big ? W.named : W.rank) * part / (e.state === 'stagger' || e.state === 'stasis' ? 1.5 : 1);
   const g = e.group, cp = V3(g.position.x, g.position.y + 1.5, g.position.z);
-  floater(V3(g.position.x, g.position.y + 1.9, g.position.z), 'PERFECT STRIKE', '#fff2b0', 'decisive');
+  floater(V3(g.position.x, g.position.y + 1.9, g.position.z), 'PERFECT STRIKE', '#fff2b0', big ? 'decisive' : 'routine');   // (a named blade's is the news; on the rank and file the flash and the freeze say it)
   clashFlash(cp, 0xfff2b0, true);
   screenFlash('radial-gradient(ellipse at center, rgba(255,244,200,.18), transparent 45%)', 0.45, 0.2);
   G.hitstop = Math.max(G.hitstop, 0.14); G.slowmo = Math.min(G.slowmo, 0.35); G.slowmoT = Math.max(G.slowmoT, 0.3);
@@ -1355,7 +1364,7 @@ export function endLock(){
    meet its own cuts with the same rules a solo fight has (the sealed arc, the off-line odds). A cut the guest's screen
    turns is sent back (hooks.guard), and the host puts the posture and breath it costs on the real foe. */
 const NG = { line: 0, up: 1, posture: 2, breath: 3, read: 4, block: 5, brace: 6, winded: 7,
-  lock: 8, push: 9, deflect: 10, dodge: 11, parry: 12, flip: 13, side: 14, max: 15, elite: 16, strike: 17 };   // (17: the line its wind-up comes in on, for this player's guard: player/jedi/guardline.js)
+  lock: 8, push: 9, deflect: 10, dodge: 11, parry: 12, flip: 13, side: 14, max: 15, elite: 16, strike: 17, shield: 18 };   // (17: the line its wind-up comes in on, for this player's guard: player/jedi/guardline.js)
 const STRIKE_LINES = ['L', 'R', 'H', 'Lo', 'T'];   // (8 on: its profile, for the puppet's e.dp)
 const line0 = e => LINES[e.ng ? e.ng[NG.line] : 2] || 'H';
 // host: a duellist's guard as the snapshot sends it, or 0
@@ -1368,7 +1377,8 @@ export function duelRec(e){
     Math.round((p.block || 0) * 100), p.brace ? 1 : 0, e.winded ? 1 : 0,
     p.lock ? 1 : 0, Math.round((p.push || 0) * 100), Math.round((p.deflect || 0) * 100), Math.round((p.dodge || 0) * 100),
     Math.round((p.parry || 0) * 100), Math.round((p.flip || 0) * 100), Math.round((p.side || 0) * 100), p.posture || 0, p.elite ? 1 : 0,
-    (e.state === 'windup' || e.state === 'strike') && e.plan ? STRIKE_LINES.indexOf(e.plan.side) : -1];
+    (e.state === 'windup' || e.state === 'strike') && e.plan ? STRIKE_LINES.indexOf(e.plan.side) : -1,
+    e.t.shield && !e.shieldBroken ? 1 : 0];
 }
 // guest: the line a host's duellist is winding up on (null: not striking), from the snapshot
 export const netStrikeLine = e => (e.ng && e.ng[NG.strike] >= 0 ? STRIKE_LINES[e.ng[NG.strike]] : null);
@@ -1376,6 +1386,7 @@ export const netStrikeLine = e => (e.ng && e.ng[NG.strike] >= 0 ? STRIKE_LINES[e
 // Makashi bonus read), rebuilt only when it changes
 export function netProfile(e){
   const n = e.ng;
+  e.shieldUp = !!(n && n[NG.shield]);   // (a sentinel's shield: enemies/holdfast.js)
   if (!n || n.length <= NG.elite){ e.dp = null; e.dpKey = ''; return; }
   const key = n.slice(NG.block, NG.elite + 1).join();
   if (key === e.dpKey) return;

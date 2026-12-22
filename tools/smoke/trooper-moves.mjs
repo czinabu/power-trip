@@ -2,7 +2,8 @@
 // TROOPER MOVES SMOKE — the ARC trooper's fire and move, on the BUILT game with the clock held (a fixed 1/60 s a frame,
 // so a slow machine can't change the result): a tap of SHIFT rolls and a hold sprints, the roll takes him out of cover
 // and into the next, breaking from cover is a faster sprint, new cover cools the gun once, the slide keeps his pace, and
-// the squad turns on whoever is aiming at him while he runs.
+// the squad turns on whoever is aiming at him while he runs. Then his orders and gear: a tap on a foe is ATTACK, a flanked
+// brute turns to the clones, a perfect vent charges the gun, and a breach charge waits for a foe (or F again).
 //   npm run build && node tools/smoke/trooper-moves.mjs
 
 import { chromium } from 'playwright';
@@ -120,6 +121,43 @@ const checks = await page.evaluate(() => {
     p.boundT = 0; run(60);
     ok('and goes back to the nearest after', mates.every(a => a.target === near), { on: mates.map(a => a.target && a.target.type) });
   }
+  // the quick tap, and the flank it sends
+  if (mates.length){
+    squad.setSquadStance && squad.setSquadStance('free');
+    for (const e of enemies) if (!e.dead) GAME.damageEnemy(e, 1e9);
+    __step(60); at(0, Z);
+    GAME.spawnEnemy('brute', p.group.position.clone().set(0, 0, Z + 11));
+    const b = enemies[enemies.length - 1]; b.hp = b.maxHp = 1e6; if (b.state === 'spawn') b.state = 'chase';
+    p.cp = 100; __step(2); G.yaw = 0;
+    for (let i = 0; i < 40; i++){   // look at its feet
+      b.group.position.set(0, 0, Z + 11); p.group.position.set(0, 0, Z); __step(1);
+      const c = GAME.camera, d = c.getWorldDirection(c.position.clone());
+      G.pitch += (Math.asin(d.y) + Math.atan2(c.position.y, Z + 11 - c.position.z)) * 0.5;
+    }
+    GAME.camera.updateMatrixWorld(true); squad.squadOrder();
+    ok('a tap near a foe is ATTACK, and two clones flank', b.focusLeft > 0 && mates.filter(a => a.flank && a.mark === b).length === Math.min(2, mates.length), { flank: mates.map(a => a.flank) });
+    let drawn = 0;
+    for (let i = 0; i < 420; i++){ p.group.position.set(0, 0, Z); b.group.position.set(0, 0, Z + 11); __step(1); if (b.onAlly) drawn++; }
+    ok('the flanked brute turns to face the clones', drawn > 60, { frames: drawn });
+    GAME.damageEnemy(b, 1e9); __step(30);
+  }
+
+  // a perfect vent charges the gun for a moment; a plain one does not
+  at(0, Z); if (p.weapon !== 'rifle'){ tap('1'); __step(40); }
+  p.chargeT = 0; p.overheat = false; p.heat = 0.6; tap('r'); __step(5);
+  ok('a plain vent leaves no charge', !(p.chargeT > 0), { chargeT: p.chargeT });
+
+  p.heat = 1; p.overheat = true; p.overheatAt = G.gt; p.ventTried = false; p.ventT = 0; __step(30); tap('r'); __step(2);
+  ok('a perfect vent charges it', p.chargeT > G.gt && !p.overheat, { left: +((p.chargeT || 0) - G.gt).toFixed(1), gun: p.weapon });
+
+  // the breach charge waits for a foe, or for F again
+  const arm = () => { G.unlocked.ion = false; G.unlocked.breach = true; p.cds.breach = 0; p.force = 100; at(0, Z); p.force = 100; tap('f'); __step(90); };
+  const mark = (z) => { GAME.spawnEnemy('grunt', p.group.position.clone().set(0, 0, Z + z)); const e = enemies[enemies.length - 1]; e.hp = e.maxHp = 1000; if (e.state === 'spawn') e.state = 'chase'; e.group.position.set(0, 0, Z + z); return e; };
+  arm(); const trap = mark(2.5); __step(8);
+  ok('a foe walking onto a breach charge sets it off', trap.hp < 1000, { hp: trap.hp });
+  GAME.damageEnemy(trap, 1e9);
+  arm(); const far = mark(6.4), before = far.hp; __step(1); const waits = far.hp === before; tap('f'); __step(4);
+  ok('it waits for a foe further off, and F again blows it', waits && far.hp < before, { waits, hp: far.hp });
   return out;
 });
 for (const c of checks) console.log((c.pass ? 'ok    ' : 'FAIL  ') + c.name + '  ' + JSON.stringify(c.got));

@@ -34,7 +34,7 @@ export const RIFLE_MODS = {
   burst:    { label: 'BURST' },
   auto:     { label: 'AUTO BARREL', unlock: 'modAuto', fire: 'auto', fireCd: 0.1, dmg: 11, heat: 0.036, cool: 0.55, overCool: 0.42,
               hipSpread: 0.016, braceSpread: 0.009, foStart: 16, foEnd: 38, size: 1.15, kick: 0.14, chatter: true },
-  marksman: { label: 'MARKSMAN SCOPE', unlock: 'modScope', fire: 'semi', fireCd: 0.8, dmg: 58, heat: 0.2, cool: 0.55, overCool: 0.42,
+  marksman: { label: 'MARKSMAN SCOPE', unlock: 'modScope', fire: 'semi', fireCd: 0.8, dmg: 58, heat: 0.4, cool: 0.55, overCool: 0.42,
               hipSpread: 0.008, braceSpread: 0, braceDmg: 1.25, foStart: 40, foEnd: 80, foMin: 0.8, scope: true, scopeFov: 28, vent: 0.6,
               size: 2.4, kick: 0.6, heavy: true, col: 0xa8ecff },
 };
@@ -68,11 +68,16 @@ export const TROOPER = {
     gain: { kill: 5, elite: 12, squadKill: 3 },
     cost: { attack: 10, grenade: 15, suppress: 15 },
     // SUPPRESS: for `time` the squad fires `fire` × as often on the foes within `radius` of the point; a foe its bolts
-    // hit is PINNED for `pin` s: it moves at `slow` × and coils its shots `windup` × as long
-    suppress: { time: 8, radius: 8, fire: 0.5, pin: 2.5, slow: 0.35, windup: 1.6, prefer: 8 },
+    // hit is PINNED for `pin` s: it moves at `slow` × and coils its shots `windup` × as long. A brute's walk in is
+    // slowed (`slowHeavy`); a saber turns the bolts but has to stand behind its guard to do it (`hold`). The squad spreads
+    // its fire: a foe not pinned yet counts `fresh` m nearer
+    suppress: { time: 8, radius: 8, fire: 0.5, pin: 2.5, slow: 0.35, slowHeavy: 0.5, hold: 0.08, windup: 1.6, prefer: 8, fresh: 7 },
     // FLANK: ATTACK TARGET sends the first two standing squadmates round the mark, `wide` m to its sides and `back` m
     // beyond it (seen from the hero); off the hero's line, their bolts on it hit `dmg` × as hard
-    flank: { wide: 6.5, back: 1.5, dmg: 1.5 },
+    // FOCUS: once a flanker is in place the mark turns to face it, for `focus` s an order (a named duellist `champ` × that),
+    // and its back opens to the hero. On a duellist, brute or boss each squad bolt does `share` of its damage (`boss` of it on a final boss, × flank),
+    // a flanker's wears its guard down by `guard`, and the squad never takes the last `keep` of its health: that's yours
+    flank: { wide: 6.5, back: 1.5, dmg: 1.5, focus: 6, champ: 0.5, share: 0.5, boss: 1, guard: 9, keep: 0.12 },
     // BATTLEFIELD CALLS (T): REINFORCE when someone is down (everyone up now), otherwise a SUPPLY DROP that lands beside
     // you after `delay`: grenades topped up, the guns cooled, `heal` of your health back
     supply: { cost: 30, delay: 1.2, heal: 0.15, cd: 5 },
@@ -80,9 +85,16 @@ export const TROOPER = {
   },
   // ACTIVE VENT (R) while overheated: press inside the window (seconds into the overheat) for a perfect vent that
   // clears the gun at once; press outside it and the gun jams for `jam` more seconds. Not overheated, R is a plain vent.
-  vent: { window: [0.35, 0.7], jam: 0.7 },
-  // FRAG GRENADE (G): cooked onto the crosshair. Charges refill one at a time.
-  frag: { charges: 2, recharge: 11, reach: 24, minRange: 3, fuse: 1.1, dmg: 70, radius: 5.5, knock: 20, flight: [0.35, 0.9] },
+  /* THE CHARGE: a perfect vent also leaves the gun CHARGED for `time` s, each gun in its own way (player/gun-moves.js
+     ventCharged): `dmg` its bolts' damage ×, `fear` how much faster they pin ×, `heat` heat a shot ×, `pierce` bodies
+     each bolt goes on through, `rate` the gap between shots ×. The bolts fly `size` × as thick in `col`. Never in DUEL
+     MODE: there a perfect vent only cools the gun */
+  vent: { window: [0.35, 0.7], jam: 0.7,
+          charge: { time: 3, size: 1.35, col: 0xd6f2ff,
+                    burst: { dmg: 1.2, fear: 2 }, auto: { dmg: 1.15, heat: 0.45 }, marksman: { dmg: 1.2, pierce: 1 }, pistols: { dmg: 1.15, heat: 0.7, rate: 0.7 } } },
+  // FRAG GRENADE (G): cooked onto the crosshair. Charges refill one at a time. It FLUSHES: as it lands, the line troops
+  // within `flush.r` m break cover and run for `flush.time` s; the blast wounds (`dmg`) and knocks down whoever is still in it
+  frag: { charges: 2, recharge: 11, reach: 24, minRange: 3, fuse: 1.1, dmg: 26, radius: 5.5, knock: 20, flight: [0.35, 0.9], flush: { r: 7.5, time: 2.4 } },
   // RIFLE BASH (E): a short shove with the stock that staggers whoever is right in front
   bash: { range: 2.6, arc: 0.9, dmg: 14, knock: 9, stun: 0.9, cd: 0.7 },
   squadMin: 2,   // the trooper always brings at least this many clones, in every mode that allows a squad
@@ -166,12 +178,15 @@ export const TROOPER = {
   // knits `regen` vitality a second while out of a fight's hit for 3 s
   medic: { revive: 0.55, regen: 2.5 },
   // ION GRENADE (F): lobbed like a frag; foes in the blast are stunned for `stun` s (droids and jet troopers twice as
-  // long), shields drop, and little damage is done
-  ion: { cost: 30, cd: 10, reach: 24, minRange: 3, fuse: 0.9, radius: 6, stun: 2.2, dmg: 14 },
-  // BREACH CHARGE (F): slapped on the ground ahead, it blows after `fuse` s in a forward cone: big damage and a launch
-  breach: { cost: 34, cd: 11, fuse: 1.2, range: 9, arc: 0.85, dmg: 95, knock: 30, lift: 9 },
-  // ARTILLERY BARRAGE (Z, Commander): `shells` shells land round the crosshair `delay` s after the call, `gap` s apart
-  artillery: { cost: 60, cd: 20, delay: 1.3, shells: 6, gap: 0.22, spread: 4.5, radius: 4.5, dmg: 75, knock: 22, reach: 40 },
+  // long, a brute `heavy` × as long, a named duellist `champ` ×), shields drop, and little damage is done: it sets them up
+  ion: { cost: 30, cd: 10, reach: 24, minRange: 3, fuse: 0.9, radius: 6, stun: 2.2, heavy: 0.7, champ: 0.5, dmg: 14 },
+  // BREACH CHARGE (F): slapped on the ground ahead, a trap. Armed after `fuse` s, it blows a forward cone when a foe comes
+  // within `trip` m of it, on F again, or after `life` s: big damage and a launch, `armour` ×
+  // on a brute or a shield bearer, and `guard` posture off a duellist's guard
+  breach: { cost: 34, cd: 11, fuse: 0.5, trip: 4, life: 10, range: 9, arc: 0.85, dmg: 95, armour: 1.6, guard: 90, knock: 30, lift: 9 },
+  // ARTILLERY BARRAGE (Z, Commander): `shells` shells land round the crosshair `delay` s after the call, `gap` s apart. It
+  // takes the ground away: while they fall, foes run out of the ring and none come in (`clear` m past the spread)
+  artillery: { cost: 60, cd: 20, delay: 1.1, shells: 13, gap: 0.34, spread: 4.5, radius: 4, dmg: 21, knock: 9, reach: 40, clear: 2 },
   // ANTI-ARMOUR LAUNCHER (3, Commando): a slow, heavy rocket off the rifle's launcher module
   launcher: { dmg: 1.1 },
   /* THE SIGNATURE FORK (data/trooper-progression.js), balanced against each other in tools/trooper-sim (plan forks):
@@ -186,6 +201,6 @@ export const TROOPER = {
     commando:  { dmg: 1.1, hp: 40, open: 1 / 1.22, cover: 0.85, brace: 0.72, taunt: 0.35, suppRes: 0.55 },
   },
   // GUNSHIP STRAFING RUN (X, the final power): a gunship flies a line from the hero toward the crosshair and lays
-  // `blasts` blasts along it, `gap` s apart
-  strafe: { cost: 80, cd: 26, length: 34, blasts: 9, gap: 0.12, delay: 1.0, radius: 3.8, dmg: 70, knock: 18 },
+  // `blasts` blasts along it, `gap` s apart: the hardest thing he can call
+  strafe: { cost: 80, cd: 26, length: 34, blasts: 9, gap: 0.12, delay: 1.0, radius: 4.3, dmg: 115, knock: 24 },
 };

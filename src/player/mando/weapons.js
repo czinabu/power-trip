@@ -39,7 +39,7 @@ import { launchAtRocket } from './gadgets.js';
 import { gunLook, TROOPER } from '../../data/trooper.js';
 import { coverHoldsFire, coverShotMul, heroSuppSpread } from '../trooper/cover.js';
 import { addFlow, flowSpreadMul } from '../gunner-flow.js';
-import { shotMove, gunBurstStart, gunDrawn, gunHeatMul, gunSwayMul, updateGunMoves, overchargeStart, overchargeTick, overchargeShot, coveringShake } from '../gun-moves.js';
+import { gunId, ventCharged, shotMove, gunBurstStart, gunDrawn, gunHeatMul, gunSwayMul, updateGunMoves, overchargeStart, overchargeTick, overchargeShot, coveringShake } from '../gun-moves.js';
 
 /* ============================================================
    MANDALORIAN — jetpack, dual blasters, flamethrower, wrist rockets
@@ -81,7 +81,7 @@ export function switchWeapon(name){
   const W = MANDO_WEAPONS[name], was = player.weapon, wasUnlit = !!player.unlit;
   player.unlit = false; player.stowed = false; player.reach = null; player.stowPend = false; if (wasUnlit) extendBlade(0);   // (the Darksaber put out with 5 comes back lit next time it's drawn: player/holster.js)
   player.weapon = name; player.zoom = false; player.scopeT = 0;
-  player.heat = 0; player.overheat = false; player.ventT = 0; player.fireCd = 0.12; player.fireCdL = 0;
+  player.heat = 0; player.overheat = false; player.ventT = 0; player.fireCd = 0.12; player.fireCdL = 0; player.chargeT = 0;
   player.spin = 0; player.burstLeft = 0; player.burstQ = false; player.gunSlow = 1;
   syncWeaponMesh();
   gunDrawn(name);   // the pistol out of the holster opens its QUICKDRAW (player/gun-moves.js)
@@ -114,7 +114,8 @@ function activeVent(){
   if (t >= V.window[0] && t <= V.window[1]){
     player.heat = 0; player.overheat = false; player.ventT = 0.12; player.fireCd = Math.min(player.fireCd, 0.12);
     tutEvent('vent');
-    sfx(880, 0.06, 'square', 0.05, 1320); sfx(1320, 0.08, 'triangle', 0.04, 1760); floater(playerPos(), 'PERFECT VENT', '#9fe6ff');
+    if (!G.duel && V.charge[gunId()]) player.chargeT = G.gt + V.charge.time;   // ...and the gun comes back CHARGED (player/gun-moves.js; a duel's vent only cools)
+    sfx(880, 0.06, 'square', 0.05, 1320); sfx(1320, 0.08, 'triangle', 0.04, 1760); sfx(160, 0.22, 'sawtooth', 0.05, 420); floater(playerPos(), 'PERFECT VENT', '#9fe6ff');
     addFlow('vent');   // BATTLE RHYTHM (player/gunner-flow.js)
   } else {
     player.jamT = V.jam;
@@ -271,7 +272,7 @@ export function firePistols(){
 // the gap to the next shot: a spinning gun's shrinks as it winds up (W.spin), and fire-rate upgrades shorten every gun's
 function shotGap(W){
   const g = W.spin ? W.spin.from + (W.spin.to - W.spin.from) * player.spin : W.fireCd;
-  return g / (player.up.fireRate || 1);
+  return g * ((ventCharged() || {}).rate || 1) / (player.up.fireRate || 1);
 }
 // a trigger pull — dispatches by the equipped weapon's mode
 export function fireTrigger(){
@@ -420,10 +421,11 @@ function fireBlaster(W, hand){
   const opts = { spread: mv.spread != null ? mv.spread : spread, foMin, to: aim, tag: mv.tag };
   const dmg = dmg0 * mv.dmg;
   if (mv.tag && mv.tag.covering) coveringShake(playerPos(), aim);
-  const col = W.col || (steadyAim ? 0xffd24a : 0xffb84a);   // braced bolts glint hotter (a long gun, or the trooper's guns, fire their own colour)
+  const VC = TROOPER.vent.charge, charged = !!ventCharged(), sz = charged ? VC.size : 1;   // (a perfect vent's charge: whiter, thicker bolts and a deeper report)
+  const col = charged ? VC.col : W.col || (steadyAim ? 0xffd24a : 0xffb84a);   // braced bolts glint hotter (a long gun, or the trooper's guns, fire their own colour)
   if (hand){   // one named pistol (the trooper's twin DC-17s)
     const o = muzzleOrigin(hand);
-    spawnBlasterBolt(o, V3(aim.x-o.x, aim.y-o.y, aim.z-o.z).normalize(), dmg, col, 1.15, W, opts);
+    spawnBlasterBolt(o, V3(aim.x-o.x, aim.y-o.y, aim.z-o.z).normalize(), dmg, col, 1.15 * sz, W, opts);
   } else if (W.dual && player.backRun){
     // running away: one hand fires back over his shoulder (he faces the camera, so his gun hand is on screen-left;
     // anim/guns.js switches to the left hand, screen-right, when the target is round on that side)
@@ -435,7 +437,7 @@ function fireBlaster(W, hand){
     spawnBlasterBolt(o, V3(aim.x-o.x, aim.y-o.y, aim.z-o.z).normalize(), dmg, col, 1.1, W, opts);
   } else {
     const o = muzzleOrigin(0.06);
-    spawnBlasterBolt(o, V3(aim.x-o.x, aim.y-o.y, aim.z-o.z).normalize(), dmg, col, W.size || 1.5, W, opts);
+    spawnBlasterBolt(o, V3(aim.x-o.x, aim.y-o.y, aim.z-o.z).normalize(), dmg, col, (W.size || 1.5) * sz, W, opts);
   }
   const kick = (W.kick || 0.3) * (steadyAim ? 0.55 : 1) * (1 + inacc * 1.3);   // recoil grows with speed & boost
   player.recoil = kick; player.recoilKick = kick;
@@ -449,6 +451,7 @@ function fireBlaster(W, hand){
   else if (W.dual) S.blasterDual();
   else if (W.slow){ S.blasterDual(); sfx(70, 0.07, 'square', 0.05, 40); }   // the repeater: a heavier chug under each shot
   else S.blaster();
+  if (charged) sfx(W.chatter || hand ? 150 : 105, 0.1, 'sawtooth', W.chatter || hand ? 0.035 : 0.06, 48);
   if (!hand) player.fireCd = shotGap(W);   // (a named pistol keeps its own cooldown: firePistol)
   if (player.weapon === 'single') player.guardDropT = BESKAR_GUARD.back;   // a shot lowers the guard (see mandoGuarding)
   addHeat(W, hand);   // energy cap (a named twin pistol heats its own coils) — overheats if you don't pace your fire

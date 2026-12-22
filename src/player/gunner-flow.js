@@ -31,6 +31,7 @@ import { sfx } from '../audio/sfx.js';
 import { V3, clamp } from '../utils.js';
 import { burst } from '../fx/particles.js';
 import { floater, screenFlash } from '../fx/floaters.js';
+import { bark } from '../fx/barks.js';
 import { showBanner } from '../ui/banners.js';
 import { tutEvent } from '../game/tutor-bus.js';
 
@@ -256,6 +257,19 @@ function landSig(s, kind){
   player.hitMarkT = 1; player.hitMarkKind = e.dead ? 'kill' : 'head';
 }
 
+// BATTLE RHYTHM climbs a step, and a squadmate near him says so (data/gunner-flow.js RHYTHM.calls)
+let calledAt = -99;
+function squadCalls(t){
+  if (t < 3 && G.gt - calledAt < RHYTHM.callGap && G.gt >= calledAt) return;
+  const pp = playerPos();
+  let a = null, bd = RHYTHM.volley.reach;
+  for (const o of allies){ if (!o.group || o.state === 'down' || o.dazeT > G.gt || o.turnT > G.gt) continue; const d = o.group.position.distanceTo(pp); if (d < bd){ bd = d; a = o; } }
+  if (!a) return;
+  calledAt = G.gt;
+  const L = RHYTHM.calls[t];
+  bark(a.group, L[Math.floor(Math.random() * L.length)], { who: a.name, color: '#bfe8ff' });
+}
+
 /* ---------- EACH FRAME (player/update.js) ---------- */
 export function updateGunnerFlow(dt){
   const D = flowDef();
@@ -284,6 +298,7 @@ export function updateGunnerFlow(dt){
     floater(V3(pp.x, pp.y + 2.2, pp.z), D.names[t], col);
     burst(V3(pp.x, pp.y + 1.4, pp.z), hex, 10, 6, 4);
     sfx(t >= 3 ? 660 : 440, 0.16, 'sine', 0.08, t >= 3 ? 1200 : 820);
+    if (D.calls) squadCalls(t);
     if (t >= 3) showBanner('', D.names[3] + ' READY · ' + flowKeyLabel(), 1.1);
   }
   player._flowTier = t;

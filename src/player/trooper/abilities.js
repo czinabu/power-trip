@@ -24,7 +24,9 @@ import { TROOPER } from '../../data/trooper.js';
 import { mandoAimPoint, mandoAimRay } from '../mando/weapons.js';
 import { throwGrenade } from '../../enemies/grenades.js';
 import { damageEnemy, flinchEnemy } from '../../enemies/damage.js';
-import { distToBody } from '../../enemies/bodyshape.js';
+import { guardImpact, isGuarding } from '../../enemies/duel.js';
+import { breakShield, dangerZone } from '../../enemies/danger.js';
+import { distToBody, bodyRadius } from '../../enemies/bodyshape.js';
 import { damageBoss } from '../../boss/boss.js';
 import { abil } from '../../data/mastery.js';
 import { trainAbility } from '../../game/upgrades.js';
@@ -79,6 +81,7 @@ export function trooperPowerKey(k, repeat){
   if (repeat || G.mode !== 'play') return;
   if (k === 'q') reconScan();
   if (k === 'v') bubbleShield();
+  if (k === 'f' && blowCharge()) return;   // (a breach charge already down: F again sets it off)
   if (k === 'f'){ if (G.unlocked.ion) ionGrenade(); else if (G.unlocked.breach) breachCharge(); }
   if (k === 'z') artillery();
   if (k === 'x') strafingRun();
@@ -153,7 +156,7 @@ export function ionGrenade(){
   trainAbility('ion');
   player.aiming = 0.6;
   const from = palmPoints(['L'])[0], to = groundAim(A.reach, A.minRange);
-  throwGrenade({ t: { blastR: A.radius, fuse: A.fuse, dmg: 0, foeDmg: A.dmg, foeKnock: 2, color: 0x7fd0ff, onBlast: (pos) => ionBurst(pos, A) } }, from, to, true);
+  throwGrenade({ t: { blastR: A.radius, fuse: A.fuse, dmg: 0, foeDmg: 0, color: 0x7fd0ff, onBlast: (pos) => ionBurst(pos, A) } }, from, to, true);
   S.jump(); floater(playerPos(), 'ION OUT', '#9fd4ff');
 }
 function ionBurst(pos, A){
@@ -162,10 +165,13 @@ function ionBurst(pos, A){
   sfx(1800, 0.3, 'sawtooth', 0.04, 300);
   for (const e of enemies){
     if (e.dead || e.converted) continue;
-    if (distToBody(e, pos) > A.radius) continue;
-    const mech = !!(e.t.droid || e.t.jet || e.t.flier || e.t.kind === 'droid');
-    e.state = 'stagger'; e.st = A.stun * (mech ? 2 : 1); e.stumble = 0.2; e.flash = 0.2;
-    if (e.t.shield && !e.shieldBroken){ e.shieldHp = 0; e.shieldBroken = true; }
+    if (distToBody(e, pos) > A.radius || e.state === 'spawn') continue;
+    breakShield(e);
+    damageEnemy(e, A.dmg * player.up.dmg * (player.up.ordnance || 1), null, 0);   // (no way to it: a shove would take a brute out of the stun)
+    if (e.dead || e.hyper || e.state === 'lock' || e.state === 'grasped') continue;
+    const mech = e.t.fly || e.t.model === 'b1' || e.t.model === 'magna';
+    e.state = 'stagger'; e.st = A.stun * (mech ? 2 : 1) * (e.champion || e.fin ? A.champ : e.t.heavy ? A.heavy : 1); e.stumble = 0.2; e.flash = 0.2;
+    if (e.aimLine) e.aimLine.visible = false;
     spawnHitSpark(V3(e.group.position.x, 1.5, e.group.position.z), 0x9fe8ff, 1);
   }
 }
@@ -182,15 +188,30 @@ export function breachCharge(){
   const led = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.03, 0.06), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 0.6, 0.2), toneMapped: false }));
   led.position.y = 0.05; m.add(led);
   m.position.copy(at); m.rotation.y = Math.atan2(f.x, f.z); scene.add(m);
-  charges.push({ mesh: m, led, f: f.clone(), t: A.fuse, A });
+  charges.push({ mesh: m, led, f: f.clone(), t: A.fuse, life: A.life, A });
   sfx(900, 0.05, 'square', 0.04, 900);
   floater(pp, 'BREACH CHARGE', '#ffb46a');
 }
+// F with one down: it blows now (or the moment it is armed). True when there was one
+function blowCharge(){
+  if (!charges.length) return false;
+  for (const c of charges) c.now = true;
+  return true;
+}
+// is a foe on the trap: close, and on the side it blows to?
+function tripped(c){
+  const p = c.mesh.position, cosLim = Math.cos(c.A.arc);
+  const on = (g, r) => { TMP.subVectors(g, p); TMP.y = 0; const d = TMP.length() - r; return d < c.A.trip && (d < 1 || TMP.normalize().dot(c.f) > cosLim); };
+  return enemies.some(e => !e.dead && !e.converted && e.state !== 'spawn' && !e.t.fly && on(e.group.position, bodyRadius(e))) || !!(shared.boss && shared.boss.hp > 0 && on(shared.boss.group.position, 1));
+}
 function updateCharges(dt){
   for (let i = charges.length - 1; i >= 0; i--){
-    const c = charges[i]; c.t -= dt;
-    c.led.visible = Math.sin(G.gt * (10 + (1 - c.t) * 30)) > 0;
+    const c = charges[i], wasT = c.t; c.t -= dt;
+    c.led.visible = Math.sin(G.gt * (c.t > 0 ? 30 : 9)) > 0;
     if (c.t > 0) continue;
+    if (wasT > 0) sfx(1500, 0.05, 'square', 0.035, 1500);   // armed
+    c.life -= dt;
+    if (!c.now && c.life > 0 && !tripped(c)) continue;
     const A = c.A, p = c.mesh.position, cosLim = Math.cos(A.arc);
     scene.remove(c.mesh); charges.splice(i, 1);
     boom(p, 2.5, true);
@@ -201,8 +222,10 @@ function updateCharges(dt){
       TMP.subVectors(e.group.position, p); TMP.y = 0;
       const d = TMP.length();
       if (d > A.range || (d > 1 && TMP.normalize().dot(c.f) < cosLim)) continue;
-      const k = c.f.clone();
-      damageEnemy(e, A.dmg * (1 - d / A.range * 0.4) * mul, k, A.knock); flinchEnemy(e, k, 0.9);
+      const k = c.f.clone(), armoured = e.t.heavy || e.t.shield;
+      breakShield(e);
+      if (isGuarding(e)) guardImpact(e, A.guard);   // a duellist's guard takes it (enemies/duel.js)
+      damageEnemy(e, A.dmg * (1 - d / A.range * 0.4) * (armoured ? A.armour : 1) * mul, k, A.knock); flinchEnemy(e, k, 0.9);
       if (!e.dead && !e.t.heavy && e.vel) e.vel.y = Math.max(e.vel.y, A.lift);
     }
     if (shared.boss && shared.boss.hp > 0){
@@ -224,7 +247,8 @@ export function artillery(){
   if (!ready('artillery', 'artillery', A)) return;
   trainAbility('artillery');
   const c = groundAim(A.reach, 4);
-  const mark = markAt(c.x, c.z, A.spread + A.radius * 0.5, 0xff9a4a);
+  const mark = markAt(c.x, c.z, A.spread + A.clear, 0xff9a4a);
+  dangerZone(c.x, c.z, A.spread + A.clear, A.delay + A.shells * A.gap);   // the foes run from it, and stay out (enemies/danger.js)
   for (let i = 0; i < A.shells; i++){
     const a = rand(0, Math.PI * 2), r = Math.sqrt(Math.random()) * A.spread;
     strikes.push({ x: c.x + Math.cos(a) * r, z: c.z + Math.sin(a) * r, t: A.delay + i * A.gap, R: A.radius, dmg: A.dmg, knock: A.knock, whistle: true,
@@ -266,7 +290,7 @@ function updateStrikes(dt){
     if (s.t > 0) continue;
     strikes.splice(i, 1);
     const p = V3(s.x, 0, s.z);
-    boom(p, s.R, false);
+    boom(p, s.R, !!s.bolt);
     if (s.bolt) burst(V3(p.x, 6, p.z), 0x7fff9a, 4, 20, 2);
     blast(p, s.R, s.dmg, s.knock);
     if (s.mark) scene.remove(s.mark);

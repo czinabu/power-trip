@@ -25,7 +25,7 @@ import { hideIndicators } from './cleanup.js';
 import { duelWon } from './guardcue.js';
 import { bossDown } from '../game/autosave.js';
 import { SQUAD } from '../data/allies.js';
-import { TROOPER } from '../data/trooper.js';
+import { squadPin } from './coverfight.js';
 import { gainCP } from '../player/trooper/command.js';
 import { queueHit, hooks, coopRun } from '../net/run.js';
 import { teamCheck } from '../game/teamstrike.js';
@@ -137,8 +137,7 @@ export function damageEnemy(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
   const sup = G.suppress;
   // (and the trooper's heavy, HAMMER, pins whatever its rotary hits: data/allies.js `pins`)
   if (byAlly && dmg > 0 && ((opts && opts.pin) || (sup && sup.until > G.gt && Math.hypot(e.group.position.x - sup.x, e.group.position.z - sup.z) < sup.r + 2))){
-    if (!(e.suppT > G.gt)) floater(V3(e.group.position.x, e.group.position.y + 2.2, e.group.position.z), 'PINNED', '#ffd35a');
-    e.suppT = G.gt + TROOPER.command.suppress.pin;
+    if (squadPin(e)) floater(V3(e.group.position.x, e.group.position.y + 2.2, e.group.position.z), 'PINNED', '#ffd35a');   // (enemies/coverfight.js)
   }
   const guest = MERC.guest;   // a co-op guest's blow, applied here for them (net/foes.js): its feel and this hero's boons are theirs, not this hero's
   if (dmg > 0 && !byAlly && !guest){
@@ -160,11 +159,12 @@ export function damageEnemy(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
   // (a body held up as a HUMAN SHIELD takes its own side's fire on the back and flank, limp: no deflector, enemies/bolts.js)
   if (e.t.shield && !e.shieldBroken && knockDir && !tick && dmg > 0 && !(opts && opts.bodyShield)){
     const ang = e.group.rotation.y, efx = Math.sin(ang), efz = Math.cos(ang);
-    // (where the blow came from: this hero, or for a guest's blow, back along its own way)
-    const dpx = guest ? -knockDir.x : playerPos().x - e.group.position.x, dpz = guest ? -knockDir.z : playerPos().z - e.group.position.z;
+    // (where the blow came from: this hero, or for a guest's or a squadmate's, back along its own way)
+    const away = guest || byAlly;
+    const dpx = away ? -knockDir.x : playerPos().x - e.group.position.x, dpz = away ? -knockDir.z : playerPos().z - e.group.position.z;
     const dl = Math.hypot(dpx, dpz) || 1;
     if ((efx*dpx + efz*dpz)/dl > 0.3){   // attacker is in the shield's frontal arc
-      const guardBreak = !!isFinisher || (!guest && ((!isGunner() && G.stance === 'djemso') || !!(player.swing && player.swing.riposte)));
+      const guardBreak = !!isFinisher || (!away && ((!isGunner() && G.stance === 'djemso') || !!(player.swing && player.swing.riposte)));
       e.shieldHp -= dmg * (guardBreak ? 2.4 : 1.0);
       const sp = V3(e.group.position.x + efx*0.55, 1.45, e.group.position.z + efz*0.55);
       spawnHitSpark(sp, e.t.eye, 0.8);
@@ -190,6 +190,7 @@ export function damageEnemy(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
   const blownUp = e.t.fly && e.t.blastKnock && knockDir && !tick && knockPow >= e.t.blastKnock && !(opts && opts.launch === false);
   if (blownUp) dmg = Math.max(dmg, e.hp);
   if (SIM_WATCH.hit && dmg > 0) SIM_WATCH.hit(e, Math.min(dmg, Math.max(0, e.hp)), opts);   // (the sims: who did the work, game/sim-watch.js)
+  if (opts && opts.keep && e.hp - dmg < e.maxHp * opts.keep) dmg = Math.max(0, e.hp - e.maxHp * opts.keep);   // (the trooper's squad on a big foe: the last of it is the hero's)
   e.hp -= dmg;
   e.flash = Math.max(e.flash, tick ? 0.06 : 0.16);
   const p = e.group.position;

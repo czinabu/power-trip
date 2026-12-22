@@ -19,7 +19,7 @@ import { FOCUS, focusTier } from '../player/jedi/focus.js';
 import { flowDef, flowTier, flowKeyLabel } from '../player/gunner-flow.js';
 import { furyKind } from '../player/jedi/fury.js';
 import { mandoWeapon, shotSpread } from '../player/mando/weapons.js';
-import { gunId, moveOf } from '../player/gun-moves.js';
+import { gunId, moveOf, ventCharged } from '../player/gun-moves.js';
 import { MUTATORS } from '../data/mutators.js';
 import { mutatorById, ROMAN as NG_ROMAN } from '../data/ngplus.js';
 // a NEW GAME+ chapter's (or a veteran side mission's) mutators, as the survival wave's tag (data/ngplus.js)
@@ -422,10 +422,12 @@ export function updateHud(){
       let col = '120,210,255', ringOp = 0.24, dotOp = 0.9;
       if (player.blockHeld){ col = '158,176,191'; }                // bracing → beskar-steel
       if (hasPack() && player.jet < 18){ col = '255,120,70'; }     // low jet fuel → amber-red warning (no pack yet: no fuel to warn of)
-      if (player.lockOn){ col = '255,207,74'; ringOp = 0.6; dotOp = 1; }   // target under the reticle → gold
+      const vc = isTrooper() && ventCharged() ? (player.chargeT - G.gt) / TROOPER.vent.charge.time : 0;   // a perfect vent's charge: a white reticle, its ring closing as it runs out
+      if (vc > 0){ col = '226,246,255'; ringOp = 0.85; dotOp = 1; }
+      if (player.lockOn){ col = '255,207,74'; ringOp = vc > 0 ? 0.85 : 0.6; dotOp = 1; }   // target under the reticle → gold
       rt.style.setProperty('--gap', gap.toFixed(1) + 'px');
       rt.style.setProperty('--col', col);
-      rt.style.setProperty('--ringScale', (player.zoom ? 0.66 : 1).toFixed(2));
+      rt.style.setProperty('--ringScale', ((player.zoom ? 0.66 : 1) * (vc > 0 ? 0.7 + 0.8 * vc : 1)).toFixed(2));
       rt.style.setProperty('--ringOp', ringOp.toFixed(2));
       rt.style.setProperty('--dotOp', dotOp.toFixed(2));
       rt.style.transform = 'translate(' + player.aimOff.x.toFixed(1) + 'px,' + player.aimOff.y.toFixed(1) + 'px)';   // free-aim drift

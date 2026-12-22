@@ -194,6 +194,8 @@ into it at the same points it calls `duel.js`. `window.GAME.tactics` exposes the
   field at a time). The arm goes up and the call shows over its head for 0.7s; a hit in that window cuts it off.
   *Volley*: every line trooper near it and in range aims on the same beat and fires together. *Flank*: for 7 seconds
   every token holder swings wide around you. An officer's death makes the troops within 13 units falter for 1.3s.
+- **On fire:** the Mandalorian's flamethrower sets a foe alight (`src/enemies/burning.js`). The rank and file drop what they were
+  doing and run (`panicT`); duellists, heavies, flyers, elites and named foes only burn.
 - **Grenadier:** lobs a thermal detonator over cover onto where you're heading (`GRENADE`). The ring at the landing spot
   appears as it leaves the hand and fills as the fuse burns. The blast can't be blocked or parried; dash through it or
   get out. A stray one flinches the squad; a Jedi's Force Push sends live ones back into them for real damage.

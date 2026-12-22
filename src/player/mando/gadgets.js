@@ -8,7 +8,7 @@ import { sfx, S } from '../../audio/sfx.js';
 import { V3, rand, TMP, clamp } from '../../utils.js';
 import { burst } from '../../fx/particles.js';
 import { floater, screenFlash } from '../../fx/floaters.js';
-import { shared, G, rockets, birds, detos, enemies, barrels, solids, keys, player } from '../../state.js';
+import { shared, G, rockets, birds, detos, enemies, barrels, solids, keys, player, isMando } from '../../state.js';
 import { MANDO } from '../../data/mando.js';
 import { flashLight } from '../../fx/lights.js';
 import { fwd, rightV, playerPos, maxHp } from '../helpers.js';
@@ -28,6 +28,8 @@ import { trainAbility } from '../../game/upgrades.js';
 import { gauntletPoint, palmPoints, castFrom } from '../../fx/palms.js';
 import { tagTarget, tagMul, isTagged, moveOf } from '../gun-moves.js';
 import { spendJetCharge } from './mobility.js';
+import { tryOpening, dragFire, shotOut, watchThrow } from './pairings.js';
+import { addFlow, marks, clearShot } from '../gunner-flow.js';
 
 // BACTA STIM (G) — the Mando's mirror of Force Mend: a quick injector channel that restores the same big chunk of
 // vitality (reuses the mendT channel + mendComplete). Steep Force + long cooldown; locked against HUNTER'S CREED.
@@ -88,7 +90,19 @@ function rocketExplode(pos, big, at){
   for (const e of enemies){
     if (e.dead || e.converted || e.state === 'spawn') continue;
     const d = distToBody(e, pos);   // the blast reaches the body, not just the feet
-    if (d < radius){ const kd = TMP.subVectors(e.group.position, pos).setY(0).normalize().clone(); damageEnemy(e, A.dmg * (1 - d/radius*0.4) * dmgMul * (at ? 1 : tagMul(e)), kd, A.knock); flinchEnemy(e, kd, big ? 0.9 : 0.6); if (!big && !at) tutEvent('rocketHit', e); }
+    if (d >= radius) continue;
+    const kd = TMP.subVectors(e.group.position, pos).setY(0).normalize().clone();
+    if (!at) tryOpening(e, big ? 'missile' : 'rocket');   // a boss's wind-up blown apart (pairings.js)
+    const mine = !at && !big;   // the wrist rocket's job: a jet trooper's pack goes up, whatever the rocket's rank
+    damageEnemy(e, A.dmg * (1 - d/radius*0.4) * dmgMul * (at ? 1 : tagMul(e)), kd, mine && e.t.blastKnock ? Math.max(A.knock, e.t.blastKnock) : A.knock);
+    flinchEnemy(e, kd, big ? 0.9 : 0.6);
+    if (!mine) continue;
+    tutEvent('rocketHit', e);
+    if (e.dead) continue;
+    if (e.t.heavy && !e.fin && !e.finId && !e.champion && !e.warbringer){   // ...and a brute is rocked out of what it was doing
+      const again = G.gt - (e.rocketAt ?? -99) < A.again; e.rocketAt = G.gt;
+      if (e.state !== 'knockdown'){ staggerEnemy(e, kd.x, kd.z); e.st = again ? 0.6 : A.heavy; }
+    } else watchThrow(e, kd);   // into a wall? (WALL SLAM)
   }
   if (shared.boss && shared.boss.hp > 0 && shared.boss.group.position.distanceTo(pos) < radius + 1){
     damageBoss(A.dmg * dmgMul);
@@ -167,6 +181,7 @@ export function updateRockets(dt){
 export function whistlingBirds(){
   const A = abil('birds');
   if (!G.unlocked.birds || player.cds.birds > 0 || player.force < aCost(A.cost)) return;
+  if (!birdMarks(A).length){ if (G.gt - player.lastWinded > 0.4){ player.lastWinded = G.gt; floater(playerPos(), 'NO MARK', '#ff9a66'); sfx(160, 0.08, 'square', 0.03, 120); } return; }
   player.force -= aCost(A.cost); player.cds.birds = A.cd; player.aiming = 0.6; trainAbility('birds');
   gadgetPose('birds');
   sfx(1400, 0.16, 'sine', 0.025, 2300);   // the tubes charge as the wrist comes level
@@ -175,11 +190,9 @@ export function whistlingBirds(){
 function launchBirds([gp]){
   if (G.mode !== 'play') return;
   const A = abil('birds'), pp = playerPos();
-  // DISTRIBUTE the swarm — assign each bird a DIFFERENT nearby foe (round-robin), so they only pile onto one
-  // target if there's only one in range
-  const foes = enemies.filter(e => !e.dead && !e.converted && e.state !== 'spawn')
-    .sort((a, b) => (isTagged(b) - isTagged(a)) || a.group.position.distanceTo(pp) - b.group.position.distanceTo(pp)).slice(0, A.count);   // (TAG BURST: tagged foes first)
-  if (shared.boss && shared.boss.hp > 0 && foes.length < A.count) foes.push(shared.boss);
+  // the marked foes, a bird each in turn: they pile onto one only if it's the only one marked
+  const foes = birdMarks(A);
+  for (const e of foes){ const c = chestPos(e); inkSprite({ pos: V3(c.x, c.y, c.z), shape: 'ring', inner: 0.86, color: 0xbfe8ff, size: [1.5, 0.7], life: 0.3, steps: 3, coreW: 0.3, inkW: 0.2 }); }
   // the swarm leaves the launcher on his left vambrace (fx/palms.js) in a fan, then each bird finds its mark
   for (let i = 0; i < A.count; i++){
     const m = new THREE.Mesh(new THREE.SphereGeometry(0.08, 6, 5), new THREE.MeshBasicMaterial({ color: 0xbfe8ff }));
@@ -192,14 +205,33 @@ function launchBirds([gp]){
   S.zap(); sfx(2200, 0.18, 'sine', 0.05, 1400); sfx(1700, 0.22, 'sine', 0.04, 900);
   floater(pp, 'WHISTLING BIRDS', '#bfe8ff');
 }
+/* THE MARKS — sweep the reticle over foes in clear sight and the birds will know them for a few seconds (data/mando.js
+   birds: sweep, keep, range); the pips on the slot count them (ui/hud.js). Nothing swept: whoever is nearest the reticle. */
+let paintT = 0;
+export function paintBirds(dt){
+  if (!isMando() || !G.unlocked.birds || player.cds.birds > 0.5 || G.mode !== 'play' || (paintT -= dt) > 0) return;
+  paintT = 0.05;
+  const A = abil('birds');
+  for (const { e } of marks(A.range, A.sweep, A.count)) e.birdT = G.gt;
+}
+const seen = (e) => { const p = playerPos(); return clearShot(V3(p.x, p.y + 1.6, p.z), chestPos(e, V3())); };
+export function birdMarks(A = abil('birds')){
+  const p = playerPos(), ok = e => !e.dead && !e.converted && e.state !== 'spawn' && e.group.position.distanceTo(p) < A.range;
+  let l = enemies.filter(e => ok(e) && (G.gt - (e.birdT ?? -99) < A.keep || isTagged(e)) && seen(e));   // (TAG BURST marks too)
+  if (!l.length) l = marks(A.range, A.loose, 1).map(m => m.e).filter(ok);
+  l.sort((a, b) => (isTagged(b) - isTagged(a)) || a.group.position.distanceTo(p) - b.group.position.distanceTo(p));
+  if (shared.boss && shared.boss.hp > 0) l.push(shared.boss);
+  return l.slice(0, A.count);
+}
 export function updateBirds(dt){
+  paintBirds(dt);
   for (let i = birds.length-1; i >= 0; i--){
     const bd = birds[i]; bd.life -= dt; bd.armed -= dt;
     if (bd.armed <= 0){
       // pick / keep a living target, steer toward it
       if (!bd.tgt || bd.tgt.dead || bd.tgt.converted){
         let best = null, bdd = 1e9;
-        for (const e of enemies){ if (e.dead || e.converted || e.state === 'spawn') continue; const d = e.group.position.distanceTo(bd.mesh.position); if (d < bdd){ bdd = d; best = e; } }
+        for (const e of enemies){ if (e.dead || e.converted || e.state === 'spawn') continue; const d = e.group.position.distanceTo(bd.mesh.position); if (d < bdd && d < 14 && clearShot(bd.mesh.position, chestPos(e, V3()))){ bdd = d; best = e; } }   // (its own mark fell: the next one it can see)
         if (!best && shared.boss && shared.boss.hp > 0) best = shared.boss;
         bd.tgt = best;
       }
@@ -290,6 +322,7 @@ export function updateDetos(dt){
     }
     if (g.mesh.scale.x < 1) g.mesh.scale.setScalar(Math.min(1, g.mesh.scale.x + dt * 3));
     g.fuse -= dt;
+    if (!g.stuck && g.fuse > 0 && shotOut(g, dt)){ g.fuse = 0; g.air = true; }   // shot out of the air: early, and bigger (AIRBURST)
     if (g.stuck){
       // ride the enemy it stuck to
       if (g.stuck.dead) g.stuck = null;
@@ -307,16 +340,16 @@ export function updateDetos(dt){
     const blink = Math.sin(G.gt * (10 + (1.15 - g.fuse)*30)) > 0;
     g.band.material.color.setHex(blink ? 0xffd24a : 0xff3a1a);
     if (g.fuse <= 0){
-      const A = abil('deto'), p = g.mesh.position.clone();
-      S.boom(p, 1.3); G.shake = Math.max(G.shake, 0.9); G.hitstop = Math.max(G.hitstop, 0.05);
-      explosion(p, A.radius, false);
-      blastMarks(p, A.radius);   // scorched plates, some torn off (enemies/scars.js)
+      const A = abil('deto'), p = g.mesh.position.clone(), up = g.air ? MANDO.pairing.air : { dmg: 1, radius: 1 }, rad = A.radius * up.radius;
+      S.boom(p, g.air ? 1.7 : 1.3); G.shake = Math.max(G.shake, 0.9); G.hitstop = Math.max(G.hitstop, 0.05);
+      explosion(p, rad, !!g.air);
+      blastMarks(p, rad);   // scorched plates, some torn off (enemies/scars.js)
       burst(p, 0x6a6a6a, 8, 8, 8, 1.1);
-      flashLight(0xffa040, 9, A.radius*2.6, p, 0.3);
-      const ddmg = A.dmg * player.up.dmg * (player.up.rocketDmg || 1);
-      for (const e of enemies){ if (e.dead || e.converted || e.state === 'spawn') continue; const d = distToBody(e, p); if (d < A.radius){ const kd = TMP.subVectors(e.group.position, p).setY(0).normalize().clone(); damageEnemy(e, ddmg * (1 - d/A.radius*0.4) * tagMul(e), kd, A.knock); flinchEnemy(e, kd, 0.6); } }
+      flashLight(0xffa040, 9, rad*2.6, p, 0.3);
+      const ddmg = A.dmg * up.dmg * player.up.dmg * (player.up.rocketDmg || 1);
+      for (const e of enemies){ if (e.dead || e.converted || e.state === 'spawn') continue; const d = distToBody(e, p); if (d < rad){ const kd = TMP.subVectors(e.group.position, p).setY(0).normalize().clone(); tryOpening(e, 'deto'); damageEnemy(e, ddmg * (1 - d/rad*0.4) * tagMul(e), kd, A.knock); flinchEnemy(e, kd, 0.6); } }
       if (shared.boss && shared.boss.hp > 0 && shared.boss.group.position.distanceTo(p) < A.radius + 1){ damageBoss(ddmg); if (shared.boss.hp > 0 && (shared.boss.state === 'windup' || shared.boss.state === 'lightning' || shared.boss.state === 'chase')) bossStagger(); }
-      for (const b of barrels){ if (b.mesh.position.distanceTo(p) < A.radius && b.fuse < 0) b.fuse = 0.15; }
+      for (const b of barrels){ if (b.mesh.position.distanceTo(p) < rad && b.fuse < 0) b.fuse = 0.15; }
       scene.remove(g.mesh); detos.splice(i,1);
     }
   }
@@ -391,6 +424,7 @@ function endHaul(G2, A){
   const again = G.gt - (e.hauledAt ?? -99) < A.again; e.hauledAt = G.gt;
   e.state = 'stagger'; e.st = again ? 0.45 : A.open; e.stumble = 0.2; e.hauledT = again ? 0 : G.gt + A.open + 0.25;
   player.grappleActive = null;
+  if (!again) addFlow('catch');   // HUNTER'S EYE (player/gunner-flow.js)
 }
 
 export function updateGrapple(dt){
@@ -419,6 +453,7 @@ export function updateGrapple(dt){
     if (d < 2.2 || G2.t > 0.6){ endHaul(G2, A); return; }
     if (e.net){ e.state = 'grasped'; e.clinched = true; } else { e.state = 'stagger'; e.st = 0.25; e.stumble = 0; }
     TMP.normalize(); g.addScaledVector(TMP, Math.min(d - 2, A.pullSpeed * 0.6 * dt));
+    dragFire(e);   // burning, it lights whoever it passes (FIRE LINE)
     if (Math.random() < 0.5) burst(chestPos(e).clone(), 0x9fd6ff, 1, 3, 2, 0.5);
   } else {
     // reel the player toward the anchor
@@ -437,6 +472,7 @@ export function jetSlam(){
   player.jet -= A.cost; trainAbility('mslam');
   player.aiming = 0.5;
   player.slamming = true; player.flip = null; player.slamWind = A.wind; player.slamTop = playerPos().y;
+  player.slamV = Math.hypot(player.moveVel.x + player.vel.x, player.moveVel.z + player.vel.z, Math.min(0, player.vy));   // the speed he brings to it (mandoSlamImpact)
   player.vel.multiplyScalar(0.3); player.moveVel.multiplyScalar(0.3);
   player.vy = Math.max(player.vy * 0.2, A.rise);   // the pack fires up: a short rise into the wind-up
   const pp = playerPos();
@@ -467,18 +503,19 @@ export function updateJetSlam(dt){
 export function mandoSlamImpact(){
   const A = abil('mslam'), pp = playerPos();
   // the drop pays: from fallFull up, the full boost to damage and reach
-  const fall = clamp(((player.slamTop ?? pp.y) - pp.y) / A.fallFull, 0, 1), k = 1 + (A.boost - 1) * fall;
+  const fall = clamp(((player.slamTop ?? pp.y) - pp.y) / A.fallFull, 0, 1), rush = clamp(((player.slamV || 0) - A.speedFrom) / (A.speedFull - A.speedFrom), 0, 1), k = 1 + (A.boost - 1) * fall + A.rush * rush;   // ...and so does the speed he came in with
   const radius = A.radius * k, dmg = A.dmg * player.up.dmg * k;
-  player.slamTop = null;
+  player.slamTop = null; player.slamV = 0;
+  if (rush > 0.6){ floater(V3(pp.x, pp.y + 0.4, pp.z), 'FULL SPEED', '#9ad8ff'); addFlow('dive'); }
   S.slam(pp); S.boom(pp, 1.0 + 0.4 * fall); S.heavy();
-  G.shake = Math.max(G.shake, 1.5 + 0.3 * fall); G.hitstop = Math.max(G.hitstop, 0.13);
+  G.shake = Math.max(G.shake, 1.5 + 0.3 * fall + 0.3 * rush); G.hitstop = Math.max(G.hitstop, 0.13);
   G.slowmo = Math.min(G.slowmo, 0.55); G.slowmoT = Math.max(G.slowmoT, 0.14);   // a beat on the impact
   player.landDip = 0.45 + 0.2 * fall;                                          // the view drops with him
   screenFlash('radial-gradient(ellipse at center, rgba(140,210,255,.35), transparent 60%)', 0.45, 0.22);
   spawnGroundShock(pp, 0xffffff, 3.2, 0.22, 0.8);           // the white crack at the fist
   spawnGroundShock(pp, 0x9ad8ff, radius + 2, 0.4, 0.6);
   spawnGroundShock(pp, 0x66c6ff, radius + 7, 0.7, 0.35);
-  inkSprite({ pos: V3(pp.x, pp.y + 0.6, pp.z), shape: 'star', points: 8, sharp: 0.16, color: 0x9ad8ff, size: [1.8, 4.6 + fall], life: 0.18, steps: 2, coreW: 0.4 });
+  inkSprite({ pos: V3(pp.x, pp.y + 0.6, pp.z), shape: 'star', points: 8, sharp: 0.16, color: 0x9ad8ff, size: [1.8, 4.6 + fall + 1.2 * rush], life: 0.18, steps: 2, coreW: 0.4 });
   // the exhaust blast rolls out along the deck
   for (let n = 0; n < 8; n++){ const a = n / 8 * Math.PI * 2;
     puff(V3(pp.x + Math.sin(a) * 0.8, pp.y + 0.3, pp.z + Math.cos(a) * 0.8), 0xb8c2c8, 0.7, 0.45, V3(Math.sin(a) * 10, 0.5, Math.cos(a) * 10), { delay: 0.02, op: 0.7 }); }

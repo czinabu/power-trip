@@ -22,7 +22,8 @@ import { gainXp } from '../game/progression.js';
 import { hurtPlayer } from '../player/damage.js';
 import { players } from '../player/players.js';
 import { bossBlowResult, spawnBossRing } from '../boss/boss.js';
-import { finaleNet } from '../boss/finale.js';
+import { finaleNet, breakMove } from '../boss/finale.js';
+import { setAlight } from '../enemies/burning.js';
 import { victory } from '../game/summary.js';
 import { coopMissionDone } from '../game/mission.js';
 import { sneakFromGuest } from '../game/infiltrate.js';
@@ -216,6 +217,17 @@ on('fpin', (m) => {
   if (!e || e.dead || e.converted) return;
   e.suppT = Math.max(e.suppT || 0, G.gt + (m.s || 0));
   e.fear = 0.35; e.fearAt = G.gt;
+});
+
+// a guest Mando's rocket, detonator or Darksaber breaks a boss's move (player/mando/pairings.js): only the host's boss knows if it can be
+hooks.gbreak = (e, k) => { if (asGuest() && e.nid != null) send({ t: 'gbreak', n: e.nid, k }); };
+on('gbreak', (m) => { if (asHost()) breakMove(enemies.find(o => o.nid === m.n), m.k); });
+// ...and his flame sets a foe alight (enemies/burning.js): the host's AI is the one that panics. The burn itself is the guest's to deal
+hooks.alight = (e, s, p) => { if (asGuest() && e.nid != null) send({ t: 'alight', n: e.nid, s: r2(s), p: r2(p) }); };
+on('alight', (m) => {
+  if (!asHost()) return;
+  const e = enemies.find(o => o.nid === m.n);
+  if (e) setAlight(e, Math.min(6, m.s || 0), Math.min(6, m.p || 0), false);
 });
 
 /* ---------------- the marksman's laser sight and the lancer's lunge line (sent at the pose rate per foe) ---------------- */

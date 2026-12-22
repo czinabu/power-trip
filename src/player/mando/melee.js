@@ -25,7 +25,7 @@ import { masteryXp } from '../../game/progression.js';
 import { diffWindow } from '../../data/difficulty.js';
 import { mandoGuarding } from './weapons.js';
 import { hauledBlow } from './gadgets.js';
-import { flowTakedown } from '../gunner-flow.js';
+import { flowTakedown, addFlow } from '../gunner-flow.js';
 
 const DOWNED = { stagger: 1, knockdown: 1, getup: 1 };
 const NO_LAUNCH = { launch: false };
@@ -180,6 +180,7 @@ function landStrike(B){
                 rot: Math.atan2(-f.x, -f.z) });
   }
   if (hit && B.name === 'bash') tutEvent('bash');
+  if (hit && B.stagger) addFlow('melee');   // a string brought to its last blow (HUNTER'S EYE)
   if (hit){
     G.hitstop = Math.max(G.hitstop, B.stop ?? (B.heavy ? 0.08 : 0.04));
     G.shake = Math.max(G.shake, B.heavy ? 0.55 : 0.3);
@@ -532,21 +533,23 @@ function diveKick(){
   }
   if (!best) return false;
   player.jet -= D.fuel; player.lastDive = G.gt;
-  player.dive = { e: best, t: 0.9 };
+  // the speed he brings to it (his flight, a slide's shove, the fall) is what the boot lands with
+  const v = Math.hypot(player.moveVel.x + player.vel.x, player.moveVel.z + player.vel.z, Math.min(0, player.vy));
+  player.dive = { e: best, t: 0.9, v, k: clamp((v - D.speedFrom) / (D.speedFull - D.speedFrom), 0, 1) };
   player.meleeT = player.meleeMax = 0.9; player.meleeKind = 'dive'; player.punchStep = -1;
   S.jetIgnite(); sfx(260, 0.3, 'sawtooth', 0.05, 80);
   return true;
 }
 function updateDive(dt){
-  const v = player.dive, D = M.dive, pp = playerPos();
+  const v = player.dive, D = M.dive, pp = playerPos(), k = v.k, speed = Math.max(D.speed, v.v), at = (r) => r[0] + (r[1] - r[0]) * k;
   v.t -= dt;
   const e = v.e;
   const tgt = live(e) ? e.group.position : null;
   if (tgt){
     TMP.set(tgt.x - pp.x, (tgt.y + 0.8) - pp.y, tgt.z - pp.z);
     const d = TMP.length(); TMP.divideScalar(d || 1);
-    player.vel.x = TMP.x * D.speed; player.vel.z = TMP.z * D.speed;
-    player.vy = Math.min(player.vy, TMP.y * D.speed);
+    player.vel.x = TMP.x * speed; player.vel.z = TMP.z * speed;
+    player.vy = Math.min(player.vy, TMP.y * speed);
   }
   player.meleeT = Math.max(player.meleeT, 0.15);
   thrust(dt, 0.8, null);
@@ -560,15 +563,23 @@ function updateDive(dt){
     if (!live(o)) continue;
     TMP.subVectors(o.group.position, ip); if (Math.abs(TMP.y) > 2) continue; TMP.y = 0;
     const d = TMP.length();
-    if (d > D.radius) continue;
+    if (d > at(D.radius)) continue;
     const kd = d > 0.01 ? TMP.normalize().clone() : fwd();
     if (o === e && isGuarding(o)) guardImpact(o, DUEL.posture.charge);
-    damageEnemy(o, (o === e ? D.dmg : D.dmg * 0.4) * (player.up.dmg || 1), kd, o === e ? D.knock : D.knock * 0.6, o === e);
+    const big = o.fin || o.finId || o.champion || o.warbringer;
+    damageEnemy(o, at(D.dmg) * (o === e ? 1 : 0.4) * (player.up.dmg || 1), kd, at(D.knock) * (o === e ? 1 : 0.6), o === e);
+    if (o.dead || o !== e || big) continue;
+    if (k > 0.55 && o.state === 'knockdown') o.vel.y += D.lift * k;                                    // launched
+    else if (k <= 0.55 && !o.t.heavy && o.state !== 'knockdown'){ staggerEnemy(o, kd.x, kd.z, 'STAGGERED'); o.st = 0.7; }   // a hop only shoves
   }
-  spawnGroundShock(V3(ip.x, 0.1, ip.z), 0xffd28a, D.radius + 1, 0.35, 0.6);
-  burst(V3(ip.x, 0.5, ip.z), 0xb8c2c8, 10, 7, 4, 1);
-  G.hitstop = Math.max(G.hitstop, 0.1); G.shake = Math.max(G.shake, 0.8);
+  spawnGroundShock(V3(ip.x, 0.1, ip.z), 0xffd28a, at(D.radius) + 1 + 2 * k, 0.35, 0.5 + 0.35 * k);
+  burst(V3(ip.x, 0.5, ip.z), 0xb8c2c8, Math.round(8 + 12 * k), 7 + 4 * k, 4, 1);
+  G.hitstop = Math.max(G.hitstop, 0.07 + 0.08 * k); G.shake = Math.max(G.shake, 0.6 + 0.7 * k);
   S.slam(ip); S.punch(ip, 1.4);
+  if (k > 0.55 && tgt){
+    if (k > 0.8){ S.boom(ip, 0.6); inkSprite({ pos: V3(ip.x, ip.y + 0.7, ip.z), shape: 'star', points: 8, sharp: 0.16, color: 0xffd28a, size: [1.2, 3.4], life: 0.17, steps: 2, coreW: 0.4 }); }
+    floater(ip, 'FULL SPEED', '#ffd28a'); addFlow('dive');
+  }
   player.meleeT = player.meleeMax = 0.35; player.meleeKind = 'knee'; player.meleeSkip = 0.12;
 }
 

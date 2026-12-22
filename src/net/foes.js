@@ -51,7 +51,7 @@ import { bossDown } from '../game/autosave.js';
 import { noteTrophy } from '../game/hub-growth.js';
 import { stepDropIn } from '../game/drop-in.js';
 
-const DEAD = 1, WALKING = 2, WARBRINGER = 4, NAMED = 8;   // (NAMED: a champion or boss, so a guest judges its blade by the named rule: data/duel.js PERFECT)
+const DEAD = 1, WALKING = 2, WARBRINGER = 4, NAMED = 8, ALIGHT = 16;   // (NAMED: a champion or boss, so a guest judges its blade by the named rule: data/duel.js PERFECT)
 let sentAt = 0, hitsAt = 0, hostSent = false, runListeners = [];
 const byNid = new Map();   // the guest's puppets, by the host's number for each foe
 
@@ -71,7 +71,7 @@ function snapshot(){
     const g = e.group, u = g.userData;
     list.push([e.nid, e.type, r2(g.position.x), r2(g.position.y), r2(g.position.z), r2(g.rotation.x), r2(g.rotation.y), r2(g.rotation.z),
       r2(g.scale.x), Math.round(e.hp), Math.round(e.maxHp), e.state,
-      (e.dead ? DEAD : 0) | (e.walking ? WALKING : 0) | (e.warbringer ? WARBRINGER : 0) | (e.champion || e.boss ? NAMED : 0), e.elite || '',
+      (e.dead ? DEAD : 0) | (e.walking ? WALKING : 0) | (e.warbringer ? WARBRINGER : 0) | (e.champion || e.boss ? NAMED : 0) | (e.fireT > G.gt ? ALIGHT : 0), e.elite || '',
       u.weaponArm ? r2(u.weaponArm.rotation.x) : 0, u.staff ? r2(u.staff.rotation.z) : 0,
       u.bodyMat ? u.bodyMat.emissive.getHex() : 0, u.bodyMat ? r2(u.bodyMat.emissiveIntensity) : 0,
       u.weaponArm ? r2(u.weaponArm.rotation.z) : 0, u.staff ? r2(u.staff.rotation.x) : 0,   // (the weapon's other axis: which line a guard or block covers)
@@ -182,6 +182,7 @@ function applyRec(e, rec){
   e.group.scale.setScalar(sc);
   sendCtl(e);   // a control state put on it here since the last frame goes out before the snapshot overwrites it
   e.hp = hp; e.maxHp = maxHp; e.walking = !!(flags & WALKING);
+  if (flags & ALIGHT && !e.fireMine) e.fireT = G.gt + 0.35;   // burning on the host's screen (enemies/burning.js)
   if (!e.held && LOCK.foe !== e){   // a foe this player has in the Force grasp, or blade to blade in a saber lock, is theirs to place and pose until they let go
     e.want.pos.set(x, y, z); e.want.rx = rx; e.want.ry = ry; e.want.rz = rz;
     e.state = e.netState = state;

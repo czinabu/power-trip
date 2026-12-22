@@ -382,7 +382,9 @@ export const MANDO_MELEE = {
   catchWindow: 0.2,       // a blow landing this soon after E is caught on the vambrace
   catchWhiff: 0.55,       // a catch window that caught nothing can't reopen for this long
   charge: { minD: 3.2, maxD: 9, fuel: 18, cd: 1.4, dmg: 22, knock: 26, speed: 26 },
-  dive: { fuel: 14, cd: 1.0, dmg: 26, radius: 3.2, knock: 20, speed: 30 },
+  // DIVE KICK: the speed he comes in with is the blow. [at a hop, at full speed], between speedFrom and speedFull m/s: a hop
+  // shoves, a full-speed dive launches its target (`lift` m/s up) and floors a brute
+  dive: { fuel: 14, cd: 1.0, dmg: [16, 62], radius: [2.4, 4.2], knock: [11, 28], lift: 5, speed: 30, speedFrom: 8, speedFull: 28 },
   /* TAKEDOWN — the vibroblade finisher on anything reeling or floored: a standing foe gets the collar and a knife
      driven up under the chest plate, a floored one a drop to one knee and the blade driven down. The blow lands
      `contact` s in, when the knife does (the foe is held still until then). */

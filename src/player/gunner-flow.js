@@ -10,9 +10,10 @@
 
 import * as THREE from 'three';
 import { HUNT, RHYTHM } from '../data/gunner-flow.js';
-import { MANDO_WEAPONS, HEADSHOT_MULT, kitOf } from '../data/mando.js';
+import { MANDO, MANDO_WEAPONS, HEADSHOT_MULT, kitOf } from '../data/mando.js';
 import { damageEnemy, flinchEnemy } from '../enemies/damage.js';
 import { champHeadMul } from '../enemies/coverfight.js';
+import { skilled } from '../enemies/duel.js';
 import { spawnHitSpark } from '../fx/vfx.js';
 import { camera } from '../engine/renderer.js';
 import { killCam, killCamOn } from '../engine/killcam.js';
@@ -29,6 +30,7 @@ import { fireBolt } from '../enemies/bolts.js';
 import { allies } from '../allies/squad.js';
 import { sfx } from '../audio/sfx.js';
 import { V3, clamp } from '../utils.js';
+import { CFG } from '../data/config.js';
 import { burst } from '../fx/particles.js';
 import { floater, screenFlash } from '../fx/floaters.js';
 import { showBanner } from '../ui/banners.js';
@@ -43,16 +45,32 @@ export function flowTier(){
   else if (f <= D.thresh[1]) player.flowReady = false;     // meter only ebbs (a hit or a long lull takes it back down)
   return player.flowReady ? 3 : f >= D.thresh[1] ? 2 : f >= D.thresh[0] ? 1 : 0;
 }
-export function resetFlow(){ player.flowReady = false; player.flow = 0; player.flowIdle = 9; player._flowTier = 0; player.flowSig = null; }
+export function resetFlow(){ player.flowReady = false; player.flow = 0; player.flowIdle = 9; player._flowTier = 0; player.flowSig = null; player.flowFeat = null; player.flowPaid = null; }
 
 // a feat: `why` is a key of the meter's `gain` table (or a number)
 export function addFlow(why){
   const D = flowDef();
   if (!D || G.mode !== 'play' || player.flowSig) return;
-  const n = typeof why === 'number' ? why : (D.gain[why] || 0);
+  let n = typeof why === 'number' ? why : (D.gain[why] || 0);
   if (!n) return;
+  if (D.repeat && typeof why === 'string'){ payPower(why); n *= variety(D.repeat, why); }
   player.flow = clamp((player.flow || 0) + n, 0, 100);
   player.flowIdle = 0;
+}
+// VARIETY: how much of a feat still pays (HUNT.repeat): the same one over and over wears out, any other freshens it
+function variety(R, why){
+  if (R.plain[why]) return 1;
+  const L = player.flowFeat;
+  const n = L && L.why === why && G.gt - L.t < R.window ? L.n + 1 : 0;
+  player.flowFeat = { why, n, t: G.gt };
+  return R.mul[Math.min(n, R.mul.length - 1)];
+}
+// FIGHTING PAYS: the Mandalorian's feats give power back for his gadgets (data/mando.js pay)
+function payPower(why){
+  const P = MANDO.pay, n = P[why], paid = player.flowPaid || (player.flowPaid = {});
+  if (!n || !isMando() || G.gt - (paid[why] ?? -9) < P.gap) return;
+  paid[why] = G.gt;
+  player.force = clamp(player.force + n, 0, CFG.player.maxForce);
 }
 // a hit landed on him (player/damage.js): the trooper keeps more of it when the cover took the blow
 export function flowHurt(){
@@ -122,7 +140,7 @@ export function flowKeyLabel(){
 const _p = new THREE.Vector3(), _c = new THREE.Vector3();
 // a bolt from a to b gets there: nothing solid in the way at the height it flies (enemies/bolts.js stops bolts the same
 // way), so a head over low cover can be tagged and one behind a wall can't
-function clearShot(a, b){
+export function clearShot(a, b){
   const d = a.distanceTo(b), n = Math.max(2, Math.ceil(d / 0.4));
   for (let i = 1; i < n; i++){
     const t = i / n, x = a.x + (b.x - a.x) * t, y = a.y + (b.y - a.y) * t, z = a.z + (b.z - a.z) * t;
@@ -134,7 +152,7 @@ function clearShot(a, b){
   return true;
 }
 // foes nearest the reticle, on screen, in reach and in clear sight of the hero: [{ e, off }]
-function marks(range, cone, max){
+export function marks(range, cone, max){
   const pp = playerPos(), ch = crosshairPoint(player.aimOff ? player.aimOff.x : 0, player.aimOff ? player.aimOff.y : 0);
   _c.copy(ch).project(camera);
   const out = [];
@@ -166,6 +184,8 @@ export function flowSignature(k, repeat){
   }
   return isMando() ? deadEye(pp) : coordinatedFire(pp);
 }
+// the rank and file: one bolt of DEAD EYE is enough. (Heavies, duellists, elites, the named and a boss take theirs as damage; in a duel everyone does, one bolt each)
+const dropsOutright = (e) => !G.duel && !(e.t.heavy || skilled(e) || e.ff || e.elite || e.champion || e.warbringer || e.fin || e.finId || e.named || e.boss);
 function deadEye(pp){
   const S = HUNT.deadEye, list = marks(S.range, S.cone, S.max);
   if (!list.length){ floater(V3(pp.x, pp.y + 2.3, pp.z), 'NO TARGETS', '#ffc46a'); sfx(160, 0.08, 'square', 0.03, 120); return true; }
@@ -173,13 +193,16 @@ function deadEye(pp){
   // a blade or empty hands: the sidearm comes out for it, and goes back after
   let back = null;
   if (MANDO_WEAPONS[player.weapon].melee && !shared.darkProj){ back = player.weapon; switchWeapon(kitOf().sidearm || 'single'); }
-  player.flowSig = { back, kind: 'deadEye', shots: list.map((m, i) => ({ e: m.e, at: G.gt + S.delay + S.gap * i })), end: G.gt + S.delay + S.gap * list.length + 0.1 };
+  // every head once; then the bolts to spare go round the big ones, the hardest to put down first
+  const order = list.map(m => m.e), big = order.filter(e => !dropsOutright(e)).sort((a, b) => b.hp - a.hp);
+  for (let r = 1; r < S.per && !G.duel && order.length < S.max; r++) for (const e of big) if (order.length < S.max) order.push(e);
+  player.flowSig = { back, kind: 'deadEye', shots: order.map((e, i) => ({ e, at: G.gt + S.delay + S.gap * i, last: i === order.length - 1 })), end: G.gt + S.delay + S.gap * order.length + 0.1 };
   for (const m of list){
     const h = headPos(m.e, V3());
     floater(V3(h.x, h.y + 0.5, h.z), '◎', '#ffc46a');
     m.e.deadEyeT = G.gt + 1.5;
   }
-  slowFor(S, list.length);
+  slowFor(S, order.length);
   floater(V3(pp.x, pp.y + 2.4, pp.z), 'DEAD EYE', '#ffc46a');
   screenFlash('radial-gradient(ellipse at center, transparent 45%, rgba(255,180,80,.22))', 0.6, 0.35);
   sfx(240, 0.3, 'sine', 0.06, 120); sfx(1800, 0.12, 'triangle', 0.04, 2400);
@@ -259,8 +282,10 @@ function landSig(s, kind){
   if (!e || e.dead || e.converted || !e.group) return;
   if (kind === 'deadEye'){
     const h = headPos(e, V3());
-    damageEnemy(e, HUNT.deadEye.dmg * (champHeadMul(e) ?? HEADSHOT_MULT), s.dir, 8);
+    const dmg = HUNT.deadEye.dmg * (champHeadMul(e) ?? HEADSHOT_MULT);
+    damageEnemy(e, dropsOutright(e) ? Math.max(dmg, e.hp + 1) : dmg, s.dir, 8, dropsOutright(e));   // (a finisher: a sentinel's shield doesn't save it)
     flinchEnemy(e, s.dir, 1.2);
+    if (s.last && e.dead && !killCamOn()) killCam('deadeye', e, true);   // its own beat, when nothing else is a threat
     spawnHitSpark(V3(h.x, h.y + 0.1, h.z), 0xffd24a, 1.6);
     floater(V3(h.x, h.y + 0.45, h.z), 'HEADSHOT', '#ffd24a');
     G.hitstop = Math.max(G.hitstop, 0.04);

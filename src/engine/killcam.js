@@ -53,7 +53,7 @@ export function lastFoe(e){
 const PICKY = { duel: 1, takedown: 1, flank: 1 };   // the kinds that only fire on a big foe (or a special move)
 
 const MOVE = ['w', 'a', 's', 'd', ' '];
-/* ASK FOR ONE — kind: 'last' | 'duel' | 'takedown' | 'flank' | 'boss'; foe: the one that fell (its body is framed with the
+/* ASK FOR ONE — kind: 'last' | 'duel' | 'takedown' | 'flank' | 'deadeye' | 'boss'; foe: the one that fell (its body is framed with the
    hero); special: a signature move earned it (the trooper's COORDINATED FIRE), so the foe needn't be a big one */
 export function killCam(kind, foe, special = false){
   const D = K.kinds[kind];

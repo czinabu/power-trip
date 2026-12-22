@@ -3,6 +3,7 @@
 
 import { clearHeldBlades } from './anim/bladeclear.js';
 import { updateFinisherCue } from './jedi/finisher.js';
+import { MANDO } from '../data/mando.js';
 import { CFG } from '../data/config.js';
 import { stamRegen } from './stamina.js';
 import { updateFury } from './jedi/fury.js';
@@ -93,7 +94,7 @@ function updatePlayerMeters(dt, pp, st){
   if (player.swingLock > 0) player.swingLock -= dt;     // DJEM SO cancel — slow to swing again
   // NO Force regen while Force-gliding — otherwise regen would outpace the glide cost and the descent would be free
   if (!player.gliding)
-    player.force = clamp(player.force + CFG.player.forceRegen * (st.forceRegen || 1) * player.up.forceRegen * focusRegenMul() * (holstered() ? CFG.holster.regen : 1) * (G.mut === 'windfall' ? 2 : 1) * dt, 0, CFG.player.maxForce);
+    player.force = clamp(player.force + CFG.player.forceRegen * (st.forceRegen || 1) * player.up.forceRegen * focusRegenMul() * (holstered() ? CFG.holster.regen : 1) * (isMando() && !G.duel && inCombat() ? MANDO.pay.regen : 1) * (G.mut === 'windfall' ? 2 : 1) * dt, 0, CFG.player.maxForce);
   if (G.gt - player.lastHurt > CFG.player.hpRegenDelay)
     player.hp = clamp(player.hp + CFG.player.hpRegen * dt, 0, maxHp());
   if (player.stamDelay > 0) player.stamDelay -= dt;

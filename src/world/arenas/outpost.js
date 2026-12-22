@@ -1,5 +1,5 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
-// Story arena (the Mandalorian's story): SALT HOLLOW, a frontier trade town on the salt flats of Orvane, at noon
+// Story arena (the Mandalorian's story): SALT HOLLOW, a frontier trade town on the salt flats of Orvane, in the afternoon
 // (data/campaign-mando.js, chapter 1: A JOB IN SALT HOLLOW).
 
 import * as THREE from 'three';
@@ -42,6 +42,7 @@ export function buildOutpostArena(L){
   const cloths = (pal.cloth || [0xb8402a, 0x2a6a8a, 0xd8a03a, 0x5a7a3a]).map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.9, side: THREE.DoubleSide }));
   const K = arenaKit(), R = seeded(73);
   const H = L.arena / 2;
+  const at = shared.anchors = { cantinaFront: [], guildFront: [], fins: [], shacks: [], stalls: [], edge: [] };   // the pieces redrawn once the layout stands (outpost-look.js)
   const pic = (m) => { m.userData.passThrough = true; return m; };
 
   // ---- the LANDING PAD and the CINDERWAKE: a low deck, and the hero's gunship standing on it, ramp down to the south ----
@@ -53,13 +54,13 @@ export function buildOutpostArena(L){
 
   // ---- the CONDENSER: the town's moisture tower in the middle of the square, banded, with a ring of water drums ----
   { const [cx, cz] = OUTPOST_SPOTS.condenser;
-    K.column(cx, cz, 1.0, 1.0, adobeD, { wallKick: false, seg: 14, taper: 1 });
-    K.column(cx, cz, 0.55, 7.5, metal, { seg: 10, taper: 0.7 });
+    at.condenserFoot = K.column(cx, cz, 1.0, 1.0, adobeD, { wallKick: false, seg: 14, taper: 1 });
+    at.condenser = K.column(cx, cz, 0.55, 7.5, metal, { seg: 10, taper: 0.7 });
     for (const y of [2.4, 4.0, 5.6]) K.deco(new THREE.CylinderGeometry(0.6, 0.6, 0.22, 12), rust, cx, y, cz);
     K.deco(new THREE.CylinderGeometry(0.45, 0.3, 0.5, 10), rust, cx, 7.75, cz);   // the cap
     for (let k = 0; k < 3; k++){   // condenser fins down the mast (thin: pictures)
       const a = k * Math.PI * 2 / 3;
-      pic(K.deco(new THREE.BoxGeometry(0.08, 3.6, 0.9), metal, cx + Math.cos(a)*0.7, 4.6, cz + Math.sin(a)*0.7, 0, Math.PI/2 - a, 0));
+      at.fins.push(pic(K.deco(new THREE.BoxGeometry(0.08, 3.6, 0.9), metal, cx + Math.cos(a)*0.7, 4.6, cz + Math.sin(a)*0.7, 0, Math.PI/2 - a, 0)));
     }
     for (const a of [0.5, 2.6, 4.4]){
       const x = cx + Math.cos(a)*2.4, z = cz + Math.sin(a)*2.4;
@@ -68,15 +69,14 @@ export function buildOutpostArena(L){
 
   // ---- the CANTINA: a long whitewashed block under a shallow dome, its lit door and an awning facing the square ----
   { const [cx, cz] = OUTPOST_SPOTS.cantina;
-    K.box(cx, cz, 7, 4.2, 4.4, adobe);
-    K.deco(new THREE.SphereGeometry(4.2, 18, 8, 0, Math.PI*2, 0, Math.PI/2), adobeD, cx, 4.3, cz).scale.y = 0.5;
+    at.cantina = K.box(cx, cz, 7, 4.2, 4.4, adobe);
+    (at.dome = K.deco(new THREE.SphereGeometry(4.2, 18, 8, 0, Math.PI*2, 0, Math.PI/2), adobeD, cx, 4.3, cz)).scale.y = 0.5;
     solids.push({ x: cx, z: cz, r: 4.2, y0: 4.3, h: 6.4 });   // (the dome: stand on it)
-    K.deco(new THREE.PlaneGeometry(2.2, 2.7), warm, cx, 1.35, cz + 4.22);
-    K.deco(new THREE.BoxGeometry(3.0, 0.4, 0.4), trim, cx, 2.9, cz + 4.3);
-    for (const sx of [-1, 1]) K.deco(new THREE.PlaneGeometry(1.1, 0.8), glass, cx + sx*4.6, 2.2, cz + 4.21);
+    at.cantinaFront.push(K.deco(new THREE.PlaneGeometry(2.2, 2.7), warm, cx, 1.35, cz + 4.22), K.deco(new THREE.BoxGeometry(3.0, 0.4, 0.4), trim, cx, 2.9, cz + 4.3));
+    for (const sx of [-1, 1]) at.cantinaFront.push(K.deco(new THREE.PlaneGeometry(1.1, 0.8), glass, cx + sx*4.6, 2.2, cz + 4.21));
     // the awning out over the doorstep: two posts and a cloth on a frame (a slab: land on it, walk under it)
     for (const sx of [-1, 1]) K.column(cx + sx*3.2, cz + 7.2, 0.14, 3.1, trim, { wallKick: false, seg: 6, taper: 1 });
-    K.deco(new THREE.BoxGeometry(7.0, 0.12, 3.2), cloths[0], cx, 3.15, cz + 5.7);
+    at.cantinaAwning = K.deco(new THREE.BoxGeometry(7.0, 0.12, 3.2), cloths[0], cx, 3.15, cz + 5.7);
     K.slab(cx, cz + 5.7, 3.5, 1.6, 3.0, 3.25);
     K.sign('CANTINA', cx, 3.8, cz + 4.5, 0, { w: 3.4 });
     // tables on the doorstep: low drums with a top (vault them)
@@ -87,14 +87,14 @@ export function buildOutpostArena(L){
 
   // ---- the GUILD HALL: two storeys on the east side, the broker's balcony over the square ----
   { const [gx, gz] = OUTPOST_SPOTS.guild;
-    K.box(gx + 1, gz, 4.5, 5.5, 3.6, adobeD);
-    K.box(gx + 2.2, gz, 3.3, 4.2, 6.6, adobe);                  // the upper storey, set back
+    at.guild = K.box(gx + 1, gz, 4.5, 5.5, 3.6, adobeD);
+    at.guildUp = K.box(gx + 2.2, gz, 3.3, 4.2, 6.6, adobe);                  // the upper storey, set back
     K.deco(new THREE.BoxGeometry(2.0, 0.5, 9.6), trim, gx - 4.5, 3.85, gz);   // the balcony's deck, out over the square…
     K.slab(gx - 4.5, gz, 1.0, 4.8, 3.6, 4.1);
-    K.deco(new THREE.BoxGeometry(0.12, 0.8, 9.6), trim, gx - 5.45, 4.5, gz);  // …its rail (thin: only a picture)…
+    at.rail = K.deco(new THREE.BoxGeometry(0.12, 0.8, 9.6), trim, gx - 5.45, 4.5, gz);  // …its rail (thin: only a picture)…
     for (const sz of [-1, 1]) K.column(gx - 5.2, gz + sz*4.4, 0.18, 3.6, trim, { wallKick: false, seg: 6, taper: 1 });   // …and its posts
-    K.deco(new THREE.PlaneGeometry(1.8, 2.4), warm, gx - 3.52, 1.2, gz, 0, -Math.PI/2, 0);   // the door to the square
-    for (const sz of [-1, 1]) K.deco(new THREE.PlaneGeometry(1.0, 0.9), glass, gx - 1.08, 4.6, gz + 2.6 + (sz > 0 ? 0 : -6.6), 0, -Math.PI/2, 0);
+    at.guildFront.push(K.deco(new THREE.PlaneGeometry(1.8, 2.4), warm, gx - 3.52, 1.2, gz, 0, -Math.PI/2, 0));   // the door to the square
+    for (const sz of [-1, 1]) at.guildFront.push(K.deco(new THREE.PlaneGeometry(1.0, 0.9), glass, gx - 1.08, 4.6, gz + 2.6 + (sz > 0 ? 0 : -6.6), 0, -Math.PI/2, 0));
     K.sign('BOUNTY GUILD', gx - 1.16, 6.0, gz - 2.2, -Math.PI/2, { w: 2.6 });
     K.banner(gx - 1.12, 4.9, gz + 0.9, -Math.PI/2, 1.0, 2.2, 0x2a3a4a, 0xd9a43a, 0xd9a43a);
     // cargo stacked against the hall's north end: the climb to the balcony
@@ -103,12 +103,13 @@ export function buildOutpostArena(L){
 
   // ---- MARKET STALLS down the west side: a counter to vault, two posts, an awning overhead, goods on the counter ----
   OUTPOST_SPOTS.stalls.forEach(([sx, sz], i) => {
-    K.box(sx + 1.4, sz, 0.5, 2.4, 1.05, trim);                 // the counter, facing the square
+    const stall = { goods: [] }; at.stalls.push(stall);
+    stall.counter = K.box(sx + 1.4, sz, 0.5, 2.4, 1.05, trim);                 // the counter, facing the square
     for (const dz of [-2.4, 2.4]) K.column(sx - 0.9, sz + dz, 0.12, 2.9, trim, { wallKick: false, seg: 6, taper: 1 });
     for (const dz of [-2.4, 2.4]) K.column(sx + 1.8, sz + dz, 0.12, 2.6, trim, { wallKick: false, seg: 6, taper: 1 });
-    pic(K.deco(new THREE.BoxGeometry(3.4, 0.08, 5.4), cloths[(i + 1) % cloths.length], sx + 0.45, 2.8, sz, 0, 0, -0.12));
+    stall.cloth = pic(K.deco(new THREE.BoxGeometry(3.4, 0.08, 5.4), cloths[(i + 1) % cloths.length], sx + 0.45, 2.8, sz, 0, 0, -0.12));
     K.slab(sx + 0.45, sz, 1.7, 2.7, 2.6, 3.0);
-    for (let n = 0; n < 4; n++) K.deco(new THREE.BoxGeometry(0.35, 0.3, 0.35), cloths[(i + n) % cloths.length], sx + 1.4, 1.2, sz - 1.6 + n*1.05);
+    for (let n = 0; n < 4; n++) stall.goods.push(K.deco(new THREE.BoxGeometry(0.35, 0.3, 0.35), cloths[(i + n) % cloths.length], sx + 1.4, 1.2, sz - 1.6 + n*1.05));
     K.box(sx - 2.0, sz + (i % 2 ? 1.2 : -1.2), 0.6, 0.6, 0.9, crate, { climbable: true });
   });
   // the salt cart: a low flatbed of salt blocks behind the stalls
@@ -117,11 +118,12 @@ export function buildOutpostArena(L){
 
   // ---- SHACKS: domed huts in the corners and along the streets ----
   for (const [x, z, r] of [[-21, 18, 2.8], [22, 17, 2.6], [-22, -22, 3.0], [23, -21, 2.7], [10, -25, 2.2], [-11, 24, 2.0]]){
-    K.column(x, z, r, 2.6, adobe, { wallKick: false, seg: 14, taper: 1 });
-    K.deco(new THREE.SphereGeometry(r, 14, 6, 0, Math.PI*2, 0, Math.PI/2), adobeD, x, 2.6, z).scale.y = 0.55;
+    const hut = K.column(x, z, r, 2.6, adobe, { wallKick: false, seg: 14, taper: 1 });
+    const dome = K.deco(new THREE.SphereGeometry(r, 14, 6, 0, Math.PI*2, 0, Math.PI/2), adobeD, x, 2.6, z); dome.scale.y = 0.55;
     solids.push({ x, z, r: r * 0.92, y0: 2.6, h: 2.6 + r * 0.5 });
     const a = Math.atan2(-z, -x);   // the door faces the square
-    K.deco(new THREE.PlaneGeometry(1.0, 1.8), R() < 0.5 ? warm : trim, x + Math.cos(a)*(r + 0.02), 0.9, z + Math.sin(a)*(r + 0.02), 0, Math.PI/2 - a, 0);
+    const door = K.deco(new THREE.PlaneGeometry(1.0, 1.8), R() < 0.5 ? warm : trim, x + Math.cos(a)*(r + 0.02), 0.9, z + Math.sin(a)*(r + 0.02), 0, Math.PI/2 - a, 0);
+    at.shacks.push({ hut, dome, door, a });
     K.deco(new THREE.CylinderGeometry(0.35, 0.35, 0.8, 8), metal, x - Math.cos(a)*r*0.4, 2.6 + r*0.5, z - Math.sin(a)*r*0.4);   // a vent on the dome
   }
 
@@ -147,7 +149,7 @@ export function buildOutpostArena(L){
     for (let a = -H + 2; a < H - 1; a += 6.5){
       if (Math.abs(a) < 6) continue;   // the main street runs straight out
       const len = 3 + R() * 2, h = 1.6 + R() * 2.4, m = R() < 0.5 ? adobe : adobeD;
-      if (ns) K.deco(new THREE.BoxGeometry(len, h, 2.2), m, a, h/2, s*d); else K.deco(new THREE.BoxGeometry(2.2, h, len), m, s*d, h/2, a);
+      at.edge.push(ns ? K.deco(new THREE.BoxGeometry(len, h, 2.2), m, a, h/2, s*d) : K.deco(new THREE.BoxGeometry(2.2, h, len), m, s*d, h/2, a));
     }
   }
 

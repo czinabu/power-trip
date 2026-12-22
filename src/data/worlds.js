@@ -716,24 +716,37 @@ export const MISSION_WORLDS = {
     sound: 'plains',
   },
   // ---- the Mandalorian's own story (data/campaign-mando.js) ----
-  outpost: {   // Salt Hollow on Orvane: a whitewashed salt town on a blinding flat at noon, red mesas on the horizon
-    sky: { top: 0x3a6aa8, horizon: 0xe8e2d4, below: 0xd8d0c0, bands: 7, stars: 0,
-      sun: { el: 0.62, color: 0xfff4dc, halo: 0xfff0c8, size: 20 },
-      clouds: { color: 0xf8f4ea, under: 0xc8c0b0, count: 6, lo: 0.6, hi: 0.9 },
-      ridges: [{ color: 0xb87a5a, h: 0.06, rough: 0.05, seed: 13 }, { color: 0xc8a088, h: 0.035, rough: 0.04, seed: 4 }] },
-    fog: 0xe0d8c8, fogStart: 0.95, fogEnd: 3.6,
-    // high sun on a white crust: keep the floor a value under the whitewash so the troopers' armour still reads
-    light: { sun: 0xfff2dc, sunI: 1.7, dir: [-14, 46, 12], hemiSky: 0xc8daf4, hemiGround: 0x8a7e6c, fill: 0.78, rim: 0xffe0b8, rimI: 0.4 },
-    floor: { kind: 'sand', base: 0xbcb2a0, seed: 31 },
-    outer: 0xc4baa8,
-    pal: { adobe: 0xd8ccb6, adobeD: 0xb2a48a, trim: 0x7a5a3c, metal: 0x7a828a, rust: 0x8a5a3a, hull: 0x8c8e88, hullD: 0x4a4e52,
-           stripe: 0xd9a43a, crate: 0x8a7458, glass: 0x2a3a4a, lamp: 0xffc070, engine: 0x7ad0ff,
-           cloth: [0xb8402a, 0x2a6a8a, 0xd8a03a, 0x5a7a3a] },
+  outpost: {   // Salt Hollow on Orvane: an adobe town with teal domes on a cracked salt pan, afternoon sun, red buttes going blue with distance
+    sky: { painted: true, top: 0x1c4f94, mid: 0x5fb4d0, horizon: 0xf7dfba, below: 0xd2b49c, bands: 16,
+      sun: { el: 0.5, color: 0xfff0c8, halo: 0xffe0a0, size: 22 },
+      streaks: { color: 0xd8ecf2, count: 16 },
+      cumulus: { count: 24, lit: 0xfff3dc, mid: 0xe9c9b4, shade: 0xa9a2c4, rim: 0x7c86b8, lo: 0.5, hi: 0.97, size: 84, seed: 23 },
+      ridges: [{ color: 0x9a8fb4, h: 0.085, seed: 13 }, { color: 0xb98a94, h: 0.05, seed: 4 }] },
+    fog: 0x9fa4cc, fogStart: 0.8, fogEnd: 4.2, haze: { len: 190, max: 0.74 },
+    // a warm key from the side and a blue fill: the shade is a colour, not a darker beige. The floor stays a value under the
+    // whitewash so the troopers' armour still reads
+    light: { sun: 0xffe0b2, sunI: 2.1, dir: [-34, 34, 20], hemiSky: 0xa9c4f6, hemiGround: 0x9a6a58, fill: 0.72, rim: 0xffc890, rimI: 0.35 },
+    grade: { sat: 1.14, contrast: 1.08, shadow: 0xe4e6ff, high: 0xfff2de },
+    glow: 0.8,
+    floor: { kind: 'salt', base: 0xb8a28c, hi: 0xe4d8c6, line: 0x7a6058, seed: 31 },
+    outer: 0xb39c86,
+    ground: { wear: 0x967a66, drift: 0xdac8b0, foot: 0x50384a, wind: 0.5,
+      streets: [[[0, 1], [0, 0.1], [0, -0.42], 6], [[-1, -0.04], [0, 0], [1, 0.06], 5], [[-0.5, 0.95], [-0.3, 0.35], [0, 0], 3], [[0, 0], [0.42, -0.5], [0.5, -1], 3.4], [[0, 0], [-0.42, -0.52], [-0.5, -1], 3]],
+      plaza: { at: [0, 0], r: 7.4, stone: 0xb99a80, stone2: 0xa58068, tile: 0x2f8d8c, tile2: 0xb4503a } },
+    pal: { adobe: 0xe6d2b4, adobeD: 0xc4a180, trim: 0x74452c, metal: 0x7a8a92, rust: 0xa3512e, hull: 0x9aa09a, hullD: 0x4a4e58,
+           stripe: 0xe0a233, crate: 0x94663e, glass: 0x2a3a4a, lamp: 0xffc070, engine: 0x7ad0ff,
+           stone: 0xc2a88e, stoneD: 0x957a6c, rose: 0xd39a7e, teal: 0x2a8f8d, tealD: 0x1c6470, dome: 0xc87a4e, clay: 0xb8683f, recess: 0x33222e, leaf: 0x5f8a45, aqua: 0x6fe6dc, mesa: 0xa4523c,
+           cloth: [0xb93a2c, 0x23808a, 0xdf9a2e, 0x6b7a35], mural: [0xdf9a2f, 0xc75a33, 0xf0cf8a, 0x8a3432] },
+    surf: { kinds: { plaster: ['adobe', 'adobeD', 'rose', 'dome', 'mural', 0xc8a67c, 0xa8845c, 0xdcb896, 0xcf8e74], rock: ['mesa', 0xb87a5a, 0xa06848, 0x94463a, 0xb26048], wood: ['trim', 'crate', 0x7a5236], metal: ['metal', 'rust', 'hull', 'hullD', 'teal', 'tealD'], cloth: ['cloth'], stone: ['clay', 'stone', 'stoneD'] },
+      stain: { plaster: 0xb0623c, rock: 0xd09a78, wood: 0x4a2a1e, metal: 0x9a5430, cloth: 0xf0dfc0, stone: 0x8a4a30 },
+      dust: 0xd9b894, dustAmt: 0.55, shade: 0x93a4f0, hatch: 0.22 },
     backdrop: [
-      { kind: 'mesas', count: 9, r: [2.0, 2.8], h: [12, 26], w: [16, 30], color: 0xb87a5a, color2: 0xa06848 },
-      { kind: 'district', h: [3, 6], w: [5, 9], color: 0xd8ccb6, color2: 0xb2a48a, trim: 0x7a5a3c, roof: 0xb2a48a, domes: 0.5, spires: 0.05, setback: 0.4, gap: 7 },
-      // TOWERING (world/towering.js): a few red buttes close behind the town (the flat itself stays flat: it's the open you feel here)
-      { kind: 'bluffs', az: [0.5, 1.2, 2.6, -0.4, -1.9, -2.7], r: [1.55, 1.8], h: [70, 105], w: 0.36, tiers: 2, color: 0xb87a5a, color2: 0xa06848 },
+      { kind: 'souk', h: [3.5, 7], w: [6, 10], gap: 7, rows: 2, colors: [0xe6d2b4, 0xdcb896, 0xcf8e74, 0xc4a180], domeColors: [0x2a8f8d, 0xc87a4e, 0xe6d2b4], domes: 0.42, towers: 0.24, doors: [0x2a8f8d, 0xb93a2c, 0x23808a], roof: 0xc4a180, beam: 0x74452c, recess: 0x4a2f38 },
+      { kind: 'palms', az: [0.55, 1.25, 2.3, 2.95, -0.5, -1.2, -2.05, -2.75], r: 1.16, h: [9, 14], bark: 0x7a5236, leaf: 0x5f8a45 },
+      // TOWERING: red buttes close behind the town, each its own shape, with a natural arch in the gap to the south
+      { kind: 'buttes', az: [0.5, 1.25, 2.65, -0.35, -2.55], r: [1.9, 2.3], h: [58, 96], w: [15, 23], slim: [0.2, 0.75], spur: 0.7, colors: [0xa4523c, 0x94463a, 0xb26048], seed: 5 },
+      { kind: 'arch', az: -1.35, r: 2.9, span: 62, h: 62, thick: 11, color: 0xa4523c, seed: 9 },
+      { kind: 'buttes', count: 11, r: [4.5, 9], h: [50, 120], w: [40, 85], slim: [0, 0.3], spur: 0.4, colors: [0x94463a, 0xa4523c], seed: 31 },
     ],
     ambient: { kind: 'dust', color: 0xfff8ec, count: 160, size: 0.24 },
     // the Magistrate's ambush: his dropships over the rooftops, a little trouble in the side streets

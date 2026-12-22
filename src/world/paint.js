@@ -25,6 +25,7 @@ export function azToU(az){ const u = Math.atan2(Math.sin(az), -Math.cos(az)) / (
    s: { top, horizon, below, bands, stars, sun:{az, el, color, size, kind}, clouds:{color, under, count, lo, hi, seed},
         ridges:[{color, h, rough, seed}], aurora:{colors:[…]} } */
 export function paintSky(s){
+  if (s.painted) return paintPaintedSky(s);
   const W = 1024, H = 512, HZ = H/2;
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const x = c.getContext('2d');
@@ -94,6 +95,64 @@ export function paintSky(s){
   }
   return tex(c);
 }
+
+/* a PAINTED sky (sky.painted): the same hard-edged Ink sky with more in it. The bands step finely and their edges are
+   ragged like a loaded brush, thin streaks run high up, and the clouds are banked cumulus in three tones, lit from the
+   sun's side with flat shaded feet, stacked along the horizon and thinning overhead.
+     cumulus: { count, lit, mid, shade, rim, lo, hi, size, seed } · streaks: { color, count } */
+function paintPaintedSky(s){
+  const W = 2048, H = 1024, HZ = H/2, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d'), R = rng(s.seed || 7), n = s.bands || 14;
+  x.fillStyle = css(s.top); x.fillRect(0, 0, W, H);
+  const colAt = t => s.mid == null ? mix(s.top, s.horizon, t) : t < 0.6 ? mix(s.top, s.mid, t/0.6) : mix(s.mid, s.horizon, (t - 0.6)/0.4);
+  for (let i = 1; i < n; i++){
+    const y0 = HZ * Math.pow(i/n, 0.8), a = 2 + (1 - i/n)*9, ph = [R()*6, R()*6, R()*6];
+    x.fillStyle = css(colAt(i/(n-1))); x.beginPath(); x.moveTo(0, HZ);
+    for (let u = 0; u <= W; u += 8){ const t = u/W*Math.PI*2; x.lineTo(u, y0 + Math.sin(t*3 + ph[0])*a + Math.sin(t*11 + ph[1])*a*0.5 + Math.sin(t*47 + ph[2])*a*0.22); }
+    x.lineTo(W, HZ); x.fill();
+  }
+  x.fillStyle = css(s.below ?? s.horizon); x.fillRect(0, HZ, W, H - HZ);
+  const su = s.sun ? azToU(s.sun.az)*W : 0;
+  if (s.sun){
+    const v = (0.5 - s.sun.el/Math.PI)*H, r = (s.sun.size || 26)*2;
+    for (const du of [-W, 0, W]) for (const [f, a, col] of [[4.2, 0.14, s.sun.halo], [2.7, 0.22, s.sun.halo], [1.7, 0.4, s.sun.halo], [1, 1, s.sun.color], [0.7, 1, 0xfffbe8]]){ x.globalAlpha = a; x.fillStyle = css(col ?? s.sun.color); x.beginPath(); x.arc(su + du, v, r*f, 0, 7); x.fill(); }
+    x.globalAlpha = 1;
+  }
+  if (s.streaks) for (let i = 0; i < s.streaks.count; i++){   // high thin cloud, tapering at both ends
+    const cx = R()*W, cy = HZ*(0.18 + R()*0.45), len = 160 + R()*420, th = 2 + R()*6, tilt = (R() - 0.5)*30;
+    x.fillStyle = css(s.streaks.color); x.globalAlpha = 0.25 + R()*0.35;
+    for (const du of [-W, 0, W]){ x.beginPath(); for (let k = 0; k <= 20; k++){ const t = k/20; x.lineTo(cx + du + (t - 0.5)*len, cy + tilt*(t - 0.5) - th*Math.sin(t*Math.PI)*(0.7 + 0.3*Math.sin(t*17))); } for (let k = 20; k >= 0; k--){ const t = k/20; x.lineTo(cx + du + (t - 0.5)*len, cy + tilt*(t - 0.5) + th*0.6*Math.sin(t*Math.PI)); } x.fill(); }
+    x.globalAlpha = 1;
+  }
+  const cu = s.cumulus;
+  if (cu){
+    const CR = rng(cu.seed || 11), list = [];
+    for (let i = 0; i < cu.count; i++) list.push(HZ*(cu.lo + Math.pow(CR(), 0.7)*(cu.hi - cu.lo)));
+    list.sort((a, b) => a - b);                                                     // the far ones, low and small, go on last
+    for (const foot of list){
+      const t = foot/HZ, sz = (cu.size || 90)*(1.5 - t)*(0.7 + CR()*0.8), cx = CR()*W, wide = sz*(1.8 + CR()*1.6), puffs = [];
+      const d0 = Math.atan2(Math.sin((su - cx)/W*Math.PI*2), Math.cos((su - cx)/W*Math.PI*2)), lx = Math.max(-1, Math.min(1, d0))*0.24;   // which side the sun lights
+      for (let k = 0; k < 13; k++){ const u = (k + 0.5)/13*2 - 1, env = Math.pow(1 - u*u, 0.7), q = sz*(0.2 + 0.24*env*(0.6 + CR()*0.8)); puffs.push([u*wide*0.5, -env*sz*(0.25 + CR()*0.45), q]); }
+      for (const du of [-W, 0, W]){
+        if (cx + du + wide < 0 || cx + du - wide > W) continue;
+        x.save(); x.beginPath(); x.rect(0, 0, W, foot + sz*0.02); x.clip();           // a flat foot
+        for (const [col, ox, oy, f] of [[cu.rim ?? cu.shade, 0, 0, 1.06], [cu.shade, 0, 0, 1], [cu.mid, lx*0.55, -0.16, 0.9], [cu.lit, lx, -0.32, 0.72]]){
+          x.fillStyle = css(mix(col, s.horizon, Math.max(0, t - 0.55)*1.1)); x.beginPath();   // (nearer the horizon, more air in front)
+          for (const [px, py, q] of puffs){ const X0 = cx + du + px + ox*q, Y0 = foot + py + oy*q; x.moveTo(X0 + q*f, Y0); x.arc(X0, Y0, q*f, 0, 7); }
+          x.fill();
+        }
+        x.restore();
+      }
+    }
+  }
+  for (const r of s.ridges || []){
+    const RR = rng(r.seed || 3), steps = 90, hs = []; for (let i = 0; i < steps; i++) hs.push(RR());
+    x.fillStyle = css(r.color); x.beginPath(); x.moveTo(0, HZ + 12);
+    for (let i = 0; i <= steps; i++){ const a = hs[i % steps], h = a < 0.45 ? 0.12 + a*0.3 : 0.55 + a*0.45, u0 = i/steps*W; x.lineTo(u0 - 5, HZ - h*r.h*HZ); x.lineTo(u0 + W/steps*0.72, HZ - h*r.h*HZ*(0.94 + a*0.06)); }   // tablelands: flat tops, steep sides
+    x.lineTo(W, HZ + 12); x.fill();
+  }
+  return tex(c);
+}
 function blob(x, cx, cy, len, th, R){
   x.beginPath();
   const n = 5;
@@ -150,6 +209,27 @@ export function paintFloor(f){
     }
     for (let i = 0; i < 10; i++){ x.fillStyle = css(shade(base, 0.94)); const px = R()*N, py = R()*N, r = 10 + R()*24; wrap(() => { x.beginPath(); x.ellipse(px, py, r*3.2, r*0.42, 0, 0, 7); x.fill(); }); }   // long wind scours along the ripples
     speckle(1400, 'rgba(255,240,210,0.06)', 'rgba(60,30,0,0.06)');
+  } else if (f.kind === 'salt'){
+    // a salt pan: plates of crust with raised pale rims and a dark crack between, half buried in drifted sand
+    const n = 62, px = [], py = [], v = [];
+    for (let i = 0; i < n; i++){ px.push(R()*N); py.push(R()*N); v.push(R()); }
+    const img = x.getImageData(0, 0, N, N), d = img.data, B = new THREE.Color(base), Hc = new THREE.Color(hi), Lc = new THREE.Color(line);
+    const b8 = [B, Hc, Lc].map(q => { const h = q.getHex(); return [h >> 16 & 255, h >> 8 & 255, h & 255]; });
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++){
+      const wi = i + Math.sin(j / N * Math.PI * 12) * 6 + Math.sin(j / N * Math.PI * 34) * 2, wj = j + Math.sin(i / N * Math.PI * 10) * 6 + Math.sin(i / N * Math.PI * 38) * 2;
+      let d1 = 1e9, d2 = 1e9, id = 0;
+      for (let q = 0; q < n; q++){
+        let ax = Math.abs(wi - px[q]), ay = Math.abs(wj - py[q]); if (ax > N/2) ax = Math.abs(N - ax); if (ay > N/2) ay = Math.abs(N - ay);
+        const e = ax*ax + ay*ay; if (e < d1){ d2 = d1; d1 = e; id = q; } else if (e < d2) d2 = e;
+      }
+      const edge = Math.sqrt(d2) - Math.sqrt(d1), o = (j*N + i)*4;
+      const bury = 0.5 + 0.5*Math.sin(i/N*Math.PI*2 + 1.1)*Math.sin(j/N*Math.PI*2 + Math.sin(i/N*Math.PI*4)*0.8);   // where the sand lies over it
+      const rim = Math.max(0, 1 - Math.abs(edge - 9)/7) * 0.55 * bury, cr = edge < 2.6 ? 0.55 * bury : 0, k = 1 + (v[id] - 0.5) * 0.09 * bury;
+      for (let c3 = 0; c3 < 3; c3++) d[o+c3] = ((b8[0][c3] + (b8[1][c3] - b8[0][c3])*rim) * (1 - cr) + b8[2][c3]*cr) * k;
+    }
+    x.putImageData(img, 0, 0);
+    for (let i = 0; i < 12; i++){ const y0 = R()*N, amp = 5 + R()*6, ph = R()*6, len = 90 + R()*150, x0 = R()*N; x.strokeStyle = css(i % 2 ? hi : shade(base, 0.88)); x.lineWidth = 3; wrap(() => { x.beginPath(); for (let u = 0; u <= len; u += 6) x.lineTo(x0 + u, y0 + Math.sin(u/36 + ph)*amp); x.stroke(); }); }
+    speckle(900, 'rgba(255,250,235,0.1)', 'rgba(70,40,30,0.08)');
   } else if (f.kind === 'basalt' || f.kind === 'ash'){
     // polygonal plates split by cracks; basalt cracks glow (lava), ash cracks are just dark
     for (let i = 0; i < 18; i++){ x.fillStyle = css(R() < 0.5 ? shade(base, 0.86) : shade(base, 1.1)); const px = R()*N, py = R()*N, r = 30 + R()*50, p = []; for (let k = 0; k < 6; k++){ const a = k/6*Math.PI*2 + R()*0.4, rr = r*(0.7+R()*0.4); p.push([px + Math.cos(a)*rr, py + Math.sin(a)*rr]); } wrap(() => fill(p)); }

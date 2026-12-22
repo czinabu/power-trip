@@ -31,7 +31,9 @@ import { scarBody, severLimbs } from '../../enemies/scars.js';
 import { tutEvent } from '../../game/tutor-bus.js';
 import { launchFlip, flipStyle } from '../anim/agility.js';
 import { masteryXp } from '../../game/progression.js';
+import { earnSwing } from './earn.js';
 import { momentumStrike } from '../parkour.js';
+import { FORCE_FOES } from '../../data/force-foes.js';
 import { MOVE } from '../../data/movement.js';
 import { pickCut } from './cutaim.js';
 import { CUT_ANGLE } from '../../data/stances.js';
@@ -129,6 +131,7 @@ export function tryAttack(flow = false){
   const ripPat = ripNow && player.ripLine ? ripostePattern(player.ripLine) : null;
   if (ripNow) pat = ripPat || SWING_PATTERNS.forward;
   else if (mom === 'thrust') pat = SWING_PATTERNS.thrust;   // MAKASHI: the step back loaded it (jedi/form-dodge.js)
+  else if (mom === 'catch') pat = SWING_PATTERNS.riseL;   // the thrown saber caught on the run comes up out of the catch (jedi/force.js)
   // BACK STRIKE — attacking while retreating (S) whirls the blade behind you to punish
   // anything closing on your back, knocking it away. No aim-assist turn: you stay facing forward.
   const backStrike = dirKey === 'back' && !ripNow;
@@ -295,7 +298,7 @@ function stompShock(r){
     flinchEnemy(e, V3(dx / d, 0, dz / d), 0.8);
   }
 }
-const MOM_LABEL = { slide: 'SLIDE CUT', wallrun: 'WALL STRIKE', vault: 'VAULT STRIKE', climb: 'LEDGE STRIKE', roll: 'ROLL STRIKE' };
+const MOM_LABEL = { slide: 'SLIDE CUT', wallrun: 'WALL STRIKE', vault: 'VAULT STRIKE', climb: 'LEDGE STRIKE', roll: 'ROLL STRIKE', catch: 'CAUGHT ON THE RUN' };
 /* FOOTWORK (CUT_ANGLE.foot) — on top of the step into the cut, the feet go the cut's own way: a flat cut steps the way
    the blade sweeps, an overhead drives in under it, a rising cut comes up off the back foot */
 function cutFootwork(ang){
@@ -415,6 +418,7 @@ export function applySwingDamage(step, only){
   const mom = sw0 && sw0.mom;
   if (mom){ dmg *= MOVE.flow.strikeDmg; knock *= MOVE.flow.strikeKnock; }
   if (mom === 'polevault') knock = Math.max(knock, FINISHER_FLOOR);   // POLE VAULT: the feet land on it and floor it
+  if (mom === 'catch'){ dmg *= FORCE_FOES.catch.dmg; knock = Math.max(knock, FORCE_FOES.catch.knock); }
   if (mom === 'overflip') dmg *= OVERFLIP.dmg;   // ATARU's FLIP OVER: the cut into the back lands harder, and no guard turns it (below)
   if (st.airCutDmg && !player.grounded) dmg *= st.airCutDmg;   // ATARU: a cut struck off the ground lands harder
   // FAST cleaves wide through crowds; STRONG is a narrow, focused blow. FAST's finisher fans ~10% wider still.
@@ -529,6 +533,7 @@ export function applySwingDamage(step, only){
   // the blade bounced off a guard and found nothing else: it jars the arm, costs breath and breaks the string
   // (a guard that turned it stops the blade where they met and throws it back: player/jedi/clash.js)
   if (turned && !hits && !(sw0 && sw0.finBeat)) bounceOff(blocker, blockAt);   // (a finisher's beat rides through: jedi/finisher.js)
+  if (turned && !hits) earnSwing(sw0, false);
   if (hits > 0){
     if (sw0 && sw0.heavy && !sw0.heavyFx){   // a HEAVY lands with weight: a beat of hitstop and a harder jolt
       sw0.heavyFx = true;
@@ -539,6 +544,7 @@ export function applySwingDamage(step, only){
     }
     if (mom && !sw0.momFx){ sw0.momFx = true; floater(playerPos(), MOM_LABEL[mom] || 'MOMENTUM', '#9fe0c8'); }
     G.shake = Math.max(G.shake, finisher ? 0.5 : 0.2);
+    earnSwing(sw0, true, finisher);   // and pays Force (jedi/earn.js)
     addFocus((finisher ? FOCUS.gainFin : FOCUS.gainHit) * cutFocus(sw0));   // FORCE FOCUS — clean bladework builds the flow
     if (perfect && !sw0.pfFx){
       sw0.pfFx = true;

@@ -12,7 +12,7 @@ import { refundCharge } from '../mobility.js';
 import { tutEvent } from '../../game/tutor-bus.js';
 
 // mid-move right now (the roll or the dash still carrying you)?
-export const flowCasting = () => !isGunner() && !!stance().flowCast && (player.dashT > 0 || player.rollT > 0);
+export const flowCasting = () => !isGunner() && !!stance().flowCast && (player.dashT > 0 || G.gt - (player.rollAt ?? -9) < (player.rollT || 0));   // (rollT: how long the roll lasts, from rollAt)
 // × on a power's Force cost
 export const flowCastMul = () => flowCasting() ? stance().flowCast : 1;
 // a power went off (jedi/force.js castGesture): the flourish, and the charge back once a move

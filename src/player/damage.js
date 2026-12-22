@@ -19,6 +19,7 @@ import { damageEnemy, flinchEnemy, staggerEnemy } from '../enemies/damage.js';
 import { FORCE_FOES } from '../data/force-foes.js';
 import { FOCUS, addFocus, focusHurt, riposteWindow } from './jedi/focus.js';
 import { addFury } from './jedi/fury.js';
+import { earnForce } from './jedi/earn.js';
 import { deflectAnim, cancelSwing } from './jedi/combat.js';
 import { wakeBlade } from './holster.js';
 import { clashFlash, clashSparks } from '../fx/ink.js';
@@ -307,6 +308,7 @@ export function hurtPlayer(dmg, fromPos, silent, melee, chip, opts){
         if (G.stats) G.stats.parries++;
         noteDefense('parries', fromPos, opts);
         masteryXp('parry');
+        earnForce('parry');
         addFocus(FOCUS.gainParry);   // a perfect parry is the biggest FOCUS spike
         tutEvent('parry');
         addFury(stance().furyParry);   // VAAPAD feeds on the attack it turned

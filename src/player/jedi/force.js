@@ -24,7 +24,7 @@ import { batsThrow, catchesStorm } from '../../enemies/brace.js';
 import { FORCE_FOES } from '../../data/force-foes.js';
 import { damageBoss, bossStun, bossStagger } from '../../boss/boss.js';
 import { finalePush } from '../../boss/finale.js';
-import { cancelSwing } from './combat.js';
+import { cancelSwing, tryAttack } from './combat.js';
 import { rushFlip, endFlip } from '../anim/agility.js';
 import { spawnPushWave, spawnGroundShock } from '../../fx/vfx.js';
 import { inkSprite, sparks, motes, dustRing, barrierMaterial, bindBarrier } from '../../fx/ink.js';
@@ -308,7 +308,7 @@ export function saberThrow(){
     offThrownGlow.material.color.setHex(stance().blade);
     offThrown.rotation.set(0, 0, Math.PI/2); offThrown.position.copy(start); offThrown.visible = true;
     player.offAway = true;
-    shared.offProj = { mesh: offThrown, dir: aim.dir.clone(), traveled: 0, returning: false, hitSet: new Set(), off: true };
+    shared.offProj = { mesh: offThrown, dir: aim.dir.clone(), traveled: 0, returning: false, hitSet: new Set(), off: true, at: G.gt };
     S.swing();
     return;
   }
@@ -328,17 +328,37 @@ export function saberThrow(){
   m.position.copy(start);
   m.visible = true;
   stowHandSaber(true);
-  shared.saberProj = { mesh: m, dir: aim.dir.clone(), traveled: 0, returning: false, hitSet: new Set() };
+  shared.saberProj = { mesh: m, dir: aim.dir.clone(), traveled: 0, returning: false, hitSet: new Set(), at: G.gt };
   S.swing();
 }
 export function updateSaberThrow(dt){
   if (shared.saberProj) flyThrown(shared.saberProj, dt);
   if (shared.offProj) flyThrown(shared.offProj, dt);
 }
+/* CAUGHT ON THE RUN (data/force-foes.js catch) — a roll or a dash that carries you to your own thrown blade takes it out of the
+   air into a rising cut. True once it is back in the hand */
+function caughtOnTheRun(sp, pp){
+  const C = FORCE_FOES.catch, m = sp.mesh.position, dx = m.x - pp.x, dz = m.z - pp.z, d = Math.hypot(dx, dz);
+  sp.far = Math.max(sp.far || 0, d);
+  if (!(player.dashT > 0 || G.gt - (player.rollAt ?? -9) < (player.rollT || 0)) || (player.dashStartT ?? -9) < (sp.at ?? 0) || sp.far < C.min || d > C.reach || Math.abs(m.y - pp.y - 1.2) > 2) return false;
+  const vx = player.vel.x + player.moveVel.x, vz = player.vel.z + player.moveVel.z;
+  if (vx * dx + vz * dz < 0 || Math.hypot(vx, vz) < 4) return false;   // (it has to be your run that meets it)
+  sp.mesh.visible = false;
+  if (sp.off){ shared.offProj = null; player.offAway = false; player.cds.throwOff *= C.cd; }
+  else { shared.saberProj = null; throwLight().intensity = 0; stowHandSaber(false); player.cds.throw *= C.cd; }
+  sparks(m.clone(), stance().blade, 10, 8, { life: 0.25 });
+  S.deflect(m.clone());
+  G.hitstop = Math.max(G.hitstop, 0.05);
+  player.momentum = { kind: 'catch', until: G.gt + 0.9 };
+  player.swingLock = 0;   // (no waiting out the roll: the catch is the draw)
+  tryAttack();
+  return true;
+}
 // one thrown blade: out down its line to the end of its reach (or the floor, or a prop), then back to the hand
 function flyThrown(sp, dt){
   const A = abil('throw');
   const pp = playerPos();
+  if (caughtOnTheRun(sp, pp)) return;
   if (!sp.returning){
     sp.mesh.position.addScaledVector(sp.dir, A.speed * dt);
     sp.traveled += A.speed * dt;

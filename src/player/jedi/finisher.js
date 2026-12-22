@@ -4,6 +4,7 @@
 // in its stagger until the last blow. It never locks the foe to the hero, so it works the same in co-op and in a crowd.
 // Also the cue that shows when one is on: a saber hilt over the foe the next attack would finish.
 
+import { earnForce } from './earn.js';
 import * as THREE from 'three';
 import { CFG } from '../../data/config.js';
 import { FINISHER, FINISHERS, EDGES } from '../../data/finishers.js';
@@ -204,6 +205,7 @@ export function finisherStrike(sw){
   if (last && landed){
     tutEvent('saberFinisher', e);
     if (G.stats) G.stats.finishers = (G.stats.finishers || 0) + 1;
+    earnForce('finisher');
     addFocus(FOCUS.gainFin * 2);
     // a big foe cut down (engine/killcam.js bigFoe): THE KILL CAM, if nobody else is close
     // (a co-op guest's foe is the host's: it counts as down the moment this blow kills it here, enemies/damage.js netBlow)

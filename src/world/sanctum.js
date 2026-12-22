@@ -20,6 +20,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { shared } from '../state.js';
 import { arenaKit, seeded } from './arenas/kit.js';
+import { archPanel, archFrame, guardianStatue, sunburst } from './shapes.js';
 
 const PI = Math.PI;
 // the four walls: the angle that turns a piece's local +Z inward, and the polar frame along each wall
@@ -120,6 +121,8 @@ function shafts(g, out){
      hole(x,z) true where the roof is gone                          char   colour of the roof's burned edges
      style     'temple' (statues, alcoves) | 'archive' (shelves, busts)
      light     the direction light comes in from (the theme's sun), for the shafts; shaftColor, shaftOp
+     mosaic    { blue, gem }: the painted hall (the temple on Tython): draped guardians, fluted pilasters, and an arched mosaic
+               with a gold sun in every closed bay
      colours   stone, stoneD, trim, glass (window), cloth (banners, cushions), candle, sigil (its glow), door (outside) */
 export function buildSanctum(o = {}){
   const g = shared.arenaGroup, K = arenaKit(), R = seeded(o.seed || 41);
@@ -144,6 +147,8 @@ export function buildSanctum(o = {}){
   };
   const free = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) => { const m = K.deco(geo, mat, x, y, z, rx, ry, rz); all.push(m); return m; };
   const galleries = [].concat(o.gallery ?? [Wh * 0.46]);
+  const mosaicM = o.mosaic && std(o.mosaic.blue), gemM = o.mosaic && new THREE.MeshBasicMaterial({ color: o.mosaic.gem }), STATUE = o.mosaic && guardianStatue((o.statueH ?? 7.5) / 7.5), hoodM = o.mosaic && std(o.stone);
+  if (hoodM) hoodM.side = THREE.DoubleSide;
   const lightDir = new THREE.Vector3(...(o.light || [-18, 40, 30])).normalize();   // toward the light
   const shelves = o.style === 'archive' ? shelfFaces() : null;
   const len = off * 2 + 4, beams = new Map();
@@ -201,6 +206,8 @@ export function buildSanctum(o = {}){
       put(side, new THREE.BoxGeometry(1.8, Wh, 1.1), stone, a, Wh / 2, off - 0.5);          // the pilaster
       put(side, new THREE.BoxGeometry(2.3, 1.0, 1.5), stoneD, a, 0.5, off - 0.6);            // its base
       put(side, new THREE.BoxGeometry(2.3, 0.8, 1.5), trim, a, Wh - 0.9, off - 0.6);         // its capital
+      if (o.mosaic){ for (const t of [-0.55, 0, 0.55]) put(side, new THREE.BoxGeometry(0.26, Wh - 3.4, 0.12), ribM, a + t, Wh / 2 - 0.1, off - 1.08).userData.noOutline = true;   // its flutes
+        for (const y of [1.3, 1.75, Wh - 1.7]) put(side, new THREE.BoxGeometry(2.0, y > 9 ? 0.4 : 0.16, 1.3), y > 9 ? mosaicM : trim, a, y, off - 0.52); }
     }
     // the bays between the pilasters
     const b0 = c => bays.find(b => b.c === c);
@@ -224,6 +231,7 @@ export function buildSanctum(o = {}){
         if (isSigil) sigil(c, isDoor);
         if (isDoor) doors(side, c, w);
         if (isSigil || isDoor) continue; }
+      if (o.mosaic && o.style !== 'archive' && !arcaded(side)) mosaic(side, c, w);
       if (o.style === 'archive' && arcaded(side)){
         if (k % 2 === 0) bust(side, c);   // the side walls stand open: only a bust in the arch now and then
       } else if (o.style === 'archive'){
@@ -292,6 +300,7 @@ export function buildSanctum(o = {}){
     const d = H + 1.7, s = (o.statueH ?? 7.5) / 7.5, b = 1.4;
     put(side, new THREE.BoxGeometry(2.8, b, 2.6), stoneD, a, b / 2, d);
     put(side, new THREE.BoxGeometry(3.0, 0.2, 2.8), trim, a, b, d);
+    if (STATUE){ for (const [k, m] of [['stone', hoodM], ['dark', shade], ['gold', trim], ['blade', stoneD]]) put(side, STATUE[k].clone(), m, a, b + 0.1, d); return; }
     put(side, new THREE.CylinderGeometry(0.7 * s, 1.25 * s, 4.6 * s, 10), stone, a, b + 2.3 * s, d);              // the robe
     put(side, new THREE.CylinderGeometry(0.95 * s, 0.7 * s, 1.1 * s, 10), stone, a, b + 5.0 * s, d);              // shoulders
     put(side, new THREE.SphereGeometry(0.62 * s, 10, 8), stone, a, b + 6.0 * s, d + 0.05 * s);                    // the hood
@@ -300,6 +309,14 @@ export function buildSanctum(o = {}){
     put(side, new THREE.BoxGeometry(0.7 * s, 0.45 * s, 0.5 * s), stone, a, b + 3.55 * s, d - 0.95 * s);           // the hands, clasped
     put(side, new THREE.CylinderGeometry(0.12 * s, 0.12 * s, 0.9 * s, 8), trim, a, b + 3.6 * s, d - 1.0 * s);       // the hilt
     put(side, new THREE.BoxGeometry(0.16 * s, 3.2 * s, 0.1 * s), stoneD, a, b + 1.6 * s, d - 1.0 * s);             // the blade, to the plinth
+  }
+  /* a MOSAIC: a tall arch of blue tile let into the bay, gold round it, the sun of the Order at its head */
+  function mosaic(side, a, w){
+    const mw = Math.min(w * 0.62, 5.4), y0 = 1.3, mh = Math.min(galleries[0] - 2.6 - y0, mw * 2.3), y = y0 + mh - mw / 2, sun = sunburst(mw * 0.4, 16), f = m => { m.userData.noOutline = true; return m; };
+    f(put(side, archPanel(mw, mh), mosaicM, a, y0, off - 0.04)); put(side, archFrame(mw, mh, 0.24, 0.2, 10), trim, a, y0, off - 0.02);
+    f(put(side, sun.rays, trim, a, y, off - 0.12)); f(put(side, sun.disc, stoneD, a, y, off - 0.08)); f(put(side, sun.gem, gemM, a, y, off - 0.12));
+    for (const k of [0.1, 0.16, 0.5]) f(put(side, new THREE.BoxGeometry(mw - 0.1, 0.1, 0.06), trim, a, y0 + mh * k, off - 0.06));
+    for (let i = 0, n = Math.round(mw / 0.7); i < n; i++) f(put(side, new THREE.CylinderGeometry(0.2, 0.2, 0.05, 4).rotateX(PI / 2), i % 2 ? stone : trim, a - mw / 2 + (i + 0.5) * mw / n, y0 + mh * 0.13, off - 0.07));
   }
   /* a MEDITATION alcove: a low round step at the foot of a bay, cushions round it and candles burning */
   function alcove(side, a, w){

@@ -47,6 +47,8 @@ export function buildPensArena(L){
   const wet    = new THREE.MeshStandardMaterial({ color: pal.puddle ?? 0x1a2230, roughness: 0.08, metalness: 0.7, transparent: true, opacity: 0.75, depthWrite: false });
   const shockC = pal.shock ?? 0x9a7aff;
   const K = arenaKit(), R = seeded(73);
+  const named = shared.anchors = { crags: [], walls: [], towers: [], posts: [], lintel: null, stacks: [], poles: [], pylons: [] };   // the pieces redrawn once the moon stands (pens-look.js)
+  const mark = () => shared.arenaGroup.children.length, since = n0 => shared.arenaGroup.children.slice(n0);
   const H = PENS.half, WZ = PENS.wallZ, WH = PENS.wallH, GT = PENS.gate;
   const WX = Math.max(H, (L.arena || 0) / 2) + 1.5;   // the wall runs edge to edge, in a co-op room built wider too (data/coop.js ROOM)
   const glow = (m) => m;   // (an unlit glow: the bake merges them per colour, world/ink.js staticGlow)
@@ -59,9 +61,11 @@ export function buildPensArena(L){
   };
   // a CRAG: a tall leaning rock needle (the canyon's walls). A faceted cone over a round solid, far too tall to top
   const crag = (x, z, r, h, mat = rock) => {
+    const n0 = mark();
     K.deco(new THREE.ConeGeometry(r, h, 5), mat, x, h/2, z, (R() - 0.5)*0.12, R()*3, (R() - 0.5)*0.12).scale.set(1, 1, 0.75 + R()*0.4);
     K.deco(new THREE.DodecahedronGeometry(1, 0), R() < 0.5 ? rock : rockD, x, r*0.5, z, R()*3, R()*3, R()*3).scale.set(r*1.15, r*0.9, r*1.1);   // its broken foot
     solids.push({ x, z, r: r*1.05, h });
+    named.crags.push({ x, z, r, h, parts: since(n0) });
   };
 
   // ---- the LANDING PAD, south: a ring of lit deck where the ship sets down ----
@@ -88,6 +92,7 @@ export function buildPensArena(L){
 
   // ---- the CAUSEWAY: guide lamps along the droid's walk, pad → west of the spine → the gate ----
   const way = [[0, 27], [-14, 20], [-24, 7], [-18, -4], [0, -6]];
+  named.way = way;
   for (let i = 0; i < way.length - 1; i++){
     const [x0, z0] = way[i], [x1, z1] = way[i + 1];
     K.strip(x0, z0, x1, z1, 4.4, 0x2a3140, 0.55);
@@ -101,30 +106,32 @@ export function buildPensArena(L){
   // ---- the PRISON WALL across the north, its blast gate in the middle ----
   for (const s of [-1, 1]){
     const x0 = s*GT, x1 = s*WX, cx = (x0 + x1)/2, hx = Math.abs(x1 - x0)/2;
+    const n0 = mark();
     K.box(cx, WZ, hx, 0.9, WH, wall);
     K.deco(new THREE.BoxGeometry(hx*2, 0.6, 2.4), wallD, cx, WH + 0.3, WZ);                      // the guard walk on top
     K.deco(new THREE.BoxGeometry(hx*2, 0.3, 0.08), stripe, cx, 3.2, WZ + 0.94);                 // a red band at chest height
     K.deco(new THREE.BoxGeometry(hx*2, 0.18, 0.08), stripe, cx, WH - 2.2, WZ + 0.94);           // and one under the walk
+    named.walls.push({ x: cx, z: WZ, hx, h: WH, parts: since(n0) });
     // BUTTRESS TOWERS: wall-run faces, each rising past the walk with a red light near its crown
     for (let x = s*(GT + 7); Math.abs(x) < WX - 2.5; x += s*13){
-      K.box(x, WZ + 1.3, 0.9, 0.5, WH + 6, wallD);
+      named.towers.push(K.box(x, WZ + 1.3, 0.9, 0.5, WH + 6, wallD));
       glow(K.deco(new THREE.BoxGeometry(0.7, 0.16, 0.06), red, x, WH + 4.6, WZ + 1.84));
       glow(K.deco(new THREE.BoxGeometry(0.7, 0.16, 0.06), red, x, 6, WZ + 1.84));
     }
     // the gate's posts and its doors, slid back into the wall
-    K.box(s*(GT + 0.8), WZ, 0.8, 1.4, WH + 6, wallD);
+    named.posts.push(K.box(s*(GT + 0.8), WZ, 0.8, 1.4, WH + 6, wallD));
     K.box(s*(GT + 3.4), WZ + 1.15, 2.6, 0.25, WH - 0.4, wallD);
     for (let k = 0; k < 5; k++) K.deco(new THREE.BoxGeometry(0.3, WH - 0.6, 0.06), stripe, s*(GT + 1.6 + k*1.0), (WH - 0.4)/2, WZ + 1.32);
   }
   // the lintel over the gate: a slab you can land on (Sera's perch), with the sign under it
-  K.deco(new THREE.BoxGeometry(GT*2 + 3.2, 2.4, 2.8), wallD, 0, WH + 1.2, WZ);
+  named.lintel = K.deco(new THREE.BoxGeometry(GT*2 + 3.2, 2.4, 2.8), wallD, 0, WH + 1.2, WZ);
   K.slab(0, WZ, GT + 1.6, 1.4, WH, WH + 2.4);
   K.sign('DETENTION LEVEL', 0, WH - 1.2, WZ + 1.45, 0, { ink: '#ff9a8a', edge: 'rgba(255,90,70,.85)', w: 7 });
 
   // ---- the CELL STACKS behind the wall: towers of lit cells, a sealed door and its panel at each foot ----
   const stack = (x, z, h) => {
     const hx = 5, hz = 3.6;
-    K.box(x, z, hx, hz, h, wall);
+    named.stacks.push({ x, z, hx, hz, h, body: K.box(x, z, hx, hz, h, wall) });
     K.deco(new THREE.BoxGeometry(hx*2 + 0.6, 0.5, hz*2 + 0.6), wallD, x, h + 0.25, z);          // the roof's lip
     const dome = K.deco(new THREE.SphereGeometry(3.6, 18, 8, 0, Math.PI*2, 0, Math.PI/2), wallD, x, h + 0.5, z);
     dome.scale.set(1.2, 0.55, 0.85);
@@ -195,6 +202,7 @@ export function buildPensArena(L){
 
   // ---- SHOCK PYLONS: a post with a coil, arcing on a slow cycle round its foot ----
   [[-8, -1], [12, -24], [-12, -25], [-26, 14], [10, 2]].forEach(([x, z], i) => {
+    named.pylons.push([x, z]);
     K.column(x, z, 0.3, 2.6, wallD, { wallKick: false, seg: 6, taper: 0.7 });
     glow(K.deco(new THREE.TorusGeometry(0.42, 0.08, 6, 14), new THREE.MeshBasicMaterial({ color: shockC }), x, 2.3, z, Math.PI/2));
     hazardZones.push({ kind: 'point', cx: x, cz: z, r: 2.2, period: 8, warnDur: 1.5, activeDur: 0.9, dmg: 14, color: shockC, flash: true, t: i * 1.6 });
@@ -202,6 +210,7 @@ export function buildPensArena(L){
 
   // ---- floodlights on tall poles, puddles in the low ground, crates and drums ----
   for (const [x, z] of [[-8, 13], [8, -16], [-30, -20], [20, -18], [-34, 30], [10, 28], [-28, 4], [36, -36]]){
+    named.poles.push([x, z]);
     K.column(x, z, 0.2, 8.5, wallD, { wallKick: false, seg: 8, taper: 1 });
     K.deco(new THREE.BoxGeometry(1.0, 0.36, 0.6), wallD, x, 8.6, z);
     glow(K.deco(new THREE.BoxGeometry(0.8, 0.08, 0.44), lamp, x, 8.42, z));

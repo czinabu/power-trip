@@ -3,7 +3,7 @@
 
 import * as THREE from 'three';
 import { V3 } from '../../utils.js';
-import { hazardZones, solids } from '../../state.js';
+import { hazardZones, solids, shared } from '../../state.js';
 import { spawnBarrel } from '../hazards.js';
 import { arenaKit, seeded } from './kit.js';
 
@@ -38,6 +38,8 @@ export function buildHangarArena(L){
   const skyO   = new THREE.MeshBasicMaterial({ color: pal.dusk ?? 0x5a6e8a, fog: false, side: THREE.DoubleSide });
   const mark   = new THREE.MeshBasicMaterial({ color: pal.mark ?? 0xd06a2a, transparent: true, opacity: 0.45, side: THREE.DoubleSide, depthWrite: false });
   const K = arenaKit(), R = seeded(57);
+  const named = shared.anchors = { slabs: [], cones: [], arches: [], mouth: null, door: null, ribs: [], speeders: [], pods: [], tank: null };   // the pieces redrawn once the cave stands (hangar-look.js)
+  const count = () => shared.arenaGroup.children.length, since = n0 => shared.arenaGroup.children.slice(n0);
   const H = (L.arena || HANGAR.half * 2) / 2, W = HANGAR.wallH, off = H + 1.0;   // (as big as its level says)
   const S = H / HANGAR.half;   // the props were placed for a 48 m cave: a bigger one spreads them out by the same share (sizes stay)
 
@@ -46,56 +48,65 @@ export function buildHangarArena(L){
     const ns = side === 'n' || side === 's', sz = side === 'n' || side === 'w' ? -1 : 1, len = H*2 + 2.6;
     const put = (geo, mat, a, y, d, ry = 0) => ns ? K.deco(geo, mat, a, y, sz*d, 0, ry, 0) : K.deco(geo, mat, sz*d, y, a, 0, Math.PI/2 + ry, 0);
     if (side === 's'){
+      const n0 = count();
       // the hangar mouth: rock shoulders either side, the shield's curtain across, the snowfield beyond
       for (const sa of [-1, 1]) put(new THREE.BoxGeometry(10, W, 3), rock, sa*(H - 3), W/2, off + 1.2);
       put(new THREE.BoxGeometry(len, 2.5, 3), rock, 0, W - 1.25, off + 1.2);
       put(new THREE.PlaneGeometry(H*2 - 16, W - 2.5), shield, 0, (W - 2.5)/2, off);
       put(new THREE.PlaneGeometry(200, W + 8), skyO, 0, (W + 8)/2, off + 70);
       put(new THREE.PlaneGeometry(200, 70), snowO, 0, -0.05, off + 35).rotation.x = -Math.PI/2;
+      named.mouth = { off, parts: since(n0) };
       continue;
     }
     // ice slabs in front of the rock, uneven, so the wall reads as a cave and not a room
     put(new THREE.BoxGeometry(len, W, 1.2), rock, 0, W/2, off + 1.0);
     for (let a = -H; a < H; a += 3.2){
       const h = W*(0.55 + R()*0.45), d = off + 0.2 + R()*0.4;
-      put(new THREE.BoxGeometry(3.4, h, 0.9), R() < 0.5 ? ice : iceD, a + 1.6, h/2, d, (R() - 0.5)*0.2);
+      named.slabs.push(put(new THREE.BoxGeometry(3.4, h, 0.9), R() < 0.5 ? ice : iceD, a + 1.6, h/2, d, (R() - 0.5)*0.2));
       if (R() < 0.45) put(new THREE.ConeGeometry(0.25, 1.6 + R(), 5), ice, a + R()*3, W*0.9, off - 0.2);   // icicles off the lip
     }
     // the steel arches that hold the roof up
     for (let a = -H + 4; a <= H - 4 + 0.01; a += 8){
+      const n0 = count();
       put(new THREE.BoxGeometry(0.7, W, 0.7), metalD, a, W/2, off - 0.3);
       put(new THREE.BoxGeometry(0.35, W*0.8, 0.1), stripe, a, W*0.4, off - 0.7);
       put(new THREE.SphereGeometry(0.22, 8, 6), lamp, a, W*0.55, off - 0.75).userData.noBake = true;
+      named.arches.push({ a, ns, sz, off, parts: since(n0) });
     }
     if (side === 'n'){   // the blast door into the base, lit
+      const n0 = count();
       put(new THREE.BoxGeometry(10, 7, 0.6), metalD, 0, 3.5, off - 0.2);
       put(new THREE.PlaneGeometry(8, 0.3), lamp, 0, 7.3, off - 0.55);
       for (let k = -4; k <= 4; k += 2) put(new THREE.BoxGeometry(0.2, 6.6, 0.1), metal, k, 3.3, off - 0.55);
+      named.door = { off, parts: since(n0) };
     }
   }
   // the roof's steel ribs, high overhead (the dark above them is the cave's vault)
-  for (const z of [-16*S, -6*S, 4*S, 14*S]){ K.deco(new THREE.BoxGeometry(H*2 + 2.4, 0.9, 0.7), metalD, 0, W + 0.2, z); K.slab(0, z, H, 0.35, W - 0.25, W + 0.65); }
+  for (const z of [-16*S, -6*S, 4*S, 14*S]){ named.ribs.push(K.deco(new THREE.BoxGeometry(H*2 + 2.4, 0.9, 0.7), metalD, 0, W + 0.2, z)); K.slab(0, z, H, 0.35, W - 0.25, W + 0.65); }
 
   // ---- the SNOWSPEEDERS: a low hull and stubby wings you vault, a gun pod at the nose ----
   for (const [x, z, f] of [[-12*S, -2*S, 1], [12*S, 1*S, -1]]){
+    const n0 = count();
     K.box(x, z, 1.3, 2.6, 1.2, metal);
     K.deco(new THREE.BoxGeometry(4.6, 0.22, 1.6), metal, x, 0.95, z + 0.4);
     solids.push({ x, z: z + 0.4, hx: 2.3, hz: 0.8, h: 1.25, box: true });   // the wings stick out past the hull
     K.deco(new THREE.BoxGeometry(1.0, 0.4, 0.9), stripe, x, 1.35, z - 1.4*f);
     K.deco(new THREE.BoxGeometry(1.6, 0.3, 1.4), metalD, x, 1.35, z + 0.8*f);
     for (const sx of [-1, 1]) K.deco(new THREE.CylinderGeometry(0.14, 0.14, 1.6, 6), metalD, x + sx*1.9, 0.7, z + 0.4, Math.PI/2, 0, 0);   // gun pods under the wings
+    named.speeders.push({ x, z, f, parts: since(n0) });
   }
 
   // ---- CARGO PODS by the walls, and the COOLANT TANK ----
   const podAt = (x0, z0, hx, hz, y = 0) => {
-    const x = x0*S, z = z0*S;
+    const x = x0*S, z = z0*S, n0 = count();
     K.box(x, z, hx, hz, 2.4, pod, { y });
     K.deco(new THREE.BoxGeometry(hx*2 + 0.06, 0.24, hz*2 + 0.06), stripe, x, y + 1.9, z);
+    named.pods.push({ x, y, z, hx, hz, h: 2.4, parts: since(n0) });
   };
   podAt(-18, -16, 1.6, 1.6); podAt(-14.6, -17.5, 1.4, 1.4); podAt(-18, -16, 1.4, 1.4, 2.4);
   podAt(18, 12, 1.6, 1.6); podAt(16, 15.6, 1.4, 1.4);
   podAt(-19, 10, 1.5, 2.6);
-  K.column(17*S, -6*S, 1.4, 4.4, metal, { seg: 14, taper: 1 });
+  named.tank = K.column(17*S, -6*S, 1.4, 4.4, metal, { seg: 14, taper: 1 });
   K.deco(new THREE.CylinderGeometry(1.45, 1.45, 0.3, 14), stripe, 17*S, 3.2, -6*S);
   K.deco(new THREE.CylinderGeometry(0.9, 1.4, 0.6, 14), metalD, 17*S, 4.7, -6*S);
 

@@ -295,7 +295,9 @@ def piece(name, M, weight='body', ink=1.0, shade=None, occlude=True, ao=1.0, kee
         acc = {}
         for p in M.v:
             for n, x in weights_at(p).items(): acc[n] = acc.get(n, 0) + x
-        w = top4(acc); W = [w] * len(M.v)
+        # (a plate on the trunk rides the trunk alone: the arms' share would lift it off when he raises them)
+        core = {n: x for n, x in acc.items() if n in ('hips', 'torso', 'chest')}
+        w = top4(core if sum(core.values()) > 0.5 * sum(acc.values()) else acc); W = [w] * len(M.v)
     elif isinstance(weight, dict): W = [weight] * len(M.v)
     elif callable(weight): W = [top4(weight(p)) for p in M.v]
     else: W = [weights_at(p) for p in M.v]

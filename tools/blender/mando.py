@@ -701,16 +701,18 @@ bake_shadow()
 def tidy(q):
     """skin that can never be seen (sealed under plate that is always worn) is left out"""
     solid = [p for p in PIECES if p['name'].split('__')[3] in (T, LG, ARMS) and p['name'].split('__')[1].startswith('beskar')]
-    V, F = [], []
-    for p in solid: k = len(V); V += p['M'].v; F += [tuple(i + k for i in f) for f in p['M'].f]
+    V, F, own = [], [], []
+    for m, p in enumerate(solid): k = len(V); V += p['M'].v; F += [tuple(i + k for i in f) for f in p['M'].f]; own += [m] * len(p['M'].f)
     bvh = BVHTree.FromPolygons(V, F); M = q['M']; N = [Vector() for _ in M.v]
     for f in M.f:
         n = (M.v[f[1]] - M.v[f[0]]).cross(M.v[f[2]] - M.v[f[0]])
         for i in f: N[i] += n
-    dirs = [Vector((math.cos(a) * 0.8, math.sin(a) * 0.8, 1)).normalized() for a in (i * math.tau / 6 for i in range(6))]
+    dirs = [Vector((math.cos(a) * 1.6, math.sin(a) * 1.6, 1)).normalized() for a in (i * math.tau / 6 for i in range(6))]
     def sealed(i):
         n = N[i].normalized(); a = n.orthogonal().normalized(); b = n.cross(a); o = M.v[i] - n * 0.004
-        return all(bvh.ray_cast(o, a * d.x + b * d.y + n * d.z, 0.06)[0] is not None for d in dirs)
+        # (all under the one plate, well in from its edges: two plates part when he bends, and show what is between them)
+        hit = {own[h[2]] if h[0] is not None else -1 for h in (bvh.ray_cast(o, a * d.x + b * d.y + n * d.z, 0.09) for d in dirs)}
+        return len(hit) == 1 and -1 not in hit
     hid = [sealed(i) for i in range(len(M.v))]; F2 = [f for f in M.f if not all(hid[i] for i in f)]
     used = sorted({i for f in F2 for i in f}); to = {o: k for k, o in enumerate(used)}
     print('SUIT', len(M.f), '->', len(F2), 'triangles'); M.v = [M.v[i] for i in used]; M.s = [M.s[i] for i in used]; q['W'] = [q['W'][i] for i in used]; M.f = [tuple(to[i] for i in f) for f in F2]

@@ -319,22 +319,29 @@ export const TRAINING_WORLDS = {
 
 /* STORY MISSIONS — the mission arenas (data/missions.js) keep one look whatever WORLD is picked */
 export const MISSION_WORLDS = {
-  refuge: {   // the hidden refuge: a valley floor under the peaks at dusk, the transport's lights on the pad
-    sky: { top: 0x2c3c66, horizon: 0xe8a878, below: 0x8a7a7c, bands: 7, stars: 40,
-      sun: { el: 0.08, color: 0xffd0a0, halo: 0xff9a70, size: 26 },
-      clouds: { color: 0xe0a890, under: 0x8a6670, count: 12, lo: 0.4, hi: 0.85 },
-      ridges: [{ color: 0x5a6078, h: 0.22, rough: 0.14, spiky: 0.6, seed: 21 }, { color: 0x484c62, h: 0.12, rough: 0.1, spiky: 0.4, seed: 5 }] },
-    fog: 0xa89098, fogStart: 0.75, fogEnd: 3.0,
-    // art pass: darker granite peaks against the dusk sky, a cool rim, and a less washed-out valley floor
-    light: { sun: 0xffd0a8, sunI: 1.7, dir: [-24, 30, 30], hemiSky: 0xb0bce0, hemiGround: 0x423c3a, fill: 0.74, rim: 0x9aaee8, rimI: 0.5 },
-    floor: { kind: 'flagstone', base: 0x7e786c, seed: 9 },
-    outer: 0x6e6862,
-    pal: { stone: 0x9a968e, stoneD: 0x726e68, metal: 0x6a727e, imperial: 0x3a3e46, stripe: 0xd9a43a, crate: 0x8a7458, lamp: 0xffc070 },
+  refuge: {   // the hidden refuge: an alpine meadow under snow peaks at dusk, the transport's lights on the pad
+    sky: { painted: true, top: 0x3c4a94, mid: 0xb088b0, horizon: 0xffc08c, below: 0x9a7c8c, bands: 16, stars: 50,
+      sun: { el: 0.12, color: 0xffecc0, halo: 0xff9a78, size: 26 },
+      streaks: { color: 0xffb8a0, count: 18 },
+      cumulus: { count: 20, lit: 0xffc8a4, mid: 0xe08c94, shade: 0x8c6498, rim: 0x5a4a88, lo: 0.42, hi: 0.95, size: 84, seed: 13 } },
+    fog: 0xb494ac, fogStart: 0.95, fogEnd: 4.4, haze: { len: 190, max: 0.72 },
+    light: { sun: 0xffd0a0, sunI: 2.0, dir: [-24, 30, 30], hemiSky: 0xb4bcf4, hemiGround: 0x74786c, fill: 0.96, rim: 0x9aaee8, rimI: 0.6 },
+    grade: { sat: 1.1, contrast: 1.06, shadow: 0xe2e2ff, high: 0xfff0dc },
+    floor: { kind: 'grass', base: 0x72804c, hi: 0x909a58, line: 0x546840, seed: 9 },
+    outer: 0x667448, outskirts: false,   // (the pines and the peaks are its land)
+    ground: { wear: 0xa08c70, drift: 0xa4a860, foot: 0x343c40, wind: 0.6,
+      streets: [[[0, -0.95], [0, -0.3], [0, 0.35], 4.4], [[-0.72, -0.19], [-0.3, -0.1], [0, 0], 2.4], [[0.72, -0.06], [0.3, -0.05], [0, 0], 2.4], [[0.16, -0.72], [0, -0.5], 2.4], [[-0.62, 0.33], [-0.2, 0.33], [0, 0.38], 2.6]] },
+    pal: { stone: 0xb4aca4, stoneD: 0x908a90, metal: 0x808a9a, imperial: 0x545c70, stripe: 0xe0a640, crate: 0xa87850, lamp: 0xffc878,
+      moss: 0x7c9444, leaf: 0x5c844c, wood: 0x84583c, recess: 0x2c2838, clay: 0xb4603c, pad: 0x6c7688, cloth: [0xb03c34, 0xe8b048, 0x34809c, 0xf0e4cc] },
+    surf: { kinds: { stone: ['stone', 'stoneD'], metal: ['metal', 'imperial', 'stripe', 'pad', 0xa8a4b8, 0x9088a4], wood: ['crate', 'wood'], leaf: ['moss', 'leaf', 0x3c6454, 0x4c7458], cloth: ['cloth'], rock: [0x746c94, 0x82749a], bark: [0x6c5048], plaster: ['clay'] },
+      stain: { stone: 0x7c8c58, metal: 0x945c44, wood: 0x502c20, leaf: 0x98ac58, cloth: 0xf0dcb8, rock: 0xa890a8, bark: 0x483430, plaster: 0x8a4438 },
+      dust: 0xa4a070, dustAmt: 0.4, shade: 0xa0a4f4, hatch: 0.2 },
     backdrop: [
-      { kind: 'cliffs', count: 20, r: [1.8, 2.5], h: [18, 36], w: 0.3, color: 0x6c6a80, color2: 0x5a5a70 },
-      { kind: 'destroyer', az: -1.2, r: 2.3, y: 26, scale: 1.0, color: 0x8a8c96, color2: 0x767884, glow: 0x9ad8ff },
-      // TOWERING (world/towering.js): the peaks the valley hides under, close enough to look up at
-      { kind: 'bluffs', count: 8, r: [1.35, 1.65], h: [85, 130], w: 0.34, color: 0x6c6a80, color2: 0x5a5a70, cap: 0xdcd4e4, skip: [[-1.2, 0.3]] },
+      { kind: 'pines', count: 74, h: [9, 19], deep: 0.7, bark: 0x6c5048, colors: [0x3c6454, 0x4c7458] },
+      // the peaks the valley hides under, range behind range
+      { kind: 'peaks', count: 9, r: [2.6, 3.2], h: [70, 110], w: [34, 46], colors: [0x746c94, 0x82749a], snow: 0xf8e4e4, line: 0.55, seed: 6 },
+      { kind: 'peaks', count: 9, r: [4.6, 6.2], h: [130, 190], w: [60, 84], colors: [0x82749a, 0x746c94], snow: 0xf8e4e4, line: 0.42, seed: 31 },
+      { kind: 'destroyer', az: -1.2, r: 3.4, y: 44, scale: 1.0, color: 0xa8a4b8, color2: 0x9088a4, glow: 0x9ad8ff },
     ],
     ambient: { kind: 'dust', color: 0xffe0c8, count: 110, size: 0.26 },
     // the Empire has found the refuge: TIEs strafing the valley, landers coming down, the defenders firing back
@@ -656,26 +663,32 @@ export const MISSION_WORLDS = {
     hazards: { barrel: 0xa33820 },
     sound: 'plains',
   },
-  jedhaNight: {   // the temple on Jedha, burned and empty at night (Return to Jedha): cold moonlight, the holy city dark, the gate's violet
-    sky: { top: 0x06081a, horizon: 0x2a2a48, below: 0x141220, bands: 6, stars: 120,
-      sun: { el: 0.5, az: -2.0, color: 0xd8dce8, halo: 0x6a7090, size: 16, kind: 'moon' },
-      clouds: { color: 0x3a3c58, under: 0x1a1a2a, count: 10, lo: 0.5, hi: 0.9 },
-      ridges: [{ color: 0x1e1c2a, h: 0.1, rough: 0.04, seed: 3 }, { color: 0x181622, h: 0.06, rough: 0.06, seed: 8 }] },
-    fog: 0x1e1e34, fogStart: 0.6, fogEnd: 2.6,
-    light: { sun: 0xb8c4f0, sunI: 1.2, dir: [-18, 40, 30], hemiSky: 0x6a74a8, hemiGround: 0x2a2230, fill: 0.92, rim: 0xa07aff, rimI: 0.6 },
-    floor: { kind: 'flagstone', base: 0x4a4450, seed: 4 },
-    outer: 0x2a2632,
-    pal: { stone: 0x5e5866, stoneD: 0x3e3846, trim: 0x8a7a9a, banner: 0x3a2a4a, brazier: 0x9a6aff, inlay: 0x6a4aa8, gate: 0x9a6aff, seal: 0xff3a2a },
+  jedhaNight: {   // the temple on Jedha, burned and empty at night (Return to Jedha): moonlit indigo stone, a few candles, the gate's violet
+    sky: { painted: true, top: 0x141a4c, mid: 0x3a4488, horizon: 0x8a74b4, below: 0x342c54, bands: 16, stars: 160,
+      sun: { el: 0.5, az: -2.0, color: 0xeef0ff, halo: 0x8a90d0, size: 18, kind: 'moon' },
+      streaks: { color: 0x7a78b8, count: 12 },
+      cumulus: { count: 16, lit: 0x8c90cc, mid: 0x5c5c9c, shade: 0x3a3a70, rim: 0x282850, lo: 0.4, hi: 0.94, size: 80, seed: 23 } },
+    fog: 0x423c5c, fogStart: 0.8, fogEnd: 3.6, haze: { len: 130, max: 0.6 },
+    light: { sun: 0xe4e6f8, sunI: 1.85, dir: [-18, 40, 30], hemiSky: 0x9898bc, hemiGround: 0x64505c, fill: 0.86, rim: 0xb494ff, rimI: 0.65 },
+    grade: { sat: 1.04, contrast: 1.08, shadow: 0xe4e0fa, high: 0xf6f0ff },
+    floor: { kind: 'flagstone', base: 0x6c6470, seed: 4 },
+    outer: 0x4a4256,
+    ground: { wear: 0x544c5c, drift: 0x847a88, foot: 0x1e1830, wind: 0.8, streets: [[[-1, 0], [-0.3, 0], 4], [[0.3, 0], [1, 0], 4]],
+      plaza: { at: [0, 0], r: 9.5, stone: 0x8a808c, stone2: 0x706676, tile: 0x5c4494, tile2: 0xa88c6c },
+      way: { x: 0, z0: 0.36, z1: 1, w: 5, stone: 0x827886, stone2: 0x6a6072, tile: 0x5c4494 } },
+    pal: { stone: 0xa0949c, stoneD: 0x786c7a, trim: 0xb8a078, banner: 0x6a3a8c, brazier: 0x9a6aff, inlay: 0x6a4aa8, gate: 0x9a6aff, seal: 0xff3a2a, door: 0x4a3c58,
+      hallStone: 0x8a7e8a, hallStoneD: 0x645a6c, roof: 0x4a4258, hallTrim: 0xb8a078, hallBanner: 0x6a3a8c,
+      ruin: true, tile: 0x4c5c9c, dome: 0xb8a078, domeD: 0x6a5a8c, recess: 0x1e1834, lamp: 0xffc070, leaf: 0x4a5c68, clay: 0x745c80, wood: 0x4c3c58, cloth: [0x6a3a8c, 0x8c7cb4, 0xe0d0b4, 0x4c5c9c] },
+    surf: { kinds: { stone: ['stone', 'stoneD', 'hallStone', 'hallStoneD', 'roof', 'tile', 0x544c74, 0x484068], cloth: ['banner', 'cloth'], leaf: ['leaf'], wood: ['wood', 'door'], plaster: ['clay', 0x504868, 0x443c5c] },
+      stain: { stone: 0x4c3c70, cloth: 0xa898c8, leaf: 0x6c8078, wood: 0x2c2038, plaster: 0x3c3058 },
+      dust: 0x8c8294, dustAmt: 0.35, shade: 0xa8a4e4, hatch: 0.2 },
     // seen through the great hall's open windows and its broken roof (world/sanctum.js)
     backdrop: [
-      // the holy city, dark: the same streets and walls as the siege, a few windows still lit
-      { kind: 'district', h: [12, 24], w: [7, 13], color: 0x2e2a38, color2: 0x26222e, trim: 0x1e1a26, roof: 0x221e2a, domes: 0.3, spires: 0.12, setback: 0.3, gap: 22 },
-      { kind: 'ramparts', r: 2.3, segments: 30, h: 9, color: 0x2a2634, color2: 0x24202c, roof: 0x1a1622, gaps: [-2.4] },
-      { kind: 'statue', az: -2.4, r: 2.1, scale: 1.3, color: 0x34303e, color2: 0x2a2634, dark: 0x16121c, metal: 0x3a3844 },
-      { kind: 'towers', count: 30, r: [1.75, 2.6], h: [10, 22], color: 0x24202c, color2: 0x2a2632, windows: 0xffc070, skip: [[-2.4, 0.35], [-1.8, 0.2]] },
-      { kind: 'mesas', count: 9, r: [2.2, 2.7], h: [20, 36], w: [18, 34], color: 0x221e2a, color2: 0x1e1a26, skip: [[-2.4, 0.45]] },
+      // the holy city, dark: the same streets and walls as the siege
+      { kind: 'souk', h: [14, 26], w: [10, 15], gap: 22, streets: 0, rows: 2, domes: 0.34, towers: 0.3, colors: [0x504868, 0x443c5c], domeColors: [0x6a5a8c, 0x504868], doors: [0xffc070, 0x2c2448], recess: 0x241c3c, beam: 0x2c2038 },
+      { kind: 'ramparts', r: 2.6, segments: 30, h: 13, color: 0x544c74, color2: 0x484068, roof: 0x34305a, gaps: [-2.4] },
       // TOWERING (world/towering.js): the guardians, dark against the moon
-      { kind: 'colossi', az: [0.7, 2.05, -0.55], r: 1.95, h: [82, 96], color: 0x34303e, color2: 0x2a2634, dark: 0x16121c, metal: 0x3a3844 },
+      { kind: 'colossi', az: [0.7, 2.05, -0.55], r: 1.95, h: [82, 96], color: 0x544c74, color2: 0x484068, dark: 0x1e1834, metal: 0x6a5a8c },
     ],
     hazards: { vent: 0x3a2a4a, ventIdle: 0x1a1222, barrel: 0x8a2a30 },
     ambient: { kind: 'ash', color: 0xb8a8d8, count: 110, size: 0.22, opacity: 0.4 },

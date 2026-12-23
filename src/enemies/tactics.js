@@ -23,6 +23,7 @@ import { staggerEnemy } from './damage.js';
 import { TELLS, tellFx } from '../fx/tells.js';
 import { behindCamera } from './director.js';
 import { foeTipToast } from '../game/upgrades.js';
+import { breakLine, routed } from './rout.js';
 
 /* ---------------- the ramp ---------------- */
 // 0..1-ish: how much of each trick's full chance applies right now (run depth × difficulty)
@@ -145,7 +146,7 @@ export function tryOrder(e, dt, dist, pp){
   bark(g, pickBark(e.order), { color: '#ffc040' });   // (shouted over its head, and it follows the officer: fx/barks.js)
   spawnGroundShock(g.position, 0xffc040, 3, 0.45, 0.55);
   sfx(1250, 0.1, 'square', 0.045, 1550); setTimeout(() => sfx(1550, 0.14, 'square', 0.04, 1250), 120);   // a two-note whistle
-  if (!G.seenOrder){ G.seenOrder = true; if (G.mode === 'play' && !G.training) foeTipToast('ORDERS', 'An officer is calling the shots. Hit it while its arm is up to cut the order off, or drop it and its squad falters.'); }
+  if (!G.seenOrder){ G.seenOrder = true; if (G.mode === 'play' && !G.training) foeTipToast('ORDERS', 'An officer is calling the shots. Hit it while its arm is up to cut the order off, or drop it and its squad breaks and runs.'); }
   return true;
 }
 function volleyTroops(e, pp){
@@ -188,9 +189,10 @@ export function updateOrder(e, dt, tx, tz){
 export function officerDown(e){
   if (e.converted) return;
   const F = ORDERS.falter, p = e.group.position;
+  const broke = breakLine(p, e);   // the rank and file run, or give up (enemies/rout.js)
   let n = 0;
   for (const o of enemies){
-    if (o === e || o.dead || o.converted || o.warbringer || o.champion || o.t.bomber) continue;
+    if (o === e || o.dead || o.converted || o.warbringer || o.champion || o.t.bomber || routed(o)) continue;
     if (o.group.position.distanceTo(p) > F.radius) continue;
     if (o.state === 'windup' || o.state === 'chase' || o.state === 'recover' || o.state === 'order'){
       o.state = 'chase'; o.stunT = Math.max(o.stunT || 0, F.time); o.volley = false;
@@ -200,7 +202,8 @@ export function officerDown(e){
     }
   }
   if (G.flankUntil > G.gt) G.flankUntil = G.gt;   // the order dies with it
-  if (n) floater(V3(p.x, p.y + 1.8, p.z), 'SQUAD FALTERS', '#ffe27a');
+  if (broke) floater(V3(p.x, p.y + 2.4, p.z), 'THE LINE BREAKS', '#ffe27a');
+  else if (n) floater(V3(p.x, p.y + 1.8, p.z), 'SQUAD FALTERS', '#ffe27a');
 }
 
 /* ---------------- lancer lunge ---------------- */

@@ -46,6 +46,8 @@ import { roleTags, takesRoles } from '../boss/roles.js';
 import { pickCuts } from './scars.js';
 import { noteTrophy } from '../game/hub-growth.js';   // (the Warbringer down: a trophy for the hub's hall)
 import { SIM_WATCH } from '../game/sim-watch.js';
+import { breakLine } from './rout.js';
+import { ORDERS } from '../data/tactics.js';
 
 /* opts.launch === false: a blow with no rocket behind it (the Mandalorian's fists, knee and blade). It never floors or
    throws a live foe (the caller staggers or shoves it), and a foe it kills crumples where it stands instead of flying. */
@@ -255,7 +257,8 @@ export function damageEnemy(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
     if (e.warbringer && !e.converted){ bossDown(); noteTrophy('warbringer'); }   // the Warbringer down: the game saves (game/autosave.js)
     if (blownUp) flyerBlowUp(e);
     if (e.t.bomber && !e._blew) bomberExplode(e);   // a SABOTEUR killed before its fuse still goes off — don't kill it point-blank
-    if (e.t.officer) officerDown(e);   // an OFFICER down: the squad around it falters (tactics.js)
+    if (e.t.officer) officerDown(e);   // an OFFICER down: the squad around it breaks (tactics.js, rout.js)
+    if (e.warbringer && !e.converted) breakLine(e.group.position, e, ORDERS.rout.champion);   // ...and the Warbringer's fall is felt further
     const d = knockDir ? knockDir.clone().setY(0) : fwd();
     if (opts && opts.fall && shotFall(e, d, opts.fall)){   // shot down: how depends on the gun (enemies/shotreact.js)
     } else if (opts && opts.launch === false){   // folds up and drops: a step back with the blow, then onto its back

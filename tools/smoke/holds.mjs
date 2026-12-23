@@ -82,7 +82,7 @@ async function play(page, seconds){
       if (!o || o.kind !== 'hold' || !S.lanes) return { gt: G.gt, mode: G.mode, off: true };
       if (G.gt - (window.__tp || 0) > 2){ window.__tp = G.gt; player.group.position.set(o.at[0], 0, o.at[1]); }   // on the zone
       S.prog = Math.min(o.time * 0.8, S.prog + o.time * 0.001);
-      S.pulseT = Math.min(S.pulseT, 3);   // keep the waves coming
+      if (S.pace.mood !== 'build'){ S.pace.mood = 'build'; S.pace.n = 0; } S.pace.t = Math.min(S.pace.t, 3); S.pace.sent = 0;   // keep the waves coming
       const civ = (S.kids || []).filter(k => k.m.visible).map(k => [k.m.position.x, k.m.position.z]);
       const hot = S.lanes.filter(l => l.warnT > 0 || l.heat > 0.3).map(l => [l.x, l.z]);
       const fresh = enemies.filter(e => !e.dead && !e.converted && e.goal && G.gt - (e.born ?? -9) < 0.25)

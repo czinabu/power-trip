@@ -213,7 +213,14 @@ into it at the same points it calls `duel.js`. `window.GAME.tactics` exposes the
 - **Officer:** hangs back with a sidearm and calls an order every 6 to 9 seconds with you in sight (one order on the
   field at a time). The arm goes up and the call shows over its head for 0.7s; a hit in that window cuts it off.
   *Volley*: every line trooper near it and in range aims on the same beat and fires together. *Flank*: for 7 seconds
-  every token holder swings wide around you. An officer's death makes the troops within 13 units falter for 1.3s.
+  every token holder swings wide around you. An officer's death breaks the line.
+- **The line breaks:** when an officer falls, the rank and file within 17 units run for 3.6 to 5 seconds, open to a harder
+  blow (30 units for the Warbringer), and out of three or more, one or two kneel and leave the fight (`enemies/rout.js`,
+  numbers in `ORDERS.rout`). Heavies and duellists only falter for 1.3s; named foes and elites don't blink. In co-op the
+  host decides who runs and guests see it (`ROUT` in `net/foes.js`).
+
+  ![An officer falls and the squad runs](screenshots/squad-breaks.jpg)
+
 - **On fire:** the Mandalorian's flamethrower sets a foe alight (`src/enemies/burning.js`). The rank and file drop what they were
   doing and run (`panicT`); duellists, heavies, flyers, elites and named foes only burn.
 - **Grenadier:** lobs a thermal detonator over cover onto where you're heading (`GRENADE`). The ring at the landing spot

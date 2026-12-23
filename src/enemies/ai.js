@@ -55,6 +55,7 @@ import { dangerSteer } from './danger.js';
 import { CIV, CIV_TUNE, civSteer, civSeparate, civTarget } from '../game/civilians.js';
 import { flungPose, flungLegs, slumpDead } from './flung.js';
 import { FLUNG } from '../data/room-react.js';
+import { routStep } from './rout.js';
 
 const NAV_EVERY = 0.1;      // seconds between a foe's route checks (the field itself refreshes in nav.js)
 const STUCK_AFTER = 0.5;    // window (s) over which a chasing foe must make headway, or it sidesteps to work itself free
@@ -254,6 +255,7 @@ export function updateEnemies(dtAll){
           if (hd > 0.5){ g.position.x += hx / hd * e.spd * 0.7 * dt; g.position.z += hz / hd * e.spd * 0.7 * dt; g.rotation.y = Math.atan2(hx, hz); }
           break;
         }
+        if (e.routT > G.gt && !e.converted && routStep(e, dt, hp)) break;   // its leader fell: it runs (rout.js)
         if (e.panicT > G.gt && panicStep(e, dt, hp)) break;   // on fire: it runs, whatever it was doing (burning.js)
         // DUELLING — a foe that just turned your blade answers at once (duel.js), if a turn is free for it
         if (e.counterQueued && tgtPos && !e.converted && !onAlly){

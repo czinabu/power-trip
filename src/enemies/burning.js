@@ -18,7 +18,7 @@ const TICK = 0.25;   // the burn lands this often (s): pooled numbers, as the st
 
 export const burning = (e) => !!e && e.fireT > G.gt;
 // who loses their head: the rank and file on their feet, never a duellist, a heavy, a flyer or a named one
-const panics = (e) => !(e.t.heavy || e.t.fly || skilled(e) || e.ff || e.fin || e.finId || e.champion || e.warbringer || e.elite || e.boss || e.dummy || e.aiHold || e.sparring);
+export const panics = (e) => !(e.t.heavy || e.t.fly || skilled(e) || e.ff || e.fin || e.finId || e.champion || e.warbringer || e.elite || e.boss || e.dummy || e.aiHold || e.sparring);
 
 export function setAlight(e, secs, panic, mine = true){
   if (!e || e.dead || e.converted || e.state === 'spawn') return;

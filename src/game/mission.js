@@ -83,6 +83,9 @@ import { INFIL } from '../data/infiltrate.js';
 import { WALKER_KIND, bindWalker, clearWalker, walkerSnap, walkerSync, updateWalkerGuest, walkerWreck, walkerSkip } from './walker.js';
 import { armDropIn } from './drop-in.js';
 import { startParts, lastPart } from '../enemies/duel-parts.js';
+import { newPace, paceTick, paceSent } from './pacing.js';
+import { PACE } from '../data/pacing.js';
+import { dealGroup, letIn, costOf, resetLineups } from './lineups.js';
 
 const RED = 0xff4a3a, GREEN = 0x7bffae;
 const M = { on: false, def: null, i: 0, o: null, s: null, markers: [], props: [], fx: [], panelT: 0, waitT: 0, endT: 0, won: false,
@@ -116,6 +119,7 @@ export function startMission(id = 'refuge', fromObjective = 0, guest = false, op
     G.waveTotal = def.kit; checkUnlocks();                 // a mid-run kit: forms, Force jump / jetpack boosters, dual blasters
     G.waveTotal = def.foeTier || 0;   // ...but foes as tough as the first wave (HP and elite odds climb with waveTotal); an arcade contract's threat sets its own
   }
+  resetLineups(!!opts.retry);   // (game/lineups.js: a fresh deck, nobody met yet)
   const rawDef = def;   // (the medals' par is worked out on the mission as written: data/medals.js spreads it itself)
   def = spreadDef(def);   // on a map built wider than it was laid out, its points move with the map (world/spread.js)
   const title = typeof def.title === 'object' ? heroKey(def.title) : def.title;
@@ -209,6 +213,7 @@ function say(o, opts = {}){
   if (line) comms({ who: missionVoice(), say: line }, { remote: true, front: !commsBusy() });   // (each screen says its own: a co-op guest runs say too)
 }
 function fieldSpawn(type, x, z, opts){
+  if (!opts) type = letIn(type, M.i);   // (a story's first run: nobody before their chapter, game/lineups.js)
   const s = findClearSpawn(x, z, 1.0);
   spawnEnemy(type, V3(s.x, 0, s.z), opts);
   return enemies[enemies.length - 1];
@@ -216,8 +221,12 @@ function fieldSpawn(type, x, z, opts){
 // a story chapter played late (the Act II world left for second: a chapter's `harder`, data/campaign-jedi.js) has its foes dug in:
 // one more of each group's first kind
 // (a party gets half a group more for each extra hero, from the same kinds: game/flow.js partyWave)
+// (opts.pace: the pace that called it in, game/pacing.js: a plain group becomes a line-up from its second one on, and what
+// it weighed is charged to the pace. Every group passes the story's first meetings: game/lineups.js)
 function queueGroup(g, opts){
-  const list = [];
+  const list = [], P = opts && opts.pace;
+  g = dealGroup(g, { objective: M.i, nth: P ? P.n : 0 });
+  if (P) paceSent(P, costOf(g));
   for (const t in g) for (let n = 0; n < g[t]; n++) list.push(t);
   for (const t of partyWave(list)) queueSpawn(t, opts);
   const first = Object.keys(g)[0];
@@ -287,12 +296,19 @@ function finishConsole(o, c){
   const found = c.def.found && (heroKey(c.def.found) !== undefined ? heroKey(c.def.found) : c.def.found);
   if (found) showBanner(found[0], found[1] || '', 2.6, { kicker: 'FOUND' });
 }
+// an objective's reinforcements, by its pace (game/pacing.js): true when a group should be sent now. The last half of the
+// last console or post, and the last stretch of an escort, get no more rests
+function trickles(o, s, dt){
+  const last = o.kind === 'sabotage' ? s.cons.filter(c => !c.done && c.prog < o.time * 0.5).length === 0
+    : o.kind === 'capture' ? s.k === o.posts.length - 1 && !!s.cur && s.cur.prog > o.time * 0.5 : objectiveFrac(o, s) >= PACE.finale;
+  return paceTick(s.pace, dt, { every: o.trickle.every, cap: o.trickle.cap, alive: hostilesAlive() + G.spawnQueue.length, last });
+}
 const KINDS = {
   hold: {
     cue: 'defend',
     music: (o, s) => ({ urgency: s.prog / o.time, danger: s.rate === 0, focus: s.inZone }),
     begin(o, s){
-      s.prog = 0; s.pulse = 0; CIV.onAim = o.evacuees ? (e) => huntAim(o, s, e) : null; s.pulseT = 2.5; s.stage = 0;
+      s.prog = 0; s.pulse = 0; CIV.onAim = o.evacuees ? (e) => huntAim(o, s, e) : null; s.pace = newPace(2.5, o.pulses.reduce((a, g) => a + costOf(g), 0) / o.pulses.length); s.stage = 0;
       if (o.twist && o.twist.zones) o.at = o.twist.zones[0];   // a hold that falls back (the heat twist): its first stand (o is this run's copy)
       // the routes its waves come in by, well away from the people being got out (game/lanes.js), and the waves on their way
       s.lanes = pickLanes(o, o.evacuees ? evac(o).path : null); s.laneAt = o.at; s.inc = []; s.lastLane = -1;
@@ -313,9 +329,12 @@ const KINDS = {
       const alive = hostilesAlive() + G.spawnQueue.length + s.inc.reduce((n, w) => n + w.n, 0);
       // climb: the pressure rises as the clock runs (the waves come quicker, and more of them are let on at once)
       const climbF = o.climb ? o.climb * Math.min(1, s.prog / o.time) : 0;
-      if ((s.pulseT -= dt) <= 0){
-        s.pulseT = o.every[officers ? 0 : 1] * (1 - climbF * 0.55);
-        if (alive < o.cap + Math.round(climbF * 4) && s.lanes.length){
+      const last = s.prog >= o.time * PACE.finale;
+      const send = paceTick(s.pace, dt, { every: o.every[officers ? 0 : 1] * (1 - climbF * 0.55), cap: o.cap + Math.round(climbF * 4), alive, last });
+      if (s.pace.turned === 'breath' && s.prog < o.time * 0.9) showBanner('', 'THEY FALL BACK · CATCH YOUR BREATH', 1.8);
+      if (last && !s.lastStand){ s.lastStand = true; if (o.time > 20) showBanner('', 'THE LAST PUSH', 1.6); }
+      if (send){
+        if (s.lanes.length){
           // the wave is called in: its lane lights up first, and the troops step out of it LANE.warn seconds later
           const wave = ++s.pulse, g = o.pulses[(wave - 1) % o.pulses.length];
           const pick = s.lanes.length > 1 ? s.lanes.filter(l => l.i !== s.lastLane) : s.lanes, lane = pick[Math.floor(Math.random() * pick.length)];
@@ -332,7 +351,7 @@ const KINDS = {
         if ((w.t -= dt) > 0) continue;
         s.inc.splice(i, 1);
         const goal = { pos: s.escort ? s.goalPos : V3(o.at[0], 0, o.at[1]), aggro: o.aggro };   // they come for the ramp (or the line), not for you
-        queueGroup(w.g, { at: () => laneSpawn(w.lane), then: e => {
+        queueGroup(w.g, { pace: s.pace, at: () => laneSpawn(w.lane), then: e => {
           if (!e) return;
           e.goal = goal;
           // from the second wave on, one rifle at a time is sent at the people being got out (game/civilians.js)
@@ -397,12 +416,11 @@ const KINDS = {
           fieldSpawn(t, spot.x + (Math.random() - 0.5) * 5, spot.z + (Math.random() - 0.5) * 5);
         return { x: spot.x, z: spot.z, m, prog: 0, done: false, def: c };
       });
-      s.trickT = o.trickle.every; s.hurtAt = player.lastHurt;
+      s.pace = newPace(o.trickle.every, costOf(o.trickle.group)); s.hurtAt = player.lastHurt;
     },
     update(o, s, dt){
-      if ((s.trickT -= dt) <= 0){
-        s.trickT = o.trickle.every;
-        if (hostilesAlive() + G.spawnQueue.length < o.trickle.cap) queueGroup(o.trickle.group, { at: o.from && (() => arcSpawn(o.from[0], o.from[1])) });
+      if (trickles(o, s, dt)){
+        queueGroup(o.trickle.group, { pace: s.pace, at: o.from && (() => arcSpawn(o.from[0], o.from[1])) });
       }
       const hit = player.lastHurt !== s.hurtAt; s.hurtAt = player.lastHurt;
       let left = 0, at = null, gate = null;
@@ -464,15 +482,12 @@ const KINDS = {
   capture: {
     cue: 'battle',
     music: (o, s) => ({ urgency: (s.k + (s.cur ? s.cur.prog / o.time : 0)) / o.posts.length, danger: s.contested, focus: s.inZone }),
-    begin(o, s){ s.k = 0; s.trickT = o.trickle ? o.trickle.every * 0.5 : 0; startPost(o, s); },
+    begin(o, s){ s.k = 0; s.pace = o.trickle && newPace(o.trickle.every * 0.5, costOf(o.trickle.group)); startPost(o, s); },
     update(o, s, dt){
       const P = s.cur;
-      if (o.trickle && (s.trickT -= dt) <= 0){
-        s.trickT = o.trickle.every;
-        if (hostilesAlive() + G.spawnQueue.length < o.trickle.cap){
-          const goal = { pos: V3(P.x, 0, P.z), aggro: o.aggro || 9 };
-          queueGroup(o.trickle.group, { at: o.from && (() => arcSpawn(o.from[0], o.from[1])), then: e => { if (e) e.goal = goal; } });
-        }
+      if (o.trickle && trickles(o, s, dt)){
+        const goal = { pos: V3(P.x, 0, P.z), aggro: o.aggro || 9 };
+        queueGroup(o.trickle.group, { pace: s.pace, at: o.from && (() => arcSpawn(o.from[0], o.from[1])), then: e => { if (e) e.goal = goal; } });
       }
       const inZone = heroIn(P.x, P.z, o.r), mates = squadIn(P.x, P.z, o.r), foes = hostilesIn(P.x, P.z, o.r);
       const rate = foes ? 0 : (inZone ? 1 : mates ? o.squadRate : 0) * (1 + (o.perMate || 0) * mates);
@@ -505,7 +520,7 @@ const KINDS = {
     cue: 'battle',
     music: (o, s) => ({ urgency: s.d / s.P.len, danger: s.pinned > 0, focus: s.near }),
     begin(o, s){
-      s.P = pathOf(o.path); s.d = 0; s.pinned = 0; s.near = true; s.hitT = 0; s.trickT = o.trickle ? o.trickle.every * 0.6 : 0;
+      s.P = pathOf(o.path); s.d = 0; s.pinned = 0; s.near = true; s.hitT = 0; s.pace = o.trickle && newPace(o.trickle.every * 0.6, costOf(o.trickle.group));
       s.amb = (o.ambush || []).map(a => ({ ...a, d: projectPath(s.P, a.at[0], a.at[1]), fired: false }));
       s.goal = { pos: M.vip.g.position, aggro: o.aggro || 7 };   // the foes sent at it march on it (the live position)
       const [ex, ez] = o.path[o.path.length - 1];
@@ -514,7 +529,7 @@ const KINDS = {
     },
     update(o, s, dt){
       const v = M.vip, vp = v.g.position, pp = nearHero(vp.x, vp.z).pos;
-      const send = (g, from) => queueGroup(g, { at: from && (() => arcSpawn(from[0], from[1])), then: e => { if (e) e.goal = s.goal; } });
+      const send = (g, from, pace) => queueGroup(g, { pace, at: from && (() => arcSpawn(from[0], from[1])), then: e => { if (e) e.goal = s.goal; } });
       for (const a of s.amb){
         if (a.fired || s.d < a.d) continue;
         a.fired = true;
@@ -522,10 +537,7 @@ const KINDS = {
         send(a.group, a.from || o.from);
         showBanner('', o.ambushLine || 'TROOPS MOVING ON THE ' + (v.def.kicker || v.def.name), 1.4);
       }
-      if (o.trickle && (s.trickT -= dt) <= 0){
-        s.trickT = o.trickle.every;
-        if (hostilesAlive() + G.spawnQueue.length < o.trickle.cap) send(o.trickle.group, o.from);
-      }
+      if (o.trickle && trickles(o, s, dt)) send(o.trickle.group, o.from, s.pace);
       // pinned: foes at it stop it and wear it down; otherwise it walks on, as long as you're with it
       let pinned = 0;
       for (const e of enemies) if (!e.dead && !e.converted && Math.hypot(e.group.position.x - vp.x, e.group.position.z - vp.z) < o.threat) pinned++;
@@ -832,7 +844,7 @@ setInfiltrateKit({
   fieldSpawn, sightBlocked, puppet: puppetOf,
   beacon(x, z, col, r){ const m = makeBeacon(x, z, 0, col, r); M.markers.push(m); return m; },
   edgeSpawn(t){ const p = arcSpawn(-Math.PI, Math.PI); return fieldSpawn(t, p.x, p.z); },
-  queue: (g) => queueGroup(g),
+  queue: (g, pace) => queueGroup(g, { pace }),
   hostiles: () => hostilesAlive() + G.spawnQueue.length,
   setAlarmed(){ M.alarmed = true; },
   color: () => heroKey(MISSION_COLOR),
@@ -849,7 +861,7 @@ bindWalker({
   mark(m){ M.markers.push(m); return m; },
   unmark(m){ removeMarker(m); M.markers = M.markers.filter(k => k !== m); },
   kick: () => M.kick, index: () => M.i,
-  group(g, at){ queueGroup(g, at ? { at } : undefined); },
+  group(g, at, pace){ queueGroup(g, { at: at || undefined, pace }); },
   arc: (from) => arcSpawn(from[0], from[1]),
   fail(line, sub){ showBanner(line, sub, 2.6, { kicker: 'MISSION FAILED' }); S.uiDeny(); M.failT = 2.8; },
 });

@@ -203,7 +203,7 @@ export const LESSONS = {
         { say: 'When the guard breaks, it reels, and a gold hilt shows over it. Strike then, and your form finishes it.',
           keys: 'E · LMB', do: 'Break its guard, then attack while the hilt shows: a finisher', ev: 'saberFinisher', need: 1,
           spawn: partner('duelist', [0, -6]) },
-        { say: 'Now for real. If your blades lock, mash LMB.',
+        { say: 'Now for real. If your blades lock, it drives into you in waves. Press LMB as the two marks meet.',
           keys: 'E · LMB', do: 'Defeat the Magnaguard', ev: 'kill', of: 'duelist', need: 1,
           spawn: [{ type: 'duelist', at: [0, -6] }] },
       ] },

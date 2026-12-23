@@ -50,6 +50,7 @@ export const G = {
   missionForms: null,    // the three forms chosen before a mission (ui/forms-ui.js)
   duelFocus: 'on',       // player preference: the lock button locks on ('on') or does nothing ('off'); nothing locks on by itself (player/lockon.js)
   strafeMode: 'toggle',  // player preference: ALT strafe is a 'toggle' (press on, press off) or a 'hold' (player/strafe.js)
+  lockMode: 'timed',    // player preference, SABER LOCK: 'timed' (press as each push lands) | 'hold' (hold the button) (data/duel.js lock)
   guardRings: 'fading', // player preference, DUEL CUES: 'fading' (guided: goes as you learn) | 'minimal' (the blades alone) | 'always' (full) (data/guard-rings.js)
   aimHint: true,        // player preference: the Jedi's crosshair turns red on a foe (ui/hud.js); off for a challenge
   swingMirror: false,   // player preference: flips which way strafe-L/R directional cuts sweep

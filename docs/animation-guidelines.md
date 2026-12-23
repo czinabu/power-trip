@@ -126,6 +126,10 @@ Reverse-grip rules (Shien always; Niman when the grip preference is reverse):
 - **The hips under a blow** (`src/player/anim/drive.js`): a punch, palm or knife writes its drive as a shift of the torso
   (`torso.position.z`). The waist takes the first 9 cm; the hips carry the rest and the legs are solved again under
   them, so the blow is a lunge and the waist never stretches. Nothing else should slide the torso further than that.
+- **A blow stops at the body** (`src/player/contact.js`, tuned by `CONTACT` in `data/movement.js`): while he strikes, no
+  foe lets him through. A cut's step, a lunge or a held W ends at the edge of its body and slides round it, and a
+  finisher that ends behind the foe curves round it. Dodges, rolls, slides, jumps and plain walking are left alone. Film it
+  with the audit's `lunge` and `punch`.
 - **A cut that leaps** (`hop` in the swing) tucks the knees (`LEAP_LEGS`) and lets go of the feet until he lands.
 
 ## Arms and blades on the Blender body

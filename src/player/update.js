@@ -40,6 +40,7 @@ import { updateOffThrow } from './jedi/offthrow.js';
 import { syncOffSaber } from './model/weapons.js';
 import { updateGunnerFlow } from './gunner-flow.js';
 import { updateFormDodge } from './jedi/form-dodge.js';
+import { contactBefore, contactAfter } from './contact.js';
 
 // Per-frame player update. Each step below runs in this exact order every frame; the order matters
 // (e.g. movement feeds the jetpack, both feed gravity/landing, and the pose reads the landed state).
@@ -50,12 +51,14 @@ export function updatePlayer(dt){
   flushBuffered();
   updateLockOn(dt);   // a soft lock steers the view before anything reads fwd()
   const f = fwd(), r = rightV();
+  contactBefore(pp);
   const moving = updateMovement(dt, pp, st, f, r);
   if (isGunner()){
     updateMandoCombat(dt, f, r);
     if (isMando()){ updateMandoFlight(dt, pp, f, r); updateJetSlam(dt); }
     else updateTrooperKit(dt);   // the trooper's frag charges and bash cooldown   // (the trooper fights on foot: no jetpack)    // the jetpack slam's wind-up and plunge (mando/gadgets.js)
   } else updateForceStrike(dt);   // the holstered Force strike string (jedi/palm.js)
+  contactAfter(dt, pp);   // a blow stops at the body it lands on, not on the far side of it (player/contact.js)
   updateForceJump(dt, pp, f, r);
   updateGravityAndLanding(dt, pp);
   updateGuardLine(dt);   // a held guard turns to a duellist's line, a beat late (jedi/guardline.js)

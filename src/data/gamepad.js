@@ -54,7 +54,7 @@ export const PAD_BINDS = {
       Y:  { key: 'f', label: 'Force Push', note: 'Holding a foe in a Grasp, throws them · with a prompt up (TALK, a temple station), interacts instead' },
       X:  { key: 'c', label: 'Force Pull · hold to Grasp', note: 'Unlocks after wave 2 · beside Push, so grab-then-throw is one roll of the thumb' },
       RB: { key: 'e', label: 'Kick', note: 'Cracks a duellist\'s guard · in a saber lock, kicks out · holstered: mid-string a spin kick, in the air a stomp' },
-      RT: { mouse: 0, label: 'Saber combo', note: 'Tap: a light cut · hold: the blade draws back into a heavy cut · the left stick picks the cut, as W A S D do · in a saber lock, mash it · holstered: Force strikes, the stick picks the finisher, hold to charge a palm' },
+      RT: { mouse: 0, label: 'Saber combo', note: 'Tap: a light cut · hold: the blade draws back into a heavy cut · the left stick picks the cut, as W A S D do · in a saber lock, as each push lands · holstered: Force strikes, the stick picks the finisher, hold to charge a palm' },
       LT: { mouse: 2, label: 'Block · tap to parry', note: 'Hold LT and pull RT to throw the saber' },
       LB: { key: 'alt', label: 'Strafe', note: 'Hold: face the crosshair while you move and open the LB powers · tap: strafe on / off (Settings · STRAFE)' },
       L3: { key: 'control', label: 'Force slide', note: 'Out of a run' },

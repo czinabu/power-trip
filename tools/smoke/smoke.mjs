@@ -212,6 +212,7 @@ for (const [hero, mode, mission] of [['jedi', 'campaign'], ['mando', 'campaign']
 // FULLSCREEN — on by default: the first click takes the page fullscreen, and the toggle in SETTINGS turns it off (and stays off)
 {
   const page = await browser.newPage({ viewport: { width: 480, height: 270 } });
+  await page.addInitScript(() => { try { localStorage.setItem('sw_readcard', '1'); } catch(e){} });   // the first-launch card is up on a fresh device, over the menu: settings.mjs tests it
   const problems = [];
   page.on('pageerror', e => problems.push('page error: ' + e.message));
   try {

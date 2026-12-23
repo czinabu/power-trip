@@ -137,8 +137,13 @@ try {
     console.log('ok: a guest\'s shoves: the host\'s duellist falls once, then digs in');
   }
   // the marksman's laser sight and the lancer's line are drawn on the guest
-  await host.evaluate((n) => { const e = GAME.enemies.find(o => o.nid === n), p = e.group.position; GAME.coopHooks.aim(e, p, { x: p.x + 5, y: p.y, z: p.z }, 0.5); GAME.coopHooks.lunge(e, p, 0, 6, true, 0.5); }, t3);
+  // (sent over and over, as a real foe does: each shows for a fifth of a second, less than one frame on a slow runner)
+  await host.evaluate((n) => { window.__lines = setInterval(() => {
+    const e = GAME.enemies.find(o => o.nid === n); if (!e) return;
+    const p = e.group.position; GAME.coopHooks.aim(e, p, { x: p.x + 5, y: p.y, z: p.z }, 0.5); GAME.coopHooks.lunge(e, p, 0, 6, true, 0.5);
+  }, 100); }, t3);
   await guest.waitForFunction((n) => { const e = GAME.enemies.find(o => o.nid === n); return e && e.aimLine && e.aimLine.visible && e.lungeLine && e.lungeLine.visible; }, t3, poll);
+  await host.evaluate(() => clearInterval(window.__lines));
   // the partner's shots are drawn on the other screen
   await host.evaluate(() => GAME.spawnBlasterBolt(new GAME.camera.position.constructor(0, 1.5, 0), new GAME.camera.position.constructor(1, 0, 0), 5, 0x66ccff, 1, {}));
   await guest.waitForFunction(() => GAME.bolts.some(b => b.ghost), null, poll);

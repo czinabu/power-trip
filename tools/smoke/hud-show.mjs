@@ -58,6 +58,7 @@ await until(id => !document.getElementById(id).offsetParent, 'a move used five t
 await page.evaluate(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'o', bubbles: true })));
 await until(id => !!document.getElementById(id).offsetParent, 'HOLD O brings it back', kick);
 await page.evaluate(() => document.dispatchEvent(new KeyboardEvent('keyup', { key: 'o', bubbles: true })));
+await until(() => document.body.classList.contains('hv-noxp'), 'letting go of O puts the XP line away');   // (or the next check sees the line O brought up, before the XP is counted)
 await page.evaluate(() => { GAME.G.xp = (GAME.G.xp || 0) + 50; });
 await until(() => !document.body.classList.contains('hv-noxp'), 'earned XP shows');
 await later(5);

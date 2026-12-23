@@ -1,0 +1,70 @@
+// POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
+/* THE NPCS' BLENDER OUTFITS (npc.glb, made by tools/blender/npc.py): the heroes' own armour thinned for a crowd and
+   refitted onto the trooper body. wear() dresses a design in a set's pieces: each is skinned to the joints the game
+   already drives (enemies/mesh.js legBones, upper, arm, helmet) and bakes into the unit's own meshes (enemies/kit.js
+   k.piece), so a dressed unit costs no more draw calls than one built in code. Without the file the code-built one draws. */
+
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
+import npcUrl from './npc.glb?url';
+
+// how wide the dressed body stands (tools/blender/npc.py SHX, HIPX): the shoulder joints and the hips, out from the spine
+export const FIT = { shx: 0.29, hipx: 0.125 };
+const CREASE = 0.7;   // the angle (radians) past which an edge shades hard
+
+const SETS = {};   // set → [{ key, name, part, geo, hull, rest, joints }]
+async function load(){
+  try {
+    const gl = await new GLTFLoader().loadAsync(npcUrl);
+    gl.scene.updateMatrixWorld(true);
+    gl.scene.traverse(o => {
+      if (!o.isSkinnedMesh) return;
+      const [set, key, name, part] = o.name.split('__');
+      const joints = o.skeleton.bones.map(b => b.name), rest = o.skeleton.bones.map(b => b.getWorldPosition(new THREE.Vector3()));
+      const src = o.geometry.clone(); src.applyMatrix4(o.matrixWorld);
+      (SETS[set] || (SETS[set] = [])).push({ key, name, part, src, joints, rest });
+    });
+  } catch (e){ console.warn('npc.glb did not load; NPCs keep the outfits built in code', e); }
+}
+await load();
+export const dressed = set => !!SETS[set];
+
+// a piece's two geometries, worked out the first time a unit wears it: the plate, and its ink hull (smooth all over, so
+// the line never splits at an edge)
+function ready(P){
+  if (P.geo) return P;
+  const n = P.src.attributes.position.count, c = P.src.attributes.color, sh = new Float32Array(n);
+  for (let i = 0; i < n; i++) sh[i] = c ? c.getX(i) * 2 : 1;
+  const base = new THREE.BufferGeometry();
+  for (const a of ['position', 'skinIndex', 'skinWeight']) base.setAttribute(a, P.src.attributes[a]);
+  base.setAttribute('shade', new THREE.BufferAttribute(sh, 1)); base.setIndex(P.src.index);
+  // (the crease pass works to a centimetre: at 100x small parts keep their edges, as player/model/styles.js prep)
+  P.geo = toCreasedNormals(base.clone().scale(100, 100, 100), CREASE).scale(0.01, 0.01, 0.01);
+  const N = P.geo.attributes.normal;
+  for (let i = 0; i < N.count; i++) if (!(N.getX(i) ** 2 + N.getY(i) ** 2 + N.getZ(i) ** 2 > 1e-6)) N.setXYZ(i, 0, 1, 0);
+  if (!P.name.endsWith('film') && P.key !== 'visor'){ base.computeVertexNormals(); P.hull = base.toNonIndexed(); }   // (paint has no line of its own)
+  P.src = null;
+  return P;
+}
+const pieces = (set, parts) => SETS[set].filter(P => parts.includes(P.part)).map(ready);
+
+/* dress a design: the set's pieces of these parts, hung on `joints` ({ body, chest, head, thighL … handR }: design
+   groups). recolour(key, piece) can change a piece's colour key. A part whose joints aren't all given is an error */
+export function wear(k, set, parts, joints, recolour = null){
+  for (const P of pieces(set, parts)) k.piece(recolour && recolour(P.key, P) || P.key, P, joints);
+}
+// the same pieces as one hard prop on a group whose origin is the head joint (a helmet hung on a belt)
+export const hang = (k, set, part, g) => wear(k, set, [part], { head: g });
+
+/* a lens as a glow of its own (the visor: it swells on a wind-up): the piece's shape about its own middle, and where that
+   middle sits from the head joint */
+const _lens = {};
+export function lens(set, name){
+  if (_lens[set + name]) return _lens[set + name];
+  const P = ready(SETS[set].find(p => p.name === name)), g = new THREE.BufferGeometry(), at = new THREE.Vector3();
+  g.setAttribute('position', P.geo.attributes.position.clone()); g.computeBoundingBox(); g.boundingBox.getCenter(at);
+  g.translate(-at.x, -at.y, -at.z); g.userData.lens = true;   // (enemies/ai.js: it swells less than an eye slit)
+  const head = P.rest[P.joints.indexOf('head')];
+  return (_lens[set + name] = { geo: g, at: at.sub(head).toArray() });
+}

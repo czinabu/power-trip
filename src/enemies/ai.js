@@ -488,7 +488,7 @@ export function updateEnemies(dtAll){
         g.rotation.x = -coil * (heavy ? 0.55 : 0.4);
         // (vertical position is owned by the surface-height step after collision — keep the coil/lean tell only)
         // eyes flare wide as the strike charges
-        if (g.userData.eye){ const s = 1 + coil*(heavy?1.4:0.9); g.userData.eye.scale.set(g.userData.eyeBase.x*s, g.userData.eyeBase.y*(1+coil*1.6), g.userData.eyeBase.z); }
+        if (g.userData.eye){ const eg = g.userData.eye.geometry, lens = eg && eg.userData.lens ? 0.1 : 1, s = 1 + coil*(heavy?1.4:0.9)*lens; g.userData.eye.scale.set(g.userData.eyeBase.x*s, g.userData.eyeBase.y*(1+coil*1.6*lens), g.userData.eyeBase.z); }   // (a whole visor swells within its helmet; an eye can be a group, with no geometry)
         // the weapon REARS BACK & HIGH — a huge, unmistakable tell (a duellist's shows the line it will come in on)
         if (e.plan) windupPose(e, coil);
         // FOOTWORK — a duellist that wound up from the edge of your reach steps in through the wind-up (duel.js)

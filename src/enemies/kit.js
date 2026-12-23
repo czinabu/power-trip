@@ -37,6 +37,7 @@ export const NPC_MATERIALS = {
   armor2:  { r: 0.55, m: 0.5 },              // secondary plates: the armour colour, darker (set per design)
   suit:    { c: 0x1b1e24, r: 0.78, m: 0.2 },  // bodyglove / joints
   black:   { c: 0x0c0d10, r: 0.5, m: 0.4 },   // lenses, grilles, vents
+  visor:   { c: 0x07080b, r: 0.16, m: 0.5 },  // a Blender helmet's dark glass (enemies/outfit.js)
   metal:   { c: 0x8a929c, r: 0.3, m: 0.85 },  // bare metal: blades, rings, droid frame
   gun:     { c: 0x16191e, r: 0.4, m: 0.6 },   // blaster bodies
   leather: { c: 0x2a2018, r: 0.8 },
@@ -77,6 +78,7 @@ function makeBuilder(colors){
   const k = {
     root, body: root,
     colorOf: key => mat(key).color,
+    ink: () => S.outline(),   // the outline's own material, for a part that brings its hull (enemies/mesh.js gearIn)
     within(g){ return { ...this, root: g }; },
     /* a SKINNED CHAIN: one continuous surface along `bones` (design joints: bones, or slot groups), as the heroes'
        (player/model/skin.js). rings [{t, w, d, x?, z?}] run along it (t in model units from its start; dir -1 down a
@@ -87,6 +89,15 @@ function makeBuilder(colors){
     skin(key, rings, { bones, at, frame = 0, origin = [0, 0, 0], blend = 0.06, profile, dir = -1, outline = true }){
       const o = new THREE.Object3D();
       o.userData.chain = { key, mat: mat(key), rings, bones, at, frame, origin, blend, profile, dir, outline };
+      this.body.add(o);
+      return o;
+    },
+    /* a BLENDER PIECE (enemies/outfit.js): already skinned to named joints at rest, arms hanging straight. joints says which
+       design group stands for each name; the piece is laid into the design's pose by its own weights and bakes into the
+       BODY slot's mesh for `key`, whichever slots those joints belong to */
+    piece(key, P, joints){
+      const o = new THREE.Object3D();
+      o.userData.piece = { mat: mat(key), key, P, joints };
       this.body.add(o);
       return o;
     },
@@ -204,15 +215,15 @@ function bake(root){
   /* a skin chain (k.skin): the straight chain, weighted along its length, laid into the rest pose and into the body
      slot's space. A joint of another slot (an arm's shoulder, its elbow) joins the body's skeleton as an EXTRA bone,
      named by its slot and bone, and is found again on every unit (instantiate) */
+  const boneIndex = (s, b) => {
+    if (s.boneIdx.has(b)) return s.boneIdx.get(b);
+    const extra = s.extra || (s.extra = []), slot = slotOf(b).userData.slot, bone = b.userData.bone || null;
+    let i = extra.findIndex(x => x.slot === slot && x.bone === bone);
+    if (i < 0) i = extra.push({ slot, bone }) - 1;
+    return 1 + s.bones.length + i;
+  };
   const chain = (C, so, s) => {
-    const extra = s.extra || (s.extra = []);
-    const bi = C.bones.map(b => {
-      if (s.boneIdx.has(b)) return s.boneIdx.get(b);
-      const slot = slotOf(b).userData.slot, bone = b.userData.bone || null;
-      let i = extra.findIndex(x => x.slot === slot && x.bone === bone);
-      if (i < 0) i = extra.push({ slot, bone }) - 1;
-      return 1 + s.bones.length + i;
-    });
+    const bi = C.bones.map(b => boneIndex(s, b));
     // (a crowd's body: two rings either side of a joint, and one ring at most where the shape bows between its rings)
     const rings = DETAIL.rings; DETAIL.rings = Math.min(rings, 1);
     let geo; try { geo = chainGeo(C.rings, C.at, C.blend, C.profile, C.dir, undefined, 2); } finally { DETAIL.rings = rings; }
@@ -244,6 +255,46 @@ function bake(root){
     if (!s.byKey.has(C.key)) s.byKey.set(C.key, { mat: C.mat, geos: [] });
     s.byKey.get(C.key).geos.push(g);
     if (C.outline) s.hulls.push(g);   // (its ink hull: the same smooth surface, pushed out along its normals)
+  });
+  /* a Blender piece (k.piece): each vertex laid where its joints hold it in the design's rest pose, normals with it */
+  const lay = (src, Q, so, s) => {
+    const { P, joints } = Q, toSlot = _inv.copy(so.matrixWorld).invert(), n = src.attributes.position.count;
+    const J = P.joints.map((name, i) => {
+      const g = joints[name];
+      if (!g) return null;
+      const m = new THREE.Matrix4().multiplyMatrices(toSlot, g.matrixWorld);
+      return { b: boneIndex(s, boneOf(g)), m: m.clone().multiply(new THREE.Matrix4().makeTranslation(-P.rest[i].x, -P.rest[i].y, -P.rest[i].z)), nm: new THREE.Matrix3().getNormalMatrix(m) };
+    });
+    const pos = src.attributes.position, nrm = src.attributes.normal, si = src.attributes.skinIndex, sw = src.attributes.skinWeight;
+    const X = new Float32Array(n * 3), N = new Float32Array(n * 3), idx = new Uint16Array(n * 4), wt = new Float32Array(n * 4);
+    const v = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3();
+    for (let i = 0; i < n; i++){
+      a.set(0, 0, 0); b.set(0, 0, 0);
+      let sum = 0;
+      for (let j = 0; j < 4; j++) if (J[si.getComponent(i, j)]) sum += sw.getComponent(i, j);
+      if (!(sum > 0)) throw new Error('kit bake: piece ' + P.name + ' has no joint to hang from');
+      for (let j = 0; j < 4; j++){
+        const A = J[si.getComponent(i, j)], w = sw.getComponent(i, j) / sum;
+        if (!A || !w) continue;
+        idx[i*4+j] = A.b; wt[i*4+j] = w;
+        a.addScaledVector(v.fromBufferAttribute(pos, i).applyMatrix4(A.m), w);
+        b.addScaledVector(v.fromBufferAttribute(nrm, i).applyMatrix3(A.nm), w);
+      }
+      b.normalize(); a.toArray(X, i * 3); b.toArray(N, i * 3);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(X, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3));
+    g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(idx, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(wt, 4));
+    return g;
+  };
+  root.traverse(o => {
+    const Q = o.userData.piece;
+    if (!Q) return;
+    const s = index.get(root), g = lay(Q.P.geo, Q, root, s);
+    g.userData.shade = Q.P.geo.attributes.shade.array;   // (its painted light and shadow: inkAttrs)
+    if (!s.byKey.has(Q.key)) s.byKey.set(Q.key, { mat: Q.mat, geos: [] });
+    s.byKey.get(Q.key).geos.push(g);
+    if (Q.P.hull) s.hulls.push(lay(Q.P.hull, Q, root, s));
   });
   root.traverse(o => {
     if (o.userData.slot || insideLive(o)) return;   // slot groups are rebuilt; a live object's children travel with it
@@ -424,7 +475,7 @@ export function instantiate(baked, o = {}){
   const wear = () => W || (W = makeWear(o));
   /* the unit's OWN material: it draws all its slots' merged parts. Its colour is the armour's (inkSel 1), so the game
      tints it, flashes it and glows it through bodyMat as it always has; plateMat.color is the trim plates' (inkSel 2) */
-  const bodyMat = inkMergedMaterial({ color: baked.armor ? baked.armor.color : 0xffffff, plate: baked.plate ? baked.plate.color.clone() : new THREE.Color(1, 1, 1) });
+  const bodyMat = inkMergedMaterial({ hero: true, npc: true, color: baked.armor ? baked.armor.color : 0xffffff, plate: baked.plate ? baked.plate.color.clone() : new THREE.Color(1, 1, 1) });
   bodyMat.emissive.setHex(0); bodyMat.emissiveIntensity = 0;
   wearArmor(bodyMat, bodyMat, wear());
   const plateMat = { color: bodyMat.userData.plate, userData: { wear: W } };

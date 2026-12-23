@@ -32,6 +32,8 @@ export const scene = new THREE.Scene();
    flickered through each other). 0.2 doubles it everywhere; the follow camera keeps 0.35 m off any prop (world/camblock.js),
    so nothing it frames ever comes that close */
 export const camera = new THREE.PerspectiveCamera(60, innerWidth/innerHeight, 0.2, 4000);
+export const MARKS = 5;   // (the layer friends' tags are drawn on: off while a cutscene has the lens, game/cutscene.js)
+camera.layers.enable(MARKS);
 
 /* post-processing: scene → ambient occlusion → bloom (sabers, bolts and embers glow) → tone map → colour grade.
    ANTIALIASING: the canvas's own antialias does nothing once the scene is drawn into the composer's buffers, so the

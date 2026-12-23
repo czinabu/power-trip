@@ -240,14 +240,15 @@ const unseen = (m) => { if (m && m.parent) m.parent.remove(m); return m; };
    each tip, a tall fin over the tail, two engines slung either side of the ramp and glowing while it idles, and three
    legs. The ramp is down at the rear (south, +z), the hold lit. At (x, z) on a floor at `y0`; its nose points north.
    Built from the ship kit (world/arenas/ship-kit.js); its collision is a few plain boxes and columns round the hull */
-function shuttle(K, pal, x, z, y0 = 0){
+// (`fly`: a group to build it in for a shot of it in the air, its legs and ramp up and nothing solid: world/flight.js)
+export function shuttle(K, pal, x, z, y0 = 0, fly = null){
   const hull = std(0xebe5d6, 0.5, 0.2), hullD = std(0xb4ad9c, 0.55, 0.3), panel = std(0xd8d1c0, 0.55, 0.2), metal = std(0x6a6e74, 0.4, 0.65);
   const dark = std(0x2a2d32, 0.6, 0.4), chrome = std(0xc8ccd2, 0.25, 0.9), seam = std(0x8a8476, 0.7, 0.2);
   const stripe = std(pal.cloth ?? 0x2e6a8a, 0.55, 0.15), gold = std(pal.trim ?? 0xd8b860, 0.35, 0.65);
   stripe.side = THREE.DoubleSide; gold.side = THREE.DoubleSide;
   const glass = new THREE.MeshStandardMaterial({ color: 0x14222e, roughness: 0.08, metalness: 0.8, emissive: 0x0a2a3a, emissiveIntensity: 0.5 });
   const gy = y0 + 1.3;   // the hull's belly, up on its gear
-  const g = new THREE.Group(); g.position.set(x, 0, z); g.userData.passThrough = true; shared.arenaGroup.add(g);   // (a picture: its collision is below)
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.userData.passThrough = true; (fly || shared.arenaGroup).add(g);   // (a picture: its collision is below)
   const m = { body: hull, trim: gold, dark, chrome };
   // the FUSELAGE: turned, an oval a little flatter than it is wide, cut off square at the tail where the ramp drops
   const prof = [[-9.9, 0.04], [-9.5, 0.55], [-8.7, 1.15], [-7.3, 1.75], [-5.6, 2.15], [-3.5, 2.45], [0, 2.6], [3.5, 2.55], [5.3, 2.3], [6.0, 2.0], [6.02, 0.04]];
@@ -291,6 +292,11 @@ function shuttle(K, pal, x, z, y0 = 0){
     live(e.glow); anim(e.glow, (o, t) => { o.material.opacity = 0.6 + Math.sin(t * 2.2 + sx) * 0.2; });
     put(g, new THREE.BoxGeometry(1.0, 0.5, 2.6), hullD, sx * 2.35, gy + 1.5, 4.0);
     put(g, new THREE.BoxGeometry(0.06, 0.3, 3.2), stripe, sx * 4.07, gy + 1.15, 4.0);
+  }
+  if (fly){   // (the ramp folded up into the tail)
+    put(g, new THREE.BoxGeometry(2.5, 2.3, 0.2), hullD, 0, gy + 1.15, 6.08); for (const sx of [-1, 1]) put(g, new THREE.BoxGeometry(0.1, 2.0, 0.1), metal, sx * 0.8, gy + 1.15, 6.2);
+    dressShuttle(g, { gold, stripe, hullD, panel, dark, lit: glowM(0xffe0a0, 0.95) }, { cy, gy, radius: z => radiusAt(prof, z) });
+    return g;
   }
   // the GEAR: a nose leg and two mains, each with its oleo and a brace up to the hull
   for (const [lx, lz, bz] of [[0, -5.6, -0.8], [-1.9, 2.4, 0.8], [1.9, 2.4, 0.8]]){

@@ -17,6 +17,11 @@
 //          to face, on the ground the fight is on, with nobody walking on from across the field. Left off: the trials
 //          (the one you talk to is the one you fight next), a rival's entrance or a chase (they want their cuts), a talk
 //          held aboard a ship or over comms (a wide look at a new place reads better), and hologram calls
+//   ship   the chapter starts on the way in: the hero's own ship goes by, the lens gives chase down onto the field, and the
+//          wide look comes as it pulls away (game/ship-shots.js). { alt: how high the chase starts (m), side: the side it
+//          is first seen from (1 or -1), v: its speed (m/s),
+//          turn: which way it comes in, off the way the hero faces (radians: tools/shots/ship-path.mjs finds a way in
+//          that misses the rocks and towers), chase: false for a field ringed by cliffs }. Under the open sky only, and not with oneshot
 // Anyone in the lines not listed stands there in person, if data/cast.js has a figure for them.
 
 export const STAGE = {
@@ -26,11 +31,11 @@ export const STAGE = {
     archive: { goal: 'Get the archivists out, then reach the Ledger\'s vault.', off: ['MASTER VAEL'] },
     refuge: { goal: 'Hold the ramp until the last transport is loaded.', off: ['MASTER VAEL'] },
     'trial-first': { goal: 'Trial: break the Wall\'s guard and beat Tarn Odo.', off: ['MASTER VAEL'] },
-    lothal: { goal: 'Walk RX-4 to the gate and open the pens.', off: ['MASTER VAEL'] },
+    lothal: { ship: { alt: 96, side: 1, chase: false }, goal: 'Walk RX-4 to the gate and open the pens.', off: ['MASTER VAEL'] },
     'trial-acrobat': { goal: 'Trial: ground Sera Quill and beat her.', off: ['MASTER VAEL'] },
     hoth: { goal: 'Hold the trenches until the transports clear the shield.', off: ['MASTER VAEL'], oneshot: true },
     'trial-knight': { goal: 'Trial: parry General Kast and beat her.', off: ['MASTER VAEL'] },
-    jakku: { goal: 'Pull the nav cores from the wrecks before the salvage crews burn them.', off: ['MASTER VAEL'] },
+    jakku: { ship: { alt: 48, over: 30, turn: 0.26, side: -1 }, goal: 'Pull the nav cores from the wrecks before the salvage crews burn them.', off: ['MASTER VAEL'] },
     mustafar: { goal: 'Break the academy and get its children out.', on: ['MASTER VAEL'], oneshot: true },
     chase: { goal: 'Run Ilsa down before she reaches her ship.', off: ['GENERAL KAST'] },
     return: { goal: 'Break the three seals and open the Sith gate.', where: 'JEDHA, THE TEMPLE\'S GREAT HALL AT NIGHT', oneshot: true },
@@ -39,18 +44,18 @@ export const STAGE = {
     exegol: { goal: 'Fight through his guard to the throne. End Darth Vexis.', on: ['GENERAL KAST'], oneshot: true },
   },
   mando: {
-    siege: { goal: 'It is an ambush. Fight your way to the landing pad.', holo: ['ROOK'], where: 'SALT HOLLOW, ORVANE' },
+    siege: { ship: { alt: 60, over: 30, v: 26, turn: 0.52, side: -1 }, goal: 'It is an ambush. Fight your way to the landing pad.', holo: ['ROOK'], where: 'SALT HOLLOW, ORVANE' },
     archive: { goal: 'Clear the upper yard so the clan can reach the hangar.', where: 'THE CANYON, AT DUSK' },
     refuge: { goal: 'Hold the ramp, kill the jammers, then deal with the droid.', oneshot: true },
     'trial-first': { goal: 'Answer Kael Varr\'s challenge. Put him on the ground.' },
-    lothal: { goal: 'Open the three locks, free the prisoners, and take the warden.', holo: ['THE ARMORER'], where: 'THE GALLOWS, IN THE STORM' },
+    lothal: { ship: { alt: 42, side: 1 }, goal: 'Open the three locks, free the prisoners, and take the warden.', holo: ['THE ARMORER'], where: 'THE GALLOWS, IN THE STORM' },
     'trial-acrobat': { goal: 'Keep Skye on the ground, and beat her.' },
-    hoth: { goal: 'Hold the gate, light the signal cairns, and get the foundlings out.', holo: ['THE ARMORER'], where: 'THE HOLDFAST ON THANE' },
+    hoth: { ship: { alt: 92, over: 62, side: -1 }, goal: 'Hold the gate, light the signal cairns, and get the foundlings out.', holo: ['THE ARMORER'], where: 'THE HOLDFAST ON THANE' },
     'trial-knight': { goal: 'Beskar to beskar. Beat Brakka.' },
-    jakku: { goal: 'Pull the nav cores from the old wrecks.', holo: ['OSSIK VANE', 'SKYE'] },
-    mustafar: { goal: 'Break the meltworks. If Rook is here, bring him out.', holo: ['THE ARMORER'], where: 'THE MELTWORKS, CALDUS' },
+    jakku: { ship: { alt: 48, over: 30, turn: 0.26, side: 1 }, goal: 'Pull the nav cores from the old wrecks.', holo: ['OSSIK VANE', 'SKYE'] },
+    mustafar: { ship: { alt: 96, side: -1, chase: false }, goal: 'Break the meltworks. If Rook is here, bring him out.', holo: ['THE ARMORER'], where: 'THE MELTWORKS, CALDUS' },
     chase: { goal: 'Run VX-7 down before it lifts off.', holo: ['THE IRON MAGISTRATE', 'SKYE'] },
-    spearhead: { goal: 'Take the iron road and break the citadel gate.', where: 'THE IRON ROAD, DUREN' },
+    spearhead: { ship: { alt: 74, over: 30, v: 26, turn: 0.79, side: 1 }, goal: 'Take the iron road and break the citadel gate.', where: 'THE IRON ROAD, DUREN' },
     exegol: { goal: 'Through the Iron Guard, then through the Magistrate.', holo: ['THE IRON MAGISTRATE', 'ROOK'] },
   },
   trooper: {
@@ -59,7 +64,7 @@ export const STAGE = {
     archive: { goal: 'Breach all three rooms and bring Brisk home.', oneshot: true },
     refuge: { goal: 'Get the Halcyon\'s power back up and pull the chip files.', where: 'THE HALCYON, ADRIFT' },
     'trial-first': { goal: 'Take every post as one squad.', oneshot: true },
-    lothal: { goal: 'Reach the archive and get the batch file before the sea does.', where: 'TIPOCA CITY\'S LOWER LEVELS' },
+    lothal: { ship: { alt: 48, over: 32, v: 25, side: 1 }, goal: 'Reach the archive and get the batch file before the sea does.', where: 'TIPOCA CITY\'S LOWER LEVELS' },
     'trial-acrobat': { goal: 'Run the Marshal\'s old course and beat his time.', off: ['THE CAPTAIN'] },
     hoth: { goal: 'Hold the forward trench beside Kast\'s clones.', oneshot: true },
     'trial-knight': { goal: 'Trial: beat General Kast.' },

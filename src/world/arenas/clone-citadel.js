@@ -314,7 +314,7 @@ function stadium(cx, cz, hl, r){
 }
 /* a whole group's meshes merged into one per material (toon-shaded as the bake would), so a prop that moves costs a few
    draw calls, not dozens */
-function mergeGroup(g){
+export function mergeGroup(g){
   g.updateMatrixWorld(true);
   const inv = new THREE.Matrix4().copy(g.matrixWorld).invert(), by = new Map(), out = new THREE.Group();
   g.traverse(o => {
@@ -344,15 +344,17 @@ function showTrooper(x, z, yaw, o = {}){
    shoulder wings with an engine at each tip and a ball turret at each root, a tail boom over the rear ramp with twin
    canted fins, a chin gun, skids on struts. `yaw` a quarter turn (0: nose to −z). The bay is solid to its roof, the
    wings overhead slabs you walk under and can land on */
-function gunship(K, M, pal, x, z, yaw, o = {}){
-  const g = new THREE.Group(); g.position.set(x, o.y || 0, z); g.rotation.y = yaw; shared.arenaGroup.add(g);
+// (o.fly: a group to build it in for a shot of it in the air, its ramp and skids up: world/flight.js)
+export function gunship(K, M, pal, x, z, yaw, o = {}){
+  const g = new THREE.Group(); g.position.set(x, o.y || 0, z); g.rotation.y = yaw; (o.fly || shared.arenaGroup).add(g);
   if (!o.live) g.userData.passThrough = true;   // (a picture: its collision is the boxes at the bottom)
   const hull = std(0xe4e6e4, 0.5, 0.15), hullD = std(0xb8bec4, 0.55, 0.25), mark = M.red, dark = M.metalD;
   const glass = std(0x1a3248, 0.12, 0.7, 0.12), chrome = std(0xc8ccd2, 0.25, 0.9), seam = std(0x9aa2aa, 0.7, 0.2);
   const m = { body: hull, trim: hullD, dark, chrome };
+  if (o.fly) o = { ...o, live: true };
   if (o.y){ g.rotation.z = o.tilt || 0; }
   // the pad under it: a ring of hazard paint, lit at four points
-  if (!o.y){
+  if (!o.y && !o.fly){
   const padM = std(0x6a7480, 0.7, 0.3);
   const pad = new THREE.Mesh(new THREE.CylinderGeometry(9, 9.2, 0.12, 40), padM); pad.position.set(x, 0.06, z); pic(pad); pad.receiveShadow = true; shared.arenaGroup.add(pad);
   const ring = new THREE.Mesh(new THREE.RingGeometry(7.6, 8.2, 48), std(0xd8b040, 0.6)); ring.rotation.x = -PI / 2; ring.position.set(x, 0.13, z); pic(ring); shared.arenaGroup.add(ring);
@@ -401,13 +403,14 @@ function gunship(K, M, pal, x, z, yaw, o = {}){
   }
   put(g, plan([[-2.0, 6.6], [2.0, 6.6], [2.2, 7.5], [-2.2, 7.5]], 0.16, 0.05), hullD, 0, 4.55, 0);
   live(navLight(g, 0xffffff, 0, 5.1, 7.4, 0.08));
-  // the REAR RAMP down onto the pad, the bay lit beyond it
-  { const rz0 = 4.55, rz1 = 7.3, rl = Math.hypot(rz1 - rz0, 0.95), ang = Math.atan2(0.95, rz1 - rz0);
+  // the REAR RAMP down onto the pad, the bay lit beyond it (up and shut in the air)
+  if (o.fly) put(g, new THREE.BoxGeometry(2.4, 2.3, 0.2), hullD, 0, 2.15, 4.9);
+  else { const rz0 = 4.55, rz1 = 7.3, rl = Math.hypot(rz1 - rz0, 0.95), ang = Math.atan2(0.95, rz1 - rz0);
     put(g, new THREE.BoxGeometry(2.4, 0.14, rl), hullD, 0, 0.52, (rz0 + rz1) / 2, ang);
     for (let k = 1; k < 5; k++) put(g, new THREE.BoxGeometry(2.2, 0.05, 0.1), dark, 0, 0.95 - 0.95 * k / 5 + 0.1, rz0 + (rz1 - rz0) * k / 5, ang);
     live(put(g, new THREE.PlaneGeometry(2.3, 2.2), glowM(0xd8f0ff, 0.9), 0, 2.15, 4.82)); }
   // the SKIDS on struts, and a beacon and aerials on the roof
-  for (const sx of [-1, 1]){
+  if (!o.fly) for (const sx of [-1, 1]){
     for (const sz of [-2.8, 2.6]){ put(g, new THREE.CylinderGeometry(0.1, 0.12, 0.9, 6), dark, sx * 1.2, 0.5, sz, 0, 0, sx * 0.18); put(g, new THREE.CylinderGeometry(0.16, 0.16, 0.3, 8), chrome, sx * 1.12, 0.8, sz); }
     put(g, new THREE.CapsuleGeometry(0.12, 6.6, 2, 6), dark, sx * 1.3, 0.12, -0.1, PI / 2);
   }

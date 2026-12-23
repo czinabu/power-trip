@@ -119,6 +119,7 @@ const DEF_POLE = new THREE.Vector3(0.55, -0.8, -0.25).normalize();
 const REV_ROUND = -0.2;   // a reverse stroke whose blade turns further than this (dot of chamber and strike) goes round level
 const HEAVY_LOOK = SWING_WEIGHT.look;
 const SHY = 0.46, SHY_K = 0.7;   // how near its own shoulder a swinging fist may come (m) before it's held off, and by how much
+const TWO_Z = 0.22;   // how far out in front of the shoulders a two-handed cut keeps the hilt (m)
 const ARM_MOST = 38, _h0 = new THREE.Vector3();   // the fastest a swinging arm goes round its shoulder on the way to the strike (rad/s)
 const WIND = 2.3;   // how early the wind-up gets to its chamber (higher: sooner, and it stands there waiting)
 const COIL_HOLD = 0.08;   // the share of the stroke's time the blade hangs at the top of the chamber before it goes
@@ -515,6 +516,9 @@ export function swingPose(R, held, grip, form, sw){
   _p.set(DIM.shX, DIM.shY, 0).sub(saberPose.hand).negate();
   const near = _p.length();
   if (!A.two && near < SHY && near > 0.02) saberPose.hand.addScaledVector(_p, (SHY - near) * SHY_K / near);
+  // (Two-handed it is kept out in front instead: drawn back beside the shoulder or the hip, the arm folded shut and its
+  // elbow had nowhere to go but up past the head. Overhead, and on the staff, there is room.)
+  if (A.two && !staffIn(held) && saberPose.hand.z < TWO_Z) saberPose.hand.z += (TWO_Z - saberPose.hand.z) * 0.75 * (1 - THREE.MathUtils.smoothstep(saberPose.hand.y, 0.55, 0.8));
   // …nor swings round it faster than an arm can: the fastest wind-ups went over the shoulder in one frame and then waited.
   // It takes the frames it needs and has caught up by the time the stroke gathers speed.
   const dt = sw.t - (A.armT ?? sw.t); A.armT = sw.t;

@@ -18,7 +18,7 @@ import * as THREE from 'three';
 import { loft, limb, plate, block, chamfer, ngon, KEEL } from '../player/model/shapes.js';
 import { rounded } from '../player/model/skin.js';
 import { bakeDesign, instantiate } from './kit.js';
-import { legBones, upper, sideArm, cape, NECK, outfitBody, dress, WOMAN } from './mesh.js';
+import { legBones, upper, sideArm, cape, NECK, outfitBody, dress, WOMAN, SIT } from './mesh.js';
 import { dressed } from './outfit.js';
 import { newRig } from './softbody.js';
 import { face, LID_OPEN, FRAME } from './detail.js';
@@ -145,7 +145,7 @@ function smallHelm(k, h){
    colour and with no belt. The frames above build them only when the file is missing */
 function clothed(k, kind, L, P){
   const f = !!(L.face && L.face.fem), child = !!P.child;
-  const B = child ? { chest: 0.86, hips: 0.92, deep: 0.92, arm: 0.95, leg: 0.95 } : f ? { ...WOMAN } : { chest: L.suit ? 0.9 : 0.94, hips: 0.98, arm: 0.95 };
+  const B = child ? { chest: 0.95, hips: 0.92, deep: 0.94, arm: 0.98, leg: 0.95 } : f ? { ...WOMAN } : { chest: 1.06, hips: 0.98 };
   B.head = P.head;   // (a hood fits the head in it)
   k.glove = 'glove';
   k.rig = newRig({});   // (its joints, for the clothes to hang on)
@@ -153,8 +153,8 @@ function clothed(k, kind, L, P){
   const w = 0.86 * B.chest;
   if (L.helm || (kind === 'foundling' && !L.hood)) cape(k, [[-0.27*w,0],[0.27*w,0],[0.38*w,-1.0],[0.12,-1.08],[-0.12,-1.08],[-0.38*w,-1.0]], [0, 1.82, -0.19], 0.08);   // a foundling's rough cloak
   for (const s of [-1, 1]) sideArm(k, 1, s, [0.04, 0, -0.04], { bend: -0.22 });
-  const hb = k.bone('head', k.root, [0, 1.96, 0], [0,0,0], NECK), h = k.group(hb);
-  k.rig.head = hb;
+  const hb = k.bone('head', k.root, [0, 1.96, 0], [0,0,0], NECK), sit = k.group(hb, [0, child ? -0.055 : -SIT, 0]), h = k.group(sit);
+  k.rig.head = sit;
   h.scale.setScalar(P.head);
   if (L.suit){
     const at = [-0.125*B.chest, 1.5, 0.188*(B.deep || 1)], turn = [0, -0.42, 0];   // the number patch

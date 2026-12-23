@@ -18,6 +18,9 @@ const JOINTS = ['vis', 'hips', 'torso', 'chest', 'head', 'back', 'cape', 'skirt'
   'legL.hip', 'legL.knee', 'legL.ank', 'legR.hip', 'legR.knee', 'legR.ank', 'armL.sh', 'armL.el', 'armL.wr', 'armR.sh', 'armR.el', 'armR.wr'];
 // ...and the ones animation also moves (the hips bob and shift, the torso leans, a flip lifts the whole visual root)
 const MOVED = ['vis', 'hips', 'torso'];
+// ...and the shoulders, which ride with a saber arm's reach (anim/girdle.js). Sent apart from the rest, so that a pose
+// without them (an older build's) still reads
+const SHOULDERS = ['armL.sh', 'armR.sh'];
 // hand-held gear: which socket each hangs on (in hand or stowed: player/holster.js), and how it sits there
 // (append only: the gear travels by index. offSaber: Jar'Kai's second saber in the off hand, its hilt and its grip root)
 const GEAR = ['saberHand', 'saberBladeRoot', 'pistols.L', 'pistols.R', 'rifleMesh', 'darksaberMesh', 'offSaber.node', 'offSaber.root'];
@@ -35,6 +38,8 @@ export function readPose(hero){
   const q = [], p = [], gear = [];
   for (const n of JOINTS){ const j = jointOf(hero, n); q.push(r3(j.quaternion.x), r3(j.quaternion.y), r3(j.quaternion.z), r3(j.quaternion.w)); }
   for (const n of MOVED){ const j = jointOf(hero, n); p.push(r3(j.position.x), r3(j.position.y), r3(j.position.z)); }
+  const sh = [];
+  for (const n of SHOULDERS){ const j = jointOf(hero, n); sh.push(r3(j.position.x), r3(j.position.y), r3(j.position.z)); }
   for (const n of GEAR){
     const m = at(hero, n);
     if (!m){ gear.push(null); continue; }
@@ -55,7 +60,7 @@ export function readPose(hero){
     fist: hero.fistGlow ? r3(hero.fistGlow[0].material.opacity / 0.85) : 0, fc: hero.fistGlow ? hero.fistGlow[0].material.color.getHex() : 0,   // the holstered Jedi's Force-lit hands (jedi/palm.js)
     gd: hero === player ? guardState() : null,   // the held guard: the line it covers, turning to, how far, placed by hand (jedi/guardline.js)
   };
-  return { q, p, gear, fx };
+  return { q, p, sh, gear, fx };
 }
 
 /* ---------- receiving: a message → the partner's puppet, smoothed ----------
@@ -72,7 +77,9 @@ function snapshot(hero){
   const q = [], p = [];
   for (const n of JOINTS){ const j = jointOf(hero, n); q.push(j.quaternion.x, j.quaternion.y, j.quaternion.z, j.quaternion.w); }
   for (const n of MOVED){ const j = jointOf(hero, n); p.push(j.position.x, j.position.y, j.position.z); }
-  return { q, p };
+  const sh = [];
+  for (const n of SHOULDERS){ const j = jointOf(hero, n); sh.push(j.position.x, j.position.y, j.position.z); }
+  return { q, p, sh };
 }
 
 export function pushPose(track, hero, pose, now){
@@ -95,13 +102,15 @@ export function stepPose(track, hero, now){
     if (from && k < 1){ _qa.set(from.q[o], from.q[o + 1], from.q[o + 2], from.q[o + 3]); j.quaternion.copy(_qa).slerp(_qb, k); }
     else j.quaternion.copy(_qb);
   });
-  MOVED.forEach((n, i) => {
+  const move = (names, t, f) => names.forEach((n, i) => {
     const j = jointOf(hero, n), o = i * 3;
     for (let a = 0; a < 3; a++){
-      const b = to.p[o + a], v = from && k < 1 ? from.p[o + a] + (b - from.p[o + a]) * k : b;
+      const b = t[o + a], v = f && k < 1 ? f[o + a] + (b - f[o + a]) * k : b;
       j.position.setComponent(a, v);
     }
   });
+  move(MOVED, to.p, from && from.p);
+  if (Array.isArray(to.sh) && to.sh.length === SHOULDERS.length * 3) move(SHOULDERS, to.sh, from && from.sh);
 }
 
 // gear and glows switch at once: they're on/off states (a blade lit, a pistol drawn), not motion to smooth

@@ -234,8 +234,20 @@ export function gripAt(R, arm, target, pole, fistLocal, aim, k = 1, ease = false
        the pose's pole is kept unless it sinks the upper arm or the forearm into the torso or behind the back; then
        the nearest one round the ring that clears (or clears the most) is taken, so the elbow flares out to the side
        or drops, as a real arm does when the hand comes across.
-   TORSO is the body in chest space (an upright ellipse from the belt to the collar, the shoulders' own joint left out). */
-export const TORSO = { rx: 0.2, rz: 0.15, lo: -0.75, top: 0.28, back: -0.16, pad: 0.05 };
+   TORSO is the body in chest space, from the belt to the collar, the shoulders' own joint left out: half its width and
+   half its depth by height, measured off the dressed Blender body (belt, waist, chest), and squarer than an ellipse, as a
+   chest is. A plain ellipse was 4 cm shallow at the breastbone, so arms counted as clear while they ran through it. */
+export const TORSO = { rx: 0.2, rz: 0.15, lo: -0.75, top: 0.3, back: -0.16, pad: 0.06, square: 2.6,
+  at: [[-0.75, 0.2, 0.17], [-0.24, 0.205, 0.185], [-0.15, 0.185, 0.18], [-0.04, 0.17, 0.165], [0.08, 0.205, 0.18], [0.18, 0.22, 0.172], [0.3, 0.19, 0.13]] };
+const _tr = { rx: 0, rz: 0 };
+function trunkAt(y, pad){   // the half width and depth at height y, this hero's build and a limb's thickness on
+  const K = TORSO.at; let i = 1; while (i < K.length - 1 && y > K[i][0]) i++;
+  const p = K[i - 1], q = K[i], t = THREE.MathUtils.clamp((y - p[0]) / (q[0] - p[0]), 0, 1);
+  _tr.rx = (p[1] + (q[1] - p[1]) * t) * BODY_FIT.x + pad; _tr.rz = (p[2] + (q[2] - p[2]) * t) * BODY_FIT.z + pad;
+  return _tr;
+}
+// how far out a point stands: 1 on the surface, less inside
+const outAt = (x, z, { rx, rz }) => Math.pow(Math.pow(Math.abs(x / rx), TORSO.square) + Math.pow(Math.abs(z / rz), TORSO.square), 1 / TORSO.square);
 // the head too (an ellipsoid in chest space, measured off the Blender body): an overhead chamber can't run the forearm
 // down through the skull
 export const HEAD = { y: DIM.headY + 0.1, z: 0.02, rx: 0.115, ry: 0.17, rz: 0.14 };
@@ -247,11 +259,11 @@ const _sw = new THREE.Vector3(), _st = new THREE.Vector3(), _sd = new THREE.Vect
 export function bodyCost(q, pad){
   let c = 0;
   if (q.y > TORSO.lo && q.y < TORSO.top){
-    const rx = TORSO.rx * BODY_FIT.x + pad, rz = TORSO.rz * BODY_FIT.z + pad, k = Math.hypot(q.x / rx, q.z / rz);
-    if (k < 1) c += (1 - k) * rz;
+    const B = trunkAt(q.y, pad), k = outAt(q.x, q.z, B);
+    if (k < 1) c += (1 - k) * B.rz;
   }
   const back = TORSO.back * BODY_FIT.z;
-  if (q.z < back && Math.abs(q.x) < TORSO.rx * BODY_FIT.x + 0.12 && q.y < TORSO.top + 0.3) c += (back - q.z) * 0.6;
+  if (q.z < back && q.y < TORSO.top + 0.3){ const by = TORSO.rx * BODY_FIT.x + 0.12 - Math.abs(q.x); if (by > 0) c += (back - q.z) * 0.6 * Math.min(1, by / 0.06); }   // (faded in at its edge: an elbow drawn back beside the ribs is a natural one)
   if (q.y > HEAD.y - HEAD.ry - pad){
     const k = Math.hypot(q.x / (HEAD.rx + pad), (q.y - HEAD.y) / (HEAD.ry + pad), (q.z - HEAD.z) / (HEAD.rz + pad));
     if (k < 1) c += (1 - k) * HEAD.rx;
@@ -287,15 +299,17 @@ export function reachCost(S, target){
   }
   return lo;
 }
-const CLEAR = 1e-4, STEP = 0.22, EDGE = 0.03, KEEP = 0.45, ELBOW_RATE = 22, ELBOW_MOST = 40, POLE_FIRM = 0.5, ELBOW_TURN = 1.9, THROUGH = 0.5;   // clear enough; the ring search's step, the margin past the edge (rad); how much the last way is preferred; how fast the elbow settles (/s), and the most it turns round the ring (rad/s); how far off the arm's line a pole must lie to hold the elbow alone; past how much of a turn it picks the better way round (rad), and how deep in the body rules a way out
+const BACK = -0.06, DEEP = 0.15, CLEAR = 1e-4, STEP = 0.22, EDGE = 0.03, KEEP = 0.45, ELBOW_RATE = 22, ELBOW_MOST = 40, POLE_FIRM = 0.5, ELBOW_TURN = 1.9, THROUGH = 0.12;   // clear enough; the ring search's step, the margin past the edge (rad); how much the last way is preferred; how fast the elbow settles (/s), and the most it turns round the ring (rad/s); how far off the arm's line a pole must lie to hold the elbow alone; past how much of a turn it picks the better way round (rad), and how deep in the body rules a way out
 export function solveArmClear(arm, target, pole){
   const a = DIM.upper, b = DIM.fore, S = arm.sh.position;
   const T = _st.copy(target);
   // never round behind the back (first: brought forward from behind, a wrist mustn't land inside the torso)
   if (T.z < TORSO.back * BODY_FIT.z && Math.abs(T.x) < TORSO.rx * BODY_FIT.x + 0.12) T.z = TORSO.back * BODY_FIT.z;
+  // nor drawn back past the hip further than a shoulder goes with the elbow down: beyond BACK it only comes part of the way
+  if (T.z < BACK && T.y < S.y) T.z = BACK + (T.z - BACK) * 0.4;
   // the wrist itself out of the torso: out along its own way from the body's middle (level), past the padded edge
   if (T.y > TORSO.lo && T.y < TORSO.top){
-    const rx = TORSO.rx * BODY_FIT.x + TORSO.pad, rz = TORSO.rz * BODY_FIT.z + TORSO.pad, k = Math.hypot(T.x / rx, T.z / rz);
+    const { rx, rz } = trunkAt(T.y, TORSO.pad), k = outAt(T.x, T.z, _tr);
     if (k < 1){
       if (k < 1e-3){ T.z = rz; }
       else if (T.z < 0 && Math.abs(T.x) < rx * 0.7){ T.x = Math.sign(T.x || S.x) * rx * 0.9; T.z = Math.max(T.z, -rz * 0.2); }   // (behind the middle: round to its side)
@@ -314,9 +328,14 @@ export function solveArmClear(arm, target, pole){
   // (a pole laid nearly along the arm's own line names no side for the elbow, and a centimetre of wrist would swing it
   // right round: as it lines up the elbow is let drop instead, so it hangs down where the pole stops saying)
   // (nor does a pole lift it: one that points up only holds the elbow level, or the hanging rule and the pole pull it to and fro)
-  const u = _su.copy(pole); u.y = Math.min(u.y, 0); u.normalize(); const pl = Math.sqrt(Math.max(0, 1 - u.dot(dn) ** 2));
+  // (and a hand drawn back beside or behind the hip has its elbow behind it: a pole that points down laid it out in FRONT of
+  // the hand, so in a spinning cut the elbow went all the way round over the shoulder and back again)
+  const u = _su.copy(pole); u.y = Math.min(u.y, 0); u.normalize();
+  const drawn = (1 - THREE.MathUtils.smoothstep(T.z, -0.1, 0.18)) * (1 - THREE.MathUtils.smoothstep(T.y, S.y, S.y + 0.2));
+  if (drawn > 0) u.lerp(_sw.set(S.x < 0 ? -0.6 : 0.6, -0.35, -0.75), drawn).normalize();
+  const pl = Math.sqrt(Math.max(0, 1 - u.dot(dn) ** 2));
   u.addScaledVector(dn, -u.dot(dn));
-  if (pl < POLE_FIRM) u.addScaledVector(_sw.set(0, -1, 0).addScaledVector(dn, dn.y), (POLE_FIRM - pl) / POLE_FIRM * POLE_FIRM);
+  if (pl < POLE_FIRM) { _sw.set(S.x < 0 ? -0.35 : 0.35, -1, -0.45); u.addScaledVector(_sw.addScaledVector(dn, -_sw.dot(dn)), POLE_FIRM - pl); }   // (and an arm hanging straight down has its elbow back and out, never in toward the ribs)
   if (u.lengthSq() < 1e-8) u.set(1, 0, 0).addScaledVector(dn, -dn.x);
   u.normalize();
   const Tw = _sP.copy(S).addScaledVector(dn, dist);
@@ -374,7 +393,8 @@ export function solveArmClear(arm, target, pole){
       // (a long way round goes the low way, under the shoulder rather than up over it, unless that is through the chest)
       if (Math.abs(gap) > ELBOW_TURN){
         const back = gap - Math.sign(gap) * Math.PI * 2;
-        if (elbowAt(was + back / 2, _se).y < elbowAt(was + gap / 2, _se).y - 0.02 && cost(was + back / 2) < THROUGH) gap = back;
+        const cb = cost(was + back / 2), yg = elbowAt(was + gap / 2, _se).y, lift = Math.max(0, yg - top);   // (over the top of the shoulder is worse the higher it goes)
+        if (elbowAt(was + back / 2, _se).y < yg - 0.02 ? cb < THROUGH + lift * 1.5 : cost(was + gap / 2) > THROUGH && cb < THROUGH) gap = back;
       }
       const goal = was + gap, eased = was + gap * (1 - Math.exp(-ELBOW_RATE * dt)), cg = cost(goal), ok = Math.max(CLEAR, cg * 1.05);
       best = eased;
@@ -387,8 +407,10 @@ export function solveArmClear(arm, target, pole){
       }
       // …and never further round than an elbow travels in a frame: brought clear at once, it jumped right across him in the
       // fastest cuts. It goes round over two or three frames, brushing the tunic on the way.
-      const turn = THREE.MathUtils.clamp(best - was, -M.left, M.left);
-      best = was + turn; M.left -= Math.abs(turn);
+      // (a little faster while the spot it would stop at is deep in the chest)
+      let turn = THREE.MathUtils.clamp(best - was, -M.left, M.left);
+      if (turn !== best - was && cost(was + turn) > DEEP) turn = THREE.MathUtils.clamp(best - was, -M.left - ELBOW_MOST * 0.3 * dt, M.left + ELBOW_MOST * 0.3 * dt);
+      best = was + turn; M.left = Math.max(0, M.left - Math.abs(turn));
     }
   }
   M.t = now;

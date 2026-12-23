@@ -137,6 +137,28 @@ try {
   const g = await until(guest, () => { const w = GAME.walker.state(); return w && !w.host && w.anchors.length === 3 && w; }, 60, 'the guest drawing the host\'s walker');
   await until(guest, () => GAME.walker.state().feet.some(f => f[1] > 0.5), 20, 'the guest\'s walker stepping');
   await shot(guest, '6-coop-guest');
+  // the guest hooks a cable with its own hands (each press goes to the host: game/handwork.js) and runs it round the leg
+  await host.evaluate(() => { const w = GAME.walker.state(); GAME.player.group.position.set(w.x - 26, 0, w.z); });
+  await guest.evaluate(() => {
+    window.__hw = { presses: 0, leg: null };
+    const go = () => {
+      const w = GAME.walker.state(), k = GAME.work(), P = GAME.player.group.position, H = window.__hw;
+      if (!w || H.stop) return;
+      if (H.leg == null){ const s = k.sites.find(s => s.id[0] === 'w'); if (s) H.leg = +s.id.slice(1); }
+      else {
+        const s = k.sites.find(s => s.id === 'w' + H.leg), f = w.feet[H.leg];
+        if (s && !H.run){ P.set(s.x, 0, s.z); if (k.at && k.rest <= 0 && !k.crowd && Math.abs(k.needle - k.mark) < 0.12){ for (const t of ['keydown', 'keyup']) document.dispatchEvent(new KeyboardEvent(t, { key: 'f', code: 'KeyF', bubbles: true })); H.presses++; } }
+        else if (!s){ H.run = 1; H.th = (H.th ?? Math.atan2(P.x - f[0], P.z - f[2])) + 0.05; P.set(f[0] + Math.sin(H.th) * 4.5, 0, f[2] + Math.cos(H.th) * 4.5); }
+        else H.run = 0, H.th = undefined;
+      }
+      requestAnimationFrame(go);
+    };
+    go();
+  });
+  const tied = await until(host, () => { const a = GAME.walker.state().anchors.find(a => a.done); return a && a.style; }, 60, 'the guest tangling a leg by hand');
+  const hw = await guest.evaluate(() => { window.__hw.stop = 1; return window.__hw; });
+  if (!hw.presses) throw new Error('the guest never pressed on the mark');
+  console.log('ok   co-op: the guest hooked a cable (' + hw.presses + ' presses) and ran it round the leg (' + tied + ')');
   // the host trips it (dev skip): the guest sees it go down, then fall
   await host.evaluate(() => GAME.walker.skipStep());
   await until(guest, () => GAME.walker.state().phase === 'down', 30, 'the guest seeing it go down');

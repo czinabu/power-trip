@@ -114,9 +114,9 @@ function draw(){
   const key = s ? s.kind + words + H.crowd + inputKeys(INTERACT_KEY) : '';
   if (key !== H.shown){
     H.shown = key;
-    if (s) el.innerHTML = '<div class="hw-say">' + (H.crowd ? '<span>BEAT THEM BACK FIRST</span>' : '<kbd>' + inputKeys(INTERACT_KEY) + '</kbd><span>' + words + '</span>') + '</div>'
-      + (s.kind === 'call' ? '' : '<div class="hw-bar"><i class="hw-mark"></i><i class="hw-core"></i><b></b></div>');
-    H.needle = el.querySelector('b'); H.markEl = el.querySelector('.hw-mark'); H.coreEl = el.querySelector('.hw-core');
+    if (s) el.innerHTML = '<div class="hnd-say">' + (H.crowd ? '<span>BEAT THEM BACK FIRST</span>' : '<kbd>' + inputKeys(INTERACT_KEY) + '</kbd><span>' + words + '</span>') + '</div>'
+      + (s.kind === 'call' ? '' : '<div class="hnd-bar"><i class="hnd-mark"></i><i class="hnd-core"></i><b></b></div>');
+    H.needle = el.querySelector('b'); H.markEl = el.querySelector('.hnd-mark'); H.coreEl = el.querySelector('.hnd-core');
     el.classList.toggle('crowd', !!H.crowd); el.classList.toggle('call', !!s && s.kind === 'call');
   }
   el.classList.toggle('on', !!s && !G.cutscene);

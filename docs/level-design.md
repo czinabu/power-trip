@@ -127,6 +127,8 @@ heroes did there (`takeWork`, `takeCall`); the prompt, the needle and co-op come
   until a hero (or the squad, H) puts it right. Holds with a twist or a named foe get none; `trouble: false` turns it
   off for one, `trouble: 'ramp' | 'relay'` picks the words.
 
+![A console worked by hand](screenshots/handwork.jpg)
+
 `npm run smoke:handwork` plays each of them.
 
 ## Protect missions (holds with people to get out: game/lanes.js)

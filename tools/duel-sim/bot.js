@@ -83,7 +83,7 @@
     stopPump();
     const { G, player, enemies, keys, shared, CFG, STANCES } = GAME;
     seed = cfg.seed || 1;
-    const S = Object.assign({ see: 0.25, parry: 0.6, sigma: 0.07, react: 0.32, read: 0.8, mash: 0.15, gap: 0.9, bite: 0.3, lockRate: 0.13,
+    const S = Object.assign({ see: 0.25, parry: 0.6, sigma: 0.07, react: 0.32, read: 0.8, mash: 0.15, gap: 0.9, bite: 0.3, lockRate: 0.13, lockTime: 0.09, lockMash: false,
                               catch: 0.85, jump: 0.75, heavy: 0, turtle: false, dodge: 0.85, dodgeLead: 0.15, dodgeReact: 0.25 }, cfg.skill || {});
     GAME.sandboxClear();
     G.seenTypes = Object.assign(G.seenTypes || {}, { __forms: true });
@@ -250,7 +250,12 @@
       st.tells = st.tells.filter(T => !T.done);
       if (player.saberLock){
         R.locks += st.wasLock ? 0 : 1; st.wasLock = true;
-        if (G.gt >= st.lockAt){ mouse('mousedown', 0); mouse('mouseup', 0); st.lockAt = G.gt + S.lockRate * (0.8 + rnd() * 0.4); }
+        // the bind's waves: a press aimed at the beat, lockTime s off it (or, lockMash, as fast as it can click)
+        const LK = GAME.duel.LOCK, click = () => { mouse('mousedown', 0); mouse('mouseup', 0); };
+        if (S.lockMash){ if (G.gt >= st.lockAt){ click(); st.lockAt = G.gt + S.lockRate * (0.8 + rnd() * 0.4); } }
+        else if (LK.tell > 0 && !st.beat) st.beat = G.gt + LK.tell + (rnd() + rnd() + rnd() - 1.5) * 2 * S.lockTime;
+        else if (st.beat && G.gt >= st.beat && !LK.ans) click();
+        if (!(LK.tell > 0) && !(LK.surge > 0)) st.beat = 0;
       } else if (boss && boss.state === 'lightning'){
         // his lightning: catch it on the guard (held, facing him) to turn it back, or eat it
         st.wasLock = false;

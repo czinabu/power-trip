@@ -16,6 +16,7 @@ import { LOCK_CAM } from '../enemies/duel.js';
 import { KC, updateKillCam } from './killcam.js';
 import * as THREE from 'three';
 import { mood, heroBladeHex } from '../fx/mood-light.js';
+import { duelHooks } from '../game/duel-hooks.js';
 import { MOOD } from '../data/mood-light.js';
 /* the Jedi rig's aim point fixed to the hero (no lag): Jedi Academy draws its crosshair along the view from here, so it
    sits mid-screen at rest and rides out with the hero when a roll or a flip outruns the lens (player/aim.js) */
@@ -46,9 +47,16 @@ const wob = (t, s) => (Math.sin(t*23.1 + s) * 0.55 + Math.sin(t*37.7 + s*2.3) * 
    so the two sit either side of the crosshair instead of stacked one behind the other */
 let duelSide = 0, duelSign = 1;
 const _dh = camera.position.clone(), _df = camera.position.clone();
+let duelW = 0;
+export const duelView = () => duelW;   // how far the view has settled into a duel, 0..1 (player/blade-dim.js)
 export function duelFoe(pp){
   const lt = player.lockTarget;
   if (lt && !lt.dead && lt.group) return lt.group.position;
+  if (G.duel && duelHooks.bodies){   // a hero duel: the nearest rival
+    let r = null, rd = 9;
+    for (const o of duelHooks.bodies()){ const d = Math.hypot(o.pos.x - pp.x, o.pos.z - pp.z); if (d < rd){ rd = d; r = o.pos; } }
+    if (r) return r;
+  }
   const b = bossUp();
   if (b && b.hp > 0 && b.group && Math.hypot(b.group.position.x - pp.x, b.group.position.z - pp.z) < 12) return b.group.position;
   let best = null, bd = 7, near = 0;
@@ -344,11 +352,14 @@ export function updateCamera(dt){
   // DUEL FRAMING — locked onto a foe, back off with the gap between you so both blades stay on screen
   const lt = player.lockTarget, lp = lt && lt.group && lt.group.position;
   if (lp) frame = Math.max(frame, clamp(Math.hypot(lp.x - pp.x, lp.z - pp.z) * C.duelPull, 0, C.duelMax)) + (player.focusOn ? C.focusBack : 0);
+  let duelWant = 0;
   // A DUEL, blade to blade: the lens rises a little, so the foe shows over the hero's shoulders (world/charfade.js thins the hero too)
   if (jedi && G.mode === 'play' && !G.cutscene){
     const q = duelFoe(pp);
     if (q) lift = Math.max(lift, C.ja.duelLift * clamp((C.ja.duelLiftFar - Math.hypot(q.x - pp.x, q.z - pp.z)) / 2, 0, 1));
+    duelWant = q ? clamp((C.ja.duelTiltFar - Math.hypot(q.x - pp.x, q.z - pp.z)) / (C.ja.duelTiltFar - C.ja.duelTiltIn), 0, 1) : 0;
   }
+  duelW += (duelWant - duelW) * Math.min(1, dt * 1.6);   // (slow: the view settles into a duel, it never jerks)
   if (adsFly) lift *= 0.3;   // don't drift the reticle's eye-line while aiming
   camLift += (lift - camLift) * Math.min(1, dt*2);
   const wantDist = ((jedi ? C.ja.range : C.mandoDist) + pullback + frame) * distMul;
@@ -410,6 +421,7 @@ export function updateCamera(dt){
     const lx = (jaLoc.x - ilx)*sw, ly = (jaLoc.y - ily)*sw, lz = (jaLoc.z - ilz)*sw;
     TMP.set(ilx + lx + rv.x*ha, ily + ly, ilz + lz + rv.z*ha);
     LOOK.set(itx + lx + rv.x*ha, ity + ly, itz + lz + rv.z*ha);
+    LOOK.y -= Math.tan(J.duelTilt) * d * duelW * clamp(1 - Math.abs(G.pitch) / 0.5, 0, 1);   // THE DUEL VIEW: tipped down onto the pair
     ox = jaTarget.x; oy = jaTarget.y; oz = jaTarget.z;
     jaAim.set(itx + rv.x*ha, pp.y + J.eye, itz + rv.z*ha); jaAim.live = true;   // the hero's eye, no lag: JA traces the crosshair from it (player/aim.js heroCrosshair)
   } else {

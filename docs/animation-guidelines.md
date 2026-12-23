@@ -101,6 +101,13 @@ Reverse-grip rules (Shien always; Niman when the grip preference is reverse):
   planted. One-handed forms work the free hand against the blade (`SWING_OFF`): a forehand reaches it out at the foe and
   pulls it back to the hip as the blade comes through; a backhand tucks it in and flings it out the other way. Hit timing,
   durations and damage are untouched.
+- **The whip is the flow:** smoothing the arms must not even out the blade. What reads as fluid is the tip hanging back,
+  whipping through contact and gliding out, so a strike should be over in about six frames at half its top speed, not
+  nine (`accel`, `lag`, `B_MOST`). The blade never stands still at the end of a cut either: the way back begins before
+  the follow-through is done (`ROLL`), the tip trailing the hilt round the turn (`TRAIL`), and a cut that follows on
+  takes up the speed the hand and blade already had (`CARRY`). One-frame jumps are caught by `seen` in `bladeclear.js`,
+  tight in the wind-up (`DRAW`) and loose in the strike (`CUT`), so it doesn't slow the strike itself. After any change
+  to arms or elbows, compare the tip's speed through the cut with the build before it.
 - **Deflects:** catching a bolt (block or parry) moves the blade to one of the catches in `SABER_DEFLECTS`
   (`src/data/poses.js`): high, mid or low, on the weapon side or across the body, two or three per zone and per grip.
   The side comes from where the bolt arrives; bolts down the middle alternate forehand and cross-body, and the height

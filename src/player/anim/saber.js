@@ -130,7 +130,12 @@ const COIL_HOLD = 0.08;   // the share of the stroke's time the blade hangs at t
    the blade arrived with and bleeds it off over the rest of the arc, instead of slamming to a halt on contact. The wrist
    leads: the hilt starts the stroke with the tip trailing, the tip whips past at contact and leads out into the
    follow-through. The recovery flows back toward the guard and hands over at the speed the guard picks it up at. */
-const B_MOST = 3.2;   // how hard the follow-through may brake (higher: it is all over in a frame or two and the blade hangs there)
+const B_MOST = 6;   // how hard the follow-through may brake (higher: it is all over in a frame or two and the blade hangs there)
+/* …AND NEVER STOPS: the way back toward the guard begins ROLL of the way through the follow-through, laid over the end of it,
+   so the blade rounds the far end of the cut and flows on instead of standing there; it follows the hilt round (TRAIL, the
+   share of the way back it sets off late), which opens the turn into a small loop. A cut that follows straight on takes up
+   the hand's and the blade's own speed as it starts (CARRY) and bends it into the wind-up. */
+const ROLL = 0.28, TRAIL = 0.14, CARRY = 7;
 const TIP = 0.9;   // where along the blade the eye follows (the tip's travel sets the stroke's speed)
 const powIn = (x, e) => Math.pow(x, e), powOut = (x, e) => 1 - Math.pow(1 - x, e);
 /* the wind-up's ease: like powOut (quick off the mark, a long slow settle into the chamber) but leaving at rest: powOut
@@ -146,6 +151,7 @@ export const saberPose = {
   live: false,
   hand: new THREE.Vector3(), blade: new THREE.Vector3(0, 1, 0), pole: new THREE.Vector3(0.55, -0.8, -0.25),
   off: new THREE.Vector3().copy(OFF_REST), offPole: new THREE.Vector3().copy(OFF_POLE), two: 0,
+  vh: new THREE.Vector3(), vb: new THREE.Vector3(), wasH: new THREE.Vector3(), wasB: new THREE.Vector3(),   // how fast the pose's hand and blade are going (chest space, /s), and where they were last frame
   twist: 0, follow: 0, lean: 0,   // (follow: the chest's extra turn after a hand gone to the far side, `follow` below)
  
   room: new THREE.Vector3(), offRoom: new THREE.Vector3(), reach: 1,   // how far the hilt (and Jar'Kai's off hilt) is brought out in front so the arms clear the body (roomFor); reach: how much of `two` the off hand can make (it lets go where no room can be made)
@@ -171,6 +177,7 @@ function seed(R, held){
   axisInChest(R.chest, held.node, bladeAxis(held, _ax), saberPose.blade);
   wristInChest(R.chest, R.armL, saberPose.off);
   saberPose.twist = R.chest.rotation.y; saberPose.follow = 0;
+  saberPose.wasH.copy(saberPose.hand); saberPose.wasB.copy(saberPose.blade); saberPose.vh.set(0, 0, 0); saberPose.vb.set(0, 0, 0);
   saberPose.two = 0;
   saberPose.live = true;
 }
@@ -413,12 +420,14 @@ export function swingPose(R, held, grip, form, sw){
     A0.round = grip === 'reverse' && A0.lateral && A0.load.blade.dot(S0.blade) < REV_ROUND;   // (a reverse stroke that goes round level: below)
     const l1 = Math.max(0.05, legLength(A0.curve, A0.load, S0, 1, TIP)), l2 = Math.max(0.05, legLength(A0.curve, S0, F0, 2, TIP));
     let a = style.accel || 1.8, b = a * l1 * tout / (l2 * tin);
-    if (b > B_MOST || b < 1.5){ b = THREE.MathUtils.clamp(b, 1.5, B_MOST); a = THREE.MathUtils.clamp(b * l2 * tin / (l1 * tout), 1.2, 3); }
+    if (b > B_MOST || b < 1.5){ b = THREE.MathUtils.clamp(b, 1.5, B_MOST); a = THREE.MathUtils.clamp(b * l2 * tin / (l1 * tout), 1.2, 3.4); }
     A0.a = a; A0.b = b;
+    A0.back = A0.ts + ROLL * (A0.tf - A0.ts);
     // the recovery's hand-over speed: it reaches `recover` of the way to the guard and leaves at the guard blend's pace
-    const R0 = style.recover ?? 0.55, trec = (1 - A0.tf) * (sw.dur || 0.4);
+    const R0 = style.recover ?? 0.55, trec = (1 - A0.back) * (sw.dur || 0.4);
     A0.rec = R0; A0.recM = Math.min(3, GUARD_RATE * (1 - R0) * trec / R0);
     A0.start.off = saberPose.off.clone();
+    if (!sw.riposte){ A0.start.vh = saberPose.vh.clone().clampLength(0, CARRY); A0.start.vb = saberPose.vb.clone().clampLength(0, CARRY * 2); }
   }
   const A = sw.anim, [C, S, F] = A.keys, L = A.load;
   const k = Math.min(1, sw.t / sw.dur);
@@ -428,7 +437,7 @@ export function swingPose(R, held, grip, form, sw){
   if (k < A.wind){
     // WIND-UP — eases into the loaded chamber; the hilt draws first and the tip follows it round
     ph = 0; a = A.start; b = L; const x = k / A.wind;
-    t = windOut(x, WIND); tb = windOut(x, Math.max(1.6, WIND / (1 + lag))); ta = A.start.twist; tw = C.twist;
+    t = windOut(x, WIND); tb = windOut(x, Math.max(1.6, WIND / (1 + lag * 0.5))); ta = A.start.twist; tw = C.twist;
   } else if (k < A.ts){
     // STROKE — accelerating into contact, the tip trailing the hilt until it whips through
     ph = 1; a = L; b = S; const x = (k - A.wind) / (A.ts - A.wind);
@@ -437,12 +446,11 @@ export function swingPose(R, held, grip, form, sw){
     // FOLLOW-THROUGH — carried on at the contact speed, the tip leading out, then bled off over the arc
     ph = 2; a = S; b = F; const x = (k - A.ts) / (A.tf - A.ts);
     t = powOut(x, A.b); tb = powOut(x, A.b * (1 + lag)); ta = S.twist; tw = F.twist;
-  } else {
-    // RECOVERY — the blade flows back toward the guard and is still travelling as the guard takes it over
-    ph = 3; a = F; b = A.rest; const x = (k - A.tf) / (1 - A.tf);
-    t = A.rec * settle(x, A.recM); tb = t; ta = F.twist; tw = (A.rest.twist || 0) / (style.twist || 1);
-  }
-  if (ph === 1 || ph === 2) cutHand(A.curve, a, b, ph, t, saberPose.hand); else arcLerp(a.hand, b.hand, t, PIVOT, saberPose.hand);
+  } else { ph = 3; a = S; b = F; t = tb = 1; ta = S.twist; tw = F.twist; }
+  // RECOVERY — laid over the end of the follow-through (ROLL): the blade flows back toward the guard, the tip after the
+  // hilt, and is still travelling as the guard takes it over
+  const rx = Math.max(0, (k - A.back) / (1 - A.back)), rt = A.rec * settle(rx, A.recM), rb = A.rec * settle(Math.max(0, (rx - TRAIL) / (1 - TRAIL)), A.recM);
+  if (ph) cutHand(A.curve, a, b, Math.min(ph, 2), t, saberPose.hand); else arcLerp(a.hand, b.hand, t, PIVOT, saberPose.hand);
   if (ph === 0 && A.wrap){
     // wind-up wrap: lift the hand past the head and roll the blade up and back through the middle of it
     const wb = WRAP_BLADE[grip] || WRAP_BLADE.regular;
@@ -456,8 +464,17 @@ export function swingPose(R, held, grip, form, sw){
     _w.set(-A.side, -0.12, 0.3).normalize();
     if (tb < 0.5) slerpDir(a.blade, _w, tb * 2, saberPose.blade);
     else slerpDir(_w, b.blade, tb * 2 - 1, saberPose.blade);
-  } else if (!A.round && (ph === 1 || ph === 2)) cutBlade(A.curve, a, b, ph, tb, saberPose.blade);
+  } else if (!A.round && ph) cutBlade(A.curve, a, b, Math.min(ph, 2), tb, saberPose.blade);
   else slerpDir(a.blade, b.blade, tb, saberPose.blade);
+  if (rx > 0){
+    _p.copy(saberPose.hand); arcLerp(_p, A.rest.hand, rt, PIVOT, saberPose.hand);
+    _wf.copy(saberPose.blade); slerpDir(_wf, A.rest.blade, rb, saberPose.blade);
+  }
+  // (the last cut's own speed, bent into the wind-up)
+  if (ph === 0 && A.start.vh){
+    const u = k * (sw.dur || 0.4) * Math.pow(1 - k / A.wind, 2);
+    saberPose.hand.addScaledVector(A.start.vh, u); saberPose.blade.addScaledVector(A.start.vb, u).normalize();
+  }
   // a heavy blade drags PAST the follow-through, then gets hauled back (overshoot), with a wobble
   if (style.overshoot && k > A.ts){
     const o = Math.sin(Math.min(1, (k - A.ts) / (1 - A.ts)) * Math.PI) * style.overshoot;
@@ -502,7 +519,8 @@ export function swingPose(R, held, grip, form, sw){
   // blade square off the fist; a regular-grip cut keeps it down and out
   if (grip === 'reverse') saberPose.pole.copy(a.pole || b.pole || DEF_POLE).lerp(b.pole || DEF_POLE, t).normalize();
   else saberPose.pole.copy(DEF_POLE);
-  saberPose.twist = (ta + (tw - ta) * t) * style.twist;
+  if (rx > 0 && grip === 'reverse') saberPose.pole.lerp(A.rest.pole || DEF_POLE, rt).normalize();
+  saberPose.twist = THREE.MathUtils.lerp(ta + (tw - ta) * t, (A.rest.twist || 0) / (style.twist || 1), rt) * style.twist;
   // (a two-handed weapon wheeled about the fist lets go with the off hand for the twirl, flung out for balance, and
   // takes the hilt again for the strike: a two-handed saber's spin)
   // (the saber staff keeps both hands on: it's passed round between them, hand over hand, about the hilt's middle)
@@ -551,7 +569,8 @@ export function swingPose(R, held, grip, form, sw){
     if (ph === 0){ _t.copy(A.start.off).lerp(key(0), t); }
     else if (ph === 1){ _t.copy(key(0)); _t.lerp(key(1), t); }
     else if (ph === 2){ _t.copy(key(1)); _t.lerp(key(2), t); }
-    else { _t.copy(key(2)); _t.lerp(guardOff, t / A.rec); }
+    else _t.copy(key(2));
+    if (rx > 0) _t.lerp(guardOff, rt / A.rec);
     saberPose.off.copy(_t);
     saberPose.offPole.copy(OFF_POLE);
     // the reaching hand is open; it closes as it pulls back through the strike
@@ -725,6 +744,7 @@ export function applySaberPose(R, held, offFree = true, dt = 1 / 60){
     const d = to - r.rotation.x, st = GRIP_TURN * dt;
     r.rotation.x = Math.abs(d) <= st ? to : r.rotation.x + Math.sign(d) * st;
   }
+  if (dt > 0){ saberPose.vh.subVectors(saberPose.hand, saberPose.wasH).divideScalar(dt); saberPose.vb.subVectors(saberPose.blade, saberPose.wasB).divideScalar(dt); saberPose.wasH.copy(saberPose.hand); saberPose.wasB.copy(saberPose.blade); }
   R.chest.rotation.y = saberPose.twist + follow(R, held, dt);
   saberPose.armsRig = R;   // (this rig's arms were solved here this frame: anim/inertia.js leaves them be)
   const staff = !!(r && r.userData.staff);

@@ -119,9 +119,10 @@ function clearLegs(node, R){
 
 /* NEVER IN ONE FRAME: a blade swept past the body is turned out to one side of him and then, the hand a little further on,
    to the other: up to half a turn on a single frame, in the middle of a cut. In a cut the blade as it is SEEN may only pick
-   up so much speed from one frame to the next (GAIN times its last speed, and STEP on top): a jump is carried round over
-   three or four frames and eased in at the end, and a real stroke, which gathers speed, goes through untouched. */
-const GAIN = 1.5, STEP = 17, EASE = 0.65;   // all per 60th of a second. STEP: rad/s. EASE: how much of what's left is made up, once behind
+   up so much speed from one frame to the next (`gain` times its last speed, and `step` on top): a jump is carried round over
+   three or four frames and eased in at the end, and a real stroke, which gathers speed, goes through untouched. The wind-up
+   and the first of the stroke (DRAW) are held to less than the cut itself (CUT): its whip into contact is what makes a strike flow. */
+const DRAW = { gain: 1.4, step: 15 }, CUT = { gain: 1.9, step: 24 }, EASE = 0.65;   // all per 60th of a second. step: rad/s. EASE: how much of what's left is made up, once behind
 const _dir = new THREE.Vector3(), _to = new THREE.Vector3();
 function seen(node, root){
   const now = performance.now(), M = node.userData._seen || (node.userData._seen = { from: new THREE.Vector3(), at: new THREE.Vector3(), step: 0, last: 0, t: -1e9, dt: 0, late: false, was: false });
@@ -131,9 +132,10 @@ function seen(node, root){
   const gap = M.dt > 0 && M.dt < 0.1 ? _dir.angleTo(M.from) : 0;
   M.step = gap > 0 ? gap / M.dt : 0; M.late = false;
   if (player.atkT > 0 && player.swing){
+    const sw = player.swing, { gain, step } = sw.anim && sw.t < (sw.anim.wind * 0.6 + sw.anim.ts * 0.4) * sw.dur ? DRAW : CUT;
     const n = M.dt * 60;   // (the same at any frame rate)
-    let most = (M.last * Math.pow(GAIN, n) + STEP * n) * M.dt;
-    if (M.was) most = Math.min(most, Math.max(gap * (1 - Math.pow(1 - EASE, n)), STEP * M.dt));
+    let most = (M.last * Math.pow(gain, n) + step * n) * M.dt;
+    if (M.was) most = Math.min(most, Math.max(gap * (1 - Math.pow(1 - EASE, n)), step * M.dt));
     const back = gap - most;
     _to.crossVectors(_dir, M.from);
     if (back > 1e-3 && _to.lengthSq() > 1e-8){ turnWorld(node, _to.normalize(), back); M.step = most / M.dt; M.late = true; }   // (back toward where it was, by as much as it went too far)

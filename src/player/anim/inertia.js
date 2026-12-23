@@ -91,6 +91,13 @@ export function inertiaReset(){
   }
 }
 
+// every arm and trunk joint as it was last SHOWN, whatever blend it was in: a thrown blow starts from there (anim/blows.js)
+export function inertiaShown(){
+  const S = player._inertia;
+  if (!S || S.rig !== player.rig) return;
+  for (const t of S.tracks) if ((t.arm || t.trunk) && t.seen >= 2){ t.node.quaternion.copy(t.out); t.ang = t.vel = 0; }
+}
+
 // drop every blend in flight (a cutscene's cut, a new life, a hero swap): the next frame is the pose's own
 export function inertiaClear(){
   const S = player._inertia;
@@ -129,6 +136,7 @@ export function inertiaApply(dt){
      over that joint by joint can swing the arm straight through the chest to get where it is going, so each arm's blend
      is laid on only as far as it keeps the arm out of the body (keepArmsClear, below). */
   const ownArms = saberPose.armsRig === S.rig;
+  const blow = player._blowPose; player._blowPose = false;   // a thrown blow starts from where the hands are and must be straight as it lands (anim/blows.js)
   saberPose.armsRig = null;
   for (const t of S.tracks){
     const n = t.node;
@@ -138,7 +146,7 @@ export function inertiaApply(dt){
     const step = t.seen ? 2 * Math.acos(Math.min(1, Math.abs(_q.dot(t.rawQ)))) : 0;
     const over = step - t.rawStep * (ratio || 1), fine = t.arm ? !ownArms : t.trunk;
     const snap = t.seen >= 2 && over > (fine ? INERTIA.jerk : INERTIA.teleport);
-    if ((changed || snap) && t.seen >= 2){
+    if ((changed || snap) && t.seen >= 2 && !(blow && (t.arm || t.trunk))){
       // where the joint would have been had it carried on: last frame's shown pose, moved on by its own last step
       _q2.copy(t.out).multiply(_q3.copy(t.prev).invert());                 // last frame's step (in the parent's frame)
       _q2.slerp(ID, 1 - ratio).multiply(t.out);                            // ...scaled to this frame, laid on

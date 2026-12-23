@@ -66,6 +66,8 @@ const MOVES = {
   finish:  [100, [[2, 'finish']]],   // the form's saber finisher on a reeling duellist
   lunge:   [84, [[0, 'dummy'], [2, '+w'], [6, 'hit'], [34, 'hit']]],   // cutting at a foe with W held: he stops at its body
   punch:   [84, [[0, 'dummy'], [2, '+w'], [6, 'tap:e'], [30, 'tap:e']]],   // ...and a gunner's blows
+  string:  [120, [[0, 'dummy'], [2, 'tap:e'], [22, 'tap:e'], [46, 'tap:e'], [72, 'tap:e']]],   // the Mando's whole melee string on a foe
+  guardstring: [110, [[0, 'dummy'], [0, '+rmb'], [12, 'tap:e'], [36, 'tap:e'], [62, 'tap:e'], [108, '-rmb']]],   // ...from behind his vambrace
   takedown: [70, [[0, 'foe'], [2, 'tap:e']]],   // the Mando's knife on a reeling foe
   hurt:    [60, [[2, 'hurt']]],
 };
@@ -190,7 +192,7 @@ await page.evaluate(() => {
     for (const o of S.children){ let has = false; o.traverse(x => { if (x === p.group || x.isLight || (window.__foes && GAME.enemies.some(e => e.group === x))) has = true; }); if (!has && o.visible){ was.push(o); o.visible = false; } }
     fn(); for (const o of was) o.visible = true; S.background = bg; S.fog = fog; };
   const view = (v, face) => {
-    const c = camera, g = p.group.position, y = g.y + (window.__zoom ? 1.35 : 1.0), fx = Math.sin(face), fz = Math.cos(face), d = window.__zoom ? 3.6 : 6.7;
+    const c = camera, G0 = p.group.position, ah = window.__foes ? 0.7 : 0, g = { x: G0.x + Math.sin(face) * ah, y: G0.y, z: G0.z + Math.cos(face) * ah }, y = g.y + (window.__zoom ? 1.35 : 1.0), fx = Math.sin(face), fz = Math.cos(face), d = window.__zoom ? 3.6 : 6.7;
     if (v === 'front') c.position.set(g.x + fx * d * 0.9 - fz * d * 0.45, y + 0.5, g.z + fz * d * 0.9 + fx * d * 0.45);
     else if (v === 'back') c.position.set(g.x - fx * d * 0.92 - fz * d * 0.38, y + 0.9, g.z - fz * d * 0.92 + fx * d * 0.38);
     else c.position.set(g.x - fz * d, y + 0.2, g.z + fx * d);

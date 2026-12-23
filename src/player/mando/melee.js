@@ -78,7 +78,7 @@ function strike(){
   player.punchStep = step;
   player.meleeT = player.meleeMax = B.recover; player.meleeKind = B.name; player.meleeSkip = 0;
   player.aiming = 0.3;
-  stepIn(B.lunge);
+  stepIn(B.lunge, magnetTarget(), B.stand);
   player.grabArm = G.gt;   // still held a moment from now, the free hand takes the collar (updateMandoMelee)
   // the blow lands when the fist does: B.contact seconds in, at full extension (animation.js draws the same beats)
   player.meleePending = B;
@@ -99,14 +99,14 @@ function magnetTarget(){
   return best;
 }
 // the step a blow carries: in to arm's length of its target (never into the body), or the plain lunge with none ahead
-function stepIn(lunge, tgt = magnetTarget()){
+function stepIn(lunge, tgt = magnetTarget(), stand = M.magnet.stand){
   player.meleeTgt = tgt;
   if (!tgt){ player.vel.addScaledVector(fwd(), lunge); return; }
   const pp = playerPos();
   TMP.subVectors(tgt.group.position, pp); TMP.y = 0;
   const d = TMP.length(); if (d < 0.01) return;
   TMP.divideScalar(d);
-  const step = clamp(d - bodyRadius(tgt) - M.magnet.stand, 0, M.magnet.maxStep);
+  const step = clamp(d - bodyRadius(tgt) - stand, -M.magnet.back, M.magnet.maxStep);
   // the ground impulse bleeds off at ~9/s (locomotion.js), so v = 9 × the distance carries him that far
   player.vel.x = TMP.x * step * 9; player.vel.z = TMP.z * step * 9;
   const into = player.moveVel.x * TMP.x + player.moveVel.z * TMP.z;   // and walking forward doesn't carry him on into it

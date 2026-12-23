@@ -94,8 +94,13 @@ export function footingLegs(dt, R, vis, still, splay){
       if (u >= 1){ f.at.y = want[i].y; f.yaw = yaw; f.step = null; }
     }
     else floorAt(f.at.x, f.at.z, i);   // (keeps the hips' reach-down current for a planted foot)
+    // carried further than a lunge from its hip (a finisher that runs right past the foe) the foot is dragged after him,
+    // or the legs open into the splits
+    _t.set(DIM.hipX * (i === 0 ? -1 : 1), 0, 0).applyMatrix4(M);
+    const fx = f.at.x - _t.x, fz = f.at.z - _t.z, far = Math.hypot(fx, fz);
+    if (far > FOOTING.stretch){ f.at.x = _t.x + fx / far * FOOTING.stretch; f.at.z = _t.z + fz / far * FOOTING.stretch; }
     // the planted (or stepping) foot into the body's frame, relative to the hip joint
-    _v.copy(f.at); _v.y += vis.position.y;   // a hop in the cut (Ataru's leap) carries the feet up with it
+    _v.copy(f.at); _v.y += Math.max(0, vis.position.y);   // a hop in the cut (Ataru's leap) carries the feet up with it; a dip bends the knees, not the boots into the floor
     _v.applyMatrix4(_inv);
     const side = i === 0 ? -1 : 1;
     const hipY = R.hips.position.y - 0.06;

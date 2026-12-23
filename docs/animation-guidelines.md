@@ -121,7 +121,12 @@ Reverse-grip rules (Shien always; Niman when the grip preference is reverse):
   it out of the body (`keepArmsClear`): joint by joint, a blend could swing the arm straight through the chest to get
   where it was going. An arm joint that turns right round in a frame is blended too (`mostArm`). The wrist turns at most
   `WRIST_RATE` a second (`ik.js holdAim`), the hilt rolling in the fingers for the rest, so the blade still points where
-  the pose asks.
+  the pose asks. The elbow turns round the arm at most `ELBOW_MOST` a second, so in a fast cut a forearm may brush the
+  chest for a frame or two instead of the elbow jumping to the other side.
+- **The hips under a blow** (`src/player/anim/drive.js`): a punch, palm or knife writes its drive as a shift of the torso
+  (`torso.position.z`). The waist takes the first 9 cm; the hips carry the rest and the legs are solved again under
+  them, so the blow is a lunge and the waist never stretches. Nothing else should slide the torso further than that.
+- **A cut that leaps** (`hop` in the swing) tucks the knees (`LEAP_LEGS`) and lets go of the feet until he lands.
 
 ## Arms and blades on the Blender body
 
@@ -151,6 +156,9 @@ pose (guards, cuts, catches, moving or standing, every mode and the customizer s
 
 - **Blasters:** gunslinger stances (Din Djarin). Quick draw, one-handed hip shots with the pistol, and a two-handed brace for the rifle.
 - **Aimed fire (RMB):** the same IK aim as hip fire, held drawn: both pistols down the crosshair line for dual, and for the single blaster the off arm comes up as the beskar guard: the forearm across the visor, the elbow out to his left so it shows from behind. No joint-angle brace (it pointed the muzzles at the sky).
+- **Long guns:** at rest the gun hangs across the body with the off hand on the barrel, and rides the stride. `foregrip()` slides the off hand to a point on the barrel the arm can reach, so the fist is never left in the air; the left palm turns to the gun at a capped rate (`WRIST_RATE`).
+- **On the run, pistols down:** both arms swing with the legs (`strideArms`, `STRIDE_ARMS`), and tuck back onto the gun as he draws.
+- **The dive:** he flies chest up with the pistols out ahead and the back arched (`DIVE_ARCH`), so the helmet finds the reticle without folding the neck.
 - **Running away:** past ~120° off the aim line on foot he turns and runs like the Jedi instead of backpedalling. Shooting while he runs fires only the gun hand: the chest twists the gun shoulder back, the arm and blaster stay on the crosshair and the helmet turns to it, while the legs keep running. He always turns in over his off-hand shoulder, so the gun side stays toward the target, and turns back the same way, eased rather than whipped. With dual blasters the hand on the target's side shoots (changing hands only once the target is well across). The torso twists at most ~55° and the arm reaches at most ~150° round from the chest, so it never swings through his back. He squares up to fire the rifle. Backpedalling while bracing runs the legs backwards.
 - **Cape:** worn under the jetpack (Boba, Din). The top panel hangs in the gap between back plate and pack and only sways sideways; a hinged hem below the pack takes the trail and flutter, so it never swings through the pack.
 - **Jetpack:** upright hover with small corrections. Lean into travel at speed, and land with a knee-bend absorb. Boba Fett, not Superman, unless boosting.
@@ -210,11 +218,19 @@ then starts from wherever the lock left it. Standing and at walking pace the foo
 tuned in `FOOTING`) keeps both feet locked on the floor and steps one at a time when a foot is out of place: stopping
 out of a run settles in a step or two, turning on the spot steps round (a locked foot keeps its heading by turning at
 the ankle), and switching form or sinking into a guard steps the feet to the new width. The stance's leg shape in
-`FOOTWORK` (`data/poses.js`) is what the feet are stepped to.
+`FOOTWORK` (`data/poses.js`) is what the feet are stepped to. A foot left more than `FOOTING.stretch` from its hip (a
+finisher that runs past the foe) is dragged along, or the legs open into the splits.
 
 Each foot stands on whatever is under it (`groundAt` in `world/collision.js`): a step, rubble or a crate top. A foot
 reaches at most `GAIT.reachDown` below the body's support (past an edge it hangs), and the hips sink to let the lower
 foot reach the ground.
+
+A lean carries the hips out ahead of the feet, so the strides run under the **hips** (`GAIT.underHip`), not the body's
+origin; otherwise a leaning runner's legs both trail behind him. Knees stay soft: the last centimetres of a leg's reach
+are eased onto (`LEG_SOFT`), because a two-bone knee snaps as it locks straight. Changes of speed take a beat to reach
+the legs (`blendIn`, `blendOut`, `shapeRate`), the rear foot swings first on setting off, and being thrown the other way
+mid-stride (`pathJump`) carries each foot over from where it was. A pose made of joint angles that lands on the ground
+(the slides, a slam) goes through `feetClearFloor`, which eases any boot up out of the floor.
 
 ### Motion capture (prototype)
 
@@ -284,6 +300,11 @@ two-handed holds. That means:
 - The Mando's blasters use the same solver (`anim/guns.js`): low at the hip until he shoots, then up one-handed down
   the aim line; the disruptor is shouldered with the off hand on the foregrip.
 - Cloth (robe panels, cape) is a damped spring per panel in `animation.js` (`secondaryMotion`). The bosses (Vexis, Kharel, the Marshal, the Magistrate) wear the heroes' Verlet cloth (`src/enemies/realcape.js`); every other foe keeps three sprung bands (`enemies/upper.js` `capeSwing`). Check with `tools/shots/boss-cloth.mjs`.
+
+**Check every weapon at once** with `tools/shots/pose-audit.mjs`: it plays a hero with each weapon or form through his
+moves on a held clock, films each as a strip, and lists joints that snap in one frame, joints past their limits, sunk
+forearms, boots under the floor and an off hand that has left the gun. `finish` plays a form's saber finisher and `takedown` the Mando's knife. Run it on the old and the new build and compare.
+The Jedi is held in a fight, or his blade goes out and every form is filmed bare-handed. Fast cuts always list some snaps; a new one in a run, a hold or a change of move is a fault.
 
 To preview: `npm run dev`, play, or capture frames with a fixed camera; the poses hot-reload with Vite.
 

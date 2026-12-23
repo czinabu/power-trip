@@ -478,6 +478,7 @@ function mandoBody(dt, dr, vis, R, fl){
       fl.dr = dr(fl.dr, -fl.dx * cy + fl.dz * sy, D.turn);
     }
     const flat = upT < 0 ? smooth(fl.t / D.layout) : 1 - smooth(upT / D.getup);
+    fl.flat = flat;
     pitch = (fl.df >= 0 ? D.tilt.fwd : D.tilt.back) * fl.df * flat;
     bank = D.tilt.side * fl.dr * flat;
     pitch -= D.tilt.sideUp * fl.dr * fl.dr * flat;   // a side dive lies a little on its back, chest to the target
@@ -503,7 +504,7 @@ function mandoBody(dt, dr, vis, R, fl){
   vis.position.set(-_v.x, COM - _v.y - drop * low, -_v.z);
   if (legs) poseLegs(R, dr, legs, lw, 20);
   // the visor stays on the reticle through the lay-out, however it's rolled
-  if (fl.kind === 'dive') headToReticle(R, mandoAimPoint(), dt, 18);
+  if (fl.kind === 'dive') headToReticle(R, mandoAimPoint(), dt, 18, 1.1);
 }
 
 /* After the Mando pose: the dive and the slide pose the whole body (mandoBody), the rocket boost becomes a

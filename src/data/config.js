@@ -129,7 +129,7 @@ export const CFG = {
     // LENS — a big-budget third-person framing: the hero fills about a third of the frame height, the lens rides at
     // shoulder height just off the right shoulder, and a moderate FOV keeps the backdrop large (a wide FOV shrinks
     // everything past the hero, which is what made the arenas read small)
-    fov: 64,                  // vertical degrees at rest, JA's 64° (cg_fov 80 at 4:3): tight enough that the skyline looms; the FOV setting overrides it
+    fov: 70,                  // vertical degrees at rest (JA's is 64°, cg_fov 80 at 4:3: Caleb found it too zoomed in, Dec 2026); the FOV setting overrides it
     pivotY: 1.9,              // the lens orbits a point this high over the hero's feet (just over head height)
     minLensY: 1.3,            // looking up swings the lens down, but never lower than this over the hero's feet
     // JEDI — a port of Jedi Academy's third-person camera (OpenJK code/cgame/cg_view.cpp, CG_OffsetThirdPersonView) at

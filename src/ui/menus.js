@@ -11,7 +11,7 @@ import { shared, G, player, isGunner, isTrooper } from '../state.js';
 import { applySaberGrip } from '../player/model/weapons.js';
 import { setHero } from '../player/hero.js';
 import { setStrafeMode } from '../player/strafe.js';
-import { CAMERA_STYLES, DEFAULT_CAMERA_STYLE } from '../data/camera-style.js';
+import { CAMERA_STYLES, DEFAULT_CAMERA_STYLE, CAM_SWAY } from '../data/camera-style.js';
 import './settings-tips.js';   // the "i" explainers on every setting
 import { startLevel, retryLevel, retryIsBoss, startCoopCampaign } from '../game/flow.js';
 import { coopRun } from '../net/run.js';
@@ -653,14 +653,17 @@ function setCamStyle(v){
 document.getElementById('camstylectl')?.addEventListener('click', (e) => { e.stopPropagation(); audioInit(); setCamStyle(CAMERA_STYLES[(CAMERA_STYLES.indexOf(G.camStyle) + 1) % CAMERA_STYLES.length]); });
 // CAMERA SWAY — how much the Jedi's camera trails him as he moves (engine/camera.js): 100% is Jedi Academy's lag
 function setCamSway(v){
-  G.camSway = Math.max(0, Math.min(1.5, isNaN(v) ? 0.8 : v));
+  G.camSway = Math.max(0, Math.min(1.5, isNaN(v) ? CAM_SWAY : v));
   try { localStorage.setItem('sw_sway', G.camSway); } catch(e){}
   const sv = document.getElementById('swayval'); if (sv) sv.textContent = G.camSway ? Math.round(G.camSway * 100) + '%' : 'OFF';
   const sl = document.getElementById('swaysl'); if (sl && +sl.value !== G.camSway) sl.value = G.camSway;
 }
 // (once: a sway saved before 80% was settled as the default goes back to it, so every player starts there)
+// (and once more, sw_sway_v 3: the default dropped to 30%; a sway still on the old 80% default moves with it, any other
+// value was the player's own pick and stays)
 { let v; try { if (localStorage.getItem('sw_sway_v') !== '2'){ localStorage.removeItem('sw_sway'); localStorage.setItem('sw_sway_v', '2'); }
-    v = parseFloat(localStorage.getItem('sw_sway')); } catch(e){} setCamSway(isNaN(v) ? 0.8 : v); }
+    if (localStorage.getItem('sw_sway_v') !== '3'){ if (parseFloat(localStorage.getItem('sw_sway')) === 0.8) localStorage.removeItem('sw_sway'); localStorage.setItem('sw_sway_v', '3'); }
+    v = parseFloat(localStorage.getItem('sw_sway')); } catch(e){} setCamSway(isNaN(v) ? CAM_SWAY : v); }
 { const sl = document.getElementById('swaysl');
   if (sl){ sl.addEventListener('pointerdown', (e) => e.stopPropagation()); sl.addEventListener('click', (e) => e.stopPropagation());
     sl.addEventListener('input', (e) => setCamSway(parseFloat(e.target.value))); } }
@@ -685,7 +688,9 @@ function setFov(v){
 }
 // (sw_fov_v: the default moved to 72, then to 64 with the scale pass; a setting saved before then was most likely the
 // old default, so it resets once)
-{ let v; try { v = parseFloat(localStorage.getItem('sw_fov')); if (localStorage.getItem('sw_fov_v') !== '3'){ v = NaN; localStorage.setItem('sw_fov_v', '3'); } } catch(e){}
+// (sw_fov_v 4: the default widened from 64 to 70; a FOV still on 64 moves with it, any other was picked and stays)
+{ let v; try { v = parseFloat(localStorage.getItem('sw_fov')); if (localStorage.getItem('sw_fov_v') !== '3'){ v = NaN; localStorage.setItem('sw_fov_v', '3'); }
+    if (localStorage.getItem('sw_fov_v') !== '4'){ if (v === 64) v = NaN; localStorage.setItem('sw_fov_v', '4'); } } catch(e){}
   setFov(isNaN(v) ? CFG.camera.fov : v); }
 setMasterVol(shared.masterVol);   // sync the sliders/labels to the values already loaded from localStorage
 setMusicVol(AE.vol.music); setSfxVol(AE.vol.sfx);
@@ -770,7 +775,7 @@ const setResetConfirm = (on) => resetBox.classList.toggle('confirming', on);
 function resetSettings(){
   setMasterVol(1); setMusicVol(0.8); setSfxVol(1);
   setMouseSens(1); setAdsSens(0.4); setPadSens(1); setPadInvert(false); setPadAssist(true);
-  setShakeScale(1); setRumble(1); setFlashScale(1); setCamSway(0.8); setCamStyle(DEFAULT_CAMERA_STYLE); setFov(CFG.camera.fov);
+  setShakeScale(1); setRumble(1); setFlashScale(1); setCamSway(CAM_SWAY); setCamStyle(DEFAULT_CAMERA_STYLE); setFov(CFG.camera.fov);
   setFinToggle('finSlow', true); setFinToggle('finCam', true); setFinToggle('killCam', true); setSkywar('auto'); setCompass(true); setMinimap(true);
   setStrafeMode('toggle'); setCutMouse(false); setSaberAssist('low'); setGuardRings('fading');
   setAimHint(true); setSwingMirror(false); setSaberGrip('regular');

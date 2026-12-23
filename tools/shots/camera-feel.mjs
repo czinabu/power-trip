@@ -1,7 +1,7 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // CAMERA FEEL — boots a BUILT game into the sandbox, plays the same scripted fight on a held clock (run, strafe both
 // ways, dashes, swings, a lock-on whose foe then falls) and measures how much the camera moved ON ITS OWN: the FOV's
-// spread, the horizon's tilt, the follow distance's swing and how far the view turned without the player turning it.
+// spread, the horizon's tilt, how far the hero drifts off the screen's centre (heroDrift, pixels), the follow distance's swing and how far the view turned without the player turning it.
 // FRAMES=1 also saves every other frame to <out-dir>/<hero>-<style>/ for a GIF (testing only):
 //   npm run build && node tools/shots/camera-feel.mjs <out-dir> [hero] [style ...]
 //     hero: jedi | mando | trooper (default jedi) · style: comfort | standard | cinematic (default: all three)
@@ -85,6 +85,7 @@ for (const style of STYLES){
       const rx = 1 - 2 * (q.y * q.y + q.z * q.z), ry = 2 * (q.x * q.y + q.w * q.z);
       return { fov: c.fov, roll: Math.asin(Math.max(-1, Math.min(1, ry / Math.hypot(rx, ry, 2 * (q.x * q.z - q.w * q.y))))) * 180 / Math.PI,
                dist: Math.hypot(c.position.x - p.x, c.position.z - p.z, c.position.y - p.y - 1.4), turn: Math.abs(Math.atan2(Math.sin(G.yaw - yaw0), Math.cos(G.yaw - yaw0))) * 180 / Math.PI,
+               heroX: (() => { const v = p.clone(); v.y += 1.2; v.project(c); return v.x; })(),
                lock: !!player.lockTarget, x: +p.x.toFixed(2), z: +p.z.toFixed(2), mode: G.mode, paused: G.paused, gt: +G.gt.toFixed(2), foes: GAME.enemies.filter(e => !e.dead).length };
     }, { f, hero: HERO });
     log.push(r);
@@ -92,8 +93,9 @@ for (const style of STYLES){
   }
   const span = k => { const v = log.map(r => r[k]); return [Math.min(...v), Math.max(...v)]; };
   const [f0, f1] = span('fov'), [r0, r1] = span('roll'), [d0, d1] = span('dist');
+  const [h0, h1] = span('heroX');
   const turned = log.slice(200, 240).reduce((a, r) => a + r.turn, 0);   // the view turning by itself just after the locked foe falls
-  const sum = { hero: HERO, style, fov: [+f0.toFixed(1), +f1.toFixed(1)], fovSpread: +(f1 - f0).toFixed(1), maxTilt: +Math.max(-r0, r1).toFixed(2), dist: [+d0.toFixed(2), +d1.toFixed(2)], distSpread: +(d1 - d0).toFixed(2), turnAfterKill: +turned.toFixed(1), lockAfterKill: log[230].lock };
+  const sum = { hero: HERO, style, fov: [+f0.toFixed(1), +f1.toFixed(1)], fovSpread: +(f1 - f0).toFixed(1), maxTilt: +Math.max(-r0, r1).toFixed(2), dist: [+d0.toFixed(2), +d1.toFixed(2)], distSpread: +(d1 - d0).toFixed(2), turnAfterKill: +turned.toFixed(1), heroDrift: +(Math.max(-h0, h1) * W / 2).toFixed(0), lockAfterKill: log[230].lock };
   console.log(JSON.stringify(sum));
   writeFileSync(path.join(out, `${HERO}-${style}.json`), JSON.stringify({ sum, log }));
   await page.close();

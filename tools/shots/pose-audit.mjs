@@ -58,15 +58,18 @@ const MOVES = {
   deto:    [70, [[0, 'deto'], [2, 'tap:v']]],
   grapple: [70, [[0, 'grapple'], [2, 'tap:x']]],
   slide:   [80, [[0, '+Shift'], [14, 'slide']], 70, '+w'],
+  sprintslide: [110, [[0, '+Shift'], [44, 'slide']], 70, '+w'],   // (slide: straight out of the dash)
   slam:    [120, [[0, 'slam'], [0, 'tap: '], [24, 'tap:x']]],
   hover:   [110, [[0, '+ '], [80, '- ']]],
   fly:     [120, [[0, '+ '], [20, '+w'], [40, '+Shift'], [90, '-Shift'], [90, '- ']]],
   swap:    [90, [[4, 'swap'], [48, 'swapback']]],
+  finish:  [100, [[2, 'finish']]],   // the form's saber finisher on a reeling duellist
+  takedown: [70, [[0, 'foe'], [2, 'tap:e']]],   // the Mando's knife on a reeling foe
   hurt:    [60, [[2, 'hurt']]],
 };
 const PLAY = {
-  jedi: 'idle,walk,run,strafe,back,stop,turn,jump,double,runjump,dodge,dodgeL,dodgeB,guard,guardwalk,attack,runattack,airattack,push,pull,kick,slide,hurt',
-  mando: 'idle,walk,run,strafe,back,stop,turn,jump,runjump,dodge,dodgeL,aim,fire,runfire,backfire,aimfire,melee,vent,flame,rocket,birds,deto,grapple,slide,slam,hover,fly,swap,hurt',
+  jedi: 'idle,walk,run,strafe,back,stop,turn,jump,double,runjump,dodge,dodgeL,dodgeB,guard,guardwalk,attack,runattack,airattack,push,pull,kick,slide,finish,hurt',
+  mando: 'idle,walk,run,strafe,back,stop,turn,jump,runjump,dodge,dodgeL,aim,fire,runfire,backfire,aimfire,melee,takedown,vent,flame,rocket,birds,deto,grapple,slide,slam,hover,fly,swap,hurt',
   trooper: 'idle,walk,run,strafe,back,stop,turn,sprint,jump,runjump,dodge,dodgeL,dodgeB,aim,fire,runfire,backfire,aimfire,melee,vent,slide,swap,hurt',
 };
 const WEAP = (process.argv[4] && process.argv[4] !== '-' ? process.argv[4] : LISTS[hero]).split(',');
@@ -118,6 +121,10 @@ await page.evaluate(() => {
     else if (what === 'slide'){ const k = G.hero === 'jedi' ? 'Control' : 'c'; key(k, true); taps.push([3, () => key(k, false)]); }
     else if (what === 'swap'){ keep = p.weapon; const L = G.hero === 'trooper' ? ['rifle', 'pistols'] : ['single', 'carbine']; if (G.hero === 'mando') GAME.setKit({ sidearm: 'single', primary: 'carbine' }); GAME.switchWeapon(keep === L[0] ? L[1] : L[0]); }
     else if (what === 'swapback') GAME.switchWeapon(keep);
+    else if (what === 'foe'){ const g = p.group.position; GAME.spawnEnemy('duelist', { x: g.x + Math.sin(G.yaw) * 2, y: 0, z: g.z + Math.cos(G.yaw) * 2 }); const e = GAME.enemies.filter(x => !x.dead).pop(); window.__foes = true;
+      e.group.position.set(g.x + Math.sin(G.yaw) * 2, 0, g.z + Math.cos(G.yaw) * 2); e.state = 'stagger'; e.st = 2.5; e.hp = Math.min(e.hp, 30); }
+    else if (what === 'finish'){ const g = p.group.position; GAME.spawnEnemy('duelist', { x: g.x + Math.sin(G.yaw) * 2.2, y: 0, z: g.z + Math.cos(G.yaw) * 2.2 }); const e = GAME.enemies.filter(x => !x.dead).pop(); window.__foes = true;
+      e.group.position.set(g.x + Math.sin(G.yaw) * 2.2, 0, g.z + Math.cos(G.yaw) * 2.2); e.state = 'stagger'; e.st = 2; const r = Math.random; Math.random = () => 0.999; GAME.tryAttack(); Math.random = r; }
     else if (what === 'hurt'){ G.sandboxGod = false; p.hp = 1e5; GAME.hurtPlayer(12, p.group.position.clone().add(new V(1.5, 0, 3))); }
     else if (what.startsWith('tap:')){ const k = what.slice(4); key(k, true); taps.push([3, () => key(k, false)]); }
     else if (what[0] === '+' || what[0] === '-') key(what.slice(1), what[0] === '+');
@@ -125,7 +132,7 @@ await page.evaluate(() => {
   // (held in a fight: in a calm the Jedi puts his blade away, and every form would be filmed bare-handed)
   const step = () => { if (!p.holstered) p.lastHurt = G.gt; p.stam = 100; p.force = 100; p.hp = Math.max(p.hp, 1000); if (p.jetMax) p.jet = p.jetMax; if (G.hero !== 'jedi' && !step.hot) p.heat = Math.min(p.heat || 0, 0.7);
     __step(); taps = taps.filter(t => { if (--t[0] > 0) return true; t[1](); return false; }); };
-  const reset = () => { taps = []; for (const k of HELD) key(k, false); GAME.keys['alt'] = false; btn(0, false); btn(2, false); GAME.sandboxClear && GAME.sandboxClear(); solids.length = 0;
+  const reset = () => { taps = []; window.__foes = false; for (const k of HELD) key(k, false); GAME.keys['alt'] = false; btn(0, false); btn(2, false); GAME.sandboxClear && GAME.sandboxClear(); solids.length = 0;
     G.sandboxGod = true; G.yaw = 0; G.pitch = 0.12; p.walking = false; p.sprintOn = true; p.queuedAtk = false;
     p.group.position.set(0, 0, 0); p.vel.set(0, 0, 0); p.moveVel.set(0, 0, 0); p.vy = 0; p.flow = 0; p.heat = 0; for (let i = 0; i < 100; i++) step();
     p.group.position.set(0, p.group.position.y, 0); };
@@ -150,7 +157,7 @@ await page.evaluate(() => {
       if (flex < -4) F.bad['elbow' + s + ' back'] = -flex; if (flex > 150) F.bad['elbow' + s + ' shut'] = flex;
       const off = 2 * Math.asin(Math.min(1, Math.hypot(e.y, e.z))) * deg; if (off > 12) F.bad['elbow' + s + ' sideways'] = off;
       const w = swingTwist(a.wr.quaternion); if (w.bend > 68) F.bad['wrist' + s + ' bend'] = w.bend; if (Math.abs(w.twist) > 115) F.bad['wrist' + s + ' twist'] = Math.abs(w.twist);
-      const S = inChest(a.sh), E = inChest(a.el), W = inChest(a.wr), u = E.clone().sub(S).normalize(), side = s === 'L' ? -1 : 1;
+      const S = inChest(a.sh), E = inChest(a.el), W = inChest(a.wr); (F.at ||= {})['sh' + s] = E.toArray(); F.at['el' + s] = W.toArray(); const u = E.clone().sub(S).normalize(), side = s === 'L' ? -1 : 1;
       // the upper arm behind the back: more than ~55° back of the body's plane
       if (u.z < -0.82) F.bad['shoulder' + s + ' back'] = Math.asin(-u.z) * deg;
       if (u.x * side < -0.72) F.bad['shoulder' + s + ' across'] = Math.asin(-u.x * side) * deg;
@@ -176,7 +183,7 @@ await page.evaluate(() => {
   const cv = document.createElement('canvas'), cx = cv.getContext('2d');
   // the hero alone on a plain ground, lit as the map lights him
   const alone = (fn) => { const S = gfx.scene, was = [], bg = S.background, fog = S.fog; S.fog = null; S.background = new (camera.constructor.prototype.constructor && bg && bg.isColor ? bg.constructor : window.__Col || Object)(); if (!S.background.isColor) S.background = bg;
-    for (const o of S.children){ let has = false; o.traverse(x => { if (x === p.group || x.isLight) has = true; }); if (!has && o.visible){ was.push(o); o.visible = false; } }
+    for (const o of S.children){ let has = false; o.traverse(x => { if (x === p.group || x.isLight || (window.__foes && GAME.enemies.some(e => e.group === x))) has = true; }); if (!has && o.visible){ was.push(o); o.visible = false; } }
     fn(); for (const o of was) o.visible = true; S.background = bg; S.fog = fog; };
   const view = (v, face) => {
     const c = camera, g = p.group.position, y = g.y + (window.__zoom ? 1.35 : 1.0), fx = Math.sin(face), fz = Math.cos(face), d = window.__zoom ? 3.6 : 6.7;
@@ -206,10 +213,11 @@ await page.evaluate(() => {
     }
     // snaps: a joint's turn on one frame against the frames round it
     const ang = (a, b) => 2 * Math.acos(Math.min(1, Math.abs(a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3]))) * deg;
+    const cmAt = (n, f) => { const a = F[f].at[n], b = F[f - 1].at[n]; return a ? Math.round(Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) * 118) : null; };   // how far the elbow (or, for an elbow's snap, the wrist) went on that frame
     const pops = [];
     for (let j = 0; j <= J.length; j++){
       const sp = []; for (let i = 1; i < F.length; i++) sp.push(j < J.length ? ang(F[i].q[j], F[i - 1].q[j]) : ang(F[i].vis, F[i - 1].vis));
-      for (let i = 2; i < sp.length - 2; i++){ const near = Math.max((sp[i - 2] + sp[i - 1]) / 2, (sp[i + 1] + sp[i + 2]) / 2); if (sp[i] > 7 && sp[i] > 2 * near) pops.push({ j: j < J.length ? J[j][0] : 'body', f: i + 1, deg: +sp[i].toFixed(1), near: +near.toFixed(1), st: F[i + 1].st }); }
+      for (let i = 2; i < sp.length - 2; i++){ const near = Math.max((sp[i - 2] + sp[i - 1]) / 2, (sp[i + 1] + sp[i + 2]) / 2); if (sp[i] > 7 && sp[i] > 2 * near) pops.push({ cm: cmAt(j < J.length ? J[j][0] : '', i + 1), hand: cmAt(j < J.length ? J[j][0].replace('sh', 'el') : '', i + 1), j: j < J.length ? J[j][0] : 'body', f: i + 1, deg: +sp[i].toFixed(1), near: +near.toFixed(1), st: F[i + 1].st }); }
     }
     const bad = {}; F.forEach((f, i) => { for (const k in f.bad){ const b = bad[k] || (bad[k] = { n: 0, worst: 0, f: 0 }); b.n++; if (f.bad[k] > b.worst){ b.worst = +f.bad[k].toFixed(1); b.f = i; b.st = f.st; } } });
     const legs = window.__legs ? F.map((f, i) => [i, ...[10, 11, 12, 13, 14, 15].map(j => +(2 * Math.atan2(f.q[j][0], f.q[j][3]) * deg).toFixed(0)), f.off || ''].join(' ')) : null;
@@ -249,7 +257,7 @@ for (const w of WEAP){
     if (r.img) writeFileSync(path.join(out, `${hero}-${w.replace(':', '-')}-${m}.jpg`), Buffer.from(r.img.split(',')[1], 'base64'));
     if (r.legs) console.log(r.legs.join('\n'));
     rows.push({ hero, weapon: w, move: m, pops: r.pops, bad: r.bad });
-    console.log(`${w} ${m}: pops ${r.pops.length}${r.pops.slice(0, 4).map(o => ` [${o.j} f${o.f} ${o.near}>${o.deg}° ${o.st}]`).join('')}${Object.entries(r.bad).map(([k, b]) => ` {${k} ${b.worst} x${b.n} f${b.f}}`).join('')}`);
+    console.log(`${w} ${m}: pops ${r.pops.length}${r.pops.slice(0, 4).map(o => ` [${o.j} f${o.f} ${o.near}>${o.deg}°${o.cm == null ? '' : ' ' + o.cm + 'cm'} ${o.st}]`).join('')}${Object.entries(r.bad).map(([k, b]) => ` {${k} ${b.worst} x${b.n} f${b.f}}`).join('')}`);
   }
 }
 if (process.env.JSON) writeFileSync(process.env.JSON, JSON.stringify(rows));

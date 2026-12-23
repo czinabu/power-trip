@@ -131,5 +131,6 @@ export const FOOTING = {
   lift: 0.09,       // how high the stepping foot comes up
   lead: 0.12,       // a step aims this many seconds of drift ahead
   cutStrike: 0.37,  // a cut's lead step plants at this share of the swing (as the blade lands)
+  stretch: 1.0,     // the furthest (m) a foot may be from under its hip before it is dragged along
   spinRate: 6,      // the body turning faster than this (rad/s, a spinning cut) pivots the feet with it
 };

@@ -28,6 +28,7 @@ export const INERTIA = {
   most: 2.5,         // rad: further than this is a turn right round, not a pose change: it snaps as before…
   mostArm: 3.2,      // …except an arm joint, which never turns right round in a frame for real: a shoulder, elbow or wrist that
                      // does (an arm straightening as a hand lets go of the hilt, its elbow coming down the other side) is blended
+  dropMost: 0.6,     // the least of a saber arm's blend kept from one frame to the next where the body is in its way
   mostPos: 0.6,      // m
 };
 
@@ -203,7 +204,7 @@ function keepArmsClear(S){
     if (armAt(A, 1, tSh, tEl) > ok){
       let lo = 0, hi = 1;
       for (let i = 0; i < 6; i++){ const m = (lo + hi) / 2; if (armAt(A, m, tSh, tEl) <= ok) lo = m; else hi = m; }
-      f = lo;
+      f = Math.max(lo, INERTIA.dropMost);   // (never all of it in one frame: a hand coming off a tumble jumped half a metre; it brushes the tunic for a frame or two instead)
     }
     for (const t of [tSh, tEl, tWr]){
       t.ang *= f; t.vel *= f;

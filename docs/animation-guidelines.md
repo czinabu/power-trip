@@ -121,7 +121,12 @@ Reverse-grip rules (Shien always; Niman when the grip preference is reverse):
   it out of the body (`keepArmsClear`): joint by joint, a blend could swing the arm straight through the chest to get
   where it was going. An arm joint that turns right round in a frame is blended too (`mostArm`). The wrist turns at most
   `WRIST_RATE` a second (`ik.js holdAim`), the hilt rolling in the fingers for the rest, so the blade still points where
-  the pose asks.
+  the pose asks. The elbow turns round the arm at most `ELBOW_MOST` a second, so in a fast cut a forearm may brush the
+  chest for a frame or two instead of the elbow jumping to the other side.
+- **The hips under a blow** (`src/player/anim/drive.js`): a punch, palm or knife writes its drive as a shift of the torso
+  (`torso.position.z`). The waist takes the first 9 cm; the hips carry the rest and the legs are solved again under
+  them, so the blow is a lunge and the waist never stretches. Nothing else should slide the torso further than that.
+- **A cut that leaps** (`hop` in the swing) tucks the knees (`LEAP_LEGS`) and lets go of the feet until he lands.
 
 ## Arms and blades on the Blender body
 
@@ -213,7 +218,8 @@ then starts from wherever the lock left it. Standing and at walking pace the foo
 tuned in `FOOTING`) keeps both feet locked on the floor and steps one at a time when a foot is out of place: stopping
 out of a run settles in a step or two, turning on the spot steps round (a locked foot keeps its heading by turning at
 the ankle), and switching form or sinking into a guard steps the feet to the new width. The stance's leg shape in
-`FOOTWORK` (`data/poses.js`) is what the feet are stepped to.
+`FOOTWORK` (`data/poses.js`) is what the feet are stepped to. A foot left more than `FOOTING.stretch` from its hip (a
+finisher that runs past the foe) is dragged along, or the legs open into the splits.
 
 Each foot stands on whatever is under it (`groundAt` in `world/collision.js`): a step, rubble or a crate top. A foot
 reaches at most `GAIT.reachDown` below the body's support (past an edge it hangs), and the hips sink to let the lower
@@ -297,7 +303,7 @@ two-handed holds. That means:
 
 **Check every weapon at once** with `tools/shots/pose-audit.mjs`: it plays a hero with each weapon or form through his
 moves on a held clock, films each as a strip, and lists joints that snap in one frame, joints past their limits, sunk
-forearms, boots under the floor and an off hand that has left the gun. Run it on the old and the new build and compare.
+forearms, boots under the floor and an off hand that has left the gun. `finish` plays a form's saber finisher and `takedown` the Mando's knife. Run it on the old and the new build and compare.
 The Jedi is held in a fight, or his blade goes out and every form is filmed bare-handed. Fast cuts always list some snaps; a new one in a run, a hold or a change of move is a fault.
 
 To preview: `npm run dev`, play, or capture frames with a fixed camera; the poses hot-reload with Vite.

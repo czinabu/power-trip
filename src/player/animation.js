@@ -40,6 +40,7 @@ import { footingLegs, releaseFooting, restLocal } from './anim/footing.js';
 import { easePose, easeAmount, atEase, relaxed, flourishReset, flourishApply } from './anim/ease.js';
 import { stepHandoffs, handoffReset } from './anim/handoff.js';
 import { inertiaReset, inertiaApply } from './anim/inertia.js';
+import { driveReset, driveApply } from './anim/drive.js';
 import { clearHeldBlades } from './anim/bladeclear.js';
 import { stepCloth } from './model/cloth.js';
 import { blink, gripHands, express } from './model/life.js';
@@ -63,6 +64,7 @@ export function animatePlayer(dt, pp, st, f, r, moving){
   gunWeightOff();   // the last shot's kick, for the same reason as the turn lead (anim/gun-weight.js)
   turnLead(R, 0, 0);   // last frame's turn lead off first: it went on after the blend, and with it still on, the blend can't tell the torso is its own and would leave itself baked in
   inertiaReset();   // every joint back as the pose left it, before the pose damps from it (anim/inertia.js)
+  driveReset(R);   // ...and the hips back from under the last blow (anim/drive.js)
   handoffReset(); flourishReset();   // the hilt back to its grip before the pose aims it (anim/ease.js: the ignite / retract spin goes on after)
   mocapUpper(R, null, dt);   // take last frame's captured chest twist off, so every pose below works from its own values
   poseBody(dt, dr, vis, planted, POSE, moving);
@@ -73,6 +75,7 @@ export function animatePlayer(dt, pp, st, f, r, moving){
   if (!isGunner()) jediAgilityPost(dt, dr, vis, R, { ph, inten, planted });
   if (isGunner()){ animateMandoPose(dt, dr, vis, R, pp, f, r); mandoAgilityPost(dt, dr, vis, R, f, r); }
   mocapUpper(R, player._gait, dt);
+  driveApply(dt, R);   // a blow's lunge is carried by the hips and legs, not pulled out of the waist (anim/drive.js)
   // (no boot through the floor in a slide or a slam's landing: anim/gait.js; eased on, so a boot already under it rises instead of jumping)
   player._bootK = clamp((player._bootK || 0) + (player.grounded && (player.slamLandT > 0 || (player.flip && (player.flip.kind === 'slide' || player.flip.legs === 'kneeslide'))) ? dt * 9 : -dt * 9), 0, 1);
   if (player._bootK > 0 && player.grounded) feetClearFloor(R, vis, player._bootK);
@@ -244,6 +247,7 @@ function coverCrouch(){
   const k = 1 - Math.min(1, v.peek * 1.25);
   return v.low ? clamp((DIM.hipY - Math.max(0.42, v.top - 0.55)) / LEG_SCALE, 0.2, 0.55) * k : 0.12 * k;
 }
+const LEAP_LEGS = [[-1.4, 1.75, -0.08, 0.3], [-0.8, 1.6, 0.08, 0.45]];   // a leaping cut's knees, L and R: hip, knee, roll, ankle
 const IDLE_SHIFT = { x: 0.032, roll: 0.045 };   // the standing weight shift: how far the hips drift (m) and tip (rad)
 function animateLegsAndTorso(dt, dr, R, planted, POSE){
   const vis = player.vis;
@@ -360,7 +364,10 @@ function animateLegsAndTorso(dt, dr, R, planted, POSE){
     }
     else releaseGait(GS);
     let idleA = null;
-    if (w > 0.5) releaseFooting();   // (the stride has the feet: the stand picks them up from where it leaves them)
+    // a cut that leaps (Ataru's vault finisher): off the ground the knees come up under him, and the feet are let go to
+    // land where he does, instead of the ground's lunge carried through the air
+    const hopK = player.atkT > 0 && player.swing && player.swing.anim && player.swing.anim.hop > 0.2 ? THREE.MathUtils.smoothstep(vis.position.y, 0.12, 0.6) : 0;
+    if (w > 0.5 || hopK > 0.5) releaseFooting();   // (the stride has the feet: the stand picks them up from where it leaves them)
     if (w < 1) idleA = footingLegs(dt, R, vis, still, splay);
     else releaseFooting();
     // the solved angles are exact (no damping lag, or a planted foot would skate); coming down out of the air eases in
@@ -368,7 +375,7 @@ function animateLegsAndTorso(dt, dr, R, planted, POSE){
     const k = Math.max(GS.inT, Math.min(1, dt * 14));
     player._legIK = [R.legL, R.legR].map((L, i) => {
       const g = gaitA && gaitA[i], f = idleA && idleA[i];
-      const mix = j => g && f ? lerp(f[j], g[j], w) : (g || f)[j];
+      const mix = j => lerp(g && f ? lerp(f[j], g[j], w) : (g || f)[j], LEAP_LEGS[i][j], hopK);
       L.hip.rotation.x  += (mix(0) - L.hip.rotation.x) * k;
       L.knee.rotation.x += (mix(1) - L.knee.rotation.x) * k;
       L.hip.rotation.z  += (mix(2) - L.hip.rotation.z) * k;

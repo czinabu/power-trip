@@ -37,7 +37,7 @@ await page.evaluate(() => document.getElementById('textsizectl').click());
 check(await page.evaluate(() => GAME.G.textSize === 'large' && localStorage.getItem('sw_textsize') === 'large' && document.getElementById('textsizeval').textContent === 'LARGE'), 'a setting steps to its next choice and is saved');
 await page.evaluate(() => { document.getElementById('hudlevelctl').click(); document.getElementById('setresetyes').click(); });
 check(await page.evaluate(() => GAME.G.textSize === 'medium' && GAME.G.hudLevel === 'smart' && GAME.G.hints === 'auto'), 'reset puts them back');
-const ui = async (w, h) => { await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(150); return page.evaluate(() => +getComputedStyle(document.documentElement).getPropertyValue('--ui')); };
+const ui = async (w, h) => { await page.setViewportSize({ width: w, height: h }); await page.waitForFunction(w => innerWidth === w, w); await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))); return page.evaluate(() => +getComputedStyle(document.documentElement).getPropertyValue('--ui')); };
 const small = await ui(1280, 720), big = await ui(3840, 2160); await page.setViewportSize({ width: 400, height: 225 });
 check(small === 1 && big > 2.5, 'the HUD grows with the screen: ' + small + ' at 720p, ' + big + ' at 4K');
 

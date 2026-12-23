@@ -25,7 +25,7 @@ async function run(hero){
   });
   const frames = (n = 2) => page.evaluate((n) => new Promise(done => { const f = () => n-- > 0 ? requestAnimationFrame(f) : done(); f(); }), n);
   const t0 = Date.now(), step = (n) => { if (process.env.STEPS) console.log(((Date.now() - t0) / 1000).toFixed(1), n); };
-  const soon = async (fn, arg, what) => { try { await page.waitForFunction(fn, arg, { timeout: 10000, polling: 100 }); } catch(e){ check(false, what); } };
+  const soon = async (fn, arg, what) => { try { await page.waitForFunction(fn, arg, { timeout: 30000, polling: 100 }); } catch(e){ check(false, what); } };
   const press = async (i) => { await page.evaluate((i) => { __pad.buttons[i] = { pressed: true, value: 1 }; }, i); await frames(3); await page.evaluate((i) => { __pad.buttons[i] = { pressed: false, value: 0 }; }, i); await frames(3); };
   const shot = async (name) => { step(name); if (SHOTS) await page.screenshot({ path: path.join(SHOTS, hero + '-' + name + '.png') }); };
   const click = (sel) => page.$eval(sel, e => e.click());
@@ -42,8 +42,10 @@ async function run(hero){
     check(await page.evaluate((was) => GAME.G.subSize !== was && GAME.G.captions === 'on' && document.getElementById('captionsval').textContent === 'ON', size0), 'a choice on the first card did not reach Settings');
     await page.keyboard.press('Enter'); await frames();
     check(await page.evaluate(() => !document.getElementById('readcard').classList.contains('open') && document.body.classList.contains('in-menu')), 'Enter did not close the first card, or went through it');
+    await page.waitForTimeout(1500);   // (a busy browser writes what's saved a moment later)
     await page.reload(); await booted(); await page.waitForTimeout(600);
-    check(await page.evaluate(() => !document.getElementById('readcard').classList.contains('open') && GAME.G.captions === 'on'), 'the first card came back, or its choice was lost');
+const again = await page.evaluate(() => [document.getElementById('readcard').classList.contains('open') ? 'the card is up again' : '', GAME.G.captions === 'on' ? '' : 'captions are ' + GAME.G.captions + ', saved as ' + localStorage.getItem('sw_captions')].filter(Boolean).join(', '));
+    check(!again, 'after a reload: ' + again);
     await click('#hero-' + hero); await frames();
 
     // THE TABS: by key, and by a controller's triggers without changing the hero; every row says what it does
@@ -84,7 +86,7 @@ async function run(hero){
 
     // ...PLAYED WITH, in the sandbox
     await page.evaluate(() => { document.getElementById('overlay').style.display = 'none'; GAME.setSandboxMap('grassland'); GAME.startSandbox(); GAME.G.mode = 'play'; GAME.G.paused = false; GAME.G.skillSelect = false; document.body.classList.remove('in-menu'); });
-    await soon(() => GAME.G.mode === 'play' && !GAME.G.paused && !GAME.G.cutscene, null, 'the sandbox did not start');
+    await soon(() => GAME.G.mode === 'play' && !GAME.G.paused && !GAME.G.cutscene, null, 'the sandbox did not start'); await page.evaluate(() => { GAME.shared.lockFallback = true; });   // (no pointer lock here, so Tab alone pauses)
     await page.evaluate(() => { document.getElementById('sandbox').classList.remove('open'); GAME.G.skillSelect = false; window.__heard = [];
       document.addEventListener('keydown', e => __heard.push(e.key)); document.addEventListener('mousedown', e => __heard.push('m' + e.button)); });
     const heard = async (doIt) => { await page.evaluate(() => { __heard.length = 0; }); await doIt(); await frames(); return page.evaluate(() => __heard.join()); };

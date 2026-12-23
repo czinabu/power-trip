@@ -60,6 +60,9 @@ const again = await page.evaluate(() => [document.getElementById('readcard').cla
       r.dispatchEvent(new PointerEvent('pointerover', { bubbles: true })); return document.querySelector('#setinfo .si-t').textContent.length < 12 || !document.querySelector('#setinfo .si-n').textContent; }).map(r => r.id || r.textContent));
     check(!dumb.length, 'settings that say nothing about themselves: ' + dumb);
 
+    const same = await page.evaluate(() => { const n = [...document.querySelectorAll('#settings [id]')].map(e => e.id); return n.filter((x, i) => n.indexOf(x) !== i); });
+    check(!same.length, 'in Settings twice: ' + same);   // (a merge can bring an old row back)
+
     // MARKER COLOURS
     await click('#foecolctl'); await click('#allycolctl'); await click('#dangercolctl');
     check(await page.evaluate(() => { const v = (k) => getComputedStyle(document.documentElement).getPropertyValue(k).trim(); return v('--mk-foe') === GAME.MARKS.foeCss && v('--mk-foe') !== '#ff3b3b' && v('--mk-ally') !== '#7bffae' && v('--mk-area') === '#ffe600'; }), 'the marker colours did not change');

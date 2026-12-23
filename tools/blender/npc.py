@@ -307,6 +307,15 @@ for name, (file, look, wanted, suit) in SETS.items():
                     o = p - hit; nn = nn if nn.dot(o) >= 0 or d < 0.004 else -nn
                     lift = max((p - hit).dot(nn), 0.0035 if key != 'visor' else 0.003); q['v'][i] = p + nn * (lift - (p - hit).dot(nn))
         fitted = [refit(p, w) for p, w in zip(q['v'], q['w'])]
+        if m == 'throat':   # (the closed neck of those who don't go open at the throat: a touch wider, over the head's own neck)
+            high = [(Vector((p.x * (1 + .14 * smooth(1.74, 1.82, p.y)), p.y, -.012 + (p.z + .012) * (1 + .14 * smooth(1.74, 1.82, p.y)))), w) for p, w in fitted]
+            DONE.append((f'{name}__suit__gorget__gorget', [p for p, _ in high], q['f'], [w for _, w in high], q['s']))
+        if m == 'throat':   # (a bare head sits down between the shoulders, enemies/mesh.js SIT: the neck under it stops at the collar, and leaves the head's own neck standing out of it)
+            for i, (p, w) in enumerate(fitted):
+                t = smooth(1.79, 1.96, p.y); c = Vector((0, p.y, -.012)); p = c + (p - c) * (1 - .24 * t); p.y = p.y if p.y < 1.79 else 1.79 + (p.y - 1.79) * .4; fitted[i] = (p, {'chest': 1} if t > 0 else w)
+        if name == 'officer' and m == 'collar':   # (room for the neck in it, and its foot down inside the tunic's neck)
+            low = min(p.y for p, _ in fitted)
+            fitted = [(Vector((p.x * (1.12 + .2 * (p.y < low + .012)), p.y - .05 * (p.y < low + .012), p.z * (1.14 + .2 * (p.y < low + .012)) + .004)), w) for p, w in fitted]
         if m == 'suit': q['f'] = [f for f in q['f'] if max(fitted[i][0].y for i in f) < 1.95]   # (the neck ends in the collar: its jaw line would stand out of a bare face)
         DONE.append((f'{name}__{key}__{m}__{part}', [p for p, _ in fitted], q['f'], [w for _, w in fitted], q['s']))
     n = {}

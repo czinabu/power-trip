@@ -29,7 +29,7 @@ import { FORM_OF, FOOTWORK, FOOTWORK_GRIP, SWING_STYLE } from '../data/poses.js'
 import { isDual, offGrip } from '../data/forms.js';
 import { pointBlankDrive, stockJab } from './trooper/setups.js';
 import { pistolPose, riflePose, rifleLowered, rifleRest, restGun, sprintArms } from './anim/guns.js';
-import { MIRROR, DIM } from './model/rig.js';
+import { MIRROR, DIM, LEG_SCALE } from './model/rig.js';
 import { solveArm } from './anim/ik.js';
 import { poseGadget, gadgetLean, gunTucked } from './anim/gadgetpose.js';
 import { deadEyeAim } from './gunner-flow.js';
@@ -238,7 +238,7 @@ function coverCrouch(){
   const v = player.cover;
   if (!v || (v.slideDur && v.blend < 1)) return 0;   // (sliding in: the skid has the body; the crouch eases in after it)
   const k = 1 - Math.min(1, v.peek * 1.25);
-  return v.low ? clamp(DIM.hipY - Math.max(0.42, v.top - 0.55), 0.2, 0.55) * k : 0.12 * k;
+  return v.low ? clamp((DIM.hipY - Math.max(0.42, v.top - 0.55)) / LEG_SCALE, 0.2, 0.55) * k : 0.12 * k;
 }
 const IDLE_SHIFT = { x: 0.032, roll: 0.045 };   // the standing weight shift: how far the hips drift (m) and tip (rad)
 function animateLegsAndTorso(dt, dr, R, planted, POSE){
@@ -291,7 +291,7 @@ function animateLegsAndTorso(dt, dr, R, planted, POSE){
   // the body behind a cut (anim/swing-body.js): the feet keep the stance's shape under it, and the hips sink and reach
   const SB = swingBody(dt, FORM_OF[G.stance] || 'niman', GS.w), hold = planted ? 1 : SB.keep;
   player._crouch = dr(player._crouch || 0, (hold && !planted ? POSE.crouch * hold : planted ? POSE.crouch * lerp(1, WK && WK.crouch != null ? WK.crouch : 1, gwm) - sink * (1 - 0.5 * gwm) : 0) - coverCrouch(), 10);
-  R.hips.position.y = DIM.hipY + player._crouch - (player._swingDrop || 0) - SB.sink - land*0.2 - (player._agiDrop || 0)
+  R.hips.position.y = DIM.hipY + (player._crouch - (player._swingDrop || 0) - SB.sink - land*0.2) * LEG_SCALE - (player._agiDrop || 0)   // (a slide or a kneel folds the legs under him: its drop is the body's own)
                       + (player.grounded && !player.flip ? gaitHipOffset(GS, gait) : 0.05);
   // a foot standing lower than the body (off a step, one foot down from a crate) needs the hips to come down to it
   const fd = player.grounded && !player.flip && player._footDrop ? Math.min(0, player._footDrop[0], player._footDrop[1]) : 0;

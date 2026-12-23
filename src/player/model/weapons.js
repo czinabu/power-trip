@@ -17,6 +17,7 @@ import { carriedLight } from '../../fx/lights.js';
 import { bladeCoreGeo, bladeGlowGeo, bladeGlowMat, BLADE_CORE } from '../../fx/blade-glow.js';
 import { startHandoff } from '../anim/handoff.js';
 import { buildHilt } from './hilt.js';
+import { HAND_SCALE } from './proportion.js';
 import { BODY } from './body.js';
 
 const glowMat = (color, opacity) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false });
@@ -27,7 +28,7 @@ const glowMat = (color, opacity) => new THREE.MeshBasicMaterial({ color, transpa
 export const FIST = [-0.035, -0.1, 0];
 // the new body's own hand (model/body.js) is longer and closes further down: its hollow, off the palm in
 // the curl of the fingers, solved with them (model/jedi.js CLOSED.grip)
-if (BODY.on && BODY.data?.fingers) FIST.splice(0, 3, -0.054, -0.142, 0);
+if (BODY.on && BODY.data?.fingers) FIST.splice(0, 3, -0.054 * HAND_SCALE, -0.142 * HAND_SCALE, 0);
 export const fistAt = (side = 1) => [FIST[0] * side, FIST[1], FIST[2]];
 /* A HILT IN THE FIST runs across the hand, through the curled fingers: the regular blade leaves the thumb side (the hand's
    +z) leaning a little on toward the knuckles, as a hammer grip holds a sword, and the reverse blade leaves the little
@@ -36,7 +37,7 @@ export const HILT_TURN = [-1.31, 0, 0];
 /* A SABER in the new body's hand slants with the knuckles in the hollow of the fingers. Solved with the closed hand
    (model/jedi.js CLOSED.hilt); the left hand mirrors both */
 export const SABER_FIST = [...FIST];
-if (BODY.on && BODY.data?.fingers){ SABER_FIST.splice(0, 3, -0.056, -0.147, 0); hiltAlong(0.33, 0.24, -0.91); }
+if (BODY.on && BODY.data?.fingers){ SABER_FIST.splice(0, 3, -0.056 * HAND_SCALE, -0.147 * HAND_SCALE, 0); hiltAlong(0.33, 0.24, -0.91); }
 function hiltAlong(x, y, z){   // HILT_TURN, leaned the shortest way until the hilt runs along (x, y, z)
   const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(...HILT_TURN)), up = new THREE.Vector3(0, 1, 0).applyQuaternion(q);
   const e = new THREE.Euler().setFromQuaternion(q.premultiply(new THREE.Quaternion().setFromUnitVectors(up, new THREE.Vector3(x, y, z).normalize())));

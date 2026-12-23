@@ -20,14 +20,32 @@ import * as THREE from 'three';
    relative to the weapon hand need nothing. */
 export const MIRROR = -1;
 
-/* Proportions: the legs are ~47% of the figure (they were 44%, which read stubby next to the shoulders) and the
-   shoulders sit a little narrower, the waist joint a touch lower. The chest, neck and arms are as they were, so every authored pose (all angles)
-   lands the same; the hips simply ride higher. Everything that measures the legs (gait, foot planting, mocap, IK,
-   the outfits) reads these numbers, so change them here only. */
-export const DIM = {
+/* PROPORTIONS. BUILT is the skeleton the Blender files are modelled on (tools/blender: body.py and every outfit script
+   work in its numbers, and npc.py reads the files in them). DIM is the skeleton the game plays with. model/proportion.js
+   carries every modelled vertex from the one to the other as the files load, so the figure is tuned here, with no Blender run.
+
+   DIM follows a heroic man eight heads tall (measured against his standing height, about 2.25 here):
+     · hip joint at 52% of the height, knee 27%, shoulder 82% (BUILT's hip was at 46%: a long trunk on short legs)
+     · wrists level with the hip joints, hands hanging to mid-thigh (BUILT's arms ended at the belt)
+     · shoulders about 2 1/2 heads across, sleeves and all, over a narrow waist, and a short neck: chin to collar a third
+       of a head
+   The chest joint stands where it stood, with the shoulders the same height over it and the head 2 cm lower, so the hand
+   targets, blades and guns, all posed in chest space, keep their places, and so does the camera. The trunk gives up its
+   length between the belt and the ribs. Everything that measures a limb (gait, foot planting, mocap, IK, the outfits)
+   reads DIM, so change lengths here only. ?proportions=old plays BUILT, to compare. */
+export const BUILT = {
   hipY: 1.12, hipX: 0.105, thigh: 0.49, shin: 0.45,
   torsoY: 0.13, chestY: 0.3, headY: 0.48, shX: 0.258, shY: 0.32, upper: 0.34, fore: 0.3,
 };
+export const PROPORTIONED = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('proportions') === 'old');
+export const DIM = PROPORTIONED ? {
+  hipY: 1.225, hipX: 0.105, thigh: 0.54, shin: 0.505,
+  torsoY: 0.11, chestY: 0.215, headY: 0.46, shX: 0.288, shY: 0.32, upper: 0.37, fore: 0.325,
+} : { ...BUILT };
+
+// how much longer the legs are than those the poses' hip drops (crouches, lunges, landings) were measured on:
+// a drop taken times this bends the knees just as far
+export const LEG_SCALE = (DIM.thigh + DIM.shin) / (BUILT.thigh + BUILT.shin);
 
 export function buildRig(){
   const G = () => new THREE.Group();

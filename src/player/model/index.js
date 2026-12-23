@@ -4,7 +4,7 @@
 // onto `target`. Rebuild with a different look to restyle: nothing outside this folder knows about outfits.
 
 import * as THREE from 'three';
-import { buildRig, MIRROR } from './rig.js';
+import { buildRig, MIRROR, LEG_SCALE } from './rig.js';
 import { makeStyle } from './styles.js';
 import { resolveLook } from './appearance.js';
 import { JEDI_PARTS } from './jedi.js';
@@ -17,6 +17,7 @@ import { mountLoadout, WEAPON_MODELS } from './weapons.js';
 import { heroWear } from './wear.js';
 import { refined, CAPTURE } from './refine.js';
 import { BODY, bodyBones, bodyHands, bodyHelpers, fitBody } from './body.js';
+import { headScale, headLift } from './proportion.js';
 import { mergeHero, namedByTarget, MERGE } from './merge.js';
 
 /* THE HEROES' FRAME, under every look's build (appearance.js): the outfits were drawn with arms as thick as legs and a
@@ -72,7 +73,8 @@ function dress(R, S, hero, PARTS, player){
   const limb = j => B.bulk * (armJoints.has(j) ? HERO_FRAME.arms : HERO_FRAME.legs);   // a limb's thickness
   const wide = j => B.shoulders * (j === R.torso ? HERO_FRAME.waist : 1);               // the torso's width at a joint
   // each hero gets its own head root so the head-size knob never touches the other hero
-  const headRoot = new THREE.Group(); headRoot.scale.setScalar(B.head); R.head.add(headRoot); parts.push(headRoot);
+  const heroName = PARTS === JEDI_PARTS ? 'jedi' : PARTS === MANDO_PARTS ? 'mando' : 'trooper';
+  const headRoot = new THREE.Group(); headRoot.scale.setScalar(B.head * headScale(heroName)); headRoot.position.y = headLift(heroName); R.head.add(headRoot); parts.push(headRoot);
   const HR = { ...R, head: headRoot };
   const shape = (m, parent) => {
     if (limbJoints.has(parent)){ const t = limb(parent); m.scale.x *= t; m.scale.z *= t; }
@@ -115,6 +117,7 @@ function dress(R, S, hero, PARTS, player){
     /* a hanging piece of real cloth (see cloth.js): top row pinned to `anchor`, rest(u, v) → [x, y, z] in its frame,
        pushed out of the capsules [[jointA, jointB, radius]] */
     cloth(mat, anchor, { W, H, rest, thick = 0.02, capsules = [], outline = true, slack, loose, pull, pack, paint, passes, over }){
+      if (anchor === R.skirt || anchor === R.hips){ const at = rest; rest = (u, v) => { const p = at(u, v); return [p[0], p[1] < 0 ? p[1] * LEG_SCALE : p[1], p[2]]; }; }   // (what hangs from the belt was cut for shorter legs)
       const C = makeCloth({ anchor, W, Hn: H, rest, thick, capsules, root: R.vis, slack, loose, pull, pack, paint, passes, over,
         material: typeof mat !== 'string' ? mat : paint ? S.mat(mat, { paint: 1 }) : S.mat(mat), outlineMaterial: outline ? S.outline() : null });
       player.cloth.push(C); parts.push(C.mesh);
@@ -140,7 +143,6 @@ function dress(R, S, hero, PARTS, player){
   let needsBody = false;
   /* the new body's own outfit (model/body.js): when Blender has armour for this hero, the code-built armour of the
      body slots is left out (all but what hangs off the hands and feet: gloves and boots) and Blender's goes on */
-  const heroName = PARTS === JEDI_PARTS ? 'jedi' : PARTS === MANDO_PARTS ? 'mando' : 'trooper';
   // (a piece made for one slot goes on only with the variants it names; a variant with none stays code-built)
   const meets = w => { if (!w) return true; const no = w[0] === '!', [slot, v] = w.replace('!', '').split('-'); return (hero.parts[slot] === v) !== no; };
   // (under a raised hood long hair is swept back out of the way: its fall would come through the cloth)

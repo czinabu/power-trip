@@ -571,56 +571,57 @@ export const SWING_KEY_LOOK = {
    accel    — how hard the stroke accelerates into contact (the follow-through is matched to it, so the blade carries on)
    lag      — the wrist: the tip trails the hilt into the stroke and whips past it at contact (0 = the blade locked to
               the arm, a bat; higher = a whippier, more fencer's cut)
+   extend   — how far out the arms are at the strike (1: all but straight, the default; less for a form that cuts close)
    recover  — how far back toward the guard the blade flows before the swing hands over to it
    weight   — how far the hips shift onto the back foot in the wind-up and through onto the front one in the strike (m)
    offFlare — how far the free hand works against the blade (SWING_OFF)
    cross    — two-handed: how far a cut carried across to the weapon side holds the hilt out in front, so the off arm
               reaches across before the chest (anim/saber.js applySaberPose) */
 export const SWING_STYLE = {
-  shiicho:   { tc: 0.24, ts: 0.4, tf: 0.74, reach: 1.15, two: true, cross: 1, hands: { fin: false, spin: false, back: false }, spinHop: 0, drop: 0.06, offFlare: 0.6, overshoot: 0,
+  shiicho:   { tc: 0.21, ts: 0.4, tf: 0.74, reach: 1.15, two: true, cross: 1, hands: { fin: false, spin: false, back: false }, spinHop: 0, drop: 0.06, offFlare: 0.6, overshoot: 0,
                twist: 1.15, finisher: { pattern: 'right', spin: 1, hop: 0 },
-               load: 0.1, accel: 2.3, lag: 0.3, recover: 0.5, weight: 0.07 },   // broad two-handed sweeps that carry round the body
+               load: 0.1, accel: 1.71, lag: 0.15, recover: 0.5, weight: 0.07 },   // broad two-handed sweeps that carry round the body
     // Shii-Cho finishes with the SARLACC SWEEP: a full turn with the blade held out, through everything around you
-  makashi:   { tc: 0.18, ts: 0.39, tf: 0.62, reach: 0.8, two: false, spinHop: 0, drop: 0.02, offFlare: 1, overshoot: 0,
+  makashi:   { tc: 0.15, ts: 0.39, tf: 0.62, reach: 0.8, two: false, spinHop: 0, drop: 0.02, offFlare: 1, overshoot: 0,
                offKeys: [[-0.5, -0.04, 0.0], [-0.7, -0.06, 0.02], [-0.66, -0.08, 0.04]],   // the free hand stays out low to the side, opening a touch as the blade goes in
                twist: 0.3, finisher: { pattern: 'thrust', spin: 0, hop: 0 },
-               load: 0.04, accel: 2.6, lag: 0.65, recover: 0.75, weight: 0.08 },   // small, exact, wrist-led cuts that snap back on the line
+               load: 0.04, accel: 1.88, lag: 0.33, recover: 0.75, weight: 0.08 },   // small, exact, wrist-led cuts that snap back on the line
     // Makashi finishes with a full lunge: the thrust, all the body behind the point
-  soresu:    { tc: 0.22, ts: 0.4, tf: 0.66, reach: 0.85, two: true, spinHop: 0, drop: 0.03, offFlare: 0.5, overshoot: 0,
+  soresu:    { extend: 0.6, tc: 0.19, ts: 0.4, tf: 0.66, reach: 0.85, two: true, spinHop: 0, drop: 0.03, offFlare: 0.5, overshoot: 0,
                twist: 0.8, finisher: { pattern: 'right', spin: 0, hop: 0 },
-               load: 0.06, accel: 2.2, lag: 0.35, recover: 0.8, weight: 0.05 },   // compact two-handed cuts that come straight back to the guard
+               load: 0.06, accel: 1.66, lag: 0.17, recover: 0.8, weight: 0.05 },   // compact two-handed cuts that come straight back to the guard
     // Soresu finishes on a plain, controlled backhand: no flourish, nothing left open
-  ataru:     { tc: 0.16, ts: 0.4, tf: 0.7, reach: 0.95, two: true, hands: { air: false, mom: false, spin: false, fin: false }, spinHop: 0.16, drop: 0.0, offFlare: 0.75, overshoot: 0,
+  ataru:     { tc: 0.15, ts: 0.4, tf: 0.7, reach: 0.95, two: true, hands: { air: false, mom: false, spin: false, fin: false }, spinHop: 0.16, drop: 0.0, offFlare: 0.75, overshoot: 0,
                twist: 1.25, finisher: { pattern: 'right', spin: 1, hop: 0.75 },
-               load: 0.06, accel: 2.2, lag: 0.55, recover: 0.6, weight: 0.05 },   // whippy wrist cuts that spring back to the guard
+               load: 0.06, accel: 1.66, lag: 0.28, recover: 0.6, weight: 0.05 },   // whippy wrist cuts that spring back to the guard
     // Ataru's finisher is a leaping spin cut (Force-boosted, tucked)
-  niman:     { tc: 0.24, ts: 0.4, tf: 0.72, reach: 1.0, two: true, hands: { spin: false, air: false, mom: false, back: false }, spinHop: 0, drop: 0.04, offFlare: 1.0, overshoot: 0,
+  niman:     { tc: 0.21, ts: 0.4, tf: 0.72, reach: 1.0, two: true, hands: { spin: false, air: false, mom: false, back: false }, spinHop: 0, drop: 0.04, offFlare: 1.0, overshoot: 0,
                twist: 1.0, finisher: { pattern: 'right', spin: 1, hop: 0 },
-               load: 0.08, accel: 2.4, lag: 0.4, recover: 0.55, weight: 0.06 },   // measured: a full draw, a clean stroke, a long even follow-through
+               load: 0.08, accel: 1.77, lag: 0.20, recover: 0.55, weight: 0.06 },   // measured: a full draw, a clean stroke, a long even follow-through
     // Niman finishes with a clean spinning cut
-  djemso:    { tc: 0.3, ts: 0.42, tf: 0.74, reach: 1.15, two: true, spinHop: 0, drop: 0.14, offFlare: 0, overshoot: 0,
+  djemso:    { tc: 0.26, ts: 0.42, tf: 0.74, reach: 1.15, two: true, spinHop: 0, drop: 0.14, offFlare: 0, overshoot: 0,
                twist: 0.85, finisher: { pattern: 'forward', spin: 0, hop: 0.12 },
-               load: 0.12, accel: 2.8, lag: 0.15, recover: 0.45, weight: 0.09 },   // a deep load, the arms and hips driving a stiff wrist
+               load: 0.12, accel: 1.99, lag: 0.07, recover: 0.45, weight: 0.09 },   // a deep load, the arms and hips driving a stiff wrist
     // Djem So finishes with a rising-then-crushing two-handed overhead
-  shien:     { tc: 0.26, ts: 0.41, tf: 0.72, reach: 1.05, two: false, spinHop: 0, drop: 0.08, offFlare: 0.6, overshoot: 0,
+  shien:     { tc: 0.22, ts: 0.41, tf: 0.72, reach: 1.05, two: false, spinHop: 0, drop: 0.08, offFlare: 0.6, overshoot: 0,
                twist: 1.1, finisher: { pattern: 'right', spin: 1, hop: 0.15 },
-               load: 0.1, accel: 2.6, lag: 0.3, recover: 0.5, weight: 0.08 },   // reverse-grip backhands driven by a hard body turn
+               load: 0.1, accel: 1.88, lag: 0.15, recover: 0.5, weight: 0.08 },   // reverse-grip backhands driven by a hard body turn
     // Shien finishes with a spinning backhand, the blade laid along the arm whipping out at full reach
-  juyo:      { tc: 0.17, ts: 0.38, tf: 0.7, reach: 1.05, two: true, hands: { spin: false, mom: false, rip: false, air: false }, spinHop: 0.1, drop: 0.08, offFlare: 0.9, overshoot: 0.15,
+  juyo:      { tc: 0.15, ts: 0.38, tf: 0.7, reach: 1.05, two: true, hands: { spin: false, mom: false, rip: false, air: false }, spinHop: 0.1, drop: 0.08, offFlare: 0.9, overshoot: 0.15,
                twist: 1.3, finisher: { pattern: 'forward', spin: 1, hop: 0.35 },
-               load: 0.08, accel: 3.0, lag: 0.45, recover: 0.4, weight: 0.08 },   // savage, whipping, overcommitted cuts
+               load: 0.08, accel: 2.10, lag: 0.23, recover: 0.4, weight: 0.08 },   // savage, whipping, overcommitted cuts
     // Juyo finishes with a leaping spin into an overhead chop
-  vaapad:    { tc: 0.22, ts: 0.4, tf: 0.72, reach: 1.05, two: true, hands: { rip: false, mom: false }, spinHop: 0, drop: 0.06, offFlare: 0.7, overshoot: 0.05,
+  vaapad:    { tc: 0.19, ts: 0.4, tf: 0.72, reach: 1.05, two: true, hands: { rip: false, mom: false }, spinHop: 0, drop: 0.06, offFlare: 0.7, overshoot: 0.05,
                twist: 1.0, finisher: { pattern: 'forward', spin: 0, hop: 0.1 },
-               load: 0.06, accel: 2.8, lag: 0.25, recover: 0.6, weight: 0.08 },   // still, then sudden: short draws, explosive strokes
+               load: 0.06, accel: 1.99, lag: 0.12, recover: 0.6, weight: 0.08 },   // still, then sudden: short draws, explosive strokes
   // THE SABER STAFF: quick two-handed cuts that wheel the hilt about its middle and carry well round (its own key set)
-  staff:     { tc: 0.2, ts: 0.39, tf: 0.74, reach: 1.0, two: true, spinHop: 0.06, drop: 0.04, offFlare: 0, overshoot: 0, set: 'staff',
+  staff:     { tc: 0.17, ts: 0.39, tf: 0.74, reach: 1.0, two: true, spinHop: 0.06, drop: 0.04, offFlare: 0, overshoot: 0, set: 'staff',
                twist: 1.2, finisher: { pattern: 'right', spin: 1, hop: 0.2 },
-               load: 0.08, accel: 2.4, lag: 0.25, recover: 0.5, weight: 0.07 },   // both ends always moving
+               load: 0.08, accel: 1.77, lag: 0.12, recover: 0.5, weight: 0.07 },   // both ends always moving
     // the staff finishes with a spinning sweep: a full turn, both blades out, through everything around you
   /* JAR'KAI: quick one-handed cuts with the other hand right behind: the off hand swings the same cut MIRRORED across
      the body, `dual.lag` of the swing later (anim/saber.js), so a cut from the right is answered by one from the left */
-  jarkai:    { tc: 0.16, ts: 0.34, tf: 0.6, reach: 0.95, two: false, spinHop: 0.06, drop: 0.04, offFlare: 0, overshoot: 0,
+  jarkai:    { tc: 0.15, ts: 0.36, tf: 0.64, reach: 0.95, two: false, spinHop: 0.06, drop: 0.04, offFlare: 0, overshoot: 0,
                twist: 0.6, finisher: { pattern: 'right', spin: 1, hop: 0.12 }, dual: {
                  // per grip pairing (anim/saber.js dualSwing): lag = how far behind the off cut runs (of the swing), sync = the
                  // same for a cut straight down or up the middle, shift = how far across the off arc sits, drop = how much lower
@@ -628,11 +629,11 @@ export const SWING_STYLE = {
                  mixed:   { lag: 0.26, sync: 0.12, shift: 0.32, drop: 0.16 },             // the reversed off blade rakes through after, at the hip
                  reverse: { lag: 0.07, sync: 0,    shift: 0.3,  drop: -0.02, hop: 0.06 }, // both reversed: twin blades almost as one, springing into it
                },
-               load: 0.05, accel: 2.5, lag: 0.5, recover: 0.65, weight: 0.06 },   // whippy, light, and never just one
+               load: 0.05, accel: 1.83, lag: 0.25, recover: 0.65, weight: 0.06 },   // whippy, light, and never just one
     // Jar'Kai finishes on a spinning double cut: one blade, then the other, all the way round
-  darksaber: { tc: 0.34, ts: 0.46, tf: 0.72, reach: 1.2, two: true, spinHop: 0, drop: 0.16, offFlare: 0, overshoot: 0.35,
+  darksaber: { tc: 0.29, ts: 0.46, tf: 0.72, reach: 1.2, two: true, spinHop: 0, drop: 0.16, offFlare: 0, overshoot: 0.35,
                twist: 0.8, finisher: { pattern: 'forward', spin: 0, hop: 0.1 },
-               load: 0.1, accel: 2.6, lag: 0.08, recover: 0.4, weight: 0.08 },
+               load: 0.1, accel: 1.88, lag: 0.04, recover: 0.4, weight: 0.08 },
 };
 
 /* ---------------- the FREE HAND through a one-handed cut ----------------

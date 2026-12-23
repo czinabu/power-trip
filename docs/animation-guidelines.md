@@ -147,6 +147,14 @@ pose (guards, cuts, catches, moving or standing, every mode and the customizer s
 - The off arm's elbow eases from its free pole to the two-handed one with the grip (it used to flip half way).
 - A cut's wind-up leaves from rest (`windOut`): the old ease left at three times the wind-up's average speed on its
   first frame.
+- **The arms reach the hit** (`src/player/anim/cut-curve.js`): `strikeReach` carries the strike key's fist out until the
+  arm is nearly straight (`extend` in `SWING_STYLE`, 1 = all the way; the reverse grip keeps its bent, hooking arm, as its
+  blade stands square off the forearm), and `cutCurve` runs chamber, strike and follow-through as one curve with no
+  corner at the hit. The stroke takes five or six frames, so the eye sees the blade travel.
+- **Nothing jumps in a frame:** the blade as it is seen may only gather so much speed from one frame to the next (`seen`
+  in `anim/bladeclear.js`, after the body has pushed it clear), and the arm goes round its shoulder no faster than
+  `ARM_MOST` on the way to the strike. After changing either, or the reverse grip's roll, check that every form's cuts
+  still reach a foe at 1.8 m: a blade turned too far down passes under it.
 - To measure it: `npm run build && node tools/shots/swing-check.mjs [builds] [form[:grip],…] [moves]` plays every
   form's cuts, standing (`string`, `right`, `left`, `low`, `stab`, `spin`, `guard`) and on the move (`run`, `strafeR`, `strafeL`, `back`,
   `sprint`), on each build, and prints how deep any blade or forearm sinks into the skinned body and every joint that
@@ -325,7 +333,8 @@ wherever the hand is, back to `load`, out to `hit`, on through `on` and home to 
 it, so it is at full reach on the frame the blow lands, which is the frame the hit-stop holds. Tune a blow there, not joint by
 joint. The step in stops him where that arm just reaches (`stand` per blow, `MANDO_MELEE` in `src/data/duel.js`): change one
 and check the other, or the fist goes through the head or stops short of it. Move blending leaves a blow's arms alone
-(`anim/inertia.js`), as it would land them late and half bent. Film with `pose-audit.mjs … mando fists,single string,guardstring`.
+(`anim/inertia.js`), as it would land them late and half bent. Film with `pose-audit.mjs … mando fists,single string,guardstring`; one saber cut
+frame by frame is `VIEWS=front,side EVERY=1 … jedi ataru cut,cutL,cutR,cutD`.
 
 ## The Mandalorian's gadgets
 

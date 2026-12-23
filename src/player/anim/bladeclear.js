@@ -117,16 +117,43 @@ function clearLegs(node, R){
   }
 }
 
+/* NEVER IN ONE FRAME: a blade swept past the body is turned out to one side of him and then, the hand a little further on,
+   to the other: up to half a turn on a single frame, in the middle of a cut. In a cut the blade as it is SEEN may only pick
+   up so much speed from one frame to the next (GAIN times its last speed, and STEP on top): a jump is carried round over
+   three or four frames and eased in at the end, and a real stroke, which gathers speed, goes through untouched. */
+const GAIN = 1.5, STEP = 17, EASE = 0.65;   // all per 60th of a second. STEP: rad/s. EASE: how much of what's left is made up, once behind
+const _dir = new THREE.Vector3(), _to = new THREE.Vector3();
+function seen(node, root){
+  const now = performance.now(), M = node.userData._seen || (node.userData._seen = { from: new THREE.Vector3(), at: new THREE.Vector3(), step: 0, last: 0, t: -1e9, dt: 0, late: false, was: false });
+  if (M.t !== now){ M.dt = (now - M.t) / 1000; M.from.copy(M.at); M.last = M.step; M.was = M.late; M.t = now; }   // (a new frame: where the blade was at the end of the last)
+  node.updateWorldMatrix(true, true);
+  _dir.set(0, 1, 0).transformDirection(root.matrixWorld);
+  const gap = M.dt > 0 && M.dt < 0.1 ? _dir.angleTo(M.from) : 0;
+  M.step = gap > 0 ? gap / M.dt : 0; M.late = false;
+  if (player.atkT > 0 && player.swing){
+    const n = M.dt * 60;   // (the same at any frame rate)
+    let most = (M.last * Math.pow(GAIN, n) + STEP * n) * M.dt;
+    if (M.was) most = Math.min(most, Math.max(gap * (1 - Math.pow(1 - EASE, n)), STEP * M.dt));
+    const back = gap - most;
+    _to.crossVectors(_dir, M.from);
+    if (back > 1e-3 && _to.lengthSq() > 1e-8){ turnWorld(node, _to.normalize(), back); M.step = most / M.dt; M.late = true; }   // (back toward where it was, by as much as it went too far)
+  }
+  M.at.set(0, 1, 0).transformDirection(root.matrixWorld);
+}
+
 // after the whole pose (animatePlayer), every lit blade in a hand of the hero you play
 export function clearHeldBlades(R){
   const chest = R && R.chest;
   if (!chest) return;
   if (isGunner()){
-    if (player.weapon === 'darksaber' && inHand(player.darksaberMesh)) clear(player.darksaberMesh, chest);
+    if (player.weapon === 'darksaber' && inHand(player.darksaberMesh)){ clear(player.darksaberMesh, chest); seen(player.darksaberMesh, player.darksaberMesh); }
     return;
   }
   if (player.holstered) return;
-  if (inHand(player.saberHand)){ clear(player.saberHand, chest, !!(player.saberBladeRoot && player.saberBladeRoot.userData.staff)); clearLegs(player.saberHand, R); }
+  if (inHand(player.saberHand)){
+    clear(player.saberHand, chest, !!(player.saberBladeRoot && player.saberBladeRoot.userData.staff)); clearLegs(player.saberHand, R);
+    seen(player.saberHand, player.saberBladeRoot || player.saberHand);
+  }
   const O = player.offSaber;
-  if (O && O.node.visible && !player.offAway && O.node.parent === R.sockets.handL){ clear(O.node, chest); clearLegs(O.node, R); }   // (Jar'Kai's second, in the off hand)
+  if (O && O.node.visible && !player.offAway && O.node.parent === R.sockets.handL){ clear(O.node, chest); clearLegs(O.node, R); seen(O.node, O.root || O.node); }   // (Jar'Kai's second, in the off hand)
 }

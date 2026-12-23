@@ -1,7 +1,7 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // Sound effects: audio start-up, the volume controls, the legacy one-line sfx() tone, and the sound bank S.
 //
-// Every sound is synthesized (no audio files). S holds the designed, layered sounds: each is a few voices built by
+// Every sound here is synthesized (only the score uses recordings: orchestra.js). S holds the designed, layered sounds: each is a few voices built by
 // play() in engine.js (tone + noise + filter sweeps), with small random variation so repeats never sound identical.
 // Most take an optional world position `pos`, which pans the sound and quiets it with distance.
 

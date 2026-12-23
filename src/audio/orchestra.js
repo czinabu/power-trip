@@ -1,6 +1,6 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 /* THE ORCHESTRA: recorded instruments for the score. orchestra.mp3 holds every note of every instrument end to end
-   (tools/orchestra/build.py makes it; the recordings' own licence is ORCHESTRA-LICENSE.txt) and orchestra.json says where
+   (tools/orchestra/build.py makes it; the recordings' own licence is public/ORCHESTRA-LICENSE.txt, which ships with the build) and orchestra.json says where
    each one sits. note() finds the nearest recorded pitch, bends it to the one asked for and shapes its length, so the
    score keeps writing itself note by note in any key and tempo (audio/music.js).
 

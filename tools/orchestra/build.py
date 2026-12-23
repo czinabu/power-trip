@@ -5,7 +5,7 @@ one sits). Run it after changing BANK below:
     apt-get install fluidsynth musescore-general-soundfont ffmpeg ; pip install numpy scipy mido
     python3 tools/orchestra/build.py
 
-The notes come from the MuseScore General SoundFont (MIT, parts public domain / CC0: src/audio/ORCHESTRA-LICENSE.txt).
+The notes come from the MuseScore General SoundFont (MIT, parts public domain / CC0: public/ORCHESTRA-LICENSE.txt).
 Each instrument is recorded every few semitones and the game bends the nearest one to pitch. A held instrument (`loop`)
 is cut to an attack plus a loop whose seam is crossfaded here, so a note can last as long as the score wants.
 A click at 0.1 s marks the start: decoders pad an mp3 by different amounts, and the game measures the shift from it."""

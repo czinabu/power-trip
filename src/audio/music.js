@@ -80,7 +80,7 @@ const LEVEL = 0.15;   // the score's level on the music bus: the orchestra is de
 // -15 dBFS RMS out of the speakers with every slider at 100%), which still read as quiet for a title screen that has to
 // sell the mood. With the fuller title arrangement below and its harder compressor, LIFT 3 / POST 3 lands near
 // -8.7 LUFS (POST 4 was a touch too much at -7). The soft ceiling after `post` (init) rounds peaks off under -1 dBFS.
-const MENU_LIFT = 3, MENU_POST = 3;
+const MENU_LIFT = 3, MENU_POST = 2.4;
 // ...and it still wasn't something you FEEL: at the menu's old intensity (0.16) the title theme was a soft pad, a sub
 // drone and a horn, with no bass line or drums. The title screen now plays the hero's theme at TITLE_I, the full
 // orchestra (bass line, kick, timpani every bar, horns doubled by trumpets on the tune), with a low shelf of TITLE_SHELF dB
@@ -774,7 +774,7 @@ export const MUSIC = (function(){
       this.setState(s);
       let t = s === 'menu' && want === 'menu' ? TITLE_I : BASE[s];
       if (s === 'duel') t += worn * 0.2;
-      if (coda) t = BASE.victory;
+      if (coda) t = phr < 2 ? BASE.victory : 0.74;   // it opens quietly and ends on the whole orchestra and choir
       if (G.endless && (s === 'combat' || s === 'heavy')) t = Math.min(0.95, t + (G.endlessWave || 1) * 0.012);   // survival: each wave a little fuller
       const C = liveCue();
       if (C && s !== 'duel'){   // (a story duel has the duel's own music, whatever its cue asks)

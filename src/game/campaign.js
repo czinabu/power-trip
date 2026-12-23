@@ -103,6 +103,7 @@ export function resumeChapter(run){
 export function resumeAtClose(run){
   G.actTwo = run.actTwo || null; G.storyHero = run.tale || null;
   G.chapter = run.chapter; G.chapterClosed = run.chapter;
+  MUSIC.setAct((chapterAt(run.chapter) || {}).act);
   setPhase('chapterdone', 0.4, { enter: true, why: 'resume at close' });
   showBanner('', 'BACK TO THE STORY', 1.6);
 }

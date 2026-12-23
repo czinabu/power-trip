@@ -2,7 +2,8 @@
 
 A Star Wars-inspired third-person action game that runs in the browser, built with [Three.js](https://threejs.org/).
 Play as a **Jedi**, a **Mandalorian** or a clone **ARC trooper**, each with a three-act story of their own, then team up
-online with up to three friends. There are no asset files: every mesh is procedural and every sound is synthesized.
+online with up to three friends. Almost nothing is an asset file: the meshes are
+procedural, the sound effects are synthesized, and the original score is played live by a small recorded orchestra.
 
 **Play it:** [power-trip.vercel.app](https://power-trip.vercel.app) · or get the Windows app from
 [Releases](https://github.com/czinabu/power-trip/releases)
@@ -132,7 +133,7 @@ src/
                   upgrades, looks, co-op… (balance changes usually only touch this folder)
     roadmap/      the in-game roadmap, one file per entry (see its README)
   engine/         renderer and post-processing, quality, input, camera, rumble, save files
-  audio/          synthesized sound bank, ambience loops and the adaptive score
+  audio/          synthesized sound bank, ambience loops, the adaptive score and its recorded orchestra
   fx/             particles, blade glow and trails, one-shot VFX, the wider battle past a map's edge
   player/         the hero: movement and parkour, animation, damage, models (model/), and each hero's kit
                   (jedi/, mando/, trooper/)
@@ -166,7 +167,8 @@ Each source file starts with a one-line description of what it does.
 
 - **Three.js** (r160, pinned) from npm, with an EffectComposer pipeline (ambient occlusion, light shafts, bloom and
   a per-world colour grade)
-- **Web Audio API** for all sound: procedural synthesis, no audio files
+- **Web Audio API** for all sound: synthesized effects, and a score sequenced live on recorded notes. The notes are
+  from the MuseScore General SoundFont (MIT, [notice](public/ORCHESTRA-LICENSE.txt))
 - **Vite**, with `vite-plugin-singlefile` to inline everything into one HTML file
 - **PeerJS / WebRTC** for online co-op, with optional Cloudflare TURN relays
 - **Electron** for the Windows app; **Playwright** for the smoke suites

@@ -121,16 +121,16 @@ const REV_ROUND = -0.2;   // a reverse stroke whose blade turns further than thi
 const HEAVY_LOOK = SWING_WEIGHT.look;
 const SHY = 0.46, SHY_K = 0.7;   // how near its own shoulder a swinging fist may come (m) before it's held off, and by how much
 const TWO_Z = 0.22;   // how far out in front of the shoulders a two-handed cut keeps the hilt (m)
-const ARM_MOST = 38, _h0 = new THREE.Vector3();   // the fastest a swinging arm goes round its shoulder on the way to the strike (rad/s)
-const WIND = 2.3;   // how early the wind-up gets to its chamber (higher: sooner, and it stands there waiting)
-const COIL_HOLD = 0.08;   // the share of the stroke's time the blade hangs at the top of the chamber before it goes
+const ARM_MOST = 46, _h0 = new THREE.Vector3();   // the fastest a swinging arm goes round its shoulder on the way to the strike (rad/s)
+const WIND = 3;   // how early the wind-up gets to its chamber (higher: sooner, and it stands there waiting)
+const COIL_HOLD = 0.22;   // the share of the stroke's time the blade hangs at the top of the chamber before it goes
 /* A CUT IS ONE MOTION, not a bat swung at a ball (data/poses.js SWING_STYLE: load, accel, lag, recover):
    the wind-up eases into a chamber loaded a little deeper than its key, so the hang at the top is a slow settle, never a
    dead stop. The stroke accelerates into contact and CARRIES THROUGH: the follow-through leaves the strike at the speed
    the blade arrived with and bleeds it off over the rest of the arc, instead of slamming to a halt on contact. The wrist
    leads: the hilt starts the stroke with the tip trailing, the tip whips past at contact and leads out into the
    follow-through. The recovery flows back toward the guard and hands over at the speed the guard picks it up at. */
-const B_MOST = 6;   // how hard the follow-through may brake (higher: it is all over in a frame or two and the blade hangs there)
+const B_MOST = 7;   // how hard the follow-through may brake (higher: it is all over in a frame or two and the blade hangs there)
 /* …AND NEVER STOPS: the way back toward the guard begins ROLL of the way through the follow-through, laid over the end of it,
    so the blade rounds the far end of the cut and flows on instead of standing there; it follows the hilt round (TRAIL, the
    share of the way back it sets off late), which opens the turn into a small loop. A cut that follows straight on takes up
@@ -307,7 +307,7 @@ function keepClear(h, d, far = false){
 /* …AND NEVER JUMPS ROUND HIM: a blade laid back past the body is turned out of it to one side, and as the hand crosses the
    middle the way out is suddenly the other side. The turn-out is carried from one side to the other over a few frames
    (CLEAR_RATE, as much as it may change in a second) instead of on one; anything slower goes through untouched. */
-const CLEAR_RATE = 26;
+const CLEAR_RATE = 36;
 function clearEase(was, blade, out, dt){
   _s.subVectors(out, blade).sub(was);
   const d = _s.length(), most = CLEAR_RATE * dt;
@@ -420,7 +420,7 @@ export function swingPose(R, held, grip, form, sw){
     A0.round = grip === 'reverse' && A0.lateral && A0.load.blade.dot(S0.blade) < REV_ROUND;   // (a reverse stroke that goes round level: below)
     const l1 = Math.max(0.05, legLength(A0.curve, A0.load, S0, 1, TIP)), l2 = Math.max(0.05, legLength(A0.curve, S0, F0, 2, TIP));
     let a = style.accel || 1.8, b = a * l1 * tout / (l2 * tin);
-    if (b > B_MOST || b < 1.5){ b = THREE.MathUtils.clamp(b, 1.5, B_MOST); a = THREE.MathUtils.clamp(b * l2 * tin / (l1 * tout), 1.2, 3.4); }
+    if (b > B_MOST || b < 1.6){ b = THREE.MathUtils.clamp(b, 1.6, B_MOST); a = THREE.MathUtils.clamp(b * l2 * tin / (l1 * tout), 1.3, 4); }
     A0.a = a; A0.b = b;
     A0.back = A0.ts + ROLL * (A0.tf - A0.ts);
     // the recovery's hand-over speed: it reaches `recover` of the way to the guard and leaves at the guard blend's pace
@@ -723,7 +723,7 @@ export function deflectPose(dt, R, held, grip, form, d){
    ahead and only the arm went, folded flat across him. Past FOLLOW.from (how far round from straight ahead the hand is,
    to the far side) the rest is shared with the chest: it turns on by FOLLOW.k of it, and the pose turns back by as much
    inside it, so the hilt and the blade stay exactly where they were in the world and it is the shoulder that comes round. */
-export const FOLLOW = { from: 0.15, k: 0.6, most: 0.5, backK: 0.75, backMost: 0.7, rate: 24 };
+export const FOLLOW = { from: 0.15, k: 0.6, most: 0.5, backK: 0.75, backMost: 0.7, rate: 34 };
 function follow(R, held, dt){
   const h = saberPose.hand, over = Math.atan2(-h.x, Math.max(h.z, 0.12));
   // (two hands on the hilt out past the weapon hip: the off shoulder has as far to come the other way)

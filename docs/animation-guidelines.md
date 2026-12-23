@@ -107,7 +107,10 @@ Reverse-grip rules (Shien always; Niman when the grip preference is reverse):
   the follow-through is done (`ROLL`), the tip trailing the hilt round the turn (`TRAIL`), and a cut that follows on
   takes up the speed the hand and blade already had (`CARRY`). One-frame jumps are caught by `seen` in `bladeclear.js`,
   tight in the wind-up (`DRAW`) and loose in the strike (`CUT`), so it doesn't slow the strike itself. After any change
-  to arms or elbows, compare the tip's speed through the cut with the build before it.
+  to arms or elbows, compare the tip's speed through the cut with the build before it. Players feel a softer strike at
+  once, even when it looks smoother: the tip goes from a quarter of its top speed to all of it in about three frames, and
+  peaks near 140 m/s on average (100 in Djem So, 180 in Jar'Kai). Limits meant for the arms (`ARM_MOST`, `CLEAR_RATE`,
+  `ELBOW_MOST`, `FOLLOW.rate`) must leave the arm quick enough to keep up with that, or it is dragged through the body.
 - **Deflects:** catching a bolt (block or parry) moves the blade to one of the catches in `SABER_DEFLECTS`
   (`src/data/poses.js`): high, mid or low, on the weapon side or across the body, two or three per zone and per grip.
   The side comes from where the bolt arrives; bolts down the middle alternate forehand and cross-body, and the height

@@ -256,19 +256,19 @@ export function upper(k){
    code-built frame, for a set of pieces to be hung on once the arms and the head are in. Returns the chest's builder;
    dress(k, set, parts) puts the outfit on, last. Everything in enemies/gait.js, upper.js and scars.js drives these joints
    as it does any other trooper's */
-function outfitBody(k, build = {}){
+export function outfitBody(k, build = {}){
   k.outfit = true; k.shx = FIT.shx * (build.chest || 1); k.rig.dressed = true;
   const hx = FIT.hipx * (build.hips || 1), L = legBones(k, -hx), R = legBones(k, hx);
   k.rig.joints = { body: k.body, thighL: L.thigh, shinL: L.shin, footL: L.foot, thighR: R.thigh, shinR: R.shin, footR: R.foot };
   return upper(k);
 }
 /* build: how broad the wearer is against the outfit as made ({ chest, hips, deep, arm, leg, head }: each 1 unless named) */
-function dress(k, set, parts, recolour, build){
+export function dress(k, set, parts, recolour, build){
   const R = k.rig, J = { ...R.joints, chest: R.chest, head: R.head }, empty = [];
   for (const a of R.arms){
     const x = k.body.worldToLocal(a.sh.getWorldPosition(new THREE.Vector3())).x, s = x < 0 ? 'L' : 'R';
     Object.assign(J, { ['arm' + s]: a.sh, ['fore' + s]: a.el, ['hand' + s]: a.hand });
-    if (a.free){ empty.push(s); a.free = false; }   // (an arm that holds nothing: the hero's own hand, half closed)
+    if (a.free){ if (set !== 'b1') empty.push(s); a.free = false; }   // (an arm that holds nothing: the hero's own hand, half closed)
   }
   if (build){
     const B = { chest: 1, hips: 1, deep: 1, arm: 1, leg: 1, head: 1, ...build };
@@ -306,7 +306,7 @@ function outfitHead(k, t, set, glass, lit = 0.1, part = 'helmet', size = 1){
    crowd, under each unit's own bucket. o: { arm: hangs the weapon and the arms on the chest, helm: the bucket, build: how
    broad, set, paint: piece name → colour key }. The look (data/foe-looks.js) adds what it adds to any trooper: a woman's
    slighter frame, a marking, the bucket's pattern, field cloth. False when the file is missing */
-const WOMAN = { chest: 0.9, hips: 0.97, deep: 0.95, arm: 0.92, leg: 0.94, head: 0.95 };
+export const WOMAN = { chest: 0.9, hips: 0.97, deep: 0.95, arm: 0.92, leg: 0.94, head: 0.95 };
 const LENS = { storm: 'stglowfilm', scout: 'scglowfilm', riot: 'srglowfilm', purge: 'pulensfilm', jet: 'p1lensfilm', helmet: 'kvisorfilm' };
 const LIT = { jet: 0.4, helmet: 0.5 };   // (a big lens burns lower)
 const PATTERN = { storm: [[], ['stormpeak'], []], riot: [['riotbrim'], [], ['riotbrim']], purge: [['purgecrest'], ['purgefins'], []], jet: [[], ['jetfin'], []] };   // by hv
@@ -933,10 +933,11 @@ export const MODELS = {
   },
   // MAGNAGUARD — a cloaked droid duelist with a double-ended electrostaff (duelist)
   magna(k, t){
-    const w = 0.92;
-    legs(k, w, { shin: 'metal' }); hips(k, w); k = upper(k); torso(k, w, { pack: false });
+    const w = 0.92, D = dressed('magna');   // (the droid modelled in Blender: tools/blender/droid.py)
+    if (D) k = outfitBody(k);
+    else { legs(k, w, { shin: 'metal' }); hips(k, w); k = upper(k); torso(k, w, { pack: false }); }
     // cloak: a cape off both shoulders and a short mantle
-    if (k.dv === 3){   // a broad sash of rank across the chest, and a tabard of it down the front
+    if (k.dv === 3 && !D){   // a broad sash of rank across the chest, and a tabard of it down the front
       strap(k, 'mark', [0.3, 1.86, 0.16], [-0.24, 1.2, 0.2], 0.14, 0.014);
       k.add(plate([[-0.11,0],[0.11,0],[0.09,-0.5],[0,-0.56],[-0.09,-0.5]], 0.012, 0.004), 'mark', k.root, [0, 1.06, 0.17], [-0.06, 0, 0]);
     }
@@ -945,7 +946,7 @@ export const MODELS = {
     cape(k, torn
       ? [[-0.3,0],[0.3,0],[0.36,-0.95],[0.26,-1.18],[0.14,-0.98],[0.02,-1.28],[-0.1,-1.02],[-0.22,-1.22],[-0.36,-1.0]]
       : [[-0.3,0],[0.3,0],[0.36,-1.2],[0.12,-1.32],[-0.12,-1.32],[-0.36,-1.2]], [0, 1.86, -0.21], 0.1, 0.014, torn ? 'rag' : 'cloth');
-    if (!torn) k.add(loft([{ y:1.62, w:0.58, d:0.38 }, { y:1.82, w:0.46, d:0.32 }, { y:1.9, w:0.28, d:0.24 }], SOFT_COLLAR), 'cloth');   // (the mantle sized to the FRAME's chest)
+    if (!torn && !D) k.add(loft([{ y:1.62, w:0.58, d:0.38 }, { y:1.82, w:0.46, d:0.32 }, { y:1.9, w:0.28, d:0.24 }], SOFT_COLLAR), 'cloth');   // (the mantle sized to the FRAME's chest)
     const staff = k.slot('staff', k.root, [0.55, 1.5, 0.2], [0.3, 0, 0.5]);
     // both hands on the grips, re-aimed every frame as the staff guards, spins and strikes (enemies/holds.js)
     holdArm(k, w, 1, staff, [0, -0.3, 0], [0, -1, 0], { rx: 0.033, slot: 'offArmR', fore: 'metal', twist: 0.2, live: ['gripR', 'elbowR', 'handR'] });
@@ -957,6 +958,17 @@ export const MODELS = {
       k.glow(new THREE.SphereGeometry(0.1, 8, 6), t.eye, staff, [0, 1.02*s, 0], [0,0,0], { opacity: 0.55, scale: [1, 1.6, 1] });
     }
     for (const s of [-0.3, 0.3]) k.add(block(0.08, 0.08, 0.08, 0.35), 'leather', staff, [0, s, 0], [0,0,0], { outline: false });
+    if (D){
+      const h = k.bone('head', k.root, [0, 1.96, 0], [0,0,0], NECK), bare = k.dv === 2 || k.dv === 4;
+      k.rig.head = h;
+      const eyes = k.live(new THREE.Group(), h, 'eye');
+      for (const s of [-1, 1]){
+        const m = new THREE.Mesh(new THREE.SphereGeometry(0.0165, 8, 6), new THREE.MeshBasicMaterial({ color: t.eye, toneMapped: false }));
+        m.scale.set(1.3, 0.9, 0.6); m.position.set(0.043*s, 0.173, 0.104); eyes.add(m);
+      }
+      dress(k, 'magna', ['base', ...(k.dv === 3 ? ['sash'] : []), ...(bare ? ['stripe', 'scarf'] : torn ? ['wrap'] : ['wrap', 'scarf'])]);
+      return;
+    }
     helmet(k, 'magna', t, 1.97);
   },
   // SITH ACOLYTE — a saber duellist in Sith robes, its own face under the hood or bare (enemies/saberist.js). A named
@@ -1000,6 +1012,36 @@ export const MODELS = {
   },
   // B1 SABOTEUR DROID — a skinny battle droid with a thermal charge strapped to its chest (bomber)
   b1(k, t){
+    if (dressed('b1')){   // the droid modelled in Blender (tools/blender/droid.py)
+      const B = { chest: 0.92 };
+      k = outfitBody(k, B);
+      sideArm(k, 1, 1, [-0.12, 0, 0.0], { bend: -0.25 }); sideArm(k, 1, -1, [-0.12, 0, 0.0], { bend: -0.25 });
+      const h = k.bone('head', k.root, [0, 1.96, 0], [0.12, 0, 0], NECK);
+      k.rig.head = h;
+      const flat = { outline: false };
+      if (k.dv === 1){   // a commander's kit: an antenna off the skull and paint on the head
+        k.add(loft([{ y:0, w:0.016, d:0.016 }, { y:0.34, w:0.01, d:0.01 }], ngon(6)), 'metal', h, [-0.05, 0.2, -0.06], [-0.35, 0, 0.12], flat);
+        k.add(block(0.3, 0.05, 0.02, 0.3), 'mark', k.root, [0, 1.70, 0.112], [0,0,0], flat);
+      } else if (k.dv === 2){   // the arm shot off at the shoulder: a burnt stump, and a scorch across the head
+        k.add(loft([{ y:-0.1, w:0.05, d:0.055 }, { y:0.0, w:0.07, d:0.075 }], ngon(8)), 'black', k.rig.arms[1].sh, [0, -0.02, 0], [0,0,0], flat);
+        k.add(block(0.1, 0.02, 0.02, 0.3), 'black', h, [0.03, 0.2, 0.05], [0, 0, 0.5], flat);
+      } else if (k.dv === 3) k.add(loft([{ y:1.75, w:0.36, d:0.27 }, { y:1.86, w:0.2, d:0.18 }], SOFT_COLLAR), 'black', k.root);   // a security droid's armoured collar
+      else if (k.dv === 4) k.add(loft([{ y:0.885, w:0.255, d:0.168 }, { y:0.965, w:0.262, d:0.172 }], SOFT_BODY), 'mark', k.root, [0,0,0], [0,0,0], flat);   // unit paint round the hips
+      const eyes = k.live(new THREE.Group(), h, 'eye');
+      for (const s of [-1, 1]){
+        const m = new THREE.Mesh(new THREE.SphereGeometry(0.021, 8, 6), new THREE.MeshBasicMaterial({ color: t.eye, toneMapped: false }));
+        m.position.set(0.069*s, 0.138, 0.066); eyes.add(m);
+      }
+      // the charge: a glowing core in a ribbed cage, strapped across the chest
+      k.glow(new THREE.SphereGeometry(0.15, 12, 10), t.eye, k.root, [0, 1.5, 0.2], [0,0,0], { unique: true, tag: 'bombCore' });
+      for (const a of [0, PI/2]) k.add(new THREE.TorusGeometry(0.17, 0.018, 6, 20), 'metal', k.root, [0, 1.5, 0.2], [0, a, 0], flat);
+      k.add(block(0.44, 0.045, 0.06, 0.3), 'leather', k.root, [0, 1.5, 0.09], [0, 0, 0.5], flat);
+      // the unit's paint: a commander's head and shoulders in its colour, a security droid's dark, a salvaged arm unpainted
+      const lead = { skull: 'mark', cap: 'mark' }, dark = { skull: 'black', jaw: 'metal', cap: 'black', packlid: 'black' }, bare = { upper: 'metal', fore: 'metal', cap: 'metal' }, painted = { cap: 'mark', keel: 'mark', jaw: 'mark' };
+      const paint = [{}, lead, bare, dark, painted][k.dv || 0];
+      dress(k, 'b1', ['base', 'head', 'armR', ...(k.dv === 2 ? [] : ['armL'])], (key, P) => paint[P.name.replace(/[LR]$/, '')], B);
+      return;
+    }
     for (const s of [-1, 1]){
       const L = legBones(k, 0.13 * s);
       if (!k.soft) k.add(limb(0.48, [[-0.03,0.09,0.09],[1,0.07,0.07]], chamfer(0.35)), 'armor', L.thigh);   // (soft: a strut out of the pelvis and through the knee, enemies/softbody.js softDroid)
@@ -1174,6 +1216,24 @@ export const MODELS = {
      (batonBack) that he draws in phase III (batonR); and the signal rig, a transmitter on his back with an antenna
      and a lit wrist emitter (signal[]: violet, it builds as he sends the order) */
   commander(k, t){
+    if (dressed('clone') && dressed('boss')){   // the ARC trooper's plate on a bigger man, his own rig and cloths over it (tools/blender/boss.py)
+      const B = { chest: 1.12, hips: 1.08, deep: 1.1, arm: 1.12, leg: 1.1, head: 1.04 };
+      cape(k, [[-0.3,0],[0.3,0],[0.34,-0.6],[0.22,-0.7],[0,-0.66],[-0.22,-0.7],[-0.34,-0.6]], [0, 1.1, -0.22], 0.1, 0.018, 'armor2', { trim: 'gold' });
+      k = outfitBody(k, B);
+      // the signal rig's lamps: the mast's tip, the pack's bar, and one on the left wrist
+      k.glow(new THREE.SphereGeometry(0.022, 8, 6), 0xb06aff, k.root, [0.145*B.chest, 2.33, -0.337*B.deep], [0,0,0], { opacity: 0.2, tag: 'signal[]', unique: true });
+      k.glow(new THREE.BoxGeometry(0.13, 0.022, 0.01), 0xb06aff, k.root, [0, 1.535, -0.347*B.deep], [0,0,0], { opacity: 0.2, tag: 'signal[]', unique: true });
+      shockBaton(k, t, k.slot('batonBack', k.root, [-0.12, 1.42, -0.42], [0, 0, 0.75]), [0, 0.3, 0], [0, 0, 0]);   // across his back, till he draws it
+      weaponArm(k, t, 1);
+      const gl = sideArm(k, 1, -1, [-0.35, 0, 0.05], { hand: 'grip', gr: 0.026, bend: -0.15 }), pl = k.slot('pistolL', gl);
+      commanderPistol(k, t, pl);
+      k.live(new THREE.Object3D(), pl, 'muzzleL').position.set(0, -0.4, 0.03);
+      k.glow(new THREE.BoxGeometry(0.03, 0.08, 0.012), 0xb06aff, gl.parent, [0, -0.24, 0.085], [0,0,0], { opacity: 0.2, tag: 'signal[]', unique: true });
+      outfitHead(k, t, 'clone', 'lensfilm', 0.3, 'helmet', B.head);
+      dress(k, 'clone', ['base', ...(k.bare ? [] : ['helmet', 'crest', 'finder']), 'pauldron', 'chevrons', 'stripes'], (key, P) => P.name === 'backpanel' || (k.bare && P.name === 'stripesfilm') ? false : key === 'cloth' ? 'gold' : null, B);
+      dress(k, 'boss', ['rig', 'kama', 'halfcape'], null, B);
+      return;
+    }
     const w = 1.1;
     legs(k, w, { boot: 'armor2' }); hips(k, w, { holster: true });
     // the kama: long armoured cloth behind, gold at the hem, and plated flaps over the hips
@@ -1239,8 +1299,8 @@ export const MODELS = {
      (u.shield: he casts it aside after phase I), a war-spear in the right, and a war-skirt behind hung with the sigils
      of the clans he has broken. The cracks (u.cracks) are dark until his armour splits in phase III */
   magistrate(k, t){
-    const w = 1.22;
-    legs(k, w, { boot: 'armor2' }); hips(k, w, { holster: true });
+    const w = 1.22, D = dressed('mando') && dressed('boss'), B = { chest: 1.2, hips: 1.14, deep: 1.14, arm: 1.16, leg: 1.16, head: 1.1 };   // (D: a Mandalorian's beskar on a giant, his own cuirass, pauldrons and crown over it: tools/blender/boss.py)
+    if (!D){ legs(k, w, { boot: 'armor2' }); hips(k, w, { holster: true }); }
     // the war-skirt: a long ragged cloth behind, from the belt, hung with the trophies
     const ws = cape(k, [[-0.32,0],[0.32,0],[0.38,-0.62],[0.3,-0.86],[0.18,-0.72],[0.06,-0.94],[-0.08,-0.76],[-0.2,-0.92],[-0.36,-0.7]], [0, 1.08, -0.2], 0.12, 0.016, 'rag');
     const SIGIL = [   // the clans' marks, beaten out of their own beskar: a mythosaur's skull, a crescent, a star, a fang
@@ -1249,18 +1309,20 @@ export const MODELS = {
       [[0,0.06],[0.018,0.018],[0.06,0.0],[0.018,-0.018],[0,-0.06],[-0.018,-0.018],[-0.06,0.0],[-0.018,0.018]],
       [[-0.03,0.05],[0.03,0.05],[0.02,-0.02],[0,-0.07],[-0.02,-0.02]],
     ];
+    const HALF = [[0.030,0.062],[0.044,0.036],[0.078,0.050],[0.098,0.018],[0.092,-0.040],[0.076,0.004],[0.050,0.006],[0.034,-0.016],[0.028,-0.060],[0.012,-0.082]];
+    const SKULL = [...HALF, ...HALF.map(([x, y]) => [-x, y]).reverse()];   // (the horned skull of his cuirass, tools/blender/boss.py)
     const SKEY = ['metal', 'gold', 'armor', 'shield', 'mark'];
     for (let i = 0; i < 9; i++){
       const x = ((i % 3) - 1) * 0.2 + (i % 2 ? 0.04 : -0.03), b = ws.pin(x, -0.94 / CAPE_BANDS * (((i / 3) | 0) + 0.45));
       k.add(plate(SIGIL[i % SIGIL.length], 0.012, 0.003), SKEY[i % SKEY.length], b, [0, 0, -0.012], [0, PI, (i % 4 - 1.5) * 0.25], { outline: false });
     }
     // tassets: armoured plates over the thighs, gold at the hem
-    for (const s of [-1, 1]){
+    if (!D) for (const s of [-1, 1]){
       const tg = k.group(k.root, [0.2*w*s, 1.0, 0.08], [0.1, 0.3*s, 0.1*s]);
       k.add(plate([[-0.13,0],[0.13,0],[0.15,-0.32],[-0.15,-0.32]], 0.03, 0.008), 'armor', tg);
       k.add(plate([[-0.15,-0.29],[0.15,-0.29],[0.15,-0.32],[-0.15,-0.32]], 0.034, 0.004), 'gold', tg, [0, 0, 0.004], [0,0,0], { outline: false });
     }
-    k = upper(k); torso(k, w, { pack: false, box: false });
+    if (D) k = outfitBody(k, B); else { k = upper(k); torso(k, w, { pack: false, box: false });
     // the cuirass over the chest plate: deeper, squarer, a gold band at its rim and the warlord's sigil on it
     k.add(loft([{ y:1.34, w:0.46*w, d:0.31 }, { y:1.5, w:0.64*w, d:0.4, z:0.012 }, { y:1.7, w:0.68*w, d:0.4, z:0.01 }, { y:1.82, w:0.52*w, d:0.33 }], SOFT_BODY), 'armor');
     k.add(loft([{ y:1.32, w:0.47*w, d:0.315 }, { y:1.37, w:0.48*w, d:0.32 }], SOFT_BODY), 'gold', k.root, [0,0,0], [0,0,0], { outline: false });
@@ -1268,44 +1330,64 @@ export const MODELS = {
     // battle scars: gouges across the plate (black), and the seams the cracks will burn through in phase III
     k.add(block(0.2, 0.014, 0.01, 0.2), 'black', k.root, [-0.14*w, 1.52, 0.205], [0, 0, 0.5], { outline: false });
     k.add(block(0.14, 0.012, 0.01, 0.2), 'black', k.root, [0.18*w, 1.74, 0.19], [0, 0, -0.7], { outline: false });
-    const CRACK = [[[0.02, 1.62, 0.215], 0.22, 0.4], [[-0.1, 1.48, 0.21], 0.18, -0.9], [[0.13, 1.44, 0.205], 0.16, 1.2], [[0.04, 1.36, 0.2], 0.12, -0.3]];
+    }
+    const CRACK = D ? [[[0.07, 1.6, 0.283], 0.2, 0.4], [[-0.1, 1.48, 0.276], 0.18, -0.9], [[0.13, 1.44, 0.262], 0.16, 1.2], [[0.05, 1.38, 0.256], 0.1, -0.3]]
+      : [[[0.02, 1.62, 0.215], 0.22, 0.4], [[-0.1, 1.48, 0.21], 0.18, -0.9], [[0.13, 1.44, 0.205], 0.16, 1.2], [[0.04, 1.36, 0.2], 0.12, -0.3]];
     for (const [p, l, a] of CRACK) k.glow(new THREE.BoxGeometry(0.018, l, 0.012), 0xff6a1a, k.root, p, [0, 0, a], { opacity: 0, tag: 'cracks[]', unique: true });
+    if (!D){
     // the high collar, and the stacked pauldrons: a broad bell, a second lame over it, gold rims
     k.add(loft([{ y:1.8, w:0.66*w, d:0.44 }, { y:1.96, w:0.52, d:0.42 }, { y:2.02, w:0.42, d:0.36 }], SOFT_COLLAR), 'armor2');
     pauldrons(k, w, 'armor', 1.4);
     for (const s of [-1, 1]){
       k.add(loft(cap(0.3*w, 0.3), SOFT), 'armor2', k.root, [0.43*w*s, 1.71, 0], [0, 0, -0.42*s]);
       k.add(loft([{ y:-0.1, w:0.355*w, d:0.355 }, { y:-0.078, w:0.35*w, d:0.35 }], SOFT), 'gold', k.root, [0.4*w*s, 1.8, 0], [0, 0, -0.32*s], { outline: false });
-      k.glow(new THREE.BoxGeometry(0.016, 0.16, 0.012), 0xff6a1a, k.root, [0.44*w*s, 1.88, 0.12], [0.3, 0, 0.6*s], { opacity: 0, tag: 'cracks[]', unique: true });
+    }
+    }
+    for (const s of [-1, 1]){
+      k.glow(new THREE.BoxGeometry(0.016, 0.16, 0.012), 0xff6a1a, k.root, D ? [0.38*s, 1.84, 0.19] : [0.44*w*s, 1.88, 0.12], [0.3, 0, 0.6*s], { opacity: 0, tag: 'cracks[]', unique: true });
     }
     // the jetpack: a broad pack, a rocket pod on each shoulder of it, two nozzles and the live thruster flames
-    const pack = k.group(k.root, [0, 1.5, -0.32]);
+    const pack = k.group(k.root, [0, 1.5, D ? -0.35 : -0.32]), big = k.group(pack);
+    big.scale.set(1.3, 1.3, 1.3);
+    const heavy = D && gearIn(k, 'jetpack-standard', big, [0, 0.02, 0], PACK);   // (a Mandalorian's pack, a size up)
+    if (!heavy){
     k.add(block(0.46, 0.56, 0.2, 0.3), 'armor2', pack);
     k.add(block(0.3, 0.42, 0.06, 0.3), 'armor', pack, [0, 0.02, -0.12]);
     k.add(block(0.32, 0.04, 0.07, 0.3), 'gold', pack, [0, 0.24, -0.13], [0,0,0], { outline: false });
+    }
     for (const s of [-1, 1]){
-      k.add(loft([{ y:-0.24, w:0.16, d:0.16 }, { y:0.22, w:0.16, d:0.16 }, { y:0.3, w:0.08, d:0.08 }], ngon(8, PI/8)), 'armor', pack, [0.2*s, 0.0, -0.04]);
-      k.add(loft([{ y:-0.08, w:0.09, d:0.09 }, { y:0.07, w:0.15, d:0.15 }], ngon(8, PI/8)), 'metal', pack, [0.15*s, -0.36, -0.06], [PI, 0, 0]);
+      if (!heavy) k.add(loft([{ y:-0.24, w:0.16, d:0.16 }, { y:0.22, w:0.16, d:0.16 }, { y:0.3, w:0.08, d:0.08 }], ngon(8, PI/8)), 'armor', pack, [0.2*s, 0.0, -0.04]);
+      if (!heavy) k.add(loft([{ y:-0.08, w:0.09, d:0.09 }, { y:0.07, w:0.15, d:0.15 }], ngon(8, PI/8)), 'metal', pack, [0.15*s, -0.36, -0.06], [PI, 0, 0]);
       k.glow(new THREE.CylinderGeometry(0.06, 0.1, 0.24, 7), 0xffa23a, pack, [0.15*s, -0.55, -0.06], [0,0,0], { opacity: 0.0, unique: true, tag: 'thrusters[]' });
       // a rocket pod: a box of four tubes riding the top of the pack, tipped up and out
       const pod = k.group(pack, [0.24*s, 0.38, 0.02], [-0.25, 0, 0.15*s]);
       k.add(block(0.16, 0.12, 0.26, 0.3), 'armor2', pod);
+      if (heavy){   // (its arm down to the pack, and a gold band)
+        k.add(loft([{ y:-0.3, w:0.05, d:0.06 }, { y:-0.04, w:0.06, d:0.08 }], ngon(8, PI/8)), 'metal', pod, [-0.05*s, 0, -0.03], [0, 0, -0.25*s]);
+        k.add(block(0.168, 0.128, 0.03, 0.3), 'gold', pod, [0, 0, 0.07], [0,0,0], { outline: false });
+      }
       for (const [x, y] of [[-0.035, 0.028], [0.035, 0.028], [-0.035, -0.028], [0.035, -0.028]]) k.add(loft([{ y:0, w:0.04, d:0.04 }, { y:0.03, w:0.04, d:0.04 }], ngon(8, PI/8)), 'black', pod, [x, y, 0.13], [PI/2, 0, 0], { outline: false });
       k.live(new THREE.Object3D(), pod, 'pods[]').position.set(0, 0, 0.16);
     }
-    weaponArm(k, t, w);
+    weaponArm(k, t, D ? 1 : w);
     // the round beskar shield on the left arm: a dished boss, a gold rim, the warlord's sigil, the handle behind
     const sh = k.slot('shield', k.root, [-0.5*w, 1.36, 0.42], [0, -0.35, 0]);
     k.add(loft([{ y:-0.1, w:0.06, d:0.06 }, { y:0.1, w:0.06, d:0.06 }], ngon(8, PI/8)), 'black', sh, [0.02, 0.02, -0.1], [0, 0, PI/2], { outline: false });
-    const arm = holdArm(k, w, -1, sh, [0.02, 0.02, -0.1], [1, 0, 0], { rx: 0.024, slot: 'offArm', twist: 0.2 });
-    k.add(loft([{ y:-0.04, w:0.86, d:0.86 }, { y:0.02, w:0.84, d:0.84 }, { y:0.06, w:0.6, d:0.6 }, { y:0.08, w:0.3, d:0.3 }], ngon(14)), 'shield', sh, [0, 0, -0.02], [PI/2, 0, 0]);
-    k.add(loft([{ y:-0.045, w:0.88, d:0.88 }, { y:-0.02, w:0.88, d:0.88 }], ngon(14)), 'gold', sh, [0, 0, -0.02], [PI/2, 0, 0], { outline: false });
-    k.add(plate(scalePts(SIGIL[0], 2.4), 0.02, 0.006), 'gold', sh, [0, 0.02, 0.085], [0,0,0], { outline: false });
+    const arm = holdArm(k, D ? 1 : w, -1, sh, [0.02, 0.02, -0.1], [1, 0, 0], { rx: 0.024, slot: 'offArm', twist: 0.2 });
+    k.add(loft([{ y:-0.04, w:0.86, d:0.86 }, { y:0.005, w:0.85, d:0.85 }, { y:0.035, w:0.72, d:0.72 }, { y:0.062, w:0.52, d:0.52 }, { y:0.078, w:0.3, d:0.3 }], ngon(28)), 'shield', sh, [0, 0, -0.02], [PI/2, 0, 0]);
+    k.add(loft([{ y:-0.045, w:0.88, d:0.88 }, { y:-0.02, w:0.88, d:0.88 }], ngon(28)), 'gold', sh, [0, 0, -0.02], [PI/2, 0, 0], { outline: false });
+    k.add(plate(scalePts(D ? SKULL : SIGIL[0], 2.4), 0.02, 0.006), 'gold', sh, [0, 0.02, 0.085], [0,0,0], { outline: false });
     k.add(block(0.5, 0.016, 0.01, 0.2), 'black', sh, [0.05, -0.16, 0.06], [0, 0, 0.35], { outline: false });   // a gouge across it
     // the flame projector under the left vambrace (flameTip: where the fire comes from)
     k.add(loft([{ y:-0.1, w:0.05, d:0.05 }, { y:0.08, w:0.06, d:0.06 }], ngon(8, PI/8)), 'gun', arm, [0.07, -0.22, 0.04]);
     k.glow(new THREE.SphereGeometry(0.025, 6, 5), 0xff8a2a, arm, [0.07, -0.33, 0.04], [0,0,0], { opacity: 0.7 });
     k.live(new THREE.Object3D(), arm, 'flameTip').position.set(0.07, -0.36, 0.04);
+    if (D){
+      outfitHead(k, t, 'mando', 'glass', 0.32, 'helmet', B.head);
+      dress(k, 'mando', ['base', 'helmet'], (key, P) => /^(pec|back$|lip|heart|spine|bell|panel|keel)/.test(P.name) ? false : key === 'boot' ? 'armor2' : key === 'cloth' ? 'gold' : null, B);
+      dress(k, 'boss', ['warlord'], null, B);
+      return;
+    }
     helmet(k, 'magistrate', t, 1.98);
   },
   // SCOUT SNIPER — scout helm, camo poncho, a long DLT-19x (sniper)
@@ -1343,12 +1425,13 @@ const seeded = n => { let x = (n * 2654435761) >>> 0; return () => { x ^= x << 1
 /* the surface a Blender outfit's plates are drawn with, the heroes' own (player/model/styles.js DETAIL_KIND): a clone's
    satin plastoid, a Mandalorian's polished beskar. Every other model keeps the kit's pressed plate */
 const PLASTOID = ['clone', { r: 0.38, m: 0.45, kind: 5 }];
+const BESKAR = ['mando', { r: 0.3, m: 0.85, kind: 4 }];
 const IMPERIAL_PLATE = ['imp', { r: 0.42, m: 0.45, kind: 5 }];
-const SURFACE = { ...Object.fromEntries(['storm', 'purge', 'heavy', 'jet', 'riot', 'grenadier', 'lancer', 'scout'].map(m => [m, IMPERIAL_PLATE])), clone: PLASTOID, marshal: PLASTOID, mandalorian: ['mando', { r: 0.3, m: 0.85, kind: 4 }] };
+const SURFACE = { ...Object.fromEntries(['storm', 'purge', 'heavy', 'jet', 'riot', 'grenadier', 'lancer', 'scout'].map(m => [m, IMPERIAL_PLATE])), clone: PLASTOID, marshal: PLASTOID, commander: PLASTOID, mandalorian: BESKAR, magistrate: BESKAR };
 function plateOf(t){
   const S = SURFACE[t.model];
   if (!S || !dressed(S[0])) return {};
-  return { armor: { c: t.color, ...S[1] }, armor2: { c: shade(t.color, 0.62), ...S[1] }, ...(S[0] === 'clone' ? { cloth: { c: t.cloth ?? 0x2f7fd6, r: 0.4, m: 0.45, kind: 5, side: THREE.FrontSide } } : {}) };
+  return { armor: { c: t.color, ...S[1] }, armor2: { c: shade(t.color, 0.62), ...S[1] }, shield: { c: shade(t.color, 1.15), ...S[1] }, ...(S[0] === 'clone' ? { cloth: { c: t.cloth ?? 0x2f7fd6, r: 0.4, m: 0.45, kind: 5, side: THREE.FrontSide } } : {}) };
 }
 
 export function buildEnemyMesh(t, o = {}){
@@ -1383,7 +1466,7 @@ export function buildEnemyMesh(t, o = {}){
     MODELS[t.model](k, t);
     softBody(k);
   }, {
-    armor: t.color, armor2: shade(t.color, 0.62), ...plateOf(t), shield: shade(t.color, 1.15), ...(SURFACE[t.model] === PLASTOID && dressed('clone') ? {} : { cloth: t.cloth ?? 0x3f382e }), mark: markColor(t.color),
+    armor: t.color, armor2: shade(t.color, 0.62), shield: shade(t.color, 1.15), ...plateOf(t), ...(SURFACE[t.model] === PLASTOID && dressed('clone') ? {} : { cloth: t.cloth ?? 0x3f382e }), mark: markColor(t.color),
     kitcloth: kitCloth(t.color), rag: t.rag ?? 0x5a2c22, gold: { c: t.trim ?? 0xc9a040, r: 0.35, m: 0.8 },
     ...(F ? { skin: F.skin, hair: F.hair, beard: F.hair } : {}),
     ...(pal || {}),

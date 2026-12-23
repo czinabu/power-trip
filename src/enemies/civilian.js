@@ -18,7 +18,9 @@ import * as THREE from 'three';
 import { loft, limb, plate, block, chamfer, ngon, KEEL } from '../player/model/shapes.js';
 import { rounded } from '../player/model/skin.js';
 import { bakeDesign, instantiate } from './kit.js';
-import { legBones, upper, sideArm, cape, NECK } from './mesh.js';
+import { legBones, upper, sideArm, cape, NECK, outfitBody, dress, WOMAN } from './mesh.js';
+import { dressed } from './outfit.js';
+import { newRig } from './softbody.js';
 import { face, LID_OPEN, FRAME } from './detail.js';
 import { hood, cowl } from './saberist.js';
 import { updateLegs } from './gait.js';
@@ -138,7 +140,50 @@ function smallHelm(k, h){
   for (const s of [-1, 1]) k.add(block(0.03, 0.09, 0.06, 0.3), 'armor2', h, [0.135*s, 0.12, 0.02]);   // the ear caps
 }
 
+/* THE SAME PEOPLE IN BLENDER CLOTHES (npc.glb, tools/blender/npc.py): an elder, a youngling and a foundling in the saber
+   cast's soft robes (no bracers: plain sleeves over bare hands), a prisoner in the same tunic and trousers, all one
+   colour and with no belt. The frames above build them only when the file is missing */
+function clothed(k, kind, L, P){
+  const f = !!(L.face && L.face.fem), child = !!P.child;
+  const B = child ? { chest: 0.86, hips: 0.92, deep: 0.92, arm: 0.95, leg: 0.95 } : f ? { ...WOMAN } : { chest: L.suit ? 0.9 : 0.94, hips: 0.98, arm: 0.95 };
+  B.head = P.head;   // (a hood fits the head in it)
+  k.glove = 'glove';
+  k.rig = newRig({});   // (its joints, for the clothes to hang on)
+  k = outfitBody(k, B);
+  const w = 0.86 * B.chest;
+  if (L.helm || (kind === 'foundling' && !L.hood)) cape(k, [[-0.27*w,0],[0.27*w,0],[0.38*w,-1.0],[0.12,-1.08],[-0.12,-1.08],[-0.38*w,-1.0]], [0, 1.82, -0.19], 0.08);   // a foundling's rough cloak
+  for (const s of [-1, 1]) sideArm(k, 1, s, [0.04, 0, -0.04], { bend: -0.22 });
+  const hb = k.bone('head', k.root, [0, 1.96, 0], [0,0,0], NECK), h = k.group(hb);
+  k.rig.head = hb;
+  h.scale.setScalar(P.head);
+  if (L.suit){
+    const at = [-0.125*B.chest, 1.5, 0.188*(B.deep || 1)], turn = [0, -0.42, 0];   // the number patch
+    k.add(block(0.09, 0.056, 0.01, 0.3), 'trim', k.root, at, turn, NO_INK);
+    const g = k.group(k.root, at, turn);
+    for (const [y, l] of [[0.009, 0.062], [-0.01, 0.042]]) k.add(block(l, 0.009, 0.004, 0.3), 'leather', g, [0, y, 0.006], [0, 0, 0], NO_INK);
+    // one colour from neck to ankle, no belt
+    dress(k, 'robe', ['base', 'short'], (key, Q) => /^(belt|pouch|capsule|buckle|strap)/.test(Q.name) ? false : key === 'skin' ? null : /^(bracer|obi|trousers|inner)/.test(Q.name) ? (Q.name === 'obi' ? 'armor2' : 'armor') : /^(heel|tread)/.test(Q.name) ? 'boot' : null, B);
+  } else {
+    const parts = ['base', 'bands', ...(L.robe ? ['tabard', 'long'] : kind === 'youngling' ? ['tabard', 'mid'] : ['short'])];
+    if (L.hood) parts.push('hood', 'cowl'); else if (kind === 'foundling') parts.push('lying');
+    const plain = { bracer: 'armor', capsule0: 'leather', capsule1: 'leather', capsule2: 'leather', buckle2: 'leather', strap: 'leather', heel: 'boot', tread: 'boot' };
+    dress(k, 'robe', parts, (key, Q) => plain[Q.name.replace(/[LR]$/, '')] || (key === 'skin' && !L.face ? 'suit' : null), B);
+  }
+  if (L.helm){
+    const H = { ...B, head: P.head * 0.98 };
+    if (dressed('mando')) dress(k, 'mando', ['helmet'], key => ({ armor: 'armor2', visor: 'black' })[key], H); else smallHelm(k, h);
+    return;
+  }
+  const F = L.face;
+  face(k, h, { ...F, fine: true, fem: f || child, child, beard: child ? null : F.beard, style: L.hood ? (F.style === 'bald' ? 'bald' : 'buzz') : F.style });
+  if (L.braid) braid(k, h);
+}
+function braid(k, h){   // a padawan's, from behind the right ear down to the collarbone
+  for (let i = 0; i < 6; i++) k.add(block(0.032 - i*0.002, 0.045, 0.03, 0.45), 'hair', h, [-0.115 + i*0.003, 0.14 - i*0.042, 0.02 + i*0.012], [0.1 * (i % 2 ? 1 : -1), 0, 0.08]);
+}
+
 function design(k, kind, L, P){
+  if (dressed('robe')) return clothed(k, kind, L, P);
   const f = !!(L.face && L.face.fem), child = !!P.child;
   const w = (f ? 0.88 : 0.96) * (child ? 1.08 : 1);   // (a child's limbs a touch rounder for its size)
   k.sleeve = 'armor'; k.bell = !!L.robe;   // the arms are sleeves (mesh.js arm), belled at the wrist in a robe
@@ -156,9 +201,7 @@ function design(k, kind, L, P){
   if (L.helm){ smallHelm(k, h); return; }
   const F = L.face;
   face(k, h, { ...F, fine: true, fem: f || child, child, beard: child ? null : F.beard, style: L.hood ? (F.style === 'bald' ? 'bald' : 'buzz') : F.style });
-  if (L.braid){   // a padawan's braid, from behind the right ear down to the collarbone
-    for (let i = 0; i < 6; i++) k.add(block(0.032 - i*0.002, 0.045, 0.03, 0.45), 'hair', h, [-0.115 + i*0.003, 0.14 - i*0.042, 0.02 + i*0.012], [0.1 * (i % 2 ? 1 : -1), 0, 0.08]);
-  }
+  if (L.braid) braid(k, h);
   if (L.hood) hood(k, h);
 }
 

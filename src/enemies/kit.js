@@ -322,7 +322,7 @@ function bake(root){
   const src = { armor: null, armor2: null };
   for (const s of slots){
     s.hull = s.hulls.length ? mergeGeometries(s.hulls) : null;   // (first: a skin chain's geometry is also its hull's)
-    s.hullMat = hullMat;
+    s.hullMat = hullMat || style().outline();   // (a unit all of Blender pieces brings hulls but no outlined mesh)
     s.meshes = []; s.merged = null;
     const parts = [];
     for (const [key, { mat, geos }] of s.byKey){

@@ -51,10 +51,13 @@ function ready(P){
 const pieces = (set, parts) => SETS[set].filter(P => parts.includes(P.part)).map(ready);
 
 /* dress a design: the set's pieces of these parts, hung on `joints` ({ body, chest, head, thighL … handR }: design
-   groups). recolour(key, piece) can change a piece's colour key. A part whose joints aren't all given is an error.
+   groups). recolour(key, piece) can change a piece's colour key, or drop the piece (false). A part whose joints aren't all given is an error.
    (A joint's group may be scaled: what hangs from it is broader or slighter for it, enemies/mesh.js dress) */
 export function wear(k, set, parts, joints, recolour = null){
-  for (const P of pieces(set, parts)) k.piece(recolour && recolour(P.key, P) || P.key, P, joints);
+  for (const P of pieces(set, parts)){
+    const key = recolour ? recolour(P.key, P) : null;
+    if (key !== false) k.piece(key || P.key, P, joints);
+  }
 }
 // the same pieces as one hard prop on a group whose origin is the head joint (a helmet hung on a belt)
 export const hang = (k, set, part, g) => wear(k, set, [part], { head: g });

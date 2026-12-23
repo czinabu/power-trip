@@ -104,3 +104,8 @@ nothing. Capes are pleated in code (`mesh.js` `folds`).
 The bare heads come from `hero-jedi.glb` in the same run, as `man` and `woman` (the same head reshaped by `womanly()`), with one
 part per hairstyle, beard and mark. `src/enemies/detail.js` (`sculpted`) picks the parts from a look's options, the same ones the
 code-built face took. The chin hangs from `jaw` and the lids from `lids`, so units still blink and talk.
+
+Two files model straight onto the NPC's own joints instead, from nothing, with `kitlib.py`. `droid.py` makes the battle droid
+(`b1`) and the staff guard (`magna`): every plate rides one joint, as they are machines. `boss.py` makes what the two gunner
+bosses wear over a hero's armour (set `boss`: `warlord` for the Iron Magistrate; `rig`, `kama`, `halfcape` for the Marshal). The civilians
+(`src/enemies/civilian.js` `clothed`) wear the saber cast's robes; the prisoner's are all one colour with no belt.

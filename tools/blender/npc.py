@@ -12,6 +12,8 @@ import os, sys, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kitlib import *
 from imperial import buckets
+from droid import droids
+from boss import bosses
 from mathutils import Matrix
 OUT = os.path.join(HERE, '../../src/enemies/npc.glb')
 
@@ -305,6 +307,7 @@ for name, (file, look, wanted, suit) in SETS.items():
                     o = p - hit; nn = nn if nn.dot(o) >= 0 or d < 0.004 else -nn
                     lift = max((p - hit).dot(nn), 0.0035 if key != 'visor' else 0.003); q['v'][i] = p + nn * (lift - (p - hit).dot(nn))
         fitted = [refit(p, w) for p, w in zip(q['v'], q['w'])]
+        if m == 'suit': q['f'] = [f for f in q['f'] if max(fitted[i][0].y for i in f) < 1.95]   # (the neck ends in the collar: its jaw line would stand out of a bare face)
         DONE.append((f'{name}__{key}__{m}__{part}', [p for p, _ in fitted], q['f'], [w for _, w in fitted], q['s']))
     n = {}
     for (nm, v, f, w, s) in DONE:
@@ -415,6 +418,8 @@ def hand(s, x, k=.42):
     print('SET hand', s, len(f), '->', len(q['f']))
 HAND = 420
 for s, x in SIDES: hand(s, x)
+OWN = droids(NPC) + bosses(NPC); DONE += OWN   # modelled for the NPCs from nothing (droid.py, boss.py)
+for k in ('b1', 'magna', 'boss'): print('SET', k, sum(len(f) - 2 for nm, v, F, w, sh in OWN if nm.startswith(k + '__') for f in F))
 
 # ---------- out ----------
 arm = bpy.data.armatures.new('npc'); ao = bpy.data.objects.new('npc', arm); scene.collection.objects.link(ao)

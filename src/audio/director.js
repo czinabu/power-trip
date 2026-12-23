@@ -183,7 +183,7 @@ export function updateAudio(dt){
   // room, ambience, music palette follow the arena
   setRoom(inWorld ? layout : 'menu');
   setAmbience(inWorld ? layout : 'menu', inWorld ? shared.ambientKind : '');
-  MUSIC.setPalette(inWorld ? layout : 'menu');
+  if (inWorld) MUSIC.setPlace(shared.placeLayout, layout); else MUSIC.setPalette('menu');
 
   // ── saber hums ── each follows its blade's real tip speed (fx/trail.js BLADE_AUDIO): it bends up in pitch, swells,
   // brightens and fizzes through a cut, and settles back to a low idle hum when the blade is held still

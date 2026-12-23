@@ -67,6 +67,7 @@ export function startCampaign(){
 export function startChapter(pos, opts = {}){
   const c = chapterAt(pos);
   if (!c) return;
+  MUSIC.setAct(c.act);   // how much of the hero's theme the story has earned (audio/music.js grown)
   G.chapter = pos; G.chapterClosed = null;   // (set again when it closes: game/flow.js chapterClosed)
   G.ngMuts = chapterMutators(c.id, G.ngPlus);   // a NEW GAME+ chapter's mutators (data/ngplus.js): the same for a retry, a reload and every co-op player
   refreshWorn();   // the looks the last chapter unlocked go on as this one starts (the trooper's ARC kit: game/look-unlocks.js)
@@ -345,7 +346,9 @@ export function campaignWon(then){
   storyBeat('epilogue');
   clearComms();
   G.slowmo = 1; G.slowmoT = 0;
-  const card = () => { if (G.mode === 'play') showEpilogue(then); else then(); };
+  // the last page's music, through to the victory screen: a hard ending opens in minor (asked once the last choice is in)
+  const card = () => { const s = storyHero(), hard = s === 'jedi' ? answer('ilsa') === 'struck' : s === 'trooper' ? answer('marshal') === 'ended' : s === 'gate' && answer('gate') === 'kept';
+    MUSIC.ending(hard ? 'dark' : 'light'); if (G.mode === 'play') showEpilogue(then); else then(); };
   const own = storyHero() === 'jedi' ? { lines: () => storyWords(JEDI_EPILOGUE_SCENE) } : null;
   // a last look at the hero (game/cutscene.js), then the card. Each screen plays its own in co-op (both get here). A story's
   // last choice (the Jedi's: what becomes of Vexis) comes first; a co-op guest takes the host's

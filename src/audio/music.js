@@ -2,11 +2,13 @@
 // MUSIC: the adaptive synthesized score.
 
 import { shared, G, enemies, isGunner, bossUp } from '../state.js';
-import { AE } from './engine.js';
+import { AE, makeIR } from './engine.js';
+import { ORCH } from './orchestra.js';
 
 /* ---------- procedural MUSIC engine ----------
-   A fully synthesized orchestral score (no audio files): string sections, horns and trumpets, a choir, timpani,
-   taiko and cymbals, all built from oscillators and noise. Each world has its own PALETTE (key, tempo, chord loop,
+   An orchestral score written note by note as you play: string sections, horns and trumpets, a choir, timpani, taiko
+   and cymbals. The instruments are recordings (orchestra.js); each has a synthesized stand-in here, built from
+   oscillators and noise, that plays if the recordings haven't loaded. Each world has its own PALETTE (key, tempo, chord loop,
    melody, drum kit) and each hero has a THEME. Layers fade in with an INTENSITY the game state drives:
 
      menu / lull   strings + sub drone, a melody played softly
@@ -216,6 +218,13 @@ const TITLE_I = 0.62, TITLE_SHELF = 6;
 // quiet moments with the fight held (a cutscene's bed, the victory statement, the lament) get FILM_POST on top, so they
 // sit up near the menu theme's level. The master limiter still guards the peaks
 const GAME_POST = 2, FILM_POST = 2.2;
+// ...and it still sat about 21 dB under the title (Dec 2026, every slider at 100%: -30 LUFS in play, -9 on the title), the
+// quiet moments worst of all. PLAY_LIFT raises play by how quiet the moment is (after the compressor, so it doesn't pump):
+// [intensity, gain]. It aims for about -25 LUFS exploring, -19 in a fight, -15 against a boss.
+const PLAY_LIFT = [[0, 3.4], [0.3, 3.4], [0.62, 1.7], [0.84, 1.4], [1, 1]];
+const liftAt = I => { for (let i = 1; i < PLAY_LIFT.length; i++){ const [a, x] = PLAY_LIFT[i - 1], [b, y] = PLAY_LIFT[i];
+  if (I <= b) return x + (y - x) * Math.max(0, (I - a) / (b - a)); } return PLAY_LIFT[PLAY_LIFT.length - 1][1]; };
+const HALL = 1.1;   // the hall's level against the dry orchestra
 
 // the soft ceiling's curve (see init): linear up to K, then a tanh knee that never passes CEIL
 const SOFT_CEIL = (() => { const n = 4096, K = 0.5, CEIL = 0.89, c = new Float32Array(n);
@@ -224,7 +233,7 @@ const SOFT_CEIL = (() => { const n = 4096, K = 0.5, CEIL = 0.89, c = new Float32
   return c; })();
 
 export const MUSIC = (function(){
-  let bus=null, shelf=null, comp=null, post=null, delay=null, timer=null, started=false;
+  let bus=null, shelf=null, comp=null, post=null, delay=null, hall=null, timer=null, started=false;
   let nextTime=0, step=0, intensity=0, target=0.16, state='menu', prevState='';
   let pal = PALETTES.menu, want = 'menu', palName = 'menu';
   let section = 'hero', entered = false, heroKey = 'jedi', bpmMul = 1, dangerLv = 0;
@@ -255,7 +264,7 @@ export const MUSIC = (function(){
   // disconnected, so finished voices drop out of the graph instead of waiting on garbage collection
   const done = [];
   function out(node, send, end){ node.connect(bus); let s = null;
-    if (send){ s = AC().createGain(); s.gain.value = send; node.connect(s); s.connect(delay); s.connect(AE.roomIn); }
+    if (send){ s = AC().createGain(); s.gain.value = send; node.connect(s); s.connect(delay); s.connect(hall); }
     done.push({ node, s, end: end + 0.1 }); }
   function sweep(now){ let k = 0;
     for (const d of done){ if (d.end < now){ d.node.disconnect(); if (d.s) d.s.disconnect(); } else done[k++] = d; }
@@ -277,12 +286,14 @@ export const MUSIC = (function(){
   // a string section: detuned saws swelling in and holding (thin: two saws, for a doubling). The detune spread is the
   // ensemble's shimmer; no vibrato, since modulating an oscillator's pitch costs Chrome a per-sample computation
   function strings(t, f, dur, gain, bright, thin){
+    if (ORCH.ready) return ORCH.note('str', t, f, dur, gain * (thin ? 0.7 : 1), { a: Math.min(0.25, dur * 0.2), rel: 0.5, lp: 900 + bright * 1.5 });
     const F = lp(bright, 0.5), g = AC().createGain(); hold(g, t, gain * (thin ? 0.8 : 0.6), Math.min(0.7, dur * 0.3), dur, 0.6);
     for (const det of thin ? [-8, 8] : [-11, 1, 12]) osc('sawtooth', f, t, dur, det).connect(F);
     F.connect(g); out(g, 0.55, t + dur);
   }
   // spiccato: a short bowed stroke, the ostinato's voice (low = the cellos, darker and drier)
   function spic(t, f, dur, gain, low){
+    if (ORCH.ready) return ORCH.note('spic', t, f, dur, gain, { det: Math.random() * 8 - 4 });
     const F = lp(low ? 1800 : 3600, 1), g = AC().createGain(); env(g, t, gain, 0.006, Math.max(0.12, dur));
     F.frequency.setValueAtTime(low ? 1800 : 3600, t); F.frequency.exponentialRampToValueAtTime(low ? 500 : 1200, t + 0.15);
     osc('sawtooth', f, t, dur, -6).connect(F); osc('sawtooth', f, t, dur, 6).connect(F);
@@ -293,6 +304,7 @@ export const MUSIC = (function(){
   const VOWEL = { ah: [[730, 6, 1], [1090, 7, 0.55], [2440, 8, 0.2]], oh: [[500, 6, 1], [820, 7, 0.5], [2400, 8, 0.12]],
                   oo: [[320, 6, 1], [800, 7, 0.3], [2250, 8, 0.08]], eh: [[560, 6, 1], [1700, 7, 0.45], [2500, 8, 0.18]] };
   function choir(t, f, dur, gain, vowel, atk, lite){
+    if (ORCH.ready) return ORCH.note(vowel === 'oo' || vowel === 'oh' ? 'ooh' : 'aah', t, f, dur, gain, { a: atk || Math.min(0.3, dur * 0.25), rel: lite ? 0.12 : 0.5 });
     const g = AC().createGain(), mix = AC().createGain(); hold(g, t, gain * 1.7, atk || Math.min(0.6, dur * 0.35), dur, lite ? Math.min(0.15, dur * 0.4) : 0.6);
     const vg = lite ? null : vibrato(t, dur, 14, 0);
     for (const det of lite ? [-7, 7] : [-9, 0, 9]){ const o = osc('sawtooth', f, t, dur, det); if (vg) vg.connect(o.detune); o.connect(mix); }
@@ -302,7 +314,9 @@ export const MUSIC = (function(){
     out(g, 0.6, t + dur);
   }
   // a plucked string (the harp, the Jedha oud): bright attack that closes down fast
-  function pluck(t, f, dur, gain){
+  // (kind: harp, oud or pizz; Jedha's is the oud unless told otherwise)
+  function pluck(t, f, dur, gain, kind){
+    if (ORCH.ready) return ORCH.note(kind || (pal.kit === 'frame' ? 'oud' : 'harp'), t, f, dur, gain);
     const F = lp(4200, 2), g = AC().createGain(); env(g, t, gain, 0.004, Math.max(0.25, dur));
     F.frequency.setValueAtTime(4200, t); F.frequency.exponentialRampToValueAtTime(500, t + 0.25);
     osc('sawtooth', f, t, dur).connect(F); osc('triangle', f * 2, t, dur, 4).connect(F);
@@ -310,6 +324,7 @@ export const MUSIC = (function(){
   }
   // a French horn section: warm, the filter blooms on the attack
   function horn(t, f, dur, gain, bright){ bright = bright || 1;
+    if (ORCH.ready) return ORCH.note('horn', t, f, dur, gain, { a: 0.03, rel: 0.2, lp: bright < 1 ? 1400 : 0 });
     const F = lp(380 * bright, 0.8), g = AC().createGain(); hold(g, t, gain, 0.07, dur, 0.18);
     F.frequency.setValueAtTime(380 * bright, t); F.frequency.linearRampToValueAtTime(1500 * bright, t + 0.1); F.frequency.exponentialRampToValueAtTime(1000 * bright, t + 0.5);
     osc('sawtooth', f, t, dur, -5).connect(F); osc('sawtooth', f, t, dur, 6).connect(F); osc('triangle', f, t, dur).connect(F);
@@ -319,6 +334,7 @@ export const MUSIC = (function(){
   // (no pitch scoop: see strings; and every filter sweep ends, since a filter whose cutoff is still moving is
   // recomputed every sample)
   function trumpet(t, f, dur, gain){
+    if (ORCH.ready) return ORCH.note('tpt', t, f, dur, gain, { rel: 0.14 });
     const F = lp(900, 1.2), g = AC().createGain(); hold(g, t, gain, 0.025, dur, 0.12);
     F.frequency.setValueAtTime(900, t); F.frequency.linearRampToValueAtTime(4600, t + 0.04); F.frequency.exponentialRampToValueAtTime(2600, t + 0.35);
     osc('sawtooth', f, t, dur, -4).connect(F); osc('sawtooth', f, t, dur, 5).connect(F);
@@ -326,6 +342,7 @@ export const MUSIC = (function(){
   }
   // low brass: trombones and tuba, blared and driven (the stabs)
   function lowBrass(t, f, dur, gain){
+    if (ORCH.ready) return ORCH.note('tbn', t, f, dur * 0.8, gain, { rel: 0.2 });
     const F = lp(250, 1.4), pre = AC().createGain(), w = AC().createWaveShaper(), g = AC().createGain();
     pre.gain.value = 0.35; w.curve = GRIT; env(g, t, gain, 0.03, dur);
     F.frequency.setValueAtTime(250, t); F.frequency.exponentialRampToValueAtTime(1800, t + 0.05); F.frequency.exponentialRampToValueAtTime(700, t + 0.35);
@@ -334,6 +351,7 @@ export const MUSIC = (function(){
   }
   // trombones swelling from nothing into the next downbeat: the filter and the level climb together, then cut off
   function brassSwell(t, f, dur, gain){
+    if (ORCH.ready) return ORCH.note('tbn', t, f, dur, gain, { swell: true });
     const F = lp(200, 1.2), pre = AC().createGain(), w = AC().createWaveShaper(), g = AC().createGain();
     pre.gain.value = 0.4; w.curve = GRIT;
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + dur * 0.96); g.gain.linearRampToValueAtTime(0.0001, t + dur);
@@ -342,16 +360,18 @@ export const MUSIC = (function(){
     F.connect(pre); pre.connect(w); w.connect(g); out(g, 0.4, t + dur);
   }
   function bassNote(t, f, dur, gain, grit){
+    if (ORCH.ready && !grit) ORCH.note('spic', t, f, dur, gain * 0.7, { lp: 1600 + intensity * 2600 });   // the basses' bows over the synth's weight
+    if (ORCH.ready) gain *= grit ? 0.6 : 0.35;
     const F = lp(260 + intensity * 600, 3), g = AC().createGain(); env(g, t, gain, 0.005, dur);
     osc('sawtooth', f, t, dur).connect(F); osc('sine', f, t, dur).connect(g);
     let n = F;
     if (grit){ const w = AC().createWaveShaper(); w.curve = GRIT; F.connect(w); n = w; }
     n.connect(g); out(g, 0, t + dur);
   }
-  const INSTR = { flute: (t, f, d, g) => voice(t, f, d, { type: 'triangle', gain: g, attack: 0.05, filter: 2600, send: 0.6, vib: 14 }),
+  const INSTR = { flute: (t, f, d, g) => ORCH.ready ? ORCH.note('flute', t, f, d, g, { a: 0.04, rel: 0.2 }) : voice(t, f, d, { type: 'triangle', gain: g, attack: 0.05, filter: 2600, send: 0.6, vib: 14 }),
                   pluck, horn: (t, f, d, g) => horn(t, f / 2, d, g * 0.8), choir: (t, f, d, g) => choir(t, f, d, g * 0.9),
                   lowhorn: (t, f, d, g) => horn(t, f / 2, d, g * 0.9, 0.7),
-                  cello: (t, f, d, g) => strings(t, f / 2, d, g * 0.9, 1100, true) };
+                  cello: (t, f, d, g) => ORCH.ready ? ORCH.note('cello', t, f / 2, d, g, { a: 0.05, rel: 0.25 }) : strings(t, f / 2, d, g * 0.9, 1100, true) };
   // a villain's melody once the fight is loud (VILLAINS.big)
   const BIG = { sith: (t, f, d) => { choir(t, f, d, 0.026); lowBrass(t, f / 2, d * 0.9, 0.016); },
                 forge: (t, f, d) => { lowBrass(t, f / 2, d * 0.9, 0.02); horn(t, f / 2, d * 0.94, 0.022); },
@@ -369,12 +389,13 @@ export const MUSIC = (function(){
     o.frequency.setValueAtTime(f0 || 132, t); o.frequency.exponentialRampToValueAtTime(f1 || 45, t + 0.12);
     g.gain.setValueAtTime(amp, t); g.gain.exponentialRampToValueAtTime(0.0001, t + (dur || 0.2));
     o.connect(g); out(g, 0, t + (dur || 0.2)); o.start(t); o.stop(t + (dur || 0.2) + 0.02); }
-  function taiko(t, amp){ kick(t, amp, 110, 48, 0.45); noiseHit(t, amp * 0.35, 'lowpass', 420, 0, 0.22); }
+  function taiko(t, amp){ if (ORCH.ready) return ORCH.note('taiko', t, 65.4, 1, amp); kick(t, amp, 110, 48, 0.45); noiseHit(t, amp * 0.35, 'lowpass', 420, 0, 0.22); }
   // the war drum: one enormous low hit, felt more than heard
-  function boom(t, amp){ kick(t, amp, 74, 30, 1.1); noiseHit(t, amp * 0.3, 'lowpass', 260, 0, 0.35); }
-  function frame(t, amp){ kick(t, amp * 0.6, 200, 95, 0.16); noiseHit(t, amp * 0.25, 'bandpass', 900, 1.2, 0.08); }
+  function boom(t, amp){ if (ORCH.ready) ORCH.note('gran', t, 65.4, 2, amp); if (ORCH.ready) amp *= 0.5; kick(t, amp, 74, 30, 1.1); noiseHit(t, amp * 0.3, 'lowpass', 260, 0, 0.35); }
+  function frame(t, amp){ if (ORCH.ready) return ORCH.note('taiko', t, 146, 0.5, amp * 0.7); kick(t, amp * 0.6, 200, 95, 0.16); noiseHit(t, amp * 0.25, 'bandpass', 900, 1.2, 0.08); }
   // a tuned timpani: the pitch settles onto the note, an inharmonic overtone on top, a felt-mallet thud
   function timpani(t, f, amp){
+    if (ORCH.ready) return ORCH.note('timp', t, f, 1.5, amp);
     const o = AC().createOscillator(), o2 = AC().createOscillator(), g = AC().createGain(), g2 = AC().createGain();
     o.frequency.setValueAtTime(f * 1.05, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.08);
     o2.type = 'triangle'; o2.frequency.value = f * 1.51;
@@ -386,6 +407,7 @@ export const MUSIC = (function(){
   }
   function timpRoll(t, f, dur, amp){ const n = Math.max(4, Math.round(dur / 0.055)); for (let i = 0; i < n; i++) timpani(t + i * dur / n, f, amp * (0.25 + 0.75 * i / n)); }
   function crash(t, amp){
+    if (ORCH.ready) return ORCH.note('crash', t, 138.6, 2.6, amp);
     const s = AC().createBufferSource(); s.buffer = AE.noise.white;
     const F = AC().createBiquadFilter(); F.type = 'highpass'; F.frequency.value = 3500;
     const g = AC().createGain(); g.gain.setValueAtTime(amp, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 2.4);
@@ -416,9 +438,11 @@ export const MUSIC = (function(){
     } else if (kind === 'snare'){
       if (K === 'taiko' && I > 0.85) metal(t, 0.035, 820);                 // the forge's anvil on the backbeat
       if (K === 'toll') noiseHit(t, 0.2, 'bandpass', 1400, 0.6, 0.35);      // a big, roomy half-time crack
+      else if (ORCH.ready) ORCH.note('snare', t, 73.4, 0.4, K === 'war' ? 0.17 : 0.11);
       else if (K === 'war'){ noiseHit(t, 0.17, 'bandpass', 2400, 0.9, 0.12); kick(t, 0.12, 240, 160, 0.06); }   // a tight military snare
       else noiseHit(t, 0.16, 'bandpass', K === 'frame' ? 1100 : 1800, 0.7, 0.16);
     } else if (kind === 'hat'){
+      if (ORCH.ready) return ORCH.note('shake', t, 466, 0.2, 0.05 + (I - 0.75) * 0.2);
       noiseHit(t, (K === 'frame' ? 0.05 : 0.08) + (I - 0.75) * 0.3, 'highpass', K === 'frame' ? 5000 : 7000, 0, K === 'frame' ? 0.07 : 0.05);
     }
   }
@@ -443,7 +467,7 @@ export const MUSIC = (function(){
     } else if (kind === 'drive'){
       spic(t, nf(P.bass + 12 + DRIVE[inBar]), sd * 0.9, (inBar % 4 === 0 ? 0.03 : 0.018) + I * 0.015, true);
     } else if (kind === 'tick'){
-      if (inBar % (drive.focus ? 2 : 4) === 0) pluck(t, nf(P.chord[2] + 24), sd, inBar % 4 === 0 ? 0.028 : 0.016);
+      if (inBar % (drive.focus ? 2 : 4) === 0) pluck(t, nf(P.chord[2] + 24), sd, inBar % 4 === 0 ? 0.028 : 0.016, 'pizz');
       if (I > 0.5 && inBar % 4 === 2) spic(t, low, sd, 0.02, true);
     }
   }
@@ -512,7 +536,7 @@ export const MUSIC = (function(){
   // keyed on `want`, not the playing palette: leaving the menu drops the lift at once, so a run's first stings
   // never play at the title screen's level while the menu's last bar finishes
   const level = () => enabled ? LEVEL * (want === 'menu' ? MENU_LIFT : 1) * (film ? FILM_LIFT : 1) * dip : 0.0001;
-  const postLevel = () => !enabled ? 0.0001 : want === 'menu' ? MENU_POST : GAME_POST * (film || LOUD_STATES.has(state) ? FILM_POST : 1);
+  const postLevel = () => !enabled ? 0.0001 : want === 'menu' ? MENU_POST : GAME_POST * (film || LOUD_STATES.has(state) ? FILM_POST : liftAt(intensity));
   const shelfDb = () => want === 'menu' ? TITLE_SHELF : 0;
   function setLevel(tc){ const t = AC().currentTime; bus.gain.setTargetAtTime(level(), t, tc); post.gain.setTargetAtTime(postLevel(), t, tc);
     shelf.gain.setTargetAtTime(shelfDb(), t, tc); compFor(t, tc); }
@@ -522,6 +546,7 @@ export const MUSIC = (function(){
     set(comp.threshold, T ? -28 : -15); set(comp.ratio, T ? 10 : 4); set(comp.knee, T ? 8 : 30);
     set(comp.attack, T ? 0.004 : 0.003); set(comp.release, T ? 0.3 : 0.25); }
   function barTop(){
+    if (want !== 'menu') setLevel(1.2);   // the lift follows the intensity (liftAt)
     if (want !== palName){ palName = want; pal = PALETTES[want] || PALETTES.menu; step = 0; }
     const hk = G.hero === 'trooper' ? 'trooper' : isGunner() ? 'mando' : 'jedi';
     if (hk !== heroKey){ heroKey = hk; if (section === 'hero') step = 0; }   // a new hero picked: their theme from the top
@@ -606,6 +631,7 @@ export const MUSIC = (function(){
   }
   function loop(){ if (!AC() || !started) return;
     sweep(AC().currentTime);
+    if (ORCH.pending && AC().currentTime < 4){ nextTime = AC().currentTime + 0.05; return; }   // the recordings are a moment from ready: wait for them
     if (nextTime < AC().currentTime) nextTime = AC().currentTime + 0.05;   // fell behind (tab throttled): resync, no catch-up burst
     // look 0.25 s ahead: a heavy frame (the title screen's temple on a slower machine) can hold the main thread past a
     // shorter window, and every step missed that way was a note dropped, the theme turning thin and quiet.
@@ -636,6 +662,11 @@ export const MUSIC = (function(){
       const into = AC().createGain(), ceil = AC().createWaveShaper(); into.gain.value = 0.25; ceil.curve = SOFT_CEIL; ceil.oversample = '2x';
       shelf = AC().createBiquadFilter(); shelf.type = 'lowshelf'; shelf.frequency.value = 120; shelf.gain.value = shelfDb();
       bus.connect(shelf); shelf.connect(comp); comp.connect(post); post.connect(into); into.connect(ceil); ceil.connect(AE.bus.music);
+      // the score's own concert hall: it used to borrow the world's reverb room, which sits past the MUSIC slider, so
+      // music turned down kept ringing at full. This one feeds the score's bus and goes wherever its level goes
+      hall = AC().createConvolver(); hall.buffer = makeIR(2.6, 0.6, 0.02);
+      const back = AC().createGain(); back.gain.value = HALL; hall.connect(back); back.connect(bus);
+      ORCH.init(AC(), bus, hall);
       delay = AC().createDelay(); delay.delayTime.value = 0.27; const fb = AC().createGain(); fb.gain.value = 0.33; const wet = AC().createGain(); wet.gain.value = 0.25;
       delay.connect(fb); fb.connect(delay); delay.connect(wet); wet.connect(comp);
       started = true; nextTime = AC().currentTime + 0.08; step = 0;
@@ -683,7 +714,7 @@ export const MUSIC = (function(){
     sceneTitle(foe){ if (!this.ok()) return; const t = AC().currentTime;
       timpani(t, nf(12), 0.22); crash(t, 0.05);
       if (foe){ for (const c of [0, 7]) lowBrass(t, nf(c + 12), 1.8, 0.03); choir(t, nf(24), 2.2, 0.02); }
-      else { [12, 19, 24, 28, 31].forEach((n, i) => pluck(t + i * 0.06, nf(n + 12), 1.2, 0.03)); for (const n of [12, 19, 24]) strings(t, nf(n), 2.6, 0.05, 2000); } },
+      else { [12, 19, 24, 28, 31].forEach((n, i) => pluck(t + i * 0.06, nf(n + 12), 1.2, 0.03, 'harp')); for (const n of [12, 19, 24]) strings(t, nf(n), 2.6, 0.05, 2000); } },
     sceneDraw(dur){ if (!this.ok()) return; const t = AC().currentTime; dur = Math.max(0.8, dur || 1.5);
       riser(t, dur, 0.06); swell(t, 0.07, dur); timpRoll(t + dur * 0.45, nf(12), dur * 0.55, 0.16); },
     sceneEnd(fight){ if (!film) return; film = null;
@@ -713,7 +744,7 @@ export const MUSIC = (function(){
       timpani(t + 0.26, nf(12), 0.3); taiko(t + 0.26, 0.35); },
     // an area cleared: a harp glissando up a major chord, the strings ring out under it
     clearSting(){ if (!this.ok()) return; const t = AC().currentTime;
-      [12, 16, 19, 24, 28, 31, 36].forEach((n, i) => pluck(t + i * 0.05, nf(n + 12), 1.2, 0.04));
+      [12, 16, 19, 24, 28, 31, 36].forEach((n, i) => pluck(t + i * 0.05, nf(n + 12), 1.2, 0.04, 'harp'));
       for (const n of [12, 16, 19]) strings(t, nf(n), 2.4, 0.07, 2400);
       horn(t + 0.3, nf(31), 1.6, 0.03); },
     // a mission objective done: a brass fanfare up the major chord, timpani and a cymbal

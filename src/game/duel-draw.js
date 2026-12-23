@@ -75,6 +75,15 @@ export function stowFoe(a, form){
 }
 // the scene's last beat: reach for it
 export function drawFoe(a){ if (a && a.draw && a.draw.t < 0) a.draw.t = 0; }
+// the lit blade's middle in world space (into out), and its colour (hex); null while it's still dark
+export function litBlade(a, out){
+  const D = a && a.draw, b = D && D.lit && D.blades[0];
+  if (!b) return null;
+  let c = 0xffffff, sat = -1;   // (the glow round the blade has its colour: the core is near white)
+  for (const { m } of D.blades){ const q = m.material.color; if (!q) continue; const v = Math.max(q.r, q.g, q.b) - Math.min(q.r, q.g, q.b); if (v > sat){ sat = v; c = q.getHex(); } }
+  b.m.getWorldPosition(out);
+  return c;
+}
 const at = (g) => ({ x: g.position.x, y: g.position.y + 1.2 * g.scale.y, z: g.position.z });
 
 // every frame of the scene, before the actor's upper body is posed (game/cutscene.js updateActor)

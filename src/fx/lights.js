@@ -13,7 +13,7 @@ import { vfx } from '../state.js';
 const VFX_LIGHT_MAX = 8;
 const vfxLights = [];
 let _vlHead = 0;
-for (let i = 0; i < VFX_LIGHT_MAX; i++){ const l = new THREE.PointLight(0xffffff, 0, 10); scene.add(l); vfxLights.push(l); }
+for (let i = 0; i < VFX_LIGHT_MAX; i++){ const l = new THREE.PointLight(0xffffff, 0, 10); l.userData.pool = true; scene.add(l); vfxLights.push(l); }
 export function flashLight(color, intensity, distance, pos, dur){
   for (let i = 0; i < VFX_LIGHT_MAX && (!vfxLights[_vlHead].visible || vfxLights[_vlHead].userData.held); i++) _vlHead = (_vlHead + 1) % VFX_LIGHT_MAX;   // skip any stood down (below) or held (holdPoolLight)
   const l = vfxLights[_vlHead]; _vlHead = (_vlHead + 1) % VFX_LIGHT_MAX;

@@ -1,11 +1,12 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // THE KILL CAM, as data. engine/killcam.js runs it, engine/camera.js blends the shot in.
 
-/* THE KILL CAM — a big kill gets a short cinematic beat: the lens swings off the hero's back to a low side-on shot of
-   the hero and the foe, the world drops into slow motion and thin letterbox bars slide in, then it all hands back.
-   It's visual only: the whole world slows together (the hero no faster than the foes), it never fires while anything
-   else is still a threat, and anything that becomes one (a foe closing, a shot on the way, a blow landing) ends it at
-   once. Moving, attacking, aiming or jumping cuts it short too. Settings · KILL CAM turns it off.
+/* THE KILL CAM — a big kill gets a short cinematic beat: the view cuts to a long-lens shot of the hero and the foe, the
+   world drops into slow motion, the room dims and the blade (or the muzzle) lights the two of them (fx/mood-light.js),
+   thin letterbox bars slide in, then it cuts straight back to play. It's visual only: the whole world slows together
+   (the hero no faster than the foes), it never fires while anything else is still a threat, and anything that becomes one
+   (a foe closing, a shot on the way, a blow landing) ends it at once. Moving, attacking, aiming or jumping cuts it short
+   too. Settings · KILL CAM turns it off.
 
    kinds    what earns one:
             last   the last foe of a fight falls (nothing left and nothing waiting to come in)
@@ -17,31 +18,45 @@
                    COORDINATED FIRE (player/gunner-flow.js), with nobody else close
             deadeye  the last bolt of the Mandalorian's DEAD EYE kills (player/gunner-flow.js), with nobody else close
             (an ordinary kill never gets one: engine/killcam.js bigFoe; a co-op partner's kill never moves your lens)
-            per kind: dur (s, real time) · slow (the world's speed through the hold) · dist (m, lens out to the side)
-            · back (m, lens back behind the hero along the line) · up (m, lens height off the hero's feet) · look (m,
-            aim height) · fov (° narrower) · orbit (rad the lens drifts round over the shot)
-   blend    seconds to ease in / out (real time); `cut` is the faster ease out when something ends it early
+            per kind: dur (s, real time) · slow (the world's speed through the hold) · size (× how much of the pair the
+            frame takes in: a boss needs more) · shots (which of SHOTS below it draws from)
+   shots    the framings, drawn at random, never one of the last `fresh` used. Each is worked out from the frame it wants,
+            not from a distance: the longest of `lenses` (degrees, top to bottom of the frame) with a clear view is used,
+            standing back as far as that lens needs (a tight room gets a wider lens, closer in)
+            tall (m, how much height the frame takes in) · at (0: the hero .. 1: the foe, what it's centred on) · look (m,
+            the height it's centred on) · up (m, the lens's height) · ang (rad off square to the pair: + swings round behind
+            the foe to look at the hero, - behind the hero to look at the foe) · far (m: not when the two are further apart)
+            · fit (true: wide enough for both of them however far apart)
+   push     how much closer the lens creeps over a shot (share of its distance), and `arc` (rad) how far it drifts round
    safe     who counts as a threat: any hostile foe within `melee` m (`ranged` m for a shooter), an enemy shot within
             `bolt` m, a boss still fighting. `far`: a kill further than this from the hero (a partner's) gets none
    follow   how far (m) the aim may follow the foe's body as the blow flings it
-   hud      how much of the HUD shows through the shot (it fades back as the shot hands back)
+   ease     seconds the bars and the dimmed room take to come and go, and the HUD to come back (the view itself cuts, and the
+            HUD goes with it)
    grace    seconds before the hero's own input can cut it short (the press that landed the kill is still held)
    cd       seconds after one before another can start (a boss is never held back by it)
    coop     a shared fight: the world can't be slowed for one hero, so no slow motion, and the shot is this short (×dur)
    bars     the letterbox, as a share of the screen height, top and bottom */
 export const KILLCAM = {
   kinds: {
-    last: { dur: 1.35, slow: 0.3,  dist: 4.4, back: 0.35, up: 1.05, look: 1.05, fov: 6, orbit: 0.32 },
-    duel: { dur: 1.2,  slow: 0.28, dist: 4.0, back: 0.3,  up: 1.0,  look: 1.1,  fov: 7, orbit: 0.28 },
-    takedown: { dur: 1.15, slow: 0.28, dist: 3.4, back: 0.25, up: 0.85, look: 0.95, fov: 8, orbit: 0.3 },
-    flank: { dur: 1.2, slow: 0.3, dist: 4.6, back: 0.4, up: 1.15, look: 1.1, fov: 6, orbit: 0.26 },
-    deadeye: { dur: 1.3, slow: 0.26, dist: 4.2, back: 0.7, up: 1.35, look: 1.35, fov: 9, orbit: 0.22 },
-    boss: { dur: 2.1,  slow: 0.3,  dist: 6.2, back: 0.6,  up: 1.4,  look: 1.6,  fov: 5, orbit: 0.4 },
+    last: { dur: 1.35, slow: 0.3 },
+    duel: { dur: 1.35, slow: 0.28 },
+    takedown: { dur: 1.2, slow: 0.28 },
+    flank: { dur: 1.25, slow: 0.3 },
+    deadeye: { dur: 1.35, slow: 0.26 },
+    boss: { dur: 2.1, slow: 0.3, size: 1.45 },
   },
-  blend: { in: 0.22, out: 0.45, cut: 0.18 },
+  shots: {
+    profile:  { tall: 3.7, at: 0.5,  look: 1.4, up: 0.85, ang: 0, fit: true },   // square on, low: the two of them and the blade between
+    low:      { tall: 3.3, at: 0.3,  look: 1.6,  up: 0.4,  ang: 0.5, far: 3.5 },   // past the falling foe, up at the hero
+    shoulder: { tall: 3.4, at: 0.65, look: 1.5,  up: 1.9,  ang: -0.85, fit: true }, // from behind the hero's shoulder, on the foe
+    high:     { tall: 4.4, at: 0.5,  look: 1.1,  up: 3.6,  ang: -0.35, fit: true },   // from above: the end of it
+  },
+  fresh: 2, lenses: [21, 27, 34, 44, 56],
+  push: 0.06, arc: 0.07,
   safe: { melee: 14, ranged: 24, bolt: 12, far: 14 },
-  follow: 3.5, hud: 0.3,
-  grace: 0.35,
+  follow: 2.2,
+  ease: 0.14, grace: 0.35,
   cd: 9,
   coop: 0.55,
   bars: 0.075,

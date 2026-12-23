@@ -355,19 +355,19 @@ export const GUARD_LINE = {
    TAKEDOWN on anything staggered or floored. */
 export const MANDO_MELEE = {
   string: [
-    { name: 'jab',   dmg: 13, knock: 8,  line: 'L', recover: 0.3,  lunge: 4.5, shove: 0.3, contact: 0.07, zone: 2, react: [1, 0, 0.1], stop: 0.03 },
-    { name: 'cross', dmg: 16, knock: 12, line: 'R', recover: 0.34, lunge: 5,   shove: 0.45, contact: 0.1, zone: 2, react: [1, -0.4, 0], stop: 0.045 },
-    { name: 'knee',  dmg: 18, knock: 14, line: 'H', recover: 0.4,  lunge: 5.5, shove: 0.9, contact: 0.12, heavy: true, fold: 1, stop: 0.07 },
-    { name: 'blade', dmg: 30, knock: 22, line: 'R', recover: 0.52, lunge: 6.5, shove: 0.5, contact: 0.13, heavy: true, stagger: true, zone: 1, react: [0.3, -1, 0], stop: 0.08 },
+    { name: 'jab',   dmg: 13, knock: 8,  line: 'L', recover: 0.3,  lunge: 4.5, shove: 0.3, contact: 0.07, stand: 0.88, zone: 2, react: [1, 0, 0.1], stop: 0.03 },
+    { name: 'cross', dmg: 16, knock: 12, line: 'R', recover: 0.34, lunge: 5,   shove: 0.45, contact: 0.1, stand: 1.02, zone: 2, react: [1, -0.4, 0], stop: 0.045 },
+    { name: 'knee',  dmg: 18, knock: 14, line: 'H', recover: 0.4,  lunge: 5.5, shove: 0.9, contact: 0.12, stand: 0.5, heavy: true, fold: 1, stop: 0.07 },
+    { name: 'blade', dmg: 30, knock: 22, line: 'R', recover: 0.52, lunge: 6.5, shove: 0.5, contact: 0.13, stand: 0.85, heavy: true, stagger: true, zone: 1, react: [0.3, -1, 0], stop: 0.08 },
   ],
   /* HOLSTERED (4): with his weapon put away the string becomes a brawler's — real swings, not quick shots: a lead
      hook, a rear hook, a rising uppercut, then a wound-up overhand haymaker that staggers. Each one sweeps a wider arc
      and reaches a little further than the armed string (`reach`, `arc`), and hits harder. */
   fists: [
-    { name: 'hookL',    dmg: 17, knock: 10, line: 'L', recover: 0.36, lunge: 4.5, shove: 0.45, contact: 0.11, reach: 1.7, arc: 1.0, zone: 2, react: [0.3, 1, 0], stop: 0.05 },
-    { name: 'hookR',    dmg: 19, knock: 12, line: 'R', recover: 0.38, lunge: 5,   shove: 0.55, contact: 0.12, reach: 1.7, arc: 1.0, zone: 2, react: [0.3, -1, 0], stop: 0.055 },
-    { name: 'upper',    dmg: 22, knock: 14, line: 'H', recover: 0.42, lunge: 5,   shove: 0.9,  contact: 0.13, reach: 1.6, arc: 0.8, heavy: true, zone: 2, react: [0.4, 0, 1.2], stop: 0.075 },
-    { name: 'haymaker', dmg: 36, knock: 24, line: 'R', recover: 0.58, lunge: 7,   shove: 0.6,  contact: 0.17, reach: 1.85, arc: 1.05, heavy: true, stagger: true, zone: 2, react: [0.6, -0.9, -0.6], stop: 0.1 },
+    { name: 'hookL',    dmg: 17, knock: 10, line: 'L', recover: 0.36, lunge: 4.5, shove: 0.45, contact: 0.11, stand: 0.85, reach: 1.7, arc: 1.0, zone: 2, react: [0.3, 1, 0], stop: 0.05 },
+    { name: 'hookR',    dmg: 19, knock: 12, line: 'R', recover: 0.38, lunge: 5,   shove: 0.55, contact: 0.12, stand: 0.85, reach: 1.7, arc: 1.0, zone: 2, react: [0.3, -1, 0], stop: 0.055 },
+    { name: 'upper',    dmg: 22, knock: 14, line: 'H', recover: 0.42, lunge: 5,   shove: 0.9,  contact: 0.13, stand: 0.6, reach: 1.6, arc: 0.8, heavy: true, zone: 2, react: [0.4, 0, 1.2], stop: 0.075 },
+    { name: 'haymaker', dmg: 36, knock: 24, line: 'R', recover: 0.58, lunge: 7,   shove: 0.6,  contact: 0.17, stand: 0.9, reach: 1.85, arc: 1.05, heavy: true, stagger: true, zone: 2, react: [0.6, -0.9, -0.6], stop: 0.1 },
   ],
   /* HOW A BLOW LANDS ON THE BODY (melee.js landStrike): `zone` is where it hits (2 head · 1 torso), `react` the way the
      fist travels through it in his own frame [ahead, toward his right, up], so a jab snaps the head straight back, a
@@ -376,8 +376,9 @@ export const MANDO_MELEE = {
   combo: 0.55,            // seconds after a strike's recovery the next press still continues the string
   /* CLOSING THE GAP: each blow steps him in toward the foe it's thrown at (the nearest one within `range` m and `cone`
      rad of where he faces), far enough that the fist lands at arm's length and never further: he stops `stand` m
-     outside its body instead of walking into it, and a step is never longer than `maxStep` m. */
-  magnet: { range: 3.6, cone: 0.75, stand: 0.62, maxStep: 1.7 },
+     outside its body (each blow's own `stand`: a straight punch lands with the arm out straight, a knee close in), and a
+     step is never longer than `maxStep` m. Too close for the blow, he gives up to `back` m of ground as he throws it. */
+  magnet: { range: 3.6, cone: 0.75, stand: 0.62, maxStep: 1.7, back: 0.35 },
   /* THE CLINCH: keep E (or, holstered, LMB) held through the first blow and the free hand takes the foe by the collar.
      Held at arm's length he can't fight back; E drives the beskar helmet into its face (each `headbutt` rocks it; the
      `max`th drops it at his feet for a takedown), LMB throws it the way he faces: it flies `speed` m/s and bowls over

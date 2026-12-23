@@ -916,7 +916,7 @@ export function updateEnemies(dtAll){
     e.stepWant = 0;
     // MID-BOSS health bar — float it overhead, billboard to the camera, scale the fill left-anchored
     if (e.hpBar){
-      e.hpBar.visible = !e.dead && e.state !== 'fade';
+      e.hpBar.visible = !e.dead && e.state !== 'fade' && !e.plated;
       if (e.hpBar.visible){
         e.hpBar.position.set(g.position.x, g.position.y + 2.7 * e.group.scale.x, g.position.z);
         e.hpBar.quaternion.copy(camera.quaternion);

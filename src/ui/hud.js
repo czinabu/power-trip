@@ -83,7 +83,7 @@ const $ = (id) => document.getElementById(id);
 
 const FIGHT_LINGER = 2.5;   // s of quiet before the checklist opens out again
 let fightT = -99;
-const GUARD_DIAL_DEG = { H: 0, L: 90, Lo: 180, R: -90 };   // where the guard dial's arc sits for each line (R: its right, your left)
+const GUARD_DIAL_DEG = { H: 0, L: -90, Lo: 180, R: 90 };   // where the guard dial's arc sits for each line, as you see it
 let guardDeg = 0;
 // top-right objectives checklist (training lessons, mission objectives): a window of up to 7 rows around the current one
 const CHECKLIST_SETTLE = 8;   // s an objective stays up before its list folds down to it

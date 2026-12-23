@@ -66,6 +66,7 @@
     "shots:maps": "node tools/shots/maps.mjs",
     "smoke:files": "node tools/smoke/files.mjs",
     "smoke:menus": "node tools/smoke/menus.mjs",
+    "smoke:settings": "node tools/smoke/settings.mjs",
     "smoke:crash": "node tools/smoke/crash.mjs",
     "smoke:hud": "node tools/smoke/hud-show.mjs",
     "smoke:welcome": "node tools/smoke/hub-welcome.mjs",

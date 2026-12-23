@@ -5,6 +5,7 @@ import './engine/fastmath.js';     // first of all: a fast Math.hypot (engine/fa
 import './ui/crash-report.js';     // the net under everything after it: an error is caught and can be reported (ui/crash-report.js)
 import './engine/save-files.js';   // before anything reads localStorage: the active save file's keys (engine/save-files.js)
 import './ui/boot.js';   // first: the loading screen hears that the game's code is in (ui/boot.js)
+import './engine/rebind.js';   // the player's own keys: its listeners are the first on the window (engine/rebind.js)
 { const bv = document.getElementById('buildver'); if (bv && typeof __BUILD_LABEL__ !== 'undefined') bv.textContent = __BUILD_LABEL__; }   // build label on the main menu (vite.config.js)
 import { BLADE_U } from './fx/blade-glow.js';
 import { switchWeapon, beskarPress } from './player/mando/weapons.js';
@@ -136,6 +137,8 @@ import { updateComms, clearComms, commsBusy, storyBeat, comms } from './game/sto
 import { updateHudStage } from './ui/hud-stage.js';
 import { updateHudShow } from './ui/hud-show.js';
 import { updateSpeakerArrow } from './ui/speaker-arrow.js';
+import { updateCaptions } from './ui/captions.js';
+import './ui/first-card.js';   // text size, subtitles and captions, asked once
 import { updateGlance } from './game/glance.js';
 import { updateTalk } from './game/talk.js';
 import { updateHub, startHub, goWing, curHub } from './game/hub.js';
@@ -264,6 +267,7 @@ function tick(ts){
   updateSquadHud();
   renderObjectiveView();   // HOLD O (a pad: LB + D-pad right): the objective, its step and the progress (ui/objective-view.js)
   updateComms(G.paused || G.skillSelect || G.cutscene ? 0 : rawDt);   // the voice in your ear during a campaign chapter (game/story.js)
+  updateCaptions();   // the sounds that matter, in words, if they're wanted (ui/captions.js)
   updateSpeakerArrow();   // ...and which way they are, if they're on the field and out of view (ui/speaker-arrow.js)
   updateHudStage(G.paused || G.skillSelect || G.cutscene ? 0 : rawDt, G.mode === 'play');   // the words on the lower middle keep one column and take turns (ui/hud-stage.js)
   updateTalk(G.paused || G.skillSelect || G.cutscene ? 0 : rawDt);    // walk-up lines from the people on your side, in a lull (game/talk.js)
@@ -389,6 +393,10 @@ import { SANDBOX_LEVELS } from './data/sandbox.js';
 import { MISSIONS } from './data/missions.js';
 import { startGate, gateOpen, veteranKit } from './game/gate.js';
 const byLayout = id => Object.values(MISSIONS).find(m => m.level && m.level.layout === id).level;
+import { caption } from './audio/captions.js';
+import { bindKey, bindPad, keyFor, padFor } from './engine/rebind.js';
+import { MARKS } from './fx/marks-palette.js';
+Object.assign(window.GAME, { caption, binds: { bindKey, bindPad, keyFor, padFor }, MARKS });   // Settings · sound captions, keys and buttons, marker colours, for tests
 Object.assign(window.GAME, { MISSIONS });   // dev console / tests: the story missions as data
 Object.assign(window.GAME, { buildArena, findClearSpawn, edgeSpawn, mapLevels: () => ({
   temple: LEVELS[0], foundry: LEVELS[1], plains: LEVELS[2],

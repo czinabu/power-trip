@@ -4,6 +4,7 @@
 // that follow the snapshot and run no AI. What the guest does to a foe is sent back as a hit, which the host applies with
 // its own damageEnemy. Foes hurting the guest, their shots and tells are net/foefire.js. Not here yet: shared XP.
 
+import { MARKS } from '../fx/marks-palette.js';
 import { pickingSeats } from './waits.js';
 import { setPhase } from '../game/run-state.js';
 import * as THREE from 'three';
@@ -413,7 +414,7 @@ export function updatePuppets(dt){
         const frac = clamp(e.hp / (e.maxHp || e.hp), 0, 1);
         e.hpBarFill.scale.x = Math.max(0.001, frac);
         e.hpBarFill.position.x = -(1 - frac) * 1.13;
-        e.hpBarFill.material.color.setHex(frac > 0.5 ? 0xff3b3b : frac > 0.22 ? 0xff8a2a : 0xffd24a);
+        e.hpBarFill.material.color.setHex(frac > 0.5 ? MARKS.foe.hi : frac > 0.22 ? MARKS.foe.mid : MARKS.foe.low);
       }
     }
     flungPose(e, g, dt);

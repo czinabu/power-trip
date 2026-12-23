@@ -9,7 +9,7 @@ import { enemies, solids } from '../state.js';
 import { dropSolids } from '../world/autosolid.js';
 import { playerPos } from '../player/helpers.js';
 import { players, targetable } from '../player/players.js';
-import { pad, padKeys } from '../engine/gamepad.js';
+import { inputKeys } from '../engine/gamepad.js';
 import { dropCard } from '../ui/hud-stage.js';
 
 /* ============================================================
@@ -28,7 +28,7 @@ export function showPanel(who, say, keys, task, opts = {}){
   el('.tt-who').textContent = who;
   el('.tt-step').textContent = opts.step || '';
   el('.tt-say').textContent = say;
-  el('.tt-keys').innerHTML = keycaps(keys && pad.active ? padKeys(keys) : keys);   // a pad shows its own buttons (engine/gamepad.js)
+  el('.tt-keys').innerHTML = keycaps(keys && inputKeys(keys));   // a pad shows its own buttons (engine/gamepad.js)
   el('.tt-task').textContent = task || '';
   el('.tt-count').textContent = opts.count || '';
   panel.classList.toggle('done', !!opts.done);

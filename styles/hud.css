@@ -278,7 +278,7 @@ body.mando #stancebox,body.mando #xh,body.mando #fcmeter,body.mando #fymeter{dis
              linear-gradient(rgba(var(--xc),var(--xa)),rgba(var(--xc),var(--xa))) left center/5px 1px no-repeat,
              linear-gradient(rgba(var(--xc),var(--xa)),rgba(var(--xc),var(--xa))) right center/5px 1px no-repeat}
 body.mando.dynxh #xh{display:block!important}body.dynxh #reticle{display:none!important}   /* the Darksaber: the dynamic crosshair */
-#xh.on{--xc:255,70,58;--xa:.8}   /* on a foe: a cut or a power aimed now lands on it (it firms up so the hint still reads) */
+#xh.on{--xc:var(--xfoe,255,70,58);--xa:.8}   /* on a foe: a cut or a power aimed now lands on it (it firms up so the hint still reads) */
 /* the cut dial (player/jedi/cutaim.js): a needle through the crosshair along the next cut, bright end where it comes from */
 #cutdial{position:fixed;top:50%;left:50%;width:0;height:0;pointer-events:none;z-index:7;opacity:.35;transition:opacity .08s}
 #cutdial.live{opacity:1}
@@ -806,7 +806,7 @@ body.objview #objlist{opacity:.25}
 #compass .cp-m.spot .cp-n,#compass .cp-m.door .cp-n{color:rgba(215,232,255,.9)}
 #compass .cp-m.named{opacity:1}
 #compass .cp-m.ally .cp-g{width:6px;height:6px;border-radius:50%;transform:none}
-#compass .cp-m.threat{--mc:#ff5a4a}
+#compass .cp-m.threat{--mc:var(--mk-foe)}
 #compass .cp-m.threat .cp-g{width:6px;height:6px}
 /* pinned at an edge: a chevron pointing the way to turn, inside the fade */
 #compass .cp-m.edge{opacity:.95}

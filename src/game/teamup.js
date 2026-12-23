@@ -39,7 +39,7 @@ import { bark } from '../fx/barks.js';
 import { addTeamDome, updateTeamDomes, clearTeamDomes, teamDomeCount } from '../fx/team-dome.js';
 import { SEAT_COLORS } from '../ui/coop-marks.js';
 import { showBanner } from '../ui/banners.js';
-import { pad, padKeys } from '../engine/gamepad.js';
+import { pad, padKeys, inputKeys } from '../engine/gamepad.js';
 import { S, sfx } from '../audio/sfx.js';
 import { partnerStand } from '../net/partner.js';
 import { nameOf } from '../net/names.js';
@@ -715,7 +715,7 @@ function prompt(p){
   T.shown = key; T.padShown = pad.active;
   if (!T.el){ T.el = document.createElement('div'); T.el.id = 'teamupp'; document.getElementById('hud').appendChild(T.el); }
   if (!p){ T.el.className = ''; return; }
-  const K = pad.active ? padKeys(TEAMUP.alt.toUpperCase()) : TEAMUP.key.toUpperCase(), name = TEAMUPS[p.k].name, who = esc(p.name || '');
+  const K = pad.active ? padKeys(TEAMUP.alt.toUpperCase()) : inputKeys(TEAMUP.key.toUpperCase()), name = TEAMUPS[p.k].name, who = esc(p.name || '');
   T.el.innerHTML = p.kind === 'ready' ? '<kbd>' + K + '</kbd><span><b>' + who + '</b> IS READY · ' + name + '</span>'
     : p.kind === 'wait' ? '<span>' + name + ' · WAITING FOR <b>' + who + '</b></span>'
     : p.kind === 'cd' ? '<span>TEAM-UP · ' + name + ' · ' + Math.ceil(T.cdUntil - G.gt) + 'S</span>'

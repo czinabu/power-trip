@@ -1,6 +1,7 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // Off-screen threat markers.
 
+import { MARKS } from '../fx/marks-palette.js';
 import * as THREE from 'three';
 import { camera } from '../engine/renderer.js';
 import { clamp } from '../utils.js';
@@ -42,26 +43,26 @@ export function renderThreats(){
   for (const e of enemies){
     if (e.dead || e.converted) continue;
     let col = null;
-    if (e.t.sniper && e.aimLine && e.aimLine.visible) col = '#ff3030';      // a marksman drawing a bead on you
-    else if (e.t.bomber && (e.state === 'fuse' || e.state === 'chase')) col = '#ffae2a';   // a saboteur closing in
-    else if (e.warbringer) col = '#ff3b3b';
+    if (e.t.sniper && e.aimLine && e.aimLine.visible) col = MARKS.dodgeCss;      // a marksman drawing a bead on you
+    else if (e.t.bomber && (e.state === 'fuse' || e.state === 'chase')) col = MARKS.areaCss;   // a saboteur closing in
+    else if (e.warbringer) col = MARKS.foeCss;
     // INCOMING: any foe out of view winding up a blow or a shot at THIS hero (in co-op, the one it picked: enemies/targets.js)
     // gets a pulsing marker, so a swing from behind or a rifle levelled from the side never lands unannounced
     else if (ATK_WIND[e.state] && (!e.hero || e.hero === localPlayer) && !e.dummy){
       const p = e.group.position, d = Math.hypot(p.x - pp.x, p.z - pp.z);
-      if (d < (e.t.ranged ? (e.t.range || 14) + 2 : ATK_NEAR)){ threats.push({ pos: p, col: '#ff6a3a', atk: true }); continue; }
+      if (d < (e.t.ranged ? (e.t.range || 14) + 2 : ATK_NEAR)){ threats.push({ pos: p, col: MARKS.dodgeCss, atk: true }); continue; }
     }
     if (col) threats.push({ pos: e.group.position, col });
   }
-  if (shared.boss && shared.boss.hp > 0) threats.push({ pos: shared.boss.group.position, col: '#ff5a5a' });
+  if (shared.boss && shared.boss.hp > 0) threats.push({ pos: shared.boss.group.position, col: MARKS.foeCss });
   // a live detonator coming down on you out of view: point at its landing mark (enemies/grenades.js)
   for (const n of grenades){
     if (n.friendly || n.vel) continue;
     const m = n.ring.position;
-    if (Math.hypot(m.x - pp.x, m.z - pp.z) < n.R + 2.5) threats.push({ pos: m, col: '#ffae2a' });
+    if (Math.hypot(m.x - pp.x, m.z - pp.z) < n.R + 2.5) threats.push({ pos: m, col: MARKS.areaCss });
   }
   // a hold's lane that's lit: a wave is about to step out of it (game/lanes.js)
-  if (shared.incoming) for (const pos of shared.incoming) threats.push({ pos, col: '#ff4a2a' });
+  if (shared.incoming) for (const pos of shared.incoming) threats.push({ pos, col: MARKS.dodgeCss });
   // --- where a SURGE is coming in: one pale marker per direction for foes that arrived in the last few seconds
   // off-screen (the spawn director brings each surge in from one side: world/collision.js edgeSpawn) ---
   const t = G.gt, arrivals = [];

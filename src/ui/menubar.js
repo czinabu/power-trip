@@ -35,14 +35,15 @@ const PAGES = {
   coop:     { tab: 'online', btn: 'mode-coop', name: () => 'ONLINE', on: () => open('coop'), close: () => press('#coopclose') },
   settings: { tab: 'system', btn: 'settoggle', name: () => 'SETTINGS', on: () => open('settings'), close: () => press('#setclose') },
   controls: { tab: 'system', btn: 'ctltoggle', name: () => 'CONTROLS', on: () => open('howto'), close: () => press('#howtoclose') },
+  log:      { tab: 'hero', btn: 'logBtn', name: () => 'STORY LOG', on: () => open('storylog'), close: () => press('#logclose') },
   files:    { tab: 'system', btn: 'filesBtn', name: () => 'SAVE FILES', on: () => open('files'), close: () => press('#filesclose') },
   roadmap:  { tab: 'system', btn: 'rmtoggle', name: () => 'ROADMAP', on: () => open('roadmap'), close: () => setRoadmap(false) },
 };
 const HOME_ONLY = new Set(['look', 'bench', 'files', 'roadmap']);   // (between runs only: their buttons are not on the pause screen)
 const pageNow = () => Object.keys(PAGES).find(k => PAGES[k].on()) || null;
-const row = (tab) => Object.keys(PAGES).filter(k => PAGES[k].tab === tab && (isMenuState() ? true : !HOME_ONLY.has(k) && getComputedStyle($(PAGES[k].btn)).display !== 'none'));
+const row = (tab) => Object.keys(PAGES).filter(k => PAGES[k].tab === tab && (isMenuState() ? k !== 'log' : !HOME_ONLY.has(k) && getComputedStyle($(PAGES[k].btn)).display !== 'none'));
 // the overlay's own questions (leave the run? train first?) and the way into a fight: nothing turns while one is up
-const asking = () => /\b(confirming|newconfirming|exitconfirming|asktrain)\b/.test(overlay.className) || open('saves') || open('armory') || (open('forms') && !PAGES.mastery.on());
+const asking = () => /\b(confirming|newconfirming|exitconfirming|asktrain)\b/.test(overlay.className) || open('readcard') || open('saves') || open('armory') || (open('forms') && !PAGES.mastery.on());
 const shown = () => overlay.style.display !== 'none' && getComputedStyle(overlay).display !== 'none';
 
 /* ---------- what each tile is for, under its name on the HERO and SYSTEM tabs ---------- */
@@ -51,7 +52,7 @@ const SAYS = {
   wbBtn:    { jedi: 'Build your lightsaber', mando: 'Forged parts, signet and vambraces', trooper: 'Gear, power pack and squad specialist' },
   formsBtn: { jedi: 'Saber forms and the Force', mando: 'Your guns, their moves and ranks', trooper: 'Your guns, their moves and ranks' },
   pfBtn: 'Your rank, cards and rewards', cxtoggle: 'Everyone you have met',
-  settoggle: 'Sound, camera, graphics, feel', ctltoggle: 'Keys and controller buttons', filesBtn: 'Switch, back up or start a file',
+  settoggle: 'Sound, keys, camera, text, feel', ctltoggle: 'Keys and controller buttons', filesBtn: 'Switch, back up or start a file',
   rmtoggle: 'What is new and what is next', exitBtn: 'Close the game',
 };
 function dressTiles(){
@@ -104,7 +105,7 @@ let queued = false;
 const queue = () => { if (!queued){ queued = true; requestAnimationFrame(() => { queued = false; draw(); }); } };
 { const mo = new MutationObserver(queue), on = { attributes: true, attributeFilter: ['class', 'style'] };
   mo.observe(overlay, on); mo.observe(document.body, { attributes: true, attributeFilter: ['class', 'data-hero'] });
-  for (const id of ['forms', 'profile', 'codex', 'coop', 'settings', 'howto', 'files', 'roadmap', 'saves', 'armory', 'pfBtn']) mo.observe($(id), on);
+  for (const id of ['forms', 'profile', 'codex', 'coop', 'settings', 'howto', 'files', 'roadmap', 'storylog', 'readcard', 'saves', 'armory', 'pfBtn']) mo.observe($(id), on);
   new MutationObserver(dressTiles).observe($('heroselect'), { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class'] });
   dressTiles(); draw(); }
 

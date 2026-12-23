@@ -23,7 +23,7 @@
 import { G, shared, enemies, keys } from '../state.js';
 import { setPhase } from './run-state.js';
 import { interactReady } from './interact.js';
-import { pad, padKeys } from '../engine/gamepad.js';
+import { inputKeys } from '../engine/gamepad.js';
 import { playerPos } from '../player/helpers.js';
 import { makeBeacon, removeMarker, pulseMarker, heroIn } from './objectives.js';
 import { comms, dropComms, clearComms } from './story.js';
@@ -136,7 +136,7 @@ export function endCalm(quiet){
 // HOLD F TO MOVE ON: whoever doesn't want the walk can hold F (the pad's Y) and the chapter closes as if they'd reached the
 // marker: the screen goes dark through a doorway, or the upgrade screen comes up. Not while F has a prompt to answer
 const SKIP_HOLD = 1.0;
-const skipWord = () => pad.active ? padKeys('HOLD F') + ' TO MOVE ON' : 'HOLD F TO MOVE ON';
+const skipWord = () => inputKeys('HOLD F') + ' TO MOVE ON';
 function skipHeld(dt){
   if (keys.f && !interactReady()) A.skipT = (A.skipT || 0) + dt; else A.skipT = 0;
   return A.skipT >= SKIP_HOLD;

@@ -1,0 +1,92 @@
+/* POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
+   ============================================================
+   SETTINGS, the STORY LOG and the first launch's card. The hero's look comes from styles/heroes/menus.css; this is the layout.
+   Settings: a tab at a time, its rows on the left, what the highlighted one does on the right, always in view (ui/settings-tabs.js).
+   Also here: SOUND CAPTIONS, the part of them that shows in play (ui/captions.js).
+   ============================================================ */
+:root{--mk-foe:#ff3b3b;--mk-ally:#7bffae;--mk-dodge:#ff2a2a;--mk-area:#ffae2a}   /* fx/marks-palette.js sets these */
+
+/* ---------- the tabs ---------- */
+.set-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.set-tab{flex:1 1 auto;box-sizing:border-box;min-height:38px;padding:0 14px;display:flex;align-items:center;justify-content:center;text-align:center;pointer-events:auto;cursor:pointer;
+  font:600 14px/1 var(--hx-label,var(--font-ui));letter-spacing:.06em;color:var(--hx-soft);background:var(--hx-paper);box-shadow:inset 0 0 0 1px var(--hx-line),0 0 0 2px var(--hx-ink)}
+.set-tab:hover{color:var(--hx-text);box-shadow:inset 0 0 0 1px var(--hx-accent),0 0 0 2px var(--hx-ink)}
+.set-tab.on{color:var(--hx-on-accent);background:var(--hx-accent)}
+
+/* ---------- the rows, and what the highlighted one does ---------- */
+.set-body{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start;min-height:min(430px,56vh)}
+#settings .set-grid{display:block}
+.set-page{display:none;flex-direction:column;gap:12px}
+.set-page.on{display:flex}
+.set-grp{display:flex;flex-direction:column;gap:6px;padding:12px 14px}
+.set-grp h4{margin:0 0 4px;font-size:14px;letter-spacing:2.1px;color:var(--accent);font-weight:700}
+#settings .set-grp .setpill,#readcard .setpill{min-height:40px;box-sizing:border-box;padding:8px 14px;font-size:15px;line-height:1.15;letter-spacing:.02em;text-transform:none;color:var(--hx-text)}
+#settings .set-grp .setpill>:first-child,#readcard .setpill>:first-child{margin-left:auto}   /* the name on the left, what it's set to on the right */
+#settings .setpill .setval,#readcard .setpill .setval{letter-spacing:.06em;font-size:14px;text-align:right}
+#settings .set-grp .setpill input[type=range]{flex:0 1 150px;min-width:60px;width:150px}
+#settings .set-grp .setpill input[type=range]+.setval{min-width:44px}
+#settings .set-grp .setpill.told:not(.padfocus){box-shadow:inset 3px 0 0 var(--hx-accent),inset 0 0 0 1px var(--hx-line),0 0 0 2px var(--hx-ink)}
+.set-info{position:sticky;top:0;box-sizing:border-box;padding:18px 20px;background:var(--hx-paper);box-shadow:inset 0 0 0 1px var(--hx-line),0 0 0 2px var(--hx-ink)}
+.si-n{font:700 20px/1.15 var(--hx-label,var(--font-ui));color:var(--hx-accent-hi)}
+.si-t{margin:10px 0 0;font:500 16px/1.5 var(--font-body);color:var(--hx-soft)}
+#settings #readprev{display:none;margin-top:16px}
+#settings[data-tab="screen"] #readprev{display:block}
+@media (max-width:760px){ .set-body{grid-template-columns:minmax(0,1fr)} .set-info{order:-1;z-index:2;padding:10px 12px;min-height:92px;background:var(--hx-paper-solid)} .si-n{font-size:16px} .si-t{margin-top:4px;font-size:14px;line-height:1.35}
+  .set-tab{flex-basis:30%;padding:0 6px;font-size:12.5px} #settings #readprev{min-height:120px;margin-top:8px} #settings .set-grp .setpill input[type=range]{width:90px} }
+
+/* ---------- KEYS AND BUTTONS ---------- */
+.bd-head{display:flex;flex-direction:column;gap:6px;margin-bottom:8px}
+.bd-seg{display:flex;gap:6px}
+.bd-t{flex:1;min-height:32px;padding:0 8px;display:flex;align-items:center;justify-content:center;text-align:center;pointer-events:auto;cursor:pointer;font:600 12.5px/1 var(--hx-label,var(--font-ui));letter-spacing:.06em;
+  color:var(--hx-soft);background:var(--hx-paper-2);box-shadow:inset 0 0 0 1px var(--hx-line)}
+.bd-t:hover{color:var(--hx-text);box-shadow:inset 0 0 0 1px var(--hx-accent)}
+.bd-t.on{color:var(--hx-on-accent);background:var(--hx-accent)}
+.bd-list{display:flex;flex-direction:column;gap:6px;margin-bottom:8px}
+#settings .bind kbd{padding:4px 8px;min-width:30px;text-align:center;font:600 13px/1.1 var(--font-ui);letter-spacing:.04em;white-space:nowrap}
+#settings .bind.moved kbd{color:var(--hx-on-accent);background:var(--hx-accent)}
+#settings .bind.asking kbd{color:var(--hx-ink);background:var(--hx-live,#fff);animation:bdask .9s steps(2) infinite}
+@keyframes bdask{50%{opacity:.55}}
+
+/* ---------- STORY LOG ---------- */
+#storylog{position:fixed;inset:0;z-index:25;display:none;align-items:center;justify-content:center;padding:24px;box-sizing:border-box;cursor:default}
+#storylog.open{display:flex}
+#storylog .howto-panel{width:min(820px,100%);scrollbar-gutter:stable}
+#storylog .howto-head{position:sticky;top:-22px;z-index:1;margin:-10px -18px 12px;background:var(--hx-paper-solid);padding:10px 18px}
+.lg-at{margin:22px 0 8px;padding-bottom:5px;border-bottom:1px solid var(--hx-line);font:700 14px/1.2 var(--hx-label,var(--font-ui));letter-spacing:.08em;color:var(--hx-accent)}
+.lg-at:first-child{margin-top:0}
+.lg-line{display:grid;grid-template-columns:150px minmax(0,1fr);gap:16px;margin:0;padding:6px 0;font:500 17px/1.4 var(--font-body);color:var(--hx-text)}
+.lg-line b{font:700 13px/1.8 var(--font-ui);letter-spacing:.06em;color:var(--hx-accent-hi);text-align:right}
+.lg-line span{grid-column:2}
+.lg-none{font:500 17px/1.4 var(--font-body);color:var(--hx-soft)}
+@media (max-width:640px){ .lg-line{display:block} .lg-line b{display:block;text-align:left} }
+
+/* ---------- the first launch ---------- */
+#readcard{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;padding:20px;box-sizing:border-box;overflow-y:auto;background:rgba(2,3,6,.86);cursor:default}
+#readcard.open{display:flex}
+body:has(#readcard.open) :is(#menubar,.ov-foot){visibility:hidden}   /* nothing else to press yet, and room for it on a phone */
+.rc-box{margin:auto;width:min(560px,100%);box-sizing:border-box;padding:26px 28px;display:flex;flex-direction:column;gap:8px;text-align:left;background:var(--hx-paper-solid);box-shadow:inset 0 0 0 1px var(--hx-line),0 0 0 3px var(--hx-ink)}
+.rc-box h2{margin:0;font:var(--hx-display-w,700) 30px/1.1 var(--hx-display,var(--font-display));letter-spacing:.03em;color:var(--hx-text)}
+.rc-box p{margin:0 0 8px;font:500 16px/1.45 var(--font-body);color:var(--hx-soft)}
+#readcard .setpill{border:0;border-radius:0;background:var(--hx-paper-2);box-shadow:inset 0 0 0 1px var(--hx-line),0 0 0 2px var(--hx-ink);font-family:var(--hx-label,var(--font-ui))}
+#readcard .setpill:hover{box-shadow:inset 0 0 0 1px var(--hx-accent),0 0 0 2px var(--hx-ink)}
+#readcard .setpill .setval{color:var(--hx-accent-hi)}
+.rc-prev{min-height:clamp(96px,22vh,150px);margin-bottom:6px;display:flex;align-items:flex-end;justify-content:center;padding:12px;box-sizing:border-box;background:linear-gradient(180deg,#8fa9b8 0,#c9b48c 46%,#8d7a5b 47%,#5d5040 100%);box-shadow:0 0 0 2px var(--hx-ink)}
+.rc-prev .rp-sub{text-align:center;padding:.4em .9em .48em;border-radius:5px;background:rgba(4,8,14,var(--sub-bg));font-size:calc(clamp(17px,2.6vh,56px)*var(--sub))}
+.rc-prev b{display:block;font:700 max(12px,.66em)/1 var(--font-ui);letter-spacing:.08em;color:var(--gold);margin-bottom:.3em}
+.rc-prev span{font:500 1em/1.25 var(--font-body);color:#fff;text-wrap:balance;display:block}
+#readcard .rc-go{align-self:stretch;margin-top:10px;justify-content:center;text-align:center;border:0;border-radius:0;color:var(--hx-on-accent);background:var(--hx-accent);box-shadow:0 0 0 2px var(--hx-ink)}
+
+/* ---------- SOUND CAPTIONS in play ---------- */
+#captions{position:absolute;right:18px;top:40%;display:flex;flex-direction:column;align-items:flex-end;gap:5px;pointer-events:none;zoom:var(--ui)}
+.cap{display:flex;align-items:center;gap:7px;padding:5px 11px 6px;border-radius:4px;background:rgba(4,8,14,var(--sub-bg));font:600 15px/1.15 var(--font-body);color:#fff;text-shadow:0 1px 2px #000}
+.cap i{font-style:normal;font-size:13px} .cap i:empty{display:none}
+.cap.warn{box-shadow:inset 3px 0 0 var(--mk-dodge)}
+/* ---------- MARKER COLOURS: the picked colour beside its name ---------- */
+:is(#foecolval,#allycolval,#dangercolval)::before,#dangercolval::after{content:'';display:inline-block;width:11px;height:11px;margin-right:8px;vertical-align:-1px;border-radius:50%;background:var(--mk-foe);box-shadow:0 0 0 2px var(--hx-ink)}
+#allycolval::before{background:var(--mk-ally)} #dangercolval::before{background:var(--mk-dodge)} #dangercolval::after{margin:0 0 0 8px;background:var(--mk-area)}
+/* the same height whichever tab is open, so the tabs stay under the mouse */
+#settings .howto-panel{height:min(700px,100%);display:flex;flex-direction:column}
+.set-body{flex:1 0 auto}
+@media (max-height:520px){ #captions{top:18%} }   /* a phone on its side: above the weapons */
+/* the pause screen on a phone held upright: two to a row */
+@media (max-width:520px){ #overlay.st-pause .ov-actions{grid-template-columns:repeat(2,minmax(0,1fr))} }

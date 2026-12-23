@@ -11,6 +11,7 @@ import { burst } from '../fx/particles.js';
 import { screenFlash } from '../fx/floaters.js';
 import { flashLight } from '../fx/lights.js';
 import { spawnGroundShock } from '../fx/vfx.js';
+import { caption } from '../audio/captions.js';
 import { TELLS, tellSound } from '../fx/tells.js';
 import { scorchGround } from '../fx/scorch.js';
 import { shared, G, enemies, barrels, player } from '../state.js';
@@ -79,7 +80,7 @@ export function throwGrenade(e, from, at, friendly){
   grenades.push({ ball, core, ring, fill, from: from.clone(), to: V3(at.x, 0.16, at.z), T, t: 0, fuse: e.t.fuse, fuseMax: e.t.fuse + T,
     R, dmg: e.t.dmg, friendly: !!friendly, landed: false, vel: null, beep: 0, foeDmg: e.t.foeDmg, foeKnock: e.t.foeKnock, onBlast: e.t.onBlast, noFire: e.t.noFire, onLand: e.t.onLand });
   if (!friendly && hooks.gren) hooks.gren(e, from, at);   // co-op: thrown on the other screen too
-  if (friendly) sfx(320, 0.12, 'triangle', 0.05, 180); else tellSound('area');
+  if (friendly) sfx(320, 0.12, 'triangle', 0.05, 180); else { tellSound('area'); caption('grenade', at); }
 }
 // THE WIND-UP TELL — a grenadier reaching for a detonator: a spark at its hand and a sharp double click (the pin), a
 // beat before the throw, so a lob from the side of the screen is heard coming before its ring goes down
@@ -87,6 +88,7 @@ export function grenadeTell(e, hero){
   const g = e.group.position;
   burst(V3(g.x, g.y + 2.3, g.z), TELLS.area.accent, 6, 3, 3, 0.7);
   if (hero && hero.local === false) return;   // (aimed at the partner: their screen hears it)
+  caption('pin', g);
   sfx(2200, 0.03, 'square', 0.035, 1800); setTimeout(() => sfx(2600, 0.03, 'square', 0.035, 2200), 70);
 }
 // what a blast does to a hero `pp` caught at it: full at the heart, GRENADE.edge of it at the rim, and a shove, not a launch.

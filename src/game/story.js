@@ -12,6 +12,7 @@ import { storyVoice, forHero } from '../data/campaign.js';
 import { hooks } from '../net/run.js';
 import { chapterAt } from './campaign.js';
 import { stageHolds, stageHoldsBrisk } from '../ui/hud-stage.js';
+import { logLine } from './story-log.js';
 import { splitSay, pieceAt, rowsWide } from '../ui/subtitles.js';
 
 const box = document.getElementById('comms');
@@ -61,12 +62,14 @@ export function comms(lines, opts = {}){
 }
 function enqueue(list, now, front){
   if (now || front){ cur = null; left = 0; }
-  if (now) queue.length = 0;
+  if (now) dropQueue();
   if (front) queue.unshift(...list); else queue.push(...list);
 }
 // from the host, already worked out (net/foefire.js)
 export function remoteComms(list, now, front){ enqueue(list, now, front); }
-export function clearComms(){ queue.length = 0; cur = null; left = 0; box.classList.remove('on'); }
+// lines that lose their turn are still in the story log (game/story-log.js)
+function dropQueue(){ if (G.mode === 'play') for (const l of queue) logLine(l.who, l.say); queue.length = 0; }
+export function clearComms(){ dropQueue(); cur = null; left = 0; box.classList.remove('on'); }
 // drop the lines queued under a tag (comms opts.tag), and the one up if it's one of them: what they were about is over
 export function dropComms(tag){
   for (let i = queue.length - 1; i >= 0; i--) if (queue[i].tag === tag) queue.splice(i, 1);
@@ -82,7 +85,7 @@ export function updateComms(dt){
   if (!queue.length) return;
   if (!queue[0].urgent && (queue[0].brisk ? stageHoldsBrisk() : stageHolds())) return;   // a closing card is the chapter's words: the next line waits until it's read (ui/hud-stage.js)
   if (waits(queue[0]) && fightHot()){ queue[0].held = (queue[0].held || 0) + dt; return; }   // a story line: wait for a lull (QUIET)
-  cur = queue.shift();
+  cur = queue.shift(); logLine(cur.who, cur.say);
   who.textContent = cur.who; parts = splitSay(cur.say); part = -1; showPart(0);
   box.classList.toggle('rival', cur.rival);
   box.classList.add('on');

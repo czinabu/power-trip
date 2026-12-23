@@ -8,6 +8,8 @@
 // Squadmates live in their own list, not in `enemies`, so nothing the hero throws can hurt them and nothing that
 // counts foes counts them. The foes' side of it is in enemies/ai.js (foeAllyTarget) and enemies/bolts.js (allySweep).
 
+import { MARKS } from '../fx/marks-palette.js';
+import { keyText } from '../engine/rebind.js';
 import * as THREE from 'three';
 import { scene, camera } from '../engine/renderer.js';
 import { sfx, S } from '../audio/sfx.js';
@@ -1278,7 +1280,7 @@ function updateAllyBar(a){
   bar.position.set(p.x, p.y + 2.45 * a.t.scale, p.z);
   bar.quaternion.copy(camera.quaternion);
   const f = bar.userData.fill; f.scale.x = Math.max(0.01, frac * 0.96); f.position.x = -(1 - frac * 0.96) * 0.5;
-  f.material.color.setHex(frac > 0.5 ? 0x7bffae : frac > 0.25 ? 0xffd24a : 0xff5a4a);
+  f.material.color.setHex(frac > 0.5 ? MARKS.ally.hi : frac > 0.25 ? MARKS.ally.mid : MARKS.ally.low);
 }
 /* the MEDIC specialist (PATCH): out of a hit for a moment, it patches the hero and the squad around it; and a squadmate
    down with no one on the way gets the medic, on its own */
@@ -1614,11 +1616,11 @@ export function updateSquadHud(){
   if (!show) return;
   const gl = grenadeLeft();
   const cp = isTrooper() ? Math.floor(commandPoints()) : -1;
-  const key = allies.map(a => a.name + orderLabel(a)).join() + SQ.formation + squadStance() + G.reviveLeft + Math.ceil(gl) + cp;
+  const key = allies.map(a => a.name + orderLabel(a)).join() + SQ.formation + squadStance() + G.reviveLeft + Math.ceil(gl) + cp + keyText('MMB T');
   if (key !== lastKey){
     lastKey = key;
-    hud.innerHTML = '<div class="sq-head"><span>SQUAD · ' + (squadStance() === 'free' ? 'FREE ENGAGE' : 'FOLLOW ME') + (SQ.formation === 'wide' ? '' : ' · STACKED') + '</span><span class="sq-ord">ORDERS <kbd>' + (isGunner() ? 'MMB' : 'T') + '</kbd></span></div>' +
-      (cp >= 0 ? '<div class="sq-cp"><span>CP ' + cp + '</span><span class="sq-cpbar"><i style="width:' + cp + '%"></i></span><span class="sq-ord">CALL <kbd>T</kbd></span></div>' : '') +
+    hud.innerHTML = '<div class="sq-head"><span>SQUAD · ' + (squadStance() === 'free' ? 'FREE ENGAGE' : 'FOLLOW ME') + (SQ.formation === 'wide' ? '' : ' · STACKED') + '</span><span class="sq-ord">ORDERS <kbd>' + keyText(isGunner() ? 'MMB' : 'T') + '</kbd></span></div>' +
+      (cp >= 0 ? '<div class="sq-cp"><span>CP ' + cp + '</span><span class="sq-cpbar"><i style="width:' + cp + '%"></i></span><span class="sq-ord">CALL <kbd>' + keyText('T') + '</kbd></span></div>' : '') +
       allies.map(a => '<div class="sq-row"><span class="sq-n">' + (allyTag(a) ? '<b class="sq-tag">' + allyTag(a) + '</b>' : '') + a.name + '</span><span class="sq-o">' + orderLabel(a) + '</span><span class="sq-bar"><i></i></span></div>').join('') +
       '<div class="sq-gr' + (gl > 0 ? '' : ' ready') + '">GRENADE ' + (gl > 0 ? Math.ceil(gl) + 'S' : 'READY') + '</div>' +
       '<div class="sq-rev">' + (G.reviveLeft > 0 ? 'THEY CAN GET YOU UP ×' + G.reviveLeft : 'NO SECOND CHANCE LEFT THIS WAVE') + '</div>';

@@ -37,6 +37,7 @@ import { removeEnemy } from './cleanup.js';
 import { throwGrenade, lobClear, grenadeTell } from './grenades.js';
 const LOB_FROM = V3();
 import { updateLegs } from './gait.js';
+import { flowReset, flowPose, flowArms } from './flow.js';
 import { updateUpper } from './upper.js';
 import { panicStep } from './burning.js';
 import { hurlFlying, hurlWall, hurlBodies, hitsWall } from './brace.js';
@@ -140,6 +141,11 @@ function inSwingArc(g, tgt, fx, fz, cm){
   return off <= cm.arc * Math.PI / 180 + Math.asin(Math.min(1, ENGAGE.commit.pad / d));
 }
 
+/* THE SWING'S SHAPE (0 → 1): the wind-up gathers, tops out at 70% and creeps on through the hold; the cut gathers, is
+   quickest as the blow lands half way, and runs out into its follow-through. `lead`: the body, a beat ahead of the arm */
+const ease3 = k => k * k * (3 - 2 * k);
+const windShape = k => 0.95 * ease3(Math.min(1, k / 0.7)) + 0.05 * k;
+const lead = k => ease3(Math.min(1, k * 1.3));
 const CORPSE = 1.4;   // seconds a body lies (the last 0.6 of them sinking away) before it is cleared
 const NO_REACT = { ragdoll: 1, knockdown: 1, getup: 1, fade: 1, spawn: 1, lock: 1, lunge: 1, grasped: 1, yield: 1, spared: 1 };   // states that own the whole body
 const NUDGE_RATE = 20;   // 1/s: a knocked step covers ~85% of its ground in 0.1 s (damage.js nudgeFoe)
@@ -157,6 +163,7 @@ export function updateEnemies(dtAll){
   updateNav(dtAll, pp);    // refresh the flow field toward the player (nav.js)
   updateBubble();       // who is in a 1v1 duel, so the troops round it give it room (bubble.js)
   updateDirector(dtAll);   // hand out attack tokens before anyone decides to swing
+  for (const e of enemies) flowReset(e);   // every pose back as the AI left it, before anything reads it (enemies/flow.js)
   updateSaberLock(dtAll);  // a bind in progress (duel.js) runs before the foe it holds
   for (let i = enemies.length-1; i >= 0; i--){
     const e = enemies[i], g = e.group, t = e.t;
@@ -483,18 +490,20 @@ export function updateEnemies(dtAll){
         if (e.plan && maybeFeint(e, wk)) break;   // a FEINT: it snaps to the other side and comes in fast
         if (e.troop && troopFeint(e, wk)) break;  // a trooper's feint: it checks the swing, then comes again fast
         // anticipation: COIL hard and fast, then hold at the apex (a readable pause before the blow)
-        const coil = Math.pow(wk, 0.5);
-        g.userData.bodyMat.emissiveIntensity = (0.4 + coil * coil * 2.4) + Math.sin(G.gt*30)*0.25*coil;   // pulsing charge
+        const coil = windShape(wk), charge = Math.pow(wk, 0.5);
+        g.userData.bodyMat.emissiveIntensity = (0.4 + charge * charge * 2.4) + Math.sin(G.gt*30)*0.25*charge;   // pulsing charge
         // the whole body COILS away from the strike — leans back & loads down onto the rear foot
-        g.rotation.x = -coil * (heavy ? 0.55 : 0.4);
+        // (a shooter settles forward into its weapon instead)
+        g.rotation.x = t.ranged && !t.grenade ? coil * 0.07 : -coil * (heavy ? 0.55 : 0.4);
         // (vertical position is owned by the surface-height step after collision — keep the coil/lean tell only)
         // eyes flare wide as the strike charges
-        if (g.userData.eye){ const eg = g.userData.eye.geometry, lens = eg && eg.userData.lens ? 0.1 : 1, s = 1 + coil*(heavy?1.4:0.9)*lens; g.userData.eye.scale.set(g.userData.eyeBase.x*s, g.userData.eyeBase.y*(1+coil*1.6*lens), g.userData.eyeBase.z); }   // (a whole visor swells within its helmet; an eye can be a group, with no geometry)
+        if (g.userData.eye){ const eg = g.userData.eye.geometry, lens = eg && eg.userData.lens ? 0.1 : 1, s = 1 + charge*(heavy?1.4:0.9)*lens; g.userData.eye.scale.set(g.userData.eyeBase.x*s, g.userData.eyeBase.y*(1+charge*1.6*lens), g.userData.eyeBase.z); }   // (a whole visor swells within its helmet; an eye can be a group, with no geometry)
         // the weapon REARS BACK & HIGH — a huge, unmistakable tell (a duellist's shows the line it will come in on)
-        if (e.plan) windupPose(e, coil);
-        // FOOTWORK — a duellist that wound up from the edge of your reach steps in through the wind-up (duel.js)
-        if (e.plan && footReach(e) && dist > t.range * 0.9 && !e.converted){ const v = FOOTWORK.inSpeed * dt; g.position.x += tx * v; g.position.z += tz * v; }
-        else if (g.userData.staff){
+        if (e.plan){
+          windupPose(e, coil);
+          // FOOTWORK — a duellist that wound up from the edge of your reach steps in through the wind-up (duel.js)
+          if (footReach(e) && dist > t.range * 0.9 && !e.converted){ const v = FOOTWORK.inSpeed * dt; g.position.x += tx * v; g.position.z += tz * v; }
+        } else if (g.userData.staff){
           g.userData.staff.rotation.z = 0.5 - coil * 2.9;
           g.userData.staff.rotation.x = 0.3 + coil * 0.9;
         } else if (g.userData.weaponArm && t.officer){
@@ -509,7 +518,7 @@ export function updateEnemies(dtAll){
         // fixed beat before the maul lands (data/duel.js WARBRINGER.swing.cue), so the parry is read off it, not guessed
         if (e.dp && e.dp.brace && e.st <= ((e.swing && e.swing.cue) || 0.2) && !e.heldTell){ e.heldTell = true; tellFx('parry', g.position, 3.6, 0.5); }
         // charging embers stream off the weapon near the apex
-        if (coil > 0.6 && Math.random() < (heavy ? 0.5 : 0.32))
+        if (charge > 0.6 && Math.random() < (heavy ? 0.5 : 0.32))
           burst(V3(g.position.x + tx*0.3, g.position.y + (heavy?3.0:2.3), g.position.z + tz*0.3), heavy ? 0xff5522 : t.eye, 1, 3, 4, 0.7);
         // MARKSMAN — paint a laser sight on the player that brightens to white as the shot charges (the dodge tell)
         if ((t.sniper || e.civShot) && tgtPos)
@@ -532,7 +541,7 @@ export function updateEnemies(dtAll){
             g.userData.bodyMat.emissiveIntensity = 0;
           } else {
             // melee: commit to a visible swing the player can time a parry against
-            e.state = 'strike'; e.st = e.swDur = (t.swing || 0.16) * (e.plan && e.plan.swingMul || 1); e.struck = false; e.whiffT = 0;
+            e.state = 'strike'; e.st = e.swDur = (t.swing || 0.16) * (e.plan && e.plan.swingMul || 1); e.struck = false; e.whiffT = 0; e.lunged = 0;
             if (e.plan) startCut(e, cm ? dist * Math.max(0, tx * Math.sin(e.faceY) + tz * Math.cos(e.faceY)) : dist);   // its step in, spread through the strike (duel.js); a committed cut steps down its own line
             if (e.form || t.weapon === 'saber') S.swing(e.form || 'niman', g.position); else S.whoosh(g.position, heavy);   // (a lightsaber foe: the saber's swing, placed)   // the whoosh of the swing starting (a form master's blade in its form's voice)
           }
@@ -546,13 +555,13 @@ export function updateEnemies(dtAll){
         const heavy = !!t.heavy;
         const sw = e.swDur || t.swing || 0.16;
         const k = clamp(1 - Math.max(e.st,0)/sw, 0, 1);   // 0→1 through the chop
-        const chop = k*k;   // the down-swing ACCELERATES — explosive release
+        const chop = ease3(k), body = lead(k);   // the hips and the chest go first, the arm whips through after them
         g.userData.bodyMat.emissive.setHex(e.converted ? 0x33cc55 : 0xff6633);
         g.userData.bodyMat.emissiveIntensity = (1 - k) * 1.6;
         // body whips from the coiled lean-back through to a committed forward pitch
-        g.rotation.x = -0.4*(1-chop) + (heavy ? 0.32 : 0.22)*chop;
+        g.rotation.x = (heavy ? -0.55 : -0.4)*(1-body) + (heavy ? 0.32 : 0.22)*body;
         if (g.userData.eye) g.userData.eye.scale.copy(g.userData.eyeBase);
-        if (e.plan) strikePose(e, chop);
+        if (e.plan) strikePose(e, chop, body);
         else if (g.userData.staff){
           g.userData.staff.rotation.z = -2.4 + chop * 3.4;   // whip the staff down across the body
           g.userData.staff.rotation.x = 0.9;
@@ -561,7 +570,13 @@ export function updateEnemies(dtAll){
           g.userData.weaponArm.rotation.z = (1 - chop) * (heavy ? 0.9 : 0.6);
         }
         // the blow lands at the apex of the swing — parry by clicking RMB right here
-        const stepNow = e.plan && !e.struck ? cutStep(e, k, sx, sz) : 0;   // a duellist's cut carries its feet in (duel.js)
+        let lunge = e.plan && !e.struck ? cutStep(e, k, sx, sz) : 0;   // a duellist's cut carries its feet in (duel.js)
+        // a plain trooper's lunge: carried in over the swing up to the blow, never into the body
+        const ahead = dist * (cm ? tx*sx + tz*sz : 1);
+        if (!e.plan && !e.struck){
+          const L = Math.min((heavy ? 0.9 : 0.5) * Math.min(1, k / 0.5) - (e.lunged || 0), Math.max(0, ahead - 1.2));
+          if (L > 0){ g.position.x += sx*L; g.position.z += sz*L; e.lunged = (e.lunged || 0) + L; lunge = L; }
+        }
         if (!e.struck && k >= (e.plan ? e.plan.hitK : 0.5)){
           e.struck = true;
           const thrust = !!(e.plan && e.plan.side === 'T');
@@ -569,9 +584,7 @@ export function updateEnemies(dtAll){
           const unblockable = thrust || !!(e.dp && e.dp.brace);   // a thrust, or the Warbringer's overhead
           // REACH — the blow lands only if the weapon really gets there: the lunge closes in (never into the body), then
           // the target has to be inside the weapon's reach. Step back out of a slow wind-up and it whiffs.
-          // (a committed swing lunges down its own line: how far the target is along it, not how far away)
-          const lunge = e.plan ? stepNow : Math.min(heavy ? 0.9 : 0.5, Math.max(0, dist * (cm ? tx*sx + tz*sz : 1) - 1.2));   // (a planned cut has stepped in through the strike)
-          if (!e.plan){ g.position.x += sx*lunge; g.position.z += sz*lunge; }   // lunge into the strike
+          // (a committed swing lunges down its own line: how far the target is along it, not how far away. `lunge`: this frame's part)
           const reached = (cm && tgtPos ? Math.hypot(tgtPos.x - g.position.x, tgtPos.z - g.position.z) : dist - lunge) <= t.range * ENGAGE.reach + (thrust ? ENGAGE.thrustReach : 0);
           // SIDESTEPPED — in reach, but out to the side of where the swing was aimed: it cuts air (the maul, the ground)
           // and the foe is left facing where you were, a little longer in its recovery
@@ -935,10 +948,12 @@ export function updateEnemies(dtAll){
       }
     }
     // LEGS — the hero's planted-foot gait on what the unit actually did this frame (enemies/gait.js)
+    flowPose(e, g, dt);   // one move runs into the next (enemies/flow.js)
     flungPose(e, g, dt);
     updateLegs(e, g, dt, e.legMode || flungLegs(e) || (e.dead || NO_FEET[e.state] ? 'off' : (t.fly || e.state === 'leap') ? 'air' : e.walking ? 'walk' : 'ground'));   // (legMode: a final boss's move sets it, boss/finale.js)
     // UPPER BODY — aim, look, breathe, kick and flinch over the pose (enemies/upper.js)
     updateUpper(e, g, dt, tgtPos, e.upperMode || (e.state === 'stasis' ? 'hold' : e.dead || NO_REACT[e.state] ? 'off' : 'on'));
+    flowArms(e, dt);
     if (e.dead) defeatLife(e, g, dt);   // the knees, a droid's throes, the dropped blaster (enemies/defeat.js)
   }
 }

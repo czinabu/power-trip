@@ -113,8 +113,8 @@ import './ui/customizer.js';
 import './data/difficulty.js';
 import './engine/input.js';
 import './engine/gamepad.js';
-import { updateCamera, duelFoe } from './engine/camera.js';
-import { KC, killCam } from './engine/killcam.js';
+import { updateCamera, duelFoe, playLens } from './engine/camera.js';
+import { KC, killCam, killCamOn } from './engine/killcam.js';
 import { updateCharFade, charFadeState, CHAR_SEE } from './world/charfade.js';
 import { updateCutscene } from './game/cutscene.js';
 import { updateBarks } from './fx/barks.js';
@@ -195,6 +195,8 @@ import { continueOnLaunch } from './ui/saves-ui.js';
 import './ui/exit-game.js';   // EXIT GAME on the title and pause screens, in the desktop app only
 import './ui/menubar.js';   // the bar that ties the home screen's tabs and every menu page together
 import './ui/files-ui.js';   // the title screen's save file line and the files panel   // NEW GAME / SAVE GAME / LOAD GAME and the save-slot panel
+import { KILLCAM } from './data/killcam.js';
+import { updateMood, moodDraw, moodInfo } from './fx/mood-light.js';   // the blade lights a big moment
 
 setHero(G.hero);   // initialise control text + crosshair for the default hero
 continueOnLaunch();   // a saved campaign run: the title screen opens on CONTINUE CAMPAIGN, as its hero
@@ -303,7 +305,7 @@ function tick(ts){
   updateCamera(dt);
   updateBarks(G.paused || G.skillSelect ? 0 : rawDt, G.mode === 'play' && !G.cutscene && !G.paused && !G.skillSelect && !showcaseActive());   // mid-fight lines over the speakers' heads (fx/barks.js)
   // squadmates, foes, a boss or a partner standing between the lens and the hero turn see-through (world/charfade.js)
-  { const pp = player.group.position; updateCharFade(camera.position, pp.x, pp.y, pp.z, rawDt, G.mode === 'play' && !G.cutscene && !G.paused && !G.sbPlan && !G.sbMenu, duelFoe(pp)); }
+  { const pp = player.group.position; updateCharFade(camera.position, pp.x, pp.y, pp.z, rawDt, G.mode === 'play' && !G.cutscene && !G.paused && !G.sbPlan && !G.sbMenu && !killCamOn(), duelFoe(pp)); }
   MUSIC.updateState();   // adaptive score follows the fight (menu → combat → boss surge → victory/death)
   updateAudio(rawDt);    // saber hum, jetpack, flamethrower, ambience, muffle
   // the blades' streaks last of all, off every blade where it is now (posed, cut-scened, framed), so a streak never
@@ -313,7 +315,7 @@ function tick(ts){
   // far foes and squadmates stop casting shadows (engine/far-shadow.js): most of what a co-op fight's bigger waves cost
   if (!showcaseActive() && G.mode !== 'menu'){ farShadows(enemies, bossLike); farShadows(allies); }
   setOnStand(showcaseActive());   // (the stand is drawn at full resolution whatever the last fight settled on)
-  if (showcaseActive()) renderShowcase(rawDt); else { leaveShowcase(); drawFrame(); }
+  if (showcaseActive()) renderShowcase(rawDt); else { leaveShowcase(); updateMood(rawDt); moodDraw(drawFrame); playLens(); }
   bootFrame();   // the loading screen lifts once the first frames are drawn (ui/boot.js)
   qualityGovernor(!showcaseActive() && !G.paused && !G.skillSelect && !G.cutscene && G.mode === 'play');
 }
@@ -346,7 +348,7 @@ import { arenaInfo } from './world/arena.js';
 import { ENDLESS_ARENAS } from './game/survival.js';
 import { BATTLE_MAPS } from './data/battlemaps.js';
 import { setSandboxMap } from './game/sandbox.js';
-Object.assign(window.GAME, { cutHeight, pingHere, pingInfo, coopDrop, coopNet, arena: arenaInfo, ENDLESS_ARENAS, BATTLE_MAPS, setSandboxMap, gfx: { renderer, composer, scene, resolution: resolutionInfo }, killcam: { KC, killCam } });
+Object.assign(window.GAME, { cutHeight, pingHere, pingInfo, coopDrop, coopNet, arena: arenaInfo, ENDLESS_ARENAS, BATTLE_MAPS, setSandboxMap, gfx: { renderer, composer, scene, resolution: resolutionInfo }, killcam: { KC, killCam, tune: KILLCAM }, mood: moodInfo });
 import * as APPRENTICE from './allies/apprentice.js';
 Object.assign(window.GAME, { growth: { ...GROWTH, streaming: growthStreaming } });   // the hub that grows with your group (game/hub-growth.js), for tests
 import { SIM_WATCH } from './game/sim-watch.js';

@@ -27,6 +27,7 @@ import { severLimbs, applyCuts, champCuts } from '../enemies/scars.js';
 import { defeatLife } from '../enemies/defeat.js';
 import { makeBossBar } from '../enemies/spawn.js';
 import { updateLegs } from '../enemies/gait.js';
+import { flowReset, flowPose, flowArms, flowDrop } from '../enemies/flow.js';
 import { updateUpper } from '../enemies/upper.js';
 import { burst } from '../fx/particles.js';
 import { ENDLESS_ARENAS, rotateEndlessArena, endlessWaveCleared } from '../game/survival.js';
@@ -197,7 +198,8 @@ function applyRec(e, rec){
   e.dead = dying;
   e.slump = flags & SLUMP ? 1 : flags & SAG ? FLUNG.slump.skilled : 0;   // down a wall (enemies/flung.js)
   const u = e.group.userData;
-  if (u.weaponArm){ u.weaponArm.rotation.x = wA; if (wZ != null) u.weaponArm.rotation.z = wZ; u.weaponArm.rotation.y = wY || 0; }
+  // the weapon's pose is eased to between snapshots, as the body is (updatePuppets)
+  e.want.arm = u.staff ? [sX ?? u.staff.rotation.x, 0, sZ] : u.weaponArm ? [wA, wY || 0, wZ ?? 0] : null;
   if (cut){   // limbs the host's saber (or the partner's) took: lift them off here too (this player's own cut flies off the way their blade went)
     const h = e.cutHint && G.gt - e.cutHint.t < 3 ? e.cutHint : null;
     applyCuts(e, cut, h && h.dir, h && h.n);
@@ -206,7 +208,6 @@ function applyRec(e, rec){
   e.ng = duel || null;   // its guard as the host holds it: the crescent, the posture bar, and whether it turns this player's cuts (duel.js)
   netProfile(e);         // ...and its profile, as e.dp: bolt deflection, the saber lock, the forms' bonuses against duellists
   if (rec[27]){ const [f, r] = rec[27].split('|'); e.ff = f; e.rank = r; }   // its form and rank: the counter edge and the tag (enemies/foeform.js)
-  if (u.staff){ u.staff.rotation.z = sZ; if (sX != null) u.staff.rotation.x = sX; }
   if (u.bodyMat){ e.netEm = em; e.netEi = ei; if (!(e.flash > 0)){ u.bodyMat.emissive.setHex(em); u.bodyMat.emissiveIntensity = ei; } }   // (a blow this player just landed flashes it over the host's glow: updatePuppets)
 }
 
@@ -382,6 +383,7 @@ function sendCtl(e){
 }
 /* the guest's stand-in for updateEnemies: follow the snapshot, and walk the legs on the motion that results */
 export function updatePuppets(dt){
+  for (const e of enemies) if (e.net) flowReset(e);   // (enemies/flow.js, as ai.js)
   if (LOCK.foe && LOCK.foe.net) updateSaberLock(dt);   // a bind with one of the host's duellists runs here, as ai.js runs it for its own
   const dtAll = dt;
   for (const e of enemies){
@@ -398,13 +400,14 @@ export function updatePuppets(dt){
       e.lungeLine.material.opacity = Math.max(0, e.lungeLine.material.opacity - dt * 3);
       if (e.lungeLine.material.opacity <= 0) e.lungeLine.visible = false;
     }
-    if (e.held){ updateLegs(e, g, dt, e.state === 'lock' ? 'ground' : 'off'); continue; }   // the grasp (or the bind) moves it
+    if (e.held){ flowDrop(e); updateLegs(e, g, dt, e.state === 'lock' ? 'ground' : 'off'); continue; }   // the grasp (or the bind) moves it
     g.position.x = damp(g.position.x, w.pos.x, 20, dt);
     g.position.y = damp(g.position.y, w.pos.y, 20, dt);
     g.position.z = damp(g.position.z, w.pos.z, 20, dt);
     g.rotation.x += angDiff(g.rotation.x, w.rx) * (1 - Math.exp(-20 * dt));   // the short way round (an Ataru master's backflip wraps)
     g.rotation.z = damp(g.rotation.z, w.rz, 20, dt);
     g.rotation.y += angDiff(g.rotation.y, w.ry) * (1 - Math.exp(-20 * dt));
+    poseArm(e, g, dt);
     if (g.userData.eliteRing) g.userData.eliteRing.rotation.z += dt * 2.5;
     if (e.hpBar){
       e.hpBar.visible = !e.dead && e.state !== 'fade';
@@ -417,15 +420,25 @@ export function updatePuppets(dt){
         e.hpBarFill.material.color.setHex(frac > 0.5 ? MARKS.foe.hi : frac > 0.22 ? MARKS.foe.mid : MARKS.foe.low);
       }
     }
+    flowPose(e, g, dt);
     flungPose(e, g, dt);
     updateLegs(e, g, dt, flungLegs(e) || (e.dead || NO_FEET[e.state] ? 'off' : (e.t.fly || e.state === 'leap') ? 'air' : e.walking ? 'walk' : 'ground'));
     updateUpper(e, g, dt, null, e.dead || NO_FEET[e.state] ? 'off' : 'on');   // breath, glances, the wind-up twist (enemies/upper.js)
+    flowArms(e, dt);
     defeatLife(e, g, dt);   // a felled foe: its knees, a droid's throes, the dropped blaster (enemies/defeat.js)
     updatePuppetDuel(e, dt);
     reactSpring(e, g, dt);   // ...and this frame's on again, over the pose
   }
 }
 
+// the host's pose for its weapon, closed on fast: quick enough to be there for the blow, smooth between snapshots
+const ARM_Q = new THREE.Quaternion(), ARM_E = new THREE.Euler();
+function poseArm(e, g, dt){
+  const n = g.userData.staff || g.userData.weaponArm, w = e.want.arm;
+  if (!n || !w || n.userData.cut) return;
+  const k = e.armSet ? 1 - Math.exp(-32 * dt) : 1; e.armSet = true;
+  n.quaternion.slerp(ARM_Q.setFromEuler(ARM_E.set(w[0], w[1], w[2])), k);
+}
 /* A blow this player lands on a puppet plays here at once (enemies/damage.js netBlow): the body flashes, as the host's
    own foes do (ai.js), and rocks with the blow on the same spring, laid over the pose the host sends */
 function blowFeel(e, g, dt){

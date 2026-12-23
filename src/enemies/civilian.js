@@ -179,7 +179,8 @@ function clothed(k, kind, L, P){
   if (L.braid) braid(k, h);
 }
 function braid(k, h){   // a padawan's, from behind the right ear down to the collarbone
-  for (let i = 0; i < 6; i++) k.add(block(0.032 - i*0.002, 0.045, 0.03, 0.45), 'hair', h, [-0.115 + i*0.003, 0.14 - i*0.042, 0.02 + i*0.012], [0.1 * (i % 2 ? 1 : -1), 0, 0.08]);
+  const b = k.bone('hair0', h, [-0.115, 0.16, 0.02]);   // (it swings: enemies/upper.js hairSwing)
+  for (let i = 0; i < 6; i++) k.add(block(0.032 - i*0.002, 0.045, 0.03, 0.45), 'hair', b, [i*0.003, -0.02 - i*0.042, i*0.012], [0.1 * (i % 2 ? 1 : -1), 0, 0.08]);
 }
 
 function design(k, kind, L, P){

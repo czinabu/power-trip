@@ -54,10 +54,28 @@ const pieces = (set, parts) => SETS[set].filter(P => parts.includes(P.part)).map
    groups). recolour(key, piece) can change a piece's colour key, or drop the piece (false). A part whose joints aren't all given is an error.
    (A joint's group may be scaled: what hangs from it is broader or slighter for it, enemies/mesh.js dress) */
 export function wear(k, set, parts, joints, recolour = null){
-  for (const P of pieces(set, parts)){
+  for (let P of pieces(set, parts)){
+    if (joints.hair0 && LONG.has(P.part)) P = loosen(P);
     const key = recolour ? recolour(P.key, P) : null;
     if (key !== false) k.piece(key || P.key, P, joints);
   }
+}
+/* LONG HAIR hangs from two bands of its own ('hair0' under the ears, 'hair1' below it, enemies/upper.js hairSwing): the
+   piece again, its weights eased from the head down into them. HANG: where the bands pivot, from the head joint */
+export const LONG = new Set(['long', 'waves', 'locs']), HANG = [[0, 0.1, -0.05], [0, 0.01, -0.07]];
+function loosen(P){
+  if (P.loose) return P.loose;
+  const head = P.rest[P.joints.indexOf('head')], n0 = P.joints.length, ease = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+  const again = src => {
+    const g = src.clone(), pos = g.attributes.position, idx = new Uint16Array(pos.count * 4), wt = new Float32Array(pos.count * 4), h = P.joints.indexOf('head');
+    for (let i = 0; i < pos.count; i++){
+      const y = pos.getY(i) - head.y, a = ease((HANG[0][1] + 0.04 - y) / 0.08), b = a * ease((HANG[1][1] + 0.05 - y) / 0.1);
+      idx.set([h, n0, n0 + 1, 0], i * 4); wt.set([1 - a, a - b, b, 0], i * 4);
+    }
+    g.setAttribute('skinIndex', new THREE.BufferAttribute(idx, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(wt, 4));
+    return g;
+  };
+  return (P.loose = { ...P, joints: [...P.joints, 'hair0', 'hair1'], rest: [...P.rest, ...HANG.map(p => head.clone().add(new THREE.Vector3(...p)))], geo: again(P.geo), hull: P.hull && again(P.hull) });
 }
 // the same pieces as one hard prop on a group whose origin is the head joint (a helmet hung on a belt)
 export const hang = (k, set, part, g) => wear(k, set, [part], { head: g });

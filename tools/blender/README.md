@@ -81,7 +81,8 @@ body's own surface with `grown()`, then folded), the obi, belt, bracers and boot
   the body's; the poses are `CLOSED`, `LOOSE` and `OPEN` in `model/jedi.js` (film them with `tools/shots/hands.mjs`).
 - `jedi_head.py`: the sculpted face, eyes, lids, brows and jaw. The game moves the last three (`model/jedi.js` `faceJoints`,
   `model/life.js`), so a new piece that sits on them needs their weights.
-- `jedi_hair.py`: every hairstyle and beard. Under a raised hood the long ones swap to `swept` (`model/index.js`).
+- `jedi_hair.py`: every hairstyle and beard. Under a raised hood the long ones swap to `swept` (`model/index.js`). `long`, `waves` and `locs` hang loose: the
+  game sorts what falls below the ears into simulated strands (`model/hair.js`), so a new loose style only needs a line in its `HAIR`.
 - `jedi_extras.py`: scars, tattoos and horns (`film()`: a mark drawn as a function over the face), wraps, sash, armour.
 - `jedi_robe.py`: the outer robe and hood, last, because it is pushed clear of everything under it.
 

@@ -3,8 +3,8 @@
 // partners' puppets in net/partner.js):
 //   · BLINK — the Jedi's upper lids (jedi.js face) drop and lift every few seconds, now and then twice
 //   · WEAR — the dust line follows the feet and the fight's soot follows target.grime (model/wear.js)
-//   · SWAY — loose hair (a Padawan braid, long hair, a topknot) and the Mando's belt gear swing and lag as the body
-//     moves, springs driven by how fast the head or hips travel and turn (hairSway, gearSway)
+//   · SWAY — a topknot and the Mando's belt gear swing and lag as the body
+//     moves, springs driven by how fast the head or hips travel and turn (sway; hair that hangs is hair.js, gearSway)
 //   · EXPRESSION — the Jedi's brows and jaw: a level frown at rest, knitted and jaw set through a swing or a cast,
 //     brows up and mouth open on a hit, the jaw working through a line he speaks in a cutscene (express)
 //   · HANDS — each hand eases toward the grip it's asked for: 1 a fist round a hilt or a blaster, 0 a flat open

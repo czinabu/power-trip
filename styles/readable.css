@@ -1,0 +1,107 @@
+/* POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
+   ============================================================
+   READABLE: loaded last. The HUD's size on every screen (--ui), the subtitles (--sub, --sub-bg), and what steps out of the way
+   (ui/readability.js sets the numbers, ui/hud-show.js the classes). Settings · SUBTITLES AND SCREEN changes all of it.
+   ============================================================ */
+:root{--ui:1;--sub:1;--sub-bg:.72}
+
+/* ---------- the HUD grows with the screen: every box below is laid out in the px of a 720p screen ---------- */
+#status,#actionbar,#objective,#streak,#boonstrip,#squadhud,#xpmeter,#compass,#bosswrap,#objlist,#tutor,#readout,#netping,#minimap,#objview,#downed,#lockbar,#waypoint,
+#talkp,#mercyp,#sneakp,#secp,#zonep,#zoneqp,#hubp,#teamupp,#coverchip{zoom:var(--ui)}
+/* placed in screen px every frame, so only their words grow */
+.partnertag,.coopchip{font-size:calc(13px*var(--ui))}
+.coopchip .cc-d{font-size:calc(12px*var(--ui))}
+.fl{font-size:calc(17px*var(--ui))}
+.fl.call{font-size:calc(30px*var(--ui))}
+.bark{max-width:calc(270px*var(--ui));font-size:calc(15px*var(--ui))}
+.bark .bk-who{font-size:calc(12px*var(--ui));letter-spacing:1.2px}
+#banner p{font-size:calc(18px*var(--ui))}
+#bannerk{font-size:calc(13px*var(--ui))}
+
+/* ---------- nothing under 12px at 720p ---------- */
+.barlabel{font-size:12.5px;letter-spacing:1.8px}
+.mval{font-size:13px}
+.ab.hint{font-size:12.5px;letter-spacing:1px}
+.ab.hint .key{font-size:12px}
+.ab.slot{width:64px;height:62px}
+.ab.slot .key,#ab-throw .key{font-size:12px}
+.ab.slot .an{font-size:12px;letter-spacing:.2px;white-space:nowrap}
+#ab-throw .key{letter-spacing:-.2px}
+.stance .snm{font-size:13px}
+.stance .sty,.stance .fmr{font-size:12px;letter-spacing:1px}
+.wslot,.wslot .kc{font-size:12px;letter-spacing:1px}
+#stancesyn{font-size:13px}
+#waveinfo .wi-l{font-size:12px}
+#waveinfo .wi-mut,#objlist .ol-mut{font-size:12px}
+#xphud .xpk{font-size:12px}
+#xpmetertxt{font-size:12.5px;letter-spacing:1.4px}
+.uptoast b{font-size:14px} .uptoast span{font-size:13.5px}
+#boonstrip .bn{font-size:12.5px}
+#bossphase{font-size:12px}
+#lockbar .lb-hint{font-size:12.5px}
+#tutor .tt-step{font-size:12px}
+#tutor .tt-voice{font-size:14.5px;font-style:normal}
+#tutor.drill .tt-voice,#tutor.hw-tour .tt-voice{font-size:13.5px}
+#tutor .tt-who{font-size:12px}
+#tutor .tt-keys .then{font-size:12px}
+#objlist .ol-h,[data-hero] #objlist .ol-h{font-size:12px}
+#objlist .ol-k,[data-hero] #objlist .ol-k{font-size:14px}
+#objlist .ol-i,[data-hero="jedi"] #objlist .ol-i,[data-hero="mando"] #objlist .ol-i{font-size:15.5px}
+[data-hero="trooper"] #objlist .ol-i{font-size:14px}
+#objlist .ol-s,[data-hero] #objlist .ol-s{font-size:13.5px}
+#objlist .ol-n,#objlist .ol-hold{font-size:12px}
+#squadhud .sq-head,#squadhud .sq-row,#squadhud .sq-cp,#squadhud .sq-gr,#squadhud .sq-rev{font-size:12.5px;letter-spacing:.8px}
+#squadhud .sq-o{width:auto;min-width:58px;font-size:12px;letter-spacing:.6px}
+#squadhud .sq-ord kbd,#squadhud .sq-cp .sq-ord kbd{font-size:12px}
+#compass{height:42px}
+#compass .cp-l.mid{top:3px;font-size:12px}
+#compass .cp-n{font-size:12px;letter-spacing:.6px}
+#coverchip{font-size:12px}
+#readout,.ro-h,.ro-tot,.ro-bar{font-size:12px;letter-spacing:.8px}
+#minimap .mm-n,#minimap .mm-key,#minimap .mm-key kbd{font-size:12px}
+#mercyp em{font-size:12px}
+@media (max-width:1100px),(max-height:700px){ .ab.slot{width:54px;height:54px} .ab.slot .an{font-size:11px;letter-spacing:0} .ab.slot .key,#ab-throw .key{font-size:10.5px} }
+/* a phone on its side: the squad under the run line, and the vitals narrow enough for a subtitle beside them, clear of the crosshair */
+@media (max-height:520px){ #squadhud{bottom:112px} #status{width:200px} .barlabel{letter-spacing:.8px} }
+
+/* ---------- SUBTITLES in play (game/story.js): one solid plate, two short even rows. ui/hud-stage.js sets where and how wide ---------- */
+#comms,#comms.low{width:max-content;max-width:min(calc(820px*var(--sub)),calc(100vw - 32px));padding:.4em .9em .48em;border-radius:5px;box-shadow:none;
+  font-size:calc(clamp(17px,2.6vh,56px)*var(--sub));background:rgba(4,8,14,var(--sub-bg))}
+#comms .cm-who,#comms.low .cm-who{font-size:max(12px,.66em);letter-spacing:.08em;margin-bottom:.3em;text-shadow:0 1px 3px #000}
+#comms .cm-say,#comms.low .cm-say,#comms.rival .cm-say{font-size:1em;line-height:1.25;font-style:normal;max-width:30em;margin-inline:auto;text-wrap:balance;color:#fff;text-shadow:0 1px 2px #000,0 0 5px rgba(0,0,0,.9)}
+/* who is talking, when they're out of view: an arrow on the side to turn to */
+#comms .cm-who::before,#comms .cm-who::after{display:none;color:#fff}
+#comms.at-left .cm-who::before{content:'◀';display:inline;margin-right:.6em}
+#comms.at-right .cm-who::after{content:'▶';display:inline;margin-left:.6em}
+
+/* ---------- SUBTITLES in a story scene (game/cutscene.js): inside the lower black bar, clear of the picture. A scene in one
+   unbroken shot has no bars, so there they sit low on the same plate as in play ---------- */
+#cutscene .cs-line{bottom:.9vh;max-width:min(30em,92vw);padding:0 .8em .15em;border-radius:5px;background:none;font-size:calc(clamp(17px,2.9vh,64px)*var(--sub))}
+#cutscene .cs-who{font-size:max(12px,.54em);line-height:1;letter-spacing:.09em;margin-bottom:.25em}
+#cutscene .cs-say,#cutscene .cs-line.comms .cs-say{font-size:1em;line-height:1.18;font-style:normal;margin-inline:auto;text-wrap:balance}
+#cutscene.one .cs-line{bottom:4vh;padding:.4em .9em .48em;background:rgba(4,8,14,var(--sub-bg))}
+/* bigger than the bar holds: the plate goes behind it, over the edge of the picture (black on black below) */
+body.sub-tall #cutscene:not(.one) .cs-line{padding:.3em .9em .4em;background:rgba(0,0,0,var(--sub-bg))}
+#cutscene .cs-k,#cutscene .cs-skip,#cutscene .cs-gk{font-size:calc(13px*var(--ui))}
+#cutscene .cs-p{font-size:calc(16px*var(--ui))}
+#cutscene .cs-where{font-size:calc(13px*var(--ui))}
+
+/* ---------- what steps out of the way (ui/hud-show.js): slow to go, instant to come back ---------- */
+#hud .hv-off{display:none!important}
+#status,#xpmeter,#actionbar{transition:opacity .12s}
+body.hv-rest #status,body.hv-noxp #xpmeter,body.hv-bare #actionbar{opacity:0;transition:opacity .9s}
+body.hv-smart #xphud,body.hv-smart .stance:is(.locked,.empty){display:none}
+
+/* ---------- Settings · SUBTITLES AND SCREEN: the rows, and a sample at the size you'll see ---------- */
+#settings .set-read{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:6px 14px}
+#settings .set-read h4{grid-column:1/-1}
+.set-read .rd-rows{display:flex;flex-direction:column;gap:6px;min-width:0}
+#readprev{position:relative;min-height:190px;overflow:hidden;background:linear-gradient(180deg,#8fa9b8 0,#c9b48c 46%,#8d7a5b 47%,#5d5040 100%);box-shadow:0 0 0 2px var(--hx-ink,#000);text-align:center;pointer-events:none}
+#readprev .rp-sub{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);width:max-content;max-width:94%;box-sizing:border-box;padding:.4em .9em .48em;border-radius:5px;
+  background:rgba(4,8,14,var(--sub-bg));font-size:calc(clamp(17px,2.6vh,56px)*var(--sub))}
+#readprev .rp-sub b{display:block;font:700 max(12px,.66em)/1 var(--font-ui);letter-spacing:.08em;color:var(--gold);margin-bottom:.3em;text-shadow:0 1px 3px #000}
+#readprev .rp-sub span{font:500 1em/1.25 var(--font-body);color:#fff;text-wrap:balance;text-shadow:0 1px 2px #000,0 0 5px rgba(0,0,0,.9);display:block;max-width:17em}
+#readprev .rp-hud{position:absolute;left:10px;top:10px;zoom:var(--ui);display:flex;gap:10px;align-items:center;padding:5px 9px;background:rgba(4,10,20,.62);font:700 12.5px/1 var(--font-ui);letter-spacing:1.2px;color:#e6eef6}
+#readprev .rp-hud i{font-style:normal;padding:3px 5px;margin-right:5px;border:1px solid rgba(255,255,255,.4);font-size:12px}
+#readprev[data-hints="off"] .rp-hint,#readprev[data-hudlevel="minimal"] .rp-hint{display:none}
+@media (max-width:700px){ #settings .set-read{grid-template-columns:minmax(0,1fr)} }

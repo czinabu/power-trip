@@ -1,6 +1,7 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // Main menu: hero, mode and difficulty pickers (the mission list has its own page: ui/missions-ui.js), pause, restart, return to menu and fullscreen.
 
+import { resetReadability } from './readability.js';   // subtitles, screen text, screen elements, button hints
 import { heroName, refreshWorn } from '../game/wardrobe.js';
 import { setScreen } from '../game/run-state.js';
 import { renderer } from '../engine/renderer.js';
@@ -779,7 +780,7 @@ function resetSettings(){
   setFinToggle('finSlow', true); setFinToggle('finCam', true); setFinToggle('killCam', true); setSkywar('auto'); setCompass(true); setMinimap(true);
   setStrafeMode('toggle'); setCutMouse(false); setSaberAssist('low'); setGuardRings('fading');
   setAimHint(true); setSwingMirror(false); setSaberGrip('regular');
-  resetQuality();
+  resetQuality(); resetReadability();
 }
 document.getElementById('setresetbtn').addEventListener('click', (e) => { e.stopPropagation(); audioInit(); S.uiClick(); setResetConfirm(true); });
 document.getElementById('setresetno').addEventListener('click', (e) => { e.stopPropagation(); setResetConfirm(false); });

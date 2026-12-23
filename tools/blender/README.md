@@ -92,5 +92,15 @@ palette colour each takes, the share of its triangles kept, and the part it belo
 variants wear). `THIN` is the budget for everything off the helmet.
 
 `src/enemies/outfit.js` loads the file and `src/enemies/mesh.js` (`outfitBody`, `outfitHead`, `dress`) puts it on: the
-clones, the Marshal and the Mandalorians so far. The joints keep the heights the old bodies had, so gait, holds, cuts and
+clones, the Marshal, the Mandalorians, the Imperials, the officer and the saber cast. The joints keep the heights the old bodies had, so gait, holds, cuts and
 hit marks work unchanged. A unit still draws in five calls.
+
+What the heroes' files don't have is made in the same run. `imperial.py` models the Imperial helmets (storm, scout, shore, purge) with
+the trooper's kit. `uniform()` cuts the officer's tunic, breeches and boots from the body. `robes()` adds the saber cast's skirts,
+mantle and collar to the Jedi's clothes; skirts are skinned to the thighs (`hang`), as a crowd can't afford real cloth.
+`src/enemies/saberist.js` (`buildRobed`) picks a look's parts. `hand()` bakes the hero's hand half closed, for an arm that holds
+nothing. Capes are pleated in code (`mesh.js` `folds`).
+
+The bare heads come from `hero-jedi.glb` in the same run, as `man` and `woman` (the same head reshaped by `womanly()`), with one
+part per hairstyle, beard and mark. `src/enemies/detail.js` (`sculpted`) picks the parts from a look's options, the same ones the
+code-built face took. The chin hangs from `jaw` and the lids from `lids`, so units still blink and talk.

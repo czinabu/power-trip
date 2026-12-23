@@ -17,6 +17,8 @@ const RELAY = { s: 1, hello: 1, pb: 1, pw: 1, bx: 1, mark: 1, unmark: 1, tu: 1 }
 Object.assign(RELAY, { dch: 1, dans: 1, dst: 1, dpg: 1, drm: 1, dq: 1, dsw: 1, dhit: 1, dres: 1, dfp: 1, dbl: 1, dfl: 1 });
 // a guest whose link to the host drops tries the same room again this many times, this far apart (ms), before giving up
 const REJOIN = { tries: 10, wait: 2500 };   // (25 s: room for a host handoff, below, when the server is slow to free the code)
+// the matchmaking server is given this long (ms) to answer, this many times over, before a join or a new room gives up
+const SERVER = { wait: 20000, tries: 3 };
 const LAST = 'sw_coop_last';   // the last room joined, offered again in the co-op panel (a reload, a crash)
 
 /* the session, shared by everything that reads it: status is idle | hosting | joining | connected | reconnecting | failed */
@@ -71,12 +73,17 @@ async function makePeer(id){
 }
 
 // keep: the room code to take over (a host handoff, above) instead of drawing a new one
-export async function host(attempt = 0, keep = ''){
+// asked: how many times the server has been asked already without answering (unanswered, below)
+export async function host(attempt = 0, keep = '', asked = 0){
   leave(true);
   if (!keep){ heir = false; resetRoom(); }   // (a handoff keeps the room's rules, heard from the old host: invite.js)
-  net.role = 'host'; net.slot = 0; net.code = keep || newCode(); setStatus(keep ? 'reconnecting' : 'hosting');
+  net.role = 'host'; net.slot = 0; net.code = keep || (asked ? net.code : newCode()); setStatus(keep ? 'reconnecting' : 'hosting');
   try { peer = await makePeer(ID_PREFIX + net.code); } catch(e){ return keep ? claimLater(keep) : fail('Could not start the connection.'); }
   const mine = peer;
+  unanswered(mine, () => {
+    if (keep) return void claimLater(keep);
+    if (asked + 1 < SERVER.tries) host(attempt, '', asked + 1); else fail(NO_SERVER);
+  });
   peer.on('open', () => {
     if (keep){ heir = false; tries = 0; setStatus('hosting'); }   // the room is this browser's now: the others rejoin it
     else emit('status', net);
@@ -105,7 +112,7 @@ export async function host(attempt = 0, keep = ''){
 // retry: a guest getting back into the room it dropped out of (rejoin below), which keeps saying 'reconnecting'
 // inv: the invite link's token, when it came from one (net/invite.js), which the host checks hasn't run out
 let joinInv = '';
-export async function join(code, retry = false, inv){
+export async function join(code, retry = false, inv, asked = 0){
   code = cleanCode(code);
   if (!retry) joinInv = inv || '';
   if (code.length !== CODE_LEN) return fail('Enter the 5-letter room code.');
@@ -121,6 +128,10 @@ export async function join(code, retry = false, inv){
     // no room under that code (yet): the heir takes it, the others keep trying, as a handoff takes a moment (above)
     if (retry) return err.type === 'peer-unavailable' && heir ? void host(0, code) : rejoin(true);
     fail(err.type === 'peer-unavailable' ? 'No room with that code.' : describe(err));
+  });
+  unanswered(mine, () => {
+    if (retry) return void rejoin();
+    if (asked + 1 < SERVER.tries) join(code, false, joinInv, asked + 1); else fail(NO_SERVER);
   });
   let dialled = false;
   peer.on('open', () => {
@@ -165,9 +176,16 @@ function keepServer(mine){
   setTimeout(() => { if (mine === peer && !mine.destroyed && mine.disconnected) try { mine.reconnect(); } catch(e){} }, 2000);
 }
 
+// the server can also take the call and never say a word, which is no error: late() runs if it hasn't answered in time
+function unanswered(mine, late){
+  const t = setTimeout(() => { if (mine === peer) late(); }, SERVER.wait);
+  mine.on('open', () => clearTimeout(t));
+}
+
+const NO_SERVER = 'Could not reach the matchmaking service.';
 function describe(err){
   return err.type === 'network' || err.type === 'server-error' || err.type === 'socket-error'
-    ? 'Could not reach the matchmaking service.' : 'Connection problem (' + (err.type || 'unknown') + ').';
+    ? NO_SERVER : 'Connection problem (' + (err.type || 'unknown') + ').';
 }
 function fail(message){ leave(true); setStatus('failed', message); }
 

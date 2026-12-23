@@ -130,6 +130,20 @@ frame per living duellist.
 - **Elite ramp:** duellist skill (block, counter, parry, breath) starts at 0.8x on wave 1, is as listed by wave 9 and
   climbs to 1.25x by wave 22 (`DUEL.eliteRamp`), so the endgame is for players who read guards.
 
+## How a fight's motion joins up
+
+The AI sets each foe's weapon arm, staff and lean outright, state by state. `enemies/flow.js` makes one motion of it: when a
+joint breaks off what it was doing (a cut ending, a guard thrown up, a parry), it carries on for a beat and settles onto the
+new pose (`FLOW.time`). It also folds the sword arm at the elbow in the wind-up and straightens it through the cut.
+
+- Set poses the way the AI does and let `flowPose` blend them; don't ease a state change by hand.
+- It is looks only: a cut in flight is where the AI has it when the blow lands, and blows that stagger cut straight through.
+- A foe with a planned cut (`e.plan`) winds up on `windupPose` alone, so the arm shows the line it is about to cut on.
+- Through a strike the feet are placed, not cycled, and a fighting foe stands with its feet apart and its hips over them
+  (`gait.js`, `FIGHTS`, `HIPS_OVER`).
+- A co-op guest's foes run the same code on the poses it is sent (`net/foes.js`).
+- `node tools/shots/foe-motion.mjs` watches scripted fights for joints that jump in one frame; `DIST=` checks another build.
+
 ## Grounded pace (souls-style)
 
 Movement was slowed so a fight can't simply be outrun, while keeping distance is still possible at a price.

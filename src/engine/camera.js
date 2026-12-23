@@ -9,7 +9,7 @@ import { fwd, rightV, playerPos, stance } from '../player/helpers.js';
 import { mandoWeapon } from '../player/mando/weapons.js';
 import { cameraClearance, updatePropFade } from '../world/camblock.js';
 import { CFG } from '../data/config.js';
-import { camStyle } from '../data/camera-style.js';
+import { camStyle, CAM_SWAY } from '../data/camera-style.js';
 import { DUEL } from '../data/duel.js';
 import { TROOPER } from '../data/trooper.js';
 import { LOCK_CAM } from '../enemies/duel.js';
@@ -293,7 +293,8 @@ export function updateCamera(dt){
   // look-ahead into motion (kept short: at this distance a long lead would push the hero out of frame)
   // (eased: a dash or a sudden stop would otherwise throw the aim point up to 1.5 m in one frame)
   const lk = G.fovPreview ? 1 : ease(C.leadRate, dt);
-  leadX += (clamp(vx * 0.12, -1.5, 1.5) - leadX) * lk; leadZ += (clamp(vz * 0.12, -1.5, 1.5) - leadZ) * lk;
+  const ld = camStyle().lead;   // (the CAMERA style's share of it: the aim point running ahead reads as the view drifting)
+  leadX += (clamp(vx * 0.12, -1.5, 1.5) * ld - leadX) * lk; leadZ += (clamp(vz * 0.12, -1.5, 1.5) * ld - leadZ) * lk;
   const tx = pp.x + leadX, tz = pp.z + leadZ;
   const ty = pp.y + C.pivotY;
   const rv = rightV();
@@ -398,7 +399,7 @@ export function updateCamera(dt){
     // so the foe stands beside the hero on screen and its wind-up reads; square behind again once the duel's over.
     // CAMERA SWAY (Settings): how much of that lag shows. 100% is JA's exactly; the default is a touch under it; 0 is
     // locked to the hero with no drift at all. The lag itself runs on JA's numbers either way
-    const ha = J.horz + side * (J.duel || 0), sw = G.camSway == null ? 0.8 : G.camSway;
+    const ha = J.horz + side * (J.duel || 0), sw = G.camSway == null ? CAM_SWAY : G.camSway;
     // The trail moves the lens and its aim point TOGETHER (the lens's lag, carried to both), so the view keeps facing the
     // way you look: JA's aim point catches up faster than its lens, which swings the view toward the way you're going and
     // sends a far crosshair the OTHER way across the screen. Here the hero and his crosshair drift out the same way.
@@ -472,8 +473,8 @@ export function updateCamera(dt){
     }
   }
   // HANDHELD SWAY — a faint idle drift so the view feels held, not bolted on; gone when moving fast or aiming
-  if (C.sway > 0 && !adsFly && G.mode === 'play'){
-    const sw = C.sway * (1 - clamp(speed / 6, 0, 1));
+  if (C.sway > 0 && S.idleSway > 0 && !adsFly && G.mode === 'play'){   // (CINEMATIC only: in the calmer styles the view holds still)
+    const sw = C.sway * S.idleSway * (1 - clamp(speed / 6, 0, 1));
     camera.position.x += Math.sin(now * 0.63) * sw; camera.position.y += Math.sin(now * 0.91 + 1.3) * sw * 0.7;
   }
   // TOUCHDOWN — the view dips with the impact (decayed in updatePlayer); it drops over a few frames rather than in one

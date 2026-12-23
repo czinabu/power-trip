@@ -20,17 +20,22 @@
 //   glance    on an objective handoff, swing the view to where the next one is
 //   relock    a locked foe falls: 'any' hands the lock to the next foe in view; 'near' only to one already near the
 //             crosshair (no swing across the screen); 'none' lets go and waits for the lock button
+//   lead      share of the look-ahead into your motion (the gunners' aim point runs ahead of you as you move: a drift)
+//   idleSway  the faint handheld drift while standing still (engine/camera.js; 0 holds the view still)
 //   focusLook share of a mouse or stick look that still turns the view while locked on
 import { G } from '../state.js';
 
 export const CAMERA_STYLES = ['comfort', 'standard', 'cinematic'];
 export const CAMERA_STYLE = {
-  comfort:   { fovSwing: 2,   fovRate: 3, roll: 0, list: 0.35, shakeRoll: 0,   zoomRate: 0.45, speedPull: 0.5,  crowdFrom: 3, calm: false, punch: 0.3, glance: false, relock: 'none', focusLook: 0.55 },
-  standard:  { fovSwing: 4,   fovRate: 4, roll: 0, list: 0.7,  shakeRoll: 0.5, zoomRate: 0.6,  speedPull: 0.75, crowdFrom: 2, calm: false, punch: 0.6, glance: false, relock: 'near', focusLook: 0.45 },
-  cinematic: { fovSwing: 1e9, fovRate: 7, roll: 1, list: 1,    shakeRoll: 1,   zoomRate: 1,    speedPull: 1,    crowdFrom: 0, calm: true,  punch: 1,   glance: true,  relock: 'any',  focusLook: 0.15 },
+  comfort:   { fovSwing: 2,   fovRate: 3, roll: 0, list: 0.35, shakeRoll: 0,   zoomRate: 0.45, speedPull: 0.5,  crowdFrom: 3, calm: false, punch: 0.3, glance: false, relock: 'none', focusLook: 0.55, lead: 0.3, idleSway: 0 },
+  standard:  { fovSwing: 4,   fovRate: 4, roll: 0, list: 0.7,  shakeRoll: 0.5, zoomRate: 0.6,  speedPull: 0.75, crowdFrom: 2, calm: false, punch: 0.6, glance: false, relock: 'near', focusLook: 0.45, lead: 0.5, idleSway: 0 },
+  cinematic: { fovSwing: 1e9, fovRate: 7, roll: 1, list: 1,    shakeRoll: 1,   zoomRate: 1,    speedPull: 1,    crowdFrom: 0, calm: true,  punch: 1,   glance: true,  relock: 'any',  focusLook: 0.15, lead: 1,   idleSway: 1 },
 };
 export const DEFAULT_CAMERA_STYLE = 'standard';
 // 'near' re-lock: the next foe must sit within this cone of the view's centre (cosine of the angle off it: ~22°)
 export const RELOCK_CONE = 0.93;
 // the player's current style's numbers
 export const camStyle = () => CAMERA_STYLE[G.camStyle] || CAMERA_STYLE[DEFAULT_CAMERA_STYLE];
+// CAMERA SWAY's default (Settings): how much of the Jedi rig's follow lag shows. 1 is Jedi Academy's; 0.8 was the old
+// default, and the hero and crosshair drifted well off centre on every run and strafe (Caleb, Dec 2026: "too strong")
+export const CAM_SWAY = 0.3;

@@ -65,7 +65,12 @@ export function updateFormSwitch(e, dt){
   if (e.ffPressT < FORM_SWITCH.after || G.gt - e.ffSwitchAt < FORM_SWITCH.cd) return;
   const opts = e.ffRep.filter(f => f !== e.ff && formEdge(f, G.stance) > 0);
   if (!opts.length){ e.ffPressT = 0; return; }
-  const nf = opts[(Math.random() * opts.length) | 0];
+  changeForm(e, opts[(Math.random() * opts.length) | 0]);
+  const p = e.group.position;
+  floater(V3(p.x, p.y + 2.6 * e.group.scale.y, p.z), 'CHANGES STANCE', '#ffb35a');   // (the badge shows to what)
+}
+// into form `nf`, its own tuning kept (also a named duel's second part: enemies/duel-parts.js)
+export function changeForm(e, nf){
   if (e.dp){
     const a = foeProfile(e.ff, e.rank), b = foeProfile(nf, e.rank);
     for (const k of new Set([...Object.keys(a), ...Object.keys(b)])){
@@ -77,8 +82,6 @@ export function updateFormSwitch(e, dt){
     e.strI = null;           // and starts its new form's string
   }
   e.ff = nf; e.ffPressT = 0; e.ffSwitchAt = G.gt;
-  const p = e.group.position;
-  floater(V3(p.x, p.y + 2.6 * e.group.scale.y, p.z), 'CHANGES STANCE', '#ffb35a');   // (the badge shows to what)
 }
 
 // your edge on this foe: +1 your form counters its form, −1 its form counters yours, ±½ a lore edge (data/foe-forms.js

@@ -14,7 +14,7 @@
               A duellist's guard strain is one thin line over its head, only while it is under strain. The words that end
               a duel still show (GUARD BROKEN, WINDED, PERFECT STRIKE)
      always   (FULL) everything, every difficulty
-   Training always shows everything it teaches with. The glint on a foe's blade (GLINT) and the plate for a named duellist
+   Training always shows everything it teaches with, and a duel between players always shows the strike mark. The glint on a foe's blade (GLINT) and the plate for a named duellist
    (DUEL_PLATE) are on whatever the setting. How much shows right now: game/cue-level.js. */
 export const GUARD_RINGS = {
   modes: ['fading', 'minimal', 'always'],

@@ -38,10 +38,17 @@ in the project files (`hero-ui/hero-ui-direction.html`).
 4. **Shared meaning colours.** Health, danger, ally, enemy and the objective marker are the same for every hero.
 5. **No left rails, no pills.** Each hero has its own frame and button shape.
 6. **Readable first.** 4.5:1 for reading text, nothing under 12px in the HUD at 720p, the controller focus ring in
-   the hero's colour (`.padfocus`).
+   the hero's colour (`.padfocus`). Lay a HUD piece out in the px of a 720p screen and add its id to the `zoom:var(--ui)`
+   list in `styles/readable.css`: it then grows with the screen and with Settings · SCREEN TEXT (`ui/readability.js`).
+   JS that places such a box in screen px divides by `uiScale()`.
 7. **Keep the fight visible.** The centre stays clear. In a fight (`body.hx-fight`, `ui/hud.js`) the objective
    tracker keeps only the objective in hand. No hero frame is bigger than the piece it replaced.
-8. **One pop-up at a time.** Every corner note goes through `ui/popups.js`: one on screen at a time, a banner cuts
+8. **Up while it matters.** `ui/hud-show.js` decides what shows: vitals go when full and quiet, XP shows as it is earned,
+   button hints until learned, the map and compass while there is somewhere to go; HOLD O brings it all back. A new
+   HUD piece gets its rule there. Settings · SCREEN ELEMENTS picks SMART, FULL or MINIMAL.
+9. **Subtitles** go through `ui/subtitles.js`: two short rows at most, a long line in pieces with its words unchanged, never
+   italic. In a story scene they sit in the lower black bar; in play on a dark plate, low and clear of the corners.
+10. **One pop-up at a time.** Every corner note goes through `ui/popups.js`: one on screen at a time, a banner cuts
    in first, foe tips next, rewards (skill points, masteries, unlocks, codex) wait for a lull and repeats merge.
    New pop-ups should use `pushPopup` (or `upToast`), never put their own element up directly.
 
@@ -63,8 +70,8 @@ and each hero's version of it.
 
 0. Tokens, `data-hero`, the ink rules, the pop-up queue. **Done.**
 1. Chapter card, objective tracker, HOLD O, pause, results. **Done.**
-2. The live HUD: vitals and meters, the ability and stance/loadout cluster (bottom right), banners, captions,
-   compass, squad panel, co-op chips, and the vitals' fight fade.
+2. The live HUD: vitals and meters, the ability and stance/loadout cluster (bottom right), banners,
+   compass, squad panel, co-op chips. Captions, text sizes and what shows when are **done**.
 3. Menus: profile **done**; settings, controls, saves, save files, co-op, codex, roadmap, sandbox, battle setup,
    confirms, the home screen and its tab bar in each hero's look **done** (settings, controls, saves and the roadmap follow the
    hero too, not the house look). Still to do: the forms and mastery pages, the hub and zone panels, ability cards,

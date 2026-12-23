@@ -82,6 +82,7 @@ import { INFILTRATE, setInfiltrateKit, endInfiltrate, infiltrateFrac, infiltrate
 import { INFIL } from '../data/infiltrate.js';
 import { WALKER_KIND, bindWalker, clearWalker, walkerSnap, walkerSync, updateWalkerGuest, walkerWreck, walkerSkip } from './walker.js';
 import { armDropIn } from './drop-in.js';
+import { startParts, lastPart } from '../enemies/duel-parts.js';
 
 const RED = 0xff4a3a, GREEN = 0x7bffae;
 const M = { on: false, def: null, i: 0, o: null, s: null, markers: [], props: [], fx: [], panelT: 0, waitT: 0, endT: 0, won: false,
@@ -811,6 +812,7 @@ const KINDS = {
         s.raged = true;
         if (e.dp) e.dp = { ...e.dp, ...o.rageDuel };   // (a gunfighter has no duelling profile to sharpen)
         e.spd *= 1.15;
+        lastPart(e);
         rageTurn(o, s, e);
       }
       if (s.scar && !gone) bleed(s, e, dt);
@@ -1420,6 +1422,7 @@ function spawnInquisitor(o, at = o.at, opts = {}){
     const N = namedForm(o, o.foe);
     setFoeForm(e, N.form, N.rank, N.repertoire);
     initDuel(e, { ...N.profile, ...(e.t.weapon === 'saber' ? {} : { deflect: 0 }), ...o.duel });
+    startParts(e, o);   // (it changes how it fights after its first big hit: data/duel-parts.js)
   } else if (e.dp) e.dp = { ...e.dp, ...o.duel };
   if (o.form && e.dp && STANCES[o.form]){
     e.form = o.form;

@@ -38,6 +38,8 @@ import { updateDisarm, endDisarm } from './disarm.js';
 import { FEINT, DUEL_PVP } from '../data/duel-guard.js';
 import { pvpOn } from '../game/pvp-rules.js';
 import { diffTellMul } from '../data/difficulty.js';
+import { DUEL_PARTS } from '../data/duel-parts.js';
+import { updateParts } from './duel-parts.js';
 // a light cut strains a guard a little less, a heavy one far more (player/jedi/weight.js); other blows keep their own
 const weighed = kind => kind === 'cut' || kind === 'finisher' ? cutMul(player.swing, 'posture') : 1;
 
@@ -181,7 +183,17 @@ const showsGuard = e => e.dp && e.dp.block >= 0.4;
 export const skilled = e => !!e && !!e.dp && !e.dp.brace && e.dp.block >= PERFECT.guard && !e.converted;
 const named = e => !!(e.champion || e.boss || e.warbringer || e.named);   // (e.named: a guest's puppet of the host's champion, net/foes.js)
 // a PERFECT number for this skilled blade: the rank and file's gentler one (PERFECT.rank), or a named one's/boss's own
-export const perfectFor = (e, k) => (e && !named(e) && PERFECT.rank[k] != null ? PERFECT.rank[k] : PERFECT[k]);
+// (or its own while it is met one on one: PERFECT.solo)
+export const perfectFor = (e, k) => (!e || named(e) ? PERFECT[k] : (solo(e) ? PERFECT.solo[k] : null) ?? PERFECT.rank[k] ?? PERFECT[k]);
+/* ONE ON ONE — a rank-and-file blade with nobody beside it. Once it has had company, or you have, it stays a crowd's
+   fighter to the end, so the last one of a pack falls as it always has. A guest reads it off the snapshot. */
+const solo = e => skilled(e) && !e.sparring && !G.training && (e.net ? !!(e.ng && e.ng[NG.solo]) : e.soloOk === true);
+function watchSolo(e){
+  if (e.soloOk === false || G.gt < (e.soloAt || 0)) return;
+  e.soloAt = G.gt + 0.4;
+  const p = e.group.position, R = PERFECT.solo.alone;
+  e.soloOk = heroesHere() < 2 && !enemies.some(o => o !== e && !o.dead && !o.converted && Math.hypot(o.group.position.x - p.x, o.group.position.z - p.z) < R);
+}
 // how far a strained guard has begun to give, 0-1 (data/duel.js press.sag)
 export const tiredOf = e => !e.dp || e.dp.brace ? 0 : clamp((strainOf(e) - DUEL.press.sag.from) / (1 - DUEL.press.sag.from), 0, 1);
 const strainOf = e => e.net ? (e.ng ? e.ng[NG.posture] / 100 : 0) : clamp((e.posture || 0) / ((e.dp && e.dp.posture) || 1), 0, 1);
@@ -189,6 +201,7 @@ const strainOf = e => e.net ? (e.ng ? e.ng[NG.posture] / 100 : 0) : clamp((e.pos
 /* ---------------- per-frame (called from ai.js for every living duelling foe) ---------------- */
 export function updateDuel(e, dt, dist){
   const g = e.group, p = e.dp;
+  if (!named(e)) watchSolo(e);
   watchFeint(e, e.plan ? e.plan.side : null);   // a feint's switch flashes on its blade (enemies/blade-glint.js)
   if (e.disarm) updateDisarm(e, dt);   // MAKASHI took its blade: the hilt in flight, on the floor, or coming back (disarm.js)
   // posture drains back once the foe has been left alone for a moment
@@ -247,6 +260,13 @@ export function updateDuel(e, dt, dist){
       g.userData.bodyMat.emissiveIntensity = 0;
       if (e.token) dropToken(e, true);
     }
+  }
+  // a named duel's second part (enemies/duel-parts.js): it gives ground, twirls, and comes back fighting another way
+  if (e.parts && !e.dead && updateParts(e)){
+    e.posture = 0; e.counterQueued = false; e.plan = null; e.exch = null; e.rallyT = 0;
+    e.state = 'recover'; e.st = DUEL_PARTS.beat; e.skipT = FOOTWORK.backT * 1.6; e.flourishNext = G.gt + FOOTWORK.backT;
+    g.userData.bodyMat.emissiveIntensity = 0;
+    if (e.token) dropToken(e, true);
   }
   const guarding = !p.brace && GUARDING[e.state] && dist < DUEL.guardRange && !e.converted && !e.disarm;   // (a bracing foe holds no guard: no pose, no arc; nor a disarmed one, empty-handed)
   // hold the weapon on the guarded line (the readable tell), back to the carry otherwise
@@ -1405,7 +1425,8 @@ export function endLock(){
    meet its own cuts with the same rules a solo fight has (the sealed arc, the off-line odds). A cut the guest's screen
    turns is sent back (hooks.guard), and the host puts the posture and breath it costs on the real foe. */
 const NG = { line: 0, up: 1, posture: 2, breath: 3, read: 4, block: 5, brace: 6, winded: 7,
-  lock: 8, push: 9, deflect: 10, dodge: 11, parry: 12, flip: 13, side: 14, max: 15, elite: 16, strike: 17, shield: 18, dig: 19 };   // (17: the line its wind-up comes in on, for this player's guard: player/jedi/guardline.js)
+  lock: 8, push: 9, deflect: 10, dodge: 11, parry: 12, flip: 13, side: 14, max: 15, elite: 16, strike: 17, shield: 18, dig: 19,
+  eta: 20, seat: 21, part: 22, plan: 23, solo: 24 };   // (17: the line its wind-up comes in on, for this player's guard: player/jedi/guardline.js)
 const STRIKE_LINES = ['L', 'R', 'H', 'Lo', 'T'];   // (8 on: its profile, for the puppet's e.dp)
 const line0 = e => LINES[e.ng ? e.ng[NG.line] : 2] || 'H';
 // host: a duellist's guard as the snapshot sends it, or 0
@@ -1419,8 +1440,21 @@ export function duelRec(e){
     p.lock ? 1 : 0, Math.round((p.push || 0) * 100), Math.round((p.deflect || 0) * 100), Math.round((p.dodge || 0) * 100),
     Math.round((p.parry || 0) * 100), Math.round((p.flip || 0) * 100), Math.round((p.side || 0) * 100), p.posture || 0, p.elite ? 1 : 0,
     (e.state === 'windup' || e.state === 'strike') && e.plan ? STRIKE_LINES.indexOf(e.plan.side) : -1,
-    e.t.shield && !e.shieldBroken ? 1 : 0, e.digT > 0 ? 1 : 0];
+    e.t.shield && !e.shieldBroken ? 1 : 0, e.digT > 0 ? 1 : 0,
+    // (20: ms until its strike lands · 21: the seat of the hero it is for · 22, 23: a named duel's part and plan · 24: met one on one)
+    e.plan && (e.state === 'windup' || e.state === 'strike') ? Math.round(strikeEta(e) * 1000) : -1, (e.hero && e.hero.slot) || 0,
+    e.part || 0, e.partPlan ?? -1, solo(e) ? 1 : 0];
 }
+// s until a duellist's strike lands: the rest of the wind-up, then the strike up to the blow (enemies/ai.js)
+export function strikeEta(e){
+  if (e.net){ const n = e.ng; return n && n[NG.eta] >= 0 ? Math.max(0, n[NG.eta] / 1000 - (G.gt - (e.ngAt ?? G.gt))) : null; }
+  const sw = (e.t.swing || 0.16) * (e.plan.swingMul || 1), hit = sw * (e.plan.hitK || 0.5);
+  return e.state === 'strike' ? (e.struck ? 0 : Math.max(0, hit - ((e.swDur || sw) - Math.max(e.st, 0)))) : Math.max(e.st, 0) + hit;
+}
+// guest: the seat of the hero a host's duellist is striking at (an older host sends none: null)
+export const netStrikeSeat = e => (e.ng ? e.ng[NG.seat] ?? null : null);
+// a named duel's part (1 … 3, 0: it has none) and the plan its second part goes by (-1: it changed form)
+export const partOf = e => (e.net ? { n: (e.ng && e.ng[NG.part]) || 0, plan: e.ng ? e.ng[NG.plan] ?? -1 : -1 } : { n: e.part || 0, plan: e.partPlan ?? -1 });
 // guest: the line a host's duellist is winding up on (null: not striking), from the snapshot
 export const netStrikeLine = e => (e.ng && e.ng[NG.strike] >= 0 ? STRIKE_LINES[e.ng[NG.strike]] : null);
 /* THE DUEL PLATE (ui/duel-plate.js): a named duellist that holds a guard gets one, and what it shows, on the host's screen

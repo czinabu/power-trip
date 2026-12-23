@@ -205,7 +205,7 @@ function applyRec(e, rec){
     applyCuts(e, cut, h && h.dir, h && h.n);
   }
   e.cutDrop = drop || 0; e.cutTwist = twist ?? null;
-  e.ng = duel || null;   // its guard as the host holds it: the crescent, the posture bar, and whether it turns this player's cuts (duel.js)
+  e.ng = duel || null; e.ngAt = G.gt;   // its guard as the host holds it: the crescent, the posture bar, and whether it turns this player's cuts (duel.js)
   netProfile(e);         // ...and its profile, as e.dp: bolt deflection, the saber lock, the forms' bonuses against duellists
   if (rec[28]) e.callName = rec[28];
   if (rec[27]){ const [f, r] = rec[27].split('|'); e.ff = f; e.rank = r; }   // its form and rank: the counter edge and the tag (enemies/foeform.js)

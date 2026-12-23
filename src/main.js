@@ -182,7 +182,7 @@ import { updateWaits } from './net/waits.js';
 import { updateWaiting, waitingUp } from './ui/waiting.js';
 import { voteState } from './game/group-choice.js';
 import './net/foefire.js';
-import { pvpTestBlow, guardAgo as pvpGuardAgo, pvpIncoming, pvpInfo } from './net/pvp.js';   // duel mode's blows between players
+import { pvpTestBlow, guardAgo as pvpGuardAgo, pvpInfo } from './net/pvp.js';   // duel mode's blows between players
 import { updateDuel, duelInfo, startPractice, challenge as duelChallenge, answer as duelAnswer, rematch as duelRematch, leaveDuel, toBalcony, honours as duelHonours } from './game/duel-mode.js';
 import { updateDuelUi, openChallenge } from './ui/duel-ui.js';
 import { updateSquadNet } from './net/squad.js';
@@ -359,7 +359,7 @@ Object.assign(window.GAME, { invite: { last: lastInvite, open: (link) => coopArr
 Object.assign(window.GAME, { APPRENTICE });   // the Padawan, the foundling, the trooper's second (allies/apprentice.js), for tests
 Object.assign(window.GAME, { wind: { gust, setBreeze } });   // the air the cloth moves in, for tools/shots/cloth.mjs
 Object.assign(window.GAME, { bladeLook: BLADE_U });   // the lightsaber glow's live tuning (fx/blade-glow.js), for tests
-Object.assign(window.GAME.duel, { info: duelInfo, practice: startPractice, challenge: duelChallenge, answer: duelAnswer, rematch: duelRematch, leave: leaveDuel, balcony: toBalcony, honours: duelHonours, open: openChallenge, testBlow: pvpTestBlow, guardAgo: pvpGuardAgo, incoming: pvpIncoming, pvp: pvpInfo });   // duel mode (game/duel-mode.js), for tests
+Object.assign(window.GAME.duel, { info: duelInfo, practice: startPractice, challenge: duelChallenge, answer: duelAnswer, rematch: duelRematch, leave: leaveDuel, balcony: toBalcony, honours: duelHonours, open: openChallenge, testBlow: pvpTestBlow, guardAgo: pvpGuardAgo, strikeMark, startParts, lastPart, pvp: pvpInfo });   // duel mode (game/duel-mode.js), for tests
 Object.assign(window.GAME, { walker: { state: walkerState, skipStep: walkerSkipStep }, chase: { state: chaseState } });   // the walker takedown (game/walker.js) and the zone chase (game/zone-chase.js), for tests
 Object.assign(window.GAME, { startCampaign, startChapter, nextChapter, chapters, campaignWon });
 Object.assign(window.GAME, { gate: { start: startGate, open: gateOpen, veteranKit, finale: () => shared.finale } });   // ACT IV (game/gate.js), for tests
@@ -367,6 +367,8 @@ import { BS as battleSim, placeAt as battlePlace, enterSetup as battleEnter, sta
 import { openBattleSetup } from './ui/battlesim-ui.js';
 Object.assign(window.GAME, { battle: { BS: battleSim, open: openBattleSetup, enter: battleEnter, place: battlePlace, start: startBattle, replay: replayBattle, save: battleSave, load: battleLoad, clear: battleClear } });   // the sandbox's battle simulator (game/battlesim.js), for tests
 Object.assign(window.GAME, { switchWeapon, setKit, grantGun, beskarPress });   // the Mando's loadout and beskar parry (game/armory.js, mando/weapons.js), for tests   // the campaign's chapters (game/campaign.js), for tests
+import { strikeMark } from './player/jedi/guardline.js';
+import { startParts, lastPart } from './enemies/duel-parts.js';   // (for tests and the duel sim)
 import { queueMeditation } from './game/meditation.js';
 import { queueAbilityCards, abilityCardUp } from './ui/ability-card.js';
 Object.assign(window.GAME, { meditation: { queue: queueMeditation }, abilityCards: { queue: queueAbilityCards, up: abilityCardUp } });   // a form learned in a run: the unlock card and the loadout (game/meditation.js), for tests

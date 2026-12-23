@@ -27,6 +27,7 @@ import { FORMS, LOADOUT_SLOTS, DEFAULT_LOADOUT, STARTING_FORMS, migrateForm, cle
 import { setLoadout } from '../player/jedi/stance.js';
 import { refreshSandboxScope, foeOffered, mapOffered, kitOffered, formOffered } from './sandbox-unlocks.js';
 import { battleMapChanged, battleAfterRestart, updateBattle } from './battlesim.js';
+import { playBossIntro } from './cutscene.js';
 export { sandboxUnlocked } from './sandbox-unlocks.js';
 
 // the panel's settings: how many foes a pick calls in, whether they come elite or stand still as dummies
@@ -164,7 +165,7 @@ export function sandboxSpawn(id){
     if (bossUp()){ showBanner('', 'ONE BOSS AT A TIME', 1.2); return; }
     const b = id === 'raid' ? spawnFinale('kharel', { x: p.x + fx * 10, z: p.z + fz * 10 }) : spawnBoss();   // (the raid boss: Darth Kharel, his sunder bar and all)
     const s = spot(0, 1);
-    if (b) b.group.position.set(s.x, 0, s.z);
+    if (b){ b.group.position.set(s.x, 0, s.z); playBossIntro(); }   // (his entrance, once a visit for each boss)
     return;
   }
   G.forceElite = SB.elite;

@@ -18,6 +18,7 @@
                    COORDINATED FIRE (player/gunner-flow.js), with nobody else close
             deadeye  the last bolt of the Mandalorian's DEAD EYE kills (player/gunner-flow.js), with nobody else close
             (an ordinary kill never gets one: engine/killcam.js bigFoe; a co-op partner's kill never moves your lens)
+            then: a second shot after the blow, at the world's full speed: a boss's fall, and the hero standing over him
             per kind: dur (s, real time) · slow (the world's speed through the hold) · size (× how much of the pair the
             frame takes in: a boss needs more) · shots (which of SHOTS below it draws from)
    shots    the framings, drawn at random, never one of the last `fresh` used. Each is worked out from the frame it wants,
@@ -44,12 +45,15 @@ export const KILLCAM = {
     takedown: { dur: 1.2, slow: 0.28 },
     flank: { dur: 1.25, slow: 0.3 },
     deadeye: { dur: 1.35, slow: 0.26 },
-    boss: { dur: 2.1, slow: 0.3, size: 1.45 },
+    boss: { dur: 2.1, slow: 0.3, size: 1.45, then: { shot: 'over', dur: 2.2 } },
   },
   shots: {
     profile:  { tall: 3.7, at: 0.5,  look: 1.4, up: 0.85, ang: 0, fit: true },   // square on, low: the two of them and the blade between
     low:      { tall: 3.3, at: 0.3,  look: 1.6,  up: 0.4,  ang: 0.5, far: 3.5 },   // past the falling foe, up at the hero
     shoulder: { tall: 3.4, at: 0.65, look: 1.5,  up: 1.9,  ang: -0.85, fit: true }, // from behind the hero's shoulder, on the foe
+    // (only a boss's second shot: low, off the hero's shoulder, so they stand tall over the one on his knees beyond. `past`: how
+    // far (m) the lens stands off the hero, its angle of view following from that · `aim`: where between the two it looks)
+    over:     { tall: 3.3, at: 0,    look: 1.45, up: 0.5,  ang: -0.45, past: 5.2, aim: 0.42, only: true },
     high:     { tall: 4.4, at: 0.5,  look: 1.1,  up: 3.6,  ang: -0.35, fit: true },   // from above: the end of it
   },
   fresh: 2, lenses: [21, 27, 34, 44, 56],

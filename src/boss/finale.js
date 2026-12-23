@@ -594,7 +594,7 @@ export function finaleNet(m){
       const pe = puppetOfNid(guestNet.n); if (D.look.phase && pe) D.look.phase(pe, m.p, true); }
     return;
   }
-  if (m.k === 'down'){ bossDown(); if (D) noteTrophy(D.def.id); MUSIC.bossFinish(); if (D) showBanner(D.def.fallLine || (D.def.name + ' FALLS'), '', 3.2); teardown(); return; }   // (his puppet kneels and fades with the snapshot)
+  if (m.k === 'down'){ bossDown(); { const pe = puppetOfNid(m.n); if (pe) killCam('boss', pe); } if (D) noteTrophy(D.def.id); MUSIC.bossFinish(); if (D) showBanner(D.def.fallLine || (D.def.name + ' FALLS'), '', 3.2); teardown(); return; }   // (his puppet kneels and fades with the snapshot)
   if (D && D.look.netFx) D.look.netFx(m, puppetOfNid(m.n));
 }
 const guestNet = { n: null, id: null, phase: 1, mods: null };

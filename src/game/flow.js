@@ -96,7 +96,7 @@ function spawnBossWhenReady(still, ms){
     if (!still()) return;
     if (coopRun.live && (G.skillSelect || coopRun.guestPicking)) return void setTimeout(go, 500);
     spawnBoss();
-    if (G.chapter >= 0) playBossIntro();   // the campaign's last boss gets his entrance (game/cutscene.js)
+    playBossIntro();   // his entrance (game/cutscene.js): with the story's words in the campaign, without them anywhere else
   }, ms);
 }
 // called as any level but a hub's starts, before it builds (a hook, so this file needn't import its listeners)

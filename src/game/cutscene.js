@@ -272,24 +272,112 @@ const shot = (on, from, to, t, look, extra = {}) => ({ on, from, to, t, look, ..
 const LENSES = [18, 22, 28, 36, 46], PAIR_LENSES = [24, 30, 36, 42];
 const reach = (tall, fov) => tall / 2 / Math.tan(fov * Math.PI / 360);
 const FACE = { h: -0.36, eye: true, sized: true };   // (the eyes on the upper third, clear of the letterbox)
-// the hero speaks or listens: a close three-quarter, alternating sides line by line
+// the hero speaks or listens: a close three-quarter, always from the same side of whoever they face (the line: placeShot).
+// Lines in a row change size instead, a medium then a close, so a cut never looks like a jump
 function heroLines(lines, side = 1){
   return lines.map((ln, k) => {
-    const s = (k % 2 ? -1 : 1) * side;
+    const s = side, wide = k % 2 ? 1.4 : 1;
     // (framed off the hero's eyes, not a fixed height: a hero standing at ease would put the head under the letterbox)
-    return shot('hero', [0.6 * s, 0, -0.12], [0.42 * s, 0, -0.08], lineTime(ln), { on: 'hero', ...FACE }, { line: ln, mirror: true, eye: true, tall: [1.9, 1.65] });
+    return shot('hero', [0.6 * s, 0, -0.12], [0.42 * s, 0, -0.08], lineTime(ln), { on: 'hero', ...FACE }, { line: ln, mirror: true, eye: true, tall: [1.9 * wide, 1.65 * wide] });
   });
 }
 function actorLines(lines, who){
   return lines.map((ln, k) => {
-    const s = k % 2 ? -1 : 1;
-    return shot('actor', [0.5 * s, 0, -0.35], [0.36 * s, 0, -0.2], lineTime(ln), { on: 'actor', ...FACE }, { line: [ln[0] || who, ln[1]], mirror: true, eye: true, tall: [1.9, 1.6] });
+    const s = -1, wide = k % 2 ? 1.4 : 1;
+    return shot('actor', [0.5 * s, 0, -0.35], [0.36 * s, 0, -0.2], lineTime(ln), { on: 'actor', ...FACE }, { line: [ln[0] || who, ln[1]], mirror: true, eye: true, tall: [1.9 * wide, 1.6 * wide] });
   });
 }
 // a look over the hero's shoulder at the actor (the hero turned to face it)
 const overShoulder = (t) => shot('hero', [Math.PI + 0.42, 4.4, 2.1], [Math.PI + 0.3, 3.9, 2.0], t, { on: 'actor', h: 1.4 }, { mirror: true });
 // the last shot settles behind the hero, close to where the play camera sits, so the hand back is a short cut
 const settle = (look) => shot('hero', [Math.PI, 5.6, 2.7], [Math.PI, 4.8, 2.4], 1.1, look || { on: 'hero', ahead: 8, h: 1.2 });
+/* THE STANDOFF: a boss's arrival opens and closes on the two of them in one wide frame, the room dimmed. Near each other,
+   it is square on to the pair, low, both head to foot; further apart, the lens stands well back behind the hero on a long
+   lens, which draws the boss up large past them. Every lens and side is tried for a clear view of both; with none, it is
+   the boss on his own, head to foot */
+const STAND = { near: 13, dim: 0.6, lenses: [22, 28, 36, 46], far: [13, 18, 26, 36], up: 0.9 };
+function standoff(t, extra = {}){
+  return { ...overShoulder(t), kind: 'stand', dim: STAND.dim, aim: aimStandoff, ...extra };
+}
+function aimStandoff(s){
+  s.rig = null; s.fov = 0;
+  const h = playerPos(), a = C.actors[s.with || 0]; if (!a || !a.g){ s.aim = null; pickSide(s); return; }
+  const b = a.g.position, sc = Math.max(1, a.scale || 1), asp = Math.max(0.5, camera.aspect), y0 = Math.min(h.y, b.y);
+  const gap = Math.max(1, Math.hypot(b.x - h.x, b.z - h.z)), ux = (b.x - h.x) / gap, uz = (b.z - h.z) / gap;
+  const eh = eyeOf('hero'), eb = eyeOf(a), sides = C.axis < 0 ? [-1, 1] : [1, -1];
+  const from = new THREE.Vector3(), look = new THREE.Vector3();
+  let best = null;
+  // (dx: along the line from the hero to the boss · dz: off to its right)
+  const tryAt = (along, off, up, lx, ly, off2, fov, side) => {
+    from.set(h.x + ux * along - uz * off * side, y0 + up, h.z + uz * along + ux * off * side);
+    const k = Math.min(lensView(h.x, eh - 0.2, h.z, from.x, from.y, from.z), lensView(b.x, eb - 0.2, b.z, from.x, from.y, from.z), lensView(h.x, y0 + 0.9, h.z, from.x, from.y, from.z)) - 0.5 * atLens(from) - 0.3 * inWay(from.x, from.z, { x: b.x, z: b.z }, a);
+    if (!best || k > best.k + 0.02){ look.set(h.x + ux * lx - uz * off2 * side, y0 + ly, h.z + uz * lx + ux * off2 * side); best = { k, side, fov, p: from.clone(), l: look.clone() }; }
+    return k > 0.97;
+  };
+  search: {
+    if (gap <= STAND.near){
+      const tall = Math.max(3.6 * sc, (gap + 2.6 * sc) / asp);
+      for (const turn of [-0.22, 0.22, -0.5, 0.5]) for (const side of sides) for (const fov of STAND.lenses){
+        const d = reach(tall, fov);
+        if (tryAt(gap / 2 + Math.sin(turn) * d, Math.cos(turn) * d, STAND.up, gap / 2, Math.max(1.2, tall * 0.34), 0, fov, side)) break search;
+      }
+    }
+    // (a long way off, the frame closes in on the hero from the waist up, on a longer lens still: the boss stays a figure, not a speck)
+    const long = gap > 24;
+    for (const up of [STAND.up + 0.5, 2.6, 3.8]) for (const side of sides) for (const fov of long ? STAND.far : STAND.lenses) for (const open of [1, 0.7]){
+      // (the hero a third of the way in from one edge, the boss from the other)
+      const tall = (long ? 2.7 : 3.9) / Math.min(1, asp / 1.4), d = reach(tall, fov), part = tall * asp * 0.17 * open;
+      if (tryAt(-d, 2 * part * (d + gap) / gap, up, 0, long ? 1.95 : 1.75, part, fov, side)) break search;
+    }
+  }
+  if (!best || best.k < 0.9){   // (something stands between the two of them wherever the lens goes: the boss on his own, head to foot)
+    Object.assign(s, { aim: null, on: s.with || 'actor', from: [0.55, 0, -0.9], to: [0.4, 0, -0.8], look: { on: s.with || 'actor', h: -1.05, eye: true, sized: true }, eye: true, tall: [4.4, 4.0] });
+    pickSide(s); return;
+  }
+  C.axis = best.side;
+  s.fov = best.fov;
+  const p1 = best.p.clone().lerp(best.l, 0.07);   // (a slow push in)
+  s.rig = (k, P, L) => { P.lerpVectors(best.p, p1, k); P.y = Math.max(P.y, y0 + 0.4); L.copy(best.l); };
+}
+/* A DETAIL: a hand by a hilt, a holster, boots coming on. These faces say little, so a scene cuts to what the body is doing.
+   part: 'hilt' (whatever weapon hangs on the hero, or its hand) or 'boots' (the walking actor's) */
+function heroGrip(out){
+  const R = player.rig, S = R && R.sockets; if (!S) return null;
+  const on = (m) => m && m.visible && m.parent && (m.parent === S.belt || m.parent === S.hipR || m.parent === S.hipL) ? m : null;
+  const w = on(player.saberHand) || on(player.darksaberMesh) || (player.pistols && (on(player.pistols.R) || on(player.pistols.L))) || S.handR;
+  w.getWorldPosition(out);
+  // (between the weapon and the hand hanging by it)
+  if (w !== S.handR){ (w.parent === S.hipR ? S.handR : S.handL).getWorldPosition(X1); out.lerp(X1, 0.45); out.y = Math.max(out.y, X1.y + 0.16); }
+  return out;
+}
+function detail(part, t, extra = {}){
+  return shot(part === 'boots' ? 'actor' : 'hero', [0.8, 2.6, 0.7], [0.7, 2.4, 0.7], t, part === 'boots' ? { on: 'actor', h: 0.3 } : { on: 'hero', h: 1.2 }, { mirror: true, kind: 'detail', aim: (s) => aimDetail(s, part), ...extra });
+}
+function aimDetail(s, part){
+  s.rig = null; const boots = part === 'boots', a = boots ? C.actors[0] : null, at = new THREE.Vector3();
+  if (boots ? !(a && a.g) : !heroGrip(at)){ s.aim = null; pickSide(s); return; }
+  const g = boots ? a.g.position : playerPos(), sc = boots ? a.scale || 1 : 1, yaw = boots && a.walk ? yawTo(a.walk.x0, a.walk.z0, a.walk.x1, a.walk.z1) : boots ? a.g.rotation.y : C.heroYaw;
+  if (boots) at.set(g.x, g.y + 0.5 * sc, g.z);
+  const tall = (boots ? 1.5 * sc : 0.8) * Math.max(1, 1.1 / camera.aspect);
+  // (a hip's lens stands out from that hip; boots are met head on, a little to one side)
+  const out = boots ? yaw : Math.atan2(at.x - g.x, at.z - g.z), away = new THREE.Vector3(), p = new THREE.Vector3();
+  let best = null;
+  search: for (const fov of [20, 28, 38]) for (const da of boots ? [0.45, -0.45, 0.8, -0.8] : [0, 0.45, -0.45, 0.9, -0.9]){
+    const d = reach(tall, fov), ang = out + da;
+    p.set(at.x + Math.sin(ang) * d, boots ? g.y + 0.35 : at.y + 0.25, at.z + Math.cos(ang) * d);
+    const k = lensView(at.x + Math.sin(ang) * 0.3, at.y + 0.1, at.z + Math.cos(ang) * 0.3, p.x, p.y, p.z) - 0.5 * atLens(p);
+    if (!best || k > best.k + 0.02) best = { k, fov, d: away.subVectors(p, at).clone() };
+    if (k > 0.97) break search;
+  }
+  if (best.k < 0.8){ s.aim = null; pickSide(s); return; }
+  s.fov = best.fov;
+  const pos = new THREE.Vector3(), x0 = g.x, z0 = g.z;
+  s.rig = (k, P, L) => {   // (the grip moves with the breathing body, so the lens rides its own spot, not the body's)
+    pos.copy(at); if (boots){ pos.x += (a.g.position.x - x0) * 0.75; pos.z += (a.g.position.z - z0) * 0.75; }
+    L.copy(pos); P.copy(pos).addScaledVector(best.d, 1 - 0.06 * k);
+  };
+}
+
 // a duel's last beat: over the hero's shoulder on a long lens, so the foe stands large past them: its hand goes to the
 // belt, the blade comes up out of the hilt and its guard rises (game/duel-draw.js), all of it inside the letterbox
 // (`frame`: the height, in m at the foe, the shot takes in; the angle of view follows from how far off it stands)
@@ -401,7 +489,7 @@ function start(opts){
   if (opts.face){ G.yaw = yawTo(pp.x, pp.z, opts.face[0], opts.face[1]); G.pitch = 0.1; }
   C.before = new Set(enemies); C.hid = [];   // (the foes already on the field: hideDouble)
   Object.assign(C, { on: true, key: opts.key || '', shots: opts.shots, i: 0, t: 0, actors: opts.actors || [], kept: [], keepYaw: opts.keepYaw ?? G.yaw, heroYaw: G.yaw,
-                     mark: opts.mark || null, onDone: opts.onDone || null, fade: 0, ending: false, shown: null, titled: null, pair: 0, one: opts.one || null, at: performance.now() });
+                     mark: opts.mark || null, onDone: opts.onDone || null, fade: 0, ending: false, shown: null, titled: null, pair: 0, axis: 0, one: opts.one || null, at: performance.now() });
   if (C.one) oneBegin();   // (from where the play camera is now, before anything turns the hero)
   if (C.mark && C.mark.yaw == null) C.mark.yaw = yawTo(C.mark.x, C.mark.z, pp.x, pp.z);
   G.cutscene = true;
@@ -518,7 +606,7 @@ function showShot(){
   const s = C.shots[C.i];
   // who says this shot's line: an actor on set, the hero, or nobody we can see (a voice in the ear)
   const spk = s.speaker != null ? s.speaker : (s.line && s.on === 'actor' ? 0 : -1);
-  const heroTalks = !!(s.line && (s.heroSpeaks || (s.on === 'hero' && heroLine(s.line))));
+  const heroTalks = !!(s.line && (s.heroSpeaks ?? (s.on === 'hero' && heroLine(s.line))));
   C.talker = !s.line || s.comms ? null : spk >= 0 && C.actors[spk] && C.actors[spk].g ? C.actors[spk] : heroTalks ? 'hero' : null;
   if (s.line !== C.shown){ const tone = toneOf(s.line, C.talker); setLine(s.line || null, !!s.comms, tone); C.shown = s.line;
     if (s.line && sub){ sub.of = 0; for (let j = C.i; j < C.shots.length && C.shots[j].line === s.line; j++) sub.of += C.shots[j].t; }   // (the time every shot of this line has)
@@ -567,6 +655,23 @@ function lensAt(s, k, side, out){
 }
 // a close shot takes whichever side of its subject has the clearer view (a crate between lens and face mirrors it)
 const Q = new THREE.Vector3();
+/* THE LINE between the hero and whoever they face. Every shot of the two is taken from the same side of it, so the one on
+   the left of the screen stays on the left and they keep facing each other across the cuts (film's 180-degree rule). The
+   first shot of a pair sets the side; a side with no clear view may still be crossed for one that has, and the scene stays
+   on the new side after that. +1: the hero's left as they face the other, -1: their right */
+// (one side for a whole group: the hero on one end of the frame, everyone they talk to on the other)
+// which side of the line shot s's lens (at `side`) is on: 0 if it's right on it, or the shot isn't of the two of them
+function lineSide(s, side){
+  const i = s.pair != null ? s.pair : onActor(s.on) ? (s.on === 'actor' ? 0 : s.on) : s.to2 != null ? s.to2 : 0, a = C.actors[i];
+  if (!a || !a.g || s.on === 'mark') return 0;
+  const p = playerPos(), q = a.g.position, dx = q.x - p.x, dz = q.z - p.z, l = Math.hypot(dx, dz);
+  if (l < 0.3) return 0;
+  lensAt(s, 0.5, side, X1);
+  const c = ((X1.x - p.x) * -dz + (X1.z - p.z) * dx) / l;
+  return Math.abs(c) < 0.25 ? 0 : Math.sign(c);
+}
+const X1 = new THREE.Vector3(), CROSS = 0.55;   // (how much clearer the view from across the line has to be)
+function crosses(s, side){ const c = lineSide(s, side); return c && C.axis && c !== C.axis ? CROSS : 0; }
 // how many of the others on set stand between the lens (at shot s, side) and the two it frames
 function crowded(s, side){
   lensAt(s, 0.5, side, Q);
@@ -582,6 +687,8 @@ function crowded(s, side){
 }
 // the longest lens with a clear view of its subject from one side or the other; failing them all, whichever saw the most
 function pickSide(s){
+  if (s.same){ for (const k of ['from', 'to', 'side', 'fov', 'rig', 'tall0', 'base']) s[k] = s.same[k]; if (s.side) return; }   // (the same picture going on under the next words)
+  if (s.aim){ s.aim(s); return; }   // (it works out its own rig)
   if (s.tall && !s.tall0){
     s.tall0 = s.tall; const A = anchor(s.on), sc = onActor(s.on) ? Math.max(1, A.scale || 1) : 1, two = s.kind === 'two', asp = camera.aspect;
     // (a narrow screen shows less to the sides: it takes in more height, so a face or the pair still fits across)
@@ -595,14 +702,16 @@ function pickSide(s){
       if (k > 0.97) break;
     }
     s.from = best.from; s.to = best.to; s.side = best.side; s.fov = best.fov;
+    keepLine(s);
     return;
   }
-  placeShot(s, false);
+  placeShot(s, false); keepLine(s);
   if (s.frame){   // (framed on what it looks at, from where it stands)
     const A = anchor(s.look.on); lookPoint(s.look, L); lensAt(s, 0.5, s.side, Q);
     s.fov = Math.max(12, Math.min(52, 2 * Math.atan(s.frame * Math.max(1, A.scale || 1) * Math.max(1, 1 / camera.aspect) / 2 / Q.distanceTo(L)) * 180 / Math.PI));
   }
 }
+function keepLine(s){ if (s.kind === 'goal' || s.title && s.on === 'hero') return; const c = lineSide(s, s.side || 1); if (c) C.axis = c; }
 // choose the side (and, `exact` or not, a closer or wider stand) with the best view for this lens; how good it is (1: clear)
 function placeShot(s, exact){
   s.side = 1;
@@ -616,9 +725,9 @@ function placeShot(s, exact){
       for (const dy of s.tall ? [0.1, 1.0] : [0.1])   // (the face, and down to the belt: a long lens has more between it and them)
         v = Math.min(v, lensView(p.x, ey - dy, p.z, Q.x, Q.y, Q.z), b && b.g ? lensView(b.g.position.x, eb - dy, b.g.position.z, Q.x, Q.y, Q.z) : 1); } return v; };
     let best = null, bestK = -9;
-    search: for (const m of exact ? [1] : [1, 0.78, 0.6]) for (const da of [0, 0.35, -0.35]) for (const side of [1, -1]){
+    search: for (const m of exact ? [1] : [1, 0.78, 0.6]) for (const da of [0, 0.35, -0.35, 0.6, -0.6]) for (const side of [1, -1]){
       s.from = [f0[0] + da, f0[1] * m, f0[2]]; s.to = [t0[0] + da, t0[1] * m, t0[2]];
-      const k = view(side) - crowded(s, side) * 0.5;
+      const k = view(side) - crowded(s, side) * 0.5 - crosses(s, side);
       if (k > bestK){ bestK = k; best = [s.from, s.to, side]; }
       if (k > 0.98) break search;
     }
@@ -634,7 +743,7 @@ function placeShot(s, exact){
     let best = null, bestK = -1;
     search: for (const d of exact ? [d0] : [d0, d0 * 0.86, d0 * 0.72]) for (const a of [0.58, 0.8, 0.4, 1.05]) for (const side of [sd, -sd]){
       s.from = [a * side, d, h0]; s.to = [a * 0.82 * side, d * near, h1];
-      const k = Math.min(view(0), view(1));
+      const k = Math.min(view(0), view(1)) - crosses(s, 1);
       if (k > bestK){ bestK = k; best = [s.from, s.to]; }
       if (k > 0.98) break search;
     }
@@ -644,7 +753,7 @@ function placeShot(s, exact){
   if (!s.mirror) return 1;
   lookPoint(s.look, L);
   if (s.tall){   // (a long lens stands well off: walls and scenery count as well as props)
-    const see = (side) => { let v = 1; for (const k of [0, 1]){ lensAt(s, k, side, Q); v = Math.min(v, lensView(L.x, L.y, L.z, Q.x, Q.y, Q.z) - 0.5 * (inWay(Q.x, Q.z, L, onActor(s.on) ? C.actors[s.on === 'actor' ? 0 : s.on] : null) + atLens(Q))); } return v; };
+    const see = (side) => { let v = 1; for (const k of [0, 1]){ lensAt(s, k, side, Q); v = Math.min(v, lensView(L.x, L.y, L.z, Q.x, Q.y, Q.z) - 0.5 * (inWay(Q.x, Q.z, L, onActor(s.on) ? C.actors[s.on === 'actor' ? 0 : s.on] : null) + atLens(Q))); } return v - crosses(s, side); };
     const a = see(1), b = a > 0.97 ? -9 : see(-1);
     if (b > a + 0.02) s.side = -1;
     return Math.max(a, b);
@@ -658,7 +767,13 @@ function placeShot(s, exact){
     for (const k of [0, 0.25, 0.5]){ const x = a.g.position.x + (s.walk[0] - a.g.position.x) * k - Q.x, z = a.g.position.z + (s.walk[1] - a.g.position.z) * k - Q.z, t = ((h.x - Q.x) * x + (h.z - Q.z) * z) / (x * x + z * z || 1);
       if (t > 0 && t < 1 && Math.hypot(Q.x + x * t - h.x, Q.z + z * t - h.z) < 0.75) n++; }
     return n; };
-  if (view(-1) - hid(-1) * 0.7 > view(1) - hid(1) * 0.7 + 0.05) s.side = -1;
+  // (a look over the hero's shoulder swings a little wider or tighter before it goes to the other shoulder)
+  if (s.on === 'hero' && s.from[0] > 3 && C.axis){
+    const f0 = s.from, t0 = s.to, keep = crosses(s, 1) ? -1 : 1; let best = null;
+    for (const da of [0, 0.2, -0.16, 0.4, 0.62]){ s.from = [f0[0] + da, f0[1], f0[2]]; s.to = [t0[0] + da, t0[1], t0[2]]; const v = view(keep) - hid(keep) * 0.7; if (!best || v > best.v + 0.05) best = { v, f: s.from, t: s.to }; if (v > 3.9) break; }
+    s.from = best.f; s.to = best.t;
+  }
+  if (view(-1) - hid(-1) * 0.7 - crosses(s, -1) * 2 > view(1) - hid(1) * 0.7 - crosses(s, 1) * 2 + 0.05) s.side = -1;
   return 1;
 }
 
@@ -691,12 +806,13 @@ export function updateCutscene(){
   if (C.draw || C.blade) syncOffSaber(player, !isGunner());   // (Jar'Kai's second hilt off the belt with the first: the sim that keeps it in step stands still)
   if (C.one){ oneLens(s, dt, now); placeMark(); return; }
   // the lens: eased from `from` to `to` around the shot's anchor, kept out of props like the play camera
-  const k = ease(Math.min(1, C.t / s.t)), A = anchor(s.on), sc = onActor(s.on) ? Math.max(1, A.scale || 1) : 1;
-  lensAt(s, k, s.side || 1, P);
-  lookPoint(s.look, L);
-  const oy = s.eye ? A.eye - 0.3 : A.y + 1.3 * sc, cl = cameraClearance(A.x, oy, A.z, P.x, P.y, P.z);
+  const k0 = s.k0 || 0, k = ease(k0 + ((s.k1 ?? 1) - k0) * Math.min(1, C.t / s.t)), A = anchor(s.on), sc = onActor(s.on) ? Math.max(1, A.scale || 1) : 1;
+  if (s.rig) s.rig(k, P, L);   // (a shot that places its own lens: the standoff, a detail)
+  else { lensAt(s, k, s.side || 1, P); lookPoint(s.look, L); }
+  if (s.dim) mood(s.dim, null, 0, 0);   // (the room goes down, nothing lit: the two of them against what's bright behind)
+  const oy = s.eye ? A.eye - 0.3 : A.y + 1.3 * sc, cl = s.rig ? 1 : cameraClearance(A.x, oy, A.z, P.x, P.y, P.z);
   if (cl < 1) P.set(A.x + (P.x - A.x) * cl, oy + (P.y - oy) * cl, A.z + (P.z - A.z) * cl);
-  if (P.y < 0.35) P.y = 0.35;
+  if (P.y < 0.35 && !s.rig) P.y = 0.35;
   // a camera operator's hands: the lens breathes a little (more on a close-up, none on a locked-off shot)
   const hand = s.still ? 0 : (s.fov && s.fov < 45 ? 0.022 : 0.012), T = now / 1000;
   P.x += Math.sin(T * 0.83) * hand; P.y += Math.sin(T * 1.13 + 1) * hand * 0.7; P.z += Math.sin(T * 0.71 + 2) * hand;
@@ -961,6 +1077,59 @@ function setShots(lines, plan, who2i, sideOf, where){
   });
   return shots;
 }
+/* CUT LIKE A FILM: a finished list of shots is cut again before it plays, by the rules an editor works to.
+     · the cut to whoever speaks next comes a moment BEFORE the line on screen ends, on their face as they take it in, so
+       the cut and the voice never fall together;
+     · a long line leaves the speaker for a moment, for the one listening (or, when a foe is talking, the hand at the
+       hero's weapon), then comes back;
+     · the size moves: after a wide, someone's first close is a loose one, the next is tighter, and the last line is the tightest.
+   The side of the line is kept by the lens itself (placeShot). A split line is the same line on the subtitle and to a skip.
+   shots: the scene's · foes: for each actor on set, is it a foe · main: who the hero is talking to when a line doesn't say */
+const FILM = { lead: 0.75, share: 0.24, long: 6.2, foeLong: 4.6, away: 1.5, loose: 1.35, tight: 0.88 };
+function filmCut(shots, foes, main = 0){
+  const face = (s) => s && s.line && s.tall && s.kind !== 'two' ? (onActor(s.on) ? (s.on === 'actor' ? 0 : s.on) : s.on === 'hero' ? 'hero' : null) : null;
+  // who says shot s's line: an actor's place on set, 'hero', or null (a voice in the ear)
+  const talker = (s) => s.comms ? null : s.speaker != null && s.speaker >= 0 ? s.speaker : s.line && onActor(s.on) ? (s.on === 'actor' ? 0 : s.on) : s.heroSpeaks || heroLine(s.line) ? 'hero' : null;
+  // the same words under another picture
+  const under = (pic, s, t) => ({ ...pic, line: s.line, comms: s.comms, speaker: typeof talker(s) === 'number' ? talker(s) : -1, heroSpeaks: talker(s) === 'hero', t, title: undefined, where: undefined });
+  // the sizes
+  let since = 0, last = null;
+  for (const s of shots){
+    if (s.kind === 'two' || s.kind === 'stand' || !s.line){ since = 0; continue; }
+    if (face(s) === null) continue;
+    if (s.kind === 'close' || s.kind === 'reverse' || s.kind === 'comms'){ if (since < 2) s.tall = s.tall.map(v => v * FILM.loose); since++; }
+    last = s;
+  }
+  if (last && since > 2) last.tall = last.tall.map(v => v * FILM.tight);
+  const out = [];
+  let hand = false;
+  shots.forEach((s, i) => {
+    const n = shots[i + 1], who = face(s), foe = typeof who === 'number' && foes[who];
+    let mine = s, rest = s.t;
+    // away to the listener and back, inside a long line
+    if (who !== null && talker(s) === who && s.t >= (foe ? FILM.foeLong : FILM.long)){
+      const other = who === 'hero' ? main : 'hero', side = who === 'hero' ? -Math.sign(s.from[0]) || 1 : Math.sign(s.from[0]) || 1;
+      let pic = null;
+      if (other === 'hero'){ pic = foe && !hand ? detail('hilt', 1) : onHero(s.line, side, 1, false); if (pic.kind === 'detail') hand = true; }
+      else if (other in foes) pic = overHero(other, s.line, side, 1);
+      if (pic){
+        const t0 = Math.max(1.6, s.t * 0.42), away = pic.kind === 'detail' ? 1.2 : FILM.away, a = { ...s, t: t0, k0: 0, k1: t0 / (s.t - away) };
+        out.push(a, under(pic, s, away));
+        mine = { ...s, t: s.t - t0 - away, k0: a.k1, k1: 1, same: a, title: undefined, where: undefined, faceActor: undefined };
+        rest = mine.t;
+      }
+    }
+    // the next one's face, a moment before their line
+    const nf = face(n);
+    if (s.line && nf !== null && nf !== who && !n.comms && !s.comms && !n.title && n.where === undefined && !n.walk && n.faceActor == null && rest > 2){
+      const lead = Math.min(FILM.lead, rest * FILM.share), T = under(n, s, lead);
+      T.k0 = 0; T.k1 = lead / (lead + n.t); T.kind = 'listen';
+      n.same = T; n.k0 = T.k1; n.k1 = 1;
+      mine.t -= lead; out.push(mine, T);
+    } else out.push(mine);
+  });
+  return out;
+}
 // the end of a chapter's opening: the lens rises behind the hero and looks out over the field, and the objective comes up
 // (from wherever behind the hero has a clear line: a shop wall or a crate stack behind them swings the lens round, or in)
 // where the goal shot's lens comes down to: never under the head of a hero standing at ease, or a close one crops it
@@ -1061,6 +1230,7 @@ export function playOpening(id, title, own){
   // ...but only when it is the hero and the people talking: squadmates crowding round would keep stepping in front of the
   // faces of an unbroken shot, so with a squad about it plays with its cuts (a squadmate who is one of the cast is fine)
   if (one){ const own = new Set(actors.map(a => a.g)); if (allies.some(a => a.group && !own.has(a.group) && Math.hypot(a.group.position.x - pp.x, a.group.position.z - pp.z) < 10)) one = null; }
+  let cut = false;
   C.building = actors.map(a => a.g);   // (the cast on set doesn't block the objective's view: rayClear)
   if (one){
     // no wide shot and no cut to the objective: the title comes up as the lens drifts off the play camera, the objective
@@ -1069,9 +1239,10 @@ export function playOpening(id, title, own){
     shots[0] = beat(ONE.drift, { title, kind: 'drift' });
     shots.push(beat(stage.goal ? Math.max(3.6, stage.goal.length / CUT.readRate + 1.6) : 1.8, { goal: stage.goal || undefined, kind: 'goal', faceYaw: one.goalYaw }),
                beat(ONE.back, { kind: 'back' }));
-  } else shots.push(stage.goal ? goalShot(stage.goal, endYaw) : settle());
+  } else { shots.push(stage.goal ? goalShot(stage.goal, endYaw) : settle()); cut = true; }
   C.building = null;
-  const ok = start({ key: 'open:' + id, shots, actors, face: first, one, keepYaw: endYaw });   // (if it can't, start drops the cast it was given)
+  const foes = actors.map(a => a.kind ? !!(castOf(a.name) && castOf(a.name).foe) : true), played = cut ? filmCut(shots, foes, who2i.size ? who2i.values().next().value : 0) : shots;
+  const ok = start({ key: 'open:' + id, shots: played, actors, face: first, one, keepYaw: endYaw });   // (if it can't, start drops the cast it was given)
   if (ok && talk.length) G.talkStaged = id;
   return ok;
 }
@@ -1107,7 +1278,7 @@ export function playDuelIntro(spec, share = true, stage = null){
     actors.push(a);
   }
   const ov = overShoulder(spec.quarry ? 1.8 : 1.3);
-  if (!spec.quarry) ov.walk = [at[0], at[1], 2.4];
+  if (!spec.quarry) ov.walk = [at[0], at[1], spec.finale ? 3.6 : 2.4];
   // it comes on: low and in front of it, the lens backing off as it walks up (the quarry is already standing: none)
   const track = !spec.quarry && shot('actor', [0.75, 4.6, 0.45], [0.45, 3.5, 0.75], 1.3, { on: 'actor', h: 1.45 }, { fov: 44, mirror: true, kind: 'walk' });
   const foeLines = [], rest = [];
@@ -1120,27 +1291,36 @@ export function playDuelIntro(spec, share = true, stage = null){
   // a saber wielder: both start with the hilt on the belt, and it draws at the end (game/duel-draw.js)
   const foe = actors[0], blade = !!(foe && foe.g && foe.g.userData.saber && (spec.quarry || (ENEMY_TYPES[spec.foe] || {}).weapon === 'saber'));
   if (blade) foe.drawForm = namedForm({ name: spec.name, form: spec.form }, spec.foe || 'acolyte').form;
-  const shots = [ov, ...(track ? [track] : []), ...close, ...heroLines(rest), ...ready, ...(blade ? [drawShot()] : []), settle({ on: 'actor', h: 1.2 })];
-  return start({ key: 'duel:' + spec.mid, shots, actors, face: at, draw: blade, share: share ? { k: 'duel', spec } : null, stage });
+  // a final boss: his boots first, then the two of them across the floor with his name over it, and that wide frame again
+  // once the blades are out
+  const big = !!spec.finale;
+  if (big){ close[0].title = null; ready.unshift(detail('hilt', 1.1)); }
+  const shots = [ov, ...(big && track ? [detail('boots', 1.1)] : []), ...(track ? [track] : []),
+    ...(big ? [standoff(3.0, { title: { k: spec.kicker || 'DUEL', h: spec.name } })] : []), ...close, ...heroLines(rest), ...ready, ...(blade ? [drawShot()] : []),
+    ...(big ? [standoff(1.3)] : []), settle({ on: 'actor', h: 1.2 })];
+  return start({ key: 'duel:' + spec.mid, shots: filmCut(shots, [true]), actors, face: at, draw: blade, share: share ? { k: 'duel', spec } : null, stage });
 }
 
-// the campaign's last boss arrives (game/flow.js): framed low and wide, his line, the voice's answer
+// a boss arrives (game/flow.js, game/sandbox.js): the two of them across the floor with his name over it, then him, low;
+// his line and the voice's answer; the hand at the hilt, his blade, and that wide frame again as the fight begins.
+// Outside the story he has nothing to say: the same arrival without the words
 export function playBossIntro(share = true, stage = null){
-  const b = canStart('boss:' + G.chapter) && boundActor('boss');
+  const story = G.chapter >= 0, fin = shared.finale && shared.finale.fin, key = 'boss:' + (story ? G.chapter : (fin && fin.id) || 'any');
+  const b = canStart(key) && boundActor('boss');
   if (!b) return false;
   prepScene(stage);
   b.scale = shared.finale && b.g === shared.finale.group ? b.g.scale.x : 1.4;   // (a final boss on a foe's body: his own size)
-  const own = G.chapter >= 0 && { mando: MANDO_BOSS, jedi: storyWords(JEDI_BOSS) }[storyHero()];
-  const lines = (own || pick(BOSS)).slice(),   // (a story's own: data/campaign-mando.js, data/campaign-jedi.js)
-        [name, epithet] = ((shared.finale && shared.finale.fin && shared.finale.fin.def.title) || (isTrooper() ? MARSHAL_BOSS.title : isGunner() ? MAGISTRATE.title : VEXIS.title)).split(' — ');
-  const first = shot('actor', [0.6, 5, 0.9], [0.4, 4.4, 1.3], lineTime(lines[0]), { on: 'actor', h: 2.2 },
-                     { line: lines[0], title: { k: 'EXEGOL', h: name, p: epithet || '' }, mirror: true });
+  const own = story && { mando: MANDO_BOSS, jedi: storyWords(JEDI_BOSS) }[storyHero()];
+  const lines = story ? (own || pick(BOSS)).slice() : [],   // (a story's own: data/campaign-mando.js, data/campaign-jedi.js)
+        [name, epithet] = ((fin && (fin.def.title || fin.def.name)) || (isTrooper() ? MARSHAL_BOSS.title : isGunner() ? MAGISTRATE.title : VEXIS.title)).split(' — ');
+  const first = shot('actor', [0.6, 5, 0.9], [0.4, 4.4, 1.3], lines.length ? lineTime(lines[0]) : 1.8, { on: 'actor', h: 2.2 }, { line: lines[0] || null, mirror: true });
   const g = b.g.position;
   // Darth Vexis's blade is out while he talks, and lights at the end (the Iron Magistrate's war-spear has no hilt to draw)
-  const blade = !isGunner() && !!(b.g.userData.hand || b.g.userData.saber);
-  if (blade) b.drawForm = (BOSS_FORM.sith || {}).form;
-  const shots = [overShoulder(1.8), first, ...heroLines(lines.slice(1)), ...(blade ? [drawShot()] : []), settle({ on: 'actor', h: 1.8 })];
-  return start({ key: 'boss:' + G.chapter, shots, actors: [b], face: [g.x, g.z], draw: blade, share: share ? { k: 'boss' } : null, stage });
+  const blade = b.g.userData.saber ? true : !isGunner() && !!b.g.userData.hand;
+  if (blade) b.drawForm = (fin && fin.def.form) || (BOSS_FORM.sith || {}).form;
+  const shots = [standoff(3.2, { title: { k: story ? String((chapterOrder(G.actTwo)[G.chapter] || {}).world || 'EXEGOL') : 'FINAL BOSS', h: name, p: epithet || '' } }), first, ...heroLines(lines.slice(1)), detail('hilt', 1.1),
+    ...(blade ? [drawShot()] : []), standoff(1.3), settle({ on: 'actor', h: 1.8 })];
+  return start({ key, shots: filmCut(shots, [true]), actors: [b], face: [g.x, g.z], draw: blade, share: share ? { k: 'boss' } : null, stage });
 }
 
 // any other scene by id (data/cutscenes.js SCENES): opts.mark [x, z] for a 'mark' scene, opts.onDone, opts.key (once a visit)

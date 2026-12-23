@@ -535,4 +535,18 @@ export function updateCamera(dt){
   const swing = clamp(kickS - fovPunch - PUNCH_FOV * pw - lw * DUEL.lock.cam.fov * (0.5 + 0.5 * Math.abs(LOCK_CAM.bal)), -S.fovSwing, S.fovSwing);
   const fov = kw > 0 ? KC.fov : camFov + swing;   // (the kill cam is a cut of its own, on its own lens)
   if (Math.abs(camera.fov - fov) > 0.02){ camera.fov = fov; camera.updateProjectionMatrix(); }
+  if (kw <= 0){ PLAY.pos.copy(camera.position); PLAY.quat.copy(camera.quaternion); PLAY.fov = camera.fov; PLAY.yaw = G.yaw; PLAY.at.copy(pp); }
+}
+/* THE KILL CAM ONLY OWNS THE PICTURE. Everything that aims does it down the camera (player/aim.js: the crosshair's ray), so a
+   burst still going when the shot cut away was fired along the cinematic lens, off to the side. Once a frame is drawn the
+   camera goes back to where play had it (carried along with the hero, and turned as they've looked round since). */
+const PLAY = { pos: new THREE.Vector3(), quat: new THREE.Quaternion(), fov: 60, yaw: 0, at: new THREE.Vector3() }, UP = new THREE.Vector3(0, 1, 0), TURN = new THREE.Quaternion();
+export function playLens(){
+  if (KC.w <= 0 || G.mode !== 'play' || G.cutscene || G.paused || G.sbMenu || G.skillSelect || G.sbPlan) return;
+  const pp = playerPos();
+  TURN.setFromAxisAngle(UP, G.yaw - PLAY.yaw);
+  camera.position.copy(PLAY.pos).sub(PLAY.at).applyQuaternion(TURN).add(pp);
+  camera.quaternion.copy(PLAY.quat).premultiply(TURN);
+  if (camera.fov !== PLAY.fov){ camera.fov = PLAY.fov; camera.updateProjectionMatrix(); }
+  camera.updateMatrixWorld();
 }

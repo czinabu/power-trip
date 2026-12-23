@@ -209,7 +209,7 @@ export function updateKillCam(){
 // (on: the shot is up, and the HUD is off with the cut; it fades back in after)
 function setBars(w, on = false){
   if (!bars){
-    if (w <= 0) return;
+    if (w <= 0 && !on) return;
     bars = [0, 1].map(i => {
       const d = document.createElement('div');
       d.className = 'kc-bar ' + (i ? 'bot' : 'top');
@@ -218,12 +218,12 @@ function setBars(w, on = false){
       return d;
     });
   }
-  document.body.classList.toggle('killcam', w > 0);   // (the pop-ups outside the HUD hide too: styles/hud.css)
+  document.body.classList.toggle('killcam', w > 0 || on);   // (the pop-ups outside the HUD hide too: styles/hud.css)
   const h = (K.bars * 100 * w).toFixed(2) + 'vh';
   for (const d of bars) d.style.height = h;
   for (const a of allies) if (a.tag) a.tag.visible = !on;   // (nor the diamonds over the squad)
   // the HUD steps back for the shot
   const hud = document.getElementById('hud');
-  if (hud){ if (w > 0){ hud.style.opacity = (on ? 0 : 1 - w).toFixed(3); hud.style.transition = 'none'; hudDim = true; }
+  if (hud){ if (w > 0 || on){ hud.style.opacity = (on ? 0 : 1 - w).toFixed(3); hud.style.transition = 'none'; hudDim = true; }
             else if (hudDim){ hud.style.opacity = ''; hud.style.transition = ''; hudDim = false; } }
 }

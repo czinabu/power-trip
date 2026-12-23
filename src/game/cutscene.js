@@ -25,7 +25,7 @@ import { stowFoe, drawFoe, stepFoe, endFoe } from './duel-draw.js';
 import { namedForm } from '../enemies/foeform.js';
 import { BOSS_FORM } from '../data/foe-forms.js';
 import { cameraClearance, sightClear, updatePropFade } from '../world/camblock.js';
-import { findClearSpawn, groundAt, segBlockedBySolids } from '../world/collision.js';
+import { findClearSpawn, groundAt, segBlockedBySolids, spotBlocked } from '../world/collision.js';
 import { ENEMY_TYPES } from '../data/enemies.js';
 import { buildEnemyMesh } from '../enemies/mesh.js';
 import { foeType } from '../enemies/look.js';
@@ -104,6 +104,18 @@ function boundActor(name){
 }
 // the actor walks from where it stands to (x, z) over `t` seconds, then turns to the hero
 function walkTo(a, x, z, t){ a.walk = { x0: a.g.position.x, z0: a.g.position.z, x1: x, z1: z, t, k: 0 }; }
+// where a walk to the mark (x, z) starts: `dist` off along `yaw`, or whichever way round (else closer in) has nothing solid
+// on the line for a body to pass through
+function walkFrom(x, z, yaw, dist){
+  for (const d of [dist, dist * 0.7, dist * 0.45]) for (const da of [0, 0.3, -0.3, 0.6, -0.6, 0.95, -0.95, 1.3, -1.3]){
+    const sx = Math.sin(yaw + da), cz = Math.cos(yaw + da), [hx, hz] = HALF();
+    if (Math.abs(x + sx * d) > hx || Math.abs(z + cz * d) > hz) continue;
+    let ok = true;
+    for (let s = d; s > 0.9 && ok; s -= 0.3) ok = !spotBlocked(x + sx * s, z + cz * s, 0.55);   // (the mark itself is the scene's own)
+    if (ok) return { x: x + sx * d, z: z + cz * d };
+  }
+  return { x, z };   // (hemmed in: it's standing there already)
+}
 function updateActor(a, dt){
   if (!a.g) return;   // (gone from the set)
   stepFoe(a, dt);   // a duellist drawing at the scene's end (game/duel-draw.js)
@@ -640,7 +652,13 @@ function placeShot(s, exact){
   const A = anchor(s.look.on);   // (the face, and the body under it)
   // (a partner on their mark or a squadmate between the lens and the face counts against that side too: people aren't props)
   const view = (side) => { let v = 0; for (const k of [0, 1]){ lensAt(s, k, side, Q); v += sightClear(L.x, L.y, L.z, Q.x, Q.y, Q.z) + sightClear(A.x, A.y + 0.6, A.z, Q.x, Q.y, Q.z) - 0.8 * (inWay(Q.x, Q.z, L, null) + atLens(Q)); } return v; };
-  if (view(-1) > view(1) + 0.05) s.side = -1;
+  // (someone walking in is seen past the hero, not hidden behind them)
+  const hid = (side) => { const a = s.walk && C.actors[0]; if (!a || !a.g || s.on !== 'hero') return 0;
+    const h = playerPos(); lensAt(s, 0.3, side, Q); let n = 0;
+    for (const k of [0, 0.25, 0.5]){ const x = a.g.position.x + (s.walk[0] - a.g.position.x) * k - Q.x, z = a.g.position.z + (s.walk[1] - a.g.position.z) * k - Q.z, t = ((h.x - Q.x) * x + (h.z - Q.z) * z) / (x * x + z * z || 1);
+      if (t > 0 && t < 1 && Math.hypot(Q.x + x * t - h.x, Q.z + z * t - h.z) < 0.75) n++; }
+    return n; };
+  if (view(-1) - hid(-1) * 0.7 > view(1) - hid(1) * 0.7 + 0.05) s.side = -1;
   return 1;
 }
 
@@ -1003,7 +1021,7 @@ export function playOpening(id, title, own){
   } else if (o && o.rival){   // it walks into view, says its piece, and stays to watch
     const r = pick(o.rival), spot = watchSpot(pp), side = { x: Math.cos(spot.yaw), z: -Math.sin(spot.yaw) };
     face = [spot.x, spot.z];
-    const a = makeActor(r, spot.x - side.x * 3.2, spot.z - side.z * 3.2, 0);
+    const w = walkFrom(spot.x, spot.z, Math.atan2(-side.x, -side.z), 3.2), a = makeActor(r, w.x, w.z, 0);
     actors.push(a);
     const ov = overShoulder(2.6); ov.walk = [spot.x, spot.z, 2.4]; ov.faceActor = 0;
     later.push(ov, ...actorLines([pick(o.rival.line)], r.name));
@@ -1084,7 +1102,7 @@ export function playDuelIntro(spec, share = true, stage = null){
       if (c){ pp.x = c.x; pp.z = c.z; pp.y = Math.max(pp.y, groundAt(c.x, c.z, pp.y + 1.5)); }
     }
     const away = Math.atan2(at[0] - pp.x, at[1] - pp.z);
-    const from = findClearSpawn(at[0] + Math.sin(away) * 5, at[1] + Math.cos(away) * 5, 1.0);
+    const from = walkFrom(at[0], at[1], away, 5);
     a.g.position.set(from.x, groundAt(from.x, from.z, 3.2), from.z); a.g.rotation.y = away + Math.PI;
     actors.push(a);
   }

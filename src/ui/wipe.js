@@ -4,6 +4,8 @@
 // Whatever is on top (the last picture of the old place, the black of a doorway, the loading screen) is masked away a frame
 // at a time; what's under it is already the new place. Asking for reduced motion gets a short fade instead.
 
+import { MUSIC } from '../audio/music.js';
+
 export const WIPE = {
   time: 0.85, in: 0.42,   // (s) off the new place · on, over the old one (the loading screen coming up)
   soft: 9,                // the edge's width, in percent of the way across
@@ -29,12 +31,13 @@ export function wipe(el, { on = false, kind = nextKind(), wait = 0, done } = {})
   const id = el._wipe = (el._wipe || 0) + 1, time = on ? WIPE.in : WIPE.time, soft = calm();
   const over = () => { if (el._wipe !== id) return; el._wipe++; clearTimeout(late); setMask(el, ''); if (soft) el.style.opacity = ''; done && done(); };
   const late = setTimeout(over, 9000);   // (a hidden tab draws nothing: never leave the screen covered)
-  let u = 0, last = 0, held = wait;
+  let u = 0, last = 0, held = wait, sung = false;
   const show = (v) => { if (soft) el.style.opacity = String(on ? v : 1 - v); else setMask(el, on ? mask(kind, v, '#000', 'transparent') : mask(kind, v, 'transparent', '#000')); };
   show(0);
   requestAnimationFrame(function step(t){
     if (el._wipe !== id) return;
     if (held-- > 0){ last = t; return void requestAnimationFrame(step); }
+    if (!on && !sung){ sung = true; MUSIC.wipe(time); }   // (the score runs up to it: audio/music.js)
     u += last ? Math.min(0.05, (t - last) / 1000) / time : 0; last = t;
     if (u >= 1){ over(); return; }
     show(u * u * (3 - 2 * u));

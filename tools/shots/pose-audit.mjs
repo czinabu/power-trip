@@ -64,6 +64,8 @@ const MOVES = {
   fly:     [120, [[0, '+ '], [20, '+w'], [40, '+Shift'], [90, '-Shift'], [90, '- ']]],
   swap:    [90, [[4, 'swap'], [48, 'swapback']]],
   finish:  [100, [[2, 'finish']]],   // the form's saber finisher on a reeling duellist
+  lunge:   [84, [[0, 'dummy'], [2, '+w'], [6, 'hit'], [34, 'hit']]],   // cutting at a foe with W held: he stops at its body
+  punch:   [84, [[0, 'dummy'], [2, '+w'], [6, 'tap:e'], [30, 'tap:e']]],   // ...and a gunner's blows
   takedown: [70, [[0, 'foe'], [2, 'tap:e']]],   // the Mando's knife on a reeling foe
   hurt:    [60, [[2, 'hurt']]],
 };
@@ -121,6 +123,8 @@ await page.evaluate(() => {
     else if (what === 'slide'){ const k = G.hero === 'jedi' ? 'Control' : 'c'; key(k, true); taps.push([3, () => key(k, false)]); }
     else if (what === 'swap'){ keep = p.weapon; const L = G.hero === 'trooper' ? ['rifle', 'pistols'] : ['single', 'carbine']; if (G.hero === 'mando') GAME.setKit({ sidearm: 'single', primary: 'carbine' }); GAME.switchWeapon(keep === L[0] ? L[1] : L[0]); }
     else if (what === 'swapback') GAME.switchWeapon(keep);
+    else if (what === 'dummy'){ const g = p.group.position; GAME.spawnEnemy('grunt', { x: g.x + Math.sin(G.yaw) * 2.6, y: 0, z: g.z + Math.cos(G.yaw) * 2.6 }); const e = GAME.enemies.filter(x => !x.dead).pop(); window.__foes = true;
+      e.group.position.set(g.x + Math.sin(G.yaw) * 2.6, 0, g.z + Math.cos(G.yaw) * 2.6); e.group.rotation.y = G.yaw + Math.PI; e.hp = e.maxHp = 1e5; e.state = 'move'; e.stunT = 5; }
     else if (what === 'foe'){ const g = p.group.position; GAME.spawnEnemy('duelist', { x: g.x + Math.sin(G.yaw) * 2, y: 0, z: g.z + Math.cos(G.yaw) * 2 }); const e = GAME.enemies.filter(x => !x.dead).pop(); window.__foes = true;
       e.group.position.set(g.x + Math.sin(G.yaw) * 2, 0, g.z + Math.cos(G.yaw) * 2); e.state = 'stagger'; e.st = 2.5; e.hp = Math.min(e.hp, 30); }
     else if (what === 'finish'){ const g = p.group.position; GAME.spawnEnemy('duelist', { x: g.x + Math.sin(G.yaw) * 2.2, y: 0, z: g.z + Math.cos(G.yaw) * 2.2 }); const e = GAME.enemies.filter(x => !x.dead).pop(); window.__foes = true;

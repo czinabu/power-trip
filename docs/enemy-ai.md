@@ -218,6 +218,9 @@ into it at the same points it calls `duel.js`. `window.GAME.tactics` exposes the
   blow (30 units for the Warbringer), and out of three or more, one or two kneel and leave the fight (`enemies/rout.js`,
   numbers in `ORDERS.rout`). Heavies and duellists only falter for 1.3s; named foes and elites don't blink. In co-op the
   host decides who runs and guests see it (`ROUT` in `net/foes.js`).
+
+  ![An officer falls and the squad runs](screenshots/squad-breaks.jpg)
+
 - **On fire:** the Mandalorian's flamethrower sets a foe alight (`src/enemies/burning.js`). The rank and file drop what they were
   doing and run (`panicT`); duellists, heavies, flyers, elites and named foes only burn.
 - **Grenadier:** lobs a thermal detonator over cover onto where you're heading (`GRENADE`). The ring at the landing spot

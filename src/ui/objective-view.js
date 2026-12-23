@@ -18,7 +18,7 @@ import { objectiveHud } from '../game/objectives.js';
 import { trainingProgress, trainingChecklist } from '../game/tutorial.js';
 import { chapterLabel, chapters } from '../game/campaign.js';
 import { chapterNo } from '../data/campaign.js';
-import { pad, padKey } from '../engine/gamepad.js';
+import { pad, padKey, inputKeys } from '../engine/gamepad.js';
 import { PAD_GLYPHS, padLayout } from '../data/gamepad.js';
 
 export const OBJ_KEY = 'o';   // data/gamepad.js binds LB + D-pad right to it
@@ -32,7 +32,7 @@ window.addEventListener('blur', () => { held = false; });
 export const objectiveViewHeld = () => held;
 export function holdObjectiveView(on){ held = !!on; }   // (tests)
 // the key to say on screen: O, or the pad's LB + →
-export const objectiveKey = () => pad.active ? padKey(OBJ_KEY, padLayout(G.hero)).replace('+', ' + ') : 'O';
+export const objectiveKey = () => pad.active ? padKey(OBJ_KEY, padLayout(G.hero)).replace('+', ' + ') : inputKeys('O');
 
 /* ---------- what it says ---------- */
 const said = (v) => v && typeof v === 'object' ? heroKey(v) : v;

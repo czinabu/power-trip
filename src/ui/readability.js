@@ -9,6 +9,7 @@
 // The settings are the one panel every mode opens, so a change holds everywhere at once. Saved on this device.
 
 import { G } from '../state.js';
+import { choiceRow } from './choice-row.js';
 
 export const READ = {
   base: [1370, 770],                                          // px: a screen this big or smaller draws the HUD at 1×
@@ -28,32 +29,19 @@ export function measureUi(W = innerWidth, H = innerHeight){
 export function applyReadability(){
   ui = measureUi();
   root.style.setProperty('--ui', ui);
-  root.style.setProperty('--sub', READ.sub[G.subSize]);
-  root.style.setProperty('--sub-bg', READ.back[G.subBack]);
+  root.style.setProperty('--sub', READ.sub[G.subSize || 'medium']);
+  root.style.setProperty('--sub-bg', READ.back[G.subBack || 'light']);
   // a story scene's two rows and a name, against the 11% bar they sit in (styles/readable.css .cs-line): too big for it, they get a plate
-  document.body.classList.toggle('sub-tall', Math.max(17, innerHeight * 0.029) * READ.sub[G.subSize] * 3.2 > innerHeight * 0.1);
+  document.body.classList.toggle('sub-tall', Math.max(17, innerHeight * 0.029) * READ.sub[G.subSize || 'medium'] * 3.2 > innerHeight * 0.1);
 }
 
-// each a row that steps through its choices: [G's key, saved as, the choices, the default, the row's id]
-const ROWS = [
+const seen = (key) => (v) => { const p = $('readprev'); if (p) p.dataset[key.toLowerCase()] = v; applyReadability(); };
+for (const [key, save, choices, dflt, id] of [
   ['subSize', 'sw_subsize', Object.keys(READ.sub), 'medium', 'subsize'],
   ['subBack', 'sw_subback', Object.keys(READ.back), 'light', 'subback'],
   ['textSize', 'sw_textsize', Object.keys(READ.text), 'medium', 'textsize'],
   ['hudLevel', 'sw_hudlevel', ['full', 'smart', 'minimal'], 'smart', 'hudlevel'],
   ['hints', 'sw_hints', ['auto', 'always', 'off'], 'auto', 'hints'],
-];
-function set([key, save, choices, dflt, id], v){
-  G[key] = choices.includes(v) ? v : dflt;
-  try { localStorage.setItem(save, G[key]); } catch(e){}
-  const sv = $(id + 'val'); if (sv) sv.textContent = G[key].toUpperCase();
-  const prev = $('readprev'); if (prev) prev.dataset[key.toLowerCase()] = G[key];
-}
-export function resetReadability(){ for (const r of ROWS) set(r, r[3]); applyReadability(); }
-for (const r of ROWS){
-  let v; try { v = localStorage.getItem(r[1]); } catch(e){}
-  set(r, v);
-  const row = $(r[4] + 'ctl');
-  if (row) row.addEventListener('click', (e) => { e.stopPropagation(); set(r, r[2][(r[2].indexOf(G[r[0]]) + 1) % r[2].length]); applyReadability(); });
-}
+]) choiceRow({ key, save, choices, dflt, id, apply: seen(key) });
 applyReadability();
 addEventListener('resize', applyReadability);

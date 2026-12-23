@@ -66,6 +66,18 @@ and each hero's version of it.
   stick move the ring, Enter or A selects, Esc or B goes back one step. The hints at the foot follow what is in hand.
 - `npm run smoke:menus` walks all of it as each hero.
 
+### Settings, keys and what the player chose
+
+- **A new setting** is a row in `index.html` on the tab it belongs to. Its `title` is the explanation shown beside the list
+  (`ui/settings-tabs.js`); a row without one fails `npm run smoke:settings`. One that steps through choices is one
+  `choiceRow()` (`ui/choice-row.js`), and RESET covers it. Its `sw_` key goes in `GLOBAL` in `engine/save-files.js`, so every save file shares it.
+- **Keys can move.** The code still listens for the game's own keys; `engine/rebind.js` turns the player's into those. A new
+  key is added to `data/key-binds.js` too. Never write a key on screen by hand: use `inputKeys('F')` (`engine/gamepad.js`),
+  which says the player's own key or the controller's button.
+- **Colours that mean foe, ally or danger** come from `MARKS` (`fx/marks-palette.js`) or `--mk-foe`, `--mk-ally`, `--mk-dodge` and `--mk-area`, never a fixed red.
+- **A sound that warns the player** calls `caption(kind, pos)` where it plays; its words are in `ui/captions.js`.
+- **Every spoken line** goes in the story log (`game/story-log.js`) from the voice strip and the scenes; nothing else to do.
+
 ## Phases
 
 0. Tokens, `data-hero`, the ink rules, the pop-up queue. **Done.**

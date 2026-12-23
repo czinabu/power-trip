@@ -9,6 +9,7 @@
 // Who calls what: game/campaign.js plays a chapter's opening when its card closes, game/mission.js a duel's entrance
 // before its foe steps in, game/flow.js the boss's arrival on Exegol. Anything else plays a SCENES entry by id.
 
+import { logLine } from './story-log.js';
 import { splitSay, pieceAt, rowsWide } from '../ui/subtitles.js';
 import * as THREE from 'three';
 import { camera, scene } from '../engine/renderer.js';
@@ -480,6 +481,7 @@ function stepSub(dt){
 function setLine(ln, comms = false, tone = 'hero'){
   const box = $('.cs-line');
   if (!ln){ box.classList.remove('on'); return; }
+  logLine(ln[0], ln[1]);
   box.classList.toggle('comms', comms);   // a voice in the hero's ear, not someone on set
   box.classList.toggle('ally', tone === 'ally'); box.classList.toggle('foe', tone === 'foe');
   $('.cs-who').textContent = ln[0] || '';

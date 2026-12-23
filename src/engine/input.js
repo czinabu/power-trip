@@ -5,6 +5,7 @@ import { aimLookScale, swapShoulder } from './camera.js';
 import { finParry } from '../player/jedi/finisher.js';
 import { CFG } from '../data/config.js';
 import { renderer } from './renderer.js';
+import { heldAs } from './rebind.js';
 import { cycleQuality } from './quality.js';
 import { audioInit, sfx } from '../audio/sfx.js';
 import { MUSIC } from '../audio/music.js';
@@ -206,11 +207,11 @@ document.addEventListener('keydown', (e) => {
   keys[k] = true;
   if (k === 'alt'){
     e.preventDefault();   // ALT is STRAFE (player/strafe.js): keep the browser from grabbing it for its menu bar
-    if (e.isTrusted && !e.repeat && G.mode === 'play' && !G.paused && !G.skillSelect) toggleStrafe();   // TOGGLE mode: each press flips it (a pad's LB toggles on a tap: engine/gamepad.js)
+    if ((e.isTrusted || e.byHand) && !e.repeat && G.mode === 'play' && !G.paused && !G.skillSelect) toggleStrafe();   // TOGGLE mode: each press flips it (a pad's LB toggles on a tap: engine/gamepad.js)
   }
   if (k === 'p' && !e.repeat){ cycleQuality(); return; }   // graphics quality — works anywhere
   if (k === 'm' && !e.repeat && shared.mapKey && shared.mapKey()) return;   // where there is a map (an open zone, a big story map, a hub) M is the map (ui/zone-map.js)
-  if (k === 'm' && !e.isTrusted) return;   // (a controller's LB + A sends M for the map: never the music)
+  if (k === 'm' && !e.isTrusted && !e.byHand) return;   // (a controller's LB + A sends M for the map: never the music)
   if (k === 'm' && !e.repeat){ audioInit(); const on = MUSIC.toggle(); showBanner('', '♪ MUSIC ' + (on ? 'ON' : 'OFF'), 1.0); return; }   // music on/off (persists)
   if (k === ' ' && !e.repeat) doJump();
   if (k === '4' && !e.repeat) toggleHolster();   // HOLSTER: the Jedi fights with the Force alone, the Mando with fists and gadgets (player/holster.js)
@@ -293,5 +294,5 @@ document.addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; i
 // on, and no sprint or slide. Losing focus releases everything; any key event that says ALT is up releases ALT.
 window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; fInteract = false; trooperShiftDrop(); atkRelease(); player.guardKey = false; player.guardBack = false; });
 // (only for real input: the pad's own key events never say ALT, and LB held + a face button must keep the strafe)
-document.addEventListener('keydown', (e) => { if (e.isTrusted && !e.altKey && keys['alt']) keys['alt'] = false; }, true);
-document.addEventListener('mousedown', (e) => { if (e.isTrusted && !e.altKey && keys['alt']) keys['alt'] = false; }, true);
+document.addEventListener('keydown', (e) => { if (e.isTrusted && !e.altKey && keys['alt'] && !heldAs('alt')) keys['alt'] = false; }, true);
+document.addEventListener('mousedown', (e) => { if (e.isTrusted && !e.altKey && keys['alt'] && !heldAs('alt')) keys['alt'] = false; }, true);

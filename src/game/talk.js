@@ -17,7 +17,7 @@ import { chapterOrder, storyHero } from '../data/campaign.js';
 import { comms, fightHot, commsShowing, storySpeaking } from './story.js';
 import { missionFigures, missionId } from './mission.js';
 import { hostilesIn } from './objectives.js';
-import { pad, padKeys } from '../engine/gamepad.js';
+import { pad, inputKeys } from '../engine/gamepad.js';
 import { S } from '../audio/sfx.js';
 import { INTERACT_KEY } from './interact.js';
 import { alignLines } from './alignment.js';
@@ -90,7 +90,7 @@ export function updateTalk(dt){
   if (key !== shownKey){
     shownKey = key;
     if (near){
-      const k = pad.active ? padKeys(INTERACT_KEY) : INTERACT_KEY;
+      const k = inputKeys(INTERACT_KEY);
       prompt.innerHTML = '<kbd>' + k + '</kbd><span>TALK</span><b></b>';
       prompt.querySelector('b').textContent = near.kind ? one(near.name) : near.name;
     }

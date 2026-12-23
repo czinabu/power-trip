@@ -27,7 +27,7 @@ import { findClearSpawn } from '../world/collision.js';
 import { updateZoneStream, zoneStreamExtra } from '../world/zone-stream.js';
 import { showBanner } from '../ui/banners.js';
 import { onInteract, INTERACT_KEY } from './interact.js';
-import { pad, padKeys } from '../engine/gamepad.js';
+import { pad, inputKeys } from '../engine/gamepad.js';
 import { noteZone, zoneMemo } from './profile.js';
 import { zoneDepth, zoneFork } from './zone-gate.js';
 import { net, connected } from '../net/session.js';
@@ -196,7 +196,7 @@ export function updateZone(dt){
   const key = ZN.near ? ZN.near.id + (pad.active ? ':pad' : '') : '';
   if (e && key !== ZN.shownKey){
     ZN.shownKey = key;
-    if (ZN.near) e.innerHTML = '<kbd>' + (pad.active ? padKeys(INTERACT_KEY) : INTERACT_KEY) + '</kbd><span>' + (ZN.near.gate ? 'WAYSTONE · THE WAY HOME' : 'WAYSTONE') + '</span>';
+    if (ZN.near) e.innerHTML = '<kbd>' + inputKeys(INTERACT_KEY) + '</kbd><span>' + (ZN.near.gate ? 'WAYSTONE · THE WAY HOME' : 'WAYSTONE') + '</span>';
     e.classList.toggle('on', !!ZN.near);
   }
 }

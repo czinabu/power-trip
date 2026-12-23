@@ -22,7 +22,7 @@
    ============================================================ */
 
 /* ---------- the old tokens, pointed at the hero's ---------- */
-:is(#howto,#settings,#saves,#files,#coop,#roadmap,#codex,#sandbox,#bsplan,#ctltip,.set-tip),
+:is(#howto,#settings,#saves,#files,#coop,#roadmap,#storylog,#codex,#sandbox,#bsplan,#ctltip),
 #overlay :is(#homeconfirm,#newconfirm,#exitconfirm,#trainconfirm){
   --ink:var(--hx-text); --ink-soft:var(--hx-soft); --ink-dim:var(--hx-dim); --ink-faint:color-mix(in srgb,var(--hx-dim) 72%,transparent);
   --accent:var(--hx-accent); --accent-glow:transparent; --gold:var(--hx-accent-hi);
@@ -32,26 +32,26 @@
 }
 
 /* the dimmed world behind a menu: flat, no blur, the hero's night */
-:is(#howto,#settings,#saves,#files,#coop,#roadmap,#codex){background:rgba(2,3,6,.8);backdrop-filter:none;-webkit-backdrop-filter:none}
-[data-hero="jedi"] :is(#howto,#settings,#saves,#files,#coop,#roadmap,#codex){background:rgba(3,4,16,.8)}
-[data-hero="mando"] :is(#howto,#settings,#saves,#files,#coop,#roadmap,#codex){background:rgba(8,6,4,.82)}
+:is(#howto,#settings,#saves,#files,#coop,#roadmap,#storylog,#codex){background:rgba(2,3,6,.8);backdrop-filter:none;-webkit-backdrop-filter:none}
+[data-hero="jedi"] :is(#howto,#settings,#saves,#files,#coop,#roadmap,#storylog,#codex){background:rgba(3,4,16,.8)}
+[data-hero="mando"] :is(#howto,#settings,#saves,#files,#coop,#roadmap,#storylog,#codex){background:rgba(8,6,4,.82)}
 #sandbox{background:rgba(2,3,6,.6);backdrop-filter:none;-webkit-backdrop-filter:none}
 body.fovpreview #settings{background:transparent}
 
 /* ---------- the panel: flat paper, an ink edge, square, a stepped entrance ---------- */
-:is(#howto,#settings,#saves,#files,#coop,#roadmap,#codex) .howto-panel,#sandbox :is(.sb-panel,.sb-bsimbox){
+:is(#howto,#settings,#saves,#files,#coop,#roadmap,#storylog,#codex) .howto-panel,#sandbox :is(.sb-panel,.sb-bsimbox){
   border:0;border-radius:0;color:var(--hx-text);background:var(--hx-paper-solid);box-shadow:0 0 0 2px var(--hx-ink),0 30px 80px rgba(0,0,0,.7);
   animation:hxcard .26s steps(4) both;scrollbar-color:var(--hx-line) transparent}
 body.fovpreview #settings .howto-panel{background:transparent;box-shadow:none;animation:none}
 #sandbox .sb-bsim{background:rgba(2,3,6,.6)}
 
 /* the screen's word, once: the hero's display face, an ink drop */
-:is(#howto,#settings,#saves,#files,#coop,#roadmap,#codex,#sandbox) .howto-title{font-family:var(--hx-display);font-weight:var(--hx-display-w);
+:is(#howto,#settings,#saves,#files,#coop,#roadmap,#storylog,#codex,#sandbox) .howto-title{font-family:var(--hx-display);font-weight:var(--hx-display-w);
   letter-spacing:var(--hx-display-ls);color:var(--hx-text);text-shadow:0 2px 0 var(--hx-ink)}
-:is(#howto,#settings,#saves,#files,#coop,#roadmap,#codex,#sandbox) .rm-sub{font-family:var(--font-body);font-weight:500;letter-spacing:0;color:var(--hx-dim)}
-:is(#howto,#settings,#saves,#files,#coop,#roadmap,#codex,#sandbox) .howto-x{border:0;border-radius:0;color:var(--hx-soft);background:var(--hx-paper-2);
+:is(#howto,#settings,#saves,#files,#coop,#roadmap,#storylog,#codex,#sandbox) .rm-sub{font-family:var(--font-body);font-weight:500;letter-spacing:0;color:var(--hx-dim)}
+:is(#howto,#settings,#saves,#files,#coop,#roadmap,#storylog,#codex,#sandbox) .howto-x{border:0;border-radius:0;color:var(--hx-soft);background:var(--hx-paper-2);
   box-shadow:inset 0 0 0 1px var(--hx-line),0 0 0 2px var(--hx-ink)}
-:is(#howto,#settings,#saves,#files,#coop,#roadmap,#codex,#sandbox) .howto-x:hover{color:var(--hx-text);box-shadow:inset 0 0 0 1px var(--hx-accent),0 0 0 2px var(--hx-ink)}
+:is(#howto,#settings,#saves,#files,#coop,#roadmap,#storylog,#codex,#sandbox) .howto-x:hover{color:var(--hx-text);box-shadow:inset 0 0 0 1px var(--hx-accent),0 0 0 2px var(--hx-ink)}
 
 /* tabs and segments: square cells on an ink bar, the open one in the accent (no pill) */
 :is(#howto,#coop,#codex,#sandbox,#bsplan) :is(.cz-tabs,.howto-hero,.sb-seg){gap:2px;padding:2px;border:0;border-radius:0;background:var(--hx-ink);box-shadow:0 0 0 1px var(--hx-line)}
@@ -63,17 +63,17 @@ body.fovpreview #settings .howto-panel{background:transparent;box-shadow:none;an
 #codex .cz-tabs span.on .cx-dot{background:var(--hx-on-accent);box-shadow:none}
 
 /* buttons: the hero's plate with an ink edge; the one that acts in the accent, no arrow */
-:is(#howto,#settings,#saves,#files,#coop,#roadmap,#codex,#sandbox,#bsplan) :is(.btn,.setpill,.howto-more,.cx-arrow),
+:is(#howto,#settings,#saves,#files,#coop,#roadmap,#storylog,#codex,#sandbox,#bsplan) :is(.btn,.setpill,.howto-more,.cx-arrow),
 #overlay :is(#homeconfirm,#newconfirm,#exitconfirm,#trainconfirm) .btn{
   border:0;border-radius:0;color:var(--hx-soft);background:var(--hx-paper-2);backdrop-filter:none;-webkit-backdrop-filter:none;
   box-shadow:inset 0 0 0 1px var(--hx-line),0 0 0 2px var(--hx-ink);font-family:var(--hx-label);letter-spacing:var(--hx-label-ls);transition:none}
-:is(#howto,#settings,#saves,#files,#coop,#roadmap,#codex,#sandbox,#bsplan) :is(.btn,.setpill,.howto-more,.cx-arrow):hover,
+:is(#howto,#settings,#saves,#files,#coop,#roadmap,#storylog,#codex,#sandbox,#bsplan) :is(.btn,.setpill,.howto-more,.cx-arrow):hover,
 #overlay :is(#homeconfirm,#newconfirm,#exitconfirm,#trainconfirm) .btn:hover{color:var(--hx-text);background:var(--hx-paper-2);box-shadow:inset 0 0 0 1px var(--hx-accent),0 0 0 2px var(--hx-ink)}
-:is(#howto,#settings,#saves,#files,#coop,#roadmap,#codex,#sandbox,#bsplan) .btn.primary,
+:is(#howto,#settings,#saves,#files,#coop,#roadmap,#storylog,#codex,#sandbox,#bsplan) .btn.primary,
 #overlay :is(#homeconfirm,#newconfirm,#exitconfirm,#trainconfirm) .btn.primary{color:var(--hx-on-accent);background:var(--hx-accent);box-shadow:inset 0 3px 0 rgba(255,255,255,.28),0 0 0 2px var(--hx-ink)}
-:is(#howto,#settings,#saves,#files,#coop,#roadmap,#codex,#sandbox,#bsplan) .btn.primary:hover,
+:is(#howto,#settings,#saves,#files,#coop,#roadmap,#storylog,#codex,#sandbox,#bsplan) .btn.primary:hover,
 #overlay :is(#homeconfirm,#newconfirm,#exitconfirm,#trainconfirm) .btn.primary:hover{color:var(--hx-on-accent);background:var(--hx-accent-hi);box-shadow:0 0 0 2px var(--hx-ink)}
-:is(#howto,#settings,#saves,#files,#coop,#roadmap,#codex,#sandbox,#bsplan) .btn.primary::after,
+:is(#howto,#settings,#saves,#files,#coop,#roadmap,#storylog,#codex,#sandbox,#bsplan) .btn.primary::after,
 #overlay :is(#homeconfirm,#newconfirm,#exitconfirm,#trainconfirm) .btn.primary::after{content:none}
 #sandbox .sb-done,#bsplan .bs-row .btn.primary{padding-left:30px;padding-right:30px}
 /* what can't be undone (delete, start over, leave, reset): the shared danger colour, on any hero */
@@ -86,9 +86,6 @@ body.fovpreview #settings .howto-panel{background:transparent;box-shadow:none;an
 #sandbox .setpill.sb-tog.on,#bsplan .setpill.on{color:var(--hx-text);background:var(--hx-paper-2);box-shadow:inset 0 0 0 2px var(--hx-accent),0 0 0 2px var(--hx-ink)}
 #sandbox .setpill.sb-tog .setval{color:var(--hx-dim)}
 #sandbox .setpill.sb-tog.on .setval{color:var(--hx-accent-hi)}
-#settings .set-i{border-radius:0;border-color:var(--hx-line);color:var(--hx-dim)}
-#settings .set-i:is(:hover,:focus-visible),#settings .setpill.padfocus .set-i{color:var(--hx-on-accent);border-color:var(--hx-accent);background:var(--hx-accent)}
-#settings .set-i{font-style:normal}
 /* a slider: an inked groove, a square thumb in the accent */
 :is(#settings,#sandbox) .setpill input[type=range]{height:4px;border-radius:0;background:var(--hx-ink);box-shadow:0 0 0 1px var(--hx-line)}
 :is(#settings,#sandbox) .setpill input[type=range]::-webkit-slider-thumb{width:12px;height:16px;border-radius:0;background:var(--hx-accent);box-shadow:0 0 0 2px var(--hx-ink),inset 0 3px 0 rgba(255,255,255,.3)}
@@ -116,11 +113,11 @@ body.fovpreview #settings .howto-panel{background:transparent;box-shadow:none;an
 :is(#coop .coop-col p,#coop .coop-note,:is(#saves,#files) .sv-d,:is(#saves,#files) .sv-note,#roadmap .rm-phase ul,#sandbox .sb-hint){font-family:var(--font-body);letter-spacing:0}
 
 /* keys: a square ink-edged key on the hero's paper */
-:is(#howto,#settings,#saves,#files,#coop,#roadmap,#codex,#sandbox,#bsplan,#ctltip,.set-tip) kbd{border:0;border-radius:0;color:var(--hx-text);background:var(--hx-paper-2);
+:is(#howto,#settings,#saves,#files,#coop,#roadmap,#storylog,#codex,#sandbox,#bsplan,#ctltip) kbd{border:0;border-radius:0;color:var(--hx-text);background:var(--hx-paper-2);
   box-shadow:inset 0 0 0 1px var(--hx-line),inset 0 -2px 0 var(--hx-ink),0 0 0 1.5px var(--hx-ink)}
 
-/* the floating notes: a control's card (#ctltip) and a setting's "i" (.set-tip) */
-:is(#ctltip,.set-tip){border:0;border-radius:0;color:var(--hx-soft);background:var(--hx-paper-solid);box-shadow:inset 0 0 0 1px var(--hx-accent),0 0 0 2px var(--hx-ink),0 10px 30px rgba(0,0,0,.6)}
+/* a control's floating card */
+#ctltip{border:0;border-radius:0;color:var(--hx-soft);background:var(--hx-paper-solid);box-shadow:inset 0 0 0 1px var(--hx-accent),0 0 0 2px var(--hx-ink),0 10px 30px rgba(0,0,0,.6)}
 #ctltip b{font-family:var(--hx-label);letter-spacing:.06em;color:var(--hx-text)}
 #ctltip li::before{content:'';top:.45em;width:6px;height:6px;background:var(--hx-accent);transform:rotate(45deg)}
 
@@ -219,15 +216,14 @@ body.fovpreview #settings .howto-panel{background:transparent;box-shadow:none;an
 #overlay.st-pause .fsmini:hover{color:var(--hx-text);background:var(--hx-paper-2)}
 
 /* ======================= THE JEDI: a holocron page ======================= */
-[data-hero="jedi"] :is(#howto,#settings,#saves,#files,#coop,#roadmap,#codex) .howto-panel,[data-hero="jedi"] #sandbox :is(.sb-panel,.sb-bsimbox){
+[data-hero="jedi"] :is(#howto,#settings,#saves,#files,#coop,#roadmap,#storylog,#codex) .howto-panel,[data-hero="jedi"] #sandbox :is(.sb-panel,.sb-bsimbox){
   background:linear-gradient(180deg,#141a46,#0e1230 60%);
   box-shadow:inset 0 0 0 1px var(--hx-accent),inset 0 0 0 4px var(--hx-paper-solid),inset 0 0 0 5px var(--hx-line),0 0 0 2px var(--hx-ink),0 30px 80px rgba(0,0,0,.7)}
-[data-hero="jedi"] :is(#howto,#settings,#saves,#files,#coop,#roadmap,#codex,#sandbox) .howto-title{letter-spacing:.08em}
-[data-hero="jedi"] #settings .setpill{letter-spacing:.12em}
-[data-hero="jedi"] :is(#howto,#settings,#saves,#files,#coop,#roadmap,#codex,#sandbox) .howto-title::before,
-[data-hero="jedi"] :is(#howto,#settings,#saves,#files,#coop,#roadmap,#codex,#sandbox) .howto-title::after{content:'';display:inline-block;width:7px;height:7px;margin:0 12px 5px 0;
+[data-hero="jedi"] :is(#howto,#settings,#saves,#files,#coop,#roadmap,#storylog,#codex,#sandbox) .howto-title{letter-spacing:.08em}
+[data-hero="jedi"] :is(#howto,#settings,#saves,#files,#coop,#roadmap,#storylog,#codex,#sandbox) .howto-title::before,
+[data-hero="jedi"] :is(#howto,#settings,#saves,#files,#coop,#roadmap,#storylog,#codex,#sandbox) .howto-title::after{content:'';display:inline-block;width:7px;height:7px;margin:0 12px 5px 0;
   vertical-align:middle;background:var(--hx-accent);transform:rotate(45deg);box-shadow:0 0 0 2px var(--hx-ink)}
-[data-hero="jedi"] :is(#howto,#settings,#saves,#files,#coop,#roadmap,#codex,#sandbox) .howto-title::after{margin:0 0 5px 12px}
+[data-hero="jedi"] :is(#howto,#settings,#saves,#files,#coop,#roadmap,#storylog,#codex,#sandbox) .howto-title::after{margin:0 0 5px 12px}
 [data-hero="jedi"] :is(#settings .set-grp,#howto .ctl .cg,#coop .coop-col,#roadmap .rm-phase){position:relative;background:linear-gradient(var(--hx-paper-2),var(--hx-paper))}
 [data-hero="jedi"] :is(#settings .set-grp,#howto .ctl .cg,#coop .coop-col)::before{content:'';position:absolute;top:-5px;left:calc(50% - 4px);width:7px;height:7px;
   background:var(--hx-accent);transform:rotate(45deg);box-shadow:0 0 0 2px var(--hx-ink)}
@@ -244,7 +240,7 @@ body.fovpreview #settings .howto-panel{background:transparent;box-shadow:none;an
 [data-hero="jedi"] :is(#settings,#sandbox) .setpill input[type=range]:focus-visible::-webkit-slider-thumb{background:var(--hx-live)}
 [data-hero="jedi"] :is(#settings,#sandbox) .setpill input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%}
 [data-hero="jedi"] #sandbox .setpill.sb-tog.on .setval{color:var(--hx-live)}
-[data-hero="jedi"] :is(#howto,#settings,#saves,#files,#coop,#roadmap,#codex,#sandbox,#bsplan) .btn.primary,
+[data-hero="jedi"] :is(#howto,#settings,#saves,#files,#coop,#roadmap,#storylog,#codex,#sandbox,#bsplan) .btn.primary,
 [data-hero="jedi"] #overlay :is(#homeconfirm,#newconfirm,#exitconfirm,#trainconfirm) .btn.primary{font-family:var(--font-ui);font-weight:700;letter-spacing:.14em;
   box-shadow:0 0 0 2px var(--hx-ink),0 0 0 3px var(--hx-accent-hi),0 0 0 5px var(--hx-ink)}
 [data-hero="jedi"] #overlay :is(#homeconfirm,#newconfirm,#exitconfirm,#trainconfirm){
@@ -252,11 +248,11 @@ body.fovpreview #settings .howto-panel{background:transparent;box-shadow:none;an
 [data-hero="jedi"] #overlay #trainconfirm{box-shadow:inset 0 0 0 1px var(--hx-accent),inset 0 0 0 4px var(--hx-paper-solid),inset 0 0 0 5px var(--hx-line),0 0 0 2px var(--hx-ink)}
 
 /* ======================= THE MANDALORIAN: beskar plate ======================= */
-[data-hero="mando"] :is(#howto,#settings,#saves,#files,#coop,#roadmap,#codex) .howto-panel,[data-hero="mando"] #sandbox :is(.sb-panel,.sb-bsimbox){
+[data-hero="mando"] :is(#howto,#settings,#saves,#files,#coop,#roadmap,#storylog,#codex) .howto-panel,[data-hero="mando"] #sandbox :is(.sb-panel,.sb-bsimbox){
   background:var(--hx-plate);clip-path:polygon(18px 0,100% 0,100% calc(100% - 18px),calc(100% - 18px) 100%,0 100%,0 18px);
   box-shadow:inset 0 4px 0 var(--hx-accent),inset 0 0 0 2px var(--hx-ink)}
 body.fovpreview[data-hero="mando"] #settings .howto-panel{background:transparent;box-shadow:none}
-[data-hero="mando"] :is(#howto,#settings,#saves,#files,#coop,#roadmap,#codex,#sandbox) .howto-title{letter-spacing:.08em;text-transform:uppercase}
+[data-hero="mando"] :is(#howto,#settings,#saves,#files,#coop,#roadmap,#storylog,#codex,#sandbox) .howto-title{letter-spacing:.08em;text-transform:uppercase}
 [data-hero="mando"] :is(#settings .set-grp,#howto .ctl .cg,#coop .coop-col,:is(#saves,#files) .sv-slot:not(.empty),#roadmap .rm-phase,#sandbox .sb-save,#codex .cx-stage){
   background:var(--hx-plate);clip-path:var(--hx-chamfer);box-shadow:inset 0 3px 0 var(--hx-dim),inset 0 0 0 1px var(--hx-line),inset 0 0 0 2px var(--hx-ink)}
 [data-hero="mando"] :is(#saves,#files) .sv-slot.empty{clip-path:var(--hx-chamfer)}
@@ -268,12 +264,12 @@ body.fovpreview[data-hero="mando"] #settings .howto-panel{background:transparent
 [data-hero="mando"] :is(#settings .set-grp,#howto .ctl .cg,#coop .coop-col){position:relative}
 [data-hero="mando"] :is(#settings .set-grp,#howto .ctl .cg,#coop .coop-col)::after{content:'';position:absolute;top:10px;right:10px;width:5px;height:5px;border-radius:50%;background:var(--hx-dim);box-shadow:0 0 0 1px var(--hx-ink)}
 /* the buttons and rows are plates with their corners cut; the one that acts is forged ember */
-[data-hero="mando"] :is(#howto,#settings,#saves,#files,#coop,#roadmap,#codex,#sandbox,#bsplan) :is(.btn,.howto-more,.cx-arrow),
+[data-hero="mando"] :is(#howto,#settings,#saves,#files,#coop,#roadmap,#storylog,#codex,#sandbox,#bsplan) :is(.btn,.howto-more,.cx-arrow),
 [data-hero="mando"] #overlay :is(#homeconfirm,#newconfirm,#exitconfirm,#trainconfirm) .btn{
   background:var(--hx-plate);clip-path:var(--hx-chamfer);box-shadow:inset 0 0 0 1px var(--hx-line);font-family:var(--hx-label);font-weight:600;letter-spacing:.14em}
-[data-hero="mando"] :is(#howto,#settings,#saves,#files,#coop,#roadmap,#codex,#sandbox,#bsplan) :is(.btn,.howto-more,.cx-arrow):hover,
+[data-hero="mando"] :is(#howto,#settings,#saves,#files,#coop,#roadmap,#storylog,#codex,#sandbox,#bsplan) :is(.btn,.howto-more,.cx-arrow):hover,
 [data-hero="mando"] #overlay :is(#homeconfirm,#newconfirm,#exitconfirm,#trainconfirm) .btn:hover{box-shadow:inset 0 -3px 0 var(--hx-accent),inset 0 0 0 1px var(--hx-line)}
-[data-hero="mando"] :is(#howto,#settings,#saves,#files,#coop,#roadmap,#codex,#sandbox,#bsplan) .btn.primary,
+[data-hero="mando"] :is(#howto,#settings,#saves,#files,#coop,#roadmap,#storylog,#codex,#sandbox,#bsplan) .btn.primary,
 [data-hero="mando"] #overlay :is(#homeconfirm,#newconfirm,#exitconfirm,#trainconfirm) .btn.primary{
   color:var(--hx-on-accent);background:linear-gradient(180deg,var(--hx-accent-hi) 0 22%,var(--hx-accent) 22% 70%,var(--hx-accent-lo) 70%);box-shadow:none}
 [data-hero="mando"] :is(#settings,#saves,#files) :is(.btn.warn,#setresetyes),[data-hero="mando"] #overlay :is(#homeYes,#newYes,#exitYes){box-shadow:inset 0 -3px 0 var(--danger-soft),inset 0 0 0 1px var(--danger-soft)}
@@ -294,28 +290,28 @@ body.fovpreview[data-hero="mando"] #settings .howto-panel{background:transparent
 [data-hero="mando"] #sandbox .sb-chip.on{clip-path:var(--hx-chamfer);box-shadow:inset 0 -3px 0 var(--hx-accent),inset 0 0 0 1px var(--hx-accent)}
 [data-hero="mando"] #overlay :is(#homeconfirm,#newconfirm,#exitconfirm,#trainconfirm){background:var(--hx-plate);clip-path:var(--hx-chamfer);box-shadow:inset 0 3px 0 var(--danger-soft),inset 0 0 0 2px var(--hx-ink)}
 [data-hero="mando"] #overlay #trainconfirm{box-shadow:inset 0 3px 0 var(--hx-accent),inset 0 0 0 2px var(--hx-ink)}
-[data-hero="mando"] :is(#ctltip,.set-tip){box-shadow:inset 0 3px 0 var(--hx-accent),inset 0 0 0 1px var(--hx-line),0 0 0 2px var(--hx-ink),0 10px 30px rgba(0,0,0,.6);background:var(--hx-plate)}
+[data-hero="mando"] #ctltip{box-shadow:inset 0 3px 0 var(--hx-accent),inset 0 0 0 1px var(--hx-line),0 0 0 2px var(--hx-ink),0 10px 30px rgba(0,0,0,.6);background:var(--hx-plate)}
 
 /* ======================= THE TROOPER: orders, and the field file ======================= */
-[data-hero="trooper"] :is(#howto,#settings,#saves,#files,#coop,#roadmap,#codex) .howto-panel,[data-hero="trooper"] #sandbox :is(.sb-panel,.sb-bsimbox){
+[data-hero="trooper"] :is(#howto,#settings,#saves,#files,#coop,#roadmap,#storylog,#codex) .howto-panel,[data-hero="trooper"] #sandbox :is(.sb-panel,.sb-bsimbox){
   background:#101315;box-shadow:inset 0 0 0 1px var(--hx-line),0 0 0 2px var(--hx-ink),0 30px 80px rgba(0,0,0,.7)}
-[data-hero="trooper"] :is(#howto,#settings,#saves,#files,#coop,#roadmap,#codex,#sandbox) .howto-head{position:relative;padding-top:14px}
-[data-hero="trooper"] :is(#howto,#settings,#saves,#files,#coop,#roadmap,#codex,#sandbox) .howto-head::before{content:'';position:absolute;left:0;top:0;width:140px;height:6px;background:var(--hx-hazard);box-shadow:0 0 0 2px var(--hx-ink)}
-[data-hero="trooper"] :is(#howto,#settings,#saves,#files,#coop,#roadmap,#codex,#sandbox) .howto-title{letter-spacing:.02em}
-[data-hero="trooper"] :is(#howto,#settings,#saves,#files,#coop,#roadmap,#codex,#sandbox) .howto-title::before{content:'// ';color:var(--hx-accent)}
+[data-hero="trooper"] :is(#howto,#settings,#saves,#files,#coop,#roadmap,#storylog,#codex,#sandbox) .howto-head{position:relative;padding-top:14px}
+[data-hero="trooper"] :is(#howto,#settings,#saves,#files,#coop,#roadmap,#storylog,#codex,#sandbox) .howto-head::before{content:'';position:absolute;left:0;top:0;width:140px;height:6px;background:var(--hx-hazard);box-shadow:0 0 0 2px var(--hx-ink)}
+[data-hero="trooper"] :is(#howto,#settings,#saves,#files,#coop,#roadmap,#storylog,#codex,#sandbox) .howto-title{letter-spacing:.02em}
+[data-hero="trooper"] :is(#howto,#settings,#saves,#files,#coop,#roadmap,#storylog,#codex,#sandbox) .howto-title::before{content:'// ';color:var(--hx-accent)}
 [data-hero="trooper"] :is(#settings .set-grp,#howto .ctl .cg,#coop .coop-col,:is(#saves,#files) .sv-slot:not(.empty),#roadmap .rm-phase){background:rgba(238,241,242,.03)}
 /* the groups are numbered, like an order's paragraphs */
 [data-hero="trooper"] :is(#settings .set-grid,#howto .ctl,#coop .coop-grid){counter-reset:hxg}
 [data-hero="trooper"] :is(#settings .set-grp h4,#howto .ctl .cg h4,#coop .coop-col h4)::before{counter-increment:hxg;content:'[0' counter(hxg) '] ';color:var(--hx-dim)}
 [data-hero="trooper"] :is(#settings .set-grp h4,#howto .ctl .cg h4,#coop .coop-col h4,#codex .cx-sec h4,#roadmap .rm-st,#sandbox .sb-colhd){font-size:12px;letter-spacing:.1em}
 /* the button that acts is an armour-white plate with a hazard tab */
-[data-hero="trooper"] :is(#howto,#settings,#saves,#files,#coop,#roadmap,#codex,#sandbox,#bsplan) .btn.primary,
+[data-hero="trooper"] :is(#howto,#settings,#saves,#files,#coop,#roadmap,#storylog,#codex,#sandbox,#bsplan) .btn.primary,
 [data-hero="trooper"] #overlay :is(#homeconfirm,#newconfirm,#exitconfirm,#trainconfirm) .btn.primary{position:relative;padding-right:34px;color:#101315;background:var(--hx-plate-white);box-shadow:0 0 0 2px var(--hx-ink),inset 0 -4px 0 #c5cbce}
-[data-hero="trooper"] :is(#howto,#settings,#saves,#files,#coop,#roadmap,#codex,#sandbox,#bsplan) .btn.primary::after,
+[data-hero="trooper"] :is(#howto,#settings,#saves,#files,#coop,#roadmap,#storylog,#codex,#sandbox,#bsplan) .btn.primary::after,
 [data-hero="trooper"] #overlay :is(#homeconfirm,#newconfirm,#exitconfirm,#trainconfirm) .btn.primary::after{content:'';position:absolute;right:0;top:0;bottom:0;width:14px;height:auto;margin:0;border:0;background:var(--hx-hazard)}
-[data-hero="trooper"] :is(#howto,#settings,#saves,#files,#coop,#roadmap,#codex,#sandbox,#bsplan) .btn.primary:hover,
+[data-hero="trooper"] :is(#howto,#settings,#saves,#files,#coop,#roadmap,#storylog,#codex,#sandbox,#bsplan) .btn.primary:hover,
 [data-hero="trooper"] #overlay :is(#homeconfirm,#newconfirm,#exitconfirm,#trainconfirm) .btn.primary:hover{color:#101315;background:#fff}
-[data-hero="trooper"] :is(#howto,#settings,#saves,#files,#coop,#roadmap,#codex,#sandbox,#bsplan) .btn,
+[data-hero="trooper"] :is(#howto,#settings,#saves,#files,#coop,#roadmap,#storylog,#codex,#sandbox,#bsplan) .btn,
 [data-hero="trooper"] #overlay :is(#homeconfirm,#newconfirm,#exitconfirm,#trainconfirm) .btn{font-weight:600;letter-spacing:.06em}
 [data-hero="trooper"] :is(#howto,#coop,#codex,#sandbox,#bsplan) :is(.cz-tabs,.howto-hero,.sb-seg) span.on{color:#101315;background:var(--hx-plate-white);box-shadow:inset 0 -3px 0 var(--hx-accent)}
 [data-hero="trooper"] :is(#settings,#sandbox,#bsplan) .setpill{font-weight:500;letter-spacing:.04em}
@@ -433,7 +429,7 @@ body.fovpreview[data-hero="mando"] #settings .howto-panel{background:transparent
 @media (max-width:900px),(max-height:560px){
   :is(#howto,#coop,#codex,#sandbox) :is(.cz-tabs,.howto-hero) span{white-space:nowrap}
   [data-hero="mando"] :is(#howto,#coop,#codex,#sandbox) :is(.cz-tabs,.howto-hero) span{letter-spacing:.04em}
-  [data-hero="mando"] :is(#howto,#settings,#saves,#files,#coop,#roadmap,#codex,#sandbox) .howto-title{letter-spacing:.06em}
-  [data-hero="jedi"] :is(#howto,#settings,#saves,#files,#coop,#roadmap,#codex,#sandbox) .howto-title::before{display:none}
-  [data-hero="jedi"] :is(#howto,#settings,#saves,#files,#coop,#roadmap,#codex,#sandbox) .howto-title::after{display:none}
+  [data-hero="mando"] :is(#howto,#settings,#saves,#files,#coop,#roadmap,#storylog,#codex,#sandbox) .howto-title{letter-spacing:.06em}
+  [data-hero="jedi"] :is(#howto,#settings,#saves,#files,#coop,#roadmap,#storylog,#codex,#sandbox) .howto-title::before{display:none}
+  [data-hero="jedi"] :is(#howto,#settings,#saves,#files,#coop,#roadmap,#storylog,#codex,#sandbox) .howto-title::after{display:none}
 }

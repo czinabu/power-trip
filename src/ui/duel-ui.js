@@ -6,7 +6,7 @@
 
 import { G, shared } from '../state.js';
 import { renderer } from '../engine/renderer.js';
-import { pad, padKeys } from '../engine/gamepad.js';
+import { pad, inputKeys } from '../engine/gamepad.js';
 import { onInteract, INTERACT_KEY } from '../game/interact.js';
 import { DUEL_MODE } from '../data/duel-mode.js';
 import { S } from '../audio/sfx.js';
@@ -141,7 +141,7 @@ export function updateDuelUi(){
   const key = near ? near.slot + ':' + near.name + (pad.active ? ':pad' : '') : '';
   if (key !== shown){
     shown = key;
-    if (near) prompt.innerHTML = '<kbd>' + (pad.active ? padKeys(INTERACT_KEY) : INTERACT_KEY) + '</kbd><span>CHALLENGE ' + esc(near.name) + '</span>';
+    if (near) prompt.innerHTML = '<kbd>' + inputKeys(INTERACT_KEY) + '</kbd><span>CHALLENGE ' + esc(near.name) + '</span>';
     prompt.classList.toggle('on', !!near);
   }
   // an incoming challenge that arrived while a card or menu was up gets its card once it's clear

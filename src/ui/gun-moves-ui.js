@@ -4,14 +4,14 @@
 // rank, the practice to the next one, and what each rank brings (data/gun-moves.js).
 
 import { G, isTrooper } from '../state.js';
-import { pad, padKeys } from '../engine/gamepad.js';
+import { inputKeys } from '../engine/gamepad.js';
 import { GUN_MOVES, GUN_RANKS } from '../data/gun-moves.js';
 import { gunRank, gunProgress, bestGunRanks, rankLine } from '../player/gun-moves.js';
 
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const hero = () => isTrooper() ? 'trooper' : 'mando';
 const keyChip = (k) => /^(HOLD|TAP)$/.test(k) ? '<i>' + k.toLowerCase() + '</i>' : k === '+' || k === '/' ? '<span>' + k + '</span>'
-  : '<kbd data-kb="' + esc(k) + '">' + esc(pad.active ? padKeys(k, hero()) : k) + '</kbd>';
+  : '<kbd data-kb="' + esc(k) + '">' + esc(inputKeys(k, hero())) + '</kbd>';
 export const howLine = (how, label) => '<div class="fm-how">' + (label ? '<b>' + esc(label) + '</b>' : '') +
   how.map(([keys, what], i) => '<span class="fm-step">' + (i ? '<span class="then">then</span>' : '') + (keys ? keys.split(' ').map(keyChip).join('') : '') + (what ? '<em>' + esc(what) + '</em>' : '') + '</span>').join('') + '</div>';
 

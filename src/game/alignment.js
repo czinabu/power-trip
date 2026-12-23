@@ -20,7 +20,7 @@ import { playerPos } from '../player/helpers.js';
 import { MERCY, CHOICE_WEIGHT, SIDE_WEIGHT, ALIGN, ALIGN_TALK, ALIGN_WORDS } from '../data/alignment.js';
 import { shiftAlign, leanOf, alignOf, noteMercy, profileOf, onAlign, noteSidePick, sidePicked } from './profile.js';
 import { onInteract, INTERACT_KEY } from './interact.js';
-import { pad, padKeys } from '../engine/gamepad.js';
+import { pad, inputKeys } from '../engine/gamepad.js';
 import { floater } from '../fx/floaters.js';
 import { burst } from '../fx/particles.js';
 import { scene } from '../engine/renderer.js';
@@ -206,7 +206,7 @@ export function updateAlignment(dt){
   const key = near ? 'y' + (pad.active ? 'p' : '') : '';
   if (el && key !== shown){
     shown = key;
-    if (near) el.innerHTML = '<kbd>' + (pad.active ? padKeys(INTERACT_KEY) : INTERACT_KEY) + '</kbd><span>SPARE</span><em>or strike it down</em>';
+    if (near) el.innerHTML = '<kbd>' + inputKeys(INTERACT_KEY) + '</kbd><span>SPARE</span><em>or strike it down</em>';
     el.classList.toggle('on', !!near);
   }
   // a guest asked the host's story choice: their own card, once the screen is free

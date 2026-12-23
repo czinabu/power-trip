@@ -20,7 +20,7 @@ const page = await browser.newPage({ viewport: { width: 480, height: 270 } });
 page.setDefaultTimeout(0);
 const errors = [];
 page.on('pageerror', e => errors.push('page error: ' + (e.stack || e.message)));
-await page.addInitScript(() => { try { localStorage.setItem('jpt_quality', 'low'); localStorage.setItem('sw_fullscreen', '0'); } catch(e){} });
+await page.addInitScript(() => { try { localStorage.setItem('jpt_quality', 'low'); localStorage.setItem('sw_fullscreen', '0'); localStorage.setItem('sw_readcard', '1'); } catch(e){} });
 let failed = false;
 const check = (ok, what) => { console.log((ok ? 'ok: ' : 'FAIL: ') + what); if (!ok) failed = true; };
 

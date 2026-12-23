@@ -39,7 +39,7 @@ for (const [hero, mode, mission] of [['jedi', 'campaign'], ['mando', 'campaign']
   await page.addInitScript(([sandbox, unlock]) => {
     if (sandbox) try { localStorage.setItem('sw_camp_mando', '1'); } catch(e){}   // the sandbox unlocks after a campaign win
     if (unlock) try { localStorage.setItem('sw_mission_' + unlock + '_jedi', '1'); } catch(e){}   // missions stay locked until the campaign clears them
-    try { localStorage.setItem('jpt_quality', 'low'); localStorage.setItem('sw_fullscreen', '0'); } catch(e){}   // fullscreen has its own check below
+    try { localStorage.setItem('jpt_quality', 'low'); localStorage.setItem('sw_fullscreen', '0'); localStorage.setItem('sw_readcard', '1'); } catch(e){}   // fullscreen has its own check below
     // headless pointer lock grants or refuses at random from run to run; refuse it every time so the game takes its
     // unlocked fallback (the embedded-preview path) and the run always starts the same way
     Element.prototype.requestPointerLock = function(){ return Promise.reject(new DOMException('smoke test', 'NotSupportedError')); };

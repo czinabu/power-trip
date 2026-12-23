@@ -16,7 +16,7 @@ import { storyForceLevel } from '../game/sandbox-unlocks.js';
 import { G } from '../state.js';
 import { FINISHERS } from '../data/finishers.js';
 import { FINISHER_HOW, SIGNATURE_MOVES } from '../data/form-moves.js';
-import { pad, padKeys } from '../engine/gamepad.js';
+import { inputKeys } from '../engine/gamepad.js';
 import { FORMS, FORM_CODEX, LOADOUT_SLOTS, DEFAULT_LOADOUT, RUN_LOADOUT, STARTING_FORMS, cleanLoadout, forkClosed, formTitle } from '../data/forms.js';
 import { STANCES, stanceUnlocked } from '../data/stances.js';
 import { FAMILIES, FORM_FAMILY, MATCHUP, LORE_EDGES, LORE_EDGE } from '../data/foe-forms.js';
@@ -269,7 +269,7 @@ function fightPart(id){
    guard, then [LMB] at the hilt'). Each chip keeps its key in data-kb, so it turns into the pad's button the moment a
    controller takes over (engine/gamepad.js relabelHud), and back. */
 const keyChip = (k) => /^(HOLD|TAP)$/.test(k) ? '<i>' + k.toLowerCase() + '</i>' : k === '+' ? '<span>+</span>'
-  : '<kbd data-kb="' + esc(k) + '">' + esc(pad.active ? padKeys(k, 'jedi') : k) + '</kbd>';
+  : '<kbd data-kb="' + esc(k) + '">' + esc(inputKeys(k, 'jedi')) + '</kbd>';
 const howLine = (how) => '<div class="fm-how">' +
   how.map(([keys, what], i) => '<span class="fm-step">' + (i ? '<span class="then">then</span>' : '') + keys.split(' ').map(keyChip).join('') + (what ? '<em>' + esc(what) + '</em>' : '') + '</span>').join('') + '</div>';
 function movesPart(id){

@@ -20,7 +20,9 @@ for s, x in SIDES:
     NPC.update({f'thigh{s}': (x * HIPX, 0.94, 0), f'shin{s}': (x * HIPX, 0.46, 0), f'foot{s}': (x * HIPX, 0.10, 0),
                 f'arm{s}': (x * SHX, 1.74, 0), f'fore{s}': (x * SHX, 1.33, 0), f'hand{s}': (x * SHX, 0.95, 0)})
 NPC = {k: Vector(v) for k, v in NPC.items()}
-GIRTH = {'arm': 1.1, 'fore': 1.1, 'hand': 1.1, 'thigh': 1.12, 'shin': 1.08, 'foot': 1.06}
+GIRTH = {'arm': 1.1, 'fore': 1.1, 'hand': 1.1, 'thigh': 0.93, 'shin': 0.93, 'foot': 1.0}      # (the legs under the trunk's scale: at it, the plates read bulky)
+LEGS = {'clone': 0.92}                # a set's legs, times that again (the clones' thigh and shin plates are deep shells)
+TRIM = [1.0]
 WIDE, DEEP = 1.12, 1.08          # the trunk, across and front to back
 HEAD = 1.0
 
@@ -49,13 +51,13 @@ def fitter(n):
     part, s = n[:-1], n[-1]
     a, b = {'thigh': ('hip', 'knee'), 'shin': ('knee', 'ank'), 'foot': ('ank', None), 'arm': ('sh', 'el'), 'fore': ('el', 'wr'), 'hand': ('wr', None)}[part]
     limb = 'leg' if part in ('thigh', 'shin', 'foot') else 'arm'
-    A = J(f'{limb}{s}.{a}'); g = GIRTH[part]
+    A = J(f'{limb}{s}.{a}')
     nxt = {'thigh': 'shin', 'shin': 'foot', 'arm': 'fore', 'fore': 'hand'}.get(part)
     d = (J(f'{limb}{s}.{b}') - A) if b else (J(f'arm{s}.wr') - J(f'arm{s}.el') if part == 'hand' else Vector((0, -1, 0)))
     turn = d.normalized().rotation_difference(Vector((0, -1, 0))).to_matrix()
     along = (NPC[n] - NPC[nxt + s]).length / d.length if nxt else (NPC[n].y / A.y if part == 'foot' else 1.1)
     def f(p):
-        q = turn @ (p - A)
+        q = turn @ (p - A); g = GIRTH[part] * (TRIM[0] if part in ('thigh', 'shin') else 1)
         return NPC[n] + Vector((q.x * g, q.y * along, q.z * g))
     return f
 FIT = {n: fitter(n) for n in NPC}
@@ -143,7 +145,7 @@ def seen(q, plates):
 THIN = 0.7   # every keep share below 1, off the helmet, times this: the whole set's budget in one number
 DONE = []
 for name, (file, look, wanted, suit) in SETS.items():
-    src = load(file); made = []; ok = SLOT_OK[look]
+    src = load(file); made = []; ok = SLOT_OK[look]; TRIM[0] = LEGS.get(name, 1.0)
     def pick(n):
         n, _, want = n.partition('@'); c = src.get(n.split(':')[-1])
         if not c: raise SystemExit(f'{file} has no piece {n}')

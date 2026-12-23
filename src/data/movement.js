@@ -134,3 +134,16 @@ export const FOOTING = {
   stretch: 1.0,     // the furthest (m) a foot may be from under its hip before it is dragged along
   spinRate: 6,      // the body turning faster than this (rad/s, a spinning cut) pivots the feet with it
 };
+
+/* BODY CONTACT (player/contact.js): how a foe's body stops a hero who is striking */
+export const CONTACT = {
+  gap: 0.45,     // m kept between his middle and the edge of a foe's body: chest to chest, the head and the hips' lunge clear of it
+  boss: 0.95,    // a boss's body, across (m from its middle)
+  after: 0.2,    // s after a blow it still holds
+  touch: 0.08,   // ...and for as long as he pushes on within this (m) of its edge
+  ease: 4,       // m/s he is eased back by when the foe is the one who stepped in
+  high: 1.3,     // m above or below it he passes over (or under)
+  over: 0.8,     // a finisher that leaps higher than this goes over the foe
+  bend: 1.7,     // a pass that ends behind the foe starts to go round it this many body widths out
+  bash: 0.35,    // s of the trooper's rifle bash
+};

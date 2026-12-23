@@ -138,7 +138,7 @@ export function stanceArms(o, u, dt){
     o.dfk = damp(o.dfk || 0, cut ? 1 : 0, dt, 14);
     if (o.dfk > 0.001 && lagged(hist, o.armClock - S.follow, _e)){
       a.quaternion.slerp(Qf.setFromEuler(_e), o.dfk);
-      bend += (-0.25 - bend) * o.dfk;
+      bend += (-0.25 + (o.elbow || 0) * 0.8 - bend) * o.dfk;   // (folding and straightening with it: enemies/flow.js)
     }
     // the off saber's wrist: stood up off the fist in the guard, straight down the arm for a cut
     dual.rotation.x = damp(dual.rotation.x, (u.saber0 ? u.saber0.x : 0) + (cut ? 0 : -1.05 * k), dt, 12);

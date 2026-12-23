@@ -16,6 +16,8 @@
 // Every mode runs it: the mission card only appears in missions, campaign chapters and a run's power drills, the strip in any
 // of them, and with neither up the boxes simply keep their own spots.
 
+import { uiScale } from './readability.js';
+
 export const STAGE = {
   gap: 12,            // px between boxes
   waitMax: 4,         // s: the longest a closing card waits for a line already on the strip
@@ -26,11 +28,11 @@ export const STAGE = {
   cardLow: 0.55,      // the card's top never goes lower than this share of the screen's height, however long the list above it
   miniLow: 0.66,      // the minimap under the list never reaches lower than this share of the screen's height...
   miniMin: 120,       // ...shrinking to fit, down to this many px across (any smaller and it stands beside the list instead)
-  lowMin: 420,        // px: the narrowest the voice strip goes down low between the vitals and the action bar (else it sits higher)
+  sub: { wide: [29, 26], tight: 20, low: 0.15, top: 0.3, topShort: 0.23 },   // the voice strip: the widths it tries, in its own ems (the last still holds any line in two rows); tight: three rows, only if it would otherwise sit above `low` of the screen's height; never higher than top
 };
 
 const $ = (id) => document.getElementById(id);
-let els = null, statusEl = null, barEl = null;
+let els = null;
 const boxes = () => els || (els = { xp: $('xpmeter'), tutor: $('tutor'), comms: $('comms'), above: ['objlist', 'readout', 'minimap'].map($).filter(Boolean) });
 
 /* ---------- the closing card's turn ---------- */
@@ -82,31 +84,35 @@ function setPx(el, prop, px){
   if (el.style[prop] !== v) el.style[prop] = v;
 }
 export function layout(){
-  const { xp, tutor, comms, above } = boxes(), H = innerHeight, W = innerWidth, gap = STAGE.gap;
+  const { xp, tutor, comms, above } = boxes(), H = innerHeight, W = innerWidth, gap = STAGE.gap, z = uiScale();   // (a box the HUD scales is set in its own px: screen px / z)
   placeMinimap(above, tutor.classList.contains('drill'), W, H, gap);
   // the card: under whatever the top-right column already shows
   if (tutor.classList.contains('drill')){
     let top = 0, w = 0;
     for (const a of above){ if (a.classList.contains('mm-hold')) continue; const b = a.getBoundingClientRect(); if (b.height && getComputedStyle(a).opacity !== '0'){ top = Math.max(top, b.bottom); w = Math.max(w, b.width); } }
-    setPx(tutor, 'top', Math.min(top ? top + gap : 44, H * STAGE.cardLow));
-    setPx(tutor, 'width', w || null);   // as wide as the list it hangs under
+    setPx(tutor, 'top', Math.min(top ? top + gap : 44 * z, H * STAGE.cardLow) / z);
+    setPx(tutor, 'width', w ? w / z : null);   // as wide as the list it hangs under
   } else { setPx(tutor, 'top', null); setPx(tutor, 'width', null); }
-  // the strip keeps its own spot (styles/hud.css) unless the XP line would reach it (a very short screen). On a wide screen
-  // it sits low, in the gap between the vitals (#status) and the action bar's low rows, as wide as that gap allows; a
-  // gap too narrow for a readable line (a busy action bar, a narrow window) sends it back up over them
-  const xr = xp.getBoundingClientRect(), floor = xr.height ? H - xr.top : 0;
-  let own = H * (W <= 620 ? 0.26 : 0.21), maxW = null;
-  if (W >= 1180 && H >= 600){
-    let half = W / 2;
-    const low = (el) => { if (!el) return; for (const c of el.children){ const b = c.getBoundingClientRect(); if (!b.width || b.bottom < H * 0.78) continue;
-      half = Math.min(half, b.left > W / 2 ? b.left - W / 2 : W / 2 - b.right); } };
-    low(statusEl || (statusEl = $('status'))); low(barEl || (barEl = $('actionbar')));
-    const room = Math.floor(2 * (half - gap));
-    if (room >= STAGE.lowMin){ own = H * 0.065; maxW = Math.min(600, room); }
+  // the voice strip: over the XP line, low in the middle, and as wide as it can be there. Where the vitals or the action bar reach
+  // in under it, it tries narrower, then sits on top of them
+  const xr = xp.getBoundingClientRect(), floor = Math.max(H * 0.045, xr.height ? H - xr.top + gap : 0), S = STAGE.sub;
+  const block = [];
+  const take = (el) => { const b = el.getBoundingClientRect(); if (b.width && b.bottom > H * 0.6) block.push(b); };
+  for (const id of ['status', 'actionbar', 'squadhud']) for (const c of ($(id) || { children: [] }).children) if (c.id !== 'stancesyn') take(c);
+  { const t = $('teamupp'); if (t && t.classList.contains('on')) take(t); }
+  const em = parseFloat(getComputedStyle(comms).fontSize) || 20;
+  let best = null;
+  for (const n of [...S.wide, S.tight]){
+    if (n === S.tight && best.up <= H * S.low) break;
+    const w = Math.min(W - 32, n * em);
+    let up = floor;
+    for (const b of block) if (b.right > W / 2 - w / 2 - gap && b.left < W / 2 + w / 2 + gap) up = Math.max(up, H - b.top + gap);
+    if (!best || up < best.up - 1) best = { w, up };
   }
-  comms.classList.toggle('low', maxW != null);
-  setPx(comms, 'maxWidth', maxW);
-  setPx(comms, 'bottom', floor + gap > own ? floor + gap : maxW != null ? own : null);
+  // (never up over the crosshair: a phone with a full action bar has it narrow, over the bar's end, instead)
+  const cap = H * (H < 520 ? S.topShort : S.top);
+  setPx(comms, 'maxWidth', best.up > cap ? Math.min(W - 32, S.tight * em) : best.w);
+  setPx(comms, 'bottom', Math.min(best.up, cap));
 }
 // THE MINIMAP in a story map or a hub (ui/zone-map.js, ui/area-map.js): under the objectives list (or the sandbox
 // readout) when one is up, a gap below it, shrunk to keep above STAGE.miniLow of the screen; if that would leave it too
@@ -123,10 +129,10 @@ function placeMinimap(above, cardUp, W, H, gap){
   if (!lb){ set('--mm', ''); return; }
   // its own size (styles/zone-map.css), shrunk to fit under the list if need be, down to STAGE.miniMin
   const was = mini.style.getPropertyValue('--mm'); mini.style.removeProperty('--mm');
-  const full = parseFloat(getComputedStyle(mini).getPropertyValue('--mm')) || 172, key = Math.max(0, mini.offsetHeight - mini.offsetWidth);
+  const full = parseFloat(getComputedStyle(mini).getPropertyValue('--mm')) || 172, z = uiScale(), mb = mini.getBoundingClientRect(), key = Math.max(0, mb.height - mb.width);
   if (was) mini.style.setProperty('--mm', was);
-  let top = lb.bottom + gap, right = W - lb.right, size = Math.min(full, Math.floor(H * STAGE.miniLow - top - key));
+  let top = lb.bottom + gap, right = W - lb.right, size = Math.min(full, Math.floor((H * STAGE.miniLow - top - key) / z));   // (its size in its own px, the rest in the screen's)
   if (size < STAGE.miniMin){ top = lb.top; right = W - lb.left + gap; size = full; }
   set('--mm', size < full ? size + 'px' : '');
-  set('--mm-top', Math.round(top) + 'px'); set('--mm-right', Math.round(right) + 'px');
+  set('--mm-top', Math.round(top / z) + 'px'); set('--mm-right', Math.round(right / z) + 'px');
 }

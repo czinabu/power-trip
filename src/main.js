@@ -112,8 +112,8 @@ import './ui/customizer.js';
 import './data/difficulty.js';
 import './engine/input.js';
 import './engine/gamepad.js';
-import { updateCamera, duelFoe } from './engine/camera.js';
-import { KC, killCam } from './engine/killcam.js';
+import { updateCamera, duelFoe, playLens } from './engine/camera.js';
+import { KC, killCam, killCamOn } from './engine/killcam.js';
 import { updateCharFade, charFadeState, CHAR_SEE } from './world/charfade.js';
 import { updateCutscene } from './game/cutscene.js';
 import { updateBarks } from './fx/barks.js';
@@ -134,6 +134,8 @@ import { updateWheel, wheelOpen } from './allies/wheel.js';
 import { downed } from './game/revive.js';
 import { updateComms, clearComms, commsBusy, storyBeat, comms } from './game/story.js';
 import { updateHudStage } from './ui/hud-stage.js';
+import { updateHudShow } from './ui/hud-show.js';
+import { updateSpeakerArrow } from './ui/speaker-arrow.js';
 import { updateGlance } from './game/glance.js';
 import { updateTalk } from './game/talk.js';
 import { updateHub, startHub, goWing, curHub } from './game/hub.js';
@@ -190,6 +192,8 @@ import { continueOnLaunch } from './ui/saves-ui.js';
 import './ui/exit-game.js';   // EXIT GAME on the title and pause screens, in the desktop app only
 import './ui/menubar.js';   // the bar that ties the home screen's tabs and every menu page together
 import './ui/files-ui.js';   // the title screen's save file line and the files panel   // NEW GAME / SAVE GAME / LOAD GAME and the save-slot panel
+import { KILLCAM } from './data/killcam.js';
+import { updateMood, moodDraw, moodInfo } from './fx/mood-light.js';   // the blade lights a big moment
 
 setHero(G.hero);   // initialise control text + crosshair for the default hero
 continueOnLaunch();   // a saved campaign run: the title screen opens on CONTINUE CAMPAIGN, as its hero
@@ -258,9 +262,11 @@ function tick(ts){
     }
     updateHud();
   }
+  updateHudShow();   // which parts of the HUD are up: each while it matters (ui/hud-show.js)
   updateSquadHud();
   renderObjectiveView();   // HOLD O (a pad: LB + D-pad right): the objective, its step and the progress (ui/objective-view.js)
   updateComms(G.paused || G.skillSelect || G.cutscene ? 0 : rawDt);   // the voice in your ear during a campaign chapter (game/story.js)
+  updateSpeakerArrow();   // ...and which way they are, if they're on the field and out of view (ui/speaker-arrow.js)
   updateHudStage(G.paused || G.skillSelect || G.cutscene ? 0 : rawDt, G.mode === 'play');   // the words on the lower middle keep one column and take turns (ui/hud-stage.js)
   updateTalk(G.paused || G.skillSelect || G.cutscene ? 0 : rawDt);    // walk-up lines from the people on your side, in a lull (game/talk.js)
   updateAlignment(G.paused || G.skillSelect || G.cutscene ? 0 : rawDt);   // light and dark: the SPARE prompt, the blades thrown down, the look (game/alignment.js)
@@ -295,7 +301,7 @@ function tick(ts){
   updateCamera(dt);
   updateBarks(G.paused || G.skillSelect ? 0 : rawDt, G.mode === 'play' && !G.cutscene && !G.paused && !G.skillSelect && !showcaseActive());   // mid-fight lines over the speakers' heads (fx/barks.js)
   // squadmates, foes, a boss or a partner standing between the lens and the hero turn see-through (world/charfade.js)
-  { const pp = player.group.position; updateCharFade(camera.position, pp.x, pp.y, pp.z, rawDt, G.mode === 'play' && !G.cutscene && !G.paused && !G.sbPlan && !G.sbMenu, duelFoe(pp)); }
+  { const pp = player.group.position; updateCharFade(camera.position, pp.x, pp.y, pp.z, rawDt, G.mode === 'play' && !G.cutscene && !G.paused && !G.sbPlan && !G.sbMenu && !killCamOn(), duelFoe(pp)); }
   MUSIC.updateState();   // adaptive score follows the fight (menu → combat → boss surge → victory/death)
   updateAudio(rawDt);    // saber hum, jetpack, flamethrower, ambience, muffle
   // the blades' streaks last of all, off every blade where it is now (posed, cut-scened, framed), so a streak never
@@ -305,7 +311,7 @@ function tick(ts){
   // far foes and squadmates stop casting shadows (engine/far-shadow.js): most of what a co-op fight's bigger waves cost
   if (!showcaseActive() && G.mode !== 'menu'){ farShadows(enemies, bossLike); farShadows(allies); }
   setOnStand(showcaseActive());   // (the stand is drawn at full resolution whatever the last fight settled on)
-  if (showcaseActive()) renderShowcase(rawDt); else { leaveShowcase(); drawFrame(); }
+  if (showcaseActive()) renderShowcase(rawDt); else { leaveShowcase(); updateMood(rawDt); moodDraw(drawFrame); playLens(); }
   bootFrame();   // the loading screen lifts once the first frames are drawn (ui/boot.js)
   qualityGovernor(!showcaseActive() && !G.paused && !G.skillSelect && !G.cutscene && G.mode === 'play');
 }
@@ -338,7 +344,7 @@ import { arenaInfo } from './world/arena.js';
 import { ENDLESS_ARENAS } from './game/survival.js';
 import { BATTLE_MAPS } from './data/battlemaps.js';
 import { setSandboxMap } from './game/sandbox.js';
-Object.assign(window.GAME, { cutHeight, pingHere, pingInfo, coopDrop, coopNet, arena: arenaInfo, ENDLESS_ARENAS, BATTLE_MAPS, setSandboxMap, gfx: { renderer, composer, scene, resolution: resolutionInfo }, killcam: { KC, killCam } });
+Object.assign(window.GAME, { cutHeight, pingHere, pingInfo, coopDrop, coopNet, arena: arenaInfo, ENDLESS_ARENAS, BATTLE_MAPS, setSandboxMap, gfx: { renderer, composer, scene, resolution: resolutionInfo }, killcam: { KC, killCam, tune: KILLCAM }, mood: moodInfo });
 import * as APPRENTICE from './allies/apprentice.js';
 Object.assign(window.GAME, { growth: { ...GROWTH, streaming: growthStreaming } });   // the hub that grows with your group (game/hub-growth.js), for tests
 import { SIM_WATCH } from './game/sim-watch.js';
@@ -360,7 +366,7 @@ import { queueAbilityCards, abilityCardUp } from './ui/ability-card.js';
 Object.assign(window.GAME, { meditation: { queue: queueMeditation }, abilityCards: { queue: queueAbilityCards, up: abilityCardUp } });   // a form learned in a run: the unlock card and the loadout (game/meditation.js), for tests
 Object.assign(window.GAME, { onSet: onSetFigures, calm: { on: calmOn, target: calmTarget, cfg: CALM_CFG } });   // the story's voice on set (game/onset.js) and the calm after a chapter (game/aftermath.js), for tests
 Object.assign(window.GAME, { popups: { push: pushPopup, up: popupUp, waiting: popupsWaiting, toast: upToast, banner: showBanner, cfg: POPUPS } });   // one pop-up at a time (ui/popups.js), for tests
-Object.assign(window.GAME, { clearComms, commsBusy, storyBeat, comms, doorState, calmOn, calmTarget, goThrough, doorDark, waitingUp, voteState });   // the story's voice lines (game/story.js), for tests
+Object.assign(window.GAME, { clearComms, updateComms, commsBusy, storyBeat, comms, doorState, calmOn, calmTarget, goThrough, doorDark, waitingUp, voteState });   // the story's voice lines (game/story.js), for tests
 import { playScene, playOpening, playDuelIntro, playBossIntro, skipScene, sceneOn, shotInfo } from './game/cutscene.js';
 Object.assign(window.GAME, { cutscene: { playScene, playOpening, playDuelIntro, playBossIntro, skipScene, sceneOn, shotInfo } });   // the cutscenes (game/cutscene.js), for tests
 Object.assign(window.GAME, { objectiveInfo, holdObjectiveView });

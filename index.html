@@ -53,6 +53,7 @@
 <link rel="stylesheet" href="/styles/heroes/waiting.css">
 <link rel="stylesheet" href="/styles/heroes/group-choice.css">
 <link rel="stylesheet" href="/styles/heroes/home.css">
+<link rel="stylesheet" href="/styles/readable.css">   <!-- last: sizes, subtitles, what shows when -->
 </head>
 <body class="in-menu" data-hero="jedi">
 <!-- the loading screen: painted first, over everything, until the title screen's 3D stage has drawn (styles/boot.css, src/ui/boot.js),
@@ -459,7 +460,7 @@
           <label class="setpill" title="How bright the full-screen flashes are (parries, explosions, hits). 0 turns them off">FLASHES<input type="range" id="flashsl" min="0" max="1.5" step="0.05" value="1"><span class="setval" id="flashval">100%</span></label>
           <div class="setpill" id="finslowctl" title="Saber finishers: a short dip into slow motion on the killing blow">FINISHER SLOW-MO<span class="setval" id="finslowval">ON</span></div>
           <div class="setpill" id="fincamctl" title="Saber finishers: the camera pushes in a touch while one plays">FINISHER CAMERA<span class="setval" id="fincamval">ON</span></div>
-          <div class="setpill" id="killcamctl" title="Big kills (the last foe of a fight, a duellist finished, a boss) get a short cinematic shot in slow motion. Only when nothing else is a threat; moving or attacking cuts it short">KILL CAM<span class="setval" id="killcamval">ON</span></div>
+          <div class="setpill" id="killcamctl" title="Big kills (the last foe of a fight, a duellist finished, a boss) get a short cinematic shot in slow motion, lit by your blade or your gun. OFF also keeps the room at full light in a saber lock. Only when nothing else is a threat; moving or attacking cuts it short">KILL CAM<span class="setval" id="killcamval">ON</span></div>
         </div>
         </div>
         <div class="set-col">
@@ -479,6 +480,16 @@
           <div class="setpill" id="aimhintctl" title="ON: the Jedi's crosshair turns red when it is on a foe. OFF: it stays white, read the fight yourself">AIM HINT<span class="setval" id="aimhintval">ON</span></div>
           <div class="setpill" id="guardringctl" title="How much is drawn over a saber duel. MINIMAL (default): the blades alone, with one thin line for a duellist's guard strain. GUIDED: a ring on the side a duellist's guard covers (fading as you win duels), a mark for the side its strike comes from, and a word for each exchange. FULL: all of it, always">DUEL CUES<span class="setval" id="guardringval">MINIMAL</span></div>
         </div>
+        </div>
+        <div class="set-grp set-read"><h4>SUBTITLES AND SCREEN</h4>
+          <div class="rd-rows">
+          <div class="setpill" id="subsizectl" title="How big the words are when someone speaks, in play and in story scenes">SUBTITLE SIZE<span class="setval" id="subsizeval">MEDIUM</span></div>
+          <div class="setpill" id="subbackctl" title="The dark plate behind a subtitle. LIGHT lets a little of the picture through, SOLID is easiest to read, OFF is the words alone">SUBTITLE BACKING<span class="setval" id="subbackval">LIGHT</span></div>
+          <div class="setpill" id="textsizectl" title="How big everything else on screen is while you play: health, powers, objectives and prompts. It already grows with your screen; this goes further, as far as the screen has room">SCREEN TEXT<span class="setval" id="textsizeval">MEDIUM</span></div>
+          <div class="setpill" id="hudlevelctl" title="SMART shows each part while it matters: health when it isn't full or a fight is near, XP when you earn it, the map when there is somewhere to go. FULL keeps everything up. MINIMAL shows the least. Holding the objective key brings everything back for a look">SCREEN ELEMENTS<span class="setval" id="hudlevelval">SMART</span></div>
+          <div class="setpill" id="hintsctl" title="The button reminders over your powers. AUTO shows a few at a time, each until you have used it enough to know it. ALWAYS keeps them up, OFF hides them">BUTTON HINTS<span class="setval" id="hintsval">AUTO</span></div>
+          </div>
+          <div id="readprev" aria-hidden="true"><div class="rp-hud"><span>VITALITY 100</span><span class="rp-hint"><i>E</i>KICK</span></div><div class="rp-sub"><b>MASTER VAEL</b><span>Block her chain, then answer when she overreaches.</span></div></div>
         </div>
       </div>
       <div class="set-reset" id="setreset">

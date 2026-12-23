@@ -9,6 +9,7 @@
 // Who calls what: game/campaign.js plays a chapter's opening when its card closes, game/mission.js a duel's entrance
 // before its foe steps in, game/flow.js the boss's arrival on Exegol. Anything else plays a SCENES entry by id.
 
+import { splitSay, pieceAt, rowsWide } from '../ui/subtitles.js';
 import * as THREE from 'three';
 import { camera, scene } from '../engine/renderer.js';
 import { G, shared, player, isGunner, isTrooper, bolts, enemies } from '../state.js';
@@ -24,7 +25,7 @@ import { stowFoe, drawFoe, stepFoe, endFoe } from './duel-draw.js';
 import { namedForm } from '../enemies/foeform.js';
 import { BOSS_FORM } from '../data/foe-forms.js';
 import { cameraClearance, sightClear, updatePropFade } from '../world/camblock.js';
-import { findClearSpawn, groundAt, segBlockedBySolids } from '../world/collision.js';
+import { findClearSpawn, groundAt, segBlockedBySolids, spotBlocked } from '../world/collision.js';
 import { ENEMY_TYPES } from '../data/enemies.js';
 import { buildEnemyMesh } from '../enemies/mesh.js';
 import { foeType } from '../enemies/look.js';
@@ -47,6 +48,8 @@ import { meetNamed } from './codex.js';
 import { TAUNTS } from '../data/duel-taunts.js';
 import { settleHero, prepScene, blockScene, unblockScene, matesAround, sizeOf, roomFor } from './blocking.js';
 import { MUSIC } from '../audio/music.js';
+import { mood } from '../fx/mood-light.js';
+import { litBlade } from './duel-draw.js';
 
 const hero = () => isGunner() ? 'mando' : 'jedi';
 const pick = (v) => v && typeof v === 'object' && !Array.isArray(v) ? v[hero()] : v;
@@ -101,6 +104,18 @@ function boundActor(name){
 }
 // the actor walks from where it stands to (x, z) over `t` seconds, then turns to the hero
 function walkTo(a, x, z, t){ a.walk = { x0: a.g.position.x, z0: a.g.position.z, x1: x, z1: z, t, k: 0 }; }
+// where a walk to the mark (x, z) starts: `dist` off along `yaw`, or whichever way round (else closer in) has nothing solid
+// on the line for a body to pass through
+function walkFrom(x, z, yaw, dist){
+  for (const d of [dist, dist * 0.7, dist * 0.45]) for (const da of [0, 0.3, -0.3, 0.6, -0.6, 0.95, -0.95, 1.3, -1.3]){
+    const sx = Math.sin(yaw + da), cz = Math.cos(yaw + da), [hx, hz] = HALF();
+    if (Math.abs(x + sx * d) > hx || Math.abs(z + cz * d) > hz) continue;
+    let ok = true;
+    for (let s = d; s > 0.9 && ok; s -= 0.3) ok = !spotBlocked(x + sx * s, z + cz * s, 0.55);   // (the mark itself is the scene's own)
+    if (ok) return { x: x + sx * d, z: z + cz * d };
+  }
+  return { x, z };   // (hemmed in: it's standing there already)
+}
 function updateActor(a, dt){
   if (!a.g) return;   // (gone from the set)
   stepFoe(a, dt);   // a duellist drawing at the scene's end (game/duel-draw.js)
@@ -171,7 +186,7 @@ function anchor(on){
 function lookPoint(look, out){
   const a = anchor(look.on), s = look.on === 'hero' || look.on === 'mark' || look.on === 'pair' ? 1 : (a.scale || 1);
   const f = look.ahead || 0;
-  return out.set(a.x + Math.sin(a.yaw) * f, look.eye ? a.eye + look.h : a.y + look.h * s, a.z + Math.cos(a.yaw) * f);   // (look.eye: h is over or under eye level)
+  return out.set(a.x + Math.sin(a.yaw) * f, look.eye ? a.eye + look.h * (look.sized ? s : 1) : a.y + look.h * s, a.z + Math.cos(a.yaw) * f);   // (look.eye: h is over or under eye level)
 }
 
 /* ---------- building shots ---------- */
@@ -186,48 +201,99 @@ function lensView(ax, ay, az, x, y, z){
 }
 // ...and nothing else drawn in the way either: a canyon wall, a building or a ship's hull isn't a prop (a ray through the
 // scene; the hero, the cast and anything see-through don't count)
-const ray = new THREE.Raycaster(), RA = new THREE.Vector3(), RD = new THREE.Vector3();
-let raySkip = null;   // (a scene without cuts counts the rest of the cast, and squadmates, as in the way: oneClear)
+// (every lens tried is a few rays, so the scenery round the hero is gathered once a scene, as plain triangles: a ray through
+// the whole map's meshes took a tenth of a second each on the big maps, and a hitch at every cut)
+const NEAR = 18;   // (m round the hero: a longer look than this, the opening's wide, goes through the scene as it is)
+let near = null;
 const shown = (o) => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
+const solidMat = (m) => m && ![].concat(m).some(mm => mm.transparent || mm.depthWrite === false);
+const people = () => new Set([player.group, ...C.actors.map(a => a.g), ...(C.building || []), ...allies.map(a => a.group), ...enemies.map(e => e.group), shared.boss && shared.boss.group].filter(Boolean));
+const within = (o, set) => { for (; o; o = o.parent) if (set.has(o)) return true; return false; };
+function gatherNear(){
+  const c = playerPos(), skip = people(), tris = [], M = new THREE.Matrix4(), I = new THREE.Matrix4(), S = new THREE.Sphere(), a = new THREE.Vector3(), b = new THREE.Vector3(), d = new THREE.Vector3();
+  scene.updateMatrixWorld();
+  scene.traverseVisible(o => {
+    if (!o.isMesh || o.isSkinnedMesh || !solidMat(o.material) || within(o, skip)) return;
+    const g = o.geometry, pos = g.attributes.position, ix = g.index; if (!pos) return;
+    if (!g.boundingSphere) g.computeBoundingSphere();
+    const side = [].concat(o.material)[0].side, n = Math.min(ix ? ix.count : pos.count, g.drawRange.start + g.drawRange.count);
+    for (let k = 0, K = o.isInstancedMesh ? o.count : 1; k < K; k++){
+      M.copy(o.matrixWorld); if (o.isInstancedMesh){ o.getMatrixAt(k, I); M.multiply(I); }
+      S.copy(g.boundingSphere).applyMatrix4(M);
+      if (S.center.distanceTo(c) > S.radius + NEAR) continue;
+      const flip = M.determinant() < 0 ? -1 : 1;
+      for (let t = g.drawRange.start; t + 2 < n; t += 3){
+        a.fromBufferAttribute(pos, ix ? ix.getX(t) : t).applyMatrix4(M); b.fromBufferAttribute(pos, ix ? ix.getX(t + 1) : t + 1).applyMatrix4(M); d.fromBufferAttribute(pos, ix ? ix.getX(t + 2) : t + 2).applyMatrix4(M);
+        if (Math.min(a.x, b.x, d.x) > c.x + NEAR || Math.max(a.x, b.x, d.x) < c.x - NEAR || Math.min(a.z, b.z, d.z) > c.z + NEAR || Math.max(a.z, b.z, d.z) < c.z - NEAR || Math.min(a.y, b.y, d.y) > c.y + 9) continue;
+        tris.push(a.x, a.y, a.z, b.x - a.x, b.y - a.y, b.z - a.z, d.x - a.x, d.y - a.y, d.z - a.z, side === THREE.DoubleSide ? 0 : (side === THREE.BackSide ? -1 : 1) * flip);
+      }
+    }
+  });
+  return { t: performance.now(), x: c.x, z: c.z, tris: new Float32Array(tris) };
+}
+const ray = new THREE.Raycaster(), RA = new THREE.Vector3(), RD = new THREE.Vector3();
 function rayClear(ax, ay, az, x, y, z){
   RA.set(ax, ay, az); RD.set(x - ax, y - ay, z - az);
   const len = RD.length() + 0.4;   // (a little past the lens: it can't sit inside a wall either)
   if (len < 0.5) return 1;
-  ray.set(RA, RD.normalize()); ray.near = 0.3; ray.far = len;
-  const skip = raySkip || new Set([player.group, ...C.actors.map(a => a.g), ...(C.building || [])].filter(Boolean));
+  RD.normalize();
+  const p = playerPos();
+  if (!near || (!C.on && performance.now() - near.t > 1000) || Math.hypot(near.x - p.x, near.z - p.z) > 1) near = gatherNear();
+  if (Math.max(Math.hypot(x - near.x, z - near.z), Math.hypot(ax - near.x, az - near.z)) < NEAR - 0.5){
+    const T = near.tris, dx = RD.x, dy = RD.y, dz = RD.z; let hit = len;
+    for (let i = 0; i < T.length; i += 10){   // (Moller-Trumbore)
+      const ux = T[i + 3], uy = T[i + 4], uz = T[i + 5], vx = T[i + 6], vy = T[i + 7], vz = T[i + 8];
+      const px = dy * vz - dz * vy, py = dz * vx - dx * vz, pz = dx * vy - dy * vx, det = ux * px + uy * py + uz * pz;
+      if (Math.abs(det) < 1e-9 || det * T[i + 9] < 0) continue;
+      const sx = ax - T[i], sy = ay - T[i + 1], sz = az - T[i + 2], u = (sx * px + sy * py + sz * pz) / det;
+      if (u < 0 || u > 1) continue;
+      const qx = sy * uz - sz * uy, qy = sz * ux - sx * uz, qz = sx * uy - sy * ux, v = (dx * qx + dy * qy + dz * qz) / det;
+      if (v < 0 || u + v > 1) continue;
+      const t = (vx * qx + vy * qy + vz * qz) / det;
+      if (t > 0.3 && t < hit) hit = t;
+    }
+    return hit < len ? Math.max(0, (hit - 0.3) / len) : 1;
+  }
+  ray.set(RA, RD); ray.near = 0.3; ray.far = len;
+  const skip = people();
   for (const h of ray.intersectObjects(scene.children, true)){
-    const o = h.object, m = o.material;
-    if (!(o.isMesh) || !m || [].concat(m).some(mm => mm.transparent || mm.depthWrite === false) || !shown(o)) continue;
-    let mine = false; for (let q = o; q; q = q.parent) if (skip.has(q)){ mine = true; break; }
-    if (mine) continue;
+    const o = h.object;
+    if (!o.isMesh || !solidMat(o.material) || !shown(o) || within(o, skip)) continue;
     return Math.max(0, (h.distance - 0.3) / len);
   }
   return 1;
 }
 // shot(on, from, to, t, look, extra): from/to are [angle off the anchor's facing (0: in front, PI: behind), distance, height]
 const shot = (on, from, to, t, look, extra = {}) => ({ on, from, to, t, look, ...extra });
+// A CLOSE is framed, not placed: `tall` is how much height (m, at the subject) the frame takes in at each end of the move, and
+// the lens stands wherever its angle of view needs to be for that. LENSES are tried long to short: a long lens from further
+// off flattens a face the way a film close-up does and drops the background away; a tight room falls back to a wider one,
+// closer in (pickSide). (A three.js angle of view is top to bottom: 18 degrees is about a 75 mm lens, 50 a 26 mm.)
+const LENSES = [18, 22, 28, 36, 46], PAIR_LENSES = [24, 30, 36, 42];
+const reach = (tall, fov) => tall / 2 / Math.tan(fov * Math.PI / 360);
+const FACE = { h: -0.36, eye: true, sized: true };   // (the eyes on the upper third, clear of the letterbox)
 // the hero speaks or listens: a close three-quarter, alternating sides line by line
 function heroLines(lines, side = 1){
   return lines.map((ln, k) => {
     const s = (k % 2 ? -1 : 1) * side;
     // (framed off the hero's eyes, not a fixed height: a hero standing at ease would put the head under the letterbox)
-    return shot('hero', [0.6 * s, 3.4, -0.12], [0.42 * s, 2.9, -0.08], lineTime(ln), { on: 'hero', h: -0.22, eye: true }, { line: ln, mirror: true, eye: true });
+    return shot('hero', [0.6 * s, 0, -0.12], [0.42 * s, 0, -0.08], lineTime(ln), { on: 'hero', ...FACE }, { line: ln, mirror: true, eye: true, tall: [1.9, 1.65] });
   });
 }
 function actorLines(lines, who){
   return lines.map((ln, k) => {
     const s = k % 2 ? -1 : 1;
-    return shot('actor', [0.5 * s, 3.6, 1.15], [0.36 * s, 3.0, 1.4], lineTime(ln), { on: 'actor', h: 1.6 }, { line: [ln[0] || who, ln[1]], mirror: true });
+    return shot('actor', [0.5 * s, 0, -0.35], [0.36 * s, 0, -0.2], lineTime(ln), { on: 'actor', ...FACE }, { line: [ln[0] || who, ln[1]], mirror: true, eye: true, tall: [1.9, 1.6] });
   });
 }
 // a look over the hero's shoulder at the actor (the hero turned to face it)
 const overShoulder = (t) => shot('hero', [Math.PI + 0.42, 4.4, 2.1], [Math.PI + 0.3, 3.9, 2.0], t, { on: 'actor', h: 1.4 }, { mirror: true });
 // the last shot settles behind the hero, close to where the play camera sits, so the hand back is a short cut
 const settle = (look) => shot('hero', [Math.PI, 5.6, 2.7], [Math.PI, 4.8, 2.4], 1.1, look || { on: 'hero', ahead: 8, h: 1.2 });
-// a duel's last beat: the foe from in front and off to one side, far enough back to see its hand go to the belt, the
-// blade come up out of the hilt and its guard come up (game/duel-draw.js)
-// (h: the height it looks at, d: how far back, for a bigger figure: the warlord)
-const drawShot = (h = 1.2, d = 1) => shot('actor', [0.85, 5.0 * d, 0.95 * d], [0.62, 4.4 * d, 0.85 * d], DRAW_BEAT, { on: 'actor', h }, { fov: 44, mirror: true, kind: 'draw', draw: true });
+// a duel's last beat: over the hero's shoulder on a long lens, so the foe stands large past them: its hand goes to the
+// belt, the blade comes up out of the hilt and its guard rises (game/duel-draw.js), all of it inside the letterbox
+// (`frame`: the height, in m at the foe, the shot takes in; the angle of view follows from how far off it stands)
+const drawShot = () => shot('hero', [Math.PI + 0.42, 2.9, 2.1], [Math.PI + 0.36, 2.6, 2.0], DRAW_BEAT, { on: 'actor', h: 1.98 }, { frame: 3.9, mirror: true, kind: 'draw', draw: true });
 const DRAW_BEAT = 2.0;   // (s) the reach, the snap-hiss and the guard coming up, with a moment held in it
 // the opening's wide look: high behind the hero, over what they face
 // (in a narrow place, like the chase's alleys, it comes in closer and swings round until no wall stands in the way)
@@ -365,7 +431,7 @@ function start(opts){
 }
 function finish(skipped){
   if (!C.on) return;
-  const done = C.onDone;
+  const done = C.onDone; near = null;   // (the scenery the rays read is this scene's only)
   MUSIC.sceneEnd(/^(duel|boss):/.test(C.key) && G.mode === 'play');   // a duel's or a boss's entrance lands its fight on a hit
   if (C.draw){ for (const a of C.actors) endFoe(a); endSceneDraw(G.mode !== 'play'); C.draw = false; }   // (the hero's hilt stays on the belt for 5)
   dropActors();
@@ -403,13 +469,21 @@ const skipHint = () => { $('.cs-sk').innerHTML = padUsed() ? '<b>A</b> next · h
 
 /* ---------- the subtitle and the title ---------- */
 // tone: whose colour the name wears: 'hero' (the hero's own accent), 'ally' (a friend's gold) or 'foe' (red)
+// a long line shows a piece at a time (ui/subtitles.js), each for its share of the time its shots have
+let sub = null;
+function showSay(t){ const b = $('.cs-say'); b.textContent = t; b.style.maxWidth = rowsWide(t); }
+function stepSub(dt){
+  if (!sub || sub.parts.length < 2) return;
+  const i = pieceAt(sub.parts, (sub.t += dt) / sub.of);
+  if (i !== sub.i){ sub.i = i; showSay(sub.parts[i]); }
+}
 function setLine(ln, comms = false, tone = 'hero'){
   const box = $('.cs-line');
   if (!ln){ box.classList.remove('on'); return; }
   box.classList.toggle('comms', comms);   // a voice in the hero's ear, not someone on set
   box.classList.toggle('ally', tone === 'ally'); box.classList.toggle('foe', tone === 'foe');
   $('.cs-who').textContent = ln[0] || '';
-  $('.cs-say').textContent = ln[1] || '';
+  sub = { parts: splitSay(ln[1]), i: 0, t: 0, of: lineTime(ln) }; showSay(sub.parts[0]);
   box.classList.remove('on'); void box.offsetWidth; box.classList.add('on');
 }
 function setTitle(t){
@@ -447,6 +521,7 @@ function showShot(){
   const heroTalks = !!(s.line && (s.heroSpeaks || (s.on === 'hero' && heroLine(s.line))));
   C.talker = !s.line || s.comms ? null : spk >= 0 && C.actors[spk] && C.actors[spk].g ? C.actors[spk] : heroTalks ? 'hero' : null;
   if (s.line !== C.shown){ const tone = toneOf(s.line, C.talker); setLine(s.line || null, !!s.comms, tone); C.shown = s.line;
+    if (s.line && sub){ sub.of = 0; for (let j = C.i; j < C.shots.length && C.shots[j].line === s.line; j++) sub.of += C.shots[j].t; }   // (the time every shot of this line has)
     MUSIC.sceneLine(s.line ? tone : null, s.line && s.line[0]); }   // the score steps back under the words; a foe's line brings its theme
   if (s.title && s.title !== C.titled){ C.titled = s.title; MUSIC.sceneTitle(/^(duel|boss):/.test(C.key)); }
   if (s.title) setTitle(s.title); else if (C.i > 0 && C.shots[C.i - 1].title) setTitle(null);
@@ -479,7 +554,7 @@ function showShot(){
 // what's on screen now, for the shot tools (tools/shots/cutscene.mjs)
 export const shotInfo = () => { if (!C.on) return ''; const s = C.shots[C.i], A = anchor(s.on);
   const f = (v) => v ? v.x.toFixed(1) + ',' + v.y.toFixed(1) + ',' + v.z.toFixed(1) : '-';
-  return C.i + ':' + (s.kind || '') + ':' + (s.line ? s.line[0] : '') + ' lens ' + f(camera.position) + ' hero ' + f(playerPos()) + ' cast ' + C.actors.map(a => (a.name || '?') + '@' + f(a.g && a.g.position)).join(' '); };
+  return C.i + ':' + (s.kind || '') + ':' + (s.line ? s.line[0] : '') + ' fov ' + camera.fov.toFixed(0) + ' lens ' + f(camera.position) + ' hero ' + f(playerPos()) + ' cast ' + C.actors.map(a => (a.name || '?') + '@' + f(a.g && a.g.position)).join(' '); };
 
 // where shot s puts the lens at ease k, on side `side` (+1, or -1 mirrored across the anchor's facing)
 const onActor = (on) => on === 'actor' || typeof on === 'number';
@@ -497,15 +572,39 @@ function crowded(s, side){
   lensAt(s, 0.5, side, Q);
   const p = playerPos(), b = C.actors[C.pair || 0], ends = [p, b && b.g && b.g.position].filter(Boolean);
   let n = atLens(Q);   // (a partner or a squadmate where the lens would stand)
-  for (const o of [...C.actors.filter(a => a.g && a !== b).map(a => a.g.position), ...matesAround()]){
+  for (const o of [...C.actors.filter(a => a.g && a !== b).map(a => a.g.position), ...allies.filter(a => a.group && a.group.visible && !C.actors.some(c => c.g === a.group)).map(a => a.group.position), ...matesAround()]){
     for (const e of ends){
       const dx = e.x - Q.x, dz = e.z - Q.z, L2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((o.x - Q.x) * dx + (o.z - Q.z) * dz) / L2));
-      if (t > 0.05 && t < 0.95 && Math.hypot(Q.x + dx * t - o.x, Q.z + dz * t - o.z) < 0.65) n++;
+      if (t > 0.05 && t < 0.95 && Math.hypot(Q.x + dx * t - o.x, Q.z + dz * t - o.z) < 1.0) n++;
     }
   }
   return n;
 }
+// the longest lens with a clear view of its subject from one side or the other; failing them all, whichever saw the most
 function pickSide(s){
+  if (s.tall && !s.tall0){
+    s.tall0 = s.tall; const A = anchor(s.on), sc = onActor(s.on) ? Math.max(1, A.scale || 1) : 1, two = s.kind === 'two', asp = camera.aspect;
+    // (a narrow screen shows less to the sides: it takes in more height, so a face or the pair still fits across)
+    let need = 0; if (two){ const p = playerPos(), b = C.actors[C.pair || 0]; need = (b && b.g ? Math.hypot(b.g.position.x - p.x, b.g.position.z - p.z) + 1.5 : 0) / asp; }
+    const tall = s.tall0.map(v => two ? Math.max(v, need) : v * sc * Math.max(1, 1.15 / asp)), list = two ? PAIR_LENSES : LENSES;
+    const from = s.from, to = s.to; let best = null;
+    for (const fov of list){
+      s.from = [from[0], reach(tall[0], fov), from[2] * sc]; s.to = [to[0], reach(tall[1], fov), to[2] * sc]; s.base = null;
+      const k = placeShot(s, fov !== list[list.length - 1]);
+      if (!best || k > best.k + 0.02) best = { k, from: s.from, to: s.to, side: s.side, fov };
+      if (k > 0.97) break;
+    }
+    s.from = best.from; s.to = best.to; s.side = best.side; s.fov = best.fov;
+    return;
+  }
+  placeShot(s, false);
+  if (s.frame){   // (framed on what it looks at, from where it stands)
+    const A = anchor(s.look.on); lookPoint(s.look, L); lensAt(s, 0.5, s.side, Q);
+    s.fov = Math.max(12, Math.min(52, 2 * Math.atan(s.frame * Math.max(1, A.scale || 1) * Math.max(1, 1 / camera.aspect) / 2 / Q.distanceTo(L)) * 180 / Math.PI));
+  }
+}
+// choose the side (and, `exact` or not, a closer or wider stand) with the best view for this lens; how good it is (1: clear)
+function placeShot(s, exact){
   s.side = 1;
   if (s.kind === 'two'){
     // a two-shot from whichever side of the pair nobody else on set stands in front of, with a clear view of both faces
@@ -514,39 +613,53 @@ function pickSide(s){
     if (!s.base) s.base = [s.from.slice(), s.to.slice()];
     const [f0, t0] = s.base, ey = eyeOf('hero'), eb = b && b.g ? eyeOf(b) : ey;
     const view = (side) => { let v = 1; for (const k of [0, 1]){ lensAt(s, k, side, Q);
-      v = Math.min(v, lensView(p.x, ey - 0.1, p.z, Q.x, Q.y, Q.z), b && b.g ? lensView(b.g.position.x, eb - 0.1, b.g.position.z, Q.x, Q.y, Q.z) : 1); } return v; };
+      for (const dy of s.tall ? [0.1, 1.0] : [0.1])   // (the face, and down to the belt: a long lens has more between it and them)
+        v = Math.min(v, lensView(p.x, ey - dy, p.z, Q.x, Q.y, Q.z), b && b.g ? lensView(b.g.position.x, eb - dy, b.g.position.z, Q.x, Q.y, Q.z) : 1); } return v; };
     let best = null, bestK = -9;
-    search: for (const m of [1, 0.78, 0.6]) for (const da of [0, 0.35, -0.35]) for (const side of [1, -1]){
+    search: for (const m of exact ? [1] : [1, 0.78, 0.6]) for (const da of [0, 0.35, -0.35]) for (const side of [1, -1]){
       s.from = [f0[0] + da, f0[1] * m, f0[2]]; s.to = [t0[0] + da, t0[1] * m, t0[2]];
       const k = view(side) - crowded(s, side) * 0.5;
       if (k > bestK){ bestK = k; best = [s.from, s.to, side]; }
       if (k > 0.98) break search;
     }
     [s.from, s.to, s.side] = best;
-    return;
+    return bestK;
   }
   if (s.single){
     // a single on someone in a scene on set: from beside the one listening, wherever round them has a clear view of the
     // face (a crate or a wall there swings it wider, or in closer)
     lookPoint(s.look, L);
-    const sd = Math.sign(s.from[0]) || 1, h0 = s.from[2], h1 = s.to[2], d0 = s.from[1];
+    const sd = Math.sign(s.from[0]) || 1, h0 = s.from[2], h1 = s.to[2], d0 = s.from[1], near = s.to[1] / d0;
     const view = (k) => { lensAt(s, k, 1, Q); return lensView(L.x, L.y, L.z, Q.x, Q.y, Q.z) - 0.5 * (atLens(Q) + inWay(Q.x, Q.z, L, null)); };
     let best = null, bestK = -1;
-    search: for (const d of [d0, d0 * 0.86, d0 * 0.72]) for (const a of [0.58, 0.8, 0.4, 1.05]) for (const side of [sd, -sd]){
-      s.from = [a * side, d, h0]; s.to = [a * 0.82 * side, d * 0.87, h1];
+    search: for (const d of exact ? [d0] : [d0, d0 * 0.86, d0 * 0.72]) for (const a of [0.58, 0.8, 0.4, 1.05]) for (const side of [sd, -sd]){
+      s.from = [a * side, d, h0]; s.to = [a * 0.82 * side, d * near, h1];
       const k = Math.min(view(0), view(1));
       if (k > bestK){ bestK = k; best = [s.from, s.to]; }
       if (k > 0.98) break search;
     }
     [s.from, s.to] = best;
-    return;
+    return bestK;
   }
-  if (!s.mirror) return;
+  if (!s.mirror) return 1;
   lookPoint(s.look, L);
+  if (s.tall){   // (a long lens stands well off: walls and scenery count as well as props)
+    const see = (side) => { let v = 1; for (const k of [0, 1]){ lensAt(s, k, side, Q); v = Math.min(v, lensView(L.x, L.y, L.z, Q.x, Q.y, Q.z) - 0.5 * (inWay(Q.x, Q.z, L, onActor(s.on) ? C.actors[s.on === 'actor' ? 0 : s.on] : null) + atLens(Q))); } return v; };
+    const a = see(1), b = a > 0.97 ? -9 : see(-1);
+    if (b > a + 0.02) s.side = -1;
+    return Math.max(a, b);
+  }
   const A = anchor(s.look.on);   // (the face, and the body under it)
   // (a partner on their mark or a squadmate between the lens and the face counts against that side too: people aren't props)
   const view = (side) => { let v = 0; for (const k of [0, 1]){ lensAt(s, k, side, Q); v += sightClear(L.x, L.y, L.z, Q.x, Q.y, Q.z) + sightClear(A.x, A.y + 0.6, A.z, Q.x, Q.y, Q.z) - 0.8 * (inWay(Q.x, Q.z, L, null) + atLens(Q)); } return v; };
-  if (view(-1) > view(1) + 0.05) s.side = -1;
+  // (someone walking in is seen past the hero, not hidden behind them)
+  const hid = (side) => { const a = s.walk && C.actors[0]; if (!a || !a.g || s.on !== 'hero') return 0;
+    const h = playerPos(); lensAt(s, 0.3, side, Q); let n = 0;
+    for (const k of [0, 0.25, 0.5]){ const x = a.g.position.x + (s.walk[0] - a.g.position.x) * k - Q.x, z = a.g.position.z + (s.walk[1] - a.g.position.z) * k - Q.z, t = ((h.x - Q.x) * x + (h.z - Q.z) * z) / (x * x + z * z || 1);
+      if (t > 0 && t < 1 && Math.hypot(Q.x + x * t - h.x, Q.z + z * t - h.z) < 0.75) n++; }
+    return n; };
+  if (view(-1) - hid(-1) * 0.7 > view(1) - hid(1) * 0.7 + 0.05) s.side = -1;
+  return 1;
 }
 
 /* ---------- every frame (real time: the sim is frozen) ---------- */
@@ -561,7 +674,7 @@ export function updateCutscene(){
   stepHold(dt);
   if (!C.on) return;
   const s = C.shots[C.i];
-  C.t += dt;
+  C.t += dt; stepSub(dt);
   if (C.t >= s.t){
     if (C.i + 1 >= C.shots.length){ finish(false); return; }
     C.i++; C.t = 0; showShot();
@@ -569,6 +682,8 @@ export function updateCutscene(){
   }
   for (const a of C.actors) updateActor(a, dt);
   hideDouble();
+  // the foe's blade lights the scene as it draws: the room goes down as the hand reaches for the hilt, and comes back as it cuts away
+  if (s.draw && C.draw && C.t > 0.15 && s.t - C.t > 0.3){ const c = litBlade(C.actors[0], MK); mood(1, c === null ? null : MK, c || 0, c === null ? 0 : 1); }
   // the hero idles (and turns to whatever the scene faced them toward) while the sim stands still
   const pp = playerPos();
   stillHero();   // (nothing else may push the hero's velocity back up while the scene plays)
@@ -693,15 +808,19 @@ function oneTarget(s, out){
 function oneClear(s, tg, face){
   if (s.oneDa != null) return s.oneDa;
   const O = C.one, sd = O.sd;
-  raySkip = new Set([player.group, face && face.g].filter(Boolean));
   let best = 0, bestK = -1;
+  s.oneFar = 1;
+  far: for (const m of [1.6, 1.3]) for (const da of [0, 0.3, -0.3].map(v => v * sd)){   // (a longer lens from further off, the same framing, where there's room)
+    const a = tg.a + da, d = tg.d * m;
+    if (lensView(tg.L.x, tg.L.y, tg.L.z, O.px + Math.sin(a) * d, O.py + tg.h, O.pz + Math.cos(a) * d) - 0.5 * inWay(O.px + Math.sin(a) * d, O.pz + Math.cos(a) * d, tg.L, face) > 0.97){ s.oneFar = m; s.oneDa = da; break far; }
+  }
+  if (s.oneFar > 1)return s.oneDa;
   for (const da of [0, 0.3, -0.3, 0.6, -0.6, 0.9].map(v => v * sd)){
     const a = tg.a + da, x = O.px + Math.sin(a) * tg.d, y = O.py + tg.h, z = O.pz + Math.cos(a) * tg.d;
     const k = lensView(tg.L.x, tg.L.y, tg.L.z, x, y, z) - 0.5 * inWay(x, z, tg.L, face);
     if (k > bestK + 0.02){ bestK = k; best = da; }
     if (k > 0.97) break;
   }
-  raySkip = null;
   return (s.oneDa = best);
 }
 // how many figures (squadmates, the rest of the cast) stand on the line from the lens at (x, z) to the point L it looks at
@@ -712,6 +831,7 @@ function inWay(x, z, L, face){
   const test = (g) => { if (!g || !g.visible) return; const o = g.position, t = ((o.x - x) * dx + (o.z - z) * dz) / L2;
     if (t > 0.04 && t < 0.92 && Math.hypot(x + dx * t - o.x, z + dz * t - o.z) < 0.6) n++; };
   for (const a of allies) test(a.group);
+  for (const e of enemies) if (!C.actors.some(a => a.g === e.group)) test(e.group);
   for (const a of C.actors) if (a !== face) test(a.g);
   for (const q of matesAround()) test({ position: q, visible: true });   // (a co-op partner on their mark)
   return n;
@@ -726,7 +846,7 @@ function atLens(Q){
 const OT = {};
 function oneLens(s, dt, now){
   const O = C.one, tg = oneTarget(s, OT), back = s.kind === 'back', st = back ? ONE.backLag : ONE.lag;
-  if (!back && s.kind !== 'goal') tg.a += oneClear(s, tg, tg.face);
+  if (!back && s.kind !== 'goal') { tg.a += oneClear(s, tg, tg.face); tg.d *= s.oneFar; tg.fov = 2 * Math.atan(Math.tan(tg.fov * Math.PI / 360) / s.oneFar) * 180 / Math.PI; }
   smooth(O, 'a', O.a + wrapA(tg.a - O.a), st, dt); smooth(O, 'd', tg.d, st, dt); smooth(O, 'h', tg.h, st, dt);
   smooth(O, 'lx', tg.L.x, st, dt); smooth(O, 'ly', tg.L.y, st, dt); smooth(O, 'lz', tg.L.z, st, dt); smooth(O, 'fov', tg.fov, st, dt);
   P.set(O.px + Math.sin(O.a) * O.d, O.py + O.h, O.pz + Math.cos(O.a) * O.d);
@@ -819,10 +939,10 @@ function castPlan(lines, stage, inTalk, skip){
 }
 // a close on a figure, from beside the hero (side: which side), and its reverse, on the hero from beside the figure. (Not
 // over the shoulder: the hero's guard puts an arm in the frame, and a wall behind them pushes the lens into their back.)
-const overHero = (i, ln, side, t) => shot(i, [0.58 * side, 2.7, 0.04], [0.47 * side, 2.35, 0.02], t, { on: i, h: -0.12, eye: true }, { line: ln, speaker: i, fov: 38, kind: 'close', single: true, eye: true });
-const onHero = (ln, side, t, speaks) => shot('hero', [-0.6 * side, 2.75, -0.04], [-0.5 * side, 2.4, -0.06], t, { on: 'hero', h: -0.14, eye: true }, { line: ln, heroSpeaks: speaks, fov: 38, kind: 'reverse', single: true, eye: true });
+const overHero = (i, ln, side, t) => shot(i, [0.58 * side, 0, 0.04], [0.47 * side, 0, 0.02], t, { on: i, ...FACE }, { line: ln, speaker: i, tall: [1.8, 1.6], kind: 'close', single: true, eye: true });
+const onHero = (ln, side, t, speaks) => shot('hero', [-0.6 * side, 0, -0.04], [-0.5 * side, 0, -0.06], t, { on: 'hero', ...FACE }, { line: ln, heroSpeaks: speaks, tall: [1.8, 1.6], kind: 'reverse', single: true, eye: true });
 // the two of them side by side, from across the line between them
-const twoShot = (i, ln, t, extra = {}) => shot('pair', [-0.15, 6.2, -0.1], [0.12, 5.4, -0.2], t, { on: 'pair', h: -0.45, eye: true }, { eye: true, mirror: true, line: ln, speaker: ln ? i : -1, pair: i, fov: 42, kind: 'two', ...extra });
+const twoShot = (i, ln, t, extra = {}) => shot('pair', [-0.15, 0, -0.1], [0.12, 0, -0.2], t, { on: 'pair', h: -0.45, eye: true }, { eye: true, mirror: true, line: ln, speaker: ln ? i : -1, pair: i, tall: [4.6, 4.1], kind: 'two', ...extra });
 // the lines, shot by shot: on set, each speaker gets its close (now and then the pair, for air); the hero's lines play on
 // the hero; anyone off set is a voice in the hero's ear, on the hero listening
 function setShots(lines, plan, who2i, sideOf, where){
@@ -847,7 +967,8 @@ function setShots(lines, plan, who2i, sideOf, where){
 const goalLow = (d) => Math.max(2.45, d * 0.36);
 function goalShot(goal, yaw){
   const pp = playerPos();
-  const clear = (a, d, h) => lensView(pp.x, pp.y + 1.5, pp.z, pp.x + Math.sin(yaw + a) * d, pp.y + h, pp.z + Math.cos(yaw + a) * d);
+  const clear = (a, d, h) => lensView(pp.x, pp.y + 1.5, pp.z, pp.x + Math.sin(yaw + a) * d, pp.y + h, pp.z + Math.cos(yaw + a) * d)
+    - 0.3 * allies.filter(m => m.group && m.group.visible && Math.hypot(m.group.position.x - pp.x - Math.sin(yaw + a) * d * 0.7, m.group.position.z - pp.z - Math.cos(yaw + a) * d * 0.7) < d * 0.25).length;   // (nor a squadmate stood across it)
   let best = null, bestK = -1;
   search: for (const d of [7.2, 5.6, 4.4]) for (const a of [0.55, -0.55, 0.3, -0.3, 0.85, -0.85, 0]){
     const k = Math.min(clear(Math.PI + a, d, d * 0.5), clear(Math.PI + a * 0.25, d * 0.74, goalLow(d)), clear(Math.PI + a * 0.6, d * 0.87, (d * 0.5 + goalLow(d)) / 2));
@@ -900,7 +1021,7 @@ export function playOpening(id, title, own){
   } else if (o && o.rival){   // it walks into view, says its piece, and stays to watch
     const r = pick(o.rival), spot = watchSpot(pp), side = { x: Math.cos(spot.yaw), z: -Math.sin(spot.yaw) };
     face = [spot.x, spot.z];
-    const a = makeActor(r, spot.x - side.x * 3.2, spot.z - side.z * 3.2, 0);
+    const w = walkFrom(spot.x, spot.z, Math.atan2(-side.x, -side.z), 3.2), a = makeActor(r, w.x, w.z, 0);
     actors.push(a);
     const ov = overShoulder(2.6); ov.walk = [spot.x, spot.z, 2.4]; ov.faceActor = 0;
     later.push(ov, ...actorLines([pick(o.rival.line)], r.name));
@@ -981,7 +1102,7 @@ export function playDuelIntro(spec, share = true, stage = null){
       if (c){ pp.x = c.x; pp.z = c.z; pp.y = Math.max(pp.y, groundAt(c.x, c.z, pp.y + 1.5)); }
     }
     const away = Math.atan2(at[0] - pp.x, at[1] - pp.z);
-    const from = findClearSpawn(at[0] + Math.sin(away) * 5, at[1] + Math.cos(away) * 5, 1.0);
+    const from = walkFrom(at[0], at[1], away, 5);
     a.g.position.set(from.x, groundAt(from.x, from.z, 3.2), from.z); a.g.rotation.y = away + Math.PI;
     actors.push(a);
   }
@@ -995,7 +1116,7 @@ export function playDuelIntro(spec, share = true, stage = null){
   close[0].title = { k: spec.kicker || 'DUEL', h: spec.name };
   if (!foeLines.length){ close[0].line = null; close[0].t = 2.2; }
   // the hero squares up to it: a beat on their face, low, before the fight (unless they have a line of their own)
-  const ready = rest.length ? [] : [shot('hero', [0.5, 2.9, 0.0], [0.38, 2.5, -0.05], 1.2, { on: 'hero', h: -0.12, eye: true }, { eye: true, fov: 40, mirror: true, kind: 'ready' })];
+  const ready = rest.length ? [] : [shot('hero', [0.5, 0, 0.0], [0.38, 0, -0.05], 1.2, { on: 'hero', ...FACE }, { eye: true, tall: [1.8, 1.55], mirror: true, kind: 'ready' })];
   // a saber wielder: both start with the hilt on the belt, and it draws at the end (game/duel-draw.js)
   const foe = actors[0], blade = !!(foe && foe.g && foe.g.userData.saber && (spec.quarry || (ENEMY_TYPES[spec.foe] || {}).weapon === 'saber'));
   if (blade) foe.drawForm = namedForm({ name: spec.name, form: spec.form }, spec.foe || 'acolyte').form;
@@ -1018,7 +1139,7 @@ export function playBossIntro(share = true, stage = null){
   // Darth Vexis's blade is out while he talks, and lights at the end (the Iron Magistrate's war-spear has no hilt to draw)
   const blade = !isGunner() && !!(b.g.userData.hand || b.g.userData.saber);
   if (blade) b.drawForm = (BOSS_FORM.sith || {}).form;
-  const shots = [overShoulder(1.8), first, ...heroLines(lines.slice(1)), ...(blade ? [drawShot(1.75, 1.35)] : []), settle({ on: 'actor', h: 1.8 })];
+  const shots = [overShoulder(1.8), first, ...heroLines(lines.slice(1)), ...(blade ? [drawShot()] : []), settle({ on: 'actor', h: 1.8 })];
   return start({ key: 'boss:' + G.chapter, shots, actors: [b], face: [g.x, g.z], draw: blade, share: share ? { k: 'boss' } : null, stage });
 }
 

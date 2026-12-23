@@ -24,6 +24,7 @@ import { partnerStand } from '../net/partner.js';
 import { seatCss } from './coop-marks.js';
 import { zoneMarks } from '../game/zone.js';
 import { areaPin } from '../game/area-pin.js';
+import { compassWanted } from './hud-show.js';
 
 const SPAN = 75;          // degrees either side of straight ahead the strip shows
 const TAPE_FROM = -180;   // the tape runs -180…540 so any heading has a full strip under it
@@ -94,13 +95,14 @@ function markEl(i){
 const setText = (e, v) => { if (e._t !== v){ e._t = v; e.textContent = v; } };
 let shown = null;
 export function renderCompass(){
-  const on = G.mode === 'play' && G.compass !== false && !G.cutscene;
+  const could = G.mode === 'play' && G.compass !== false && !G.cutscene, marks = could ? compassMarks() : [];
+  const on = could && compassWanted(marks);   // (with nothing to head for it steps away: ui/hud-show.js)
   if (on !== shown){ shown = on; el.classList.toggle('on', on); document.body.classList.toggle('compass-on', on); }
   if (!on) return;
   const head = compassHeading();
   // the tape: slide it so `head` sits in the middle
   tapeEl.style.transform = 'translateX(' + (-((head - SPAN - TAPE_FROM) / TAPE_DEG) * 100).toFixed(3) + '%)';
-  const pp = playerPos(), marks = compassMarks();
+  const pp = playerPos();
   // the hub mark nearest straight ahead gets its name
   let named = -1, nb = LABEL_WITHIN;
   const rels = marks.map((k, i) => {

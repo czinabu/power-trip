@@ -42,9 +42,13 @@ async function run(hero){
     check(await page.evaluate((was) => GAME.G.subSize !== was && GAME.G.captions === 'on' && document.getElementById('captionsval').textContent === 'ON', size0), 'a choice on the first card did not reach Settings');
     await page.keyboard.press('Enter'); await frames();
     check(await page.evaluate(() => !document.getElementById('readcard').classList.contains('open') && document.body.classList.contains('in-menu')), 'Enter did not close the first card, or went through it');
-    await page.waitForTimeout(1500);   // (a busy browser writes what's saved a moment later)
+    // (the choices are read back here, then handed to the next load: headless Chromium on a busy runner can reload before it
+    // has kept what a page just saved, and everything after this then fails)
+    const kept = await page.evaluate(() => Object.fromEntries(['sw_readcard', 'sw_captions', 'sw_subsize'].map(k => [k, localStorage.getItem(k)])));
+    check(kept.sw_readcard === '1' && kept.sw_captions === 'on' && kept.sw_subsize, 'the first card was not saved: ' + JSON.stringify(kept));
+    await page.addInitScript((kept) => { for (const k in kept) if (kept[k] !== null && localStorage.getItem(k) === null) localStorage.setItem(k, kept[k]); }, kept);
     await page.reload(); await booted(); await page.waitForTimeout(600);
-const again = await page.evaluate(() => [document.getElementById('readcard').classList.contains('open') ? 'the card is up again' : '', GAME.G.captions === 'on' ? '' : 'captions are ' + GAME.G.captions + ', saved as ' + localStorage.getItem('sw_captions')].filter(Boolean).join(', '));
+    const again = await page.evaluate(() => [document.getElementById('readcard').classList.contains('open') ? 'the card is up again' : '', GAME.G.captions === 'on' ? '' : 'captions are ' + GAME.G.captions + ', saved as ' + localStorage.getItem('sw_captions')].filter(Boolean).join(', '));
     check(!again, 'after a reload: ' + again);
     await click('#hero-' + hero); await frames();
 

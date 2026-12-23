@@ -13,6 +13,7 @@ import { SWING_PATTERNS } from '../../data/stances.js';
 import { DUEL } from '../../data/duel.js';
 import { scene } from '../../engine/renderer.js';
 import { sfx, S } from '../../audio/sfx.js';
+import { MUSIC } from '../../audio/music.js';
 import { V3, clamp } from '../../utils.js';
 import { burst } from '../../fx/particles.js';
 import { floater, screenFlash } from '../../fx/floaters.js';
@@ -203,6 +204,7 @@ export function finisherStrike(sw){
   }
   edge(b, sw, e, st);
   if (last && landed){
+    MUSIC.hit(0.7);   // the score lands with it
     tutEvent('saberFinisher', e);
     if (G.stats) G.stats.finishers = (G.stats.finishers || 0) + 1;
     earnForce('finisher');

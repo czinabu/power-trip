@@ -17,6 +17,7 @@ import { mood, heroBladeAt, heroBladeHex } from '../fx/mood-light.js';
 import { MOOD } from '../data/mood-light.js';
 import { allies } from '../allies/squad.js';
 import { partnerStand } from '../net/partner.js';
+import { MUSIC } from '../audio/music.js';
 
 const K = KILLCAM;
 const now = () => performance.now() / 1000;
@@ -125,6 +126,7 @@ export function killCam(kind, foe, special = false){
            pad: Math.hypot(padMove.x, padMove.y) > 0.5, swing: player.swing, block: !!player.blockHeld };
   recent.push(F.name); while (recent.length > K.fresh) recent.shift();
   mine = G.slowmo;
+  if (kind !== 'boss') MUSIC.hit(0.9);   // (a boss's fall has its own: MUSIC.bossFinish)
   return true;
 }
 export const killCamOn = () => !!shot;

@@ -47,7 +47,7 @@ function makeNoise(kind){
 }
 
 /* a synthetic room: stereo exponentially-decaying noise, darkened over its tail */
-function makeIR(secs, damp, pre){
+export function makeIR(secs, damp, pre){
   const sr = ac().sampleRate, n = Math.floor(sr * secs), ir = ac().createBuffer(2, n, sr);
   const preN = Math.floor(sr * (pre || 0.01));
   for (let c = 0; c < 2; c++){

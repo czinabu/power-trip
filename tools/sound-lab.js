@@ -8,7 +8,8 @@ import { audioInit, S, setMusicVol, setSfxVol, setMasterVol } from '../src/audio
 import { MUSIC } from '../src/audio/music.js';
 import { AE } from '../src/audio/engine.js';
 import { updateAudio, thunder } from '../src/audio/director.js';
-import { shared, G, player } from '../src/state.js';
+import { shared, G, player, enemies } from '../src/state.js';
+import { PLACES } from '../src/data/score.js';
 import { camera } from '../src/engine/renderer.js';
 import { BLADE_AUDIO } from '../src/audio/saber.js';
 import { V3 } from '../src/utils.js';
@@ -35,6 +36,19 @@ for (const [k, n] of [['menu', 'Menu'], ['temple', 'Jedha'], ['foundry', 'Mustaf
 const mus = section('Score intensity');
 for (const s of ['menu', 'lull', 'combat', 'heavy', 'boss']) btn(mus, s, () => MUSIC.setState(s), true);
 // the boss fight's epic layer: a stand-in boss so the villain's theme plays, then its phase turns and its fall
+// what the game's own state picks: the place, the hero, a quiet world, a scout far off, a duel (the score follows it live)
+const lv = section('Score by situation (pick a place and a hero)');
+const seen = new Set();
+const foes = (n, far, dp) => { enemies.length = 0; for (let k = 0; k < n; k++) enemies.push({ t: {}, hp: 100, maxHp: 100, dp: dp ? {} : null, group: { position: { x: far, y: 0, z: 0 } } }); };
+player.group = player.group || { position: { x: 0, y: 0, z: 0 } };
+let live = false;
+const at = f => () => { live = true; G.mode = 'play'; shared.finale = null; f(); };
+for (const [k, p] of Object.entries(PLACES)) if (!seen.has(p)){ seen.add(p); btn(lv, p, at(() => { shared.placeLayout = k; })); }
+const who = section('Hero'); for (const h of ['jedi', 'mando', 'trooper']) btn(who, h, () => { G.hero = h; }, true);
+const sit = section('Situation');
+for (const [n, f] of [['nobody', () => foes(0)], ['far off', () => { foes(0); MUSIC.updateState(); foes(3, 60); }], ['fight', () => foes(4, 5)], ['big fight', () => foes(9, 5)], ['duel', () => foes(1, 4, true)],
+  ['duel, foe worn down', () => { foes(1, 4, true); enemies[0].hp = 40; }], ['duel, nearly won', () => { foes(1, 4, true); enemies[0].hp = 15; }]]) btn(sit, n, at(f), true);
+btn(sit, 'finisher hit', () => MUSIC.hit(1)); btn(sit, 'light ending', at(() => MUSIC.ending('light'))); btn(sit, 'hard ending', at(() => MUSIC.ending('dark')));
 const ep = section('Boss fight epic layer (pick a world first)');
 const fakeBoss = (id) => { shared.finale = { hp: 100, maxHp: 100, fin: { def: { id }, phase: 1 } }; };
 for (const [n, id] of [['Vexis', 'vexis'], ['Magistrate', 'magistrate'], ['Marshal', 'marshal']])
@@ -120,6 +134,6 @@ const stateEl = document.getElementById('state');
   }
   G.gt += dt;
   updateAudio(dt);
-  if (shared.finale) MUSIC.updateState();   // a stand-in boss is up (the epic layer's buttons): the score follows it as in a fight
+  if (shared.finale || live) MUSIC.updateState();   // a stand-in boss is up (the epic layer's buttons): the score follows it as in a fight
   if (AE.ready){ const m = MUSIC.debug(); stateEl.textContent = `score ${m.palette} · ${m.state} · intensity ${m.intensity} · epic ${m.epic.lv} (phase ${m.epic.phase})\nvoices ${AE.live}`; }
 })(last);

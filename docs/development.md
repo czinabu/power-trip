@@ -42,9 +42,15 @@ joints (`skin.js`), and `k.cloth()` hangs simulated cloth from a joint (`cloth.j
 `weapons.js` (its `grip` decides how it's held). Preview them in `/tools/model-lab.html` under `npm run dev`
 (`?look=hooded` for a sample alternate look, `?style=shard|forged` for the other render styles).
 
-**Sounds.** Every sound is synthesized. One-shots are recipes in the `S` bank in `src/audio/sfx.js`; continuous
-sounds (saber hums, jetpack, flamethrower, ambience) live in `src/audio/director.js`; each world's score is a palette
-in `src/audio/music.js`. Audition them in `/tools/sound-lab.html`.
+**Sounds.** Every sound effect is synthesized. One-shots are recipes in the `S` bank in `src/audio/sfx.js`; continuous
+sounds (saber hums, jetpack, flamethrower, ambience) live in `src/audio/director.js`; Audition them all in
+`/tools/sound-lab.html`.
+
+**Music.** The score is written in `src/data/score.js`: a palette per kind of place (`PLACES` maps every level layout to
+one), each hero's and villain's theme, the duel, and the order phrases run in (`FORMS`). `src/audio/music.js` plays it live
+and follows the fight. It plays on recorded notes (`src/audio/orchestra.js` and `orchestra.mp3`, made by
+`tools/orchestra/build.py`; `?orchestra=0` falls back to synths). `npm run score:check` checks the notes, the phrase
+lengths and that every level has a score. Keep every tune original.
 
 **Progression.** Prices and unlocks are in `src/data/store.js`, `mastery.js` and `skills.js`, with each hero's
 upgrade tree and ranks in the `src/data/` files named for them (`force-level.js`, `trooper-progression.js`,

@@ -11,6 +11,7 @@
 
 import * as THREE from 'three';
 import { windAt, windClock } from '../../fx/wind.js';
+import { stepHair, settleHair } from './hair.js';
 
 const H = 1 / 120;           // the simulation step aimed for: a frame is cut into whole steps of about this
 const ITER = 6;              // constraint passes per step
@@ -311,6 +312,7 @@ export function stepCloth(target, dt, floor = -Infinity, view = null, lean = fal
   if (!target.cloth) return;
   let updated = false;
   const iters = target.vis ? viewDetail(target, view, lean) : ITER;
+  if (target.hair && target.hair.length){ if (iters){ target.vis.updateWorldMatrix(true, true); updated = true; } stepHair(target, dt, floor, iters > 0); }   // (his loose hair, in the same air)
   for (const C of target.cloth){
     if (!shown(C) || !iters){ C.live = false; continue; }
     if (!updated){ target.vis.updateWorldMatrix(true, true); updated = true; }
@@ -339,6 +341,7 @@ export function stepCloth(target, dt, floor = -Infinity, view = null, lean = fal
 export function settleCloth(target, seconds = 1.5){
   if (!target.cloth) return;
   target.vis.updateWorldMatrix(true, true);
+  if (target.hair) settleHair(target, seconds);
   for (const C of target.cloth){
     if (!shown(C)) continue;
     resetCloth(C);

@@ -27,7 +27,7 @@ export function slim(target, { partner = null } = {}){
     for (const x of Array.isArray(v) ? v : Object.values(v)) look(x, depth + 1);
   };
   const fixed = partner ? ['mandoParts', 'trooperParts', 'saberPivot'] : [];   // (a partner's outfit is set for good; the shoulder is a joint)
-  for (const [k, v] of Object.entries(T)) if (k !== 'rig' && k !== 'group' && k !== 'vis' && k !== 'headBare' && k !== 'cloth' && !fixed.includes(k)) look(v, 0);
+  for (const [k, v] of Object.entries(T)) if (k !== 'rig' && k !== 'group' && k !== 'vis' && k !== 'headBare' && k !== 'cloth' && k !== 'hair' && !fixed.includes(k)) look(v, 0);
   for (const C of T.cloth || []) if (C.mesh) mark(C.mesh);
   const hullOf = (m) => m.children.length === 1 && m.children[0].isMesh && m.children[0].material.side === THREE.BackSide ? m.children[0] : null;
   const joints = [];

@@ -19,7 +19,7 @@ import { loft, limb, plate, block, chamfer, ngon, KEEL } from '../player/model/s
 import { rounded } from '../player/model/skin.js';
 import { bakeDesign, instantiate } from './kit.js';
 import { legBones, upper, sideArm, cape, NECK, outfitBody, dress, WOMAN, SIT } from './mesh.js';
-import { dressed } from './outfit.js';
+import { dressed, hairBands } from './outfit.js';
 import { newRig } from './softbody.js';
 import { face, LID_OPEN, FRAME } from './detail.js';
 import { hood, cowl } from './saberist.js';
@@ -179,7 +179,8 @@ function clothed(k, kind, L, P){
   if (L.braid) braid(k, h);
 }
 function braid(k, h){   // a padawan's, from behind the right ear down to the collarbone
-  for (let i = 0; i < 6; i++) k.add(block(0.032 - i*0.002, 0.045, 0.03, 0.45), 'hair', h, [-0.115 + i*0.003, 0.14 - i*0.042, 0.02 + i*0.012], [0.1 * (i % 2 ? 1 : -1), 0, 0.08]);
+  const b = hairBands(k, h, [[0, 1, 2, 3].map(i => [-0.115 + i * 0.006, 0.16 - i * 0.084, 0.02 + i * 0.024])], 'braid', [0.02, 0.03, 0.03, 0.03]);   // (it swings: enemies/loosehair.js)
+  for (let i = 0; i < 6; i++) k.add(block(0.032 - i*0.002, 0.045, 0.03, 0.45), 'hair', b['hair' + (i >> 1)], [(i % 2)*0.003, -0.02 - (i % 2)*0.042, (i % 2)*0.012], [0.1 * (i % 2 ? 1 : -1), 0, 0.08]);
 }
 
 function design(k, kind, L, P){

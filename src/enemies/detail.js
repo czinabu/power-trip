@@ -14,7 +14,7 @@
 import * as THREE from 'three';
 import { loft, plate, block, shard, chamfer, ngon, HEAD } from '../player/model/shapes.js';
 import { rounded } from '../player/model/skin.js';
-import { wear, dressed } from './outfit.js';
+import { wear, dressed, hairBands } from './outfit.js';
 
 /* THE FRAME: how the trooper body is proportioned. The cuirass, the waist and the arms were drawn barrel-wide (a chest
    two thirds as wide as the figure is tall at the shoulder line, as deep as a keg); these bring them to a soldier's
@@ -167,8 +167,15 @@ function tied(k, h, style, bk){
   if (style === 'ponytail' || style === 'braid'){
     // tied at the back of the crown, the tail hanging down the back of the neck (a braid in links, longer)
     k.add(loft([{ y:-0.025, w:0.045, d:0.045 }, { y:0.025, w:0.05, d:0.05 }], ngon(8, PI/8)), 'black', h, [0, 0.25, -0.125], [-1.1, 0, 0], NO_INK);   // the tie
-    if (style === 'ponytail') k.add(loft([{ y:-0.3, w:0.03, d:0.03 }, { y:-0.18, w:0.07, d:0.06 }, { y:-0.04, w:0.08, d:0.07 }, { y:0.02, w:0.06, d:0.06 }], SOFT_LIMB), 'hair', bulk(k, h, [0, 0.25, -0.15], [0.32, 0, 0], bk));
-    else for (let i = 0; i < 8; i++) k.add(block(0.05 - i*0.003, 0.055, 0.045, 0.45), 'hair', h, [0, 0.21 - i*0.05, -0.155 - i*0.012], [0.2 + 0.15*(i % 2 ? 1 : -1), 0, 0]);
+    // (both on bones that swing: enemies/loosehair.js)
+    if (style === 'ponytail'){
+      const g = bulk(k, h, [0, 0.25, -0.15], [0.32, 0, 0], bk), b = hairBands(k, g, [[0, -0.1, -0.2, -0.3].map(y => [0, y, 0])], 'tail', [0.03, 0.045, 0.045, 0.025]);
+      k.skin('hair', [{ t:-0.02, w:0.06, d:0.06 }, { t:0.04, w:0.08, d:0.07 }, { t:0.09, w:0.077, d:0.067 }, { t:0.14, w:0.073, d:0.063 }, { t:0.18, w:0.07, d:0.06 }, { t:0.3, w:0.03, d:0.03 }],
+        { bones: [b.hair0, b.hair1, b.hair2], at: [0.1, 0.2], blend: 0.05, profile: SOFT_LIMB });
+    } else {
+      const line = [0, 1, 2, 3, 4].map(i => [0, 0.235 - i * 0.1, -0.15 - i * 0.024]), b = hairBands(k, h, [line], 'braid', [0.025, 0.036, 0.036, 0.034, 0.03]);
+      for (let i = 0; i < 8; i++) k.add(block(0.05 - i*0.003, 0.055, 0.045, 0.45), 'hair', b['hair' + (i >> 1)], [0, i % 2 ? -0.075 : -0.025, i % 2 ? -0.017 : -0.005], [0.2 + 0.15*(i % 2 ? 1 : -1), 0, 0]);
+    }
   }
   if (style === 'bun') k.add(loft([{ y:-0.05, w:0.06, d:0.06 }, { y:-0.01, w:0.1, d:0.1 }, { y:0.04, w:0.09, d:0.09 }, { y:0.065, w:0.04, d:0.04 }], SOFT_HEAD), 'hair', bulk(k, h, [0, 0.27, -0.13], [-1.0, 0, 0], bk));
   if (style === 'topknot') k.add(loft([{ y:-0.03, w:0.06, d:0.06 }, { y:0.02, w:0.085, d:0.085 }, { y:0.06, w:0.07, d:0.07 }, { y:0.08, w:0.03, d:0.03 }], SOFT_HEAD), 'hair', h, [0, dressed('man') ? 0.312 : 0.36, -0.03]);

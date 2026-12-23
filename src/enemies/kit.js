@@ -360,7 +360,7 @@ export function bakeDesign(id, design, colors = {}){
   design(k);
   const slots = bake(k.root);
   // the unit's tintable colours start as the design's armour and trim plates (and their surface: inkAttrs reads it)
-  const baked = { slots, armor: slots.armor, plate: slots.plate, sheets: k.root.userData.sheets || null };   // (sheets: a boss's real cloth, enemies/realcape.js)
+  const baked = { slots, armor: slots.armor, plate: slots.plate, sheets: k.root.userData.sheets || null, hair: k.root.userData.hair || null };   // (sheets: a boss's real cloth, enemies/realcape.js · hair: its loose hair, enemies/loosehair.js)
   CACHE.set(id, baked);
   return baked;
 }
@@ -545,5 +545,6 @@ export function instantiate(baked, o = {}){
   // the body's own skinned mesh: enemies/scars.js reads its skeleton to pin a cut to the plate it landed on
   const bodySkin = (binds.find(([m]) => m.parent === root && m.material === bodyMat) || [])[0] || null;   // (the body slot's merged mesh)
   root.userData = { ...ud, bodyMat, plateMat, bodySkin };
+  if (baked.hair) root.userData.loose = baked.hair;
   return root;
 }

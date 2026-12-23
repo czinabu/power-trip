@@ -155,6 +155,10 @@ pose (guards, cuts, catches, moving or standing, every mode and the customizer s
   in `anim/bladeclear.js`, after the body has pushed it clear), and the arm goes round its shoulder no faster than
   `ARM_MOST` on the way to the strike. After changing either, or the reverse grip's roll, check that every form's cuts
   still reach a foe at 1.8 m: a blade turned too far down passes under it.
+- **Elbows hang** (`solveArmClear` in `anim/ik.js`): an elbow never stands higher than both its shoulder and its wrist,
+  takes a long way round under the shoulder rather than over it, and a wrist is never folded right up against its own
+  shoulder (`FOLD`), where a centimetre of travel swings the whole arm and a held guard shakes. A two-handed cut keeps
+  the hilt out in front (`TWO_Z`). A new pose with the fist by the shoulder or the hip will be moved forward by these.
 - To measure it: `npm run build && node tools/shots/swing-check.mjs [builds] [form[:grip],…] [moves]` plays every
   form's cuts, standing (`string`, `right`, `left`, `low`, `stab`, `spin`, `guard`) and on the move (`run`, `strafeR`, `strafeL`, `back`,
   `sprint`), on each build, and prints how deep any blade or forearm sinks into the skinned body and every joint that

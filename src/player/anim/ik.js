@@ -258,6 +258,8 @@ export function bodyCost(q, pad){
   }
   return c;
 }
+const FOLD = 0.27, FOLD_OUT = 1.5;   // how near its shoulder a wrist may come before it's moved out in front (m), and by how much of what's missing
+const ELBOW_TOP = 0.02, ELBOW_UP = 0.8;   // how far over the higher of its shoulder and wrist an elbow may stand (m), and what each metre past that counts for against sinking into the body
 export function armCost(S, E, T){
   let c = 0;
   for (let i = 3; i <= 10; i++) c += bodyCost(_sq.copy(S).lerp(E, i / 10), TORSO.pad);   // (the upper arm, past the shoulder's own round)
@@ -265,7 +267,7 @@ export function armCost(S, E, T){
   return c;
 }
 /* HOW CLEAR AN ARM CAN BE: the least the arm from shoulder S can sink into the body (bodyCost, summed along it) while
-   its wrist is on T, over the whole ring of elbows that reach T (0: some elbow clears). anim/saber.js asks it before
+   its wrist is on T, over the whole ring of elbows that reach T (0: some elbow clears and hangs). anim/saber.js asks it before
    it solves a cut, to bring a hilt held tight in to the body out far enough in front that both arms can reach it
    without passing through the chest, the belly or the head. */
 const _rd = new THREE.Vector3(), _ru = new THREE.Vector3(), _rw = new THREE.Vector3(), _rc = new THREE.Vector3(), _re = new THREE.Vector3(), _rT = new THREE.Vector3();
@@ -281,11 +283,11 @@ export function reachCost(S, target){
   let lo = Infinity;
   for (let i = 0; i < 24 && lo > 0; i++){
     _re.copy(u).applyAxisAngle(dn, i * Math.PI / 12).multiplyScalar(r).add(C);
-    lo = Math.min(lo, armCost(S, _re, Tw));
+    lo = Math.min(lo, armCost(S, _re, Tw) + Math.max(0, _re.y - Math.max(S.y, Tw.y) - ELBOW_TOP) * ELBOW_UP);   // (an elbow hangs: solveArmClear)
   }
   return lo;
 }
-const CLEAR = 1e-4, STEP = 0.22, EDGE = 0.03, KEEP = 0.45, ELBOW_RATE = 22, ELBOW_MOST = 40, POLE_FIRM = 0.5;   // clear enough; the ring search's step, the margin past the edge (rad); how much the last way is preferred; how fast the elbow settles (/s), and the most it turns round the ring (rad/s); how far off the arm's line a pole must lie to hold the elbow alone
+const CLEAR = 1e-4, STEP = 0.22, EDGE = 0.03, KEEP = 0.45, ELBOW_RATE = 22, ELBOW_MOST = 40, POLE_FIRM = 0.5, ELBOW_TURN = 1.9, THROUGH = 0.5;   // clear enough; the ring search's step, the margin past the edge (rad); how much the last way is preferred; how fast the elbow settles (/s), and the most it turns round the ring (rad/s); how far off the arm's line a pole must lie to hold the elbow alone; past how much of a turn it picks the better way round (rad), and how deep in the body rules a way out
 export function solveArmClear(arm, target, pole){
   const a = DIM.upper, b = DIM.fore, S = arm.sh.position;
   const T = _st.copy(target);
@@ -300,6 +302,10 @@ export function solveArmClear(arm, target, pole){
       else { T.x /= k; T.z /= k; }
     }
   }
+  // …and not folded shut against its own shoulder: there a centimetre of wrist swings the whole arm round, and a guard
+  // that held it there shook. It is eased out in front instead.
+  const shut = FOLD - _sd.subVectors(T, S).length();
+  if (shut > 0) T.z += shut * FOLD_OUT;
   const d = _sd.subVectors(T, S), dist = THREE.MathUtils.clamp(d.length(), 0.08, a + b - 0.002);
   const dn = d.normalize();
   // the ring of elbows: centre and radius from the triangle's sides, the pole's own spot on it first
@@ -307,14 +313,18 @@ export function solveArmClear(arm, target, pole){
   const C = _sv.copy(S).addScaledVector(dn, a * ca);
   // (a pole laid nearly along the arm's own line names no side for the elbow, and a centimetre of wrist would swing it
   // right round: as it lines up the elbow is let drop instead, so it hangs down where the pole stops saying)
-  const u = _su.copy(pole).normalize(), pl = Math.sqrt(Math.max(0, 1 - u.dot(dn) ** 2));
+  // (nor does a pole lift it: one that points up only holds the elbow level, or the hanging rule and the pole pull it to and fro)
+  const u = _su.copy(pole); u.y = Math.min(u.y, 0); u.normalize(); const pl = Math.sqrt(Math.max(0, 1 - u.dot(dn) ** 2));
   u.addScaledVector(dn, -u.dot(dn));
   if (pl < POLE_FIRM) u.addScaledVector(_sw.set(0, -1, 0).addScaledVector(dn, dn.y), (POLE_FIRM - pl) / POLE_FIRM * POLE_FIRM);
   if (u.lengthSq() < 1e-8) u.set(1, 0, 0).addScaledVector(dn, -dn.x);
   u.normalize();
   const Tw = _sP.copy(S).addScaledVector(dn, dist);
   const elbowAt = (ang, out) => out.copy(u).applyAxisAngle(dn, ang).multiplyScalar(r).add(C);
-  const cost = ang => armCost(S, elbowAt(ang, _se), Tw);
+  // AN ELBOW HANGS: it never stands higher than both its shoulder and its wrist, as no arm with a weight in the hand does.
+  // Left to clear the chest any way it could, a fist held in close had the elbow swing up beside the head and drop again.
+  const top = Math.max(S.y, Tw.y) + ELBOW_TOP;
+  const cost = ang => { const c = armCost(S, elbowAt(ang, _se), Tw), y = elbowAt(ang, _se).y - top; return y > 0 ? c + y * ELBOW_UP : c; };
   let best = 0;
   if (cost(0) > CLEAR){
     // round the ring each way: the first step that clears, then bisected back to the very edge of clearing (so the elbow
@@ -361,7 +371,12 @@ export function solveArmClear(arm, target, pole){
     if (v.lengthSq() > r * r * 0.04){
       const was = Math.atan2(v.dot(w), v.dot(u));
       let gap = best - was; gap -= Math.round(gap / (Math.PI * 2)) * Math.PI * 2;
-      const goal = best, eased = was + gap * (1 - Math.exp(-ELBOW_RATE * dt)), cg = cost(goal), ok = Math.max(CLEAR, cg * 1.05);
+      // (a long way round goes the low way, under the shoulder rather than up over it, unless that is through the chest)
+      if (Math.abs(gap) > ELBOW_TURN){
+        const back = gap - Math.sign(gap) * Math.PI * 2;
+        if (elbowAt(was + back / 2, _se).y < elbowAt(was + gap / 2, _se).y - 0.02 && cost(was + back / 2) < THROUGH) gap = back;
+      }
+      const goal = was + gap, eased = was + gap * (1 - Math.exp(-ELBOW_RATE * dt)), cg = cost(goal), ok = Math.max(CLEAR, cg * 1.05);
       best = eased;
       // …but never INTO the body for it: an eased elbow that would sink where the goal clears is brought on just far
       // enough to clear (a fast cut carries the elbow out with it)

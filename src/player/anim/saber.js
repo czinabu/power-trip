@@ -10,6 +10,7 @@ import { DIM } from '../model/rig.js';
 import { solveArm, solveArmClear, reachCost, bodyCost, BODY_FIT, WRIST_RATE, WRIST_LIMITS, holdAim, gripAt, pointInChest, wristInChest, axisInChest, slerpDir, arcLerp } from './ik.js';
 import { STAFF, hiltTurn, saberFistAt } from '../model/weapons.js';
 import { SWING_WEIGHT } from '../../data/swing-weight.js';
+import { strikeReach, cutCurve, cutHand, cutBlade, legLength } from './cut-curve.js';
 
 const V = (a) => new THREE.Vector3(a[0], a[1], a[2]);
 const PIVOT = new THREE.Vector3(0, 0.12, 0.04);   // the arc centre of a cut: between the shoulders, a touch forward
@@ -117,16 +118,18 @@ const easeOut = t => 1 - (1 - t) * (1 - t);
 const DEF_POLE = new THREE.Vector3(0.55, -0.8, -0.25).normalize();
 const REV_ROUND = -0.2;   // a reverse stroke whose blade turns further than this (dot of chamber and strike) goes round level
 const HEAVY_LOOK = SWING_WEIGHT.look;
-const COIL_HOLD = 0.22;   // the share of the stroke's time the blade hangs at the top of the chamber before it goes
+const SHY = 0.46, SHY_K = 0.7;   // how near its own shoulder a swinging fist may come (m) before it's held off, and by how much
+const ARM_MOST = 38, _h0 = new THREE.Vector3();   // the fastest a swinging arm goes round its shoulder on the way to the strike (rad/s)
+const WIND = 2.3;   // how early the wind-up gets to its chamber (higher: sooner, and it stands there waiting)
+const COIL_HOLD = 0.08;   // the share of the stroke's time the blade hangs at the top of the chamber before it goes
 /* A CUT IS ONE MOTION, not a bat swung at a ball (data/poses.js SWING_STYLE: load, accel, lag, recover):
    the wind-up eases into a chamber loaded a little deeper than its key, so the hang at the top is a slow settle, never a
    dead stop. The stroke accelerates into contact and CARRIES THROUGH: the follow-through leaves the strike at the speed
    the blade arrived with and bleeds it off over the rest of the arc, instead of slamming to a halt on contact. The wrist
    leads: the hilt starts the stroke with the tip trailing, the tip whips past at contact and leads out into the
    follow-through. The recovery flows back toward the guard and hands over at the speed the guard picks it up at. */
+const B_MOST = 3.2;   // how hard the follow-through may brake (higher: it is all over in a frame or two and the blade hangs there)
 const TIP = 0.9;   // where along the blade the eye follows (the tip's travel sets the stroke's speed)
-const _ta = new THREE.Vector3(), _tb = new THREE.Vector3();
-const tipGap = (a, b) => _ta.copy(a.hand).addScaledVector(a.blade, TIP).distanceTo(_tb.copy(b.hand).addScaledVector(b.blade, TIP));
 const powIn = (x, e) => Math.pow(x, e), powOut = (x, e) => 1 - Math.pow(1 - x, e);
 /* the wind-up's ease: like powOut (quick off the mark, a long slow settle into the chamber) but leaving at rest: powOut
    leaves at e times the leg's average speed on its first frame, so every cut opened with the arm snapping into motion.
@@ -148,6 +151,8 @@ export const saberPose = {
   palm: 0,   // how open the free hand is held (1: the flat Force palm of Niman's reaching guard), for the fingers
   gaze: 0,   // how much of the upper body's turn the head undoes, so a side-on guard (Soresu) still looks at the foe
   sink: 0,   // how much lower the hips settle in this guard (the mixed-grip Jar'Kai block drops its base)
+  roll: 0, rollWant: 0,   // in a reverse-grip cut: how far the blade rolls under the fist rather than past the knuckles (reverseWrist)
+  clear: new THREE.Vector3(), offClear: new THREE.Vector3(),   // how far the body turns the blade (and Jar'Kai's off blade) off the pose's own line (clearEase)
   cross: 0, crossWant: 0,   // a two-handed cut carried across to the weapon side holds the hilt further out in front (SWING_STYLE.cross)
 };
 
@@ -289,6 +294,17 @@ function keepClear(h, d, far = false){
   }
 }
 
+/* …AND NEVER JUMPS ROUND HIM: a blade laid back past the body is turned out of it to one side, and as the hand crosses the
+   middle the way out is suddenly the other side. The turn-out is carried from one side to the other over a few frames
+   (CLEAR_RATE, as much as it may change in a second) instead of on one; anything slower goes through untouched. */
+const CLEAR_RATE = 26;
+function clearEase(was, blade, out, dt){
+  _s.subVectors(out, blade).sub(was);
+  const d = _s.length(), most = CLEAR_RATE * dt;
+  if (d > most) _s.multiplyScalar(most / d);
+  was.add(_s); out.copy(blade).add(was).normalize();
+}
+
 /* THE LORE GRIP (data/poses.js SWING_STYLE hands): whether this cut is struck with both hands on the hilt. The form's
    `two` is its plain cut; `hands` names the moves that take the other hold (an alternating form's one-handed leap,
    lunge or flourish). The first move this cut is wins, in this order. */
@@ -318,6 +334,8 @@ export function swingPose(R, held, grip, form, sw){
   if (!saberPose.live) seed(R, held);
   const style = SWING_STYLE[form] || SWING_STYLE.niman;
   saberPose.crossWant = style.cross || 0;
+  saberPose.rollWant = 0.4;
+  _h0.copy(saberPose.hand);
   if (!sw.anim){
     // a SABER FINISHER's beat (jedi/finisher.js) names its own cut, spin and hop; otherwise the 3rd hit is the form's finisher
     const fb = sw.finBeat;
@@ -341,7 +359,10 @@ export function swingPose(R, held, grip, form, sw){
     } else keys = angled ? angleKeys(set, grip, sw.pat.ang, sw.h) : (set[pid] || set.right);
     const pf = fin && !fb && sw.pf;   // a PERFECT STRING's finisher: the same move, bigger (data/finishers.js PERFECT)
     // reach scales the chamber and follow-through out from the arc centre (committed forms swing bigger)
-    const scaled = keys.map((kf, i) => i === 1 ? kf : { ...kf, hand: kf.hand.clone().sub(PIVOT).multiplyScalar(style.reach).add(PIVOT) });
+    // …and the strike lands with the arms out (anim/cut-curve.js)
+    const both = sw.regrip ? true : swingHands(style, sw, { fin });
+    // (not in the reverse grip: its blade stands square off the forearm, so a straight arm would point it at the floor)
+    const scaled = keys.map((kf, i) => i === 1 ? { ...kf, hand: strikeReach(kf.hand.clone(), kf.blade, both, grip === 'reverse' ? 0 : style.extend ?? 1) } : { ...kf, hand: kf.hand.clone().sub(PIVOT).multiplyScalar(style.reach).add(PIVOT) });
     sw.anim = {
       keys: scaled, fin, spin: fb ? (fb.spin || 0) : fin ? style.finisher.spin + (pf && pf.spin || 0) : 0,
       hop: fb ? (fb.hop || 0) : fin ? style.finisher.hop + (pf && pf.hop || 0) : style.spinHop,
@@ -350,7 +371,7 @@ export function swingPose(R, held, grip, form, sw){
       look: (kid && SWING_KEY_LOOK[grip] && SWING_KEY_LOOK[grip][kid]) || null,   // (a low sweep's crouch, a stab's lean)
     };
     // (a Shien heavy turned over into the forward grip: jedi/weight.js regrip. Its cut is the forward grip's, two-handed)
-    sw.anim.two = sw.regrip ? true : swingHands(style, sw, sw.anim);
+    sw.anim.two = both;
     // FLOW: the blade carries on from wherever the last cut left it. Finishing on the far side from this cut's
     // chamber, it wraps over the top to get there (the films' twirl between strokes) instead of dragging back
     // across the front like a second, backwards cut.
@@ -385,9 +406,11 @@ export function swingPose(R, held, grip, form, sw){
     // CARRY THROUGH: the strike accelerates as x^a and the follow-through decelerates as 1-(1-y)^b, with a and b picked
     // so the tip leaves contact at the speed it arrived (a long arc after contact = a long, controlled glide out)
     const tin = Math.max(0.02, A0.ts - A0.wind), tout = Math.max(0.02, A0.tf - A0.ts);
-    const l1 = Math.max(0.05, tipGap(A0.load, S0)), l2 = Math.max(0.05, tipGap(S0, F0));
-    let a = style.accel || 2.4, b = a * l1 * tout / (l2 * tin);
-    if (b > 7 || b < 1.6){ b = THREE.MathUtils.clamp(b, 1.6, 7); a = THREE.MathUtils.clamp(b * l2 * tin / (l1 * tout), 1.3, 4); }
+    A0.curve = cutCurve(A0.load, S0, F0, PIVOT);
+    A0.round = grip === 'reverse' && A0.lateral && A0.load.blade.dot(S0.blade) < REV_ROUND;   // (a reverse stroke that goes round level: below)
+    const l1 = Math.max(0.05, legLength(A0.curve, A0.load, S0, 1, TIP)), l2 = Math.max(0.05, legLength(A0.curve, S0, F0, 2, TIP));
+    let a = style.accel || 1.8, b = a * l1 * tout / (l2 * tin);
+    if (b > B_MOST || b < 1.5){ b = THREE.MathUtils.clamp(b, 1.5, B_MOST); a = THREE.MathUtils.clamp(b * l2 * tin / (l1 * tout), 1.2, 3); }
     A0.a = a; A0.b = b;
     // the recovery's hand-over speed: it reaches `recover` of the way to the guard and leaves at the guard blend's pace
     const R0 = style.recover ?? 0.55, trec = (1 - A0.tf) * (sw.dur || 0.4);
@@ -402,7 +425,7 @@ export function swingPose(R, held, grip, form, sw){
   if (k < A.wind){
     // WIND-UP — eases into the loaded chamber; the hilt draws first and the tip follows it round
     ph = 0; a = A.start; b = L; const x = k / A.wind;
-    t = windOut(x, 3); tb = windOut(x, Math.max(1.6, 3 / (1 + lag))); ta = A.start.twist; tw = C.twist;
+    t = windOut(x, WIND); tb = windOut(x, Math.max(1.6, WIND / (1 + lag))); ta = A.start.twist; tw = C.twist;
   } else if (k < A.ts){
     // STROKE — accelerating into contact, the tip trailing the hilt until it whips through
     ph = 1; a = L; b = S; const x = (k - A.wind) / (A.ts - A.wind);
@@ -416,21 +439,22 @@ export function swingPose(R, held, grip, form, sw){
     ph = 3; a = F; b = A.rest; const x = (k - A.tf) / (1 - A.tf);
     t = A.rec * settle(x, A.recM); tb = t; ta = F.twist; tw = (A.rest.twist || 0) / (style.twist || 1);
   }
-  arcLerp(a.hand, b.hand, t, PIVOT, saberPose.hand);
+  if (ph === 1 || ph === 2) cutHand(A.curve, a, b, ph, t, saberPose.hand); else arcLerp(a.hand, b.hand, t, PIVOT, saberPose.hand);
   if (ph === 0 && A.wrap){
     // wind-up wrap: lift the hand past the head and roll the blade up and back through the middle of it
     const wb = WRAP_BLADE[grip] || WRAP_BLADE.regular;
     saberPose.hand.addScaledVector(WRAP_LIFT, Math.sin(Math.PI * t));
     if (tb < 0.5) slerpDir(a.blade, wb, tb * 2, saberPose.blade);
     else slerpDir(wb, b.blade, tb * 2 - 1, saberPose.blade);
-  } else if (grip === 'reverse' && ph === 1 && A.lateral && a.blade.dot(b.blade) < REV_ROUND){
+  } else if (ph === 1 && A.round){
     // REVERSE-GRIP STROKE: the blade comes from laid back along the arm to out in front, near a half turn. Left to the
     // shortest way round it drops through the floor and the legs; instead the fist leads across and the blade trails
     // level behind it (out on the side the cut comes from), then whips round through the front onto the strike
     _w.set(-A.side, -0.12, 0.3).normalize();
     if (tb < 0.5) slerpDir(a.blade, _w, tb * 2, saberPose.blade);
     else slerpDir(_w, b.blade, tb * 2 - 1, saberPose.blade);
-  } else slerpDir(a.blade, b.blade, tb, saberPose.blade);
+  } else if (!A.round && (ph === 1 || ph === 2)) cutBlade(A.curve, a, b, ph, tb, saberPose.blade);
+  else slerpDir(a.blade, b.blade, tb, saberPose.blade);
   // a heavy blade drags PAST the follow-through, then gets hauled back (overshoot), with a wobble
   if (style.overshoot && k > A.ts){
     const o = Math.sin(Math.min(1, (k - A.ts) / (1 - A.ts)) * Math.PI) * style.overshoot;
@@ -485,6 +509,24 @@ export function swingPose(R, held, grip, form, sw){
     const u = 1 - sw.regripT / sw.regripDur, e = u * u * (3 - 2 * u);
     saberPose.hand.lerpVectors(A.start.hand, saberPose.hand, e);
     _wf.copy(saberPose.blade); slerpDir(A.start.blade, _wf, e, saberPose.blade);
+  }
+  // …and the fist never folds right up against its own shoulder: from there a hand's width of travel throws the whole
+  // upper arm round in a frame. Closer than SHY it only comes in part of the way. (Two-handed, the other hand has to reach.)
+  _p.set(DIM.shX, DIM.shY, 0).sub(saberPose.hand).negate();
+  const near = _p.length();
+  if (!A.two && near < SHY && near > 0.02) saberPose.hand.addScaledVector(_p, (SHY - near) * SHY_K / near);
+  // …nor swings round it faster than an arm can: the fastest wind-ups went over the shoulder in one frame and then waited.
+  // It takes the frames it needs and has caught up by the time the stroke gathers speed.
+  const dt = sw.t - (A.armT ?? sw.t); A.armT = sw.t;
+  if (dt > 0 && dt < 0.1 && ph < 2){
+    _p.set(DIM.shX, DIM.shY, 0);
+    _w.subVectors(_h0, _p); _t.subVectors(saberPose.hand, _p);
+    const turn = _w.angleTo(_t), most = ARM_MOST * dt;
+    if (turn > most && turn < 3){
+      const len = _t.length();
+      slerpDir(_w.normalize(), _t.normalize(), most / turn, _wf);
+      saberPose.hand.copy(_p).addScaledVector(_wf, len);
+    }
   }
   const two = A.two;
   const wheel = two && sp && sp.twirl && grip === 'regular' && k < A.ts * 0.85 && !staffIn(held);
@@ -668,11 +710,13 @@ export function applySaberPose(R, held, offFree = true, dt = 1 / 60){
   const fit = R.chest.userData.bodyFit, F = fit && (r ? fit.jedi : fit.mando || fit.jedi);
   BODY_FIT.x = F ? F.x : 1; BODY_FIT.z = F ? F.z : 1;
   keepClear(_ch.copy(saberPose.hand), _cd.copy(saberPose.blade), staff);
+  clearEase(saberPose.clear, saberPose.blade, _cd, dt);
   // ROOM FOR THE OFF ARM: with both hands on the hilt out on the weapon side, the off arm has to reach right across the
   // chest; a cut that brings the hilt round there (a broad Shii-Cho sweep) carries it further out in front, so the off
   // arm passes before the chest instead of through it. Eased in and out, and only as far as the hilt is across.
   saberPose.cross += (saberPose.crossWant - saberPose.cross) * Math.min(1, dt * 10);
   saberPose.crossWant = 0;
+  saberPose.roll += (saberPose.rollWant - saberPose.roll) * Math.min(1, dt * 14); saberPose.rollWant = 0;
   if (saberPose.cross > 0.01 && saberPose.two > 0.01){
     const over = THREE.MathUtils.smoothstep(_ch.x, -0.05, 0.25), need = 0.3 + 0.35 * over;
     if (_ch.z < need) _ch.z += (need - _ch.z) * over * saberPose.cross * saberPose.two;
@@ -687,7 +731,7 @@ export function applySaberPose(R, held, offFree = true, dt = 1 / 60){
   roomFor(R, _ch, _cd, dual ? 0 : saberPose.two, staff, R.armR, _room);
   const blocked = !ROOM.ok && saberPose.two > 0.01 && !dual && !staff;
   if (blocked) roomFor(R, _ch, _cd, 0, staff, R.armR, _room);
-  saberPose.reach += ((blocked ? 0 : 1) - saberPose.reach) * Math.min(1, dt * (blocked ? 40 : 12));
+  saberPose.reach += ((blocked ? 0 : 1) - saberPose.reach) * Math.min(1, dt * (blocked ? 26 : 12));
   roomEase(saberPose.room, _room, dt);
   _ch.add(saberPose.room);
   // the weapon arm: the fist (the hilt's hold) on the pose's hand point, the wrist turned to aim the blade
@@ -723,6 +767,7 @@ export function applySaberPose(R, held, offFree = true, dt = 1 / 60){
     }
     _mb.copy(saberPose.offBlade);
     keepClear(_t, _mb);   // (the body column is symmetric: the same test keeps the off blade out of it)
+    clearEase(saberPose.offClear, saberPose.offBlade, _mb, dt);
     // (Jar'Kai's off blade cuts on an arc shifted across from the lead's, which can carry its fist right across the
     // chest: it may be brought further out than the lead's)
     roomEase(saberPose.offRoom, roomFor(R, _t, _mb, 0, false, R.armL, _room, ROOM.offMost), dt);
@@ -815,25 +860,27 @@ function dualSwing(A, k, style, sw){
     A.offPivot = PIVOT.clone().add(_op.set(-sh, dy, 0));
     A.offStart = { hand: saberPose.off.clone(), blade: saberPose.offBlade.clone() };
     const RO = A.offRestG || A.rest, rOff = RO.off;
+    if (A.offK[1].hand.z > 0.2) strikeReach(A.offK[1].hand, A.offK[1].blade, false, style.extend ?? 1, -1);
+    A.offCurve = cutCurve(A.offK[0], A.offK[1], A.offK[2], A.offPivot);
     A.offRest = { hand: rOff ? rOff.hand.clone() : OFF_REST.clone(), blade: (RO.offBlade || mirror(RO.blade, new THREE.Vector3())).clone() };
   }
   const lagT = (A.lateral ? D.lag : D.sync ?? D.lag) ?? 0.2, k2 = lagT > 0 ? (k - lagT) / (1 - lagT) : k;
   const [C, S, F] = A.offK, wind = A.wind, R0 = A.rec;
-  let a, b, t;
+  let a, b, t, leg = 0;
   if (k2 <= 0){ a = A.offStart; b = A.offStart; t = 0; }
-  else if (k2 < wind){ a = A.offStart; b = C; t = windOut(k2 / wind, 3); }
-  else if (k2 < A.ts){ a = C; b = S; t = powIn((k2 - wind) / (A.ts - wind), A.a); }
-  else if (k2 < A.tf){ a = S; b = F; t = powOut((k2 - A.ts) / (A.tf - A.ts), A.b); }
+  else if (k2 < wind){ a = A.offStart; b = C; t = windOut(k2 / wind, WIND); }
+  else if (k2 < A.ts){ leg = 1; a = C; b = S; t = powIn((k2 - wind) / (A.ts - wind), A.a); }
+  else if (k2 < A.tf){ leg = 2; a = S; b = F; t = powOut((k2 - A.ts) / (A.tf - A.ts), A.b); }
   else { a = F; b = A.offRest; t = R0 * settle(Math.min(1, (k2 - A.tf) / (1 - A.tf)), A.recM); }
-  arcLerp(a.hand, b.hand, t, A.offPivot, saberPose.off);
-  slerpDir(a.blade, b.blade, t, saberPose.offBlade);
+  if (leg){ cutHand(A.offCurve, a, b, leg, t, saberPose.off); cutBlade(A.offCurve, a, b, leg, t, saberPose.offBlade); }
+  else { arcLerp(a.hand, b.hand, t, A.offPivot, saberPose.off); slerpDir(a.blade, b.blade, t, saberPose.offBlade); }
   saberPose.offPole.copy(b.pole || OFF_POLE);
   saberPose.offLive = !sw.recoil && k2 >= A.tc * 0.6 && k2 <= Math.min(0.92, A.tf + 0.05);
   saberPose.palm = 0;
 }
 
 const REV_ALONG = 0.12;   // the most the reverse blade may point on along the forearm (dot of blade and elbow → wrist)
-const _el = new THREE.Vector3(), _wr = new THREE.Vector3(), _fa = new THREE.Vector3(), _mi = new THREE.Matrix4();
+const _dn = new THREE.Vector3(), _el = new THREE.Vector3(), _wr = new THREE.Vector3(), _fa = new THREE.Vector3(), _mi = new THREE.Matrix4();
 function reverseWrist(R, d, rev, arm = R.armR, side = 1){
   R.chest.updateWorldMatrix(true, false);
   _mi.copy(R.chest.matrixWorld).invert();
@@ -845,6 +892,13 @@ function reverseWrist(R, d, rev, arm = R.armR, side = 1){
   const along = d.dot(f);
   if (along <= REV_ALONG) return false;
   d.addScaledVector(f, -(along - REV_ALONG) * rev);
+  /* IN A CUT the blade goes from trailing the fist to leading it, and by the short way it would pass dead along the
+     forearm: with that taken off it flicked from one side of the arm to the other in a frame. What is taken off is
+     turned DOWN across the arm instead (and a little out), so the blade rolls round under the fist from side to side. */
+  if (saberPose.roll > 0.01){
+    _dn.set(side * 0.35, -1.07, 0.1); _dn.addScaledVector(f, -_dn.dot(f)).normalize();
+    d.addScaledVector(_dn, (along - REV_ALONG) * rev * saberPose.roll);
+  }
   // a blade asked to point dead along the forearm has no side left to stand out on: hook it out to the weapon side
   if (d.lengthSq() < 0.04){ d.set(side, -0.2, 0.3); d.addScaledVector(f, -d.dot(f)); }
   d.normalize();

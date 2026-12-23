@@ -40,6 +40,10 @@ const MOVES = {
   guard:   [60, [[4, '+rmb'], [40, '-rmb']]],
   guardwalk: [60, [[0, '+d']], 30, '+rmb'],
   attack:  [150, [[2, 'hit'], [32, 'hit'], [62, 'hit'], [92, 'hit']]],
+  cut:     [32, [[1, 'hit']]],   // one cut, and one from each side and straight down
+  cutL:    [32, [[0, '+a'], [1, 'hit'], [3, '-a']]],
+  cutR:    [32, [[0, '+d'], [1, 'hit'], [3, '-d']]],
+  cutD:    [32, [[0, '+w'], [1, 'hit'], [3, '-w']]],
   runattack: [110, [[2, 'hit'], [32, 'hit'], [62, 'hit']], 40, '+w'],
   airattack: [90, [[0, 'tap: '], [14, 'hit']]],
   aim:     [70, [[4, '+rmb'], [44, '-rmb']]],

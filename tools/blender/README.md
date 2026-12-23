@@ -83,6 +83,8 @@ body's own surface with `grown()`, then folded), the obi, belt, bracers and boot
   `model/life.js`), so a new piece that sits on them needs their weights.
 - `jedi_hair.py`: every hairstyle and beard. Under a raised hood the long ones swap to `swept` (`model/index.js`). `long`, `waves` and `locs` hang loose: the
   game sorts what falls below the ears into simulated strands (`model/hair.js`), so a new loose style only needs a line in its `HAIR`.
+  It always lies outside the outfit: `model/shell.js` reads the surface off whatever is worn, so a new outfit needs no setup. Check it with
+  `tools/shots/hair-clip.mjs` (the Jedi) and `npc-hair.mjs` (everyone else, `enemies/loosehair.js`).
 - `jedi_extras.py`: scars, tattoos and horns (`film()`: a mark drawn as a function over the face), wraps, sash, armour.
 - `jedi_robe.py`: the outer robe and hood, last, because it is pushed clear of everything under it.
 

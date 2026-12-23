@@ -11,6 +11,8 @@
 import os, sys, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kitlib import *
+from imperial import buckets
+from mathutils import Matrix
 OUT = os.path.join(HERE, '../../src/enemies/npc.glb')
 
 # ---------- the NPC's joints, arms hanging straight (src/enemies/mesh.js LEG_E, WAIST; the widths: outfit.js) ----------
@@ -21,7 +23,7 @@ for s, x in SIDES:
                 f'arm{s}': (x * SHX, 1.74, 0), f'fore{s}': (x * SHX, 1.33, 0), f'hand{s}': (x * SHX, 0.95, 0)})
 NPC = {k: Vector(v) for k, v in NPC.items()}
 GIRTH = {'arm': 1.1, 'fore': 1.1, 'hand': 1.1, 'thigh': 0.93, 'shin': 0.93, 'foot': 1.0}      # (the legs under the trunk's scale: at it, the plates read bulky)
-LEGS = {'clone': 0.92}                # a set's legs, times that again (the clones' thigh and shin plates are deep shells)
+LEGS = {'clone': 0.92, 'imp': 0.88, 'heavy': 0.92}                # a set's legs, times that again (the clones' thigh and shin plates are deep shells)
 TRIM = [1.0]
 WIDE, DEEP = 1.12, 1.08          # the trunk, across and front to back
 HEAD = 1.0
@@ -92,8 +94,130 @@ SETS = {
         ('cuisse*', 'armor', .5), ('cuisseridge*', 'armor2', .5), ('cop*', 'armor', .5), ('greave*', 'armor2', .4), ('boot*', 'boot', .5), ('toe*', 'metal', 1), ('sole*', 'black', .6), ('instep*', 'boot', .5), ('tieL0', 'leather', .4), ('tieR0', 'leather', .4), ('holster', 'leather', .5), ('drop', 'leather', .5),
         ('mando:body', 'suit', .16), ('neck', 'suit', .5),
     ], 0),
+    # THE IMPERIALS: the trooper's plate again, thinner still (they come by the dozen), under buckets of their own (imperial.py)
+    'imp': ('hero-trooper.glb', 'phase2', [
+        ('chest', 'armor', .2), ('back', 'armor', .16), ('belly', 'armor2', .2), ('belt', 'armor2', .22), ('cod', 'armor', .22), ('seat', 'armor', .2), ('kidney', 'armor2', .2),
+        ('backpanel', 'armor2', .4), ('hipbox', 'black', 1), ('detonator', 'metal', .5), ('chestlinesfilm', 'black', 1),
+        ('bell*', 'armor', .2), ('bicep*', 'armor', .2), ('gauntlet*', 'armor', .2),
+        ('thigh*', 'armor', .19), ('knee*', 'armor2', .22), ('greave*', 'armor', .19), ('shaft*', 'armor', .2), ('instep*', 'armor', .3), ('shoe*', 'armor', .22), ('sole*', 'black', .4),
+        ('pauldron@arms-captain', 'mark', .4, 'pauldron'), ('stripesfilm', 'mark', .7, 'stripes'), ('armbands*film', 'mark', .6, 'stripes'),
+        ('rbox', 'armor2', 1, 'radio'), ('rface', 'black', 1, 'radio'), ('rwhip', 'metal', 1, 'radio'), ('rband', 'mark', 1, 'radio'), ('rtip', 'mark', .6, 'radio'),
+        ('stshell', 'armor', .5, 'storm'), ('stlensfilm', 'visor', .6, 'storm'), ('stglowfilm', 'visor', 1, 'storm'), ('stlinesfilm', 'black', .6, 'storm'), ('stmouthfilm', 'black', .6, 'storm'), ('stteeth', 'armor', .5, 'storm'), ('stmics', 'black', .5, 'storm'), ('stears', 'armor2', .5, 'storm'), ('stbrow', 'black', .4, 'storm'),
+        ('stflashfilm', 'mark', 1, 'stormflash'), ('stpeak', 'armor2', .4, 'stormpeak'),
+        ('scshell', 'armor', .5, 'scout'), ('sclensfilm', 'visor', .6, 'scout'), ('scglowfilm', 'visor', 1, 'scout'), ('schood', 'armor', .4, 'scout'), ('sccheek', 'armor2', .4, 'scout'), ('sclinesfilm', 'black', .6, 'scout'), ('scears', 'armor2', .5, 'scout'), ('scmics', 'black', .5, 'scout'), ('scflashfilm', 'mark', 1, 'scoutflash'),
+        ('srshell', 'armor', .5, 'riot'), ('srlensfilm', 'visor', .6, 'riot'), ('srglowfilm', 'visor', 1, 'riot'), ('srbrim', 'armor2', .4, 'riotbrim'), ('srmouthfilm', 'black', .6, 'riot'), ('srteeth', 'armor', .5, 'riot'), ('srmics', 'black', .5, 'riot'), ('srears', 'armor2', .5, 'riot'), ('srlinesfilm', 'black', .6, 'riot'), ('srflashfilm', 'mark', 1, 'riotflash'),
+        ('pushell', 'armor', .5, 'purge'), ('pulensfilm', 'visor', .6, 'purge'), ('pujaw', 'armor2', .4, 'purge'), ('pulinesfilm', 'black', .6, 'purge'), ('puears', 'black', .5, 'purge'), ('puflashfilm', 'mark', 1, 'purgeflash'), ('pucrest', 'armor2', 1, 'purgecrest'), ('pufins', 'armor2', 1, 'purgefins'),
+        ('p1shell', 'armor', .3, 'jet'), ('p1brow', 'armor2', .4, 'jet'), ('p1ears', 'armor2', .4, 'jet'), ('p1lensfilm', 'visor', .5, 'jet'), ('p1rimfilm', 'armor2', .8, 'jet'), ('p1slotsfilm', 'black', .7, 'jet'), ('p1linesfilm', 'black', .7, 'jet'), ('p1fin', 'armor2', .5, 'jetfin'),
+    ], .06),
+    # the heavy: the commando's slab-sided plate
+    'heavy': ('hero-trooper.glb', 'commando', [
+        ('kchest', 'armor', .5), ('back', 'armor', .2), ('kbelly', 'armor2', .3), ('krib', 'armor2', .3), ('kwedge', 'armor2', .4), ('kkeel', 'black', .4), ('kstrap', 'armor2', .4), ('kpack', 'armor2', .4), ('kpackplate', 'armor', .4),
+        ('belt', 'armor2', .25), ('cod', 'armor', .25), ('seat', 'armor', .2), ('kidney', 'armor2', .2),
+        ('kbell*', 'armor', .3), ('kbellband*', 'armor2', .4), ('bicep*', 'armor2', .2), ('kgauntlet*', 'armor', .25), ('kforeplate*', 'armor2', .5),
+        ('kthigh*', 'armor', .22), ('kknee*', 'armor2', .3), ('kshin*', 'armor', .25), ('greave*', 'armor', .19), ('shaft*', 'armor', .2), ('instep*', 'armor', .3), ('shoe*', 'armor', .22), ('ktoe*', 'metal', .4), ('sole*', 'black', .4),
+        ('kshell', 'armor', .24, 'helmet'), ('kbrow', 'armor2', .4, 'helmet'), ('kjaw', 'armor2', .4, 'helmet'), ('kchin', 'black', .4, 'helmet'), ('kbreather', 'black', .4, 'helmet'), ('kear', 'armor2', .4, 'helmet'), ('kvisorfilm', 'visor', .5, 'helmet'), ('kvisorrimfilm', 'black', .8, 'helmet'), ('kventsfilm', 'black', .8, 'helmet'),
+    ], .06),
+    # the officer: a uniform cut from the hero's own body (uniform() below), over the trooper's boots
+    'officer': ('hero-trooper.glb', 'phase2', [
+        ('tunic', 'armor', .2), ('skirt', 'armor', 1), ('collar', 'armor2', 1), ('closurefilm', 'armor2', 1), ('belt', 'black', .7), ('buckle', 'metal', .8), ('breeches', 'armor2', .22), ('topboot', 'glove', .25), ('bootcuff', 'glove', 1), ('instep*', 'glove', .3), ('shoe*', 'glove', .22), ('sole*', 'glove', .4),
+    ], 0),
+    # the saber cast: the Jedi's own clothes (enemies/saberist.js picks the parts for a look)
+    'robe': ('hero-jedi.glb', 'tunic', [
+        ('throat', 'skin', .2), ('tunic', 'armor', .17), ('innerL', 'suit', .5), ('innerR', 'suit', .5), ('obi', 'armor2', .35), ('belt', 'leather', .7), ('strap', 'trim', .7), ('buckle', 'metal', .8), ('buckle2', 'metal', .8), ('capsule0', 'metal', 1), ('capsule1', 'metal', 1), ('capsule2', 'metal', 1), ('pouchL', 'leather', .5), ('pouchB', 'leather', .5, 'backpouch'),
+        ('trousers', 'suit', .16), ('shaft*', 'boot', .4), ('foot*', 'boot', .5), ('heel*', 'glove', 1), ('tread*', 'glove', 1), ('lstrap*0', 'leather', .5), ('lstrap*1', 'leather', .5), ('bracer*', 'glove', .5),
+        ('bandL', 'armor', .5, 'bands'), ('bandR', 'armor', .5, 'bands'), ('tab*', 'armor2', .35, 'tabard'), ('tail*', 'armor2', 1, 'tabard'),
+        ('skirtmid', 'armor', 1, 'mid'), ('skirtlong', 'armor', 1, 'long'), ('skirtshort', 'armor', 1, 'short'),
+        ('robe', 'cloth', .16, 'outer'), ('robeskirt', 'cloth', 1, 'outer'), ('lying', 'cloth', .4, 'lying'), ('cowl', 'cloth', .4, 'cowl'), ('hood', 'cloth', .5, 'hood'),
+        ('shortcape', 'cloth', 1, 'mantle'), ('shortcapehemfilm', 'trim', 1, 'mantle'), ('stand', 'armor2', 1, 'collar'),
+        ('pec*', 'armor2', .4, 'plates'), ('ribs', 'armor2', .4, 'ribs'), ('ribsin', 'black', .3, 'ribs'), ('blade*', 'armor2', .4, 'plates'), ('spine', 'armor2', .4, 'plates'), ('bell*', 'armor2', .5, 'bells'), ('lame*', 'armor2', .5, 'bells'), ('guard*', 'armor2', .5, 'plates'),
+    ], 0),
 }
-SLOT_OK = {'phase2': ('phase2',), 'tvisor': ('tvisor', 'pauldrons', 'cuirass', 'armored', 'standard')}
+def ov(y, wd, d, cz=0.0, n=26, e=2.3):
+    """a rounded-square ring round the upright"""
+    out = []
+    for i in range(n): a = i / n * math.tau; c, s = math.cos(a), math.sin(a); out.append(Vector((math.copysign(abs(c) ** (2 / e), c) * wd, y, cz + math.copysign(abs(s) ** (2 / e), s) * d)))
+    return out
+def bands(rings, w):
+    """rings joined into a sleeve of cloth, its outside out"""
+    n = len(rings[0]); V = [p for r in rings for p in r]; F = [(k * n + i, k * n + (i + 1) % n, (k + 1) * n + (i + 1) % n, (k + 1) * n + i) for k in range(len(rings) - 1) for i in range(n)]
+    c = sum(rings[0] + rings[1], Vector()) / (2 * n); a, b, d = (V[i] for i in F[0][:3])
+    if (b - a).cross(d - a).dot((a + d) / 2 - c) < 0: F = [f[::-1] for f in F]
+    return [dict(tag='', v=V, f=F, w=[w(p) for p in V], s=[1.0] * len(V))]
+def hang(top, length, a0, a1, wd, d, flare, cz=.014, folds=0, deep=.03, C=30, R=7, front=.85, back=.55, thick=.010, out=0.0, taper=0.0, point=0.0):
+    """cloth hung from the belt, from a0 to a1 degrees round (0 the front, 90 his right): it flares as it falls, folds, and each
+    side goes with its own thigh, more in front than behind. The game has no cloth to spare for a crowd, so this is skinned"""
+    V, W, S = [], [], []
+    for layer in (0, 1):
+        for j in range(R + 1):
+            v = j / R
+            for i in range(C + 1):
+                u = i / C; mid = (a0 + a1) / 2; a = math.radians(mid + (a0 + (a1 - a0) * u - mid) * (1 - taper * v)); sx, cx = math.sin(a), math.cos(a); e = 2 / 2.3
+                f = math.cos(math.radians(a0 + (a1 - a0) * u) * folds) if folds else 0; g = 1 + flare * v + deep / wd * f * v
+                k = out - layer * thick
+                V.append(Vector((math.copysign(abs(sx) ** e, sx) * (wd * g + k), top - length * v - point * v * (1 - abs(2 * u - 1)), cz + math.copysign(abs(cx) ** e, cx) * (d * g + k))))
+                r = smooth(-.45, .45, sx); m = smooth(0, .55, v) * lerp(back, front, (cx + 1) / 2)
+                W.append(top4({'hips': 1 - m, 'legR.hip': m * r, 'legL.hip': m * (1 - r)})); S.append(1.0 + .22 * f * min(1, v * 1.4) if not layer else .55)
+    n = (R + 1) * (C + 1); F = []; q = lambda l, j, i: l * n + j * (C + 1) + i
+    for j in range(R):
+        for i in range(C):
+            F += [(q(0, j, i), q(0, j + 1, i), q(0, j + 1, i + 1), q(0, j, i + 1)), (q(1, j, i), q(1, j, i + 1), q(1, j + 1, i + 1), q(1, j + 1, i))]
+    for i in range(C): F.append((q(0, R, i), q(1, R, i), q(1, R, i + 1), q(0, R, i + 1)))
+    for j in range(R): F += [(q(0, j, 0), q(1, j, 0), q(1, j + 1, 0), q(0, j + 1, 0)), (q(0, j, C), q(0, j + 1, C), q(1, j + 1, C), q(1, j, C))]
+    return dict(tag='', v=V, f=F, w=W, s=S)
+
+def uniform():
+    """cloth over the body: a fitted tunic to the hips with a flared skirt, breeches full at the thigh, high boots"""
+    N = [Vector() for _ in SP]
+    for f in BF:
+        n = (SP[f[1]] - SP[f[0]]).cross(SP[f[2]] - SP[f[0]])
+        for i in f: N[i] += n
+    N = [n.normalized() if n.length > 1e-12 else Vector((0, 1, 0)) for n in N]
+    def cloth(ok, off):
+        f = [t for t in BF if all(ok(i) for i in t)]; used = sorted({i for t in f for i in t}); at = {i: k for k, i in enumerate(used)}
+        return [dict(tag='', v=[SP[i] + N[i] * off(SP[i]) for i in used], f=[tuple(at[i] for i in t) for t in f], w=[BW[i] for i in used], s=[1.0] * len(used))]
+    arm = lambda r: r[:5] == 'upper' or r[:4] == 'fore'
+    got = {'tunic': cloth(lambda i: arm(BR[i]) or (BR[i] in ('torso', 'chest', 'hips') and 1.12 < BP[i].y < 1.97), lambda p: .013 + .007 * bump(p.y, 1.62, .16)),
+           'breeches': cloth(lambda i: BR[i][:5] == 'thigh' or BR[i] == 'hips' or (BR[i][:4] == 'shin' and BP[i].y > .46), lambda p: .014 + .040 * bump(p.y, .82, .13) * smooth(.06, .15, abs(p.x))),
+           'topboot': cloth(lambda i: BR[i][:4] == 'shin' or (BR[i][:4] == 'foot' and BP[i].y > .07) or (BR[i][:5] == 'thigh' and BP[i].y < .62), lambda p: .017),
+           'skirt': [hang(1.24, .27, -180, 180, .176, .142, .24, folds=0, front=.5, back=.4, C=32, R=4)],
+           'collar': bands([ov(1.925, .104, .094, .000), ov(1.95, .096, .092, .002), ov(2.012, .086, .088, .006), ov(2.012, .078, .080, .006), ov(1.96, .078, .080, .004)], lambda p: {'chest': 1})}
+    got['bootcuff'] = []
+    for sd, x in SIDES:
+        q = bands([[Vector((v.x + x * .105, v.y, v.z)) for v in ov(y, r, r * 1.06, -.004, 18, 2.0)] for y, r in ((.555, .076), (.590, .092), (.655, .096), (.660, .080), (.60, .072))], lambda p, k=f'leg{sd}.knee': {k: 1})[0]
+        got['bootcuff'] = [q] if not got['bootcuff'] else [dict(tag='', v=got['bootcuff'][0]['v'] + q['v'], f=got['bootcuff'][0]['f'] + [tuple(i + len(got['bootcuff'][0]['v']) for i in f) for f in q['f']], w=got['bootcuff'][0]['w'] + q['w'], s=got['bootcuff'][0]['s'] + q['s'])]
+    bvh = BVHTree.FromPolygons(got['tunic'][0]['v'], got['tunic'][0]['f']); V = []
+    for j in range(13):                  # the closure, off-centre, down the tunic's front
+        y = 1.285 + .62 * j / 12
+        for x in (.042, .056):
+            hit = bvh.ray_cast(Vector((x, y, .5)), Vector((0, 0, -1)))[0]; V.append((hit or Vector((x, y, .12))) + Vector((0, 0, .003)))
+    got['closurefilm'] = [dict(tag='', v=V, f=[(j * 2, j * 2 + 1, j * 2 + 3, j * 2 + 2) for j in range(12)], w=[{'chest': 1} if p.y > 1.5 else {'torso': 1} for p in V], s=[1.0] * len(V))]
+    j = load('hero-jedi.glb'); got['belt'] = j['belt'][:1]; got['buckle'] = j['buckle'][:1]
+    return got
+def robes():
+    """what the Jedi's own clothes leave to the game's cloth, cut as skinned skirts; and the skin at his open collar"""
+    j = load('hero-jedi.glb'); got = {}
+    q = j['body'][0]; keep = [f for f in q['f'] if all(q['v'][i].y > 1.68 and q['v'][i].y < 1.99 and q['v'][i].z > -.10 and abs(q['v'][i].x) < .12 for i in f)]; used = sorted({i for f in keep for i in f}); at = {i: k for k, i in enumerate(used)}
+    def up(p):      # (the neck goes where the NPC's sits, just inside the head's own: undone here from what the chest's fit will do to it)
+        h = Vector((p.x * .97, p.y - JOINT['head'].y + NPC['head'].y + .045, (p.z - .02) * .97 + .008)); k = smooth(1.885, 1.955, p.y); y = lerp(1.74 + (p.y - 1.87) * 1.3, h.y, k) if p.y > 1.87 else None
+        return p if y is None else Vector((lerp(p.x, h.x / WIDE, k), 1.87 + (y - 1.74) / 1.3, lerp(p.z, h.z / DEEP, k)))
+    got['throat'] = [dict(tag='', v=[up(q['v'][i]) for i in used], f=[tuple(at[i] for i in f) for f in keep], w=[{'chest': 1}] * len(used), s=[q['s'][i] for i in used])]
+    got['skirtmid'] = [hang(1.24, .56, 6, 354, .176, .146, .42, folds=9, deep=.016, C=36, R=5)]
+    got['skirtlong'] = [hang(1.24, .84, 7, 353, .176, .146, .62, folds=9, deep=.024, C=36, R=6)]
+    got['skirtshort'] = [hang(1.24, .36, 8, 352, .178, .148, .34, folds=7, deep=.012, C=28, R=4)]
+    got['robeskirt'] = [hang(1.24, .98, 34, 326, .194, .166, .72, folds=8, deep=.030, C=36, R=6, front=.6, back=.35)]
+    for s, x in SIDES: got['tail' + s] = [hang(1.25, .60, x * 9, x * 37, .176, .146, .42, C=6, out=.028, taper=.2, point=.02), hang(1.25, .74, x * 171, x * 143, .176, .146, .42, C=6, out=.028, taper=.2, point=.02)]
+    for s in 'LR':
+        a, b = got['tail' + s]
+        if s == 'R': b['f'] = [f[::-1] for f in b['f']]
+        else: a['f'] = [f[::-1] for f in a['f']]
+        k = len(a['v']); got['tail' + s] = [dict(tag='', v=a['v'] + b['v'], f=a['f'] + [tuple(i + k for i in f) for f in b['f']], w=a['w'] + b['w'], s=a['s'] + b['s'])]
+    share = lambda p: top4({'chest': 1 - .55 * smooth(.16, .32, abs(p.x)), 'arm%s.sh' % ('R' if p.x > 0 else 'L'): .55 * smooth(.16, .32, abs(p.x))})
+    got['shortcape'] = bands([ov(1.965, .100, .098, -.004, 34), ov(1.93, .165, .125, -.004, 34), ov(1.87, .275, .160, 0, 34), ov(1.78, .345, .195, .004, 34), ov(1.66, .372, .222, .006, 34), ov(1.55, .380, .234, .006, 34), ov(1.548, .368, .222, .006, 34), ov(1.68, .356, .206, .006, 34)], share)
+    got['shortcapehemfilm'] = bands([ov(1.585, .381, .235, .006, 34), ov(1.553, .384, .238, .006, 34)], share)
+    got['stand'] = bands([ov(1.925, .106, .096, .000), ov(1.95, .098, .094, .002), ov(2.020, .092, .090, .004), ov(2.020, .084, .082, .004), ov(1.96, .080, .080, .004)], lambda p: {'chest': 1})
+    got['hood'] = [{**j['hood'][0], 'v': [p + Vector((0, .055, 0)) for p in j['hood'][0]['v']]}]
+    return got
+SLOT_OK = {'tunic': ('tunic', 'boots', 'sleeves', 'outer', 'armour', 'hood'), 'commando': ('commando',), 'phase2': ('phase2',), 'tvisor': ('tvisor', 'pauldrons', 'cuirass', 'armored', 'standard')}
 
 def load(file):
     before = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=os.path.join(MODEL, file)); got = {}
@@ -110,8 +234,8 @@ def load(file):
     for o in set(bpy.data.objects) - before: bpy.data.objects.remove(o)
     return got
 
-def thin(q, keep):
-    """fewer triangles, the weights and the paint carried along"""
+def thin(q, keep, guard=None):
+    """fewer triangles, the weights and the paint carried along. guard(p): 0..1, how much a point is to be left alone"""
     me = bpy.data.meshes.new('t'); me.from_pydata([B(p) for p in q['v']], [], q['f']); ob = bpy.data.objects.new('t', me); scene.collection.objects.link(ob)
     bm = bmesh.new(); bm.from_mesh(me)
     lay = bm.verts.layers.float_color.new('shade')
@@ -124,11 +248,15 @@ def thin(q, keep):
             G[n].add([i], x, 'REPLACE')
     # (welded first: the file keeps a vertex for every seam of the paint, and a seam would tear as it thins)
     m = ob.modifiers.new('w', 'WELD'); m.merge_threshold = 1e-4
-    if keep < 1: d = ob.modifiers.new('d', 'DECIMATE'); d.ratio = keep; d.use_collapse_triangulate = True
+    if keep < 1:
+        d = ob.modifiers.new('d', 'DECIMATE'); d.ratio = keep; d.use_collapse_triangulate = True
+        if guard:
+            g = ob.vertex_groups.new(name='!give'); d.vertex_group = '!give'; d.vertex_group_factor = 1.5
+            for i, p in enumerate(q['v']): g.add([i], 1 - guard(p), 'REPLACE')
     ev = ob.evaluated_get(bpy.context.evaluated_depsgraph_get()); em = ev.to_mesh(); names = [g.name for g in ob.vertex_groups]
     c = em.color_attributes['shade'].data
     r = dict(tag=q['tag'], v=[TH(v.co) for v in em.vertices], f=[tuple(p.vertices) for p in em.polygons], s=[x.color[0] * 2 for x in c],
-             w=[top4({names[x.group]: x.weight for x in v.groups if x.weight > 1e-4} or {'chest': 1}) for v in em.vertices])
+             w=[top4({names[x.group]: x.weight for x in v.groups if x.weight > 1e-4 and names[x.group] != '!give'} or {'chest': 1}) for v in em.vertices])
     ev.to_mesh_clear(); bpy.data.objects.remove(ob); return r
 
 def seen(q, plates):
@@ -145,7 +273,7 @@ def seen(q, plates):
 THIN = 0.7   # every keep share below 1, off the helmet, times this: the whole set's budget in one number
 DONE = []
 for name, (file, look, wanted, suit) in SETS.items():
-    src = load(file); made = []; ok = SLOT_OK[look]; TRIM[0] = LEGS.get(name, 1.0)
+    src = load(file); src.update(buckets() if name == 'imp' else uniform() if name == 'officer' else robes() if name == 'robe' else {}); made = []; ok = SLOT_OK[look]; TRIM[0] = LEGS.get(name, 1.0)
     def pick(n):
         n, _, want = n.partition('@'); c = src.get(n.split(':')[-1])
         if not c: raise SystemExit(f'{file} has no piece {n}')
@@ -153,7 +281,7 @@ for name, (file, look, wanted, suit) in SETS.items():
         return next((q for q in c if any(v in q['tag'] for v in ok)), c[0])
     for n, key, keep, *part in wanted:
         for s in ('L', 'R') if '*' in n else ('',):
-            made.append((n.replace('*', s).split('@')[0].split(':')[-1], key, (part or ['base'])[0], thin(pick(n.replace('*', s)), keep * (THIN if keep < 1 and not part else 1))))
+            made.append((n.replace('*', s).split('@')[0].split(':')[-1], key, (part or ['base'])[0], thin(pick(n.replace('*', s)), keep * (THIN if keep < 1 and not part and name not in ('officer', 'robe') else 1))))
     solid = [q for m, k, p, q in made if 'film' not in m and k != 'suit' and p in ('base', 'helmet')]
     V, F = [], []
     for q in solid: k = len(V); V += q['v']; F += [tuple(i + k for i in f) for f in q['f']]
@@ -162,8 +290,14 @@ for name, (file, look, wanted, suit) in SETS.items():
         b = dict(tag='', v=[p.copy() for p in BP], f=[f for f in BF if all(keepv[i] for i in f)], w=BW, s=[1.0] * len(BP))
         made.append(('suit', 'suit', 'base', thin(seen(b, (V, F)), suit * 2)))
     made = [(m, k, p, thin(seen(q, (V, F)), 1)) if m == 'body' else (m, k, p, q) for m, k, p, q in made]
-    bvh = BVHTree.FromPolygons(V, F)
+    def over(part):      # what a mark of this part lies on: its own plates, or the body's
+        V, F = [], []; own = [q for m, k, p, q in made if p == part and 'film' not in m and k != 'suit'] if part != 'base' else []
+        for q in own or solid: k = len(V); V += q['v']; F += [tuple(i + k for i in f) for f in q['f']]
+        return BVHTree.FromPolygons(V, F)
+    bvhs = {}
     for m, key, part, q in made:
+        on = next((p for p in ('storm', 'scout', 'riot', 'purge') if part.startswith(p)), part) if name == 'imp' else part if part == 'base' else 'base'
+        bvh = bvhs.get(on) or bvhs.setdefault(on, over(on))
         if 'film' in m or m == 'glass':   # (paint: back onto the thinned plate, a little proud of it)
             for i, p in enumerate(q['v']):
                 hit, nn, _, d = bvh.find_nearest(p)
@@ -176,6 +310,111 @@ for name, (file, look, wanted, suit) in SETS.items():
     for (nm, v, f, w, s) in DONE:
         if nm.startswith(name + '__'): k = nm.split('__')[3]; n[k] = n.get(k, 0) + sum(len(x) - 2 for x in f)
     print('SET', name, n)
+
+# ---------- the heads ----------
+# The Jedi's face (jedi_head.py) and hair (jedi_hair.py), as 'man' and as 'woman': the same head with a finer jaw, chin,
+# nose and brow and fuller lips. Parts: face, eye (its white), iris, brow, and one per hairstyle, beard and mark. A chin on
+# 'jaw' and lids on 'lids' (drawn shut; enemies/upper.js faceLife squashes them open).
+LIFT = Vector((0, 0.045, -0.012))      # the hero's head joint sits higher in the neck than the NPC's
+EYE, EYE_R = Vector((0.0405, 2.1275, 0.1115)), 0.0205
+onto = lambda p: NPC['head'] + (p - JOINT['head']) + LIFT
+NPC['jaw'] = onto(Vector((0, 2.09, 0.03))); NPC['lids'] = onto(Vector((0, EYE.y + EYE_R * 0.95, EYE.z)))
+ease = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(max(0.0, min(1.0, (x - a) / (b - a))))
+def near(p, c, r): return max(0.0, 1 - math.sqrt(sum(((q - w) / s) ** 2 for q, w, s in zip((abs(p.x), p.y, p.z), c, r))))
+def womanly(p):
+    q = p.copy(); low = 1 - ease(2.02, 2.11, p.y); neck = 1 - ease(1.93, 1.98, p.y)
+    q.x *= 1 - 0.13 * low - 0.04 * neck; q.z -= 0.006 * near(p, (0, 1.985, 0.138), (0.05, 0.03, 0.05)); q.y += 0.007 * near(p, (0, 1.97, 0.12), (0.06, 0.045, 0.07))
+    n = min(1, 1.6 * near(p, (0, 2.088, 0.155), (0.03, 0.045, 0.045))); q.x *= 1 - 0.22 * n; q.z -= 0.005 * n
+    q.z -= 0.006 * min(1, 1.5 * near(p, (0.03, 2.153, 0.143), (0.06, 0.017, 0.035)))      # the brow ridge, flatter
+    q.z += 0.003 * min(1, 1.6 * near(p, (0, 2.034, 0.15), (0.03, 0.017, 0.03)))
+    return q
+def guard(p):
+    return min(1, 1.7 * max(near(p, (0.0405, 2.1275, 0.13), (0.034, 0.02, 0.04)), 0.8 * near(p, (0, 2.034, 0.15), (0.042, 0.024, 0.05)), 0.5 * near(p, (0, 2.08, 0.155), (0.034, 0.045, 0.05)), 0.45 * near(p, (0.1, 2.11, 0.01), (0.03, 0.05, 0.05))))
+lips = lambda p: abs(p.x) < 0.028 and 2.0175 < p.y < 2.0475 and p.z > 0.11
+def cut(q, want):
+    f = [t for t in q['f'] if want(sum((q['v'][i] for i in t), Vector()) / len(t))]; used = sorted({i for t in f for i in t}); at = {i: k for k, i in enumerate(used)}
+    return dict(tag=q['tag'], v=[q['v'][i] for i in used], f=[tuple(at[i] for i in t) for t in f], w=[q['w'][i] for i in used], s=[q['s'][i] for i in used])
+def cap(x, r, tilt, rings, n=12):
+    """a cap of the eyeball round the way he looks: rings [(angle, shade)] out from the middle"""
+    c = Vector((EYE.x * x, EYE.y, EYE.z)); ax = Vector((0.03 * x, tilt, 1)).normalized(); u = ax.orthogonal().normalized(); v = ax.cross(u)
+    V, F, S = [c + ax * r], [], [rings[0][1]]
+    for k, (a, t) in enumerate(rings):
+        V += [c + (ax * math.cos(a) + (u * math.cos(i / n * math.tau) + v * math.sin(i / n * math.tau)) * math.sin(a)) * r for i in range(n)]; S += [t] * n
+        for i in range(n):
+            a0, a1 = 1 + k * n + i, 1 + k * n + (i + 1) % n
+            F += [(0, a0, a1)] if not k else [(a0 - n, a0, a1), (a0 - n, a1, a1 - n)]
+    return dict(tag='', v=V, f=F, w=[{'head': 1}] * len(V), s=S)
+def lid(x):
+    c = Vector((EYE.x * x, EYE.y, EYE.z)); r = EYE_R + 0.0014; V, F, S = [], [], []; R, C = 4, 8
+    for j in range(R + 1):
+        el = lerp(1.15, -0.32, j / R)
+        for i in range(C + 1): a = lerp(-1.1, 1.1, i / C); V.append(c + Vector((math.sin(a) * math.cos(el), math.sin(el), math.cos(a) * math.cos(el))) * r); S.append(0.2 if j == R else 0.94)
+    for j in range(R):
+        for i in range(C): a = j * (C + 1) + i; F += [(a, a + C + 1, a + C + 2), (a, a + C + 2, a + 1)]
+    return dict(tag='', v=V, f=F, w=[{'lids': 1}] * len(V), s=S)
+#        hero piece, colour key, share kept, part
+HAIR = [('crop', 'hair', .16, 'crop'), ('capfilm', 'hair', .3, 'buzz'), ('swept', 'hair', .19, 'swept'), ('long', 'hair', .17, 'long'), ('waves', 'hair', .17, 'waves'), ('drawn', 'hair', .2, 'drawn'),
+        ('coils', 'hair', .24, 'coils'), ('locs', 'hair', .15, 'locs'), ('full', 'beard', .2, 'full'), ('goatee', 'beard', .2, 'goatee'), ('lip', 'beard', .25, 'moustache'), ('stubblefilm', 'stubble', .25, 'stubble'),
+        ('scarfilm', 'scar', .3, 'scar'), ('zabrakfilm', 'tattoo', .3, 'zabrak'), ('mirialanfilm', 'tattoo', .4, 'mirialan'), ('horns', 'horn', .5, 'horns')]
+src = load('hero-jedi.glb')
+skull = cut(src['body'][0], lambda p: p.y > 1.875 and abs(p.x) < 0.125 and (p.y > 1.97 or abs(p.x) < 0.07))
+skull = thin(skull, 0.25, guard); headBvh = BVHTree.FromPolygons(skull['v'], skull['f'])
+made = [('body', 'skin', 'face', cut(skull, lambda p: not lips(p))), ('lips', 'lip', 'face', cut(skull, lips))]
+for s, x in SIDES:
+    made += [('eye' + s, 'eyew', 'eye', cap(x, EYE_R - 0.0004, -0.02, [(0.45, 1.0), (1.2, 0.72)])),
+             ('iris' + s, 'iris', 'iris', cap(x, EYE_R + 0.0004, -0.02, [(0.2, 0.12), (0.22, 1.7), (0.4, 1.5), (0.46, 0.4)])),
+             ('lid' + s, 'skin', 'face', lid(x)), ('brow' + s, 'hair', 'brow', thin(src['brow' + s][0], .3))]
+made += [(n, key, part, thin(src[n][0], keep)) for n, key, keep, part in HAIR]
+for m, key, part, q in made:
+    if 'film' in m:
+        for i, p in enumerate(q['v']):
+            hit, nn, _, d = headBvh.find_nearest(p)
+            if hit is not None and d < 0.02:
+                nn = nn if nn.dot(p - hit) >= 0 or d < 0.006 else -nn; up = 0.005 if part == 'buzz' else 0.0014; q['v'][i] = p + nn * (max((p - hit).dot(nn), up) - (p - hit).dot(nn))
+    elif key == 'hair' and m[:4] != 'brow':      # (the thinned scalp must not show through the thinned hair)
+        for i, p in enumerate(q['v']):
+            hit, nn, _, d = headBvh.find_nearest(p)
+            if hit is not None and d < 0.03 and p.y > 2.12 and (p - hit).dot(nn) < 0.0075: q['v'][i] = p + nn * (0.0075 - (p - hit).dot(nn))
+for name, shape in (('man', lambda p: p), ('woman', womanly)):
+    for m, key, part, q in made:
+        if name == 'woman' and key in ('beard', 'stubble'): continue
+        v = [shape(p) for p in q['v']]
+        if m[:4] == 'brow' and name == 'woman': mid = sum(v, Vector()) / len(v); v = [Vector((p.x, mid.y + 0.003 + (p.y - mid.y) * 0.72, p.z + 0.001)) for p in v]
+        W = [(lambda j: top4({'jaw': j, 'head': 1 - j}) if j > 0.01 else ({'lids': 1} if 'lids' in w else {'head': 1}))(w.get('jaw', 0)) for w in q['w']]
+        DONE.append((f'{name}__{key}__{m}__{part}', [onto(p) for p in v], q['f'], W, q['s']))
+    n = {}
+    for (nm, v, f, w, s) in DONE:
+        if nm.startswith(name + '__'): k = nm.split('__')[3]; n[k] = n.get(k, 0) + sum(len(x) - 2 for x in f)
+    print('SET', name, n)
+
+# ---------- a free hand ----------
+# The hero's own hand, its fingers half closed (the folds and hinges are src/player/model/body.js bodyHands and jedi.js
+# LOOSE / CLOSED.fist, here baked): the set 'hand', parts L and R, for an arm that holds nothing (mesh.js dress)
+def hand(s, x, k=.42):
+    LOOSE = ([[0, .16, .22], [.08, .32, .2], [.16, .42, .26], [.22, .48, .3], [.26, .46, .3]], [0, -.06, 0, .13, .26], (.1, .25, .4))
+    FIST = ([[0, .73, 1.12], [1.3, 1.6, .8], [1.38, 1.6, .85], [1.42, 1.62, .85], [1.42, 1.6, .8]], [0, -.05, 0, .09, .16], (-.82, -.77, .58))
+    at = lambda f, j: JOINT[f'arm{s}.f{f}.{j}']; wr = JOINT[f'arm{s}.wr']
+    n = (at(5, 1) - at(2, 1)).normalized().cross((at(3, 1) - wr).normalized()).normalized()
+    if n.x * -x < 0: n = -n
+    M = {}
+    for f in range(1, 6):
+        P = Matrix.Identity(4)
+        for j in (1, 2, 3):
+            p = at(f, j); d = (at(f, j + 1) - p if j < 3 else p - at(f, 2)).normalized()
+            to = ((at(3, 1) - p).normalized() + n).normalized() if f == 1 and j == 1 else n
+            R = Matrix.Rotation(lerp(LOOSE[0][f - 1][j - 1], FIST[0][f - 1][j - 1], k), 4, d.cross(to).normalized())
+            if j == 1:
+                if f > 1: R = Matrix.Rotation(lerp(LOOSE[1][f - 1], FIST[1][f - 1], k) * x, 4, n) @ R
+                else: t = Vector((lerp(LOOSE[2][0], FIST[2][0], k), lerp(LOOSE[2][1], FIST[2][1], k) * x, lerp(LOOSE[2][2], FIST[2][2], k) * x)); R = Matrix.Rotation(t.length, 4, t.normalized()) @ R
+            P = P @ Matrix.Translation(p) @ R @ Matrix.Translation(-p); M[f'arm{s}.f{f}.{j}'] = P
+    q = src['body'][0]; mine = [sum(a for b, a in w.items() if b == f'arm{s}.wr' or b[:6] == f'arm{s}.f') > .3 for w in q['w']]
+    q = dict(q, v=[sum((a * (M[b] @ p if b in M else p) for b, a in w.items()), Vector()) / sum(w.values()) for p, w in zip(q['v'], q['w'])])
+    f = [t for t in q['f'] if all(mine[i] for i in t)]; used = sorted({i for t in f for i in t}); idx = {i: c for c, i in enumerate(used)}
+    q = thin(dict(tag='', v=[q['v'][i] for i in used], f=[tuple(idx[i] for i in t) for t in f], w=[{f'arm{s}.wr': 1}] * len(used), s=[q['s'][i] for i in used]), HAND / max(1, len(f)))
+    DONE.append((f'hand__glove__hand{s}__{s}', [FIT[f'hand{s}'](p) for p in q['v']], q['f'], [{f'hand{s}': 1}] * len(q['v']), q['s']))
+    print('SET hand', s, len(f), '->', len(q['f']))
+HAND = 420
+for s, x in SIDES: hand(s, x)
 
 # ---------- out ----------
 arm = bpy.data.armatures.new('npc'); ao = bpy.data.objects.new('npc', arm); scene.collection.objects.link(ao)

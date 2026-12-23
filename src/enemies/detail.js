@@ -14,6 +14,7 @@
 import * as THREE from 'three';
 import { loft, plate, block, shard, chamfer, ngon, HEAD } from '../player/model/shapes.js';
 import { rounded } from '../player/model/skin.js';
+import { wear, dressed } from './outfit.js';
 
 /* THE FRAME: how the trooper body is proportioned. The cuirass, the waist and the arms were drawn barrel-wide (a chest
    two thirds as wide as the figure is tall at the shoulder line, as deep as a keg); these bring them to a soldier's
@@ -49,6 +50,7 @@ export const CLONE_FACE = { skin: 0x8a6450, hair: 0x120d0a, style: 'buzz' };
    goatee, full: 'beard' key), o.marks + o.markStyle (face tattoos: 'tattoo' key), o.scar ('scar' key), o.horns (a horn
    crown: 'horn' key), o.void (a face of shadow) and o.sith (lit Sith eyes, o.eyeC, the 'eye' tag: they flare on a wind-up) */
 export function face(k, h, o = {}){
+  if (dressed('man')) return sculpted(k, h, o);
   const f = !!o.fem, jw = f ? 0.86 : 1;
   k.add(loft([{ y:-0.04, w:0.13*jw, d:0.13 }, { y:0.08, w:0.12*jw, d:0.12 }], ngon(8, PI/8)), 'skin', h);   // neck
   k.add(loft([{ y:0.04, w:0.17*jw, d:0.2, z:-0.005 }, { y:0.1, w:0.205*(f ? 0.93 : 1), d:0.232 }, { y:0.18, w:0.218*(f ? 0.96 : 1), d:0.24 }, { y:0.26, w:0.21, d:0.235, z:-0.005 },
@@ -81,14 +83,7 @@ export function face(k, h, o = {}){
     } else k.add(block(0.052, f ? 0.008 : o.fine ? 0.015 : 0.012, 0.015, 0.3), 'hair', h, [0.047*s, f ? 0.176 : 0.172, 0.115], [0, 0, (f ? -0.2 : -0.12)*s], NO_INK);   // brow
     k.add(block(0.04, 0.02, 0.025, 0.45), 'skin', h, [0.066*s, 0.112, 0.092], [0, 0.5*s, 0], NO_INK);   // cheekbone
   }
-  if (o.sith){
-    // SITH EYES: gold irises that burn (unlit), on one live group so a wind-up swells them like a visor (enemies/ai.js)
-    const eyes = k.live(new THREE.Group(), h, 'eye');
-    for (const s of [-1, 1]){
-      const m = new THREE.Mesh(new THREE.BoxGeometry(o.void ? 0.03 : 0.016, o.void ? 0.012 : 0.013, 0.004), new THREE.MeshBasicMaterial({ color: o.eyeC ?? 0xffb21c, toneMapped: false }));
-      m.position.set(0.045*s, 0.143, o.void ? 0.118 : o.fine ? 0.1242 : 0.1235); eyes.add(m);
-    }
-  }
+  if (o.sith) sithEyes(k, h, o, [0.045, 0.143, o.void ? 0.118 : o.fine ? 0.1242 : 0.1235]);
   if (o.scar) k.add(block(0.008, 0.075, 0.006, 0.3), 'scar', h, [-0.047, 0.15, 0.121], [0, 0, 0.18], NO_INK);   // a pale line through the brow and down the cheek
   if (o.marks) tattoo(k, h, o.markStyle || 'bars');
   if (o.horns) for (const [x, y, z, r] of [[0, 0.335, 0.05, 0], [0.06, 0.32, 0.03, -0.35], [-0.06, 0.32, 0.03, 0.35], [0.1, 0.27, 0.0, -0.8], [-0.1, 0.27, 0.0, 0.8], [0.03, 0.3, -0.07, -0.3], [-0.03, 0.3, -0.07, 0.3]])
@@ -96,6 +91,36 @@ export function face(k, h, o = {}){
   if (o.beard) beard(k, h, jaw, o.beard);
   if (o.hair === false) return;
   hairdo(k, h, o.style || 'crop', o.bulk);
+}
+
+/* THE SCULPTED FACE: the Jedi's own Blender head and hair, thinned for a crowd (tools/blender/npc.py, enemies/outfit.js),
+   for the same options. A style the hero has no cut for borrows the nearest one, and what is tied up or hangs loose
+   (a tail, a bun, a knot, a braid) is still laid on in code */
+const CUT = { crop: 'crop', buzz: 'buzz', part: 'swept', long: 'long', waves: 'waves', coils: 'coils', locs: 'locs', ponytail: 'drawn', braid: 'drawn', bun: 'drawn', topknot: 'drawn' };
+const MARKS = { bars: 'mirialan', diamonds: 'mirialan', lines: 'zabrak' };
+export const EYE_AT = [0.0405, 0.1425, 0.1215];   // a pupil's front, from the head joint
+function sculpted(k, h, o){
+  const set = o.fem ? 'woman' : 'man', style = o.style || 'crop', parts = ['face', 'brow'];
+  const joints = { head: h, jaw: k.bone('jaw', h, [0, 0.105, 0.018]), lids: k.bone('lids', h, [0, 0.162, 0.0995]) };
+  if (!o.void) parts.push('eye');
+  if (!o.sith) parts.push('iris');
+  if (o.hair !== false && CUT[style]) parts.push(CUT[style]);
+  if (o.beard && !o.fem) parts.push(...(o.beard === 'stubble' ? ['stubble'] : [o.beard, 'moustache']));
+  if (o.scar) parts.push('scar');
+  if (o.marks) parts.push(MARKS[o.markStyle] || 'mirialan');
+  if (o.horns) parts.push('horns');
+  wear(k, set, parts, joints, key => key === 'lip' && (!o.fem || o.child) ? 'skin' : key);
+  k.add(block(0.044, 0.02, 0.02, 0.3), 'black', joints.jaw, [0, -0.052, 0.088], [0, 0, 0], NO_INK);   // the dark of the mouth (shows as it opens)
+  if (o.sith) sithEyes(k, h, o, EYE_AT);
+  if (o.hair !== false) tied(k, h, style, o.bulk);
+}
+function sithEyes(k, h, o, [x, y, z]){
+  // SITH EYES: gold irises that burn (unlit), on one live group so a wind-up swells them like a visor (enemies/ai.js)
+  const eyes = k.live(new THREE.Group(), h, 'eye');
+  for (const s of [-1, 1]){
+    const m = new THREE.Mesh(dressed('man') && !o.void ? new THREE.SphereGeometry(0.0085, 10, 6).scale(1, 1, 0.4) : new THREE.BoxGeometry(o.void ? 0.03 : 0.016, o.void ? 0.012 : 0.013, 0.004), new THREE.MeshBasicMaterial({ color: o.eyeC ?? 0xffb21c, toneMapped: false }));
+    m.position.set(x*s, y, z); eyes.add(m);
+  }
 }
 
 /* THE FINE FACE (o.fine: the saber cast, seen close in duel entrances): an almond eye with a coloured iris ('iris')
@@ -135,6 +160,10 @@ function hairdo(k, h, style, bk){
     k.add(loft([{ y:-0.14, w:0.19, d:0.05, z:-0.1 }, { y:0.0, w:0.23, d:0.1, z:-0.09 }, { y:0.16, w:0.24, d:0.15, z:-0.07 }], SOFT_LIMB), 'hair', h);
     for (const s of [-1, 1]) k.add(loft([{ y:-0.02, w:0.03, d:0.07, z:0.0 }, { y:0.2, w:0.04, d:0.12, z:-0.01 }], SOFT_LIMB), 'hair', h, [0.112*s, 0, 0]);
   }
+  tied(k, h, style, bk);
+}
+// what is tied up or hangs off the crown
+function tied(k, h, style, bk){
   if (style === 'ponytail' || style === 'braid'){
     // tied at the back of the crown, the tail hanging down the back of the neck (a braid in links, longer)
     k.add(loft([{ y:-0.025, w:0.045, d:0.045 }, { y:0.025, w:0.05, d:0.05 }], ngon(8, PI/8)), 'black', h, [0, 0.25, -0.125], [-1.1, 0, 0], NO_INK);   // the tie
@@ -142,7 +171,7 @@ function hairdo(k, h, style, bk){
     else for (let i = 0; i < 8; i++) k.add(block(0.05 - i*0.003, 0.055, 0.045, 0.45), 'hair', h, [0, 0.21 - i*0.05, -0.155 - i*0.012], [0.2 + 0.15*(i % 2 ? 1 : -1), 0, 0]);
   }
   if (style === 'bun') k.add(loft([{ y:-0.05, w:0.06, d:0.06 }, { y:-0.01, w:0.1, d:0.1 }, { y:0.04, w:0.09, d:0.09 }, { y:0.065, w:0.04, d:0.04 }], SOFT_HEAD), 'hair', bulk(k, h, [0, 0.27, -0.13], [-1.0, 0, 0], bk));
-  if (style === 'topknot') k.add(loft([{ y:-0.03, w:0.06, d:0.06 }, { y:0.02, w:0.085, d:0.085 }, { y:0.06, w:0.07, d:0.07 }, { y:0.08, w:0.03, d:0.03 }], SOFT_HEAD), 'hair', h, [0, 0.36, -0.03]);
+  if (style === 'topknot') k.add(loft([{ y:-0.03, w:0.06, d:0.06 }, { y:0.02, w:0.085, d:0.085 }, { y:0.06, w:0.07, d:0.07 }, { y:0.08, w:0.03, d:0.03 }], SOFT_HEAD), 'hair', h, [0, dressed('man') ? 0.312 : 0.36, -0.03]);
 }
 
 // a beard on the jaw (it moves as the jaw talks) and a moustache on the lip

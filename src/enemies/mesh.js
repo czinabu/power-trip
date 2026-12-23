@@ -177,10 +177,11 @@ export function arm(k, parent, w, o = {}){
    gauntlet are the outfit's own */
 function bareArm(k, parent, o){
   const el = k.bone(o.elbow || foreName(parent), parent, [0, -UPPER, 0], [o.bend || 0, 0, 0]);
-  k.rig.arms.push({ sh: parent, el, hand: k.group(el, [0, -FORE, 0]) });
-  if (!o.hand) k.add(loft([{ y:-0.085, w:0.075, d:0.085 }, { y:-0.03, w:0.092, d:0.105 }, { y:0.04, w:0.085, d:0.095 }], SOFT_LIMB), 'suit', el, [0, -0.4, 0.01]);
+  const glove = k.glove || 'suit', free = !o.hand && dressed('hand');
+  k.rig.arms.push({ sh: parent, el, hand: k.group(el, [0, -FORE, 0]), free });
+  if (!o.hand && !free) k.add(loft([{ y:-0.085, w:0.075, d:0.085 }, { y:-0.03, w:0.092, d:0.105 }, { y:0.04, w:0.085, d:0.095 }], SOFT_LIMB), glove, el, [0, -0.4, 0.01]);
   const grip = k.group(el, [0, -0.38, 0.03]);
-  if (o.hand === 'grip') k.add(gripHand({ rx: o.gr || 0.025, rz: o.gr || 0.025 }), 'suit', o.fist ? k.bone('fist', grip) : grip, [0, -0.01, 0], o.gripRot || [0, 0, 0], { outline: false });
+  if (o.hand === 'grip') k.add(gripHand({ rx: o.gr || 0.025, rz: o.gr || 0.025 }), glove, o.fist ? k.bone('fist', grip) : grip, [0, -0.01, 0], o.gripRot || [0, 0, 0], { outline: false });
   return grip;
 }
 // a static arm from the left (-x) or right (+x) shoulder; rot = [forward lift (negative = forward), twist, outward splay
@@ -255,38 +256,92 @@ export function upper(k){
    code-built frame, for a set of pieces to be hung on once the arms and the head are in. Returns the chest's builder;
    dress(k, set, parts) puts the outfit on, last. Everything in enemies/gait.js, upper.js and scars.js drives these joints
    as it does any other trooper's */
-function outfitBody(k){
-  k.outfit = true; k.shx = FIT.shx; k.rig.dressed = true;
-  const L = legBones(k, -FIT.hipx), R = legBones(k, FIT.hipx);
+function outfitBody(k, build = {}){
+  k.outfit = true; k.shx = FIT.shx * (build.chest || 1); k.rig.dressed = true;
+  const hx = FIT.hipx * (build.hips || 1), L = legBones(k, -hx), R = legBones(k, hx);
   k.rig.joints = { body: k.body, thighL: L.thigh, shinL: L.shin, footL: L.foot, thighR: R.thigh, shinR: R.shin, footR: R.foot };
   return upper(k);
 }
-function dress(k, set, parts, recolour){
-  const R = k.rig, J = { ...R.joints, chest: R.chest, head: R.head };
+/* build: how broad the wearer is against the outfit as made ({ chest, hips, deep, arm, leg, head }: each 1 unless named) */
+function dress(k, set, parts, recolour, build){
+  const R = k.rig, J = { ...R.joints, chest: R.chest, head: R.head }, empty = [];
   for (const a of R.arms){
     const x = k.body.worldToLocal(a.sh.getWorldPosition(new THREE.Vector3())).x, s = x < 0 ? 'L' : 'R';
     Object.assign(J, { ['arm' + s]: a.sh, ['fore' + s]: a.el, ['hand' + s]: a.hand });
+    if (a.free){ empty.push(s); a.free = false; }   // (an arm that holds nothing: the hero's own hand, half closed)
+  }
+  if (build){
+    const B = { chest: 1, hips: 1, deep: 1, arm: 1, leg: 1, head: 1, ...build };
+    for (const j in J){
+      const [x, y, z] = j === 'chest' ? [B.chest, 1, B.deep] : j === 'body' ? [B.hips, 1, B.deep] : j === 'head' ? [B.head, B.head, B.head]
+        : /^(arm|fore|hand)/.test(j) ? [B.arm, 1, B.arm] : [B.leg, 1, B.leg];
+      const g = k.group(J[j]); g.scale.set(x, y, z); J[j] = g;
+    }
   }
   wear(k, set, parts, J, recolour);
+  if (empty.length) wear(k, 'hand', empty, J, () => k.glove || 'suit');
 }
 /* the outfit's own helmet on the head bone: the visor's lens lit over its dark glass (the eye: it flares on a wind-up),
    or, helmet off, the face, with the helmet on the belt */
-function outfitHead(k, t, set, glass, lit = 0.1){
+function outfitHead(k, t, set, glass, lit = 0.1, part = 'helmet', size = 1){
   const hb = k.bone('head', k.root, [0, 1.96, 0], [0,0,0], NECK);
   k.rig.head = hb;
   if (k.bare){
     const h = k.group(hb, [0, -0.045, 0]); h.scale.setScalar(1.08);
-    face(k, h, k.face);
+    face(k, h, k.face && { ...k.face, bulk: 1.3 });
+    headgear(k, h, k.hat);
     k.add(loft([{ y:-0.2, w:0.22, d:0.21 }, { y:-0.1, w:0.17, d:0.17 }, { y:-0.03, w:0.155, d:0.155 }], ngon(12)), 'suit', hb, [0, 0, 0]);   // the bodysuit's collar
     k.add(block(0.03, 0.05, 0.04, 0.3), 'black', h, [0.122, 0.13, 0.0], [0, 0.2, 0], { outline: false });
     k.glow(new THREE.BoxGeometry(0.018, 0.018, 0.012), t.eye, h, [0.13, 0.15, 0.024], [0,0,0], { tag: 'eye' });
     const g = k.group(k.bone('gearL', k.body, [-0.2, 1.02, 0.06]), [-0.07, -0.2, 0.02], [0.2, -1.1, 0.15]);
-    hang(k, set, 'helmet', g);
+    hang(k, set, part, g);
     return hb;
   }
   const G = lens(set, glass);
-  k.glow(G.geo, t.eye, hb, [G.at[0], G.at[1], G.at[2] + 0.003], [0,0,0], { tag: 'eye', opacity: lit });
+  k.glow(G.geo, t.eye, hb, [G.at[0] * size, G.at[1] * size, G.at[2] * size + 0.003], [0,0,0], { tag: 'eye', opacity: lit, scale: size });
   return hb;
+}
+
+/* THE IMPERIALS' OUTFITS (npc.glb sets 'imp' and 'heavy', tools/blender/npc.py and imperial.py): one plate, thinned for a
+   crowd, under each unit's own bucket. o: { arm: hangs the weapon and the arms on the chest, helm: the bucket, build: how
+   broad, set, paint: piece name → colour key }. The look (data/foe-looks.js) adds what it adds to any trooper: a woman's
+   slighter frame, a marking, the bucket's pattern, field cloth. False when the file is missing */
+const WOMAN = { chest: 0.9, hips: 0.97, deep: 0.95, arm: 0.92, leg: 0.94, head: 0.95 };
+const LENS = { storm: 'stglowfilm', scout: 'scglowfilm', riot: 'srglowfilm', purge: 'pulensfilm', jet: 'p1lensfilm', helmet: 'kvisorfilm' };
+const LIT = { jet: 0.4, helmet: 0.5 };   // (a big lens burns lower)
+const PATTERN = { storm: [[], ['stormpeak'], []], riot: [['riotbrim'], [], ['riotbrim']], purge: [['purgecrest'], ['purgefins'], []], jet: [[], ['jetfin'], []] };   // by hv
+function imperial(k, t, o){
+  const set = o.set || 'imp';
+  if (!dressed(set)) return false;
+  const B = { ...o.build };
+  if (k.fem) for (const p in WOMAN) B[p] = (B[p] || 1) * WOMAN[p];
+  k = outfitBody(k, B);
+  o.arm(k, B.chest || 1);
+  armourKit(k, 0.85 * (B.chest || 1), k.kit);
+  const h = outfitHead(k, t, set, LENS[o.helm], LIT[o.helm] || 0.9, o.helm, B.head || 1);
+  if (!k.bare){
+    const hh = k.group(h, [0, 0, -0.005]); hh.scale.setScalar(B.head || 1);
+    fieldHelm(k, t, o.helm, hh);
+    if (o.crown) o.crown(k, hh);
+  }
+  const parts = ['base', ...(k.bare ? [] : [o.helm, ...((PATTERN[o.helm] || [])[k.hv || 0] || [])])];
+  dress(k, set, parts, o.paint && ((key, P) => o.paint[P.name.replace(/[LR]$/, '')]), B);
+  const marks = [[], ['pauldron'], ['stripes', ...(k.bare ? [] : [o.helm + 'flash'])], ['radio']][k.v];
+  if (marks.length) dress(k, 'imp', marks, null, B);
+  return k;
+}
+// what a look's pattern adds to a Blender bucket in code: cloth, wire and glass off the shell, sized to it
+function fieldHelm(k, t, helm, h){
+  const g = k.group(h, [0, -0.02, 0]); g.scale.set(0.84, 1, 0.94);
+  if (helm === 'storm' && k.hv === 1){
+    k.add(block(0.022, 0.2, 0.022, 0.3), 'metal', g, [0.17, 0.3, 0.02], [0.3, 0, -0.1]); k.add(block(0.05, 0.035, 0.06, 0.3), 'armor2', g, [0.17, 0.39, 0.06]);
+  } else if (helm === 'jet' && !k.hv){
+    k.add(block(0.025, 0.2, 0.025, 0.3), 'metal', g, [-0.16, 0.3, 0.02], [0.3, 0, 0.1]); k.add(block(0.05, 0.035, 0.06, 0.3), 'armor2', g, [-0.16, 0.39, 0.06]);
+  } else if (helm === 'purge'){   // a rebreather's hoses
+    if (k.hv === 2) for (const s of [-1, 1]) k.add(loft([{ y:0, w:0.035, d:0.035 }, { y:0.16, w:0.03, d:0.03 }], ngon(10)), 'black', g, [0.07*s, 0.0, 0.14], [PI - 0.5, 0, 0.3*s]);
+  } else if (helm === 'helmet' && k.hv === 2){   // a face cage
+    for (const x of [-0.07, 0, 0.07]) k.add(block(0.02, 0.18, 0.02, 0.3), 'metal', g, [x, 0.1, 0.18 - Math.abs(x) * 0.35]);
+  } else if (k.hv && !(helm === 'jet' && k.hv === 1)) HELM_VARIANTS[helm === 'helmet' ? 'heavy' : helm](k, g, t, k.hv);
 }
 
 /* A CAPE that swings (enemies/upper.js capeSwing): the outline is cut into bands down its length, each band skinned
@@ -310,24 +365,31 @@ export function cape(k, outline, at, tilt = 0.08, depth = 0.014, key = 'cloth', 
   for (let i = 0; i < CAPE_BANDS; i++){
     if (i) bone = k.bone('cape' + i, bone, [0, -seg, 0], [0, 0, 0], { blend: seg * 0.45, reach: 1.2 });
     bones.push(bone);
-    const band = clipY(outline, -seg * (i + 1), -seg * i).map(([x, y]) => [x, y + seg * i]);
-    if (band.length > 2) k.add(plate(band, depth, 0), key, bone, [0, 0, 0], [0, 0, 0], { outline: false });
+    k.add(folds(outline, len, seg * i, seg, depth), key, bone, [0, 0, 0], [0, 0, 0], { outline: false });
   }
   const band = y => Math.min(CAPE_BANDS - 1, Math.floor(-y / seg));
   return { pin: (x, y) => k.group(bones[band(y)], [x, y + seg * band(y), 0]) };   // (something sewn onto the cape rides its band)
 }
-// the part of polygon `pts` between heights lo and hi (Sutherland–Hodgman against the two lines)
-function clipY(pts, lo, hi){
-  const cut = (P, keep, y) => {
-    const out = [];
-    for (let i = 0; i < P.length; i++){
-      const a = P[i], b = P[(i + 1) % P.length], ia = keep(a[1]), ib = keep(b[1]);
-      if (ia) out.push(a);
-      if (ia !== ib){ const t = (y - a[1]) / (b[1] - a[1]); out.push([a[0] + (b[0] - a[0]) * t, y]); }
-    }
-    return out;
-  };
-  return cut(cut(pts, y => y <= hi, hi), y => y >= lo, lo);
+/* one band of a hanging cape, from `from` down its length over `seg`: gathered at the top, the pleats deepening as they fall
+   (all outward, so none cuts into the back), its edges brought forward round the shoulders. The hem follows the outline's */
+function folds(outline, len, from, seg, depth){
+  const [tl, tr, ...low] = outline, hem = low.reverse().filter((p, i, a) => !((i === 0 || i === a.length - 1) && p[1] > -len * 0.5));
+  const x0 = hem[0][0], wide = hem[hem.length - 1][0] - x0, top = tr[0] - tl[0];
+  const pleats = Math.max(3, Math.round(top / 0.095)), C = pleats * 4, R = 3, pos = [], at = (l, j, i) => (l * (R + 1) + j) * (C + 1) + i;
+  const hemY = x => { let i = 1; while (i < hem.length - 1 && x > hem[i][0]) i++; const [a, b] = [hem[i - 1], hem[i]]; return a[1] + (b[1] - a[1]) * Math.min(1, Math.max(0, (x - a[0]) / Math.max(1e-6, b[0] - a[0]))); };
+  for (const l of [0, 1]) for (let j = 0; j <= R; j++) for (let i = 0; i <= C; i++){
+    const u = i / C, hx = x0 + wide * u, hy = hemY(hx), y = Math.max(hy, -(from + seg * j / R)), v = y / hy, e = Math.abs(2 * u - 1);
+    const deep = (0.010 + 0.034 * v) * (0.75 + 0.25 * Math.sin(u * 17 + 1));
+    pos.push((tl[0] + top * u) * (1 - v) + hx * v, y + from, -deep * (1 + Math.cos(u * pleats * PI * 2 + 0.5 * Math.sin(v * 2.4 + u * 5))) + e * e * e * 0.075 * (1 - v * 0.6) + (l ? -depth / 2 : depth / 2));
+  }
+  const idx = [], quad = (a, b, c, d) => idx.push(a, b, c, a, c, d);
+  for (let j = 0; j < R; j++) for (let i = 0; i < C; i++){
+    if (Math.abs(pos[at(0, j, i) * 3 + 1] - pos[at(0, j + 1, i) * 3 + 1]) + Math.abs(pos[at(0, j, i + 1) * 3 + 1] - pos[at(0, j + 1, i + 1) * 3 + 1]) < 1e-5) continue;   // (below a torn hem)
+    quad(at(0, j, i), at(0, j + 1, i), at(0, j + 1, i + 1), at(0, j, i + 1)); quad(at(1, j, i), at(1, j, i + 1), at(1, j + 1, i + 1), at(1, j + 1, i));
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2));
+  return g;
 }
 
 /* ---------------- helmets (built on a head bone at y 1.96) ---------------- */
@@ -411,7 +473,7 @@ const HELMETS = {
     if (k.cap === false){
       face(k, h, { ...F, style: F.style === 'bald' ? 'buzz' : F.style || 'part' });
       // the tell the cap badge would be: a rank pin lit on the collar, on the head so it turns with the look
-      k.glow(new THREE.BoxGeometry(0.05, 0.03, 0.01), t.eye, h, [0.07, -0.03, 0.12], [0,0,0], { tag: 'eye' });
+      k.glow(new THREE.BoxGeometry(0.05, 0.03, 0.01), t.eye, h, k.outfit ? [0.05, -0.055, 0.092] : [0.07, -0.03, 0.12], [0,0,0], { tag: 'eye' });
       return;
     }
     face(k, h, { ...F, hair: false });
@@ -419,10 +481,12 @@ const HELMETS = {
     if (F.style === 'bun'){   // long hair pinned up in a bun under the cap's back edge
       k.add(loft([{ y:-0.05, w:0.1, d:0.08 }, { y:0.0, w:0.12, d:0.1 }, { y:0.05, w:0.08, d:0.07 }], SOFT_HEAD), 'hair', h, [0, 0.19, -0.13], [PI/2 + 0.3, 0, 0]);
     }
-    k.add(loft([{ y:0.22, w:0.25, d:0.27 }, { y:0.3, w:0.29, d:0.31 }, { y:0.36, w:0.3, d:0.32 }, { y:0.385, w:0.28, d:0.3 }], SOFT_HEAD), 'armor', h);   // crown
-    k.add(loft([{ y:0, w:0.215, d:0.12, z:0.13 }, { y:0.022, w:0.215, d:0.12, z:0.13 }], SOFT_COLLAR), 'black', h, [0, 0.22, 0.02]);   // brim
-    k.add(loft([{ y:0, w:0.26, d:0.28 }, { y:0.03, w:0.258, d:0.278 }], SOFT_HEAD), 'black', h, [0, 0.235, 0], [0,0,0], { outline: false });   // cap band
-    k.glow(new THREE.BoxGeometry(0.06, 0.04, 0.01), t.eye, h, [0, 0.31, 0.162], [0,0,0], { tag: 'eye' });
+    const c = k.group(h, dressed('man') ? [0, 0.03, 0.002] : [0, 0, 0]);   // the cap, down on the sculpted head's brow
+    if (dressed('man')) c.scale.set(0.9, 0.8, 0.92);
+    k.add(loft([{ y:0.22, w:0.25, d:0.27 }, { y:0.3, w:0.29, d:0.31 }, { y:0.36, w:0.3, d:0.32 }, { y:0.385, w:0.28, d:0.3 }], SOFT_HEAD), 'armor', c);   // crown
+    k.add(loft([{ y:0, w:0.215, d:0.12, z:0.13 }, { y:0.022, w:0.215, d:0.12, z:0.13 }], SOFT_COLLAR), 'black', c, [0, 0.22, 0.02]);   // brim
+    k.add(loft([{ y:0, w:0.26, d:0.28 }, { y:0.03, w:0.258, d:0.278 }], SOFT_HEAD), 'black', c, [0, 0.235, 0], [0,0,0], { outline: false });   // cap band
+    k.glow(new THREE.BoxGeometry(0.06, 0.04, 0.01), t.eye, c, [0, 0.31, 0.162], [0,0,0], { tag: 'eye' });
   },
 
   // CLONE TROOPER (a squadmate): domed helm, a T-visor, a cheek frame, a fin crest in the unit's markings
@@ -815,11 +879,28 @@ function kama(k, w){
   }
 }
 
+// the purge plate's dark parts
+const PURGE_PAINT = { bell: 'armor2', belt: 'black', knee: 'black', thigh: 'armor2', shaft: 'armor2', bicep: 'armor2' };
+function riotShield(k, t, w){
+  // deflector shield on the left arm: a tall chamfered slab with a view slit, a glowing rim and the Imperial cog
+  const sh = k.slot('shield', k.root, [-0.46, 1.38, 0.46]);
+  // the handle on its back, and the left hand closed round it
+  k.add(loft([{ y:-0.09, w:0.04, d:0.04 }, { y:0.09, w:0.04, d:0.04 }], ngon(8, PI/8)), 'black', sh, [0.02, 0.02, -0.1], [0, 0, PI/2], { outline: false });
+  for (const x of [-0.09, 0.13]) k.add(block(0.03, 0.03, 0.08, 0.3), 'black', sh, [x, 0.02, -0.065], [0,0,0], { outline: false });
+  holdArm(k, w, -1, sh, [0.02, 0.02, -0.1], [1, 0, 0], { rx: 0.02, slot: 'offArm', twist: 0.2 });
+  k.add(plate([[-0.4,0.6],[-0.3,0.7],[0.3,0.7],[0.4,0.6],[0.4,-0.56],[0.28,-0.68],[-0.28,-0.68],[-0.4,-0.56]], 0.07, 0.016), 'shield', sh);
+  k.add(plate([[-0.32,0.5],[0.32,0.5],[0.32,0.44],[-0.32,0.44]], 0.02, 0.004), 'black', sh, [0, 0, 0.045], [0,0,0], { outline: false });
+  k.add(plate([[-0.06,0.38],[0.06,0.38],[0.06,-0.6],[-0.06,-0.6]], 0.02, 0.006), 'armor2', sh, [0, 0, 0.045], [0,0,0], { outline: false });
+  k.glow(new THREE.BoxGeometry(0.66, 0.025, 0.01), t.eye, sh, [0, 0.47, 0.062], [0,0,0], { opacity: 0.85 });
+  k.glow(cogGeometry(), t.eye, sh, [0, -0.12, 0.062], [0,0,0], { opacity: 0.8 });
+}
+
 /* ---------------- the models ---------------- */
 
 export const MODELS = {
   // PURGE TROOPER — the rank-and-file melee hunter with a vibro-sword (grunt)
   purge(k, t){
+    if (imperial(k, t, { helm: 'purge', paint: PURGE_PAINT, arm: (k, b) => { sideArm(k, 1, -1, [-0.12, 0, 0.0]); weaponArm(k, t, 1); } })) return;
     const w = 1 * k.bw;
     legs(k, w); hips(k, w); k = upper(k); torso(k, w); pauldrons(k, w, 'armor2', 0.9); armourKit(k, w, k.kit);
     sideArm(k, w, -1, [-0.12, 0, 0.05]);
@@ -828,6 +909,7 @@ export const MODELS = {
   },
   // STORMTROOPER — the blaster line (blaster)
   storm(k, t){
+    if (imperial(k, t, { helm: 'storm', arm: (k, b) => { rifle(k, t, 1, false); rifleSling(k, 0.85 * b); } })) return;
     const w = 1 * k.bw;
     legs(k, w); hips(k, w, { holster: true }); k = upper(k); torso(k, w); pauldrons(k, w, 'armor', 0.85); armourKit(k, w, k.kit);
     rifle(k, t, w, false); rifleSling(k, w);
@@ -835,6 +917,10 @@ export const MODELS = {
   },
   // HEAVY ASSAULT TROOPER — the brute with a vibro-maul: broad, plated, high collar
   heavy(k, t){
+    if (imperial(k, t, { set: 'heavy', helm: 'helmet', build: { chest: 1.2, hips: 1.12, deep: 1.16, arm: 1.2, leg: 1.12, head: 1.06 }, arm: (k, b) => {
+      for (const s of [-1, 1]) k.add(shard(0.07, 0.18, 0.07), 'metal', k.root, [0.35*b*s, 1.88, 0], [0, 0, -0.3*s]);
+      sideArm(k, 1, -1, [-0.1, 0, 0.04]); weaponArm(k, t, 1.2);
+    } })) return;
     const w = 1.3 * k.bw;
     legs(k, w, { boot: 'armor2' }); hips(k, w); k = upper(k); torso(k, w);
     k.add(loft([{ y:1.78, w:0.62, d:0.42 }, { y:1.98, w:0.5, d:0.4 }], SOFT_COLLAR), 'armor2');   // raised collar
@@ -876,10 +962,15 @@ export const MODELS = {
   // SITH ACOLYTE — a saber duellist in Sith robes, its own face under the hood or bare (enemies/saberist.js). A named
   // duel foe (data/saber-cast.js CAST) is built on this same body in its own look: Ilsa, the Inquisitor, the masters
   acolyte(k, t){
-    buildSaberist(k, t, k.look, { legBones, upper, cape, sideArm, weaponArm, NECK });   // (every acolyte has a look: buildEnemyMesh)
+    buildSaberist(k, t, k.look, { legBones, upper, cape, sideArm, weaponArm, NECK, outfitBody, dress, WOMAN });   // (every acolyte has a look: buildEnemyMesh)
   },
   // JET TROOPER — rocket pack, T-visor, carbine (flyer)
   jet(k, t){
+    if (imperial(k, t, { helm: 'jet', arm: (k, b) => {
+      rifle(k, t, 1, false); rifleSling(k, 0.85 * b);
+      jetpack(k);
+      for (const s of [-1, 1]) k.glow(new THREE.CylinderGeometry(0.045, 0.085, 0.2, 10), 0x66ccff, k.root, [0.12*s, 1.16, -0.29], [0,0,0], { opacity: 0.9, unique: true, tag: 'thrusters[]' });
+    } })) return;
     const w = 1 * k.bw;
     legs(k, w); hips(k, w, { holster: true }); k = upper(k); torso(k, w, { pack: false }); pauldrons(k, w, 'armor2', 0.85); armourKit(k, w, k.kit);
     rifle(k, t, w, false); rifleSling(k, w);
@@ -896,21 +987,15 @@ export const MODELS = {
   },
   // SHORETROOPER with a riot shield and a vibro-sword (phalanx)
   riot(k, t){
+    if (imperial(k, t, { helm: 'riot', build: { chest: 1.06, hips: 1.03, arm: 1.05 }, paint: { bell: 'armor2', knee: 'armor' }, arm: (k, b) => {
+      k.add(plate([[-0.19,0],[0.19,0],[0.22,-0.5],[-0.22,-0.5]], 0.014, 0.004), 'cloth', k.root, [0, 1.06, 0.165], [-0.08, 0, 0]);   // kama
+      weaponArm(k, t, 1); riotShield(k, t, 1);
+    } })) return;
     const w = 1.05 * k.bw;
     legs(k, w); hips(k, w); k = upper(k); torso(k, w); pauldrons(k, w, 'armor2', 1.0); armourKit(k, w, k.kit);
     k.add(plate([[-0.25,0],[0.25,0],[0.28,-0.5],[-0.28,-0.5]], 0.014, 0.004), 'cloth', k.root, [0, 1.12, 0.17], [-0.06, 0, 0], { outline: false });   // kama
     weaponArm(k, t, w);
-    // deflector shield on the left arm: a tall chamfered slab with a view slit, a glowing rim and the Imperial cog
-    const sh = k.slot('shield', k.root, [-0.46, 1.38, 0.46]);
-    // the handle on its back, and the left hand closed round it
-    k.add(loft([{ y:-0.09, w:0.04, d:0.04 }, { y:0.09, w:0.04, d:0.04 }], ngon(8, PI/8)), 'black', sh, [0.02, 0.02, -0.1], [0, 0, PI/2], { outline: false });
-    for (const x of [-0.09, 0.13]) k.add(block(0.03, 0.03, 0.08, 0.3), 'black', sh, [x, 0.02, -0.065], [0,0,0], { outline: false });
-    holdArm(k, w, -1, sh, [0.02, 0.02, -0.1], [1, 0, 0], { rx: 0.02, slot: 'offArm', twist: 0.2 });
-    k.add(plate([[-0.4,0.6],[-0.3,0.7],[0.3,0.7],[0.4,0.6],[0.4,-0.56],[0.28,-0.68],[-0.28,-0.68],[-0.4,-0.56]], 0.07, 0.016), 'shield', sh);
-    k.add(plate([[-0.32,0.5],[0.32,0.5],[0.32,0.44],[-0.32,0.44]], 0.02, 0.004), 'black', sh, [0, 0, 0.045], [0,0,0], { outline: false });
-    k.add(plate([[-0.06,0.38],[0.06,0.38],[0.06,-0.6],[-0.06,-0.6]], 0.02, 0.006), 'armor2', sh, [0, 0, 0.045], [0,0,0], { outline: false });
-    k.glow(new THREE.BoxGeometry(0.66, 0.025, 0.01), t.eye, sh, [0, 0.47, 0.062], [0,0,0], { opacity: 0.85 });
-    k.glow(cogGeometry(), t.eye, sh, [0, -0.12, 0.062], [0,0,0], { opacity: 0.8 });
+    riotShield(k, t, w);
     helmet(k, 'riot', t);
   },
   // B1 SABOTEUR DROID — a skinny battle droid with a thermal charge strapped to its chest (bomber)
@@ -973,6 +1058,20 @@ export const MODELS = {
   // IMPERIAL OFFICER — a grey tunic, belt and rank plaque, a peaked cap, one hand behind its back and a sidearm in the
   // other (officer). No armour: the one you can drop fast.
   officer(k, t){
+    if (dressed('officer')){   // the uniform cut in Blender (tools/blender/npc.py uniform)
+      const B = k.fem ? { ...WOMAN, hips: 1, head: 1 } : { chest: 0.97 };
+      k = outfitBody(k, B);
+      const b = B.chest;
+      k.add(block(0.13, 0.055, 0.02, 0.3), 'black', k.root, [0.125*b, 1.6, 0.186], [-0.12, 0.3, 0], { outline: false });   // rank plaque
+      for (let i = 0; i < 3; i++) k.glow(new THREE.BoxGeometry(0.022, 0.022, 0.01), i ? 0x4a8cff : 0xff3a2a, k.root, [0.09*b + i*0.035, 1.602 - (i % 2)*0.012, 0.207 - i*0.011], [-0.12, 0.3, 0]);
+      for (const x of [-0.09, -0.125]) k.add(loft([{ y:0, w:0.022, d:0.022 }, { y:0.07, w:0.022, d:0.022 }], ngon(10)), 'metal', k.root, [x*b, 1.58, 0.19], [-0.12,0,0], { outline: false });   // code cylinders
+      cape(k, [[-0.23,0],[0.23,0],[0.3,-0.94],[0.18,-1.0],[-0.18,-1.0],[-0.3,-0.94]], [0, 1.8, -0.17], 0.16);   // a short service cape off both shoulders
+      sideArm(k, 1, -1, [0.35, 0, 0.0], { bend: -1.2 });   // hand tucked at the small of its back
+      weaponArm(k, t, 1);
+      helmet(k, 'officer', t);
+      dress(k, 'officer', ['base'], null, B);
+      return;
+    }
     const w = 0.94 * k.bw;
     legs(k, w, { shin: 'cloth', boot: 'black' }); hips(k, w); k = upper(k); torso(k, w, { box: false, pack: false, plates: false, tunic: true });
     k.add(loft([{ y:0.86, w:0.47*w*(k.fem ? 1.12 : 1), d:0.31 }, { y:1.0, w:0.44*w*(k.fem ? 1.12 : 1), d:0.3 }, { y:1.06, w:0.42*w, d:0.29 }], SOFT_BODY), 'armor');   // the tunic's skirts
@@ -990,6 +1089,16 @@ export const MODELS = {
   },
   // GRENADIER — a field trooper in khaki plates, a bandolier of detonators across the chest and one in hand (grenadier)
   grenadier(k, t){
+    if (imperial(k, t, { helm: 'storm', paint: { bell: 'armor2', belt: 'leather' }, build: { chest: 1.03 }, arm: (k, b) => {
+      strap(k, 'leather', [0.2 * b, 1.8, 0.09], [-0.17 * b, 1.2, 0.15], 0.075, 0.02);   // the bandolier, its detonators down it
+      for (let i = 0; i < 4; i++){
+        const u = 0.16 + i * 0.22, x = (0.2 - 0.37 * u) * b, y = 1.8 - 0.6 * u, z = 0.215 - 0.13 * (u - 0.45) ** 2;
+        k.add(new THREE.SphereGeometry(0.046, 12, 9), 'metal', k.root, [x, y, z]);
+        k.glow(new THREE.BoxGeometry(0.026, 0.011, 0.01), t.eye, k.root, [x, y, z + 0.044]);
+      }
+      for (const s of [-1, 1]) k.add(new THREE.SphereGeometry(0.07, 12, 9), 'metal', k.root, [0.11*s, 1.3, -0.23]);   // spares on the pack
+      sideArm(k, 1, -1, [-0.2, 0, 0.05]); weaponArm(k, t, 1);
+    } })) return;
     const w = 1.04 * k.bw;
     legs(k, w); hips(k, w, { holster: true }); k = upper(k); torso(k, w); pauldrons(k, w, 'armor2', 0.95); armourKit(k, w, k.kit);
     k.add(plate([[-0.05,0.3],[0.05,0.3],[0.05,-0.3],[-0.05,-0.3]], 0.02, 0.006), 'leather', k.root, [0, 1.56, 0.19], [0, 0, 0.62], { outline: false });   // bandolier
@@ -1005,6 +1114,10 @@ export const MODELS = {
   },
   // PURGE LANCER — a lean purge trooper in a short cape, an electro-pike carried point-forward, a finned crest (lancer)
   lancer(k, t){
+    if (imperial(k, t, { helm: 'purge', paint: PURGE_PAINT, build: { chest: 0.96, arm: 0.96 }, crown: (k, h) => { for (const s of [-1, 1]) k.add(shard(0.035, 0.2, 0.1), 'armor2', h, [0.05*s, 0.35, -0.03], [-0.4, 0, 0.25*s]); }, arm: (k, b) => {
+      cape(k, [[-0.25,0],[0.25,0],[0.31,-0.9],[0,-1.0],[-0.31,-0.9]], [0, 1.8, -0.2], 0.1);
+      sideArm(k, 1, -1, [-0.2, 0, 0.03]); weaponArm(k, t, 1);
+    } })) return;
     const w = 0.98 * k.bw;
     legs(k, w); hips(k, w); k = upper(k); torso(k, w, { box: false }); pauldrons(k, w, 'armor2', 1.0); armourKit(k, w, k.kit);
     cape(k, [[-0.28,0],[0.28,0],[0.32,-0.9],[0,-1.0],[-0.32,-0.9]], [0, 1.86, -0.22], 0.1);   // short cape
@@ -1197,6 +1310,10 @@ export const MODELS = {
   },
   // SCOUT SNIPER — scout helm, camo poncho, a long DLT-19x (sniper)
   scout(k, t){
+    if (imperial(k, t, { helm: 'scout', paint: { thigh: 'cloth', bicep: 'cloth' }, build: { chest: 0.96, arm: 0.96 }, arm: (k, b) => {
+      k.add(loft([{ y:1.34, w:0.7*b, d:0.5 }, { y:1.62, w:0.66*b, d:0.44 }, { y:1.8, w:0.5*b, d:0.34 }, { y:1.9, w:0.23, d:0.2 }], SOFT_COLLAR), 'cloth');   // poncho
+      rifle(k, t, 1, true);
+    } })) return;
     const w = 0.95 * k.bw;
     legs(k, w); hips(k, w, { holster: true }); k = upper(k); torso(k, w); armourKit(k, w, k.kit);
     k.add(loft([{ y:1.3, w:0.78*k.bw, d:0.52 }, { y:1.62, w:0.7, d:0.46 }, { y:1.84, w:0.48, d:0.34 }, { y:1.94, w:0.24, d:0.2 }], SOFT_COLLAR), 'cloth');   // poncho
@@ -1226,7 +1343,8 @@ const seeded = n => { let x = (n * 2654435761) >>> 0; return () => { x ^= x << 1
 /* the surface a Blender outfit's plates are drawn with, the heroes' own (player/model/styles.js DETAIL_KIND): a clone's
    satin plastoid, a Mandalorian's polished beskar. Every other model keeps the kit's pressed plate */
 const PLASTOID = ['clone', { r: 0.38, m: 0.45, kind: 5 }];
-const SURFACE = { clone: PLASTOID, marshal: PLASTOID, mandalorian: ['mando', { r: 0.3, m: 0.85, kind: 4 }] };
+const IMPERIAL_PLATE = ['imp', { r: 0.42, m: 0.45, kind: 5 }];
+const SURFACE = { ...Object.fromEntries(['storm', 'purge', 'heavy', 'jet', 'riot', 'grenadier', 'lancer', 'scout'].map(m => [m, IMPERIAL_PLATE])), clone: PLASTOID, marshal: PLASTOID, mandalorian: ['mando', { r: 0.3, m: 0.85, kind: 4 }] };
 function plateOf(t){
   const S = SURFACE[t.model];
   if (!S || !dressed(S[0])) return {};
@@ -1271,10 +1389,10 @@ export function buildEnemyMesh(t, o = {}){
     ...(pal || {}),
   });
   // the unit's group carries its place, heading and the AI's poses; inside it `vis` takes the gait's bob, sway and
-  // lean (enemies/gait.js), so the two never fight over one transform. (A saber wielder's robes take no chips or
+  // lean (enemies/gait.js), so the two never fight over one transform. (A saber wielder's robes and an officer's uniform take no chips or
   // grime: wear below 0, enemies/kit.js) No two of a squad are quite alike: each is a
   // touch taller or shorter (vis only: hitboxes keep the type's size), its armour a shade off and worn its own way
-  const vis = instantiate(baked, { seed: Math.random() * 97, wear: o.wear ?? (look ? -2 : 0.1 + Math.random() * 0.45) }), g = new THREE.Group();
+  const vis = instantiate(baked, { seed: Math.random() * 97, wear: o.wear ?? (look || t.model === 'officer' ? -2 : 0.1 + Math.random() * 0.45) }), g = new THREE.Group();
   vis.scale.setScalar((0.96 + Math.random() * 0.08) * (look ? (look.build === 'f' ? 0.95 : 1) * (look.height || 1) : L.fem ? 0.95 : 1));   // (a woman's build stands a touch shorter)
   const tone = 0.93 + Math.random() * 0.1;
   vis.userData.bodyMat.color.multiplyScalar(tone);

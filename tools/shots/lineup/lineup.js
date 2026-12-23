@@ -109,8 +109,9 @@ window.__shoot = ({ which, look, turn = 0, eye, at, fov = 30 }) => {
 window.__units = (units, { turn = 0, eye, at, fov = 30, gap = 1.2 }, fresh) => {
   if (fresh){
     for (const { g } of items) scene.remove(g); items.length = 0; labels.replaceChildren();
-    for (const u of units) put(u.boss ? buildBoss(u.boss) : u.civ ? buildCivilian(u.civ, u.seed || 1) : u.hero ? hero(u.hero, u.look || {}) : buildEnemyMesh(typeof u.t === 'string' ? ENEMY_TYPES[u.t] : { scale: 1, ...u.t }, { seed: 3, wear: 0.1, ...u.o }), '');
+    for (const u of units) put(u.boss ? buildBoss(u.boss) : u.civ ? buildCivilian(u.civ, u.seed || 1) : u.hero ? hero(u.hero, u.look || {}) : buildEnemyMesh(typeof u.t === 'string' ? ENEMY_TYPES[u.t] : { scale: 1, ...u.t }, { seed: 3, ...(/officer|acolyte/.test(u.t.model || u.t) ? {} : { wear: 0.1 }), ...u.o }), '');
   }
+  units.forEach((u, i) => { const f = items[i].g.userData; if (f.lids) f.lids.scale.y = u.shut ? 1 : 0.2; if (f.jaw) f.jaw.rotation.x = u.say || 0; });   // (shut: eyes closed · say: the jaw's turn)
   items.forEach(({ g }, i) => { g.position.set((i - (items.length - 1) / 2) * gap, 0, 0); g.rotation.y = turn; g.traverse(o => { if (o.isMesh) o.castShadow = true; }); });
   camera.fov = fov; camera.updateProjectionMatrix(); camera.position.set(...eye); camera.lookAt(...at); composer.render();
   return renderer.domElement.toDataURL('image/jpeg', 0.92);

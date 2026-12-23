@@ -11,8 +11,9 @@ import npcUrl from './npc.glb?url';
 
 // how wide the dressed body stands (tools/blender/npc.py SHX, HIPX): the shoulder joints and the hips, out from the spine
 export const FIT = { shx: 0.29, hipx: 0.125 };
-const CREASE = 0.7;   // the angle (radians) past which an edge shades hard
+const CREASE = 0.7, SOFT = 1.3;   // the angle (radians) past which an edge shades hard, on a plate and on a face
 
+const BARE = new Set(['visor', 'eyew', 'iris', 'lip']);   // no ink line round these
 const SETS = {};   // set → [{ key, name, part, geo, hull, rest, joints }]
 async function load(){
   try {
@@ -23,7 +24,7 @@ async function load(){
       const [set, key, name, part] = o.name.split('__');
       const joints = o.skeleton.bones.map(b => b.name), rest = o.skeleton.bones.map(b => b.getWorldPosition(new THREE.Vector3()));
       const src = o.geometry.clone(); src.applyMatrix4(o.matrixWorld);
-      (SETS[set] || (SETS[set] = [])).push({ key, name, part, src, joints, rest });
+      (SETS[set] || (SETS[set] = [])).push({ key, name, part, src, joints, rest, soft: ['man', 'woman', 'hand'].includes(set) });
     });
   } catch (e){ console.warn('npc.glb did not load; NPCs keep the outfits built in code', e); }
 }
@@ -35,22 +36,23 @@ export const dressed = set => !!SETS[set];
 function ready(P){
   if (P.geo) return P;
   const n = P.src.attributes.position.count, c = P.src.attributes.color, sh = new Float32Array(n);
-  for (let i = 0; i < n; i++) sh[i] = c ? c.getX(i) * 2 : 1;
+  for (let i = 0; i < n; i++) { const v = c ? c.getX(i) * 2 : 1; sh[i] = P.key === 'lip' ? 0.4 + 0.6 * v : v; }   // (a lip's own colour is dark already)
   const base = new THREE.BufferGeometry();
   for (const a of ['position', 'skinIndex', 'skinWeight']) base.setAttribute(a, P.src.attributes[a]);
   base.setAttribute('shade', new THREE.BufferAttribute(sh, 1)); base.setIndex(P.src.index);
   // (the crease pass works to a centimetre: at 100x small parts keep their edges, as player/model/styles.js prep)
-  P.geo = toCreasedNormals(base.clone().scale(100, 100, 100), CREASE).scale(0.01, 0.01, 0.01);
+  P.geo = toCreasedNormals(base.clone().scale(100, 100, 100), P.soft ? SOFT : CREASE).scale(0.01, 0.01, 0.01);
   const N = P.geo.attributes.normal;
   for (let i = 0; i < N.count; i++) if (!(N.getX(i) ** 2 + N.getY(i) ** 2 + N.getZ(i) ** 2 > 1e-6)) N.setXYZ(i, 0, 1, 0);
-  if (!P.name.endsWith('film') && P.key !== 'visor'){ base.computeVertexNormals(); P.hull = base.toNonIndexed(); }   // (paint has no line of its own)
+  if (!P.name.endsWith('film') && !BARE.has(P.key) && !/^(lid|brow|throat)/.test(P.name)){ base.computeVertexNormals(); P.hull = base.toNonIndexed(); }   // (paint has no line of its own)
   P.src = null;
   return P;
 }
 const pieces = (set, parts) => SETS[set].filter(P => parts.includes(P.part)).map(ready);
 
 /* dress a design: the set's pieces of these parts, hung on `joints` ({ body, chest, head, thighL … handR }: design
-   groups). recolour(key, piece) can change a piece's colour key. A part whose joints aren't all given is an error */
+   groups). recolour(key, piece) can change a piece's colour key. A part whose joints aren't all given is an error.
+   (A joint's group may be scaled: what hangs from it is broader or slighter for it, enemies/mesh.js dress) */
 export function wear(k, set, parts, joints, recolour = null){
   for (const P of pieces(set, parts)) k.piece(recolour && recolour(P.key, P) || P.key, P, joints);
 }

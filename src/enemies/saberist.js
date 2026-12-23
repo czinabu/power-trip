@@ -16,6 +16,7 @@ import { loft, limb, plate, block, chamfer, ngon, hoodRing, cowlDrape, warpGeo, 
 import { rounded } from '../player/model/skin.js';
 import { face, FRAME } from './detail.js';
 import { lookColors } from '../data/saber-cast.js';
+import { dressed, lens, wear } from './outfit.js';
 
 const PI = Math.PI;
 const NO_INK = { outline: false };
@@ -37,6 +38,7 @@ export function lookPalette(L){
 
 /* the figure (ground at y 0, facing +z, the weapon arm from the +x shoulder as every trooper's) */
 export function buildSaberist(k, t, L, H){
+  if (dressed('robe')) return buildRobed(k, t, L, H);
   const f = L.build === 'f', w = (f ? 0.86 : 0.98) * (L.w || 1), hw = f ? 0.98 : 1;   // shoulders · hips
   const inq = L.side === 'inq', jedi = L.side === 'jedi';
   // a raised hood comes with the long OUTER ROBE it belongs to (as the hero's: player/model/jedi.js outerRobe): the
@@ -76,6 +78,37 @@ export function buildSaberist(k, t, L, H){
   H.sideArm(k, w, -1, [-0.3, 0, 0.12], { bend: -0.5, elbow: 'elbowOff' });   // (its elbow a bone: the free hand takes its form's pose, or the hilt: enemies/foestance.js)
   H.weaponArm(k, t, w);
   head(k, t, L, f, H);
+}
+
+/* THE SAME CAST IN BLENDER CLOTHES (npc.glb set 'robe', tools/blender/npc.py: the playable Jedi's own tunic, belt, boots, hood
+   and robe, thinned, with skirts skinned to the legs). A look picks its parts: a Jedi's tabards; a Sith's long skirts and
+   high collar; an Inquisitor's plates. The frames below build it only when the file is missing */
+function buildRobed(k, t, L, H){
+  const f = L.build === 'f', inq = L.side === 'inq', jedi = L.side === 'jedi', robed = !!(L.hood && L.cloak && !inq), lord = L.armour === 'lord';
+  const B = f ? { ...H.WOMAN, head: 1 } : { chest: 1, hips: 1 };
+  B.chest *= L.w || 1; B.hips *= 1 + ((L.w || 1) - 1) * 0.5;
+  k.glove = 'glove';
+  k = H.outfitBody(k, B);
+  const w = 0.86 * B.chest, kb = (() => { const T = k.group(k.root); T.scale.set(FRAME.chest, 1, FRAME.depth); return k.within(T); })();
+  const parts = ['base', ...(jedi ? ['tabard', 'bands', 'mid'] : inq ? ['short', 'collar'] : ['long', 'collar', ...(L.mantle ? [] : ['bands'])])];
+  if (robed) parts.push('outer', 'cowl'); else if (L.cloak) parts.push(L.hood ? 'cowl' : 'lying');
+  if (L.hood) parts.push('hood');
+  if (L.mantle) parts.push('mantle');
+  if (!L.cloak && L.armour !== 'warden') parts.push('backpouch');   // (a cape would lie through it)
+  if (L.armour) parts.push('plates', ...(jedi ? [] : ['ribs']));   // (a Jedi's tabard lies where they would)
+  if (L.armour && L.armour !== 'warden') parts.push('bells');
+  if (L.cloak && !robed || lord) H.cape(k, lord ? LORD_CAPE(w) : [[-0.27*w,0],[0.27*w,0],[0.4*w,-1.44],[0.14,-1.55],[-0.14,-1.55],[-0.4*w,-1.44]], [0, lord ? 1.86 : 1.8, -0.2], 0.07, 0.014, 'cloth', lord ? { skirted: 0.22 } : {});
+  if (L.armour === 'warden'){
+    wardenPlates(kb, w, true);
+    H.cape(k, [[-0.36*w,0],[0.02,0],[0.06,-0.98],[-0.14,-1.12],[-0.44*w,-0.96]], [0, 1.8, -0.2], 0.07);   // the half-cape, off the plated shoulder
+  }
+  if (lord) lordPlates(kb, w, true);
+  H.sideArm(k, 1, -1, [-0.3, 0, 0.06], { bend: -0.5, elbow: 'elbowOff' });
+  H.weaponArm(k, t, 1);
+  head(k, t, L, f, H);
+  const steel = L.armour === 'general' && { pec: 'steel', ribs: 'steel', blade: 'steel', spine: 'steel', bell: 'steel', guard: 'steel' };
+  // (only a Jedi goes open at the throat)
+  H.dress(k, 'robe', parts, (key, P) => (steel && steel[P.name.replace(/[LR]$/, '')]) || (key === 'skin' && !jedi ? 'suit' : null), B);
 }
 
 // trousers into tall boots; the Jedi's boots a shade lighter than the Sith's
@@ -156,7 +189,7 @@ function inqPlates(k, w){
 
 // THE WARDEN, the pens' jailer: a lopsided brute. One great stacked pauldron on the off shoulder under a hanging
 // half-cape, a high armoured gorget, a chain across the chest and a heavy studded belt; the sword arm bare to the sleeve
-function wardenPlates(k, w){
+function wardenPlates(k, w, plated = false){   // plated: the Blender plates, collar and cape do the rest
   const P = [-0.42*w, 1.8, 0];
   for (const [i, sc] of [[0, 1.12], [1, 0.95], [2, 0.78]].map(([i, sc]) => [i, sc])){
     const y = P[1] - i * 0.075;
@@ -164,14 +197,14 @@ function wardenPlates(k, w){
     k.add(loft([{ y:-0.08, w:0.295*w*sc, d:0.295*sc }, { y:-0.06, w:0.295*w*sc, d:0.295*sc }], SOFT), 'trim', k.root, [P[0] - i*0.025, y + 0.04, 0], [0, 0, 0.38 + i*0.1], NO_INK);
   }
   // the half-cape, hung from under the pauldron down the off side and back
-  k.add(plate([[-0.2,0],[0.2,0],[0.26,-1.05],[0.05,-1.12],[-0.22,-1.0]], 0.02, 0.006), 'cloth', k.root, [-0.36*w, 1.8, -0.05], [0.06, -0.9, 0.08]);
-  k.add(loft([{ y:1.74, w:0.34*w, d:0.3 }, { y:1.86, w:0.36, d:0.3 }, { y:2.0, w:0.3, d:0.27 }], ngon(12)), 'armor2');   // gorget
-  k.add(loft([{ y:1.48, w:0.48*w, d:0.06, z:0.15 }, { y:1.62, w:0.54*w, d:0.07, z:0.165 }, { y:1.76, w:0.46*w, d:0.06, z:0.15 }], SOFT), 'armor2');   // breastplate
+  if (!plated) k.add(plate([[-0.2,0],[0.2,0],[0.26,-1.05],[0.05,-1.12],[-0.22,-1.0]], 0.02, 0.006), 'cloth', k.root, [-0.36*w, 1.8, -0.05], [0.06, -0.9, 0.08]);
+  if (!plated) k.add(loft([{ y:1.74, w:0.34*w, d:0.3 }, { y:1.86, w:0.36, d:0.3 }, { y:2.0, w:0.3, d:0.27 }], ngon(12)), 'armor2');   // gorget
+  if (!plated) k.add(loft([{ y:1.48, w:0.48*w, d:0.06, z:0.15 }, { y:1.62, w:0.54*w, d:0.07, z:0.165 }, { y:1.76, w:0.46*w, d:0.06, z:0.15 }], SOFT), 'armor2');   // breastplate
   // the chain: links from the off shoulder down across the chest to the hip
   const link = new THREE.TorusGeometry(0.02, 0.007, 4, 8);
   for (let i = 0; i < 20; i++){
     const u = i / 19;
-    k.add(link, 'metal', k.root, [-0.3*w + u * 0.5*w, 1.8 - u * 0.62, 0.235 - u*0.03 + Math.sin(u * PI) * 0.015], [0, i % 2 ? PI/2 : 0, 0.68], NO_INK);
+    k.add(link, 'metal', k.root, [-0.3*w + u * 0.5*w, 1.8 - u * 0.62, 0.235 - u*0.03 + Math.sin(u * PI) * 0.015 + (plated ? 0.055 * Math.sin(Math.min(1, u * 1.5) * PI) + 0.01 : 0)], [0, i % 2 ? PI/2 : 0, 0.68], NO_INK);
   }
   k.add(loft([{ y:0.99, w:0.53, d:0.35 }, { y:1.09, w:0.53, d:0.35 }], SOFT_BODY), 'leather', k.root, [0,0,0], [0,0,0], NO_INK);   // the heavy belt
   for (const x of [-0.18, -0.09, 0.09, 0.18]) k.add(block(0.03, 0.03, 0.02, 0.4), 'metal', k.root, [x, 1.04, 0.18], [0,0,0], NO_INK);
@@ -183,7 +216,7 @@ function wardenPlates(k, w){
    from across the arena, nothing else on the field has that outline. */
 const LORD_CAPE = w => [[-0.36*w,0],[0.36*w,0],[0.52*w,-0.9],[0.6*w,-1.62],[0.46*w,-1.5],[0.38*w,-1.74],[0.22*w,-1.6],[0.1*w,-1.8],
                         [0,-1.64],[-0.12*w,-1.82],[-0.24*w,-1.62],[-0.4*w,-1.76],[-0.48*w,-1.52],[-0.6*w,-1.66],[-0.52*w,-0.9]];
-function lordPlates(k, w){
+function lordPlates(k, w, plated = false){   // plated: the Blender plates are the cuirass
   // the collar: a high flared shell open at the front, standing up behind the head (it reads over the hood)
   k.add(loft([
     ring(1.82, 0.52*w, 0.38, -0.06, 0.5,  0.02, 0.9),
@@ -201,10 +234,12 @@ function lordPlates(k, w){
     for (const [x, z, h, lean] of [[0.36, 0.06, 0.26, 0.2], [0.46, -0.04, 0.2, 0.42], [0.3, -0.1, 0.17, 0.1]])
       k.add(shard(0.055, h, 0.055), 'metal', k.root, [x*w*s, 1.93, z], [-0.12, 0, -lean*s]);
   }
-  // the cuirass: a chest plate and three bands down the stomach, the dark side's light in the seams between them
-  k.add(loft([{ y:1.44, w:0.5*w, d:0.06, z:0.15 }, { y:1.6, w:0.58*w, d:0.07, z:0.168 }, { y:1.78, w:0.5*w, d:0.06, z:0.152 }], SOFT), 'armor2');
-  for (const [i, y] of [[0, 1.37], [1, 1.28], [2, 1.19]]) k.add(loft([{ y: y - 0.035, w:(0.44 - i*0.02)*w, d:0.05, z:0.15 }, { y: y + 0.035, w:(0.45 - i*0.02)*w, d:0.05, z:0.152 }], SOFT), 'armor2');
-  for (const y of [1.415, 1.325, 1.235]) k.glow(new THREE.BoxGeometry(0.36*w, 0.008, 0.006), 0xff2236, k.root, [0, y, 0.18]);
+  if (!plated){
+    // the cuirass: a chest plate and three bands down the stomach, the dark side's light in the seams between them
+    k.add(loft([{ y:1.44, w:0.5*w, d:0.06, z:0.15 }, { y:1.6, w:0.58*w, d:0.07, z:0.168 }, { y:1.78, w:0.5*w, d:0.06, z:0.152 }], SOFT), 'armor2');
+    for (const [i, y] of [[0, 1.37], [1, 1.28], [2, 1.19]]) k.add(loft([{ y: y - 0.035, w:(0.44 - i*0.02)*w, d:0.05, z:0.15 }, { y: y + 0.035, w:(0.45 - i*0.02)*w, d:0.05, z:0.152 }], SOFT), 'armor2');
+  }
+  for (const y of [1.415, 1.325, 1.235]) k.glow(new THREE.BoxGeometry(0.36*w, 0.008, 0.006), 0xff2236, k.root, [0, y, plated ? 0.2 : 0.18]);
   for (const s of [-1, 1]) k.glow(new THREE.BoxGeometry(0.006, 0.16, 0.006), 0xff2236, k.root, [0.16*w*s, 1.6, 0.21], [0, 0, 0.32*s]);
   k.add(plate([[0,0.045],[0.045,0],[0,-0.06],[-0.045,0]], 0.012, 0.003), 'trim', k.root, [0, 1.63, 0.215], [0,0,0], NO_INK);   // his sigil
   // the long tabard to the shins, front and back, edged in red
@@ -252,11 +287,19 @@ function generalPlates(k, w){
 function head(k, t, L, f, H){
   const h = k.bone('head', k.root, [0, 1.96, 0], [0,0,0], H.NECK);
   const F = L.face || {};
-  if (L.mask === 'helm'){ inqHelm(k, h, t); return; }
+  if (k.rig) k.rig.head = h;
+  if (L.mask === 'helm'){
+    if (dressed('imp')){   // the purge troopers' bucket, in black
+      const G = lens('imp', 'pulensfilm');
+      wear(k, 'imp', ['purge', 'purgecrest'], { head: h }, key => key === 'armor' ? 'armor2' : null);
+      k.glow(G.geo, t.eye, h, [G.at[0], G.at[1], G.at[2] + 0.003], [0,0,0], { tag: 'eye', opacity: 0.9 });
+    } else inqHelm(k, h, t);
+    return;
+  }
   face(k, h, { ...F, fine: true, fem: f, hair: L.hood && F.style !== 'bald' ? true : undefined, style: L.hood ? (F.style === 'bald' ? 'bald' : 'buzz') : F.style });
   if (L.mask === 'half') rebreather(k, h);
   if (L.mask === 'lord') lordMask(k, h, t);
-  if (L.hood) hood(k, h);
+  if (L.hood && !k.outfit) hood(k, h);
 }
 
 /* a raised hood, cut like the hero's (player/model/jedi.js): the cloak's own cloth, a C open at the face that rounds

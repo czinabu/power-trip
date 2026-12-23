@@ -38,21 +38,28 @@ const { imgs: shots, stats } = await page.evaluate(async ([units, off, close]) =
     const r = __hairUnder(S.hair.map(at), S.tris.map(t => t.map(at)));
     S.n += r.n; S.under += r.under; S.deep = Math.max(S.deep, r.deep); if (r.under / r.n > S.worst){ S.worst = r.under / r.n; S.at = name; }
   };
+  // how fast the ends of its hair move over its head (cm/s), by phase
+  const calm = [], drift = (i, u, name) => {
+    const C = calm[i] || (calm[i] = { ends: [], by: {} }), c = C.by[name] || (C.by[name] = [0, 0]); let e = 0;
+    for (const A of u.strands ? u.strands.hair : []) for (let k = A.P - 1; k < A.count; k += A.P, e++){ const q = new V().fromArray(A.pos, k * 3).applyMatrix4(A.joint.matrixWorld.clone().invert()); if (C.ends[e]){ c[0] += q.distanceTo(C.ends[e]) * 3000; c[1]++; } C.ends[e] = q; }
+  };
   let v = 0, z = 0, yaw = 2.5;
   for (let f = 0; f < 150; f++){
     const dt = 1 / 30, run = f >= 15 && f < 60;
     v += ((run ? 7 : 0) - v) * 0.3; z += v * dt; if (f >= 85 && f < 97) yaw += 0.26;
-    if (f === 118) for (const { g } of __items) gust({ x: g.position.x + 1.5 * Math.sin(yaw), y: 1, z: g.position.z + 1.5 * Math.cos(yaw) }, 5, 22, 0.45);
+    if (f === 118) for (const { g } of __items) gust({ x: g.position.x + (z + 1.5) * Math.sin(yaw), y: 1, z: (z + 1.5) * Math.cos(yaw) }, 5, 22, 0.45);
     stepWind(dt);
     __items.forEach(({ g }, i) => { const x = g.position.x, pz = g.position.z; g.rotation.y = yaw; g.position.x = x + Math.sin(yaw) * z; g.position.z = Math.cos(yaw) * z; updateUpper(os[i], g, dt, null);
       if (off && g.userData.strands) for (const A of g.userData.strands.hair) A.shell = null;
-      if (f % 6 === 5){ g.updateMatrixWorld(true); measure(stats[i] || (stats[i] = read(g)), f < 15 ? 'stand' : run ? 'run' : f < 85 ? 'stop' : f < 97 ? 'turn' : f < 118 ? 'settle' : 'blast'); }
+      const name = f < 15 ? 'stand' : run ? 'run' : f < 85 ? 'stop' : f < 97 ? 'turn' : f < 118 ? 'settle' : 'blast';
+      drift(i, g.userData, name);
+      if (f % 6 === 5){ g.updateMatrixWorld(true); measure(stats[i] || (stats[i] = read(g)), name); }
       g.position.x = x; g.position.z = pz; });
     if (f % 3 === 0){ VIEW.turn = yaw; imgs.push(__units(units, VIEW, false)); }
   }
-  return { imgs, stats: stats.map(S => [S.hair.length, S.tris.length, S.under / S.n, S.worst, S.at, S.deep]) };
+  return { imgs, stats: stats.map((S, i) => [S.hair.length, S.tris.length, S.under / S.n, S.worst, S.at, S.deep, Object.entries(calm[i].by).map(([k, [a, n]]) => k + ' ' + (a / n).toFixed(0)).join(' · ')]) };
 }, [UNITS, !!process.env.OFF, JSON.parse(process.env.CLOSE || '{}')]);
-stats.forEach(([h, t, a, w, at, d], i) => console.log(`${JSON.stringify(UNITS[i].o || UNITS[i]).padEnd(34)} under ${(a * 100).toFixed(2)}% · worst ${(w * 100).toFixed(1)}% (${at}) · deepest ${(d * 100).toFixed(1)} cm · ${h} points, ${t} triangles`));
+stats.forEach(([h, t, a, w, at, d, calm], i) => console.log(`${JSON.stringify(UNITS[i].o || UNITS[i]).padEnd(34)} under ${(a * 100).toFixed(2)}% · worst ${(w * 100).toFixed(1)}% (${at}) · deepest ${(d * 100).toFixed(1)} cm · ${h} points, ${t} triangles\n     ends move, cm/s: ${calm}`));
 shots.forEach((s, i) => writeFileSync(path.join(out, String(i).padStart(3, '0') + '.jpg'), Buffer.from(s.split(',')[1], 'base64')));
 console.log(shots.length + ' frames to ' + out);
 await browser.close();

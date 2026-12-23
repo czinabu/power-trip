@@ -3,6 +3,8 @@
 // points simulated in world space like the cloth (cloth.js) and blown by the same air (fx/wind.js). A strand's first point
 // is pinned to the head; the rest swing, trail and lift as he moves, keep off his neck, shoulders and back, and are drawn
 // back toward the way the hair was combed, so it always settles into the style as modelled.
+// RELAXED: it goes with the head, so standing, breathing or a steady run leave it at rest; a start, a stop, a turn, a jump
+// or a blast swings it, and the swing dies at once.
 //
 // Each stretch of a strand is a BONE (a plain group on the head), so the hair stays part of the merged outfit
 // (merge.js) and costs no draw of its own. hangStrands() reads the strands off a Blender hairpiece and gives the weights
@@ -13,19 +15,23 @@ import * as THREE from 'three';
 import { windAt, windClock } from '../../fx/wind.js';
 import { poseShell, offShell } from './shell.js';
 
-const H = 1 / 120, ITER = 3, GRAVITY = -9.8, DAMP = 0.985;
-const RIPPLE = 0.35;   // the share of the air's speed that shakes the strands (moving air is never smooth)
+const H = 1 / 120, ITER = 3, GRAVITY = 4;   // (light: it leans with a tipped head, it doesn't drop off it)
+const SETTLE = 1.7;    // how soon a swing dies: 2 would stop it with no swing back at all
+const HELD = 0.45;     // the share of the head's own movement the hair just goes along with (so each stride's bob isn't a whip)
+const CALM = 2.5;      // the air's speed (m/s) that hair doesn't feel: a light breeze, a stroll
+const EASE = 1.5;      // how fast the shape lifted onto the clothes eases back down (per second)
+const RIPPLE = 0.1;    // the share of the air's speed past that which shakes the strands
 /* how each kind hangs. pull: how fast it is drawn back to its combed shape (per second², the root end firmer) · drag: how
    hard the air takes it · bend: the most a stretch may turn from its combed line (radians) · bind: how much neighbouring
    strands hold together · n, levels: strands across the back, stretches down each */
 export const HAIR = {
-  long:  { n: 11, levels: 6, pull: 26, drag: 1.5, bend: 1.05, bind: 0.35 },
-  waves: { n: 11, levels: 5, pull: 40, drag: 1.7, bend: 0.9,  bind: 0.35 },
-  locs:  { n: 13, levels: 6, pull: 18, drag: 0.9, bend: 1.05, bind: 0.1 },
-  braid: { pull: 14, drag: 0.8, bend: 0.95, bind: 0 },
+  long:  { n: 11, levels: 6, pull: 70, drag: 1.5, bend: 1.05, bind: 0.35 },
+  waves: { n: 11, levels: 5, pull: 90, drag: 1.7, bend: 0.9,  bind: 0.35 },
+  locs:  { n: 13, levels: 6, pull: 60, drag: 0.9, bend: 1.05, bind: 0.1 },
+  braid: { pull: 60, drag: 0.8, bend: 0.95, bind: 0 },
   // an NPC's tail (enemies/detail.js) and the braids of the saber cast
-  tail:  { pull: 16, drag: 1.0, bend: 0.8, bind: 0 },
-  tucked: { pull: 60, drag: 0, bend: 0.2, bind: 0 },   // (the braid inside a raised hood)
+  tail:  { pull: 70, drag: 1.0, bend: 0.8, bind: 0 },
+  tucked: { pull: 90, drag: 0, bend: 0.2, bind: 0 },   // (the braid inside a raised hood)
 };
 const LOOSE_FROM = 0.055;   // how far over the head joint hair stops lying on the skull and hangs (just under the ears)
 
@@ -53,7 +59,7 @@ export function makeStrands({ joint, strands, kind, group, shown, capsules, root
   for (let i = 0; i < n; i++){ if (i % P) len[i] = rest[i].distanceTo(rest[i - 1]); if (i >= P) across[i] = rest[i].distanceTo(rest[i - P]); }
   const buf = () => new Float32Array(n * 3);
   return { ...HAIR[kind], joint, rest, dir, bones, turn, shown, capsules, root, keep, len, across, P, S, count: n, scale, h: H, live: false,
-           pos: buf(), prev: buf(), pin: buf(), pin0: buf(), pin1: buf(), moved: buf(), gap: new Float32Array(n).fill(kind === 'braid' ? 0.02 : 0.014), shell: null, seen: Array.from({ length: n * 2 }, () => ({})), segs, segs0: segs.slice(), segs1: segs.slice() };
+           pos: buf(), prev: buf(), pin: buf(), was: buf(), lift: buf(), pin0: buf(), pin1: buf(), moved: buf(), gap: new Float32Array(n).fill(kind === 'braid' ? 0.02 : 0.014), shell: null, seen: Array.from({ length: n * 2 }, () => ({})), segs, segs0: segs.slice(), segs1: segs.slice() };
 }
 
 /* the strands of a Blender hairpiece: geo in the rig's rest frame. Below the ears it is sorted round the back of the head,
@@ -124,31 +130,39 @@ function away(S, c, p){
   return Math.hypot(p.x - _cx, p.y - _cy, p.z - _cz);
 }
 function pinAll(A, T){
-  for (let i = 0; i < A.count; i++) _p.copy(A.rest[i]).applyMatrix4(A.joint.matrixWorld).toArray(T, i * 3);
+  for (let i = 0, L = A.lift; i < A.count; i++) _p.set(A.rest[i].x + L[i*3], A.rest[i].y + L[i*3+1], A.rest[i].z + L[i*3+2]).applyMatrix4(A.joint.matrixWorld).toArray(T, i * 3);
 }
 function reset(A){
   A.scale = _e.setFromMatrixScale(A.joint.matrixWorld).y;
-  pinAll(A, A.pin1); A.pin.set(A.pin1); A.pos.set(A.pin1); A.prev.set(A.pin1);
+  A.lift.fill(0); pinAll(A, A.pin1); A.pin.set(A.pin1); A.was.set(A.pin1); A.pos.set(A.pin1); A.prev.set(A.pin1);
   measure(A.capsules, A.scale, A.segs1); A.segs.set(A.segs1); A.h = H;
 }
 
 function step(A, floor, h, air){
-  const { pos: X, prev: Q, pin: T, P, count: n, scale: s, segs } = A, C = A.capsules.length, t = windClock();
-  const carry = Math.min(2, h / A.h) * Math.pow(DAMP, h / H), push = Math.min(0.5, A.drag * h);
+  const { pos: X, prev: Q, pin: T, was: V, P, count: n, scale: s, segs } = A, C = A.capsules.length, t = windClock();
+  const keep = Math.exp(-SETTLE * Math.sqrt(A.pull) * h), push = Math.min(0.5, A.drag * h), e = A.joint.matrixWorld.elements, was = Math.min(2, h / A.h);
   A.h = h;
+  // the style as combed already hangs: his weight of hair only shows as the head tips (the world's down, less the head's own)
+  const G = GRAVITY * h * h, gx = e[4] / s * G, gy = (e[5] / s - 1) * G, gz = e[6] / s * G;
   for (let i = 0; i < n; i++){
     const j = i * 3, l = i % P;
     if (!l){ for (let k = 0; k < 3; k++){ Q[j+k] = X[j+k]; X[j+k] = T[j+k]; } continue; }
-    let vx = (X[j] - Q[j]) * carry, vy = (X[j+1] - Q[j+1]) * carry, vz = (X[j+2] - Q[j+2]) * carry;
+    // what the head itself moved, and the hair's own swing over it, dying
+    const mx = T[j] - V[j], my = T[j+1] - V[j+1], mz = T[j+2] - V[j+2], hx = mx * (1 - HELD), hy = my * (1 - HELD), hz = mz * (1 - HELD);
+    let vx = hx + ((X[j] - Q[j]) * was - hx) * keep, vy = hy + ((X[j+1] - Q[j+1]) * was - hy) * keep, vz = hz + ((X[j+2] - Q[j+2]) * was - hz) * keep;
     if (air){
       windAt(X[j], X[j+1], X[j+2], _air);
-      const rx = _air[0] - vx / h, ry = _air[1] - vy / h, rz = _air[2] - vz / h, sp = Math.sqrt(rx*rx + ry*ry + rz*rz) * RIPPLE;
-      const k = (i - l) / P, a = Math.sin(t * 13 - l * 1.2 + k * 1.9), b = Math.sin(t * 9.1 - l * 0.9 + k * 2.7);
-      vx += (rx + sp * a) * push * h; vy += (ry + sp * a * b) * push * h; vz += (rz + sp * b) * push * h;
+      let rx = _air[0] - (vx + mx * HELD) / h, ry = _air[1] - (vy + my * HELD) / h, rz = _air[2] - (vz + mz * HELD) / h;
+      const sp = Math.sqrt(rx*rx + ry*ry + rz*rz), f = sp > CALM ? (sp - CALM) / sp : 0;
+      if (f){
+        rx *= f; ry *= f; rz *= f;
+        const w = sp * f * RIPPLE, k = (i - l) / P, a = Math.sin(t * 9 - l * 1.2 + k * 1.9), b = Math.sin(t * 6.1 - l * 0.9 + k * 2.7);
+        vx += (rx + w * a) * push * h; vy += (ry + w * a * b) * push * h; vz += (rz + w * b) * push * h;
+      }
     }
     const pull = Math.min(0.5, A.pull * (1.6 - l / (P - 1)) * h * h);
-    Q[j] = X[j]; Q[j+1] = X[j+1]; Q[j+2] = X[j+2];
-    X[j] += vx + (T[j] - X[j]) * pull; X[j+1] += vy + (T[j+1] - X[j+1]) * pull + GRAVITY * h * h; X[j+2] += vz + (T[j+2] - X[j+2]) * pull;
+    Q[j] = X[j] += mx * HELD; Q[j+1] = X[j+1] += my * HELD; Q[j+2] = X[j+2] += mz * HELD;
+    X[j] += vx + (T[j] - X[j]) * pull + gx; X[j+1] += vy + (T[j+1] - X[j+1]) * pull + gy; X[j+2] += vz + (T[j+2] - X[j+2]) * pull + gz;
   }
   const cos = Math.cos(A.bend), sin = Math.sin(A.bend);
   for (let it = 0; it < ITER; it++){
@@ -179,13 +193,15 @@ function step(A, floor, h, air){
 }
 
 /* ALWAYS OUTSIDE WHAT HE WEARS (shell.js): once the steps are done, every point under the outfit, or nearer it than the hair
-   round it is thick, comes out through the way the cloth faces, root to tip, each stretch keeping its length. The push
-   moves where the point was as well, so it adds no speed */
+   round it is thick, comes out through the way the cloth faces, root to tip, each stretch keeping its length. Where it
+   rests it goes with the head, so lying on cloth never sets it swinging. And the shape it is drawn back to is LIFTED onto
+   the cloth with it (easing down again as the cloth moves off), so the two never pull against each other */
 const _out = [0, 0, 0];
-function layOut(A){
+function layOut(A, dt){
   if (!A.shell) return;
   const { pos: X, prev: Q, P, count: n, scale: s, shell } = A;
   poseShell(shell);
+  const e = _inv.copy(A.joint.matrixWorld).invert().elements, fall = Math.exp(-EASE * dt);
   for (let i = 0; i < n; i++){
     if (!(i % P)) continue;
     const j = i * 3, x0 = X[j], y0 = X[j+1], z0 = X[j+2], L = A.len[i] * s, gap = A.gap[i] * s;
@@ -201,9 +217,11 @@ function layOut(A){
       x = X[j-3] + dx * l; y = X[j-2] + dy * l; z = X[j-1] + dz * l;
       if (off > gap - 0.0015 * s) break;
     }
+    const px = x - x0, py = y - y0, pz = z - z0, F = A.lift;
+    F[j] = F[j] * fall + (e[0]*px + e[4]*py + e[8]*pz) * 0.3; F[j+1] = F[j+1] * fall + (e[1]*px + e[5]*py + e[9]*pz) * 0.3; F[j+2] = F[j+2] * fall + (e[2]*px + e[6]*py + e[10]*pz) * 0.3;
     X[j] = x; X[j+1] = y; X[j+2] = z;
     A.moved[j] = x - x0; A.moved[j+1] = y - y0; A.moved[j+2] = z - z0;
-    Q[j] += x - x0; Q[j+1] += y - y0; Q[j+2] += z - z0;
+    if (x !== x0 || y !== y0 || z !== z0) for (let k = 0; k < 3; k++) Q[j+k] = X[j+k] - (A.pin[j+k] - A.was[j+k]) * (1 - HELD);
   }
 }
 
@@ -224,26 +242,34 @@ export function stepHair(target, dt, floor, near = true){
   for (const A of target.hair){
     if (!near || !A.shown.visible){ A.live = false; continue; }
     const jump = _p.copy(A.rest[0]).applyMatrix4(A.joint.matrixWorld).distanceTo(_d.fromArray(A.pos));
-    if (!A.live || jump > 1.5){ reset(A); layOut(A); pose(A); A.live = true; continue; }
+    if (!A.live || jump > 1.5){ lay(A, 0.4); pose(A); A.live = true; continue; }
     if (dt <= 0) continue;
     [A.pin0, A.pin1] = [A.pin1, A.pin0]; [A.segs0, A.segs1] = [A.segs1, A.segs0];
     pinAll(A, A.pin1); measure(A.capsules, A.scale, A.segs1);
     const n = Math.max(1, Math.min(4, Math.round(dt / H))), h = Math.min(dt, 4 * H) / n;
     for (let j = 1; j <= n; j++){   // (the head carried from last frame's pose to this one's, as the cloth's pins are)
       const f = j / n, g = 1 - f;
+      A.was.set(A.pin);
       for (let i = 0; i < A.pin.length; i++) A.pin[i] = A.pin0[i] * g + A.pin1[i] * f;
       for (let i = 0; i < A.segs.length; i++) A.segs[i] = A.segs0[i] * g + A.segs1[i] * f;
       step(A, floor, h, true);
     }
-    layOut(A); pose(A);
+    layOut(A, dt); pose(A);
+  }
+}
+// at rest from nothing, over a still pose
+function lay(A, seconds){
+  reset(A); layOut(A, 0);
+  for (let t = 0; t < seconds; t += 4 * H){
+    pinAll(A, A.pin1); A.pin.set(A.pin1); A.was.set(A.pin1);
+    for (let j = 0; j < 4; j++) step(A, -Infinity, H, false);
+    layOut(A, 4 * H);
   }
 }
 // let it hang over a still pose
 export function settleHair(target, seconds){
   for (const A of target.hair){
     if (!A.shown.visible) continue;
-    reset(A);
-    for (let t = 0; t < seconds; t += H) step(A, -Infinity, H, false);
-    layOut(A); pose(A); A.live = true;
+    lay(A, seconds); pose(A); A.live = true;
   }
 }

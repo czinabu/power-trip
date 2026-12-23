@@ -7,7 +7,8 @@
 //   ONLY=sprint,stop films those phases alone (the rest are played, not drawn)
 //   HZ=144 steps the game at another frame rate · FILM=0 measures only
 // lag: how far the drawn cloth's pinned edge sits from the joint it hangs from (cm, mean and worst: it should be 0) ·
-// swing: how far the hem strays from where a stiff cloth would be (cm) · ms: what stepping the cloth costs a frame
+// swing: how far the hem strays from where a stiff cloth would be (cm) · hair ends: how far they are from
+// the combed style, and how fast they move over the head (at rest: 0)
 import { chromium } from 'playwright';
 import { mkdirSync, writeFileSync } from 'fs';
 import { fileURLToPath, pathToFileURL } from 'url';
@@ -65,7 +66,7 @@ let shot = 0;
 async function phase(name, secs, side = SIDE ?? 2.45){
   const r = await page.evaluate(([n, ms, EVERY, FILM, side, HEAD]) => {
     const p = GAME.player, c = GAME.camera, V = c.position.constructor, a = new V(), b = new V(), q = new V(), imgs = [];
-    let hair = 0, hk = 0, bad = 0, lag = 0, worst = 0, k = 0, swing = 0, sw = 0;
+    let hair = 0, hk = 0, move = 0, mk = 0, bad = 0, lag = 0, worst = 0, k = 0, swing = 0, sw = 0;
     for (let f = 0; f < n; f++){
       window.__step(ms);
       p.group.updateMatrixWorld(true);
@@ -86,6 +87,8 @@ async function phase(name, secs, side = SIDE ?? 2.45){
         for (let i = A.P - 1; i < A.count; i += A.P){
           const d = a.fromArray(A.pos, i * 3).distanceTo(b.copy(A.rest[i]).applyMatrix4(A.joint.matrixWorld)) * 100;
           if (Number.isFinite(d)){ hair += d; hk++; } else bad++;
+          const ends = window.__ends || (window.__ends = new Map()), id = p.hair.indexOf(A) * 1000 + i, h = a.fromArray(A.pos, i * 3).applyMatrix4(A.joint.matrixWorld.clone().invert()), o = ends.get(id);
+          if (o){ move += h.distanceTo(o) * 1e5 / ms; mk++; o.copy(h); } else ends.set(id, h.clone());
         }
       }
       if (FILM && f % EVERY === 0){
@@ -96,10 +99,10 @@ async function phase(name, secs, side = SIDE ?? 2.45){
         window.__draw(); imgs.push(GAME.gfx.renderer.domElement.toDataURL('image/jpeg', 0.88));
       }
     }
-    return { bad, state: `${GAME.G.mode}${GAME.G.endless ? ' survival' : ''} hp ${Math.round(GAME.player.hp)} foes ${GAME.enemies.length}`, lag: lag / (k || 1), worst, swing: swing / (sw || 1), hair: hk ? hair / hk : null, imgs };
+    return { bad, state: `${GAME.G.mode}${GAME.G.endless ? ' survival' : ''} hp ${Math.round(GAME.player.hp)} foes ${GAME.enemies.length}`, lag: lag / (k || 1), worst, swing: swing / (sw || 1), hair: hk ? hair / hk : null, move: move / (mk || 1), imgs };
   }, [Math.round(secs * HZ), 1000 / HZ, EVERY, FILM && (!ONLY || ONLY.includes(name)), side, HEAD]);
   for (const im of r.imgs) writeFileSync(path.join(out, `${hero}-${String(shot++).padStart(4, '0')}.jpg`), Buffer.from(im.split(',')[1], 'base64'));
-  console.log(`  ${name.padEnd(8)} lag ${r.lag.toFixed(2)} (worst ${r.worst.toFixed(1)}) cm · hem swing ${r.swing.toFixed(1)} cm${r.hair == null ? '' : ` · hair ends ${r.hair.toFixed(1)} cm`}${r.bad ? ` · BROKEN points ${r.bad}` : ''}${MODE === 'sandbox' ? '' : ` · ${r.state}`}${FILM ? ` · frames to ${shot - 1}` : ''}`);
+  console.log(`  ${name.padEnd(8)} lag ${r.lag.toFixed(2)} (worst ${r.worst.toFixed(1)}) cm · hem swing ${r.swing.toFixed(1)} cm${r.hair == null ? '' : ` · hair ends ${r.hair.toFixed(1)} cm off, moving ${r.move.toFixed(0)} cm/s`}${r.bad ? ` · BROKEN points ${r.bad}` : ''}${MODE === 'sandbox' ? '' : ` · ${r.state}`}${FILM ? ` · frames to ${shot - 1}` : ''}`);
 }
 console.log(`${hero} at ${HZ} Hz, cloths ${info.join(' ')}`);
 await phase('idle', 1.5);

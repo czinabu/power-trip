@@ -130,3 +130,9 @@ The audit as it stands (2026-11-02, `npm run smoke:holds`): nearest lane mouth t
 | The Lothal Breakout, hold the gate | 3 (3) | 24.6 m | 36.4 m |
 | The Pens on Tessaril, hold the gate | 2 (1) | 18.6 m | 18.5 m |
 | Vael's Chains, get the children out | 3 (3) | 22.9 m | 22.3 m (was under 2 m) |
+
+## A chapter that opens aboard the hero's ship
+
+Give the chapter a `ship` in `src/data/cutscene-stage.js`: the ship passes the lens, the lens chases it down onto the field, and
+it pulls away over the hero (`src/game/ship-shots.js`). The way in must miss the map's cliffs and towers:
+`node tools/shots/ship-path.mjs <hero> <chapter,...>` lists the ones that do. A field ringed by cliffs takes `chase: false`.

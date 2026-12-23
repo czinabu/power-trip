@@ -71,6 +71,9 @@ try {
   const hp0 = await host.evaluate((n) => GAME.enemies.find(e => e.nid === n).hp, target);
   await guest.evaluate((n) => { const e = GAME.enemies.find(o => o.nid === n); GAME.damageEnemy(e, 15, null, 0, false, false); }, target);
   await host.waitForFunction(([n, hp]) => { const e = GAME.enemies.find(o => o.nid === n); return !e || e.dead || e.hp < hp; }, [target, hp0], poll);
+  // (the foe that shoots and strikes below is in a live fight: on a slow runner it was beaten and gone before its blow, and
+  // the check then had nobody to strike with, so it is kept standing until the blow has landed)
+  const life = await host.evaluate((n) => { const e = GAME.enemies.find(o => o.nid === n), was = [e.hp, e.maxHp]; e.hp = e.maxHp = 9999; return was; }, target);
   // a foe's shot: the host fires one at where the guest stands; the guest flies its own copy, takes the hit itself, and the host's copy is dropped
   // (the guest can be shoved off the spot by the foes crowding it while the shot is in the air, so it is aimed afresh
   // at where the guest stands, up to three times; the shot flies on the GAME's clock: game-wait.mjs)
@@ -89,6 +92,7 @@ try {
   const hp1 = await guest.evaluate(() => GAME.player.hp);
   await host.evaluate(([x, y, z, n]) => { const e = GAME.enemies.find(o => o.nid === n); GAME.coopHooks.hurt(e, 6, { x: x + 1, y, z }, 'melee', true); }, [...gp.slice(0, 3), target]);
   await guest.waitForFunction((hp) => GAME.player.hp < hp, hp1, poll);
+  await host.evaluate(([n, was]) => { const e = GAME.enemies.find(o => o.nid === n); [e.hp, e.maxHp] = was; }, [target, life]);
   // from here on the guest only has to stay standing: a long run of checks in a live Survival fight (wave 4 by the end) can
   // otherwise kill it, and a dead guest fails everything after (topped up far past full: the page in the
   // background gets its timer only about once a second, long enough for a wave to kill 100 vitality)

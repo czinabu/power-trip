@@ -21,6 +21,8 @@
 //   list when there is one (ui/hud-stage.js); the full map has the objectives (or a hub's stations and ways out) beside it
 //   and takes a waypoint the same way (game/area-pin.js). No travel there: the hub's own TEMPLE MAP does that.
 
+import { uiScale } from './readability.js';
+import { mapWanted } from './hud-show.js';
 import { G, shared, player, enemies } from '../state.js';
 import { renderer } from '../engine/renderer.js';
 import { audioInit, S } from '../audio/sfx.js';
@@ -126,7 +128,7 @@ function glyph(ctx, kind, x, y, u, col, ang = 0){
 let miniOn = null, miniT = 0, miniArea = null;
 // which map this place has: an open zone's, a story map's or a hub's (ui/area-map.js), or none
 export const mapKind = () => G.zone ? (G.mode === 'play' && zoneDef() ? 'zone' : null) : areaMapHere() ? 'area' : null;
-export const minimapOn = () => G.mode === 'play' && G.minimap !== false && !G.cutscene && !!mapKind();
+export const minimapOn = () => G.mode === 'play' && G.minimap !== false && !G.cutscene && !!mapKind() && (G.zone || G.hub || mapWanted(areaMarks()));   // (a story map's: while there is somewhere to go, ui/hud-show.js)
 function renderMini(dt){
   const on = minimapOn();
   if (on !== miniOn){ miniOn = on; mini.classList.toggle('on', on); document.body.classList.toggle('minimap-on', on); }
@@ -138,7 +140,7 @@ function renderMini(dt){
   if (area) return renderAreaMini();
   const Z = zoneDef(), A = artFor(Z);
   // the canvas at the size it is shown, in device pixels
-  const css = miniCss(), dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.round(css * dpr);
+  const css = miniCss(), dpr = Math.min(3, (window.devicePixelRatio || 1) * uiScale()), W = Math.round(css * dpr);
   if (mcv.width !== W){ mcv.width = mcv.height = W; }
   const ctx = mctx, R = ZONE_MAP.range, k = W / (2 * R), u = Math.max(4, W / 34);   // k: pixels per metre · u: a mark's size
   const h = compassHeading() * Math.PI / 180, c = Math.cos(h), s = Math.sin(h);
@@ -180,7 +182,7 @@ function renderMini(dt){
 // the minimap in a story map or a hub's wing: the same turning square, drawn from the room's own plan
 function renderAreaMini(){
   const A = areaMapArt();
-  const css = miniCss(), dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.round(css * dpr);
+  const css = miniCss(), dpr = Math.min(3, (window.devicePixelRatio || 1) * uiScale()), W = Math.round(css * dpr);
   if (mcv.width !== W){ mcv.width = mcv.height = W; }
   const ctx = mctx, R = areaRange(), k = W / (2 * R), u = Math.max(4, W / 34);
   const h = compassHeading() * Math.PI / 180, c = Math.cos(h), s = Math.sin(h);

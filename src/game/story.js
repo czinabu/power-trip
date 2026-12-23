@@ -12,11 +12,14 @@ import { storyVoice, forHero } from '../data/campaign.js';
 import { hooks } from '../net/run.js';
 import { chapterAt } from './campaign.js';
 import { stageHolds, stageHoldsBrisk } from '../ui/hud-stage.js';
+import { splitSay, pieceAt, rowsWide } from '../ui/subtitles.js';
 
 const box = document.getElementById('comms');
 const who = box.querySelector('.cm-who'), say = box.querySelector('.cm-say');
 const queue = [];
 let cur = null, left = 0;
+let parts = [], part = -1;   // the line up, in pieces short enough to read at a glance (ui/subtitles.js), and which one shows
+function showPart(i){ if (i !== part){ part = i; say.textContent = parts[i]; say.style.maxWidth = rowsWide(parts[i]); } }
 
 // a line is a string (the hero's voice: the Battlemaster, the Armorer) or { who, say } (anyone else)
 const speaker = (l) => typeof l === 'string' ? storyVoice(undefined, G.chapter >= 0 ? chapterAt(G.chapter) : null) : l.who;   // (the story's voice: data/campaign.js)
@@ -73,14 +76,14 @@ export function dropComms(tag){
 // runs on the sim's time (held while paused or on the upgrade screen: main.js)
 export function updateComms(dt){
   if (G.mode !== 'play'){ if (cur || queue.length) clearComms(); return; }
-  if (cur && (left -= dt) > 0) return;
+  if (cur && (left -= dt) > 0){ showPart(pieceAt(parts, 1 - left / holdOf(cur))); return; }
   if (cur){ const was = cur; cur = null; box.classList.remove('on'); left = was.brisk && queue[0] && queue[0].brisk ? BRISK.gap : 0.35; return; }   // a breath between lines
   if (left > 0){ left -= dt; return; }
   if (!queue.length) return;
   if (!queue[0].urgent && (queue[0].brisk ? stageHoldsBrisk() : stageHolds())) return;   // a closing card is the chapter's words: the next line waits until it's read (ui/hud-stage.js)
   if (waits(queue[0]) && fightHot()){ queue[0].held = (queue[0].held || 0) + dt; return; }   // a story line: wait for a lull (QUIET)
   cur = queue.shift();
-  who.textContent = cur.who; say.textContent = cur.say;
+  who.textContent = cur.who; parts = splitSay(cur.say); part = -1; showPart(0);
   box.classList.toggle('rival', cur.rival);
   box.classList.add('on');
   left = holdOf(cur);

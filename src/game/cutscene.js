@@ -9,6 +9,7 @@
 // Who calls what: game/campaign.js plays a chapter's opening when its card closes, game/mission.js a duel's entrance
 // before its foe steps in, game/flow.js the boss's arrival on Exegol. Anything else plays a SCENES entry by id.
 
+import { splitSay, pieceAt, rowsWide } from '../ui/subtitles.js';
 import * as THREE from 'three';
 import { camera, scene } from '../engine/renderer.js';
 import { G, shared, player, isGunner, isTrooper, bolts, enemies } from '../state.js';
@@ -403,13 +404,21 @@ const skipHint = () => { $('.cs-sk').innerHTML = padUsed() ? '<b>A</b> next · h
 
 /* ---------- the subtitle and the title ---------- */
 // tone: whose colour the name wears: 'hero' (the hero's own accent), 'ally' (a friend's gold) or 'foe' (red)
+// a long line shows a piece at a time (ui/subtitles.js), each for its share of the time its shots have
+let sub = null;
+function showSay(t){ const b = $('.cs-say'); b.textContent = t; b.style.maxWidth = rowsWide(t); }
+function stepSub(dt){
+  if (!sub || sub.parts.length < 2) return;
+  const i = pieceAt(sub.parts, (sub.t += dt) / sub.of);
+  if (i !== sub.i){ sub.i = i; showSay(sub.parts[i]); }
+}
 function setLine(ln, comms = false, tone = 'hero'){
   const box = $('.cs-line');
   if (!ln){ box.classList.remove('on'); return; }
   box.classList.toggle('comms', comms);   // a voice in the hero's ear, not someone on set
   box.classList.toggle('ally', tone === 'ally'); box.classList.toggle('foe', tone === 'foe');
   $('.cs-who').textContent = ln[0] || '';
-  $('.cs-say').textContent = ln[1] || '';
+  sub = { parts: splitSay(ln[1]), i: 0, t: 0, of: lineTime(ln) }; showSay(sub.parts[0]);
   box.classList.remove('on'); void box.offsetWidth; box.classList.add('on');
 }
 function setTitle(t){
@@ -447,6 +456,7 @@ function showShot(){
   const heroTalks = !!(s.line && (s.heroSpeaks || (s.on === 'hero' && heroLine(s.line))));
   C.talker = !s.line || s.comms ? null : spk >= 0 && C.actors[spk] && C.actors[spk].g ? C.actors[spk] : heroTalks ? 'hero' : null;
   if (s.line !== C.shown){ const tone = toneOf(s.line, C.talker); setLine(s.line || null, !!s.comms, tone); C.shown = s.line;
+    if (s.line && sub){ sub.of = 0; for (let j = C.i; j < C.shots.length && C.shots[j].line === s.line; j++) sub.of += C.shots[j].t; }   // (the time every shot of this line has)
     MUSIC.sceneLine(s.line ? tone : null, s.line && s.line[0]); }   // the score steps back under the words; a foe's line brings its theme
   if (s.title && s.title !== C.titled){ C.titled = s.title; MUSIC.sceneTitle(/^(duel|boss):/.test(C.key)); }
   if (s.title) setTitle(s.title); else if (C.i > 0 && C.shots[C.i - 1].title) setTitle(null);
@@ -561,7 +571,7 @@ export function updateCutscene(){
   stepHold(dt);
   if (!C.on) return;
   const s = C.shots[C.i];
-  C.t += dt;
+  C.t += dt; stepSub(dt);
   if (C.t >= s.t){
     if (C.i + 1 >= C.shots.length){ finish(false); return; }
     C.i++; C.t = 0; showShot();

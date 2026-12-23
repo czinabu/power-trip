@@ -37,6 +37,9 @@ import { ringMesh, discMesh, beamMesh, laneMesh, layBeam, layLane, hurtMe, shove
 import { WALKER, WALKER_TEXT as TXT } from '../data/walker.js';
 import { newPace, paceTick } from './pacing.js';
 import { costOf } from './lineups.js';
+import { heroIn } from './objectives.js';
+import { offerWork, takeWork } from './handwork.js';
+import { HAND, CABLE, CABLE_WORDS } from '../data/handwork.js';
 
 const GREEN = 0x7bffae, RED = 0xff4a3a;
 const PHASES = ['march', 'trip', 'down', 'rise', 'fuse', 'fall', 'wreck'];
@@ -363,11 +366,13 @@ export function clearWalker(){
   for (const c of W.solids){ const i = solids.indexOf(c); if (i >= 0) solids.splice(i, 1); }
   W.solids = [];
   if (W.root){ scene.remove(W.root); dispose(W.root); }
+  for (const m of W.cables || []){ scene.remove(m); dispose(m); }
+  W.cables = [];
   if (W.shadow){ scene.remove(W.shadow); dispose(W.shadow); }
   Object.assign(W, { on: false, root: null, body: null, head: null, legs: [], anchors: [], neck: null, wreck: null, shadow: null, net: null });
 }
 export const walkerState = () => W.on ? { phase: W.phase, d: W.d, len: W.P && W.P.len, v: W.v, x: W.x, z: W.z, kn: W.kn, fk: W.fk, bound: W.bound,
-  anchors: W.anchors.map(a => ({ style: a.style, prog: a.prog, done: a.done, x: a.x, z: a.z })), neck: W.neck && { prog: W.neck.prog, x: W.neck.x, z: W.neck.z },
+  anchors: W.anchors.map(a => ({ style: a.style, leg: a.leg, hooked: !!a.hooked, prog: a.prog, done: a.done, x: a.x, z: a.z })), neck: W.neck && { prog: W.neck.prog, x: W.neck.x, z: W.neck.z },
   shells: W.shells.length, host: W.host, feet: W.legs.map(g => [g.pos.x, g.pos.y, g.pos.z]) } : null;
 
 function setPhase(p){ W.phase = p; W.pt = 0; }
@@ -389,7 +394,7 @@ export const WALKER_KIND = {
     for (const a of W.anchors){ anchorSpot(a); a.m = API.mark(makeBeacon(a.x, a.z, 0, LOCK.color[a.style], W.T.anchor.r / 0.9)); }
     s.at = null;
   },
-  update(o, s, dt){ return hostUpdate(o, s, dt); },
+  update(o, s, dt){ const done = hostUpdate(o, s, dt); drawCables(W.phase === 'march' ? W.anchors.map(a => a.line).filter(Boolean) : []); return done; },
 };
 
 function hostUpdate(o, s, dt){
@@ -404,19 +409,31 @@ function hostUpdate(o, s, dt){
       // the tow points: each worked by whoever is on it, faster in its own way; left alone, it slips back
       for (const a of W.anchors){
         if (a.done) continue;
-        const rate = lockRate(a.x, a.z, T.anchor.r, a.style);
-        if (rate > 0){
-          a.prog += rate * dt; a.pace = rate; at = a;
+        const id = 'w' + a.leg, rate = lockRate(a.x, a.z, T.anchor.r, a.style);
+        if (a.hooked){ if (runCable(a, dt)) at = a; }
+        else if (rate > 0){
+          // the hook is set by hand (game/handwork.js); a squad alone on a line point winches the whole of it
+          const hero = heroIn(a.x, a.z, T.anchor.r);
+          offerWork({ id, x: a.x, z: a.z, r: T.anchor.r, kind: 'beat', what: 'cable' });
+          a.prog = Math.max(0, a.prog + rate * dt * (hero ? HAND.idle : 1) + takeWork(id)); a.pace = rate; at = a;
+          if (hero && a.prog >= T.anchor.time * CABLE.hook){
+            a.hooked = true; a.th = null; a.turn = 0;
+            floater(V3(a.x, 2.2, a.z), CABLE_WORDS.hooked, '#ffd27a'); sfx(300, 0.16, 'square', 0.06, 900);
+            showBanner('', CABLE_WORDS.hooked, 1.8);
+          }
           if (!W.told[a.style]){ W.told[a.style] = true; showBanner(LOCK.name[a.style], TXT.hint[a.style] || LOCK.hint[a.style], 3.4, { kicker: 'EVERY HERO HAS A WAY' }); }
           if (Math.random() < dt * 8) burst(V3(a.x, 0.6, a.z), LOCK.color[a.style], 2, 3, 3, 0.6);
-        } else a.prog = Math.max(0, a.prog - T.anchor.decay * dt);
+        } else {
+          offerWork({ id, x: a.x, z: a.z, r: T.anchor.r, kind: 'beat', what: 'cable' });
+          a.prog = Math.max(0, a.prog - T.anchor.decay * dt);
+        }
         if (a.prog >= T.anchor.time) tangle(a);
       }
       const done = W.anchors.filter(a => a.done).length;
       frac = (done + W.anchors.reduce((t, a) => t + (a.done ? 0 : a.prog / T.anchor.time), 0)) / Math.max(1, n);
       const eta = (W.P.len - W.d) / Math.max(0.3, W.v);
       warn = eta < 15;
-      status = at ? LOCK.name[at.style] + ' · ' + TXT.hud.working + (at.pace > 1.01 ? ' ×' + at.pace.toFixed(1) : '')
+      status = at && at.hooked ? CABLE_WORDS.run : at ? LOCK.name[at.style] + ' · ' + TXT.hud.working + (at.pace > 1.01 ? ' ×' + at.pace.toFixed(1) : '')
                   : TXT.hud.march + ' · ' + done + ' / ' + n + ' · ' + TXT.hud.eta + ' ' + mmss(eta);
       if (done >= n){ setPhase('trip'); showBanner(TXT.trip[0], TXT.trip[1], 2.6, { kicker: TXT.name }); }
       // troops let down from its belly, and the trickle from the edge
@@ -451,7 +468,8 @@ function hostUpdate(o, s, dt){
       neckSpot();
       const rate = lockRate(W.neck.x, W.neck.z, T.neck.r, 'sky');
       if (rate > 0){
-        W.neck.prog += rate * dt; at = W.neck; W.neck.pace = rate;
+        offerWork({ id: 'neck', x: W.neck.x, z: W.neck.z, r: T.neck.r, kind: 'beat', what: 'charge' });
+        W.neck.prog = Math.max(0, W.neck.prog + rate * dt * HAND.idle + takeWork('neck')); at = W.neck; W.neck.pace = rate;
         if (Math.random() < dt * 10) burst(V3(W.neck.x, 1, W.neck.z), LOCK.color.sky, 2, 3, 3, 0.6);
       }
       frac = W.neck.prog / T.neck.time;
@@ -515,7 +533,44 @@ function neckSpot(){
   const [x, , z] = W.headAt, c = Math.sin(W.yaw), d = Math.cos(W.yaw);
   W.neck.x = x - c * 1.2; W.neck.z = z - d * 1.2;   // (just under the neck, behind the head's chin)
 }
+/* THE CABLE: hooked, it is run round the leg (data/handwork.js CABLE). The hero nearest the foot carries it; the way a point is
+   built for (game/locks.js) counts each step of the circle for more. Let it out too far, or go down, and it slips */
+const HERO = (h) => h.local ? G.hero : h.hero || 'jedi';
+function runCable(a, dt){
+  const f = W.legs[a.leg].pos;
+  let h = null, bd = CABLE.slack;
+  for (const q of players){
+    if (!targetable(q) || (q.local && player.downed)) continue;
+    const d = Math.hypot(q.pos.x - f.x, q.pos.z - f.z);
+    if (d < bd){ bd = d; h = q; }
+  }
+  if (!h){
+    a.hooked = false; a.prog = W.T.anchor.time * CABLE.hook * CABLE.keep; a.line = null;
+    floater(V3(a.x, 2.2, a.z), CABLE_WORDS.drop, '#ff9a8a'); sfx(420, 0.25, 'sawtooth', 0.05, 90);
+    return false;
+  }
+  const p = h.pos, th = Math.atan2(p.x - f.x, p.z - f.z);
+  if (a.th != null){
+    const k = a.style === 'seal' && HERO(h) === 'jedi' ? LOCK.fast.seal : a.style === 'sky' && p.y >= LOCK.high ? LOCK.fast.sky : a.style === 'line' && HERO(h) === 'trooper' ? LOCK.fast.line : 1;
+    const was = Math.floor(Math.abs(a.turn) / CABLE.turn * 8);
+    a.turn += clamp(ang(a.th, th), -0.5, 0.5) * Math.sqrt(k);
+    const now = Math.floor(Math.abs(a.turn) / CABLE.turn * 8);
+    if (now > was){ sfx(260 + now * 50, 0.07, 'square', 0.035, 340 + now * 60); burst(V3(f.x, 1.2, f.z), CABLE.color, 5, 3, 3, 0.5); }
+  }
+  a.th = th; a.pace = 1;
+  a.prog = W.T.anchor.time * (CABLE.hook + (1 - CABLE.hook) * Math.min(1, Math.abs(a.turn) / CABLE.turn));
+  a.line = [f.x, f.y + 1.6, f.z, p.x, p.y + 1.1, p.z];
+  return true;
+}
+// the cables being carried (host: from the tow points; a guest: from the host's snapshot)
+function drawCables(list){
+  W.cables ||= [];
+  while (W.cables.length < list.length){ const m = beamMesh(CABLE.color, 0.05); scene.add(m); W.cables.push(m); }
+  W.cables.forEach((m, i) => { const l = list[i]; m.visible = !!l; if (l) layBeam(m, V3(l[0], l[1], l[2]), V3(l[3], l[4], l[5])); });
+}
+
 function tangle(a){
+  a.hooked = false; a.line = null;
   a.done = true; a.prog = W.T.anchor.time;
   W.bound |= 1 << a.leg;
   if (a.m){ setMarkerColor(a.m, GREEN); a.m.userData.done = true; a.m.userData.beam.visible = false; }
@@ -617,7 +672,7 @@ const r2 = (n) => Math.round(n * 100) / 100;
 export function walkerSnap(){
   if (!W.on || !W.host) return undefined;
   return { i: W.idx, x: r2(W.x), z: r2(W.z), y: r2(W.yaw), g: r2(W.gp), v: r2(W.v), p: PHASES.indexOf(W.phase), t: r2(W.pt), k: r2(W.kn), f: r2(W.fk),
-    s: W.side, h: r2(W.hy), b: W.bound, an: W.anchors.map(a => a.style + ':' + a.leg), sh: W.shells.filter(h => !h.hit).map(h => [h.id, r2(h.x), r2(h.z), h.r, h.fuse, r2(h.age), h.dmg, r2(h.fx), r2(h.fy), r2(h.fz)]) };
+    cb: W.phase === 'march' ? W.anchors.map(a => a.line).filter(Boolean).map(l => l.map(r2)) : undefined, s: W.side, h: r2(W.hy), b: W.bound, an: W.anchors.map(a => a.style + ':' + a.leg), sh: W.shells.filter(h => !h.hit).map(h => [h.id, r2(h.x), r2(h.z), h.r, h.fuse, r2(h.age), h.dmg, r2(h.fx), r2(h.fy), r2(h.fz)]) };
 }
 // a guest: the objective it belongs to (its data: the path, the size) and the host's latest
 export function walkerSync(o, w){
@@ -646,6 +701,7 @@ export function updateWalkerGuest(dt){
   W.lamp.visible = ph === 'fuse';
   if (ph === 'fall') fallFx(dt);
   if (ph === 'wreck' && !W.wreck){ W.fk = 1; W.fallHit = true; toWreck(); }
+  drawCables(w.cb || []);
   if (!W.wreck) live(dt); else updateShells(dt);
 }
 

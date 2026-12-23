@@ -1,0 +1,129 @@
+// POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
+// HANDWORK: working a spot with your hands (data/handwork.js has the numbers and the words). An objective offers its spots
+// every frame (offerWork); whichever one the hero on this screen stands at puts its prompt up, and F answers it:
+//
+//   beat   a needle over a bar: F on the mark. The press is worth seconds of work, which the objective collects (takeWork)
+//   call   one press (takeCall)
+//
+// Co-op: the host's objectives own the work. The spots go to the guests in the mission's snapshot (workSnap), each screen
+// runs its own needle for its own hero, and a guest's press is sent to the host ('hw'), who counts it.
+
+import { G, player, enemies } from '../state.js';
+import { V3 } from '../utils.js';
+import { playerPos } from '../player/helpers.js';
+import { onInteract, INTERACT_KEY } from './interact.js';
+import { inputKeys } from '../engine/gamepad.js';
+import { net, on, send, connected } from '../net/session.js';
+import { floater } from '../fx/floaters.js';
+import { burst } from '../fx/particles.js';
+import { sfx, S } from '../audio/sfx.js';
+import { HAND, HAND_WORDS } from '../data/handwork.js';
+
+const r2 = (v) => Math.round(v * 100) / 100;
+const H = { sites: [], frame: [], bank: new Map(), calls: new Set(), asked: new Map(), at: null, t: 0, dir: 1, mark: 0.6, rest: 0, el: null, shown: '', crowd: false, seen: 0 };
+// s: { id, x, z, r, y (a deck's height), kind: 'beat' | 'call', what (HAND_WORDS) }. Offered afresh every frame it can be worked
+export function offerWork(s){ H.frame.push(s); }
+// the work done by hand at a spot since it was last asked, in seconds (below 0: a slip)
+export function takeWork(id){ const n = H.bank.get(id) || 0; if (n) H.bank.delete(id); return n; }
+export function takeCall(id){ return H.calls.delete(id); }
+export function resetWork(){
+  H.sites = []; H.frame = []; H.bank.clear(); H.calls.clear(); H.at = null; H.rest = 0;
+  if (H.el){ H.el.className = ''; } H.shown = '';
+}
+export const workSnap = () => H.sites.length ? H.sites.map(s => [s.id, r2(s.x), r2(s.z), r2(s.r), r2(s.y || 0), s.kind === 'call' ? 1 : 0, s.what]) : undefined;
+export function workGuest(list){
+  H.frame = (list || []).map(a => ({ id: a[0], x: a[1], z: a[2], r: a[3], y: a[4], kind: a[5] ? 'call' : 'beat', what: a[6] }));
+}
+export const workInfo = () => ({ sites: H.sites, at: H.at && H.at.id, needle: H.t, mark: H.mark, rest: H.rest, crowd: H.crowd });   // (tests)
+
+const crowded = () => {
+  const p = playerPos();
+  for (const e of enemies) if (!e.dead && !e.converted && e.state !== 'spared' && !(e.stunT > 0) && Math.hypot(e.group.position.x - p.x, e.group.position.z - p.z) < HAND.crowd) return true;
+  return false;
+};
+function nearest(){
+  if (G.mode !== 'play' || G.paused || G.cutscene || G.skillSelect || player.downed) return null;
+  const p = playerPos();
+  let best = null, bd = 1e9;
+  for (const s of H.sites){
+    const d = Math.hypot(s.x - p.x, s.z - p.z);
+    if (d < s.r && d < bd && !(s.y > 0 && p.y < s.y - 1.5) && !(s.far && d < s.far)){ best = s; bd = d; }
+  }
+  return best;
+}
+const newMark = () => { H.mark = 0.3 + Math.random() * 0.45; H.t = 0; };
+function give(id, sec){
+  if (G.coopGuest){ if (net.role === 'guest' && connected()) send({ t: 'hw', i: id, w: r2(sec) }); return; }
+  H.bank.set(id, (H.bank.get(id) || 0) + sec);
+}
+function press(){
+  const s = H.at;
+  if (!s) return false;
+  const p = playerPos();
+  if (s.kind === 'call'){
+    if (H.rest > 0) return true;
+    H.rest = 1;
+    if (G.coopGuest){ if (connected()) send({ t: 'hw', i: s.id, c: 1 }); } else H.calls.add(s.id);
+    sfx(660, 0.08, 'square', 0.05, 990);
+    return true;
+  }
+  if (H.crowd) return false;   // a foe on top of you: F is your own
+  if (H.rest > 0) return true;
+  const off = Math.abs(H.t - H.mark);
+  const q = off <= HAND.perfect ? 2 : off <= HAND.good ? 1 : 0;
+  give(s.id, q === 2 ? HAND.givePerfect : q ? HAND.give : -HAND.slip);
+  H.rest = HAND.rest; H.q = q;
+  if (q){
+    sfx(q === 2 ? 1180 : 860, 0.07, 'triangle', 0.06, q === 2 ? 1760 : 1100);
+    burst(V3(s.x, (s.y || 0) + 1.1, s.z), q === 2 ? 0xffe27a : 0x7bffae, q === 2 ? 12 : 6, 4, 3, 0.5);
+    if (q === 2){ floater(V3(p.x, p.y + 1.6, p.z), 'CLEAN', '#ffe27a'); if (S.reward) S.reward(0); }
+  } else { sfx(170, 0.14, 'sawtooth', 0.05, 90); floater(V3(p.x, p.y + 1.6, p.z), 'SLIPPED', '#ff9a8a'); }
+  return true;
+}
+onInteract(press, () => !!H.at && (H.at.kind === 'call' || !H.crowd));
+
+on('hw', (m) => {
+  if (net.role !== 'host' || typeof m.i !== 'string') return;
+  const s = H.sites.find(x => x.id === m.i);
+  if (!s) return;
+  const last = H.asked.get(m.from) ?? -9;
+  if (G.gt - last < HAND.ask && G.gt >= last) return;
+  H.asked.set(m.from, G.gt);
+  if (m.c){ if (s.kind === 'call') H.calls.add(m.i); return; }
+  if (s.kind !== 'call' && Number.isFinite(m.w)) H.bank.set(m.i, (H.bank.get(m.i) || 0) + Math.max(-HAND.slip, Math.min(HAND.givePerfect, m.w)));
+});
+
+// once a frame, after the objectives (host, solo or guest): this frame's spots, the needle and the prompt
+export function updateWork(dt){
+  if (dt <= 0){ if (H.el) H.el.classList.toggle('on', !!H.at && G.mode === 'play' && !G.paused && !G.skillSelect && !G.cutscene); return; }   // (frozen: as it was)
+  H.sites = H.frame; H.frame = [];
+  for (const id of H.bank.keys()) if (!H.sites.some(s => s.id === id)) H.bank.delete(id);
+  const s = nearest(), was = H.at && H.at.id;
+  H.at = s;
+  if (s && s.id !== was){ newMark(); H.rest = s.kind === 'call' ? 0 : 0.25; H.q = null; }
+  if (s) H.crowd = s.kind !== 'call' && crowded();
+  if (H.rest > 0){ if ((H.rest -= dt) <= 0) newMark(); }
+  else if (s && s.kind !== 'call' && !H.crowd){ H.t += dt / HAND.sweep; if (H.t > 1) newMark(); }
+  draw();
+}
+function draw(){
+  const s = H.at;
+  if (!s && !H.el) return;
+  const el = H.el || (H.el = document.body.appendChild(Object.assign(document.createElement('div'), { id: 'handp' })));
+  const words = s ? (HAND_WORDS[s.what] || HAND_WORDS.slice)[G.hero] || 'WORK' : '';
+  const key = s ? s.kind + words + H.crowd + inputKeys(INTERACT_KEY) : '';
+  if (key !== H.shown){
+    H.shown = key;
+    if (s) el.innerHTML = '<div class="hw-say">' + (H.crowd ? '<span>BEAT THEM BACK FIRST</span>' : '<kbd>' + inputKeys(INTERACT_KEY) + '</kbd><span>' + words + '</span>') + '</div>'
+      + (s.kind === 'call' ? '' : '<div class="hw-bar"><i class="hw-mark"></i><i class="hw-core"></i><b></b></div>');
+    H.needle = el.querySelector('b'); H.markEl = el.querySelector('.hw-mark'); H.coreEl = el.querySelector('.hw-core');
+    el.classList.toggle('crowd', !!H.crowd); el.classList.toggle('call', !!s && s.kind === 'call');
+  }
+  el.classList.toggle('on', !!s && !G.cutscene);
+  if (s && H.needle){
+    H.needle.style.left = (Math.min(1, H.t) * 100).toFixed(1) + '%';
+    const w = (e, half) => { e.style.left = ((H.mark - half) * 100).toFixed(1) + '%'; e.style.width = (half * 200).toFixed(1) + '%'; };
+    w(H.markEl, HAND.good); w(H.coreEl, HAND.perfect);
+    el.dataset.q = H.rest > 0 && H.q != null ? H.q : '';
+  }
+}

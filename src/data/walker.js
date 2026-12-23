@@ -41,11 +41,11 @@ export const WALKER_TEXT = {
   fuse: ['CHARGE SET', 'Get clear of it.'],
   fail: ['THE WALKER REACHED THE LINE', 'Back to where it came in.'],
   // the HUD's status lines
-  hud: { march: 'TANGLE ITS LEGS', eta: 'AT THE LINE IN', working: 'STAY ON IT', down: 'SET THE CHARGE ON ITS NECK', up: 'IT GETS UP IN',
+  hud: { march: 'TANGLE ITS LEGS', eta: 'AT THE LINE IN', working: 'HIT THE MARK', down: 'SET THE CHARGE ON ITS NECK', up: 'IT GETS UP IN',
          trip: 'IT\'S GOING DOWN', fuse: 'CHARGE SET · GET CLEAR', fall: 'THE WALKER FALLS' },
   // the first time a hero is on a tow point of each kind: whose way it is (game/locks.js LOCK.hint says it for a plain lock)
-  hint: { seal: 'A Jedi holds a leg with the Force twice as fast. Anyone can work the winch by hand.',
-          sky: 'Wrap the cable round its knees from the air for double speed: fly, jump or climb.',
-          line: 'The trooper winches the line faster, and the squad can hold it alone (H).' },
+  hint: { seal: 'Hook the cable, then run it round the leg. A Jedi\'s Force pulls it tight sooner.',
+          sky: 'Hook the cable, then carry it round the leg. From the air it goes on faster.',
+          line: 'Hook the cable, then run it round the leg. Your squad can winch it alone (H).' },
   neckName: 'NECK CHARGE',
 };

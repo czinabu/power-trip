@@ -86,6 +86,9 @@ import { startParts, lastPart } from '../enemies/duel-parts.js';
 import { newPace, paceTick, paceSent } from './pacing.js';
 import { PACE } from '../data/pacing.js';
 import { dealGroup, letIn, costOf, resetLineups } from './lineups.js';
+import { HAND, POST, TROUBLE, TROUBLE_WORDS, DOOR, DOOR_WORDS } from '../data/handwork.js';
+import { navRoute } from '../enemies/nav.js';
+import { offerWork, takeWork, takeCall, resetWork, workSnap, workGuest } from './handwork.js';
 
 const RED = 0xff4a3a, GREEN = 0x7bffae;
 const M = { on: false, def: null, i: 0, o: null, s: null, markers: [], props: [], fx: [], panelT: 0, waitT: 0, endT: 0, won: false,
@@ -179,6 +182,7 @@ function clearMission(){
   endTwist(true);
   endInfiltrate();
   clearWalker();
+  resetWork();
   stopBattleFx();
   if (M.on) hidePanel();
   M.on = false;
@@ -303,6 +307,41 @@ function trickles(o, s, dt){
     : o.kind === 'capture' ? s.k === o.posts.length - 1 && !!s.cur && s.cur.prog > o.time * 0.5 : objectiveFrac(o, s) >= PACE.finale;
   return paceTick(s.pace, dt, { every: o.trickle.every, cap: o.trickle.cap, alive: hostilesAlive() + G.spawnQueue.length, last });
 }
+/* TROUBLE partway through a hold (data/handwork.js): the ramp jams, the relay drops. Host only: a guest is shown its marker
+   and can put it right with its own hands. Returns what the HUD says while it's wrong ({ hud, on }), or null */
+function trouble(o, s, dt){
+  if (o.trouble === false || o.twist || o.boss || o.time < TROUBLE.from) return null;
+  let T = s.trouble;
+  if (!T){
+    if (s.prog < o.time * TROUBLE.at) return null;
+    // a spot a run away from the zone, off the evacuees' walk and out of the lanes' mouths
+    const path = o.evacuees && o.evacuees.path || [], far = (x, z, list, d) => list.every(q => Math.hypot(q[0] - x, q[1] - z) > d);
+    let at = null; s.trFrom = findClearSpawn(o.at[0], o.at[1], 0.8);
+    for (let i = 0; i < 24 && !at; i++){
+      const a = Math.random() * Math.PI * 2, d = TROUBLE.dist[0] + Math.random() * (TROUBLE.dist[1] - TROUBLE.dist[0]);
+      const p = findClearSpawn(o.at[0] + Math.sin(a) * d, o.at[1] + Math.cos(a) * d, 1.4), off = Math.hypot(p.x - o.at[0], p.z - o.at[1]);
+      if (off > TROUBLE.dist[0] - 2 && off < TROUBLE.dist[1] + 3 && far(p.x, p.z, path, 4) && far(p.x, p.z, s.lanes.map(l => [l.x, l.z]), 7) && !!navRoute(s.trFrom.x, s.trFrom.z, p.x, p.z)) at = p;
+    }
+    if (!at){ s.trouble = { done: true }; return null; }
+    const W = TROUBLE_WORDS[o.trouble || (o.evacuees ? 'ramp' : 'relay')];
+    const m = makeConsole(at.x, at.z, Math.atan2(o.at[0] - at.x, o.at[1] - at.z), TROUBLE.color, 0);
+    M.markers.push(m);
+    T = s.trouble = { x: at.x, z: at.z, m, prog: 0, done: false, W };
+    showBanner(W.name, W.task, 3.2, { kicker: 'TROUBLE' });
+    burst(V3(at.x, 1, at.z), TROUBLE.color, 24, 7, 4, 0.9); S.boom(V3(at.x, 1, at.z), 0.5);
+  }
+  if (T.done) return null;
+  const id = 't' + M.i, on = heroIn(T.x, T.z, TROUBLE.r);
+  offerWork({ id, x: T.x, z: T.z, r: TROUBLE.r, kind: 'beat', what: 'fix' });
+  T.prog = Math.max(0, T.prog + (on ? dt * HAND.idle : squadIn(T.x, T.z, TROUBLE.r + 1.5) ? dt * TROUBLE.squad : 0) + takeWork(id));
+  pulseMarker(T.m, dt, G.gt); T.m.userData.beam.visible = !on;
+  if (T.prog >= TROUBLE.time){
+    T.done = true; setMarkerColor(T.m, GREEN); T.m.userData.done = true; T.m.userData.beam.visible = false;
+    showBanner('', T.W.done, 1.6); S.reward(1); burst(V3(T.x, 1.2, T.z), GREEN, 16, 6, 4, 0.8);
+    return null;
+  }
+  return { hud: T.W.hud, on };
+}
 const KINDS = {
   hold: {
     cue: 'defend',
@@ -368,6 +407,8 @@ const KINDS = {
       let rate = inZone ? 1 : byLine ? (foes ? 0.5 : 1) : mates ? o.squadRate * (foes ? 0.5 : 1) : foes ? 0 : o.awayRate;
       const gate = o.twist && twistGate(o.at[0], o.at[1], twistCtx);   // its twist can hold it up (game/twists.js)
       if (gate) rate *= gate.rate;
+      const bad = trouble(o, s, dt);   // something away from the spot has gone wrong (data/handwork.js TROUBLE)
+      if (bad) rate *= TROUBLE.slow;
       // one of the line is down (shot, or caught in a blast): nobody gets aboard until they're up again
       const hurt = s.kids ? s.kids.filter(k => k.down > 0).length : 0;
       if (hurt) rate = 0;
@@ -389,10 +430,10 @@ const KINDS = {
       const total = alive ? ' · ' + alive + ' HOSTILE' + (alive === 1 ? '' : 'S') : '';
       const who = o.evacuees ? heroKey(evac(o).name) + ' ' + (evac(o).verb || 'ABOARD') + ' ' + s.aboard + ' / ' + evac(o).count : (o.holding || 'HOLDING');
       setObjectiveHud({ kicker: M.kick, title: o.title, frac: s.prog / o.time,
-        status: bossUp && s.prog >= o.time * 0.96 ? (B.status || 'PUT ' + B.name + ' DOWN') + total : (hurt ? hurtStatus(evac(o), hurt) : gate && gate.status ? gate.status : rate === 0 ? 'OVERRUN: ' + (o.overrun || (s.escort ? 'CLEAR THEM OFF THE LINE' : 'RETAKE THE RAMP')) : inZone ? who + ' · ' + mmss(o.time - s.prog)
+        status: bossUp && s.prog >= o.time * 0.96 ? (B.status || 'PUT ' + B.name + ' DOWN') + total : (hurt ? hurtStatus(evac(o), hurt) : gate && gate.status ? gate.status : bad ? bad.hud + (bad.on ? ' · HIT THE MARK' : '') + ' · ' + mmss(o.time - s.prog) : rate === 0 ? 'OVERRUN: ' + (o.overrun || (s.escort ? 'CLEAR THEM OFF THE LINE' : 'RETAKE THE RAMP')) : inZone ? who + ' · ' + mmss(o.time - s.prog)
                : byLine ? 'GUARDING THE LINE · ' + who + ' · ' + mmss(o.time - s.prog)
                : mates ? 'SQUAD HOLDING ' + mmss(o.time - s.prog) : (o.unguarded || (s.escort ? (heroKey(evac(o).name) || 'LINE') + ' UNGUARDED' : 'RAMP UNGUARDED')) + ' ' + mmss(o.time - s.prog)) + total,
-        warn: rate === 0 || !!(gate && gate.warn) });
+        warn: rate === 0 || !!bad || !!(gate && gate.warn) });
       if (s.prog >= o.time){
         for (const e of enemies) e.civHunt = false;
         showBanner(o.doneLine || 'TRANSPORT AWAY', o.doneLine ? (o.doneSub || '') : 'Its guns clear the field as it climbs.', 2.4);
@@ -424,10 +465,13 @@ const KINDS = {
       }
       const hit = player.lastHurt !== s.hurtAt; s.hurtAt = player.lastHurt;
       let left = 0, at = null, gate = null;
-      for (const c of s.cons){
+      for (const [ci, c] of s.cons.entries()){
         if (c.done) continue;
         left++;
         pulseMarker(c.m, dt, G.gt);
+        // worked by hand (game/handwork.js): standing on it is the slow way, the needle the fast one
+        offerWork({ id: 'c' + M.i + '.' + ci, x: c.x, z: c.z, r: o.r, y: c.def.y || 0, kind: 'beat', what: 'slice' });
+        const hands = heroIn(c.x, c.z, o.r) ? HAND.idle : 1, work = takeWork('c' + M.i + '.' + ci);
         // a STYLED LOCK (Act IV: game/locks.js) is worked by every hero on it, faster in the way it was built for; a plain
         // console by anyone standing at it
         // a plain one by each hero their own way (game/slice-ways.js: the Jedi tears it open with the Force, the Mando
@@ -459,7 +503,7 @@ const KINDS = {
         if (hit && c.prog > 0 && G.gt - (s.lossAt ?? -9) > 1){ s.lossAt = G.gt; medalNote('slice'); c.prog = Math.max(0, c.prog - o.hitLoss); floater(V3(c.x, 1.6, c.z), 'INTERRUPTED', '#ff9a8a'); }
         gate = o.twist && twistGate(c.x, c.z, twistCtx);   // its twist can hold it up (game/twists.js)
         const was = c.prog;
-        c.prog += dt * (gate ? gate.rate : 1) * pace;
+        c.prog = Math.max(0, c.prog + (dt * pace * hands + work) * (gate ? gate.rate : 1));
         if (Math.floor(c.prog * 4) !== Math.floor(was * 4) && c.prog > was) sfx(700 + c.prog * 160, 0.04, 'square', 0.02, 900 + c.prog * 160);
         if (c.prog >= o.time){ finishConsole(o, c); left--; at = null; }
       }
@@ -467,10 +511,10 @@ const KINDS = {
       const burning = !at && s.burn && !s.burn.done ? s.burn : null; s.burn = null;   // a Mando's charge burning down with nobody on it
       setObjectiveHud({ kicker: M.kick, title: o.title,
         frac: at ? at.prog / o.time : burning ? burning.prog / o.time : (n - left) / n,
-        status: at && gate && gate.status ? gate.status : at && at.def.style ? LOCK.name[at.def.style] + ' · WORKING' + (at.pace > 1.01 ? ' ×' + at.pace.toFixed(1) : '') + ' · STAY ON IT'
+        status: at && gate && gate.status ? gate.status : at && at.def.style ? LOCK.name[at.def.style] + ' · WORKING' + (at.pace > 1.01 ? ' ×' + at.pace.toFixed(1) : '') + ' · HIT THE MARK'
                    : burning ? (hostilesIn(burning.x, burning.z, SLICE_WAY.mando.guard) ? 'THEY\'RE PULLING THE CHARGE · GET BACK TO IT' : 'CHARGE BURNING · KEEP THEM OFF IT')
-                   : at && at.way ? SLICE_TEXT[at.way].hud + (at.pace > 1.01 ? ' ×' + at.pace.toFixed(1) : '') + ' · ' + (at.way === 'charge' ? 'IT BURNS ON ITS OWN' : 'STAY ON IT')
-                   : at ? (o.consoleName ? 'WORKING… STAY ON IT' : 'SLICING… STAY ON THE CONSOLE')
+                   : at && at.way ? SLICE_TEXT[at.way].hud + (at.pace > 1.01 ? ' ×' + at.pace.toFixed(1) : '') + ' · ' + (at.way === 'charge' ? 'IT BURNS ON ITS OWN' : 'HIT THE MARK')
+                   : at ? (o.consoleName ? 'WORKING… HIT THE MARK' : 'SLICING… HIT THE MARK')
                    : (n - left) + ' / ' + n + (o.consoleName ? ' ' + o.consoleName + 'S DONE' : ' UPLINKS DOWN'), warn: !!(at && gate && gate.warn) });
       if (!left){ showBanner(o.doneLine || 'UPLINKS SILENCED', o.doneLine ? (o.doneSub || '') : 'The bombardment never comes.', 2.2); return true; }
     },
@@ -490,15 +534,27 @@ const KINDS = {
         queueGroup(o.trickle.group, { pace: s.pace, at: o.from && (() => arcSpawn(o.from[0], o.from[1])), then: e => { if (e) e.goal = goal; } });
       }
       const inZone = heroIn(P.x, P.z, o.r), mates = squadIn(P.x, P.z, o.r), foes = hostilesIn(P.x, P.z, o.r);
-      const rate = foes ? 0 : (inZone ? 1 : mates ? o.squadRate : 0) * (1 + (o.perMate || 0) * mates);
-      P.prog = Math.min(o.time, P.prog + dt * rate);
+      const rate = foes ? 0 : (inZone ? POST.hold : mates ? o.squadRate * POST.hold : 0) * (1 + (o.perMate || 0) * mates);
+      // beating the foes on it is what takes it (data/handwork.js POST): each one that falls there turns a piece of it
+      let beat = 0;
+      for (const e of enemies){
+        const d = Math.hypot(e.group.position.x - P.x, e.group.position.z - P.z) < o.r * POST.reach;
+        if (!e.dead && !e.converted && d) P.on.add(e);
+        else if ((e.dead || e.converted || e.state === 'spared') && P.on.delete(e) && d) beat++;
+      }
+      if (beat){
+        P.prog += o.time * POST.kill * beat;
+        floater(V3(P.x, 2, P.z), 'THEY LOSE GROUND', '#7bffae'); sfx(520, 0.12, 'triangle', 0.05, 880);
+        burst(V3(P.x, 1.2, P.z), heroKey(MISSION_COLOR), 10, 5, 3, 0.6);
+      }
+      P.prog = Math.min(o.time * (foes ? 0.97 : 1), P.prog + dt * rate);
       s.inZone = inZone; s.contested = foes > 0 && (inZone || mates > 0);
       setMarkerColor(P.m, foes ? RED : heroKey(MISSION_COLOR));
       P.m.userData.beam.visible = !inZone;
       pulseMarker(P.m, dt, G.gt);
       const alive = hostilesAlive() + G.spawnQueue.length, n = o.posts.length;
       setObjectiveHud({ kicker: M.kick, title: o.title, frac: P.prog / o.time,
-        status: (foes ? 'POST ' + (s.k + 1) + ' / ' + n + ' · CLEAR IT: ' + foes + ' IN THE ZONE'
+        status: (foes ? 'POST ' + (s.k + 1) + ' / ' + n + ' · BEAT THEM OFF IT: ' + foes + ' ON THE POST'
                : rate > 0 ? 'TAKING POST ' + (s.k + 1) + ' / ' + n + (mates ? ' · SQUAD ×' + mates : '')
                : 'POST ' + (s.k + 1) + ' / ' + n + ' · GET ON IT, OR SEND THE SQUAD (H)') + (alive ? ' · ' + alive + ' HOSTILE' + (alive === 1 ? '' : 'S') : ''),
         warn: foes > 0 });
@@ -686,17 +742,41 @@ const KINDS = {
       M.markers.push(s.mark = makeBeacon(o.stack[0], o.stack[1], 0, heroKey(MISSION_COLOR), 1.6));
     },
     update(o, s, dt){
+      // every hero opens a door their own way (data/handwork.js DOOR), by whoever is at it: the Jedi cuts it, the Mando plants
+      // a charge, backs off and blows it by hand, the trooper stacks the squad and calls it
       if (s.phase === 'stack'){
-        const inZone = heroIn(o.stack[0], o.stack[1], 2.0), mates = squadIn(o.stack[0], o.stack[1], 4.5);
-        s.prog = inZone ? s.prog + dt * (1 + 0.35 * mates) : Math.max(0, s.prog - dt * 0.5);   // stacked up, the squad works the charge with you
-        if (inZone && Math.floor(s.prog * 3) !== Math.floor((s.prog - dt) * 3)) sfx(520 + s.prog * 120, 0.04, 'square', 0.02, 620);
+        const [sx, sz] = o.stack, inZone = heroIn(sx, sz, 2.0), mates = squadIn(sx, sz, 4.5), id = 'd' + M.i;
+        if (inZone){ const h = nearHero(sx, sz); s.way = DOOR[h.local ? G.hero : h.hero] ? (h.local ? G.hero : h.hero) : 'jedi'; }
+        const D = DOOR[s.way || G.hero] || DOOR.jedi, W = DOOR_WORDS[D.kind], time = o.time * D.time;
+        offerWork({ id, x: sx, z: sz, r: 2.0, kind: 'beat', what: 'door' });
+        const was = s.prog;
+        s.prog = Math.max(0, inZone ? s.prog + dt * HAND.idle * (1 + 0.35 * mates) + takeWork(id) : s.prog - dt * 0.2);
+        if (inZone && Math.floor(s.prog * 3) !== Math.floor(was * 3)) sfx(520 + s.prog * 120, 0.04, 'square', 0.02, 620);
+        if (inZone && D.kind === 'cut' && Math.random() < dt * 14){   // the cut, running up the door
+          const d = doorAt(o.door), [dx, dz] = d ? d.at : o.stack; burst(V3(dx + (sx - dx) * 0.2, 0.4 + 1.8 * s.prog / time, dz + (sz - dz) * 0.2), 0xffb050, 3, 4, 3, 0.4);
+        }
         pulseMarker(s.mark, dt, G.gt); s.mark.userData.beam.visible = !inZone;
-        setObjectiveHud({ kicker: M.kick, title: o.title, frac: s.prog / o.time,
-          status: inZone ? 'SETTING THE CHARGE' + (mates ? ' · SQUAD STACKED ×' + mates : ' · STACK THE SQUAD UP (H)') : 'STACK UP ON THE DOOR' });
-        if (s.prog >= o.time){
-          s.phase = 'fuse'; s.fuse = o.fuse ?? 1.1;
-          s.mark.visible = false;
-          showBanner('', o.fuseLine || 'CHARGE SET · BREACHING', 1.1);
+        setObjectiveHud({ kicker: M.kick, title: o.title, frac: Math.min(1, s.prog / time),
+          status: inZone ? W.hud + ' · HIT THE MARK' + (mates ? ' · SQUAD STACKED ×' + mates : D.kind === 'stack' ? ' · STACK THE SQUAD UP (H)' : '') : 'GET TO THE DOOR' });
+        if (s.prog >= time){
+          s.mark.visible = false; s.mates = mates; s.wait = DOOR.wait;
+          s.stun = D.stun * (1 + (D.perMate || 0) * mates);
+          if (D.kind === 'cut'){ s.phase = 'fuse'; s.fuse = 0.15; }
+          else { s.phase = 'call'; showBanner('', o.fuseLine || W.line, 1.4); }
+        }
+        return;
+      }
+      if (s.phase === 'call'){
+        const D = DOOR[s.way] || DOOR.jedi, W = DOOR_WORDS[D.kind], [sx, sz] = o.stack, id = 'b' + M.i;
+        const back = !D.clear || !heroIn(sx, sz, D.clear);
+        s.wait -= dt;
+        if (back) offerWork({ id, x: sx, z: sz, r: 24, kind: 'call', what: 'call' });
+        setObjectiveHud({ kicker: M.kick, title: o.title, frac: Math.max(0, s.wait / DOOR.wait), status: back ? W.call : W.back, warn: !back });
+        const called = takeCall(id);
+        if (Math.ceil(s.wait * 2) !== Math.ceil((s.wait + dt) * 2)) sfx(900, 0.03, 'square', 0.025, 900);
+        if (called || s.wait <= 0){
+          if (!called) s.stun = 1;   // it went on its own: they were ready for it
+          s.phase = 'fuse'; s.fuse = DOOR.fuse;
         }
         return;
       }
@@ -714,7 +794,7 @@ const KINDS = {
         for (const t in o.guards) for (let n = 0; n < o.guards[t]; n++){
           const [x, z] = o.spots[k++ % o.spots.length];
           const e = fieldSpawn(t, x + (Math.random() - 0.5) * 0.8, z + (Math.random() - 0.5) * 0.8);
-          if (e){ e.stunT = Math.max(e.stunT || 0, o.stun ?? 1.4); e.state = 'chase'; s.foes.push(e); }
+          if (e){ e.stunT = Math.max(e.stunT || 0, (o.stun ?? 1.4) * (s.stun || 1)); e.state = 'chase'; s.foes.push(e); }
         }
         s.n = s.foes.length; s.phase = 'clear';
         showBanner(o.breachLine || 'BREACH', o.breachSub || '', 1.2);
@@ -743,7 +823,8 @@ const KINDS = {
       if (gr && !s.got){
         if (!s.grab){ s.gp = 0; M.markers.push(s.grab = makeBeacon(gr.at[0], gr.at[1], 0, heroKey(MISSION_COLOR), gr.r ?? 1.3)); }
         const on = heroIn(gr.at[0], gr.at[1], (gr.r ?? 1.3) + 0.4), pressed = on && hostilesIn(gr.at[0], gr.at[1], 3.5) > 0;
-        s.gp = on ? s.gp + dt * (pressed ? 0.45 : 1) : Math.max(0, s.gp - dt * 0.35);
+        offerWork({ id: 'g' + M.i, x: gr.at[0], z: gr.at[1], r: (gr.r ?? 1.3) + 0.4, kind: 'beat', what: 'slice' });
+        s.gp = Math.max(0, on ? s.gp + dt * (pressed ? 0.45 : 1) * HAND.idle + takeWork('g' + M.i) : s.gp - dt * 0.35);
         pulseMarker(s.grab, dt, G.gt); s.grab.userData.beam.visible = !on;
         if (s.gp >= gr.time){ s.got = true; s.grab.visible = false; showBanner('', gr.line || 'GOT IT', 1.6); S.reward(1); }
       }
@@ -1458,7 +1539,7 @@ function startPost(o, s){
   M.markers.push(m);
   for (const t in c.guards) for (let n = 0; n < c.guards[t]; n++)
     fieldSpawn(t, spot.x + (Math.random() - 0.5) * o.r * 1.4, spot.z + (Math.random() - 0.5) * o.r * 1.4);
-  s.cur = { x: spot.x, z: spot.z, m, prog: 0 };
+  s.cur = { x: spot.x, z: spot.z, m, prog: 0, on: new Set() };
 }
 
 function beginObjective(){
@@ -1786,7 +1867,7 @@ export function missionSnap(){
   if (!M.on || M.guest) return null;
   const hud = objectiveHud(), q = M.quarry, v = M.vip;
   return { id: M.def.id, run: M.run, hh: G.hero, i: M.i, b: M.o ? 1 : 0, f: M.failT > 0 ? 1 : 0,
-    hud: hud ? [hud.status || '', hud.frac == null ? -1 : r2(hud.frac), hud.warn ? 1 : 0] : null,
+    hw: workSnap(), hud: hud ? [hud.status || '', hud.frac == null ? -1 : r2(hud.frac), hud.warn ? 1 : 0] : null,
     mk: M.markers.map(m => [m.userData.con ? 1 : 0, r2(m.position.x), r2(m.position.z), r2(m.userData.r || 1), m.userData.ring.material.color.getHex(),
                             m.userData.beam.visible ? 1 : 0, m.visible ? 1 : 0, r2(m.userData.yaw || 0), r2(m.position.y)]),
     q: q && !q.hidden ? [r2(q.g.position.x), r2(q.g.position.y), r2(q.g.position.z), r2(q.g.rotation.y), q.tag.visible ? 1 : 0] : null,
@@ -1877,6 +1958,7 @@ function updateMissionGuest(dt){
   guestEvacuees(ms, dt);
   if (M.o && M.o.kind === 'infiltrate') infiltrateGuestFrame(ms && ms.inf, dt);
   updateWalkerGuest(dt);
+  workGuest(ms && ms.hw);   // what the host's objective offers a hero's hands (game/handwork.js)
   updateLanes(dt, G.gt);
   escortFocus(dt);
   if (!ms) return;

@@ -111,6 +111,24 @@ cover in practice; new cover should still be 1.5 m or more where it's meant to s
   is stood in for by a grunt or a blaster. A new mission's chapter needs no work; to introduce a foe, edit `DEBUTS`.
   New Game+, Act IV and the Missions page hold nobody back.
 
+## Objectives you work with your hands (`game/handwork.js`, `data/handwork.js`)
+
+No objective should be only "stand here". An objective offers its spots each frame (`offerWork`) and collects what the
+heroes did there (`takeWork`, `takeCall`); the prompt, the needle and co-op come with it.
+
+- **Consoles, cells, a room's terminal:** a needle sweeps a bar and F on the mark jumps the work ahead; a miss slips it.
+  Standing there still finishes it, at half the pace. A foe on top of the hero takes their hands off it and gives F back
+  to their own power. The heroes' own ways (`data/slice-ways.js`) and the styled locks still set the pace.
+- **Doors:** the Jedi cuts through with no fuse; the Mando plants a charge, backs off and blows it by hand, and the room
+  reels longer; the trooper stacks the squad and calls it. A charge nobody calls goes off by itself.
+- **Posts:** each foe beaten on a post turns a piece of it (`POST.kill`). Holding it clear only finishes the job.
+- **The walker:** hook the cable at a tow point, then run it round the leg. Let it out too far and it slips.
+- **Trouble in a hold:** partway through, the ramp jams or the relay drops, a run away from the spot. The hold crawls
+  until a hero (or the squad, H) puts it right. Holds with a twist or a named foe get none; `trouble: false` turns it
+  off for one, `trouble: 'ramp' | 'relay'` picks the words.
+
+`npm run smoke:handwork` plays each of them.
+
 ## Protect missions (holds with people to get out: game/lanes.js)
 
 A hold with evacuees (the refuge's younglings, the archivists, the pens' children, the barge's prisoners) is only fair

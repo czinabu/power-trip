@@ -83,9 +83,12 @@ try {
   await page.evaluate(() => { const w = GAME.walker.state(); GAME.player.group.position.set(w.x + 2, 0, w.z + 30); });
   await until(page, () => GAME.walker.state().shells > 0, 20, 'its guns firing');
   await shot(page, '1-march');
-  // the tow points: stand on each until its leg is tangled
+  // the tow points: each hooked, then run round until its leg is tangled
   for (let k = 0; k < 3; k++){
-    await until(page, (k) => { const w = GAME.walker.state(), a = w.anchors.filter(a => !a.done)[0]; if (!a) return true; GAME.player.group.position.set(a.x, 0, a.z); return w.anchors.filter(a => a.done).length > k; }, 30, 'tow point ' + (k + 1) + ' tangled', k);
+    await until(page, (k) => { const w = GAME.walker.state(), a = w.anchors.filter(a => !a.done)[0]; if (!a) return true;
+      const f = w.feet[a.leg], P = GAME.player.group.position;   // hook it, then carry the cable round the leg (data/handwork.js CABLE)
+      if (a.hooked){ const th = Math.atan2(P.x - f[0], P.z - f[2]) + 0.3; P.set(f[0] + Math.sin(th) * 4.5, 0, f[2] + Math.cos(th) * 4.5); } else P.set(a.x, 0, a.z);
+      return w.anchors.filter(a => a.done).length > k; }, 60, 'tow point ' + (k + 1) + ' tangled', k);
     if (!k) await shot(page, '2-tow-point');
   }
   if ((await state(page)).bound === 0) throw new Error('no leg shows as tangled');

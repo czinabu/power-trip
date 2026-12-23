@@ -106,11 +106,12 @@ frame per living duellist.
   step in through the wind-up and the cut. After a string (not a finisher) they skip back out. A share of their slips
   (`side`) are sidesteps round you instead of a backstep. The attack-turn limit is unchanged: measuring holds the turn.
 - **Counter:** a foe that turns a blow may answer at once, but only if it holds or can take a free attack turn.
-- **Saber lock:** your cut meeting a duellist's strike mid-arc binds the blades (`LOCK`). Mash LMB to drive through, or
-  break it with a kick (stamina) or a Force push (Force). Win and the foe reels with your riposte ready; lose and its
-  blade gets through.
-- **The struggle:** in a lock the foe bears down in SURGES (`DUEL.lock.surge`): its body flares and the bar's edge glows
-  for a beat, then it pushes `mul`× as hard. Presses inside a surge meet it and count `meet`×. The balance shows on the
+- **Saber lock:** your cut meeting a duellist's strike mid-arc binds the blades (`LOCK`). It drives into you in waves
+  (`DUEL.lock.surge`), and one LMB press as each lands turns it back; a press too soon doesn't, so clicking fast loses.
+  Settings · SABER LOCK · HOLD takes a held button instead (`DUEL.lock.hold`). Or break it with a kick (stamina) or a
+  Force push (Force). Win and the foe reels with your riposte ready; lose and its blade gets through.
+- **The struggle:** before each wave the foe rears back, its body flares and two marks close on the bar's marker; they
+  meet as the drive lands. The balance shows on the
   bodies (`press3d`): the loser is driven back and bends away, its blade forced up, and the crossing point slides
   toward it. You stay squared to the foe for the whole bind whatever the camera does (`player.lockFace`).
 - **Bolts:** acolytes bat blaster fire back at the shooter from the front.

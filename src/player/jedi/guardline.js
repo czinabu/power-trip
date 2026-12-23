@@ -23,14 +23,15 @@ import { netStrikeLine } from '../../enemies/duel.js';
 import { pvpOn } from '../../game/pvp-rules.js';
 import { stamDelay } from '../stamina.js';
 import { clamp, dampToward } from '../../utils.js';
-import { sfx } from '../../audio/sfx.js';
 import { minimalCues } from '../../enemies/guardcue.js';
+import { cueLevel } from '../../game/cue-level.js';
 
 const LINES = ['R', 'L', 'H', 'Lo'];   // the lines the guard covers (a thrust, T, is parry-or-dodge: no guard holds it)
-const RING_ANG = { R: 0, L: Math.PI, H: Math.PI / 2, Lo: -Math.PI / 2 };   // where the crescent sits for each (its right comes in on your left)
+const RING_ANG = { R: Math.PI, L: 0, H: Math.PI / 2, Lo: -Math.PI / 2 };   // where the crescent sits for each, in your own frame (+x is your left)
 
 /* where a strike from a foe's side arrives on you, as the catch picker reads it (anim/saber.js pickDeflect): side + is
-   your weapon side (right), h against the chest. The foe faces you, so its right comes in on your left. */
+   your weapon side (right), h against the chest. A line is named as YOU see it, the same way a foe's guard is
+   (data/guard-rings.js): R comes in from the right of your screen, L from the left. */
 export function lineCatch(line){
   return GUARD_LINE.catch[line] || null;
 }
@@ -38,7 +39,7 @@ export function lineCatch(line){
 /* ---------------- the guard's state ---------------- */
 // line: the line it covers now (null: nothing seen coming, it holds anywhere) · to: the line it is turning to · goT: when
 // that turn starts (after the react delay) · dur: how long the turn takes · manual: placed by hand, until `until`
-const GD = { line: null, to: null, goT: 0, dur: 0, manual: false, until: 0, flash: 0, flashCol: 0, heldFor: 0, quietT: 0, mRec: null, mSeq: 0, cueAt: -9 };
+const GD = { line: null, to: null, goT: 0, dur: 0, manual: false, until: 0, flash: 0, flashCol: 0, heldFor: 0, quietT: 0, mRec: null, mSeq: 0 };
 const now = () => G.gt;
 const reactOf = () => GUARD_TURN.react[G.diff] ?? GUARD_TURN.react.knight;
 
@@ -106,7 +107,7 @@ function threat(){
     if (!line) return;
     const dx = x - pp.x, dz = z - pp.z, d = Math.hypot(dx, dz);
     if (d > R || (d > 0.5 && (dx * f.x + dz * f.z) / d < 0.2)) return;
-    if (t < bt){ bt = t; best = { line, rec: rec || null, eta: eta ?? null }; }
+    if (t < bt){ bt = t; best = { line, rec: rec || null, eta: eta ?? null, x, z }; }
   };
   for (const e of enemies){
     if (e.dead || e.converted) continue;
@@ -145,8 +146,8 @@ export function noteGuardFlick(dx, dy){
   if (!player.blockHeld || isGunner() || player.saberLock || G.mode !== 'play') return;
   if (Math.hypot(FL.x, FL.y) < CUT_ANGLE.flick.min * GUARD_TURN.flick) return;
   if (!duellistNear()) return;   // looking round a crowd with the guard up isn't steering it
-  // the blade goes the way the hand went: left covers your left (the line its RIGHT comes in on), up covers the head
-  const line = Math.abs(FL.x) >= Math.abs(FL.y) * 0.8 ? (FL.x < 0 ? 'R' : 'L') : FL.y < 0 ? 'H' : 'Lo';
+  // the blade goes the way the hand went: left covers your left (L), up covers the head
+  const line = Math.abs(FL.x) >= Math.abs(FL.y) * 0.8 ? (FL.x < 0 ? 'L' : 'R') : FL.y < 0 ? 'H' : 'Lo';
   FL.x = FL.y = 0;
   startTurn(line, true);
 }
@@ -154,7 +155,7 @@ export function noteGuardFlick(dx, dy){
    places it the way a flick does: A your left, D your right, W overhead, S the legs. The left stick does the same on
    a pad (engine/gamepad.js feeds it as these keys). A direction already held as the guard goes up is only you
    moving: the guard stays automatic until you press one. */
-const KEY_LINE = { w: 'H', s: 'Lo', a: 'R', d: 'L' };   // (a pad's diagonal presses two at once: the side wins)
+const KEY_LINE = { w: 'H', s: 'Lo', a: 'L', d: 'R' };   // (a pad's diagonal presses two at once: the side wins)
 const KD = { w: false, s: false, a: false, d: false, last: null, at: -9, wasUp: false };
 function keySteer(up){
   let fresh = null;
@@ -275,9 +276,10 @@ function makeRing(){
     transparent: true, opacity: 0, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
   m.renderOrder = 5;
   // THE STRIKE MARK: a wedge outside the crescent (a blow on a line), a small ring on the middle (a thrust)
-  const mark = additive(new THREE.RingGeometry(1.0, 1.3, 20, 1, -0.5, 1.0), GUARD_TURN.mark.open);
+  const mark = additive(new THREE.RingGeometry(1.0, 1.0 + GUARD_TURN.mark.thick, 20, 1, -0.42, 0.84), GUARD_TURN.mark.open);
   const pip = additive(new THREE.RingGeometry(0.26, 0.34, 28), GUARD_TURN.mark.thrust);
-  grp.add(m, mark, pip); grp.userData.arc = m; grp.userData.mark = mark; grp.userData.pip = pip; grp.visible = false;
+  const at = new THREE.Group(); at.add(mark, pip); scene.add(at); grp.userData.at = at;   // (it hangs on the foe, not on you)
+  grp.add(m); grp.userData.arc = m; grp.userData.mark = mark; grp.userData.pip = pip; grp.visible = false;
   scene.add(grp);
   return grp;
 }
@@ -293,15 +295,20 @@ const _c = new THREE.Color();
 function drawRing(dt, up, th){
   GD.flash = Math.max(0, GD.flash - dt * 3);
   const show = up && !player.holstered && (GD.line || GD.to) && duellistNear() && !minimalCues();   // (MINIMAL: your blade is the guard's only sign)
-  GD.shown = !!show;
+  GD.shown = !!show && cueLevel() > 0.4;   // (the dial goes first)
   const marked = !!th && markOn() && G.mode === 'play' && !player.downed && !player.saberLock && !G.cutscene;
   if (!ring){ if (!show && !marked) return; ring = makeRing(); }
   const arc = ring.userData.arc, mat = arc.material, mark = ring.userData.mark, pip = ring.userData.pip;
-  const faint = GUARD_TURN.ring.faint, want = show ? faint + GD.flash * (1 - faint) : 0;   // (your own guard: a thin faint arc that only brightens on a blow, so it never hides the blade coming in)
+  const faint = GUARD_TURN.ring.faint, want = show ? (faint + GD.flash * (1 - faint)) * cueLevel() : 0;   // (your own guard: a thin faint arc that only brightens on a blow, so it never hides the blade coming in)
   mat.opacity = dampToward(mat.opacity, want, dt, 12);
   drawMark(dt, marked ? th : null, mark, pip);
   arc.visible = mat.opacity > 0.01;
-  ring.visible = arc.visible || mark.visible || pip.visible;
+  const at = ring.userData.at; at.visible = mark.visible || pip.visible;
+  if (at.visible){   // just this side of the foe that is swinging, square to you
+    const p = playerPos(), M = GUARD_TURN.mark;
+    if (marked){ const dx = p.x - th.x, dz = p.z - th.z, d = Math.hypot(dx, dz) || 1, o = Math.min(M.fwd, d * 0.4); at.position.set(th.x + dx / d * o, p.y + M.up, th.z + dz / d * o); at.rotation.set(0, Math.atan2(-dx, -dz), 0); }
+  }
+  ring.visible = arc.visible;
   if (!ring.visible) return;
   const pp = playerPos(), f = fwd(), T = GUARD_TURN.ring;
   ring.position.set(pp.x + f.x * T.fwd, pp.y + T.up, pp.z + f.z * T.fwd);
@@ -315,18 +322,14 @@ function drawRing(dt, up, th){
 }
 /* the strike mark for threat `th` (null: fade it out): on the line's side, closing from `from`× the crescent's radius to
    `rest`× as the blow nears (a line known without its timing, a guest's puppet or a sparring partner, sits part way and
-   pulses); orange while that side is open, pale once the guard covers it; a feint's switch flashes it white, throws it
-   out and ticks twice */
+   pulses); orange while that side is open, pale once the guard covers it; a feint's switch flashes it white and throws
+   it out (the double tick is the blade's own: enemies/blade-glint.js) */
 function drawMark(dt, th, mark, pip){
   const M = GUARD_TURN.mark, thrust = !!th && th.line === 'T', on = !!th && !thrust && RING_ANG[th.line] != null;
   const m = thrust ? pip : mark, other = thrust ? mark : pip;
   other.material.opacity = dampToward(other.material.opacity, 0, dt, 20); other.visible = other.material.opacity > 0.01;
   if (!on && !thrust){ m.material.opacity = dampToward(m.material.opacity, 0, dt, 20); m.visible = m.material.opacity > 0.01; return; }
   const sinceFeint = th.rec ? now() - th.rec.feint : 9;
-  if (th.rec && sinceFeint < 0.12 && GD.cueAt !== th.rec.feint){   // the switch, once: a sharp double tick
-    GD.cueAt = th.rec.feint;
-    sfx(1750, 0.045, 'square', 0.05, 1200); setTimeout(() => sfx(2300, 0.05, 'square', 0.05, 1500), 70);
-  }
   const pop = Math.max(0, 1 - sinceFeint / 0.22);
   const near = th.eta == null ? 0.35 + 0.08 * Math.sin(now() * 14) : clamp(th.eta / M.lead, 0, 1);
   const s = thrust ? 1 + near * 2.2 : M.rest + (M.from - M.rest) * near + M.pop * pop;
@@ -334,7 +337,7 @@ function drawMark(dt, th, mark, pip){
   if (!thrust) m.rotation.z = pop > 0 || m.material.opacity < 0.05 ? RING_ANG[th.line] : dampToward(m.rotation.z, m.rotation.z + wrap(RING_ANG[th.line] - m.rotation.z), dt, 30);
   _c.setHex(pop > 0 ? M.feint : thrust ? M.thrust : covers(th.line) ? M.covered : M.open);
   m.material.color.lerp(_c, Math.min(1, dt * 22));
-  m.material.opacity = dampToward(m.material.opacity, 0.7 + 0.3 * (1 - near) + 0.3 * pop, dt, 24);
+  m.material.opacity = dampToward(m.material.opacity, (M.dim + (1 - M.dim) * Math.max(1 - near, pop)) * cueLevel(), dt, 24);
   m.visible = true;
 }
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));

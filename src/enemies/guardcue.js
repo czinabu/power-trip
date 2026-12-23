@@ -6,43 +6,42 @@
 import { onFileSwitch } from '../engine/save-files.js';
 import { G } from '../state.js';
 import { clamp } from '../utils.js';
-import { GUARD_RINGS, BLADE_CUE } from '../data/guard-rings.js';
+import { BLADE_CUE } from '../data/guard-rings.js';
 import { BLADE } from '../fx/blade-glow.js';
 import { noteDuelWon } from '../game/profile.js';
 import { runEarns } from '../game/run-state.js';
+import { bareCues, cueLevel, setCueWins } from '../game/cue-level.js';
 
 const KEY = 'sw_duelwins';
 let wins = 0;
-const readWins = () => { try { wins = parseInt(localStorage.getItem(KEY), 10) || 0; } catch(e){ wins = 0; } };
+const readWins = () => { try { wins = parseInt(localStorage.getItem(KEY), 10) || 0; } catch(e){ wins = 0; } setCueWins(wins); };
 readWins(); onFileSwitch(readWins);   // (another save file's count: engine/save-files.js)
 export const duelWins = () => wins;
-// DUEL CUES on MINIMAL (data/guard-rings.js): the blades alone. Training keeps the cues it teaches with
-export const minimalCues = () => (G.guardRings || 'minimal') === 'minimal' && !G.training;
+// the blades alone right now: DUEL CUES on MINIMAL, or on GUIDED once you have learned (game/cue-level.js)
+export const minimalCues = bareCues;
 
-// a guarding duellist went down: one more duel won (the ring fades with these on Knight)
+// the one-time word on a guard beaten on the wrong side (player/damage.js): once for each save file
+const SIDE_KEY = 'sw_wrongside';
+export const seenWrongSide = () => { try { return localStorage.getItem(SIDE_KEY) === '1'; } catch(e){ return !!G.seenWrongSide; } };
+export function noteWrongSide(){ G.seenWrongSide = true; try { localStorage.setItem(SIDE_KEY, '1'); } catch(e){} }
+
+// a guarding duellist went down: one more duel won (the cues fade with these on Knight)
 export function duelWon(e){
   if (!e || e.converted || e._duelWon || !runEarns()) return;   // (a sparring partner in training is no duel won: game/run-state.js)
   const guards = e.dp ? e.dp.block >= 0.4 : e.ng ? e.ng[5] >= 40 : false;   // (the puppet's snapshot: enemies/duel.js NG.block)
   if (!guards) return;
-  e._duelWon = true; wins++;
+  e._duelWon = true; wins++; setCueWins(wins);
   try { localStorage.setItem(KEY, String(wins)); } catch(err){}
   noteDuelWon();   // rank XP for your profile (game/profile.js: real fights only)
 }
 
-// the ring's share of its full brightness right now: 0 hidden, 1 full
-export function ringMul(){
-  const m = G.guardRings || 'minimal';
-  if (m === 'minimal' && !G.training) return 0;   // DUEL CUES · MINIMAL: read the blade (training still teaches with the ring)
-  if (m === 'always' || G.diff === 'padawan') return 1;
-  if (G.diff === 'master') return 0;
-  const L = GUARD_RINGS.learn, k = clamp((wins - L.after) / Math.max(1, L.by - L.after), 0, 1);
-  return 1 + (GUARD_RINGS.ghost - 1) * k;
-}
-// the ring's opacity: its usual (closer is brighter), scaled for the setting; a turned blow lights even a ghost ring
+// the ring's share of its full brightness right now: 0 hidden, 1 full (game/cue-level.js)
+export const ringMul = () => cueLevel();
+// the ring's opacity: its usual (closer is brighter), scaled for the setting
 export function ringOpacity(base, flash){
   const m = ringMul();
   if (m <= 0) return 0;
-  return base * m + flash;   // (a ghost ring still lights up when a blow is turned on its line)
+  return (base + flash) * m;
 }
 
 /* the blade's tell, every frame for a duellist with a lit saber: `read` while its guard has read your cut, `flash`

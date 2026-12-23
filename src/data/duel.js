@@ -18,7 +18,7 @@
      dodge    chance it steps back out of a cut it sees coming instead of blocking
      deflect  chance it bats a blaster bolt back at the shooter (saber users only)
      lock     a cut that meets its strike mid-arc becomes a SABER LOCK instead of a plain clash
-     push     how hard it drives a saber lock (balance per second)
+     push     how hard it drives a saber lock (0.5 is an even match: DUEL.lock.surge)
      ramp     feint and delay grow with run depth (data/tactics.js RAMP): the rank and file learn tricks as the run goes on
      stam     BREATH: the foe's own stamina (DUEL.breath). Blocking, slipping, swinging and countering spend it; run it dry
               and it can't guard or answer until it has backed off and caught its breath. Absent = no breath to manage.
@@ -200,22 +200,30 @@ export const DUEL = {
   thrustDmg: 1.35,        // a thrust hits this much harder than a cut
   dodgeStep: 7,           // backstep speed when it slips a cut
   flipTime: 0.5, flipHeight: 1.3,   // an Ataru master's slip is a backflip this long and this high (data/foe-forms.js FORM_STYLE flip)
-  // SABER LOCK — blades bind; mash LMB to drive through, or break it with a kick (E) or a Force push (F)
+  /* SABER LOCK — blades bind, and TIMING decides it: the foe gathers itself and drives into you in waves, and one press of
+     LMB as it lands (the two marks on the bar meet) turns that wave back on it. Break out with a kick (E) or a Force push (F).
+     Pressing fast doesn't help: a press while it is still gathering is TOO SOON, and that wave gets through. */
   /* reach: the blades meet this far out in front of you (m); clear: the foe's blade keeps this far off your body at the
      bind; armDist: a foe whose blade runs on from its arm (not a staff) stands this much further off than the kind's dist */
   /* time: how long the bind can last; when it runs out whoever is ahead by `decide` takes it (inside that, the blades
-     spring apart). press: how far one press drives (a steady mash wins in two or three seconds, not one, so the surges
-     get their turn). grace: LMB presses this long after the bind ends are swallowed, so the tail of a mash doesn't
-     fire a stray cut. */
-  lock: { reach: 0.75, clear: 0.42, armDist: 0.3, chance: 0.7, time: 5, decide: 0.2, grace: 0.22, press: 0.12, stam: 3, kickStam: 22, pushCost: 18, loseDmg: 16, heavyPress: 1.35, fastPress: 0.85,
+     spring apart). good / perfect: how far a press on the beat drives (three waves fit in a bind: two met of three wins it).
+     stam: what a press costs (a perfect one is free). heavyPress / fastPress: Djem So's and Ataru's share of that drive.
+     grace: LMB presses this long after the bind ends are swallowed, so a late one doesn't fire a stray cut. */
+  lock: { reach: 0.75, clear: 0.42, armDist: 0.3, chance: 0.7, time: 5, decide: 0.2, grace: 0.22, good: 0.34, perfect: 0.48, stam: 6, kickStam: 22, pushCost: 18, loseDmg: 16, heavyPress: 1.2, fastPress: 0.9,
     /* THE LOCK CAMERA (engine/camera.js): the lens swings out to a three-quarter side shot of the bind, `side` m off the
        line between you, `back` m behind your end of it, `up` m over your feet, and eases in by `push` × the balance
        (and `surge` in a surge) as the struggle tightens. in / out: how fast it swings over and back (per second). */
     cam: { side: 3.3, back: 0.9, up: 1.85, look: 1.35, push: 0.14, surge: 0.07, fov: 4, in: 5, out: 2.2 },
-    /* SURGE — the foe's push comes in waves: `first` / `every` s apart it gathers itself for `tell` s (its body flares,
-       the bar's edge glows, a whine rises), then bears down `mul`× as hard for `dur` s. A press inside the surge MEETS
-       it and counts `meet`×. */
-    surge: { first: [0.8, 1.2], every: [1.0, 1.6], tell: 0.32, dur: 0.45, mul: 2.6, meet: 1.6 },
+    /* SURGE — the foe's push comes in waves: `first` s in, then `every` s after the last, it gathers itself for `tell` s (it
+       rears back, its body flares, a whine rises, the bar's two marks close in), then drives for `dur` s. early / late: how
+       far before and after the drive lands a press still MEETS it (s, × wide by difficulty); exact: within this it is PERFECT.
+       slide: what a wave that isn't met takes (× its push over `norm`, the kind's push and the difficulty), soon: the
+       share of that a press made too soon still lets through. creep: the slow lean between waves (balance per s). */
+    surge: { first: [0.45, 0.75], every: [0.25, 0.7], tell: 0.6, dur: 0.4, early: 0.17, late: 0.17, exact: 0.06, wide: { padawan: 1.35, knight: 1, master: 0.8 },
+      slide: 0.36, norm: 0.5, soon: 0.75, creep: 0.03 },
+    /* HOLD (Settings · SABER LOCK): no timing. LMB held drives steadily (`rate` balance per s, `stam` a second) and braces
+       against the waves (they take `brace` of their slide). It wins on time and not outright, so timing stays worth it. */
+    hold: { rate: 0.17, stam: 6, brace: 0.35 },
     /* THE STRUGGLE ON SCREEN — how far the balance (−1 … 1) moves the bodies: give (m) the foe is driven back / crowds
        in, lean its pitch (back as it loses), arm its blade forced up, slide how far the crossing point moves toward the
        loser (your blade follows its blade wherever the bind goes: enemies/duel.js lockContact) */
@@ -267,7 +275,7 @@ export const WIND = {
    downward diagonals, the overhead, the rising cuts, a sweep at the knees and the thrust, plus two string finishers
    (a spinning cut and a two-handed slam). enemies/duel.js windupPose / strikePose drive the weapon from `from` (where
    the wind-up rears back to: the tell) through `to` (the far side of the follow-through).
-     line    where it comes in (its side: R its right = your left; H overhead; Lo the legs; T the thrust): your guard
+     line    where it comes in, as YOU see it (R from your right, L from your left; H overhead; Lo the legs; T the thrust): your guard
              meets it there (GUARD_LINE), and its feint switches to a cut on another line
      from/to sword arm [weaponArm.rotation.x (raise), .z (out +, across -), .y (yaw: sweeps a low cut round the front)]
      staff   the staff's [rotation.z, rotation.x] (missing: the line's WIND pose, as before)
@@ -328,13 +336,14 @@ export const STRING_DIFF = { padawan: -1, knight: 0, master: 1 };
 
 /* YOUR GUARD ON THEIR LINE (player/jedi/guardline.js). Hold the guard while a duellist within `range` winds up at you
    and your blade goes to meet that strike where it will come in, the way Jedi Academy's blocks did: catch is where on
-   you each line arrives, in the deflect picker's terms (side: + your weapon side, h: against the chest; the foe faces
-   you, so its right comes in on your left, a thrust straight down the middle). A clean parry then cuts back on the
-   line it left open (riposte: the cut's pattern in data/stances.js SWING_PATTERNS). */
+   you each line arrives, in the deflect picker's terms (side: + your weapon side, your right; h: against the chest).
+   Lines are named as you see them: R comes in from your right, L from your left, a thrust straight down the middle.
+   A clean parry then cuts back in from the side the strike came from (riposte: the cut's pattern in data/stances.js
+   SWING_PATTERNS; there diagL is the one that starts on your right). */
 export const GUARD_LINE = {
   range: 4.5,
-  catch: { R: { side: -0.6, h: 0.1 }, L: { side: 0.6, h: 0.1 }, H: { side: 0.15, h: 0.65 }, T: { side: 0.05, h: -0.1 }, Lo: { side: 0.4, h: -0.6 } },
-  riposte: { R: 'diagR', L: 'diagL', H: 'thrust', T: 'forward', Lo: 'forward' },
+  catch: { R: { side: 0.6, h: 0.1 }, L: { side: -0.6, h: 0.1 }, H: { side: 0.15, h: 0.65 }, T: { side: 0.05, h: -0.1 }, Lo: { side: 0.4, h: -0.6 } },
+  riposte: { R: 'diagL', L: 'diagR', H: 'thrust', T: 'forward', Lo: 'forward' },
 };
 
 /* THE MANDALORIAN'S CLOSE-QUARTERS KIT (E). No Jedi forms, but a bounty hunter who has fought every kind of thing:

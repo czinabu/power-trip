@@ -499,15 +499,22 @@ function setAimHint(on){
 }
 { let v; try { v = localStorage.getItem('sw_aimhint'); } catch(e){} setAimHint(v !== '0'); }
 document.getElementById('aimhintctl').addEventListener('click', (e) => { e.stopPropagation(); audioInit(); setAimHint(!G.aimHint); });
-// DUEL CUES — how much is drawn over a duel: MINIMAL (the blades alone, the default), GUIDED (the guard ring fading as
-// you learn, the strike mark, the bars and the words) or FULL (data/guard-rings.js). A new key: everyone starts on MINIMAL
-function setGuardRings(m){
-  G.guardRings = GUARD_RINGS.modes.includes(m) ? m : 'minimal';
-  try { localStorage.setItem('sw_duelcues', G.guardRings); } catch(e){}
+// DUEL CUES — how much is drawn over a duel: GUIDED (the default: what training teaches with, going as you win duels),
+// MINIMAL (the blades alone) or FULL (data/guard-rings.js). Saved only once picked
+function setGuardRings(m, save){
+  G.guardRings = GUARD_RINGS.modes.includes(m) ? m : 'fading';
+  if (save) try { localStorage.setItem('sw_duelcues', G.guardRings); } catch(e){}
   const v = document.getElementById('guardringval'); if (v) v.textContent = GUARD_RINGS.names[G.guardRings];
 }
 { let v; try { v = localStorage.getItem('sw_duelcues'); } catch(e){} setGuardRings(v); }
-document.getElementById('guardringctl').addEventListener('click', (e) => { e.stopPropagation(); audioInit(); const M = GUARD_RINGS.modes; setGuardRings(M[(M.indexOf(G.guardRings) + 1) % M.length]); });
+document.getElementById('guardringctl').addEventListener('click', (e) => { e.stopPropagation(); audioInit(); const M = GUARD_RINGS.modes; setGuardRings(M[(M.indexOf(G.guardRings) + 1) % M.length], true); });
+// SABER LOCK — TIMED (a press as each push lands) or HOLD (the button held, for hands that can't: data/duel.js lock.hold)
+function setLockMode(m){
+  G.lockMode = m === 'hold' ? 'hold' : 'timed'; try { localStorage.setItem('sw_lockmode', G.lockMode); } catch(e){}
+  const v = document.getElementById('lockmodeval'); if (v) v.textContent = G.lockMode === 'hold' ? 'HOLD' : 'TIMED';
+}
+{ let v; try { v = localStorage.getItem('sw_lockmode'); } catch(e){} setLockMode(v); }
+document.getElementById('lockmodectl').addEventListener('click', (e) => { e.stopPropagation(); audioInit(); setLockMode(G.lockMode === 'hold' ? 'timed' : 'hold'); });
 // STRAFE — ALT toggles strafe on and off (the default), or strafes only while held (player/strafe.js)
 setStrafeMode(localStorage.getItem('sw_strafemode') || 'toggle');
 document.getElementById('strafectl').addEventListener('click', (e) => { e.stopPropagation(); audioInit(); setStrafeMode(G.strafeMode === 'hold' ? 'toggle' : 'hold'); });
@@ -778,7 +785,7 @@ function resetSettings(){
   setMouseSens(1); setAdsSens(0.4); setPadSens(1); setPadInvert(false); setPadAssist(true);
   setShakeScale(1); setRumble(1); setFlashScale(1); setCamSway(CAM_SWAY); setCamStyle(DEFAULT_CAMERA_STYLE); setFov(CFG.camera.fov);
   setFinToggle('finSlow', true); setFinToggle('finCam', true); setFinToggle('killCam', true); setSkywar('auto'); setCompass(true); setMinimap(true);
-  setStrafeMode('toggle'); setCutMouse(false); setSaberAssist('low'); setGuardRings('fading');
+  setStrafeMode('toggle'); setCutMouse(false); setSaberAssist('low'); setGuardRings('fading'); setLockMode('timed');
   setAimHint(true); setSwingMirror(false); setSaberGrip('regular');
   resetQuality(); resetReadability();
 }

@@ -76,3 +76,12 @@ and each hero's version of it.
    confirms, the home screen and its tab bar in each hero's look **done** (settings, controls, saves and the roadmap follow the
    hero too, not the house look). Still to do: the forms and mastery pages, the hub and zone panels, ability cards,
    the store; the forge, workbench and hub maps onto the shared tokens.
+
+## Reading a duel
+
+- **Sides are named as you see them.** A line `R` comes in from the right of your screen, `L` from the left: foes' guards and cuts, your guard, the dial, bosses and hero duels alike (a rival's cut is flipped on arrival in `net/pvp.js`).
+- **Blade glints** (`enemies/blade-glint.js`): arrows for a feint's switch, a star for a thrust, a cross for an unblockable. On for every hero and every DUEL CUES setting.
+- **DUEL CUES** (`game/cue-level.js`, numbers in `data/guard-rings.js`): GUIDED, the default, fades the markers as duels are won and brings them back after three wrong-side blocks running. MINIMAL and FULL stay as picked. Ask `cueLevel()`, never the setting itself.
+- **The duel plate** (`ui/duel-plate.js`): one for the named foe you face, each health block one perfect strike. It hides the bars over that foe's head (`e.plated`) and hangs under a final boss's own bar.
+- **The saber lock** (`enemies/duel.js`, numbers in `data/duel.js` `lock`): one press answers each wave, on the beat the bar's two marks meet. Settings · SABER LOCK · HOLD (`G.lockMode`) needs no timing.
+- **The duel view** (`data/config.js` `camera.ja.duelTilt`): the Jedi's view tips down onto the pair, slowly and without leaving the centre, and `player/blade-dim.js` lowers your own blade's glow.

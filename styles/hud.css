@@ -425,6 +425,9 @@ body.mando #guardcue{display:block}
 #lockbar .lb-foe{right:50%;border-radius:5px 0 0 5px;background:linear-gradient(270deg,rgba(255,90,70,.55),rgba(255,80,60,.95));box-shadow:0 0 10px rgba(255,80,60,.6)}
 #lockbar .lb-mid{position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:rgba(255,255,255,.5)}
 #lockbar .lb-fill{position:absolute;left:50%;top:-5px;width:6px;height:20px;margin-left:-3px;border-radius:3px;background:#fff;box-shadow:0 0 12px #ffe6b0,0 0 4px #fff}
+/* the beat (enemies/duel.js drawLockBar): two marks close on the marker and meet as the foe's drive lands */
+#lockbar .lb-in{position:absolute;top:-8px;height:22px;transform:translateX(-50%);border:solid #ffd24a;border-width:0 3px;border-radius:4px;opacity:0;filter:drop-shadow(0 0 5px rgba(255,190,70,.9))}
+#lockbar.surge .lb-in{border-color:#fff}
 /* the time left in the bind: when it runs out, whoever is ahead takes it */
 #lockbar .lb-time{position:relative;height:2px;margin:6px auto 0;width:60%;background:rgba(255,255,255,.12);border-radius:1px;overflow:hidden}
 #lockbar .lb-time i{position:absolute;inset:0;background:rgba(255,230,176,.75);transform-origin:50% 50%}
@@ -434,6 +437,9 @@ body.mando #guardcue{display:block}
 #lockbar.tell .lb-track{box-shadow:0 0 0 1px rgba(255,200,150,.7),0 0 14px rgba(255,150,80,.55)}
 #lockbar.surge .lb-track{box-shadow:0 0 0 2px rgba(255,80,50,.9),0 0 22px rgba(255,60,40,.75)}
 #lockbar.surge .lb-k{color:#ffb090}
+#lockbar.good .lb-k{color:#9ff0c0;text-shadow:0 0 12px rgba(90,240,160,.8)}
+#lockbar.good .lb-fill{background:#9ff0c0}
+#lockbar.bad .lb-k{color:#ff9a86;text-shadow:0 0 12px rgba(255,70,50,.8)}
 /* nearly through (either way): the label says so */
 #lockbar.win .lb-k{color:#bfe9ff;text-shadow:0 0 12px rgba(110,200,255,.8)}
 #lockbar.lose .lb-k{color:#ff9a86;text-shadow:0 0 12px rgba(255,70,50,.8)}
@@ -764,6 +770,7 @@ body.objview #objlist{opacity:.25}
 @keyframes csVote{from{box-shadow:0 0 0 rgba(255,210,74,0)}to{box-shadow:0 0 14px rgba(255,210,74,.45)}}
 /* THE KILL CAM's letterbox (engine/killcam.js): two thin bars that slide in with a big kill's cinematic shot */
 .kc-bar{position:fixed;left:0;right:0;height:0;background:#000;pointer-events:none}
+body.killcam :is(#cxnote,#banner){opacity:0!important;transition:none!important}
 .kc-bar.top{top:0}
 .kc-bar.bot{bottom:0}
 

@@ -31,6 +31,7 @@ import { pushKnock } from '../player/jedi/force.js';
 import { foeBlade, knockWeapon } from '../player/jedi/clash.js';
 import { guardArm, windAdd, gripKey, updateStance } from './foestance.js';
 import { ringOpacity, bladeCue, minimalCues } from './guardcue.js';
+import { watchFeint } from './blade-glint.js';
 import { cutMul } from '../player/jedi/weight.js';
 import { forceCostMul } from '../data/force-level.js';
 import { updateDisarm, endDisarm } from './disarm.js';
@@ -188,6 +189,7 @@ const strainOf = e => e.net ? (e.ng ? e.ng[NG.posture] / 100 : 0) : clamp((e.pos
 /* ---------------- per-frame (called from ai.js for every living duelling foe) ---------------- */
 export function updateDuel(e, dt, dist){
   const g = e.group, p = e.dp;
+  watchFeint(e, e.plan ? e.plan.side : null);   // a feint's switch flashes on its blade (enemies/blade-glint.js)
   if (e.disarm) updateDisarm(e, dt);   // MAKASHI took its blade: the hilt in flight, on the floor, or coming back (disarm.js)
   // posture drains back once the foe has been left alone for a moment
   // (a skilled blade of the rank and file keeps its strain longer: data/duel.js PERFECT.rank regen)
@@ -277,7 +279,7 @@ export function updateDuel(e, dt, dist){
   const watched = player.lockTarget === e || (showsGuard(e) && dist < DUEL.guardRange);
   // DUEL CUES · MINIMAL (data/guard-rings.js): one thin line, and only while its guard is under strain
   const lean = minimalCues() && !p.brace;
-  if ((lean ? e.posture > 0.5 : e.posture > 0.5 || spent || p.brace || watched) && !e.dead && (p.brace || dist < DUEL.guardRange * 2)){   // the Warbringer's bar is always up, like its health bar
+  if ((lean ? e.posture > 0.5 : e.posture > 0.5 || spent || p.brace || watched) && !e.dead && !e.plated && (p.brace || dist < DUEL.guardRange * 2)){   // (plated: the duel plate has its meters, ui/duel-plate.js) the Warbringer's bar is always up, like its health bar
     if (!e.postBar) makePostureBar(e);
     const b = e.postBar, k = clamp(e.posture / p.posture, 0, 1);
     b.visible = true; barLook(b, lean);
@@ -1020,12 +1022,13 @@ export function deflectPlayerBolt(e, b){
 }
 
 /* ============================================================
-   SABER LOCK — blades bind. Mash LMB to drive through (your form decides how hard each press pushes), break it with a
-   kick (E) for stamina or a Force push (F) for Force. Win: the foe reels, guard broken, your riposte is up. Lose: its
+   SABER LOCK — blades bind. The foe drives into you in waves: press LMB as each one lands to turn it back (DUEL.lock.surge;
+   your form decides how hard a press pushes), or hold LMB with the HOLD setting. Break it with a kick (E) for stamina or a
+   Force push (F) for Force. Win: the foe reels, guard broken, your riposte is up. Lose: its
    blade gets through. Hold too long and the bind breaks apart. Where the blades met sets the kind of bind (high, low,
    mid, or body to body out of a long exchange: DUEL.lockKinds), how it looks, how hard it bears down and how it ends.
    ============================================================ */
-export const LOCK = { foe: null, bal: 0, t: 0, fx: 0, buzz: 0, kind: 'mid', next: 0, tell: 0, surge: 0, met: 0, show: 0, pulse: 0 };
+export const LOCK = { foe: null, bal: 0, t: 0, fx: 0, buzz: 0, kind: 'mid', next: 0, tell: 0, surge: 0, ans: null, word: '', wordT: 0, show: 0, pulse: 0 };
 const lockKind = () => DUEL.lockKinds[LOCK.kind] || DUEL.lockKinds.mid;
 // how far apart you stand in the bind: a blade held out on the arm (not a staff held in the middle) stands a little
 // further off, so its length can cross yours out in front of you instead of reaching through you (not hilt to hilt)
@@ -1040,15 +1043,15 @@ export function lockKindAt(at){
 /* THE BAR — the balance on screen: the marker glides after it (no 22 px jump per press), the side that's winning fills
    from the middle in its colour, each press kicks the marker, and the line under the track runs down to the end of
    the bind (when it runs out, whoever is ahead takes it) */
-let lockEl = null, lockFill = null, lockYou = null, lockFoe = null, lockTime = null;
+let lockEl = null, lockFill = null, lockYou = null, lockFoe = null, lockTime = null, lockIn = null, lockWord = null, lockDo = null;
 function lockBar(show){
   if (!lockEl){
     lockEl = document.getElementById('lockbar');
-    if (lockEl){ lockFill = lockEl.querySelector('.lb-fill'); lockYou = lockEl.querySelector('.lb-you'); lockFoe = lockEl.querySelector('.lb-foe'); lockTime = lockEl.querySelector('.lb-time i'); }
+    if (lockEl){ lockFill = lockEl.querySelector('.lb-fill'); lockYou = lockEl.querySelector('.lb-you'); lockFoe = lockEl.querySelector('.lb-foe'); lockTime = lockEl.querySelector('.lb-time i'); lockIn = lockEl.querySelector('.lb-in'); lockWord = lockEl.querySelector('.lb-k'); lockDo = lockEl.querySelector('.lb-do'); }
   }
   if (lockEl) lockEl.classList.toggle('on', show);
-  if (lockEl && !show) lockEl.classList.remove('tell', 'surge', 'win', 'lose');
-  if (show) drawLockBar();
+  if (lockEl && !show) lockEl.classList.remove('tell', 'surge', 'win', 'lose', 'good', 'bad');
+  if (show){ if (lockDo) lockDo.textContent = holding() ? 'hold' : 'as the marks meet'; drawLockBar(); }
 }
 function drawLockBar(){
   if (!lockEl) return;
@@ -1057,6 +1060,14 @@ function drawLockBar(){
   if (lockYou) lockYou.style.width = Math.max(0, b) * 50 + '%';
   if (lockFoe) lockFoe.style.width = Math.max(0, -b) * 50 + '%';
   if (lockTime) lockTime.style.transform = 'scaleX(' + clamp(1 - LOCK.t / DUEL.lock.time, 0, 1).toFixed(3) + ')';
+  // THE BEAT: two marks close on the marker as it gathers itself, and meet as the drive lands
+  if (lockIn){
+    const up = !holding() && !LOCK.ans && (LOCK.tell > 0 || LOCK.surge > 0), k = LOCK.tell > 0 ? LOCK.tell / DUEL.lock.surge.tell : 0;
+    lockIn.style.left = (50 + b * 50) + '%'; lockIn.style.opacity = up ? 1 : 0; lockIn.style.width = (14 + k * 150).toFixed(1) + 'px';
+  }
+  const w = LOCK.wordT > 0 ? LOCK.word : 'SABER LOCK';
+  if (lockWord && lockWord.textContent !== w) lockWord.textContent = w;
+  lockEl.classList.toggle('good', LOCK.wordT > 0 && (LOCK.ans === 'good' || LOCK.ans === 'perfect')); lockEl.classList.toggle('bad', LOCK.wordT > 0 && (LOCK.ans === 'early' || LOCK.ans === 'late'));
   lockEl.classList.toggle('win', b > 0.6); lockEl.classList.toggle('lose', b < -0.6);
 }
 /* THE LOCK CAMERA — what engine/camera.js frames while the blades are bound (DUEL.lock.cam): a three-quarter side shot
@@ -1071,7 +1082,7 @@ function lockCamFrame(cp){
 export function startLock(e, kind){
   if (LOCK.foe || !e.dp || !e.dp.lock) return false;
   LOCK.foe = e; LOCK.bal = 0; LOCK.t = 0; LOCK.fx = 0; LOCK.buzz = 0; LOCK.kind = DUEL.lockKinds[kind] ? kind : 'mid';
-  LOCK.next = rand(DUEL.lock.surge.first[0], DUEL.lock.surge.first[1]); LOCK.tell = LOCK.surge = 0; LOCK.met = 0; LOCK.show = 0; LOCK.pulse = 0;
+  LOCK.next = rand(DUEL.lock.surge.first[0], DUEL.lock.surge.first[1]); LOCK.tell = LOCK.surge = 0; LOCK.ans = null; LOCK.wordT = 0; LOCK.show = 0; LOCK.pulse = 0;
   const K = lockKind();
   e.flourishT = 0; e.fl0 = null; e.lockA = null;
   e.state = 'lock'; e.st = 99; e.plan = null;
@@ -1093,7 +1104,7 @@ export function startLock(e, kind){
   S.clash(cp, true, e.form);
   G.hitstop = Math.max(G.hitstop, 0.12); G.shake = Math.max(G.shake, 0.6);
   G.slowmo = Math.min(G.slowmo, 0.35); G.slowmoT = Math.max(G.slowmoT, 0.25);
-  if (!G.seenLock){ G.seenLock = true; showBanner('SABER LOCK', 'Mash LMB to drive through · E to kick out · F to Force-shove', 2.6); }
+  if (!G.seenLock){ G.seenLock = true; showBanner('SABER LOCK', (holding() ? 'Hold LMB to drive through' : 'Press LMB as the two marks meet') + ' · E to kick out · F to Force-shove', 2.6); }
   if (K.label) floater(V3(cp.x, cp.y + 0.45, cp.z), K.label, '#ffe9a8', 'key');
   lockBar(true);
   if (G.stats) G.stats.locks = (G.stats.locks || 0) + 1;
@@ -1186,23 +1197,34 @@ export function updateSaberLock(dt){
   if (player.dashT > 0 || player.flinchT > 0.3){ splitLock(); return; }   // dashed (or knocked) out of it
   LOCK.t += dt;
   const K = lockKind(), L = DUEL.lock, Sg = L.surge, P3 = L.press3d;
-  // THE SURGE — every so often it gathers itself (its body flares, the bar's edge glows: the tell), then bears down
-  // hard for a beat. Meet it with your own presses and you hold the line; let it come and the bind slides your way.
-  if (LOCK.surge > 0) LOCK.surge -= dt;
-  else if (LOCK.tell > 0){
+  // THE SURGE — it gathers itself (it rears back, its body flares, the bar's marks close in: the tell), then drives. Met on
+  // the beat, the wave turns back on it (lockPress); let through, the bind slides your way
+  if (LOCK.wordT > 0) LOCK.wordT -= dt;
+  const late = Sg.late * wideOf(), hold = holding() && lmb;
+  if (LOCK.surge > 0){
+    LOCK.surge -= dt;
+    if (!LOCK.ans && Sg.dur - LOCK.surge > late) lockSlide('late', e, K);
+    if (LOCK.surge <= 0) LOCK.next = rand(Sg.every[0], Sg.every[1]);
+  } else if (LOCK.tell > 0){
     if ((LOCK.tell -= dt) <= 0){
-      LOCK.surge = Sg.dur; LOCK.met = 0;
+      LOCK.surge = Sg.dur; LOCK.tell = 0;
+      if (LOCK.ans === 'early') lockSlide('early', e, K);
+      else if (holding()) lockSlide(hold ? 'held' : 'late', e, K);
       S.lockArc(lockContact(), true);   // the grind of it bearing down: a heavy arc spits out of the bind
       G.shake = Math.max(G.shake, 0.4);
     }
-  } else if ((LOCK.next -= dt) <= 0){
-    LOCK.tell = Sg.tell / Math.sqrt(diffMul()); LOCK.next = rand(Sg.every[0], Sg.every[1]);
-    sfx(rand(300, 340), Sg.tell, 'triangle', 0.025, rand(620, 700));   // the rising whine before it pushes
-    if (!G.seenSurge){ G.seenSurge = true; floater(V3(e.group.position.x, e.group.position.y + 2.1, e.group.position.z), 'IT BEARS DOWN · MASH TO MEET IT', '#ff9a6a'); }
+  } else if ((LOCK.next -= dt) <= 0 && L.time - LOCK.t > Sg.tell + late){   // (never a wave the bind is too short to answer)
+    LOCK.tell = Sg.tell; LOCK.ans = null; LOCK.wordT = 0;
+    sfx(rand(300, 340), Sg.tell, 'triangle', 0.03, rand(620, 700));   // the rising whine, topping out as it drives
   }
-  if (lockEl){ lockEl.classList.toggle('tell', LOCK.tell > 0); lockEl.classList.toggle('surge', LOCK.surge > 0); }
-  const surging = LOCK.surge > 0;
-  LOCK.bal -= e.dp.push * K.push * diffMul() * dt * (0.8 + LOCK.t * 0.1) * (surging ? Sg.mul : 1);   // it bears down harder the longer it lasts
+  if (hold){   // HOLD: a steady drive for as long as the button and your breath last
+    const dry = player.stam < 1;
+    LOCK.bal += L.hold.rate * lockForm() * dt * (dry ? 0.3 : 1);
+    player.stam = Math.max(0, player.stam - L.hold.stam * dt); player.stamDelay = stamDelay();
+  }
+  if (lockEl){ lockEl.classList.toggle('tell', LOCK.tell > 0); lockEl.classList.toggle('surge', LOCK.surge > 0 && LOCK.ans !== 'good' && LOCK.ans !== 'perfect'); }
+  const surging = LOCK.surge > 0, gather = LOCK.tell > 0 ? 1 - LOCK.tell / Sg.tell : 0;
+  LOCK.bal -= Sg.creep * lockWeight(e, K) * dt;
   const g = e.group, pp = playerPos(), u = g.userData;
   // face to face, weapon on the bind's line; whoever is winning leans in, the loser bends back (body to body: chest to chest)
   const ax = g.position.x - pp.x, az = g.position.z - pp.z, ad = Math.hypot(ax, az) || 1;
@@ -1211,7 +1233,7 @@ export function updateSaberLock(dt){
   const b = clamp(LOCK.bal, -1, 1);
   const want = lockDist(e, K) + b * P3.give;   // driven back as you win, crowding you as it does
   g.position.x = pp.x + ax / ad * dampToward(ad, want, dt, 6); g.position.z = pp.z + az / ad * dampToward(ad, want, dt, 6);
-  g.rotation.x = dampToward(g.rotation.x, (LOCK.kind === 'body' ? 0.24 : 0.14) - b * P3.lean + (surging ? 0.1 : 0), dt, 10);
+  g.rotation.x = dampToward(g.rotation.x, (LOCK.kind === 'body' ? 0.24 : 0.14) - b * P3.lean + (surging ? 0.12 : 0) - gather * 0.16, dt, surging ? 18 : 10);   // (it rears back to gather, then throws its weight in)
   const tr = Math.sin(G.gt * 31) * (0.04 + (surging ? 0.05 : 0));   // the blades tremble against each other, worse in a surge
   if (player.lockPush > 0) player.lockPush -= dt;
   const jolt = Math.max(0, player.lockPush || 0) * 1.2;   // each press of yours heaves its blade up a touch (yours rides with it)
@@ -1250,22 +1272,40 @@ export function updateSaberLock(dt){
     else splitLock();
   }
 }
-// LMB in a lock: drive the blade. Each press costs a little stamina; a dry press barely moves it.
+/* ---- answering a wave ---- */
+let lmb = false;   // LMB (or the pad's trigger) is down: what the HOLD setting reads, even if it was down before the blades bound
+document.addEventListener('mousedown', (ev) => { if (ev.button === 0) lmb = true; }, true);
+document.addEventListener('mouseup', (ev) => { if (ev.button === 0) lmb = false; }, true);
+window.addEventListener('blur', () => { lmb = false; });
+const holding = () => G.lockMode === 'hold';
+const wideOf = () => DUEL.lock.surge.wide[G.diff] || 1;
+const lockWeight = (e, K) => clamp(e.dp.push / DUEL.lock.surge.norm, 0.6, 1.5) * K.push * diffMul();
+const lockForm = () => isGunner() ? 1.1 : G.stance === 'djemso' ? DUEL.lock.heavyPress : G.stance === 'ataru' ? DUEL.lock.fastPress : 1;
+function lockSay(ans, word){ LOCK.ans = ans; LOCK.word = word; LOCK.wordT = 0.6; }
+// a wave that got through (all of it, or the share left by a press made too soon or a held brace)
+function lockSlide(how, e, K){
+  const L = DUEL.lock, Sg = L.surge;
+  LOCK.bal -= Sg.slide * lockWeight(e, K) * (how === 'early' ? Sg.soon : how === 'held' ? L.hold.brace : 1);
+  if (how === 'late') lockSay('late', 'DRIVEN BACK'); else LOCK.ans = how;
+  G.shake = Math.max(G.shake, how === 'held' ? 0.25 : 0.5);
+}
+// LMB in a lock: one press answers each wave. On the beat it turns the wave back; while the foe is still gathering it is
+// too soon; between waves it does nothing
 export function lockPress(){
-  if (!LOCK.foe) return;
-  const L = DUEL.lock;
-  const formMul = isGunner() ? 1.1 : G.stance === 'djemso' ? L.heavyPress : G.stance === 'ataru' ? L.fastPress : 1;
-  const dry = player.stam < L.stam;
-  player.stam = Math.max(0, player.stam - L.stam); player.stamDelay = stamDelay();
-  // a press into its surge MEETS it: worth more, and the first few say so
-  const meet = LOCK.surge > 0 ? L.surge.meet : 1;
-  LOCK.bal += L.press * formMul * (dry ? 0.35 : 1) * meet;
-  if (meet > 1 && ++LOCK.met === 3) floater(V3(LOCK.foe.group.position.x, LOCK.foe.group.position.y + 1.9, LOCK.foe.group.position.z), 'MET IT', '#ffe9a8');
+  if (!LOCK.foe || holding() || LOCK.ans) return;
+  const L = DUEL.lock, Sg = L.surge, off = LOCK.tell > 0 ? -LOCK.tell : LOCK.surge > 0 ? Sg.dur - LOCK.surge : null;   // s from the beat
   player.lockPush = 0.12;   // each shove jolts your blade up into its (updateSaberLock)
-  LOCK.pulse = dry ? 0.4 : 1;   // ...and kicks the bar's marker
-  G.shake = Math.max(G.shake, dry ? 0.18 : 0.28);   // a heave you feel through the lens
-  sparks(lockContact(), 0xffffff, 3, 9, { life: 0.18, size: 0.4 });
-  S.lockArc(lockContact(), true);   // each heave of the blade cracks an arc off the bind
+  if (off == null){ LOCK.pulse = 0.4; return; }
+  const dry = player.stam < L.stam, exact = Math.abs(off) <= Sg.exact * wideOf();
+  if (!exact){ player.stam = Math.max(0, player.stam - L.stam); player.stamDelay = stamDelay(); }
+  if (off < -Sg.early * wideOf()){ lockSay('early', 'TOO SOON'); LOCK.pulse = 0.4; sfx(160, 0.08, 'square', 0.03, 110); return; }
+  LOCK.bal += (exact ? L.perfect : L.good) * lockForm() * (dry && !exact ? 0.5 : 1);
+  lockSay(exact ? 'perfect' : 'good', exact ? 'PERFECT' : 'MET IT');
+  LOCK.pulse = 1;   // ...and kicks the bar's marker
+  const cp = lockContact();
+  G.shake = Math.max(G.shake, 0.32); G.hitstop = Math.max(G.hitstop, exact ? 0.07 : 0.04);
+  clashFlash(cp, stance().blade, exact); sparks(cp, 0xffffff, exact ? 8 : 4, 10, { life: 0.2, size: 0.42 });
+  S.clash(cp, exact, LOCK.foe.form);
 }
 // E in a lock: a boot to the gut ends it — if you have the stamina
 export function lockKick(){
@@ -1383,6 +1423,14 @@ export function duelRec(e){
 }
 // guest: the line a host's duellist is winding up on (null: not striking), from the snapshot
 export const netStrikeLine = e => (e.ng && e.ng[NG.strike] >= 0 ? STRIKE_LINES[e.ng[NG.strike]] : null);
+/* THE DUEL PLATE (ui/duel-plate.js): a named duellist that holds a guard gets one, and what it shows, on the host's screen
+   or a guest's: strain and breath 0 … 1 (breath null: it has none), winded, open (its guard is broken: hit it) */
+export const plateFoe = e => skilled(e) && named(e) && !e.warbringer;
+export function duelMeters(e){
+  const n = e.net ? e.ng : null, open = e.state === 'stagger' || (!e.net && G.gt < (e.openUntil || 0));
+  if (e.net) return { strain: n ? n[NG.posture] / 100 : 0, breath: n && n[NG.breath] >= 0 ? n[NG.breath] / 100 : null, winded: !!(n && n[NG.winded]), open };
+  return { strain: strainOf(e), breath: e.breath != null ? clamp(e.breath / e.breathMax, 0, 1) : null, winded: !!e.winded, open };
+}
 // guest: the puppet's own copy of the profile, from the snapshot (what its bolt deflection, the saber lock and the
 // Makashi bonus read), rebuilt only when it changes
 export function netProfile(e){
@@ -1502,6 +1550,7 @@ export function netGuardHit(e, kind, amt, line, ax, az){
 export function updatePuppetDuel(e, dt){
   const n = e.ng, g = e.group, a = g.userData.guardArc;
   if (!n){ if (a) a.visible = false; if (e.postBar) e.postBar.visible = false; updateFormTag(e, false); return; }
+  watchFeint(e, netStrikeLine(e));
   const pp = playerPos(), dist = Math.hypot(pp.x - g.position.x, pp.z - g.position.z);
   if (n[NG.block] >= 40){
     if (!a) makeGuardArc(e);
@@ -1522,7 +1571,7 @@ export function updatePuppetDuel(e, dt){
   const brace = !!n[NG.brace], hasBreath = n[NG.breath] >= 0, spent = hasBreath && n[NG.breath] < 99;
   const watched = player.lockTarget === e || (n[NG.block] >= 40 && dist < DUEL.guardRange);   // (as the host's: updateDuel)
   const lean = minimalCues() && !brace;   // (as updateDuel: MINIMAL's one thin line)
-  if ((lean ? n[NG.posture] > 0 : n[NG.posture] > 0 || spent || brace || watched) && !e.dead && (brace || dist < DUEL.guardRange * 2)){
+  if ((lean ? n[NG.posture] > 0 : n[NG.posture] > 0 || spent || brace || watched) && !e.dead && !e.plated && (brace || dist < DUEL.guardRange * 2)){
     if (!e.postBar) makePostureBar(e, hasBreath);
     const b = e.postBar, k = n[NG.posture] / 100;
     b.visible = true; barLook(b, lean);

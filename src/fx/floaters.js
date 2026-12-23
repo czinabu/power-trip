@@ -5,6 +5,7 @@ import { camera } from '../engine/renderer.js';
 import { rand, TMP } from '../utils.js';
 import { G } from '../state.js';
 import { CALL, TIER, rankOf, duelQuiet } from '../data/callouts.js';
+import { bareCues } from '../game/cue-level.js';
 
 /* ---------- floating damage text ---------- */
 // Damage numbers come from a fixed POOL of recycled divs (built once, lazily) rather
@@ -43,8 +44,8 @@ const isNumber = (t) => typeof t === 'number' || /^[+\-−]?\d+$/.test(t);
 const tidy = (t) => typeof t === 'number' ? Math.round(t) : String(t).replace(/\d+\.\d{3,}/g, (m) => String(Math.round(+m)));
 
 function say(worldPos, text, color, big, kind){
-  // DUEL CUES · MINIMAL: routine blade work goes unsaid (data/callouts.js DUEL_QUIET)
-  if ((G.guardRings || 'minimal') === 'minimal' && !G.training && duelQuiet(text)){ _stats.quiet++; return; }
+  // DUEL CUES with the blades alone (game/cue-level.js): routine blade work goes unsaid (data/callouts.js DUEL_QUIET)
+  if (duelQuiet(text) && bareCues()){ _stats.quiet++; return; }
   const r = rankOf(text, kind), tier = r.tier, now = performance.now();
   if (tier === TIER.ROUTINE && !G.training && (_taught.get(text) || 0) >= CALL.teach){
     _stats.quiet++; if (_cue && r.cue) _cue(r.cue, worldPos, color);

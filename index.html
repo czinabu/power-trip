@@ -208,7 +208,7 @@
   <div id="guarddial" style="display:none"><i></i></div>
   <div id="objlist"></div>
   <div id="netping"></div>
-  <div id="lockbar"><div class="lb-k">SABER LOCK</div><div class="lb-track"><div class="lb-foe"></div><div class="lb-you"></div><div class="lb-mid"></div><div class="lb-fill"></div></div><div class="lb-time"><i></i></div><div class="lb-hint"><b>LMB</b> drive &nbsp;·&nbsp; <b>E</b> kick &nbsp;·&nbsp; <b>F</b> shove</div></div>
+  <div id="lockbar"><div class="lb-k">SABER LOCK</div><div class="lb-track"><div class="lb-foe"></div><div class="lb-you"></div><div class="lb-mid"></div><div class="lb-fill"></div><div class="lb-in"></div></div><div class="lb-time"><i></i></div><div class="lb-hint"><b>LMB</b> <span class="lb-do">as the marks meet</span> &nbsp;·&nbsp; <b>E</b> kick &nbsp;·&nbsp; <b>F</b> shove</div></div>
   <div id="reticle"><span class="ring"></span><span class="rl t"></span><span class="rl r"></span><span class="rl b"></span><span class="rl l"></span><span class="dot"></span><span class="blk"></span></div>
   <div id="guardcue"><span class="gc-arc"></span><span class="gc-tap"></span></div>
   <div id="energymeter"><div id="energyfill"></div><div id="energyfill2"></div><div id="ventband"></div></div>
@@ -460,7 +460,7 @@
           <label class="setpill" title="How bright the full-screen flashes are (parries, explosions, hits). 0 turns them off">FLASHES<input type="range" id="flashsl" min="0" max="1.5" step="0.05" value="1"><span class="setval" id="flashval">100%</span></label>
           <div class="setpill" id="finslowctl" title="Saber finishers: a short dip into slow motion on the killing blow">FINISHER SLOW-MO<span class="setval" id="finslowval">ON</span></div>
           <div class="setpill" id="fincamctl" title="Saber finishers: the camera pushes in a touch while one plays">FINISHER CAMERA<span class="setval" id="fincamval">ON</span></div>
-          <div class="setpill" id="killcamctl" title="Big kills (the last foe of a fight, a duellist finished, a boss) get a short cinematic shot in slow motion. Only when nothing else is a threat; moving or attacking cuts it short">KILL CAM<span class="setval" id="killcamval">ON</span></div>
+          <div class="setpill" id="killcamctl" title="Big kills (the last foe of a fight, a duellist finished, a boss) get a short cinematic shot in slow motion, lit by your blade or your gun. OFF also keeps the room at full light in a saber lock. Only when nothing else is a threat; moving or attacking cuts it short">KILL CAM<span class="setval" id="killcamval">ON</span></div>
         </div>
         </div>
         <div class="set-col">
@@ -478,7 +478,8 @@
           <div class="setpill" id="compassctl" title="The strip along the top of the screen: which way you face (N, E, S, W), with a gold mark for the objective, your party, and in the hub the stations and doors">COMPASS<span class="setval" id="compassval">ON</span></div>
           <div class="setpill" id="minimapctl" title="The corner map in an open zone, on the big story maps and in your hub: the ground round you, the objective, the waystones or stations, your squad and party. M opens the full map either way">MINIMAP<span class="setval" id="minimapval">ON</span></div>
           <div class="setpill" id="aimhintctl" title="ON: the Jedi's crosshair turns red when it is on a foe. OFF: it stays white, read the fight yourself">AIM HINT<span class="setval" id="aimhintval">ON</span></div>
-          <div class="setpill" id="guardringctl" title="How much is drawn over a saber duel. MINIMAL (default): the blades alone, with one thin line for a duellist's guard strain. GUIDED: a ring on the side a duellist's guard covers (fading as you win duels), a mark for the side its strike comes from, and a word for each exchange. FULL: all of it, always">DUEL CUES<span class="setval" id="guardringval">MINIMAL</span></div>
+          <div class="setpill" id="guardringctl" title="How much is drawn over a saber duel. GUIDED (default): the rings, marks and words training teaches with, fading as you win duels, and back for a moment if your guard keeps going to the wrong side. MINIMAL: the blades alone. FULL: all of it, always. A flash on a foe's blade always marks a feint, a thrust or a blow you must dodge">DUEL CUES<span class="setval" id="guardringval">GUIDED</span></div>
+          <div class="setpill" id="lockmodectl" title="How you win a saber lock. TIMED: press attack once as each push lands, when the two marks on the bar meet. HOLD: keep attack held, no timing needed; it takes longer and uses stamina">SABER LOCK<span class="setval" id="lockmodeval">TIMED</span></div>
         </div>
         </div>
         <div class="set-grp set-read"><h4>SUBTITLES AND SCREEN</h4>

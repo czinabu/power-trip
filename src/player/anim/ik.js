@@ -299,7 +299,7 @@ export function reachCost(S, target){
   }
   return lo;
 }
-const BACK = -0.06, DEEP = 0.15, CLEAR = 1e-4, STEP = 0.22, EDGE = 0.03, KEEP = 0.45, ELBOW_RATE = 22, ELBOW_MOST = 40, POLE_FIRM = 0.5, ELBOW_TURN = 1.9, THROUGH = 0.12;   // clear enough; the ring search's step, the margin past the edge (rad); how much the last way is preferred; how fast the elbow settles (/s), and the most it turns round the ring (rad/s); how far off the arm's line a pole must lie to hold the elbow alone; past how much of a turn it picks the better way round (rad), and how deep in the body rules a way out
+const BACK = -0.06, DEEP = 0.15, CLEAR = 1e-4, STEP = 0.22, EDGE = 0.03, KEEP = 0.45, ELBOW_RATE = 22, ELBOW_MOST = 72, POLE_FIRM = 0.5, ELBOW_TURN = 1.9, THROUGH = 0.12;   // clear enough; the ring search's step, the margin past the edge (rad); how much the last way is preferred; how fast the elbow settles (/s), and the most it turns round the ring (rad/s); how far off the arm's line a pole must lie to hold the elbow alone; past how much of a turn it picks the better way round (rad), and how deep in the body rules a way out
 export function solveArmClear(arm, target, pole){
   const a = DIM.upper, b = DIM.fore, S = arm.sh.position;
   const T = _st.copy(target);

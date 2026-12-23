@@ -122,7 +122,7 @@ function clearLegs(node, R){
    up so much speed from one frame to the next (`gain` times its last speed, and `step` on top): a jump is carried round over
    three or four frames and eased in at the end, and a real stroke, which gathers speed, goes through untouched. The wind-up
    and the first of the stroke (DRAW) are held to less than the cut itself (CUT): its whip into contact is what makes a strike flow. */
-const DRAW = { gain: 1.4, step: 15 }, CUT = { gain: 1.9, step: 24 }, EASE = 0.65;   // all per 60th of a second. step: rad/s. EASE: how much of what's left is made up, once behind
+const DRAW = { gain: 1.6, step: 20 }, CUT = { gain: 3, step: 45 }, EASE = 0.65;   // all per 60th of a second. step: rad/s. EASE: how much of what's left is made up, once behind
 const _dir = new THREE.Vector3(), _to = new THREE.Vector3();
 function seen(node, root){
   const now = performance.now(), M = node.userData._seen || (node.userData._seen = { from: new THREE.Vector3(), at: new THREE.Vector3(), step: 0, last: 0, t: -1e9, dt: 0, late: false, was: false });

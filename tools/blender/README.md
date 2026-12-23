@@ -41,6 +41,14 @@ code changes. `body.py` runs it before it exports; to re-weight an exported body
 `npx vite --port 5181 &  node tools/shots/rom.mjs <out-dir>` (heroes held in the poses that bend a body hardest), and
 in motion with `node tools/shots/skin.mjs <out-dir> <hero>` after a build (`PROBE=1` prints how thin each joint gets).
 
+## The figure's proportions
+
+Every file here is modelled on one skeleton (`BUILT` in `src/player/model/rig.js`, the same numbers as `DIM` in `body.py`), and the
+game plays another (`DIM` in `rig.js`: longer legs and arms, a shorter trunk, broader shoulders, smaller helmets).
+`src/player/model/proportion.js` reshapes every vertex from the one to the other as the files load, so limb lengths, shoulder width
+and head size are tuned there, with nothing to regenerate. Keep modelling on `BUILT`, and check pieces in the game or with
+`tools/shots/hero-sheet.mjs` (`QS=proportions=old` shows them as modelled). `npc.py` reads the files as modelled.
+
 ## A hero's own outfit (`kitlib.py`, `mando.py`)
 
 `mando.py` models the whole Mandalorian outfit piece by piece on the hero body and writes `src/player/model/hero-mando.glb`

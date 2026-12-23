@@ -306,7 +306,10 @@ function outfitHead(k, t, set, glass, lit = 0.1, part = 'helmet', size = 1){
    crowd, under each unit's own bucket. o: { arm: hangs the weapon and the arms on the chest, helm: the bucket, build: how
    broad, set, paint: piece name → colour key }. The look (data/foe-looks.js) adds what it adds to any trooper: a woman's
    slighter frame, a marking, the bucket's pattern, field cloth. False when the file is missing */
-export const WOMAN = { chest: 0.9, hips: 0.97, deep: 0.95, arm: 0.92, leg: 0.94, head: 0.95 };
+/* how far a bare head sits down between the shoulders of a dressed body (the joint itself stays put): chin to shoulder
+   line is about a third of a head on a person, and the joint's height, set for helmets, leaves twice that */
+export const SIT = 0.085;
+export const WOMAN = { chest: 0.95, hips: 0.97, deep: 0.95, arm: 0.92, leg: 0.94, head: 0.95 };
 const LENS = { storm: 'stglowfilm', scout: 'scglowfilm', riot: 'srglowfilm', purge: 'pulensfilm', jet: 'p1lensfilm', helmet: 'kvisorfilm' };
 const LIT = { jet: 0.4, helmet: 0.5 };   // (a big lens burns lower)
 const PATTERN = { storm: [[], ['stormpeak'], []], riot: [['riotbrim'], [], ['riotbrim']], purge: [['purgecrest'], ['purgefins'], []], jet: [[], ['jetfin'], []] };   // by hv
@@ -473,7 +476,7 @@ const HELMETS = {
     if (k.cap === false){
       face(k, h, { ...F, style: F.style === 'bald' ? 'buzz' : F.style || 'part' });
       // the tell the cap badge would be: a rank pin lit on the collar, on the head so it turns with the look
-      k.glow(new THREE.BoxGeometry(0.05, 0.03, 0.01), t.eye, h, k.outfit ? [0.05, -0.055, 0.092] : [0.07, -0.03, 0.12], [0,0,0], { tag: 'eye' });
+      k.glow(new THREE.BoxGeometry(0.05, 0.03, 0.01), t.eye, h, k.outfit ? [0.05, -0.045, 0.116] : [0.07, -0.03, 0.12], [0,0,0], { tag: 'eye' });
       return;
     }
     face(k, h, { ...F, hair: false });
@@ -551,7 +554,7 @@ function helmet(k, name, t, y = 1.96){
   // a bare face reads small on an armoured frame from the game's camera: the head a size up (in a group inside the
   // head bone, so it still turns with the look), and a woman's bun or tail fuller
   const faced = k.bare || name === 'officer';
-  const h = faced ? k.group(hb) : hb;
+  const h = faced ? k.group(hb, [0, name === 'officer' && k.outfit ? -0.055 : 0, 0]) : hb;
   if (faced) h.scale.setScalar(1.08);
   if (k.face && faced) k.face = { ...k.face, bulk: 1.3 };
   if (k.bare){
@@ -974,7 +977,7 @@ export const MODELS = {
   // SITH ACOLYTE — a saber duellist in Sith robes, its own face under the hood or bare (enemies/saberist.js). A named
   // duel foe (data/saber-cast.js CAST) is built on this same body in its own look: Ilsa, the Inquisitor, the masters
   acolyte(k, t){
-    buildSaberist(k, t, k.look, { legBones, upper, cape, sideArm, weaponArm, NECK, outfitBody, dress, WOMAN });   // (every acolyte has a look: buildEnemyMesh)
+    buildSaberist(k, t, k.look, { legBones, upper, cape, sideArm, weaponArm, NECK, outfitBody, dress, WOMAN, SIT });   // (every acolyte has a look: buildEnemyMesh)
   },
   // JET TROOPER — rocket pack, T-visor, carbine (flyer)
   jet(k, t){
@@ -1101,7 +1104,7 @@ export const MODELS = {
   // other (officer). No armour: the one you can drop fast.
   officer(k, t){
     if (dressed('officer')){   // the uniform cut in Blender (tools/blender/npc.py uniform)
-      const B = k.fem ? { ...WOMAN, hips: 1, head: 1 } : { chest: 0.97 };
+      const B = k.fem ? { ...WOMAN, hips: 1, head: 1 } : { chest: 1.04 };
       k = outfitBody(k, B);
       const b = B.chest;
       k.add(block(0.13, 0.055, 0.02, 0.3), 'black', k.root, [0.125*b, 1.6, 0.186], [-0.12, 0.3, 0], { outline: false });   // rank plaque

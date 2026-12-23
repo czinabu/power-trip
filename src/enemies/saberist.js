@@ -85,13 +85,14 @@ export function buildSaberist(k, t, L, H){
    high collar; an Inquisitor's plates. The frames below build it only when the file is missing */
 function buildRobed(k, t, L, H){
   const f = L.build === 'f', inq = L.side === 'inq', jedi = L.side === 'jedi', robed = !!(L.hood && L.cloak && !inq), lord = L.armour === 'lord';
-  const B = f ? { ...H.WOMAN, head: 1 } : { chest: 1, hips: 1 };
+  const B = f ? { ...H.WOMAN, head: 1 } : { chest: 1.06, hips: 1 };
   B.chest *= L.w || 1; B.hips *= 1 + ((L.w || 1) - 1) * 0.5;
   k.glove = 'glove';
   k = H.outfitBody(k, B);
   const w = 0.86 * B.chest, kb = (() => { const T = k.group(k.root); T.scale.set(FRAME.chest, 1, FRAME.depth); return k.within(T); })();
   const parts = ['base', ...(jedi ? ['tabard', 'bands', 'mid'] : inq ? ['short', 'collar'] : ['long', 'collar', ...(L.mantle ? [] : ['bands'])])];
   if (robed) parts.push('outer', 'cowl'); else if (L.cloak) parts.push(L.hood ? 'cowl' : 'lying');
+  if (!jedi) parts.push('gorget');   // (only a Jedi goes open at the throat)
   if (L.hood) parts.push('hood');
   if (L.mantle) parts.push('mantle');
   if (!L.cloak && L.armour !== 'warden') parts.push('backpouch');   // (a cape would lie through it)
@@ -107,8 +108,7 @@ function buildRobed(k, t, L, H){
   H.weaponArm(k, t, 1);
   head(k, t, L, f, H);
   const steel = L.armour === 'general' && { pec: 'steel', ribs: 'steel', blade: 'steel', spine: 'steel', bell: 'steel', guard: 'steel' };
-  // (only a Jedi goes open at the throat)
-  H.dress(k, 'robe', parts, (key, P) => (steel && steel[P.name.replace(/[LR]$/, '')]) || (key === 'skin' && !jedi ? 'suit' : null), B);
+  H.dress(k, 'robe', parts, (key, P) => (steel && steel[P.name.replace(/[LR]$/, '')]) || (P.name === 'throat' && !jedi ? false : null), B);
 }
 
 // trousers into tall boots; the Jedi's boots a shade lighter than the Sith's
@@ -285,8 +285,8 @@ function generalPlates(k, w){
 /* the head on the neck bone, as the helmets ride it (enemies/upper.js turns it to look): a face, and over it the
    look's hood, rebreather or full helm */
 function head(k, t, L, f, H){
-  const h = k.bone('head', k.root, [0, 1.96, 0], [0,0,0], H.NECK);
-  const F = L.face || {};
+  const F = L.face || {}, hb = k.bone('head', k.root, [0, 1.96, 0], [0,0,0], H.NECK);
+  const h = k.outfit && L.mask !== 'helm' ? k.group(hb, [0, L.mask === 'lord' ? -0.045 : -H.SIT, 0]) : hb;
   if (k.rig) k.rig.head = h;
   if (L.mask === 'helm'){
     if (dressed('imp')){   // the purge troopers' bucket, in black
@@ -346,7 +346,7 @@ function outerRobe(k, w){
 
 // the Inquisitor's rebreather: a dark plate over the mouth and jaw, red vents, straps to the ears
 function rebreather(k, h){
-  k.add(loft([{ y:-0.01, w:0.13, d:0.06, z:0.11 }, { y:0.05, w:0.18, d:0.08, z:0.11 }, { y:0.115, w:0.19, d:0.07, z:0.105 }], SOFT_LIMB), 'armor2', h);
+  k.add(loft([{ y:-0.03, w:0.13, d:0.06, z:0.115 }, { y:0.05, w:0.18, d:0.08, z:0.11 }, { y:0.115, w:0.19, d:0.07, z:0.105 }], SOFT_LIMB), 'armor2', h);
   for (const x of [-0.035, 0, 0.035]) k.add(block(0.012, 0.05, 0.01, 0.3), 'trim', h, [x, 0.055, 0.15], [0,0,0], NO_INK);
   for (const s of [-1, 1]) k.add(block(0.01, 0.022, 0.09, 0.3), 'black', h, [0.1*s, 0.1, 0.06], [0, 0.35*s, 0], NO_INK);
 }

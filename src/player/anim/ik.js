@@ -238,7 +238,7 @@ export function gripAt(R, arm, target, pole, fistLocal, aim, k = 1, ease = false
 export const TORSO = { rx: 0.2, rz: 0.15, lo: -0.75, top: 0.28, back: -0.16, pad: 0.05 };
 // the head too (an ellipsoid in chest space, measured off the Blender body): an overhead chamber can't run the forearm
 // down through the skull
-export const HEAD = { y: 0.58, z: 0.02, rx: 0.115, ry: 0.17, rz: 0.14 };
+export const HEAD = { y: DIM.headY + 0.1, z: 0.02, rx: 0.115, ry: 0.17, rz: 0.14 };
 // the build: TORSO is the standard build's trunk; a lean or broad hero's is taken in or let out across (x) and front to
 // back (z) the way model/body.js fitBody shaped the body (anim/saber.js sets it from the rig before it solves)
 export const BODY_FIT = { x: 1, z: 1 };

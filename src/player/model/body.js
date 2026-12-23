@@ -11,6 +11,7 @@ import bodyUrl from './hero-body.glb?url';
 import mandoUrl from './hero-mando.glb?url';
 import jediUrl from './hero-jedi.glb?url';
 import trooperUrl from './hero-trooper.glb?url';
+import { reshape, reshapeJoint } from './proportion.js';
 
 // a hero's own outfit file (tools/blender/<hero>.py or <hero>/): all he wears; hero-body.glb is the body alone
 const OUTFITS = { jedi: jediUrl, mando: mandoUrl, trooper: trooperUrl };
@@ -30,16 +31,17 @@ async function load(){
     if (!body) throw new Error('no skinned mesh');
     const joints = body.skeleton.bones.map(b => b.name);
     // a skinned mesh's vertices in the rig's frame, its skin weights filed by position (see bodyWeigh)
-    const take = mesh => {
+    const take = (mesh, hero = 'jedi') => {   // (the shared body's bare head is the Jedi's)
       mesh.updateWorldMatrix(true, false);
       const src = mesh.geometry, geo = new THREE.BufferGeometry();
       geo.setAttribute('position', src.attributes.position.clone().applyMatrix4(mesh.matrixWorld));
-      geo.setIndex(src.index); geo.computeVertexNormals();
+      geo.setIndex(src.index);
       // (a piece that ships its own normals keeps them, and skips the crease pass: styles.js prep)
       // (or as _NRM, already in the rig's frame: a face shaded calmer than its surface, tools/blender/kitlib.py)
       const nrm = mesh !== body && src.attributes.normal, calm = src.attributes._nrm;
       if (nrm){ geo.setAttribute('normal', nrm.clone().applyNormalMatrix(new THREE.Matrix3().getNormalMatrix(mesh.matrixWorld))); geo.userData.ownNormals = true; }
       if (calm){ geo.setAttribute('normal', calm.clone()); geo.userData.ownNormals = true; }
+      const own = !!(nrm || calm);
       /* the PAINT an outfit script lays on a piece (tools/blender/kitlib.py), as its vertex colour (linear):
          red    how light or dark each point is against the piece's own colour (0.5: as it is), multiplied in (color)
          green  how wide its ink line runs there against the usual (0.5: the same, 0: none) (inkWide)
@@ -56,19 +58,22 @@ async function load(){
       // (each mesh's skin indices are into its own joint list: mapped onto the body's)
       // (a hero's own file can bring joints of its own, his face's: they join the end of the list, see bodyBones)
       const map = mesh.skeleton.bones.map(b => {
-        if (!joints.includes(b.name)){ joints.push(b.name); rest.push(b.getWorldPosition(new THREE.Vector3())); }
+        if (!joints.includes(b.name)){ joints.push(b.name); rest.push(reshapeJoint(b.name, b.getWorldPosition(new THREE.Vector3()), 'jedi')); }
         return joints.indexOf(b.name);
       });
       const wOf = (i, jn) => { for (let j = 0; j < 4; j++) if (map[si.getComponent(i, j)] === jn) return sw.getComponent(i, j); return 0; };
+      const move = reshape(joints, hero), v3 = new THREE.Vector3();   // (from the modelled figure to the game's: model/proportion.js)
       for (let i = 0; i < p.count; i++){
         const w = [];
         for (let j = 0; j < 4; j++){ const v = sw.getComponent(i, j); if (v > 1e-4) w.push([map[si.getComponent(i, j)], v]); }
+        move(v3.fromBufferAttribute(p, i), w); p.setXYZ(i, v3.x, v3.y, v3.z);
         W.set(key(p.getX(i), p.getY(i), p.getZ(i)), w);
       }
+      if (!own) geo.computeVertexNormals();
       return { geo, W, wOf, ink };
     };
     gl.scene.updateMatrixWorld(true);
-    const rest = body.skeleton.bones.map(b => b.getWorldPosition(new THREE.Vector3()));   // every joint at rest (fitBody)
+    const rest = body.skeleton.bones.map(b => reshapeJoint(b.name, b.getWorldPosition(new THREE.Vector3()), 'jedi'));   // every joint at rest (fitBody)
     const B = take(body);
     // the body as a hero wears it: no hands or feet (gloves and boots are the outfit's), and without the head and neck
     // under a helmet. A triangle goes when the dropped joints carry all three of its corners
@@ -81,7 +86,7 @@ async function load(){
     };
     // the finger joints (the skeleton's armRf21-style bones), where they stand in the rig's frame at rest
     const fingers = {};
-    for (const b of body.skeleton.bones) if (/^arm[LR]f\d\d$/.test(b.name)) fingers[b.name] = b.getWorldPosition(new THREE.Vector3());
+    for (const b of body.skeleton.bones) if (/^arm[LR]f\d\d$/.test(b.name)) fingers[b.name] = rest[joints.indexOf(b.name)].clone();
     const hands = Object.keys(fingers).length === 30;   // a body with real hands keeps them (else gloves, as before)
     const ends = (hands ? ['legL.ank', 'legR.ank'] : ['armL.wr', 'armR.wr', 'legL.ank', 'legR.ank']).map(n => joints.find(j => j.replace(/[.\s]/g, '') === n.replace('.', '')));
     const head = joints.find(j => j === 'head');
@@ -99,7 +104,7 @@ async function load(){
       // (tag&tag: a piece that also needs another slot's variant, as a signet is shaped to the shoulder it is on).
       // A fifth part, slot-variant or !slot-variant, asks for (or bars) a choice in another slot as well (index.js)
       const [hero, mat, piece, tag, when] = m.name.split('__'), [[slot, vars], also] = (tag || '').split('&').map(t => t.split('-'));
-      return { hero, mat, piece, slot: slot || null, variants: vars ? vars.split('+') : [], also: also ? { slot: also[0], variants: also[1].split('+') } : null, when: when || null, ...take(m) };
+      return { hero, mat, piece, slot: slot || null, variants: vars ? vars.split('+') : [], also: also ? { slot: also[0], variants: also[1].split('+') } : null, when: when || null, ...take(m, hero) };
     });
     BODY.data = { geo: without(ends), headless: without([...ends, head], rest[joints.indexOf(head)].y - 0.04)   /* (the lips and nose lean on other joints: they'd show through a slim visor) */, joints, rest, W: B.W, gear, fingers: hands ? fingers : null };
   } catch (e){

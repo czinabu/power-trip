@@ -15,6 +15,7 @@ import * as THREE from 'three';
 import { G, player, isGunner } from '../../state.js';
 import { saberPose } from './saber.js';
 import { armCost } from './ik.js';
+import { girdleRest } from './girdle.js';
 
 export const INERTIA = {
   time: 0.16,        // s for a joint to close on its new pose after a change of move
@@ -136,6 +137,7 @@ export function inertiaApply(dt){
      over that joint by joint can swing the arm straight through the chest to get where it is going, so each arm's blend
      is laid on only as far as it keeps the arm out of the body (keepArmsClear, below). */
   const ownArms = saberPose.armsRig === S.rig;
+  if (!ownArms) girdleRest(S.rig, dt);   // (the shoulders ride with a saber arm's reach, and go home for any other pose)
   const blow = player._blowPose; player._blowPose = false;   // a thrown blow starts from where the hands are and must be straight as it lands (anim/blows.js)
   saberPose.armsRig = null;
   for (const t of S.tracks){

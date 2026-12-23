@@ -159,6 +159,13 @@ pose (guards, cuts, catches, moving or standing, every mode and the customizer s
   takes a long way round under the shoulder rather than over it, and a wrist is never folded right up against its own
   shoulder (`FOLD`), where a centimetre of travel swings the whole arm and a held guard shakes. A two-handed cut keeps
   the hilt out in front (`TWO_Z`). A new pose with the fist by the shoulder or the hip will be moved forward by these.
+  A hand drawn back beside the hip has its elbow behind it, never swung round in front.
+- **The arms go round the body, not through it.** Three things make room, and a new pose gets them for free:
+  the shoulder joint itself moves, forward and in as the hand reaches across, up as it reaches overhead (`anim/girdle.js`);
+  the chest turns after a hand that goes out past the far hip, with the blade kept exactly where it was (`follow` in
+  `anim/saber.js`); and the arms keep clear of the trunk as it was measured off the dressed body, by height
+  (`TORSO.at` in `anim/ik.js`: refit it if an outfit changes the body's size). Judge a cut to the end of its
+  follow-through, front and side: that is where the arm used to sink in.
 - To measure it: `npm run build && node tools/shots/swing-check.mjs [builds] [form[:grip],…] [moves]` plays every
   form's cuts, standing (`string`, `right`, `left`, `low`, `stab`, `spin`, `guard`) and on the move (`run`, `strafeR`, `strafeL`, `back`,
   `sprint`), on each build, and prints how deep any blade or forearm sinks into the skinned body and every joint that

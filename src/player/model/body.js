@@ -195,8 +195,8 @@ export function bodyHelpers(R, group){
   for (const s of ['L', 'R']) for (const [name, [parent, joint, pivot, turn]] of Object.entries(HELPERS(s))){
     const P = J(parent), D = J(joint);
     const g = group(P, pivot ? D.position.toArray() : [0, 0, 0]);
-    // (the rig's joints never move off their pivots, so the place is set once; the turn every update)
-    g.updateMatrix = function(){ turn(D.quaternion, this.quaternion); this.matrix.compose(this.position, this.quaternion, this.scale); this.matrixWorldNeedsUpdate = true; };
+    // (at a pivot it goes where the joint goes: a shoulder rides forward with a reaching arm, anim/girdle.js)
+    g.updateMatrix = function(){ turn(D.quaternion, this.quaternion); if (pivot) this.position.copy(D.position); this.matrix.compose(this.position, this.quaternion, this.scale); this.matrixWorldNeedsUpdate = true; };
     made[name] = g;
   }
   R.vis.userData.bodyHelpers = made;

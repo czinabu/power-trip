@@ -8,6 +8,7 @@ import { AIR_GUARDS } from '../../data/agility.js';
 import { CUT_ANGLE } from '../../data/stances.js';
 import { DIM } from '../model/rig.js';
 import { solveArm, solveArmClear, reachCost, bodyCost, BODY_FIT, WRIST_RATE, WRIST_LIMITS, holdAim, gripAt, pointInChest, wristInChest, axisInChest, slerpDir, arcLerp } from './ik.js';
+import { girdle } from './girdle.js';
 import { STAFF, hiltTurn, saberFistAt } from '../model/weapons.js';
 import { SWING_WEIGHT } from '../../data/swing-weight.js';
 import { strikeReach, cutCurve, cutHand, cutBlade, legLength } from './cut-curve.js';
@@ -145,7 +146,8 @@ export const saberPose = {
   live: false,
   hand: new THREE.Vector3(), blade: new THREE.Vector3(0, 1, 0), pole: new THREE.Vector3(0.55, -0.8, -0.25),
   off: new THREE.Vector3().copy(OFF_REST), offPole: new THREE.Vector3().copy(OFF_POLE), two: 0,
-  twist: 0, lean: 0,
+  twist: 0, follow: 0, lean: 0,   // (follow: the chest's extra turn after a hand gone to the far side, `follow` below)
+ 
   room: new THREE.Vector3(), offRoom: new THREE.Vector3(), reach: 1,   // how far the hilt (and Jar'Kai's off hilt) is brought out in front so the arms clear the body (roomFor); reach: how much of `two` the off hand can make (it lets go where no room can be made)
   offBlade: new THREE.Vector3(0, 1, 0),   // Jar'Kai: which way the off hand's saber points (chest space)
   offLive: false,   // Jar'Kai: the off hand's follow-up is in its stroke right now (jedi/bladehit.js cuts with it)
@@ -168,7 +170,7 @@ function seed(R, held){
   wristInChest(R.chest, R.armR, saberPose.hand);
   axisInChest(R.chest, held.node, bladeAxis(held, _ax), saberPose.blade);
   wristInChest(R.chest, R.armL, saberPose.off);
-  saberPose.twist = R.chest.rotation.y;
+  saberPose.twist = R.chest.rotation.y; saberPose.follow = 0;
   saberPose.two = 0;
   saberPose.live = true;
 }
@@ -698,6 +700,22 @@ export function deflectPose(dt, R, held, grip, form, d){
   return { torso: 0 };
 }
 
+/* THE CHEST FOLLOWS THE HAND — a follow-through is authored as a hand out past the far hip, but the chest was left facing
+   ahead and only the arm went, folded flat across him. Past FOLLOW.from (how far round from straight ahead the hand is,
+   to the far side) the rest is shared with the chest: it turns on by FOLLOW.k of it, and the pose turns back by as much
+   inside it, so the hilt and the blade stay exactly where they were in the world and it is the shoulder that comes round. */
+export const FOLLOW = { from: 0.15, k: 0.6, most: 0.5, backK: 0.75, backMost: 0.7, rate: 24 };
+function follow(R, held, dt){
+  const h = saberPose.hand, over = Math.atan2(-h.x, Math.max(h.z, 0.12));
+  // (two hands on the hilt out past the weapon hip: the off shoulder has as far to come the other way)
+  const down = held.root && held.root.userData.staff ? STAFF.off : 0.15, two = saberPose.two * saberPose.reach, back = two > 0.01 ? Math.atan2(h.x - saberPose.blade.x * down, Math.max(h.z - saberPose.blade.z * down, 0.12)) : 0;
+  const share = a => THREE.MathUtils.clamp((a - FOLLOW.from) * FOLLOW.k, 0, FOLLOW.most);
+  const want = dualIn(held) || h.y > 0.6 ? 0 : THREE.MathUtils.clamp((back - FOLLOW.from) * FOLLOW.backK, 0, FOLLOW.backMost) * two - share(over);
+  saberPose.follow += (want - saberPose.follow) * (1 - Math.exp(-FOLLOW.rate * dt));
+  return saberPose.follow;
+}
+const _cb = new THREE.Vector3(), _w0 = new THREE.Vector3(), _w1 = new THREE.Vector3();
+
 /* Solve the live pose onto the rig: weapon arm by IK, blade aimed, off hand on the hilt (two-handed) or free. */
 export function applySaberPose(R, held, offFree = true, dt = 1 / 60){
   // a grip change turns the hilt over in the hand; the wrist follows it round, so the blade itself stays on course
@@ -707,14 +725,17 @@ export function applySaberPose(R, held, offFree = true, dt = 1 / 60){
     const d = to - r.rotation.x, st = GRIP_TURN * dt;
     r.rotation.x = Math.abs(d) <= st ? to : r.rotation.x + Math.sign(d) * st;
   }
-  R.chest.rotation.y = saberPose.twist;
+  R.chest.rotation.y = saberPose.twist + follow(R, held, dt);
   saberPose.armsRig = R;   // (this rig's arms were solved here this frame: anim/inertia.js leaves them be)
   const staff = !!(r && r.userData.staff);
   // the trunk the arms keep clear of, for this hero's build (model/index.js): the Jedi's, or the Mando's with the Darksaber
   const fit = R.chest.userData.bodyFit, F = fit && (r ? fit.jedi : fit.mando || fit.jedi);
   BODY_FIT.x = F ? F.x : 1; BODY_FIT.z = F ? F.z : 1;
-  keepClear(_ch.copy(saberPose.hand), _cd.copy(saberPose.blade), staff);
-  clearEase(saberPose.clear, saberPose.blade, _cd, dt);
+  _ch.copy(saberPose.hand).applyAxisAngle(Y, -saberPose.follow); _cb.copy(saberPose.blade).applyAxisAngle(Y, -saberPose.follow);
+  keepClear(_ch, _cd.copy(_cb), staff);
+  clearEase(saberPose.clear, _cb, _cd, dt);
+  girdle(R.armR, _w0.copy(_ch).add(saberPose.room), dt);
+  { const tw = dualIn(held) ? 0 : saberPose.two * saberPose.reach; girdle(R.armL, _w1.copy(saberPose.off).lerp(_w0.addScaledVector(_cd, staff ? -STAFF.off : -0.15), tw), dt); }
   // ROOM FOR THE OFF ARM: with both hands on the hilt out on the weapon side, the off arm has to reach right across the
   // chest; a cut that brings the hilt round there (a broad Shii-Cho sweep) carries it further out in front, so the off
   // arm passes before the chest instead of through it. Eased in and out, and only as far as the hilt is across.
@@ -761,7 +782,8 @@ export function applySaberPose(R, held, offFree = true, dt = 1 / 60){
   // two-handed, the off elbow flares out to its own side (as a real two-handed grip does), so the arm reads past the
   // body from the camera behind instead of tucking out of sight in front of the chest
   // (eased in with the grip: a pole that flipped at the half way had the whole off arm swing round in one frame)
-  if (two > 0.01) _p.lerp(TWO_POLE, THREE.MathUtils.smoothstep(two, 0.15, 0.85)).normalize();
+  // (and reaching across to the weapon side it hangs under the forearm, instead of standing out level with the shoulder)
+  if (two > 0.01) _p.lerp(_w1.copy(TWO_POLE).lerp(TWO_CROSS, THREE.MathUtils.smoothstep(_t.x, -0.05, 0.2)).normalize(), THREE.MathUtils.smoothstep(two, 0.15, 0.85)).normalize();
   if (dualIn(held)){
     // JAR'KAI: the off hand's own saber, kept out of the body and aimed like the main one
     const orr = held.off.root, oto = orr && orr.userData.gripTo;
@@ -797,7 +819,7 @@ export function applySaberPose(R, held, offFree = true, dt = 1 / 60){
   }, two);   // (not eased: this fist has to stay closed on the main hilt through the fastest cut)
 }
 const _aim = new THREE.Vector3(), _bd = new THREE.Vector3();
-const TWO_POLE = new THREE.Vector3(-0.85, -0.5, -0.15).normalize(), _room = new THREE.Vector3();
+const TWO_POLE = new THREE.Vector3(-0.85, -0.5, -0.15).normalize(), TWO_CROSS = new THREE.Vector3(-0.3, -0.95, 0.1).normalize(), _room = new THREE.Vector3();
 
 /* ROOM — how far, and which way, the fist `h` must be brought for its arm (and, `two` of the way, the off arm on the
    hilt's pommel, blade `d`) to reach it clear of the body (ik.js reachCost): the least move, up to ROOM.most, along any
@@ -878,11 +900,15 @@ function dualSwing(A, k, style, sw){
   else { a = F; b = A.offRest; t = R0 * settle(Math.min(1, (k2 - A.tf) / (1 - A.tf)), A.recM); }
   if (leg){ cutHand(A.offCurve, a, b, leg, t, saberPose.off); cutBlade(A.offCurve, a, b, leg, t, saberPose.offBlade); }
   else { arcLerp(a.hand, b.hand, t, A.offPivot, saberPose.off); slerpDir(a.blade, b.blade, t, saberPose.offBlade); }
+  // (the lead's arc shifted across starts out behind the off hip and would come forward through the ribs: once it is
+  // in past the off side it goes round in front of the chest)
+  { const o = saberPose.off, inx = THREE.MathUtils.smoothstep(o.x, -0.5, -0.2) * (1 - THREE.MathUtils.smoothstep(o.y, 0.45, 0.7)); if (o.z < OFF_Z) o.z += (OFF_Z - o.z) * inx; }
   saberPose.offPole.copy(b.pole || OFF_POLE);
   saberPose.offLive = !sw.recoil && k2 >= A.tc * 0.6 && k2 <= Math.min(0.92, A.tf + 0.05);
   saberPose.palm = 0;
 }
 
+const OFF_Z = 0.3;   // how far out in front of the chest Jar'Kai's off hand passes (m)
 const REV_ALONG = 0.12;   // the most the reverse blade may point on along the forearm (dot of blade and elbow → wrist)
 const _dn = new THREE.Vector3(), _el = new THREE.Vector3(), _wr = new THREE.Vector3(), _fa = new THREE.Vector3(), _mi = new THREE.Matrix4();
 function reverseWrist(R, d, rev, arm = R.armR, side = 1){

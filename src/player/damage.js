@@ -46,7 +46,8 @@ import { flowHurt } from './gunner-flow.js';
 import { duelHooks } from '../game/duel-hooks.js';
 import { guardMeets, guardFlash } from './jedi/guardline.js';
 import { GUARD_TURN } from '../data/duel-guard.js';
-import { minimalCues } from '../enemies/guardcue.js';
+import { seenWrongSide, noteWrongSide } from '../enemies/guardcue.js';
+import { noteGuardMeet } from '../game/cue-level.js';
 import { storeBlow } from './jedi/form-dodge.js';
 import { guardUp, dashSafe } from './helpers.js';
 
@@ -330,10 +331,10 @@ export function hurtPlayer(dmg, fromPos, silent, melee, chip, opts){
         clashFlash(V3(pp.x + fwd().x * 0.8, 1.5, pp.z + fwd().z * 0.8), meet === 'beaten' ? 0xff6a3a : stance().blade, meet === 'beaten');   // the blow meets the blade
         G.shake = Math.max(G.shake, 0.15 * heavy * (meet === 'beaten' ? 2 : 1));
         player.vel.addScaledVector(fwd(), -2.5 * heavy * (GT && GT.push || 1));   // the blow drives you back a step
-        if (melee && opts && opts.line) guardFlash(meet);
+        if (melee && opts && opts.line){ guardFlash(meet); noteGuardMeet(meet); }
         if (meet === 'beaten'){
           callout(between(pp, fromPos), 'WRONG SIDE', '#ff6a3a'); sfx(150, 0.1, 'square', 0.05, 80); tutEvent('wrongSide');
-          if (!G.seenWrongSide && !minimalCues()){ G.seenWrongSide = true; showBanner('WRONG SIDE', 'A feint beat your guard. When the orange mark jumps sides, flick toward it to send your guard there yourself.', 3.2); }
+          if (!seenWrongSide()){ noteWrongSide(); showBanner('WRONG SIDE', 'A feint beat your guard. When arrows flash on its blade, press the way they point (or flick) to send your guard there.', 3.6); }
         }
         else if (meet === 'clean'){ callout(between(pp, fromPos), 'CLEAN BLOCK', '#ffe08a'); tutEvent('cleanBlock'); }
         else if (melee && opts && opts.line) tutEvent('lineBlock');

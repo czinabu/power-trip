@@ -285,7 +285,7 @@ export function reachCost(S, target){
   }
   return lo;
 }
-const CLEAR = 1e-4, STEP = 0.22, EDGE = 0.03, KEEP = 0.45, ELBOW_RATE = 22, POLE_FIRM = 0.5;   // clear enough; the ring search's step, the margin past the edge (rad); how much the last way is preferred; how fast the elbow settles (/s); how far off the arm's line a pole must lie to hold the elbow alone
+const CLEAR = 1e-4, STEP = 0.22, EDGE = 0.03, KEEP = 0.45, ELBOW_RATE = 22, ELBOW_MOST = 40, POLE_FIRM = 0.5;   // clear enough; the ring search's step, the margin past the edge (rad); how much the last way is preferred; how fast the elbow settles (/s), and the most it turns round the ring (rad/s); how far off the arm's line a pole must lie to hold the elbow alone
 export function solveArmClear(arm, target, pole){
   const a = DIM.upper, b = DIM.fore, S = arm.sh.position;
   const T = _st.copy(target);
@@ -353,7 +353,8 @@ export function solveArmClear(arm, target, pole){
   // so a guard whose answer hovers between two (the pole's own spot just clear or just not, a hand folded in close to
   // the shoulder where a centimetre of wrist swings the ring) holds still instead of shaking. Within one frame (a grip's
   // passes) it stays put, so only the wrist settles.
-  const now = performance.now(), M = arm._clr || (arm._clr = { e: new THREE.Vector3(), t: -1e9 }), dt = (now - M.t) / 1000;
+  const now = performance.now(), M = arm._clr || (arm._clr = { e: new THREE.Vector3(), t: -1e9, left: 0 }), dt = (now - M.t) / 1000;
+  if (dt > 0) M.left = ELBOW_MOST * dt;
   if (dt < 0.25){
     const v = _sq.subVectors(M.e, C), w = _sw.crossVectors(dn, u);
     v.addScaledVector(dn, -v.dot(dn));
@@ -369,6 +370,10 @@ export function solveArmClear(arm, target, pole){
         for (let k = 0; k < 7; k++){ const m = (x0 + x1) / 2; if (cost(m) <= ok) x1 = m; else x0 = m; }
         best = x1;
       }
+      // …and never further round than an elbow travels in a frame: brought clear at once, it jumped right across him in the
+      // fastest cuts. It goes round over two or three frames, brushing the tunic on the way.
+      const turn = THREE.MathUtils.clamp(best - was, -M.left, M.left);
+      best = was + turn; M.left -= Math.abs(turn);
     }
   }
   M.t = now;

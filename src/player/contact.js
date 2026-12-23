@@ -1,0 +1,85 @@
+// POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
+/* BODY CONTACT — a hero who attacks is stopped by the body he attacks. A cut's step, a punch's lunge, a momentum strike
+   and a held W all used to carry him on through the foe and out the other side. While a blow is under way (CONTACT.after
+   s past it too) every standing foe holds him off at its body's edge plus CONTACT.gap: he slides round it, never through.
+   A foe that has stepped in on him eases him back instead of shoving him. A dodge, a roll, a slide, a vault or a jump
+   over a foe still goes where it went, and so does plain walking (until he strikes: the foe he hit then holds him for as
+   long as he goes on pushing at it).
+
+   A finisher that ends BEHIND its foe (data/finishers.js travel: 'past') goes round the body on a curve, unless it leaps
+   over it. Every foe, the bosses and a duel's other fighters count, in every mode; only the hero is moved. */
+
+import { G, shared, player, enemies } from '../state.js';
+import { clamp } from '../utils.js';
+import { bodyRadius } from '../enemies/bodyshape.js';
+import { duelHooks } from '../game/duel-hooks.js';
+import { TROOPER } from '../data/trooper.js';
+import { CONTACT } from '../data/movement.js';
+
+const FLOORED = { knockdown: 1, getup: 1, ragdoll: 1, fade: 1, spawn: 1 };
+let x0 = 0, z0 = 0, blowAt = -9;
+
+const striking = p => p.atkT > 0 || p.meleeT > 0 || p.palmT > 0 || p.kickT > 0 || p.darkT > 0 || p.bashCd > TROOPER.bash.cd - CONTACT.bash;
+
+// where he stood before this frame's movement
+export function contactBefore(pp){ x0 = pp.x; z0 = pp.z; }
+
+// ...and after it: out of any body he was carried into
+export function contactAfter(dt, pp){
+  const p = player;
+  if (striking(p)) blowAt = G.gt; else if (blowAt > G.gt) blowAt = -9;   // (the clock starts over with a new run)
+  if (!(dt > 0) || G.gt - blowAt > CONTACT.after || G.cutscene) return;
+  if (p.flip || p.slideT > 0 || p.slamming || p.clinch || p.saberLock || p.hang || p.mantle || p.wallRun || p.airDive || p.meleeKind === 'dive' && p.meleeT > 0) return;
+  const b = p.atkT > 0 && p.swing && p.swing.finBeat;
+  const past = b && b.travel === 'past' ? p.fin && p.fin.e : null;
+  if (past && past.group && !past.dead){ if (!(b.hop > CONTACT.over)) goRound(p.swing, past, pp); }
+  for (const e of enemies){
+    if (e === past || e.dead || e.converted || FLOORED[e.state] || (e.t && e.t.fly)) continue;
+    apart(dt, pp, e.group.position, bodyRadius(e));
+  }
+  const B = shared.boss;
+  if (B && B.hp > 0 && B !== past) apart(dt, pp, B.group.position, CONTACT.boss);
+  if (G.duel && duelHooks.bodies) for (const d of duelHooks.bodies()) apart(dt, pp, d.pos, d.r);
+}
+
+function apart(dt, pp, at, r){
+  const reach = r + CONTACT.gap;
+  if (Math.abs(pp.y - at.y) > CONTACT.high) return;
+  const ax = x0 - at.x, az = z0 - at.z, d0 = Math.hypot(ax, az), sx = pp.x - x0, sz = pp.z - z0;
+  if (Math.hypot(pp.x - at.x, pp.z - at.z) < reach + CONTACT.touch && Math.hypot(sx, sz) > 1e-4) blowAt = G.gt;   // (while he goes on pushing at it, it goes on holding)
+  let nx, nz;
+  if (d0 >= reach){
+    // he came in from outside: his step goes as far as the body's edge, and what is left of it slides along the edge
+    const a = sx * sx + sz * sz, b = ax * sx + az * sz, disc = b * b - a * (d0 * d0 - reach * reach);
+    if (a < 1e-9 || b >= 0 || disc <= 0) return;
+    const t = (-b - Math.sqrt(disc)) / a;
+    if (t >= 1) return;
+    const cx = ax + sx * t, cz = az + sz * t, k = 1 - t;
+    nx = cx / reach; nz = cz / reach;
+    const into = sx * nx + sz * nz, qx = cx + (sx - nx * into) * k, qz = cz + (sz - nz * into) * k, q = Math.hypot(qx, qz) || 1;
+    nx = qx / q; nz = qz / q;
+    pp.x = at.x + nx * reach; pp.z = at.z + nz * reach;
+  } else {
+    // it stepped in on him: no further in, and eased back out if he is facing it
+    if (d0 > 0.05){ nx = ax / d0; nz = az / d0; } else { nx = -Math.sin(player.faceYaw); nz = -Math.cos(player.faceYaw); }
+    const front = nx * Math.sin(player.faceYaw) + nz * Math.cos(player.faceYaw) < 0;
+    const out = sx * nx + sz * nz, need = Math.min(reach - d0, front ? CONTACT.ease * dt : 0);
+    if (out < need){ pp.x += nx * (need - out); pp.z += nz * (need - out); }
+  }
+  // nothing goes on driving him into it: the walk, the shove, or what is left of the cut's step (which is where the lead foot lands)
+  for (const v of [player.vel, player.moveVel]){ const into = -(v.x * nx + v.z * nz); if (into > 0){ v.x += nx * into; v.z += nz * into; } }
+  const tr = player.atkT > 0 && player.swing && player.swing.travel;
+  if (tr && tr.done < 1){ const into = -(tr.x * nx + tr.z * nz); if (into > 0){ tr.x += nx * into; tr.z += nz * into; } }
+}
+
+// a pass that ends behind the foe: bent out round its body, on the side it already leans to, and back onto its line
+function goRound(sw, e, pp){
+  const tr = sw.travel;
+  if (!tr) return;
+  const l = Math.hypot(tr.x, tr.z) || 1, dx = tr.x / l, dz = tr.z / l, at = e.group.position, r = bodyRadius(e) + CONTACT.gap;
+  const ox = pp.x - at.x, oz = pp.z - at.z, along = ox * dx + oz * dz;
+  if (!sw.round) sw.round = { side: ox * dz - oz * dx < -0.05 ? -1 : 1, out: 0 };
+  const R = sw.round, c = Math.cos(Math.PI / 2 * clamp(along / (r * CONTACT.bend), -1, 1)), out = r * c * c;
+  pp.x += dz * R.side * (out - R.out); pp.z -= dx * R.side * (out - R.out);
+  R.out = out;
+}

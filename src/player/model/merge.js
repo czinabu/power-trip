@@ -33,7 +33,7 @@ export function namedByTarget(T, { skirt = true } = {}){
     if (v.isObject3D){ if (v !== T.group && v !== T.vis) mark(v); return; }
     for (const x of Array.isArray(v) ? v : Object.values(v)) look(x, depth + 1);
   };
-  for (const [k, v] of Object.entries(T)) if (!['rig', 'group', 'vis', 'headBare', 'cloth', 'mandoParts', 'trooperParts', 'look', 'wearU'].includes(k)) look(v, 0);
+  for (const [k, v] of Object.entries(T)) if (!['rig', 'group', 'vis', 'headBare', 'cloth', 'hair', 'mandoParts', 'trooperParts', 'look', 'wearU'].includes(k)) look(v, 0);
   for (const C of T.cloth || []) if (C.mesh) mark(C.mesh);
   if (skirt && T.rig && T.rig.skirt) mark(T.rig.skirt);   // (hidden for the gunners, hero.js setHero: merged on its own, under it)
   return keep;

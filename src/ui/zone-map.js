@@ -21,6 +21,7 @@
 //   list when there is one (ui/hud-stage.js); the full map has the objectives (or a hub's stations and ways out) beside it
 //   and takes a waypoint the same way (game/area-pin.js). No travel there: the hub's own TEMPLE MAP does that.
 
+import { MARKS } from '../fx/marks-palette.js';
 import { uiScale } from './readability.js';
 import { mapWanted } from './hud-show.js';
 import { G, shared, player, enemies } from '../state.js';
@@ -37,7 +38,7 @@ import { partnerStand } from '../net/partner.js';
 import { seatCss } from './coop-marks.js';
 import { compassHeading } from './compass.js';
 import { zoneMapArt } from './zone-map-art.js';
-import { pad, padKey } from '../engine/gamepad.js';
+import { pad, padKey, inputKeys } from '../engine/gamepad.js';
 import { padLayout } from '../data/gamepad.js';
 import { districtAt } from '../data/zones.js';
 import { areaMapHere, areaRange, areaMarks, areaPanel, areaLive, areaPinRow } from './area-map.js';
@@ -53,7 +54,7 @@ export const ZONE_MAP = {
 const MAP_KEY = 'm';
 const SEC_NAME = { holocron: 'HOLOCRON', cave: 'CRYSTAL CAVE', meditate: 'MEDITATION SPOT' };
 const esc = (t) => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const keyChip = () => pad.active ? padKey(MAP_KEY, padLayout(G.hero)) : MAP_KEY.toUpperCase();
+const keyChip = () => pad.active ? padKey(MAP_KEY, padLayout(G.hero)) : inputKeys(MAP_KEY.toUpperCase());
 
 /* ---------------- the minimap ---------------- */
 const mini = document.createElement('div');
@@ -101,7 +102,7 @@ function glyph(ctx, kind, x, y, u, col, ang = 0){
     ctx.fillStyle = '#f3e7c4'; ctx.fill(); ctx.stroke();
     ctx.beginPath(); ctx.arc(0, -r * 0.9, r * 0.36, 0, Math.PI * 2); ctx.fillStyle = '#07060a'; ctx.fill();
   } else if (kind === 'foe'){
-    ctx.beginPath(); ctx.arc(0, 0, u * 0.5, 0, Math.PI * 2); ctx.fillStyle = '#ff4a3a'; ctx.fill(); ctx.lineWidth = Math.max(1, u * 0.2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, u * 0.5, 0, Math.PI * 2); ctx.fillStyle = MARKS.foeCss; ctx.fill(); ctx.lineWidth = Math.max(1, u * 0.2); ctx.stroke();
   } else if (kind === 'part'){   // another part of the objective (a charge, a console): the gold diamond, smaller and hollow
     const r = u * 0.7; ctx.beginPath(); ctx.moveTo(0, -r); ctx.lineTo(r, 0); ctx.lineTo(0, r); ctx.lineTo(-r, 0); ctx.closePath();
     ctx.fillStyle = 'rgba(255,210,74,.45)'; ctx.fill(); ctx.stroke();
@@ -114,13 +115,13 @@ function glyph(ctx, kind, x, y, u, col, ang = 0){
     ctx.fillStyle = '#8ad8ff'; ctx.fill(); ctx.stroke();
   } else if (kind === 'boss'){
     const r = u * 1.05; ctx.beginPath(); ctx.moveTo(0, -r); ctx.lineTo(r, 0); ctx.lineTo(0, r); ctx.lineTo(-r, 0); ctx.closePath();
-    ctx.fillStyle = '#ff4a3a'; ctx.fill(); ctx.stroke();
+    ctx.fillStyle = MARKS.foeCss; ctx.fill(); ctx.stroke();
     ctx.beginPath(); ctx.arc(0, 0, r * 0.32, 0, Math.PI * 2); ctx.fillStyle = '#07060a'; ctx.fill();
   } else if (kind === 'threat'){   // a lane about to send a wave
     ctx.beginPath(); ctx.arc(0, 0, u * 0.8, 0, Math.PI * 2); ctx.strokeStyle = '#07060a'; ctx.lineWidth = Math.max(3, u * 0.55); ctx.stroke();
-    ctx.strokeStyle = '#ff4a3a'; ctx.lineWidth = Math.max(1.5, u * 0.28); ctx.stroke();
+    ctx.strokeStyle = MARKS.foeCss; ctx.lineWidth = Math.max(1.5, u * 0.28); ctx.stroke();
   } else if (kind === 'mate'){   // a squadmate
-    ctx.beginPath(); ctx.arc(0, 0, u * 0.55, 0, Math.PI * 2); ctx.fillStyle = '#7ee0a8'; ctx.fill(); ctx.lineWidth = Math.max(1, u * 0.24); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, u * 0.55, 0, Math.PI * 2); ctx.fillStyle = MARKS.allyCss; ctx.fill(); ctx.lineWidth = Math.max(1, u * 0.24); ctx.stroke();
   }
   ctx.restore();
 }
@@ -274,7 +275,7 @@ function render(){
       '<div class="zm-list">' + (travel || '<div class="zm-none">Walk up to a waystone to touch it.</div>') + '</div>' +
       '<div class="zm-legend"><span><i class="lg you"></i>YOU</span><span><i class="lg stone"></i>WAYSTONE</span><span><i class="lg obj"></i>QUEST GOAL</span><span><i class="lg giver"></i>NEEDS A HAND</span><span><i class="lg sec"></i>SECRET FOUND</span><span><i class="lg pin"></i>WAYPOINT</span>' +
         (partnerStand().length ? '<span><i class="lg ally"></i>PARTY</span>' : '') + '</div>' +
-      '<div class="btn zm-x" data-x="1">CLOSE <kbd>' + (pad.active ? (pad.family === 'ps' ? '○' : 'B') : MAP_KEY.toUpperCase()) + '</kbd></div>' +
+      '<div class="btn zm-x" data-x="1">CLOSE <kbd>' + (pad.active ? (pad.family === 'ps' ? '○' : 'B') : inputKeys(MAP_KEY.toUpperCase())) + '</kbd></div>' +
     '</div></div></div>';
   // the art, copied in at the size it is shown
   const cv = panel.querySelector('canvas'), A = fullArt;
@@ -293,7 +294,7 @@ function renderArea(){
     '<div class="zm-body"><div class="zm-map"><canvas></canvas>' + P.marks + '<div class="zm-live"></div><b class="zm-north">N</b></div>' +
     '<div class="zm-side">' + P.side + '<div class="zm-wp"></div>' +
       '<div class="zm-legend">' + P.legend + '</div>' +
-      '<div class="btn zm-x" data-x="1">CLOSE <kbd>' + (pad.active ? (pad.family === 'ps' ? '○' : 'B') : MAP_KEY.toUpperCase()) + '</kbd></div>' +
+      '<div class="btn zm-x" data-x="1">CLOSE <kbd>' + (pad.active ? (pad.family === 'ps' ? '○' : 'B') : inputKeys(MAP_KEY.toUpperCase())) + '</kbd></div>' +
     '</div></div></div>';
   const cv = panel.querySelector('canvas');
   cv.width = cv.height = A.canvas.width;

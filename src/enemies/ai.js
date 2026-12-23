@@ -1,6 +1,7 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // updateEnemies(): per-frame enemy AI.
 
+import { MARKS } from '../fx/marks-palette.js';
 import { CFG } from '../data/config.js';
 import { camera } from '../engine/renderer.js';
 import { sfx, S } from '../audio/sfx.js';
@@ -915,14 +916,14 @@ export function updateEnemies(dtAll){
     e.stepWant = 0;
     // MID-BOSS health bar — float it overhead, billboard to the camera, scale the fill left-anchored
     if (e.hpBar){
-      e.hpBar.visible = !e.dead && e.state !== 'fade';
+      e.hpBar.visible = !e.dead && e.state !== 'fade' && !e.plated;
       if (e.hpBar.visible){
         e.hpBar.position.set(g.position.x, g.position.y + 2.7 * e.group.scale.x, g.position.z);
         e.hpBar.quaternion.copy(camera.quaternion);
         const frac = clamp(e.hp / (e.maxHp || e.hp), 0, 1);
         e.hpBarFill.scale.x = Math.max(0.001, frac);
         e.hpBarFill.position.x = -(1 - frac) * 1.13;
-        e.hpBarFill.material.color.setHex(frac > 0.5 ? 0xff3b3b : frac > 0.22 ? 0xff8a2a : 0xffd24a);
+        e.hpBarFill.material.color.setHex(frac > 0.5 ? MARKS.foe.hi : frac > 0.22 ? MARKS.foe.mid : MARKS.foe.low);
       }
     }
     // a flung or floored body can't pass through a pillar or crate: it is pushed out and rebounds off the face

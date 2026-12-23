@@ -42,22 +42,34 @@ export function advanceGait(dt, speed, style){
     g.az += ((player.moveVel.z - g.pvz) / dt - g.az) * k;
   }
   g.pvx = player.moveVel.x; g.pvz = player.moveVel.z;
+  // SETTING OFF — the stride picks up from the feet he is standing on: the one behind is the one that swings first
+  if (speed > GAIT.blendFrom && !(g.w > 0) && player.rig && MOCAP_ON){
+    const along = L => { _p.setFromMatrixPosition(L.ank.matrixWorld); return _p.x * player.moveVel.x + _p.z * player.moveVel.z; };
+    const d = mocapStride(speed, player.walking).duty;
+    g.cyc = Math.floor(g.cyc) + (along(player.rig.legL) < along(player.rig.legR) ? d[0] : d[1] + 0.5);
+  }
   const run = smooth(GAIT.runFrom, GAIT.runAt, speed);
   // the motion-captured stride (anim/mocap.js) sets the step length and the feet's time on the ground; without it
   // the procedural stride does
-  const mc = MOCAP_ON ? mocapStride(speed, player.walking) : null;
+  // (its shape follows the speed a beat behind: a hard stop crosses from a sprint's stride to a walk's in four frames, and a
+  // foot mid-swing jumped through the difference)
+  g.shape = g.w > 0 && speed < g.shape ? g.shape + (speed - g.shape) * Math.min(1, dt * GAIT.shapeRate) : speed;
+  const mc = MOCAP_ON ? mocapStride(g.shape, player.walking) : null;
   const stepWant = (mc ? mc.stride / 2 : Math.min(GAIT.step[0] + GAIT.step[1] * speed, GAIT.step[2]))
                    * (style.amp || 1) * (player.walking ? GAIT.walkStride : 1);
   g.step += (stepWant - g.step) * Math.min(1, dt * 6);   // eased, so a speed change doesn't jolt the foot targets
   g.cyc += speed * dt / (2 * g.step);                   // one cycle = two steps
   g.run = run;
+  g.dt = dt;
   g.mc = mc;
   g.dutyF = mc ? mc.duty : null;
   g.duty = mc ? (mc.duty[0] + mc.duty[1]) / 2 : lerp(GAIT.duty[0], GAIT.duty[1], run);
   g.body = mc ? mocapBody(mc, g.cyc % 1) : null;   // the pelvis and chest for this moment of the stride
   g.lift = lerp(GAIT.lift[0], GAIT.lift[1], run) * (style.lift || 1);
   g.mcLift = style.mcLift ?? 1;   // (a guard walk keeps the captured stride's feet lower: animation.js)
-  g.w = smooth(GAIT.blendFrom, GAIT.blendTo, speed);
+  // (a hard start is at full speed in two frames and a hard stop at none in four: the legs take a beat to fall into the
+  // stride, and to come out of it)
+  g.w = clamp(smooth(GAIT.blendFrom, GAIT.blendTo, speed), (g.w || 0) - dt * GAIT.blendOut, (g.w || 0) + dt * GAIT.blendIn);
   // the old sine stride had the left thigh furthest forward at sin(ph) = -1: keep that relation for the arms
   player.runPhase = g.cyc * TAU - Math.PI / 2;
   return g;
@@ -88,10 +100,15 @@ export function gaitLegs(g, fwd, right, R, vis, base = null){
   R.hips.updateMatrix();
   _hinv.copy(R.hips.matrix).invert();
   const lean = vis.rotation.x, cl = Math.cos(-lean), sl = Math.sin(-lean);
+  // the body leans about its feet, so a lean carries the hips out ahead (a bank, out to the side): the strides run under
+  // the HIPS, or a runner leaning into it never gets a foot out in front of him and both legs trail behind
+  const hy = R.hips.position.y - 0.06 + vis.position.y / SCALE;
+  const cr = Math.cos(vis.rotation.z), sr = Math.sin(vis.rotation.z), hipZ = -sl * hy * GAIT.underHip, hipXo = sr * hy * GAIT.underHip;
   vis.updateWorldMatrix(true, false);
   _inv.copy(vis.matrixWorld).invert();
   const floor = player.group.position.y + ANK * SCALE;
   const locks = g.locks || (g.locks = [null, null]), offs = g.offs || (g.offs = [[0, 0], [0, 0]]);
+  const carry = g.carry || (g.carry = [new THREE.Vector3(), new THREE.Vector3()]), paths = g.paths || (g.paths = [null, null]), ck = Math.exp(-(g.dt || 0) * GAIT.carryRate);
   [0, 0.5].forEach((off, i) => {                // left foot, then right half a cycle later
     const side = i === 0 ? -1 : 1;
     const p = (g.cyc + off) % 1;
@@ -119,12 +136,28 @@ export function gaitLegs(g, fwd, right, R, vis, base = null){
       toe = lerp(0.5, -0.1, u);
     }
     // the path point in the hero group's frame, then into the (leaning) body's frame
-    const gz = s * fwd + (base ? base[i][1] : 0), gx = s * right + side2 + (base ? base[i][0] : 0), gy = ANK + lift;
-    _p.set(DIM.hipX * side + gx, gy * cl - gz * sl - vis.position.y, gy * sl + gz * cl);
+    const gz = s * fwd + hipZ + (base ? base[i][1] : 0), gx = DIM.hipX * side + s * right + side2 + hipXo + (base ? base[i][0] : 0), gy = ANK + lift - vis.position.y / SCALE;
+    const ty = gy * cl - gz * sl;
+    _p.set(gx * cr - ty * sr, gx * sr + ty * cr, gy * sl + gz * cl);
+    // thrown the other way in a frame (a heavy gun's kick on the run, a knockback), the path jumps: the foot carries over
+    // from where it was and eases onto the new stride (setting off, the blend from standing does that already)
+    const c = carry[i], was = paths[i];
+    c.multiplyScalar(ck);
+    if (was && g.w > 0.6 && was.distanceTo(_p) > GAIT.pathJump) c.add(was).sub(_p);
+    (was || (paths[i] = new THREE.Vector3())).copy(_p);
+    _p.add(c);
     if (!swing){
       // touch down: lock this spot in the world and hold it for the whole stance
       if (!locks[i]){ locks[i] = _p.clone().applyMatrix4(vis.matrixWorld); locks[i].y = floorAt(locks[i].x, locks[i].z, i); footDust(locks[i], Math.hypot(player.moveVel.x, player.moveVel.z)); }   // a puff of the floor's dust (fx/footdust.js)
       else floorAt(locks[i].x, locks[i].z, i);
+      // (the body whipped round over a planted foot: past what the leg can reach the foot gives, rather than the hip turning out)
+      _q.copy(locks[i]).applyMatrix4(_inv);
+      const ox = _q.x - _p.x, oz = _q.z - _p.z, far = Math.hypot(ox, oz);
+      if (far > GAIT.lockSlip){
+        const k = GAIT.lockSlip / far, y = locks[i].y;
+        _q.x = _p.x + ox * k; _q.z = _p.z + oz * k;
+        locks[i].copy(_q).applyMatrix4(vis.matrixWorld); locks[i].y = y;
+      }
       _p.copy(locks[i]).applyMatrix4(_inv);
       _p.y += lift;   // the heel rising off the ground toward toe-off (the captured stride; 0 for the procedural one)
     } else {
@@ -146,8 +179,34 @@ export function gaitLegs(g, fwd, right, R, vis, base = null){
   return out;
 }
 
+/* BOOTS ON THE FLOOR — a pose made of joint angles (a slide, a kneel) knows nothing of the ground, and on longer or shorter
+   legs a boot ends up under it. Any ankle lower than a boot's height above the hero's footing is brought up onto it, the
+   leg solved again to reach there and the foot keeping its angle. `k01` = how much of the way. */
+export function feetClearFloor(R, vis, k01 = 1){
+  vis.updateWorldMatrix(true, true);
+  const low = player.group.position.y + ANK * SCALE * 0.75;
+  _hinv.copy(R.hips.matrixWorld).invert();
+  for (const [L, side] of [[R.legL, -1], [R.legR, 1]]){
+    _p.setFromMatrixPosition(L.ank.matrixWorld);
+    if (_p.y >= low) continue;
+    _p.y += (low - _p.y) * k01; _p.applyMatrix4(_hinv);
+    const was = L.hip.rotation.x + L.knee.rotation.x, [h, k, r] = solveLeg(_p.z, _p.y + 0.06, _p.x - DIM.hipX * side, 0);
+    L.hip.rotation.x = h; L.knee.rotation.x = k; L.hip.rotation.z = r;
+    L.ank.rotation.x += was - h - k;
+  }
+}
+
 /* Drop the stance locks (the gait isn't driving the legs). */
-export function releaseGait(g){ if (g) g.locks = null; }
+export function releaseGait(g){ if (g) g.locks = g.paths = g.carry = null; }
+
+/* SOFT KNEES — a two-bone leg's knee turns infinitely fast as the leg comes straight, so a foot reaching the end of its
+   stride snapped the knee locked in one frame and unlocked in the next. The last LEG_SOFT of the reach is eased onto
+   instead: the leg nears straight and never locks (the heel gives the centimetre back). */
+const LEG_SOFT = 0.045;
+function softReach(d, L){
+  const from = L - LEG_SOFT;
+  return d <= from ? d : L - LEG_SOFT * Math.exp(-(d - from) / LEG_SOFT);
+}
 
 // two-bone IK: thigh then shin, the knee bending forward. dz forward, dy down (negative), dx to the body's right.
 // The hip rolls the leg out to the side first (rotation.z, applied before the pitch), so the whole hip→ankle length
@@ -155,7 +214,7 @@ export function releaseGait(g){ if (g) g.locks = null; }
 // Returns [hip pitch, knee bend, hip roll, ankle].
 export function solveLeg(dz, dy, dx, toe){
   const a = DIM.thigh, b = DIM.shin;
-  const D = clamp(Math.hypot(dz, dy, dx), 0.2, a + b - 0.001);
+  const D = softReach(clamp(Math.hypot(dz, dy, dx), 0.2, 9), a + b);
   const bend = Math.PI - Math.acos(clamp((a*a + b*b - D*D) / (2*a*b), -1, 1));
   const alpha = Math.acos(clamp((a*a + D*D - b*b) / (2*a*D), -1, 1));         // thigh ahead of the hip→ankle line
   const down = D * Math.cos(alpha);                                           // the leg's reach down its own line

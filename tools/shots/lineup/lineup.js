@@ -116,4 +116,5 @@ window.__units = (units, { turn = 0, eye, at, fov = 30, gap = 1.2 }, fresh) => {
   camera.fov = fov; camera.updateProjectionMatrix(); camera.position.set(...eye); camera.lookAt(...at); composer.render();
   return renderer.domElement.toDataURL('image/jpeg', 0.92);
 };
+window.__items = items;   // (for a script that moves them)
 window.__ready = true;

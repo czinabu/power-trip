@@ -5,6 +5,7 @@ import './engine/fastmath.js';     // first of all: a fast Math.hypot (engine/fa
 import './ui/crash-report.js';     // the net under everything after it: an error is caught and can be reported (ui/crash-report.js)
 import './engine/save-files.js';   // before anything reads localStorage: the active save file's keys (engine/save-files.js)
 import './ui/boot.js';   // first: the loading screen hears that the game's code is in (ui/boot.js)
+import './engine/rebind.js';   // the player's own keys: its listeners are the first on the window (engine/rebind.js)
 { const bv = document.getElementById('buildver'); if (bv && typeof __BUILD_LABEL__ !== 'undefined') bv.textContent = __BUILD_LABEL__; }   // build label on the main menu (vite.config.js)
 import { BLADE_U } from './fx/blade-glow.js';
 import { switchWeapon, beskarPress } from './player/mando/weapons.js';
@@ -136,6 +137,8 @@ import { updateComms, clearComms, commsBusy, storyBeat, comms } from './game/sto
 import { updateHudStage } from './ui/hud-stage.js';
 import { updateHudShow } from './ui/hud-show.js';
 import { updateSpeakerArrow } from './ui/speaker-arrow.js';
+import { updateCaptions } from './ui/captions.js';
+import './ui/first-card.js';   // text size, subtitles and captions, asked once
 import { updateGlance } from './game/glance.js';
 import { updateTalk } from './game/talk.js';
 import { updateHub, startHub, goWing, curHub } from './game/hub.js';
@@ -266,6 +269,7 @@ function tick(ts){
   updateSquadHud();
   renderObjectiveView();   // HOLD O (a pad: LB + D-pad right): the objective, its step and the progress (ui/objective-view.js)
   updateComms(G.paused || G.skillSelect || G.cutscene ? 0 : rawDt);   // the voice in your ear during a campaign chapter (game/story.js)
+  updateCaptions();   // the sounds that matter, in words, if they're wanted (ui/captions.js)
   updateSpeakerArrow();   // ...and which way they are, if they're on the field and out of view (ui/speaker-arrow.js)
   updateHudStage(G.paused || G.skillSelect || G.cutscene ? 0 : rawDt, G.mode === 'play');   // the words on the lower middle keep one column and take turns (ui/hud-stage.js)
   updateTalk(G.paused || G.skillSelect || G.cutscene ? 0 : rawDt);    // walk-up lines from the people on your side, in a lull (game/talk.js)
@@ -282,6 +286,7 @@ function tick(ts){
   updateSquadNet();   // online co-op: the host's squad, sent to the guest and commanded from both screens (net/squad.js)
   updateCoop(rawDt);     // online co-op: send my pose, pose the partner's hero (net/partner.js)
   updateDuel();          // duel mode: the match, its referee's clock, the ring (game/duel-mode.js)
+  updateGlints(); updateDuelPlate();   // a duel's own signs: on the foe's blade, and the plate for a named one
   updateDuelUi();        // ...its prompt, cards and score bar (ui/duel-ui.js)
   updatePings();         // pings: yours and the other players' (net/ping.js)
   if (G.mode !== 'play') updateTeamups(0);   // (out of the fight: a team-up still playing is dropped, its prompt put away)
@@ -298,7 +303,7 @@ function tick(ts){
   updateTeamupFx(fxDt);   // a team-up's tracers (game/teamup.js)
   updateVFX(fxDt);
   updateCutscene();   // a cutscene's lens, actors and words (game/cutscene.js); the play camera stands down while one is on
-  updateCamera(dt);
+  updateCamera(dt); updateBladeDim(dt);   // (your own blade burns lower in a duel: player/blade-dim.js)
   updateBarks(G.paused || G.skillSelect ? 0 : rawDt, G.mode === 'play' && !G.cutscene && !G.paused && !G.skillSelect && !showcaseActive());   // mid-fight lines over the speakers' heads (fx/barks.js)
   // squadmates, foes, a boss or a partner standing between the lens and the hero turn see-through (world/charfade.js)
   { const pp = player.group.position; updateCharFade(camera.position, pp.x, pp.y, pp.z, rawDt, G.mode === 'play' && !G.cutscene && !G.paused && !G.sbPlan && !G.sbMenu && !killCamOn(), duelFoe(pp)); }
@@ -392,6 +397,10 @@ import { SANDBOX_LEVELS } from './data/sandbox.js';
 import { MISSIONS } from './data/missions.js';
 import { startGate, gateOpen, veteranKit } from './game/gate.js';
 const byLayout = id => Object.values(MISSIONS).find(m => m.level && m.level.layout === id).level;
+import { caption } from './audio/captions.js';
+import { bindKey, bindPad, keyFor, padFor } from './engine/rebind.js';
+import { MARKS } from './fx/marks-palette.js';
+Object.assign(window.GAME, { caption, binds: { bindKey, bindPad, keyFor, padFor }, MARKS });   // Settings · sound captions, keys and buttons, marker colours, for tests
 Object.assign(window.GAME, { MISSIONS });   // dev console / tests: the story missions as data
 Object.assign(window.GAME, { buildArena, findClearSpawn, edgeSpawn, mapLevels: () => ({
   temple: LEVELS[0], foundry: LEVELS[1], plains: LEVELS[2],
@@ -424,6 +433,7 @@ import { TROOPER_STORE, TROOPER_SKILLS } from './data/trooper-progression.js';
 import { clearSquad } from './allies/squad.js';
 Object.assign(window.GAME, { cover: TROOPER_COVER, coverFight: COVER_FIGHT, trooperProg: { TROOPER_STORE, TROOPER_SKILLS } });
 window.GAME.squad.clearSquad = clearSquad;
+window.GAME.duelView = { glintsUp, bladeGlint, duelPlate, cueLevel, bladeDim };
 window.GAME.guard = { guardMeets, guardState, baitGuards, pvpOn };   // the soft directional block and the feint (player/jedi/guardline.js, enemies/duel.js)
 Object.assign(window.GAME, { hub: { startHub, goWing, hubs: HUBS, get wings(){ return curHub().wings; }, get id(){ return GAME.G.hubId; }, welcome: { get state(){ return welcomeState(); }, get stops(){ return welcomeStops(); }, get target(){ return welcomeState().target; }, forget: forgetWelcome, open: replayWelcome, tour: replayTour }, news: { get noted(){ return newsNoted(); }, forget: forgetNews }, launch: hubLaunch } });   // the hubs (game/hub.js), for tests and shots: wings are the current hub's
 // the post-game (data/ngplus.js, game/profile.js): what the NEW GAME+ smoke suite (tools/smoke/ngplus.mjs) reads
@@ -449,5 +459,9 @@ import './fx/cues.js';   // what a quiet callout does instead of its word (data/
 import { wordUp, wordStats, clearWords, floater as sayWord, callout as sayBig } from './fx/floaters.js';
 import { CALL as CALLOUTS, rankOf as calloutRank } from './data/callouts.js';
 import { updateStrikeFx, strikesLive } from './fx/strikes.js';
+import { updateGlints, glintsUp, bladeGlint } from './enemies/blade-glint.js';   // a feint, a thrust or an unblockable flashes on the foe's blade
+import { updateDuelPlate, duelPlate } from './ui/duel-plate.js';   // the named duellist you face, at the top of the screen
+import { cueLevel } from './game/cue-level.js';
+import { updateBladeDim, bladeDim } from './player/blade-dim.js';
 Object.assign(window.GAME, { raids: RAIDS_RT });   // the raids (data/raids.js): what the raid smoke suite (tools/smoke/raid.mjs) reads
 Object.assign(window.GAME, { words: { up: wordUp, stats: wordStats, clear: clearWords, say: sayWord, big: sayBig, rank: calloutRank, cfg: CALLOUTS } });   // one word at a time (fx/floaters.js, data/callouts.js), for tests

@@ -7,6 +7,7 @@
 
 import { V3 } from '../utils.js';
 import { sfx } from '../audio/sfx.js';
+import { caption } from '../audio/captions.js';
 import { burst } from './particles.js';
 import { hooks } from '../net/run.js';
 import { spawnGroundShock } from './vfx.js';
@@ -25,10 +26,14 @@ export function tellSound(kind){
   else if (kind === 'dodge'){ sfx(560, 0.1, 'square', 0.05, 420); setTimeout(() => sfx(420, 0.14, 'square', 0.05, 300), 90); }
   else sfx(300, 0.3, 'sine', 0.07, 200);
 }
+const listeners = [];
+export const onTell = (fn) => { listeners.push(fn); };   // (the glint on a foe's blade: enemies/blade-glint.js)
 // the flash at a foe's feet (or the landing mark): a ring in the kind's colour, a burst over it, and its sound
 export function tellFx(kind, pos, radius, dur = 0.45){
+  for (const fn of listeners) fn(kind, pos);
   if (hooks.tell) hooks.tell(kind, pos, radius, dur);   // co-op: the other browser sees the warning too
   if (SIM_WATCH.tell) SIM_WATCH.tell(kind, pos, radius, dur);   // (the sims' bots: game/sim-watch.js)
+  caption(kind, pos);
   const T = TELLS[kind];
   spawnGroundShock(V3(pos.x, 0.1, pos.z), T.color, radius, dur, 0.8);
   burst(V3(pos.x, 1.8, pos.z), T.accent, 8, 5, 3, 0.8);

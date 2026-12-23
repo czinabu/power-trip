@@ -4,7 +4,7 @@
 // Same chest-space IK as the saber (anim/ik.js); visual only, bolts still leave from muzzleOrigin() in weapons.js.
 
 import { VENT_ACT } from '../../data/gun-weight.js';
-import { player as hero, isTrooper } from '../../state.js';
+import { G, player as hero, isTrooper } from '../../state.js';
 import * as THREE from 'three';
 import { solveArm, holdAim, gripAt, pointInChest, trueAim, WRIST_LIMITS, WRIST_RATE } from './ik.js';
 import { fistAt } from '../model/weapons.js';
@@ -35,7 +35,8 @@ const _restL = { hand: new THREE.Vector3(), dir: new THREE.Vector3(), up: new TH
 const _u = new THREE.Vector3();
 
 /* per-gun live state: how "drawn" it is (0 hip → 1 aimed), smoothed so the draw is a fast snap, the re-holster slow */
-const draw = { R: 0, L: 0, rifle: 0, run: 0 };
+const draw = { R: 0, L: 0, rifle: 0, run: 0, dive: 0 };
+const DIVE_OFF = new THREE.Vector3(-0.3, 0.5, 0.42);
 // (another figure posed with this code for a moment takes its own: player/stand-in.js) returns what was here, puts `o` in
 export function gunMemo(o){ const was = { ...draw }; if (o) Object.assign(draw, o); return was; }
 
@@ -104,7 +105,7 @@ export function pistolPose(dt, R, player, worldAim, dual, mode = {}){
     _restL.up.copy(REX.L.up).lerp(REX_RUN_L.up, k).normalize();
     restL = _restL;
   }
-  const hot = !mode.tuck && (braced || player.firing || player.aiming > 0 || player.zoom);
+  const hot = !mode.tuck && (braced || mode.dive || player.firing || player.aiming > 0 || player.zoom);
   const twoGuns = dual && !backRun;
   player.backHand = backRun && dual ? backHand(R, worldAim, player.backHand) : 'R';
   const backL = player.backHand === 'L';
@@ -130,8 +131,9 @@ export function pistolPose(dt, R, player, worldAim, dual, mode = {}){
     solveArm(R.armL, _h.set(-0.14, 0.08, 0.42), POLE_L);
     R.armL.wr.quaternion.identity();
   } else {
-    // free hand: relaxed by the belt, a little out from the body
-    solveArm(R.armL, _h.set(-0.3, -0.44, 0.08 + draw.R * 0.06), POLE_L);
+    // free hand: relaxed by the belt, a little out from the body (in the dive it reaches ahead with the gun, to meet the deck)
+    draw.dive += ((mode.dive ? 1 : 0) - draw.dive) * Math.min(1, dt * 10);
+    solveArm(R.armL, _h.set(-0.3, -0.44, 0.08 + draw.R * 0.06).lerp(DIVE_OFF, draw.dive), POLE_L);
     R.armL.wr.quaternion.identity();
   }
 }
@@ -189,13 +191,13 @@ function overShoulder(dir, side){
    Tuning: data/trooper.js sprint.arms. */
 const _save = Array.from({ length: 7 }, () => new THREE.Quaternion());
 // one arm: `a` 1 swung fully forward … -1 fully back; side +1 the right arm, -1 the left
-function swingArm(arm, a, side, P){
+function swingArm(arm, a, side, P, g = 1){
   const fw = Math.max(0, a), bk = Math.max(0, -a);
-  arm.sh.rotation.set(P.base - a * P.swing, side * P.yaw * fw, -side * (P.tuck + P.out * bk));
-  arm.el.rotation.set(-(P.bend + P.bendFwd * fw - P.open * bk), 0, 0);
+  arm.sh.rotation.set(P.base - a * P.swing * g, side * P.yaw * fw, -side * (P.tuck + P.out * bk));
+  arm.el.rotation.set(-(P.bend * g + P.bendFwd * fw - P.open * bk), 0, 0);
   arm.wr.rotation.set(P.wrist + (P.wristFwd || 0) * fw - (P.wristBack || 0) * bk, 0, 0);
 }
-export function sprintArms(dt, R, player, k, ph, twoH, dual, A){
+export function sprintArms(dt, R, player, k, ph, twoH, dual, A, g = 1){
   if (k <= 0.001) return;
   const arms = [R.armR.sh, R.armR.el, R.armR.wr, R.armL.sh, R.armL.el, R.armL.wr];
   arms.forEach((j, i) => _save[i].copy(j.quaternion));
@@ -206,12 +208,19 @@ export function sprintArms(dt, R, player, k, ph, twoH, dual, A){
     const gun = player.rifleMesh;
     if (gun){ rememberRest(gun); gun.quaternion.slerp(gun.userData.restQ, Math.min(1, dt * 14)); }
   } else {
-    swingArm(R.armR, sw, 1, A.pistol);
-    swingArm(R.armL, -sw, -1, dual ? A.pistol : A.free);
+    swingArm(R.armR, sw, 1, A.pistol, g);
+    swingArm(R.armL, -sw, -1, dual ? A.pistol : A.free, g);
     for (const g of [player.pistols.R, dual && player.pistols.L]) if (g){ rememberRest(g); g.quaternion.slerp(g.userData.restQ, Math.min(1, dt * 14)); }
   }
   // ease in from the pose the arms held before this
   if (k < 0.999) arms.forEach((j, i) => j.quaternion.copy(_save[i].slerp(j.quaternion, k)));
+}
+
+/* THE MANDO ON THE MOVE with his pistols down: the arms swing from the shoulder against the stride, the way anyone's do,
+   instead of hanging still at the hips while the legs run. `k` is how much of it shows (0 the moment he shoots). */
+export function strideArms(dt, R, player, k, dual, A){
+  const go = Math.min(1, Math.hypot(player.moveVel.x, player.moveVel.z) / 7);   // (a stroll swings them less, and straighter)
+  sprintArms(dt, R, player, k, player.runPhase || 0, false, dual, A, 0.45 + 0.55 * go);
 }
 
 /* DISRUPTOR shouldered: gun hand by the weapon-side collarbone, rifle down the aim line, off hand on the foregrip. */
@@ -220,7 +229,7 @@ export function sprintArms(dt, R, player, k, ph, twoH, dual, A){
 export function riflePose(dt, R, player, worldAim, thrust = 0){
   draw.rifle += (1 - draw.rifle) * Math.min(1, dt * 14);
   const stab = thrust !== 0;
-  R.chest.rotation.y += (-0.38 + Math.max(0, thrust) * 0.34 - R.chest.rotation.y) * Math.min(1, dt * (stab ? 24 : 10));   // bladed behind the stock
+  R.chest.rotation.y += (-0.26 + Math.max(0, thrust) * 0.22 - R.chest.rotation.y) * Math.min(1, dt * (stab ? 24 : 10));   // bladed behind the stock
   const dir = aimFrom(R.chest, _p.set(0.1, 0.3, 0), worldAim, _aim);
   const rec = player.recoil || 0;
   _h.set(0.13, 0.17 - (stab ? 0.14 : 0), 0.2).addScaledVector(dir, 0.08 + thrust * 0.36);
@@ -236,18 +245,33 @@ export function riflePose(dt, R, player, worldAim, thrust = 0){
   gripAt(R, R.armR, _h, POLE_R, gun.position, () => holdAim(R.chest, R.armR.wr, gun, Z, _d, gun.userData.restQ || gun.quaternion, Y, top));
   // off hand under the barrel, about a forearm out from the trigger hand: its fist closed round the foregrip from below,
   // the palm up, the fingers wrapping the far side (the barrel runs through the off fist's hollow, as the hilt does)
-  pointInChest(R.chest, gun, offGrip(V, 0.42), _h);
-  gripAt(R, R.armL, _h, _p.set(-0.3, -0.9, 0.1).normalize(), OFF_FIST, () => holdAim(R.chest, R.armL.wr, null, FORE_AXIS, _d, FORE_REST, FORE_UP, Y));
+  foregrip(R, gun, V, 0.42, _h);
+  gripAt(R, R.armL, _h, _p.set(-0.45, -0.88, 0.05).normalize(), OFF_FIST, () => holdAim(R.chest, R.armL.wr, null, FORE_AXIS, _d, FORE_REST, FORE_UP, FORE_PALM, WRIST_LIMITS, undefined, WRIST_RATE), 1, true);
 }
 /* THE VENT's hands (gun-weight.js ventPose): the gun rolls over on its side to let the heat out, and the off hand slides
    back from the foregrip to the coils beside the receiver */
 const _top = new THREE.Vector3();
 const gunTop = (V) => V ? _top.set(-VENT_ACT.tip * V.tip * 1.4, 1, 0).normalize() : Y;
 const offGrip = (V, z) => _p.set(V ? -0.07 * V.hand : 0, 0.03 + (V ? 0.05 * V.hand : 0), z - (V ? 0.24 * V.hand : 0));
+/* WHERE THE OFF HAND TAKES THE BARREL (chest space): `z` along it from the trigger hand, or as far out as his arm comes with a
+   little bend left in it. (Asked for a spot past his reach the fist hung in the air short of the gun.) */
+const _g0 = new THREE.Vector3(), _g1 = new THREE.Vector3();
+function foregrip(R, gun, V, z, out){
+  pointInChest(R.chest, gun, offGrip(V, 0.12), _g0); pointInChest(R.chest, gun, offGrip(V, z), _g1);
+  const S = R.armL.sh.position, most = DIM.upper + DIM.fore + OFF_REACH, d = _g1.sub(_g0), a = d.lengthSq();
+  out.subVectors(_g0, S);
+  const b = out.dot(d), c = out.lengthSq() - most * most, disc = b * b - a * c;
+  const k = disc > 0 && a > 1e-8 ? THREE.MathUtils.clamp((-b + Math.sqrt(disc)) / a, 0, 1) : THREE.MathUtils.clamp(-b / Math.max(a, 1e-8), 0, 1);
+  return out.copy(_g0).addScaledVector(d, k);
+}
+const OFF_REACH = -0.03;   // the bend kept in the elbow, less the fist's own reach past the wrist
 const OFF_FIST = new THREE.Vector3(...fistAt(-1));
 /* the foregrip in the off fist, cupped from below: the barrel lies along the fist's hollow (the wrist's z, the thumb toward
    the muzzle) and the gun sits on the palm, its top the way the left palm faces (the wrist's +x) */
 const FORE_AXIS = new THREE.Vector3(0, 0, 1), FORE_UP = new THREE.Vector3(1, 0, 0), FORE_REST = new THREE.Quaternion();
+/* the way that palm faces (chest space): up and in toward the gun, the forearm coming in from his off side. Held flat up under
+   the barrel the forearm had to roll right to the end of its reach, and there it flipped from one way round to the other. */
+const FORE_PALM = new THREE.Vector3(0.85, 0.75, -0.1).normalize();
 export function rifleLowered(){ draw.rifle = 0; }
 /* WHERE THE LONG GUN IS (chest space: the trigger hand, the way the barrel points), eased between the low ready and the
    shoulder so the gun travels from one to the other with both hands on it, instead of the arms jumping a hand's
@@ -266,7 +290,8 @@ function carryTo(hand, dir, k){
 /* LONG-GUN REST (the low ready): carried across the body, the stock by the gun-side hip, the muzzle angled down at the
    deck ahead and across to the off side; the off hand stays on the foregrip from below, as it does shouldered. Both
    hands on IK (as the aim is), so the carry holds the gun in the fists on any body. */
-const REST_HAND = new THREE.Vector3(0.17, -0.28, 0.26), REST_DIR = new THREE.Vector3(-0.4, -0.32, 0.86).normalize();
+const _rd = new THREE.Vector3();
+const REST_HAND = new THREE.Vector3(0.15, -0.18, 0.2), REST_DIR = new THREE.Vector3(-0.72, -0.18, 0.65).normalize();   // (held in close enough that the off hand really reaches the foregrip)
 // (`tuck`: hugged flat across the chest, the muzzle up by the off shoulder, for the trooper's combat roll: anim/agility.js)
 const TUCK_HAND = new THREE.Vector3(0.16, -0.16, 0.24), TUCK_DIR = new THREE.Vector3(-0.8, 0.58, 0.12).normalize();
 export function rifleRest(dt, R, player, tuck = false){
@@ -278,13 +303,21 @@ export function rifleRest(dt, R, player, tuck = false){
   J.forEach((j, i) => _save[i].copy(j.quaternion));
   R.chest.rotation.y += (-0.12 - R.chest.rotation.y) * Math.min(1, dt * 10);
   // (lowered off the shoulder over a beat, not dropped: the gun's place eases, both hands stay on it)
-  carryTo(_h.copy(tuck ? TUCK_HAND : REST_HAND), tuck ? TUCK_DIR : REST_DIR, Math.min(1, dt * (tuck ? 26 : 9)));
+  // (the gun rides the stride: it dips at each footfall and swings a little across him, and breathes with him standing)
+  const go = tuck || !player.grounded ? 0 : Math.min(1, Math.hypot(player.moveVel.x, player.moveVel.z) / 6), ph = player.runPhase || 0;
+  _h.copy(tuck ? TUCK_HAND : REST_HAND); _rd.copy(tuck ? TUCK_DIR : REST_DIR);
+  if (!tuck){
+    const sw = Math.sin(ph) * go, dip = Math.cos(ph * 2) * go, br = Math.sin(G.gt * 1.7) * (1 - go);
+    _h.x += sw * 0.035; _h.y += dip * 0.03 + br * 0.005; _h.z += sw * 0.02;
+    _rd.x += sw * 0.14; _rd.y += dip * 0.05 + br * 0.008; _rd.normalize();
+  }
+  carryTo(_h, _rd, Math.min(1, dt * (tuck ? 26 : 9)));
   const V = ventPose(), top = gunTop(V);
   if (V){ _h.y += 0.1 * V.tip; }   // (vented at the low ready: the gun comes up a little to his hand)
   const dir = _aim.copy(_d);
   gripAt(R, R.armR, _h, POLE_R, gun.position, () => holdAim(R.chest, R.armR.wr, gun, Z, dir, gun.userData.restQ, Y, top));
-  pointInChest(R.chest, gun, offGrip(V, tuck ? 0.3 : 0.4), _h);
-  gripAt(R, R.armL, _h, _p.set(-0.5, -0.85, -0.1).normalize(), OFF_FIST, () => holdAim(R.chest, R.armL.wr, null, FORE_AXIS, dir, FORE_REST, FORE_UP, Y));
+  foregrip(R, gun, V, tuck ? 0.3 : 0.4, _h);
+  gripAt(R, R.armL, _h, _p.set(-0.5, -0.85, -0.1).normalize(), OFF_FIST, () => holdAim(R.chest, R.armL.wr, null, FORE_AXIS, dir, FORE_REST, FORE_UP, FORE_PALM, WRIST_LIMITS, undefined, WRIST_RATE), 1, true);
   const k = Math.min(1, dt * (tuck ? 30 : 12));
   J.forEach((j, i) => j.quaternion.copy(_save[i].slerp(j.quaternion, k)));
 }

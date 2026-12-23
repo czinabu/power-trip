@@ -93,6 +93,11 @@ export const MANDO = {
 // `slot`: the LOADOUT slot the gun goes in (KIT_SLOTS below) — a SIDEARM on 1, a PRIMARY on 2. `twoHand` guns are
 // shouldered (one long-gun model at a time: player/model/weapons.js); only the disruptor has a `scope` on RMB.
 // BRACING is the core skill: it tightens the cone hard, boosts damage, and stretches your effective range.
+/* HIS ARMS ON THE RUN, with the pistols down (anim/guns.js strideArms; the same joints as the trooper's sprint arms, looser) */
+export const STRIDE_ARMS = {
+  pistol: { base: -0.05, swing: 0.5, yaw: 0.12, tuck: 0.08, out: 0.06, bend: 1.05, bendFwd: 0.35, open: 0.25, wrist: 0.1, wristFwd: 0.5 },
+  free:   { base: -0.05, swing: 0.62, yaw: 0.16, tuck: 0.08, out: 0.06, bend: 1.15, bendFwd: 0.35, open: 0.35, wrist: 0 },
+};
 /* HEAT BETWEEN GUNS — a gun put away keeps its heat and cools at `holster` × its own rate; one put away overheated is
    still locked when it comes back out until it has cooled (player/mando/gunheat.js). */
 export const GUN_HEAT = { holster: 0.45 };

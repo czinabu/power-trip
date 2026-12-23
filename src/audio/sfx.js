@@ -1,10 +1,11 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // Sound effects: audio start-up, the volume controls, the legacy one-line sfx() tone, and the sound bank S.
 //
-// Every sound is synthesized (no audio files). S holds the designed, layered sounds: each is a few voices built by
+// Every sound here is synthesized (only the score uses recordings: orchestra.js). S holds the designed, layered sounds: each is a few voices built by
 // play() in engine.js (tone + noise + filter sweeps), with small random variation so repeats never sound identical.
 // Most take an optional world position `pos`, which pans the sound and quiets it with distance.
 
+import { caption } from './captions.js';
 import { MUSIC } from './music.js';
 import { AE, initEngine, play, tooSoon, duck, setBusVol } from './engine.js';
 import * as SB from './saber.js';
@@ -118,6 +119,7 @@ export const S = {
   },
   // an enemy's shot: lower and harsher than yours, placed in the world, thinned out when a whole squad fires at once
   enemyShot: (pos, heavy) => {
+    caption('shot', pos);
     if (tooSoon('eshot', 0.035)) return;
     T({ pos, type: 'square', f: heavy ? 1000 : 1350, f2: heavy ? 140 : 200, ft: 0.16, g: heavy ? 0.075 : 0.055, d: 0.18,
         fm: { r: 0.47, i: 0.9, i2: 0.05 }, filt: { type: 'lowpass', f: 4200, f2: 900 }, verb: 0.12, pri: 1 });
@@ -271,10 +273,11 @@ export const S = {
     T({ pos, type: 'triangle', f: 930, fm: { r: 1.5, i: 0.6, i2: 0.05 }, g: 0.04, a: 0.02, d: 0.6, vib: { r: 11, d: 80 }, verb: 0.3 });
     T({ pos, type: 'sine', f: 120, f2: 50, g: 0.14, d: 0.25 });
   },
-  boom: (pos, size) => boom(pos, size),
+  boom: (pos, size) => { caption('boom', pos); boom(pos, size); },
   // ── enemies ──
   // a melee foe commits to a swing — a rising metallic shing (a growl for brutes) so you can ready a parry
   windup: (pos, heavy) => {
+    caption('windup', pos);
     if (tooSoon('wind', 0.05)) return;
     if (heavy){
       T({ pos, type: 'sawtooth', f: 70, f2: 110, g: 0.1, a: 0.04, d: 0.3, drive: 0.5, filt: { type: 'lowpass', f: 900 } });
@@ -283,6 +286,7 @@ export const S = {
   },
   // a Sith's roar: detuned saws through two vowel formants, with breath over the top
   roar: (pos) => {
+    caption('roar', pos);
     if (tooSoon('roar', 0.4)) return;
     for (const [f, fq] of [[66, 720], [99, 1180]])
       T({ pos, type: 'sawtooth', f, f2: f * 0.85, g: 0.11, a: 0.08, d: 0.8, vib: { r: 6, d: 30 }, drive: 0.4, filt: { type: 'bandpass', f: fq, q: 3 }, verb: 0.35, pri: 2 });

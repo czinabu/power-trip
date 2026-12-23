@@ -25,6 +25,7 @@ export const shared = {
   arenaHalfZ: 20,   // half the depth (north–south): the same as arenaHalf except on a long arena (L.arenaZ, the pursuit route)
   arenaLevel: null, // the level definition the arena was built from
   arenaBig: false,  // a battle map (world/arena.js BIG_ARENA): spawns, pathing, light and the sky dome follow the hero
+  placeLayout: 'temple',   // the level's own layout (arenaLayout may be a sound it borrows): picks the score (data/score.js PLACES)
   arenaLayout: 'temple',   // which authored layout is up (temple | foundry | plains) — picks the ambience, reverb and music palette
   ambient: null,   // drifting embers / ash / dust
   templeBrazier: null,
@@ -49,7 +50,8 @@ export const G = {
   missionForms: null,    // the three forms chosen before a mission (ui/forms-ui.js)
   duelFocus: 'on',       // player preference: the lock button locks on ('on') or does nothing ('off'); nothing locks on by itself (player/lockon.js)
   strafeMode: 'toggle',  // player preference: ALT strafe is a 'toggle' (press on, press off) or a 'hold' (player/strafe.js)
-  guardRings: 'minimal', // player preference, DUEL CUES: 'minimal' (the blades alone) | 'fading' (guided) | 'always' (full) (data/guard-rings.js)
+  lockMode: 'timed',    // player preference, SABER LOCK: 'timed' (press as each push lands) | 'hold' (hold the button) (data/duel.js lock)
+  guardRings: 'fading', // player preference, DUEL CUES: 'fading' (guided: goes as you learn) | 'minimal' (the blades alone) | 'always' (full) (data/guard-rings.js)
   aimHint: true,        // player preference: the Jedi's crosshair turns red on a foe (ui/hud.js); off for a challenge
   swingMirror: false,   // player preference: flips which way strafe-L/R directional cuts sweep
   saberAssist: 'low',   // player preference: the per-cut saber aim assist, 'low' | 'normal' | 'off' (data/saber-assist.js)

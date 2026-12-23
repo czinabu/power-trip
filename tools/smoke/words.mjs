@@ -5,7 +5,7 @@
 //     a lower one waits its turn, a MINOR one is dropped; damage numbers go through untouched;
 //   · a ROUTINE word is shown CALL.teach times, then left to the blade (and still shown in training);
 //   · the ranking holds for a gunner too: his ROUTINE words are named twice, then left to the sparks and sounds;
-//   · DUEL CUES on MINIMAL (the default) leaves routine blade work unsaid, and still says what ends a duel.
+//   · DUEL CUES start on GUIDED (every word while you learn, fewer as you win duels), and MINIMAL leaves routine blade work unsaid, and still says what ends a duel.
 // Fails on any page or console error.   npm run build && npm run smoke:words
 
 import { chromium } from 'playwright';
@@ -105,9 +105,11 @@ try {
   check(await page.evaluate(() => say('HIGH BIND', 'key')) === 'HIGH BIND', 'a call site can rank a label built from data');
   await page.close();
 
-  /* ---- DUEL CUES · MINIMAL, the default: the blades speak for themselves ---- */
+  /* ---- DUEL CUES: GUIDED to start with, then the blades speak for themselves ---- */
   const min = await boot('jedi', false, null);
-  check(await min.evaluate(() => GAME.G.guardRings) === 'minimal', 'a fresh profile starts on DUEL CUES · MINIMAL');
+  check(await min.evaluate(() => GAME.G.guardRings === 'fading' && GAME.duelView.cueLevel() === 1), 'a fresh profile starts on DUEL CUES · GUIDED, with every cue');
+  check(await min.evaluate(() => say('FEINT')) === 'FEINT', 'and hears the duel words while it learns');
+  await min.evaluate(() => { GAME.words.clear(); GAME.G.guardRings = 'minimal'; });
   const hush = [];
   for (const w of ['CLEAN BLOCK', 'FEINT', 'PARRY! ⟲ RIPOSTE READY', 'EXCHANGE ×3', 'WRONG SIDE']) hush.push(await min.evaluate(w => say(w), w));
   check(hush.every(s => s === ''), 'on MINIMAL routine blade work goes unsaid (' + hush.map(s => s || '·').join(' ') + ')');

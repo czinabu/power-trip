@@ -1408,7 +1408,7 @@ function vipDown(){
 // the duel's opponent: an existing duellist, scaled up into a champion with its own bar and a sharper profile
 function spawnInquisitor(o, at = o.at, opts = {}){
   const e = fieldSpawn(o.foe, at[0], at[1], { look: castId(o.name, M.def.id), dress: o.dress });   // (dress: a named foe's own model, the Marshal's)   // a saber wielder in its own look (data/saber-cast.js)
-  e.champion = true;
+  e.champion = true; e.callName = o.name;
   meetNamed(o.name, o.foe, M.def.id);   // its codex entry (game/codex.js)
   const look = e.group.userData.look;
   e.hp = e.maxHp = Math.round(e.hp * o.hp * heroScale(SCALE.bossHp, heroesHere()));

@@ -1,7 +1,8 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // Main menu: hero, mode and difficulty pickers (the mission list has its own page: ui/missions-ui.js), pause, restart, return to menu and fullscreen.
 
-import { resetReadability } from './readability.js';   // subtitles, screen text, screen elements, button hints
+import { resetChoices } from './choice-row.js';
+import { resetBinds } from '../engine/rebind.js';
 import { heroName, refreshWorn } from '../game/wardrobe.js';
 import { setScreen } from '../game/run-state.js';
 import { renderer } from '../engine/renderer.js';
@@ -13,7 +14,9 @@ import { applySaberGrip } from '../player/model/weapons.js';
 import { setHero } from '../player/hero.js';
 import { setStrafeMode } from '../player/strafe.js';
 import { CAMERA_STYLES, DEFAULT_CAMERA_STYLE, CAM_SWAY } from '../data/camera-style.js';
-import './settings-tips.js';   // the "i" explainers on every setting
+import './settings-tabs.js';   // Settings a tab at a time, each one explained beside the list
+import './binds-ui.js';   // ...and KEYS AND BUTTONS
+import './story-log-ui.js';   // STORY LOG on the pause screen
 import { startLevel, retryLevel, retryIsBoss, startCoopCampaign } from '../game/flow.js';
 import { coopRun } from '../net/run.js';
 import { startEndless } from '../game/survival.js';
@@ -153,7 +156,7 @@ function refreshTiles(){
 }
 /* the pages' buttons (the tiles on the HERO and SYSTEM tabs) wear an icon beside their name on the home screen
    (styles/heroes/home.css); the pause screen keeps just the words */
-const BTN_ICON = { cztoggle: 'helm', formsBtn: 'sabers', settoggle: 'gear', ctltoggle: 'pad', cxtoggle: 'book', pfBtn: 'user', wbBtn: 'wrench', filesBtn: 'list', rmtoggle: 'map', exitBtn: 'door' };
+const BTN_ICON = { cztoggle: 'helm', formsBtn: 'sabers', settoggle: 'gear', ctltoggle: 'pad', cxtoggle: 'book', logBtn: 'list', pfBtn: 'user', wbBtn: 'wrench', filesBtn: 'list', rmtoggle: 'map', exitBtn: 'door' };
 function setBtnLabel(el, text){ const l = el.querySelector('.bl'); if (l) l.textContent = text; else el.textContent = text; }
 for (const id in BTN_ICON){
   const el = document.getElementById(id); if (!el) continue;
@@ -180,6 +183,7 @@ export function setOverlayState(state){
   document.getElementById('templeHomeBtn').style.display = state !== 'menu' && G.fromHub && !G.hub && G.hubWing === SHIP_WING ? 'inline-flex' : 'none';   // (from the ship: or skip it, down the ramp into the hub)
   document.getElementById('stepTemple').style.display = state === 'menu' && G.fromHub ? '' : 'none';
   document.getElementById('restartBtn').textContent = G.chapter >= 0 && state !== 'victory' ? '↻ RESTART CHAPTER' : state === 'pause' ? '↻ RESTART' : G.training ? '↻ RESTART TRAINING' : G.mission && G.chapter < 0 ? (isArcadeId(G.missionId) && state === 'victory' ? '↻ PLAY IT AGAIN' : '↻ RESTART MISSION') : '↻ RESTART RUN';
+  document.getElementById('logBtn').style.display = state === 'pause' ? 'inline-flex' : 'none';
   document.getElementById('skipBtn').style.display = state === 'pause' && G.training ? 'inline-flex' : 'none';
   document.getElementById('lessonsBtn').style.display = state === 'pause' && G.training ? 'inline-flex' : 'none';
   document.getElementById('pzTrain').style.display = state === 'pause' && G.training ? '' : 'none';   // the pause screen's TRAINING label
@@ -499,15 +503,22 @@ function setAimHint(on){
 }
 { let v; try { v = localStorage.getItem('sw_aimhint'); } catch(e){} setAimHint(v !== '0'); }
 document.getElementById('aimhintctl').addEventListener('click', (e) => { e.stopPropagation(); audioInit(); setAimHint(!G.aimHint); });
-// DUEL CUES — how much is drawn over a duel: MINIMAL (the blades alone, the default), GUIDED (the guard ring fading as
-// you learn, the strike mark, the bars and the words) or FULL (data/guard-rings.js). A new key: everyone starts on MINIMAL
-function setGuardRings(m){
-  G.guardRings = GUARD_RINGS.modes.includes(m) ? m : 'minimal';
-  try { localStorage.setItem('sw_duelcues', G.guardRings); } catch(e){}
+// DUEL CUES — how much is drawn over a duel: GUIDED (the default: what training teaches with, going as you win duels),
+// MINIMAL (the blades alone) or FULL (data/guard-rings.js). Saved only once picked
+function setGuardRings(m, save){
+  G.guardRings = GUARD_RINGS.modes.includes(m) ? m : 'fading';
+  if (save) try { localStorage.setItem('sw_duelcues', G.guardRings); } catch(e){}
   const v = document.getElementById('guardringval'); if (v) v.textContent = GUARD_RINGS.names[G.guardRings];
 }
 { let v; try { v = localStorage.getItem('sw_duelcues'); } catch(e){} setGuardRings(v); }
-document.getElementById('guardringctl').addEventListener('click', (e) => { e.stopPropagation(); audioInit(); const M = GUARD_RINGS.modes; setGuardRings(M[(M.indexOf(G.guardRings) + 1) % M.length]); });
+document.getElementById('guardringctl').addEventListener('click', (e) => { e.stopPropagation(); audioInit(); const M = GUARD_RINGS.modes; setGuardRings(M[(M.indexOf(G.guardRings) + 1) % M.length], true); });
+// SABER LOCK — TIMED (a press as each push lands) or HOLD (the button held, for hands that can't: data/duel.js lock.hold)
+function setLockMode(m){
+  G.lockMode = m === 'hold' ? 'hold' : 'timed'; try { localStorage.setItem('sw_lockmode', G.lockMode); } catch(e){}
+  const v = document.getElementById('lockmodeval'); if (v) v.textContent = G.lockMode === 'hold' ? 'HOLD' : 'TIMED';
+}
+{ let v; try { v = localStorage.getItem('sw_lockmode'); } catch(e){} setLockMode(v); }
+document.getElementById('lockmodectl').addEventListener('click', (e) => { e.stopPropagation(); audioInit(); setLockMode(G.lockMode === 'hold' ? 'timed' : 'hold'); });
 // STRAFE — ALT toggles strafe on and off (the default), or strafes only while held (player/strafe.js)
 setStrafeMode(localStorage.getItem('sw_strafemode') || 'toggle');
 document.getElementById('strafectl').addEventListener('click', (e) => { e.stopPropagation(); audioInit(); setStrafeMode(G.strafeMode === 'hold' ? 'toggle' : 'hold'); });
@@ -778,9 +789,9 @@ function resetSettings(){
   setMouseSens(1); setAdsSens(0.4); setPadSens(1); setPadInvert(false); setPadAssist(true);
   setShakeScale(1); setRumble(1); setFlashScale(1); setCamSway(CAM_SWAY); setCamStyle(DEFAULT_CAMERA_STYLE); setFov(CFG.camera.fov);
   setFinToggle('finSlow', true); setFinToggle('finCam', true); setFinToggle('killCam', true); setSkywar('auto'); setCompass(true); setMinimap(true);
-  setStrafeMode('toggle'); setCutMouse(false); setSaberAssist('low'); setGuardRings('fading');
+  setStrafeMode('toggle'); setCutMouse(false); setSaberAssist('low'); setGuardRings('fading'); setLockMode('timed');
   setAimHint(true); setSwingMirror(false); setSaberGrip('regular');
-  resetQuality(); resetReadability();
+  resetQuality(); resetChoices(); resetBinds();
 }
 document.getElementById('setresetbtn').addEventListener('click', (e) => { e.stopPropagation(); audioInit(); S.uiClick(); setResetConfirm(true); });
 document.getElementById('setresetno').addEventListener('click', (e) => { e.stopPropagation(); setResetConfirm(false); });
@@ -876,7 +887,7 @@ document.addEventListener('pointerlockerror', () => {
 // Chrome / Edge, see fullscreen.js) a quick Esc pauses and resumes too, so closing the pause screen with Esc no longer
 // drops you out of fullscreen. Runs in the capture phase so it sees the screen before Esc closes a panel on top of it.
 export const panelOpen = () => howto.classList.contains('open') || settings.classList.contains('open') || document.getElementById('saves').classList.contains('open') || overlay.classList.contains('newconfirming') || overlay.classList.contains('exitconfirming') ||
-  document.getElementById('roadmap').classList.contains('open') || document.getElementById('files').classList.contains('open') || document.getElementById('profile').classList.contains('open') || document.getElementById('codex').classList.contains('open') || document.getElementById('forms').classList.contains('open') || document.getElementById('coop').classList.contains('open') || overlay.classList.contains('confirming') || overlay.classList.contains('asktrain');
+  document.getElementById('roadmap').classList.contains('open') || document.getElementById('storylog').classList.contains('open') || document.getElementById('readcard').classList.contains('open') || document.getElementById('files').classList.contains('open') || document.getElementById('profile').classList.contains('open') || document.getElementById('codex').classList.contains('open') || document.getElementById('forms').classList.contains('open') || document.getElementById('coop').classList.contains('open') || overlay.classList.contains('confirming') || overlay.classList.contains('asktrain');
 window.addEventListener('keydown', (e) => {
   if (e.repeat || (e.key !== 'Escape' && e.key !== 'Enter' && e.key !== 'Tab')) return;
   const tab = e.key === 'Tab', esc = e.key === 'Escape' || tab;   // Tab pauses exactly as a quick Esc does

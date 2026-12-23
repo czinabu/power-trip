@@ -3,6 +3,8 @@
 // clock in the sandbox, films the cloth from behind and to the side, and measures it:
 //   npm run build && node tools/shots/cloth.mjs <out-dir> <jedi|mando|trooper>      (DIST=<an index.html>: another build)
 //   MODE=survival or MODE=<a story mission's id> plays it there, foes and all, instead of the empty sandbox
+//   LOOK='{"hair":"long"}' adds customizer picks · HEAD=1 films the head and shoulders (the hair: model/hair.js), SIDE=<radians> from there
+//   ONLY=sprint,stop films those phases alone (the rest are played, not drawn)
 //   HZ=144 steps the game at another frame rate · FILM=0 measures only
 // lag: how far the drawn cloth's pinned edge sits from the joint it hangs from (cm, mean and worst: it should be 0) ·
 // swing: how far the hem strays from where a stiff cloth would be (cm) · ms: what stepping the cloth costs a frame
@@ -14,6 +16,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const out = process.argv[2] || path.join(root, 'shots-cloth'), hero = process.argv[3] || 'jedi';
 const HZ = +(process.env.HZ || 60), FILM = process.env.FILM !== '0', EVERY = Math.max(1, Math.round(HZ / 20));
 const MODE = process.env.MODE || 'sandbox';
+const HEAD = process.env.HEAD === '1', SIDE = process.env.SIDE ? +process.env.SIDE : null; const ONLY = process.env.ONLY ? process.env.ONLY.split(',') : null;
 const LOOKS = { jedi: { outerRobe: 'on' }, mando: { cape: 'full' }, trooper: {} };
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const page = await browser.newPage({ viewport: { width: 480, height: 480 } });
@@ -31,7 +34,7 @@ await page.addInitScript(([hero, look]) => {
         localStorage.setItem('sw_camp_looks_mando', '["hoth"]');   // (the full cape, open)
         localStorage.setItem('sw_look', JSON.stringify({ [hero]: look })); } catch(e){}
   Element.prototype.requestPointerLock = function(){ return Promise.reject(new DOMException('shots', 'NotSupportedError')); };
-}, [hero, LOOKS[hero]]);
+}, [hero, process.env.LOOK ? JSON.parse(process.env.LOOK) : LOOKS[hero]]);
 page.on('pageerror', e => console.log('page error', e.message));
 await page.goto(pathToFileURL(process.env.DIST || path.join(root, 'dist/index.html')).href, { timeout: 180000 });
 await page.waitForFunction(() => window.GAME && window.GAME.G, null, { timeout: 180000 });
@@ -59,10 +62,10 @@ const info = await page.evaluate(MODE => {
 if (FILM) mkdirSync(out, { recursive: true });
 const key = (k, on) => page.evaluate(([k, on]) => document.dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { key: k })), [k, on]);
 let shot = 0;
-async function phase(name, secs, side = 2.45){
-  const r = await page.evaluate(([n, ms, EVERY, FILM, side]) => {
+async function phase(name, secs, side = SIDE ?? 2.45){
+  const r = await page.evaluate(([n, ms, EVERY, FILM, side, HEAD]) => {
     const p = GAME.player, c = GAME.camera, V = c.position.constructor, a = new V(), b = new V(), q = new V(), imgs = [];
-    let bad = 0, lag = 0, worst = 0, k = 0, swing = 0, sw = 0;
+    let hair = 0, hk = 0, bad = 0, lag = 0, worst = 0, k = 0, swing = 0, sw = 0;
     for (let f = 0; f < n; f++){
       window.__step(ms);
       p.group.updateMatrixWorld(true);
@@ -78,17 +81,25 @@ async function phase(name, secs, side = 2.45){
           if (i < C.W){ lag += d; k++; worst = Math.max(worst, d); } else { swing += d; sw++; }
         }
       }
+      for (const A of p.hair || []){   // (how far the ends of his loose hair are from where a stiff head of hair would have them)
+        if (!A.live) continue;
+        for (let i = A.P - 1; i < A.count; i += A.P){
+          const d = a.fromArray(A.pos, i * 3).distanceTo(b.copy(A.rest[i]).applyMatrix4(A.joint.matrixWorld)) * 100;
+          if (Number.isFinite(d)){ hair += d; hk++; } else bad++;
+        }
+      }
       if (FILM && f % EVERY === 0){
         const g = p.group.position, ry = p.faceYaw + side;
         c.position.set(g.x + Math.sin(ry) * 4.4, g.y + 1.5, g.z + Math.cos(ry) * 4.4); c.lookAt(g.x, g.y + 1.05, g.z);
+        if (HEAD){ const h = p.rig.head.getWorldPosition(a); c.position.set(h.x + Math.sin(ry) * 1.7, h.y + 0.25, h.z + Math.cos(ry) * 1.7); c.lookAt(h.x, h.y - 0.02, h.z); }
         c.fov = 40; c.aspect = 1; c.updateProjectionMatrix(); c.updateMatrixWorld();
         window.__draw(); imgs.push(GAME.gfx.renderer.domElement.toDataURL('image/jpeg', 0.88));
       }
     }
-    return { bad, state: `${GAME.G.mode}${GAME.G.endless ? ' survival' : ''} hp ${Math.round(GAME.player.hp)} foes ${GAME.enemies.length}`, lag: lag / (k || 1), worst, swing: swing / (sw || 1), imgs };
-  }, [Math.round(secs * HZ), 1000 / HZ, EVERY, FILM, side]);
+    return { bad, state: `${GAME.G.mode}${GAME.G.endless ? ' survival' : ''} hp ${Math.round(GAME.player.hp)} foes ${GAME.enemies.length}`, lag: lag / (k || 1), worst, swing: swing / (sw || 1), hair: hk ? hair / hk : null, imgs };
+  }, [Math.round(secs * HZ), 1000 / HZ, EVERY, FILM && (!ONLY || ONLY.includes(name)), side, HEAD]);
   for (const im of r.imgs) writeFileSync(path.join(out, `${hero}-${String(shot++).padStart(4, '0')}.jpg`), Buffer.from(im.split(',')[1], 'base64'));
-  console.log(`  ${name.padEnd(8)} lag ${r.lag.toFixed(2)} (worst ${r.worst.toFixed(1)}) cm · hem swing ${r.swing.toFixed(1)} cm${r.bad ? ` · BROKEN points ${r.bad}` : ''}${MODE === 'sandbox' ? '' : ` · ${r.state}`}${FILM ? ` · frames to ${shot - 1}` : ''}`);
+  console.log(`  ${name.padEnd(8)} lag ${r.lag.toFixed(2)} (worst ${r.worst.toFixed(1)}) cm · hem swing ${r.swing.toFixed(1)} cm${r.hair == null ? '' : ` · hair ends ${r.hair.toFixed(1)} cm`}${r.bad ? ` · BROKEN points ${r.bad}` : ''}${MODE === 'sandbox' ? '' : ` · ${r.state}`}${FILM ? ` · frames to ${shot - 1}` : ''}`);
 }
 console.log(`${hero} at ${HZ} Hz, cloths ${info.join(' ')}`);
 await phase('idle', 1.5);

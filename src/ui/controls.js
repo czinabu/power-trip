@@ -31,7 +31,7 @@ const CONTROLS = {
       ['E', 'Kick', 'Shoves a foe back and cracks a duellist\'s guard'],
       ['IN THE AIR', 'A leap is a commitment', 'Mid-fight you steer less, can\'t hold a guard, and a blow that lands hits harder and drops you', 1],
       ['W + AIR + LMB', 'Aerial cut', 'Leaping forward: a short lunge and a cut at the foe ahead · costs Force, 3s cooldown · a standing jump just swings', 1],
-      ['LMB', 'Saber lock', 'Blades bound: mash to drive through · E kicks out · F shoves', 1],
+      ['LMB', 'Saber lock', 'Blades bound: press as each push lands (or hold: Settings) · E kicks out · F shoves', 1],
       ['MMB', 'Lock on', 'Keeps one foe framed; flick the mouse sideways to move it to the next foe; press again to release · While locked you circle the foe instead of walking off, a tapped direction aims a cut without moving your feet (hold it to step), and a mouse or stick flick steers your guard or aims a cut without swinging the view. Nothing locks on by itself (Settings · LOCK-ON: ON or OFF)', 1],
       ['1 / 2 / 3', 'Saber form', 'The three forms in your loadout, or the mouse wheel'],
       ['G', 'Switch grip', 'In Niman, regular or reverse (swings hit the same either way) · in Djem So or Shien (Form V) it swaps to the other one if you know it · Shien always holds a reverse grip, every other form a forward one', 1, ['niman', 'djemso', 'shien']],
@@ -206,6 +206,7 @@ import { PAD_GLYPHS, PAD_MENU, padLayout } from '../data/gamepad.js';
 import { PAD_CONTROLS } from '../data/controls-pad.js';
 import { pad, padKey } from '../engine/gamepad.js';
 import { isGunner } from '../state.js';
+import { keyText, keyProse } from '../engine/rebind.js';
 
 let showAll = false, device = 'kb';
 export function toggleControlsDetail(hero){ showAll = !showAll; renderControls(hero); }
@@ -289,7 +290,8 @@ const POWER_ROWS = {
 export function renderControls(hero){
   const el = document.getElementById('ctl'); if (!el) return;
   wireTip(el); hoverRow = focusRow = null; placeTip();
-  const groups = device === 'pad' ? padGroups(hero) : CONTROLS[hero] || CONTROLS.jedi;
+  // (the keyboard page says the keys the player picked: engine/rebind.js)
+  const groups = device === 'pad' ? padGroups(hero) : (CONTROLS[hero] || CONTROLS.jedi).map(g => ({ ...g, rows: g.rows.map(([k, a, n, ...rest]) => [keyText(k, hero), a, n && keyProse(n, hero), ...rest]) }));
   // no spoilers: a row or tip about a form shows once the story has taught it (a row's 5th entry: any of these forms;
   // a tip's `forms`: all of them)
   // (a power's or gadget's row the same way: POWER_ROWS, once the story has handed it out anywhere)
@@ -297,7 +299,7 @@ export function renderControls(hero){
   const knows = (ids, any) => !ids || (any ? ids.some(formOffered) : ids.every(formOffered));
   const reached = (action) => !POWER_ROWS[action] || POWER_ROWS[action].some(id => storyReached(id, hero));
   const tips = (TIPS[hero] || TIPS.jedi).filter(t => typeof t === 'string' || knows(t.forms)).map(t => typeof t === 'string' ? t : t.t)
-    .map(t => device === 'pad' ? padTip(t, hero) : t);
+    .map(t => device === 'pad' ? padTip(t, hero) : keyProse(t, hero));
   let html = '';
   for (const g of groups){
     html += '<div class="cg' + (g.adv ? ' adv' : '') + '"><h4>' + g.title + '</h4>';

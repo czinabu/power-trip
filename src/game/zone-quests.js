@@ -25,7 +25,7 @@ import { settleCloth } from '../player/model/cloth.js';
 import { groundAt } from '../world/collision.js';
 import { navNearestOpen } from '../enemies/nav.js';
 import { onInteract, INTERACT_KEY } from './interact.js';
-import { pad, padKeys } from '../engine/gamepad.js';
+import { pad, inputKeys } from '../engine/gamepad.js';
 import { comms } from './story.js';
 import { askChoice } from './campaign.js';
 import { sideChoice, sideChoiceDue } from './alignment.js';
@@ -282,7 +282,7 @@ export function updateZoneQuests(dt){
   const words_ = Q.near ? words(Q.near) : '', key = Q.near ? words_ + (pad.active ? ':pad' : '') : '';
   if (e && key !== Q.shownKey){
     Q.shownKey = key;
-    if (Q.near) e.innerHTML = '<kbd>' + (pad.active ? padKeys(INTERACT_KEY) : INTERACT_KEY) + '</kbd><span>' + words_ + '</span>';
+    if (Q.near) e.innerHTML = '<kbd>' + inputKeys(INTERACT_KEY) + '</kbd><span>' + words_ + '</span>';
     e.classList.toggle('on', !!Q.near);
   }
 }

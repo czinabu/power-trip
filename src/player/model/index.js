@@ -4,7 +4,7 @@
 // onto `target`. Rebuild with a different look to restyle: nothing outside this folder knows about outfits.
 
 import * as THREE from 'three';
-import { buildRig, MIRROR, LEG_SCALE } from './rig.js';
+import { buildRig, MIRROR, LEG_SCALE, DIM } from './rig.js';
 import { makeStyle } from './styles.js';
 import { resolveLook } from './appearance.js';
 import { JEDI_PARTS } from './jedi.js';
@@ -12,6 +12,8 @@ import { MANDO_PARTS } from './mando.js';
 import { TROOPER_PARTS } from './trooper.js';
 import { chainGeo, chainWeights, rounded } from './skin.js';
 import { makeCloth } from './cloth.js';
+import { makeShell } from './shell.js';
+import { makeStrands, hangStrands, HAIR } from './hair.js';
 import { KEEL } from './shapes.js';
 import { mountLoadout, WEAPON_MODELS } from './weapons.js';
 import { heroWear } from './wear.js';
@@ -32,6 +34,7 @@ export function buildHeroModel(target, lookIn = {}){
   const R = buildRig();
 
   target.cloth = [];   // filled by k.cloth(); animation.js steps them
+  target.hair = [];    // and his loose hair, by k.strands() (hair.js), stepped with the cloth
   const jedi = dress(R, S, look.jedi, JEDI_PARTS, target);
   // (a Mando who hasn't earned his jetpack yet: a bare back, no hoses: game/pack.js)
   const mando = dress(R, S, look.mando.packless ? { ...look.mando, parts: { ...look.mando.parts, jetpack: 'none' } } : look.mando, MANDO_PARTS, target);
@@ -123,6 +126,13 @@ function dress(R, S, hero, PARTS, player){
       player.cloth.push(C); parts.push(C.mesh);
       return C;
     },
+    /* loose hair hung from the head as simulated strands (hair.js): points in the head's frame, root first. Returns a group
+       for each stretch, to build on */
+    strands(kind, lines){
+      const A = makeStrands({ ...hairOn(HR.head), kind, strands: lines.map(l => l.map(p => new THREE.Vector3(...p))) });
+      player.hair.push(A);
+      return A.bones;
+    },
     // collision capsules for cloth: both legs, plus the pelvis-to-chest core
     // (over the new body's Blender armour the capsules swell by the plates' depth, so the cloth drapes over the plate)
     bodyCapsules(extra = []){
@@ -141,6 +151,14 @@ function dress(R, S, hero, PARTS, player){
     seam(geo, color, parent, p, r){ if (!hero.seams || skipping(parent)) return null; const m = S.seam(geo, color, parent, p, r); parts.push(m); return m; },
   };
   let needsBody = false;
+  // what loose hair hangs from, and keeps off: the skull, the neck, the shoulders and the back between them
+  const hairOn = joint => {
+    const mark = (parent, p) => k.group(parent, p), S = DIM.shY;
+    return { joint, root: R.vis, shown: headRoot, group: (parent, p) => k.group(parent, p),
+      capsules: [[mark(R.head, [0, 0.1, 0.01]), mark(R.head, [0, 0.16, -0.01]), 0.115], [R.head, mark(R.chest, [0, S, -0.01]), 0.09],
+        [mark(R.chest, [-0.04, S + 0.05, -0.02]), mark(R.chest, [0.04, S + 0.05, -0.02]), 0.16],   // (the collar)
+        [mark(R.chest, [-DIM.shX * 0.85, S - 0.03, -0.01]), mark(R.chest, [DIM.shX * 0.85, S - 0.03, -0.01]), 0.13], [mark(R.chest, [0, S - 0.06, -0.02]), mark(R.chest, [0, 0, -0.02]), 0.19]] };
+  };
   /* the new body's own outfit (model/body.js): when Blender has armour for this hero, the code-built armour of the
      body slots is left out (all but what hangs off the hands and feet: gloves and boots) and Blender's goes on */
   // (a piece made for one slot goes on only with the variants it names; a variant with none stays code-built)
@@ -197,10 +215,22 @@ function dress(R, S, hero, PARTS, player){
     // (a material named ...-matte drops the rim light, which would trace a beard's edge in white, and is lifted just
     // out of the black-cloth fill (styles.js), which greys a black beard at the grazing angles it is all made of)
     const matOf = g => g.mat.endsWith('-matte') ? S.mat(g.mat.slice(0, -6), { noRim: 1, shade: 1.25 }) : g.mat;
+    const garb = [];
     for (const g of newGear){
       const fitted = fitBody(g.geo, g.W, k.bodyFit);
-      parts.push(S.addSkinned(fitted.geo, matOf(g), R.vis, R.vis, bones, fitted.weigh, { outline: !/film$/.test(g.piece) && g.ink }));
+      if (g.slot === 'hair' && HAIR[g.piece]){   // (long hair: skinned to strands of its own)
+        const { H, weigh } = hangStrands(fitted.geo, g.piece, hairOn(R.head));
+        player.hair.push(H);
+        parts.push(H.mesh = S.addSkinned(fitted.geo, matOf(g), R.vis, R.vis, [R.head, ...H.bones], weigh, { outline: g.ink }));
+        continue;
+      }
+      const m = S.addSkinned(fitted.geo, matOf(g), R.vis, R.vis, bones, fitted.weigh, { outline: !/film$/.test(g.piece) && g.ink });
+      parts.push(m);
+      if (!g.slot || !['hair', 'beard', 'marks'].includes(g.slot)) if (!/^(skin|hair|eyes)/.test(g.mat)) garb.push(m);
     }
+    // his loose hair lies on what he wears, whatever it is (shell.js)
+    const loose = heroName === 'jedi' ? player.hair : [];
+    if (loose.length && garb.length){ const shell = makeShell(garb, R.head); for (const H of loose){ H.shell = shell; H.over = garb; } }
   }
   return { parts };
 }

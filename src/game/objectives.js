@@ -3,13 +3,14 @@
 // world markers (beacons, zones, consoles), zone checks, and the objective line on the HUD (ui/hud.js reads it).
 // The training grounds (game/tutorial.js) and story missions (game/mission.js) both run on these.
 
+import { keyProse } from '../engine/rebind.js';
 import * as THREE from 'three';
 import { scene } from '../engine/renderer.js';
 import { enemies, solids } from '../state.js';
 import { dropSolids } from '../world/autosolid.js';
 import { playerPos } from '../player/helpers.js';
 import { players, targetable } from '../player/players.js';
-import { pad, padKeys } from '../engine/gamepad.js';
+import { inputKeys } from '../engine/gamepad.js';
 import { dropCard } from '../ui/hud-stage.js';
 
 /* ============================================================
@@ -28,8 +29,8 @@ export function showPanel(who, say, keys, task, opts = {}){
   el('.tt-who').textContent = who;
   el('.tt-step').textContent = opts.step || '';
   el('.tt-say').textContent = say;
-  el('.tt-keys').innerHTML = keycaps(keys && pad.active ? padKeys(keys) : keys);   // a pad shows its own buttons (engine/gamepad.js)
-  el('.tt-task').textContent = task || '';
+  el('.tt-keys').innerHTML = keycaps(keys && inputKeys(keys));   // a pad shows its own buttons (engine/gamepad.js)
+  el('.tt-task').textContent = task ? keyProse(task) : '';   // (the keys the player picked: engine/rebind.js)
   el('.tt-count').textContent = opts.count || '';
   panel.classList.toggle('done', !!opts.done);
   panel.classList.toggle('drill', !!opts.drill);

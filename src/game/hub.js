@@ -19,7 +19,7 @@ import { playerPos, fwd } from '../player/helpers.js';
 import { findClearSpawn } from '../world/collision.js';
 import { loadInto } from '../ui/loading.js';
 import { showBanner } from '../ui/banners.js';
-import { pad, padKeys } from '../engine/gamepad.js';
+import { pad, inputKeys } from '../engine/gamepad.js';
 import { net, on, send, connected } from '../net/session.js';
 import { coopRun } from '../net/run.js';
 import { onRunChange } from '../net/foes.js';
@@ -145,7 +145,7 @@ export function updateHub(dt){
   const key = near ? near.id + (pad.active ? ':pad' : '') : '';
   if (el && key !== shownKey){
     shownKey = key;
-    if (near) el.innerHTML = '<kbd>' + (pad.active ? padKeys(INTERACT_KEY) : INTERACT_KEY) + '</kbd><span>' + near.name + '</span>';
+    if (near) el.innerHTML = '<kbd>' + inputKeys(INTERACT_KEY) + '</kbd><span>' + near.name + '</span>';
     el.classList.toggle('on', !!near);
   }
   if (moving || G.paused || G.skillSelect || performance.now() - arrivedAt < 800) return;

@@ -55,7 +55,7 @@ body.pad-ps .mb-k[data-k="prev"]::before{content:'L1'} body.pad-ps .mb-k[data-k=
 #fileline:is(:hover,.padfocus) .fl-k{color:var(--hx-on-accent);background:var(--hx-accent)}
 
 /* a page open under the bar keeps clear of it */
-#overlay.nav-page :is(#howto,#settings,#saves,#files,#coop,#roadmap,#codex,#profile,#forms){padding-top:calc(var(--nav-h) + 14px)}
+#overlay.nav-page :is(#howto,#settings,#saves,#files,#coop,#roadmap,#storylog,#codex,#profile,#forms){padding-top:calc(var(--nav-h) + 14px)}
 #overlay.nav-page :is(.wb-panel,.kb-panel){top:calc(var(--nav-h) + 14px);max-height:calc(100% - var(--nav-h) - 38px)}
 #overlay.nav-page .howto-panel.fm-compact{max-height:calc(100vh - var(--nav-h) - 38px)}
 #overlay.nav-page .pg-tabs{display:none}   /* (the bar has the same two tabs; at a hub's forge, with no bar, they stay) */
@@ -158,9 +158,6 @@ html.desktop-app #overlay.st-menu.tab-system .ov-actions #exitBtn{position:relat
 #overlay.st-menu .cz-chip.sel{background:var(--hx-paper-2)}
 #overlay.st-menu .cz-chip.sel{color:var(--hx-text)}
 #overlay.st-menu .cz-tabs span.on{color:var(--hx-on-accent)}
-/* settings: three even columns, so all of it is on one page */
-.set-col{display:flex;flex-direction:column;gap:12px;min-width:0}
-#settings .set-grid{align-items:start}
 
 /* ======================= THE HERO DOCK ======================= */
 #overlay.st-menu.nav-on:not(.nav-page,.mpage,.customizing,.asktrain,.newconfirming,.exitconfirming) #herodock{position:fixed;z-index:20;left:72%;bottom:34px;transform:translateX(-50%);width:min(570px,36vw);display:block}
@@ -239,7 +236,6 @@ html.desktop-app #overlay.st-menu.tab-system .ov-actions #exitBtn{position:relat
 
 /* ======================= SMALL SCREENS ======================= */
 @media (max-width:1560px){#overlay.st-menu .herocard .hi{display:none} #overlay:is(.st-menu,.vpicking) .herocard{padding:12px 11px}}
-@media (max-width:900px){#settings .set-grp .setpill input[type=range]{min-width:28px;width:40px}}
 @media (max-width:1180px){#fileline .fl-next{display:none} .mb-tab{padding:0 14px;font-size:15px} [data-hero="mando"] .mb-tab{padding:0 20px}}
 @media (max-height:760px){
   #overlay{--nav-h:54px}

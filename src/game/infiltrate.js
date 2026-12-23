@@ -31,7 +31,7 @@ import { floater } from '../fx/floaters.js';
 import { burst } from '../fx/particles.js';
 import { sfx, S } from '../audio/sfx.js';
 import { hooks } from '../net/run.js';
-import { pad, padKeys } from '../engine/gamepad.js';
+import { pad, inputKeys } from '../engine/gamepad.js';
 import { onInteract, INTERACT_KEY } from './interact.js';
 import { medalNote } from './medals.js';
 import { setObjectiveHud, pulseMarker, setMarkerColor } from './objectives.js';
@@ -404,7 +404,7 @@ function updatePrompt(dt){
   const key = words + (pad.active ? 'p' : 'k');
   if (key === I.shown) return;
   I.shown = key;
-  if (words) el.innerHTML = '<kbd>' + (pad.active ? padKeys(INTERACT_KEY) : INTERACT_KEY) + '</kbd><span>' + words + '</span>';
+  if (words) el.innerHTML = '<kbd>' + inputKeys(INTERACT_KEY) + '</kbd><span>' + words + '</span>';
   el.classList.toggle('on', !!words);
 }
 

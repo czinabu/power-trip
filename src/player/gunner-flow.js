@@ -19,6 +19,7 @@ import { spawnHitSpark } from '../fx/vfx.js';
 import { camera } from '../engine/renderer.js';
 import { killCam, killCamOn } from '../engine/killcam.js';
 import { padKey } from '../engine/gamepad.js';
+import { keyText } from '../engine/rebind.js';
 import { padLayout } from '../data/gamepad.js';
 import { coopRun, hooks } from '../net/run.js';
 import { MERC } from '../game/alignment.js';
@@ -137,7 +138,7 @@ export function flowTakedown(e){
 const sigKey = () => isMando() ? 't' : 'y';
 export function flowKeyLabel(){
   const k = sigKey();
-  return typeof document !== 'undefined' && document.body.classList.contains('pad') ? padKey(k, padLayout(G.hero)) : k.toUpperCase();
+  return typeof document !== 'undefined' && document.body.classList.contains('pad') ? padKey(k, padLayout(G.hero)) : keyText(k.toUpperCase());
 }
 const _p = new THREE.Vector3(), _c = new THREE.Vector3();
 // a bolt from a to b gets there: nothing solid in the way at the height it flies (enemies/bolts.js stops bolts the same

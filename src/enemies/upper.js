@@ -13,6 +13,7 @@
 //     twitchy servo glances and no breath at all, an officer's raised chin, a scout's hunch, a purge trooper's prowl
 //   · FACE — a unit with a face (enemies/detail.js) blinks, and works its jaw when it talks (an officer's order, a
 //     line in a cutscene: userData.talk) or grimaces when it's hit; slack-jawed and half-lidded when it falls
+//   · HAIR — a tail, a braid or long hair streams back on the run, swings out on a turn, is blown by a blast and lies on the clothes (loosehair.js)
 //   · GEAR — the pouches, holster and canteen on the belt (detail.js belt) bounce with each footfall and lag a turn
 // mode 'off' (dead, floored, held in the Force) eases it all back to the rest pose; 'hold' freezes it (stasis).
 // It also tells the unit's armour wear (kit.js wearArmor) where the feet are, so the grime starts at the boots.
@@ -21,6 +22,7 @@ import { clamp } from '../utils.js';
 import { LID_OPEN } from './detail.js';
 import { solveHolds } from './holds.js';
 import { stepCapes } from './realcape.js';
+import { stepLooseHair } from './loosehair.js';
 import { stanceArms, fistFollow } from './foestance.js';
 
 const ease = (cur, want, dt, rate) => cur + (want - cur) * (1 - Math.exp(-rate * dt));
@@ -139,6 +141,7 @@ export function updateUpper(o, g, dt, aim, mode = 'on'){
       if (hd){ hd.rotation.x += -Math.sign(g.rotation.x || 1) * f * 0.35; hd.rotation.z += (U.lollSide || (U.lollSide = Math.random() < 0.5 ? -1 : 1)) * f * 0.3; }
     }
   }
+  if (u.loose) stepLooseHair(u, g, dt);   // (last: it lies on the pose as it ends up)
 }
 
 // how far the body has tipped over (0 upright → 1 lying flat), from the group's pitch and roll

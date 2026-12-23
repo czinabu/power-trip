@@ -16,6 +16,7 @@ import { skipScene, holdSkip } from '../game/cutscene.js';
 import { wheelStick } from '../allies/wheel.js';
 import { padAimAssist } from '../player/aim-assist.js';
 import { updateRumble } from './rumble.js';
+import { keyText, padFor, padMeans } from './rebind.js';
 import { lockStickFlick, focusStick, focusPitch } from '../player/lockon.js';
 
 /* the left stick as a camera-relative move: x = right, y = forward (player/locomotion.js reads it for a smooth
@@ -50,6 +51,7 @@ document.addEventListener('pad-glyphs', glyphs);
 window.addEventListener('mousemove', (e) => { if (e.isTrusted && Math.abs(e.movementX) + Math.abs(e.movementY) > 4) setActive(false); });
 window.addEventListener('mousedown', (e) => { if (e.isTrusted) setActive(false); });
 window.addEventListener('keydown', (e) => { if (e.isTrusted) setActive(false); });
+window.addEventListener('hands-on', () => setActive(false));   // (a key of the player's own, heard first by engine/rebind.js)
 window.addEventListener('gamepadconnected', (e) => { pad.connected = true; pad.family = padFamily(e.gamepad.id); });
 window.addEventListener('gamepaddisconnected', () => {
   pad.connected = [...navigator.getGamepads()].some(Boolean);
@@ -62,14 +64,15 @@ export function padKey(tok, hero){
   const gl = PAD_GLYPHS[pad.family], B = PAD_BINDS[hero];
   const t = tok.toLowerCase();
   if (t === 'mouse' || t === 'aim') return gl.RS;
-  if (t === 'mmb') return gl.R3;
+  const b = (n) => gl[padFor(n, hero)];   // (the button it was moved to: engine/rebind.js)
+  if (t === 'mmb') return b('R3');
   if (t === 'w') return gl.LS + '↑'; if (t === 's') return gl.LS + '↓';
   if (t === 'a') return gl.LS + '←'; if (t === 'd') return gl.LS + '→';
   if (t.includes('+') && t.length > 1) return t.split('+').map(x => padKey(x, hero)).join('+');   // RMB+LMB
   const want = t in KB_ALIAS ? KB_ALIAS[t] : t;
   const hit = (layer) => Object.keys(layer).find(n => typeof want === 'number' ? layer[n].mouse === want : layer[n].key === want || layer[n].zone === want || layer[n].teamup === want);   // (zone: LB + VIEW is the map wherever there is one; teamup: D-pad down with a team-up prompt up)
-  let n = hit(B.base); if (n) return gl[n];
-  n = hit(B.lb); if (n) return gl.LB + '+' + gl[n];
+  let n = hit(B.base); if (n) return b(n);
+  n = hit(B.lb); if (n) return gl.LB + '+' + b(n);
   return tok;
 }
 // a whole label: groups split on ' · ', keys on spaces, '/' '+' and words like HOLD / TAP kept as they are
@@ -77,12 +80,14 @@ export function padKeys(text, hero = padLayout(G.hero)){
   return text.split(' · ').map(g => g.replace(/W A S D/g, 'LS').split(' ').map(k => k === 'LS' ? PAD_GLYPHS[pad.family].LS :
     /^(\/|\+|HOLD|TAP|x2|\(air\))$/i.test(k) ? k : padKey(k, hero)).join(' ')).join(' · ');
 }
+// a label as the device being played with says it: the pad's buttons, or the keys the player picked
+export const inputKeys = (text, hero) => pad.active ? padKeys(text, hero) : keyText(text, hero || padLayout(G.hero));
 // the HUD's key chips (and the saber lock's hint) follow the device being played with
 function relabelHud(){
   for (const el of document.querySelectorAll('#actionbar .key, #stances .num, #wslots .kc, #lockbar .lb-hint b, #forms .fm-how kbd')){
     if (el.dataset.kb == null) el.dataset.kb = el.textContent;
     const hero = el.closest('.j-ab, #forms') ? 'jedi' : el.closest('.m-ab') ? padLayout(G.hero === 'trooper' ? 'trooper' : 'mando') : padLayout(G.hero);
-    const v = pad.active ? padKeys(el.dataset.kb, hero) : el.dataset.kb;
+    const v = inputKeys(el.dataset.kb, hero);
     if (el.textContent !== v) el.textContent = v;
   }
 }
@@ -175,7 +180,8 @@ function fight(btn, down, up, lx, ly, rx, ry, dt){
   PAD_BUTTONS.forEach((name, i) => {
     if (i === 4 || i === 9 || !down(i)) return;
     if (lbHeld) lbTap.used = true;
-    press(name, (lbHeld && binds.lb[name]) || binds.base[name]);
+    const own = padMeans(name, padLayout(G.hero));   // (what the button was moved to do)
+    press(name, (lbHeld && binds.lb[own]) || binds.base[own]);
   });
   player.padStrafe = held.has('LB');
   if (down(9)){ releaseAll(); sendKey('tab', true); sendKey('tab', false); }   // MENU pauses (menus.js: Tab pauses and resumes)
@@ -340,7 +346,7 @@ function slide(dir){
   sl.dispatchEvent(new Event('change', { bubbles: true }));
   return true;
 }
-const panelUp = () => ['howto', 'settings', 'saves', 'files', 'profile', 'coop', 'roadmap', 'forms', 'codex', 'zonemap', 'zonepanel'].some(id => { const el = document.getElementById(id); return !!el && el.classList.contains('open'); }) ||
+const panelUp = () => ['howto', 'settings', 'saves', 'files', 'profile', 'coop', 'roadmap', 'storylog', 'readcard', 'forms', 'codex', 'zonemap', 'zonepanel'].some(id => { const el = document.getElementById(id); return !!el && el.classList.contains('open'); }) ||
   sandboxOpen() || /\b(confirming|newconfirming|exitconfirming|asktrain|customizing|kitbench)\b/.test(overlay.className) || document.body.classList.contains('wb-open');   // (the benches: B closes them, ui/workbench.js, ui/kitbench.js)
 
 function menu(btn, down, lx, ly, ry, dt){

@@ -28,7 +28,7 @@ for (const [hero, full, lessons] of RUNS){
   const page = await browser.newPage({ viewport: { width: 960, height: 540 } });
   await page.addInitScript(([full, hero]) => {
     try {
-      localStorage.setItem('jpt_quality', 'low'); localStorage.setItem('sw_fullscreen', '0');
+      localStorage.setItem('jpt_quality', 'low'); localStorage.setItem('sw_fullscreen', '0'); localStorage.setItem('sw_readcard', '1');
       if (full){ localStorage.setItem('sw_camp_' + hero, '1'); localStorage.setItem('sw_trained_' + hero, '1'); }
     } catch(e){}
     Element.prototype.requestPointerLock = function(){ return Promise.reject(new DOMException('smoke test', 'NotSupportedError')); };

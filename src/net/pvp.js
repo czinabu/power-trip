@@ -140,7 +140,7 @@ const incoming = [];
 on('dsw', (m) => {
   if (!forMe(m) || !isFoe(fromOf(m))) return;
   const strike = Math.max(0.05, (+m.d || 0.4) * 0.35 - pvpLinkMs() / 2000);   // (the strike point, less the half of the link it spent getting here)
-  incoming.push({ id: m.i, line: m.l, x: +m.x, z: +m.z, t: G.gt + strike, until: G.gt + strike + 0.4 });
+  incoming.push({ id: m.i, line: facing(m.l), x: +m.x, z: +m.z, t: G.gt + strike, until: G.gt + strike + 0.4 });
   if (incoming.length > 6) incoming.shift();
 });
 addThreatSource(() => {
@@ -163,6 +163,8 @@ export const guardAgo = (ms) => {   // the guard as it stood `ms` ago (null: no 
   for (let i = hist.length - 1; i >= 0; i--) if (hist[i].at <= t) return hist[i];
   return null;
 };
+// (their cut's line is named as THEY see it; it comes in on the other side of you)
+const facing = (l) => (l === 'L' ? 'R' : l === 'R' ? 'L' : l);
 const guarding = (s) => s.block || s.parry > 0;
 export const rewindMs = (theirShare) => Math.min(DUEL_MODE.lag.rewind.rewindMax * 1000, ((+theirShare || 0) + pvpLinkMs()) / 2 * DUEL_MODE.lag.rewind.share);
 function judgeThen(ms, fn){
@@ -192,9 +194,9 @@ on('dhit', (m) => {
   const P = partnerPuppet(fromOf(m)), at = P ? P.group.position : V3(+m.x, 0, +m.z);
   const dmg = Math.max(0, Math.min(DUEL_MODE.maxBlow, +m.dm || 0));
   const hp0 = player.hp;
-  const { res, rw } = judgeThen(rewindMs(m.k), () => incomingBlow(dmg, V3(at.x, at.y, at.z), 'cut', false, null, { pvp: true, line: m.l || 'H', heavy: !!m.h, noClash: true }));
+  const { res, rw } = judgeThen(rewindMs(m.k), () => incomingBlow(dmg, V3(at.x, at.y, at.z), 'cut', false, null, { pvp: true, line: facing(m.l) || 'H', heavy: !!m.h, noClash: true }));
   const k = (i => i >= 0 ? incoming.splice(i, 1)[0] : null)(incoming.findIndex(c => c.id === m.i));
-  cueAfter = { line: (k && k.line) || m.l || 'H', until: G.gt + 0.15 };   // (the cue stays a moment on the line it came in on)
+  cueAfter = { line: (k && k.line) || facing(m.l) || 'H', until: G.gt + 0.15 };   // (the cue stays a moment on the line it came in on)
   const out = { t: 'dres', to: fromOf(m), i: m.i, r: res, rw, k: 'cut', w: DUEL_MODE.points.cut, hp: r2(Math.max(0, player.hp) / maxHp()), lost: r2(Math.max(0, hp0 - player.hp)) };
   send(out);
   verdict({ ...out, from: net.slot }, true);

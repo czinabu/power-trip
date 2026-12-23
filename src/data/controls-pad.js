@@ -11,7 +11,7 @@ export const PAD_CONTROLS = {
   jedi: [
     { title: 'MOVE', rows: [
       ['{LS}', 'Move', 'Steers any way, at the stick\'s angle'],
-      ['{mouse}', 'Look', 'Speed: Settings · STICK SENS · with CUT AIM: MOUSE, a flick just before {lmb} aims the cut'],
+      ['{mouse}', 'Look', 'Speed: Settings · STICK SENSITIVITY · with CUT AIM: MOUSE, a flick just before {lmb} aims the cut'],
       ['{space}', 'Jump', 'Again in the air to double-jump'],
       ['HOLD {space}', 'Force leap and glide', 'Spends Force'],
       ['{shift}', 'Roll / dash', 'In a fight, a quick roll any way you push {LS}: it costs some stamina (each form spends its own share), with a moment of invulnerability, shorter each time if you roll over and over · each form dodges its own way (see its card) · again mid-roll (or in the air) to Force dash, which spends a charge (the pips on the slot) and some Force · out of a fight it just dashes, free, but a blow still lands · roll or dash just as a blow lands for a perfect dodge'],
@@ -35,7 +35,7 @@ export const PAD_CONTROLS = {
       ['{e}', 'Kick', 'Shoves a foe back and cracks a duellist\'s guard'],
       ['IN THE AIR', 'A leap is a commitment', 'Mid-fight you steer less, can\'t hold a guard, and a blow that lands hits harder and drops you', 1],
       ['{w} + AIR + {lmb}', 'Aerial cut', 'Leaping forward: a short lunge and a cut at the foe ahead · costs Force, 3s cooldown · a standing jump just swings', 1],
-      ['{lmb}', 'Saber lock', 'Blades bound: mash to drive through · {e} kicks out · {f} shoves', 1],
+      ['{lmb}', 'Saber lock', 'Blades bound: press as each push lands (or hold: Settings) · {e} kicks out · {f} shoves', 1],
       ['{lockon}', 'Lock on', 'Keeps one foe framed; press again to release', 1],
       ['{1} / {2} / {3}', 'Saber form', 'The three forms in your loadout'],
       ['{g}', 'Switch grip', 'In Niman, regular or reverse (swings hit the same either way) · in Djem So or Shien (Form V) it swaps to the other one if you know it · Shien always holds a reverse grip, every other form a forward one', 1, ['niman', 'djemso', 'shien']],
@@ -63,7 +63,7 @@ export const PAD_CONTROLS = {
   mando: [
     { title: 'MOVE', rows: [
       ['{LS}', 'Move', 'Steers any way, at the stick\'s angle'],
-      ['{mouse}', 'Aim', 'Speed: Settings · STICK SENS · scoped, SCOPE SENS'],
+      ['{mouse}', 'Aim', 'Speed: Settings · STICK SENSITIVITY · scoped, SCOPE SENSITIVITY'],
       ['{space}', 'Hop', 'Run and hop at low cover to vault it; hop at a ledge to climb'],
       ['HOLD {space}', 'Jetpack thrust', 'Hover and climb; burns fuel'],
       ['{shift}', 'Combat dive', 'On the ground it dives you flat any way you push {LS}, Max Payne style, on your legs alone (no jet fuel), then you get back up: free, invulnerable through the throw, and the gun stays on target · turn the crosshair mid-dive and the lay-out rolls with it · dive just as a blow lands for a perfect dodge'],
@@ -82,7 +82,7 @@ export const PAD_CONTROLS = {
       ['{lmb}', 'Fire', 'Headshots deal far more damage'],
       ['{r}', 'Vent heat', 'Cool down before you overheat · press {r} again as the gold band lights beside the reticle and the vent snaps shut early with a few hot shots loaded (one try a vent) · a gun you put away keeps its heat and cools slowly'],
       ['TAP {rmb}', 'Beskar parry', 'Just as a bolt reaches you: the vambrace ricochets it back at the shooter, harder · just as a blow lands: it turns on the beskar and the attacker reels · every blaster and your fists, in the air too (the Darksaber parries like a lightsaber) · with the Disruptor a tap parries and a hold scopes · mistimed, it locks out for a moment'],
-      ['HOLD {rmb}', 'Guard / brace / scope', 'Single blaster or fists: the beskar guard, a raised vambrace that stops bolts and soaks blows from the front for stamina (firing lowers it for a moment) · other guns: a steadier aim or the scope · scoped look speed is the SCOPE SENS setting'],
+      ['HOLD {rmb}', 'Guard / brace / scope', 'Single blaster or fists: the beskar guard, a raised vambrace that stops bolts and soaks blows from the front for stamina (firing lowers it for a moment) · other guns: a steadier aim or the scope · scoped look speed is the SCOPE SENSITIVITY setting'],
       ['{lmb} (disruptor)', 'Spear stab', 'Unscoped, the disruptor is an electric spear: a quick thrust that lunges in and stuns · each jab spends the rifle\'s charge, a raised guard turns it, and a foe jabbed again soon after shakes the shock off · pull again to keep jabbing', 1],
       ['{e}', 'Close quarters', 'Jab, cross, knee, vibroblade, each one stepping you in to arm\'s length · tap {e} as a blow lands to catch it on the vambrace'],
       ['HOLD {e}', 'Clinch', 'Keep it held through a blow and take the foe by the collar · {e}: beskar headbutt (the third floors it) · {lmb}: throw it the way you face, bowling over whoever it hits · brutes and guarding duellists can\'t be held', 1],
@@ -116,7 +116,7 @@ export const PAD_CONTROLS = {
   trooper: [
     { title: 'MOVE', rows: [
       ['{LS}', 'Move', 'Steers any way, at the stick\'s angle'],
-      ['{mouse}', 'Aim', 'Speed: Settings · STICK SENS'],
+      ['{mouse}', 'Aim', 'Speed: Settings · STICK SENSITIVITY'],
       ['{space}', 'Jump', 'A short, heavy hop: no jetpack, no wall-runs · run and jump at low cover to vault it; jump at a ledge to climb · in low cover, {space} vaults it'],
       ['{c}', 'Take cover', 'Beside a crate, wall or pillar: your back to it, and it soaks what comes from in front (not from the side: watch for flankers) · {LS} slides along it · {c} again, walk away or walk off its end to leave · at a run or a sprint with cover ahead, {c} slides you into it · with nothing near, {c} is the slide'],
       ['HOLD {rmb} (in cover)', 'Lean out', 'Rise over low cover or step out round the edge of tall cover to aim · let go to duck back · {lmb} alone pops up for the shot · ducked, fire that tears past you stops suppressing you'],

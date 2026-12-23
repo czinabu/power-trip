@@ -3,7 +3,7 @@
 // code is player/jedi/guardline.js (the guard), player/jedi/combat.js cancelSwing + enemies/duel.js (the feint) and
 // game/pvp-rules.js (the sparring rules).
 
-/* THE GUARD TURNS — a held guard meets a duellist's strike on the line it comes in on (R its right = your left, L,
+/* THE GUARD TURNS — a held guard meets a duellist's strike on the line it comes in on (R your right, L your left,
    H overhead, Lo the legs; a thrust is still parry-or-dodge). The blade goes there on its own: easy to pick up on a pad
    or a phone. But it TAKES A MOMENT to get there. How long depends on what it is answering:
      react    the first strike of an attack: s before the guard starts after the wind-up shows (by difficulty)
@@ -36,15 +36,14 @@ export const GUARD_TURN = {
   // the crescent on your own guard: how far in front of the chest it sits (m), and its colours (placed: how bright it
   // pulses, 0 … 1, as you send it somewhere by hand)
   ring: { faint: 0.2, placed: 0.75, fwd: 0.55, up: 1.3, colour: 0xdff4ff, turning: 0x8aa6c0, clean: 0xffe08a, beaten: 0xff6a3a },
-  /* THE STRIKE MARK — where the next blow is coming from, and when. A wedge outside your guard's crescent on the side a
-     duellist is winding up on (whether or not your guard is up), closing in on the crescent as the blow nears and
-     meeting it as it lands: the side to guard, and the beat to parry on. Orange while that side is open, pale once your
-     guard covers it. A feint makes it jump sides with a white flash and a double tick. A thrust (no guard holds it) is a
-     small white ring closing on the middle. Shown with the GUARD RINGS setting: always on Padawan and Knight, on Master
-     only with GUARD RINGS on ALWAYS, never with it OFF.
+  /* THE STRIKE MARK — where the next blow is coming from, and when. A slim arc beside the foe on the side a
+     duellist is winding up on (whether or not your guard is up), closing in on the foe as the blow nears: the side to
+     guard, and the beat to parry on. Orange while that side is open, pale once your guard covers it. A feint makes it jump sides with a white flash and a double tick. A thrust (no guard holds it) is a
+     small white ring closing on the middle. Shown as the DUEL CUES setting has it (data/guard-rings.js).
+       thick: the arc's width (× its radius) · dim: how bright it starts · fwd / up: how far in front of the foe and how high (m)
        from   how far out the wedge starts (× the crescent's radius) · lead: s before the blow it starts closing
        open / covered / feint / thrust   its colours · pop: how far the feint's flash throws it out */
-  mark: { from: 1.55, lead: 0.6, rest: 1.14, open: 0xff7a2a, covered: 0xdff4ff, feint: 0xffffff, thrust: 0xffe6e0, pop: 0.3 },
+  mark: { from: 1.3, lead: 0.6, rest: 1.02, thick: 0.09, dim: 0.35, fwd: 0.5, up: 1.35, open: 0xff7a2a, covered: 0xdff4ff, feint: 0xffffff, thrust: 0xffe6e0, pop: 0.3 },
 };
 
 /* YOUR FEINT — start a cut at a duellist that reads blades, then break it off into your guard (RMB) early in the

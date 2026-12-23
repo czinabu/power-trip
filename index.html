@@ -53,6 +53,7 @@
 <link rel="stylesheet" href="/styles/heroes/waiting.css">
 <link rel="stylesheet" href="/styles/heroes/group-choice.css">
 <link rel="stylesheet" href="/styles/heroes/home.css">
+<link rel="stylesheet" href="/styles/settings.css">
 <link rel="stylesheet" href="/styles/readable.css">   <!-- last: sizes, subtitles, what shows when -->
 </head>
 <body class="in-menu" data-hero="jedi">
@@ -208,7 +209,7 @@
   <div id="guarddial" style="display:none"><i></i></div>
   <div id="objlist"></div>
   <div id="netping"></div>
-  <div id="lockbar"><div class="lb-k">SABER LOCK</div><div class="lb-track"><div class="lb-foe"></div><div class="lb-you"></div><div class="lb-mid"></div><div class="lb-fill"></div></div><div class="lb-time"><i></i></div><div class="lb-hint"><b>LMB</b> drive &nbsp;·&nbsp; <b>E</b> kick &nbsp;·&nbsp; <b>F</b> shove</div></div>
+  <div id="lockbar"><div class="lb-k">SABER LOCK</div><div class="lb-track"><div class="lb-foe"></div><div class="lb-you"></div><div class="lb-mid"></div><div class="lb-fill"></div><div class="lb-in"></div></div><div class="lb-time"><i></i></div><div class="lb-hint"><b>LMB</b> <span class="lb-do">as the marks meet</span> &nbsp;·&nbsp; <b>E</b> kick &nbsp;·&nbsp; <b>F</b> shove</div></div>
   <div id="reticle"><span class="ring"></span><span class="rl t"></span><span class="rl r"></span><span class="rl b"></span><span class="rl l"></span><span class="dot"></span><span class="blk"></span></div>
   <div id="guardcue"><span class="gc-arc"></span><span class="gc-tap"></span></div>
   <div id="energymeter"><div id="energyfill"></div><div id="energyfill2"></div><div id="ventband"></div></div>
@@ -219,6 +220,7 @@
   <div id="exhaust"></div>
 </div>
 
+<!-- The score's instruments: MuseScore General SoundFont, MIT licence, notice in /ORCHESTRA-LICENSE.txt -->
 <div id="overlay" class="st-menu">
   <div class="fan-note">Fan-made, free, non-commercial. Not affiliated with Lucasfilm or Disney.</div>
   <div class="build-ver" id="buildver" aria-label="Game version" title="Game version: co-op players should match"></div>
@@ -370,6 +372,7 @@
       <div class="btn" id="skipBtn">SKIP STEP</div>
       <div class="btn" id="lessonsBtn">LESSON BOARD</div>
       <div class="btn" id="formsBtn">LIGHTSABER FORMS</div>
+      <div class="btn" id="logBtn">STORY LOG</div>
       <div class="btn" id="restartBtn">↻ RESTART RUN</div>
       <div class="btn" id="templeBtn" style="display:none">RETURN TO THE TEMPLE</div>
       <div class="btn" id="templeHomeBtn" style="display:none">STRAIGHT TO THE TEMPLE</div>
@@ -377,7 +380,7 @@
       <div class="btn" id="newBtn">NEW GAME</div>
       <div class="btn" id="saveBtn">SAVE GAME</div>
       <div class="btn" id="loadBtn">LOAD GAME</div>
-      <div class="btn fsctl" id="fsBtn" title="Fill the whole screen"><svg class="fsic" viewBox="0 0 16 16" aria-hidden="true"><path class="fs-in" d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/><path class="fs-out" d="M6 2v4H2M14 6h-4V2M10 14v-4h4M2 10h4v4"/></svg><span class="fs-l">FULLSCREEN <span class="fsval">OFF</span></span></div>
+      <div class="btn fsctl" id="fsBtn" title="Fill the whole screen with the game"><svg class="fsic" viewBox="0 0 16 16" aria-hidden="true"><path class="fs-in" d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/><path class="fs-out" d="M6 2v4H2M14 6h-4V2M10 14v-4h4M2 10h4v4"/></svg><span class="fs-l">FULLSCREEN <span class="fsval">OFF</span></span></div>
       <div class="btn cz-open" id="cztoggle">APPEARANCE</div>
       <div class="btn" id="settoggle">SETTINGS</div>
       <div class="btn" id="ctltoggle">CONTROLS</div>
@@ -417,7 +420,7 @@
         <div class="btn" id="homeNo">KEEP PLAYING</div>
       </div>
     </div>
-    <div class="ov-foot"><span class="kbonly"><kbd>Tab</kbd> pause · <kbd>Enter</kbd> resume · <kbd>M</kbd> music · <kbd>P</kbd> graphics</span><span class="padonly"><kbd class="pg" data-b="A"></kbd> select · <kbd class="pg" data-b="B"></kbd> back<span class="ingame"> · <kbd class="pg" data-b="MENU"></kbd> pause / resume</span></span><span class="fsmini fsctl" id="fsMini" title="Fill the whole screen"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="fs-in" d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/><path class="fs-out" d="M6 2v4H2M14 6h-4V2M10 14v-4h4M2 10h4v4"/></svg><span class="fsmini-t">fullscreen</span></span></div>
+    <div class="ov-foot"><span class="kbonly"><kbd>Tab</kbd> pause · <kbd>Enter</kbd> resume · <kbd>M</kbd> music · <kbd>P</kbd> graphics</span><span class="padonly"><kbd class="pg" data-b="A"></kbd> select · <kbd class="pg" data-b="B"></kbd> back<span class="ingame"> · <kbd class="pg" data-b="MENU"></kbd> pause / resume</span></span><span class="fsmini fsctl" id="fsMini" title="Fill the whole screen with the game"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="fs-in" d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/><path class="fs-out" d="M6 2v4H2M14 6h-4V2M10 14v-4h4M2 10h4v4"/></svg><span class="fsmini-t">fullscreen</span></span></div>
   </div>
   <div id="howto">
     <div class="howto-panel">
@@ -429,66 +432,86 @@
   <div id="settings">
     <div class="howto-panel">
       <div class="howto-head"><div class="howto-title">SETTINGS</div><div class="howto-x" id="setclose">✕</div></div>
-      <div class="set-grid">
-        <div class="set-col">
-        <div class="set-grp"><h4>DISPLAY</h4>
-          <div class="setpill fsctl" title="Fill the whole screen">FULLSCREEN<span class="setval fsval">OFF</span></div>
-          <div class="setpill" id="gfxctl">GRAPHICS<span class="setval" id="gfxval">HIGH</span><span class="gfxhint">P</span></div>
-          <div class="setpill" id="fpscapctl" title="MATCH SCREEN draws a frame every time your screen refreshes, so a 120 or 144 Hz screen gets 120 or 144 frames a second. A cap (144, 120, 60, 30) saves power and heat on a laptop">FRAME RATE<span class="setval" id="fpscapval">MATCH SCREEN</span></div>
-          <div class="setpill" id="resctl" title="AUTO lowers the render resolution a little when the game can't keep up, and raises it again when it can, so play stays smooth. It never goes low enough to look blurry. FULL always draws at the GRAPHICS setting's full resolution">RESOLUTION<span class="setval" id="resval">AUTO</span></div>
-          <div class="setpill" id="fpsctl" title="A small counter in the top right corner: frames a second, your screen's refresh rate, and the resolution when AUTO has lowered it">FPS COUNTER<span class="setval" id="fpsval">OFF</span></div>
-          <label class="setpill" id="fovpill" title="Field of view: how wide the camera sees">FOV<input type="range" id="fovsl" min="50" max="90" step="1" value="70"><span class="setval" id="fovval">70°</span></label>
-          <div class="setpill" id="skywarctl" title="The battle in the sky past the edge: capital ships, gunships, shootdowns and big explosions on the horizon. Visual only. AUTO follows GRAPHICS (and plays a lighter version on phones), LIGHT plays less of it, OFF turns it off">SKY BATTLE<span class="setval" id="skywarval">AUTO</span></div>
-        </div>
-        <div class="set-grp"><h4>CONTROLLER</h4>
-          <label class="setpill" title="Controller: how fast the right stick turns the view">STICK SENS<input type="range" id="padsl" min="0.4" max="2.2" step="0.05" value="1"><span class="setval" id="padval">1.0×</span></label>
-          <div class="setpill" id="padinvctl" title="Controller: push the right stick up to look down">INVERT Y<span class="setval" id="padinvval">OFF</span></div>
-          <label class="setpill" title="Controller only: how hard the pad rumbles on hits, parries, blows you take, saber locks, explosions and shots. 0 turns it off">RUMBLE<input type="range" id="rumblesl" min="0" max="1.5" step="0.05" value="1"><span class="setval" id="rumbleval">100%</span></label>
-          <div class="setpill" id="padassistctl" title="Controller, blasters only: the view slows a little as the crosshair crosses a foe and leans gently toward it while you aim or move. It never turns the view on its own. Mouse aim is never assisted">AIM ASSIST<span class="setval" id="padassistval">ON</span></div>
-        </div>
-        </div>
-        <div class="set-col">
-        <div class="set-grp"><h4>AUDIO</h4>
-          <label class="setpill">VOLUME<input type="range" id="volsl" min="0" max="1" step="0.05" value="1"><span class="setval" id="volval">100%</span></label>
-          <label class="setpill">MUSIC<input type="range" id="mussl" min="0" max="1" step="0.05" value="0.8"><span class="setval" id="musval">80%</span></label>
-          <label class="setpill">EFFECTS<input type="range" id="fxsl" min="0" max="1" step="0.05" value="1"><span class="setval" id="fxval">100%</span></label>
-        </div>
-        <div class="set-grp"><h4>CAMERA AND EFFECTS</h4>
-          <div class="setpill" id="camstylectl" title="How much the camera moves on its own. STANDARD keeps the horizon level, holds the automatic zoom and FOV swings to a few degrees, and never turns the view for you. COMFORT is the steadiest: the smallest FOV swings, a slow zoom, and a lock-on that lets go when its foe falls. CINEMATIC is the full show: banking into strafes, big dash and impact kicks, and a look at each new objective">CAMERA<span class="setval" id="camstyleval">STANDARD</span></div>
-          <label class="setpill" title="Jedi: how much the camera trails you as you run, strafe and roll, so you and the crosshair drift to the side (100% is Jedi Academy's; 0 keeps you locked in the centre)">CAMERA SWAY<input type="range" id="swaysl" min="0" max="1.5" step="0.05" value="0.3"><span class="setval" id="swayval">30%</span></label>
-          <label class="setpill" title="How hard the screen shakes on hits and explosions">SHAKE<input type="range" id="shakesl" min="0" max="1.5" step="0.05" value="1"><span class="setval" id="shakeval">100%</span></label>
-          <label class="setpill" title="How bright the full-screen flashes are (parries, explosions, hits). 0 turns them off">FLASHES<input type="range" id="flashsl" min="0" max="1.5" step="0.05" value="1"><span class="setval" id="flashval">100%</span></label>
-          <div class="setpill" id="finslowctl" title="Saber finishers: a short dip into slow motion on the killing blow">FINISHER SLOW-MO<span class="setval" id="finslowval">ON</span></div>
-          <div class="setpill" id="fincamctl" title="Saber finishers: the camera pushes in a touch while one plays">FINISHER CAMERA<span class="setval" id="fincamval">ON</span></div>
-          <div class="setpill" id="killcamctl" title="Big kills (the last foe of a fight, a duellist finished, a boss) get a short cinematic shot in slow motion, lit by your blade or your gun. OFF also keeps the room at full light in a saber lock. Only when nothing else is a threat; moving or attacking cuts it short">KILL CAM<span class="setval" id="killcamval">ON</span></div>
-        </div>
-        </div>
-        <div class="set-col">
-        <div class="set-grp"><h4>MOUSE AND COMBAT</h4>
-          <label class="setpill">SENSITIVITY<input type="range" id="senssl" min="0.4" max="2.2" step="0.05" value="1"><span class="setval" id="sensval">1.0×</span></label>
-          <label class="setpill" title="Mouse look while scoped in with the disruptor, against the normal sensitivity">SCOPE SENS<input type="range" id="adssl" min="0.1" max="1" step="0.05" value="0.4"><span class="setval" id="adsval">40%</span></label>
-          <div class="setpill" id="strafectl" title="TOGGLE: press ALT (tap LB) to start strafing, again to stop. HOLD: strafe only while ALT (LB) is held">STRAFE<span class="setval" id="strafeval">TOGGLE</span><span class="gfxhint">ALT</span></div>
-          <div class="setpill" id="duelfocusctl" title="ON: the middle mouse button (R3 on a pad) locks onto a foe. While locked you circle it instead of walking off, a tapped direction aims a cut without stepping, and a flick or a direction key steers your guard without swinging the view. Nothing ever locks on by itself. OFF: no lock-on">LOCK-ON<span class="setval" id="duelfocusval">ON</span></div>
-          <div class="setpill" id="cutaimctl" title="MOUSE: flick the mouse the way you want the blade to travel just before you cut. KEYS: the movement keys pick the cut">CUT AIM<span class="setval" id="cutaimval">KEYS</span></div>
-          <div class="setpill" id="assistctl" title="A light aim assist for the saber, cut by cut: put the crosshair on a foe and your cut turns a little toward it and lunges at it. It never holds a lock or moves the view. LOW (default), NORMAL (a wider pull), or OFF: every cut goes exactly where you face">SABER ASSIST<span class="setval" id="assistval">LOW</span></div>
-          <div class="setpill" id="swingctl" title="Mirror which way your directional saber cuts sweep">SWING<span class="setval" id="swingval">NORMAL</span></div>
-          <div class="setpill" id="gripctl" title="The saber grip, for a form that lets you choose: regular or reverse">GRIP<span class="setval" id="gripval">REGULAR</span><span class="gfxhint">G</span></div>
-        </div>
-        <div class="set-grp"><h4>ON SCREEN</h4>
-          <div class="setpill" id="compassctl" title="The strip along the top of the screen: which way you face (N, E, S, W), with a gold mark for the objective, your party, and in the hub the stations and doors">COMPASS<span class="setval" id="compassval">ON</span></div>
-          <div class="setpill" id="minimapctl" title="The corner map in an open zone, on the big story maps and in your hub: the ground round you, the objective, the waystones or stations, your squad and party. M opens the full map either way">MINIMAP<span class="setval" id="minimapval">ON</span></div>
-          <div class="setpill" id="aimhintctl" title="ON: the Jedi's crosshair turns red when it is on a foe. OFF: it stays white, read the fight yourself">AIM HINT<span class="setval" id="aimhintval">ON</span></div>
-          <div class="setpill" id="guardringctl" title="How much is drawn over a saber duel. MINIMAL (default): the blades alone, with one thin line for a duellist's guard strain. GUIDED: a ring on the side a duellist's guard covers (fading as you win duels), a mark for the side its strike comes from, and a word for each exchange. FULL: all of it, always">DUEL CUES<span class="setval" id="guardringval">MINIMAL</span></div>
-        </div>
-        </div>
-        <div class="set-grp set-read"><h4>SUBTITLES AND SCREEN</h4>
-          <div class="rd-rows">
-          <div class="setpill" id="subsizectl" title="How big the words are when someone speaks, in play and in story scenes">SUBTITLE SIZE<span class="setval" id="subsizeval">MEDIUM</span></div>
-          <div class="setpill" id="subbackctl" title="The dark plate behind a subtitle. LIGHT lets a little of the picture through, SOLID is easiest to read, OFF is the words alone">SUBTITLE BACKING<span class="setval" id="subbackval">LIGHT</span></div>
-          <div class="setpill" id="textsizectl" title="How big everything else on screen is while you play: health, powers, objectives and prompts. It already grows with your screen; this goes further, as far as the screen has room">SCREEN TEXT<span class="setval" id="textsizeval">MEDIUM</span></div>
-          <div class="setpill" id="hudlevelctl" title="SMART shows each part while it matters: health when it isn't full or a fight is near, XP when you earn it, the map when there is somewhere to go. FULL keeps everything up. MINIMAL shows the least. Holding the objective key brings everything back for a look">SCREEN ELEMENTS<span class="setval" id="hudlevelval">SMART</span></div>
-          <div class="setpill" id="hintsctl" title="The button reminders over your powers. AUTO shows a few at a time, each until you have used it enough to know it. ALWAYS keeps them up, OFF hides them">BUTTON HINTS<span class="setval" id="hintsval">AUTO</span></div>
+      <!-- one tab at a time; the highlighted setting is explained beside the list (ui/settings-tabs.js) -->
+      <div class="set-tabs" id="settabs"><div class="set-tab" data-set="display">DISPLAY</div><div class="set-tab" data-set="sound">SOUND</div><div class="set-tab" data-set="controls">CONTROLS</div><div class="set-tab" data-set="camera">CAMERA</div><div class="set-tab" data-set="combat">COMBAT</div><div class="set-tab" data-set="screen">TEXT AND SCREEN</div></div>
+      <div class="set-body">
+        <div class="set-grid" id="setgrid">
+        <div class="set-page" data-set="display">
+          <div class="set-grp"><h4>DISPLAY</h4>
+            <div class="setpill fsctl" title="Fill the whole screen with the game">Fullscreen<span class="setval fsval">OFF</span></div>
+            <div class="setpill" id="gfxctl" title="Visual quality: HIGH, MEDIUM or LOW. Lower it if the game stutters. P cycles it any time">Graphics<span class="setval" id="gfxval">HIGH</span><span class="gfxhint">P</span></div>
+            <div class="setpill" id="fpscapctl" title="MATCH SCREEN draws a frame every time your screen refreshes, so a 120 or 144 Hz screen gets 120 or 144 frames a second. A cap (144, 120, 60, 30) saves power and heat on a laptop">Frame rate<span class="setval" id="fpscapval">MATCH SCREEN</span></div>
+            <div class="setpill" id="resctl" title="AUTO lowers the render resolution a little when the game can't keep up, and raises it again when it can, so play stays smooth. It never goes low enough to look blurry. FULL always draws at the GRAPHICS setting's full resolution">Resolution<span class="setval" id="resval">AUTO</span></div>
+            <div class="setpill" id="fpsctl" title="A small counter in the top right corner: frames a second, your screen's refresh rate, and the resolution when AUTO has lowered it">FPS counter<span class="setval" id="fpsval">OFF</span></div>
+            <div class="setpill" id="skywarctl" title="The battle in the sky past the edge: capital ships, gunships, shootdowns and big explosions on the horizon. Visual only. AUTO follows GRAPHICS (and plays a lighter version on phones), LIGHT plays less of it, OFF turns it off">Sky battle<span class="setval" id="skywarval">AUTO</span></div>
           </div>
+        </div>
+        <div class="set-page" data-set="sound">
+          <div class="set-grp"><h4>SOUND</h4>
+            <label class="setpill" title="How loud everything is, music and effects together">Volume<input type="range" id="volsl" min="0" max="1" step="0.05" value="1"><span class="setval" id="volval">100%</span></label>
+            <label class="setpill" title="How loud the music is, against the master volume">Music<input type="range" id="mussl" min="0" max="1" step="0.05" value="0.8"><span class="setval" id="musval">80%</span></label>
+            <label class="setpill" title="How loud sabers, blasters, explosions and voices are, against the master volume">Effects<input type="range" id="fxsl" min="0" max="1" step="0.05" value="1"><span class="setval" id="fxval">100%</span></label>
+            <div class="setpill" id="captionsctl" title="Names the sounds that matter as they happen, with an arrow for where they come from: a blow being drawn back, a detonator, blaster fire out of view. For playing with the sound low or off">Sound captions<span class="setval" id="captionsval">OFF</span></div>
+          </div>
+        </div>
+        <div class="set-page" data-set="controls">
+          <div class="set-grp"><h4>MOUSE AND KEYBOARD</h4>
+            <label class="setpill" title="How fast the view turns when you move the mouse">Mouse sensitivity<input type="range" id="senssl" min="0.4" max="2.2" step="0.05" value="1"><span class="setval" id="sensval">1.0×</span></label>
+            <label class="setpill" title="Mouse look while scoped in with the disruptor, against the normal sensitivity">Scope sensitivity<input type="range" id="adssl" min="0.1" max="1" step="0.05" value="0.4"><span class="setval" id="adsval">40%</span></label>
+            <div class="setpill" id="strafectl" title="TOGGLE: press ALT (tap LB) to start strafing, again to stop. HOLD: strafe only while ALT (LB) is held">Strafe<span class="setval" id="strafeval">TOGGLE</span><span class="gfxhint">ALT</span></div>
+          </div>
+          <div class="set-grp"><h4>CONTROLLER</h4>
+            <label class="setpill" title="Controller: how fast the right stick turns the view">Stick sensitivity<input type="range" id="padsl" min="0.4" max="2.2" step="0.05" value="1"><span class="setval" id="padval">1.0×</span></label>
+            <div class="setpill" id="padinvctl" title="Controller: push the right stick up to look down">Invert Y<span class="setval" id="padinvval">OFF</span></div>
+            <label class="setpill" title="Controller only: how hard the pad rumbles on hits, parries, blows you take, saber locks, explosions and shots. 0 turns it off">Rumble<input type="range" id="rumblesl" min="0" max="1.5" step="0.05" value="1"><span class="setval" id="rumbleval">100%</span></label>
+            <div class="setpill" id="padassistctl" title="Controller, blasters only: the view slows a little as the crosshair crosses a foe and leans gently toward it while you aim or move. It never turns the view on its own. Mouse aim is never assisted">Aim assist<span class="setval" id="padassistval">ON</span></div>
+          </div>
+          <div class="set-grp" id="bindgrp"><h4>KEYS AND BUTTONS</h4><div id="binds"></div></div>
+        </div>
+        <div class="set-page" data-set="camera">
+          <div class="set-grp"><h4>CAMERA AND EFFECTS</h4>
+            <label class="setpill" id="fovpill" title="How wide the camera sees. Wider shows more around you and makes everything a little smaller">Field of view<input type="range" id="fovsl" min="50" max="90" step="1" value="70"><span class="setval" id="fovval">70°</span></label>
+            <div class="setpill" id="camstylectl" title="How much the camera moves on its own. STANDARD keeps the horizon level, holds the automatic zoom and FOV swings to a few degrees, and never turns the view for you. COMFORT is the steadiest: the smallest FOV swings, a slow zoom, and a lock-on that lets go when its foe falls. CINEMATIC is the full show: banking into strafes, big dash and impact kicks, and a look at each new objective">Camera style<span class="setval" id="camstyleval">STANDARD</span></div>
+            <label class="setpill" title="Jedi: how much the camera trails you as you run, strafe and roll, so you and the crosshair drift to the side (100% is Jedi Academy's; 0 keeps you locked in the centre)">Camera sway<input type="range" id="swaysl" min="0" max="1.5" step="0.05" value="0.3"><span class="setval" id="swayval">30%</span></label>
+            <label class="setpill" title="How hard the screen shakes on hits and explosions">Screen shake<input type="range" id="shakesl" min="0" max="1.5" step="0.05" value="1"><span class="setval" id="shakeval">100%</span></label>
+            <label class="setpill" title="How bright the full-screen flashes are (parries, explosions, hits). 0 turns them off">Flashes<input type="range" id="flashsl" min="0" max="1.5" step="0.05" value="1"><span class="setval" id="flashval">100%</span></label>
+            <div class="setpill" id="finslowctl" title="Saber finishers: a short dip into slow motion on the killing blow">Finisher slow motion<span class="setval" id="finslowval">ON</span></div>
+            <div class="setpill" id="fincamctl" title="Saber finishers: the camera pushes in a touch while one plays">Finisher camera<span class="setval" id="fincamval">ON</span></div>
+            <div class="setpill" id="killcamctl" title="Big kills (the last foe of a fight, a duellist finished, a boss) get a short cinematic shot in slow motion, lit by your blade or your gun. OFF also keeps the room at full light in a saber lock. Only when nothing else is a threat; moving or attacking cuts it short">Kill cam<span class="setval" id="killcamval">ON</span></div>
+          </div>
+        </div>
+        <div class="set-page" data-set="combat">
+          <div class="set-grp"><h4>COMBAT</h4>
+            <div class="setpill" id="duelfocusctl" title="ON: the middle mouse button (R3 on a pad) locks onto a foe. While locked you circle it instead of walking off, a tapped direction aims a cut without stepping, and a flick or a direction key steers your guard without swinging the view. Nothing ever locks on by itself. OFF: no lock-on">Lock-on<span class="setval" id="duelfocusval">ON</span></div>
+            <div class="setpill" id="cutaimctl" title="MOUSE: flick the mouse the way you want the blade to travel just before you cut. KEYS: the movement keys pick the cut">Cut aim<span class="setval" id="cutaimval">KEYS</span></div>
+            <div class="setpill" id="assistctl" title="A light aim assist for the saber, cut by cut: put the crosshair on a foe and your cut turns a little toward it and lunges at it. It never holds a lock or moves the view. LOW (default), NORMAL (a wider pull), or OFF: every cut goes exactly where you face">Saber assist<span class="setval" id="assistval">LOW</span></div>
+            <div class="setpill" id="swingctl" title="Mirror which way your directional saber cuts sweep">Swing direction<span class="setval" id="swingval">NORMAL</span></div>
+            <div class="setpill" id="gripctl" title="The saber grip, for a form that lets you choose: regular or reverse">Saber grip<span class="setval" id="gripval">REGULAR</span><span class="gfxhint">G</span></div>
+            <div class="setpill" id="aimhintctl" title="ON: the Jedi's crosshair lights up in your enemy colour when it is on a foe. OFF: it stays white, read the fight yourself">Aim hint<span class="setval" id="aimhintval">ON</span></div>
+            <div class="setpill" id="lockmodectl" title="How you win a saber lock. TIMED: press attack once as each push lands, when the two marks on the bar meet. HOLD: keep attack held, no timing needed; it takes longer and uses stamina">Saber lock<span class="setval" id="lockmodeval">TIMED</span></div>
+            <div class="setpill" id="guardringctl" title="How much is drawn over a saber duel. GUIDED (default): the rings, marks and words training teaches with, fading as you win duels, and back for a moment if your guard keeps going to the wrong side. MINIMAL: the blades alone. FULL: all of it, always. A flash on a foe's blade always marks a feint, a thrust or a blow you must dodge">Duel cues<span class="setval" id="guardringval">GUIDED</span></div>
+          </div>
+        </div>
+        <div class="set-page" data-set="screen">
+          <div class="set-grp"><h4>SUBTITLES AND TEXT</h4>
+            <div class="setpill" id="subsizectl" title="How big the words are when someone speaks, in play and in story scenes">Subtitle size<span class="setval" id="subsizeval">MEDIUM</span></div>
+            <div class="setpill" id="subbackctl" title="The dark plate behind a subtitle. LIGHT lets a little of the picture through, SOLID is easiest to read, OFF is the words alone">Subtitle backing<span class="setval" id="subbackval">LIGHT</span></div>
+            <div class="setpill" id="textsizectl" title="How big everything else on screen is while you play: health, powers, objectives and prompts. It already grows with your screen; this goes further, as far as the screen has room">Screen text<span class="setval" id="textsizeval">MEDIUM</span></div>
+          </div>
+          <div class="set-grp"><h4>ON SCREEN</h4>
+            <div class="setpill" id="hudlevelctl" title="SMART shows each part while it matters: health when it isn't full or a fight is near, XP when you earn it, the map when there is somewhere to go. FULL keeps everything up. MINIMAL shows the least. Holding the objective key brings everything back for a look">Screen elements<span class="setval" id="hudlevelval">SMART</span></div>
+            <div class="setpill" id="hintsctl" title="The button reminders over your powers. AUTO shows a few at a time, each until you have used it enough to know it. ALWAYS keeps them up, OFF hides them">Button hints<span class="setval" id="hintsval">AUTO</span></div>
+            <div class="setpill" id="compassctl" title="The strip along the top of the screen: which way you face (N, E, S, W), with a gold mark for the objective, your party, and in the hub the stations and doors">Compass<span class="setval" id="compassval">ON</span></div>
+            <div class="setpill" id="minimapctl" title="The corner map in an open zone, on the big story maps and in your hub: the ground round you, the objective, the waystones or stations, your squad and party. M opens the full map either way">Minimap<span class="setval" id="minimapval">ON</span></div>
+          </div>
+          <div class="set-grp"><h4>MARKER COLOURS</h4>
+            <div class="setpill" id="foecolctl" title="The colour that means an enemy: the health bar over a tough one, their dots on the map and compass, the arrows that point to them, and the crosshair when it is on one">Enemy colour<span class="setval" id="foecolval">RED</span></div>
+            <div class="setpill" id="allycolctl" title="The colour that means a friend: your squad's health and their dots on the map">Ally colour<span class="setval" id="allycolval">GREEN</span></div>
+            <div class="setpill" id="dangercolctl" title="The colours that warn you. The first marks a blow you must dodge, the second a blast on the ground to get out of. STANDARD is red and amber, MAGENTA is magenta and yellow, BLUE is blue and yellow.">Danger colours<span class="setval" id="dangercolval">STANDARD</span></div>
+          </div>
+        </div>
+        </div>
+        <div class="set-info" id="setinfo"><div class="si-n"></div><p class="si-t"></p>
           <div id="readprev" aria-hidden="true"><div class="rp-hud"><span>VITALITY 100</span><span class="rp-hint"><i>E</i>KICK</span></div><div class="rp-sub"><b>MASTER VAEL</b><span>Block her chain, then answer when she overreaches.</span></div></div>
         </div>
       </div>
@@ -500,6 +523,13 @@
       </div>
     </div>
   </div>
+  <div id="storylog">
+    <div class="howto-panel">
+      <div class="howto-head"><div class="howto-title">STORY LOG</div><div class="rm-sub">What has been said since you started playing</div><div class="howto-x" id="logclose">✕</div></div>
+      <div class="lg-list" id="lglist"></div>
+    </div>
+  </div>
+  <div id="readcard"></div>   <!-- the first launch: text size, subtitles and captions (ui/first-card.js) -->
   <div id="autosave" aria-live="polite"></div>
   <div id="saves">
     <div class="howto-panel">

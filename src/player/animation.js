@@ -9,7 +9,7 @@ import { chargeFrac } from './jedi/palm.js';
 import { burst } from '../fx/particles.js';
 import { G, keys, player, isGunner, isMando, isTrooper } from '../state.js';
 import { strafing as isStrafing } from './strafe.js';
-import { MANDO, MANDO_WEAPONS, BESKAR_GUARD } from '../data/mando.js';
+import { MANDO, MANDO_WEAPONS, BESKAR_GUARD, STRIDE_ARMS } from '../data/mando.js';
 import { gunLook, TROOPER } from '../data/trooper.js';
 import { MANDO_MELEE } from '../data/duel.js';
 import { MOVE, GAIT } from '../data/movement.js';
@@ -28,18 +28,20 @@ import { DARK_DUR } from './mando/darksaber.js';
 import { FORM_OF, FOOTWORK, FOOTWORK_GRIP, SWING_STYLE } from '../data/poses.js';
 import { isDual, offGrip } from '../data/forms.js';
 import { pointBlankDrive, stockJab } from './trooper/setups.js';
-import { pistolPose, riflePose, rifleLowered, rifleRest, restGun, sprintArms } from './anim/guns.js';
+import { strideArms, pistolPose, riflePose, rifleLowered, rifleRest, restGun, sprintArms } from './anim/guns.js';
 import { MIRROR, DIM, LEG_SCALE } from './model/rig.js';
 import { solveArm } from './anim/ik.js';
 import { poseGadget, gadgetLean, gunTucked } from './anim/gadgetpose.js';
 import { deadEyeAim } from './gunner-flow.js';
 import { saberPose, guardPose, swingPose, deflectPose, applySaberPose, releaseSaberPose, airGuard } from './anim/saber.js';
-import { advanceGait, gaitLegs, gaitHipOffset, releaseGait } from './anim/gait.js';
+import { feetClearFloor, advanceGait, gaitLegs, gaitHipOffset, releaseGait } from './anim/gait.js';
 import { MOCAP_ON, MOCAP_LAND_T, mocapLand, mocapAirLegs, airPhase, mocapCut } from './anim/mocap.js';
 import { footingLegs, releaseFooting, restLocal } from './anim/footing.js';
 import { easePose, easeAmount, atEase, relaxed, flourishReset, flourishApply } from './anim/ease.js';
 import { stepHandoffs, handoffReset } from './anim/handoff.js';
 import { inertiaReset, inertiaApply } from './anim/inertia.js';
+import { driveReset, driveApply } from './anim/drive.js';
+import { isBlow, poseBlow } from './anim/blows.js';
 import { clearHeldBlades } from './anim/bladeclear.js';
 import { stepCloth } from './model/cloth.js';
 import { blink, gripHands, express } from './model/life.js';
@@ -63,8 +65,9 @@ export function animatePlayer(dt, pp, st, f, r, moving){
   gunWeightOff();   // the last shot's kick, for the same reason as the turn lead (anim/gun-weight.js)
   turnLead(R, 0, 0);   // last frame's turn lead off first: it went on after the blend, and with it still on, the blend can't tell the torso is its own and would leave itself baked in
   inertiaReset();   // every joint back as the pose left it, before the pose damps from it (anim/inertia.js)
+  driveReset(R);   // ...and the hips back from under the last blow (anim/drive.js)
   handoffReset(); flourishReset();   // the hilt back to its grip before the pose aims it (anim/ease.js: the ignite / retract spin goes on after)
-  mocapUpper(R, null);   // take last frame's captured chest twist off, so every pose below works from its own values
+  mocapUpper(R, null, dt);   // take last frame's captured chest twist off, so every pose below works from its own values
   poseBody(dt, dr, vis, planted, POSE, moving);
   const { ph, inten, gait } = animateLegsAndTorso(dt, dr, R, planted, POSE);
   animateArms(dt, dr, vis, R, st, planted, moving, ph, inten, gait);
@@ -72,7 +75,11 @@ export function animatePlayer(dt, pp, st, f, r, moving){
   // agility (anim/agility.js) poses flips, dives and landings after the arms, so the guard's damping can't blunt them
   if (!isGunner()) jediAgilityPost(dt, dr, vis, R, { ph, inten, planted });
   if (isGunner()){ animateMandoPose(dt, dr, vis, R, pp, f, r); mandoAgilityPost(dt, dr, vis, R, f, r); }
-  mocapUpper(R, player._gait);
+  mocapUpper(R, player._gait, dt);
+  driveApply(dt, R);   // a blow's lunge is carried by the hips and legs, not pulled out of the waist (anim/drive.js)
+  // (no boot through the floor in a slide or a slam's landing: anim/gait.js; eased on, so a boot already under it rises instead of jumping)
+  player._bootK = clamp((player._bootK || 0) + (player.grounded && (player.slamLandT > 0 || (player.flip && (player.flip.kind === 'slide' || player.flip.legs === 'kneeslide'))) ? dt * 9 : -dt * 9), 0, 1);
+  if (player._bootK > 0 && player.grounded) feetClearFloor(R, vis, player._bootK);
   easePose(dt, vis, R, { ph, inten, moving });
   flourishApply(dt, R);   // the hilt spinning in the fingers as the blade lights or goes out (5)   // (and in play while the blade is put out: the stride swings the arms)   // in a cutscene every hero stands up straight, arms at their sides (anim/ease.js)
   stepHandoffs(dt);   // a hilt changing hands (the belt and back) slides into its new hold (anim/handoff.js)
@@ -95,6 +102,7 @@ export function animatePlayer(dt, pp, st, f, r, moving){
   // (the saber hum is driven from audio/director.js)
 }
 
+const DIVE_ARCH = 0.42;   // laid out face-down in the dive he arches up off the hips to see ahead, so the neck needn't fold back for all of it (rad)
 const TURN_LEAD = { chest: 0.05, max: 0.26, head: 0.045, headMax: 0.24 };   // per rad/s of turn: how far ahead the torso and the head go
 // lays the turn lead on (torso and head yaw), taking last frame's off first so the poses damp from their own values
 const _leads = new WeakMap();
@@ -240,6 +248,7 @@ function coverCrouch(){
   const k = 1 - Math.min(1, v.peek * 1.25);
   return v.low ? clamp((DIM.hipY - Math.max(0.42, v.top - 0.55)) / LEG_SCALE, 0.2, 0.55) * k : 0.12 * k;
 }
+const LEAP_LEGS = [[-1.4, 1.75, -0.08, 0.3], [-0.8, 1.6, 0.08, 0.45]];   // a leaping cut's knees, L and R: hip, knee, roll, ankle
 const IDLE_SHIFT = { x: 0.032, roll: 0.045 };   // the standing weight shift: how far the hips drift (m) and tip (rad)
 function animateLegsAndTorso(dt, dr, R, planted, POSE){
   const vis = player.vis;
@@ -343,7 +352,8 @@ function animateLegsAndTorso(dt, dr, R, planted, POSE){
     let gaitA = null;
     if (w > 0){
       const ffx = Math.sin(player.faceYaw), ffz = Math.cos(player.faceYaw);
-      const fwd = hSpeed > 1e-3 ? (tvx*ffx + tvz*ffz) / hSpeed : 1, right = hSpeed > 1e-3 ? (tvx*(-ffz) + tvz*ffx) / hSpeed : 0;
+      if (hSpeed > 1e-3){ GS.dx = tvx / hSpeed; GS.dz = tvz / hSpeed; }   // (stopped: the way he was going)
+      const fwd = (GS.dx ?? ffx)*ffx + (GS.dz ?? ffz)*ffz, right = (GS.dx ?? ffx)*(-ffz) + (GS.dz ?? ffz)*ffx;
       // a guard walk's feet keep to the stance's tracks: where the footing would stand them, less the plain hip line
       let base = null;
       if (WK && gw > 1e-3){
@@ -355,6 +365,10 @@ function animateLegsAndTorso(dt, dr, R, planted, POSE){
     }
     else releaseGait(GS);
     let idleA = null;
+    // a cut that leaps (Ataru's vault finisher): off the ground the knees come up under him, and the feet are let go to
+    // land where he does, instead of the ground's lunge carried through the air
+    const hopK = player.atkT > 0 && player.swing && player.swing.anim && player.swing.anim.hop > 0.2 ? THREE.MathUtils.smoothstep(vis.position.y, 0.12, 0.6) : 0;
+    if (w > 0.5 || hopK > 0.5) releaseFooting();   // (the stride has the feet: the stand picks them up from where it leaves them)
     if (w < 1) idleA = footingLegs(dt, R, vis, still, splay);
     else releaseFooting();
     // the solved angles are exact (no damping lag, or a planted foot would skate); coming down out of the air eases in
@@ -362,7 +376,7 @@ function animateLegsAndTorso(dt, dr, R, planted, POSE){
     const k = Math.max(GS.inT, Math.min(1, dt * 14));
     player._legIK = [R.legL, R.legR].map((L, i) => {
       const g = gaitA && gaitA[i], f = idleA && idleA[i];
-      const mix = j => g && f ? lerp(f[j], g[j], w) : (g || f)[j];
+      const mix = j => lerp(g && f ? lerp(f[j], g[j], w) : (g || f)[j], LEAP_LEGS[i][j], hopK);
       L.hip.rotation.x  += (mix(0) - L.hip.rotation.x) * k;
       L.knee.rotation.x += (mix(1) - L.knee.rotation.x) * k;
       L.hip.rotation.z  += (mix(2) - L.hip.rotation.z) * k;
@@ -850,7 +864,6 @@ const easeInOut = t => t < 0.5 ? 2*t*t : 1 - Math.pow(-2*t + 2, 2) / 2;
 const BLOW_CONTACT = { ...Object.fromEntries([...MANDO_MELEE.string, ...MANDO_MELEE.fists, ...MANDO_MELEE.guard.string].map(b => [b.name, b.contact])),
   takedown: MANDO_MELEE.takedown.contact, takedownLow: MANDO_MELEE.takedown.floorContact, headbutt: MANDO_MELEE.headbutt.contact, throw: MANDO_MELEE.throw.contact,
   grab: 0.08, clinch: 0, catch: 0.04, charge: 0, dive: 0 };
-const HACK_T = new THREE.Vector3(), HACK_POLE = new THREE.Vector3(0.6, -0.8, -0.1).normalize();
 const BLADE_OUT = { blade: 1, takedown: 1, takedownLow: 1, hackA: 1, hackB: 1 };   // the beats that spring the wrist vibroblade
 function blowCurve(age, c, dur){
   const w = c * 0.55, hold = 0.05;
@@ -931,6 +944,7 @@ function animateMandoPose(dt, dr, vis, R, pp, f, r){
   // driven down through the plunge, planted on the deck in the three-point landing
   const slamArms = w !== 'darksaber' && player.darkT <= 0 && (player.slamming || player.slamLandT > 0);
   const tuck = isMando() && gunTucked();   // the gun waits low while the left arm works a gadget (anim/gadgetpose.js)
+  const dive = isMando() && !!player.flip && player.flip.kind === 'dive' && player.flip.flat > 0.25;   // THE DIVE: laid out with the guns ahead of him on the reticle (anim/agility.js)
   const hangArms = !!player.hang;   // both hands up on the lip: the guns ride on the hands
   const gunsIK = !flyingFree && !slamArms && !hangArms && player.meleeT <= 0 && player.darkT <= 0 && w !== 'fists';
   // THE TROOPER'S SPRINT: how far into its body he is (0..1): the arm pump (anim/guns.js sprintArms), the lean, the
@@ -949,7 +963,7 @@ function animateMandoPose(dt, dr, vis, R, pp, f, r){
     const wind = player.slamming && player.slamWind > 0, land = !player.slamming;
     // [shoulder x, shoulder z, elbow x] right (the fist) and left (the balance arm)
     const RA = wind ? [-2.75, -0.35, -1.7] : land ? [-0.55, -0.12, -0.08] : [-0.75, -0.1, -0.15];
-    const LA = wind ? [-1.1, 0.45, -0.5] : land ? [0.35, 0.55, -0.35] : [0.55, 0.4, -0.3];
+    const LA = wind ? [-1.1, -0.45, -0.5] : land ? [0.35, -0.55, -0.35] : [0.55, -0.4, -0.3];   // (thrown out to his left: − on this arm is away from the body)
     const rt = wind ? 14 : 26;
     R.armR.sh.rotation.x = dr(R.armR.sh.rotation.x, RA[0], rt); R.armR.sh.rotation.z = dr(R.armR.sh.rotation.z, RA[1], rt);
     R.armR.sh.rotation.y = dr(R.armR.sh.rotation.y, 0, rt); R.armR.el.rotation.x = dr(R.armR.el.rotation.x, RA[2], rt);
@@ -978,7 +992,8 @@ function animateMandoPose(dt, dr, vis, R, pp, f, r){
   } else if (twoH && player.flip && player.flip.kind === 'roll' && player.flip.t < player.flip.dur * 0.7){
     rifleLowered();
     rifleRest(dt, R, player, true);   // THE COMBAT ROLL: the long gun hugged across the chest, up on the target as he rises (anim/agility.js rollBody)
-  } else if (twoH && !player.zoom && !player.blockHeld && (player.aiming <= 0 || tuck)){
+  } else if (twoH && !player.zoom && !player.blockHeld && (player.aiming <= 0 || tuck) && !dive || twoH && !player.zoom && !dive && Math.abs(wrapAngle(player.faceYaw - G.yaw)) > 1.25){
+    // (still turning round to a target behind him, too: it comes up once he has squared to it, not round through his own back)
     // LONG-GUN REST — carried low across the body; the barrel only swings OUT when you aim (RMB) or attack
     rifleLowered();
     rifleRest(dt, R, player);
@@ -1006,8 +1021,15 @@ function animateMandoPose(dt, dr, vis, R, pp, f, r){
     // GUNSLINGER — blasters at the hip until he shoots, then up one-handed down the aim line; the disruptor shouldered
     const aimPt = deadEyeAim(mandoAimPoint(), dt);   // also refreshes the reticle lock state (player.lockOn); DEAD EYE snaps the gun from head to head
     if (twoH) riflePose(dt, R, player, aimPt);
-    else pistolPose(dt, R, player, aimPt, w === 'dual', { braced: player.blockHeld, backRun: player.backRun, rex: isTrooper(), tuck,
+    else pistolPose(dt, R, player, aimPt, w === 'dual', { braced: player.blockHeld, backRun: player.backRun, rex: isTrooper(), tuck, dive,
       run: isTrooper() && player.grounded && (player.sprinting || Math.hypot(player.moveVel.x, player.moveVel.z) > CFG.player.speed * 0.6) });   // (the trooper's DC-17s rest Rex's way: one up, one down; on the run both up)
+    if (isMando() && !twoH){
+      // on the move with the guns down his arms swing with the stride (anim/guns.js strideArms)
+      const v = Math.hypot(player.moveVel.x, player.moveVel.z), hot = _aiming || player.aiming > 0 || tuck || player.beskarPose > 0;
+      const want = player.grounded && !player.flip && !(player.slideT > 0) && !(player.dashT > 0) && !hot ? clamp((v - 1) / 3, 0, 1) : 0;
+      const sk = player._strideK = dr(player._strideK || 0, want, hot ? 24 : 7);
+      strideArms(dt, R, player, sk, w === 'dual', STRIDE_ARMS);
+    }
     if (!twoH && sprK > 0.001) sprintArms(dt, R, player, sprK, player.runPhase || 0, false, w === 'dual', SP.arms);   // (sprinting: both arms pump, a DC-17 in each fist)
   } else {
     mandoAimPoint();
@@ -1056,7 +1078,7 @@ function animateMandoPose(dt, dr, vis, R, pp, f, r){
       vis.rotation.x = dr(vis.rotation.x, pitch, L.rate);
       vis.rotation.z = dr(vis.rotation.z, L.side * s * amt, L.rate);
       vis.position.y = dr(vis.position.y, liftFor(Math.max(Math.abs(vis.rotation.x), Math.abs(vis.rotation.z))), 8);
-      headToReticle(R, mandoAimPoint(), dt, 11);
+      headToReticle(R, mandoAimPoint(), dt, 11, 1.2);
       player.airDive = lvl > 0.4 ? 2 : 0;
       // SUPERMAN arms (not shooting) — ALWAYS reach forward in WORLD space: the shoulder angle tracks the body pitch
       if (flyingFree){
@@ -1127,7 +1149,7 @@ function animateMandoPose(dt, dr, vis, R, pp, f, r){
   const mLean = mT > 0 ? ML.lean * smooth01((ML.time - mT) / ML.in) * smooth01(mT / (ML.time * 0.45)) : 0;
   // the slam: arched back through the wind-up, hunched over the fist on the way down and in the landing
   const sLean = player.slamming ? (player.slamWind > 0 ? -0.3 : 0.3) : player.slamLandT > 0 ? 0.5 * smooth01(player.slamLandT / 0.2) : 0;
-  if (!(player.meleeT > 0)) R.torso.rotation.x = dr(R.torso.rotation.x, (player.weapon === 'fists' && player.grounded ? 0.1 : 0) + mLean + sLean + gadgetLean() + 0.22 * Math.max(0, pointBlankDrive()) + (isTrooper() ? TROOPER.sprint.hunch * (player._sprK || 0) : 0), mLean > 0 || sLean || gadgetLean() ? 18 : 12);   // settle a knee/charge/dive hunch (the fighting stance keeps the chin down)
+  if (!(player.meleeT > 0)) R.torso.rotation.x = dr(R.torso.rotation.x, (player.weapon === 'fists' && player.grounded ? 0.1 : 0) + mLean + sLean + gadgetLean() - DIVE_ARCH * Math.max(0, player.flip && player.flip.kind === 'dive' ? (player.flip.flat || 0) * player.flip.df : 0) + 0.22 * Math.max(0, pointBlankDrive()) + (isTrooper() ? TROOPER.sprint.hunch * (player._sprK || 0) : 0), mLean > 0 || sLean || gadgetLean() ? 18 : 12);   // settle a knee/charge/dive hunch (the fighting stance keeps the chin down)
   if (w !== 'darksaber') R.torso.rotation.z = dr(R.torso.rotation.z, 0, 12);   // no gun pose leans the chest to a side, so nothing left there by another move stays
   if (mLean > 0.01) headToReticle(R, mandoAimPoint(), dt, 16);
   wristBlade(dt, R, player.meleeT > 0 && BLADE_OUT[player.meleeKind]);
@@ -1139,25 +1161,14 @@ function animateMandoPose(dt, dr, vis, R, pp, f, r){
     const v = blowCurve(age, c, dur);   // -1 chambered … +1 full extension AT the contact frame … 0 back on guard
     const ld = Math.max(0, v), ch = Math.max(0, -v);                         // the drive and the load, split
     const snap = age > c * 0.55 && age < c + 0.05 ? 70 : 30;                // joints follow hard through the snap
-    if (kind === 'jab'){
-      // lead hand: tucked to the chin, then fired straight out off a short hip turn, then snapped back to guard
-      R.armL.sh.rotation.x = dr(R.armL.sh.rotation.x, -1.35 - ld*0.32 + ch*0.12, snap);
-      R.armL.sh.rotation.y = dr(R.armL.sh.rotation.y, 0.12 + ld*0.06, snap);
-      R.armL.el.rotation.x = dr(R.armL.el.rotation.x, -1.45 + ld*1.4 - ch*0.2, snap);
-      R.armR.sh.rotation.x = dr(R.armR.sh.rotation.x, -1.2, 20); R.armR.el.rotation.x = dr(R.armR.el.rotation.x, -1.75, 20);   // rear hand guards
-      R.torso.position.z = dr(R.torso.position.z, ld * 0.24 - ch * 0.04, snap);
-      R.torso.rotation.y = dr(R.torso.rotation.y, ld * 0.26 - ch * 0.08, snap);
-      R.torso.rotation.x = dr(R.torso.rotation.x, ld * 0.06, 24);
-    } else if (kind === 'knee'){
+    if (isBlow(kind)) poseBlow(dt, R, vis, kind, age, c, dur);   // the punches, the blade and the bash (anim/blows.js, data/blows.js)
+    if (kind === 'knee'){
       // grab, haul the head down, drive the knee up into it: the hip loads back, then the whole body rises through it
       // (legs are set outright: the gait writes them every frame, so easing toward a target would fight it)
       R.legR.hip.rotation.x = 0.35 * ch - 1.8 * ld;
       R.legR.knee.rotation.x = 0.5 + ch * 0.4 + ld * 1.55;
-      R.legL.knee.rotation.x = 0.25 * ch + 0.1 * ld;   // the standing leg sits, then pushes up
-      R.armR.sh.rotation.x = dr(R.armR.sh.rotation.x, -1.45 + ld * 0.35, 26); R.armR.el.rotation.x = dr(R.armR.el.rotation.x, -1.3 - ld * 0.35, 26);
-      R.armL.sh.rotation.x = dr(R.armL.sh.rotation.x, -1.45 + ld * 0.35, 26); R.armL.el.rotation.x = dr(R.armL.el.rotation.x, -1.3 - ld * 0.35, 26);
-      R.torso.rotation.x = dr(R.torso.rotation.x, -0.12 * ch + 0.3 * ld, snap);   // lean back to load, fold over the knee
-      vis.position.y = dr(vis.position.y, -0.06 * ch + 0.07 * ld, 30);
+      const low = DIM.hipY - R.hips.position.y - vis.position.y / vis.scale.y + 0.01, sit = Math.acos(clamp(1 - low / (DIM.thigh + DIM.shin), 0.7, 1));   // how far his hips are below a straight leg
+      R.legL.hip.rotation.x = -sit; R.legL.knee.rotation.x = sit * 2; R.legL.ank.rotation.x = -sit;   // the standing leg sits with the body's dip, then pushes up
     } else if (kind === 'grab' || kind === 'clinch'){
       // THE CLINCH: the lead hand out at arm's length with the foe's collar in the fist, the rear one cocked by the chin,
       // left shoulder leading, chin down (the grab itself is the hand shooting out to it)
@@ -1220,76 +1231,6 @@ function animateMandoPose(dt, dr, vis, R, pp, f, r){
       R.armR.sh.rotation.y = dr(R.armR.sh.rotation.y, 0.1, 20);
       R.armR.el.rotation.x = dr(R.armR.el.rotation.x, -1.5 * ch - 0.2 * ld - (1 - ld - ch) * 1.2, snap);
       R.armL.sh.rotation.x = dr(R.armL.sh.rotation.x, -0.9, 20); R.armL.el.rotation.x = dr(R.armL.el.rotation.x, -0.5, 20);   // pinning it down
-    } else if (kind === 'blade'){
-      // the wrist blade carves across: wound high over the right shoulder, ripped through to the left hip, the torso
-      // unwinding behind it and the follow-through carrying past the target
-      const sweep = clamp(v >= 0 && age > c ? 1 + (1 - v) * 0.25 : (v + 1) / 2, 0, 1.25);
-      R.armR.sh.rotation.x = dr(R.armR.sh.rotation.x, -2.55 + sweep * 1.7, snap);
-      R.armR.sh.rotation.y = dr(R.armR.sh.rotation.y, 0.75 - sweep * 1.5, snap);
-      R.armR.el.rotation.x = dr(R.armR.el.rotation.x, -1.2 + Math.min(1, sweep) * 1.0, snap);
-      R.armL.sh.rotation.x = dr(R.armL.sh.rotation.x, -1.1 + sweep * 0.5, 20); R.armL.el.rotation.x = dr(R.armL.el.rotation.x, -1.5, 20);
-      R.torso.rotation.y = dr(R.torso.rotation.y, 0.45 - sweep * 0.9, snap);
-      R.torso.rotation.x = dr(R.torso.rotation.x, ld * 0.12, 24);
-      R.torso.position.z = dr(R.torso.position.z, ld * 0.3, snap);
-      vis.position.y = dr(vis.position.y, -0.08 * ld, 26);   // sinks into the cut
-    } else if (kind === 'hackA' || kind === 'hackB'){
-      // GUARD AND BLADE: the gun hand carves a flat cut out from behind the vambrace while the guard arm holds its
-      // guard. hackA is the forehand (wound out right, ripped across to the left), hackB the backhand that answers it
-      // the fist is IK'd round a flat arc at chest height (chest space: + x is his right, + z ahead), so the blade
-      // springing past it carves level through the front rank; the arm reaches out straight through the middle
-      const sweep = clamp(v >= 0 && age > c ? 1 + (1 - v) * 0.2 : (v + 1) / 2, 0, 1.2);
-      const s = kind === 'hackA' ? 1 : -1, mid = Math.sin(Math.min(1, sweep) * Math.PI);
-      const from = s > 0 ? 1.35 : -0.95, to = s > 0 ? -0.95 : 1.35, a = from + (to - from) * sweep;
-      const rad = 0.38 + mid * 0.22;
-      solveArm(R.armR, HACK_T.set(0.1 + Math.sin(a) * rad, 0.24 - mid * 0.04, 0.08 + Math.cos(a) * rad), HACK_POLE);
-      R.armR.wr.quaternion.identity();
-      R.torso.rotation.y = dr(R.torso.rotation.y, s * (0.4 - sweep * 0.8), snap);
-      R.torso.position.z = dr(R.torso.position.z, ld * 0.18, snap);
-      vis.position.y = dr(vis.position.y, -0.06 * ld, 26);
-    } else if (kind === 'bash'){
-      // THE GAUNTLET BASH: the guard arm drives the vambrace out into the front rank, the left shoulder and the body's weight behind it
-      R.armL.sh.rotation.x = dr(R.armL.sh.rotation.x, -1.5 - ld * 0.1, snap);
-      R.armL.sh.rotation.y = dr(R.armL.sh.rotation.y, 0.25 - ld * 0.2, snap);
-      R.armL.el.rotation.x = dr(R.armL.el.rotation.x, -1.6 + ld * 1.25 - ch * 0.15, snap);
-      R.torso.position.z = dr(R.torso.position.z, ld * 0.42 - ch * 0.1, snap);
-      R.torso.rotation.y = dr(R.torso.rotation.y, ld * 0.35 - ch * 0.2, snap);
-      R.torso.rotation.x = dr(R.torso.rotation.x, ld * 0.1, 24);
-      vis.position.y = dr(vis.position.y, -0.06 * ld, 26);
-    } else if (kind === 'hookL' || kind === 'hookR'){
-      // HOLSTERED HOOK: the elbow up level with the fist, the arm bent like a bow, swung round in a flat arc from out
-      // wide to across the front with the hips and shoulders whipping behind it (the other fist stays by the chin)
-      const s = kind === 'hookL' ? -1 : 1, A = s < 0 ? R.armL : R.armR, O = s < 0 ? R.armR : R.armL;
-      const sweep = clamp(v >= 0 && age > c ? 1 + (1 - v) * 0.15 : (v + 1) / 2, 0, 1.15);   // 0 wound out … 1 through the target
-      A.sh.rotation.x = dr(A.sh.rotation.x, -1.45 - ld * 0.12, snap);
-      A.sh.rotation.y = dr(A.sh.rotation.y, s * (0.95 - sweep * 1.45), snap);
-      A.el.rotation.x = dr(A.el.rotation.x, -1.5 + ld * 0.25, snap);
-      O.sh.rotation.x = dr(O.sh.rotation.x, -1.2, 20); O.el.rotation.x = dr(O.el.rotation.x, -1.85, 20);
-      R.torso.rotation.y = dr(R.torso.rotation.y, s * (0.5 - sweep * 1.0), snap);
-      R.torso.position.z = dr(R.torso.position.z, ld * 0.2, snap);
-      vis.position.y = dr(vis.position.y, -0.06 * ld, 26);
-    } else if (kind === 'upper'){
-      // UPPERCUT: dip the right shoulder and sink the knees, then drive up through the legs, the fist rising close to
-      // the body and up under the chin, the elbow staying bent
-      R.armR.sh.rotation.x = dr(R.armR.sh.rotation.x, -0.35 + ch * 0.2 - ld * 1.75, snap);
-      R.armR.sh.rotation.y = dr(R.armR.sh.rotation.y, 0.1 - ld * 0.2, snap);
-      R.armR.el.rotation.x = dr(R.armR.el.rotation.x, -1.85 + ld * 0.55, snap);
-      R.armL.sh.rotation.x = dr(R.armL.sh.rotation.x, -1.25, 20); R.armL.el.rotation.x = dr(R.armL.el.rotation.x, -1.75, 20);
-      R.torso.rotation.y = dr(R.torso.rotation.y, 0.3 * ch - 0.25 * ld, snap);
-      R.torso.rotation.x = dr(R.torso.rotation.x, 0.22 * ch - 0.14 * ld, snap);   // hunched to load, lifting back through it
-      R.torso.position.z = dr(R.torso.position.z, ld * 0.16, snap);
-      vis.position.y = dr(vis.position.y, -0.12 * ch + 0.05 * ld, 30);
-    } else if (kind === 'haymaker'){
-      // HAYMAKER: the whole right side wound far back and up, then the fist thrown over the top and down across the
-      // body, the body turning right through it and the weight landing on the lead foot, carrying well past the target
-      const sweep = clamp(v >= 0 && age > c ? 1 + (1 - v) * 0.3 : (v + 1) / 2, 0, 1.3);
-      R.armR.sh.rotation.x = dr(R.armR.sh.rotation.x, -2.1 + Math.sin(Math.min(1, sweep) * Math.PI) * 0.35 + Math.max(0, sweep - 1) * 1.2, snap);
-      R.armR.sh.rotation.y = dr(R.armR.sh.rotation.y, 1.15 - sweep * 1.7, snap);
-      R.armR.el.rotation.x = dr(R.armR.el.rotation.x, -1.7 + Math.min(1, sweep) * 1.35, snap);
-      R.armL.sh.rotation.x = dr(R.armL.sh.rotation.x, -1.1 + ld * 0.4, 20); R.armL.el.rotation.x = dr(R.armL.el.rotation.x, -1.6, 20);
-      R.torso.rotation.y = dr(R.torso.rotation.y, 0.7 - sweep * 1.25, snap);
-      R.torso.rotation.x = dr(R.torso.rotation.x, -0.1 * ch + 0.22 * ld, snap);
-      R.torso.position.z = dr(R.torso.position.z, ld * 0.38 - ch * 0.08, snap);
-      vis.position.y = dr(vis.position.y, -0.1 * ld, 26);
     } else if (kind === 'charge'){
       R.torso.rotation.y = dr(R.torso.rotation.y, -0.55, 18);
       R.torso.position.z = dr(R.torso.position.z, 0.3, 18);
@@ -1300,7 +1241,7 @@ function animateMandoPose(dt, dr, vis, R, pp, f, r){
       R.legR.hip.rotation.x = -1.25; R.legR.knee.rotation.x = 0.1;   // the lead boot driven out at the target
       R.legL.hip.rotation.x = 0.35;  R.legL.knee.rotation.x = 1.4;
       R.torso.rotation.x = dr(R.torso.rotation.x, -0.2, 18);
-      R.armL.sh.rotation.x = dr(R.armL.sh.rotation.x, -0.4, 16); R.armL.sh.rotation.z = dr(R.armL.sh.rotation.z, 0.6, 16);
+      R.armL.sh.rotation.x = dr(R.armL.sh.rotation.x, -0.4, 16); R.armL.sh.rotation.z = dr(R.armL.sh.rotation.z, -0.6, 16);
     } else if (kind === 'catch'){
       // the left vambrace thrown up across the face, the blow turned on the beskar: it jars back on the impact
       const jar = Math.max(0, 1 - mk * 3);
@@ -1309,18 +1250,6 @@ function animateMandoPose(dt, dr, vis, R, pp, f, r){
       R.armL.el.rotation.x = dr(R.armL.el.rotation.x, -1.65 - jar * 0.2, 34);
       R.torso.rotation.y = dr(R.torso.rotation.y, 0.22, 24);
       R.torso.position.z = dr(R.torso.position.z, -0.12 * jar, 30);
-    } else {
-      // the rear CROSS: weight loads onto the back foot with the shoulder turned away, then the hips and shoulder
-      // whip through and the fist lands at full reach with the body behind it, then it snaps home to the chin
-      R.armR.sh.rotation.x = dr(R.armR.sh.rotation.x, -1.3 - ld*0.42 + ch*0.1, snap);
-      R.armR.sh.rotation.y = dr(R.armR.sh.rotation.y, -0.16 * ld + 0.1 * ch, snap);
-      R.armR.sh.rotation.z = dr(R.armR.sh.rotation.z, -0.05, 22);
-      R.armR.el.rotation.x = dr(R.armR.el.rotation.x, -1.6 + ld*1.55 - ch*0.15, snap);   // elbow snaps straight on the punch
-      R.armL.sh.rotation.x = dr(R.armL.sh.rotation.x, -1.25, 20); R.armL.el.rotation.x = dr(R.armL.el.rotation.x, -1.7, 20);   // lead hand pulls back to guard
-      R.torso.position.z = dr(R.torso.position.z, ld * 0.36 - ch * 0.08, snap);   // shoulder drives forward for weight
-      R.torso.rotation.y = dr(R.torso.rotation.y, -ld * 0.42 + ch * 0.3, snap);   // the hip-and-shoulder turn
-      R.torso.rotation.x = dr(R.torso.rotation.x, ld * 0.1, 24);
-      vis.position.y = dr(vis.position.y, -0.05 * ld, 26);   // the knees give into the punch
     }
   }
   // === THE GADGETS: the flame, the rocket, the birds, the throw, the grapple (anim/gadgetpose.js)
@@ -1371,14 +1300,16 @@ const _gq = new THREE.Quaternion(), _gq2 = new THREE.Quaternion(), _gt = new THR
    steady, laid on top of whatever pose the arms and torso are in. When the hands are busy (a swing, a block, a cast,
    the Mando aiming) the shoulders instead stay square while the pelvis turns under them. Called with no gait to
    take the last frame's layer off before posing. */
-function mocapUpper(R, g){
+function mocapUpper(R, g, dt){
   const A = player._mcUp || (player._mcUp = { ty: 0, tz: 0, hy: 0 });
   R.torso.rotation.y -= A.ty; R.torso.rotation.z -= A.tz; R.head.rotation.y -= A.hy;
   A.ty = A.tz = A.hy = 0;
   const B = g && g.body;
   if (!B || !player.grounded || player.flip) return;
   const w = g.w * (player._mcAlong ?? 1);
-  const free = !isGunner() && player.atkT <= 0 && !player.blockHeld && player.castT <= 0 && player.judgeT <= 0 ? 1 : 0;
+  // (a gunner's shoulders swing too while his gun is down; the moment it's up they square to the reticle)
+  const loose = isGunner() ? !(player.aiming > 0 || player.firing || player.zoom || player.blockHeld || player.meleeT > 0 || player.backRun) : player.atkT <= 0 && !player.blockHeld && player.castT <= 0 && player.judgeT <= 0;
+  const free = A.free = (A.free ?? 1) + ((loose ? 1 : 0) - (A.free ?? 1)) * Math.min(1, dt * (loose ? 7 : 25));
   const yaw = lerp(-B.yaw, B.cyaw, free) * w, roll = lerp(-B.roll, B.croll, free) * g.w * (player._mcCalm ?? 1);
   A.ty = yaw; A.tz = -roll; A.hy = -(B.yaw * w + yaw) * 0.8;
   R.torso.rotation.y += A.ty; R.torso.rotation.z += A.tz; R.head.rotation.y += A.hy;

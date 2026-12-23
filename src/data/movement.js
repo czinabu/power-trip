@@ -103,8 +103,14 @@ export const GAIT = {
   bob: [0.022, 0.07],       // hip dip at each footfall (rig units), walk → run
   runDrop: 0.06,            // hips sit this much lower at a run so the knees stay flexed
   blendFrom: 0.15, blendTo: 1.1,   // below `blendFrom` m/s the stance footwork owns the legs; above `blendTo` the gait does
+  blendIn: 9, blendOut: 9,  // ...and at most this much of it is taken up, or let go, a second
+  pathJump: 0.3,            // the stride's path moving further than this in a frame (rig units: thrown the other way mid-stride)...
+  carryRate: 12,            // ...is a jump: the foot eases from where it was onto the new stride at this rate
   // weight: the body leans with ACCELERATION (a push to start, a sit-back to stop, a bank into a turn), on top of the
   // small speed lean animation.js already gives
+  shapeRate: 10,            // how fast (per second) the stride's shape follows him slowing down
+  underHip: 0.85,       // how much of the hips' drift out over a lean the strides follow (1: right under them)
+  lockSlip: 0.38,       // furthest a planted foot may be from its place in the stride (rig units) before it slips
   // uneven ground: each foot stands on what is under it; the hips sink to let the lower foot reach
   reachDown: 0.35,      // furthest (m) a foot reaches below the body's support (past an edge it hangs)
   hipSink: 0.8,         // share of the lower foot's drop the hips sink by
@@ -125,5 +131,19 @@ export const FOOTING = {
   lift: 0.09,       // how high the stepping foot comes up
   lead: 0.12,       // a step aims this many seconds of drift ahead
   cutStrike: 0.37,  // a cut's lead step plants at this share of the swing (as the blade lands)
+  stretch: 1.0,     // the furthest (m) a foot may be from under its hip before it is dragged along
   spinRate: 6,      // the body turning faster than this (rad/s, a spinning cut) pivots the feet with it
+};
+
+/* BODY CONTACT (player/contact.js): how a foe's body stops a hero who is striking */
+export const CONTACT = {
+  gap: 0.45,     // m kept between his middle and the edge of a foe's body: chest to chest, the head and the hips' lunge clear of it
+  boss: 0.95,    // a boss's body, across (m from its middle)
+  after: 0.2,    // s after a blow it still holds
+  touch: 0.08,   // ...and for as long as he pushes on within this (m) of its edge
+  ease: 4,       // m/s he is eased back by when the foe is the one who stepped in
+  high: 1.3,     // m above or below it he passes over (or under)
+  over: 0.8,     // a finisher that leaps higher than this goes over the foe
+  bend: 1.7,     // a pass that ends behind the foe starts to go round it this many body widths out
+  bash: 0.35,    // s of the trooper's rifle bash
 };

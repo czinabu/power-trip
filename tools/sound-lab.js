@@ -57,6 +57,10 @@ btn(ep, 'driven to a knee', () => MUSIC.bossBeat(2));
 btn(ep, 'phase II', () => { if (shared.finale) shared.finale.fin.phase = 2; MUSIC.bossPhase(2); });
 btn(ep, 'phase III', () => { if (shared.finale) shared.finale.fin.phase = 3; MUSIC.bossPhase(3); });
 btn(ep, 'his fall', () => { MUSIC.bossFinish(); shared.finale = null; });
+const sc = section('Scenes (the cutscene bed, and the moments over it)');
+btn(sc, 'scene starts', () => MUSIC.sceneStart()); btn(sc, 'scene ends', () => MUSIC.sceneEnd(false));
+for (const n of ['VEXIS', 'MAGISTRATE', 'MARSHAL']) btn(sc, n.toLowerCase() + ' arrives', () => { MUSIC.sceneStart(); MUSIC.sceneTitle(true, n); });
+btn(sc, 'ship opening', () => { MUSIC.sceneStart(); MUSIC.shipIn(6.5, 2.5); }); btn(sc, 'boss down, second look', () => MUSIC.bossDown()); btn(sc, 'wipe', () => MUSIC.wipe(0.85));
 const st = section('Stings');
 for (const [n, f] of [['wave start', 'waveSting'], ['area cleared', 'clearSting'], ['unlock', 'unlockSting'], ['boss rises', 'bossSting'], ['victory', 'victorySting'], ['death', 'deathSting']])
   btn(st, n, () => MUSIC[f]());

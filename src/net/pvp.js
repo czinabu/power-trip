@@ -195,8 +195,7 @@ on('dhit', (m) => {
   const dmg = Math.max(0, Math.min(DUEL_MODE.maxBlow, +m.dm || 0));
   const hp0 = player.hp;
   const { res, rw } = judgeThen(rewindMs(m.k), () => incomingBlow(dmg, V3(at.x, at.y, at.z), 'cut', false, null, { pvp: true, line: facing(m.l) || 'H', heavy: !!m.h, noClash: true }));
-  const k = (i => i >= 0 ? incoming.splice(i, 1)[0] : null)(incoming.findIndex(c => c.id === m.i));
-  cueAfter = { line: (k && k.line) || facing(m.l) || 'H', until: G.gt + 0.15 };   // (the cue stays a moment on the line it came in on)
+  const i = incoming.findIndex(c => c.id === m.i); if (i >= 0) incoming.splice(i, 1);
   const out = { t: 'dres', to: fromOf(m), i: m.i, r: res, rw, k: 'cut', w: DUEL_MODE.points.cut, hp: r2(Math.max(0, player.hp) / maxHp()), lost: r2(Math.max(0, hp0 - player.hp)) };
   send(out);
   verdict({ ...out, from: net.slot }, true);
@@ -304,15 +303,6 @@ function verdict(m, mine){
   } else if (m.r === 'none') floater(pp, 'MISSED', '#bfe8ff');
 }
 
-// the soonest cut on its way at this fighter: { line, t (s until it lands, < 0 once it should have) } or null (ui/duel-ui.js)
-let cueAfter = null;
-export function pvpIncoming(){
-  if (!fighting() || G.duel.phase !== 'fight') return null;
-  let best = null;
-  for (const c of incoming) if (c.until >= G.gt && (!best || c.t < best.t)) best = c;
-  if (best) return { line: best.line, t: best.t - G.gt };
-  return cueAfter && cueAfter.until > G.gt ? { line: cueAfter.line, t: 0 } : null;
-}
 // the smoke test's look at the judging (tools/smoke/coop-duel.mjs): a plain cut from the other fighter, judged as it
 // stood `ms` ago, taking no health
 export function pvpTestBlow(ms){

@@ -15,16 +15,18 @@ import * as THREE from 'three';
 import { GUARD_LINE } from '../../data/duel.js';
 import { GUARD_TURN, DUEL_PVP } from '../../data/duel-guard.js';
 import { CUT_ANGLE, SWING_PATTERNS } from '../../data/stances.js';
-import { G, enemies, keys, player, isGunner } from '../../state.js';
+import { G, enemies, keys, player, isGunner, isMando } from '../../state.js';
 import { scene } from '../../engine/renderer.js';
 import { playerPos, fwd } from '../helpers.js';
 import { localPlayer } from '../players.js';
-import { netStrikeLine } from '../../enemies/duel.js';
+import { netStrikeLine, netStrikeSeat, strikeEta } from '../../enemies/duel.js';
 import { pvpOn } from '../../game/pvp-rules.js';
 import { stamDelay } from '../stamina.js';
 import { clamp, dampToward } from '../../utils.js';
 import { minimalCues } from '../../enemies/guardcue.js';
 import { cueLevel } from '../../game/cue-level.js';
+import { net } from '../../net/session.js';
+import { mandoGuarding } from '../mando/weapons.js';
 
 const LINES = ['R', 'L', 'H', 'Lo'];   // the lines the guard covers (a thrust, T, is parry-or-dodge: no guard holds it)
 const RING_ANG = { R: Math.PI, L: 0, H: Math.PI / 2, Lo: -Math.PI / 2 };   // where the crescent sits for each, in your own frame (+x is your left)
@@ -101,8 +103,8 @@ const delayOf = th => { const k = kindOf(th.rec); return k === 'string' ? GUARD_
 // { line, rec, eta } of the soonest strike in front (eta: s until it lands, null when only its line is known), or null
 let TH = null;
 function threat(){
-  const pp = playerPos(), f = fwd(), R = GUARD_TURN.range;
-  let best = null, bt = Infinity;
+  const pp = playerPos(), f = fwd();
+  let best = null, bt = Infinity, R = GUARD_TURN.range;
   const take = (line, x, z, t, rec, eta) => {
     if (!line) return;
     const dx = x - pp.x, dz = z - pp.z, d = Math.hypot(dx, dz);
@@ -114,19 +116,18 @@ function threat(){
     const striking = e.state === 'strike';
     if (e.net){
       if (!e.ng) continue;
-      const L = netStrikeLine(e), rec = track(e, L, striking);
-      if (L) take(L, e.group.position.x, e.group.position.z, striking ? -1 : 0, rec);
+      const seat = netStrikeSeat(e), L = seat == null || seat === net.slot ? netStrikeLine(e) : null;   // (one swinging at your partner is theirs to guard)
+      const rec = track(e, L, striking), eta = L ? strikeEta(e) : null;
+      if (L) take(L, e.group.position.x, e.group.position.z, striking ? -1 : eta ?? 0, rec, eta);
       continue;
     }
     if (!e.dp || e.dp.brace) continue;
     const mine = e.plan && (e.state === 'windup' || striking) && !(e.hero && e.hero !== localPlayer);
     const rec = track(e, mine ? e.plan.side : null, striking);
     if (!mine) continue;
-    // when it lands: the rest of the wind-up, then the strike up to the blow (enemies/ai.js)
-    const sw = (e.t.swing || 0.16) * (e.plan.swingMul || 1), hit = sw * (e.plan.hitK || 0.5);
-    const eta = striking ? (e.struck ? 0 : Math.max(0, hit - ((e.swDur || sw) - Math.max(e.st, 0)))) : Math.max(e.st, 0) + hit;
-    take(e.plan.side, e.group.position.x, e.group.position.z, striking ? -1 : e.st, rec, eta);
+    take(e.plan.side, e.group.position.x, e.group.position.z, striking ? -1 : e.st, rec, strikeEta(e));
   }
+  R = GUARD_TURN.rangePvp;   // (another player's cut is called as it starts, before their step in)
   for (const fn of sources){
     const list = fn() || [];
     for (const s of list) take(s.line, s.x, s.z, s.t ?? 0, null, s.t != null ? Math.max(0, s.t) : null);   // (a duel's incoming cut knows when it lands: net/pvp.js)
@@ -233,7 +234,8 @@ export function updateGuardLine(dt = 0){
     player.guardBack = false;
   }
   const up = !isGunner() && player.blockHeld && player.atkT <= 0 && !player.saberLock;
-  const th = TH = isGunner() ? null : threat();
+  // (a gunner steers no guard, but he sees the same strike mark: a dodge, a parry and the beskar all need the beat)
+  const th = threat(); TH = isGunner() ? null : th;
   if (!up){
     keySteer(false);
     if (held) player.deflectAnim = null;
@@ -284,9 +286,11 @@ function makeRing(){
   return grp;
 }
 // the strike mark follows the DUEL CUES setting (data/guard-rings.js): none on MINIMAL; Master reads the blade unless it is on FULL
-const markOn = () => !minimalCues() && (G.diff !== 'master' || G.guardRings === 'always');
+// (a duel between players always shows it: the cut is announced as it starts, so the link doesn't cost you the read)
+const markOn = () => pvpOn() || (!minimalCues() && (G.diff !== 'master' || G.guardRings === 'always'));
 // is the guard on `line` right now (as guardMeets would judge a blow landing this instant)?
 function covers(line){
+  if (isGunner()) return player.stam > 0 && (mandoGuarding() || (player.blockHeld && player.weapon === 'darksaber'));   // (the beskar and the Darksaber hold every side)
   if (!player.blockHeld || player.atkT > 0) return false;
   const k = turnK();
   return GD.to ? (GD.to === line && k >= GUARD_TURN.catchAt) || (GD.line === line && k < 0.25) : GD.line === line;
@@ -296,12 +300,12 @@ function drawRing(dt, up, th){
   GD.flash = Math.max(0, GD.flash - dt * 3);
   const show = up && !player.holstered && (GD.line || GD.to) && duellistNear() && !minimalCues();   // (MINIMAL: your blade is the guard's only sign)
   GD.shown = !!show && cueLevel() > 0.4;   // (the dial goes first)
-  const marked = !!th && markOn() && G.mode === 'play' && !player.downed && !player.saberLock && !G.cutscene;
+  const marked = !!th && !(isMando() && player.zoom) && markOn() && G.mode === 'play' && !player.downed && !player.saberLock && !G.cutscene;
   if (!ring){ if (!show && !marked) return; ring = makeRing(); }
   const arc = ring.userData.arc, mat = arc.material, mark = ring.userData.mark, pip = ring.userData.pip;
   const faint = GUARD_TURN.ring.faint, want = show ? (faint + GD.flash * (1 - faint)) * cueLevel() : 0;   // (your own guard: a thin faint arc that only brightens on a blow, so it never hides the blade coming in)
   mat.opacity = dampToward(mat.opacity, want, dt, 12);
-  drawMark(dt, marked ? th : null, mark, pip);
+  drawMark(dt, marked ? th : null, mark, pip); MARKED = marked && (mark.visible || pip.visible) ? { line: th.line, eta: th.eta } : null;
   arc.visible = mat.opacity > 0.01;
   const at = ring.userData.at; at.visible = mark.visible || pip.visible;
   if (at.visible){   // just this side of the foe that is swinging, square to you
@@ -337,9 +341,12 @@ function drawMark(dt, th, mark, pip){
   if (!thrust) m.rotation.z = pop > 0 || m.material.opacity < 0.05 ? RING_ANG[th.line] : dampToward(m.rotation.z, m.rotation.z + wrap(RING_ANG[th.line] - m.rotation.z), dt, 30);
   _c.setHex(pop > 0 ? M.feint : thrust ? M.thrust : covers(th.line) ? M.covered : M.open);
   m.material.color.lerp(_c, Math.min(1, dt * 22));
-  m.material.opacity = dampToward(m.material.opacity, (M.dim + (1 - M.dim) * Math.max(1 - near, pop)) * cueLevel(), dt, 24);
+  m.material.opacity = dampToward(m.material.opacity, (M.dim + (1 - M.dim) * Math.max(1 - near, pop)) * (pvpOn() ? 1 : cueLevel()), dt, 24);
   m.visible = true;
 }
+// what the strike mark is showing (tests and tools): { line, eta } or null
+export const strikeMark = () => MARKED;
+let MARKED = null;
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 
 /* the riposte after a clean parry of a duellist's strike from `line`: cut back in on the side it came from (its weapon

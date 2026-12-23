@@ -128,6 +128,11 @@ frame per living duellist.
   Pause, change line, kick, or finish the string and it can't read you.
 - **Openings:** any melee foe that swings and doesn't chain into another cut is open for most of its recovery
   (`DUEL.open`). A duellist can't guard in that window, and any blow that lands in it hits 1.3x harder (`OPENING`).
+- **Parts of a named duel** (`src/data/duel-parts.js`, `src/enemies/duel-parts.js`): a mission's named duellist changes how
+  it fights after its first big hit. It gives ground, twirls, then takes a new form or one of three plans (longer
+  strings, more feints, strikes back); its mission's rage is the last part. The duel plate says which. No extra health.
+- **One on one** (`PERFECT.solo`): a magnaguard or acolyte met alone holds its guard and breath longer (10 to 12 s for the
+  duel sim's bot). One that has had company keeps the usual numbers to the end.
 - **Elite ramp:** duellist skill (block, counter, parry, breath) starts at 0.8x on wave 1, is as listed by wave 9 and
   climbs to 1.25x by wave 22 (`DUEL.eliteRamp`), so the endgame is for players who read guards.
 

@@ -117,7 +117,7 @@ try {
   step('a parry on the defender\'s screen turns the cut, and the attacker reels');
 
   // over the slow link: the guest's screen shows the cut coming before it lands
-  await guest.evaluate(() => { window.__cue = 0; setInterval(() => { if (document.getElementById('duelcue').classList.contains('on')) window.__cue = 1; }, 16); });
+  await guest.evaluate(() => { window.__cue = 0; setInterval(() => { if (GAME.duel.strikeMark()) window.__cue = 1; }, 16); });
   for (let i = 0; i < 6; i++){
     await close();
     await host.evaluate(() => { GAME.player.stam = 999; GAME.tryAttack(); });

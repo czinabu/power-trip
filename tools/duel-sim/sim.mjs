@@ -6,6 +6,7 @@
 //   matrix   every hero form against every foe form, ranks I to IV (acolytes in that form at that rank)
 //   adapt    masters that switch form, against a hero who answers back (3-form loadout) or stays put
 //   crowd    every form against a pack of acolytes and a pack of troopers
+//   solo     magnaguards and acolytes met one on one
 //   early    the first waves' acolytes (Shii-Cho adepts) against the forms a run has then
 //   one      a single fight: --form ataru --foe djemso --rank knight
 //   crystals every kyber crystal's attunement (data/saber-parts.js fx) in a few forms against the Jedi story's champions, so no crystal turns out a must-have (narrow with --crystals white,red and --forms)
@@ -81,6 +82,12 @@ function jobs(){
     const forms = opt('forms', FORMS.join()).split(',');
     for (const [pack, foes] of Object.entries(packs)) for (const form of forms) for (let r = 0; r < REPS; r++)
       J.push({ tag: 'crowd', form, foe: pack, rank: '-', cfg: { form, loadout: loadoutFor(form), foes, depth: 6, seed: s++ * 31337 + r, tmax: 120, spread: 6 } });
+  } else if (PLAN === 'solo'){
+    // the rank and file's blades one on one (data/duel.js PERFECT.solo), against three of the hero's forms
+    const foes = [['magnaguard', { type: 'duelist' }, 6], ...['shiicho', 'makashi', 'ataru', 'soresu'].map(f => ['adept ' + f, { type: 'acolyte', form: f, rank: 'adept' }, 5]),
+                  ...['djemso', 'juyo', 'makashi'].map(f => ['knight ' + f, { type: 'acolyte', form: f, rank: 'knight' }, 9])];
+    for (const [foe, f, depth] of foes) for (const form of opt('forms', 'niman,ataru,soresu').split(',')) for (let r = 0; r < REPS; r++)
+      J.push({ tag: 'solo', form, foe, rank: f.rank || '-', cfg: { form, loadout: loadoutFor(form), foes: [{ ...f, hpMul: HPM(depth) }], depth, seed: s++ * 5231 + r, tmax: 90 } });
   } else if (PLAN === 'early'){
     for (const depth of [1, 2, 3, 4, 5, 6, 7, 8]) for (const form of ['shiicho', 'soresu', 'ataru']) for (let r = 0; r < REPS; r++)
       J.push({ tag: 'early', form, foe: 'wave' + depth, rank: depth >= 8 ? 'knight' : 'adept', cfg: { form, loadout: [form], foes: [{ type: 'acolyte', form: 'shiicho', rank: depth >= 8 ? 'knight' : 'adept', hpMul: HPM(depth) }], depth, seed: s++ * 4099 + r, tmax: 90 } });

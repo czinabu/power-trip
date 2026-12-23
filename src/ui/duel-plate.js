@@ -9,8 +9,10 @@ import { G, enemies, player } from '../state.js';
 import { playerPos } from '../player/helpers.js';
 import { PERFECT } from '../data/duel.js';
 import { DUEL_PLATE } from '../data/guard-rings.js';
-import { plateFoe, duelMeters } from '../enemies/duel.js';
+import { plateFoe, duelMeters, partOf } from '../enemies/duel.js';
 import { ENEMY_TYPES } from '../data/enemies.js';
+import { DUEL_PARTS, PART_PLANS } from '../data/duel-parts.js';
+import { formName } from '../enemies/foeform.js';
 
 const el = document.createElement('div');
 el.id = 'duelplate';
@@ -50,12 +52,20 @@ export function updateDuelPlate(){
   if (next) lostAt = -9;
   draw();
 }
+// a named duel's second part (data/duel-parts.js), or a master's change of form: how it fights now, for a few seconds
+function partWord(e){
+  const p = partOf(e), key = p.n ? (p.plan >= 0 ? 'p' + p.plan : e.ff) : '';
+  if (e.plKey !== key){ e.plSay = e.plKey && key ? G.gt + DUEL_PARTS.say : 0; e.plKey = key; }
+  if (!(G.gt < (e.plSay || 0))) return '';
+  const plan = DUEL_PARTS.plans[PART_PLANS[p.plan]];
+  return plan ? plan.name : 'NOW IN ' + formName(e.ff);
+}
 function draw(){
   el.classList.toggle('on', !!foe);
   if (!foe) return;
   const under = boss.style.display === 'block', m = duelMeters(foe);
   const f = Math.max(0, Math.min(1, foe.hp / (foe.maxHp || 1)));
-  const n = nameOf(foe), w = m.open ? 'OPEN' : m.winded ? 'WINDED' : '';
+  const n = nameOf(foe), w = m.open ? 'OPEN' : m.winded ? 'WINDED' : partWord(foe);
   el.classList.toggle('under', under);
   if (under) el.style.top = Math.round(boss.offsetTop + boss.offsetHeight + 4) + 'px'; else if (el.style.top) el.style.top = '';
   const key = [n, w, Math.round(f * 300), Math.round(m.strain * 100), m.breath == null ? '' : Math.round(m.breath * 100)].join('|');
@@ -64,6 +74,7 @@ function draw(){
   if (name.textContent !== n) name.textContent = n;
   if (word.textContent !== w) word.textContent = w;
   el.classList.toggle('winded', w === 'WINDED'); el.classList.toggle('open', w === 'OPEN');
+  el.classList.toggle('part', !!w && !m.open && !m.winded);
   hp.forEach((b, i) => { b.style.width = Math.round(Math.max(0, Math.min(1, f / PERFECT.wound.named - i)) / (i === HITS - 1 ? (1 / PERFECT.wound.named - i) : 1) * 100) + '%'; });
   strain.style.width = Math.round(m.strain * 100) + '%';
   el.classList.toggle('near', m.strain > 0.75);

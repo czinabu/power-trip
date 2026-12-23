@@ -112,6 +112,9 @@ export const PERFECT = {
      the usual posture regen), their blows on your guard cost less breath, a crushed guard still halves the blow, and a
      clean hit costs what the blow deals (no `hurt` floor). Named duellists and bosses keep the numbers above. */
   rank: { strain: 0.65, parry: 0.8, breath: 0.45, regen: 0.4, guardStam: 0.8, hurt: 0, crushed: 0.5 },
+  /* ...ONE ON ONE: with nobody within `alone` m of it (and one hero to face) it has only you to watch, so its guard and
+     its breath hold a little longer and the duel has time to be one. Never in a pack, nor for the last of one. */
+  solo: { alone: 18, strain: 0.32, parry: 0.4, breath: 0.24 },
 };
 
 export const DUEL = {

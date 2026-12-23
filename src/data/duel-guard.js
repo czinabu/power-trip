@@ -22,7 +22,8 @@
      hold     s a guard you placed by hand stays where you put it before the automatic guard takes over again
      flick    how hard a flick must be to steer it (× the cut flick's own threshold: data/stances.js CUT_ANGLE.flick)
      keyLead  a direction pressed this long (s) before the guard goes up still places it (one held longer is only you moving)
-     range    a duellist this close and in front is the one the guard watches (m)
+     range    a duellist this close and in front is the one the guard watches (m) · rangePvp: another player, whose cut is
+              called as it starts
    What a blow on each kind of guard costs (× the usual block stamina and chip: data/config.js blockStamCost, blockChip):
      clean    on the line you placed it on by hand: the cheapest block in the game
      beaten   on a line the guard isn't covering yet: it still holds, but barely. Run dry on one and the guard breaks */
@@ -30,7 +31,7 @@ export const GUARD_TURN = {
   react: { padawan: 0.1, knight: 0.22, master: 0.26 },
   string: 0.04,
   fooled: { padawan: 0.12, knight: 0.5, master: 0.56 },
-  turn: 0.2, manual: 0.09, catchAt: 0.75, hold: 0.9, flick: 1.25, keyLead: 0.3, range: 4.6,
+  turn: 0.2, manual: 0.09, catchAt: 0.75, hold: 0.9, flick: 1.25, keyLead: 0.3, range: 4.6, rangePvp: 7,
   clean:  { stam: 0.6, chip: 0.4 },
   beaten: { stam: 2.2, chip: 2.3, push: 1.6 },
   // the crescent on your own guard: how far in front of the chest it sits (m), and its colours (placed: how bright it

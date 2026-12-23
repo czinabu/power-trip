@@ -75,6 +75,9 @@ import { resetGunHeat } from '../player/mando/gunheat.js';
 import { setPhase, homePhase } from './run-state.js';
 import { fadeTo, liftFade, fadedOut, doorDark, holdPicture } from '../world/doorway.js';
 import { resetMomentum } from '../player/mando/momentum.js';
+import { gateOpen } from './pacing.js';
+import { arrange } from './lineups.js';
+import { SURGE } from '../data/pacing.js';
 
 /* ============================================================
    LEVEL / WAVE FLOW
@@ -469,8 +472,10 @@ export const LULL = 3.6;
 export function splitWaveWithLull(fromIdx){
   const q = G.spawnQueue, n = q.length - fromIdx;
   if (n < 6) return;
-  const at = fromIdx + Math.ceil(n / 2), t0 = q[at].t;
-  for (let i = at; i < q.length; i++){ q[i].t = Math.max(0.2, q[i].t - t0 + 0.2); q[i].held = true; }
+  let at = fromIdx + Math.ceil(n / 2);
+  while (at < q.length - 1 && q[at].gate === q[at - 1].gate) at++;   // (between two surges, not through one)
+  if (q[at].gate === q[at - 1].gate) return;
+  for (let i = at; i < q.length; i++) q[i].held = true;
   q.splice(at, 0, { type: '__lull', barrier: true, t: 0, hold: LULL });
 }
 
@@ -482,23 +487,27 @@ export function partyWave(list){
   return list;
 }
 
+/* THE SURGES: a wave comes as about three, each a set of line-ups (game/lineups.js), the hardest last. The next one steps
+   in when the last is thinned out, sooner for a hero who clears it fast, and after a few seconds whatever happens
+   (data/pacing.js SURGE, game/pacing.js gateOpen). tight 0…1: how far a deep survival wave closes the gaps. */
+export function dealSurges(list, tight = 0){
+  const sets = arrange(list, Math.min(3, Math.max(1, Math.floor(list.length / 4)))), k = 1 - SURGE.tight * tight;
+  sets.forEach((set, i) => {
+    const last = i > 0 && i === sets.length - 1, before = i ? sets[i - 1].length : 0;
+    const gate = { k: i, open: i === 0, t: 0, min: SURGE.min * k, max: (last ? SURGE.lastMax : SURGE.max) * k, need: Math.max(1, Math.round(before * (last ? SURGE.last : SURGE.left))) };
+    set.forEach((type, j) => G.spawnQueue.push({ type, t: 0.2 * (j + 1), gate }));
+  });
+}
+
 export function startWave(){
   const L = LEVELS[G.levelIdx];
   const w = L.waves[G.wave];
-  // flatten the wave into a list, then SHUFFLE so each surge is a mix of types (not all grunts, then all blasters)
+  // flatten the wave into a list; dealSurges puts it in line-ups, so each surge is a mix that works together
   const list = [];
   for (const tn in w) for (let i = 0; i < w[tn]; i++) list.push(tn);
   partyWave(list);
-  for (let i = list.length - 1; i > 0; i--){ const j = (Math.random()*(i+1))|0; const t = list[i]; list[i] = list[j]; list[j] = t; }
-  // deal them out in PULSES — the wave arrives as ~3 reinforcing surges instead of one front-loaded rush,
-  // so pressure stays even across the wave. A surge that's cleared fast simply lets the next one arrive.
-  const pulse = Math.max(4, Math.ceil(list.length / 3));
-  let t = 0;
   const q0 = G.spawnQueue.length;
-  for (let i = 0; i < list.length; i++){
-    t += (i > 0 && i % pulse === 0) ? 2.8 : 0.2;   // big gap between surges, quick trickle within one
-    G.spawnQueue.push({ type: list[i], t });
-  }
+  dealSurges(list);
   if (L.lullWaves && L.lullWaves.includes(G.wave)) splitWaveWithLull(q0);   // the longest campaign waves breathe halfway
   setPhase('fighting');
   G.waveHits = 0; G.waveDmg = 0;   // how cleanly this wave is fought (payWaveClear)
@@ -608,10 +617,13 @@ export function updateFlow(dt){
     bar.hold -= dt;
     if (bar.hold <= 0){ G.spawnQueue.splice(G.spawnQueue.indexOf(bar), 1); for (const s of G.spawnQueue) s.held = false; }
   }
+  // the next surge of a wave waits at its gate until the last is out and thinned
+  const next = G.spawnQueue.find(s => s.gate && !s.held);
+  if (next && !next.gate.open){ let up = 0; for (const e of enemies) if (!e.dead && !e.converted) up++; gateOpen(next.gate, dt, up); }
   // drain spawn queue → spawn at arena edge
   for (let i = G.spawnQueue.length-1; i >= 0; i--){
     const s = G.spawnQueue[i];
-    if (s.barrier || s.held) continue;
+    if (s.barrier || s.held || (s.gate && !s.gate.open)) continue;
     s.t -= dt;
     if (s.t <= 0){
       if (s.type === 'warbringer') spawnChampion();   // a campaign mid-boss — picks its own arena-edge spot

@@ -44,7 +44,7 @@ const TROOPS = [
     lore: 'Hangs back with a sidearm and runs the squad around it.',
     weapons: ['Blaster pistol'],
     watch: ['VOLLEY: every blaster near it fires at once', 'FLANK: the next attackers come from your sides'],
-    beat: ['Hit it while its arm is raised to cut the order off', 'Drop it first: its troops falter'] },
+    beat: ['Hit it while its arm is raised to cut the order off', 'Drop it first: its squad breaks and runs'] },
   { id: 'flyer', name: 'JET TROOPER', kicker: 'SKIRMISHER · AIRBORNE', threat: 2,
     lore: 'Hovers above the fight at your height and rains bolts down.',
     weapons: ['Blaster rifle', 'Jetpack'],

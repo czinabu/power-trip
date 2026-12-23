@@ -36,6 +36,8 @@ import { onInteract, INTERACT_KEY } from './interact.js';
 import { medalNote } from './medals.js';
 import { setObjectiveHud, pulseMarker, setMarkerColor } from './objectives.js';
 import { INFIL, INFIL_TEXT } from '../data/infiltrate.js';
+import { newPace, paceTick } from './pacing.js';
+import { costOf } from './lineups.js';
 
 const CALM = 0xd8e4f0, WARY = 0xffb040, RED = 0xff3a2a, GREEN = 0x7bffae;
 const r2 = (n) => Math.round(n * 100) / 100;
@@ -227,7 +229,10 @@ function update(o, s, dt){
   } else {
     // after the alarm: they keep coming, a few at a time
     const tr = o.alarm && o.alarm.trickle;
-    if (tr && (s.trickT -= dt) <= 0){ s.trickT = tr.every; if (K.hostiles() < tr.cap) K.queue(tr.group); }
+    if (tr){
+      s.pace ||= newPace(tr.every, costOf(tr.group));   // (they come in climbs, with a breath between: game/pacing.js)
+      if (paceTick(s.pace, dt, { every: tr.every, cap: tr.cap, alive: K.hostiles() })) K.queue(tr.group, s.pace);
+    }
   }
   s.fill = fill;
   // the marks: stand on one to work it; it slips back slowly while nobody's on it

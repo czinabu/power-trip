@@ -35,6 +35,8 @@ import { makeBeacon, setMarkerColor, pulseMarker, setObjectiveHud, hostilesAlive
 import { LOCK, lockRate } from './locks.js';
 import { ringMesh, discMesh, beamMesh, laneMesh, layBeam, layLane, hurtMe, shoveMe, meIn, hurtFoe, dispose } from './twists/kit.js';
 import { WALKER, WALKER_TEXT as TXT } from '../data/walker.js';
+import { newPace, paceTick } from './pacing.js';
+import { costOf } from './lineups.js';
 
 const GREEN = 0x7bffae, RED = 0xff4a3a;
 const PHASES = ['march', 'trip', 'down', 'rise', 'fuse', 'fall', 'wreck'];
@@ -346,7 +348,7 @@ function build(o, host){
   const m = buildMesh(sc());
   Object.assign(W, { root: m.root, body: m.body, head: m.head, neck: m.neck, guns: m.guns, lamp: m.lamp, legs: m.legs, mats: m.mats,
     P: pathOf(o.path), d: 0, v: 0, gp: 0.1, gpWas: undefined, kn: 0, fk: 0, phase: 'march', pt: 0, bound: 0, hy: 0, bob: 0,
-    shells: [], seen: new Set(), shellId: 0, gunT: 3.5, dropT: (W.T.drop.every || 16) * 0.6, trickT: (o.trickle && o.trickle.every) || 14,
+    shells: [], seen: new Set(), shellId: 0, gunT: 3.5, dropT: (W.T.drop.every || 16) * 0.6, pace: null,
     anchors: [], neck: null, told: {}, crewOut: false, fallHit: false, wreck: null, fired: false, net: null, downT: 0, said: false });
   const p = pathAt(W.P, 0); W.x = p.x; W.z = p.z; W.yaw = p.yaw;
   // its feet are solid (each a column standing on the floor; lifted, a slab you can walk under)
@@ -422,9 +424,9 @@ function hostUpdate(o, s, dt){
         W.dropT = T.drop.every;
         if (o.drop && o.drop.group && hostilesAlive() < T.drop.cap) API.group(o.drop.group, () => V3(W.x + rand(-3, 3), 0, W.z + rand(-4, 4)));
       }
-      if (o.trickle && (W.trickT -= dt) <= 0){
-        W.trickT = o.trickle.every;
-        if (hostilesAlive() < o.trickle.cap) API.group(o.trickle.group, o.from ? () => API.arc(o.from) : null);
+      if (o.trickle){
+        W.pace ||= newPace(o.trickle.every, costOf(o.trickle.group));   // (game/pacing.js)
+        if (paceTick(W.pace, dt, { every: o.trickle.every, cap: o.trickle.cap, alive: hostilesAlive() + G.spawnQueue.length })) API.group(o.trickle.group, o.from ? () => API.arc(o.from) : null, W.pace);
       }
       gunsUp(dt, T.guns.every[0]);
       break;

@@ -48,8 +48,12 @@ export const ORDERS = {
   volley: { radius: 24, max: 6, aim: 1.05, min: 2 },
   // FLANK — for `time` seconds the attack-token holders swing wide around you (PINCER.flankArc)
   flank: { time: 7, min: 2 },
-  // an officer's death breaks the nerve of the troops near it: they FALTER (no step, no swing) for a moment
+  // an officer's death breaks the line round it (enemies/rout.js). The heavies and the duellists FALTER (no step, no swing)
   falter: { radius: 13, time: 1.3 },
+  // ...and the rank and file RUN, `time` seconds, at `run` times their pace, open to a harder blow the whole way. Out of
+  // `quitFrom` or more, a share (`quit`, at most `quitMost`) go to their knees and leave the fight, beaten.
+  // champion: how far the Warbringer's fall is felt
+  rout: { radius: 17, time: [3.6, 5], run: 1.12, quit: 0.34, quitFrom: 3, quitMost: 2, champion: 30 },
 };
 
 /* GRENADIER — a thermal detonator lobbed onto your feet. The ring marks the landing as it leaves the hand and fills as

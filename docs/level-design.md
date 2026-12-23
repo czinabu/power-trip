@@ -97,6 +97,20 @@ cover in practice; new cover should still be 1.5 m or more where it's meant to s
 7. Fuel drums where foes bunch up, not by the spawn.
 8. It works in every mode that can load it (campaign, survival, missions, sandbox, co-op).
 
+## Pacing and line-ups (when foes come, and in what company)
+
+- **Pacing** (`game/pacing.js`, numbers in `data/pacing.js`). A hold, console, post, escort, walker or raised alarm sends its
+  groups in climbs: up to three, close together, then nobody until the field is nearly clear, then a few seconds' rest.
+  An empty field is met sooner, a crowded one or a hurt hero later. An objective's `every` and `cap` still set how much
+  comes: a ledger keeps the total within what the plain clock would have sent. The last stretch takes no rests.
+- **Surges.** Campaign and survival waves come in up to three surges. The next steps in when the last is thinned out, or
+  after a few seconds (`SURGE`).
+- **Line-ups** (`data/lineups.js`). A trickle written as grunts and blasters is a *plain* group: each climb opens with it
+  and the rest are dealt from the named line-ups, by weight (`FOE_COST`). A group with anything else in it is sent as written.
+- **First meetings.** On a first run through a story, each chapter lets in the foes `DEBUTS` lists for it. Anyone not met yet
+  is stood in for by a grunt or a blaster. A new mission's chapter needs no work; to introduce a foe, edit `DEBUTS`.
+  New Game+, Act IV and the Missions page hold nobody back.
+
 ## Protect missions (holds with people to get out: game/lanes.js)
 
 A hold with evacuees (the refuge's younglings, the archivists, the pens' children, the barge's prisoners) is only fair

@@ -7,6 +7,7 @@ body:not(.booted) #overlay,body:not(.booted) #hud{visibility:hidden}
   color:var(--ink,#e8f4ff);font-family:var(--font-display,'Barlow Condensed','Arial Narrow',sans-serif);
   transition:opacity .55s ease;cursor:default}
 #boot.out{opacity:0;pointer-events:none}
+#boot.wiping{opacity:1;transition:none}   /* going, but by a wipe, not a fade (ui/wipe.js) */
 #boot[hidden]{display:none}   /* between loads (ui/loading.js brings it back for each mode) */
 /* back for a mode's build: all there at once, no rise-in, since the build holds the page and would freeze it half-risen */
 #boot.again :is(.bt-title,.bt-saber,.bt-status){animation:none}

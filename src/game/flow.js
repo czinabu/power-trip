@@ -73,7 +73,7 @@ import { queueSecrets } from './secrets.js';
 import { resetGunMoves } from '../player/gun-moves.js';
 import { resetGunHeat } from '../player/mando/gunheat.js';
 import { setPhase, homePhase } from './run-state.js';
-import { fadeTo, liftFade, fadedOut, doorDark } from '../world/doorway.js';
+import { fadeTo, liftFade, fadedOut, doorDark, holdPicture } from '../world/doorway.js';
 import { resetMomentum } from '../player/mando/momentum.js';
 
 /* ============================================================
@@ -567,9 +567,9 @@ export function coopCampaignCleared(){
   else noteWavePoint();
 }
 
-/* THE ROAD ON, IN THE DARK: the next chapter (or level) is built while the screen is black, so the build's hold never
-   freezes the old map on screen and the new one doesn't pop in. A chapter that walked through a doorway is already dark
-   (world/doorway.js); any other fades out first. The new arena lifts the fade as it's built (world/arena.js
+/* THE ROAD ON: the next chapter (or level) is built under the old place's last picture, and wiped on over it (ui/wipe.js),
+   so the build's hold is never seen and the new one doesn't pop in. A chapter that walked through a doorway is already dark
+   (world/doorway.js); any other keeps its picture up. The new arena wipes it off as it's built (world/arena.js
    resetDoorway), under the next chapter's briefing card. A story's choice or Act II's pick comes up over the black, and
    the build after it lifts it; anything that builds nothing lifts it here. */
 const DARK_IN = 0.55;
@@ -579,11 +579,12 @@ function onTheDark(go){
     if (fadedOut() && !G.cardUp && !G.skillSelect) liftFade();   // (nothing was built: don't leave the screen black)
   };
   if (fadedOut() || doorDark() || G.coopGuest){ run(); return; }
-  fadeTo(1, DARK_IN);
+  const held = holdPicture(), dark = held ? 60 : DARK_IN * 1000;   // (no picture to keep: the old fade to black)
+  if (!held) fadeTo(1, DARK_IN);
   const t0 = performance.now();
   (function wait(){
     if (G.mode !== 'play'){ liftFade(); return; }   // (left for the menu meanwhile)
-    if (G.paused || performance.now() - t0 < DARK_IN * 1000 + 60) return void setTimeout(wait, 60);
+    if (G.paused || performance.now() - t0 < dark + 60) return void setTimeout(wait, 60);
     run();
   })();
 }

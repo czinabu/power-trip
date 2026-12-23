@@ -38,7 +38,7 @@ import { abilityCardsPending } from '../ui/ability-card.js';
 import { meditationPending } from './meditation.js';
 import { armoryPending } from '../ui/armory-ui.js';
 import { coopRun } from '../net/run.js';
-import { doorFading } from '../world/doorway.js';
+import { doorFading, holdPicture } from '../world/doorway.js';
 import { loadingNow } from '../ui/loading.js';
 
 const ROMAN = ['I', 'II', 'III', 'IV'];   // (IV: the Sith gate, game/gate.js)
@@ -122,6 +122,7 @@ export function joinCampaign(pos, actTwo, wave, waveTotal){
 export function followChapter(pos, actTwo){
   G.actTwo = actTwo || null;
   recordChapters(pos, true);   // the chapter played alongside the host
+  holdPicture();   // (the place they leave, wiped off the next: world/doorway.js)
   startChapter(pos, { guest: true });
   showBanner('', 'THE HOST MOVES ON', 1.6);
 }

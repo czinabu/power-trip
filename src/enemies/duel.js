@@ -457,7 +457,8 @@ export function windupPose(e, coil){
   e.group.rotation.y += e.cutYaw;   // (ai.js has just squared it to the target)
 }
 // strike: from the wind-up through to the far side of the body (a thrust drives straight out)
-export function strikePose(e, chop){
+// (`body`: how far the hips and chest have come through, a beat ahead of the arm)
+export function strikePose(e, chop, body = chop){
   const pl = e.plan, c = pl.c, u = e.group.userData, s = pl.side;
   if (!c){
     if (u.staff){
@@ -473,15 +474,15 @@ export function strikePose(e, chop){
         u.weaponArm.rotation.z = w[1] + ((s === 'H' ? 0 : -w[1] * 0.8) - w[1]) * chop;
       }
     }
-    e.group.rotation.x = s === 'T' ? -0.25 + chop * 0.55 : -0.4 * (1 - chop) + 0.22 * chop;
+    e.group.rotation.x = s === 'T' ? -0.25 + body * 0.55 : -0.4 * (1 - body) + 0.22 * body;
     return;
   }
   // the spin throws the arm straight out and lets the body's turn carry the blade round
   const ka = c.yaw ? Math.min(1, chop * 4) : chop;
   const from = cutFrom(e), to = u.staff ? (c.staff ? c.staff.to : STAFF_END[s]) : c.to;
   setArm(e, (u.staff ? [0, 1] : [0, 1, 2]).map(i => lerp(from[i] || 0, to[i] || 0, ka)));
-  e.group.rotation.x = lerp(c.lean[0], c.lean[1], chop);
-  e.cutTwist = lerp(c.twist[0], c.twist[1], chop);
+  e.group.rotation.x = lerp(c.lean[0], c.lean[1], body);
+  e.cutTwist = lerp(c.twist[0], c.twist[1], body);
   e.cutDrop = (c.drop || 0) * (c.line === 'Lo' ? 1 - 0.3 * chop : c.slam ? chop : 1 - chop);
   e.cutYaw = c.yaw ? lerp(c.yaw[0], c.yaw[1], chop) : 0;
   const face = e.group.rotation.y;

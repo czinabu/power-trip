@@ -23,6 +23,8 @@ export const INERTIA = {
   min: 0.07,         // rad: a joint that jumped less than this at a change of move is left alone (the pose already blends it)
   minPos: 0.025,     // m: the same for the body's own shift (hips, the flip pivot)
   teleport: 0.75,    // rad in one frame with no change of move: still a snap, blended the same way
+  jerk: 0.26,        // ...a joint of a gunner's, or of anyone's trunk: a much smaller jump already reads as one (a blade arm's catch is meant to snap, and the legs' feet are pinned to the floor)
+  jerkTime: 0.1,     // s it is blended over
   most: 2.5,         // rad: further than this is a turn right round, not a pose change: it snaps as before…
   mostArm: 3.2,      // …except an arm joint, which never turns right round in a frame for real: a shoulder, elbow or wrist that
                      // does (an arm straightening as a hand lets go of the hilt, its elbow coming down the other side) is blended
@@ -41,8 +43,9 @@ function jointsOf(R, vis){
 }
 function build(R, vis){
   const arms = new Set([R.armL, R.armR].filter(Boolean).flatMap(a => [a.sh, a.el, a.wr]));
+  const hinges = new Map([[R.armL && R.armL.el, -1], [R.armR && R.armR.el, -1], [R.legL && R.legL.knee, 1], [R.legR && R.legR.knee, 1]]);   // elbows fold one way, knees the other
   return { rig: R, key: '', dt: 0, tracks: jointsOf(R, vis).map(node => ({
-    node, pos: node === vis || node === R.hips, arm: arms.has(node), most: arms.has(node) ? INERTIA.mostArm : INERTIA.most,
+    node, hinge: hinges.get(node) || 0, pos: node === vis || node === R.hips, arm: arms.has(node), trunk: node === R.torso || node === R.chest || node === R.head, most: arms.has(node) ? INERTIA.mostArm : INERTIA.most,
     raw: new THREE.Euler(), rawP: new THREE.Vector3(), has: false,          // the pose's own values, handed back next frame
     out: new THREE.Quaternion(), outP: new THREE.Vector3(),                  // what was shown
     prev: new THREE.Quaternion(), prevP: new THREE.Vector3(), seen: 0,       // ...and the frame before (to carry its motion on)
@@ -61,13 +64,15 @@ function moveKey(){
     sw ? sw.at : 0, p.blockHeld ? 1 : 0, p.sprinting ? 1 : 0, p.slideT > 0 ? 1 : 0, p.mantle ? 1 : 0, p.hang ? 1 : 0, p.wallRun ? 1 : 0,
     p.cover ? 1 : 0, p.holstered ? 1 : 0, p.stowed ? 1 : 0, p.zoom ? 1 : 0, p.flinchT > 0 ? 1 : 0, p.landStagT > 0 ? 1 : 0,
     p.castT > 0 ? 1 : 0, p.kickT > 0 ? 1 : 0, p.palmT > 0 ? 1 : 0, p.judgeT > 0 ? 1 : 0, p.darkT > 0 ? 1 : 0, p.clinch ? 1 : 0,
-    p.downed ? 1 : 0, p.fin ? 1 : 0, p.saberLock ? 1 : 0, p.airCut ? 1 : 0, p.dashT > 0 ? 1 : 0, p.hovering ? 1 : 0, p.gliding ? 1 : 0].join('|');
+    p.downed ? 1 : 0, p.fin ? 1 : 0, p.saberLock ? 1 : 0, p.airCut ? 1 : 0, p.dashT > 0 ? 1 : 0, p.hovering ? 1 : 0, p.gliding ? 1 : 0,
+    isGunner() && p.meleeT > 0 ? p.meleeKind || 'm' : 0, p.beskarPose > 0 ? 1 : 0, isGunner() && (p.aiming > 0 || p.firing) ? 1 : 0].join('|');
 }
 // how long this change takes to blend: a strike answers quickest, a landing takes its time
 function blendTime(was, now){
   const a = was.split('|'), b = now.split('|');
   if (a[6] !== b[6] && b[6] !== '0') return INERTIA.swingTime;                    // a cut starts
   if (a[19] !== b[19] || a[20] !== b[20] || a[21] !== b[21]) return INERTIA.swingTime;   // a cast, a kick, a palm strike
+  if (a[32] !== b[32] || a[33] !== b[33] || a[34] !== b[34]) return INERTIA.swingTime;   // a gunner's blow, his parry, the gun coming up
   if (a[3] === '0' && b[3] === '1') return INERTIA.landTime;                      // touchdown
   return INERTIA.time;
 }
@@ -130,7 +135,8 @@ export function inertiaApply(dt){
     if (t.pos) t.rawP.copy(n.position);
     // how far the pose moved this frame, against how far it moved the last one: a snap is a step out of all proportion
     const step = t.seen ? 2 * Math.acos(Math.min(1, Math.abs(_q.dot(t.rawQ)))) : 0;
-    const snap = t.seen >= 2 && step - t.rawStep * (ratio || 1) > INERTIA.teleport;
+    const over = step - t.rawStep * (ratio || 1), fine = t.arm ? !ownArms : t.trunk;
+    const snap = t.seen >= 2 && over > (fine ? INERTIA.jerk : INERTIA.teleport);
     if ((changed || snap) && t.seen >= 2){
       // where the joint would have been had it carried on: last frame's shown pose, moved on by its own last step
       _q2.copy(t.out).multiply(_q3.copy(t.prev).invert());                 // last frame's step (in the parent's frame)
@@ -140,7 +146,7 @@ export function inertiaApply(dt){
       const ang = 2 * Math.acos(Math.min(1, _q2.w));
       if (ang > INERTIA.min && ang < t.most){
         const s = Math.sqrt(Math.max(1e-12, 1 - _q2.w * _q2.w));
-        t.axis.set(_q2.x / s, _q2.y / s, _q2.z / s); t.ang = ang; t.vel = 0; t.w = wNew;
+        t.axis.set(_q2.x / s, _q2.y / s, _q2.z / s); t.ang = ang; t.vel = 0; t.w = changed ? wNew : fine ? 4.75 / INERTIA.jerkTime : wNew;
       } else if (ang >= t.most){ t.ang = t.vel = 0; }
       if (t.pos){
         _v.copy(t.outP).sub(t.prevP).multiplyScalar(ratio).add(t.outP).sub(t.rawP);
@@ -165,6 +171,8 @@ export function inertiaApply(dt){
       if (t.off.lengthSq() < 1e-8){ t.off.set(0, 0, 0); t.offV.set(0, 0, 0); }
       else n.position.add(t.off);
     }
+    // (a blend carries a joint on the way it was going: an elbow or a knee straightening mustn't be carried out past straight)
+    if (t.hinge && t.ang > 1e-4 && n.quaternion.x * n.quaternion.w * t.hinge < 0){ n.quaternion.x = 0; n.quaternion.normalize(); }
     t.out.copy(n.quaternion); if (t.pos) t.outP.copy(n.position);
     t.has = true; t.seen = Math.min(2, t.seen + 1);
   }

@@ -103,8 +103,14 @@ export const GAIT = {
   bob: [0.022, 0.07],       // hip dip at each footfall (rig units), walk → run
   runDrop: 0.06,            // hips sit this much lower at a run so the knees stay flexed
   blendFrom: 0.15, blendTo: 1.1,   // below `blendFrom` m/s the stance footwork owns the legs; above `blendTo` the gait does
+  blendIn: 9, blendOut: 9,  // ...and at most this much of it is taken up, or let go, a second
+  pathJump: 0.3,            // the stride's path moving further than this in a frame (rig units: thrown the other way mid-stride)...
+  carryRate: 12,            // ...is a jump: the foot eases from where it was onto the new stride at this rate
   // weight: the body leans with ACCELERATION (a push to start, a sit-back to stop, a bank into a turn), on top of the
   // small speed lean animation.js already gives
+  shapeRate: 10,            // how fast (per second) the stride's shape follows him slowing down
+  underHip: 0.85,       // how much of the hips' drift out over a lean the strides follow (1: right under them)
+  lockSlip: 0.38,       // furthest a planted foot may be from its place in the stride (rig units) before it slips
   // uneven ground: each foot stands on what is under it; the hips sink to let the lower foot reach
   reachDown: 0.35,      // furthest (m) a foot reaches below the body's support (past an edge it hangs)
   hipSink: 0.8,         // share of the lower foot's drop the hips sink by

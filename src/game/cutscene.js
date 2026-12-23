@@ -614,7 +614,7 @@ function showShot(){
   if (s.line !== C.shown){ const tone = toneOf(s.line, C.talker); setLine(s.line || null, !!s.comms, tone); C.shown = s.line;
     if (s.line && sub){ sub.of = 0; for (let j = C.i; j < C.shots.length && C.shots[j].line === s.line; j++) sub.of += C.shots[j].t; }   // (the time every shot of this line has)
     MUSIC.sceneLine(s.line ? tone : null, s.line && s.line[0]); }   // the score steps back under the words; a foe's line brings its theme
-  if (s.title && s.title !== C.titled){ C.titled = s.title; MUSIC.sceneTitle(/^(duel|boss):/.test(C.key)); }
+  if (s.title && s.title !== C.titled){ C.titled = s.title; MUSIC.sceneTitle(/^(duel|boss):/.test(C.key), s.title.h); }
   if (s.title) setTitle(s.title); else if (C.i > 0 && C.shots[C.i - 1].title) setTitle(null);
   if (s.where !== undefined) setWhere(s.where);
   if (s.goal){ setGoal(s.goal); setLine(null); C.shown = null; C.talker = null; setWhere(null); }

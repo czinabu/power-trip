@@ -89,7 +89,7 @@ const TITLE_I = 0.62, TITLE_SHELF = 6;
 // in play the score was felt more than heard: GAME_POST lifts all of it after its compressor (about +6 dB), and the
 // quiet moments with the fight held (a cutscene's bed, the victory statement, the lament) get FILM_POST on top, so they
 // sit up near the menu theme's level. The master limiter still guards the peaks
-const GAME_POST = 2, FILM_POST = 2.2;
+const GAME_POST = 2, FILM_POST = 2.2, SCENE_POST = 1.4;   // (a cutscene's bed sits lower than the statements: people are talking)
 // ...and it still sat about 21 dB under the title (Dec 2026, every slider at 100%: -30 LUFS in play, -9 on the title), the
 // quiet moments worst of all. PLAY_LIFT raises play by how quiet the moment is (after the compressor, so it doesn't pump):
 // [intensity, gain]. It aims for about -25 LUFS exploring, -19 in a fight, -15 against a boss.
@@ -111,6 +111,7 @@ export const MUSIC = (function(){
   let section = 'hero', entered = false, heroKey = 'jedi', bpmMul = 1, dangerLv = 0;
   let cue = null, cueName = null;
   let phr = -1, cur = FORMS.fight[0], keyShift = 0, act = 0, coda = null;   // the phrase playing (FORMS), the survival run's key, the story's act, an ending
+  let ship = 0;   // a scene's flight in on a ship lasts until then (shipIn)
   let engaged = false, fightT = 0, stungAt = -9, hitAt = -9, worn = 0;
   let film = null, villain = null, restUntil = 0, dip = 1;   // film: the cutscene playing ({ foe, talk }), see scene*() below
   const drive = { urgency: 0, danger: false, focus: false };
@@ -413,7 +414,7 @@ export const MUSIC = (function(){
   // keyed on `want`, not the playing palette: leaving the menu drops the lift at once, so a run's first stings
   // never play at the title screen's level while the menu's last bar finishes
   const level = () => enabled ? LEVEL * (want === 'menu' ? MENU_LIFT : 1) * (film ? FILM_LIFT : 1) * dip : 0.0001;
-  const postLevel = () => !enabled ? 0.0001 : want === 'menu' ? MENU_POST : GAME_POST * (film || LOUD_STATES.has(state) ? FILM_POST : liftAt(intensity));
+  const postLevel = () => !enabled ? 0.0001 : want === 'menu' ? MENU_POST : GAME_POST * (film ? SCENE_POST : LOUD_STATES.has(state) ? FILM_POST : liftAt(intensity));
   const shelfDb = () => want === 'menu' ? TITLE_SHELF : 0;
   function setLevel(tc){ const t = AC().currentTime; bus.gain.setTargetAtTime(level(), t, tc); post.gain.setTargetAtTime(postLevel(), t, tc);
     shelf.gain.setTargetAtTime(shelfDb(), t, tc); compFor(t, tc); }
@@ -472,6 +473,12 @@ export const MUSIC = (function(){
     const v = (home && pal.calmv && pal.calmv[cur.v || 0]) || pal.calm;
     for (const L of S.lead) if (L[0] - off === ls) (INSTR[v] || INSTR.flute)(t, nf(L[1]), sd * L[2] * 1.04, home ? 0.032 : 0.045);
   }
+  // on the way in by ship: short low strings in eighths and a drum on the beat, on the root, so the hero's theme can ride over it
+  function flight(t, inBar, sd){
+    if (inBar % 2 === 0) spic(t, nf(inBar % 8 === 6 ? 19 : 12), sd * 1.4, inBar % 4 ? 0.013 : 0.02, true);
+    if (inBar === 0 || inBar === 6 || inBar === 8) taiko(t, inBar ? 0.16 : 0.25);
+    if (inBar === 0) for (const c of [24, 31]) horn(t, nf(c), sd * 12, 0.009);
+  }
   // foes about, none on you yet: a low bowed pulse, a held rub in the high strings, a drum every other bar
   function stalkStep(t, ls, bar, inBar, sd){
     if (inBar % 2 === 0) spic(t, nf(12 + (inBar === 14 ? 1 : 0)), sd * 1.5, 0.04 + (ls / 64) * 0.022, true);
@@ -513,6 +520,7 @@ export const MUSIC = (function(){
     if (step % 64 === 0 || phr < 0) nextPhrase();
     const I = Math.min(1, intensity * (cur.k || 1));
     const ls = step % 64, bar = (ls / 16) | 0, inBar = ls % 16, sd = stepDur();
+    if (film && t < ship) flight(t, inBar, sd);
     if (section === 'roam' || section === 'home') return quietStep(t, ls, bar, inBar, sd);
     if (section === 'stalk') return stalkStep(t, ls, bar, inBar, sd);
     if (section === 'duel') return duelStep(t, ls, bar, inBar, sd);
@@ -671,13 +679,14 @@ export const MUSIC = (function(){
       else if (tone) film.talk = 'hero';
       const d = tone ? FILM_DIP : 1;
       if (d !== dip){ dip = d; if (bus) setLevel(0.25); } },
-    sceneTitle(foe){ if (!this.ok()) return; const t = AC().currentTime;
+    sceneTitle(foe, name){ if (!this.ok()) return; const t = AC().currentTime, who = foe && villainOf(name);
+      if (film && who && who !== 'rival') return this.bossArrives(who);
       timpani(t, nf(12), 0.22); crash(t, 0.05);
       if (foe){ for (const c of [0, 7]) lowBrass(t, nf(c + 12), 1.8, 0.03); choir(t, nf(24), 2.2, 0.02); }
       else { [12, 19, 24, 28, 31].forEach((n, i) => pluck(t + i * 0.06, nf(n + 12), 1.2, 0.03, 'harp')); for (const n of [12, 19, 24]) strings(t, nf(n), 2.6, 0.05, 2000); } },
     sceneDraw(dur){ if (!this.ok()) return; const t = AC().currentTime; dur = Math.max(0.8, dur || 1.5);
       riser(t, dur, 0.06); swell(t, 0.07, dur); timpRoll(t + dur * 0.45, nf(12), dur * 0.55, 0.16); },
-    sceneEnd(fight){ if (!film) return; film = null;
+    sceneEnd(fight){ if (!film) return; film = null; ship = 0;
       dip = 1; if (bus) setLevel(0.2);
       if (!fight || !this.ok() || G.mode !== 'play') return;
       intensity = Math.max(intensity, 0.7); step = Math.ceil(step / 16) * 16;
@@ -707,6 +716,28 @@ export const MUSIC = (function(){
       crash(t, 0.035);
       for (const c of [0, 7, 12]) lowBrass(t, nf(c + 12), 0.9, 0.018);
       for (const c of [12, 19, 24]) strings(t, nf(c), 2.6, 0.024, 1800); horn(t, nf(24), 1.6, 0.015); },
+    // a boss comes on (its title card, over the standoff): everything stops for one low hit, then the head of their theme,
+    // alone, in the low brass and the choir. The scene's bed carries on from it
+    bossArrives(who){ const V = VILLAINS[who], t = AC().currentTime + 0.02, sd = 0.15, head = V.lead.filter(n => n[0] < 16), end = 0.55 + 16 * sd;
+      film.talk = 'foe'; film.foe = who; restUntil = t + end + 0.3;
+      boom(t, 0.4); timpani(t, nf(12), 0.32); crash(t, 0.04); voice(t, nf(-12), end, { type: 'sine', gain: 0.1, attack: 0.05, filter: 260 });
+      for (const c of [0, 7]) strings(t + 0.1, nf(c + 12), end, 0.022, 700);
+      for (const [s, n, l] of head){ const at = t + 0.55 + s * sd; lowBrass(at, nf(n - 12), l * sd * 1.05, 0.032); horn(at, nf(n), l * sd * 1.05, 0.02); choir(at, nf(n), l * sd * 1.1, 0.012, 'oo'); }
+      timpRoll(t + end - 0.7, nf(12), 0.7, 0.08); },
+    // the second look at a boss, down: the last chord is still ringing, and the hero's theme answers it, one horn
+    bossDown(){ if (!this.ok()) return; const t = AC().currentTime + 0.15, sd = 0.13;
+      if (restUntil) restUntil = Math.max(restUntil, t + 2.4);
+      for (const [s, n, l] of THEMES[heroKey].lead) if (s < 16) horn(t + s * sd, nf(n), l * sd * 1.1, 0.026);
+      strings(t, nf(12), 2.4, 0.02, 900); strings(t, nf(19), 2.4, 0.016, 900); },
+    // the screen wipes onto a new place over `dur` seconds: a run up the harp and a cymbal that swells with the edge and
+    // lands as it clears
+    wipe(dur){ if (!this.ok() || G.mode === 'menu') return; const t = AC().currentTime, d = Math.max(0.4, dur || 0.85), run = [0, 7, 12, 19, 24, 31, 36];
+      swell(t, 0.05, d); run.forEach((n, i) => pluck(t + d * i / run.length, nf(n + 12), 0.9, 0.022 + i * 0.003, 'harp'));
+      timpani(t + d, nf(12), 0.2); for (const n of [12, 19, 24]) strings(t + d, nf(n), 1.8, 0.028, 2000); },
+    // a chapter opens on the hero's ship: `dur` seconds of flight get a drive under the film bed (see flight), `roar`
+    // seconds of them the pass that opens it, which climbs into the title
+    shipIn(dur, roar){ if (!this.ok()) return; const t = AC().currentTime; ship = t + dur;
+      swell(t, 0.035, roar); timpRoll(t + roar * 0.4, nf(12), roar * 0.6, 0.07); brassSwell(t, nf(12), roar, 0.016); brassSwell(t, nf(19), roar, 0.011); },
     setAct(a){ act = a; },
     ending(kind){ coda = kind || null; if (coda){ phr = -1; step = Math.ceil(step / 16) * 16; } },
 

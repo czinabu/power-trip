@@ -115,6 +115,7 @@ function fallShot(S){
     Object.assign(S, { name: D.shot, P, side, dist, fov: 2 * Math.atan(tall / 2 / dist) * 180 / Math.PI, ax, az, fx: fp.x, fz: fp.z, y0: pp.y, second: true,
       from: now(), len: D.dur * (S.coop ? K.coop : 1), held: { ...S.held } });
     for (const k of MOVE) S.held[k] = !!keys[k];
+    MUSIC.bossDown();   // the hero's theme answers the fall
     return true;
   }
   return false;

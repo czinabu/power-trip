@@ -10,6 +10,7 @@ import { G } from '../state.js';
 import { playerPos } from '../player/helpers.js';
 import { flyingShip } from '../world/flight.js';
 import { flyby } from '../audio/director.js';
+import { MUSIC } from '../audio/music.js';
 
 const SHIP = { v: 34, by: 2.5, chase: 4.0, over: 26, sway: 7, rate: 1.05, bank: 0.4, lag: 0.38, lean: 0.55, off: 17, clear: 7 };   // (clear: how far the lens looks to the left of it, m: the title sits there)
 const A = new THREE.Vector3(), B = new THREE.Vector3();
@@ -41,7 +42,7 @@ export function shipShots(o, title, wide){
     flyby(heavy ? 12 : 26, side * 0.5, heavy); };
   // past a lens that hangs where it is and turns to follow, from ahead of the ship to its tail
   const by = { on: 'hero', from: [0, 1, 1], to: [0, 1, 1], look: { on: 'hero', h: 1 }, t: SHIP.by, kind: 'ship', fov: 44, still: true,
-    aim(){ go(true)(); at(SHIP.by * 0.52, still); still.x += F.cos * side * SHIP.off * aspect; still.z -= F.sin * side * SHIP.off * aspect; still.y -= 4.5; },
+    aim(){ go(true)(); MUSIC.shipIn(SHIP.by + (o.chase !== false ? SHIP.chase : 0), SHIP.by); at(SHIP.by * 0.52, still); still.x += F.cos * side * SHIP.off * aspect; still.z -= F.sin * side * SHIP.off * aspect; still.y -= 4.5; },
     rig(k, P, L, t){ fly(t); P.copy(still); at(t - 0.05, L); } };
   // down its tail
   const chase = { on: 'hero', from: [0, 1, 1], to: [0, 1, 1], look: { on: 'hero', h: 1 }, t: SHIP.chase, kind: 'ship', fov: 52, title,

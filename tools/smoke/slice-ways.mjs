@@ -49,7 +49,7 @@ for (const hero of (process.env.HEROES || 'jedi,mando,trooper').split(',')){
       await page.evaluate(() => { GAME.player.force = 100; });
       await stand(c0.x, c0.z); await ticks(1.5);
       const [c] = await cons(), f = await page.evaluate(() => GAME.player.force);
-      check(c.way === 'rip' && c.prog > 1.5 * 1.3, `jedi: tears the console open with the Force (${c.prog.toFixed(2)} in 1.5 s, way ${c.way})`);
+      check(c.way === 'rip' && c.prog > 1.5 * 1.3 * 0.5, `jedi: tears the console open with the Force (${c.prog.toFixed(2)} in 1.5 s, way ${c.way})`);
       check(f < 90, `jedi: the Force drains while tearing (${f.toFixed(0)})`);
     } else if (hero === 'mando'){
       await stand(c0.x, c0.z);

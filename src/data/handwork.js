@@ -1,0 +1,66 @@
+// POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
+// HANDWORK: what a hero does with their hands at a spot (a console, a door, a cable, a jammed ramp) instead of standing
+// in it (game/handwork.js). Standing there still gets it done, slowly; working it well gets it done fast.
+//
+//   beat   a needle sweeps a bar, and F as it crosses the mark jumps the work ahead. A miss lets it slip a little.
+//          A foe right on top of you takes your hands off it: F is your own power again until you clear them
+//   call   one press when everything is ready (the charge you backed away from, the breach the squad is waiting on)
+// Everything here is in seconds of the job's own `time`, so a mission's numbers mean what they always did.
+// Edit the numbers freely.
+
+export const HAND = {
+  idle: 0.5,           // the pace of just standing on it (what used to be all there was: 1)
+  sweep: 1.25,         // s for the needle to cross the bar
+  good: 0.16, perfect: 0.055,        // how far from the mark's middle still counts, in shares of the bar
+  give: 0.75, givePerfect: 1.2,      // s of work a press is worth
+  slip: 0.5,           // s of work a miss loses
+  rest: 0.35,          // s after a press before the needle starts again
+  crowd: 2.6,          // m: a foe this near takes your hands off it
+  ask: 0.4,            // s between two presses the host takes from one partner (co-op)
+};
+// a hero's own words for the work, by what it is
+export const HAND_WORDS = {
+  slice: { jedi: 'TEAR', mando: 'SPLICE', trooper: 'SLICE' },
+  door: { jedi: 'CUT', mando: 'PLANT', trooper: 'SET' },
+  cable: { jedi: 'HOOK THE CABLE', mando: 'HOOK THE CABLE', trooper: 'HOOK THE CABLE' },
+  charge: { jedi: 'SET THE CHARGE', mando: 'SET THE CHARGE', trooper: 'SET THE CHARGE' },
+  fix: { jedi: 'FREE IT', mando: 'FIX IT', trooper: 'FIX IT' },
+  call: { jedi: 'BREACH', mando: 'BLOW IT', trooper: 'CALL THE BREACH' },
+};
+
+/* DOORS (a breach objective): each hero opens one their own way, by whoever worked it last
+   cut     THE JEDI cuts it: no charge, no fuse. The last cut and a shove, and it falls in on them at once
+   plant   THE MANDO plants it quickly, backs off `clear` m and blows it by hand: they reel for `stun` times as long
+   stack   THE ARC TROOPER stacks the squad and calls it: the more of them on the door, the longer the room reels
+   wait: s before a charge nobody calls goes off by itself */
+export const DOOR = {
+  jedi: { kind: 'cut', time: 1.15, stun: 1 },
+  mando: { kind: 'plant', time: 0.85, stun: 1.5, clear: 4.5 },
+  trooper: { kind: 'stack', time: 0.9, stun: 1.1, perMate: 0.12, clear: 0 },
+  wait: 6, fuse: 0.35,
+};
+export const DOOR_WORDS = {
+  cut: { hud: 'CUT THROUGH THE DOOR', line: 'THE DOOR FALLS IN' },
+  plant: { hud: 'PLANT THE CHARGE', back: 'BACK OFF FROM THE DOOR', call: 'BLOW IT', line: 'CHARGE SET · GET BACK AND BLOW IT' },
+  stack: { hud: 'SET THE CHARGE', back: 'STACKED UP', call: 'CALL THE BREACH', line: 'STACKED UP · CALL IT' },
+};
+
+/* POSTS (a capture objective): beating the foes on it takes it. A foe beaten within `reach` times the post's radius is
+   worth `kill` of the whole; holding it clear only ticks at `hold`. */
+export const POST = { kill: 0.17, reach: 1.5, hold: 0.4 };
+
+/* THE WALKER'S CABLE: hook it at the tow point, then run it round the leg. hook: the share of the work done by hand at
+   the point · turn: how far round (radians) a hero's own pace takes it · slack: m from the foot before it pulls out of
+   your hands · keep: the share of the work a dropped cable keeps */
+export const CABLE = { hook: 0.35, turn: 5.2, slack: 11, keep: 0.35, color: 0xffd27a };
+export const CABLE_WORDS = { run: 'RUN IT ROUND THE LEG', drop: 'THE CABLE SLIPS', hooked: 'HOOKED · RUN IT ROUND THE LEG' };
+
+/* TROUBLE: partway through a hold something goes wrong away from the spot, and it has to be put right. A hold with its own
+   twist or a named foe on the way has trouble enough and gets none. at: the share of the hold · from: s a hold has to be
+   · dist: how far off it is · time: s of work · slow: the hold's pace until it's fixed · squad: the pace of a squad sent to
+   it alone (H) */
+export const TROUBLE = { at: 0.42, from: 35, dist: [13, 19], time: 3.6, r: 2.2, slow: 0.3, squad: 0.55, color: 0xffa040 };
+export const TROUBLE_WORDS = {
+  ramp: { name: 'THE RAMP IS JAMMED', task: 'Get to the release and free it. Nobody boards until you do.', hud: 'FREE THE RAMP RELEASE', done: 'THE RAMP IS CLEAR' },
+  relay: { name: 'THE RELAY IS DOWN', task: 'Get to it and bring it back. The hold barely moves without it.', hud: 'BRING THE RELAY BACK UP', done: 'THE RELAY IS BACK' },
+};

@@ -1,0 +1,21 @@
+/* POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE. */
+/* HANDWORK (game/handwork.js): the needle over a console, a door or a jammed ramp, and the one-press call */
+#handp{position:fixed;left:50%;top:calc(50% + 150px);transform:translate(-50%,4px);display:flex;flex-direction:column;align-items:center;gap:8px;
+  padding:8px 12px 10px;border-radius:var(--r-lg);background:rgba(8,14,26,.72);box-shadow:0 4px 16px rgba(0,0,0,.3);
+  font:700 13px/1 var(--font-ui);letter-spacing:2.2px;color:var(--ink);opacity:0;transition:opacity .15s,transform .15s;pointer-events:none;z-index:4;white-space:nowrap}
+#handp.on{opacity:1;transform:translate(-50%,0)}
+#handp .hnd-say{display:flex;align-items:center;gap:9px}
+#handp kbd{font:700 12px/1 var(--font-ui);min-width:22px;height:22px;padding:0 5px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;
+  border:1px solid rgba(255,226,122,.8);border-radius:5px;color:#ffe27a;background:rgba(255,226,122,.12)}
+#handp .hnd-bar{position:relative;width:240px;height:12px;border-radius:6px;background:rgba(255,255,255,.14);overflow:hidden}
+#handp .hnd-bar i{position:absolute;top:0;bottom:0}
+#handp .hnd-mark{background:rgba(123,255,174,.5)}
+#handp .hnd-core{background:#ffe27a}
+#handp .hnd-bar b{position:absolute;top:0;bottom:0;width:4px;margin-left:-2px;background:#fff;box-shadow:0 0 6px rgba(255,255,255,.9)}
+#handp[data-q="0"] .hnd-bar{box-shadow:0 0 0 2px #ff7a6a}
+#handp[data-q="1"] .hnd-bar{box-shadow:0 0 0 2px #7bffae}
+#handp[data-q="2"] .hnd-bar{box-shadow:0 0 0 2px #ffe27a}
+#handp.crowd{color:#ffb0a0}
+#handp.crowd .hnd-bar{opacity:.3}
+body.cutscene #handp{opacity:0 !important}
+@media (max-width:900px){#handp{top:auto;bottom:24%}#handp .hnd-bar{width:190px}}

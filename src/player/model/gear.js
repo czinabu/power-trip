@@ -36,6 +36,8 @@ export function addGear(S, id, parent, roles = {}, add = S.add){
   }
   return true;
 }
+// gear `id`'s parts, for a kit that lays them its own way (enemies/mesh.js gearIn); null when the file has none
+export const gearParts = (id) => GEAR_ON.on && GEAR.get(id) || null;
 export const hasGear = (id) => GEAR_ON.on && GEAR.has(id);
 
 /* the triangles worth keeping: a boolean cut leaves slivers (three points nearly in a line), and the crease pass

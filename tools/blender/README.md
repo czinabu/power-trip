@@ -82,3 +82,15 @@ The skirts and tabard tails are cloth made in code (`model/jedi.js`, `model/clot
 ## The trooper's armour
 
 Modelled on its own in `trooper/` (see its README) and shipped as `hero-trooper.glb`.
+
+## The NPCs' outfits (`npc.py`)
+
+`v/bin/python tools/blender/npc.py` makes `src/enemies/npc.glb`: the heroes' own armour, thinned for a crowd (about 10k
+triangles a unit, a hero has about 160k) and refitted from the hero's joints to the NPC body's. It reads the shipped
+`hero-trooper.glb` and `hero-mando.glb`, so run it again after either changes. `SETS` lists each outfit's pieces with the
+palette colour each takes, the share of its triangles kept, and the part it belongs to (`base`, `helmet`, or an extra some
+variants wear). `THIN` is the budget for everything off the helmet.
+
+`src/enemies/outfit.js` loads the file and `src/enemies/mesh.js` (`outfitBody`, `outfitHead`, `dress`) puts it on: the
+clones, the Marshal and the Mandalorians so far. The joints keep the heights the old bodies had, so gait, holds, cuts and
+hit marks work unchanged. A unit still draws in five calls.

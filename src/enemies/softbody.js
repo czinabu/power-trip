@@ -23,7 +23,7 @@ export const newRig = dims => ({ legs: [], arms: [], chest: null, head: null, sp
 
 export function softBody(k){
   const R = k.rig, w = R.w, body = k.body;
-  if (!R.chest) return;
+  if (!R.chest || R.dressed) return;   // (dressed: a Blender outfit brings its own bodysuit, enemies/outfit.js)
   if (R.droid) return softDroid(k);
   /* THE SPINE: pelvis → waist → ribs → shoulders → neck. It widens into the shoulders so each arm grows out of it, and
      narrows to a neck that turns with the head */

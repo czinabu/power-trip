@@ -250,7 +250,7 @@ function inkSurface(m, metal, rough, rimK = 1, kind = 0, hero = false, merged = 
   m.userData.inkSurf = { metal, rough, rimK, kind, hero };
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, { uSky: SKY, uGround: GROUND, uFill: darkFill, uRim: inkRim, uDetail: surfaceDetail,
-      uHero: hero ? heroRim : ONE, uCastFog: castFog });
+      uHero: hero && !(merged && merged.npc) ? heroRim : ONE, uCastFog: castFog });
     if (merged) sh.uniforms.uPlate = { value: merged.plate };
     else Object.assign(sh.uniforms, { uMetal: { value: metal }, uRough: { value: rough }, uRimK: { value: rimK } });
     sh.vertexShader = 'varying vec3 vDetP;\n' + (merged ? 'attribute vec3 inkCol;\nattribute vec4 inkSurf;\nattribute float inkSel;\nvarying vec3 vInkCol;\nvarying vec4 vInkS;\nvarying float vInkSel;\n' + (hero ? 'attribute float inkBias;\nvarying float vInkBias;\n' : '') : '')
@@ -264,7 +264,7 @@ function inkSurface(m, metal, rough, rimK = 1, kind = 0, hero = false, merged = 
       .replace('#include <gradientmap_pars_fragment>', hero ? HERO_BANDS : '#include <gradientmap_pars_fragment>')
       .replace('#include <fog_fragment>', CAST_FOG_GLSL)
       // (merged: the part's own colour, before the stock colour step, so the armour wear that follows it sees it)
-      .replace('#include <color_fragment>', (merged ? 'diffuseColor.rgb = vInkSel < 0.5 ? vInkCol : vInkSel < 1.5 ? diffuse : uPlate;\n#include <color_fragment>' : '#include <color_fragment>') + (hero ? heroLift(merged ? 'vInkS.w' : 'float(DETAIL_KIND)') : ''))
+      .replace('#include <color_fragment>', (merged ? 'diffuseColor.rgb = vInkSel < 0.5 ? vInkCol : (vInkSel < 1.5 ? diffuse : uPlate) * vInkCol;\n#include <color_fragment>' : '#include <color_fragment>') + (hero ? heroLift(merged ? 'vInkS.w' : 'float(DETAIL_KIND)') : ''))
       // (merged: the material's emissive, the hit flash and the wind-up glow, lights only the parts that take its colour)
       .replace('#include <emissivemap_fragment>', merged ? 'totalEmissiveRadiance *= step(0.5, vInkSel) * step(vInkSel, 1.5);\n#include <emissivemap_fragment>' : '#include <emissivemap_fragment>')
       .replace('#include <opaque_fragment>', `
@@ -364,25 +364,29 @@ function inkSurface(m, metal, rough, rimK = 1, kind = 0, hero = false, merged = 
    the game can also retint), held by reference so changing it shows at once. */
 export function inkMergedMaterial(o = {}){
   const plate = o.plate || new THREE.Color(1, 1, 1);
-  const m = inkSurface(new THREE.MeshToonMaterial({ color: o.color != null ? o.color : 0xffffff, gradientMap: toonRamp() }), 0, 0.8, 1, 0, !!o.hero, { plate });
+  const m = inkSurface(new THREE.MeshToonMaterial({ color: o.color != null ? o.color : 0xffffff, gradientMap: toonRamp() }), 0, 0.8, 1, 0, !!o.hero, { plate, npc: !!o.npc });
   m.userData.plate = plate;
   return m;
 }
 /* the per-vertex surface of one part for a merged model: its material's colour (or which tintable colour it takes), its
-   metal, roughness, rim and detail kind. Added to a NON-INDEXED geometry in place */
+   metal, roughness, rim and detail kind. Added to a NON-INDEXED geometry in place. A Blender piece's painted light and
+   shadow (userData.shade, one a vertex) multiplies whichever colour the part takes */
 const _ic = new THREE.Color();
 export function inkAttrs(g, mat, sel = 0){
   const n = g.attributes.position.count, S = (mat.userData && mat.userData.inkSurf) || { metal: 0, rough: 0.8, rimK: 1, kind: 0 };
   _ic.copy(mat.color || _ic.setRGB(1, 1, 1));
-  const col = new Float32Array(n * 3), surf = new Float32Array(n * 4), s = new Float32Array(n);
+  const col = new Float32Array(n * 3), surf = new Float32Array(n * 4), s = new Float32Array(n), shade = g.userData.shade;
+  if (sel) _ic.setRGB(1, 1, 1);   // (the material's own colour, or its plate's: only the shade rides here)
   for (let i = 0; i < n; i++){
-    col[i*3] = _ic.r; col[i*3+1] = _ic.g; col[i*3+2] = _ic.b;
+    const k = shade ? shade[i] : 1;
+    col[i*3] = _ic.r * k; col[i*3+1] = _ic.g * k; col[i*3+2] = _ic.b * k;
     surf[i*4] = S.metal; surf[i*4+1] = S.rough; surf[i*4+2] = S.rimK; surf[i*4+3] = S.kind;
     s[i] = sel;
   }
   g.setAttribute('inkCol', new THREE.BufferAttribute(col, 3));
   g.setAttribute('inkSurf', new THREE.BufferAttribute(surf, 4));
   g.setAttribute('inkSel', new THREE.BufferAttribute(s, 1));
+  g.setAttribute('inkBias', new THREE.BufferAttribute(new Float32Array(n).fill(0.5), 1));   // (no painted shadow bias)
   return g;
 }
 /* a two-sided part (cloth) inside a merged one-sided draw: the part again, every triangle wound the other way with its
@@ -445,7 +449,7 @@ export function makeStyle(name = 'ink', colors = {}){
       // cel bands flatten metal; lift metals a touch so beskar still reads bright against the suit
       const c = new THREE.Color(d.c);
       if (d.m) c.offsetHSL(0, -0.05, 0.08);
-      m = inkSurface(new THREE.MeshToonMaterial({ color: c, gradientMap: toonRamp() }), Math.min(1, Math.max(0, ((d.m || 0) - 0.2) / 0.7)), d.r ?? 0.8, d.noRim ? 0 : 1, detailKind(key), !String(key).startsWith('npc:'));
+      m = inkSurface(new THREE.MeshToonMaterial({ color: c, gradientMap: toonRamp() }), Math.min(1, Math.max(0, ((d.m || 0) - 0.2) / 0.7)), d.r ?? 0.8, d.noRim ? 0 : 1, d.kind ?? detailKind(key), !String(key).startsWith('npc:'));
     } else {
       m = new THREE.MeshStandardMaterial({
         color: d.c, roughness: d.r ?? 0.8, metalness: (d.m || 0) * (cfg.env ? 1 : 0.75), flatShading: cfg.flat,

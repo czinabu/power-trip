@@ -78,7 +78,7 @@ if (row === 'civ') for (const kind of Object.keys(CIV_LOOKS)) { try { put(buildC
 const gap = row === 'bosses' ? 3.2 : row === 'heroes' ? 1.3 : 1.5;
 items.forEach(({ g }, i) => { g.position.set((i - (items.length - 1) / 2) * gap, 0, 0); g.rotation.y = side ? Math.PI / 2 : +(q.get('turn') || 0); });
 scene.traverse(o => { if (o.isMesh) o.castShadow = true; });
-const half = (items.length - 1) / 2 * gap + 0.7;
+const half = !items.length ? 2 : (items.length - 1) / 2 * gap + 0.7;
 const aspect = innerWidth / innerHeight;
 camera.fov = 30; camera.aspect = aspect; camera.updateProjectionMatrix();
 const H = row === 'bosses' ? 4.4 : 3.0, t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
@@ -101,6 +101,17 @@ for (const { g, label } of items){
 window.__shoot = ({ which, look, turn = 0, eye, at, fov = 30 }) => {
   if (look){ for (const { g } of items) scene.remove(g); items.length = 0; labels.replaceChildren(); put(hero(which, look), which); }
   for (const { g } of items) g.rotation.y = turn;
+  camera.fov = fov; camera.updateProjectionMatrix(); camera.position.set(...eye); camera.lookAt(...at); composer.render();
+  return renderer.domElement.toDataURL('image/jpeg', 0.92);
+};
+/* any units in a row, seen from anywhere (tools/shots/npc-sheet.mjs): units [{ t: an enemy type's id or a whole def, o:
+   buildEnemyMesh's options, boss, civ }], built again when `fresh` */
+window.__units = (units, { turn = 0, eye, at, fov = 30, gap = 1.2 }, fresh) => {
+  if (fresh){
+    for (const { g } of items) scene.remove(g); items.length = 0; labels.replaceChildren();
+    for (const u of units) put(u.boss ? buildBoss(u.boss) : u.civ ? buildCivilian(u.civ, u.seed || 1) : u.hero ? hero(u.hero, u.look || {}) : buildEnemyMesh(typeof u.t === 'string' ? ENEMY_TYPES[u.t] : { scale: 1, ...u.t }, { seed: 3, wear: 0.1, ...u.o }), '');
+  }
+  items.forEach(({ g }, i) => { g.position.set((i - (items.length - 1) / 2) * gap, 0, 0); g.rotation.y = turn; g.traverse(o => { if (o.isMesh) o.castShadow = true; }); });
   camera.fov = fov; camera.updateProjectionMatrix(); camera.position.set(...eye); camera.lookAt(...at); composer.render();
   return renderer.domElement.toDataURL('image/jpeg', 0.92);
 };

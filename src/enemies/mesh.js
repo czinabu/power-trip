@@ -21,6 +21,8 @@ import { lookPool, lookKey, FOE_LOOKS } from '../data/foe-looks.js';
 import { buildSaberist, lookPalette } from './saberist.js';
 import { ACOLYTES, lookById, lookBlade } from '../data/saber-cast.js';
 import { softBody, newRig } from './softbody.js';
+import { gearParts } from '../player/model/gear.js';
+import { wear, hang, lens, dressed, FIT } from './outfit.js';
 import { FRAME, face, FACES, LID_OPEN, CLONE_FACE, belt, chestDetail, thighDetail, pauldronRims, shoulderBadge, hazard, packTallies, rifleSling, strap } from './detail.js';
 
 const PI = Math.PI;
@@ -141,6 +143,7 @@ export function pauldrons(k, w, key = 'armor', size = 1){
    at it (enemies/scars.js) */
 const foreName = parent => 'fore:' + (parent.userData.slot || parent.userData.bone || 'arm');
 export function arm(k, parent, w, o = {}){
+  if (k.outfit) return bareArm(k, parent, o);
   w *= FRAME.arm;   // (the FRAME's arm: thickness only, the reach is the same)
   /* a robed saber wielder's arms are sleeves (k.sleeve, enemies/saberist.js): one soft tube from the shoulder that runs
      on past the elbow, a round elbow that fills the joint at any bend, and a forearm sleeve that bells at the wrist
@@ -170,11 +173,21 @@ export function arm(k, parent, w, o = {}){
   if (o.hand === 'grip') k.add(gripHand({ rx: o.gr || 0.025, rz: o.gr || 0.025 }), hand, o.fist ? k.bone('fist', grip) : grip, [0, -0.01, 0], o.gripRot || [0, 0, 0], { outline: false });   // gripRot: a haft that leaves the fist at an angle (the pike)
   return grip;
 }
+/* the same arm for a unit in a Blender outfit (dress below): its joints and its closed hand; the sleeve, the plates and the
+   gauntlet are the outfit's own */
+function bareArm(k, parent, o){
+  const el = k.bone(o.elbow || foreName(parent), parent, [0, -UPPER, 0], [o.bend || 0, 0, 0]);
+  k.rig.arms.push({ sh: parent, el, hand: k.group(el, [0, -FORE, 0]) });
+  if (!o.hand) k.add(loft([{ y:-0.085, w:0.075, d:0.085 }, { y:-0.03, w:0.092, d:0.105 }, { y:0.04, w:0.085, d:0.095 }], SOFT_LIMB), 'suit', el, [0, -0.4, 0.01]);
+  const grip = k.group(el, [0, -0.38, 0.03]);
+  if (o.hand === 'grip') k.add(gripHand({ rx: o.gr || 0.025, rz: o.gr || 0.025 }), 'suit', o.fist ? k.bone('fist', grip) : grip, [0, -0.01, 0], o.gripRot || [0, 0, 0], { outline: false });
+  return grip;
+}
 // a static arm from the left (-x) or right (+x) shoulder; rot = [forward lift (negative = forward), twist, outward splay
 // (negative = across the body)], mirrored for the side
 export function sideArm(k, w, s, rot = [0, 0, 0], o){
   // a slot of its own so a killing saber cut can take it off (enemies/scars.js severLimbs): 'offArm' on the left, 'offArmR' the right
-  const sh = k.slot(s < 0 ? 'offArm' : 'offArmR', k.root, [FRAME.shx*w*s, 1.74, 0], [rot[0], rot[1]*s, (0.12 + rot[2])*s]);
+  const sh = k.slot(s < 0 ? 'offArm' : 'offArmR', k.root, [(k.shx ?? FRAME.shx)*w*s, 1.74, 0], [rot[0], rot[1]*s, (0.12 + rot[2])*s]);
   return arm(k, sh, w, o);
 }
 
@@ -182,7 +195,7 @@ export function sideArm(k, w, s, rot = [0, 0, 0], o){
 // elbow hanging down. o.slot makes the shoulder a slot of its own (so a saber cut can take the arm off)
 const UPPER = 0.41, FORE = 0.38;
 function reachArm(k, w, s, target, o = {}){
-  const sp = new THREE.Vector3(FRAME.shx*w*s, 1.74, 0);
+  const sp = new THREE.Vector3((k.shx ?? FRAME.shx)*w*s, 1.74, 0);
   // (an arm with no slot of its own, a rifleman's, hangs from a shoulder bone: a cut can still take it off)
   const sh = o.slot ? k.slot(o.slot, k.root, sp.toArray()) : k.bone('arm:' + (s < 0 ? 'L' : 'R'), k.root, sp.toArray());
   sh.quaternion.copy(reachPose(sp, new THREE.Vector3(...target), (o.twist || 0) * s, _rb));
@@ -208,7 +221,7 @@ export function reachPose(sp, target, twist, out, q = new THREE.Quaternion()){
    (o.live: [tag, elbowBone, handBone]: enemies/holds.js), when what it holds swings on its own (a staff) */
 function holdArm(k, w, s, held, p, axis, o = {}){
   const rx = o.rx ?? 0.025, rz = o.rz ?? rx, c = rz + 0.05;
-  const sp = new THREE.Vector3(FRAME.shx*w*s, 1.74, 0);
+  const sp = new THREE.Vector3((k.shx ?? FRAME.shx)*w*s, 1.74, 0);
   k.root.updateWorldMatrix(true, true); held.updateWorldMatrix(true, false);
   const P = new THREE.Vector3(...p), Y = new THREE.Vector3(...axis).normalize();
   const toS = held.worldToLocal(k.root.localToWorld(sp.clone())).sub(P);
@@ -236,6 +249,44 @@ export function upper(k){
   const c = k.bone('chest', k.root, [0, WAIST, 0], [0,0,0], { blend: 0.12, reach: 0.6 });
   if (k.rig) k.rig.chest = c;
   return k.within(k.group(c, [0, -WAIST, 0]));
+}
+
+/* A BLENDER OUTFIT (enemies/outfit.js): the joints of the trooper body alone, narrower at the hip and shoulder than the
+   code-built frame, for a set of pieces to be hung on once the arms and the head are in. Returns the chest's builder;
+   dress(k, set, parts) puts the outfit on, last. Everything in enemies/gait.js, upper.js and scars.js drives these joints
+   as it does any other trooper's */
+function outfitBody(k){
+  k.outfit = true; k.shx = FIT.shx; k.rig.dressed = true;
+  const L = legBones(k, -FIT.hipx), R = legBones(k, FIT.hipx);
+  k.rig.joints = { body: k.body, thighL: L.thigh, shinL: L.shin, footL: L.foot, thighR: R.thigh, shinR: R.shin, footR: R.foot };
+  return upper(k);
+}
+function dress(k, set, parts, recolour){
+  const R = k.rig, J = { ...R.joints, chest: R.chest, head: R.head };
+  for (const a of R.arms){
+    const x = k.body.worldToLocal(a.sh.getWorldPosition(new THREE.Vector3())).x, s = x < 0 ? 'L' : 'R';
+    Object.assign(J, { ['arm' + s]: a.sh, ['fore' + s]: a.el, ['hand' + s]: a.hand });
+  }
+  wear(k, set, parts, J, recolour);
+}
+/* the outfit's own helmet on the head bone: the visor's lens lit over its dark glass (the eye: it flares on a wind-up),
+   or, helmet off, the face, with the helmet on the belt */
+function outfitHead(k, t, set, glass, lit = 0.1){
+  const hb = k.bone('head', k.root, [0, 1.96, 0], [0,0,0], NECK);
+  k.rig.head = hb;
+  if (k.bare){
+    const h = k.group(hb, [0, -0.045, 0]); h.scale.setScalar(1.08);
+    face(k, h, k.face);
+    k.add(loft([{ y:-0.2, w:0.22, d:0.21 }, { y:-0.1, w:0.17, d:0.17 }, { y:-0.03, w:0.155, d:0.155 }], ngon(12)), 'suit', hb, [0, 0, 0]);   // the bodysuit's collar
+    k.add(block(0.03, 0.05, 0.04, 0.3), 'black', h, [0.122, 0.13, 0.0], [0, 0.2, 0], { outline: false });
+    k.glow(new THREE.BoxGeometry(0.018, 0.018, 0.012), t.eye, h, [0.13, 0.15, 0.024], [0,0,0], { tag: 'eye' });
+    const g = k.group(k.bone('gearL', k.body, [-0.2, 1.02, 0.06]), [-0.07, -0.2, 0.02], [0.2, -1.1, 0.15]);
+    hang(k, set, 'helmet', g);
+    return hb;
+  }
+  const G = lens(set, glass);
+  k.glow(G.geo, t.eye, hb, [G.at[0], G.at[1], G.at[2] + 0.003], [0,0,0], { tag: 'eye', opacity: lit });
+  return hb;
 }
 
 /* A CAPE that swings (enemies/upper.js capeSwing): the outline is cut into bands down its length, each band skinned
@@ -609,7 +660,7 @@ function cheekMarks(k, h){
 
 // melee weapon arm: pivots at the +x shoulder, carried at the ready (rotation.x = -0.35)
 export function weaponArm(k, t, w){
-  const a = k.slot('weaponArm', k.root, [FRAME.shx*w, 1.74, 0.04], [-0.35, 0, 0]);
+  const a = k.slot('weaponArm', k.root, [(k.shx ?? FRAME.shx)*w, 1.74, 0.04], [-0.35, 0, 0]);
   const GR = { sword: 0.024, saber: 0.028, pistol: 0.026, pike: 0.026, spear: 0.03 };   // the handle each fist closes round (a maul's haft: 0.034)
   const grip = arm(k, a, w, { bend: -0.15, ...(t.weapon === 'deto' ? {} : { hand: 'grip', fist: t.weapon === 'saber', gr: GR[t.weapon] || 0.034, gripRot: t.weapon === 'pike' || t.weapon === 'spear' ? [-1.1, 0, 0] : null }) });
   if (t.weapon === 'sword'){
@@ -701,12 +752,13 @@ function shockBaton(k, t, g, at, rot){
 
 // blaster rifle held at the ready across the chest (E-11 style; long = the sniper's DLT-19x, shouldered), with both
 // hands on it
-function rifle(k, t, w, long){
+function rifle(k, t, w, long, gear = null){
   const at = long ? [0.2, 1.5, 0.32] : [0.22, 1.32, 0.36], yaw = long ? -0.05 : -0.18;
   const g = k.slot('rifle', k.root, at, [0, yaw, 0]);   // (a slot of its own: a felled trooper drops it, enemies/defeat.js)
   // the trigger hand round the pistol grip, the other under the barrel
   holdArm(k, w, 1, g, [0, -0.13, 0.02], [0, Math.cos(0.3), Math.sin(0.3)], { rx: 0.026, rz: 0.04, twist: 0.3 });
   holdArm(k, w, -1, g, [0, 0.0, long ? 0.42 : 0.33], [0, 0, 1], { rx: 0.032, rz: 0.034, twist: -0.3 });
+  if (gear && gear.reduce((n, id) => gearIn(k, id, g, [0, -0.1, 0.02], GUN) || n, false)) return g;
   k.add(block(0.08, 0.13, 0.5, 0.3), 'gun', g);
   k.add(loft([{ y:0, w:0.06, d:0.06 }, { y:long ? 0.95 : 0.36, w:0.05, d:0.05 }], ngon(8, PI/8)), 'gun', g, [0, 0.02, 0.25], [PI/2, 0, 0]);
   if (long) for (let i = 0; i < 3; i++) k.add(loft([{ y:0, w:0.075, d:0.075 }, { y:0.08, w:0.075, d:0.075 }], ngon(8, PI/8)), 'metal', g, [0, 0.02, 0.4 + i*0.2], [PI/2, 0, 0], { outline: false });
@@ -727,6 +779,40 @@ function cogGeometry(){
     parts.push(new THREE.PlaneGeometry(0.03, 0.06).rotateZ(-a).translate(Math.sin(a)*0.2, Math.cos(a)*0.2, 0));
   }
   return (_cog = mergeGeometries(parts));
+}
+
+/* the heroes' own weapons and gadgets (player/model/gear.js), laid into an NPC: `roles` names the palette key each of
+   its materials takes. False when the file lacks it */
+const GUN = { gunMetal: 'gun', gunDark: 'black', accent: 'cloth' };
+const PACK = { beskar: 'armor', beskar2: 'armor2', suit: 'black', accent: 'cloth' };
+function gearIn(k, id, g, at, roles){
+  const parts = gearParts(id);
+  if (!parts) return false;
+  let body;   // (a grooved part has no ink hull of its own: one plain shell round the gear draws the line for them all)
+  for (const p of parts) if (!p.hull){ const m = k.add(p.geo, roles[p.mat] || p.mat, g, at, [0, 0, 0], { outline: p.outline === 1 }); if (p.outline !== 1) body = body || m; }
+  const shell = parts.find(p => p.hull), ink = k.ink();
+  if (shell && body && ink) body.add(new THREE.Mesh(shell.geo, ink));
+  return true;
+}
+
+// a squadmate Mandalorian's jetpack, off the back plate
+function jetpack(k){
+  const pack = k.group(k.root, [0, 1.52, -0.24]);
+  if (gearIn(k, 'jetpack-standard', pack, [0, 0, 0], PACK)) return;
+  k.add(block(0.2, 0.4, 0.12, 0.3), 'armor2', pack);
+  for (const s of [-1, 1]){
+    k.add(loft([{ y:-0.2, w:0.12, d:0.12 }, { y:0.16, w:0.125, d:0.125 }, { y:0.22, w:0.1, d:0.1 }, { y:0.26, w:0.04, d:0.04 }], ngon(12)), 'armor', pack, [0.13*s, 0.02, -0.03]);
+    k.add(loft([{ y:-0.07, w:0.06, d:0.06 }, { y:0.05, w:0.1, d:0.1 }], ngon(12)), 'metal', pack, [0.12*s, -0.24, -0.03], [PI, 0, 0]);
+  }
+}
+
+// the Marshal's kama: dark armoured flaps at the hips and back, gold at the hem
+function kama(k, w){
+  for (const [x, ry, z] of [[-0.2, -0.5, 0.06], [0.2, 0.5, 0.06], [0, PI, -0.17]]){
+    const kg = k.group(k.root, [x*w, 1.06, z], [0.06, ry, 0]);
+    k.add(plate([[-0.14,0],[0.14,0],[0.16,-0.48],[-0.16,-0.48]], 0.02, 0.006), 'armor2', kg);
+    k.add(plate([[-0.16,-0.44],[0.16,-0.44],[0.16,-0.48],[-0.16,-0.48]], 0.024, 0.004), 'cloth', kg, [0, 0, 0.004], [0,0,0], { outline: false });
+  }
 }
 
 /* ---------------- the models ---------------- */
@@ -932,6 +1018,13 @@ export const MODELS = {
   // CLONE TROOPER — a squadmate (allies/squad.js): white plates in the unit's colour, a DC-15 held across the chest
   clone(k, t){
     const w = 1;
+    if (dressed('clone')){   // the ARC trooper's own Phase II plate (tools/blender/npc.py)
+      k = outfitBody(k);
+      rifle(k, t, w, false, ['dc15', 'dc15-stock-full']); rifleSling(k, 0.85);
+      outfitHead(k, t, 'clone', 'lensfilm');
+      dress(k, 'clone', ['base', ...(k.bare ? [] : ['helmet']), ...[[], ['pauldron'], ['stripes', 'chevrons', ...(k.bare ? [] : ['veteran'])], ['radio']][k.v]]);
+      return;
+    }
     legs(k, w); hips(k, w, { holster: true }); k = upper(k); torso(k, w); pauldrons(k, w, 'cloth', 0.85);
     k.add(block(0.32, 0.05, 0.03, 0.3), 'cloth', k.root, [0, 1.74, 0.19], [0,0,0], { outline: false });   // the chest stripe
     rifle(k, t, w, false); rifleSling(k, w);
@@ -941,14 +1034,17 @@ export const MODELS = {
   // (data/allies.js MARSHAL dresses the officer type in it): a broad gold commander's pauldron, gold chevrons, a kama
   // of dark plates trimmed in gold, a holstered sidearm, the DC-15 held across the chest
   marshal(k, t){
+    if (dressed('clone')){   // the ARC trooper's plate, in purge black
+      kama(k, 0.86);
+      k = outfitBody(k);
+      rifle(k, t, 1, false, ['dc15', 'dc15-stock-full']); rifleSling(k, 0.85);
+      outfitHead(k, t, 'clone', 'lensfilm');
+      dress(k, 'clone', ['base', 'helmet', 'pauldron', 'crest', 'finder', 'chevrons', 'stripes']);
+      return;
+    }
     const w = 1.04;
     legs(k, w, { boot: 'armor2' }); hips(k, w, { holster: true });
-    // the kama: dark armoured flaps at the hips and back, gold at the hem
-    for (const [x, ry, z] of [[-0.2, -0.5, 0.06], [0.2, 0.5, 0.06], [0, PI, -0.17]]){
-      const kg = k.group(k.root, [x*w, 1.06, z], [0.06, ry, 0]);
-      k.add(plate([[-0.14,0],[0.14,0],[0.16,-0.48],[-0.16,-0.48]], 0.02, 0.006), 'armor2', kg);
-      k.add(plate([[-0.16,-0.44],[0.16,-0.44],[0.16,-0.48],[-0.16,-0.48]], 0.024, 0.004), 'cloth', kg, [0, 0, 0.004], [0,0,0], { outline: false });
-    }
+    kama(k, w);
     k = upper(k); torso(k, w); pauldrons(k, w, 'armor', 0.9);
     // the commander's pauldron over the left shoulder, in gold, with a dark rim
     k.add(loft(cap(0.36, 0.34), SOFT), 'cloth', k.root, [-0.4*w, 1.83, 0], [0, 0, 0.36]);
@@ -1007,6 +1103,15 @@ export const MODELS = {
   // MANDALORIAN WARRIOR — a squadmate: beskar in its own colour, a cloth kama, a jetpack, a blaster rifle
   mandalorian(k, t){
     const w = 1;
+    if (dressed('mando')){   // the Mandalorian's own beskar (tools/blender/npc.py)
+      cape(k, [[-0.2,0],[0.2,0],[0.27,-0.5],[0.2,-0.56],[-0.2,-0.56],[-0.27,-0.5]], [0, 1.05, -0.17], 0.09, 0.014);   // the kama
+      k = outfitBody(k);
+      rifle(k, t, w, false, ['carbine']); rifleSling(k, 0.85);
+      jetpack(k);
+      outfitHead(k, t, 'mando', 'glass', 0.025);
+      dress(k, 'mando', ['base', 'helmet']);
+      return;
+    }
     legs(k, w, { boot: 'leather' }); hips(k, w, { holster: true }); k = upper(k); torso(k, w, { pack: false }); pauldrons(k, w, 'armor', 0.9);
     k.add(plate([[-0.26,0],[0.26,0],[0.3,-0.55],[-0.3,-0.55]], 0.014, 0.004), 'cloth', k.root, [0, 1.08, -0.19], [0.08, 0, 0], { outline: false });   // kama
     const pack = k.group(k.root, [0, 1.52, -0.28]);
@@ -1118,6 +1223,16 @@ const HOLDS = {
    o.seed (a foe's number, the same on both screens in co-op) picks the look, so a bare-headed trooper is bare-headed,
    and the same person, for both players */
 const seeded = n => { let x = (n * 2654435761) >>> 0; return () => { x ^= x << 13; x ^= x >>> 17; x ^= x << 5; return (x >>> 0) / 4294967296; }; };
+/* the surface a Blender outfit's plates are drawn with, the heroes' own (player/model/styles.js DETAIL_KIND): a clone's
+   satin plastoid, a Mandalorian's polished beskar. Every other model keeps the kit's pressed plate */
+const PLASTOID = ['clone', { r: 0.38, m: 0.45, kind: 5 }];
+const SURFACE = { clone: PLASTOID, marshal: PLASTOID, mandalorian: ['mando', { r: 0.3, m: 0.85, kind: 4 }] };
+function plateOf(t){
+  const S = SURFACE[t.model];
+  if (!S || !dressed(S[0])) return {};
+  return { armor: { c: t.color, ...S[1] }, armor2: { c: shade(t.color, 0.62), ...S[1] }, ...(S[0] === 'clone' ? { cloth: { c: t.cloth ?? 0x2f7fd6, r: 0.4, m: 0.45, kind: 5, side: THREE.FrontSide } } : {}) };
+}
+
 export function buildEnemyMesh(t, o = {}){
   if (o.look == null && t.look) o = { ...o, look: t.look };   // (a squadmate's def can name its look: allies/squad.js)
   const rnd = o.seed != null ? seeded(o.seed + 1) : Math.random;
@@ -1150,7 +1265,7 @@ export function buildEnemyMesh(t, o = {}){
     MODELS[t.model](k, t);
     softBody(k);
   }, {
-    armor: t.color, armor2: shade(t.color, 0.62), shield: shade(t.color, 1.15), cloth: t.cloth ?? 0x3f382e, mark: markColor(t.color),
+    armor: t.color, armor2: shade(t.color, 0.62), ...plateOf(t), shield: shade(t.color, 1.15), ...(SURFACE[t.model] === PLASTOID && dressed('clone') ? {} : { cloth: t.cloth ?? 0x3f382e }), mark: markColor(t.color),
     kitcloth: kitCloth(t.color), rag: t.rag ?? 0x5a2c22, gold: { c: t.trim ?? 0xc9a040, r: 0.35, m: 0.8 },
     ...(F ? { skin: F.skin, hair: F.hair, beard: F.hair } : {}),
     ...(pal || {}),

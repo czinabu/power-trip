@@ -21,7 +21,11 @@ import { footDust } from '../fx/footdust.js';
 const THIGH = LEG_E.hipY - LEG_E.kneeY, SHIN = LEG_E.kneeY - LEG_E.ankY, LEG_L = THIGH + SHIN;   // model units
 const HERO_SCALE = 1.18, LEG_M = LEG * HERO_SCALE;   // the hero's leg in metres (the clips are sized to it)
 const K = LEG_L / LEG;                               // trooper model units per hero rig unit
-const _inv = new THREE.Matrix4(), _v = new THREE.Vector3();
+const _inv = new THREE.Matrix4(), _v = new THREE.Vector3(), _d = new THREE.Vector3();
+const FIGHTS = { windup: 1, strike: 1.25, recover: 0.8, stagger: 0.7, leapwind: 1.2, lungewind: 1.3, lock: 1.2 };   // how wide each state stands (1: STANCE_Z)
+const STANCE_Z = [0.17, 0.2], HIPS_OVER = 0.95;   // the front foot's and the rear foot's place off the hips (model units) · how much of a lean the hips give back
+const CUT_STEP = 0.13;                  // s a foot takes to step in with a cut
+const FOOT_JUMP = 0.1, FOOT_EASE = 16;  // a foot's target breaking by this far in a frame (m) is eased to at this rate
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const lerp = (a, b, t) => a + (b - a) * t;
 const ease = (cur, want, dt, rate) => cur + (want - cur) * (1 - Math.exp(-rate * dt));
@@ -33,7 +37,7 @@ export function updateLegs(o, g, dt, mode = 'ground'){
   const u = g.userData, vis = u.vis;
   if (!u.thighL || !vis || !(dt > 0)) return;
   const L = o.legs || (o.legs = { cyc: 0, step: 0.5, vx: 0, vz: 0, ax: 0, az: 0, px: g.position.x, pz: g.position.z,
-                                  locks: [null, null], offs: [[0, 0], [0, 0]], foot: null, ank: [null, null], drop: [0, 0],
+                                  locks: [null, null], offs: [[0, 0], [0, 0]], foot: null, ank: [null, null], drop: [0, 0], carry: [0, 1].map(() => ({ off: new THREE.Vector3(), v: new THREE.Vector3() })),
                                   lean: 0, bank: 0, bob: 0, sway: 0 });
   // gs: the group's world scale; ls: how much bigger this rig's legs are inside it (the bosses' 1.4x body, mesh.js legScale);
   // sc: both, for lengths in metres. A heavy unit (u.gait, the bosses) softens the stride's bob and lean and thuds.
@@ -97,9 +101,17 @@ export function updateLegs(o, g, dt, mode = 'ground'){
     L.drop[i] = d;
     return base + d + LEG_E.ankY * sc;
   };
-  const w = smooth(GAIT.blendFrom, GAIT.blendTo, speed);
+  /* A CUT'S STEP (enemies/duel.js cutStep, a trooper's lunge) carries the body a metre in a tenth of a second. That is one
+     long step, not a stride run at a sprint: through the strike the feet are placed, not cycled, and step quicker */
+  const lunging = o.state === 'strike';
+  L.w = ease(L.w ?? 0, lunging ? 0 : smooth(GAIT.blendFrom, GAIT.blendTo, speed), dt, lunging ? 30 : 18);
+  const w = L.w < 0.02 ? 0 : L.w > 0.98 ? 1 : L.w;
   const want = [null, null];
   const hipX = i => legs[i][0].position.x;
+
+  // FIGHTING STANCE — swinging, aiming or on guard, it stands with its weapon side back and its feet apart, front to back,
+  // so a coil loads the rear foot and a cut comes off it onto the front one
+  L.stance = ease(L.stance ?? 0, FIGHTS[o.state] || (o.stk || 0) * 0.8, dt, 9);
 
   // GAIT — the captured stride for this speed, in the hero's measure, then sized to this leg
   let mc = null;
@@ -144,9 +156,10 @@ export function updateLegs(o, g, dt, mode = 'ground'){
         return { at, yaw, step: null };
       }), last: 0 };
     }
+    const ahead = Math.min(FOOTING.lead, 0.25 * sc / Math.max(speed, 1e-3));   // (a lunge's burst of speed doesn't throw the foot past it)
     const rest = [0, 1].map(i => {
-      const p = toWorld(hipX(i), 0, new THREE.Vector3());
-      p.x += L.vx * FOOTING.lead; p.z += L.vz * FOOTING.lead;
+      const p = toWorld(hipX(i), L.stance * (i ? -STANCE_Z[1] : STANCE_Z[0]) * ls, new THREE.Vector3());
+      p.x += L.vx * ahead; p.z += L.vz * ahead;
       p.y = floorAt(p.x, p.z, i);
       return p;
     });
@@ -157,7 +170,7 @@ export function updateLegs(o, g, dt, mode = 'ground'){
     if (!F.feet[0].step && !F.feet[1].step){
       const s0 = score(0), s1 = score(1);
       const i = s0 > s1 + 0.05 ? 0 : s1 > s0 + 0.05 ? 1 : 1 - F.last;
-      if (score(i) > 1){ F.feet[i].step = { from: F.feet[i].at.clone(), t: 0, dur: FOOTING.stepTime }; F.last = i; }
+      if (score(i) > 1){ F.feet[i].step = { from: F.feet[i].at.clone(), t: 0, dur: lunging ? CUT_STEP : FOOTING.stepTime }; F.last = i; }
     }
     F.feet.forEach((f, i) => {
       if (f.step){
@@ -172,6 +185,17 @@ export function updateLegs(o, g, dt, mode = 'ground'){
     });
   }
   if (w >= 1) L.foot = null;
+  // a foot that is suddenly wanted somewhere else (a stride broken off, a new step) is carried there over a beat
+  for (let i = 0; i < 2; i++){
+    const A = L.carry[i], P = want[i];
+    if (L.ank[i]){
+      _d.copy(L.ank[i]).addScaledVector(A.v, dt).sub(P);
+      const gap = _d.length();
+      if (_d.distanceTo(A.off) > FOOT_JUMP * sc && gap < 1.5 * sc) A.off.copy(_d); else A.off.multiplyScalar(Math.exp(-FOOT_EASE * dt));
+      P.add(A.off);
+      A.v.subVectors(P, L.ank[i]).multiplyScalar(1 / dt).clampLength(0, 12);
+    } else { A.off.set(0, 0, 0); A.v.set(0, 0, 0); }
+  }
 
   // the BODY: the stride's bob and sway, the hips sinking to the lower foot, a lean into the speed and with the
   // acceleration (a push to start, a sit-back to stop, a bank into a turn)
@@ -187,7 +211,9 @@ export function updateLegs(o, g, dt, mode = 'ground'){
   let buckle = 0;
   if (o.buckle > 0){ o.buckle = Math.max(0, o.buckle - dt); buckle = Math.sin(Math.PI * Math.min(1, (0.4 - o.buckle) / 0.4)) * 0.2; }
   // a duellist's low cut sinks the hips under it (enemies/duel.js cutDrop), the feet planted as for a buckle
-  vis.position.set(L.sway, L.bob + sink - buckle - ((o.cutDrop || 0) + (o.stanceDrop || 0)) / gs, 0);   // (and its form's crouch: enemies/foestance.js)
+  // the body leans from its hips, not its heels: they stay over the feet through most of a coil, a blow or a follow-through
+  const over = -Math.sin(clamp(g.rotation.x, -0.7, 0.7)) * LEG_E.hipY * ls * HIPS_OVER;
+  vis.position.set(L.sway, L.bob + sink - buckle - ((o.cutDrop || 0) + (o.stanceDrop || 0)) / gs - L.stance * 0.03 * ls, over);   // (and its form's crouch: enemies/foestance.js)
   vis.rotation.set(L.lean, 0, L.bank + (body ? body.roll * 0.5 * w : 0));
 
   // IK — each ankle onto its target, in the body's own frame (so a coil, a lean or a hit reaction never lifts the
@@ -205,12 +231,16 @@ export function updateLegs(o, g, dt, mode = 'ground'){
   });
 }
 
+const SOFT = 0.03;   // (model units)
 // two-bone IK in the leg's plane: dz forward, dy down (negative), dx sideways. Returns [hip pitch, knee bend, hip
 // roll] like player/anim/gait.js solveLeg (hip − = thigh forward, knee + = bent).
 function solve(dz, dy, dx){
   const a = THIGH, b = SHIN;
   const roll = Math.asin(clamp(dx / Math.max(Math.hypot(dz, dy, dx), 1e-4), -0.6, 0.6));
-  const D = clamp(Math.hypot(dz, dy), 0.2, a + b - 0.001);
+  // SOFT KNEE: the last of the leg's reach is eased into, never quite straight, so the knee doesn't snap as it locks out
+  let D = Math.max(0.2, Math.hypot(dz, dy));
+  const soft = a + b - SOFT;
+  if (D > soft) D = soft + SOFT * (1 - Math.exp(-(D - soft) / SOFT)) - 0.0005;
   const bend = Math.PI - Math.acos(clamp((a*a + b*b - D*D) / (2*a*b), -1, 1));
   const alpha = Math.acos(clamp((a*a + D*D - b*b) / (2*a*D), -1, 1));
   return [-(Math.atan2(dz, -dy) + alpha), bend, roll];

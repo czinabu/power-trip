@@ -105,3 +105,25 @@ body.compass-on #duelhud{top:50px}   /* (under the compass strip, as the boss ba
 #duelcue.l-Lo .dc-Lo{display:block;transform:translateY(calc(64px - var(--near) * 18px)) rotate(-135deg)}
 #duelcue.l-T .dc-T{display:block;width:14px;height:14px;margin:-7px 0 0 -7px;border:4px solid rgba(255,190,110,calc(.35 + var(--near) * .65));border-radius:50%;
   transform:scale(calc(1.6 - var(--near) * .6))}
+
+/* THE DUEL PLATE (ui/duel-plate.js): the named duellist you face. Health in the big hits it has left, guard strain, breath */
+#duelplate{position:fixed;top:22px;left:50%;transform:translateX(-50%);width:min(420px,46vw);text-align:center;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .3s,visibility .3s;z-index:5}
+#duelplate.on{opacity:1;visibility:visible}
+body.compass-on #duelplate{top:48px}
+#duelplate .dp-n{font:700 17px/1 var(--font-display);letter-spacing:3px;color:#ffd9d2;text-shadow:0 0 10px #3a0000,0 1px 3px #000;margin-bottom:6px;white-space:nowrap}
+#duelplate .dp-hp{display:flex;gap:5px}
+#duelplate .dp-hp i{flex:1;height:9px;background:rgba(24,2,2,.72);border:1px solid rgba(190,70,70,.55);border-radius:3px;overflow:hidden}
+#duelplate b{display:block;height:100%;width:0;transition:width .15s ease-out}
+#duelplate .dp-hp b{background:linear-gradient(90deg,#c2182b,#ff7a5c)}
+#duelplate .dp-g{height:6px;margin-top:4px;background:rgba(20,13,4,.72);border-radius:3px;overflow:hidden}
+#duelplate .dp-g b{margin:0 auto;background:#ffd24a}
+#duelplate.near .dp-g b{background:#ff6a3a}
+#duelplate .dp-br{height:3px;margin-top:3px;background:rgba(10,16,24,.7);border-radius:2px;overflow:hidden}
+#duelplate .dp-br b{background:#9fd8ff}
+#duelplate .dp-w{height:16px;margin-top:5px;font:700 14px/16px var(--font-ui);letter-spacing:3px;color:#ffe9a8;text-shadow:0 0 8px rgba(0,0,0,.9),0 1px 2px #000}
+#duelplate.winded .dp-w{color:#9fd8ff}
+#duelplate.winded .dp-g,#duelplate.open .dp-g{box-shadow:0 0 0 1px currentColor;color:#9fd8ff}
+#duelplate.open .dp-g{color:#fff2b0}
+#duelplate.under{width:min(420px,46vw)}
+#duelplate.under .dp-n,#duelplate.under .dp-hp{display:none}
+@media (max-width:700px){ body.compass-on #duelplate{top:40px} #duelplate .dp-n{font-size:14px} }

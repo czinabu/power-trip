@@ -405,7 +405,7 @@ const flurry = {
     if (g.userData.batonTip){ const tip = worldOf(g.userData.batonTip, _a); sparks(tip, DEF.batonColor, 8, 6, { up: 0.5 }); }
     S.zap(g.position); S.whoosh(g.position, H.parry);
     if (C.dist < c.reach + c.step){
-      const r = hurtHero(e, C.hero, H.dmg, g.position.clone(), { melee: true, line: H.parry ? 'H' : (M.i % 2 ? 'L' : 'R') });
+      const r = hurtHero(e, C.hero, H.dmg, g.position.clone(), { melee: true, line: H.parry ? 'H' : (M.i % 2 ? 'R' : 'L') });
       if (H.parry && (r === 'parried' || r === 'clashed')){
         e.hyper = false;
         staggerEnemy(e, -C.tx, -C.tz, 'BATON TURNED'); e.st = c.open; e.openUntil = G.gt + c.open;

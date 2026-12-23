@@ -267,7 +267,7 @@ export const WIND = {
    downward diagonals, the overhead, the rising cuts, a sweep at the knees and the thrust, plus two string finishers
    (a spinning cut and a two-handed slam). enemies/duel.js windupPose / strikePose drive the weapon from `from` (where
    the wind-up rears back to: the tell) through `to` (the far side of the follow-through).
-     line    where it comes in (its side: R its right = your left; H overhead; Lo the legs; T the thrust): your guard
+     line    where it comes in, as YOU see it (R from your right, L from your left; H overhead; Lo the legs; T the thrust): your guard
              meets it there (GUARD_LINE), and its feint switches to a cut on another line
      from/to sword arm [weaponArm.rotation.x (raise), .z (out +, across -), .y (yaw: sweeps a low cut round the front)]
      staff   the staff's [rotation.z, rotation.x] (missing: the line's WIND pose, as before)
@@ -328,13 +328,14 @@ export const STRING_DIFF = { padawan: -1, knight: 0, master: 1 };
 
 /* YOUR GUARD ON THEIR LINE (player/jedi/guardline.js). Hold the guard while a duellist within `range` winds up at you
    and your blade goes to meet that strike where it will come in, the way Jedi Academy's blocks did: catch is where on
-   you each line arrives, in the deflect picker's terms (side: + your weapon side, h: against the chest; the foe faces
-   you, so its right comes in on your left, a thrust straight down the middle). A clean parry then cuts back on the
-   line it left open (riposte: the cut's pattern in data/stances.js SWING_PATTERNS). */
+   you each line arrives, in the deflect picker's terms (side: + your weapon side, your right; h: against the chest).
+   Lines are named as you see them: R comes in from your right, L from your left, a thrust straight down the middle.
+   A clean parry then cuts back in from the side the strike came from (riposte: the cut's pattern in data/stances.js
+   SWING_PATTERNS; there diagL is the one that starts on your right). */
 export const GUARD_LINE = {
   range: 4.5,
-  catch: { R: { side: -0.6, h: 0.1 }, L: { side: 0.6, h: 0.1 }, H: { side: 0.15, h: 0.65 }, T: { side: 0.05, h: -0.1 }, Lo: { side: 0.4, h: -0.6 } },
-  riposte: { R: 'diagR', L: 'diagL', H: 'thrust', T: 'forward', Lo: 'forward' },
+  catch: { R: { side: 0.6, h: 0.1 }, L: { side: -0.6, h: 0.1 }, H: { side: 0.15, h: 0.65 }, T: { side: 0.05, h: -0.1 }, Lo: { side: 0.4, h: -0.6 } },
+  riposte: { R: 'diagL', L: 'diagR', H: 'thrust', T: 'forward', Lo: 'forward' },
 };
 
 /* THE MANDALORIAN'S CLOSE-QUARTERS KIT (E). No Jedi forms, but a bounty hunter who has fought every kind of thing:

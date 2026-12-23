@@ -276,6 +276,7 @@ function tick(ts){
   updateSquadNet();   // online co-op: the host's squad, sent to the guest and commanded from both screens (net/squad.js)
   updateCoop(rawDt);     // online co-op: send my pose, pose the partner's hero (net/partner.js)
   updateDuel();          // duel mode: the match, its referee's clock, the ring (game/duel-mode.js)
+  updateGlints(); updateDuelPlate();   // a duel's own signs: on the foe's blade, and the plate for a named one
   updateDuelUi();        // ...its prompt, cards and score bar (ui/duel-ui.js)
   updatePings();         // pings: yours and the other players' (net/ping.js)
   if (G.mode !== 'play') updateTeamups(0);   // (out of the fight: a team-up still playing is dropped, its prompt put away)
@@ -417,6 +418,7 @@ import { TROOPER_STORE, TROOPER_SKILLS } from './data/trooper-progression.js';
 import { clearSquad } from './allies/squad.js';
 Object.assign(window.GAME, { cover: TROOPER_COVER, coverFight: COVER_FIGHT, trooperProg: { TROOPER_STORE, TROOPER_SKILLS } });
 window.GAME.squad.clearSquad = clearSquad;
+window.GAME.duelView = { glintsUp, bladeGlint, duelPlate, cueLevel };
 window.GAME.guard = { guardMeets, guardState, baitGuards, pvpOn };   // the soft directional block and the feint (player/jedi/guardline.js, enemies/duel.js)
 Object.assign(window.GAME, { hub: { startHub, goWing, hubs: HUBS, get wings(){ return curHub().wings; }, get id(){ return GAME.G.hubId; }, welcome: { get state(){ return welcomeState(); }, get stops(){ return welcomeStops(); }, get target(){ return welcomeState().target; }, forget: forgetWelcome, open: replayWelcome, tour: replayTour }, news: { get noted(){ return newsNoted(); }, forget: forgetNews }, launch: hubLaunch } });   // the hubs (game/hub.js), for tests and shots: wings are the current hub's
 // the post-game (data/ngplus.js, game/profile.js): what the NEW GAME+ smoke suite (tools/smoke/ngplus.mjs) reads
@@ -442,5 +444,8 @@ import './fx/cues.js';   // what a quiet callout does instead of its word (data/
 import { wordUp, wordStats, clearWords, floater as sayWord, callout as sayBig } from './fx/floaters.js';
 import { CALL as CALLOUTS, rankOf as calloutRank } from './data/callouts.js';
 import { updateStrikeFx, strikesLive } from './fx/strikes.js';
+import { updateGlints, glintsUp, bladeGlint } from './enemies/blade-glint.js';   // a feint, a thrust or an unblockable flashes on the foe's blade
+import { updateDuelPlate, duelPlate } from './ui/duel-plate.js';   // the named duellist you face, at the top of the screen
+import { cueLevel } from './game/cue-level.js';
 Object.assign(window.GAME, { raids: RAIDS_RT });   // the raids (data/raids.js): what the raid smoke suite (tools/smoke/raid.mjs) reads
 Object.assign(window.GAME, { words: { up: wordUp, stats: wordStats, clear: clearWords, say: sayWord, big: sayBig, rank: calloutRank, cfg: CALLOUTS } });   // one word at a time (fx/floaters.js, data/callouts.js), for tests

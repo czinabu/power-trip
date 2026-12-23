@@ -31,6 +31,7 @@ import { pushKnock } from '../player/jedi/force.js';
 import { foeBlade, knockWeapon } from '../player/jedi/clash.js';
 import { guardArm, windAdd, gripKey, updateStance } from './foestance.js';
 import { ringOpacity, bladeCue, minimalCues } from './guardcue.js';
+import { watchFeint } from './blade-glint.js';
 import { cutMul } from '../player/jedi/weight.js';
 import { forceCostMul } from '../data/force-level.js';
 import { updateDisarm, endDisarm } from './disarm.js';
@@ -188,6 +189,7 @@ const strainOf = e => e.net ? (e.ng ? e.ng[NG.posture] / 100 : 0) : clamp((e.pos
 /* ---------------- per-frame (called from ai.js for every living duelling foe) ---------------- */
 export function updateDuel(e, dt, dist){
   const g = e.group, p = e.dp;
+  watchFeint(e, e.plan ? e.plan.side : null);   // a feint's switch flashes on its blade (enemies/blade-glint.js)
   if (e.disarm) updateDisarm(e, dt);   // MAKASHI took its blade: the hilt in flight, on the floor, or coming back (disarm.js)
   // posture drains back once the foe has been left alone for a moment
   // (a skilled blade of the rank and file keeps its strain longer: data/duel.js PERFECT.rank regen)
@@ -277,7 +279,7 @@ export function updateDuel(e, dt, dist){
   const watched = player.lockTarget === e || (showsGuard(e) && dist < DUEL.guardRange);
   // DUEL CUES · MINIMAL (data/guard-rings.js): one thin line, and only while its guard is under strain
   const lean = minimalCues() && !p.brace;
-  if ((lean ? e.posture > 0.5 : e.posture > 0.5 || spent || p.brace || watched) && !e.dead && (p.brace || dist < DUEL.guardRange * 2)){   // the Warbringer's bar is always up, like its health bar
+  if ((lean ? e.posture > 0.5 : e.posture > 0.5 || spent || p.brace || watched) && !e.dead && !e.plated && (p.brace || dist < DUEL.guardRange * 2)){   // (plated: the duel plate has its meters, ui/duel-plate.js) the Warbringer's bar is always up, like its health bar
     if (!e.postBar) makePostureBar(e);
     const b = e.postBar, k = clamp(e.posture / p.posture, 0, 1);
     b.visible = true; barLook(b, lean);
@@ -1382,6 +1384,14 @@ export function duelRec(e){
 }
 // guest: the line a host's duellist is winding up on (null: not striking), from the snapshot
 export const netStrikeLine = e => (e.ng && e.ng[NG.strike] >= 0 ? STRIKE_LINES[e.ng[NG.strike]] : null);
+/* THE DUEL PLATE (ui/duel-plate.js): a named duellist that holds a guard gets one, and what it shows, on the host's screen
+   or a guest's: strain and breath 0 … 1 (breath null: it has none), winded, open (its guard is broken: hit it) */
+export const plateFoe = e => skilled(e) && named(e) && !e.warbringer;
+export function duelMeters(e){
+  const n = e.net ? e.ng : null, open = e.state === 'stagger' || (!e.net && G.gt < (e.openUntil || 0));
+  if (e.net) return { strain: n ? n[NG.posture] / 100 : 0, breath: n && n[NG.breath] >= 0 ? n[NG.breath] / 100 : null, winded: !!(n && n[NG.winded]), open };
+  return { strain: strainOf(e), breath: e.breath != null ? clamp(e.breath / e.breathMax, 0, 1) : null, winded: !!e.winded, open };
+}
 // guest: the puppet's own copy of the profile, from the snapshot (what its bolt deflection, the saber lock and the
 // Makashi bonus read), rebuilt only when it changes
 export function netProfile(e){
@@ -1501,6 +1511,7 @@ export function netGuardHit(e, kind, amt, line, ax, az){
 export function updatePuppetDuel(e, dt){
   const n = e.ng, g = e.group, a = g.userData.guardArc;
   if (!n){ if (a) a.visible = false; if (e.postBar) e.postBar.visible = false; updateFormTag(e, false); return; }
+  watchFeint(e, netStrikeLine(e));
   const pp = playerPos(), dist = Math.hypot(pp.x - g.position.x, pp.z - g.position.z);
   if (n[NG.block] >= 40){
     if (!a) makeGuardArc(e);
@@ -1521,7 +1532,7 @@ export function updatePuppetDuel(e, dt){
   const brace = !!n[NG.brace], hasBreath = n[NG.breath] >= 0, spent = hasBreath && n[NG.breath] < 99;
   const watched = player.lockTarget === e || (n[NG.block] >= 40 && dist < DUEL.guardRange);   // (as the host's: updateDuel)
   const lean = minimalCues() && !brace;   // (as updateDuel: MINIMAL's one thin line)
-  if ((lean ? n[NG.posture] > 0 : n[NG.posture] > 0 || spent || brace || watched) && !e.dead && (brace || dist < DUEL.guardRange * 2)){
+  if ((lean ? n[NG.posture] > 0 : n[NG.posture] > 0 || spent || brace || watched) && !e.dead && !e.plated && (brace || dist < DUEL.guardRange * 2)){
     if (!e.postBar) makePostureBar(e, hasBreath);
     const b = e.postBar, k = n[NG.posture] / 100;
     b.visible = true; barLook(b, lean);

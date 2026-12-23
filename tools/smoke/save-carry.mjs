@@ -120,7 +120,8 @@ await boot();
 check(await page.evaluate(() => document.getElementById('goText').textContent === 'CONTINUE CAMPAIGN' && GAME.G.hero === 'jedi'), 'the menu offers CONTINUE CAMPAIGN');
 await page.$eval('#goText', el => el.click());
 await until(() => GAME.G.mode === 'play' && (GAME.G.chapter > 0 || GAME.G.chapterClosed === GAME.G.chapter), null, 20000);
-const back = await page.evaluate(() => ({ ch: GAME.G.chapter, closed: GAME.G.chapterClosed, phase: GAME.shared.levelPhase }));
+const back = await page.evaluate(() => ({ ch: GAME.G.chapter, closed: GAME.G.chapterClosed, phase: GAME.shared.levelPhase, map: GAME.shared.arenaGroup.children.length }));
+check(back.map > 0, 'and there is a map under the hero while the close plays, not a black screen (' + back.map + ' pieces)');
 check(back.ch === ch0 && back.closed === ch0, 'the save loads back at that chapter\'s close, not in front of it (' + JSON.stringify(back) + ')');
 // ...and rolls on from there: its upgrade page, then the next chapter
 for (let i = 0; i < 80 && !(await page.evaluate((c) => GAME.G.chapter > c, ch0)); i++){

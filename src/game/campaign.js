@@ -7,7 +7,13 @@
 import { refreshWorn } from './wardrobe.js';
 import { setPhase } from './run-state.js';
 import { autosave, saveAtClose } from './autosave.js';
-import { G, shared, heroKey } from '../state.js';
+import { G, shared, heroKey, player } from '../state.js';
+import { CFG } from '../data/config.js';
+import { missionById } from '../data/arcade.js';
+import { buildArena } from '../world/arena.js';
+import { spreadDef } from '../world/spread.js';
+import { findClearSpawn } from '../world/collision.js';
+import { playerPos } from '../player/helpers.js';
 import { MISSIONS } from '../data/missions.js';
 import { renderer } from '../engine/renderer.js';
 import { audioInit, S } from '../audio/sfx.js';
@@ -98,12 +104,24 @@ export function resumeChapter(run){
   if (G.checkpoint && !(G.checkpoint.ch >= 0)) G.checkpoint.ch = pos;
   startChapter(pos, { retry: true, card: true });
 }
+// the field of a chapter already won, empty, with the hero back at its start: something to stand on (and to wipe from)
+// while its close plays. Off a fresh page there is no map at all yet, and the hero stood in the black
+function standOnField(c){
+  if (!c) return;
+  const def = c.kind === 'waves' ? null : missionById(c.mission) || MISSIONS.refuge;
+  buildArena({ ...(def ? def.level : LEVELS[c.level]), ...c.arena });
+  const st = def && spreadDef(def).start, at = st ? { x: st[0], z: st[1] } : findClearSpawn(0, shared.arenaHalf * 0.5, CFG.player.radius + 1.0);
+  playerPos().set(at.x, 0, at.z); G.yaw = player.faceYaw = st ? st[2] || 0 : Math.PI;
+  player.vel.set(0, 0, 0); player.moveVel.set(0, 0, 0); player.vy = 0;
+}
 // a run saved as its chapter closed (it left for training from the unlock screen): the chapter stays won. Back at its
 // close: the upgrade page it hadn't reached yet, then the road on to the next chapter (game/flow.js 'chapterdone')
 export function resumeAtClose(run){
   G.actTwo = run.actTwo || null; G.storyHero = run.tale || null;
   G.chapter = run.chapter; G.chapterClosed = run.chapter;
   MUSIC.setAct((chapterAt(run.chapter) || {}).act);
+  refreshWorn();
+  standOnField(chapterAt(run.chapter));
   setPhase('chapterdone', 0.4, { enter: true, why: 'resume at close' });
   showBanner('', 'BACK TO THE STORY', 1.6);
 }

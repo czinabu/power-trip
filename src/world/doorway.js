@@ -14,6 +14,7 @@
 import { shared } from '../state.js';
 import { S } from '../audio/sfx.js';
 import * as THREE from 'three';
+import { wipe, stopWipe } from '../ui/wipe.js';
 
 // state: 0 shut · 1 open (the passage is walkable) · 2 through (the fade is running)
 const D = { doors: null, state: 0, open: 0, t: 0, then: null };
@@ -77,20 +78,51 @@ export function passageHold(pp, r){
   return true;
 }
 
-/* ---------- the fade to black ---------- */
-let veil = null;
+/* ---------- the way out of one place and into the next ----------
+   Two ways to cover the change: the screen fades to black (a walk into the dark of a doorway, a retry's quick dip), or the
+   old place's last picture stays up, still, while the next is built under it (holdPicture). When the new arena is up, either
+   is wiped off it (ui/wipe.js); a dip just fades back */
+let veil = null, still = null, plain = false, paint = null;
 function veilEl(){
   if (veil) return veil;
   veil = document.createElement('div');
   veil.id = 'doorfade';
-  veil.style.cssText = 'position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:3;transition:opacity 1s ease';
+  veil.style.cssText = 'position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;overflow:hidden;transition:opacity 1s ease';
   document.body.appendChild(veil);
   return veil;
 }
-export function fadeTo(v, secs){
+// dip: over the same place (a retry), so it fades back up instead of wiping
+export function fadeTo(v, secs, dip = false){
   const el = veilEl();
+  if (v){ dropPicture(); lifting = false; plain = dip; el.style.zIndex = 3; }
   el.style.transition = 'opacity ' + secs + 's ease';
   el.style.opacity = String(v);
 }
-export function liftFade(){ if (veil && veil.style.opacity !== '0') fadeTo(0, FADE_IN); }
-export const fadedOut = () => !!veil && veil.style.opacity === '1';
+// main.js: draws the world's picture as it stands onto the game's canvas, and hands that canvas over
+export function setPaint(fn){ paint = fn; }
+function dropPicture(){ if (veil) stopWipe(veil); if (still){ still.remove(); still = null; } }
+/* keep the picture on screen now, over whatever is built next (false: there's none to keep). It drifts in a hair while it
+   holds, which the browser does by itself, so a long build doesn't look like a hang */
+export function holdPicture(){
+  if (fadedOut()) return true;
+  const el = veilEl(), from = paint && paint();
+  if (!from || !from.width) return false;
+  dropPicture(); plain = lifting = false;
+  const k = Math.min(1, 1600 / from.width), c = document.createElement('canvas');
+  c.width = Math.round(from.width * k); c.height = Math.round(from.height * k);
+  try { c.getContext('2d').drawImage(from, 0, 0, c.width, c.height); } catch(e){ return false; }
+  c.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;transition:transform 6s linear;will-change:transform';
+  el.appendChild(c); still = c;
+  el.style.zIndex = 3; el.style.transition = 'none'; el.style.opacity = '1';
+  void c.offsetWidth; c.style.transform = 'scale(1.045)';
+  return true;
+}
+export function liftFade(){
+  if (!veil || veil.style.opacity === '0' || lifting) return;
+  if (plain || veil.style.opacity !== '1'){ fadeTo(0, FADE_IN); return; }
+  // (over everything while it goes: the new place comes on whole, its card with it)
+  lifting = true; veil.style.zIndex = 60;
+  wipe(veil, { wait: 4, done: () => { lifting = false; veil.style.transition = 'none'; veil.style.opacity = '0'; veil.style.zIndex = 3; dropPicture(); } });
+}
+let lifting = false;
+export const fadedOut = () => !!veil && !lifting && veil.style.opacity === '1';

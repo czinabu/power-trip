@@ -3,6 +3,7 @@
 // snow. Same ink language as the rest: one team colour (ally blue, never a foe's red-orange), a near-black outline,
 // no soft gradients. A ground ring under the feet that reads from any camera, and a bigger diamond over the head.
 import * as THREE from 'three';
+import { MARKS } from '../engine/renderer.js';
 
 export const ALLY_COLOR = 0x3fb8ff, ALLY_DOWN = 0xff5a4a;
 const INK = 0x07060a;
@@ -49,6 +50,6 @@ export function makeFriendTag(size = 1){
   const tag = new THREE.Mesh(tagGeo, new THREE.MeshBasicMaterial({ color: ALLY_COLOR, toneMapped: false, depthTest: false, transparent: true }));
   const rim = new THREE.Mesh(tagInkGeo, tagInkMat);
   rim.scale.setScalar(1.25); rim.renderOrder = 997; tag.add(rim);
-  tag.scale.setScalar(size); tag.renderOrder = 998;
+  tag.scale.setScalar(size); tag.renderOrder = 998; tag.layers.set(MARKS); rim.layers.set(MARKS);
   return tag;
 }

@@ -156,7 +156,7 @@ import { updateZoneMap, openZoneMap, closeZoneMap, zoneMapInfo } from './ui/zone
 import { HUBS, ALL_WINGS } from './data/hub.js';
 import { updateOnSet, onSetFigures } from './game/onset.js';
 import { updateAftermath, calmOn, calmTarget } from './game/aftermath.js';
-import { updateDoorway, doorState, goThrough, doorDark } from './world/doorway.js';
+import { updateDoorway, doorState, goThrough, doorDark, setPaint, holdPicture, liftFade } from './world/doorway.js';
 import { CALM_CFG } from './data/calm.js';
 import { lastInvite, arrive as coopArrive } from './ui/coop-ui.js';
 import { parseInvite } from './net/invite.js';
@@ -320,6 +320,7 @@ function tick(ts){
   bootFrame();   // the loading screen lifts once the first frames are drawn (ui/boot.js)
   qualityGovernor(!showcaseActive() && !G.paused && !G.skillSelect && !G.cutscene && G.mode === 'play');
 }
+setPaint(() => { if (showcaseActive() || G.mode === 'menu') return null; moodDraw(drawFrame); return renderer.domElement; });   // (the old place's last picture, wiped off the next: world/doorway.js)
 tick();
 
 /* expose configs + API for live tweaking and future edits (dev console) */
@@ -375,7 +376,7 @@ Object.assign(window.GAME, { onSet: onSetFigures, calm: { on: calmOn, target: ca
 Object.assign(window.GAME, { popups: { push: pushPopup, up: popupUp, waiting: popupsWaiting, toast: upToast, banner: showBanner, cfg: POPUPS } });   // one pop-up at a time (ui/popups.js), for tests
 Object.assign(window.GAME, { clearComms, updateComms, commsBusy, storyBeat, comms, doorState, calmOn, calmTarget, goThrough, doorDark, waitingUp, voteState });   // the story's voice lines (game/story.js), for tests
 import { playScene, playOpening, playDuelIntro, playBossIntro, skipScene, sceneOn, shotInfo } from './game/cutscene.js';
-Object.assign(window.GAME, { cutscene: { playScene, playOpening, playDuelIntro, playBossIntro, skipScene, sceneOn, shotInfo } });   // the cutscenes (game/cutscene.js), for tests
+Object.assign(window.GAME, { cutscene: { playScene, playOpening, playDuelIntro, playBossIntro, skipScene, sceneOn, shotInfo }, places: { holdPicture, liftFade } });   // the cutscenes (game/cutscene.js), for tests
 Object.assign(window.GAME, { objectiveInfo, holdObjectiveView });
 Object.assign(window.GAME, { trails: { info: trailInfo, tune: TRAIL_TUNE } });   // every blade's streak (fx/trail.js), for tests and tuning   // HOLD O: the objective view (ui/objective-view.js), for tests
 

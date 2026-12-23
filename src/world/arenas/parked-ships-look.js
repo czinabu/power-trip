@@ -23,7 +23,7 @@ function loft(rings){
    beskar plate, tusks painted along its jaw, gull wings with a great engine at each tip, the clan's helm on the fin */
 export function remodelHuntersShip(K, ship, pal){
   const { M, G } = K, S = K.sheaf(), air = { high: true }, skin = { high: true, flat: true };
-  ship.g.parent.remove(ship.g);
+  if (ship.g) ship.g.parent.remove(ship.g);   // (ship.fly: a shot of it in the air, its legs and ramp up: world/flight.js)
   const hull = M(pal.hull), hullD = M(pal.metal), bes = M(pal.beskar), dark = M(pal.metalD), gold = M(pal.trim), red = M(pal.cloth), bone = M(0xf0dcc0), glass = M(0x2c4c74), lamp = G(pal.lamp), jet = G(0x8ad8ff), jetW = G(0xe4f8ff);
   const side = (s, x, y, z) => g => g.rotateY(s * PI / 2).translate(s * x, y, z);   // (a panel's local +z out of the flank; its x runs along the ship)
 
@@ -62,11 +62,11 @@ export function remodelHuntersShip(K, ship, pal){
     S(new THREE.CircleGeometry(0.76, 14).rotateY(PI).translate(ex, ey, ez - 3.3), jet, skin); S(new THREE.CircleGeometry(0.42, 12).rotateY(PI).translate(ex, ey, ez - 3.34), jetW, skin);
     S(new THREE.SphereGeometry(0.16, 6, 5).translate(ex, ey + 1.36, ez + 2.3), G(s < 0 ? 0xff5a40 : 0x5aff8a), skin);
     // the main LEGS
-    leg(s * 2.4, -6.0, -0.9, 1);
+    if (!ship.fly) leg(s * 2.4, -6.0, -0.9, 1);
     // the FIN pair's low outboard strake
     S(loft([[-11.2, 0.12, 0, 2.0, 0.04], [-10.2, 0.14, 0, 1.9, 0.04], [-7.4, 0.14, 0, 0.3, 0.04]]).rotateZ(-s * 0.5).translate(s * 1.7, 5.0, 0), hullD, air);
   }
-  leg(0, 7.5, 0.9, 0.9);
+  if (!ship.fly) leg(0, 7.5, 0.9, 0.9);
   function leg(x, z, brace, k){
     S(new THREE.CylinderGeometry(0.26, 0.3, 1.1, 8).translate(x, 1.5, z), dark, air); S(new THREE.CylinderGeometry(0.15, 0.15, 1.1, 8).translate(x, 0.6, z), bes, skin); S(turned([[0.85 * k, 0], [0.8 * k, 0.16], [0.3, 0.32], [0.2, 0.5]], 8).translate(x, 0, z), hullD, air);
     S(new THREE.CylinderGeometry(0.09, 0.09, 1.5, 5).rotateX(Math.atan2(brace, 1)).translate(x, 1.1, z + brace / 2), dark, skin);
@@ -88,7 +88,7 @@ export function remodelHuntersShip(K, ship, pal){
   S(loft([[-12.0, 2.0, 2.5, 4.3, 0.5], [-10.2, 2.3, 2.1, 4.8, 0.6]]), dark, air); for (const y of [2.42, 4.55]) S(B(3.4, 0.24, 1.7, 0, y, -11.2), hullD, air); for (const s of [-1, 1]) S(roundBlock(0.2, 2.4, 1.1, { r: 0.08, batter: 0.02, lip: 0.04, seg: 1 }).translate(s * 2.2, 2.2, -11.2), hullD, air);
   for (const x of [-1.25, 0, 1.25]){ S(turned([[0.5, -0.5], [0.6, 0], [0.66, 0.5], [0.52, 0.52], [0.46, 0.1]], 10).rotateX(-PI / 2).translate(x, 3.4, -12.1), bes, air); S(new THREE.CircleGeometry(0.5, 12).rotateY(PI).translate(x, 3.4, -12.3), jet, skin); S(new THREE.CircleGeometry(0.26, 10).rotateY(PI).translate(x, 3.4, -12.33), jetW, skin); }
   // the RAMP down from the belly, the hold lit beyond it
-  { const y0 = 1.1, L = 4.6, a = Math.asin(0.85 / L), R = g => g.rotateX(-a).translate(0, y0, -8.2); S(R(B(2.8, 0.18, L, 0, 0, -L / 2)), hullD, air); for (let k = 0; k < 7; k++) S(R(B(2.4, 0.06, 0.14, 0, 0.11, -0.5 - k * 0.6)), dark, skin); for (const s of [-1, 1]){ S(R(B(0.14, 0.3, L, s * 1.4, 0.1, -L / 2)), gold, skin); S(new THREE.CylinderGeometry(0.06, 0.06, 1.9, 5).rotateX(0.75).translate(s * 1.25, 1.5, -9.2), bes, skin); }
+  if (!ship.fly){ const y0 = 1.1, L = 4.6, a = Math.asin(0.85 / L), R = g => g.rotateX(-a).translate(0, y0, -8.2); S(R(B(2.8, 0.18, L, 0, 0, -L / 2)), hullD, air); for (let k = 0; k < 7; k++) S(R(B(2.4, 0.06, 0.14, 0, 0.11, -0.5 - k * 0.6)), dark, skin); for (const s of [-1, 1]){ S(R(B(0.14, 0.3, L, s * 1.4, 0.1, -L / 2)), gold, skin); S(new THREE.CylinderGeometry(0.06, 0.06, 1.9, 5).rotateX(0.75).translate(s * 1.25, 1.5, -9.2), bes, skin); }
     S(new THREE.PlaneGeometry(2.6, 2.6).rotateX(PI / 2).translate(0, 0.98, -9.5), lamp, skin); K.pool(...at(0, -10.6), 4, pal.lamp, 0.5); }
   function at(lx, lz){ const c = Math.cos(ship.ry), n = Math.sin(ship.ry); return [ship.x + lx * c + lz * n, ship.z - lx * n + lz * c]; }
   S.done(ship.x, 0, ship.z, { ry: ship.ry });

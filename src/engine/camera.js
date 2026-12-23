@@ -15,6 +15,8 @@ import { TROOPER } from '../data/trooper.js';
 import { LOCK_CAM } from '../enemies/duel.js';
 import { KC, updateKillCam } from './killcam.js';
 import * as THREE from 'three';
+import { mood, heroBladeHex } from '../fx/mood-light.js';
+import { MOOD } from '../data/mood-light.js';
 /* the Jedi rig's aim point fixed to the hero (no lag): Jedi Academy draws its crosshair along the view from here, so it
    sits mid-screen at rest and rides out with the hero when a roll or a flip outruns the lens (player/aim.js) */
 export const jaAim = Object.assign(new THREE.Vector3(), { live: false });
@@ -233,6 +235,7 @@ function lockShot(){
     LOCK_LOOK.set((mx + LOCK_CAM.at.x) * 0.5, h.y + M.look + (LOCK_CAM.at.y - h.y - M.look) * 0.35, (mz + LOCK_CAM.at.z) * 0.5);
   }
   const w = lockW * lockW * (3 - 2 * lockW);
+  if (on && G.killCam !== false) mood(w * MOOD.lock, LOCK_CAM.at, heroBladeHex());   // the bound blades light the pair
   return w;
 }
 
@@ -253,6 +256,7 @@ function updatePlanCam(){
 // (C.boomLead), and starts closing in as the lens nears the prop; once clear it lets back out over a moment. Only a
 // prop that arrives faster than that still pulls it in at once. Skirting a wall or a pillar's corner no longer snaps
 // the view in and out. `snap`: no easing this frame (a cut to another shot)
+let wasShot = false;   // (the frame after a kill cam's cut back is a cut too)
 function applyBoom(v, ox, oy, oz, snap, dt){
   const C = CFG.camera, bx = v.x - ox, by = v.y - oy, bz = v.z - oz, len = Math.hypot(bx, by, bz);
   if (len < 1e-4) return;
@@ -414,7 +418,7 @@ export function updateCamera(dt){
   }
   if (lw > 0){ TMP.lerp(LOCK_LENS, lw); ox = pp.x; oy = pp.y + 1.3; oz = pp.z; }   // the saber lock's side shot (clipped back toward the hero's chest)
   const kw = lw > 0 ? 0 : KC.w;
-  if (kw > 0){ TMP.lerp(KC.lens, kw); ox = KC.look.x; oy = KC.look.y; oz = KC.look.z; }   // THE KILL CAM's side shot (clipped back toward the pair)
+  if (kw > 0){ TMP.copy(KC.lens); ox = KC.look.x; oy = KC.look.y; oz = KC.look.z; }   // THE KILL CAM's shot, a clean cut (clipped back toward the pair)
   // aiming up swings the lens down behind the hero; never let it sink below `minLensY` over their feet, so the
   // view never comes up from the floor. Past that point the swing it would have made raises the aim point instead,
   // so you can keep looking up at the same rate
@@ -439,16 +443,17 @@ export function updateCamera(dt){
   const lagBase = (adsFly) ? 0.000004 : (isGunner() && (player.boosting || speed > 14)) ? 0.02 : 0.000008;
   // (frozen sim: dt = 0 would leave the lens stuck on the last pause cut, so the FOV preview snaps straight to the gameplay spot)
   // (the Jedi rig has already done its own easing)
-  if (jedi || lw > 0 || kw > 0){ applyBoom(TMP, ox, oy, oz, lw > 0 || kw > 0, dt); camera.position.copy(TMP); }
+  if (jedi || lw > 0 || kw > 0){ applyBoom(TMP, ox, oy, oz, lw > 0 || kw > 0 || wasShot, dt); wasShot = kw > 0; camera.position.copy(TMP); }
   else {
-    const a = G.fovPreview ? 1 : 1 - Math.pow(lagBase, dt);
+    const cut = G.fovPreview || wasShot; wasShot = false;   // (back from a kill cam: straight to the follow spot, no glide)
+    const a = cut ? 1 : 1 - Math.pow(lagBase, dt);
     camera.position.lerp(TMP, a);
     // the shoulder swap already runs on its own timed ease (shoulderOffset): carry this frame's share of it in full
     // rather than through the follow lag too, or the swap would trail the lag and feel slow and soft
     const dOts = ots - lastOts;
     if (Math.abs(dOts) < 3){ camera.position.x += rv.x * dOts * (1 - a); camera.position.z += rv.z * dOts * (1 - a); }
     // (the boom works on where the lag leaves the lens: it trails the ideal spot, and could swing into a prop the ideal spot is clear of)
-    applyBoom(camera.position, ox, oy, oz, G.fovPreview, dt);
+    applyBoom(camera.position, ox, oy, oz, cut, dt);
   }
   lastOts = jedi ? 0 : ots;
   // SHAKE — trauma model: strength is shake², so chip damage barely registers and a boss slam rattles the screen.
@@ -498,7 +503,7 @@ export function updateCamera(dt){
   const ahead = C.lookAhead * (1 - td * C.topDownAhead);
   const look = jedi ? punchLook(LOOK, pw)   // JA: the view runs from the lens through its aim point, over the hero's head
     : punchLook(LOOK.set(tx + f.x*ahead + rv.x*ots, ty + C.lookUp + 0.3 + diveLook + aimRise - td * C.topDownDrop, tz + f.z*ahead + rv.z*ots), adsFly ? pw * 0.3 : pw);   // (and the aim leans less still)
-  camera.lookAt(lw > 0 ? look.lerp(LOCK_LOOK, lw) : kw > 0 ? look.lerp(KC.look, kw) : look);
+  camera.lookAt(lw > 0 ? look.lerp(LOCK_LOOK, lw) : kw > 0 ? KC.look : look);
   // camera ROLL into a strafe — subtle for the Jedi; a pronounced Max-Payne bank for the boosting Mando, but
   // damped right down while AIMING so the shot stays readable.
   const strafe = vx * (-f.z) + vz * f.x;
@@ -528,6 +533,6 @@ export function updateCamera(dt){
   const kickWant = player.zoom ? 0 : (adsCut > 0 ? 0 : (player.dashT > 0 ? 10 : 0) + clamp(speed * 0.2, 0, 6) + (isTrooper() ? TROOPER.sprint.fov * (player._sprK || 0) : 0)) + (stance().fovKick || 0);   // (no speed kick down the sights)
   kickS = G.fovPreview ? kickWant : kickS + (kickWant - kickS) * ease(player.zoom || adsCut > 0 ? Math.max(S.fovRate, C.adsIn) : S.fovRate, dt);   // (going down the sights clears it as fast as the zoom comes in)
   const swing = clamp(kickS - fovPunch - PUNCH_FOV * pw - lw * DUEL.lock.cam.fov * (0.5 + 0.5 * Math.abs(LOCK_CAM.bal)), -S.fovSwing, S.fovSwing);
-  const fov = camFov + swing - (kw > 0 ? KC.fov : 0);   // (the kill cam is a cut of its own: its lens narrows as it always did)
+  const fov = kw > 0 ? KC.fov : camFov + swing;   // (the kill cam is a cut of its own, on its own lens)
   if (Math.abs(camera.fov - fov) > 0.02){ camera.fov = fov; camera.updateProjectionMatrix(); }
 }

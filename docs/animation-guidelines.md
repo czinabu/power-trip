@@ -224,7 +224,7 @@ origin; otherwise a leaning runner's legs both trail behind him. Knees stay soft
 are eased onto (`LEG_SOFT`), because a two-bone knee snaps as it locks straight. Changes of speed take a beat to reach
 the legs (`blendIn`, `blendOut`, `shapeRate`), the rear foot swings first on setting off, and being thrown the other way
 mid-stride (`pathJump`) carries each foot over from where it was. A pose made of joint angles that lands on the ground
-(the slides, a slam) goes through `feetClearFloor`, which lifts any boot out of the floor.
+(the slides, a slam) goes through `feetClearFloor`, which eases any boot up out of the floor.
 
 ### Motion capture (prototype)
 
@@ -298,7 +298,7 @@ two-handed holds. That means:
 **Check every weapon at once** with `tools/shots/pose-audit.mjs`: it plays a hero with each weapon or form through his
 moves on a held clock, films each as a strip, and lists joints that snap in one frame, joints past their limits, sunk
 forearms, boots under the floor and an off hand that has left the gun. Run it on the old and the new build and compare.
-Fast cuts always list some snaps; a new one in a run, a hold or a change of move is a fault.
+The Jedi is held in a fight, or his blade goes out and every form is filmed bare-handed. Fast cuts always list some snaps; a new one in a run, a hold or a change of move is a fault.
 
 To preview: `npm run dev`, play, or capture frames with a fixed camera; the poses hot-reload with Vite.
 

@@ -122,7 +122,8 @@ await page.evaluate(() => {
     else if (what.startsWith('tap:')){ const k = what.slice(4); key(k, true); taps.push([3, () => key(k, false)]); }
     else if (what[0] === '+' || what[0] === '-') key(what.slice(1), what[0] === '+');
   };
-  const step = () => { p.stam = 100; p.force = 100; p.hp = Math.max(p.hp, 1000); if (p.jetMax) p.jet = p.jetMax; if (G.hero !== 'jedi' && !step.hot) p.heat = Math.min(p.heat || 0, 0.7);
+  // (held in a fight: in a calm the Jedi puts his blade away, and every form would be filmed bare-handed)
+  const step = () => { if (!p.holstered) p.lastHurt = G.gt; p.stam = 100; p.force = 100; p.hp = Math.max(p.hp, 1000); if (p.jetMax) p.jet = p.jetMax; if (G.hero !== 'jedi' && !step.hot) p.heat = Math.min(p.heat || 0, 0.7);
     __step(); taps = taps.filter(t => { if (--t[0] > 0) return true; t[1](); return false; }); };
   const reset = () => { taps = []; for (const k of HELD) key(k, false); GAME.keys['alt'] = false; btn(0, false); btn(2, false); GAME.sandboxClear && GAME.sandboxClear(); solids.length = 0;
     G.sandboxGod = true; G.yaw = 0; G.pitch = 0.12; p.walking = false; p.sprintOn = true; p.queuedAtk = false;
@@ -227,6 +228,7 @@ for (const w of WEAP){
     if (hero === 'jedi'){
       const tap = k => { for (const t of ['keydown', 'keyup']) document.dispatchEvent(new KeyboardEvent(t, { key: k, bubbles: true })); };
       if (p.holstered) tap('4');
+      if (p.unlit) tap('5');
       if (name === 'hands'){ tap('4'); return p.holstered ? name : 'saber'; }
       GAME.setLoadout([name, null, null]); GAME.switchStance(name, true); G.stanceCd = 0;
       for (let i = 0; i < 30; i++) __step();

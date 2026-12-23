@@ -181,15 +181,15 @@ export function gaitLegs(g, fwd, right, R, vis, base = null){
 
 /* BOOTS ON THE FLOOR — a pose made of joint angles (a slide, a kneel) knows nothing of the ground, and on longer or shorter
    legs a boot ends up under it. Any ankle lower than a boot's height above the hero's footing is brought up onto it, the
-   leg solved again to reach there and the foot keeping its angle. */
-export function feetClearFloor(R, vis){
+   leg solved again to reach there and the foot keeping its angle. `k01` = how much of the way. */
+export function feetClearFloor(R, vis, k01 = 1){
   vis.updateWorldMatrix(true, true);
   const low = player.group.position.y + ANK * SCALE * 0.75;
   _hinv.copy(R.hips.matrixWorld).invert();
   for (const [L, side] of [[R.legL, -1], [R.legR, 1]]){
     _p.setFromMatrixPosition(L.ank.matrixWorld);
     if (_p.y >= low) continue;
-    _p.y = low; _p.applyMatrix4(_hinv);
+    _p.y += (low - _p.y) * k01; _p.applyMatrix4(_hinv);
     const was = L.hip.rotation.x + L.knee.rotation.x, [h, k, r] = solveLeg(_p.z, _p.y + 0.06, _p.x - DIM.hipX * side, 0);
     L.hip.rotation.x = h; L.knee.rotation.x = k; L.hip.rotation.z = r;
     L.ank.rotation.x += was - h - k;

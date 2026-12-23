@@ -264,7 +264,7 @@ function foregrip(R, gun, V, z, out){
   const k = disc > 0 && a > 1e-8 ? THREE.MathUtils.clamp((-b + Math.sqrt(disc)) / a, 0, 1) : THREE.MathUtils.clamp(-b / Math.max(a, 1e-8), 0, 1);
   return out.copy(_g0).addScaledVector(d, k);
 }
-const OFF_REACH = 0.05;   // the fist's own reach past the wrist, less the bend kept in the elbow
+const OFF_REACH = -0.03;   // the bend kept in the elbow, less the fist's own reach past the wrist
 const OFF_FIST = new THREE.Vector3(...fistAt(-1));
 /* the foregrip in the off fist, cupped from below: the barrel lies along the fist's hollow (the wrist's z, the thumb toward
    the muzzle) and the gun sits on the palm, its top the way the left palm faces (the wrist's +x) */
@@ -291,7 +291,7 @@ function carryTo(hand, dir, k){
    deck ahead and across to the off side; the off hand stays on the foregrip from below, as it does shouldered. Both
    hands on IK (as the aim is), so the carry holds the gun in the fists on any body. */
 const _rd = new THREE.Vector3();
-const REST_HAND = new THREE.Vector3(0.21, -0.13, 0.2), REST_DIR = new THREE.Vector3(-0.68, -0.3, 0.68).normalize();   // (held in close enough that the off hand really reaches the foregrip)
+const REST_HAND = new THREE.Vector3(0.15, -0.18, 0.2), REST_DIR = new THREE.Vector3(-0.72, -0.18, 0.65).normalize();   // (held in close enough that the off hand really reaches the foregrip)
 // (`tuck`: hugged flat across the chest, the muzzle up by the off shoulder, for the trooper's combat roll: anim/agility.js)
 const TUCK_HAND = new THREE.Vector3(0.16, -0.16, 0.24), TUCK_DIR = new THREE.Vector3(-0.8, 0.58, 0.12).normalize();
 export function rifleRest(dt, R, player, tuck = false){

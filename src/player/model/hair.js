@@ -11,6 +11,7 @@
 
 import * as THREE from 'three';
 import { windAt, windClock } from '../../fx/wind.js';
+import { poseShell, offShell } from './shell.js';
 
 const H = 1 / 120, ITER = 3, GRAVITY = -9.8, DAMP = 0.985;
 const RIPPLE = 0.35;   // the share of the air's speed that shakes the strands (moving air is never smooth)
@@ -18,10 +19,12 @@ const RIPPLE = 0.35;   // the share of the air's speed that shakes the strands (
    hard the air takes it · bend: the most a stretch may turn from its combed line (radians) · bind: how much neighbouring
    strands hold together · n, levels: strands across the back, stretches down each */
 export const HAIR = {
-  long:  { n: 9,  levels: 4, pull: 26, drag: 1.5, bend: 1.05, bind: 0.35 },
-  waves: { n: 9,  levels: 3, pull: 40, drag: 1.7, bend: 0.9,  bind: 0.35 },
-  locs:  { n: 11, levels: 4, pull: 18, drag: 0.9, bend: 1.05, bind: 0.1 },
+  long:  { n: 11, levels: 6, pull: 26, drag: 1.5, bend: 1.05, bind: 0.35 },
+  waves: { n: 11, levels: 5, pull: 40, drag: 1.7, bend: 0.9,  bind: 0.35 },
+  locs:  { n: 13, levels: 6, pull: 18, drag: 0.9, bend: 1.05, bind: 0.1 },
   braid: { pull: 14, drag: 0.8, bend: 0.95, bind: 0 },
+  // an NPC's tail (enemies/detail.js) and the braids of the saber cast
+  tail:  { pull: 16, drag: 1.0, bend: 0.8, bind: 0 },
   tucked: { pull: 60, drag: 0, bend: 0.2, bind: 0 },   // (the braid inside a raised hood)
 };
 const LOOSE_FROM = 0.055;   // how far over the head joint hair stops lying on the skull and hangs (just under the ears)
@@ -33,11 +36,12 @@ const smooth = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
    object that is hidden with this hero's head. capsules: [[jointA, jointB, radius]], what the hair lies on */
 export function makeStrands({ joint, strands, kind, group, shown, capsules, root }){
   const P = strands[0].length, S = strands.length, n = S * P;
-  const rest = strands.flat(), dir = [], bones = [];
+  const rest = strands.flat(), dir = [], bones = [], turn = [];
   for (let s = 0; s < S; s++) for (let i = 0; i < P - 1; i++){
     const a = rest[s * P + i];
     dir.push(rest[s * P + i + 1].clone().sub(a).normalize());
-    bones.push(group(joint, a.toArray()));
+    const b = group(joint, a.toArray());
+    bones.push(b); turn.push(b.quaternion.clone());   // (an NPC's band may rest turned)
   }
   root.updateWorldMatrix(true, true);
   // the style as modelled may lie closer than a capsule's radius: each point keeps off by what it does at rest,
@@ -48,16 +52,17 @@ export function makeStrands({ joint, strands, kind, group, shown, capsules, root
   const len = new Float32Array(n), across = new Float32Array(n);
   for (let i = 0; i < n; i++){ if (i % P) len[i] = rest[i].distanceTo(rest[i - 1]); if (i >= P) across[i] = rest[i].distanceTo(rest[i - P]); }
   const buf = () => new Float32Array(n * 3);
-  return { ...HAIR[kind], joint, rest, dir, bones, shown, capsules, root, keep, len, across, P, S, count: n, scale, h: H, live: false,
-           pos: buf(), prev: buf(), pin: buf(), pin0: buf(), pin1: buf(), segs, segs0: segs.slice(), segs1: segs.slice() };
+  return { ...HAIR[kind], joint, rest, dir, bones, turn, shown, capsules, root, keep, len, across, P, S, count: n, scale, h: H, live: false,
+           pos: buf(), prev: buf(), pin: buf(), pin0: buf(), pin1: buf(), moved: buf(), gap: new Float32Array(n).fill(kind === 'braid' ? 0.02 : 0.014), shell: null, seen: Array.from({ length: n * 2 }, () => ({})), segs, segs0: segs.slice(), segs1: segs.slice() };
 }
 
 /* the strands of a Blender hairpiece: geo in the rig's rest frame. Below the ears it is sorted round the back of the head,
-   and each strand runs down the middle of the hair that hangs there. Returns { H, weigh } for styles.js addSkinned,
-   whose bones are [joint, ...H.bones] */
-export function hangStrands(geo, kind, o){
-  const { n, levels } = HAIR[kind], pos = geo.attributes.position, at = o.root.worldToLocal(o.joint.getWorldPosition(new THREE.Vector3()));
-  const top = at.y + LOOSE_FROM, round = (x, z) => Math.atan2(x, -(z - at.z));   // 0 straight behind him
+   and each strand runs down the middle of the hair that hangs there. at: the head joint in that frame. Returns the strands'
+   points from the head joint, `gaps` (how far off the outfit each has to stay) and weigh(x, y, z), a vertex's weights:
+   0 the head, then every strand's stretches in turn */
+export function readStrands(geo, kind, at, { n, levels, from = LOOSE_FROM } = HAIR[kind]){
+  const pos = geo.attributes.position;
+  const top = at.y + from, round = (x, z) => Math.atan2(x, -(z - at.z));   // 0 straight behind him
   let low = Infinity, wide = 0;
   for (let i = 0; i < pos.count; i++) if (pos.getY(i) < top - 0.02){ low = Math.min(low, pos.getY(i)); wide = Math.max(wide, Math.abs(round(pos.getX(i), pos.getZ(i)))); }
   wide = Math.min(wide, 2);
@@ -76,7 +81,15 @@ export function hangStrands(geo, kind, o){
     }
     strands.push(line);
   }
-  const A = makeStrands({ ...o, strands, kind });
+  // how thick the hair is on a strand's inner side: how far off the outfit its middle has to stay
+  const gaps = strands.flatMap((line, s) => line.map(p => {
+    let thick = 0.008;
+    for (let i = 0; i < pos.count; i++){
+      const x = pos.getX(i), z = pos.getZ(i), y = pos.getY(i);
+      if (Math.abs(y - at.y - p.y) < step * 0.5 && Math.abs(round(x, z) - (s / (n - 1) * 2 - 1) * wide) < wide / (n - 1)) thick = Math.max(thick, Math.hypot(p.x, p.z) - Math.hypot(x, z - at.z));
+    }
+    return Math.min(0.03, thick + 0.004);
+  }));
   // a vertex goes with the two strands either side of it, and the two stretches it lies between (the head's, at the top)
   const weigh = (x, y, z) => {
     const d = (top - y) / step - 0.5;
@@ -89,7 +102,13 @@ export function hangStrands(geo, kind, o){
     }
     return out;
   };
-  return { H: A, weigh };
+  return { strands, gaps, weigh };
+}
+// a hero's hairpiece on strands: { H, weigh } for styles.js addSkinned, whose bones are [joint, ...H.bones]
+export function hangStrands(geo, kind, o){
+  const { strands, gaps, weigh } = readStrands(geo, kind, o.root.worldToLocal(o.joint.getWorldPosition(new THREE.Vector3()))), H = makeStrands({ ...o, strands, kind });
+  H.gap.set(gaps);
+  return { H, weigh };
 }
 
 // the capsules' ends in world space (ax ay az bx by bz each)
@@ -159,6 +178,35 @@ function step(A, floor, h, air){
   }
 }
 
+/* ALWAYS OUTSIDE WHAT HE WEARS (shell.js): once the steps are done, every point under the outfit, or nearer it than the hair
+   round it is thick, comes out through the way the cloth faces, root to tip, each stretch keeping its length. The push
+   moves where the point was as well, so it adds no speed */
+const _out = [0, 0, 0];
+function layOut(A){
+  if (!A.shell) return;
+  const { pos: X, prev: Q, P, count: n, scale: s, shell } = A;
+  poseShell(shell);
+  for (let i = 0; i < n; i++){
+    if (!(i % P)) continue;
+    const j = i * 3, x0 = X[j], y0 = X[j+1], z0 = X[j+2], L = A.len[i] * s, gap = A.gap[i] * s;
+    // (carried along with the point above it, if that was moved)
+    let x = x0 + A.moved[j-3], y = y0 + A.moved[j-2], z = z0 + A.moved[j-1];
+    for (let k = 0; k < 5; k++){
+      let off = offShell(shell, s, x, y, z, _out, A.seen[i]), d = gap - off;
+      if (off >= gap && L > 0.07 * s){   // (a long stretch: its middle too, which the end lifts by half of what it moves)
+        off = offShell(shell, s, (x + X[j-3]) / 2, (y + X[j-2]) / 2, (z + X[j-1]) / 2, _out, A.seen[n + i]); d = Math.min(L, (gap - off) * 2);
+      }
+      if (off < gap){ d += 0.001 * s; x += _out[0] * d; y += _out[1] * d; z += _out[2] * d; }
+      let dx = x - X[j-3], dy = y - X[j-2], dz = z - X[j-1]; const l = L / (Math.sqrt(dx*dx + dy*dy + dz*dz) || 1e-6);
+      x = X[j-3] + dx * l; y = X[j-2] + dy * l; z = X[j-1] + dz * l;
+      if (off > gap - 0.0015 * s) break;
+    }
+    X[j] = x; X[j+1] = y; X[j+2] = z;
+    A.moved[j] = x - x0; A.moved[j+1] = y - y0; A.moved[j+2] = z - z0;
+    Q[j] += x - x0; Q[j+1] += y - y0; Q[j+2] += z - z0;
+  }
+}
+
 // each bone to its stretch of the strand, in the head's frame
 function pose(A){
   _inv.copy(A.joint.matrixWorld).invert();
@@ -166,7 +214,7 @@ function pose(A){
   for (let s = 0, b = 0; s < A.S; s++) for (let i = 0; i < P - 1; i++, b++){
     const j = (s * P + i) * 3, g = A.bones[b];
     g.position.set(X[j], X[j+1], X[j+2]).applyMatrix4(_inv);
-    g.quaternion.copy(_q.setFromUnitVectors(A.dir[b], _d.set(X[j+3], X[j+4], X[j+5]).applyMatrix4(_inv).sub(g.position).normalize()));
+    g.quaternion.multiplyQuaternions(_q.setFromUnitVectors(A.dir[b], _d.set(X[j+3], X[j+4], X[j+5]).applyMatrix4(_inv).sub(g.position).normalize()), A.turn[b]);
   }
 }
 
@@ -176,7 +224,7 @@ export function stepHair(target, dt, floor, near = true){
   for (const A of target.hair){
     if (!near || !A.shown.visible){ A.live = false; continue; }
     const jump = _p.copy(A.rest[0]).applyMatrix4(A.joint.matrixWorld).distanceTo(_d.fromArray(A.pos));
-    if (!A.live || jump > 1.5){ reset(A); pose(A); A.live = true; continue; }
+    if (!A.live || jump > 1.5){ reset(A); layOut(A); pose(A); A.live = true; continue; }
     if (dt <= 0) continue;
     [A.pin0, A.pin1] = [A.pin1, A.pin0]; [A.segs0, A.segs1] = [A.segs1, A.segs0];
     pinAll(A, A.pin1); measure(A.capsules, A.scale, A.segs1);
@@ -187,7 +235,7 @@ export function stepHair(target, dt, floor, near = true){
       for (let i = 0; i < A.segs.length; i++) A.segs[i] = A.segs0[i] * g + A.segs1[i] * f;
       step(A, floor, h, true);
     }
-    pose(A);
+    layOut(A); pose(A);
   }
 }
 // let it hang over a still pose
@@ -196,6 +244,6 @@ export function settleHair(target, seconds){
     if (!A.shown.visible) continue;
     reset(A);
     for (let t = 0; t < seconds; t += H) step(A, -Infinity, H, false);
-    pose(A); A.live = true;
+    layOut(A); pose(A); A.live = true;
   }
 }

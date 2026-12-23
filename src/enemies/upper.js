@@ -13,7 +13,7 @@
 //     twitchy servo glances and no breath at all, an officer's raised chin, a scout's hunch, a purge trooper's prowl
 //   · FACE — a unit with a face (enemies/detail.js) blinks, and works its jaw when it talks (an officer's order, a
 //     line in a cutscene: userData.talk) or grimaces when it's hit; slack-jawed and half-lidded when it falls
-//   · HAIR — a tail, a braid or long hair streams back on the run, swings out on a turn and is blown by a blast
+//   · HAIR — a tail, a braid or long hair streams back on the run, swings out on a turn, is blown by a blast and lies on the clothes (loosehair.js)
 //   · GEAR — the pouches, holster and canteen on the belt (detail.js belt) bounce with each footfall and lag a turn
 // mode 'off' (dead, floored, held in the Force) eases it all back to the rest pose; 'hold' freezes it (stasis).
 // It also tells the unit's armour wear (kit.js wearArmor) where the feet are, so the grime starts at the boots.
@@ -22,7 +22,7 @@ import { clamp } from '../utils.js';
 import { LID_OPEN } from './detail.js';
 import { solveHolds } from './holds.js';
 import { stepCapes } from './realcape.js';
-import { windAt } from '../fx/wind.js';
+import { stepLooseHair } from './loosehair.js';
 import { stanceArms, fistFollow } from './foestance.js';
 
 const ease = (cur, want, dt, rate) => cur + (want - cur) * (1 - Math.exp(-rate * dt));
@@ -126,7 +126,6 @@ export function updateUpper(o, g, dt, aim, mode = 'on'){
     if (hd){ hd.rotation.x += -bend.f * 0.4 - bend.skid * 0.15 + bend.slump * 0.5; hd.rotation.z += bend.slump * 0.25 * (U.lollSide || (U.lollSide = Math.random() < 0.5 ? -1 : 1)); }
   }
   if (u.lids || u.jaw) faceLife(U, o, u, dt, mode, talk);
-  if (u.hair0) hairSwing(U, g, u, dt, mode);
   if (u.gearL || u.gearR || u.gearB) gearSwing(U, o, g, u, dt, mode);
   if (u.capes) stepCapes(u, dt, g.position.y + 0.03);   // a boss's: real cloth (enemies/realcape.js)
   else if (u.cape0) capeSwing(U, g, u, dt, mode);
@@ -142,6 +141,7 @@ export function updateUpper(o, g, dt, aim, mode = 'on'){
       if (hd){ hd.rotation.x += -Math.sign(g.rotation.x || 1) * f * 0.35; hd.rotation.z += (U.lollSide || (U.lollSide = Math.random() < 0.5 ? -1 : 1)) * f * 0.3; }
     }
   }
+  if (u.loose) stepLooseHair(u, g, dt);   // (last: it lies on the pose as it ends up)
 }
 
 // how far the body has tipped over (0 upright → 1 lying flat), from the group's pitch and roll
@@ -202,33 +202,6 @@ function capeSwing(U, g, u, dt, mode){
     C.a[i] = Math.max(C.a[i], i ? -0.12 : -0.04);   // never in through the back or the legs
     b.rotation.x = C.rest[i] + C.a[i];
     b.rotation.z = C.z[i];
-  }
-}
-
-/* LOOSE HAIR (enemies/detail.js: a tail, a braid, long hair) on one or two bands, sprung as the cape is: the air it runs
-   through and any gust near it (fx/wind.js) stream it, a turn of the body or a snap of the head swings it out, and it
-   hangs straight as the head nods. Two springs a unit, so a crowd can wear it */
-const _air = [0, 0, 0];
-function hairSwing(U, g, u, dt, mode){
-  const bones = [u.hair0, u.hair1], yaw = g.rotation.y + (u.chest ? u.chest.rotation.y : 0) + (u.head ? u.head.rotation.y : 0);
-  const S = U.hair || (U.hair = { px: g.position.x, pz: g.position.z, yaw, vx: 0, vz: 0, rest: bones.map(b => b ? b.rotation.clone() : null), a: [0, 0], va: [0, 0], z: [0, 0], vz2: [0, 0] });
-  const h = Math.min(dt, 1 / 30), s = g.scale.x || 1;
-  let vx = (g.position.x - S.px) / dt, vz = (g.position.z - S.pz) / dt;
-  if (Math.hypot(vx, vz) > 30) vx = vz = 0;   // (a teleport or a respawn)
-  const turn = clamp(wrap(yaw - S.yaw) / dt, -12, 12), k = Math.min(1, dt * 12);
-  S.px = g.position.x; S.pz = g.position.z; S.yaw = yaw; S.vx += (vx - S.vx) * k; S.vz += (vz - S.vz) * k;
-  windAt(g.position.x, g.position.y + 1.9 * s, g.position.z, _air);
-  const ax = _air[0] - S.vx, az = _air[2] - S.vz, sp = Math.min(1, Math.hypot(ax, az) / 6);   // the air past the head
-  const back = -(ax * Math.sin(yaw) + az * Math.cos(yaw)), side = ax * Math.cos(yaw) - az * Math.sin(yaw);
-  const nod = (u.chest ? u.chest.rotation.x : 0) + (u.head ? u.head.rotation.x : 0), on = mode === 'off' ? 0 : 1;
-  const wantA = clamp(back * 0.07 + Math.abs(turn) * 0.03 - nod * 0.7 * on, -0.1, 0.95), wantZ = clamp(side * 0.05 + turn * 0.07, -0.6, 0.6);
-  for (let i = 0; i < 2; i++){
-    const b = bones[i];
-    if (!b) continue;
-    const K = i ? 55 : 80, c = 2 * Math.sqrt(K) * 0.35, f = sp * 0.07 * Math.sin(U.t * 9 - i * 1.4), w = i ? 0.55 : 0.8;   // (the lower band slower: it trails the upper)
-    S.va[i] += (K * (wantA * w + f - S.a[i]) - c * S.va[i]) * h; S.a[i] = clamp(S.a[i] + S.va[i] * h, i ? -0.25 : -0.04, 1);   // (never in through the neck)
-    S.vz2[i] += (K * (wantZ * w + f * 0.5 - S.z[i]) - c * S.vz2[i]) * h; S.z[i] = clamp(S.z[i] + S.vz2[i] * h, -0.6, 0.6);
-    b.rotation.set(S.rest[i].x + S.a[i], S.rest[i].y, S.rest[i].z + S.z[i]);
   }
 }
 

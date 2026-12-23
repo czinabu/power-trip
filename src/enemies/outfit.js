@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import npcUrl from './npc.glb?url';
+import { readStrands } from '../player/model/hair.js';
 
 // how wide the dressed body stands (tools/blender/npc.py SHX, HIPX): the shoulder joints and the hips, out from the spine
 export const FIT = { shx: 0.29, hipx: 0.125 };
@@ -55,27 +56,37 @@ const pieces = (set, parts) => SETS[set].filter(P => parts.includes(P.part)).map
    (A joint's group may be scaled: what hangs from it is broader or slighter for it, enemies/mesh.js dress) */
 export function wear(k, set, parts, joints, recolour = null){
   for (let P of pieces(set, parts)){
-    if (joints.hair0 && LONG.has(P.part)) P = loosen(P);
+    let on = joints;
+    if (LONG.has(P.part)){ P = loosen(P); on = { ...joints, ...hairBands(k, joints.head, P.lines, P.part, P.gaps) }; }   // (loose: enemies/loosehair.js)
     const key = recolour ? recolour(P.key, P) : null;
-    if (key !== false) k.piece(key || P.key, P, joints);
+    if (key !== false) k.piece(key || P.key, P, on);
   }
 }
-/* LONG HAIR hangs from two bands of its own ('hair0' under the ears, 'hair1' below it, enemies/upper.js hairSwing): the
-   piece again, its weights eased from the head down into them. HANG: where the bands pivot, from the head joint */
-export const LONG = new Set(['long', 'waves', 'locs']), HANG = [[0, 0.1, -0.05], [0, 0.01, -0.07]];
+/* LONG HAIR hangs from strands of its own (enemies/loosehair.js), fewer than a hero's: the piece again, skinned to them */
+const LONG = new Set(['long', 'waves', 'locs']), STRANDS = { n: 9, levels: 5, from: 0.115 };   // (from: hanging from over the ears, so it can go over a collar that stands high)
 function loosen(P){
   if (P.loose) return P.loose;
-  const head = P.rest[P.joints.indexOf('head')], n0 = P.joints.length, ease = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+  const head = P.rest[P.joints.indexOf('head')], n0 = P.joints.length, h = P.joints.indexOf('head'), { strands, gaps, weigh } = readStrands(P.geo, P.part, head, STRANDS);
   const again = src => {
-    const g = src.clone(), pos = g.attributes.position, idx = new Uint16Array(pos.count * 4), wt = new Float32Array(pos.count * 4), h = P.joints.indexOf('head');
-    for (let i = 0; i < pos.count; i++){
-      const y = pos.getY(i) - head.y, a = ease((HANG[0][1] + 0.04 - y) / 0.08), b = a * ease((HANG[1][1] + 0.05 - y) / 0.1);
-      idx.set([h, n0, n0 + 1, 0], i * 4); wt.set([1 - a, a - b, b, 0], i * 4);
-    }
+    const g = src.clone(), pos = g.attributes.position, idx = new Uint16Array(pos.count * 4), wt = new Float32Array(pos.count * 4);
+    for (let i = 0; i < pos.count; i++) weigh(pos.getX(i), pos.getY(i), pos.getZ(i)).slice(0, 4).forEach(([b, w], j) => { idx[i*4+j] = b ? n0 + b - 1 : h; wt[i*4+j] = w; });
     g.setAttribute('skinIndex', new THREE.BufferAttribute(idx, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(wt, 4));
     return g;
   };
-  return (P.loose = { ...P, joints: [...P.joints, 'hair0', 'hair1'], rest: [...P.rest, ...HANG.map(p => head.clone().add(new THREE.Vector3(...p)))], geo: again(P.geo), hull: P.hull && again(P.hull) });
+  const lines = strands.map(l => l.map(p => p.toArray())), at = strands.flatMap(l => l.slice(0, -1));
+  return (P.loose = { ...P, lines, gaps: gaps.map(x => x + 0.007), joints: [...P.joints, ...at.map((_, i) => 'hair' + i)], rest: [...P.rest, ...at.map(p => head.clone().add(p))], geo: again(P.geo), hull: P.hull && again(P.hull) });
+}
+/* the bones of a design's loose hair: lines of points in group h's frame, a bone at each but a line's last, all straight on
+   the head. Noted on the design for enemies/loosehair.js to bring to life. Returns { hair0, hair1, … } */
+export function hairBands(k, h, lines, kind, gaps){
+  const all = k.body.userData.hair || (k.body.userData.hair = []), n0 = all.reduce((s, H) => s + H.bones.flat().length, 0), out = {}, H = { kind, bones: [], ends: [], gaps };
+  let i = 0;
+  for (const line of lines){
+    H.bones.push(line.slice(0, -1).map(p => { const name = 'hair' + (n0 + i); out['hair' + i++] = k.bone(name, h, p); return name; }));
+    H.ends.push(line[line.length - 1].map((v, j) => v - line[line.length - 2][j]));   // (the tip, from the last bone)
+  }
+  all.push(H);
+  return out;
 }
 // the same pieces as one hard prop on a group whose origin is the head joint (a helmet hung on a belt)
 export const hang = (k, set, part, g) => wear(k, set, [part], { head: g });

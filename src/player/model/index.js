@@ -12,6 +12,7 @@ import { MANDO_PARTS } from './mando.js';
 import { TROOPER_PARTS } from './trooper.js';
 import { chainGeo, chainWeights, rounded } from './skin.js';
 import { makeCloth } from './cloth.js';
+import { makeShell } from './shell.js';
 import { makeStrands, hangStrands, HAIR } from './hair.js';
 import { KEEL } from './shapes.js';
 import { mountLoadout, WEAPON_MODELS } from './weapons.js';
@@ -214,16 +215,22 @@ function dress(R, S, hero, PARTS, player){
     // (a material named ...-matte drops the rim light, which would trace a beard's edge in white, and is lifted just
     // out of the black-cloth fill (styles.js), which greys a black beard at the grazing angles it is all made of)
     const matOf = g => g.mat.endsWith('-matte') ? S.mat(g.mat.slice(0, -6), { noRim: 1, shade: 1.25 }) : g.mat;
+    const garb = [];
     for (const g of newGear){
       const fitted = fitBody(g.geo, g.W, k.bodyFit);
       if (g.slot === 'hair' && HAIR[g.piece]){   // (long hair: skinned to strands of its own)
         const { H, weigh } = hangStrands(fitted.geo, g.piece, hairOn(R.head));
         player.hair.push(H);
-        parts.push(S.addSkinned(fitted.geo, matOf(g), R.vis, R.vis, [R.head, ...H.bones], weigh, { outline: g.ink }));
+        parts.push(H.mesh = S.addSkinned(fitted.geo, matOf(g), R.vis, R.vis, [R.head, ...H.bones], weigh, { outline: g.ink }));
         continue;
       }
-      parts.push(S.addSkinned(fitted.geo, matOf(g), R.vis, R.vis, bones, fitted.weigh, { outline: !/film$/.test(g.piece) && g.ink }));
+      const m = S.addSkinned(fitted.geo, matOf(g), R.vis, R.vis, bones, fitted.weigh, { outline: !/film$/.test(g.piece) && g.ink });
+      parts.push(m);
+      if (!g.slot || !['hair', 'beard', 'marks'].includes(g.slot)) if (!/^(skin|hair|eyes)/.test(g.mat)) garb.push(m);
     }
+    // his loose hair lies on what he wears, whatever it is (shell.js)
+    const loose = heroName === 'jedi' ? player.hair : [];
+    if (loose.length && garb.length){ const shell = makeShell(garb, R.head); for (const H of loose){ H.shell = shell; H.over = garb; } }
   }
   return { parts };
 }

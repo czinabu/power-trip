@@ -152,8 +152,12 @@ export function buildSithGateArena(L){
   for (let i = 0; i < 10; i++){
     const a = i / 10 * Math.PI * 2 + 0.31, x = Math.cos(a) * 20, z = Math.sin(a) * 20;
     if (z < -17 && Math.abs(x) < 10) continue;   // (the gate's end stays open)
-    if (Math.hypot(x - S.sky[0], z - S.sky[1]) < 6 || Math.hypot(x - S.seal[0], z - S.seal[1]) < 6 || Math.hypot(x - S.line[0], z - S.line[1]) < 7) continue;
+    if (Math.hypot(x - S.sky[0], z - S.sky[1]) < 6 || Math.hypot(x - S.seal[0], z - S.seal[1]) < 6) continue;
     const broken = R() < 0.3, h = broken ? 2.6 + R() : 10 + R() * 3;
+    if (Math.hypot(x - S.line[0], z - S.line[1]) < 8){   // (none on the way in: it stood right in front of the hero as they came in, and hid the gate)
+      shared.openGround = [{ x, z, hx: 1.35, hz: 1.35, h, box: true }];   // (nor a raised deck in its place: world/perches.js)
+      continue;
+    }
     K.column(x, z, 1.0, h, stone, { taper: 0.84 });
     K.box(x, z, 1.35, 1.35, 0.45, stoneD, { climbable: true });
     if (!broken) flat(K.deco(new THREE.BoxGeometry(0.14, h * 0.5, 0.06), glow, x - Math.cos(a) * 0.95, h * 0.5, z - Math.sin(a) * 0.95, 0, -a + Math.PI / 2, 0));

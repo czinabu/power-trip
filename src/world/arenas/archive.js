@@ -9,6 +9,7 @@ import { arenaKit, seeded } from './kit.js';
 import { buildSanctum, shelfFaces } from '../sanctum.js';
 import { skin } from '../dress.js';
 import { spot } from '../spots.js';
+import { liveProp } from '../camblock.js';
 
 /* THE BURNING ARCHIVE (half-size 30, from its level's arena). The great reading hall under the temple, its vault burned through in places:
      · the READING DAIS in the middle: a low stepped round of stone with the archive's holocron plinth on top;
@@ -63,7 +64,7 @@ export function buildArchiveArena(L){
   if (L.route){   // the mission's route (archive-route.js): the floor gives way under it, so it stays a piece of its own
     const g = new THREE.Group(), kids = shared.arenaGroup.children.slice(d0); for (const m of kids) g.add(m);
     g.userData.noBake = true; shared.arenaGroup.add(g);
-    shared.archive = { dais: g, daisSolids: solids.slice(s0) }; for (const c of shared.archive.daisSolids) c.live = true;
+    shared.archive = { dais: g, daisSolids: solids.slice(s0) }; for (const c of shared.archive.daisSolids) c.live = true; liveProp(g, shared.archive.daisSolids);
     at.steps = []; at.plinth = at.cube = null;
   }
 

@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { shared, solids } from '../../state.js';
 import { arenaKit, seeded, at } from './kit.js';
 import { toon, inkify } from '../ink.js';
+import { liveProp } from '../camblock.js';
 import { buildCivilian } from '../../enemies/civilian.js';
 import { spot } from '../spots.js';
 
@@ -152,6 +153,7 @@ function buildTransport(){
     list.push({ x: ox, z: oz - 5 - (d0 + d1)/2 * run, hx: 1.2, hz: 1.07 * run / 2, h: oy + 1.15 - d0 * slope, box: true, climbable: true });
   }
   for (const s of list){ s.live = true; s.matter = 'metal'; }   // (it lifts off: nothing else's collider may rest on it, world/autosolid.js)
+  liveProp(g, list, [ramp]);
   solids.push(...list);
   shared.refugeShip = { group: g, ramp, glow: glowM, hatch, solids: list };
 }

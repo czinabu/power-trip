@@ -59,6 +59,7 @@ import { players, targetable } from '../player/players.js';
 import { LOCK, lockRate } from './locks.js';
 import { diffDmgMul, diffBossCheckpoint } from '../data/difficulty.js';
 import { startBattleFx, stopBattleFx, updateBattleFx } from '../fx/battle.js';
+import { roomToLook } from './blocking.js';
 import { playDuelIntro, resetScenes, playScene, sceneOn, guestsAnswering } from './cutscene.js';
 import { spawnFinale, dropFinale, phaseReached, guestPhase } from '../boss/finale.js';
 import { beginTwist, updateTwist, endTwist, twistGate, twistTarget, twistStatus, twistNote, twistSnap, twistSync } from './twists.js';
@@ -135,7 +136,7 @@ export function startMission(id = 'refuge', fromObjective = 0, guest = false, op
   Object.assign(M, { on: true, def, i: fromObjective, o: null, s: null, fx: [], panelT: 0, endT: 0, won: false, failT: 0, quarry: null, qHp: 0, vip: null, run: M.run + 1, carry: (opts.retry && M.carry) || {}, guest, begun: -1, net: null,
                      alarmed: opts.retry ? !!M.alarmed : false, chapter: ch, title, kick: ch ? ch.kicker : (def.raid ? 'RAID · ' : def.arcade ? 'CHALLENGE · ' : def.side ? 'SIDE MISSION · ' : 'MISSION · ') + title });
   medalsBegin(rawDef, !!opts.retry);   // the medals' count (game/medals.js): a retry keeps it running
-  const st = (fromObjective && def.objectives[fromObjective].start) || def.start;   // a retry may begin further along
+  const at = (fromObjective && def.objectives[fromObjective].start) || def.start, st = at && roomToLook(at);   // a retry may begin further along (and room for the camera behind them: game/blocking.js)
   shared.secretFrom = def.start || st || null;   // where the map's secrets are walked out from (game/secrets.js): the same for every player and every retry
   if (st){ playerPos().set(st[0], 0, st[1]); G.yaw = player.faceYaw = st[2] || 0; }
   noteGuests(ch && ch.guests);   // (both screens: a co-op guest draws them by name, allies/squad.js syncNetSquad)

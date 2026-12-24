@@ -134,7 +134,7 @@ function shoulderOffset(pp, eyeY, rv, mag, dt){
   // the way, shrink the offset to what's clear. It closes in at once, and opens back out gently
   const reach = swap.w * swap.mag * 1.2;
   let room = 1;
-  if (Math.abs(reach) > 0.05) room = cameraClearance(pp.x, eyeY, pp.z, pp.x + rv.x * reach, eyeY, pp.z + rv.z * reach, 0.25);
+  if (Math.abs(reach) > 0.05) room = roomTo(pp.x, eyeY, pp.z, pp.x + rv.x * reach, eyeY, pp.z + rv.z * reach, 0.25);
   swap.room = room < swap.room ? room : swap.room + (room - swap.room) * Math.min(1, dt * 6);
   return swap.w * swap.mag * swap.room;
 }
@@ -248,8 +248,11 @@ function lockShot(){
   return w;
 }
 
-// a cutscene ended (game/cutscene.js): the Jedi rig starts over from its ideal spot instead of swooping in from before it
-export function resetCameraRig(){ jaLive = false; camFov = camera.fov; kickS = 0; punch = null; swap.live = false; boom = -1; leadX = leadZ = diveS = rollS = stiffS = dipS = 0; }
+// a cut: a cutscene ended (game/cutscene.js), a new place was built (main.js), or the hero was put down somewhere else. The rig
+// starts over, and the first frame of the new view is the one it would come to rest on, instead of a flight there (updateCamera)
+let fresh = false;
+const stood = new THREE.Vector3(), PUT = 8;   // where the hero was a frame ago, and how far off that they must be (m) to have been put there
+export function resetCameraRig(){ jaLive = false; camFov = camera.fov; kickS = 0; punch = null; swap.live = false; boom = -1; leadX = leadZ = diveS = rollS = stiffS = dipS = 0; fresh = true; }
 
 // BATTLE SETUP (game/battlesim.js): the lens hangs over the map at shared.planCam, tipped down at its pitch
 function updatePlanCam(){
@@ -266,20 +269,24 @@ function updatePlanCam(){
 // prop that arrives faster than that still pulls it in at once. Skirting a wall or a pillar's corner no longer snaps
 // the view in and out. `snap`: no easing this frame (a cut to another shot)
 let wasShot = false;   // (the frame after a kill cam's cut back is a cut too)
+// (a parked ship or a blast door never pulls the play view in: it turns see-through as a prop in the way does, world/charfade.js.
+// Nothing turns see-through for a kill's shot, so that keeps out of them)
+let inShot = false;
+const roomTo = (ax, ay, az, bx, by, bz, margin) => cameraClearance(ax, ay, az, bx, by, bz, margin, inShot);
 function applyBoom(v, ox, oy, oz, snap, dt){
   const C = CFG.camera, bx = v.x - ox, by = v.y - oy, bz = v.z - oz, len = Math.hypot(bx, by, bz);
   if (len < 1e-4) return;
   // (worked as a share of the line, not a length: the follow lag stretching the line as the hero moves isn't a prop)
-  const room = cameraClearance(ox, oy, oz, v.x, v.y, v.z);
-  if (boom < 0 || snap || dt <= 0) boom = room;
-  else {
+  const room = roomTo(ox, oy, oz, v.x, v.y, v.z);
+  if (boom < 0 || snap) boom = room;
+  else if (dt > 0){   // (a frozen frame keeps the boom it had: let out for one, it swung back in as the game went on)
     // (never eased in closer than boomMin on the read-ahead alone: right up against a prop it would fold the lens onto the hero)
     const floor = Math.min(room, C.boomMin / len), ext = (len + C.boomSoft) / len;
-    let soft = clamp((cameraClearance(ox, oy, oz, ox + bx*ext, oy + by*ext, oz + bz*ext) * len * ext - C.boomSoft) / len, floor, 1);
+    let soft = clamp((roomTo(ox, oy, oz, ox + bx*ext, oy + by*ext, oz + bz*ext) * len * ext - C.boomSoft) / len, floor, 1);
     // ...and where the lens is headed: an orbit swinging it sideways into a prop's flank shows up there first
     const lead = C.boomLead / dt, px = v.x + (v.x - boomPrev.x) * lead, py = v.y + (v.y - boomPrev.y) * lead, pz = v.z + (v.z - boomPrev.z) * lead;
     const pl = Math.hypot(px - ox, py - oy, pz - oz);
-    if (pl > 1e-4 && Math.hypot(px - v.x, pz - v.z) < 3) soft = Math.min(soft, Math.max(floor, (cameraClearance(ox, oy, oz, px, py, pz) * pl - (pl - len)) / len));
+    if (pl > 1e-4 && Math.hypot(px - v.x, pz - v.z) < 3) soft = Math.min(soft, Math.max(floor, (roomTo(ox, oy, oz, px, py, pz) * pl - (pl - len)) / len));
     boom += (soft - boom) * ease(soft < boom ? C.boomIn : C.boomOut, dt);
   }
   boomPrev.copy(v);
@@ -289,7 +296,7 @@ function applyBoom(v, ox, oy, oz, snap, dt){
 
 export function updateCamera(dt){
   updateKillCam();   // a big kill's cinematic beat: its weight, lens and slow motion (engine/killcam.js)
-  if (G.sbPlan && shared.planCam && G.mode === 'play'){ updatePlanCam(); return; }
+  if (G.sbPlan && shared.planCam && G.mode === 'play'){ updatePlanCam(); stood.copy(playerPos()); fresh = false; return; }   // (the battle starts with a swoop down from here, not a cut)
   // the FOV slider wants the real gameplay camera, so the cut slideshow stands down while it's dragged
   if ((G.paused || G.sbMenu) && G.mode === 'play' && !G.fovPreview){ updatePauseCam(); return; }
   if (pauseCam){
@@ -298,6 +305,11 @@ export function updateCamera(dt){
     pauseCam = null;
   }
   if (G.cutscene) return;   // a cutscene has the lens (game/cutscene.js)
+  if (stood.distanceToSquared(playerPos()) > PUT * PUT) resetCameraRig();   // (a retry, a hub, a duel's marks)
+  stood.copy(playerPos());
+  // a cut: the rig runs on to where it comes to rest first, so nothing in it glides, climbs over a wall or fades an
+  // awning across the new view
+  if (fresh && !shared.endCam){ fresh = false; updateCamera(1); for (let i = 0; i < 70; i++) updateCamera(1 / 60); shared.lensCut = true; }
   if (shared.endCam){ shared.endCam(camera, dt); return; }   // a mission's last shot: the ship climbing away with you aboard (game/endings.js)
   if (turned){ camera.position.copy(RIG); turned = false; }   // (the rig goes on from its own spot)
   const C = CFG.camera;
@@ -331,27 +343,29 @@ export function updateCamera(dt){
     player.camOts = ots;
     ots += aiming ? 0 : side * 0.6;   // (the shoulder already splits them; a duel adds a little, never while aiming)
     camHi = camHi0;                                       // sit over the helmet so it stays below the centred crosshair
-    distMul = ads ? C.adsDist : aiming ? 0.88 : flying ? 1.25 : 1;   // aiming tucks in over the shoulder, down the sights closer still; flight backs off for the room
+    distMul = ads ? C.adsDist : aiming ? 0.88 : 1;        // aiming tucks in over the shoulder, down the sights closer still
   }
-  // camera breathes with the action: pulls back HARD at high flight speed (Mando), softer otherwise, + for the boss
   const adsFly = isGunner() && (player.blockHeld || player.zoom);   // aiming → steadier, tighter camera
 
   // COMBAT FRAMING — a pack closing in pushes the lens back and up so the whole brawl stays on screen; a quiet
   // arena (between waves, nothing near) tucks it in closer for a grounded, over-the-shoulder feel
   const boss = bossUp();
   const S = camStyle();   // CAMERA STYLE (Settings · CAMERA, data/camera-style.js): how much of this moves on its own
-  const pullback = jedi ? 0 : clamp(speed * 0.14, 0, 4) * S.speedPull;   // (JA's range doesn't stretch with speed)
+  // speed backs the gunners' lens off (JA's range doesn't stretch with it), but only a touch: pulled out 4 m on a jetpack
+  // boost, on top of the lag below, the hero shrank to a tenth of the screen just when he should look his best
+  const pullback = jedi ? 0 : clamp(speed * 0.14, 0, C.speedPullMax) * S.speedPull;
   // (a crowd only counts once it's a real one: a foe or two closing in doesn't push the lens out)
   const crowd = Math.max(0, crowdAround(pp) - S.crowdFrom);
   let frame = Math.min(C.crowdMax, crowd * C.crowdPull);
   let lift = Math.min(1, crowd / 5) * C.crowdLift;
+  if (!boss && S.calm && G.mode === 'play' && crowd < 0.3 && shared.levelPhase !== 'fighting') frame = C.calmDist;
+  if (jedi){ frame *= C.ja.frame; lift *= C.ja.frame; }
   if (boss){
-    // the boss is big: the closer it gets, the further back we sit so its windups stay readable
+    // THE BOSS: a touch more room, and a little more the closer it gets, so its windups stay in the picture
     const bd = Math.hypot(boss.group.position.x - pp.x, boss.group.position.z - pp.z);
     frame = Math.max(frame, C.bossDist + clamp(1 - (bd - 3) / 9, 0, 1) * (C.bossNear - C.bossDist));
-    lift = Math.max(lift, C.crowdLift);
-  } else if (S.calm && G.mode === 'play' && crowd < 0.3 && shared.levelPhase !== 'fighting') frame = C.calmDist;
-  if (jedi && !boss){ frame *= C.ja.frame; lift *= C.ja.frame; }   // (the boss still gets the full pull: its windups need the room)
+    lift = Math.max(lift, C.bossLift);
+  }
   // DUEL FRAMING — locked onto a foe, back off with the gap between you so both blades stay on screen
   const lt = player.lockTarget, lp = lt && lt.group && lt.group.position;
   if (lp) frame = Math.max(frame, clamp(Math.hypot(lp.x - pp.x, lp.z - pp.z) * C.duelPull, 0, C.duelMax)) + (player.focusOn ? C.focusBack : 0);
@@ -432,7 +446,7 @@ export function updateCamera(dt){
     TMP.set(tx - f.x*d*cosP + rv.x*ots, ty + camHi + camLift + dk*3 + d*sinP, tz - f.z*d*cosP + rv.z*ots);
   }
   if (lw > 0){ TMP.lerp(LOCK_LENS, lw); ox = pp.x; oy = pp.y + 1.3; oz = pp.z; }   // the saber lock's side shot (clipped back toward the hero's chest)
-  const kw = lw > 0 ? 0 : KC.w;
+  const kw = lw > 0 ? 0 : KC.w; inShot = kw > 0;
   if (kw > 0){ TMP.copy(KC.lens); ox = KC.look.x; oy = KC.look.y; oz = KC.look.z; }   // THE KILL CAM's shot, a clean cut (clipped back toward the pair)
   // aiming up swings the lens down behind the hero; never let it sink below `minLensY` over their feet, so the
   // view never comes up from the floor. Past that point the swing it would have made raises the aim point instead,
@@ -443,19 +457,20 @@ export function updateCamera(dt){
   // never park the lens INSIDE a prop (inside one, its ink hull fills the screen black): pull in along the line from
   // the hero's head. The head, not the look-ahead point, because running at a wall puts the look-ahead inside it.
   // Props merely in the way don't move the lens: they fade (below)
-  const clear = v => { const k = cameraClearance(ox, oy, oz, v.x, v.y, v.z); if (k < 1) v.set(ox + (v.x - ox)*k, oy + (v.y - oy)*k, oz + (v.z - oz)*k); };
+  const clear = v => { const k = roomTo(ox, oy, oz, v.x, v.y, v.z); if (k < 1) v.set(ox + (v.x - ox)*k, oy + (v.y - oy)*k, oz + (v.z - oz)*k); };
   // WALL AT YOUR BACK — pulling straight in jams the lens into the back of the hero's head. Try riding the boom up over
   // them first (as JA's and most action games' cameras do), keeping whichever height leaves the longest clear line
   let riseWant = 0;
-  if (cameraClearance(ox, oy, oz, TMP.x, TMP.y, TMP.z) < 1){
-    const reach = r => cameraClearance(ox, oy, oz, TMP.x, TMP.y + r, TMP.z) * Math.hypot(TMP.x - ox, TMP.y + r - oy, TMP.z - oz);
+  if (roomTo(ox, oy, oz, TMP.x, TMP.y, TMP.z) < 1){
+    const reach = r => roomTo(ox, oy, oz, TMP.x, TMP.y + r, TMP.z) * Math.hypot(TMP.x - ox, TMP.y + r - oy, TMP.z - oz);
     let best = reach(0) + 0.6;   // a rise has to buy real room to be worth tipping the view down
     for (const r of C.wallRise){ const L = reach(r); if (L > best){ best = L; riseWant = r; } }
   }
   camRise += (riseWant - camRise) * Math.min(1, dt * 3);
   TMP.y += camRise;
-  // INERTIA — the camera lags when you boost / fly fast (a weighty swoop), but snaps tight when you're AIMING
-  const lagBase = (adsFly) ? 0.000004 : (isGunner() && (player.boosting || speed > 14)) ? 0.02 : 0.000008;
+  // INERTIA — the camera lags when you boost / fly fast (a swoop, at C.boostRate and never more than C.boostTrail behind),
+  // but snaps tight when you're AIMING
+  const lagBase = (adsFly) ? 0.000004 : (isGunner() && (player.boosting || speed > 14)) ? Math.exp(-Math.max(C.boostRate, speed / C.boostTrail)) : 0.000008;
   // (frozen sim: dt = 0 would leave the lens stuck on the last pause cut, so the FOV preview snaps straight to the gameplay spot)
   // (the Jedi rig has already done its own easing)
   if (jedi || lw > 0 || kw > 0){ applyBoom(TMP, ox, oy, oz, lw > 0 || kw > 0 || wasShot, dt); wasShot = kw > 0; camera.position.copy(TMP); }
@@ -468,7 +483,7 @@ export function updateCamera(dt){
     const dOts = ots - lastOts;
     if (Math.abs(dOts) < 3){ camera.position.x += rv.x * dOts * (1 - a); camera.position.z += rv.z * dOts * (1 - a); }
     // (the boom works on where the lag leaves the lens: it trails the ideal spot, and could swing into a prop the ideal spot is clear of)
-    applyBoom(camera.position, ox, oy, oz, cut, dt);
+    if (cut || dt > 0) applyBoom(camera.position, ox, oy, oz, cut, dt);   // (frozen: the lens is already where the boom left it)
   }
   lastOts = jedi ? 0 : ots;
   // SHAKE — trauma model: strength is shake², so chip damage barely registers and a boss slam rattles the screen.

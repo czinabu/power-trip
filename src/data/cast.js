@@ -6,9 +6,12 @@
 //          'mando' (beskar), dressed by `look` (a partial look: player/model/appearance.js, the customizer's options)
 //   foe    a trooper-model figure (enemies/mesh.js MODELS): `t` { model, color, eye, cloth } and `variant` (4: bare-headed)
 //   boss   the campaign boss's own model (boss/mesh.js): `kind` 'sith' or 'mando'
-// `scale` sizes it (a child is about 0.62), `saber` hangs a hilt at its belt (a Jedi), `bound` looks for a squadmate
-// already on the field by that name first (the trooper's band, the Mandalorian on Jakku) instead of building a stand-in.
+// `scale` sizes it (a child is about 0.62), `saber` hangs a hilt at its belt (a Jedi). Someone who also fights beside you
+// as a squadmate (the trooper's band, the Mandalorian on Jakku) goes by the same name there: a scene keeps that squadmate
+// out of sight while this figure talks in their place (game/cutscene.js hideTwins).
 // `foe`: they're against you (their name in the cutscene subtitles reads red, not a friend's gold: game/cutscene.js).
+// `room`: how far (m) a shield or the like reaches out from their middle: nobody else on set stands inside it, and no shot
+// is taken through it. `arm`: how the weapon arm is held while they talk (at the shoulder, radians).
 // `stays`: once the opening is over they stay on the field, hanging back behind the hero, and can be walked up to for a
 // line in a lull (game/onset.js; their words: data/talk.js). Someone on set as a hologram never stays.
 // Names the lines use that aren't here (the hero's 'YOU', a stranger) stay off screen: their lines play over comms.
@@ -29,7 +32,7 @@ export const CAST = {
   'SERA QUILL': jedi({ parts: { hair: 'topknot' }, palette: { skin: 0x8aa66a, hair: 0x140e0a, robe: 0x8c7656, tabard: 0xb39d78, tunic: 0xe6e2d8 }, build: { bulk: 0.9, shoulders: 0.94 } }),
   'GENERAL KAST': jedi({ parts: { hair: 'short' }, palette: { skin: 0x8a5536, hair: 0x85817c, robe: 0x4a4b50, tabard: 0x6b6c72, tunic: 0x2e2a28 } }),
   'CAPTAIN DACE': jedi({ parts: { hair: 'short', beard: 'moustache' }, palette: { skin: 0xf1c9a5, hair: 0xb89656, robe: 0x1e2a4a, tabard: 0x34466e } }),
-  'THE MANDALORIAN': mando({ parts: { helmet: 'clean', cape: 'full' }, palette: { beskar: 0x8c8f94, beskar2: 0x4a4f58, cloth: 0x3a3a3a, accent: 0x1f2126 } }, { bound: true }),
+  'THE MANDALORIAN': mando({ parts: { helmet: 'clean', cape: 'full' }, palette: { beskar: 0x8c8f94, beskar2: 0x4a4f58, cloth: 0x3a3a3a, accent: 0x1f2126 } }),
   'THE INQUISITOR': { kind: 'foe', t: { model: 'acolyte', color: 0x2a1418, eye: 0xff3a2a, cloth: 0x5a0e14 }, scale: 1.31, foe: true },
   'DARTH KHAREL': { kind: 'foe', t: { model: 'acolyte', color: 0x4a4e58, eye: 0xb46bff, cloth: 0x1a0e22, weapon: 'saber' }, look: 'DARTH KHAREL', scale: 1.3, foe: true },   // (the vessel's beskar and mask: data/saber-cast.js)
   'DARTH VEXIS': { kind: 'foe', t: { model: 'acolyte', color: 0x2c2a30, eye: 0xff2a36, cloth: 0x1c1416, weapon: 'saber' }, look: 'DARTH VEXIS', scale: 1.49, foe: true },   // (his own armour and mask: data/saber-cast.js)
@@ -42,13 +45,13 @@ export const CAST = {
   'ROOK': civ({ parts: { hair: 'short', waist: 'panels' }, palette: { skin: 0xa86b45, hair: 0x3a2414, robe: 0x7b6b52, tabard: 0x8c7656, tunic: 0x9c7d58 }, build: { head: 1.12 } }, { scale: 0.62 }),
   'OSSIK VANE': civ({ parts: { hair: 'short', beard: 'goatee' }, palette: { skin: 0xc58c64, hair: 0x85817c, robe: 0x4a3a2a, tabard: 0x7a5c3e, tunic: 0x6e6a66 }, build: { bulk: 1.08 } }),
   'VX-7': { kind: 'foe', t: { model: 'magna', color: 0x4a5a6a, eye: 0xff4a2a, cloth: 0x2a2e34 }, scale: 1.12, foe: true },
-  'THE IRON MAGISTRATE': { kind: 'foe', t: { ...MAGISTRATE.dress }, scale: 1.04 * MAGISTRATE.scale, foe: true },   // his own beskar, spear and shield (enemies/mesh.js magistrate)
+  'THE IRON MAGISTRATE': { kind: 'foe', t: { ...MAGISTRATE.dress }, scale: 1.04 * MAGISTRATE.scale, foe: true, room: 1.4, arm: [-1.45, 0, -0.4] },   // his own beskar, shield and spear, held upright (enemies/mesh.js magistrate)
 
   // ---------------- the ARC trooper's story ----------------
   'THE CAPTAIN': clone(0x7a6a3a, { variant: 4, stays: true }),
-  'SGT. VANT': clone(0x2f7fd6, { bound: true }),
-  'BRISK': clone(0x2f7fd6, { bound: true, variant: 4 }),
-  'HAMMER': clone(0x2f7fd6, { bound: true, scale: 1.06 }),
+  'SGT. VANT': clone(0x2f7fd6),
+  'BRISK': clone(0x2f7fd6, { variant: 4 }),
+  'HAMMER': clone(0x2f7fd6, { scale: 1.06 }),
   'THE MARSHAL': { kind: 'foe', t: { ...MARSHAL }, scale: 1.12, foe: true },
   'THE MARSHAL AT THE SPIRE': { kind: 'foe', t: { ...MARSHAL_BOSS.dress }, scale: 1.04 * MARSHAL_BOSS.scale, foe: true },   // the final boss: helmet off, two pistols, the baton (enemies/mesh.js commander)   // his own black-and-gold commander's armour (enemies/mesh.js marshal)
   'CAPTAIN VORN': { kind: 'foe', t: { model: 'clone', color: 0x2c2e34, eye: 0xff2a2a, cloth: 0x8a1a1a }, variant: 4, foe: true },

@@ -114,7 +114,7 @@ import './ui/customizer.js';
 import './data/difficulty.js';
 import './engine/input.js';
 import './engine/gamepad.js';
-import { updateCamera, duelFoe, playLens } from './engine/camera.js';
+import { updateCamera, resetCameraRig, duelFoe, playLens } from './engine/camera.js';
 import { KC, killCam, killCamOn } from './engine/killcam.js';
 import { updateCharFade, charFadeState, CHAR_SEE } from './world/charfade.js';
 import { updateCutscene } from './game/cutscene.js';
@@ -311,7 +311,7 @@ function tick(ts){
   updateWork(frozen ? 0 : dt);   // what the hero's hands are on: a console, a door, a jammed ramp (game/handwork.js)
   updateBarks(G.paused || G.skillSelect ? 0 : rawDt, G.mode === 'play' && !G.cutscene && !G.paused && !G.skillSelect && !showcaseActive());   // mid-fight lines over the speakers' heads (fx/barks.js)
   // squadmates, foes, a boss or a partner standing between the lens and the hero turn see-through (world/charfade.js)
-  { const pp = player.group.position; updateCharFade(camera.position, pp.x, pp.y, pp.z, rawDt, G.mode === 'play' && !G.cutscene && !G.paused && !G.sbPlan && !G.sbMenu && !killCamOn(), duelFoe(pp)); }
+  { const pp = player.group.position; updateCharFade(camera.position, pp.x, pp.y, pp.z, shared.lensCut ? 1 : rawDt, G.mode === 'play' && !G.cutscene && !G.paused && !G.sbPlan && !G.sbMenu && !killCamOn(), duelFoe(pp)); shared.lensCut = false; }
   MUSIC.updateState();   // adaptive score follows the fight (menu → combat → boss surge → victory/death)
   updateAudio(rawDt);    // saber hum, jetpack, flamethrower, ambience, muffle
   // the blades' streaks last of all, off every blade where it is now (posed, cut-scened, framed), so a streak never
@@ -399,7 +399,8 @@ import { setLoadout } from './player/jedi/stance.js';
 Object.assign(window.GAME, { FORMS, setLoadout });
 
 /* every map's level, for the art capture tool (tools/shots/maps.mjs): build any arena in place and frame it */
-import { buildArena } from './world/arena.js';
+import { buildArena, arenaBuilt } from './world/arena.js';
+arenaBuilt.push(resetCameraRig);   // (a new place: the view cuts to the hero in it)
 import { findClearSpawn, edgeSpawn, solidsChanged } from './world/collision.js';
 import { TRAINING_LEVELS } from './data/tutorial.js';
 import { SANDBOX_LEVELS } from './data/sandbox.js';

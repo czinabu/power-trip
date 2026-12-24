@@ -29,29 +29,53 @@ import { allies } from '../allies/squad.js';
 import { meetAlly } from './codex.js';
 
 export const castOf = (name) => CAST[name] || null;
+// how much ground someone on set takes up, from their middle (m), with whatever they hold out (data/cast.js `room`)
+export const girthOf = (name) => { const d = castOf(name); return (d && d.room) || 0.6 * Math.max(1, (d && d.scale) || 1); };
 
-/* ---------- the hologram: one material per figure, blue and see-through, its scan lines rolling up ---------- */
-const HOLO = { color: 0x6cc8ff, opacity: 0.5 };
-function holoMaterial(){
-  const m = new THREE.MeshBasicMaterial({ color: HOLO.color, transparent: true, opacity: HOLO.opacity, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.FrontSide });
-  m.userData.time = { value: 0 };
+/* ---------- the hologram: blue and see-through, its scan lines rolling up ----------
+   Nothing lights it, so its own light and dark have to say who is calling: each part keeps its brightness (a dark visor in a
+   bright helmet) in the beam's blue, and its edges catch the light. It is one skin over whatever is behind it, whatever
+   that is: added to the scene, as it was, its layers of armour piled up into a white blaze by day */
+const HOLO = { dark: 0x062a5c, light: 0x62bcff, edge: 'vec3(0.10, 0.42, 0.62)', opacity: 0.82, shades: 6 };
+const holoDark = new THREE.Color(HOLO.dark), holoLight = new THREE.Color(HOLO.light);
+function holoMaterial(shade, time, side = THREE.FrontSide){
+  const m = new THREE.MeshBasicMaterial({ color: holoDark.clone().lerp(holoLight, shade), transparent: true, opacity: HOLO.opacity, side });
   m.onBeforeCompile = (sh) => {
-    sh.uniforms.uHoloT = m.userData.time;
-    sh.vertexShader = 'varying float vHoloY;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  vHoloY = (modelMatrix * vec4(transformed, 1.0)).y;');
-    sh.fragmentShader = 'varying float vHoloY;\nuniform float uHoloT;\n' + sh.fragmentShader.replace('#include <opaque_fragment>',
-      '  diffuseColor.a *= 0.55 + 0.45 * step(0.42, fract(vHoloY * 14.0 - uHoloT * 1.6));\n#include <opaque_fragment>');
+    sh.uniforms.uHoloT = time;
+    sh.vertexShader = 'varying float vHoloY;\nvarying vec3 vHoloN, vHoloV;\n' + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+  vHoloY = (modelMatrix * vec4(transformed, 1.0)).y;
+  vHoloV = -mvPosition.xyz;
+  #ifdef USE_SKINNING
+  vHoloN = transformedNormal;
+  #else
+  vHoloN = normalMatrix * normal;
+  #endif`);
+    sh.fragmentShader = 'varying float vHoloY;\nvarying vec3 vHoloN, vHoloV;\nuniform float uHoloT;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', `
+  float holoEdge = 1.0 - abs(dot(normalize(vHoloN), normalize(vHoloV)));
+  outgoingLight = outgoingLight * (0.7 + 0.6 * holoEdge) + ${HOLO.edge} * holoEdge * holoEdge;
+  diffuseColor.a *= 0.6 + 0.4 * step(0.42, fract(vHoloY * 14.0 - uHoloT * 1.6));
+  #include <opaque_fragment>`);
   };
   m.customProgramCacheKey = () => 'holo';
   return m;
 }
 function holoify(F){
-  const mat = holoMaterial(), old = [];
-  F.g.traverse(o => { if (o.isMesh || o.isSkinnedMesh){ old.push(o.material); o.material = mat; o.castShadow = false; } });
-  F.holo = { mat, old, glitch: 0, t: Math.random() * 10 };
-  // the projector at its feet: a lit disc, and a faint beam up through the figure
-  const base = new THREE.Group();
-  base.add(new THREE.Mesh(new THREE.CircleGeometry(0.55, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: HOLO.color, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false })));
-  base.add(new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.55, 2.3, 24, 1, true).translate(0, 1.15, 0), new THREE.MeshBasicMaterial({ color: HOLO.color, transparent: true, opacity: 0.06, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })));
+  const time = { value: 0 }, mats = [], old = [], ink = holoMaterial(0, time, THREE.BackSide);
+  F.g.traverse(o => {
+    if (!o.isMesh) return;
+    const was = Array.isArray(o.material) ? o.material[0] : o.material, c = was.color;
+    old.push(o.material); o.castShadow = false;
+    if (was.side === THREE.BackSide){ o.material = ink; o.renderOrder = 1; return; }   // (the ink round each part: after them all, so it stays a line)
+    if (was.transparent){ o.visible = false; return; }   // (a thruster's glow, a light on the visor)
+    const k = Math.round(Math.sqrt(c ? 0.21 * c.r + 0.72 * c.g + 0.07 * c.b : 1) * (HOLO.shades - 1));
+    o.material = mats[k] || (mats[k] = holoMaterial(k / (HOLO.shades - 1), time));
+  });
+  F.holo = { mats: [ink, ...mats.filter(Boolean)], time, old, glitch: 0, t: Math.random() * 10 };
+  // the projector at its feet: a lit disc, and a faint beam up through the figure that thins out as it climbs
+  const base = new THREE.Group(), beam = new THREE.CylinderGeometry(0.5, 0.55, 2.3, 24, 1, true).translate(0, 1.15, 0), P = beam.attributes.position;
+  beam.setAttribute('color', new THREE.BufferAttribute(new Float32Array(P.count * 3).map((_, i) => P.getY(Math.floor(i / 3)) > 1 ? 0 : 1), 3));
+  base.add(new THREE.Mesh(new THREE.CircleGeometry(0.55, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x6cc8ff, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false })));
+  base.add(new THREE.Mesh(beam, new THREE.MeshBasicMaterial({ color: 0x6cc8ff, vertexColors: true, transparent: true, opacity: 0.12, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })));
   base.children[0].position.y = 0.03;
   F.base = base;
   scene.add(base);
@@ -65,11 +89,10 @@ function stripLights(root){
   root.traverse(o => { if (o.isLight) lights.push(o); });
   for (const l of lights) l.removeFromParent();
 }
-// the squadmate already on the field by that name (the trooper's band, the Mandalorian on Jakku), if there is one near
-// anywhere: the story's voice fighting beside you as the chapter's guest (Master Vael on the temple steps) is that one
-// squadmate wherever it stands, so there is never a second of them on the field
-function boundAlly(name, x, z, anywhere){
-  const a = allies.find(a => a.def && a.def.name === name && a.state !== 'down' && !a.net && (anywhere || Math.hypot(a.group.position.x - x, a.group.position.z - z) < 9));   // (near the scene: one across the map gets a stand-in)
+// the squadmate on the field by that name, if there is one: the story's voice fighting beside you as the chapter's guest
+// (Master Vael on the temple steps) is that one squadmate wherever it stands, so there is never a second of them
+function onField(name){
+  const a = allies.find(a => a.def && a.def.name === name && a.state !== 'down' && !a.net);
   return a ? a.group : null;
 }
 export function heroFigure(def){   // (also the temple's people: world/arenas/tython-folk.js)
@@ -104,12 +127,13 @@ export function castPreview(name){
   if (def.kind === 'boss') return buildBoss(def.boss);
   return buildEnemyMesh({ ...def.t, scale: def.scale || 1 }, { variant: def.variant ?? 0, wear: 0.15, look: def.look });
 }
-// def: a data/cast.js entry · at { x, z } · yaw · opts.holo
+// def: a data/cast.js entry · at { x, z } · yaw · opts.holo · opts.scene: one of a scene's cast, so always a figure of its
+// own: the squadmate by that name is held still in the fight's stance while it plays (game/cutscene.js hideTwins)
 export function makeFigure(name, x, z, yaw, opts = {}){
   const def = castOf(name);
   if (!def) return null;
-  if ((def.bound || def.stays) && !opts.holo){
-    const g = boundAlly(name, x, z, !def.bound);
+  if (def.stays && !opts.holo && !opts.scene){
+    const g = onField(name);
     if (g) return { name, g, own: false, bound: true, kind: 'foe', scale: g.scale.x || 1, walk: null, talk: false, look: null };
   }
   let F;
@@ -124,6 +148,7 @@ export function makeFigure(name, x, z, yaw, opts = {}){
   } else {
     const g = buildEnemyMesh({ ...def.t, scale: def.scale || 1 }, { variant: def.variant ?? 0, wear: 0.15, look: def.look });
     stripLights(g);
+    if (def.arm && g.userData.weaponArm) g.userData.weaponArm.rotation.set(...def.arm);
     F = { name, g, kind: 'foe', own: true, scale: def.scale || 1, walk: null, talk: false, look: null };
   }
   if (!opts.holo) meetAlly(name);   // a friendly face met in person opens its codex entry (game/codex.js: foes there have none)
@@ -140,7 +165,7 @@ export function dropFigure(F){
   if (!F.own) return;
   scene.remove(F.g);
   if (F.base){ scene.remove(F.base); disposeTree(F.base); }
-  if (F.holo){ for (const m of new Set(F.holo.old)) if (F.kind === 'hero') m.dispose(); F.holo.mat.dispose(); }
+  if (F.holo){ for (const m of new Set(F.holo.old.flat())) if (F.kind === 'hero') m.dispose(); for (const m of F.holo.mats) m.dispose(); }
   if (F.kind === 'hero') disposeTree(F.g);
 }
 
@@ -212,11 +237,12 @@ export function stepFigure(F, dt){
   if (F.holo){
     const H = F.holo;
     H.t += dt;
-    H.mat.userData.time.value = H.t;
+    H.time.value = H.t;
     // a weak signal: it flickers, and now and then the picture jumps
     if ((H.glitch -= dt) < -1.5 - Math.random() * 3) H.glitch = 0.08 + Math.random() * 0.1;
     const jump = H.glitch > 0;
-    H.mat.opacity = (H.op ?? HOLO.opacity) * (0.82 + Math.sin(H.t * 31) * 0.08 + Math.sin(H.t * 7.3) * 0.06) * (jump ? 0.55 : 1);
+    const op = HOLO.opacity * (0.92 + Math.sin(H.t * 31) * 0.05 + Math.sin(H.t * 7.3) * 0.03) * (jump ? 0.55 : 1);
+    for (const m of H.mats) m.opacity = op;
     const vis = F.kind === 'hero' ? F.target.vis : g.userData.vis;
     if (vis){ if (vis.userData.holoX0 === undefined) vis.userData.holoX0 = vis.position.x; vis.position.x = vis.userData.holoX0 + (jump ? (Math.random() - 0.5) * 0.12 : 0); }
     if (F.base) F.base.position.set(g.position.x, g.position.y, g.position.z);

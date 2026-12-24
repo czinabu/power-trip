@@ -154,8 +154,8 @@ export const CFG = {
       duel: 0,                // ON TOP OF JA: squared up with one foe (the lock-on target, the boss, a lone duellist close in;
                               // engine/camera.js duelFoe), the lens and its aim point slide this share of `duelSide` sideways
                               // together, so the foe's wind-up shows beside the hero instead of behind his back (0 = JA's square-on: Caleb wants the duel camera regular, centred like the rest)
-      frame: 0.2,             // ON TOP OF JA: share of the crowd / calm / lock-on framing added to the range (JA's never
-                              // moves); a boss still gets its full pull-back
+      frame: 0.2,             // ON TOP OF JA: share of the crowd / calm framing added to the range (JA's never moves). It stays this small on
+                              // purpose: with ten foes about, 42% of 398 attacks started out of view from here, and still 37% from 2 m further back
     },
     lookAhead: 5,             // the lens aims this far past the hero...
     lookUp: 0.15,             // ...and this high over the pivot (the gunners' rig): on the line from the raised lens (mandoLensUp) to a
@@ -189,6 +189,9 @@ export const CFG = {
     boomSoft: 1.2,            // ...reading this far (m) past the lens, so the closing in starts before it gets there
     boomMin: 2.2,             // ...but the read-ahead alone never brings it closer than this (m)
     boomLead: 0.2,            // ...and reads where the lens will be this many seconds on, for an orbit swinging it into a prop's side
+    speedPullMax: 1.3,        // GUNNERS AT SPEED: the lens backs off with your speed by up to this (m; times the CAMERA style's speedPull)...
+    boostRate: 7.8,           // ...and on a jetpack boost trails you at this rate (per second: a swoop, but you stay the subject)...
+    boostTrail: 3.8,          // ...never by more than this (m), however fast you're going
     dipRate: 30,              // a landing's view dip drops in at this rate rather than in one frame
     adsDist: 0.74,            // AIM DOWN SIGHTS (bracing a blaster / a scope): the follow distance scales by this...
     adsZoom: 14,              // ...the view narrows by the gun's `adsZoom` degrees (this for a gun that doesn't say)...
@@ -204,8 +207,10 @@ export const CFG = {
     duelSideLat: 1.6,         // fully on while the foe is within this of the view's centre line (sideways, metres), easing off by here
     duelSideFar: 11,          // and while it is nearer than this (easing in over the last 4 m)
     crowdLift: 0.5,           // and the lens rises up to this much so the pack reads over the hero's shoulders
-    bossDist: 2.4,            // boss fights sit further back...
-    bossNear: 3.4,            // ...and further still (up to this) while the boss is right on top of you
+    bossDist: 0.6,            // boss fights sit a touch further back... (every final boss is a head or so taller than the hero, not a giant:
+                              // 2.4 m and more shrank both of them to under a quarter of the screen for nothing)
+    bossNear: 1.0,            // ...and up to this while the boss is right on top of you...
+    bossLift: 0.2,            // ...with the lens up this much
     shake: 0.19,              // screen-shake strength at 100% on the SHAKE slider (trauma² — small hits stay subtle, big ones land hard)
     shakeRoll: 0.02,          // max roll (radians) at full trauma
     hitKick: 0.28,            // the lens is knocked away from whatever hit you

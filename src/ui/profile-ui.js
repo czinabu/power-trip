@@ -1,6 +1,7 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
-// THE PROFILE PAGE, picture first. On the left, always: the rank, the rank track (every rank as a stop on one line; tap
-// one to see what it asks and opens), that rank's asks as bars and pips, and the light-and-dark meter. On the right, a tab
+// THE PROFILE PAGE, picture first. On the left, always: the rank, the rank track (every rank and step as a stop on one line;
+// tap one to see what it asks and opens), that rank's asks as bars and pips, or the crest past the top one, and the
+// light-and-dark meter. On the right, a tab
 // at a time: OVERVIEW (a tile each for the tree, the two paths, the saber or kit, NEW GAME+ and the record), the hero's
 // TREE (every card a run can train, by branch and tier, with one card's detail over it), and the PATHS (the meter big, the
 // two sides as two chains of three). At a chapter's close the same panel IS the upgrade page (openRunTree): the tree,
@@ -10,8 +11,8 @@
 import { G } from '../state.js';
 import { audioInit } from '../audio/sfx.js';
 import {
-  profileOf, track, rankNeeds, trialsPassed,
-  seenFresh, anyFresh, onPromote, resetProfile, tierRank, onPart, partsOwned, partsTotal,
+  profileOf, track, ladder, rungOf, rungNeeds, trialsPassed, crestLevel, crestToGo,
+  seenFresh, anyFresh, onPromote, onCrest, resetProfile, tierRank, onPart, partsOwned, partsTotal,
   owns, runLive, alignOf, alignStage, leanOf, alignOpen,
   ngBest, ngNextTier, hasRank, cardsSeen, seeCards,
   medalTotal } from '../game/profile.js';
@@ -28,6 +29,9 @@ import { EARNABLE, crystalOf, earnProgress, earnText } from '../data/saber-parts
 import { benchOf, earnableOf, SIDE_ROW, BENCH_NAME } from '../data/hero-benches.js';
 import { CUSTOMIZE, wornOption } from '../data/customize.js';
 import { loadPicks } from '../player/mesh.js';
+import { crestSvg } from './crest.js';
+import { crestSay, metalOf, CREST_WHOLE } from '../data/crest.js';
+import { lookOfRank } from '../data/rank-looks.js';
 
 const panel = document.getElementById('profile');
 const btn = document.getElementById('pfBtn');
@@ -67,45 +71,55 @@ function needLine(n, h){
   if (n.what === 'won') return '<li class="pf-need' + ok + '"><span>' + (n.ok ? '✓' : '○') + '</span><em>Beat the campaign</em></li>';
   return '';
 }
-// what a rank opens on the tree (a tier of the Jedi's Force Tree cards, a Mando's or trooper's rank card), as chips
+// what a rung of the ladder opens on the tree (a tier of the Jedi's Force Tree cards, a Mando's or trooper's rank card), as
+// chips; `looks`: and the look it brings (data/rank-looks.js)
 const JEDI_TIER_AT = { knight: 2, master: 3 };
-function opens(h, ri){
-  const T = track(h), R = T.ranks[ri], out = [];
+function opens(h, i, looks = false){
+  const R = ladder(h)[i], out = [];
   if (h === 'jedi' && JEDI_TIER_AT[R.id]) out.push(TIER_NAME[JEDI_TIER_AT[R.id]].charAt(0) + TIER_NAME[JEDI_TIER_AT[R.id]].slice(1).toLowerCase() + ' Force Tree cards');
   for (const s of RANK_SKILLS[h] || []) if (s.rank === R.id) out.push(s.nm + ' card');
   const look = LOOK_OF_RANK[h] && LOOK_OF_RANK[h][R.id];
   if (look) out.push(look);
-  for (const [, nm] of R.gives || []) out.push(nm.charAt(0) + nm.slice(1).toLowerCase());   // the top rank's legendary parts and looks
+  for (const [k, nm] of R.gives || []) out.push(k === 'YOUR CREST' ? 'A crest that keeps growing' : nm.charAt(0) + nm.slice(1).toLowerCase());   // the top rank's legendary parts and looks
+  const mine = looks && !R.gives && lookOfRank(h, R.id);
+  if (mine) out.push(mine.name);
   return out;
 }
 export { opens as rankOpens };   // (the results screen says it of a rank just reached: ui/payoff-ui.js)
 const chips = (list) => list.length ? '<div class="pf-chips">' + list.map(x => '<span>' + esc(x) + '</span>').join('') + '</div>' : '';
-// THE RANK TRACK: every rank as a stop on one line, lit up to where you stand, the line filling toward the next
+// THE RANK TRACK: every rank as a stop on one line (the steps between them smaller), lit up to where you stand, the line
+// filling toward the next
 function journey(h){
-  const T = track(h), p = profileOf(h), n = T.ranks.length, next = T.ranks[p.rank + 1];
-  const nx = next ? rankNeeds(h, p, p.rank + 1) : [];
-  const frac = !next ? 0 : nx.length ? nx.reduce((a, x) => a + (x.ok ? 1 : x.need ? Math.min(1, x.have / x.need) : 0), 0) / nx.length : 0;
-  const fill = n > 1 ? (p.rank + frac) / (n - 1) : 1;
-  return '<div class="pf-journey" style="--n:' + n + '"><div class="pf-jline"><i style="width:' + pct(fill) + '"></i></div>' +
-    T.ranks.map((x, i) => '<button type="button" class="pf-stop ' + (i < p.rank ? 'done' : i === p.rank ? 'on' : '') + (i === pickedRank(h) ? ' pick' : '') + '" data-rank="' + i + '" style="left:' + pct(n > 1 ? i / (n - 1) : 0) + '" aria-label="' + esc(x.nm) + '"><i></i></button>').join('') + '</div>' +
-    '<div class="pf-jends' + (n > 4 ? ' many' : '') + '"><span>' + esc(T.ranks[0].nm) + '</span><em>tap a rank</em><span>' + esc(T.ranks[n - 1].nm) + '</span></div>';
+  const L = ladder(h), p = profileOf(h), n = L.length, at = rungOf(h, p), nx = L[at + 1] ? rungNeeds(h, p, at + 1) : [];
+  const frac = !nx.length ? 0 : nx.reduce((a, x) => a + (x.ok ? 1 : x.need ? Math.min(1, x.have / x.need) : 0), 0) / nx.length;
+  return '<div class="pf-journey" style="--n:' + n + '"><div class="pf-jline"><i style="width:' + pct((at + frac) / (n - 1)) + '"></i></div>' +
+    L.map((x, i) => '<button type="button" class="pf-stop ' + (x.step ? 'step ' : '') + (i < at ? 'done' : i === at ? 'on' : '') + (i === pickedRank(h) ? ' pick' : '') + '" data-rank="' + i + '" style="left:' + pct(i / (n - 1)) + '" aria-label="' + esc(x.nm) + '" title="' + esc(x.nm) + '"><i></i></button>').join('') + '</div>' +
+    '<div class="pf-jends many"><span>' + esc(L[0].nm) + '</span><em>tap a rank</em><span>' + esc(L[n - 1].nm) + '</span></div>';
 }
-// the rank the box under the track shows: the one tapped, else the next (or the top one, held)
+// the rung the box under the track shows: the one tapped, else the next (or the top one, held)
 function pickedRank(h){
-  const T = track(h), p = profileOf(h), r = rankAt[h];
-  return r != null && r < T.ranks.length ? r : Math.min(p.rank + 1, T.ranks.length - 1);
+  const n = ladder(h).length, r = rankAt[h];
+  return r != null && r < n ? r : Math.min(rungOf(h) + 1, n - 1);
 }
 // THE RANK BOX: one rank, drawn. Ahead: what it asks, as bars and pips, and what it opens. Held: its line and what it opened
 function rankBox(h){
-  const T = track(h), p = profileOf(h), i = pickedRank(h), R = T.ranks[i];
-  const tapped = rankAt[h] != null, op = opens(h, i);
-  if (i > p.rank){
-    const nx = rankNeeds(h, p, i);
-    return '<div class="pf-next' + (tapped ? ' picked' : '') + '"><h4>' + (i === p.rank + 1 ? 'NEXT' : 'LATER') + ' · ' + esc(R.nm) + '</h4>' +
+  const L = ladder(h), p = profileOf(h), at = rungOf(h, p), i = pickedRank(h), R = L[i];
+  const tapped = rankAt[h] != null, op = opens(h, i, true);
+  if (i === L.length - 1 && at === i) return crestBox(h, op, tapped);
+  if (i > at){
+    const nx = rungNeeds(h, p, i);
+    return '<div class="pf-next' + (tapped ? ' picked' : '') + '"><h4>' + (i === at + 1 ? 'NEXT' : 'LATER') + ' · ' + esc(R.nm) + '</h4>' +
       '<ul>' + nx.map(n => needLine(n, h)).join('') + '</ul>' + (op.length ? '<span class="pf-op">IT OPENS</span>' + chips(op) : '') + '</div>';
   }
-  return '<div class="pf-next held' + (tapped ? ' picked' : '') + '"><h4>' + (i === p.rank ? (i === T.ranks.length - 1 ? 'TOP RANK' : 'YOUR RANK') : 'EARNED') + ' · ' + esc(R.nm) + '</h4>' +
+  return '<div class="pf-next held' + (tapped ? ' picked' : '') + '"><h4>' + (i === at ? 'YOUR RANK' : 'EARNED') + ' · ' + esc(R.nm) + '</h4>' +
     '<p class="pf-rline">' + esc(R.line) + '</p>' + (op.length ? '<span class="pf-op">IT OPENED</span>' + chips(op) : '') + '</div>';
+}
+// ...and THE CREST in its place once the top rank is held (data/crest.js): the drawing, its level, and what the next one puts on it
+function crestBox(h, op, tapped){
+  const lv = crestLevel(h), go = crestToGo(h);
+  return '<div class="pf-next held crest' + (tapped ? ' picked' : '') + '"><div class="pf-crest">' + crestSvg(h, lv) + '<div><h4>YOUR CREST · ' + lv + '</h4><p class="pf-rline">' + metalOf(lv).nm.charAt(0) + metalOf(lv).nm.slice(1).toLowerCase() + '. ' + esc(crestSay(h, lv)) + '</p>' +
+    '<span class="pf-op">NEXT · CREST ' + (lv + 1) + '</span>' + (lv < CREST_WHOLE ? '<p class="pf-rline">' + esc(crestSay(h, lv + 1)) + '</p>' : '') + '</div></div>' +
+    '<ul>' + needLine({ what: 'xp', ok: false, have: go.have, need: go.need }, h) + '</ul>' + (tapped && op.length ? '<span class="pf-op">THE TOP RANK OPENED</span>' + chips(op) : '') + '</div>';
 }
 // THE METER, drawn: dark on the left, light on the right, the two zones past the lean mark where a side's cards unlock
 function meter(h, big = false){
@@ -120,7 +134,7 @@ function meter(h, big = false){
     (big ? '' : '<p class="pf-al-line">' + esc(W.line[alignStage(h)]) + '</p>') + '</div>';
 }
 function leftCol(h){
-  const T = track(h), p = profileOf(h), R = T.ranks[p.rank];
+  const T = track(h), p = profileOf(h), R = ladder(h)[rungOf(h, p)];
   return `<div class="pf-col pf-left">
     <div class="pf-who"><div class="pf-kick">${esc(T.name)} · ${esc(HERO_NAME[h])}</div>
     <div class="pf-rank">${esc(R.nm)}</div>
@@ -128,7 +142,7 @@ function leftCol(h){
     ${journey(h)}
     ${rankBox(h)}
     ${meter(h)}
-    <p class="pf-how">${esc(T.unit)} comes from story chapters, missions, challenges, duels and survival.</p>
+    <p class="pf-how">${esc(T.unit)} comes from story chapters, missions, challenges, duels, raids and Survival.</p>
   </div>`;
 }
 
@@ -547,11 +561,15 @@ window.addEventListener('resize', () => { if (panel.classList.contains('open') &
 
 /* ---------- the PROFILE button's NEW, and a rank earned away from a chapter's close ---------- */
 function refreshButton(){ btn.classList.toggle('fresh', anyFresh()); }
-onPromote((h, r) => {
+onPromote((h, i) => {
   refreshButton();
   if (G.mode !== 'play') return;
-  const R = track(h).ranks[r];
-  upToast('RANK EARNED · ' + R.nm, 'New cards open on your ' + TREES[h].nm + ' · train them when a chapter ends', 'mast');
+  const R = ladder(h)[i], look = lookOfRank(h, R.id);
+  upToast('RANK EARNED · ' + R.nm, R.step ? 'New look: ' + (look ? look.name + ', in APPEARANCE on the menu or at your hub' : 'see your PROFILE') : 'New cards open on your ' + TREES[h].nm + ' · train them when a chapter ends', 'mast');
+});
+onCrest((h, level) => {
+  refreshButton();
+  if (G.mode === 'play') upToast('CREST ' + level + ' · ' + track(h).name, crestSay(h, level), 'mast');
 });
 // a saber part earned mid-fight (game/profile.js settleParts; at a chapter's close it is a card instead)
 onPart((what, part, line, hero = 'jedi') => {

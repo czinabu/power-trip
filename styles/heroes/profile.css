@@ -56,8 +56,10 @@
 #profile .pf-jline i{border-radius:0;background:var(--hx-accent);box-shadow:inset 0 2px 0 rgba(255,255,255,.3)}
 #profile .pf-stop{width:28px;height:28px;margin:-14px 0 0 -14px;padding:0;border:0;background:none;cursor:pointer;font:inherit}   /* a finger-sized target */
 #profile .pf-stop i{left:6px;top:6px;width:16px;height:16px;border-radius:0;background:var(--hx-paper-solid);border:0;box-shadow:inset 0 0 0 2px var(--hx-dim),0 0 0 2px var(--hx-ink)}
+#profile .pf-stop.step i{left:9px;top:9px;width:10px;height:10px}   /* (a step between two big ranks) */
 #profile .pf-stop.done i{background:var(--hx-accent);box-shadow:0 0 0 2px var(--hx-ink)}
 #profile .pf-stop.on i{left:4px;top:4px;width:20px;height:20px;background:var(--hx-accent-hi);border:0;box-shadow:0 0 0 2px var(--hx-ink)}
+#profile .pf-stop.step.on i{left:6px;top:6px;width:16px;height:16px}
 #profile .pf-stop:hover i,#profile .pf-stop:focus-visible i{box-shadow:inset 0 0 0 2px var(--hx-text),0 0 0 2px var(--hx-ink)}
 #profile .pf-stop.pick i::after{content:'';position:absolute;inset:-6px;box-shadow:0 0 0 2px var(--hx-text)}
 #profile .pf-stop:focus-visible{outline:none}
@@ -69,6 +71,11 @@
 #profile :is(.pf-next,.pf-tile,.pf-detail,.pf-pside,.pf-align.big){border:0;border-radius:0;background:var(--hx-paper);box-shadow:inset 0 0 0 1px var(--hx-line),0 0 0 2px var(--hx-ink)}
 #profile :is(.pf-next h4,.pf-tile h4){font:600 12px/1 var(--hx-label);letter-spacing:var(--hx-label-ls);color:var(--hx-accent)}
 #profile .pf-next.held h4{color:var(--hx-soft)}
+/* the crest, past the top rank (ui/crest.js) */
+#profile .pf-crest{display:flex;align-items:center;gap:14px;margin-bottom:10px}
+#profile .pf-crest .crest{flex:none;width:112px;height:auto}
+#profile .pf-crest>div{flex:1;min-width:0}
+#profile .pf-next.crest h4{color:var(--hx-accent)}
 #profile .pf-rline{margin:0;font:500 13px/1.4 var(--font-body);color:var(--hx-text)}
 #profile .pf-op{display:block;margin-top:12px;font:600 11px/1 var(--hx-label);letter-spacing:var(--hx-label-ls);color:var(--hx-dim)}
 #profile .pf-op + .pf-chips{margin-top:6px;padding-top:0;border-top:0}
@@ -299,7 +306,7 @@
 /* the rank stops are checkboxes: a tick for each rank held */
 #profile[data-hero="trooper"] .pf-stop i{background:#101315;box-shadow:inset 0 0 0 2px var(--hx-soft),0 0 0 2px var(--hx-ink)}
 #profile[data-hero="trooper"] .pf-stop.done i,#profile[data-hero="trooper"] .pf-stop.on i{background:var(--hx-plate-white)}
-#profile[data-hero="trooper"] .pf-stop.done i::before,#profile[data-hero="trooper"] .pf-stop.on i::before{content:'';position:absolute;left:5px;top:2px;width:4px;height:8px;border:solid #101315;border-width:0 2px 2px 0;transform:rotate(45deg)}
+#profile[data-hero="trooper"] .pf-stop:not(.step).done i::before,#profile[data-hero="trooper"] .pf-stop:not(.step).on i::before{content:'';position:absolute;left:5px;top:2px;width:4px;height:8px;border:solid #101315;border-width:0 2px 2px 0;transform:rotate(45deg)}
 #profile[data-hero="trooper"] .pf-stop.on i::before{left:7px;top:3px;width:5px;height:10px}
 #profile[data-hero="trooper"] .pf-stop.on i{box-shadow:0 0 0 2px var(--hx-ink),0 0 0 4px var(--hx-accent)}
 /* range bars with tick marks every tenth */

@@ -10,7 +10,7 @@
 
 import { onFileSwitch } from '../engine/save-files.js';
 import { G } from '../state.js';
-import { TRACKS, RANK_XP, TRIALS, LAST_CHAPTER, JEDI_TREE, RANK_SKILLS, RANK_CARD } from '../data/profile.js';
+import { TRACKS, LADDERS, CREST, PRIZE_SET, RANK_XP, TRIALS, LAST_CHAPTER, JEDI_TREE, RANK_SKILLS, RANK_CARD } from '../data/profile.js';
 import { ALIGN, ALIGN_RANK } from '../data/alignment.js';
 import { partEarned } from '../data/saber-parts.js';
 import { benchOf, earnableOf, BENCH_NAME, BENCH_BUTTON, BENCH_KICKER } from '../data/hero-benches.js';
@@ -18,7 +18,8 @@ import { MAX_TIER } from '../data/ngplus.js';
 import { MEDALS, MEDAL_BIT } from '../data/medals.js';
 import { WORTH } from '../data/payoff.js';
 import { runEarns } from './run-state.js';
-import { payXp, payRank, payPart } from './payoff.js';   // (what this run has paid, for the results screen)
+import { payXp, payRank, payPart, payLooks, payCrest } from './payoff.js';   // (what this run has paid, for the results screen)
+import { lookOfRank } from '../data/rank-looks.js';
 
 const KEY = 'sw_profile';
 const HEROES = ['jedi', 'mando', 'trooper'];
@@ -32,7 +33,9 @@ function load(){
   return store;
 }
 function save(){ try { localStorage.setItem(KEY, JSON.stringify(load())); } catch(e){} }
-const blank = () => ({ xp: 0, rank: 0, cleared: {}, missions: {}, won: 0, duels: 0, waves: 0, forms: 0, powers: 0, arcade: 0, revives: 0, squadWaves: 0,
+// `rank` is the big rank (its place in data/profile.js TRACKS `ranks`), `held` every rank and step of the ladder reached, by
+// its id, `crest` the crest's level last told; `news` the parts won since the PRIZES page was last open
+const blank = () => ({ xp: 0, rank: 0, held: {}, crest: 0, news: [], set: PRIZE_SET, cleared: {}, missions: {}, won: 0, duels: 0, waves: 0, forms: 0, powers: 0, arcade: 0, revives: 0, squadWaves: 0,
                        forks: {}, fresh: false, parts: null, sides: {}, secrets: {},
                        align: 0, alignPeak: { light: 0, dark: 0 }, sidePicks: {}, mercy: { spared: 0, struck: 0 },
                        top: 0, ng: { best: 0, runs: 0 }, raids: 0, raidLog: {}, medals: {} });
@@ -51,7 +54,7 @@ function seed(hero){
   }
   for (const id in p.cleared) p.xp += TRIALS.includes(id) ? RANK_XP.trial : RANK_XP.chapter;
   p.xp += Object.keys(p.missions).length * RANK_XP.mission + (p.won ? RANK_XP.won : 0);
-  p.rank = rankFor(hero, p);
+  hold(hero, p, climb(hero, p, 0));
   return p;
 }
 export function profileOf(hero = G.hero){
@@ -59,7 +62,17 @@ export function profileOf(hero = G.hero){
   if (!HEROES.includes(hero)) hero = 'jedi';
   if (!s.heroes[hero]){ s.heroes[hero] = seed(hero); save(); }
   const p = s.heroes[hero];
-  if (!Array.isArray(p.parts)){ p.parts = earnedParts(hero, p); save(); }   // (what a profile from before its bench has earned comes with no fanfare)
+  if (!Array.isArray(p.parts)){ p.parts = earnedParts(hero, p); p.set = PRIZE_SET; save(); }   // (what a profile from before its bench has earned comes with no fanfare)
+  // (new parts whose ask this hero met long ago: theirs at once, marked NEW on the PRIZES page, never as if the next win had paid for them)
+  if (p.set !== PRIZE_SET){
+    const old = earnedParts(hero, p).filter(k => !p.parts.includes(k));
+    p.parts.push(...old); p.news = [...(p.news || []), ...old]; p.fresh ||= old.length > 0; p.set = PRIZE_SET; save();
+  }
+  // (a profile from before the steps of the ladder: the ones it has long passed are held, and its crest stands where its rank XP does)
+  if (!p.held){
+    const i = rungOf(hero, p);
+    p.held = {}; hold(hero, p, i); p.crest = crestLevel(hero, p); p.fresh ||= i > 0; save();
+  } else if (!p.held[track(hero).ranks[p.rank].id]){ hold(hero, p, rungOf(hero, p)); save(); }
   // (a campaign beaten while its last chapter was never written down: that chapter, and its rank XP, now. A rank it was
   // short of comes with the next thing earned)
   if (p.won > 0 && !p.cleared[LAST_CHAPTER]){ p.cleared[LAST_CHAPTER] = 1; p.xp += RANK_XP.chapter; save(); }
@@ -70,60 +83,93 @@ export function profileOf(hero = G.hero){
 /* ---------- ranks ---------- */
 export const track = (hero = G.hero) => TRACKS[hero] || TRACKS.jedi;
 export const trialsPassed = (p) => TRIALS.filter(id => p.cleared[id]).length;
-// does the profile meet this rank's asks? (each one listed for the profile page: { what, ok, have, need })
-export function rankNeeds(hero, p, r){
-  const R = track(hero).ranks[r], out = [];
+// what a rank asks, each thing listed for the profile page: { what, ok, have, need }
+// `from`: the rank XP the climb to it starts at (xpFrom), so a bar and its numbers both run from the rank below
+function needsOf(R, p, from = 0){
+  const out = [];
   if (!R) return out;
-  if (R.xp) out.push({ what: 'xp', ok: p.xp >= R.xp, have: p.xp, need: R.xp });
+  if (R.xp) out.push({ what: 'xp', ok: p.xp >= R.xp, have: Math.max(0, p.xp - from), need: R.xp - from });
   if (R.trials) out.push({ what: 'trials', ok: trialsPassed(p) >= TRIALS.length, have: trialsPassed(p), need: TRIALS.length });
   if (R.chapter) out.push({ what: 'chapter', id: R.chapter, ok: !!p.cleared[R.chapter] });
   if (R.won) out.push({ what: 'won', ok: p.won > 0 });
   return out;
 }
-const meets = (hero, p, r) => rankNeeds(hero, p, r).every(n => n.ok);
-// the highest rank whose asks are all met, climbing in order (a rank is never skipped)
-function rankFor(hero, p){
-  const n = track(hero).ranks.length;
-  let r = 0;
-  while (r + 1 < n && meets(hero, p, r + 1)) r++;
-  return r;
+/* THE LADDER, whole: the big ranks and the steps between them, in the order they are climbed (data/profile.js LADDERS). A
+   place on it is a RUNG. What the player reads as their rank is the rung they stand on; a rule of the game (a tree tier, a
+   side mission, a zone's gate) asks for a big rank: hasRank, rankIndex. */
+export const ladder = (hero = G.hero) => LADDERS[hero] || LADDERS.jedi;
+export const rungNeeds = (hero, p, i) => needsOf(ladder(hero)[i], p, i === rungOf(hero, p) + 1 ? xpFrom(hero, i - 1) : 0);   // (a rank further up counts from nothing)
+// the highest rung reached (a record from before the steps, or another save file's: the steps its rank XP has passed count)
+export function rungOf(hero = G.hero, p = profileOf(hero)){
+  const L = ladder(hero), at = (R) => R.step ? (p.held ? p.held[R.id] : p.rank === R.at && p.xp >= R.xp) : p.rank >= R.at;
+  for (let i = L.length - 1; i > 0; i--) if (at(L[i])) return i;
+  return 0;
 }
+export const rungAt = (hero, id) => ladder(hero).findIndex(R => R.id === id);
+// the rank XP the last rung at or under this one asked for (0: none did, as with the trooper's story ranks)
+const xpFrom = (hero, i) => Math.max(0, ...ladder(hero).slice(0, i + 1).map(R => R.xp || 0));
+// what a hero standing on rung `i` is filling the bar toward: { from, to: rank XP, nm: what waits there, rung: its place or 0,
+// level: the crest's instead, past the top rank }. `crest`: the crest's level now
+export function xpGoal(hero, i, crest = 0){
+  const L = ladder(hero), k = L.findIndex((R, n) => n > i && R.xp), top = L[L.length - 1].xp;
+  if (k > 0) return { from: xpFrom(hero, i), to: L[k].xp, nm: L[k].nm, rung: k, level: 0 };
+  return { from: top + (Math.max(1, crest) - 1) * CREST.step, to: top + Math.max(1, crest) * CREST.step, nm: 'CREST ' + (Math.max(1, crest) + 1), rung: 0, level: Math.max(1, crest) + 1 };
+}
+// from rung `i` up, while the next one's asks are all met (a rung is never skipped, and never lost)
+function climb(hero, p, i){ const L = ladder(hero); while (L[i + 1] && rungNeeds(hero, p, i + 1).every(n => n.ok)) i++; return i; }
+// stand on rung `i`: it and everything under it is held
+function hold(hero, p, i){ const L = ladder(hero); p.rank = Math.max(p.rank, L[i].at); for (let k = 0; k <= i; k++) p.held[L[k].id] = 1; }
 export const rankIndex = (hero = G.hero) => profileOf(hero).rank;
-export const rankName = (hero = G.hero) => track(hero).ranks[rankIndex(hero)].nm;
+export const rankName = (hero = G.hero) => ladder(hero)[rungOf(hero)].nm;
 const rankIdx = (hero, id) => track(hero).ranks.findIndex(R => R.id === id);
 export const hasRank = (hero, id) => rankIndex(hero) >= rankIdx(hero, id) && rankIdx(hero, id) >= 0;
+/* THE CREST, past the top rank: a level for every CREST.step rank XP over what that rank asked, with no end to it. 0: not yet */
+export function crestLevel(hero = G.hero, p = profileOf(hero)){
+  const R = track(hero).ranks, top = R[R.length - 1];
+  return p.rank >= R.length - 1 ? 1 + Math.floor(Math.max(0, p.xp - top.xp) / CREST.step) : 0;
+}
+// how far toward the next level: { have, need } rank XP
+export function crestToGo(hero = G.hero, p = profileOf(hero)){
+  const R = track(hero).ranks;
+  return { have: Math.max(0, p.xp - R[R.length - 1].xp) % CREST.step, need: CREST.step };
+}
 
-// what promotes: every rank reached since the last look, each with its card. Rank-ups at a chapter's close show as cards
+// what promotes: every rung reached since the last look, each with its card. Rank-ups at a chapter's close show as cards
 // with what it hands over (game/flow.js checkUnlocks takes them); anywhere else a corner note says so (promoteHook).
-let promoteHook = null;
-export const onPromote = (fn) => { promoteHook = fn; };
+let promoteHook = null, crestHook = null;
+export const onPromote = (fn) => { promoteHook = fn; };   // (hero, rung)
+export const onCrest = (fn) => { crestHook = fn; };       // (hero, level): a level past the first, which comes with the top rank
 const heldCards = [];
 // atClose: a chapter's close, where a rank-up is a card among what the chapter hands over; anywhere else, a corner note
 function settle(hero, atClose){
-  const p = profileOf(hero), was = p.rank, now = rankFor(hero, p);
-  const last = track(hero).ranks.length - 1;
-  if (now >= last) p.top = 1;   // THE TOP RANK holds its legendary parts and looks (data/saber-parts.js `earn: { top }`)
-  settleParts(hero, p, atClose, atClose && now > was && now === last);   // (reached at a close: they ride on the rank's own card)
-  if (now <= was){ save(); return; }
-  p.rank = now; p.fresh = true;
+  const p = profileOf(hero), L = ladder(hero), was = rungOf(hero, p), now = climb(hero, p, was), top = L.length - 1;
+  if (now >= top) p.top = 1;   // THE TOP RANK holds its legendary parts and looks (data/saber-parts.js `earn: { top }`)
+  settleParts(hero, p, atClose, atClose && now > was && now === top);   // (reached at a close: they ride on the rank's own card)
+  if (now > was){ hold(hero, p, now); p.fresh = true; }
+  const crest = crestLevel(hero, p), grew = crest > (p.crest || 0);
+  if (grew){ p.crest = crest; p.fresh = true; }
   save();
-  for (let r = was + 1; r <= now; r++){
-    payRank(hero, r);
-    const c = atClose && rankCard(hero, r);
+  for (let i = was + 1; i <= now; i++){
+    payRank(hero, i);
+    const look = lookOfRank(hero, L[i].id);
+    if (look) payLooks(hero, [look]);
+    const c = atClose && rankCard(hero, i);
     if (c) heldCards.push(c);
-    else if (!(atClose && track(hero).ranks[r].chapter) && promoteHook) promoteHook(hero, r);   // (a story promotion has the campaign's own card)
+    else if (!(atClose && L[i].chapter) && promoteHook) promoteHook(hero, i);   // (a story promotion has the campaign's own card)
   }
+  if (grew){ payCrest(hero, crest); if (now === was && crestHook) crestHook(hero, crest); }
 }
-// a rank's card (ui/ability-card.js shows an unlock's own `card`). The trooper's story ranks already have the campaign's
-// promotion cards (data/ability-cards.js promote-*), so only his post-game rank gets one here.
-function rankCard(hero, r){
-  const R = track(hero).ranks[r], book = RANK_CARD[hero], lines = book && book.lines[R.id];
+// a rung's card (ui/ability-card.js shows an unlock's own `card`). The trooper's story ranks already have the campaign's
+// promotion cards (data/ability-cards.js promote-*), so only the ones after them get one here.
+function rankCard(hero, i){
+  const R = ladder(hero)[i], book = RANK_CARD[hero], lines = book && book.lines[R.id];
   if (!lines) return null;
-  const rows = [];
+  const rows = [], look = lookOfRank(hero, R.id);
   for (const s of RANK_SKILLS[hero] || []) if (s.rank === R.id) rows.push(['NEW TRAINING CARD', s.nm]);
   const tier = TIER_OF_RANK[hero] && TIER_OF_RANK[hero][R.id];
   if (tier) rows.push(['FORCE TREE', 'TIER ' + ['', 'I', 'II', 'III'][tier] + ' CARDS OPEN']);
-  for (const g of R.gives || []) rows.push(g);   // the top rank's legendary parts and looks (data/profile.js TRACKS `gives`)
+  if (R.gives) rows.push(...R.gives);   // the top rank's legendary parts and looks (data/profile.js TRACKS `gives`)
+  else if (look) rows.push(['NEW LOOK', look.name.toUpperCase()]);
   return { key: 'rank-' + R.id, hud: '', card: { kicker: book.kicker, name: R.nm, lines: [...lines, 'Your rank stays with you in every mode, run and co-op game. Open PROFILE to see it.'], rows } };
 }
 export const takeRankCards = () => heldCards.splice(0);
@@ -145,7 +191,7 @@ function settleParts(hero, p, atClose, topCard = false){
   for (const [row, part] of earnableOf(hero)){
     const k = partKey(row, part);
     if (have.has(k) || !partEarned(p, part.earn)) continue;
-    have.add(k); p.fresh = true;
+    have.add(k); p.fresh = true; (p.news ||= []).push(k);
     payPart(hero, row, part.id);
     const what = partWhat(hero, row), line = partLine(row, part);
     if (topCard && part.earn.top) continue;   // (listed on the top rank's own card instead: rankCard)
@@ -156,6 +202,9 @@ function settleParts(hero, p, atClose, topCard = false){
   }
   p.parts = [...have];
 }
+// the PRIZES page has shown the parts won since it was last open (ui/prizes-ui.js)
+export const partNews = (hero = G.hero) => profileOf(hero).news || [];
+export function seePartNews(hero = G.hero){ const p = profileOf(hero); if (p.news && p.news.length){ p.news = []; save(); } }
 
 /* ---------- rank XP: the hooks ---------- */
 let gainHook = null, deedHook = null;
@@ -387,19 +436,22 @@ export function seeCards(hero, ids){
 }
 export function seenFresh(hero = G.hero){ const p = profileOf(hero); if (p.fresh){ p.fresh = false; save(); } }
 export const anyFresh = () => HEROES.some(h => load().heroes[h] && load().heroes[h].fresh);
-// the public face of a profile, sent to the other players (net/partner.js) and read by the hub: small and stable. `g`:
+// the public face of a profile, sent to the other players (net/partner.js) and read by the hub: small and stable. `r`: the
+// big rank, `s`: the rung's own id, `n`: its name, `c`: the crest's level (0 below the top rank). `g`:
 // how far this hero's hub has grown (game/hub-growth.js growthCard), so a party standing in it sees it as its owner does
 let cardExtra = null, cardClean = null;
 export const setCardExtra = (make, clean) => { cardExtra = make; cardClean = clean; };
 export function profileCard(hero = G.hero){
   const p = profileOf(hero);
-  return { h: hero, r: p.rank, n: track(hero).ranks[p.rank].nm, t: [], d: null, a: Math.round(p.align || 0), g: cardExtra ? cardExtra(hero) : null };
+  const R = ladder(hero)[rungOf(hero, p)];
+  return { h: hero, r: p.rank, s: R.id, n: R.nm, c: crestLevel(hero, p), t: [], d: null, a: Math.round(p.align || 0), g: cardExtra ? cardExtra(hero) : null };
 }
 // a card heard from another player: kept to what it should hold
 export function cleanCard(c){
   if (!c || typeof c !== 'object' || !HEROES.includes(c.h)) return null;
   const ranks = track(c.h).ranks, r = Math.max(0, Math.min(ranks.length - 1, c.r | 0));
-  return { h: c.h, r, n: ranks[r].nm, t: Array.isArray(c.t) ? c.t.filter(id => JEDI_TREE.some(n => n.prof === id)).slice(0, 8) : [],
+  const R = ladder(c.h).find(x => x.id === c.s && x.at === r) || ranks[r];
+  return { h: c.h, r, s: R.id, n: R.nm, c: r === ranks.length - 1 ? Math.max(1, Math.min(9999, c.c | 0)) : 0, t: Array.isArray(c.t) ? c.t.filter(id => JEDI_TREE.some(n => n.prof === id)).slice(0, 8) : [],
            d: Array.isArray(c.d) ? c.d.filter(id => typeof id === 'string' && /^[a-z0-9_]{1,24}$/.test(id)).slice(0, 12) : null,
            a: Math.max(-ALIGN.max, Math.min(ALIGN.max, Math.round(Number(c.a) || 0))), g: cardClean ? cardClean(c.g) : null };
 }

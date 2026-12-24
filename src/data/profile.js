@@ -20,6 +20,13 @@
 //   RANK_SKILLS the Mando's and the trooper's rank cards: each rank opens its card on their tree.
 //   `gives`  (the TOP rank) the LEGENDARY parts and looks it opens, as rows for its card and the profile page. Looks only:
 //            the parts themselves are the benches' (data/saber-parts.js `earn: { top }`), and NEW GAME+ has more.
+//   `steps`  the smaller ranks BETWEEN those, so a new one lands every few chapters: each stands after a rank (`after`) and
+//            asks for rank XP alone. A step opens no card and no number, only a look (data/rank-looks.js). The big ranks keep
+//            their places (`ranks`' own order is what a side mission, a zone or an apprentice asks for), so steps can be
+//            added, moved or renamed freely; one that is taken out is simply passed over in a saved profile.
+//   LADDERS  the two together, in the order they are climbed: what the player sees as their rank, everywhere.
+//   CREST    past the top rank, the hero's crest: a level for every CREST.step rank XP over it, with no end. The drawing
+//            (data/crest.js) grows with each of the first 20; the number goes on.
 
 import { player } from '../state.js';
 
@@ -56,7 +63,16 @@ export const TRACKS = {
       { id: 'knight', nm: 'KNIGHT', xp: 100, line: 'Vael\'s Knight. Clear your first chapter.' },
       { id: 'master', nm: 'MASTER', xp: 1500, trials: true, line: 'Pass the three masters\' trials: the Wall, the Acrobat and the Knight.' },
       { id: 'grandmaster', nm: 'GRAND MASTER', xp: 5000, won: true, line: 'Lead what is left of the Order. Beat the campaign, then keep going.',
-        gives: [['LEGENDARY CRYSTAL', 'GRAND MASTER\'S'], ['LEGENDARY HILT', 'GRAND MASTER'], ['NEW LOOK', 'COUNCIL WHITE ROBES']] },
+        gives: [['LEGENDARY CRYSTAL', 'GRAND MASTER\'S'], ['LEGENDARY HILT', 'GRAND MASTER'], ['NEW LOOK', 'COUNCIL WHITE ROBES'], ['YOUR CREST', 'GROWS FROM HERE']] },
+    ],
+    steps: [
+      { id: 'wayfarer', nm: 'WAYFARER', after: 'knight', xp: 450, line: 'A Knight who lives on the road, with nobody left to ask the way.' },
+      { id: 'watchman', nm: 'WATCHMAN', after: 'knight', xp: 800, line: 'One Jedi keeping whole worlds. There used to be hundreds.' },
+      { id: 'shadow', nm: 'SHADOW', after: 'knight', xp: 1150, line: 'Sent after the things the Order never speaks of.' },
+      { id: 'lorekeeper', nm: 'LOREKEEPER', after: 'master', xp: 2100, line: 'The archives burned. You remember what was in them.' },
+      { id: 'battlemaster', nm: 'BATTLEMASTER', after: 'master', xp: 2800, line: 'The best blade in the Order teaches everybody else\'s.' },
+      { id: 'councillor', nm: 'COUNCILLOR', after: 'master', xp: 3500, line: 'Twelve chairs in a circle, and one of them is yours.' },
+      { id: 'ordermaster', nm: 'MASTER OF THE ORDER', after: 'master', xp: 4250, line: 'The Council argues. Then it looks at you.' },
     ],
   },
   mando: {
@@ -66,7 +82,16 @@ export const TRACKS = {
       { id: 'verd', nm: 'VERD', xp: 100, line: 'A warrior of the clan. Clear your first chapter.' },
       { id: 'alor', nm: 'ALOR', xp: 1500, trials: true, line: 'Beat the clan\'s three champions and lead them.' },
       { id: 'mandalor', nm: 'MAND\'ALOR', xp: 5000, won: true, line: 'The clans follow you. Beat the campaign, then keep going.',
-        gives: [['LEGENDARY SIGNET', 'MAND\'ALOR\'S SIGIL'], ['NEW LOOK', 'MAND\'ALOR ARMOUR']] },
+        gives: [['LEGENDARY SIGNET', 'MAND\'ALOR\'S SIGIL'], ['NEW LOOK', 'MAND\'ALOR ARMOUR'], ['YOUR CREST', 'GROWS FROM HERE']] },
+    ],
+    steps: [
+      { id: 'beroya', nm: 'BEROYA', after: 'verd', xp: 450, line: 'Beroya: the covert\'s hunter. What they need, you bring home.' },
+      { id: 'ruusalor', nm: 'RUUS\'ALOR', after: 'verd', xp: 800, line: 'Ruus\'alor: sergeant. Where you go, a squad goes.' },
+      { id: 'alorad', nm: 'ALOR\'AD', after: 'verd', xp: 1150, line: 'Alor\'ad: captain. They wait for your word before they jump.' },
+      { id: 'alverde', nm: 'AL\'VERDE', after: 'alor', xp: 2100, line: 'Al\'verde: commander. Other clans have started to listen.' },
+      { id: 'cabur', nm: 'CABUR', after: 'alor', xp: 2800, line: 'Cabur: guardian. What stands behind you stays standing.' },
+      { id: 'rally', nm: 'RALLY MASTER', after: 'alor', xp: 3500, line: 'When your banner goes up, the clans come to it.' },
+      { id: 'heir', nm: 'HEIR TO MANDALORE', after: 'alor', xp: 4250, line: 'One helmet left above yours, and it is empty.' },
     ],
   },
   trooper: {
@@ -79,10 +104,25 @@ export const TRACKS = {
       { id: 'commander', nm: 'COMMANDER', chapter: 'trial-knight', line: 'General Kast\'s commission, on Hoth.' },
       { id: 'arc', nm: 'ARC COMMANDER', chapter: 'mustafar', line: 'An ARC, in the Captain\'s old kit.' },
       { id: 'marshal', nm: 'MARSHAL COMMANDER', xp: 5000, won: true, line: 'Command of what is left of the legion. Beat the campaign, then keep going.',
-        gives: [['LEGENDARY PAINT', 'MARSHAL GOLD'], ['LEGENDARY MARKINGS', 'MARSHAL\'S CHEVRONS']] },
+        gives: [['LEGENDARY PAINT', 'MARSHAL GOLD'], ['LEGENDARY MARKINGS', 'MARSHAL\'S CHEVRONS'], ['YOUR CREST', 'GROWS FROM HERE']] },
+    ],
+    // (his story hands him five ranks on the way, so his steps are the long climb after the last of them)
+    steps: [
+      { id: 'battalion', nm: 'BATTALION COMMANDER', after: 'arc', xp: 2100, line: 'Four companies. Five hundred and seventy-six brothers.' },
+      { id: 'regiment', nm: 'REGIMENT COMMANDER', after: 'arc', xp: 2800, line: 'Four battalions, and you still know most of the names.' },
+      { id: 'legion', nm: 'LEGION COMMANDER', after: 'arc', xp: 3500, line: 'Nine thousand brothers, with your colour on their plates.' },
+      { id: 'senior', nm: 'SENIOR COMMANDER', after: 'arc', xp: 4250, line: 'Generals ask you what you would do, and then they do it.' },
     ],
   },
 };
+// each ladder whole, in the order it is climbed: a rank (its place in `ranks` is `at`), then the steps that stand after it
+export const LADDERS = Object.fromEntries(Object.entries(TRACKS).map(([h, T]) => [h, T.ranks.flatMap((R, at) =>
+  [{ ...R, at }, ...T.steps.filter(s => s.after === R.id).sort((a, b) => a.xp - b.xp).map(s => ({ ...s, at, step: true }))])]));
+// THE CREST, past the top rank: rank XP to a level (data/crest.js draws it)
+export const CREST = { step: 500 };
+// THE PRIZE LIST, counted: one more each time parts are added to a bench that a hero may already have earned. A profile on an
+// older number is handed those quietly the next time it loads (game/profile.js profileOf), not on its next win's results
+export const PRIZE_SET = 2;
 
 /* ---- THE FORCE TREE: three branches over the run's three tiers ---- */
 export const BRANCHES = [
@@ -169,12 +209,30 @@ export const RANK_SKILLS = {
 export const RANK_CARD = {
   jedi: { kicker: 'RAISED IN THE ORDER', lines: {
     knight: ['Vael has stopped calling you his student. You are a Knight of the Order.'],
+    wayfarer: ['Nobody plots your course for you now. The Order had a word for a Knight who lived on the road: Wayfarer.'],
+    watchman: ['The Order used to post one Jedi to a cluster of worlds, alone, for years. Those worlds have a Watchman again.'],
+    shadow: ['Some Jedi were sent after the things the Council would not say aloud. They were never listed. They were called Shadows.'],
+    lorekeeper: ['The archives are ash. What you found on the way here is most of what is left of them, and you are its Lorekeeper.'],
+    battlemaster: ['There is nobody left who can teach you the saber. The Order gives that Jedi a title, and a room full of students: Battlemaster.'],
+    councillor: ['The Council sat twelve. One chair is taken again.'],
+    ordermaster: ['The Council talks for hours. Then it goes quiet, and every head turns to you. Master of the Order.'],
     master: ['Three masters have tested you, and three have stepped aside. The Council would have named you Master. There is no Council, so Vael does.'],
     grandmaster: ['What is left of the Order looks to you now. Grand Master.'] } },
   mando: { kicker: 'THE CLAN STANDS WITH YOU', lines: {
     verd: ['The Armorer marks your plates. You are verd now: a warrior of the clan.'],
+    beroya: ['The covert eats because somebody goes out and hunts. That is you now: beroya.'],
+    ruusalor: ['Four of the young ones have started copying how you stand. The clan makes it official. Ruus\'alor: sergeant.'],
+    alorad: ['Nobody jumps until you nod. Alor\'ad: captain.'],
+    alverde: ['Two clans that have not spoken in a generation both sent warriors, and asked who commands. Al\'verde: you do.'],
+    cabur: ['Foundlings sleep behind you, and nothing has got past yet. Cabur: guardian.'],
+    rally: ['Every clan knows a banner it will come to. The Armorer has made yours. Rally Master.'],
+    heir: ['The old songs name who comes next. The clans have started singing yours. Heir to Mandalore.'],
     alor: ['Kael, Skye and Brakka have each faced you, and each of them follows you now. Alor: you lead the clan.'],
     mandalor: ['Every clan on the road to Exegol knows your helmet. Mand\'alor.'] } },
   trooper: { kicker: 'SERVICE RECORD', lines: {
+    battalion: ['Four companies fall in when you walk past. Five hundred and seventy-six brothers. Battalion Commander.'],
+    regiment: ['Two thousand brothers, one cloak, and a chair in the briefing room you never use. Regiment Commander.'],
+    legion: ['They have started painting their plates to match yours. Legion Commander.'],
+    senior: ['The generals ask what you would do, and then they do it. Senior Commander.'],
     marshal: ['What is left of the legion answers to you. Marshal Commander.'] } },
 };

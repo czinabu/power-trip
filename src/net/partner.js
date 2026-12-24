@@ -34,6 +34,7 @@ import { savedName, hasName, setName, forgetName, forgetAll, nameOf } from './na
 import { fxOut, makePartnerFx, updatePartnerFx } from './partner-fx.js';
 import { profileCard, cleanCard } from '../game/profile.js';
 import { setDevice, myDevice } from './invite.js';
+import { crestSvg } from '../ui/crest.js';
 
 const partners = new Map();   // slot -> that player's puppet, pose track and entry in the players list
 const keyOf = (picks) => JSON.stringify(picks || {});
@@ -82,11 +83,18 @@ function dress(P, heroName){
 
 // their picked name, else "PARTNER" with one other player, "PLAYER 3" and so on with more (net/names.js)
 const who = (P) => hasName(P.slot) || partners.size > 1 ? nameOf(P.slot) : 'PARTNER';
-const label = (P) => who(P) + (P.mate.card ? ' · ' + P.mate.card.n : '');   // and their rank (game/profile.js)
+const label = (P) => who(P) + (P.mate.card ? ' · ' + P.mate.card.n + (P.mate.card.c ? ' · ' + P.mate.card.c : '') : '');   // and their rank (game/profile.js), with the crest's level past the top one
+// the tag's words, their crest drawn before them (ui/crest.js)
+function writeTag(P, text){
+  const c = P.mate.card, key = text + '|' + (c ? c.h + c.c : '');
+  if (P.tagKey === key) return;
+  P.tagKey = key; P.tag.textContent = text;
+  if (c && c.c && !P.mate.down) P.tag.insertAdjacentHTML('afterbegin', crestSvg(c.h, c.c));
+}
 function nameTag(P){
   if (P.tag) return P.tag;
   P.tag = document.createElement('div');
-  P.tag.className = 'partnertag'; P.tag.textContent = label(P);
+  P.tag.className = 'partnertag'; P.tagKey = ''; writeTag(P, label(P));
   document.getElementById('hud').appendChild(P.tag);
   return P.tag;
 }
@@ -219,7 +227,7 @@ function stepPartner(P, dt){
   if (P.chip && P.chip.style.display !== 'none'){ t.style.display = 'none'; return; }   // down: the chip says it instead
   // (written only when it changes: three tags rewritten every frame kept a phone's layout busy)
   const text = mate.down ? who(P) + ' IS OUT' : mate.away ? who(P) + ' · PAUSED' : label(P);
-  if (t.textContent !== text) t.textContent = text;
+  writeTag(P, text);
   const v = _tagAt.set(g.position.x, g.position.y + 2.6, g.position.z).project(camera);
   if (v.z > 1){ t.style.display = 'none'; return; }
   const left = Math.round((v.x * 0.5 + 0.5) * innerWidth) + 'px', top = Math.round((-v.y * 0.5 + 0.5) * innerHeight) + 'px';

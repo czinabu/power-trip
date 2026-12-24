@@ -19,7 +19,7 @@ import { missionShelves, missionRank, missionShelf, missionForHero, STORIES } fr
 import { audioInit } from '../audio/sfx.js';
 import { missionById, isArcadeId, arcadeBoard, newSeed, randomArcadeId, kindName, TWISTS, arcadeWins } from '../data/arcade.js';
 import { SIDE_QUESTS, SIDE_PREFIX, SIDE_BY_ID, isSideId } from '../data/side-quests.js';
-import { rankIndex, track } from '../game/profile.js';
+import { rankIndex, track, ladder } from '../game/profile.js';
 import { sideLock, sideLockLine } from '../game/zone-gate.js';
 import { mutatorById } from '../data/ngplus.js';
 import { isRaidId, raidsOpen } from '../data/raids.js';
@@ -76,7 +76,7 @@ const payTag = (id) => {
 // in the panel, under the goals: each part or rank this win brings, or the next part it counts toward
 function prizeRows(w){
   const row = (cls, k, what) => `<div class="mpi-pay ${cls}"><b>${svgIcon('spark')}${k}</b><span>${what}</span></div>`, name = (x) => partName(G.hero, x.row, x.part);
-  return w.parts.map(x => row('new', 'NEW ' + partKind(G.hero, x.row), name(x))).join('') + (w.rank ? row('new', 'NEW RANK', track().ranks[w.rank].nm) : '') +
+  return w.parts.map(x => row('new', 'NEW ' + partKind(G.hero, x.row), name(x))).join('') + (w.rank ? row('new', 'NEW RANK', ladder()[w.rank].nm) : '') +
     (w.toward ? row('', 'COUNTS TOWARD', `${partWords(G.hero, w.toward.row, w.toward.part)} · ${w.toward.have + 1} of ${w.toward.need}`) : '');
 }
 // the corner of a card: locked, won, or what winning it pays

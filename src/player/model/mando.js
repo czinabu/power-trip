@@ -10,6 +10,7 @@ import { loft, limb, plate, block, shard, chamfer, ngon, KEEL, SHIELD, HEAD } fr
 import { hand } from './jedi.js';
 import { seg, rounded } from './skin.js';
 import { DIM } from './rig.js';
+import { wearTrim } from './trim.js';
 
 // rounded-off sections: the bucket, pauldrons and gorget shade as pressed metal, not cut blocks
 const SOFT = rounded(chamfer(0.42)), SOFT_HEAD = rounded(HEAD);
@@ -156,6 +157,8 @@ export const MANDO_PARTS = {
     gatefall(R, k){ signet(R, k, GATEFALL); },
     honourstar(R, k){ signet(R, k, STAR5); },   // the mission medals' (data/medals.js)
     sunburst(R, k){ signet(R, k, SUN8); },
+    // (Blender's alone, two colours each: tools/blender/prizes_mando.py)
+    lothwolf(){}, krayt(){}, voideye(){}, fallen(){},
   },
   // a helmet's silhouette piece, on top of whichever HELMET the customizer picked
   helmod: {
@@ -164,12 +167,14 @@ export const MANDO_PARTS = {
     plume(R, k){ helmetMod(R, k, 'plume'); },
     horns(R, k){ helmetMod(R, k, 'horns'); },
     crown(R, k){ helmetMod(R, k, 'crown'); },
+    antlers(){}, ramhorns(){}, transverse(){},   // (Blender's alone, as are the vambraces and the chest pieces that follow: tools/blender/prizes_mando.py)
   },
   vambrace: {
     standard(){},   // (the gauntlet plate arms() always builds)
     whistler(R, k){ vambrace(R, k, 'whistler'); },
     flame(R, k){ vambrace(R, k, 'flame'); },
     plated(R, k){ vambrace(R, k, 'plated'); },
+    grapple(){}, shield(){}, darts(){},
   },
   chest: {
     none(){},
@@ -177,6 +182,7 @@ export const MANDO_PARTS = {
     gorget(R, k){ chestKit(R, k, 'gorget'); },
     mantle(R, k){ chestKit(R, k, 'mantle'); },
     sash(R, k){ chestKit(R, k, 'sash'); },
+    pucks(){}, crossed(){}, ingots(){},
   },
 
   jetpack: {
@@ -321,6 +327,7 @@ function capeCloth(R, k, { neck, top, bottom, drop, dip }){
   }
   C.mesh.geometry.setAttribute('color', new THREE.BufferAttribute(col, 3));
   C.mesh.material = k.mat('cloth', { paint: 1 });
+  wearTrim(k, C, 'capetrim', 'cloth', 'accent');   // (the pattern his rank brought: trim.js)
 }
 
 /* the bucket: dome, T-visor and chin guard, then the optional rangefinder stalk, crest and cheek guards */

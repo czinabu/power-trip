@@ -310,7 +310,8 @@ def gauntlets():
         at = L.map(1.45, 0.066, rad)
         # the plate on the outside of the arm
         add_plate(f'mando__beskar__gplate{s}__{ARMS}', [(-0.036, 0.112), (0.036, 0.112), (0.032, 0.235), (-0.032, 0.235)], at, W, lift=0.0, thick=0.013, bevel=0.005, crown=0.001, ink=0.5)
-        V = 'vambrace-standard+flame' if x < 0 else 'vambrace-standard+whistler'; forge_vambrace(s, x, L, at, rad, W)
+        V = 'vambrace-standard+flame+darts' if x < 0 else 'vambrace-standard+whistler+grapple+shield'   # (his own bits stay on the arm a gadget leaves free: prizes_mando.py)
+        forge_vambrace(s, x, L, at, rad, W)
         if x < 0:   # his left: the keypad and the launcher's twin tubes
             for i in range(3):
                 for j in range(2): piece(f'mando__accent__key{i}{j}__{V}', place(box((0, 0, 0), (0.012, 0.012, 0.008), 0.0025, 1.1), L, 0.50 + i * 0.075, 1.45 + (j - 0.5) * 0.36, 0.015, rad(0.5, 1.45)), W, ink=0, occlude=False)
@@ -652,10 +653,13 @@ SHAPES = dict(BROKEN_WARD=[_arc(0.9 + i / 12 * 4.6, 0.06) for i in range(13)] + 
     GATEFALL=[(0,0.07),(0.012,0.025),(0.05,0.03),(0.022,0.004),(0.06,-0.045),(0.005,-0.02),(-0.035,-0.06),(-0.018,-0.012),(-0.06,0.01),(-0.014,0.022)],
     OWL=[(0,0.03),(0.02,0.045),(0.07,0.03),(0.05,0.0),(0.028,-0.005),(0.012,-0.05),(0,-0.035),(-0.012,-0.05),(-0.028,-0.005),(-0.05,0.0),(-0.07,0.03),(-0.02,0.045)],
 )   # (as in model/mando.js, which draws them when this file is missing)
+# the face of whichever left shoulder he wears: its arms, the map over it, how proud the paint lies, how high and how large
+SEATS = (('pauldrons', pad_map('L', -1), 0.0175, 0.028, 1.15), ('heavy', pad_map('L', -1, 0.132, 0.108, 0.136, 0.0), 0.0245, 0.058, 1.15), ('bare', pad_map('L', -1, 0.112, 0.084, 0.104, -0.012), 0.013, 0.016, 0.85))
+SEAT_W = {'armL.up1': 0.62, 'armL.shm': 0.38}
 def signets():
     """each mark laid on the face of whichever left shoulder he wears"""
-    W = {'armL.up1': 0.62, 'armL.shm': 0.38}
-    for arms, at, off, dy, k in (('pauldrons', pad_map('L', -1), 0.0175, 0.028, 1.15), ('heavy', pad_map('L', -1, 0.132, 0.108, 0.136, 0.0), 0.0245, 0.058, 1.15), ('bare', pad_map('L', -1, 0.112, 0.084, 0.104, -0.012), 0.013, 0.016, 0.85)):
+    W = SEAT_W
+    for arms, at, off, dy, k in SEATS:
         for name, key in (('mudhorn', 'MUDHORN'), ('mythosaur', 'MYTHOSAUR'), ('owl', 'OWL'), ('mandalore', 'MANDALORE'), ('brokenward', 'BROKEN_WARD'), ('gatefall', 'GATEFALL'), ('honourstar', 'STAR5'), ('sunburst', 'SUN8')):
             P = SHAPES[key]; decal(f'mando__accent__sig{arms}__signet-{name}&arms-{arms}', [(u * k, v * k + dy, 0.0015) for u, v in P], at, W, off + 0.002, ds=0.016)
     for s, x in SIDES:   # the jaig eyes: swept marks over the visor
@@ -690,21 +694,11 @@ def markings():
         decal(f'mando__accent__clawpec{k}__paint-claws', slash(0.060 + k * 0.032, 1.850 - 0.012 * abs(k - 1), 0.045, 0.190, 0.0085), pec, CH, 0.0330)
         decal(f'mando__accent__clawthigh{k}__paint-claws', slash(-0.055 + k * 0.024, 0.130 + 0.13, 0.030, 0.120, 0.006), THIGH['L'].map(0.32, 0.092), {'legL.hip': 1.0}, 0.0275)
 
-# ================= ALL OF HIM =================
-helmet(); cuirass(); pauldrons(); gauntlets(); legs(); suit = flightsuit(); neck(); cowl()
-chest_kits(); helmet_mods(); signets(); markings()
-
-# the unearned and heavier pieces cast no baked shadow: they are not on every Mando
 # the bucket's fit, with everything that rides on it: how wide, tall and deep it is against the shape drawn above
 FIT = Vector((0.86, 0.955, 0.90))
-for q in PIECES:
-    if all(w == {'head': 1.0} for w in q['W']): q['M'].moved(lambda p: Vector((p.x * FIT.x, 2.05 + (p.y - 2.05) * FIT.y, p.z * FIT.z)))
-
-BASE = {'torso', 'legs', 'cape', ''}
-for q in PIECES:
-    tag = q['name'].split('__')[3]
-    if tag not in (ARMS, HELM, HELMS) and tag.split('-')[0] not in BASE: q['occlude'] = False
-bake_shadow()
+def fit_head():
+    for q in PIECES:
+        if all(w == {'head': 1.0} for w in q['W']): q['M'].moved(lambda p: Vector((p.x * FIT.x, 2.05 + (p.y - 2.05) * FIT.y, p.z * FIT.z)))
 
 def tidy(q):
     """skin that can never be seen (sealed under plate that is always worn) is left out"""
@@ -724,5 +718,18 @@ def tidy(q):
     hid = [sealed(i) for i in range(len(M.v))]; F2 = [f for f in M.f if not all(hid[i] for i in f)]
     used = sorted({i for f in F2 for i in f}); to = {o: k for k, o in enumerate(used)}
     print('SUIT', len(M.f), '->', len(F2), 'triangles'); M.v = [M.v[i] for i in used]; M.s = [M.s[i] for i in used]; q['W'] = [q['W'][i] for i in used]; M.f = [tuple(to[i] for i in f) for f in F2]
-tidy(suit)
-export(os.path.abspath(sys.argv[sys.argv.index('--') + 1] if '--' in sys.argv else os.path.join(MODEL, 'hero-mando.glb')))
+# ================= ALL OF HIM =================
+# (only when this file is the one run: prizes_mando.py borrows the shapes above)
+if __name__ == '__main__':
+    helmet(); cuirass(); pauldrons(); gauntlets(); legs(); suit = flightsuit(); neck(); cowl()
+    chest_kits(); helmet_mods(); signets(); markings()
+    fit_head()
+
+    # the unearned and heavier pieces cast no baked shadow: they are not on every Mando
+    BASE = {'torso', 'legs', 'cape', ''}
+    for q in PIECES:
+        tag = q['name'].split('__')[3]
+        if tag not in (ARMS, HELM, HELMS) and tag.split('-')[0] not in BASE: q['occlude'] = False
+    bake_shadow()
+    tidy(suit)
+    export(os.path.abspath(sys.argv[sys.argv.index('--') + 1] if '--' in sys.argv else os.path.join(MODEL, 'hero-mando.glb')))

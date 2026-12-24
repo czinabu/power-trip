@@ -482,6 +482,7 @@ body.sandbox #xpmeter,body.sandbox #xphud{display:none !important}   /* the sand
 /* ---------- online co-op: partner name tag + connection ping ---------- */
 .partnertag{position:fixed;transform:translate(-50%,-100%);display:none;pointer-events:none;font:700 12px/1 var(--font-ui);letter-spacing:2px;
   color:var(--accent);text-shadow:0 1px 6px #000}
+.partnertag .crest{width:26px;height:26px;margin:-8px 7px -8px 0;vertical-align:middle}
 /* co-op chips (ui/coop-marks.js): a downed partner and pings, over the spot or pinned to the screen edge with an arrow */
 .coopchip{--cc:#ff8a7a;position:fixed;display:none;transform:translate(-50%,-100%);pointer-events:none;z-index:11;text-align:center;white-space:nowrap;
   font:700 12px/1.25 var(--font-ui);letter-spacing:1.6px;color:var(--cc);text-shadow:0 1px 6px #000}

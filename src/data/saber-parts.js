@@ -11,15 +11,21 @@
 //   { missions: n }      n different story missions won from the Missions page (side content)
 //   { arcade: n }        n arcade contracts won
 //   { waves: n }         n survival waves cleared
-//   { sides: n }         n different side missions from the temple won (data/side-quests.js)
+//   { sides: n }         n different side missions won (data/side-quests.js)
 //   { holocrons: n }     n hidden holocrons found on the story maps (data/secrets.js)
 //   { caves: n }         n crystal caves harvested on the story maps
+//   { beskar: n }        n pieces of lost beskar brought home (the Mando's hunt, on the same spots as the Jedi's holocrons)
+//   { lockboxes: n }     n lockboxes opened (the Mando's, where the Jedi's caves are)
+//   { tags: n }          n fallen brothers found (the trooper's hunt, on the holocrons' spots)
+//   { caches: n }        n supply caches opened (the trooper's, where the caves are)
 //   { revives: n }       n squadmates got up by your own hand (the trooper's squad)
 //   { squadWaves: n }    n survival waves cleared with the whole squad still standing
 //   { top: '<rank>' }    the hero's TOP RANK held (Grand Master, Mand'alor, Marshal Commander): the post-game's LEGENDARY
 //                        parts. The value is the rank's name, for the locked tip
 //   { ng: n }            NEW GAME+ tier n beaten (data/ngplus.js): legendary parts too
 //   { raids: n }         n raids won (data/raids.js): the RARE parts (`rare: true`), only a raid hands them out
+//   { rank: '<id>', nm } a rank or a step of the hero's ladder held (data/profile.js LADDERS): the looks a rank brings
+//                        (data/rank-looks.js), rows of the customizer rather than a bench. `nm`: its name, for the locked tip
 // No `earn`: a starter part, on the bench from the first day. A part that is earned is announced once: a card at a
 // chapter's close, a corner note anywhere else.
 //
@@ -113,6 +119,9 @@ export const BENCH = [
   { id: 'pommel', label: 'POMMEL', parts: POMMELS },
 ];
 export const crystalOf = (id) => CRYSTALS.find(c => c.id === id) || CRYSTALS[0];
+// what each hero hunts for on the maps (data/secrets.js), as the last word of a find's saved id: the spots are shared
+const HUNTS = { holocrons: 'holocron', beskar: 'holocron', tags: 'holocron', caves: 'cave', lockboxes: 'cave', caches: 'cave' };
+const huntOf = (earn) => Object.keys(HUNTS).find(k => earn[k]);
 
 /* ---------- earning: read from a hero's profile record (game/profile.js blank()) ---------- */
 // how far the profile is along an ask: { have, need }
@@ -122,12 +131,14 @@ export function earnProgress(p, earn){
   if (earn.chapter) return { have: p.cleared && p.cleared[earn.chapter] ? 1 : 0, need: 1 };
   if (earn.won) return { have: Math.min(1, p.won || 0), need: 1 };
   if (earn.top) return { have: p.top ? 1 : 0, need: 1 };
+  if (earn.rank) return { have: p.held && p.held[earn.rank] ? 1 : 0, need: 1 };
   if (earn.ng) return { have: Math.min(earn.ng, (p.ng && p.ng.best) || 0), need: earn.ng };
   if (earn.light || earn.dark){ const k = earn.light ? 'light' : 'dark'; return { have: Math.max(0, Math.round((p.alignPeak && p.alignPeak[k]) || 0)), need: earn[k] }; }
   if (earn.missions) return { have: Object.keys(p.missions || {}).length, need: earn.missions };
   if (earn.sides) return { have: Object.keys(p.sides || {}).length, need: earn.sides };
   if (earn.medals) return { have: Object.values(p.medals || {}).reduce((n, r) => n + [1, 2, 4].filter(b => (r.m || 0) & b).length, 0), need: earn.medals };   // (data/medals.js MEDAL_BIT)
-  if (earn.holocrons || earn.caves){ const k = earn.holocrons ? 'holocron' : 'cave'; return { have: Object.keys(p.secrets || {}).filter(id => id.endsWith(':' + k)).length, need: earn.holocrons || earn.caves }; }
+  const hunt = huntOf(earn);
+  if (hunt) return { have: Object.keys(p.secrets || {}).filter(id => id.endsWith(':' + HUNTS[hunt])).length, need: earn[hunt] };
   for (const k of ['duels', 'arcade', 'waves', 'revives', 'squadWaves', 'raids']) if (earn[k]) return { have: p[k] || 0, need: earn[k] };
   return { have: 0, need: 1 };
 }
@@ -138,17 +149,22 @@ export function earnText(earn, chapterName = (id) => id.toUpperCase()){
   if (earn.chapter) return 'CLEAR ' + chapterName(earn.chapter);
   if (earn.won) return 'BEAT THE CAMPAIGN';
   if (earn.top) return 'REACH ' + String(earn.top).toUpperCase();
+  if (earn.rank) return 'REACH ' + String(earn.nm || earn.rank).toUpperCase();
   if (earn.ng) return 'BEAT NEW GAME+ ' + ['', 'I', 'II', 'III'][earn.ng];
   if (earn.light) return 'LEAN TO THE LIGHT: REACH ' + earn.light + ' LIGHT';
   if (earn.dark) return 'LEAN TO THE DARK: REACH ' + earn.dark + ' DARK';
-  const n = earn.duels || earn.missions || earn.arcade || earn.waves || earn.revives || earn.squadWaves || earn.sides || earn.holocrons || earn.caves || earn.raids, s = n === 1 ? '' : 'S';
+  const n = Object.values(earn)[0], s = n === 1 ? '' : 'S';
   if (earn.medals) return 'EARN ' + earn.medals + ' MISSION MEDAL' + (earn.medals === 1 ? '' : 'S');
   if (earn.raids) return 'WIN ' + n + ' RAID' + s + ' AT THE RAID TABLE';
   if (earn.revives) return 'GET ' + n + ' SQUADMATE' + s + ' BACK UP';
   if (earn.squadWaves) return 'CLEAR ' + n + ' SURVIVAL WAVE' + s + ' WITH THE SQUAD STANDING';
-  if (earn.sides) return 'WIN ' + n + ' SIDE MISSION' + s + ' FROM THE TEMPLE';
+  if (earn.sides) return 'WIN ' + n + ' SIDE MISSION' + s;
   if (earn.holocrons) return 'FIND ' + n + ' HIDDEN HOLOCRON' + s;
   if (earn.caves) return 'HARVEST ' + n + ' CRYSTAL CAVE' + s;
+  if (earn.beskar) return 'BRING HOME ' + n + ' PIECE' + s + ' OF LOST BESKAR';
+  if (earn.lockboxes) return 'OPEN ' + n + ' HIDDEN LOCKBOX' + (n === 1 ? '' : 'ES');
+  if (earn.tags) return 'FIND ' + n + ' FALLEN BROTHER' + s;
+  if (earn.caches) return 'OPEN ' + n + ' SUPPLY CACHE' + s;
   if (earn.duels) return 'BEAT ' + n + ' DUELLIST' + s;
   if (earn.missions) return 'WIN ' + n + ' STORY MISSION' + s;
   if (earn.arcade) return 'WIN ' + n + ' CHALLENGE' + (n === 1 ? '' : 'S');

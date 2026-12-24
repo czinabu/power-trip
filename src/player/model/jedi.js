@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import { loft, limb, plate, block, shard, chamfer, ngon, hoodRing, cowlDrape, warpGeo, KEEL, SHIELD, HEAD } from './shapes.js';
 import { seg, rounded } from './skin.js';
 import { DIM } from './rig.js';
+import { wearTrim } from './trim.js';
 
 // smooth sections for cloth and skin: the chiselled profiles with their corners rounded off once, so robes and
 // skulls shade as soft forms (the ink outline and cel bands keep the low-poly read)
@@ -75,18 +76,19 @@ export const JEDI_PARTS = withBlender({
       const robed = k.parts.robe === 'outer';   // (under the outer robe: a slimmer skirt, and no tails behind, where its own skirts lie)
       const skirt = tunicSkirt(R, k, robed ? 0.4 : 0.43, robed ? 0.45 : 1, robed ? 1.25 : Math.PI * 1.02);   // (under the outer robe, only the part its open front shows: the rest would kick through the wool)
       const over = k.bodyCapsules().map(([a, b, r]) => [a, b, r + 0.035]);
+      if (!robed) hemTrim(k, skirt, 'tunic', { sides: false });
       if (k.parts.torso === 'plain') return;   // (no tabards, so no tails)
       for (const sx of [-1, 1]){
-        k.cloth('tabard', R.skirt, { W: 4, H: 7, rest: tail(0.074*sx, 1, 0.056, 0.52), paint: hem, thick: 0.02, capsules: over, over: skirt, slack: 0.4 });
-        if (!robed) k.cloth('tabard', R.skirt, { W: 4, H: 8, rest: tail(0.07*sx, -1, 0.058, 0.68), paint: hem, thick: 0.02, capsules: over, over: skirt, slack: 0.45 });
+        hemTrim(k, k.cloth('tabard', R.skirt, { W: 4, H: 7, rest: tail(0.074*sx, 1, 0.056, 0.52), paint: hem, thick: 0.02, capsules: over, over: skirt, slack: 0.4 }), 'tabard', TAIL_TRIM);
+        if (!robed) hemTrim(k, k.cloth('tabard', R.skirt, { W: 4, H: 8, rest: tail(0.07*sx, -1, 0.058, 0.68), paint: hem, thick: 0.02, capsules: over, over: skirt, slack: 0.45 }), 'tabard', TAIL_TRIM);
       }
     },
     // one long robe to the shin, no split
     long(R, k){
       k.add(loft([{ y:-0.12, w:0.3, d:0.2 }, { y:0, w:0.34, d:0.22 }, { y:0.14, w:0.31, d:0.2 }], SOFT_SHIELD), 'robe', R.hips);
       k.add(loft([{ y:-0.78, w:0.54, d:0.44 }, { y:-0.4, w:0.44, d:0.33 }, { y:-0.12, w:0.37, d:0.265 }, { y:0.02, w:0.32, d:0.225 }], SOFT), 'robe', R.skirt);
-      k.cloth('tabard', R.skirt, { W: 4, H: 9, rest: panel(R.flaps.F, 0.1, 0.72, 0.2, 0.05, 0.2), thick: 0.02,
-        capsules: k.bodyCapsules([[R.skirt, robeLow(R, k), 0.2]]) });
+      hemTrim(k, k.cloth('tabard', R.skirt, { W: 4, H: 9, rest: panel(R.flaps.F, 0.1, 0.72, 0.2, 0.05, 0.2), thick: 0.02,
+        capsules: k.bodyCapsules([[R.skirt, robeLow(R, k), 0.2]]) }), 'tabard', TAIL_TRIM);
     },
   },
 
@@ -299,7 +301,7 @@ function outerRobe(R, k, hooded){
   const open = 0.62, len = 0.86;
   // (heavy wool: a short leash and a firm pull back to its drape, so a sprint swings the hem behind instead of
   // flinging it up over the knees)
-  k.cloth('robe', R.skirt, { W: k.bodyHead ? 25 : 12, H: 9, paint: k.bodyHead ? (u, v) => 1 + Math.cos(u * 17) * 0.3 * Math.min(1, v * 1.5 + 0.2) : null, thick: 0.018, slack: 0.26, pull: 0.02,
+  const skirts = k.cloth('robe', R.skirt, { W: k.bodyHead ? 25 : 12, H: 9, paint: k.bodyHead ? (u, v) => 1 + Math.cos(u * 17) * 0.3 * Math.min(1, v * 1.5 + 0.2) : null, thick: 0.018, slack: 0.26, pull: 0.02,
     capsules: k.bodyCapsules([[R.skirt, robeLow(R, k), k.bodyHead ? 0.235 : 0.21]]),
     rest: (u, v) => {
       const a = Math.PI/2 + open + (u + 1) / 2 * (Math.PI*2 - open*2);
@@ -307,6 +309,7 @@ function outerRobe(R, k, hooded){
       const rx = 0.225 + n * 0.02 + 0.15 * v + fold, rz = 0.18 + n * 0.035 + 0.12 * v + fold;
       return [Math.cos(a) * rx, 0.04 - v * len * (0.94 + 0.06 * Math.abs(Math.sin(a))), Math.sin(a) * rz - 0.01];
     } });
+  hemTrim(k, skirts, 'robe');
   // the sleeves: roomy from the shoulder, belled wide at the wrist. Each hangs from an ARMHOLE: a fixed joint on the
   // chest where the shoulder rests, carrying the sleeve's top, so as the arm lifts overhead the cloth there stretches
   // from the body to the arm (as a real sleeve does) instead of the whole top swinging up through the robe and cowl
@@ -354,6 +357,9 @@ function tunicSkirt(R, k, len, full = 1, arc = Math.PI * 1.02){
       return [Math.sin(a) * rx, 0.01 - v * len * (1 + 0.03 * Math.cos(a * 4)), Math.cos(a) * rz + 0.008];
     } });
 }
+// the ROBE TRIM his rank brought (data/rank-looks.js), woven round the hem of a piece in the METALWORK colour (trim.js)
+const TAIL_TRIM = { scale: 0.8, sides: false };
+const hemTrim = (k, C, key, o) => wearTrim(k, C, 'robetrim', key, 'trim', o);
 // its paint: darker under the belt, the turned edges and hem catching the light
 const hem = (u, v) => (0.72 + 0.28 * Math.min(1, v * 3)) * (Math.abs(u) > 0.9 || v > 0.95 ? 1.28 : 0.95);
 // a tabard's tail: x across from the middle, face 1 in front or -1 behind, w its half-width at the belt, len down from it

@@ -15,6 +15,7 @@ import { hand } from './jedi.js';
 import { seg, rounded } from './skin.js';
 import { DIM } from './rig.js';
 import { BODY } from './body.js';
+import { wearTrim } from './trim.js';
 
 // rounded sections, as the hero and NPC passes use (enemies/mesh.js SOFT*): pressed armour, not cut blocks
 const SOFT = rounded(chamfer(0.42)), SOFT_HEAD = rounded(HEAD), SOFT_BODY = rounded(SHIELD), SOFT_LIMB = rounded(chamfer(0.4));
@@ -378,11 +379,12 @@ function kama(R, k){
     at[i*3] = A0 + (j % C.W) / (C.W - 1) * (A1 - A0); at[i*3+1] = Math.floor(j / C.W) / (C.Hn - 1); at[i*3+2] = i < C.n ? 1 : 0;
   }
   C.mesh.geometry.setAttribute('kamaAt', new THREE.BufferAttribute(at, 3));
+  wearTrim(k, C, 'kamatrim', null, 'mark');   // (the patterns his rank brought: trim.js)
 }
 /* the kama's cloth: drawn folds that widen toward the hem and a stitched hem line, and the KAMA TRIM in the legion colour
    (`kamatrim`): `trim` a band round the hem and up both front edges, `hazard` slanted bars along the hem. Drawn in the
    shader, so the edges stay crisp however the cloth swings. */
-const KAMA_TRIM = { plain: 0, trim: 1, hazard: 2 };
+const KAMA_TRIM = { plain: 0, trim: 1, hazard: 2, bars: 3, laurel: 3, braid: 3 };   // (3: a pattern of trim.js goes over it)
 function kamaMat(k){
   const trim = KAMA_TRIM[k.parts.kamatrim] || 0, m = k.mat('cloth', { kama: 1 }), base = m.onBeforeCompile, key = m.customProgramCacheKey();
   const mark = k.mat('mark').color;
@@ -400,6 +402,7 @@ function kamaMat(k){
         float edge = min(a - 0.62, ${(Math.PI * 2 - 0.62).toFixed(4)} - a);   // from the nearer front edge, in radians
         float hem = 1.0 - v, seam = step(abs(hem - 0.1), 0.007) + step(abs(edge - 0.13), 0.009) * step(0.1, hem);
         ${trim === 0 ? 'diffuseColor.rgb *= 1.0 - 0.55 * min(seam, 1.0);'
+          : trim === 3 ? ''
           : trim === 1 ? 'float band = max(step(0.035, hem) * step(hem, 0.135), step(0.05, edge) * step(edge, 0.17) * step(0.035, hem));\n        diffuseColor.rgb = mix(diffuseColor.rgb, uKMark, band * out1);'
           : 'float bar = step(0.5, fract(a * 3.2 + hem * 2.2)) * step(0.05, hem) * step(hem, 0.2);\n        float line = step(abs(hem - 0.225), 0.008);\n        diffuseColor.rgb = mix(diffuseColor.rgb, uKMark, max(bar, line) * out1);'}
       }`);

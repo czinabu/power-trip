@@ -307,8 +307,9 @@ def piece(name, M, weight='body', ink=1.0, shade=None, occlude=True, ao=1.0, bia
     PIECES.append(dict(name=name, M=M, W=W, ink=ink, occlude=occlude, ao=ao, bias=bias, normals=normals, keep=keep))
     return M
 
-def bake_shadow(reach=0.10, rays=26, floor=0.5):
-    """the contact shadow: how much of the sky each point sees within `reach`, painted into its shade"""
+def bake_shadow(reach=0.10, rays=26, floor=0.5, only=None):
+    """the contact shadow: how much of the sky each point sees within `reach`, painted into its shade (only: of these
+       pieces alone; the rest still stand in the light)"""
     V, F = [], []
     for q in PIECES:
         if not q['occlude']: continue
@@ -316,7 +317,7 @@ def bake_shadow(reach=0.10, rays=26, floor=0.5):
     bvh = BVHTree.FromPolygons(V, F); dirs = []
     for i in range(rays):
         y = 1 - 2 * (i + 0.5) / rays; r = math.sqrt(1 - y * y); a = i * 2.399963; dirs.append(Vector((math.cos(a) * r, y, math.sin(a) * r)))
-    for q in PIECES:
+    for q in only or PIECES:
         M = q['M']; N = [Vector() for _ in M.v]
         for f in M.f:
             a, b, c = (M.v[f[0]], M.v[f[1]], M.v[f[2]]); n = (b - a).cross(c - a)

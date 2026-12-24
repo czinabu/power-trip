@@ -63,6 +63,13 @@ add. `src/audio/takes.js` writes each blow on each stuff into a short buffer, a 
 { pos })` in `src/audio/hits.js` plays one. A new paint, floor kind or enemy model needs its line in `matter.js`
 (`sounds:check` fails without it). If a collider matches no mesh, set `c.matter` on it.
 
+**Who sounds like what.** Enemies, bosses and the squad have voices, and none of them says a word. `src/data/voices.js`
+has a voice for each body (a trooper's helmet radio, a droid's tin throat) and for each named boss, and the lines they
+share as shapes: how many syllables, how long, where the pitch goes. `src/audio/throat.js` writes one saying the other,
+and `src/audio/voices.js` listens to the fight and picks the moment. It reads what each foe is doing, so a co-op guest
+hears the same and the AI needs no calls. A new enemy model needs a voice there (`sounds:check` fails without one). A
+new boss can have its own roar by adding its name; without one it borrows its body's.
+
 **Music.** The score is written in `src/data/score.js`: a palette per kind of place (`PLACES` maps every level layout to
 one), each hero's and villain's theme, the duel, and the order phrases run in (`FORMS`). `src/audio/music.js` plays it live
 and follows the fight. It plays on recorded notes (`src/audio/orchestra.js` and `orchestra.mp3`, made by

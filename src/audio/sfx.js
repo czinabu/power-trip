@@ -13,6 +13,7 @@ import { FORM_SOUND, swing, formSwing } from './saber.js';
 import * as FX from './force.js';
 import * as GUN from './guns.js';
 import * as WARN from './warnings.js';
+import * as VOICE from './voices.js';
 import { hit, bodyOf, bodyAt, heroBody, heft } from './hits.js';
 import { underfoot, solidNear, matterOf, isWet } from '../world/matter.js';
 import { clamp } from '../utils.js';
@@ -260,17 +261,9 @@ export const S = {
   // the warnings (audio/warnings.js: on their own bus, with the mix stepping back under them)
   windup: WARN.windup,       // (pos, heavy, { you, kind }): a melee foe commits to a swing
   aimLock: WARN.aimLock, pin: WARN.pin, fuse: WARN.fuse, lineLock: WARN.lineLock, order: WARN.order, rankUp: WARN.rankUp, count: WARN.count,
-  // a Sith's roar: detuned saws through two vowel formants, with breath over the top. warn: he's coming at you with it
-  // (enemies/damage.js bossTelegraph), so it plays as a warning does
-  roar: (pos, warn) => {
-    caption('roar', pos);
-    if (tooSoon('roar', 0.4)) return;
-    const o = { pos, bus: warn ? 'cue' : 'sfx', pri: 2 }, k = warn ? 3.6 : 1.8;
-    for (const [f, fq] of [[66, 720], [99, 1180]])
-      T({ ...o, type: 'sawtooth', f, f2: f * 0.85, g: 0.11 * k, a: 0.08, d: 0.8, vib: { r: 6, d: 30 }, drive: 0.4, filt: { type: 'bandpass', f: fq, q: 3 }, verb: 0.35 });
-    N({ ...o, color: 'pink', g: 0.07 * k, a: 0.1, d: 0.7, filt: { type: 'bandpass', f: 900, q: 2 } });
-    if (warn) focus(0.4, 0.4); else duck(0.25, 0.3);
-  },
+  // a boss's roar, in its own voice (audio/voices.js). warn: he's coming at you with it (enemies/damage.js bossTelegraph), so
+  // it plays as a warning does. who: which boss (else whoever is standing there) · last: his last
+  roar: (pos, warn, who, last) => { caption('roar', pos); if (!tooSoon('roar', 0.4)) VOICE.roar(pos, warn, who, last); },
   // ── Mando gadgets ──
   rocket: (pos) => {
     N({ pos, g: 0.14, a: 0.01, d: 0.5, filt: { type: 'bandpass', f: 3200, f2: 700, q: 0.8 } });

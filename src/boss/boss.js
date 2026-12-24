@@ -190,7 +190,7 @@ function killBoss(){
   showBanner(shared.boss.kind === 'mando' ? 'THE MAGISTRATE FALLS' : 'THE VOID RECLAIMS ITS HERALD', '', 3);
   burst(shared.boss.group.position.clone().setY(2), shared.boss.kind === 'mando' ? 0xffaa33 : 0xff4444, 40, 14, 10);
   burst(shared.boss.group.position.clone().setY(2), shared.boss.kind === 'mando' ? 0x66ccff : 0xbb44ff, 30, 10, 8);
-  S.roar(shared.boss.group.position); S.boom(shared.boss.group.position, 2);
+  S.roar(shared.boss.group.position, false, shared.boss, true); S.boom(shared.boss.group.position, 2);
 }
 
 // his signature channel: Vexis's Force lightning, or the Magistrate's blaster barrage (same state, boss.kind decides)

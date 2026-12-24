@@ -3,11 +3,14 @@
 //   · every bed, call, texture and spot kind it names is real
 //   · every spot() an arena marks (world/spots.js) is a kind that makes a sound
 //   · every painted surface, floor and fighter is made of something (data/matter.js), and every blow on it makes a sound
+//   · every fighter has a voice, every boss with a roar of its own is in the game (data/voices.js), and every line they say makes a sound
 import { readFileSync, readdirSync } from 'node:fs';
 import { BEDS, SOUNDSCAPES, SPOTS } from '../src/data/soundscapes.js';
 import { PLACES } from '../src/data/score.js';
 import * as M from '../src/data/matter.js';
 import { BLOWS, TAKE_SR, writeTake } from '../src/audio/takes.js';
+import { VOICES, BOSSES, LINES, bodyVoice, bossVoice, lineOf } from '../src/data/voices.js';
+import { VOICE_SR, speak } from '../src/audio/throat.js';
 let bad = 0; const say = m => { bad++; console.log('  ✗ ' + m); };
 const read = f => readFileSync(f, 'utf8');
 
@@ -37,12 +40,21 @@ for (const k of paints) if (!M.SURFACE[k]) say(`paint '${k}' is made of nothing 
 for (const k of found(/\bfloor: \{ kind: '(\w+)'/g)) if (!M.FLOOR[k]) say(`floor '${k}' is made of nothing (FLOOR)`);
 for (const k of found(/\bmodel: '(\w+)'/g)) if (!M.BODY[k]) say(`fighter '${k}' is made of nothing (BODY)`);
 for (const [n, map] of Object.entries({ ...M, MATTER: {}, NAMED_HERE: Object.assign({}, ...Object.values(M.NAMED_HERE)) })) for (const k in map) if (!M.MATTER[map[k]]) say(`${n}.${k}: no stuff '${map[k]}'`);
+/* a sound written in code: heard, not clipped, whole, and over in good time */
+const sounds = (who, d, rate, longest) => {
+  let top = 0; for (const v of d) top = Math.max(top, Math.abs(v));   // (a NaN never wins: the check below reads one)
+  if (!(top > 0.05 && top <= 1) || !d.every(Number.isFinite)) say(`${who}: silent, clipped or broken (peak ${top.toFixed(3)})`);
+  if (d.length > rate * longest) say(`${who} runs ${(d.length / rate).toFixed(1)} s`);
+};
 let takes = 0;
-for (const m in M.MATTER) for (const b in BLOWS){
-  const d = writeTake(m, b); let top = 0; takes++;
-  for (const v of d) top = Math.max(top, Math.abs(v));   // (a NaN never wins: the check below reads one)
-  if (!(top > 0.05 && top <= 1) || !d.every(Number.isFinite)) say(`${b} on ${m}: silent, clipped or broken (peak ${top.toFixed(3)})`);
-  if (d.length > TAKE_SR * 2.5) say(`${b} on ${m} runs ${(d.length / TAKE_SR).toFixed(1)} s`);
-}
-console.log(bad ? `${bad} problem(s) in the sounds` : `sounds ok: ${layouts.size} places, ${Object.keys(BEDS).length} beds, ${CALLS.size} calls, ${used.size} kinds of spot marked ${marks} times, ${takes} blows on ${Object.keys(M.MATTER).length} stuffs`);
+for (const m in M.MATTER) for (const b in BLOWS){ sounds(`${b} on ${m}`, writeTake(m, b), TAKE_SR, 2.5); takes++; }
+
+// who sounds like what
+for (const k of found(/\bmodel: '(\w+)'/g)) if (!VOICES[k]) say(`fighter '${k}' has no voice (VOICES)`);
+for (const n in BOSSES){ if (!data.replace(/BOSSES = \{[^]*?\n\};/, '').includes(n.split(':').pop())) say(`nobody is called '${n}' (BOSSES)`); if (BOSSES[n].like && !VOICES[BOSSES[n].like]) say(`${n} is like '${BOSSES[n].like}', who has no voice`); }
+let said = 0;
+const speaks = (who, V) => { for (const k of [...Object.keys(LINES), 'fall']){ sounds(`${who}, ${k}`, speak(V, lineOf(V, k)), VOICE_SR, 3.5); said++; } };
+for (const m in VOICES) for (const fem of [false, true]) for (const bare of [false, true]) speaks(m + (fem ? ', a woman' : '') + (bare ? ', helmet off' : ''), bodyVoice(m, fem, bare));
+for (const n in BOSSES) speaks(n, bossVoice(n));
+console.log(bad ? `${bad} problem(s) in the sounds` : `sounds ok: ${layouts.size} places, ${Object.keys(BEDS).length} beds, ${CALLS.size} calls, ${used.size} kinds of spot marked ${marks} times, ${takes} blows on ${Object.keys(M.MATTER).length} stuffs, ${said} lines in ${Object.keys(VOICES).length + Object.keys(BOSSES).length} voices`);
 process.exit(bad ? 1 : 0);

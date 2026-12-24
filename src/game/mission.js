@@ -1406,7 +1406,7 @@ function escapeDuel(o, e){
   burst(V3(p.x, 1.0, p.z), 0x40444c, 34, 7, 3, 1.4);
   burst(V3(p.x, 1.4, p.z), o.tint, 18, 9, 5, 0.8);
   G.shake = Math.max(G.shake, 0.8);
-  S.roar(p);
+  S.roar(p, false, e);
   const scarred = markScar(o.name);   // the payoff: it carries this into the rematch
   showBanner(o.name + ' ESCAPES', heroText(o.escapeLine) || '', 3.0, scarred ? { kicker: 'WOUNDED · IT WILL CARRY THIS' } : undefined);
   const c = G.chapter >= 0 && chapterAt(G.chapter);
@@ -1460,7 +1460,9 @@ function buildVip(d){
   const tag = makeFriendTag(1.2); addFriendRing(g);
   if (d.ward) carryWard(g, d.ward);
   scene.add(g, tag); M.props.push(g, tag);
-  return M.vip = { g, tag, def: d, hp: d.hp, maxHp: d.hp };
+  M.vip = { g, tag, def: d, hp: d.hp, maxHp: d.hp };
+  shared.walking = d.model === 'b1' ? M.vip : null;   // (a droid talks to itself the whole way: audio/voices.js)
+  return M.vip;
 }
 // an escort that isn't a person (escort `vehicle`): a salvage crawler, a squat hauler on two treads with its cab up
 // front and the load lashed on the back. It has no legs to walk: animVip rolls its treads instead

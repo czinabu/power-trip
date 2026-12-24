@@ -22,6 +22,8 @@ import { tell } from '../src/audio/warnings.js';
 import { hit } from '../src/audio/hits.js';
 import { BLOWS } from '../src/audio/takes.js';
 import { MATTER } from '../src/data/matter.js';
+import { sayAs } from '../src/audio/voices.js';
+import { VOICES, BOSSES, LINES } from '../src/data/voices.js';
 
 // a listener at the origin looking down -Z, so positioned sounds pan left/right as labelled
 camera.position.set(0, 2, 6); camera.lookAt(0, 1, 0); camera.updateMatrixWorld();
@@ -57,7 +59,7 @@ for (const s of ['menu', 'lull', 'combat', 'heavy', 'boss']) btn(mus, s, () => M
 // what the game's own state picks: the place, the hero, a quiet world, a scout far off, a duel (the score follows it live)
 const lv = section('Score by situation (pick a place and a hero)');
 const seen = new Set();
-const foes = (n, far, dp) => { enemies.length = 0; for (let k = 0; k < n; k++) enemies.push({ t: {}, hp: 100, maxHp: 100, dp: dp ? {} : null, group: { position: { x: far, y: 0, z: 0 } } }); };
+const foes = (n, far, dp) => { enemies.length = 0; for (let k = 0; k < n; k++) enemies.push({ t: {}, hp: 100, maxHp: 100, dp: dp ? {} : null, group: { position: { x: far, y: 0, z: 0 }, scale: { y: 1 }, userData: {} } }); };
 player.group = player.group || { position: { x: 0, y: 0, z: 0 } };
 let live = false;
 const at = f => () => { live = true; G.mode = 'play'; shared.finale = null; f(); };
@@ -161,6 +163,11 @@ for (const g in groups){ const r = section(g); for (const [n, f] of groups[g]) b
 let stuff = 'stone';
 const mat = section('Hits: the stuff'); for (const m in MATTER) btn(mat, m, () => { stuff = m; }, true).classList.toggle('on', m === stuff);
 const blow = section('Hits: the blow on it'); for (const b in BLOWS) btn(blow, b, () => hit(b, stuff, { pos: here() }));
+
+// ── who sounds like what (data/voices.js): pick a voice, then a line. Each press is another go at it ──
+let speaker = 'storm';
+const crowd = section('Voices: who'); for (const v of [...Object.keys(VOICES), ...Object.keys(BOSSES)]) btn(crowd, v.toLowerCase(), () => { speaker = v; }, true).classList.toggle('on', v === speaker);
+const lines = section('Voices: what they say'); for (const k of [...Object.keys(LINES), 'fall']) btn(lines, k, () => sayAs(speaker, k, here()));
 
 // ── volume ──
 const vol = section('Volume');

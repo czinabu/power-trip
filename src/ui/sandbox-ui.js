@@ -19,13 +19,14 @@ import { SANDBOX_FOES, SANDBOX_COUNTS, SANDBOX_KIT, SANDBOX_MAPS } from '../data
 import { addSquadmate, dismissSquadmate, squadSize } from '../allies/squad.js';
 import { SQUAD } from '../data/allies.js';
 import { readoutOn, setReadoutOn, restartReadout } from '../game/readout.js';
-import { SB, sandboxSpawn, sandboxClear, sandboxHeal, setSandboxDummy, setSandboxKit, sandboxKitAll, kitAvailable, setSandboxMap, cycleSandboxSlot } from '../game/sandbox.js';
+import { SB, sandboxSpawn, sandboxClear, sandboxHeal, setSandboxDummy, setSandboxKit, sandboxKitAll, kitAvailable, setSandboxMap, setSandboxSide, cycleSandboxSlot } from '../game/sandbox.js';
 import { FORMS, LOADOUT_SLOTS } from '../data/forms.js';
-import { foeOffered, mapOffered, kitOffered, sandboxIsFull, sandboxProgress } from '../game/sandbox-unlocks.js';
+import { foeOffered, mapOffered, kitOffered, sideOffered, sandboxIsFull, sandboxProgress } from '../game/sandbox-unlocks.js';
 import { battleArmed, replayBattle, savedSetups, saveSetup, loadSetup, BS } from '../game/battlesim.js';
 import { openBattleSetup } from './battlesim-ui.js';
 import { BATTLE_SIM } from '../data/battlesim.js';
 import { startPractice, leaveDuel, duelState } from '../game/duel-mode.js';
+import { factionOf, WAY_FACTIONS } from '../data/factions.js';
 
 const panel = document.getElementById('sandbox');
 const $ = (id) => document.getElementById(id);
@@ -81,6 +82,10 @@ function render(){
   $('sbmap').innerHTML = SANDBOX_MAPS.map(m => { const ok = mapOffered(m.id);
     return `<span data-map="${m.id}" class="${m.id === SB.map ? 'on' : ''}${ok ? '' : ' locked'}"${ok ? '' : ` title="${LATER}"`}>${!ok ? HIDDEN : typeof m.nm === 'object' ? heroKey(m.nm) : m.nm}</span>`; }).join('');
   $('sbcount').innerHTML = SANDBOX_COUNTS.map(n => `<span data-n="${n}" class="${n === SB.count ? 'on' : ''}">×${n}</span>`).join('');
+  // whose troops the foes are (data/factions.js), and how that side fights
+  $('sbside').innerHTML = [factionOf('empire'), ...WAY_FACTIONS].map(f => { const ok = sideOffered(f.key);
+    return `<span data-side="${f.key}" class="${f.key === SB.side ? 'on' : ''}${ok ? '' : ' locked'}"${ok ? '' : ` title="${LATER}"`}>${ok ? f.short : HIDDEN}</span>`; }).join('');
+  $('sbsidehow').textContent = 'They ' + factionOf(SB.side).how + '.';
   $('sbreplay').classList.toggle('off', !battleArmed());
   const mapNm = (id) => { const m = SANDBOX_MAPS.find(o => o.id === id); return m ? (typeof m.nm === 'object' ? heroKey(m.nm) : m.nm) : ''; };
   $('sbsaves').innerHTML = savedSetups().map((v, i) => {
@@ -136,6 +141,8 @@ panel.addEventListener('click', (e) => {
   if (t.closest('#sbreplay')){ closeSandboxPanel(); replayBattle(); return; }
   if (map){ if (map.dataset.map !== SB.map){ setSandboxMap(map.dataset.map); render(); } return; }
   if (n){ SB.count = +n.dataset.n; render(); return; }
+  const sd = t.closest('[data-side]');
+  if (sd){ setSandboxSide(sd.dataset.side); render(); return; }
   const ff = t.closest('[data-fform]'), fr = t.closest('[data-frank]');
   if (ff){ G.sbFoeForm = ff.dataset.fform || null; render(); return; }
   if (fr){ G.sbFoeRank = fr.dataset.frank || null; render(); return; }

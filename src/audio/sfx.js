@@ -251,7 +251,7 @@ export const S = {
   // ── enemies ──
   // the warnings (audio/warnings.js: on their own bus, with the mix stepping back under them)
   windup: WARN.windup,       // (pos, heavy, { you, kind }): a melee foe commits to a swing
-  aimLock: WARN.aimLock, pin: WARN.pin, fuse: WARN.fuse, lineLock: WARN.lineLock, order: WARN.order,
+  aimLock: WARN.aimLock, pin: WARN.pin, fuse: WARN.fuse, lineLock: WARN.lineLock, order: WARN.order, rankUp: WARN.rankUp, count: WARN.count,
   // a Sith's roar: detuned saws through two vowel formants, with breath over the top. warn: he's coming at you with it
   // (enemies/damage.js bossTelegraph), so it plays as a warning does
   roar: (pos, warn) => {

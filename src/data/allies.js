@@ -135,27 +135,13 @@ export const DUEL_RING = {
   leash: 9,                   // ...but no further than this from its ring spot
 };
 
-/* ORDERS — tap H for the smart order (on a trooper: attack it · on open ground: move there · away from you: on me);
-   hold H for the command wheel (allies/wheel.js): the world slows, point at an order and let go. While the wheel is open,
-   1-4 (the D-pad on a pad) picks one squadmate instead of the whole squad. `at` is the wheel's clock position. */
-// THE TURNED COMPANY: the clones who took the order, in the ARC trooper's prologue (data/missions.js order66 `foeLook`,
-// enemies/look.js). The same armour as the squad, in the Marshal's ochre, their visors lit red. Only ranged types wear it
-// (every clone carries a rifle); the numbers stay each type's own.
-const TURNED_CLONE = { model: 'clone', color: 0xdcdcd6, eye: 0xff3a2a, cloth: 0xb08a2a };
-export const TURNED = { blaster: TURNED_CLONE, grenadier: TURNED_CLONE, sniper: TURNED_CLONE,
-                        officer: { ...TURNED_CLONE, cloth: 0x8a5a1a } };
-
-// THE PURGE COMPANIES: the Empire's clone hunters in the ARC trooper's own story (data/campaign-trooper.js, the
-// missions it plays). Clone armour painted black, visors lit red; the baton troopers are the purge model already.
-const PURGE_CLONE = { model: 'clone', color: 0x2c2e34, eye: 0xff2a2a, cloth: 0x5a1a1a };
-export const PURGE = { blaster: PURGE_CLONE, grenadier: PURGE_CLONE, sniper: PURGE_CLONE, officer: { ...PURGE_CLONE, cloth: 0x8a1a1a } };
 // THE MARSHAL: the trooper story's rival, a clone commander in black-and-gold purge armour (enemies/mesh.js marshal).
 // Dress the officer type in it ({ ...ENEMY_TYPES.officer, ...MARSHAL }); only the look changes, the officer's numbers stay
 export const MARSHAL = { model: 'marshal', color: 0x1f2026, eye: 0xff3a2a, cloth: 0xc9a040 };
-// THE CAPTAIN'S DRILL (BROTHERS IN ARMS): the band's old training droids, on stun settings
-const DRILL_DROID = { model: 'b1', color: 0x9a9284, eye: 0x7ad8ff };
-export const DRILL = { blaster: DRILL_DROID, grenadier: DRILL_DROID, sniper: DRILL_DROID, officer: { ...DRILL_DROID, color: 0xb0a070 } };
 
+/* ORDERS — tap H for the smart order (on a trooper: attack it · on open ground: move there · away from you: on me);
+   hold H for the command wheel (allies/wheel.js): the world slows, point at an order and let go. While the wheel is open,
+   1-4 (the D-pad on a pad) picks one squadmate instead of the whole squad. `at` is the wheel's clock position. */
 export const ORDERS = [
   { id: 'follow',    name: 'ON ME',          note: 'Form up on you',                              icon: '◎' },
   { id: 'move',      name: 'MOVE THERE',     note: 'Go to the crosshair and hold it',             icon: '➤' },

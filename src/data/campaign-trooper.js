@@ -21,7 +21,7 @@
 // the broadcast and the Marshal), with three choices (TROOPER_CHOICES: the Halcyon's list, Captain Vorn at the foundry,
 // the Marshal at the end) and an epilogue that reads them.
 
-import { PURGE } from './allies.js';
+import { PURGE } from './factions.js';
 
 export const TROOPER_VOICE = 'THE CAPTAIN';
 const CAPT = TROOPER_VOICE, VANT = 'SGT. VANT', BRISK = 'BRISK', MARSHAL = 'THE MARSHAL', KAST = 'GENERAL KAST', YOU = 'YOU';

@@ -13,8 +13,8 @@ import { attachHitboxDebug } from './bodyshape.js';
 import { foeTipToast } from '../game/upgrades.js';
 import { initDuel } from './duel.js';
 import { foeFormFor, setFoeForm } from './foeform.js';
-import { foeType } from './look.js';
-import { meetFoe } from '../game/codex.js';
+import { foeType, foeWay, inRanks } from './look.js';
+import { meetFoe, meetSide } from '../game/codex.js';
 
 // a floating boss-style health bar for elite/mid-boss units, billboarded toward the camera each frame
 export function makeBossBar(e){
@@ -49,6 +49,7 @@ function maybeTip(typeName){
 }
 let nextNid = 0;   // every foe's number, the same on both screens in co-op (net/foes.js)
 // opts.look: a saber wielder's look (data/saber-cast.js castId: a named duel foe), sent on to co-op guests (net/foes.js)
+// opts.named: one with a name (a duel's champion), out of its side's paint and its way of fighting (enemies/look.js)
 // opts.plain: no elite trait rolled for it (a final boss is painted as himself)
 // opts.dress: a named foe's own look over its type ({ model, color, eye, cloth }: data/allies.js MARSHAL); only the look changes
 export function spawnEnemy(typeName, pos, opts = {}){
@@ -56,7 +57,8 @@ export function spawnEnemy(typeName, pos, opts = {}){
   if (typeName === 'sniper' && !opts.keep && !G.sandbox && !G.training && !G.coopGuest && !shared.arenaBig && shared.arenaHalf * 2 < SNIPER_ROOM.minArena) typeName = SNIPER_ROOM.swap;
   const t = ENEMY_TYPES[typeName];
   const nid = ++nextNid;
-  const g = buildEnemyMesh(opts.dress ? { ...foeType(typeName), ...opts.dress } : foeType(typeName), { seed: nid, look: opts.look });   // (dressed as the mission has it: enemies/look.js) (its marking and face follow its number: the same on both co-op screens)
+  const named = !!(opts.named || opts.look || opts.dress), side = foeType(typeName, named);
+  const g = buildEnemyMesh(opts.dress ? { ...side, ...opts.dress } : side, { seed: nid, look: opts.look });   // (dressed as the mission has it: enemies/look.js) (its marking and face follow its number: the same on both co-op screens)
   g.position.copy(pos);
   scene.add(g);
   const hp = Math.round(t.hp * enemyHpScale());
@@ -69,6 +71,7 @@ export function spawnEnemy(typeName, pos, opts = {}){
     shieldHp: t.shield ? t.shieldHp : 0, shieldBroken: false,   // SENTINEL frontal guard
     aimLine: null,                                              // MARKSMAN laser sight (lazily built)
     born: G.gt,                             // when it arrived (ui/threats.js marks where a surge comes in)
+    way: named ? '' : foeWay(typeName),     // its side's way of fighting (data/ways.js, enemies/ways.js), or '' as the Empire's
   };
   if (!opts.plain) applyElite(e, g);
   attachHitboxDebug(e);   // ?hitbox draws it
@@ -81,5 +84,6 @@ export function spawnEnemy(typeName, pos, opts = {}){
   } else initDuel(e);
   enemies.push(e);
   meetFoe(typeName, g);   // its codex entry opens (game/codex.js)
+  if (!named && inRanks(typeName)) meetSide(e.way);   // ...and its side's
   if (!(g.userData.look && g.userData.look.side === 'jedi')) maybeTip(typeName);   // one-time onboarding tip the first time this archetype appears in a run (never 'SITH ACOLYTE' over a Jedi master)
 }

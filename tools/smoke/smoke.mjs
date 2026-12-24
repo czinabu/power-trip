@@ -118,6 +118,15 @@ for (const [hero, mode, mission] of [['jedi', 'campaign'], ['mando', 'campaign']
         if (G.paused){ const o = document.getElementById('goText'); if (o) o.click(); }
         // a mission's breather between objectives (a couple of seconds' STAND READY): cut short, the run has no time for it
         const M = GAME.missionState(); if (M && M.on && !M.o && M.i > 0 && M.waitT > 0.3) M.waitT = 0.3;
+        // and the hero is put where each objective starts as it comes up, as a retry from it would: the bot only ever walks
+        // forward, and by the last one it is far up the map, so the foe would spend the run crossing the field to reach it.
+        // (Not as the last one is skipped: a skipped hold ends its own way, a frame or two later)
+        if (M && M.on && M.o && M.i > 0 && window.__at !== M.i){
+          window.__at = M.i;
+          // (a duel with no start of its own: a few strides short of where its foe comes in, facing it)
+          const o = M.def.objectives[M.i], st = o.start || (o.kind === 'duel' && Array.isArray(o.at) && [o.at[0], o.at[1] + 12, Math.PI]);
+          if (st && !M.won){ player.group.position.set(st[0], 0, st[1]); G.yaw = player.faceYaw = st[2] || 0; }
+        }
         // turn toward the nearest live foe, the way a player would
         const p = player.group.position;
         let best = null, bd = 1e9;
@@ -156,16 +165,7 @@ for (const [hero, mode, mission] of [['jedi', 'campaign'], ['mando', 'campaign']
       const every = Math.min(0.18, 0.54 / Math.max(1, objectives - 1));
       const done = Math.max((s.gt - startGt) / GAME_SECONDS, (Date.now() - fightT0) / fightBudget);
       if (mode === 'mission' && skips < objectives - 1 && done > every * (skips + 1)){
-        // and the hero is put where that objective starts, as a retry from it would: the bot only ever walks forward,
-        // and by the duel it is far up the map, so the foe would spend the run crossing the field to reach it
-        if (await page.evaluate(() => {
-          if (!GAME.skipObjective()) return false;
-          // (a duel with no start of its own: a few strides short of where its foe comes in, facing it)
-          const M = GAME.missionState(), o = M.def.objectives[M.i] || {};
-          const st = o.start || (o.kind === 'duel' && Array.isArray(o.at) && [o.at[0], o.at[1] + 12, Math.PI]);
-          if (st && !M.won){ GAME.player.group.position.set(st[0], 0, st[1]); GAME.G.yaw = GAME.player.faceYaw = st[2] || 0; }
-          return true;
-        })) skips++;
+        if (await page.evaluate(() => GAME.skipObjective())) skips++;
       }
       // attack: a click (saber swing / blaster shot), and a move every few steps
       await page.mouse.down(); await page.waitForTimeout(60); await page.mouse.up();

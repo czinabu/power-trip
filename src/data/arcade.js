@@ -16,6 +16,7 @@ import { isSideId, sideQuest } from './side-quests.js';
 import { isRaidId, raidMission } from './raids.js';
 import { dealTwists, deckName } from './twist-deck.js';
 import { isRemixId, remixMission } from './remixes.js';
+import { factionOf, factionOfLook, WAY_FACTIONS } from './factions.js';
 
 export const ARCADE_VOICE = 'DISPATCH';
 export const ARCADE_PREFIX = 'arcade:';
@@ -72,6 +73,7 @@ const DUELLISTS = { acolyte: 1, duelist: 1 };   // the blades among them (reroll
 const KIT_AT = [3, 4, 5, 6, 7];             // the kit a contract hands you (data/store.js stages), by threat
 const FOE_TIER_AT = [0, 1, 3, 5, 7];       // how many waves deep its foes are scaled, by threat (enemies/elites.js)
 const DUEL_HP_AT = [0.75, 0.9, 1.0, 1.15, 1.3];   // a duellist's health, times its mission's
+const SIDE_ODDS = 0.55;                    // how often somebody else's troops stand in for the Empire's (data/factions.js)
 
 // a twist: a few contracts come with one (the card and the details say which)
 export const TWISTS = {
@@ -192,6 +194,10 @@ export function arcadeContract(seed){
     objectives,
     done: r.pick(DONE),
   };
+  // whose troops they are (data/factions.js): the source mission's own when it has some, else about half the contracts
+  // send a side with a way of fighting of its own in the Empire's place (rolled last: a seed's other dice stay as they fell)
+  const side = src.foeLook ? factionOfLook(src.foeLook) || factionOf('empire') : r() < SIDE_ODDS ? r.pick(WAY_FACTIONS) : factionOf('empire');
+  def.side = side.key; def.foeLook = side.look || undefined;
   cache.set(seed, def);
   return def;
 }

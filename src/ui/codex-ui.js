@@ -9,7 +9,7 @@ import { CODEX, CODEX_TABS, CODEX_BY_ID, ELITE_NOTES } from '../data/codex.js';
 import { codexMet, codexFresh, codexRead, codexCount, codexNewCount, codexHooks } from '../game/codex.js';
 import { ENEMY_TYPES, ELITES } from '../data/enemies.js';
 import { lookPool } from '../data/foe-looks.js';
-import { TURNED, PURGE, DRILL } from '../data/allies.js';
+import { TURNED, PURGE, DRILL, CHOIR } from '../data/factions.js';
 import { ACOLYTES, castId, lookById, masterBlade } from '../data/saber-cast.js';
 import { STANCES } from '../data/stances.js';
 import { buildEnemyMesh } from '../enemies/mesh.js';
@@ -21,6 +21,7 @@ import { svgIcon } from './icons.js';
 import { G } from '../state.js';
 import { holocronCube } from '../world/secret-props.js';
 import { syncHolocronPages } from '../game/secrets.js';
+import { dressType } from '../enemies/look.js';
 
 const panel = document.getElementById('codex');
 const btn = document.getElementById('cxtoggle');
@@ -28,7 +29,7 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 let tab = 'troops', sel = null, look = 0, built = false;
 
 /* ---------- the looks: every way the entry's model can turn up ---------- */
-const UNIFORMS = [['TURNED CLONE', TURNED], ['PURGE CLONE', PURGE], ['TRAINING DROID', DRILL]];
+const UNIFORMS = [['TURNED CLONE', TURNED], ['PURGE CLONE', PURGE], ['DRILL DROID', DRILL], ['HOLLOW CHOIR', CHOIR]];
 const DROID_KIT = { b1: ['', 'COMMANDER', 'SALVAGED ARM', 'SECURITY', 'UNIT PAINT'], magna: ['', 'TORN CLOAK', 'PAINTED SKULL', 'SASH OF RANK', 'TORN AND BARE'] };
 function lookName(model, L){
   if (L.dv) return DROID_KIT[model] ? DROID_KIT[model][L.dv] : 'STANDARD';
@@ -47,6 +48,8 @@ function looksOf(E){
     else out.push({ name: 'STANDARD', o: { seed: 1 } });
     for (const [name, U] of UNIFORMS) if (U[E.id]) out.push({ name, dress: U[E.id], o: { seed: 3 } });
     for (const id in ELITES) out.push({ name: 'ELITE · ' + ELITES[id].label, note: ELITE_NOTES[id], elite: id, o: { ...out[0].o } });
+  } else if (E.kind === 'side'){   // its rank and file, in its uniform
+    for (const id of ['officer', 'grunt', 'blaster', 'lancer', 'phalanx', 'sniper', 'grenadier', 'flyer', 'brute']) out.push({ name: CODEX_BY_ID[id].name.replace(/^(PURGE|IMPERIAL) /, ''), type: id, o: { seed: 3 } });
   } else out.push({ name: '', o: {} });
   return (_looks[E.id] = out);
 }
@@ -61,7 +64,8 @@ function buildModel(E, k){
   if (E.kind === 'type'){
     g = buildEnemyMesh(L.dress ? { ...ENEMY_TYPES[E.id], ...L.dress } : ENEMY_TYPES[E.id], { ...L.o, wear: 0 });
     if (L.elite){ g.scale.multiplyScalar(ELITES[L.elite].scale); dressElite(g, L.elite); }
-  } else if (E.kind === 'named'){
+  } else if (E.kind === 'side') g = buildEnemyMesh(dressType(L.type, E.look), { ...L.o, wear: 0 });
+  else if (E.kind === 'named'){
     const t = ENEMY_TYPES[E.foe], id = castId(E.name, E.mids && E.mids[0]), cast = lookById(id);
     g = buildEnemyMesh({ ...t, ...(E.uniform || {}), ...(E.dress || {}) }, { look: id || undefined, seed: 7, wear: 0 });
     if (E.scale) g.scale.multiplyScalar(E.scale);

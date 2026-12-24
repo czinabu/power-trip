@@ -55,6 +55,19 @@ Going to the hub from a run passes through `menu` and launches again (`ui/menus.
 `hub`, `zone`, `training`, `mission` and `sandbox` are one-phase modes: they run their own steps, and leave only when
 the next level starts. A mission that is a campaign chapter closes like one (`mission → aftermath | chapterdone`).
 
+What a chapter's close shows, in order (each step waits for the one before it, in `aftermath` and `chapterdone` alike):
+
+1. **Its closing words** (`lines.clear`): the first speaker's on the Chapter complete card, the rest said aloud
+   (`clearWords` in `src/game/story.js`). Every line is shown once. What the fight was still holding back is not said over
+   them: it goes to the story log.
+2. **Its choice**, if the story asks one here (`askAtClose` in `src/game/campaign.js`). `shared.askFirst` holds the choice's
+   id until it is made, and everything below waits for it.
+3. **The walk** (`aftermath` only): the marker and its exchange, which can answer the choice (`src/data/calm.js`).
+4. **What it hands over**: new powers, forms and guns, one at a time, never over a line that is still being said. Then the
+   upgrade page, and the road on.
+
+`npm run smoke:closes` plays every mission chapter of every story to its end and checks this.
+
 Two kinds of move skip the table on purpose, and say so in the trace:
 
 - `enter`: a level starts (`startLevel`), a boss checkpoint is retried, or a save puts a closed chapter back.

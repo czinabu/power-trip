@@ -54,7 +54,7 @@ import { litBlade } from './duel-draw.js';
 import { shipShots, dropShip } from './ship-shots.js';
 
 const hero = () => isGunner() ? 'mando' : 'jedi';
-const pick = (v) => v && typeof v === 'object' && !Array.isArray(v) ? v[hero()] : v;
+const pick = (v) => v && typeof v === 'object' && !Array.isArray(v) ? (v[G.hero] !== undefined ? v[G.hero] : v[hero()]) : v;
 const ease = (t) => t * t * (3 - 2 * t);
 const yawTo = (ax, az, bx, bz) => Math.atan2(bx - ax, bz - az);
 

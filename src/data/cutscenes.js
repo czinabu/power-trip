@@ -154,8 +154,10 @@ export const SCENES = {
   'overseer-escape': { shots: 'mark', actor: { jedi: OVERSEER, mando: OVERSEER },
     jedi:  [['THE OVERSEER', 'Keep the little ones, Jedi. The master already has the one he wanted.']],
     mando: [['THE OVERSEER', 'Keep the little ones, hunter. The master already has the one he wanted.']] },
-  // (the epilogue's card says the rest: game/campaign.js showEpilogue)
+  // the last look at the hero (the epilogue's card says the rest: game/campaign.js showEpilogue). Each story has its own words
+  // for it (data/campaign.js lastWords); these are Act IV's, to whichever hero you are
   epilogue: { shots: 'hero',
-    jedi:  [[VOICE.jedi, 'It is over.']],
-    mando: [[VOICE.mando, 'It is done.']] },
+    jedi:    [[VOICE.jedi, 'It is over.']],
+    mando:   [[VOICE.mando, 'It is done.']],
+    trooper: [[VOICE.trooper, 'It is done, brother.']] },
 };

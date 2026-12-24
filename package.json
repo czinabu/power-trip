@@ -50,6 +50,7 @@
     "smoke:coop-invite": "node tools/smoke/coop-invite.mjs",
     "smoke:coop-silent": "node tools/smoke/coop-silent.mjs",
     "smoke:cutscenes": "node tools/smoke/cutscenes.mjs",
+    "smoke:closes": "node tools/smoke/closes.mjs",
     "smoke:training": "node tools/smoke/training.mjs",
     "smoke:saber-cast": "node tools/smoke/saber-cast.mjs",
     "smoke:twists": "node tools/smoke/twists.mjs",

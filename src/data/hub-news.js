@@ -13,13 +13,13 @@ export const NEWS = [
   { id: 'zone', act: ['shuttle', 'ship'], step: 'NEW · AN OPEN ZONE',
     say: {
       temple: 'The old city of Jedha is open to you now. Your ship on the landing platform flies there, and its galaxy map is where your party gathers.',
-      kamino: 'Jedha\'s open, Captain. The Kestrel on the hangar deck will take you, and its galaxy map is where the squad gathers.',
+      kamino: 'Jedha\'s open, brother. The Kestrel on the hangar deck will take you, and its galaxy map is where the squad gathers.',
       covert: 'The old city of Jedha is open to you. The Cinderwake will take you there, with whoever hunts beside you.',
     } },
   { id: 'apprentice', act: ['apprentice'], step: 'NEW · SOMEONE IS WAITING',
     say: {
       temple: 'Someone is waiting for you in the training wing. Go and see them: they may fight beside you.',
-      kamino: 'Somebody at the firing range keeps asking for you, Captain. Go and see them.',
+      kamino: 'Somebody at the firing range keeps asking for you, brother. Go and see them.',
       covert: 'A foundling waits for you in the sparring pit. Go to them.',
     } },
   { id: 'gate', act: ['council'], step: 'NEW · ACT IV',
@@ -42,8 +42,8 @@ export const NEWS = [
     } },
   { id: 'rank', act: ['profile'], step: 'NEW · RANK',
     say: {
-      temple: 'You have grown, young one. Your holocron in the archives keeps your rank, and what each new one opens for you.',
-      kamino: 'Promotion came through, Captain. Your service record in the cloning halls shows what the new rank gets you.',
+      temple: 'You have grown. Your holocron in the archives keeps your rank, and what each new one opens for you.',
+      kamino: 'Promotion came through, brother. Your service record in the cloning halls shows what the new rank gets you.',
       covert: 'Your name grows. Your signet in the trophy vault shows what it has earned you.',
     } },
   { id: 'part', act: ['forge'], step: 'NEW · FOR YOUR BENCH',

@@ -1,0 +1,158 @@
+// POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
+// THE STORY'S WORDS SMOKE TEST: every mission chapter of every hero's campaign is played to its end on the BUILT game, frames
+// stepped by hand with the drawing off (tools/stepped-page.mjs), and what the player was shown is held against the script:
+//   · each closing line (`lines.clear`) comes up once, on the Chapter complete card or the comms strip, whoever says it
+//   · each line the chapter has of its own for an objective (`says`) comes up as that objective begins
+//   · nothing the fight held back is said once it is over
+//   · a choice the chapter ends on is asked before anything it hands over (a power, a form, the upgrade page) and before the
+//     marker, and the walk's exchange answers what was picked
+//   · the close ends (the upgrade page, then the road on), whether the player walks to the marker or stands still
+// and each story's last choice is made both ways: the last look at the hero says that story's own words for it.
+// HERO=jedi,mando runs just those heroes; ONLY=archive,chase,end just those chapters (end: the last choice); SHOW=1 prints all that came up, in order.
+//   npm run build && npm run smoke:closes
+
+import { launchSimBrowser } from '../sim-browser.mjs';
+import { steppedPage } from '../stepped-page.mjs';
+
+/* ---------- in the page ---------- */
+const install = () => {
+  const { G, player } = GAME, T = window.T, q = (s) => document.querySelector(s), up = (s) => { const b = q(s); return b && b.offsetParent ? b : null; };
+  // the game's own timers on the stepped clock too: a pop-up opens when it should
+  const timers = new Map(); let tid = 1e6;
+  window.setTimeout = (fn, ms = 0, ...a) => { timers.set(++tid, { at: performance.now() + (+ms || 0), fn, a }); return tid; };
+  window.clearTimeout = (id) => { timers.delete(id); };
+  const seen = [], last = {}; let F = 0, eye = false;
+  const put = (kind, who, say) => { const k = who + '|' + say; if (last[kind] === k) return; last[kind] = k; if (say) seen.push({ t: F / 60, kind, who, say }); };
+  const text = (el) => (el ? el.textContent : '').replace(/\s+/g, ' ').trim();
+  const look = () => {
+    const card = q('.tt-say') && q('.tt-say').closest('.on'); put('card', text(q('.tt-who')), card && /complete/i.test(card.textContent) ? text(q('.tt-say')) : '');
+    put('line', text(q('#comms .cm-who')), q('#comms.on') ? text(q('#comms .cm-say')) : '');
+    put('choice', '', q('#chapcard.open .cc-choice') ? text(q('#chapcard .cc-title')) : '');
+    put('marker', '', GAME.calmTarget() ? 'up' : '');
+    put('page', '', q('#abilitycard.open') ? 'new power' : q('#meditate.open') ? 'form' : q('#armory.open') ? 'new gun' : q('#skilltree').style.display === 'flex' ? 'upgrade page' : '');
+    put('scene', G.cutscene ? text(q('#cutscene .cs-who')) : '', G.cutscene ? text(q('#cutscene .cs-say')) : '');
+  };
+  const step = (n = 1, o = {}) => {
+    for (let k = 0; k < n; k++){
+      F++; if (!o.scenes && G.cutscene) GAME.cutscene.skipScene();
+      player.hp = Math.max(player.hp, 100); __frame();
+      for (const [id, t] of [...timers]) if (t.at <= performance.now() && timers.delete(id)) t.fn(...t.a);
+      if (eye) look();
+    }
+  };
+  const until = (fn, n, o) => { for (let i = 0; i < n; i++){ if (fn()) return true; step(1, o); } return !!fn(); };
+  // whatever page a chapter hands over is read and closed
+  const tidy = () => { for (const s of ['#abilitycard.open [data-next]', '#abilitycard.open [data-pick="0"]', '#meditate.open [data-fork]', '#meditate.open .go', '#meditate.open .btn', '#armory.open [data-go]', '.mx.pre [data-go]']){ const b = up(s); if (b){ b.click(); return true; } } return false; };
+  const fell = () => { G.spawnQueue.length = 0; for (const e of [...GAME.enemies]){ e.dead = true; e.state = 'fade'; e.st = 0.1; } };
+  const shut = () => { if (q('#skilltree').style.display === 'flex') q('#continueBtn').click(); };
+  const M = () => GAME.missionState(), closing = () => /aftermath|chapterdone/.test(GAME.shared.levelPhase) || (M().won && G.chapter === GAME.chapters().length - 1);   // (a story's last mission goes straight on to its ending)
+  const mine = (v) => v && typeof v === 'object' && !Array.isArray(v) && ['jedi', 'mando', 'trooper'].some(h => h in v) ? v[G.hero] || (G.hero === 'trooper' ? v.mando : v.jedi) : v;
+  const flat = (v) => (Array.isArray(v) ? v : [v]).filter(Boolean).map(l => typeof l === 'string' ? { who: null, say: l } : l);
+
+  const LATE = 'and one the fight held back';
+  window.C = {
+    list(){ return GAME.chapters().map((c, i) => ({ i, id: c.id, kind: c.kind, clear: flat(mine(c.lines && c.lines.clear)), says: (c.says || []).map(s => s ? (typeof s === 'string' ? s : s.say) : null), prologue: !!c.prologue })); },
+    // a chapter, from its card to the end of its close. pick: which answer to its choice; walk: to the marker once it has all been said
+    play(i, { pick = 0, walk = true } = {}){
+      const out = { says: [], seen: [], pick: null };
+      seen.length = 0; for (const k in last) delete last[k]; eye = false; timers.clear(); GAME.clearComms();
+      q('#chapcard').classList.remove('open'); G.cardUp = false; G.skillSelect = false; G.paused = false; G.mode = 'play';
+      GAME.startChapter(i); step(5);
+      until(() => { const b = q('#chapcard.open [data-go]'); if (b) b.click(); else tidy(); return !q('#chapcard.open') && !G.cardUp && M().o; }, 1200);
+      if (!M().o || G.cardUp) throw new Error('its mission never began');
+      const c = C.list()[i], n = M().def.objectives.length; eye = true;
+      for (let k = 0; k < 900 && !closing(); k++){
+        const at = M().i, o = M().o;
+        // the last of it ends where it would have, by the foe or on the spot held, with one line about it up and one still waiting
+        if (at === n - 1 && o && !M().won){
+          if (o.foe || o.quarry) until(() => (M().s || {}).foe && M().s.foe.state !== 'spawn', 600);
+          const f = (M().s || {}).foe, p = f ? f.group.position : Array.isArray(o.at) ? { x: o.at[0], z: o.at[1] } : null;
+          if (p) player.group.position.set(p.x + 1.5, 0, p.z + 1.5);
+          step(20); GAME.clearComms(); GAME.comms([{ who: 'TEST', say: 'a line of the fight, still up on the strip as it ends' }, { who: 'TEST', say: LATE }]); step(2);
+        }
+        if (!G.cutscene && !M().won) GAME.skipObjective();
+        until(() => closing() || M().i !== at || M().won, 60);
+        if (M().i !== at && c.says[M().i] && !closing()){   // the next objective has a line of its own: is it said?
+          const from = seen.length, want = c.says[M().i], heard = () => seen.slice(from).some(s => s.kind === 'line' && want.startsWith(s.say.slice(0, 30)));
+          out.says.push({ i: M().i, want, ok: until(heard, 900) }); GAME.clearComms();
+        }
+        step(10); if (G.cardUp) tidy();
+        if (k > n + 30) throw new Error('its objectives never ended (' + M().i + ' of ' + n + ')');
+      }
+      const from = seen.findIndex(s => s.kind === 'card'); F = 0;
+      // the close (whoever the skipped objectives left standing would be beaten, or left behind on the ground, by now)
+      let idle = 0; fell();
+      for (let k = 0; k < 5400; k++){
+        step(1);
+        if (q('#chapcard.open .cc-choice')){ step(30); const o = [...document.querySelectorAll('#chapcard .cc-opt')]; out.pick = o[pick].dataset.go; o[pick].click(); step(2); continue; }
+        if (k % 45 === 44) tidy();
+        const at = GAME.calmTarget();
+        if (walk && at && !GAME.commsBusy() && ++idle > 30) T.walk(at.x, at.z, 9);
+        if (GAME.shared.levelPhase === 'travel' || /EPILOGUE/.test(text(q('#chapcard.open .cc-act'))) || G.mode === 'victory'){ out.done = true; break; }   // (its upgrade page is up, or had nothing to offer)
+      }
+      eye = false; shut(); out.took = F / 60; out.seen = seen.slice(Math.max(0, from)); out.phase = GAME.shared.levelPhase;
+      return out;
+    },
+    // the story's end: its last choice made this way, then the last look at the hero
+    end(pick){
+      seen.length = 0; for (const k in last) delete last[k]; timers.clear(); GAME.clearComms(); G.story = {}; let won = false;
+      q('#chapcard').classList.remove('open'); G.cardUp = false; G.skillSelect = false;
+      GAME.startChapter(GAME.chapters().length - 1); step(5);
+      until(() => { const b = q('#chapcard.open [data-go]'); if (b) b.click(); else tidy(); return !q('#chapcard.open') && !G.cardUp && !G.cutscene; }, 1500); step(60);
+      fell(); step(90); G.story = {}; eye = true; F = 0; GAME.campaignWon(() => { won = true; });
+      let key = null;
+      until(() => { if (q('#chapcard.open .cc-choice')){ step(20, { scenes: true }); const o = [...document.querySelectorAll('#chapcard .cc-opt')]; key = o[pick].dataset.go; o[pick].click(); } else { fell(); tidy(); } return /EPILOGUE/.test(text(q('#chapcard.open .cc-act'))); }, 3000, { scenes: true });
+      eye = false; const out = { key, title: text(q('#chapcard .cc-title')), scene: seen.filter(s => s.kind === 'scene').map(s => s.who + ': ' + s.say) };
+      const b = q('#chapcard.open [data-go]'); if (b) b.click(); step(5); out.won = won; return out;
+    },
+  };
+};
+
+/* ---------- the run ---------- */
+const HEROES = (process.env.HERO || 'jedi,mando,trooper').split(','), ONLY = process.env.ONLY ? process.env.ONLY.split(',') : null, SHOW = !!process.env.SHOW;
+const fails = [], errors = [];
+const browser = await launchSimBrowser();
+const same = (a, b) => a.replace(/\s+/g, ' ').trim() === b.replace(/\s+/g, ' ').trim();
+async function story(hero){
+  const errs = [], t0 = Date.now(), say = (m) => console.log(hero.padEnd(8) + m), fail = (m) => { fails.push(hero + ' · ' + m); say('✗ ' + m); };
+  const page = await steppedPage(browser, hero, errs);
+  await page.evaluate(install);
+  await page.evaluate((h) => { const { G } = GAME; G.hero = h; G.storyHero = null; G.actTwo = 'lothal'; G.story = {}; }, hero);
+  const list = await page.evaluate(() => C.list());
+  let n = 0, shown = 0;
+  for (const c of list){
+    if (c.kind !== 'mission' || (ONLY && !ONLY.includes(c.id))) continue;
+    const t1 = Date.now(), r = await page.evaluate(([i, o]) => { try { return C.play(i, o); } catch(e){ return { err: e.message }; } }, [c.i, { pick: c.i % 2, walk: c.i % 3 !== 2 }]);
+    if (r.err){ fail(c.id + ': ' + r.err); continue; }
+    n++;
+    // the words as they stood with this run's choices (a close can turn on the choice it asks)
+    const clear = await page.evaluate((i) => C.list()[i].clear, c.i), pages = r.seen.filter(s => s.kind === 'card' || s.kind === 'line');
+    const all = pages.map(s => s.say).join(' ~ ');
+    for (const l of clear){
+      const at = all.split(l.say.replace(/\s+/g, ' ').trim().slice(0, 28)).length - 1; shown += at ? 1 : 0;
+      if (!at) fail(c.id + ': never shown: ' + (l.who ? l.who + ': ' : '') + l.say); else if (at > 1) fail(c.id + ': shown ' + at + ' times: ' + l.say);
+    }
+    for (const s of r.says) if (!s.ok) fail(c.id + ': objective ' + (s.i + 1) + ' never said: ' + s.want);
+    if (pages.some(s => s.say === 'and one the fight held back')) fail(c.id + ': a line about the fight was said after it was over');
+    if (!r.done) fail(c.id + ': its close never ended (' + r.phase + ' after ' + r.took.toFixed(0) + ' s)');
+    const at = (kind, say) => { const s = r.seen.find(s => s.kind === kind && (!say || same(s.say, say))); return s ? s.t : Infinity; };
+    if (r.pick && at('choice') > at('page')) fail(c.id + ': its choice came after a page it hands over');
+    if (r.pick && at('choice') > at('marker')) fail(c.id + ': its choice came after the marker');
+    say(c.id.padEnd(15) + (r.took.toFixed(0) + ' s').padStart(5) + '  ' + clear.length + ' closing' + (r.says.length ? ', ' + r.says.length + ' of its own on the way' : '') + (r.pick ? ', chose ' + r.pick + ' at ' + at('choice').toFixed(0) + ' s' : '') + (at('marker') < Infinity ? ', marker at ' + at('marker').toFixed(1) + ' s' : ', no walk') + (SHOW ? '   [' + ((Date.now() - t1) / 1000).toFixed(1) + ' s to test]' : ''));
+    if (SHOW) for (const s of r.seen) say('   ' + s.t.toFixed(1).padStart(5) + '  ' + s.kind.padEnd(7) + (s.who ? s.who + ': ' : '') + s.say);
+  }
+  if (!ONLY || ONLY.includes('end')) for (const pick of [0, 1]){
+    const r = await page.evaluate((k) => { try { return C.end(k); } catch(e){ return { err: e.message }; } }, pick);
+    if (r.err || !r.won){ fail('the end: ' + (r.err || 'it never came')); continue; }
+    if (!r.scene.length) fail('the end, ' + r.key + ': nobody spoke');
+    say('the end, ' + r.key + ': ' + r.scene.join(' / ') + ' · ' + r.title);
+  }
+  if (errs.length) fail('page errors: ' + [...new Set(errs)].slice(0, 3).join(' | '));
+  errors.push(...errs);
+  say(n + ' mission chapters, ' + shown + ' closing lines shown (' + ((Date.now() - t0) / 1000).toFixed(0) + ' s)');
+  await page.close();
+}
+const todo = HEROES.slice(); await Promise.all([0, 1].map(async () => { for (let h; (h = todo.shift()); ) await story(h); }));
+await browser.close();
+if (fails.length){ console.log('\nCLOSES FAIL\n' + fails.map(f => '  ' + f).join('\n')); process.exit(1); }
+console.log('\nCLOSES OK');

@@ -501,7 +501,8 @@ export function updateFoes(){
   // (and a short beat after the last foe falls: a card on the very frame of the last kill reads as mid-fight)
   const now = performance.now();
   if (fight) fightEndAt = now;
-  coopRun.holdPopups = fight || now - fightEndAt < POPUP_BEAT * 1000;
+  coopRun.fight = fight || now - fightEndAt < POPUP_BEAT * 1000;
+  coopRun.holdPopups = coopRun.fight || !!shared.askFirst;   // (a story choice the chapter ends on comes before what the chapter hands over: game/campaign.js askAtClose)
   if (net.role === 'host'){
     // a grasp whose holder went quiet (left, froze) lets go
     for (const e of enemies){

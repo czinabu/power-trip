@@ -12,9 +12,8 @@ import { overlay, survivalUnlocked, refreshSurvivalLock, refreshGateLock, setOve
 import { closeReadout } from './readout.js';
 import { readoutSummaryHtml } from '../ui/readout-ui.js';
 import { campaignWon } from './campaign.js';
-import { storyHero, epilogueText, chapterOrder } from '../data/campaign.js';
+import { storyHero, epilogueText, chapterOrder, victoryLine } from '../data/campaign.js';
 import { noteEnding, gateOpen, GATE_WIN } from './gate.js';
-import { TROOPER_VICTORY } from '../data/campaign-trooper.js';
 import { isArcadeId } from '../data/arcade.js';
 import { noteCampaignWon, noteChapterCleared, ngNextTier } from './profile.js';
 import { tierName, NG_WORDS } from '../data/ngplus.js';
@@ -132,6 +131,6 @@ export function victory(afterEpilogue){
     // always raise the win screen (not just in the embedded fallback)
     overlay.style.display = 'flex';
     setOverlayState('victory');
-    document.getElementById('ovsub').textContent = gate ? GATE_WIN : ngRun > 0 ? tierName(ngRun) + ' BEATEN · ' + NG_WORDS.won(ngRun).toUpperCase() : storyHero() === 'trooper' ? TROOPER_VICTORY : 'THE HERALD OF THE VOID IS NO MORE';
+    document.getElementById('ovsub').textContent = gate ? GATE_WIN : ngRun > 0 ? tierName(ngRun) + ' BEATEN · ' + NG_WORDS.won(ngRun).toUpperCase() : victoryLine();
   }, 1400);
 }

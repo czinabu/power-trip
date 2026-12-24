@@ -6,7 +6,9 @@
 // (game/aftermath.js) sends you back to them.
 //
 // They belong to the chapter: a new chapter, the main menu or a story that isn't on its chapters takes them off the
-// field. A death and retry of the same chapter (its opening doesn't replay) puts them back behind the hero.
+// field. A death and retry of the same chapter (its opening doesn't replay) puts them back behind the hero. One who goes
+// off on their own part-way through a mission chapter (its `leaves`: { who, at }: Master Vael goes after Vexis on Mustafar)
+// is gone from the objective at that place on, as soon as nobody is looking.
 // Every mode with a chapter opening: each story's campaign, solo and co-op (each screen's own: they are scenery, and
 // never cross the network). One who fights beside you for the chapter (its `guests`: Master Vael on the temple steps)
 // is that squadmate instead (game/cast.js binds the opening's figure to it), and never hangs back as well.
@@ -20,6 +22,8 @@ import { findClearSpawn, groundAt, segBlockedBySolids } from '../world/collision
 import { sightClear } from '../world/camblock.js';
 import { commsShowing, commsSpeaker } from './story.js';
 import { allies } from '../allies/squad.js';
+import { chapterOrder } from '../data/campaign.js';
+import { missionState } from './mission.js';
 
 export const STAY = { back: 5.2, spread: 1.7, far: 60 };   // m behind the hero · m between them · past this they stand still (no cloth, no idle)
 
@@ -82,14 +86,20 @@ export function resetSet(pos, retry){
 // the main menu, a new run, another mode
 export function clearSet(){ clearFigs(); S.names = []; S.ch = -1; S.want = false; }
 
+// has this one gone off on their own by now (a chapter's `leaves`)
+function gone(name){
+  const c = chapterOrder(G.actTwo)[G.chapter], L = c && c.leaves;
+  return !!L && L.who === name && missionState().i >= L.at;
+}
+const inView = (F) => { _v.set(F.g.position.x, F.g.position.y + 1.2, F.g.position.z).project(camera); return _v.z < 1 && Math.abs(_v.x) < 1.1 && Math.abs(_v.y) < 1.1; };
 // once a frame (main.js)
 export function updateOnSet(dt){
   if (G.mode === 'menu' || G.chapter < 0 || (S.ch >= 0 && G.chapter !== S.ch)){ if (S.figs.length || S.names.length) clearSet(); return; }
   // back after a retry: once the hero is on the field again, with nothing in front of the screen
   if (S.want && G.mode === 'play' && !G.cutscene && !G.cardUp && !G.paused){
     S.want = false;
-    const at = spots(S.names.length, G.yaw), pp = playerPos();
-    S.figs = S.names.map((n, k) => { const F = makeFigure(n, at[k].x, at[k].z, yawTo(at[k].x, at[k].z, pp.x, pp.z)); if (F) F.look = pp; return F; }).filter(Boolean);
+    const names = S.names.filter(n => !gone(n)), at = spots(names.length, G.yaw), pp = playerPos();
+    S.figs = names.map((n, k) => { const F = makeFigure(n, at[k].x, at[k].z, yawTo(at[k].x, at[k].z, pp.x, pp.z)); if (F) F.look = pp; return F; }).filter(Boolean);
   }
   // one of them fighting beside you as the chapter's guest (allies/squad.js: Master Vael on the temple steps) is that
   // squadmate, not a figure hanging back as well (a co-op guest's screen draws the host's squadmate a moment late)
@@ -98,6 +108,8 @@ export function updateOnSet(dt){
     for (const F of S.figs) if (fights(F)) dropFigure(F);
     S.figs = S.figs.filter(F => !fights(F));
   }
+  const off = S.figs.filter(F => gone(F.name) && (!inView(F) || G.chapterClosed === G.chapter));   // (never still there for the chapter's last words)
+  if (off.length){ for (const F of off) dropFigure(F); S.figs = S.figs.filter(F => !off.includes(F)); }
   if (!S.figs.length || dt <= 0) return;
   const pp = playerPos(), who = commsShowing() ? commsSpeaker() : null;
   // (a figure nobody can see doesn't spend the frame: its idle, face and cloth wait until it's back in view, then catch up
@@ -121,8 +133,7 @@ export function meetAt(x, z){
   const pp = playerPos();
   let moved = 0;
   S.figs.forEach((F, k) => {
-    _v.set(F.g.position.x, F.g.position.y + 1.2, F.g.position.z).project(camera);
-    if (_v.z < 1 && Math.abs(_v.x) < 1.1 && Math.abs(_v.y) < 1.1) return;   // (on screen)
+    if (inView(F)) return;   // (on screen)
     const a = yawTo(x, z, pp.x, pp.z) + (k - (S.figs.length - 1) / 2) * 0.5, c = findClearSpawn(x + Math.sin(a) * 1.6, z + Math.cos(a) * 1.6, 0.7);
     place(F, c);
     moved++;

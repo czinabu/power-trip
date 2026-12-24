@@ -5,6 +5,9 @@
 // A BEAT is a moment in a chapter: 'chapter' (its card closed, the fight starts) · 'wave' (info.n, counted from 0 within
 // the chapter) · 'boss' · 'clear' · 'inquisitor' (the refuge duel's foe steps in) · 'escape' (it breaks off) · 'epilogue'.
 // storyBeat plays the chapter's lines for the beat (data/campaign.js `lines`), then tells whoever listens (onStory).
+//
+// THE CLOSING WORDS of a chapter that is a mission (its 'clear' lines) are shared out between the Chapter complete card and
+// the strip: clearWords below. Write them in the order they happen; every line is shown once, and none is lost.
 
 import { G, enemies, shared, bossUp } from '../state.js';
 import { playerPos } from '../player/helpers.js';
@@ -26,6 +29,16 @@ function showPart(i){ if (i !== part){ part = i; say.textContent = parts[i]; say
 const speaker = (l) => typeof l === 'string' ? storyVoice(undefined, G.chapter >= 0 ? chapterAt(G.chapter) : null) : l.who;   // (the story's voice: data/campaign.js)
 const words = (l) => typeof l === 'string' ? l : l.say;
 const holdFor = (text) => 2.4 + text.length * 0.05;
+// how a mission chapter's closing words are shared out: whoever speaks first has the Chapter complete card, for as much as it
+// is up long enough to read ({ who, card }: game/mission.js), and everything after that is said aloud, whoever says it
+// ({ rest }: storyBeat)
+const CARD_FITS = 160;   // characters (ui/hud-stage.js STAGE.read)
+export function clearWords(clear){
+  const all = (Array.isArray(clear) ? clear : [clear]).filter(Boolean).map(l => typeof l === 'object' ? l : { who: speaker(l), say: l });
+  let n = Math.min(1, all.length), len = n && all[0].say.length;
+  while (n < all.length && all[n].who === all[0].who && (len += 1 + all[n].say.length) <= CARD_FITS) n++;
+  return { who: n ? all[0].who : null, card: all.slice(0, n).map(l => l.say).join(' '), rest: all.slice(n) };
+}
 // a BRISK line (opts.brisk: the calm after a chapter's last fight, game/aftermath.js) is up for less and follows the one
 // before it sooner: it's said while you walk to the way out, and nobody should be stood waiting on it
 const BRISK = { base: 1.3, perChar: 0.038, gap: 0.15 };
@@ -70,11 +83,19 @@ export function remoteComms(list, now, front){ enqueue(list, now, front); }
 // lines that lose their turn are still in the story log (game/story-log.js)
 function dropQueue(){ if (G.mode === 'play') for (const l of queue) logLine(l.who, l.say); queue.length = 0; }
 export function clearComms(){ dropQueue(); cur = null; left = 0; box.classList.remove('on'); }
-// drop the lines queued under a tag (comms opts.tag), and the one up if it's one of them: what they were about is over
+// drop the queued lines that `over` picks out: what they were about is over (they can still be read in the story log)
+function dropLines(over){
+  const gone = queue.filter(over), stay = queue.filter(l => !over(l));
+  queue.length = 0; queue.push(...stay);
+  if (G.mode === 'play') for (const l of gone) logLine(l.who, l.say);
+}
+// drop the lines queued under a tag (comms opts.tag), and the one up if it's one of them
 export function dropComms(tag){
-  for (let i = queue.length - 1; i >= 0; i--) if (queue[i].tag === tag) queue.splice(i, 1);
+  dropLines(l => l.tag === tag);
   if (cur && cur.tag === tag){ cur = null; left = 0; box.classList.remove('on'); }
 }
+// is there a line under this tag still to come up (the one up now doesn't count)
+export const lineToCome = (tag) => queue.some(l => l.tag === tag);
 
 // runs on the sim's time (held while paused or on the upgrade screen: main.js)
 export function updateComms(dt){
@@ -95,9 +116,13 @@ export function updateComms(dt){
 export const commsBusy = () => !!cur || queue.length > 0;
 export const commsShowing = () => !!cur;
 export const commsTalking = () => !!(cur && cur.talk);   // the line up is a walk-up line (game/talk.js)
-// the story has the floor: one of its lines is up, or about to be (the breath between two lines of an exchange). A line
-// held back by a closing card (ui/hud-stage.js) or waiting out a fight doesn't count: a walk-up line can go first
-export const storySpeaking = () => cur ? !cur.talk : (left > 0 && queue.length > 0 && !queue[0].talk && !stageHolds());
+// the story has the floor: one of its lines is up, or about to be (the breath between two lines of an exchange, or a
+// chapter's closing words waiting on its card for a moment: BRISK). Any other line held back by a closing card
+// (ui/hud-stage.js) or waiting out a fight doesn't count: a walk-up line can go first
+export const storySpeaking = () => cur ? !cur.talk : queue.length > 0 && !queue[0].talk && (queue[0].brisk || (left > 0 && !stageHolds()));
+// any words at all are up or about to be, a chapter's closing card still being read among them: a screen that opens by itself
+// (a power's card, a new form, a found gun) waits for them
+export const wordsUp = () => storySpeaking() || !!cur || stageHolds();
 export const commsSpeaker = () => cur ? cur.who : null;   // whose line is up (someone on set says it with their hands: game/onset.js)
 
 /* ---------- beats ---------- */
@@ -109,7 +134,11 @@ export function storyBeat(beat, info = {}){
   const c = chapterAt(G.chapter);
   if (!c) return;
   info = { ...info, chapter: c.id, pos: G.chapter, hero: G.hero };
-  if (!G.coopGuest && !info.quiet) comms(linesFor(c, beat, info), { now: CUT_IN.has(beat), brisk: !!info.brisk });   // (info.brisk: said on the walk out, BRISK)
+  // the fight is over: what it was still holding back (QUIET) isn't said over the close. A line that cut in (a foe's last
+  // words) keeps its turn, and so do closing words already here (a guest hears the host's: brisk)
+  if (beat === 'clear') dropLines(l => !l.urgent && !l.brisk);
+  // (info.brisk: said on the walk out, BRISK · info.afterCard: a mission chapter's close, whose first words are on its card)
+  if (!G.coopGuest){ const L = linesFor(c, beat, info); comms(info.afterCard ? clearWords(L).rest : L, { now: CUT_IN.has(beat), brisk: !!info.brisk, tag: info.tag }); }
   for (const fn of listeners[beat] || []) fn(info);
 }
 // a chapter's lines for a beat: `lines.wave` is one entry per wave of the chapter, the rest one entry per beat

@@ -10,7 +10,7 @@ import { GUN_VOICES } from '../data/gun-voices.js';
 /* one shot of gun `id`. pos: whose, in the world (none: the hero's own) · k: level · p: pitch · pan: which hand it's in ·
    hot: a snap vent's hot shot (brighter) · charged: a perfect vent's (a deeper report under it) */
 export function gunShot(id, { pos, k = 1, p = 1, pan = 0, hot = false, charged = false } = {}){
-  const V = GUN_VOICES[id] || GUN_VOICES.single;
+  const V = Object.hasOwn(GUN_VOICES, id) ? GUN_VOICES[id] : GUN_VOICES.single;   // (an id can come over the network: net/foefire.js, net/pvp.js)
   if (hot){ k *= 1.15; p *= 1.06; }
   for (const L of V){
     const { n, ...o } = L;

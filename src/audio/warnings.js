@@ -63,8 +63,8 @@ export function windup(pos, heavy, { you = true, kind } = {}){
 const TELL = {
   parry(C){   // a thrust: a bright edge sliding up, clean enough to cut through anything
     C({ src: 'noise', g: 0.12, a: 0.0008, d: 0.022, filt: { type: 'highpass', f: 3400 } });
-    C({ type: 'sawtooth', f: 1300, f2: 2900, ft: 0.2, g: 0.2, a: 0.006, d: 0.24, filt: { type: 'bandpass', f: 1700, f2: 3200, q: 1 }, verb: 0.12 });
-    C({ type: 'sine', f: 1300, f2: 2900, ft: 0.2, g: 0.07, a: 0.006, d: 0.22 });
+    C({ type: 'sawtooth', f: 1300, f2: 2900, ft: 0.2, g: 0.165, a: 0.006, d: 0.24, filt: { type: 'bandpass', f: 1700, f2: 3200, q: 1 }, verb: 0.12 });
+    C({ type: 'sine', f: 1300, f2: 2900, ft: 0.2, g: 0.055, a: 0.006, d: 0.22 });
   },
   dodge(C){   // unblockable: two notes falling, hard and sour
     for (const [f, at, d] of [[640, 0, 0.1], [440, 0.1, 0.2]]){
@@ -80,10 +80,10 @@ const TELL = {
   },
 };
 const TELL_DIP = { parry: [0.5, 0.2], dodge: [0.5, 0.28], area: [0.35, 0.2] };
-export function tell(kind, pos){
-  if (!TELL[kind] || tooSoon('tell' + kind, 0.09)) return;
-  focus(...TELL_DIP[kind]);
-  TELL[kind](cue(pos, true));
+export function tell(kind, pos, you = true){
+  if (!TELL[kind] || tooSoon((you ? 'tell' : 'tellX') + kind, 0.09)) return;
+  if (you) focus(...TELL_DIP[kind]);
+  TELL[kind](cue(pos, you));
 }
 
 /* ---------- the smaller ones ---------- */
@@ -105,9 +105,9 @@ export function pin(pos, you = true){
 // a saboteur running at you, armed, or a grenade at your feet: `burn` 0..1 is how far the fuse has gone (whoever holds it
 // calls this quicker as it does: enemies/ai.js, enemies/grenades.js)
 export function fuse(pos, burn, you = true){
-  const C = cue(pos, you), f = 780 + burn * 980;
-  C({ type: 'square', f, f2: f * 0.94, g: 0.21 + burn * 0.08, a: 0.002, d: 0.055, filt: { type: 'lowpass', f: 5200 }, jit: 0.005 });
-  C({ type: 'sine', f: f * 0.5, g: 0.15, a: 0.002, d: 0.05, jit: 0.005 });
+  const C = cue(pos, you), f = 1300 + burn * 1100;
+  C({ type: 'square', f, f2: f * 0.96, g: 0.1 + burn * 0.03, a: 0.002, d: 0.055, filt: { type: 'lowpass', f: 7000 }, jit: 0.005 });
+  C({ type: 'sine', f: f * 0.5, g: 0.06, a: 0.002, d: 0.05, jit: 0.005 });
 }
 // an officer's whistle: a volley or a flank is about to be called (enemies/tactics.js)
 export function order(pos){

@@ -29,15 +29,15 @@ export const GUN_VOICES = {
   ],
   // the pulse carbine: a clean electric pulse, three to a pull, each a step up on the last
   carbine: [
-    { n: 'white', g: 0.1, a: 0.0006, d: 0.02, filt: { type: 'bandpass', f: 3000, q: 0.8 }, drive: 0.5 },
-    { type: 'triangle', f: 1150, f2: 520, ft: 0.09, g: 0.17, d: 0.11, fm: { r: 2.01, i: 1.6, i2: 0.1 }, filt: { type: 'lowpass', f: 5200 }, verb: 0.12, pri: 2 },
-    { type: 'sine', f: 260, f2: 95, g: 0.16, d: 0.07 },
+    { n: 'white', g: 0.09, a: 0.0006, d: 0.02, filt: { type: 'bandpass', f: 3000, q: 0.8 }, drive: 0.5 },
+    { type: 'triangle', f: 1150, f2: 520, ft: 0.09, g: 0.14, d: 0.11, fm: { r: 2.01, i: 1.6, i2: 0.1 }, filt: { type: 'lowpass', f: 5200 }, verb: 0.12, pri: 2 },
+    { type: 'sine', f: 260, f2: 95, g: 0.13, d: 0.07 },
   ],
   // the heavy repeater: a low chug with a clack of the action between rounds (its motor is a loop: audio/director.js)
   repeater: [
-    { n: 'brown', g: 0.3, a: 0.001, d: 0.06, filt: { type: 'lowpass', f: 1500, f2: 300 }, drive: 0.7, pri: 2 },
-    { type: 'sawtooth', f: 620, f2: 130, ft: 0.07, g: 0.11, d: 0.09, drive: 0.6, filt: { type: 'lowpass', f: 3200, f2: 700 }, pri: 2 },
-    { type: 'sine', f: 120, f2: 48, g: 0.26, d: 0.075 },
+    { n: 'brown', g: 0.19, a: 0.001, d: 0.06, filt: { type: 'lowpass', f: 1500, f2: 300 }, drive: 0.7, pri: 2 },
+    { type: 'sawtooth', f: 620, f2: 130, ft: 0.07, g: 0.085, d: 0.09, drive: 0.6, filt: { type: 'lowpass', f: 3200, f2: 700 }, pri: 2 },
+    { type: 'sine', f: 120, f2: 48, g: 0.12, d: 0.075 },
     { n: 'white', g: 0.045, at: 0.025, a: 0.001, d: 0.012, filt: { type: 'bandpass', f: 2300, q: 4 }, pri: 0 },
   ],
   // the disruptor: a long tearing discharge, the air frying after it
@@ -51,16 +51,16 @@ export const GUN_VOICES = {
   /* ---------- the ARC trooper ---------- */
   // the DC-15 in bursts: round and full, a chest-high thump under each bolt
   burst: [
-    { n: 'white', g: 0.12, a: 0.0006, d: 0.02, filt: { type: 'bandpass', f: 2200, q: 0.7 }, drive: 0.6, pri: 2 },
-    { type: 'sawtooth', f: 1180, f2: 200, ft: 0.12, g: 0.11, d: 0.15, fm: { r: 1, i: 0.7, i2: 0.05 }, filt: { type: 'lowpass', f: 4800, f2: 850 }, verb: 0.16, pri: 2 },
-    { type: 'sine', f: 235, f2: 68, g: 0.15, d: 0.1, drive: 0.2 },
+    { n: 'white', g: 0.11, a: 0.0006, d: 0.02, filt: { type: 'bandpass', f: 2200, q: 0.7 }, drive: 0.6, pri: 2 },
+    { type: 'sawtooth', f: 1180, f2: 200, ft: 0.12, g: 0.1, d: 0.15, fm: { r: 1, i: 0.7, i2: 0.05 }, filt: { type: 'lowpass', f: 4800, f2: 850 }, verb: 0.16, pri: 2 },
+    { type: 'sine', f: 235, f2: 68, g: 0.13, d: 0.1, drive: 0.2 },
     { n: 'pink', g: 0.035, at: 0.03, a: 0.01, d: 0.22, filt: { type: 'bandpass', f: 700, f2: 300, q: 0.7 }, verb: 0.35, pri: 0 },
   ],
   // its auto barrel: the same rifle rattling, dry and light
   auto: [
-    { n: 'white', g: 0.17, a: 0.0006, d: 0.014, filt: { type: 'bandpass', f: 3400, q: 0.7 }, drive: 0.4, pri: 2 },
-    { type: 'sawtooth', f: 1480, f2: 390, ft: 0.07, g: 0.16, d: 0.085, fm: { r: 1, i: 0.6, i2: 0.05 }, filt: { type: 'lowpass', f: 5600, f2: 1500 }, verb: 0.07, pri: 2 },
-    { type: 'sine', f: 270, f2: 105, g: 0.2, d: 0.055 },
+    { n: 'white', g: 0.15, a: 0.0006, d: 0.014, filt: { type: 'bandpass', f: 3400, q: 0.7 }, drive: 0.4, pri: 2 },
+    { type: 'sawtooth', f: 1480, f2: 390, ft: 0.07, g: 0.135, d: 0.085, fm: { r: 1, i: 0.6, i2: 0.05 }, filt: { type: 'lowpass', f: 5600, f2: 1500 }, verb: 0.07, pri: 2 },
+    { type: 'sine', f: 270, f2: 105, g: 0.16, d: 0.055 },
   ],
   // its marksman module: one deep crack that rolls away across the field
   marksman: [
@@ -78,11 +78,11 @@ export const GUN_VOICES = {
 
   // the AT launcher: a hollow thump out of the tube, then the rocket lights and goes
   launcher: [
-    { type: 'sine', f: 150, f2: 40, g: 0.24, d: 0.22, drive: 0.3, pri: 2 },
-    { n: 'brown', g: 0.22, a: 0.002, d: 0.14, filt: { type: 'lowpass', f: 1100, f2: 260 }, drive: 0.5, pri: 2 },
-    { type: 'triangle', f: 330, f2: 210, g: 0.08, d: 0.12, filt: { type: 'bandpass', f: 420, q: 3 } },
-    { n: 'white', g: 0.13, at: 0.05, a: 0.03, d: 0.62, filt: { type: 'bandpass', f: 3000, f2: 650, q: 0.8 }, verb: 0.2 },
-    { type: 'sawtooth', f: 210, f2: 88, g: 0.05, at: 0.05, d: 0.45, drive: 0.3, filt: { type: 'lowpass', f: 1700 } },
+    { type: 'sine', f: 150, f2: 40, g: 0.16, d: 0.22, drive: 0.3, pri: 2 },
+    { n: 'brown', g: 0.14, a: 0.002, d: 0.14, filt: { type: 'lowpass', f: 1100, f2: 260 }, drive: 0.5, pri: 2 },
+    { type: 'triangle', f: 330, f2: 210, g: 0.06, d: 0.12, filt: { type: 'bandpass', f: 420, q: 3 } },
+    { n: 'white', g: 0.12, at: 0.05, a: 0.03, d: 0.62, filt: { type: 'bandpass', f: 3000, f2: 650, q: 0.8 }, verb: 0.2 },
+    { type: 'sawtooth', f: 210, f2: 88, g: 0.045, at: 0.05, d: 0.45, drive: 0.3, filt: { type: 'lowpass', f: 1700 } },
   ],
   // a rocket off a wrist or a back, heard by someone else (the hero's own: audio/sfx.js rocket)
   rocket: [
@@ -93,9 +93,9 @@ export const GUN_VOICES = {
 
   /* ---------- the enemy ---------- */
   trooper: [
-    { n: 'white', g: 0.12, a: 0.001, d: 0.025, filt: { type: 'bandpass', f: 2000, q: 0.8 }, drive: 0.6 },
-    { type: 'square', f: 820, f2: 170, ft: 0.15, g: 0.12, d: 0.19, fm: { r: SOUR, i: 1.2, i2: 0.1 }, filt: { type: 'lowpass', f: 3600, f2: 800 }, verb: 0.2 },
-    { type: 'sine', f: 300, f2: 90, g: 0.13, d: 0.1 },
+    { n: 'white', g: 0.1, a: 0.001, d: 0.025, filt: { type: 'bandpass', f: 2000, q: 0.8 }, drive: 0.6 },
+    { type: 'square', f: 820, f2: 170, ft: 0.15, g: 0.098, d: 0.19, fm: { r: SOUR, i: 1.2, i2: 0.1 }, filt: { type: 'lowpass', f: 3600, f2: 800 }, verb: 0.2 },
+    { type: 'sine', f: 300, f2: 90, g: 0.1, d: 0.1 },
   ],
   // the officer's sidearm: thinner and higher
   officer: [
@@ -150,8 +150,8 @@ export const GUN_VOICES = {
     { type: 'triangle', f: 620, f2: 170, ft: 0.08, g: 0.1, d: 0.09, filt: { type: 'lowpass', f: 2100, f2: 700 }, verb: 0.1 },
   ],
   allyScout: [
-    { n: 'white', g: 0.05, a: 0.001, d: 0.025, filt: { type: 'highpass', f: 2000 }, drive: 0.4 },
-    { type: 'triangle', f: 1500, f2: 180, ft: 0.16, g: 0.065, d: 0.2, filt: { type: 'lowpass', f: 4000, f2: 700 }, verb: 0.3 },
-    { type: 'sine', f: 140, f2: 45, g: 0.07, d: 0.15 },
+    { n: 'white', g: 0.045, a: 0.001, d: 0.025, filt: { type: 'highpass', f: 2000 }, drive: 0.4 },
+    { type: 'triangle', f: 1500, f2: 180, ft: 0.16, g: 0.052, d: 0.2, filt: { type: 'lowpass', f: 4000, f2: 700 }, verb: 0.3 },
+    { type: 'sine', f: 140, f2: 45, g: 0.055, d: 0.15 },
   ],
 };

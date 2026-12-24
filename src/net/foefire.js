@@ -40,6 +40,7 @@ import { castHands } from '../fx/palms.js';
 import { partnerPower } from './partner-fx.js';
 import { partnerPuppet, partnerMate } from './partner.js';
 import { S } from '../audio/sfx.js';
+import { event, going } from '../audio/events.js';
 import { net, on, send, sendTo, guestSlots, connected } from './session.js';
 import { hooks } from './run.js';
 import { puppetOf, runKind } from './foes.js';
@@ -296,6 +297,13 @@ hooks.mbanner = (a, b, c, o) => { if (asHost()) send({ t: 'mbn', a, b, c, k: o &
 // the stealth objective: a guest's F (a distraction, a takedown, smoke: game/infiltrate.js), done on the host
 hooks.sneak = (m) => { if (asGuest()) send({ t: 'snk', a: m.a, n: m.n, x: m.x, z: m.z }); };
 on('snk', (m) => { if (asHost()) sneakFromGuest(m); });
+// a mission's own sounds, for the code behind them that only the host runs (audio/events.js eventAll)
+hooks.event = (n, p, o) => { if (asHost()) send({ t: 'evt', n, x: r2(p.x), y: r2(p.y || 0), z: r2(p.z), o }); };
+on('evt', (m) => {
+  if (!asGuest() || G.mode !== 'play') return;
+  const p = { x: +m.x || 0, y: +m.y || 0, z: +m.z || 0 }, o = m.o || {};
+  if (o.go) going(m.n, p, +o.u || 0, +o.k || 1, o.whose, 0.4); else event(m.n, p, o);
+});
 // a guest's own answer to a mission's twist (a crate cut and sent back, the first shot of a draw: game/twists/kit.js tell)
 hooks.twist = (a) => { if (asGuest()) send({ t: 'twt', a }); };
 on('twt', (m) => { if (asHost()) twistHeard(m.a); });

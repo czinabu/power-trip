@@ -102,7 +102,7 @@ export function buildArchiveArena(L){
         f.userData.noBake = true; f.castShadow = false; st.flames.push(f);
       }
       spot('blaze', x, h, z);
-      hazardZones.push({ kind: 'line', cx: x, cz: z, dirX: ax ? 1 : 0, dirZ: ax ? 0 : 1, halfLen: hl, halfW: 1.6,
+      hazardZones.push({ kind: 'line', snd: 'fire', cx: x, cz: z, dirX: ax ? 1 : 0, dirZ: ax ? 0 : 1, halfLen: hl, halfW: 1.6,
                          period: 9, warnDur: 1.5, activeDur: 1.1, dmg: 18, color: pal.fire ?? 0xff8a2a, flash: true, t: R() * 9 });
     }
   }

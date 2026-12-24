@@ -13,6 +13,7 @@ import { keyText } from '../engine/rebind.js';
 import * as THREE from 'three';
 import { scene, camera, MARKS as TAGS } from '../engine/renderer.js';
 import { sfx, S } from '../audio/sfx.js';
+import { event } from '../audio/events.js';
 import { V3, rand, clamp, dampAngle } from '../utils.js';
 import { burst } from '../fx/particles.js';
 import { groundRing } from '../fx/ink.js';
@@ -436,7 +437,7 @@ export function hurtAlly(a, dmg, from){
   if (a.role.deflect && Math.random() < a.role.deflect){   // a Jedi turns it on the blade
     if (a.hb) heroDeflect(a, from);   // (a hero-class Jedi catches it as you would: allies/hero-ally.js)
     const p = a.group.position, at = V3(p.x + Math.sin(a.group.rotation.y) * 0.5, p.y + 1.4 * a.t.scale, p.z + Math.cos(a.group.rotation.y) * 0.5);
-    burst(at, a.t.eye, 5, 6, 3, 0.6); sfx(1500, 0.05, 'square', 0.03, 900);
+    burst(at, a.t.eye, 5, 6, 3, 0.6); S.deflect(at);
     return;
   }
   a.hp -= dmg * SQUAD.takeDmg * diffDmgMul() * (a.inCover ? (a.eng ? ENGAGE.coverTake : COMMAND.coverTake) : 1) * (player.up.squadDr || 1);   // (the trooper's LEAD FROM THE FRONT)
@@ -701,22 +702,22 @@ function meleeAlly(a, e, dt, dy){
   const p = g.position, tp = e.group.position;
   if (Math.hypot(tp.x - p.x, tp.z - p.z) - bodyRadius(e) > R.reach) return;
   a.cutT = R.windup; a.fireT = rand(R.every[0], R.every[1]) * (a.fireMul || 1);
-  sfx(160, R.windup, 'sawtooth', 0.025, 260);   // the blade's hum rises into the cut
+  event('whirl', V3(p.x, p.y + 1.3, p.z), { k: 0.8 });   // the blade's hum rises into the cut
 }
 function allyCut(a){
   const R = a.role, g = a.group, p = g.position, fy = g.rotation.y, fx = Math.sin(fy), fz = Math.cos(fy);
   const arm = g.userData.weaponArm; if (arm){ arm.rotation.x = 0.5; arm.rotation.z = 0; }
-  let hit = 0;
+  let hit = null;
   for (const e of enemies){
     if (e.dead || e.converted || e.state === 'spawn' || !isFodder(e)) continue;   // the duellists stay the hero's
     const dx = e.group.position.x - p.x, dz = e.group.position.z - p.z, d = Math.hypot(dx, dz);
     if (d - bodyRadius(e) > R.reach || (d > 0.3 && (dx * fx + dz * fz) / d < 0.2)) continue;
     damageEnemy(e, R.dmg * (SQUAD.dmg[diffKey()] || 1) * (player.up.squadDmg || 1) * (a.dmgMul || 1) * rally, V3(dx / (d || 1), 0, dz / (d || 1)), 4, false, false, { ally: true, by: a });
-    hit++;
+    hit = e;
   }
   const at = V3(p.x + fx * 1.2, p.y + 1.2 * a.t.scale, p.z + fz * 1.2);
   burst(at, a.t.eye, hit ? 8 : 3, hit ? 7 : 4, 3, 0.6);
-  sfx(hit ? 520 : 300, 0.09, 'sawtooth', 0.04, hit ? 140 : 120);
+  if (hit) S.saberCut(at, 0.8, null, hit); else S.whoosh(at);
 }
 // the fight, as seen from p: the middle of the nearest few foes (or where the hero's looking, if there are none)
 function fightAt(p){
@@ -1250,7 +1251,7 @@ function rushShove(a){
   e.state = 'stagger'; e.st = INTERCEPT.stagger; e.stumble = 0.28; e.flash = 0.1;   // (it stumbles back off its target: enemies/ai.js stagger)
   const at = V3(q.x - dx / d * 0.4, 1.3 * (e.t.scale || 1), q.z - dz / d * 0.4);
   burst(at, 0xcfd6e0, 8, 5, 3, 0.5);
-  sfx(140, 0.08, 'square', 0.05, 70);
+  S.impact(at, 0.7, e);
   floater(e.group.position, 'SHOVED', '#bfe8ff');
 }
 // ATTACK TARGET: a gold diamond spins over the foe the squad was ordered onto, while anyone still has it marked

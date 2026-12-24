@@ -13,7 +13,8 @@ import { allies } from '../../allies/squad.js';
 import { showBanner } from '../../ui/banners.js';
 import { floater } from '../../fx/floaters.js';
 import { burst } from '../../fx/particles.js';
-import { sfx } from '../../audio/sfx.js';
+import { heard } from '../../audio/voices.js';
+import { eventAll } from '../../audio/events.js';
 
 const VIOLET = 0xb06aff, BUILD = 2.2;
 export default {
@@ -38,7 +39,7 @@ export default {
     for (const a of allies){
       if (!(a.dazeT > G.gt) || a.net) continue;
       const p = a.group.position;
-      if (Math.hypot(p.x - pp.x, p.z - pp.z) < (tw.reach ?? 2.6)){ a.dazeT = 0; floater(V3(p.x, 2.4, p.z), 'SNAPPED OUT', '#7bffae'); sfx(880, 0.12, 'triangle', 0.04, 1200); }
+      if (Math.hypot(p.x - pp.x, p.z - pp.z) < (tw.reach ?? 2.6)){ a.dazeT = 0; floater(V3(p.x, 2.4, p.z), 'SNAPPED OUT', '#7bffae'); heard(a.group, 'Back with you'); }
     }
     // the pulses going out: a squadmate it passes is caught
     for (const P of S.pulses){
@@ -53,13 +54,12 @@ export default {
     // the next: it builds, then goes
     S.next -= dt;
     S.build = Math.max(0, Math.min(1, 1 - S.next / BUILD));
-    if (S.next > 0){ if (S.build > 0 && (S.hum = (S.hum || 0) - dt) <= 0){ S.hum = 0.3; sfx(120 + 200 * S.build, 0.25, 'sine', 0.03, 140 + 200 * S.build); } return; }
+    if (S.next > 0){ if (S.build > 0 && !S.hum){ S.hum = true; eventAll('gather', V3(at[0], 2, at[1]), { secs: S.next }); } return; }
     const e = tw.every || [16, 9], f = Math.min(1, ctx.frac || 0);
     S.next = e[0] + (e[1] - e[0]) * f;
-    S.build = 0;
+    S.build = 0; S.hum = false;
     S.pulses.push({ t0: TW.t, got: new Set() });
     ev('ring', { x: at[0], z: at[1], r0: 2.4, spd: tw.spd ?? 11, len: tw.len ?? 34, w: 1.1, dmg: 0, foe: 0, col: VIOLET });
-    sfx(90, 0.9, 'sawtooth', 0.05, 60);
     if (!S.n++) showBanner('THE SIGNAL', line(tw), 4, { kicker: 'IT\'S GETTING INTO THEIR HEADS' });
   },
   snap(){ return allies.filter(a => a.dazeT > G.gt).map(a => [Math.round(a.group.position.x * 10) / 10, Math.round(a.group.position.z * 10) / 10]); },

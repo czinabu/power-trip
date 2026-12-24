@@ -18,7 +18,7 @@ const LEVEL = { bolt: 0.18, blunt: 0.16, step: 0.062, fall: 0.15, clatter: 0.12,
 
 /* o: { pos, k (strength, 1), rate (pitch: a heavy thing's lower), at, pri, verb, bus, filt, reach, pan } */
 export function hit(blow, matter, o = {}){
-  if (!AE.ready || !MATTER[matter]) return;
+  if (!AE.ready || !Object.hasOwn(MATTER, matter)) return;
   const buf = B.take(blow + ' ' + matter, [matter, blow]);
   play({ jit: 0.05, ...o, buf, g: LEVEL[blow] * (o.k ?? 1) });
 }

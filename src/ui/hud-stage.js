@@ -86,10 +86,10 @@ function setPx(el, prop, px){
 export function layout(){
   const { xp, tutor, comms, above } = boxes(), H = innerHeight, W = innerWidth, gap = STAGE.gap, z = uiScale();   // (a box the HUD scales is set in its own px: screen px / z)
   placeMinimap(above, tutor.classList.contains('drill'), W, H, gap);
-  // the card: under whatever the top-right column already shows
+  // the card: under whatever the top-right column already shows (the objective keeps its place while its banner has the word: ui/hud-show.js)
   if (tutor.classList.contains('drill')){
     let top = 0, w = 0;
-    for (const a of above){ if (a.classList.contains('mm-hold')) continue; const b = a.getBoundingClientRect(); if (b.height && getComputedStyle(a).opacity !== '0'){ top = Math.max(top, b.bottom); w = Math.max(w, b.width); } }
+    for (const a of above){ if (a.classList.contains('mm-hold')) continue; const b = a.getBoundingClientRect(); if (b.height && (a.id === 'objlist' || getComputedStyle(a).opacity !== '0')){ top = Math.max(top, b.bottom); w = Math.max(w, b.width); } }
     setPx(tutor, 'top', Math.min(top ? top + gap : 44 * z, H * STAGE.cardLow) / z);
     setPx(tutor, 'width', w ? w / z : null);   // as wide as the list it hangs under
   } else { setPx(tutor, 'top', null); setPx(tutor, 'width', null); }

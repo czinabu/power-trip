@@ -17,7 +17,7 @@ import { showBanner } from '../../ui/banners.js';
 import { floater } from '../../fx/floaters.js';
 import { burst } from '../../fx/particles.js';
 import { groundRing, motes } from '../../fx/ink.js';
-import { sfx } from '../../audio/sfx.js';
+import { event, eventAll } from '../../audio/events.js';
 
 const NOTES = [392, 466, 349], BEAT = 0.34, BAR = BEAT * 5;   // its three notes, and a rest
 const r1 = (n) => Math.round(n * 10) / 10;
@@ -48,7 +48,7 @@ export default {
       const n = Math.floor(S.t / BAR) * 5 + Math.floor(b);
       if (n !== S.note){
         S.note = n;
-        if (b < 3){ sfx(NOTES[Math.floor(b)], 0.32, 'sine', 0.09, NOTES[Math.floor(b)]); sfx(NOTES[Math.floor(b)] * 2, 0.2, 'triangle', 0.02, NOTES[Math.floor(b)] * 2);
+        if (b < 3){ event('sung', V3(at[0], 1.7, at[1]), { hz: NOTES[Math.floor(b)], secs: 0.42 });
           groundRing(V3(at[0], 0, at[1]), col, 3.2, 0.5, 0.9); motes(V3(at[0], 1.9, at[1]), col, 3, 0.5); }
       }
     });
@@ -86,7 +86,7 @@ function run(tw, S, e, dt){
     if (G.gt < S.next || !ready(e) || !worn(S, e, tw.marks || [0.8, 0.56])) return;
     // out like a candle
     takeFoe(e, { hyper: true, ward: 0 });
-    dark(p.x, p.z, col, 22); e.group.visible = false; sfx(220, 0.7, 'sine', 0.08, 70);
+    dark(p.x, p.z, col, 22); e.group.visible = false; eventAll('vanish', V3(p.x, 1.2, p.z));
     S.phase = 1; S.t = 0; S.n++;
     if (S.n === 1) showBanner(words(tw.name, 'THREE VOICES'), line(tw), 4, { kicker: words(tw.kicker, 'THE CHOIR') });
     return;
@@ -121,8 +121,8 @@ function run(tw, S, e, dt){
       S.fake.splice(S.fake.indexOf(f), 1); S.at[f.echo][2] = 1;
       const x = S.at[f.echo][0], z = S.at[f.echo][1], B = tw.burst || {};
       drop(f); dark(fp.x, fp.z, col, 18);
-      ev('blast', { x: r1(x), z: r1(z), r: B.r ?? 2.8, fuse: 0.75, dmg: B.dmg ?? 16, col });
-      floater(V3(x, 2.4, z), 'AN ECHO', '#c9a2ff', 'key'); sfx(180, 0.5, 'sawtooth', 0.05, 60);
+      ev('blast', { x: r1(x), z: r1(z), r: B.r ?? 2.8, fuse: 0.75, dmg: B.dmg ?? 16, col, as: 'dark' });
+      floater(V3(x, 2.4, z), 'AN ECHO', '#c9a2ff', 'key'); eventAll('vanish', V3(fp.x, 1.2, fp.z), { k: 0.8 });
     }
     // the true one
     if (e.hp < S.hp || !ours(e)){ found(tw, S, e); return; }
@@ -132,7 +132,7 @@ function run(tw, S, e, dt){
     S.fake = []; S.at.forEach((a, i) => { if (i !== S.who) a[2] = 1; });
     const K = tw.strike || {}, v = paceOf(h);
     S.hit = { x: hp.x + v.x * 0.15, z: hp.z + v.z * 0.15, r: K.r ?? 2.6, at: G.gt + 0.63 };
-    ev('blast', { x: r1(S.hit.x), z: r1(S.hit.z), r: S.hit.r, fuse: 0.75, dmg: K.dmg ?? 24, col });
+    ev('blast', { x: r1(S.hit.x), z: r1(S.hit.z), r: S.hit.r, fuse: 0.75, dmg: K.dmg ?? 24, col, as: 'dark' });
     takeFoe(e, { hyper: true }); hop(e, S.hit.x, S.hit.z, 0.75, 1.6);
     S.phase = 3; S.t = 0;
   } else if (S.phase === 3){

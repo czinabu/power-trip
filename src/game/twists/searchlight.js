@@ -14,8 +14,8 @@ import { findClearSpawn } from '../../world/collision.js';
 import { holdPoolLight } from '../../fx/lights.js';
 import { showBanner } from '../../ui/banners.js';
 import { floater } from '../../fx/floaters.js';
-import { sfx } from '../../audio/sfx.js';
 import { heroIn } from '../objectives.js';
+import { eventAll } from '../../audio/events.js';
 
 const LIT = 0xfff0c0, ALARM = 0xff3a2a;
 function spotAt(b, t){
@@ -50,7 +50,7 @@ export default {
       B.cool -= dt;
       if (B.cool > 0 || !heroes().some(h => Math.hypot(h.pos.x - x, h.pos.z - z) < r)) return;
       B.cool = tw.cool ?? 7; B.red = 1.6;
-      sfx(880, 0.5, 'square', 0.04, 660); sfx(660, 0.5, 'square', 0.03, 880);
+      eventAll('klaxon', V3(...b.from), { n: 2 });
       if (!S.n++){ showBanner('SPOTTED', line(tw), 3.6, { kicker: 'SEARCHLIGHTS' }); return; }   // the first only warns
       showBanner('', 'ALARM · THE GUARD IS COMING', 1.6);
       // the panel you were on loses ground, and the guard runs for where you were seen

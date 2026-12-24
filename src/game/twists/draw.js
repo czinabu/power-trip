@@ -19,8 +19,10 @@ import { diffDmgMul } from '../../data/difficulty.js';
 import { showBanner } from '../../ui/banners.js';
 import { floater } from '../../fx/floaters.js';
 import { burst } from '../../fx/particles.js';
-import { S as SFX, sfx } from '../../audio/sfx.js';
+import { S as SFX } from '../../audio/sfx.js';
 import { gust } from '../../audio/director.js';
+import { heard } from '../../audio/voices.js';
+import { eventAll } from '../../audio/events.js';
 import { players } from '../../player/players.js';
 
 const FACE = 0, WAIT = 1, DRAW = 2, OVER = 3;
@@ -31,7 +33,8 @@ defineEvent('quickshot', {
   start(e){
     const p = e.p; e.m = prop(beamMesh(p.win ? 0xffe08a : 0xff4a3a, 0.05, 1)); e.meshes.push(e.m);
     layBeam(e.m, V3(...p.f), V3(...p.t)); burst(V3(...p.f), 0xffc060, 8, 6, 2, 0.4); burst(V3(...p.t), p.win ? 0xffe08a : 0xff6a4a, 14, 8, 4, 0.6);
-    sfx(1500, 0.16, 'square', 0.07, 220); sfx(160, 0.3, 'sawtooth', 0.07, 50);
+    if (p.win) SFX.gun('single', { pos: V3(...p.f), k: 1.3 }); else SFX.foeShot(V3(...p.f), 'marshal', true);
+    SFX.blastHit(V3(...p.t), 1.4);
   },
   update(e){ e.m.material.opacity *= 0.86; return e.age < 0.5; },
 });
@@ -70,7 +73,7 @@ export default {
     }
     if (S.ring){ S.ring.visible = S.p === WAIT || S.p === DRAW; S.ring.material.color.setHex(S.p === DRAW ? 0xffffff : 0xffb050); S.ring.position.set(S.x, groundAt(S.x, S.z, 3) + 0.08, S.z); S.ring.scale.setScalar(S.p === DRAW ? 1.9 : 1.2 + 0.12 * Math.sin(S.t * 5)); }
     else if (S.x != null) S.ring = prop(ringMesh(0xffb050, 0.12, 0.85));
-    if (S.p !== S.was){ S.was = S.p; if (ctx.guest) S.from = G.gt - (S.p === WAIT ? -0.2 : 0.02); if (S.p === DRAW){ sfx(1900, 0.22, 'triangle', 0.09, 1900); G.shake = Math.max(G.shake, 0.15); } }
+    if (S.p !== S.was){ S.was = S.p; if (ctx.guest) S.from = G.gt - (S.p === WAIT ? -0.2 : 0.02); if (S.p === DRAW){ SFX.drawNow(V3(S.x, 1.4, S.z)); G.shake = Math.max(G.shake, 0.15); } }
     // this screen's own trigger, told to whoever runs it (a partner's counts as much as yours)
     if ((S.p === WAIT || S.p === DRAW) && S.sent !== player.atkPressAt && (player.atkPressAt ?? -9) >= S.from && player.hp > 0 && !player.downed && !G.cutscene){ S.sent = player.atkPressAt; tell(['draw', S.p]); }
     if (ctx.guest || S.p === OVER) return;
@@ -85,7 +88,7 @@ export default {
     if (G.cutscene) return;
     if (S.p === FACE){
       if (shot){ this.over(tw, S, 'rude'); return; }
-      if (!S.said && S.t > 2){ S.said = true; showBanner(e.callName, line(tw), 4.2, { kicker: words(tw.kicker, 'HE WANTS TO DRAW') }); sfx(196, 1.2, 'triangle', 0.05, 196); }
+      if (!S.said && S.t > 2){ S.said = true; showBanner(e.callName, line(tw), 4.2, { kicker: words(tw.kicker, 'HE WANTS TO DRAW') }); eventAll('moan', V3(p.x, 3, p.z)); heard(e.group, line(tw), e.callName); }
       const clear = d < (tw.near ?? 17) && d > 3 && !segBlockedTall(h.pos.x, h.pos.z, p.x, p.z, 1.45);
       S.face = clear ? S.face + dt : 0;
       if (S.face > 1.6 && S.t > 4.4){ S.p = WAIT; S.t = 0; S.go = rand(...(tw.wait || [1.7, 3.6])); S.from = G.gt + 0.2; }

@@ -28,9 +28,10 @@ import { showBanner } from '../ui/banners.js';
 import { burst } from '../fx/particles.js';
 import { floater } from '../fx/floaters.js';
 import { explosion, sparks } from '../fx/ink.js';
-import { S, sfx } from '../audio/sfx.js';
+import { S } from '../audio/sfx.js';
 import { engine } from '../audio/sky.js';
 import { footfall, legLift } from '../audio/stride.js';
+import { eventAll, event } from '../audio/events.js';
 import { blastAllies } from '../allies/squad.js';
 import { makeBeacon, setMarkerColor, pulseMarker, setObjectiveHud, hostilesAlive, mmss } from './objectives.js';
 import { LOCK, lockRate } from './locks.js';
@@ -333,7 +334,7 @@ function fireGuns(){
     const x = x0 + vx * lead + rand(-1.6, 1.6) + s * 1.2, z = z0 + vz * lead + rand(-1.6, 1.6);
     addShell(++W.shellId, { x, z, r: T.r, fuse: T.fuse + (s > 0 ? 0.25 : 0), dmg: T.dmg, fx: W.muzzle[0], fy: W.muzzle[1], fz: W.muzzle[2] });
   }
-  sfx(220, 0.25, 'sawtooth', 0.05, 90);
+  eventAll('cannon', V3(...W.muzzle));
   for (let k2 = 0; k2 < 3; k2++) sparks(V3(...W.muzzle), 0xff5a2a, 3, 10, { life: 0.25 });
   if (first) showBanner('ITS GUNS ARE ON YOU', 'Where the ring is drawn, a shell lands. Keep moving.', 3, { kicker: TXT.name });
   return true;
@@ -432,7 +433,7 @@ function hostUpdate(o, s, dt){
           a.prog = Math.max(0, a.prog + rate * dt * (hero ? HAND.idle : 1) + takeWork(id)); a.pace = rate; at = a;
           if (hero && a.prog >= T.anchor.time * CABLE.hook){
             a.hooked = true; a.th = null; a.turn = 0;
-            floater(V3(a.x, 2.2, a.z), CABLE_WORDS.hooked, '#ffd27a'); sfx(300, 0.16, 'square', 0.06, 900);
+            floater(V3(a.x, 2.2, a.z), CABLE_WORDS.hooked, '#ffd27a'); eventAll('hook', V3(W.legs[a.leg].pos.x, 1.6, W.legs[a.leg].pos.z));
             showBanner('', CABLE_WORDS.hooked, 1.8);
           }
           if (!W.told[a.style]){ W.told[a.style] = true; showBanner(LOCK.name[a.style], TXT.hint[a.style] || LOCK.hint[a.style], 3.4, { kicker: 'EVERY HERO HAS A WAY' }); }
@@ -507,7 +508,7 @@ function hostUpdate(o, s, dt){
       break;
     }
     case 'fuse': {
-      status = TXT.hud.fuse; frac = 1; warn = true;
+      status = TXT.hud.fuse; frac = 1; warn = true; fuseHeard(dt);
       if (W.pt >= T.fuse){
         setPhase('fall');
         const [x, y, z] = W.headAt;
@@ -562,7 +563,7 @@ function runCable(a, dt){
   }
   if (!h){
     a.hooked = false; a.prog = W.T.anchor.time * CABLE.hook * CABLE.keep; a.line = null;
-    floater(V3(a.x, 2.2, a.z), CABLE_WORDS.drop, '#ff9a8a'); sfx(420, 0.25, 'sawtooth', 0.05, 90);
+    floater(V3(a.x, 2.2, a.z), CABLE_WORDS.drop, '#ff9a8a'); eventAll('snap', V3(f.x, 1.6, f.z), { k: 0.8 });
     return false;
   }
   const p = h.pos, th = Math.atan2(p.x - f.x, p.z - f.z);
@@ -571,7 +572,7 @@ function runCable(a, dt){
     const was = Math.floor(Math.abs(a.turn) / CABLE.turn * 8);
     a.turn += clamp(ang(a.th, th), -0.5, 0.5) * Math.sqrt(k);
     const now = Math.floor(Math.abs(a.turn) / CABLE.turn * 8);
-    if (now > was){ sfx(260 + now * 50, 0.07, 'square', 0.035, 340 + now * 60); burst(V3(f.x, 1.2, f.z), CABLE.color, 5, 3, 3, 0.5); }
+    if (now > was){ eventAll('wind', V3(f.x, 1.6, f.z), { u: now / 8 }); burst(V3(f.x, 1.2, f.z), CABLE.color, 5, 3, 3, 0.5); }
   }
   a.th = th; a.pace = 1;
   a.prog = W.T.anchor.time * (CABLE.hook + (1 - CABLE.hook) * Math.min(1, Math.abs(a.turn) / CABLE.turn));
@@ -592,14 +593,14 @@ function tangle(a){
   if (a.m){ setMarkerColor(a.m, GREEN); a.m.userData.done = true; a.m.userData.beam.visible = false; }
   burst(V3(a.x, 1.2, a.z), LOCK.color[a.style], 20, 7, 5, 0.9); S.reward(1);
   floater(V3(a.x, 2.2, a.z), TXT.tangled, '#7bffae');
-  sfx(140, 0.5, 'sawtooth', 0.06, 60);
+  const f = W.legs[a.leg].pos; eventAll('buckle', V3(f.x, 3, f.z), { k: 1.2 });
   G.shake = Math.max(G.shake, 0.35);
 }
 function neckDone(){
   const n = W.neck;
   if (n.m){ setMarkerColor(n.m, GREEN); n.m.userData.done = true; n.m.userData.beam.visible = false; }
   burst(V3(n.x, 2, n.z), GREEN, 20, 6, 5, 0.9); S.reward(1);
-  sfx(380, 0.12, 'square', 0.05, 760);
+  eventAll('charge', V3(n.x, 2, n.z), { k: 1.2 });
 }
 // it gets up: the cables tear on a couple of legs (those tow points to work again)
 function getUp(){
@@ -622,9 +623,20 @@ function pickSide(){
   for (const h of players){ if (!h.local && !targetable(h)) continue; const dx = h.pos.x - W.x, dz = h.pos.z - W.z; l += Math.sign(dx * c - dz * sn); }
   return l > 0 ? -1 : 1;
 }
+// the charge on its neck ticking down, quicker and quicker: then nothing, and then the blast (every screen)
+function fuseHeard(dt){
+  if (!W.headAt) return;
+  const left = W.T.fuse - W.pt, at = V3(...W.headAt);
+  if (left < 0.4){ if (!W.held && left > 0){ W.held = true; event('breath', at, { secs: left }); } return; }
+  W.held = false;
+  if ((W.tickT = (W.tickT || 0) - dt) <= 0){ W.tickT = clamp(left * 0.16, 0.09, 0.5); event('tick', at, { u: 1 - left / W.T.fuse, k: 1.6 }); }
+}
 // the fall: its own blasts down the hull, and anyone under it as it lands is crushed
 function fallFx(dt){
-  if (Math.random() < dt * 6){
+  const still = W.fk > 0.85 - 0.3 / W.T.fall;
+  if (still && !W.fallHit && !W.stilled){ W.stilled = true; event('breath', V3(W.x, 0.5, W.z), { secs: 0.3 }); }   // (and a breath before it's down)
+  if (!still) W.stilled = false;
+  if (!still && Math.random() < dt * 6){
     const t = rand(-0.5, 0.5), p = V3(W.x + Math.sin(W.yaw) * t * 14 * sc(), rand(4, 12), W.z + Math.cos(W.yaw) * t * 14 * sc());
     explosion(p, 3.5, false); S.boom(p, 0.8);
   }
@@ -715,7 +727,7 @@ export function updateWalkerGuest(dt){
   W.kn += (w.k - W.kn) * k; W.fk = ph === 'fall' || ph === 'wreck' ? Math.max(W.fk, Math.min(w.f, W.fk + dt / W.T.fall * 1.5)) : 0;
   W.side = w.s; W.hy = w.h; W.bound = w.b;
   W.lamp.visible = ph === 'fuse';
-  if (ph === 'fall') fallFx(dt);
+  if (ph === 'fall') fallFx(dt); else if (ph === 'fuse') fuseHeard(dt);
   if (ph === 'wreck' && !W.wreck){ W.fk = 1; W.fallHit = true; toWreck(); }
   drawCables(w.cb || []);
   if (!W.wreck) live(dt); else updateShells(dt);

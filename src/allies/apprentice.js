@@ -18,7 +18,8 @@ import { playerPos, maxHp } from '../player/helpers.js';
 import { burst } from '../fx/particles.js';
 import { floater } from '../fx/floaters.js';
 import { bark } from '../fx/barks.js';
-import { sfx } from '../audio/sfx.js';
+import { S } from '../audio/sfx.js';
+import { event } from '../audio/events.js';
 import { makeFriendTag, addFriendRing } from '../fx/friend.js';
 import { buildEnemyMesh } from '../enemies/mesh.js';
 import { buildHeroAlly, heroCast, heroFollowForm, poseHeroIdle } from './hero-ally.js';
@@ -269,7 +270,7 @@ function usePower(a, pw, scale){
     if (!hit.length) return false;
     for (const h of hit) damageEnemy(h.e, 6 * scale, V3(h.dx / (h.d || 1), 0, h.dz / (h.d || 1)), 18, false, false, opts);
     for (let i = 1; i <= 4; i++) burst(V3(p.x + fx * i * 1.2, 1.2 * sc, p.z + fz * i * 1.2), 0x9ad0ff, 4, 4, 2, 0.5);
-    sfx(140, 0.25, 'sine', 0.05, 60); say('PUSH!');
+    S.push(p); say('PUSH!');
     return true;
   }
   if (pw.id === 'pull'){
@@ -277,7 +278,7 @@ function usePower(a, pw, scale){
     if (!c) return false;
     damageEnemy(c.e, 4 * scale, V3(-c.dx / c.d, 0, -c.dz / c.d), 18, false, false, opts);
     burst(V3(c.e.group.position.x, 1.3, c.e.group.position.z), 0x9ad0ff, 8, 5, 3, 0.6);
-    sfx(90, 0.3, 'sine', 0.05, 220); say('COME HERE!');
+    S.pull(c.e.group.position); say('COME HERE!');
     return true;
   }
   if (pw.id === 'throw'){
@@ -285,7 +286,7 @@ function usePower(a, pw, scale){
     if (!c) return false;
     damageEnemy(c.e, a.role.dmg * 1.2 * scale, V3(c.dx / c.d, 0, c.dz / c.d), 8, false, false, opts);
     for (let i = 1; i <= 6; i++){ const k = i / 6; burst(V3(p.x + c.dx * k, 1.3 * sc, p.z + c.dz * k), blade, 2, 3, 1.5, 0.4); }
-    sfx(420, 0.18, 'sawtooth', 0.03, 180); say('CATCH!');
+    event('whirl', V3(p.x, 1.3 * sc, p.z), { k: 1.3 }); say('CATCH!');
     return true;
   }
   if (pw.id === 'mend'){
@@ -294,7 +295,7 @@ function usePower(a, pw, scale){
     a.hp = Math.min(a.maxHp, a.hp + a.maxHp * 0.4);
     burst(V3(p.x, 1.3 * sc, p.z), 0x7bffae, 10, 4, 2, 0.8);
     if (heroNear){ player.hp = Math.min(maxHp(), player.hp + 12); burst(V3(pp.x, 1.3, pp.z), 0x7bffae, 6, 3, 1.5, 0.6); }
-    sfx(660, 0.3, 'sine', 0.03, 880);
+    event('mended', V3(p.x, 1.2 * sc, p.z));
     return true;
   }
   if (pw.id === 'repulse'){
@@ -302,7 +303,7 @@ function usePower(a, pw, scale){
     if (hit.length < 3) return false;
     for (const h of hit) damageEnemy(h.e, 10 * scale, V3(h.dx / (h.d || 1), 0, h.dz / (h.d || 1)), 20, false, false, opts);
     for (let i = 0; i < 12; i++){ const t = i / 12 * Math.PI * 2; burst(V3(p.x + Math.sin(t) * 3, 0.8, p.z + Math.cos(t) * 3), 0x9ad0ff, 2, 3, 1.5, 0.5); }
-    sfx(70, 0.4, 'sine', 0.06, 40); say('GET BACK!');
+    S.repulse(p); say('GET BACK!');
     return true;
   }
   return false;

@@ -8,6 +8,7 @@ import { PERFECT, DUEL, DUEL_PROFILES, WARBRINGER, WARBRINGER_PROFILE, GUARD_POS
 import { scene, camera } from '../engine/renderer.js';
 import { sfx, S } from '../audio/sfx.js';
 import { BLADE_AUDIO } from '../audio/saber.js';
+import { event } from '../audio/events.js';
 import { V3, rand, clamp, TMP, dampToward, dampAngle } from '../utils.js';
 import { burst } from '../fx/particles.js';
 import { floater, callout, screenFlash } from '../fx/floaters.js';
@@ -401,7 +402,7 @@ function flourish(e, dt, dist){
     if (busy || G.gt < e.flourishNext || dist < F.range[0] || dist > F.range[1]) return false;
     e.flourishT = F.dur; e.flourishNext = G.gt + F.dur + rand(F.every[0], F.every[1]);
     e.fl0 = u.staff ? [u.staff.rotation.z, u.staff.rotation.x] : u.weaponArm ? [u.weaponArm.rotation.x, u.weaponArm.rotation.z] : [0, 0];
-    sfx(rand(240, 300), 0.22, 'sine', 0.02, rand(520, 640));   // the hum of the blade whirling
+    const p = e.group.position; event('whirl', V3(p.x, p.y + 1.3, p.z));   // the hum of the blade whirling
   }
   if (busy){ endFlourish(e); return false; }
   e.flourishT -= dt;
@@ -521,7 +522,7 @@ export function startCut(e, dist){
   const base = pl.side === 'T' ? 1.4 : e.t.heavy ? 0.9 : 0.5;
   pl.lunge = Math.min(base + (c ? c.step : 0), Math.max(0, dist - 1.2));
   pl.lunged = 0; pl.sideDone = 0;
-  if (c && c.yaw) sfx(rand(210, 250), 0.3, 'sawtooth', 0.025, rand(520, 600));   // the spin's rising hum
+  if (c && c.yaw){ const p = e.group.position; event('whirl', V3(p.x, p.y + 1.3, p.z), { k: 1.3 }); }   // the spin's rising hum
 }
 // one strike frame's share of the step in; returns how far it moved this frame
 export function cutStep(e, k, tx, tz){
@@ -1236,7 +1237,7 @@ export function updateSaberLock(dt){
     }
   } else if ((LOCK.next -= dt) <= 0 && L.time - LOCK.t > Sg.tell + late){   // (never a wave the bind is too short to answer)
     LOCK.tell = Sg.tell; LOCK.ans = null; LOCK.wordT = 0;
-    sfx(rand(300, 340), Sg.tell, 'triangle', 0.03, rand(620, 700));   // the rising whine, topping out as it drives
+    event('bear', lockContact(), { secs: Sg.tell });   // the rising whine, topping out as it drives
   }
   if (hold){   // HOLD: a steady drive for as long as the button and your breath last
     const dry = player.stam < 1;

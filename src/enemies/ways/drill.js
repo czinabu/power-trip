@@ -18,7 +18,8 @@ import { bark } from '../../fx/barks.js';
 import { floater } from '../../fx/floaters.js';
 import { burst } from '../../fx/particles.js';
 import { groundRing, sparks } from '../../fx/ink.js';
-import { sfx, S as SFX } from '../../audio/sfx.js';
+import { S as SFX } from '../../audio/sfx.js';
+import { event } from '../../audio/events.js';
 import { playerPos } from '../../player/helpers.js';
 import { paceOf } from '../../game/twists/kit.js';
 import { duelOf } from '../bubble.js';
@@ -170,17 +171,17 @@ export const drill = {
   drop(e){ e.offT = 0; },
   enter(e, m, was){
     const g = e.group, p = g.position;
-    if (m === 'f'){ if (once('f', 2)){ teach('drill'); bark(caller(e).group, CALL[calls++ % CALL.length], { color: P.css }); sfx(620, 0.09, 'square', 0.045, 620); setTimeout(() => sfx(820, 0.12, 'square', 0.045, 820), 130); } }
+    if (m === 'f'){ if (once('f', 2)){ teach('drill'); bark(caller(e).group, CALL[calls++ % CALL.length], { color: P.css }); event('muster', caller(e).group.position); } }
     else if (m === 'a' && was !== 'g'){ if (once('a')){ bark(caller(e).group, LEVEL[calls % LEVEL.length], { color: P.css }); SFX.rankUp(V3(p.x, p.y + 1.5, p.z), onMe(e)); } groundRing(V3(p.x, p.y + 0.06, p.z), P.col, 1.2, 0.35, 0.7); }
     else if (m === 'g'){ floater(V3(p.x, p.y + 2.35, p.z), 'NO. ' + e.wa, '#eafaff', 'minor'); SFX.count(V3(p.x, p.y + 1.5, p.z), e.wa, onMe(e)); burst(V3(p.x + Math.sin(g.rotation.y) * 0.25, p.y + 1.9 * g.scale.y, p.z + Math.cos(g.rotation.y) * 0.25), 0xffffff, 3, 2, 1, 0.5); }
-    else if (m === 'r'){ if (once('r')){ bark(caller(e).group, 'RELOAD.', { color: P.css }); sfx(180, 0.1, 'square', 0.06, 90); } }
+    else if (m === 'r'){ if (once('r')){ bark(caller(e).group, 'RELOAD.', { color: P.css }); event('rifles', p); } }
     else if (m === 'j'){
       sparks(V3(p.x, p.y + 1.5, p.z), P.col, 5, 6, { life: 0.4 });
-      if (once('j')){ floater(V3(p.x, p.y + 2.5, p.z), 'THE COUNT BREAKS', '#ffe27a', 'key'); SFX.reward(1); sfx(900, 0.5, 'sawtooth', 0.05, 110); }
+      if (once('j')){ floater(V3(p.x, p.y + 2.5, p.z), 'THE COUNT BREAKS', '#ffe27a', 'key'); SFX.reward(1); event('fade', p); event('flicker', p); }
     } else if (m === 'o'){
       sparks(V3(p.x, p.y + 1.8, p.z), P.col, 5, 5, { life: 0.4 });
-      if (once('o', 2)){ floater(V3(p.x, p.y + 2.5, p.z), 'THEY SHUT DOWN', '#ffe27a', 'key'); SFX.reward(1); sfx(440, 1.2, 'sawtooth', 0.07, 40); }
-    } else if (m === 'q'){ groundRing(V3(p.x, p.y + 0.06, p.z), P.col, 1.3, 0.4, 0.7); if (once('q')) sfx(110, 0.5, 'sawtooth', 0.05, 520); }
+      if (once('o', 2)){ floater(V3(p.x, p.y + 2.5, p.z), 'THEY SHUT DOWN', '#ffe27a', 'key'); SFX.reward(1); event('failing', p, { k: 0.8 }); }
+    } else if (m === 'q'){ groundRing(V3(p.x, p.y + 0.06, p.z), P.col, 1.3, 0.4, 0.7); if (once('q')) event('power', p, { k: 0.6 }); }
   },
   pose(e, m, dt, t){
     const u = e.group.userData, p = e.group.position, lit = u.bodyMat && !(e.flash > 0);
@@ -194,10 +195,10 @@ export const drill = {
   },
   // the line under the rank, a pad under each in it, the sight of the one whose turn it is; and their one footfall
   frame(){
-    let a = null, b = null, any = 0, lv = false;
+    let a = null, b = null, any = 0, walks = null, lv = false;
     for (const e of enemies){
       if (e.dead || e.converted || e.way !== 'drill') continue;
-      if (e.legs && Math.hypot(e.legs.vx, e.legs.vz) > 1) any = Math.max(any, near(e.group.position));
+      if (e.legs && Math.hypot(e.legs.vx, e.legs.vz) > 1){ const k = near(e.group.position); if (k > any){ any = k; walks = e.group.position; } }
       if (e.wm !== 'a' && e.wm !== 'g') continue;
       lv = true;
       const p = e.group.position, up = e.wm === 'g', y = e.group.rotation.y, s = e.group.scale.y;
@@ -214,7 +215,7 @@ export const drill = {
       if (da > d && da >= db) b = e; else if (db > d) a = e;
     }
     const step = stepping();
-    if (step && !stepWas && any > 0){ sfx(95, 0.06, 'square', 0.035 * any, 60); sfx(1900, 0.02, 'square', 0.008 * any, 1200); }
+    if (!step && stepWas && walks) event('tramp', walks);   // (as the step comes down: at its start they are still standing)
     stepWas = step;
     if (lv && a !== b){
       const p = a.group.position, q = b.group.position, dx = q.x - p.x, dz = q.z - p.z, l = Math.hypot(dx, dz) || 1;

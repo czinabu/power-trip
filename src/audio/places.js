@@ -89,7 +89,7 @@ function sound(v, dt){
   const { s, K } = v, here = carry(s), at = place(s), g = here ? fall(at.d, v.far) * Math.pow(s.size, 0.7) : 0;
   for (const { l, h } of v.held){
     moved(l, K.wind, M);
-    h.set(l.lvl * g * M.k, (l.filt.f || 1000) * M.f * (1 - 0.5 * clamp(at.d / v.far, 0, 1)), 0, 0.12);
+    h.set(l.lvl * g * M.k * (1 - 0.5 * at.shut), (l.filt.f || 1000) * M.f * (1 - 0.5 * clamp(at.d / v.far, 0, 1)) * (1 - 0.7 * at.shut), 0, 0.12);
     h.at(at.pan, 0.08);
   }
   if ((v.next -= dt) > 0) return;

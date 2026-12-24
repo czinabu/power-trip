@@ -21,6 +21,7 @@ import { cycleQuality, qualityGovernor, frameStart, resolutionInfo, setOnStand }
 import { audioInit } from './audio/sfx.js';
 import { MUSIC } from './audio/music.js';
 import { updateAudio } from './audio/director.js';
+import { bindWalls, spaceInfo } from './audio/space.js';
 import './utils.js';
 import { updateParticles } from './fx/particles.js';
 import './fx/floaters.js';
@@ -364,6 +365,7 @@ Object.assign(window.GAME, { simWatch: SIM_WATCH });
 Object.assign(window.GAME, { invite: { last: lastInvite, open: (link) => coopArrive(parseInvite(link)) } });   // co-op invite links (net/invite.js), for tests   // the combat sims' listeners (tools/duel-sim, trooper-sim, mando-sim)
 Object.assign(window.GAME, { APPRENTICE });   // the Padawan, the foundling, the trooper's second (allies/apprentice.js), for tests
 Object.assign(window.GAME, { wind: { gust, setBreeze } });   // the air the cloth moves in, for tools/shots/cloth.mjs
+Object.assign(window.GAME, { hearing: spaceInfo });   // the room as the echo has it (audio/space.js), for tests
 Object.assign(window.GAME, { endings: endingState });   // the ship, the prize and the gunships (game/endings.js), for tests
 Object.assign(window.GAME, { work: workInfo });   // the handwork prompt (game/handwork.js), for tests
 Object.assign(window.GAME, { bladeLook: BLADE_U });   // the lightsaber glow's live tuning (fx/blade-glow.js), for tests
@@ -402,7 +404,8 @@ Object.assign(window.GAME, { FORMS, setLoadout });
 /* every map's level, for the art capture tool (tools/shots/maps.mjs): build any arena in place and frame it */
 import { buildArena, arenaBuilt } from './world/arena.js';
 arenaBuilt.push(resetCameraRig);   // (a new place: the view cuts to the hero in it)
-import { findClearSpawn, edgeSpawn, solidsChanged } from './world/collision.js';
+import { findClearSpawn, edgeSpawn, solidsChanged, sweepSolids, sweepT } from './world/collision.js';
+bindWalls((ax, ay, az, bx, by, bz) => sweepSolids(ax, ay, az, bx, by, bz) ? sweepT : 1);   // what stands between you and a sound (audio/space.js)
 import { TRAINING_LEVELS } from './data/tutorial.js';
 import { SANDBOX_LEVELS } from './data/sandbox.js';
 import { MISSIONS } from './data/missions.js';

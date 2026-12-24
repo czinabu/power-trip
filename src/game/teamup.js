@@ -41,6 +41,7 @@ import { SEAT_COLORS } from '../ui/coop-marks.js';
 import { showBanner } from '../ui/banners.js';
 import { pad, padKeys, inputKeys } from '../engine/gamepad.js';
 import { S, sfx } from '../audio/sfx.js';
+import { event } from '../audio/events.js';
 import { partnerStand } from '../net/partner.js';
 import { nameOf } from '../net/names.js';
 import { net, on, send, connected } from '../net/session.js';
@@ -375,6 +376,7 @@ const MOVES = {
         run.rocket = projectile(from, 0.1, 0xb8c2cc);
       });
       if (run.rocket){ const to = e && alive(e) ? e.group.position.clone().setY(e.group.position.y + 1.2) : run.at.clone().setY(2.5); fly(run.rocket, to, (run.t - (D.hit - 0.45)) / 0.45); }
+      once(run, 'breath', D.hit - 0.25, () => event('breath', run.at, { secs: 0.3 }));
       once(run, 'hit', D.hit, () => {
         dropProjectile(run.rocket); run.rocket = null;
         const p = e && (alive(e) || e === shared.boss) ? e.group.position.clone().setY(e.group.position.y + 1.2) : run.at.clone().setY(2);
@@ -405,6 +407,7 @@ const MOVES = {
     step(run, dt, pa, pb){
       const D = run.D;
       if (pa && Math.random() < 0.8) puff(pa.pos.clone().setY(pa.pos.y + 0.9), 0xffb04a, 0.25, 0.25, V3(0, -4, 0), { op: 0.8 });
+      once(run, 'breath', D.hit - 0.3, () => event('breath', run.at, { secs: 0.35 }));
       once(run, 'slam', D.hit, () => {
         const p = V3(run.at.x, 0.1, run.at.z);
         spawnGroundShock(p, 0x8fd8ff, D.radius + 2, 0.6, 0.9); explosion(V3(p.x, 0.6, p.z), D.radius * 0.6, false);
@@ -608,6 +611,7 @@ const MOVES = {
         }
       });
       for (const b of run.birds || []) fly(b, aim(), (run.t - launch) / 0.4);
+      once(run, 'breath', D.hit - 0.25, () => event('breath', run.at, { secs: 0.3 }));
       once(run, 'hit', D.hit, () => {
         for (const b of run.birds || []) dropProjectile(b); run.birds = null;
         const p = aim();

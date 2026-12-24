@@ -4,7 +4,7 @@
 import { MARKS } from '../fx/marks-palette.js';
 import { CFG } from '../data/config.js';
 import { camera } from '../engine/renderer.js';
-import { sfx, S } from '../audio/sfx.js';
+import { S } from '../audio/sfx.js';
 import { V3, rand, clamp, TMP, dampToward } from '../utils.js';
 import { burst } from '../fx/particles.js';
 import { G, enemies, solids, isGunner, shared } from '../state.js';
@@ -675,7 +675,7 @@ export function updateEnemies(dtAll){
         g.rotation.x = -0.4*k;
         if (g.userData.weaponArm){ g.userData.weaponArm.rotation.x = -0.35 - k*2.6; g.userData.weaponArm.rotation.z = k*0.6; }
         if (k > 0.5 && Math.random() < 0.4) burst(V3(g.position.x, g.position.y+3.2, g.position.z), 0xff5a3a, 1, 4, 4, 0.7);
-        if (e.st <= 0){ e.state = 'leap'; e.st = 0.5; sfx(120, 0.2, 'square', 0.08, 200); }
+        if (e.st <= 0){ e.state = 'leap'; e.st = 0.5; S.whoosh(g.position, true, true); }
         break;
       }
       case 'leap': {   // WARBRINGER — a tall arc onto the marked landing spot, then a quaking SLAM

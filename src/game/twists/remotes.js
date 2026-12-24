@@ -19,7 +19,8 @@ import { showBanner } from '../../ui/banners.js';
 import { floater } from '../../fx/floaters.js';
 import { burst } from '../../fx/particles.js';
 import { sparks } from '../../fx/ink.js';
-import { sfx, S as SFX } from '../../audio/sfx.js';
+import { S as SFX } from '../../audio/sfx.js';
+import { event, eventAll } from '../../audio/events.js';
 
 const r1 = (n) => Math.round(n * 10) / 10;
 function remoteMesh(){
@@ -46,7 +47,7 @@ export default {
       m.position.x += (R.x - m.position.x) * k; m.position.y += (R.y + Math.sin(G.gt * 3 + i * 2) * 0.09 - m.position.y) * k; m.position.z += (R.z - m.position.z) * k;
       m.lookAt(pp.x, pp.y + 1.3, pp.z);
       const hot = R.hot > 0; m.userData.eye.material.color.setHex(hot ? 0xffffff : 0xff3a2a); m.userData.eye.scale.setScalar(hot ? 1.9 : 1);
-      if (hot && !m.userData.hot) sfx(1700, 0.09, 'square', 0.05, 2100);
+      if (hot && !m.userData.hot) SFX.aimLock(m.position);
       m.userData.hot = hot;
     });
   },
@@ -61,7 +62,7 @@ function clear(S){ S.phase = 0; for (const m of S.mesh || []) m.visible = false;
 function pop(x, y, z){
   const at = V3(x, y, z);
   burst(at, 0xffb060, 12, 5, 3, 0.7); burst(at, 0x9a9ea6, 8, 4, 3, 0.8); sparks(at, 0xffffff, 8, 9, { life: 0.3, size: 0.3 });
-  sfx(900, 0.3, 'square', 0.06, 120); SFX.zap(at);
+  event('pop', at); SFX.zap(at);
 }
 function run(tw, S, e, dt){
   if (!e || e.dead){ if (S.phase) clear(S); return; }
@@ -78,7 +79,7 @@ function run(tw, S, e, dt){
   faceTo(e, hp.x, hp.z, dt, 5);
   if (S.phase === 1){
     if (hopping(e, dt) || S.t < 1.0) return;
-    sfx(1400, 0.16, 'sine', 0.09, 2200); sfx(2200, 0.22, 'sine', 0.07, 1500);   // she whistles them up
+    eventAll('whistle', V3(p.x, 1.7, p.z));   // she whistles them up
     S.phase = 2; S.t = 0; S.rem = []; S.mesh.forEach(m => m.userData.on = false);
     for (let i = 0; i < (tw.n ?? 2); i++) S.rem.push({ x: p.x + (i ? 1.2 : -1.2), y: 2.6, z: p.z, a: Math.atan2(p.x - hp.x, p.z - hp.z) + (i ? 0.9 : -0.9), move: 0.3 + i * 0.4, shot: 1.6 + i * 0.9, hot: 0, dead: false });
     return;
@@ -89,7 +90,7 @@ function run(tw, S, e, dt){
     if (R.dead) return;
     if ((R.move -= dt) <= 0 && !(R.hot > 0)){   // a dart to a new spot round you
       R.move = rand(0.9, 1.7); R.a += rand(0.5, 1.2) * (Math.random() < 0.5 ? -1 : 1);
-      const d = rand(4, 5.6); R.x = hp.x + Math.sin(R.a) * d; R.z = hp.z + Math.cos(R.a) * d; R.y = hp.y + rand(1.5, 2.3); sfx(500 + rand(0, 300), 0.08, 'triangle', 0.02, 900);
+      const d = rand(4, 5.6); R.x = hp.x + Math.sin(R.a) * d; R.z = hp.z + Math.cos(R.a) * d; R.y = hp.y + rand(1.5, 2.3); eventAll('dart', V3(R.x, R.y, R.z));
     }
     const at = S.mesh[i] ? S.mesh[i].position : V3(R.x, R.y, R.z);
     if (R.hot > 0 && (R.hot -= dt) <= 0){
@@ -102,7 +103,7 @@ function run(tw, S, e, dt){
   });
   if (S.rem.every(R => R.dead)){ S.rem = []; S.phase = 0; S.next = G.gt + 8; openFoe(e, tw.open ?? 3, 'CAUGHT WATCHING'); return; }
   if (S.t > (tw.stay ?? 18)){   // she calls them off
-    sfx(2200, 0.16, 'sine', 0.08, 1400); for (const m of S.mesh) m.visible = false;
+    eventAll('whistle', V3(p.x, 1.7, p.z), { down: 1 }); for (const m of S.mesh) m.visible = false;
     S.rem = []; S.phase = 0; S.next = G.gt + 8; showBanner('', 'SHE CALLS THEM OFF', 1.8); giveFoe(e, 0.4);
   }
 }

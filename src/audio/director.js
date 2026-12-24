@@ -18,6 +18,8 @@ import { S } from './sfx.js';
 import { updateFoley } from './foley.js';
 import { warmHits } from './hits.js';
 import { updateVoices } from './voices.js';
+import { updateGoing } from './events.js';
+import { updateSpace } from './space.js';
 import { updateSky } from './sky.js';
 import { shared, G, player, enemies, isGunner } from '../state.js';
 import { maxHp } from '../player/helpers.js';
@@ -125,7 +127,9 @@ export function updateAudio(dt){
   setRoom(inWorld ? layout : 'menu');
   updatePlaces(dt, inWorld);
   updateSky(dt, inWorld);
+  updateSpace(dt, inWorld);
   if (playing && !G.cutscene) updateVoices(dt);
+  updateGoing();   // a torch on a door, a magnet winding up: whatever's still being worked
   if (inWorld && shared.arenaGroup !== heardIn){ heardIn = shared.arenaGroup; warmHits(); }   // a new place: write how everything in it sounds when it's struck
   if (inWorld) MUSIC.setPlace(shared.placeLayout, layout); else MUSIC.setPalette('menu');
 

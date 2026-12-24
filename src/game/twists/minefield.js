@@ -11,7 +11,7 @@ import { G, enemies } from '../../state.js';
 import { V3 } from '../../utils.js';
 import { showBanner } from '../../ui/banners.js';
 import { floater } from '../../fx/floaters.js';
-import { sfx } from '../../audio/sfx.js';
+import { eventAll } from '../../audio/events.js';
 
 function mineMesh(){
   const g = new THREE.Group();
@@ -42,11 +42,10 @@ export default {
     // the droid's ping: a ring out from it, and whatever it reaches is found
     if ((S.pingT -= dt) <= 0){
       S.pingT = 2.2;
-      warnRing(v.x, v.z, 0x5ad2ff, tw.see ?? 9);
+      warnRing(v.x, v.z, 0x5ad2ff, tw.see ?? 9); eventAll('ping', V3(v.x, 1.2, v.z));
       let found = 0;
-      for (const m of S.m) if (m.live && !m.seen && Math.hypot(m.x - v.x, m.z - v.z) < (tw.see ?? 9)){ m.seen = true; found++; floater(V3(m.x, 0.9, m.z), 'MINE', '#ff6a5a'); }
+      for (const m of S.m) if (m.live && !m.seen && Math.hypot(m.x - v.x, m.z - v.z) < (tw.see ?? 9)){ m.seen = true; found++; floater(V3(m.x, 0.9, m.z), 'MINE', '#ff6a5a'); eventAll('found', m); }
       if (found){
-        sfx(1250, 0.08, 'square', 0.03, 1250); sfx(1250, 0.08, 'square', 0.03, 1250);
         if (!S.said){ S.said = true; showBanner('MINEFIELD', line(tw), 4.2, { kicker: 'WARNING' }); }
       }
     }
@@ -58,8 +57,7 @@ export default {
       if (!hit) for (const e of enemies){ if (e.dead || e.converted || e.t.fly || e.group.position.y > 0.6) continue; if (Math.hypot(e.group.position.x - m.x, e.group.position.z - m.z) < trip + 0.2){ hit = true; break; } }
       if (!hit) continue;
       m.live = false; m.seen = true;
-      sfx(1800, 0.06, 'square', 0.04, 1800);
-      ev('blast', { x: m.x, z: m.z, r: tw.r ?? 3.2, fuse: 0.55, dmg: tw.dmg ?? 24, foe: tw.foeDmg ?? 80, col: 0xff2a1a });
+      ev('blast', { x: m.x, z: m.z, r: tw.r ?? 3.2, fuse: 0.55, dmg: tw.dmg ?? 24, foe: tw.foeDmg ?? 80, col: 0xff2a1a, as: 'mine' });
     }
   },
   // 0 hidden, 1 found, 2 gone (one digit each)

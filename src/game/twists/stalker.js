@@ -12,7 +12,7 @@ import { findClearSpawn } from '../../world/collision.js';
 import { showBanner } from '../../ui/banners.js';
 import { floater } from '../../fx/floaters.js';
 import { burst } from '../../fx/particles.js';
-import { sfx } from '../../audio/sfx.js';
+import { event, eventAll, going } from '../../audio/events.js';
 
 const LEAF = 0x3a5a2a;
 function leaves(x, z, n = 14){ burst(V3(x, 1.0, z), LEAF, n, 6, 4, 0.9); burst(V3(x, 0.5, z), 0x6a5a3a, Math.ceil(n / 2), 3, 2, 0.7); }
@@ -39,7 +39,7 @@ export default {
       // gone to ground: it can't be touched, and it slips round behind whoever it's after
       S.phase = 1; S.t = 0;
       const p = e.group.position;
-      leaves(p.x, p.z, 18); sfx(160, 0.3, 'sawtooth', 0.03, 80);
+      leaves(p.x, p.z, 18); eventAll('brush', V3(p.x, 1, p.z));
       e.group.visible = false; e.ward = 0; e.stunT = 99; S.foe = e;
       const h = pickHero(p.x, p.z), hp = h.pos, dx = hp.x - p.x, dz = hp.z - p.z, l = Math.hypot(dx, dz) || 1, side = rand(-0.5, 0.5);
       const bx = hp.x + (dx / l) * (tw.back ?? 8) + (-dz / l) * side * 6, bz = hp.z + (dz / l) * (tw.back ?? 8) + (dx / l) * side * 6;
@@ -58,7 +58,7 @@ export default {
         S.next = raged ? (tw.rageEvery ?? 9) : (tw.every ?? 13);
         e.group.visible = true; e.ward = null; e.stunT = 0; e.state = 'chase';
         e.openUntil = G.gt + 0.9;
-        leaves(S.x, S.z, 22); sfx(120, 0.35, 'sawtooth', 0.05, 60); sfx(340, 0.2, 'square', 0.03, 180);
+        leaves(S.x, S.z, 22); eventAll('pounce', V3(S.x, 1.2, S.z));
         S.ring.visible = false;
       }
     }
@@ -74,5 +74,6 @@ function tellFx(S, dt){
   S.ring.visible = true; S.ring.position.set(S.x, 0.1, S.z); S.ring.scale.setScalar(3.2 - k * 2);
   S.ring.material.opacity = 0.5 + 0.4 * Math.abs(Math.sin(G.gt * 12));
   if (Math.random() < dt * 12) burst(V3(S.x + rand(-1, 1), rand(0.4, 1.8), S.z + rand(-1, 1)), LEAF, 2, 3, 3, 0.8);
-  if ((S.growl = (S.growl || 0) - dt) <= 0){ S.growl = 0.45; sfx(rand(70, 95), 0.4, 'sawtooth', 0.035, 50); }
+  going('growl', V3(S.x, 1, S.z), k);
+  if ((S.shake = (S.shake || 0) - dt) <= 0){ S.shake = rand(0.3, 0.6); event('brush', V3(S.x, 1, S.z), { k: 0.5 }); }
 }

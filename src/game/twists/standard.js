@@ -15,7 +15,8 @@ import { findClearSpawn } from '../../world/collision.js';
 import { showBanner } from '../../ui/banners.js';
 import { floater } from '../../fx/floaters.js';
 import { burst } from '../../fx/particles.js';
-import { sfx, S as SFX } from '../../audio/sfx.js';
+import { S as SFX } from '../../audio/sfx.js';
+import { eventAll } from '../../audio/events.js';
 
 function flagMesh(){
   const g = new THREE.Group();
@@ -82,7 +83,7 @@ export default {
       const g = findClearSpawn(c.x + rand(-3, 3), c.z + rand(1, 3) * Math.sign(-dz || 1), 1.0);
       spawnEnemy(t, V3(g.x, 0, g.z));
     }
-    sfx(196, 0.5, 'square', 0.04, 220); sfx(262, 0.6, 'square', 0.03, 262);
+    eventAll('horn', V3(c.x, 2, c.z));
     if (!S.n++) showBanner('THEIR STANDARD', line(tw), 3.8, { kicker: 'RALLY' });
     else showBanner('', 'THE STANDARD GOES UP AGAIN', 1.8);
   },

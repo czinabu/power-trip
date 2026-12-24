@@ -89,7 +89,7 @@ body.sub-tall #cutscene:not(.one) .cs-line{padding:.3em .9em .4em;background:rgb
 /* ---------- what steps out of the way (ui/hud-show.js): slow to go, instant to come back ---------- */
 #hud .hv-off{display:none!important}
 #status,#xpmeter,#actionbar{transition:opacity .12s}
-body.hv-rest #status,body.hv-noxp #xpmeter,body.hv-bare #actionbar{opacity:0;transition:opacity .9s}
+body.hv-rest #status,body.hv-noxp #xpmeter{opacity:0;transition:opacity .9s}
 body.hv-smart #xphud,body.hv-smart .stance:is(.locked,.empty){display:none}
 
 /* ---------- Settings · TEXT AND SCREEN: a sample at the size you'll see ---------- */

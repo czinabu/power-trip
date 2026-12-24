@@ -213,5 +213,5 @@ export function trenchRows(path, h = 1.3){
 }
 
 /* a mortar / cannon strike zone on a crater: an amber telegraph, then a blast that hurts whoever stands in it */
-export const strike = (x, z, r, t, color, o = {}) => ({ kind: 'point', cx: x, cz: z, r, period: o.period ?? 11, warnDur: o.warn ?? 1.8,
+export const strike = (x, z, r, t, color, o = {}) => ({ kind: 'point', snd: 'shell', cx: x, cz: z, r, period: o.period ?? 11, warnDur: o.warn ?? 1.8,
   activeDur: o.active ?? 0.8, dmg: o.dmg ?? 26, color, flash: true, t, walker: !!o.walker });   // walker: a walker's cannon fires the shot (world/warfront.js)

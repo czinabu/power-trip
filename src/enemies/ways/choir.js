@@ -16,8 +16,8 @@ import { bark } from '../../fx/barks.js';
 import { floater } from '../../fx/floaters.js';
 import { burst } from '../../fx/particles.js';
 import { groundRing, sparks, motes } from '../../fx/ink.js';
-import { sfx, S as SFX } from '../../audio/sfx.js';
-import { playerPos } from '../../player/helpers.js';
+import { S as SFX } from '../../audio/sfx.js';
+import { event } from '../../audio/events.js';
 import { duelOf } from '../bubble.js';
 import { paceOf } from '../../game/twists/kit.js';
 import { at, span, flat, lost, able, aside, ours, mode, take, release, open, leaveOpen, fell, posture, face, teach } from './kit.js';
@@ -125,9 +125,9 @@ function crossed(a, b){
 }
 
 /* ---------- drawn on every screen ---------- */
-const NOTES = [392, 466, 349, 440], LINES = ['STAND. HE IS NOT DONE WITH YOU.', 'RISE. RISE. RISE.', 'NONE OF US FALL TODAY.', 'SING, AND BE HELD.'];
+const NOTES = [196, 233, 175, 220], LINES = ['STAND. HE IS NOT DONE WITH YOU.', 'RISE. RISE. RISE.', 'NONE OF US FALL TODAY.', 'SING, AND BE HELD.'];
 let line = 0, hintAt = -9;
-const near = (p) => { const q = playerPos(); return Math.max(0, 1 - Math.hypot(p.x - q.x, p.z - q.z) / 38); };   // how loud it is from here
+const mouth = (e) => { const p = e.group.position; return V3(p.x, p.y + 1.7 * e.group.scale.y, p.z); };
 export function hanging(e){
   if (G.gt - hintAt < 1.6 && G.gt >= hintAt) return;
   hintAt = G.gt;
@@ -157,15 +157,15 @@ export const choir = {
       teach('choir');
       bark(e.group, LINES[line++ % LINES.length], { color: P.css });
       groundRing(V3(p.x, p.y + 0.06, p.z), P.col, C.reach, 1.1, 0.7);
-      sfx(196, 1.1, 'sine', 0.09 * near(p), 392); sfx(98, 1.4, 'triangle', 0.08 * near(p), 98);
-    } else if (m === 'h' && was !== 'l'){ sfx(880, 0.18, 'sine', 0.03 * near(p), 1320); motes(V3(p.x, p.y + 1.3, p.z), P.col, 6, 0.6); }
-    else if (m === 'h'){ floater(V3(p.x, p.y + 2.3, p.z), 'IT RISES', P.css); burst(V3(p.x, p.y + 1.2, p.z), P.col, 14, 4, 4, 0.8); sfx(220, 0.5, 'sine', 0.08 * near(p), 660); }
-    else if (m === 'l'){ burst(V3(p.x, p.y + 1.4, p.z), P.col, 10, 3, 3, 0.8); sfx(330, 0.5, 'sine', 0.06 * near(p), 165); }
-    else if (m === 'c'){ floater(V3(p.x, p.y + 2.3, p.z), 'CUT LOOSE', '#ffe27a'); sfx(1500, 0.16, 'triangle', 0.06, 500); }
+      event('gasp', mouth(e), { k: 0.4 }); event('sung', mouth(e), { hz: 98, secs: 1.5, k: 1.2 });
+    } else if (m === 'h' && was !== 'l'){ event('mended', p, { k: 0.4 }); motes(V3(p.x, p.y + 1.3, p.z), P.col, 6, 0.6); }
+    else if (m === 'h'){ floater(V3(p.x, p.y + 2.3, p.z), 'IT RISES', P.css); burst(V3(p.x, p.y + 1.2, p.z), P.col, 14, 4, 4, 0.8); event('mended', p, { k: 1.4 }); event('brace', p, { k: 0.5 }); }
+    else if (m === 'l'){ burst(V3(p.x, p.y + 1.4, p.z), P.col, 10, 3, 3, 0.8); event('near', p, { k: 1.4 }); }
+    else if (m === 'c'){ floater(V3(p.x, p.y + 2.3, p.z), 'CUT LOOSE', '#ffe27a'); event('vanish', p, { k: 0.7 }); }
     else if (m === 'q'){
       floater(V3(p.x, p.y + 2.6, p.z), 'SILENCED', '#ffe27a', 'key'); groundRing(V3(p.x, p.y + 0.06, p.z), P.col, C.reach, 0.5, 0.9);
-      burst(V3(p.x, p.y + 2, p.z), P.col, 18, 7, 5, 0.9); SFX.reward(1); sfx(466, 0.7, 'sine', 0.1, 80);
-    } else if (m === 'o'){ floater(V3(p.x, p.y + 2.4, p.z), 'OUT OF BREATH', '#ffe27a'); sfx(349, 0.8, 'sine', 0.06 * near(p), 170); }
+      burst(V3(p.x, p.y + 2, p.z), P.col, 18, 7, 5, 0.9); SFX.reward(1); event('stifle', mouth(e), { hz: 220 });
+    } else if (m === 'o'){ floater(V3(p.x, p.y + 2.4, p.z), 'OUT OF BREATH', '#ffe27a'); event('gasp', mouth(e)); }
     if (was === 's') e.group.userData.talk = false;
   },
   pose(e, m, dt, t){
@@ -176,9 +176,8 @@ export const choir = {
       u.talk = true;
       if (lit){ u.bodyMat.emissive.setHex(P.col); u.bodyMat.emissiveIntensity = 0.35 + 0.2 * Math.sin(t * 4); }
       const n = Math.floor(t / 0.75);
-      if (n !== Math.floor((t - dt) / 0.75)){   // the song: a slow line of notes over a held one, louder the nearer you are
-        const f = NOTES[n % NOTES.length], v = near(p);
-        sfx(f, 0.95, 'sine', 0.075 * v, f); sfx(f / 2, 0.95, 'triangle', 0.045 * v, f / 2); if (n % 2 === 0) sfx(f * 1.5, 0.8, 'sine', 0.02 * v, f * 1.5);
+      if (n !== Math.floor((t - dt) / 0.75)){   // the song: a slow line of notes
+        event('sung', mouth(e), { hz: NOTES[n % NOTES.length], secs: 0.95, k: 1.2 });
         motes(V3(p.x, p.y + 2.4, p.z), P.col, 3, 0.8);
       }
       if (Math.floor(t / 1.5) !== Math.floor((t - dt) / 1.5)) groundRing(V3(p.x, p.y + 0.06, p.z), P.col, 4.5, 1.2, 0.45);

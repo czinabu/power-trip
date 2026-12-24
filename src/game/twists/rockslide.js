@@ -8,7 +8,6 @@
 import { TW, ev, line, pickHero } from './kit.js';
 import { rand } from '../../utils.js';
 import { showBanner } from '../../ui/banners.js';
-import { sfx } from '../../audio/sfx.js';
 import { gust } from '../../audio/director.js';
 
 const WALL = 30, SLOPE = -0.35;   // where they come off the wall, and how they run on down the riverbed as they cross
@@ -18,7 +17,6 @@ function boulder(tw, x, z, side){
   const run = Math.abs(side * WALL - x) / Math.abs(ux), x0 = x - ux * run, z0 = z - uz * run;
   ev('roll', { x: x0, z: z0, dx: ux, dz: uz, spd: tw.spd ?? 13, len: run + 26, r: tw.r ?? 1.4, fuse: tw.fuse ?? 1.8,
                dmg: tw.dmg ?? 22, foe: tw.foeDmg ?? 90, kind: 'rock', tint: 0x8a5838 });
-  sfx(50, 1.6, 'sawtooth', 0.05, 30);
 }
 export default {
   mood: { fill: 0.92, sun: 0.9, fog: 0x9a6a48 },   // dust in the air

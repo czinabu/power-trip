@@ -17,7 +17,7 @@ import { ensureBarrierMesh } from '../player/jedi/force.js';
 import { ensureJudgeLines } from '../player/jedi/judgement-fx.js';
 import { shared, G } from '../state.js';
 import { holdLightCount } from '../fx/lights.js';
-import { seeThroughSpecimen, heroSeeSpecimens } from '../world/charfade.js';
+import { seeThroughSpecimen, seeSpecimens } from '../world/charfade.js';
 import { BladeGlowMaterial } from '../fx/blade-glow.js';
 import { glowTrailMat, darkTrailMat } from '../fx/trail.js';
 import { makeStyle, MATERIALS } from '../player/model/styles.js';
@@ -84,7 +84,7 @@ function showLazy(){
 let built = false;
 export function prewarmShaders(){
   if (!built){ built = true; buildSpecimens(); }
-  try { heroSeeSpecimens().forEach(specimen); } catch(e){}   // the Jedi's own see-through, as they are dressed for this fight
+  try { seeSpecimens().forEach(specimen); } catch(e){}   // the Jedi's own see-through, as they are dressed for this fight, and a parked ship's
   showLazy();
   for (const [o] of lazy) o.visible = true;
   for (const o of specimens) o.visible = true;

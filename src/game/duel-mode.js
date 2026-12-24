@@ -24,6 +24,7 @@ import { DUEL_MODE, DUEL_POWERS } from '../data/duel-mode.js';
 import { solids } from '../state.js';
 import { abil } from '../data/mastery.js';
 import { buildNav } from '../enemies/nav.js';
+import { liveProp, dropLive } from '../world/camblock.js';
 import { weaponUnlocked } from '../data/mando.js';
 import { switchWeapon } from '../player/mando/weapons.js';
 import { allies, clearSquad, trooperSquad } from '../allies/squad.js';
@@ -398,7 +399,7 @@ const coverMat = new THREE.MeshStandardMaterial({ color: 0x8a8070, roughness: 0.
 const coverCap = new THREE.MeshStandardMaterial({ color: 0x5f574c, roughness: 0.9, metalness: 0.05 });
 function showCover(on){
   if (cover && (!on || !M || cover.key !== coverKey())){
-    for (const m of cover.meshes){ scene.remove(m); m.geometry.dispose(); }
+    for (const m of cover.meshes){ scene.remove(m); dropLive(m); m.geometry.dispose(); }
     for (const c of cover.solids){ const i = solids.indexOf(c); if (i >= 0) solids.splice(i, 1); }
     cover = null;
     if (!M || !M.pvp) buildNav();   // (the mirror finds its way round it)
@@ -416,7 +417,7 @@ function showCover(on){
     m.userData.noBake = true;
     scene.add(m); cover.meshes.push(m);
     const sol = { x, z, hx: c.hx, hz: c.hz, h: c.h, box: true, live: true };
-    solids.push(sol); cover.solids.push(sol);
+    solids.push(sol); cover.solids.push(sol); liveProp(m, [sol]);
   }
   if (!M.pvp) buildNav();
 }

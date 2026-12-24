@@ -24,6 +24,7 @@ export const shared = {
   arenaHalf: 20,
   arenaHalfZ: 20,   // half the depth (north–south): the same as arenaHalf except on a long arena (L.arenaZ, the pursuit route)
   arenaLevel: null, // the level definition the arena was built from
+  lensCut: false,   // the play view cut this frame (engine/camera.js): what eases across it (a body turning see-through) starts where it would end
   arenaBig: false,  // a battle map (world/arena.js BIG_ARENA): spawns, pathing, light and the sky dome follow the hero
   placeLayout: 'temple',   // the level's own layout (arenaLayout may be a sound it borrows): picks the score (data/score.js PLACES)
   arenaLayout: 'temple',   // which authored layout is up (temple | foundry | plains) — picks the ambience, reverb and music palette

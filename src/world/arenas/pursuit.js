@@ -9,6 +9,7 @@ import { mound } from '../collision.js';
 import { arenaKit, seeded } from './kit.js';
 import { toon, inkify } from '../ink.js';
 import { spot } from '../spots.js';
+import { liveProp } from '../camblock.js';
 
 /* THE SPACEPORT RUN (56 wide × 320 long: x −28…28, z −160…160). Not a battlefield but a ROUTE: one street that snakes
    north through the town to the docking bay, every other square metre packed with buildings. The quarry runs it a
@@ -325,9 +326,11 @@ function buildShip(x, z){
   }
   g.position.set(x, 0.22, z); g.userData.noBake = true;
   shared.arenaGroup.add(g);
+  const n0 = solids.length;
   solids.push({ x, z: z + 0.5, hx: 1.6, hz: 5, h: 4.0, box: true });
   for (const sx of [-1, 1]){   // the wings and their fins, overhead: walk under them, land on them
     solids.push({ x: x + sx * 3.6, z: z + 2.6, hx: 2.75, hz: 1.6, y0: 2.1, h: 3.7, box: true });
     solids.push({ x: x + sx * 6.2, z: z + 3.0, hx: 0.2, hz: 1.2, y0: 2.5, h: 5.1, box: true });
   }
+  liveProp(g, solids.slice(n0));
 }

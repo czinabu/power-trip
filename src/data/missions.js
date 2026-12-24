@@ -206,7 +206,7 @@ export const MISSIONS = {
     blurb: 'clear the street, cut the clamps, hold the pad',
     level: { name: 'MISSION — SALT HOLLOW', sub: 'The mark left an hour ago. The men who came in after him did not.',
              arena: 60, floor: 0xcdbb98, fog: 0xd8c8a8, sky: 0x6a8ab0, layout: 'outpost', waves: [], hazards: {} },
-    start: [0, -12.5, 0],   // on the cantina's doorstep under the awning, looking up the street at the square and the pad
+    start: [-5.5, -9.5, 0.3],   // out on the street by the cantina, clear of its awning and tables (there is no room for the camera under it), looking up at the square and the pad
     kit: 4,
     objectives: [
       { kind: 'capture', title: 'CLEAR THE CANTINA STREET', postName: 'STREET', doneLine: 'THE STREET IS CLEAR', doneSub: 'Now get to the ship.', aggro: 8,

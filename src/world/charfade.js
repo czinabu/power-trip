@@ -13,6 +13,7 @@ import { shared, G, enemies, player, isGunner, bossUp } from '../state.js';
 import { allies } from '../allies/squad.js';
 import { partnerPuppet } from '../net/partner.js';
 import { onSetGroups } from '../game/onset.js';
+import { liveInWay, liveProps } from './camblock.js';
 
 export const CHAR_SEE = {
   amt: 0.68,      // share of a fully faded character's pixels dropped (props use 0.55: a body is smaller, so a little more)
@@ -167,6 +168,7 @@ export function updateCharFade(cam, px, py, pz, dt, on = true, foe = null){
   if (b && b.group) want(b.group, test(b.group, CHAR_SEE.bossRadius, CHAR_SEE.bossHeight), dt);
   for (let s = 0; s < 4; s++){ const P = partnerPuppet(s); if (P && P.group) want(P.group, test(P.group, CHAR_SEE.radius, CHAR_SEE.height), dt); }
   for (const g of onSetGroups()) want(g, test(g, CHAR_SEE.radius * (g.scale.x || 1), CHAR_SEE.height * (g.scale.y || 1)), dt);   // the story's voice, hanging back (game/onset.js)
+  for (const b of liveInWay(cam, hx, hy, hz)) want(b.g, on ? b.way : 0, dt, 1, b.keep);   // a parked ship, a blast door: not a prop, so it goes this way (world/camblock.js)
   // a body that left the fight (killed and cleared, sent back, a new run) gets its real materials back at once
   for (const [g, rec] of live) if (!seen.has(g)) swapOut(g, rec);
 }
@@ -181,12 +183,17 @@ export function seeThroughSpecimen(group){
   return group;
 }
 
-/* the same warm-up for the hero as they are dressed now: one hidden mesh per new surface they'd wear thinned out */
+/* the same warm-up for the hero as they are dressed now, and for this place's parked ships and blast doors: one hidden mesh
+   per new surface they'd wear thinned out */
 const heroWarm = new Set();
-export function heroSeeSpecimens(){
+export function seeSpecimens(){
   const out = [];
-  if (isGunner() || !player.group) return out;
-  walk(player.group, heroSkip(), o => {
+  if (!isGunner() && player.group) specimensOf(player.group, heroSkip(), out);
+  for (const b of liveProps()) specimensOf(b.g, b.keep, out);
+  return out;
+}
+function specimensOf(group, skip, out){
+  walk(group, skip, o => {
     if (!o.isMesh || !o.material || Array.isArray(o.material) || o.material.depthTest === false) return;
     const m = seeClone(o.material, { value: 0.5 });
     const key = [m.type, m.customProgramCacheKey(), !!o.isSkinnedMesh, m.vertexColors, !!m.map, !!m.normalMap, m.side, m.transparent].join('|');
@@ -196,7 +203,6 @@ export function heroSeeSpecimens(){
     if (o.isSkinnedMesh) s.bind(o.skeleton, o.bindMatrix);
     out.push(s);
   });
-  return out;
 }
 
 export const charFadeState = () => [...live.values()].map(r => +r.v.toFixed(2));

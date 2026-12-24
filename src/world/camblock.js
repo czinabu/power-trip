@@ -12,7 +12,7 @@
 import * as THREE from 'three';
 
 const props = [];   // { inv: Matrix4 (world → mesh local), box: Box3 (local), solid: lens may not sit inside it, c, r: world bounding sphere }
-const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3();
+const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _live = new THREE.Box3();
 
 // per-prop fade (the share of its pixels dropped: 0 solid … 1 gone), one byte per prop id, read by the baked materials' vertex shader (ink.js SEE)
 export const FADE_W = 256, FADE_H = 64;
@@ -23,7 +23,7 @@ fadeTex.minFilter = fadeTex.magFilter = THREE.NearestFilter;
 fadeTex.needsUpdate = true;
 
 export function resetCamBlockers(){
-  props.length = 0; free.length = 0; owner = null;
+  props.length = 0; free.length = 0; owner = null; standing.length = 0;
   fade.fill(0); fadeBytes.fill(0); fadeTex.needsUpdate = true;
 }
 
@@ -61,16 +61,60 @@ export function dropProps(o){
   if (dirty) fadeTex.needsUpdate = true;
 }
 
+/* WHAT LEAVES OR OPENS — a parked ship, a blast door, a duel's cover is never baked, so it is no prop here. Whoever builds
+   one says so (liveProp): what is drawn, its collision shapes, and the parts that stay solid whatever happens (the ramp you
+   may be standing on). The play view passes through it and it turns see-through, like a prop (liveInWay, for
+   world/charfade.js); any other lens keeps out of it (cameraClearance) */
+const standing = [];   // { g, shapes, keep, at: where it stood when they were laid, way: how much of it is in the way now }
+export function liveProp(g, shapes, keep = null){ standing.push({ g, shapes, keep, at: g.position.clone(), way: 0 }); }
+export function dropLive(g){ const i = standing.findIndex(b => b.g === g); if (i >= 0) standing.splice(i, 1); }   // (cleared off the floor for good)
+export function liveMoved(){ for (const b of standing) b.at.copy(b.g.position); }   // (the map was pulled wider: each went with its shapes, world/spread.js)
+export const liveProps = () => standing;
+const isUp = (b) => b.g.visible && b.g.parent;
+// one of its shapes where the thing is now (it may be in the air), grown by m
+function liveBox(b, s, m){
+  const p = b.g.position, x = s.x + p.x - b.at.x, y = p.y - b.at.y, z = s.z + p.z - b.at.z, hx = (s.hx ?? s.r) + m, hz = (s.hz ?? s.r) + m;
+  _live.min.set(x - hx, y + (s.y0 || 0) - m, z - hz); _live.max.set(x + hx, y + s.h + m, z + hz);
+  return _live;
+}
+/* how much of each is in the way of a look from the lens at (hx, hy, hz): 1 with the lens inside it (it goes altogether),
+   coming on over the last BY metres as the lens backs up to it, and THIN when the look passes right through */
+const THIN = 0.62, BY = 1.2;
+export function liveInWay(cam, hx, hy, hz, spare = 0.3){
+  if (!standing.length) return standing;
+  const dx = cam.x - hx, dy = cam.y - hy, dz = cam.z - hz, len = Math.hypot(dx, dy, dz) || 1e-4, end = len + BY;
+  _a.set(hx + dx * spare / len, hy + dy * spare / len, hz + dz * spare / len); _b.set(hx + dx * end / len, hy + dy * end / len, hz + dz * end / len);   // (from the hero out through the lens, and a step past it)
+  for (const b of standing){
+    b.way = 0;
+    if (!isUp(b)) continue;
+    for (const s of b.shapes){
+      if (s.climbable || !segHitsBox(_a, _b, liveBox(b, s, 0))) continue;
+      const into = spare + T[0] * (end - spare), out = spare + T[1] * (end - spare);   // (where the line goes in and comes out, m from the hero)
+      b.way = Math.max(b.way, into > len ? 1 - (into - len) / BY : out >= len ? 1 : Math.max(THIN, 1 - (len - out) / BY));
+    }
+  }
+  return standing;
+}
+
 /* CAMERA CLEARANCE — how far along the line from the hero's head (a) to the wanted camera spot (b) the lens may sit
    (1 = all the way). Props merely BETWEEN the hero and the lens don't count: they fade (updatePropFade), so the
    camera keeps its distance instead of lurching in past them. Only a prop the lens would end up INSIDE pulls it in, to
    just short of where the line enters that prop (backed off by `margin` so the near plane stays clear). Pulling in
    can land inside an overlapping prop, so it checks again from there. A prop that already contains the head (rare
-   decoration the hero can stand in) is ignored: there is no spot along the line that would be outside it. */
-export function cameraClearance(ax, ay, az, bx, by, bz, margin = 0.35){
+   decoration the hero can stand in) is ignored: there is no spot along the line that would be outside it.
+   `live`: the lens stays on the hero's side of a parked ship or a blast door too, where nothing will turn it see-through. */
+export function cameraClearance(ax, ay, az, bx, by, bz, margin = 0.35, live = true){
   const len = Math.hypot(bx - ax, by - ay, bz - az);
   if (len < 1e-4) return 1;
   let k = 1;
+  _a.set(ax, ay, az); _b.set(bx, by, bz);
+  if (live) for (const b of standing) if (isUp(b)) for (const s of b.shapes){
+    // (the box grown by the margin: the lens slides to a stop on it. Backed off from the box itself, a line that only
+    // grazes its edge would jump a margin in, ease out, touch again and jump in again)
+    let t = segEnterBox(_a, _b, liveBox(b, s, margin));
+    if (t < 0 && (t = segEnterBox(_a, _b, liveBox(b, s, 0))) >= 0) t = Math.max(0, t - margin / len);   // (the hero right up against it)
+    if (t >= 0) k = Math.min(k, t);
+  }
   for (let pass = 0; pass < 4; pass++){
     const px = ax + (bx - ax)*k, py = ay + (by - ay)*k, pz = az + (bz - az)*k;
     let best = k;
@@ -153,11 +197,13 @@ function segHitsBox(a, b, box){
 /* slab test: the t in [0,1] where segment a→b first enters box, or -1 if it never does (or starts inside) */
 /* LINE OF SIGHT — how far along the line from a to b the view runs before it first enters a prop (1 = nothing in the way).
    Unlike cameraClearance, props merely between count: a cutscene (game/cutscene.js) uses it to pick a shot with a clear
-   view, before anything can fade. Only called when a shot is chosen, so it walks every prop near the line. */
-export function sightClear(ax, ay, az, bx, by, bz){
+   view, before anything can fade. Only called when a shot is chosen, so it walks every prop near the line (`among`: just
+   these, for someone about to ask it a thousand times over the same ground: propsNear). */
+export const propsNear = (x, z, r) => props.filter(pr => pr.solid && Math.hypot(pr.c.x - x, pr.c.z - z) < r + pr.r);
+export function sightClear(ax, ay, az, bx, by, bz, among = props){
   const mx = (ax + bx) / 2, my = (ay + by) / 2, mz = (az + bz) / 2, half = Math.hypot(bx - ax, by - ay, bz - az) / 2;
   let k = 1;
-  for (const pr of props){
+  for (const pr of among){
     if (!pr.solid) continue;
     const dx = mx - pr.c.x, dy = my - pr.c.y, dz = mz - pr.c.z, m = half + pr.r;
     if (dx*dx + dy*dy + dz*dz > m*m) continue;

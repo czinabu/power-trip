@@ -11,7 +11,7 @@
 import { MARKS } from '../fx/marks-palette.js';
 import { keyText } from '../engine/rebind.js';
 import * as THREE from 'three';
-import { scene, camera } from '../engine/renderer.js';
+import { scene, camera, MARKS as TAGS } from '../engine/renderer.js';
 import { sfx, S } from '../audio/sfx.js';
 import { V3, rand, clamp, dampAngle } from '../utils.js';
 import { burst } from '../fx/particles.js';
@@ -1274,6 +1274,7 @@ function updateAllyBar(a){
     const bg = new THREE.Mesh(_barBg, new THREE.MeshBasicMaterial({ color: 0x0b1018, toneMapped: false, depthTest: false, transparent: true, opacity: 0.85 }));
     const fill = new THREE.Mesh(_barFill, new THREE.MeshBasicMaterial({ color: 0x7bffae, toneMapped: false, depthTest: false, transparent: true }));
     bg.scale.x = 1.0; bg.renderOrder = 996; fill.renderOrder = 997; fill.position.z = 0.001;
+    bg.layers.set(TAGS); fill.layers.set(TAGS);   // (no bars over their heads in a scene: game/cutscene.js)
     bar.add(bg, fill); bar.userData.fill = fill; scene.add(bar); a.bar = bar;
   }
   const bar = a.bar; bar.visible = show;
@@ -1326,6 +1327,18 @@ function route(a, w, dt){
 function bodyStep(a, g, dt, legs, aim, up, c){
   if (a.hb){ stepHeroAlly(a, dt, c); return; }
   updateLegs(a, g, dt, legs); updateUpper(a, g, dt, aim, up);
+}
+// a scene holds the fight still (game/cutscene.js), with the squad in its shots: whoever is up stands easy through it,
+// breathing and glancing about, out of whatever stride or flip the scene stopped them in
+export function restSquad(dt){
+  if (!(dt > 0)) return;
+  for (const a of allies){
+    const g = a.group;
+    if (!standing(a) || !g.visible) continue;
+    a.mv.x = a.mv.z = 0;
+    if (a.hb && a.hb.applied){ g.position.y -= a.hb.applied; a.hb.applied = 0; }
+    bodyStep(a, g, dt, 'ground', null, undefined, { e: null, face: g.rotation.y, still: true });
+  }
 }
 // a hero-class Jedi's FORCE PUSH: the rank and file it throws back (the squad's hit: half XP, no streak)
 function heroPushHit(a){

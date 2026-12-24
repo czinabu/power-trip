@@ -9,6 +9,7 @@
 
 import * as THREE from 'three';
 import { camera } from '../engine/renderer.js';
+import { heard } from '../audio/voices.js';
 
 export const BARK = { max: 3, base: 1.5, perChar: 0.035, fade: 0.3, lift: 0.55, edge: 18 };
 const pool = [];   // { el, who, say, obj, t, hold, at }
@@ -39,6 +40,7 @@ export function bark(obj, text, opts = {}){
   b.who.textContent = opts.who || ''; b.who.style.display = opts.who ? '' : 'none';
   b.say.textContent = text;
   b.el.style.setProperty('--bk', opts.color || '#bfe8ff');
+  heard(obj, String(text), opts.who);
 }
 export const barksUp = () => pool.filter(p => p.obj && p.t < p.hold + BARK.fade).map(p => p.say.textContent);
 export function clearBarks(){ for (const b of pool){ b.obj = null; b.el.style.opacity = '0'; } }

@@ -6,6 +6,7 @@ import { shared, solids } from '../../state.js';
 import { arenaKit, seeded, at } from './kit.js';
 import { toon, inkify } from '../ink.js';
 import { buildCivilian } from '../../enemies/civilian.js';
+import { spot } from '../spots.js';
 
 /* THE HIDDEN REFUGE (half-size 32). A wide valley floor in front of a refuge cut into the mountain, laid out for the
    mission's three objectives:
@@ -68,7 +69,7 @@ export function buildRefugeArena(L){
     named.masts.push({ m: K.column(mx, mz, 0.5, 9, imp, { wallKick: false, seg: 6, taper: 0.4 }), foot: K.box(mx, mz, 1.0, 1.0, 0.5, imp), x: mx, z: mz, a: Math.atan2(x, z) });
     for (const y of [3.5, 5.8]) K.deco(new THREE.BoxGeometry(2.2, 0.12, 0.12), imp, mx, y, mz, 0, Math.atan2(x, z), 0);
     K.deco(new THREE.CylinderGeometry(0.05, 0.05, 1.6, 4), imp, mx, 9.8, mz);
-    K.deco(new THREE.SphereGeometry(0.2, 8, 6), red, mx, 10.6, mz);
+    K.deco(new THREE.SphereGeometry(0.2, 8, 6), red, mx, 10.6, mz); spot('mast', mx, 3, mz); spot('console', x, 1.2, z);
   }
 
   // ---- the BARRICADE LINE — blast walls across the field either side of the ramp approach, out to the valley sides,
@@ -133,7 +134,7 @@ function buildTransport(){
   const hatch = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.9), new THREE.MeshBasicMaterial({ color: 0xffd8a0 }));
   hatch.position.set(0, 2.1, -5.02); hatch.rotation.y = Math.PI; g.add(hatch);
   g.position.set(px, 0.22, pz + 2);   // built nose north (+z), so the tail and its ramp face the field
-  shared.arenaGroup.add(g);
+  shared.arenaGroup.add(g); spot('engine', px, 2, pz, 1.3).on = g;
   // the ship collides as its hull (the nose too), the dorsal fin, the engine pods, the wings overhead (walk under them,
   // land on them) and the lowered ramp as three steps up to the hatch. mission.js drops them all when the ship lifts off
   const ox = px, oz = pz + 2, oy = 0.22, list = [
@@ -150,7 +151,7 @@ function buildTransport(){
     const d0 = i * 1.07, d1 = d0 + 1.07, slope = Math.sin(0.36), run = Math.cos(0.36);
     list.push({ x: ox, z: oz - 5 - (d0 + d1)/2 * run, hx: 1.2, hz: 1.07 * run / 2, h: oy + 1.15 - d0 * slope, box: true, climbable: true });
   }
-  for (const s of list) s.live = true;   // (it lifts off: nothing else's collider may rest on it, world/autosolid.js)
+  for (const s of list){ s.live = true; s.matter = 'metal'; }   // (it lifts off: nothing else's collider may rest on it, world/autosolid.js)
   solids.push(...list);
   shared.refugeShip = { group: g, ramp, glow: glowM, hatch, solids: list };
 }

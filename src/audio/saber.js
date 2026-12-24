@@ -11,6 +11,7 @@
 // The held hum (the loop that bends with the blade's real tip speed) lives in director.js and uses HUM_PITCH below.
 
 import { play, tooSoon, duck, place } from './engine.js';
+import { hit } from './hits.js';
 import { G, isGunner, shared } from '../state.js';
 import { rand } from '../utils.js';
 import { FORM_FAMILY } from '../data/foe-forms.js';
@@ -412,8 +413,8 @@ export function clash(pos, big, form, pew = 1, lenK = 1, ring = 1){   // ring: Ã
 /* a cut that LANDS (a foe, the boss): the blade burning into armour or a body, not meeting another blade. It used to play
    the clash, so a cut that got through and one a duellist turned sounded the same; now a block rings (clash above) and
    a hit sears: a dull knock under it, a short hissing burn through the plasma, the hum stuttering as it drags through,
-   and a few spits. No metal ring and no blaster "pyew": those belong to blade meeting blade. big: a heavy blow. */
-export function cut(pos, big, form){
+   and the spits of what it cut (stuff: data/matter.js). No metal ring and no blaster "pyew": those belong to blade meeting blade. big: a heavy blow. */
+export function cut(pos, big, form, stuff){
   form = form || (!isGunner() ? G.stance : null);
   const v = FORM_SOUND[form] || FORM_SOUND.niman, k = (big ? 1.3 : 1) * rand(0.88, 1.06);
   const hp = (HUM_PITCH[form] || SABER_PITCH) * rand(0.95, 1.05), len = (big ? 0.26 : 0.17) * Math.min(1.25, v.damp) * rand(0.85, 1.2);
@@ -426,20 +427,18 @@ export function cut(pos, big, form){
   // the hum dragging through it: a buzzy stutter at the blade's own pitch
   C({ type: 'sawtooth', f: 132 * hp, f2: 96 * hp, ft: len, g: 0.05 * k, a: 0.003, d: len * 1.1, vib: { r: rand(38, 52), d: 30 },
       filt: { type: 'bandpass', f: 900, f2: 520, q: 1.6, t: len }, drive: 0.5 + (v.drive || 0), pri: 1 });
-  if (tooSoon('cutspit', 0.03)) return;
-  crackle(pos, big ? 6 : 4, len * 1.2, 0.04 * k, 0.02);
+  if (!tooSoon('cutspit', 0.03)) hit('burn', stuff || 'robe', { pos, bus: 'clash', k: 0.7 * k, rate: big ? 0.85 : 1 });
 }
 
 /* blade dragged through a wall or a pillar. first = the moment it bites in (a crack and a buzz); after that a
-   sizzling scrape keeps hissing while the blade stays in the stone */
-export function wall(pos, first, dark){
+   sizzling scrape keeps hissing while the blade stays in it: stone spits grit, metal runs, ice steams (stuff) */
+export function wall(pos, first, dark, stuff){
   if (first){
     N({ pos, g: 0.09, a: 0.001, d: 0.05, filt: { type: 'highpass', f: 2000 }, drive: 0.7, pri: 2 });
     T({ pos, type: 'sawtooth', f: rand(110, 140) * (dark ? 0.7 : 1), f2: 60, g: 0.05, d: 0.16, fm: { r: 3.7, i: 2, i2: 0.1 },
         filt: { type: 'bandpass', f: 1400, q: 1.2 }, drive: 0.5 });
   }
-  N({ pos, g: first ? 0.06 : 0.035, a: 0.01, d: 0.16, filt: { type: 'bandpass', f: rand(3500, 6000), f2: rand(1800, 2600), q: 1.2 }, drive: 0.4, pri: first ? 1 : 0 });
-  crackle(pos, 2, 0.12, 0.025);
+  hit('burn', stuff || 'stone', { pos, bus: 'saber', k: first ? 0.65 : 0.38, rate: dark ? 0.85 : 1, pri: first ? 1 : 0 });
 }
 
 /* the blaster's "PYEW" thrown off every clash and bolt deflect: the guy-wire's falling chirp and its echoes ringing

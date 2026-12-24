@@ -9,6 +9,7 @@ import { V3 } from '../../utils.js';
 import { arenaKit, seeded } from './kit.js';
 import { fieldKit } from './field.js';
 import { skin } from '../dress.js';
+import { spot } from '../spots.js';
 
 /* THE JUNGLE FIREBASE (76 across, half 38), at night. The company's camp under giant trees, laid out for the prologue:
      · the FIREBASE in the south (z −18…−34): prefab huts, a sandbag line at z −18 with the middle open, and the
@@ -59,7 +60,7 @@ export function buildJungleArena(L){
 
   // ---- the JUNGLE: giant trunks with a root skirt, a canopy far overhead, buttress roots ----
   for (const [x, z, r, h] of TREES){
-    const m = K.column(x, z, r, h, bark, { taper: 0.7, seg: 9 }), t = { m, r, h, crown: [] }; skin(m, 'set-trunk'); named.trees.push(t);
+    const m = K.column(x, z, r, h, bark, { taper: 0.7, seg: 9 }), t = { m, r, h, crown: [] }; skin(m, 'set-trunk'); named.trees.push(t); spot('tree', x, 8, z, 1.3);
     solids.push({ x, z, r: r * 1.45, h: 0.45, climbable: true });   // the root skirt: a step up to the trunk
     K.deco(new THREE.CylinderGeometry(r * 1.2, r * 1.6, 0.45, 9), barkD, x, 0.22, z, 0, R() * 3, 0);
     for (let i = 0; i < 4; i++){   // buttress roots flaring out (inside the skirt's footprint, no higher than a step over it)
@@ -89,6 +90,7 @@ export function buildJungleArena(L){
     const s = 0.5 + R() * 0.7;
     named.ferns.push(picture(K.deco(new THREE.ConeGeometry(0.7 * s, 0.9 * s, 5, 1, true), R() < 0.5 ? leaf : leafD, x, 0.4 * s, z, Math.PI, R() * 3, 0)));
     if (R() < 0.35) named.fungus.push(picture(K.deco(new THREE.SphereGeometry(0.12, 6, 4), fungus, x + 0.5, 0.1, z + 0.3)));
+    if (i % 5 === 0) spot('bush', x, 0.3, z);
   }
 
   // ---- the RUIN: a stone platform (a low step), broken walls round it, the General's last stand ----
@@ -111,7 +113,7 @@ export function buildJungleArena(L){
     solids[solids.length - 1].h = 3.05;
     K.deco(new THREE.BoxGeometry(hx * 2 + 0.02, 0.2, 0.06), stripe, x, 2.2, z + hz + 0.01);   // the company's stripe
     K.deco(new THREE.PlaneGeometry(1.0, 0.5), lamp, x, 2.35, z + hz + 0.03);
-    named.huts.push({ hx, hz, parts: kids.slice(n0) });
+    named.huts.push({ hx, hz, parts: kids.slice(n0) }); spot('generator', x, 1.4, z - hz); spot('radio', x, 1.8, z + hz);
   }
   for (const [x, z, f] of [[27, -33, -1], [-30, -22, 1], [5, -25, -1]]) F.crates(x, z, crate, metalD, f);
   for (const [x, z] of [[-7, -21], [7, -21], [-17, -26], [16, -24]]){   // camp lamps on posts
@@ -127,7 +129,7 @@ export function buildJungleArena(L){
     K.deco(new THREE.SphereGeometry(0.22, 8, 6), red, x, 11.6, mz);
     K.box(x, z - 0.9, 0.5, 0.3, 1.1, metal);   // the console
     K.deco(new THREE.PlaneGeometry(0.7, 0.35), fungus, x, 0.95, z - 0.58, -0.5, 0, 0);
-    named.relays.push(kids.slice(n0));
+    named.relays.push(kids.slice(n0)); spot('console', x, 1.1, z - 0.6); spot('mast', x, 5, mz, 1.2);
   }
   for (const [x, z] of [[-4, -27], [14, -27], [-24, -14]]) spawnBarrel(V3(x, 0, z));
 

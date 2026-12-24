@@ -8,6 +8,7 @@ import { stance } from '../player/helpers.js';
 import { FORM_OF, SWING_STYLE } from '../data/poses.js';
 import { fitStaffBlades, saberIsStaff } from '../player/model/weapons.js';
 import { solidAt } from '../world/collision.js';
+import { matterAt, matterOf } from '../world/matter.js';
 import { S } from '../audio/sfx.js';
 import { BLADE_AUDIO } from '../audio/saber.js';
 import { spawnHitSpark } from './vfx.js';
@@ -131,7 +132,7 @@ function wallContact(b, sp, dt, len){
     if (_w.y > feet && solidAt(_w.x, _w.y, _w.z)){
       wallT -= dt;
       if (!wallIn || wallT <= 0){
-        S.saberWall(_w.clone(), !wallIn, !!b.tag.dark);
+        S.saberWall(_w.clone(), !wallIn, !!b.tag.dark, matterAt(_w) || matterOf(null));
         spawnHitSpark(_w.clone(), b.tag.dark ? 0xd9ccff : 0xfff1c4, wallIn ? 0.35 : 0.7);
         wallT = 0.11;
       }

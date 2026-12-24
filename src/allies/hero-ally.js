@@ -35,7 +35,7 @@ export function buildHeroAlly(def){
   const S = makeStandIn(def.hero, look || {}, { stance: def.stance, weapon: def.weapon, blade: def.blade, scale: def.heroScale });
   const g = S.group;
   g.userData.bodyMat = { emissive: new THREE.Color(), emissiveIntensity: 0 };   // (the squad's hit flash has nothing to tint)
-  g.userData.heroAlly = true;
+  g.userData.heroAlly = true; g.userData.hero = def.hero;
   return S;
 }
 

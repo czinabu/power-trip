@@ -20,6 +20,7 @@ import { SIDE_OUT } from '../../data/hub.js';
 import { growWing } from './growth-kit.js';
 import { buildGrowth } from '../../game/hub-growth.js';
 import { templeFolk } from './tython-folk.js';
+import { spot } from '../spots.js';
 
 const pic = (m) => { m.userData.passThrough = true; m.castShadow = false; return m; };   // past the edge: a picture, baked
 const AMBER = 0xffb35a;
@@ -66,7 +67,7 @@ function mapConsole(K, pal, x, z, s = 1){
   const blk = (w, d, bx, bz, h = 0.18) => { const b = live(new THREE.Mesh(new THREE.BoxGeometry(w * k, h * k, d * k), hm)); b.position.set(bx * k, 0, bz * k); g.add(b); };
   blk(1.4, 1.4, 0, 0, 0.5); blk(0.9, 0.7, 0, -1.4); blk(0.7, 0.9, 1.4, 0); blk(0.7, 0.9, -1.4, 0); blk(0.9, 0.8, 0, 1.4);
   blk(0.12, 3.6, 0, 0, 0.04); blk(3.6, 0.12, 0, 0, 0.04);
-  spinner(g, 0.3);
+  spinner(g, 0.3); spot('holo', x, 2, z, 0.7 + s * 0.5);
   return g;
 }
 /* a BRAZIER: an iron bowl on three legs, the fire in it live (it flickers) */
@@ -79,6 +80,7 @@ function brazier(K, M, x, z, h = 1.6, solid = true){
     const f = live(K.deco(new THREE.ConeGeometry(0.28, 0.9 - n * 0.15, 7), n % 2 ? M.ember : M.fire, x + (n - 1) * 0.22, h + 0.5, z + (n === 1 ? 0.15 : -0.1)));
     fires.push(f); anim(f, (o, t, b) => { const k = 0.85 + Math.sin(t * (7 + n * 2.3) + x) * 0.15; o.scale.set(1, k, 1); o.position.y = b.y + (k - 1) * 0.4; });
   }
+  spot('fire', x, h + 0.5, z);
 }
 /* a CLAN BANNER hung from a bar: rust cloth, a brass hem, the clan's mark (a ring round a spear point) in gold */
 function clanBanner(K, M, x, y, z, ry, w, h){
@@ -285,7 +287,7 @@ function forge(L, K, pal, R, M){
   const core = shared.anchors.core = live(K.deco(new THREE.PlaneGeometry(3.6, 4.0), M.hot, 0, 3.0, MZ + 0.02));
   live(K.deco(new THREE.CircleGeometry(3.4, 20, 0, PI), holoM(0xff9a3a, 0.35), 0, 0.93, MZ + 0.2, -PI / 2));   // its glow spilling on the plinth
   anim(core, (o, t) => { const k = 0.85 + Math.sin(t * 2.1) * 0.08 + Math.sin(t * 5.3) * 0.05; o.scale.set(k, k, 1); });
-  anim(mouth, (o, t) => { o.scale.y = 1 + Math.sin(t * 1.7) * 0.03; });
+  anim(mouth, (o, t) => { o.scale.y = 1 + Math.sin(t * 1.7) * 0.03; }); spot('forge', 0, 3.6, MZ, 1.8);
   // glowing vents round the drum, sparks drifting up the flue
   for (let i = 0; i < 6; i++){ const a = i / 6 * PI * 2 + PI / 6; live(K.deco(new THREE.PlaneGeometry(0.9, 2.4), M.molten, Math.cos(a) * 6.15, 9.2, Math.sin(a) * 6.15, 0, PI / 2 - a)); }
   const sparks = new THREE.Group(); g.add(sparks);
@@ -303,6 +305,7 @@ function forge(L, K, pal, R, M){
   anim(glowRing, (o, t) => { o.material.color.setHSL(0.1 + Math.sin(t * 0.9) * 0.012, 1, 0.62 + Math.sin(t * 1.6) * 0.05); });
   for (const r of [RC - 1.45, RC + 1.45]) K.deco(new THREE.TorusGeometry(r, 0.16, 6, 96), M.metalD, 0, 0.06, 0, -PI / 2).userData.noOutline = true;
   for (let i = 0; i < 56; i++){ const a = i / 56 * PI * 2; K.deco(new THREE.BoxGeometry(2.9, 0.08, 0.13), M.metalD, Math.cos(a) * RC, 0.08, Math.sin(a) * RC, 0, -a); }
+  for (let i = 0; i < 8; i++){ const a = i / 8 * PI * 2; spot('lava', Math.cos(a) * RC, 0.1, Math.sin(a) * RC, 0.8); }
   // a heat shimmer over it
   live(K.deco(new THREE.CylinderGeometry(RC + 1, RC + 1, 1.4, 64, 1, true), holoM(0xff8a3a, 0.06), 0, 0.75, 0));
 
@@ -311,7 +314,7 @@ function forge(L, K, pal, R, M){
     const a = i / 4 * PI * 2 + PI / 4, x = Math.cos(a) * RC, z = Math.sin(a) * RC, y = 13, pour = i % 2 === 0;
     const c = new THREE.Group(); c.position.set(x, y, z); c.rotation.set(pour ? 0.5 * Math.cos(a + PI / 2) : 0, 0, pour ? -0.5 * Math.sin(a + PI / 2) : 0); g.add(c);
     const add = (geo, m, py) => { const mm = new THREE.Mesh(geo, m); mm.position.y = py; mm.userData.passThrough = true; c.add(mm); return mm; };
-    mark('crucibles', add(new THREE.CylinderGeometry(1.4, 1.0, 1.8, 12), M.metalD, 0));
+    mark('crucibles', add(new THREE.CylinderGeometry(1.4, 1.0, 1.8, 12), M.metalD, 0)); spot('chain', x, y + 1, z);
     add(new THREE.TorusGeometry(1.4, 0.14, 6, 14), M.beskar, 0.9).rotation.x = PI / 2;
     add(new THREE.CircleGeometry(1.25, 14), M.molten, 0.86).rotation.x = -PI / 2;
     for (const sx of [-1, 1]){ const ch = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, Wh - y, 4), M.metalD); ch.position.set(x + sx * 1.2 * Math.cos(a + PI / 2), (Wh + y) / 2 + 1, z + sx * 1.2 * Math.sin(a + PI / 2)); pic(ch); g.add(ch); }
@@ -337,7 +340,7 @@ function forge(L, K, pal, R, M){
     K.deco(new THREE.BoxGeometry(0.45, 0.3, 0.3), M.metalD, ax - 1.55, 1.62, az + 0.5);
     // the quench trough and the rack of tongs and hammers
     K.box(ax + 3.0, az + 1.0, 0.9, 0.5, 0.8, M.metalD, { climbable: true });
-    live(K.deco(new THREE.PlaneGeometry(1.6, 0.8), std(0x2a3a44, 0.15, 0.4, 0.2), ax + 3.0, 0.82, az + 1.0, -PI / 2));
+    live(K.deco(new THREE.PlaneGeometry(1.6, 0.8), std(0x2a3a44, 0.15, 0.4, 0.2), ax + 3.0, 0.82, az + 1.0, -PI / 2)); spot('tank', ax + 3, 0.8, az + 1, 0.7);
     K.box(ax - 3.2, az - 0.4, 0.25, 1.4, 2.4, M.wood);
     for (let k = -2; k <= 2; k++) K.deco(new THREE.CylinderGeometry(0.05, 0.05, 1.6, 5), M.metalD, ax - 3.0, 1.5, az - 0.4 + k * 0.5);
     // a mannequin with a half-finished suit beside it
@@ -390,7 +393,7 @@ function clan(L, K, pal, R, M){
     const beam = live(new THREE.Mesh(new THREE.CylinderGeometry(2.6, 3.0, 2.6, 8, 1, true), holoM(AMBER, 0.06))); beam.position.y = -1.4; hunt.add(beam);
     const moon = live(new THREE.Mesh(new THREE.SphereGeometry(0.3, 10, 8), hw)); hunt.add(moon);
     anim(moon, (o, t) => { o.position.set(Math.cos(t * 0.6) * 2.9, Math.sin(t * 0.6) * 0.6, Math.sin(t * 0.6) * 2.9); }); }
-  spinner(hunt, 0.14);
+  spinner(hunt, 0.14); spot('holo', 0, 3.4, 0, 1.5);
   // the clan's SEATS round it: heavy iron stools, the door's side left open
   for (let i = 0; i < 10; i++){
     const a = -PI / 2 + (i - 4.5) / 10 * PI * 1.6, r = 10.4, x = Math.cos(a) * r, z = Math.sin(a) * r;
@@ -408,6 +411,7 @@ function clan(L, K, pal, R, M){
     const f = live(K.deco(new THREE.ConeGeometry(0.5, 1.4 + R(), 7), (x * 3 | 0) % 2 ? M.fire : M.ember, x, 1.3, -H + 3 + (R() - 0.5) * 0.8));
     mark('fires', f); anim(f, (o, t, b) => { const k = 0.8 + Math.sin(t * 6 + x * 2) * 0.2; o.scale.set(1, k, 1); o.position.y = b.y + (k - 1) * 0.6; });
   }
+  for (const x of [-6, 0, 6]) spot('blaze', x, 1.3, -H + 3, 0.7);
   clanBanner(K, M, 0, 13, -H - 2.0, 0, 6, 12);   // the clan's great banner over the hearth
   // ARMOUR STANDS along the side walls: the clan's spare suits, each in its own colours
   const suits = [0x6a2a24, 0x3a5a4a, 0x4a4a6a, 0x8a7a4a, 0x2a2c30, 0x5a6a7a];
@@ -512,7 +516,7 @@ function vault(L, K, pal, R, M){
     for (const sx of [-0.52, 0.52]) part(new THREE.CylinderGeometry(0.08, 0.08, 0.9, 6), 1.3, sx);
     for (let i = 0; i < 2; i++){ const r = live(new THREE.Mesh(new THREE.TorusGeometry(1.0 + i * 0.25, 0.02, 4, 40), hm)); r.rotation.x = PI / 2; r.position.y = 0.3 + i * 1.6; q.add(r); }
     const beam = live(new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.6, 2.4, 12, 1, true), holoM(AMBER, 0.035))); beam.position.y = 1.0; q.add(beam); }
-  spinner(q, 0.5);
+  spinner(q, 0.5); spot('holo', 0, 2.6, 0);
   // the SIGNET and the MISSION RECORDS: a lit pedestal each before the west wall, the clan's mark huge over them
   mark('stands', K.column(-22, -6, 0.8, 1.2, M.stoneD, { wallKick: false, seg: 8, taper: 0.85 }));
   const sig = live(K.deco(new THREE.TorusGeometry(0.45, 0.09, 8, 24), glowM(0xffd27a), -22, 2.2, -6));
@@ -542,7 +546,7 @@ function hangar(L, K, pal, R, M){
   pic(K.deco(new THREE.BoxGeometry(1.4, 1.4, 34), M.metalD, -30, Wh + 1, -4));
   pic(K.deco(new THREE.BoxGeometry(16, 1.2, 1.2), std(0xd9a43a, 0.6, 0.4), -22, Wh + 2, -4));
   pic(K.deco(new THREE.CylinderGeometry(0.06, 0.06, Wh - 6, 4), M.metalD, -16, Wh / 2 + 4, -4));
-  pic(K.deco(new THREE.BoxGeometry(1.6, 0.8, 1.6), M.metalD, -16, 7.6, -4));
+  pic(K.deco(new THREE.BoxGeometry(1.6, 0.8, 1.6), M.metalD, -16, 7.6, -4)); spot('chain', -16, 7.6, -4);
   // the LIFT PAD and the clan's SHIP on it, set at an angle, ramp down toward the way in
   const PX = 2, PZ = 4;
   K.box(PX, PZ, 12, 13, 0.2, M.metalD, { climbable: true });
@@ -554,7 +558,7 @@ function hangar(L, K, pal, R, M){
     anim(l, (o, t) => { o.scale.setScalar(0.7 + (Math.sin(t * 3 + sx + sz * 2) > 0 ? 0.5 : 0)); });
   }
   shared.refugeShip = null;
-  shared.anchors.ship = { g: huntersShip(PX, PZ + 1, 0.6, pal), x: PX, z: PZ + 1, ry: 0.6 };
+  shared.anchors.ship = { g: huntersShip(PX, PZ + 1, 0.6, pal), x: PX, z: PZ + 1, ry: 0.6 }; spot('engine', PX, 2.4, PZ + 1);
   // fuel and cargo: tanks, crates stacked to climb, a cart of tools
   for (const [x, z] of [[-24, 20], [-18, 26]]){
     mark('tanks', [K.column(x, z, 1.6, 4.4, M.metal, { seg: 12, taper: 1 }), K.deco(new THREE.CylinderGeometry(1.65, 1.65, 0.3, 12), std(0xd9a43a, 0.6, 0.4), x, 3.4, z), K.deco(new THREE.SphereGeometry(1.6, 12, 6, 0, PI * 2, 0, PI / 2), M.metal, x, 4.4, z)]);
@@ -569,7 +573,7 @@ function hangar(L, K, pal, R, M){
     K.deco(new THREE.BoxGeometry(0.28, 0.18, len), M.metalD, (x0 + x1) / 2, 0.09, (z0 + z1) / 2, 0, Math.atan2(x1 - x0, z1 - z0)).userData.passThrough = true;
   }
   // the BOUNTY BOARD: an iron board on posts, pucks glowing on it, the quarry's faces flickering over them
-  { const bx = -20, bz = -12, ry = Math.atan2(0 - bx, -27 - bz);
+  { const bx = -20, bz = -12, ry = Math.atan2(0 - bx, -27 - bz); spot('console', bx, 2.4, bz);
     K.box(bx - 1.6 * Math.cos(ry), bz + 1.6 * Math.sin(ry), 0.2, 0.2, 3.6, M.metalD);
     K.box(bx + 1.6 * Math.cos(ry), bz - 1.6 * Math.sin(ry), 0.2, 0.2, 3.6, M.metalD);
     const back = K.deco(new THREE.BoxGeometry(4.0, 2.6, 0.2), M.metal, bx, 2.6, bz, 0, ry); back.userData.passThrough = true;

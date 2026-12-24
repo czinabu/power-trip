@@ -15,6 +15,7 @@ import { slumpAt } from './flung.js';
 import { FLUNG } from '../data/room-react.js';
 import { solidAt } from '../world/collision.js';
 import { scorch } from '../fx/scorch.js';
+import { matterAt } from '../world/matter.js';
 
 /* a shove meets a foe: 0 it works in full · 1 it only skids · 2 it is braced. Only a skilled blade learns */
 export function digIn(e, power){
@@ -79,13 +80,19 @@ export function stormLock(e){
   e.state = 'recover'; e.st = 0.3;
 }
 
+// a body meeting a wall (or, thrown, another body): the blow, and the wall taking it
+function intoWall(e, nx, nz){
+  const p = e.group.position; S.punch(p, 1, e);
+  const at = V3(p.x - nx * 0.6, p.y + 1, p.z - nz * 0.6), on = matterAt(at, 0.8);
+  if (on) S.knock(at, on, 0.9, 0.85);
+}
 /* DRIVEN INTO A WALL by a Push (armed in damage.js, met in ai.js by a skidding or thrown body): it hangs there, open */
 export function armWall(e){ e.wallT = G.gt + F.wall.time; }
 export function hitsWall(e, nx, nz, speed){   // (nx, nz: out of the wall)
   if (!(G.gt < (e.wallT || 0)) || speed < F.wall.speed || e.dead) return;
   e.wallT = 0; e.skid = null;
   const p = e.group.position;
-  burst(V3(p.x - nx * 0.5, p.y + 1.2, p.z - nz * 0.5), 0xb8c2c8, 10, 6, 4); S.punch(p, 1); G.shake = Math.max(G.shake, 0.4);
+  burst(V3(p.x - nx * 0.5, p.y + 1.2, p.z - nz * 0.5), 0xb8c2c8, 10, 6, 4); intoWall(e, nx, nz); G.shake = Math.max(G.shake, 0.4);
   damageEnemy(e, F.wall.dmg, V3(nx, 0, nz), 0);
   if (e.dead || e.noFloor || e.warbringer || e.yielding || e.state === 'yield') return;
   if (skilled(e)){ if (G.gt - (e.wallAt ?? -99) < F.wall.again) return; e.wallAt = G.gt; }
@@ -103,7 +110,7 @@ export const hurlFlying = e => G.gt < (e.hurlT || 0) && (e.state === 'ragdoll' |
 const wallMark = (p, nx, nz) => { for (const d of [0.4, 0.6, 0.8, 1.05]) if (solidAt(p.x - nx * d, p.y + 1.2, p.z - nz * d)) return scorch(V3(p.x - nx * (d - 0.17), p.y + 1.2, p.z - nz * (d - 0.17)), 1.3, V3(nx, 0, nz), { heat: 0, strength: 0.5 }); };
 function smack(e, nx, nz){
   const p = e.group.position;
-  burst(V3(p.x, p.y + 1, p.z), 0xb8c2c8, 8, 6, 4); S.punch(p, 1); G.shake = Math.max(G.shake, 0.3);
+  burst(V3(p.x, p.y + 1, p.z), 0xb8c2c8, 8, 6, 4); intoWall(e, nx, nz); G.shake = Math.max(G.shake, 0.3);
   if (!e.dead) damageEnemy(e, e.hurlD, V3(nx, 0, nz), 0);
 }
 export function hurlWall(e, nx, nz, sure){   // (nx, nz: out of the face it hit · sure: the caller already knows it was flying)

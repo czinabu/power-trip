@@ -7,6 +7,7 @@ import { shared } from '../../state.js';
 import { spawnBarrel } from '../hazards.js';
 import { V3 } from '../../utils.js';
 import { arenaKit, seeded } from './kit.js';
+import { spot } from '../spots.js';
 
 /* THE WAR CAMP (64 across, half 32), on a grey plateau at dusk.
      · the APPROACH in the south (z −32…−12): rocks and the band's dropped supply crates;
@@ -69,7 +70,7 @@ export function buildWarcampArena(L){
     const n0 = mark(); K.box(sx * 17, 6, 4.5, 2.6, 3.4, wall);
     K.deco(new THREE.BoxGeometry(9.4, 0.3, 5.6), wallD, sx * 17, 3.55, 6);
     for (const k of [-1, 1]) picture(K.deco(new THREE.BoxGeometry(1.4, 0.4, 0.05), lamp, sx * 17 + k * 2.6, 2.6, 3.37));
-    named.barracks.push(kids.slice(n0));
+    named.barracks.push(kids.slice(n0)); spot('radio', sx * 17, 1.8, 3.4, 1.2); spot('generator', sx * 17, 1.2, 8.8);
   }
   for (const [x, z, ax] of [[-8, -1, 1], [8, -1, 1], [0, 8, 1], [-24, 18, 0], [24, 18, 0], [-10, 16, 0], [10, 16, 0]])
     named.bags.push(K.box(x, z, ax ? 2.4 : 0.6, ax ? 0.6 : 2.4, 1.6, sand));
@@ -77,7 +78,7 @@ export function buildWarcampArena(L){
   { const fx = -25, fz = 4, n0 = mark();   // the walker's repair frame: two legs and a crossbeam (a climb), a dead walker leg hanging in it
     for (const s of [-1, 1]) K.column(fx, fz + s * 3, 0.5, 6, metalD, { seg: 6, taper: 1 });
     picture(K.deco(new THREE.BoxGeometry(1.2, 0.8, 7.2), metal, fx, 6.2, fz));
-    picture(K.deco(new THREE.CylinderGeometry(0.45, 0.6, 3.6, 8), metal, fx, 3.6, fz)); named.frame = kids.slice(n0); }
+    picture(K.deco(new THREE.CylinderGeometry(0.45, 0.6, 3.6, 8), metal, fx, 3.6, fz)); named.frame = kids.slice(n0); spot('welder', fx, 2.4, fz); spot('chain', fx, 5, fz); }
   for (const [x, z] of [[22, 0], [-14, -4]]) spawnBarrel(V3(x, 0, z));
 
   // ---- the COMMAND POST: a raised deck under the comms mast ----
@@ -87,6 +88,7 @@ export function buildWarcampArena(L){
     K.column(cx, cz + 6.5, 0.45, 14, metalD, { seg: 8, taper: 0.6 });
     for (const y of [6, 10, 13.6]) picture(K.deco(new THREE.BoxGeometry(2.4 - y * 0.08, 0.12, 0.12), metalD, cx, y, cz + 6.5));
     picture(K.deco(new THREE.SphereGeometry(0.3, 8, 6), red, cx, 14.2, cz + 6.5)); named.post = kids.slice(n0);
+    spot('mast', cx, 5, cz + 6.5, 1.3); for (const s of [-1, 1]) spot('console', cx + s * 4.5, 2, cz + 4.4);
     K.banner(cx, 4.2, cz + 5.9, Math.PI, 2.4, 3.2, cloth, 0x1a1a1a); }
 
   // ---- the plateau's rim past the edge, and scattered snow ----

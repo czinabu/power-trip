@@ -20,6 +20,7 @@ import { burst } from './particles.js';
 import { flashLight } from './lights.js';
 import { scorchGround } from './scorch.js';
 import { gust } from './wind.js';
+import { engine } from '../audio/sky.js';
 import { shipGeo, glowMat } from '../world/warfront.js';
 import { squadDuck, squadCheer } from '../allies/squad-react.js';
 import { playerPos } from '../player/helpers.js';
@@ -134,7 +135,7 @@ function gunship({ x, z, ux, uz, len, T, s, r }){
   g.add(new THREE.Mesh(q.geo, hullMat), eng);
   g.scale.setScalar(SCALE); sh.scale.setScalar(SCALE); g.rotation.order = sh.rotation.order = 'YXZ';
   const yaw = Math.atan2(ux, uz); g.rotation.y = sh.rotation.y = yaw;
-  scene.add(g, sh);
+  scene.add(engine(g, 'gunship', { size: 1.1, bus: 'sfx' }), sh);
   const bolts = [], shots = s.flatMap(([bx, bz, t], i) => [0, 1, 2].map(j => ({ x: bx + rand(-0.7, 0.7), z: bz + rand(-0.7, 0.7), t: t - 0.12 + j * 0.05, side: (i + j) % 2 ? 1 : -1 })));
   // down out of the sky behind him, level and low along the line, then up and away
   const ease = (a, b, k) => { const w = clamp((k - a) / (b - a), 0, 1); return w * w * (3 - 2 * w); };
@@ -165,9 +166,7 @@ function gunship({ x, z, ux, uz, len, T, s, r }){
     if (!clear && t > endAt + 0.45){ clear = true; squadCheer(); }
   }, end(){ scene.remove(g, sh); sh.material.dispose(); for (const b of bolts) scene.remove(b.m); } });
   for (const [bx, bz, t] of s) at(t, () => strafed(V3(bx, 0, bz), r));
-  // the roar: it comes up behind him, goes over and falls away
-  sfx(58, T * 0.55, 'sawtooth', 0.08, 118); sfx(230, T * 0.5, 'triangle', 0.035, 420);
-  at(T * 0.45, () => { sfx(112, T * 0.6, 'sawtooth', 0.085, 40); sfx(400, T * 0.5, 'triangle', 0.03, 150); shake(playerPos(), 0.25); });
+  at(T * 0.45, () => shake(playerPos(), 0.25));   // (as it goes over: its roar comes with it, audio/sky.js)
 }
 const UP = V3(0, 1, 0), FWD = V3(0, 0, 1);
 function strafed(p, R){   // a stitched line: small sharp hits, green at the heart, a dirt kick

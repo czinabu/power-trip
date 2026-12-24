@@ -186,7 +186,7 @@ export function finisherStrike(sw){
     const f = V3(e.group.position.x - pp.x, 0, e.group.position.z - pp.z); if (f.lengthSq() > 1e-4) f.normalize(); else f.copy(fwd());
     const done = F.last; F.last = null;
     scarBody(e.group, f, sw.dir, true);
-    beatFx(e, f, b, true, st, false);
+    beatFx(e, f, b, true, st, false); S.saberCut(V3(e.group.position.x - f.x * 0.4, e.group.position.y + 1.2, e.group.position.z - f.z * 0.4), 1.4, null, e);
     done();
     return;
   }

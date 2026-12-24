@@ -29,7 +29,8 @@ import { burst } from '../fx/particles.js';
 import { floater } from '../fx/floaters.js';
 import { explosion, sparks } from '../fx/ink.js';
 import { S, sfx } from '../audio/sfx.js';
-import { distantBoom } from '../audio/director.js';
+import { engine } from '../audio/sky.js';
+import { footfall, legLift } from '../audio/stride.js';
 import { blastAllies } from '../allies/squad.js';
 import { makeBeacon, setMarkerColor, pulseMarker, setObjectiveHud, hostilesAlive, mmss } from './objectives.js';
 import { LOCK, lockRate } from './locks.js';
@@ -140,7 +141,7 @@ function buildMesh(scale){
   root.traverse(o => { if (o.isMesh){ o.castShadow = true; o.receiveShadow = true; } });
   lamp.castShadow = false;
   root.scale.setScalar(scale);
-  scene.add(root);
+  scene.add(engine(root, 'walker', { size: scale, bus: 'sfx', power: () => W.fk > 0 || W.wreck ? 0 : W.phase === 'down' ? 0.5 : 1 }));
   return { root, body, head, neck, guns, lamp, legs, mats: M };
 }
 
@@ -205,7 +206,7 @@ function stepFeet(dt){
       g.swing = true; g.t = 0; g.dur = SWING * st / Math.max(0.4, W.v);
       g.from.copy(g.pos);
       hipGround(g.L, st * 0.45 + W.v * g.dur, g.to);
-      sfx(rand(70, 90), 0.4, 'sawtooth', 0.025, 50);
+      legLift(g.pos, s);
     }
   }
 }
@@ -214,7 +215,7 @@ function plant(g){
   const T = W.T, s = sc(), r = (T.foot || 1.9) * s, p = g.pos;
   for (let k = 0; k < 4; k++){ const a = rand(0, Math.PI * 2); burst(V3(p.x + Math.cos(a) * r, 0.3, p.z + Math.sin(a) * r), 0xdfe6ee, 3, 4, 2.5, 1.1); }
   const me = playerPos(), d = Math.hypot(me.x - p.x, me.z - p.z);
-  distantBoom(d * 0.6);
+  footfall(p, s);
   G.shake = Math.max(G.shake, clamp(0.5 - d / 60, 0, 0.5));
   if (W.phase === 'march' && meIn(p.x, p.z, r + 0.6, 2.2)){
     if (hurtMe(T.stomp.dmg, p.x, p.z) !== 'none') shoveMe(T.stomp.shove, p.x, p.z, 4);
@@ -381,6 +382,19 @@ function anchorSpot(a){
   const g = W.legs[a.leg], s = sc(), out = (W.T.foot + W.T.anchor.out) * s;
   const c = Math.cos(W.yaw), sn = Math.sin(W.yaw), sx = g.L.sx;
   a.x = g.pos.x + sx * c * out; a.z = g.pos.z - sx * sn * out;
+}
+
+/* IT IS COMING: over the last of the objective before it (frac: how far that is along) its steps are heard, from out past
+   where it walks in, each one nearer. Every screen works it out for itself (game/mission.js) */
+const COME = { from: 0.5, far: 190, every: 1.04, t: 0, n: 0 };   // the share of the objective it starts at · m short of its path then · s between feet (its own pace)
+export function walkerComing(o, frac, dt){
+  if (!o || o.kind !== 'walker' || W.on || !(frac > COME.from)){ COME.t = 0; return; }
+  if ((COME.t -= dt) > 0) return;
+  COME.t = COME.every; COME.n++;
+  const [[x, z], [x1, z1]] = o.path, l = Math.hypot(x - x1, z - z1) || 1, away = COME.far * (1 - clamp((frac - COME.from) / (1 - COME.from), 0, 1)) + 6;
+  const at = V3(x + (x - x1) / l * away, 0, z + (z - z1) / l * away), pp = playerPos();
+  footfall(at, (o.scale || WALKER.scale) * (COME.n % 2 ? 1 : 0.8) * (1 + away / 400));   // (front foot, back foot; the ground carries it further than the air, or a battle would drown it out)
+  G.shake = Math.max(G.shake, 0.16 * (1 - clamp(Math.hypot(at.x - pp.x, at.z - pp.z) / 170, 0, 1)));
 }
 
 /* ---------- the host: the objective kind (game/mission.js KINDS.walker) ---------- */

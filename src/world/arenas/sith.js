@@ -7,6 +7,7 @@ import { hazardZones, shared } from '../../state.js';
 import { spawnBarrel } from '../hazards.js';
 import { arenaKit, seeded } from './kit.js';
 import { skin } from '../dress.js';
+import { spot } from '../spots.js';
 
 /* THE SITH AMPHITHEATRE (half-size 32). A sunken duelling floor in the Citadel, open to the storm, ringed with tiered
    stands where the cult watches. The last waves are fought on the floor and Vexis steps down off his throne for the end:
@@ -59,7 +60,7 @@ export function buildSithArena(L){
       if (side === 'n' && Math.abs(a) < 11) continue;
       const n0 = count();
       put(new THREE.CylinderGeometry(0.5, 0.35, 1.2, 8), dark, a, 0.6 + 1.2, off);
-      put(new THREE.ConeGeometry(0.35, 0.9, 8), glow, a, 2.85, off).userData.noBake = true;
+      put(new THREE.ConeGeometry(0.35, 0.9, 8), glow, a, 2.85, off).userData.noBake = true; spot('fire', ns ? a : sz*off, 2.8, ns ? sz*off : a);
       named.braziers.push(since(n0));
     }
   }
@@ -77,7 +78,7 @@ export function buildSithArena(L){
     K.deco(new THREE.BoxGeometry(2.8, 1.2, 2.8), stoneD, x, 0.6, z);
   }
   K.deco(new THREE.BoxGeometry(3.2, 6, 1.2), dark, 0, 1.2 + 3, -(off - 0.2));          // the throne's back
-  named.throne = { off, parts: since(throne0) };
+  named.throne = { off, parts: since(throne0) }; spot('altar', 0, 2, -(H - 2), 1.6);
   K.box(0, -(H - 0.9), 1.4, 0.9, 1.2 + 1.0, dark);                                     // its seat (on the top rise)
   for (const sx of [-1, 1]) K.deco(new THREE.BoxGeometry(0.3, 1.5, 1.6), metal, sx*1.55, 2.6, -(H - 0.9));
   for (const [hx, hz, h, z] of [[7, 2.6, 0.4, -(H - 2.6)], [5.4, 2.0, 0.8, -(H - 2.0)], [3.6, 1.4, 1.2, -(H - 1.4)]]){
@@ -123,7 +124,7 @@ export function buildSithArena(L){
 
   // ---- LIGHTNING RODS: the storm comes down through them ----
   [[-21, 5], [21, -9], [8, 21]].forEach(([x, z], i) => {
-    named.rods.push([x, z]);
+    named.rods.push([x, z]); spot('pylon', x, 5, z, 1.3);
     K.column(x, z, 0.22, 6.5, metal, { wallKick: false, seg: 6, taper: 0.4 });
     K.deco(new THREE.SphereGeometry(0.32, 8, 6), glow, x, 6.7, z).userData.noBake = true;
     K.deco(new THREE.RingGeometry(2.4, 2.7, 24), inlay, x, 0.03, z, -Math.PI/2);

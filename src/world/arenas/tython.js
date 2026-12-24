@@ -20,6 +20,7 @@ import { put, turned, radiusAt, seamRing, profile, plan, engine, leg, navLight }
 import { dressShuttle } from './parked-ships-look.js';
 import { growWing } from './growth-kit.js';
 import { buildGrowth } from '../../game/hub-growth.js';
+import { spot } from '../spots.js';
 
 // the sanctum's stone, from the wing's palette (data/worlds.js TY_PAL)
 const hallPal = (p) => ({ stone: p.stone, stoneD: p.wall, rib: p.rib, roof: p.roof, coffer: p.coffer, trim: p.trim, mosaic: { blue: p.tile, gem: p.kyber } });
@@ -48,6 +49,7 @@ function waystone(K, pal, x, z){
   K.deco(new THREE.CylinderGeometry(0.75, 0.75, 0.16, 8), std(pal.trim ?? 0xd8b860, 0.5, 0.5), x, 1.55, z);
   const shard = live(K.deco(new THREE.OctahedronGeometry(0.32), glowM(pal.kyber ?? 0x5ad2ff), x, 2.25, z));
   anim(shard, (o, t, b) => { o.position.y = b.y + Math.sin(t * 1.6) * 0.12; o.rotation.y = t * 0.9; });
+  spot('kyber', x, 2.25, z);
 }
 /* a GUARDIAN on a colossal scale: hooded, robed, both hands on a blade planted point-down. With collision on its plinth */
 function colossus(K, x, z, ry, s, stone, stoneD, trim, shade){
@@ -78,7 +80,7 @@ function planter(K, x, z, pal, R, big = 1){
     const a = R() * PI * 2, d = R() * 1.6 * big, y = 0.95 + h * (0.72 + R() * 0.3);
     const m = K.deco(new THREE.IcosahedronGeometry((2.2 + R() * 1.1) * big, 0), leaf[i % 2], x + Math.cos(a) * d, y, z + Math.sin(a) * d, R(), R(), R()); m.userData.passThrough = true; crown.push(m);   // (the crown: leaves overhead, nothing to land on)
   }
-  mark('trees', { base, trunk, crown, r, h, big });
+  mark('trees', { base, trunk, crown, r, h, big }); spot('tree', x, h * 0.8, z, big);
 }
 /* a terrace past the open arches: a ledge, a balustrade, and the drop to the valley beyond (pictures past the edge) */
 function terrace(side, off, len, stone, trim){
@@ -116,7 +118,8 @@ function hall(L, K, pal, R){
   K.deco(new THREE.TorusGeometry(13, 0.14, 8, 96), trim, 0, 0.4, 0, -PI / 2).userData.noOutline = true;   // a gold lip round the dais edge
   { const wm = waterM(pal.water ?? 0x4fb4d4, { deep: 0x1d5c78, r0: 4.2, r1: 10.5 });
     const pool = live(K.deco(new THREE.RingGeometry(4.2, 10.5, 96, 4), wm, 0, 0.46, 0, -PI / 2));
-    anim(pool, (o, t) => { wm.userData.water.uT.value = t; }); }
+    anim(pool, (o, t) => { wm.userData.water.uT.value = t; });
+    for (let i = 0; i < 6; i++) spot('stream', Math.cos(i * PI / 3) * 8, 0.5, Math.sin(i * PI / 3) * 8, 0.7); }
   K.column(0, 0, 1.3, 1.3, trim, { wallKick: false, seg: 12, taper: 0.8 });
   /* (art pass: the projector's cone and the map's white core were bright enough together, additive under the oculus
      light, that the bloom turned the whole map into one white blob. Fainter cone, a pale-blue core instead of white) */
@@ -127,7 +130,7 @@ function hall(L, K, pal, R){
     blk(1.5, 0.5, 1.5, 0, 0, hw); blk(1.1, 0.35, 0.6, 0, -1.4); blk(0.6, 0.3, 1.2, 1.3, 0); blk(0.6, 0.3, 1.2, -1.3, 0); blk(0.8, 0.2, 0.8, 0, 1.3);
     blk(0.4, 0.04, 4.2, 0, 0); blk(4.2, 0.04, 0.4, 0, 0);
     const ring = live(new THREE.Mesh(new THREE.TorusGeometry(2.6, 0.03, 4, 64), hm)); ring.rotation.x = PI / 2; map.add(ring); }
-  spinner(map, 0.25);
+  spinner(map, 0.25); spot('holo', 0, 4, 0, 1.6);
   // the four FOUNDERS: colossal guardians between the processional and the open arcades, facing the pool
   for (const [x, z] of [[-32, -22], [32, -22], [-32, 22], [32, 22]]) colossus(K, x, z, Math.atan2(-x, -z) + PI, 1.25, stone, stoneD, trim, shade);
   // Tython brought in: planters of trees along the arcades, and between the founders
@@ -167,7 +170,7 @@ function council(L, K, pal, R){
     pts.userData.noBake = true; gal.add(pts);
     const core = live(new THREE.Mesh(new THREE.SphereGeometry(0.35, 12, 8), glowM(0xfff0d0))); gal.add(core);
     const beam = live(new THREE.Mesh(new THREE.CylinderGeometry(3.4, 3.2, 2.8, 32, 1, true), holoM(pal.kyber ?? 0x5ad2ff, 0.08))); beam.position.y = -1.5; gal.add(beam); }
-  spinner(gal, 0.12);
+  spinner(gal, 0.12); spot('holo', 0, 3.4, 0, 1.6);
   // twelve SEATS in a ring facing the table, the door's side left open
   const seat = std(pal.cloth ?? 0x2e6a8a, 0.9), wood = std(pal.woodD ?? 0x52361e, 0.85);
   for (let i = 0; i < 12; i++){
@@ -314,6 +317,7 @@ export function shuttle(K, pal, x, z, y0 = 0, fly = null){
   live(put(g, new THREE.PlaneGeometry(2.3, 2.1), glowM(0xfff0d0, 0.92), 0, gy + 1.15, rz0 + 0.04));   // the lit hold
   put(g, new THREE.BoxGeometry(2.7, 0.18, 0.2), metal, 0, gy + 2.25, rz0 + 0.06);
   dressShuttle(g, { gold, stripe, hullD, panel, dark, lit: glowM(0xffe0a0, 0.95) }, { cy, gy, radius: z => radiusAt(prof, z) });
+  spot('engine', x, 2.4, z + 4.4, 0.8);
   // COLLISION: the hull solid from the floor up (you walk round it, not under), the nose, the wings overhead slabs, the
   // engines' columns, and two low hidden steps up the ramp
   K.slab(x, z - 0.2, 2.6, 6.0, 0, gy + 3.4);
@@ -433,7 +437,7 @@ function archives(L, K, pal, R){
   { const hm = holoM(pal.kyber ?? 0x5ad2ff, 0.4);
     for (let i = 0; i < 3; i++){ const t = live(new THREE.Mesh(new THREE.TorusGeometry(1.1 + i * 0.35, 0.03, 4, 48), hm)); t.rotation.x = PI / 2 + i * 0.5; t.rotation.y = i * 0.8; holo.add(t); }
     const c = live(new THREE.Mesh(new THREE.IcosahedronGeometry(0.55, 1), holoM(0xffffff, 0.5))); holo.add(c); }
-  spinner(holo, 0.4);
+  spinner(holo, 0.4); spot('holo', 0, 3, 0, 1.4);
   for (let i = 0; i < 6; i++){
     const a = i / 6 * PI * 2 + PI / 6, x = Math.cos(a) * 8, z = Math.sin(a) * 8;
     if (Math.abs(z) < 2 && x > 0) continue;   // (the way in from the door stays clear)
@@ -443,7 +447,7 @@ function archives(L, K, pal, R){
   for (const z of [-4.5, 4.5]){
     mark('posts', K.column(-22, z, 0.8, 1.2, stoneD, { wallKick: false, seg: 10, taper: 0.85 }));
     const cube = live(K.deco(new THREE.BoxGeometry(0.7, 0.7, 0.7), glowM(z < 0 ? 0x7ad8ff : 0xffd27a), -22, 2.2, z, PI / 4, 0, PI / 4));
-    anim(cube, (o, t, b) => { o.rotation.y = t * 0.8; o.position.y = b.y + Math.sin(t * 1.3) * 0.1; });
+    anim(cube, (o, t, b) => { o.rotation.y = t * 0.8; o.position.y = b.y + Math.sin(t * 1.3) * 0.1; }); spot(z < 0 ? 'kyber' : 'holo', -22, 2.2, z);
   }
 }
 
@@ -478,7 +482,7 @@ function trophies(L, K, pal, R){
     for (const sx of [-1, 1]){ const p = live(new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.9), hm)); p.position.set(sx * 0.36, 0, 0); p.rotation.y = sx * 0.35; book.add(p); }
     for (let k = 0; k < 4; k++){ const l = live(new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.03), hw)); l.position.set(-0.36, 0.25 - k * 0.15, 0.02); l.rotation.y = -0.35; book.add(l); }
     const ring = live(new THREE.Mesh(new THREE.TorusGeometry(1.1, 0.02, 4, 48), hm)); ring.rotation.x = PI / 2; ring.position.y = -0.6; book.add(ring); }
-  anim(book, (o, t, b) => { o.rotation.y = t * 0.3; o.position.y = b.y + Math.sin(t * 1.1) * 0.1; });
+  anim(book, (o, t, b) => { o.rotation.y = t * 0.3; o.position.y = b.y + Math.sin(t * 1.1) * 0.1; }); spot('holo', 0, 2.5, 0);
   // lamps on tall stands between the plinths, and benches down the south arcade
   for (const [x, z] of [[-6, -15.5], [6, -15.5], [0, 15], [-20, -6], [-20, 6]]){
     mark('lamps', K.column(x, z, 0.16, 3.2, std(pal.bronze ?? 0x9a7440, 0.5, 0.5), { wallKick: false, seg: 8, taper: 1 }));
@@ -527,7 +531,7 @@ function forge(L, K, pal, R){
   }
   // the floor's own crystals: a few clusters in the play space, solid (stand behind them, hop over the low ones)
   for (const [x, z, h] of [[-14, -6, 2.4], [15, -8, 3.2], [-16, 12, 1.8], [17, 14, 2.6]]){
-    mark('stumps', K.column(x, z, 1.1, h, std(pal.rockD ?? 0x2a2a34, 1), { wallKick: false, seg: 7, taper: 0.7 }));
+    mark('stumps', K.column(x, z, 1.1, h, std(pal.rockD ?? 0x2a2a34, 1), { wallKick: false, seg: 7, taper: 0.7 })); spot('kyber', x, h + 0.6, z, 1.4);
     for (let k = 0; k < 4; k++){
       const c = new THREE.Mesh(new THREE.OctahedronGeometry(1, 0), kyber[k]); c.scale.set(0.3, 1 + R(), 0.3);
       c.position.set(x + (R() - 0.5) * 1.2, h + 0.6, z + (R() - 0.5) * 1.2); c.rotation.set((R() - 0.5) * 0.7, R() * 3, (R() - 0.5) * 0.7);
@@ -546,8 +550,9 @@ function forge(L, K, pal, R){
     const bits = [[new THREE.CylinderGeometry(0.11, 0.11, 0.5, 10), metal], [new THREE.CylinderGeometry(0.13, 0.12, 0.3, 10), dk],
       [new THREE.CylinderGeometry(0.12, 0.14, 0.22, 10), gold], [new THREE.TorusGeometry(0.14, 0.03, 6, 14), gold], [new THREE.BoxGeometry(0.06, 0.16, 0.12), dk]];
     bits.forEach(([geo, m], i) => { const b = live(new THREE.Mesh(geo, m)); const a = i / bits.length * PI * 2; b.position.set(Math.cos(a) * 1.0, Math.sin(i * 1.7) * 0.2, Math.sin(a) * 1.0); b.rotation.z = 0.4 * i; parts.add(b); }); }
-  anim(parts, (o, t) => { o.rotation.y = t * 0.35; });
+  anim(parts, (o, t) => { o.rotation.y = t * 0.35; }); spot('kyber', 0, 3, 6, 1.6);
   // light pools on the floor round the brightest clusters
   for (let i = 0; i < 6; i++){ const a = i / 6 * PI * 2 + 0.4, r = H - 3;
-    live(K.deco(new THREE.CircleGeometry(4 + R() * 2, 24), holoM(i % 2 ? 0x5ad2ff : 0x7aff8a, 0.08), Math.cos(a) * r, 0.03, Math.sin(a) * r, -PI / 2)); }
+    live(K.deco(new THREE.CircleGeometry(4 + R() * 2, 24), holoM(i % 2 ? 0x5ad2ff : 0x7aff8a, 0.08), Math.cos(a) * r, 0.03, Math.sin(a) * r, -PI / 2));
+    spot(i % 2 ? 'kyber' : 'drip', Math.cos(a) * r, 0.2, Math.sin(a) * r); }
 }

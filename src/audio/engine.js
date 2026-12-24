@@ -14,6 +14,7 @@
 import { shared, player } from '../state.js';
 import { camera } from '../engine/renderer.js';
 import { clamp } from '../utils.js';
+import { TEXTURES, writeTexture } from './textures.js';
 
 const loadVol = (k, d) => { try { const v = parseFloat(localStorage.getItem(k)); return isNaN(v) ? d : clamp(v, 0, 1); } catch(e){ return d; } };
 
@@ -22,7 +23,7 @@ export const AE = {
   bus: {},            // sfx | amb | music | ui | cue
   vol: { sfx: loadVol('sw_sfxvol', 1), music: loadVol('sw_musvol', 0.8) },
   muffle: null, room: null, roomIn: null, duck: null, limiter: null,
-  noise: {},          // white | pink | brown AudioBuffers (2 s, looped or sliced)
+  noise: {},          // white | pink | brown AudioBuffers (2 s, looped or sliced), and the textures written so far (noiseBuf)
   live: 0,            // voices currently sounding (capped so a huge fight can't overload the mix)
 };
 const VOICE_CAP = 64;
@@ -46,6 +47,27 @@ function makeNoise(kind){
     } else { last = (last + 0.02 * w) / 1.02; d[i] = last * 3.5; }   // brown
   }
   return buf;
+}
+
+/* a noise buffer by name: white, pink, brown, or a texture (audio/textures.js), written the first time it's wanted */
+export function noiseBuf(name){
+  if (AE.noise[name]) return AE.noise[name];
+  const T = TEXTURES[name];
+  if (!T) return AE.noise.white;
+  const ch = writeTexture(name), b = ac().createBuffer(ch.length, ch[0].length, T.sr);
+  ch.forEach((d, i) => b.copyToChannel(d, i));
+  return (AE.noise[name] = b);
+}
+/* write the textures a place will want in idle time, one at a time, before anything asks to play them */
+const idle = f => window.requestIdleCallback ? requestIdleCallback(f, { timeout: 3000 }) : setTimeout(f, 200);
+let toWarm = [];
+export const noiseReady = name => !!AE.noise[name] || !TEXTURES[name];
+export function warmNoise(names){
+  const was = toWarm.length;
+  toWarm = [...new Set([...names, ...toWarm])].filter(n => !noiseReady(n));
+  if (was || !toWarm.length) return;   // (already at it)
+  const next = () => { const n = toWarm.shift(); if (n) noiseBuf(n); if (toWarm.length) idle(next); };
+  idle(next);
 }
 
 /* a synthetic room: stereo exponentially-decaying noise, darkened over its tail */
@@ -141,7 +163,7 @@ export function initEngine(){
   for (const k of ['white', 'pink', 'brown']) AE.noise[k] = makeNoise(k);
   AE.ready = true;
   setRoom('menu');
-  const rest = Object.keys(ROOMS).filter(k => k !== 'menu'), idle = window.requestIdleCallback ? f => requestIdleCallback(f, { timeout: 3000 }) : f => setTimeout(f, 200);
+  const rest = Object.keys(ROOMS).filter(k => k !== 'menu');
   const warm = () => { const k = rest.shift(); if (k){ irFor(k); idle(warm); } };
   idle(warm);
 
@@ -165,9 +187,9 @@ export function setBusVol(kind, v){
 /* the music + ambience bed dips out of the way of a big moment (explosion, parry, boss slam) */
 export function duck(depth, hold){
   if (!AE.ready) return;
-  const g = AE.duck.gain, t = now();
-  g.cancelScheduledValues(t); g.setValueAtTime(Math.max(0.0001, g.value), t);
-  g.linearRampToValueAtTime(1 - depth, t + 0.03);
+  const g = AE.duck.gain, t = now(), v = Math.max(0.0001, g.value);
+  g.cancelScheduledValues(t); g.setValueAtTime(v, t);
+  g.linearRampToValueAtTime(Math.min(v, 1 - depth), t + 0.03);   // (a small one on the heels of a big one doesn't lift it)
   g.setTargetAtTime(1, t + 0.03 + (hold || 0.15), 0.35);
 }
 
@@ -218,7 +240,8 @@ export function place(pos, reach = 11){
 
 /* ---------- the voice builder ----------
    play({ ...spec }) builds one short-lived voice and schedules it. Fields (all optional):
-     src   'osc' (default) | 'noise'          type   oscillator wave            color  'white' | 'pink' | 'brown'
+     src   'osc' (default) | 'noise'          type   oscillator wave            color  'white' | 'pink' | 'brown', or a texture
+     buf   an AudioBuffer played once as it is, at level g (audio/hits.js): its own shape, so a, d and hold are not used
      f, f2 start / end pitch (Hz)             fc     pitch curve: 'exp' | 'lin'  det    detune (cents)
      g     peak gain    a attack (s)    d decay (s, from the attack end)    hold  time held at peak before decay
      filt  { type, f, f2, q }   a filter with an optional sweep over the voice
@@ -241,6 +264,9 @@ function driveCurve(k){
   return (_curves[key] = c);
 }
 const pos0 = v => Math.max(0.0001, v);
+// a filter's cutoff, a pan, a vibrato: worked out once a block (3 ms) and not once a sample. Nobody can hear the difference,
+// and a filter being swept costs a tenth of what it did
+const coarse = p => { try { p.automationRate = 'k-rate'; } catch(e){} return p; };
 
 export function play(s){
   if (!AE.ready || ac().state !== 'running') return;
@@ -251,13 +277,13 @@ export function play(s){
   if (P && P.d > 70) return;
   const A = ac(), t = now() + (s.at || 0) + 0.004;
   const jit = 1 + (Math.random() * 2 - 1) * (s.jit ?? 0.03);
-  const a = s.a ?? 0.004, hold = s.hold || 0, d = s.d ?? 0.15, dur = a + hold + d;
+  const a = s.a ?? 0.004, hold = s.hold || 0, d = s.d ?? 0.15, dur = s.buf ? s.buf.duration / ((s.rate || 1) * jit) : a + hold + d;
   const peak = (s.g ?? 0.1) * (P ? P.gain : 1);
   if (peak < 0.002) return;
 
   let src;
-  if (s.src === 'noise'){
-    src = A.createBufferSource(); src.buffer = AE.noise[s.color || 'white']; src.loop = true;
+  if (s.buf || s.src === 'noise'){
+    src = A.createBufferSource(); src.buffer = s.buf || noiseBuf(s.color || 'white'); src.loop = !s.buf;
     src.playbackRate.value = (s.rate || 1) * jit;
   } else {
     src = A.createOscillator(); src.type = s.type || 'sine';
@@ -277,24 +303,27 @@ export function play(s){
     if (s.vib){
       const v = A.createOscillator(), vg = A.createGain();
       v.frequency.value = s.vib.r; vg.gain.value = s.vib.d;
-      v.connect(vg); vg.connect(src.detune); v.start(t); v.stop(t + dur + 0.05);
+      v.connect(vg); vg.connect(coarse(src.detune)); v.start(t); v.stop(t + dur + 0.05);
     }
   }
   let node = src;
   if (s.drive){ const w = A.createWaveShaper(); w.curve = driveCurve(s.drive); w.oversample = '2x'; node.connect(w); node = w; }
   if (s.filt){
     const F = A.createBiquadFilter(); F.type = s.filt.type || 'lowpass';
-    F.frequency.setValueAtTime(s.filt.f, t);
+    coarse(F.frequency).setValueAtTime(s.filt.f, t);
     if (s.filt.f2) F.frequency.exponentialRampToValueAtTime(pos0(s.filt.f2), t + (s.filt.t || dur));
     if (s.filt.q) F.Q.value = s.filt.q;
     node.connect(F); node = F;
   }
   if (P && P.lp < 19000){ const F = A.createBiquadFilter(); F.type = 'lowpass'; F.frequency.value = P.lp; node.connect(F); node = F; }
   const g = A.createGain();
-  g.gain.setValueAtTime(0.0001, t);
-  g.gain.exponentialRampToValueAtTime(pos0(peak), t + a);
-  if (hold) g.gain.setValueAtTime(pos0(peak), t + a + hold);
-  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  if (s.buf) g.gain.value = peak;
+  else {
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(pos0(peak), t + a);
+    if (hold) g.gain.setValueAtTime(pos0(peak), t + a + hold);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  }
   node.connect(g);
   let out = g;
   const voices = [];   // extra oscillators (tremolo) to stop with the voice
@@ -306,27 +335,30 @@ export function play(s){
   }
   const pan = (P ? P.pan : s.pan || 0) * (s.panK ?? 1);
   if (pan || s.pdrift){
-    const p = A.createStereoPanner(), p0 = clamp(pan, -1, 1); p.pan.setValueAtTime(p0, t);
+    const p = A.createStereoPanner(), p0 = clamp(pan, -1, 1); coarse(p.pan).setValueAtTime(p0, t);
     if (s.pdrift) p.pan.linearRampToValueAtTime(clamp(p0 + s.pdrift, -1, 1), t + dur);
     out.connect(p); out = p;
   }
   out.connect(AE.bus[s.bus || 'sfx']);
   if (s.verb){ const r = A.createGain(); r.gain.value = s.verb; out.connect(r); r.connect((AE.send && AE.send[s.bus]) || AE.roomIn); }   // (a bus may bring its own room: audio/force.js)
-  if (s.src === 'noise') src.start(t, Math.random() * 1.5); else src.start(t);
+  if (s.src === 'noise' && !s.buf) src.start(t, Math.random() * src.buffer.duration * 0.75); else src.start(t);
   src.stop(t + dur + 0.03);
   for (const v of voices) v.stop(t + dur + 0.05);
   AE.live++; src.onended = () => { AE.live--; try { out.disconnect(); } catch(e){} };
 }
 
 /* ---------- continuous loops (saber hum, jetpack, flamethrower, ambience beds) ----------
-   loop() builds a held voice and returns a handle whose level/pitch/filter are steered every frame. */
+   loop() builds a held voice and returns a handle whose level/pitch/filter are steered every frame: set(level, Hz, pitch,
+   how fast) and at(pan, how fast). One that has gone quiet is unplugged, and costs nothing until it's turned up again
+   (nothing asks its oscillators for sound): so hold as many as you like, and turn them down to 0. */
+const QUIET = 0.0003;
 export function loop(spec){
   if (!AE.ready) return null;
   const A = ac(), t = now();
   const parts = [];
-  const filt = A.createBiquadFilter(); filt.type = spec.filt?.type || 'lowpass'; filt.frequency.value = spec.filt?.f || 1000; filt.Q.value = spec.filt?.q || 0.7;
+  const filt = A.createBiquadFilter(); filt.type = spec.filt?.type || 'lowpass'; coarse(filt.frequency).value = spec.filt?.f || 1000; filt.Q.value = spec.filt?.q || 0.7;
   const g = A.createGain(); g.gain.value = 0.0001;
-  const pan = A.createStereoPanner();
+  const pan = A.createStereoPanner(); coarse(pan.pan);
   let head = filt;
   if (spec.drive){ const w = A.createWaveShaper(); w.curve = driveCurve(spec.drive); filt.connect(w); head = w; }
   // trem: a held amplitude chop ({ r: rate, d: depth 0..1, type }), so a loop can BUZZ (a sustained arc) instead of hiss
@@ -337,15 +369,17 @@ export function loop(spec){
     o.connect(og); og.connect(tg.gain); o.start(t); parts.push(o);
     head.connect(tg); head = tg;
   }
-  head.connect(g); g.connect(pan); pan.connect(AE.bus[spec.bus || 'sfx']);
-  if (spec.verb){ const r = A.createGain(); r.gain.value = spec.verb; pan.connect(r); r.connect((AE.send && AE.send[spec.bus]) || AE.roomIn); }
-  const oscs = [];
+  head.connect(g); g.connect(pan);
+  const send = spec.verb ? A.createGain() : null; if (send){ send.gain.value = spec.verb; send.connect((AE.send && AE.send[spec.bus]) || AE.roomIn); }
+  let on = false, fresh = false, turned = false, restAt = 0;   // on: plugged in · fresh, turned: its pitch and its pan are set outright the first time, not slid to
+  const plug = v => { on = v; if (!v){ pan.disconnect(); return; } pan.connect(AE.bus[spec.bus || 'sfx']); if (send) pan.connect(send); fresh = turned = true; };
+  const oscs = [], bent = [];
   for (const L of spec.layers){
     let s;
-    if (L.noise){ s = A.createBufferSource(); s.buffer = AE.noise[L.noise]; s.loop = true; s.playbackRate.value = L.rate || 1; }
+    if (L.noise){ s = A.createBufferSource(); s.buffer = noiseBuf(L.noise); s.loop = true; s.playbackRate.value = L.rate || 1; if (L.bend) bent.push({ s, mul: L.rate || 1 }); }   // (bend: `pitch` speeds it up and slows it, 1 as written)
     else { s = A.createOscillator(); s.type = L.type || 'sawtooth'; s.frequency.value = L.f; if (L.det) s.detune.value = L.det; oscs.push({ o: s, mul: L.f / spec.base }); }
     const lg = A.createGain(); lg.gain.value = L.g ?? 1;
-    s.connect(lg); lg.connect(filt); s.start(t); parts.push(s);
+    s.connect(lg); lg.connect(filt); if (L.noise) s.start(t, Math.random() * s.buffer.duration); else s.start(t); parts.push(s);
   }
   // slow wobble on the filter — keeps a held tone alive instead of a static buzz
   if (spec.lfo){ const o = A.createOscillator(), og = A.createGain(); o.frequency.value = spec.lfo.r; og.gain.value = spec.lfo.d; o.connect(og); og.connect(filt.frequency); o.start(t); parts.push(o); }
@@ -353,15 +387,22 @@ export function loop(spec){
     g, filt, pan, base: spec.base,
     _l: -1, _h: -1, _p: -1,
     set(level, hz, pitch, tc){
+      const tt = now(), quiet = level < QUIET;
+      if (!on){ if (quiet) return; plug(true); this._l = this._h = this._p = -1; }
+      else if (quiet && this._l < QUIET && this._l >= 0){ if (tt > restAt) plug(false); return; }
       // only touch the automation when something actually moved (this runs every frame)
       const near = (a, b) => Math.abs(a - b) <= Math.max(0.0005, Math.abs(b) * 0.01);
-      if (near(level, this._l) && (!hz || near(hz, this._h)) && (!pitch || near(pitch, this._p))) return;
+      if (!(quiet && this._l >= QUIET) && near(level, this._l) && (!hz || near(hz, this._h)) && (!pitch || near(pitch, this._p))) return;
       this._l = level; if (hz) this._h = hz; if (pitch) this._p = pitch;
-      const tt = now(), k = tc || 0.06;
+      const k = tc || 0.06, go = (p, v) => fresh ? p.setValueAtTime(v, tt) : p.setTargetAtTime(v, tt, k);
+      if (quiet) restAt = tt + k * 8 + 0.2;
       g.gain.setTargetAtTime(Math.max(0.0001, level), tt, k);
-      if (hz) filt.frequency.setTargetAtTime(hz, tt, k);
-      if (pitch) for (const O of oscs) O.o.frequency.setTargetAtTime(pitch * O.mul, tt, k);
+      if (hz) go(filt.frequency, hz);
+      if (pitch) for (const O of oscs) go(O.o.frequency, pitch * O.mul);
+      if (pitch) for (const B of bent) go(B.s.playbackRate, pitch * B.mul);
+      fresh = false;
     },
-    stop(){ const tt = now(); g.gain.setTargetAtTime(0.0001, tt, 0.15); for (const p of parts) p.stop(tt + 1); },
+    at(p, k = 0.05){ if (!on) return; const tt = now(), v = clamp(p, -1, 1); if (turned) pan.pan.setValueAtTime(v, tt); else pan.pan.setTargetAtTime(v, tt, k); turned = false; },
+    stop(){ const tt = now(), left = on ? 1 : 0; if (!on) plug(true); g.gain.setTargetAtTime(0.0001, tt, 0.15); for (const p of parts) p.stop(tt + left); },   // (plugged in to be stopped: one nobody listens to never ends, and is never let go)
   };
 }

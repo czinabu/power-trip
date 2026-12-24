@@ -43,12 +43,39 @@ joints (`skin.js`), and `k.cloth()` hangs simulated cloth from a joint (`cloth.j
 (`?look=hooded` for a sample alternate look, `?style=shard|forged` for the other render styles).
 
 **Sounds.** Every sound effect is synthesized. One-shots are recipes in the `S` bank in `src/audio/sfx.js`; continuous
-sounds (saber hums, jetpack, flamethrower, ambience) live in `src/audio/director.js`. Each gun's shot is an entry in
+sounds (saber hums, jetpack, flamethrower) live in `src/audio/director.js`. One that's turned down to 0 is unplugged and costs
+nothing, so make it once and steer it (`loop` in `src/audio/engine.js`). Each gun's shot is an entry in
 `src/data/gun-voices.js`. Anything that says "this is about to hit you" goes in `src/audio/warnings.js`: warnings have
 their own bus, the score and the rest of the fight step back under them (`focus`), and one meant for somebody else plays
-quietly (`onMe` in `src/enemies/damage.js`). A new `sound` in `src/data/worlds.js` needs an ambience (`AMB`), a room
-(`ROOMS` in `src/audio/engine.js`) and a floor (`FLOORS` in `src/audio/foley.js`). Audition them all in
-`/tools/sound-lab.html`.
+quietly (`onMe` in `src/enemies/damage.js`). A new `sound` in `src/data/worlds.js` needs a room (`ROOMS` in
+`src/audio/engine.js`). Audition them all in `/tools/sound-lab.html`.
+
+**What a place sounds like.** Every map has a line in `src/data/soundscapes.js`: the air in it (wind, rain, a warship's
+drive) and what happens in the distance now and then (a bird, a hull groaning). A fire, a generator or a flag has a sound
+of its own: the arena builder calls `spot('fire', x, y, z)` (`src/world/spots.js`) next to the prop, and the nearest few
+are heard from where they stand (`src/audio/places.js`). When you add a prop that should make a noise, add its `spot`.
+The long textures (rain, leaves, fire) are written into buffers by `src/audio/textures.js`; nothing is recorded.
+`npm run sounds:check` checks that every map has a soundscape and that every name used is real.
+
+**What hits what.** A bolt, a fist, a boot or a blade sounds like the thing it met. `src/data/matter.js` lists the stuffs
+(stone, metal, sand, a trooper's armor, a droid's shell) and says which one each paint, floor and enemy body is;
+`src/world/matter.js` works out what a wall or a spot of ground is from its color, so an arena builder has nothing to
+add. `src/audio/takes.js` writes each blow on each stuff into a short buffer, a few takes of each, and `hit(blow, stuff,
+{ pos })` in `src/audio/hits.js` plays one. A new paint, floor kind or enemy model needs its line in `matter.js`
+(`sounds:check` fails without it). If a collider matches no mesh, set `c.matter` on it.
+
+**Who sounds like what.** Enemies, bosses and the squad have voices, and none of them says a word. `src/data/voices.js`
+has a voice for each body (a trooper's helmet radio, a droid's tin throat) and for each named boss, and the lines they
+share as shapes: how many syllables, how long, where the pitch goes. `src/audio/throat.js` writes one saying the other,
+and `src/audio/voices.js` listens to the fight and picks the moment. It reads what each foe is doing, so a co-op guest
+hears the same and the AI needs no calls. A new enemy model needs a voice there (`sounds:check` fails without one). A
+new boss can have its own roar by adding its name; without one it borrows its body's.
+
+**What goes past.** Everything that flies, hovers or drives by has an engine. Whoever draws one calls
+`engine(mesh, 'tie')` (`src/audio/sky.js`) once, and it is heard for as long as it is in the scene and showing: from
+where it is, its pitch bending as it comes and goes, with the air torn behind one that passes close. The loudest four are
+heard at once. `src/data/engines.js` says what each kind sounds like and how far it carries, and a new flyer needs its
+line there (`sounds:check` fails without one). A walker's steps are in `src/audio/stride.js`.
 
 **Music.** The score is written in `src/data/score.js`: a palette per kind of place (`PLACES` maps every level layout to
 one), each hero's and villain's theme, the duel, and the order phrases run in (`FORMS`). `src/audio/music.js` plays it live

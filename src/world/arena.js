@@ -14,12 +14,14 @@ import { themeFor, WORLD } from '../data/worlds.js';
 import { paintSky, paintFloor } from './paint.js';
 import { buildBackdrop } from './backdrop.js';
 import { setSurfaces } from './surface.js';
+import { setMatter, nameSolids } from './matter.js';
 import { paintGroundPlan } from './groundplan.js';
 import { remodel } from './remodel.js';
 import { bakeArena, toon, toonGround, farHaze } from './ink.js';
 import { resetCamBlockers } from './camblock.js';
 import { resetDoorway } from './doorway.js';
 import { buildPerches } from './perches.js';
+import { resetSpots, spot } from './spots.js';
 import { ROOM } from '../data/coop.js';
 import { JET_CEILING } from '../data/map-rules.js';
 import { net } from '../net/session.js';
@@ -152,6 +154,7 @@ export function buildArena(L){
   shared.templeBrazier = null;
   shared.gateWards = null;   // (the Sith gate's arena sets its guardian's ward spots: world/arenas/sith-gate.js)
   shared.hubAnim = null;   // the hub's turning holograms (world/arenas/tython.js)
+  resetSpots();            // what in the arena makes a sound of its own (world/spots.js)
   clearZoneStream();       // an open zone's chunks went with the old arena group (world/zone-stream.js)
   resetDoorway();   // (the temple layout builds its doors again; a screen that went dark through them comes back up)
   shared.grassClear = null; shared.grassMounds = null; clearGrass();   // (an arena builder may set these: world/grass.js)   // cleared each rebuild; the temple layout re-assigns it (so we never flicker a stale mesh)
@@ -164,6 +167,7 @@ export function buildArena(L){
   shared.placeLayout = L.layout || 'temple';   // the layout itself: which place's score plays (data/score.js PLACES)
   setHazardStyle(T && (T.hazards || {}));
   setSurfaces(T);   // (which colours take a painted surface: world/surface.js)
+  setMatter(T, L);   // (...and what each is made of, for the ear: world/matter.js)
   setBreeze(T && T.ground ? T.ground.wind : 0.6, T && T.mist !== false ? 1.8 : 0);   // a light breeze outdoors, for every cape and robe (fx/wind.js)
   if (T) buildWorld(L, T);
   else {
@@ -337,12 +341,14 @@ export function buildArena(L){
       spawnBarrel(V3(Math.cos(a)*r, 0, Math.sin(a)*r));
     }
   }
+  for (const v of vents) spot('vent', v.group.position.x, 0.3, v.group.position.z);
   buildLandmarks(LP);   // the colossal pieces among the fight: a parked walker, a pylon, a forest giant (world/landmarks.js)
   if (!shared.noAutoSolids) shared.autoSolids.push(...autoSolids(shared.arenaGroup));   // every solid-looking prop the builders left without a collider gets one (world/autosolid.js)
   shared.perches = null;
   buildPerches(LP);
   fillCover(LP);   // real cover in the open holes of the map, clear of the perches (world/coverfill.js, data/map-scale.js COVER_FILL)
   if (!shared.noAutoSolids) shared.autoSolids.push(...autoSolids(shared.arenaGroup));   // (and the perches and cover just put down)
+  nameSolids(shared.arenaGroup);   // what each one is made of, read off its mesh while it still has one (world/matter.js)
   shared.jetCeiling = jetCeilingFor(L);   // how high the Mando's pack climbs here (data/map-rules.js JET_CEILING)   // the second storey: raised decks round the outer ring of a campaign or story arena (world/perches.js)
   if (T) buildGrass(T, L);   // tall grass in the wind, where the world has it (world/grass.js)
   solidsChanged();   // (the collision queries' packed copy of the solids is read again: world/collision.js)

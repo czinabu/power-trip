@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { shared, solids } from '../../state.js';
 import { arenaKit, seeded, at } from './kit.js';
+import { spot } from '../spots.js';
 
 /* THE ARMORER'S FORGE (half-size 24). The covert's yard in a canyon, laid out as stations round the forge, each one
    the surface a lesson needs (data/tutorial.js names the spots; game/tutorial.js walks the player through them).
@@ -70,6 +71,7 @@ export function buildForgeArena(L){
     pic(K.deco(new THREE.CircleGeometry(0.16, 8), molten, x, 0.03, z, -Math.PI/2));
   }
   K.sign('THE FORGE', 0, 9.6, 0, Math.PI, { ...SIGN, w: 3.2 });
+  spot('forge', 0, 1.4, 0, 0.8); spot('chain', 0, 4.4, 0); spot('tank', -3.2, 0.9, 2.4);
 
   mark('hearth');
 
@@ -187,7 +189,7 @@ export function buildForgeArena(L){
     if (z > 15 && Math.abs(x) < 10) continue;   // the door
     if (i % 2){
       K.column(x, z, 1.1, 1.6, metalD, { wallKick: false, seg: 12, taper: 1 });   // quench tank
-      K.deco(new THREE.CylinderGeometry(0.9, 0.9, 0.06, 12), new THREE.MeshBasicMaterial({ color: 0x2a4a5a }), x, 1.62, z);
+      K.deco(new THREE.CylinderGeometry(0.9, 0.9, 0.06, 12), new THREE.MeshBasicMaterial({ color: 0x2a4a5a }), x, 1.62, z); spot('tank', x, 1.6, z);
     } else {
       const ax = Math.abs(Math.cos(a)) > Math.abs(Math.sin(a));
       K.box(x, z, ax ? 0.5 : 1.6, ax ? 1.6 : 0.5, 2.2 + R()*0.4, metal);              // ingot rack

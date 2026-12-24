@@ -292,9 +292,11 @@ function zapLoop(dest, send, sendN){
   const A = ac(), t = now();
   const lvl = A.createGain(); lvl.gain.value = 0.0001;
   const pan = A.createStereoPanner(), lp = A.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 20000;
-  lvl.connect(lp); lp.connect(pan); pan.connect(dest);
-  const sv = A.createGain(), svN = A.createGain(); sv.gain.value = 0.25; svN.gain.value = 0;
-  pan.connect(sv); sv.connect(send); pan.connect(svN); svN.connect(sendN);
+  lvl.connect(lp); lp.connect(pan);
+  const sv = A.createGain(), svN = A.createGain(); sv.gain.value = 0.25; svN.gain.value = 0; sv.connect(send); svN.connect(sendN);
+  // (unplugged while there's no lightning, as engine.js loop() is: seventeen sources, and two rooms ringing with nothing in them)
+  let inn = false, restAt = 0;
+  const plug = v => { inn = v; if (v) for (const to of [dest, sv, svN]) pan.connect(to); else pan.disconnect(); };
   // the tear: two detuned saws thrashed by a square modulator whose own rate is dragged by noise-like LFOs
   const tf = A.createBiquadFilter(); tf.type = 'lowpass'; tf.frequency.value = 2200; tf.Q.value = 1.4;
   const tg = A.createGain(); tg.gain.value = 0.55; tf.connect(tg); tg.connect(lvl);
@@ -331,8 +333,8 @@ function zapLoop(dest, send, sendN){
   return {
     set(level, p, hz, nim){
       const tt = now(), k = level > 0.001 ? 0.03 : 0.08;
-      if (!on && level <= 0.001) return;
-      on = level > 0.001;
+      if (!on && level <= 0.001){ if (inn && tt > restAt) plug(false); return; }
+      on = level > 0.001; if (!on) restAt = tt + 0.9; else if (!inn) plug(true);
       lvl.gain.setTargetAtTime(Math.max(0.0001, level), tt, k);
       pan.pan.setTargetAtTime(clamp(p || 0, -1, 1), tt, 0.05);
       lp.frequency.setTargetAtTime(hz || 20000, tt, 0.05);

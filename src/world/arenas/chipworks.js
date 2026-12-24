@@ -7,6 +7,7 @@ import { shared, solids } from '../../state.js';
 import { spawnBarrel } from '../hazards.js';
 import { V3 } from '../../utils.js';
 import { arenaKit, seeded } from './kit.js';
+import { spot } from '../spots.js';
 
 /* THE FOUNDRY FLOOR (60 across, half 30), under an ash sky.
      · the LOADING DOCK in the south (z −30…−12): the band's shuttle comes in over the ash field, crates and ore carts
@@ -59,19 +60,19 @@ export function buildChipworksArena(L){
     picture(K.deco(new THREE.BoxGeometry(4.6, 0.12, 0.06), glow, x, 2.4, cz - 1.62));
     picture(K.deco(new THREE.PlaneGeometry(1.2, 0.6), screen, x, 1.5, cz - 1.63, 0, Math.PI, 0));
     for (let k = -2; k <= 2; k++) picture(K.deco(new THREE.BoxGeometry(0.25, 0.05, 0.25), chip, x + k * 0.6, 4.84, cz));
-    named.presses.push(kids.slice(n0));
+    named.presses.push(kids.slice(n0)); spot('press', x, 3, cz);
   }
   // the CONVEYOR lines between the presses (1.6: still stops a bolt), with gaps to run through
   for (const [x, z, hx, hz] of [[-7, -2, 3.5, 0.7], [7, -2, 3.5, 0.7], [-9, 13, 0.7, 3.0], [9, 13, 0.7, 3.0]]){
     const n0 = kids.length; K.box(x, z, hx, hz, 1.6, metalD);
     picture(K.deco(new THREE.BoxGeometry(hx * 2 - 0.2, 0.1, hz * 2 - 0.2), belt, x, 1.65, z));
-    named.belts.push(kids.slice(n0));
+    named.belts.push(kids.slice(n0)); spot('works', x, 1.6, z);
   }
   // the COOLING TANKS in the middle: two columns, a pipe between them overhead
   for (const [x, z] of [[-3.5, 6], [3.5, 6]]){
     const n0 = kids.length; K.column(x, z, 1.5, 5.5, metal, { seg: 14, taper: 1 });
     picture(K.deco(new THREE.CylinderGeometry(1.52, 1.52, 0.3, 14, 1, true), stripe, x, 3.6, z));
-    named.tanks.push(kids.slice(n0));
+    named.tanks.push(kids.slice(n0)); spot('tank', x, 2, z, 1.3);
   }
   named.pipe = picture(K.deco(new THREE.CylinderGeometry(0.3, 0.3, 7, 8), metalD, 0, 6.2, 6, 0, 0, Math.PI / 2));
   const g0 = kids.length; K.gantry(22, 20, { a: metal, b: metalD, strut: metalD, beacon: 0xff7a2a }, [-1, -1]); named.gantry = kids.slice(g0);
@@ -84,7 +85,7 @@ export function buildChipworksArena(L){
   named.edge.push(picture(K.deco(new THREE.BoxGeometry(62, 7, 1), rock, 0, 3.5, 30.6)));
   for (const sx of [-1, 1]) named.edge.push(picture(K.deco(new THREE.BoxGeometry(1, 6, 40), rock, sx * 30.6, 3, 10)));
   for (const [x, z, len, ax] of [[-14, 27.5, 18, 1], [14, 27.5, 18, 1], [28.5, 6, 12, 0], [-28.5, 12, 12, 0]])
-    picture(K.deco(new THREE.PlaneGeometry(ax ? len : 0.7, ax ? 0.7 : len), glow, x, 0.03, z, -Math.PI / 2)).receiveShadow = false, named.slag.push(kids.at(-1));
+    picture(K.deco(new THREE.PlaneGeometry(ax ? len : 0.7, ax ? 0.7 : len), glow, x, 0.03, z, -Math.PI / 2)).receiveShadow = false, named.slag.push(kids.at(-1)), spot('lava', x, 0.1, z);
   const ash = new THREE.MeshStandardMaterial({ color: 0x5a5654, roughness: 1, transparent: true, opacity: 0.5 });
   for (let i = 0; i < 12; i++){
     const r = 1 + R() * 2;

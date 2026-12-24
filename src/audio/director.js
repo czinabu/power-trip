@@ -6,15 +6,19 @@
 //   - the hum of every other lit blade nearby (a foe's, the boss's, a co-op partner's), placed in the world
 //   - the jetpack roar and the flamethrower, by how hard they're running, and the heavy repeater's motor
 //   - the charge of the marksman whose beam is on you, climbing to the shot
-//   - each world's ambience bed plus its occasional distant events (Jedha gusts, Mustafar lava, Exegol thunder)
+//   - where you are standing: its air, its distance and the things in it (audio/places.js), and whatever flies over it (audio/sky.js)
 //   - the mix state: muffled under the pause menu, on death, for a beat after a hit, when badly hurt, and while the Jedi
 //     channels Mend (the Force's own bus stays clear of it: audio/force.js)
 //   - which reverb room and which music palette the current arena uses
 
 import { AE, loop, play, place, setRoom, setMuffle, setAmbHP } from './engine.js';
+import { updatePlaces, gust } from './places.js';
 import { MUSIC } from './music.js';
 import { S } from './sfx.js';
 import { updateFoley } from './foley.js';
+import { warmHits } from './hits.js';
+import { updateVoices } from './voices.js';
+import { updateSky } from './sky.js';
 import { shared, G, player, enemies, isGunner } from '../state.js';
 import { maxHp } from '../player/helpers.js';
 import { clamp, rand } from '../utils.js';
@@ -22,8 +26,8 @@ import { HUM_PITCH, BLADE_AUDIO, SABER_PITCH } from './saber.js';
 import { FORM_FAMILY } from '../data/foe-forms.js';
 import { updateForce, innerHz } from './force.js';
 
-const L = { hum: null, buzz: null, riser: null, riserHiss: null, hum2: null, hiss: null, dark: null, near: [], grind: null, grindLow: null, jet: null, flame: null, motor: null, aim: null, amb: [], ambKey: '' };
-let nextEvt = 0, heartT = 0, lastMuffle = 0, prevMode = 'menu';
+const L = { hum: null, buzz: null, riser: null, riserHiss: null, hum2: null, hiss: null, dark: null, near: [], grind: null, grindLow: null, jet: null, flame: null, motor: null, aim: null };
+let heartT = 0, lastMuffle = 0, prevMode = 'menu';
 
 /* how much a blade is moving, 0..1, from its tip speed against its owner (m/s): a held guard barely stirs it, a full
    cut pins it. Eased in so small sways stay a gentle waver and a real cut takes the hum all the way. */
@@ -81,118 +85,16 @@ function ensureLoops(){
                  filt: { type: 'bandpass', f: 1500, q: 1.1 }, trem: { r: 15, d: 0.55, type: 'sine' }, verb: 0.08 });
 }
 
-/* ---------- ambience ----------
-   One bed per arena layout (the 'worlds' direction names: Jedha / Mustafar / Exegol, and a warship's hall). Beds are loops on the amb
-   bus; `events` are sparse one-shots scattered around the listener. */
-const AMB = {
-  temple: {   // JEDHA — dry desert wind across the holy city, a gust sweeping the streets now and then
-    beds: [{ base: 1, layers: [{ noise: 'pink' }], filt: { type: 'bandpass', f: 520, q: 0.6 }, lfo: { r: 0.07, d: 260 }, lvl: 0.06 },
-           { base: 1, layers: [{ noise: 'brown' }], filt: { f: 160 }, lvl: 0.05 }],
-    every: [8, 15],
-    // now and then a gust sweeps through the streets (no bell: Caleb took it out)
-    event(){ gust('dust'); },
-    tick(){},
-  },
-  foundry: {  // MUSTAFAR — a lava river's rumble, the hiss of heat, machinery somewhere in the forge
-    beds: [{ base: 1, layers: [{ noise: 'brown' }], filt: { f: 150 }, lfo: { r: 0.13, d: 50 }, lvl: 0.16 },
-           { base: 1, layers: [{ noise: 'pink' }], filt: { type: 'highpass', f: 3500 }, lfo: { r: 0.2, d: 900 }, lvl: 0.012 }],
-    every: [4, 9],
-    event(){ play({ bus: 'amb', type: 'sine', f: rand(300, 520), fm: { r: 1.53, i: 3, i2: 0.05 }, g: 0.02, d: 0.9, pan: rand(-0.9, 0.9), verb: 0.6 }); },
-    // lava bubbles pop constantly, low and soft
-    tick(dt){ if (Math.random() < dt * 2.2){ const f = rand(70, 190);
-      play({ bus: 'amb', type: 'sine', f, f2: f * 0.45, g: 0.035, a: 0.01, d: 0.09, pan: rand(-0.9, 0.9), pri: 0 }); } },
-  },
-  plains: {   // EXEGOL — storm wind over a dead plain, a sub-bass drone underneath, far-off rumbles
-    beds: [{ base: 1, layers: [{ noise: 'pink' }], filt: { type: 'bandpass', f: 380, q: 0.8 }, lfo: { r: 0.05, d: 240 }, lvl: 0.085 },
-           { base: 41, layers: [{ type: 'sine', f: 41 }, { type: 'sine', f: 61.7, g: 0.5 }], filt: { f: 220 }, lfo: { r: 0.09, d: 40 }, lvl: 0.06 }],
-    every: [10, 18],
-    event(){ play({ bus: 'amb', src: 'noise', color: 'brown', g: 0.09, a: 0.6, d: 2.6, filt: { type: 'lowpass', f: 240, f2: 90 }, pan: rand(-0.6, 0.6), verb: 0.5 }); },
-    tick(){},
-  },
-  hall: {     // A WARSHIP (the Star Destroyer): the drive humming up through the deck, air in the vents, and the
-              // ship working around you: a console answering, a blast door, a patrol crossing a deck away
-    beds: [{ base: 55, layers: [{ type: 'sine', f: 55 }, { f: 55.4, g: 0.35 }, { type: 'sine', f: 110.6, g: 0.5 }, { type: 'triangle', f: 165, g: 0.22 }], filt: { f: 420 }, lfo: { r: 0.09, d: 90 }, lvl: 0.021 },
-           { base: 1, layers: [{ noise: 'pink' }], filt: { type: 'bandpass', f: 950, q: 0.5 }, lfo: { r: 0.13, d: 180 }, lvl: 0.085 },
-           { base: 1, layers: [{ noise: 'brown' }], filt: { f: 260 }, lfo: { r: 0.21, d: 60 }, lvl: 0.05 }],
-    every: [3.5, 8],
-    event(){
-      const A = o => play({ bus: 'amb', ...o }), r = Math.random(), pan = rand(-0.85, 0.85);
-      if (r < 0.45){ const f = rand(900, 1500); for (const [i, k] of [1, 1.26, 0.84].entries()) if (i < 2 || Math.random() < 0.6) A({ at: i * 0.1, type: 'sine', f: f * k, g: 0.03, a: 0.003, d: 0.05, pan, verb: 0.5 }); }
-      else if (r < 0.72){   // a blast door: air, then its weight
-        A({ src: 'noise', g: 0.13, a: 0.02, d: 0.38, filt: { type: 'bandpass', f: 3400, f2: 900, q: 0.8 }, pan, verb: 0.5 });
-        A({ at: 0.34, type: 'sine', f: 90, f2: 45, g: 0.2, d: 0.22, pan, verb: 0.4 });
-        A({ at: 0.34, src: 'noise', g: 0.05, d: 0.06, filt: { type: 'bandpass', f: 1500, q: 1.2 }, pan, verb: 0.5 });
-      } else for (let i = 0, n = 5 + (Math.random() * 4 | 0); i < n; i++){   // boots crossing, left to right or back
-        const p = (pan < 0 ? -1 : 1) * (-0.8 + 1.6 * i / n);
-        A({ at: i * 0.43, src: 'noise', color: 'brown', g: 0.09, a: 0.002, d: 0.07, filt: { type: 'lowpass', f: 900 }, pan: p, verb: 0.4, pri: 0 });
-        A({ at: i * 0.43, src: 'noise', g: 0.02, a: 0.001, d: 0.02, filt: { type: 'bandpass', f: 2400, q: 1 }, pan: p, verb: 0.4, pri: 0 });
-      }
-    },
-    tick(){},
-  },
-  derelict: {   // THE DEAD FRIGATE: no drive, no crew. A draught through open decks, and the hull easing as it cools
-    beds: [{ base: 1, layers: [{ noise: 'brown' }], filt: { f: 150 }, lfo: { r: 0.06, d: 50 }, lvl: 0.1 },
-           { base: 1, layers: [{ noise: 'pink' }], filt: { type: 'bandpass', f: 520, q: 1.4 }, lfo: { r: 0.08, d: 210 }, lvl: 0.07 }],
-    every: [4, 10],
-    event(){
-      const A = o => play({ bus: 'amb', ...o }), r = Math.random(), pan = rand(-0.8, 0.8);
-      if (r < 0.5){   // a long groan down the spine of the ship
-        const f = rand(52, 74);
-        A({ type: 'sawtooth', f, f2: f * rand(0.78, 1.15), g: 0.075, a: 0.7, hold: 0.3, d: 1.7, fm: { r: 1.52, i: 0.7, i2: 0.2 }, vib: { r: 3.1, d: 40 }, filt: { type: 'lowpass', f: 520, f2: 260 }, pan, verb: 0.7 });
-        A({ src: 'noise', color: 'brown', g: 0.06, a: 0.6, d: 1.6, filt: { type: 'bandpass', f: 240, q: 1.2 }, pan, verb: 0.6 });
-      } else if (r < 0.8) for (let i = 0, t = 0; i < 4; i++, t += rand(0.12, 0.5))   // plates ticking as they cool
-        A({ at: t, src: 'noise', g: rand(0.05, 0.1), a: 0.001, d: 0.022, filt: { type: 'bandpass', f: rand(1300, 2100), q: 2 }, pan, verb: 0.6, pri: 0 });
-      else {   // a cut cable spitting
-        A({ src: 'noise', g: 0.05, a: 0.004, d: 0.3, filt: { type: 'highpass', f: 2600 }, trem: { r: rand(24, 40), d: 1, type: 'square' }, pan, verb: 0.4 });
-        A({ type: 'square', f: 100, g: 0.02, a: 0.004, d: 0.26, filt: { type: 'bandpass', f: 1500, q: 0.8 }, trem: { r: 31, d: 1, type: 'square' }, pan, verb: 0.4 });
-      }
-    },
-    tick(){},
-  },
-  menu: {
-    beds: [{ base: 1, layers: [{ noise: 'pink' }], filt: { type: 'bandpass', f: 420, q: 0.7 }, lfo: { r: 0.06, d: 200 }, lvl: 0.03 }],
-    every: [999, 999], event(){}, tick(){},
-  },
-};
-
-// a place whose air isn't its world's (data/worlds.js `sound`): by its layout
-const AIR = { frigate: 'derelict' };
-/* extra beds by what drifts through the air (the world's ambient kind), on top of the arena's own: a frozen front gets
-   a thin whistling wind, dusty ground a faint gritty hiss, falling ash a hollow low breath. Quiet by design. */
-const KIND_BEDS = {
-  snow: [{ base: 1, layers: [{ noise: 'pink' }], filt: { type: 'bandpass', f: 900, q: 2.2 }, lfo: { r: 0.11, d: 380 }, lvl: 0.035 },
-         { base: 1, layers: [{ noise: 'brown' }], filt: { f: 220 }, lfo: { r: 0.08, d: 80 }, lvl: 0.05 }],
-  dust: [{ base: 1, layers: [{ noise: 'white' }], filt: { type: 'highpass', f: 4200 }, lfo: { r: 0.15, d: 1200 }, lvl: 0.006 }],
-  ash:  [{ base: 1, layers: [{ noise: 'brown' }], filt: { f: 300 }, lfo: { r: 0.07, d: 100 }, lvl: 0.04 }],
-  rain: [{ base: 1, layers: [{ noise: 'white' }], filt: { type: 'bandpass', f: 2600, q: 0.5 }, lfo: { r: 0.09, d: 500 }, lvl: 0.03 },   // the hiss of rain on rock
-         { base: 1, layers: [{ noise: 'pink' }], filt: { f: 700 }, lvl: 0.035 }],
-};
-function setAmbience(layout, kind){
-  const key = layout + ':' + (kind || '');
-  if (key === L.ambKey) return;
-  L.ambKey = key;
-  for (const b of L.amb) b.h.stop();
-  L.amb = [];
-  const A = AMB[layout]; if (!A) return;
-  for (const spec of A.beds.concat(KIND_BEDS[kind] || [])){ const h = loop(Object.assign({ bus: 'amb' }, spec)); if (h){ h.set(spec.lvl, 0, 0, 1.5); L.amb.push({ h, lvl: spec.lvl }); } }
-  nextEvt = rand(A.every[0], A.every[1]) * 0.5;
-}
-
 /* thunder from the storm overhead (atmosphere.js fires this with each lightning flash) — the crack arrives first,
    then the rumble rolls in after a delay that depends on how far off the strike was */
 export function thunder(){
   if (!AE.ready) return;
   const far = Math.random(), lag = 0.15 + far * 0.9, pan = rand(-0.7, 0.7);
-  play({ bus: 'amb', src: 'noise', g: 0.12 * (1 - far * 0.6), d: 0.3, filt: { type: 'highpass', f: 1400 }, drive: 0.6, pan, verb: 0.4 });
-  play({ bus: 'amb', src: 'noise', color: 'brown', at: lag, g: 0.3 - far * 0.12, a: 0.05, hold: 0.3, d: 2.6, filt: { type: 'lowpass', f: 600, f2: 70 }, drive: 0.3, pan, verb: 0.6, pri: 2 });
+  play({ bus: 'amb', src: 'noise', g: 0.045 * (1 - far * 0.6), d: 0.3, filt: { type: 'highpass', f: 1400 }, drive: 0.6, pan, verb: 0.4 });
+  play({ bus: 'amb', src: 'noise', color: 'brown', at: lag, g: 0.095 - far * 0.04, a: 0.05, hold: 0.3, d: 2.6, filt: { type: 'lowpass', f: 600, f2: 70 }, drive: 0.3, pan, verb: 0.6, pri: 2 });
 }
 
-/* a gust of wind sweeping through (fx/ambient.js): a soft swell of filtered air that rises and falls over a couple of seconds */
-export function gust(kind){
-  if (!AE.ready) return;
-  const hi = kind === 'snow' ? 1100 : 700, pan = rand(-0.5, 0.5);
-  play({ bus: 'amb', src: 'noise', color: 'pink', g: 0.05, a: 0.9, hold: 0.3, d: 1.4, filt: { type: 'bandpass', f: hi * 0.6, f2: hi, q: 0.9 }, pan, verb: 0.3, pri: 0 });
-}
+export { gust };   // a gust sweeping through (audio/places.js; fx/ambient.js draws it)
 
 /* a blast in the battle beyond the walls (world/warfront.js): a low thud that arrives after the flash, by distance,
    quieter and duller the further off it was */
@@ -200,24 +102,12 @@ export function distantBoom(dist, loud = 1){
   if (!AE.ready) return;
   // loud: a big one (world/skywar.js: a wreck hitting the ground, a fuel dump going up) is heavier and rolls on longer
   const far = Math.min(1, dist / (600 * Math.sqrt(loud))), pan = rand(-0.6, 0.6), big = Math.max(0, loud - 1);
-  play({ bus: 'amb', src: 'noise', color: 'brown', at: Math.min(2.5, dist / 343), g: Math.min(0.3, 0.16 * (1 - far * 0.7) * (1 + big * 0.35)), a: 0.02, hold: 0.08 + big * 0.12, d: 1.4 + big * 0.9,
+  play({ bus: 'amb', src: 'noise', color: 'brown', at: Math.min(2.5, dist / 343), g: Math.min(0.3, 0.16 / (1 + dist / 45) * (1 + big * 0.35)), a: 0.02, hold: 0.08 + big * 0.12, d: 1.4 + big * 0.9,
          filt: { type: 'lowpass', f: 420 - far * 250, f2: 60 }, drive: 0.4 + big * 0.1, pan, verb: 0.5 + Math.min(0.3, big * 0.15), pri: 1 });
 }
 
-/* a ship roaring past overhead (world/skywar.js): a swell of engine noise that rises as it closes and falls away,
-   louder and brighter the nearer it came. pan: -1 left .. 1 right, where it passed */
-export function flyby(dist, pan = 0, heavy = false){
-  if (!AE.ready) return;
-  const near = Math.max(0, 1 - dist / 220);
-  if (near <= 0) return;
-  const f = heavy ? 380 : 900;
-  play({ bus: 'amb', src: 'noise', color: 'pink', g: 0.035 + near * 0.07, a: 0.7, hold: 0.25, d: 1.6,
-         filt: { type: 'bandpass', f: f * 1.4, f2: f * 0.6, q: 1.1 }, drive: 0.3, pan: Math.max(-0.8, Math.min(0.8, pan)), verb: 0.35, pri: 0 });
-  if (heavy) play({ bus: 'amb', src: 'noise', color: 'brown', g: 0.05 + near * 0.08, a: 0.6, hold: 0.3, d: 1.8,
-         filt: { type: 'lowpass', f: 260, f2: 120 }, drive: 0.3, pan: pan * 0.5, verb: 0.3, pri: 0 });
-}
-
 /* ---------- the per-frame update ---------- */
+let heardIn = null;
 export function updateAudio(dt){
   if (!AE.ready || !shared.AC || shared.AC.state !== 'running') return;
   ensureLoops();
@@ -231,7 +121,10 @@ export function updateAudio(dt){
 
   // room, ambience, music palette follow the arena
   setRoom(inWorld ? layout : 'menu');
-  setAmbience(inWorld ? AIR[shared.placeLayout] || layout : 'menu', inWorld ? shared.ambientKind : '');
+  updatePlaces(dt, inWorld);
+  updateSky(dt, inWorld);
+  if (playing && !G.cutscene) updateVoices(dt);
+  if (inWorld && shared.arenaGroup !== heardIn){ heardIn = shared.arenaGroup; warmHits(); }   // a new place: write how everything in it sounds when it's struck
   if (inWorld) MUSIC.setPlace(shared.placeLayout, layout); else MUSIC.setPalette('menu');
 
   // ── saber hums ── each follows its blade's real tip speed (fx/trail.js BLADE_AUDIO): it bends up in pitch, swells,
@@ -267,8 +160,8 @@ export function updateAudio(dt){
     L.hum.set(lvl * hk, hz, pitch, htc(m > 0.05 || thrown || ig > 0.02 ? 0.02 : 0.1));
     // the TV buzz: a thin layer at rest that comes up and brightens as the blade moves (the mic closing in)
     L.buzz.set((playing && jedi) ? (0.0105 + m * 0.025) * hk : 0, 560 + m * 700 + ig * 600, pitch, htc(m > 0.05 || ig > 0.02 ? 0.02 : 0.1));
-    L.buzz.pan.pan.setTargetAtTime(P ? P.pan : 0, t, 0.05);
-    L.hum.pan.pan.setTargetAtTime(P ? P.pan : 0, t, 0.05);
+    L.buzz.at(P ? P.pan : 0);
+    L.hum.at(P ? P.pan : 0);
     // the saber staff's far blade: its own hum, a touch quieter and sharper, moving with its own end
     const m2 = Math.max(mH2, mH * 0.6);
     L.hum2.set((playing && staff) ? (0.033 + m2 * 0.042) * hk : 0, 380 + m2 * 1400, 90 * p * 1.013 * (1 + m2 * 0.22), htc(m2 > 0.05 ? 0.02 : 0.1));
@@ -302,7 +195,7 @@ export function updateAudio(dt){
     const lp = HUM_PITCH[G.stance] || SABER_PITCH;   // the surge is your own blade's hum, sagging as you're driven back
     L.grind.set(on ? 0.04 * hard : 0, on ? 2200 + hard * 1400 + Math.sin(t * 7.3) * 300 : 0, 0, on ? 0.03 : 0.06);
     L.grindLow.set(on ? 0.029 * hard : 0, on ? 900 + hard * 1300 : 0, 92 * lp * (1 - (on ? BL.bal * 0.08 : 0)) * (1 + Math.sin(t * 17) * 0.015), on ? 0.03 : 0.06);
-    if (P){ L.grind.pan.pan.setTargetAtTime(P.pan, t, 0.05); L.grindLow.pan.pan.setTargetAtTime(P.pan, t, 0.05); }
+    if (P){ L.grind.at(P.pan); L.grindLow.at(P.pan); }
   }
 
   // other blades: the two nearest lit, unthrown blades within earshot get a placed hum; the rest stay silent
@@ -323,7 +216,7 @@ export function updateAudio(dt){
       N.wob += dt;
       const lvl = (0.022 + m * 0.05) * c.P.gain * (1 - clamp((c.P.d - 10) / 6, 0, 1));
       N.h.set(lvl, Math.min(c.P.lp, 420 + m * 1400), base * (1 + m * 0.2 + Math.sin(N.wob * 0.7) * 0.01), 0.03);
-      N.h.pan.pan.setTargetAtTime(c.P.pan, t, 0.05);
+      N.h.at(c.P.pan);
     }
   }
 
@@ -348,15 +241,7 @@ export function updateAudio(dt){
     if (playing && player.hp > 0) for (const o of enemies) if (o.aimLine && o.aimLine.visible && o.aimMe && !o.dead && (!e || o.aimK > e.aimK)) e = o;
     const P = e ? place(e.group.position, 40) : null, k = e ? e.aimK : 0;
     L.aim.set(P ? (0.022 + k * k * 0.075) * P.gain * (P.back ? 1.3 : 1) : 0, 1100 + k * 1900, 420 * Math.pow(2, k * 1.7), P ? 0.03 : 0.02);
-    if (P) L.aim.pan.pan.setTargetAtTime(P.pan, t, 0.04);
-  }
-
-  // ── ambience events ──
-  const A = AMB[L.ambKey.split(':')[0]];
-  if (A && !G.paused){
-    A.tick(dt);
-    nextEvt -= dt;
-    if (nextEvt <= 0){ A.event(); nextEvt = rand(A.every[0], A.every[1]); }
+    if (P) L.aim.at(P.pan, 0.04);
   }
 
   // ── low-health heartbeat (separate from the Jedi's stamina heartbeat, which is quicker and lighter) ──

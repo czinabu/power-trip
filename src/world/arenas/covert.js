@@ -8,6 +8,7 @@ import { shared, solids } from '../../state.js';
 import { spawnBarrel } from '../hazards.js';
 import { arenaKit, seeded } from './kit.js';
 import { buildGunship } from './outpost.js';
+import { spot } from '../spots.js';
 
 /* THE COVERT (half-size 30). The canyon floor in front of the clan's hangar, the night the Magistrate found it:
      · the HANGAR MOUTH in the north (+z): a great cut in the canyon wall, the clan's LAST SHIP on the pad in front of
@@ -57,7 +58,7 @@ export function buildCovertArena(L){
   const at = shared.anchors = { cliffs: [], mouth: [], huts: [], boulders: [], fires: [], lamps: [] };   // the pieces redrawn once the layout stands (covert-look.js)
   const flame = (x, y, z, s = 1) => { for (let n = 0; n < 3; n++){
     const f = K.deco(new THREE.ConeGeometry(0.34*s, (0.9 + R()*0.6)*s, 7), n % 2 ? fire : ember, x + (n - 1)*0.45*s, y + 0.45*s, z + (R() - 0.5)*0.5*s);
-    f.userData.noBake = true; f.userData.passThrough = true; f.castShadow = false; } };
+    f.userData.noBake = true; f.userData.passThrough = true; f.castShadow = false; } spot('blaze', x, y, z, 0.8 * s); };
 
   // ---- the CANYON WALLS: sheer red rock just past the play space (east, west, north), the hangar's mouth cut in the north ----
   for (const side of ['e', 'w', 'n']){
@@ -81,7 +82,7 @@ export function buildCovertArena(L){
   { const [sx, sz] = COVERT_SPOTS.ship;
     K.box(sx, sz - 1, 8.5, 6.5, 0.2, metalD, { climbable: true });
     for (const dx of [-1, 1]) K.deco(new THREE.BoxGeometry(0.3, 0.04, 12.6), stripe, sx + dx*8.2, 0.21, sz - 1);
-    shared.refugeShip = buildGunship(sx, sz, { hull: pal.hull ?? 0x6e7a70, dark: pal.metalD ?? 0x30343a, stripe: pal.stripe ?? 0xd9a43a }); }   // (it lifts off when the hold is done: game/mission.js)
+    shared.refugeShip = buildGunship(sx, sz, { hull: pal.hull ?? 0x6e7a70, dark: pal.metalD ?? 0x30343a, stripe: pal.stripe ?? 0xd9a43a }); spot('engine', sx, 2, sz, 1.3).on = shared.refugeShip.group; }   // (it lifts off when the hold is done: game/mission.js)
 
   // ---- the TUNNEL DOOR: a rock spur in the west with a round blast door, the clan's signet over it ----
   { const [dx, dz] = COVERT_SPOTS.door, cx = dx - 4.4;
@@ -112,7 +113,7 @@ export function buildCovertArena(L){
   { const [fx, fz] = COVERT_SPOTS.forge;
     at.forge = K.column(fx, fz, 1.7, 1.2, metalD, { wallKick: false, seg: 14, taper: 1.05 });
     K.deco(new THREE.CylinderGeometry(1.2, 1.2, 0.1, 16), molten, fx, 1.23, fz).userData.noBake = true;
-    K.deco(new THREE.TorusGeometry(1.35, 0.12, 8, 18), stripe, fx, 1.25, fz, Math.PI/2);
+    K.deco(new THREE.TorusGeometry(1.35, 0.12, 8, 18), stripe, fx, 1.25, fz, Math.PI/2); spot('forge', fx, 1.2, fz, 0.6);
     K.box(fx + 3.2, fz - 1.0, 0.5, 0.32, 0.6, metalD);
     K.deco(new THREE.BoxGeometry(1.5, 0.3, 0.6), beskar, fx + 3.2, 0.75, fz - 1.0);
     K.box(fx - 3.0, fz + 1.4, 0.9, 0.9, 1.0, crate, { climbable: true });
@@ -145,7 +146,7 @@ export function buildCovertArena(L){
     K.box(mx, mz, 1.0, 1.0, 0.5, imp);
     for (const y of [3.2, 5.4]) K.deco(new THREE.BoxGeometry(2.4, 0.12, 0.12), imp, mx, y, mz, 0, Math.atan2(x, z), 0);
     K.deco(new THREE.TorusGeometry(0.6, 0.06, 6, 14), imp, mx, 7.0, mz, Math.PI/2);
-    K.deco(new THREE.SphereGeometry(0.2, 8, 6), red, mx, 9.0, mz);
+    K.deco(new THREE.SphereGeometry(0.2, 8, 6), red, mx, 9.0, mz); spot('mast', mx, 3, mz); spot('console', x, 1.2, z);
   }
 
   // ---- the CABLES the Magistrate's troops came down on, still hanging from the rim ----

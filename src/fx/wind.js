@@ -11,6 +11,7 @@ let clock = 0;
 
 /* the world's breeze: heading (radians) and speed (m/s). Indoors 0: the cloth hangs still */
 export function setBreeze(heading = 0.6, speed = 0){ BREEZE.x = Math.cos(heading); BREEZE.z = Math.sin(heading); BREEZE.v = speed; }
+export const calm = () => !BREEZE.v;
 
 /* a puff of air from `at`, out to `radius` m, `speed` m/s at its heart, dying over `life` s. `dir` (a unit vector) blows
    one way; without it, outward from `at` */
@@ -32,11 +33,15 @@ export function stepWind(dt){
   clock += dt;
   for (const g of GUSTS) if (g.t > 0) g.t -= dt;
 }
+/* the breeze comes and goes in long uneven breaths that travel along with it: how hard it blows at a point, 0.1..1 (the
+   cloth, and the wind you hear: audio/places.js) */
+export function breath(x, z, late = 0){
+  const p = (clock - late) * 0.9 - (x * BREEZE.x + z * BREEZE.z) * 0.15;
+  return 0.55 + 0.45 * Math.sin(p) * Math.sin(p * 0.37 + 1.3);
+}
 /* the air's velocity at a point, written into out[0..2] */
 export function windAt(x, y, z, out){
-  // the breeze comes and goes in long uneven breaths that travel along with it
-  const p = clock * 0.9 - (x * BREEZE.x + z * BREEZE.z) * 0.15;
-  const b = BREEZE.v * (0.55 + 0.45 * Math.sin(p) * Math.sin(p * 0.37 + 1.3));
+  const b = BREEZE.v * breath(x, z);
   let wx = BREEZE.x * b, wy = 0, wz = BREEZE.z * b;
   for (const g of GUSTS){
     if (g.t <= 0) continue;

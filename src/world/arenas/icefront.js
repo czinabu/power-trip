@@ -7,6 +7,7 @@ import { hazardZones, shared, solids } from '../../state.js';
 import { spawnBarrel } from '../hazards.js';
 import { arenaKit, seeded } from './kit.js';
 import { fieldKit, coverSpots, strike, trenchRows } from './field.js';
+import { spot } from '../spots.js';
 
 /* THE ICE FRONT (140 across, half 70). A trench defence in a snowfield, built for squads holding a line:
      · the ALLIED BASE in the north (z +41…+70) stands on a RISE climbed in three terraces (top 1.35): the SHIELD
@@ -80,13 +81,13 @@ export function buildIcefrontArena(L){
   K.box(0, 56, 4.4, 4.4, 1.2, metal, { y: Y });
   K.deco(new THREE.SphereGeometry(3.0, 14, 8, 0, Math.PI*2, 0, Math.PI/2), metal, 0, 6.5 + Y, 56);
   K.deco(new THREE.CylinderGeometry(0.35, 0.5, 4, 8), metalD, 0, 10.5 + Y, 56);
-  K.deco(new THREE.SphereGeometry(0.7, 10, 8), shield, 0, 12.8 + Y, 56);
+  K.deco(new THREE.SphereGeometry(0.7, 10, 8), shield, 0, 12.8 + Y, 56); spot('generator', 0, 3 + Y, 56, 3); spot('field', 0, 6 + Y, 56, 2);
   // the dome stands on the drum: it collides as stepped rings up to the mast and the globe on top
   for (const [r, h] of [[2.95, 7.2], [2.6, 8.0], [2.0, 8.7], [1.2, 9.25], [0.7, 13.5]]) solids.push({ x: 0, z: 56, r, h: h + Y });
   for (let i = 0; i < 6; i++) K.deco(new THREE.BoxGeometry(0.3, 1.1, 0.12), shield, Math.cos(i*1.05)*3.25, 3.8 + Y, 56 + Math.sin(i*1.05)*3.25, 0, -i*1.05 + Math.PI/2, 0);
   // the ion cannon (west): a ball turret on a squat drum
   at.cannon = K.column(-32, 58, 2.6, 4 + Y, metalD, { wallKick: false, seg: 10, taper: 0.9 });
-  K.deco(new THREE.SphereGeometry(3.4, 14, 10), metal, -32, 6.2 + Y, 58);
+  K.deco(new THREE.SphereGeometry(3.4, 14, 10), metal, -32, 6.2 + Y, 58); spot('generator', -32, 3 + Y, 58, 1.6);
   K.deco(new THREE.CylinderGeometry(0.5, 0.6, 5, 8), metalD, -32, 7.6 + Y, 54.6, Math.PI/2 - 0.5, 0, 0);
   for (const [r, h] of [[3.3, 7.0], [3.0, 7.8], [2.4, 8.6], [1.6, 9.2], [0.8, 9.5]]) solids.push({ x: -32, z: 58, r, h: h + Y });   // the ball turret, in rings
   solids.push({ x: -32, z: 54.2, hx: 0.6, hz: 1.9, y0: 6.3 + Y, h: 8.8 + Y, box: true });                   // the barrel, overhead
@@ -117,7 +118,7 @@ export function buildIcefrontArena(L){
       K.deco(new THREE.PlaneGeometry(2.4, 9), scorch, x, 0.03, z + 7, -Math.PI/2, 0, 0); }
     K.deco(new THREE.BoxGeometry(4.6, 0.22, 1.6), metal, x, 0.9, z + 0.6, 0, 0, nose ? -0.3 : 0.12);
     solids.push({ x, z: z + 0.6, hx: 2.3, hz: 0.8, h: 1.25, box: true });   // the stubby wings stick out past the hull
-    K.deco(new THREE.BoxGeometry(1.0, 0.5, 0.8), stripe, x, 1.35, z - 1.6);
+    K.deco(new THREE.BoxGeometry(1.0, 0.5, 0.8), stripe, x, 1.35, z - 1.6); spot('wreck', x, 1, z, 0.7);
     K.deco(new THREE.CylinderGeometry(0.16, 0.16, 1.8, 6), metalD, x - 1.2, 0.5, z - 2.4, Math.PI/2, 0, 0);
   }
   // the toppled turret: a gutted stump and its long barrel lying in the snow (step over it)
@@ -128,6 +129,7 @@ export function buildIcefrontArena(L){
     K.rubble(x + 4.4, z - 0.4, 5.2, 0.38, metal, true);
     F.crater(x + 1, z + 1, 3.2, scorch); }
   F.walkerHulk(PLAN.walker[0], PLAN.walker[1], false, { hull: metal, dark: metalD, plate: metal, crate: imp, glow: red });
+  spot('wreck', PLAN.walker[0], 3, PLAN.walker[1], 1.6); spot('wreck', PLAN.turret[0], 1.6, PLAN.turret[1], 0.8);
   PLAN.craters.forEach(([x, z, r], i) => {
     F.crater(x, z, r + 0.6, scorch);
     hazardZones.push(strike(x, z, r, 2 + i * 3.6, pal.blast ?? 0xff7a40, { period: 12, walker: true }));   // the walkers' cannons fire these
@@ -135,7 +137,7 @@ export function buildIcefrontArena(L){
 
   // ---- the IMPERIAL FORWARD LINE ----
   for (const w of PLAN.imperial) F.wall(w, { body: imp, cap: stripe });
-  K.box(0, -60, 8, 6, 0.24, metalD, { climbable: true });   // the drop-ship pad
+  K.box(0, -60, 8, 6, 0.24, metalD, { climbable: true }); spot('radio', 0, 1.5, -58, 1.4);   // the drop-ship pad
   for (const sx of [-1, 1]) for (const dz of [-5, 0, 5]) K.deco(new THREE.SphereGeometry(0.18, 8, 6), red, sx*7.6, 0.36, -60 + dz);
   K.gantry(34, -62, { a: imp, b: metalD, strut: imp, beacon: pal.beacon ?? 0xff5040 }, [-1, 1]);
   for (const [x, z, f] of [[-22, -60, 1], [-44, -60, -1]]) F.crates(x, z, imp, metalD, f);

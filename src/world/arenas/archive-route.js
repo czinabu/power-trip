@@ -25,6 +25,7 @@ import { buildArchiveArena } from './archive.js';
 import { shelfFaces, lightShaft } from '../sanctum.js';
 import { archPanel, archFrame, guardianStatue, sunburst } from '../shapes.js';
 import { ROUTE } from '../../data/journey.js';
+import { spot } from '../spots.js';
 
 const PI = Math.PI;
 
@@ -80,7 +81,7 @@ export function buildArchiveRouteArena(L){
   for (const [x, z, r] of [[-11.5, 80, 1.5], [12, 96, 1.3], [-15.5, 96, 1.2], [15, 80, 1.4]]){   // a pyre: a heap of shelves and scrolls, alight
     K.column(x, z, r, 0.9, char, { seg: 9, wallKick: false });
     for (let k = 0; k < 6; k++) pic(B(0.16, 0.12, 1.5 + R()), k % 2 ? woodD : char, x + (R() - 0.5) * r, 0.9 + R() * 0.3, z + (R() - 0.5) * r, (R() - 0.5) * 0.8, R() * PI, 0);
-    burn(x, 0.9, z, r * 0.7, 2.6); burn(x + r * 0.5, 0.8, z + 0.4, r * 0.4, 1.6);
+    burn(x, 0.9, z, r * 0.7, 2.6); burn(x + r * 0.5, 0.8, z + 0.4, r * 0.4, 1.6); spot('blaze', x, 1.6, z);
   }
   for (const [x, z] of [[-3.4, 104], [10.5, 86], [-16, 83]]) K.rubble(x, z, 1.6, 0.28, stoneD, R() < 0.5);
   spawnBarrel(V3(9.5, 0, 78.5)); spawnBarrel(V3(-14.5, 0, 92));
@@ -103,6 +104,7 @@ export function buildArchiveRouteArena(L){
       if (!alight) faces.add(w - 0.2, S.top - 0.6, x, S.top / 2, z + d * (t + 0.02), d > 0 ? 0 : PI);
       for (let y = 0.5; y < S.top; y += 1.25) pic(B(w, 0.09, 0.16), alight ? soot : woodD, x, y, z + d * (t + 0.03));
       for (let a = x0 + 0.1; a <= x1; a += 2.6) pic(B(0.18, S.top, 0.2), alight ? soot : trim, Math.min(a, x1 - 0.1), S.top / 2, z + d * (t + 0.05));
+      if (alight && w > 2) spot('blaze', x, 2, z, Math.min(1.4, w / 8));
       if (alight) for (let a = x0 + 1; a < x1 - 0.6; a += 1.5 + R()){ const y = 0.55 + Math.floor(R() * 4) * 1.25; pic(B(0.8, 0.07, 0.1), ember, a, y, z + d * (t + 0.1)); if (R() < 0.45) burn(a, y, z + d * (t + 0.12), 0.32, 0.9); }
     }
   };
@@ -155,7 +157,7 @@ export function buildArchiveRouteArena(L){
     K.box(x, z, 0.42, 0.42, 1.65, stoneD); pic(B(1.1, 0.12, 1.1), trim, x, 1.68, z);
     const b = new THREE.Group(), add = (geo, m, y, rz = 0) => { const q = new THREE.Mesh(geo, m); q.position.y = y; q.rotation.z = rz; b.add(q); };
     add(B(0.62, 0.14, 0.8), trim, 0); add(B(0.54, 0.16, 0.72), scroll, 0.03); add(new THREE.OctahedronGeometry(0.14), holo, 0.42); add(new THREE.TorusGeometry(0.42, 0.02, 5, 26).rotateX(PI / 2), holo, 0.2);
-    b.position.set(x, 1.95, z); b.userData.noBake = true; g.add(b); A.ledger = b; }
+    b.position.set(x, 1.95, z); b.userData.noBake = true; g.add(b); A.ledger = b; spot('holo', x, 2, z); }
   door(1, -80, 2.3, 5, stoneD, trim, holo, holo);
   A.dust = [hx, hz];
 

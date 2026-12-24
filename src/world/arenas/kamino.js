@@ -9,6 +9,7 @@ import { shared, solids } from '../../state.js';
 import { V3 } from '../../utils.js';
 import { arenaKit, seeded } from './kit.js';
 import { addDoor } from '../doors.js';
+import { spot } from '../spots.js';
 
 /* THE DROWNED LEVELS (60 across, half 30), in the storm.
      · the LANDING PLATFORM in the south (z −30…−12): the gunship sets the band down on the pad, with crates and cargo
@@ -68,6 +69,7 @@ export function buildKaminoArena(L){
   // the platform's rail at the south edge, over the sea (a picture past the play space)
   picture(K.deco(new THREE.BoxGeometry(60, 0.08, 0.08), metalD, 0, 1.1, -29.6));
   for (let x = -28; x <= 28; x += 4) picture(K.deco(new THREE.CylinderGeometry(0.05, 0.05, 1.1, 5), metalD, x, 0.55, -29.6));
+  for (const x of [-18, 0, 18]) spot('surf', x, -4, -32, 1.4);
 
   // ---- the HALL WALL across the deck, open in the middle and at both ends ----
   for (const [x0, x1] of [[-26, -8], [8, 26]]){
@@ -85,7 +87,7 @@ export function buildKaminoArena(L){
     K.deco(new THREE.CylinderGeometry(1.15, 1.15, 0.45, 12), metalD, x, 0.22, z);
     K.deco(new THREE.CylinderGeometry(1.1, 1.1, 0.5, 12), metalD, x, 3.6, z);
     picture(K.deco(new THREE.CylinderGeometry(0.06, 0.06, 6, 5), metalD, x, 6.8, z));   // its feed line up into the dark
-    named.pods.push(kids.slice(n0));
+    named.pods.push(kids.slice(n0)); spot('tank', x, 1.7, z);
   }
   for (const [x, z, w, d] of [[-16, 4, 14, 20], [16, 4, 14, 20], [0, -4, 10, 8]])
     named.sea.push(picture(K.deco(new THREE.PlaneGeometry(w, d), sea, x, 0.03, z, -Math.PI / 2))), named.sea.at(-1).receiveShadow = false;
@@ -97,7 +99,7 @@ export function buildKaminoArena(L){
     K.box(x, z + 1.2, 1.0, 0.4, 1.1, metalD, { climbable: true });
     picture(K.deco(new THREE.PlaneGeometry(1.4, 0.5), screen, x, 1.3, z + 0.79, -0.5, 0, 0));
     if (!back) for (const k of [-1, 0, 1]) picture(K.deco(new THREE.BoxGeometry(0.2, 2.6, 0.04), lamp, x + k * 1.0, 1.7, z + 1.58));
-    named.stacks.push(kids.slice(n0));
+    named.stacks.push(kids.slice(n0)); spot('console', x, 1.3, z + 0.8);
   }
 
   // ---- the TRAINING LEVEL: drill walls and the instructor's box ----
@@ -117,6 +119,7 @@ export function buildKaminoArena(L){
   }
   named.city.push({ side: 0, parts: [picture(K.deco(new THREE.BoxGeometry(62, 9, 1), wall, 0, 4.5, 30.6))] });
   for (let z = -8; z <= 28; z += 9) named.ribs.push(picture(K.deco(new THREE.BoxGeometry(56, 0.5, 0.7), wallD, 0, 9.5, z)));
+  for (const [x, z] of [[-16, 0], [16, 8], [0, -4]]) spot('drip', x, 0.1, z);   // off the ribs into the pools
   for (const [x, z] of [[-16, -16], [16, -24], [0, -18], [-28, 0], [28, 8]]){
     K.column(x, z, 0.14, 4.4, metalD, { wallKick: false, seg: 6, taper: 1 });
     named.lamps.push(K.deco(new THREE.SphereGeometry(0.24, 8, 6), lamp, x, 4.55, z));

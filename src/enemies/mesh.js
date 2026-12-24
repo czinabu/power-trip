@@ -1521,7 +1521,8 @@ export function buildEnemyMesh(t, o = {}){
   if (baked.sheets) attachCapes(vis.userData, vis, baked.sheets);
   const u = g.userData = vis.userData;
   u.armSwing = ARM_SWING[t.model] || (bladed(t) ? ARM_SWING.purge : null);
-  u.model = t.model;   // its stance (enemies/upper.js STANCE)
+  u.model = t.model;   // its stance (enemies/upper.js STANCE), its voice (audio/voices.js) and what it's made of (audio/hits.js)
+  u.fem = !!L.fem; u.bareHead = !!L.bare;
   u.soft = true;       // one continuous body: the trunk can bend further without opening a seam (enemies/upper.js BEND)
   u.look = look;       // a saber wielder's look (data/saber-cast.js): its blade colour, its side
   if (look && u.bladeGlow) u.bladeGlow.material.color.setHex(lookBlade(look));

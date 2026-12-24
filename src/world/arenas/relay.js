@@ -8,6 +8,7 @@ import { shared } from '../../state.js';
 import { spawnBarrel } from '../hazards.js';
 import { V3 } from '../../utils.js';
 import { arenaKit, seeded } from './kit.js';
+import { spot } from '../spots.js';
 
 /* THE SPIRE (64 across, half 32), on a black headland in a lightning storm.
      · the APPROACH in the south: tank traps (1.6) and the band's landing ground (z −32…−16);
@@ -59,7 +60,7 @@ export function buildRelayArena(L){
   for (const y of [8, 16, 24]) picture(K.deco(new THREE.TorusGeometry(2.4 - y * 0.035, 0.12, 6, 20), glow, 0, y, 17, Math.PI / 2));
   picture(K.deco(new THREE.SphereGeometry(0.6, 10, 8), glow, 0, 32.4, 17));
   picture(K.deco(new THREE.PlaneGeometry(2.0, 2.6), glow, 0, 2.5, 14.35, 0, Math.PI, 0)).material = new THREE.MeshBasicMaterial({ color: 0x4ad2ff, side: THREE.DoubleSide });   // the lift door
-  named.spire = kids.slice(p0); const o0 = mark();
+  named.spire = kids.slice(p0); spot('reactor', 0, 5, 17, 0.6); spot('mast', 0, 6, 17, 1.6); const o0 = mark();
   picture(K.deco(new THREE.RingGeometry(10.5, 11.1, 48), old, 0, 0.025, 17, -Math.PI / 2));
   for (let k = 0; k < 9; k++){ const a = k / 9 * Math.PI * 2; picture(K.deco(new THREE.BoxGeometry(0.5, 0.04, 1.4), old, Math.cos(a) * 10.8, 0.03, 17 + Math.sin(a) * 10.8, 0, -a, 0)); }
   named.ring = kids.slice(o0);
@@ -70,7 +71,7 @@ export function buildRelayArena(L){
     K.column(x, z + 2.2, 0.3, 9, metal, { seg: 8, taper: 0.6 });
     picture(K.deco(new THREE.CylinderGeometry(1.4, 0.2, 0.6, 12), metal, x, 9.3, z + 2.2));
     picture(K.deco(new THREE.PlaneGeometry(1.2, 0.5), glow, x, 1.4, z + 1.19, 0, Math.PI, 0));
-    named.pylons.push(kids.slice(n0));
+    named.pylons.push(kids.slice(n0)); spot('mast', x, 3, z + 2.2); spot('console', x, 1.4, z + 1.2);
   }
   // cover round the spire: low stone blocks in the open lanes
   for (const [x, z, ax] of [[-12, 8, 0], [12, 8, 0], [-9, 27, 1], [9, 27, 1], [-26, 22, 0], [26, 24, 0]])
@@ -79,6 +80,7 @@ export function buildRelayArena(L){
   // ---- the headland's edge past the play space ----
   const r0 = mark(); for (const sx of [-1, 1]) picture(K.deco(new THREE.BoxGeometry(2, 3, 66), stoneD, sx * 33.5, -0.6, 0));
   picture(K.deco(new THREE.BoxGeometry(66, 3, 2), stoneD, 0, -0.6, 33.5)); named.rim = kids.slice(r0);
+  for (const sx of [-1, 1]) for (const z of [-20, 0, 20]) spot('surf', sx * 36, -4, z);   // the sea at the headland's foot
   for (let i = 0; i < 10; i++){
     const r = 0.8 + R() * 1.8;
     picture(K.deco(new THREE.CircleGeometry(r, 12), stone, (R() - 0.5) * 56, 0.015, (R() - 0.5) * 56, -Math.PI / 2)).receiveShadow = false;

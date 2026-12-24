@@ -8,6 +8,7 @@ import { spawnBarrel } from '../hazards.js';
 import { arenaKit, seeded, at } from './kit.js';
 import { setTempleDoors } from '../doorway.js';
 import { skin, setPiece } from '../dress.js';
+import { spot } from '../spots.js';
 
 /* LEVEL 1 — the TEMPLE COURTYARD (half-size 21). The opener teaches the toolkit on a readable, symmetric plan:
      · a walkable ZIGGURAT in the centre: contested high ground with a summit brazier that ERUPTS on a slow, telegraphed
@@ -48,6 +49,7 @@ export function buildTempleArena(L){
   skin(K.deco(new THREE.CylinderGeometry(0.46, 0.3, 0.34, 12), trim, 0, 1.5 + 0.17, 0), 'set-brazier');
   shared.templeBrazier = K.deco(new THREE.ConeGeometry(0.38, 0.8, 10), new THREE.MeshBasicMaterial({ color: fireC }), 0, 1.5 + 0.66, 0);
   shared.templeBrazier.userData.noBake = true;   // it flickers (fx/ambient.js)
+  spot('fire', 0, 2.2, 0, 1.5);
   // the summit ERUPTS on a slow cycle (1.4s amber warning): it only punishes standing on top
   hazardZones.push({ kind:'point', cx:0, cz:0, r:2.3, period:8, warnDur:1.4, activeDur:1.0, dmg:24, color:fireC, flash:true, t:0 });
 
@@ -62,7 +64,7 @@ export function buildTempleArena(L){
       const ban = K.deco(new THREE.PlaneGeometry(1.0, 3.2),
         new THREE.MeshStandardMaterial({ color: pal.banner ?? 0x6e1f24, roughness: 0.9, side: THREE.DoubleSide }),
         x - Math.cos(a)*(rad+0.02), h - 2.4, z - Math.sin(a)*(rad+0.02), 0, -a + Math.PI/2, 0);
-      ban.castShadow = false; at_.banners.push(ban);
+      ban.castShadow = false; at_.banners.push(ban); spot('flag', ban.position.x, h - 2.4, ban.position.z);
       const hem = K.deco(new THREE.PlaneGeometry(1.0, 0.28),
         new THREE.MeshStandardMaterial({ color: pal.trim ?? 0xb89a5a, roughness: 0.6, metalness: 0.4, side: THREE.DoubleSide }),
         ban.position.x, h - 4.0, ban.position.z, 0, ban.rotation.y, 0);
@@ -140,9 +142,10 @@ function templeFront(K, m){
     const gd = setPiece(shared.arenaGroup, 'set-guardian', m.stone, sx * (DW / 2 + 9), 1.6, F - 1.6, 8.6, Math.PI);
     if (gd){ gd.castShadow = false; gd.userData.passThrough = true; gd.traverse(o => { o.castShadow = false; o.userData.passThrough = true; }); }
     d(new THREE.ConeGeometry(0.36, 0.75, 9), new THREE.MeshBasicMaterial({ color: m.fireC }), sx * (DW / 2 + 3.6), 1.25, F - 1.4);
+    spot('fire', sx * (DW / 2 + 3.6), 1.25, F - 1.4);
     // a long banner either side
     const ban = d(new THREE.PlaneGeometry(1.5, 6.5), new THREE.MeshStandardMaterial({ color: m.pal.banner ?? 0x6e1f24, roughness: 0.9, side: THREE.DoubleSide }), sx * (DW / 2 + 5.6), WH - 5.4, F - 0.62);
-    ban.castShadow = false; banners.push(ban);
+    ban.castShadow = false; banners.push(ban); spot('flag', sx * (DW / 2 + 5.6), WH - 7, F - 0.7, 1.5);
   }
   shared.anchors.front = { F, DW, DH, WH, len, banners };
   d(new THREE.BoxGeometry(DW + 0.6, 0.7, 1.2), m.trim, 0, DH + 0.35, F - 0.25);

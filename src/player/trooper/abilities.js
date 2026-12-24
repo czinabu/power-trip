@@ -135,7 +135,7 @@ export function bubbleShield(){
   floater(pp, 'BUBBLE SHIELD', '#9fd4ff');
 }
 export function domeStops(p){
-  for (const d of domes) if (Math.hypot(p.x - d.x, p.z - d.z) < d.R && p.y < d.R + 0.3){ d.flash = 0.12; sparks(p, 0x9fd4ff, 4, 5, { life: 0.2 }); return true; }
+  for (const d of domes) if (Math.hypot(p.x - d.x, p.z - d.z) < d.R && p.y < d.R + 0.3){ d.flash = 0.12; sparks(p, 0x9fd4ff, 4, 5, { life: 0.2 }); S.shieldHit(p); return true; }
   return false;
 }
 function updateDomes(dt){

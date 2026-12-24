@@ -49,6 +49,7 @@ function maybeTip(typeName){
 }
 let nextNid = 0;   // every foe's number, the same on both screens in co-op (net/foes.js)
 // opts.look: a saber wielder's look (data/saber-cast.js castId: a named duel foe), sent on to co-op guests (net/foes.js)
+// opts.plain: no elite trait rolled for it (a final boss is painted as himself)
 // opts.dress: a named foe's own look over its type ({ model, color, eye, cloth }: data/allies.js MARSHAL); only the look changes
 export function spawnEnemy(typeName, pos, opts = {}){
   // a marksman needs room: on a narrow arena it comes as a blaster trooper (data/map-rules.js SNIPER_ROOM)
@@ -69,7 +70,7 @@ export function spawnEnemy(typeName, pos, opts = {}){
     aimLine: null,                                              // MARKSMAN laser sight (lazily built)
     born: G.gt,                             // when it arrived (ui/threats.js marks where a surge comes in)
   };
-  applyElite(e, g);
+  if (!opts.plain) applyElite(e, g);
   attachHitboxDebug(e);   // ?hitbox draws it
   // a saber (or staff) duellist fights in one of the hero's forms at a rank (data/foe-forms.js); other sword-armed foes
   // fight back by their type's profile: guards, feints, strings (duel.js)

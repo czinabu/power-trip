@@ -34,6 +34,7 @@ let camDist = 5, camFov = 60, kickS = 0, camLift = 0, camRise = 0, jaYaw = 0, ja
    gently, as a share of the line from the hero) · dipS: a landing's dip */
 let leadX = 0, leadZ = 0, diveS = 0, rollS = 0, stiffS = 0, dipS = 0, boom = -1;
 const boomPrev = new THREE.Vector3();
+const RIG = new THREE.Vector3(); let turned = false;   // where the rig itself left the lens, while shared.waitLens carries the picture round from it
 const ease = (rate, dt) => 1 - Math.exp(-rate * dt);   // a frame-rate-independent share of the gap to close
 // the Jedi rig's state (JA's cameraCurLoc / cameraCurTarget): where the lens and its aim point are, each easing after
 // its ideal spot on its own damping
@@ -57,7 +58,7 @@ export function duelFoe(pp){
     for (const o of duelHooks.bodies()){ const d = Math.hypot(o.pos.x - pp.x, o.pos.z - pp.z); if (d < rd){ rd = d; r = o.pos; } }
     if (r) return r;
   }
-  const b = bossUp();
+  const b = bossUp() || (shared.lastBlow && shared.lastBlow.e);   // (beaten, on his knees: he stays beside you on screen, not behind your back)
   if (b && b.hp > 0 && b.group && Math.hypot(b.group.position.x - pp.x, b.group.position.z - pp.z) < 12) return b.group.position;
   let best = null, bd = 7, near = 0;
   for (const e of enemies){
@@ -298,6 +299,7 @@ export function updateCamera(dt){
   }
   if (G.cutscene) return;   // a cutscene has the lens (game/cutscene.js)
   if (shared.endCam){ shared.endCam(camera, dt); return; }   // a mission's last shot: the ship climbing away with you aboard (game/endings.js)
+  if (turned){ camera.position.copy(RIG); turned = false; }   // (the rig goes on from its own spot)
   const C = CFG.camera;
   const pp = playerPos();
   const f = fwd();
@@ -548,6 +550,7 @@ export function updateCamera(dt){
   const swing = clamp(kickS - fovPunch - PUNCH_FOV * pw - lw * DUEL.lock.cam.fov * (0.5 + 0.5 * Math.abs(LOCK_CAM.bal)), -S.fovSwing, S.fovSwing);
   const fov = kw > 0 ? KC.fov : camFov + swing;   // (the kill cam is a cut of its own, on its own lens)
   if (Math.abs(camera.fov - fov) > 0.02){ camera.fov = fov; camera.updateProjectionMatrix(); }
+  if (kw <= 0 && lw <= 0 && shared.waitLens){ RIG.copy(camera.position); turned = shared.waitLens(camera, pp, dt, duelSign); }   // a beaten boss on his knees before you: round to where the two of you show (boss/last-blow.js)
   if (kw <= 0){ PLAY.pos.copy(camera.position); PLAY.quat.copy(camera.quaternion); PLAY.fov = camera.fov; PLAY.yaw = G.yaw; PLAY.at.copy(pp); }
 }
 /* THE KILL CAM ONLY OWNS THE PICTURE. Everything that aims does it down the camera (player/aim.js: the crosshair's ray), so a

@@ -317,10 +317,11 @@ export function updateHud(){
   } else {
     const place = (L.name.split('—')[1] || L.name).trim();
     const from = G.waveFrom || 0, end = G.waveEnd ?? L.waves.length;   // a campaign chapter counts its own stretch of the waves
-    const wave = bossUp() ? 'BOSS FIGHT'
+    const boss = bossUp() || shared.lastBlow;   // (beaten and on his knees, too: boss/last-blow.js)
+    const wave = boss ? 'BOSS FIGHT'
                              : 'WAVE ' + Math.min(G.wave - from + 1, end - from) + ' / ' + (end - from);
     setHtml($('waveinfo'), '<span class="wi-l">' + (G.chapter >= 0 ? chapterLabel() : 'LEVEL ' + (G.levelIdx + 1) + ' · ' + place) + '</span><span class="wi-w">' + wave + '</span>' +
-      (bossUp() ? '' : hostiles) + ngTag());
+      (boss ? '' : hostiles) + ngTag());
   }
   { const ro = $('readout'), on = !!G.sandbox && G.mode === 'play' && readoutOn(); ro.style.display = on ? 'block' : 'none'; if (on) setHtml(ro, readoutLiveHtml()); }
   renderWaypoint(G.mode === 'play' && !G.sandbox && !G.training && (!!G.mission || !!calm));

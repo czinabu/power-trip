@@ -76,6 +76,15 @@ function peopled(T, pp, ax, az, gap){
     return false; };
   return allies.some(a => a.group && a.group.visible && hit(a.group.position)) || partnerStand().some(p => hit(p.pos));
 }
+/* HOW WELL A LENS AT T SEES THE TWO OF THEM, 0..1: nothing past the arena's edge, no wall, crate or step in the way of either
+   (up, fup: how high on the hero, and on the foe, it has to see), and nobody of yours standing in it (boss/last-blow.js picks
+   its view with it too) */
+export function seesBoth(T, pp, fp, up = 1.3, fup = 1){
+  if (Math.abs(T.x) > shared.arenaHalf - 0.6 || Math.abs(T.z) > (shared.arenaHalfZ || shared.arenaHalf) - 0.6) return 0;
+  const k = Math.min(cameraClearance(pp.x, pp.y + up, pp.z, T.x, T.y, T.z), sightClear(pp.x, pp.y + up, pp.z, T.x, T.y, T.z),
+    cameraClearance(fp.x, pp.y + fup, fp.z, T.x, T.y, T.z), sightClear(fp.x, pp.y + fup, fp.z, T.x, T.y, T.z));
+  return k > 0.9 && peopled(T, pp, 0, 0, 0) ? 0.9 : k;
+}
 function frameShot(D, pp, ax, az, gap, cs){
   const names = (D.shots || Object.keys(K.shots).filter(n => !K.shots[n].only)).filter(n => !(gap > (K.shots[n].far || 1e9)));
   for (let i = names.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [names[i], names[j]] = [names[j], names[i]]; }
@@ -100,29 +109,29 @@ function frameShot(D, pp, ax, az, gap, cs){
   return best;
 }
 // THE SECOND SHOT (a kind's `then`): the lens low off the hero's shoulder, the fallen one beyond. The side the first shot was
-// on comes first, then the other; an angle nearer square if a wall is in the way. false: no room for it, so the beat ends
+// on comes first, then the other; an angle nearer square if a wall is in the way, and a higher lens if a crate or a step
+// would hide the fallen one from down there. false: no room for it, so the beat ends
 function fallShot(S){
   const D = S.D.then, P0 = K.shots[D.shot], pp = playerPos(), fp = S.foe && S.foe.group && S.foe.group.position;
   if (!fp) return false;
   let ax = fp.x - pp.x, az = fp.z - pp.z; const gap = Math.max(0.6, Math.hypot(ax, az));
   if (Math.hypot(ax, az) > 0.3){ ax /= gap; az /= gap; } else { ax = S.ax; az = S.az; }
-  for (const side of [S.side, -S.side]) for (const ang of gap > 5 ? [-0.95, -1.15, -0.75, P0.ang] : [P0.ang, -0.7, -0.2, -0.95]) for (const past of [P0.past, P0.past * 0.7]){
-    const P = { ...P0, ang }, dist = past;
+  for (const up of [P0.up, 1.5, 2.3]) for (const side of [S.side, -S.side]) for (const ang of gap > 5 ? [-0.95, -1.15, -0.75, P0.ang] : [P0.ang, -0.7, -0.2, -0.95]) for (const past of [P0.past, P0.past * 0.7]){
+    const P = { ...P0, ang, up }, dist = past;
     lensSpot(P, ax, az, side, dist, pp.x, pp.y, pp.z, T);
-    if (Math.abs(T.x) > shared.arenaHalf - 0.6 || Math.abs(T.z) > (shared.arenaHalfZ || shared.arenaHalf) - 0.6) continue;
-    if (Math.min(cameraClearance(pp.x, pp.y + 1.3, pp.z, T.x, T.y, T.z), sightClear(pp.x, pp.y + 1.3, pp.z, T.x, T.y, T.z)) < 0.97 || peopled(T, pp, ax, az, 0)) continue;
+    if (seesBoth(T, pp, fp) < 0.97) continue;   // (both of them in plain sight)
     const tall = Math.max(P.tall, (Math.min(gap, 3) + 2.6) / camera.aspect);
     Object.assign(S, { name: D.shot, P, side, dist, fov: 2 * Math.atan(tall / 2 / dist) * 180 / Math.PI, ax, az, fx: fp.x, fz: fp.z, y0: pp.y, second: true,
       from: now(), len: D.dur * (S.coop ? K.coop : 1), held: { ...S.held } });
     for (const k of MOVE) S.held[k] = !!keys[k];
-    MUSIC.bossDown();   // the hero's theme answers the fall
+    if (!S.foe.beaten) MUSIC.bossDown();   // the hero's theme answers the fall (a boss still to be finished: once he is, boss/last-blow.js)
     return true;
   }
   return false;
 }
 export const killShot = () => shot && { name: shot.name, fov: shot.fov, dist: shot.dist };   // for tests
-/* ASK FOR ONE — kind: 'last' | 'duel' | 'takedown' | 'flank' | 'deadeye' | 'boss'; foe: the one that fell (its body is framed with the
-   hero); special: a signature move earned it (the trooper's COORDINATED FIRE), so the foe needn't be a big one */
+/* ASK FOR ONE — kind: 'last' | 'duel' | 'takedown' | 'flank' | 'deadeye' | 'boss' | 'blow' | 'spare'; foe: the one that fell (its body is
+   framed with the hero); special: a signature move earned it (the trooper's COORDINATED FIRE), so the foe needn't be a big one */
 export function killCam(kind, foe, special = false){
   const D = K.kinds[kind];
   if (!D || G.killCam === false || G.mode !== 'play' || G.cutscene || G.paused || G.sbPlan || G.sbMenu) return false;
@@ -130,9 +139,9 @@ export function killCam(kind, foe, special = false){
   if (player.zoom) return false;
   if (shot && shot.kind === 'boss') return false;   // (a boss's beat is never cut over)
   const t = now();
-  if (kind !== 'boss' && t - lastEnd < K.cd) return false;
+  if (!D.always && t - lastEnd < K.cd) return false;
   const pp = playerPos(), fp = foe && foe.group ? foe.group.position : null;
-  if (!fp || Math.hypot(fp.x - pp.x, fp.z - pp.z) > K.safe.far * (kind === 'boss' ? 1.6 : 1)) return false;   // (a partner's kill, across the field)
+  if (!fp || Math.hypot(fp.x - pp.x, fp.z - pp.z) > K.safe.far * (D.always ? 1.6 : 1)) return false;   // (a partner's kill, across the field)
   if (!calm(pp, foe)) return false;
   const coop = !!coopRun.live;
   // the line from the hero to the foe; the lens goes out to the side it's already on, so the view never crosses it
@@ -147,9 +156,11 @@ export function killCam(kind, foe, special = false){
            pad: Math.hypot(padMove.x, padMove.y) > 0.5, swing: player.swing, block: !!player.blockHeld };
   recent.push(F.name); while (recent.length > K.fresh) recent.shift();
   mine = G.slowmo;
-  if (kind !== 'boss') MUSIC.hit(0.9);   // (a boss's fall has its own: MUSIC.bossFinish)
+  if (!D.always) MUSIC.hit(0.9);   // (a boss's fall has its own: MUSIC.bossFinish)
   return true;
 }
+// the blow the shot was waiting for has landed (a kind with a `lead`): its time and its slow motion count from here
+export function killBeat(){ if (shot && shot.D.lead && !shot.beat) shot.beat = now(); }
 export const killCamOn = () => !!shot;
 
 // the hero's own input, after the grace: a fresh press of a move key, the stick pushed, a new swing, a guard, a scope
@@ -171,7 +182,7 @@ const holdOf = (S, a) => 1 - ss((a - S.dur * 0.6) / (S.dur * 0.4));
 function stop(fast){
   if (!shot || shot.end >= 0) return;
   const S = shot, t = now();
-  S.holdAt = holdOf(S, t - S.t0);   // (how deep the slow motion still was: it eases back up from there)
+  S.holdAt = holdOf(S, !S.D.lead ? t - S.t0 : S.beat ? t - S.beat : 0);   // (how deep the slow motion still was: it eases back up from there)
   S.end = t; S.out = fast ? 0.12 : 0.4;   // (the view is back already: this is the slow motion easing out)
 }
 
@@ -179,18 +190,18 @@ function stop(fast){
 export function updateKillCam(){
   const S = shot;
   if (!S){ KC.w = 0; setBars(0); return; }
-  const t = now(), a = t - S.t0;
+  const t = now(), age = t - S.t0, a = S.D.lead ? (S.beat ? t - S.beat : 0) : age;   // (a: s since the blow; age: since the cut to it)
   // anything that takes the screen or the fight away ends it at once (no blend: the next view owns the lens)
   if (G.mode !== 'play' || G.cutscene || G.sbPlan){ shot = null; lastEnd = t; KC.w = 0; setBars(0); return; }
   if (G.paused || G.sbMenu || G.skillSelect){ KC.w = 0; setBars(0); return; }   // (held: the pause cuts have the lens)
   if (S.end < 0){
     if (!S.second && a >= S.dur && !(S.D.then && fallShot(S))) stop(false);
     else if (S.second && t - S.from >= S.len) stop(false);
-    else if (!calm(playerPos(), S.foe) || (player.camKickT != null && player.camKickT > G.gt - 0.05 && a > 0.05)) stop(true);   // a threat: hand back now
-    else if (a > K.grace && heroActs(S)) stop(true);
+    else if (!calm(playerPos(), S.foe) || (player.camKickT != null && player.camKickT > G.gt - 0.05 && age > 0.05)) stop(true);   // a threat: hand back now
+    else if (S.D.lead && !S.beat ? age > 4 : a > K.grace && heroActs(S)) stop(true);   // (the blow never came)
   }
   // what fades (the bars, the HUD, the room's light); the view itself is a cut
-  const w = S.end < 0 ? ss(a / K.ease) : ss(Math.min(1, (S.end - S.t0) / K.ease)) * (1 - ss((t - S.end) / K.ease));
+  const w = S.end < 0 ? ss(age / K.ease) : ss(Math.min(1, (S.end - S.t0) / K.ease)) * (1 - ss((t - S.end) / K.ease));
   if (S.end >= 0 && t - S.end >= S.out){ shot = null; lastEnd = t; KC.w = 0; setBars(0); return; }
   KC.w = S.end < 0 ? 1 : 0;
   if (KC.w && S.foe) for (const k of ['formTag', 'postBar']) if (S.foe[k]) S.foe[k].visible = false;   // (its badge and bar go with the HUD)
@@ -221,7 +232,7 @@ export function updateKillCam(){
   // a shared fight: the world there can't be slowed for one hero, and slowing only this one would hand the foes a beat
   if (!S.coop && !S.second){
     const hold = S.end < 0 ? holdOf(S, a) : S.holdAt * (1 - ss((t - S.end) / S.out));
-    const sm = 1 - (1 - S.D.slow) * hold;
+    const sm = 1 - (1 - (S.D.lead && !S.beat ? S.D.lead : S.D.slow)) * hold;
     // (set outright, so it can ease back up; only a deeper dip someone else asked for this frame is kept)
     G.slowmo = G.slowmo < mine - 1e-3 ? Math.min(G.slowmo, sm) : sm;
     G.slowmoT = Math.max(G.slowmoT, 0.04);

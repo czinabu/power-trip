@@ -60,7 +60,7 @@ import { LOCK, lockRate } from './locks.js';
 import { diffDmgMul, diffBossCheckpoint } from '../data/difficulty.js';
 import { startBattleFx, stopBattleFx, updateBattleFx } from '../fx/battle.js';
 import { playDuelIntro, resetScenes, playScene, sceneOn, guestsAnswering } from './cutscene.js';
-import { spawnFinale, dropFinale } from '../boss/finale.js';
+import { spawnFinale, dropFinale, phaseReached, guestPhase } from '../boss/finale.js';
 import { beginTwist, updateTwist, endTwist, twistGate, twistTarget, twistStatus, twistNote, twistSnap, twistSync } from './twists.js';
 import { TAUNTS, SCARRED, SCARS, scarOf, pickLine } from '../data/duel-taunts.js';
 import { punchIn } from '../engine/camera.js';
@@ -112,7 +112,7 @@ export function missionDone(id, hero){ try { return localStorage.getItem('sw_mis
 export function startMission(id = 'refuge', fromObjective = 0, guest = false, opts = {}){
   let def = missionById(id) || MISSIONS.refuge; const ch = opts.chapter || null;   // a story mission, or an arcade contract (data/arcade.js)
   clearMission();
-  if (!opts.retry) rageCk = null;   // (a fresh start fights every duel from the top: retryMission)
+  if (!opts.retry) duelCk = null;   // (a fresh start fights every duel from the top: retryMission)
   if (!opts.retry) resetScenes();   // a fresh start plays the mission's scenes again (a retry after a death or an escape doesn't)
   if (!opts.retry) M.wayTold = false;   // (the hero's own way with a console is taught once a mission: data/slice-ways.js)
   const sub = def.level.sub && typeof def.level.sub === 'object' ? heroKey(def.level.sub) : def.level.sub;
@@ -165,13 +165,19 @@ export function startMission(id = 'refuge', fromObjective = 0, guest = false, op
 }
 export function startCoopMission(id){ startMission(id, 0, true); }
 /* THE DUEL'S SECOND HALF IS A CHECKPOINT — fall after a duel foe's rage and the retry begins it already raged, at its
-   rage threshold (on the difficulties that keep a boss checkpoint: data/difficulty.js). The first half stays won. */
-let rageCk = null;   // { id, i }: the mission and the duel objective whose rage was reached
+   rage threshold (on the difficulties that keep a boss checkpoint: data/difficulty.js). The first half stays won. A final
+   boss (the Marshal, Kharel, a raid's) comes back at the start of the phase he had reached (boss/finale.js phaseReached). */
+let duelCk = null;   // { id, i, phase }: the mission and the duel objective whose rage was reached, or a final boss's phase
 export function retryMission(){
-  const s = M.s, o = M.o;
   medalNote('fell');   // (a retry is a fall: the bonus goal that asks for none is missed)
-  rageCk = M.def && o && o.kind === 'duel' && s && s.raged && o.rage && diffBossCheckpoint() ? { id: M.def.id, i: M.i } : null;
+  const phase = retryPhase(), s = M.s, o = M.o;
+  duelCk = phase > 1 || (M.def && o && o.kind === 'duel' && s && s.raged && o.rage && diffBossCheckpoint()) ? { id: M.def.id, i: M.i, phase } : null;
   startMission(M.def ? M.def.id : (G.missionId || 'refuge'), M.def ? M.i : 0, false, { chapter: M.chapter, retry: true }); }
+// the phase a retry of this objective would start a final boss at (1: from the top, or no final boss)
+export function retryPhase(){
+  const o = M.o, s = M.s;
+  return M.def && !M.guest && o && o.kind === 'duel' && o.finale && s && diffBossCheckpoint() ? phaseReached(s.foe) : 1;
+}
 export function missionTitle(id, hero = G.hero){ const t = (missionById(id) || MISSIONS.refuge).title; return typeof t === 'object' ? heroKey(t, hero) : t; }   // (a hero with no title of its own takes heroKey's fallback)
 function clearMission(){
   cancelGlance(); M.told = -1;
@@ -195,9 +201,11 @@ function clearMission(){
 }
 export function endMission(){ medalsEnd(); if (M.on || M.markers.length) clearMission(); }
 // co-op HOST HANDOFF (net/foes.js takeOver): this guest now runs the mission, from the objective the old host was on
-export function takeOverMission(){
+// (beaten: its final boss was on his knees by then)
+export function takeOverMission(beaten = false){
   if (!M.on || !M.guest || !M.def) return false;
-  const id = M.def.id, i = Math.max(0, M.i), chapter = M.chapter;
+  const id = M.def.id, i = Math.max(0, M.i), chapter = M.chapter, o = M.def.objectives[i];
+  duelCk = o && o.finale && (beaten || guestPhase() > 1) ? { id, i, phase: beaten ? 3 : guestPhase(), beaten } : null;   // (the old host's boss had got this far)
   clearMission();
   startMission(id, i, false, { chapter, retry: true });
   return true;
@@ -881,7 +889,8 @@ const KINDS = {
         // phases, moves and defeat; the duel only waits for him to fall
         if (o.finale){
           if (M.def.raid) raidAllies();   // a raid alone or as two: the squad comes too (data/raids.js `allies`)
-          s.foe = spawnFinale(o.finale, { x: o.at[0], z: o.at[1] }, { mission: true, raid: M.def.raid });
+          const ck = duelCk && duelCk.id === M.def.id && duelCk.i === M.i ? duelCk : null; duelCk = null;   // (a retry: from the phase reached)
+          s.foe = spawnFinale(o.finale, { x: o.at[0], z: o.at[1] }, { mission: true, raid: M.def.raid, phase: ck ? ck.phase : 1, beaten: !!(ck && ck.beaten) });
           storyBeat('duel', { name: o.name, quarry: false });
           return;
         }
@@ -891,8 +900,8 @@ const KINDS = {
         s.foe = o.quarry ? spawnQuarryFoe(o, null, scarKick) : spawnInquisitor(o, o.at, { line: heroText((edge && edge.line) || o.line), kicker: scarKick || o.kicker });
         if (edge && edge.hp) s.foe.hp = Math.round(s.foe.maxHp * edge.hp);   // (won before it began: the objective before it said so)
         if (sc) woundFoe(s.foe, o, sc);
-        if (rageCk && rageCk.id === M.def.id && rageCk.i === M.i){   // the second half, again (retryMission)
-          rageCk = null;
+        if (duelCk && duelCk.id === M.def.id && duelCk.i === M.i){   // the second half, again (retryMission)
+          duelCk = null;
           s.foe.hp = Math.min(s.foe.hp, Math.max(1, s.foe.maxHp * o.rage));
           floater(V3(s.foe.group.position.x, 3.2 * s.foe.group.scale.y, s.foe.group.position.z), 'CHECKPOINT · ITS SECOND HALF', '#ffd45a');
         }
@@ -906,7 +915,7 @@ const KINDS = {
           s.trickT = o.trickle.every;
           if (hostilesAlive() + G.spawnQueue.length < o.trickle.cap + 1) queueGroup(o.trickle.group, { at: o.from && (() => arcSpawn(o.from[0], o.from[1])) });
         }
-        setObjectiveHud({ kicker: M.kick, title: o.title, frac: gone ? 0 : e.hp / e.maxHp, status: o.name, warn: true });
+        setObjectiveHud({ kicker: M.kick, title: o.title, frac: gone || e.beaten ? 0 : e.hp / e.maxHp, status: e.beaten && !gone ? 'HE IS BEATEN' : o.name, warn: true });   // (beaten: on his knees, waiting on the last blow, boss/last-blow.js)
         if (gone && (s.doneT = (s.doneT ?? 1.2) - dt) <= 0){ dropFinale(); clearScars(o.name); return true; }   // (his fall plays out first)
         return;
       }

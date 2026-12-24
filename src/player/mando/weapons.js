@@ -42,7 +42,7 @@ import { coverHoldsFire, coverShotMul, heroSuppSpread } from '../trooper/cover.j
 import { addFlow, flowSpreadMul } from '../gunner-flow.js';
 import { stowHeat, drawHeat, ventBegins, snapVent, takeHotShot } from './gunheat.js';
 import { duelDefend, perfectStrike } from '../../enemies/duel.js';
-import { pointBlank, lastManCool } from '../trooper/setups.js';
+import { pointBlank, lastManCool, lastShotAim } from '../trooper/setups.js';
 import { gunId, ventCharged, shotMove, gunBurstStart, gunDrawn, gunHeatMul, gunSwayMul, updateGunMoves, overchargeStart, overchargeTick, overchargeShot, coveringShake } from '../gun-moves.js';
 import { gunKick, ventAct } from '../anim/gun-weight.js';
 
@@ -60,6 +60,7 @@ export const _look = new THREE.Vector3(), _lh = new THREE.Vector3();   // camera
 export const mandoAimRay = () => crosshairRay();   // (a call, not an alias: the dev server loads aim.js after this module)
 export function mandoAimPoint(){
   if (player.npc) return player.npc.aim;   // a stand-in aims where its own eyes are (player/stand-in.js), not down the camera
+  const last = lastShotAim(); if (last) return last;   // the last shot of a boss fight: on him, wherever the view is (boss/last-blow.js)
   // through the floating reticle; with the Darksaber out, along the dynamic crosshair instead (player/aim.js)
   const p = player.weapon === 'darksaber' ? heroCrosshair() : crosshairPoint(player.aimOff.x, player.aimOff.y);
   player.lockOn = !!lastAim.target;

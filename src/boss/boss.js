@@ -55,9 +55,10 @@ import { dashSafe } from '../player/helpers.js';
 // the final boss steps in: the Jedi's is DARTH VEXIS (a duellist's body, boss/vexis.js), the Mandalorian's THE IRON
 // MAGISTRATE (boss/magistrate.js), the ARC trooper's THE MARSHAL (boss/marshal.js), each with the final boss layer on
 // him (boss/finale.js). Returns him (his .group is where he stands)
-export function spawnBoss(){
+// phase: a retry from the phase the last try reached (game/flow.js G.checkpoint.phase)
+export function spawnBoss(phase = 1){
   const half = shared.arenaHalfZ || LEVELS[G.levelIdx].arena/2;   // (the arena built: a chapter can stage a level on its own map)
-  return spawnFinale(isTrooper() ? 'marshal' : isGunner() ? 'magistrate' : 'vexis', { x: 0, z: -half + 6 });
+  return spawnFinale(isTrooper() ? 'marshal' : isGunner() ? 'magistrate' : 'vexis', { x: 0, z: -half + 6 }, { phase });
 }
 // THE OLD STATE-MACHINE BOSS: no fight spawns it any more (both final bosses are on the final boss layer). Kept, with
 // what reads shared.boss, until the trooper's Marshal lands and it can all go at once

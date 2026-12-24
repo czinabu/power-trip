@@ -2,13 +2,20 @@
 // THE FINAL BOSS LAYER — a final boss fought on a duellist's body. He is a foe in `enemies` like the named duellists (the
 // saber cast's look, the duel system's guards, feints, strings and saber locks: enemies/duel.js), and this file lays a
 // finale over him: the boss bar at the top of the screen, three phases with a staged beat between them, signature moves
-// the duel AI hands the body to (state 'sig'), the anti-cheese rules on what can hurt him, and the defeat on his knees.
+// the duel AI hands the body to (state 'sig'), the anti-cheese rules on what can hurt him, and the defeat on his knees,
+// where the fight waits for the player to end it (boss/last-blow.js).
 // The boss himself (his numbers, his look, his moves) is a definition: data/bosses.js VEXIS, boss/vexis.js.
 //
 // A move: { id, from (the first phase it is used in), can(e, C) → may it start now, start(e, C, M), update(e, C, M, dt)
 // → true when it's over, end(e, C, M, cut) (cut: it was broken off) }. C is this frame's context (the hero he is on,
 // where they stand, the distance), M the move's own state. While a move runs the duel AI leaves the body alone: the move
 // poses it, moves it and decides what its blows do.
+// More a move can say about itself: urgent (an answer to what the hero is doing: it goes ahead of the wait between moves),
+// once (his last stand, used once), room (it needs some floor between them: roomMove), able(e, C) → can he do it here at all
+// (his troopers, on the training floor), whatever the distance.
+// Every fight shows his whole hand: each phase OPENS with the moves it brings (def.opens), near or far, and after that he
+// reaches for whichever he has used least. His LAST STAND always comes: the blow that takes him to its share of his bar
+// stops there, and he makes it.
 //
 // Co-op: the host runs all of it. A guest sees the host's foe as a puppet (net/foes.js); the bar, the banners and the
 // moves' effects come over as 'fin' messages (net/foefire.js hooks.fin), drawn here by finaleNet.
@@ -26,7 +33,8 @@ import { foeProfile, FORM_SWITCH } from '../data/foe-forms.js';
 import { diffHpMul } from '../data/difficulty.js';
 import { heroScale, DUO } from '../data/coop.js';
 import { MANDO } from '../data/mando.js';
-import { duoHp, duoHit, duoPick, duoWheel, duoHeard, updateDuo, strikerOf } from './duo.js';
+import { duoHp, duoHit, duoPick, duoWheel, duoHeard, updateDuo, strikerOf, seatOf } from './duo.js';
+import { lookBack, updateLookBack, dropLookBack } from './look-back.js';
 import { spawnEnemy } from '../enemies/spawn.js';
 import { setFoeForm } from '../enemies/foeform.js';
 import { initDuel } from '../enemies/duel.js';
@@ -41,14 +49,18 @@ import { showBanner } from '../ui/banners.js';
 import { S } from '../audio/sfx.js';
 import { MUSIC } from '../audio/music.js';
 import { setMood, MOOD } from '../world/atmosphere.js';
+import { throwHero } from '../player/thrown.js';
 import { storyBeat } from '../game/story.js';
 import { gainXp } from '../game/progression.js';
 import { victory } from '../game/summary.js';
 import { bossDown } from '../game/autosave.js';
+import { noteBossPhase } from '../game/flow.js';
 import { meetBoss } from '../game/codex.js';
 import { hooks } from '../net/run.js';
+import { net } from '../net/session.js';
 import { hurtPlayer } from '../player/damage.js';
 import { killCam } from '../engine/killcam.js';
+import { beginLastBlow, updateLastBlow, dropLastBlow, lastBlowNet } from './last-blow.js';
 import { staggerEnemy } from '../enemies/damage.js';
 import { tuneBoss, MODS } from '../data/raids.js';
 import { ROLE, roleTags } from './roles.js';
@@ -65,16 +77,22 @@ const ss = (a, b, x) => { const k = clamp((x - a) / (b - a), 0, 1); return k * k
 
 /* ---------------- spawn ---------------- */
 // opts.mission: a story mission's duel spawned him (game/mission.js): his defeat ends that objective, not the run
+// opts.phase: a retry from the phase the last try reached (2 or 3): he steps in at the start of it (phaseReached)
+// opts.beaten: a co-op host left as he knelt there beaten, and this browser has the fight now: he is on his knees again
 export function spawnFinale(id, at, opts = {}){
   const D = REG()[id];
   if (!D) return null;
+  { const o = shared.finale;   // (the one before him, still on his knees on the training floor: he goes)
+    if (o && o.beaten){ teardown(); if (!o.net && !o.dead){ o.dead = true; o.state = 'fade'; o.st = 0.6; hideIndicators(o); } } }
+  const from = clamp(opts.phase | 0 || 1, 1, 3);
   const heroes = heroesHere();
   const def = opts.raid ? tuneBoss(D.def, opts.raid.mods, {}, heroes) : D.def;   // (a raid's copy: the day's modifiers on it)
   // a duellist wears his look from the saber cast; any other body is dressed in his own model (def.dress)
-  spawnEnemy(def.type, V3(at.x, 0, at.z), def.dress ? { dress: def.dress, keep: true } : { look: def.look, keep: true });
+  spawnEnemy(def.type, V3(at.x, 0, at.z), def.dress ? { dress: def.dress, keep: true, plain: true } : { look: def.look, keep: true, plain: true });
   const e = enemies[enemies.length - 1];
   e.champion = true; e.noFloor = true; e.look = def.look;   // (his look names him to a co-op guest: net/foes.js)
-  e.fin = { id, def, D, mission: !!opts.mission, raid: opts.raid || null, phase: 1, sig: null, sigT: def.sigGap[0] * 0.6, lastSig: -9, cds: {}, used: {}, blockT: 0, crowdT: 0, over: false, bucket: 0, tags: 0 };
+  e.fin = { id, def, D, mission: !!opts.mission, raid: opts.raid || null, phase: 1, sig: null, sigT: def.sigGap[0] * 0.6, lastSig: -9, cds: {}, used: {}, uses: {}, queue: [],
+    blockT: 0, crowdT: 0, nearT: 0, over: false, bucket: 0, tags: 0 };
   if (def.sunder) e.fin.sd = { v: 0, max: Math.round(def.sunder.bar * heroScale(def.sunder.coop, heroes)), supp: 0, idle: 0, openUntil: 0, pinned: false, sent: 0, said: {} };
   shared.reviveMul = def.reviveMul || null;   // (the trooper's quicker revives in his fight: game/revive.js)
   e.t = { ...e.t, ...(def.over || {}), dmg: e.t.dmg * def.dmg, score: 40, boss: true };   // (a copy: never mutate the shared type)
@@ -83,19 +101,54 @@ export function spawnFinale(id, at, opts = {}){
   e.spd = e.t.speed * def.speed;
   e.group.scale.multiplyScalar(def.scale);
   e.dmgRule = finaleDamage;   // what can hurt him, and how much (enemies/damage.js)
+  e.perfect = def.perfect || null;   // (his own share for a clean cut on you: data/duel.js PERFECT)
   setPhaseDuel(e, 1);
-  e.hpFloor = Math.ceil(e.maxHp * def.phaseAt[0]);   // a burst can't skip a phase: the blow that crosses it stops there
+  e.hpFloor = floorOf(e);   // a burst can't skip a phase: the blow that crosses it stops there
   shared.finale = e;
   meetBoss(def.codex || 'sith');
   showHud(e);
   if (D.look.spawn) D.look.spawn(e);
-  burst(V3(at.x, 1.4, at.z), 0x8a1a2a, 30, 9, 6, 1.1);
-  spawnGroundShock(V3(at.x, 0.1, at.z), 0xb3121e, 6, 0.7, 0.9);
-  G.shake = Math.max(G.shake, 0.8);
-  S.roar(e.group.position); MUSIC.waveSting();
-  showBanner(def.name, def.intro || '', 4, { kicker: 'FINAL BOSS' });
-  if (hooks.fin) hooks.fin({ k: 'up', id, n: e.nid, rm: opts.raid ? opts.raid.mods : undefined });
+  if (from > 1){ e.hp = Math.ceil(e.maxHp * def.phaseAt[from - 2]); enterPhase(e, from); }
+  if (!opts.beaten){   // (he comes in on his knees then, and his fall has the banner)
+    burst(V3(at.x, 1.4, at.z), 0x8a1a2a, 30, 9, 6, 1.1);
+    spawnGroundShock(V3(at.x, 0.1, at.z), 0xb3121e, 6, 0.7, 0.9);
+    G.shake = Math.max(G.shake, 0.8);
+    S.roar(e.group.position); MUSIC.waveSting();
+    if (from > 1) phaseBanner(def, from);
+    else showBanner(def.name, def.intro || '', 4, { kicker: 'FINAL BOSS' });
+  }
+  if (hooks.fin) hooks.fin({ k: 'up', id, n: e.nid, rm: opts.raid ? opts.raid.mods : undefined, p: from > 1 ? from : undefined });
+  if (opts.beaten){ e.hp = 1; aim(e, heroFor(e), e.fin); startSig(e, DEFEAT); }
   return e;
+}
+const phaseBanner = (def, p) => showBanner('PHASE ' + ROMAN[p], (def.phaseLines && def.phaseLines[p - 1]) || '', 3, { kicker: def.name });
+/* HE IS IN PHASE p from here: its duel profile, how far his bar can fall in it, the boss bar, the light, what changes on
+   him, and the moves it opens with. (He rises from his knee into it; a retry steps in at it; the tests jump to it) */
+function enterPhase(e, p){
+  const F = e.fin;
+  F.phase = p;
+  setPhaseDuel(e, p);
+  e.hpFloor = floorOf(e);
+  setHudPhase(p, F.def);
+  if (p >= 3 && F.def.mood) setMood(F.def.mood);
+  if (F.D.look.phase) F.D.look.phase(e, p, false);   // what changes on him (the Magistrate's shield goes, his armour cracks)
+  F.cds = {}; F.queue = ((F.def.opens && F.def.opens[p - 1]) || []).slice();
+}
+// how far his bar can fall for now: to the end of this phase; in the last one to the share his last stand comes at, and
+// once he has made it, to the 1 that brings him down
+const lastMove = (F) => Object.values(F.D.moves).find(mv => mv.once) || null;
+function floorOf(e){
+  const F = e.fin, def = F.def;
+  if (F.phase < 3) return Math.ceil(e.maxHp * def.phaseAt[F.phase - 1]);
+  const mv = lastMove(F), at = mv && !F.used[mv.id] && (def.moves[mv.id] || {}).at;
+  return at ? Math.max(1, Math.ceil(e.maxHp * at)) : 1;
+}
+/* THE PHASE REACHED — fall to him and the retry brings him back at the start of the phase you got to, on the difficulties
+   that keep a boss checkpoint (data/difficulty.js; Master fights him from the top). Asked as the hero falls, by whoever
+   starts him again: a chapter's boss (game/flow.js), a mission's duel (game/mission.js), a host handoff (net/foes.js). */
+export function phaseReached(e){
+  const F = e && e.fin;
+  return F && !F.over ? F.phase : 1;
 }
 // his duel profile for a phase: his form at his rank, with the phase's own numbers on top (data/bosses.js `duel`)
 function setPhaseDuel(e, phase){
@@ -266,7 +319,7 @@ function hudEls(){
   if (!ph){
     ph = document.createElement('div'); ph.id = 'bossphase'; wrap.appendChild(ph);
     const bg = document.getElementById('bossbarbg');
-    for (const k of [0.66, 0.33]){ const n = document.createElement('div'); n.className = 'bossnotch'; n.style.left = (k * 100) + '%'; bg.appendChild(n); }
+    for (let i = 0; i < 2; i++){ const n = document.createElement('div'); n.className = 'bossnotch'; bg.appendChild(n); }
   }
   let sd = document.getElementById('bosssunder');
   if (!sd){
@@ -297,6 +350,7 @@ function showHud(e){
   if (!R) return;
   const def = R.def;
   H.name.textContent = def.title;
+  document.querySelectorAll('#bossbarbg .bossnotch').forEach((n, i) => { n.style.left = (def.phaseAt[i] * 100) + '%'; });   // (where his phases turn)
   H.wrap.style.display = 'block'; H.wrap.classList.add('finale');
   setHudPhase(e.fin ? e.fin.phase : 1, def);
   showSunder(def, e.fin ? e.fin.raid && e.fin.raid.mods : guestNet.mods);
@@ -322,9 +376,11 @@ const C = { hero: null, pp: null, dist: 0, tx: 0, tz: 1, remote: false, phase: 1
 export function updateFinale(dt){
   const e = shared.finale;
   if (!e) return;
+  updateLookBack(dt);
   if (e.net){ updateGuestFinale(e, dt); return; }
   if (!enemies.includes(e)){ teardown(); return; }   // cleared off the floor (the sandbox, a restart)
   const F = e.fin, def = F.def;
+  if (F.over){ updateBeaten(e, F, dt); return; }
   updateHud(e);
   if (F.D.look.frame) F.D.look.frame(e, dt);
   if (def.burstCap) F.bucket = Math.max(0, F.bucket - e.maxHp * def.burstCap / def.burstWin * dt);
@@ -340,11 +396,10 @@ export function updateFinale(dt){
     floater(V3(e.group.position.x, e.group.position.y + 3.2, e.group.position.z), 'HE STANDS FIRM', '#cc99ff');
   }
   if (F.sig && e.hyper && e.state === 'stagger') e.state = 'sig';   // (a move that can't be broken: e.hyper)
-  if (e.dead && !F.over){ teardown(); return; }   // (something put him down outside the rules: just let him go)
+  if (e.dead){ teardown(); return; }   // (something put him down outside the rules: just let him go)
   const g = e.group, { dist } = aim(e, heroFor(e), F);
   // phase III's dark: the lights come down over a couple of seconds and stay down
-  if (F.phase >= 3 && !F.over && def.mood){ MOOD.k = Math.min(1, MOOD.k + dt * 0.5); }
-  else if (F.over && MOOD.k > 0) MOOD.k = Math.max(0, MOOD.k - dt * 0.35);   // he's beaten: the light comes back
+  if (F.phase >= 3 && def.mood) MOOD.k = Math.min(1, MOOD.k + dt * 0.5);
   // a move running: it owns the body until it says it's over, or something knocked him out of it
   if (F.sig){
     const M = F.sig;
@@ -354,20 +409,27 @@ export function updateFinale(dt){
       if (M.mv.update(e, C, M, dt)) endSig(e, false);
     }
   }
-  if (F.over) return;
   // the turn of the fight: the blow that took him past a threshold drives him to a knee, and he rises in the next phase
   if (!F.sig && F.phase < 3 && e.hp <= Math.ceil(e.maxHp * def.phaseAt[F.phase - 1]) + 1e-6) { startSig(e, BEAT); return; }
-  if (F.phase >= 3 && e.hp <= 1 + 1e-6 && !F.over){ if (F.sig) endSig(e, true); startSig(e, DEFEAT); return; }
-  // what he's watching for: a hero holding a block in his face, a hero crowding him
+  if (F.phase >= 3 && e.hp <= 1 + 1e-6){ if (F.sig) endSig(e, true); startSig(e, DEFEAT); return; }
+  // his last stand: the blow that took him to its share of his bar stopped there, and he makes it whatever else is ready
+  if (!F.sig && F.phase >= 3 && !C.hero.down && e.hp <= floorOf(e) + 1e-6){
+    const mv = lastMove(F);
+    if (mv && !F.used[mv.id]){ F.queue.length = 0; startSig(e, mv); return; }
+  }
+  // what he's watching for: a hero holding a block in his face, a hero crowding him, a hero who never gives him room
   const near = dist < 4.6 && C.hero.local;
   F.blockT = near && player.blockHeld && !(player.parryT > 0) ? F.blockT + dt : Math.max(0, F.blockT - dt * 2);
   F.crowdT = players.some(p => p.here && !p.down && Math.hypot(p.pos.x - g.position.x, p.pos.z - g.position.z) < (def.moves.repulse ? def.moves.repulse.crowd : 3)) ? F.crowdT + dt : Math.max(0, F.crowdT - dt);
+  F.nearT = def.moves.shove && dist < def.moves.shove.crowd ? F.nearT + dt : Math.max(0, F.nearT - dt);
   for (const k in F.cds) F.cds[k] -= dt * (F.phase >= 3 ? 1.25 : 1) * slow;
   if (F.sig) return;
   F.sigT -= dt * slow;
   // he only reaches for a move between exchanges: never out of a swing, a lock, a stagger or the floor
   const free = (e.state === 'chase' || e.state === 'recover') && !e.dead && !e.converted && !(e.stunT > 0) && !(e.dodgeT > 0);   // (stunT: a duellist's; a body without a duel has none)
-  if (!free || e.dummy || G.gt - F.lastSig < def.sigMin) return;   // (a sandbox dummy stands and takes it: no moves)
+  if (!free || e.dummy) return;   // (a sandbox dummy stands and takes it: no moves)
+  if (F.queue.length){ const mv = nextOpener(e, F); if (mv){ startSig(e, mv); return; } }
+  if (G.gt - F.lastSig < def.sigMin) return;
   let mv = pickMove(e, F);
   // a party (boss/duo.js): sometimes he turns his move on the hero he wasn't on (then it's weighed again, against them)
   if (mv && !mv.urgent && duoWheel(e, F)){ aim(e, e.hero, F); if (!mv.can(e, C, F)) mv = pickMove(e, F); }
@@ -380,25 +442,56 @@ function aim(e, hero, F){
   const dist = Math.hypot(tx, tz) || 0.001; tx /= dist; tz /= dist;
   return Object.assign(C, { hero, pp, dist, tx, tz, remote: !hero.local, phase: F.phase });
 }
+// is this move his to use now, wherever the hero stands (its phase, its rest, once only; can he do it here at all)?
+function ready(e, F, id){
+  const mv = F.D.moves[id], cfg = F.def.moves[id];
+  return !!mv && !!cfg && (cfg.from || 1) <= F.phase && !(cfg.to && cfg.to < F.phase) && !((F.cds[id] || 0) > 0) && !(mv.once && F.used[id]) && !(mv.able && !mv.able(e, C));
+}
 function pickMove(e, F){
-  const moves = F.D.moves, ready = [];
+  const moves = F.D.moves, open = [];
   for (const id in moves){
-    const mv = moves[id], cfg = F.def.moves[id] || {};
-    if ((cfg.from || 1) > F.phase || (cfg.to && cfg.to < F.phase) || (F.cds[id] || 0) > 0 || (mv.once && F.used[id])) continue;
-    if (!mv.can(e, C, F)) continue;
+    const mv = moves[id];
+    if (!ready(e, F, id) || !mv.can(e, C, F)) continue;
     if (mv.urgent) return mv;   // the answers to what you're doing (a held block, a crowd, his last stand) go first
-    ready.push(mv);
+    open.push(mv);
   }
-  if (F.sigT > 0 || !ready.length) return null;
-  return ready[(Math.random() * ready.length) | 0];
+  return F.sigT > 0 ? null : leastUsed(F, open);
+}
+// of these, the one he has used least in this fight (any of them, on a tie)
+function leastUsed(F, list){
+  let best = null, n = 1e9;
+  for (const mv of list){ const u = (F.uses[mv.id] || 0) + Math.random() * 0.9; if (u < n){ n = u; best = mv; } }
+  return best;
+}
+/* THE MOVES A PHASE OPENS WITH (def.opens; and what follows his shove: boss/vexis.js), one after another a breath apart.
+   They start wherever the hero stands: a move that waited for the right distance was never seen by a hero who stayed
+   close. Only one that can't reach this far waits for the hero to come nearer, and the next that can goes first. */
+const OPEN_GAP = 0.25;
+function nextOpener(e, F){
+  if (G.gt - F.lastSig < OPEN_GAP || C.hero.down) return null;
+  F.queue = F.queue.filter(id => ready(e, F, id));   // (one he has used by himself meanwhile has been seen)
+  const k = F.queue.findIndex(id => !(C.dist > F.def.moves[id].maxDist));
+  return k < 0 ? null : F.D.moves[F.queue.splice(k, 1)[0]];
+}
+// THE SHOVE (boss/vexis.js: the moves flagged `room` need some floor between them): the one of them he'd use now if he had
+// it, the least used first, or null; and the move that shoved the hero off him queues it to follow
+export const roomMove = (e) => leastUsed(e.fin, Object.values(e.fin.D.moves).filter(mv => mv.room && ready(e, e.fin, mv.id)));
+export function followWith(e, mv){ if (mv && e.fin) e.fin.queue.unshift(mv.id); }
+/* HIS LAST CHARGE IS SPENT: it carried him past the hero he went for, and he lies wide open there (boss/vexis.js,
+   boss/magistrate.js). That hero's view comes round to him */
+export function spentAt(e){
+  if (C.hero.local) lookBack(e.group.position);
+  else if (hooks.fin) hooks.fin({ k: 'sp', n: e.nid, s: seatOf(C.hero) });
 }
 function startSig(e, mv){
   const F = e.fin;
+  F.uses[mv.id] = (F.uses[mv.id] || 0) + 1;
   if (e.token) e.token = null;
   e.state = 'sig'; e.st = 99; e.plan = null; e.counterQueued = false;
   e.cutDrop = 0; e.cutTwist = null; e.flourishT = 0;
   const M = F.sig = { id: mv.id, mv, t: 0, open: false };
   mv.start(e, C, M);
+  if (mv.once) e.hpFloor = floorOf(e);   // (his last stand is on: from here his bar can run out)
 }
 function endSig(e, cut){
   const F = e.fin, M = F.sig;
@@ -447,24 +540,19 @@ const BEAT = {
       M.rose = true;
       e.legMode = null; e.upperMode = null;
       const F = e.fin;
-      F.phase = M.next;
-      setPhaseDuel(e, F.phase);
-      e.hpFloor = F.phase < 3 ? Math.ceil(e.maxHp * F.def.phaseAt[F.phase - 1]) : 1;
-      setHudPhase(F.phase, F.def);
-      if (F.phase >= 3 && F.def.mood) setMood(F.def.mood);
-      if (F.D.look.phase) F.D.look.phase(e, F.phase, false);   // what changes on him (the Magistrate's shield goes, his armour cracks)
+      enterPhase(e, M.next);
       repulseRing(e, B.ring.r, B.ring.dmg, B.push);
-      const words = F.def.phaseLines && F.def.phaseLines[F.phase - 1];
-      showBanner('PHASE ' + ROMAN[F.phase], words || '', 3, { kicker: F.def.name });
+      phaseBanner(F.def, F.phase);
+      noteBossPhase(F.phase);   // (a fall from here on comes back to this phase: game/flow.js)
       storyBeat('phase' + F.phase);
       S.roar(g.position); MUSIC.bossPhase(F.phase);   // a tutti hit lands his new phase on a fresh downbeat
       if (hooks.fin) hooks.fin({ k: 'phase', n: e.nid, p: F.phase });
-      F.cds = {}; F.sigT = 0.8;
     }
     return t >= B.kneel + B.rise;
   },
 };
-// a ring of force off him along the floor: it throws back and hurts whoever it catches on the ground (dodge or jump it)
+// a ring of force off him along the floor: it throws back and hurts whoever it catches on the ground (dodge or jump it).
+// knock: how hard; the nearer they stood, the further they go (never past the ring's own reach)
 export function repulseRing(e, r, dmg, knock){
   const g = e.group, at = V3(g.position.x, 0.1, g.position.z);
   spawnGroundShock(at, 0xff2a2a, r, 0.45, 0.95);
@@ -475,23 +563,30 @@ export function repulseRing(e, r, dmg, knock){
     if (!p.here || p.down) continue;
     const dx = p.pos.x - at.x, dz = p.pos.z - at.z, d = Math.hypot(dx, dz);
     if (d > r) continue;
-    if (p.local){
-      if (dashSafe() || p.pos.y > 1.1){ floater(playerPos(), 'EVADED', '#bfe8ff'); continue; }
-      hurtHero(e, p, dmg, null, { unblockable: true });
-      const l = d || 1; player.vel.x += dx / l * knock; player.vel.z += dz / l * knock;
-    } else if (hooks.hurt) hooks.hurt(e, dmg, g.position, 'zap', true);
+    if (p.pos.y > 1.1 || (p.local && dashSafe())){ if (p.local) floater(playerPos(), 'EVADED', '#bfe8ff'); continue; }
+    throwBack(e, p, dmg, { x: d > 0.05 ? dx / d : C.tx, z: d > 0.05 ? dz / d : C.tz }, clamp(r - d, 1.5, knock * 0.5));
   }
+}
+/* A BLOW THAT THROWS a hero off him: dmg, and `dist` m along `dir` (player/thrown.js). No guard stops it. opts.melee: a
+   parry turns it. A partner's goes to their browser, which throws them there (net/foefire.js 'hurt'). Returns as hurtHero */
+export function throwBack(e, p, dmg, dir, dist, opts = {}){
+  if (!p.local){ if (hooks.hurt) hooks.hurt(e, dmg, e.group.position, opts.melee ? 'shove' : 'ring', true, dir.x * dist, dir.z * dist, p); return 'sent'; }
+  const res = hurtHero(e, p, dmg, opts.melee ? e.group.position : null, { unblockable: true, noClash: true, melee: !!opts.melee, palm: true });
+  if (res === 'hit') throwHero(dir.x, dir.z, dist);
+  return res;
 }
 
 /* ---------------- THE DEFEAT ----------------
-   He's done: on his knees, the blade dies in his hand, the world slows. The field clears, then the story (the
-   campaign's choice and epilogue), the win screen, or (the sandbox) the floor back. */
+   He's done: on his knees, the blade dies in his hand, the world slows and the field clears. Then the fight waits, and the
+   end of it is the player's: the last blow, or mercy where the story asks (boss/last-blow.js). After that the story (the
+   campaign's epilogue), the win screen, or (the sandbox) the floor back. */
 const DEFEAT = {
   id: 'defeat',
   start(e, C, M){
     const F = e.fin, D = F.def.defeat;
     F.over = true;
-    e.ward = 0; e.hpFloor = 0; e.legMode = 'off'; e.upperMode = 'off';
+    e.ward = 0; e.hpFloor = 0; e.hyper = true;
+    if (e.fin.sd) setSunderHud(0, false, false);
     if (G.stats) G.stats.bossKilled = true;
     bossDown();   // the game saves (game/autosave.js)
     noteTrophy(F.def.id);   // his trophy for the hub's hall (game/hub-growth.js)
@@ -504,30 +599,32 @@ const DEFEAT = {
     for (const o of enemies){ if (o !== e && !o.dead){ o.dead = true; o.state = 'fade'; o.st = 0.6; hideIndicators(o); } }
     for (const r of rings) scene.remove(r.mesh); rings.length = 0;
     for (let i = bolts.length - 1; i >= 0; i--){ if (!bolts[i].friendly){ scene.remove(bolts[i].mesh); bolts.splice(i, 1); } }
+    beginLastBlow(e, F.def, F.D.look, { onWait: hideHud, onDone: (spared) => finish(e, spared) });
     killCam('boss', e);   // his fall, side-on and slowed (engine/killcam.js): the field is clear by now
-    showBanner(F.def.fallLine || (F.def.name + ' FALLS'), '', 3.2);
+    showBanner(F.def.beatenLine || (F.def.name + ' IS BEATEN'), '', 3.2);
     S.roar(e.group.position); S.boom(e.group.position, 2); MUSIC.bossFinish();
     F.D.look.defeatStart && F.D.look.defeatStart(e, M);
     if (hooks.fin) hooks.fin({ k: 'down', n: e.nid });
   },
-  update(e, C, M, dt){
-    const D = e.fin.def.defeat, t = M.t, g = e.group;
-    e.kneel = ss(0, 0.5, t);
-    g.rotation.x = 0.1 * ss(0, 0.3, t) + 0.26 * ss(0.6, 1.6, t);
-    g.rotation.z = 0.05 * Math.sin(t * 5) * (1 - ss(0.5, 1.5, t));
-    e.fin.D.look.defeatPose && e.fin.D.look.defeatPose(e, M, t);
-    if (t >= D.kneel && !M.done){
-      M.done = true;
-      e.dead = true; e.state = 'fade'; e.st = 3.2; e.hp = 0; hideIndicators(e);   // (he stays on his knees, then sinks away: enemies/ai.js fade)
-      hideHud();
-      if (e.fin.mission) return false;   // (a mission's duel: the objective sees him gone, and the mission goes on from there)
-      if (hooks.bossDead) hooks.bossDead();   // co-op: the guest's fight ends too
-      if (G.sandbox) showBanner('', 'BOSS DEFEATED', 1.6);   // the training floor: no win screen, the floor back
-      else victory();
-    }
-    return false;   // (it never hands the body back: he's done)
-  },
+  update: () => false,   // (updateBeaten: it never hands the body back)
 };
+// every frame from then on: the light comes back, and he is on his knees whatever else has hold of his body. What becomes
+// of him is the last blow's
+function updateBeaten(e, F, dt){
+  if (F.D.look.frame) F.D.look.frame(e, dt);
+  if (MOOD.k > 0) MOOD.k = Math.max(0, MOOD.k - dt * 0.35);
+  if (!e.dead){ e.state = 'sig'; e.st = 99; e.vel.set(0, 0, 0); if (e.flipY) e.flipY *= Math.exp(-8 * dt); }
+  updateLastBlow(dt);
+}
+// the end of it: struck down, or spared (he stays there on his knees)
+function finish(e, spared){
+  e.dead = true; e.state = 'fade'; e.st = spared ? 60 : 3.2; e.hp = 0; hideIndicators(e);   // (he lies there, then sinks away: enemies/ai.js fade)
+  hideHud();
+  if (e.fin.mission) return;   // (a mission's duel: the objective sees him gone, and the mission goes on from there)
+  if (hooks.bossDead) hooks.bossDead();   // co-op: the guest's fight ends too
+  if (G.sandbox) showBanner('', 'BOSS DEFEATED', 1.6);   // the training floor: no win screen, the floor back
+  else victory();
+}
 
 /* ---------------- shared helpers for the moves ---------------- */
 // turn the body toward the hero at a capped rate (rad/s)
@@ -538,7 +635,7 @@ export function turnTo(e, C, dt, rate = 8){
 // a blow from him on a hero: this browser's own hero takes it through hurtPlayer (block, parry, dodge as ever), a
 // partner's goes to their browser (net/foefire.js). Returns what happened ('hit', 'blocked', 'parried', ... or 'sent')
 export function hurtHero(e, p, dmg, from, opts = {}){
-  if (!p.local){ if (hooks.hurt) hooks.hurt(e, dmg, from || e.group.position, opts.melee ? 'bossmelee' : 'zap', !!opts.unblockable); return 'sent'; }
+  if (!p.local){ if (hooks.hurt) hooks.hurt(e, dmg, from || e.group.position, opts.melee ? 'bossmelee' : 'zap', !!opts.unblockable, 0, 0, p); return 'sent'; }
   return hurtPlayer(dmg, from, false, !!opts.melee, false, { by: e, ...opts });
 }
 // the boss as this browser shows him: the host's foe, or on a guest the puppet of it
@@ -547,6 +644,7 @@ export const finaleNow = () => shared.finale;
 function teardown(){
   const e = shared.finale;
   if (e && e.fin && e.fin.sig && !e.fin.over && e.fin.sig.mv.end) e.fin.sig.mv.end(e, C, e.fin.sig, true);
+  dropLastBlow(); dropLookBack();
   shared.finale = null; shared.reviveMul = null;
   hideHud();
   if (MOOD.k > 0) setMood(null);
@@ -558,7 +656,7 @@ export function finaleMove(id, phase){
   const e = shared.finale;
   if (!e || !e.fin || e.dead || e.fin.over) return false;
   const F = e.fin;
-  if (phase && phase !== F.phase){ F.phase = phase; setPhaseDuel(e, phase); e.hpFloor = phase < 3 ? Math.ceil(e.maxHp * F.def.phaseAt[phase - 1]) : 1; setHudPhase(phase, F.def); if (phase >= 3 && F.def.mood) setMood(F.def.mood); if (F.D.look.phase) F.D.look.phase(e, phase, false); }
+  if (phase && phase !== F.phase){ enterPhase(e, phase); F.queue.length = 0; }   // (none of its openers: the move asked for is the one that plays)
   if (!id){ if (F.sig) endSig(e, true); return true; }   // (none: whatever he's doing ends)
   const mv = id === 'beat' ? BEAT : id === 'defeat' ? (e.hp = 1, DEFEAT) : F.D.moves[id];
   if (!mv) return false;
@@ -577,10 +675,16 @@ export function finalePush(pp, f){
 /* ---------------- co-op: the guest's side ---------------- */
 // the host's messages: the boss is up (his puppet's number), a phase turned, a move's effect, his defeat
 export function finaleNet(m){
-  if (m.k === 'up'){ guestNet.n = m.n; guestNet.id = m.id; guestNet.phase = 1; guestNet.mods = m.rm || null; return; }
+  if (m.k === 'up'){
+    guestNet.n = m.n; guestNet.id = m.id; guestNet.phase = m.p || 1; guestNet.mods = m.rm || null;
+    const pe = puppetOfNid(m.n);   // (up already: this browser came in mid-fight and asked: finaleHail)
+    if (pe && shared.finale === pe && !pe.dead){ dressPuppet(pe); if (m.dn && !pe.beaten && pe.finId) puppetBeaten(pe, REG()[pe.finId]); }
+    return;
+  }
   const D = REG()[guestNet.id];
   if (m.k === 'sd'){ setSunderHud(m.v, m.p, m.o); return; }   // the sunder bar (a raid boss)
   if (m.k === 'ag'){ duoHeard(puppetOfNid(m.n), m.s); return; }   // a party: who he's on now (boss/duo.js)
+  if (m.k === 'sp'){ const pe = puppetOfNid(m.n); if (pe && m.s === (net.slot || 0)) lookBack(pe.group.position); return; }   // his last charge went past you
   if (m.k === 'pc'){ pincerFx(puppetOfNid(m.n), D && D.def); return; }   // ...and two of them caught him between them
   if (m.k === 'bm'){   // a gadget broke his move
     const pe = puppetOfNid(m.n); breakFx(pe);
@@ -594,26 +698,64 @@ export function finaleNet(m){
       const pe = puppetOfNid(guestNet.n); if (D.look.phase && pe) D.look.phase(pe, m.p, true); }
     return;
   }
-  if (m.k === 'down'){ bossDown(); { const pe = puppetOfNid(m.n); if (pe) killCam('boss', pe); } if (D) noteTrophy(D.def.id); MUSIC.bossFinish(); if (D) showBanner(D.def.fallLine || (D.def.name + ' FALLS'), '', 3.2); teardown(); return; }   // (his puppet kneels and fades with the snapshot)
+  if (m.k === 'down'){
+    const pe = puppetOfNid(m.n);
+    bossDown(); if (D) noteTrophy(D.def.id);
+    if (pe && D) puppetBeaten(pe, D); else teardown();
+    if (pe) killCam('boss', pe);
+    MUSIC.bossFinish(); if (D) showBanner(D.def.beatenLine || (D.def.name + ' IS BEATEN'), '', 3.2);
+    return;
+  }
+  if (m.k === 'lb'){   // on his knees: the host says when the end of him can be had, and how it went (boss/last-blow.js)
+    const pe = puppetOfNid(m.n), PD = pe && REG()[pe.finId];
+    if (PD && !pe.beaten && !pe.dead) puppetBeaten(pe, PD);   // (this browser came in while he was kneeling there)
+    lastBlowNet(m);
+    return;
+  }
   if (D && D.look.netFx) D.look.netFx(m, puppetOfNid(m.n));
+}
+// the host's boss is beaten: his puppet goes down on his knees here (boss/last-blow.js poses it), and fades with the snapshot
+function puppetBeaten(pe, D){
+  beginLastBlow(pe, D.def, D.look, { onWait: hideHud });
+  if (D.look.defeatStart) D.look.defeatStart(pe, {});
 }
 const guestNet = { n: null, id: null, phase: 1, mods: null };
 const puppetOfNid = (n) => enemies.find(e => e.nid === n) || null;
 // a guest: the puppet of the host's boss is the finale here too (its bar, the dark of phase III)
 export function adoptFinalePuppet(e){
   if (shared.finale === e) return;
-  shared.finale = e; e.finId = guestNet.id || Object.keys(REG()).find(id => REG()[id].def.look === e.look) || null;
-  if (e.finId){ const def = REG()[e.finId].def; e.finPhase = guestNet.phase; showHud(e); setHudPhase(guestNet.phase || 1, def);
-    e.roles = !!def.sunder; shared.reviveMul = def.reviveMul || null; }   // (a raid boss: this screen's blows carry their role tags, boss/roles.js)
+  shared.finale = e; e.finId = Object.keys(REG()).find(id => REG()[id].def.look === e.look) || guestNet.id;
+  // he was up before this browser came in, so it never heard who he is or how far the fight has got: it asks (finaleHail)
+  if (guestNet.n !== e.nid){ Object.assign(guestNet, { n: e.nid, id: e.finId, phase: 1, mods: null }); if (hooks.finAsk) hooks.finAsk(); }
+  dressPuppet(e);
+}
+// the host is gone, and his boss with him (net/foes.js: this browser may put up its own in his place)
+export function dropFinalePuppet(){ if (shared.finale && shared.finale.net) teardown(); }
+// his bar, and what his phase has changed on him (a retry, or a guest who came in late: he is past the first already)
+function dressPuppet(e){
+  if (!e.finId) return;
+  const D = REG()[e.finId], def = D.def, p = guestNet.phase || 1;
+  e.finPhase = p; showHud(e); setHudPhase(p, def);
+  e.perfect = def.perfect || null;
+  if (p > 1){ if (D.look.phase) D.look.phase(e, p, true); if (p >= 3 && def.mood) setMood(def.mood); }
+  e.roles = !!def.sunder; shared.reviveMul = def.reviveMul || null;   // (a raid boss: this screen's blows carry their role tags, boss/roles.js)
+}
+// the host's word on his boss for a guest who came in mid-fight (net/foefire.js 'finq'): as he stepped up, with the phase
+// he is in, and whether he is on his knees already
+export function finaleHail(){
+  const e = shared.finale, F = e && !e.net && e.fin;
+  return F ? { k: 'up', id: F.id, n: e.nid, rm: F.raid ? F.raid.mods : undefined, p: F.phase > 1 ? F.phase : undefined, dn: F.over ? 1 : undefined } : null;
 }
 function updateGuestFinale(e, dt){
   if (!enemies.includes(e) || e.dead){ teardown(); return; }
-  const H = hudEls();
-  if (H){ if (H.wrap.style.display !== 'block') showHud(e); H.bar.style.width = Math.max(0, e.hp / e.maxHp * 100) + '%'; }
-  if (guestNet.phase >= 3 && MOOD.k < 1) MOOD.k = Math.min(1, MOOD.k + dt * 0.5);
   const D = e.finId && REG()[e.finId];
   if (D && D.look.guestFrame) D.look.guestFrame(e, dt);
+  if (e.beaten){ if (MOOD.k > 0) MOOD.k = Math.max(0, MOOD.k - dt * 0.35); updateLastBlow(dt); return; }
+  updateHud(e);
+  if (guestNet.phase >= 3 && MOOD.k < 1) MOOD.k = Math.min(1, MOOD.k + dt * 0.5);
 }
+// the phase the host's boss had reached, for the guest who takes the fight over (net/foes.js takeOver)
+export const guestPhase = () => guestNet.phase || 1;
 // does this look belong to a final boss? (net/foes.js: a puppet built in it is the guest's finale)
 export const finaleLook = (look) => !!look && Object.values(REG()).some(D => D.def.look === look);
 // ...and the model he's dressed in, if it isn't his body's own (net/foes.js builds the puppet in it)

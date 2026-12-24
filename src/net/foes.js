@@ -21,7 +21,7 @@ import { foeType } from '../enemies/look.js';
 import { dressElite } from '../enemies/elites.js';
 import { damageEnemy } from '../enemies/damage.js';
 import { MERC, tellGuestStruck } from '../game/alignment.js';
-import { finaleLook, finaleDress, adoptFinalePuppet, spawnFinale } from '../boss/finale.js';
+import { finaleLook, finaleDress, adoptFinalePuppet, dropFinalePuppet, spawnFinale, guestPhase } from '../boss/finale.js';
 import { removeEnemy } from '../enemies/cleanup.js';
 import { severLimbs, applyCuts, champCuts } from '../enemies/scars.js';
 import { defeatLife } from '../enemies/defeat.js';
@@ -224,13 +224,12 @@ function dropPuppets(){
    mission's objective. The others rejoin the room and, back in, fight this browser's foes (the 'e' handler above). */
 export function takeOver(){
   if (!G.coopGuest) return;
-  const boss = shared.levelPhase === 'bossfight' || !!(shared.finale && shared.finale.net);
+  const boss = shared.levelPhase === 'bossfight' || !!(shared.finale && shared.finale.net), knelt = kneeling();
   G.coopGuest = false; G.coopWasGuest = false;
-  dropPuppets(); dropBossPuppet();
-  if (shared.finale && shared.finale.net) shared.finale = null;
+  dropPuppets(); dropBossPuppet(); dropFinalePuppet();
   if (G.mode !== 'play') return;
   showBanner('', 'THE HOST LEFT · YOU HAVE THE ROOM NOW', 2.6);
-  if (G.mission){ if (!takeOverMission()) endMission(); return; }
+  if (G.mission){ if (!takeOverMission(!!knelt)) endMission(); return; }
   if (G.endless){
     if (shared.levelPhase !== 'fighting') return;
     // the wave again: startEndlessWave counts it up and turns the arena on its first wave, so step both back
@@ -240,17 +239,31 @@ export function takeOver(){
     setPhase('between', 1.5);
     return;
   }
-  if (boss){
-    setPhase('bossfight', undefined, { sync: true, why: 'host left' });
-    const half = shared.arenaHalfZ || 30, sh = G.storyHero || G.hero;
-    if (!shared.finale) spawnFinale(sh === 'trooper' ? 'marshal' : sh === 'mando' ? 'magistrate' : 'vexis', { x: 0, z: -half + 6 });
-  } else if (shared.levelPhase === 'fighting')setPhase('between', 1.5);   // the same wave again (game/flow.js startWave)
+  if (boss) bossHere(knelt);
+  else if (shared.levelPhase === 'fighting')setPhase('between', 1.5);   // the same wave again (game/flow.js startWave)
+}
+// the old host's final boss was on his knees by then, waiting on the last blow (boss/last-blow.js): where, and which way he faced
+const kneeling = () => { const e = shared.finale; return e && e.net && shared.lastBlow ? { x: e.group.position.x, z: e.group.position.z, ry: e.group.rotation.y } : null; };
+// the campaign's final boss, run by this browser from now on: from the phase the old host's had reached, or on his knees again
+function bossHere(knelt){
+  setPhase('bossfight', undefined, { sync: true, why: 'host left' });
+  const half = shared.arenaHalfZ || 30, sh = G.storyHero || G.hero;
+  if (shared.finale) return;
+  const e = spawnFinale(sh === 'trooper' ? 'marshal' : sh === 'mando' ? 'magistrate' : 'vexis', knelt || { x: 0, z: -half + 6 }, { phase: knelt ? 3 : guestPhase(), beaten: !!knelt });
+  if (e && knelt) e.group.rotation.y = knelt.ry;
 }
 
 function endGuest(dropped){
   if (!G.coopGuest) return;
+  const knelt = G.mode === 'play' && kneeling();
   G.coopGuest = false;   // the run carries on here by itself: this browser's own waves take over
-  dropPuppets(); dropBossPuppet();
+  dropPuppets(); dropBossPuppet(); dropFinalePuppet();
+  // the fight was won before the host went: the end of him is this player's to make. (Back in the room, the host's takes his place)
+  if (knelt){
+    showBanner('', dropped ? 'CONNECTION LOST · RECONNECTING…' : 'THE HOST LEFT THE FIGHT', 2.4);
+    if (!G.mission) bossHere(knelt); else if (!takeOverMission(true)) endMission();
+    return;
+  }
   if (G.mode === 'play'){ if (G.mission) endMission(); showBanner('', dropped ? 'CONNECTION LOST · RECONNECTING…' : 'THE HOST LEFT THE FIGHT', 2.4); }
   // reconnecting (or the room changing hands, net/session.js): the host's foes went with the link, which isn't a wave
   // won. Hold in a lull while the rejoin runs (it puts this browser back in the fight); only if it never does, this
@@ -425,8 +438,8 @@ export function updatePuppets(dt){
     }
     flowPose(e, g, dt);
     flungPose(e, g, dt);
-    updateLegs(e, g, dt, flungLegs(e) || (e.dead || NO_FEET[e.state] ? 'off' : (e.t.fly || e.state === 'leap') ? 'air' : e.walking ? 'walk' : 'ground'));
-    updateUpper(e, g, dt, null, e.dead || NO_FEET[e.state] ? 'off' : 'on');   // breath, glances, the wind-up twist (enemies/upper.js)
+    updateLegs(e, g, dt, e.legMode || flungLegs(e) || (e.dead || NO_FEET[e.state] ? 'off' : (e.t.fly || e.state === 'leap') ? 'air' : e.walking ? 'walk' : 'ground'));
+    updateUpper(e, g, dt, null, e.upperMode || (e.dead || NO_FEET[e.state] ? 'off' : 'on'));   // breath, glances, the wind-up twist (enemies/upper.js)
     flowArms(e, dt);
     defeatLife(e, g, dt);   // a felled foe: its knees, a droid's throes, the dropped blaster (enemies/defeat.js)
     updatePuppetDuel(e, dt);

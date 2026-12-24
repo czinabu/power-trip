@@ -3,6 +3,8 @@
 // His numbers are data/bosses.js VEXIS. Every move has one clear answer, shown in the shared tell colours (fx/tells.js):
 //   GUARD BREAKER (I)  you held a block in his face: a Force palm through the guard. Parry tell: parry it or dodge.
 //   SABER THROW   (I)  you backed off: the blade spins out at you and home. Block or parry it; he's unguarded meanwhile.
+//   SHOVE         (I)  you never give him room: an open palm throws you off him (dodge tell: dash or jump it, or parry
+//                      it), and the throw, the lightning or the choke follows. It is how a fight at arm's length sees them.
 //   LIGHTNING     (II) catch it on your guard facing him (it drains stamina and drives you back); parry a surge (the
 //                      parry tell) or Force Push into it, and it goes back into him. Or run across it: it turns slowly.
 //   CHOKE         (II) the dodge ring under you: be out of it when it closes, or Push him to break the hold.
@@ -16,7 +18,7 @@ import { G, player } from '../state.js';
 import { V3, clamp, rand } from '../utils.js';
 import { scene } from '../engine/renderer.js';
 import { VEXIS } from '../data/bosses.js';
-import { registerFinale, turnTo, hurtHero, repulseRing } from './finale.js';
+import { registerFinale, turnTo, hurtHero, repulseRing, throwBack, roomMove, followWith, spentAt } from './finale.js';
 import { staggerEnemy, damageEnemy } from '../enemies/damage.js';
 import { tellFx } from '../fx/tells.js';
 import { BLADE } from '../fx/blade-glow.js';
@@ -28,6 +30,7 @@ import { hurtPlayer } from '../player/damage.js';
 import { S } from '../audio/sfx.js';
 import { hooks } from '../net/run.js';
 import { dashSafe } from '../player/helpers.js';
+import { bladesOf, fit as fitBlades } from '../game/duel-draw.js';
 
 const MV = VEXIS.moves;
 const ss = (a, b, x) => { const k = clamp((x - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
@@ -162,6 +165,52 @@ const guardBreak = {
   },
 };
 
+/* ---------------- I: THE SHOVE ---------------- */
+// (only with a move ready that needs the floor it wins him: it's the way to that move, never a poke of its own)
+const shove = {
+  id: 'shove',
+  can: (e, C, F) => F.nearT > MV.shove.after && C.dist < MV.shove.crowd && !C.hero.down && !!roomMove(e),
+  start(e, C, M){
+    tellFx('dodge', e.group.position, MV.shove.reach * 0.6, MV.shove.windup);
+    S.windup(e.group.position, false);
+  },
+  update(e, C, M, dt){
+    const c = MV.shove, g = e.group, t = M.t;
+    if (t < c.windup){
+      // the hand drawn back to his ribs, the blade swept wide out of its way, his weight going back
+      const k = ss(0, c.windup, t);
+      turnTo(e, C, dt, 7);
+      offArmOut(e, -0.5 * k, 0, dt); swordArm(e, 0.7 * k, dt);
+      g.rotation.x = -0.12 * k;
+      if (Math.random() < 0.6){ handAt(e, _b); burst(_b, VEXIS.lightningColor, 1, 2, 1, 0.5); }
+      return false;
+    }
+    if (!M.hit){
+      M.hit = true;
+      g.rotation.x = 0.16;
+      offArmOut(e, 1.05, 0.05, 1); handAt(e, _b);
+      const front = V3(g.position.x + C.tx * 2, 0.1, g.position.z + C.tz * 2);
+      spawnGroundShock(front, 0xcfc4ff, 3, 0.35, 0.8); spawnGroundShock(front, 0xffffff, 1.8, 0.22, 0.7);
+      burst(_b, 0xe4dcff, 22, 13, 3, 0.8); S.push(g.position);
+      G.shake = Math.max(G.shake, 0.35);
+      net('shove', e, { x: front.x, z: front.z });
+      const fx = Math.sin(g.rotation.y), fz = Math.cos(g.rotation.y), p = C.hero;
+      if (C.dist < c.reach && fx * C.tx + fz * C.tz > 0.4 && !p.down){
+        if (p.pos.y > 1.1 || (p.local && dashSafe())){ if (p.local) floater(playerPos(), 'EVADED', '#bfe8ff'); }
+        else {
+          const r = throwBack(e, p, c.dmg, { x: C.tx, z: C.tz }, c.dist, { melee: true });
+          if (r === 'parried'){ staggerEnemy(e, -C.tx, -C.tz, 'TURNED ASIDE'); e.st = 1.3; return true; }
+          M.landed = r === 'hit' || r === 'sent';
+        }
+      }
+      if (M.landed) followWith(e, roomMove(e)); else M.open = true;   // (thrown clear: the move he wanted the room for. It found nothing: a beat to punish him in)
+    }
+    offArmOut(e, 1, 0.05, dt); swordArm(e, 0.3, dt);
+    if (t > c.windup + 0.2) g.rotation.x = damp(g.rotation.x, 0, dt, 8);
+    return t > c.windup + (M.landed ? 0.35 : c.open);
+  },
+};
+
 /* ---------------- I: SABER THROW ---------------- */
 let thrown = null;   // the spinning blade in flight (one at a time: he has one saber)
 function dropThrown(e){
@@ -172,7 +221,7 @@ function dropThrown(e){
   if (u && u.saber) u.saber.visible = true;
 }
 const saberThrow = {
-  id: 'throw',
+  id: 'throw', room: true,
   can: (e, C) => C.dist > MV.throw.minDist && C.dist < MV.throw.maxDist && !!e.group.userData.saber,
   start(e, C, M){ S.windup(e.group.position, false); M.phase = 0; },
   update(e, C, M, dt){
@@ -256,7 +305,7 @@ function reflect(e, M, how){
   S.zap(g.position); S.stun(g.position);
 }
 const lightning = {
-  id: 'lightning',
+  id: 'lightning', room: true,
   can: (e, C) => C.dist > MV.lightning.minDist && C.dist < MV.lightning.maxDist,
   start(e, C, M){
     const c = MV.lightning;
@@ -277,7 +326,7 @@ const lightning = {
     if (M.reflected) return true;
     // the arc swings after the hero at a capped rate: run across it and it loses you
     const want = Math.atan2(C.tx, C.tz), have = Math.atan2(M.ax, M.az);
-    const d = Math.atan2(Math.sin(want - have), Math.cos(want - have)), na = have + clamp(d, -1.5 * dt, 1.5 * dt);
+    const d = Math.atan2(Math.sin(want - have), Math.cos(want - have)), na = have + clamp(d, -c.turn * dt, c.turn * dt);
     M.ax = Math.sin(na); M.az = Math.cos(na);
     const onHero = Math.abs(Math.atan2(Math.sin(want - na), Math.cos(want - na))) < 0.22 && C.dist < c.maxDist + 2 && !C.hero.down;
     const local = C.hero.local;
@@ -333,7 +382,7 @@ const lightning = {
 
 /* ---------------- II: FORCE CHOKE ---------------- */
 const choke = {
-  id: 'choke',
+  id: 'choke', room: true,
   can: (e, C) => C.dist > MV.choke.minDist && C.dist < MV.choke.maxDist && !C.hero.down,
   start(e, C, M){
     M.at = V3(C.pp.x, 0, C.pp.z);
@@ -534,7 +583,7 @@ const lastStand = {
       swordArm(e, -1.4, dt, 20);
       if (Math.random() < 0.8) burst(V3(g.position.x, 1.2, g.position.z), 0xff2a2a, 2, 3, 1, 0.8);
       if (!M.hit && flatD(g.position, C.pp) < 1.8){ M.hit = true; hurtHero(e, C.hero, c.dmg, g.position, { melee: true, unblockable: true, noClash: true }); }
-      if (M.go >= M.max){ M.stage = 'spent'; M.at = t; e.hyper = false; e.openUntil = G.gt + c.open; S.slam(g.position); spawnGroundShock(V3(g.position.x, 0.1, g.position.z), 0xff2a2a, 3, 0.4, 0.8); }
+      if (M.go >= M.max){ M.stage = 'spent'; M.at = t; e.hyper = false; e.openUntil = G.gt + c.open; S.slam(g.position); spawnGroundShock(V3(g.position.x, 0.1, g.position.z), 0xff2a2a, 3, 0.4, 0.8); spentAt(e); }
       return false;
     }
     // spent: down on one knee, blade low, wide open
@@ -554,15 +603,15 @@ const look = {
   defeatStart(e){ S.retract('dark', e.group.position, true); dropThrown(e); if (bolt) bolt.visible = false; },
   defeatPose(e, M, t){
     const u = e.group.userData, k = 1 - ss(0.2, 0.9, t);
-    if (u.saber) for (const ch of u.saber.children) if (ch.material && ch.material.blending === THREE.AdditiveBlending || ch === u.bladeGlow) ch.scale.y = Math.max(0.01, k);
-    if (u.bladeGlow) u.bladeGlow.scale.y = Math.max(0.01, k);
+    if (u.saber) fitBlades(M.blades || (M.blades = bladesOf(u.saber)), k > 0 ? k * (0.8 + 0.2 * Math.abs(Math.sin(t * 31))) : 0);   // (core and glow, back down into the hilt)
     swordArm(e, 0.2, 1 / 60, 4); offArmOut(e, 0, 0, 1 / 60);
   },
   frame(e, dt){ tickFlashes(dt); },
   teardown(){ dropThrown(null); if (bolt){ dropArc(bolt); bolt = null; } for (const f of flashes) dropArc(f.a); flashes.length = 0; },
   // co-op guest: the host's move effects
   netFx(m, e){
-    if (m.k === 'strike'){ flash(V3(m.x, 16, m.z), V3(m.x, 0.05, m.z), VEXIS.lightningColor, 0.18, 1.1, 2); spawnGroundShock(V3(m.x, 0.1, m.z), 0xffffff, MV.storm.r, 0.25, 0.9); S.zap(V3(m.x, 0, m.z)); }
+    if (m.k === 'shove'){ const at = V3(m.x, 0.1, m.z); spawnGroundShock(at, 0xcfc4ff, 3, 0.35, 0.8); burst(V3(m.x, 1.4, m.z), 0xe4dcff, 18, 12, 3, 0.8); S.push(at); }
+    else if (m.k === 'strike'){ flash(V3(m.x, 16, m.z), V3(m.x, 0.05, m.z), VEXIS.lightningColor, 0.18, 1.1, 2); spawnGroundShock(V3(m.x, 0.1, m.z), 0xffffff, MV.storm.r, 0.25, 0.9); S.zap(V3(m.x, 0, m.z)); }
     else if (m.k === 'zapOn' && e) guest.zap = e;
     else if (m.k === 'zapOff') { guest.zap = null; if (bolt) bolt.visible = false; }
   },
@@ -580,6 +629,6 @@ const look = {
 const guest = { zap: null };
 
 // (his moves and his look are lent to the gate's guardian, Darth Kharel, who fights in the same old Sith way: boss/kharel.js)
-export const VEXIS_MOVES = { guardBreak, throw: saberThrow, lightning, choke, repulse, blink, storm, lastStand };
+export const VEXIS_MOVES = { guardBreak, shove, throw: saberThrow, lightning, choke, repulse, blink, storm, lastStand };
 export const VEXIS_LOOK = look;
 registerFinale(VEXIS, VEXIS_MOVES, look);

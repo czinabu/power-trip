@@ -55,6 +55,7 @@ import { trooperShiftUp, trooperShiftDrop } from '../player/trooper/roll.js';
 import { flowSignature } from '../player/gunner-flow.js';
 import { teamupPress, teamupBusy, teamupAnswerable } from '../game/teamup.js';
 import { TEAMUP } from '../data/teamups.js';
+import { lastBlowBusy, lastBlowPress } from '../boss/last-blow.js';
 
 // is a cut primed that should leave from behind a held guard (the mousedown below)?
 const answerReady = () => player.riposteT > 0 || G.gt < (player.feintUntil || 0)
@@ -76,6 +77,7 @@ document.addEventListener('mousedown', (e) => {
   if (!inputActive()) return;
   if (player.downed) return;   // down: nothing to fight with until you're back up (game/revive.js)
   if (teamupBusy() && e.button !== 1) return;   // committed to a team-up: it plays out first (game/teamup.js)
+  if (lastBlowBusy()) return;   // ...and to the last blow of a boss fight (boss/last-blow.js)
   // middle mouse: the Jedi's LOCK-ON (player/lockon.js; his squad orders are T and H) · the gunners' SQUAD ORDERS, as H (tap: the smart order · hold: the wheel)
   if (e.button === 1){ e.preventDefault(); if (isGunner()) wheelKeyDown(); else if (!teamupBusy() && !wheelOpen()) toggleLock(); return; }
   if (e.button === 3 || e.button === 4){ e.preventDefault(); swapShoulder(); return; }   // a mouse side button: SHOULDER SWAP, as K (engine/camera.js)
@@ -83,6 +85,7 @@ document.addEventListener('mousedown', (e) => {
   if (player.saberLock){ if (e.button === 0) lockPress(); return; }   // blades bound: LMB drives (enemies/duel.js)
   if (e.button === 0 && G.gt < (player.lockGrace || 0)) return;   // the bind just broke: a late press is swallowed, not a stray cut
   if (e.button === 2 && (player.judgeT > 0 || player.flaming || player.mendT > 0)) return;   // mid-channel (lightning / flame / mend): no bracing
+  if (e.button === 0 && lastBlowPress()) return;   // a beaten boss on his knees in front of you: this press ends it (boss/last-blow.js)
   if ((e.button === 0 || e.button === 2) && G.mode === 'play') wakeBlade();
   if (e.button === 0) atkPress();   // how long LMB is held weighs the cut: tap light, hold heavy (player/jedi/weight.js)   // the blade put out (5): a swing or a guard lights it first (player/holster.js)
   if (isTrooper()){ trooperMouseDown(e.button); return; }   // the clone trooper: rifle bursts and aim, or one pistol per button (player/trooper/kit.js)
@@ -189,7 +192,7 @@ document.addEventListener('keydown', (e) => {
   if (e.ctrlKey && G.mode === 'play' && !G.paused && k !== 'control') e.preventDefault();
   if (G.cutscene && G.mode === 'play' && k !== 'p' && k !== 'm') return;   // a cutscene: only its skip keys (game/cutscene.js), quality and music
   if (player.downed && G.mode === 'play' && k !== 'p' && k !== 'm' && k !== 'escape') return;   // down: wait for your squad
-  if (teamupBusy() && k !== 'p' && k !== 'm' && k !== 'escape' && k !== 'tab') return;   // committed to a team-up: it plays out first (game/teamup.js)
+  if ((teamupBusy() || lastBlowBusy()) && k !== 'p' && k !== 'm' && k !== 'escape' && k !== 'tab') return;   // committed to a team-up, or to a boss's last blow: it plays out first (game/teamup.js, boss/last-blow.js)
   // TEAM-UP: a partner (or an ally) close and the setup right (game/teamup.js). 4 (above E and R, in reach of WASD) answers it
   // while a prompt you can answer is up, as a pad's D-pad down does, and is HOLSTER the rest of the time; U still works too
   if ((k === TEAMUP.key || k === TEAMUP.alt) && !e.repeat && G.mode === 'play' && (k === TEAMUP.alt || teamupAnswerable()) && teamupPress()) return;
@@ -204,6 +207,7 @@ document.addEventListener('keydown', (e) => {
     if (fInteract) return;
     if (!e.repeat && interactTap()){ fInteract = true; return; }
   }
+  if (k === 'e' && !e.repeat && lastBlowPress()) return;   // (E ends a beaten boss too)
   keys[k] = true;
   if (k === 'alt'){
     e.preventDefault();   // ALT is STRAFE (player/strafe.js): keep the browser from grabbing it for its menu bar

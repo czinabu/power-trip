@@ -89,6 +89,7 @@ export function objectiveInfo(){
   const L = LEVELS[G.levelIdx] || { name: '', waves: [] };
   const from = G.waveFrom || 0, end = G.waveEnd ?? L.waves.length, count = Math.max(1, end - from);
   const kicker = G.chapter >= 0 ? chapterLabel() : 'LEVEL ' + (G.levelIdx + 1) + ' · ' + (L.name.split('—')[1] || L.name).trim();
+  if (shared.lastBlow) return { kicker, title: 'HE IS BEATEN', task: 'He is on his knees. Go to him: the end of it is yours.', step: 'BOSS FIGHT', status: '', overall: 1, story: storyStep() };   // (boss/last-blow.js)
   if (bossUp()){
     const b = bossUp(), hp = b.maxHp ? clamp(b.hp / b.maxHp, 0, 1) : null;
     const who = ((document.getElementById('bossname') || {}).textContent || '').trim();

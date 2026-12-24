@@ -178,5 +178,6 @@ export const freshPlayerState = makePlayer;
 /* THE BOSS ON THE FIELD, whichever kind he is: the old state-machine boss (shared.boss: the Iron Magistrate) or a final
    boss fought on a duellist's body (shared.finale: Darth Vexis, boss/finale.js). Anything that asks "is the boss fight
    on, and where is he?" asks this; what can hurt or target him goes by the kind (shared.boss's own damageBoss, or the
-   foe in `enemies` like any other). */
-export const bossUp = () => (shared.boss && shared.boss.hp > 0 ? shared.boss : null) || (shared.finale && !shared.finale.dead && shared.finale.hp > 0 ? shared.finale : null);
+   foe in `enemies` like any other). A final boss beaten and on his knees is no fight any more: while he waits for the last
+   blow shared.lastBlow is set instead (boss/last-blow.js). */
+export const bossUp = () => (shared.boss && shared.boss.hp > 0 ? shared.boss : null) || (shared.finale && !shared.finale.dead && !shared.finale.beaten && shared.finale.hp > 0 ? shared.finale : null);

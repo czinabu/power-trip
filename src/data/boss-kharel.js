@@ -36,7 +36,7 @@ export const KHAREL = {
   intro: 'The Unburied · in a vessel of beskar',
   phases: ['THE VESSEL', 'THE WARDS', 'THE UNBURIED'],
   phaseLines: ['', 'Kneel, and hold my doors for me.', 'A thousand years in the dark. I will not go back.'],
-  fallLine: 'THE VESSEL BREAKS',
+  beatenLine: 'KHAREL KNEELS', fallLine: 'THE VESSEL BREAKS',
   type: 'acolyte',
   hp: 1500, dmg: 1.3, scale: 1.3, speed: 1.0,
   form: 'djemso', rank: 'master',   // the heavy old form: he breaks a blade rather than dance round it
@@ -51,13 +51,15 @@ export const KHAREL = {
   hitCap: 0.07, hitCapOpen: 0.13, phaseResist: [1, 0.9, 0.8],
   burstCap: 0.16, burstWin: 1.6,
   sigGap: [5.2, 4.2, 3.2], sigMin: 2.2,
+  opens: [[], ['ward', 'bulwark'], ['ward', 'storm']],   // what each phase opens with, near or far (as Vexis's)
   beat: { kneel: 1.3, rise: 0.9, slowmo: 0.35, slowT: 0.7, ring: { r: 9, dmg: 14 }, push: 11 },
   defeat: { kneel: 3.6, slowmo: 0.3, slowT: 1.3, xp: 1800 },
   moves: {
     guardBreak: { from: 1, cd: 7 },
     throw: { from: 1, cd: 10 },
+    shove: { from: 1, crowd: 4.6, cd: 9 },
     lightning: { from: 2, cd: 12 },
-    repulse: { from: 2, cd: 9 },
+    repulse: { from: 2, crowd: 3.4, cd: 9 },   // (crowd: how close a hero counts as crowding him: boss/finale.js crowdT)
     choke: { from: 3, cd: 14 },
     blink: { from: 3, cd: 12 },
     storm: { from: 3, cd: 18 },

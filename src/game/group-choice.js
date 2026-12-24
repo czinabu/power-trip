@@ -60,7 +60,7 @@ export function castVote(ch, key, paint, done){
     count();
   } else {
     send({ t: 'gpick', id: ch.id, k: key });
-    const r = recent(ch.id);
+    const r = recent(ch.id) || (!connected() && { id: ch.id, k: key, picks: [[net.slot, key, 0]], alone: true });   // (the host has gone since it was asked: this pick stands)
     if (r) return void reveal(r);
   }
   draw();

@@ -73,7 +73,8 @@ function renderRunSummary(){
 // the epilogue plays, so closing the game during the epilogue or on the win screen never loses it. Once per run (G.stats
 // is the run's own); the win screen reads what was open before it from here. The ending it closed on waits for the
 // epilogue (a story's last choice is asked there: game/campaign.js campaignWon), and is saved again with it.
-function recordWin(){
+// (a final boss on his knees, waiting on the last blow, is a win already: boss/last-blow.js calls it then)
+export function recordWin(){
   const st = G.stats || {};
   if (st._win) return st._win;
   const rec = st._win = { hadBoth: survivalUnlocked(), ngBefore: ngNextTier(G.hero), ngRun: G.ngPlus || 0, hadGate: gateOpen(), gate: storyHero() === 'gate' };

@@ -48,7 +48,9 @@ const install = () => {
       wear(e, marks[0]); need(until(() => S().phase === 2, 900), 'no remotes'); need(S().rem.length === 2, S().rem.length + ' remotes');
       soft(); step(420); need(hurt(), 'seven seconds among them, and not a sting');
       const n = () => S().rem.filter(r => r.dead).length;
-      need(until(() => n() > 0 || S().phase === 0, 1500, () => { for (const b of GAME.bolts) if (!b.friendly && b.remote && b.mesh.position.distanceTo(P()) < 3){ b.friendly = true; b.deflected = true; } }) && n() > 0, 'a bolt sent back did nothing'); note('one sent home');
+      // (each kept to a side of its own meanwhile: as they dart about, half the bolts sent back miss, and where the two cross one bolt takes both)
+      const apart = () => S().rem.forEach((r, i) => { r.move = 1; r.x = P().x + (i ? -4.5 : 4.5); r.z = P().z; });
+      need(until(() => n() > 0 || S().phase === 0, 1500, () => { apart(); for (const b of GAME.bolts) if (!b.friendly && b.remote && b.mesh.position.distanceTo(P()) < 3){ b.friendly = true; b.deflected = true; } }) && n() > 0, 'a bolt sent back did nothing'); note('one sent home');
       let k = 0; need(until(() => S().phase === 0, 900, () => { const r = S().rem.find(r => !r.dead); if (!r) return; if (k % 30 === 0){ G.yaw = 0; put(r.x, r.z - 1.2); player.group.rotation.y = 0; } if (k % 30 === 6) T.down(); if (k % 30 === 9) T.up(); k++; }), 'the other could not be cut'); T.up(); need(open(e), 'both down, and she is not open'); note('the other cut');
       fell(e);
     },

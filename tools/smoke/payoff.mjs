@@ -50,7 +50,8 @@ async function open(seed = {}){
     Element.prototype.requestPointerLock = function(){ return Promise.reject(new DOMException('smoke test', 'NotSupportedError')); };
   }, seed);
   await page.goto(page_url);
-  await page.waitForFunction(() => window.GAME && window.GAME.G, null, { timeout: 60000 });
+  // (and the loading screen gone: until then the menus are out of sight under it, and have no words to read)
+  await page.waitForFunction(() => window.GAME && window.GAME.G && document.body.classList.contains('booted'), null, { timeout: 60000 });
   await page.evaluate(() => { const g = GAME.gfx, real = [g.composer.render, g.renderer.render]; window.drawing = (on) => { g.composer.render = on ? real[0] : () => {}; g.renderer.render = on ? real[1] : () => {}; }; });
 }
 const drawing = (on) => page.evaluate((on) => drawing(on), on);   // (nothing is drawn while a run is skipped through: it takes a tenth of the time)

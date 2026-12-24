@@ -132,8 +132,8 @@ export const S = {
   // a foe's weapon cutting the air (you: at you, so it comes through; otherwise it's part of the fight)
   whoosh: (pos, heavy, you) => {
     if (tooSoon(you ? 'ewhoosh' : 'ewhooshX', 0.04)) return;
-    const k = you ? 3.6 : 1;
-    N({ pos, color: 'pink', g: (heavy ? 0.1 : 0.07) * k, a: 0.03, d: heavy ? 0.22 : 0.14, filt: { type: 'bandpass', f: heavy ? 300 : 600, f2: heavy ? 1100 : 2000, q: 1.3 }, pri: you ? 2 : 1 });
+    const k = you ? 8 : 2.6;
+    N({ pos, color: 'pink', g: (heavy ? 0.1 : 0.07) * k, a: 0.03, d: heavy ? 0.22 : 0.14, filt: { type: 'bandpass', f: heavy ? 300 : 600, f2: heavy ? 1100 : 2000, q: 1 }, pri: you ? 2 : 1 });
   },
   // a foe goes down: their armour clatters and the body hits the floor a beat later
   kill: (pos, heavy) => {
@@ -257,7 +257,7 @@ export const S = {
   roar: (pos, warn) => {
     caption('roar', pos);
     if (tooSoon('roar', 0.4)) return;
-    const o = { pos, bus: warn ? 'cue' : 'sfx', pri: 2 }, k = warn ? 2 : 1.4;
+    const o = { pos, bus: warn ? 'cue' : 'sfx', pri: 2 }, k = warn ? 3.6 : 1.8;
     for (const [f, fq] of [[66, 720], [99, 1180]])
       T({ ...o, type: 'sawtooth', f, f2: f * 0.85, g: 0.11 * k, a: 0.08, d: 0.8, vib: { r: 6, d: 30 }, drive: 0.4, filt: { type: 'bandpass', f: fq, q: 3 }, verb: 0.35 });
     N({ ...o, color: 'pink', g: 0.07 * k, a: 0.1, d: 0.7, filt: { type: 'bandpass', f: 900, q: 2 } });

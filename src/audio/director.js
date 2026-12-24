@@ -109,11 +109,11 @@ const AMB = {
     event(){ play({ bus: 'amb', src: 'noise', color: 'brown', g: 0.09, a: 0.6, d: 2.6, filt: { type: 'lowpass', f: 240, f2: 90 }, pan: rand(-0.6, 0.6), verb: 0.5 }); },
     tick(){},
   },
-  hall: {     // A WARSHIP (the Star Destroyer, the frigate): the drive humming up through the deck, air in the vents, and the
+  hall: {     // A WARSHIP (the Star Destroyer): the drive humming up through the deck, air in the vents, and the
               // ship working around you: a console answering, a blast door, a patrol crossing a deck away
-    beds: [{ base: 55, layers: [{ type: 'sine', f: 55 }, { f: 55.4, g: 0.35 }, { type: 'sine', f: 110.6, g: 0.5 }, { type: 'triangle', f: 165, g: 0.22 }], filt: { f: 420 }, lfo: { r: 0.09, d: 90 }, lvl: 0.11 },
-           { base: 1, layers: [{ noise: 'pink' }], filt: { type: 'bandpass', f: 950, q: 0.5 }, lfo: { r: 0.13, d: 180 }, lvl: 0.075 },
-           { base: 1, layers: [{ noise: 'brown' }], filt: { f: 260 }, lfo: { r: 0.21, d: 60 }, lvl: 0.12 }],
+    beds: [{ base: 55, layers: [{ type: 'sine', f: 55 }, { f: 55.4, g: 0.35 }, { type: 'sine', f: 110.6, g: 0.5 }, { type: 'triangle', f: 165, g: 0.22 }], filt: { f: 420 }, lfo: { r: 0.09, d: 90 }, lvl: 0.021 },
+           { base: 1, layers: [{ noise: 'pink' }], filt: { type: 'bandpass', f: 950, q: 0.5 }, lfo: { r: 0.13, d: 180 }, lvl: 0.085 },
+           { base: 1, layers: [{ noise: 'brown' }], filt: { f: 260 }, lfo: { r: 0.21, d: 60 }, lvl: 0.05 }],
     every: [3.5, 8],
     event(){
       const A = o => play({ bus: 'amb', ...o }), r = Math.random(), pan = rand(-0.85, 0.85);
@@ -130,12 +130,33 @@ const AMB = {
     },
     tick(){},
   },
+  derelict: {   // THE DEAD FRIGATE: no drive, no crew. A draught through open decks, and the hull easing as it cools
+    beds: [{ base: 1, layers: [{ noise: 'brown' }], filt: { f: 150 }, lfo: { r: 0.06, d: 50 }, lvl: 0.1 },
+           { base: 1, layers: [{ noise: 'pink' }], filt: { type: 'bandpass', f: 520, q: 1.4 }, lfo: { r: 0.08, d: 210 }, lvl: 0.07 }],
+    every: [4, 10],
+    event(){
+      const A = o => play({ bus: 'amb', ...o }), r = Math.random(), pan = rand(-0.8, 0.8);
+      if (r < 0.5){   // a long groan down the spine of the ship
+        const f = rand(52, 74);
+        A({ type: 'sawtooth', f, f2: f * rand(0.78, 1.15), g: 0.075, a: 0.7, hold: 0.3, d: 1.7, fm: { r: 1.52, i: 0.7, i2: 0.2 }, vib: { r: 3.1, d: 40 }, filt: { type: 'lowpass', f: 520, f2: 260 }, pan, verb: 0.7 });
+        A({ src: 'noise', color: 'brown', g: 0.06, a: 0.6, d: 1.6, filt: { type: 'bandpass', f: 240, q: 1.2 }, pan, verb: 0.6 });
+      } else if (r < 0.8) for (let i = 0, t = 0; i < 4; i++, t += rand(0.12, 0.5))   // plates ticking as they cool
+        A({ at: t, src: 'noise', g: rand(0.05, 0.1), a: 0.001, d: 0.022, filt: { type: 'bandpass', f: rand(1300, 2100), q: 2 }, pan, verb: 0.6, pri: 0 });
+      else {   // a cut cable spitting
+        A({ src: 'noise', g: 0.05, a: 0.004, d: 0.3, filt: { type: 'highpass', f: 2600 }, trem: { r: rand(24, 40), d: 1, type: 'square' }, pan, verb: 0.4 });
+        A({ type: 'square', f: 100, g: 0.02, a: 0.004, d: 0.26, filt: { type: 'bandpass', f: 1500, q: 0.8 }, trem: { r: 31, d: 1, type: 'square' }, pan, verb: 0.4 });
+      }
+    },
+    tick(){},
+  },
   menu: {
     beds: [{ base: 1, layers: [{ noise: 'pink' }], filt: { type: 'bandpass', f: 420, q: 0.7 }, lfo: { r: 0.06, d: 200 }, lvl: 0.03 }],
     every: [999, 999], event(){}, tick(){},
   },
 };
 
+// a place whose air isn't its world's (data/worlds.js `sound`): by its layout
+const AIR = { frigate: 'derelict' };
 /* extra beds by what drifts through the air (the world's ambient kind), on top of the arena's own: a frozen front gets
    a thin whistling wind, dusty ground a faint gritty hiss, falling ash a hollow low breath. Quiet by design. */
 const KIND_BEDS = {
@@ -210,7 +231,7 @@ export function updateAudio(dt){
 
   // room, ambience, music palette follow the arena
   setRoom(inWorld ? layout : 'menu');
-  setAmbience(inWorld ? layout : 'menu', inWorld ? shared.ambientKind : '');
+  setAmbience(inWorld ? AIR[shared.placeLayout] || layout : 'menu', inWorld ? shared.ambientKind : '');
   if (inWorld) MUSIC.setPlace(shared.placeLayout, layout); else MUSIC.setPalette('menu');
 
   // ── saber hums ── each follows its blade's real tip speed (fx/trail.js BLADE_AUDIO): it bends up in pitch, swells,
@@ -318,7 +339,7 @@ export function updateAudio(dt){
 
   if (L.motor){
     const k = playing && isGunner() && player.weapon === 'repeater' ? player.spin || 0 : 0;
-    L.motor.set(k > 0.01 ? 0.02 + k * 0.05 : 0, 420 + k * 1500, 70 + k * 210, 0.04);
+    L.motor.set(k > 0.01 ? 0.005 + k * 0.014 : 0, 420 + k * 1500, 70 + k * 210, 0.04);
   }
   // ── a marksman's charge ── the beam on you that's furthest along (enemies/specials.js updateAimLine); one on somebody
   // else is left out: their own screen has it
@@ -326,7 +347,7 @@ export function updateAudio(dt){
     let e = null;
     if (playing && player.hp > 0) for (const o of enemies) if (o.aimLine && o.aimLine.visible && o.aimMe && !o.dead && (!e || o.aimK > e.aimK)) e = o;
     const P = e ? place(e.group.position, 40) : null, k = e ? e.aimK : 0;
-    L.aim.set(P ? (0.02 + k * k * 0.1) * P.gain * (P.back ? 1.3 : 1) : 0, 1100 + k * 1900, 420 * Math.pow(2, k * 1.7), P ? 0.03 : 0.02);
+    L.aim.set(P ? (0.022 + k * k * 0.075) * P.gain * (P.back ? 1.3 : 1) : 0, 1100 + k * 1900, 420 * Math.pow(2, k * 1.7), P ? 0.03 : 0.02);
     if (P) L.aim.pan.pan.setTargetAtTime(P.pan, t, 0.04);
   }
 

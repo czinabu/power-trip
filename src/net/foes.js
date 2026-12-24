@@ -19,7 +19,7 @@ import { V3, clamp } from '../utils.js';
 import { buildEnemyMesh } from '../enemies/mesh.js';
 import { foeType } from '../enemies/look.js';
 import { dressElite } from '../enemies/elites.js';
-import { damageEnemy, telegraphWindup, windupSound } from '../enemies/damage.js';
+import { damageEnemy, telegraphWindup, windupSound, bossTelegraph } from '../enemies/damage.js';
 import { S } from '../audio/sfx.js';
 import { MERC, tellGuestStruck } from '../game/alignment.js';
 import { finaleLook, finaleDress, adoptFinalePuppet, spawnFinale } from '../boss/finale.js';
@@ -345,6 +345,7 @@ on('e', (m) => {
     let b = shared.boss;
     if (!b || !b.net) b = makeBossPuppet(r[9], r[5], r[6]);
     b.want.pos.set(r[0], r[1], r[2]); b.want.ry = r[3]; b.want.rx = r[4];
+    if (r[7] === 'windup' && b.state !== 'windup' && b.group) bossTelegraph(b.group, Math.sin(r[3]), Math.cos(r[3]));   // he's coming at one of you: the same roar and flash as on the host's screen
     b.hp = r[5]; b.maxHp = r[6]; b.state = r[7]; b.phase = r[8]; b.enraged = !!r[10]; b.hand = r[11]; b.eyes = r[12]; b.em = r[13]; b.ei = r[14]; b.tp = r[15]; b.piv = r[16] != null ? [r[16], r[17]] : null;
   } else if (shared.boss && shared.boss.net) dropBossPuppet();
 

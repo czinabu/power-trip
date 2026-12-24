@@ -33,8 +33,8 @@ function toggle(row, label, fn){ const b = btn(row, label, () => { b.classList.t
 
 // ── world + music ──
 const world = section('World (ambience, reverb room, score palette)');
-for (const [k, n] of [['menu', 'Menu'], ['temple', 'Jedha'], ['foundry', 'Mustafar'], ['plains', 'Exegol'], ['hall', 'Star Destroyer']])
-  btn(world, n, () => { if (k === 'menu') G.mode = 'menu'; else { G.mode = 'play'; shared.arenaLayout = k; } }, true);
+for (const [k, n] of [['menu', 'Menu'], ['temple', 'Jedha'], ['foundry', 'Mustafar'], ['plains', 'Exegol'], ['hall', 'Star Destroyer'], ['derelict', 'Dead frigate']])
+  btn(world, n, () => { if (k === 'menu') G.mode = 'menu'; else { G.mode = 'play'; shared.arenaLayout = k === 'derelict' ? 'hall' : k; shared.placeLayout = { hall: 'destroyer', derelict: 'frigate' }[k] || k; } }, true);   // (the dead frigate: the warship's room, its own air)
 const mus = section('Score intensity');
 for (const s of ['menu', 'lull', 'combat', 'heavy', 'boss']) btn(mus, s, () => MUSIC.setState(s), true);
 // the boss fight's epic layer: a stand-in boss so the villain's theme plays, then its phase turns and its fall

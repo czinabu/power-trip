@@ -124,7 +124,13 @@ try {
   // a guest's Force shoves are judged on the host's foe as its own would be: a duellist falls to the first, only skids
   // for the second and braces for the third, which the guest sees (enemies/brace.js)
   {
-    const fn = await host.evaluate(() => { const p = GAME.player.group.position; GAME.spawnEnemy('duelist', new GAME.camera.position.constructor(p.x - 4, 0, p.z)); const e = GAME.enemies[GAME.enemies.length - 1]; e.hp = e.maxHp = 9999; e.state = 'chase'; e.st = 0; return e.nid; });
+    const fn = await host.evaluate(() => {
+      const p = GAME.player.group.position; GAME.spawnEnemy('duelist', new GAME.camera.position.constructor(p.x - 4, 0, p.z)); const e = GAME.enemies[GAME.enemies.length - 1]; e.hp = e.maxHp = 9999; e.state = 'chase'; e.st = 0;
+      // (its falls are counted as they happen: a quarter of a second after the shove it is up against the wall behind it, no
+      // longer falling, and on a quick machine a look taken after the wait below came too late to see it)
+      let st = e.state; window.__falls = 0; Object.defineProperty(e, 'state', { get: () => st, set: (v) => { if (v === 'knockdown') window.__falls++; st = v; }, enumerable: true, configurable: true });
+      return e.nid;
+    });
     await guest.waitForFunction((n) => GAME.enemies.some(o => o.nid === n), fn, poll);
     const saw = [];
     for (let i = 1; i <= 3; i++){
@@ -133,7 +139,7 @@ try {
       await host.evaluate((n) => { const e = GAME.enemies.find(o => o.nid === n); e.state = 'chase'; e.st = 0; e.digAt = e.digN ? GAME.G.gt : -99; e.group.position.y = 0; e.vel.set(0, 0, 0); e.skid = null; e.wallT = 0; }, fn);
       await guest.evaluate((n) => { const e = GAME.enemies.find(o => o.nid === n); GAME.damageEnemy(e, 1, new GAME.camera.position.constructor(-1, 0, 0), 24, false, false, { slide: true, power: 'push' }); }, fn);
       await host.waitForFunction(([n, i]) => GAME.enemies.find(o => o.nid === n).digN === i, [fn, i], poll);
-      saw.push(await host.evaluate((n) => GAME.enemies.find(o => o.nid === n).state === 'knockdown', fn));
+      saw.push(await host.evaluate(() => { const fell = window.__falls > 0; window.__falls = 0; return fell; }));
       if (i === 3) await guest.waitForFunction((n) => GAME.enemies.find(o => o.nid === n).digT > 0, fn, poll);
     }
     if (saw.join() !== 'true,false,false') throw new Error('a guest\'s three shoves floored the host\'s duellist: ' + saw);

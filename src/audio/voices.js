@@ -97,12 +97,13 @@ function standing(p){
   return best;
 }
 
-/* A LINE THAT'S PRINTED OVER A HEAD (fx/barks.js) is heard too, about as long as it reads. (Not your own hero's) */
-export function heard(group, text, name = ''){
+/* A LINE THAT'S PRINTED OVER A HEAD (fx/barks.js) is heard too, about as long as it reads. (Not your own hero's)
+   pitch: × their voice's own, for a call whose height means something */
+export function heard(group, text, name = '', pitch = 1){
   if (!AE.ready || group === player.group) return;
   const who = enemies.find(e => e.group === group) || group, m = who === group ? mind(who, name) : mind(who), n = clamp(Math.round(text.length / 10) * 2, 2, 6), key = 'shout' + n;
   if (!m.v.lines[key]) m.v.lines[key] = { ...line(m.v, 'order'), ds: undefined, n: [n, n], d: [0.07, 0.16] };
-  say(who, 'shout', { must: true, key, L: m.v.lines[key] });
+  say(who, 'shout', { must: true, key, L: m.v.lines[key], rate: m.rate * pitch });
 }
 
 /* ---------- listening to the fight (audio/director.js, every frame) ---------- */

@@ -5,6 +5,7 @@
 //   · every painted surface, floor and fighter is made of something (data/matter.js), and every blow on it makes a sound
 //   · everything that flies or hovers past has an engine (data/engines.js), and every engine is a sound
 //   · every fighter has a voice, every boss with a roar of its own is in the game (data/voices.js), and every line they say makes a sound
+//   · every event a mission, a twist or a floor hazard plays is written (audio/events.js), and every one written is played
 import { readFileSync, readdirSync } from 'node:fs';
 import { BEDS, SOUNDSCAPES, SPOTS } from '../src/data/soundscapes.js';
 import { PLACES } from '../src/data/score.js';
@@ -71,5 +72,16 @@ let said = 0;
 const speaks = (who, V) => { for (const k of [...Object.keys(LINES), 'fall']){ sounds(`${who}, ${k}`, speak(V, lineOf(V, k)), VOICE_SR, 3.5); said++; } };
 for (const m in VOICES) for (const fem of [false, true]) for (const bare of [false, true]) speaks(m + (fem ? ', a woman' : '') + (bare ? ', helmet off' : ''), bodyVoice(m, fem, bare));
 for (const n in BOSSES) speaks(n, bossVoice(n));
-console.log(bad ? `${bad} problem(s) in the sounds` : `sounds ok: ${layouts.size} places, ${Object.keys(BEDS).length} beds, ${CALLS.size} calls, ${used.size} kinds of spot marked ${marks} times, ${takes} blows on ${Object.keys(M.MATTER).length} stuffs, ${Object.keys(ENGINES).length} engines, ${said} lines in ${Object.keys(VOICES).length + Object.keys(BOSSES).length} voices`);
+
+// what a mission is about
+const evs = read('src/audio/events.js'), listed = (a, b) => new Set([...evs.slice(evs.indexOf(a), evs.indexOf(b)).matchAll(/^ {2}(\w+): +[[{]/gm)].map(m => m[1]));
+const EVENTS = listed('export const EVENTS', '/* play one */'), GOING = listed('const GOING', 'const held'), played = new Set();
+for (const f of readdirSync('src', { recursive: true })) if (f.endsWith('.js') && !f.endsWith('events.js')){
+  const t = read('src/' + f);
+  for (const m of t.matchAll(/\b(event|eventAll|going|goingAll)\(((?:[^,()]|\([^()]*\))+),/g))
+    for (const [, k] of m[2].replace(/[!=]== '\w+'|\+ '\w+'/g, '').matchAll(/'(\w+)'/g)){ played.add(k); if (!(m[1].startsWith('going') ? GOING : EVENTS).has(k)) say(`src/${f}: ${m[1]}('${k}') is no sound (audio/events.js)`); }
+  for (const [, k] of t.matchAll(/\bsnd: '(\w+)'/g)) if (k !== 'shell') for (const n of [k, k + 'Up']){ played.add(n); if (!EVENTS.has(n)) say(`src/${f}: a '${k}' hazard needs a sound '${n}' (audio/events.js)`); }
+}
+for (const n of [...EVENTS, ...GOING]) if (!played.has(n)) say(`nothing plays '${n}' (audio/events.js)`);
+console.log(bad ? `${bad} problem(s) in the sounds` : `sounds ok: ${layouts.size} places, ${Object.keys(BEDS).length} beds, ${CALLS.size} calls, ${used.size} kinds of spot marked ${marks} times, ${takes} blows on ${Object.keys(M.MATTER).length} stuffs, ${Object.keys(ENGINES).length} engines, ${said} lines in ${Object.keys(VOICES).length + Object.keys(BOSSES).length} voices, ${EVENTS.size + GOING.size} events`);
 process.exit(bad ? 1 : 0);

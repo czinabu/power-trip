@@ -15,7 +15,9 @@ import { damageEnemy } from '../../enemies/damage.js';
 import { blastAllies } from '../../allies/squad.js';
 import { explosion, groundRing, sparks } from '../../fx/ink.js';
 import { burst } from '../../fx/particles.js';
-import { S, sfx } from '../../audio/sfx.js';
+import { S } from '../../audio/sfx.js';
+import { tell as tellSound } from '../../audio/warnings.js';
+import { event, going } from '../../audio/events.js';
 import { players, targetable } from '../../player/players.js';
 import { diffDmgMul } from '../../data/difficulty.js';
 import { hooks } from '../../net/run.js';
@@ -150,13 +152,22 @@ const mesh = (e, m) => { e.meshes.push(prop(m)); return m; };
 
 /* BLAST — a shell (or a gun's round, or a strafing run's bolt) on a spot: a ring drawn where it will land, filling as
    its fuse burns, then the hit. p: { x, z, r, fuse, dmg (a hero's hp), foe (a foe's), col, big, from: [x, y, z] (a round
-   fired from there: a tracer), ally: 1 (it's ours: it spares the squad) } */
+   fired from there: a tracer), ally: 1 (it's ours: it spares the squad), as: what's heard coming (a shell falling unless
+   it says: 'mine' · 'dark', the dark side gathering · 'area', the plain tell · 'none') } */
+function heardComing(p, left){
+  const at = V3(p.x, 0.5, p.z), me = playerPos(), you = !p.ally && Math.hypot(me.x - p.x, me.z - p.z) < p.r + 5;
+  if (p.as === 'mine') S.mine(at, left, you);
+  else if (p.as === 'dark'){ event('voidUp', at, { secs: left, k: 1.6 }); if (you) tellSound('area', at, you); }
+  else if (p.as === 'area') tellSound('area', at, you);
+  else if (p.as !== 'none') S.incoming(at, left, you);
+}
 defineEvent('blast', {
   late: (p) => p.fuse - 0.15,
   start(e){
     const p = e.p, col = p.col ?? 0xff4a2a;
     e.ring = mesh(e, ringMesh(col, 0.1, 0.85)); e.ring.position.x = p.x; e.ring.position.z = p.z; e.ring.scale.setScalar(p.r);
     e.disc = mesh(e, discMesh(col, 0.22)); e.disc.position.x = p.x; e.disc.position.z = p.z; e.disc.scale.setScalar(0.01);
+    heardComing(p, Math.max(0.15, p.fuse - e.age));
   },
   update(e){
     const p = e.p;
@@ -173,7 +184,7 @@ defineEvent('blast', {
       S.boom(at, p.big ? 1.2 : 0.8);
       const pp = playerPos(), d = Math.hypot(pp.x - p.x, pp.z - p.z);
       G.shake = Math.max(G.shake, clamp(1 - d / 26, 0, 1) * (p.big ? 0.9 : 0.6));
-      if (p.from){ e.tracer = mesh(e, beamMesh(p.col ?? 0xffc46a, 0.08, 0.9)); layBeam(e.tracer, { x: p.from[0], y: p.from[1], z: p.from[2] }, at); }
+      if (p.from){ S.foeShot(V3(...p.from), 'cannon', false); e.tracer = mesh(e, beamMesh(p.col ?? 0xffc46a, 0.08, 0.9)); layBeam(e.tracer, { x: p.from[0], y: p.from[1], z: p.from[2] }, at); }
       if (p.dmg && meIn(p.x, p.z, p.r)){ hurtMe(p.dmg, p.x, p.z); shoveMe(7, p.x, p.z, 4); }
       if (p.foe) foesIn(p.x, p.z, p.r, (f) => hurtFoe(f, p.foe, p.x, p.z, 9));
       if (!TW.guest && !p.ally) blastAllies(at, p.r, (p.dmg || 0) * 0.6);
@@ -194,6 +205,7 @@ defineEvent('ring', {
     e.ring = mesh(e, ringMesh(col, 0.05, 0.95)); e.ring.position.set(p.x, 0.14, p.z);
     e.glow = mesh(e, ringMesh(col, 0.16, 0.28)); e.glow.position.set(p.x, 0.12, p.z);
     e.foes = new Set();
+    event('wave', V3(p.x, 0.5, p.z));
   },
   update(e){
     const p = e.p, r = Math.max(0.2, (p.r0 || 0) + e.age * p.spd);
@@ -203,7 +215,8 @@ defineEvent('ring', {
     const fade = 1 - smooth((r - p.len * 0.8) / (p.len * 0.2));
     e.ring.material.opacity = 0.95 * fade; e.glow.material.opacity = 0.28 * fade;
     if (Math.random() < 0.6){ const a = Math.random() * Math.PI * 2; burst(V3(p.x + Math.cos(a) * r, 0.2, p.z + Math.sin(a) * r), p.col ?? 0xb06aff, 1, 2, 2, 0.5); }
-    const pp = playerPos(), d = Math.hypot(pp.x - p.x, pp.z - p.z);
+    const pp = playerPos(), d = Math.hypot(pp.x - p.x, pp.z - p.z) || 1;
+    if (p.dmg && d > r - 6) going('front', V3(p.x + (pp.x - p.x) / d * r, 0.3, p.z + (pp.z - p.z) / d * r), clamp(1 - Math.abs(d - r) / 14, 0, 1), fade, e.id);   // (heard racing at you)
     if (p.dmg && !e.me && Math.abs(d - r) < p.w && player.grounded && pp.y < 0.35 && player.hp > 0 && !player.downed){
       e.me = true;
       if (hurtMe(p.dmg, p.x, p.z) !== 'none') shoveMe(9, p.x, p.z, 5);
@@ -224,6 +237,7 @@ defineEvent('roll', {
   late: (p) => p.fuse + p.len / p.spd - 0.5,
   start(e){
     const p = e.p, l = Math.hypot(p.dx, p.dz) || 1;
+    event(p.kind === 'crate' ? 'slip' : 'slide', V3(p.x, 2, p.z), { secs: Math.max(0.3, p.fuse - e.age) });
     e.ux = p.dx / l; e.uz = p.dz / l;
     e.lane = mesh(e, laneMesh(p.col ?? 0xff5a2a, 0.18));
     layLane(e.lane, p.x, p.z, p.x + e.ux * p.len, p.z + e.uz * p.len, p.r * 2.2);
@@ -252,7 +266,7 @@ defineEvent('roll', {
     else { e.body.rotation.x += dt * p.spd / p.r * e.uz; e.body.rotation.z -= dt * p.spd / p.r * e.ux; }
     e.lane.material.opacity *= 0.96;
     if (Math.random() < dt * 20) burst(V3(x, 0.3, z), p.kind === 'crate' ? 0x9ab4c8 : 0xb08a60, 2, 3, 2, 0.8);
-    if ((e.thud = (e.thud || 0) - dt) <= 0){ e.thud = 0.28; sfx(70 + Math.random() * 30, 0.12, 'triangle', 0.05, 40); }
+    if ((e.thud = (e.thud || 0) - dt) <= 0){ e.thud = 0.28; event('tumble', V3(x, 0.5, z), { stuff: p.kind === 'crate' ? 'wood' : 'stone' }); }
     const pp = playerPos();
     if (!e.me && Math.hypot(pp.x - x, pp.z - z) < p.r + 0.55 && pp.y < p.r * 1.6 && player.hp > 0 && !player.downed){
       e.me = true;

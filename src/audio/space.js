@@ -67,10 +67,10 @@ function closeRoom(){
 function make(){
   const A = shared.AC, mk = (to, v) => { const g = A.createGain(); g.gain.value = v; g.connect(to); return g; };
   R.made = true;
-  const room = A.createConvolver(); room.normalize = false; room.buffer = closeRoom(); AE.roomIn.connect(room); R.tightOut = mk(AE.muffle, 0); room.connect(R.tightOut);
+  const room = A.createConvolver(); room.normalize = false; room.buffer = closeRoom(); AE.roomIn.connect(room); R.tightOut = mk(AE.hush, 0); room.connect(R.tightOut);
   // the slap off a far wall, and off it again, duller each time
   const far = A.createDelay(0.5), dull = A.createBiquadFilter(), again = A.createGain(); far.delayTime.value = 0.235; dull.type = 'lowpass'; dull.frequency.value = 1700; again.gain.value = 0.34;
-  R.slapOut = mk(AE.muffle, 0); AE.roomIn.connect(far); far.connect(dull); dull.connect(again); again.connect(far); dull.connect(R.slapOut);
+  R.slapOut = mk(AE.hush, 0); AE.roomIn.connect(far); far.connect(dull); dull.connect(again); again.connect(far); dull.connect(R.slapOut);
 }
 
 /* how far off the edge of a walled room is along a look (its walls are a picture, not solids) */

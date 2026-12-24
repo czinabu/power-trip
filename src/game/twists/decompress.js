@@ -17,8 +17,7 @@ import { showBanner } from '../../ui/banners.js';
 import { floater } from '../../fx/floaters.js';
 import { burst } from '../../fx/particles.js';
 import { sparks, groundRing } from '../../fx/ink.js';
-import { sfx } from '../../audio/sfx.js';
-import { gust } from '../../audio/director.js';
+import { event } from '../../audio/events.js';
 
 // p: { x, z, warn, open, reach, pull }
 defineEvent('breach', {
@@ -26,7 +25,7 @@ defineEvent('breach', {
   start(e){
     const m = prop(ringMesh(0xff3a2a, 0.12, 0.9)); m.position.set(e.p.x, 0.1, e.p.z); m.scale.setScalar(2.4);
     e.meshes.push(m);
-    sfx(2400, e.p.warn, 'sawtooth', 0.015, 1800);
+    event('tear', V3(e.p.x, 1.5, e.p.z), { secs: Math.max(0.3, e.p.warn - e.age) });
   },
   update(e, dt){
     const p = e.p, m = e.meshes[0];
@@ -37,10 +36,10 @@ defineEvent('breach', {
     }
     const u = e.age - p.warn;
     if (u > p.open){   // the field seals it
-      groundRing(V3(p.x, 0, p.z), 0x6ad2ff, 4, 0.5, 1); sfx(600, 0.3, 'triangle', 0.04, 900);
+      groundRing(V3(p.x, 0, p.z), 0x6ad2ff, 4, 0.5, 1); event('seal', V3(p.x, 1, p.z));
       return false;
     }
-    if (!e.told){ e.told = true; G.shake = Math.max(G.shake, 0.6); sfx(80, p.open, 'sawtooth', 0.05, 40); gust('wind'); }
+    if (!e.told){ e.told = true; G.shake = Math.max(G.shake, 0.6); event('outrush', V3(p.x, 1, p.z), { secs: p.open }); }
     m.material.opacity = 0.6;
     // the air streaming out: dust and debris pulled across the deck into the hole
     for (let i = 0; i < 3; i++){

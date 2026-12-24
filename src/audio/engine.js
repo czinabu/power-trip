@@ -9,6 +9,7 @@
 //            ├─ reverb send ─ room ──────┘
 //            ├─ cue bus ─────────────────────── masterGain   (attack warnings: never muffled, never dipped, and the rest
 //            │                                                steps back under them: focus)
+//            │  (before a big blow everything but your blade and the warnings falls away for a breath: hush)
 //            └─ ui bus ──────────────────────── masterGain   (menus never get muffled by the pause filter)
 
 import { shared, player } from '../state.js';
@@ -134,10 +135,12 @@ export function initEngine(){
   AE.muffle.connect(shared.masterGain);
 
   const mk = (to, v) => { const g = A.createGain(); g.gain.value = v; g.connect(to); return g; };
-  AE.step = mk(AE.muffle, 1);                       // music + ambience step back under a warning (focus)
+  AE.hush = mk(AE.muffle, 1);                       // what falls silent before a big blow (hush): the score, the air, the room's answer
+  AE.step = mk(AE.hush, 1);                         // music + ambience step back under a warning (focus)
   AE.duck = mk(AE.step, 1);                         // ...and dip under big hits (duck)
   AE.sfxDip = mk(AE.muffle, 1);                     // the other effects step back under a warning too, by less
-  AE.bus.sfx = mk(AE.sfxDip, AE.vol.sfx);
+  AE.sfxVol = mk(AE.sfxDip, AE.vol.sfx);            // the SFX slider
+  AE.bus.sfx = mk(AE.sfxVol, 1);                    // ...and every effect in the world falls silent with them (hush), but not your blade
   AE.bus.cue = mk(shared.masterGain, AE.vol.sfx);   // the warnings (audio/warnings.js): on the SFX slider, past the muffle (badly hurt is when you need them most)
   AE.bus.music = mk(AE.duck, AE.vol.music);
   // the ambience runs through a highpass that's normally wide open: a heavy cut being charged pulls it up, stripping
@@ -158,13 +161,13 @@ export function initEngine(){
   // and the pause muffle apply. Tune SABER_MIX to move every blade sound at once.
   AE.saberTone = A.createBiquadFilter(); AE.saberTone.type = 'highshelf';
   AE.saberTone.frequency.value = SABER_MIX.shelfHz; AE.saberTone.gain.value = SABER_MIX.shelfDb;
-  AE.saberTone.connect(AE.bus.sfx);
+  AE.saberTone.connect(AE.sfxVol);
   AE.bus.saber = mk(AE.saberTone, SABER_MIX.level);
   AE.bus.clash = A.createGain(); AE.bus.clash.gain.value = 1;
   AE.bus.clash.connect(AE.clashComp); AE.clashComp.connect(mk(AE.bus.saber, 0.9));
 
   AE.room = A.createConvolver(); AE.room.normalize = false;   // (evenOut has)
-  AE.roomOut = mk(AE.muffle, 0.3);
+  AE.roomOut = mk(AE.hush, 0.3);
   AE.room.connect(AE.roomOut);
   AE.roomIn = A.createGain(); AE.roomIn.connect(AE.room);
   // a blade's reverb send is pulled down with it, so its tail doesn't stay loud after the dry sound was quieted
@@ -192,7 +195,7 @@ export function setBusVol(kind, v){
   if (!AE.ready) return;
   const t = now();
   if (kind === 'music') AE.bus.music.gain.setTargetAtTime(v, t, 0.05);
-  else { AE.bus.sfx.gain.setTargetAtTime(v, t, 0.05); AE.bus.cue.gain.setTargetAtTime(v, t, 0.05); AE.bus.amb.gain.setTargetAtTime(v * 0.9, t, 0.05); AE.bus.ui.gain.setTargetAtTime(v * 0.9, t, 0.05); }
+  else { AE.sfxVol.gain.setTargetAtTime(v, t, 0.05); AE.bus.cue.gain.setTargetAtTime(v, t, 0.05); AE.bus.amb.gain.setTargetAtTime(v * 0.9, t, 0.05); AE.bus.ui.gain.setTargetAtTime(v * 0.9, t, 0.05); }
 }
 
 /* the music + ambience bed dips out of the way of a big moment (explosion, parry, boss slam) */
@@ -217,6 +220,28 @@ export function focus(depth, hold){
     g.cancelScheduledValues(t); g.setValueAtTime(v, t);
     g.linearRampToValueAtTime(Math.min(v, 1 - d * k), t + 0.04);
     g.setTargetAtTime(1, t + 0.04 + (hold || 0.2), 0.2);
+  }
+}
+
+/* THE BREATH BEFORE A BIG BLOW: the score, the air and everybody else's noise fall away to next to nothing, and it lands in
+   the hole. Your own blade and the warnings are left: they're what you hear in it. It lasts until the blow lands (hush(0):
+   a big blast and a boss's roar do it themselves, audio/sfx.js), or for `secs` if it never does. to: how far down (0.07 is
+   -23 dB; an everyday finisher takes a lighter one, and not one on the heels of another). A second deep one soon after the
+   first is a light one, or it stops meaning anything, unless it's `sure`: a boss turning. after: s to wait first */
+const HUSH = { down: 0.07, up: 0.005, light: 0.15, rest: 5, deepRest: 12 };
+let _hushTo = 0, _hushAt = -99;
+export function hush(secs, to = 0.07, sure = false, after = 0){
+  if (!AE.ready) return;
+  const t = now(), on = secs > 0;
+  if (on && !sure && t - _hushAt < HUSH.deepRest) to = Math.max(to, 0.3);
+  if (on ? to > HUSH.light && t - _hushAt < HUSH.rest : t > _hushTo) return;
+  const go = t + after, end = on ? go + Math.max(secs, HUSH.down) : t;
+  _hushTo = on ? end : 0; if (on) _hushAt = t;
+  for (const { gain: g } of [AE.hush, AE.bus.sfx]){
+    const v = Math.max(0.0001, g.value);
+    g.cancelScheduledValues(t); g.setValueAtTime(v, t);
+    if (on){ g.setValueAtTime(v, go); g.linearRampToValueAtTime(to, go + HUSH.down); g.setValueAtTime(to, end); }
+    g.linearRampToValueAtTime(1, end + HUSH.up);
   }
 }
 

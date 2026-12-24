@@ -18,7 +18,8 @@ import * as THREE from 'three';
 import { G, enemies } from '../state.js';
 import { rand, clamp, V3 } from '../utils.js';
 import { burst } from '../fx/particles.js';
-import { sfx } from '../audio/sfx.js';
+import { S } from '../audio/sfx.js';
+import { event } from '../audio/events.js';
 import { makeStandIn, poseStandIn, asStandIn, dropStandIn, setStandInKit } from '../player/stand-in.js';
 import { launchFlip, flipStyle } from '../player/anim/agility.js';
 import { deflectAnim } from '../player/jedi/combat.js';
@@ -113,7 +114,7 @@ function heroHop(a){
   const H = a.hb, J = HERO_MOVES.mando.hop, P = H.S.state;
   H.vy = J.vy; H.hang = J.hang; P.grounded = false; P.jetActive = true; P.hovering = true;
   burst(a.group.position.clone().setY(a.group.position.y + 0.3), 0xffa040, 8, 5, 2, 0.5);
-  sfx(90, 0.35, 'sawtooth', 0.03, 160);
+  event('jet', a.group.position);
   note(H, ACT.hop);
 }
 // the Jedi's FORCE PUSH: the palm thrown out, and the rank and file in front go flying (the squad's hit: half XP)
@@ -122,7 +123,7 @@ function heroPush(a, hit){
   P.castT = P.castMax = Pu.cast; P.castKind = 'push'; P.lead = 'L';
   const g = a.group, p = g.position;
   burst(V3(p.x + Math.sin(g.rotation.y) * 1.2, p.y + 1.3, p.z + Math.cos(g.rotation.y) * 1.2), 0xbfe8ff, 14, 9, 3, 0.6);
-  sfx(70, 0.3, 'triangle', 0.06, 220);
+  S.push(p);
   if (hit) hit();
   note(H, ACT.push);
 }

@@ -55,7 +55,7 @@ export function buildFoundryArena(L){
       const [ox, oz] = [Math.cos(a + Math.PI/2) * 0.45 * s, Math.sin(a + Math.PI/2) * 0.45 * s];
       K.deco(new THREE.BoxGeometry(0.16, 0.12, len), metalD, cx + ox, 0.06, cz + oz, 0, -a + Math.PI/2, 0);
     }
-    hazardZones.push({ kind:'line', cx, cz, dirX: Math.cos(a), dirZ: Math.sin(a), halfLen: len/2, halfW: 0.55,
+    hazardZones.push({ kind:'line', snd: 'fire', cx, cz, dirX: Math.cos(a), dirZ: Math.sin(a), halfLen: len/2, halfW: 0.55,
       period: 5.5, warnDur: 1.0, activeDur: 1.1, dmg: 15, color: moltenC, t: i * 1.4 });
     // the channel ends in a LAVA-GEYSER vent
     const [vx, vz] = at(a, 15.5 * S);

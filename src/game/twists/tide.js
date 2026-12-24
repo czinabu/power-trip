@@ -13,8 +13,8 @@ import { playerPos } from '../../player/helpers.js';
 import { showBanner } from '../../ui/banners.js';
 import { floater } from '../../fx/floaters.js';
 import { burst } from '../../fx/particles.js';
-import { sfx } from '../../audio/sfx.js';
 import { gust } from '../../audio/director.js';
+import { eventAll } from '../../audio/events.js';
 
 const RISE = 2, HIGH = 4.5, FALL = 2.5;   // seconds of each part of a surge
 // how high the water stands now, 0 … 1 of its full level, and the seconds to the next surge's start
@@ -41,7 +41,7 @@ export default {
     // the warning: a rumble and a call, a couple of seconds before it comes in
     if (toNext < 2.2 && S.warned !== n + (k > 0 ? 1 : 0) && !ctx.guest){
       S.warned = n + (k > 0 ? 1 : 0);
-      gust('wind'); sfx(55, 2.2, 'sawtooth', 0.05, 40);
+      const q = playerPos(), l = Math.hypot(q.x, q.z) || 1; gust('wind'); eventAll('surge', V3(q.x + q.x / l * 14, 0, q.z + q.z / l * 14), { secs: 2.2 });   // (from the side you're nearest)
       if (!S.said){ S.said = true; showBanner('THE SEA IS COMING IN', line(tw), 4, { kicker: 'SURGE' }); }
       else { const p = playerPos(); floater(V3(p.x, 2.4, p.z), 'SURGE COMING', '#8ad8e8'); }
     }

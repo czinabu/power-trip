@@ -19,7 +19,8 @@ import { showBanner } from '../../ui/banners.js';
 import { floater } from '../../fx/floaters.js';
 import { burst } from '../../fx/particles.js';
 import { sparks, groundRing, motes } from '../../fx/ink.js';
-import { S as SFX, sfx } from '../../audio/sfx.js';
+import { S as SFX } from '../../audio/sfx.js';
+import { event, going } from '../../audio/events.js';
 import { offerWork, takeWork } from '../handwork.js';
 import { HAND } from '../../data/handwork.js';
 
@@ -49,7 +50,7 @@ function solid(S, on){
 // it hits the floor, all along its length
 function land(S, big){
   for (let i = -3; i <= 3; i++){ const x = S.x + i * S.long / 7; puffAt(x, S.z, 0x6a5a4a, 5); sparks(V3(x, 0.3, S.z), 0xffb050, 6, 9, { life: 0.6, grav: 12 }); }
-  SFX.boom(V3(S.x, 0.5, S.z), big ? 1.3 : 1.1); sfx(70, 0.8, 'sawtooth', 0.09, 30);
+  SFX.boom(V3(S.x, 0.5, S.z), big ? 1.3 : 1.1); event('settle', V3(S.x, 0.5, S.z));
   const p = playerPos(), d = Math.hypot(p.x - S.x, p.z - S.z); G.shake = Math.max(G.shake, 0.9 * clamp(1 - d / 34, 0.2, 1));
   groundRing(V3(S.x, 0, S.z), 0xffa050, 9, 0.5, 0.9);
 }
@@ -91,16 +92,19 @@ export default {
       const a = V3(vp.x + rand(-0.8, 0.8), 1.6, vp.z + rand(-0.6, 0.6)); motes(a, 0xffe2a0, 1, 0.5);
       motes(V3(S.x + rand(-S.long / 2, S.long / 2), S.y - 0.6, S.z + rand(-0.5, 0.5)), 0xffe2a0, 1, 0.6);
     }
-    if ((S.p === LIFT || S.p === UP) && (S.hum -= dt) <= 0){ S.hum = 0.5; sfx(98 + 74 * S.w, 0.62, 'sine', 0.05, 104 + 78 * S.w); }
+    if (S.p === LIFT || S.p === UP){
+      going('lifted', V3(S.x, S.y, S.z), S.w);
+      if ((S.hum -= dt) <= 0){ S.hum = rand(1.6, 3.2); event('buckle', V3(S.x + rand(-3, 3), S.y, S.z), { k: 0.3 }); }   // (it doesn't care to be held)
+    }
     TW.k = TW.fade && S.p === BROKEN ? Math.max(0, TW.k - dt * 0.5) : Math.min(1, TW.k + dt * 0.5);
     // in two: the halves lie there a moment and are gone
     if (S.halves) S.halves.forEach((h, i) => { h.rotation.z = dampToward(h.rotation.z, (i ? 1 : -1) * 0.1, dt, 6); h.position.y = LOW - Math.max(0, S.t - 2.4) * 1.1; if (S.t > 4.2) h.visible = false; });
   },
   turn(tw, S){
-    if (S.p === SNAP){ for (const c of S.cables) c.visible = false; sfx(1900, 0.3, 'square', 0.07, 300); sfx(120, 1.1, 'sawtooth', 0.07, 60); burst(V3(S.x, TOP + 0.8, S.z), 0xffc060, 22, 8, 2, 0.7); S.t = 0; }
+    if (S.p === SNAP){ for (const c of S.cables) c.visible = false; event('snap', V3(S.x, TOP, S.z), { k: 1.3 }); event('buckle', V3(S.x, TOP, S.z), { k: 0.8 }); burst(V3(S.x, TOP + 0.8, S.z), 0xffc060, 22, 8, 2, 0.7); S.t = 0; }
     else if (S.p === LIFT){ for (const c of S.cables) c.visible = false; }
     else if (S.p === UP) SFX.reward(1);
-    else if (S.p === LOOSE) sfx(240, 0.6, 'sawtooth', 0.06, 60);
+    else if (S.p === LOOSE) event('buckle', V3(S.x, S.y, S.z));
     else if (S.p === BROKEN && S.m){
       unprop(S.m); S.m = null;
       S.halves = [-1, 1].map(s => { const h = prop(craneMesh(S.long / 2)); h.position.set(S.x + s * S.long / 4, LOW, S.z + s * 0.35); h.rotation.y = s * 0.14; return h; });

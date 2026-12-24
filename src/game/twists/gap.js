@@ -11,7 +11,8 @@ import { G } from '../../state.js';
 import { showBanner } from '../../ui/banners.js';
 import { floater } from '../../fx/floaters.js';
 import { burst } from '../../fx/particles.js';
-import { sfx, S as SFX } from '../../audio/sfx.js';
+import { S as SFX } from '../../audio/sfx.js';
+import { eventAll } from '../../audio/events.js';
 import { heroIn, makeBeacon, removeMarker } from '../objectives.js';
 
 const FUSE = 2.6;
@@ -51,7 +52,6 @@ export default {
     if (S.phase === 0 && (ctx.frac || 0) >= (tw.at ?? 0.45)){
       S.phase = 1; S.t1 = TW.t;
       ev('blast', { x: tw.hit[0], z: tw.hit[1], r: 4.6, fuse: FUSE, dmg: 26, foe: 90, col: 0xff4a2a, big: 1 });
-      sfx(1700, FUSE, 'sine', 0.03, 220);
       showBanner('INCOMING', 'They have the ramp\'s range. Get clear of it!', 2.2, { kicker: 'WARNING' });
     }
     if (S.phase === 1 && TW.t - S.t1 > FUSE + 0.1){
@@ -68,7 +68,7 @@ export default {
       if (!heroIn(p.x, p.z, tw.r ?? 2.2)){ left++; continue; }
       p.prog += dt;
       if (Math.random() < dt * 8) burst(V3(p.x, 0.8, p.z), 0x8a8078, 2, 4, 3, 0.6);
-      if (Math.floor(p.prog * 3) !== Math.floor((p.prog - dt) * 3)) sfx(220 + p.prog * 60, 0.06, 'square', 0.025, 140);
+      if (Math.floor(p.prog * 3) !== Math.floor((p.prog - dt) * 3)) eventAll('dig', V3(p.x, 0.5, p.z));
       if (p.prog >= (tw.clear ?? 2.4)){
         p.done = true;
         puffAt(p.x, p.z, 0x8a8078, 12); floater(V3(p.x, 1.8, p.z), 'CLEARED', '#7bffae'); SFX.reward(1);

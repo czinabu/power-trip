@@ -13,7 +13,8 @@ import { MOVE } from '../data/movement.js';
 import { floater } from '../fx/floaters.js';
 import { puff } from '../fx/ink.js';
 import { bark } from '../fx/barks.js';
-import { sfx, S } from '../audio/sfx.js';
+import { S } from '../audio/sfx.js';
+import { event } from '../audio/events.js';
 import { panics } from './burning.js';
 import { dropToken } from './director.js';
 import { spareEnemy } from './damage.js';
@@ -55,12 +56,11 @@ export function breakLine(p, from, radius = ORDERS.rout.radius){
   const run = broke.filter(routed);
   if (run.length) bark(run[0].group, CRIES[cryN++ % CRIES.length], { color: '#ffe27a' });
   if (run.length > 2) bark(run[run.length - 1].group, CRIES[cryN++ % CRIES.length], { color: '#ffe27a' });
-  routSound();
+  routSound(run.length ? run : broke);
   return broke.length;
 }
-function routSound(){
-  sfx(980, 0.5, 'sawtooth', 0.045, 240);   // the order's whistle, falling away
-  setTimeout(() => sfx(520, 0.45, 'triangle', 0.05, 150), 130);
+function routSound(of){
+  if (of && of.length){ const p = of[0].group.position; event('horn', V3(p.x, 1.6, p.z), { down: 1 }); }   // the horn that says run, from among them
   if (S.reward) S.reward(0);
 }
 // a guest: this puppet is running on the host's screen (net/foes.js), and the first of a crowd to break is heard
@@ -68,7 +68,7 @@ let heardAt = -9;
 export function routSeen(e){
   if (!(e.routT > G.gt) && G.gt - heardAt > 2){
     heardAt = G.gt; bark(e.group, CRIES[cryN++ % CRIES.length], { color: '#ffe27a' });
-    const p = e.group.position; floater(V3(p.x, p.y + 2.4, p.z), 'THE LINE BREAKS', '#ffe27a'); routSound();
+    const p = e.group.position; floater(V3(p.x, p.y + 2.4, p.z), 'THE LINE BREAKS', '#ffe27a'); routSound([e]);
   }
   e.routT = G.gt + 0.35;
 }

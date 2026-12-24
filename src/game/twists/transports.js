@@ -19,9 +19,10 @@ import { showBanner } from '../../ui/banners.js';
 import { floater } from '../../fx/floaters.js';
 import { burst } from '../../fx/particles.js';
 import { groundRing, sparks, puff } from '../../fx/ink.js';
-import { S as SFX, sfx } from '../../audio/sfx.js';
+import { S as SFX } from '../../audio/sfx.js';
 import { gust } from '../../audio/director.js';
 import { engine } from '../../audio/sky.js';
+import { event, eventAll } from '../../audio/events.js';
 import { makeBeacon } from '../objectives.js';
 
 const LIFE = 10.5, GUN = 2.2, SHOCK = 3.3, ROCKETS = 4.3;   // seconds into a launch: it's gone · the cannon fires · the shock lands · the rockets go
@@ -85,14 +86,15 @@ defineEvent('launch', {
     // the ion cannon, twice, up past it
     e.shots.forEach((s, i) => {
       const u = (t - GUN - i * 0.45) / 1.0;
-      if (u >= 0 && !s.told){ s.told = true; sfx(1100, 0.7, 'sawtooth', 0.05, 80); sfx(70, 0.5, 'sine', 0.12, 34); G.shake = Math.max(G.shake, 0.45); burst(V3(...p.gun), 0xff8a5a, 14, 8, 2, 0.7); }
+      if (u >= 0 && !s.told){ s.told = true; event('ion', V3(...p.gun), { k: 1.3 }); G.shake = Math.max(G.shake, 0.45); burst(V3(...p.gun), 0xff8a5a, 14, 8, 2, 0.7); }
       s.visible = u >= 0 && u < 1;
       if (s.visible){ s.position.set(p.gun[0] + (p.x - p.gun[0]) * u, p.gun[1] + 26 * u, p.gun[2] + (-60 - p.gun[2]) * u); s.scale.set(1.5, 1.5, 3); s.lookAt(p.x, 40, -120); }
     });
+    if (t > SHOCK - 0.35 && !e.held){ e.held = true; event('breath', V3(p.cx, 4, p.cz), { secs: 0.35 }); }
     if (t > SHOCK && !e.shock){
       e.shock = true;
       for (const [r, w] of [[46, 0.9], [30, 0.6]]) groundRing(V3(p.cx, 0, p.cz), 0xffb8a0, r, w, 1);
-      sfx(300, 0.8, 'triangle', 0.06, 60); SFX.boom(V3(p.cx, 4, p.cz), 1);
+      SFX.boom(V3(p.cx, 4, p.cz), 1.3);
     }
     return true;
   },
@@ -110,7 +112,7 @@ defineEvent('rockets', {
     const p = e.p;
     e.trails.forEach((m, i) => {
       const u = (e.age - i * 0.16) / 0.45;
-      if (u >= 0 && !m.told){ m.told = true; sfx(520, 0.4, 'sawtooth', 0.05, 1200); burst(V3(p.x, p.y, p.z), 0xffa050, 8, 5, 3, 0.5); }
+      if (u >= 0 && !m.told){ m.told = true; SFX.rocket(V3(p.x, p.y, p.z)); burst(V3(p.x, p.y, p.z), 0xffa050, 8, 5, 3, 0.5); }
       m.visible = u >= 0 && u < 1.2; m.material.opacity = 0.9 * (1.2 - u);
       if (m.visible){ const k = Math.min(1, u), a = V3(p.x, p.y, p.z), b = e.to; layBeam(m, a.clone().lerp(b, Math.max(0, k - 0.5)), a.clone().lerp(b, k)); }
       if (u >= 1 && !m.hit){ m.hit = true; burst(e.to, 0xffa050, 18, 12, 4, 0.9); SFX.boom(e.to, 0.8); }
@@ -169,7 +171,7 @@ export default {
     for (const [t, dx] of [['grunt', -2.4], ['blaster', 2.4]]){ const q = findClearSpawn(c.x + dx, c.z - 1, 0.9); spawnEnemy(t, V3(q.x, 0, q.z)); }
     S.team = { e, x: c.x, z: c.z, up: true, m: null, i, beacon: makeBeacon(c.x, c.z, 0, 0xff4a3a, 1.4) };
     ctx.mark(S.team.beacon);
-    sfx(720, 0.2, 'square', 0.04, 720);
+    eventAll('setup', V3(c.x, 1, c.z));
     if (!S.told){ S.told = true; showBanner('ROCKET TEAM', words(tw.rockets, 'They will fire on the next ship. Put their gunner down before it lifts.'), 4, { kicker: 'BETWEEN THE LINES' }); }
     else showBanner('', 'ANOTHER ROCKET TEAM IS SETTING UP', 1.8);
   },

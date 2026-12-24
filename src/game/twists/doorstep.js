@@ -17,7 +17,8 @@ import { damageEnemy } from '../../enemies/damage.js';
 import { showBanner } from '../../ui/banners.js';
 import { burst } from '../../fx/particles.js';
 import { groundRing } from '../../fx/ink.js';
-import { sfx, S as SFX } from '../../audio/sfx.js';
+import { S as SFX } from '../../audio/sfx.js';
+import { event, going } from '../../audio/events.js';
 
 const GOLD = 0xffd27a, r2 = (n) => Math.round(n * 100) / 100;
 export default {
@@ -40,6 +41,7 @@ export default {
     S.ring.position.set(S.x, 0.11, S.z); S.ring.scale.setScalar(r); S.ring.material.color.setHex(mine ? GOLD : both ? 0xff9a4a : col); S.ring.material.opacity = 0.55 + 0.4 * pulse;
     S.fill.position.set(S.x, 0.09, S.z); S.fill.scale.setScalar(Math.max(0.01, r * Math.sqrt(clamp(S.m, 0, 1))));
     S.pips.forEach((m, i) => m.material.color.setHex(i < S.part ? GOLD : col));
+    if (mine) going('lifted', S.ring.position, S.m, 0.8);   // (the ground under you warming to it)
   },
   status(tw){
     const S = TW.s, n = tw.parts ?? 3; if (S.part >= n) return null;
@@ -56,7 +58,7 @@ function taken(tw, S){
   const r = tw.r ?? 3.5;
   groundRing(V3(S.x, 0, S.z), GOLD, r * 1.6, 0.7, 1); groundRing(V3(S.x, 0, S.z), 0xffffff, r, 0.4, 0.8);
   for (let i = 0; i < 14; i++){ const a = i / 14 * Math.PI * 2; burst(V3(S.x + Math.sin(a) * r, 0.2, S.z + Math.cos(a) * r), GOLD, 1, 1.5, 5, 0.8); }
-  sfx(196, 1.1, 'triangle', 0.12, 196); sfx(294, 0.9, 'triangle', 0.08, 294); SFX.reward(1);
+  event('seat', V3(S.x, 0.3, S.z)); SFX.reward(1);
 }
 function run(tw, S, e, r, parts, dt){
   if (!e || e.dead){ if (S.foe) loose(S.foe); return; }
@@ -79,7 +81,6 @@ function run(tw, S, e, r, parts, dt){
   if (S.who === 1) S.m += dt / need;
   else if (S.who === 2) S.m += dt / need * (tw.shared ?? 0.4);
   else S.m = Math.max(0, S.m - dt / need * 0.3);
-  if ((S.tick = (S.tick || 0) - dt) <= 0 && S.who === 1){ S.tick = 0.5; sfx(330 + S.m * 240, 0.08, 'sine', 0.05, 330 + S.m * 240); }
   if (S.m < 1) return;
   // a third of it is yours: it costs him, and it shows
   S.m = 0; S.part++; S.rest = G.gt + (tw.open ?? 2.6); taken(tw, S);

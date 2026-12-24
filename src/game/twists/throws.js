@@ -19,7 +19,8 @@ import { showBanner } from '../../ui/banners.js';
 import { floater } from '../../fx/floaters.js';
 import { burst } from '../../fx/particles.js';
 import { sparks, explosion } from '../../fx/ink.js';
-import { S as SFX, sfx } from '../../audio/sfx.js';
+import { S as SFX } from '../../audio/sfx.js';
+import { event } from '../../audio/events.js';
 
 const CUT = 3.1, LATE = 0.17, R = 0.85;   // how far off a blade takes it (m) · how late a press sends it back (s) · its half-width
 const r1 = (n) => Math.round(n * 10) / 10;
@@ -44,7 +45,7 @@ defineEvent('hurl', {
     const p = e.p;
     e.lane = prop(laneMesh(p.blast ? 0xffa030 : 0xff4a3a, 0.2)); e.meshes.push(e.lane); layLane(e.lane, p.x, p.z, p.x + p.dx * p.len, p.z + p.dz * p.len, R * 2.3); e.lane.position.y = p.y + 0.09;
     e.body = prop(crateMesh(p.blast, p.blast ? 0xffa030 : 0xff5a4a)); e.meshes.push(e.body); e.body.position.set(p.x, p.y + 0.8, p.z); e.hot = 0; e.foes = new Set();
-    e.spin = [rand(-3, 3), rand(-3, 3), rand(-2, 2)]; sfx(150, p.fuse, 'sine', 0.06, 420);
+    e.spin = [rand(-3, 3), rand(-3, 3), rand(-2, 2)]; event('heave', e.body.position, { secs: Math.max(0.2, p.fuse - e.age) });
   },
   update(e, dt){
     const p = e.p, b = e.body, up = clamp(e.age / p.fuse, 0, 1);
@@ -90,7 +91,7 @@ defineEvent('hurl', {
       explosion(V3(q.x, q.y, q.z), 2.2); SFX.boom(V3(q.x, q.y, q.z), 0.9);
       const me = playerPos(); if (how === 'end' && Math.hypot(me.x - q.x, me.z - q.z) < 2.6) hurtMe(p.dmg * 0.7, q.x, q.z);
       foesIn(q.x, q.z, 3, (f) => hurtFoe(f, 50, q.x, q.z, 12));
-    } else sfx(180, 0.25, 'sawtooth', 0.06, 60);
+    } else event('smash', q);
     if (how === 'back'){ const t = V3(p.x + p.dx * 2, p.y + 1.4, p.z + p.dz * 2); for (let i = 1; i <= 8; i++) burst(V3(q.x + (t.x - q.x) * i / 8, q.y + 0.3, q.z + (t.z - q.z) * i / 8), 0xffe0a0, 3, 3, 1, 0.6); }
   },
 });
@@ -106,7 +107,7 @@ defineEvent('topple', {
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, p.w + 1.6, 8), std(0x5a4a3a)); pole.rotation.z = Math.PI / 2 - 0.05; pole.position.set(0.3, 1.12, 0.1); g.add(pole);
     const cloth = new THREE.Mesh(new THREE.PlaneGeometry(p.w * 0.75, 1.5, 8, 3), std([0xb8402a, 0x2a6a8a, 0xd8a03a][e.id % 3], { side: THREE.DoubleSide })); cloth.rotation.x = -1.05; cloth.position.set(-0.3, 0.8, 0.62); g.add(cloth);
     e.lane = prop(laneMesh(0xff5a2a, 0.25)); e.meshes.push(e.lane); layLane(e.lane, p.x - c * p.w / 2, p.z + s * p.w / 2, p.x + c * p.w / 2, p.z - s * p.w / 2, 1.9); e.lane.position.y = p.y + 0.09;
-    e.across = Math.abs(c) > Math.abs(s); sfx(300, p.fuse, 'sawtooth', 0.04, 90);
+    e.across = Math.abs(c) > Math.abs(s); event('shed', V3(p.x, p.y + 5, p.z), { secs: Math.max(0.2, p.fuse + 0.36 - e.age) });
   },
   update(e){
     const p = e.p, t = e.age, FALL = 0.36;
@@ -116,7 +117,7 @@ defineEvent('topple', {
     if (u >= 1 && !e.down){
       e.down = true; e.lane.visible = false;
       for (let i = -2; i <= 2; i++) puffAt(p.x + (e.across ? i * p.w / 5 : 0), p.z + (e.across ? 0 : i * p.w / 5), 0xb89868, 5);
-      SFX.boom(V3(p.x, p.y, p.z), 0.7); if (Math.hypot(me.x - p.x, me.z - p.z) < 18) G.shake = Math.max(G.shake, 0.35);
+      SFX.boom(V3(p.x, p.y, p.z), 0.7); event('smash', V3(p.x, p.y + 0.5, p.z)); if (Math.hypot(me.x - p.x, me.z - p.z) < 18) G.shake = Math.max(G.shake, 0.35);
       if (Math.abs(me.x - p.x) < hx + 0.5 && Math.abs(me.z - p.z) < hz + 0.5 && me.y < p.y + 1.6){ hurtMe(p.dmg, p.x, p.z); shoveMe(8, p.x, p.z, 4); }
       foesIn(p.x, p.z, p.w / 2 + 1, (f, q) => { if (Math.abs(q.x - p.x) < hx + 0.5 && Math.abs(q.z - p.z) < hz + 0.5) hurtFoe(f, 60, p.x, p.z, 10); });
       solids.push(e.sol = { x: p.x, z: p.z, hx, hz, h: p.y + 1.1, box: true, fallen: true }); solidsChanged();

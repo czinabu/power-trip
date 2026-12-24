@@ -10,14 +10,12 @@ import { TW, ev, line } from './kit.js';
 import { V3, rand } from '../../utils.js';
 import { showBanner } from '../../ui/banners.js';
 import { motes } from '../../fx/ink.js';
-import { sfx } from '../../audio/sfx.js';
 
 const VIOLET = 0xa06aff;
 const lerp = (a, b, k) => a + (b - a) * k;
 function ring(tw, f, soft){
   const [x, z] = tw.at, spd = soft ? 5.5 : lerp(tw.spd ? tw.spd[0] : 7, tw.spd ? tw.spd[1] : 10.5, f);
   ev('ring', { x, z, r0: tw.r0 ?? 4.2, spd, len: tw.len ?? 30, w: tw.w ?? 0.75, dmg: soft ? 6 : (tw.dmg ?? 14), foe: tw.foeDmg ?? 30, col: VIOLET });
-  sfx(90, 0.8, 'sine', 0.06, 45); sfx(520, 0.4, 'triangle', 0.03, 260);
 }
 export default {
   mood: { fill: 0.85, rim: 1.15, fog: 0x2a1640 },

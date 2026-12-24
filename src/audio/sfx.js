@@ -7,7 +7,7 @@
 
 import { caption } from './captions.js';
 import { MUSIC } from './music.js';
-import { AE, initEngine, place, play, tooSoon, duck, focus, setBusVol } from './engine.js';
+import { AE, initEngine, place, play, tooSoon, duck, hush, setBusVol } from './engine.js';
 import * as SB from './saber.js';
 import { FORM_SOUND, swing, formSwing } from './saber.js';
 import * as FX from './force.js';
@@ -47,10 +47,10 @@ function syncSlider(id, v){
    sfx(freq, dur, type, vol, slide): one oscillator gliding from freq to slide. Still used for small cues (UI
    chirps, fuse beeps, heat warnings). It now routes through the mixer with a soft attack, a touch of room, light
    pitch variation, and a throttle so identical calls in the same frame don't stack into a click. */
-export function sfx(freq, dur, type, vol, slide){
+export function sfx(freq, dur, type, vol, slide, bus){   // bus: 'ui' for one that has to be heard through a silence (engine.js hush)
   type = type || 'square';
   if (tooSoon('L' + type + (freq | 0), 0.014)) return;
-  play({ type, f: freq, f2: slide || 0, g: (vol || 0.08) * 0.9, a: 0.003, d: dur, verb: 0.07, pri: 0,
+  play({ type, f: freq, f2: slide || 0, g: (vol || 0.08) * 0.9, a: 0.003, d: dur, verb: 0.07, pri: 0, bus,
          filt: (type === 'square' || type === 'sawtooth') ? { type: 'lowpass', f: 6500 } : undefined });
 }
 
@@ -257,14 +257,15 @@ export const S = {
     T({ pos, type: 'triangle', f: 930, fm: { r: 1.5, i: 0.6, i2: 0.05 }, g: 0.04, a: 0.02, d: 0.6, vib: { r: 11, d: 80 }, verb: 0.3 });
     T({ pos, type: 'sine', f: 120, f2: 50, g: 0.14, d: 0.25 });
   },
-  boom: (pos, size) => { caption('boom', pos); boom(pos, size); },
+  boom: (pos, size) => { if ((size || 1) >= 1) hush(0); caption('boom', pos); boom(pos, size); },
   // ── enemies ──
   // the warnings (audio/warnings.js: on their own bus, with the mix stepping back under them)
   windup: WARN.windup,       // (pos, heavy, { you, kind }): a melee foe commits to a swing
   aimLock: WARN.aimLock, pin: WARN.pin, fuse: WARN.fuse, lineLock: WARN.lineLock, order: WARN.order, rankUp: WARN.rankUp, count: WARN.count,
+  incoming: WARN.incoming, mine: WARN.mine, drawNow: WARN.drawNow,   // (pos, secs, you): a shell on its way down, a mine under a boot
   // a boss's roar, in its own voice (audio/voices.js). warn: he's coming at you with it (enemies/damage.js bossTelegraph), so
   // it plays as a warning does. who: which boss (else whoever is standing there) · last: his last
-  roar: (pos, warn, who, last) => { caption('roar', pos); if (!tooSoon('roar', 0.4)) VOICE.roar(pos, warn, who, last); },
+  roar: (pos, warn, who, last) => { hush(0); caption('roar', pos); if (!tooSoon('roar', 0.4)) VOICE.roar(pos, warn, who, last); },
   lastBreath: VOICE.lastBreath,   // (who): a final boss struck down on his knees
   // ── Mando gadgets ──
   rocket: (pos) => {

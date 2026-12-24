@@ -35,7 +35,8 @@ import { makeBeacon, setMarkerColor, pulseMarker, removeMarker, mmss } from './o
 import { showBanner } from '../ui/banners.js';
 import { burst } from '../fx/particles.js';
 import { floater } from '../fx/floaters.js';
-import { S, sfx } from '../audio/sfx.js';
+import { S } from '../audio/sfx.js';
+import { event } from '../audio/events.js';
 import { net, on, send, connected } from '../net/session.js';
 
 export const CHASE_TUNE = {
@@ -135,7 +136,7 @@ function shutGate(k){
   solids.push(k.solid);
   k.m = makeBeacon(k.lx, k.lz, 0, LOCK.color[k.def.style], CHASE_TUNE.gate.r / 0.9);
   burst(V3(k.x, 2, k.z), LOCK.color[k.def.style], 16, 6, 4, 0.8);
-  sfx(160, 0.35, 'square', 0.05, 80);
+  event('settle', V3(k.x, 2, k.z), { k: 0.8 });
   const me = playerPos();
   if (Math.hypot(me.x - k.x, me.z - k.z) < 60) showBanner(LOCK.name[k.def.style], C.def.gateLine && C.def.gateLine[k.def.style] || LOCK.hint[k.def.style], 2.8, { kicker: 'IT SHUT THE WAY BEHIND IT' });
 }
@@ -244,7 +245,7 @@ function corner(p, caught){
   C.state = 'done'; C.caught = [p.x, p.z];
   burst(V3(p.x, 1.4, p.z), 0xffd24a, 18, 6, 4, 0.8);
   showBanner(caught ? 'CAUGHT' : 'CORNERED', caught ? 'You ran it down. It turns to fight.' : 'Nowhere left to run. It turns to fight.', 2.4, { kicker: C.def.quarry && C.def.quarry.name || '' });
-  sfx(520, 0.2, 'square', 0.05, 260);
+  event('horn', V3(p.x, 1.6, p.z), { down: 1 });
   tellGuests(0, true);
   return true;
 }

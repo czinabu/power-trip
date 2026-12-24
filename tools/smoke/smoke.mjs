@@ -16,6 +16,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const page_url = pathToFileURL(path.join(root, 'dist/index.html')).href;
 const GAME_SECONDS = +(process.env.SMOKE_SECONDS || 20);
 const REAL_LIMIT_MS = 150000;   // headless WebGL is slow; give up on a hero after this much wall time
+const LATE = { s: 12, ms: 70000 };   // …but a run in which nothing has been hit yet gets this much longer (the last stand's first wave has a field to cross, and reached the hero just as the time ran out)
 
 // each hero's moves, pressed in turn during the fight (keys from engine/input.js)
 const MOVES = {
@@ -157,7 +158,8 @@ for (const [hero, mode, mission] of [['jedi', 'campaign'], ['mando', 'campaign']
       everHit = everHit || s.hit;
       // the duel is reached once its foe is named on the HUD (a quick hero can win it before the run ends, and the line goes)
       if (mode === 'mission' && DUEL_LINE[mission].test(s.hud || '')) sawDuel = true;
-      if (s.gt - startGt >= GAME_SECONDS || s.mode !== 'play' || Date.now() - t0 > REAL_LIMIT_MS) break;
+      const more = everHit ? 0 : 1;
+      if (s.gt - startGt >= GAME_SECONDS + more * LATE.s || s.mode !== 'play' || Date.now() - t0 > REAL_LIMIT_MS + more * LATE.ms) break;
       // a mission: a few seconds of each objective, then on to the next (the duel plays out to the end of the run, so it
       // gets the bigger share: on a slow runner it takes a while for the duellist to arrive and close in)
       // Paced on whichever runs out first, game time or the wall clock: a slow runner (a big map in software WebGL) hits

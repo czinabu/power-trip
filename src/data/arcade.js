@@ -54,6 +54,9 @@ const KIND = {
   flee: { name: 'ESCAPE', titles: ['OUT OF TIME', 'DO NOT LOOK BACK', 'THE LONG WAY UP'],
     say: [ { jedi: 'Take it and go. The place will not stand for long once you do.', mando: 'Grab it and run. The roof won\'t wait.', trooper: 'Secure the item and get out. The structure is failing.' },
            { jedi: 'Once it is in your hands, do not stop climbing.', mando: 'Once you\'ve got it, don\'t stop.', trooper: 'Pick up and move. No stops.' } ] },
+  extract: { name: 'EXTRACT', titles: ['GRAB AND GO', 'LAST SHIP OUT', 'WHEELS UP'],
+    say: [ { jedi: 'Take it, then get to the landing zone. Everyone will come. The ship will not be long.', mando: 'Grab it, get to the landing zone, stay alive till the ship\'s down.', trooper: 'Secure the package and get to the landing zone. Expect everyone. Hold for pickup.' },
+           { jedi: 'Taking it is easy. Leaving with it is the contract.', mando: 'Easy to take. Hard to leave with.', trooper: 'The pickup is the easy part. Hold the landing zone until the ship is down.' } ] },
 };
 export const kindName = (k) => (KIND[k] || {}).name || String(k).toUpperCase();
 
@@ -123,6 +126,7 @@ function reroll(g, r, threat, swarm){
 }
 function rerollObjective(o, r, threat, swarm){
   const G2 = (g) => g ? reroll(g, r, threat, swarm) : g;
+  if (o.guards && !Array.isArray(o.guards)) o.guards = G2(o.guards);   // (an extract's, round the prize)
   for (const list of [o.consoles, o.posts]) if (list) for (const p of list) p.guards = G2(p.guards);
   if (o.groups) for (const p of o.groups) p.group = G2(p.group);
   if (o.pulses) o.pulses = o.pulses.map(G2);

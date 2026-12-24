@@ -120,7 +120,7 @@ export function buildArchiveRouteArena(L){
     const add = (geo, m, px, py, pz) => { const q = new THREE.Mesh(geo, m); q.position.set(px, py, pz); q.castShadow = true; q.receiveShadow = true; h.add(q); };
     add(B(w, 7, 0.5), wood, 0, 3.5, 0); for (let y = 0.4; y < 7; y += 1.1) add(B(w + 0.1, 0.1, 0.7), woodD, 0, y, 0); for (const s of [-1, 1]) add(B(0.16, 7, 0.74), trim, s * w / 2, 3.5, 0);
     for (let y = 0.9; y < 6.5; y += 1.1) for (let a = -w / 2 + 0.3; a < w / 2 - 0.2; a += 0.35) if (R() < 0.7) add(B(0.2, 0.6, 0.56), R() < 0.5 ? holo : scroll, a, y, 0);
-    h.userData.noBake = true; g.add(h); A.topple = { g: h, lean }; }
+    h.userData.noBake = true; g.add(h); const c = { x, z, hx: w / 2 + 0.06, hz: 0.37, h: 7, box: true }; solids.push(c); A.topple = { g: h, lean, c }; }   // (solid while it stands; once it leans, only its foot is: game/journey.js)
 
   // ================= THE GREAT HALL's walls: solid here, because there is something past them =================
   for (const s of [-1, 1]) solids.push({ x: s * 16.6, z: 32.5, hx: 14.4, hz: 2.9, h: 40, box: true });

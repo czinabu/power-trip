@@ -227,6 +227,7 @@ export function updateForceJump(dt, pp, f, r){
 }
 
 export function updateGravityAndLanding(dt, pp){
+  if (shared.riding){ player.grounded = true; player.vy = 0; player.groundY = pp.y; return; }   // stood in a ship's hatch (game/endings.js)
   if (updateHang(dt, pp)){ player.groundY = 0; return; }   // hanging off a ledge
   if (updateMantle(dt, pp)){ player.groundY = player.mantle ? player.mantle.y1 : pp.y; return; }   // a pull-up owns the body
   if (tryAutoMantle(pp)) return;

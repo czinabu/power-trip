@@ -297,6 +297,7 @@ export function updateCamera(dt){
     pauseCam = null;
   }
   if (G.cutscene) return;   // a cutscene has the lens (game/cutscene.js)
+  if (shared.endCam){ shared.endCam(camera, dt); return; }   // a mission's last shot: the ship climbing away with you aboard (game/endings.js)
   const C = CFG.camera;
   const pp = playerPos();
   const f = fwd();

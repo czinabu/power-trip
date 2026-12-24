@@ -34,7 +34,7 @@ export const DECK = {
   signal: { name: 'THE SIGNAL', kinds: ['hold'], needs: (o, def) => !!def.squad && !o.evacuees,
     line: all('Something on their side is broadcasting. When it hums, the squad freezes where they stand. Shake them out of it.'),
     make: () => ({ first: 10, every: [16, 9], spd: 9, len: 24, daze: 5, reach: 2.4 }) },
-  sandstorm: { name: 'SANDSTORM', kinds: ['hold', 'sabotage', 'capture', 'escort', 'pursuit'],
+  sandstorm: { name: 'SANDSTORM', kinds: ['hold', 'sabotage', 'capture', 'escort', 'pursuit', 'extract'],
     line: all('A storm is rolling in. You will not see them until they are close.'),
     make: (o) => ({ at: o.kind === 'pursuit' ? 4 : 9, ramp: 9, near: 3, far: o.kind === 'pursuit' ? 30 : 24 }) },
 

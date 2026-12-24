@@ -405,7 +405,7 @@ function hostUpdate(o, s, dt){
     case 'march': {
       W.v += (T.speed * Math.max(0.2, 1 - T.slow * W.anchors.filter(a => a.done).length) - W.v) * Math.min(1, dt * 0.8);
       W.d += W.v * dt;
-      if (W.d >= W.P.len){ W.d = W.P.len; API.fail(TXT.fail[0], TXT.fail[1]); return false; }
+      if (W.d >= W.P.len){ W.d = W.P.len; const F = o.fail || TXT.fail; API.fail(F[0], F[1]); return false; }
       // the tow points: each worked by whoever is on it, faster in its own way; left alone, it slips back
       for (const a of W.anchors){
         if (a.done) continue;

@@ -226,7 +226,7 @@ export function updateJourney(dt, o, guest, def){
     if (J.top < 0 && Math.hypot(p.x - T.g.position.x, p.z - T.g.position.z) < 5.2 && p.z < 50){ J.top = 0; sfx(90, 0.7, 'sawtooth', 0.05, 40); }
     if (J.top >= 0 && J.top < 1){
       J.top = Math.min(1, J.top + dt * (0.35 + J.top * 3)); T.g.rotation.x = -T.lean * J.top;
-      if (J.top >= 1){ const x = T.g.position.x, z = T.g.position.z; S.boom(V3(x, 3, z - 3), 0.8); G.shake = Math.max(G.shake, 0.6); for (let k = 0; k < 10; k++) burst(V3(x + rand(-1.2, 1.2), rand(2, 6), z - rand(1, 3.6)), k % 3 ? 0xa8948c : 0xff9a50, 3, 4, 2, 1.2); }
+      if (J.top >= 1){ if (T.c){ T.c.h = 1.2; solidsChanged(); } const x = T.g.position.x, z = T.g.position.z; S.boom(V3(x, 3, z - 3), 0.8); G.shake = Math.max(G.shake, 0.6); for (let k = 0; k < 10; k++) burst(V3(x + rand(-1.2, 1.2), rand(2, 6), z - rand(1, 3.6)), k % 3 ? 0xa8948c : 0xff9a50, 3, 4, 2, 1.2); }
     }
   }
 }
@@ -250,7 +250,7 @@ export function clearJourney(){
   if (!A) return;
   A.dais.position.set(0, 0, 0); A.dais.rotation.set(0, 0, 0); A.dais.visible = true;
   for (const c of A.daisSolids) if (!solids.includes(c)) solids.push(c);
-  if (A.topple) A.topple.g.rotation.x = 0;
+  if (A.topple){ A.topple.g.rotation.x = 0; if (A.topple.c) A.topple.c.h = 7; }
   solidsChanged();
 }
 // where the next leg is, for the glance and the arrow (game/mission.js nextSpot)

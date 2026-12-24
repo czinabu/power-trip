@@ -10,7 +10,7 @@ import { TW, ev, defineEvent, prop, line, pickHero } from './kit.js';
 import { V3, rand } from '../../utils.js';
 import { showBanner } from '../../ui/banners.js';
 import { burst } from '../../fx/particles.js';
-import { sfx } from '../../audio/sfx.js';
+import { engine } from '../../audio/sky.js';
 
 const SPEED = 34, LEAD = 1.7;   // the gunship's speed along its run, and when its first bolt lands
 // c: its colours (the relief over a last stand flies the same make in ours: game/endings.js); mark: a band on its wings
@@ -30,7 +30,7 @@ export function shipMesh(c = {}){
 // p: { x, z, dx, dz } the run's start and heading: the gunship flies it, low, and is gone
 defineEvent('flyby', {
   late: () => 4,
-  start(e){ const m = prop(shipMesh()); e.meshes.push(m); m.visible = false; sfx(60, 3, 'sawtooth', 0.05, 110); },
+  start(e){ const m = prop(shipMesh()); e.meshes.push(engine(m, 'gunship', { size: 1.2, bus: 'sfx' })); m.visible = false; },
   update(e, dt){
     const p = e.p, s = (e.age - LEAD) * SPEED, m = e.meshes[0];
     if (s > 110) return false;

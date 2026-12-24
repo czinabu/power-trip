@@ -34,7 +34,7 @@ import { shared, G } from '../state.js';
 import { camera } from '../engine/renderer.js';
 import { qualityLevel } from '../engine/quality.js';
 import { fightMood } from './atmosphere.js';
-import { flyby } from '../audio/director.js';
+import { engine } from '../audio/sky.js';
 import { warState as W, tracer, flash, puff, shipGeo, shipMat, glowMat, part } from './warfront.js';
 
 const PI = Math.PI;
@@ -119,7 +119,6 @@ function clearOut(p, min = 1.35, minM = 0){
 // the nearest a big blast, a crash or a burning wreck may be: far enough that its smoke stays a column on the horizon
 const FAR = () => Math.max(150, maxHalf() * 3.5);
 const flashK = () => 0.35 + 0.65 * Math.min(1, G.flashScale ?? 1);   // Settings · FLASHES calms the bright ones
-const live = () => G.mode === 'play' && !G.paused && !G.cutscene;
 
 /* ---------- build (world/arena.js buildWorld, after the warfront) ---------- */
 /* THE SKYLINE: how high the backdrop climbs in each direction, seen from the middle of the play space (the tangent of
@@ -239,10 +238,10 @@ export function buildSkywar(T, back){
       const m = new THREE.Group();
       m.add(new THREE.Mesh(s.geo, shipMat));
       m.add(new THREE.Mesh(s.eng, glowMat(s.glow)));
-      m.visible = false; grp.add(m); wing.push(m);
+      m.visible = false; grp.add(m); wing.push(engine(m, 'gunship'));
     }
     SK.guns.push({ wing, t: 0, dur: 0, wait: k * rand(5, 9) + rand(1, 4), from: new THREE.Vector3(), to: new THREE.Vector3(), bend: new THREE.Vector3(),
-      fireT: 1, side: 1, roared: false, best: Infinity });
+      fireT: 1, side: 1 });
   }
   // BURNING DEBRIS — one instanced pool of glowing shards, stretched along their fall
   SK.em = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ toneMapped: false, fog: false, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }), 64);
@@ -277,7 +276,7 @@ function shootDown(m, vel, heavy){
   m.visible = false; m.userData.lost = true;
   const wr = new THREE.Mesh(m.children[0].geometry, shipMat);
   wr.position.copy(p); wr.quaternion.copy(m.quaternion);
-  SK.grp.add(wr);
+  SK.grp.add(engine(wr, 'wreck'));
   SK.wrecks.push({ m: wr, v: vel.clone().multiplyScalar(0.65).add(_w.set(0, -2, 0)), spin: new THREE.Vector3(rand(-1, 1), rand(-0.4, 0.4), rand(1.5, 3) * (Math.random() < 0.5 ? -1 : 1)),
     t: 0, trailT: 0, heavy });
 }
@@ -412,7 +411,7 @@ export function updateSkywar(dt){
       gs.from.set(cx - dx * Dg - dz * off, alt + rand(4, 10), cz - dz * Dg + dx * off);
       gs.to.set(cx + dx * Dg - dz * off * rand(0.8, 1.2), alt + rand(-4, 8), cz + dz * Dg + dx * off * rand(0.8, 1.2));
       gs.bend.set(-dz * side * R * rand(0.15, 0.4), -rand(2, 6), dx * side * R * rand(0.15, 0.4));   // the curve bows a touch toward the fight, and dips
-      gs.dur = gs.from.distanceTo(gs.to) / rand(34, 46); gs.t = 0; gs.side = side; gs.roared = false; gs.best = Infinity;
+      gs.dur = gs.from.distanceTo(gs.to) / rand(34, 46); gs.t = 0; gs.side = side;
       gs.lift = Math.max(0, heightNear(gs.from.x - W.cx, gs.from.z - W.cz) + 12 - gs.from.y);
       gs.vel = new THREE.Vector3();
       for (const m of gs.wing){ m.visible = true; m.userData.lost = false; }
@@ -439,16 +438,6 @@ export function updateSkywar(dt){
       m.lookAt(_s.copy(m.position).add(dir).setY(m.position.y + dir.y - 0.06));
       m.rotateZ(bank + Math.sin(SK.t * 0.8 + j * 2) * 0.05);
     });
-    // the roar as it passes: once a pass, at its nearest to the camera
-    const lead = gs.wing[0], d = lead.position.distanceTo(camera.position);
-    if (!gs.roared && lead.visible){
-      if (d < gs.best) gs.best = d;
-      else if (gs.best < 220 && live()){
-        gs.roared = true;
-        camera.getWorldDirection(_s); const pan = (_s.z * (lead.position.x - camera.position.x) - _s.x * (lead.position.z - camera.position.z)) / Math.max(1, d);
-        flyby(gs.best, -pan, true);
-      }
-    }
     if ((gs.fireT -= dt) <= 0 && k > 0.08 && k < 0.92){
       gs.fireT = rand(0.7, 1.6) / Math.max(0.5, heat * lvl);
       const m = gs.wing[(Math.random() * gs.wing.length) | 0];

@@ -6,7 +6,7 @@
 //   - the hum of every other lit blade nearby (a foe's, the boss's, a co-op partner's), placed in the world
 //   - the jetpack roar and the flamethrower, by how hard they're running, and the heavy repeater's motor
 //   - the charge of the marksman whose beam is on you, climbing to the shot
-//   - where you are standing: its air, its distance and the things in it (audio/places.js)
+//   - where you are standing: its air, its distance and the things in it (audio/places.js), and whatever flies over it (audio/sky.js)
 //   - the mix state: muffled under the pause menu, on death, for a beat after a hit, when badly hurt, and while the Jedi
 //     channels Mend (the Force's own bus stays clear of it: audio/force.js)
 //   - which reverb room and which music palette the current arena uses
@@ -18,6 +18,7 @@ import { S } from './sfx.js';
 import { updateFoley } from './foley.js';
 import { warmHits } from './hits.js';
 import { updateVoices } from './voices.js';
+import { updateSky } from './sky.js';
 import { shared, G, player, enemies, isGunner } from '../state.js';
 import { maxHp } from '../player/helpers.js';
 import { clamp, rand } from '../utils.js';
@@ -105,19 +106,6 @@ export function distantBoom(dist, loud = 1){
          filt: { type: 'lowpass', f: 420 - far * 250, f2: 60 }, drive: 0.4 + big * 0.1, pan, verb: 0.5 + Math.min(0.3, big * 0.15), pri: 1 });
 }
 
-/* a ship roaring past overhead (world/skywar.js): a swell of engine noise that rises as it closes and falls away,
-   louder and brighter the nearer it came. pan: -1 left .. 1 right, where it passed */
-export function flyby(dist, pan = 0, heavy = false){
-  if (!AE.ready) return;
-  const near = Math.max(0, 1 - dist / 220);
-  if (near <= 0) return;
-  const f = heavy ? 380 : 900;
-  play({ bus: 'amb', src: 'noise', color: 'pink', g: 0.035 + near * 0.07, a: 0.7, hold: 0.25, d: 1.6,
-         filt: { type: 'bandpass', f: f * 1.4, f2: f * 0.6, q: 1.1 }, drive: 0.3, pan: Math.max(-0.8, Math.min(0.8, pan)), verb: 0.35, pri: 0 });
-  if (heavy) play({ bus: 'amb', src: 'noise', color: 'brown', g: 0.05 + near * 0.08, a: 0.6, hold: 0.3, d: 1.8,
-         filt: { type: 'lowpass', f: 260, f2: 120 }, drive: 0.3, pan: pan * 0.5, verb: 0.3, pri: 0 });
-}
-
 /* ---------- the per-frame update ---------- */
 let heardIn = null;
 export function updateAudio(dt){
@@ -134,6 +122,7 @@ export function updateAudio(dt){
   // room, ambience, music palette follow the arena
   setRoom(inWorld ? layout : 'menu');
   updatePlaces(dt, inWorld);
+  updateSky(dt, inWorld);
   if (playing && !G.cutscene) updateVoices(dt);
   if (inWorld && shared.arenaGroup !== heardIn){ heardIn = shared.arenaGroup; warmHits(); }   // a new place: write how everything in it sounds when it's struck
   if (inWorld) MUSIC.setPlace(shared.placeLayout, layout); else MUSIC.setPalette('menu');

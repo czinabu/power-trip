@@ -27,6 +27,8 @@ import { shared, G, hazardZones } from '../state.js';
 import { farHaze } from './ink.js';
 import { fightMood } from './atmosphere.js';
 import { distantBoom } from '../audio/director.js';
+import { engine } from '../audio/sky.js';
+import { footfall } from '../audio/stride.js';
 import { camera } from '../engine/renderer.js';
 import { scorchGround } from '../fx/scorch.js';
 
@@ -171,7 +173,7 @@ export function buildWarfront(T, L){
         const m = new THREE.Group();
         m.add(new THREE.Mesh(s.geo, shipMat));
         m.add(new THREE.Mesh(s.eng, glowMat(fl.glow ?? s.glow)));
-        grp.add(m); wing.push(m);
+        grp.add(m); wing.push(engine(m, fl.kind));
       }
       const sh = { fl, wing, t: 0, dur: 0, from: new THREE.Vector3(), to: new THREE.Vector3(), wait: k * rand(2, 5) + rand(0, 3), fireT: rand(0.3, 1.2) };
       for (const m of wing) m.visible = false;
@@ -192,7 +194,7 @@ export function buildWarfront(T, L){
     const s = shipGeo('speeder', {}), m = new THREE.Group();
     m.add(new THREE.Mesh(s.geo, shipMat));
     grp.add(m);
-    W.ships.push({ orbit: w, wing: [m], ang: j * PI, rad: rand(38, 55), alt: rand(10, 18), spd: rand(0.35, 0.5) * (j % 2 ? -1 : 1), fireT: rand(0.5, 1.5) });
+    W.ships.push({ orbit: w, wing: [engine(m, 'speeder')], ang: j * PI, rad: rand(38, 55), alt: rand(10, 18), spd: rand(0.35, 0.5) * (j % 2 ? -1 : 1), fireT: rand(0.5, 1.5) });
   }
   // TROOPS — the fake ground war: two ranks per front facing each other across a gap, all in one instanced mesh
   W.troops = []; W.troopIM = null;
@@ -379,7 +381,7 @@ export function updateWarfront(dt){
         for (let k = 0; k < 3; k++) puff(_w.set(_v.x + rand(-2, 2), 0.6, _v.z + rand(-2, 2)), rand(2.2, 3.4), rand(2.5, 3.5), 1.6, W.snowCol);
       }
       const d = g.position.distanceTo(camera.position);
-      if (live){ distantBoom(d * 0.8); G.shake = Math.max(G.shake, Math.min(0.4, Math.max(0, 0.55 - d / 450) * w.sway)); }
+      if (live){ footfall(g.position, 1.5, 0.5); G.shake = Math.max(G.shake, Math.min(0.4, Math.max(0, 0.55 - d / 450) * w.sway)); }
     } else if (foot !== w.foot) w.foot = foot;
     if ((w.fireT -= dt) <= 0){
       w.fireT = rand(1.2, 3) / heat;

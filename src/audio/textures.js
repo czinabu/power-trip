@@ -175,6 +175,115 @@ export const TEXTURES = {
   } },
 };
 
+/* ---------- engines (data/engines.js says which craft has which) ----------
+   A string of clicks and a hiss, sent through bands that ring: the same way a throat works, which is why a fighter can
+   howl. Everything is fed in as a loop and run round it twice, so the filters end where they began. */
+const hiss = n => { const o = new Float32Array(n); for (let i = 0; i < n; i++) o[i] = rnd() * 2 - 1; return o; };
+const STEP = 64;   // (samples between looks at anything that wanders)
+/* clicks at f Hz (a number, or a function of seconds), `rough` of each one's strength at random: a motor turning over */
+function clicks(sr, secs, f, rough = 0){
+  const n = sr * secs | 0, o = new Float32Array(n), m = Math.ceil(n / STEP), F = new Float32Array(m);
+  let sum = 0; for (let j = 0; j < m; j++){ F[j] = typeof f === 'number' ? f : f(j * STEP / sr); sum += F[j] * Math.min(STEP, n - j * STEP) / sr; }
+  const k = Math.max(1, Math.round(sum)) / sum / sr;   // (a whole number of turns: the end meets the start)
+  let ph = 0;
+  for (let i = 0; i < n; i++){ const d = F[(i / STEP) | 0] * k; ph += d; if (ph >= 1){ ph -= 1; const u = ph / d, a = 1 - rough * rnd(); o[i] += a * (1 - u); o[i ? i - 1 : n - 1] += a * u; } }
+  return o;
+}
+/* a steady whine: [Hz, how loud] each, leaning a little sharp and flat with w */
+function tones(sr, secs, list, w = null, by = 0){
+  const n = sr * secs | 0, o = new Float32Array(n);
+  for (const [f, g] of list){
+    const d = TAU * Math.round(f * secs) / secs / sr; let sway = 0, to = 0;
+    for (let i = 0; i < n; i++){ if (w && !(i % STEP)){ sway = by * w(i / sr); to = (by * w((i + STEP) / sr) - sway) / STEP; } o[i] += g * Math.sin(d * i + sway); sway += to; }
+  }
+  return o;
+}
+/* add to o what x makes ring at f (Hz, or a function of seconds), narrower the higher q; g: how loud, whatever went in */
+function rings(o, x, sr, f, q, g, level = null){
+  const n = x.length, y = new Float32Array(n), F = typeof f === 'number' ? null : f, k = 1 / q; let a = 0, b = 0, c = 0, d = 0, e = 0, p = 0;
+  const tune = hz => { const h = Math.tan(Math.PI * Math.min(hz, sr * 0.45) / sr); c = 1 / (1 + h * (h + k)); d = h * c; e = h * d; };
+  if (!F) tune(f);
+  for (let turn = 0; turn < 2; turn++) for (let i = 0; i < n; i++){
+    if (F && !(i % STEP)) tune(F(i / sr));
+    const v3 = x[i] - b, v1 = c * a + d * v3, v2 = b + d * a + e * v3; a = 2 * v1 - a; b = 2 * v2 - b;
+    if (turn){ y[i] = v1; p += v1 * v1; }
+  }
+  const m = g / Math.sqrt(p / n || 1); let l = 1;
+  for (let i = 0; i < n; i++){ if (level && !(i % STEP)) l = level(i / sr); o[i] += y[i] * m * l; }
+  return o;
+}
+/* its level beating `hz` times a second (made to fit the loop): something holding itself up */
+function beats(o, sr, hz, depth, sharp = 1){
+  const secs = o.length / sr, d = TAU * Math.round(hz * secs) / secs / sr; let g = 1, to = 0; const at = i => 1 - depth + depth * Math.pow(0.5 + 0.5 * Math.cos(d * i), sharp);
+  for (let i = 0; i < o.length; i++){ if (!(i % STEP)){ g = at(i); to = (at(i + STEP) - g) / STEP; } o[i] *= g; g += to; }
+  return o;
+}
+const bite = (o, k) => { for (let i = 0; i < o.length; i++) o[i] = Math.tanh(o[i] * k) / k; return o; };
+const zero = (sr, secs) => new Float32Array(sr * secs | 0);
+
+const ENGINES = {
+  // a black fighter: a howl. A ragged note and a hiss through three bands that never hold still, torn at the edges
+  tie: { sr: 22050, make: sr => {
+    const T = 4.6, a = wander(T, 1.7), b = wander(T, 2.9), c = wander(T, 5), o = zero(sr, T), h = hiss(o.length), x = clicks(sr, T, t => 186 + 40 * a(t) + 14 * c(t), 0.6);
+    for (let i = 0; i < x.length; i++) x[i] += h[i] * 0.05;
+    rings(o, x, sr, t => 620 + 300 * a(t), 6, 1); rings(o, x, sr, t => 1220 + 460 * b(t), 8, 0.9); rings(o, x, sr, t => 2350 + 600 * a(t + 1.1), 8, 0.5);
+    bite(o, 1.3); rings(o, h, sr, 3600, 0.8, 0.2, t => 0.5 + c(t)); rings(o, x, sr, 210, 1.5, 0.45);
+    return rings(o, h, sr, 170, 0.8, 0.35);
+  } },
+  // a four-engined fighter: a turbine's whine, clean and steady, on a warm roar
+  xwing: { sr: 22050, make: sr => {
+    const T = 4.2, w = wander(T, 2.2), v = wander(T, 7), o = tones(sr, T, [[1186, 0.34], [1193, 0.34], [1781, 0.2], [2372, 0.14], [593, 0.24]], w, 5), h = hiss(o.length);
+    rings(o, h, sr, 180, 0.7, 0.8, t => 0.7 + 0.5 * v(t)); rings(o, h, sr, 560, 0.9, 0.5, t => 0.6 + 0.6 * v(t + 1)); rings(o, h, sr, 2600, 0.8, 0.13);
+    return rings(o, clicks(sr, T, 98, 0.35), sr, 240, 1.2, 0.45);
+  } },
+  // a speeder: a light motor buzzing on its cushion of air
+  speeder: { sr: 22050, make: sr => {
+    const T = 3.8, w = wander(T, 3), o = zero(sr, T), x = clicks(sr, T, t => 131 + 7 * w(t), 0.25), y = clicks(sr, T, t => 134.6 + 8 * w(t + 0.6), 0.25);
+    for (let i = 0; i < x.length; i++) x[i] += y[i] * 0.6;
+    rings(o, x, sr, 280, 2, 0.8); rings(o, x, sr, t => 760 + 200 * w(t), 4, 0.75); rings(o, x, sr, 1750, 4, 0.35); rings(o, hiss(o.length), sr, 2300, 0.6, 0.25, t => 0.7 + 0.4 * w(t));
+    return beats(o, sr, 7.4, 0.3);
+  } },
+  // a gunship: the slow heavy beat of the thing holding itself up, with a turbine over it
+  gunship: { sr: 22050, make: sr => {
+    const T = 4.4, w = wander(T, 2), v = wander(T, 6), o = zero(sr, T), h = hiss(o.length), x = clicks(sr, T, 61, 0.4);
+    rings(o, x, sr, 122, 1.4, 0.9); rings(o, x, sr, 305, 2, 0.6); rings(o, h, sr, 330, 0.8, 0.75, t => 0.7 + 0.5 * v(t)); beats(o, sr, 9.1, 0.55, 1.6);
+    mix(o, tones(sr, T, [[438, 0.2], [441, 0.2], [657, 0.15], [1322, 0.11]], w, 4));
+    return rings(o, h, sr, 1100, 0.7, 0.34, t => 0.6 + 0.6 * v(t + 2));
+  } },
+  // a dropship, a shuttle: heavier and smoother, three low notes leaning on each other
+  shuttle: { sr: 16000, make: sr => {
+    const T = 5, w = wander(T, 1.6), v = wander(T, 5), o = tones(sr, T, [[73.4, 0.45], [74.2, 0.35], [110.2, 0.35], [147, 0.28], [294, 0.2], [295.2, 0.2], [441, 0.12], [882, 0.05]], w, 3), h = hiss(o.length);
+    rings(o, h, sr, 170, 0.7, 0.9, t => 0.7 + 0.5 * v(t)); rings(o, h, sr, 520, 0.8, 0.55, t => 0.6 + 0.6 * v(t + 1.7));
+    return rings(o, h, sr, 1900, 0.7, 0.17);
+  } },
+  // a freighter: old engines, out of true, something loose in the housing
+  freighter: { sr: 16000, make: sr => {
+    const T = 5.4, w = wander(T, 1.3), v = wander(T, 5), o = zero(sr, T), h = hiss(o.length), x = clicks(sr, T, t => 47 + 2 * w(t), 0.6);
+    rings(o, x, sr, 94, 2, 0.8); rings(o, x, sr, 235, 3, 0.65); rings(o, x, sr, 520, 4, 0.5); rings(o, x, sr, 1180, 6, 0.3, t => 0.4 + v(t));
+    rings(o, h, sr, 260, 0.7, 0.75, t => 0.6 + 0.6 * v(t + 1));
+    return rings(o, h, sr, 1500, 0.7, 0.22);
+  } },
+  // a hover truck, a hauler: a big slow motor working under a load
+  hauler: { sr: 16000, make: sr => {
+    const T = 4.8, w = wander(T, 2), o = zero(sr, T), x = clicks(sr, T, t => 34 + 1.6 * w(t), 0.55);
+    rings(o, x, sr, 84, 2, 0.7); rings(o, x, sr, 190, 3, 0.75); rings(o, x, sr, 440, 4, 0.55); rings(o, x, sr, 980, 5, 0.25); rings(o, hiss(o.length), sr, 800, 0.6, 0.35);
+    return beats(o, sr, 5.6, 0.25);
+  } },
+  // a jetpack: a small hard flame held down to a hover, spitting
+  jet: { sr: 22050, make: sr => {
+    const T = 3.4, v = wander(T, 11), w = wander(T, 3), o = zero(sr, T), h = hiss(o.length);
+    rings(o, h, sr, 250, 0.8, 0.9, t => 0.6 + 0.6 * v(t)); rings(o, h, sr, t => 780 + 260 * w(t), 1.5, 0.65, t => 0.6 + 0.5 * v(t + 0.3)); rings(o, h, sr, 3000, 0.8, 0.24, t => 0.5 + v(t + 0.7));
+    return bite(rings(o, clicks(sr, T, t => 58 + 9 * w(t), 0.8), sr, 190, 1.5, 0.55), 1.2);
+  } },
+  // a walker's body: a reactor's hum, and the hydraulics never quite still
+  walker: { sr: 16000, make: sr => {
+    const T = 6, w = wander(T, 1.4, 1.6), o = tones(sr, T, [[55, 0.35], [55.7, 0.3], [110, 0.4], [165.3, 0.32], [221, 0.24], [331, 0.12]]);
+    rings(o, clicks(sr, T, 27.5, 0.35), sr, 190, 2, 0.55); rings(o, hiss(o.length), sr, t => 420 + 500 * w(t), 5, 0.36, t => 0.2 + w(t));
+    return o;
+  } },
+};
+Object.assign(TEXTURES, ENGINES);
+
 /* the texture's channels, LOUD. A wide one's right ear is its left some seconds later: nothing lines up, for one writing */
 export function writeTexture(name){
   const T = TEXTURES[name], o = T.make(T.sr), n = o.length;

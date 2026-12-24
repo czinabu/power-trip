@@ -21,6 +21,7 @@ import { burst } from '../../fx/particles.js';
 import { groundRing, sparks, puff } from '../../fx/ink.js';
 import { S as SFX, sfx } from '../../audio/sfx.js';
 import { gust } from '../../audio/director.js';
+import { engine } from '../../audio/sky.js';
 import { makeBeacon } from '../objectives.js';
 
 const LIFE = 10.5, GUN = 2.2, SHOCK = 3.3, ROCKETS = 4.3;   // seconds into a launch: it's gone · the cannon fires · the shock lands · the rockets go
@@ -66,10 +67,10 @@ const at = (p, t) => V3(p.x + Math.sin(t * 0.5) * 1.5, 3 + 12 * smooth(t / 4.4) 
 defineEvent('launch', {
   late: () => LIFE - 4,
   start(e){
-    const m = e.ship = prop(transportMesh([e.p.hull, e.p.band])); e.meshes.push(m); m.rotation.y = Math.PI;
+    const m = e.ship = prop(transportMesh([e.p.hull, e.p.band])); e.meshes.push(engine(m, 'freighter', { size: 1.2, bus: 'sfx' })); m.rotation.y = Math.PI;
     e.shots = [0, 1].map(() => { const s = prop(new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), new THREE.MeshBasicMaterial({ color: 0xff6a4a, toneMapped: false }))); s.visible = false; s.userData.noBake = true; e.meshes.push(s); return s; });
     TW.s.ship = e;
-    sfx(48, 6, 'sawtooth', 0.055, 120); sfx(90, 5, 'triangle', 0.04, 190); gust('snow');
+    gust('snow');
   },
   update(e, dt){
     const p = e.p, t = e.age, m = e.ship, q = at(p, t), pp = playerPos();
@@ -120,7 +121,7 @@ defineEvent('rockets', {
 // a fighter shot out of the sky, down into the ring a blast has already drawn: p: { x, z, fuse, dx, dz }
 defineEvent('wreck', {
   late: (p) => p.fuse - 0.4,
-  start(e){ e.m = prop(fighterMesh()); e.meshes.push(e.m); sfx(1300, e.p.fuse, 'sawtooth', 0.04, 160); },
+  start(e){ e.m = prop(fighterMesh()); e.meshes.push(engine(e.m, 'wreck', { bus: 'sfx', power: () => e.down ? 0 : 1 })); },
   update(e, dt){
     const p = e.p, u = Math.min(1, e.age / p.fuse), k = 1 - u;
     if (u < 1){

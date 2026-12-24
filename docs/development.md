@@ -70,6 +70,12 @@ and `src/audio/voices.js` listens to the fight and picks the moment. It reads wh
 hears the same and the AI needs no calls. A new enemy model needs a voice there (`sounds:check` fails without one). A
 new boss can have its own roar by adding its name; without one it borrows its body's.
 
+**What goes past.** Everything that flies, hovers or drives by has an engine. Whoever draws one calls
+`engine(mesh, 'tie')` (`src/audio/sky.js`) once, and it is heard for as long as it is in the scene and showing: from
+where it is, its pitch bending as it comes and goes, with the air torn behind one that passes close. The loudest four are
+heard at once. `src/data/engines.js` says what each kind sounds like and how far it carries, and a new flyer needs its
+line there (`sounds:check` fails without one). A walker's steps are in `src/audio/stride.js`.
+
 **Music.** The score is written in `src/data/score.js`: a palette per kind of place (`PLACES` maps every level layout to
 one), each hero's and villain's theme, the duel, and the order phrases run in (`FORMS`). `src/audio/music.js` plays it live
 and follows the fight. It plays on recorded notes (`src/audio/orchestra.js` and `orchestra.mp3`, made by

@@ -9,6 +9,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { rand } from '../utils.js';
 import { shared } from '../state.js';
 import { camera } from '../engine/renderer.js';
+import { engine } from '../audio/sky.js';
 import { LIFE } from '../data/life.js';
 import { WORLD } from '../data/worlds.js';
 import { farHaze } from './ink.js';
@@ -127,6 +128,7 @@ export function buildLife(T, L, os){
         const r = half * rand(F.rings[0], F.rings[1]);
         Object.assign(c, { r, y: Math.max(rand(...F.alt), roofTop(r / half) + rand(4, 12) + (isH ? 4 : 0)), u: Math.random() });
       }
+      c.at = engine(new THREE.Vector3(), isH ? 'hauler' : 'speeder');   // (kept where it is drawn: audio/sky.js)
       S.craft.push(c);
     }
     for (const im of [...Object.values(ims), lights].filter(Boolean)){ im.frustumCulled = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); if (im.instanceColor) im.instanceColor.needsUpdate = true; grp.add(im); }
@@ -148,7 +150,7 @@ export function buildLife(T, L, os){
   }
 }
 
-export function clearLife(){ S.on = false; S.grp = null; S.craft = []; S.birds = []; }
+export function clearLife(){ for (const c of S.craft || []) c.at.gone = true; S.on = false; S.grp = null; S.craft = []; S.birds = []; }
 
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _l = new THREE.Vector3();
 
@@ -172,6 +174,7 @@ export function updateLife(dt){
       onSquare(c.r, c.u, _p); _p.y = c.y + Math.sin(S.t * 0.5 + c.r) * 0.6;
       yaw = HEAD[_p.h] + (c.dir < 0 ? PI : 0);
     }
+    c.at.copy(_p);
     _q.setFromEuler(_e.set(0, yaw, 0));
     c.im.setMatrixAt(c.i, _m.compose(_p, _q, _s.set(1, 1, 1)));
     if (!S.lights) continue;

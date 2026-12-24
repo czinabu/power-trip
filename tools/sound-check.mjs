@@ -3,6 +3,7 @@
 //   · every bed, call, texture and spot kind it names is real
 //   · every spot() an arena marks (world/spots.js) is a kind that makes a sound
 //   · every painted surface, floor and fighter is made of something (data/matter.js), and every blow on it makes a sound
+//   · everything that flies or hovers past has an engine (data/engines.js), and every engine is a sound
 //   · every fighter has a voice, every boss with a roar of its own is in the game (data/voices.js), and every line they say makes a sound
 import { readFileSync, readdirSync } from 'node:fs';
 import { BEDS, SOUNDSCAPES, SPOTS } from '../src/data/soundscapes.js';
@@ -11,6 +12,8 @@ import * as M from '../src/data/matter.js';
 import { BLOWS, TAKE_SR, writeTake } from '../src/audio/takes.js';
 import { VOICES, BOSSES, LINES, bodyVoice, bossVoice, lineOf } from '../src/data/voices.js';
 import { VOICE_SR, speak } from '../src/audio/throat.js';
+import { ENGINES } from '../src/data/engines.js';
+import { TEXTURES as WRITTEN, writeTexture } from '../src/audio/textures.js';
 let bad = 0; const say = m => { bad++; console.log('  ✗ ' + m); };
 const read = f => readFileSync(f, 'utf8');
 
@@ -49,6 +52,18 @@ const sounds = (who, d, rate, longest) => {
 let takes = 0;
 for (const m in M.MATTER) for (const b in BLOWS){ sounds(`${b} on ${m}`, writeTake(m, b), TAKE_SR, 2.5); takes++; }
 
+// what goes past: every flyer a world sends over, every hero's ship, and everything else that is given an engine
+const flown = found(/\{ kind: '(\w+)', count: \d+,(?: wing: \d+,)? alt: /g);
+for (const k of names('src/world/flight.js', /\bengine: '(\w+)'/g)) flown.add(k);
+for (const f of readdirSync('src', { recursive: true })) if (f.endsWith('.js') && /audio\/sky\.js'|from '\.\/sky\.js'/.test(read('src/' + f)))
+  for (const m of read('src/' + f).matchAll(/\bengine\((?:[^,()]|\([^()]*\))+, ([^,)]*)/g)) for (const [, k] of m[1].matchAll(/'(\w+)'/g)) flown.add(k);
+for (const k of flown) if (!ENGINES[k]) say(`'${k}' has no engine (ENGINES)`);
+for (const k in ENGINES){
+  const K = ENGINES[k]; if (!flown.has(k)) say(`nothing has a '${k}' engine`);
+  if (!WRITTEN[K.tex]) say(`engine ${k}: no texture '${K.tex}'`); else sounds('engine ' + k, writeTexture(K.tex)[0], WRITTEN[K.tex].sr, 8);
+  for (const f of ['lvl', 'near', 'reach', 'far', 'cruise', 'idle']) if (!(K[f] > 0)) say(`engine ${k}: what is its ${f}?`);
+}
+
 // who sounds like what
 for (const k of found(/\bmodel: '(\w+)'/g)) if (!VOICES[k]) say(`fighter '${k}' has no voice (VOICES)`);
 for (const n in BOSSES){ if (!data.replace(/BOSSES = \{[^]*?\n\};/, '').includes(n.split(':').pop())) say(`nobody is called '${n}' (BOSSES)`); if (BOSSES[n].like && !VOICES[BOSSES[n].like]) say(`${n} is like '${BOSSES[n].like}', who has no voice`); }
@@ -56,5 +71,5 @@ let said = 0;
 const speaks = (who, V) => { for (const k of [...Object.keys(LINES), 'fall']){ sounds(`${who}, ${k}`, speak(V, lineOf(V, k)), VOICE_SR, 3.5); said++; } };
 for (const m in VOICES) for (const fem of [false, true]) for (const bare of [false, true]) speaks(m + (fem ? ', a woman' : '') + (bare ? ', helmet off' : ''), bodyVoice(m, fem, bare));
 for (const n in BOSSES) speaks(n, bossVoice(n));
-console.log(bad ? `${bad} problem(s) in the sounds` : `sounds ok: ${layouts.size} places, ${Object.keys(BEDS).length} beds, ${CALLS.size} calls, ${used.size} kinds of spot marked ${marks} times, ${takes} blows on ${Object.keys(M.MATTER).length} stuffs, ${said} lines in ${Object.keys(VOICES).length + Object.keys(BOSSES).length} voices`);
+console.log(bad ? `${bad} problem(s) in the sounds` : `sounds ok: ${layouts.size} places, ${Object.keys(BEDS).length} beds, ${CALLS.size} calls, ${used.size} kinds of spot marked ${marks} times, ${takes} blows on ${Object.keys(M.MATTER).length} stuffs, ${Object.keys(ENGINES).length} engines, ${said} lines in ${Object.keys(VOICES).length + Object.keys(BOSSES).length} voices`);
 process.exit(bad ? 1 : 0);

@@ -24,6 +24,9 @@ import { BLOWS } from '../src/audio/takes.js';
 import { MATTER } from '../src/data/matter.js';
 import { sayAs } from '../src/audio/voices.js';
 import { VOICES, BOSSES, LINES } from '../src/data/voices.js';
+import { engine } from '../src/audio/sky.js';
+import { footfall, legLift } from '../src/audio/stride.js';
+import { ENGINES } from '../src/data/engines.js';
 
 // a listener at the origin looking down -Z, so positioned sounds pan left/right as labelled
 camera.position.set(0, 2, 6); camera.lookAt(0, 1, 0); camera.updateMatrixWorld();
@@ -169,6 +172,14 @@ let speaker = 'storm';
 const crowd = section('Voices: who'); for (const v of [...Object.keys(VOICES), ...Object.keys(BOSSES)]) btn(crowd, v.toLowerCase(), () => { speaker = v; }, true).classList.toggle('on', v === speaker);
 const lines = section('Voices: what they say'); for (const k of [...Object.keys(LINES), 'fall']) btn(lines, k, () => sayAs(speaker, k, here()));
 
+// ── what goes past (data/engines.js): each crosses from left to right in front of you; and a walker's steps from further and further off ──
+let passing = [];
+const by = section('Engines: one goes by');
+for (const k in ENGINES) btn(by, k, () => { if (G.mode === 'menu') G.mode = 'play'; const K = ENGINES[k], v = Math.max(4, K.cruise); passing.push({ o: engine({ x: -v * 3, y: K.far > 150 ? K.near * 2 : 2, z: 4 - K.near }, k), v }); });
+const steps = section("A walker's steps");
+for (const d of [12, 60, 150, 300]) btn(steps, d + ' m off', () => footfall(V3(0, 0, camera.position.z - d)));
+btn(steps, 'its leg comes up', () => legLift(V3(0, 0, camera.position.z - 12)));
+
 // ── volume ──
 const vol = section('Volume');
 for (const [n, set, v] of [['master', setMasterVol, shared.masterVol], ['music', setMusicVol, AE.vol.music], ['effects', setSfxVol, AE.vol.sfx]]){
@@ -193,6 +204,7 @@ const stateEl = document.getElementById('state');
     if ((arcT -= dt) <= 0){ arcT = (0.06 + Math.random() * 0.14) * (lockOn === 2 ? 0.5 : 1); S.lockArc(undefined, lockOn === 2 && Math.random() < 0.3); }
   }
   G.gt += dt;
+  passing = passing.filter(p => !(p.o.gone = (p.o.x += p.v * dt) > p.v * 3));
   stepWind(dt); updateAudio(dt);
   if (shared.finale || live) MUSIC.updateState();   // a stand-in boss is up (the epic layer's buttons): the score follows it as in a fight
   if (AE.ready){ const m = MUSIC.debug(); stateEl.textContent = `score ${m.palette} · ${m.state} · intensity ${m.intensity} · epic ${m.epic.lv} (phase ${m.epic.phase})\nvoices ${AE.live}`; }

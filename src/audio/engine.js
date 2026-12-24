@@ -187,9 +187,9 @@ export function setBusVol(kind, v){
 /* the music + ambience bed dips out of the way of a big moment (explosion, parry, boss slam) */
 export function duck(depth, hold){
   if (!AE.ready) return;
-  const g = AE.duck.gain, t = now();
-  g.cancelScheduledValues(t); g.setValueAtTime(Math.max(0.0001, g.value), t);
-  g.linearRampToValueAtTime(1 - depth, t + 0.03);
+  const g = AE.duck.gain, t = now(), v = Math.max(0.0001, g.value);
+  g.cancelScheduledValues(t); g.setValueAtTime(v, t);
+  g.linearRampToValueAtTime(Math.min(v, 1 - depth), t + 0.03);   // (a small one on the heels of a big one doesn't lift it)
   g.setTargetAtTime(1, t + 0.03 + (hold || 0.15), 0.35);
 }
 
@@ -365,10 +365,10 @@ export function loop(spec){
   }
   head.connect(g); g.connect(pan); pan.connect(AE.bus[spec.bus || 'sfx']);
   if (spec.verb){ const r = A.createGain(); r.gain.value = spec.verb; pan.connect(r); r.connect((AE.send && AE.send[spec.bus]) || AE.roomIn); }
-  const oscs = [];
+  const oscs = [], bent = [];
   for (const L of spec.layers){
     let s;
-    if (L.noise){ s = A.createBufferSource(); s.buffer = noiseBuf(L.noise); s.loop = true; s.playbackRate.value = L.rate || 1; }
+    if (L.noise){ s = A.createBufferSource(); s.buffer = noiseBuf(L.noise); s.loop = true; s.playbackRate.value = L.rate || 1; if (L.bend) bent.push({ s, mul: L.rate || 1 }); }   // (bend: `pitch` speeds it up and slows it, 1 as written)
     else { s = A.createOscillator(); s.type = L.type || 'sawtooth'; s.frequency.value = L.f; if (L.det) s.detune.value = L.det; oscs.push({ o: s, mul: L.f / spec.base }); }
     const lg = A.createGain(); lg.gain.value = L.g ?? 1;
     s.connect(lg); lg.connect(filt); if (L.noise) s.start(t, Math.random() * s.buffer.duration); else s.start(t); parts.push(s);
@@ -387,6 +387,7 @@ export function loop(spec){
       g.gain.setTargetAtTime(Math.max(0.0001, level), tt, k);
       if (hz) filt.frequency.setTargetAtTime(hz, tt, k);
       if (pitch) for (const O of oscs) O.o.frequency.setTargetAtTime(pitch * O.mul, tt, k);
+      if (pitch) for (const B of bent) B.s.playbackRate.setTargetAtTime(pitch * B.mul, tt, k);
     },
     stop(){ const tt = now(); g.gain.setTargetAtTime(0.0001, tt, 0.15); for (const p of parts) p.stop(tt + 1); },
   };

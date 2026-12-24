@@ -11,6 +11,7 @@
 import { AE, play, tooSoon, focus, duck } from './engine.js';
 import { bank } from './bank.js';
 import { VOICE_SR, speak } from './throat.js';
+import { engine } from './sky.js';
 import { G, enemies, player, shared } from '../state.js';
 import { rand, clamp } from '../utils.js';
 import { VOICES, BOSSES, bodyVoice, bossVoice, lineOf } from '../data/voices.js';
@@ -113,6 +114,7 @@ export function updateVoices(dt){
     if (m.hp === undefined){   // just arrived
       Object.assign(m, { hp: e.hp, state: e.state, dead: e.dead, fresh: true });
       warm(e, ['spot', 'pain', 'die', 'yell', 'chat', ...(e.t && e.t.ranged ? [] : ['strike'])]);
+      if (e.t && e.t.fly) engine(e.group, 'jetpack', { bus: 'sfx', power: () => e.t.fly && !e.dead && !FLOORED[e.state] ? 1 : 0 });   // (a jet trooper is heard hovering)
       continue;
     }
     if (e.dead){
@@ -136,7 +138,7 @@ export function updateVoices(dt){
   escort(dt);
 }
 /* a foe has just started doing something else */
-const SWINGS = { windup: 1, lungewind: 1, leapwind: 1 };
+const SWINGS = { windup: 1, lungewind: 1, leapwind: 1 }, FLOORED = { ragdoll: 1, knockdown: 1, fade: 1 };
 function turned(e, m, was){
   const s = e.state;
   if (was === 'spawn'){ if (m.fresh && !m.unaware && Math.random() < 0.6) say(e, 'spot'); m.fresh = false; }

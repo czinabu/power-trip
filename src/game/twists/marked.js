@@ -14,8 +14,8 @@ import { findClearSpawn } from '../../world/collision.js';
 import { showBanner } from '../../ui/banners.js';
 import { floater } from '../../fx/floaters.js';
 import { burst } from '../../fx/particles.js';
-import { sfx } from '../../audio/sfx.js';
 import { diffDmgMul } from '../../data/difficulty.js';
+import { eventAll, going } from '../../audio/events.js';
 
 const RED = 0xff2a2a;
 // how far (x, z) is off the segment a → b, and how far along it (0..1)
@@ -36,6 +36,7 @@ export default {
       }
       N.line.visible = !!(N.on && v);
       if (N.line.visible){
+        going('aim', N, N.charge, 1, N.x);   // (his sight settling on her)
         layBeam(N.line, { x: N.x, y: N.y, z: N.z }, { x: v.x, y: 1.25, z: v.z });
         N.line.material.opacity = 0.25 + 0.7 * N.charge + (Math.sin(G.gt * (8 + N.charge * 30)) > 0 ? 0.1 : 0);
       }
@@ -55,11 +56,10 @@ export default {
       if (!N.e || N.e.dead || !enemies.includes(N.e)){ N.charge = 0; continue; }
       if (N.cd > 0){ N.cd -= dt; continue; }
       N.charge = Math.min(1, N.charge + dt / N.aim);
-      if ((N.beep = (N.beep || 0) - dt) <= 0){ N.beep = 0.5 - N.charge * 0.4; sfx(1400 + N.charge * 600, 0.04, 'square', 0.02, 1400 + N.charge * 600); }
       if (N.charge < 1) continue;
       // the shot: whoever stands in its line takes it, or she does
       N.charge = 0; N.cd = rand(2.5, 3.5); N.aim = tw.aim ? tw.aim[1] : 3;
-      sfx(220, 0.25, 'sawtooth', 0.06, 90);
+      eventAll('sniper', N);
       burst(V3(N.x, N.y, N.z), 0xffb04a, 6, 6, 2, 0.5);
       const blocker = heroes().find(h => { const [d, t] = offLine(N.x, N.z, v.x, v.z, h.pos.x, h.pos.z); return d < 0.95 && t > 0.08 && t < 0.97; });
       if (blocker){

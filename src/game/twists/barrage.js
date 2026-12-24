@@ -9,11 +9,9 @@ import { TW, ev, pickHero, line } from './kit.js';
 import { G } from '../../state.js';
 import { rand } from '../../utils.js';
 import { showBanner } from '../../ui/banners.js';
-import { sfx } from '../../audio/sfx.js';
 
 function shell(tw, x, z, first){
   ev('blast', { x, z, r: tw.r ?? 3.4, fuse: (tw.fuse ?? 2.2) + (first ? 0.6 : 0), dmg: tw.dmg ?? 20, foe: tw.foeDmg ?? 60, col: 0xff5a2a, big: 1 });
-  sfx(1500, tw.fuse ?? 2.2, 'sine', 0.025, 260);   // the whistle coming down
 }
 export default {
   mood: { fill: 0.9, sun: 0.82, sky: 0.85, fog: 0x7a4a3a },   // smoke over the refuge

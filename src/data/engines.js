@@ -7,6 +7,7 @@
 //   near    m within which it is at its loudest · reach: m past that to a bit under half of it · far: m at which it is gone
 //   dop     how far its pitch bends as it comes and goes: 1 is what it really would, a slow one needs more to show it
 //   cruise  m/s at which it gives everything · idle: the share of that it keeps while it hangs still
+//   tall    m it stands over the point it is drawn from: no wall comes between you and that
 //   pass    going by within r m it tears the air behind it: g how loud, hz how deep, and `low` a weight you feel under it
 //
 // Levels were set by measurement. A fighter over the rooftops peaks around -27 LUFS, far flights sit in the air of the
@@ -30,7 +31,7 @@ export const ENGINES = {
   // on the ground, or near it
   jetpack:   { tex: 'jet', lvl: 0.2, near: 4, reach: 8, far: 45, dop: 1.5, cruise: 5, idle: 0.7 },
   truck:     { tex: 'hauler', rate: 1.2, lvl: 0.5, near: 5, reach: 11, far: 90, dop: 1.6, cruise: 6, idle: 0.55 },
-  walker:    { tex: 'walker', lvl: 0.32, near: 14, reach: 14, far: 130, dop: 0, cruise: 1, idle: 0.8 },
+  walker:    { tex: 'walker', lvl: 0.32, near: 14, reach: 14, far: 130, dop: 0, cruise: 1, idle: 0.8, tall: 20 },
   // shot down: the same howl going to pieces on its way to the ground
   wreck:     { tex: 'tie', rate: 0.62, lvl: 1.2, near: 12, reach: 30, far: 520, dop: 1.7, cruise: 30, idle: 0.6 },
 };

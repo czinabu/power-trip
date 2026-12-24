@@ -11,7 +11,7 @@ import { BOSS_CFG, BOSS_MANDO, BOSS_GAIT, BOSS_CUTS } from '../data/bosses.js';
 import { updateLegs } from '../enemies/gait.js';
 import { updateUpper } from '../enemies/upper.js';
 import { scene } from '../engine/renderer.js';
-import { sfx, S } from '../audio/sfx.js';
+import { S } from '../audio/sfx.js';
 import { V3, rand, TMP, clamp } from '../utils.js';
 import { burst } from '../fx/particles.js';
 import { sparks } from '../fx/ink.js';
@@ -506,7 +506,7 @@ export function updateBoss(dt){
         g.position.x -= tx * BOSS_CFG.retreat.dist; g.position.z -= tz * BOSS_CFG.retreat.dist;
         clampToArena(g.position, null, null);
         burst(V3(g.position.x, 1.8, g.position.z), md ? 0x66ccff : 0x8a3aff, 12, 8, 5);
-        sfx(md ? 260 : 170, 0.18, 'sawtooth', 0.08, md ? 120 : 600);
+        S.whoosh(g.position, true);
       }
       if (shared.boss.st <= 0){ g.userData.bodyMat.emissiveIntensity = 0; startLightning(); }   // even if a wall stopped the slide
       break;

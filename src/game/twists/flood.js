@@ -13,8 +13,9 @@ import { damageEnemy } from '../../enemies/damage.js';
 import { showBanner } from '../../ui/banners.js';
 import { floater } from '../../fx/floaters.js';
 import { burst } from '../../fx/particles.js';
-import { S, sfx } from '../../audio/sfx.js';
+import { S } from '../../audio/sfx.js';
 import { distantBoom } from '../../audio/director.js';
+import { event, going } from '../../audio/events.js';
 import { FLOOD, FLOOD_LOOK } from '../../data/endings.js';
 import { setSea, footOf } from '../endings.js';
 
@@ -51,10 +52,11 @@ export default {
     if (!st.run) return;
     TW.k = Math.min(1, TW.k + dt * 0.8);
     setSea(foot, st.front, L);
-    if ((st.boomT -= dt) <= 0){ st.boomT = rand(0.7, 1.4); distantBoom(rand(8, 24)); G.shake = Math.max(G.shake, 0.28); if (Math.random() < 0.4) sfx(52, 1.1, 'sawtooth', 0.05, 32); }
+    if ((st.boomT -= dt) <= 0){ st.boomT = rand(0.7, 1.4); distantBoom(rand(8, 24)); G.shake = Math.max(G.shake, 0.28); if (Math.random() < 0.4){ const a = Math.atan2(me.x - foot.x, me.z - foot.z) + rand(-0.9, 0.9), r = st.front + rand(2, 8); event('founder', V3(foot.x + Math.sin(a) * r, 0.5, foot.z + Math.cos(a) * r)); } }
     G.shake = Math.max(G.shake, 0.06);
     // what this screen's hero sees of its edge: spits off it, nearest them
     const d = far(me) || 1, ux = (me.x - foot.x) / d, uz = (me.z - foot.z) / d;
+    going(tw.look === 'melt' ? 'sea' : 'molten', V3(foot.x + ux * st.front, 0.3, foot.z + uz * st.front), 1 - Math.max(0, st.front - d) / 16);
     for (let k = 0; k < 2; k++) if (Math.random() < dt * 34){ const a = rand(-0.5, 0.5), c = Math.cos(a), s = Math.sin(a), r = st.front + rand(0, 4); burst(V3(foot.x + (ux * c - uz * s) * r, 0.3, foot.z + (uz * c + ux * s) * r), Math.random() < 0.3 ? L.hot : L.spit, 2, 3, 7, 0.8); }
     // in it
     if (d > st.front + 0.3 && me.y < 1.0 && player.hp > 0 && !player.downed && G.mode === 'play'){

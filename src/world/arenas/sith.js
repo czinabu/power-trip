@@ -128,7 +128,7 @@ export function buildSithArena(L){
     K.column(x, z, 0.22, 6.5, metal, { wallKick: false, seg: 6, taper: 0.4 });
     K.deco(new THREE.SphereGeometry(0.32, 8, 6), glow, x, 6.7, z).userData.noBake = true;
     K.deco(new THREE.RingGeometry(2.4, 2.7, 24), inlay, x, 0.03, z, -Math.PI/2);
-    hazardZones.push({ kind: 'point', cx: x, cz: z, r: 2.6, period: 9, warnDur: 1.5, activeDur: 0.9, dmg: 20, color: glowC, flash: true, t: i * 3 });
+    hazardZones.push({ kind: 'point', snd: 'shock', cx: x, cz: z, r: 2.6, period: 9, warnDur: 1.5, activeDur: 0.9, dmg: 20, color: glowC, flash: true, t: i * 3 });
   });
 
   // ---- fuel drums the army brought up ----

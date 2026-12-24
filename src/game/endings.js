@@ -23,7 +23,7 @@ import { damageEnemy } from '../enemies/damage.js';
 import { showBanner } from '../ui/banners.js';
 import { burst } from '../fx/particles.js';
 import { explosion, puff, groundRing, sparks } from '../fx/ink.js';
-import { S, sfx } from '../audio/sfx.js';
+import { S } from '../audio/sfx.js';
 import { engine } from '../audio/sky.js';
 import { solidsChanged, segBlockedBySolids } from '../world/collision.js';
 import { buildGunship } from '../world/arenas/outpost.js';
@@ -144,7 +144,7 @@ function cover(dt, host){
   const m = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 1, 6, 1, true), new THREE.MeshBasicMaterial({ color: 0x9fe8ff, transparent: true, opacity: 1, toneMapped: false, depthWrite: false }));
   m.position.copy(from).add(to).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), to.clone().sub(from).normalize()); m.scale.y = len; m.userData.noBake = true;
   scene.add(m); E.shots.push({ m, t: 0.12 });
-  sparks(to, 0x9fe8ff, 5, 8); sfx(420, 0.09, 'square', 0.03, 160);
+  sparks(to, 0x9fe8ff, 5, 8); S.gun('allyScout', { pos: from });
   if (host) damageEnemy(best, Gn.dmg, V3(to.x - from.x, 0, to.z - from.z).normalize(), 6);
 }
 

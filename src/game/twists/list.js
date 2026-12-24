@@ -14,8 +14,8 @@ import { collideSolids } from '../../world/collision.js';
 import { showBanner } from '../../ui/banners.js';
 import { floater } from '../../fx/floaters.js';
 import { burst } from '../../fx/particles.js';
-import { sfx } from '../../audio/sfx.js';
 import { gust } from '../../audio/director.js';
+import { event } from '../../audio/events.js';
 
 // how hard the deck leans right now, -1 … 1 (+: down to the east)
 function lean(tw){
@@ -40,7 +40,7 @@ export default {
     // water over the low rail, a groan from the hull at each turn of the roll
     if (Math.abs(L) > 0.6 && Math.random() < dt * 10){ const sx = Math.sign(L) * (half + 1); burst(V3(sx, 0.4, pp.z + rand(-14, 14)), 0xbfd8e8, 3, 6, 6, 0.9); }
     const side = Math.sign(L);
-    if (side !== S.side && Math.abs(L) > 0.2){ S.side = side; sfx(70, 0.9, 'sawtooth', 0.03, 46); gust('rain'); }
+    if (side !== S.side && Math.abs(L) > 0.2){ S.side = side; event('heel', V3(side * half, 0.5, pp.z)); gust('rain'); }
     if (ctx.guest) return;
     // foes slide too (the duel's foe keeps its feet)
     for (const e of enemies){

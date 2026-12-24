@@ -128,7 +128,7 @@ function shafts(g, out){
      openDoors walls whose doors are a real way through (the archive's route): the middle bay is cut out of the wall
      colours   stone, stoneD, trim, glass (window), cloth (banners, cushions), candle, sigil (its glow), door (outside) */
 export function buildSanctum(o = {}){
-  const g = shared.arenaGroup, K = arenaKit(), R = seeded(o.seed || 41);
+  const g = shared.arenaGroup, K = arenaKit(), R = seeded(o.seed || 41); shared.arenaVault = true;
   const H = o.half ?? shared.arenaHalf, off = H + (o.gap ?? 3), Wh = o.wallH ?? 24, rise = o.rise ?? 14, bay = o.bay ?? 7;
   const std = (c, r = 0.92, m = 0.04, e = 0) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m,
     ...(e ? { emissive: new THREE.Color(c).multiplyScalar(e), emissiveIntensity: 1 } : {}) });

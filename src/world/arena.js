@@ -149,6 +149,7 @@ export function buildArena(L){
   shared.ambient = null; shared.mist = null;
   shared.archive = null; shared.pit = null;   // (the archive's route: the pieces its set pieces move, and the hole in its floor: game/journey.js)
   shared.arenaWalled = false;    // a room walled in on all four sides (the sandbox rooms): bolts stop at its walls
+  shared.arenaVault = false;     // a vaulted hall stands over it (world/sanctum.js): it rings like one, open sides or not (audio/space.js)
   shared.arenaWallFace = null;   // …and how far from the centre its walls' inner faces stand (the wall-run runs on them)
   shared.dojoRemotes = null;      // the sandbox room's hovering remotes (world/arenas/dojo.js)
   shared.templeBrazier = null;

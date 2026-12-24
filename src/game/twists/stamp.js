@@ -13,7 +13,7 @@ import { playerPos } from '../../player/helpers.js';
 import { showBanner } from '../../ui/banners.js';
 import { burst } from '../../fx/particles.js';
 import { sparks } from '../../fx/ink.js';
-import { sfx, S as SFX } from '../../audio/sfx.js';
+import { event, going } from '../../audio/events.js';
 
 const TOP = 4.6, LOW = 1.1;
 function head(){
@@ -61,11 +61,11 @@ export default {
       p.g.position.y += (y - p.g.position.y) * Math.min(1, dt * (ph === 2 ? 40 : 8));
       p.ring.material.opacity = ph === 1 ? 0.3 + 0.6 * Math.abs(Math.sin(k * 12)) : 0.15;
       p.g.userData.face.material.color.setHex(ph === 1 && Math.sin(k * 30) > 0 ? 0xffd04a : 0xff6a1e);
-      if (ph === 1 && (p.whine = (p.whine || 0) - dt) <= 0){ p.whine = 0.25; sfx(500 + k * 700, 0.08, 'sawtooth', 0.015, 600 + k * 700); }
+      if (ph === 1) going('pump', V3(p.x, 3, p.z), k, 1, i);
       // the stroke lands
       if (ph === 2 && p.last !== 2){
         const pp = playerPos(), d = Math.hypot(pp.x - p.x, pp.z - p.z);
-        SFX.boom(V3(p.x, 0.5, p.z), 0.6);
+        event('press', V3(p.x, 0.5, p.z));
         G.shake = Math.max(G.shake, Math.max(0, 0.5 - d / 30));
         sparks(V3(p.x, 0.6, p.z), 0xffc46a, 10, 12, { life: 0.4, up: 0.3, size: 0.4 });
         burst(V3(p.x, 0.3, p.z), 0x6a6460, 8, 5, 2, 0.8);

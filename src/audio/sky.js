@@ -98,9 +98,9 @@ function follow(c, dt){
   }
   c.at.copy(_p); c.r.set(rx, ry, rz); c.t += dt; c.d = d;
   const work = (K.idle + (1 - K.idle) * clamp(c.v / K.cruise, 0, 1)) * (c.power ? c.power() : 1), roof = calm();
-  const behind = rx * e[8] + ry * e[9] + rz * e[10] > 0 ? 0.75 : 1;   // (duller behind you)
-  const hz = 15000 / (1 + Math.pow(d / 45, 1.25)) * behind * (roof ? 0.3 : 1), bend = 1 + (AIR / (AIR + clamp(c.vr, -170, 170)) - 1) * K.dop;
-  c.h.set(fall(c, d) * work * (roof ? 0.5 : 1), Math.max(120, hz), clamp((K.rate || 1) * c.tone * bend * (0.86 + 0.14 * Math.min(1, work)), 0.4, 2.2), c.t < 0.4 ? 0.12 : 0.05);
+  const behind = rx * e[8] + ry * e[9] + rz * e[10] > 0 ? 0.75 : 1, shut = _p.y + (K.tall || 0) < cam.y + 9 && AE.through ? AE.through(_p) : 0;   // (duller behind you, and behind a wall if it's that low)
+  const hz = 15000 / (1 + Math.pow(d / 45, 1.25)) * behind * (roof ? 0.3 : 1) * (1 - 0.75 * shut), bend = 1 + (AIR / (AIR + clamp(c.vr, -170, 170)) - 1) * K.dop;
+  c.h.set(fall(c, d) * work * (roof ? 0.5 : 1) * (1 - 0.45 * shut), Math.max(120, hz), clamp((K.rate || 1) * c.tone * bend * (0.86 + 0.14 * Math.min(1, work)), 0.4, 2.2), c.t < 0.4 ? 0.12 : 0.05);
   c.h.at(right * 0.85 * clamp(d / 6, 0, 1));
 }
 

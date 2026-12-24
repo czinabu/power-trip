@@ -19,8 +19,8 @@ import { showBanner } from '../../ui/banners.js';
 import { floater } from '../../fx/floaters.js';
 import { burst } from '../../fx/particles.js';
 import { groundRing } from '../../fx/ink.js';
-import { sfx } from '../../audio/sfx.js';
 import { makeFigure, stepFigure, dropFigure } from '../cast.js';
+import { event, eventAll } from '../../audio/events.js';
 
 const BLUE = 0x6cc8ff, RUN = 0, WORK = 1, DONE = 2;
 const r1 = (n) => Math.round(n * 10) / 10;
@@ -33,7 +33,7 @@ defineEvent('oldshot', {
   start(e){
     const p = e.p, y = groundAt(p.tx, p.tz, p.y + 1) + 1.1; e.m = prop(beamMesh(BLUE, 0.04, 0.9)); e.meshes.push(e.m);
     layBeam(e.m, V3(p.x, p.y + 1.35, p.z), V3(p.tx, y, p.tz)); burst(V3(p.tx, y, p.tz), BLUE, p.last ? 16 : 6, p.last ? 6 : 3, 2, 0.6);
-    const q = playerPos(); if (Math.hypot(q.x - p.x, q.z - p.z) < 26) sfx(900, 0.08, 'square', 0.02, 300);
+    event('memory', V3(p.x, p.y + 1.35, p.z));
   },
   update(e){ e.m.material.opacity *= 0.84; return e.age < 0.4; },
 });
@@ -95,7 +95,7 @@ export default {
       }
       if (S.w >= 1){
         S.his.push(r1(S.t)); S.k++; S.w = 0; S.aim = null;
-        if (S.k >= n){ S.p = DONE; showBanner('HIS TIME STANDS', words(tw.lost), 3, { kicker: clock(S.t) }); sfx(330, 0.5, 'triangle', 0.06, 160); }
+        if (S.k >= n){ S.p = DONE; showBanner('HIS TIME STANDS', words(tw.lost), 3, { kicker: clock(S.t) }); eventAll('fade', V3(S.x, 1.2, S.z)); }
         else { S.p = RUN; const q = o.posts[S.k].at; S.path = navRoute(S.x, S.z, q[0], q[1]) || [[...q]]; }
       }
     }
@@ -119,7 +119,7 @@ export default {
     const S = TW.s, F = S.F, won = S.p < DONE;
     if (S.carry && won) S.carry.edge = true;
     if (!F) return;
-    const p = F.g.position; burst(V3(p.x, p.y + 1.2, p.z), BLUE, 30, 5, 4, 0.9); if (won) sfx(700, 0.6, 'sawtooth', 0.04, 60);
+    const p = F.g.position; burst(V3(p.x, p.y + 1.2, p.z), BLUE, 30, 5, 4, 0.9); if (won) event('fade', V3(p.x, p.y + 1.2, p.z), { k: 1.3 });
     F.g.visible = false; if (F.base) F.base.visible = false; S.F = null; S.old = F;
   },
   end(){ const S = TW.s; dropFigure(S.F); dropFigure(S.old); S.F = S.old = null; },

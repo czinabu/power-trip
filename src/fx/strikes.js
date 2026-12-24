@@ -14,13 +14,14 @@ import * as THREE from 'three';
 import { G } from '../state.js';
 import { scene } from '../engine/renderer.js';
 import { V3, rand, clamp } from '../utils.js';
-import { S, sfx } from '../audio/sfx.js';
+import { S } from '../audio/sfx.js';
 import { inkSprite, puff, sparks, groundRing, muzzleFlash } from './ink.js';
 import { burst } from './particles.js';
 import { flashLight } from './lights.js';
 import { scorchGround } from './scorch.js';
 import { gust } from './wind.js';
 import { engine } from '../audio/sky.js';
+import { event } from '../audio/events.js';
 import { shipGeo, glowMat } from '../world/warfront.js';
 import { squadDuck, squadCheer } from '../allies/squad-react.js';
 import { playerPos } from '../player/helpers.js';
@@ -42,7 +43,7 @@ function artillery(d){
   const last = Math.max(...d.s.map(s => s[2]));
   at(Math.max(0, d.s[0][2] - 0.5), () => squadDuck(last - d.s[0][2] + 0.9));
   for (const [x, z, t] of d.s){
-    at(Math.max(0, t - 0.55), () => sfx(1600, 0.5, 'sine', 0.025, 420));
+    at(Math.max(0, t - 0.8), () => S.incoming(V3(x, 0.5, z), Math.min(t, 0.8), false));   // (ours, coming in)
     at(Math.max(0, t - 0.16), () => shell(x, z));
     at(t, () => crater(V3(x, 0, z), d.r));
   }
@@ -66,7 +67,7 @@ function crater(p, R){
   scorchGround(p, R * 1.5, { heat: 0.35, strength: 1 });
   flashLight(0xffc890, 8, R * 3, V3(p.x, 1.2, p.z), 0.16);
   gust(p, R * 2 + 3, 30, 0.5);
-  shake(p, 0.7); S.boom(p, 1.25); sfx(48, 0.4, 'sine', 0.09, 24);
+  shake(p, 0.7); S.boom(p, 1.25);
 }
 
 /* ---------------- THE BREACH ---------------- */
@@ -85,7 +86,7 @@ function breach({ x, z, fx, fz, r, a: arc }){
   }
   flashLight(0xffa040, 11, r * 2, V3(x + fx * 2, 1.2, z + fz * 2), 0.2);
   gust(p, r + 3, 34, 0.4);
-  shake(p, 0.8); S.boom(p, 0.9); sfx(130, 0.16, 'square', 0.09, 46); sfx(2200, 0.09, 'sawtooth', 0.03, 300);
+  shake(p, 0.8); S.boom(p, 1);
 }
 
 /* ---------------- THE ION BURST ---------------- */
@@ -112,7 +113,7 @@ function ion(p, R){
   });
   flashLight(0x6accff, 9, R * 2.6, V3(p.x, p.y + 1.2, p.z), 0.4);
   shake(p, 0.22);
-  sfx(2400, 0.35, 'sawtooth', 0.04, 180); sfx(90, 0.5, 'square', 0.035, 60); sfx(520, 0.7, 'sine', 0.05, 70);
+  event('ion', p, { k: 1.3 });
 }
 
 /* ---------------- THE GUNSHIP ---------------- */
@@ -160,7 +161,7 @@ function gunship({ x, z, ux, uz, len, T, s, r }){
       b.gone = true;
       const dir = to.sub(from).normalize(), m = new THREE.Mesh(boltGeo, boltMat);
       m.position.copy(from); m.quaternion.setFromUnitVectors(FWD, dir); scene.add(m); bolts.push({ m, dir, left: D });
-      muzzleFlash(from, dir, GREEN, 1.5); sfx(rand(300, 360), 0.09, 'sawtooth', 0.035, 110);
+      muzzleFlash(from, dir, GREEN, 1.5); S.gun('cannon', { pos: from, k: 0.8 });
     }
     for (let i = bolts.length - 1; i >= 0; i--){ const b = bolts[i], d = BOLT_V * dt; b.m.position.addScaledVector(b.dir, d); if ((b.left -= d) <= 0){ scene.remove(b.m); bolts.splice(i, 1); } }
     if (!clear && t > endAt + 0.45){ clear = true; squadCheer(); }

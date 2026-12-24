@@ -16,7 +16,8 @@ import { diffTellMul } from '../../data/difficulty.js';
 import { showBanner } from '../../ui/banners.js';
 import { floater } from '../../fx/floaters.js';
 import { sparks } from '../../fx/ink.js';
-import { sfx } from '../../audio/sfx.js';
+import { heard } from '../../audio/voices.js';
+import { eventAll } from '../../audio/events.js';
 
 const CALL = { R: 'FROM YOUR RIGHT', L: 'FROM YOUR LEFT', H: 'FROM ABOVE' }, ORDERS = ['RLH', 'LRH', 'HRL', 'HLR', 'RHL', 'LHR'];
 const SWING = { windup: 1, strike: 1 };
@@ -29,7 +30,7 @@ export default {
     // the call, on every screen: over its head, before the blade moves
     if (e && S.call !== S.said){
       S.said = S.call;
-      if (S.call){ const p = e.group.position; floater(V3(p.x, p.y + 2.5 * e.group.scale.y, p.z), CALL[S.call.slice(-1)], '#ffe27a', 'key'); sfx(S.call.endsWith('H') ? 990 : 740, 0.12, 'triangle', 0.06, 1100); }
+      if (S.call){ const p = e.group.position; floater(V3(p.x, p.y + 2.5 * e.group.scale.y, p.z), CALL[S.call.slice(-1)], '#ffe27a', 'key'); heard(e.group, 'CUT', '', S.call.endsWith('H') ? 1.25 : 0.82); }
     }
   },
   status(tw){ const S = TW.s; return S.phase > 1 ? words(tw.tag, 'PARRY OR SLIP EACH CUT') : null; },
@@ -64,7 +65,7 @@ function run(tw, S, e, dt){
       faceTo(e, hp.x, hp.z, dt);
       const T = S.n === 1 ? 2.0 : 1.2, u = Math.min(1, S.t / T), up = Math.sin(Math.min(1, u * 1.25) * Math.PI);
       salute(e, up);
-      if (!S.glint && u > 0.35){ S.glint = true; sparks(V3(p.x, p.y + 2.4 * e.group.scale.y, p.z), 0xffffff, 5, 6, { life: 0.35, size: 0.25 }); sfx(1320, 0.25, 'triangle', 0.05, 1760); }
+      if (!S.glint && u > 0.35){ S.glint = true; sparks(V3(p.x, p.y + 2.4 * e.group.scale.y, p.z), 0xffffff, 5, 6, { life: 0.35, size: 0.25 }); eventAll('salute', V3(p.x, p.y + 1.8, p.z)); }
       if (S.t < T) return;
       S.glint = false; next(S);
       return;

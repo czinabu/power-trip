@@ -17,7 +17,8 @@ import { showBanner } from '../../ui/banners.js';
 import { floater } from '../../fx/floaters.js';
 import { burst } from '../../fx/particles.js';
 import { sparks, groundRing } from '../../fx/ink.js';
-import { sfx, S as SFX } from '../../audio/sfx.js';
+import { S as SFX } from '../../audio/sfx.js';
+import { event, going } from '../../audio/events.js';
 
 const COL = 0x6ab8ff, BESKAR = 0xc6ccd6, r1 = (n) => Math.round(n * 10) / 10;
 const WARD = [0.5, 0.7, 0.88, 1.1];
@@ -67,7 +68,7 @@ export default {
     M.userData.face.material.opacity = 0.3 + 0.7 * f;
     S.beam.visible = S.phase === 3; S.beam.position.set(S.x, high / 2, S.z); S.beam.material.opacity = S.phase === 3 ? 0.34 * Math.max(0, 1 - S.t / 1.0) : 0;
     if (S.phase === 2){
-      if ((S.hum = (S.hum || 0) - dt) <= 0){ S.hum = 0.4 - f * 0.24; sfx(70 + f * 90, 0.16, 'sawtooth', 0.03 + f * 0.03, 80 + f * 120); }
+      going('magnet', V3(S.x, high, S.z), f);
       if (Math.random() < dt * (6 + f * 30)) sparks(V3(S.x + rand(-1.4, 1.4), high - 0.5, S.z + rand(-1.4, 1.4)), COL, 1, 5, { life: 0.3, size: 0.25 });
     }
     if (S.phase === 3 && S.was !== 3) bite(S, r);
@@ -97,11 +98,11 @@ function tear(S, e){
   const m = prop(plateMesh(i)), a = i * 2.2 + 0.4; m.scale.setScalar(1.25); m.position.copy(at);
   S.stuck.push({ m, t: 0, x: at.x, y: at.y, z: at.z, dx: Math.sin(a) * 0.75, dz: Math.cos(a) * 0.75 });
   burst(at, BESKAR, 14, 6, 5, 0.8); sparks(at, 0xffd06a, 12, 10, { life: 0.4, size: 0.35 });
-  sfx(1500, 0.4, 'sawtooth', 0.05, 300); G.shake = Math.max(G.shake, 0.5);
+  event('pry', at); G.shake = Math.max(G.shake, 0.5);
 }
 // it bites: everything loose in it goes up (each screen's own hero, and the sound of it)
 function bite(S, r){
-  sfx(180, 0.9, 'sawtooth', 0.08, 60); SFX.zap(V3(S.x, 3, S.z)); groundRing(V3(S.x, 0, S.z), COL, r * 1.3, 0.5, 1); G.shake = Math.max(G.shake, 0.45);
+  event('grip', V3(S.x, 4, S.z)); SFX.zap(V3(S.x, 3, S.z)); groundRing(V3(S.x, 0, S.z), COL, r * 1.3, 0.5, 1); G.shake = Math.max(G.shake, 0.45);
   for (let i = 0; i < 16; i++) burst(V3(S.x + rand(-r, r) * 0.8, 0.3, S.z + rand(-r, r) * 0.8), i % 3 ? 0x9aa4b4 : COL, 1, 1.5, 14, 0.8);
   if (isMando() && meIn(S.x, S.z, r)){
     player.vel.y = Math.max(player.vel.y, 9.5);

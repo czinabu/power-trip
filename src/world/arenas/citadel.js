@@ -123,7 +123,7 @@ export function buildCitadelArena(L){
   [[-20, -4], [20, 12], [-6, 14]].forEach(([x, z], i) => {
     at.grates.push(K.deco(new THREE.BoxGeometry(4.6, 0.06, 4.6), ironD, x, 0.03, z));
     for (let t = -1.8; t <= 1.8; t += 0.6) K.deco(new THREE.BoxGeometry(0.12, 0.07, 4.2), new THREE.MeshBasicMaterial({ color: fireC }), x + t, 0.04, z).userData.noBake = true;
-    hazardZones.push({ kind: 'point', cx: x, cz: z, r: 2.4, period: 10, warnDur: 1.6, activeDur: 1.0, dmg: 18, color: fireC, flash: true, t: i * 3.3 });
+    hazardZones.push({ kind: 'point', snd: 'fire', cx: x, cz: z, r: 2.4, period: 10, warnDur: 1.6, activeDur: 1.0, dmg: 18, color: fireC, flash: true, t: i * 3.3 });
     spot('lava', x, 0.1, z, 0.8);
   });
 

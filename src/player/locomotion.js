@@ -62,7 +62,8 @@ export function updateMovement(dt, pp, st, f, r){
   if (padMove.on) want.set(0, 0, 0).addScaledVector(f, padMove.y).addScaledVector(r, padMove.x);   // a gamepad's stick steers any way, not just 8
   if (player.focusOn) focusMove(want, dt);   // a focused duel: steps go round the foe, and a tapped direction is a cut's aim (player/lockon.js)
   const moving = want.lengthSq() > 0.01;
-  if (player.ride){ rideStep(dt, pp, want, moving); return moving; }   // the cable, a leap from stone to stone: it has his feet (player/ride.js)
+  player.wishX = want.x; player.wishZ = want.z;   // which way he's asking to go (game/routes/forcepath.js)
+  if (player.ride && rideStep(dt, pp, want, moving)) return moving;   // the cable, a leap from stone to stone: it has his feet (player/ride.js)
   // RUN / WALK (Jedi) — Q toggles between them; every life starts in RUN. Running forward (W) on the ground sprints:
   // faster and heavier to steer, and it never costs stamina, fight or no fight. In WALK the
   // Jedi paces, a brisk purposeful walk, fight or no fight: the Vader walk, cutting down whatever comes into reach.

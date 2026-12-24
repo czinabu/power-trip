@@ -905,7 +905,8 @@ function animateForceCast(dt, dr, R){
     const pk = Math.sin(r * Math.PI);                 // 0→1→0 envelope
     const pulling = player.castKind === 'pull';
     const out = pulling ? r : pk;                     // pull: extended at the start, then claws back
-    const ap = aimLift();                             // thrown up at a foe in the air, or down at one below
+    // thrown up at a foe in the air, or down at one below; raising (the Force path): from low in front up over the head
+    const ap = player.castKind === 'raise' ? -0.95 + 2.1 * Math.min(1, (1 - r) * 1.7) : aimLift();
     R.armL.sh.rotation.x = dr(R.armL.sh.rotation.x, -1.55 - ap, 20);
     R.armL.sh.rotation.y = dr(R.armL.sh.rotation.y, pulling ? -0.05 : 0.12, 20);
     R.armL.el.rotation.x = dr(R.armL.el.rotation.x, -0.12 - (1 - out) * (pulling ? 1.35 : 0.18), 20);
@@ -915,7 +916,7 @@ function animateForceCast(dt, dr, R){
       R.armR.sh.rotation.y = dr(R.armR.sh.rotation.y, pulling ? 0.05 : -0.08, 20);
       R.armR.el.rotation.x = dr(R.armR.el.rotation.x, -0.15 - (1 - out) * (pulling ? 1.35 : 0.18), 20);
     }
-    const lean = player.castKind === 'push' ? 0.26 : pulling ? -0.06 : 0.16;
+    const lean = player.castKind === 'push' ? 0.26 : pulling ? -0.06 : player.castKind === 'raise' ? -0.08 : 0.16;
     R.torso.position.z = dr(R.torso.position.z, lean * pk, 18);
     R.torso.rotation.y = dr(R.torso.rotation.y, 0.16 * pk, 18);
   }

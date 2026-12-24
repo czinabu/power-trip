@@ -278,6 +278,13 @@ export function jediAirLegs(dt, dr, R){
     poseLegs(R, dr, player.vy > 1 ? LEGS.hurdle : (LEGS[A.glide.legs] || LEGS.float), A.glide.legs === 'tuck' && player.vy <= 1 ? 0.75 : 1, 7);
     return true;
   }
+  // from stone to stone (game/routes/forcepath.js): a bound, the lead knee driving up and the far foot reaching for the
+  // next one, on the other leg each time
+  if (player.ride && player.ride.kind === 'leap'){
+    const L = player.ride, k = clamp((L.u - 0.45) / 0.4, 0, 1), b = mixLegs(LEGS.hurdle, LEGS.reach, k * k * (3 - 2 * k));
+    poseLegs(R, dr, L.side > 0 ? b : [b[2], b[3], b[0], b[1], b[4]], 1, 18);
+    return true;
+  }
   // a plain jump: the captured jump's legs (anim/mocap.js), unless the style turns a twist through a tuck
   if (MOCAP_ON && !player._airSpin){
     poseLegs(R, dr, [...mocapAirLegs(airPhase(player._vy0, player.vy), player._vy0), 0.05], 1, 16);

@@ -13,9 +13,10 @@ import { showBanner } from '../ui/banners.js';
 import { INK } from '../world/ink.js';
 import { profileOf } from './profile.js';
 import { highline } from './routes/highline.js';
+import { forcepath } from './routes/forcepath.js';
 import { resetArrive } from './routes/arrive.js';
 
-const WAYS = { mando: highline };
+const WAYS = { mando: highline, jedi: forcepath };
 const R = { map: null, offer: null, el: null, shown: '', mark: null, t: 0 };
 const live = () => G.mode === 'play' && !G.paused && !G.cutscene && !G.skillSelect && !G.hub && !player.downed;
 const free = () => live() && !player.ride && !player.slamming && !player.saberLock && !player.fin && !player.mantle && !player.hang && !player.grappleActive;

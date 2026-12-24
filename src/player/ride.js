@@ -6,7 +6,7 @@
 //                   jump(r) → SPACE pressed on it, ground: the height the pose measures from, line: a Vector3 the left hand
 //                   is on (anim/gadgetpose.js), vx, vy, vz: how fast it's carrying him }
 
-import { player } from '../state.js';
+import { G, player } from '../state.js';
 
 export function startRide(r){
   endRide('next');
@@ -14,7 +14,7 @@ export function startRide(r){
   player.gliding = player.jetActive = player.hovering = player.boosting = player.sprinting = false;
   player.slideT = 0; player.vy = 0; player.grounded = false;
   player.vel.set(0, 0, 0);
-  return player.ride = { t: 0, vx: 0, vy: 0, vz: 0, ...r };
+  return player.ride = { t: 0, vx: 0, vy: 0, vz: 0, hero: G.hero, ...r };
 }
 // why: 'done' it got there · 'jump' SPACE · 'cut' something else took the body (a slam, a blow that downs him, a scene)
 export function endRide(why = 'done'){
@@ -24,11 +24,12 @@ export function endRide(why = 'done'){
   if (r.off) r.off(r, why);
 }
 
-/* one frame of it, in place of his own movement (player/locomotion.js updateMovement) */
+/* one frame of it, in place of his own movement (player/locomotion.js updateMovement). False: something else took him, and
+   he moves by himself from this frame on */
 export function rideStep(dt, pp, want, moving){
   const r = player.ride;
-  if (player.downed || player.slamming || player.saberLock || (player.airCut && player.airCut.phase !== 'wind')){ endRide('cut'); return; }
-  if (!(dt > 0)) return;
+  if (player.downed || player.slamming || player.saberLock || player.airCut || r.hero !== G.hero){ endRide('cut'); return false; }
+  if (!(dt > 0)) return true;
   const x = pp.x, y = pp.y, z = pp.z;
   r.t += dt;
   player.grounded = false; player.vy = 0; player.slideT = 0;
@@ -36,9 +37,11 @@ export function rideStep(dt, pp, want, moving){
   if (player.kickT > 0) player.kickT -= dt;
   const done = r.step(r, dt, pp, want, moving);
   r.vx = (pp.x - x) / dt; r.vy = (pp.y - y) / dt; r.vz = (pp.z - z) / dt;
-  if (player.ride !== r) return;
+  if (player.ride !== r) return true;
   player.moveVel.set(r.vx, 0, r.vz);   // (what the pose, the camera and whoever aims at him read)
+  if (r.kind === 'leap') player.vy = r.vy;   // (posed as any jump is)
   if (done) endRide('done');
+  return true;
 }
 // SPACE (player/movement.js doJump): true when the ride dealt with the press
 export function rideJump(){

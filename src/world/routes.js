@@ -10,7 +10,7 @@
 // the spawn. No randomness, so a map comes out the same every time and on both screens in co-op.
 //
 // What the game reads: shared.routes = { stops, masts: [{ i, x, z, h, stop, to: [cable…] }], cables: [{ a, b, len }],
-// paths: [{ i, stones: [[x, z]…], a, b }], posts: [{ i, x, z, y, kind, stop, face }] }
+// paths: [{ i, stones: [[x, z]…], a, b }], posts: [{ i, x, z, y, kind, stop, face }], look: the colours it's built in }
 
 import * as THREE from 'three';
 import { shared, solids } from '../state.js';
@@ -432,8 +432,8 @@ export function buildRoutes(L){
   if (!paths.length && stops !== ring) paths = planPaths(G, ring, keep, lanes, spawn, masts);
   const posts = planPosts(G, stops, masts, paths, keep, lanes);
   const pal = L.pal || {}, mat = (c, r, m) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m });
-  const M = { body: mat(pick(pal, ['metalD', 'stoneD', 'wallD', 'hullD', 'rockD', 'woodD'], 0x4a4a50), 0.8, 0.3), top: mat(pick(pal, ['stone', 'metal', 'wall', 'hull', 'rock', 'wood'], 0x6a6a70), 0.9, 0.1),
-              trim: mat(pick(pal, ['trim', 'stripe', 'yellow', 'beskar', 'inlay'], 0xc8a03a), 0.5, 0.5), dark: mat(0x23262b, 0.6, 0.4) };
+  const look = { body: pick(pal, ['metalD', 'stoneD', 'wallD', 'hullD', 'rockD', 'woodD'], 0x4a4a50), top: pick(pal, ['stone', 'metal', 'wall', 'hull', 'rock', 'wood'], 0x6a6a70) };   // (what a stone torn up is made of: game/routes/forcepath.js)
+  const M = { body: mat(look.body, 0.8, 0.3), top: mat(look.top, 0.9, 0.1), trim: mat(pick(pal, ['trim', 'stripe', 'yellow', 'beskar', 'inlay'], 0xc8a03a), 0.5, 0.5), dark: mat(0x23262b, 0.6, 0.4) };
   const K = arenaKit(), n0 = solids.length;
   for (const m of masts) drawMast(K, m, cables, M);
   for (const c of cables) drawCable(c, M);
@@ -442,5 +442,5 @@ export function buildRoutes(L){
     solids[i].route = true;   // (nothing the jetpack's ceiling is measured from: world/arena.js)
     if (!solids[i].box) solids[i].thin = true;   // (a mast's post hides nobody: whoever stands on its deck is in plain view)
   }
-  shared.routes = { stops, masts, cables, paths, posts };
+  shared.routes = { stops, masts, cables, paths, posts, look };
 }

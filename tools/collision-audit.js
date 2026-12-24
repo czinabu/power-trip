@@ -13,6 +13,7 @@
 import * as THREE from 'three';
 import { shared, solids } from '../src/state.js';
 import { moundY } from '../src/world/collision.js';
+import { matterKnown } from '../src/world/matter.js';
 import { LEVELS } from '../src/data/levels.js';
 import { BATTLE_MAPS } from '../src/data/battlemaps.js';
 import { MISSIONS } from '../src/data/missions.js';
@@ -99,7 +100,8 @@ function auditLayout(id, L, opt){
   shared.auditBuild = true; shared.noAutoSolids = !!opt.raw; autoStats.ms = 0;
   try { buildArena(L); } finally { shared.auditBuild = false; shared.noAutoSolids = false; }
   const auto = shared.autoSolids || [];
-  return { id, solids: solids.length, auto: auto.length, autoMs: +autoStats.ms.toFixed(1), autoProps: autoReport(auto), ...auditBuilt(opt) };
+  // (unnamed: colliders whose stuff can't be read off anything, so a hit on them sounds like the place's walls: world/matter.js)
+  return { id, solids: solids.length, unnamed: solids.filter(c => !c.mound && !matterKnown(c)).length, auto: auto.length, autoMs: +autoStats.ms.toFixed(1), autoProps: autoReport(auto), ...auditBuilt(opt) };
 }
 
 /* the props that needed auto colliders, most covered first: [{ prop, boxes (colliders), area }] */

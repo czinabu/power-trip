@@ -14,6 +14,7 @@ import { themeFor, WORLD } from '../data/worlds.js';
 import { paintSky, paintFloor } from './paint.js';
 import { buildBackdrop } from './backdrop.js';
 import { setSurfaces } from './surface.js';
+import { setMatter, nameSolids } from './matter.js';
 import { paintGroundPlan } from './groundplan.js';
 import { remodel } from './remodel.js';
 import { bakeArena, toon, toonGround, farHaze } from './ink.js';
@@ -166,6 +167,7 @@ export function buildArena(L){
   shared.placeLayout = L.layout || 'temple';   // the layout itself: which place's score plays (data/score.js PLACES)
   setHazardStyle(T && (T.hazards || {}));
   setSurfaces(T);   // (which colours take a painted surface: world/surface.js)
+  setMatter(T, L);   // (...and what each is made of, for the ear: world/matter.js)
   setBreeze(T && T.ground ? T.ground.wind : 0.6, T && T.mist !== false ? 1.8 : 0);   // a light breeze outdoors, for every cape and robe (fx/wind.js)
   if (T) buildWorld(L, T);
   else {
@@ -346,6 +348,7 @@ export function buildArena(L){
   buildPerches(LP);
   fillCover(LP);   // real cover in the open holes of the map, clear of the perches (world/coverfill.js, data/map-scale.js COVER_FILL)
   if (!shared.noAutoSolids) shared.autoSolids.push(...autoSolids(shared.arenaGroup));   // (and the perches and cover just put down)
+  nameSolids(shared.arenaGroup);   // what each one is made of, read off its mesh while it still has one (world/matter.js)
   shared.jetCeiling = jetCeilingFor(L);   // how high the Mando's pack climbs here (data/map-rules.js JET_CEILING)   // the second storey: raised decks round the outer ring of a campaign or story arena (world/perches.js)
   if (T) buildGrass(T, L);   // tall grass in the wind, where the world has it (world/grass.js)
   solidsChanged();   // (the collision queries' packed copy of the solids is read again: world/collision.js)

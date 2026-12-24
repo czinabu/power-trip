@@ -1,11 +1,12 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // THE TEAM-UP DOME (game/teamup.js SHIELD DOME): a Force barrier thrown up over a group. Every enemy bolt that reaches it
 // dies on it (enemies/bolts.js asks teamDomeStops for each one), on every screen, so whoever the bolt was flying at is
-// covered. Only the renderer and the ink sparks, so the bolts can ask without a cycle.
+// covered. Only the renderer, the ink sparks and the sounds, so the bolts can ask without a cycle.
 
 import * as THREE from 'three';
 import { scene } from '../engine/renderer.js';
 import { sparks } from './ink.js';
+import { S } from '../audio/sfx.js';
 
 const domes = [];
 
@@ -23,7 +24,7 @@ export function addTeamDome(x, z, R, life, color = 0x7fd0ff){
 
 // is this point inside a dome? (a hit makes the shell flare)
 export function teamDomeStops(p){
-  for (const d of domes) if (d.t < d.life && Math.hypot(p.x - d.x, p.z - d.z) < d.R && p.y < d.R + 0.3){ d.flash = 0.12; sparks(p, 0x9fe0ff, 4, 5, { life: 0.2 }); return true; }
+  for (const d of domes) if (d.t < d.life && Math.hypot(p.x - d.x, p.z - d.z) < d.R && p.y < d.R + 0.3){ d.flash = 0.12; sparks(p, 0x9fe0ff, 4, 5, { life: 0.2 }); S.shieldHit(p); return true; }
   return false;
 }
 

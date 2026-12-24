@@ -13,7 +13,9 @@ import { FORM_SOUND, swing, formSwing } from './saber.js';
 import * as FX from './force.js';
 import * as GUN from './guns.js';
 import * as WARN from './warnings.js';
-import { clamp, rand } from '../utils.js';
+import { hit, bodyOf, bodyAt, heroBody, heft } from './hits.js';
+import { underfoot, solidNear, matterOf, isWet } from '../world/matter.js';
+import { clamp } from '../utils.js';
 import { shared, G, player, isGunner } from '../state.js';
 
 /* ---------- start-up + volume ---------- */
@@ -56,14 +58,16 @@ const N = o => play(Object.assign({ src: 'noise' }, o));
 const T = o => play(o);
 const ui = o => play(Object.assign({ bus: 'ui', jit: 0.01 }, o));
 
-/* an explosion: a dark roar of brown noise closing down, a sub drop, a crack at the front and debris crackle */
+/* an explosion: a dark roar of brown noise closing down, a sub drop, a crack at the front, and pieces of whatever it went
+   off beside (or of the ground under it) coming back down */
 function boom(pos, size){
   size = size || 1;
-  const s = Math.sqrt(size);
+  const s = Math.sqrt(size), at = pos || player.group.position;
   N({ pos, color: 'brown', g: 0.42 * s, a: 0.003, d: 0.85 * s, filt: { type: 'lowpass', f: 2800, f2: 90 }, drive: 0.5, verb: 0.35, pri: 2 });
   N({ pos, g: 0.16 * s, d: 0.22, filt: { type: 'bandpass', f: 1300, f2: 300, q: 0.9 } });
   T({ pos, type: 'sine', f: 74, f2: 26, g: 0.38 * s, d: 0.6 * s, pri: 2 });
-  for (let i = 0; i < 5; i++) N({ pos, at: rand(0.08, 0.6) * s, g: 0.035, d: 0.03, filt: { type: 'highpass', f: 2800 } });
+  const by = solidNear(at, 3);
+  if (at.y < 5 || by) hit('rubble', by ? matterOf(by) : underfoot(at), { pos, at: 0.1 * s, k: clamp(s, 0.6, 1.4), rate: heft(s), verb: 0.12 });
   duck(0.4 * Math.min(1, size), 0.18);
 }
 
@@ -86,15 +90,15 @@ export const S = {
   // heavy blow as a big one
   saberHit: (pos, power, form) => { if (!tooSoon('shit', 0.04)) SB.clash(pos, (power || 1) >= 1.3, form); },
   // a lightsaber cut that LANDS on a foe or the boss: the sear (saber.js cut), so a hit never sounds like a block
-  saberCut: (pos, power, form) => { if (!tooSoon('shit', 0.04)) SB.cut(pos, (power || 1) >= 1.3, form); },
+  saberCut: (pos, power, form, e) => { if (!tooSoon('shit', 0.04)) SB.cut(pos, (power || 1) >= 1.3, form, e ? bodyOf(e) : bodyAt(pos)); },
   // the snap-hiss: kind is a form id ('staff' lights both ends) or 'dark' (the Darksaber); retract is the reverse;
   // reignite drops the blade and lights it again in a new form (from = the form it was in)
   // (full: the showpiece version, for the ignite / retract key and a draw from the belt)
   ignite: (kind, pos, full) => { if (!tooSoon('ign', 0.05)) SB.ignite(kind, { pos, full }); },
   retract: (kind, pos, full) => { if (!tooSoon('ret', 0.05)) SB.retract(kind, { pos, full }); },
   reignite: (kind, from) => { if (!tooSoon('ign', 0.05)) SB.reignite(kind, from); },
-  // a blade dragged through a wall: first = it just bit in (fx/trail.js)
-  saberWall: (pos, first, dark) => SB.wall(pos, first, dark),
+  // a blade dragged through a wall: first = it just bit in, stuff = what the wall is made of (fx/trail.js)
+  saberWall: (pos, first, dark, stuff) => SB.wall(pos, first, dark, stuff),
   // a saber lock (enemies/duel.js; the held grind is director.js): an arc spitting out of the bind, the bind snapping apart
   lockArc: (pos, big) => { if (!tooSoon(big ? 'larcB' : 'larc', big ? 0.05 : 0.02)) SB.lockArc(pos, big); },
   lockSnap: (pos) => { if (!tooSoon('lsnap', 0.1)) SB.lockSnap(pos); },
@@ -104,29 +108,31 @@ export const S = {
   squadShot: GUN.squadShot,  // (pos, role): one of the squad's
   // a bolt tearing past you without hitting (enemies/bolts.js)
   whiz: WARN.nearMiss,
-  boltImpact: (pos) => {
-    if (tooSoon('bimp', 0.025)) return;
-    N({ pos, g: 0.06, d: 0.07, filt: { type: 'highpass', f: 1800 }, drive: 0.4 });
-    T({ pos, type: 'sine', f: 720, f2: 150, g: 0.04, d: 0.07 });
-  },
-  blastHit: (pos, power) => {
+  // ── hits ── (on whatever they hit: audio/hits.js, data/matter.js. e: the foe struck, else whoever stands there)
+  // a bolt bursting on the scenery: stuff = what it's made of (world/matter.js)
+  boltImpact: (pos, stuff) => { if (!tooSoon('bimp', 0.025)) hit('bolt', stuff || matterOf(null), { pos, pri: 0 }); },
+  // a shot landing on a fighter: the pop of a hit that counts, over their armour, tin or robe taking it
+  blastHit: (pos, power, e) => {
     if (tooSoon('bhit', 0.02)) return;
     const p = pw01(power);
-    N({ pos, g: 0.07 * p, d: 0.07, filt: { type: 'bandpass', f: 2100, q: 0.9 }, drive: 0.4, pri: 2 });
+    hit('bolt', e ? bodyOf(e) : bodyAt(pos), { pos, k: 0.9 * p, rate: heft(p), pri: 2 });
     T({ pos, type: 'sine', f: 900, f2: 200, g: 0.045, d: 0.08 });
     T({ pos, type: 'triangle', f: 180, f2: 60, g: 0.08 * p, d: 0.08 });
   },
-  punch: (pos, power) => {
+  punch: (pos, power, e) => {
     if (tooSoon('punch', 0.02)) return;
     const p = pw01(power);
-    N({ pos, color: 'brown', g: 0.16 * p, d: 0.09, filt: { type: 'lowpass', f: 900 } });
-    T({ pos, type: 'sine', f: 130, f2: 50, g: 0.15 * p, d: 0.1 });
+    hit('blunt', e ? bodyOf(e) : bodyAt(pos), { pos, k: p, rate: heft(p) });
+    N({ pos, color: 'brown', g: 0.12 * p, d: 0.08, filt: { type: 'lowpass', f: 700 } });
+    T({ pos, type: 'sine', f: 130, f2: 50, g: 0.14 * p, d: 0.1 });
   },
+  // a thing (a thrown stone, a body) knocked against something else, k = how hard
+  knock: (pos, stuff, k, rate) => { if (!tooSoon('knock' + stuff, 0.05)) hit('blunt', stuff, { pos, k: clamp(k, 0.1, 1.2), rate: rate || 1, pri: 0 }); },
   // a connect voiced by what landed it: a saber burns, a Mando bolt pops, a fist / kick / spear thumps
-  impact: (pos, power) => {
-    if (player.atkT > 0 || player.darkT > 0 || shared.saberProj) S.saberCut(pos, power);
-    else if (isGunner() && !(player.meleeT > 0)) S.blastHit(pos, power);
-    else S.punch(pos, power);
+  impact: (pos, power, e) => {
+    if (player.atkT > 0 || player.darkT > 0 || shared.saberProj) S.saberCut(pos, power, null, e);
+    else if (isGunner() && !(player.meleeT > 0)) S.blastHit(pos, power, e);
+    else S.punch(pos, power, e);
   },
   hit: (pos) => S.impact(pos, 0.8),
   // a foe's weapon cutting the air (you: at you, so it comes through; otherwise it's part of the fight)
@@ -135,13 +141,13 @@ export const S = {
     const k = you ? 8 : 2.6;
     N({ pos, color: 'pink', g: (heavy ? 0.1 : 0.07) * k, a: 0.03, d: heavy ? 0.22 : 0.14, filt: { type: 'bandpass', f: heavy ? 300 : 600, f2: heavy ? 1100 : 2000, q: 1 }, pri: you ? 2 : 1 });
   },
-  // a foe goes down: their armour clatters and the body hits the floor a beat later
-  kill: (pos, heavy) => {
+  // a foe goes down: what they wear knocks about, and the body hits whatever is under it a beat later
+  kill: (pos, heavy, e) => {
     if (tooSoon('kill', 0.03)) return;
-    for (let i = 0; i < 3; i++) N({ pos, at: rand(0.05, 0.28), g: 0.045, d: 0.05, filt: { type: 'bandpass', f: rand(2200, 4200), q: 9 } });
-    if (heavy) T({ pos, at: 0.06, type: 'sine', f: 420, fm: { r: 1.53, i: 3, i2: 0.1 }, g: 0.07, d: 0.4, verb: 0.2 });
-    T({ pos, at: 0.32, type: 'sine', f: heavy ? 90 : 120, f2: 40, g: heavy ? 0.16 : 0.1, d: 0.14 });
-    N({ pos, at: 0.32, color: 'brown', g: heavy ? 0.16 : 0.09, d: 0.12, filt: { type: 'lowpass', f: 500 } });
+    const big = heavy ? 1.35 : 1, rate = heavy ? 0.82 : 1, at = e && e.group ? e.group.position : { x: pos.x, y: Math.max(0, pos.y - 1.4), z: pos.z };
+    hit('clatter', e ? bodyOf(e) : bodyAt(pos), { pos, at: 0.05, k: big, rate, verb: heavy ? 0.12 : 0 });
+    hit('fall', underfoot(at), { pos, at: 0.32, k: big, rate });
+    T({ pos, at: 0.32, type: 'sine', f: heavy ? 90 : 120, f2: 40, g: heavy ? 0.1 : 0.05, d: 0.14 });
   },
   // the KILL CONFIRM, on the hero's own felling blow (not a squadmate's): a deep drop and a soft rush of air under the
   // hit, so a kill reads apart from a hit without looking
@@ -186,10 +192,8 @@ export const S = {
     T({ pos, type: 'sine', f: 95, f2: 30, g: 0.22, d: 0.3 });
     N({ pos, color: 'brown', g: 0.15, d: 0.16, filt: { type: 'lowpass', f: 700 }, drive: 0.3 });
   },
-  shieldHit: (pos) => {
-    T({ pos, type: 'square', f: 300, f2: 170, g: 0.055, d: 0.12, filt: { type: 'lowpass', f: 1300 } });
-    T({ pos, type: 'sine', f: 1250, fm: { r: 0.5, i: 1, i2: 0.05 }, g: 0.05, d: 0.14, verb: 0.15 });
-  },
+  // a shot dying on a deflector: a foe's shield, the trooper's bubble, a team's dome
+  shieldHit: (pos) => { if (!tooSoon('field', 0.03)) hit('bolt', 'field', { pos, verb: 0.12 }); },
   // ── the Force ── (layered: audio/force.js; push and pull: a heavy, bassy gust of wind). pos = a foe's or a partner's
   // power, placed in the world; none = your own
   push: (pos) => FX.push(pos),
@@ -202,7 +206,7 @@ export const S = {
   slam: (pos) => {
     T({ pos, type: 'sine', f: 72, f2: 22, g: 0.36, d: 0.7, pri: 2 });
     N({ pos, color: 'brown', g: 0.38, d: 0.7, filt: { type: 'lowpass', f: 1300, f2: 80 }, drive: 0.4, verb: 0.4 });
-    N({ pos, g: 0.1, at: 0.02, d: 0.35, filt: { type: 'bandpass', f: 700, q: 1 } });   // stone grit
+    const at = pos || player.group.position; hit('rubble', underfoot(at), { pos, at: 0.03, k: 0.8, rate: 0.9 });   // the ground, broken
     duck(0.4, 0.15);
   },
   // Force lightning / electric zaps: the ignition spark, the fry and the tear, stuttering through the tremolo
@@ -230,13 +234,17 @@ export const S = {
   dash: () => { if (tooSoon('dash', 0.06)) return; N({ color: 'pink', g: 0.1, a: 0.02, d: 0.17, filt: { type: 'bandpass', f: 700, f2: 2300, q: 1.4 } }); },
   jump: () => { if (tooSoon('dash', 0.06)) return; N({ color: 'pink', g: 0.06, a: 0.015, d: 0.12, filt: { type: 'bandpass', f: 500, f2: 1400, q: 1.2 } }); },
   land: (power) => {
-    const p = clamp(power, 0, 1);
-    N({ color: 'brown', g: 0.08 + p * 0.16, d: 0.1 + p * 0.08, filt: { type: 'lowpass', f: 380 + p * 300 } });
+    const p = clamp(power, 0, 1), on = underfoot(player.group.position);
+    hit('step', on, { k: 1.1 + p * 1.7, rate: 0.95 - p * 0.15, pri: 1 });
+    if (isWet()) hit('step', 'water', { k: 1 + p, pri: 0 });
+    N({ color: 'brown', g: 0.06 + p * 0.12, d: 0.1 + p * 0.08, filt: { type: 'lowpass', f: 380 + p * 300 } });
     T({ type: 'sine', f: 95, f2: 40, g: 0.07 + p * 0.15, d: 0.1 + p * 0.1 });
   },
   // ── taking damage ──
-  hurt: () => {
-    N({ color: 'brown', g: 0.24, d: 0.12, filt: { type: 'lowpass', f: 1600 }, pri: 2 });
+  // (shot: a bolt did it. Beskar rings, a trooper's plate cracks, a robe takes it with a thud)
+  hurt: (shot) => {
+    hit(shot ? 'bolt' : 'blunt', heroBody(G.hero), { k: 0.9, pri: 2 });
+    N({ color: 'brown', g: 0.22, d: 0.12, filt: { type: 'lowpass', f: 1600 }, pri: 2 });
     T({ type: 'sine', f: 160, f2: 55, g: 0.2, d: 0.18 });
     T({ type: 'sawtooth', f: 92, g: 0.05, d: 0.15, filt: { type: 'lowpass', f: 600 } });
     AE.hurtAt = shared.AC ? shared.AC.currentTime : 0;   // the director muffles the world for a beat

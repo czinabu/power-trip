@@ -19,6 +19,9 @@ import { BLADE_AUDIO } from '../src/audio/saber.js';
 import { V3 } from '../src/utils.js';
 import { GUN_VOICES } from '../src/data/gun-voices.js';
 import { tell } from '../src/audio/warnings.js';
+import { hit } from '../src/audio/hits.js';
+import { BLOWS } from '../src/audio/takes.js';
+import { MATTER } from '../src/data/matter.js';
 
 // a listener at the origin looking down -Z, so positioned sounds pan left/right as labelled
 camera.position.set(0, 2, 6); camera.lookAt(0, 1, 0); camera.updateMatrixWorld();
@@ -153,6 +156,11 @@ const groups = {
   'Interface': [['hover', () => S.uiHover()], ['click', () => S.uiClick()], ['deny', () => S.uiDeny()], ['run start', () => S.uiStart()], ['reward', () => S.reward(0)], ['upgrade', () => S.reward(1)], ['legendary', () => S.reward(2)]],
 };
 for (const g in groups){ const r = section(g); for (const [n, f] of groups[g]) btn(r, n, f); }
+
+// ── what hits what (audio/takes.js): pick a stuff, then strike it. Each press is another take ──
+let stuff = 'stone';
+const mat = section('Hits: the stuff'); for (const m in MATTER) btn(mat, m, () => { stuff = m; }, true).classList.toggle('on', m === stuff);
+const blow = section('Hits: the blow on it'); for (const b in BLOWS) btn(blow, b, () => hit(b, stuff, { pos: here() }));
 
 // ── volume ──
 const vol = section('Volume');

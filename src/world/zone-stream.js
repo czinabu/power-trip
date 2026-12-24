@@ -18,6 +18,7 @@ import { shared, solids, pillars } from '../state.js';
 import { camera, scene } from '../engine/renderer.js';
 import { bakeArena } from './ink.js';
 import { autoSolids } from './autosolid.js';
+import { nameSolids } from './matter.js';
 import { propOwner, dropProps } from './camblock.js';
 import { KINDS, zoneMats, meshKit } from './zones/zone-kit.js';
 import { ZONE_LOOKS, lookKit } from './zones/zone-look.js';
@@ -73,6 +74,7 @@ export function buildZoneArena(L, opts = {}){
       for (const p of c.pieces) KINDS[p.t].mesh(p, K);
       c.auto = autoSolids(g);
       if (shared.autoSolids) shared.autoSolids.push(...c.auto);
+      nameSolids(g, solids.filter(q => q.x >= c.x0 && q.x < c.x1 && q.z >= c.z0 && q.z < c.z1));
       g.traverse(o => { if (o.geometry) o.geometry.dispose(); });
     }
     ZS.stats.autoMs = performance.now() - t0;

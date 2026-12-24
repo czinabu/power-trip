@@ -1,10 +1,13 @@
-// The places' own spelling check (data/soundscapes.js): `npm run sounds:check`.
-//   · every level layout has a soundscape of its own
+// The sounds' own spelling check: `npm run sounds:check`.
+//   · every level layout has a soundscape of its own (data/soundscapes.js)
 //   · every bed, call, texture and spot kind it names is real
 //   · every spot() an arena marks (world/spots.js) is a kind that makes a sound
+//   · every painted surface, floor and fighter is made of something (data/matter.js), and every blow on it makes a sound
 import { readFileSync, readdirSync } from 'node:fs';
 import { BEDS, SOUNDSCAPES, SPOTS } from '../src/data/soundscapes.js';
 import { PLACES } from '../src/data/score.js';
+import * as M from '../src/data/matter.js';
+import { BLOWS, TAKE_SR, writeTake } from '../src/audio/takes.js';
 let bad = 0; const say = m => { bad++; console.log('  ✗ ' + m); };
 const read = f => readFileSync(f, 'utf8');
 
@@ -26,5 +29,20 @@ let marks = 0; const used = new Set();
 for (const f of readdirSync('src/world', { recursive: true })) if (f.endsWith('.js') && f !== 'spots.js')
   for (const m of read('src/world/' + f).matchAll(/\bspot\(([^,]*'\w+'[^,]*),/g)) for (const [, k] of m[1].matchAll(/'(\w+)'/g)){ marks++; used.add(k); if (!SPOTS[k]) say(`src/world/${f}: spot('${k}') is not a kind of spot`); }
 for (const k in SPOTS) if (!used.has(k)) say(`no arena has a '${k}' (SPOTS)`);
-console.log(bad ? `${bad} problem(s) in the soundscapes` : `sounds ok: ${layouts.size} places, ${Object.keys(BEDS).length} beds, ${CALLS.size} calls, ${used.size} kinds of spot marked ${marks} times`);
+
+// what things are made of
+const data = readdirSync('src/data').filter(f => f.endsWith('.js')).map(f => read('src/data/' + f)).join('\n'), found = re => new Set([...data.matchAll(re)].map(m => m[1]));
+const paints = read('src/world/surface.js').match(/SURF_KINDS = \[(.*?)\]/)[1].match(/\w+/g);
+for (const k of paints) if (!M.SURFACE[k]) say(`paint '${k}' is made of nothing (SURFACE)`);
+for (const k of found(/\bfloor: \{ kind: '(\w+)'/g)) if (!M.FLOOR[k]) say(`floor '${k}' is made of nothing (FLOOR)`);
+for (const k of found(/\bmodel: '(\w+)'/g)) if (!M.BODY[k]) say(`fighter '${k}' is made of nothing (BODY)`);
+for (const [n, map] of Object.entries({ ...M, MATTER: {}, NAMED_HERE: Object.assign({}, ...Object.values(M.NAMED_HERE)) })) for (const k in map) if (!M.MATTER[map[k]]) say(`${n}.${k}: no stuff '${map[k]}'`);
+let takes = 0;
+for (const m in M.MATTER) for (const b in BLOWS){
+  const d = writeTake(m, b); let top = 0; takes++;
+  for (const v of d) top = Math.max(top, Math.abs(v));   // (a NaN never wins: the check below reads one)
+  if (!(top > 0.05 && top <= 1) || !d.every(Number.isFinite)) say(`${b} on ${m}: silent, clipped or broken (peak ${top.toFixed(3)})`);
+  if (d.length > TAKE_SR * 2.5) say(`${b} on ${m} runs ${(d.length / TAKE_SR).toFixed(1)} s`);
+}
+console.log(bad ? `${bad} problem(s) in the sounds` : `sounds ok: ${layouts.size} places, ${Object.keys(BEDS).length} beds, ${CALLS.size} calls, ${used.size} kinds of spot marked ${marks} times, ${takes} blows on ${Object.keys(M.MATTER).length} stuffs`);
 process.exit(bad ? 1 : 0);

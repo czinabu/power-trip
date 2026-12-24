@@ -30,8 +30,9 @@ import { damageBoss } from '../boss/boss.js';
 import { FOCUS, addFocus } from '../player/jedi/focus.js';
 import { spawnHitSpark, spawnParryFlash } from '../fx/vfx.js';
 import { boltImpact, clashFlash } from '../fx/ink.js';
-import { scorchSolid } from '../fx/scorch.js';
+import { scorchSolid, scorchGround } from '../fx/scorch.js';
 import { sweepSolids, sweepT } from '../world/collision.js';
+import { matterOf, underfoot } from '../world/matter.js';
 import { mandoWeapon, mandoGuarding, beskarBlock, boltDamage, hitMarker, beskarCatch } from '../player/mando/weapons.js';
 import { BESKAR_PARRY, BESKAR_GUARD } from '../data/mando.js';
 import { hurtPlayer } from '../player/damage.js';
@@ -129,6 +130,9 @@ function bodyBefore(b, a, z){
   z.set(cx, cy, cz);
   return true;
 }
+// floor under a spot? Not down a hole in it (game/journey.js), nor past the arena's edge, where a deck ends over nothing
+const overFloor = (x, z) => Math.abs(x) < shared.arenaHalf + 1 && Math.abs(z) < (shared.arenaHalfZ || shared.arenaHalf) + 1
+  && !(shared.pit && Math.hypot(x - shared.pit.x, z - shared.pit.z) < shared.pit.r);
 export function updateBolts(dt){
   const pp = playerPos();
   const BG = boltGuard(), RD = 2.6 + BG.reach;   // the blade's front and reach against fire, this frame
@@ -152,7 +156,7 @@ export function updateBolts(dt){
           kill = true;
           const at = V3(p.x, p.y, p.z);
           spawnHitSpark(at, b.friendly ? 0x6fd0ff : 0xff5a3a, 0.8);
-          S.boltImpact(at);
+          S.boltImpact(at, matterOf(c));
           scorchSolid(c, at);   // a burn on the cover it struck
         }
       }
@@ -165,6 +169,17 @@ export function updateBolts(dt){
           const ix = clamp(bx, -wx, wx), iz = clamp(bz, -wz, wz);
           spawnHitSpark(V3(ix, by, iz), b.friendly ? 0x6fd0ff : 0xff5a3a, 0.8);
           S.boltImpact(V3(ix, by, iz));
+        }
+      }
+      // THE FLOOR: a shot that comes down short bursts on it (unless a body stood in the way: the checks below)
+      if (!kill && by < 0 && PREV.y >= 0 && overFloor(bx, bz)){
+        const p = b.mesh.position; p.lerpVectors(PREV, p, PREV.y / Math.max(1e-4, PREV.y - by)); p.y = 0.02;
+        if (!bodyBefore(b, PREV, p)){
+          kill = true;
+          const at = p.clone();
+          spawnHitSpark(at, b.friendly ? 0x6fd0ff : 0xff5a3a, 0.7);
+          S.boltImpact(at, underfoot(at));
+          scorchGround(at, 0.55, { heat: 0.6, strength: 0.6, reach: 0.3 });
         }
       }
     }
@@ -188,7 +203,7 @@ export function updateBolts(dt){
       if (ah){
         b.mesh.position.lerpVectors(PREV, b.mesh.position, ah.t);
         hurtAlly(ah.ally, b.dmg, b.mesh.position); kill = true;
-        boltImpact(b.mesh.position, b.mesh.material.color.getHex(), b.dir);
+        boltImpact(b.mesh.position, b.mesh.material.color.getHex(), b.dir); S.boltImpact(b.mesh.position, 'armor');
       }
     }
     // ...and one that meets someone being got out (a hold's evacuees) stops in them: they go down (game/civilians.js)
@@ -197,7 +212,7 @@ export function updateBolts(dt){
       if (ch){
         b.mesh.position.lerpVectors(PREV, b.mesh.position, ch.t);
         ch.c.hit(b, 'bolt'); kill = true;
-        boltImpact(b.mesh.position, b.mesh.material.color.getHex(), b.dir);
+        boltImpact(b.mesh.position, b.mesh.material.color.getHex(), b.dir); S.boltImpact(b.mesh.position, 'robe');
       }
     }
     if (!kill && !b.friendly){

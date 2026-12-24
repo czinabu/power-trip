@@ -16,6 +16,7 @@ import { updatePlaces, gust } from './places.js';
 import { MUSIC } from './music.js';
 import { S } from './sfx.js';
 import { updateFoley } from './foley.js';
+import { warmHits } from './hits.js';
 import { shared, G, player, enemies, isGunner } from '../state.js';
 import { maxHp } from '../player/helpers.js';
 import { clamp, rand } from '../utils.js';
@@ -117,6 +118,7 @@ export function flyby(dist, pan = 0, heavy = false){
 }
 
 /* ---------- the per-frame update ---------- */
+let heardIn = null;
 export function updateAudio(dt){
   if (!AE.ready || !shared.AC || shared.AC.state !== 'running') return;
   ensureLoops();
@@ -131,6 +133,7 @@ export function updateAudio(dt){
   // room, ambience, music palette follow the arena
   setRoom(inWorld ? layout : 'menu');
   updatePlaces(dt, inWorld);
+  if (inWorld && shared.arenaGroup !== heardIn){ heardIn = shared.arenaGroup; warmHits(); }   // a new place: write how everything in it sounds when it's struck
   if (inWorld) MUSIC.setPlace(shared.placeLayout, layout); else MUSIC.setPalette('menu');
 
   // ── saber hums ── each follows its blade's real tip speed (fx/trail.js BLADE_AUDIO): it bends up in pitch, swells,

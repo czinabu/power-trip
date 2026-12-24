@@ -241,6 +241,7 @@ export function place(pos, reach = 11){
 /* ---------- the voice builder ----------
    play({ ...spec }) builds one short-lived voice and schedules it. Fields (all optional):
      src   'osc' (default) | 'noise'          type   oscillator wave            color  'white' | 'pink' | 'brown', or a texture
+     buf   an AudioBuffer played once as it is, at level g (audio/hits.js): its own shape, so a, d and hold are not used
      f, f2 start / end pitch (Hz)             fc     pitch curve: 'exp' | 'lin'  det    detune (cents)
      g     peak gain    a attack (s)    d decay (s, from the attack end)    hold  time held at peak before decay
      filt  { type, f, f2, q }   a filter with an optional sweep over the voice
@@ -273,13 +274,13 @@ export function play(s){
   if (P && P.d > 70) return;
   const A = ac(), t = now() + (s.at || 0) + 0.004;
   const jit = 1 + (Math.random() * 2 - 1) * (s.jit ?? 0.03);
-  const a = s.a ?? 0.004, hold = s.hold || 0, d = s.d ?? 0.15, dur = a + hold + d;
+  const a = s.a ?? 0.004, hold = s.hold || 0, d = s.d ?? 0.15, dur = s.buf ? s.buf.duration / ((s.rate || 1) * jit) : a + hold + d;
   const peak = (s.g ?? 0.1) * (P ? P.gain : 1);
   if (peak < 0.002) return;
 
   let src;
-  if (s.src === 'noise'){
-    src = A.createBufferSource(); src.buffer = noiseBuf(s.color || 'white'); src.loop = true;
+  if (s.buf || s.src === 'noise'){
+    src = A.createBufferSource(); src.buffer = s.buf || noiseBuf(s.color || 'white'); src.loop = !s.buf;
     src.playbackRate.value = (s.rate || 1) * jit;
   } else {
     src = A.createOscillator(); src.type = s.type || 'sine';
@@ -313,10 +314,13 @@ export function play(s){
   }
   if (P && P.lp < 19000){ const F = A.createBiquadFilter(); F.type = 'lowpass'; F.frequency.value = P.lp; node.connect(F); node = F; }
   const g = A.createGain();
-  g.gain.setValueAtTime(0.0001, t);
-  g.gain.exponentialRampToValueAtTime(pos0(peak), t + a);
-  if (hold) g.gain.setValueAtTime(pos0(peak), t + a + hold);
-  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  if (s.buf) g.gain.value = peak;
+  else {
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(pos0(peak), t + a);
+    if (hold) g.gain.setValueAtTime(pos0(peak), t + a + hold);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  }
   node.connect(g);
   let out = g;
   const voices = [];   // extra oscillators (tremolo) to stop with the voice
@@ -334,7 +338,7 @@ export function play(s){
   }
   out.connect(AE.bus[s.bus || 'sfx']);
   if (s.verb){ const r = A.createGain(); r.gain.value = s.verb; out.connect(r); r.connect((AE.send && AE.send[s.bus]) || AE.roomIn); }   // (a bus may bring its own room: audio/force.js)
-  if (s.src === 'noise') src.start(t, Math.random() * src.buffer.duration * 0.75); else src.start(t);
+  if (s.src === 'noise' && !s.buf) src.start(t, Math.random() * src.buffer.duration * 0.75); else src.start(t);
   src.stop(t + dur + 0.03);
   for (const v of voices) v.stop(t + dur + 0.05);
   AE.live++; src.onended = () => { AE.live--; try { out.disconnect(); } catch(e){} };

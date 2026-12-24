@@ -11,7 +11,7 @@
 // is gone from the objective at that place on, as soon as nobody is looking.
 // Every mode with a chapter opening: each story's campaign, solo and co-op (each screen's own: they are scenery, and
 // never cross the network). One who fights beside you for the chapter (its `guests`: Master Vael on the temple steps)
-// is that squadmate instead (game/cast.js binds the opening's figure to it), and never hangs back as well.
+// is that squadmate instead (kept out of sight while the opening's figure talks: game/cutscene.js hideTwins), and never hangs back as well.
 
 import * as THREE from 'three';
 import { G, shared } from '../state.js';

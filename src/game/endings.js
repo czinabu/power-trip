@@ -27,6 +27,7 @@ import { S, sfx } from '../audio/sfx.js';
 import { engine } from '../audio/sky.js';
 import { solidsChanged, segBlockedBySolids } from '../world/collision.js';
 import { buildGunship } from '../world/arenas/outpost.js';
+import { dropLive } from '../world/camblock.js';
 import { makeEvacuee } from '../world/arenas/refuge.js';
 import { animateCivilian } from '../enemies/civilian.js';
 import { makeBeacon, pulseMarker, setObjectiveHud, heroIn, nearHero } from './objectives.js';
@@ -70,7 +71,7 @@ function solidShip(on){
   if (on) solids.push(...E.ship.solids); else for (const s of E.ship.solids){ const i = solids.indexOf(s); if (i >= 0) solids.splice(i, 1); }
   solidsChanged();
 }
-function dropShip(){ if (!E.ship) return; solidShip(false); scene.remove(E.ship.group); dispose(E.ship.group); E.ship = null; E.P = null; E.st = 0; }
+function dropShip(){ if (!E.ship) return; solidShip(false); dropLive(E.ship.group); scene.remove(E.ship.group); dispose(E.ship.group); E.ship = null; E.P = null; E.st = 0; }
 const ease = (x) => { x = clamp(x, 0, 1); return 1 - (1 - x) ** 3; };
 // anyone under it as it sets down is blown out toward the ramp's side
 function wash(p, dt, k = 1){

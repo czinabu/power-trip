@@ -74,10 +74,11 @@ function highGround(){
   return a;
 }
 
+let taken = solids;   // what a deck is fitted round: the solids, and any floor the map keeps clear (shared.openGround: arenas/sith-gate.js)
 /* how far (x, z) is from the nearest solid on the floor (beams high overhead don't count), hazard, vent or drum */
 function floorGap(x, z){
   let d = 1e9;
-  for (const c of solids){
+  for (const c of taken){
     if (c.mound || (c.y0 && c.y0 > 3)) continue;
     let e;
     if (c.box){ const dx = Math.max(0, Math.abs(x - c.x) - c.hx), dz = Math.max(0, Math.abs(z - c.z) - c.hz); e = Math.hypot(dx, dz); }
@@ -96,7 +97,7 @@ function floorGap(x, z){
 }
 /* does anything taller than `maxH` (or any slab in the way) stand inside the box (x ± hx, z ± hz)? */
 function tallIn(x, z, hx, hz, maxH){
-  for (const c of solids){
+  for (const c of taken){
     if (c.mound) continue;
     const ex = c.box ? c.hx : c.r, ez = c.box ? c.hz : c.r;
     if (Math.abs(x - c.x) >= hx + ex || Math.abs(z - c.z) >= hz + ez) continue;
@@ -127,6 +128,7 @@ export function buildPerches(L){
   if (!L.layout || PERCH.skip.includes(L.layout) || /^(ty|km|mf|sh)[A-Z]/.test(L.layout)) return 0;   // (nor the hubs or the hero ships: no fight there)
   if (L.arena > 100 || (L.arenaZ && L.arenaZ > L.arena)) return 0;   // the battle maps and the long route
   if (highGround() >= PERCH.enough) return 0;
+  taken = shared.openGround ? solids.concat(shared.openGround) : solids;
   const half = shared.arenaHalf, at = shared.spreadAt, pts = at ? missionPoints(L.layout).map(([x, z, r]) => [...at(x, z), r]) : missionPoints(L.layout);   // (a spread map's points move with it: world/spread.js)
   const spawn = [[0, half * 0.5], [0, half * 0.42]];
   const want = PERCH.count.find(([w]) => L.arena < w)[1];

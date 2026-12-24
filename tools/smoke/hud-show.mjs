@@ -29,7 +29,8 @@ await page.addInitScript(() => {
 await page.goto(pathToFileURL(path.join(root, 'dist/index.html')).href);
 await page.waitForFunction(() => window.GAME && GAME.G && document.getElementById('boot').hidden, null, { timeout: 90000, polling: 250 });
 const has = (c) => page.evaluate(c => document.body.classList.contains(c), c);
-const until = (fn, what, arg) => page.waitForFunction(fn, arg, { timeout: 40000, polling: 100 }).then(() => check(true, what), () => check(false, what));
+// (two minutes: the sandbox's first frame alone takes up to one on a slow runner)
+const until = (fn, what, arg) => page.waitForFunction(fn, arg, { timeout: 120000, polling: 100 }).then(() => check(true, what), () => check(false, what));
 await page.$eval('#hero-' + hero, e => e.click());
 
 /* Settings */

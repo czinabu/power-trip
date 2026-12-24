@@ -13,6 +13,7 @@
 
 import * as THREE from 'three';
 import { shared, solids, pillars, barrels, vents, hazardZones } from '../state.js';
+import { liveMoved } from './camblock.js';
 
 const SPAN = 0.35;   // a piece longer than this share of the authored width, overhead or along the edge, spans the room: it stretches
 const TOUCH = 0.3;   // footprints this close (m) belong to the same structure
@@ -130,6 +131,7 @@ export function spreadBuilt(S, W, mark){
   }
   const doors = shared.doors || [];
   for (let i = mark.doors; i < doors.length; i++){ const d = doors[i]; if (d.at) d.at = d.solid ? [d.solid.x, d.solid.z] : at(d.at[0], d.at[1]); }   // (a door stands in its own solid, which moved with its wall)
+  liveMoved();
 }
 
 /* number pairs in a mission's data that are not places on the floor (angles, timings, ranges) */

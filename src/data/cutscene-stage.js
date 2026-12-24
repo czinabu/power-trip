@@ -16,7 +16,9 @@
 //          settles back onto it, with no letterbox (game/cutscene.js oneLens). Set on the openings that are a talk face
 //          to face, on the ground the fight is on, with nobody walking on from across the field. Left off: the trials
 //          (the one you talk to is the one you fight next), a rival's entrance or a chase (they want their cuts), a talk
-//          held aboard a ship or over comms (a wide look at a new place reads better), and hologram calls
+//          held aboard a ship or over comms (a wide look at a new place reads better), and hologram calls. It is for a few
+//          words between the hero and the cast: a longer talk (over ONE.talk seconds), or one with squadmates standing
+//          round it, cuts between the faces instead, so nobody listens to one still picture for half a minute
 //   ship   the chapter starts on the way in: the hero's own ship goes by, the lens gives chase down onto the field, and the
 //          wide look comes as it pulls away (game/ship-shots.js). { alt: how high the chase starts (m), side: the side it
 //          is first seen from (1 or -1), v: its speed (m/s),

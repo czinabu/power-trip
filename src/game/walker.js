@@ -441,6 +441,8 @@ function hostUpdate(o, s, dt){
         W.dropT = T.drop.every;
         if (o.drop && o.drop.group && hostilesAlive() < T.drop.cap) API.group(o.drop.group, () => V3(W.x + rand(-3, 3), 0, W.z + rand(-4, 4)));
       }
+      // the troops who came on ahead of it: a fight from the first step
+      if (o.van && !W.van){ W.van = true; let k = 0; API.group(o.van.group, () => { const [x, z] = o.van.spots[k++ % o.van.spots.length]; return V3(x + rand(-1, 1), 0, z + rand(-1, 1)); }); }
       if (o.trickle){
         W.pace ||= newPace(o.trickle.every, costOf(o.trickle.group));   // (game/pacing.js)
         if (paceTick(W.pace, dt, { every: o.trickle.every, cap: o.trickle.cap, alive: hostilesAlive() + G.spawnQueue.length })) API.group(o.trickle.group, o.from ? () => API.arc(o.from) : null, W.pace);

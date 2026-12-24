@@ -845,6 +845,7 @@ export const MISSIONS = {
         path: [[30, -30], [26, -8], [18, 12], [12, 32]],
         anchors: [{ leg: 0, style: 'seal' }, { leg: 1, style: 'sky' }, { leg: 3, style: 'line' }],
         fail: ['THE WALKER REACHED THE PAD', 'Back to where it came in.'],
+        van: { group: { grunt: 3, blaster: 2 }, spots: [[5, 26], [11, 24], [8, 21], [2, 20], [15, 20]] },
         drop: { group: { grunt: 2, blaster: 1 } }, crew: { officer: 1, blaster: 2, grunt: 1 },
         trickle: { every: 15, cap: 7, group: { grunt: 2, blaster: 1 } }, from: [-Math.PI + 0.4, -0.4] },
     ],

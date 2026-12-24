@@ -32,6 +32,9 @@ async function open(name, query = ''){
   });
   await page.goto(url + query, { timeout: 120000 });
   await page.waitForFunction(() => window.GAME && window.GAME.G, null, poll);
+  // one frame in 6 is drawn (headless Chromium draws in software, and on a slow runner the drawing ate the whole time limit):
+  // the game itself still runs every frame, and everything it draws is still drawn
+  await page.evaluate(() => { const c = GAME.gfx.composer, draw = c.render.bind(c); let n = 0; c.render = (...a) => { if (n++ % 6 === 0) draw(...a); }; });
   return page;
 }
 const status = (page) => page.evaluate(() => document.getElementById('coopstatus').textContent);

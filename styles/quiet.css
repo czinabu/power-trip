@@ -1,0 +1,80 @@
+/* POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
+   ============================================================
+   QUIET: how SMART and MINIMAL draw the HUD in play (body.hv-quiet, ui/hud-show.js). The picture comes first: no panels,
+   no names on bars you know by their colour and place, one line for the objective. Words sit straight on the scene, so
+   each has the ink outline the models have. HOLD O takes the class off for a look, and everything is back with its labels.
+   Training keeps the labels: its lessons name them. Loaded last.
+   ============================================================ */
+body.hv-quiet{--outline:0 0 2px #05080d,0 0 2px #05080d,1px 1px 1px #05080d,-1px 1px 1px #05080d,1px -1px 1px #05080d,-1px -1px 1px #05080d,0 2px 6px rgba(0,4,10,.75)}
+
+/* ---------- vitals: health, then Force or gadget power, then the flow meters, slimmer each time ---------- */
+body.hv-quiet #status{width:230px;gap:5px;padding:0;margin:0;background:none}
+body.hv-quiet:not(.training) #status :is(.barlabel,#hpval,#fpval,#fplvpips){display:none}
+body.hv-quiet #hpwrap{height:11px}
+body.hv-quiet #fpwrap{height:8px;width:78%}
+body.hv-quiet :is(#fcwrap,#gfwrap,#fywrap){height:6px;width:56%}
+body.hv-quiet #status .mval{text-shadow:var(--outline)}
+
+/* ---------- the powers: an icon and its key. The name is there until you know it ---------- */
+:is(#abilities,#stancebox,#ab-blaster,#squadhud,#waveinfo,#objlist,#bossphase){transition:opacity .12s}
+body.hv-calm :is(#abilities,#stancebox,#ab-blaster){opacity:0;transition:opacity .9s}
+body.hv-quiet #abilities{gap:5px}
+body.hv-quiet .ab.slot{width:46px;height:46px;background:rgba(6,10,16,.62);justify-content:center}
+body.hv-quiet :is(#ab-throw,#ab-dthrow).hv-known{width:58px}
+body.hv-quiet .ab.slot:not(.nofp) .ic{color:#e4f3ff}
+body.hv-quiet .ab.slot .ic{font-size:22px;margin:7px 0 0 5px}
+body.hv-quiet .ab.slot .key{left:2px;top:2px;border:0;background:none;padding:1px 2px;text-shadow:var(--outline)}
+body.hv-quiet:not(.training) .ab.slot.hv-known .chg{top:auto;bottom:4px;right:4px}
+body.hv-quiet:not(.training) .ab.slot.hv-known .an{display:none}
+body.hv-quiet .ab.slot:not(.hv-known),body.hv-quiet.training .ab.slot{width:60px;height:58px;justify-content:flex-end}
+body.hv-quiet #basics{background:none;padding:0}
+body.hv-quiet .ab.hint{text-shadow:var(--outline);color:#fff}
+
+/* ---------- forms and weapons: the one in hand, and all of them for a moment as you change ---------- */
+body.hv-quiet .wslot .wmod{color:#cfe8ff}
+body.hv-quiet #hud :is(#stances,.weaponbox){background:none;border:0;box-shadow:none;clip-path:none;padding:0}
+body.hv-quiet:not(.hv-pick) :is(.stance:not(.active),.wslot:not(.on)){display:none}
+body.hv-quiet :is(.stance .sty,#stancesyn){display:none}
+body.hv-quiet :is(.stance,.wslot){text-shadow:var(--outline)}
+body.hv-quiet .stance{min-width:0;grid-template-rows:auto}
+body.hv-quiet .stance .num{grid-row:auto}
+body.hv-quiet :is(.stance.active,.wslot.on){background:none}
+body.hv-quiet:not(.hv-pick) .stance.active::after{display:none}
+body.hv-quiet .stance.active .snm{color:#fff}
+body.hv-quiet:not(.hv-pick) :is(.stance .num,.wslot .kc){display:none}
+body.hv-quiet .weaponbox:not(.reloading) .ammo{display:none}   /* (the gauge by the crosshair says it) */
+
+/* ---------- the objective: one line, and how far along it is. What to do reads for a few seconds first ---------- */
+body.hv-quiet:not(.training) #objlist,body.hv-quiet #waveinfo{box-shadow:none!important;border:0;clip-path:none!important;padding:6px 12px 8px!important;text-shadow:var(--outline)}
+/* (a soft shade with no edge: enough for the words over sand or sky, and not a box) */
+body.hv-quiet:not(.training) #objlist{background:linear-gradient(270deg,rgba(4,8,14,.62),rgba(4,8,14,.4) 60%,transparent)!important;right:0;padding-right:20px!important}
+body.hv-quiet #waveinfo{background:linear-gradient(90deg,rgba(4,8,14,.62),rgba(4,8,14,.4) 60%,transparent)!important;margin-left:-20px;padding:6px 40px 8px 20px!important}
+body.hv-quiet:not(.training) #objlist::before,body.hv-quiet #waveinfo::before{display:none}
+body.hv-quiet:not(.training) #objlist :is(.ol-k,.ol-h,.ol-n,.ol-hold,.ol-mut,.ol-i:not(.now),.ol-i:not(.now)+.ol-s){display:none}
+body.hv-quiet:not(.training) #objlist{opacity:1;top:20px}
+body.hv-quiet:not(.training) #objlist .ol-i{border:0;padding:0;margin:0;justify-content:flex-end;text-align:right;color:#fff}
+body.hv-quiet:not(.training) #objlist .ol-i.now b{order:0}
+body.hv-quiet:not(.training) #objlist .ol-s{margin:4px 0 0;text-align:right;color:#eef4fa}
+body.hv-quiet:not(.training) #objlist .ol-s.warn{color:#ffb4a6}
+body.hv-quiet:not(.training) #objlist .ol-b{width:120px;margin-left:auto;background:rgba(5,8,13,.7);outline:1px solid #05080d}
+body.hv-quiet.hx-settled:not(.training) #objlist .ol-task{display:none}
+body.hv-said:not(.training) #objlist{opacity:0!important}
+#objlist .ol-s span:is(.ol-task,.ol-live){display:block}
+
+/* ---------- the run line (waves, places): the number and what's left ---------- */
+body.hv-quiet #waveinfo .wi-l{display:none}
+body.hv-quiet #waveinfo :is(.wi-w,.wi-h){color:#fff}
+#waveinfo.hv-gone,#bossphase.hv-gone{opacity:0!important;transition:opacity .9s}
+
+/* ---------- a new objective, said once: big, short, and without the line the tracker is about to show ---------- */
+body.hv-quiet #banner h1{font-size:calc(38px*var(--ui));letter-spacing:4px}
+body.hv-quiet #banner.obj :is(p,#bannerk){display:none}
+
+/* ---------- the squad: who, and how they are. Orders and keys as they change, or until you know them ---------- */
+body.hv-quiet #squadhud{background:none;padding:0;text-shadow:var(--outline);bottom:96px}
+body.hv-quiet #squadhud:not(.sq-open){width:170px}
+body.hv-quiet #squadhud:not(.sq-open) :is(.sq-head>span:first-child,.sq-row:not(.down) .sq-o,.sq-gr,.sq-rev){display:none}
+body.hv-quiet #squadhud:not(.sq-open,.sq-new) :is(.sq-head,.sq-ord){display:none}
+
+/* a phone on its side: no room beside a banner for more than the line itself */
+@media (max-height:520px){ body.hv-quiet:not(.training) #objlist .ol-task{display:none} body.hv-quiet #banner h1{font-size:24px;letter-spacing:2px} }

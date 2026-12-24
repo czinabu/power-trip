@@ -44,6 +44,7 @@ import { objectiveHud } from '../game/objectives.js';
 import { calmHud, calmTarget } from '../game/aftermath.js';
 import { objectiveKey } from './objective-view.js';
 import { renderCompass } from './compass.js';
+import { powerUsed } from './hud-show.js';
 import { MOBILITY, MANDO_MOBILITY } from '../data/mobility.js';
 import { maxCharges, inCombat, formMob } from '../player/mobility.js';
 import { pickCut } from '../player/jedi/cutaim.js';
@@ -86,7 +87,7 @@ let fightT = -99;
 const GUARD_DIAL_DEG = { H: 0, L: -90, Lo: 180, R: 90 };   // where the guard dial's arc sits for each line, as you see it
 let guardDeg = 0;
 // top-right objectives checklist (training lessons, mission objectives): a window of up to 7 rows around the current one
-const CHECKLIST_SETTLE = 8;   // s an objective stays up before its list folds down to it
+const CHECKLIST_SETTLE = 11;   // s an objective stays up before its list folds down to it
 function renderChecklist(c){
   const el = $('objlist');
   // while the checklist is up it is the one home for the objective: the top-left run line would only repeat it
@@ -102,7 +103,7 @@ function renderChecklist(c){
   el.classList.add('on');
   setHtml(el, (c.kicker ? '<div class="ol-k">' + c.kicker + '</div>' : '') + (G.ngMuts.length && !G.training ? '<div class="ol-mut">' + ngMutsHtml() + '</div>' : '') + '<div class="ol-h">' + c.title + '</div>' + rows.map(i =>
     '<div class="ol-i' + (i.done ? ' done' : i.now ? ' now' : '') + '"><b>' + (i.done ? '✓' : i.now ? '▶' : '○') + '</b><span>' + i.text + '</span></div>' +
-      (i.sub && i.sub.length ? '<div class="ol-s' + (i.warn ? ' warn' : '') + '">' + i.sub.join('<br>') + (i.frac != null ? '<span class="ol-b"><i style="width:' + (clamp(i.frac, 0, 1) * 100).toFixed(1) + '%"></i></span>' : '') + '</div>' : '')).join('') +
+      (i.sub && i.sub.length ? '<div class="ol-s' + (i.warn ? ' warn' : '') + '">' + i.sub.map((s, k) => '<span class="' + (k === 0 && i.task ? 'ol-task' : 'ol-live') + '">' + s + '</span>').join('') + (i.frac != null ? '<span class="ol-b"><i style="width:' + (clamp(i.frac, 0, 1) * 100).toFixed(1) + '%"></i></span>' : '') + '</div>' : '')).join('') +
     (n > 7 ? '<div class="ol-n">' + c.items.filter(i => i.done).length + ' / ' + n + ' DONE</div>' : '') +
     '<div class="ol-hold">HOLD ' + objectiveKey() + ' · FULL OBJECTIVE</div>');   // (ui/objective-view.js)
 }
@@ -132,7 +133,7 @@ const _cdPrev = {}, _cdMax = {};
 function cdSlot(id, key, cost, base){
   const el = $(id); if (!el || el.style.display === 'none') return;
   const left = player.cds[key] || 0, prev = _cdPrev[key] || 0;
-  if (left > prev + 0.05) _cdMax[key] = left;
+  if (left > prev + 0.05){ _cdMax[key] = left; powerUsed(id); }
   _cdPrev[key] = left;
   const frac = left > 0 && _cdMax[key] ? clamp(left / _cdMax[key], 0, 1) : 0;
   el.style.setProperty('--cd', frac.toFixed(3));

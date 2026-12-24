@@ -257,15 +257,15 @@ const ALLY_LIST = [
     kicker: 'JEDI · HOTH', lore: 'A Jedi who stands with the squad in the snow.' },
   // the apprentices (data/apprentices.js): who grows up beside you
   { squad: 'TAVI', role: 'jedi', guest: { model: 'acolyte', look: 'TAVI 1', weapon: 'saber', color: 0xd2c4a2, eye: 0xffe6a0, cloth: 0x6b4f37, scale: 0.94 },
-    kicker: 'YOUR PADAWAN', lore: 'The last name on the Ledger, walked out of the pens on Tessaril. Learns what you learn.' },
+    kicker: 'YOUR PADAWAN', lore: 'A child of the Ledger, walked out of the pens on Tessaril. Learns what you learn.' },
   { squad: 'RIN', role: 'rifle', guest: { model: 'mandalorian', color: 0x7c8a96, eye: 0xffa040, cloth: 0x2e5a6a, scale: 0.8 },
-    kicker: 'YOUR FOUNDLING', lore: 'One of the ten off the dead ship. Calls the targets, and wants a helmet.' },
+    kicker: 'YOUR FOUNDLING', lore: 'One of the ten on the last ship out. Calls the targets, and wants a helmet.' },
   // ---- the Jedi's story ----
   { cast: 'MASTER VAEL', kicker: 'YOUR MASTER', lore: 'Your teacher, and the voice in your ear.' },
   { cast: 'TARN ODO', kicker: 'THE WALL', lore: 'A Soresu master who outlasted the Purge.' },
   { cast: 'SERA QUILL', kicker: 'THE ACROBAT', lore: 'An Ataru master, found in a cell and still quick.' },
   { cast: 'GENERAL KAST', kicker: 'THE KNIGHT', lore: 'Rhenna Kast, a Jedi general who never stopped fighting.' },
-  { cast: 'CAPTAIN DACE', kicker: 'CAPTAIN', lore: 'A captain who throws in with the Jedi.' },
+  { cast: 'CAPTAIN DACE', kicker: 'JEDI CAPTAIN', lore: 'Held a cruiser\'s bridge against boarders. Left a holocron behind.' },
   { cast: 'THE MANDALORIAN', kicker: 'HUNTER', lore: 'A hunter in beskar, on your side for once.' },
   // ---- the Mandalorian's story ----
   { cast: 'THE ARMORER', kicker: 'THE COVERT', lore: 'Keeps the covert\'s forge, and the covert.' },

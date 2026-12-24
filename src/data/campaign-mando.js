@@ -98,8 +98,7 @@ export const MANDO_CHAPTERS = {
     lines: {
       duel: [{ who: VX, rival: true, say: 'Foundling count aboard: ten. One unaccounted for. Searching.' }, 'One unaccounted for. Where is Rook?'],
       escape: [{ who: ROOK, say: 'Let go of me! LET GO!' }, 'It has Rook. It has Rook!'],
-      clear: ['The ship is up with ten foundlings aboard. VX-7 is gone, and Rook with it.',
-              'I know. I know. We will get him back. But not alone.'],
+      clear: ['The ship is up with ten foundlings aboard. VX-7 is gone, and Rook with it.'],   // (what the two of you say about it is on the walk: data/calm.js refuge)
     } },
   'trial-first': {
     title: 'THE EXILE\'S CHALLENGE', world: 'THE COVERT, ORVANE',
@@ -112,7 +111,7 @@ export const MANDO_CHAPTERS = {
             'He will not follow you into this unless you put him on the ground first. That is the custom. Answer it.'],
     opening: { lines: [[A, 'He is better than he looks, and he looks very good. Respect him. Then beat him.']] },
     lines: {
-      clear: ['Kael yields, and takes your hand.', { who: 'KAEL VARR', say: 'Skye is in a cell on the Gallows, his prison barge. Brakka went to ground on Thane two years back. And the Magistrate\'s droid always runs to the same place: wherever he is.' }],
+      clear: ['Kael yields, and takes your hand.', { who: 'KAEL VARR', say: 'Skye is in a cell on the Gallows, the Magistrate\'s prison barge. Brakka went to ground on Thane two years back. And that droid always runs to the same place: wherever he is.' }],
     } },
 
   // ---------------- ACT II: THE SCATTERED CLAN ----------------
@@ -277,11 +276,11 @@ export const MANDO_CHOICES = [
       { key: 'marked', label: 'MARK HIM', line: 'His name goes on the clan\'s list. Whatever happens to Nell, he answers for this.' } ] },
   { id: 'smiths', after: 'mustafar', default: 'freed', title: 'THE SMITHS OF CALDUS',
     who: 'BRAKKA',
-    lines: ['The forgemaster is down. The smiths who poured those helmets are chained to the moulds. They are his prisoners, and every one of them knows how to make his armour.',
-            'Cut them loose and they scatter, and some of them will sell what they know. Or bring the roof down on the moulds, and on them. Your call.'],
+    lines: ['The smiths who poured those helmets are still down there, chained above the moulds, and the water is coming up. They are his prisoners, and every one of them knows how to make his armour.',
+            'We set down and cut them loose, and some of them will sell what they know. Or we climb, and the ice closes over all of it. Your call.'],
     options: [
-      { key: 'freed', label: 'CUT THEM LOOSE', line: 'The smiths walk out across the ice. Some of them may talk.' },
-      { key: 'buried', label: 'BURY THE MELTWORKS', line: 'The meltworks comes down with the smiths still in it. Nobody makes his armour again.' } ] },
+      { key: 'freed', label: 'CUT THEM LOOSE', line: 'You set down and walk the smiths out across the ice. Some of them may talk.' },
+      { key: 'buried', label: 'LEAVE THEM TO THE ICE', line: 'You climb. The ice closes over the meltworks with the smiths still in it. Nobody makes his armour again.' } ] },
   { id: 'magistrate', after: 'end', default: 'ended', title: 'THE IRON MAGISTRATE',
     lines: ['He is down on his own throne, in armour beaten out of a hundred coverts.',
             'The clans would see him in chains, in front of every covert he broke. Or end it here, and nobody ever has to look at him again.'],
@@ -293,6 +292,12 @@ export const MANDO_CHOICES = [
 // the scenes for the Mando's story that aren't a chapter's opening (data/cutscenes.js)
 export const MANDO_BOSS = [[MAG, 'You came all this way for one boy. That is why your clans lose, Mandalorian. You never learned to let go of anything.'],
                            [A, 'This is the Way.']];
+
+// the win screen's line under VICTORY (game/summary.js)
+export const MANDO_VICTORY = 'THE IRON THRONE IS EMPTY';
+
+// the last look at the hero, once the last choice is made and before the epilogue's card (data/cutscenes.js SCENES.epilogue)
+export const MANDO_EPILOGUE_SCENE = [[A, 'It is done. Bring Rook home.']];
 
 // THE WAYS ON (a chapter's `doorway`: game/aftermath.js THE WAY ON): the chapters that share a place with the next one
 // walk straight into it. `at` 'next' is the next chapter's start on this same map; [x, z] a way off this map

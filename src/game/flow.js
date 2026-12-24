@@ -64,7 +64,7 @@ import { clearDowned } from './revive.js';
 import { playBossIntro } from './cutscene.js';
 import { coopRun } from '../net/run.js';
 import { resetReadout, beginWave } from './readout.js';
-import { nextChapter, retryChapter } from './campaign.js';
+import { nextChapter, askAtClose, tickChoice, retryChapter } from './campaign.js';
 import { startCalm } from './aftermath.js';
 import { storyBeat, clearComms, commsBusy } from './story.js';
 import { stageHolds } from '../ui/hud-stage.js';
@@ -599,6 +599,7 @@ function onTheDark(go){
 }
 
 export function updateFlow(dt){
+  tickChoice(dt);   // the story choice a chapter ends on, before whatever else its close has to show (game/campaign.js)
   tickMeditation();   // a learned form waits for the screens in front of it to close (meditation.js)
   tickFormsWindow(inCombat, upToast);   // the three can be re-picked until the chapter's (or survival wave's) fight is on (meditation.js)
   tickAbilityCards();   // so does a new ability's card (ui/ability-card.js)
@@ -648,7 +649,7 @@ export function updateFlow(dt){
   if ((shared.levelPhase === 'between' && holdForPicks) || (shared.levelPhase === 'travel' && holdScene)) shared.phaseT = Math.max(shared.phaseT, 1.4);   // a beat after the last screen closes
   if (shared.levelPhase === 'between' && shared.phaseT <= 0 && !holdForPicks){
     if (G.endless) startEndlessWave(); else startWave();
-  } else if (shared.levelPhase === 'chapterdone' && shared.phaseT <= 0 && !G.skillSelect && !abilityChoicePending() && (!popups || shared.phaseT < -40) && !forceToastHolds() && ((!commsBusy() && !stageHolds()) || shared.phaseT < -14)){   // a chapter's close (game/campaign.js): its last line said, its card read (ui/hud-stage.js) and its Force Level's rise up (ui/force-toast.js), then the upgrade screen
+  } else if (shared.levelPhase === 'chapterdone' && shared.phaseT <= 0 && !shared.askFirst && !G.skillSelect && !abilityChoicePending() && (!popups || shared.phaseT < -40) && !forceToastHolds() && ((!commsBusy() && !stageHolds()) || shared.phaseT < -14)){   // a chapter's close (game/campaign.js): its last line said, its card read (ui/hud-stage.js), its choice made and its Force Level's rise up (ui/force-toast.js), then the upgrade screen
     setPhase('travel', 1.6);
     openSkillTree();
   } else if (shared.levelPhase === 'travel' && shared.phaseT <= 0 && !holdScene){
@@ -679,7 +680,7 @@ export function updateFlow(dt){
         // LEVEL CLEARED — the chapter's upgrade page opens (its skill points + a chance to shop), then the
         // 'travel' beat runs out on sim time (frozen while the overlay is up) and the next world loads.
         showBanner(G.chapter >= 0 ? 'CHAPTER COMPLETE' : 'AREA CLEARED', 'The Force flows onward.', 1.6);
-        if (G.chapter >= 0){ G.chapterClosed = G.chapter; storyBeat('clear', { brisk: true }); if (!startCalm()) setPhase('chapterdone', 2.2); checkUnlocks(1600, true); saveAtClose(); }   // (a chapter: the voice's last word first, and the calm after the hold: game/aftermath.js)
+        if (G.chapter >= 0){ G.chapterClosed = G.chapter; storyBeat('clear', { brisk: true }); askAtClose(); if (!startCalm()) setPhase('chapterdone', 2.2); checkUnlocks(1600, true); saveAtClose(); }   // (a chapter: the voice's last word first, and the calm after the hold: game/aftermath.js)
         else { setPhase('travel', 1.6); openSkillTree(); }
       }
     }

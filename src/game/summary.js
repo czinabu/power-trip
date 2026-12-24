@@ -12,9 +12,8 @@ import { overlay, survivalUnlocked, refreshSurvivalLock, refreshGateLock, setOve
 import { closeReadout } from './readout.js';
 import { readoutSummaryHtml } from '../ui/readout-ui.js';
 import { campaignWon } from './campaign.js';
-import { storyHero, epilogueText } from '../data/campaign.js';
+import { storyHero, epilogueText, victoryLine } from '../data/campaign.js';
 import { noteEnding, gateOpen, GATE_WIN } from './gate.js';
-import { TROOPER_VICTORY } from '../data/campaign-trooper.js';
 import { isArcadeId } from '../data/arcade.js';
 import { noteCampaignWon, ngNextTier } from './profile.js';
 import { tierName, NG_WORDS } from '../data/ngplus.js';
@@ -108,6 +107,6 @@ export function victory(afterEpilogue){
     setOverlayState('victory');
     // NEW GAME+ (data/ngplus.js): the first win opens it, each tier beaten the next (Act IV is no tier of it)
     const ngNow = ngNextTier(G.hero), ngLine = gate ? '' : ngRun > 0 ? '★ ' + tierName(ngRun) + ' BEATEN · ' + NG_WORDS.won(ngRun).toUpperCase() + ' ★' : ngNow && !ngBefore ? '★ ' + tierName(ngNow) + ' UNLOCKED ★' : '';
-    document.getElementById('ovsub').textContent = newlyUnlocked ? '★ SURVIVAL MODE UNLOCKED ★' : gateNew ? '★ ACT IV · THE SITH GATE UNLOCKED ★' : gate ? GATE_WIN : ngLine || (storyHero() === 'trooper' ? TROOPER_VICTORY : 'THE HERALD OF THE VOID IS NO MORE');
+    document.getElementById('ovsub').textContent = newlyUnlocked ? '★ SURVIVAL MODE UNLOCKED ★' : gateNew ? '★ ACT IV · THE SITH GATE UNLOCKED ★' : gate ? GATE_WIN : ngLine || victoryLine();
   }, 1400);
 }

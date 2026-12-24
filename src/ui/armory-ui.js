@@ -23,6 +23,7 @@ import { svgIcon } from './icons.js';
 import { tabRow, pips, rankTrack, LOCK_IC, revealDetail } from './mastery-kit.js';
 import { gunId } from '../player/gun-moves.js';
 import { forceToastHolds } from './force-toast.js';
+import { wordsUp } from '../game/story.js';
 
 const menuPanel = document.getElementById('forms');
 const runPanel = document.getElementById('armory');
@@ -165,7 +166,7 @@ const pending = [], pendingGuns = pending;
 setArmoryPickHook((id) => { if (!pending.includes(id)) pending.push(id); });
 // game/flow.js, every frame of play: open once nothing else holds the screen
 export function tickArmory(){
-  if (!pending.length || armoryPickUp() || G.mode !== 'play' || coopRun.holdPopups || G.paused || G.skillSelect || G.cardUp || G.cutscene || performance.now() < (shared.unlockHold || 0) || forceToastHolds()) return;   // (and after the Armorer's beat: ui/force-toast.js)   // (a chapter's close: after its CHAPTER COMPLETE beat, game/flow.js checkUnlocks)
+  if (!pending.length || armoryPickUp() || G.mode !== 'play' || coopRun.holdPopups || G.paused || G.skillSelect || G.cardUp || G.cutscene || performance.now() < (shared.unlockHold || 0) || forceToastHolds() || wordsUp()) return;   // (and after the Armorer's beat: ui/force-toast.js; never over a line or a closing card)   // (a chapter's close: after its CHAPTER COMPLETE beat, game/flow.js checkUnlocks)
   const id = pending.shift();
   const known = ARMORY_ORDER.filter(w => weaponOwned(w));
   ctx = { mode: 'pick', panel: runPanel, edit: true, known, kit: { ...kitOf() }, fresh: id, focus: id,

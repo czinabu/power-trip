@@ -6,7 +6,7 @@
 //     A NAME IN THE LEDGER, data/side-quests.js). Tavi starts with a training saber, learns the powers and the form your
 //     run is using (a run's Force Tree picks: G.unlocked, the branches you trained, G.stance), earns a saber of their own,
 //     and that blade leans the way you lean (data/alignment.js).
-//   THE MANDO takes in a FOUNDLING: RIN, one of the covert's children you got off the dead ship at the refuge. Rin starts
+//   THE MANDO takes in a FOUNDLING: RIN, one of the covert's ten children you put on the last ship out. Rin starts
 //     as a SPOTTER (no shots: marks the foe nearest you, and that foe takes more from your weapons), then carries a
 //     carbine, then fights as a warrior of the clan.
 //   THE TROOPER promotes one SQUADMATE to SECOND (one of the fire team: data/allies.js roster; always called in first).
@@ -74,9 +74,9 @@ export const APPRENTICES = {
   },
   mando: {
     name: 'RIN', title: 'FOUNDLING', kicker: 'YOUR FOUNDLING', post: 'covert',
-    meet: { chapter: 'refuge' }, meetLock: 'Clear the refuge in the campaign',
+    meet: { chapter: 'refuge' }, meetLock: 'Clear THE LAST SHIP in the campaign',
     take: 'TAKE RIN IN', takeLine: 'Rin comes along in solo play, in one of your squad\'s places, and grows from spotter to fighter',
-    blurb: 'Rin, one of the ten foundlings you got off the dead ship. Rin stayed in line. Rin wants a helmet more than anything.',
+    blurb: 'Rin, one of the ten foundlings you put on the last ship. Rin stayed in line. Rin wants a helmet more than anything.',
     cap: [1, 2, 3, 3],   // by your clan rank: Foundling, Verd, Alor, Mand'alor
     stages: [
       { nm: 'SPOTTER', xp: 0, line: 'Rin carries a carbine they aren\'t allowed to fire yet, and calls out the foe nearest you. Hit the marked one: it takes more.',
@@ -96,7 +96,7 @@ export const APPRENTICES = {
   },
   trooper: {
     name: null, title: 'SECOND', kicker: 'YOUR SECOND', post: 'kamino',
-    meet: { rank: 1 }, meetLock: 'Make Sergeant (the Jedha line, in the campaign)',
+    meet: { rank: 1 }, meetLock: 'Make Sergeant (DOCK SHIFT, in the campaign)',
     take: 'PROMOTE', takeLine: 'Your second hits harder, takes more, and holds the squad together when you are down. Solo play only',
     blurb: 'Pick one of the fire team to be your second: the one who takes the squad when you are down.',
     cap: [0, 1, 2, 2, 3, 3, 3],   // by your service rank: Trooper, Sergeant, Lieutenant, Captain, Commander, ARC, Marshal
@@ -145,7 +145,7 @@ export const APPRENTICE_TALK = {
     ['This is the Way.', 'Verd. A warrior of the clan. Took me long enough.', 'One day I\'ll find a foundling of my own. I\'ll be the one who comes back for them.'],
   ],
   trooper: [
-    ['A stripe. On me. Brisk is going to be unbearable.', 'You go down, I take the squad. Just don\'t go down, Captain.'],
+    ['A stripe. On me. Brisk is going to be unbearable.', 'You go down, I take the squad. So don\'t go down.'],
     ['Sergeant. Vant says welcome to the headaches.', 'When you drop, they look at me now. I don\'t let them see I\'m scared.'],
     ['Sergeant major. Never thought I\'d outrank the coffee.', 'I\'ve got the squad. I\'ve always got the squad.'],
     ['Lieutenant. Same job, nicer bars.', 'If it comes to it, I get them out. You taught me that. Don\'t make me use it.'],

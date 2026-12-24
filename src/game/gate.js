@@ -105,12 +105,12 @@ export function gateRecapHtml(){
   const R = GATE_RECAP;
   return '<div class="gx-recap"><div class="gx-rk"><span>' + esc(R.title) + '</span><em>' + esc(R.line) + '</em></div><div class="gx-relics">' +
     STORIES.map((s, k) => {
-      const st = R.stories[s], won = storyBeaten(s);
+      const st = R.stories[s], won = storyBeaten(s), line = st.lines[won ? 1 : 0], mine = endings()[s] || {};
       return '<article class="gx-relic gx-' + s + (won ? ' won' : ' unplayed') + '" style="--i:' + k + '">' +
         '<header><i class="gx-g">' + GLYPH[s] + '</i><div><b>' + esc(st.name) + '</b><small>' + esc(won ? FILE_NO[s] : st.world) + '</small></div></header>' +
         (won ? '<div class="gx-end"><span>' + esc(R.yours) + '</span><strong>' + esc(endingTitle(s)) + '</strong></div>'
              : '<div class="gx-stamp">' + esc(R.unplayed) + '</div>') +
-        '<p>' + esc(st.lines[won ? 1 : 0]) + '</p>' +
+        '<p>' + esc(line.by ? line[mine[line.by]] || line.else : line) + '</p>' +
         (s === 'trooper' && won ? '<div class="gx-redact" aria-hidden="true"><i></i><i></i></div>' : '') +
         '</article>';
     }).join('') + '</div></div>';

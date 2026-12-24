@@ -70,7 +70,7 @@ export const SIDE_QUESTS = [
         say: all('Tavi is out of the cell. Stay with the child, and keep everything off them until they are through the gate.'),
         task: all('Guard Tavi out through the gate') },
     ],
-    done: all('Tavi is aboard. One more name in the Ledger, crossed off and safe.'),
+    done: all('Tavi is aboard. One more name out of that Ledger is safe.'),
     choice: { title: 'TAVI\'S JAILER', lines: ['The officer who kept Tavi locked up is cuffed at the gate. Tavi is watching you from the ramp.', 'The Inquisitors\' ship lands in an hour. They do not forgive failure.'],
       options: [ { key: 'take', side: 'light', label: 'TAKE HIM WITH YOU', line: 'He answers for it in a cell on Tython, alive. Tavi sees how it is done.' },
                  { key: 'leave', side: 'dark', label: 'LEAVE HIM IN TAVI\'S CELL', line: 'Locked in, for the Inquisitors to find. Let him learn what Tavi learned.' } ] },

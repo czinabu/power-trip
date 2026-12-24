@@ -1,7 +1,8 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // CO-OP GROUP CHOICE SMOKE TEST — a story choice in co-op (game/group-choice.js): both screens are asked at once, picks
 // stay hidden until everyone has chosen, a split is settled by a roll, both screens tell the winner's story, and each
-// player's own pick moves their own meter. Agreed picks need no roll.
+// player's own pick moves their own meter. Agreed picks need no roll. The first is asked where the story asks it, at the
+// close of the chapter it follows, before either screen hands anything over; the second once the run has moved past that.
 //   npm run build && node tools/smoke/coop-choice.mjs   (SHOTS=dir saves screenshots)
 
 import { chromium } from 'playwright';
@@ -28,6 +29,7 @@ async function open(name, coopName){
   }, coopName);
   await page.goto(url, { waitUntil: 'commit' });
   await page.waitForFunction(() => window.GAME && window.GAME.G, null, { timeout: 90000, polling: 250 });
+  if (!SHOTS) await page.evaluate(() => { GAME.gfx.composer.render = () => {}; GAME.gfx.renderer.render = () => {}; });   // (nothing drawn: the game itself runs at full speed)
   return page;
 }
 const connected = (page) => page.waitForFunction(() => /Connected/.test(document.getElementById('coopstatus').textContent), null, poll);
@@ -71,8 +73,9 @@ try {
   const align = (page, h) => page.evaluate((h) => GAME.PROFILE.alignOf(h), h);
   const card = (page) => page.evaluate(() => (document.querySelector('#chapcard.open') || {}).textContent || '');
   // no foes, and the pop-ups the jump between chapters handed over seen (they'd sit over the card)
+  const sweep = () => { for (const e of GAME.enemies) GAME.damageEnemy(e, 99999, null, 0, false, false); GAME.G.spawnQueue.length = 0; };
   const clear = async (page) => {
-    await page.evaluate(() => { for (const e of GAME.enemies) GAME.damageEnemy(e, 99999, null, 0, false, false); GAME.G.spawnQueue.length = 0; });
+    await page.evaluate(sweep);
     for (let i = 0; i < 20; i++){
       await page.waitForTimeout(400);
       const up = await page.evaluate(() => { const b = document.querySelector('#abilitycard.open [data-next]'); if (b) b.click(); const m = document.querySelector('#meditate.open .go, #armory.open [data-go]'); if (m) m.click(); return !!(b || m); });
@@ -87,7 +90,15 @@ try {
 
   // 1. A SPLIT: everyone is asked at once, picks stay hidden until all are in, a roll settles it, the same story on both
   const a0 = { host: await align(host, 'jedi'), guest: await align(guest, 'mando') };
-  await host.evaluate((p) => { GAME.G.chapter = p; GAME.nextChapter(); }, archive);
+  // (its mission is won here, objective by objective; what each screen puts up from then on is noted, in order)
+  for (const p of [host, guest]) await p.evaluate(() => { window.__pages = []; const q = (s) => document.querySelector(s);
+    window.__watch = setInterval(() => { const k = q('#chapcard.open .cc-choice') ? 'choice' : q('#abilitycard.open') || q('#meditate.open') || q('#armory.open') ? 'pop-up' : q('#skilltree').style.display === 'flex' ? 'upgrades' : '';
+      if (k && GAME.G.chapterClosed === GAME.G.chapter && __pages[__pages.length - 1] !== k) __pages.push(k); }, 60); });
+  for (let i = 0; i < 40 && !(await host.evaluate(() => GAME.shared.levelPhase === 'chapterdone')); i++){
+    await host.evaluate(() => { if (GAME.G.cutscene) GAME.cutscene.skipScene(); else GAME.skipObjective(); }); await host.evaluate(sweep);
+    await guest.evaluate(() => { if (GAME.G.cutscene) GAME.cutscene.skipScene(); }); await host.waitForTimeout(700);
+  }
+  await host.evaluate(sweep);
   await host.waitForFunction(() => /GROUP CHOICE/.test((document.querySelector('#chapcard.open') || {}).textContent || ''), null, poll);
   await guest.bringToFront();
   await guest.waitForFunction(() => /GROUP CHOICE/.test((document.querySelector('#chapcard.open') || {}).textContent || '') && document.querySelector('#chapcard.open .cc-opt'), null, poll);
@@ -106,7 +117,16 @@ try {
   if (!rh.res.picks.every(p => p[2] >= 1 && p[2] <= 100)) throw new Error('a split was not rolled: ' + JSON.stringify(rh.res));
   console.log('ok   split rolled: ' + JSON.stringify(rh.res.picks) + ' -> ' + rh.res.k);
   for (const p of [guest, host]) await p.evaluate(() => { const b = document.querySelector('#chapcard.open .cc-vote .go'); if (b) b.click(); });
+  // then what the chapter hands over, on each screen, and the road on
+  for (let i = 0; i < 60 && !(await host.evaluate((p) => GAME.G.chapter === p + 1, archive)); i++){
+    for (const p of [host, guest]) await p.evaluate(() => { for (const s of ['#abilitycard.open [data-next]', '#abilitycard.open [data-pick="0"]', '#meditate.open .go', '#meditate.open .btn', '#armory.open [data-go]']){ const b = document.querySelector(s); if (b && b.offsetParent) return b.click(); }
+      if (document.querySelector('#skilltree').style.display === 'flex') document.getElementById('continueBtn').click(); });
+    await host.waitForTimeout(500);
+  }
   await host.waitForFunction((p) => GAME.G.chapter === p + 1, archive, poll);
+  const order = await Promise.all([host, guest].map(p => p.evaluate(() => { clearInterval(__watch); return __pages; })));
+  if (order.some(o => o[0] !== 'choice')) throw new Error('something came up before the choice at the close: ' + JSON.stringify(order));
+  console.log('ok   asked first at the close on both, then: ' + order.map(o => o.slice(1).join(', ') || 'nothing').join(' · '));
   const sh = await host.evaluate(() => GAME.G.story.ledger), sg = await guest.evaluate(() => GAME.G.story.ledger);
   if (sh !== rh.res.k || sg !== rh.res.k) throw new Error('the story is not the winner on both: ' + sh + ' / ' + sg);
   const a1 = { host: await align(host, 'jedi'), guest: await align(guest, 'mando') };
@@ -122,9 +142,12 @@ try {
   await clear(host); await clear(guest);
   await guest.evaluate(() => GAME.cutscene.skipScene()); await host.evaluate(() => GAME.cutscene.skipScene());
   await host.evaluate((p) => { GAME.G.chapter = p; GAME.nextChapter(); }, archive);
-  // (the guest's pop-ups from the jump come first, and the choice right after them; its tab in front, where frames run)
+  // (the guest's pop-ups from the jump come first, and the choice right after them, once nobody is left to fight; its tab in
+  // front, where frames run)
   await guest.bringToFront();
-  await guest.waitForFunction(() => { GAME.clearComms(); const b = document.querySelector('#abilitycard.open [data-next]'); if (b) b.click(); return document.querySelector('#chapcard.open .cc-opt'); }, null, { timeout: 60000, polling: 400 });
+  for (let i = 0; i < 100 && !(await guest.evaluate(() => { GAME.clearComms(); const b = document.querySelector('#abilitycard.open [data-next]'); if (b) b.click(); return !!document.querySelector('#chapcard.open .cc-opt'); })); i++){
+    await host.evaluate(sweep); await guest.waitForTimeout(400);
+  }
   await guest.click('#chapcard.open .cc-opt[data-go="saved"]');
   await host.waitForFunction(() => document.querySelector('#chapcard.open .cc-opt'), null, poll);
   await host.click('#chapcard.open .cc-opt[data-go="saved"]');

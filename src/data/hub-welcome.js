@@ -6,6 +6,8 @@
 //
 // A hub's welcome:
 //   guide   the speaker's name (as the story writes it), over every line
+//   standIn someone else for it while the guide is away in this hero's own campaign: `next` lists the chapters it is so
+//           before (the one CONTINUE CAMPAIGN would play), and the rest replaces the fields here
 //   hello   what they say on arriving (and on the card) · away: instead, to a hero visiting another's hub (a co-op guest) · guest: added for a
 //           co-op guest (the host picks the missions)
 //   places  the card's rows: [label, wing, station id, what it's for, (a guest's line instead)]. The station's own name and
@@ -19,6 +21,9 @@
 export const WELCOME = {
   temple: {
     guide: 'MASTER VAEL',
+    // (Vexis has him, from the end of THE EMBER ACADEMY until VAEL'S CHAINS)
+    standIn: { next: ['chase', 'return', 'spearhead', 'chains'], guide: 'GENERAL KAST',
+      hello: 'Vael should be the one greeting you. Until we have him back, the temple has me. Rest while you can, Knight. Then we go and get him.' },
     hello: 'Welcome to the hidden temple, young one. Few in the galaxy know it is here. Rest when you can: when the galaxy calls, this is where we answer.',
     away: 'Welcome to the hidden temple, friend. Few outside the Order have walked these halls. Rest here while you can.',
     guest: 'You walk with a party here. Whoever leads it chooses the mission, and you go together.',
@@ -41,7 +46,7 @@ export const WELCOME = {
   },
   kamino: {
     guide: 'SGT. VANT',
-    hello: 'Welcome to the citadel, Captain. The rain never stops on Kamino, and neither do we. Quick walk round, then we ship out.',
+    hello: 'Welcome to the citadel, brother. The rain never stops on Kamino, and neither do we. Quick walk round, then we ship out.',
     away: 'Welcome to the citadel. Don\'t mind the rain, it never stops on Kamino. Quick walk round, then we ship out.',
     guest: 'You\'re with a squad. Whoever leads it picks the op, and we all go together.',
     places: [
@@ -57,7 +62,7 @@ export const WELCOME = {
       { wing: 'deck', station: 'map', say: 'Every deck runs off this hangar. The map, or any transit beacon, gets you to the others double time.' },
       { wing: 'warroom', station: 'calls', say: 'Calls for aid come in on this board. Somebody out there always needs a squad. More come in as you make rank.' },
       { wing: 'warroom', station: 'table', say: 'The holotable. Every op starts here.',
-        last: 'Pick your first op here, Captain. Rusty? The campaign eases you in, and the firing range, east off the hangar, drills every move.',
+        last: 'Pick your first op here, brother. Rusty? The campaign eases you in, and the firing range, east off the hangar, drills every move.',
         guestLast: 'Whoever leads the squad picks the op at this table. When they go, you go with them.' },
     ],
   },

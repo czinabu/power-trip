@@ -3,9 +3,14 @@
 // stretch of waves) and the next chapter card. The field is cleared and the score drops away; a marker comes up at the
 // rally point (the story's voice waits there if they stayed on set: game/onset.js) and a short exchange plays over the
 // comms while you walk to it (data/calm.js), in brisk lines that don't keep you waiting. Reaching it closes the chapter at
-// once, whatever is still to be said (the rest is dropped, and the Chapter complete card goes with it): the upgrade screen,
-// then the next card (game/flow.js 'chapterdone'). It closes on its own
+// once, whatever is still to be said (the rest goes to the story log, and the Chapter complete card goes with it): the
+// upgrade screen, then the next card (game/flow.js 'chapterdone'). It closes on its own
 // after CALM_CFG.max seconds, wherever you are. Nobody can fall during it (player/damage.js): the chapter is already won.
+//
+// WHAT COMES BEFORE THE MARKER. A mission chapter's own closing words, the ones its card doesn't hold (game/story.js
+// clearWords), are said first: the marker comes up with the last of them, and never waits longer than CALM_CFG.markMax. A
+// chapter that ends on a choice asks it then (game/campaign.js askAtClose), and the marker comes up once it's made, so the
+// exchange on the walk can answer it. HOLD F goes past all of it but the choice.
 //
 // Every story's campaign (Jedi, Mandalorian, ARC trooper), solo and co-op: the host runs it and its snapshots carry the
 // rally point to the guests (net/foes.js), who see the same marker; whoever reaches it first closes it for everyone, and
@@ -26,12 +31,13 @@ import { interactReady } from './interact.js';
 import { inputKeys } from '../engine/gamepad.js';
 import { playerPos } from '../player/helpers.js';
 import { makeBeacon, removeMarker, pulseMarker, heroIn } from './objectives.js';
-import { comms, dropComms, clearComms } from './story.js';
+import { comms, dropComms, clearComms, clearWords, lineToCome } from './story.js';
+import { answer } from './choices.js';
 import { stageHolds, finishCard } from '../ui/hud-stage.js';
 import { onSetFigures, meetAt } from './onset.js';
 import { CALM, CALM_CFG } from '../data/calm.js';
 import { LEVELS } from '../data/levels.js';
-import { chapterOrder, storyHero, storyVoice } from '../data/campaign.js';
+import { chapterOrder, storyHero, storyVoice, forHero } from '../data/campaign.js';
 import { MISSIONS } from '../data/missions.js';
 import { findClearSpawn, groundAt, segBlockedBySolids } from '../world/collision.js';
 import { removeEnemy } from '../enemies/cleanup.js';
@@ -42,14 +48,15 @@ import { templeDoors, doorState, doorFront, doorThrough, openDoors, goThrough, l
 import * as THREE from 'three';
 
 const COLOR = 0x9fe0ff;
-const CALM_TAG = 'calm';   // the exchange's lines on the comms strip (game/story.js comms opts.tag): brisk, and dropped when it ends
+export const CALM_TAG = 'calm';   // the closing words and the exchange on the comms strip (game/story.js comms opts.tag): brisk, and dropped when it ends
 const say = (lines, front) => comms(lines, { brisk: true, tag: CALM_TAG, front });
 // the calm running now. host: { t, at: {x, z}, mark, said, label, who }; a guest's copy is shown, not run (A.guest)
 const A = { on: false, t: 0, at: null, mark: null, said: false, label: '', who: '', reached: false, guest: false, sent: false, then: null, wait: 0, seen: false, door: null, doorSt: 0, doorT: 0 };
 export const calmOn = () => A.on;
 
 const chapterNow = () => G.chapter >= 0 ? chapterOrder(G.actTwo)[G.chapter] : null;
-// the chapter's own exchange, or one from the pool for how it ended; false: no calm for it
+// the chapter's own exchange, or one from the pool for how it ended (none on top of closing words of its own that are still
+// being said as you walk); false: no calm for it
 function exchangeFor(c){
   const book = CALM[storyHero()] || CALM.jedi, own = book.chapters && book.chapters[c.id];
   if (own === false) return false;
@@ -57,9 +64,12 @@ function exchangeFor(c){
   const def = c.kind === 'mission' && MISSIONS[c.mission], last = def && def.objectives[def.objectives.length - 1];
   const kind = def ? (last && CALM_CFG.after.includes(last.kind) ? last.kind : null) : 'hold';   // (a wave chapter was a hold)
   if (!kind) return false;
+  if (def && c.lines && clearWords(forHero(c.lines.clear, G.hero)).rest.length) return [];
   const pool = book[kind] || book.hold;
   return pool && pool.length ? pool[G.chapter % pool.length] : [];
 }
+// its lines, as they stand when they are said: one can turn on the choice just made ({ by: 'ilsa', spared: […], struck: […] })
+const exchange = () => { const L = A.lines; return L.by ? L[answer(L.by)] || L.else || [] : L; };
 
 // the rally point: where the voice stands, if they stayed on set and are a walk away; otherwise open ground a walk off
 function rallySpot(){
@@ -143,6 +153,7 @@ function skipHeld(dt){
 }
 function skipNow(){
   A.skipT = 0;
+  if (shared.askFirst){ clearComms(); finishCard(); return; }   // (the choice is still to come: on to it now)
   if (A.door){ dropMark(); goThrough(() => endCalm(false)); return; }   // (straight into the dark, where the next chapter comes up)
   endCalm(false);
 }
@@ -151,7 +162,7 @@ export function calmHud(){
   if (!A.on) return null;
   const d = A.door, st = d ? (A.guest ? A.doorSt || 0 : doorState()) : 0;
   let status = !A.at ? 'TAKE A BREATH' : d ? (st ? d.through || 'WALK THROUGH THE DOORS' : d.to || 'WALK TO THE MARKER') : A.reached ? 'REGROUPED' : 'NO RUSH · WALK TO THE MARKER';
-  if (A.at && !A.guest && st < 2) status += A.skipT > 0 ? ' · MOVING ON ' + '▮'.repeat(Math.ceil(A.skipT / SKIP_HOLD * 5)).padEnd(5, '▯') : ' · ' + skipWord();
+  if (A.t >= CALM_CFG.markAt && !A.guest && st < 2) status += A.skipT > 0 ? ' · MOVING ON ' + '▮'.repeat(Math.ceil(A.skipT / SKIP_HOLD * 5)).padEnd(5, '▯') : ' · ' + skipWord();
   return { title: A.who ? A.label + ' · ' + A.who : A.label, status };
 }
 export const calmTarget = () => A.on && A.at ? A.at : null;
@@ -162,21 +173,23 @@ export function updateAftermath(dt){
   if (A.guest || G.coopGuest){ updateGuest(dt); return; }
   if (!A.on || dt <= 0) return;
   A.t += dt;
-  if (!A.at && A.t >= CALM_CFG.markAt){
+  if (!A.at && markDue()){
     const r = rallySpot();
     A.at = { x: r.x, z: r.z }; A.who = r.who;
     showMark(r.x, r.z);
-    const voice = storyVoice(undefined, chapterNow());
-    if (A.lines.length) say(A.lines.map(([who, line]) => ({ who: who || voice, say: line })));
+    const voice = storyVoice(undefined, chapterNow()), lines = exchange();
+    if (lines.length) say(lines.map(([who, line]) => ({ who: who || voice, say: line })));
     A.said = true;
   }
   if (A.mark) pulseMarker(A.mark, dt, G.gt);
+  if (A.t >= CALM_CFG.markAt && skipHeld(dt) && (!A.door || doorState() < 2)){ skipNow(); return; }
   if (!A.at) return;
-  if (skipHeld(dt) && (!A.door || doorState() < 2)){ skipNow(); return; }
   A.reached = A.reached || heroIn(A.at.x, A.at.z, CALM_CFG.reach);   // (either hero, in co-op)
   if (A.door){ updateDoor(); return; }
   if ((A.reached && A.t >= CALM_CFG.min) || A.t >= CALM_CFG.max) endCalm(false);   // (the exchange doesn't hold the way out)
 }
+// when the marker comes up (WHAT COMES BEFORE THE MARKER above)
+const markDue = () => A.t >= CALM_CFG.markAt && !shared.askFirst && doorState() < 2 && (A.t >= CALM_CFG.markMax || !lineToCome(CALM_TAG));
 // a doorway calm: at the doors they open and the marker moves just past them; through them the screen goes dark and
 // the chapter closes. Past the calm's time limit the doors open on their own, and a while after that it closes anyway
 function updateDoor(){
@@ -198,15 +211,19 @@ function updateDoor(){
 }
 
 /* ---------- co-op ---------- */
-// net/foes.js: what the host's snapshot carries ([x, z] of the rally point while a calm is up)
+// net/foes.js: what the host's snapshot carries while a calm is up ([x, z] of the rally point; 1 before it has one)
 export function calmSnap(){
-  if (!(A.on && !A.guest && A.at)) return undefined;
+  if (!A.on || A.guest) return undefined;
+  if (!A.at) return 1;
   const at = [Math.round(A.at.x * 10) / 10, Math.round(A.at.z * 10) / 10];
   return A.door ? [...at, doorState()] : at;   // (a doorway calm: whether the doors are open, or the host has gone through)
 }
 // a guest: the host's snapshot. Shows the marker while the host's calm is up; takes it down when it ends
 export function calmSync(af){
-  if (af){
+  if (af === 1){   // the closing words, or the choice: no marker yet
+    A.seen = true;
+    if (!A.on){ Object.assign(A, { on: true, guest: true, at: null, who: '', reached: false, sent: false, door: null, label: (CALM[storyHero()] || CALM.jedi).label || 'REGROUP' }); G.calm = true; }
+  } else if (af){
     A.seen = true;
     const c = chapterNow(), door = af.length > 2 && c && c.doorway ? c.doorway : null;
     if (!A.on || !A.at || A.at.x !== af[0] || A.at.z !== af[1]){ Object.assign(A, { on: true, guest: true, at: { x: af[0], z: af[1] }, who: '', reached: false, sent: false, door, label: (door && door.label) || (CALM[storyHero()] || CALM.jedi).label || 'REGROUP' }); showMark(af[0], af[1]); G.calm = true; }
@@ -225,7 +242,7 @@ function updateGuest(dt){
     const p = playerPos();
     if (Math.hypot(p.x - A.at.x, p.z - A.at.z) < CALM_CFG.reach){ A.reached = true; A.sent = true; if (connected()) send({ t: 'afr' }); }
   }
-  if (A.then && !A.on && !stageHolds() && (A.seen || (A.wait -= dt) <= 0)){ const f = A.then; A.then = null; f(); }   // (no calm came, or it ended)
+  if (A.then && !A.on && !shared.askFirst && !stageHolds() && (A.seen || (A.wait -= dt) <= 0)){ const f = A.then; A.then = null; f(); }   // (no calm came, or it ended)
   if (!G.coopGuest && A.guest){ A.on = false; A.at = null; G.calm = false; dropMark(); A.guest = false; }   // (left the host's run)
 }
 // the host: a guest reached the rally point (it counts as there once the exchange has had its say)

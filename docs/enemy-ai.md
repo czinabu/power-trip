@@ -235,7 +235,7 @@ into it at the same points it calls `duel.js`. `window.GAME.tactics` exposes the
 
 ## How each side fights
 
-![The Purge's paired charge, the Choir's song, the Turned's lift and the Drill's rank](enemy-ai/four-sides.jpg)
+![The Purge's paired charge, the Choir's song, the Turned's cover and the Drill's rank](enemy-ai/four-sides.jpg)
 
 Four of the sides you meet have a way of fighting that nobody else has. `src/data/ways.js` says what each one is, how it is
 beaten, and holds every number. The uniform decides it (`src/data/factions.js`, `src/enemies/look.js`): a mission, an open
@@ -257,12 +257,15 @@ duellists and bosses never take part, nor does a foe a mission has given somethi
   them, a co-op guest is sent them with the foe (`net/foes.js`), and every screen draws the pose, the lights, the shouts and
   the sound from them alone (`drawWays`). Code that decides anything never plays a sound or prints a word itself.
 - **Marks:** the rings, lines and threads are `src/enemies/ways/marks.js`: a strong colour over a near-black edge, like a
-  squadmate's ring, because a glow alone washes out on snow and sand. Ask for one every frame it should be there; what
-  nobody asked for is put away.
+  squadmate's ring, because a glow alone washes out on snow and sand. The ones on the floor lean with a hillside. Ask for
+  one every frame it should be there; what nobody asked for is put away.
 - **On a mission's goal:** troops marching on a hold or an escort join in when you are close enough to turn them, or when you
   stand at the goal with them close by.
 - **With a squad beside you:** foes busy with a squadmate can be called into it (picked last), and the pause between one move
   and the next is longer for each squadmate standing near you (`WITH_SQUAD`).
+- **How hard they are:** in scripted fights against the same ten foes, no side costs a Jedi more health than the Empire does.
+  A trooper with a squad who answers what a side does loses about what the Empire takes from him; one who ignores the
+  Turned or the Choir loses about a third more. Measure again after changing a number.
 - **Trying one:** the sandbox's SIDE pick, or `GAME.sides.set('choir')` in the console before anything comes in.
 - **Tests:** `npm run smoke:factions` plays each side, every answer to it and every mode that can send it;
   `npm run smoke:coop-factions` does it with a guest.

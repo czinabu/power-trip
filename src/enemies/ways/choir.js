@@ -50,6 +50,7 @@ function unhold(Z, o){
   const i = Z.held.indexOf(o); if (i >= 0) Z.held.splice(i, 1);
   if (o.dmgRule === heldRule){ o.dmgRule = null; o.hpFloor = 0; }
 }
+const ROCKS = { stagger: 1, recover: 1, chase: 1 };   // a blow only rocks one that hangs there. Thrown, floored or taken hold of, it is out of the light
 function goLimp(o, e){ take(o); o.wayBusy = true; o.limpT = o.sungUp ? 99 : C.rise; mode(o, 'l', e.nid); }
 function getUp(o, e){
   o.sungUp = true; o.hp = Math.max(o.hp, Math.round(o.maxHp * C.riseHp));
@@ -86,6 +87,7 @@ function sing(dt, hero, list, S){
     if (lost(o) || o.converted){ unhold(Z, o); if (!lost(o)){ release(o); mode(o, ''); } continue; }
     if (flat(p, ep) > C.snapAt || crossed(ep, p)){ o.unsungT = C.cross.gap; letFall(Z, o, hero.pos, C.cross.reel, 'c'); continue; }
     if (o.wm === 'l'){
+      if (ROCKS[o.state]) take(o);
       if (o.state !== 'sig'){ letFall(Z, o, hero.pos, 0, ''); continue; }   // (dragged out of it by the Force)
       o.flipY = Math.min(0.42, (o.flipY || 0) + dt * 0.9) + Math.sin(G.gt * 2.2 + o.nid) * 0.012;
       if ((o.limpT -= dt) <= 0) getUp(o, e);

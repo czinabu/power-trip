@@ -61,10 +61,10 @@ export const WAYS = {
     habit: { ring: 1.4, stalk: 0.8, still: true, walkIn: 5.5, walkFire: 1.3, noCover: true, pace: 0.62, paceIn: 15 },
     song: {
       first: 2, every: [5, 8],   // s before the first, and from the end of one to the next
-      min: 3, gather: 12,       // it takes this many of them (the singer too) this close together
+      min: 3, gather: 11,       // it takes this many of them (the singer too) this close together (nearer than it can reach: they walk on while its arms go up)
       sight: 20,                // m from you a song can start at
       tell: 0.8,                // s the arms take to go up, and the note to swell
-      thread: 0.25, most: by(3, 4, 5), reach: 12, snapAt: 15,   // s between threads · how many · m to start one (from the back to the ones at your throat) · m that breaks one
+      thread: 0.25, most: by(3, 4, 5), reach: 13, snapAt: 15,   // s between threads · how many · m to start one (from the back to the ones at your throat) · m that breaks one
       ward: 0.5,                // × the damage the held take
       rise: 4, riseHp: 0.35,    // s one hangs before it gets up (once each) · with this share of its health
       breath: 14, winded: 1.6,  // s a song lasts · s its singer stands open after it

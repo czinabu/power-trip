@@ -64,7 +64,7 @@ const install = () => {
       song(); need(s.t.officer, 'their officer did not lead it'); note(wm(L, 'h').length + ' held');
       // half of a blow, no falling, and up again: once
       const h = wm(L, 'h').find(e => e.type === 'grunt') || wm(L, 'h')[0]; h.openUntil = 0; h.hp = h.maxHp; hit(h, 20); need(h.maxHp - h.hp > 4 && h.maxHp - h.hp <= 20 * C.ward * 1.7, 'one it holds took ' + (h.maxHp - h.hp).toFixed(1) + ' of a blow of 20');
-      hit(h, 400); step(2); need(h.wm === 'l' && !h.dead, 'beaten, and it is ' + (h.dead ? 'dead' : h.wm + '/' + h.state)); hit(h, 400); need(until(() => h.flipY > 0.3, 90), 'it does not hang (' + h.flipY + ')'); need(!h.dead, 'hanging in the light, and a blow finished it');
+      hit(h, 400); step(2); need(h.wm === 'l' && !h.dead, 'beaten, and it is ' + (h.dead ? 'dead' : h.wm + '/' + h.state)); hit(h, 400); need(until(() => h.flipY > 0.3, 90), 'it does not hang (' + h.flipY + ')'); need(!h.dead, 'hanging in the light, and a blow finished it'); h.state = 'stagger'; h.st = 1.3; step(3); need(!h.dead && h.wm === 'l' && h.state === 'sig', 'a blow that rocks one took it out of the light');
       wait(() => h.wm === 'h', C.rise + 1, 'it never got up'); need(Math.abs(h.hp - h.maxHp * C.riseHp) < 2, 'it got up with ' + h.hp); hit(h, 400); hit(h, 400); step(2); need(h.wm === 'l', 'beaten twice: ' + h.wm); if (s.wm === 's' && !until(() => s.wm !== 's', 60 * 5)) need(h.wm === 'l', 'it got up a second time'); note('up again, once');
       // silenced: the ones hanging drop, the rest reel
       L = bring('choir', FIVE, LINE); song(); const g = wm(L, 'h')[0]; hit(g, 400); hit(g, 400); step(2); need(g.wm === 'l', 'it is not hanging'); const rest = wm(L, 'h'); hit(s, share(s, C.breakAt + 0.04)); step(2); need(s.wm === 'q' && open(s), 'hurt, and it sings on (' + s.wm + ')'); need(g.dead, 'the song broken, and the one hanging did not fall'); need(rest.every(e => e.wm === 'b' && open(e)), 'the rest did not reel'); need(L.every(e => !e.dmgRule && !e.hpFloor), 'something still holds them up'); note('silenced');
@@ -92,7 +92,7 @@ const install = () => {
       { const Q = bring('turned', FIVE, LINE); L = Q; cover(); R = runners(); down(e); step(3); need(e.wm === 'd', 'brought down as he covered, and he is ' + (e.wm || e.state)); need(R.every(open), 'and the ones running are not caught'); note('down while covering'); }
       L = bring('turned', FIVE, LINE);
       // stopped, and finished
-      wait(() => L.some(x => !x.dead && !x.upOnce && !x.t.officer && !x.wm && x.state === 'chase'), 6, 'nobody free'); const n = L.find(x => !x.dead && !x.upOnce && !x.t.officer && !x.wm && x.state === 'chase'); down(n); wait(() => wm(L, 'u').length === 1, 9, 'nobody knelt by the second'); const u = wm(L, 'u')[0]; hit(u, K.down.stop + 3); step(2); need(u.wm !== 'u' && open(u), 'hurt, and he kneels on'); need(n.wm === 'd', 'and the man down is ' + n.wm); hit(n, 4); step(2); need(n.dead, 'a blow did not finish the man down'); note('stopped, finished');
+      wait(() => L.some(x => !x.dead && !x.upOnce && !x.t.officer && !x.wm && x.state === 'chase'), 6, 'nobody free'); const n = L.find(x => !x.dead && !x.upOnce && !x.t.officer && !x.wm && x.state === 'chase'); down(n); wait(() => wm(L, 'u').length === 1, 9, 'nobody knelt by the second'); const u = wm(L, 'u')[0]; hit(u, K.down.stop + 3); step(2); need(u.wm !== 'u' && open(u), 'hurt, and he kneels on'); need(n.wm === 'd', 'and the man down is ' + n.wm); until(() => G.gt > n.downG, 60); hit(n, 4); step(2); need(n.dead, 'a blow did not finish the man down'); note('stopped, finished');
       // nobody left to come
       const last2 = L.filter(x => !x.dead); need(last2.length >= 2, 'only ' + last2.length + ' left'); for (const x of last2.slice(0, -2)) fell(x); const [x1, x2] = last2.slice(-2); if (!x1.t.officer){ down(x1); fell(x2); step(60); need(x1.dead, 'the last of them is still down there with nobody to come'); note('nobody left'); }
       // their officer: the nearest takes command. Then he falls too
@@ -141,7 +141,7 @@ const install = () => {
     },
     // every arena of Survival sends its own side
     survival(){
-      GAME.startEndless(); G.mode = 'play'; step(30); const got = [], ranks = () => live().filter(e => e.type === 'grunt' || e.type === 'blaster'), ways = () => [...new Set(ranks().map(e => e.way || 'empire'))];
+      GAME.startEndless(); G.mode = 'play'; step(30); const got = [], ranks = () => live().filter(e => !['duelist', 'acolyte', 'bomber'].includes(e.type) && !e.named), ways = () => [...new Set(ranks().map(e => e.way || 'empire'))];
       for (let r = 0; r < GAME.ENDLESS_ARENAS.length; r++){ if (r){ G.endlessWave = r * 5; GAME.startEndlessWave(); } need(until(() => ranks().length >= 1, 1800), 'arena ' + r + ': nobody came'); const w = ways(); need(w.length === 1, 'arena ' + r + ' sends ' + w); got.push(w[0]); T.clear(); G.spawnQueue.length = 0; step(30); }
       need(new Set(got).size === 5 && got[0] === 'empire', 'the arenas send ' + got); note(got.join(', ')); GAME.setSandboxMap('room'); GAME.startSandbox(); G.mode = 'play'; step(30);
     },

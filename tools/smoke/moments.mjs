@@ -75,7 +75,8 @@ const install = () => {
     turned(){
       const e = duel(), al = GAME.squad.allies;
       need(until(() => S().phase === 2, 2400), 'it never sang'); step(20); hit(e, e.maxHp * 0.05); step(3); need(S().phase === 0 && open(e), 'a hit did not stop it');
-      const n0 = tw().events; need(until(() => S().phase === 2, 2400), 'it did not sing again'); until(() => S().phase === 0, 400, () => put(P().x, P().z)); need(tw().events > n0, 'it finished, and nothing came of it');
+      // (16 s by its own clock, which the freeze on every blow holds up: well over twice that here)
+      const n0 = tw().events; need(until(() => S().phase === 2, 6000), 'it did not sing again'); until(() => S().phase === 0, 400, () => put(P().x, P().z)); need(tw().events > n0, 'it finished, and nothing came of it');
       step(200); note(al.length + ' in the squad, ' + S().at.length + ' turned');
       if (al.filter(a => a.state !== 'down').length){
         need(S().at.length, 'nobody turned'); const a = al.find(x => x.sung), n = S().at.length; until(() => !a.sung, 60, () => put(a.group.position.x + 1, a.group.position.z)); need(!a.sung && S().at.length < n + 1, 'he was not shaken out of it');

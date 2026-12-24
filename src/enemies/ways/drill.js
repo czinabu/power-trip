@@ -32,24 +32,29 @@ const stepping = () => (G.gt % CYC) < P.beat.step;
 
 /* ---------- the rank ---------- */
 const TRY = [0, 0.4, -0.4, 0.8, -0.8, 1.3, -1.3], AWAY = [R.at, R.at - 2.5, R.at + 3];
-// n places in a line across the hero's front, on the side these droids are on
+// a line across the hero's front, on the side these droids are on, with a place for each of them. In a cluttered room there
+// may be no room for that anywhere: then the longest line there is room for
 function placeRank(hp, m){
-  let sx = 0, sz = 0;
+  let sx = 0, sz = 0, best = null;
   for (const e of m){ const b = bearing(e.group.position, hp); sx += Math.sin(b); sz += Math.cos(b); }
   const b = Math.atan2(sx, sz), n = m.length;
   for (const d of AWAY) for (const off of TRY){
-    const a = b + off, cx = hp.x + Math.sin(a) * d, cz = hp.z + Math.cos(a) * d, px = Math.cos(a), pz = -Math.sin(a), spots = [];
-    for (let i = 0; i < n; i++){
+    const a = b + off, cx = hp.x + Math.sin(a) * d, cz = hp.z + Math.cos(a) * d, px = Math.cos(a), pz = -Math.sin(a), row = [];
+    for (let i = -1; i <= n; i++){   // (and one place more at either end)
       const k = (i - (n - 1) / 2) * R.gap, x = cx + px * k, z = cz + pz * k;
-      if (!clearSpot(x, z, hp, 0.7)) break;
-      spots.push({ x, z });
+      row.push(clearSpot(x, z, hp, 0.7) ? { x, z } : null);
     }
-    if (spots.length === n) return { spots, px, pz };
+    for (const s of [1, 0, 2]){ const spots = row.slice(s, s + n); if (spots.every(Boolean)) return { spots, px, pz }; }
+    let run = [];
+    for (const c of row){ run = c ? [...run, c] : []; if (run.length >= R.min && run.length > (best ? best.spots.length : 0)) best = { spots: run, px, pz }; }
   }
-  return null;
+  return best;
 }
-// each droid its place, so that no two have to cross
-function assign(K, pl){
+const stand = (e) => { if (lost(e)) return; if (e.wayBusy) release(e); mode(e, ''); };   // out of the rank, back to its own business
+// each droid its place, so that no two have to cross (no room for all of them: the nearest)
+function assign(K, pl, hp){
+  K.m.sort((a, b) => flat(a.group.position, hp) - flat(b.group.position, hp));
+  for (const e of K.m.splice(pl.spots.length)) stand(e);
   K.m.sort((a, b) => (a.group.position.x * pl.px + a.group.position.z * pl.pz) - (b.group.position.x * pl.px + b.group.position.z * pl.pz));
   K.m.forEach((e, i) => send(e, pl.spots[i].x, pl.spots[i].z, { pace: 1.4, near: 0.3, round: false, face: true }));
 }
@@ -58,9 +63,10 @@ function form(S, hp, list){
   if (C.length < R.min) return false;
   const pl = placeRank(hp, C);
   if (!pl) return false;
+  C.length = pl.spots.length;
   S.K = { st: 'form', t: 0, again: 0.5, m: C };
   for (const e of C){ busy(e); mode(e, 'f'); }
-  assign(S.K, pl);
+  assign(S.K, pl, hp);
   return true;
 }
 const there = (e, r) => e.waySpot && flat(e.group.position, e.waySpot) < r;
@@ -68,17 +74,17 @@ function disband(S, cd){ for (const e of S.K.m) if (!lost(e)){ if (e.wayBusy) re
 function forming(dt, hero, S){
   const K = S.K, hp = hero.pos;
   K.t += dt;
-  for (let i = K.m.length - 1; i >= 0; i--) if (!going(K.m[i])){ const e = K.m[i]; K.m.splice(i, 1); if (!lost(e)){ if (e.wayBusy) release(e); mode(e, ''); } }
+  for (let i = K.m.length - 1; i >= 0; i--) if (!going(K.m[i])) stand(K.m.splice(i, 1)[0]);
   if (K.m.length < R.min) return disband(S, 1.5);
   if ((K.again -= dt) <= 0){   // (the hero has moved: another place for it)
     K.again = 0.5;
-    if (K.m.some(e => { const d = flat(e.waySpot, hp); return d < 6 || d > R.at + 6 || !clearSpot(e.waySpot.x, e.waySpot.z, hp, 0.5); })){ const pl = placeRank(hp, K.m); if (pl) assign(K, pl); else return disband(S, 1.5); }
+    if (K.m.some(e => { const d = flat(e.waySpot, hp); return d < 6 || d > R.at + 6 || !clearSpot(e.waySpot.x, e.waySpot.z, hp, 0.5); })){ const pl = placeRank(hp, K.m); if (pl) assign(K, pl, hp); else return disband(S, 1.5); }
   }
   const all = K.m.every(e => there(e, R.near));
   if (!all && K.t < R.form) return;
   const in_ = K.m.filter(e => there(e, all ? R.near : 1.6));
   if (in_.length < R.min) return disband(S, 1.5);
-  for (const e of K.m) if (!in_.includes(e)){ release(e); mode(e, ''); }
+  for (const e of K.m) if (!in_.includes(e)) stand(e);
   K.m = in_;
   K.st = 'count'; K.t = 0; K.n = 0; K.pass = 0; K.i = 0; K.wait = R.present * diffTellMul(); K.flare = false;
   K.hp = K.m.map(e => e.hp);

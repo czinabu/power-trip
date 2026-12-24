@@ -25,6 +25,8 @@ export const HAND_WORDS = {
   cable: { jedi: 'HOOK THE CABLE', mando: 'HOOK THE CABLE', trooper: 'HOOK THE CABLE' },
   charge: { jedi: 'SET THE CHARGE', mando: 'SET THE CHARGE', trooper: 'SET THE CHARGE' },
   fix: { jedi: 'FREE IT', mando: 'FIX IT', trooper: 'FIX IT' },
+  up: { jedi: 'GET HIM UP', mando: 'GET HIM UP', trooper: 'GET HIM UP' },
+  lift: { jedi: 'LIFT WITH THEM', mando: 'TAKE THE WEIGHT', trooper: 'TAKE THE WEIGHT' },
   call: { jedi: 'BREACH', mando: 'BLOW IT', trooper: 'CALL THE BREACH' },
 };
 

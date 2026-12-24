@@ -61,6 +61,9 @@ export const TAUNTS = {
   'THE KNIGHT':         ['Better. Now do not let me back in.', 'You learned that out there? Show me more.', 'Do not rest on one good strike.'],
   'THE CLAN CHAMPION':  ['Good. Now show me the rest of it.', 'Beskar to beskar. Don\'t give an inch.', 'The clan is watching. Earn it.'],
 
+  'THE CANTOR':         ['He can hear you from here. He is very pleased.', 'You keep time well. It will not help you.', 'Three notes. That is all any of you ever were.'],
+  'THE BUYER':          ['I paid for this. I paid for all of it.', 'A shell for something greater. You would not understand the price.', 'Take it off me, then. If you can.'],
+
   // any duel foe without its own line (by enemy type)
   acolyte: { jedi: ['Your Master would be ashamed.', 'Your form is a children\'s drill.', 'I was trained to kill your kind.'],
              mando: ['You can\'t shoot what you can\'t catch.', 'Bolts bend around me, hunter.', 'Your armour has seams.'] },

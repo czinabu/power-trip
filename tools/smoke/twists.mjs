@@ -3,14 +3,16 @@
 // game/twists/) on the BUILT game: start its mission at that objective as a hero who plays it, stand on the objective,
 // push its progress along so the twist's later beats come, and check the twist is running and has put something in
 // the world (an event, a prop). Then the same in co-op, on a guest's screen. Fails on any page or console error.
-// SHOTS=<dir> saves a screenshot of each. ONLY=kind,kind… runs just those. TWIST_SECONDS=… sets the game time on
-// each (default 16), PEER_PORT=… the co-op signalling port (to run two copies side by side).
+// Without SHOTS nobody is looking, so each is stepped by hand with the drawing off (tools/stepped-page.mjs: seconds, not minutes).
+// SHOTS=<dir> draws them in real time and saves a screenshot of each. ONLY=kind,kind… runs just those.
+// TWIST_SECONDS=… sets the game time on each (default 16), PEER_PORT=… the co-op signalling port (to run two copies side by side).
 //   npm run build && npm run smoke:twists
 
 import { chromium } from 'playwright';
 import { PeerServer } from 'peer';
 import { fileURLToPath, pathToFileURL } from 'url';
 import path from 'path';
+import { steppedPage } from '../stepped-page.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const PORT = +(process.env.PEER_PORT || 9024);
@@ -23,12 +25,12 @@ const SECONDS = +(process.env.TWIST_SECONDS || 16);
 const RUNS = [
   ['jedi', 'refuge', 'barrage'], ['mando', 'covert', 'gap'], ['mando', 'gallows', 'list'],
   ['mando', 'holdfast', 'stalker'], ['jedi', 'strike', 'standard'], ['jedi', 'grassland', 'minefield'], ['jedi', 'breakout', 'searchlight'],
-  ['jedi', 'pens', 'cage'], ['jedi', 'jedha-night', 'pulse'], ['jedi', 'chains', 'vael'],
+  ['jedi', 'jedha-night', 'pulse'], ['jedi', 'chains', 'vael'],
   ['trooper', 'order66', 'marked'], ['trooper', 'chipfiles', 'decompress'], ['trooper', 'drowned', 'tide'], ['trooper', 'chipworks', 'stamp'],
   ['trooper', 'warcamp', 'gunship'], ['trooper', 'hunt', 'rockslide'], ['trooper', 'lastassault', 'guns'], ['trooper', 'broadcast', 'signal'],
 ].filter(r => !ONLY || ONLY.includes(r[2]));
 // …and the deck's travelling twists (data/twist-deck.js) away from home: each on a remix that deals it (data/remixes.js),
-// found in the page (DECK=0 leaves them out)
+// found in the page (DECK=0 leaves them out; the duel moments that travel are played through in smoke:moments)
 const DECK_RUNS = process.env.DECK === '0' ? [] : ['stalker', 'blackout', 'gunship', 'cage', 'standard', 'signal', 'sandstorm', 'barrage', 'stamp', 'tide', 'guns'].filter(k => !ONLY || ONLY.includes(k));
 
 const server = PeerServer({ port: PORT, host: '127.0.0.1', path: '/' });
@@ -47,6 +49,7 @@ async function open(name){
   }, SHOTS ? 'medium' : 'low');
   await page.goto(url, { timeout: 180000 });
   await page.waitForFunction(() => window.GAME && window.GAME.G, null, poll);
+  if (!SHOTS) await page.evaluate(() => { GAME.gfx.composer.render = () => {}; GAME.gfx.renderer.render = () => {}; });   // (nobody is looking, and the drawing is most of the time)
   return page;
 }
 async function toPlay(page){
@@ -87,15 +90,46 @@ async function play(page, seconds, push = true){
         if (o.kind === 'escort' && S.P) S.d = Math.min(S.P.len * 0.9, S.d + S.P.len * 0.004);
         if (o.kind === 'capture' && S.cur) S.cur.prog = Math.min(o.time - 0.05, S.cur.prog + 0.05);
       }
-      return { gt: G.gt, mode: G.mode, tw: GAME.twistState() };
+      const { kind, k, t, events, props, s } = GAME.twistState();
+      return { gt: G.gt, mode: G.mode, tw: { kind, k, t, events, props, figure: !!(s && s.F) } };
     }, [push]);
     if (s.gt - t0 >= seconds || s.mode !== 'play') return s;
     await page.waitForTimeout(150);
   }
-  return page.evaluate(() => ({ tw: GAME.twistState() }));
+  return page.evaluate(() => { const { kind, k, t, events, props } = GAME.twistState(); return { tw: { kind, k, t, events, props } }; });
 }
 
+// the same, stepped by hand: the objective begun, a few game seconds of it, and what its twist has put in the world by then
+const stepped = ([mid, kind, seconds]) => {
+  const { G, player } = GAME, T = window.T, i = GAME.missionById(mid).objectives.findIndex(o => o.twist && o.twist.kind === kind);
+  if (i < 0) return { bad: 'no objective with a ' + kind + ' twist' };
+  const ev0 = GAME.twistState().events;   // (its count runs on across missions)
+  if (!T.start(mid, i)) return { bad: 'its objective never began' };
+  let tp = -9; const t0 = G.gt;
+  for (let f = 0; G.gt - t0 < seconds && G.mode === 'play' && f < seconds * 90; f++){
+    const M = GAME.missionState(), o = M.o, S = M.s; player.hp = Math.max(player.hp, 1e3);
+    if (o && S && f % 9 === 0){
+      const at = o.kind === 'hold' ? o.at : o.kind === 'sabotage' ? (S.cons.find(c => !c.done) || {}) : o.kind === 'capture' && S.cur ? S.cur : null, x = Array.isArray(at) ? at[0] : at && at.x, z = Array.isArray(at) ? at[1] : at && at.z;
+      if (x != null && G.gt - tp > 3){ tp = G.gt; T.put(x + 1, z + 1); }
+      if (o.kind === 'sabotage') player.force = 0;
+      if (o.kind === 'hold') S.prog = Math.min(o.time * 0.9, S.prog + o.time * 0.004);
+      if (o.kind === 'escort' && S.P) S.d = Math.min(S.P.len * 0.9, S.d + S.P.len * 0.004);
+      if (o.kind === 'capture' && S.cur) S.cur.prog = Math.min(o.time - 0.05, S.cur.prog + 0.05);
+    }
+    T.step(1);
+  }
+  const { kind: k, k: mood, t, events, props, s } = GAME.twistState(), out = { kind: k, k: mood, t, events: events - ev0, props, figure: !!(s && s.F) };
+  GAME.skipObjective(); T.step(30);   // and it lets go cleanly when the objective is done
+  return out;
+};
 const rows = [];
+// one run's line, and what's wrong with it
+function report(h, mid, kind, tw){
+  const ok = !tw.bad && tw.kind === kind && (tw.events > 0 || tw.props > 0 || tw.k > 0.05 || tw.figure);   // (an event, a prop, its mood (the listing deck has only that), or somebody walking in it: Vael)
+  rows.push({ mission: mid, hero: h, kind, ok });
+  console.log((ok ? 'ok   ' : 'FAIL ') + kind.padEnd(12) + mid.padEnd(24) + h.padEnd(8) + (tw.bad || 'events ' + tw.events + ' · props ' + tw.props + ' · t ' + (tw.t || 0).toFixed(1)));
+  if (!ok) errors.push(mid + ': ' + (tw.bad || 'the ' + kind + ' twist ' + (tw.kind !== kind ? 'was not running (' + tw.kind + ')' : 'put nothing in the world')));
+}
 try {
   if (DECK_RUNS.length){   // find a remix for each of the deck's twists, then play them with the rest
     const p0 = await open('deck');
@@ -104,7 +138,10 @@ try {
     RUNS.sort((a, b) => a[0].localeCompare(b[0]));   // (one page per hero)
   }
   let page = null, hero = null;
-  for (const [h, mid, kind] of RUNS){
+  if (!SHOTS) for (const [h, mid, kind] of RUNS){
+    if (h !== hero){ if (page) await page.close(); page = await steppedPage(browser, h, errors); hero = h; }
+    report(h, mid, kind, await page.evaluate(stepped, [mid, kind, SECONDS]));
+  } else for (const [h, mid, kind] of RUNS){
     if (h !== hero){
       if (page) await page.close();
       page = await open(h); hero = h;
@@ -126,10 +163,7 @@ try {
     const s = await play(page, SECONDS);
     await shot(page, kind + '-' + mid);
     const tw = s.tw || {}; tw.events -= ev0;
-    const ok = tw.kind === kind && (tw.events > 0 || tw.props > 0 || tw.k > 0.05);   // (an event, a prop, or its mood: the listing deck has only the last)
-    rows.push({ mission: mid, hero: h, kind, running: tw.kind, events: tw.events, props: tw.props, ok });
-    console.log((ok ? 'ok   ' : 'FAIL ') + kind.padEnd(12) + mid.padEnd(24) + h.padEnd(8) + 'events ' + tw.events + ' · props ' + tw.props + ' · t ' + (tw.t || 0).toFixed(1));
-    if (!ok) errors.push(mid + ': the ' + kind + ' twist ' + (tw.kind !== kind ? 'was not running (' + tw.kind + ')' : 'put nothing in the world'));
+    report(h, mid, kind, tw);
     // and it lets go cleanly when the objective is done
     await page.evaluate(() => GAME.skipObjective());
     await page.waitForTimeout(400);
@@ -160,7 +194,7 @@ try {
     for (let k = 0; k < 200 && (await host.evaluate(past), await guest.evaluate(past)) !== 'barrage'; k++) await host.waitForTimeout(400);
     await Promise.all([play(host, 14), play(guest, 14, false)]);
     await shot(guest, 'coop-guest-barrage');
-    const g = await guest.evaluate(() => GAME.twistState());
+    const g = await guest.evaluate(() => { const { kind, events, props } = GAME.twistState(); return { kind, events, props }; });
     console.log('co-op guest: ' + g.kind + ' · events ' + g.events + ' · props ' + g.props);
     if (g.kind !== 'barrage' || !(g.events > 0)) errors.push('co-op: the guest never saw the host\'s shells (' + JSON.stringify({ kind: g.kind, events: g.events }) + ')');
   }

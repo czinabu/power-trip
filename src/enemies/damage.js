@@ -158,6 +158,9 @@ export function damageEnemy(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
     player.lastStrikeT = G.gt;   // a blow landed keeps you in the fight (player/mobility.js)
     if (!tick){ G.squadFocus = e; G.squadFocusT = G.gt; }   // the squad prefers the trooper you're fighting
   }
+  if (e.fromDark && !tick && dmg > 0 && e.patrol && !e.patrol.alert){   // hit out of the dark by somebody he never saw (game/twists/lightsout.js)
+    dmg *= e.fromDark; floater(V3(e.group.position.x, e.group.position.y + 1.9, e.group.position.z), 'FROM THE DARK', '#9fc4ff', 'minor');
+  }
   if (e.state === 'stasis') dmg *= 1.5;   // frozen targets shatter harder
   if (e.state === 'stagger') dmg *= 1.5;  // a parried, stumbling foe is wide open
   // an OPENING: caught recovering from its own swing, a well placed blow lands harder (data/duel.js DUEL.open)

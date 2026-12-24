@@ -164,6 +164,48 @@ The ship lands on flat, open ground: keep 4 m each side of its spot and 12 m off
 In co-op it holds a few seconds for whoever is behind. In a story chapter the view then holds over the field for the last words.
 `smoke:endings` plays every one on foot; `smoke:coop-endings` plays three of them as two.
 
+## A moment for every mission (`game/twists/`)
+
+Every story mission has one thing a player will tell somebody about, and it fits in a sentence: "the one where the crane comes
+down and the children lift it". It is an objective's `twist` in `data/missions.js`, one file per kind in `game/twists/`.
+
+| Mission | The one where… | Ways to answer it |
+| --- | --- | --- |
+| The Last Lesson | Ilsa whistles up two training remotes (`remotes`) | send their bolts back, cut them down, shove them |
+| Trial of the Wall, The Challenge | he won't leave his doorstep (`doorstep`) | draw him off it, or take it from him a third at a time |
+| Trials of Sera Quill and the Acrobat | they make you chase them (`tag`) | touch, hit or pull them in time, or dodge the dive |
+| The Jet Ace | he goes up on his jets (`tag` with `air`) | fly up to him, shoot him down, or dodge the dive |
+| Trial of the Knight, The Clan Champion | three cuts, each one called (`threecuts`) | parry, slip or block; each clean one leaves her open longer |
+| The Gate Wakes | three of the Cantor, and one is singing (`voices`) | listen, or watch the rings |
+| The Buyer | the crane's magnet takes his armour (`magnet`) | lead him under it, hold him there, shove him in |
+| Who Gave the Order | it hums, and your squad turns on you (`turned`) | hit it before the third note, or shake them out of it |
+| The Warship | the gravity goes (`nograv`) | cut them down adrift, knock them out of the hangar, stay low |
+| Brothers in Arms | the Captain lies down and calls himself hit (`mandown`) | go for him, send the squad, or break the wave first |
+| The Ice Front | the transports lift over your head (`transports`) | go over the top for the rocket team, shoot, send the squad |
+| A Job in Salt Hollow | a gunman wants it done the old way (`draw`) | outdraw him, or shoot first and have a plain fight |
+| The Old Kill House | you race the Marshal's record (`ghost`) | send the squad ahead, or take each post faster |
+| The Ember Academy | the children lift a crane (`lift`) | guard them, or lend a hand; lead the troops in under it |
+| The Kill House | your brothers cut the lights (`lightsout`) | hit from the dark, stay out of the torches |
+| The Long Chase | it throws the street at you (`throws`) | jump, side-step, cut or shoot each crate |
+| The Iron Road | the Warden rides a convoy with a gun on it (`convoy`) | weave, shoot the gun out, keep up |
+
+The older missions' twists are listed at the top of `game/twists.js`. Rules for a new one:
+
+- **At least two answers for every hero, and none that fails the mission.** Getting it wrong costs health, time or an
+  opening. Getting it right opens the foe, thins the field or gains a few seconds.
+- **Show it before it bites.** A ring, a lane or a call on both screens first, then the hit where it was drawn.
+- **Start it when the player is ready for it**: at a share of the foe's health (`marks`), or at a share of the hold's clock.
+- **No fixed map spots in the trials.** The Mando's story stages them on other maps, so take places from the objective
+  (`ctx.o.at`) and the foe. On a map in `data/map-scale.js`, any list of two or more numbers in mission data is scaled as a
+  place, unless its key is in `NOT_PLACES` (`world/spread.js`).
+- **Facing is `(sin yaw, cos yaw)`** (`fwd()`), and a hero's running speed is `player.moveVel`, not `player.vel` (`paceOf()`).
+- **Taking a foe out of the fight** for a leap or a trick is `foehand.js` (`takeFoe`, `hop`, `openFoe`, `giveFoe`). Always hand it back.
+- **Two players.** The host runs it and sends its state (`snap`, `sync`) and its events. What a hero does about it on
+  their own screen is told with `tell()` and answered in `heard()`, so a guest's shot counts as much as the host's.
+
+`npm run smoke:moments` plays all of these (each mission once, the heroes taking turns; `HERO=jedi,mando,trooper` for every hero in
+every one). `npm run smoke:coop-moments` plays them as two, and `npm run smoke:twists` runs the older ones.
+
 ## Protect missions (holds with people to get out: game/lanes.js)
 
 A hold with evacuees (the refuge's younglings, the archivists, the pens' children, the barge's prisoners) is only fair

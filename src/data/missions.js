@@ -213,7 +213,10 @@ export const MISSIONS = {
         task: all('Clear the street in front of the cantina'),
         posts: [ { at: [0, -6], guards: { grunt: 2, blaster: 2 } } ],
         r: 4.5, time: 5,
-        trickle: { every: 12, cap: 5, group: { grunt: 1, blaster: 1 } }, from: [0.35, Math.PI - 0.35] },
+        trickle: { every: 12, cap: 5, group: { grunt: 1, blaster: 1 } }, from: [0.35, Math.PI - 0.35],
+        // they sent a gunman, and he wants it done the old way (game/twists/draw.js)
+        twist: { kind: 'draw', name: 'THE QUICK HAND', kicker: 'HE WANTS TO DRAW', spot: [4.6, -0.8], near: 17, window: 0.75, dmg: 22,
+                 line: 'Face him and wait. When he goes for it, shoot first. Or do not wait at all, and fight the lot of them.' } },
 
       { kind: 'sabotage', title: 'CUT THE DOCKING CLAMPS', consoleName: 'CLAMP RELAY', consoleDone: 'CUT', doneLine: 'THE CINDERWAKE IS FREE', doneSub: 'Get to the pad.',
         say: all('They have clamped the Cinderwake to the pad. The clamp relays are round the square. Cut all three.'),
@@ -434,7 +437,14 @@ export const MISSIONS = {
         speed: 2.2, leash: 12, threat: 5, dps: 4.5, regen: 2.5, aggro: 7,
         ambush: [ { at: [0, 5.4], group: { grunt: 2, lancer: 1, blaster: 1 }, from: [-0.6, 0.6] },
                   { at: [0, 15], group: { grunt: 2, sniper: 1, bomber: 1 }, from: [-Math.PI + 0.3, -0.3] } ],
-        trickle: { every: 14, cap: 7, group: { grunt: 1, acolyte: 1 } }, from: [-Math.PI + 0.3, -0.3] },
+        trickle: { every: 14, cap: 7, group: { grunt: 1, acolyte: 1 } }, from: [-Math.PI + 0.3, -0.3],
+        // the crane comes down across the lane, and the children lift it (game/twists/lift.js)
+        twist: { kind: 'lift', place: [0, 16], long: 11, time: 22, waves: [ { w: 0.12, group: { grunt: 2 }, from: [-Math.PI + 0.3, -0.3] },
+                                                                            { w: 0.52, group: { grunt: 1, blaster: 1, acolyte: 1 }, from: [-Math.PI + 0.3, -0.3] } ],
+                 name: 'THE CRANE COMES DOWN', kicker: 'THE CHILDREN PUT THEIR HANDS UP', come: 'THEY HAVE SEEN IT MOVE',
+                 line: { jedi: 'It is moving. This is why they were taken. Lift with them (F), and let nobody near them.',
+                         mando: 'It is moving. That is why they were taken. Take some of the weight (F), and let nobody near them.' },
+                 upName: 'THEY HAVE IT', up: 'Go under. They will hold it until you are through.' } },
 
       // the overseer: beaten, but it breaks off into the smoke (it isn't finished: the story needs it to have got away)
       { kind: 'duel', title: 'DEFEAT THE OVERSEER', start: [0, 12, Math.PI],
@@ -617,7 +627,11 @@ export const MISSIONS = {
         clash: { dmg: 0.12, time: 9, every: 16 },
         shortcuts: PURSUIT_SPOTS.shortcuts[0],
         standoff: [ { at: [0, -100], spots: [[-10, -104], [10, -104], [-9, -96], [9, -96]], group: { grunt: 2, lancer: 1, blaster: 1 } },
-                    { at: [6, 6], spots: [[-6, 0], [14, 14], [-10, 14], [2, 22]], group: { grunt: 2, officer: 1, blaster: 1 } } ] },
+                    { at: [6, 6], spots: [[-6, 0], [14, 14], [-10, 14], [2, 22]], group: { grunt: 2, officer: 1, blaster: 1 } } ],
+        // it throws the street back at you (game/twists/throws.js)
+        twist: { kind: 'throws', name: { jedi: 'IT THROWS THE STREET AT YOU', mando: 'ITS CRATES ARE RIGGED' }, charge: { jedi: false, mando: true, trooper: true }, dmg: 15, speed: 17,
+                 line: { jedi: 'Jump it, step out of its lane, or cut it. Cut it at the last moment and it goes back.',
+                         mando: 'Jump it, step out of its lane, or shoot it. Shoot it early and it goes off in the droid\'s back.' } } },
 
       { kind: 'pursuit', leg: 1, start: PURSUIT_SPOTS.checkpoint,
         title: { jedi: 'CHASE THE INQUISITOR', mando: 'CHASE THE BOUNTY' },
@@ -628,7 +642,10 @@ export const MISSIONS = {
         pace: [[-6, 11.5], [6, 10.4], [14, 9.2], [24, 8.4], [36, 7.6]],
         clash: { dmg: 0.12, time: 9, every: 16 },
         shortcuts: PURSUIT_SPOTS.shortcuts[1],
-        standoff: [ { at: [4, 83], spots: [[-8, 92], [0, 92], [8, 75], [-2, 75]], group: { grunt: 2, lancer: 1, grenadier: 1, blaster: 1 } } ] },
+        standoff: [ { at: [4, 83], spots: [[-8, 92], [0, 92], [8, 75], [-2, 75]], group: { grunt: 2, lancer: 1, grenadier: 1, blaster: 1 } } ],
+        twist: { kind: 'throws', name: { jedi: 'IT THROWS THE STREET AT YOU', mando: 'ITS CRATES ARE RIGGED' }, charge: { jedi: false, mando: true, trooper: true }, dmg: 15, speed: 17,
+                 line: { jedi: 'Jump it, step out of its lane, or cut it. Cut it at the last moment and it goes back.',
+                         mando: 'Jump it, step out of its lane, or shoot it. Shoot it early and it goes off in the droid\'s back.' } } },
 
       { kind: 'duel', quarry: true, title: { jedi: 'DEFEAT THE INQUISITOR', mando: 'BRING IN THE BOUNTY' },
         say: { jedi: 'Its ship is clamped down. Nowhere left to run. Read the blade, not the mask.',
@@ -693,6 +710,13 @@ export const MISSIONS = {
         task: { jedi: 'Hold the rear trench until the transports are away', mando: 'Hold the rear trench until the ships are away' },
         at: [0, 36], r: 7, time: 45, awayRate: 0.25, squadRate: 0.6, holding: 'TRANSPORTS LAUNCHING',
         overrun: 'CLEAR THE TRENCH', unguarded: 'TRENCH UNGUARDED', doneLine: 'THE LAST TRANSPORT IS AWAY', doneSub: 'Something big is coming through the snow.',
+        // the ships you're holding for go out over your head, the ion cannon ahead of each (game/twists/transports.js)
+        twist: { kind: 'transports', marks: [0.1, 0.46, 0.82], teams: [[-15, 19], [16, 18]], clean: 4,
+                 first: { jedi: 'THE FIRST TRANSPORT IS AWAY', mando: 'THE FIRST SHIP IS AWAY', trooper: 'THE FIRST TRANSPORT IS AWAY' },
+                 line: { jedi: 'The ion cannon clears its path. The shock will hold everything out in the open for a moment. Use it.',
+                         mando: 'The cannon clears the path. The shock locks up everything out there for a breath. Use it.',
+                         trooper: 'The ion cannon clears its path, brother. The shock locks up everything in the open. That is our moment.' },
+                 ship: { jedi: [0xb8bec8, 0xc8402a], mando: [0x8a8f86, 0xd9a43a], trooper: [0xc8ccd0, 0x2f7fd6] } },
         pulses: [ { grunt: 3, blaster: 2, flyer: 1 }, { grunt: 2, lancer: 1, blaster: 1 }, { grunt: 2, blaster: 2, officer: 1 },
                   { grunt: 2, bomber: 2 }, { grunt: 2, blaster: 1, phalanx: 1, grenadier: 1 }, { grunt: 3, blaster: 1, sniper: 1 } ],
         every: [7, 10], cap: 10, from: [-Math.PI + 0.4, -0.4], aggro: 9 },
@@ -1011,7 +1035,8 @@ export const MISSIONS = {
         line: 'Too slow. Again.',
         foe: 'acolyte', form: 'ataru', name: 'SERA QUILL', hp: 3.6, dmg: 1.0, scale: 1.0, tint: 0x3ad28a, at: [0, -5],
         duel: { feint: 0.4, chain: 3, counter: 0.4 },
-        rage: 0.5, rageDuel: { chain: 3, delay: 0.3, feint: 0.45 } },   // (BALANCE: a master's Ataru already strings long: the rage was chain 4)
+        rage: 0.5, rageDuel: { chain: 3, delay: 0.3, feint: 0.45 },   // (BALANCE: a master's Ataru already strings long: the rage was chain 4)
+        twist: { kind: 'tag', name: 'KEEP UP', line: 'She springs away and waits for you. Get to her before the ring closes, or she comes down on your head.' } },
     ],
     done: 'Sera laughs for the first time in a year. She will come.',
   },
@@ -1034,7 +1059,9 @@ export const MISSIONS = {
         enter: 'Ilsa thumbs her training blade to life.', kicker: 'SPARRING',
         line: 'Guard up. You always drop it when you are tired.',
         foe: 'acolyte', form: 'djemso', name: 'ILSA VENN', hp: 2, dmg: 0.45, scale: 1.0, tint: 0x4a7ad2, at: [0, -4],
-        duel: { feint: 0.25, chain: 2, counter: 0.3 } },
+        duel: { feint: 0.25, chain: 2, counter: 0.3 },
+        // she thinks you're getting comfortable: two training remotes, and she stands back to watch (game/twists/remotes.js)
+        twist: { kind: 'remotes', marks: [0.64], line: 'Ilsa steps back and whistles. Send the remotes\' bolts back at them, or get close and cut them down.' } },
     ],
     done: 'Ilsa yields, laughing. It is the last time you will hear her laugh for a long while.',
   },
@@ -1282,7 +1309,10 @@ export const MISSIONS = {
         task: all('Breach the cells and get Brisk out'),
         door: 2, stack: GARRISON_SPOTS.stack[2], time: 2.2, fuse: 1.0, stun: 1.1,
         guards: { grunt: 2, blaster: 2, grenadier: 1, officer: 1 }, spots: GARRISON_SPOTS.rooms[2].spots,
-        opens: 5, joins: 1, joinAt: GARRISON_SPOTS.cell, doneLine: 'BRISK IS OUT', doneSub: 'He has opinions about the food.' },
+        opens: 5, joins: 1, joinAt: GARRISON_SPOTS.cell, doneLine: 'BRISK IS OUT', doneSub: 'He has opinions about the food.',
+        // Brisk pulls the power from inside his cell (game/twists/lightsout.js)
+        twist: { kind: 'lightsout', name: 'LIGHTS OUT', kicker: 'BRISK HAS CUT THE POWER', range: 8, fov: 0.4, dark: 2, notice: 0.5, lose: 2.6,
+                 line: 'They have torches. You have the dark. Shoot, move, and stay out of the light.' } },
       { kind: 'hold', title: 'HOLD FOR THE GUNSHIP', music: 'defend', start: [-12, -10, Math.PI], doors: 5, squad: 2,
         say: all('Tally is bringing the gunship in over the yard, and the garrison is waking up behind us. Hold the pad.'),
         task: all('Hold the landing pad until the gunship is down'),
@@ -1363,6 +1393,10 @@ export const MISSIONS = {
         task: all('Hold the gallery with the squad until the drill ends'),
         at: FRIGATE_SPOTS.gallery, r: 6, time: 35, awayRate: 0.3, squadRate: 0.7, holding: 'DRILL CLOCK',
         overrun: 'RETAKE THE GALLERY', unguarded: 'GALLERY UNGUARDED', doneLine: 'DRILL COMPLETE', doneSub: 'The Captain is almost smiling.',
+        // the Captain watches from the open, and lies down in it (game/twists/mandown.js)
+        twist: { kind: 'mandown', marks: [0.28, 0.66], spots: [[11.5, 5], [-11.5, -3]], home: [FRIGATE_SPOTS.gallery[0], FRIGATE_SPOTS.gallery[1], 5], time: 2.2, pace: 3.6, bonus: 4,
+                 line: all('"I am hit, brother. Out here, in the open." He lies down and folds his arms. "Show me what you do about it."'),
+                 more: all('"Hit again. It never waits for a good moment."'), back: all('NOBODY GETS LEFT OUT THERE') },
         pulses: [ { blaster: 3 }, { blaster: 2, grenadier: 1 }, { blaster: 2, officer: 1 }, { blaster: 3, sniper: 1 } ],
         every: [7, 10], cap: 8, from: [-Math.PI / 2 - 0.9, -Math.PI / 2 + 0.9], aggro: 8 },
     ],
@@ -1434,13 +1468,18 @@ export const MISSIONS = {
                  { at: KAMINO_SPOTS.posts[1], guards: { blaster: 2, grenadier: 1 } },
                  { at: KAMINO_SPOTS.posts[2], guards: { blaster: 2, sniper: 1 } } ],
         r: 4.5, time: 5, squadRate: 0.8, perMate: 0.4, doneLine: 'COURSE CLEAR', doneSub: 'Two seconds under his record.',
-        trickle: { every: 12, cap: 6, group: { blaster: 2 } }, from: [-Math.PI / 2 - 0.8, -Math.PI / 2 + 0.8], aggro: 9 },
+        trickle: { every: 12, cap: 6, group: { blaster: 2 } }, from: [-Math.PI / 2 - 0.8, -Math.PI / 2 + 0.8], aggro: 9,
+        // the level plays his best run back while you run it (game/twists/ghost.js): beat him, and the duel after starts with an edge
+        twist: { kind: 'ghost', who: 'THE MARSHAL', name: 'HIS RECORD', kicker: 'THE COURSE REMEMBERS HIM', speed: 5.4, work: 14,
+                 line: 'He ran it alone. Send your brothers on to the next post (H) while you clear this one, and you can beat him.',
+                 won: '{n} under his record.', stands: 'His record stands, for now.', lost: 'He was first. Finish the course.' } },
       { kind: 'duel', title: 'BEAT HIS RECORD', start: [0, 4, 0],
         say: all('Last droid. It is running his whole file: every fight he ever had on this level. He never wasted a shot, and he never let anyone close.'),
         task: all('Beat the droid running the Marshal\'s file'),
         enter: all('The last droid steps out of the instructor\'s box, moving the way he moves.'),
         foe: 'officer', name: 'THE MARSHAL\'S RECORD', kicker: 'A TRAINING DROID · RUNNING HIS FILE', hp: 3.2, dmg: 0.9, scale: 1.08, tint: 0xb0a070, at: KAMINO_SPOTS.duel,
         line: all('RECORD CT-0451. DRILL SCORE: FIRST IN BATCH. BEGIN.'),
+        edge: { hp: 0.85, line: 'RECORD CT-0451. DRILL SCORE: SECOND IN BATCH. ERROR. BEGIN.' },   // (you beat his time on the course)
         rage: 0.5, rageDuel: {},
         trickle: { every: 15, cap: 3, group: { blaster: 2 } }, from: [-Math.PI / 2 - 0.6, -Math.PI / 2 + 0.6] },
     ],
@@ -1700,6 +1739,12 @@ export const MISSIONS = {
         foe: 'acolyte', form: 'soresu', name: 'THE WALL', hp: 4, dmg: 0.9, scale: 1.06, tint: 0x3a7ad2, at: [0, -6],   // a Soresu master (data/foe-forms.js)
         duel: { block: 0.9, posture: 200, feint: 0.15, chain: 1, counter: 0.35 },
         rage: 0.4, rageDuel: { chain: 2, counter: 0.5 },
+        // the door is drawn on the floor under it: take it, or draw it off it (game/twists/doorstep.js)
+        twist: { kind: 'doorstep', name: { jedi: 'ITS DOOR', mando: 'THE OLD CUSTOM' }, kicker: { jedi: 'TRIAL', mando: 'THE CHALLENGE' },
+                 line: { jedi: 'It will not leave that doorway to chase you. Drive it out and hold the door yourself, or draw it away and beat it.',
+                         mando: 'One ring, two hunters. Drive it out and hold the ring yourself, or draw it away and beat it.' },
+                 words: { mine: { jedi: 'HOLD THE DOOR', mando: 'HOLD THE RING' }, both: { jedi: 'DRIVE IT OUT OF THE DOOR', mando: 'DRIVE IT OUT OF THE RING' }, his: { jedi: 'TAKE ITS DOOR', mando: 'TAKE THE RING' } },
+                 took: 'IT GIVES GROUND', wonName: { jedi: 'THE DOOR IS YOURS', mando: 'THE RING IS YOURS' }, won: { jedi: 'It asked you to show it. You showed it.', mando: 'By the old custom, that is enough.' } },
         hero: { mando: { foe: 'duelist', form: null, name: 'THE CHALLENGER', tint: 0x7a5a3a, line: 'By the old custom.' } } },
     ],
     done: { jedi: 'The Wall steps aside. The younglings are yours to keep now.',
@@ -1725,7 +1770,10 @@ export const MISSIONS = {
         foe: 'acolyte', form: 'ataru', name: 'THE ACROBAT', hp: 3.6, dmg: 1.0, scale: 1.0, tint: 0x3ad28a, at: [0, -6],   // an Ataru master
         duel: { feint: 0.4, chain: 3, counter: 0.4 },
         rage: 0.5, rageDuel: { chain: 3, delay: 0.3, feint: 0.45 },   // (BALANCE: as Sera's)
-        hero: { mando: { foe: 'lancer', form: null, name: 'THE JET ACE', tint: 0xd2a03a } } },
+        twist: { kind: 'tag', name: 'KEEP UP', tag: 'CATCH IT', line: 'It springs away and waits for you. Get to it before the ring closes, or it comes down on your head.' },
+        hero: { mando: { foe: 'lancer', form: null, name: 'THE JET ACE', tint: 0xd2a03a,
+                         twist: { kind: 'tag', air: 4.4, col: 0xffb050, marks: [0.78, 0.45], name: 'THE JETS', kicker: 'THE JET ACE',
+                                  line: 'The ace goes up on the jets. Follow it up there, or shoot it down. Leave it up too long and it dives on you.' } } } },
     ],
     done: { jedi: 'The Acrobat laughs for the first time in a year. It will come.',
             mando: 'The ace is with us. This is the Way.' },
@@ -1750,6 +1798,9 @@ export const MISSIONS = {
         foe: 'acolyte', form: 'djemso', name: 'THE KNIGHT', hp: 4, dmg: 1, scale: 1.08, tint: 0xd2b23a, at: [0, -8],   // a Djem So master
         duel: { block: 0.72, posture: 160, feint: 0.3, chain: 2, counter: 0.55 },
         rage: 0.45, rageDuel: { chain: 3, counter: 0.6 },   // (BALANCE: was hp 4.5, dmg 1.1, block 0.75, counter 0.7 / 0.72: a trial, not the hardest duel of the act)
+        twist: { kind: 'threecuts', kicker: { jedi: 'THE KNIGHT SALUTES', mando: 'THE CHAMPION SALUTES' },
+                 line: { jedi: 'Three cuts, each one called before it comes. Parry them or slip them, and take none.', mando: 'Three blows, each one called before it comes. Catch them on the beskar or get out of the way.' },
+                 well: { jedi: 'Three cuts, and not one of them touched you.', mando: 'Three blows, and not one of them landed.' } },
         hero: { mando: { foe: 'duelist', form: null, name: 'THE CLAN CHAMPION', tint: 0x6a7a8a, hp: 4.5, dmg: 1.1,
                          duel: { block: 0.75, posture: 160, feint: 0.3, chain: 2, counter: 0.7 }, rageDuel: { chain: 3, counter: 0.72 } } } },
     ],
@@ -1829,6 +1880,8 @@ Object.assign(MISSIONS, BOARDING_MISSIONS);
   // THE IRON ROAD: the Magistrate's convoy runs for the citadel across the iron plain, the Iron Warden riding its rear.
   // Run it down (it stops twice for its rear guard to hold you off), and take the warden where it stops, at the gate.
   const S = MISSIONS['strike-exegol'], SW = GATE_WARDEN, IW = { hp: 6, ...SW.hero.mando }, TR = { every: 12, cap: 4, group: { grunt: 2, blaster: 1 } };
+  // where the three trucks end up, last one first (game/twists/convoy.js): either side of the road, short of the gate
+  const IRON_WRECKS = [{ x: 10, z: -34, yaw: 2.71, side: 1 }, { x: -4.8, z: -36, yaw: -2.24, side: 1 }, { x: 4.2, z: -38.6, yaw: 2.54, side: -1 }];
   MISSIONS['iron-road'] = { ...S, id: 'iron-road', title: 'THE IRON ROAD', campaignOnly: true, battle: false, squad: 2,
     blurb: 'run down the Magistrate\'s convoy across the iron plain, and take its warden at the gate',
     level: { ...S.level, layout: 'ironroad', name: 'MISSION — THE IRON ROAD',
@@ -1836,20 +1889,23 @@ Object.assign(MISSIONS, BOARDING_MISSIONS);
     start: [-24, 46, Math.PI],
     // the convoy's run: off the landing field's west end, through the gap in the first ridges, past the walker's hull,
     // round the crater, down past the southern ridges and in at the outpost's gate
-    route: [[[-24, 38], [-16, 30], [-4, 27], [4, 22], [5, 12], [6, 3], [18, -7], [13, -24], [2, -31], [0, -44]]],
+    route: [[[-24, 38], [-16, 29.3], [-4, 26.3], [4, 22], [5, 12], [6, 3], [18, -7], [13, -24], [2, -31], [0, -44]]],
     quarry: all({ foe: 'duelist', name: 'THE IRON WARDEN', kicker: 'RIDING THE MAGISTRATE\'S CONVOY', tint: IW.tint, scale: 1.1 }),
     objectives: [
       { kind: 'pursuit', leg: 0, title: 'RUN DOWN THE CONVOY',
         say: all('The Magistrate\'s convoy is running for the citadel with the Iron Warden on its tail. Don\'t let it reach the gate. Keep it in sight. When it stops, its rear guard holds the road. Go through them.'),
         task: all('Keep the Iron Warden in sight'),
-        sight: 34, lost: 6, shove: 3.0,
+        sight: 34, lost: 6, shove: 4.6,
+        twist: { kind: 'convoy', gap: 9, stop: 24, every: 3.4, shells: 4, r: 2.1, dmg: 14, out: 7, name: 'THE CONVOY', kicker: 'THE LAST TRUCK HAS A GUN',
+                 line: all('It shells the road behind it. Weave, or shoot the gun out.'),
+                 found: 'THE CLAN HITS THE CONVOY', foot: all('Stand clear of the trucks. The warden is on foot.'), wrecks: IRON_WRECKS },
         pace: [[-6, 11.2], [6, 10.0], [14, 9.0], [24, 8.2], [36, 7.4]],
         clash: { dmg: 0.12, time: 9, every: 16 },
         standoff: [ { at: [6, 3], spots: [[0, 8], [12, 8], [2, -4], [11, -2]], group: { grunt: 2, blaster: 2, lancer: 1 } },
                     { at: [13, -24], spots: [[8, -20], [18, -20], [8, -28], [18, -29]], group: { grunt: 2, phalanx: 1, grenadier: 1, blaster: 1 } } ],
         ambush: [ { at: [4, 22], spots: [[-6, 18], [12, 26], [-2, 30]], group: { grunt: 2, blaster: 1 } },
                   { at: [2, -31], spots: [[-8, -34], [10, -34], [-6, -26]], group: { grunt: 2, sniper: 1, officer: 1 } } ] },
-      { kind: 'duel', quarry: true, title: 'DEFEAT THE IRON WARDEN',
+      { kind: 'duel', quarry: true, title: 'DEFEAT THE IRON WARDEN', twist: { kind: 'convoy', after: 1, wrecks: IRON_WRECKS },
         say: all('The gate is shut in its face. It has to come through you. The clan has the convoy. The warden is yours.'),
         task: all('Win the duel while the clan holds'),
         hp: IW.hp, dmg: SW.dmg, duel: IW.duel, rage: SW.rage, rageDuel: SW.rageDuel,

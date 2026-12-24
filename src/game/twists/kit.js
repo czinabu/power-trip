@@ -18,13 +18,14 @@ import { burst } from '../../fx/particles.js';
 import { S, sfx } from '../../audio/sfx.js';
 import { players, targetable } from '../../player/players.js';
 import { diffDmgMul } from '../../data/difficulty.js';
+import { hooks } from '../../net/run.js';
 
 // the live twist. s: the kind's own state (fresh each time one begins) · ev: its live events
 export const TW = { tw: null, o: null, t: 0, k: 0, fade: false, guest: false, lights: [], props: [], said: false, spot: 0, s: {}, ev: [], evId: 0, seen: new Set() };
 export const smooth = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
-export const line = (tw) => tw.line ? heroKey(tw.line) : '';
 // the twist's own words for something (a per-hero { jedi, mando, trooper } or a plain string), with a fallback
 export const words = (v, fb = '') => v == null ? fb : typeof v === 'object' ? (heroKey(v) ?? fb) : v;
+export const line = (tw) => words(tw.line);
 
 /* ---------- props: whatever a twist stands on the field goes with it ---------- */
 export function prop(m){ scene.add(m); TW.props.push(m); return m; }
@@ -71,6 +72,8 @@ export function pickHero(x, z){
   if (x == null) return hs[Math.floor(Math.random() * hs.length)];
   return hs.reduce((b, h) => Math.hypot(h.pos.x - x, h.pos.z - z) < Math.hypot(b.pos.x - x, b.pos.z - z) ? h : b);
 }
+// how fast a hero is going over the ground: this screen's own, by its legs and by whatever has thrown it
+export const paceOf = (h) => h.local ? { x: player.moveVel.x + player.vel.x, z: player.moveVel.z + player.vel.z } : h.vel || { x: 0, z: 0 };
 // this screen's own hero inside a circle (and low enough to be caught by something on the floor)
 export function meIn(x, z, r, high = 3){ const p = playerPos(); return player.hp > 0 && !player.downed && p.y < high && Math.hypot(p.x - x, p.z - z) < r; }
 // a hit on this screen's hero from something that isn't a blade or a bolt (a shell, a wall of water): no block turns it,
@@ -100,6 +103,12 @@ export function hurtFoe(e, dmg, x, z, pow = 8){
   if (d.lengthSq() < 1e-4) d.set(0, 0, 1);
   damageEnemy(e, dmg, d.normalize(), pow, false, false, { launch: pow > 0 });
 }
+
+/* ---------- a hero's own answer to something, told to whoever runs the mission ----------
+   Each screen judges its own hero (a crate cut as it lands, a shot first in a draw). tell() hands that to the host's
+   twist: its kind's heard(tw, a) (game/twists.js twistHeard). a: a short array, the first entry its name */
+export const HEARD = { fn: null };
+export function tell(a){ if (TW.guest) hooks.twist && hooks.twist(a); else if (HEARD.fn) HEARD.fn(a, true); }
 
 /* ---------- events ---------- */
 // type: { start(e), update(e, dt) → false when done, end(e) }. e.p is what was sent (numbers and short arrays: the wire)

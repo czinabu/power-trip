@@ -19,6 +19,9 @@
 //   barrage (sabotage) · gap, stragglers, list, standard, pulse, vael, decompress, signal (hold) · stalker, cage,
 //   gunship (duel) · minefield, marked (escort) · searchlight, tide, stamp (sabotage) · rockslide, guns (capture) ·
 //   collapse (flee: game/journey.js) · flood (flee with a pickup: game/endings.js)
+// …and the moments, one for each mission that had nothing of its own (docs/level-design.md, "A moment for every mission"):
+//   tag, threecuts, remotes, voices, turned, magnet, doorstep (duel: game/twists/foehand.js holds the foe) · nograv,
+//   mandown, transports (hold) · draw, ghost (capture) · lift (escort) · lightsout (breach) · throws, convoy (pursuit)
 // A twist is mostly the weather an objective is won in, but a few lean on it: one can hold up its progress for a
 // while (twistGate: a ramp under rubble, a console under the sea, a searchlight's beam) or point the HUD's arrow
 // somewhere else (twistTarget: a child frozen off the path). The kit they're built from (props, telegraphs, events a
@@ -40,7 +43,7 @@ import { MOOD, setMood } from '../world/atmosphere.js';
 import { gust } from '../audio/director.js';
 import { sfx } from '../audio/sfx.js';
 
-import { TW, smooth, line, updateEvents, clearEvents, eventsSnap, eventsSync, dispose } from './twists/kit.js';
+import { TW, HEARD, smooth, line, updateEvents, clearEvents, eventsSnap, eventsSync, dispose } from './twists/kit.js';
 import { MORE } from './twists/index.js';
 
 /* ---------- the twists ---------- */
@@ -75,7 +78,7 @@ const KINDS = {
       const H = TW.lights[1] || (TW.lights[1] = holdPoolLight(0xd6e4ff, 0, 10));
       if (H){
         const p = playerPos();
-        H.position.set(p.x - Math.sin(G.yaw) * 1.2, p.y + 2.4, p.z - Math.cos(G.yaw) * 1.2);
+        H.position.set(p.x + Math.sin(G.yaw) * 1.2, p.y + 2.4, p.z + Math.cos(G.yaw) * 1.2);
         H.intensity = (lit ? 1.2 : 4) * TW.k;
       }
     },
@@ -90,7 +93,7 @@ const KINDS = {
       TW.k = smooth((TW.t - at) / ramp);
       if (TW.k <= 0.02 || G.cutscene) return;
       // sand streaming across the view, thick as the storm is, with the wind rising and falling
-      const pp = playerPos(), fx = -Math.sin(G.yaw), fz = -Math.cos(G.yaw), side = shared.windSide ?? (shared.windSide = 1);
+      const pp = playerPos(), fx = Math.sin(G.yaw), fz = Math.cos(G.yaw), side = shared.windSide ?? (shared.windSide = 1);
       const dir = V3(-fz * side, rand(-0.03, 0.03), fx * side);
       TW.spot += dt * 70 * TW.k;
       while (TW.spot >= 1){
@@ -215,6 +218,22 @@ export function twistTarget(){
   const K = TW.tw && !TW.fade && KINDS[TW.tw.kind];
   return K && K.target ? K.target(TW.tw) : null;
 }
+// what the twist wants said on the objective's line of the HUD in place of its usual one ('CATCH HER'), or null
+export function twistStatus(){
+  const K = TW.tw && !TW.fade && KINDS[TW.tw.kind];
+  return K && K.status ? K.status(TW.tw) : null;
+}
+// a few words the twist adds to the objective's line ('3 S AHEAD OF HIM'), or null
+export function twistNote(){
+  const K = TW.tw && !TW.fade && KINDS[TW.tw.kind];
+  return K && K.note ? K.note(TW.tw) : null;
+}
+// what a hero did about it on their own screen (twists/kit.js tell; a co-op guest's comes by net/foefire.js 'twt')
+export function twistHeard(a, mine = false){
+  const K = TW.tw && !TW.guest && !TW.fade && KINDS[TW.tw.kind];
+  if (K && K.heard && Array.isArray(a)) K.heard(TW.tw, a, mine);
+}
+HEARD.fn = twistHeard;
 // co-op: what a guest needs of it (the host's clock, the kind's own state, the live events), and the guest taking it
 export function twistSnap(){
   if (!TW.tw) return null;
@@ -229,4 +248,4 @@ export function twistSync(w){
   eventsSync(w.e);
 }
 // dev console / tests: what's running
-export const twistState = () => ({ kind: TW.tw ? TW.tw.kind : null, k: TW.k, t: TW.t, front: TW.front ?? null, fade: TW.fade, events: TW.evId, props: TW.props.length, s: TW.s });
+export const twistState = () => ({ kind: TW.tw ? TW.tw.kind : null, k: TW.k, t: TW.t, front: TW.front ?? null, fade: TW.fade, events: TW.evId, live: TW.ev, props: TW.props.length, s: TW.s });

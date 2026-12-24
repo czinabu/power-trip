@@ -94,6 +94,7 @@ export const MISSION_MEDALS = {
   'gate-yard':   { bonus: 'duel' },
   'gate-order':  { bonus: 'squad' },
   'gate-heart':  { bonus: 'duel' },
+  'gate-warship': { bonus: 'unseen' },
   // the campaign's own tellings of a mission (data/missions.js, at its end)
   'strike-exegol': { bonus: 'squad' },
   'chains-alone': { bonus: 'duel' },

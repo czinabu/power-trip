@@ -216,7 +216,7 @@ export function stepFigure(F, dt){
     // a weak signal: it flickers, and now and then the picture jumps
     if ((H.glitch -= dt) < -1.5 - Math.random() * 3) H.glitch = 0.08 + Math.random() * 0.1;
     const jump = H.glitch > 0;
-    H.mat.opacity = HOLO.opacity * (0.82 + Math.sin(H.t * 31) * 0.08 + Math.sin(H.t * 7.3) * 0.06) * (jump ? 0.55 : 1);
+    H.mat.opacity = (H.op ?? HOLO.opacity) * (0.82 + Math.sin(H.t * 31) * 0.08 + Math.sin(H.t * 7.3) * 0.06) * (jump ? 0.55 : 1);
     const vis = F.kind === 'hero' ? F.target.vis : g.userData.vis;
     if (vis){ if (vis.userData.holoX0 === undefined) vis.userData.holoX0 = vis.position.x; vis.position.x = vis.userData.holoX0 + (jump ? (Math.random() - 0.5) * 0.12 : 0); }
     if (F.base) F.base.position.set(g.position.x, g.position.y, g.position.z);

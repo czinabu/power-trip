@@ -413,7 +413,7 @@ export function updatePuppets(dt){
     poseArm(e, g, dt);
     if (g.userData.eliteRing) g.userData.eliteRing.rotation.z += dt * 2.5;
     if (e.hpBar){
-      e.hpBar.visible = !e.dead && e.state !== 'fade' && !e.plated;
+      e.hpBar.visible = !e.dead && e.state !== 'fade' && !e.plated && !e.veil;
       if (e.hpBar.visible){
         e.hpBar.position.set(g.position.x, g.position.y + 2.7 * g.scale.x, g.position.z);
         e.hpBar.quaternion.copy(camera.quaternion);

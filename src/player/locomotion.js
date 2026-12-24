@@ -237,7 +237,7 @@ export function updateGravityAndLanding(dt, pp){
   const jediFall = (!isGunner() || isTrooper()) && !player.gliding && player.vy < 0;   // (the trooper falls like a man with a pack of gear: data/trooper.js jump)
   const gMul = player.hovering || (player.airCut && player.airCut.phase !== 'fall') ? 0 :   // (the aerial cut flies its own line: jedi/aerial.js)
                player.wallRun ? MOVE.wallRunGravity : player.gliding ? JEDI_FORCE.riseGravity : jediFall ? (isTrooper() ? TROOPER.jump.fall : MOVE.fallGravity) : 1;
-  player.vy -= CFG.player.gravity * gMul * dt;
+  player.vy -= CFG.player.gravity * gMul * (shared.gravMul ?? 1) * dt;   // (gravMul: a ship losing its gravity, game/twists/nograv.js)
   if (player.gliding && player.vy < -JEDI_FORCE.glideFall) player.vy = -JEDI_FORCE.glideFall;   // graceful (not floaty) descent
   if (player.vy < -MOVE.maxFall) player.vy = -MOVE.maxFall;
   pp.y += player.vy * dt;

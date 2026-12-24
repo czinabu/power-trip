@@ -33,7 +33,7 @@ import { findClearSpawn } from '../world/collision.js';
 import { buildNav } from '../enemies/nav.js';
 import { setDoorsOpen, doorsOpen, doorAt } from '../world/doors.js';
 import { makeEvacuee } from '../world/arenas/refuge.js';
-import { animateCivilian } from '../enemies/civilian.js';
+import { animateCivilian, reachArms } from '../enemies/civilian.js';
 import { startLevel, queueSpawn, checkUnlocks, partyWave } from './flow.js';
 import { endRun } from './summary.js';
 import { showBanner, bannerTap } from '../ui/banners.js';
@@ -61,7 +61,7 @@ import { diffDmgMul, diffBossCheckpoint } from '../data/difficulty.js';
 import { startBattleFx, stopBattleFx, updateBattleFx } from '../fx/battle.js';
 import { playDuelIntro, resetScenes, playScene, sceneOn, guestsAnswering } from './cutscene.js';
 import { spawnFinale, dropFinale } from '../boss/finale.js';
-import { beginTwist, updateTwist, endTwist, twistGate, twistTarget, twistSnap, twistSync } from './twists.js';
+import { beginTwist, updateTwist, endTwist, twistGate, twistTarget, twistStatus, twistNote, twistSnap, twistSync } from './twists.js';
 import { TAUNTS, SCARRED, SCARS, scarOf, pickLine } from '../data/duel-taunts.js';
 import { punchIn } from '../engine/camera.js';
 import { scarBody, markHit } from '../enemies/scars.js';
@@ -130,7 +130,7 @@ export function startMission(id = 'refuge', fromObjective = 0, guest = false, op
   const title = typeof def.title === 'object' ? heroKey(def.title) : def.title;
   G.arcadeDmg = def.dmgMul || 1;   // an arcade twist can make foes hit harder (game/survival.js enemyDmgScale)
   if (!ch) G.ngMuts = def.muts ? [...def.muts] : [];   // a veteran side mission's mutators (data/side-quests.js `muts`, data/ngplus.js); a chapter's are its own (game/campaign.js)
-  Object.assign(M, { on: true, def, i: fromObjective, o: null, s: null, fx: [], panelT: 0, endT: 0, won: false, failT: 0, quarry: null, qHp: 0, vip: null, run: M.run + 1, guest, begun: -1, net: null,
+  Object.assign(M, { on: true, def, i: fromObjective, o: null, s: null, fx: [], panelT: 0, endT: 0, won: false, failT: 0, quarry: null, qHp: 0, vip: null, run: M.run + 1, carry: (opts.retry && M.carry) || {}, guest, begun: -1, net: null,
                      alarmed: opts.retry ? !!M.alarmed : false, chapter: ch, title, kick: ch ? ch.kicker : (def.raid ? 'RAID · ' : def.arcade ? 'CHALLENGE · ' : def.side ? 'SIDE MISSION · ' : 'MISSION · ') + title });
   medalsBegin(rawDef, !!opts.retry);   // the medals' count (game/medals.js): a retry keeps it running
   const st = (fromObjective && def.objectives[fromObjective].start) || def.start;   // a retry may begin further along
@@ -556,11 +556,11 @@ const KINDS = {
       setMarkerColor(P.m, foes ? RED : heroKey(MISSION_COLOR));
       P.m.userData.beam.visible = !inZone;
       pulseMarker(P.m, dt, G.gt);
-      const alive = hostilesAlive() + G.spawnQueue.length, n = o.posts.length;
+      const alive = hostilesAlive() + G.spawnQueue.length, n = o.posts.length, note = o.twist && twistNote();
       setObjectiveHud({ kicker: M.kick, title: o.title, frac: P.prog / o.time,
-        status: (foes ? 'POST ' + (s.k + 1) + ' / ' + n + ' · BEAT THEM OFF IT: ' + foes + ' ON THE POST'
+        status: (o.twist && twistStatus()) || (foes ? 'POST ' + (s.k + 1) + ' / ' + n + ' · BEAT THEM OFF IT: ' + foes + ' ON THE POST'
                : rate > 0 ? 'TAKING POST ' + (s.k + 1) + ' / ' + n + (mates ? ' · SQUAD ×' + mates : '')
-               : 'POST ' + (s.k + 1) + ' / ' + n + ' · GET ON IT, OR SEND THE SQUAD (H)') + (alive ? ' · ' + alive + ' HOSTILE' + (alive === 1 ? '' : 'S') : ''),
+               : 'POST ' + (s.k + 1) + ' / ' + n + ' · GET ON IT, OR SEND THE SQUAD (H)') + (note ? ' · ' + note : alive ? ' · ' + alive + ' HOSTILE' + (alive === 1 ? '' : 'S') : ''),
         warn: foes > 0 });
       if (P.prog >= o.time){
         setMarkerColor(P.m, GREEN); P.m.userData.beam.visible = false; P.m.userData.done = true;
@@ -613,13 +613,14 @@ const KINDS = {
       } else v.hp = Math.min(v.maxHp, v.hp + (o.regen || 0) * dt);
       v.tag.material.color.setHex(pinned ? RED : ALLY_COLOR);
       updateFriendRing(v.g, !!pinned);
-      const walking = !pinned && s.near && s.d < s.P.len;
+      const gate = o.twist && twistGate(vp.x, vp.z, twistCtx);   // its twist can stop the walk (a crane across the lane: game/twists/lift.js)
+      const walking = !pinned && s.near && s.d < s.P.len && !(gate && !gate.rate);
       walkVip(s, walking ? dt : 0, walking ? o.speed : 0, dt);
       pulseMarker(s.dest, dt, G.gt);
       if (v.hp <= 0){ vipDown(); return; }
       const hp = Math.round(100 * v.hp / v.maxHp) + '%', left = Math.max(0, Math.round(s.P.len - s.d));
       setObjectiveHud({ kicker: M.kick, title: o.title, frac: s.d / s.P.len,
-        status: (pinned ? 'UNDER FIRE · DRIVE THEM OFF IT' : !s.near ? v.def.name + ' WAITS FOR YOU' : 'MOVING · ' + left + ' M TO GO')
+        status: (pinned ? 'UNDER FIRE · DRIVE THEM OFF IT' : gate ? gate.status : !s.near ? v.def.name + ' WAITS FOR YOU' : 'MOVING · ' + left + ' M TO GO')
               + ' · ' + v.def.name + ' ' + hp, warn: pinned > 0 || v.hp < v.maxHp * 0.3 });
       if (s.d >= s.P.len){
         for (const e of enemies) if (e.goal === s.goal) e.goal = null;
@@ -661,7 +662,8 @@ const KINDS = {
       if (!s.hold){ const st = s.stand.find(t => !t.done && s.d >= t.d); if (st){ beginStandoff(o, s, st); s.holdGap = Math.min(0, gap); } }
       if (s.hold){
         s.holdT += dt;
-        if (Math.random() < dt * 8) burst(V3(qp.x + Math.sin(s.yaw) * 0.9, qp.y + 1.3, qp.z + Math.cos(s.yaw) * 0.9), 0xffaa33, 3, 5, 3, 0.4);
+        if (s.deck) placeOnPath(s, q, dt);   // (it stands on its truck: game/twists/convoy.js)
+        else if (Math.random() < dt * 8) burst(V3(qp.x + Math.sin(s.yaw) * 0.9, qp.y + 1.3, qp.z + Math.cos(s.yaw) * 0.9), 0xffaa33, 3, 5, 3, 0.4);
         // through once its guard is down (a last straggler off in a doorway doesn't keep it waiting long)
         const left = hostilesAlive() + G.spawnQueue.length;
         if (s.holdT > 1.5 && left === 0 || s.holdT > 14 && left <= 1 || s.holdT > 30) endStandoff(s, q.def.name + ' BREAKS THROUGH');
@@ -671,6 +673,7 @@ const KINDS = {
         // it runs at the pace the gap calls for: easing off when you fall behind, flat out when you close in
         let spd = paceAt(o.pace, gap);
         if (s.burstT > 0){ s.burstT -= dt; spd = Math.max(spd, 12.5); }
+        if (s.tripT > 0){ s.tripT -= dt; spd *= 0.3; }   // (tripped by its own crate sent back: game/twists/throws.js)
         s.d = Math.min(s.P.len, s.d + spd * dt);
         placeOnPath(s, q, dt, spd);
       }
@@ -718,12 +721,13 @@ const KINDS = {
         }
       }
       for (const c of s.cuts) if (c.beacon.visible) pulseMarker(c.beacon, dt, G.gt);
+      const note = o.twist && twistNote();
       setObjectiveHud({ kicker: M.kick, title: o.title, frac: s.d / s.P.len,
         status: s.hold ? 'CLEAR ITS GUARD · ' + (hostilesAlive() + G.spawnQueue.length) + ' LEFT'
               : s.onCut ? 'SHORTCUT · CUT IT OFF'
               : !seen && overshot ? 'TOO FAR AHEAD · LET IT COME TO YOU ' + Math.max(0, o.lost - s.lostT).toFixed(1) + 'S'
               : !seen && gap <= 0 && !atEnd ? 'AHEAD OF IT · CUT IT OFF'
-              : seen ? q.def.name + ' IN SIGHT · ' + Math.round(dist) + ' M' : 'OUT OF SIGHT · FIND IT ' + Math.max(0, o.lost - s.lostT).toFixed(1) + 'S',
+              : seen ? q.def.name + ' IN SIGHT · ' + Math.round(dist) + ' M' + (note ? ' · ' + note : '') : 'OUT OF SIGHT · FIND IT ' + Math.max(0, o.lost - s.lostT).toFixed(1) + 'S',
         warn: !seen && !s.hold && !s.onCut && (gap > 0 || overshot || atEnd) });
       // the end of the leg: it waits there only for you to catch sight of it (out of sight, the escape clock still runs)
       if (atEnd && (seen || dist < 24)){
@@ -832,9 +836,10 @@ const KINDS = {
         pulseMarker(s.grab, dt, G.gt); s.grab.userData.beam.visible = !on;
         if (s.gp >= gr.time){ s.got = true; s.grab.visible = false; showBanner('', gr.line || 'GOT IT', 1.6); S.reward(1); }
       }
-      const pull = gr && !s.got;
+      const pull = gr && !s.got, note = o.twist && twistNote();
       setObjectiveHud({ kicker: M.kick, title: o.title, frac: pull ? s.gp / gr.time : 1 - s.left / Math.max(1, s.n),
         status: (pull ? (gr.status || 'GET TO THE TERMINAL') + (s.left ? ' · ' + s.left + ' LEFT' : '') : 'CLEAR THE ROOM · ' + s.left + ' LEFT')
+              + (note ? ' · ' + note : '')
               + (al && !s.rang && s.left && s.alarmT != null ? ' · ALARM ' + Math.max(0, Math.ceil(s.alarmT)) : ''), warn: s.left > 0 });
       if (!s.left && !pull){
         if (o.opens != null) setDoorsOpen(o.opens);   // (the last room can open more: a cell, the way back out)
@@ -881,9 +886,10 @@ const KINDS = {
           return;
         }
         // a rematch: it still wears the wounds you gave it when it got away (SCARS, data/duel-taunts.js)
-        const sc = s.scar = scarsOn(o.name), q = o.quarry && heroKey(M.def.quarry), kick = q ? q.kicker : o.kicker;
+        const edge = M.carry && M.carry.edge && o.edge, sc = s.scar = scarsOn(o.name), q = o.quarry && heroKey(M.def.quarry), kick = q ? q.kicker : o.kicker;
         const scarKick = sc && (kick ? kick + ' · ' : '') + 'WOUNDED AT ' + sc.where.toUpperCase();
-        s.foe = o.quarry ? spawnQuarryFoe(o, null, scarKick) : spawnInquisitor(o, o.at, { line: heroText(o.line), kicker: scarKick || o.kicker });
+        s.foe = o.quarry ? spawnQuarryFoe(o, null, scarKick) : spawnInquisitor(o, o.at, { line: heroText((edge && edge.line) || o.line), kicker: scarKick || o.kicker });
+        if (edge && edge.hp) s.foe.hp = Math.round(s.foe.maxHp * edge.hp);   // (won before it began: the objective before it said so)
         if (sc) woundFoe(s.foe, o, sc);
         if (rageCk && rageCk.id === M.def.id && rageCk.i === M.i){   // the second half, again (retryMission)
           rageCk = null;
@@ -918,7 +924,7 @@ const KINDS = {
         s.trickT = o.trickle.every;
         if (hostilesAlive() + G.spawnQueue.length < o.trickle.cap + 1) queueGroup(o.trickle.group, { at: o.from && (() => arcSpawn(o.from[0], o.from[1])) });
       }
-      setObjectiveHud({ kicker: M.kick, title: o.title, frac: gone ? 0 : e.hp / e.maxHp, status: o.name, warn: true });
+      setObjectiveHud({ kicker: M.kick, title: o.title, frac: gone ? 0 : e.hp / e.maxHp, status: (o.twist && twistStatus()) || o.name, warn: true });
       if (gone){ showBanner(o.name + ' FALLS', '', 2.2); clearScars(o.name); return true; }
     },
   },
@@ -1160,7 +1166,7 @@ function paceAt(pace, gap){
 function supportAt(x, z){
   let top = 0;
   for (const c of solids){
-    if (c.mound || c.y0 || c.h > 3.2 || c.h <= top) continue;
+    if (c.mound || c.y0 || c.carrier || c.h > 3.2 || c.h <= top) continue;   // (a truck of its own is no step up: twists/convoy.js)
     if (c.box ? (Math.abs(x - c.x) < c.hx + 0.25 && Math.abs(z - c.z) < c.hz + 0.25) : Math.hypot(x - c.x, z - c.z) < c.r + 0.25) top = c.h;
   }
   return top;
@@ -1214,8 +1220,8 @@ function placeOnPath(s, q, dt = 0, spd = 0){
   const P = s.P, d = Math.min(s.d, P.len - 1e-4);
   let k = 0; while (k < P.pts.length - 2 && d > P.cum[k+1]) k++;
   const a = P.pts[k], b = P.pts[k+1], L = P.cum[k+1] - P.cum[k] || 1, t = (d - P.cum[k]) / L;
-  const x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t, dir = Math.atan2(b[0] - a[0], b[1] - a[1]);
-  let y;
+  let x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t, y;
+  const dir = Math.atan2(b[0] - a[0], b[1] - a[1]);
   if (b[2] === 'leap'){   // a jump: an arc from the ground at one end to the ground at the other
     const y0 = supportAt(a[0], a[1]), y1 = supportAt(b[0], b[1]);
     y = y0 + (y1 - y0) * t + 4 * (0.6 + 0.12 * L) * t * (1 - t); s.vy = 0;
@@ -1225,11 +1231,15 @@ function placeOnPath(s, q, dt = 0, spd = 0){
     else { s.vy -= 30 * dt; y = Math.max(sup, s.y + s.vy * dt); if (y <= sup) s.vy = 0; }   // off it under gravity
   }
   s.y = y;
-  const g = q.g;
-  s.yaw = dt ? s.yaw + Math.atan2(Math.sin(dir - s.yaw), Math.cos(dir - s.yaw)) * Math.min(1, dt * 10) : dir;
+  // carried (s.deck: [x, y, z, how far onto it it is, a leap's height], a truck's bed: game/twists/convoy.js), it stands and watches you
+  const g = q.g, B = s.deck;
+  if (B){ x += (B[0] - x) * B[3]; y += (B[1] - y) * B[3] + B[4]; z += (B[2] - z) * B[3]; }
+  q.deck = !!B && !q.air;
+  const np = q.deck && nearHero(x, z).pos, face = np ? Math.atan2(np.x - x, np.z - z) : dir;
+  s.yaw = dt ? s.yaw + Math.atan2(Math.sin(face - s.yaw), Math.cos(face - s.yaw)) * Math.min(1, dt * 10) : dir;
   g.position.set(x, y, z);
   g.rotation.set(0, s.yaw, 0);
-  updateLegs(q, g, dt, b[2] === 'leap' ? 'air' : 'ground');   // its stride, lean and footing are the troopers' (enemies/gait.js)
+  updateLegs(q, g, dt, b[2] === 'leap' || q.air ? 'air' : 'ground');   // its stride, lean and footing are the troopers' (enemies/gait.js)
   updateUpper(q, g, dt, nearHero(g.position.x, g.position.z).pos);   // and it keeps looking back at you (enemies/upper.js)
   q.tag.position.set(x, y + 2.7 * g.scale.x + Math.sin(G.gt * 5) * 0.12, z);
 }
@@ -1295,7 +1305,7 @@ function breakAway(o, s){
 /* MID-DUEL STORY TURNS (data/duel-taunts.js) — at its rage threshold the foe says its one line, under its name, while
    the lens punches in on it for a beat (engine/camera.js punchIn): no letterbox, no lock, the fight never stops. */
 function tauntFor(o, scar){
-  const k = scar && SCARRED[scar.key] ? 'scar:' + scar.key : TAUNTS[M.def.id] ? M.def.id : TAUNTS[o.name] ? o.name : o.foe;
+  const k = scar && SCARRED[scar.key] ? 'scar:' + scar.key : TAUNTS[M.def.id] ? M.def.id : TAUNTS[o.name] ? o.name : o.foe || (M.def.quarry && heroKey(M.def.quarry).foe) || 'duelist';   // (a quarry's own type is on the quarry, not the objective)
   return pickLine(k.startsWith('scar:') ? SCARRED[scar.key] : TAUNTS[k], heroText, k + ':' + G.hero) || 'Enough. Now I fight.';
 }
 let pnSeq = 0;   // (never reset, so a retry's punch-in still reads as new to a co-op guest)
@@ -1471,10 +1481,22 @@ function buildKids(d){
   if (d.scale) g.scale.setScalar(d.scale);
   return g;
 }
-// the escort's walk, each frame: a person's legs, a crawler's treads, the children's bob
+// the children of an escort walk on their own feet: each is posed where it really stands in the world (the gait plants
+// feet there), then put back in its place in the group. userData.reach 0..1: hands up to something heavy (twists/lift.js)
+function walkKids(g, dt){
+  const c = Math.cos(g.rotation.y), n = Math.sin(g.rotation.y), s = g.scale.x || 1;
+  for (const k of g.userData.kids){
+    const u = k.userData, x = k.position.x, z = k.position.z, st = u.an || (u.an = {});
+    k.position.set(g.position.x + (x * c + z * n) * s, g.position.y, g.position.z + (z * c - x * n) * s); k.rotation.y = g.rotation.y;
+    animateCivilian(k, st, dt, false, 0);
+    if (u.reach) reachArms(k, u.reach, G.gt);
+    k.position.set(x, 0, z); k.rotation.y = 0;
+  }
+}
+// the escort's walk, each frame: a person's legs, a crawler's treads
 function animVip(v, g, dt, moving){
   if (g.userData.treads){ for (const t of g.userData.treads) t.position.y = 0.3 + (moving ? Math.sin(G.gt * 22) * 0.02 : 0); g.userData.load.rotation.z = moving ? Math.sin(G.gt * 3) * 0.03 : 0; return; }
-  if (g.userData.kids){ g.userData.kids.forEach((k, i) => { k.position.y = moving ? Math.abs(Math.sin(G.gt * 9 + i * 1.7)) * 0.08 : 0; }); return; }
+  if (g.userData.kids){ walkKids(g, dt); return; }
   updateLegs(v, g, dt, 'ground'); updateUpper(v, g, dt, null);
 }
 // what an escort carries on its back (escort `ward`: its colour): a glowing stone in a soft halo, turning, so the one
@@ -1594,16 +1616,19 @@ function fallBack(o, s){
 // what a twist needs to know of the objective each frame (host): how far along it is, the duel's foe, the objective and
 // its state, the escort, and a hand on the mission's markers (one of its own: the HUD arrow finds it, a guest is sent it)
 const twistCtx = { guest: false, frac: 0, foe: () => M.s && M.s.foe && !M.s.foe.dead ? M.s.foe : null,
-  get o(){ return M.o; }, get s(){ return M.s; }, get vip(){ return M.vip; },
+  get o(){ return M.o; }, get s(){ return M.s; }, get vip(){ return M.vip; }, get quarry(){ return M.quarry; },
+  get carry(){ return M.carry; },   // what one objective leaves for the next (a retry keeps it): { edge: true } you go into the duel ahead
   // the line a hold is getting out, walking the whole way (the host's, or the one a co-op guest draws): { kids, path, len, gap }
   get line(){ const L = M.guest ? M.gk : M.s; return L && L.kids && L.travel ? L : null; },
+  // more of them, sent for whatever the objective's foes are sent for (from: an arc of the edge)
+  send(group, from){ queueGroup(group, { at: from && (() => arcSpawn(from[0], from[1])), then: e => { if (e && M.s && M.s.goal) e.goal = M.s.goal; } }); },
   mark(m){ M.markers.push(m); return m; }, unmark(m){ removeMarker(m); M.markers = M.markers.filter(k => k !== m); } };
 // how far along the objective is, 0..1, for its twist
 function objectiveFrac(o, s){
   if (!o || !s) return 0;
   switch (o.kind){
     case 'hold': return s.prog / o.time;
-    case 'escort': return s.P ? s.d / s.P.len : 0;
+    case 'escort': case 'pursuit': return s.P ? clamp(s.d / s.P.len, 0, 1) : 0;
     case 'capture': return s.cur ? (s.k + s.cur.prog / o.time) / o.posts.length : (s.k || 0) / o.posts.length;
     case 'sabotage': return s.cons ? s.cons.filter(c => c.done).length / s.cons.length : 0;
     case 'infiltrate': return infiltrateFrac(o, s);
@@ -1614,10 +1639,11 @@ function objectiveFrac(o, s){
   return 0;
 }
 // a guest's: the host's progress, and the duel's foe among the foes it's shown
-const guestCtx = { guest: true, frac: 0, get o(){ return M.o; }, s: null, get vip(){ return M.vip; }, mark(){}, unmark(){}, foe: () => {   // (the toughest of its type: the duel's foe stands alone, but be sure)
-  const t = M.o && M.o.kind === 'duel' && M.o.foe;
+const guestCtx = { guest: true, frac: 0, get o(){ return M.o; }, s: null, get vip(){ return M.vip; }, get quarry(){ return M.quarry; }, mark(){}, unmark(){}, foe: () => {   // (whoever has a name, as the host sends it: a quarry's or the other hero's foe isn't the type written here. Else the toughest of its type)
+  if (!M.o || M.o.kind !== 'duel') return null;
   let best = null;
-  if (t) for (const e of enemies) if (!e.dead && e.type === t && (!best || e.maxHp > best.maxHp)) best = e;
+  for (const e of enemies) if (!e.dead && e.callName && (!best || e.maxHp > best.maxHp)) best = e;
+  if (!best) for (const e of enemies) if (!e.dead && e.type === M.o.foe && (!best || e.maxHp > best.maxHp)) best = e;
   return best;
 } };
 function completeObjective(){
@@ -2004,7 +2030,7 @@ function updateMissionGuest(dt){
     g.position.x += (w[0] - g.position.x) * k; g.position.y += (w[1] - g.position.y) * k; g.position.z += (w[2] - g.position.z) * k;
     g.rotation.y += ang(g.rotation.y, w[3]) * k; g.rotation.x = 0;
     q.tag.visible = !!w[4]; q.tag.position.set(g.position.x, g.position.y + 2.7 * g.scale.x + Math.sin(G.gt * 5) * 0.12, g.position.z);
-    updateLegs(q, g, dt, 'ground'); updateUpper(q, g, dt, nearHero(g.position.x, g.position.z).pos);
+    updateLegs(q, g, dt, q.air ? 'air' : 'ground'); updateUpper(q, g, dt, nearHero(g.position.x, g.position.z).pos);
   }
   if (ms.sw){   // the host's duel foe still carries its wounds: the same marks and trail on this screen's puppet of it
     const e = puppetOf(ms.sw[0]);

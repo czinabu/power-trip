@@ -81,7 +81,7 @@ function updateGusts(dt){
   gustT = rand(7, 14);
   // the wind blows across the view (a steady side per arena) so the streaks are seen crossing the scene, ahead of the hero
   const pp = player.group.position, side = (shared.windSide ?? (shared.windSide = Math.random() < 0.5 ? -1 : 1));
-  const fx = -Math.sin(G.yaw), fz = -Math.cos(G.yaw);   // the way the camera looks along the ground
+  const fx = Math.sin(G.yaw), fz = Math.cos(G.yaw);   // the way the camera looks along the ground
   _gd.set(-fz * side, rand(-0.02, 0.04), fx * side);
   for (let i = 0; i < 5; i++){   // five bursts staggered along the gust's front, each a few streaks
     const ahead = rand(5, 22);

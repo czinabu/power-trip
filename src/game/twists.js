@@ -78,7 +78,7 @@ const KINDS = {
       const H = TW.lights[1] || (TW.lights[1] = holdPoolLight(0xd6e4ff, 0, 10));
       if (H){
         const p = playerPos();
-        H.position.set(p.x - Math.sin(G.yaw) * 1.2, p.y + 2.4, p.z - Math.cos(G.yaw) * 1.2);
+        H.position.set(p.x + Math.sin(G.yaw) * 1.2, p.y + 2.4, p.z + Math.cos(G.yaw) * 1.2);
         H.intensity = (lit ? 1.2 : 4) * TW.k;
       }
     },
@@ -93,7 +93,7 @@ const KINDS = {
       TW.k = smooth((TW.t - at) / ramp);
       if (TW.k <= 0.02 || G.cutscene) return;
       // sand streaming across the view, thick as the storm is, with the wind rising and falling
-      const pp = playerPos(), fx = -Math.sin(G.yaw), fz = -Math.cos(G.yaw), side = shared.windSide ?? (shared.windSide = 1);
+      const pp = playerPos(), fx = Math.sin(G.yaw), fz = Math.cos(G.yaw), side = shared.windSide ?? (shared.windSide = 1);
       const dir = V3(-fz * side, rand(-0.03, 0.03), fx * side);
       TW.spot += dt * 70 * TW.k;
       while (TW.spot >= 1){

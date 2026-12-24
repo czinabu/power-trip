@@ -88,6 +88,9 @@ and each hero's version of it.
   something is pressed), or JOIN THE HOST for a co-op guest. The line above it names what it starts and what that pays.
 - **Nothing is said twice.** What stands on the screen drops its corner note (`dropPopups`).
 
+![A win that reached a rank and earned a part](screenshots/results-screen.jpg)
+![The campaign's end, a defeat, a co-op guest and the mission cards](screenshots/results-more.jpg)
+
 ## Phases
 
 0. Tokens, `data-hero`, the ink rules, the pop-up queue. **Done.**

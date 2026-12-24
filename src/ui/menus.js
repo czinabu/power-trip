@@ -111,16 +111,16 @@ const missionLine = (id) => (isArcadeId(id) ? 'CHALLENGE · ' : isRemixId(id) ? 
 // the results screen's NEXT line: what the main button (or NEXT MISSION beside the way home) begins, and what a win of it pays
 function refreshNextRun(){
   const el = document.getElementById('nrWhat'); if (!el || _ovState !== 'victory') return;
-  const own = [heroName(G.hero), DIFF_NAME[G.diff] || 'STANDARD'], n = choosing() ? null : nextUp();
+  const who = heroName(G.hero).replace(/ /g, '\u00a0'), own = [who, DIFF_NAME[G.diff] || 'STANDARD'], n = choosing() ? null : nextUp();
   let id = G.modeSel === 'mission' ? G.missionId : null, words;
   if (hosted()){ el.textContent = joinable() ? 'THE HOST IS ON ' + runLabel() : 'THE HOST PICKS THE NEXT RUN'; return; }
   if (n){
     id = n.id;
-    words = n.m === 'mission' ? [missionLine(id), ...own] : n.m === 'ng' ? [tierName(n.tier), 'THE CAMPAIGN AGAIN, HARDER', heroName(G.hero)]
+    words = n.m === 'mission' ? [missionLine(id), ...own] : n.m === 'ng' ? [tierName(n.tier), 'THE CAMPAIGN AGAIN, HARDER', who]
       : n.m === 'gate' ? [STEP_NAME.gate, ...own] : ['CAMPAIGN', n.run ? resumeProgressOf(n.run) : 'THE STORY, FROM THE START', ...own];
   } else if (!choosing() && id && isArcadeId(id)) words = ['CHALLENGE · A NEW RANDOM ONE', ...own];
   else words = [id ? missionLine(id) : STEP_NAME[G.modeSel] || 'CAMPAIGN', ...own];
-  el.textContent = words.join('\u00a0· ');   // (a line breaks after a dot, never before one)
+  el.textContent = words.join('\u00a0· ');   // (a line breaks after a dot, never before one or inside the hero's name)
   if (!id || !missionOpen(id)) return;
   const pay = document.createElement('b');
   pay.className = 'nr-pay'; pay.textContent = '+' + winPays(id).xp + ' ' + track().unit;

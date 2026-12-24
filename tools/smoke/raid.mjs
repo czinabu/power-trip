@@ -152,6 +152,8 @@ for (const hero of HEROES){
   // his defeat: the raid is cleared and counts
   const parts0 = await page.evaluate(() => GAME.PROFILE.profileOf().raids || 0);
   await page.evaluate(() => GAME.finaleMove('defeat', 3));
+  check(await page.waitForFunction(() => { const s = GAME.lastBlowState(); return s && s.stage === 'wait' && s.armed && !s.can.spare; }, null, { timeout: 180000 }).then(() => true, () => false), `${hero}: beaten, he goes to his knees and waits on the last blow`);
+  await page.evaluate(() => GAME.lastBlow('strike'));
   check(await page.waitForFunction(() => GAME.G.mode === 'victory' && /RAID CLEARED/.test(document.getElementById('ovsub').textContent), null, { timeout: 180000 }).then(() => true, () => false), `${hero}: his defeat clears the raid`);
   check(await page.evaluate((n) => GAME.PROFILE.profileOf().raids === n + 1, parts0), `${hero}: the win counts on the profile`);
   if (SHOTS && hero === 'trooper') await page.screenshot({ path: path.join(SHOTS, 'raid-cleared.png') });

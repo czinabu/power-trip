@@ -439,7 +439,7 @@ function calmHero(){
   player.atkT = 0; player.swing = null; player.queuedAtk = false;
   if (player.darkT > 0){ player.darkT = 0; player.darkApplied = false; if (player.darkLight) player.darkLight.intensity = 0; }
   player.meleeT = 0; player.meleeQueued = false;
-  player.castT = 0; player.kickT = 0; player.stabT = 0; player.flinchT = 0; player.pivotT = 0; player.recoilKick = 0;
+  player.castT = 0; player.kickT = 0; player.stabT = 0; player.flinchT = 0; player.thrown = null; player.pivotT = 0; player.recoilKick = 0;
   if (player.palmT > 0){ player.palmT = 0; player.palm = null; player.palmQueued = false; }
   player.flaming = false; if (player.flameLight) player.flameLight.intensity = 0;
 }

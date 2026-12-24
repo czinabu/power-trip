@@ -19,7 +19,7 @@ import { G, player } from '../state.js';
 import { V3, clamp, rand } from '../utils.js';
 import { scene } from '../engine/renderer.js';
 import { MAGISTRATE } from '../data/bosses.js';
-import { registerFinale, turnTo, hurtHero } from './finale.js';
+import { registerFinale, turnTo, hurtHero, spentAt } from './finale.js';
 import { staggerEnemy } from '../enemies/damage.js';
 import { paintLungeLine, dropLungeLine } from '../enemies/tactics.js';
 import { tellFx, TELLS } from '../fx/tells.js';
@@ -128,7 +128,7 @@ function areaHit(e, at, r, dmg, knock = 0){
       if (dashSafe() || p.pos.y > 1.3){ floater(playerPos(), 'EVADED', '#bfe8ff'); continue; }
       const res = hurtHero(e, p, dmg, null, { blast: true, unblockable: true });
       if (knock && res === 'hit'){ const l = d || 1; player.vel.x += dx / l * knock; player.vel.z += dz / l * knock; }
-    } else if (hooks.hurt) hooks.hurt(e, dmg, at, 'zap', true);
+    } else if (hooks.hurt) hooks.hurt(e, dmg, at, 'zap', true, 0, 0, p);
   }
 }
 function boom(at, r, big = 1){
@@ -421,7 +421,7 @@ const flame = {
         const ang = Math.atan2(Math.sin(Math.atan2(dx, dz) - yaw), Math.cos(Math.atan2(dx, dz) - yaw));
         if (Math.abs(ang) > c.arc + 0.12) continue;
         if (p.local){ if (!(dashSafe())) hurtHero(e, p, c.dmg, tip.clone(), {}); }
-        else if (hooks.hurt) hooks.hurt(e, c.dmg, tip, 'zap', false);
+        else if (hooks.hurt) hooks.hurt(e, c.dmg, tip, 'zap', false, 0, 0, p);
       }
     }
     if (s < c.dur) return false;
@@ -556,6 +556,7 @@ const lastCharge = {
       e.openUntil = G.gt + c.open;
       vent(e, c.open / DEF.vent);
       floater(above(e, 2.6), 'DOWN — OPEN', '#ffe27a');
+      spentAt(e);
       return false;
     }
     M.open = true;

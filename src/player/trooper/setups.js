@@ -170,9 +170,19 @@ export function pointBlank(){
   sfx(420, 0.06, 'square', 0.04, 700);
   return true;
 }
+/* THE LAST BLOW (boss/last-blow.js) — a final boss on his knees: the gun raised and held on him, and one shot. time: s the
+   whole of it takes · at: the share of it when he fires. `onStrike` is called as it fires, in place of any damage */
+export function lastShot(e, time, at, onStrike){
+  player.pbFoe = e; player.pbUntil = 0; player.pbShot = false; player.pbMove = player.pbTime = time; player.pbAt = at; player.pbLast = onStrike;
+  player.burstLeft = 0; player.burstQ = false; player.fireCd = Math.max(player.fireCd, time);
+}
+// where the gun of the last shot is held: his chest, as he kneels (mando/weapons.js mandoAimPoint)
+export const lastShotAim = () => { if (!(player.pbMove > 0) || !player.pbLast && !player.pbDone || !player.pbFoe) return null; const p = player.pbFoe.group.position, s = player.pbFoe.group.scale.y; return AIM.set(p.x, p.y + 1.05 * s, p.z); };
+const AIM = new THREE.Vector3();
+const pbTime = () => player.pbTime || SETUPS.pointBlank.time, pbAt = () => player.pbAt || SETUPS.pointBlank.at;
 function pointBlankShot(){
-  const P = SETUPS.pointBlank, e = player.pbFoe, pp = playerPos(), f = fwd();
-  const to = live(e) ? chestPos(e, V3()) : V3(pp.x + f.x * 2.5, pp.y + 1.4, pp.z + f.z * 2.5);
+  const P = SETUPS.pointBlank, e = player.pbFoe, pp = playerPos(), f = fwd(), held = lastShotAim(), last = player.pbLast;
+  const to = held ? held.clone() : live(e) ? chestPos(e, V3()) : V3(pp.x + f.x * 2.5, pp.y + 1.4, pp.z + f.z * 2.5);
   const o = V3(pp.x + f.x * 0.65, pp.y + 1.5, pp.z + f.z * 0.65), d = V3(to.x - o.x, to.y - o.y, to.z - o.z), dist = Math.max(0.3, d.length()); d.normalize();
   spawnBlasterBolt(o, d, 0, P.color, 2.4, null, { spread: 0, to, voice: 'burst' });
   const b = bolts[bolts.length - 1];
@@ -181,6 +191,14 @@ function pointBlankShot(){
   player.recoil = 0.75; player.recoilKick = 0.75; gunKick(1, 1.4);
   S.gun('burst', { k: 1.2, p: 0.85, charged: true }); sfx(85, 0.2, 'sawtooth', 0.09, 38);
   G.shake = Math.max(G.shake, 0.4);
+  if (last){
+    player.pbLast = null; player.pbDone = true;
+    G.hitstop = Math.max(G.hitstop, 0.16); G.shake = Math.max(G.shake, 0.8);
+    inkSprite({ pos: to, shape: 'star', points: 7, sharp: 0.2, color: P.color, size: [0.6, 2.2], life: 0.16, fadeAt: 0.4, steps: 2, coreW: 0.45 });
+    sparks(to, 0xfff1c8, 12, 14, { dir: flat, cone: 0.6, life: 0.28 });
+    last();
+    return;
+  }
   if (!player.overheat) player.heat = Math.min(0.99, (player.heat || 0) + P.heat);
   if (!live(e)) return;
   tutEvent('pointBlank');
@@ -193,9 +211,8 @@ function pointBlankShot(){
 /* the drive of the gun through the move, for the pose (player/animation.js): -0.3 chambered back … 1 driven out into the
    foe, then the shot throws it up and he brings it home. 0 when he isn't in it */
 export function pointBlankDrive(){
-  const P = SETUPS.pointBlank;
   if (!(player.pbMove > 0)) return 0;
-  const k = 1 - player.pbMove / P.time, a = P.at;
+  const k = 1 - player.pbMove / pbTime(), a = pbAt();
   if (k < a * 0.4) return -0.3 * k / (a * 0.4);
   if (k < a) return -0.3 + 1.2 * (k - a * 0.4) / (a * 0.6);
   return Math.max(0.001, 0.9 * (1 - (k - a) / (1 - a)));
@@ -267,15 +284,15 @@ function updateRings(){
 export function updateSetups(dt){
   updateJoins();
   if (player.pbMove > 0){
-    const P = SETUPS.pointBlank;
     player.pbMove = Math.max(0, player.pbMove - dt); player.aiming = Math.max(player.aiming, 0.3);
-    if (!player.pbShot && 1 - player.pbMove / P.time >= P.at){ player.pbShot = true; pointBlankShot(); }
+    if (!player.pbShot && 1 - player.pbMove / pbTime() >= pbAt()){ player.pbShot = true; pointBlankShot(); }
+    if (player.pbMove <= 0){ player.pbTime = player.pbAt = 0; player.pbLast = null; player.pbDone = false; }
   }
   updateLastMan();
   updateRings();
 }
 export function resetSetups(){
   joins.length = 0; hadSquad = false;
-  player.pbFoe = null; player.pbUntil = 0; player.pbMove = 0; player.lastManT = 0; player.lastManAt = -99;
+  player.pbFoe = null; player.pbUntil = 0; player.pbMove = 0; player.pbTime = player.pbAt = 0; player.pbLast = null; player.pbDone = false; player.lastManT = 0; player.lastManAt = -99;
   for (const q of pool) q.g.visible = false;
 }

@@ -27,7 +27,7 @@ export const duoHp = (n) => heroScale(DUO.hp, n);
 
 function state(F){ return F.duo || (F.duo = { th: new Map(), on: null, since: G.gt, last: new Map(), pcUntil: 0, saidBs: 0 }); }
 // the seat of a hero, as every screen numbers them (the host is 0)
-const seatOf = (p) => p.local ? (net.slot || 0) : (p.slot ?? 0);
+export const seatOf = (p) => p.local ? (net.slot || 0) : (p.slot ?? 0);
 // what this screen calls the hero in a seat
 const callName = (seat) => seat === (net.slot || 0) ? 'YOU' : nameOf(seat);
 const headAt = (e) => V3(e.group.position.x, e.group.position.y + 3.9 * e.group.scale.y, e.group.position.z);
@@ -125,7 +125,7 @@ export function updateDuo(e, F, dt){
   const k = duoHp(n) / duoHp(F.party);
   F.party = n;
   e.maxHp = Math.max(1, Math.round(e.maxHp * k)); e.hp = Math.max(1, e.hp * k);
-  if (e.hpFloor > 1 && F.phase < 3) e.hpFloor = Math.ceil(e.maxHp * F.def.phaseAt[F.phase - 1]);
+  if (e.hpFloor > 1) e.hpFloor = Math.max(1, Math.ceil(e.hpFloor * k));   // (the floor his bar rests on moves with it: boss/finale.js floorOf)
   if (F.sd){ const c = F.def.sunder, max = Math.round(c.bar * heroScale(c.coop, n)); F.sd.v *= max / F.sd.max; F.sd.max = max; }
   if (d){ for (const p of [...d.th.keys()]) if (!players.includes(p)) d.th.delete(p); if (d.on && !players.includes(d.on)) d.on = null; }
 }

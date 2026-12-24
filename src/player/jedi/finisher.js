@@ -117,6 +117,16 @@ export function tryFinisher(target){
   return true;
 }
 
+/* THE LAST BLOW (boss/last-blow.js) — a final boss on his knees: the form's own killing cut, the last beat of its finisher,
+   alone and `slow` × as long. A blow that is meant. `onStrike` is called where it lands, in place of any damage */
+export function lastCut(e, slow, onStrike){
+  if (player.fin) endFinisher();
+  const form = finisherForm(), D = finisherDef(form), b = D.beats[D.beats.length - 1], beat = { ...b, dur: b.dur * slow };
+  player.fin = { e, form, def: { ...D, beats: [beat] }, i: 0, tough: true, total: beat.dur, at: G.gt, cam: false, last: onStrike };
+  player.comboStep = 2; player.queuedAtk = false; player.riposteT = 0; player.flowRun = 0;
+  startBeat(0);
+}
+
 // one beat: a saber cut struck from the form's keyframes (anim/saber.js swingPose reads finBeat)
 function startBeat(i){
   const F = player.fin, b = F.def.beats[i], last = i === F.def.beats.length - 1;
@@ -172,6 +182,14 @@ export function finisherStrike(sw){
   if (!F || sw.finStruck) return;
   sw.finStruck = true;
   const st = stance(), pp = playerPos();
+  if (F.last){   // the last blow on a beaten boss: no numbers to it, only the end of him (lastCut above)
+    const f = V3(e.group.position.x - pp.x, 0, e.group.position.z - pp.z); if (f.lengthSq() > 1e-4) f.normalize(); else f.copy(fwd());
+    const done = F.last; F.last = null;
+    scarBody(e.group, f, sw.dir, true);
+    beatFx(e, f, b, true, st, false);
+    done();
+    return;
+  }
   let landed = false;
   if (e && !(e === shared.boss ? e.hp <= 0 : e.dead)){
     const gp = e.group.position, dx = gp.x - pp.x, dz = gp.z - pp.z, d = Math.hypot(dx, dz) || 1;

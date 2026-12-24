@@ -125,6 +125,8 @@ export function updateUpper(o, g, dt, aim, mode = 'on'){
     ch.rotation.x = clamp(ch.rotation.x, -0.7, 0.95);
     if (hd){ hd.rotation.x += -bend.f * 0.4 - bend.skid * 0.15 + bend.slump * 0.5; hd.rotation.z += bend.slump * 0.25 * (U.lollSide || (U.lollSide = Math.random() < 0.5 ? -1 : 1)); }
   }
+  // BEATEN, on both knees (boss/last-blow.js: o.bow, 0 upright .. 1 doubled over, less than 0 arched back): bent at the waist
+  if (o.bow && mode === 'off'){ ch.rotation.x += o.bow * 0.62; if (hd) hd.rotation.x += o.bow * 0.42; }
   if (u.lids || u.jaw) faceLife(U, o, u, dt, mode, talk);
   if (u.gearL || u.gearR || u.gearB) gearSwing(U, o, g, u, dt, mode);
   if (u.capes) stepCapes(u, dt, g.position.y + 0.03);   // a boss's: real cloth (enemies/realcape.js)

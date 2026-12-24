@@ -28,10 +28,11 @@ import { showBanner } from '../ui/banners.js';
 import { storyBeat, clearComms, comms } from './story.js';
 import { playOpening, resetScenes, playScene } from './cutscene.js';
 import { recordChapters } from './sandbox-unlocks.js';
-import { choiceAfter, choose, resetStory, storyChoices, answer, storyWords } from './choices.js';
+import { choiceAfter, choose, resetStory, storyChoices, answer, answered, storyWords } from './choices.js';
 import { alignChoice, askGuests, setOwnChoice } from './alignment.js';
 import { groupVote, castVote, openVote } from './group-choice.js';
 import { ALIGN_WORDS } from '../data/alignment.js';
+import { LAST_BLOW } from '../data/last-blow.js';
 import { victory } from './summary.js';
 import { JEDI_ACT_TWO_WARN, JEDI_EPILOGUE_SCENE } from '../data/campaign-jedi.js';
 import { resetSet } from './onset.js';
@@ -317,8 +318,8 @@ function showPick(pos, sandboxOpened){
 // be meant). then: what follows once it's made (the next chapter, or the epilogue). Each pick moves this player's own
 // light and dark (game/alignment.js). In co-op it's a GROUP CHOICE (game/group-choice.js): everyone is asked at once
 // (`own`: a guest's copy), the card waits for every pick, shows them all, and a roll settles a split. The winner is the
-// story on every screen; the host saves it
-function showChoice(ch, then, own = false){
+// story on every screen; the host saves it. `fight`: asked over a beaten boss, so the hero is back in hand after it
+function showChoice(ch, then, own = false, fight = false){
   const c = chapterAt(G.chapter), group = groupVote();
   if (!own){ askGuests(ch.id); openVote(ch.id); }
   const hint = group ? 'Everyone picks at once. If you differ, a roll decides the story. Your own pick moves your own ' + alignWords()
@@ -330,8 +331,8 @@ function showChoice(ch, then, own = false){
       const settle = (win) => {
         if (G.coopGuest){ choose(ch.id, win); if (cardUp()) closeCard(!own); if (then) then(); return; }   // (the host's run carries it too: net/foes.js)
         choose(ch.id, win);
-        autosave('choice');
-        if (cardUp()) closeCard(true);
+        autosave('choice', { finished: fight });
+        if (cardUp()) closeCard(!fight);
         if (then) then();
       };
       if (group) castVote(ch, k, paintCard, settle); else settle(k);
@@ -340,9 +341,27 @@ function showChoice(ch, then, own = false){
 const alignWords = () => { const W = ALIGN_WORDS[G.hero] || ALIGN_WORDS.jedi; return W.light.toLowerCase() + ' and ' + W.dark.toLowerCase(); };
 // a guest is asked the host's choice (game/alignment.js): its own card, its own meter
 setOwnChoice((id) => {
-  if (!choiceClear()) return false;   // (asked again next frame: game/alignment.js)
-  const ch = storyChoices(storyHero()).find(x => x.id === id); if (ch && ch.after !== 'end' && !cardUp()) showChoice(ch, null, true);
+  const ch = storyChoices(storyHero()).find(x => x.id === id), fate = !!ch && !!LAST_BLOW.fates[id];   // (the last boss's fate is asked while he kneels there, not after)
+  if (!(fate ? fateClear() : choiceClear())) return false;   // (asked again next frame: game/alignment.js)
+  if (ch && (fate || ch.after !== 'end') && !cardUp()) showChoice(ch, null, true);
 });
+/* THE LAST BOSS'S FATE is asked in the fight itself: he is on his knees, and the blow or the mercy is the answer
+   (boss/last-blow.js), so campaignWon has no card left to ask it with.
+     runEnds     this run's campaign is over once this chapter's boss is down
+     fateChoice  the story's last choice, if it is about this boss and this is where it's made; null: only the blow
+     settleFate  made alone, with a blade or without one: this player's own light and dark, the story, the save
+     askFate     in co-op the group picks on its cards first (then done(answer)) */
+export const runEnds = () => G.chapter >= 0 && !!chapterAt(G.chapter) && !chapterAt(G.chapter + 1);
+export const fateChoice = (id) => (LAST_BLOW.fates[id] && runEnds() && storyChoices(storyHero()).find(ch => ch.after === 'end' && ch.id === id)) || null;
+export function settleFate(ch, key){ alignChoice(ch.id, key); choose(ch.id, key); autosave('choice', { finished: true }); }
+export function askFate(ch, done){
+  (function wait(){
+    if (!shared.lastBlow) return;
+    if (fateClear()) showChoice(ch, () => done(answer(ch.id)), false, true); else setTimeout(wait, 300);
+  })();
+}
+// (the pop-ups the fight earned are still held back then: they aren't waited for)
+const fateClear = () => G.mode === 'play' && !G.skillSelect && !G.cardUp && !G.cutscene && !G.paused && !loadingNow();
 /* A STORY'S CHOICE comes when the screen is clear: the fight over (net/foes.js holdPopups), the fight's pop-ups seen (a new
    power, a learned form, a found gun), nothing else on screen, no fade or loading screen. The host's own comes at the
    chapter's close, which already waits for all that (game/flow.js 'travel'); a guest's copy of it, and the last one each
@@ -384,8 +403,9 @@ export function campaignWon(then){
   // a last look at the hero (game/cutscene.js), then the card. Each screen plays its own in co-op (both get here). A story's
   // last choice (the Jedi's: what becomes of Vexis) comes first; a co-op guest takes the host's
   const scene = () => { if (G.mode !== 'play' || !playScene('epilogue', { onDone: card, share: false, lines: own && own.lines() })) card(); };
-  // (a co-op guest asks it too, on its own card: a group choice, game/group-choice.js)
-  const last = G.coopGuest ? storyChoices(storyHero()).find(ch => ch.after === 'end') : choiceAfter(storyHero(), 'end');
+  // (a co-op guest asks it too, on its own card: a group choice, game/group-choice.js). What becomes of the last boss was
+  // settled over him, in the fight (fateChoice above)
+  const last = G.coopGuest ? storyChoices(storyHero()).find(ch => ch.after === 'end' && !(LAST_BLOW.fates[ch.id] && answered(ch.id))) : choiceAfter(storyHero(), 'end');
   setTimeout(() => whenChoiceClear(() => { if (last && G.mode === 'play') showChoice(last, scene, !!G.coopGuest); else scene(); }), 1200);
 }
 function showEpilogue(then){

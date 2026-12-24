@@ -24,7 +24,7 @@ import { gainXp } from '../game/progression.js';
 import { hurtPlayer } from '../player/damage.js';
 import { players } from '../player/players.js';
 import { bossBlowResult, spawnBossRing } from '../boss/boss.js';
-import { finaleNet, breakMove } from '../boss/finale.js';
+import { finaleNet, finaleHail, breakMove } from '../boss/finale.js';
 import { setAlight } from '../enemies/burning.js';
 import { victory } from '../game/summary.js';
 import { coopMissionDone } from '../game/mission.js';
@@ -45,6 +45,7 @@ import { net, on, send, sendTo, guestSlots, connected } from './session.js';
 import { hooks } from './run.js';
 import { puppetOf, runKind } from './foes.js';
 import { addFlow } from '../player/gunner-flow.js';
+import { throwHero } from '../player/thrown.js';
 import { teamFx } from '../game/teamstrike.js';
 import { bossDown } from '../game/autosave.js';
 import { strikeFx } from '../fx/strikes.js';
@@ -56,10 +57,11 @@ const r2 = (n) => Math.round(n * 100) / 100;
 let bidN = 0;
 
 /* ---------------- blows ---------------- */
-// host: a blow from foe `e` lands on the partner's hero. Returns true when it was sent (so the host does no damage itself)
-hooks.hurt = (e, dmg, pos, kind, unblockable, dx, dz) => {
+// host: a blow from foe `e` lands on the partner's hero (`to`, or the one he is on). Returns true when it was sent (so the
+// host does no damage itself). dx, dz: which way it throws them (a lunge), or how far too (a shove or a ring: metres)
+hooks.hurt = (e, dmg, pos, kind, unblockable, dx, dz, to) => {
   if (!asHost()) return false;
-  const victim = (e === shared.boss ? shared.boss.hero : e.hero), slot = victim && victim.slot || guestSlots()[0];   // the guest this blow is for
+  const victim = to || (e === shared.boss ? shared.boss.hero : e.hero), slot = victim && victim.slot || guestSlots()[0];   // the guest this blow is for
   if (!slot) return false;
   const line = e !== shared.boss && e.dp && e.plan ? e.plan.side : '';   // a duellist's strike comes in on a line: their guard meets it there (player/jedi/guardline.js)
   sendTo(slot, { t: 'hurt', n: e.nid, d: r2(dmg), x: r2(pos.x), y: r2(pos.y), z: r2(pos.z), k: kind, u: unblockable ? 1 : 0, dx: dx ? r2(dx) : 0, dz: dz ? r2(dz) : 0, l: line });
@@ -72,12 +74,13 @@ hooks.hurt = (e, dmg, pos, kind, unblockable, dx, dz) => {
    src: what struck it (a foe's puppet, or null for a player), extra: more for hurtPlayer's opts (the blow's line...) */
 export function incomingBlow(dmg, pos, kind, unblockable, src, extra){
   const opts = { ...(unblockable ? { unblockable: true } : {}), src, by: src, ...extra };
-  return kind === 'zap' ? hurtPlayer(dmg, null, false, false, false, opts) : hurtPlayer(dmg, pos, false, true, false, opts);
+  return kind === 'zap' || kind === 'ring' ? hurtPlayer(dmg, null, false, false, false, opts) : hurtPlayer(dmg, pos, false, true, false, opts);
 }
 on('hurt', (m) => {
   if (!asGuest()) return;
   const res = incomingBlow(m.d, V3(m.x, m.y, m.z), m.k, !!m.u, puppetOf(m.n), m.l ? { line: m.l } : undefined);   // (m.l: the line the host's duellist cut in on)
   if (res === 'hit' && m.k === 'lunge'){ player.vel.x += m.dx * 9; player.vel.z += m.dz * 9; }
+  if (res === 'hit' && (m.k === 'shove' || m.k === 'ring')) throwHero(m.dx, m.dz, Math.hypot(m.dx, m.dz));   // (boss/finale.js throwBack)
   send({ t: 'hres', n: m.n, r: res, k: m.k });
 });
 
@@ -305,6 +308,9 @@ on('mdone', () => { if (asGuest()) coopMissionDone(); });
 // a final boss's bar, phases and move effects (boss/finale.js): the host's fight, shown on the guest's screen
 hooks.fin = (m) => { if (asHost()) send({ t: 'fin', ...m }); };
 on('fin', (m) => { if (asGuest()) finaleNet(m); });
+// a guest who came in mid-fight asks who the boss is and how far it has got
+hooks.finAsk = () => { if (asGuest()) send({ t: 'finq' }); };
+on('finq', (m) => { const h = asHost() && finaleHail(); if (h && m.from != null) sendTo(m.from, { t: 'fin', ...h }); });
 on('bdead', () => { if (asGuest() && G.mode === 'play'){ if (shared.boss && shared.boss.net) { /* the puppet falls with the snapshot */ } bossDown(); victory(); } });   // (the guest's own save too: game/autosave.js)
 
 /* ---------------- warnings ---------------- */

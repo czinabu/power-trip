@@ -28,8 +28,9 @@ const HANG = { x: 0.05, z: 0.14 }, REACH = { x: 0.12, z: -0.22 };   // (the hilt
 
 const lerp = (a, b, t) => a + (b - a) * t;
 const smooth = k => { k = Math.min(1, Math.max(0, k)); return k * k * (3 - 2 * k); };
-// the blade meshes in a hilt's group (its glows: the hilt itself is baked), each with where its emitter end is
-function bladesOf(node){
+// the blade meshes in a hilt's group (its glows: the hilt itself is baked), each with where its emitter end is; and how far
+// they run out of it, 0..1 (boss/vexis.js: a beaten Sith's goes out in his hand)
+export function bladesOf(node){
   const out = [];
   for (const m of node.children){
     if (!m.isMesh || !m.userData.live || !m.geometry || !m.geometry.parameters || !m.geometry.parameters.height) continue;
@@ -38,7 +39,7 @@ function bladesOf(node){
   }
   return out;
 }
-function fit(list, k){
+export function fit(list, k){
   for (const b of list){
     b.m.visible = k > 0.001;
     b.m.scale.y = b.s * Math.max(0.02, k);

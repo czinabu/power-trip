@@ -93,7 +93,7 @@ function areaHit(e, at, r, dmg, knock = 0){
       if (dashSafe() || p.pos.y > 1.3){ floater(playerPos(), 'EVADED', '#bfe8ff'); continue; }
       const res = hurtHero(e, p, dmg, null, { blast: true, unblockable: true });
       if (knock && res === 'hit'){ const l = d || 1; player.vel.x += dx / l * knock; player.vel.z += dz / l * knock; }
-    } else if (hooks.hurt) hooks.hurt(e, dmg, at, 'zap', true);
+    } else if (hooks.hurt) hooks.hurt(e, dmg, at, 'zap', true, 0, 0, p);
   }
 }
 
@@ -260,7 +260,8 @@ const roll = {
 /* ---------------- I-II: CALL IN (his troopers; not on the training floor) ---------------- */
 const callIn = {
   id: 'callIn',
-  can: (e, C, F) => !G.sandbox && !C.hero.down,
+  able: () => !G.sandbox,
+  can: (e, C, F) => !C.hero.down,
   start(e, C, M){ floater(above(e, 2.7), e.fin.phase >= 2 ? 'ALL UNITS, ON ME' : 'PURGE SQUAD, ON ME', '#ffd27a'); S.windup(e.group.position, false); },
   update(e, C, M, dt){
     const c = MV.callIn, t = M.t;
@@ -279,7 +280,8 @@ const callIn = {
 };
 const flight = {
   id: 'flight',
-  can: (e, C, F) => !G.sandbox && !C.hero.down,
+  able: () => !G.sandbox,
+  can: (e, C, F) => !C.hero.down,
   start(e, C, M){ floater(above(e, 2.7), 'PURGE FLIGHT, IN', '#ffd27a'); S.windup(e.group.position, false); },
   update(e, C, M, dt){
     const c = MV.flight, t = M.t;
@@ -317,7 +319,7 @@ function tickPulses(dt){
           if (dashSafe() || p.pos.y > 1.2){ floater(playerPos(), 'EVADED', '#bfe8ff'); continue; }
           hurtHero(P.e, p, c.dmg, null, { unblockable: true, blast: true });
           floater(playerPos(), 'THE SIGNAL', '#d0a0ff');
-        } else if (hooks.hurt) hooks.hurt(P.e, c.dmg, P.at, 'zap', true);
+        } else if (hooks.hurt) hooks.hurt(P.e, c.dmg, P.at, 'zap', true, 0, 0, p);
       }
       for (const a of allies){
         if (a.net || a.state === 'down' || P.got.has(a)) continue;

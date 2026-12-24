@@ -14,9 +14,11 @@ import { aimFrom } from './guns.js';
 
 const smooth01 = k => k * k * (3 - 2 * k);
 export function gadgetPose(kind){ player.gadget = { kind, t: 0 }; }
-const active = () => player.flaming ? 'flame' : player.gadget ? player.gadget.kind : null;
+const onLine = () => !!(player.ride && player.ride.line);   // his hand is on the cable, or the winch's line (player/ride.js)
+const active = () => onLine() ? 'line' : player.flaming ? 'flame' : player.gadget ? player.gadget.kind : null;
 // the gun waits, lowered, while the left arm works (a shot, a scope or RMB still brings it up)
 export function gunTucked(){
+  if (onLine()) return false;
   if (player.flaming) return true;
   return !player.flowSig && !!player.gadget && !player.firing && !player.zoom && !player.blockHeld && G.gt - (player.lastShotT ?? -9) > 0.4;
 }
@@ -41,7 +43,10 @@ const UNDER = [[0, -0.3, -0.2, 0.15], [0.12, -0.38, -0.22, -0.34], [0.2, -0.3, -
 function shape(kind, t, d, sh){
   const reach = DIM.upper + DIM.fore, T = MANDO.gadget;
   P.pole.copy(DOWN); P.lean = 0; P.turn = 0; P.sink = 0;
-  if (kind === 'flame'){
+  if (kind === 'line'){
+    // hung from it: the arm all but straight up, the elbow out, the whole body under the fist
+    P.hand.copy(sh).addScaledVector(d, reach * 0.985); P.pole.copy(OUT);
+  } else if (kind === 'flame'){
     // the arm thrust out down the stream, the body leaning in behind it; the roar trembles through the fist
     const j = Math.sin(G.gt * 47) * 0.006 + Math.sin(G.gt * 31) * 0.005;
     P.hand.copy(sh).addScaledVector(d, reach * 0.95); P.hand.y += j; P.hand.x += j * 0.6;
@@ -90,11 +95,11 @@ export function poseGadget(dt, R, vis, aim, free){
   }
   const kind = free ? active() : null;
   if (kind){ kindNow = kind; tNow = player.gadget && kind !== 'flame' ? player.gadget.t : 0; } else tNow += dt;
-  k += ((kind ? 1 : 0) - k) * Math.min(1, dt * (kind ? (kind === 'birds' ? 20 : 32) : free ? 9 : 40));
+  k += ((kind ? 1 : 0) - k) * Math.min(1, dt * (kind ? (kind === 'birds' || kind === 'line' ? 20 : 32) : free ? 9 : 40));
   if (k < 0.004){ k = 0; lean = 0; return; }
   const A = R.armL, sh = A.sh.position;
-  aimFrom(R.chest, sh, aim, _aim);
-  if (_aim.z < 0.15){ _aim.z = 0.15; _aim.normalize(); }   // never a hand reaching behind his own back
+  aimFrom(R.chest, sh, onLine() ? player.ride.line : aim, _aim);
+  if (kindNow !== 'line' && _aim.z < 0.15){ _aim.z = 0.15; _aim.normalize(); }   // never a hand reaching behind his own back
   shape(kindNow, tNow, _aim, sh);
   lean = P.lean * k;
   R.chest.rotation.y += (P.turn - R.chest.rotation.y) * Math.min(1, dt * 34) * k;

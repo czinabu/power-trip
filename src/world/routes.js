@@ -302,7 +302,6 @@ function planPaths(G, stops, keep, lanes, spawn, masts){
     if (roof[k] < PATH.low + PATH.head || top > PATH.over || masts.some(m => dist(x, z, m.x, m.z) < 2.4)) continue;
     fits[k] = G.gap[k] >= room && !keep.some(([px, pz, r]) => dist(x, z, px, pz) < Math.min(r || 0, 3) + PATH.keep) && !lanes.some(l => l[5] && segDist(x, z, l) < l[5]) ? 2 : 1;
   }
-  shared.routeDbg = { fits, roof, nx: G.nx, nz: G.nz, S: G.S, gap: G.gap };
   const cell = (k) => fits[k] && used.some(([x, z]) => dist(G.x(k), G.z(k), x, z) < 3.4) ? 0 : fits[k];   // (one path never crosses another)
   const lay = (a, b) => {
     const d = dist(a.x, a.z, b.x, b.z);
@@ -363,7 +362,7 @@ function planPosts(G, stops, masts, paths, keep, lanes){
 
 /* ---------- building it ---------- */
 const pick = (pal, keys, fb) => { for (const k of keys) if (pal[k] != null) return pal[k]; return fb; };
-function drawMast(K, m, M){
+function drawMast(K, m, cables, M){
   const { x, z, h } = m, H = LINE.half, pass = (o) => { o.userData.passThrough = true; return o; };
   K.box(x, z, 0.62, 0.62, 0.34, M.body, { climbable: true });
   K.column(x, z, 0.24, h - 0.3, M.body, { taper: 0.85, seg: 8, wallKick: false });
@@ -380,18 +379,28 @@ function drawMast(K, m, M){
     s.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(a * 0.95, 1.55, b * 0.95).normalize());
     pass(K.deco(new THREE.BoxGeometry(0.09, 0.62, 0.09), M.trim, x + a * (H - 0.06), h + 0.31, z + b * (H - 0.06)));
   }
-  // the head the cables hang from, and its lamp
-  pass(K.deco(new THREE.CylinderGeometry(0.09, 0.13, LINE.cable + 0.3, 7), M.body, x, h + (LINE.cable + 0.3) / 2, z));
-  pass(K.deco(new THREE.CylinderGeometry(0.3, 0.3, 0.2, 10), M.dark, x, h + LINE.cable, z));
-  const lamp = pass(new THREE.Mesh(new THREE.SphereGeometry(0.15, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffb648 })));
-  lamp.position.set(x, h + LINE.cable + 0.42, z); shared.arenaGroup.add(lamp);
+  // the head the cables run to: an arm in over the middle from the corner furthest off every cable, so a rider comes and
+  // goes over the deck with nothing in the way; a lamp on the corner
+  const out = cables.filter(c => c.a === m || c.b === m).map(c => { const o = c.a === m ? c.b : c.a; return Math.atan2(o.z - z, o.x - x); });
+  let ca = Math.PI / 4, cs = -1;
+  for (let i = 0; i < 4; i++){
+    const a = Math.PI / 4 + i * Math.PI / 2, near = Math.min(...out.map(b => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)))));
+    if (near > cs + 0.01){ cs = near; ca = a; }
+  }
+  const qx = Math.sign(Math.cos(ca)) * (H - 0.12), qz = Math.sign(Math.sin(ca)) * (H - 0.12), top = h + LINE.cable + 0.22, arm = Math.hypot(qx, qz);
+  pass(K.deco(new THREE.CylinderGeometry(0.075, 0.1, top - h, 6), M.body, x + qx, (h + top) / 2, z + qz));
+  const bar = pass(K.deco(new THREE.BoxGeometry(arm + 0.2, 0.12, 0.12), M.body, x + qx / 2, top - 0.04, z + qz / 2)); bar.rotation.y = -ca;
+  const tie = pass(K.deco(new THREE.BoxGeometry(0.95, 0.07, 0.07), M.dark, x + qx * 0.74, top - 0.4, z + qz * 0.74)); tie.rotation.set(0, -ca, -Math.PI / 4, 'YXZ');
+  pass(K.deco(new THREE.CylinderGeometry(0.13, 0.13, 0.12, 9), M.dark, x, h + LINE.cable, z));
+  const lamp = pass(new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffb648 })));
+  lamp.position.set(x + qx, top + 0.14, z + qz); shared.arenaGroup.add(lamp);
 }
 function drawCable(c, M){
   const pts = []; for (let i = 0; i <= 12; i++) pts.push(cableAt(c.a, c.b, i / 12).clone());
   const add = (geo, mat) => { const o = new THREE.Mesh(geo, mat); o.userData.passThrough = o.userData.noLens = true; o.castShadow = true; shared.arenaGroup.add(o); return o; };
-  add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 18, 0.05, 5, false), M.dark);
+  add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 18, 0.03, 5, false), M.dark);
   const n = Math.max(1, Math.round(c.len / 6));   // tags along it, so its height and its run read from below
-  for (let i = 1; i < n; i++){ const p = cableAt(c.a, c.b, i / n); add(new THREE.OctahedronGeometry(0.17, 0), M.trim).position.copy(p); }
+  for (let i = 1; i < n; i++){ const p = cableAt(c.a, c.b, i / n); add(new THREE.OctahedronGeometry(0.12, 0), M.trim).position.copy(p); }
 }
 function drawStones(K, paths, M){
   for (const p of paths) for (const [x, z] of p.stones){
@@ -426,7 +435,7 @@ export function buildRoutes(L){
   const M = { body: mat(pick(pal, ['metalD', 'stoneD', 'wallD', 'hullD', 'rockD', 'woodD'], 0x4a4a50), 0.8, 0.3), top: mat(pick(pal, ['stone', 'metal', 'wall', 'hull', 'rock', 'wood'], 0x6a6a70), 0.9, 0.1),
               trim: mat(pick(pal, ['trim', 'stripe', 'yellow', 'beskar', 'inlay'], 0xc8a03a), 0.5, 0.5), dark: mat(0x23262b, 0.6, 0.4) };
   const K = arenaKit(), n0 = solids.length;
-  for (const m of masts) drawMast(K, m, M);
+  for (const m of masts) drawMast(K, m, cables, M);
   for (const c of cables) drawCable(c, M);
   drawStones(K, paths, M);
   for (let i = n0; i < solids.length; i++) solids[i].route = true;   // (nothing the jetpack's ceiling is measured from: world/arena.js)

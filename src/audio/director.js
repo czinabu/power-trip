@@ -80,6 +80,8 @@ function ensureLoops(){
   // the heavy repeater's motor: barrels spinning up while the trigger is held, and down again after
   L.motor = loop({ base: 100, layers: [{ f: 100 }, { f: 203, g: 0.4 }, { type: 'square', f: 51, g: 0.35 }, { noise: 'pink', g: 0.25 }],
                    filt: { type: 'bandpass', f: 700, q: 0.7 }, lfo: { r: 23, d: 60 }, drive: 0.3 });
+  // the high line: the wheels singing along the cable, or the winch's drum (game/routes/highline.js)
+  L.line = loop({ base: 300, layers: [{ type: 'triangle', f: 300 }, { type: 'triangle', f: 451, g: 0.5 }, { noise: 'pink', g: 0.9 }], filt: { type: 'bandpass', f: 1200, q: 1.2 }, lfo: { r: 17, d: 90 }, verb: 0.1 });
   // a marksman's shot charging, from where they stand (a warning: audio/warnings.js): two reeds a hair apart, climbing
   L.aim = loop({ bus: 'cue', base: 420, layers: [{ f: 420 }, { f: 423.5, g: 0.8 }, { type: 'sine', f: 840, g: 0.7 }],
                  filt: { type: 'bandpass', f: 1500, q: 1.1 }, trem: { r: 15, d: 0.55, type: 'sine' }, verb: 0.08 });
@@ -233,6 +235,10 @@ export function updateAudio(dt){
   if (L.motor){
     const k = playing && isGunner() && player.weapon === 'repeater' ? player.spin || 0 : 0;
     L.motor.set(k > 0.01 ? 0.005 + k * 0.014 : 0, 420 + k * 1500, 70 + k * 210, 0.04);
+  }
+  if (L.line){
+    const r = playing && player.ride && player.ride.line ? player.ride : null, k = !r ? 0 : r.kind === 'line' ? clamp(r.v / 17, 0, 1) : 0.3;
+    L.line.set(k * 0.055, 700 + k * 1700, 170 + k * 330, r ? 0.04 : 0.09);
   }
   // ── a marksman's charge ── the beam on you that's furthest along (enemies/specials.js updateAimLine); one on somebody
   // else is left out: their own screen has it

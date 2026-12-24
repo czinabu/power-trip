@@ -245,7 +245,7 @@ export function gunnerAgilityLegs(dt, dr, R){
   const W = wallState(dt, dr);
   if (player.flip || player.slamming) return false;
   if (W && W.w > 0.02 && !player.hang){ wallLegs(dr, R, W); return true; }
-  if (player.hang){ poseLegs(R, dr, LEGS.float, 1, 10); return true; }
+  if (player.hang || (player.ride && player.ride.line)){ poseLegs(R, dr, LEGS.float, 1, 10); return true; }
   return false;
 }
 

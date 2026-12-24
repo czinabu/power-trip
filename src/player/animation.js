@@ -921,6 +921,19 @@ function animateForceCast(dt, dr, R){
   }
 }
 
+/* HUNG FROM A LINE (game/routes/highline.js): squared to the reticle like any time he's off the ground, the body swinging
+   from the left fist: trailing back with the speed, thrown forward as it stops */
+const HANG_H = 2.12, _hg = new THREE.Vector3();   // the fist over the feet
+function hangFromLine(dr, vis, R, f, r){
+  const L = player.ride, k = L.kind === 'line' ? 1 : 0, s = k ? L.sway : 0.05;
+  const pitch = (k ? L.dx * f.x + L.dz * f.z : 1) * s, roll = (k ? L.dx * r.x + L.dz * r.z : 0) * s;
+  vis.rotation.x = dr(vis.rotation.x, pitch, 12); vis.rotation.z = dr(vis.rotation.z, roll, 12);
+  _hg.set(0, HANG_H, 0).applyEuler(vis.rotation);
+  vis.position.x = dr(vis.position.x, -_hg.x, 14); vis.position.y = dr(vis.position.y, HANG_H - _hg.y, 14); vis.position.z = dr(vis.position.z, -_hg.z, 14);
+  R.head.rotation.x = dr(R.head.rotation.x, -pitch * 0.8, 10); R.head.rotation.z = dr(R.head.rotation.z, -roll * 0.8 * MIRROR, 10);
+  player._lineOff = true;
+}
+
 function animateMandoPose(dt, dr, vis, R, pp, f, r){
   // --- MANDO pose: hold the weapon out toward the reticle; weapon-specific poses ---
   player.recoil = Math.max(0, (player.recoil || 0) - dt*1.2);
@@ -1057,7 +1070,12 @@ function animateMandoPose(dt, dr, vis, R, pp, f, r){
   // Pitch/roll pivot about the torso (we lift `vis`) so a lean reads as the body tilting, not a nose-dive.
   const AIRREF = MANDO.airSpeed || 12;
   player.airDive = 0;
-  if (!player.grounded && !player.slamming && !player.flip){
+  if (player._lineOff && !(player.ride && player.ride.line) && !player.flip){   // (off it: the body back over his own feet)
+    vis.position.x = dr(vis.position.x, 0, 12); vis.position.z = dr(vis.position.z, 0, 12);
+    if (Math.abs(vis.position.x) + Math.abs(vis.position.z) < 0.002){ vis.position.x = vis.position.z = 0; player._lineOff = false; }
+  }
+  if (player.ride && player.ride.line) hangFromLine(dr, vis, R, f, r);   // on the high line: his weight under the fist that holds it
+  else if (!player.grounded && !player.slamming && !player.flip){
     const vx = player.moveVel.x + player.vel.x, vz = player.moveVel.z + player.vel.z;
     const vF = vx*f.x + vz*f.z, vR = vx*r.x + vz*r.z;
     const pivot = 1.05;                 // ~torso height above the rig origin — rotate around here so the body lies flat

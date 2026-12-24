@@ -73,9 +73,9 @@ function updateJoins(){
       const d = V3(to.x - from.x, to.y - from.y, to.z - from.z), dist = d.length() || 1; d.divideScalar(dist);
       fireBolt(from, d, D.speed, 0, true, true);
       const b = bolts[bolts.length - 1];
-      if (b){ b.mesh.material.color.setHex(D.color); b.mesh.scale.set(1.2, 1.6, 1.2); b.speed = D.speed; b.ghost = true; b.life = dist / D.speed;   // (drawn only: the hit is landed below)
+      if (b){ b.mesh.material.color.setHex(D.color); b.mesh.scale.set(1.2, 1.6, 1.2); b.speed = D.speed; b.ghost = true; b.life = dist / D.speed; b.voice = 'ally';   // (drawn only: the hit is landed below)
         if (hooks.pbolt) hooks.pbolt(b, D.color, 1.2); }
-      s.a.kick = 1; sfx(700, 0.05, 'square', 0.035, 300);
+      s.a.kick = 1; S.squadShot(from, (s.a.spec || s.a.def || {}).role);
       s.hitAt = G.gt + dist / D.speed; s.dir = V3(d.x, 0, d.z).normalize();
     } else if (G.gt >= s.hitAt){
       joins.splice(i, 1);
@@ -174,12 +174,12 @@ function pointBlankShot(){
   const P = SETUPS.pointBlank, e = player.pbFoe, pp = playerPos(), f = fwd();
   const to = live(e) ? chestPos(e, V3()) : V3(pp.x + f.x * 2.5, pp.y + 1.4, pp.z + f.z * 2.5);
   const o = V3(pp.x + f.x * 0.65, pp.y + 1.5, pp.z + f.z * 0.65), d = V3(to.x - o.x, to.y - o.y, to.z - o.z), dist = Math.max(0.3, d.length()); d.normalize();
-  spawnBlasterBolt(o, d, 0, P.color, 2.4, null, { spread: 0, to });
+  spawnBlasterBolt(o, d, 0, P.color, 2.4, null, { spread: 0, to, voice: 'burst' });
   const b = bolts[bolts.length - 1];
   if (b){ b.ghost = true; b.life = dist / (b.speed || 60); }
   const flat = V3(d.x, 0, d.z).normalize();
   player.recoil = 0.75; player.recoilKick = 0.75; gunKick(1, 1.4);
-  S.blaster(); sfx(85, 0.2, 'sawtooth', 0.09, 38);
+  S.gun('burst', { k: 1.2, p: 0.85, charged: true }); sfx(85, 0.2, 'sawtooth', 0.09, 38);
   G.shake = Math.max(G.shake, 0.4);
   if (!player.overheat) player.heat = Math.min(0.99, (player.heat || 0) + P.heat);
   if (!live(e)) return;

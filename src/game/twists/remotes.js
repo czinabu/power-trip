@@ -94,7 +94,7 @@ function run(tw, S, e, dt){
     const at = S.mesh[i] ? S.mesh[i].position : V3(R.x, R.y, R.z);
     if (R.hot > 0 && (R.hot -= dt) <= 0){
       const from = at.clone(), dir = V3(hp.x - from.x, hp.y + 1.35 - from.y, hp.z - from.z).normalize();
-      fireBolt(from.addScaledVector(dir, 0.35), dir, tw.spd ?? 18, tw.dmg ?? 6, false, false, e);
+      fireBolt(from.addScaledVector(dir, 0.35), dir, tw.spd ?? 18, tw.dmg ?? 6, false, true, e); SFX.foeShot(from, 'remote', true);
       const b = bolts[bolts.length - 1]; if (b) b.remote = i + 1;
       R.shot = every * rand(0.85, 1.25);
     } else if (!(R.hot > 0) && (R.shot -= dt) <= 0) R.hot = tell;

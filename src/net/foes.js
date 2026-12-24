@@ -19,7 +19,8 @@ import { V3, clamp } from '../utils.js';
 import { buildEnemyMesh } from '../enemies/mesh.js';
 import { foeType } from '../enemies/look.js';
 import { dressElite } from '../enemies/elites.js';
-import { damageEnemy } from '../enemies/damage.js';
+import { damageEnemy, telegraphWindup, windupSound, bossTelegraph } from '../enemies/damage.js';
+import { S } from '../audio/sfx.js';
 import { MERC, tellGuestStruck } from '../game/alignment.js';
 import { finaleLook, finaleDress, adoptFinalePuppet, spawnFinale } from '../boss/finale.js';
 import { removeEnemy } from '../enemies/cleanup.js';
@@ -193,6 +194,8 @@ function applyRec(e, rec){
   if (flags & ALIGHT && !e.fireMine) e.fireT = G.gt + 0.35;   // burning on the host's screen (enemies/burning.js)
   if (!e.held && LOCK.foe !== e){   // a foe this player has in the Force grasp, or blade to blade in a saber lock, is theirs to place and pose until they let go
     e.want.pos.set(x, y, z); e.want.rx = rx; e.want.ry = ry; e.want.rz = rz;
+    // it draws back on the host's screen: the same flash and sound here (a string's next cut: just the sound)
+    if (state === 'windup' && e.state !== 'windup'){ if (e.state === 'chase') telegraphWindup(e); else if (!e.t.ranged) windupSound(e, e.group.position, !!e.t.heavy); }
     e.state = e.netState = state;
   }
   const dying = !!(flags & DEAD);
@@ -342,6 +345,7 @@ on('e', (m) => {
     let b = shared.boss;
     if (!b || !b.net) b = makeBossPuppet(r[9], r[5], r[6]);
     b.want.pos.set(r[0], r[1], r[2]); b.want.ry = r[3]; b.want.rx = r[4];
+    if (r[7] === 'windup' && b.state !== 'windup' && b.group) bossTelegraph(b.group, Math.sin(r[3]), Math.cos(r[3]));   // he's coming at one of you: the same roar and flash as on the host's screen
     b.hp = r[5]; b.maxHp = r[6]; b.state = r[7]; b.phase = r[8]; b.enraged = !!r[10]; b.hand = r[11]; b.eyes = r[12]; b.em = r[13]; b.ei = r[14]; b.tp = r[15]; b.piv = r[16] != null ? [r[16], r[17]] : null;
   } else if (shared.boss && shared.boss.net) dropBossPuppet();
 
@@ -397,6 +401,10 @@ export function updatePuppets(dt){
     const g = e.group, w = e.want;
     if (e.hrA){ g.rotation.x -= e.hrA.x; g.rotation.z -= e.hrA.z; g.rotation.y -= e.hrA.y; e.hrA = null; }   // last frame's hit reaction off, before following the host
     blowFeel(e, g, dt);
+    if (e.state === 'fuse' && !e.dead){   // an armed saboteur running in: its fuse, quicker as it burns (enemies/ai.js)
+      e.fuseT = (e.fuseT || 0) + dt;
+      if ((e.fuseBeep = (e.fuseBeep || 0) - dt) <= 0){ const burn = clamp(e.fuseT / e.t.fuse, 0, 1); S.fuse(g.position, burn, true); e.fuseBeep = 0.22 - burn * 0.14; }
+    }
     // the marksman's beam and the lancer's line fade when the host stops sending them
     if (e.aimLine && performance.now() - (e.aimAt || 0) > 200) e.aimLine.visible = false;
     if (e.lungeLine && e.lungeLine.visible && performance.now() - (e.lungeAt || 0) > 200){

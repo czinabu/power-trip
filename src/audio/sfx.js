@@ -7,10 +7,12 @@
 
 import { caption } from './captions.js';
 import { MUSIC } from './music.js';
-import { AE, initEngine, play, tooSoon, duck, setBusVol } from './engine.js';
+import { AE, initEngine, play, tooSoon, duck, focus, setBusVol } from './engine.js';
 import * as SB from './saber.js';
 import { FORM_SOUND, swing, formSwing } from './saber.js';
 import * as FX from './force.js';
+import * as GUN from './guns.js';
+import * as WARN from './warnings.js';
 import { clamp, rand } from '../utils.js';
 import { shared, G, player, isGunner } from '../state.js';
 
@@ -54,17 +56,6 @@ const N = o => play(Object.assign({ src: 'noise' }, o));
 const T = o => play(o);
 const ui = o => play(Object.assign({ bus: 'ui', jit: 0.01 }, o));
 
-/* the PLAYER's blaster bolt: a bright tone diving fast with an FM "spring" wobble — the films' pew — plus a crisp
-   snap at the muzzle and a little low body so it has weight */
-function blaster(dual){
-  const f = dual ? 2300 : 1750;
-  T({ type: 'sawtooth', f, f2: dual ? 430 : 250, ft: dual ? 0.1 : 0.15, g: dual ? 0.065 : 0.085, d: dual ? 0.11 : 0.17,
-      fm: { r: 0.5, i: 1.1, i2: 0.05 }, filt: { type: 'lowpass', f: 6500, f2: 1400 }, verb: 0.08, pri: 2 });
-  T({ type: 'sine', f: f * 0.5, f2: 140, g: 0.07, d: 0.12 });
-  N({ g: 0.045, a: 0.001, d: 0.03, filt: { type: 'highpass', f: 3800 } });
-  if (!dual) T({ type: 'triangle', f: 150, f2: 55, g: 0.09, d: 0.09 });
-}
-
 /* an explosion: a dark roar of brown noise closing down, a sub drop, a crack at the front and debris crackle */
 function boom(pos, size){
   size = size || 1;
@@ -107,30 +98,12 @@ export const S = {
   // a saber lock (enemies/duel.js; the held grind is director.js): an arc spitting out of the bind, the bind snapping apart
   lockArc: (pos, big) => { if (!tooSoon(big ? 'larcB' : 'larc', big ? 0.05 : 0.02)) SB.lockArc(pos, big); },
   lockSnap: (pos) => { if (!tooSoon('lsnap', 0.1)) SB.lockSnap(pos); },
-  // ── blasters ──
-  blaster: () => blaster(false),
-  blasterDual: () => blaster(true),
-  bolt: () => blaster(true),   // light gadget shots
-  disruptor: () => {
-    T({ type: 'sawtooth', f: 1400, f2: 70, ft: 0.45, g: 0.11, d: 0.5, drive: 0.6, fm: { r: 0.25, i: 2, i2: 0.1 }, filt: { type: 'lowpass', f: 7000, f2: 400 }, verb: 0.3, pri: 2 });
-    N({ g: 0.11, d: 0.6, filt: { type: 'bandpass', f: 4000, f2: 600, q: 1.5 }, verb: 0.2 });
-    T({ type: 'sine', f: 90, f2: 30, g: 0.22, d: 0.4 });
-    duck(0.25, 0.08);
-  },
-  // an enemy's shot: lower and harsher than yours, placed in the world, thinned out when a whole squad fires at once
-  enemyShot: (pos, heavy) => {
-    caption('shot', pos);
-    if (tooSoon('eshot', 0.035)) return;
-    T({ pos, type: 'square', f: heavy ? 1000 : 1350, f2: heavy ? 140 : 200, ft: 0.16, g: heavy ? 0.075 : 0.055, d: 0.18,
-        fm: { r: 0.47, i: 0.9, i2: 0.05 }, filt: { type: 'lowpass', f: 4200, f2: 900 }, verb: 0.12, pri: 1 });
-    T({ pos, type: 'sine', f: 600, f2: 120, g: 0.05, d: 0.1 });
-  },
-  // a bolt tearing past your head without hitting
-  whiz: (pos) => {
-    if (tooSoon('whiz', 0.07)) return;
-    T({ pos, type: 'sawtooth', f: 1100, f2: 480, g: 0.045, a: 0.02, d: 0.14, filt: { type: 'bandpass', f: 1800, q: 2 } });
-    N({ pos, g: 0.04, a: 0.03, d: 0.12, filt: { type: 'bandpass', f: 2600, f2: 900, q: 1.5 } });
-  },
+  // ── blasters ── (each gun's voice: data/gun-voices.js, audio/guns.js)
+  gun: GUN.gunShot,          // (id, { pos, k, p, pan, hot, charged }): the hero's own, or placed: a partner's
+  foeShot: GUN.foeShot,      // (pos, id, you): an enemy's, louder when it's meant for you
+  squadShot: GUN.squadShot,  // (pos, role): one of the squad's
+  // a bolt tearing past you without hitting (enemies/bolts.js)
+  whiz: WARN.nearMiss,
   boltImpact: (pos) => {
     if (tooSoon('bimp', 0.025)) return;
     N({ pos, g: 0.06, d: 0.07, filt: { type: 'highpass', f: 1800 }, drive: 0.4 });
@@ -156,10 +129,11 @@ export const S = {
     else S.punch(pos, power);
   },
   hit: (pos) => S.impact(pos, 0.8),
-  // a foe's weapon cutting the air
-  whoosh: (pos, heavy) => {
-    if (tooSoon('ewhoosh', 0.04)) return;
-    N({ pos, color: 'pink', g: heavy ? 0.1 : 0.07, a: 0.03, d: heavy ? 0.22 : 0.14, filt: { type: 'bandpass', f: heavy ? 300 : 600, f2: heavy ? 1100 : 2000, q: 1.3 } });
+  // a foe's weapon cutting the air (you: at you, so it comes through; otherwise it's part of the fight)
+  whoosh: (pos, heavy, you) => {
+    if (tooSoon(you ? 'ewhoosh' : 'ewhooshX', 0.04)) return;
+    const k = you ? 8 : 2.6;
+    N({ pos, color: 'pink', g: (heavy ? 0.1 : 0.07) * k, a: 0.03, d: heavy ? 0.22 : 0.14, filt: { type: 'bandpass', f: heavy ? 300 : 600, f2: heavy ? 1100 : 2000, q: 1 }, pri: you ? 2 : 1 });
   },
   // a foe goes down: their armour clatters and the body hits the floor a beat later
   kill: (pos, heavy) => {
@@ -275,23 +249,19 @@ export const S = {
   },
   boom: (pos, size) => { caption('boom', pos); boom(pos, size); },
   // ── enemies ──
-  // a melee foe commits to a swing — a rising metallic shing (a growl for brutes) so you can ready a parry
-  windup: (pos, heavy) => {
-    caption('windup', pos);
-    if (tooSoon('wind', 0.05)) return;
-    if (heavy){
-      T({ pos, type: 'sawtooth', f: 70, f2: 110, g: 0.1, a: 0.04, d: 0.3, drive: 0.5, filt: { type: 'lowpass', f: 900 } });
-      N({ pos, color: 'brown', g: 0.08, a: 0.06, d: 0.25, filt: { type: 'lowpass', f: 600 } });
-    } else T({ pos, type: 'sawtooth', f: 300, f2: 1150, g: 0.045, a: 0.02, d: 0.16, filt: { type: 'bandpass', f: 1600, q: 2 } });
-  },
-  // a Sith's roar: detuned saws through two vowel formants, with breath over the top
-  roar: (pos) => {
+  // the warnings (audio/warnings.js: on their own bus, with the mix stepping back under them)
+  windup: WARN.windup,       // (pos, heavy, { you, kind }): a melee foe commits to a swing
+  aimLock: WARN.aimLock, pin: WARN.pin, fuse: WARN.fuse, lineLock: WARN.lineLock, order: WARN.order,
+  // a Sith's roar: detuned saws through two vowel formants, with breath over the top. warn: he's coming at you with it
+  // (enemies/damage.js bossTelegraph), so it plays as a warning does
+  roar: (pos, warn) => {
     caption('roar', pos);
     if (tooSoon('roar', 0.4)) return;
+    const o = { pos, bus: warn ? 'cue' : 'sfx', pri: 2 }, k = warn ? 3.6 : 1.8;
     for (const [f, fq] of [[66, 720], [99, 1180]])
-      T({ pos, type: 'sawtooth', f, f2: f * 0.85, g: 0.11, a: 0.08, d: 0.8, vib: { r: 6, d: 30 }, drive: 0.4, filt: { type: 'bandpass', f: fq, q: 3 }, verb: 0.35, pri: 2 });
-    N({ pos, color: 'pink', g: 0.07, a: 0.1, d: 0.7, filt: { type: 'bandpass', f: 900, q: 2 } });
-    duck(0.25, 0.3);
+      T({ ...o, type: 'sawtooth', f, f2: f * 0.85, g: 0.11 * k, a: 0.08, d: 0.8, vib: { r: 6, d: 30 }, drive: 0.4, filt: { type: 'bandpass', f: fq, q: 3 }, verb: 0.35 });
+    N({ ...o, color: 'pink', g: 0.07 * k, a: 0.1, d: 0.7, filt: { type: 'bandpass', f: 900, q: 2 } });
+    if (warn) focus(0.4, 0.4); else duck(0.25, 0.3);
   },
   // ── Mando gadgets ──
   rocket: (pos) => {

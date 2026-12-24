@@ -12,7 +12,7 @@ import { MELEE_WINDUP_GAP } from '../data/mando.js';
 import { TROOPER } from '../data/trooper.js';
 import { playerPos, stance } from '../player/helpers.js';
 import { bomberExplode, updateAimLine, warbringerSlam, breakJetpack } from './specials.js';
-import { damageEnemy, hostileTargetFor, easeWeaponHome, telegraphWindup, staggerEnemy } from './damage.js';
+import { damageEnemy, hostileTargetFor, easeWeaponHome, telegraphWindup, staggerEnemy, onMe } from './damage.js';
 import { fireBolt } from './bolts.js';
 import { damageBoss } from '../boss/boss.js';
 import { spawnGroundShock } from '../fx/vfx.js';
@@ -473,7 +473,7 @@ export function updateEnemies(dtAll){
         const blink = (Math.sin(G.gt * (10 + burn*40)) * 0.5 + 0.5);
         if (g.userData.bombCore){ g.userData.bombCore.scale.setScalar(1 + burn*0.8 + blink*0.4); g.userData.bombCore.material.color.setHex(blink > 0.5 ? 0xffffff : t.eye); }
         g.userData.bodyMat.emissive.setHex(0xff7a1a); g.userData.bodyMat.emissiveIntensity = burn * 1.8 * blink;
-        if ((e.fuseBeep = (e.fuseBeep || 0) - dt) <= 0){ sfx(700 + burn*900, 0.05, 'square', 0.04, 700); e.fuseBeep = 0.22 - burn*0.14; }
+        if ((e.fuseBeep = (e.fuseBeep || 0) - dt) <= 0){ S.fuse(g.position, burn, onMe(e)); e.fuseBeep = 0.22 - burn*0.14; }
         if (e.st <= 0 && !e.dead){ bomberExplode(e); e.hp = 0; damageEnemy(e, 9999, V3(tx,0,tz), 2); }   // consumed by its own blast
         break;
       }
@@ -545,7 +545,7 @@ export function updateEnemies(dtAll){
             // melee: commit to a visible swing the player can time a parry against
             e.state = 'strike'; e.st = e.swDur = (t.swing || 0.16) * (e.plan && e.plan.swingMul || 1); e.struck = false; e.whiffT = 0; e.lunged = 0;
             if (e.plan) startCut(e, cm ? dist * Math.max(0, tx * Math.sin(e.faceY) + tz * Math.cos(e.faceY)) : dist);   // its step in, spread through the strike (duel.js); a committed cut steps down its own line
-            if (e.form || t.weapon === 'saber') S.swing(e.form || 'niman', g.position); else S.whoosh(g.position, heavy);   // (a lightsaber foe: the saber's swing, placed)   // the whoosh of the swing starting (a form master's blade in its form's voice)
+            if (e.form || t.weapon === 'saber') S.swing(e.form || 'niman', g.position); else S.whoosh(g.position, heavy, onMe(e));   // (a lightsaber foe: the saber's swing, placed)   // the whoosh of the swing starting (a form master's blade in its form's voice)
           }
         }
         break;

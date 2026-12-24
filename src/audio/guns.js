@@ -3,20 +3,34 @@
 // placed in the world. An enemy shot aimed at YOU comes through louder than one at your squad or your partner, so in a
 // crowd of fire the bolt to dodge is the one you hear.
 
-import { play, tooSoon, duck } from './engine.js';
+import { place, play, tooSoon, duck } from './engine.js';
 import { caption } from './captions.js';
 import { GUN_VOICES } from '../data/gun-voices.js';
+import { clamp } from '../utils.js';
+
+/* THE SAME GUN FAR OFF: the air takes the crack off a shot before anything else. From `from` metres out its snap and its bolt
+   fade and a duller report comes up in their place, the shot and its echo rolling in together; `over` metres further on,
+   that is all there is of it, as far as `gone` */
+const FAR = { from: 15, over: 38, gone: 130 };
+function report(V, pos, k, p){
+  const bolt = V.find(L => !L.n), f = clamp(bolt.f * 0.4, 200, 620) * p;
+  play({ pos, type: 'triangle', f, f2: f * 0.32, ft: 0.13, g: 0.1 * k, a: 0.005, d: 0.2, filt: { type: 'lowpass', f: 1600, f2: 500 }, verb: 0.3, reach: 24, far: FAR.gone, jit: 0.07, pri: 0 });
+  play({ pos, src: 'noise', color: 'brown', g: 0.13 * k, a: 0.012, d: 0.4, filt: { type: 'lowpass', f: 1000, f2: 170 }, verb: 0.4, reach: 24, far: FAR.gone, pri: 0 });
+}
 
 /* one shot of gun `id`. pos: whose, in the world (none: the hero's own) · k: level · p: pitch · pan: which hand it's in ·
    hot: a snap vent's hot shot (brighter) · charged: a perfect vent's (a deeper report under it) */
 export function gunShot(id, { pos, k = 1, p = 1, pan = 0, hot = false, charged = false } = {}){
   const V = Object.hasOwn(GUN_VOICES, id) ? GUN_VOICES[id] : GUN_VOICES.single;   // (an id can come over the network: net/foefire.js, net/pvp.js)
   if (hot){ k *= 1.15; p *= 1.06; }
+  const u = pos ? clamp((place(pos).d - FAR.from) / FAR.over, 0, 1) : 0, off = u * u * (3 - 2 * u);
+  if (off > 0.05) report(V, pos, k * off, p);
   for (const L of V){
-    const { n, ...o } = L;
+    const { n, ...o } = L, left = 1 - off * (n && !o.at ? 1 : 0.7);
+    if (left < 0.35 && off) continue;   // (under the report by now)
     if (n){ o.src = 'noise'; o.color = n; }
     else { o.f *= p; if (o.f2) o.f2 *= p; }
-    o.g *= k; o.pos = pos; if (pan) o.pan = pan;
+    o.g *= k * left; o.pos = pos; if (pan) o.pan = pan;
     if (pos) o.pri = Math.min(o.pri ?? 1, 1);   // (when the mix is full, your own shot is the last to go)
     play(o);
   }

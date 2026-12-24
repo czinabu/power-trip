@@ -77,6 +77,13 @@ where it is, its pitch bending as it comes and goes, with the air torn behind on
 heard at once. `src/data/engines.js` says what each kind sounds like and how far it carries, and a new flyer needs its
 line there (`sounds:check` fails without one). A walker's steps are in `src/audio/stride.js`.
 
+**How it reaches you.** A sound given a `pos` comes from there, and nothing else is needed. `place` in
+`src/audio/engine.js` makes it quieter, duller, wetter and later the further off it is. `src/audio/space.js` muffles one
+behind a wall, and sets the echo from where your hero stands: a corridor snaps back, a hall rings, open ground hardly
+answers. It works from the arena's solids, so an arena builder has nothing to add. `reach` is how well a sound carries
+and `far` where it stops (70 m unless it says so). A warning skips all of it: one from behind a wall still has to be
+heard. `GAME.hearing()` says what the room is taken for.
+
 **Music.** The score is written in `src/data/score.js`: a palette per kind of place (`PLACES` maps every level layout to
 one), each hero's and villain's theme, the duel, and the order phrases run in (`FORMS`). `src/audio/music.js` plays it live
 and follows the fight. It plays on recorded notes (`src/audio/orchestra.js` and `orchestra.mp3`, made by

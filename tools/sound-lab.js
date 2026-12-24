@@ -27,6 +27,7 @@ import { VOICES, BOSSES, LINES } from '../src/data/voices.js';
 import { engine } from '../src/audio/sky.js';
 import { footfall, legLift } from '../src/audio/stride.js';
 import { ENGINES } from '../src/data/engines.js';
+import { bindWalls, spaceInfo } from '../src/audio/space.js';
 
 // a listener at the origin looking down -Z, so positioned sounds pan left/right as labelled
 camera.position.set(0, 2, 6); camera.lookAt(0, 1, 0); camera.updateMatrixWorld();
@@ -180,6 +181,16 @@ const steps = section("A walker's steps");
 for (const d of [12, 60, 150, 300]) btn(steps, d + ' m off', () => footfall(V3(0, 0, camera.position.z - d)));
 btn(steps, 'its leg comes up', () => legLift(V3(0, 0, camera.position.z - 12)));
 
+// ── how a sound reaches you (audio/space.js): the room you are both in, how far off it is, and what stands between you. Pick a place first ──
+const ROOM = { 'open ground': [99, 99, 99], 'a corridor': [3, 60, 5], 'a hall': [16, 20, 10] };   // half its width, half its length, its ceiling, m
+let room = ROOM['open ground'], wall = false;
+const cut = (a, b, at) => (a - at) * (b - at) < 0 ? (at - a) / (b - a) : 1;   // how far along a → b it gets to `at`
+bindWalls((ax, ay, az, bx, by, bz) => Math.min(cut(ax, bx, room[0]), cut(ax, bx, -room[0]), cut(az, bz, room[1]), cut(az, bz, -room[1]), cut(ay, by, room[2]), wall ? cut(az, bz, -3.5) : 1));
+const rm = section('The room you are in'); for (const k in ROOM) btn(rm, k, () => { room = ROOM[k]; }, true).classList.toggle('on', room === ROOM[k]);
+toggle(rm, 'a wall between you and it', on => { wall = on; });
+const off = section('How far off it is');
+for (const d of [6, 15, 30, 60, 110]){ const p = V3(0, 1.4, -d); btn(off, 'shot, ' + d + ' m', () => S.foeShot(p, 'trooper', true)); btn(off, 'blast, ' + d + ' m', () => S.boom(p, 1)); }
+
 // ── volume ──
 const vol = section('Volume');
 for (const [n, set, v] of [['master', setMasterVol, shared.masterVol], ['music', setMusicVol, AE.vol.music], ['effects', setSfxVol, AE.vol.sfx]]){
@@ -207,5 +218,5 @@ const stateEl = document.getElementById('state');
   passing = passing.filter(p => !(p.o.gone = (p.o.x += p.v * dt) > p.v * 3));
   stepWind(dt); updateAudio(dt);
   if (shared.finale || live) MUSIC.updateState();   // a stand-in boss is up (the epic layer's buttons): the score follows it as in a fight
-  if (AE.ready){ const m = MUSIC.debug(); stateEl.textContent = `score ${m.palette} · ${m.state} · intensity ${m.intensity} · epic ${m.epic.lv} (phase ${m.epic.phase})\nvoices ${AE.live}`; }
+  if (AE.ready){ const m = MUSIC.debug(); stateEl.textContent = `score ${m.palette} · ${m.state} · intensity ${m.intensity} · epic ${m.epic.lv} (phase ${m.epic.phase})\nvoices ${AE.live} · the room ${JSON.stringify(spaceInfo())}`; }
 })(last);

@@ -7,7 +7,7 @@
 
 import { caption } from './captions.js';
 import { MUSIC } from './music.js';
-import { AE, initEngine, play, tooSoon, duck, focus, setBusVol } from './engine.js';
+import { AE, initEngine, place, play, tooSoon, duck, focus, setBusVol } from './engine.js';
 import * as SB from './saber.js';
 import { FORM_SOUND, swing, formSwing } from './saber.js';
 import * as FX from './force.js';
@@ -63,13 +63,14 @@ const ui = o => play(Object.assign({ bus: 'ui', jit: 0.01 }, o));
    off beside (or of the ground under it) coming back down */
 function boom(pos, size){
   size = size || 1;
-  const s = Math.sqrt(size), at = pos || player.group.position;
+  const s = Math.sqrt(size), at = pos || player.group.position, off = pos ? clamp((place(pos).d - 22) / 40, 0, 1) : 0;
   N({ pos, color: 'brown', g: 0.42 * s, a: 0.003, d: 0.85 * s, filt: { type: 'lowpass', f: 2800, f2: 90 }, drive: 0.5, verb: 0.35, pri: 2 });
   N({ pos, g: 0.16 * s, d: 0.22, filt: { type: 'bandpass', f: 1300, f2: 300, q: 0.9 } });
   T({ pos, type: 'sine', f: 74, f2: 26, g: 0.38 * s, d: 0.6 * s, pri: 2 });
   const by = solidNear(at, 3);
   if (at.y < 5 || by) hit('rubble', by ? matterOf(by) : underfoot(at), { pos, at: 0.1 * s, k: clamp(s, 0.6, 1.4), rate: heft(s), verb: 0.12 });
-  duck(0.4 * Math.min(1, size), 0.18);
+  if (off) N({ pos, color: 'brown', g: 0.18 * s * off, a: 0.05, hold: 0.12, d: 1.5 * s, filt: { type: 'lowpass', f: 420, f2: 70 }, drive: 0.3, verb: 0.5, reach: 40, far: 260 });   // (far off, what's left of it is a long low roll)
+  duck(0.4 * Math.min(1, size) * (1 - 0.75 * off), 0.18);
 }
 
 const pw01 = v => clamp(v ?? 1, 0.4, 1.8);

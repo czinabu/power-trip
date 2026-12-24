@@ -6,7 +6,7 @@
 // THREAT, by district: { tier (how tough its foes are: a wave's worth, 0 = no patrols), n (a patrol's size), foes (the
 //   types it's drawn from, in turn), rest (s before another comes once one is beaten) }
 // QUESTS: { id, title, kicker, giver: { name, at: [x, z], face, look }, ask (what they say), done (their thanks), steps,
-//   choice (optional, asked once the last step is done: light or dark, data/alignment.js), reward (a short line) }.
+//   choice (optional, asked once the last step is done: light or dark, data/alignment.js) }.
 //   Each one done counts as a side mission won (game/profile.js noteSideWon), once per hero. One runs at a time.
 //   A step is one of
 //     go     { at, r, task }               walk there
@@ -46,8 +46,7 @@ export const JEDHA_LIFE = {
         { kind: 'take', at: [[-100, 58], [-58, 102], [-98, 104]], name: 'PILGRIM LAMP', verb: 'LIGHT THE LAMP', task: 'Light the pilgrims\' lamps' },
         { kind: 'clear', at: [-80, 88], foes: ['grunt', 'blaster', 'grunt', 'blaster'], task: 'Scavengers came to see who lit them. Drive them off' },
         { kind: 'back', task: 'Back to the old pilgrim by the fountain' },
-      ],
-      reward: 'Rank XP · counts as a side mission' },
+      ] },
     { id: 'strongbox', title: 'THE TRADER\'S STRONGBOX', kicker: 'THE LOWER BAZAAR',
       giver: { name: 'A SPICE TRADER', at: [-64, -4], face: -1.4, look: robe(0x6a3a2a, 0xc9a070, 0x82604a, 0x120c08, { hair: 'long' }) },
       ask: 'A patrol came through at dawn and took my strongbox for "inspection". They are still at the old well, counting what is not theirs. Get it back and I will not forget it.',
@@ -59,8 +58,7 @@ export const JEDHA_LIFE = {
       ],
       choice: { title: 'WHAT\'S IN THE BOX', lines: ['Under the coins, wrapped in cloth: kyber shards, a dozen of them, prised out of the temple\'s walls.', 'She sells them to whoever pays. Some of the buyers wear white armour.'],
         options: [ { key: 'temple', side: 'light', label: 'THE SHARDS GO BACK', line: 'You keep the shards and leave them on the temple steps. She keeps the coins, and a lesson.' },
-                   { key: 'sell', side: 'dark', label: 'NOT YOUR BUSINESS', line: 'You hand it all back. What she sells, and to whom, is her affair.' } ] },
-      reward: 'Rank XP · counts as a side mission' },
+                   { key: 'sell', side: 'dark', label: 'NOT YOUR BUSINESS', line: 'You hand it all back. What she sells, and to whom, is her affair.' } ] } },
     { id: 'deserter', title: 'THE DESERTER\'S CODES', kicker: 'THE GARRISON',
       giver: { name: 'A DESERTER', at: [46, -28], face: -1.6, look: robe(0x5a5f66, 0xc8ccd2, 0xcfa282, 0x4a3220, { robe: 'none', beard: 'stubble' }) },
       ask: 'I walked out of that compound with nothing but this uniform. The transit codes are still in the command block. With them, a dozen families get off this rock tonight. I cannot go back in. You can.',
@@ -73,8 +71,7 @@ export const JEDHA_LIFE = {
       ],
       choice: { title: 'HIS OLD SERGEANT', lines: ['The deserter\'s old sergeant was on the command block. He is pinned under a fallen crate, alive, and he has seen your face.', 'If he talks, the patrols will be waiting at the shuttle.'],
         options: [ { key: 'spare', side: 'light', label: 'LEAVE HIM BREATHING', line: 'You free him and send him off without his rifle. The families take their chances.' },
-                   { key: 'silence', side: 'dark', label: 'MAKE SURE HE DOESN\'T TALK', line: 'Nobody will be waiting at the shuttle.' } ] },
-      reward: 'Rank XP · counts as a side mission' },
+                   { key: 'silence', side: 'dark', label: 'MAKE SURE HE DOESN\'T TALK', line: 'Nobody will be waiting at the shuttle.' } ] } },
     { id: 'kyberheart', title: 'WHAT SLEEPS IN THE WORKINGS', kicker: 'THE KYBER WORKINGS',
       giver: { name: 'A TEMPLE ACOLYTE', at: [-10, -55], face: 3.1, look: robe(0xd8c8a8, 0xe6e2d8, 0xe2bea0, 0x2a2018, { hair: 'topknot' }) },
       ask: 'Something woke in the old catacombs last night. The miners ran. Whatever is down there glows, and the Empire\'s diggers will be there by morning. Please, reach it first.',
@@ -87,8 +84,7 @@ export const JEDHA_LIFE = {
       ],
       choice: { title: 'THE KYBER HEART', lines: ['A crystal the size of a fist, warm, singing faintly. The acolyte would seal it in the temple.', 'Held in your hand, it makes the Force feel very close. And very loud.'],
         options: [ { key: 'seal', side: 'light', label: 'SEAL IT IN THE TEMPLE', line: 'It goes under the dome with the others, where it can sleep again.' },
-                   { key: 'keep', side: 'dark', label: 'KEEP ITS POWER', line: 'You pocket it. The song follows you all the way to the shuttle.' } ] },
-      reward: 'Rank XP · counts as a side mission' },
+                   { key: 'keep', side: 'dark', label: 'KEEP ITS POWER', line: 'You pocket it. The song follows you all the way to the shuttle.' } ] } },
     // A CHASE: the courier bolts from the gate, down the Pilgrim Way, across the square and west into the bazaar, then
     // south through the back lanes, shutting a gate behind him in each district
     { id: 'courier', title: 'THE COURIER', kicker: 'THE PILGRIM GATE',
@@ -105,8 +101,7 @@ export const JEDHA_LIFE = {
                       line: 'A checkpoint\'s shield gate. The trooper and his squad hold it open fastest.' } },
         { kind: 'clear', at: [0, -50], foes: ['officer', 'blaster', 'grunt', 'blaster'], task: 'He called his escort. Beat them and take the names' },
         { kind: 'back', task: 'Back to the gate warden' },
-      ],
-      reward: 'Rank XP · counts as a side mission' },
+      ] },
     // MOMENTS: no steps, only a choice
     { id: 'informer', title: 'THE INFORMER', kicker: 'THE PILLAR SQUARE', moment: true,
       giver: { name: 'AN INFORMER', at: [22, 30], face: 2.2, look: robe(0x3a3a3a, 0x6a6a6a, 0xb88a6a, 0x120c08, { head: 'hood' }) },

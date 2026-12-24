@@ -54,6 +54,7 @@
 <link rel="stylesheet" href="/styles/heroes/waiting.css">
 <link rel="stylesheet" href="/styles/heroes/group-choice.css">
 <link rel="stylesheet" href="/styles/heroes/home.css">
+<link rel="stylesheet" href="/styles/heroes/payoff.css">
 <link rel="stylesheet" href="/styles/settings.css">
 <link rel="stylesheet" href="/styles/readable.css">   <!-- last: sizes, subtitles, what shows when -->
 </head>
@@ -298,8 +299,12 @@
       <div id="ovctx"></div>
     </header>
     <div id="runsummary"></div>
-    <!-- the results screen's next run, folded to one line: CHANGE opens the home screen's modes and hero cards under it (ui/menus.js setPicking) -->
-    <div id="nextrun"><span class="nr-k">NEXT</span><span id="nrWhat"></span><div class="btn" id="vchange">CHANGE</div></div>
+    <!-- the results screen's way on: the prize with the least left to do (ui/payoff-ui.js), and the next run on one line.
+         CHANGE opens the home screen's modes and hero cards under it (ui/menus.js setPicking) -->
+    <div id="nextband">
+      <div id="closest" hidden></div>
+      <div id="nextrun"><span class="nr-k">NEXT</span><span id="nrWhat"></span><div class="btn" id="vchange">CHANGE</div></div>
+    </div>
     <!-- the home screen (ui/menus.js showMenuStep): press a MODE, then BEGIN on its ready step. The hero is picked in the
          dock under the stand, any time; MISSIONS opens its own page -->
     <section id="setup" class="camp">
@@ -366,6 +371,7 @@
     <section id="heropage"><div class="hp-name" id="hpName"></div><div class="hp-role" id="hpRole"></div><ul id="herobio" class="hd"></ul></section>
     <div class="ov-actions">
       <div class="btn primary go" id="goText">BEGIN</div>
+      <div class="btn" id="nextBtn" style="display:none">NEXT MISSION</div>   <!-- a run from the hub: what comes next, beside the way home (ui/menus.js WHAT COMES NEXT) -->
       <!-- the pause screen's section labels (styles/menus.css: PAUSE SCREEN); hidden on every other screen -->
       <div class="sec-label pz-sec pz-train" id="pzTrain">TRAINING</div>
       <div class="sec-label pz-sec pz-run">THIS RUN</div>

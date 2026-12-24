@@ -78,6 +78,19 @@ and each hero's version of it.
 - **A sound that warns the player** calls `caption(kind, pos)` where it plays; its words are in `ui/captions.js`.
 - **Every spoken line** goes in the story log (`game/story-log.js`) from the voice strip and the scenes; nothing else to do.
 
+## The results screen
+
+`game/summary.js` lays it out, `ui/payoff-ui.js` fills in what was earned, `styles/heroes/payoff.css` draws it.
+
+- **What you earned comes first**, the fight's numbers beside it (folded under one line where there is no room for two columns).
+- **The reveal only holds things back.** The page is whole from the start, any key or click finishes it, and reduce motion skips it.
+- **One main button, and it goes on:** NEXT MISSION, or the way home for a run from a hub (by itself after a count, unless
+  something is pressed), or JOIN THE HOST for a co-op guest. The line above it names what it starts and what that pays.
+- **Nothing is said twice.** What stands on the screen drops its corner note (`dropPopups`).
+
+![A win that reached a rank and earned a part](screenshots/results-screen.jpg)
+![The campaign's end, a defeat, a co-op guest and the mission cards](screenshots/results-more.jpg)
+
 ## Phases
 
 0. Tokens, `data-hero`, the ink rules, the pop-up queue. **Done.**

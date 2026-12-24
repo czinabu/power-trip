@@ -9,19 +9,20 @@ import { CUSTOMIZE } from '../data/customize.js';
 import { optionOpen, recordLooks, PROMOTIONS, trooperFork } from './wardrobe.js';
 
 const cap = (t) => t.charAt(0) + t.slice(1).toLowerCase();
-const openSet = (hero) => {
+// every option this hero can wear now ('row:option'), and the ones opened since such a list was taken: [{ row, o }]
+export const openLooks = (hero) => {
   const s = new Set();
   for (const row of CUSTOMIZE[hero] || []) for (const o of row.options) if (optionOpen(hero, row, o)) s.add(row.id + ':' + o.id);
   return s;
 };
+export const looksSince = (hero, before) => (CUSTOMIZE[hero] || []).flatMap(row => row.options.filter(o => !before.has(row.id + ':' + o.id) && optionOpen(hero, row, o)).map(o => ({ row, o })));
 // what to announce for chapter `id` closing, as checkUnlocks' announce entries ({ key, name, sub, kicker })
 export function chapterLooks(id){
   const hero = G.hero;
   if (!id || !CUSTOMIZE[hero]) return [];
-  const before = openSet(hero);
+  const before = openLooks(hero);
   if (!recordLooks(hero, id)) return [];   // (already handed out: a retry, a co-op rejoin)
-  const fresh = [];
-  for (const row of CUSTOMIZE[hero]) for (const o of row.options) if (!before.has(row.id + ':' + o.id) && optionOpen(hero, row, o)) fresh.push({ row, o });
+  const fresh = looksSince(hero, before);
   const out = [];
   let rest = fresh;
   if (hero === 'trooper' && PROMOTIONS[id]){

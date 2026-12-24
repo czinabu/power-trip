@@ -20,7 +20,7 @@
 //             set here replaces the source's (title / say / task, a duel's name and foe, a console's name...). `say` and
 //             `task` may be one string for every hero or { jedi, mando, trooper }
 //   ask       the voice's line as the mission is handed out (the temple panel shows it)
-//   done      the line when it is won · reward: a short line on what it pays (the panel shows it)
+//   done      the line when it is won (what it pays is worked out for the hero in hand: game/next-up.js winPays)
 //             startFrom: n takes the source objective n's `start` (where a retry of it begins)
 //   legs      (a chase) how many of the source's pursuit legs its route keeps
 //   escort / quarry (optional) replace the source mission's own (who you walk, who you chase)
@@ -53,8 +53,7 @@ export const SIDE_QUESTS = [
     done: all('The braziers are lit, and the hunters are gone from the forest. The shrine will keep.'),
     choice: { title: 'THE HUNTERS\' CHIEF', lines: ['Their chief is on his knees in the courtyard, empty-handed, begging for his crew.', 'They will not come back to this forest. Unless you want to be sure of it.'],
       options: [ { key: 'go', side: 'light', label: 'LET THEM GO', line: 'They leave the forest with what they carry, and the shrine keeps its peace.' },
-                 { key: 'example', side: 'dark', label: 'MAKE AN EXAMPLE', line: 'Nobody hunts near this shrine again. Everyone will know why.' } ] },
-    reward: 'Rank XP · counts toward the Seeker emitter' },
+                 { key: 'example', side: 'dark', label: 'MAKE AN EXAMPLE', line: 'Nobody hunts near this shrine again. Everyone will know why.' } ] } },
 
   { slug: 'ledger-child', title: 'A NAME IN THE LEDGER', place: 'THE PENS ON TESSARIL', threat: 3, rank: 0, after: 'trial-knight', from: 'pens',   // (a Knight takes a Padawan: TRIAL OF GENERAL KAST knights you)
     blurb: 'open one cell block and walk a child from the Ledger out',
@@ -73,8 +72,7 @@ export const SIDE_QUESTS = [
     done: all('Tavi is aboard. One more name in the Ledger, crossed off and safe.'),
     choice: { title: 'TAVI\'S JAILER', lines: ['The officer who kept Tavi locked up is cuffed at the gate. Tavi is watching you from the ramp.', 'The Inquisitors\' ship lands in an hour. They do not forgive failure.'],
       options: [ { key: 'take', side: 'light', label: 'TAKE HIM WITH YOU', line: 'He answers for it in a cell on Tython, alive. Tavi sees how it is done.' },
-                 { key: 'leave', side: 'dark', label: 'LEAVE HIM IN TAVI\'S CELL', line: 'Locked in, for the Inquisitors to find. Let him learn what Tavi learned.' } ] },
-    reward: 'Rank XP · counts toward the Seeker emitter' },
+                 { key: 'leave', side: 'dark', label: 'LEAVE HIM IN TAVI\'S CELL', line: 'Locked in, for the Inquisitors to find. Let him learn what Tavi learned.' } ] } },
 
   { slug: 'temple-droid', title: 'THE KEEPER\'S DROID', place: 'THE EAST FLANK OF LOTHAL', threat: 3, rank: 1, after: 'hoth', from: 'grassland',
     blurb: 'walk the temple\'s droid across a sown field',
@@ -91,8 +89,7 @@ export const SIDE_QUESTS = [
     done: all('K-1 is aboard with its map. The cache will keep until we are ready for it.'),
     choice: { title: 'THE CACHE', lines: ['K-1\'s map shows the cache at last: Jedi relics, and among them a Sith holocron, still humming.', 'The archivists would lock it away. Or you could listen to what it knows.'],
       options: [ { key: 'seal', side: 'light', label: 'SEAL THE HOLOCRON', line: 'It goes to the archive vault, unopened. Some things are better left unheard.' },
-                 { key: 'listen', side: 'dark', label: 'KEEP IT FOR YOURSELF', line: 'Know your enemy. It whispers to you on the flight home.' } ] },
-    reward: 'Rank XP · counts toward the Seeker emitter' },
+                 { key: 'listen', side: 'dark', label: 'KEEP IT FOR YOURSELF', line: 'Know your enemy. It whispers to you on the flight home.' } ] } },
 
   { slug: 'relic-thief', title: 'THE RELIC THIEF', place: 'THE SPACEPORT AT KHEL DAR', threat: 4, rank: 1, after: 'chase', from: 'pursuit',
     blurb: 'run down the droid that robbed the temple',
@@ -110,8 +107,7 @@ export const SIDE_QUESTS = [
     done: all('The crystal is back on the forge\'s shelf, and the Magpie is down.'),
     choice: { title: 'THE MAGPIE', lines: ['The Magpie is sparking on the street, one arm gone. It is only a droid, built to steal for whoever owned it last.', 'Its memory could be wiped. Or it could be finished, here.'],
       options: [ { key: 'wipe', side: 'light', label: 'WIPE IT AND BRING IT HOME', line: 'Clean memory, a new owner. The temple could use a droid with quick hands.' },
-                 { key: 'scrap', side: 'dark', label: 'SCRAP IT', line: 'It stole from the temple. Nobody will steal with it again.' } ] },
-    reward: 'Rank XP · counts toward the Seeker emitter' },
+                 { key: 'scrap', side: 'dark', label: 'SCRAP IT', line: 'It stole from the temple. Nobody will steal with it again.' } ] } },
 
   { slug: 'drowned-holocron', title: 'THE DROWNED HOLOCRON', place: 'TIPOCA CITY ON KAMINO', threat: 4, rank: 2, after: 'mustafar', from: 'drowned',
     blurb: 'pull a Jedi holocron out of a flooded archive, then hold the pad',
@@ -127,8 +123,7 @@ export const SIDE_QUESTS = [
     done: all('The holocron is dry, and on its way to the archives on Tython.'),
     choice: { title: 'THE GATEKEEPER', lines: ['The holocron\'s gatekeeper flickers in your hands: it will teach you nothing until the archive is ready for it.', 'You could push. Hard enough, and it will give up its last lesson now.'],
       options: [ { key: 'wait', side: 'light', label: 'WAIT FOR THE ARCHIVE', line: 'It goes to Tython sealed. Its lessons will keep for whoever is ready.' },
-                 { key: 'force', side: 'dark', label: 'FORCE IT OPEN', line: 'It breaks, and what it knew pours into you. The archive gets an empty shell.' } ] },
-    reward: 'Rank XP · counts toward the Seeker emitter' },
+                 { key: 'force', side: 'dark', label: 'FORCE IT OPEN', line: 'It breaks, and what it knew pours into you. The archive gets an empty shell.' } ] } },
 
   { slug: 'grave-knight', title: 'THE GRAVE KNIGHT', place: 'THE BURNED TEMPLE ON JEDHA', threat: 5, rank: 2, after: 'spearhead', from: 'jedha-night',
     blurb: 'break the seals, then face a fallen Jedi\'s blade',
@@ -146,8 +141,7 @@ export const SIDE_QUESTS = [
     done: all('The Grave Knight is still at last. The seals are broken, and Jedha is quiet.'),
     choice: { title: 'THE GRAVE KNIGHT\'S BLADE', lines: ['The Grave Knight\'s saber lies at your feet, still lit. Its crystal is bleeding red.', 'It could be buried with its knight. Or carried, with everything it remembers.'],
       options: [ { key: 'rest', side: 'light', label: 'LAY IT TO REST', line: 'It goes into the ground with its knight, and the temple is quiet at last.' },
-                 { key: 'take', side: 'dark', label: 'TAKE THE BLADE', line: 'Its anger hums in your hand. It knows the way you fight now.' } ] },
-    reward: 'Rank XP · counts toward the Seeker emitter' },
+                 { key: 'take', side: 'dark', label: 'TAKE THE BLADE', line: 'Its anger hums in your hand. It knows the way you fight now.' } ] } },
 ];
 // ---- THE VETERAN CALLS: the post-game's own side missions, once the hero's campaign is beaten. Each carries mutators ----
 SIDE_QUESTS.push(
@@ -162,8 +156,7 @@ SIDE_QUESTS.push(
         say: all('The post is pulling out. Fall back to the rear trench and give them the time.'),
         task: all('Hold the rear trench until the post is away') },
     ],
-    done: all('The listening post is clear of the ice. Whatever that regiment came back for, it did not get.'),
-    reward: 'Veteran rank XP · for heroes who have beaten their campaign' },
+    done: all('The listening post is clear of the ice. Whatever that regiment came back for, it did not get.') },
 
   { slug: 'forge-rekindled', title: 'THE FORGE REKINDLED', place: 'THE MUSTAFAR FORGE', threat: 5, rank: 0, post: true, from: 'forge', muts: ['frenzy', 'vanguard'], sig: [0, 'stamp'],
     blurb: 'blow the rebuilt forge before its new masters arm themselves',
@@ -176,8 +169,7 @@ SIDE_QUESTS.push(
         say: all('The charges are on the clock. Hold the lane, fall back ahead of the heat, and let nothing near them.'),
         task: all('Hold each stand, and fall back ahead of the heat') },
     ],
-    done: all('The forge is slag again. Whoever lit it will have to find somewhere else to arm.'),
-    reward: 'Veteran rank XP · for heroes who have beaten their campaign' },
+    done: all('The forge is slag again. Whoever lit it will have to find somewhere else to arm.') },
 
   { slug: 'wreckers-toll', title: 'THE WRECKERS\' TOLL', place: 'THE STARSHIP GRAVEYARD OF JAKKU', threat: 5, rank: 0, post: true, from: 'graveyard', muts: ['volatile', 'berserk'], sig: [0, 'barrage'],
     blurb: 'beat a wrecking crew to the cores, then walk the crawler out through the storm',
@@ -193,8 +185,7 @@ SIDE_QUESTS.push(
         say: all('The storm is in. They will be on the crawler before you see them. Stay right by it.'),
         task: all('Get the crawler to the freighter through the storm') },
     ],
-    done: all('The cores are aboard, and the wreckers are scattered over the dunes.'),
-    reward: 'Veteran rank XP · for heroes who have beaten their campaign' },
+    done: all('The cores are aboard, and the wreckers are scattered over the dunes.') },
 );
 export const SIDE_BY_ID = Object.fromEntries(SIDE_QUESTS.map(q => [SIDE_PREFIX + q.slug, q]));
 

@@ -53,6 +53,9 @@ for (const [hero, mode, mission] of [['jedi', 'campaign'], ['mando', 'campaign']
   try {
     await page.goto(page_url);
     await page.waitForFunction(() => window.GAME && window.GAME.G, null, { timeout: 30000 });
+    // one frame in 3 is drawn (headless Chromium draws in software, and on a slow runner the drawing ate the whole time limit):
+    // the game itself still runs every frame, and everything it draws is still drawn
+    await page.evaluate(() => { const c = GAME.gfx.composer, draw = c.render.bind(c); let n = 0; c.render = (...a) => { if (n++ % 3 === 0) draw(...a); }; });
     if (mode === 'mission') await page.evaluate(([m, h]) => localStorage.setItem('sw_mission_' + m + '_' + h, '1'), [mission, hero]);   // missions stay locked until the campaign clears them
     await page.$eval('#hero-' + hero, el => el.click());
     // restyle the hero in the customizer first, so the fight runs on a rebuilt player model

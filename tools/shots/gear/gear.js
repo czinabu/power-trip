@@ -1,8 +1,10 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // GEAR BENCH (testing only): the heroes' weapons, built by the game's own weapon code (model/weapons.js, hilt.js,
 // gear.js) and lit by its own renderer, laid out side on. ?set=sidearms|longguns|sabers|hilts|packs, the long ladders'
-// hilts2|packs2|rifles2|blasters2, or blades (lit) &gear=0 for the
-// procedural shapes (before). &turn=<rad> turns each piece about its vertical axis; &zoom= scales the view.
+// hilts2|packs2|rifles2|blasters2, blades (lit), or what the heroes find on the maps: finds (each kind, as it stands and
+// once it's taken), beskar and brothers (every record's) with &map=<layout> for its ground. &gear=0 for the
+// procedural shapes (before). &turn=<rad> turns each piece about its vertical axis; &zoom= scales the view, &high= tips it
+// down, &only=a,b keeps the ones whose label has one of those in it.
 import * as THREE from 'three';
 { const html = await (await fetch('/index.html')).text(), doc = new DOMParser().parseFromString(html, 'text/html');
   for (const n of [...doc.body.children]) if (n.tagName !== 'SCRIPT'){ n.style && (n.style.visibility = 'hidden'); document.body.appendChild(document.importNode(n, true)); }
@@ -85,8 +87,18 @@ if (set === 'packs' || set === 'packs2'){
     put(g, `${jetpack} · ${vambrace}`);
   }
 }
+const FINDS_ = ['finds', 'beskar', 'brothers'].includes(set);
+if (FINDS_){
+  const { findProp } = await import('../../../src/world/find-props.js'), { BESKAR, BROTHERS } = await import('../../../src/data/finds.js'), { themeFor } = await import('../../../src/data/worlds.js');
+  const theme = themeFor({ layout: q.get('map') || 'temple' }), show = (P, label, taken) => { P.anim(1.2); if (taken){ P.take(); P.anim(1.2); P.anim(1.2 + taken); } P.anim(1.25 + (taken || 0)); P.g.rotation.y = turn; put(P.g, label); };
+  if (set === 'finds') for (const [hero, kind, page, record] of [['jedi', 'holocron', 'holo-refuge'], ['jedi', 'holocron', 'holo-exegol'], ['jedi', 'cave'], ['mando', 'holocron', '', BESKAR[0]], ['mando', 'cave'], ['trooper', 'holocron', '', BROTHERS[0]], ['trooper', 'cave']])
+    for (const taken of [0, 0.7, 4]) show(findProp(hero, kind, { theme, page, record }), `${hero} ${kind} ${taken || ''}`, taken);
+  else for (const record of set === 'beskar' ? BESKAR : BROTHERS) show(findProp(record.hero, 'holocron', { theme, record }), record.name);
+  const only = (q.get('only') || '').toLowerCase().split(',');
+  for (let i = items.length - 1; i >= 0; i--) if (!only.some(w => items[i].label.toLowerCase().includes(w))){ scene.remove(items[i].g); items.splice(i, 1); }
+}
 const packs = set.startsWith('packs'), hilts = set.startsWith('hilts') || set === 'blades';
-const cols = packs ? 4 : set === 'sidearms' || set === 'blasters2' ? 3 : hilts ? 1 : 2;
+const cols = +(q.get('cols') || 0) || (set === 'finds' ? 3 : FINDS_ ? 6 : packs ? 4 : set === 'sidearms' || set === 'blasters2' ? 3 : hilts ? 1 : 2);
 const wMax = Math.max(...items.map(({ g }) => seen(g).getSize(new THREE.Vector3()).x)), hMax = Math.max(...items.map(({ g }) => seen(g).getSize(new THREE.Vector3()).y));
 const gapX = wMax + 0.15, gapY = hMax + (hilts ? 0.06 : 0.12);
 items.forEach(({ g }, i) => {
@@ -101,7 +113,8 @@ const aspect = innerWidth / innerHeight;
 camera.fov = 20; camera.aspect = aspect; camera.near = 0.05; camera.updateProjectionMatrix();
 const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
 const dist = Math.max((size.x / 2 + 0.06) / (t * aspect), (size.y / 2 + 0.1) / t) / zoom;
-camera.position.set(ctr.x, ctr.y + dist * 0.08, ctr.z + dist); camera.lookAt(ctr);
+const high = +(q.get('high') || (FINDS_ ? 0.24 : 0.08));
+camera.position.set(ctr.x, ctr.y + dist * high, ctr.z + dist); camera.lookAt(ctr);
 sun.position.set(ctr.x + 3, ctr.y + 6, ctr.z + 5); if (sun.target){ sun.target.position.copy(ctr); }
 const labels = document.createElement('div'); labels.className = 'gear-labels'; labels.style.cssText = 'position:fixed;inset:0;pointer-events:none;font:600 13px system-ui;color:#cfd6e2;letter-spacing:.08em';
 document.body.appendChild(labels);

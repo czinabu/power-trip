@@ -290,15 +290,16 @@ export function noteSideWon(id){
 }
 export const sidesWon = (hero = G.hero) => Object.keys(profileOf(hero).sides || {}).length;
 export const sideWon = (id, hero = G.hero) => !!(profileOf(hero).sides || {})[id];
-// a secret on a story map (data/secrets.js) found: its rank XP once, and true the first time
+// a secret on a story map (data/secrets.js) found: its rank XP once, and true the first time. pays: the hero's own word for
+// it (data/finds.js: a trooper's 'holocron' is a brother's tags)
 export const secretFound = (id, hero = G.hero) => !!(profileOf(hero).secrets || {})[id];
-export function noteSecret(id, kind){
+export function noteSecret(id, kind, pays = kind){
   if (!learning()) return false;
   const p = profileOf();
   p.secrets ||= {};
   if (p.secrets[id]) return false;
   p.secrets[id] = 1;
-  earn(kind);   // ('holocron', 'cave' or 'meditate')
+  earn(pays);
   settle(G.hero);
   return true;
 }

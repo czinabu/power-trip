@@ -52,6 +52,8 @@ export const RANK_XP = {
   sideAgain: 30,
   holocron: 40,       // a hidden holocron found on a story map (data/secrets.js), once each
   cave: 30,           // a crystal cave harvested, once each
+  beskar: 40, lockbox: 30,   // ...what the Mandalorian finds at those same spots (data/finds.js)
+  tags: 40, cache: 30,       // ...and the trooper
   meditate: 50,       // a meditation spot sat at, the first time (every sitting after still restores you)
 };
 

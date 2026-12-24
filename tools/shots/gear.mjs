@@ -1,6 +1,6 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // GEAR BENCH SHOTS (testing only): shoots tools/shots/gear (the heroes' weapons side on), Blender gear and procedural:
-//   npx vite --port 5181 &   node tools/shots/gear.mjs <out-dir> [set ...]     (sets: sidearms longguns sabers hilts packs, and the long ladders' hilts2 packs2)
+//   npx vite --port 5181 &   node tools/shots/gear.mjs <out-dir> [set ...]     (sets: sidearms longguns sabers hilts packs, the long ladders' hilts2 packs2 rifles2 blasters2, and finds beskar brothers)
 //   QS='&turn=0.6' adds to each page's query; ONLY=blender or ONLY=before shoots one side; DPR=2 for sharper shots
 import { chromium } from 'playwright';
 import { mkdirSync } from 'fs';

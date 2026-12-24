@@ -34,6 +34,7 @@ import mandown from './mandown.js';
 import transports from './transports.js';
 import draw from './draw.js';
 import ghost from './ghost.js';
+import lift from './lift.js';
 
 export const MORE = { barrage, gap, stragglers, list, stalker, standard, minefield, searchlight, cage, pulse, vael, marked, decompress, tide, stamp, gunship, rockslide, guns, signal, collapse, flood,
-  tag, threecuts, voices, magnet, turned, doorstep, remotes, nograv, mandown, transports, draw, ghost };
+  tag, threecuts, voices, magnet, turned, doorstep, remotes, nograv, mandown, transports, draw, ghost, lift };

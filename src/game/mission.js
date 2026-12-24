@@ -33,7 +33,7 @@ import { findClearSpawn } from '../world/collision.js';
 import { buildNav } from '../enemies/nav.js';
 import { setDoorsOpen, doorsOpen, doorAt } from '../world/doors.js';
 import { makeEvacuee } from '../world/arenas/refuge.js';
-import { animateCivilian } from '../enemies/civilian.js';
+import { animateCivilian, reachArms } from '../enemies/civilian.js';
 import { startLevel, queueSpawn, checkUnlocks, partyWave } from './flow.js';
 import { endRun } from './summary.js';
 import { showBanner, bannerTap } from '../ui/banners.js';
@@ -613,13 +613,14 @@ const KINDS = {
       } else v.hp = Math.min(v.maxHp, v.hp + (o.regen || 0) * dt);
       v.tag.material.color.setHex(pinned ? RED : ALLY_COLOR);
       updateFriendRing(v.g, !!pinned);
-      const walking = !pinned && s.near && s.d < s.P.len;
+      const gate = o.twist && twistGate(vp.x, vp.z, twistCtx);   // its twist can stop the walk (a crane across the lane: game/twists/lift.js)
+      const walking = !pinned && s.near && s.d < s.P.len && !(gate && !gate.rate);
       walkVip(s, walking ? dt : 0, walking ? o.speed : 0, dt);
       pulseMarker(s.dest, dt, G.gt);
       if (v.hp <= 0){ vipDown(); return; }
       const hp = Math.round(100 * v.hp / v.maxHp) + '%', left = Math.max(0, Math.round(s.P.len - s.d));
       setObjectiveHud({ kicker: M.kick, title: o.title, frac: s.d / s.P.len,
-        status: (pinned ? 'UNDER FIRE · DRIVE THEM OFF IT' : !s.near ? v.def.name + ' WAITS FOR YOU' : 'MOVING · ' + left + ' M TO GO')
+        status: (pinned ? 'UNDER FIRE · DRIVE THEM OFF IT' : gate ? gate.status : !s.near ? v.def.name + ' WAITS FOR YOU' : 'MOVING · ' + left + ' M TO GO')
               + ' · ' + v.def.name + ' ' + hp, warn: pinned > 0 || v.hp < v.maxHp * 0.3 });
       if (s.d >= s.P.len){
         for (const e of enemies) if (e.goal === s.goal) e.goal = null;
@@ -1472,10 +1473,22 @@ function buildKids(d){
   if (d.scale) g.scale.setScalar(d.scale);
   return g;
 }
-// the escort's walk, each frame: a person's legs, a crawler's treads, the children's bob
+// the children of an escort walk on their own feet: each is posed where it really stands in the world (the gait plants
+// feet there), then put back in its place in the group. userData.reach 0..1: hands up to something heavy (twists/lift.js)
+function walkKids(g, dt){
+  const c = Math.cos(g.rotation.y), n = Math.sin(g.rotation.y), s = g.scale.x || 1;
+  for (const k of g.userData.kids){
+    const u = k.userData, x = k.position.x, z = k.position.z, st = u.an || (u.an = {});
+    k.position.set(g.position.x + (x * c + z * n) * s, g.position.y, g.position.z + (z * c - x * n) * s); k.rotation.y = g.rotation.y;
+    animateCivilian(k, st, dt, false, 0);
+    if (u.reach) reachArms(k, u.reach, G.gt);
+    k.position.set(x, 0, z); k.rotation.y = 0;
+  }
+}
+// the escort's walk, each frame: a person's legs, a crawler's treads
 function animVip(v, g, dt, moving){
   if (g.userData.treads){ for (const t of g.userData.treads) t.position.y = 0.3 + (moving ? Math.sin(G.gt * 22) * 0.02 : 0); g.userData.load.rotation.z = moving ? Math.sin(G.gt * 3) * 0.03 : 0; return; }
-  if (g.userData.kids){ g.userData.kids.forEach((k, i) => { k.position.y = moving ? Math.abs(Math.sin(G.gt * 9 + i * 1.7)) * 0.08 : 0; }); return; }
+  if (g.userData.kids){ walkKids(g, dt); return; }
   updateLegs(v, g, dt, 'ground'); updateUpper(v, g, dt, null);
 }
 // what an escort carries on its back (escort `ward`: its colour): a glowing stone in a soft halo, turning, so the one
@@ -1599,6 +1612,8 @@ const twistCtx = { guest: false, frac: 0, foe: () => M.s && M.s.foe && !M.s.foe.
   get carry(){ return M.carry; },   // what one objective leaves for the next (a retry keeps it): { edge: true } you go into the duel ahead
   // the line a hold is getting out, walking the whole way (the host's, or the one a co-op guest draws): { kids, path, len, gap }
   get line(){ const L = M.guest ? M.gk : M.s; return L && L.kids && L.travel ? L : null; },
+  // more of them, sent for whatever the objective's foes are sent for (from: an arc of the edge)
+  send(group, from){ queueGroup(group, { at: from && (() => arcSpawn(from[0], from[1])), then: e => { if (e && M.s && M.s.goal) e.goal = M.s.goal; } }); },
   mark(m){ M.markers.push(m); return m; }, unmark(m){ removeMarker(m); M.markers = M.markers.filter(k => k !== m); } };
 // how far along the objective is, 0..1, for its twist
 function objectiveFrac(o, s){

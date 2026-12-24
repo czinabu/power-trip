@@ -437,7 +437,14 @@ export const MISSIONS = {
         speed: 2.2, leash: 12, threat: 5, dps: 4.5, regen: 2.5, aggro: 7,
         ambush: [ { at: [0, 5.4], group: { grunt: 2, lancer: 1, blaster: 1 }, from: [-0.6, 0.6] },
                   { at: [0, 15], group: { grunt: 2, sniper: 1, bomber: 1 }, from: [-Math.PI + 0.3, -0.3] } ],
-        trickle: { every: 14, cap: 7, group: { grunt: 1, acolyte: 1 } }, from: [-Math.PI + 0.3, -0.3] },
+        trickle: { every: 14, cap: 7, group: { grunt: 1, acolyte: 1 } }, from: [-Math.PI + 0.3, -0.3],
+        // the crane comes down across the lane, and the children lift it (game/twists/lift.js)
+        twist: { kind: 'lift', place: [0, 16], long: 11, time: 22, waves: [ { w: 0.12, group: { grunt: 2 }, from: [-Math.PI + 0.3, -0.3] },
+                                                                            { w: 0.52, group: { grunt: 1, blaster: 1, acolyte: 1 }, from: [-Math.PI + 0.3, -0.3] } ],
+                 name: 'THE CRANE COMES DOWN', kicker: 'THE CHILDREN PUT THEIR HANDS UP', come: 'THEY HAVE SEEN IT MOVE',
+                 line: { jedi: 'It is moving. This is why they were taken. Lift with them (F), and let nobody near them.',
+                         mando: 'It is moving. That is why they were taken. Take some of the weight (F), and let nobody near them.' },
+                 upName: 'THEY HAVE IT', up: 'Go under. They will hold it until you are through.' } },
 
       // the overseer: beaten, but it breaks off into the smoke (it isn't finished: the story needs it to have got away)
       { kind: 'duel', title: 'DEFEAT THE OVERSEER', start: [0, 12, Math.PI],

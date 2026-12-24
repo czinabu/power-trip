@@ -256,6 +256,23 @@ export function cowerArms(g, c){
   if (u.head) u.head.rotation.x += 0.35 * c;
 }
 
+/* HANDS UP TO SOMETHING HEAVY: both arms held out and up at it, palms to it, the head back to see it (the academy's
+   children and the crane: game/twists/lift.js), by `c` 0 → 1 */
+export function reachArms(g, c, t = 0){
+  const u = g.userData;
+  if (!(c > 0.001)) return;
+  [u.offArm, u.offArmR].forEach((a, i) => {
+    if (!a) return;
+    const s = i ? 1 : -1, shake = Math.sin(t * 17 + i * 2) * 0.03;
+    a.rotation.x += (-2.05 + shake - a.rotation.x) * c;
+    a.rotation.z += (0.22 * s - a.rotation.z) * c;
+    const el = a.children.find(o => o.name && o.name.startsWith('fore:'));
+    if (el) el.rotation.x += (-0.32 - el.rotation.x) * c;
+  });
+  if (u.chest) u.chest.rotation.x += -0.12 * c;
+  if (u.head) u.head.rotation.x += -0.3 * c;
+}
+
 /* each frame, after the game has set where one stands and how it leans or lies (st: its own animation state, kept on
    the caller's record): the legs walk off its measured motion (enemies/gait.js), the body breathes, glances about and
    swings its arms (enemies/upper.js); knocked down, it all goes slack (mode 'off', the fall's curl); cower 0 → 1 */

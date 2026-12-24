@@ -129,7 +129,7 @@ function glyph(ctx, kind, x, y, u, col, ang = 0){
 let miniOn = null, miniT = 0, miniArea = null;
 // which map this place has: an open zone's, a story map's or a hub's (ui/area-map.js), or none
 export const mapKind = () => G.zone ? (G.mode === 'play' && zoneDef() ? 'zone' : null) : areaMapHere() ? 'area' : null;
-export const minimapOn = () => G.mode === 'play' && G.minimap !== false && !G.cutscene && !!mapKind() && (G.zone || G.hub || mapWanted(areaMarks()));   // (a story map's: while there is somewhere to go, ui/hud-show.js)
+export const minimapOn = () => G.mode === 'play' && G.minimap !== false && !G.cutscene && !!mapKind() && (!!G.zone || mapWanted());   // (a story map's and a hub's: ui/hud-show.js)
 function renderMini(dt){
   const on = minimapOn();
   if (on !== miniOn){ miniOn = on; mini.classList.toggle('on', on); document.body.classList.toggle('minimap-on', on); }

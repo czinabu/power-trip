@@ -23,6 +23,7 @@ export function showBanner(main, sub, dur, opts){
   }
   document.getElementById('bannerk').textContent = (opts && opts.kicker) || '';
   b.classList.toggle('kick', !!(opts && opts.kicker));
+  b.classList.toggle('obj', !!(opts && /^OBJECTIVE\b/.test(opts.kicker || '')));   // (the tracker's own words: ui/hud-show.js)
   b.style.opacity = '1';
   bannerAt.t = performance.now(); popupYield();   // the banner is the one thing to read now (ui/popups.js)
   if (bannerTimeout) clearTimeout(bannerTimeout);

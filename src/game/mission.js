@@ -1904,7 +1904,7 @@ export function missionChecklist(){
     const same = objs.filter(x => x.title === o.title);
     const now = k === M.i && !M.won;
     return { text: o.title + (same.length > 1 ? ' (' + (same.indexOf(o) + 1) + '/' + same.length + ')' : ''), done: k < M.i || M.won, now,
-             sub: now ? [heroText(o.task), live && live.status].filter(Boolean) : null, frac: now && live ? live.frac : null, warn: now && live && live.warn };
+             task: now && !!heroText(o.task), sub: now ? [heroText(o.task), live && live.status].filter(Boolean) : null, frac: now && live ? live.frac : null, warn: now && live && live.warn };
   });
   if (M.over) for (const it of items) Object.assign(it, { done: true, now: false, sub: null, frac: null, warn: false });   // (won for good: every tick stays while the chapter closes)
   return { kicker: M.kick, title: 'OBJECTIVES', items };

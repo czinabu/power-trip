@@ -43,9 +43,15 @@ in the project files (`hero-ui/hero-ui-direction.html`).
    JS that places such a box in screen px divides by `uiScale()`.
 7. **Keep the fight visible.** The centre stays clear. In a fight (`body.hx-fight`, `ui/hud.js`) the objective
    tracker keeps only the objective in hand. No hero frame is bigger than the piece it replaced.
-8. **Up while it matters.** `ui/hud-show.js` decides what shows: vitals go when full and quiet, XP shows as it is earned,
-   button hints until learned, the map and compass while there is somewhere to go; HOLD O brings it all back. A new
+8. **Up while it matters.** `ui/hud-show.js` decides what shows: vitals go when full and quiet, powers and weapons outside a
+   fight, XP shows as it is earned, one button hint at a time until learned; HOLD O brings it all back. A new
    HUD piece gets its rule there. Settings · SCREEN ELEMENTS picks SMART, FULL or MINIMAL.
+   **Quiet by default** (`body.hv-quiet`, `styles/quiet.css`): SMART and MINIMAL draw the HUD with no panels and no labels. The
+   hero frames below are what FULL and HOLD O show, and what the menus wear. Before a new piece goes on screen, ask:
+   - *Would the player do something different in the next few seconds for knowing it?* If not, it belongs under HOLD O.
+   - *Does something else on screen already say it?* One thing points the way (the mark in the world on a mission, the
+     compass in a hub, the corner map in an open zone), and an objective is announced, then tracked, never both at once.
+   - *Is it a name for something the player already knows?* Show it the first few times (`powerUsed`), then only the icon.
 9. **Subtitles** go through `ui/subtitles.js`: two short rows at most, a long line in pieces with its words unchanged, never
    italic. In a story scene they sit in the lower black bar; in play on a dark plate, low and clear of the corners.
 10. **One pop-up at a time.** Every corner note goes through `ui/popups.js`: one on screen at a time, a banner cuts

@@ -224,7 +224,7 @@ export const CUES = {
 /* WHERE EACH PLACE'S MUSIC COMES FROM: a level's layout → its palette. A layout with no line here plays its world's
    `sound` (data/worlds.js), as the ambience does. */
 export const PLACES = {
-  temple: 'temple', archive: 'temple', dojo: 'temple', hall: 'temple', pursuit: 'temple', zoJedha: 'temple', zoRuins: 'temple',
+  temple: 'temple', archive: 'temple', archiveRoute: 'temple', dojo: 'temple', hall: 'temple', pursuit: 'temple', zoJedha: 'temple', zoRuins: 'temple',
   plains: 'plains', sith: 'plains', sithGate: 'plains', approach: 'plains', jedhaNight: 'plains',
   foundry: 'foundry', forge: 'foundry', chipworks: 'foundry', meltworks: 'foundry', ironroad: 'foundry', citadel: 'foundry',
   refuge: 'refuge', throne: 'refuge', covert: 'refuge',

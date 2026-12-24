@@ -129,6 +129,8 @@ export const PAR = {
   duel: [45, 22],                 // + this × its foe's hp multiplier
   breach: 40,                     // a door: stack, fuse, the room
   infiltrate: [1.0, 26, 15],      // per mark: × its time, + this (the sneaking up to it); + this once
+  advance: [5, 14, 18],           // the ground at this m/s, + this for each group on it, + this for a door
+  flee: 30,                       // the way out
   walker: 80,                     // the walker takedown: three legs tangled, the neck charge, the fall
   round: 15,
   min: 60,
@@ -149,6 +151,8 @@ function objCost(o, def, S){
     case 'duel': return PAR.duel[0] + PAR.duel[1] * (o.hp || 1);
     case 'breach': return PAR.breach;
     case 'infiltrate': return (o.marks || []).length * ((o.time || 3) * PAR.infiltrate[0] + PAR.infiltrate[1]) + PAR.infiltrate[2];
+    case 'advance': return (o.dist || 40) / PAR.advance[0] + (o.groups || []).length * PAR.advance[1] + (o.door != null ? PAR.advance[2] : 0);
+    case 'flee': return PAR.flee;
     case 'walker': return PAR.walker;
   }
   return 30;

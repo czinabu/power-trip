@@ -39,6 +39,9 @@ export const SECRET_MAPS = {
   outpost:    { cave: true, meditate: true },
   covert:     { holocron: 'holo-covert', cave: true },
   archive:    { holocron: 'holo-archive', meditate: true },
+  // the Burning Archive's mission is a run of places with doors between them, so its spots are set by hand: the holocron at a
+  // dead end in the fallen stacks, the meditation spot in a corner of the court
+  archiveRoute: { spots: [{ id: 'stacks', kind: 'holocron', page: 'holo-archive', at: [13, 48.5] }, { id: 'court', kind: 'meditate', at: [-17, 107] }] },
   temple:     { cave: true, meditate: true },
   foundry:    { holocron: 'holo-foundry', cave: true },
   barge:      { meditate: true },

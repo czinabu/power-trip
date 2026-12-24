@@ -399,16 +399,18 @@ import { findClearSpawn, edgeSpawn, solidsChanged } from './world/collision.js';
 import { TRAINING_LEVELS } from './data/tutorial.js';
 import { SANDBOX_LEVELS } from './data/sandbox.js';
 import { MISSIONS } from './data/missions.js';
+import { journeyState } from './game/journey.js';
+import { doorsOpen } from './world/doors.js';
 import { startGate, gateOpen, veteranKit } from './game/gate.js';
 const byLayout = id => Object.values(MISSIONS).find(m => m.level && m.level.layout === id).level;
 import { caption } from './audio/captions.js';
 import { bindKey, bindPad, keyFor, padFor } from './engine/rebind.js';
 import { MARKS } from './fx/marks-palette.js';
 Object.assign(window.GAME, { caption, binds: { bindKey, bindPad, keyFor, padFor }, MARKS });   // Settings · sound captions, keys and buttons, marker colours, for tests
-Object.assign(window.GAME, { MISSIONS });   // dev console / tests: the story missions as data
+Object.assign(window.GAME, { MISSIONS, journey: { state: journeyState }, doorsOpen });   // dev console / tests: the story missions as data
 Object.assign(window.GAME, { buildArena, findClearSpawn, edgeSpawn, mapLevels: () => ({
   temple: LEVELS[0], foundry: LEVELS[1], plains: LEVELS[2],
-  archive: { ...LEVELS[0], layout: 'archive', arena: 60 }, sith: { ...LEVELS[2], layout: 'sith', arena: 64 },
+  archive: { ...LEVELS[0], layout: 'archive', arena: 60 }, archiveRoute: MISSIONS.vault.level, sith: { ...LEVELS[2], layout: 'sith', arena: 64 },
   hall: TRAINING_LEVELS.jedi, forge: TRAINING_LEVELS.mando, dojo: SANDBOX_LEVELS.jedi, throne: SANDBOX_LEVELS.mando,
   refuge: MISSIONS.refuge.level, pursuit: MISSIONS.pursuit.level, prison: byLayout('prison'), pens: MISSIONS.pens.level, jedhaNight: MISSIONS['jedha-night'].level,
   hangar: byLayout('hangar'), approach: MISSIONS['strike-exegol'].level,

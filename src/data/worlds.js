@@ -1063,6 +1063,8 @@ export const MISSION_WORLDS = {
     sound: 'foundry',
   },
 };
+// the Burning Archive as the mission plays it: the same burning night, the court and the vault laid out round the hall
+MISSION_WORLDS.archiveRoute = { ...MISSION_WORLDS.archive, ground: { ...MISSION_WORLDS.archive.ground, streets: [], way: null } };
 // THE MELTWORKS on Caldus (the Mando's story): the foundry's plan cut into a frozen moon. Blue ice all round, the furnace the one warm thing in it
 MISSION_WORLDS.meltworks = {
   sky: { painted: true, top: 0x2c5c96, mid: 0x7cbcd8, horizon: 0xffe6cc, below: 0xa4c4d4, bands: 16,

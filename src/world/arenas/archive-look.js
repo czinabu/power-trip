@@ -15,7 +15,7 @@ export function remodelArchive(group, at, T){
     lamp = G(pal.lamp), ember = G(pal.ember), fire = G(pal.fire), holo = G(pal.holo);
 
   // ---- the READING DAIS: tile in the risers, the holocron turning in gold rings ----
-  { const l = []; let y0 = 0;
+  if (at.steps.length){ const l = []; let y0 = 0;
     for (const m of at.steps){ const p = size(m), r = p.width / 2, h = p.height, n = Math.round(r * 2.2), w = r * 2 / n;
       for (let s = 0; s < 4; s++) for (let i = 0; i < n; i++) l.push(new THREE.BoxGeometry(w * 0.55, (h - y0) * 0.45, 0.03).translate(-r + (i + 0.5) * w, (h + y0) / 2 - 0.02, r).rotateY(s * PI / 2));
       y0 = h; }

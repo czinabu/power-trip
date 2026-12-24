@@ -20,5 +20,6 @@ import gunship from './gunship.js';
 import rockslide from './rockslide.js';
 import guns from './guns.js';
 import signal from './signal.js';
+import collapse from './collapse.js';
 
-export const MORE = { barrage, gap, stragglers, list, stalker, standard, minefield, searchlight, cage, pulse, vael, marked, decompress, tide, stamp, gunship, rockslide, guns, signal };
+export const MORE = { barrage, gap, stragglers, list, stalker, standard, minefield, searchlight, cage, pulse, vael, marked, decompress, tide, stamp, gunship, rockslide, guns, signal, collapse };

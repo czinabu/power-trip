@@ -82,6 +82,7 @@ import { buildLandmarks } from './landmarks.js';
 import { autoSolids } from './autosolid.js';
 import { setBreeze } from '../fx/wind.js';
 import { resetStrikeFx } from '../fx/strikes.js';
+import { buildArchiveRouteArena } from './arenas/archive-route.js';
 
 /* ============================================================
    ARENA
@@ -104,6 +105,7 @@ export function arenaScaleFor(L){
 
 /* the jetpack's ceiling on this arena: its tallest standable top plus a margin; none on a battle map or the long route */
 function jetCeilingFor(L){
+  if (L.jetCeiling) return L.jetCeiling;   // (a long route with roofs over it: the archive's)
   if (shared.arenaBig || (L.arenaZ && L.arenaZ > L.arena)) return null;
   const hx = shared.arenaHalf, hz = shared.arenaHalfZ;
   let top = 0;
@@ -143,6 +145,7 @@ export function buildArena(L){
   shared.arenaLevel = L;
   shared.arenaBig = L.arena > BIG_ARENA;            // a battle map: spawns, pathing, light and sky work around the hero (see BIG_ARENA)
   shared.ambient = null; shared.mist = null;
+  shared.archive = null; shared.pit = null;   // (the archive's route: the pieces its set pieces move, and the hole in its floor: game/journey.js)
   shared.arenaWalled = false;    // a room walled in on all four sides (the sandbox rooms): bolts stop at its walls
   shared.arenaWallFace = null;   // …and how far from the centre its walls' inner faces stand (the wall-run runs on them)
   shared.dojoRemotes = null;      // the sandbox room's hovering remotes (world/arenas/dojo.js)
@@ -228,6 +231,7 @@ export function buildArena(L){
   else if (L.layout === 'graveyard'){ buildGraveyardArena(LP); }
   else if (L.layout === 'approach'){ buildGrasslandArena(LP); }   // the Grass Sea's plan, in Exegol's ash (the spearhead chapter)
   else if (L.layout === 'archive'){ buildArchiveArena(LP); }
+  else if (L.layout === 'archiveRoute'){ buildArchiveRouteArena(LP); }   // the Burning Archive as a journey (data/missions.js vault)
   else if (L.layout === 'outpost'){ buildOutpostArena(LP); }   // the Mando's story: Salt Hollow on Orvane
   else if (L.layout === 'covert'){ buildCovertArena(LP); }     // the Mando's story: the clan's covert
   else if (L.layout === 'barge'){ buildBargeArena(LP); }       // the Mando's story: the Magistrate's prison barge
@@ -403,7 +407,7 @@ function buildWorld(L, T){
   floorTex.repeat.set(W/9, D/9);
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, D, 8, long ? 40 : 8), toonGround(0xffffff, { map: floorTex, mix: ORGANIC.has(T.floor.kind), surf: T.surf, plan: T.ground && PLAN }));
   floor.rotation.x = -Math.PI/2; floor.receiveShadow = true; floor.userData.noBake = true;
-  shared.arenaGroup.add(floor);
+  shared.arenaGroup.add(floor); shared.floorMesh = floor;
   // the ground past the edge: a plain ring (no outline), a hair lower so the floor always wins where they overlap
   const outerR = Math.max(W, D)*(roam && !long ? 1.6 : 1.2);
   const outer = new THREE.Mesh(new THREE.RingGeometry(W*0.5, outerR, 48, 1), toonGround(T.outer ?? T.floor.base, { macro: 0.1, surf: T.surf }));

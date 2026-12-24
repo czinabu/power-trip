@@ -48,6 +48,12 @@ const KIND = {
   infiltrate: { name: 'SNEAK', titles: ['GHOST', 'NOT A SOUND', 'IN AND OUT'],
     say: [ { jedi: 'Get in unseen. Stay out of their sight lines, and turn a guard away when you need to.', mando: 'Quiet job. Stay out of their eyes. Anyone in your way, take him from behind.', trooper: 'Recon job. Stay out of their sight. The squad holds back, and the smoke is yours.' },
            { jedi: 'They will not fail you for being seen. They will just send everyone.', mando: 'Get spotted and the whole place comes down on you. Don\'t.', trooper: 'If the alarm goes, it\'s a fight. Better it doesn\'t.' } ] },
+  advance: { name: 'BREAK IN', titles: ['UP THE MIDDLE', 'BREAK THE LINE', 'THROUGH THE DOORS'],
+    say: [ { jedi: 'Fight your way across, then open the way in. They will come at you in groups.', mando: 'Cross the ground, blow the door. They come in groups.', trooper: 'Advance and breach. Expect them in groups.' },
+           { jedi: 'There is only one way in, and they are standing in it.', mando: 'One way in. They\'re in it. Move them.', trooper: 'One way in. Push through it.' } ] },
+  flee: { name: 'ESCAPE', titles: ['OUT OF TIME', 'DO NOT LOOK BACK', 'THE LONG WAY UP'],
+    say: [ { jedi: 'Take it and go. The place will not stand for long once you do.', mando: 'Grab it and run. The roof won\'t wait.', trooper: 'Secure the item and get out. The structure is failing.' },
+           { jedi: 'Once it is in your hands, do not stop climbing.', mando: 'Once you\'ve got it, don\'t stop.', trooper: 'Pick up and move. No stops.' } ] },
 };
 export const kindName = (k) => (KIND[k] || {}).name || String(k).toUpperCase();
 
@@ -94,7 +100,7 @@ const pool = () => Object.values(MISSIONS).filter(m => !m.campaignOnly && m.obje
 // The quarry's duel needs the chase before it, so it never opens a contract
 function canOpen(m, i){
   const o = m.objectives[i];
-  if (o.quarry) return false;
+  if (o.quarry || (o.kind === 'advance' && !o.groups)) return false;   // (nor does a quiet stretch: there's nobody in it)
   return i === 0 || !!o.start || (o.kind !== 'pursuit' && o.kind !== 'escort');
 }
 const place = (m) => m.level.name.replace(/^[A-Z ]+\s*—\s*/, '');
@@ -118,6 +124,7 @@ function reroll(g, r, threat, swarm){
 function rerollObjective(o, r, threat, swarm){
   const G2 = (g) => g ? reroll(g, r, threat, swarm) : g;
   for (const list of [o.consoles, o.posts]) if (list) for (const p of list) p.guards = G2(p.guards);
+  if (o.groups) for (const p of o.groups) p.group = G2(p.group);
   if (o.pulses) o.pulses = o.pulses.map(G2);
   if (o.trickle) o.trickle.group = G2(o.trickle.group);
   if (o.drop) o.drop.group = G2(o.drop.group);
@@ -149,7 +156,8 @@ export function arcadeContract(seed){
   const lead0 = r.pick(leads), at = r.pick(opens.filter(x => x.kind === lead0));
   const src = at.m, from = at.i;
   const roll = r(), want = roll < 0.45 ? 1 : roll < 0.8 ? 2 : 3;
-  const len = Math.min(want, src.objectives.length - from);
+  let len = Math.min(want, src.objectives.length - from);
+  { const last = src.objectives[from + len - 1]; if (last.kind === 'advance' && !last.groups && from + len < src.objectives.length) len++; }   // (and it doesn't end on one)
   const threat = 1 + r.int(5);
   const tr = r();
   const twist = tr < 0.55 ? null : tr < 0.72 ? 'veterans' : tr < 0.88 ? 'swarm' : 'glass';

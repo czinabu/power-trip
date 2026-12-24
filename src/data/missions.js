@@ -277,60 +277,102 @@ export const MISSIONS = {
             mando: 'Ten foundlings are safe. VX-7 has Rook. We will get him back.' },
   },
 
-  // THE BURNING ARCHIVE (the Jedi's story, chapter 2): the archive under the temple on fire. Get the archivists out
-  // through the hall, cut into the Ledger's vault under the reading dais, and meet the Inquisitor who got there first.
-  // The arena is the archive's (world/arenas/archive.js): the dais in the middle, the stacks in two rings, doors south.
+  // THE BURNING ARCHIVE (the Jedi's story, chapter 2): the archive under the temple on fire, played as a journey through
+  // five places (world/arenas/archive-route.js, data/journey.js, game/journey.js). Fight up the court to the burning doors,
+  // squeeze through the fallen stacks, get the archivists out of the great hall, cut the seals and go down with the floor,
+  // meet the Inquisitor who got to the vault first, then run with the Ledger before the roof comes in.
+  // The great hall is world/arenas/archive.js, at its own spots (the dais at 0, 0, the south doors at z 32).
   vault: {
     id: 'vault',
     title: 'THE BURNING ARCHIVE',
-    blurb: 'get the archivists out, break into the vault, face the Inquisitor',
+    blurb: 'through the fire to the great hall, down into the vault, and out before it falls',
     story: 'campaign', act: 0, order: 1.5,   // (the Missions page: with the Burning Archive, the Jedi's chapter 2)
     level: { name: 'MISSION — THE BURNING ARCHIVE', sub: 'The archive is burning. The Ledger of Names is in the vault below it.',
-             arena: 60, floor: 0x4a4234, fog: 0x2a1a14, sky: 0x1a1010, skyTop: 0x060304, sun: 0xffc890, ember: 0xff8a3a,
-             fill: 0.9, sunI: 1.6, fogStart: 0.62, layout: 'archive', waves: [], hazards: {} },
-    start: [0, 19, Math.PI],   // in from the south doors, looking north across the hall at the dais
+             arena: 60, arenaZ: 276, floor: 0x4a4234, fog: 0x2a1a14, sky: 0x1a1010, skyTop: 0x060304, sun: 0xffc890, ember: 0xff8a3a,
+             fill: 0.9, sunI: 1.6, fogStart: 0.62, layout: 'archiveRoute', hall: 'archive', jetCeiling: 14, waves: [], hazards: {} },
+    start: [0, 107, Math.PI],   // the south end of the court, the archive's front ahead with fire in its windows
     kit: 1,
     grant: { jedi: ['throw'], mando: ['grapple'] },
     objectives: [
-      { kind: 'hold', title: 'GET THE ARCHIVISTS OUT',
+      // ---- THE BURNING DOORS: a fight up the open court, then the doors, each hero's own way ----
+      { kind: 'advance', title: 'REACH THE BURNING DOORS', status: 'FIGHT UP THE COURT', dist: 38, doors: 0,
+        say: { jedi: 'They are burning the shelves in the court, and they have shut the doors on the people inside. Go through them.',
+               mando: 'Troopers in the yard, burning books. Doors shut behind them, people inside. Go through.',
+               trooper: 'They have shut the doors on the archivists and set a line in front of them. Break the line, then the doors.' },
+        task: { jedi: 'Fight up the court and open the doors', mando: 'Fight up the yard and blow the doors', trooper: 'Break their line and breach the doors' },
+        groups: [ { group: { grunt: 2, blaster: 1 }, spots: [[-4, 95], [4, 96], [0, 87]] },
+                  { group: { grunt: 2, blaster: 2 }, spots: [[-7, 80], [7, 79.5], [-9, 86], [9, 85]], z: 93 },
+                  { group: { officer: 1, grunt: 2 }, spots: [[0, 77], [-3.5, 78], [3.5, 78]], z: 82, line: 'AN OFFICER AT THE DOORS' } ],
+        clearLine: 'THE COURT IS CLEAR · OPEN THE DOORS',
+        door: 0, stack: [0, 73.2], time: 3, guards: {}, spots: [[0, 64]], doneLine: 'THE DOORS ARE OPEN', doneSub: 'Keep low. The smoke is worse inside.' },
+
+      // ---- THE FALLEN STACKS: nobody in here but you ----
+      { kind: 'advance', title: 'THROUGH THE FALLEN STACKS', status: 'FIND THE WAY THROUGH', start: [0, 65, Math.PI], doors: 1, dist: 75, music: 'regroup',
+        say: { jedi: 'The stacks have come down across the way. There is a gap at one end of each. I can hear them on the other side.',
+               mando: 'Shelves down all over. Gaps at the ends. There are voices past them.',
+               trooper: 'No line of sight in here. Work the gaps, one shelf at a time.' },
+        task: { jedi: 'Find a way through to the great hall', mando: 'Find a way through to the great hall', trooper: 'Find a way through to the great hall' },
+        lines: [ { z: 55, say: { jedi: 'Four thousand years of names in this room. Do not look at it. Walk.', mando: 'Somebody spent a long time writing all this down.', trooper: 'Watch the shelves. They are not all finished falling.' } },
+                 { z: 44, say: { jedi: 'Voices. The great hall is just ahead.', mando: 'Voices. Close now.', trooper: 'Voices ahead. Friendly, by the sound of it.' } } ],
+        to: [0, 36.5], r: 2.4 },
+
+      // ---- THE GREAT HALL: it opens up, and it is full of people ----
+      { kind: 'hold', title: 'GET THE ARCHIVISTS OUT', start: [0, 27, Math.PI], doors: 1,
         say: { jedi: 'The archivists are coming out of the north stacks with whatever they can carry. Meet them there and walk them out. Stay between them and the troops until every one of them is through the doors.',
-               mando: 'Robed folk with their arms full of scrolls, coming out of the north stacks. Get to them, and walk them out through the fire.' },
-        task: { jedi: 'Guard the archivists to the doors', mando: 'Guard the archivists to the doors' },
+               mando: 'Robed folk with their arms full of scrolls, coming out of the north stacks. Get to them, and walk them out through the fire.',
+               trooper: 'Ten archivists, north end of the hall. Get to them and walk them out the way we came in.' },
+        task: { jedi: 'Guard the archivists to the doors', mando: 'Guard the archivists to the doors', trooper: 'Guard the archivists to the doors' },
         // the archivists walk the whole way, from the north stacks down the east side of the hall, past the dais to the
         // south doors, and the zone rides on the line (game/mission.js followLine); the troops come in from the
         // west (behind the west stacks) and march on the line, so you stand between them and it. at: the hall's middle,
         // which the lanes are picked round. Away from the line, it creeps on at a fifth of the pace
-        at: [1, 3], r: 7, time: 60, awayRate: 0.2,
-        evacuees: { kind: 'archivist', count: 10, spacing: 1.6, speed: 2.4, ramp: false, verb: 'OUT', name: { jedi: 'ARCHIVISTS', mando: 'ARCHIVISTS' },
+        at: [1, 3], r: 7, time: 55, awayRate: 0.2,
+        evacuees: { kind: 'archivist', count: 10, spacing: 1.6, speed: 2.4, ramp: false, verb: 'OUT', name: { jedi: 'ARCHIVISTS', mando: 'ARCHIVISTS', trooper: 'ARCHIVISTS' },
                     path: [[3, -26], [3, -16], [5.5, -7.5], [5.5, 4.5], [2, 12], [0, 20], [0, 29]] },
-        pulses: [ { grunt: 2, blaster: 1 }, { grunt: 2, grenadier: 1 }, { grunt: 2, blaster: 1, officer: 1 }, { grunt: 1, duelist: 1, blaster: 1 } ],
+        pulses: [ { grunt: 3 }, { grunt: 2, blaster: 1 }, { grunt: 1, blaster: 1, officer: 1 }, { grunt: 2, blaster: 2 } ],
         every: [10, 15], cap: 6, from: [Math.PI - 1.05, Math.PI + 1.05], aggro: 8 },
 
-      { kind: 'sabotage', title: 'BREAK INTO THE VAULT', consoleName: 'VAULT SEAL', consoleDone: 'OPEN', doneLine: 'THE VAULT IS OPEN', doneSub: 'Someone has already been down there.',
-        start: [0, 12, Math.PI],
+      // ---- THE SEALS, and then the floor ----
+      { kind: 'sabotage', title: 'BREAK INTO THE VAULT', consoleName: 'VAULT SEAL', consoleDone: 'OPEN', doneLine: 'THE SEALS ARE CUT', doneSub: 'Something under the dais gives.',
+        start: [0, 12, Math.PI], doors: 1, after: 'fall',
         say: { jedi: 'The vault is under the reading dais. Its seals are on the north and south steps. Cut through both before the fire reaches it.',
-               mando: 'There is a vault under that dais. Cut the seals.' },
-        task: { jedi: 'Stand at each seal to cut through it', mando: 'Stand at each seal to cut through it' },
+               mando: 'There is a vault under that dais. Cut the seals.',
+               trooper: 'Vault is under the dais, two seals on it. Cut them both.' },
+        task: { jedi: 'Stand at each seal to cut through it', mando: 'Stand at each seal to cut through it', trooper: 'Stand at each seal to cut through it' },
         consoles: [ { at: [0, 4.2], guards: { grunt: 2, blaster: 1 } },
-                    { at: [0, -4.2], guards: { lancer: 1, grunt: 1, officer: 1 } } ],
+                    { at: [0, -4.2], guards: { grunt: 1, blaster: 1, officer: 1 } } ],
         time: 4.5, r: 2.2, hitLoss: 1.2,
         trickle: { every: 15, cap: 4, group: { grunt: 2, blaster: 1 } } },
 
-      { kind: 'duel', title: 'FACE THE INQUISITOR', start: [0, 10, Math.PI],
+      // ---- THE DARK VAULT ----
+      { kind: 'duel', title: 'FACE THE INQUISITOR', start: [0, -50, Math.PI], doors: 1, below: true,
+        enter: 'Someone is standing by the Ledger.',
         say: { jedi: 'It was in the vault before you. It knows how you fight. Do not let it out with the Ledger.',
-               mando: 'A Jedi hunter, coming up out of the vault. Close the distance and break it.' },
-        task: { jedi: 'Win the duel', mando: 'Win the duel' },
-        foe: 'acolyte', name: 'THE INQUISITOR', hp: 3.5, dmg: 1.1, scale: 1.09, tint: 0xa01a22, at: [0, -15],
+               mando: 'A Jedi hunter, waiting in the vault. Close the distance and break it.',
+               trooper: 'Hostile in the vault, red blade. Do not let it leave with the Ledger.' },
+        task: { jedi: 'Win the duel', mando: 'Win the duel', trooper: 'Win the duel' },
+        foe: 'acolyte', name: 'THE INQUISITOR', hp: 3.5, dmg: 1.1, scale: 1.09, tint: 0xa01a22, at: [0, -66],
         duel: { block: 0.72, posture: 150, feint: 0.3, chain: 2, counter: 0.5 },
         rage: 0.55, rageDuel: { feint: 0.45, delay: 0.4, chain: 3, thrust: 0.2 },
-        // the twist (game/twists.js): the lights die once it's in, and the duel is fought by the blades' light
-        twist: { kind: 'blackout', line: { jedi: 'The smoke has taken the lights. Watch its blade, not its body. Yours lights the ground around you.',
-                                           mando: 'Lights are out. Its blade gives it away, and your lamp shows the floor.' } },
+        // the twist (game/twists.js): the last lamps die once it's in, and the duel is fought by the blades' light
+        twist: { kind: 'blackout', dim: 0.5, line: { jedi: 'The last lamps are gone. Watch its blade, not its body. Yours lights the ground around you.',
+                                           mando: 'Lights are out. Its blade gives it away, and your lamp shows the floor.',
+                                           trooper: 'Lights are out. Lamps on, and watch its blade.' } },
         // it breaks off: the refuge is where it comes back, and the chase where it ends
-        escape: 0.3, escapeLine: { jedi: 'The mask is off. It runs for the refuge.', mando: 'Wounded, and gone into the smoke.' } },
+        escape: 0.3, escapeLine: { jedi: 'The mask is off. It runs, and leaves the Ledger behind.', mando: 'Wounded, and gone into the dark. The Ledger is still here.', trooper: 'Gone. The Ledger is still on its stand.' } },
+
+      // ---- OUT BEFORE IT FALLS ----
+      { kind: 'flee', title: 'GET OUT WITH THE LEDGER', start: [0, -67, Math.PI], doors: 1, opens: 2, below: true, take: [0, -73.4], exit: [0, -80], to: [0, -132, 4.05], r: 3.4,
+        say: { jedi: 'The Ledger is still on its stand. Take it. There is an old way out behind it, up to the terrace.',
+               mando: 'That is what they came for. Take it, and get out the back.',
+               trooper: 'Grab the Ledger. There is a passage behind it. Move.' },
+        task: { jedi: 'Take the Ledger and climb out', mando: 'Take the Ledger and climb out', trooper: 'Take the Ledger and climb out' },
+        takeStatus: 'TAKE THE LEDGER', runStatus: 'CLIMB', doneLine: 'DAYLIGHT', doneSub: 'The archive is gone. The Ledger is not.',
+        twist: { kind: 'collapse', end: [-126], line: { jedi: 'Do not look back. Climb.', mando: 'Up. Now.', trooper: 'Double time. Do not stop.' } } },
     ],
-    done: { jedi: 'The archivists are out, and the vault is open. But somebody got there first.',
-            mando: 'The archivists are out. The hunter got away.' },
+    done: { jedi: 'The archivists are out, and the Ledger is in your hands. But somebody got there first.',
+            mando: 'The archivists are out, and so is their Ledger. The hunter got away.',
+            trooper: 'Archivists out, Ledger secured. The one with the red blade got away.' },
   },
 
   // THE EMBER ACADEMY (the Jedi's story, Mustafar): the forge is where Vexis trains the children he has taken. Open their

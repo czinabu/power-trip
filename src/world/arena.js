@@ -20,6 +20,7 @@ import { bakeArena, toon, toonGround, farHaze } from './ink.js';
 import { resetCamBlockers } from './camblock.js';
 import { resetDoorway } from './doorway.js';
 import { buildPerches } from './perches.js';
+import { resetSpots, spot } from './spots.js';
 import { ROOM } from '../data/coop.js';
 import { JET_CEILING } from '../data/map-rules.js';
 import { net } from '../net/session.js';
@@ -152,6 +153,7 @@ export function buildArena(L){
   shared.templeBrazier = null;
   shared.gateWards = null;   // (the Sith gate's arena sets its guardian's ward spots: world/arenas/sith-gate.js)
   shared.hubAnim = null;   // the hub's turning holograms (world/arenas/tython.js)
+  resetSpots();            // what in the arena makes a sound of its own (world/spots.js)
   clearZoneStream();       // an open zone's chunks went with the old arena group (world/zone-stream.js)
   resetDoorway();   // (the temple layout builds its doors again; a screen that went dark through them comes back up)
   shared.grassClear = null; shared.grassMounds = null; clearGrass();   // (an arena builder may set these: world/grass.js)   // cleared each rebuild; the temple layout re-assigns it (so we never flicker a stale mesh)
@@ -337,6 +339,7 @@ export function buildArena(L){
       spawnBarrel(V3(Math.cos(a)*r, 0, Math.sin(a)*r));
     }
   }
+  for (const v of vents) spot('vent', v.group.position.x, 0.3, v.group.position.z);
   buildLandmarks(LP);   // the colossal pieces among the fight: a parked walker, a pylon, a forest giant (world/landmarks.js)
   if (!shared.noAutoSolids) shared.autoSolids.push(...autoSolids(shared.arenaGroup));   // every solid-looking prop the builders left without a collider gets one (world/autosolid.js)
   shared.perches = null;

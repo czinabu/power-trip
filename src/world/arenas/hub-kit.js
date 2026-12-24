@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { shared, solids } from '../../state.js';
 import { SIDE_OUT } from '../../data/hub.js';
+import { spot } from '../spots.js';
 
 export const PI = Math.PI;
 export const std = (c, r = 0.9, m = 0.05, e = 0) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m,
@@ -81,6 +82,7 @@ export function callStone(K, x, z, dir = 1, c = {}){
   const slab = K.box(x, bz, 1.5, 0.35, 2.1, std(c.stone ?? 0xa89f8c));
   const cap = K.deco(new THREE.BoxGeometry(3.3, 0.18, 0.9), std(c.trim ?? 0xd8b860, 0.45, 0.55), x, 2.18, bz);
   if (shared.anchors) shared.anchors.callStone = { slab, cap, dir };   // (a look may recut it: world/arenas/hero-ship-look.js)
+  spot('holo', x, 1.2, fz);
   for (let i = 0; i < 6; i++){
     const lit = glowM(c.glow ?? 0x5ad2ff, 0.85);   // (one each: they pulse out of step)
     const px = x - 1.0 + (i % 3) * 1.0, py = 0.75 + Math.floor(i / 3) * 0.7;
@@ -99,7 +101,7 @@ export function raidRing(K, x, z, c = {}){
   const lit = new THREE.Mesh(new THREE.TorusGeometry(0.8, 0.035, 6, 40), glowM(0xb46bff, 0.95)); gate.add(lit);
   const veil = new THREE.Mesh(new THREE.CircleGeometry(0.78, 32), holoM(0xb46bff, 0.28)); gate.add(veil);
   for (const sx of [-1, 1]){ const f = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.36, 0.26), dark); f.position.set(sx * 0.62, -0.95, 0); gate.add(f); }
-  shared.arenaGroup.add(gate); gate.traverse(live);
+  shared.arenaGroup.add(gate); gate.traverse(live); spot('altar', x, 1.8, z, 0.7);
   anim(gate, (o, t) => { o.rotation.y = Math.sin(t * 0.4) * 0.5; veil.rotation.z = t * 0.6; veil.material.opacity = 0.22 + Math.sin(t * 1.7) * 0.08; });
 }
 /* over every door, the name of the wing beyond it, and a lit runner from the middle of the floor out to it */

@@ -10,6 +10,7 @@ import { V3 } from '../../utils.js';
 import { arenaKit, seeded } from './kit.js';
 import { fieldKit } from './field.js';
 import { addDoor } from '../doors.js';
+import { spot } from '../spots.js';
 
 /* THE GARRISON (60 across, half 30), at night in the rain.
      · the CELL BLOCK in the north (x −21…21, z 2…16): 4.2 m walls, no roof (the camera looks in from above), split
@@ -96,12 +97,12 @@ export function buildGarrisonArena(L){
 
   // ---- inside the block: A the guard room, B the interrogation hall, C the cells ----
   named.desks.push(K.box(-18, 6, 1.2, 0.6, 1.1, metal));                          // A: the duty desk
-  picture(K.deco(new THREE.PlaneGeometry(0.9, 0.5), screen, -18, 1.4, 5.38, -0.4, Math.PI, 0));
+  picture(K.deco(new THREE.PlaneGeometry(0.9, 0.5), screen, -18, 1.4, 5.38, -0.4, Math.PI, 0)); spot('console', -18, 1.4, 5.4); spot('radio', -18, 1.2, 6);
   named.lockers.push(K.box(-20.2, 12, 0.5, 2.2, 2.3, metalD));                      // A: lockers on the west wall
   K.box(-11, 13.8, 0.9, 0.9, 1.6, crate);                       // A: a crate of riot batons
   named.desks.push(K.box(0, 13.4, 2.2, 0.7, 1.0, metal));                         // B: the interrogation table
   K.box(-4.2, 4.4, 0.8, 0.8, 1.6, crate); K.box(4.2, 4.4, 0.8, 0.8, 1.6, crate);
-  for (const x of [-5.6, 5.6]){ named.banks.push(K.box(x, 15.3, 0.6, 0.5, 2.4, metalD)); picture(K.deco(new THREE.PlaneGeometry(0.8, 0.6), screen, x, 1.7, 14.78, 0, Math.PI, 0)); }   // B: console banks
+  for (const x of [-5.6, 5.6]){ spot('console', x, 1.7, 14.8); named.banks.push(K.box(x, 15.3, 0.6, 0.5, 2.4, metalD)); picture(K.deco(new THREE.PlaneGeometry(0.8, 0.6), screen, x, 1.7, 14.78, 0, Math.PI, 0)); }   // B: console banks
   K.box(11.5, 7, 0.9, 0.9, 1.6, crate);                         // C: crates and the jailer's desk (the crate by the east wall's door: it
                                                                 //  moves with that wall when the block spreads, so it never lands in door 4's mouth)
   named.desks.push(K.box(10.6, 13.6, 1.2, 0.6, 1.1, metal));
@@ -119,7 +120,7 @@ export function buildGarrisonArena(L){
     K.deco(new THREE.BoxGeometry(8.6, 0.3, 3.8), metalD, cx, 2.75, cz); solids[solids.length - 1].h = 2.9;
     K.box(cx - 4.9, cz, 0.7, 1.2, 1.4, metalD, { climbable: true });   // the ramp's step
     picture(K.deco(new THREE.BoxGeometry(8.4, 0.25, 0.05), stripe, cx, 1.6, cz - 1.82));
-    named.carrier = kids.slice(n0);
+    named.carrier = kids.slice(n0); spot('engine', cx, 1.5, cz); spot('rain', cx, 2.9, cz);
   }
   for (const w of [[-4, -8, 2.6, 1.6, 1], [3, -18, 2.4, 1.6, 1], [-19, -4, 2.2, 1.6, 0], [20, -4, 2.2, 1.6, 0], [-5, -19, 1.8, 1.6, 0]]) F.wall(w, { body: metal, cap: metalD });   // (1.6: tall enough to stop a bolt)
   const g0 = kids.length;
@@ -136,6 +137,6 @@ export function buildGarrisonArena(L){
   // floodlight masts over the yard
   for (const [x, z] of [[-26, 0], [26, 0], [0, -24]]){
     K.column(x, z, 0.2, 7, metalD, { wallKick: false, seg: 6, taper: 1 });
-    named.masts.push(picture(K.deco(new THREE.BoxGeometry(1.2, 0.5, 0.5), lamp, x, 7.2, z)));
+    named.masts.push(picture(K.deco(new THREE.BoxGeometry(1.2, 0.5, 0.5), lamp, x, 7.2, z))); spot('generator', x, 2, z, 0.6);
   }
 }

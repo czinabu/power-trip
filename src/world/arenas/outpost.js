@@ -8,6 +8,7 @@ import { shared, solids } from '../../state.js';
 import { toon, inkify } from '../ink.js';
 import { spawnBarrel } from '../hazards.js';
 import { arenaKit, seeded } from './kit.js';
+import { spot } from '../spots.js';
 
 /* SALT HOLLOW (half-size 30). A one-street salt town built round a market square, laid out as an ambush:
      · the LANDING PAD in the north (+z), the hero's ship the CINDERWAKE on it, ramp down: where the hero comes in;
@@ -50,7 +51,7 @@ export function buildOutpostArena(L){
     K.box(px, pz, 8, 6, 0.2, metal, { climbable: true });
     for (const sx of [-1, 1]) K.deco(new THREE.BoxGeometry(0.3, 0.04, 12), stripe, px + sx*7.7, 0.21, pz);
     for (const sx of [-1, 1]) for (const dz of [-5.5, 0, 5.5]) K.deco(new THREE.SphereGeometry(0.15, 8, 6), warm, px + sx*7.5, 0.3, pz + dz);
-    buildGunship(px, pz + 2.2, { hull: pal.hull, dark: pal.hullD, stripe: pal.stripe }); }
+    buildGunship(px, pz + 2.2, { hull: pal.hull, dark: pal.hullD, stripe: pal.stripe }); spot('engine', px, 1.8, pz + 1, 1.3); }
 
   // ---- the CONDENSER: the town's moisture tower in the middle of the square, banded, with a ring of water drums ----
   { const [cx, cz] = OUTPOST_SPOTS.condenser;
@@ -58,6 +59,7 @@ export function buildOutpostArena(L){
     at.condenser = K.column(cx, cz, 0.55, 7.5, metal, { seg: 10, taper: 0.7 });
     for (const y of [2.4, 4.0, 5.6]) K.deco(new THREE.CylinderGeometry(0.6, 0.6, 0.22, 12), rust, cx, y, cz);
     K.deco(new THREE.CylinderGeometry(0.45, 0.3, 0.5, 10), rust, cx, 7.75, cz);   // the cap
+    spot('generator', cx, 2, cz, 1.2); spot('drip', cx + 2.4, 1, cz);
     for (let k = 0; k < 3; k++){   // condenser fins down the mast (thin: pictures)
       const a = k * Math.PI * 2 / 3;
       at.fins.push(pic(K.deco(new THREE.BoxGeometry(0.08, 3.6, 0.9), metal, cx + Math.cos(a)*0.7, 4.6, cz + Math.sin(a)*0.7, 0, Math.PI/2 - a, 0)));
@@ -79,6 +81,7 @@ export function buildOutpostArena(L){
     at.cantinaAwning = K.deco(new THREE.BoxGeometry(7.0, 0.12, 3.2), cloths[0], cx, 3.15, cz + 5.7);
     K.slab(cx, cz + 5.7, 3.5, 1.6, 3.0, 3.25);
     K.sign('CANTINA', cx, 3.8, cz + 4.5, 0, { w: 3.4 });
+    spot('crowd', cx, 1.4, cz + 3.6, 1.2); spot('flag', cx, 3.2, cz + 7, 0.9);
     // tables on the doorstep: low drums with a top (vault them)
     for (const [x, z] of [[cx - 5.2, cz + 6.2], [cx + 5.4, cz + 6.6]]){
       K.column(x, z, 0.72, 0.95, adobeD, { wallKick: false, seg: 10, taper: 1 });
@@ -108,7 +111,7 @@ export function buildOutpostArena(L){
     for (const dz of [-2.4, 2.4]) K.column(sx - 0.9, sz + dz, 0.12, 2.9, trim, { wallKick: false, seg: 6, taper: 1 });
     for (const dz of [-2.4, 2.4]) K.column(sx + 1.8, sz + dz, 0.12, 2.6, trim, { wallKick: false, seg: 6, taper: 1 });
     stall.cloth = pic(K.deco(new THREE.BoxGeometry(3.4, 0.08, 5.4), cloths[(i + 1) % cloths.length], sx + 0.45, 2.8, sz, 0, 0, -0.12));
-    K.slab(sx + 0.45, sz, 1.7, 2.7, 2.6, 3.0);
+    K.slab(sx + 0.45, sz, 1.7, 2.7, 2.6, 3.0); spot('flag', sx + 0.45, 2.8, sz);
     for (let n = 0; n < 4; n++) stall.goods.push(K.deco(new THREE.BoxGeometry(0.35, 0.3, 0.35), cloths[(i + n) % cloths.length], sx + 1.4, 1.2, sz - 1.6 + n*1.05));
     K.box(sx - 2.0, sz + (i % 2 ? 1.2 : -1.2), 0.6, 0.6, 0.9, crate, { climbable: true });
   });
@@ -125,6 +128,7 @@ export function buildOutpostArena(L){
     const door = K.deco(new THREE.PlaneGeometry(1.0, 1.8), R() < 0.5 ? warm : trim, x + Math.cos(a)*(r + 0.02), 0.9, z + Math.sin(a)*(r + 0.02), 0, Math.PI/2 - a, 0);
     at.shacks.push({ hut, dome, door, a });
     K.deco(new THREE.CylinderGeometry(0.35, 0.35, 0.8, 8), metal, x - Math.cos(a)*r*0.4, 2.6 + r*0.5, z - Math.sin(a)*r*0.4);   // a vent on the dome
+    spot('fan', x, 2.6 + r*0.5, z);
   }
 
   // ---- COVER in the square and the streets: a parked landspeeder, cargo, low salt-block walls ----

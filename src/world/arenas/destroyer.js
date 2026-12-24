@@ -7,6 +7,7 @@ import { spawnBarrel } from '../hazards.js';
 import { V3 } from '../../utils.js';
 import { shared } from '../../state.js';
 import { arenaKit, seeded } from './kit.js';
+import { spot } from '../spots.js';
 
 /* THE MAIN HANGAR AND THE REACTOR DECK (64 across, half 32).
      · the HANGAR in the south (z −32…−6): the hangar's mouth along the south edge (the shield, and the stars past it);
@@ -54,12 +55,13 @@ export function buildDestroyerArena(L){
   picture(K.deco(new THREE.BoxGeometry(66, 3, 2), wallD, 0, 15, -32.6));
   for (const sx of [-1, 1]) picture(K.deco(new THREE.BoxGeometry(2, 16, 2), wallD, sx * 32.6, 8, -32.6));
   for (let x = -28; x <= 28; x += 7) picture(K.deco(new THREE.BoxGeometry(2.2, 0.2, 0.3), lamp, x, 0.11, -31));   // the landing lights
+  for (const x of [-22, -8, 8, 22]) spot('field', x, 3, -32.4, 1.6);
 
   mark('mouth');
 
   // ---- the SHUTTLE: the party's stolen shuttle, set down nose-in, ramp toward the deck ----
   { const [sx, sz] = S.shuttle;
-    K.box(sx, sz, 3.2, 4.6, 3.4, metal);
+    K.box(sx, sz, 3.2, 4.6, 3.4, metal); spot('engine', sx, 2, sz - 3);
     K.deco(new THREE.BoxGeometry(6.8, 0.5, 10), metalD, sx, 3.6, sz);
     picture(K.deco(new THREE.BoxGeometry(0.4, 7, 4.2), metalD, sx, 7.2, sz - 1));   // the tall dorsal wing
     for (const s of [-1, 1]) picture(K.deco(new THREE.BoxGeometry(3.2, 0.3, 4), metalD, sx + s * 4.4, 2.6, sz - 1, 0, 0, s * -0.5));
@@ -87,6 +89,7 @@ export function buildDestroyerArena(L){
   K.box(-29, -14, 2.6, 4.2, 0.9, wall, { climbable: true });
   K.box(-30.8, -14, 0.6, 3.2, 1.4, wallD, { y: 0.9 });
   for (const dz of [-2, 0, 2]) picture(K.deco(new THREE.PlaneGeometry(1.2, 0.6), screen, -30.18, 2.0, -14 + dz, -0.3, Math.PI / 2, 0));
+  spot('console', -30, 2, -14);
 
   mark('booth');
 
@@ -108,7 +111,7 @@ export function buildDestroyerArena(L){
 
   // ---- the REACTOR DECK: the column, a ring of conduit housings, the three couplings ----
   { const [cx, cz] = S.reactor;
-    K.column(cx, cz, 3.4, 30, metalD, { seg: 16, taper: 0.85 });
+    K.column(cx, cz, 3.4, 30, metalD, { seg: 16, taper: 0.85 }); spot('reactor', cx, 3, cz);
     for (let y = 1.4; y < 30; y += 3.2) picture(K.deco(new THREE.TorusGeometry(3.3 - y * 0.017, 0.12, 4, 24), core, cx, y, cz, Math.PI / 2));
     mark('core');
     for (let k = 0; k < 6; k++){                                              // conduit housings, every 60°, with gaps to slip through
@@ -133,7 +136,7 @@ export function buildDestroyerArena(L){
   mark('gantry');
   // the gun crews' line in the east: a long terminal bank
   { const [x, z] = S.couplings.line;
-    K.box(x + 2.6, z, 0.7, 2.8, 1.7, wallD);
+    K.box(x + 2.6, z, 0.7, 2.8, 1.7, wallD); spot('console', x + 1.9, 1.4, z);
     for (const dz of [-1.6, 0, 1.6]) picture(K.deco(new THREE.PlaneGeometry(1.2, 0.6), screen, x + 1.88, 1.4, z + dz, 0, -Math.PI / 2, 0)); }
   mark('line');
   // tall cover on the reactor deck's sides and south half

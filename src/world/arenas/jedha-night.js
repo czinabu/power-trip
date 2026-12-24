@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { arenaKit, seeded } from './kit.js';
 import { buildTempleArena } from './temple.js';
 import { buildSanctum } from '../sanctum.js';
+import { spot } from '../spots.js';
 
 /* THE GATE: violet cracks running out from the dais across the flagstones, a ring of light round its foot, a pale
    column standing up out of the summit into the sky (the way through), and four broken seal-stones at the dais's
@@ -42,6 +43,7 @@ export function buildJedhaNightArena(L){
   const beam = flat(K.deco(new THREE.CylinderGeometry(0.55, 1.1, 60, 16, 1, true),
     new THREE.MeshBasicMaterial({ color: glowC, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }), 0, 31.5, 0));
   beam.renderOrder = 2;
+  spot('gate', 0, 2, 0);
   // broken seal-stones at the dais's corners, the Inquisitors' marks on them still lit red
   for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]){
     const x = sx * 4.6, z = sz * 4.6;

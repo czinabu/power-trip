@@ -8,6 +8,7 @@ import { shared, solids } from '../../state.js';
 import { spawnBarrel } from '../hazards.js';
 import { arenaKit, seeded } from './kit.js';
 import { skin } from '../dress.js';
+import { spot } from '../spots.js';
 
 /* THE OLD HOLDFAST (half-size 30). A clearing in a cedar forest at misty dawn, and in it the ruin of a fort the clans
    built when they still held this world:
@@ -44,7 +45,8 @@ export function buildHoldfastArena(L){
   const at = shared.anchors = { walls: [], moss: [], posts: [], fires: [], cairns: [], trees: [] };   // the pieces redrawn once the layout stands (holdfast-look.js)
   const flame = (x, y, z, s = 1) => { for (let n = 0; n < 3; n++){
     const f = K.deco(new THREE.ConeGeometry(0.3*s, (0.8 + R()*0.5)*s, 7), n % 2 ? fire : ember, x + (n - 1)*0.35*s, y + 0.4*s, z + (R() - 0.5)*0.4*s);
-    f.userData.noBake = true; f.userData.passThrough = true; f.castShadow = false; } };
+    f.userData.noBake = true; f.userData.passThrough = true; f.castShadow = false; }
+    spot('fire', x, y + 0.4, z, s * 1.2); };
 
   // ---- the WALLS: old stone, broken in places; the gate in the south wall ----
   const wall = (x0, z0, x1, z1) => {   // one straight run, in blocks of uneven height (some fallen to rubble)
@@ -76,7 +78,7 @@ export function buildHoldfastArena(L){
 
   // ---- the COURTYARD: the well, a fallen statue, the camp Brakka kept, braziers ----
   K.column(-7, 11, 1.5, 0.9, stoneD, { wallKick: false, seg: 12, taper: 1 });
-  K.deco(new THREE.CylinderGeometry(1.1, 1.1, 0.06, 12), water, -7, 0.88, 11);
+  K.deco(new THREE.CylinderGeometry(1.1, 1.1, 0.06, 12), water, -7, 0.88, 11); spot('drip', -7, 0.6, 11);
   for (const sx of [-1, 1]) K.deco(new THREE.BoxGeometry(0.16, 2.0, 0.16), wood, -7 + sx*1.3, 1.9, 11);
   K.deco(new THREE.BoxGeometry(2.9, 0.16, 0.16), wood, -7, 2.9, 11).userData.passThrough = true;
   // the statue of a helmeted warrior, toppled across the courtyard's west side: its plinth, its body, its helmet
@@ -107,11 +109,11 @@ export function buildHoldfastArena(L){
 
   // ---- the HUNTERS' CAMP in the south of the clearing: a pre-fab shelter, a speeder, a comms mast ----
   K.box(-6, -24, 3.0, 2.0, 2.4, imp);
-  K.deco(new THREE.BoxGeometry(6.2, 0.3, 4.2), imp, -6, 2.55, -24);
+  K.deco(new THREE.BoxGeometry(6.2, 0.3, 4.2), imp, -6, 2.55, -24); spot('generator', -6, 1.4, -26.2); spot('radio', -6, 1.6, -21.8);
   K.box(7, -25, 2.0, 0.8, 1.0, imp, { climbable: true });
   K.deco(new THREE.BoxGeometry(1.0, 0.3, 1.2), imp, 7.8, 1.15, -25);
   K.column(13, -22, 0.25, 6.5, imp, { wallKick: false, seg: 6, taper: 0.5 });
-  K.deco(new THREE.SphereGeometry(0.18, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff3a2a }), 13, 6.7, -22);
+  K.deco(new THREE.SphereGeometry(0.18, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff3a2a }), 13, 6.7, -22); spot('mast', 13, 4, -22);
   for (const [x, z] of [[-1, -21], [2, -27]]) K.box(x, z, 0.7, 0.7, 1.0, wood, { climbable: true });
 
   // ---- the FOREST: cedar trunks round the clearing, canopies high over them ----
@@ -127,7 +129,7 @@ export function buildHoldfastArena(L){
     const c = K.deco(new THREE.ConeGeometry(cr, 4.6, 8), R() < 0.5 ? leaf : leafL, x, top + 2.3, z);
     c.rotation.y = R() * 3;
     at.trees.push({ low: c, high: K.deco(new THREE.ConeGeometry(cr*0.75, 3.4, 8), leafL, x, top + 4.6, z), r: cr, y: top, h: 7.4 });
-    keep.push([x, z, 1.2]); n++;
+    keep.push([x, z, 1.2]); n++; spot('tree', x, 9, z, 1.4);
   }
   // the forest wall past the clearing's edge
   for (let a = 0; a < Math.PI*2; a += 0.21){

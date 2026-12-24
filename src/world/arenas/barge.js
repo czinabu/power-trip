@@ -10,6 +10,7 @@ import { arenaKit, seeded } from './kit.js';
 import { buildGunship } from './outpost.js';
 import { solids } from '../../state.js';
 import { addDoor } from '../doors.js';
+import { spot } from '../spots.js';
 
 /* THE GALLOWS (half-size 30). The top deck of a prison barge riding out a storm at night:
      · the LANDING PAD in the north (+z): Skye's impounded gunship, chained down, its ramp toward the deck. The ground
@@ -66,13 +67,14 @@ export function buildBargeArena(L){
     if (ns) K.deco(new THREE.BoxGeometry(H*2 + 4, 6, 1.2), hullM, 0, -3.0, s*(d + 0.9)); else K.deco(new THREE.BoxGeometry(1.2, 6, H*2 + 4), hullM, s*(d + 0.9), -3.0, 0);
   }
   for (const [x, z] of [[-26, 27], [26, 27], [-27, -10], [27, 8], [-12, -27], [12, -27]]) K.column(x, z, 0.45, 0.9, steelD, { wallKick: false, seg: 8, taper: 0.8 });
+  for (const s of [-1, 1]) for (const a of [-16, 0, 16]){ spot('surf', a, -4, s*(H + 2)); spot('surf', s*(H + 2), -4, a); }   // the sea along her flanks
 
   // ---- the LANDING PAD and Skye's gunship, ramp down to the deck ----
   { const [sx, sz] = BARGE_SPOTS.ship;
     K.box(sx, sz - 1, 8.5, 6.5, 0.2, steelD, { climbable: true });
     for (const dx of [-1, 1]) K.deco(new THREE.BoxGeometry(0.3, 0.04, 12.6), stripe, sx + dx*8.2, 0.21, sz - 1);
     K.deco(new THREE.TorusGeometry(4.2, 0.14, 6, 32), stripe, sx, 0.22, sz - 1, Math.PI/2);
-    shared.refugeShip = buildGunship(sx, sz, { hull: pal.hull ?? 0x8a6a4a, dark: pal.metalD ?? 0x2e343c, stripe: pal.skye ?? 0x3aa8d8 });   // (it lifts off when the hold is done: game/mission.js)
+    shared.refugeShip = buildGunship(sx, sz, { hull: pal.hull ?? 0x8a6a4a, dark: pal.metalD ?? 0x2e343c, stripe: pal.skye ?? 0x3aa8d8 }); spot('engine', sx, 2, sz, 1.3).on = shared.refugeShip.group;   // (it lifts off when the hold is done: game/mission.js)
     for (const dx of [-1, 1]) K.column(sx + dx*7.6, sz - 6.2, 0.35, 0.8, bar, { wallKick: false, seg: 6 });   // the impound clamps
   }
 
@@ -81,7 +83,7 @@ export function buildBargeArena(L){
     const cx = sx * 20.8, front = sx * 16.4, hx = 4.4, hz = 10, h = 4.6;
     if (L.cells) cellBlock(K, sx, cx, front, hx, hz, h, steel, steelD, stripe, bar, dark, red);
     else {
-      at.blocks.push({ wall: K.box(cx, -2, hx, hz, h, steel), roof: K.deco(new THREE.BoxGeometry(hx*2 + 0.3, 0.4, hz*2 + 0.3), steelD, cx, h + 0.2, -2), sx });
+      spot('rain', cx, h, -2, 1.3); at.blocks.push({ wall: K.box(cx, -2, hx, hz, h, steel), roof: K.deco(new THREE.BoxGeometry(hx*2 + 0.3, 0.4, hz*2 + 0.3), steelD, cx, h + 0.2, -2), sx });
     }
     for (let z = -11; z <= 7; z += 3){
       if (sx < 0 && Math.abs(z - (BARGE_SPOTS.door[1])) < 1.6) continue;
@@ -108,7 +110,7 @@ export function buildBargeArena(L){
   { const tz = -24;
     at.tower = K.box(0, tz, 6, 3.2, 6.8, steel);
     (at.band = K.deco(new THREE.BoxGeometry(12.1, 0.9, 6.5), lamp, 0, 4.8, tz)).userData.noBake = true;
-    K.deco(new THREE.BoxGeometry(12.06, 0.4, 6.46), steelD, 0, 6.62, tz);
+    K.deco(new THREE.BoxGeometry(12.06, 0.4, 6.46), steelD, 0, 6.62, tz); spot('radio', 0, 4, tz + 3.4, 1.2); spot('rain', 0, 6.8, tz, 1.3);
     K.column(3.6, tz, 0.5, 8.2, steelD, { wallKick: false, seg: 8 });
     K.deco(new THREE.CylinderGeometry(0.7, 0.5, 0.8, 10), steelD, 3.6, 8.6, tz, Math.PI/2.6, 0, 0);
     K.deco(new THREE.CircleGeometry(0.55, 12), lamp, 3.6, 8.75, tz + 0.42, -0.4).userData.passThrough = true;
@@ -125,7 +127,7 @@ export function buildBargeArena(L){
     const hx = cx + reach - 2.4;
     K.deco(new THREE.CylinderGeometry(0.04, 0.04, 3.6, 4), bar, hx, top - 1.8, cz).userData.passThrough = true;
     K.deco(new THREE.BoxGeometry(4.2, 2.2, 2.2), crate, hx, top - 4.7, cz);
-    K.slab(hx, cz, 2.1, 1.1, top - 5.8, top - 3.6); }
+    K.slab(hx, cz, 2.1, 1.1, top - 5.8, top - 3.6); spot('chain', hx, 6, cz, 1.4); }
 
   // ---- CARGO on the deck: containers and crates for cover, leaving the middle open ----
   for (const [x, z, hx, hz, h, m] of [[-9, 3, 1.3, 0.8, 1.1, crate], [9, 4, 0.8, 1.3, 1.0, crate], [12, -14, 2.4, 1.1, 2.6, rust],

@@ -14,6 +14,7 @@
 import { shared, player } from '../state.js';
 import { camera } from '../engine/renderer.js';
 import { clamp } from '../utils.js';
+import { TEXTURES, writeTexture } from './textures.js';
 
 const loadVol = (k, d) => { try { const v = parseFloat(localStorage.getItem(k)); return isNaN(v) ? d : clamp(v, 0, 1); } catch(e){ return d; } };
 
@@ -22,7 +23,7 @@ export const AE = {
   bus: {},            // sfx | amb | music | ui | cue
   vol: { sfx: loadVol('sw_sfxvol', 1), music: loadVol('sw_musvol', 0.8) },
   muffle: null, room: null, roomIn: null, duck: null, limiter: null,
-  noise: {},          // white | pink | brown AudioBuffers (2 s, looped or sliced)
+  noise: {},          // white | pink | brown AudioBuffers (2 s, looped or sliced), and the textures written so far (noiseBuf)
   live: 0,            // voices currently sounding (capped so a huge fight can't overload the mix)
 };
 const VOICE_CAP = 64;
@@ -46,6 +47,27 @@ function makeNoise(kind){
     } else { last = (last + 0.02 * w) / 1.02; d[i] = last * 3.5; }   // brown
   }
   return buf;
+}
+
+/* a noise buffer by name: white, pink, brown, or a texture (audio/textures.js), written the first time it's wanted */
+export function noiseBuf(name){
+  if (AE.noise[name]) return AE.noise[name];
+  const T = TEXTURES[name];
+  if (!T) return AE.noise.white;
+  const ch = writeTexture(name), b = ac().createBuffer(ch.length, ch[0].length, T.sr);
+  ch.forEach((d, i) => b.copyToChannel(d, i));
+  return (AE.noise[name] = b);
+}
+/* write the textures a place will want in idle time, one at a time, before anything asks to play them */
+const idle = f => window.requestIdleCallback ? requestIdleCallback(f, { timeout: 3000 }) : setTimeout(f, 200);
+let toWarm = [];
+export const noiseReady = name => !!AE.noise[name] || !TEXTURES[name];
+export function warmNoise(names){
+  const was = toWarm.length;
+  toWarm = [...new Set([...names, ...toWarm])].filter(n => !noiseReady(n));
+  if (was || !toWarm.length) return;   // (already at it)
+  const next = () => { const n = toWarm.shift(); if (n) noiseBuf(n); if (toWarm.length) idle(next); };
+  idle(next);
 }
 
 /* a synthetic room: stereo exponentially-decaying noise, darkened over its tail */
@@ -141,7 +163,7 @@ export function initEngine(){
   for (const k of ['white', 'pink', 'brown']) AE.noise[k] = makeNoise(k);
   AE.ready = true;
   setRoom('menu');
-  const rest = Object.keys(ROOMS).filter(k => k !== 'menu'), idle = window.requestIdleCallback ? f => requestIdleCallback(f, { timeout: 3000 }) : f => setTimeout(f, 200);
+  const rest = Object.keys(ROOMS).filter(k => k !== 'menu');
   const warm = () => { const k = rest.shift(); if (k){ irFor(k); idle(warm); } };
   idle(warm);
 
@@ -218,7 +240,7 @@ export function place(pos, reach = 11){
 
 /* ---------- the voice builder ----------
    play({ ...spec }) builds one short-lived voice and schedules it. Fields (all optional):
-     src   'osc' (default) | 'noise'          type   oscillator wave            color  'white' | 'pink' | 'brown'
+     src   'osc' (default) | 'noise'          type   oscillator wave            color  'white' | 'pink' | 'brown', or a texture
      f, f2 start / end pitch (Hz)             fc     pitch curve: 'exp' | 'lin'  det    detune (cents)
      g     peak gain    a attack (s)    d decay (s, from the attack end)    hold  time held at peak before decay
      filt  { type, f, f2, q }   a filter with an optional sweep over the voice
@@ -257,7 +279,7 @@ export function play(s){
 
   let src;
   if (s.src === 'noise'){
-    src = A.createBufferSource(); src.buffer = AE.noise[s.color || 'white']; src.loop = true;
+    src = A.createBufferSource(); src.buffer = noiseBuf(s.color || 'white'); src.loop = true;
     src.playbackRate.value = (s.rate || 1) * jit;
   } else {
     src = A.createOscillator(); src.type = s.type || 'sine';
@@ -312,7 +334,7 @@ export function play(s){
   }
   out.connect(AE.bus[s.bus || 'sfx']);
   if (s.verb){ const r = A.createGain(); r.gain.value = s.verb; out.connect(r); r.connect((AE.send && AE.send[s.bus]) || AE.roomIn); }   // (a bus may bring its own room: audio/force.js)
-  if (s.src === 'noise') src.start(t, Math.random() * 1.5); else src.start(t);
+  if (s.src === 'noise') src.start(t, Math.random() * src.buffer.duration * 0.75); else src.start(t);
   src.stop(t + dur + 0.03);
   for (const v of voices) v.stop(t + dur + 0.05);
   AE.live++; src.onended = () => { AE.live--; try { out.disconnect(); } catch(e){} };
@@ -342,10 +364,10 @@ export function loop(spec){
   const oscs = [];
   for (const L of spec.layers){
     let s;
-    if (L.noise){ s = A.createBufferSource(); s.buffer = AE.noise[L.noise]; s.loop = true; s.playbackRate.value = L.rate || 1; }
+    if (L.noise){ s = A.createBufferSource(); s.buffer = noiseBuf(L.noise); s.loop = true; s.playbackRate.value = L.rate || 1; }
     else { s = A.createOscillator(); s.type = L.type || 'sawtooth'; s.frequency.value = L.f; if (L.det) s.detune.value = L.det; oscs.push({ o: s, mul: L.f / spec.base }); }
     const lg = A.createGain(); lg.gain.value = L.g ?? 1;
-    s.connect(lg); lg.connect(filt); s.start(t); parts.push(s);
+    s.connect(lg); lg.connect(filt); if (L.noise) s.start(t, Math.random() * s.buffer.duration); else s.start(t); parts.push(s);
   }
   // slow wobble on the filter — keeps a held tone alive instead of a static buzz
   if (spec.lfo){ const o = A.createOscillator(), og = A.createGain(); o.frequency.value = spec.lfo.r; og.gain.value = spec.lfo.d; o.connect(og); og.connect(filt.frequency); o.start(t); parts.push(o); }

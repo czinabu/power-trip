@@ -1,13 +1,17 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // Sound lab (dev only: `npm run dev`, then open /tools/sound-lab.html).
-// Auditions every sound in the bank S, the continuous loops (saber hums, jetpack, flamethrower), each world's
-// ambience and score at every intensity, and the music stings, through the same engine the game uses. Edit a recipe
+// Auditions every sound in the bank S, the continuous loops (saber hums, jetpack, flamethrower), every place's air and
+// the things that stand in it, the score at every intensity, and the music stings, through the same engine the game uses. Edit a recipe
 // in src/audio/sfx.js and Vite reloads the page.
 
 import { audioInit, S, setMusicVol, setSfxVol, setMasterVol } from '../src/audio/sfx.js';
 import { MUSIC } from '../src/audio/music.js';
 import { AE } from '../src/audio/engine.js';
-import { updateAudio, thunder } from '../src/audio/director.js';
+import { updateAudio, thunder, gust } from '../src/audio/director.js';
+import { call, CALLS } from '../src/audio/calls.js';
+import { SOUNDSCAPES, SPOTS } from '../src/data/soundscapes.js';
+import { themeFor } from '../src/data/worlds.js';
+import { setBreeze, stepWind } from '../src/fx/wind.js';
 import { shared, G, player, enemies } from '../src/state.js';
 import { PLACES } from '../src/data/score.js';
 import { camera } from '../src/engine/renderer.js';
@@ -32,9 +36,18 @@ function btn(row, label, fn, group){
 function toggle(row, label, fn){ const b = btn(row, label, () => { b.classList.toggle('on'); fn(b.classList.contains('on')); }); return b; }
 
 // ── world + music ──
-const world = section('World (ambience, reverb room, score palette)');
-for (const [k, n] of [['menu', 'Menu'], ['temple', 'Jedha'], ['foundry', 'Mustafar'], ['plains', 'Exegol'], ['hall', 'Star Destroyer'], ['derelict', 'Dead frigate']])
-  btn(world, n, () => { if (k === 'menu') G.mode = 'menu'; else { G.mode = 'play'; shared.arenaLayout = k === 'derelict' ? 'hall' : k; shared.placeLayout = { hall: 'destroyer', derelict: 'frigate' }[k] || k; } }, true);   // (the dead frigate: the warship's room, its own air)
+const world = section('Places (their air, reverb room and score)');
+const visit = k => {
+  const T = themeFor({ layout: k }); G.mode = k === 'menu' ? 'menu' : 'play';
+  shared.placeLayout = k; shared.arenaLayout = (T && T.sound) || k; setBreeze(0.6, T && T.mist !== false ? 1.8 : 0);
+};
+for (const k in SOUNDSCAPES) btn(world, k, () => visit(k), true);
+btn(section('A gust'), 'gust', () => gust());
+// the things that stand in them, three metres off (left, centre or right: the buttons further down). Pick a place first
+const things = section('Things in the arena');
+for (const k in SPOTS) toggle(things, k, on => { const list = shared.spots.filter(s => s.kind !== k); if (on) list.push({ kind: k, x: side * 3, y: 1.4, z: side ? 0 : -3, size: 1 }); shared.spots = list; });
+const far = section('Things happening nearby (audio/calls.js)');
+for (const k in CALLS) btn(far, k, () => call(k, side ? { pos: here(), reach: 8, verb: 0.4 } : { pan: 0, verb: 0.4 }, 1));
 const mus = section('Score intensity');
 for (const s of ['menu', 'lull', 'combat', 'heavy', 'boss']) btn(mus, s, () => MUSIC.setState(s), true);
 // the boss fight's epic layer: a stand-in boss so the villain's theme plays, then its phase turns and its fall
@@ -165,7 +178,7 @@ const stateEl = document.getElementById('state');
     if ((arcT -= dt) <= 0){ arcT = (0.06 + Math.random() * 0.14) * (lockOn === 2 ? 0.5 : 1); S.lockArc(undefined, lockOn === 2 && Math.random() < 0.3); }
   }
   G.gt += dt;
-  updateAudio(dt);
+  stepWind(dt); updateAudio(dt);
   if (shared.finale || live) MUSIC.updateState();   // a stand-in boss is up (the epic layer's buttons): the score follows it as in a fight
   if (AE.ready){ const m = MUSIC.debug(); stateEl.textContent = `score ${m.palette} · ${m.state} · intensity ${m.intensity} · epic ${m.epic.lv} (phase ${m.epic.phase})\nvoices ${AE.live}`; }
 })(last);

@@ -8,6 +8,7 @@ import { V3 } from '../../utils.js';
 import { hazardZones, solids, shared } from '../../state.js';
 import { spawnBarrel } from '../hazards.js';
 import { arenaKit, seeded } from './kit.js';
+import { spot } from '../spots.js';
 
 /* THE PENS ON TESSARIL (84 across, half 42). The player lands at the south pad (+z) and looks north at the prison (-z).
    The scale pass: the prison is built to make a person feel small. Everything that frames the fight goes UP, well
@@ -131,7 +132,7 @@ export function buildPensArena(L){
   // ---- the CELL STACKS behind the wall: towers of lit cells, a sealed door and its panel at each foot ----
   const stack = (x, z, h) => {
     const hx = 5, hz = 3.6;
-    named.stacks.push({ x, z, hx, hz, h, body: K.box(x, z, hx, hz, h, wall) });
+    named.stacks.push({ x, z, hx, hz, h, body: K.box(x, z, hx, hz, h, wall) }); spot('field', x, 2, z + hz, 0.8);   // (its sealed door)
     K.deco(new THREE.BoxGeometry(hx*2 + 0.6, 0.5, hz*2 + 0.6), wallD, x, h + 0.25, z);          // the roof's lip
     const dome = K.deco(new THREE.SphereGeometry(3.6, 18, 8, 0, Math.PI*2, 0, Math.PI/2), wallD, x, h + 0.5, z);
     dome.scale.set(1.2, 0.55, 0.85);
@@ -162,7 +163,7 @@ export function buildPensArena(L){
   for (let x = -33; x <= 33; x += 6) glow(pic(K.deco(new THREE.BoxGeometry(0.5, 0.1, 0.5), red, x, BY - 0.06, BZ)));
   for (const [x, len] of [[-20, 3.2], [-9, 1.6], [9, 2.6], [20, 1.8]]){                            // the hanging cages
     pic(K.deco(new THREE.CylinderGeometry(0.05, 0.05, len, 4), wallD, x, BY - len/2, BZ));
-    const cy = BY - len - 1.6;
+    const cy = BY - len - 1.6; spot('chain', x, cy, BZ, 2);
     pic(K.deco(new THREE.CylinderGeometry(1.1, 1.1, 0.2, 8), wallD, x, cy - 1.5, BZ));
     pic(K.deco(new THREE.CylinderGeometry(0.5, 1.1, 0.8, 8), wallD, x, cy + 1.7, BZ));
     for (let k = 0; k < 8; k++){ const a = k / 8 * Math.PI*2;
@@ -199,10 +200,11 @@ export function buildPensArena(L){
   // ---- the GUARD TOWERS ----
   K.gantry(-30, 26, { a: wall, b: wallD, strut: wallD, beacon: pal.red ?? 0xff3a2a }, [1, -1]);
   K.gantry(32, -16, { a: wall, b: wallD, strut: wallD, beacon: pal.red ?? 0xff3a2a }, [-1, -1]);
+  spot('radio', -30, 4, 26, 1.3); spot('radio', 32, 4, -16, 1.3);   // the guards up in them
 
   // ---- SHOCK PYLONS: a post with a coil, arcing on a slow cycle round its foot ----
   [[-8, -1], [12, -24], [-12, -25], [-26, 14], [10, 2]].forEach(([x, z], i) => {
-    named.pylons.push([x, z]);
+    named.pylons.push([x, z]); spot('pylon', x, 2.2, z, 1.2);
     K.column(x, z, 0.3, 2.6, wallD, { wallKick: false, seg: 6, taper: 0.7 });
     glow(K.deco(new THREE.TorusGeometry(0.42, 0.08, 6, 14), new THREE.MeshBasicMaterial({ color: shockC }), x, 2.3, z, Math.PI/2));
     hazardZones.push({ kind: 'point', cx: x, cz: z, r: 2.2, period: 8, warnDur: 1.5, activeDur: 0.9, dmg: 14, color: shockC, flash: true, t: i * 1.6 });
@@ -210,7 +212,7 @@ export function buildPensArena(L){
 
   // ---- floodlights on tall poles, puddles in the low ground, crates and drums ----
   for (const [x, z] of [[-8, 13], [8, -16], [-30, -20], [20, -18], [-34, 30], [10, 28], [-28, 4], [36, -36]]){
-    named.poles.push([x, z]);
+    named.poles.push([x, z]); spot('generator', x, 2, z, 0.5);
     K.column(x, z, 0.2, 8.5, wallD, { wallKick: false, seg: 8, taper: 1 });
     K.deco(new THREE.BoxGeometry(1.0, 0.36, 0.6), wallD, x, 8.6, z);
     glow(K.deco(new THREE.BoxGeometry(0.8, 0.08, 0.44), lamp, x, 8.42, z));

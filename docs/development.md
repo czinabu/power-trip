@@ -43,12 +43,18 @@ joints (`skin.js`), and `k.cloth()` hangs simulated cloth from a joint (`cloth.j
 (`?look=hooded` for a sample alternate look, `?style=shard|forged` for the other render styles).
 
 **Sounds.** Every sound effect is synthesized. One-shots are recipes in the `S` bank in `src/audio/sfx.js`; continuous
-sounds (saber hums, jetpack, flamethrower, ambience) live in `src/audio/director.js`. Each gun's shot is an entry in
+sounds (saber hums, jetpack, flamethrower) live in `src/audio/director.js`. Each gun's shot is an entry in
 `src/data/gun-voices.js`. Anything that says "this is about to hit you" goes in `src/audio/warnings.js`: warnings have
 their own bus, the score and the rest of the fight step back under them (`focus`), and one meant for somebody else plays
-quietly (`onMe` in `src/enemies/damage.js`). A new `sound` in `src/data/worlds.js` needs an ambience (`AMB`), a room
-(`ROOMS` in `src/audio/engine.js`) and a floor (`FLOORS` in `src/audio/foley.js`). Audition them all in
-`/tools/sound-lab.html`.
+quietly (`onMe` in `src/enemies/damage.js`). A new `sound` in `src/data/worlds.js` needs a room (`ROOMS` in
+`src/audio/engine.js`) and a floor (`FLOORS` in `src/audio/foley.js`). Audition them all in `/tools/sound-lab.html`.
+
+**What a place sounds like.** Every map has a line in `src/data/soundscapes.js`: the air in it (wind, rain, a warship's
+drive) and what happens in the distance now and then (a bird, a hull groaning). A fire, a generator or a flag has a sound
+of its own: the arena builder calls `spot('fire', x, y, z)` (`src/world/spots.js`) next to the prop, and the nearest few
+are heard from where they stand (`src/audio/places.js`). When you add a prop that should make a noise, add its `spot`.
+The long textures (rain, leaves, fire) are written into buffers by `src/audio/textures.js`; nothing is recorded.
+`npm run sounds:check` checks that every map has a soundscape and that every name used is real.
 
 **Music.** The score is written in `src/data/score.js`: a palette per kind of place (`PLACES` maps every level layout to
 one), each hero's and villain's theme, the duel, and the order phrases run in (`FORMS`). `src/audio/music.js` plays it live

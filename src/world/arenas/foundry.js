@@ -7,6 +7,7 @@ import { shared, hazardZones } from '../../state.js';
 import { spawnVent, spawnBarrel } from '../hazards.js';
 import { arenaKit, seeded, at } from './kit.js';
 import { skin } from '../dress.js';
+import { spot } from '../spots.js';
 
 const D = Math.PI / 4;   // the diagonals
 
@@ -42,12 +43,13 @@ export function buildFoundryArena(L){
   named.stack = K.column(0, 0, 2.0, 6, metal, { wallKick: false });
   K.deco(new THREE.CylinderGeometry(1.32, 1.32, 1.5, 12), molten, 0, 1.95, 0);
   for (const sy of [4.2, 5.0]) K.deco(new THREE.TorusGeometry(2.05, 0.12, 8, 16), stripe, 0, sy, 0, Math.PI/2);
+  spot('forge', 0, 2, 0);
 
   // ---- MOLTEN CHANNELS — the diagonals, from the smelter's edge out to r 12. They SURGE on a staggered cycle
   // (1.0s amber warning, 1.1s burn) so the four never flare together ----
   for (let i = 0; i < 4; i++){
     const a = D + i * Math.PI/2, r0 = 3.6, r1 = 12 * S, len = r1 - r0, [cx, cz] = at(a, (r0 + r1) / 2);
-    named.channels.push({ x: cx, z: cz, len, a });
+    named.channels.push({ x: cx, z: cz, len, a }); spot('lava', cx, 0.1, cz);
     K.deco(new THREE.PlaneGeometry(0.6, len), molten, cx, 0.05, cz, -Math.PI/2, 0, -a + Math.PI/2).castShadow = false;
     for (const s of [-1, 1]){   // a dark iron lip along both banks so the channel reads as a trench
       const [ox, oz] = [Math.cos(a + Math.PI/2) * 0.45 * s, Math.sin(a + Math.PI/2) * 0.45 * s];

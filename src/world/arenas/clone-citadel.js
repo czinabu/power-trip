@@ -19,6 +19,7 @@ import { put, profile, plan, engine, navLight } from './ship-kit.js';
 import { dressGunship } from './parked-ships-look.js';
 import { growWing } from './growth-kit.js';
 import { buildGrowth } from '../../game/hub-growth.js';
+import { spot } from '../spots.js';
 
 // how far the citadel has grown (game/hub-growth.js, the host's in a party), while a wing is built: who is back at their post
 let ST = null;
@@ -196,6 +197,8 @@ function apron(K, M, pal, side, off, len){
   const tex = new THREE.CanvasTexture(cv); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(len / 4, 4);
   const rainM = new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
   live(at(new THREE.PlaneGeometry(len, 40), rainM, 0, 10, off + 9));
+  for (const a of [-len / 3, 0, len / 3]) spot('rain', ox ? ox * (off + 5) : a, 1, oz ? oz * (off + 5) : a, 1.6);   // the rain on the apron, the sea under it
+  spot('surf', ox * (off + 12), -4, oz * (off + 12), 1.4);
   const holder = new THREE.Object3D(); g.add(holder);
   anim(holder, (o, t) => { tex.offset.y = t * 1.6; tex.offset.x = t * 0.05; });
 }
@@ -208,6 +211,7 @@ function beacon(K, M, x, z){
   const ring = live(K.deco(new THREE.TorusGeometry(0.42, 0.05, 6, 32), M.screen, x, 2.3, z, PI / 2));
   anim(ring, (o, t, b) => { o.position.y = b.y + Math.sin(t * 1.4) * 0.1; o.rotation.x = PI / 2 + Math.sin(t * 0.9) * 0.4; o.rotation.z = t; });
   live(K.deco(new THREE.OctahedronGeometry(0.16), M.screen, x, 2.3, z));
+  spot('holo', x, 2.3, z, 0.8);
 }
 /* a CLONE standing his post, rifle across his chest: a light figure of a dozen plain shapes, so a whole company of them
    bakes into the room for next to nothing (the army's full trooper model, enemies/mesh.js, is far too heavy to stand
@@ -452,13 +456,13 @@ function deck(K, pal, M, R){
       const w = live(new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.05, l), hm)); w.position.set((a[0] + b[0]) / 2, 0.55, (a[1] + b[1]) / 2); w.rotation.y = Math.atan2(dx, dz); map.add(w);
     }
     const ring = live(new THREE.Mesh(new THREE.TorusGeometry(3.6, 0.03, 4, 64), hm)); ring.rotation.x = PI / 2; map.add(ring); }
-  spinner(map, 0.18);
+  spinner(map, 0.18); spot('holo', 0, 4, 0, 1.6);
   // the GUNSHIPS on their pads, noses to the mouths
-  for (const [x, z, yaw] of [[-30, -24, PI / 2], [-30, 24, PI / 2], [30, 24, -PI / 2]]) gunship(K, M, pal, x, z, yaw);
+  for (const [x, z, yaw] of [[-30, -24, PI / 2], [-30, 24, PI / 2], [30, 24, -PI / 2]]){ gunship(K, M, pal, x, z, yaw); spot('engine', x, 2, z); }
   // ...and one that comes and goes: it lifts off its pad, flies out of the east mouth into the storm, and comes back in
   { const ship = gunship(K, M, pal, 30, -24, -PI / 2, { live: true });
     mergeGroup(ship); ship.userData.noBake = true; ship.traverse(m => { m.userData.noBake = true; });
-    const ease = (k) => k * k * (3 - 2 * k), lerp = (a, b, k) => a + (b - a) * k, P = 46;
+    const ease = (k) => k * k * (3 - 2 * k), lerp = (a, b, k) => a + (b - a) * k, P = 46; spot('engine', 30, 2, -24, 1.6).on = ship;
     anim(ship, (o, t) => {
       const c = t % P; let x = 30, y = 0, yaw = -PI / 2, roll = 0;
       if (c < 12){ /* on its pad */ }
@@ -498,6 +502,7 @@ function deck(K, pal, M, R){
     const hx = z < 0 ? -10 : 12;
     pic(K.deco(new THREE.BoxGeometry(3, 1, 2.4), M.metalD, hx, 26, z));
     for (const s of [-1, 1]) pic(K.deco(new THREE.CylinderGeometry(0.06, 0.06, 6, 4), M.metal, hx + s * 1.2, 23, z));
+    spot('chain', hx, 21, z, 1.6); spot('welder', hx, 16, z, 1.4);
     // a gunship in for repairs, hanging from it
     const gs = gunship(K, M, pal, hx, z, z < 0 ? 0.2 : PI - 0.3, { y: 15.2, tilt: z < 0 ? 0.04 : -0.05 });
     gs.traverse(m => { if (m.isMesh) m.userData.passThrough = true; });
@@ -537,13 +542,13 @@ function warroom(K, pal, M, R){
         war.add(ship);
       }
     } }
-  spinner(war, 0.1);
+  spinner(war, 0.1); spot('holo', 0, 3.4, 0, 1.6);
   // tiered rails: a ring of officers' consoles round the table, a gap to the door
   for (let i = 0; i < 10; i++){
     const a = -PI / 2 + (i - 4.5) / 10 * PI * 1.7, r = 16.5, x = Math.cos(a) * r, z = Math.sin(a) * r;
     if (z > 12) continue;
     const yaw = Math.atan2(-x, -z);
-    const desk = K.box(x, z, 1.1, 0.5, 1.0, M.metalD); desk.rotation.y = yaw; mark('desks', desk);
+    const desk = K.box(x, z, 1.1, 0.5, 1.0, M.metalD); desk.rotation.y = yaw; mark('desks', desk); spot('console', x, 1.2, z);
     const scr = pic(K.deco(new THREE.PlaneGeometry(1.8, 0.7), M.screen, x - Math.sin(yaw) * 0.1, 1.25, z - Math.cos(yaw) * 0.1, -0.6, yaw, 0));
     scr.userData.noBake = false;
   }
@@ -677,7 +682,7 @@ function halls(K, pal, M, R){
   // the floor's rows: either side of the reading floor, a gap down the middle of each row to walk through
   for (const side of [-1, 1]) for (let k = 0; k < 4; k++){
     const z = side * (9 + k * 6.5);
-    for (let x = -30; x <= 24; x += 2.6){ if (Math.abs(x + 4) < 3.2) continue; pod(x, z); }
+    for (let x = -30, i = 0; x <= 24; x += 2.6, i++){ if (Math.abs(x + 4) < 3.2) continue; pod(x, z); if (i % 4 === 1) spot('tank', x, 1.7, z, 0.9); }
     pic(K.deco(new THREE.BoxGeometry(60, 0.08, 0.6), M.glow, -3, 0.04, z + side * 1.6));
   }
   // and the ARMY waiting overhead: tiers of pods on racks climbing into the haze, row behind row
@@ -704,10 +709,10 @@ function halls(K, pal, M, R){
     }
     if (i % 2 === 0){ const rung = live(new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.02, 0.02), holoM(pal.holo, 0.5))); rung.position.y = y; rung.rotation.y = -a; helix.add(rung); }
   }
-  spinner(helix, 0.5);
+  spinner(helix, 0.5); spot('holo', 0, 2.6, 0, 1.3);
   // the SERVICE RECORD and the MISSION LOGS: a console each at the far end of the reading floor
   for (const z of [-4.5, 4.5]){
-    mark('desks', K.box(-22, z, 0.8, 0.7, 1.1, M.metalD));
+    mark('desks', K.box(-22, z, 0.8, 0.7, 1.1, M.metalD)); spot('console', -22, 1.5, z);
     pic(K.deco(new THREE.PlaneGeometry(1.4, 0.9), M.screen, -21.2, 1.6, z, 0, PI / 2 - 0.25, 0));
     const holo = live(K.deco(new THREE.BoxGeometry(0.5, 0.5, 0.5), glowM(z < 0 ? 0x7ad8ff : 0xffd27a), -22, 2.4, z, PI / 4, 0, PI / 4));
     anim(holo, (o, t, b) => { o.rotation.y = t * 0.8; o.position.y = b.y + Math.sin(t * 1.3) * 0.1; });
@@ -730,7 +735,7 @@ function armory(K, pal, M, R){
   K.deco(new THREE.BoxGeometry(4.6, 0.12, 2.0), M.trim, 0, 1.06, 6);
   for (const [x, z, w, h] of [[-1.4, 5.8, 0.5, 0.3], [-0.5, 6.2, 0.9, 0.2], [0.8, 5.9, 0.4, 0.4], [1.6, 6.3, 0.6, 0.15]]) K.deco(new THREE.BoxGeometry(w, h, 0.4), x > 0 ? M.white : M.metalD, x, 1.12 + h / 2, z);
   const part = live(K.deco(new THREE.SphereGeometry(0.28, 12, 8), M.holo, 0, 2.2, 6));
-  anim(part, (o, t, b) => { o.position.y = b.y + Math.sin(t * 1.2) * 0.12; o.rotation.y = t; });
+  anim(part, (o, t, b) => { o.position.y = b.y + Math.sin(t * 1.2) * 0.12; o.rotation.y = t; }); spot('holo', 0, 2.2, 6);
   // armour on its stands down both walls, and lockers between them
   for (const s of [-1, 1]){
     for (let z = -16; z <= 16; z += 6.5){
@@ -757,7 +762,7 @@ function armory(K, pal, M, R){
     const seg = (len, mat) => { const m = live(new THREE.Mesh(new THREE.BoxGeometry(0.22, len, 0.22), mat)); m.position.y = -len / 2; const j = new THREE.Group(); j.add(m); return j; };
     const a1 = seg(3.2, M.metalD), a2 = seg(2.6, M.white); a2.position.y = -3.2; a1.add(a2); arm.add(a1);
     const tip = live(new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), glowM(0xbfe8ff))); tip.position.y = -2.6; a2.add(tip);
-    pic(K.deco(new THREE.CylinderGeometry(0.5, 0.5, 0.4, 12), M.metalD, 1.6, 7.6, 10));
+    pic(K.deco(new THREE.CylinderGeometry(0.5, 0.5, 0.4, 12), M.metalD, 1.6, 7.6, 10)); spot('welder', 2.4, 3, 10);
     anim(arm, (o, t) => { a1.rotation.z = 0.5 + Math.sin(t * 0.5) * 0.12; a2.rotation.z = -1.3 + Math.sin(t * 0.7 + 1) * 0.15; a1.rotation.y = Math.sin(t * 0.3) * 0.3; tip.visible = Math.sin(t * 23) > -0.2; tip.scale.setScalar(0.7 + Math.random() * 0.8); }); }
   // the PAINT BAY in the south-east corner: an armour plate on a frame, the unit colours stencilled on the wall
   K.box(19, 20, 0.2, 2.2, 2.6, M.metalD);

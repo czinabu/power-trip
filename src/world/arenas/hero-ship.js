@@ -20,6 +20,7 @@ import { SHIP_WING } from '../../data/hero-ships.js';
 import { shipAt } from '../../game/ship-nav.js';
 import { qualityLevel } from '../../engine/quality.js';
 import { camera } from '../../engine/renderer.js';
+import { spot } from '../spots.js';
 
 // each ship's colours: hull, its darker panels, trim, the accent stripe, the lights, the holograms, and the world outside
 const LOOK = {
@@ -97,7 +98,7 @@ function shell({ K, M, C, H, low }){
         pic(K.deco(new THREE.BoxGeometry(0.16, 0.06, 1.7), M.dark, sx * (off - 0.31), 1.2, mid));
         pic(K.deco(new THREE.BoxGeometry(0.2, 0.12, 0.5), M.trim, sx * (off - 0.4), 0.9, mid));
       } else {   // a breaker box: a dark cabinet, a row of lit tells
-        pic(K.deco(new THREE.BoxGeometry(0.4, 0.9, 1.1), M.dark, sx * (off - 0.5), 1.2, mid));
+        pic(K.deco(new THREE.BoxGeometry(0.4, 0.9, 1.1), M.dark, sx * (off - 0.5), 1.2, mid)); spot('generator', sx * (off - 0.5), 1.2, mid, 0.3);
         if (!low) for (let k = 0; k < 4; k++) live(K.deco(new THREE.BoxGeometry(0.05, 0.08, 0.08), glowM(k % 2 ? C.holo : 0x7aff9a), sx * (off - 0.72), 1.45, mid - 0.36 + k * 0.24));
       }
     }
@@ -165,7 +166,7 @@ function cockpit({ K, M, C, H, R, low }){
   }
   // the DASH: a low curve of consoles across the nose, screens lit along its top, two SEATS in front of it
   const dz = -H + 1.6;
-  K.box(0, dz, NOSE_W - 0.6, 0.7, 1.05, M.dark);
+  K.box(0, dz, NOSE_W - 0.6, 0.7, 1.05, M.dark); spot('console', 0, 1.2, dz);
   for (let i = -2; i <= 2; i++){
     const s = live(K.deco(new THREE.PlaneGeometry(1.7, 0.55), M.screen, i * 2.1, 1.18, dz + 0.1, -PI / 2 + 0.55));
     anim(s, (m, t) => { m.material.opacity = 0.65 + Math.sin(t * (1.3 + i * 0.4) + i) * 0.2; });
@@ -212,6 +213,7 @@ function galaxyTable({ K, M, C, R, low }){
   // a few worlds marked on it, a tick of light each
   for (let i = 0; i < 7; i++){ const a = R() * PI * 2, d = 0.6 + R() * 1.2; const m = live(new THREE.Mesh(new THREE.SphereGeometry(0.06, 6, 4), glowM(0xffe8a0))); m.position.set(Math.cos(a) * d, 0.05, Math.sin(a) * d); gal.add(m); }
   const beam = live(new THREE.Mesh(new THREE.CylinderGeometry(2.0, 1.9, 1.2, 28, 1, true), holoM(C.holo, 0.07))); beam.position.y = -0.7; gal.add(beam);
+  spot('holo', x, 2, z);
   // turning, and fading out of the way when the follow-cam swings through it (walking past it to the cockpit)
   const mats = [pts.material, beam.material], full = mats.map(m => m.opacity), at = new THREE.Vector3(x, 2.3, z);
   anim(gal, (g, t) => { g.rotation.y = t * 0.15; const k = THREE.MathUtils.clamp((camera.position.distanceTo(at) - 4.5) / 2, 0, 1); mats.forEach((m, i) => { m.opacity = full[i] * k; }); g.visible = k > 0.02; });
@@ -224,7 +226,7 @@ function lockerAndComms({ K, M, C, H }, lockerArt){
   const wx = SIDE_X(H);
   lockerArt(-wx, 3);
   // the comms: a wall console, three screens over it, a call blinking on one
-  K.box(wx + 0.3, 3, 0.6, 1.6, 1.1, M.dark);
+  K.box(wx + 0.3, 3, 0.6, 1.6, 1.1, M.dark); spot('radio', wx, 1.8, 3, 0.8);
   for (let i = -1; i <= 1; i++){
     const s = live(K.deco(new THREE.PlaneGeometry(0.9, 0.7), M.screen, wx - 0.05, 2.0, 3 + i * 1.0, 0, -PI / 2));
     anim(s, (m, t) => { m.material.opacity = i === 0 ? (Math.sin(t * 4) > 0 ? 0.95 : 0.35) : 0.55 + Math.sin(t * 0.9 + i) * 0.15; });

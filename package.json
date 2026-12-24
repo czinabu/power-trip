@@ -9,6 +9,7 @@
     "build": "vite build",
     "roadmap:check": "node tools/roadmap-check.mjs",
     "score:check": "node tools/score-check.mjs",
+    "sounds:check": "node tools/sound-check.mjs",
     "balance:check": "node tools/balance-check.mjs",
     "preview": "vite preview",
     "desktop": "node desktop/build.mjs run",

@@ -7,6 +7,7 @@ import { shared } from '../../state.js';
 import { spawnBarrel } from '../hazards.js';
 import { V3 } from '../../utils.js';
 import { arenaKit, seeded } from './kit.js';
+import { spot } from '../spots.js';
 
 /* THE CANYON (64 across, half 32), in a dust wind at noon.
      · the CANYON WALLS past the east and west edges, with ROCK SPURS running in from both sides (hard cover, a climb);
@@ -61,11 +62,11 @@ export function buildCanyonArena(L){
   CANYON_SPOTS.camps.forEach(([x, z], i) => {
     const n0 = mark();
     for (const [dx, dz] of [[-1.8, 1.6], [1.8, 1.6], [-1.8, 4.4], [1.8, 4.4]]) K.column(x + dx, z + dz, 0.1, 2.4, metalD, { wallKick: false, seg: 5, taper: 1 });
-    picture(K.deco(new THREE.BoxGeometry(4.2, 0.06, 3.4), tarp, x, 2.45, z + 3));
+    picture(K.deco(new THREE.BoxGeometry(4.2, 0.06, 3.4), tarp, x, 2.45, z + 3)); spot('flag', x, 2.45, z + 3, 1.2);
     K.box(x + 3.6, z + 3, 0.9, 0.9, 1.8, crate); K.box(x - 3.6, z + 3.2, 0.8, 0.8, 1.1, crate);
     K.box(x, z - 3.4, 2.6, 0.6, 1.6, rock);                                                       // the wall on the trail side
     picture(K.deco(new THREE.CircleGeometry(0.5, 10), i === 2 ? ember : metalD, x, 0.03, z + 0.4, -Math.PI / 2));   // his fire (the last one still warm)
-    named.camps.push(kids.slice(n0));
+    named.camps.push(kids.slice(n0)); if (i === 2) spot('fire', x, 0.1, z + 0.4, 0.6);
   });
   for (const [x, z] of [[-20, -14], [20, 6]]) spawnBarrel(V3(x, 0, z));
 

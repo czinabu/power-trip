@@ -28,6 +28,7 @@ export const shared = {
   placeLayout: 'temple',   // the level's own layout (arenaLayout may be a sound it borrows): picks the score (data/score.js PLACES)
   arenaLayout: 'temple',   // which authored layout is up (temple | foundry | plains) — picks the ambience, reverb and music palette
   ambient: null,   // drifting embers / ash / dust
+  spots: [],       // the things in the arena that make a sound of their own (world/spots.js)
   templeBrazier: null,
   refugeShip: null,   // the story mission's transport (world/arenas/refuge.js), animated by game/mission.js
   levelPhase: 'idle',   // the level's phase: written only through setPhase (game/run-state.js PHASES has every value and move)

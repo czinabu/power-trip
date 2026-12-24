@@ -21,6 +21,7 @@ import { autoSolids } from './autosolid.js';
 import { propOwner, dropProps } from './camblock.js';
 import { KINDS, zoneMats, meshKit } from './zones/zone-kit.js';
 import { ZONE_LOOKS, lookKit } from './zones/zone-look.js';
+import { spotsOf } from './zones/zone-spots.js';
 import { planJedha } from './zones/jedha-plan.js';
 import { planRuins } from './zones/ruins-plan.js';
 import { ZONE_TUNE as T, zoneByLayout } from '../data/zones.js';
@@ -57,7 +58,7 @@ export function buildZoneArena(L, opts = {}){
   const KS = meshKit(sky, ZS.M);   // (always the plain meshes here: the arena's auto colliders are read off them. paintSkyline puts the painted ones in after)
   for (const p of plan.pieces){
     const K = KINDS[p.t]; if (!K) continue;
-    K.solids(p, solids);
+    K.solids(p, solids); spotsOf(p);
     if (p.t === 'column' || p.t === 'tower' || p.t === 'minaret') pillars.push({ x: p.x, z: p.z, r: p.r, h: p.h });   // (wall-kick posts)
     if (p.sky){ K.mesh(p, KS); continue; }
     chunkAt(p.x, p.z).pieces.push(p);

@@ -15,6 +15,7 @@ import * as THREE from 'three';
 import { shared } from '../../state.js';
 import { arenaKit, seeded } from './kit.js';
 import { MISSION_WORLDS } from '../../data/worlds.js';
+import { spot } from '../spots.js';
 
 export const SITH_GATE = { half: 30, ring: { z: -25, r: 9 } };
 // the spots its missions and its guardian use
@@ -83,7 +84,7 @@ export function buildSithGateArena(L){
   ring.userData.passThrough = true;   // (it stands on its two feet: the feet are the solids)
   flat(K.deco(new THREE.TorusGeometry(gr - 0.9, 0.12, 6, 64), glow, 0, gr + 0.6, gz + 0.6));
   const membrane = flat(K.deco(new THREE.CircleGeometry(gr - 1.0, 48), veil, 0, gr + 0.6, gz));
-  membrane.renderOrder = 2;
+  membrane.renderOrder = 2; spot('gate', 0, 5, gz, 1.6);
   for (const sx of [-1, 1]){
     K.box(sx * 5.6, gz, 1.6, 1.6, 3.4, stoneD);   // its feet
     K.deco(new THREE.BoxGeometry(0.2, 2.6, 0.06), glow, sx * 5.6, 1.6, gz + 1.62).userData.noBake = true;
@@ -104,11 +105,11 @@ export function buildSithGateArena(L){
     m.userData.passThrough = true;
     K.slab(S.dais[0], S.dais[1], r * 0.72, r * 0.72, 0, h, { climbable: true });   // (each rise under a step: walked up)
   }
-  flat(K.deco(new THREE.RingGeometry(5.5, 5.9, 48), inlay, S.dais[0], 0.04, S.dais[1], -Math.PI / 2));
+  flat(K.deco(new THREE.RingGeometry(5.5, 5.9, 48), inlay, S.dais[0], 0.04, S.dais[1], -Math.PI / 2)); spot('altar', S.dais[0], 1.2, S.dais[1], 1.2);
   mark('dais');
   // the chains: beskar links in a line from the dais to each anchor, lying slack on the floor (pictures)
   for (const to of [S.seal, S.sky, S.line]){
-    const dx = to[0] - S.dais[0], dz = to[1] - S.dais[1], len = Math.hypot(dx, dz), n = Math.floor(len / 0.9);
+    const dx = to[0] - S.dais[0], dz = to[1] - S.dais[1], len = Math.hypot(dx, dz), n = Math.floor(len / 0.9); spot('chain', S.dais[0] + dx / 2, 0.2, S.dais[1] + dz / 2);
     for (let k = 3; k < n - 1; k++){
       const t = k / n, x = S.dais[0] + dx * t, z = S.dais[1] + dz * t;
       flat(K.deco(new THREE.TorusGeometry(0.32, 0.09, 5, 10), beskar, x, 0.1, z, Math.PI / 2, 0, Math.atan2(dx, dz) + (k % 2 ? Math.PI / 2 : 0)));

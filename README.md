@@ -96,8 +96,8 @@ npm run smoke:maps     # a short fight on each battle map, and what each one cos
 npm run smoke:collision  # no build needed: every map, hub and zone, for props you could walk or fall through
 ```
 
-`package.json` lists every suite (`smoke:*`), the combat sims (`sim:*`), perf probes (`perf*`) and
-`balance:check`. `npm run build` also runs `roadmap:check` first.
+`package.json` lists every suite (`smoke:*`), the combat sims (`sim:*`), perf probes (`perf*`),
+`balance:check` and `sounds:check`. `npm run build` also runs `roadmap:check` first.
 
 ### Windows desktop app
 

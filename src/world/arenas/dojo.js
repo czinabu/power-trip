@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { shared } from '../../state.js';
 import { arenaKit, seeded } from './kit.js';
 import { toon } from '../ink.js';
+import { spot } from '../spots.js';
 
 /* THE TRAINING ROOM (half-size 30, from its level's arena). One big open floor for the sandbox (game/sandbox.js), after the Jedi Temple's
    training rooms: nothing in the middle to snag a fight.
@@ -56,7 +57,10 @@ export function buildDojoArena(L){
     for (let a = -H; a <= H + 0.01; a += 4){
       put(new THREE.BoxGeometry(0.45, W, 0.4), a % 12 === 0 ? woodD : wood, a, W/2, off - 0.15);
       // small slatted vents low on every other bay, like the room's air grilles
-      if (Math.abs(a) % 8 === 4) for (let k = 0; k < 3; k++) put(new THREE.BoxGeometry(0.5, 0.06, 0.1), woodD, a + 1.6, 1.5 + k*0.16, off - 0.05);
+      if (Math.abs(a) % 8 === 4){
+        for (let k = 0; k < 3; k++) put(new THREE.BoxGeometry(0.5, 0.06, 0.1), woodD, a + 1.6, 1.5 + k*0.16, off - 0.05);
+        spot('fan', ns ? a + 1.6 : s*off, 1.6, ns ? s*off : a + 1.6, 0.5);
+      }
     }
     named.walls.push(kids.slice(n0));
   };

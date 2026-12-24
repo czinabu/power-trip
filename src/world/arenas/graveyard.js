@@ -7,6 +7,7 @@ import { shared, solids } from '../../state.js';
 import { spawnBarrel, spawnVent } from '../hazards.js';
 import { arenaKit, seeded } from './kit.js';
 import { fieldKit, coverSpots } from './field.js';
+import { spot } from '../spots.js';
 
 /* THE STARSHIP GRAVEYARD (160 across, half 80). The biggest field: long sightlines over the sand, broken up by the
    wreckage of an old battle. Built for squads moving from wreck to wreck:
@@ -68,12 +69,14 @@ export function buildGraveyardArena(L){
     at.tents[at.tents.length] = K.deco(new THREE.ConeGeometry(Math.hypot(hx, hz)*1.08, 1.4, 4, 1, true), cloth, x, h + 0.62, z, 0, Math.PI/4, 0);
     for (const [f, up] of [[0.5, 0.62], [0.2, 1.05]]) solids.push({ x, z, r: Math.min(hx, hz) * f * 1.4, h: h + up });   // the tent's peak
     { const e = Math.hypot(hx, hz) * 0.76; K.slab(x, z, e, e, h - 0.15, h + 0.15, { soft: true }); }   // and its cloth skirt past the walls
+    spot('flag', x, h, z);
     K.deco(new THREE.PlaneGeometry(1.2, 1.6), lamp, x, 0.85, z - hz - 0.02, 0, Math.PI, 0);
   }
   // the freighter: a saucer on the sand (collides as one wide drum), cockpit off the starboard side, a lit ramp
   at.ship = K.column(6, 60, 6, 2.6, hull, { wallKick: false, seg: 20, taper: 0.94 });
   at.shipTop = K.deco(new THREE.CylinderGeometry(4.6, 5.8, 0.8, 20), hullD, 6, 3.0, 60);
   solids.push({ x: 6, z: 60, r: 5.2, h: 3.4 });   // the upper hull ring on the drum
+  spot('engine', 6, 1.6, 55, 1.2);
   K.deco(new THREE.CylinderGeometry(1.0, 1.0, 3.6, 10), hullD, 12.6, 1.4, 56.6, Math.PI/2, 0, 0.5);
   for (const t of [-0.75, 0, 0.75]) solids.push({ x: 12.6 - 0.48*1.8*t, z: 56.6 + 0.88*1.8*t, r: 1.1, h: 2.4 });   // the cockpit tube reaches the sand past the drum: it collides along its length
   K.deco(new THREE.BoxGeometry(2.4, 0.2, 3), lamp, 6, 0.12, 52.6);
@@ -94,7 +97,7 @@ export function buildGraveyardArena(L){
     K.box(x - 1.8, z + 5.6, 1.1, 1.1, 1.6, rust);
     K.box(x + 0.4, z + 4.4, 1.1, 1.1, 3.3, hull);
     for (const [vx, vz] of GRAVEYARD_SPOTS.vents) spawnVent(V3(vx, 0, vz));
-    K.deco(new THREE.BoxGeometry(0.5, 0.2, 2.8), plasma, x, 0.3, z - r - 0.4); }
+    K.deco(new THREE.BoxGeometry(0.5, 0.2, 2.8), plasma, x, 0.3, z - r - 0.4); spot('wreck', x, h, z, 1.6); }
   // the crashed TIE: cockpit ball, one wing standing, one fallen flat (step onto it, double jump or fly onto the ball)
   { const [x, z] = PLAN.tie;
     K.column(x, z, 1.6, 3.0, imp, { wallKick: false, seg: 12, taper: 1 });
@@ -102,7 +105,7 @@ export function buildGraveyardArena(L){
     for (const [r, h] of [[1.85, 2.4], [1.2, 3.65]]) solids.push({ x, z, r, h });   // the ball is wider than the drum under it
     K.deco(new THREE.CircleGeometry(0.9, 8), dark, x, 1.9, z - 1.95, 0, Math.PI, 0);
     K.box(x + 4.6, z, 0.25, 3.0, 6.0, imp);
-    K.deco(new THREE.CylinderGeometry(3.1, 3.1, 0.2, 6), hullD, x + 4.6, 3.0, z, 0, 0, Math.PI/2);
+    K.deco(new THREE.CylinderGeometry(3.1, 3.1, 0.2, 6), hullD, x + 4.6, 3.0, z, 0, 0, Math.PI/2); spot('wreck', x + 4, 3, z, 1.2);
     K.box(x - 5, z + 1.5, 2.6, 2.6, 0.4, imp, { climbable: true });
     K.deco(new THREE.CylinderGeometry(0.4, 0.4, 3.4, 8), hullD, x + 2.9, 1.9, z, 0, 0, Math.PI/2);
     solids.push({ x: x + 2.9, z, hx: 1.7, hz: 0.4, h: 2.3, box: true }); }   // the strut from the ball to the wing
@@ -111,7 +114,7 @@ export function buildGraveyardArena(L){
     K.box(x, z, 0.9, 5, 1.4, hull);
     K.deco(new THREE.ConeGeometry(0.9, 2.6, 8), hull, x, 0.8, z + 6.2, Math.PI/2, 0, 0);
     solids.push({ x, z: z + 5.9, hx: 0.75, hz: 1.0, h: 1.5, box: true });   // the nose
-    K.deco(new THREE.BoxGeometry(0.5, 0.3, 1.6), red, x, 1.5, z - 1);
+    K.deco(new THREE.BoxGeometry(0.5, 0.3, 1.6), red, x, 1.5, z - 1); spot('wreck', x, 1, z, 0.8);
     for (const sx of [-1, 1]){
       K.box(x + sx*3.4, z - 2.6, 2.4, 0.8, 0.35, hullD, { climbable: true });
       K.deco(new THREE.CylinderGeometry(0.35, 0.35, 2.4, 8), hullD, x + sx*5.6, 0.5, z - 3.0, Math.PI/2, 0, 0);
@@ -126,9 +129,9 @@ export function buildGraveyardArena(L){
     K.deco(new THREE.BoxGeometry(6.5, 0.12, 2.9), stripe, x, 2.6, z);
     K.box(x + f*6.4, z + 0.4, 3.2, 1.4, 2.6, rust);
   }
-  K.gantry(16, -64, { a: imp, b: hullD, strut: imp, beacon: pal.beacon ?? 0xff5040 }, [1, 1]);
+  K.gantry(16, -64, { a: imp, b: hullD, strut: imp, beacon: pal.beacon ?? 0xff5040 }, [1, 1]); spot('chain', 16, 6, -64, 1.4);
   for (const [x, z] of [[-20, -50], [26, -50], [6, -56], [-50, -48], [-40, 30], [34, 30]]) spawnBarrel(V3(x, 0, z));
   // the lit command shack between the stacks
   K.box(-14, -60, 2.4, 2, 2.6, hullD);
-  K.deco(new THREE.PlaneGeometry(2.4, 0.8), lamp, -14, 1.9, -57.98);
+  K.deco(new THREE.PlaneGeometry(2.4, 0.8), lamp, -14, 1.9, -57.98); spot('radio', -14, 1.9, -58); spot('generator', -14, 1, -62.4);
 }

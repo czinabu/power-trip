@@ -90,7 +90,7 @@ const binders = {
 export function bindActor(name, fn){ binders[name] = fn; }
 function makeActor(def, x, z, yaw){
   // (in the mission's uniform: enemies/look.js) (a saber wielder in its own face and clothes: data/saber-cast.js)
-  const base = foeType(ENEMY_TYPES[def.foe] ? def.foe : 'duelist');
+  const base = foeType(ENEMY_TYPES[def.foe] ? def.foe : 'duelist', !!def.name);
   const g = buildEnemyMesh(def.dress ? { ...base, ...def.dress } : base, { look: castId(def.name, def.mid) });   // (dress: a named foe's own model)
   const look = g.userData.look;
   g.scale.multiplyScalar(def.scale || 1);

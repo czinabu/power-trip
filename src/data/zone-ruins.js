@@ -5,16 +5,12 @@
 // same game code runs them: game/zone-fights.js, game/zone-quests.js, game/secrets.js. Edit the words freely.
 //
 // Act IV's endgame: the Choir hits harder than Jedha's patrols ever did (tiers 4 to 7), and every patrol wears its robes
-// (CHOIR_LOOK, the look data/missions-gate.js gives Act IV's foes).
+// (data/factions.js CHOIR, as Act IV's foes do).
 
 // a giver's look (the hero model's parts and colours, as data/temple-folk.js has them): robe, tunic, skin, hair, and any parts
 const robe = (robe, tunic, skin, hair, parts = {}) => ({ parts: { robe: 'outer', hair: 'short', ...parts }, palette: { skin, hair, robe, tabard: robe, tunic } });
 // Kast's people: Republic olive and grey, no robe
 const kast = (tunic, skin, hair, parts = {}) => robe(0x4a5040, tunic, skin, hair, { robe: 'none', ...parts });
-
-// THE HOLLOW CHOIR: black robes over old armour, violet eyes (data/missions-gate.js CHOIR, kept in step by hand)
-const CHOIR_TROOP = { model: 'storm', color: 0x26222c, eye: 0xb46bff, cloth: 0x3a1a3a };
-export const CHOIR_LOOK = { blaster: CHOIR_TROOP, grenadier: CHOIR_TROOP, sniper: CHOIR_TROOP, officer: { ...CHOIR_TROOP, model: 'officer', cloth: 0x6a3a8a } };
 
 export const RUINS_LIFE = {
   threat: {

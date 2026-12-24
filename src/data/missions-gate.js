@@ -13,12 +13,10 @@
 
 import { KAMINO_SPOTS } from '../world/arenas/kamino.js';
 import { SITH_GATE_SPOTS } from '../world/arenas/sith-gate.js';
+import { CHOIR } from './factions.js';
 
 const all = (v) => ({ jedi: v, mando: v, trooper: v });
 const GRANT = { jedi: ['throw', 'slam'], mando: ['grapple', 'birds'], trooper: [] };
-// THE HOLLOW CHOIR: the cult that hears Kharel. Black robes over old armour, violet eyes
-const CHOIR_TROOP = { model: 'storm', color: 0x26222c, eye: 0xb46bff, cloth: 0x3a1a3a };
-export const CHOIR = { blaster: CHOIR_TROOP, grenadier: CHOIR_TROOP, sniper: CHOIR_TROOP, officer: { ...CHOIR_TROOP, model: 'officer', cloth: 0x6a3a8a } };
 const S = SITH_GATE_SPOTS;
 const GATE_SHELF = { story: 'gate', act: 0 };
 

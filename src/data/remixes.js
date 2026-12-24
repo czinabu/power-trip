@@ -8,28 +8,15 @@
 // same id always builds the same mission (seeded dice, like the arcade's), so a co-op guest and a reload play exactly
 // the one the host picked. data/arcade.js missionById builds them.
 //
-// Tuning: FACTIONS (whose troops can stand in), and the twists' own settings in data/twist-deck.js.
+// Tuning: whose troops can stand in (data/factions.js FACTIONS), and the twists' own settings in data/twist-deck.js.
 
 import { MISSIONS } from './missions.js';
 import { dice } from './arcade.js';
 import { dealTwists, deckName, fitsOn } from './twist-deck.js';
-import { PURGE, TURNED } from './allies.js';
-import { CHOIR } from './missions-gate.js';
+import { FACTIONS } from './factions.js';
 
 export const REMIX_PREFIX = 'remix:';
 export const isRemixId = (id) => typeof id === 'string' && id.startsWith(REMIX_PREFIX);
-
-// whose troops a remix sends in (a look per enemy type, data/foe-looks.js style: what isn't listed keeps its own)
-const IRON = { model: 'storm', color: 0x4a4a52, eye: 0xffa040, cloth: 0x2a2a30 };
-const RED = { model: 'storm', color: 0x8a1a1a, eye: 0xffd27a, cloth: 0x2a0a0a };
-export const FACTIONS = [
-  { key: 'empire', name: 'THE EMPIRE', look: null },
-  { key: 'purge', name: 'THE PURGE', look: PURGE },
-  { key: 'turned', name: 'THE TURNED', look: TURNED },
-  { key: 'choir', name: 'THE HOLLOW CHOIR', look: CHOIR },
-  { key: 'iron', name: 'THE IRON GUARD', look: { blaster: IRON, grenadier: IRON, sniper: IRON, officer: { ...IRON, model: 'officer', cloth: 0x4a4a52 } } },
-  { key: 'red', name: 'THE CRIMSON GUARD', look: { blaster: RED, grenadier: RED, sniper: RED, officer: { ...RED, model: 'officer', cloth: 0x8a1a1a } } },
-];
 
 // every story mission that can be remixed: one that stands on its own on the Missions page, with an objective a
 // twist from the deck can go on
@@ -72,7 +59,7 @@ export function remixMission(id){
     faction: pick.name, sig: sig.map(deckName),
     blurb: src.blurb + ', remixed: ' + sig.map(deckName).join(', ').toLowerCase() + ', against ' + pick.name.toLowerCase(),
     level: { ...src.level, name: 'REMIX — ' + src.level.name.replace(/^[A-Z ]+\s*—\s*/, '') },
-    foeLook: pick.look || undefined,
+    side: pick.key, foeLook: pick.look || undefined,
     campaignOnly: false, story: undefined, opening: undefined,
     objectives,
   };

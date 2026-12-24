@@ -35,6 +35,8 @@ import { beginWave } from './readout.js';
 import { coopRun } from '../net/run.js';
 import { meetWarbringer } from './codex.js';
 import { noteSurvivalWave, noteSquadWave } from './profile.js';
+import { factionOf } from '../data/factions.js';
+import { setFoeLook } from '../enemies/look.js';
 
 /* ============================================================
    SURVIVAL / ENDLESS MODE — escalating waves, mutators, milestone spikes, arena rotation, repeatable power-ups.
@@ -133,17 +135,23 @@ export function startEndless(){
   }
   showBanner('SURVIVAL', 'They will not stop coming. Neither will you.', 3.0);
 }
+/* whose troops come at you in each arena (data/factions.js), in ENDLESS_ARENAS' order: the Empire's to begin with, then a
+   side with a way of fighting of its own every five waves. It goes by the arena, so a co-op guest meets the host's */
+const ARENA_SIDES = ['empire', 'drill', 'choir', 'turned', 'purge', 'empire'];
+export const arenaSide = (rot) => factionOf(ARENA_SIDES[rot % ARENA_SIDES.length]);
 // rebuild the arena in place at a milestone — clear the field, build, recentre the player (NO run reset)
 export function rotateEndlessArena(L){
   for (const e of enemies) removeEnemy(e); enemies.length = 0;
   for (const b of bolts) scene.remove(b.mesh); bolts.length = 0;
   clearGrenades();
   G.spawnQueue.length = 0;
+  const side = arenaSide(G.arenaRot);
+  setFoeLook(side.look);   // (before the arena goes up: engine/prewarm.js builds its troops with it)
   buildArena(L);
   { const spot = findClearSpawn(0, shared.arenaHalf*0.42, CFG.player.radius + 1.0); playerPos().set(spot.x, 0, spot.z); }
   player.vel.set(0,0,0); player.moveVel.set(0,0,0); player.vy = 0;
   regroupSquad();   // the squad comes along
-  showBanner('', 'A NEW KILLING GROUND', 1.8);
+  showBanner(side.look ? side.name : '', 'A NEW KILLING GROUND', side.look ? 2.6 : 1.8);
 }
 export function startEndlessWave(){
   G.endlessWave++; G.waveTotal++;

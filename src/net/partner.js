@@ -130,6 +130,7 @@ on('s', (m) => {
   if (!held){ want.pos.set(m.x, m.y, m.z); want.yaw = m.yaw; }
   want.ap = +m.ap || 0;
   mate.vel.set(m.vx || 0, 0, m.vz || 0);
+  mate.knocked = Array.isArray(m.kb) ? { x: +m.kb[0] || 0, z: +m.kb[1] || 0 } : null;
   mate.down = !!m.down;
   mate.trooper = m.hero === 'trooper';   // the ARC trooper: foes fight them the cover fight (enemies/coverfight.js)
   mate.cover = Array.isArray(m.cv) ? { nx: m.cv[0], nz: m.cv[1], low: !!m.cv[2], top: m.cv[3], hidden: !!m.cv[4] } : null;
@@ -162,6 +163,7 @@ export function updateCoop(dt){
       const m = { t: 's', x: +p.x.toFixed(2), y: +p.y.toFixed(2), z: +p.z.toFixed(2), yaw: +player.group.rotation.y.toFixed(3),
         vx: +(player.moveVel.x + player.vel.x).toFixed(2), vz: +(player.moveVel.z + player.vel.z).toFixed(2),
         hero: G.hero, play: G.mode === 'play', down: !!player.downed || G.mode === 'dead', w: worldKey(),
+        kb: G.gt - (player.lastHurt ?? -9) < 0.5 ? [+player.moveVel.x.toFixed(2), +player.moveVel.z.toFixed(2)] : undefined,   // just hit: how much of that is their own doing (enemies/ways/choir.js)
         pz: G.paused || G.skillSelect ? 1 : 0,   // in a menu: foes leave them be (player/players.js huntable), and their tag says so
         ap: +heroAim().dir.y.toFixed(3),   // the aim's pitch (sine, + up): where their powers point up or down (player/aim.js)
         cv: coverOut(),                      // the ARC trooper's cover: the host's foes aim and flank by it (trooper/cover.js)

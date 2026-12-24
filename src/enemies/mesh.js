@@ -329,6 +329,7 @@ function imperial(k, t, o){
   }
   const parts = ['base', ...(k.bare ? [] : [o.helm, ...((PATTERN[o.helm] || [])[k.hv || 0] || [])])];
   dress(k, set, parts, o.paint && ((key, P) => o.paint[P.name.replace(/[LR]$/, '')]), B);
+  if (k.kit === 4) robes(k, B);
   const marks = [[], ['pauldron'], ['stripes', ...(k.bare ? [] : [o.helm + 'flash'])], ['radio']][k.v];
   if (marks.length) dress(k, 'imp', marks, null, B);
   return k;
@@ -659,6 +660,13 @@ function armourKit(k, w, kit){
   }
 }
 
+/* 4 THE CHOIR'S ROBES (data/factions.js): a long hooded robe over the armour, cut in Blender for the saber cast and let
+   out to go over plates and a bucket */
+function robes(k, B){
+  if (!dressed('robe')) return;
+  dress(k, 'robe', ['outer', 'cowl', 'hood'], null, { ...B, chest: (B.chest || 1) * 1.12, deep: (B.deep || 1) * 1.16, arm: (B.arm || 1) * 1.16, hips: (B.hips || 1) * 1.12, leg: 1.1, head: (B.head || 1) * 1.2 });
+}
+
 /* what a bare head may wear (data/foe-looks.js hat): 'goggles' pushed up on the brow, a cloth 'band' round the head */
 function headgear(k, h, hat){
   if (!hat) return;
@@ -690,13 +698,19 @@ export const facesOf = (t, v) => t.model === 'acolyte' ? ACOLYTES.map((_, i) => 
 function resolveLook(t, o, rnd){
   if (o.person) return { v: 0, ...o.person };
   const pool = lookPool(t.model);
-  if (pool && o.lookIndex != null) return pool[o.lookIndex % pool.length];
-  if (pool && o.variant == null && o.face == null) return pool[Math.floor(rnd() * pool.length)];
+  if (pool && o.lookIndex != null) return garbed(t, pool[o.lookIndex % pool.length]);
+  if (pool && o.variant == null && o.face == null) return garbed(t, pool[Math.floor(rnd() * sideLooks(t, pool.length))]);
   const v = o.variant ?? pickVariant(t, rnd);
   const faces = facesOf(t, v), fi = o.face ?? faces[Math.floor(rnd() * faces.length)];
   const F = fi < 0 || t.model === 'acolyte' ? null : t.model === 'clone' ? CLONE_FACE : FACES[fi % FACES.length];
   return { v: v === 4 ? 0 : v, bare: v === 4 && !!BARE[t.model], face: F, fi };
 }
+// a side's garb laid over a unit's own look (data/factions.js), and how many looks each of its types comes in: a side
+// dresses alike, and every one of them is built before the fight (engine/prewarm.js)
+const garbed = (t, L) => { if (!t.garb) return L; const g = { ...L, ...t.garb }; if (g.kit === 4 && g.face && TIED[g.face.style]) g.face = { ...g.face, style: 'part' }; return g; };
+const TIED = { bun: 1, ponytail: 1, braid: 1, long: 1 };   // (tied-back hair would come through the back of a hood)
+export const SIDE_LOOKS = 5;
+export const sideLooks = (t, n) => t.sided ? Math.min(SIDE_LOOKS, n) : n;
 function pickVariant(t, rnd){
   if (!MARKED.has(t.model)) return 0;
   if (BARE[t.model] && rnd() < 0.12) return 4;
@@ -835,6 +849,11 @@ function rifle(k, t, w, long, gear = null){
   if (long) k.glow(new THREE.SphereGeometry(0.035, 8, 6), t.eye, g, [0, 0.11, 0.15]);   // scope eye (the marksman tell)
   return g;
 }
+
+// a body that usually carries a rifle (the clone, the battle droid), sent in with a blade in its hand
+const bladed = (t) => !t.ranged && (t.weapon === 'sword' || t.weapon === 'pike' || t.weapon === 'maul');
+// what those two hold is part of their bake (every other model always holds the same thing)
+const heldKey = (t) => t.model === 'clone' || t.model === 'b1' ? (bladed(t) ? '/' + t.weapon : t.model === 'b1' && t.ranged ? '/gun' : '') : '';
 
 // the Imperial cog as ONE glow mesh: a hex ring and six teeth
 let _cog = null;
@@ -1018,7 +1037,11 @@ export const MODELS = {
     if (dressed('b1')){   // the droid modelled in Blender (tools/blender/droid.py)
       const B = { chest: 0.92 };
       k = outfitBody(k, B);
-      sideArm(k, 1, 1, [-0.12, 0, 0.0], { bend: -0.25 }); sideArm(k, 1, -1, [-0.12, 0, 0.0], { bend: -0.25 });
+      const armed = t.ranged || bladed(t);   // the line droids (the captain's drill: data/factions.js); the saboteur has only its charge
+      if (armed && k.dv === 2) k.dv = 0;     // (one that has lost an arm can't hold a rifle)
+      if (t.ranged) rifle(k, t, 1, false, ['dc15', 'dc15-stock-full']);
+      else if (armed){ sideArm(k, 1, -1, [-0.12, 0, 0.0], { bend: -0.25 }); weaponArm(k, t, 1); }
+      else { sideArm(k, 1, 1, [-0.12, 0, 0.0], { bend: -0.25 }); sideArm(k, 1, -1, [-0.12, 0, 0.0], { bend: -0.25 }); }
       const h = k.bone('head', k.root, [0, 1.96, 0], [0.12, 0, 0], NECK);
       k.rig.head = h;
       const flat = { outline: false };
@@ -1036,9 +1059,11 @@ export const MODELS = {
         m.position.set(0.069*s, 0.138, 0.066); eyes.add(m);
       }
       // the charge: a glowing core in a ribbed cage, strapped across the chest
-      k.glow(new THREE.SphereGeometry(0.15, 12, 10), t.eye, k.root, [0, 1.5, 0.2], [0,0,0], { unique: true, tag: 'bombCore' });
-      for (const a of [0, PI/2]) k.add(new THREE.TorusGeometry(0.17, 0.018, 6, 20), 'metal', k.root, [0, 1.5, 0.2], [0, a, 0], flat);
-      k.add(block(0.44, 0.045, 0.06, 0.3), 'leather', k.root, [0, 1.5, 0.09], [0, 0, 0.5], flat);
+      if (!armed){
+        k.glow(new THREE.SphereGeometry(0.15, 12, 10), t.eye, k.root, [0, 1.5, 0.2], [0,0,0], { unique: true, tag: 'bombCore' });
+        for (const a of [0, PI/2]) k.add(new THREE.TorusGeometry(0.17, 0.018, 6, 20), 'metal', k.root, [0, 1.5, 0.2], [0, a, 0], flat);
+        k.add(block(0.44, 0.045, 0.06, 0.3), 'leather', k.root, [0, 1.5, 0.09], [0, 0, 0.5], flat);
+      }
       // the unit's paint: a commander's head and shoulders in its colour, a security droid's dark, a salvaged arm unpainted
       const lead = { skull: 'mark', cap: 'mark' }, dark = { skull: 'black', jaw: 'metal', cap: 'black', packlid: 'black' }, bare = { upper: 'metal', fore: 'metal', cap: 'metal' }, painted = { cap: 'mark', keel: 'mark', jaw: 'mark' };
       const paint = [{}, lead, bare, dark, painted][k.dv || 0];
@@ -1059,7 +1084,9 @@ export const MODELS = {
     k.add(loft([{ y:1.28, w:0.36, d:0.2 }, { y:1.5, w:0.44, d:0.28 }, { y:1.72, w:0.42, d:0.26 }, { y:1.8, w:0.3, d:0.2 }], SOFT_BODY), 'armor');
     k.add(block(0.32, 0.4, 0.18, 0.3), 'armor2', k.root, [0, 1.52, -0.2]);   // backpack
     k.add(loft([{ y:1.78, w:0.05, d:0.05 }, { y:2.02, w:0.045, d:0.045 }], ngon(6)), 'metal', k.root, [0, 0, 0.03], [0.18, 0, 0]);   // neck
-    for (const s of [-1, 1]){
+    const armed = t.ranged || bladed(t);
+    if (t.ranged) rifle(k, t, 0.9, false); else if (armed){ sideArm(k, 0.9, -1, [-0.12, 0, 0.0]); weaponArm(k, t, 0.9); }
+    else for (const s of [-1, 1]){
       const sh = k.group(k.root, [0.25*s, 1.72, 0], [-0.15, 0, 0.14*s]);
       const arm = k.dv === 2 && s < 0 ? 'metal' : 'armor';   // a salvaged arm off another droid, unpainted
       k.add(block(0.11, 0.1, 0.11, 0.4), k.dv === 1 || k.dv === 4 ? 'mark' : k.dv === 3 ? 'black' : 'armor2', sh);   // (a commander's and a painted unit's shoulders in its paint, security's dark)
@@ -1095,6 +1122,7 @@ export const MODELS = {
       const m = new THREE.Mesh(new THREE.SphereGeometry(0.025, 6, 5), new THREE.MeshBasicMaterial({ color: t.eye, toneMapped: false }));
       m.position.set(0.055*s, 0.03, 0.07); eyes.add(m);
     }
+    if (armed) return;
     // the charge: a glowing core in a ribbed cage, strapped across the chest
     k.glow(new THREE.SphereGeometry(0.17, 12, 10), t.eye, k.root, [0, 1.5, 0.2], [0,0,0], { unique: true, tag: 'bombCore' });
     for (const a of [0, PI/2]) k.add(new THREE.TorusGeometry(0.19, 0.022, 5, 12), 'metal', k.root, [0, 1.5, 0.2], [0, a, 0], { outline: false });
@@ -1110,11 +1138,13 @@ export const MODELS = {
       k.add(block(0.13, 0.055, 0.02, 0.3), 'black', k.root, [0.125*b, 1.6, 0.186], [-0.12, 0.3, 0], { outline: false });   // rank plaque
       for (let i = 0; i < 3; i++) k.glow(new THREE.BoxGeometry(0.022, 0.022, 0.01), i ? 0x4a8cff : 0xff3a2a, k.root, [0.09*b + i*0.035, 1.602 - (i % 2)*0.012, 0.207 - i*0.011], [-0.12, 0.3, 0]);
       for (const x of [-0.09, -0.125]) k.add(loft([{ y:0, w:0.022, d:0.022 }, { y:0.07, w:0.022, d:0.022 }], ngon(10)), 'metal', k.root, [x*b, 1.58, 0.19], [-0.12,0,0], { outline: false });   // code cylinders
-      cape(k, [[-0.23,0],[0.23,0],[0.3,-0.94],[0.18,-1.0],[-0.18,-1.0],[-0.3,-0.94]], [0, 1.8, -0.17], 0.16);   // a short service cape off both shoulders
-      sideArm(k, 1, -1, [0.35, 0, 0.0], { bend: -1.2 });   // hand tucked at the small of its back
+      const cloak = k.kit === 4;   // (the Choir's: its long hooded robe in the cape's place, both hands free to raise)
+      if (!cloak) cape(k, [[-0.23,0],[0.23,0],[0.3,-0.94],[0.18,-1.0],[-0.18,-1.0],[-0.3,-0.94]], [0, 1.8, -0.17], 0.16);   // a short service cape off both shoulders
+      sideArm(k, 1, -1, cloak ? [-0.12, 0, 0] : [0.35, 0, 0.0], { bend: cloak ? -0.35 : -1.2 });   // hand tucked at the small of its back
       weaponArm(k, t, 1);
       helmet(k, 'officer', t);
       dress(k, 'officer', ['base'], null, B);
+      if (cloak) robes(k, { ...B, head: 0.92 });
       return;
     }
     const w = 0.94 * k.bw;
@@ -1178,14 +1208,15 @@ export const MODELS = {
     const w = 1;
     if (dressed('clone')){   // the ARC trooper's own Phase II plate (tools/blender/npc.py)
       k = outfitBody(k);
-      rifle(k, t, w, false, ['dc15', 'dc15-stock-full']); rifleSling(k, 0.85);
+      if (bladed(t)){ sideArm(k, 1, -1, [-0.12, 0, 0.0]); weaponArm(k, t, 1); }   // (a side's swords wear its armour too: data/factions.js)
+      else { rifle(k, t, w, false, ['dc15', 'dc15-stock-full']); rifleSling(k, 0.85); }
       outfitHead(k, t, 'clone', 'lensfilm');
       dress(k, 'clone', ['base', ...(k.bare ? [] : ['helmet']), ...[[], ['pauldron'], ['stripes', 'chevrons', ...(k.bare ? [] : ['veteran'])], ['radio']][k.v]]);
       return;
     }
     legs(k, w); hips(k, w, { holster: true }); k = upper(k); torso(k, w); pauldrons(k, w, 'cloth', 0.85);
     k.add(block(0.32, 0.05, 0.03, 0.3), 'cloth', k.root, [0, 1.74, 0.19], [0,0,0], { outline: false });   // the chest stripe
-    rifle(k, t, w, false); rifleSling(k, w);
+    if (bladed(t)){ sideArm(k, w, -1, [-0.12, 0, 0.05]); weaponArm(k, t, w); } else { rifle(k, t, w, false); rifleSling(k, w); }
     helmet(k, 'clone', t);
   },
   // THE MARSHAL — the ARC trooper's batch-brother and rival, a clone COMMANDER in black-and-gold purge armour
@@ -1448,7 +1479,7 @@ export function buildEnemyMesh(t, o = {}){
   const look = t.model === 'acolyte' ? (o.look && lookById(o.look)) || ACOLYTES[(fi < 0 ? 0 : fi) % ACOLYTES.length] : null;
   const carry = L.bare && ((t.bare && typeof t.bare === 'string' && t.bare) || (FOE_LOOKS[t.model] && FOE_LOOKS[t.model].carry) || BARE[t.model]);
   const id = look ? 'saber:' + (o.look && lookById(o.look) ? o.look : 'acolyte' + fi) + ':' + t.color.toString(16) + ':' + t.eye.toString(16)
-    : t.model + ':' + t.color.toString(16) + ':' + t.eye.toString(16) + (t.cloth != null ? ':' + t.cloth.toString(16) : '') + lookKey(L);
+    : t.model + heldKey(t) + ':' + t.color.toString(16) + ':' + t.eye.toString(16) + (t.cloth != null ? ':' + t.cloth.toString(16) : '') + lookKey(L);
   const pal = look ? lookPalette(look) : null;
   if (pal && !(o.look && lookById(o.look))){   // the rank and file keep their type's colours (deeper: black robes, not grey plate), unless their face's look names its own
     const own = look.colors || {};
@@ -1489,7 +1520,7 @@ export function buildEnemyMesh(t, o = {}){
   g.add(vis);
   if (baked.sheets) attachCapes(vis.userData, vis, baked.sheets);
   const u = g.userData = vis.userData;
-  u.armSwing = ARM_SWING[t.model] || null;
+  u.armSwing = ARM_SWING[t.model] || (bladed(t) ? ARM_SWING.purge : null);
   u.model = t.model;   // its stance (enemies/upper.js STANCE)
   u.soft = true;       // one continuous body: the trunk can bend further without opening a seam (enemies/upper.js BEND)
   u.look = look;       // a saber wielder's look (data/saber-cast.js): its blade colour, its side

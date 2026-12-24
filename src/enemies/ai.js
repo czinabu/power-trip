@@ -13,7 +13,6 @@ import { TROOPER } from '../data/trooper.js';
 import { playerPos, stance } from '../player/helpers.js';
 import { bomberExplode, updateAimLine, warbringerSlam, breakJetpack } from './specials.js';
 import { damageEnemy, hostileTargetFor, easeWeaponHome, telegraphWindup, staggerEnemy } from './damage.js';
-import { fireBolt } from './bolts.js';
 import { damageBoss } from '../boss/boss.js';
 import { spawnGroundShock } from '../fx/vfx.js';
 import { tellFx } from '../fx/tells.js';
@@ -47,20 +46,22 @@ import { patrolStep } from './patrol.js';
 import { foeAllyTarget, hurtAlly } from '../allies/squad.js';
 import { mutOn } from '../data/ngplus.js';
 import { heroFor } from './targets.js';
-import { updateBubble, heldBy, wideAim } from './bubble.js';
+import { updateBubble, heldBy } from './bubble.js';
 import { BUBBLE } from '../data/duel-bubble.js';
 import { hooks } from '../net/run.js';
-import { coverSteer, vsTrooper, heroExposedFrom, heroAimH, suppSlow } from './coverfight.js';
+import { coverSteer, vsTrooper, heroExposedFrom, suppSlow } from './coverfight.js';
 import { dangerSteer } from './danger.js';
 import { CIV, CIV_TUNE, civSteer, civSeparate, civTarget } from '../game/civilians.js';
 import { flungPose, flungLegs, slumpDead } from './flung.js';
 import { FLUNG } from '../data/room-react.js';
 import { routStep } from './rout.js';
+import { fireAt } from './fire.js';
+import { updateWays, drawWays, habitOf, waySteer, walksIn, walkOn } from './ways.js';
 
 const NAV_EVERY = 0.1;      // seconds between a foe's route checks (the field itself refreshes in nav.js)
 const STUCK_AFTER = 0.5;    // window (s) over which a chasing foe must make headway, or it sidesteps to work itself free
 const CVS = { x: 0, z: 0, pace: 1 }, DNG = { x: 0, z: 0 };
-const steer = { x: 0, z: 0 }, appr = { x: 0, z: 0 }, civNudge = { x: 0, z: 0 }, CIV_AIM = V3(0, 0, 0), WIDE = V3(0, 0, 0);
+const steer = { x: 0, z: 0 }, appr = { x: 0, z: 0 }, civNudge = { x: 0, z: 0 }, CIV_AIM = V3(0, 0, 0), WAY = { x: 0, z: 0, pace: 1 };
 
 /* THE CROWD'S HOT LOOPS, KEPT SMALL — every foe checks every other foe (separation) and every solid (obstacle avoidance)
    each frame. Inside updateEnemies (too big for the engine's optimizing compiler) those loops boxed each number and made
@@ -101,20 +102,6 @@ function solidThreat(x, z, hx, hz, er, out){
   }
   out.str = threatStr; out.perp = threatPerp; out.od = threatOd; out.rad = threatRad;
   return threat;
-}
-
-// a ranged foe lets fly at its target's TORSO including height — so a foe on a ledge gets shot AT, and bolts arc up to
-// reach you (rather than skimming the ground and hitting you on top by accident). spread jitters a burst's later shots.
-// wide: a shot at a hero in a duel (enemies/bubble.js), which mostly tears past them
-function fireAt(e, tgtPos, spread, wide){
-  const g = e.group, t = e.t;
-  const muzzle = V3(g.position.x, g.position.y+1.5, g.position.z);
-  if (wide) tgtPos = wideAim(muzzle, tgtPos, WIDE);
-  const aimH = e.hero && tgtPos === e.hero.pos ? heroAimH(e.hero) : 1.4;   // (the ARC trooper ducked behind low cover: what shows of him, enemies/coverfight.js)
-  const aimDir = V3(tgtPos.x, tgtPos.y + aimH, tgtPos.z).sub(muzzle).normalize();
-  if (spread){ aimDir.x += rand(-spread, spread); aimDir.y += rand(-spread, spread) * 0.5; aimDir.z += rand(-spread, spread); aimDir.normalize(); }
-  e.kick = 1;   // the shoulders take the recoil (enemies/upper.js)
-  fireBolt(muzzle, aimDir, t.boltSpeed * (mutOn('marksmen') ? 1.4 : 1), (e.converted ? t.dmg * CFG.convertDmgMult : t.dmg) * enemyDmgScale(), e.converted, false, e);
 }
 
 /* is there real cover between a melee foe and its target, tall enough that a swing can't reach over it? A solid the
@@ -163,6 +150,7 @@ export function updateEnemies(dtAll){
   const pp = playerPos();
   updateNav(dtAll, pp);    // refresh the flow field toward the player (nav.js)
   updateBubble();       // who is in a 1v1 duel, so the troops round it give it room (bubble.js)
+  updateWays(dtAll);       // each side's own way of fighting: who has a part to play, and where it is sent (ways.js)
   updateDirector(dtAll);   // hand out attack tokens before anyone decides to swing
   for (const e of enemies) flowReset(e);   // every pose back as the AI left it, before anything reads it (enemies/flow.js)
   updateSaberLock(dtAll);  // a bind in progress (duel.js) runs before the foe it holds
@@ -204,7 +192,8 @@ export function updateEnemies(dtAll){
     let tgtPos = hp, tgtEnemy = null, tgtBoss = false;
     // a MISSION foe with a goal (game/mission.js: the ramp during the hold) marches on it, and only turns on the hero
     // when the hero is in its way (within goal.aggro). At the goal it stays and attacks what's there.
-    if (e.goal && !e.converted && Math.hypot(hp.x - g.position.x, hp.z - g.position.z) > e.goal.aggro) tgtPos = e.goal.pos;
+    // (nor when it has a part to play in its side's way of fighting: that is done to the hero, enemies/ways.js)
+    if (e.goal && !e.converted && !e.wayBusy && Math.hypot(hp.x - g.position.x, hp.z - g.position.z) > e.goal.aggro) tgtPos = e.goal.pos;
     if (e.converted){
       const tt = hostileTargetFor(e);
       if (tt){ tgtPos = tt.pos; tgtEnemy = tt.enemy; tgtBoss = tt.boss; }
@@ -215,7 +204,10 @@ export function updateEnemies(dtAll){
     // THE DUEL BUBBLE — its hero is in a 1v1 (a boss, a champion, a duellist on its turn): the rank and file give it room
     // (bubble.js, data/duel-bubble.js). They'd rather fight the squad, and hold back from the duel when they can't
     const inDuel = !!heldBy(e, hero);
-    const tgtAlly = foeAllyTarget(e, hp, inDuel), onAlly = !!tgtAlly;
+    // (one with a part in its side's way of fighting is after the hero: enemies/ways.js)
+    if (e.wayBusy) e.onAlly = false;
+    const tgtAlly = e.wayBusy ? null : foeAllyTarget(e, hp, inDuel), onAlly = !!tgtAlly;
+    const W = habitOf(e);   // how its side carries itself (data/ways.js habit), or null: as the Empire does
     if (onAlly) tgtPos = tgtAlly.group.position;
     // THE PEOPLE BEING GOT OUT — a trooper sent at them (game/mission.js civHunt) shoots at the line instead, until the
     // hero comes close enough to make it deal with them first (game/civilians.js)
@@ -248,7 +240,9 @@ export function updateEnemies(dtAll){
         break;
       case 'chase': {
         if (e.patrol && patrolStep(e, dt)) break;   // a guard on his beat who hasn't seen you (enemies/patrol.js): no fight yet
-        if (tgtPos) turnToward(g, Math.atan2(tx, tz), dist < t.range + ENGAGE.ringPad + 3 ? MOVE.combatTurnRate : MOVE.turnRate, dt);
+        const looksAhead = e.waySpot && e.waySpot.face && e.mv && e.mv.x * e.mv.x + e.mv.z * e.mv.z > 9;   // (sent somewhere at a run: it looks where it is going)
+        if (looksAhead) turnToward(g, Math.atan2(e.mv.x, e.mv.z), MOVE.combatTurnRate, dt);
+        else if (tgtPos) turnToward(g, Math.atan2(tx, tz), dist < t.range + ENGAGE.ringPad + 3 ? MOVE.combatTurnRate : MOVE.turnRate, dt);
         if (e.stunT > 0) break;   // reeling from a saber hit — no step, no swing this beat
         if (e.dummy || e.aiHold){   // TRAINING target (or a held foe: e.aiHold above): it stands and takes it, and walks back to its post when knocked off it
           const hx = e.home.x - g.position.x, hz = e.home.z - g.position.z, hd = Math.hypot(hx, hz);
@@ -274,9 +268,10 @@ export function updateEnemies(dtAll){
           }
         }
         // OFFICER — calls a volley or a flank with you in sight (tactics.js) · LANCER — plants and lunges from mid range
-        if (t.officer && tgtPos && !onAlly && !held && tryOrder(e, dt, dist, tgtPos)) break;   // (no volley called on a duel)
+        // (a side with a way of its own has that instead of the Empire's orders: enemies/ways.js)
+        if (t.officer && !e.way && tgtPos && !onAlly && !held && tryOrder(e, dt, dist, tgtPos)) break;   // (no volley called on a duel)
         // (a lancer circling in the ring waits its turn like the rest: it lunges with a token, or to close from afar)
-        if (t.lancer && tgtPos && !held && !(e.supHold > G.gt) && (e.token || dist > t.range + ENGAGE.ringPad + 1) && tryLunge(e, dt, dist, tgtPos)) break;
+        if (t.lancer && tgtPos && !held && !e.wayBusy && !e.wayHold && !(e.supHold > G.gt) && (e.token || dist > t.range + ENGAGE.ringPad + 1) && tryLunge(e, dt, dist, tgtPos)) break;
         // WARBRINGER mid-boss — periodically LEAPS and quakes the ground where you stand (dash/jump it)
         if (e.warbringer && !e.converted && !e.winded && dist > 4.5 && dist < 17 && (e.leapCd = (e.leapCd || 3) - dt) <= 0){
           e.state = 'leapwind'; e.st = 0.55;
@@ -306,22 +301,24 @@ export function updateEnemies(dtAll){
         // STALKING — a melee foe without an attack token holds a ring just outside its reach and circles,
         // so a crowd takes turns instead of piling into one wall of swings (see ENGAGE / director.js)
         // (in a DUEL BUBBLE the melee troops and the saboteurs prowl its edge instead: data/duel-bubble.js hold)
-        const stalking = !!tgtPos && !onAlly && ((usesToken(e) && !e.token) || (held && !t.ranged));
+        const stalking = !!tgtPos && !onAlly && !e.wayBusy && ((usesToken(e) && !e.token) || (held && !t.ranged));
         // FOOTWORK — a duellist with its turn measures you from just outside its reach for a beat first (duel.js)
         const measure = !stalking && !!tgtPos && !onAlly && !e.converted && measuring(e, dt, dist);
         let paceMul = 1;
         if ((stalking || measure) && !pathing){
-          const ring = measure ? t.range + footReach(e) + FOOTWORK.measure : held ? Math.max(BUBBLE.hold, t.range + ENGAGE.ringPad) : t.range + ENGAGE.ringPad;
+          const ring = measure ? t.range + footReach(e) + FOOTWORK.measure : held ? Math.max(BUBBLE.hold, t.range + ENGAGE.ringPad) : t.range + (W ? W.ring : ENGAGE.ringPad);
           if (e.circle === undefined) e.circle = Math.random() < 0.5 ? 1 : -1;
           if ((e.circleT = (e.circleT || 0) - dt) <= 0){ e.circle *= -1; e.circleT = rand(1.4, 3.2); }
           const radial = clamp((dist - ring) / 1.5, -1, 1);   // >0 too far: close in · <0 too close: give ground
           const sepX = mx - tx, sepZ = mz - tz;
-          const side = 0.85 * (1 - Math.abs(radial) * 0.5);
+          const still = !!(W && W.still) && !measure, side = still ? 0 : 0.85 * (1 - Math.abs(radial) * 0.5);
           mx = tx*radial - tz*e.circle*side + sepX;
           mz = tz*radial + tx*e.circle*side + sepZ;
-          if (dist < ring + 3) paceMul = ENGAGE.stalkSpeed;   // a wary prowl near the fight, a run to rejoin it
+          if (dist < ring + 3) paceMul = W && !measure ? W.stalk : ENGAGE.stalkSpeed;   // a wary prowl near the fight, a run to rejoin it
+          if (still) paceMul *= Math.min(1, Math.hypot(mx, mz));   // (it stands there and waits: the Choir)
         }
-        const keepR = Math.max(t.standoff || (t.sniper ? 12 : t.range * 0.7), held ? Math.min(BUBBLE.gunHold, t.range * 0.9) : 0);   // snipers & officers hold a fixed standoff (and a duel's gunners, its edge)
+        const walker = walksIn(e, W) && !held && !onAlly && !e.converted;   // (a side whose gunners come at you instead of keeping their distance: data/ways.js walkIn)
+        const keepR = walker ? W.walkIn * 0.5 : Math.max(t.standoff || (t.sniper ? 12 : t.range * 0.7), held ? Math.min(BUBBLE.gunHold, t.range * 0.9) : 0);   // snipers & officers hold a fixed standoff (and a duel's gunners, its edge)
         // COVER — ranged ground troops (not flyers, who stay airborne by design; not converted allies) check LOS to
         // their target each frame. No clear shot → steer toward the near side of whatever's in the way and hold
         // there (peek) instead of standing exposed in the open. ANTI-TURTLE: after 3s with no shot, give up hiding
@@ -339,7 +336,7 @@ export function updateEnemies(dtAll){
         // flanking for a few seconds instead of ducking back behind the first wall it passes
         if ((e.hideT || 0) > 3.0){ e.flankT = 4; e.hideT = 0; }
         if (e.flankT > 0) e.flankT -= dt;
-        const forceExposed = e.flankT > 0 || (tgtPos && dist > t.range);
+        const forceExposed = e.flankT > 0 || (tgtPos && dist > t.range) || !!(W && W.noCover);
         if (t.ranged && !t.fly && !e.converted && !exposed && forceExposed){
           // ANTI-TURTLE: done hiding, and firing into the wall is pointless — work around to a clear shot instead
           mx = wx; mz = wz;
@@ -351,7 +348,9 @@ export function updateEnemies(dtAll){
           const toX = coverX - g.position.x, toZ = coverZ - g.position.z, toL = Math.hypot(toX, toZ) || 1;
           mx = toL > 0.6 ? toX/toL : 0; mz = toL > 0.6 ? toZ/toL : 0;
         } else if (t.ranged && dist < keepR){ mx = -tx; mz = -tz; }   // exposed (or flyer) & too close — keep distance
-        else if (t.ranged && !t.fly && !e.converted && dist < t.range){
+        else if (walker && dist < t.range){   // it keeps coming, and stands its ground when it is near enough
+          if (dist > W.walkIn) paceMul = W.pace ? 1 : 0.6; else { mx -= wx; mz -= wz; paceMul = 0.6 * Math.min(1, Math.hypot(mx, mz)); }
+        } else if (t.ranged && !t.fly && !e.converted && dist < t.range){
           // in firing range, waiting on a shot — SIDESTEP instead of standing still as a turret
           if (e.circle === undefined) e.circle = Math.random() < 0.5 ? 1 : -1;
           if ((e.circleT = (e.circleT || 0) - dt) <= 0){ e.circle *= -1; e.circleT = rand(1.0, 2.4); }
@@ -364,7 +363,9 @@ export function updateEnemies(dtAll){
         const fleeing = !e.converted && dangerSteer(e, DNG, CVS);
         mx = DNG.x; mz = DNG.z;
         if (fleeing){ mx = CVS.x; mz = CVS.z; paceMul = 1.2; e.cvHold = false; }
-        else if (!onAlly && !tgtCiv && tgtPos === hp && !held && coverSteer(e, dt, hero, dist, CVS)){ mx = CVS.x; mz = CVS.z; paceMul = CVS.pace ?? 1; }
+        // SENT SOMEWHERE by its side's way of fighting (ways.js): to the hero's flank, to its place in a rank, to a man down
+        else if (e.waySpot && waySteer(e, dt, hp, WAY)){ mx = WAY.x + SEP.x * 0.4 * WAY.pace; mz = WAY.z + SEP.z * 0.4 * WAY.pace; paceMul = WAY.pace; pathing = !!e.waySpot.path; e.cvHold = false; }
+        else if (!onAlly && !tgtCiv && tgtPos === hp && !held && !(W && W.noCover) && coverSteer(e, dt, hero, dist, CVS)){ mx = CVS.x; mz = CVS.z; paceMul = CVS.pace ?? 1; }
         else e.cvHold = false;
         // OBSTACLE AVOIDANCE — arc around pillars & crates instead of grinding into them.
         // Steer around only the SINGLE most-threatening solid and LOCK the turn direction while we're
@@ -399,7 +400,8 @@ export function updateEnemies(dtAll){
           mx = ux - uz * e.unstickSide * 1.4; mz = uz + ux * e.unstickSide * 1.4;
         }
         const ml = Math.hypot(mx, mz) || 1;
-        const esp = e.rooted ? 0 : e.spd * paceMul * (mutOn('berserk') ? 1.3 : 1) * suppSlow(e);   // PINNED (the ARC trooper's SUPPRESS): a crawl · BERSERK mutator: enemies surge in faster · a ROOTED training foe holds its spot
+        const slow = W && W.pace && !e.waySpot && dist < W.paceIn && !(e.token && dist < t.range + 4) ? W.pace : 1;   // (a side that walks at you, until one of them has its turn: the Choir)
+        const esp = e.rooted ? 0 : e.spd * paceMul * slow * (e.wayPace ?? 1) * (mutOn('berserk') ? 1.3 : 1) * suppSlow(e);   // PINNED (the ARC trooper's SUPPRESS): a crawl · BERSERK mutator: enemies surge in faster · a ROOTED training foe holds its spot
         // MOMENTUM — the hero's ground handling (data/movement.js MOVE): speed builds at `accel`, stopping or turning
         // back against the momentum brakes harder, and reversing hard at speed plants the feet for a beat (a pivot)
         const mv = e.mv || (e.mv = { x: 0, z: 0 });
@@ -413,7 +415,7 @@ export function updateEnemies(dtAll){
         if (dvl > 1e-3){ const a = Math.min(dvl, (against ? MOVE.brake : MOVE.accel) * dt) / dvl; mv.x += dvx * a; mv.z += dvz * a; }
         g.position.x += mv.x * dt;
         g.position.z += mv.z * dt;
-        e.walking = paceMul < 1;   // the wary prowl is a walk; the run to rejoin, a run
+        e.walking = paceMul * slow < 1;   // the wary prowl is a walk; the run to rejoin, a run
         // remember where this step started, to check after collision whether it went anywhere (out of the scrum only:
         // stalkers circling at the ring are meant to hold their ground)
         e.stepX = g.position.x - mv.x * dt; e.stepZ = g.position.z - mv.z * dt;
@@ -421,6 +423,7 @@ export function updateEnemies(dtAll){
         // (grounded y comes from the surface height set after collision — so foes can WALK UP the dais; flyers hover)
         if (dist < t.range + footReach(e) && !stalking && !measure && !fleeing){
           if (t.bomber){ e.state = 'fuse'; e.st = t.fuse; tellFx('area', g.position, t.blastR, t.fuse); }   // light the fuse
+          else if (e.wayBusy || e.wayHold){ /* it has a part to play, or holds its blow while others play theirs (ways.js) */ }
           // COVER GATE: a hidden ranged ground trooper won't commit to a windup it can't land — it just keeps
           // peeking (cover-seeking movement above) until exposed or the anti-turtle valve kicks in.
           else if (t.ranged && !t.fly && !e.converted && !exposed && (!t.grenade || !lobOk)){ /* no clear shot (or lob) — keep peeking, or flank for one */ }
@@ -485,6 +488,7 @@ export function updateEnemies(dtAll){
           commitFace(e, g);
           if (tgtPos && e.st > cm.lock * (e.converted || onAlly ? 1 : diffTellMul())){ turnToward(g, Math.atan2(tx, tz), cm.turn, dt); e.faceY = g.rotation.y; }
         }
+        walkOn(e, W, tx, tz, dist, dt);   // (a gunner of a side that never stops coming: ways.js)
         const heavy = !!t.heavy;
         g.userData.bodyMat.emissive.setHex(e.converted ? 0x33cc55 : (e.plan && e.plan.side === 'T') ? 0xfff0e0 : (e.plan && e.plan.fin) ? 0xffa020 : 0xff2a18);   // a thrust white, a string's finisher amber
         // (a held strike's extra beat sits at the apex: the coil completes over the base wind-up, then waits)
@@ -658,6 +662,7 @@ export function updateEnemies(dtAll){
           e.burstLeft--; e.burstT = TROOP_FIRE.burstGap;
           if (tgtPos && !e.dead) fireAt(e, tgtPos, TROOP_FIRE.burstSpread, held);
         }
+        if (!(e.openUntil > G.gt)) walkOn(e, W, tx, tz, dist, dt);
         if (!e.dp || dist >= DUEL.guardRange) easeWeaponHome(g, dt);   // (a duellist settles into its guard instead: duel.js)
         g.rotation.x = dampToward(g.rotation.x, 0, dt, 10);
         if (g.userData.eye) g.userData.eye.scale.copy(g.userData.eyeBase);
@@ -959,4 +964,5 @@ export function updateEnemies(dtAll){
     flowArms(e, dt);
     if (e.dead) defeatLife(e, g, dt);   // the knees, a droid's throes, the dropped blaster (enemies/defeat.js)
   }
+  drawWays(dtAll);   // what each side is up to, as every screen shows it (ways.js)
 }

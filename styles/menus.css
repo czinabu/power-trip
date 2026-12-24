@@ -523,6 +523,10 @@ body:not(.pad-ps) .pg-tabs .pg-ps,body.pad-ps .pg-tabs .pg-xb{display:none}
 /* the FORM / RANK and LEVEL / MASTERY rows: a label, then the picks */
 .sb-pick{display:flex;align-items:center;gap:10px;min-width:0}
 .sb-pl{flex:none;width:62px;font:700 11px/1 var(--font-ui);letter-spacing:2px;color:var(--ink-faint)}
+/* whose troops: the picks, and beside them how that side fights (data/factions.js) */
+.sb-pick.side{flex-wrap:wrap}
+.sb-pick.side .sb-seg{flex:none;max-width:100%}
+.sb-how{flex:1 1 190px;min-width:0;font:500 12px/1.35 var(--font-body);color:var(--ink-dim)}
 .sb-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:5px}
 .sb-grid.foes{grid-template-columns:repeat(3,1fr)}
 .sb-grid.three{grid-template-columns:repeat(3,1fr)}

@@ -32,6 +32,8 @@ const sigTags = (names) => (names || []).map(n => '<span class="msn-tag tw">' + 
 // a veteran side mission's mutators, as small coloured tags on its card
 const mutTags = (ids) => (ids || []).map(id => { const m = mutatorById(id); return m ? `<span class="msn-tag mut" style="color:${m.col}">${m.name}</span>` : ''; }).join('');
 import { overlay, isPickingState, refreshPicks, beginFromMenu, panelOpen, DIFF_NAME } from './menus.js';
+import { factionOf, factionOfLook } from '../data/factions.js';
+import { WAYS } from '../data/ways.js';
 
 const listEl = document.getElementById('mplist'), infoEl = document.getElementById('mpinfo');
 const HEROES = () => ['jedi', 'mando', 'trooper'];
@@ -83,7 +85,7 @@ const twistTag = (c) => c.twist ? '<span class="msn-tag tw">' + TWISTS[c.twist].
 function arcCard(c){
   return `<div class="msn arc brk${c.id === G.missionId ? ' sel' : ''}" id="msn-${c.id.replace(':', '-')}" data-mission="${c.id}">
     <span class="mt"><span class="mtn">${c.title}</span>${twistTag(c)}${sigTags(c.sig)}</span>
-    <span class="mw">${c.place}</span><span class="mk">${kindTags(c)}</span>${pips(c.threat)}
+    <span class="mw">${c.place}${sideTag(c)}</span><span class="mk">${kindTags(c)}</span>${pips(c.threat)}
   </div>`;
 }
 function arcadeShelf(){
@@ -93,6 +95,12 @@ function arcadeShelf(){
     `<div class="mp-arcbtns"><div class="btn" data-arc="shuffle">⟳ SHUFFLE</div><div class="btn" data-arc="surprise">⚄ SURPRISE ME</div></div>
     <div class="mp-grid">${(picked ? [picked, ...board.slice(0, -1)] : board).map(arcCard).join('')}</div>`);
 }
+
+/* WHOSE TROOPS a mission sends (data/factions.js): a tag on a challenge's card when they aren't the Empire's, and a line in the
+   details on how that side fights (always: a story mission of the Empire's has none) */
+const sideOf = (def) => def ? factionOf(def.side || (factionOfLook(def.foeLook) || {}).key) : null;
+const sideTag = (def) => { const f = sideOf(def), W = f && f.look && WAYS[f.look.way]; return W ? `<span class="msn-tag mut" style="color:${W.css}">VS ${f.short}</span>` : ''; };
+const sideInfoLine = (def, always) => { const f = sideOf(def), W = f && f.look && WAYS[f.look.way]; return f && (W || always) ? ` <b${W ? ` style="color:${W.css}"` : ''}>${f.name}</b> ${f.how}.` : ''; };
 
 // what each signature twist on a mission does, for its details: the twist's own banner line
 function sigLine(def){
@@ -125,7 +133,7 @@ function remixInfo(id){
   const src = MISSIONS[m.source], marks = HEROES().map(h => HERO_NAME[h] + ' ' + (missionDone(id, h) ? '<span class="ok">✓</span>' : '<span class="no">–</span>')).join(' &nbsp;');
   infoEl.innerHTML = `<div class="mpi-t">${missionTitle(m.source)}<span class="msn-tag">${m.weekly ? 'REMIX OF THE WEEK' : 'REMIX'}</span>${sigTags(m.sig)}</div>
     <div class="mpi-w">${placeOf(src)} · VS ${m.faction}</div>
-    <div class="mpi-b">${src.blurb.charAt(0).toUpperCase() + src.blurb.slice(1)}, against ${m.faction.toLowerCase()}.${sigLine(m)}${m.weekly ? ' Featured this week for every hero: a new one each Monday.' : ''}</div>${medalGoalsHtml(m, medalsOf(id))}
+    <div class="mpi-b">${src.blurb.charAt(0).toUpperCase() + src.blurb.slice(1)}, against ${m.faction.toLowerCase()}.${sideInfoLine(m, true)}${sigLine(m)}${m.weekly ? ' Featured this week for every hero: a new one each Monday.' : ''}</div>${medalGoalsHtml(m, medalsOf(id))}
     <div class="mpi-meta"><span>THREAT ${pips(missionRank(src, G.hero))}</span><span>${m.objectives.length} OBJECTIVE${m.objectives.length === 1 ? '' : 'S'}</span><span>ON ${DIFF_NAME[G.diff] || 'STANDARD'}</span><span class="mpi-won">${marks}</span></div>`;
 }
 
@@ -155,7 +163,7 @@ function sideInfo(id){
   const marks = HEROES().map(h => HERO_NAME[h] + ' ' + (missionDone(id, h) ? '<span class="ok">✓</span>' : '<span class="no">–</span>')).join(' &nbsp;');
   infoEl.innerHTML = `<div class="mpi-t">${q.title}<span class="msn-tag">${q.post ? 'VETERAN' : 'SIDE'}</span></div>
     <div class="mpi-w">${q.place}</div>
-    <div class="mpi-b">${q.ask}${sigLine(missionById(id))}</div>${medalGoalsHtml(missionById(id), medalsOf(id))}${q.muts && q.muts.length ? `<div class="mpi-b">MUTATORS: ${q.muts.map(id => { const m = mutatorById(id); return m ? `<b style="color:${m.col}">${m.name}</b> (${m.tip})` : ''; }).join(' · ')}</div>` : ''}
+    <div class="mpi-b">${q.ask}${sideInfoLine(missionById(id))}${sigLine(missionById(id))}</div>${medalGoalsHtml(missionById(id), medalsOf(id))}${q.muts && q.muts.length ? `<div class="mpi-b">MUTATORS: ${q.muts.map(id => { const m = mutatorById(id); return m ? `<b style="color:${m.col}">${m.name}</b> (${m.tip})` : ''; }).join(' · ')}</div>` : ''}
     <div class="mpi-meta"><span>THREAT ${pips(q.threat)}</span><span>${q.take.length} OBJECTIVE${q.take.length === 1 ? '' : 'S'}</span><span>${q.reward.toUpperCase()}</span><span class="mpi-won">${marks}</span></div>`;
 }
 
@@ -234,7 +242,7 @@ function refreshInfo(){
   const n = m.objectives.length;
   infoEl.innerHTML = `<div class="mpi-t">${missionTitle(m.id)}${m.squad ? '<span class="msn-tag">SQUAD</span>' : ''}${m.trial ? '<span class="msn-tag">TRIAL</span>' : ''}</div>
     <div class="mpi-w">${where}</div>
-    <div class="mpi-b">${m.blurb.charAt(0).toUpperCase() + m.blurb.slice(1)}.</div>${medalGoalsHtml(m, medalsOf(m.id))}
+    <div class="mpi-b">${m.blurb.charAt(0).toUpperCase() + m.blurb.slice(1)}.${sideInfoLine(m)}</div>${medalGoalsHtml(m, medalsOf(m.id))}
     <div class="mpi-meta"><span>THREAT ${pips(missionRank(m, G.hero))}</span><span>${n} OBJECTIVE${n === 1 ? '' : 'S'}</span><span>ON ${DIFF_NAME[G.diff] || 'STANDARD'}</span><span class="mpi-won">${marks}</span></div>`;
 }
 function arcadeInfo(c){
@@ -242,7 +250,7 @@ function arcadeInfo(c){
   const steps = c.objectives.map(o => { const t = typeof o.title === 'object' ? (o.title[G.hero] || o.title.mando || o.title.jedi) : o.title; return kindName(o.kind) + ': ' + t.toLowerCase().replace(/(^|\s)\S/g, ch => ch.toUpperCase()); });
   infoEl.innerHTML = `<div class="mpi-t">${c.title}<span class="msn-tag">CHALLENGE</span>${twistTag(c)}${sigTags(c.sig)}</div>
     <div class="mpi-w">${c.place}</div>
-    <div class="mpi-b">${steps.join(' &nbsp;›&nbsp; ')}.${c.twist ? ' <b>' + TWISTS[c.twist].name + ':</b> ' + TWISTS[c.twist].line : ''}${sigLine(c)}</div>
+    <div class="mpi-b">${steps.join(' &nbsp;›&nbsp; ')}.${c.twist ? ' <b>' + TWISTS[c.twist].name + ':</b> ' + TWISTS[c.twist].line : ''}${sideInfoLine(c)}${sigLine(c)}</div>
     <div class="mpi-meta"><span>THREAT ${pips(c.threat)}</span><span>${c.objectives.length} OBJECTIVE${c.objectives.length === 1 ? '' : 'S'}</span><span>ON ${DIFF_NAME[G.diff] || 'STANDARD'}</span><span class="mpi-won">No story · any hero</span></div>`;
 }
 // the menu's MISSIONS tile: how many this hero has won, or the one picked

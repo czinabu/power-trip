@@ -1,7 +1,8 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // THE CODEX: one entry for every foe the hero can meet (ui/codex-ui.js shows them, game/codex.js unlocks them).
 
-import { PURGE, DRILL, MARSHAL, SQUAD } from './allies.js';
+import { MARSHAL, SQUAD } from './allies.js';
+import { PURGE, DRILL, FACTIONS } from './factions.js';
 import { FAMILIES, FORM_FAMILY, NAMED_FORMS, FOE_FORMS, BOSS_FORM } from './foe-forms.js';
 import { FORMS } from './forms.js';
 import { HOLOCRONS } from './secrets.js';
@@ -11,11 +12,12 @@ import { HOLOCRONS } from './secrets.js';
 
    An entry:
      id      its key in the save (game/codex.js)
-     tab     'troops' | 'duelists' | 'bosses'
+     tab     'troops' | 'sides' | 'duelists' | 'bosses'
      name, kicker (the line under the name), threat (1–5 pips), lore
      weapons, watch, beat
    TROOPS are the enemy types (data/enemies.js ENEMY_TYPES, by the same id). Their looks in the preview are the type's
-   pool (data/foe-looks.js), the uniforms a story dresses it in (data/allies.js) and the elite traits.
+   pool (data/foe-looks.js), the uniforms a story dresses it in (data/factions.js) and the elite traits.
+   SIDES are whose troops they are, and how each side fights (data/factions.js FACTIONS by `side`, data/ways.js).
    DUELISTS are the named foes a duel objective sends (data/missions.js `name`): `foe` is the type it fights as, and it
    takes that type's weapons / watch / beat unless it has its own (a form master fights in its form). `mids` tells
    apart two foes with one name (THE WARDEN), `dress` is the uniform its mission puts it in, tint / scale as the mission
@@ -23,6 +25,7 @@ import { HOLOCRONS } from './secrets.js';
    BOSSES: the Warbringer and the two finales. */
 export const CODEX_TABS = [
   { id: 'troops', name: 'TROOPS' },
+  { id: 'sides', name: 'SIDES' },
   { id: 'duelists', name: 'DUELISTS' },
   { id: 'bosses', name: 'BOSSES' },
   { id: 'allies', name: 'ALLIES' },
@@ -91,6 +94,30 @@ const TROOPS = [
     watch: ['Feints, strings cuts and binds blades in a lock', 'Bats blaster fire back at you', 'Fights in one of the forms (the tag over its head): Shii-Cho early, any form later'],
     beat: ['Read its guard and cut the open line', 'Space your cuts: mashing gets parried', 'Switch to the form that counters its own: the tag shows ▲ when you have it'] },
 ].map(e => ({ ...e, tab: 'troops', kind: 'type' }));
+
+// THE SIDES: the same troops in five uniforms, and five ways of fighting
+const SIDES = [
+  { side: 'empire', kicker: 'ORDERS AND NUMBERS',
+    lore: 'Drilled troops with an officer behind them. Without him they are only men with rifles.',
+    watch: ['The officer raises an arm and calls a VOLLEY or a FLANK', 'Its gunners sidestep, take cover and fire in turns'],
+    beat: ['Drop the officer: the rest break and run', 'Hit him while his arm is up and the order dies'] },
+  { side: 'purge', kicker: 'THEY HUNT IN PAIRS',
+    lore: 'The hunters in black. They come at you two at a time, from both sides at once.',
+    watch: ['Two of them run round to either side of you and plant their feet', 'A red line from each runs through you: they charge down it together', 'Drop their officer and nobody runs: they go wild, faster and wide open'],
+    beat: ['Hit either one before it goes and the other loses its nerve', 'Step, jump or DASH off the line and they run into each other', 'Fight with a wall at your side: there is no room for one of them'] },
+  { side: 'choir', kicker: 'THEY WILL NOT FALL',
+    lore: 'Black robes over old armour. They hear Kharel in the dark, and they sing back.',
+    watch: ['They walk at you and never take cover', 'One stands back with its arms raised, and threads of light run to the ones it holds', 'Held, they take half of every blow, and hang in the light instead of falling'],
+    beat: ['Hurt the singer, or PUSH it: the song breaks and the ones hanging drop', 'DASH through a thread to cut it', 'PULL one out of the light, and it falls'] },
+  { side: 'turned', kicker: 'THEY FIGHT LIKE YOUR SQUAD',
+    lore: 'Clones who took the order. They learned the same drills you did.',
+    watch: ['One drops to a knee and pours fire at you while the others run', 'A man who should have died is on one knee: a brother is coming to lift him', 'Drop their officer and another takes command (the gold ring)'],
+    beat: ['Rush the one on his knee, or turn his fire back: the runners are caught in the open', 'Finish the man who is down, or hit the brother kneeling over him', 'Drop the second one in command too, and they break'] },
+  { side: 'drill', kicker: 'BY THE NUMBERS',
+    lore: 'Old training droids that never stopped counting.',
+    watch: ['They form a rank, level their rifles together and fire down the line', 'Each droid\'s eyes flare before its shot, and the count speeds up', 'After the last shot they all reload at once'],
+    beat: ['Put any one of the rank down and the count breaks', 'Run along the rank and stay ahead of the count', 'Drop the one with the antenna: every droid near it shuts down'] },
+].map(e => { const f = FACTIONS.find(o => o.key === e.side); return { id: 'side-' + e.side, name: f.name, look: f.look, ...e, tab: 'sides', kind: 'side' }; });
 
 /* the form counter (data/foe-forms.js): which family of forms beats a duellist's form, as a codex line */
 // the forms of a family, by name ('Soresu, Makashi, Vaapad'), straight from FORM_FAMILY so a regroup needs no edit here
@@ -290,7 +317,7 @@ const ALLIES = ALLY_LIST.map(a => {
 // HOLOCRONS: the pages the hidden holocrons on the story maps open (data/secrets.js, game/secrets.js)
 const HOLO = HOLOCRONS.map(h => ({ ...h, tab: 'holocrons', kind: 'holocron', holocron: true }));
 
-export const CODEX = [...TROOPS, ...DUELISTS, ...BOSSES, ...ALLIES, ...HOLO];
+export const CODEX = [...TROOPS, ...SIDES, ...DUELISTS, ...BOSSES, ...ALLIES, ...HOLO];
 export const CODEX_BY_ID = Object.fromEntries(CODEX.map(e => [e.id, e]));
 export const BOSS_ENTRY = { sith: 'vexis', mando: 'magistrate', trooper: 'marshal', gate: 'kharel' };
 

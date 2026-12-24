@@ -5,8 +5,8 @@ import * as THREE from 'three';
 import { scene, compileLive } from './renderer.js';
 import { arenaBuilt } from '../world/arena.js';
 import { ENEMY_TYPES } from '../data/enemies.js';
-import { SQUAD, TURNED, PURGE, DRILL, MARSHAL } from '../data/allies.js';
-import { buildEnemyMesh, variantsOf, facesOf } from '../enemies/mesh.js';
+import { SQUAD, MARSHAL } from '../data/allies.js';
+import { buildEnemyMesh, variantsOf, facesOf, sideLooks } from '../enemies/mesh.js';
 import { buildCivilian, CIV_PREWARM } from '../enemies/civilian.js';
 import { lookPool } from '../data/foe-looks.js';
 import { MAGISTRATE, MARSHAL_BOSS } from '../data/bosses.js';
@@ -21,6 +21,7 @@ import { seeThroughSpecimen, heroSeeSpecimens } from '../world/charfade.js';
 import { BladeGlowMaterial } from '../fx/blade-glow.js';
 import { glowTrailMat, darkTrailMat } from '../fx/trail.js';
 import { makeStyle, MATERIALS } from '../player/model/styles.js';
+import { foeLook, dressType, dressedTypes, lookHooks } from '../enemies/look.js';
 
 /* ---------- 1. SHADERS ----------
    three.js builds a shader program the first time a material variant is drawn, and again for every material when the
@@ -107,8 +108,6 @@ for (const t of Object.values(ENEMY_TYPES)){
   if (pool) pool.forEach((_, lookIndex) => jobs.push(() => buildEnemyMesh(t, { lookIndex })));   // every look in its pool (data/foe-looks.js)
   else for (const variant of variantsOf(t)) for (const face of facesOf(t, variant)) jobs.push(() => buildEnemyMesh(t, { variant, face }));   // every marking and face
 }
-for (const t of Object.values(TURNED)) jobs.push(() => buildEnemyMesh({ ...ENEMY_TYPES.blaster, ...t }));   // the prologue's turned company (data/allies.js)
-for (const t of [...Object.values(PURGE), ...Object.values(DRILL)]) jobs.push(() => buildEnemyMesh({ ...ENEMY_TYPES.blaster, ...t }));   // the trooper's story: the purge companies, the drill's droids
 jobs.push(() => buildEnemyMesh({ ...ENEMY_TYPES.officer, ...MARSHAL }));   // the trooper story's rival
 for (const roster of Object.values(SQUAD.roster)) for (const d of roster) jobs.push(() => buildEnemyMesh({ model: d.model, color: d.color, eye: d.eye, cloth: d.cloth, scale: d.scale || 1, ranged: true }));
 for (const look of CAST_IDS) jobs.push(() => buildEnemyMesh(ENEMY_TYPES.acolyte, { look }));   // the saber cast's named faces (data/saber-cast.js)
@@ -127,4 +126,18 @@ idle(next);
 // (first in line, ahead of the shader warm-up above). Not for a hub (the temple, a ship, the citadel): nothing there is
 // fought, and a player straight off the title screen paid seconds of foe models on a phone to walk into a peaceful hall;
 // the first fight's load builds whatever is still left
-arenaBuilt.unshift(() => { if (G.hub) return; while (jobs.length) run(jobs.shift()); });
+arenaBuilt.unshift(() => { if (G.hub) return; while (jobs.length) run(jobs.shift()); warmSide(); });
+
+/* THE SIDE THIS LEVEL SENDS (data/factions.js, enemies/look.js): its troops in every look they can wear, built with the
+   level instead of the first time each walks in. A side is built once, and only when a level is about to use it */
+const warmed = new Set();
+lookHooks.warm = warmSide;
+function warmSide(look = foeLook()){
+  if (!look || warmed.has(look)) return;
+  warmed.add(look);
+  for (const name of dressedTypes(look)){
+    const t = dressType(name, look), pool = lookPool(t.model);
+    if (pool) for (let i = 0; i < sideLooks(t, pool.length); i++) run(() => buildEnemyMesh(t, { lookIndex: i }));
+    else for (const variant of variantsOf(t)) for (const face of facesOf(t, variant)) run(() => buildEnemyMesh(t, { variant, face }));
+  }
+}

@@ -151,6 +151,7 @@ body.fovpreview #settings .howto-panel{background:transparent;box-shadow:none;an
 
 /* THE CODEX: the list, the stage, the entry */
 #codex .cx-item{border:0;border-radius:0;font-family:var(--hx-label);letter-spacing:.08em;color:var(--hx-soft);background:var(--hx-paper);box-shadow:inset 0 0 0 1px var(--hx-line)}
+#codex .cx-group{font-family:var(--hx-label);color:var(--hx-soft)}
 #codex .cx-item:hover{color:var(--hx-text);box-shadow:inset 0 0 0 1px var(--hx-soft)}
 #codex .cx-item.on{color:var(--hx-text);background:var(--hx-paper-2);box-shadow:inset 3px 0 0 var(--hx-accent),inset 0 0 0 1px var(--hx-accent),0 0 0 2px var(--hx-ink)}
 #codex .cx-item.locked{background:transparent;color:var(--hx-dim);background-image:repeating-linear-gradient(-45deg,transparent 0 6px,rgba(255,255,255,.025) 6px 8px)}

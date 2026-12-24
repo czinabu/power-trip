@@ -101,7 +101,7 @@ const KEEP = {
   lamp: (S, R, g) => put(S, 'find-lamp', { ...R, glow: lit(0xffc060) }, g, [0.52, 0, 0.40], [0, 0.4, 0], 1.1),
   wrench: (S, R, g) => put(S, 'find-wrench', R, g, [-0.33, 0.13, 0.16], [0.10, 0.5, 0.34]),
   spear: (S, R, g) => { put(S, 'find-spear', R, g, [-0.24, 0.08, -0.17], [-0.10, 0, 0.13]); put(S, 'find-spearhead', R, g, [0.44, 0.03, 0.46], [Math.PI / 2, 0, 0.9]); },
-  pack: (S, R, g) => { const p = put(S, 'jetpack-standard', { accent: 'accent' }, g, [0.47, 0.20, 0.30], [-0.40, 0.55, 0.10]); return p; },
+  pack: (S, R, g) => { const p = put(S, 'jetpack-standard', { accent: 'accent' }, g, [0.47, 0.32, 0.30], [-0.40, 0.55, 0.10]); return p; },
   twin: null,   // (a second helmet: cairnOf)
   kettle: (S, R, g) => put(S, 'find-kettle', R, g, [0.52, 0, 0.36], [0, 0.7, 0], 1.15),
   rope: (S, R, g) => put(S, 'find-rope', R, g, [0.56, 0, 0.36], [0, 0.2, 0], 1.15),
@@ -256,7 +256,7 @@ function graveOf(o){
   }
   if (E.keep && KEEP[E.keep]) KEEP[E.keep](S, R, q);
   still(q, base);
-  const prize = new THREE.Group(); { const t = new THREE.Group(); put(S, 'find-tags', R, t, [0, 0, 0], [0, 0, 0], 1.25); still(t, prize); } prize.position.set(...tags);
+  const prize = new THREE.Group(); { const t = new THREE.Group(); put(S, 'find-tags', R, t, [0, 0, 0], [0, 0, 0], 1.6); still(t, prize); } prize.position.set(...tags);
   return { base, prize, deck, top: deck ? 0.98 : 1.44 };
 }
 function graveFind(F, o){

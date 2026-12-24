@@ -22,6 +22,7 @@ import { BladeGlowMaterial } from '../fx/blade-glow.js';
 import { glowTrailMat, darkTrailMat } from '../fx/trail.js';
 import { makeStyle, MATERIALS } from '../player/model/styles.js';
 import { foeLook, dressType, dressedTypes, lookHooks } from '../enemies/look.js';
+import { findMaterials } from '../world/find-props.js';
 
 /* ---------- 1. SHADERS ----------
    three.js builds a shader program the first time a material variant is drawn, and again for every material when the
@@ -60,6 +61,7 @@ function buildSpecimens(){
   // unit's materials on an unskinned copy of its gear, and a unit type the warm-up's builds above don't include can wear
   // a kind of surface they don't. Those programs used to build mid-fight, on the first dismemberment or the first such
   // foe of a session. One specimen of each surface program (they're shared by kind: styles.js inkSurface), both ways
+  for (const m of findMaterials()) specimen(new THREE.Mesh(GEO, m));   // (what stands at a find on the maps, drawn as one)
   const byKey = new Map(), take = m => { if (m && !m.transparent && m.customProgramCacheKey){ const k = m.type + m.customProgramCacheKey(); if (!byKey.has(k)) byKey.set(k, m); } };
   const S = makeStyle('ink');
   for (const key of Object.keys(MATERIALS)){ try { take(S.mat(key)); } catch(e){} }

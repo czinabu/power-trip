@@ -34,7 +34,7 @@ function load(){
 }
 function save(){ try { localStorage.setItem(KEY, JSON.stringify(load())); } catch(e){} }
 // `rank` is the big rank (its place in data/profile.js TRACKS `ranks`), `held` every rank and step of the ladder reached, by
-// its id, `crest` the crest's level last told; `news` the parts won since the PRIZES page was last open
+// its id, `crest` the crest's level last told; `news` the parts and looks won since the PRIZES page was last open
 const blank = () => ({ xp: 0, rank: 0, held: {}, crest: 0, news: [], set: PRIZE_SET, cleared: {}, missions: {}, won: 0, duels: 0, waves: 0, forms: 0, powers: 0, arcade: 0, revives: 0, squadWaves: 0,
                        forks: {}, fresh: false, parts: null, sides: {}, secrets: {},
                        align: 0, alignPeak: { light: 0, dark: 0 }, sidePicks: {}, mercy: { spared: 0, struck: 0 },
@@ -68,10 +68,11 @@ export function profileOf(hero = G.hero){
     const old = earnedParts(hero, p).filter(k => !p.parts.includes(k));
     p.parts.push(...old); p.news = [...(p.news || []), ...old]; p.fresh ||= old.length > 0; p.set = PRIZE_SET; save();
   }
-  // (a profile from before the steps of the ladder: the ones it has long passed are held, and its crest stands where its rank XP does)
+  // (a profile from before the steps of the ladder: the ones it has long passed are held, their looks marked NEW like those
+  // parts, all but the top rank's, which is older than the steps; and its crest stands where its rank XP does)
   if (!p.held){
-    const i = rungOf(hero, p);
-    p.held = {}; hold(hero, p, i); p.crest = crestLevel(hero, p); p.fresh ||= i > 0; save();
+    const i = rungOf(hero, p), L = ladder(hero);
+    p.held = {}; hold(hero, p, i); p.crest = crestLevel(hero, p); p.fresh ||= i > 0; (p.news ||= []).push(...lookKeys(hero, L.slice(1, Math.min(i + 1, L.length - 1)))); save();
   } else if (!p.held[track(hero).ranks[p.rank].id]){ hold(hero, p, rungOf(hero, p)); save(); }
   // (a campaign beaten while its last chapter was never written down: that chapter, and its rank XP, now. A rank it was
   // short of comes with the next thing earned)
@@ -115,6 +116,8 @@ export function xpGoal(hero, i, crest = 0){
   if (k > 0) return { from: xpFrom(hero, i), to: L[k].xp, nm: L[k].nm, rung: k, level: 0 };
   return { from: top + (Math.max(1, crest) - 1) * CREST.step, to: top + Math.max(1, crest) * CREST.step, nm: 'CREST ' + (Math.max(1, crest) + 1), rung: 0, level: Math.max(1, crest) + 1 };
 }
+// the looks these rungs bring, named as `news` keeps them ('row:id')
+const lookKeys = (hero, rungs) => rungs.map(R => lookOfRank(hero, R.id)).filter(Boolean).map(k => k.row + ':' + k.id);
 // from rung `i` up, while the next one's asks are all met (a rung is never skipped, and never lost)
 function climb(hero, p, i){ const L = ladder(hero); while (L[i + 1] && rungNeeds(hero, p, i + 1).every(n => n.ok)) i++; return i; }
 // stand on rung `i`: it and everything under it is held
@@ -145,13 +148,14 @@ function settle(hero, atClose){
   const p = profileOf(hero), L = ladder(hero), was = rungOf(hero, p), now = climb(hero, p, was), top = L.length - 1;
   if (now >= top) p.top = 1;   // THE TOP RANK holds its legendary parts and looks (data/saber-parts.js `earn: { top }`)
   settleParts(hero, p, atClose, atClose && now > was && now === top);   // (reached at a close: they ride on the rank's own card)
-  if (now > was){ hold(hero, p, now); p.fresh = true; }
+  const looks = L.slice(was + 1, now + 1).map(R => lookOfRank(hero, R.id));   // (what each rung reached brings)
+  if (now > was){ hold(hero, p, now); p.fresh = true; (p.news ||= []).push(...lookKeys(hero, L.slice(was + 1, now + 1))); }
   const crest = crestLevel(hero, p), grew = crest > (p.crest || 0);
   if (grew){ p.crest = crest; p.fresh = true; }
   save();
   for (let i = was + 1; i <= now; i++){
     payRank(hero, i);
-    const look = lookOfRank(hero, L[i].id);
+    const look = looks[i - was - 1];
     if (look) payLooks(hero, [look]);
     const c = atClose && rankCard(hero, i);
     if (c) heldCards.push(c);
@@ -202,7 +206,7 @@ function settleParts(hero, p, atClose, topCard = false){
   }
   p.parts = [...have];
 }
-// the PRIZES page has shown the parts won since it was last open (ui/prizes-ui.js)
+// the PRIZES page has shown what was won since it was last open (ui/prizes-ui.js)
 export const partNews = (hero = G.hero) => profileOf(hero).news || [];
 export function seePartNews(hero = G.hero){ const p = profileOf(hero); if (p.news && p.news.length){ p.news = []; save(); } }
 

@@ -367,6 +367,14 @@ export function wornOption(hero, row, picks = {}){
   const o = pickedOption(row, picks);
   return optionOpen(hero, row, o) ? o : (row.options.find(x => optionOpen(hero, row, x)) || row.options[0]);
 }
+// the picks with a prize put on (ui/payoff-ui.js, ui/prizes-ui.js). A trim shows on what it trims: with no cape or kama on,
+// the first one the hero owns goes on with it
+const TRIMS = { capetrim: 'cape', kamatrim: 'kama' };
+export function withPick(hero, picks, row, id){
+  const mine = { ...(picks[hero] || {}), [row]: id }, on = CUSTOMIZE[hero].find(r => r.id === TRIMS[row]);
+  if (on && wornOption(hero, on, mine).id === 'none'){ const o = on.options.find(x => x.id !== 'none' && optionOpen(hero, on, x)); if (o) mine[on.id] = o.id; }
+  return { ...picks, [hero]: mine };
+}
 // picks → the picks actually worn: every row of every hero, a locked pick swapped for the row's first open option.
 // What dresses the player, the showcase and what a co-op partner is sent (they build it as it comes)
 export function wornPicks(picks = {}){

@@ -4,8 +4,9 @@
 // light-and-dark meter. On the right, a tab
 // at a time: OVERVIEW (a tile each for the tree, the two paths, the saber or kit, NEW GAME+ and the record), the hero's
 // TREE (every card a run can train, by branch and tier, with one card's detail over it), and the PATHS (the meter big, the
-// two sides as two chains of three). At a chapter's close the same panel IS the upgrade page (openRunTree): the tree,
-// with Training points to spend on it. The panel wears the shown hero's look (styles/heroes/profile.css); on a phone the left column folds to a strip. Opens from PROFILE on the main menu, the hub and the
+// two sides as two chains of three); PRIZES, every part and look there is to win, is a module of its own (ui/prizes-ui.js,
+// addProfileView). At a chapter's close the same panel IS the upgrade page (openRunTree): the tree, with Training points
+// to spend on it. The panel wears the shown hero's look (styles/heroes/profile.css); on a phone the left column folds to a strip. Opens from PROFILE on the main menu, the hub and the
 // pause screen, in every mode. game/profile.js keeps it all; data/profile.js and data/alignment.js have the words.
 
 import { G } from '../state.js';
@@ -15,7 +16,7 @@ import {
   seenFresh, anyFresh, onPromote, onCrest, resetProfile, tierRank, onPart, partsOwned, partsTotal,
   owns, runLive, alignOf, alignStage, leanOf, alignOpen,
   ngBest, ngNextTier, hasRank, cardsSeen, seeCards,
-  medalTotal } from '../game/profile.js';
+  medalTotal, partNews } from '../game/profile.js';
 import { tierName, MAX_TIER } from '../data/ngplus.js';
 import { ALIGN, ALIGN_WORDS, ALIGN_RANK, PATH_TREE, PATH_WORDS } from '../data/alignment.js';
 import { TRIALS, RANK_SKILLS, TREES, branchOf } from '../data/profile.js';
@@ -37,7 +38,12 @@ const panel = document.getElementById('profile');
 const btn = document.getElementById('pfBtn');
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const HERO_NAME = { jedi: 'JEDI', mando: 'MANDALORIAN', trooper: 'ARC TROOPER' };
-let hero = 'jedi', armed = false, view = 'home';   // view: the right column's OVERVIEW, TREE or PATHS
+let hero = 'jedi', armed = false, view = 'home';   // view: the right column's OVERVIEW, TREE or PATHS, or one of MORE
+// a view that is a module of its own: { id, label, col(hero, tabs) → the right column's HTML, shown(hero, panel), click(event, hero,
+// panel) → true if it was its own, left(hero) }
+const MORE = [];
+export const addProfileView = (v) => { MORE.push(v); };
+const moreView = () => MORE.find(v => v.id === view);
 const sel = {};   // per hero: the path card whose detail shows (PATHS)
 const rankAt = {};   // per hero: the rank stop tapped on the rank track (none: the box shows the next rank)
 const SET_OF = { jedi: SKILLS, mando: MANDO_SKILLS, get trooper(){ return TROOPER_SKILLS; } };   // (read when used: this module can load before data/trooper-progression.js in an import cycle)
@@ -85,6 +91,7 @@ function opens(h, i, looks = false){
   if (mine) out.push(mine.name);
   return out;
 }
+export { needLine as rankNeed };   // (and ui/prizes-ui.js, of what a rank still asks)
 export { opens as rankOpens };   // (the results screen says it of a rank just reached: ui/payoff-ui.js)
 const chips = (list) => list.length ? '<div class="pf-chips">' + list.map(x => '<span>' + esc(x) + '</span>').join('') + '</div>' : '';
 // THE RANK TRACK: every rank as a stop on one line (the steps between them smaller), lit up to where you stand, the line
@@ -137,7 +144,7 @@ function leftCol(h){
   const T = track(h), p = profileOf(h), R = ladder(h)[rungOf(h, p)];
   return `<div class="pf-col pf-left">
     <div class="pf-who"><div class="pf-kick">${esc(T.name)} · ${esc(HERO_NAME[h])}</div>
-    <div class="pf-rank">${esc(R.nm)}</div>
+    <div class="pf-rank" style="--long:${Math.max(...R.nm.split(' ').map(w => w.length))}">${esc(R.nm)}</div>
     <div class="pf-xp"><b>${num(p.xp)}</b> ${esc(T.unit)}</div></div>
     ${journey(h)}
     ${rankBox(h)}
@@ -182,10 +189,11 @@ function gearTile(h){
   const next = (h === 'jedi' ? EARNABLE : earnableOf(h)).map(([row, part]) => ({ part, e: earnProgress(profileOf(h), part.earn) }))
     .filter(x => x.e.have < x.e.need).sort((a, b) => (b.e.have / b.e.need) - (a.e.have / a.e.need))[0];
   const c = col != null ? '#' + col.toString(16).padStart(6, '0') : 'var(--accent)';
-  return tile('pf-t-gear', h === 'jedi' ? 'YOUR SABER' : 'YOUR KIT',
+  const fresh = partNews(h).length;
+  return tile('pf-t-gear', (h === 'jedi' ? 'YOUR SABER' : 'YOUR KIT') + (fresh ? ' <em class="pf-new">' + fresh + ' NEW</em>' : ''),
     '<div class="pf-row">' + ring(partsOwned(h), partsTotal(h), partsOwned(h) + '/' + partsTotal(h)) +
     '<div class="pf-sb"><i style="--c:' + c + '"></i><div><b>' + esc(title) + '</b><span>' + esc(sub) + '</span></div></div></div>' +
-    (next ? '<p class="pf-note">Next part: <b>' + esc(next.part.name) + '</b>' + (next.e.need > 1 ? '<span class="pf-mbar"><i style="width:' + pct(next.e.have / next.e.need) + '"></i></span>' : '') + '<span class="pf-sub">' + esc(earnText(next.part.earn, (id) => chapterName(id, h))) + '</span></p>' : '<p class="pf-note">Every part is yours.</p>'));
+    (next ? '<p class="pf-note">Next part: <b>' + esc(next.part.name) + '</b>' + (next.e.need > 1 ? '<span class="pf-mbar"><i style="width:' + pct(next.e.have / next.e.need) + '"></i></span>' : '') + '<span class="pf-sub">' + esc(earnText(next.part.earn, (id) => chapterName(id, h))) + '</span></p>' : '<p class="pf-note">Every part is yours.</p>'), MORE.some(v => v.id === 'prizes') ? 'prizes' : '', 'ALL PRIZES');
 }
 // NEW GAME+ (data/ngplus.js), once the campaign is beaten: the tiers as pips, the next one named
 function ngTile(h){
@@ -381,6 +389,8 @@ const HOW_LEAN = {
   trooper: 'Story choices, and sparing or finishing beaten foes, move this meter.',
 };
 const sideWord = (h, side) => (ALIGN_WORDS[h] || ALIGN_WORDS.jedi)[side];
+// a side in the hero's own word, or how far they lean now ('30 light')
+export const leanNow = (h, side) => side ? sideWord(h, side).toLowerCase() : leanOf(h) ? Math.abs(Math.round(alignOf(h))) + ' ' + sideWord(h, leanOf(h)).toLowerCase() : 'balanced';
 // what a locked path card still needs, as two ticks: lean its way, and the rank
 function unlockSteps(h, n){
   const W = ALIGN_WORDS[h] || ALIGN_WORDS.jedi, a = Math.round(alignOf(h)), lean = leanOf(h);
@@ -416,8 +426,8 @@ function sidesCol(h){
 const LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
 function viewTabs(h){
   const W = ALIGN_WORDS[h] || ALIGN_WORDS.jedi;
-  const tabs = [['home', 'OVERVIEW'], ['tree', TREES[h].nm], ['sides', W.light + ' & ' + W.dark]];
-  return '<div class="cz-tabs pf-vtabs">' + tabs.map(v => '<span data-view="' + v[0] + '"' + (view === v[0] ? ' class="on"' : '') + '>' + esc(v[1]) + '</span>').join('') + '</div>';
+  const tabs = [['home', 'OVERVIEW'], ['tree', TREES[h].nm], ['sides', W.light + ' & ' + W.dark], ...MORE.map(v => [v.id, v.label])];
+  return '<div class="cz-tabs pf-vtabs">' + tabs.map(v => '<span data-view="' + v[0] + '"' + (view === v[0] ? ' class="on"' : '') + '>' + esc(v[1]) + (v[0] === 'prizes' && view !== v[0] && partNews(h).length ? ' <i class="pf-dot"></i>' : '') + '</span>').join('') + '</div>';
 }
 function lockWhy(h, s){
   if (s.align){
@@ -441,11 +451,14 @@ function detail(h, s){
 }
 
 let pendingSeen = null;   // [hero, card ids]: what CARDS or PATHS showed, seen once you leave it
-function flushSeen(){ if (pendingSeen){ seeCards(...pendingSeen); pendingSeen = null; } }
+function flushSeen(){ if (pendingSeen){ seeCards(...pendingSeen); pendingSeen = null; } if (atMore){ atMore.v.left(atMore.h); atMore = null; } }
+let atMore = null;   // the view of MORE that is up, and for whom
 let entering = false;   // the panel's entrance plays on opening, not on every redraw
 function render(){
   if (runMode) return renderRun();
-  const right = view === 'tree' ? treeCol(hero) : view === 'sides' ? sidesCol(hero) : homeCol(hero);
+  const V = moreView(), right = V ? V.col(hero, viewTabs(hero)) : view === 'tree' ? treeCol(hero) : view === 'sides' ? sidesCol(hero) : homeCol(hero);
+  const was = panel.dataset.page === view + hero && !entering ? (panel.querySelector('.pf-right') || {}).scrollTop || 0 : 0;   // (the same page drawn again stays where it was scrolled)
+  panel.dataset.page = view + hero;
   panel.dataset.hero = hero;   // the panel wears the shown hero's look (styles/heroes/tokens.css), whoever is being played
   panel.innerHTML = `<div class="howto-panel pf-panel hero-${hero}${entering ? ' enter' : ''}">
     <div class="howto-head"><div class="howto-title">PROFILE</div><div class="rm-sub">Your rank and cards, shared by every mode</div><div class="howto-x" id="pfclose">✕</div></div>
@@ -461,6 +474,8 @@ function render(){
   else if (view === 'tree' || view === 'sides') pendingSeen = [hero, view === 'sides' ? PATH_TREE[hero].filter(n => owns(hero, n)).map(n => n.id) : owned];
   refreshButton();
   watchTree();
+  if (was) panel.querySelector('.pf-right').scrollTop = was;
+  if (V){ atMore = { v: V, h: hero }; V.shown(hero, panel); }
 }
 // the wide tree grows to fill its column (CSS: flex, at least TREE_MIN tall); once drawn, its real height is measured and,
 // if it isn't what the rows were laid out for, it is drawn again to fit. A resize does the same.
@@ -543,6 +558,7 @@ panel.addEventListener('click', (e) => {
   if (nd){ treeSel[hero] = nd.dataset.node; return render(); }
   if (t.closest('[data-showall]')){ showAll = !showAll; return render(); }
   if (runMode) return;   // (the upgrade page: its own cards and CONTINUE take their own clicks)
+  const V = moreView(); if (V && V.click(e, hero, panel)) return;
   const vt = t.closest('[data-view]'), cd = t.closest('[data-card]'), rk = t.closest('[data-rank]');
   if (vt){ if (vt.dataset.view !== view) flushSeen(); view = vt.dataset.view; return render(); }
   if (cd){ sel[hero] = cd.dataset.card; return render(); }

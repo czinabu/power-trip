@@ -16,7 +16,7 @@ import { G } from '../state.js';
 import { audioInit, S } from '../audio/sfx.js';
 import { PAID, WORTH } from '../data/payoff.js';
 import { benchOf } from '../data/hero-benches.js';
-import { CUSTOMIZE, wornOption, swatchOf } from '../data/customize.js';
+import { CUSTOMIZE, wornOption, swatchOf, withPick } from '../data/customize.js';
 import { tierName } from '../data/ngplus.js';
 import { isArcadeId } from '../data/arcade.js';
 import { isRaidId } from '../data/raids.js';
@@ -29,7 +29,7 @@ import { overlay, refreshPicks, survivalUnlocked } from './menus.js';
 import { missionOpen } from './missions-ui.js';
 import { rankOpens } from './profile-ui.js';
 import { dropPopups } from './popups.js';
-import { prizeShots } from './prize-shots.js';
+import { prizeShots, ROW_ICON } from './prize-shots.js';
 import { svgIcon } from './icons.js';
 import { onRunChange } from '../net/foes.js';
 import { on as onNet } from '../net/session.js';
@@ -78,11 +78,7 @@ function xpBox(L){
 // a few words in boxes, their label never left behind at the end of a line
 const chips = (label, words, cls) => words.map((x, i) => { const w = '<span' + cls + '>' + esc(x) + '</span>'; return i ? w : '<div><b>' + label + '</b>' + w + '</div>'; }).join('');
 
-/* ---------- the tiles: what is new, with its picture ---------- */
-// the picture a row falls back to where it can't be drawn (or the part changes nothing you can see: a cell, a specialist)
-const ROW_ICON = { saber: 'gem', hilt: 'blade', emitter: 'blade', pommel: 'blade', forged: 'forge', signet: 'shield', helmod: 'helm', jetpack: 'rocket', vambrace: 'wrench', chest: 'shield2',
-  pack: 'bolt', specialist: 'party', plate: 'helm', marking: 'thrust', hgear: 'scope', backpack: 'grid', stock: 'bolts', finish: 'bolts', blasters: 'bolts',
-  robetrim: 'user', neck: 'user', guard: 'shield2', helmpaint: 'helm', capetrim: 'user', pelt: 'user', banner: 'gate', kamatrim: 'user', cloak: 'user' };
+/* ---------- the tiles: what is new, with its picture (or its row's icon where there is nothing to see: a cell, a specialist) ---------- */
 const tile = (cls, pic, kick, name, line, act = '') => '<article class="py-tile ' + cls + '">' + pic + '<div class="py-tx"><h5>' + esc(kick) + '</h5><h4>' + esc(name) + '</h4><p>' + esc(line) + '</p>' + act + '</div></article>';
 const picBox = (key, icon, col) => '<div class="py-pic"' + (key ? ' data-pic="' + key + '"' : '') + (col != null ? ' style="--c:' + hex(col) + '"' : '') + '>' + svgIcon(icon) + '</div>';
 const rowOf = (hero, id) => CUSTOMIZE[hero].find(r => r.id === id);
@@ -257,8 +253,8 @@ $('runsummary').addEventListener('click', (e) => {
   const b = e.target.closest('[data-fit]'); if (!b) return;
   e.stopPropagation(); audioInit();
   const L = payoff(); if (!L || runLive() || b.classList.contains('done')) return;
-  const [row, id] = b.dataset.fit.split(':'), picks = loadPicks();
-  savePicks({ ...picks, [L.hero]: { ...(picks[L.hero] || {}), [row]: id } });
+  const [row, id] = b.dataset.fit.split(':');
+  savePicks(withPick(L.hero, loadPicks(), row, id));
   // (two new parts of one row: the last one pressed is the one on)
   for (const x of $('runsummary').querySelectorAll('[data-fit^="' + row + ':"]')){ const on = x === b; x.classList.toggle('done', on); x.textContent = on ? x.dataset.done : x.dataset.done === 'WORN' ? 'WEAR IT NOW' : 'FIT IT NOW'; }
   S.reward(0);

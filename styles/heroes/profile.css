@@ -217,7 +217,7 @@
 #profile[data-hero="jedi"] .howto-title{font-size:30px;letter-spacing:.08em}
 #profile[data-hero="jedi"] .howto-title::before,#profile[data-hero="jedi"] .howto-title::after{content:'';display:inline-block;width:8px;height:8px;margin:0 12px 5px 0;background:var(--hx-accent);transform:rotate(45deg);box-shadow:0 0 0 2px var(--hx-ink)}
 #profile[data-hero="jedi"] .howto-title::after{margin:0 0 5px 12px}
-#profile[data-hero="jedi"] .pf-rank{font-size:42px;letter-spacing:.04em}
+#profile[data-hero="jedi"] .pf-rank{font-size:min(42px,calc(398px/var(--long,9)));letter-spacing:.04em}   /* (the longest word of a rank's name still fits the column) */
 #profile[data-hero="jedi"] .pf-rank::after{content:'';display:block;width:180px;height:1px;margin-top:10px;background:linear-gradient(90deg,var(--hx-accent),rgba(217,178,94,0))}
 #profile[data-hero="jedi"] :is(.pf-next,.pf-tile,.pf-detail,.pf-pside:not(.al-light):not(.al-dark),.pf-align.big){position:relative;background:linear-gradient(var(--hx-paper-2),var(--hx-paper));
   box-shadow:inset 0 0 0 1px var(--hx-line),inset 0 0 0 3px transparent,0 0 0 2px var(--hx-ink)}
@@ -249,7 +249,7 @@
 #profile[data-hero="mando"] .pf-panel{background:var(--hx-plate);clip-path:polygon(18px 0,100% 0,100% calc(100% - 18px),calc(100% - 18px) 100%,0 100%,0 18px);
   box-shadow:inset 0 4px 0 var(--hx-accent),inset 0 0 0 2px var(--hx-ink)}
 #profile[data-hero="mando"] .howto-title{font-size:30px;letter-spacing:.08em;text-transform:uppercase}
-#profile[data-hero="mando"] .pf-rank{font-size:40px;letter-spacing:.06em}
+#profile[data-hero="mando"] .pf-rank{font-size:min(40px,calc(398px/var(--long,9)));letter-spacing:.06em}
 #profile[data-hero="mando"] .pf-kick{color:var(--hx-accent)}
 #profile[data-hero="mando"] :is(.pf-next,.pf-tile,.pf-detail,.pf-pside,.pf-align.big,.pf-dcard,.pf-rec div,.pf-sidecount div,.pf-fork){background:var(--hx-plate);clip-path:var(--hx-chamfer)}
 #profile[data-hero="mando"] :is(.pf-next,.pf-tile,.pf-detail,.pf-align.big){box-shadow:inset 0 3px 0 var(--hx-accent),inset 0 0 0 1px var(--hx-line),inset 0 0 0 2px var(--hx-ink)}
@@ -372,10 +372,12 @@
   /* tabs that wrap fill their rows, so no empty ink shows at a row's end */
   #profile .cz-tabs{width:auto;max-width:none;align-self:stretch}
   #profile .cz-tabs span{flex:1 1 auto;text-align:center}
+  #profile .pf-vtabs{display:grid;grid-template-columns:1fr 1fr}
 }
 
 /* NEW: a card opened since you last looked (ui/profile-ui.js isNew), and a card's RANK PIPS: how often a run can stack it */
 #profile .pf-new{display:inline-block;padding:3px 5px;font:700 10px/1 var(--font-ui);font-style:normal;letter-spacing:.1em;color:var(--hx-on-accent);background:var(--hx-accent-hi);box-shadow:0 0 0 2px var(--hx-ink);vertical-align:middle}
+#profile .pf-dot{display:inline-block;width:7px;height:7px;margin:0 0 1px 4px;background:var(--hx-accent-hi);box-shadow:0 0 0 2px var(--hx-ink)}   /* (the same on a tab: something new is on it) */
 #profile .pf-dcard>.pf-new{position:absolute;top:-6px;left:-4px;z-index:1}
 #profile .pf-tile h4 .pf-new{margin-left:6px}
 #profile .pf-rp{display:flex;gap:3px;justify-content:center}

@@ -69,7 +69,8 @@ export const RANK_LOOKS = {
   ],
 };
 // the looks of the TOP rank are older than these and sit in rows of their own (their `earn: { top }`: data/customize.js)
-const TOP_LOOKS = { grandmaster: ['robe', 'ROBES', 'council', 'Council white'], mandalor: ['armor', 'ARMOUR', 'mandalor', 'Mand\'alor'] };
+const TOP_LOOKS = { grandmaster: ['robe', 'ROBES', 'council', 'Council white', 'White robes and a gold tabard, as the old Council wore them.'],
+  mandalor: ['armor', 'ARMOUR', 'mandalor', 'Mand\'alor', 'Black beskar edged in gold. Every clan knows whose it is.'] };
 
 const nameOf = (hero, rank) => (LADDERS[hero].find(r => r.id === rank) || { nm: '' }).nm;
 // a row's options as the customizer lists them, and a row that holds nothing else
@@ -80,5 +81,5 @@ export const rankRow = (hero, row) => ({ id: row, label: RANK_LOOKS[hero].find(r
 export function lookOfRank(hero, rank){
   for (const r of RANK_LOOKS[hero] || []) for (const o of r.options) if (o.rank === rank) return { row: r.id, label: r.label, id: o.id, name: o.name, line: o.line };
   const t = TOP_LOOKS[rank];
-  return t ? { row: t[0], label: t[1], id: t[2], name: t[3], line: '' } : null;
+  return t ? { row: t[0], label: t[1], id: t[2], name: t[3], line: t[4] } : null;
 }

@@ -28,19 +28,20 @@ import { mergeHero, namedByTarget, MERGE } from './merge.js';
    depth takes it in front to back. Joints never move, so poses, hitboxes and holds are unchanged. */
 export const HERO_FRAME = { arms: 0.8, legs: 0.9, chest: 0.88, waist: 0.88, depth: 0.92 };
 
-export function buildHeroModel(target, lookIn = {}){
-  const look = resolveLook(lookIn);
+// only: one hero's outfit alone, for a picture of them (ui/showcase.js photograph): a third of the work
+export function buildHeroModel(target, lookIn = {}, only = null){
+  const look = resolveLook(lookIn), bare = { parts: [] };
   const S = makeStyle(look.style, { ...look.jedi.palette, ...look.mando.palette });
   const R = buildRig();
 
   target.cloth = [];   // filled by k.cloth(); animation.js steps them
   target.hair = [];    // and his loose hair, by k.strands() (hair.js), stepped with the cloth
-  const jedi = dress(R, S, look.jedi, JEDI_PARTS, target);
+  const jedi = only && only !== 'jedi' ? bare : dress(R, S, look.jedi, JEDI_PARTS, target);
   // (a Mando who hasn't earned his jetpack yet: a bare back, no hoses: game/pack.js)
-  const mando = dress(R, S, look.mando.packless ? { ...look.mando, parts: { ...look.mando.parts, jetpack: 'none' } } : look.mando, MANDO_PARTS, target);
+  const mando = only && only !== 'mando' ? bare : dress(R, S, look.mando.packless ? { ...look.mando, parts: { ...look.mando.parts, jetpack: 'none' } } : look.mando, MANDO_PARTS, target);
   for (const p of mando.parts) p.visible = false;
   // the clone trooper has its own palette, so it gets its own style: its suit and cloth never take the Mando's colours
-  const trooper = dress(R, makeStyle(look.style, look.trooper.palette), look.trooper, TROOPER_PARTS, target);
+  const trooper = only && only !== 'trooper' ? bare : dress(R, makeStyle(look.style, look.trooper.palette), look.trooper, TROOPER_PARTS, target);
   for (const p of trooper.parts) p.visible = false;
   mountLoadout(R, S, target, look.jedi.hilt, { ...look.trooper.rifle, mark: look.trooper.palette.mark }, look.mando.guns);   // (the saber the workbench built: model/hilt.js; the DC-15 the locker built; the forge's blasters)
   target.vis = R.vis;
@@ -56,9 +57,9 @@ export function buildHeroModel(target, lookIn = {}){
   // each outfit drawn in one draw call (model/merge.js): the parts stay in the tree as its bones
   if (!CAPTURE.on && MERGE.on){
     const keep = namedByTarget(target);
-    for (const h of [jedi, mando, trooper]) mergeHero(target, R.vis, h.parts, keep);
+    for (const h of [jedi, mando, trooper]) if (h.parts.length) mergeHero(target, R.vis, h.parts, keep);
     // the robe's flaps hang off the skirt joint, which hides for the gunners: merged on their own, under it, they hide with it
-    if (R.skirt) mergeHero(target, R.skirt, [...R.skirt.children], namedByTarget(target, { skirt: false }));
+    if (R.skirt && jedi.parts.length) mergeHero(target, R.skirt, [...R.skirt.children], namedByTarget(target, { skirt: false }));
   }
   // dust, scuffs and the fight's soot (model/wear.js): each hero worn as much as its look says
   target.wearU = [heroWear(jedi.parts, look.jedi.wear ?? 0.4), heroWear(mando.parts, look.mando.wear ?? 0.4), heroWear(trooper.parts, look.trooper.wear ?? 0.4)];

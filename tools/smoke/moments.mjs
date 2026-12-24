@@ -16,9 +16,11 @@ const install = () => {
   const open = (e) => e.openUntil > G.gt, rest = () => until(() => !(S().next > G.gt), 1500);
   const wear = (e, f) => { e.hp = Math.min(e.hp, e.maxHp * (f - 0.02)); };
   const soft = (hp = 100) => { T.tough = false; player.hp = hp; }, hurt = (hp = 100) => { const h = player.hp; T.tough = true; return h < hp - 0.5; };
-  const duel = () => { need(until(() => foe() && foe().state === 'chase', 1200), 'the foe never came'); return foe(); };
+  // (nothing brings him below a tenth till fell() does: a squad would have beaten him while the test is still busy with him)
+  let floor = 0;
+  const duel = () => { need(until(() => foe() && foe().state === 'chase', 1200), 'the foe never came'); const e = foe(); floor = e.hpFloor ? 0 : e.maxHp * 0.1; if (floor) e.hpFloor = floor; return e; };
   // …and the duel is won as ever, whatever the twist was in the middle of
-  const fell = (e) => { hit(e, 99999, 0); need(until(() => M().won || G.mode !== 'play', 900), 'the duel was not won'); };
+  const fell = (e) => { if (e.hpFloor === floor) e.hpFloor = 0; hit(e, 99999, 0); need(until(() => M().won || G.mode !== 'play', 900), 'the duel was not won'); };
   // a hold's clock, moved on to a share of it; a hold's end
   const clock = (f) => { const s = M().s; s.prog = Math.max(s.prog || 0, M().o.time * f); };
   const won = (why, n = 900) => { const i = M().i; need(until(() => M().won || G.mode !== 'play' || M().i !== i, n), why); };
@@ -48,9 +50,8 @@ const install = () => {
       wear(e, marks[0]); need(until(() => S().phase === 2, 900), 'no remotes'); need(S().rem.length === 2, S().rem.length + ' remotes');
       soft(); step(420); need(hurt(), 'seven seconds among them, and not a sting');
       const n = () => S().rem.filter(r => r.dead).length;
-      // (each kept to a side of its own meanwhile: as they dart about, half the bolts sent back miss, and where the two cross one bolt takes both)
-      const apart = () => S().rem.forEach((r, i) => { r.move = 1; r.x = P().x + (i ? -4.5 : 4.5); r.z = P().z; });
-      need(until(() => n() > 0 || S().phase === 0, 1500, () => { apart(); for (const b of GAME.bolts) if (!b.friendly && b.remote && b.mesh.position.distanceTo(P()) < 3){ b.friendly = true; b.deflected = true; } }) && n() > 0, 'a bolt sent back did nothing'); note('one sent home');
+      // one bolt sent back, and only one: two at once would down them both, and end it
+      let sent = null; need(until(() => n() > 0 || S().phase === 0, 1500, () => { if (!sent) for (const b of GAME.bolts) if (!sent && !b.friendly && b.remote && b.mesh.position.distanceTo(P()) < 3){ b.friendly = b.deflected = true; sent = b; } }) && n() === 1, 'a bolt sent back did nothing'); note('one sent home');
       let k = 0; need(until(() => S().phase === 0, 900, () => { const r = S().rem.find(r => !r.dead); if (!r) return; if (k % 30 === 0){ G.yaw = 0; put(r.x, r.z - 1.2); player.group.rotation.y = 0; } if (k % 30 === 6) T.down(); if (k % 30 === 9) T.up(); k++; }), 'the other could not be cut'); T.up(); need(open(e), 'both down, and she is not open'); note('the other cut');
       fell(e);
     },
@@ -153,7 +154,7 @@ const install = () => {
       need(until(() => S().p === 2, 2400, () => { T.walk(V().x + 0.5, V().z - 1.5, 7, 0.6); tidy(8); }), 'it never came down'); need(solids.includes(S().sol), 'they could walk through it');
       let w0 = S().w; step(120, () => { put(S().x + 8, V().z); T.clear(); }); need(S().w > w0 + 0.04, 'they cannot lift it alone'); need(kid().userData.reach > 0.8, 'their hands are down');
       GAME.spawnEnemy('grunt', V().clone().add(P().clone().set(1.5, 0, -1.5))); const f = enemies.at(-1); f.aiHold = true; f.home = f.group.position.clone(); w0 = S().w; step(120, () => put(S().x + 8, V().z)); need(S().w < w0, 'somebody at them, and it still goes up'); hit(f, 999);
-      w0 = S().w; let n = 0; step(180, () => { put(S().x, S().z - 2.3); T.clear(); if (T.work()) n++; }); need(n && S().w - w0 > 0.25, 'a hand with it is no quicker (' + (S().w - w0).toFixed(2) + ' from ' + n + ' presses)'); note(n + ' presses: +' + Math.round((S().w - w0) * 100) + '%');
+      w0 = S().w; let n = 0, k = 0; until(() => n > 1, 900, () => { k++; put(S().x, S().z - 2.3); T.clear(); if (T.work()) n++; }); const alone = k / 60 / (D().time ?? 22); need(n > 1 && S().w - w0 > alone * 1.4, 'a hand with it is no quicker (' + (S().w - w0).toFixed(2) + ' from ' + n + ' presses, ' + alone.toFixed(2) + ' without)'); note(n + ' presses: +' + Math.round((S().w - w0) * 100) + '%');
       S().w = 1; need(until(() => S().p === 3, 60), 'it never got to the top');
       need(until(() => V().z > S().z + 2.3 || M().i !== i, 900, () => { G.spawnQueue.length = 0; T.clear(); T.walk(V().x, V().z + 1.5, 7, 0.6); }), 'they did not go under'); const own = S();
       for (let k = 0; k < 3; k++) GAME.spawnEnemy('grunt', P().clone().set(own.x - 3 + k * 3, 0, own.z - 1.2)); const mine = enemies.slice(-3); for (const e of mine){ e.state = 'chase'; e.st = 0; }
@@ -191,20 +192,18 @@ const install = () => {
       need(T.start(M().def.id, i), 'it did not start again'); const b = run(false, 45); need(b.hits > 0, 'nothing it throws does any harm: ' + JSON.stringify(b)); need(b.loads > 0, 'it never pulled a load down'); note('no answer: hit ' + b.hits + '×, ' + b.loads + ' loads'); GAME.skipObjective(); step(180); need(!(tw().live || []).some(e => e.type === 'hurl'), 'its crates are still coming');
     },
     convoy(){
-      const s = M().s, i = M().i, sol = () => solids.filter(c => c.carrier).length, q = () => M().quarry.g.position, R = s.P; let hits = 0, wp = 0, shells = 0, last = tw().events;
+      const id = M().def.id, i = M().i, sol = () => solids.filter(c => c.carrier).length, q = () => M().quarry.g.position; let s, R, wp, last, hits = 0, shells = 0;
+      const begin = () => { if (s) need(T.start(id, i), 'it did not start again'); s = M().s; R = s.P; wp = 0; last = tw().events; };
       const prog = () => { let best = 1e9, at = 0; for (let k = 0; k < R.pts.length - 1; k++){ const [ax, az] = R.pts[k], [bx, bz] = R.pts[k + 1], dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((P().x - ax) * dx + (P().z - az) * dz) / (dx * dx + dz * dz))), d = Math.hypot(ax + dx * t - P().x, az + dz * t - P().z); if (d < best){ best = d; at = R.cum[k] + t * (R.cum[k + 1] - R.cum[k]); } } return at; };
-      const chase = (sp) => () => { const at = prog(); while (wp < R.pts.length - 1 && at > R.cum[wp] - 1.5) wp++; T.walk(R.pts[wp][0], R.pts[wp][1], sp, 0.5); for (const e of tw().live) if (e.type === 'blast' && e.id > last){ last = e.id; shells++; } if (player.hp < 99){ hits++; player.hp = 100; } };
-      step(5); need(S().at.length === 3 && S().on && q().y > 1.2, 'it is not riding'); need(sol() > 0, 'the trucks are not solid');
+      // down the road after it at sp m/s, never past it (a hero who has run on to the gate can't catch it any more)
+      const chase = (sp) => () => { const at = prog(); while (wp < R.pts.length - 1 && at > R.cum[wp] - 1.5) wp++; if (at < s.d - 1) T.walk(R.pts[wp][0], R.pts[wp][1], sp, 0.5); for (const e of tw().live) if (e.type === 'blast' && e.id > last){ last = e.id; shells++; } if (player.hp < 99){ hits++; player.hp = 100; } };
+      begin(); step(5); need(S().at.length === 3 && S().on && q().y > 1.2, 'it is not riding'); need(sol() > 0, 'the trucks are not solid');
       soft(); need(until(() => shells > 3 || s.hold, 900, chase(8.4)) && shells > 3, 'the gun is silent'); T.tough = true;
       // the gun, shot out by a hero with one
       if (G.hero !== 'jedi'){ const g = () => { const a = S().at[0]; return { x: a[0] - Math.sin(a[2]) * 2.35, z: a[1] - Math.cos(a[2]) * 2.35 }; }; let k = 0; const ok = until(() => S().out > 0, 900, () => { const t = g(), at = Math.max(0, s.d - 15); if (dist(t) > 20){ let j = 0; while (j < R.pts.length - 2 && at > R.cum[j + 1]) j++; const a = R.pts[j], b = R.pts[j + 1], u = (at - R.cum[j]) / (R.cum[j + 1] - R.cum[j]); put(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u); } G.yaw = Math.atan2(t.x - P().x, t.z - P().z); G.pitch = 0; if (k % 9 === 0) T.down(); if (k % 9 === 4) T.up(); k++; }); T.up(); need(ok, 'its gun cannot be shot out'); note('gun out in ' + (k / 60).toFixed(1) + ' s'); need(until(() => !S().out, 600, chase(8.4)), 'it never came back'); }
-      soft(); need(until(() => s.hold, 1500, chase(8.4)), 'it never made a stand'); note(shells + ' shells, hit ' + hits + '×');
-      need(until(() => !s.hold, 1500, () => { T.clear(e => e === s.clash); }), 'the stand never broke');
-      // (which of its two stands that was, and how far back it left the hero, is a matter of seconds. Late, and there's too little road left to catch it on,
-      // let alone for it to get back up. So always from the same place: well short of the first stand, that one behind it, and the hero a few steps back)
-      { const d = s.stand[0].d - 26, at = d - 6; let k = 0; while (k < R.pts.length - 2 && at > R.cum[k + 1]) k++; const a = R.pts[k], b = R.pts[k + 1], u = (at - R.cum[k]) / (R.cum[k + 1] - R.cum[k]);
-        s.d = S().d = d; s.stand.forEach((t, n) => { t.done = !n; }); wp = 0; T.way = null; put(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u); }
-      need(until(() => s.clash, 900, chase(13)), 'it could not be caught'); const e = s.clash;
+      // from the start again, to its first stand: its guard falls, and it is caught where it stood, with the road still ahead of it
+      begin(); soft(); need(until(() => s.hold, 1500, chase(8.4)), 'it never made a stand'); note(shells + ' shells, hit ' + hits + '×'); const come = chase(8.4);
+      need(until(() => !s.hold, 1500, () => { T.clear(e => e === s.clash); come(); }), 'the stand never broke'); need(until(() => s.clash, 900, chase(13)), 'it could not be caught'); const e = s.clash;
       step(90); need(e.flipY < 0.1 && !S().on, 'caught, and it is still up there'); T.tough = true; e.hp = 1; need(until(() => !s.clash, 600), 'it never broke away'); need(until(() => S().on && !S().air && q().y > 1.2, 1500, () => put(P().x, P().z)), 'it never got back on');
       // short of the gate: the gunship
       s.stand.forEach(t => t.done = true); s.hold = null; for (const a of s.amb) a.fired = true; T.clear(); s.d = S().d = Math.max(s.d, R.len - (D().stop ?? 24) - 3); put(...R.pts.at(-3)); s.clashCd = 99;

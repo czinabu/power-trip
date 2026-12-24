@@ -1283,6 +1283,7 @@ function beginStandoff(o, s, st){
 }
 function endStandoff(s, line){
   s.hold.done = true; s.hold = null; s.burstT = 1.0;
+  s.shoveCd = Math.min(s.shoveCd, 0);   // (whoever has come right up to it by the time its guard is down has caught it, however lately it threw them back)
   if (line) showBanner('', line, 1.4);
 }
 // a running fight: the quarry turns on you, and breaks away once you've hurt it enough (or held it too long)

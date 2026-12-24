@@ -66,7 +66,8 @@ export async function steppedPage(browser, hero, errors){
       key(k, code){ for (const type of ['keydown', 'keyup']) document.dispatchEvent(new KeyboardEvent(type, { key: k, code, bubbles: true })); },
       down: () => mouse('mousedown'), up: () => mouse('mouseup'), press(n = 2){ mouse('mousedown'); T.step(n); mouse('mouseup'); },
       hit(e, dmg, pow = 1){ GAME.damageEnemy(e, dmg, P().clone().set(0, 0, 1), pow); },
-      clear(keep){ for (const e of [...enemies]) if (!e.dead && e.state !== 'spawn' && !(keep && keep(e))) T.hit(e, 9999, 0); },
+      // (they drop where they stand: a body thrown by the blow bowls over whoever it hits)
+      clear(keep){ for (const e of [...enemies]) if (!e.dead && e.state !== 'spawn' && !(keep && keep(e))) GAME.damageEnemy(e, 9999, P().clone().set(0, 0, 1), 0, false, false, { launch: false }); },
       // on the mark, when the work prompt (game/handwork.js) is up
       work(){ const w = GAME.work(); if (w.at && !(w.rest > 0) && !w.crowd && Math.abs(w.needle - w.mark) < 0.05){ T.key('f', 'KeyF'); return true; } return false; },
       note: (t) => { notes.push(t); }, need(ok, why){ if (!ok) throw new Error(why); },

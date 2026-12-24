@@ -16,7 +16,7 @@ import { spawnHitSpark, spawnGroundShock } from '../fx/vfx.js';
 import { G, enemies, player, isGunner } from '../state.js';
 import { fwd, playerPos, stance } from '../player/helpers.js';
 import { formPostureMul } from '../player/jedi/fury.js';
-import { staggerEnemy, damageEnemy, flinchEnemy } from './damage.js';
+import { staggerEnemy, damageEnemy, flinchEnemy, windupSound } from './damage.js';
 import { hurtPlayer } from '../player/damage.js';
 import { enemyDmgScale } from '../game/survival.js';
 import { showBanner } from '../ui/banners.js';
@@ -613,7 +613,7 @@ function thrustTell(e){ tellFx('parry', e.group.position, 2.6); }
 export function quickStrike(e, wind){
   e.state = 'windup'; e.wu = wind; e.st = wind;
   planAttack(e, true);
-  S.windup(e.group.position, false);
+  windupSound(e, e.group.position, false);
   if (e.riposteNext) floater(V3(e.group.position.x, e.group.position.y + 1.5, e.group.position.z), 'RIPOSTE', '#ffb35a');
   e.group.userData.bodyMat.emissive.setHex(0xff2a18);
 }
@@ -659,7 +659,7 @@ export function chainNext(e){
   const wu = pl.fin ? Math.max(cw, e.t.windup * 0.8) * (pl.c.wind || 1) : cw;
   e.state = 'windup'; e.wu = e.wuBase = wu; e.st = e.wu;
   if (pl.side === 'T') thrustTell(e);
-  S.windup(e.group.position, pl.fin);
+  windupSound(e, e.group.position, pl.fin);
   return true;
 }
 

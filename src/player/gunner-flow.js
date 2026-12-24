@@ -30,7 +30,8 @@ import { headPos, chestPos } from '../enemies/bodyshape.js';
 import { spawnBlasterBolt, switchWeapon } from './mando/weapons.js';
 import { fireBolt } from '../enemies/bolts.js';
 import { allies } from '../allies/squad.js';
-import { sfx } from '../audio/sfx.js';
+import { sfx, S as SFX } from '../audio/sfx.js';
+import { gunVoice } from '../audio/guns.js';
 import { V3, clamp } from '../utils.js';
 import { CFG } from '../data/config.js';
 import { burst } from '../fx/particles.js';
@@ -255,8 +256,8 @@ function fireSig(s, kind){
     from = V3(pp.x + r.x * 0.26 + f.x * 0.65, pp.y + 1.78, pp.z + r.z * 0.26 + f.z * 0.65);
     to = headPos(e, V3());
     const W = MANDO_WEAPONS[player.weapon] && !MANDO_WEAPONS[player.weapon].melee ? MANDO_WEAPONS[player.weapon] : MANDO_WEAPONS.single;
-    spawnBlasterBolt(from, V3(to.x - from.x, to.y - from.y, to.z - from.z).normalize(), 0, S.color, 1.35, W, { spread: 0, to, quiet: true });
-    sfx(1500, 0.07, 'square', 0.06, 380);
+    spawnBlasterBolt(from, V3(to.x - from.x, to.y - from.y, to.z - from.z).normalize(), 0, S.color, 1.35, W, { spread: 0, to, quiet: true, voice: gunVoice(W, MANDO_WEAPONS[player.weapon] === W ? player.weapon : 'single') });
+    SFX.gun(bolts[bolts.length - 1].voice, { k: 1.15, p: 1.12 });
     player.recoil = 0.34; player.recoilKick = 0.34;
     G.shake = Math.max(G.shake, 0.2);
   } else {
@@ -268,9 +269,9 @@ function fireSig(s, kind){
     to = chestPos(e, V3());
     fireBolt(from, V3(to.x - from.x, to.y - from.y, to.z - from.z).normalize(), S.speed, 0, true, true);
     const b = bolts[bolts.length - 1];
-    if (b){ b.mesh.material.color.setHex(S.color); b.mesh.scale.set(1.3, 1.7, 1.3); }
+    if (b){ b.mesh.material.color.setHex(S.color); b.mesh.scale.set(1.3, 1.7, 1.3); b.voice = 'ally'; }
     a.kick = 1;
-    sfx(700, 0.05, 'square', 0.04, 300);
+    SFX.squadShot(from, (a.spec || a.def || {}).role);
   }
   const b = bolts[bolts.length - 1], dist = from.distanceTo(to);
   if (b){

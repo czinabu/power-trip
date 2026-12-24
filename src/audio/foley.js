@@ -1,7 +1,8 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // FOLEY: footsteps and the small cloth / armour sounds of movement, which the combat sounds never covered.
 //   - the hero's footfalls, timed by distance walked (so they match any gait), voiced by the arena's floor
-//     (stone and sand in the temple, dull metal grating in the forge, loose ash and grit on the plains), lighter for the
+//     (stone and sand in the temple, dull metal grating in the forge, deck plate on a warship, loose ash and grit on the
+//     plains), lighter for the
 //     Jedi's robes and boots, with a soft armour rattle for the Mandalorian and trooper
 //     (no pitched FM tones on steps: they rang like little bells on every footfall)
 //   - the nearest few foes' footfalls, placed in the world, so you hear a squad closing in before you see it
@@ -25,6 +26,11 @@ const FLOORS = {
     N({ pos, color: 'brown', g: 0.06 * w, a: 0.002, d: 0.06, filt: { type: 'lowpass', f: 900 } });
     N({ pos, g: 0.02 * w, a: 0.002, d: 0.04, filt: { type: 'bandpass', f: rand(1600, 2200), q: 0.9 } });
     T({ pos, type: 'sine', f: 100 / Math.sqrt(w), f2: 55, g: 0.05 * w, d: 0.07 });
+  },
+  hall(w, pos){     // a warship's deck: a hard heel on thick plate, hollow under it (no ring)
+    N({ pos, g: 0.036 * w, a: 0.001, d: 0.018, filt: { type: 'bandpass', f: rand(1900, 2600), q: 1.2 } });
+    N({ pos, color: 'brown', g: 0.075 * w, a: 0.002, d: 0.055, filt: { type: 'lowpass', f: 620 } });
+    T({ pos, type: 'triangle', f: 150 / Math.sqrt(w), f2: 82, g: 0.045 * w, d: 0.06 });
   },
   plains(w, pos){   // loose ash and grit that crunches under the heel
     N({ pos, color: 'pink', g: 0.06 * w, a: 0.004, d: 0.1, filt: { type: 'bandpass', f: rand(1200, 1900), q: 0.7 } });

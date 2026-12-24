@@ -184,13 +184,14 @@ on('blast', (m) => {
 hooks.pbolt = (b, color, scale) => {
   if (!asHost() && !asGuest()) return;
   const p = b.mesh.position, d = b.dir;
-  send({ t: 'pb', p: [r2(p.x), r2(p.y), r2(p.z)], d: [r2(d.x * 100) / 100, r2(d.y * 100) / 100, r2(d.z * 100) / 100], s: b.speed, c: color, k: scale });
+  send({ t: 'pb', p: [r2(p.x), r2(p.y), r2(p.z)], d: [r2(d.x * 100) / 100, r2(d.y * 100) / 100, r2(d.z * 100) / 100], s: b.speed, c: color, k: scale, g: b.voice });
 };
 on('pb', (m) => {
   if (!asHost() && !asGuest()) return;
   fireBolt(V3(m.p[0], m.p[1], m.p[2]), V3(m.d[0], m.d[1], m.d[2]), m.s, 0, true, true);
   const b = bolts[bolts.length - 1];
   b.ghost = true; b.mesh.material.color.setHex(m.c); b.mesh.scale.set(m.k, m.k * 1.3, m.k);
+  if (m.g) S.gun(m.g, { pos: b.mesh.position, k: 0.6 });   // their gun's own voice, from where they stand
 });
 
 /* ---------------- the partner's one-shot Force powers: out of their palms, or a ring where they stand ---------------- */

@@ -438,7 +438,7 @@ const MOVES = {
       const e = run.target, D = run.D;
       if (pa && e && alive(e) && run.t < D.hit + 0.3 && Math.random() < 0.45){
         const from = pa.pos.clone().setY(pa.pos.y + 1.4), to = e.group.position.clone().setY(e.group.position.y + 1.1 + (Math.random() - 0.5) * 0.6);
-        tracer(from, to, run.m.solo ? 0x6fd0ff : 0x7fc0ff); if (Math.random() < 0.4) S.blaster();
+        tracer(from, to, run.m.solo ? 0x6fd0ff : 0x7fc0ff); if (Math.random() < 0.4) S.squadShot(from);
       }
       // the Jedi: in for the kill (a guest's finisher reaches the host as its own blows: net/run.js)
       once(run, 'fin', D.hit, () => {
@@ -500,7 +500,7 @@ const MOVES = {
       }
       if (run.volley && pb && run.t < D.hit + 0.2 && Math.random() < 0.6){
         const e = run.marks[(Math.random() * run.marks.length) | 0];
-        if (e && (alive(e) || e === shared.boss)){ tracer(pb.pos.clone().setY(pb.pos.y + 1.4), e.group.position.clone().setY(e.group.position.y + 1.2), 0x6fd0ff); S.blaster(); }
+        if (e && (alive(e) || e === shared.boss)){ tracer(pb.pos.clone().setY(pb.pos.y + 1.4), e.group.position.clone().setY(e.group.position.y + 1.2), 0x6fd0ff); S.squadShot(pb.pos); }
       }
       once(run, 'hit', D.hit, () => {
         for (const b of run.birds || []){ const p = b.p.position.clone(); dropProjectile(b.p); explosion(p, 1.6, false); burst(p, 0xffb04a, 6, 6, 3); }
@@ -603,7 +603,7 @@ const MOVES = {
         run.birds = [];
         for (const q of [pa, pb]){
           if (!q) continue;
-          if (q.ally){ for (let i = 0; i < 4; i++) setTimeout(() => { tracer(q.pos.clone().setY(q.pos.y + 1.4), aim(), 0x6fd0ff); S.blaster(); }, i * 70); continue; }
+          if (q.ally){ for (let i = 0; i < 4; i++) setTimeout(() => { tracer(q.pos.clone().setY(q.pos.y + 1.4), aim(), 0x6fd0ff); S.squadShot(q.pos); }, i * 70); continue; }
           S.rocket(); run.birds.push(projectile(q.pos.clone().setY(q.pos.y + 1.9), 0.1, 0xb8c2cc));
         }
       });

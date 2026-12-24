@@ -19,7 +19,8 @@ import { V3, clamp } from '../utils.js';
 import { buildEnemyMesh } from '../enemies/mesh.js';
 import { foeType } from '../enemies/look.js';
 import { dressElite } from '../enemies/elites.js';
-import { damageEnemy } from '../enemies/damage.js';
+import { damageEnemy, telegraphWindup, windupSound } from '../enemies/damage.js';
+import { S } from '../audio/sfx.js';
 import { MERC, tellGuestStruck } from '../game/alignment.js';
 import { finaleLook, finaleDress, adoptFinalePuppet, spawnFinale } from '../boss/finale.js';
 import { removeEnemy } from '../enemies/cleanup.js';
@@ -193,6 +194,8 @@ function applyRec(e, rec){
   if (flags & ALIGHT && !e.fireMine) e.fireT = G.gt + 0.35;   // burning on the host's screen (enemies/burning.js)
   if (!e.held && LOCK.foe !== e){   // a foe this player has in the Force grasp, or blade to blade in a saber lock, is theirs to place and pose until they let go
     e.want.pos.set(x, y, z); e.want.rx = rx; e.want.ry = ry; e.want.rz = rz;
+    // it draws back on the host's screen: the same flash and sound here (a string's next cut: just the sound)
+    if (state === 'windup' && e.state !== 'windup'){ if (e.state === 'chase') telegraphWindup(e); else if (!e.t.ranged) windupSound(e, e.group.position, !!e.t.heavy); }
     e.state = e.netState = state;
   }
   const dying = !!(flags & DEAD);
@@ -397,6 +400,10 @@ export function updatePuppets(dt){
     const g = e.group, w = e.want;
     if (e.hrA){ g.rotation.x -= e.hrA.x; g.rotation.z -= e.hrA.z; g.rotation.y -= e.hrA.y; e.hrA = null; }   // last frame's hit reaction off, before following the host
     blowFeel(e, g, dt);
+    if (e.state === 'fuse' && !e.dead){   // an armed saboteur running in: its fuse, quicker as it burns (enemies/ai.js)
+      e.fuseT = (e.fuseT || 0) + dt;
+      if ((e.fuseBeep = (e.fuseBeep || 0) - dt) <= 0){ const burn = clamp(e.fuseT / e.t.fuse, 0, 1); S.fuse(g.position, burn, true); e.fuseBeep = 0.22 - burn * 0.14; }
+    }
     // the marksman's beam and the lancer's line fade when the host stops sending them
     if (e.aimLine && performance.now() - (e.aimAt || 0) > 200) e.aimLine.visible = false;
     if (e.lungeLine && e.lungeLine.visible && performance.now() - (e.lungeAt || 0) > 200){

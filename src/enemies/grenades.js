@@ -80,7 +80,7 @@ export function throwGrenade(e, from, at, friendly){
   grenades.push({ ball, core, ring, fill, from: from.clone(), to: V3(at.x, 0.16, at.z), T, t: 0, fuse: e.t.fuse, fuseMax: e.t.fuse + T,
     R, dmg: e.t.dmg, friendly: !!friendly, landed: false, vel: null, beep: 0, foeDmg: e.t.foeDmg, foeKnock: e.t.foeKnock, onBlast: e.t.onBlast, noFire: e.t.noFire, onLand: e.t.onLand });
   if (!friendly && hooks.gren) hooks.gren(e, from, at);   // co-op: thrown on the other screen too
-  if (friendly) sfx(320, 0.12, 'triangle', 0.05, 180); else { tellSound('area'); caption('grenade', at); }
+  if (friendly) sfx(320, 0.12, 'triangle', 0.05, 180); else { tellSound('area', at); caption('grenade', at); }
 }
 // THE WIND-UP TELL — a grenadier reaching for a detonator: a spark at its hand and a sharp double click (the pin), a
 // beat before the throw, so a lob from the side of the screen is heard coming before its ring goes down
@@ -89,7 +89,7 @@ export function grenadeTell(e, hero){
   burst(V3(g.x, g.y + 2.3, g.z), TELLS.area.accent, 6, 3, 3, 0.7);
   if (hero && hero.local === false) return;   // (aimed at the partner: their screen hears it)
   caption('pin', g);
-  sfx(2200, 0.03, 'square', 0.035, 1800); setTimeout(() => sfx(2600, 0.03, 'square', 0.035, 2200), 70);
+  S.pin(V3(g.x, g.y + 2.2, g.z));
 }
 // what a blast does to a hero `pp` caught at it: full at the heart, GRENADE.edge of it at the rim, and a shove, not a launch.
 // Shared by the host's blast and the co-op guest's (net/foefire.js), so both screens hurt the same
@@ -148,10 +148,13 @@ export function updateGrenades(dt){
     n.fill.material.opacity = 0.18 + burn * 0.3;
     const blink = Math.sin(G.gt * (8 + burn * 36)) > 0;
     n.core.material.color.setRGB(blink ? 2.6 : 1.2, blink ? 1.2 : 0.4, 0.3);
-    if (n.landed && (n.beep -= dt) <= 0){ n.beep = 0.3 - burn * 0.22; sfx(900 + burn * 700, 0.04, 'square', 0.03, 900); }
+    if (n.landed && (n.beep -= dt) <= 0){ n.beep = 0.3 - burn * 0.22; S.fuse(n.ball.position, burn, !n.friendly && inReach(n)); }
     if (n.fuse <= 0){ explode(n); scene.remove(n.ball, n.ring, n.fill); grenades.splice(i, 1); }
   }
 }
+
+// your hero is in its blast, or a step from it
+const inReach = (n) => { const pp = playerPos(), p = n.ball.position; return Math.hypot(pp.x - p.x, pp.z - p.z) < n.R + 2; };
 
 function explode(n){
   const pos = n.ball.position.clone(); pos.y = 0;

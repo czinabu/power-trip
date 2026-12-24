@@ -92,8 +92,9 @@ const TITLE_I = 0.62, TITLE_SHELF = 6;
 const GAME_POST = 2, FILM_POST = 2.2, SCENE_POST = 1.4;   // (a cutscene's bed sits lower than the statements: people are talking)
 // ...and it still sat about 21 dB under the title (Dec 2026, every slider at 100%: -30 LUFS in play, -9 on the title), the
 // quiet moments worst of all. PLAY_LIFT raises play by how quiet the moment is (after the compressor, so it doesn't pump):
-// [intensity, gain]. It aims for about -25 LUFS exploring, -19 in a fight, -15 against a boss.
-const PLAY_LIFT = [[0, 3.4], [0.3, 3.4], [0.62, 2.5], [0.84, 2.5], [1, 2.1]];
+// [intensity, gain]. It aims for about -25 LUFS exploring, -21 in a fight, -17 against a boss (a step under where the new
+// score first landed: a big fight's own sounds were quieter than its music, and the attack warnings were lost in it).
+const PLAY_LIFT = [[0, 3.4], [0.3, 3.4], [0.62, 1.95], [0.84, 1.95], [1, 1.65]];
 const liftAt = I => { for (let i = 1; i < PLAY_LIFT.length; i++){ const [a, x] = PLAY_LIFT[i - 1], [b, y] = PLAY_LIFT[i];
   if (I <= b) return x + (y - x) * Math.max(0, (I - a) / (b - a)); } return PLAY_LIFT[PLAY_LIFT.length - 1][1]; };
 const HALL = 1.1;   // the hall's level against the dry orchestra

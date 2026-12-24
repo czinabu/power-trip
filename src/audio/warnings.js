@@ -1,0 +1,135 @@
+// POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
+// WARNINGS: every sound that says "this is about to hit you". They play on their own bus (audio/engine.js), so nothing
+// muffles or dips them, and the score and the rest of the fight step back under them for a split second (focus): a big
+// fight used to bury them. Each is placed where the danger is and carries further than other sounds; one from behind the
+// camera comes through a little louder, since you can't see it coming.
+//   windup   a melee foe commits to a swing: a rising draw, voiced by what it's swinging
+//   tell     the three shared tells (fx/tells.js TELLS): parry a rising edge, dodge a falling two-note alarm, area a low drop
+//   aim      a marksman's shot charging (a held loop, audio/director.js) and locking on
+//   pin, fuse, order, lineLock   a grenadier's pin, a running bomb or a landed grenade, an officer's whistle, a lancer's line
+//   nearMiss a bolt cracking past your ear (after the fact, so it's an effect like any other, not a warning)
+// `you`: the attack is meant for this browser's hero. One meant for a squadmate or a co-op partner plays quietly with the
+// rest of the fight, and moves nothing out of its way.
+
+import { play, place, tooSoon, focus } from './engine.js';
+import { caption } from './captions.js';
+import { rand } from '../utils.js';
+
+const WARN = {
+  reach: 26,        // metres past the first five to half a warning's level (other sounds: 11)
+  behind: 1.3,      // a warning from behind the camera, louder by this
+  others: 0.3,      // an attack meant for someone else, by this
+};
+
+/* a set of layers for one warning at `pos`: call the result with each layer's spec */
+function cue(pos, you){
+  const P = you && pos ? place(pos) : null, k = you ? (P && P.back ? WARN.behind : 1) : WARN.others;
+  return o => play({ ...o, pos, g: o.g * k, reach: you ? WARN.reach : undefined, bus: you ? 'cue' : 'sfx', pri: you ? 2 : 0 });
+}
+
+/* ---------- a melee foe's wind-up ---------- */
+const DRAW = {
+  // a blade, a baton, a pike: steel drawn back, up into its ready note
+  blade(C){
+    C({ type: 'sawtooth', f: 320, f2: 1500, g: 0.2, a: 0.03, d: 0.24, drive: 0.2, filt: { type: 'bandpass', f: 1500, f2: 2800, q: 1.2 }, verb: 0.1 });
+    C({ src: 'noise', color: 'pink', g: 0.12, a: 0.1, d: 0.14, filt: { type: 'bandpass', f: 1400, f2: 3600, q: 1.4 } });
+  },
+  // an electrostaff: the arcs at its ends spitting up as it comes round
+  staff(C){
+    C({ type: 'square', f: 130, f2: 235, g: 0.19, a: 0.03, d: 0.26, filt: { type: 'bandpass', f: 1500, f2: 2700, q: 0.9 }, trem: { r: 38, d: 0.9, type: 'square' } });
+    C({ src: 'noise', g: 0.11, a: 0.05, d: 0.2, filt: { type: 'bandpass', f: 2400, f2: 4200, q: 1.2 }, trem: { r: 53, d: 1, type: 'square' } });
+  },
+  // a lightsaber: its hum gathering as it's drawn back
+  saber(C){
+    C({ type: 'sawtooth', f: 96, f2: 188, g: 0.27, a: 0.05, d: 0.26, drive: 0.4, filt: { type: 'bandpass', f: 600, f2: 2300, q: 1 }, verb: 0.1 });
+    C({ src: 'noise', color: 'pink', g: 0.08, a: 0.1, d: 0.16, filt: { type: 'bandpass', f: 1500, f2: 3400, q: 1.6 } });
+  },
+  // a brute's maul, a boss's overhead: a growl hauled up off the floor
+  heavy(C){
+    C({ type: 'sawtooth', f: 70, f2: 112, g: 0.12, a: 0.04, d: 0.32, drive: 0.5, filt: { type: 'lowpass', f: 900 } });
+    C({ type: 'sawtooth', f: 141, f2: 236, g: 0.2, a: 0.05, d: 0.32, drive: 0.6, filt: { type: 'bandpass', f: 700, f2: 1700, q: 0.9 }, verb: 0.12 });
+    C({ src: 'noise', color: 'brown', g: 0.1, a: 0.06, d: 0.26, filt: { type: 'lowpass', f: 700 } });
+  },
+};
+// kind: 'blade' (default) | 'staff' | 'saber'
+export function windup(pos, heavy, { you = true, kind } = {}){
+  if (you) caption('windup', pos);
+  if (tooSoon(you ? 'wind' : 'windX', 0.05)) return;
+  if (you) focus(heavy ? 0.45 : 0.4, 0.18);
+  (heavy ? DRAW.heavy : DRAW[kind] || DRAW.blade)(cue(pos, you));
+}
+
+/* ---------- the shared tells ---------- */
+const TELL = {
+  parry(C){   // a thrust: a bright edge sliding up, clean enough to cut through anything
+    C({ src: 'noise', g: 0.12, a: 0.0008, d: 0.022, filt: { type: 'highpass', f: 3400 } });
+    C({ type: 'sawtooth', f: 1300, f2: 2900, ft: 0.2, g: 0.2, a: 0.006, d: 0.24, filt: { type: 'bandpass', f: 1700, f2: 3200, q: 1 }, verb: 0.12 });
+    C({ type: 'sine', f: 1300, f2: 2900, ft: 0.2, g: 0.07, a: 0.006, d: 0.22 });
+  },
+  dodge(C){   // unblockable: two notes falling, hard and sour
+    for (const [f, at, d] of [[640, 0, 0.1], [440, 0.1, 0.2]]){
+      C({ at, type: 'square', f, f2: f * 0.8, g: 0.12, a: 0.004, d, filt: { type: 'lowpass', f: 3400 }, verb: 0.08 });
+      C({ at, type: 'sawtooth', f: f * 2.83, f2: f * 2.2, g: 0.055, a: 0.004, d, filt: { type: 'bandpass', f: 2200, q: 0.8 } });
+    }
+    C({ type: 'sine', f: 130, f2: 58, g: 0.24, a: 0.004, d: 0.26 });
+  },
+  area(C){   // a blast or a zone: a low note dropping onto the ground it marks
+    C({ type: 'sine', f: 330, f2: 196, g: 0.26, a: 0.006, d: 0.36, verb: 0.2 });
+    C({ type: 'triangle', f: 990, f2: 590, g: 0.11, a: 0.006, d: 0.26 });
+    C({ type: 'sawtooth', f: 165, f2: 98, g: 0.13, a: 0.01, d: 0.3, filt: { type: 'lowpass', f: 1300, f2: 500 } });
+  },
+};
+const TELL_DIP = { parry: [0.5, 0.2], dodge: [0.5, 0.28], area: [0.35, 0.2] };
+export function tell(kind, pos){
+  if (!TELL[kind] || tooSoon('tell' + kind, 0.09)) return;
+  focus(...TELL_DIP[kind]);
+  TELL[kind](cue(pos, true));
+}
+
+/* ---------- the smaller ones ---------- */
+// a marksman's beam turns white: it's about to fire
+export function aimLock(pos, you = true){
+  if (tooSoon(you ? 'alock' : 'alockX', 0.1)) return;
+  const C = cue(pos, you);
+  if (you) focus(0.45, 0.14);
+  for (const at of [0, 0.07]) C({ at, type: 'square', f: 2350, g: 0.1, a: 0.002, d: 0.05, filt: { type: 'lowpass', f: 6000 }, jit: 0 });
+}
+// a grenadier's pin: a sharp double click at its hand, before the throw
+export function pin(pos, you = true){
+  const C = cue(pos, you);
+  for (const [at, f] of [[0, 2200], [0.075, 2750]]){
+    C({ at, src: 'noise', g: 0.2, a: 0.0006, d: 0.014, filt: { type: 'highpass', f: 2600 } });
+    C({ at, type: 'square', f, f2: f * 0.85, g: 0.1, a: 0.001, d: 0.032, filt: { type: 'lowpass', f: 7000 } });
+  }
+}
+// a saboteur running at you, armed, or a grenade at your feet: `burn` 0..1 is how far the fuse has gone (whoever holds it
+// calls this quicker as it does: enemies/ai.js, enemies/grenades.js)
+export function fuse(pos, burn, you = true){
+  const C = cue(pos, you), f = 780 + burn * 980;
+  C({ type: 'square', f, f2: f * 0.94, g: 0.1 + burn * 0.05, a: 0.002, d: 0.055, filt: { type: 'lowpass', f: 5200 }, jit: 0.005 });
+  C({ type: 'sine', f: f * 0.5, g: 0.08, a: 0.002, d: 0.05, jit: 0.005 });
+}
+// an officer's whistle: a volley or a flank is about to be called (enemies/tactics.js)
+export function order(pos){
+  const C = cue(pos, true);
+  focus(0.25, 0.25);
+  for (const [at, f, f2, d] of [[0, 1250, 1600, 0.11], [0.13, 1600, 1220, 0.18]]){
+    C({ at, type: 'triangle', f, f2, g: 0.13, a: 0.008, d, verb: 0.2, jit: 0.005 });
+    C({ at, src: 'noise', g: 0.05, a: 0.008, d, filt: { type: 'bandpass', f: f * 1.5, q: 5 } });   // the breath through it
+  }
+}
+// a lancer's line stops following you: it comes down that line now
+export function lineLock(pos, you = true){
+  cue(pos, you)({ type: 'sawtooth', f: 1700, f2: 2500, g: 0.15, a: 0.004, d: 0.12, filt: { type: 'bandpass', f: 2300, q: 0.8 } });
+}
+
+/* a bolt tearing past without hitting, at the moment it goes by: the snap of it, then the air closing behind it, falling
+   in pitch and sliding off to the side it passed. */
+export function nearMiss(pos){
+  if (tooSoon('whiz', 0.07)) return;
+  const P = place(pos), side = P && Math.abs(P.pan) > 0.02 ? Math.sign(P.pan) : Math.random() < 0.5 ? -1 : 1;
+  const V = o => play({ pan: side * 0.45, pdrift: side * 0.5, ...o });
+  V({ src: 'noise', g: 0.3, a: 0.0005, d: 0.016, filt: { type: 'highpass', f: 2300 }, drive: 0.7, pri: 2 });
+  V({ type: 'sawtooth', f: rand(1750, 2150), f2: 480, g: 0.15, a: 0.006, d: 0.17, filt: { type: 'bandpass', f: 2700, f2: 850, q: 1 }, verb: 0.14 });
+  V({ src: 'noise', g: 0.13, a: 0.008, d: 0.2, filt: { type: 'bandpass', f: 3900, f2: 1000, q: 0.9 }, verb: 0.1 });
+}

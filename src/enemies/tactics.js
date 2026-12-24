@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { RAMP, TROOP_MELEE, TROOP_FIRE, PINCER, ORDERS, LUNGE } from '../data/tactics.js';
 import { DUEL } from '../data/duel.js';
 import { scene } from '../engine/renderer.js';
-import { sfx, S } from '../audio/sfx.js';
+import { S } from '../audio/sfx.js';
 import { V3, rand, clamp, dampToward } from '../utils.js';
 import { burst } from '../fx/particles.js';
 import { floater } from '../fx/floaters.js';
@@ -19,7 +19,7 @@ import { hooks } from '../net/run.js';
 import { segBlockedBySolids } from '../world/collision.js';
 import { hurtPlayer } from '../player/damage.js';
 import { enemyDmgScale } from '../game/survival.js';
-import { staggerEnemy } from './damage.js';
+import { staggerEnemy, onMe } from './damage.js';
 import { TELLS, tellFx } from '../fx/tells.js';
 import { behindCamera } from './director.js';
 import { foeTipToast } from '../game/upgrades.js';
@@ -145,7 +145,7 @@ export function tryOrder(e, dt, dist, pp){
   const g = e.group;
   bark(g, pickBark(e.order), { color: '#ffc040' });   // (shouted over its head, and it follows the officer: fx/barks.js)
   spawnGroundShock(g.position, 0xffc040, 3, 0.45, 0.55);
-  sfx(1250, 0.1, 'square', 0.045, 1550); setTimeout(() => sfx(1550, 0.14, 'square', 0.04, 1250), 120);   // a two-note whistle
+  S.order(V3(g.position.x, g.position.y + 1.8, g.position.z));   // a two-note whistle
   if (!G.seenOrder){ G.seenOrder = true; if (G.mode === 'play' && !G.training) foeTipToast('ORDERS', 'An officer is calling the shots. Hit it while its arm is up to cut the order off, or drop it and its squad breaks and runs.'); }
   return true;
 }
@@ -178,7 +178,7 @@ export function updateOrder(e, dt, tx, tz){
       o.state = 'windup'; o.wu = o.st = ORDERS.volley.aim; o.volley = true; o.burstPlan = 0; o.plan = null; o.troop = null;
       spawnGroundShock(o.group.position, 0xffc040, 1.8, 0.35, 0.5);
     }
-    S.windup(g.position, true);
+    S.windup(g.position, true, { you: onMe(e) });
   } else {
     G.flankUntil = G.gt + ORDERS.flank.time;
     // the holders already closing re-plan their approach around you
@@ -219,6 +219,8 @@ function lungeLine(e){
 export function paintLungeLine(e, x, z, ry, len, locked, k){
   const m = lungeLine(e);
   m.visible = true;
+  if (locked && !m.userData.locked) S.lineLock(e.group.position, onMe(e));   // (it stops following you: it comes down that line now)
+  m.userData.locked = locked;
   m.position.set(x, 0.06, z);
   m.rotation.y = ry;
   m.scale.set(locked ? 0.7 : 0.45, 1, len);
@@ -246,7 +248,7 @@ export function updateLungeWind(e, dt, pp){
   if (k < LUNGE.lockAt){   // tracking you
     const dx = pp.x - g.position.x, dz = pp.z - g.position.z, l = Math.hypot(dx, dz) || 1;
     e.lungeDir.x = dx / l; e.lungeDir.z = dz / l; e.lungeLen = l + LUNGE.over;
-  } else if (!e.lungeLocked){ e.lungeLocked = true; sfx(1700, 0.12, 'sawtooth', 0.035, 2400); }
+  } else e.lungeLocked = true;
   g.rotation.y = Math.atan2(e.lungeDir.x, e.lungeDir.z);
   g.rotation.x = -0.28 * Math.min(1, k * 1.6);   // sinks onto the back foot
   if (u.weaponArm){ u.weaponArm.rotation.x = dampToward(u.weaponArm.rotation.x, -0.2, dt, 12); u.weaponArm.rotation.z = dampToward(u.weaponArm.rotation.z, -0.15, dt, 12); }   // the pike drawn back level

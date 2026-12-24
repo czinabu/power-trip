@@ -97,6 +97,11 @@ export const HILTS = [
   { id: 'duelist', name: 'Duellist', earn: { duels: 3 }, line: 'A waisted grip in bronze, scored for a sure hold.' },
   { id: 'temple', name: 'Temple', earn: { missions: 2 }, line: 'Ivory and gold, as the Temple\'s Guards carried them.' },
   { id: 'exile', name: 'Exile', earn: { won: 1 }, line: 'Dark bronze bound in cloth. Carried a long way from home.' },
+  { id: 'pilgrim', name: 'Pilgrim', earn: { sides: 6 }, line: 'Pale wood bound in cord, with one bead for the road. Six strangers were glad to see it.' },
+  { id: 'frame', name: 'Open frame', earn: { arcade: 10 }, line: 'Two ends and three rails. The crystal burns where anyone can see it.' },
+  { id: 'warden', name: 'Warden', earn: { missions: 12 }, line: 'Six sides of blue enamel, bound and studded in brass. For a Jedi with whole worlds to keep.' },
+  { id: 'ancient', name: 'Ancient', earn: { holocrons: 14 }, line: 'Worn stone held in old gold, its script still lit. It is older than the Order.' },
+  { id: 'serpent', name: 'Serpent', earn: { duels: 25 }, line: 'Two snakes up a black grip, jade and gold, both of them watching the blade.' },
   { id: 'grandmaster', name: 'Grand Master', earn: { top: 'Grand Master' }, legend: true, line: 'White steel wound with gold. The hilt the Order hands its Grand Master.' },
 ];
 // EMITTERS: the head the blade leaves from
@@ -107,6 +112,11 @@ export const EMITTERS = [
   { id: 'bell', name: 'Bell', earn: { arcade: 2 }, line: 'A wide bell mouth: the blade blooms out of it.' },
   { id: 'vented', name: 'Vented', earn: { waves: 10 }, line: 'Slotted for heat, from long nights on the line.' },
   { id: 'seeker', name: 'Seeker', earn: { sides: 3 }, line: 'A ringed head with a window to the crystal. Built for the long errand.' },
+  { id: 'swept', name: 'Swept', earn: { missions: 5 }, line: 'A tall tube cut on one long slant, like a pen.' },
+  { id: 'fang', name: 'Fang', earn: { arcade: 5 }, line: 'Two long fangs that close on the blade.' },
+  { id: 'lotus', name: 'Lotus', earn: { sides: 9 }, line: 'Twelve petals, open round the blade. For the one who answered every call.' },
+  { id: 'crossguard', name: 'Crossguard', earn: { duels: 50 }, line: 'Two vents set crosswise, from a time when more people tried to take your hand off.' },
+  { id: 'halo', name: 'Halo', earn: { waves: 80 }, line: 'A ring of light, held off the hilt on fine arms. Eighty waves saw it coming.' },
   { id: 'ascendant', name: 'Ascendant', earn: { ng: 1 }, legend: true, line: 'A halo of six fine prongs round the blade, lit from within. Forged on the second road.' },
 ];
 // POMMELS: the end below the hand
@@ -117,6 +127,11 @@ export const POMMELS = [
   { id: 'weighted', name: 'Weighted', earn: { chapter: 'hoth' }, line: 'A heavy ball to balance the blade.' },
   { id: 'spike', name: 'Spike', earn: { duels: 10 }, line: 'A tapered point. A duellist\'s threat.' },
   { id: 'holocron', name: 'Holocron', earn: { holocrons: 4 }, line: 'A faceted cube that glows faintly. Cut to match the ones you found.' },
+  { id: 'talon', name: 'Talon', earn: { caves: 7 }, line: 'Three claws, shut on a splinter of kyber.' },
+  { id: 'codex', name: 'Codex', earn: { holocrons: 8 }, line: 'A true holocron in a gold cage, its keeper\'s seal on every face.' },
+  { id: 'coronet', name: 'Coronet', earn: { raids: 10 }, rare: true, line: 'A crown worn upside down, a lit stone on every point. Its last owner will not be asking for it.' },
+  { id: 'tassel', name: 'Tassel', earn: { missions: 20 }, line: 'Red silk, tied by hand. It draws a line of its own behind every cut.' },
+  { id: 'lantern', name: 'Lantern', earn: { waves: 40 }, line: 'A small lamp below the hand. It stayed lit on the longest nights.' },
   { id: 'starfall', name: 'Starfall', earn: { ng: 3 }, legend: true, line: 'A four-pointed star of kyber below the hand. Only the third road gives it up.' },
 ];
 // the bench's rows, in order (each a row of data/customize.js's jedi list, with `bench: true`)

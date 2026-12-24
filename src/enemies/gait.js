@@ -42,6 +42,13 @@ export function updateLegs(o, g, dt, mode = 'ground'){
   // gs: the group's world scale; ls: how much bigger this rig's legs are inside it (the bosses' 1.4x body, mesh.js legScale);
   // sc: both, for lengths in metres. A heavy unit (u.gait, the bosses) softens the stride's bob and lean and thuds.
   const gs = g.scale.x, ls = u.legScale || 1, sc = gs * ls, T = u.gait || null, Kl = K * ls;
+  // stood on something that moves (o.deck: a truck's bed, game/twists/convoy.js): the feet ride with it, and it isn't walking
+  if (o.deck){
+    const cx = g.position.x - L.px, cy = g.position.y - (L.py ?? g.position.y), cz = g.position.z - L.pz;
+    for (const p of [...L.locks, ...L.ank, ...(L.foot ? L.foot.feet.flatMap(f => [f.at, f.step && f.step.from]) : [])]) if (p){ p.x += cx; p.y += cy; p.z += cz; }
+    L.px = g.position.x; L.pz = g.position.z;
+  }
+  L.py = g.position.y;
   // measured ground velocity, smoothed; a jump in place (a teleport, a respawn) re-plants instead of striding
   let rx = (g.position.x - L.px) / dt, rz = (g.position.z - L.pz) / dt;
   L.px = g.position.x; L.pz = g.position.z;
@@ -97,7 +104,7 @@ export function updateLegs(o, g, dt, mode = 'ground'){
   const base = g.position.y;
   // where an ankle rests at (x, z): on what it stands on, a step up at most STEP_UP, at most reachDown below
   const floorAt = (x, z, i) => {
-    const d = clamp(groundAt(x, z, base + STEP_UP) - base, -GAIT.reachDown * sc, STEP_UP);
+    const d = o.deck ? 0 : clamp(groundAt(x, z, base + STEP_UP) - base, -GAIT.reachDown * sc, STEP_UP);
     L.drop[i] = d;
     return base + d + LEG_E.ankY * sc;
   };

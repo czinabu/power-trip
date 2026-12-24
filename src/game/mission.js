@@ -662,7 +662,8 @@ const KINDS = {
       if (!s.hold){ const st = s.stand.find(t => !t.done && s.d >= t.d); if (st){ beginStandoff(o, s, st); s.holdGap = Math.min(0, gap); } }
       if (s.hold){
         s.holdT += dt;
-        if (Math.random() < dt * 8) burst(V3(qp.x + Math.sin(s.yaw) * 0.9, qp.y + 1.3, qp.z + Math.cos(s.yaw) * 0.9), 0xffaa33, 3, 5, 3, 0.4);
+        if (s.deck) placeOnPath(s, q, dt);   // (it stands on its truck: game/twists/convoy.js)
+        else if (Math.random() < dt * 8) burst(V3(qp.x + Math.sin(s.yaw) * 0.9, qp.y + 1.3, qp.z + Math.cos(s.yaw) * 0.9), 0xffaa33, 3, 5, 3, 0.4);
         // through once its guard is down (a last straggler off in a doorway doesn't keep it waiting long)
         const left = hostilesAlive() + G.spawnQueue.length;
         if (s.holdT > 1.5 && left === 0 || s.holdT > 14 && left <= 1 || s.holdT > 30) endStandoff(s, q.def.name + ' BREAKS THROUGH');
@@ -720,12 +721,13 @@ const KINDS = {
         }
       }
       for (const c of s.cuts) if (c.beacon.visible) pulseMarker(c.beacon, dt, G.gt);
+      const note = o.twist && twistNote();
       setObjectiveHud({ kicker: M.kick, title: o.title, frac: s.d / s.P.len,
         status: s.hold ? 'CLEAR ITS GUARD · ' + (hostilesAlive() + G.spawnQueue.length) + ' LEFT'
               : s.onCut ? 'SHORTCUT · CUT IT OFF'
               : !seen && overshot ? 'TOO FAR AHEAD · LET IT COME TO YOU ' + Math.max(0, o.lost - s.lostT).toFixed(1) + 'S'
               : !seen && gap <= 0 && !atEnd ? 'AHEAD OF IT · CUT IT OFF'
-              : seen ? q.def.name + ' IN SIGHT · ' + Math.round(dist) + ' M' : 'OUT OF SIGHT · FIND IT ' + Math.max(0, o.lost - s.lostT).toFixed(1) + 'S',
+              : seen ? q.def.name + ' IN SIGHT · ' + Math.round(dist) + ' M' + (note ? ' · ' + note : '') : 'OUT OF SIGHT · FIND IT ' + Math.max(0, o.lost - s.lostT).toFixed(1) + 'S',
         warn: !seen && !s.hold && !s.onCut && (gap > 0 || overshot || atEnd) });
       // the end of the leg: it waits there only for you to catch sight of it (out of sight, the escape clock still runs)
       if (atEnd && (seen || dist < 24)){
@@ -1164,7 +1166,7 @@ function paceAt(pace, gap){
 function supportAt(x, z){
   let top = 0;
   for (const c of solids){
-    if (c.mound || c.y0 || c.h > 3.2 || c.h <= top) continue;
+    if (c.mound || c.y0 || c.carrier || c.h > 3.2 || c.h <= top) continue;   // (a truck of its own is no step up: twists/convoy.js)
     if (c.box ? (Math.abs(x - c.x) < c.hx + 0.25 && Math.abs(z - c.z) < c.hz + 0.25) : Math.hypot(x - c.x, z - c.z) < c.r + 0.25) top = c.h;
   }
   return top;
@@ -1218,8 +1220,8 @@ function placeOnPath(s, q, dt = 0, spd = 0){
   const P = s.P, d = Math.min(s.d, P.len - 1e-4);
   let k = 0; while (k < P.pts.length - 2 && d > P.cum[k+1]) k++;
   const a = P.pts[k], b = P.pts[k+1], L = P.cum[k+1] - P.cum[k] || 1, t = (d - P.cum[k]) / L;
-  const x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t, dir = Math.atan2(b[0] - a[0], b[1] - a[1]);
-  let y;
+  let x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t, y;
+  const dir = Math.atan2(b[0] - a[0], b[1] - a[1]);
   if (b[2] === 'leap'){   // a jump: an arc from the ground at one end to the ground at the other
     const y0 = supportAt(a[0], a[1]), y1 = supportAt(b[0], b[1]);
     y = y0 + (y1 - y0) * t + 4 * (0.6 + 0.12 * L) * t * (1 - t); s.vy = 0;
@@ -1229,11 +1231,15 @@ function placeOnPath(s, q, dt = 0, spd = 0){
     else { s.vy -= 30 * dt; y = Math.max(sup, s.y + s.vy * dt); if (y <= sup) s.vy = 0; }   // off it under gravity
   }
   s.y = y;
-  const g = q.g;
-  s.yaw = dt ? s.yaw + Math.atan2(Math.sin(dir - s.yaw), Math.cos(dir - s.yaw)) * Math.min(1, dt * 10) : dir;
+  // carried (s.deck: [x, y, z, how far onto it it is, a leap's height], a truck's bed: game/twists/convoy.js), it stands and watches you
+  const g = q.g, B = s.deck;
+  if (B){ x += (B[0] - x) * B[3]; y += (B[1] - y) * B[3] + B[4]; z += (B[2] - z) * B[3]; }
+  q.deck = !!B && !q.air;
+  const np = q.deck && nearHero(x, z).pos, face = np ? Math.atan2(np.x - x, np.z - z) : dir;
+  s.yaw = dt ? s.yaw + Math.atan2(Math.sin(face - s.yaw), Math.cos(face - s.yaw)) * Math.min(1, dt * 10) : dir;
   g.position.set(x, y, z);
   g.rotation.set(0, s.yaw, 0);
-  updateLegs(q, g, dt, b[2] === 'leap' ? 'air' : 'ground');   // its stride, lean and footing are the troopers' (enemies/gait.js)
+  updateLegs(q, g, dt, b[2] === 'leap' || q.air ? 'air' : 'ground');   // its stride, lean and footing are the troopers' (enemies/gait.js)
   updateUpper(q, g, dt, nearHero(g.position.x, g.position.z).pos);   // and it keeps looking back at you (enemies/upper.js)
   q.tag.position.set(x, y + 2.7 * g.scale.x + Math.sin(G.gt * 5) * 0.12, z);
 }
@@ -1633,7 +1639,7 @@ function objectiveFrac(o, s){
   return 0;
 }
 // a guest's: the host's progress, and the duel's foe among the foes it's shown
-const guestCtx = { guest: true, frac: 0, get o(){ return M.o; }, s: null, get vip(){ return M.vip; }, mark(){}, unmark(){}, foe: () => {   // (whoever has a name, as the host sends it: a quarry's or the other hero's foe isn't the type written here. Else the toughest of its type)
+const guestCtx = { guest: true, frac: 0, get o(){ return M.o; }, s: null, get vip(){ return M.vip; }, get quarry(){ return M.quarry; }, mark(){}, unmark(){}, foe: () => {   // (whoever has a name, as the host sends it: a quarry's or the other hero's foe isn't the type written here. Else the toughest of its type)
   if (!M.o || M.o.kind !== 'duel') return null;
   let best = null;
   for (const e of enemies) if (!e.dead && e.callName && (!best || e.maxHp > best.maxHp)) best = e;
@@ -2024,7 +2030,7 @@ function updateMissionGuest(dt){
     g.position.x += (w[0] - g.position.x) * k; g.position.y += (w[1] - g.position.y) * k; g.position.z += (w[2] - g.position.z) * k;
     g.rotation.y += ang(g.rotation.y, w[3]) * k; g.rotation.x = 0;
     q.tag.visible = !!w[4]; q.tag.position.set(g.position.x, g.position.y + 2.7 * g.scale.x + Math.sin(G.gt * 5) * 0.12, g.position.z);
-    updateLegs(q, g, dt, 'ground'); updateUpper(q, g, dt, nearHero(g.position.x, g.position.z).pos);
+    updateLegs(q, g, dt, q.air ? 'air' : 'ground'); updateUpper(q, g, dt, nearHero(g.position.x, g.position.z).pos);
   }
   if (ms.sw){   // the host's duel foe still carries its wounds: the same marks and trail on this screen's puppet of it
     const e = puppetOf(ms.sw[0]);

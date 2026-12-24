@@ -1880,6 +1880,8 @@ Object.assign(MISSIONS, BOARDING_MISSIONS);
   // THE IRON ROAD: the Magistrate's convoy runs for the citadel across the iron plain, the Iron Warden riding its rear.
   // Run it down (it stops twice for its rear guard to hold you off), and take the warden where it stops, at the gate.
   const S = MISSIONS['strike-exegol'], SW = GATE_WARDEN, IW = { hp: 6, ...SW.hero.mando }, TR = { every: 12, cap: 4, group: { grunt: 2, blaster: 1 } };
+  // where the three trucks end up, last one first (game/twists/convoy.js): either side of the road, short of the gate
+  const IRON_WRECKS = [{ x: 10, z: -34, yaw: 2.71, side: 1 }, { x: -4.8, z: -36, yaw: -2.24, side: 1 }, { x: 4.2, z: -38.6, yaw: 2.54, side: -1 }];
   MISSIONS['iron-road'] = { ...S, id: 'iron-road', title: 'THE IRON ROAD', campaignOnly: true, battle: false, squad: 2,
     blurb: 'run down the Magistrate\'s convoy across the iron plain, and take its warden at the gate',
     level: { ...S.level, layout: 'ironroad', name: 'MISSION — THE IRON ROAD',
@@ -1887,20 +1889,23 @@ Object.assign(MISSIONS, BOARDING_MISSIONS);
     start: [-24, 46, Math.PI],
     // the convoy's run: off the landing field's west end, through the gap in the first ridges, past the walker's hull,
     // round the crater, down past the southern ridges and in at the outpost's gate
-    route: [[[-24, 38], [-16, 30], [-4, 27], [4, 22], [5, 12], [6, 3], [18, -7], [13, -24], [2, -31], [0, -44]]],
+    route: [[[-24, 38], [-16, 29.3], [-4, 26.3], [4, 22], [5, 12], [6, 3], [18, -7], [13, -24], [2, -31], [0, -44]]],
     quarry: all({ foe: 'duelist', name: 'THE IRON WARDEN', kicker: 'RIDING THE MAGISTRATE\'S CONVOY', tint: IW.tint, scale: 1.1 }),
     objectives: [
       { kind: 'pursuit', leg: 0, title: 'RUN DOWN THE CONVOY',
         say: all('The Magistrate\'s convoy is running for the citadel with the Iron Warden on its tail. Don\'t let it reach the gate. Keep it in sight. When it stops, its rear guard holds the road. Go through them.'),
         task: all('Keep the Iron Warden in sight'),
-        sight: 34, lost: 6, shove: 3.0,
+        sight: 34, lost: 6, shove: 4.6,
+        twist: { kind: 'convoy', gap: 9, stop: 24, every: 3.4, shells: 4, r: 2.1, dmg: 14, out: 8, name: 'THE CONVOY', kicker: 'THE LAST TRUCK HAS A GUN',
+                 line: all('It shells the road behind it. Weave, or shoot the gun out.'),
+                 found: 'THE CLAN HITS THE CONVOY', foot: all('Stand clear of the trucks. The warden is on foot.'), wrecks: IRON_WRECKS },
         pace: [[-6, 11.2], [6, 10.0], [14, 9.0], [24, 8.2], [36, 7.4]],
         clash: { dmg: 0.12, time: 9, every: 16 },
         standoff: [ { at: [6, 3], spots: [[0, 8], [12, 8], [2, -4], [11, -2]], group: { grunt: 2, blaster: 2, lancer: 1 } },
                     { at: [13, -24], spots: [[8, -20], [18, -20], [8, -28], [18, -29]], group: { grunt: 2, phalanx: 1, grenadier: 1, blaster: 1 } } ],
         ambush: [ { at: [4, 22], spots: [[-6, 18], [12, 26], [-2, 30]], group: { grunt: 2, blaster: 1 } },
                   { at: [2, -31], spots: [[-8, -34], [10, -34], [-6, -26]], group: { grunt: 2, sniper: 1, officer: 1 } } ] },
-      { kind: 'duel', quarry: true, title: 'DEFEAT THE IRON WARDEN',
+      { kind: 'duel', quarry: true, title: 'DEFEAT THE IRON WARDEN', twist: { kind: 'convoy', after: 1, wrecks: IRON_WRECKS },
         say: all('The gate is shut in its face. It has to come through you. The clan has the convoy. The warden is yours.'),
         task: all('Win the duel while the clan holds'),
         hp: IW.hp, dmg: SW.dmg, duel: IW.duel, rage: SW.rage, rageDuel: SW.rageDuel,

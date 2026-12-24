@@ -80,7 +80,7 @@ function run(tw, S, e, dt){
     ev('blast', { x: r1(S.dive.x), z: r1(S.dive.z), r: S.dive.r, fuse, dmg: D.dmg ?? 18, col: tw.col ?? 0x3ad28a });
     const dx = p.x - S.dive.x, dz = p.z - S.dive.z, l = Math.hypot(dx, dz) || 1;   // (down beside you, not inside you)
     hop(e, S.dive.x + dx / l * 1.1, S.dive.z + dz / l * 1.1, fuse, tw.air ? 0.8 : 4.2);
-    floater(V3(p.x, p.y + 2.3, p.z), 'TOO SLOW', '#ff9a7a', 'key'); S.at = G.gt;
+    floater(V3(p.x, p.y + 2.3, p.z), 'TOO SLOW', '#ff9a7a', 'key'); S.at = G.gt + fuse - 0.12;   // (its landing, not a shot of its that was already on the way)
   } else if (S.phase === 3){   // coming down on you
     if (hopping(e, dt)) return;
     if (S.t < (S.rest || 0) + 0.02) return;

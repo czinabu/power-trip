@@ -119,7 +119,7 @@ defineEvent('topple', {
       SFX.boom(V3(p.x, p.y, p.z), 0.7); if (Math.hypot(me.x - p.x, me.z - p.z) < 18) G.shake = Math.max(G.shake, 0.35);
       if (Math.abs(me.x - p.x) < hx + 0.5 && Math.abs(me.z - p.z) < hz + 0.5 && me.y < p.y + 1.6){ hurtMe(p.dmg, p.x, p.z); shoveMe(8, p.x, p.z, 4); }
       foesIn(p.x, p.z, p.w / 2 + 1, (f, q) => { if (Math.abs(q.x - p.x) < hx + 0.5 && Math.abs(q.z - p.z) < hz + 0.5) hurtFoe(f, 60, p.x, p.z, 10); });
-      solids.push(e.sol = { x: p.x, z: p.z, hx, hz, h: p.y + 1.1, box: true }); solidsChanged();
+      solids.push(e.sol = { x: p.x, z: p.z, hx, hz, h: p.y + 1.1, box: true, fallen: true }); solidsChanged();
     }
     if (t > p.life - 0.6) e.body.scale.setScalar(Math.max(0.01, (p.life - t) / 0.6));
     return t < p.life;
@@ -129,7 +129,7 @@ defineEvent('topple', {
 
 export default {
   mood: null,
-  begin(tw){ TW.s = { t: 0, next: tw.first ?? 5, n: 0, tripped: new Set() }; },
+  begin(tw){ TW.s = { t: 0, next: tw.first ?? 5, n: 0, load: 2, tripped: new Set() }; },
   update(tw, dt, ctx){
     const S = TW.s; S.ctx = ctx;
     if (ctx.guest || G.cutscene) return;
@@ -143,7 +143,7 @@ export default {
     if (s.hold || s.clash || !s.seen || s.onCut || s.y > 0.4 || s.d > s.P.len - 6 || gap < 8 || gap > 34 || h.pos.y > 2.5 || segBlockedTall(p.x, p.z, h.pos.x, h.pos.z, 1.9)){ S.next = S.t + 0.4; return; }
     S.next = S.t + rand(...(tw.every || [3.8, 5.4])) * diffTellMul(); S.n++;
     if (S.n === 1) showBanner(words(tw.name, 'IT THROWS THE STREET AT YOU'), line(tw), 4, { kicker: q.def.name });
-    if (S.n % 3 === 0 && this.load(tw, s, h, p)) return;
+    if (S.n >= S.load && this.load(tw, s, h, p)){ S.load = S.n + 3; return; }   // (every third thing or so, the first place there's room for it)
     const v = paceOf(h), spd = tw.speed ?? 17, lead = gap / spd * 0.45, tx = h.pos.x + clamp(v.x, -9, 9) * lead - p.x, tz = h.pos.z + clamp(v.z, -9, 9) * lead - p.z, l = Math.hypot(tx, tz) || 1;
     ev('hurl', { x: r1(p.x), z: r1(p.z), y: r1(groundAt(p.x, p.z, p.y + 0.5)), dx: Math.round(tx / l * 1000) / 1000, dz: Math.round(tz / l * 1000) / 1000, spd, len: r1(gap + 9), fuse: r1(0.85 * diffTellMul()), dmg: tw.dmg ?? 15, blast: heroKey(tw.charge || {}) ? 1 : 0 });
   },

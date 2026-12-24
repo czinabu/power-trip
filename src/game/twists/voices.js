@@ -122,7 +122,7 @@ function run(tw, S, e, dt){
     for (const f of S.fake){ dark(f.group.position.x, f.group.position.z, col, 10); drop(f); }
     S.fake = []; S.at.forEach((a, i) => { if (i !== S.who) a[2] = 1; });
     const K = tw.strike || {}, v = paceOf(h);
-    S.hit = { x: hp.x + v.x * 0.15, z: hp.z + v.z * 0.15, r: K.r ?? 2.6, at: G.gt };
+    S.hit = { x: hp.x + v.x * 0.15, z: hp.z + v.z * 0.15, r: K.r ?? 2.6, at: G.gt + 0.63 };
     ev('blast', { x: r1(S.hit.x), z: r1(S.hit.z), r: S.hit.r, fuse: 0.75, dmg: K.dmg ?? 24, col });
     takeFoe(e, { hyper: true }); hop(e, S.hit.x, S.hit.z, 0.75, 1.6);
     S.phase = 3; S.t = 0;

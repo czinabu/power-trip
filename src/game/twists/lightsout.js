@@ -17,8 +17,8 @@ import { unaware } from '../../enemies/patrol.js';
 import { holdPoolLight } from '../../fx/lights.js';
 import { bark } from '../../fx/barks.js';
 import { showBanner } from '../../ui/banners.js';
-import { sfx } from '../../audio/sfx.js';
 import { players } from '../../player/players.js';
+import { event } from '../../audio/events.js';
 
 const LIT = 0, FAIL = 1, DARK = 2;
 const CALM = 0xffe9b8, WARY = 0xffb040, HOT = 0xff5a3a, RAYS = 10;
@@ -64,7 +64,7 @@ export default {
     S.t += dt;
     if (!ctx.guest) this.host(tw, S, dt, ctx, range, fov);
     // the power: it stutters, and goes
-    if (S.p !== S.was){ S.was = S.p; if (S.p === FAIL){ sfx(110, 0.9, 'sawtooth', 0.07, 28); } if (S.p === DARK){ sfx(60, 0.5, 'sine', 0.12, 24); } }
+    if (S.p !== S.was){ S.was = S.p; const q = playerPos(); if (S.p === FAIL || S.p === DARK) event(S.p === FAIL ? 'failing' : 'blackout', V3(q.x, 5, q.z)); }
     if (S.p === FAIL){ if ((TW.flickT = (TW.flickT || 0) - dt) <= 0){ TW.flickT = rand(0.04, 0.13); TW.k = Math.random() < 0.5 ? rand(0, 0.4) : rand(0.7, 1); } }
     else TW.k = S.p === DARK ? Math.min(1, TW.k + dt * 5) : Math.max(0, TW.k - dt);
     // the torches
@@ -146,7 +146,7 @@ export default {
   found(e, D){
     e.patrol.alert = true; e.patrol.look = null; e.fromDark = 0; D.out = 0; D.see = 0;
     if (e.state === 'recover') e.state = 'chase';
-    bark(e.group, SEEN[say++ % SEEN.length], { color: '#ffb27a' }); sfx(880, 0.12, 'square', 0.04, 1300);
+    bark(e.group, SEEN[say++ % SEEN.length], { color: '#ffb27a' });
   },
   note(){ const S = TW.s; return S.p !== DARK || S.left === 0 ? null : S.on ? 'SEEN BY ' + S.on : 'UNSEEN'; },
   snap(){ const S = TW.s; return [S.p, S.on || 0, S.left || 0, S.at]; },

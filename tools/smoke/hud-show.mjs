@@ -52,12 +52,16 @@ await until(() => document.body.classList.contains('hv-rest'), '...and go after 
 await page.evaluate(() => { GAME.player.hp -= 20; });
 await until(() => !document.body.classList.contains('hv-rest'), 'a hit brings them back');
 const hints = () => page.evaluate(() => [...document.querySelectorAll('#basics .ab.hint')].filter(e => e.offsetParent).map(e => e.id));
-const first = await hints(); check(first.length === 3, 'three button hints up: ' + first.join(', '));
-for (let i = 0; i < 5; i++){ await page.evaluate(() => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'e', bubbles: true })); document.dispatchEvent(new KeyboardEvent('keyup', { key: 'e', bubbles: true })); }); await page.waitForTimeout(700); }
-const kick = hero === 'jedi' ? 'ab-kick' : 'ab-melee';
-await until(id => !document.getElementById(id).offsetParent, 'a move used five times drops its hint', kick);
+const first = await hints(); check(first.length === 1, 'one button hint up at a time: ' + first.join(', '));
+const button = hero === 'jedi' ? 0 : 2;   // (the first hint: the saber's, or the gunner's brace)
+for (let i = 0; i < 5; i++){ await page.evaluate(button => { for (const type of ['mousedown', 'mouseup']) document.dispatchEvent(new MouseEvent(type, { button, bubbles: true })); }, button); await page.waitForTimeout(700); }
+await until(id => !document.getElementById(id).offsetParent, 'a move used five times drops its hint', first[0]);
+check((await hints()).length === 1, '...and the next one has its turn');
+const label = () => !!document.getElementById('hplabel').offsetParent;
+check(await has('hv-quiet') && !await page.evaluate(label), 'the bars carry no labels');
 await page.evaluate(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'o', bubbles: true })));
-await until(id => !!document.getElementById(id).offsetParent, 'HOLD O brings it back', kick);
+await until(id => !!document.getElementById(id).offsetParent, 'HOLD O brings it back', first[0]);
+check(await page.evaluate(label), '...with the labels');
 await page.evaluate(() => document.dispatchEvent(new KeyboardEvent('keyup', { key: 'o', bubbles: true })));
 await until(() => document.body.classList.contains('hv-noxp'), 'letting go of O puts the XP line away');   // (or the next check sees the line O brought up, before the XP is counted)
 await page.evaluate(() => { GAME.G.xp = (GAME.G.xp || 0) + 50; });
@@ -79,7 +83,16 @@ await until(() => document.querySelector('.cm-say').textContent.startsWith('Bloc
 /* the other levels */
 await page.evaluate(() => { GAME.player.hp = 1e9; GAME.G.hudLevel = 'full'; });
 await until(() => !document.body.classList.contains('hv-rest') && !document.body.classList.contains('hv-noxp'), 'FULL keeps it all up');
+check(await page.evaluate(label) && !await has('hv-quiet'), '...with its labels');
 await page.evaluate(() => { GAME.G.hudLevel = 'minimal'; });
 await later(3);
 await until(() => !document.querySelector('#basics').offsetParent && document.body.classList.contains('hv-noxp') && !document.body.classList.contains('compass-on'), 'MINIMAL does without the hints, the XP line and the compass');
+
+/* on a mission: the mark in the world points the way, the powers go in a lull and come back with a fight */
+await page.setViewportSize({ width: 400, height: 225 });
+await page.evaluate(() => { GAME.G.hudLevel = 'smart'; GAME.startMission('salthollow', 0); GAME.G.mode = 'play'; GAME.G.paused = false; });
+await until(() => GAME.G.mission && document.getElementById('objlist').classList.contains('on'), 'the objective is up');
+check(!await has('minimap-on') && !await has('compass-on'), 'no corner map or compass beside it');
+await page.evaluate(() => { GAME.enemies.length = 0; GAME.G.spawnQueue.length = 0; });
+await until(() => { GAME.enemies.length = 0; GAME.G.gt += 1; return document.body.classList.contains('hv-calm'); }, 'the powers go in a lull');
 await browser.close();

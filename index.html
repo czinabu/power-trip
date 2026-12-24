@@ -57,7 +57,8 @@
 <link rel="stylesheet" href="/styles/heroes/home.css">
 <link rel="stylesheet" href="/styles/heroes/payoff.css">
 <link rel="stylesheet" href="/styles/settings.css">
-<link rel="stylesheet" href="/styles/readable.css">   <!-- last: sizes, subtitles, what shows when -->
+<link rel="stylesheet" href="/styles/readable.css">   <!-- sizes, subtitles, what shows when -->
+<link rel="stylesheet" href="/styles/quiet.css">   <!-- last: SMART and MINIMAL draw the HUD without panels or labels -->
 </head>
 <body class="in-menu" data-hero="jedi">
 <!-- the loading screen: painted first, over everything, until the title screen's 3D stage has drawn (styles/boot.css, src/ui/boot.js),
@@ -508,8 +509,8 @@
             <div class="setpill" id="textsizectl" title="How big everything else on screen is while you play: health, powers, objectives and prompts. It already grows with your screen; this goes further, as far as the screen has room">Screen text<span class="setval" id="textsizeval">MEDIUM</span></div>
           </div>
           <div class="set-grp"><h4>ON SCREEN</h4>
-            <div class="setpill" id="hudlevelctl" title="SMART shows each part while it matters: health when it isn't full or a fight is near, XP when you earn it, the map when there is somewhere to go. FULL keeps everything up. MINIMAL shows the least. Holding the objective key brings everything back for a look">Screen elements<span class="setval" id="hudlevelval">SMART</span></div>
-            <div class="setpill" id="hintsctl" title="The button reminders over your powers. AUTO shows a few at a time, each until you have used it enough to know it. ALWAYS keeps them up, OFF hides them">Button hints<span class="setval" id="hintsval">AUTO</span></div>
+            <div class="setpill" id="hudlevelctl" title="SMART shows each part only while it matters, with no panels or labels: health when it isn't full or a fight is near, your powers in a fight, the objective in one line. FULL keeps everything up, with every label, the map and the compass. MINIMAL shows the least. Holding the objective key brings everything back for a look">Screen elements<span class="setval" id="hudlevelval">SMART</span></div>
+            <div class="setpill" id="hintsctl" title="The button reminders over your powers. AUTO shows one at a time, until you have used it enough to know it. ALWAYS keeps them up, OFF hides them">Button hints<span class="setval" id="hintsval">AUTO</span></div>
             <div class="setpill" id="compassctl" title="The strip along the top of the screen: which way you face (N, E, S, W), with a gold mark for the objective, your party, and in the hub the stations and doors">Compass<span class="setval" id="compassval">ON</span></div>
             <div class="setpill" id="minimapctl" title="The corner map in an open zone, on the big story maps and in your hub: the ground round you, the objective, the waystones or stations, your squad and party. M opens the full map either way">Minimap<span class="setval" id="minimapval">ON</span></div>
           </div>

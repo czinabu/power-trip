@@ -9,11 +9,11 @@ import { V3 } from '../../utils.js';
 import { G, isMando } from '../../state.js';
 import { showBanner } from '../../ui/banners.js';
 import { floater } from '../../fx/floaters.js';
-import { sfx } from '../../audio/sfx.js';
 import { heroIn, makeBeacon, removeMarker } from '../objectives.js';
 import { makeEvacuee } from '../../world/arenas/refuge.js';
 import { CIV } from '../civilians.js';
 import { animateCivilian } from '../../enemies/civilian.js';
+import { eventAll } from '../../audio/events.js';
 
 const kindOf = (o) => (o && o.evacuees && o.evacuees.kind) || (isMando() ? 'foundling' : 'youngling');
 function child(o, i, x, z){
@@ -44,7 +44,7 @@ export default {
       const [x, z] = tw.spots[S.i];
       S.cur = child(ctx.o, S.i, x, z);
       S.cur.beacon = makeBeacon(x, z, 0, 0x7bffae, 1.0); ctx.mark && ctx.mark(S.cur.beacon);
-      sfx(880, 0.18, 'triangle', 0.04, 660);
+      eventAll('gasp', V3(x, 1.1, z));
       if (S.i === 0) showBanner('A CHILD HAS FROZEN', line(tw), 4, { kicker: 'THE LINE STOPS' });
       else showBanner('ANOTHER ONE HAS FROZEN', words(tw.more, 'Go and get them.'), 2.6, { kicker: 'THE LINE STOPS' });
       return;
@@ -55,7 +55,7 @@ export default {
       if (cc.near > 0.5){
         cc.state = 2; cc.t = 0;
         floater(V3(cc.x, 1.6, cc.z), isMando() ? 'GO. STAY LOW.' : 'GO. RUN TO THE SHIPS.', '#7bffae');
-        puffAt(cc.x, cc.z, 0x7bffae, 6); sfx(660, 0.12, 'triangle', 0.04, 990);
+        puffAt(cc.x, cc.z, 0x7bffae, 6); eventAll('scamper', V3(cc.x, 0.2, cc.z));
         if (cc.beacon){ ctx.unmark ? ctx.unmark(cc.beacon) : removeMarker(cc.beacon); cc.beacon = null; }
       }
     }

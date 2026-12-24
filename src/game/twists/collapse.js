@@ -14,8 +14,9 @@ import { groundAt } from '../../world/collision.js';
 import { showBanner } from '../../ui/banners.js';
 import { floater } from '../../fx/floaters.js';
 import { burst } from '../../fx/particles.js';
-import { S, sfx } from '../../audio/sfx.js';
+import { S } from '../../audio/sfx.js';
 import { distantBoom } from '../../audio/director.js';
+import { event } from '../../audio/events.js';
 import { COLLAPSE, DIM, ROUTE } from '../../data/journey.js';
 
 const STONE = [0x80606c, 0xbc9480, 0x6a5058];
@@ -29,7 +30,7 @@ defineEvent('roof', {
     for (const m of [a, b]){ prop(m); m.position.set(p.x, p.y + 0.09, p.z); e.meshes.push(m); }
     a.scale.setScalar(p.r); b.scale.setScalar(0.01);
     const s = slab(p.r * 1.25, 0.9, p.r * 1.05, Math.round(Math.abs(p.x * 7)) % 3); s.visible = false; s.rotation.set(0.4, p.x, 0.25); e.meshes.push(s);
-    burst(V3(p.x, p.y + 6, p.z), 0xa08c84, 6, 2, -3, 0.9); sfx(150, 0.2, 'sawtooth', 0.03, 70);
+    burst(V3(p.x, p.y + 6, p.z), 0xa08c84, 6, 2, -3, 0.9); event('crack', V3(p.x, p.y + 6, p.z));
   },
   update(e, dt){
     const p = e.p, [ring, disc, s] = e.meshes, left = p.fuse - e.age;

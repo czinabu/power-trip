@@ -19,7 +19,8 @@ import { fireBolt } from '../../enemies/bolts.js';
 import { showBanner } from '../../ui/banners.js';
 import { floater } from '../../fx/floaters.js';
 import { burst } from '../../fx/particles.js';
-import { sfx, S as SFX } from '../../audio/sfx.js';
+import { S as SFX } from '../../audio/sfx.js';
+import { eventAll } from '../../audio/events.js';
 
 const r1 = (n) => Math.round(n * 10) / 10;
 export default {
@@ -67,7 +68,7 @@ function run(tw, S, e, dt){
     if (hopping(e, dt)) return;
     S.phase = 2; S.t = 0; S.hp = e.hp; S.shot = 0.7;
     S.wait = (tw.wait || (tw.air ? [8, 7] : [2.3, 1.7]))[S.n > 1 || S.hops > 1 ? 1 : 0] * diffTellMul();
-    sfx(880, 0.09, 'triangle', 0.05, 1320);
+    if (!tw.air) eventAll('perch', e.group.position);
   } else if (S.phase === 2){
     const h = nearHero(e), hp = h.pos, p = e.group.position;
     faceTo(e, hp.x, hp.z, dt);
@@ -77,7 +78,7 @@ function run(tw, S, e, dt){
     // too slow: it comes down on you. The mark is where you stand (and where you're going, a little)
     const D = tw.dive || {}, v = paceOf(h), fuse = tw.air ? 0.95 : 0.8;
     S.phase = 3; S.t = 0; S.dive = { x: hp.x + v.x * 0.15, z: hp.z + v.z * 0.15, r: D.r ?? 2.6 };
-    ev('blast', { x: r1(S.dive.x), z: r1(S.dive.z), r: S.dive.r, fuse, dmg: D.dmg ?? 18, col: tw.col ?? 0x3ad28a });
+    ev('blast', { x: r1(S.dive.x), z: r1(S.dive.z), r: S.dive.r, fuse, dmg: D.dmg ?? 18, col: tw.col ?? 0x3ad28a, as: 'area' });
     const dx = p.x - S.dive.x, dz = p.z - S.dive.z, l = Math.hypot(dx, dz) || 1;   // (down beside you, not inside you)
     hop(e, S.dive.x + dx / l * 1.1, S.dive.z + dz / l * 1.1, fuse, tw.air ? 0.8 : 4.2);
     floater(V3(p.x, p.y + 2.3, p.z), 'TOO SLOW', '#ff9a7a', 'key'); S.at = G.gt + fuse - 0.12;   // (its landing, not a shot of its that was already on the way)

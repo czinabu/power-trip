@@ -9,6 +9,7 @@
 //            ├─ reverb send ─ room ──────┘
 //            ├─ cue bus ─────────────────────── masterGain   (attack warnings: never muffled, never dipped, and the rest
 //            │                                                steps back under them: focus)
+//            │  (before a big blow everything but your blade and the warnings falls away for a breath: hush)
 //            └─ ui bus ──────────────────────── masterGain   (menus never get muffled by the pause filter)
 
 import { shared, player } from '../state.js';
@@ -24,6 +25,7 @@ export const AE = {
   vol: { sfx: loadVol('sw_sfxvol', 1), music: loadVol('sw_musvol', 0.8) },
   muffle: null, room: null, roomIn: null, duck: null, limiter: null,
   noise: {},          // white | pink | brown AudioBuffers (2 s, looped or sliced), and the textures written so far (noiseBuf)
+  echo: 0, wet: 0,    // how much of every sound in the world the room gets, and how loud it answers (audio/space.js)
   live: 0,            // voices currently sounding (capped so a huge fight can't overload the mix)
 };
 const VOICE_CAP = 64;
@@ -86,28 +88,38 @@ export function makeIR(secs, damp, pre){
   return ir;
 }
 
+/* an impulse response (its channels, in place) at a set loudness: what goes in comes out as strong, spread over its tail. So a
+   room's `wet` is how loud its echo is next to what was sent to it, whatever its length */
+export function evenOut(ir){
+  let sum = 0; for (let c = 0; c < ir.numberOfChannels; c++) for (const v of ir.getChannelData(c)) sum += v * v;
+  const k = 1 / Math.sqrt(sum / ir.numberOfChannels || 1);
+  for (let c = 0; c < ir.numberOfChannels; c++){ const d = ir.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] *= k; }
+  return ir;
+}
+
 /* ROOMS — the reverb each arena sits in. Stone halls ring long, the forge is tight and metallic, the open
-   battlefield is a wide dark wash. */
+   battlefield is a wide dark wash. Where in it you are standing turns this up and down (audio/space.js) */
 /* how loud and how bright every lightsaber sound sits in the mix (the saber bus, initEngine) */
 export const SABER_MIX = { level: 0.6, shelfHz: 2800, shelfDb: -7 };
 
 export const ROOMS = {
-  menu:    { secs: 2.4, damp: 0.7, wet: 0.32 },
-  temple:  { secs: 2.8, damp: 0.55, wet: 0.36 },
-  foundry: { secs: 1.6, damp: 0.35, wet: 0.3 },
-  plains:  { secs: 3.4, damp: 0.8, wet: 0.3 },
-  hall:    { secs: 1.9, damp: 0.42, wet: 0.3 },   // a warship's hangar and corridors: hard plate, brighter and shorter than stone
+  menu:    { secs: 2.4, damp: 0.7, wet: 0.13 },
+  temple:  { secs: 2.8, damp: 0.55, wet: 0.55 },
+  foundry: { secs: 1.6, damp: 0.35, wet: 0.45 },
+  plains:  { secs: 3.4, damp: 0.8, wet: 0.4 },
+  hall:    { secs: 1.9, damp: 0.42, wet: 0.45 },   // a warship's hangar and corridors: hard plate, brighter and shorter than stone
 };
 let _room = '';
 // each room's impulse response is ~300k random samples: make it once (the rest in idle time after audio starts), not on every arena switch
 const IRS = {};
-const irFor = kind => IRS[kind] || (IRS[kind] = makeIR(ROOMS[kind].secs, ROOMS[kind].damp, 0.012));
+const irFor = kind => IRS[kind] || (IRS[kind] = evenOut(makeIR(ROOMS[kind].secs, ROOMS[kind].damp, 0.012)));
 export function setRoom(kind){
   if (!AE.ready || kind === _room || !ROOMS[kind]) return;
   _room = kind;
   const R = ROOMS[kind];
   AE.room.buffer = irFor(kind);
-  AE.roomOut.gain.setTargetAtTime(R.wet, now(), 0.3);
+  AE.wet = R.wet;
+  AE.roomOut.gain.setTargetAtTime(R.wet, now(), 0.3);   // (and by where in it you stand: audio/space.js)
 }
 
 export function initEngine(){
@@ -123,10 +135,12 @@ export function initEngine(){
   AE.muffle.connect(shared.masterGain);
 
   const mk = (to, v) => { const g = A.createGain(); g.gain.value = v; g.connect(to); return g; };
-  AE.step = mk(AE.muffle, 1);                       // music + ambience step back under a warning (focus)
+  AE.hush = mk(AE.muffle, 1);                       // what falls silent before a big blow (hush): the score, the air, the room's answer
+  AE.step = mk(AE.hush, 1);                         // music + ambience step back under a warning (focus)
   AE.duck = mk(AE.step, 1);                         // ...and dip under big hits (duck)
   AE.sfxDip = mk(AE.muffle, 1);                     // the other effects step back under a warning too, by less
-  AE.bus.sfx = mk(AE.sfxDip, AE.vol.sfx);
+  AE.sfxVol = mk(AE.sfxDip, AE.vol.sfx);            // the SFX slider
+  AE.bus.sfx = mk(AE.sfxVol, 1);                    // ...and every effect in the world falls silent with them (hush), but not your blade
   AE.bus.cue = mk(shared.masterGain, AE.vol.sfx);   // the warnings (audio/warnings.js): on the SFX slider, past the muffle (badly hurt is when you need them most)
   AE.bus.music = mk(AE.duck, AE.vol.music);
   // the ambience runs through a highpass that's normally wide open: a heavy cut being charged pulls it up, stripping
@@ -147,18 +161,18 @@ export function initEngine(){
   // and the pause muffle apply. Tune SABER_MIX to move every blade sound at once.
   AE.saberTone = A.createBiquadFilter(); AE.saberTone.type = 'highshelf';
   AE.saberTone.frequency.value = SABER_MIX.shelfHz; AE.saberTone.gain.value = SABER_MIX.shelfDb;
-  AE.saberTone.connect(AE.bus.sfx);
+  AE.saberTone.connect(AE.sfxVol);
   AE.bus.saber = mk(AE.saberTone, SABER_MIX.level);
   AE.bus.clash = A.createGain(); AE.bus.clash.gain.value = 1;
   AE.bus.clash.connect(AE.clashComp); AE.clashComp.connect(mk(AE.bus.saber, 0.9));
 
-  AE.room = A.createConvolver();
-  AE.roomOut = mk(AE.muffle, 0.3);
+  AE.room = A.createConvolver(); AE.room.normalize = false;   // (evenOut has)
+  AE.roomOut = mk(AE.hush, 0.3);
   AE.room.connect(AE.roomOut);
   AE.roomIn = A.createGain(); AE.roomIn.connect(AE.room);
   // a blade's reverb send is pulled down with it, so its tail doesn't stay loud after the dry sound was quieted
   AE.send = AE.send || {};
-  AE.send.saber = AE.send.clash = mk(AE.roomIn, SABER_MIX.level);
+  AE.send.saber = AE.send.clash = mk(AE.roomIn, SABER_MIX.level * 0.28);
 
   for (const k of ['white', 'pink', 'brown']) AE.noise[k] = makeNoise(k);
   AE.ready = true;
@@ -181,7 +195,7 @@ export function setBusVol(kind, v){
   if (!AE.ready) return;
   const t = now();
   if (kind === 'music') AE.bus.music.gain.setTargetAtTime(v, t, 0.05);
-  else { AE.bus.sfx.gain.setTargetAtTime(v, t, 0.05); AE.bus.cue.gain.setTargetAtTime(v, t, 0.05); AE.bus.amb.gain.setTargetAtTime(v * 0.9, t, 0.05); AE.bus.ui.gain.setTargetAtTime(v * 0.9, t, 0.05); }
+  else { AE.sfxVol.gain.setTargetAtTime(v, t, 0.05); AE.bus.cue.gain.setTargetAtTime(v, t, 0.05); AE.bus.amb.gain.setTargetAtTime(v * 0.9, t, 0.05); AE.bus.ui.gain.setTargetAtTime(v * 0.9, t, 0.05); }
 }
 
 /* the music + ambience bed dips out of the way of a big moment (explosion, parry, boss slam) */
@@ -209,6 +223,28 @@ export function focus(depth, hold){
   }
 }
 
+/* THE BREATH BEFORE A BIG BLOW: the score, the air and everybody else's noise fall away to next to nothing, and it lands in
+   the hole. Your own blade and the warnings are left: they're what you hear in it. It lasts until the blow lands (hush(0):
+   a big blast and a boss's roar do it themselves, audio/sfx.js), or for `secs` if it never does. to: how far down (0.07 is
+   -23 dB; an everyday finisher takes a lighter one, and not one on the heels of another). A second deep one soon after the
+   first is a light one, or it stops meaning anything, unless it's `sure`: a boss turning. after: s to wait first */
+const HUSH = { down: 0.07, up: 0.005, light: 0.15, rest: 5, deepRest: 12 };
+let _hushTo = 0, _hushAt = -99;
+export function hush(secs, to = 0.07, sure = false, after = 0){
+  if (!AE.ready) return;
+  const t = now(), on = secs > 0;
+  if (on && !sure && t - _hushAt < HUSH.deepRest) to = Math.max(to, 0.3);
+  if (on ? to > HUSH.light && t - _hushAt < HUSH.rest : t > _hushTo) return;
+  const go = t + after, end = on ? go + Math.max(secs, HUSH.down) : t;
+  _hushTo = on ? end : 0; if (on) _hushAt = t;
+  for (const { gain: g } of [AE.hush, AE.bus.sfx]){
+    const v = Math.max(0.0001, g.value);
+    g.cancelScheduledValues(t); g.setValueAtTime(v, t);
+    if (on){ g.setValueAtTime(v, go); g.linearRampToValueAtTime(to, go + HUSH.down); g.setValueAtTime(to, end); }
+    g.linearRampToValueAtTime(1, end + HUSH.up);
+  }
+}
+
 /* the ambience's highpass (10 Hz = open): a heavy cut's charge-up sweeps it up (director.js) */
 export function setAmbHP(hz, tc){ if (AE.ready) AE.ambHP.frequency.setTargetAtTime(hz, now(), tc || 0.05); }
 
@@ -226,8 +262,11 @@ export function tooSoon(key, gap){
 /* ---------- 3D placement ----------
    Distance is measured from the PLAYER (it's a third-person game: you hear what your hero hears), left/right from
    the CAMERA (so a trooper on the left of the screen is in the left ear). `reach`: how far it carries (metres past the
-   first five to half its level; a warning carries further than a footstep). */
-export function place(pos, reach = 11){
+   first five to half its level; a warning carries further than a footstep).
+   Coming to you takes something off it: the air dulls it and lets the echo catch up with it (wet: what its reverb send is
+   multiplied by), a wall in the way keeps all but the deep of it (shut 0..1: audio/space.js), and past thirty metres it's
+   late. sure: a warning, which goes round walls */
+export function place(pos, reach = 11, sure = false){
   if (!pos) return null;
   const pp = player.group.position;
   const dx = pos.x - pp.x, dz = pos.z - pp.z, dy = (pos.y || 0) - pp.y;
@@ -235,7 +274,9 @@ export function place(pos, reach = 11){
   const e = camera.matrixWorld.elements;   // column 0 = camera right
   const cx = pos.x - camera.position.x, cz = pos.z - camera.position.z, cl = Math.hypot(cx, cz) || 1;
   const pan = clamp((cx * e[0] + cz * e[2]) / cl, -1, 1) * clamp(d / 3, 0, 1) * 0.8;
-  return { pan, gain: 1 / (1 + Math.max(0, d - 5) / reach), lp: 20000 - clamp(d / 55, 0, 1) * 15500, d, back: cx * e[8] + cz * e[10] > 0 };   // (back: behind the camera)
+  const shut = sure || !AE.through ? 0 : AE.through(pos), air = 20000 / (1 + Math.pow(d / 26, 1.5));
+  return { pan, d, shut, gain: (1 - 0.4 * shut) / (1 + Math.max(0, d - 5) / reach), lp: shut ? Math.pow(air, 1 - shut) * Math.pow(Math.min(air, 650), shut) : air,
+    wet: 1 + Math.min(1.2, d / 30) + 0.8 * shut, late: sure ? 0 : clamp((d - 30) / 343, 0, 0.6), back: cx * e[8] + cz * e[10] > 0 };   // (back: behind the camera)
 }
 
 /* ---------- the voice builder ----------
@@ -249,7 +290,7 @@ export function place(pos, reach = 11){
      vib   { r, d }             vibrato rate (Hz) and depth (cents)
      drive  waveshaper amount (0..1) — grit for explosions, buzz for the darksaber
      verb   reverb send (0..1)  pos  world position (pan + distance)  pan  fixed pan  at  start delay (s)
-     reach  a placed voice's carry (place)
+     reach  a placed voice's carry (place)      far    m past which it isn't heard at all (70)
      bus    'sfx' (default) | 'cue' | 'ui' | 'amb' | 'music' | 'clash' | 'saber'   jit  random pitch spread (fraction, default 0.03)
      trem   { r, d, type }      tremolo: the level wobbled at r Hz by depth d (0..1), for a chaotic, vibrating texture
      panK   scales a placed voice's pan (0 = dead centre: keep the low end in the middle)
@@ -273,12 +314,12 @@ export function play(s){
   const pri = s.pri ?? 1;
   if (AE.live >= VOICE_CAP && pri < 2) return;
   if (AE.live >= VOICE_CAP * 0.75 && pri < 1) return;
-  const P = s.pos ? place(s.pos, s.reach) : null;
-  if (P && P.d > 70) return;
-  const A = ac(), t = now() + (s.at || 0) + 0.004;
+  const P = s.pos ? place(s.pos, s.reach, s.bus === 'cue') : null, far = s.far || 70;
+  if (P && P.d > far) return;
+  const A = ac(), t = now() + (s.at || 0) + (P ? P.late : 0) + 0.004;
   const jit = 1 + (Math.random() * 2 - 1) * (s.jit ?? 0.03);
   const a = s.a ?? 0.004, hold = s.hold || 0, d = s.d ?? 0.15, dur = s.buf ? s.buf.duration / ((s.rate || 1) * jit) : a + hold + d;
-  const peak = (s.g ?? 0.1) * (P ? P.gain : 1);
+  const peak = (s.g ?? 0.1) * (P ? P.gain * Math.min(1, (far - P.d) / 10) : 1);
   if (peak < 0.002) return;
 
   let src;
@@ -340,7 +381,10 @@ export function play(s){
     out.connect(p); out = p;
   }
   out.connect(AE.bus[s.bus || 'sfx']);
-  if (s.verb){ const r = A.createGain(); r.gain.value = s.verb; out.connect(r); r.connect((AE.send && AE.send[s.bus]) || AE.roomIn); }   // (a bus may bring its own room: audio/force.js)
+  /* its echo. A crack is over before a room has heard it, so a short sound sends more of itself: a shot rings as a blast does.
+     Everything in the world has a little (AE.echo: audio/space.js), whatever its recipe asks for */
+  const own = AE.send[s.bus], bus = s.bus || 'sfx', verb = Math.max(s.verb || 0, bus === 'sfx' ? AE.echo : 0);
+  if (verb){ const r = A.createGain(); r.gain.value = own ? s.verb : verb * (P ? P.wet : 1) * (s.buf ? 1.8 : clamp(Math.sqrt(0.5 / dur), 1, 5)); out.connect(r); r.connect(own || AE.roomIn); }   // (a bus may bring its own room: audio/force.js)
   if (s.src === 'noise' && !s.buf) src.start(t, Math.random() * src.buffer.duration * 0.75); else src.start(t);
   src.stop(t + dur + 0.03);
   for (const v of voices) v.stop(t + dur + 0.05);

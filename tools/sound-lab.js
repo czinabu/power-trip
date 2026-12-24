@@ -6,7 +6,7 @@
 
 import { audioInit, S, setMusicVol, setSfxVol, setMasterVol } from '../src/audio/sfx.js';
 import { MUSIC } from '../src/audio/music.js';
-import { AE } from '../src/audio/engine.js';
+import { AE, hush } from '../src/audio/engine.js';
 import { updateAudio, thunder, gust } from '../src/audio/director.js';
 import { call, CALLS } from '../src/audio/calls.js';
 import { SOUNDSCAPES, SPOTS } from '../src/data/soundscapes.js';
@@ -27,6 +27,8 @@ import { VOICES, BOSSES, LINES } from '../src/data/voices.js';
 import { engine } from '../src/audio/sky.js';
 import { footfall, legLift } from '../src/audio/stride.js';
 import { ENGINES } from '../src/data/engines.js';
+import { EVENTS, GOING_NAMES, event, going } from '../src/audio/events.js';
+import { bindWalls, spaceInfo } from '../src/audio/space.js';
 
 // a listener at the origin looking down -Z, so positioned sounds pan left/right as labelled
 camera.position.set(0, 2, 6); camera.lookAt(0, 1, 0); camera.updateMatrixWorld();
@@ -154,6 +156,7 @@ const groups = {
   'Warnings': [['wind-up: blade', () => S.windup(near(), false)], ['staff', () => S.windup(near(), false, { kind: 'staff' })], ['saber', () => S.windup(near(), false, { kind: 'saber' })], ['brute', () => S.windup(near(), true)],
                ['wind-up at your squad', () => S.windup(near(), false, { you: false })], ['parry tell', () => tell('parry', near())], ['dodge tell', () => tell('dodge', near())], ['area tell', () => tell('area', near())],
                ['marksman locks on', () => S.aimLock(near())], ['marksman charging', () => charge()], ['grenade pin', () => S.pin(near())], ['fuse', () => { for (let i = 0; i < 8; i++) setTimeout(() => S.fuse(near(), i / 8), i * (230 - i * 14)); }],
+               ['a shell coming down', () => S.incoming(near(), 1.2)], ['a mine trodden on', () => S.mine(near(), 0.55)], ['draw!', () => S.drawNow(near())],
                ["officer's whistle", () => S.order(near())], ['lancer locks its line', () => S.lineLock(near())],
                ['droid rank levels', () => S.rankUp(near())], ['its count', () => { for (let i = 1; i < 9; i++) setTimeout(() => { S.count(near(), i); setTimeout(() => S.foeShot(near(), 'trooper', true), 300); }, i * 420); }]],
   'Enemies': [['weapon whoosh', () => S.whoosh(here())], ['weapon whoosh at you', () => S.whoosh(near(), false, true)], ['roar', () => S.roar(here())], ['roar, coming at you', () => S.roar(near(), true)]],
@@ -172,6 +175,14 @@ let speaker = 'storm';
 const crowd = section('Voices: who'); for (const v of [...Object.keys(VOICES), ...Object.keys(BOSSES)]) btn(crowd, v.toLowerCase(), () => { speaker = v; }, true).classList.toggle('on', v === speaker);
 const lines = section('Voices: what they say'); for (const k of [...Object.keys(LINES), 'fall']) btn(lines, k, () => sayAs(speaker, k, here()));
 
+// ── what a mission is about (audio/events.js): each once, from the side picked above; and the ones that last, worked from nothing to done over four seconds ──
+const ev = section('Events'); for (const n of Object.keys(EVENTS)) if (n !== 'breath') btn(ev, n, () => event(n, here() || V3(0, 1.2, -5), { u: 0.6, secs: 1.2 }));
+let working = [];
+const go = section('Events that last'); for (const n of GOING_NAMES) btn(go, n, () => { working = working.filter(w => w.n !== n); working.push({ n, t: 0 }); });
+// ── the silence before a big blow (audio/engine.js hush): start the score, or a place, first ──
+const qu = section('A breath, and then');
+for (const [n, f] of [['a blast', () => S.boom(V3(0, 0, -8), 1.6)], ['a finisher', () => { S.heavy(); S.slam(V3(0, 1, -2)); }], ['a roar', () => S.roar(V3(0, 0, -8), false)]]) btn(qu, n, () => { hush(1); setTimeout(() => { hush(0); f(); }, 350); });
+
 // ── what goes past (data/engines.js): each crosses from left to right in front of you; and a walker's steps from further and further off ──
 let passing = [];
 const by = section('Engines: one goes by');
@@ -179,6 +190,16 @@ for (const k in ENGINES) btn(by, k, () => { if (G.mode === 'menu') G.mode = 'pla
 const steps = section("A walker's steps");
 for (const d of [12, 60, 150, 300]) btn(steps, d + ' m off', () => footfall(V3(0, 0, camera.position.z - d)));
 btn(steps, 'its leg comes up', () => legLift(V3(0, 0, camera.position.z - 12)));
+
+// ── how a sound reaches you (audio/space.js): the room you are both in, how far off it is, and what stands between you. Pick a place first ──
+const ROOM = { 'open ground': [99, 99, 99], 'a corridor': [3, 60, 5], 'a hall': [16, 20, 10] };   // half its width, half its length, its ceiling, m
+let room = ROOM['open ground'], wall = false;
+const cut = (a, b, at) => (a - at) * (b - at) < 0 ? (at - a) / (b - a) : 1;   // how far along a → b it gets to `at`
+bindWalls((ax, ay, az, bx, by, bz) => Math.min(cut(ax, bx, room[0]), cut(ax, bx, -room[0]), cut(az, bz, room[1]), cut(az, bz, -room[1]), cut(ay, by, room[2]), wall ? cut(az, bz, -3.5) : 1));
+const rm = section('The room you are in'); for (const k in ROOM) btn(rm, k, () => { room = ROOM[k]; }, true).classList.toggle('on', room === ROOM[k]);
+toggle(rm, 'a wall between you and it', on => { wall = on; });
+const off = section('How far off it is');
+for (const d of [6, 15, 30, 60, 110]){ const p = V3(0, 1.4, -d); btn(off, 'shot, ' + d + ' m', () => S.foeShot(p, 'trooper', true)); btn(off, 'blast, ' + d + ' m', () => S.boom(p, 1)); }
 
 // ── volume ──
 const vol = section('Volume');
@@ -205,7 +226,8 @@ const stateEl = document.getElementById('state');
   }
   G.gt += dt;
   passing = passing.filter(p => !(p.o.gone = (p.o.x += p.v * dt) > p.v * 3));
+  working = working.filter(w => (w.t += dt) < 4); for (const w of working) going(w.n, here() || V3(0, 1.2, -5), Math.min(1, w.t / 3.4));
   stepWind(dt); updateAudio(dt);
   if (shared.finale || live) MUSIC.updateState();   // a stand-in boss is up (the epic layer's buttons): the score follows it as in a fight
-  if (AE.ready){ const m = MUSIC.debug(); stateEl.textContent = `score ${m.palette} · ${m.state} · intensity ${m.intensity} · epic ${m.epic.lv} (phase ${m.epic.phase})\nvoices ${AE.live}`; }
+  if (AE.ready){ const m = MUSIC.debug(); stateEl.textContent = `score ${m.palette} · ${m.state} · intensity ${m.intensity} · epic ${m.epic.lv} (phase ${m.epic.phase})\nvoices ${AE.live} · the room ${JSON.stringify(spaceInfo())}`; }
 })(last);

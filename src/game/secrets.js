@@ -43,6 +43,8 @@ import { showBanner } from '../ui/banners.js';
 import { floater } from '../fx/floaters.js';
 import { burst } from '../fx/particles.js';
 import { S, sfx } from '../audio/sfx.js';
+import { event } from '../audio/events.js';
+import { V3 } from '../utils.js';
 import { FINDS, SAYS, insideOf, recordAt } from '../data/finds.js';
 import { findProp } from '../world/find-props.js';
 import { themeFor } from '../data/worlds.js';
@@ -273,7 +275,7 @@ export function updateSecrets(dt){
   St.near = St.sit ? St.sit.s : pickNear();
   // a soft chime the first time you come near one you haven't found
   const p = playerPos();
-  for (const s of St.list) if (!s.sensed && !s.found && Math.hypot(s.x - p.x, s.z - p.z) < T.sense){ s.sensed = true; sfx(880, 0.35, 'sine', 0.025, 1320); }
+  for (const s of St.list) if (!s.sensed && !s.found && Math.hypot(s.x - p.x, s.z - p.z) < T.sense){ s.sensed = true; event('near', V3(s.x, 0.8, s.z)); }
   const n = St.near, words = n ? (St.sit ? 'MEDITATING' : verb(n)) : '', key = n ? n.id + words + interactChip('') : '';
   if (e && key !== St.shownKey){
     St.shownKey = key;

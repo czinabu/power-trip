@@ -5,6 +5,7 @@
 
 import { MANDO_MELEE as M, DUEL } from '../../data/duel.js';
 import { sfx, S } from '../../audio/sfx.js';
+import { hush } from '../../audio/engine.js';
 import { V3, rand, clamp, TMP } from '../../utils.js';
 import { burst } from '../../fx/particles.js';
 import { floater, screenFlash } from '../../fx/floaters.js';
@@ -452,9 +453,11 @@ function takedown(e, last){
   // it stays where it is until the knife arrives
   e.stunT = Math.max(e.stunT || 0, 0.6);
   if (e.state === 'stagger') e.st = Math.max(e.st, 0.5); else e.st = Math.max(e.st || 0, 0.6);
-  sfx(900, 0.08, 'sawtooth', 0.03, 1400);   // the blade springs from the vambrace
+  sfx(900, 0.08, 'sawtooth', 0.03, 1400, 'ui');   // the blade springs from the vambrace
+  hush((low ? T.floorContact : T.contact) + 0.1, e.t.heavy || e.warbringer || e.champion ? 0.07 : 0.3);   // (and everything waits for it)
 }
 function landLast(e, dir, done){
+  hush(0);
   const g = e.group, ip = V3(g.position.x - dir.x * 0.3, g.position.y + 1.1 * g.scale.y, g.position.z - dir.z * 0.3);
   inkSprite({ pos: ip, shape: 'ring', inner: 0.84, arc: 1.4, color: 0xc9a6ff, size: [0.7, 1.4], life: 0.14, steps: 2, coreW: 0.32, inkW: 0.25, rot: rand(0, Math.PI) });
   sparks(ip, 0xc9a6ff, 6, 10, { dir, cone: 0.7, life: 0.2, size: 0.38 });
@@ -464,6 +467,7 @@ function landLast(e, dir, done){
   done();
 }
 function landTakedown(e, dir){
+  hush(0);
   if (!live(e)) return;
   tutEvent('takedown');
   const pp = playerPos(), g = e.group, low = player.meleeKind === 'takedownLow';

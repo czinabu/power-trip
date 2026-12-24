@@ -51,7 +51,7 @@ export function buildTempleArena(L){
   shared.templeBrazier.userData.noBake = true;   // it flickers (fx/ambient.js)
   spot('fire', 0, 2.2, 0, 1.5);
   // the summit ERUPTS on a slow cycle (1.4s amber warning): it only punishes standing on top
-  hazardZones.push({ kind:'point', cx:0, cz:0, r:2.3, period:8, warnDur:1.4, activeDur:1.0, dmg:24, color:fireC, flash:true, t:0 });
+  hazardZones.push({ kind:'point', snd: 'fire', cx:0, cz:0, r:2.3, period:8, warnDur:1.4, activeDur:1.0, dmg:24, color:fireC, flash:true, t:0 });
 
   // ---- GRAND COLUMNS — eight at r 13, offset so the north spawn lane and the cardinal lanes stay open ----
   for (let i = 0; i < 8; i++){

@@ -2,7 +2,8 @@
 // MUSIC: the adaptive synthesized score.
 
 import { shared, G, player, enemies, isGunner, bossUp } from '../state.js';
-import { AE, makeIR } from './engine.js';
+import { AE, hush, makeIR } from './engine.js';
+import { S } from './sfx.js';
 import { ORCH } from './orchestra.js';
 import { BLADE_AUDIO } from './saber.js';
 import { PALETTES, PLACES, THEMES, VILLAINS, CUES, LAMENT, TENSE, FORMS, DUEL, villainOf, lamentOf } from '../data/score.js';
@@ -401,11 +402,17 @@ export const MUSIC = (function(){
     const b = bossUp() || (shared.boss && shared.boss.state === 'dying' ? shared.boss : null);
     let warb = null; if (!b) for (const e of enemies){ if (e.warbringer && !e.dead && !e.converted){ warb = e; break; } }
     const who = b || warb;
-    if (who && who !== EP.who){ EP.who = who; EP.phase = phaseOf(who); EP.done = null; }
+    if (who && who !== EP.who){ EP.who = who; EP.phase = phaseOf(who); EP.done = null; EP.turn = 0; }
     if (EP.who && EP.done !== EP.who){
       const w = EP.who, fell = w.state === 'dying' || (w.warbringer && w.dead && !w.converted);
       if (fell) M.bossFinish(w.warbringer ? 0.75 : 1);
-      else if (w === who && phaseOf(w) > EP.phase) M.bossPhase(phaseOf(w));
+      else if (w === who && phaseOf(w) > EP.phase){
+        // (one whose phase turns with no beat of its own to lead into it, boss/boss.js: a breath first, then he roars)
+        const t = AC().currentTime;
+        if (w.fin || w.finPhase || w.warbringer) M.bossPhase(phaseOf(w));
+        else if (!EP.turn){ EP.turn = t + 0.45; hush(0.6, 0.07, true); }
+        else if (t >= EP.turn){ EP.turn = 0; S.roar(w.group.position, false, w); M.bossPhase(phaseOf(w)); }
+      }
     }
     if (!who) EP.who = null;   // fallen, or gone without a fall (a reset, a dropped boss)
   }

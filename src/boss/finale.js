@@ -48,6 +48,7 @@ import { spawnGroundShock } from '../fx/vfx.js';
 import { showBanner } from '../ui/banners.js';
 import { S } from '../audio/sfx.js';
 import { MUSIC } from '../audio/music.js';
+import { eventAll } from '../audio/events.js';
 import { setMood, MOOD } from '../world/atmosphere.js';
 import { throwHero } from '../player/thrown.js';
 import { storyBeat } from '../game/story.js';
@@ -516,7 +517,7 @@ const BEAT = {
   start(e, C, M){
     const B = e.fin.def.beat;
     e.ward = 0; e.legMode = 'off'; e.upperMode = 'off';
-    M.next = e.fin.phase + 1; M.rose = false;
+    M.next = e.fin.phase + 1; M.rose = M.held = false;
     G.slowmo = B.slowmo; G.slowmoT = Math.max(G.slowmoT, B.slowT);
     G.shake = Math.max(G.shake, 0.9); G.hitstop = Math.max(G.hitstop, 0.12);
     screenFlash('radial-gradient(ellipse at center, rgba(255,60,60,.16), transparent 55%)', 0.5, 0.4);
@@ -536,6 +537,7 @@ const BEAT = {
     const u = g.userData;
     if (u.weaponArm){ u.weaponArm.rotation.x += (-0.2 * down + (-2.4) * ss(B.kneel, B.kneel + B.rise, t) * (1 - down) - u.weaponArm.rotation.x) * Math.min(1, dt * 8); }
     e.fin.D.look.beatPose && e.fin.D.look.beatPose(e, M, t);
+    if (!M.held && t >= B.kneel + B.rise * 0.5 - 0.35){ M.held = true; eventAll('breath', g.position, { secs: 0.35, sure: true }); }   // (a breath, before he comes up)
     if (!M.rose && t >= B.kneel + B.rise * 0.5){
       M.rose = true;
       e.legMode = null; e.upperMode = null;

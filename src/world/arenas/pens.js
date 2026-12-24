@@ -207,7 +207,7 @@ export function buildPensArena(L){
     named.pylons.push([x, z]); spot('pylon', x, 2.2, z, 1.2);
     K.column(x, z, 0.3, 2.6, wallD, { wallKick: false, seg: 6, taper: 0.7 });
     glow(K.deco(new THREE.TorusGeometry(0.42, 0.08, 6, 14), new THREE.MeshBasicMaterial({ color: shockC }), x, 2.3, z, Math.PI/2));
-    hazardZones.push({ kind: 'point', cx: x, cz: z, r: 2.2, period: 8, warnDur: 1.5, activeDur: 0.9, dmg: 14, color: shockC, flash: true, t: i * 1.6 });
+    hazardZones.push({ kind: 'point', snd: 'shock', cx: x, cz: z, r: 2.2, period: 8, warnDur: 1.5, activeDur: 0.9, dmg: 14, color: shockC, flash: true, t: i * 1.6 });
   });
 
   // ---- floodlights on tall poles, puddles in the low ground, crates and drums ----

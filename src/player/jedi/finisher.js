@@ -13,6 +13,7 @@ import { SWING_PATTERNS } from '../../data/stances.js';
 import { DUEL } from '../../data/duel.js';
 import { scene } from '../../engine/renderer.js';
 import { sfx, S } from '../../audio/sfx.js';
+import { hush } from '../../audio/engine.js';
 import { MUSIC } from '../../audio/music.js';
 import { V3, clamp } from '../../utils.js';
 import { burst } from '../../fx/particles.js';
@@ -153,6 +154,7 @@ function startBeat(i){
     else player.vel.set(dx * m * 4, player.vel.y, dz * m * 4);
   }
   S.swing(isGunner() ? 'dark' : G.stance);
+  if (last && !i) hush(b.dur + 0.1, F.cam || F.tough ? 0.07 : 0.3);   // everything but the blade falls away until it lands (one with more beats: from the blow before, below)
 }
 
 /* the beat's swing has run out (player/animation.js): the next beat, or the end. Returns true while it goes on. */
@@ -166,7 +168,7 @@ export function finisherNext(){
 export function endFinisher(){
   const F = player.fin;
   if (!F) return;
-  player.fin = null;
+  player.fin = null; hush(0);
   // a boss isn't floored by it: he stays open for the rest of the window, so it's one finisher per opening (else a
   // posture break was three finishers back to back, half his bar)
   if (F.e === shared.boss) F.e.finUntil = G.gt + Math.max(FIN.hold, (F.e.st || 0) + 0.1);
@@ -181,6 +183,7 @@ export function finisherStrike(sw){
   const F = sw.fin, b = sw.finBeat, last = !!sw.finLast, e = F && F.e;
   if (!F || sw.finStruck) return;
   sw.finStruck = true;
+  if (last) hush(0); else if (F.i === F.def.beats.length - 2) hush(b.dur + F.def.beats[F.i + 1].dur, F.cam || F.tough ? 0.07 : 0.3, false, 0.09);   // (this blow is heard first)
   const st = stance(), pp = playerPos();
   if (F.last){   // the last blow on a beaten boss: no numbers to it, only the end of him (lastCut above)
     const f = V3(e.group.position.x - pp.x, 0, e.group.position.z - pp.z); if (f.lengthSq() > 1e-4) f.normalize(); else f.copy(fwd());

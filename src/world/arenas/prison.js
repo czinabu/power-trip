@@ -79,7 +79,7 @@ export function buildPrisonArena(L){
     K.deco(new THREE.PlaneGeometry(3.2, 3.2), shock, x, 0.04, z, -Math.PI/2);
     for (let k = -1.2; k <= 1.21; k += 0.6) K.deco(new THREE.BoxGeometry(3.2, 0.04, 0.1), imp, x, 0.05, z + k);
     named.grates.push([x, z]); spot('pylon', x, 0.2, z);
-    hazardZones.push({ kind: 'point', cx: x, cz: z, r: 1.9, period: 7, warnDur: 1.4, activeDur: 0.9, dmg: 14, color: shockC, flash: true, t: i * 1.75 });
+    hazardZones.push({ kind: 'point', snd: 'shock', cx: x, cz: z, r: 1.9, period: 7, warnDur: 1.4, activeDur: 0.9, dmg: 14, color: shockC, flash: true, t: i * 1.75 });
   });
 
   // ---- CARGO CONTAINERS: [x, z, half-length, alongX, colour] ----

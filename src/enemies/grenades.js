@@ -5,13 +5,14 @@
 import * as THREE from 'three';
 import { GRENADE } from '../data/tactics.js';
 import { scene } from '../engine/renderer.js';
-import { sfx, S } from '../audio/sfx.js';
+import { S } from '../audio/sfx.js';
 import { V3, rand, clamp, TMP } from '../utils.js';
 import { burst } from '../fx/particles.js';
 import { screenFlash } from '../fx/floaters.js';
 import { flashLight } from '../fx/lights.js';
 import { spawnGroundShock } from '../fx/vfx.js';
 import { caption } from '../audio/captions.js';
+import { event } from '../audio/events.js';
 import { TELLS, tellSound } from '../fx/tells.js';
 import { scorchGround } from '../fx/scorch.js';
 import { shared, G, enemies, barrels, player } from '../state.js';
@@ -83,7 +84,7 @@ export function throwGrenade(e, from, at, friendly){
   grenades.push({ ball, core, ring, fill, from: from.clone(), to: V3(at.x, 0.16, at.z), T, t: 0, fuse: e.t.fuse, fuseMax: e.t.fuse + T,
     R, dmg: e.t.dmg, friendly: !!friendly, landed: false, vel: null, beep: 0, foeDmg: e.t.foeDmg, foeKnock: e.t.foeKnock, onBlast: e.t.onBlast, noFire: e.t.noFire, onLand: e.t.onLand });
   if (!friendly && hooks.gren) hooks.gren(e, from, at);   // co-op: thrown on the other screen too
-  if (friendly) sfx(320, 0.12, 'triangle', 0.05, 180); else { const n = grenades[grenades.length - 1]; tellSound('area', at, Math.hypot(playerPos().x - at.x, playerPos().z - at.z) < n.R + 4); caption('grenade', at); }   // (one coming down near you: a warning)
+  if (friendly) event('toss', from); else { const n = grenades[grenades.length - 1]; tellSound('area', at, Math.hypot(playerPos().x - at.x, playerPos().z - at.z) < n.R + 4); caption('grenade', at); }   // (one coming down near you: a warning)
 }
 // THE WIND-UP TELL — a grenadier reaching for a detonator: a spark at its hand and a sharp double click (the pin), a
 // beat before the throw, so a lob from the side of the screen is heard coming before its ring goes down

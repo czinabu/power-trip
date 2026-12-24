@@ -32,6 +32,7 @@ import { fireBolt } from '../enemies/bolts.js';
 import { allies } from '../allies/squad.js';
 import { sfx, S as SFX } from '../audio/sfx.js';
 import { gunVoice } from '../audio/guns.js';
+import { hush } from '../audio/engine.js';
 import { V3, clamp } from '../utils.js';
 import { CFG } from '../data/config.js';
 import { burst } from '../fx/particles.js';
@@ -206,10 +207,10 @@ function deadEye(pp){
     floater(V3(h.x, h.y + 0.5, h.z), '◎', '#ffc46a');
     m.e.deadEyeT = G.gt + 1.5;
   }
-  slowFor(S, order.length);
+  slowFor(S, order.length); hush(0.6, 0.12);   // (the world holds its breath until the first shot)
   floater(V3(pp.x, pp.y + 2.4, pp.z), 'DEAD EYE', '#ffc46a');
   screenFlash('radial-gradient(ellipse at center, transparent 45%, rgba(255,180,80,.22))', 0.6, 0.35);
-  sfx(240, 0.3, 'sine', 0.06, 120); sfx(1800, 0.12, 'triangle', 0.04, 2400);
+  sfx(240, 0.3, 'sine', 0.06, 120, 'ui'); sfx(1800, 0.12, 'triangle', 0.04, 2400, 'ui');
   tutEvent('deadEye');
   return true;
 }
@@ -224,9 +225,9 @@ function coordinatedFire(pp){
   player.flowSig = { kind: 'volley', shots: mates.map((a, i) => ({ e, a, at: G.gt + S.delay + S.gap * i })), end: G.gt + S.delay + S.gap * mates.length + 0.1 };
   const h = headPos(e, V3());
   floater(V3(h.x, h.y + 0.6, h.z), 'ON MY MARK', '#6ab8ff');
-  slowFor(S, mates.length);
+  slowFor(S, mates.length); hush(0.6, 0.12);
   floater(V3(pp.x, pp.y + 2.4, pp.z), 'COORDINATED FIRE', '#9fd4ff');
-  sfx(520, 0.1, 'square', 0.05, 780); sfx(780, 0.14, 'square', 0.04, 1040);
+  sfx(520, 0.1, 'square', 0.05, 780, 'ui'); sfx(780, 0.14, 'square', 0.04, 1040, 'ui');
   tutEvent('volley');
   return true;
 }
@@ -247,7 +248,7 @@ export function deadEyeAim(aim, dt){
    spawnBlasterBolt's co-op hook) but it never misses: the blow lands when the bolt gets there (landSig), so a body in
    between or a foe that steps can't waste the move the meter paid for. */
 function fireSig(s, kind){
-  const e = s.e;
+  const e = s.e; hush(0);
   if (!e || e.dead || e.converted || !e.group) return;
   let from, to, S;
   if (kind === 'deadEye'){

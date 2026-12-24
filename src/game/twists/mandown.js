@@ -12,7 +12,8 @@ import { TW, prop, unprop, line, words, ringMesh, puffAt, heroes } from './kit.j
 import { V3, clamp, dampToward } from '../../utils.js';
 import { showBanner } from '../../ui/banners.js';
 import { floater } from '../../fx/floaters.js';
-import { S as SFX, sfx } from '../../audio/sfx.js';
+import { S as SFX } from '../../audio/sfx.js';
+import { eventAll } from '../../audio/events.js';
 import { groundAt, collideSolids, findClearSpawn } from '../../world/collision.js';
 import { navRoute } from '../../enemies/nav.js';
 import { updateLegs } from '../../enemies/gait.js';
@@ -98,7 +99,7 @@ export default {
       if (due && (S.p !== BACK) && Math.hypot(p.x - hx, p.z - hz) > hr + 3){
         S.p = DOWN; S.w = 0; F.look = null;
         const c = findClearSpawn(p.x, p.z, 0.8); p.x = c.x; p.z = c.z;
-        sfx(240, 0.2, 'sawtooth', 0.05, 90); puffAt(p.x, p.z, 0xb0a898, 6);
+        eventAll('fallen', V3(p.x, 0.5, p.z)); puffAt(p.x, p.z, 0xb0a898, 6);
         if (!S.i++) showBanner('MAN DOWN', line(tw), 4, { kicker: NAME });
         else showBanner('MAN DOWN AGAIN', words(tw.more), 3, { kicker: NAME });
       }

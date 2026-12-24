@@ -8,8 +8,9 @@ import { setScreen } from './run-state.js';
 import { autosave } from './autosave.js';
 import * as THREE from 'three';
 import { scene } from '../engine/renderer.js';
-import { sfx, S } from '../audio/sfx.js';
+import { S } from '../audio/sfx.js';
 import { MUSIC } from '../audio/music.js';
+import { eventAll, goingAll } from '../audio/events.js';
 import { V3, clamp } from '../utils.js';
 import { initDuel } from '../enemies/duel.js';
 import { namedForm, setFoeForm } from '../enemies/foeform.js';
@@ -306,6 +307,13 @@ function introHeld(s){
 }
 
 // a console done: lit green, its line, and anything it was hiding
+// a console or a door being worked, heard at it: how (game/slice-ways.js, data/handwork.js DOOR), and how far along
+const doorSpot = o => { const d = doorAt(o.door), [x, z] = d ? d.at : o.stack; return V3(x, 1.2, z); };
+function worked(c, way, was, now, time){
+  const at = V3(c.x, 1.2, c.z), u = now / time;
+  if (way === 'rip' || way === 'cut') goingAll(way === 'cut' ? 'torch' : 'rip', at, u);
+  else if (Math.floor(now * 4) !== Math.floor(was * 4)) eventAll(way === 'charge' ? 'tick' : way === 'stack' ? 'brace' : 'work', at, { u });
+}
 function finishConsole(o, c){
   if (c.done) return;
   c.done = true;
@@ -500,7 +508,7 @@ const KINDS = {
           pace = R.pace; onIt = R.on; c.way = R.way;
           if (c.charged === 'new'){
             c.charged = true; setMarkerColor(c.m, CHARGE_COLOR);
-            floater(V3(c.x, 1.8, c.z), 'CHARGE SET', '#ffb060'); sfx(380, 0.12, 'square', 0.05, 760);
+            floater(V3(c.x, 1.8, c.z), 'CHARGE SET', '#ffb060'); eventAll('charge', V3(c.x, 1.1, c.z));
           }
           if (onIt && !M.wayTold && Math.hypot(playerPos().x - c.x, playerPos().z - c.z) < o.r){
             const T = SLICE_TEXT[SLICE_WAY[G.hero] ? SLICE_WAY[G.hero].kind : 'rip'];
@@ -520,7 +528,7 @@ const KINDS = {
         gate = o.twist && twistGate(c.x, c.z, twistCtx);   // its twist can hold it up (game/twists.js)
         const was = c.prog;
         c.prog = Math.max(0, c.prog + (dt * pace * hands + work) * (gate ? gate.rate : 1));
-        if (Math.floor(c.prog * 4) !== Math.floor(was * 4) && c.prog > was) sfx(700 + c.prog * 160, 0.04, 'square', 0.02, 900 + c.prog * 160);
+        if (c.prog > was) worked(c, c.way, was, c.prog, o.time);
         if (c.prog >= o.time){ finishConsole(o, c); left--; at = null; }
       }
       const n = s.cons.length; s.at = at;
@@ -560,7 +568,7 @@ const KINDS = {
       }
       if (beat){
         P.prog += o.time * POST.kill * beat;
-        floater(V3(P.x, 2, P.z), 'THEY LOSE GROUND', '#7bffae'); sfx(520, 0.12, 'triangle', 0.05, 880);
+        floater(V3(P.x, 2, P.z), 'THEY LOSE GROUND', '#7bffae'); eventAll('radio', V3(P.x, 1.2, P.z));
         burst(V3(P.x, 1.2, P.z), heroKey(MISSION_COLOR), 10, 5, 3, 0.6);
       }
       P.prog = Math.min(o.time * (foes ? 0.97 : 1), P.prog + dt * rate);
@@ -620,7 +628,7 @@ const KINDS = {
         if ((s.hitT -= dt) <= 0){
           s.hitT = 0.35 + Math.random() * 0.3;
           burst(V3(vp.x + (Math.random() - 0.5) * 0.6, 1.0 + Math.random() * 0.6, vp.z + (Math.random() - 0.5) * 0.6), 0xffb050, 6, 5, 2, 0.4);
-          sfx(180 + Math.random() * 80, 0.05, 'square', 0.02, 120);
+          eventAll('struck', V3(vp.x, 1.2, vp.z));
         }
       } else v.hp = Math.min(v.maxHp, v.hp + (o.regen || 0) * dt);
       v.tag.material.color.setHex(pinned ? RED : ALLY_COLOR);
@@ -771,7 +779,7 @@ const KINDS = {
         offerWork({ id, x: sx, z: sz, r: 2.0, kind: 'beat', what: 'door' });
         const was = s.prog;
         s.prog = Math.max(0, inZone ? s.prog + dt * HAND.idle * (1 + 0.35 * mates) + takeWork(id) : s.prog - dt * 0.2);
-        if (inZone && Math.floor(s.prog * 3) !== Math.floor(was * 3)) sfx(520 + s.prog * 120, 0.04, 'square', 0.02, 620);
+        if (s.prog > was){ const d = doorAt(o.door), [dx, dz] = d ? d.at : o.stack; worked({ x: dx, z: dz }, D.kind, was, s.prog, time); }
         if (inZone && D.kind === 'cut' && Math.random() < dt * 14){   // the cut, running up the door
           const d = doorAt(o.door), [dx, dz] = d ? d.at : o.stack; burst(V3(dx + (sx - dx) * 0.2, 0.4 + 1.8 * s.prog / time, dz + (sz - dz) * 0.2), 0xffb050, 3, 4, 3, 0.4);
         }
@@ -793,20 +801,19 @@ const KINDS = {
         if (back) offerWork({ id, x: sx, z: sz, r: 24, kind: 'call', what: 'call' });
         setObjectiveHud({ kicker: M.kick, title: o.title, frac: Math.max(0, s.wait / DOOR.wait), status: back ? W.call : W.back, warn: !back });
         const called = takeCall(id);
-        if (Math.ceil(s.wait * 2) !== Math.ceil((s.wait + dt) * 2)) sfx(900, 0.03, 'square', 0.025, 900);
+        if (Math.ceil(s.wait * 2) !== Math.ceil((s.wait + dt) * 2)) eventAll('tick', doorSpot(o), { u: 1 - s.wait / DOOR.wait });
         if (called || s.wait <= 0){
           if (!called) s.stun = 1;   // it went on its own: they were ready for it
-          s.phase = 'fuse'; s.fuse = DOOR.fuse;
+          s.phase = 'fuse'; s.fuse = DOOR.fuse; eventAll('breath', doorSpot(o), { secs: DOOR.fuse });   // the ticking stops
         }
         return;
       }
       if (s.phase === 'fuse'){
-        if (Math.floor(s.fuse * 6) !== Math.floor((s.fuse - dt) * 6)) sfx(1200, 0.03, 'square', 0.03, 1200);
         if ((s.fuse -= dt) > 0) return;
         const d = doorAt(o.door), [dx, dz] = d ? d.at : o.stack;
         setDoorsOpen(o.door + 1);
         burst(V3(dx, 1.4, dz), 0xffb050, 40, 12, 7, 1.0); burst(V3(dx, 1.0, dz), 0x9a9a9a, 24, 6, 4, 1.4);
-        S.boom(V3(dx, 1, dz), 1.2);
+        eventAll('boom', V3(dx, 1, dz), { k: 1.2 });
         G.shake = Math.max(G.shake, 0.9);
         G.slowmo = 0.4; G.slowmoT = o.slow ?? 1.2;   // the beat after the door goes: the room, frozen
         // the room's guards, caught reeling by the blast
@@ -827,7 +834,7 @@ const KINDS = {
       // through its back hatches (once)
       if (al && !s.rang && s.left){
         if (s.alarmT == null){ s.alarmT = al.time; showBanner('', al.startLine || 'THEY\'RE CALLING IT IN', 1.6); }
-        if (Math.ceil(s.alarmT) !== Math.ceil(s.alarmT - dt) && s.alarmT < 5) sfx(880, 0.06, 'square', 0.04, 880);
+        if (Math.ceil(s.alarmT) !== Math.ceil(s.alarmT - dt) && s.alarmT < 5){ const e = s.foes.find(f => !f.dead); if (e) eventAll('radio', V3(e.group.position.x, 1.7, e.group.position.z)); }   // (whoever's on the comm)
         if ((s.alarmT -= dt) <= 0){
           s.rang = true; let k = 0;
           for (const t in al.group) for (let n = 0; n < al.group[t]; n++){
@@ -835,7 +842,7 @@ const KINDS = {
             const e = fieldSpawn(t, x + (Math.random() - 0.5) * 0.8, z + (Math.random() - 0.5) * 0.8);
             if (e){ e.state = 'chase'; s.foes.push(e); s.n++; s.left++; }
           }
-          showBanner('ALARM', al.line || 'More of them, through the back.', 2.0, { kicker: 'TOO SLOW' });
+          showBanner('ALARM', al.line || 'More of them, through the back.', 2.0, { kicker: 'TOO SLOW' }); eventAll('klaxon', V3(al.at[0][0], 4, al.at[0][1]));
         }
       }
       // a GRAB: something in the room to get to while they're still fighting for it (the contract on the vault's
@@ -1059,7 +1066,7 @@ function hitEvacuee(s, k, by, how){
   s.hitAt = G.gt;
   floater(V3(p.x, k.h + 0.4, p.z), hurtName(ev) + ' IS HIT', '#ff8a7a');
   burst(V3(p.x, k.h * 0.6, p.z), 0xff6a4a, 8, 4, 3, 0.7);
-  sfx(520, 0.16, 'triangle', 0.05, 300);
+  eventAll('struck', V3(p.x, k.h * 0.6, p.z), { stuff: 'cloth', down: 1 }); eventAll('gasp', V3(p.x, k.h, p.z));
   if (!s.hitTold){ s.hitTold = true; showBanner(hurtName(ev) + ' IS DOWN', 'The line stops until they are up. Keep them out of the line of fire.', 3, { kicker: 'THE LINE STOPS' }); }
 }
 // a trooper sent at the line has started its shot (enemies/ai.js): the first time, say so
@@ -1627,7 +1634,7 @@ function fallBack(o, s){
   s.zone.position.set(o.at[0], 0, o.at[1]);
   for (const e of enemies) if (e.goal && e.goal.pos) e.goal.pos.set(o.at[0], 0, o.at[1]);
   showBanner('FALL BACK', (tw.fallLine && heroKey(tw.fallLine)) || 'The heat is coming up. Take the next stand.', 2.2);
-  sfx(520, 0.12, 'square', 0.04, 260);
+  eventAll('klaxon', V3(o.at[0], 6, o.at[1]), { n: 2 });
 }
 // what a twist needs to know of the objective each frame (host): how far along it is, the duel's foe, the objective and
 // its state, the escort, and a hand on the mission's markers (one of its own: the HUD arrow finds it, a guest is sent it)
@@ -1904,7 +1911,7 @@ export function missionChecklist(){
     const same = objs.filter(x => x.title === o.title);
     const now = k === M.i && !M.won;
     return { text: o.title + (same.length > 1 ? ' (' + (same.indexOf(o) + 1) + '/' + same.length + ')' : ''), done: k < M.i || M.won, now,
-             sub: now ? [heroText(o.task), live && live.status].filter(Boolean) : null, frac: now && live ? live.frac : null, warn: now && live && live.warn };
+             task: now && !!heroText(o.task), sub: now ? [heroText(o.task), live && live.status].filter(Boolean) : null, frac: now && live ? live.frac : null, warn: now && live && live.warn };
   });
   if (M.over) for (const it of items) Object.assign(it, { done: true, now: false, sub: null, frac: null, warn: false });   // (won for good: every tick stays while the chapter closes)
   return { kicker: M.kick, title: 'OBJECTIVES', items };

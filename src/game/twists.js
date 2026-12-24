@@ -41,7 +41,7 @@ import { floater } from '../fx/floaters.js';
 import { holdPoolLight, releasePoolLight } from '../fx/lights.js';
 import { MOOD, setMood } from '../world/atmosphere.js';
 import { gust } from '../audio/director.js';
-import { sfx } from '../audio/sfx.js';
+import { event, going } from '../audio/events.js';
 
 import { TW, HEARD, smooth, line, updateEvents, clearEvents, eventsSnap, eventsSync, dispose } from './twists/kit.js';
 import { MORE } from './twists/index.js';
@@ -50,7 +50,7 @@ import { MORE } from './twists/index.js';
 const KINDS = {
   blackout: {
     mood: { fill: 0.15, sun: 0.04, rim: 0.6, sky: 0.2, near: 0.45, far: 0.6, blade: 1.8, fog: 0x080506 },
-    begin(tw){ TW.lit = -1; TW.k = tw.dim || 0; },
+    begin(tw){ TW.lit = -1; TW.dark = false; TW.k = tw.dim || 0; },
     update(tw, dt, ctx){
       const low = tw.dim || 0, foe = ctx.foe && ctx.foe();
       if (!foe){ TW.k = low; return; }
@@ -61,10 +61,13 @@ const KINDS = {
       else if (s < 4.2){
         if ((TW.flickT = (TW.flickT || 0) - dt) <= 0){
           TW.flickT = rand(0.06, 0.22); TW.k = Math.max(low, Math.random() < 0.5 ? rand(0.15, 0.4) : rand(0.7, 0.95));
-          sfx(rand(90, 140), 0.06, 'sawtooth', 0.025, 50);
+          const g = foe.group.position; event('flicker', V3(g.x + rand(-7, 7), 5, g.z + rand(-7, 7)));
         }
         if (!TW.said && !ctx.guest){ TW.said = true; showBanner('THE LIGHTS GO OUT', line(tw), 3.4, { kicker: 'BLACKOUT' }); }
-      } else TW.k = Math.min(1, TW.k + dt * 0.8);
+      } else {
+        if (!TW.dark){ TW.dark = true; event('blackout', V3(foe.group.position.x, 5, foe.group.position.z)); }
+        TW.k = Math.min(1, TW.k + dt * 0.8);
+      }
       // the foe's blade lights the floor round it
       const L = TW.lights[0] || (TW.lights[0] = holdPoolLight(0xff2a2a, 0, 11));
       if (L){
@@ -150,8 +153,9 @@ const KINDS = {
       if (Math.random() < dt * 24) burst(V3(rand(-half, half), 0.2, z1 - rand(0, 1.5)), 0xffc060, 2, 2.5, 7, 0.55);   // it boils at the front
       if (Math.random() < dt * 14) burst(V3(rand(-half, half), 0.2, rand(Math.max(z0, z1 - 18), z1)), Math.random() < 0.5 ? 0xff7a1e : 0xffb040, 2, 3, 6, 0.6);
       if (TW.fade) return;
+      const me = playerPos(); going('molten', V3(clamp(me.x, -half, half), 0.3, z1), 1 - Math.abs(me.z - z1) / 16);
       // it burns: the hero behind the front (off the floor, on a jet or a jump, it can't reach) and, on the host, foes
-      const p = playerPos();
+      const p = me;
       if (p.z < z1 && p.y < 1.2 && player.hp > 0){
         hurtPlayer((tw.dps ?? 14) * dt + 0.001, V3(p.x, 0, z1 - 4), true);
         if (Math.random() < dt * 10) burst(V3(p.x, 0.3, p.z), 0xff7a1e, 2, 2, 5, 0.5);

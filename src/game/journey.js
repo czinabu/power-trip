@@ -22,8 +22,9 @@ import { players, targetable } from '../player/players.js';
 import { net } from '../net/session.js';
 import { showBanner } from '../ui/banners.js';
 import { burst } from '../fx/particles.js';
-import { S, sfx } from '../audio/sfx.js';
+import { S } from '../audio/sfx.js';
 import { distantBoom } from '../audio/director.js';
+import { event } from '../audio/events.js';
 import { fadeTo } from '../world/doorway.js';
 import { setDoorsOpen } from '../world/doors.js';
 import { solidsChanged } from '../world/collision.js';
@@ -116,7 +117,7 @@ function startFall(){
   if (J.fall || J.fell) return;
   J.fall = { t: 0, st: 'crack', shakeT: 0, vy: 0, chunks: [], done: 0 };
   showBanner(FALL.warn.title, words(FALL.warn.sub), 2.2, { kicker: 'LOOK OUT' });
-  S.boom(V3(0, 0, 0), 1); sfx(60, 1.4, 'sawtooth', 0.06, 34);
+  S.boom(V3(0, 0, 0), 1); event('split', V3(0, 0, 0), { k: 1.4 });
   // the cracks running out across the flagstones
   const m = new THREE.MeshBasicMaterial({ color: 0x0c0608 }), hot = new THREE.MeshBasicMaterial({ color: 0xff7a2a, toneMapped: false });
   for (let k = 0; k < 11; k++){
@@ -159,6 +160,7 @@ function updateFall(dt, host){
     G.shake = Math.max(G.shake, 0.2 + 0.4 * F.t / FALL.open);
     for (const m of J.bits) if (m.userData.from != null && F.t > m.userData.from) m.visible = true;
     if (Math.random() < dt * 26){ const a = rand(0, Math.PI * 2), d = rand(1, FALL.r); burst(V3(Math.cos(a) * d, 0.2, Math.sin(a) * d), Math.random() < 0.4 ? 0xff9a50 : 0xa8948c, 3, 3, 5, 0.9); }
+    if (!F.held && F.t >= FALL.open - 0.35){ F.held = true; event('breath', V3(0, 0, 0), { secs: 0.35 }); }   // a breath, and then it goes
     if (F.t >= FALL.open){ F.st = 'open'; openPit(); }
     return;
   }
@@ -223,7 +225,7 @@ export function updateJourney(dt, o, guest, def){
   // the shelf in the stacks: it comes down over the lane as you walk into it
   const T = A.topple, p = playerPos();
   if (T){
-    if (J.top < 0 && Math.hypot(p.x - T.g.position.x, p.z - T.g.position.z) < 5.2 && p.z < 50){ J.top = 0; sfx(90, 0.7, 'sawtooth', 0.05, 40); }
+    if (J.top < 0 && Math.hypot(p.x - T.g.position.x, p.z - T.g.position.z) < 5.2 && p.z < 50){ J.top = 0; event('topple', V3(T.g.position.x, 4, T.g.position.z)); }
     if (J.top >= 0 && J.top < 1){
       J.top = Math.min(1, J.top + dt * (0.35 + J.top * 3)); T.g.rotation.x = -T.lean * J.top;
       if (J.top >= 1){ if (T.c){ T.c.h = 1.2; solidsChanged(); } const x = T.g.position.x, z = T.g.position.z; S.boom(V3(x, 3, z - 3), 0.8); G.shake = Math.max(G.shake, 0.6); for (let k = 0; k < 10; k++) burst(V3(x + rand(-1.2, 1.2), rand(2, 6), z - rand(1, 3.6)), k % 3 ? 0xa8948c : 0xff9a50, 3, 4, 2, 1.2); }

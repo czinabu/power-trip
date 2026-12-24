@@ -29,7 +29,8 @@ import { squadHoldBack, allies } from '../allies/squad.js';
 import { showBanner, bannerTap } from '../ui/banners.js';
 import { floater } from '../fx/floaters.js';
 import { burst } from '../fx/particles.js';
-import { sfx, S } from '../audio/sfx.js';
+import { S } from '../audio/sfx.js';
+import { event, eventAll } from '../audio/events.js';
 import { hooks } from '../net/run.js';
 import { pad, inputKeys } from '../engine/gamepad.js';
 import { onInteract, INTERACT_KEY } from './interact.js';
@@ -186,7 +187,7 @@ function raiseAlarm(o, s){
   showBanner(INFIL_TEXT.alarm, al.line ? heroKey(al.line) || al.line : INFIL_TEXT.alarmSub, 2.6, { kicker: 'SEEN' });
   siren();
 }
-function siren(){ sfx(880, 0.45, 'square', 0.05, 620); sfx(620, 0.45, 'square', 0.04, 880); setTimeout(() => sfx(880, 0.45, 'square', 0.04, 620), 480); }
+const siren = () => event('klaxon', V3(0, 9, 0), { n: 4 });   // (the base's own horn, over the middle of it)
 
 function update(o, s, dt){
   s.t += dt; I.t = s.t;
@@ -223,7 +224,6 @@ function update(o, s, dt){
     if (s.alarm >= INFIL.spot && !s.seen){
       s.seen = true; medalNote('seen');
       showBanner(INFIL_TEXT.spotted, INFIL_TEXT.spottedSub, 1.8);
-      sfx(660, 0.25, 'square', 0.04, 990);
     }
     if (s.alarm >= 1) raiseAlarm(o, s);
   } else {
@@ -242,7 +242,7 @@ function update(o, s, dt){
     if (mk.done){ done++; continue; }
     const on = hs.some(h => Math.hypot(h.pos.x - mk.x, h.pos.z - mk.z) < r);
     mk.prog = on ? mk.prog + dt : Math.max(0, mk.prog - dt * 0.3);
-    if (on && Math.floor(mk.prog * 4) !== Math.floor((mk.prog - dt) * 4)) sfx(520 + mk.prog * 90, 0.03, 'square', 0.015, 600);
+    if (on && Math.floor(mk.prog * 4) !== Math.floor((mk.prog - dt) * 4)) eventAll('work', V3(mk.x, 1.2, mk.z), { u: mk.prog / time });
     pulseMarker(mk.m, dt, G.gt); mk.m.userData.beam.visible = !on;
     part = Math.max(part, mk.prog / time);
     if (mk.prog >= time){
@@ -389,15 +389,14 @@ function sneakAct(a, e, hx, hz, remote){
     e.patrol.quiet = true;
     damageEnemy(e, 1e5, V3(dx / d, 0, dz / d), 1.5);
     floater(V3(g.x, 2.1, g.z), INFIL_TEXT.down, '#c8d2dc');
-    sfx(160, 0.12, 'triangle', 0.05, 90);
+    eventAll('choke', V3(g.x, 1, g.z));
     if (!remote) feel({ a }, { x: hx, z: hz });
   }
 }
 // this screen's own feel of it
 function feel(act, p){
-  if (act.a === 'd'){ sfx(420, 0.18, 'sine', 0.03, 760); }
-  else if (act.a === 's'){ sfx(240, 0.4, 'sawtooth', 0.02, 120); burst(V3(p.x, 0.5, p.z), 0xd0d4dc, 14, 4, 2, 0.9); }
-  else if (act.a === 't'){ sfx(140, 0.1, 'triangle', 0.05, 80); }
+  if (act.a === 'd') S.whoosh();   // (what you throw to draw them off)
+  else if (act.a === 's'){ event('smoke', V3(p.x, 0.5, p.z)); burst(V3(p.x, 0.5, p.z), 0xd0d4dc, 14, 4, 2, 0.9); }
 }
 onInteract(() => { const a = I.act || pickAct(); if (!a) return false; I.act = null; return doAct(a); }, () => !!I.act);
 function updatePrompt(dt){

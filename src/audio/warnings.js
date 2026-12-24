@@ -8,6 +8,8 @@
 //   aim      a marksman's shot charging (a held loop, audio/director.js) and locking on
 //   pin, fuse, order, lineLock   a grenadier's pin, a running bomb or a landed grenade, an officer's whistle, a lancer's line
 //   rankUp, count   a battle droid rank levelling its rifles, and the note of the one whose turn it is to fire
+//   incoming, mine   a shell on its way down, a mine under a boot (game/twists/kit.js, fx/strikes.js)
+//   drawNow  the instant to draw, in a quick-draw (game/twists/draw.js)
 //   nearMiss a bolt cracking past your ear (after the fact, so it's an effect like any other, not a warning)
 // `you`: the attack is meant for this browser's hero. One meant for a squadmate or a co-op partner plays quietly with the
 // rest of the fight, and moves nothing out of its way.
@@ -140,6 +142,31 @@ export function count(pos, n, you = true){
   if (you) focus(0.25, 0.1);
   C({ type: 'square', f, g: 0.12, a: 0.002, d: 0.09, filt: { type: 'lowpass', f: 5200 }, jit: 0 });
   C({ type: 'sine', f: f * 2, g: 0.055, a: 0.002, d: 0.07, jit: 0 });
+}
+// a shell on its way down to `pos`, `secs` off: it falls in pitch and climbs in level the whole way, and stops as it lands
+export function incoming(pos, secs, you = true){
+  if (tooSoon(you ? 'inc' : 'incX', 0.07)) return;
+  const C = cue(pos, you), T = clamp(secs, 0.25, 1.4), at = Math.max(0, secs - T), up = { a: T * 0.94, d: T * 0.06, ft: T, jit: 0.04 };
+  if (you){ caption('incoming', pos); focus(0.3, Math.min(0.5, T)); }
+  C({ ...up, at, type: 'sine', f: 2050, f2: 610, g: 0.11 });
+  C({ ...up, at, type: 'sawtooth', f: 1025, f2: 305, g: 0.09, filt: { type: 'bandpass', f: 1500, f2: 600, q: 1.2 } });
+  C({ ...up, at, src: 'noise', g: 0.2, filt: { type: 'bandpass', f: 2700, f2: 900, q: 1.4 } });
+}
+// a mine trodden on: the click under the boot, and the whine of it making up its mind
+export function mine(pos, secs, you = true){
+  const C = cue(pos, you);
+  if (you){ caption('mine', pos); focus(0.45, secs); }
+  C({ src: 'noise', g: 0.4, a: 0.0005, d: 0.012, filt: { type: 'highpass', f: 2100 } });
+  C({ at: 0.035, src: 'noise', g: 0.5, a: 0.0005, d: 0.02, filt: { type: 'bandpass', f: 1300, q: 1.6 } });
+  C({ at: 0.06, type: 'sawtooth', f: 480, f2: 2300, g: 0.2, a: secs * 0.7, d: secs * 0.2, filt: { type: 'bandpass', f: 800, f2: 2600, q: 1 } });
+}
+// DRAW: a hammer going back, and the air going tight
+export function drawNow(pos){
+  const C = cue(pos, true);
+  focus(0.6, 0.35);
+  for (const [at, f, g] of [[0, 2500, 0.5], [0.045, 1500, 0.6]]) C({ at, src: 'noise', g, a: 0.0006, d: 0.018, filt: { type: 'bandpass', f, q: 1.4 }, jit: 0 });
+  C({ at: 0.045, type: 'sawtooth', f: 1180, f2: 1240, g: 0.24, a: 0.003, d: 0.26, filt: { type: 'bandpass', f: 2100, q: 0.9 }, verb: 0.15, jit: 0 });
+  C({ at: 0.045, type: 'sine', f: 590, g: 0.09, a: 0.003, d: 0.24, jit: 0 });
 }
 
 /* a bolt tearing past without hitting, at the moment it goes by: the snap of it, then the air closing behind it, falling

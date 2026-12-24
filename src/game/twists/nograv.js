@@ -19,7 +19,8 @@ import { damageEnemy } from '../../enemies/damage.js';
 import { showBanner } from '../../ui/banners.js';
 import { floater } from '../../fx/floaters.js';
 import { burst } from '../../fx/particles.js';
-import { S as SFX, sfx } from '../../audio/sfx.js';
+import { S as SFX } from '../../audio/sfx.js';
+import { event } from '../../audio/events.js';
 
 const WARN = 2.2, BACK = 1.4;                    // seconds of klaxon before it goes, and what the landing gets after
 const TIED = { ragdoll: 1, knockdown: 1, getup: 1, fade: 1, spawn: 1, grasped: 1, leap: 1, yield: 1, spared: 1 };   // (something else has the body)
@@ -85,12 +86,14 @@ function gear(tw){
   }
   return out;
 }
+// the horn over the middle of the deck
+const horn = (y = 7) => { const [x, z] = (TW.o && TW.o.at) || [0, 0]; return { x, y, z }; };
 function floatGear(S, dt, up){
   for (const b of S.gear){
     if (up){ b.vy = 0; b.y = dampToward(b.y, b.y0 + b.h + Math.sin(TW.t * 0.8 + b.ph) * 0.3, dt, 0.9); b.m.rotation.x += dt * 0.5 * Math.sin(b.ph); b.m.rotation.z += dt * 0.6 * Math.cos(b.ph); }
     else if (b.y > b.y0){
       b.vy -= 24 * dt; b.y = Math.max(b.y0, b.y + b.vy * dt);
-      if (b.y <= b.y0){ b.m.rotation.x = b.m.rotation.z = 0; puffAt(b.m.position.x, b.m.position.z, 0x9aa0a8, 3); }
+      if (b.y <= b.y0){ b.m.rotation.x = b.m.rotation.z = 0; puffAt(b.m.position.x, b.m.position.z, 0x9aa0a8, 3); event('tumble', b.m.position, { stuff: 'metal', k: 0.5 }); }
     }
     b.m.position.y = b.y;
   }
@@ -112,7 +115,7 @@ export default {
     // the klaxon, the lights stuttering
     if (S.p === WARNING){
       TW.k = Math.random() < 0.3 ? rand(0.1, 0.9) : TW.k;
-      if ((S.horn = (S.horn || 0) - dt) <= 0){ S.horn = 0.55; S.hi = !S.hi; sfx(S.hi ? 470 : 350, 0.4, 'square', 0.045, S.hi ? 470 : 350); }
+      if ((S.horn = (S.horn || 0) - dt) <= 0){ S.horn = 0.55; S.hi = !S.hi; event('klaxon', horn(), { n: 1, hz: S.hi ? 392 : 311, gap: 0.5 }); }
     } else TW.k = dampToward(TW.k, S.p === FLOAT ? 1 : 0.15, dt, S.p === LAND ? 10 : 3);
     const up = S.p === FLOAT, pp = playerPos();
     shared.gravMul = up ? 1 - (1 - (tw.pull ?? 0.22)) * smooth(S.t / 0.5) : 1;
@@ -121,7 +124,7 @@ export default {
       if (pp.y > 8 && player.vy > 0) player.vy *= Math.max(0, 1 - dt * 6);   // (not through the roof)
       if (Math.random() < dt * 10) burst(V3(pp.x + rand(-9, 9), rand(0.2, 3), pp.z + rand(-9, 9)), 0xbfd8ff, 1, 0.4, 0.7, 1.6);
       const left = secs - S.t;
-      if (left < 3 && Math.ceil(left) !== S.beep){ S.beep = Math.ceil(left); sfx(880, 0.1, 'square', 0.05, 880); floater(V3(pp.x, pp.y + 2.1, pp.z), 'GRAVITY IN ' + S.beep, '#ffd45a'); }
+      if (left < 3 && Math.ceil(left) !== S.beep){ S.beep = Math.ceil(left); event('klaxon', horn(), { n: 1, hz: 466, gap: 0.26, k: 0.7 }); floater(V3(pp.x, pp.y + 2.1, pp.z), 'GRAVITY IN ' + S.beep, '#ffd45a'); }
     }
     // a hero still up there when it comes back comes down like everything else (a jet, a glide or a roll takes the edge off)
     if (S.falling){
@@ -144,10 +147,10 @@ export default {
     if (S.p === WARNING){
       if (!ctx.guest) if (S.n === 1) showBanner('THE GRAVITY IS GOING', line(tw), 3.6, { kicker: 'WARNING' }); else showBanner('', 'THE GRAVITY IS GOING', 1.6);
     } else if (S.p === FLOAT){
-      sfx(140, 1.1, 'sine', 0.09, 34); sfx(900, 0.5, 'triangle', 0.02, 200);
+      event('float', horn(3));
       if (player.grounded && player.hp > 0) player.vy = Math.max(player.vy, 1.6);   // your own feet leave the deck
     } else if (S.p === LAND){
-      SFX.heavy(); sfx(60, 0.5, 'sine', 0.12, 32); G.shake = Math.max(G.shake, 0.7);
+      SFX.heavy(); event('settle', horn(0)); G.shake = Math.max(G.shake, 0.7);
       S.falling = !player.grounded; S.vy = 0;
       let n = 0;
       if (!ctx.guest) for (const e of [...enemies]) if (e.loose){ fall(e, tw); n++; }

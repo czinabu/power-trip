@@ -17,7 +17,8 @@ import { showBanner } from '../../ui/banners.js';
 import { floater } from '../../fx/floaters.js';
 import { burst } from '../../fx/particles.js';
 import { groundRing, motes } from '../../fx/ink.js';
-import { sfx, S as SFX } from '../../audio/sfx.js';
+import { S as SFX } from '../../audio/sfx.js';
+import { event, eventAll } from '../../audio/events.js';
 
 const NOTES = [392, 466, 349], r1 = (n) => Math.round(n * 10) / 10;
 const up = (a) => !a.net && a.state !== 'down' && !a.dead;
@@ -33,7 +34,7 @@ export default {
     // the notes, as it hums them: a ring off it and a tone, on every screen
     if (S.phase === 2 && e){
       const n = Math.min(2, Math.floor(S.t / S.len)), p = e.group.position;
-      if (n !== S.note){ S.note = n; sfx(NOTES[n], S.len * 0.9, 'sine', 0.12, NOTES[n]); sfx(NOTES[n] / 2, S.len * 0.9, 'triangle', 0.07, NOTES[n] / 2); groundRing(V3(p.x, 0, p.z), col, 3 + n * 1.6, 0.6, 1); }
+      if (n !== S.note){ S.note = n; event('sung', V3(p.x, p.y + 1.7, p.z), { hz: NOTES[n], secs: S.len * 0.95 }); groundRing(V3(p.x, 0, p.z), col, 3 + n * 1.6, 0.6, 1); }
       if (Math.random() < dt * 14) motes(V3(p.x, p.y + 1.7, p.z), col, 1, 0.6);
     } else S.note = -1;
     S.halo.forEach((m, i) => {
@@ -105,7 +106,7 @@ function wave(tw, S, dt){
     burst(V3(p.x, 1.6, p.z), tw.col ?? 0xb06aff, 12, 3, 2, 0.6); floater(V3(p.x, 2.6, p.z), 'TURNED · GET TO HIM', '#d0a0ff', 'key');
   }
 }
-function stopped(tw, S, e){ openFoe(e, tw.open ?? 2.6, 'CUT SHORT'); sfx(300, 0.35, 'sawtooth', 0.06, 90); over(tw, S, e); }
+function stopped(tw, S, e){ openFoe(e, tw.open ?? 2.6, 'CUT SHORT'); eventAll('stifle', V3(e.group.position.x, 1.7, e.group.position.z), { hz: NOTES[Math.max(0, S.note)] }); over(tw, S, e); }
 function over(tw, S, e){
   S.phase = 0; S.t = 0;
   S.next = e.hp <= e.maxHp * ((TW.o && TW.o.rage) || 0.5) ? (tw.rageEvery ?? 12) : (tw.every ?? 16);

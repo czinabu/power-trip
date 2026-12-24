@@ -5,6 +5,7 @@ import { blastAllies } from '../allies/squad.js';
 import * as THREE from 'three';
 import { scene } from '../engine/renderer.js';
 import { S } from '../audio/sfx.js';
+import { event } from '../audio/events.js';
 import { V3, rand } from '../utils.js';
 import { burst } from '../fx/particles.js';
 import { shared, G, enemies, barrels, vents, hazardZones, player } from '../state.js';
@@ -57,11 +58,21 @@ export function spawnVent(pos){
   vents.push({ group: g, core, cycle: rand(0, 3),
     cols: { idle: (hzPal && hzPal.ventIdle) ?? 0x113355, active: (hzPal && hzPal.ventActive) ?? 0x55ddff } });
 }
+// a hazard is heard gathering, and heard going off (audio/events.js), when you're near enough for it to matter
+//   kind: 'shock' · 'fire' · 'void' · 'ice' · 'shell' (a shell from a long way off) · up, go: it has just begun to · secs: how long that lasts
+function heardAt(kind, up, go, x, z, secs, far = 20, k = 1){
+  const pp = playerPos(), d = Math.hypot(pp.x - x, pp.z - z), at = V3(x, 0.4, z);
+  if (!(up || go) || d > (kind === 'shell' ? 60 : far)) return;
+  if (kind !== 'shell') event(up ? kind + 'Up' : kind, at, { secs, k, reach: 7 });
+  else if (up) S.incoming(at, secs, d < 7); else S.boom(at, 0.9);
+}
 export function updateVents(dt){
   for (const v of vents){
     v.cycle = (v.cycle + dt) % 3.0;
     const active = v.cycle > 2.0;          // 1s active per 3s cycle
-    const warn = v.cycle > 1.5 && !active;
+    const warn = v.cycle > 1.5 && !active, p = v.group.position;
+    if (active !== v.on || warn !== v.up) heardAt(v.cols.active >> 16 > (v.cols.active & 255) ? 'fire' : 'shock', warn && !v.up, active && !v.on, p.x, p.z, active ? 3 - v.cycle : 2 - v.cycle, 15, 0.75);   // (there are a lot of them, and they never stop)
+    v.on = active; v.up = warn;
     v.core.material.color.setHex(active ? v.cols.active : warn ? TELLS.area.color : v.cols.idle);
     if (active){
       if (Math.random() < 0.4) burst(V3(v.group.position.x + rand(-1.5,1.5), 0.3, v.group.position.z + rand(-1.5,1.5)), v.cols.active, 1, 2, 9, 0.8);
@@ -186,7 +197,11 @@ export function updateHazardZones(dt){
     const active = cyc >= hz.period - hz.activeDur;
     const warn = !active && cyc >= hz.period - hz.activeDur - hz.warnDur;
     if (active && !hz._wasActive && hz.flash) flashLight(hz.color, 2.2, 9, V3(hz.cx, 0.5, hz.cz), 0.5);
-    hz._wasActive = active;
+    if (hz.snd && (active !== hz._wasActive || warn !== hz._wasWarn)){   // (a long one is heard at the part of it nearest you)
+      const L = hz.halfLen || 0, k = L ? Math.max(-L, Math.min(L, (pp.x - hz.cx) * hz.dirX + (pp.z - hz.cz) * hz.dirZ)) : 0;
+      heardAt(hz.snd, warn && !hz._wasWarn, active && !hz._wasActive, hz.cx + (hz.dirX || 0) * k, hz.cz + (hz.dirZ || 0) * k, hz.period - cyc - (active ? 0 : hz.activeDur));
+    }
+    hz._wasActive = active; hz._wasWarn = warn;
     const spread = hz.halfLen || 0.5;
     if (active){
       if (Math.random() < dt*7) burst(V3(hz.cx + rand(-1,1)*spread, 0.3, hz.cz + rand(-1,1)*spread), hz.color, 1, 2.5, 8, 0.7);

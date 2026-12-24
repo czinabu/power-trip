@@ -16,7 +16,8 @@ import { bark } from '../../fx/barks.js';
 import { floater } from '../../fx/floaters.js';
 import { burst } from '../../fx/particles.js';
 import { groundRing } from '../../fx/ink.js';
-import { sfx, S as SFX } from '../../audio/sfx.js';
+import { S as SFX } from '../../audio/sfx.js';
+import { event } from '../../audio/events.js';
 import { duelOf } from '../bubble.js';
 import { damageEnemy } from '../damage.js';
 import { endLunge } from '../tactics.js';
@@ -168,14 +169,14 @@ export const purge = {
     const g = e.group, p = g.position;
     if (m === 'c'){
       teach('purge');
-      if (!(e.wa > e.nid)){ bark(g, SPLIT[line++ % SPLIT.length], { color: P.css }); sfx(520, 0.09, 'square', 0.04, 780); }   // (one of the two calls it)
-    } else if (m === 'p'){ groundRing(V3(p.x, p.y + 0.06, p.z), P.col, 2.2, 0.4, 0.9); if (!(e.wa > e.nid)) sfx(180, 0.9, 'sawtooth', 0.05, 420); }
+      if (!(e.wa > e.nid)){ bark(g, SPLIT[line++ % SPLIT.length], { color: P.css }); event('radio', p); }   // (one of the two calls it)
+    } else if (m === 'p'){ groundRing(V3(p.x, p.y + 0.06, p.z), P.col, 2.2, 0.4, 0.9); event('whirl', p); }
     else if (m === 'n') floater(V3(p.x, p.y + 2.3, p.z), 'LOSES ITS NERVE', '#ffe27a');
     else if (m === 'x'){
       burst(V3(p.x, p.y + 1.3, p.z), 0xffd9a0, 12, 8, 4);
-      if (!(e.wa > e.nid)){ floater(V3(p.x, p.y + 2.5, p.z), 'THEY RUN INTO EACH OTHER', '#ffe27a', 'key'); groundRing(V3(p.x, p.y + 0.06, p.z), 0xffe27a, 3.4, 0.4, 0.9); SFX.reward(1); sfx(90, 0.25, 'square', 0.12, 40); G.shake = Math.max(G.shake, 0.35); }
+      if (!(e.wa > e.nid)){ floater(V3(p.x, p.y + 2.5, p.z), 'THEY RUN INTO EACH OTHER', '#ffe27a', 'key'); groundRing(V3(p.x, p.y + 0.06, p.z), 0xffe27a, 3.4, 0.4, 0.9); SFX.reward(1); SFX.knock(p, 'armor', 1.2, 0.75); event('fallen', p); G.shake = Math.max(G.shake, 0.35); }
     } else if (m === 'w' && was !== 'c' && was !== 'p' && G.gt - wildAt > 3){
-      wildAt = G.gt; bark(g, 'NO RETREAT!', { color: P.css }); floater(V3(p.x, p.y + 2.5, p.z), 'THEY GO WILD', '#ffe27a'); sfx(110, 0.7, 'sawtooth', 0.09, 60);
+      wildAt = G.gt; bark(g, 'NO RETREAT!', { color: P.css }); floater(V3(p.x, p.y + 2.5, p.z), 'THEY GO WILD', '#ffe27a'); SFX.cry(e);
     }
   },
   pose(e, m, dt, t){

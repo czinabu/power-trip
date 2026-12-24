@@ -13,7 +13,8 @@ import { playerPos } from '../../player/helpers.js';
 import { showBanner } from '../../ui/banners.js';
 import { floater } from '../../fx/floaters.js';
 import { burst } from '../../fx/particles.js';
-import { sfx } from '../../audio/sfx.js';
+import { S as SFX } from '../../audio/sfx.js';
+import { eventAll, going } from '../../audio/events.js';
 
 const RED = 0xff2a3a;
 const smooth = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
@@ -35,7 +36,7 @@ export default {
       if (S.seen < 0) return;
       const u = TW.t - S.seen - 1.5;
       S.r = u < 0 ? 0 : r0 + (r1 - r0) * smooth(u / (tw.over ?? 55));
-      if (u >= 0 && !S.said){ S.said = true; showBanner('THE FIELD GOES UP', line(tw), 3.6, { kicker: 'THE PENS' }); sfx(110, 1.2, 'sawtooth', 0.04, 220); }
+      if (u >= 0 && !S.said){ S.said = true; showBanner('THE FIELD GOES UP', line(tw), 3.6, { kicker: 'THE PENS' }); eventAll('power', V3(cx, 1, cz), { k: 1.3 }); }
     }
     const r = S.r, up = r > 0;
     TW.k = up ? Math.min(1, TW.k + dt) : 0;
@@ -49,13 +50,14 @@ export default {
     // touching it: burned and thrown back in (this screen's hero; foes on the host)
     const pp = playerPos(), dx = pp.x - cx, dz = pp.z - cz, d = Math.hypot(dx, dz) || 1;
     S.hurtT -= dt;
+    going('field', V3(cx + dx / d * r, 1.2, cz + dz / d * r), 1 - (r - d) / 9);   // (the wall of it nearest you)
     if (d > r - 0.5 && player.hp > 0){
       pp.x = cx + dx / d * (r - 0.6); pp.z = cz + dz / d * (r - 0.6);
       if (S.hurtT <= 0){
         S.hurtT = 0.7; S.flash = 1;
         if (hurtMe(tw.dmg ?? 10, cx + dx / d * (r + 1), cz + dz / d * (r + 1)) !== 'none') floater(V3(pp.x, 2, pp.z), 'THE FIELD BURNS', '#ff6a7a');
         player.vel.x -= dx / d * 9; player.vel.z -= dz / d * 9; player.vel.y = Math.max(player.vel.y, 3);
-        burst(V3(pp.x, 1.2, pp.z), RED, 10, 6, 3, 0.7); sfx(320, 0.15, 'sawtooth', 0.04, 120);
+        burst(V3(pp.x, 1.2, pp.z), RED, 10, 6, 3, 0.7); SFX.shieldHit(pp); SFX.zap(pp);
       }
     }
     foesIn(cx, cz, 999, (e, p) => {

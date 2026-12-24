@@ -118,7 +118,7 @@ export function buildHangarArena(L){
   [[-7*S, -6*S], [8*S, -16*S]].forEach(([x, z], i) => {
     K.deco(new THREE.RingGeometry(1.8, 2.1, 24), mark, x, 0.03, z, -Math.PI/2);
     K.deco(new THREE.ConeGeometry(0.5, 2.2, 6), ice, x, W - 1.1, z, Math.PI, 0, 0).castShadow = false; spot('drip', x, 0.1, z);
-    hazardZones.push({ kind: 'point', cx: x, cz: z, r: 2.0, period: 10, warnDur: 1.6, activeDur: 0.8, dmg: 16, color: pal.shed ?? 0xbfe8ff, flash: true, t: i * 5 });
+    hazardZones.push({ kind: 'point', snd: 'ice', cx: x, cz: z, r: 2.0, period: 10, warnDur: 1.6, activeDur: 0.8, dmg: 16, color: pal.shed ?? 0xbfe8ff, flash: true, t: i * 5 });
   });
 
   // ---- supply crates you step over, fuel drums ----

@@ -91,18 +91,21 @@ export function roar(pos, warn, who, last){
 }
 /* what's left in a boss struck down on his knees (boss/last-blow.js): a breath, not a roar */
 export const lastBreath = who => { if (AE.ready) say(who, 'die', { must: true, k: 1.8 }); };
+// somebody yelling as he comes at you
+export const cry = who => { if (AE.ready) say(who, 'yell', { must: true, k: 1.2 }); };
 function standing(p){
   let best = null, near = 3;
   for (const e of everyone()){ const d = e.group ? Math.hypot(e.group.position.x - p.x, e.group.position.z - p.z) : 9; if (d < near){ near = d; best = e; } }
   return best;
 }
 
-/* A LINE THAT'S PRINTED OVER A HEAD (fx/barks.js) is heard too, about as long as it reads. (Not your own hero's) */
-export function heard(group, text, name = ''){
+/* A LINE THAT'S PRINTED OVER A HEAD (fx/barks.js) is heard too, about as long as it reads. (Not your own hero's)
+   pitch: × their voice's own, for a call whose height means something */
+export function heard(group, text, name = '', pitch = 1){
   if (!AE.ready || group === player.group) return;
   const who = enemies.find(e => e.group === group) || group, m = who === group ? mind(who, name) : mind(who), n = clamp(Math.round(text.length / 10) * 2, 2, 6), key = 'shout' + n;
   if (!m.v.lines[key]) m.v.lines[key] = { ...line(m.v, 'order'), ds: undefined, n: [n, n], d: [0.07, 0.16] };
-  say(who, 'shout', { must: true, key, L: m.v.lines[key] });
+  say(who, 'shout', { must: true, key, L: m.v.lines[key], rate: m.rate * pitch });
 }
 
 /* ---------- listening to the fight (audio/director.js, every frame) ---------- */

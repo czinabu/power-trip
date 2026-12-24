@@ -627,7 +627,11 @@ export const MISSIONS = {
         clash: { dmg: 0.12, time: 9, every: 16 },
         shortcuts: PURSUIT_SPOTS.shortcuts[0],
         standoff: [ { at: [0, -100], spots: [[-10, -104], [10, -104], [-9, -96], [9, -96]], group: { grunt: 2, lancer: 1, blaster: 1 } },
-                    { at: [6, 6], spots: [[-6, 0], [14, 14], [-10, 14], [2, 22]], group: { grunt: 2, officer: 1, blaster: 1 } } ] },
+                    { at: [6, 6], spots: [[-6, 0], [14, 14], [-10, 14], [2, 22]], group: { grunt: 2, officer: 1, blaster: 1 } } ],
+        // it throws the street back at you (game/twists/throws.js)
+        twist: { kind: 'throws', name: { jedi: 'IT THROWS THE STREET AT YOU', mando: 'ITS CRATES ARE RIGGED' }, charge: { jedi: false, mando: true, trooper: true }, dmg: 15, speed: 17,
+                 line: { jedi: 'Jump it, step out of its lane, or cut it. Cut it at the last moment and it goes back.',
+                         mando: 'Jump it, step out of its lane, or shoot it. Shoot it early and it goes off in the droid\'s back.' } } },
 
       { kind: 'pursuit', leg: 1, start: PURSUIT_SPOTS.checkpoint,
         title: { jedi: 'CHASE THE INQUISITOR', mando: 'CHASE THE BOUNTY' },
@@ -638,7 +642,10 @@ export const MISSIONS = {
         pace: [[-6, 11.5], [6, 10.4], [14, 9.2], [24, 8.4], [36, 7.6]],
         clash: { dmg: 0.12, time: 9, every: 16 },
         shortcuts: PURSUIT_SPOTS.shortcuts[1],
-        standoff: [ { at: [4, 83], spots: [[-8, 92], [0, 92], [8, 75], [-2, 75]], group: { grunt: 2, lancer: 1, grenadier: 1, blaster: 1 } } ] },
+        standoff: [ { at: [4, 83], spots: [[-8, 92], [0, 92], [8, 75], [-2, 75]], group: { grunt: 2, lancer: 1, grenadier: 1, blaster: 1 } } ],
+        twist: { kind: 'throws', name: { jedi: 'IT THROWS THE STREET AT YOU', mando: 'ITS CRATES ARE RIGGED' }, charge: { jedi: false, mando: true, trooper: true }, dmg: 15, speed: 17,
+                 line: { jedi: 'Jump it, step out of its lane, or cut it. Cut it at the last moment and it goes back.',
+                         mando: 'Jump it, step out of its lane, or shoot it. Shoot it early and it goes off in the droid\'s back.' } } },
 
       { kind: 'duel', quarry: true, title: { jedi: 'DEFEAT THE INQUISITOR', mando: 'BRING IN THE BOUNTY' },
         say: { jedi: 'Its ship is clamped down. Nowhere left to run. Read the blade, not the mask.',

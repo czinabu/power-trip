@@ -48,6 +48,7 @@ import { addFlow } from '../player/gunner-flow.js';
 import { teamFx } from '../game/teamstrike.js';
 import { bossDown } from '../game/autosave.js';
 import { strikeFx } from '../fx/strikes.js';
+import { twistHeard } from '../game/twists.js';
 
 const asHost = () => net.role === 'host' && connected() && !!runKind() && !G.coopGuest;
 const asGuest = () => net.role === 'guest' && connected() && G.coopGuest;
@@ -292,6 +293,9 @@ hooks.mbanner = (a, b, c, o) => { if (asHost()) send({ t: 'mbn', a, b, c, k: o &
 // the stealth objective: a guest's F (a distraction, a takedown, smoke: game/infiltrate.js), done on the host
 hooks.sneak = (m) => { if (asGuest()) send({ t: 'snk', a: m.a, n: m.n, x: m.x, z: m.z }); };
 on('snk', (m) => { if (asHost()) sneakFromGuest(m); });
+// a guest's own answer to a mission's twist (a crate cut and sent back, the first shot of a draw: game/twists/kit.js tell)
+hooks.twist = (a) => { if (asGuest()) send({ t: 'twt', a }); };
+on('twt', (m) => { if (asHost()) twistHeard(m.a); });
 on('mbn', (m) => { if (asGuest() && G.mission) showBanner(m.a, m.b, m.c, m.k ? { kicker: m.k } : undefined); });
 hooks.comms = (list, now, front) => { if (asHost()) send({ t: 'cms', l: list, n: now ? 1 : 0, f: front ? 1 : 0 }); };
 on('cms', (m) => { if (asGuest()) remoteComms(m.l, !!m.n, !!m.f); });

@@ -40,7 +40,7 @@ import { MOOD, setMood } from '../world/atmosphere.js';
 import { gust } from '../audio/director.js';
 import { sfx } from '../audio/sfx.js';
 
-import { TW, smooth, line, updateEvents, clearEvents, eventsSnap, eventsSync, dispose } from './twists/kit.js';
+import { TW, HEARD, smooth, line, updateEvents, clearEvents, eventsSnap, eventsSync, dispose } from './twists/kit.js';
 import { MORE } from './twists/index.js';
 
 /* ---------- the twists ---------- */
@@ -225,6 +225,12 @@ export function twistNote(){
   const K = TW.tw && !TW.fade && KINDS[TW.tw.kind];
   return K && K.note ? K.note(TW.tw) : null;
 }
+// what a hero did about it on their own screen (twists/kit.js tell; a co-op guest's comes by net/foefire.js 'twt')
+export function twistHeard(a, mine = false){
+  const K = TW.tw && !TW.guest && !TW.fade && KINDS[TW.tw.kind];
+  if (K && K.heard && Array.isArray(a)) K.heard(TW.tw, a, mine);
+}
+HEARD.fn = twistHeard;
 // co-op: what a guest needs of it (the host's clock, the kind's own state, the live events), and the guest taking it
 export function twistSnap(){
   if (!TW.tw) return null;
@@ -239,4 +245,4 @@ export function twistSync(w){
   eventsSync(w.e);
 }
 // dev console / tests: what's running
-export const twistState = () => ({ kind: TW.tw ? TW.tw.kind : null, k: TW.k, t: TW.t, front: TW.front ?? null, fade: TW.fade, events: TW.evId, props: TW.props.length, s: TW.s });
+export const twistState = () => ({ kind: TW.tw ? TW.tw.kind : null, k: TW.k, t: TW.t, front: TW.front ?? null, fade: TW.fade, events: TW.evId, live: TW.ev, props: TW.props.length, s: TW.s });

@@ -18,6 +18,7 @@ import { burst } from '../../fx/particles.js';
 import { S, sfx } from '../../audio/sfx.js';
 import { players, targetable } from '../../player/players.js';
 import { diffDmgMul } from '../../data/difficulty.js';
+import { hooks } from '../../net/run.js';
 
 // the live twist. s: the kind's own state (fresh each time one begins) · ev: its live events
 export const TW = { tw: null, o: null, t: 0, k: 0, fade: false, guest: false, lights: [], props: [], said: false, spot: 0, s: {}, ev: [], evId: 0, seen: new Set() };
@@ -100,6 +101,12 @@ export function hurtFoe(e, dmg, x, z, pow = 8){
   if (d.lengthSq() < 1e-4) d.set(0, 0, 1);
   damageEnemy(e, dmg, d.normalize(), pow, false, false, { launch: pow > 0 });
 }
+
+/* ---------- a hero's own answer to something, told to whoever runs the mission ----------
+   Each screen judges its own hero (a crate cut as it lands, a shot first in a draw). tell() hands that to the host's
+   twist: its kind's heard(tw, a) (game/twists.js twistHeard). a: a short array, the first entry its name */
+export const HEARD = { fn: null };
+export function tell(a){ if (TW.guest) hooks.twist && hooks.twist(a); else if (HEARD.fn) HEARD.fn(a, true); }
 
 /* ---------- events ---------- */
 // type: { start(e), update(e, dt) → false when done, end(e) }. e.p is what was sent (numbers and short arrays: the wire)

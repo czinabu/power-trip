@@ -672,6 +672,7 @@ const KINDS = {
         // it runs at the pace the gap calls for: easing off when you fall behind, flat out when you close in
         let spd = paceAt(o.pace, gap);
         if (s.burstT > 0){ s.burstT -= dt; spd = Math.max(spd, 12.5); }
+        if (s.tripT > 0){ s.tripT -= dt; spd *= 0.3; }   // (tripped by its own crate sent back: game/twists/throws.js)
         s.d = Math.min(s.P.len, s.d + spd * dt);
         placeOnPath(s, q, dt, spd);
       }
@@ -1609,7 +1610,7 @@ function fallBack(o, s){
 // what a twist needs to know of the objective each frame (host): how far along it is, the duel's foe, the objective and
 // its state, the escort, and a hand on the mission's markers (one of its own: the HUD arrow finds it, a guest is sent it)
 const twistCtx = { guest: false, frac: 0, foe: () => M.s && M.s.foe && !M.s.foe.dead ? M.s.foe : null,
-  get o(){ return M.o; }, get s(){ return M.s; }, get vip(){ return M.vip; },
+  get o(){ return M.o; }, get s(){ return M.s; }, get vip(){ return M.vip; }, get quarry(){ return M.quarry; },
   get carry(){ return M.carry; },   // what one objective leaves for the next (a retry keeps it): { edge: true } you go into the duel ahead
   // the line a hold is getting out, walking the whole way (the host's, or the one a co-op guest draws): { kids, path, len, gap }
   get line(){ const L = M.guest ? M.gk : M.s; return L && L.kids && L.travel ? L : null; },

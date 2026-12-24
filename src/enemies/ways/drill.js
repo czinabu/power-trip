@@ -25,6 +25,7 @@ import { duelOf } from '../bubble.js';
 import { fireAt } from '../fire.js';
 import { at, span, flat, bearing, lost, able, aside, going, mode, busy, take, ours, send, release, open, leaveOpen, clearSpot, posture, face, facing, teach } from './kit.js';
 import { ringMark, discMark, stripMark, threadMark } from './marks.js';
+import { onMe } from '../damage.js';
 
 const P = WAYS.drill, R = P.rank, O = P.off, CYC = P.beat.step + P.beat.halt;
 const line = (e) => e.t.ranged && !e.t.fly && !e.t.sniper && !e.t.grenade && !e.t.officer && !e.t.heavy;
@@ -170,8 +171,8 @@ export const drill = {
   enter(e, m, was){
     const g = e.group, p = g.position;
     if (m === 'f'){ if (once('f', 2)){ teach('drill'); bark(caller(e).group, CALL[calls++ % CALL.length], { color: P.css }); sfx(620, 0.09, 'square', 0.045, 620); setTimeout(() => sfx(820, 0.12, 'square', 0.045, 820), 130); } }
-    else if (m === 'a' && was !== 'g'){ if (once('a')){ bark(caller(e).group, LEVEL[calls % LEVEL.length], { color: P.css }); sfx(240, 0.08, 'square', 0.09, 120); sfx(1600, 0.05, 'square', 0.03, 900); } groundRing(V3(p.x, p.y + 0.06, p.z), P.col, 1.2, 0.35, 0.7); }
-    else if (m === 'g'){ floater(V3(p.x, p.y + 2.35, p.z), 'NO. ' + e.wa, '#eafaff', 'minor'); sfx(520 + 70 * e.wa, 0.09, 'square', 0.055, 520 + 70 * e.wa); burst(V3(p.x + Math.sin(g.rotation.y) * 0.25, p.y + 1.9 * g.scale.y, p.z + Math.cos(g.rotation.y) * 0.25), 0xffffff, 3, 2, 1, 0.5); }
+    else if (m === 'a' && was !== 'g'){ if (once('a')){ bark(caller(e).group, LEVEL[calls % LEVEL.length], { color: P.css }); SFX.rankUp(V3(p.x, p.y + 1.5, p.z), onMe(e)); } groundRing(V3(p.x, p.y + 0.06, p.z), P.col, 1.2, 0.35, 0.7); }
+    else if (m === 'g'){ floater(V3(p.x, p.y + 2.35, p.z), 'NO. ' + e.wa, '#eafaff', 'minor'); SFX.count(V3(p.x, p.y + 1.5, p.z), e.wa, onMe(e)); burst(V3(p.x + Math.sin(g.rotation.y) * 0.25, p.y + 1.9 * g.scale.y, p.z + Math.cos(g.rotation.y) * 0.25), 0xffffff, 3, 2, 1, 0.5); }
     else if (m === 'r'){ if (once('r')){ bark(caller(e).group, 'RELOAD.', { color: P.css }); sfx(180, 0.1, 'square', 0.06, 90); } }
     else if (m === 'j'){
       sparks(V3(p.x, p.y + 1.5, p.z), P.col, 5, 6, { life: 0.4 });

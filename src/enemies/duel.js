@@ -253,7 +253,7 @@ export function updateDuel(e, dt, dist){
     } else e.skipT = 0;
   }
   // a named duellist that took a perfect strike is thrown clear and comes back on guard: one opening, one wound
-  if (e.woundT != null && !e.dead){
+  if (e.woundT != null && !e.dead && !e.hand){   // (hand: a mission twist is moving it, game/twists/foehand.js; it waits)
     if (G.gt > e.woundT){
       e.woundT = null; e.posture = 0; e.openUntil = 0; e.counterQueued = false; e.plan = null;
       e.state = 'recover'; e.st = PERFECT.reset; e.skipT = FOOTWORK.backT * 1.6;
@@ -262,7 +262,7 @@ export function updateDuel(e, dt, dist){
     }
   }
   // a named duel's second part (enemies/duel-parts.js): it gives ground, twirls, and comes back fighting another way
-  if (e.parts && !e.dead && updateParts(e)){
+  if (e.parts && !e.dead && !e.hand && updateParts(e)){
     e.posture = 0; e.counterQueued = false; e.plan = null; e.exch = null; e.rallyT = 0;
     e.state = 'recover'; e.st = DUEL_PARTS.beat; e.skipT = FOOTWORK.backT * 1.6; e.flourishNext = G.gt + FOOTWORK.backT;
     g.userData.bodyMat.emissiveIntensity = 0;
@@ -299,7 +299,7 @@ export function updateDuel(e, dt, dist){
   const watched = player.lockTarget === e || (showsGuard(e) && dist < DUEL.guardRange);
   // DUEL CUES · MINIMAL (data/guard-rings.js): one thin line, and only while its guard is under strain
   const lean = minimalCues() && !p.brace;
-  if ((lean ? e.posture > 0.5 : e.posture > 0.5 || spent || p.brace || watched) && !e.dead && !e.plated && (p.brace || dist < DUEL.guardRange * 2)){   // (plated: the duel plate has its meters, ui/duel-plate.js) the Warbringer's bar is always up, like its health bar
+  if ((lean ? e.posture > 0.5 : e.posture > 0.5 || spent || p.brace || watched) && !e.dead && !e.plated && !e.veil && (p.brace || dist < DUEL.guardRange * 2)){   // (plated: the duel plate has its meters, ui/duel-plate.js) the Warbringer's bar is always up, like its health bar
     if (!e.postBar) makePostureBar(e);
     const b = e.postBar, k = clamp(e.posture / p.posture, 0, 1);
     b.visible = true; barLook(b, lean);
@@ -1605,7 +1605,7 @@ export function updatePuppetDuel(e, dt){
   const brace = !!n[NG.brace], hasBreath = n[NG.breath] >= 0, spent = hasBreath && n[NG.breath] < 99;
   const watched = player.lockTarget === e || (n[NG.block] >= 40 && dist < DUEL.guardRange);   // (as the host's: updateDuel)
   const lean = minimalCues() && !brace;   // (as updateDuel: MINIMAL's one thin line)
-  if ((lean ? n[NG.posture] > 0 : n[NG.posture] > 0 || spent || brace || watched) && !e.dead && !e.plated && (brace || dist < DUEL.guardRange * 2)){
+  if ((lean ? n[NG.posture] > 0 : n[NG.posture] > 0 || spent || brace || watched) && !e.dead && !e.plated && !e.veil && (brace || dist < DUEL.guardRange * 2)){
     if (!e.postBar) makePostureBar(e, hasBreath);
     const b = e.postBar, k = n[NG.posture] / 100;
     b.visible = true; barLook(b, lean);

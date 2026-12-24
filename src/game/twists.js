@@ -215,6 +215,11 @@ export function twistTarget(){
   const K = TW.tw && !TW.fade && KINDS[TW.tw.kind];
   return K && K.target ? K.target(TW.tw) : null;
 }
+// what the twist wants said on the objective's line of the HUD in place of its usual one ('CATCH HER'), or null
+export function twistStatus(){
+  const K = TW.tw && !TW.fade && KINDS[TW.tw.kind];
+  return K && K.status ? K.status(TW.tw) : null;
+}
 // co-op: what a guest needs of it (the host's clock, the kind's own state, the live events), and the guest taking it
 export function twistSnap(){
   if (!TW.tw) return null;

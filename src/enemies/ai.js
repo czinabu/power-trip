@@ -7,7 +7,7 @@ import { camera } from '../engine/renderer.js';
 import { sfx, S } from '../audio/sfx.js';
 import { V3, rand, clamp, TMP, dampToward } from '../utils.js';
 import { burst } from '../fx/particles.js';
-import { G, enemies, solids, isGunner } from '../state.js';
+import { G, enemies, solids, isGunner, shared } from '../state.js';
 import { MELEE_WINDUP_GAP } from '../data/mando.js';
 import { TROOPER } from '../data/trooper.js';
 import { playerPos, stance } from '../player/helpers.js';
@@ -608,6 +608,7 @@ export function updateEnemies(dtAll){
               const line = e.dp && e.plan ? e.plan.side : null;   // a duellist's strike comes in on a line: your guard meets it there (player/jedi/guardline.js)
               const rip = e.riposteNext && e.dp && e.dp.riposte || 1; e.riposteNext = false;   // a Djem So master's answer to a block (data/foe-forms.js)
               const res = hurtPlayer(t.dmg * enemyDmgScale() * (thrust ? DUEL.thrustDmg : 1) * (e.plan && e.plan.dmg || 1) * rip, g.position, false, true, false, { unblockable, line, by: e });   // melee — blocked by high ground
+              e.cutRes = res;   // (a twist that called this cut wants to know how you met it: game/twists/threecuts.js)
               if (res === 'parried'){
                 // perfectly parried — the weapon is knocked wide and the foe STUMBLES, wide open
                 // the Warbringer's posture takes the parry; a full bar breaks it open (duel.js), otherwise it reels as any brute does
@@ -730,7 +731,7 @@ export function updateEnemies(dtAll){
         const dm = defeatMotion(e, g, dt);
         if (dm === 'down'){ e.state = 'fade'; e.st = CORPSE; break; }
         if (dm) break;
-        e.vel.y -= 22 * dt;
+        e.vel.y -= 22 * (shared.gravMul ?? 1) * dt;
         g.position.addScaledVector(e.vel, dt);
         if (e.crumple){
           // CRUMPLE — a foe dropped by a fist or a knee buckles and falls onto its back where it stood
@@ -788,7 +789,7 @@ export function updateEnemies(dtAll){
       // side), arcs to the ground, lies stunned (no moving/attacking), then GETS UP. Y is clamped so it can't
       // sink through the floor.
       case 'knockdown': {
-        e.vel.y -= 22 * dt;
+        e.vel.y -= 22 * (shared.gravMul ?? 1) * dt;
         g.position.addScaledVector(e.vel, dt);
         g.rotation.x = dampToward(g.rotation.x, -1.15, dt, 7);   // tip onto the back, capped
         g.rotation.z = dampToward(g.rotation.z, 0, dt, 9);       // never roll onto the side
@@ -918,7 +919,7 @@ export function updateEnemies(dtAll){
     e.stepWant = 0;
     // MID-BOSS health bar — float it overhead, billboard to the camera, scale the fill left-anchored
     if (e.hpBar){
-      e.hpBar.visible = !e.dead && e.state !== 'fade' && !e.plated;
+      e.hpBar.visible = !e.dead && e.state !== 'fade' && !e.plated && !e.veil;   // (veil: hiding among its echoes, game/twists/voices.js)
       if (e.hpBar.visible){
         e.hpBar.position.set(g.position.x, g.position.y + 2.7 * e.group.scale.x, g.position.z);
         e.hpBar.quaternion.copy(camera.quaternion);

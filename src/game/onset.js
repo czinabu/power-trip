@@ -68,6 +68,10 @@ export function keepCast(figs, yaw, put){
   for (const F of figs) if (!move.includes(F)){ F.walk = null; F.talk = false; F.look = pp; }
 }
 function clearFigs(){ for (const F of S.figs) dropFigure(F); S.figs = []; }
+// a mission's twist needs one of them for a part in it (the Captain's drill: game/twists/mandown.js): theirs until it is given
+// back, wherever it stands by then. Null: they aren't on the field (the Missions page, a story with no opening)
+export function borrowSet(name){ const F = S.figs.find(F => F.name === name && F.own); if (F) S.figs = S.figs.filter(f => f !== F); return F || null; }
+export function returnSet(F){ if (F && S.names.includes(F.name) && G.mode !== 'menu') S.figs.push(F); else dropFigure(F); }
 // game/campaign.js, as a chapter starts: off the field. A retry of the same chapter brings them back (its opening has
 // played this visit and won't again); any other chapter forgets them
 export function resetSet(pos, retry){

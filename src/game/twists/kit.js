@@ -22,9 +22,9 @@ import { diffDmgMul } from '../../data/difficulty.js';
 // the live twist. s: the kind's own state (fresh each time one begins) · ev: its live events
 export const TW = { tw: null, o: null, t: 0, k: 0, fade: false, guest: false, lights: [], props: [], said: false, spot: 0, s: {}, ev: [], evId: 0, seen: new Set() };
 export const smooth = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
-export const line = (tw) => tw.line ? heroKey(tw.line) : '';
 // the twist's own words for something (a per-hero { jedi, mando, trooper } or a plain string), with a fallback
 export const words = (v, fb = '') => v == null ? fb : typeof v === 'object' ? (heroKey(v) ?? fb) : v;
+export const line = (tw) => words(tw.line);
 
 /* ---------- props: whatever a twist stands on the field goes with it ---------- */
 export function prop(m){ scene.add(m); TW.props.push(m); return m; }

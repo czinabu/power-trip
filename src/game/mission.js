@@ -61,7 +61,7 @@ import { diffDmgMul, diffBossCheckpoint } from '../data/difficulty.js';
 import { startBattleFx, stopBattleFx, updateBattleFx } from '../fx/battle.js';
 import { playDuelIntro, resetScenes, playScene, sceneOn, guestsAnswering } from './cutscene.js';
 import { spawnFinale, dropFinale } from '../boss/finale.js';
-import { beginTwist, updateTwist, endTwist, twistGate, twistTarget, twistSnap, twistSync } from './twists.js';
+import { beginTwist, updateTwist, endTwist, twistGate, twistTarget, twistStatus, twistSnap, twistSync } from './twists.js';
 import { TAUNTS, SCARRED, SCARS, scarOf, pickLine } from '../data/duel-taunts.js';
 import { punchIn } from '../engine/camera.js';
 import { scarBody, markHit } from '../enemies/scars.js';
@@ -558,7 +558,7 @@ const KINDS = {
       pulseMarker(P.m, dt, G.gt);
       const alive = hostilesAlive() + G.spawnQueue.length, n = o.posts.length;
       setObjectiveHud({ kicker: M.kick, title: o.title, frac: P.prog / o.time,
-        status: (foes ? 'POST ' + (s.k + 1) + ' / ' + n + ' · BEAT THEM OFF IT: ' + foes + ' ON THE POST'
+        status: (o.twist && twistStatus()) || (foes ? 'POST ' + (s.k + 1) + ' / ' + n + ' · BEAT THEM OFF IT: ' + foes + ' ON THE POST'
                : rate > 0 ? 'TAKING POST ' + (s.k + 1) + ' / ' + n + (mates ? ' · SQUAD ×' + mates : '')
                : 'POST ' + (s.k + 1) + ' / ' + n + ' · GET ON IT, OR SEND THE SQUAD (H)') + (alive ? ' · ' + alive + ' HOSTILE' + (alive === 1 ? '' : 'S') : ''),
         warn: foes > 0 });
@@ -918,7 +918,7 @@ const KINDS = {
         s.trickT = o.trickle.every;
         if (hostilesAlive() + G.spawnQueue.length < o.trickle.cap + 1) queueGroup(o.trickle.group, { at: o.from && (() => arcSpawn(o.from[0], o.from[1])) });
       }
-      setObjectiveHud({ kicker: M.kick, title: o.title, frac: gone ? 0 : e.hp / e.maxHp, status: o.name, warn: true });
+      setObjectiveHud({ kicker: M.kick, title: o.title, frac: gone ? 0 : e.hp / e.maxHp, status: (o.twist && twistStatus()) || o.name, warn: true });
       if (gone){ showBanner(o.name + ' FALLS', '', 2.2); clearScars(o.name); return true; }
     },
   },
@@ -1295,7 +1295,7 @@ function breakAway(o, s){
 /* MID-DUEL STORY TURNS (data/duel-taunts.js) — at its rage threshold the foe says its one line, under its name, while
    the lens punches in on it for a beat (engine/camera.js punchIn): no letterbox, no lock, the fight never stops. */
 function tauntFor(o, scar){
-  const k = scar && SCARRED[scar.key] ? 'scar:' + scar.key : TAUNTS[M.def.id] ? M.def.id : TAUNTS[o.name] ? o.name : o.foe;
+  const k = scar && SCARRED[scar.key] ? 'scar:' + scar.key : TAUNTS[M.def.id] ? M.def.id : TAUNTS[o.name] ? o.name : o.foe || (M.def.quarry && heroKey(M.def.quarry).foe) || 'duelist';   // (a quarry's own type is on the quarry, not the objective)
   return pickLine(k.startsWith('scar:') ? SCARRED[scar.key] : TAUNTS[k], heroText, k + ':' + G.hero) || 'Enough. Now I fight.';
 }
 let pnSeq = 0;   // (never reset, so a retry's punch-in still reads as new to a co-op guest)
@@ -1603,7 +1603,7 @@ function objectiveFrac(o, s){
   if (!o || !s) return 0;
   switch (o.kind){
     case 'hold': return s.prog / o.time;
-    case 'escort': return s.P ? s.d / s.P.len : 0;
+    case 'escort': case 'pursuit': return s.P ? clamp(s.d / s.P.len, 0, 1) : 0;
     case 'capture': return s.cur ? (s.k + s.cur.prog / o.time) / o.posts.length : (s.k || 0) / o.posts.length;
     case 'sabotage': return s.cons ? s.cons.filter(c => c.done).length / s.cons.length : 0;
     case 'infiltrate': return infiltrateFrac(o, s);
@@ -1614,10 +1614,11 @@ function objectiveFrac(o, s){
   return 0;
 }
 // a guest's: the host's progress, and the duel's foe among the foes it's shown
-const guestCtx = { guest: true, frac: 0, get o(){ return M.o; }, s: null, get vip(){ return M.vip; }, mark(){}, unmark(){}, foe: () => {   // (the toughest of its type: the duel's foe stands alone, but be sure)
-  const t = M.o && M.o.kind === 'duel' && M.o.foe;
+const guestCtx = { guest: true, frac: 0, get o(){ return M.o; }, s: null, get vip(){ return M.vip; }, mark(){}, unmark(){}, foe: () => {   // (whoever has a name, as the host sends it: a quarry's or the other hero's foe isn't the type written here. Else the toughest of its type)
+  if (!M.o || M.o.kind !== 'duel') return null;
   let best = null;
-  if (t) for (const e of enemies) if (!e.dead && e.type === t && (!best || e.maxHp > best.maxHp)) best = e;
+  for (const e of enemies) if (!e.dead && e.callName && (!best || e.maxHp > best.maxHp)) best = e;
+  if (!best) for (const e of enemies) if (!e.dead && e.type === M.o.foe && (!best || e.maxHp > best.maxHp)) best = e;
   return best;
 } };
 function completeObjective(){

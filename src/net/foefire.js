@@ -93,6 +93,7 @@ on('hres', (m) => {
   }
   const e = enemies.find(o => o.nid === m.n);
   if (!e || e.dead) return;
+  e.cutRes = m.r;   // (as enemies/ai.js keeps the host's own)
   let ax = e.group.position.x - (mate ? mate.pos.x : 0), az = e.group.position.z - (mate ? mate.pos.z : 0);
   const l = Math.hypot(ax, az) || 1; ax /= l; az /= l;   // away from the partner's hero
   if (m.r === 'parried' || m.r === 'clashed'){

@@ -28,7 +28,7 @@ const nameOf = (e) => e.callName || String(e.look || '').split(':').pop() || (EN
 function pick(){
   const p = playerPos(); let best = null, bd = DUEL_PLATE.range;
   for (const e of enemies){
-    if (e.dead || !plateFoe(e) || e.state === 'spawn') continue;
+    if (e.dead || e.veil || !plateFoe(e) || e.state === 'spawn') continue;   // (veil: hiding among its echoes, game/twists/voices.js)
     let d = Math.hypot(e.group.position.x - p.x, e.group.position.z - p.z);
     if (e === foe) d -= DUEL_PLATE.stick;   // (it stays on the one you are fighting)
     if (e === player.lockTarget) d = 0;

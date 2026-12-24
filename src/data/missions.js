@@ -213,7 +213,10 @@ export const MISSIONS = {
         task: all('Clear the street in front of the cantina'),
         posts: [ { at: [0, -6], guards: { grunt: 2, blaster: 2 } } ],
         r: 4.5, time: 5,
-        trickle: { every: 12, cap: 5, group: { grunt: 1, blaster: 1 } }, from: [0.35, Math.PI - 0.35] },
+        trickle: { every: 12, cap: 5, group: { grunt: 1, blaster: 1 } }, from: [0.35, Math.PI - 0.35],
+        // they sent a gunman, and he wants it done the old way (game/twists/draw.js)
+        twist: { kind: 'draw', name: 'THE QUICK HAND', kicker: 'HE WANTS TO DRAW', near: 17, window: 0.75, dmg: 22,
+                 line: 'Face him and wait. When he goes for it, shoot first. Or do not wait at all, and fight the lot of them.' } },
 
       { kind: 'sabotage', title: 'CUT THE DOCKING CLAMPS', consoleName: 'CLAMP RELAY', consoleDone: 'CUT', doneLine: 'THE CINDERWAKE IS FREE', doneSub: 'Get to the pad.',
         say: all('They have clamped the Cinderwake to the pad. The clamp relays are round the square. Cut all three.'),
@@ -693,6 +696,13 @@ export const MISSIONS = {
         task: { jedi: 'Hold the rear trench until the transports are away', mando: 'Hold the rear trench until the ships are away' },
         at: [0, 36], r: 7, time: 45, awayRate: 0.25, squadRate: 0.6, holding: 'TRANSPORTS LAUNCHING',
         overrun: 'CLEAR THE TRENCH', unguarded: 'TRENCH UNGUARDED', doneLine: 'THE LAST TRANSPORT IS AWAY', doneSub: 'Something big is coming through the snow.',
+        // the ships you're holding for go out over your head, the ion cannon ahead of each (game/twists/transports.js)
+        twist: { kind: 'transports', marks: [0.1, 0.46, 0.82], teams: [[-15, 19], [16, 18]], clean: 4,
+                 first: { jedi: 'THE FIRST TRANSPORT IS AWAY', mando: 'THE FIRST SHIP IS AWAY', trooper: 'THE FIRST TRANSPORT IS AWAY' },
+                 line: { jedi: 'The ion cannon clears its path. The shock will hold everything out in the open for a moment. Use it.',
+                         mando: 'The cannon clears the path. The shock locks up everything out there for a breath. Use it.',
+                         trooper: 'The ion cannon clears its path, brother. The shock locks up everything in the open. That is our moment.' },
+                 ship: { jedi: [0xb8bec8, 0xc8402a], mando: [0x8a8f86, 0xd9a43a], trooper: [0xc8ccd0, 0x2f7fd6] } },
         pulses: [ { grunt: 3, blaster: 2, flyer: 1 }, { grunt: 2, lancer: 1, blaster: 1 }, { grunt: 2, blaster: 2, officer: 1 },
                   { grunt: 2, bomber: 2 }, { grunt: 2, blaster: 1, phalanx: 1, grenadier: 1 }, { grunt: 3, blaster: 1, sniper: 1 } ],
         every: [7, 10], cap: 10, from: [-Math.PI + 0.4, -0.4], aggro: 9 },
@@ -1011,7 +1021,8 @@ export const MISSIONS = {
         line: 'Too slow. Again.',
         foe: 'acolyte', form: 'ataru', name: 'SERA QUILL', hp: 3.6, dmg: 1.0, scale: 1.0, tint: 0x3ad28a, at: [0, -5],
         duel: { feint: 0.4, chain: 3, counter: 0.4 },
-        rage: 0.5, rageDuel: { chain: 3, delay: 0.3, feint: 0.45 } },   // (BALANCE: a master's Ataru already strings long: the rage was chain 4)
+        rage: 0.5, rageDuel: { chain: 3, delay: 0.3, feint: 0.45 },   // (BALANCE: a master's Ataru already strings long: the rage was chain 4)
+        twist: { kind: 'tag', name: 'KEEP UP', line: 'She springs away and waits for you. Get to her before the ring closes, or she comes down on your head.' } },
     ],
     done: 'Sera laughs for the first time in a year. She will come.',
   },
@@ -1034,7 +1045,9 @@ export const MISSIONS = {
         enter: 'Ilsa thumbs her training blade to life.', kicker: 'SPARRING',
         line: 'Guard up. You always drop it when you are tired.',
         foe: 'acolyte', form: 'djemso', name: 'ILSA VENN', hp: 2, dmg: 0.45, scale: 1.0, tint: 0x4a7ad2, at: [0, -4],
-        duel: { feint: 0.25, chain: 2, counter: 0.3 } },
+        duel: { feint: 0.25, chain: 2, counter: 0.3 },
+        // she thinks you're getting comfortable: two training remotes, and she stands back to watch (game/twists/remotes.js)
+        twist: { kind: 'remotes', marks: [0.64], line: 'Ilsa steps back and whistles. Send the remotes\' bolts back at them, or get close and cut them down.' } },
     ],
     done: 'Ilsa yields, laughing. It is the last time you will hear her laugh for a long while.',
   },
@@ -1363,6 +1376,10 @@ export const MISSIONS = {
         task: all('Hold the gallery with the squad until the drill ends'),
         at: FRIGATE_SPOTS.gallery, r: 6, time: 35, awayRate: 0.3, squadRate: 0.7, holding: 'DRILL CLOCK',
         overrun: 'RETAKE THE GALLERY', unguarded: 'GALLERY UNGUARDED', doneLine: 'DRILL COMPLETE', doneSub: 'The Captain is almost smiling.',
+        // the Captain watches from the open, and lies down in it (game/twists/mandown.js)
+        twist: { kind: 'mandown', marks: [0.28, 0.66], spots: [[11.5, 5], [-11.5, -3]], home: [FRIGATE_SPOTS.gallery[0], FRIGATE_SPOTS.gallery[1], 5], time: 2.2, pace: 3.6, bonus: 4,
+                 line: all('"I am hit, brother. Out here, in the open." He lies down and folds his arms. "Show me what you do about it."'),
+                 more: all('"Hit again. It never waits for a good moment."'), back: all('NOBODY GETS LEFT OUT THERE') },
         pulses: [ { blaster: 3 }, { blaster: 2, grenadier: 1 }, { blaster: 2, officer: 1 }, { blaster: 3, sniper: 1 } ],
         every: [7, 10], cap: 8, from: [-Math.PI / 2 - 0.9, -Math.PI / 2 + 0.9], aggro: 8 },
     ],
@@ -1700,6 +1717,12 @@ export const MISSIONS = {
         foe: 'acolyte', form: 'soresu', name: 'THE WALL', hp: 4, dmg: 0.9, scale: 1.06, tint: 0x3a7ad2, at: [0, -6],   // a Soresu master (data/foe-forms.js)
         duel: { block: 0.9, posture: 200, feint: 0.15, chain: 1, counter: 0.35 },
         rage: 0.4, rageDuel: { chain: 2, counter: 0.5 },
+        // the door is drawn on the floor under it: take it, or draw it off it (game/twists/doorstep.js)
+        twist: { kind: 'doorstep', name: { jedi: 'ITS DOOR', mando: 'THE OLD CUSTOM' }, kicker: { jedi: 'TRIAL', mando: 'THE CHALLENGE' },
+                 line: { jedi: 'It will not leave that doorway to chase you. Drive it out and hold the door yourself, or draw it away and beat it.',
+                         mando: 'One ring, two hunters. Drive it out and hold the ring yourself, or draw it away and beat it.' },
+                 words: { mine: { jedi: 'HOLD THE DOOR', mando: 'HOLD THE RING' }, both: { jedi: 'DRIVE IT OUT OF THE DOOR', mando: 'DRIVE IT OUT OF THE RING' }, his: { jedi: 'TAKE ITS DOOR', mando: 'TAKE THE RING' } },
+                 took: 'IT GIVES GROUND', wonName: { jedi: 'THE DOOR IS YOURS', mando: 'THE RING IS YOURS' }, won: { jedi: 'It asked you to show it. You showed it.', mando: 'By the old custom, that is enough.' } },
         hero: { mando: { foe: 'duelist', form: null, name: 'THE CHALLENGER', tint: 0x7a5a3a, line: 'By the old custom.' } } },
     ],
     done: { jedi: 'The Wall steps aside. The younglings are yours to keep now.',
@@ -1725,7 +1748,10 @@ export const MISSIONS = {
         foe: 'acolyte', form: 'ataru', name: 'THE ACROBAT', hp: 3.6, dmg: 1.0, scale: 1.0, tint: 0x3ad28a, at: [0, -6],   // an Ataru master
         duel: { feint: 0.4, chain: 3, counter: 0.4 },
         rage: 0.5, rageDuel: { chain: 3, delay: 0.3, feint: 0.45 },   // (BALANCE: as Sera's)
-        hero: { mando: { foe: 'lancer', form: null, name: 'THE JET ACE', tint: 0xd2a03a } } },
+        twist: { kind: 'tag', name: 'KEEP UP', tag: 'CATCH IT', line: 'It springs away and waits for you. Get to it before the ring closes, or it comes down on your head.' },
+        hero: { mando: { foe: 'lancer', form: null, name: 'THE JET ACE', tint: 0xd2a03a,
+                         twist: { kind: 'tag', air: 4.4, col: 0xffb050, marks: [0.78, 0.45], name: 'THE JETS', kicker: 'THE JET ACE',
+                                  line: 'The ace goes up on the jets. Follow it up there, or shoot it down. Leave it up too long and it dives on you.' } } } },
     ],
     done: { jedi: 'The Acrobat laughs for the first time in a year. It will come.',
             mando: 'The ace is with us. This is the Way.' },
@@ -1750,6 +1776,9 @@ export const MISSIONS = {
         foe: 'acolyte', form: 'djemso', name: 'THE KNIGHT', hp: 4, dmg: 1, scale: 1.08, tint: 0xd2b23a, at: [0, -8],   // a Djem So master
         duel: { block: 0.72, posture: 160, feint: 0.3, chain: 2, counter: 0.55 },
         rage: 0.45, rageDuel: { chain: 3, counter: 0.6 },   // (BALANCE: was hp 4.5, dmg 1.1, block 0.75, counter 0.7 / 0.72: a trial, not the hardest duel of the act)
+        twist: { kind: 'threecuts', kicker: { jedi: 'THE KNIGHT SALUTES', mando: 'THE CHAMPION SALUTES' },
+                 line: { jedi: 'Three cuts, each one called before it comes. Parry them or slip them, and take none.', mando: 'Three blows, each one called before it comes. Catch them on the beskar or get out of the way.' },
+                 well: { jedi: 'Three cuts, and not one of them touched you.', mando: 'Three blows, and not one of them landed.' } },
         hero: { mando: { foe: 'duelist', form: null, name: 'THE CLAN CHAMPION', tint: 0x6a7a8a, hp: 4.5, dmg: 1.1,
                          duel: { block: 0.75, posture: 160, feint: 0.3, chain: 2, counter: 0.7 }, rageDuel: { chain: 3, counter: 0.72 } } } },
     ],

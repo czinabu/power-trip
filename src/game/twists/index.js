@@ -22,5 +22,17 @@ import guns from './guns.js';
 import signal from './signal.js';
 import collapse from './collapse.js';
 import flood from './flood.js';
+import tag from './tag.js';
+import threecuts from './threecuts.js';
+import voices from './voices.js';
+import magnet from './magnet.js';
+import turned from './turned.js';
+import doorstep from './doorstep.js';
+import remotes from './remotes.js';
+import nograv from './nograv.js';
+import mandown from './mandown.js';
+import transports from './transports.js';
+import draw from './draw.js';
 
-export const MORE = { barrage, gap, stragglers, list, stalker, standard, minefield, searchlight, cage, pulse, vael, marked, decompress, tide, stamp, gunship, rockslide, guns, signal, collapse, flood };
+export const MORE = { barrage, gap, stragglers, list, stalker, standard, minefield, searchlight, cage, pulse, vael, marked, decompress, tide, stamp, gunship, rockslide, guns, signal, collapse, flood,
+  tag, threecuts, voices, magnet, turned, doorstep, remotes, nograv, mandown, transports, draw };

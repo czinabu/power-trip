@@ -1302,7 +1302,10 @@ export const MISSIONS = {
         task: all('Breach the cells and get Brisk out'),
         door: 2, stack: GARRISON_SPOTS.stack[2], time: 2.2, fuse: 1.0, stun: 1.1,
         guards: { grunt: 2, blaster: 2, grenadier: 1, officer: 1 }, spots: GARRISON_SPOTS.rooms[2].spots,
-        opens: 5, joins: 1, joinAt: GARRISON_SPOTS.cell, doneLine: 'BRISK IS OUT', doneSub: 'He has opinions about the food.' },
+        opens: 5, joins: 1, joinAt: GARRISON_SPOTS.cell, doneLine: 'BRISK IS OUT', doneSub: 'He has opinions about the food.',
+        // Brisk pulls the power from inside his cell (game/twists/lightsout.js)
+        twist: { kind: 'lightsout', name: 'LIGHTS OUT', kicker: 'BRISK HAS CUT THE POWER', range: 8, fov: 0.4, dark: 2, notice: 0.5, lose: 2.6,
+                 line: 'They have torches. You have the dark. Shoot, move, and stay out of the light.' } },
       { kind: 'hold', title: 'HOLD FOR THE GUNSHIP', music: 'defend', start: [-12, -10, Math.PI], doors: 5, squad: 2,
         say: all('Tally is bringing the gunship in over the yard, and the garrison is waking up behind us. Hold the pad.'),
         task: all('Hold the landing pad until the gunship is down'),

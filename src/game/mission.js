@@ -833,9 +833,10 @@ const KINDS = {
         pulseMarker(s.grab, dt, G.gt); s.grab.userData.beam.visible = !on;
         if (s.gp >= gr.time){ s.got = true; s.grab.visible = false; showBanner('', gr.line || 'GOT IT', 1.6); S.reward(1); }
       }
-      const pull = gr && !s.got;
+      const pull = gr && !s.got, note = o.twist && twistNote();
       setObjectiveHud({ kicker: M.kick, title: o.title, frac: pull ? s.gp / gr.time : 1 - s.left / Math.max(1, s.n),
         status: (pull ? (gr.status || 'GET TO THE TERMINAL') + (s.left ? ' · ' + s.left + ' LEFT' : '') : 'CLEAR THE ROOM · ' + s.left + ' LEFT')
+              + (note ? ' · ' + note : '')
               + (al && !s.rang && s.left && s.alarmT != null ? ' · ALARM ' + Math.max(0, Math.ceil(s.alarmT)) : ''), warn: s.left > 0 });
       if (!s.left && !pull){
         if (o.opens != null) setDoorsOpen(o.opens);   // (the last room can open more: a cell, the way back out)

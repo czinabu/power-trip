@@ -110,10 +110,11 @@ function run(tw, S, e, dt){
 function struck(at, S, i){
   for (const b of bolts){
     if (!b.friendly) continue;
-    if (b.remote && !b.home){   // off your blade: it goes home to whichever remote is nearest its way
-      b.home = true;
-      let t = null, d = 1e9; S.rem.forEach((R, j) => { const m = S.mesh[j]; if (R.dead || !m) return; const q = m.position.distanceTo(b.mesh.position) + (j === b.remote - 1 ? -4 : 0); if (q < d){ d = q; t = m.position; } });
-      if (t){ b.dir.copy(t).sub(b.mesh.position).normalize(); b.mesh.quaternion.setFromUnitVectors(V3(0, 1, 0), b.dir); }
+    if (b.remote){   // off your blade: it goes home to whichever remote is nearest its way, wherever that one darts to
+      if (b.home == null || !S.rem[b.home] || S.rem[b.home].dead){
+        let d = 1e9; b.home = null; S.rem.forEach((R, j) => { const m = S.mesh[j]; if (R.dead || !m) return; const q = m.position.distanceTo(b.mesh.position) + (j === b.remote - 1 ? -4 : 0); if (q < d){ d = q; b.home = j; } });
+      }
+      if (b.home != null){ b.dir.copy(S.mesh[b.home].position).sub(b.mesh.position).normalize(); b.mesh.quaternion.setFromUnitVectors(V3(0, 1, 0), b.dir); }
     }
     if (b.mesh.position.distanceTo(at) < 0.85){ b.life = 0; return true; }
   }

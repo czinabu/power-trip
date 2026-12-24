@@ -133,14 +133,14 @@ function netBlow(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
   spawnHitSpark(cp, col, power);
   if (kill){
     const ks = killStop(isFinisher, opts && opts.blade); G.hitstop = Math.max(G.hitstop, ks); G.shake = Math.max(G.shake, 0.38); foeFreeze(e, ks);
-    S.kill(cp, !!e.t.heavy); S.killSting(!!e.t.heavy);
+    S.kill(cp, !!e.t.heavy, e); S.killSting(!!e.t.heavy);
     burst(V3(p.x, p.y + 1.2, p.z), 0xffaa44, 12, 8, 5);
     spawnHitSpark(cp, 0xffcc55, power * 1.3);
   } else {
     const hs = hitStop(power, opts && opts.blade); G.hitstop = Math.max(G.hitstop, hs); G.shake = Math.max(G.shake, 0.12 + power * 0.13); foeFreeze(e, hs);
   }
   if (!(opts && opts.slide)) floater(p, Math.round(Math.min(dmg, Math.max(e.hp, 1))), kill ? '#ffd24a' : '#bfe8ff');
-  S.impact(cp, power);
+  S.impact(cp, power, e);
 }
 export function damageEnemy(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
   if (e.dead) return;
@@ -242,7 +242,7 @@ export function damageEnemy(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
     }
     if (dmg > 0 || !(opts && opts.slide)){   // (a Force Pull's haul does no damage: no number, no thump)
       floater(p, Math.round(dmg), byAlly ? '#8ea2b4' : e.hp <= 0 ? '#ffd24a' : '#bfe8ff');
-      S.impact(cp, power);
+      S.impact(cp, power, e);
     }   // voiced by what landed it: saber burn, blaster pop, or a thump
   }
   if (e.sparring && e.hp < 1){ e.hp = 1; tutEvent('sparDown', e); }   // TRAINING: a sparring partner takes the blow but never falls (beating it down still counts)
@@ -291,7 +291,7 @@ export function damageEnemy(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
       // the squad's kill: a share of the bounty, none of the hero's rewards
       if (opts.by && opts.by.onKill) opts.by.onKill(e);   // an apprentice's kill grows them (allies/apprentice.js)
       if (!e.converted){ gainXp(e.t.score * 4 * SQUAD.killXp); if (G.stats) G.stats.squadKills = (G.stats.squadKills || 0) + 1; gainCP('squadKill'); addFlow('squadKill'); squadKillPerks(); if (hooks.sqk) hooks.sqk(); }   // (co-op: the shared squad's kill feeds the guest's BATTLE RHYTHM too)
-      S.kill(cp, !!e.t.heavy);
+      S.kill(cp, !!e.t.heavy, e);
       burst(V3(p.x, p.y+1.2, p.z), 0xffaa44, 8, 6, 4);
       return;
     }
@@ -305,7 +305,7 @@ export function damageEnemy(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
     }   // small per-kill bounty, ×1–3 on a kill streak, elites pay more
     if (e.elite === 'volatile' && !e.converted){ if (e.group.userData.eliteRing) e.group.userData.eliteRing.visible = false; volatileBlast(p.clone(), e); }
     else if (mutOn('volatile') && !e.converted) volatileBlast(p.clone(), e);   // VOLATILE mutator: every corpse erupts
-    S.kill(cp, !!e.t.heavy); if (!guest) S.killSting(!!e.t.heavy);
+    S.kill(cp, !!e.t.heavy, e); if (!guest) S.killSting(!!e.t.heavy);
     if (!MERC.guest) killPerks(e.suppT > G.gt, p);   // the per-kill cards: lifesteal, the paths' (game/creed.js; a co-op guest's kill pays on their screen: net/foes.js)
     if (player.boon && !guest){   // (this hero's boons pay on this hero's kills)
       if (player.boon.blood) player.hp = clamp(player.hp + maxHp()*0.04, 0, maxHp());                          // BLOODTHIRST boon

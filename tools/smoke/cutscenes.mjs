@@ -2,6 +2,7 @@
 // CUTSCENES SMOKE TEST — the campaign's in-engine scenes (game/cutscene.js) on the BUILT game, as both heroes:
 //   · a chapter's opening plays when its card closes, holds the fight still, and hands back to play on its own
 //   · a tap of Space moves a scene on a line, holding Space skips it, and a chapter's talk plays on set in its opening
+//   · watched or skipped, it hands back play facing the way the chapter set the hero down, with every squadmate in sight
 //   · a mission duel's entrance plays before its foe, and the foe steps in once it ends
 //   · co-op: the host's duel entrance plays for the guest too; a skip is a vote: the guest's alone shows the host
 //     "<NAME> WANTS TO SKIP" and keeps both watching, and the host's agreeing ends it for both
@@ -41,6 +42,13 @@ async function play(page, hero){
 }
 const begin = (page) => page.evaluate(() => { const b = document.querySelector('#chapcard.open [data-go]'); if (b) b.click(); });
 const fail = (msg) => { throw new Error(msg); };
+const yawOf = (page) => page.evaluate(() => GAME.G.yaw);
+// a scene is over: the hero looks the way they did before it, and nobody it kept out of sight (a squadmate whose own figure talked) is still gone
+async function handedBack(page, hero, set, how){
+  const r = await page.evaluate((y) => ({ off: Math.round(Math.abs(Math.atan2(Math.sin(GAME.G.yaw - y), Math.cos(GAME.G.yaw - y))) * 180 / Math.PI), gone: GAME.squad.allies.filter(a => a.group && !a.group.visible).map(a => a.def.name) }), set);
+  if (r.off > 3) fail(`${hero}: an opening ${how} handed back play facing ${r.off} degrees off`);
+  if (r.gone.length) fail(`${hero}: still out of sight after an opening ${how}: ${r.gone.join(', ')}`);
+}
 
 let ok = false;
 try {
@@ -49,6 +57,7 @@ try {
     const page = await open(hero);
     await play(page, hero);
     await page.waitForFunction(() => document.querySelector('#chapcard.open'), null, poll);
+    const set1 = await yawOf(page);
     await begin(page);
     if (!(await page.evaluate(() => GAME.G.cutscene && document.getElementById('cutscene').classList.contains('on')))) fail(hero + ': chapter 1 opened without its scene');
     const gt = await page.evaluate(() => GAME.G.gt);
@@ -60,9 +69,10 @@ try {
     for (let at = await shotNow(); at !== null; at = await shotNow())
       await page.waitForFunction(was => !GAME.G.cutscene || GAME.cutscene.shotInfo().split(':')[0] !== was, at, poll);
     if (await page.evaluate(() => document.body.classList.contains('cutscene'))) fail(hero + ': the letterbox stayed up');
+    await handedBack(page, hero, set1, 'watched to its end');
     if (hero === 'jedi' && !(await page.evaluate(() => GAME.G.talkStaged === 'last-lesson'))) fail(hero + ': chapter 1\'s scene with Ilsa was not staged in the opening');
     // ...and holding Space skips one (chapter 2's opening, with the Inquisitor or VX-7 watching)
-    await page.evaluate(() => GAME.startChapter(1)); await begin(page);
+    await page.evaluate(() => GAME.startChapter(1)); const set2 = await yawOf(page); await begin(page);
     if (!(await page.evaluate(() => GAME.G.cutscene))) fail(hero + ': chapter 2 opened without its scene');
     // a tap of Space moves it on a line, and doesn't throw the scene away
     await page.waitForTimeout(1500);   // (past the scene's first moment, where a mashed jump doesn't count)
@@ -74,6 +84,7 @@ try {
     if (!((await shot()) > before)) fail(hero + ': a tap of Space did not move the scene on');
     await page.keyboard.down(' '); await page.waitForTimeout(1200); await page.keyboard.up(' ');
     if (await page.evaluate(() => GAME.G.cutscene)) fail(hero + ': holding Space did not skip the scene');
+    await handedBack(page, hero, set2, 'skipped');
     // a mission duel: its entrance, then the foe
     await page.evaluate(() => GAME.startMission('trial-knight', 0));
     await page.waitForFunction(() => GAME.G.cutscene, null, poll);

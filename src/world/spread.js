@@ -13,6 +13,7 @@
 
 import * as THREE from 'three';
 import { shared, solids, pillars, barrels, vents, hazardZones } from '../state.js';
+import { liveMoved } from './camblock.js';
 
 const SPAN = 0.35;   // a piece longer than this share of the authored width, overhead or along the edge, spans the room: it stretches
 const TOUCH = 0.3;   // footprints this close (m) belong to the same structure
@@ -21,7 +22,7 @@ const NEAR = 2;      // a point this close to a structure's footprint moves with
 /* the counts before an arena builder runs: spreadBuilt moves only what was added after */
 export function spreadMark(){
   return { kids: shared.arenaGroup.children.length, solids: solids.length, pillars: pillars.length, barrels: barrels.length,
-           vents: vents.length, zones: hazardZones.length, doors: (shared.doors || []).length };
+           vents: vents.length, zones: hazardZones.length, doors: (shared.doors || []).length, spots: shared.spots.length };
 }
 
 const _b = new THREE.Box3(), _q = new THREE.Quaternion(), _v = new THREE.Vector3();
@@ -93,7 +94,7 @@ export function spreadBuilt(S, W, mark){
   const clusters = [...groups.values()];
   for (const G of clusters){
     G.dx = (S - 1) * (G.x0 + G.x1) / 2; G.dz = (S - 1) * (G.z0 + G.z1) / 2;
-    for (const it of G.members) it.move(G.dx, G.dz);
+    for (const it of G.members){ it.move(G.dx, G.dz); it.of = G; }
   }
   // ---- where a point lands: with the structure it stands on or beside, or pulled apart with the open floor. A point
   // near more than one structure takes the first move (nearest first, then the open floor's) that doesn't put it
@@ -119,8 +120,18 @@ export function spreadBuilt(S, W, mark){
   for (let i = mark.barrels; i < barrels.length; i++){ const p = barrels[i].mesh.position, [x, z] = at(p.x, p.z); p.x = x; p.z = z; }
   for (let i = mark.vents; i < vents.length; i++){ const p = vents[i].group.position, [x, z] = at(p.x, p.z); p.x = x; p.z = z; }
   for (let i = mark.zones; i < hazardZones.length; i++){ const h = hazardZones[i], [x, z] = at(h.cx, h.cz); h.cx = x; h.cz = z; }
+  // a sound moves with the prop it was marked on (world/spots.js): the nearest piece, the smallest of those it stands on
+  for (let i = mark.spots; i < shared.spots.length; i++){
+    const p = shared.spots[i]; let G = null, best = NEAR;
+    for (const it of items){
+      const d = Math.hypot(Math.max(0, it.x0 - p.x, p.x - it.x1), Math.max(0, it.z0 - p.z, p.z - it.z1)) + 1e-4 * (it.x1 - it.x0) * (it.z1 - it.z0);
+      if (d < best){ best = d; G = it.of; }
+    }
+    if (G){ p.x += G.dx; p.z += G.dz; } else { p.x *= S; p.z *= S; }
+  }
   const doors = shared.doors || [];
   for (let i = mark.doors; i < doors.length; i++){ const d = doors[i]; if (d.at) d.at = d.solid ? [d.solid.x, d.solid.z] : at(d.at[0], d.at[1]); }   // (a door stands in its own solid, which moved with its wall)
+  liveMoved();
 }
 
 /* number pairs in a mission's data that are not places on the floor (angles, timings, ranges) */

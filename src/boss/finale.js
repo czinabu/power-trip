@@ -602,7 +602,7 @@ const DEFEAT = {
     beginLastBlow(e, F.def, F.D.look, { onWait: hideHud, onDone: (spared) => finish(e, spared) });
     killCam('boss', e);   // his fall, side-on and slowed (engine/killcam.js): the field is clear by now
     showBanner(F.def.beatenLine || (F.def.name + ' IS BEATEN'), '', 3.2);
-    S.roar(e.group.position); S.boom(e.group.position, 2); MUSIC.bossFinish();
+    S.roar(e.group.position, false, e, true); S.boom(e.group.position, 2); MUSIC.bossFinish();
     F.D.look.defeatStart && F.D.look.defeatStart(e, M);
     if (hooks.fin) hooks.fin({ k: 'down', n: e.nid });
   },

@@ -1,13 +1,17 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // Sound lab (dev only: `npm run dev`, then open /tools/sound-lab.html).
-// Auditions every sound in the bank S, the continuous loops (saber hums, jetpack, flamethrower), each world's
-// ambience and score at every intensity, and the music stings, through the same engine the game uses. Edit a recipe
+// Auditions every sound in the bank S, the continuous loops (saber hums, jetpack, flamethrower), every place's air and
+// the things that stand in it, the score at every intensity, and the music stings, through the same engine the game uses. Edit a recipe
 // in src/audio/sfx.js and Vite reloads the page.
 
 import { audioInit, S, setMusicVol, setSfxVol, setMasterVol } from '../src/audio/sfx.js';
 import { MUSIC } from '../src/audio/music.js';
 import { AE } from '../src/audio/engine.js';
-import { updateAudio, thunder } from '../src/audio/director.js';
+import { updateAudio, thunder, gust } from '../src/audio/director.js';
+import { call, CALLS } from '../src/audio/calls.js';
+import { SOUNDSCAPES, SPOTS } from '../src/data/soundscapes.js';
+import { themeFor } from '../src/data/worlds.js';
+import { setBreeze, stepWind } from '../src/fx/wind.js';
 import { shared, G, player, enemies } from '../src/state.js';
 import { PLACES } from '../src/data/score.js';
 import { camera } from '../src/engine/renderer.js';
@@ -15,6 +19,14 @@ import { BLADE_AUDIO } from '../src/audio/saber.js';
 import { V3 } from '../src/utils.js';
 import { GUN_VOICES } from '../src/data/gun-voices.js';
 import { tell } from '../src/audio/warnings.js';
+import { hit } from '../src/audio/hits.js';
+import { BLOWS } from '../src/audio/takes.js';
+import { MATTER } from '../src/data/matter.js';
+import { sayAs } from '../src/audio/voices.js';
+import { VOICES, BOSSES, LINES } from '../src/data/voices.js';
+import { engine } from '../src/audio/sky.js';
+import { footfall, legLift } from '../src/audio/stride.js';
+import { ENGINES } from '../src/data/engines.js';
 
 // a listener at the origin looking down -Z, so positioned sounds pan left/right as labelled
 camera.position.set(0, 2, 6); camera.lookAt(0, 1, 0); camera.updateMatrixWorld();
@@ -32,16 +44,25 @@ function btn(row, label, fn, group){
 function toggle(row, label, fn){ const b = btn(row, label, () => { b.classList.toggle('on'); fn(b.classList.contains('on')); }); return b; }
 
 // ── world + music ──
-const world = section('World (ambience, reverb room, score palette)');
-for (const [k, n] of [['menu', 'Menu'], ['temple', 'Jedha'], ['foundry', 'Mustafar'], ['plains', 'Exegol'], ['hall', 'Star Destroyer'], ['derelict', 'Dead frigate']])
-  btn(world, n, () => { if (k === 'menu') G.mode = 'menu'; else { G.mode = 'play'; shared.arenaLayout = k === 'derelict' ? 'hall' : k; shared.placeLayout = { hall: 'destroyer', derelict: 'frigate' }[k] || k; } }, true);   // (the dead frigate: the warship's room, its own air)
+const world = section('Places (their air, reverb room and score)');
+const visit = k => {
+  const T = themeFor({ layout: k }); G.mode = k === 'menu' ? 'menu' : 'play';
+  shared.placeLayout = k; shared.arenaLayout = (T && T.sound) || k; setBreeze(0.6, T && T.mist !== false ? 1.8 : 0);
+};
+for (const k in SOUNDSCAPES) btn(world, k, () => visit(k), true);
+btn(section('A gust'), 'gust', () => gust());
+// the things that stand in them, three metres off (left, centre or right: the buttons further down). Pick a place first
+const things = section('Things in the arena');
+for (const k in SPOTS) toggle(things, k, on => { const list = shared.spots.filter(s => s.kind !== k); if (on) list.push({ kind: k, x: side * 3, y: 1.4, z: side ? 0 : -3, size: 1 }); shared.spots = list; });
+const far = section('Things happening nearby (audio/calls.js)');
+for (const k in CALLS) btn(far, k, () => call(k, side ? { pos: here(), reach: 8, verb: 0.4 } : { pan: 0, verb: 0.4 }, 1));
 const mus = section('Score intensity');
 for (const s of ['menu', 'lull', 'combat', 'heavy', 'boss']) btn(mus, s, () => MUSIC.setState(s), true);
 // the boss fight's epic layer: a stand-in boss so the villain's theme plays, then its phase turns and its fall
 // what the game's own state picks: the place, the hero, a quiet world, a scout far off, a duel (the score follows it live)
 const lv = section('Score by situation (pick a place and a hero)');
 const seen = new Set();
-const foes = (n, far, dp) => { enemies.length = 0; for (let k = 0; k < n; k++) enemies.push({ t: {}, hp: 100, maxHp: 100, dp: dp ? {} : null, group: { position: { x: far, y: 0, z: 0 } } }); };
+const foes = (n, far, dp) => { enemies.length = 0; for (let k = 0; k < n; k++) enemies.push({ t: {}, hp: 100, maxHp: 100, dp: dp ? {} : null, group: { position: { x: far, y: 0, z: 0 }, scale: { y: 1 }, userData: {} } }); };
 player.group = player.group || { position: { x: 0, y: 0, z: 0 } };
 let live = false;
 const at = f => () => { live = true; G.mode = 'play'; shared.finale = null; f(); };
@@ -141,6 +162,24 @@ const groups = {
 };
 for (const g in groups){ const r = section(g); for (const [n, f] of groups[g]) btn(r, n, f); }
 
+// ── what hits what (audio/takes.js): pick a stuff, then strike it. Each press is another take ──
+let stuff = 'stone';
+const mat = section('Hits: the stuff'); for (const m in MATTER) btn(mat, m, () => { stuff = m; }, true).classList.toggle('on', m === stuff);
+const blow = section('Hits: the blow on it'); for (const b in BLOWS) btn(blow, b, () => hit(b, stuff, { pos: here() }));
+
+// ── who sounds like what (data/voices.js): pick a voice, then a line. Each press is another go at it ──
+let speaker = 'storm';
+const crowd = section('Voices: who'); for (const v of [...Object.keys(VOICES), ...Object.keys(BOSSES)]) btn(crowd, v.toLowerCase(), () => { speaker = v; }, true).classList.toggle('on', v === speaker);
+const lines = section('Voices: what they say'); for (const k of [...Object.keys(LINES), 'fall']) btn(lines, k, () => sayAs(speaker, k, here()));
+
+// ── what goes past (data/engines.js): each crosses from left to right in front of you; and a walker's steps from further and further off ──
+let passing = [];
+const by = section('Engines: one goes by');
+for (const k in ENGINES) btn(by, k, () => { if (G.mode === 'menu') G.mode = 'play'; const K = ENGINES[k], v = Math.max(4, K.cruise); passing.push({ o: engine({ x: -v * 3, y: K.far > 150 ? K.near * 2 : 2, z: 4 - K.near }, k), v }); });
+const steps = section("A walker's steps");
+for (const d of [12, 60, 150, 300]) btn(steps, d + ' m off', () => footfall(V3(0, 0, camera.position.z - d)));
+btn(steps, 'its leg comes up', () => legLift(V3(0, 0, camera.position.z - 12)));
+
 // ── volume ──
 const vol = section('Volume');
 for (const [n, set, v] of [['master', setMasterVol, shared.masterVol], ['music', setMusicVol, AE.vol.music], ['effects', setSfxVol, AE.vol.sfx]]){
@@ -165,7 +204,8 @@ const stateEl = document.getElementById('state');
     if ((arcT -= dt) <= 0){ arcT = (0.06 + Math.random() * 0.14) * (lockOn === 2 ? 0.5 : 1); S.lockArc(undefined, lockOn === 2 && Math.random() < 0.3); }
   }
   G.gt += dt;
-  updateAudio(dt);
+  passing = passing.filter(p => !(p.o.gone = (p.o.x += p.v * dt) > p.v * 3));
+  stepWind(dt); updateAudio(dt);
   if (shared.finale || live) MUSIC.updateState();   // a stand-in boss is up (the epic layer's buttons): the score follows it as in a fight
   if (AE.ready){ const m = MUSIC.debug(); stateEl.textContent = `score ${m.palette} · ${m.state} · intensity ${m.intensity} · epic ${m.epic.lv} (phase ${m.epic.phase})\nvoices ${AE.live}`; }
 })(last);

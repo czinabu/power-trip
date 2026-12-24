@@ -304,7 +304,7 @@ function fell(from){
   const o = f && f.options.find(o => o.key === F.strike);
   showBanner(L.def.fallLine || (L.def.name + ' FALLS'), (o && o.line) || '', 3.4);
   if (from){ burst(V3(p.x, p.y + 1.1 * g.scale.y, p.z), 0xffe0c0, 18, 7, 4, 0.8); MUSIC.hit(1); }
-  S.roar(p);
+  S.lastBreath(e);
   tell({ s: 'fell', x: from ? r2(from.x) : null, z: from ? r2(from.z) : null });
 }
 /* SPARED: the weapon comes down, and his head with it */

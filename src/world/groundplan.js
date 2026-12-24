@@ -86,8 +86,10 @@ export function paintGroundPlan(T, W, D){
     }
   }
   // ---- standing water: dark round the rim, the sky lying in it in flat streaks ----
+  shared.puddles = [];
   if (P.puddles) for (let i = 0; i < P.puddles.n; i++){
     const x = (R() - 0.5) * W * 0.94, z = (R() - 0.5) * D * 0.94, s = 0.7 + R() * 2.2;
+    shared.puddles.push({ x, z, rx: s * 1.5, rz: s * 0.8 });   // (a boot in one splashes: world/matter.js)
     c.fillStyle = css(P.foot, 0.4); blob(X(x), Y(z), s * 1.7 * k, s * 0.95 * kz); c.fillStyle = css(P.puddles.color, 0.72); blob(X(x), Y(z), s * 1.5 * k, s * 0.8 * kz);
     c.fillStyle = css(P.puddles.lit, 0.5); for (let q = 0; q < 3; q++) blob(X(x + (R() - 0.5) * s), Y(z + (q - 1) * s * 0.35), s * (0.4 + R() * 0.4) * k, 0.07 * kz * (1 + R()));
   }

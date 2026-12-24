@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { shared } from '../../state.js';
 import { arenaKit, seeded, at } from './kit.js';
+import { spot } from '../spots.js';
 
 /* THE TRAINING HALL (half-size 24). An open stone terrace high on the temple mountain, laid out as stations round a
    duelling circle, each one the surface a lesson needs (data/tutorial.js names the spots; game/tutorial.js walks the
@@ -171,8 +172,10 @@ export function buildHallArena(L){
   { const [gx, gz] = HALL_SPOTS.garden;
     for (const [dx, dz, hx, hz] of [[0, 2.3, 2.6, 0.2], [0, -2.3, 2.6, 0.2], [2.4, 0, 0.2, 2.1], [-2.4, 0, 0.2, 2.1]]) K.box(gx + dx, gz + dz, hx, hz, 0.3, stoneL, { climbable: true });
     flat(K.deco(new THREE.PlaneGeometry(4.6, 4.2), water, gx, 0.12, gz, -Math.PI/2));
+    spot('stream', gx, 0.2, gz, 0.8);
     for (let i = 0; i < 5; i++) flat(K.deco(new THREE.CircleGeometry(0.22 + R() * 0.12, 10), new THREE.MeshStandardMaterial({ color: 0x8ab47a, roughness: 0.8 }), gx - 1.6 + R() * 3.2, 0.14, gz - 1.4 + R() * 2.8, -Math.PI/2));
     const tx = gx + 4.6, tz = gz - 3.2;   // the tree, in a round planter
+    spot('tree', tx, 3.8, tz);
     K.column(tx, tz, 1.1, 0.55, stoneD, { wallKick: false, seg: 12, taper: 1 });
     K.column(tx, tz, 0.28, 3.4, wood, { wallKick: false, seg: 7, taper: 0.6 });
     for (const [dx, dy, dz, r] of [[0, 4.0, 0, 1.4], [0.9, 3.6, 0.5, 0.95], [-0.8, 3.7, -0.4, 1.0], [0.2, 4.7, -0.3, 0.9]])
@@ -182,7 +185,7 @@ export function buildHallArena(L){
       K.deco(new THREE.BoxGeometry(1.9, 0.06, 0.7), trim, bx, 0.45, bz);
     }
     for (const [cx, cz] of [[gx - 3.6, gz - 2.8], [gx - 4.0, gz + 1.6]]){   // kyber crystals growing from the stone
-      K.column(cx, cz, 0.55, 0.3, stoneD, { wallKick: false, seg: 7, taper: 1 });
+      K.column(cx, cz, 0.55, 0.3, stoneD, { wallKick: false, seg: 7, taper: 1 }); spot('kyber', cx, 0.8, cz);
       for (let k = 0; k < 4; k++) K.deco(new THREE.ConeGeometry(0.12 + R() * 0.08, 0.8 + R() * 0.7, 5), glow, cx + (R() - 0.5) * 0.6, 0.6 + R() * 0.3, cz + (R() - 0.5) * 0.6, (R() - 0.5) * 0.6, 0, (R() - 0.5) * 0.6).userData.passThrough = true;
     }
     K.sign('MEDITATION GARDEN', gx, 2.5, gz + 4.6, 0, { w: 3.8 }); }
@@ -244,6 +247,7 @@ export function buildHallArena(L){
     const f = K.deco(new THREE.ConeGeometry(0.34, 0.75, 8), flame, x, 1.72, z);
     f.userData.passThrough = true;
     K.deco(new THREE.SphereGeometry(0.3, 10, 8), glow, x, 1.5, z).userData.passThrough = true;
+    spot('fire', x, 1.7, z, 0.8); spot('kyber', x, 1.7, z);
     mark('braziers', true);
   }
   shared.templeBrazier = null;

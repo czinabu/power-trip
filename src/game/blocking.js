@@ -27,8 +27,8 @@
 import { G, shared, player, enemies } from '../state.js';
 import { net, connected } from '../net/session.js';
 import { playerPos } from '../player/helpers.js';
-import { findClearSpawn, groundAt, segBlockedBySolids } from '../world/collision.js';
-import { sightClear } from '../world/camblock.js';
+import { findClearSpawn, groundAt, segBlockedBySolids, segBlockedTall, spotBlocked } from '../world/collision.js';
+import { sightClear, cameraClearance } from '../world/camblock.js';
 import { allies } from '../allies/squad.js';
 import { partnerStand, holdPartner, releasePartners } from '../net/partner.js';
 import { endFinisher } from '../player/jedi/finisher.js';
@@ -65,6 +65,27 @@ export function settleHero(){
   if (player.vis) player.vis.rotation.set(0, 0, 0);   // (a flip's roll, a wall-run's lean)
   const pp = playerPos(), gy = groundAt(pp.x, pp.z, pp.y + 0.6);
   if (pp.y > gy + 0.02 || pp.y < gy - 0.3 || !player.grounded){ pp.y = gy; player.vy = 0; player.grounded = true; }
+}
+
+/* ---------- a start with its back to a wall ----------
+   The play camera stands up to `back` m behind the hero. From a start spot closer than that to a wall (a shop's door, a
+   parked ship's ramp) the fight would open on the back of a helmet, or inside the ship, so the hero is walked out, the
+   way they face, until the camera fits behind them: but never up against something in front (the people an opening
+   talks to stand there: cutscene.js castSpots). st: [x, z, yaw]; the same spot on every screen in co-op */
+const OUT = { back: 4.9, up: 1.6, most: 4, ahead: 3.6 };
+export function roomToLook(st){
+  const [x, z, yaw = 0] = st, sx = Math.sin(yaw), sz = Math.cos(yaw);
+  const ahead = (px, pz) => !segBlockedBySolids(px, pz, px + sx * OUT.ahead, pz + sz * OUT.ahead);
+  let best = st, most = -1;
+  for (let d = 0; d <= OUT.most; d += 0.5){
+    const px = x + sx * d, pz = z + sz * d;
+    if (d && (segBlockedTall(x, z, px, pz, 1.2) || !ahead(px, pz))) break;
+    if (d && spotBlocked(px, pz, 0.8)) continue;
+    const y = groundAt(px, pz, 2) + 1.9, room = cameraClearance(px, y, pz, px - sx * OUT.back, y + OUT.up, pz - sz * OUT.back);
+    if (room > most + 0.02){ most = room; best = d ? [px, pz, yaw] : st; }
+    if (room > 0.99) break;
+  }
+  return best;
 }
 
 /* ---------- marks ---------- */

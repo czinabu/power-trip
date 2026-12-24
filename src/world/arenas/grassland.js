@@ -7,6 +7,7 @@ import { hazardZones, shared, solids, pillars } from '../../state.js';
 import { spawnBarrel } from '../hazards.js';
 import { arenaKit, seeded } from './kit.js';
 import { fieldKit, coverSpots, strike } from './field.js';
+import { spot } from '../spots.js';
 
 /* THE GRASS SEA (150 across, half 75). A big open battle from one end to the other, built for squads:
      · the LANDING FIELD in the north (z +48…+68): the allied pad with a gunship on it, supply crates, two flak guns and
@@ -108,16 +109,16 @@ export function buildGrasslandArena(L){
   for (const sx of [-1, 1]) for (const dz of [-6, 0, 6]) K.deco(new THREE.SphereGeometry(0.18, 8, 6), lamp, sx*9.2, 0.36, 58 + dz);
   const ship0 = F.mark();
   gunship(K, 0, 59.5, { hull: pal.ship ?? 0xb8b4a8, dark: metal, mark: pal.shipMark ?? 0xa04a2a, glow: lamp, glass: pal.glass ?? 0x2a3440 });
-  named.ship = shared.arenaGroup.children.slice(ship0);
+  named.ship = shared.arenaGroup.children.slice(ship0); spot('engine', 0, 1.5, 62, 1.3);
   for (const [x, z, f] of [[-16, 52, 1], [16, 54, -1], [-28, 60, 1], [28, 60, -1], [-6, 46, -1], [38, 50, 1]]) F.crates(x, z, crate, stoneD, f);
   for (const w of PLAN.bags) F.wall(w, { body: bag, cap: bag }, { bags: true });
   for (const [x, z, ry] of [[-20, 48, 0.5], [20, 48, -0.4]]) flak(K, x, z, ry, { bag, gun: imp, metal });
   // a comms mast by the pad
   K.column(-14, 64, 0.35, 9, metal, { wallKick: false, seg: 6, taper: 0.5 });
-  K.deco(new THREE.SphereGeometry(0.22, 8, 6), lamp, -14, 9.4, 64);
+  K.deco(new THREE.SphereGeometry(0.22, 8, 6), lamp, -14, 9.4, 64); spot('mast', -14, 4, 64, 1.2);
   // the fighter that didn't make it back: nose down short of the pad, burnt grass round it
   wreck(K, -38, 52, { hull: pal.ship ?? 0xb8b4a8, dark: stoneD, mark: pal.shipMark ?? 0xa04a2a });
-  F.crater(-38, 52, 5, scorch);
+  F.crater(-38, 52, 5, scorch); spot('wreck', -38, 1.6, 52, 1.2); spot('fire', -36, 1, 50, 1.3);
 
   // ---- the GRASS — winding ridges, spire clusters and the giants, boulders, swells ----
   const turf = new THREE.MeshStandardMaterial({ color: pal.turf ?? L.floor ?? 0x7e8448 });
@@ -159,6 +160,7 @@ export function buildGrasslandArena(L){
 
   // ---- the DOWNED WALKER — the high ground of the field ----
   F.walkerHulk(PLAN.walker[0], PLAN.walker[1], true, { hull: metal, dark: imp, plate: metal, crate, glow: red });
+  spot('wreck', PLAN.walker[0], 3, PLAN.walker[1], 1.6);
 
   // ---- the CRATERS and the mortar strikes that keep landing on them (staggered, so they never fire together) ----
   PLAN.craters.forEach(([x, z, r], i) => {
@@ -174,18 +176,19 @@ export function buildGrasslandArena(L){
   K.deco(new THREE.BoxGeometry(12.2, 0.2, 8.2), stripe, 0, 3.45, -57);
   K.deco(new THREE.PlaneGeometry(3, 1.2), lamp, 0, 2.1, -52.98);
   K.box(7.2, -54.6, 1.2, 1.2, 2.2, metal); K.box(9.2, -53.6, 0.8, 0.8, 1.1, crate);
+  spot('generator', 0, 1.6, -52.6, 1.5); spot('radio', 0, 2, -53);
   // the comms mast and its dish
   K.column(16, -60, 0.7, 12, imp, { wallKick: false, seg: 6, taper: 0.5 });
   K.box(16, -60, 1.4, 1.4, 0.6, imp);
   K.deco(new THREE.CylinderGeometry(2.2, 0.4, 0.8, 12, 1, true), metal, 16, 11.4, -59.4, 0.9, 0, 0);
-  K.deco(new THREE.SphereGeometry(0.24, 8, 6), red, 16, 12.6, -60);
+  K.deco(new THREE.SphereGeometry(0.24, 8, 6), red, 16, 12.6, -60); spot('mast', 16, 5, -60, 1.4);
   // the overwatch gantry, west of the bunker
   K.gantry(-24, -60, { a: imp, b: metal, strut: imp, beacon: pal.beacon ?? 0xff5040 }, [1, 1]);
   // fuel drums by the gates and on the walker's approach
   for (const [x, z] of [[-8, -45], [8, -45], [-28, -46], [30, -46], [-21, 0], [-26, -7]]) spawnBarrel(V3(x, 0, z));
   // a TIE fighter the flak brought down, smashed against the ground by the west wall
   tieWreck(K, -55, -47, { hull: pal.tie ?? 0x6a7078, panel: pal.tiePanel ?? 0x2a2d34, glow: red });
-  F.crater(-55, -47, 5.5, scorch);
+  F.crater(-55, -47, 5.5, scorch); spot('wreck', -55, 2, -47, 1.2); spot('fire', -53, 1, -45, 1.3);
   // the outpost has been under fire for a while: scorch marks along its north face and across the approach
   for (const [x, z, r] of [[-24, -38, 2.4], [6, -37, 2], [27, -38.5, 2.6], [-6, -26, 2.2], [40, -26, 2], [-36, -12, 2.4], [12, 30, 2]]) F.crater(x, z, r, scorch);
 }

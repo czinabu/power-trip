@@ -77,7 +77,12 @@ run). The three plans grow with the campaign:
 - The north lane (the player's spawn side) stays clear. Enemy spawns use `edgeSpawn()` in `collision.js`, which
   picks a ring spot clear of solids, vents and hazard zones.
 - Drums never sit in a hazard zone or vent radius, and vents never overlap each other.
-- The camera pulls in (`cameraClearance()`) when tall cover sits between it and the hero, instead of clipping.
+- A prop between the camera and the hero turns see-through, and one the camera would end up inside pulls it in
+  (`cameraClearance()`). Both go by the baked props. Something solid that is never baked because it leaves or opens (a parked
+  ship, a blast door) has to be handed over with `liveProp(group, its colliders, parts that stay solid)` from
+  `world/camblock.js`, or backing up to it fills the screen with its hull.
+- Leave the camera about 5 m behind a mission's `start`. One with its back to a wall or a ship is walked out, the way the
+  hero faces, until the lens fits (`game/blocking.js` `roomToLook`), but only as far as there is open floor ahead.
 
 ## Scale
 

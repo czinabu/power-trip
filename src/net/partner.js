@@ -33,6 +33,7 @@ import { on, send, sendEvery, connected, net } from './session.js';
 import { savedName, hasName, setName, forgetName, forgetAll, nameOf } from './names.js';
 import { fxOut, makePartnerFx, updatePartnerFx } from './partner-fx.js';
 import { profileCard, cleanCard } from '../game/profile.js';
+import { engine } from '../audio/sky.js';
 import { setDevice, myDevice } from './invite.js';
 import { crestSvg } from '../ui/crest.js';
 
@@ -63,7 +64,7 @@ function build(P, picks, heroName){
   P.track.to = P.track.from = null;   // a fresh rig: the next pose snaps on
   dress(P, heroName);
   slim(puppet, { partner: P.hero });   // the outfit merged, the other heroes' gone: far fewer draws (player/model/slim.js)
-  if (!P.built){ scene.add(puppet.group); P.built = true; }
+  if (!P.built){ scene.add(engine(puppet.group, 'jetpack', { bus: 'sfx', power: () => P.hero === 'mando' && puppet.jetGlow ? puppet.jetGlow[0].material.opacity : 0 })); P.built = true; }   // (their jetpack, while it burns)
 }
 
 /* show only the parts of the chosen hero (the same switch player/hero.js makes for the local player); which weapon is

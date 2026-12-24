@@ -6,6 +6,7 @@ import { V3 } from '../../utils.js';
 import { hazardZones, solids, shared } from '../../state.js';
 import { spawnBarrel } from '../hazards.js';
 import { arenaKit, seeded } from './kit.js';
+import { spot } from '../spots.js';
 
 /* THE HANGAR CAVE (half-size 30, from its level's arena). The base's last hangar, half packed up: a duelling floor with its cover pushed to the
    walls, so a blade-to-blade fight has room in the middle and somewhere to break off at the edges.
@@ -55,7 +56,7 @@ export function buildHangarArena(L){
       put(new THREE.PlaneGeometry(H*2 - 16, W - 2.5), shield, 0, (W - 2.5)/2, off);
       put(new THREE.PlaneGeometry(200, W + 8), skyO, 0, (W + 8)/2, off + 70);
       put(new THREE.PlaneGeometry(200, 70), snowO, 0, -0.05, off + 35).rotation.x = -Math.PI/2;
-      named.mouth = { off, parts: since(n0) };
+      named.mouth = { off, parts: since(n0) }; for (const x of [-H*0.45, 0, H*0.45]) spot('field', x, 3, off, 1.4);
       continue;
     }
     // ice slabs in front of the rock, uneven, so the wall reads as a cave and not a room
@@ -93,7 +94,7 @@ export function buildHangarArena(L){
     K.deco(new THREE.BoxGeometry(1.0, 0.4, 0.9), stripe, x, 1.35, z - 1.4*f);
     K.deco(new THREE.BoxGeometry(1.6, 0.3, 1.4), metalD, x, 1.35, z + 0.8*f);
     for (const sx of [-1, 1]) K.deco(new THREE.CylinderGeometry(0.14, 0.14, 1.6, 6), metalD, x + sx*1.9, 0.7, z + 0.4, Math.PI/2, 0, 0);   // gun pods under the wings
-    named.speeders.push({ x, z, f, parts: since(n0) });
+    named.speeders.push({ x, z, f, parts: since(n0) }); spot(f > 0 ? 'welder' : 'engine', x, 1.2, z, 0.8);
   }
 
   // ---- CARGO PODS by the walls, and the COOLANT TANK ----
@@ -108,7 +109,7 @@ export function buildHangarArena(L){
   podAt(-19, 10, 1.5, 2.6);
   named.tank = K.column(17*S, -6*S, 1.4, 4.4, metal, { seg: 14, taper: 1 });
   K.deco(new THREE.CylinderGeometry(1.45, 1.45, 0.3, 14), stripe, 17*S, 3.2, -6*S);
-  K.deco(new THREE.CylinderGeometry(0.9, 1.4, 0.6, 14), metalD, 17*S, 4.7, -6*S);
+  K.deco(new THREE.CylinderGeometry(0.9, 1.4, 0.6, 14), metalD, 17*S, 4.7, -6*S); spot('tank', 17*S, 2, -6*S, 1.3); spot('vent', 17*S, 4.5, -6*S);
 
   // ---- the maintenance GANTRY (the overwatch climb) in the north-east ----
   K.gantry(19*S, -20*S, { a: metalD, b: metal, strut: stripe, beacon: pal.lamp ?? 0xffc070 }, [-1, 1]);
@@ -116,7 +117,7 @@ export function buildHangarArena(L){
   // ---- the roof SHEDS ICE: two marked spots under the ribs where it comes down ----
   [[-7*S, -6*S], [8*S, -16*S]].forEach(([x, z], i) => {
     K.deco(new THREE.RingGeometry(1.8, 2.1, 24), mark, x, 0.03, z, -Math.PI/2);
-    K.deco(new THREE.ConeGeometry(0.5, 2.2, 6), ice, x, W - 1.1, z, Math.PI, 0, 0).castShadow = false;
+    K.deco(new THREE.ConeGeometry(0.5, 2.2, 6), ice, x, W - 1.1, z, Math.PI, 0, 0).castShadow = false; spot('drip', x, 0.1, z);
     hazardZones.push({ kind: 'point', cx: x, cz: z, r: 2.0, period: 10, warnDur: 1.6, activeDur: 0.8, dmg: 16, color: pal.shed ?? 0xbfe8ff, flash: true, t: i * 5 });
   });
 

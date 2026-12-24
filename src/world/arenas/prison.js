@@ -6,6 +6,7 @@ import { V3 } from '../../utils.js';
 import { shared, hazardZones } from '../../state.js';
 import { spawnBarrel } from '../hazards.js';
 import { arenaKit } from './kit.js';
+import { spot } from '../spots.js';
 
 /* THE PRISON YARD (half-size 30, from its level's arena). A grey Imperial yard walled in cell blocks, built for a fight that never stays on the
    ground:
@@ -77,7 +78,7 @@ export function buildPrisonArena(L){
   [[-8, -8], [8, -8], [-8, 8], [8, 8]].forEach(([x, z], i) => {
     K.deco(new THREE.PlaneGeometry(3.2, 3.2), shock, x, 0.04, z, -Math.PI/2);
     for (let k = -1.2; k <= 1.21; k += 0.6) K.deco(new THREE.BoxGeometry(3.2, 0.04, 0.1), imp, x, 0.05, z + k);
-    named.grates.push([x, z]);
+    named.grates.push([x, z]); spot('pylon', x, 0.2, z);
     hazardZones.push({ kind: 'point', cx: x, cz: z, r: 1.9, period: 7, warnDur: 1.4, activeDur: 0.9, dmg: 14, color: shockC, flash: true, t: i * 1.75 });
   });
 
@@ -103,6 +104,7 @@ export function buildPrisonArena(L){
   // ---- the GUARD TOWERS (the overwatch climb) ----
   K.gantry(-21*S, -21*S, { a: imp, b: wallD, strut: wall, beacon: pal.red ?? 0xff3a2a }, [1, 1]);
   K.gantry(21*S, 21*S, { a: imp, b: wallD, strut: wall, beacon: pal.red ?? 0xff3a2a }, [-1, -1]);
+  for (const s of [-1, 1]) spot('radio', s*21*S, 4, s*21*S, 1.3);   // the guards up in them
 
   // ---- the HOLDING PENS along the east wall: short partitions you vault ----
   for (const z0 of [-7, -1, 5]){
@@ -121,7 +123,7 @@ export function buildPrisonArena(L){
     K.column(x, z, 0.18, 4.6, imp, { wallKick: false, seg: 8, taper: 1 });
     K.deco(new THREE.BoxGeometry(0.7, 0.24, 0.4), imp, x, 4.7, z);
     K.deco(new THREE.BoxGeometry(0.5, 0.08, 0.3), lamp, x, 4.56, z).userData.noBake = true;
-    named.posts.push([x, z]);
+    named.posts.push([x, z]); spot('generator', x, 3, z, 0.4);
   }
   for (const [x, z] of [[-21, -13], [10, -22], [21, 9]]) spawnBarrel(V3(x*S, 0, z*S));
 }

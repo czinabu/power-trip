@@ -8,6 +8,8 @@ import { spawnBarrel } from '../hazards.js';
 import { arenaKit, seeded } from './kit.js';
 import { buildSanctum, shelfFaces } from '../sanctum.js';
 import { skin } from '../dress.js';
+import { spot } from '../spots.js';
+import { liveProp } from '../camblock.js';
 
 /* THE BURNING ARCHIVE (half-size 30, from its level's arena). The great reading hall under the temple, its vault burned through in places:
      · the READING DAIS in the middle: a low stepped round of stone with the archive's holocron plinth on top;
@@ -58,10 +60,11 @@ export function buildArchiveArena(L){
   at.plinth = K.box(0, 0, 0.45, 0.45, 2.0, stoneD);
   const cube = K.deco(new THREE.BoxGeometry(0.42, 0.42, 0.42), holo, 0, 2.35, 0, Math.PI/4, Math.PI/4, 0);
   cube.userData.noBake = true; at.cube = cube; at.vault = W + 13;
+  spot('holo', 0, 2.35, 0);
   if (L.route){   // the mission's route (archive-route.js): the floor gives way under it, so it stays a piece of its own
     const g = new THREE.Group(), kids = shared.arenaGroup.children.slice(d0); for (const m of kids) g.add(m);
     g.userData.noBake = true; shared.arenaGroup.add(g);
-    shared.archive = { dais: g, daisSolids: solids.slice(s0) }; for (const c of shared.archive.daisSolids) c.live = true;
+    shared.archive = { dais: g, daisSolids: solids.slice(s0) }; for (const c of shared.archive.daisSolids) c.live = true; liveProp(g, shared.archive.daisSolids);
     at.steps = []; at.plinth = at.cube = null;
   }
 
@@ -98,6 +101,7 @@ export function buildArchiveArena(L){
         const f = K.deco(new THREE.ConeGeometry(0.42, 1.1 + R()*0.6, 7), n % 2 ? fire : ember, fx, h + 0.75, fz);
         f.userData.noBake = true; f.castShadow = false; st.flames.push(f);
       }
+      spot('blaze', x, h, z);
       hazardZones.push({ kind: 'line', cx: x, cz: z, dirX: ax ? 1 : 0, dirZ: ax ? 0 : 1, halfLen: hl, halfW: 1.6,
                          period: 9, warnDur: 1.5, activeDur: 1.1, dmg: 18, color: pal.fire ?? 0xff8a2a, flash: true, t: R() * 9 });
     }

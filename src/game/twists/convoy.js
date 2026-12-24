@@ -23,7 +23,8 @@ import { showBanner } from '../../ui/banners.js';
 import { floater } from '../../fx/floaters.js';
 import { burst } from '../../fx/particles.js';
 import { sparks, puff, explosion } from '../../fx/ink.js';
-import { S as SFX, sfx } from '../../audio/sfx.js';
+import { S as SFX } from '../../audio/sfx.js';
+import { engine } from '../../audio/sky.js';
 
 const N = 3, DECK = 1.46, GUN_Z = -2.35, GUN_Y = 2.35;   // trucks · the bed's height · where the gun stands on it
 const RIDE = 0, HIT = 1, OVER = 1.1;                    // rolling · found by the gunship · s a truck takes to go over
@@ -66,8 +67,8 @@ export default {
   mood: null,
   begin(tw, ctx){
     const S = TW.s = { p: tw.after ? HIT : RIDE, t: 0, d: 0, at: [], pos: [], m: [], hit: Array(N).fill(tw.after ? -9 : null), from: null,
-                       on: true, air: false, hop: null, foe: null, out: 0, heat: 0, next: 3.6, sol: [], mine: 0, mineT: 0, hum: 0 };
-    for (let i = 0; i < N; i++){ const m = prop(truckMesh(i === 0, i)); m.visible = false; S.m.push(m); }
+                       on: true, air: false, hop: null, foe: null, out: 0, heat: 0, next: 3.6, sol: [], mine: 0, mineT: 0 };
+    for (let i = 0; i < N; i++){ const m = prop(truckMesh(i === 0, i)); m.visible = false; S.m.push(engine(m, 'truck', { bus: 'sfx', power: () => S.hit[i] == null ? 1 : 0 })); }
     if (tw.after){ for (let i = 0; i < N; i++){ const w = wreckOf(tw, i); S.at[i] = [w.x, w.z, w.yaw]; } return; }
     if (ctx.guest || !ctx.s || !ctx.s.P) return;
     S.d = ctx.s.d; this.place(tw, S, ctx.s); this.bed(S, ctx.s, ctx.quarry, 1, 0);
@@ -120,8 +121,6 @@ export default {
       this.solid(S, i, over >= 1 ? 2 : over || i === 0 && !(S.on && !S.air) && Math.hypot(a[0] - (S.qx ?? 1e3), a[1] - (S.qz ?? 1e3)) < 5 ? 0 : 1, P, sd);
     });
     if (S.p === RIDE) this.gun(tw, S, dt, p);
-    // the engines, and the air they push
-    const a = S.pos[0]; if (a && S.hit[0] == null && (S.hum -= dt) <= 0){ S.hum = 0.45; const d = Math.hypot(a[0] - p.x, a[1] - p.z); if (d < 40) sfx(64, 0.55, 'sawtooth', 0.045 * (1 - d / 44), 58); }
   },
   burn(dt, x, y, z, yaw){
     const f = rand(-2.6, 2.6), fx = x + Math.sin(yaw) * f, fz = z + Math.cos(yaw) * f;

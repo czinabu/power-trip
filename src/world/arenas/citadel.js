@@ -7,6 +7,7 @@ import { V3 } from '../../utils.js';
 import { shared, hazardZones, solids } from '../../state.js';
 import { spawnBarrel } from '../hazards.js';
 import { arenaKit, seeded } from './kit.js';
+import { spot } from '../spots.js';
 
 /* THE IRON CITADEL (half-size 32). An iron-walled yard at the heart of the Magistrate's fortress, open to a sky of
    foundry smoke. Laid out like the other throne fight (world/arenas/sith.js), so the boss comes down off the dais the
@@ -37,7 +38,7 @@ export function buildCitadelArena(L){
   const at = shared.anchors = { walls: [], caps: [], pillars: [], fires: [], grates: [] };   // the pieces redrawn once the layout stands (citadel-look.js)
   const flame = (x, y, z, s = 1) => { for (let n = 0; n < 3; n++){
     const f = K.deco(new THREE.ConeGeometry(0.34*s, (0.9 + R()*0.6)*s, 7), n % 2 ? fire : ember, x + (n - 1)*0.4*s, y + 0.45*s, z + (R() - 0.5)*0.4*s);
-    f.userData.noBake = true; f.userData.passThrough = true; f.castShadow = false; } };
+    f.userData.noBake = true; f.userData.passThrough = true; f.castShadow = false; } spot('fire', x, y, z, s); };
   // a helmet: a dome, a T-visor (facing +z unless turned)
   const helmet = (x, y, z, s = 1, ry = 0) => {
     const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry;
@@ -71,6 +72,7 @@ export function buildCitadelArena(L){
   // ---- the THRONE: a seat of stacked helmets on three rises, his furnace glowing behind it ----
   at.back = K.deco(new THREE.BoxGeometry(20, 18, 2), ironD, 0, 9, -(off + 1.2));
   at.eye = K.deco(new THREE.CircleGeometry(4.2, 28), molten, 0, 10, -(off + 0.15));   // the furnace's eye, through the wall
+  spot('forge', 0, 6, -off, 1.6);
   for (const [hx, hz, h, z] of [[8, 2.6, 0.4, -(H - 2.6)], [6, 2.0, 0.8, -(H - 2.0)], [4, 1.4, 1.2, -(H - 1.4)]]){
     K.box(0, z, hx, hz, h, iron, { climbable: true });
     K.deco(new THREE.BoxGeometry(hx*2 + 0.06, 0.06, 0.12), new THREE.MeshBasicMaterial({ color: fireC }), 0, h + 0.01, z + hz).userData.noBake = true;
@@ -92,6 +94,7 @@ export function buildCitadelArena(L){
     for (let a = 0; a < Math.PI*2; a += Math.PI/8) K.deco(new THREE.CylinderGeometry(0.06, 0.06, 3.4, 5), ironD, cx + Math.cos(a)*2.1, 2.0, cz + Math.sin(a)*2.1);
     K.deco(new THREE.CylinderGeometry(2.3, 2.3, 0.2, 16), ironD, cx, 3.7, cz);
     solids.push({ x: cx, z: cz, r: 2.15, h: 3.8 });   // (the bars stand all round it: a solid drum you can stand on)
+    spot('chain', cx, 2.5, cz);
   }
 
   // ---- the IRON PILLARS: two rows down the yard, fire baskets on top ----
@@ -121,6 +124,7 @@ export function buildCitadelArena(L){
     at.grates.push(K.deco(new THREE.BoxGeometry(4.6, 0.06, 4.6), ironD, x, 0.03, z));
     for (let t = -1.8; t <= 1.8; t += 0.6) K.deco(new THREE.BoxGeometry(0.12, 0.07, 4.2), new THREE.MeshBasicMaterial({ color: fireC }), x + t, 0.04, z).userData.noBake = true;
     hazardZones.push({ kind: 'point', cx: x, cz: z, r: 2.4, period: 10, warnDur: 1.6, activeDur: 1.0, dmg: 18, color: fireC, flash: true, t: i * 3.3 });
+    spot('lava', x, 0.1, z, 0.8);
   });
 
   // ---- the LIFT TOWER (the overwatch climb) in the south-west ----

@@ -25,6 +25,7 @@ import { damageBoss } from '../boss/boss.js';
 import { blastAllies } from '../allies/squad.js';
 import { civBlast } from '../game/civilians.js';
 import { sweepSolids, sweepT, groundAt, blastCovered } from '../world/collision.js';
+import { matterAt, underfoot } from '../world/matter.js';
 
 export const grenades = [];
 const ballGeo = new THREE.SphereGeometry(0.16, 10, 8);
@@ -50,6 +51,8 @@ export function lobClear(from, at){
   }
   return true;
 }
+// a metal ball knocking on what it lands on, or on the wall it met
+const clink = (p, on) => { S.knock(p, 'metal', 0.4, 1.7); S.knock(p, on || underfoot(LOB_B.set(p.x, p.y - BALL_R, p.z)), 0.5, 1.3); };
 // a detonator that met a wall in flight drops off it on the thrower's side, and its landing mark goes where it really comes to rest
 function bounceOff(n, prev){
   const p = n.ball.position;
@@ -57,7 +60,7 @@ function bounceOff(n, prev){
   const dx = p.x - prev.x, dz = p.z - prev.z, l = Math.hypot(dx, dz) || 1;
   p.x -= dx / l * 0.12; p.z -= dz / l * 0.12;   // (off the face, not in it)
   n.drop = { x: -dx / l * 2, z: -dz / l * 2, y: 0 };
-  sfx(220, 0.05, 'square', 0.04, 140);
+  clink(p, matterAt(p, 0.6));
 }
 
 // lob one from `from` onto `at`. friendly: thrown by a mind-tricked grenadier (hurts foes, never you)
@@ -130,7 +133,7 @@ export function updateGrenades(dt){
       p.x += n.drop.x * dt; p.y += n.drop.y * dt; p.z += n.drop.z * dt;
       if (sweepSolids(LOB_PREV.x, LOB_PREV.y, LOB_PREV.z, p.x, p.y, p.z, BALL_R)){ p.x = LOB_PREV.x; p.z = LOB_PREV.z; n.drop.x = n.drop.z = 0; }
       const floor = groundAt(p.x, p.z, p.y + 0.3) + BALL_R;
-      if (p.y <= floor){ p.y = floor; n.drop = null; n.landed = true; if (n.onLand) n.onLand(p); burst(p, 0x888888, 3, 2, 2); sfx(160, 0.06, 'square', 0.04, 120); }
+      if (p.y <= floor){ p.y = floor; n.drop = null; n.landed = true; if (n.onLand) n.onLand(p); burst(p, 0x888888, 3, 2, 2); clink(p); }
       n.ring.position.set(p.x, floor - BALL_R + 0.07, p.z); n.fill.position.copy(n.ring.position).setY(n.ring.position.y - 0.005);
     } else if (!n.landed){
       n.t += dt;
@@ -140,7 +143,7 @@ export function updateGrenades(dt){
       n.ball.rotation.x += dt * 9;
       const p = n.ball.position;
       if (sweepSolids(LOB_PREV.x, LOB_PREV.y, LOB_PREV.z, p.x, p.y, p.z, BALL_R)) bounceOff(n, LOB_PREV);   // it met a wall: it drops off it
-      else if (k >= 1){ n.landed = true; if (n.onLand) n.onLand(n.to); burst(n.to, 0x888888, 3, 2, 2); sfx(160, 0.06, 'square', 0.04, 120); }
+      else if (k >= 1){ n.landed = true; if (n.onLand) n.onLand(n.to); burst(n.to, 0x888888, 3, 2, 2); clink(p); }
     }
     // the fuse: the fill closes on the rim, the core blinks faster
     const burn = 1 - clamp(n.fuse / n.fuseMax, 0, 1);

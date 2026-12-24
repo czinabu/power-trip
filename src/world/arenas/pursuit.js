@@ -8,6 +8,8 @@ import { V3 } from '../../utils.js';
 import { mound } from '../collision.js';
 import { arenaKit, seeded } from './kit.js';
 import { toon, inkify } from '../ink.js';
+import { spot } from '../spots.js';
+import { liveProp } from '../camblock.js';
 
 /* THE SPACEPORT RUN (56 wide × 320 long: x −28…28, z −160…160). Not a battlefield but a ROUTE: one street that snakes
    north through the town to the docking bay, every other square metre packed with buildings. The quarry runs it a
@@ -165,13 +167,14 @@ export function buildPursuitArena(L){
     }
     at.stalls[at.stalls.length] = K.deco(new THREE.BoxGeometry(alongZ ? 2.0 : 3.6, 0.06, alongZ ? 3.6 : 2.0), cloth[ci % cloth.length], x, 2.55, z, 0, 0, alongZ ? -side * 0.18 : 0);
     solids.push({ x, z, hx: alongZ ? 1.0 : 1.8, hz: alongZ ? 1.8 : 1.0, y0: 2.35, h: 2.75, box: true, soft: true });   // the awning: walk under it, land on it
+    spot('flag', x, 2.5, z, 0.8); if (ci % 3 === 0) spot('crowd', x * 1.5, 1.6, z, 0.8);   // (the town went indoors: voices behind the walls)
   };
   const crates = (x, z, tall) => {        // a stack: a low crate beside a taller one (a two-move climb)
     K.box(x, z, 0.75, 0.75, 1.1, crate);
     if (tall) K.box(x + 1.4, z + 0.2, 0.7, 0.7, 2.1, crate);
   };
   const lamp = (x, z) => { at.lamps[at.lamps.length] = K.column(x, z, 0.12, 3.2, metal, { wallKick: false, seg: 6 }); K.deco(new THREE.SphereGeometry(0.22, 8, 6), warm, x, 3.35, z); };
-  const banner = (x0, x1, z, y, ci) => at.banners.push(K.deco(new THREE.BoxGeometry(Math.abs(x1 - x0), 0.9, 0.04), cloth[ci % cloth.length], (x0 + x1)/2, y, z));
+  const banner = (x0, x1, z, y, ci) => { at.banners.push(K.deco(new THREE.BoxGeometry(Math.abs(x1 - x0), 0.9, 0.04), cloth[ci % cloth.length], (x0 + x1)/2, y, z)); spot('flag', (x0 + x1)/2, y, z, 1.2); };
 
   // ---- START YARD: your ride, parked ----
   K.box(-5.2, -151, 1.1, 2.4, 0.9, metal);
@@ -199,6 +202,7 @@ export function buildPursuitArena(L){
   K.column(-10, -98, 1.3, 3.2, metal, { seg: 10 });
   K.deco(new THREE.CylinderGeometry(1.6, 1.6, 2.2, 12), metal, -10, 4.3, -98);
   solids.push({ x: -10, z: -98, r: 1.6, h: 5.4 });   // the tank, wider than its stand
+  spot('tank', -10, 3, -98); spot('drip', -9, 0.1, -96.6);
   K.box(-6, -91.2, 1.6, 0.6, 1.0, imp);
   crates(-22, -97, true); lamp(4, -89);
 
@@ -206,7 +210,7 @@ export function buildPursuitArena(L){
   for (let z = -86; z < -48; z += 6) K.deco(new THREE.BoxGeometry(8, 0.03, 0.9), cloth[(z / 6) & 3], -19, 4.4 + (z & 1) * 0.6, z, 0.05, 0, 0).userData.passThrough = true;   // laundry on a line: brushed through
   K.box(-20, -70, 3, 0.18, 2.1, trim);                                     // the fence: mantle it, or the gap at x −17…−15
   for (let x = -22.6; x < -17; x += 1.1) K.deco(new THREE.BoxGeometry(0.1, 2.3, 0.3), dark, x, 1.15, -70);
-  crates(-21.5, -82, false); crates(-17, -57, true);
+  crates(-21.5, -82, false); crates(-17, -57, true); for (const z of [-80, -66, -52]) spot('flag', -19, 4.5, z);
   for (const z of [-80, -60]) K.deco(new THREE.CylinderGeometry(0.12, 0.12, 8, 6), metal, -22.85, 3.2, z, Math.PI/2, 0, 0);   // a pipe on the wall
 
   // ---- THE ROOFLINE LANE (shortcut): a crate climb, a wall to mantle, a raised run along the top, a barrier to vault ----
@@ -222,7 +226,7 @@ export function buildPursuitArena(L){
   K.column(-14, -40, 0.4, 5.2, metal, { wallKick: false, seg: 8 });
   for (const y of [1.6, 3.2]) K.deco(new THREE.CylinderGeometry(0.75, 0.75, 0.25, 10), metal, -14, y, -40);
   solids.push({ x: -14, z: -40, r: 0.75, h: 3.33 });   // its collector rings
-  K.deco(new THREE.SphereGeometry(0.16, 8, 6), warm, -14, 5.4, -40);
+  K.deco(new THREE.SphereGeometry(0.16, 8, 6), warm, -14, 5.4, -40); spot('generator', -14, 2, -40); spot('drip', -13.4, 0.1, -40.6);
   crates(22, -48, true); lamp(-20, -39.5);
 
   // ---- THE TERRACES: three tiers up to a high walkway (climb them), a stair lane on the east side for foes (the
@@ -242,6 +246,7 @@ export function buildPursuitArena(L){
   at.statue = K.column(7, 18, 0.7, 4.6, wall, { seg: 8 });
   at.head = K.deco(new THREE.SphereGeometry(0.75, 10, 8), wall, 7, 5.1, 18);
   solids.push({ x: 7, z: 18, r: 0.7, h: 5.8 });   // the statue's head
+  spot('stream', 7, 0.9, 18, 1.4);
   for (const [x, z] of [[-20, 4], [20, 10], [16, 26], [-4, 26], [-20, 18]]){
     K.box(x, z, 1.2, 1.2, 0.9, trim);
     at.shrubs[at.shrubs.length] = K.deco(new THREE.SphereGeometry(0.9, 8, 6), new THREE.MeshStandardMaterial({ color: 0x5a7a3a, roughness: 0.9 }), x, 1.3, z);
@@ -273,6 +278,7 @@ export function buildPursuitArena(L){
   for (const x of [-24.4, 24.4]) K.box(x, 83, 0.3, 0.3, 9, imp);
   K.deco(new THREE.BoxGeometry(48, 0.8, 0.8), imp, 0, 9.2, 83);
   solids.push({ x: 0, z: 83, hx: 24, hz: 0.4, y0: 8.8, h: 9.6, box: true });   // the crane's beam, overhead
+  spot('chain', 0, 8, 83, 1.6); spot('welder', -15, 1.5, 85.6); spot('works', 25, 2, 90, 1.2);
 
   // ---- THE STACK LANE (shortcut): crates up, a wall, a raised run, a barrier, then down into the bay ----
   crates(-22.6, 98, true);
@@ -293,7 +299,7 @@ export function buildPursuitArena(L){
     for (const sx of [-1, 1]) K.deco(new THREE.BoxGeometry(0.35, 0.04, 17.4), stripe, px + sx * 9.6, 0.23, pz);
     K.deco(new THREE.BoxGeometry(19.6, 0.04, 0.35), stripe, px, 0.23, pz - 8.6);
     for (const sx of [-1, 1]) for (const dz of [-8, 0, 8]) K.deco(new THREE.SphereGeometry(0.16, 8, 6), warm, px + sx * 9.3, 0.32, pz + dz);
-    buildShip(px, pz + 2); }
+    buildShip(px, pz + 2); spot('engine', px, 1.8, pz + 6, 1.6); }
   crates(-22, 126, true); crates(20, 130, false); crates(-23, 152, true); crates(21, 154, true);
   K.box(-14, 124, 1.2, 1.2, 1.4, metal); K.box(14, 152, 1.2, 1.2, 1.4, metal);
   for (const [x, z] of [[-25, 140], [25, 140]]) lamp(x, z);
@@ -320,9 +326,11 @@ function buildShip(x, z){
   }
   g.position.set(x, 0.22, z); g.userData.noBake = true;
   shared.arenaGroup.add(g);
+  const n0 = solids.length;
   solids.push({ x, z: z + 0.5, hx: 1.6, hz: 5, h: 4.0, box: true });
   for (const sx of [-1, 1]){   // the wings and their fins, overhead: walk under them, land on them
     solids.push({ x: x + sx * 3.6, z: z + 2.6, hx: 2.75, hz: 1.6, y0: 2.1, h: 3.7, box: true });
     solids.push({ x: x + sx * 6.2, z: z + 3.0, hx: 0.2, hz: 1.2, y0: 2.5, h: 5.1, box: true });
   }
+  liveProp(g, solids.slice(n0));
 }

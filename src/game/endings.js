@@ -24,8 +24,10 @@ import { showBanner } from '../ui/banners.js';
 import { burst } from '../fx/particles.js';
 import { explosion, puff, groundRing, sparks } from '../fx/ink.js';
 import { S, sfx } from '../audio/sfx.js';
+import { engine } from '../audio/sky.js';
 import { solidsChanged, segBlockedBySolids } from '../world/collision.js';
 import { buildGunship } from '../world/arenas/outpost.js';
+import { dropLive } from '../world/camblock.js';
 import { makeEvacuee } from '../world/arenas/refuge.js';
 import { animateCivilian } from '../enemies/civilian.js';
 import { makeBeacon, pulseMarker, setObjectiveHud, heroIn, nearHero } from './objectives.js';
@@ -58,11 +60,10 @@ function callShip(P, t = 0){
   const n0 = solids.length, sh = buildGunship(P.at[0], P.at[1], P.look || {});
   solids.length = n0; solidsChanged();   // (nothing to bump into until it is down)
   if (sh.group.parent) sh.group.parent.remove(sh.group);
-  scene.add(sh.group);
+  scene.add(engine(sh.group, 'gunship', { size: 1.1, bus: 'sfx' }));
   sh.group.rotation.y = P.yaw ? Math.PI : 0;
   if (P.yaw) for (const s of sh.solids) s.z = 2 * P.at[1] - s.z;
   E.ship = sh; E.P = P; E.st = 1; E.t = t; E.solid = false;
-  sfx(70, 3.5, 'sawtooth', 0.05, 120);
 }
 function solidShip(on){
   if (!E.ship || E.solid === on) return;
@@ -70,7 +71,7 @@ function solidShip(on){
   if (on) solids.push(...E.ship.solids); else for (const s of E.ship.solids){ const i = solids.indexOf(s); if (i >= 0) solids.splice(i, 1); }
   solidsChanged();
 }
-function dropShip(){ if (!E.ship) return; solidShip(false); scene.remove(E.ship.group); dispose(E.ship.group); E.ship = null; E.P = null; E.st = 0; }
+function dropShip(){ if (!E.ship) return; solidShip(false); dropLive(E.ship.group); scene.remove(E.ship.group); dispose(E.ship.group); E.ship = null; E.P = null; E.st = 0; }
 const ease = (x) => { x = clamp(x, 0, 1); return 1 - (1 - x) ** 3; };
 // anyone under it as it sets down is blown out toward the ramp's side
 function wash(p, dt, k = 1){
@@ -161,7 +162,7 @@ const aboard = (p) => Math.abs(p.x - E.P.at[0]) < 1.3 && Math.abs(p.z - (E.P.at[
 function lift(o, s){
   E.st = 3; E.t = 0; s.phase = 'lift';
   showBanner(o.doneLine || 'AWAY', words(o.doneSub) || '', 3);
-  sfx(80, 3, 'sawtooth', 0.06, 190); S.boom(V3(E.P.at[0], 0, E.P.at[1]), 0.6);
+  S.boom(V3(E.P.at[0], 0, E.P.at[1]), 0.6);
   for (const e of enemies) e.goal = null;
 }
 function lifting(o, s){
@@ -350,7 +351,7 @@ export function setSea(at, r, look){
 }
 
 /* ---------- THE GUNSHIPS (a last stand's relief) ---------- */
-const startRelief = (o) => { if (E.rel) return; E.rel = { t: 0, o, hit: new Set(), ships: o.relief.runs.map((r, i) => { const m = shipMesh({ hull: 0xc8c4b8, dark: 0x4a4e58, mark: 0xc0522a }); m.visible = false; m.scale.setScalar(1.15); scene.add(m); return { m, r, i }; }) }; };
+const startRelief = (o) => { if (E.rel) return; E.rel = { t: 0, o, hit: new Set(), ships: o.relief.runs.map((r, i) => { const m = shipMesh({ hull: 0xc8c4b8, dark: 0x4a4e58, mark: 0xc0522a }); m.visible = false; m.scale.setScalar(1.15); scene.add(engine(m, 'gunship', { size: 1.2, bus: 'sfx' })); return { m, r, i }; }) }; };
 function flyRelief(dt, host){
   const R = E.rel, V = RELIEF; R.t += dt;
   for (const s of R.ships){
@@ -359,7 +360,6 @@ function flyRelief(dt, host){
     if (!s.m.visible) continue;
     const climb = Math.max(0, d - 30);
     s.m.position.set(x + dx * d, V.high + climb * climb * 0.006, z + dz * d); s.m.rotation.set(-Math.min(0.4, climb * 0.006), yaw, Math.sin(R.t * 2 + s.i) * 0.1);
-    if (!s.sung && d > -50){ s.sung = true; sfx(62, 2.2, 'sawtooth', 0.07, 130); }
     // its bolts, walking down the ground ahead of it
     for (let q = -4; q <= 4; q++){
       const at = q * V.step, key = s.i + '.' + q; if (R.hit.has(key) || d < at - 9) continue;

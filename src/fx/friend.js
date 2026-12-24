@@ -36,6 +36,7 @@ export function addFriendRing(g){
   ring.rotation.x = ink.rotation.x = -Math.PI / 2;
   ring.position.y = 0.06; ink.position.y = 0.055;
   ring.renderOrder = 3; ink.renderOrder = 2;
+  ring.layers.set(MARKS); ink.layers.set(MARKS);   // (no marks in a scene: game/cutscene.js)
   g.add(ink, ring); g.userData.friendRing = ring;
   return ring;
 }

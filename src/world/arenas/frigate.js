@@ -8,6 +8,7 @@ import { shared, solids } from '../../state.js';
 import { spawnBarrel } from '../hazards.js';
 import { V3 } from '../../utils.js';
 import { arenaKit, seeded } from './kit.js';
+import { spot } from '../spots.js';
 
 /* THE MEDICAL DECK (56 across, half 28), in emergency light.
      · the HANGAR in the south (z −28…−9): the band's shuttle docked on the west side, cargo, a lift platform; the hero
@@ -75,7 +76,7 @@ export function buildFrigateArena(L){
     picture(K.deco(new THREE.CylinderGeometry(0.85, 0.85, 2.4 - (i % 2) * 0.9, 12), bacta, x, 1.6 - (i % 2) * 0.45, z));   // two drained, two still full
     K.deco(new THREE.CylinderGeometry(1.15, 1.15, 0.4, 12), metalD, x, 0.2, z);
     K.deco(new THREE.CylinderGeometry(1.15, 1.15, 0.45, 12), metalD, x, 3.4, z);
-    named.tanks.push({ full: !(i % 2), parts: kids.slice(n0) });
+    named.tanks.push({ full: !(i % 2), parts: kids.slice(n0) }); if (!(i % 2)) spot('tank', x, 1.6, z);
   }
   for (const sx of [-1, 1]) for (const z of [0, 7, 16]) named.cots.push(K.box(sx * 8, z, 1.0, 1.9, 0.7, wall, { climbable: true }));   // cots
   { const [cx, cz] = FRIGATE_SPOTS.core, n0 = kids.length;   // the core: a data column in a ring of console desks
@@ -85,7 +86,7 @@ export function buildFrigateArena(L){
     for (let y = 8; y < 26; y += 5){ const r = 1.0 - 0.2 * y / 26;
       picture(K.deco(new THREE.TorusGeometry(r + 0.06, 0.08, 4, 18), screen, cx, y, cz, Math.PI / 2));
       for (let k = 0; k < 4; k++) picture(K.deco(new THREE.BoxGeometry(0.12, 2.2, 0.12), screen, cx + Math.cos(k * 1.57 + y) * (r + 0.02), y + 1.6, cz + Math.sin(k * 1.57 + y) * (r + 0.02))); }
-    named.core = kids.slice(n0);
+    named.core = kids.slice(n0); spot('holo', cx, 2.5, cz, 1.2); spot('console', cx, 1.6, cz - 2.5);
     for (const [dx, dz, ry] of [[0, -3, 0], [2.6, 1.6, -2.1], [-2.6, 1.6, 2.1]]){
       named.desks.push(K.box(cx + dx, cz + dz, dz ? 0.5 : 1.3, dz ? 1.3 : 0.5, 1.5, wallD));
       picture(K.deco(new THREE.PlaneGeometry(1.0, 0.45), screen, cx + dx * 0.85, 1.7, cz + dz * 0.85, -0.6, ry, 0));
@@ -96,7 +97,7 @@ export function buildFrigateArena(L){
     const s = Math.sign(x), n0 = kids.length;
     K.box(x + s * 1.6, z, 0.6, 1.4, 3.2, metalD);
     picture(K.deco(new THREE.PlaneGeometry(1.6, 0.9), lamp, x + s * 0.98, 2.2, z, 0, -s * Math.PI / 2, 0));
-    named.breakers.push({ s, parts: kids.slice(n0) });
+    named.breakers.push({ s, parts: kids.slice(n0) }); spot('pylon', x + s, 2.2, z);
   }
   // the OBSERVATION GALLERY across the back: a step up, a rail, and the sealed doors behind
   const g0 = kids.length; K.box(0, 25.5, 14, 2.5, 1.2, wall, { climbable: true });

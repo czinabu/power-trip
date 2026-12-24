@@ -31,7 +31,7 @@ try {
   const result = await page.evaluate(async ([maps, raw]) => (await import('/tools/collision-audit.js')).auditMaps({ maps, raw }), [maps, !!process.env.RAW]);
   for (const r of result){
     if (r.error){ check(false, `${r.id}: ${r.error}`); continue; }
-    check(!r.misses.length && !r.ledges.length, `${r.id}: ${r.solids} solids (${r.auto} auto, ${r.autoMs} ms), ${r.misses.length} props to walk through, ${r.ledges.length} to fall through`);
+    check(!r.misses.length && !r.ledges.length, `${r.id}: ${r.solids} solids (${r.auto} auto, ${r.autoMs} ms, ${r.unnamed} of unknown stuff), ${r.misses.length} props to walk through, ${r.ledges.length} to fall through`);
     for (const m of r.misses) console.log(`    walk-through ${m.prop}${m.backdrop ? ' (backdrop)' : ''}: ${m.area} m², sinks ${m.sink} m (worst at x ${m.at[0]}, z ${m.at[1]}, top ${m.at[2]})`);
     for (const m of r.ledges) console.log(`    fall-through ${m.prop}: ${m.area} m², top ${m.top}`);
   }

@@ -9,6 +9,7 @@
 
 import * as THREE from 'three';
 import { shared, pillars, solids } from '../../state.js';
+import { spot } from '../spots.js';
 
 export function seeded(seed){ let s = seed >>> 0 || 1; return () => ((s = Math.imul(s ^ (s >>> 15), 1 | s) + 0x6D2B79F5 >>> 0) % 100000) / 100000; }
 
@@ -99,6 +100,7 @@ export function arenaKit(){
     mk(new THREE.PlaneGeometry(w, h * 0.08), new THREE.MeshStandardMaterial({ color: hem, roughness: 0.5, metalness: 0.5, side: THREE.DoubleSide }), 0, -h * 0.46, 0.01);
     mk(new THREE.PlaneGeometry(w, h * 0.05), new THREE.MeshStandardMaterial({ color: hem, roughness: 0.5, metalness: 0.5, side: THREE.DoubleSide }), 0, h * 0.47, 0.01);
     if (mark != null) mk(new THREE.RingGeometry(w * 0.16, w * 0.24, 20), new THREE.MeshBasicMaterial({ color: mark, side: THREE.DoubleSide }), 0, h * 0.18, 0.015);
+    spot('flag', x, y, z, Math.min(2, Math.sqrt(w * h) / 2));
     g.add(grp); return grp;
   };
   /* a lit strip set flush into the floor: the lanes that lead from the spawn to each station */

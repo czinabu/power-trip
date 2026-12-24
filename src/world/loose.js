@@ -18,6 +18,8 @@ import { shovePieces } from '../enemies/scars.js';
 import { tossFallen } from '../enemies/flung.js';
 import { damageEnemy, flinchEnemy } from '../enemies/damage.js';
 import { playerPos } from '../player/helpers.js';
+import { S } from '../audio/sfx.js';
+import { matterAt, matterOf, underfoot } from './matter.js';
 import { qualityLevel } from '../engine/quality.js';
 
 const items = [];
@@ -128,6 +130,8 @@ export function roomShove(from, dir, range, cosLim, speed, mine = true){
     }
   }
 }
+// what it hits it with, and what it hits (null: a foe, whose own armour has been heard): a small thing sounds higher
+function knock(o, on, k){ const v = Math.min(1, k) * 0.7; S.knock(o.p, o.metal ? 'metal' : 'stone', v, 1.35 - o.k * 0.2); if (on) S.knock(o.p, on, v * 0.7, 1.1); }
 onBlast((x, y, z, r) => throwLoose(_v.set(x, y, z), null, r, -1, LOOSE.blast, false));
 
 export function updateLoose(dt){
@@ -161,7 +165,7 @@ export function updateLoose(dt){
       if (y < -0.2 || y > 2.2 * e.group.scale.x || Math.hypot(o.p.x - g.x, o.p.z - g.z) > LOOSE.reach) continue;
       const dir = V3(o.v.x / sp, 0, o.v.z / sp);
       damageEnemy(e, LOOSE.dmg * o.k, dir, 0); if (!e.dead) flinchEnemy(e, dir, 0.6);
-      burst(o.p, 0xb8b0a4, 5, 5, 3); o.hot = false; o.v.x *= -0.25; o.v.z *= -0.25; o.v.y = 2.5;
+      burst(o.p, 0xb8b0a4, 5, 5, 3); S.punch(o.p, 1, e); knock(o, null, 0.8); o.hot = false; o.v.x *= -0.25; o.v.z *= -0.25; o.v.y = 2.5;
       break;
     }
     // off a wall (from the side only), then the floor
@@ -171,13 +175,13 @@ export function updateLoose(dt){
     if (l > 1e-4){
       const nx = mx / l, nz = mz / l, vn = o.v.x * nx + o.v.z * nz;
       o.p.x = _v.x; o.p.z = _v.z;
-      if (vn < 0){ o.v.x -= nx * vn * 1.4; o.v.z -= nz * vn * 1.4; if (vn < -5) burst(o.p, 0xb8b0a4, 4, 4, 2); }
+      if (vn < 0){ o.v.x -= nx * vn * 1.4; o.v.z -= nz * vn * 1.4; if (vn < -5){ burst(o.p, 0xb8b0a4, 4, 4, 2); knock(o, matterAt(o.p, r + 0.3) || matterOf(null), -vn / 14); } }
       if (l > 1.5){ o.p.x = ox; o.p.z = oz; }   // (never carried through to a big block's far side)
     }
     const floor = groundAt(o.p.x, o.p.z, o.p.y + 0.3) + r;
     if (o.p.y <= floor){
       o.p.y = floor;
-      if (o.v.y < -2.5){ o.v.y *= -0.35; o.v.x *= 0.7; o.v.z *= 0.7; o.spin.multiplyScalar(0.6); burst(o.p, 0x9a9080, 2, 2, 1.2, 0.4); }
+      if (o.v.y < -2.5){ o.v.y *= -0.35; o.v.x *= 0.7; o.v.z *= 0.7; o.spin.multiplyScalar(0.6); burst(o.p, 0x9a9080, 2, 2, 1.2, 0.4); knock(o, underfoot(_v.set(o.p.x, floor - r, o.p.z)), -o.v.y / 5); }
       else { o.v.y = 0; const k = Math.max(0, 1 - dt * 5); o.v.x *= k; o.v.z *= k; o.spin.multiplyScalar(k); }
       if (o.v.y === 0 && Math.hypot(o.v.x, o.v.z) < 0.3){ o.awake = o.hot = false; }
     }

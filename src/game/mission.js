@@ -59,6 +59,7 @@ import { players, targetable } from '../player/players.js';
 import { LOCK, lockRate } from './locks.js';
 import { diffDmgMul, diffBossCheckpoint } from '../data/difficulty.js';
 import { startBattleFx, stopBattleFx, updateBattleFx } from '../fx/battle.js';
+import { roomToLook } from './blocking.js';
 import { playDuelIntro, resetScenes, playScene, sceneOn, guestsAnswering } from './cutscene.js';
 import { spawnFinale, dropFinale, phaseReached, guestPhase } from '../boss/finale.js';
 import { beginTwist, updateTwist, endTwist, twistGate, twistTarget, twistStatus, twistNote, twistSnap, twistSync } from './twists.js';
@@ -80,7 +81,7 @@ import { SLICE_WAY, SLICE_TEXT, CHARGE_COLOR } from '../data/slice-ways.js';
 import { showMedals } from '../ui/medals-ui.js';
 import { INFILTRATE, setInfiltrateKit, endInfiltrate, infiltrateFrac, infiltrateSnap, infiltrateGuestBegin, infiltrateGuestFrame } from './infiltrate.js';
 import { INFIL } from '../data/infiltrate.js';
-import { WALKER_KIND, bindWalker, clearWalker, walkerSnap, walkerSync, updateWalkerGuest, walkerWreck, walkerSkip } from './walker.js';
+import { WALKER_KIND, bindWalker, clearWalker, walkerSnap, walkerSync, updateWalkerGuest, walkerWreck, walkerSkip, walkerComing } from './walker.js';
 import { armDropIn } from './drop-in.js';
 import { startParts, lastPart } from '../enemies/duel-parts.js';
 import { newPace, paceTick, paceSent } from './pacing.js';
@@ -135,7 +136,7 @@ export function startMission(id = 'refuge', fromObjective = 0, guest = false, op
   Object.assign(M, { on: true, def, i: fromObjective, o: null, s: null, fx: [], panelT: 0, endT: 0, won: false, failT: 0, quarry: null, qHp: 0, vip: null, run: M.run + 1, carry: (opts.retry && M.carry) || {}, guest, begun: -1, net: null,
                      alarmed: opts.retry ? !!M.alarmed : false, chapter: ch, title, kick: ch ? ch.kicker : (def.raid ? 'RAID · ' : def.arcade ? 'CHALLENGE · ' : def.side ? 'SIDE MISSION · ' : 'MISSION · ') + title });
   medalsBegin(rawDef, !!opts.retry);   // the medals' count (game/medals.js): a retry keeps it running
-  const st = (fromObjective && def.objectives[fromObjective].start) || def.start;   // a retry may begin further along
+  const at = (fromObjective && def.objectives[fromObjective].start) || def.start, st = at && roomToLook(at);   // a retry may begin further along (and room for the camera behind them: game/blocking.js)
   shared.secretFrom = def.start || st || null;   // where the map's secrets are walked out from (game/secrets.js): the same for every player and every retry
   if (st){ playerPos().set(st[0], 0, st[1]); G.yaw = player.faceYaw = st[2] || 0; }
   noteGuests(ch && ch.guests);   // (both screens: a co-op guest draws them by name, allies/squad.js syncNetSquad)
@@ -1282,6 +1283,7 @@ function beginStandoff(o, s, st){
 }
 function endStandoff(s, line){
   s.hold.done = true; s.hold = null; s.burstT = 1.0;
+  s.shoveCd = Math.min(s.shoveCd, 0);   // (whoever has come right up to it by the time its guard is down has caught it, however lately it threw them back)
   if (line) showBanner('', line, 1.4);
 }
 // a running fight: the quarry turns on you, and breaks away once you've hurt it enough (or held it too long)
@@ -1406,7 +1408,7 @@ function escapeDuel(o, e){
   burst(V3(p.x, 1.0, p.z), 0x40444c, 34, 7, 3, 1.4);
   burst(V3(p.x, 1.4, p.z), o.tint, 18, 9, 5, 0.8);
   G.shake = Math.max(G.shake, 0.8);
-  S.roar(p);
+  S.roar(p, false, e);
   const scarred = markScar(o.name);   // the payoff: it carries this into the rematch
   showBanner(o.name + ' ESCAPES', heroText(o.escapeLine) || '', 3.0, scarred ? { kicker: 'WOUNDED · IT WILL CARRY THIS' } : undefined);
   const c = G.chapter >= 0 && chapterAt(G.chapter);
@@ -1460,7 +1462,9 @@ function buildVip(d){
   const tag = makeFriendTag(1.2); addFriendRing(g);
   if (d.ward) carryWard(g, d.ward);
   scene.add(g, tag); M.props.push(g, tag);
-  return M.vip = { g, tag, def: d, hp: d.hp, maxHp: d.hp };
+  M.vip = { g, tag, def: d, hp: d.hp, maxHp: d.hp };
+  shared.walking = d.model === 'b1' ? M.vip : null;   // (a droid talks to itself the whole way: audio/voices.js)
+  return M.vip;
 }
 // an escort that isn't a person (escort `vehicle`): a salvage crawler, a squat hauler on two treads with its cab up
 // front and the load lashed on the back. It has no legs to walk: animVip rolls its treads instead
@@ -1794,6 +1798,7 @@ function updateMissionHost(dt){
   updateBattleFx(dt);
   twistCtx.frac = Math.min(1, objectiveFrac(M.o, M.s));
   updateTwist(dt, twistCtx);
+  walkerComing(M.def.objectives[M.o ? M.i + 1 : M.i], M.o ? twistCtx.frac : 1, dt);
   updateJourney(dt, M.o || M.def.objectives[M.i]);
   updateEndings(dt, M.o || M.def.objectives[M.i]);
   if (M.panelT > 0 && (M.panelT -= dt) <= 0) hidePanel();
@@ -2025,6 +2030,7 @@ function updateMissionGuest(dt){
   const ms = M.net;
   guestCtx.frac = ms && ms.hud && ms.hud[1] >= 0 ? ms.hud[1] : guestCtx.frac;
   updateTwist(dt, guestCtx);
+  walkerComing(M.def.objectives[M.i + 1], guestCtx.frac, dt);
   updateJourney(dt, M.def.objectives[Math.max(0, M.i)], true, M.def);
   updateEndings(dt, M.def.objectives[Math.max(0, M.i)], true);
   guestEvacuees(ms, dt);

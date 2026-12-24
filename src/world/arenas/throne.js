@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { shared } from '../../state.js';
 import { arenaKit, seeded } from './kit.js';
+import { spot } from '../spots.js';
 
 /* THE THRONE ROOM (half-size 30, from its level's arena). The Mandalorian's sandbox floor (game/sandbox.js), after the Clone Wars throne room
    on Mandalore: one big open floor with nothing in the middle to snag a fight.
@@ -116,7 +117,7 @@ export function buildThroneArena(L){
     // the glowing back-panel: an elongated octagon of orange glass in a dark frame, a lattice laid over it
     const py = top + 4.6, ph = 6.2, pw = 1.6;
     K.deco(new THREE.BoxGeometry(pw*2 + 0.5, ph + 0.5, 0.1), frame, 0, py, zb - 0.12);
-    K.deco(new THREE.PlaneGeometry(pw*2, ph), glow, 0, py, zb - 0.18, 0, Math.PI);
+    K.deco(new THREE.PlaneGeometry(pw*2, ph), glow, 0, py, zb - 0.18, 0, Math.PI); spot('field', 0, py - 2, zb - 0.2, 0.7);
     for (const y of [-2, -0.6, 0.8, 2.2]) K.deco(new THREE.BoxGeometry(pw*2, 0.07, 0.05), frame, 0, py + y, zb - 0.21);
     for (const x of [-0.8, 0, 0.8]) K.deco(new THREE.BoxGeometry(0.07, ph, 0.05), frame, x, py, zb - 0.21);
     K.deco(new THREE.OctahedronGeometry(0.55, 0), frame, 0, py + 0.1, zb - 0.22, 0, 0, Math.PI/4);

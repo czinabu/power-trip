@@ -8,6 +8,7 @@ import { spawnBarrel } from '../hazards.js';
 import { V3 } from '../../utils.js';
 import { arenaKit, seeded } from './kit.js';
 import { skin } from '../dress.js';
+import { spot } from '../spots.js';
 
 /* THE YARD (64 across, half 32), at dusk in the rain.
      · a FREIGHTER in its cradle in the middle (hull 3.4 along x: hard cover with a roof, a stack of crates to climb it
@@ -50,7 +51,7 @@ export function buildShipyardArena(L){
   picture(K.deco(new THREE.ConeGeometry(3.2, 4, 10), hull, 10, 1.9, 6, 0, 0, -Math.PI / 2));   // the nose (over the cradle's end: a picture)
   K.box(9.3, 6, 1.2, 2.4, 2.4, hullD);                                         // the nose's solid root
   for (const x of [-6, 0, 6]) K.deco(new THREE.BoxGeometry(0.6, 1.0, 6.3), yellow, x, 0.5, 6);   // the cradle's arms under the hull
-  named.ship = kids.slice(f0);
+  named.ship = kids.slice(f0); spot('engine', -8, 2, 6, 1.3); spot('welder', 7, 3, 2.6); for (const x of [-4, 4]) spot('rain', x, 3.6, 6);   // (its hull rings under the rain)
   skin(K.box(-1, 1.9, 0.9, 0.9, 1.2, crate, { climbable: false }), 'set-crate'); skin(K.box(1, 1.6, 0.8, 0.7, 2.3, crate), 'set-crate');   // crates to climb the hull from the south
   for (const x of [-7, -3, 3, 7]) named.ship.push(picture(K.deco(new THREE.BoxGeometry(1.2, 0.3, 0.06), red, x, 3.0, 2.78)));
 
@@ -61,14 +62,14 @@ export function buildShipyardArena(L){
   }
   const c0 = mark(); picture(K.deco(new THREE.BoxGeometry(28, 1.2, 1.6), yellow, 0, 16.4, 6));
   picture(K.deco(new THREE.BoxGeometry(1.4, 1.0, 1.4), metalD, 3, 13.5, 6));
-  picture(K.deco(new THREE.CylinderGeometry(0.05, 0.05, 2.8, 4), metalD, 3, 15, 6)); named.crane = kids.slice(c0);
+  picture(K.deco(new THREE.CylinderGeometry(0.05, 0.05, 2.8, 4), metalD, 3, 15, 6)); named.crane = kids.slice(c0); spot('chain', 3, 12, 6, 1.6);
 
   // ---- CONTAINERS: stacks round the edges, half-height ones in the lanes ----
   for (const [x, z, ax, stacked] of CONTAINERS){
     const hx = ax ? 3 : 1.25, hz = ax ? 1.25 : 3, mat = box[Math.floor(R() * box.length)];
     if (!skin(K.box(x, z, hx, hz, 2.6, mat), 'set-container'))
     for (const k of [-0.6, 0, 0.6]) picture(K.deco(new THREE.BoxGeometry(ax ? 0.08 : hx * 2 + 0.04, 2.2, ax ? hz * 2 + 0.04 : 0.08), metalD, x + (ax ? k * hx : 0), 1.3, z + (ax ? 0 : k * hz)));
-    if (stacked){ skin(K.box(x + (ax ? 0.3 : 0), z + (ax ? 0 : 0.3), hx, hz, 2.6, box[Math.floor(R() * box.length)], { y: 2.6 }), 'set-container'); }
+    if (stacked){ spot('rain', x, 5.2, z); skin(K.box(x + (ax ? 0.3 : 0), z + (ax ? 0 : 0.3), hx, hz, 2.6, box[Math.floor(R() * box.length)], { y: 2.6 }), 'set-container'); }
   }
   for (const [x, z, ax] of LOW) named.low.push(K.box(x, z, ax ? 2.6 : 1.2, ax ? 1.2 : 2.6, 1.6, box[Math.floor(R() * box.length)]));
 
@@ -84,7 +85,7 @@ export function buildShipyardArena(L){
   // ---- lamps on posts, painted lanes, drums and puddles ----
   for (const [x, z] of [[-10, -14], [10, -14], [-20, 15], [20, 14], [0, 20], [-28, -20], [28, 18]]){
     K.column(x, z, 0.14, 4.2, metalD, { wallKick: false, seg: 6, taper: 1 });
-    named.lamps.push(K.deco(new THREE.SphereGeometry(0.24, 8, 6), lamp, x, 4.35, z));
+    named.lamps.push(K.deco(new THREE.SphereGeometry(0.24, 8, 6), lamp, x, 4.35, z)); spot('generator', x, 3, z, 0.35);
   }
   for (const x of [-4.6, 4.6]) picture(K.deco(new THREE.PlaneGeometry(0.3, 44), yellow, x, 0.02, -2, -Math.PI / 2));
   for (const [x, z] of [[-5, -12], [6, 16], [19, -2], [-20, 22]]) spawnBarrel(V3(x, 0, z));

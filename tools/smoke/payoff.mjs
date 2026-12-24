@@ -153,6 +153,17 @@ async function hero(h){
   r = await read();
   check(/YOU KEEP/.test(r.kept) && r.kept.includes('+15'), `${h}: a fall shows what was kept (${r.kept})`);
   check(!r.closest && !r.sum, `${h}: ...and no more than that`);
+  const seen = () => page.evaluate(() => { const up = (s) => { const e = document.querySelector(s); return !!e && e.checkVisibility(); };
+    return { by: (document.querySelector('.rs-by') || {}).textContent || '', score: up('.rs-score'), grid: up('.rs-grid'), go: up('#goText'), again: up('#restartBtn'), home: up('#homeBtn'), more: up('#moreBtn'), set: up('#settoggle'), load: up('#loadBtn') }; });
+  let f = await seen();
+  check(f.go && f.again && f.home && f.more && !f.set && !f.load && !f.score && !f.grid, `${h}: ...with the way back first, the numbers and the panels folded (${JSON.stringify(f)})`);
+  check(!/undefined|NaN|null/.test(f.by) && (!f.by || /^[A-Z].*\.$/.test(f.by)), `${h}: ...and what did it, in a line (${f.by})`);
+  await page.click('#moreBtn'); await page.click('.rs-more>summary'); f = await seen();
+  check(f.score && f.grid && f.set && f.load && !f.more, `${h}: THE FIGHT and MORE open the rest (${JSON.stringify(f)})`);
+  // the line itself, said for a foe, a mission's duellist and the world
+  const lines = await page.evaluate(() => { const R = GAME.readout, at = (o) => { R.reset(); for (const [n, by] of o) R.hit(n, by); return R.beatenBy(); };
+    return [at([[60, { type: 'sniper' }], [20, { type: 'officer' }]]), at([[50, { type: 'duelist', callName: 'THE WARDEN' }]]), at([[50, null]])]; });
+  check(lines[0] === 'An Imperial Officer brought you down. Most of the damage came from a Marksman.' && lines[1] === 'The Warden brought you down.' && lines[2] === '', `${h}: the line names who it was (${lines.join(' / ')})`);
 
   // the promises: cards, side missions, briefings
   const bad = await page.evaluate((h) => {

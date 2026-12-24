@@ -4,8 +4,9 @@
 import { camera } from '../engine/renderer.js';
 import { rand, TMP } from '../utils.js';
 import { G } from '../state.js';
-import { CALL, TIER, rankOf, duelQuiet } from '../data/callouts.js';
+import { CALL, TIER, rankOf, duelQuiet, nags } from '../data/callouts.js';
 import { bareCues } from '../game/cue-level.js';
+import { quiet, numbersOn } from '../ui/quiet.js';
 
 /* ---------- floating damage text ---------- */
 // Damage numbers come from a fixed POOL of recycled divs (built once, lazily) rather
@@ -32,12 +33,13 @@ let _next = null;   // the one word waiting its turn: { pos, text, color, big, r
 let _nextTimer = 0;
 let _cue = null;
 const _taught = new Map();
+const _lastSaid = new Map();   // when each word was last up (ms), so a quiet screen doesn't nag
 const _stats = { shown: 0, replaced: 0, waited: 0, dropped: 0, quiet: 0 };
 /* fx/cues.js registers what a quiet ROUTINE word does instead: fn(cue, worldPos, cssColor) */
 export function onQuietWord(fn){ _cue = fn; }
 export const wordUp = () => _cur && performance.now() < _cur.end ? _cur.el.textContent : '';
 export const wordStats = () => ({ ..._stats, up: wordUp(), waiting: _next ? _next.text : '' });
-export function clearWords(){ if (_cur){ _cur.el.style.transition = 'none'; _cur.el.style.opacity = '0'; } _cur = _next = null; clearTimeout(_nextTimer); _taught.clear(); }
+export function clearWords(){ if (_cur){ _cur.el.style.transition = 'none'; _cur.el.style.opacity = '0'; } _cur = _next = null; clearTimeout(_nextTimer); _taught.clear(); _lastSaid.clear(); }
 
 const isNumber = (t) => typeof t === 'number' || /^[+\-−]?\d+$/.test(t);
 // whole numbers only on screen: a number, or a long decimal inside a label ('+32.1234 XP'), is rounded before it shows
@@ -50,6 +52,12 @@ function say(worldPos, text, color, big, kind){
   if (tier === TIER.ROUTINE && !G.training && (_taught.get(text) || 0) >= CALL.teach){
     _stats.quiet++; if (_cue && r.cue) _cue(r.cue, worldPos, color);
     return;
+  }
+  // A QUIET SCREEN (Settings · SCREEN ELEMENTS): what only reports your own move goes the way of a ROUTINE word, and a word
+  // that says why nothing happened isn't said again and again
+  if (quiet() && !G.training){
+    const tired = tier === TIER.MINOR && !r.why && (_taught.get(text) || 0) >= CALL.teach;
+    if (tired || now - (_lastSaid.get(text) ?? -1e9) < nags(text, r) * 1000){ _stats.quiet++; return; }
   }
   if (_cur && now < _cur.end){
     const over = tier > _cur.tier || (tier === _cur.tier && tier >= CALL.waits && now - _cur.t0 >= CALL.minRead * 1000);
@@ -64,7 +72,8 @@ function say(worldPos, text, color, big, kind){
     }
     cut();   // the new word has the floor
   }
-  if (tier === TIER.ROUTINE) _taught.set(text, (_taught.get(text) || 0) + 1);
+  if (tier <= TIER.MINOR) _taught.set(text, (_taught.get(text) || 0) + 1);
+  _lastSaid.set(text, now);
   const el = big ? showBig(worldPos, text, color) : showWord(worldPos, text, color);
   if (el){ _cur = { el, tier, t0: now, end: now + (big ? CALL.big : CALL.word) * 1000 }; _stats.shown++; }
 }
@@ -75,7 +84,7 @@ function sayNext(){
   if (!n) return;
   if (now - n.at > CALL.stale * 1000){ _next = null; _stats.dropped++; return; }
   if (_cur && now < _cur.end && n.tier < _cur.tier){ _nextTimer = setTimeout(sayNext, _cur.end - now + 4); return; }   // (a timer can fire a hair early, or something bigger took the floor: wait it out)
-  _next = null;
+  _next = null; _lastSaid.set(n.text, now);
   if (_cur && now < _cur.end) cut();
   const el = n.big ? showBig(n.pos, n.text, n.color) : showWord(n.pos, n.text, n.color);
   if (el){ _cur = { el, tier: n.tier, t0: now, end: now + (n.big ? CALL.big : CALL.word) * 1000 }; _stats.shown++; }
@@ -85,7 +94,24 @@ function take(){
   if (!_floaters.length) initFloaters();
   let d = _floaters[_flHead]; _flHead = (_flHead + 1) % FLOATER_MAX;
   if (_cur && d === _cur.el && performance.now() < _cur.end){ d = _floaters[_flHead]; _flHead = (_flHead + 1) % FLOATER_MAX; }   // (a burst of numbers never recycles the word that is up)
+  d._run = 0;   // (whoever's running number it was, it isn't now)
   return d;
+}
+
+/* hitNumber(foe, pos, n, color[, mine]): the damage a blow did. ONE number a foe: another blow within RUN ms adds to the one
+   that is up instead of stacking a second over it. Shown as Settings · DAMAGE NUMBERS says (ui/quiet.js); an ally's
+   (mine false) only on a FULL screen */
+const RUN = 600;
+const _runs = { true: new WeakMap(), false: new WeakMap() };   // yours, and a friend's: foe -> { el, sum, t, id }
+let _runId = 0;
+export function hitNumber(foe, worldPos, n, color, mine = true){
+  if (!numbersOn() || (!mine && quiet())) return;
+  const now = performance.now(), runs = _runs[mine], was = runs.get(foe), on = was && now - was.t < RUN && was.el._run === was.id;
+  if (on){ was.el.style.transition = 'none'; was.el.style.opacity = '0'; }
+  const sum = (on ? was.sum : 0) + n, el = number(worldPos, Math.round(sum), color);
+  if (!el){ runs.delete(foe); return; }
+  el._run = ++_runId;
+  runs.set(foe, { el, sum, t: now, id: _runId });
 }
 
 /* floater(pos, text, color[, kind]): a number rises and fades as ever; a word goes through the ranking above.
@@ -93,9 +119,12 @@ function take(){
 export function floater(worldPos, text, color, kind){
   text = tidy(text);
   if (!isNumber(text)) return say(worldPos, String(text), color, false, kind);
+  number(worldPos, text, color);
+}
+function number(worldPos, text, color){
   TMP.copy(worldPos); TMP.y += 2.2;
   TMP.project(camera);
-  if (TMP.z > 1) return;
+  if (TMP.z > 1) return null;
   const d = take();
   // snap back to the start pose WITHOUT animating, then let the CSS transition carry it up
   d.style.transition = 'none'; d.className = 'fl';
@@ -107,10 +136,12 @@ export function floater(worldPos, text, color, kind){
   d.style.opacity = '1';
   void d.offsetWidth;   // force reflow so the reset lands before the rise animates
   requestAnimationFrame(()=>{
+    if (d.textContent !== String(text)) return;
     d.style.transition = 'all .7s ease-out';
     d.style.transform = 'translate(-50%,-180%)';
     d.style.opacity = '0';
   });
+  return d;
 }
 // a small word: it is the only one up, so it is held bright long enough to read, then fades as it rises
 function showWord(worldPos, text, color){

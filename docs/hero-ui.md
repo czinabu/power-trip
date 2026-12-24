@@ -92,6 +92,9 @@ and each hero's version of it.
 - **The reveal only holds things back.** The page is whole from the start, any key or click finishes it, and reduce motion skips it.
 - **One main button, and it goes on:** NEXT MISSION, or the way home for a run from a hub (by itself after a count, unless
   something is pressed), or JOIN THE HOST for a co-op guest. The line above it names what it starts and what that pays.
+- **A fall leads with the way back.** What beat you in one line (`game/readout.js` `beatenBy`, by codex name), RETRY, and
+  the score, numbers and damage folded under THE FIGHT. The panels (settings, controls, codex...) wait behind MORE. Survival's
+  end is a result as well, so its score and what it paid stay up.
 - **Nothing is said twice.** What stands on the screen drops its corner note (`dropPopups`).
 
 ![A win that reached a rank and earned a part](screenshots/results-screen.jpg)
@@ -107,6 +110,17 @@ and each hero's version of it.
    confirms, the home screen and its tab bar in each hero's look **done** (settings, controls, saves and the roadmap follow the
    hero too, not the house look). Still to do: the forms and mastery pages, the hub and zone panels, ability cards,
    the store; the forge, workbench and hub maps onto the shared tokens.
+
+## Marks in a fight
+
+On a quiet screen (SCREEN ELEMENTS on SMART or MINIMAL, `ui/quiet.js`), a mark stays if it warns and goes if it only reports.
+
+- **Words** (`data/callouts.js`): your own move, named, is MINOR and shows twice a session. "Why nothing happened" is `why`: once in
+  `CALL.nag` s. A foe's warning (FEINT, BIND) and an instruction come through every time. Training says everything.
+- **Damage numbers** go through `hitNumber(foe, ...)`, never `floater`: quick hits on one foe are one sum. Settings · DAMAGE NUMBERS:
+  AUTO shows them on FULL only.
+- **Arrows** (`ui/threats.js`): one a direction. Every blow winding up out of view keeps its arrow; anything else fills up to
+  three. New arrivals get one only while no foe is in view.
 
 ## Reading a duel
 

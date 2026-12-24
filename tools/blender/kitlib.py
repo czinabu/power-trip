@@ -21,6 +21,10 @@ def smooth(a, b, x):
     u = clamp((x - a) / (b - a)); return u * u * (3 - 2 * u)
 def lerp(a, b, t): return a + (b - a) * t
 def bump(x, c, s): return math.exp(-((x - c) / s) ** 2)
+def interp(t, x):
+    for (a, p), (b, q) in zip(t, t[1:]):
+        if x <= b: return lerp(p, q, clamp((x - a) / (b - a)))
+    return t[-1][1]
 
 # ---------- the body ----------
 bpy.ops.wm.read_factory_settings(use_empty=True)

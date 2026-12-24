@@ -6,6 +6,7 @@
 //   build    — proportions: bulk (limb thickness), shoulders (chest width), head (head size). Joint positions never
 //              change, so animations and hitboxes stay identical whatever the build.
 //   hilt     — the Jedi's saber, as the workbench built it: { body, emitter, pommel } (model/hilt.js)
+//   guns     — the Mando's blasters and long guns: { finish } (model/weapons.js GUN_FINISH)
 //   rifle    — the trooper's DC-15, as the armory locker built it: { stock, finish } (model/weapons.js dc15)
 //   seams    — the Mando's glowing armour lines (VFX can pulse these later)
 // Looks are merged over DEFAULT_LOOK, so a saved look only needs what differs.
@@ -31,6 +32,7 @@ export const DEFAULT_LOOK = {
       visor: 0x07090c, cloth: 0x7b6b52, strap: 0x4d3623,
     },
     build: { bulk: 1, shoulders: 1, head: 1 },
+    guns: { finish: 'issue' },   // his blasters and long guns, as the forge finished them (model/weapons.js GUN_FINISH)
     seams: true,
   },
   // the clone ARC trooper: Phase II plastoid with ARC gear, in the 501st's blue (model/trooper.js)

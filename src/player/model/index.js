@@ -42,7 +42,7 @@ export function buildHeroModel(target, lookIn = {}){
   // the clone trooper has its own palette, so it gets its own style: its suit and cloth never take the Mando's colours
   const trooper = dress(R, makeStyle(look.style, look.trooper.palette), look.trooper, TROOPER_PARTS, target);
   for (const p of trooper.parts) p.visible = false;
-  mountLoadout(R, S, target, look.jedi.hilt, { ...look.trooper.rifle, mark: look.trooper.palette.mark });   // (the saber the workbench built: model/hilt.js; the DC-15 the locker built)
+  mountLoadout(R, S, target, look.jedi.hilt, { ...look.trooper.rifle, mark: look.trooper.palette.mark }, look.mando.guns);   // (the saber the workbench built: model/hilt.js; the DC-15 the locker built; the forge's blasters)
   target.vis = R.vis;
   target.rig = {
     hips: R.hips, torso: R.torso, chest: R.chest, head: R.head, back: R.back, cape: R.cape,
@@ -241,6 +241,11 @@ export function buildSaberModel(lookIn = {}){
   const look = resolveLook(lookIn);
   const S = makeStyle(look.style, { ...look.jedi.palette, ...look.mando.palette });
   return WEAPON_MODELS.saber.build(S, look.jedi.hilt);
+}
+// ...the Mando's blaster pistol as the forge finished it
+export function buildBlasterModel(lookIn = {}){
+  const look = resolveLook(lookIn);
+  return WEAPON_MODELS.pistol.build(makeStyle(look.style, look.mando.palette), look.mando.guns.finish);
 }
 // ...and the trooper's DC-15 the same way, as the armory locker built it, with its regular module on
 export function buildRifleModel(lookIn = {}){

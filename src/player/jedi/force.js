@@ -12,9 +12,9 @@ import { burst } from '../../fx/particles.js';
 import { floater, screenFlash } from '../../fx/floaters.js';
 import { shared, G, enemies, bolts, barrels, vfx, player, isGunner } from '../../state.js';
 import { flashLight } from '../../fx/lights.js';
-import { bladeCoreGeo, bladeGlowGeo, bladeGlowMat, BLADE_CORE } from '../../fx/blade-glow.js';
+import { bladeCoreGeo, bladeGlowGeo, bladeGlowMat, bladeCoreMat } from '../../fx/blade-glow.js';
 import { cdMul } from '../../data/stances.js';
-import { forcePower, fwd, playerPos, stance, maxHp } from '../helpers.js';
+import { forcePower, fwd, playerPos, stance, maxHp, bladeColor } from '../helpers.js';
 import { inReach, distToBody, chestPos } from '../../enemies/bodyshape.js';
 import { heroAim, aimFrom, inAim, bossInAim, columnInAim, alongAim } from '../aim.js';
 import { groundAt, solidAt } from '../../world/collision.js';
@@ -265,16 +265,16 @@ scene.add(_throwLight);
 function throwLight(){ return _throwLight; }
 // the thrown blade is built once and hidden between throws: building meshes and materials on the throw is the first-use hitch
 const thrownSaber = new THREE.Group();
-const thrownBlade = new THREE.Mesh(bladeCoreGeo(0.045, 0.03, 1.7), new THREE.MeshBasicMaterial({ color: BLADE_CORE }));
 const thrownGlow = new THREE.Mesh(bladeGlowGeo(0.12, 0.09, 1.75), bladeGlowMat(0xffffff, 0.5));   // (the blade's look: fx/blade-glow.js)
+const thrownBlade = new THREE.Mesh(bladeCoreGeo(0.045, 0.03, 1.7), bladeCoreMat(thrownGlow.material));
 thrownSaber.add(thrownBlade, thrownGlow);
 thrownGlow.userData.saberTrail = { hilt: -1 }; thrownSaber.userData.trailAlways = true;   // a streak the whole flight (fx/trail.js)
 thrownSaber.visible = false;
 scene.add(thrownSaber);
 // JAR'KAI: the off-hand saber has a flyer of its own, so each blade can be thrown on its own (no light: see above)
 const offThrown = new THREE.Group();
-const offThrownGlow = new THREE.Mesh(thrownGlow.geometry, thrownGlow.material.clone());
-offThrown.add(new THREE.Mesh(thrownBlade.geometry, thrownBlade.material), offThrownGlow);
+const offThrownGlow = new THREE.Mesh(thrownGlow.geometry, bladeGlowMat(0xffffff, 0.5));
+offThrown.add(new THREE.Mesh(thrownBlade.geometry, bladeCoreMat(offThrownGlow.material)), offThrownGlow);
 offThrownGlow.userData.saberTrail = { hilt: -1 }; offThrown.userData.trailAlways = true;
 offThrown.visible = false;
 scene.add(offThrown);
@@ -309,7 +309,7 @@ export function saberThrow(){
     const n = player.offSaber.node, start = new THREE.Vector3();
     n.updateWorldMatrix(true, false); start.setFromMatrixPosition(n.matrixWorld);
     const aim = aimFrom(start);
-    offThrownGlow.material.color.setHex(stance().blade);
+    offThrownGlow.material.color.setHex(bladeColor());
     offThrown.rotation.set(0, 0, Math.PI/2); offThrown.position.copy(start); offThrown.visible = true;
     player.offAway = true;
     shared.offProj = { mesh: offThrown, dir: aim.dir.clone(), traveled: 0, returning: false, hitSet: new Set(), off: true, at: G.gt };
@@ -324,10 +324,10 @@ export function saberThrow(){
   // it leaves the hand at chest height and flies down the crosshair: up at a foe in the air, down onto one below
   const start = V3(pp.x + f.x, pp.y + 1.5, pp.z + f.z), aim = aimFrom(start);
   const m = thrownSaber;
-  thrownGlow.material.color.setHex(stance().blade);
+  thrownGlow.material.color.setHex(bladeColor());
   // one light that lives in the scene for good and only fades (adding a light per throw recompiles every material)
   const l = throwLight();
-  l.color.setHex(stance().blade); l.intensity = 8;
+  l.color.setHex(bladeColor()); l.intensity = 8;
   m.rotation.set(0, 0, Math.PI/2);
   m.position.copy(start);
   m.visible = true;

@@ -26,7 +26,7 @@ function rivets(k, parent, pts, r = [0, 0, 0]){
 }
 
 const mirror = pts => pts.map(([x, y]) => [-x, y]).reverse();
-const SEAM_COOL = 0x5fd8ff, SEAM_WARM = 0xff7a3d;
+const SEAM_COOL = 0x5fd8ff, SEAM_WARM = 0xff7a3d, SEAM_GATE = 0xb46bff;
 // a gadget as Blender modelled it (model/gear.js), placed through the outfit's own kit; false: build the procedural one
 const kitGear = (k, id, parent) => addGear(k.style, id, parent, {}, k.add);
 
@@ -206,6 +206,16 @@ export const MANDO_PARTS = {
         for (const y of [-0.1, 0.06]) k.add(block(0.14, 0.02, 0.1, 0.2), 'strap', R.back, [0.26*sx, y, -0.19], [0, 0, 0], { outline: false });
         k.add(loft([{ y:-0.035, w:0.05, d:0.05 }, { y:0.025, w:0.085, d:0.085 }], ngon(8, Math.PI/8)), 'beskar2', R.back, [0.31*sx, -0.25, -0.19]);
       }
+    },
+    // the long ladders' four (Blender's alone: tools/blender/gear/prizes.py), each the standard pack with more bolted on
+    racer(R, k, player){ MANDO_PARTS.jetpack.standard(R, k, player); kitGear(k, 'jetpack-racer', R.back); },
+    falcon(R, k, player){ MANDO_PARTS.jetpack.standard(R, k, player); kitGear(k, 'jetpack-falcon', R.back); },
+    cargo(R, k, player){ MANDO_PARTS.jetpack.standard(R, k, player); kitGear(k, 'jetpack-cargo', R.back); },
+    // a ring broken off the raid's gate, its light still in the joints between the stones
+    gate(R, k, player){
+      MANDO_PARTS.jetpack.standard(R, k, player);
+      if (!kitGear(k, 'jetpack-gate', R.back)) return;
+      k.seam(new THREE.TorusGeometry(0.292, 0.010, 5, 54), SEAM_GATE, R.back, [0, 0.05, -0.318]);
     },
     // THE STANDARD PACK, after Din's: slim and close to the back, sitting between the shoulder blades. A flat ribbed core,
     // two narrow tanks either side, small bell nozzles just above the belt and the missile mount on top. It keeps the

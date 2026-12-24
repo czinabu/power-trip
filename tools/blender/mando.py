@@ -15,10 +15,6 @@ from kitlib import *
 
 HELMS = 'helmet-tvisor+clean+crest'; ARMS = 'arms-pauldrons+heavy+bare'; T = 'torso-cuirass'; LG = 'legs-armored'; HELM = HELMS + '+owl'
 fold = lambda x: abs(math.sin(x))          # a run of folds: round backs, sharp valleys
-def interp(t, x):
-    for (a, p), (b, q) in zip(t, t[1:]):
-        if x <= b: return lerp(p, q, clamp((x - a) / (b - a)))
-    return t[-1][1]
 def wob(p, s, k=1.0): return noise.noise(Vector(p) * s) * k
 
 # ================= THE HELMET =================

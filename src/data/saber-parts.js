@@ -71,6 +71,14 @@ export const CRYSTALS = [
     ds: 'A splinter of the gate\'s own ring, cut free when the vessel broke. It burns the violet of the void past it. No sidegrade.', fx: [] },
   { id: 'unburied', name: 'Unburied', col: 0xff5a7a, earn: { raids: 5 }, rare: true, att: 'RARE',
     ds: 'Bled once, healed by your hand. It still remembers the dark it was pulled out of. No sidegrade.', fx: [] },
+  // THE LONG LADDERS' crystals, one for each of the hardest: a blade that burns its own way (`burns`: fx/blade-glow.js
+  // knows them by their colour, so no other blade may take one of these three)
+  { id: 'cracked', name: 'Cracked', col: 0xff5b21, burns: 'cracked', earn: { arcade: 25 }, att: 'UNSTABLE',
+    ds: 'Split down the middle and never set right. The blade spits, stutters and holds. No sidegrade.', fx: [] },
+  { id: 'nightglass', name: 'Nightglass', col: 0x8d4dff, burns: 'night', earn: { raids: 25 }, rare: true, att: 'RARE',
+    ds: 'It gives back the light round it and keeps its own. A black blade in a violet edge. No sidegrade.', fx: [] },
+  { id: 'aurora', name: 'Aurora', col: 0x58ffc4, burns: 'aurora', earn: { medals: 85 }, att: 'MEDAL',
+    ds: 'Green, then violet, then rose, drifting up the blade like the lights over the ice. No sidegrade.', fx: [] },
   // THE MEDALS' crystals (data/medals.js): looks, never numbers, for the mission medals a hero has gathered
   { id: 'honour', name: 'Honour', col: 0xbfe2ff, earn: { medals: 20 }, att: 'MEDAL',
     ds: 'Cut pale as starlight, for a Jedi who goes back and does it better. No sidegrade.', fx: [] },

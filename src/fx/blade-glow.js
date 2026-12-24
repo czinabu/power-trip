@@ -8,8 +8,14 @@
    `.opacity` the game already does keeps working), but its alpha falls off from the middle of the beam to nothing at
    its silhouette, in two parts: a bright tight fringe hugging the core (the saturated edge in the films) and a broad soft
    halo (the haze the bloom then spreads). One draw per blade, as before: the falloff is a couple of lines in the shader.
-   The sleeve is wider than it was (BLADE.glow × the old radius) because the outer part of it now fades to nothing. */
+   The sleeve is wider than it was (BLADE.glow × the old radius) because the outer part of it now fades to nothing.
+
+   THE STRANGE CRYSTALS (data/saber-parts.js `burns`): a blade in one of their colours burns its own way. 'cracked' spits
+   and gutters, 'night' has a black core in a bright edge, 'aurora' drifts from colour to colour along its length. The
+   colour is the whole message: whatever sets a blade's colour (a stance, the bench, a co-op partner's pose) needs to say
+   nothing more, and a thrown blade follows its owner's. */
 import * as THREE from 'three';
+import { CRYSTALS } from '../data/saber-parts.js';
 
 export const BLADE = {
   core: 1.45,    // × each blade's old core radius: a thicker white beam
@@ -30,33 +36,77 @@ export const BLADE_CORE = new THREE.Color(BLADE.coreLevel, BLADE.coreLevel, BLAD
 // the falloff's live uniforms, shared by every blade's glow (one set: one program, retunable from the console)
 export const BLADE_U = {
   uFringe: { value: BLADE.fringe }, uTight: { value: BLADE.tight }, uSoft: { value: BLADE.soft },
-  uSat: { value: BLADE.sat }, uGain: { value: BLADE.gain },
+  uSat: { value: BLADE.sat }, uGain: { value: BLADE.gain }, uBladeT: { value: 0 },
 };
+// which strange way a blade of this colour burns (0: like any other)
+const WAYS = { cracked: 1, night: 2, aurora: 3 };
+const BURNS = new Map(CRYSTALS.filter(c => c.burns).map(c => [c.col, WAYS[c.burns]]));
+export const burnsOf = (hex) => BURNS.get(hex) || 0;
+// the cracked crystal's stutter, for the core and the glow alike: y along the blade, t the clock
+const STUTTER = `float stutter(float y, float t){
+  float a = sin(y * 31.0 - t * 38.0) * sin(y * 12.3 + t * 21.0), b = sin(y * 5.1 + t * 53.0) * sin(t * 17.3);
+  return a * 0.65 + b * 0.35;
+}
+`;
 
 export class BladeGlowMaterial extends THREE.MeshBasicMaterial {
   constructor(params = {}){
     super({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, ...params });
     this.isBladeGlow = true;
+    this.strange = { value: 0 };   // (its core reads this too: bladeCoreMat)
+  }
+  onBeforeRender(){
+    this.strange.value = burnsOf(this.color.getHex());
+    if (this.strange.value) BLADE_U.uBladeT.value = performance.now() / 1000 % 3600;
   }
   onBeforeCompile(sh){
     Object.assign(sh.uniforms, BLADE_U);   // shared: retuning BLADE_U at run time retunes every blade at once
-    sh.vertexShader = 'varying vec3 vBladeN;\nvarying vec3 vBladeV;\n' + sh.vertexShader.replace('#include <project_vertex>',
-      '#include <project_vertex>\n  vBladeN = normalize(normalMatrix * normal);\n  vBladeV = -mvPosition.xyz;');
-    sh.fragmentShader = 'uniform float uFringe;\nuniform float uTight;\nuniform float uSoft;\nuniform float uSat;\nuniform float uGain;\nvarying vec3 vBladeN;\nvarying vec3 vBladeV;\n'
+    sh.uniforms.uStrange = this.strange;
+    sh.vertexShader = 'varying vec3 vBladeN;\nvarying vec3 vBladeV;\nvarying float vBladeY;\n' + sh.vertexShader.replace('#include <project_vertex>',
+      '#include <project_vertex>\n  vBladeN = normalize(normalMatrix * normal);\n  vBladeV = -mvPosition.xyz;\n  vBladeY = position.y;');
+    sh.fragmentShader = 'uniform float uFringe;\nuniform float uTight;\nuniform float uSoft;\nuniform float uSat;\nuniform float uGain;\nuniform float uStrange;\nuniform float uBladeT;\nvarying vec3 vBladeN;\nvarying vec3 vBladeV;\nvarying float vBladeY;\n' + STUTTER
       + sh.fragmentShader.replace('#include <alphamap_fragment>', `#include <alphamap_fragment>
   {
-    float ndv = abs(dot(normalize(vBladeN), normalize(vBladeV)));
-    diffuseColor.a *= uFringe * pow(ndv, uTight) + (1.0 - uFringe) * pow(ndv, uSoft);
+    float ndv = abs(dot(normalize(vBladeN), normalize(vBladeV))), sat = uSat, lit = 1.0;
+    if (uStrange > 2.5){        // AURORA: green to violet to rose, drifting up the blade
+      float h = vBladeY * 1.5 - uBladeT * 0.42 + 0.35 * sin(vBladeY * 3.1 + uBladeT * 0.7);
+      vec3 w = 0.5 + 0.5 * cos(h * 2.0944 + vec3(0.0, 2.0944, 4.18879));
+      w = w * w; w /= w.x + w.y + w.z;
+      diffuseColor.rgb = w.x * vec3(0.10, 1.0, 0.50) + w.y * vec3(0.32, 0.26, 1.0) + w.z * vec3(1.0, 0.20, 0.62);
+      lit = 1.05 + 0.18 * sin(vBladeY * 8.0 + uBladeT * 2.3); sat = 1.35;
+    } else if (uStrange > 1.5){ // NIGHTGLASS: nothing over the black core, all of it at the edge
+      lit = (1.0 - smoothstep(0.86, 0.95, ndv)) * (1.35 + 0.9 * smoothstep(0.62, 0.88, ndv)) * (1.0 - smoothstep(0.66, 0.80, abs(vBladeY)));
+    } else if (uStrange > 0.5){ // CRACKED: the sleeve's edge spits in and out, and the light gutters
+      float n = stutter(vBladeY, uBladeT);
+      ndv = pow(ndv, 1.0 - 0.72 * n); lit = 0.92 + 0.42 * n + 0.8 * smoothstep(0.72, 0.95, n);
+    }
+    diffuseColor.a *= (uFringe * pow(ndv, uTight) + (1.0 - uFringe) * pow(ndv, uSoft)) * lit;
     // a deeper, purer hue than the blade colour itself, so the colour still reads against the white core and a bright floor
     vec3 c = diffuseColor.rgb;
     float m = max(max(c.r, c.g), max(c.b, 1e-3));
-    diffuseColor.rgb = pow(c / m, vec3(uSat)) * m * uGain;
+    diffuseColor.rgb = pow(c / m, vec3(sat)) * m * uGain;
     // premultiplied (the blend is additive, so the sum is the same): an opacity over 1 then just burns brighter
     diffuseColor.rgb *= diffuseColor.a; diffuseColor.a = 1.0;
   }`);
   }
   customProgramCacheKey(){ return 'bladeGlow'; }
 }
+
+/* a hero's core: the white rod, or what a strange crystal makes of it (its glow says which) */
+export class BladeCoreMaterial extends THREE.MeshBasicMaterial {
+  constructor(glow){ super({ color: BLADE_CORE }); this.glow = glow; this.strange = glow.strange; }
+  onBeforeRender(){ this.glow.onBeforeRender(); }   // (drawn before its glow: it asks for itself, or a picture of one frame shows last frame's core)
+  onBeforeCompile(sh){
+    sh.uniforms.uStrange = this.strange; sh.uniforms.uBladeT = BLADE_U.uBladeT;
+    sh.vertexShader = 'varying float vBladeY;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  vBladeY = position.y;');
+    sh.fragmentShader = 'uniform float uStrange;\nuniform float uBladeT;\nvarying float vBladeY;\n' + STUTTER
+      + sh.fragmentShader.replace('#include <alphamap_fragment>', `#include <alphamap_fragment>
+  if (uStrange > 1.5 && uStrange < 2.5) diffuseColor.rgb *= vec3(0.022, 0.010, 0.040);
+  else if (uStrange > 0.5 && uStrange < 1.5) diffuseColor.rgb *= 0.86 + 0.24 * stutter(vBladeY, uBladeT);`);
+  }
+  customProgramCacheKey(){ return 'bladeCore'; }
+}
+export const bladeCoreMat = (glow) => new BladeCoreMaterial(glow);
 
 // a blade's two geometries, scaled from the radii it was built with (rTop/rBot are the old ones)
 export const bladeCoreGeo = (rTop, rBot, len) => new THREE.CylinderGeometry(rTop * BLADE.core, rBot * BLADE.core, len, 10);

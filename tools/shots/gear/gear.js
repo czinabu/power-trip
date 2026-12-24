@@ -1,12 +1,14 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // GEAR BENCH (testing only): the heroes' weapons, built by the game's own weapon code (model/weapons.js, hilt.js,
-// gear.js) and lit by its own renderer, laid out side on. ?set=sidearms|longguns|sabers|hilts &gear=0 for the
+// gear.js) and lit by its own renderer, laid out side on. ?set=sidearms|longguns|sabers|hilts|packs, the long ladders'
+// hilts2|packs2|rifles2|blasters2, or blades (lit) &gear=0 for the
 // procedural shapes (before). &turn=<rad> turns each piece about its vertical axis; &zoom= scales the view.
 import * as THREE from 'three';
 { const html = await (await fetch('/index.html')).text(), doc = new DOMParser().parseFromString(html, 'text/html');
   for (const n of [...doc.body.children]) if (n.tagName !== 'SCRIPT'){ n.style && (n.style.visibility = 'hidden'); document.body.appendChild(document.importNode(n, true)); }
   for (const l of doc.querySelectorAll('link[rel=stylesheet], style')) document.head.appendChild(document.importNode(l, true)); }
 window.requestAnimationFrame = () => 0;
+{ const st = document.createElement('style'); st.textContent = 'body > *:not(canvas):not(.gear-labels):not(:has(canvas)){display:none!important}'; document.head.appendChild(st); }
 await import('../../../src/main.js');
 const RND = await import('../../../src/engine/renderer.js');
 const { renderer, camera, composer, renderPass, aoPass, hemi, sun, rim } = RND;
@@ -35,29 +37,42 @@ if (set === 'longguns'){
   for (const id of ['disruptor', 'carbine', 'repeater']) put(gun(id), id);
   for (const mod of ['burst', 'auto', 'marksman']) put(gun('dc15', {}, w => { for (const k in w.mods) w.mods[k].visible = k === mod; }), 'dc15 ' + mod);
 }
+// the long ladders' rifles (a stock or a finish each) and the forge's finishes on the Mando's guns
+if (set === 'rifles2') for (const [stock, finish] of [['cheek', 'shark'], ['carved', 'scorched'], ['cheek', 'gate'], ['carved', 'scavenged']])
+  put(gun('dc15', { stock, finish }, w => { for (const k in w.mods) w.mods[k].visible = k === 'burst'; }), `${stock} · ${finish}`);
+if (set === 'blasters2') for (const f of ['bone', 'night', 'gilded', 'heirloom']) for (const id of ['blaster', 'duals', 'carbine'])
+  put(gun(id === 'carbine' ? id : 'pistol', f, w => { if (w.looks) for (const k in w.looks) w.looks[k].visible = k === id; }), `${f} · ${id}`);
 if (set === 'sabers'){
   const sab = WEAPON_MODELS.saber.build(S, {}); strip(sab.group); sab.blade.visible = sab.glow.visible = false; sab.group.rotation.set(0, turn, -Math.PI / 2); put(sab.group, 'saber');
   const dk = WEAPON_MODELS.darksaber.build(S); strip(dk.group); for (const b of dk.blades) b.visible = false; dk.group.rotation.set(0, turn, -Math.PI / 2); put(dk.group, 'darksaber');
 }
+// blades lit: the crystals that burn their own way (fx/blade-glow.js), a plain one beside them, and the crossguard's own two
+if (set === 'blades') for (const [col, hilt] of [[0x35c8ff, {}], [0xff5b21, { body: 'frame', emitter: 'fang', pommel: 'talon' }], [0x8d4dff, { body: 'serpent', emitter: 'halo', pommel: 'codex' }], [0x58ffc4, { body: 'pilgrim', emitter: 'lotus', pommel: 'tassel' }], [0xff3a30, { body: 'ancient', emitter: 'crossguard', pommel: 'lantern' }]]){
+  const sab = WEAPON_MODELS.saber.build(S, hilt); strip(sab.group); sab.glow.material.color.setHex(col);
+  sab.group.rotation.set(0, turn, -Math.PI / 2); put(sab.group, '#' + col.toString(16));
+}
 // bounds of what shows (hidden modules, blades and glows left out)
 const seen = g => { const b = new THREE.Box3(); g.updateMatrixWorld(true);
   g.traverse(o => { if (!o.isMesh || o.material?.side === THREE.BackSide) return; for (let p = o; p; p = p.parent) if (!p.visible) return; b.expandByObject(o); }); return b; };
-if (set === 'hilts'){
-  // every workbench part, a saber per row of the parts list: body i, emitter i, pommel i
-  const { BODY_IDS, EMITTER_IDS, POMMEL_IDS } = { BODY_IDS: ['apprentice', 'guardian', 'sentinel', 'duelist', 'temple', 'exile', 'grandmaster'],
-    EMITTER_IDS: ['plain', 'shroud', 'crown', 'bell', 'vented', 'seeker', 'ascendant'], POMMEL_IDS: ['cap', 'ring', 'flanged', 'weighted', 'spike', 'holocron', 'starfall'] };
+if (set === 'hilts' || set === 'hilts2'){
+  // every workbench part, a saber per row of the parts list: body i, emitter i, pommel i (hilts2: the long ladders' parts)
+  const { BODY_IDS, EMITTER_IDS, POMMEL_IDS } = set === 'hilts2'
+    ? { BODY_IDS: ['frame', 'warden', 'pilgrim', 'serpent', 'ancient'], EMITTER_IDS: ['fang', 'swept', 'lotus', 'halo', 'crossguard'], POMMEL_IDS: ['tassel', 'lantern', 'coronet', 'codex', 'talon'] }
+    : { BODY_IDS: ['apprentice', 'guardian', 'sentinel', 'duelist', 'temple', 'exile', 'grandmaster'],
+      EMITTER_IDS: ['plain', 'shroud', 'crown', 'bell', 'vented', 'seeker', 'ascendant'], POMMEL_IDS: ['cap', 'ring', 'flanged', 'weighted', 'spike', 'holocron', 'starfall'] };
   BODY_IDS.forEach((body, i) => {
     const sab = WEAPON_MODELS.saber.build(S, { body, emitter: EMITTER_IDS[i], pommel: POMMEL_IDS[i] }); strip(sab.group);
     sab.blade.visible = sab.glow.visible = false; sab.group.rotation.set(0, turn, -Math.PI / 2);
     put(sab.group, `${body} · ${EMITTER_IDS[i]} · ${POMMEL_IDS[i]}`);
   });
 }
-if (set === 'packs'){
+if (set === 'packs' || set === 'packs2'){
   // the Mando's gadgets on him: each jetpack (the winged and heavy forge packs too) and both vambrace gadgets, seen from
   // behind over his left shoulder; only his upper half is framed
   const { buildHeroModel } = await import('../../../src/player/model/index.js');
   const { resolveLook } = await import('../../../src/player/model/appearance.js');
-  for (const [jetpack, vambrace] of [['standard', 'whistler'], ['boba', 'flame'], ['winged', 'whistler'], ['heavy', 'flame']]){
+  for (const [jetpack, vambrace] of set === 'packs2' ? [['racer', 'grapple'], ['falcon', 'shield'], ['gate', 'darts'], ['cargo', 'grapple']]
+    : [['standard', 'whistler'], ['boba', 'flame'], ['winged', 'whistler'], ['heavy', 'flame']]){
     const target = { cloth: [] }, look = resolveLook({ mando: { parts: { jetpack, vambrace } } });
     const vis = buildHeroModel(target, look);
     for (const m of target.mandoParts || []) m.visible = true;
@@ -70,9 +85,10 @@ if (set === 'packs'){
     put(g, `${jetpack} · ${vambrace}`);
   }
 }
-const cols = set === 'packs' ? 4 : set === 'sidearms' ? 3 : set === 'hilts' ? 1 : 2;
+const packs = set.startsWith('packs'), hilts = set.startsWith('hilts') || set === 'blades';
+const cols = packs ? 4 : set === 'sidearms' || set === 'blasters2' ? 3 : hilts ? 1 : 2;
 const wMax = Math.max(...items.map(({ g }) => seen(g).getSize(new THREE.Vector3()).x)), hMax = Math.max(...items.map(({ g }) => seen(g).getSize(new THREE.Vector3()).y));
-const gapX = wMax + 0.15, gapY = hMax + (set === 'hilts' ? 0.06 : 0.12);
+const gapX = wMax + 0.15, gapY = hMax + (hilts ? 0.06 : 0.12);
 items.forEach(({ g }, i) => {
   const c = seen(g).getCenter(new THREE.Vector3());
   g.children[0].position.sub(c);
@@ -80,19 +96,19 @@ items.forEach(({ g }, i) => {
 });
 const all = new THREE.Box3(); for (const { g } of items) all.union(seen(g));
 const ctr = all.getCenter(new THREE.Vector3()), size = all.getSize(new THREE.Vector3());
-if (set === 'packs'){ ctr.y = all.max.y - size.y * 0.25; size.y *= 0.56; }   // (the upper half)
+if (packs){ ctr.y = all.max.y - size.y * 0.25; size.y *= 0.56; }   // (the upper half)
 const aspect = innerWidth / innerHeight;
 camera.fov = 20; camera.aspect = aspect; camera.near = 0.05; camera.updateProjectionMatrix();
 const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
 const dist = Math.max((size.x / 2 + 0.06) / (t * aspect), (size.y / 2 + 0.1) / t) / zoom;
 camera.position.set(ctr.x, ctr.y + dist * 0.08, ctr.z + dist); camera.lookAt(ctr);
 sun.position.set(ctr.x + 3, ctr.y + 6, ctr.z + 5); if (sun.target){ sun.target.position.copy(ctr); }
-const labels = document.createElement('div'); labels.style.cssText = 'position:fixed;inset:0;pointer-events:none;font:600 13px system-ui;color:#cfd6e2;letter-spacing:.08em';
+const labels = document.createElement('div'); labels.className = 'gear-labels'; labels.style.cssText = 'position:fixed;inset:0;pointer-events:none;font:600 13px system-ui;color:#cfd6e2;letter-spacing:.08em';
 document.body.appendChild(labels);
 renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight);
 composer.render();
 for (const { g, label } of items){
-  const b = seen(g), p = new THREE.Vector3((b.min.x + b.max.x) / 2, set === 'packs' ? b.max.y + 0.08 : b.min.y - 0.03, 0).project(camera);   // (the packs: over the heads, their feet are out of frame)
+  const b = seen(g), p = new THREE.Vector3((b.min.x + b.max.x) / 2, packs ? b.max.y + 0.08 : b.min.y - 0.03, 0).project(camera);   // (the packs: over the heads, their feet are out of frame)
   const d = document.createElement('div'); d.textContent = label.toUpperCase();
   d.style.cssText = `position:absolute;left:${(p.x * 0.5 + 0.5) * innerWidth}px;top:${(-p.y * 0.5 + 0.5) * innerHeight}px;transform:translateX(-50%)`;
   labels.appendChild(d);

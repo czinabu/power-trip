@@ -9,11 +9,13 @@
 // pommel hangs below −0.17. The saber staff (forms.js staff) carries on past the pommel with its own long hilt, so the
 // pommel hides while the staff is out (weapons.js setSaberStaff).
 //
-// Add a part: a builder below, and a line in data/saber-parts.js with the same id.
+// Add a part: a builder below, and a line in data/saber-parts.js with the same id. The long ladders' parts (the FINISH rows
+// past the Grand Master's) are Blender's alone (tools/blender/gear/prizes.py): should that file be missing, the first
+// part of the row stands in.
 
 import * as THREE from 'three';
 import { loft, block, ngon, shard } from './shapes.js';
-import { addGear } from './gear.js';
+import { addGear, hasGear } from './gear.js';
 
 const ROUND = ngon(10, Math.PI / 10);
 const GRIP_LO = -0.17, GRIP_HI = 0.08, EMIT = 0.17;
@@ -34,6 +36,12 @@ const FINISH = {
   temple: { metal: 0xe2dac6, dark: 0xc9a24a, m: 0.25, r: 0.45, band: 0xffd860 },
   exile: { metal: 0x5b4733, dark: 0x1c1712, band: 0xc8925a },
   grandmaster: { metal: 0xe8ecf2, dark: 0xd4a640, m: 0.75, r: 0.28, band: 0xffe9a8 },
+  // (Blender's alone)
+  frame: { metal: 0xaab4c0, dark: 0x3a424e, m: 0.7, band: 0x8fe6ff },
+  warden: { metal: 0x27508c, dark: 0xd0a94e, m: 0.35, r: 0.4, band: 0xdcecff },
+  pilgrim: { metal: 0xc39a68, dark: 0x5a3620, m: 0, r: 0.8, band: 0xffdf9c },
+  serpent: { metal: 0x3f9a78, dark: 0xd4a640, m: 0.45, r: 0.4, band: 0x9affc8 },
+  ancient: { metal: 0x8f8878, dark: 0x8a6b34, m: 0, r: 0.95, band: 0x7fd2ff },
 };
 const ring = (y0, y1, w) => loft([{ y: y0, w, d: w }, { y: y1, w, d: w }], ROUND);
 
@@ -187,12 +195,13 @@ const POMMELS = {
 /* build the hilt into the saber root, each piece its own group so the workbench can lay them out apart (ui/bench-stage.js);
    returns { body, emitter, pommel } (the pommel hides while the saber staff is out) */
 export function buildHilt(S, root, parts = {}){
-  const body = BODIES[parts.body] ? parts.body : 'apprentice', F = FINISH[body];
+  const body = FINISH[parts.body] ? parts.body : 'apprentice', F = FINISH[body];
   const K = {
     metal: S.mat('hilt', { c: F.metal, ...(F.m != null ? { m: F.m } : {}), ...(F.r != null ? { r: F.r } : {}) }),
     dark: S.mat('hilt', { c: F.dark, m: 0.6 }),
     band: S.mat('hilt', { c: F.band, e: F.band, ei: 0.45, m: 0.3, r: 0.3 }),
     cloth: S.mat('leather', { c: 0x6b5a44 }),
+    silk: S.mat('leather', { c: 0xa8303a }),
     to: null,
     add(geo, mat, p = [0, 0, 0], r = [0, 0, 0], outline = true){ return S.add(geo, mat, K.to, p, r, outline ? {} : { outline: false }); },
   };
@@ -206,7 +215,10 @@ export function buildHilt(S, root, parts = {}){
   const out = { body: piece([GIRTH, STRETCH, GIRTH], GRIP_HI) };
   const grip = K.to;
   // each part as Blender modelled it (model/gear.js), or its procedural shape
-  const part = (kind, id, LIST, first) => { const k = LIST[id] ? id : first; if (!addGear(S, `hilt-${kind}-${k}`, K.to, K)) LIST[k](K); };
+  const part = (kind, id, LIST, first) => {
+    const k = LIST[id] || hasGear(`hilt-${kind}-${id}`) ? id : first;
+    if (!addGear(S, `hilt-${kind}-${k}`, K.to, K)) (LIST[k] || LIST[first])(K);
+  };
   part('body', body, BODIES, 'apprentice');
   // the bright bands: one where the grip meets the emitter, one at its foot just above the pommel (unstretched, so they stay thin)
   K.to = out.body;

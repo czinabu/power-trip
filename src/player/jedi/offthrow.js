@@ -7,13 +7,13 @@
 import * as THREE from 'three';
 import { scene } from '../../engine/renderer.js';
 import { player } from '../../state.js';
-import { stance } from '../helpers.js';
+import { bladeColor } from '../helpers.js';
 import { S } from '../../audio/sfx.js';
-import { bladeCoreGeo, bladeGlowGeo, bladeGlowMat, BLADE_CORE } from '../../fx/blade-glow.js';
+import { bladeCoreGeo, bladeGlowGeo, bladeGlowMat, bladeCoreMat } from '../../fx/blade-glow.js';
 
 const flyer = new THREE.Group();
-const core = new THREE.Mesh(bladeCoreGeo(0.04, 0.028, 1.5), new THREE.MeshBasicMaterial({ color: BLADE_CORE }));
 const halo = new THREE.Mesh(bladeGlowGeo(0.1, 0.08, 1.55), bladeGlowMat(0xffffff, 0.5));
+const core = new THREE.Mesh(bladeCoreGeo(0.04, 0.028, 1.5), bladeCoreMat(halo.material));
 halo.userData.saberTrail = { hilt: -1 }; flyer.userData.trailAlways = true;   // a streak the whole flight (fx/trail.js)
 flyer.add(core, halo);
 flyer.visible = false;
@@ -25,7 +25,7 @@ const _a = new THREE.Vector3(), _b = new THREE.Vector3();
 export function throwOffSaber(e, dur, hit){
   if (!e || !e.group) return;
   fly = { e, t: 0, dur, hit, struck: false };
-  halo.material.color.setHex(stance().blade || 0x7dffa8);
+  halo.material.color.setHex(bladeColor() || 0x7dffa8);
   player.offAway = true;
   flyer.visible = true;
   S.whoosh(handPos(new THREE.Vector3()), false);

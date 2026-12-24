@@ -131,6 +131,7 @@ export const PAR = {
   infiltrate: [1.0, 26, 15],      // per mark: × its time, + this (the sneaking up to it); + this once
   advance: [5, 14, 18],           // the ground at this m/s, + this for each group on it, + this for a door
   flee: 30,                       // the way out
+  extract: 42,                    // + the ship's own clock: getting to the prize, and getting on
   walker: 80,                     // the walker takedown: three legs tangled, the neck charge, the fall
   round: 15,
   min: 60,
@@ -153,6 +154,7 @@ function objCost(o, def, S){
     case 'infiltrate': return (o.marks || []).length * ((o.time || 3) * PAR.infiltrate[0] + PAR.infiltrate[1]) + PAR.infiltrate[2];
     case 'advance': return (o.dist || 40) / PAR.advance[0] + (o.groups || []).length * PAR.advance[1] + (o.door != null ? PAR.advance[2] : 0);
     case 'flee': return PAR.flee;
+    case 'extract': return (o.time || 45) + PAR.extract;
     case 'walker': return PAR.walker;
   }
   return 30;

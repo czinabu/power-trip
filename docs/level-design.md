@@ -147,6 +147,23 @@ with one job and a different mood from the last: a fight, a quiet stretch, a res
 - **Few kinds of foe.** Three (grunt, blaster, officer) and the duellist, so the places carry the variety.
 - `smoke:journey` walks all of it with the keys as each hero; `smoke:coop-journey` plays the fall and the run as two.
 
+## How a mission ends (`game/endings.js`, `data/endings.js`)
+
+Keep a closing duel for the fights the story needs (the Inquisitor, Vexis, a rival met before). Everywhere else pick one of these,
+so two missions in a row don't finish the same way:
+
+- **Extract** (`kind: 'extract'`): take the `prize`, then fight back to the `pickup` while the `pulses` close up; the ship is down
+  `time` seconds after you take it. `hunter` sends a named foe after you, who needn't be beaten.
+- **Escape** (`kind: 'flee'` with a `pickup` and the `flood` twist): the ground goes from the far side in and closes on the ship.
+  It hurries when you are far ahead and eases off when it is at your heels.
+- **Last stand** (a `hold` with `after: 'relief'`): the clock runs out and gunships clear the field over your head. `boss` brings a
+  named foe in part-way; `passing: true` lets the gunships finish him.
+- **Bring it down** (`kind: 'walker'`): one big target on its way to something you have to keep.
+
+The ship lands on flat, open ground: keep 4 m each side of its spot and 12 m off its ramp clear, and leave it a gap in the sky.
+In co-op it holds a few seconds for whoever is behind. In a story chapter the view then holds over the field for the last words.
+`smoke:endings` plays every one on foot; `smoke:coop-endings` plays three of them as two.
+
 ## Protect missions (holds with people to get out: game/lanes.js)
 
 A hold with evacuees (the refuge's younglings, the archivists, the pens' children, the barge's prisoners) is only fair

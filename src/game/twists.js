@@ -18,7 +18,7 @@
 // …and the signature twists, one file each in game/twists/ (each file's header says what it does and what it takes):
 //   barrage (sabotage) · gap, stragglers, list, standard, pulse, vael, decompress, signal (hold) · stalker, cage,
 //   gunship (duel) · minefield, marked (escort) · searchlight, tide, stamp (sabotage) · rockslide, guns (capture) ·
-//   collapse (flee: game/journey.js)
+//   collapse (flee: game/journey.js) · flood (flee with a pickup: game/endings.js)
 // A twist is mostly the weather an objective is won in, but a few lean on it: one can hold up its progress for a
 // while (twistGate: a ramp under rubble, a console under the sea, a searchlight's beam) or point the HUD's arrow
 // somewhere else (twistTarget: a child frozen off the path). The kit they're built from (props, telegraphs, events a

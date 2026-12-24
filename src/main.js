@@ -197,6 +197,7 @@ import './ui/menubar.js';   // the bar that ties the home screen's tabs and ever
 import './ui/files-ui.js';   // the title screen's save file line and the files panel   // NEW GAME / SAVE GAME / LOAD GAME and the save-slot panel
 import { KILLCAM } from './data/killcam.js';
 import { updateMood, moodDraw, moodInfo } from './fx/mood-light.js';   // the blade lights a big moment
+import { endingState } from './game/endings.js';
 
 setHero(G.hero);   // initialise control text + crosshair for the default hero
 continueOnLaunch();   // a saved campaign run: the title screen opens on CONTINUE CAMPAIGN, as its hero
@@ -359,6 +360,7 @@ Object.assign(window.GAME, { simWatch: SIM_WATCH });
 Object.assign(window.GAME, { invite: { last: lastInvite, open: (link) => coopArrive(parseInvite(link)) } });   // co-op invite links (net/invite.js), for tests   // the combat sims' listeners (tools/duel-sim, trooper-sim, mando-sim)
 Object.assign(window.GAME, { APPRENTICE });   // the Padawan, the foundling, the trooper's second (allies/apprentice.js), for tests
 Object.assign(window.GAME, { wind: { gust, setBreeze } });   // the air the cloth moves in, for tools/shots/cloth.mjs
+Object.assign(window.GAME, { endings: endingState });   // the ship, the prize and the gunships (game/endings.js), for tests
 Object.assign(window.GAME, { work: workInfo });   // the handwork prompt (game/handwork.js), for tests
 Object.assign(window.GAME, { bladeLook: BLADE_U });   // the lightsaber glow's live tuning (fx/blade-glow.js), for tests
 Object.assign(window.GAME.duel, { info: duelInfo, practice: startPractice, challenge: duelChallenge, answer: duelAnswer, rematch: duelRematch, leave: leaveDuel, balcony: toBalcony, honours: duelHonours, open: openChallenge, testBlow: pvpTestBlow, guardAgo: pvpGuardAgo, strikeMark, startParts, lastPart, pvp: pvpInfo });   // duel mode (game/duel-mode.js), for tests

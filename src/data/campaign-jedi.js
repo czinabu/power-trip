@@ -137,10 +137,10 @@ export const JEDI_CHAPTERS = {
     opening: { lines: [[VAEL, 'Tessaril. No sun, no grass, rain that never stops. They chose a moon where nobody would hear the children cry.'],
                        [VAEL, 'RX-4 has the cell codes. Walk it to the gate, and every pen opens at once.']] },
     says: [null, null, 'The children are running for the ship. Stay with them until the last one is through the gate. Sera is with them. She will not leave until they are clear.',
-           'The Warden of the pens. It never hunted a Jedi in its life: it only kept what the others caught. It wants its list back.'],
+           'Sera has counted twice. We are one short. A little girl, still hiding at the back of the last block. The ship is up with the others and coming round again. Bring her out to it.'],
     lines: {
       chapter: ['RX-4 has sliced the prison\'s cell codes. Walk it to the gate and every pen opens.'],
-      duel: ['The Warden who keeps the keys. Finish this, and the children walk free.'],
+      duel: ['The Warden of the pens. It never hunted a Jedi in its life: it only kept what the others caught. You do not have to beat it. You have to get her past it.'],
       clear: [say(SERA, 'A year in that cell, listening to them cry at night. A whole year, and the Order sends one Knight and a droid.'), 'She is free, and furious. Let her be furious at you for a while. It will pass.'] } },
   'trial-acrobat': {
     title: 'TRIAL OF SERA QUILL', mission: 'trial-sera',

@@ -39,6 +39,8 @@
     "smoke:holds": "node tools/smoke/holds.mjs",
     "smoke:handwork": "node tools/smoke/handwork.mjs",
     "smoke:journey": "node tools/smoke/journey.mjs",
+    "smoke:endings": "node tools/smoke/endings.mjs",
+    "smoke:coop-endings": "node tools/smoke/coop-endings.mjs",
     "smoke:coop-journey": "node tools/smoke/coop-journey.mjs",
     "smoke:coop-mission": "node tools/smoke/coop-mission.mjs",
     "smoke:coop-invite": "node tools/smoke/coop-invite.mjs",

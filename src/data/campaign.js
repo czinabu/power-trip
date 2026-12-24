@@ -102,12 +102,12 @@ export const CHAPTERS = [
   // ---------------- ACT II ----------------
   { id: 'lothal', act: 1, kind: 'mission', mission: 'breakout', opens: ['grassland'], pair: 'lothal', world: 'LOTHAL',
     title: 'THE LOTHAL BREAKOUT',
-    brief: { jedi: ['The Acrobat is held in the outpost on Lothal. A slicer droid carries the codes to its cell.', 'Walk the droid in through the gate, open the cells, and hold the way out until every prisoner is through it.'],
+    brief: { jedi: ['The Acrobat is held in the outpost on Lothal. A slicer droid carries the codes to its cell.', 'Walk the droid in through the gate, open the cells, and hold the way out until every prisoner is through it. Then get out yourself.'],
              mando: ['Our ace is caged in the Lothal outpost. The droid knows the cell codes.', 'Walk it in, open the cells, get everyone out. Keep it breathing.'] },
     lines: {
     chapter: { jedi: ['The droid is RX-4. It has sliced the outpost\'s cell codes. Walk it to the gate and it opens every door.'],
                mando: ['The droid\'s called Scrap. It has the cell codes in its head. Walk it in and the doors open.'] },
-    duel: { jedi: ['The captain who held the keys. Finish this, and the Acrobat walks free.'], mando: ['The jailer. Put it down and the ace walks.'] },
+    duel: { jedi: ['The captain who held the keys. You do not have to beat it. Get to the ship.'], mando: ['The jailer. Let it chase you. Get to the ship.'] },
     clear: { jedi: ['The cells are empty. The Acrobat is free, and furious.'], mando: ['The ace is out. It has a temper.'] } } },
   { id: 'trial-acrobat', act: 1, kind: 'mission', mission: 'trial-acrobat', pair: 'lothal', world: 'LOTHAL',
     title: { jedi: 'TRIAL OF THE ACROBAT', mando: 'THE JET ACE' }, trial: true,
@@ -145,8 +145,8 @@ export const CHAPTERS = [
              mando: ['Mustafar. Our beskar, melted down for his machines.', 'Tear the forge down.'] },
     lines: {
     chapter: { jedi: ['The forge is guarded by its own workers. Do not let the heat drive you into the channels.'], mando: ['They pour beskar into the moulds here. Our beskar. Burn it down.'] },
-    duel: { jedi: [{ who: 'THE INQUISITOR', rival: true, say: 'Still following, Knight? You are walking into a trap he built for you.' }, 'Ignore it. Finish the forge\'s master first.'],
-            mando: [{ who: 'VX-7', rival: true, say: 'TARGET CONFIRMED. MANDALORIAN. BOUNTY: DOUBLED.' }, 'Let it count. Finish the forgemaster.'] },
+    duel: { jedi: [{ who: 'THE INQUISITOR', rival: true, say: 'Still following, Knight? You are walking into a trap he built for you.' }, 'Ignore it. Get past the forge\'s master, and get to the ship.'],
+            mando: [{ who: 'VX-7', rival: true, say: 'TARGET CONFIRMED. MANDALORIAN. BOUNTY: DOUBLED.' }, 'Let it count. Get past the forgemaster, and get to the ship.'] },
     clear: { jedi: ['The forge is ash. But it was too easy.', 'This was never his army. It was a lure.', 'Sit with what you carry before we move. The forms you have learned are becoming one: Niman.'], mando: ['The forge is ash, and it was too easy.', 'This was bait.'] } } },
 
   // ---------------- ACT III ----------------

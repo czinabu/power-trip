@@ -130,6 +130,21 @@ export const MISSION_COLOR = { jedi: 0x5ad2ff, mando: 0xffa040, trooper: 0x4aa8f
 // the same words (or value) for every hero: a mission with one story whoever plays it
 const all = (v) => ({ jedi: v, mando: v, trooper: v });
 
+// THE GATE WARDEN: he leads the last push in the Spearhead (the hold's `boss`), and the Iron Road ends in a duel with his Mandalorian kind
+const GATE_WARDEN = { foe: 'acolyte', name: 'THE WARDEN', hp: 4.5, dmg: 1.15, scale: 1.1, tint: 0x8a2a1a,   // (BALANCE: was 5 / 1.25: a Knight's ranks now stack under it)
+  line: { jedi: 'Vexis said a Knight would come. He did not say you would bring an army.', mando: 'The Magistrate sends his regards. And his beskar.' },
+  duel: { block: 0.78, posture: 170, feint: 0.4, chain: 2, counter: 0.6 },
+  rage: 0.5, rageDuel: { feint: 0.42, delay: 0.35, chain: 3, thrust: 0.2 },
+  hero: { mando: { foe: 'duelist', name: 'THE IRON WARDEN', tint: 0x4a4a52, duel: { block: 0.7, posture: 155, feint: 0.3, chain: 2, counter: 0.5 } } } };
+// where the gunships cross the field over the rise: [x, z, heading], in over your shoulder toward the gate, then across it
+const RELIEF_RUNS = [[-9, -40, Math.PI], [9, -42, Math.PI], [0, -30, Math.PI * 0.5], [0, -48, -Math.PI * 0.5]];
+// THE WAY OUT of the forge and the meltworks (one plan, two worlds): from the north-east corner, across the floor, to the ship at the south-west
+const FORGE_RUN = { kind: 'flee', start: [2, 15, 0], take: [14, 25], pickup: { at: [-16, -32], yaw: Math.PI, look: { hull: 0x8c8e88, dark: 0x3a3e42, stripe: 0xd9a43a } }, runStatus: 'GET TO THE SHIP',
+  groups: [ { spots: [[6, 11], [10, 8], [3, 9]], group: { grunt: 2, blaster: 1 } }, { spots: [[-10, 3], [-7, -5], [-12, -6]], group: { grunt: 2, lancer: 1 } }, { spots: [[-18, -13], [-13, -19], [-21, -17]], group: { grunt: 2, blaster: 2 } } ],
+  // its master stands in the way. Beat it, go round it, or let the floor have it
+  hunter: { foe: 'brute', name: 'THE FORGEMASTER', kicker: 'IN YOUR WAY', hp: 2.4, dmg: 1.1, scale: 1.35, tint: 0xff7a1e, at: [-9, -11],
+            line: { jedi: 'You broke my forge. I will make your blade from what is left of it.', mando: 'Beskar melts like anything else. So will you.', trooper: 'You broke my forge, clone. You can burn with it.' } } };
+
 export const MISSIONS = {
   refuge: {
     id: 'refuge',
@@ -530,7 +545,7 @@ export const MISSIONS = {
   strike: {
     id: 'strike',
     title: 'SPEARHEAD',
-    blurb: 'lead a strike team through the battle lines',
+    blurb: 'lead a strike team through the battle lines, and hold until the gunships come',
     // the Grass Sea of Lothal (data/battlemaps.js): up from the landing field, across the ridges, to the outpost's gate
     level: { ...BATTLE_MAPS.grassland.level, name: 'MISSION — THE BATTLE OF THE GRASS SEA',
              sub: 'The Empire holds the grass before its outpost. Break its line and take the gate.' },
@@ -550,29 +565,29 @@ export const MISSIONS = {
         trickle: { every: 13, cap: 10, group: { grunt: 2, blaster: 1 } }, from: [-Math.PI + 0.35, -0.35] },
 
       { kind: 'hold', title: 'HOLD THE GATE', music: 'battle',
-        say: { jedi: 'Their gate is open and the whole outpost is coming out of it. Hold it until the gunships arrive. If a blade comes for you, put the squad on the gate (H) and meet it.',
-               mando: 'The gate\'s ours if we can keep it. Hold it till the gunships come. Put your clan on it (H) when you have to go hunting.' },
-        task: { jedi: 'Hold the gate until the gunships arrive', mando: 'Hold the gate until the gunships arrive' },
+        say: { jedi: 'Their gate is open and the whole outpost is coming out of it. Hold it. The gunships are on their way. If a blade comes for you, put the squad on the gate (H) and meet it.',
+               mando: 'The gate\'s ours if we can keep it. Gunships are on the way. Put your clan on it (H) when you have to go hunting.' },
+        task: { jedi: 'Take the gate and hold it', mando: 'Take the gate and hold it' },
         twist: { kind: 'standard', first: 14, every: 16, at: [0, -15], r: 7, ward: 0.5, guards: { phalanx: 1, grunt: 1 },
                  line: { jedi: 'An officer has planted their standard. Every trooper near it fights twice as hard. Cut it down.', mando: 'They\'ve planted a banner. The ones near it won\'t go down easy. Take it out.' } },
-        at: GRASSLAND_SPOTS.points.gate, r: 7, time: 60, awayRate: 0.25, squadRate: 0.6, overrun: 'RETAKE THE GATE', unguarded: 'GATE UNGUARDED',
+        at: GRASSLAND_SPOTS.points.gate, r: 7, time: 45, awayRate: 0.25, squadRate: 0.6, overrun: 'RETAKE THE GATE', unguarded: 'GATE UNGUARDED',
         pulses: [ { grunt: 3, blaster: 2 }, { grunt: 2, blaster: 2, officer: 1 }, { grunt: 3, blaster: 1, phalanx: 1 },
                   { grunt: 2, blaster: 2, grenadier: 1 }, { grunt: 2, blaster: 1, acolyte: 1 }, { grunt: 3, blaster: 2, flyer: 1 } ],
         every: [8, 11], cap: 11, from: [-Math.PI + 0.35, -0.35], aggro: 9,
-        doneLine: 'THE GUNSHIPS ARE HERE', doneSub: 'The gate is ours. Its warden is coming out.' },
+        doneLine: 'THE GATE IS OURS', doneSub: 'Now they are all coming at once.' },
 
-      { kind: 'duel', title: 'DEFEAT THE WARDEN',
-        say: { jedi: 'Their commander takes the field himself. Your men will keep his troops off you. He is yours.',
-               mando: 'Their commander wants you himself. The clan will keep his troops busy. Take him.' },
-        task: { jedi: 'Win the duel while the squad holds', mando: 'Win the duel while the clan holds', trooper: 'Win the duel while the band holds' },
-        // the last duel before the throne in the campaign (SPEARHEAD on Exegol), so one of the toughest
-        foe: 'acolyte', name: 'THE WARDEN', hp: 4.5, dmg: 1.15,   // (BALANCE: was 5 / 1.25: a Knight's ranks now stack under it)
-        scale: 1.1, tint: 0x8a2a1a, at: [0, -28],   // the open grass before the gate
-        duel: { block: 0.78, posture: 170, feint: 0.4, chain: 2, counter: 0.6 },
-        rage: 0.5, rageDuel: { feint: 0.42, delay: 0.35, chain: 3, thrust: 0.2 },
-        trickle: { every: 12, cap: 4, group: { grunt: 2, blaster: 1 } }, from: [-Math.PI + 0.35, -0.35],
-        hero: { mando: { foe: 'duelist', name: 'THE IRON WARDEN', tint: 0x4a4a52, hp: 6,
-                         duel: { block: 0.7, posture: 155, feint: 0.3, chain: 2, counter: 0.5 } } } },
+      // LAST STAND (game/endings.js `after: 'relief'`): everything he has left, at once, until the gunships come over
+      { kind: 'hold', title: 'LAST STAND', music: 'battle', start: [0, -38, 0],
+        say: { jedi: 'Their commander is throwing in everything he has left, and he is coming with it. The gunships are close. Stand on the rise with your men, and do not give it up.',
+               mando: 'He\'s sending everything he\'s got left, and he\'s coming with it. Gunships are close. Get up on the rise. Don\'t move off it.' },
+        task: { jedi: 'Hold the rise until the gunships arrive', mando: 'Hold the rise until the gunships arrive' },
+        at: [-2, -30], r: 7.5, time: 55, awayRate: 0.25, squadRate: 0.6, holding: 'GUNSHIPS IN', overrun: 'RETAKE THE RISE', unguarded: 'RISE UNGUARDED',
+        climb: 0.5, pulses: [ { grunt: 4, blaster: 2 }, { grunt: 3, blaster: 2, lancer: 1 }, { grunt: 3, blaster: 2, officer: 1, flyer: 1 },
+                  { grunt: 3, phalanx: 1, grenadier: 1, blaster: 1 }, { grunt: 4, blaster: 2, flyer: 2 }, { grunt: 4, blaster: 2, officer: 1 } ],
+        every: [6, 9], cap: 14, from: [-Math.PI + 0.35, -0.35], aggro: 9,
+        boss: { ...GATE_WARDEN, frac: 0.45, from: [0, -46], kicker: 'HIS LAST THROW', hp: 3, passing: true },   // (you needn't finish the warden: the gunships will)
+        after: 'relief', relief: { runs: RELIEF_RUNS },
+        doneLine: 'THE GUNSHIPS ARE HERE', doneSub: 'Get your heads down.' },
     ],
     done: { jedi: 'The line is broken and the Grass Sea is ours. Your men fought well, General. So did you.',
             mando: 'The ground is ours. The clan stands. This is the Way.' },
@@ -699,7 +714,7 @@ export const MISSIONS = {
   graveyard: {
     id: 'graveyard',
     title: 'SALVAGE RIGHTS',
-    blurb: 'raid the wrecks for their cores, and walk the crawler home through the storm',
+    blurb: 'raid the wrecks for their cores, walk the crawler home through the storm, and get off the sand',
     level: { ...BATTLE_MAPS.graveyard.level, name: 'MISSION — THE STARSHIP GRAVEYARD OF JAKKU',
              sub: { jedi: 'The cores in these wrecks remember where his ships have been.',
                     mando: 'The cores in these wrecks remember where the beskar went. The Empire wants them first.' } },
@@ -746,13 +761,21 @@ export const MISSIONS = {
                   { at: [1, 38], group: { grunt: 1, duelist: 1, blaster: 2 }, from: [-Math.PI + 0.4, -0.4] } ],
         trickle: { every: 13, cap: 8, group: { grunt: 1, blaster: 1 } }, from: [-Math.PI + 0.4, -0.4] },
 
-      { kind: 'duel', title: 'DEFEAT THE SALVAGE MASTER', start: [4, 44, Math.PI],
-        say: { jedi: 'The hunter who runs these crews has come to take the cores back. Its staff hits from both ends. Watch both.',
-               mando: 'Their salvage master wants the cores back. It fights with a staff. Break its guard and it breaks.' },
-        task: { jedi: 'Win the duel', mando: 'Win the duel' },
-        foe: 'duelist', name: 'THE SALVAGE MASTER', hp: 4.5, dmg: 1.2, scale: 1.09, tint: 0x9a6a3a, at: [2, 34],
-        duel: { block: 0.7, posture: 150, feint: 0.4, chain: 2, counter: 0.5 },
-        rage: 0.5, rageDuel: { feint: 0.5, delay: 0.4, chain: 3, thrust: 0.25 } },
+      // EXTRACT (game/endings.js): they cut the last core off the crawler in the storm. Out for it, and back to the ship
+      { kind: 'extract', title: 'TAKE THE LAST CORE BACK', start: [0, 34, Math.PI],
+        say: { jedi: 'We are a core short. They cut it off the crawler in the storm, and they have it out by the scrap wall. Take it back. The freighter will lift, and come down for you at the camp.',
+               mando: 'One core short. They cut it loose in the storm. It\'s out by the scrap wall. Take it back. The freighter comes down for you at the camp.' },
+        task: { jedi: 'Take the core back, then get to the landing zone', mando: 'Take the core back, then get to the landing zone' },
+        prize: { kind: 'core', at: [2, -18] }, guards: { grunt: 2, blaster: 2, officer: 1 }, takeStatus: 'TAKE THE CORE',
+        takenLine: 'YOU HAVE THE CORE', takenSub: { jedi: 'Every crew in the yard saw you take it. Back to the camp.', mando: 'Every crew in the yard saw that. Back to the camp.' },
+        pickup: { at: [0, 42], yaw: 0, look: { hull: 0xa88a5a, dark: 0x4a4038, stripe: 0xc0522a } }, time: 42,
+        trickle: { every: 13, cap: 6, group: { grunt: 1, blaster: 1 } },
+        pulses: [ { grunt: 3, blaster: 1 }, { grunt: 2, blaster: 1, bomber: 1 }, { grunt: 2, lancer: 1, blaster: 1 }, { grunt: 2, officer: 1, flyer: 2 }, { grunt: 3, grenadier: 1, blaster: 1 }, { grunt: 3, sniper: 1, blaster: 1 } ],
+        cap: [7, 13], from: [-Math.PI + 0.3, -0.3],
+        hunter: { when: 13, foe: 'duelist', name: 'THE SALVAGE MASTER', kicker: 'IT WANTS THE CORE BACK', hp: 2.8, dmg: 1.1, scale: 1.09, tint: 0x9a6a3a, at: [2, -6],
+                  line: { jedi: 'Everything on Jakku belongs to someone. Today it belongs to Vexis.', mando: 'Fine plates. I\'ll strip them off you myself.' },
+                  duel: { block: 0.6, posture: 130, feint: 0.35, chain: 2, counter: 0.45 } },
+        doneLine: 'EVERY CORE ABOARD', doneSub: 'Let them have the sand.' },
     ],
     done: { jedi: 'The cores are aboard, and a holocron with them. Every route they remember ends on Mustafar.',
             mando: 'The cores are aboard. Every route ends at the Magistrate\'s forge on Mustafar. This is the Way.' },
@@ -764,7 +787,7 @@ export const MISSIONS = {
   grassland: {
     id: 'grassland',
     title: 'THE EXTRACTION',
-    blurb: 'walk a slicer droid out under fire, hold the landing pad',
+    blurb: 'walk a slicer droid out under fire, hold the landing pad, and bring down the walker they send at it',
     level: { ...BATTLE_MAPS.grassland.level, name: 'MISSION — THE EAST FLANK OF LOTHAL',
              sub: { jedi: 'The droid carries the outpost\'s prison codes. Get it to the shuttle.',
                     mando: 'The droid carries the outpost\'s cell codes. Get it to the ship.' } },
@@ -805,20 +828,26 @@ export const MISSIONS = {
                mando: 'Ship\'s inbound for the codes. Hold the pad till it lands. They\'re coming over the sandbags.' },
         task: { jedi: 'Hold the landing pad until the shuttle lands', mando: 'Hold the landing pad until the ship lands' },
         at: [8, 52], r: 7, time: 45, awayRate: 0.35, squadRate: 0.55, holding: 'SHUTTLE INBOUND',
-        overrun: 'CLEAR THE PAD', unguarded: 'PAD UNGUARDED', doneLine: 'THE SHUTTLE IS DOWN', doneSub: 'Someone followed you out.',
+        overrun: 'CLEAR THE PAD', unguarded: 'PAD UNGUARDED', doneLine: 'THE SHUTTLE IS DOWN', doneSub: 'The ground is shaking.',
+        // the outpost's rider comes for the pad in person, partway through
+        boss: { frac: 0.6, foe: 'lancer', name: 'THE OUTRIDER', kicker: 'IT WANTS THE DROID', hp: 2.6, dmg: 1.1, scale: 1.15, tint: 0x6a7a3a, from: [6, 34],
+                line: { jedi: 'This pad is closed, Jedi.', mando: 'Nothing lands on my pad.' }, duel: { feint: 0.35, chain: 2, counter: 0.45 } },
         pulses: [ { grunt: 2, blaster: 2 }, { grunt: 2, officer: 1, blaster: 1 }, { grunt: 2, lancer: 1, grenadier: 1 },
                   { grunt: 2, flyer: 1, blaster: 1 }, { grunt: 2, phalanx: 1, sniper: 1 } ],
         every: [8, 12], cap: 9, from: [-Math.PI + 0.3, -0.3], aggro: 8 },
 
-      { kind: 'duel', title: 'DEFEAT THE OUTRIDER', start: [8, 50, Math.PI],
-        say: { jedi: 'The outpost sent its outrider after the codes. It closes fast with that lance and lunges from range. Sidestep the charge, then make it pay.',
-               mando: 'Their outrider\'s on us. Lance, and a lunge that covers ground. Don\'t stand in its line. Make it miss, then hit it.' },
-        task: { jedi: 'Win the duel while the squad holds', mando: 'Win the duel while the clan holds', trooper: 'Win the duel while the band holds' },
-        enter: { jedi: 'Something comes over the sandbags at a run, lance first.', mando: 'Something comes over the sandbags at a run, lance first.' },
-        foe: 'lancer', name: 'THE OUTRIDER', hp: 4.5, dmg: 1.15, scale: 1.15, tint: 0x6a7a3a, at: [6, 36],
-        duel: { feint: 0.35, chain: 2, counter: 0.45 },
-        rage: 0.5, rageDuel: { feint: 0.45, delay: 0.4, chain: 3 },
-        trickle: { every: 14, cap: 3, group: { grunt: 2 } }, from: [-Math.PI + 0.4, -0.4] },
+      // BRING IT DOWN (game/walker.js): they send a walker at the shuttle, and it can't lift with those guns on it
+      { kind: 'walker', title: 'BRING DOWN THE WALKER', start: [8, 46, Math.PI], music: 'battle', doneLine: 'THE WALKER FALLS', doneSub: 'The shuttle is clear to lift.',
+        say: { jedi: 'A walker, marching on the pad. The shuttle cannot lift with those guns on it. There are tow points at three of its legs. Tangle them, and set a charge on its neck when it goes down.',
+               mando: 'Walker, coming for the pad. The ship can\'t lift under those guns. Cable three legs. When it drops, put a charge on its neck.',
+               trooper: 'Walker inbound on the pad. The shuttle can\'t lift under those guns. Tow cables on three legs, brother, then a charge on its neck.' },
+        task: all('Work the tow points at its legs, then set the charge on its neck'),
+        path: [[30, -30], [26, -8], [18, 12], [12, 32]],
+        anchors: [{ leg: 0, style: 'seal' }, { leg: 1, style: 'sky' }, { leg: 3, style: 'line' }],
+        fail: ['THE WALKER REACHED THE PAD', 'Back to where it came in.'],
+        van: { group: { grunt: 3, blaster: 2 }, spots: [[5, 26], [11, 24], [8, 21], [2, 20], [15, 20]] },
+        drop: { group: { grunt: 2, blaster: 1 } }, crew: { officer: 1, blaster: 2, grunt: 1 },
+        trickle: { every: 15, cap: 7, group: { grunt: 2, blaster: 1 } }, from: [-Math.PI + 0.4, -0.4] },
     ],
     done: { jedi: 'The droid is aboard and the codes with it. The prisoners will walk free. Well done.',
             mando: 'The droid is aboard and the codes with it. The cells open tonight. This is the Way.' },
@@ -828,7 +857,7 @@ export const MISSIONS = {
   breakout: {
     id: 'breakout',
     title: 'THE LOTHAL BREAKOUT',
-    blurb: 'walk a slicer droid into the outpost, open the cells, hold the gate',
+    blurb: 'walk a slicer droid into the outpost, open the cells, and get away with the captain\'s list',
     level: { ...BATTLE_MAPS.grassland.level, name: 'MISSION — THE OUTPOST ON LOTHAL',
              sub: { jedi: 'The Acrobat is in a cell behind that wall. The droid has the codes.',
                     mando: 'The ace is in a cell behind that wall. The droid has the codes.' } },
@@ -870,19 +899,26 @@ export const MISSIONS = {
         at: [0, -40], r: 7, time: 45, awayRate: 0.35, squadRate: 0.55,
         evacuees: { kind: 'prisoner', count: 14, spacing: 1.5, speed: 3, ramp: false, verb: 'OUT', name: { jedi: 'PRISONERS', mando: 'PRISONERS' },
                     path: [[6, -51], [5, -45], [1, -40], [0, -30], [-2, -16]] },
-        overrun: 'CLEAR THE GATE', unguarded: 'GATE UNGUARDED', doneLine: 'EVERY CELL IS EMPTY', doneSub: 'The last one out walked, not ran.',
+        overrun: 'CLEAR THE GATE', unguarded: 'GATE UNGUARDED', doneLine: 'EVERY CELL IS EMPTY', doneSub: 'One thing left to take.',
         pulses: [ { grunt: 2, blaster: 2 }, { grunt: 2, officer: 1, blaster: 1 }, { grunt: 2, lancer: 1, grenadier: 1 },
                   { grunt: 2, flyer: 1, blaster: 1 }, { grunt: 2, phalanx: 1, sniper: 1 } ],
         every: [8, 12], cap: 9, from: [-Math.PI + 0.3, -0.3], aggro: 8 },
 
-      { kind: 'duel', title: 'DEFEAT THE SHIELD CAPTAIN', start: [0, -38, Math.PI],
-        say: { jedi: 'The outpost\'s captain held the keys to those cells, and it wants its prisoners back. It fights behind a riot shield. Go around it, or break it with the Force.',
-               mando: 'The captain wants its prisoners back. Riot shield, stun baton. Get behind it, or blow it off its feet.' },
-        task: { jedi: 'Win the duel while the squad holds', mando: 'Win the duel while the clan holds', trooper: 'Win the duel while the band holds' },
-        foe: 'phalanx', name: 'THE SHIELD CAPTAIN', hp: 4, dmg: 1.2, scale: 1.22, tint: 0x5a6472, at: [8, -47],
-        duel: { posture: 130, feint: 0.3, chain: 2, counter: 0.45 },
-        rage: 0.5, rageDuel: { feint: 0.45, delay: 0.4, chain: 3 },
-        trickle: { every: 14, cap: 3, group: { grunt: 2 } }, from: [-Math.PI + 0.4, -0.4] },
+      // EXTRACT (game/endings.js): the captain's list of every camp like this one, then out across the grass to the ship
+      { kind: 'extract', title: { jedi: 'TAKE THE CAPTAIN\'S LIST', mando: 'TAKE THE CAPTAIN\'S LIST' }, start: [0, -44, Math.PI],
+        say: { jedi: 'The captain kept a list: every camp like this one, and who is in it. It is in the west yard. Take it, and get out to the grass. The ship is on its way.',
+               mando: 'The captain keeps a list. Every camp, every name. West yard. Grab it and get out on the grass. The ship\'s coming.' },
+        task: { jedi: 'Take the list, then get to the landing zone', mando: 'Take the list, then get to the landing zone' },
+        prize: { kind: 'list', at: [-33, -57] }, guards: { grunt: 2, blaster: 2, phalanx: 1 }, takeStatus: 'TAKE THE LIST',
+        takenLine: 'YOU HAVE THE LIST', takenSub: { jedi: 'Now every soldier in the outpost is looking for you. Out through the gate.', mando: 'Now they\'re all coming. Out through the gate.' },
+        pickup: { at: [13, -4], yaw: 0, look: { hull: 0xb8b4a8, dark: 0x4a4e52, stripe: 0xa04a2a } }, time: 46,
+        trickle: { every: 14, cap: 6, group: { grunt: 1, blaster: 1 } },
+        pulses: [ { grunt: 3, blaster: 1 }, { grunt: 2, blaster: 2 }, { grunt: 2, lancer: 1, grenadier: 1 }, { grunt: 3, officer: 1, blaster: 1 }, { grunt: 2, flyer: 2, blaster: 1 }, { grunt: 3, phalanx: 1, sniper: 1 } ],
+        from: [-Math.PI + 0.3, -0.3],
+        hunter: { when: 14, foe: 'phalanx', name: 'THE SHIELD CAPTAIN', kicker: 'IT WANTS ITS LIST BACK', hp: 2.6, dmg: 1.1, scale: 1.22, tint: 0x5a6472, at: [2, -44],
+                  line: { jedi: 'Those were my prisoners, Jedi. I will have every one of them back.', mando: 'You emptied my cells. I\'ll fill one with you.' },
+                  duel: { posture: 120, feint: 0.3, chain: 2, counter: 0.4 } },
+        doneLine: 'AWAY WITH THE LIST', doneSub: 'Every camp on it is next.' },
     ],
     done: { jedi: 'The cells are empty and the Acrobat is free. It has not said thank you. It will want to test you instead.',
             mando: 'The cells are empty and the ace is out. It wants a word with whoever came for it. This is the Way.' },
@@ -893,7 +929,7 @@ export const MISSIONS = {
   pens: {
     id: 'pens',
     title: 'THE PENS ON TESSARIL',
-    blurb: 'walk a slicer droid into the prison moon, open the cells, get the children to the ship',
+    blurb: 'walk a slicer droid into the prison moon, open the cells, and go back for the last child',
     story: 'campaign', act: 1, order: 4.5,   // (the Missions page: with the Lothal chapter, which the Jedi plays here)
     level: { name: 'MISSION — THE PENS ON TESSARIL', sub: { jedi: 'An Inquisitor prison moon. The children are behind that wall.', mando: 'A prison moon. The kids are behind that wall.' },
              arena: 84, floor: 0x3a3c44, fog: 0x2a3042, sky: 0x05070e, layout: 'pens', waves: [], hazards: {} },
@@ -932,23 +968,27 @@ export const MISSIONS = {
         at: [0, -5], r: 8, time: 45, awayRate: 0.35, squadRate: 0.55,
         evacuees: { kind: 'youngling', count: 14, spacing: 1.5, speed: 2.6, ramp: false, verb: 'OUT', name: { jedi: 'CHILDREN', mando: 'CHILDREN' },
                     path: [[0, -32], [0, -20], [0, -6], [-6, 2], [-12, 9]] },   // (out through the gate, toward the ship on the pad)
-        overrun: 'CLEAR THE GATE', unguarded: 'GATE UNGUARDED', doneLine: 'EVERY CELL IS EMPTY', doneSub: 'The last of them is running for the ship.',
+        overrun: 'CLEAR THE GATE', unguarded: 'GATE UNGUARDED', doneLine: 'THE SHIP IS AWAY WITH THEM', doneSub: 'They are counting heads on board.',
         pulses: [ { grunt: 2, blaster: 2 }, { grunt: 2, officer: 1, blaster: 1 }, { grunt: 2, lancer: 1, grenadier: 1 },
                   { grunt: 2, flyer: 1, blaster: 1 }, { grunt: 2, phalanx: 1, sniper: 1 } ],
         every: [8, 12], cap: 9, from: [Math.PI * 0.75, Math.PI * 1.15], aggro: 8 },
 
-      { kind: 'duel', title: 'DEFEAT THE WARDEN', start: [0, -4, Math.PI],
-        say: { jedi: 'The Warden of the pens. An Inquisitor who never hunted: it only kept what the others caught. It will not let them go easily.',
-               mando: 'The Warden. Red blade, and it thinks those kids are its property. Show it otherwise.' },
-        task: { jedi: 'Win the duel while the squad holds', mando: 'Win the duel while the clan holds', trooper: 'Win the duel while the band holds' },
-        twist: { kind: 'cage', at: [0, -7], r0: 20, r1: 10, over: 70, dmg: 10,
-                 line: { jedi: 'It has shut the pens around you both, and the field is closing. Do not let it pin you to the wall.', mando: 'It\'s shut the pen on us and the fence is closing in. Don\'t get backed into it.' } },
-        enter: { jedi: 'The Warden walks out of the gate, its blade already lit.', mando: 'The Warden comes out of the gate.' },
-        line: { jedi: 'Every one of them is on my list. I will have them back.', mando: 'Those are mine.' },
-        foe: 'acolyte', form: 'djemso', name: 'THE WARDEN', hp: 4, dmg: 1.1, scale: 1.06, tint: 0x8a2a30, at: [0, -15],
-        duel: { posture: 150, feint: 0.3, chain: 2, counter: 0.45 },
-        rage: 0.5, rageDuel: { feint: 0.45, delay: 0.4, chain: 3 },
-        trickle: { every: 14, cap: 3, group: { grunt: 2 } }, from: [-Math.PI + 0.4, -0.4] },
+      // EXTRACT (game/endings.js): one of them never came out. Back in for her, and out to the ship with the prison behind you
+      { kind: 'extract', title: { jedi: 'BRING THE LAST CHILD OUT', mando: 'BRING THE LAST CHILD OUT' }, start: [0, -4, Math.PI],
+        say: { jedi: 'We are one short. A little girl, still hiding at the back of the last block. The ship had to lift with the others and is coming round again. Bring her out to it.',
+               mando: 'We\'re one short. A girl, still in the back block. The ship\'s up with the rest and coming round. Go back for her.' },
+        task: { jedi: 'Find the last child, and get her to the ship', mando: 'Find the last kid, and get her to the ship' },
+        prize: { kind: 'child', at: [0, -30.5], seed: 5 }, guards: { grunt: 2, blaster: 1 }, takeStatus: 'REACH THE CHILD',
+        takenLine: 'SHE\'S WITH YOU', takenSub: { jedi: 'She will not let go of your robe. Get her to the pad.', mando: 'She\'s got hold of your cape. Get her to the pad.' },
+        pickup: { at: [0, 34], yaw: 0, look: { hull: 0xb8bcc4, dark: 0x3a404c, stripe: 0x5ad2ff } }, time: 38,
+        trickle: { every: 14, cap: 5, group: { grunt: 1, blaster: 1 } },
+        pulses: [ { grunt: 3, blaster: 1 }, { grunt: 2, blaster: 2 }, { grunt: 2, lancer: 1, blaster: 1 }, { grunt: 3, officer: 1, blaster: 1 }, { grunt: 2, flyer: 2 }, { grunt: 3, phalanx: 1, blaster: 1 } ],
+        from: [Math.PI * 0.75, Math.PI * 1.15],
+        // the jailer comes after its list in person. It doesn't have to fall: it has to be left behind
+        hunter: { when: 13, foe: 'acolyte', form: 'djemso', name: 'THE WARDEN', kicker: 'IT WANTS HER BACK', hp: 2.6, dmg: 1.0, scale: 1.06, tint: 0x8a2a30, at: [0, -16],
+                  line: { jedi: 'Every one of them is on my list. I will have them back.', mando: 'Those are mine.' },
+                  duel: { posture: 130, feint: 0.3, chain: 2, counter: 0.4 } },
+        doneLine: 'EVERY LAST ONE', doneSub: 'Nobody is left in the pens.' },
     ],
     done: { jedi: 'The cells on Tessaril are empty, and the ship is full of children. Sera Quill walked out last.',
             mando: 'The cells are empty and the ship is full. This is the Way.' },
@@ -1101,7 +1141,7 @@ export const MISSIONS = {
   forge: {
     id: 'forge',
     title: 'THE MUSTAFAR FORGE',
-    blurb: 'charge the forge\'s feeds, hold while they burn, face its master',
+    blurb: 'charge the forge\'s feeds, hold while they burn, and get out before the floor goes',
     level: { ...LEVELS[1], name: 'MISSION — THE MUSTAFAR FORGE', sub: { jedi: 'His war machines are forged here. Break the forge.', mando: 'Our beskar, melted down for his machines. Tear it down.' },
              waves: [], hazards: {} },
     start: [0, 17, Math.PI],   // the north lane, looking down the forge floor at the smelter
@@ -1125,7 +1165,7 @@ export const MISSIONS = {
                mando: 'Charges are lit. Hold the lane till they go. Nobody gets near them.' },
         task: { jedi: 'Hold each stand, and fall back ahead of the heat', mando: 'Hold each stand, and fall back ahead of the heat' },
         at: [0, 14], r: 6, time: 40, awayRate: 1, holding: 'CHARGES ON THE CLOCK',
-        overrun: 'THEY\'RE AT THE CHARGES', unguarded: 'CHARGES ON THE CLOCK', doneLine: 'THE FORGE GOES UP', doneSub: 'Every mould on Mustafar is slag.',
+        overrun: 'THEY\'RE AT THE CHARGES', unguarded: 'CHARGES ON THE CLOCK', doneLine: 'THE CHARGES BLOW', doneSub: 'Every mould on Mustafar is slag.',
         twist: { kind: 'heat', zones: [[0, -10], [0, 6.5], [0, 14]], steps: [0.3, 0.65], fronts: [-40, -17, -0.5, 7.5], dps: 14, foeDps: 8,
                  line: { jedi: 'The charges are on a clock, and the floor floods behind them. Fall back with the line. It burns anything it catches.',
                          mando: 'Charges are on the clock and the floor\'s going molten. Fall back with the line. Don\'t get caught behind it.' } },
@@ -1133,15 +1173,15 @@ export const MISSIONS = {
                   { grunt: 2, lancer: 1, bomber: 1 }, { grunt: 2, duelist: 1, officer: 1 } ],
         every: [8, 12], cap: 9, from: [-Math.PI + 0.3, -0.3], aggro: 8 },
 
-      { kind: 'duel', title: 'DEFEAT THE FORGEMASTER', start: [0, 12, Math.PI],
-        say: { jedi: 'The forge\'s master comes out of the smoke. It is built like the machines it made. Read the swing, then punish it.',
-               mando: 'The forgemaster. It melted our beskar with its own hands. Don\'t trade blows. Make it miss, then hit it.' },
-        task: { jedi: 'Win the duel', mando: 'Win the duel' },
-        foe: 'brute', name: 'THE FORGEMASTER', hp: 3.6, dmg: 1.2, scale: 1.35, tint: 0xff7a1e, at: [0, -12],
-        rage: 0.45, trickle: { every: 14, cap: 3, group: { grunt: 2 } }, from: [-Math.PI + 0.4, -0.4] },
+      // ESCAPE (game/endings.js): the forge goes, from the north down. Its log in hand, run for the ship at the far corner
+      { ...FORGE_RUN, title: 'TAKE THE LOG AND RUN', twist: { kind: 'flood', look: 'lava', line: { jedi: 'The whole floor is going. The ship is at the south corner. Run.', mando: 'The floor\'s going. Ship\'s at the south corner. Move.', trooper: 'The floor\'s going, brother. Ship\'s at the south corner. Run.' } },
+        say: { jedi: 'The forge keeps a log of every machine it made, and where it was sent. It is by the north wall. Take it and run. The charges have opened the ground, and it will not stop at the channels.',
+               mando: 'There\'s a log of every plate they poured, by the north wall. Take it and run. The charges cracked the floor open.',
+               trooper: 'There\'s a shipping log by the north wall, brother. Take it and run. The charges have cracked the floor open.' },
+        task: all('Take the log, then get to the ship before the floor goes'), prize: { kind: 'list', at: FORGE_RUN.take }, takeStatus: 'TAKE THE LOG', doneLine: 'THE FORGE IS GONE', doneSub: 'And everything in it.' },
     ],
-    done: { jedi: 'The forge is ash. But it fell too easily. This was never his army.',
-            mando: 'The forge is ash, and it was too easy. This was bait.' },
+    done: { jedi: 'The forge is ash. But it fell too easily, and the log is empty. This was never his army.',
+            mando: 'The forge is ash, and the log is blank. This was bait.' },
   },
   // THE NIGHT OF THE ORDER: the ARC trooper's prologue, eight years before the campaign. A jungle firebase at
   // night; the order has come, the company has turned, and the trooper and two brothers who refused it get their
@@ -1734,10 +1774,10 @@ Object.assign(MISSIONS, BOARDING_MISSIONS);
     objectives: [
       sayAt(0, { jedi: 'Every master you found is with you, and the troopers who held Hoth. Take their forward posts one by one. Leave the troopers to the squad, and the blades to yourself.',
                  mando: 'The whole clan rides with you. Take their posts one by one. They\'ll handle the troopers. The blades are yours.' }),
-      sayAt(1, { jedi: 'The Citadel\'s gate is open and his army is pouring out of it. Hold it until the gunships come. If a blade comes for you, put the squad on the gate (H) and meet it.',
-                 mando: 'The Citadel gate\'s ours if we can keep it. Hold it till the gunships come. Put your clan on it (H) when you have to go hunting.' }),
-      sayAt(2, { jedi: 'The gate\'s warden comes out to meet you. Your men will keep its troops off you. It is yours. Vexis is behind it.',
-                 mando: 'The warden of the gate wants you himself. The clan will keep his troops busy. The Magistrate is behind him.' }),
+      sayAt(1, { jedi: 'The Citadel\'s gate is open and his army is pouring out of it. Hold it. The gunships are on their way. If a blade comes for you, put the squad on the gate (H) and meet it.',
+                 mando: 'The Citadel gate\'s ours if we can keep it. Gunships are on the way. Put your clan on it (H) when you have to go hunting.' }),
+      sayAt(2, { jedi: 'Vexis is emptying the Citadel at you, and the gate\'s warden is leading them out. The gunships are close. Get up on the rise with everyone you found, and hold it.',
+                 mando: 'He\'s emptying the Citadel at us, and his warden\'s out in front. Gunships are close. Get up on the rise, and hold it.' }),
     ],
     done: { jedi: 'The road is open and the gate is ours. Vexis is waiting inside.',
             mando: 'The gate is down. The Magistrate is inside. This is the Way.' } };
@@ -1763,10 +1803,9 @@ Object.assign(MISSIONS, BOARDING_MISSIONS);
 {
   const F = MISSIONS.forge;
   // THE MELTWORKS: the ice moon's own shape. The coolant valves first (its channels run on Caldus's meltwater: open
-  // them all and the moulds crack as they cool), then the charges on the feeds, then the forgemaster. Its escape (an
-  // extraction) comes with that objective type
+  // them all and the moulds crack as they cool), then the charges on the feeds, then out with the beskar before the ice comes in
   MISSIONS.meltworks = { ...F, id: 'meltworks', title: 'THE MELTWORKS', campaignOnly: true,
-    blurb: 'open the coolant valves, charge the feeds, and face the forgemaster',
+    blurb: 'open the coolant valves, charge the feeds, and run before the ice comes in',
     level: { ...F.level, layout: 'meltworks', name: 'MISSION — THE MELTWORKS ON CALDUS',
              sub: 'The covert\'s beskar, poured into moulds cut for children. Tear it down.' },
     objectives: [
@@ -1779,13 +1818,17 @@ Object.assign(MISSIONS, BOARDING_MISSIONS);
                  { at: [18, -1], guards: { grunt: 2, blaster: 1, officer: 1 } } ],
         trickle: { every: 15, cap: 6, group: { grunt: 1, blaster: 1 } }, from: [-Math.PI + 0.3, -0.3] },
       { ...F.objectives[0], start: [14, 2, -Math.PI / 2], say: all('Three feeds into the meltworks. Charge every one, then get clear. Keep off the channels when they glow.') },
-      { ...F.objectives[2], say: { ...F.objectives[2].say, mando: 'The forgemaster. It melted our beskar with its own hands. Don\'t trade blows. Make it miss, then hit it.' } },
+      // ESCAPE (game/endings.js): what beskar you can carry, and out before the ice comes in
+      { ...FORGE_RUN, title: 'TAKE THE BESKAR AND RUN', start: [2, 20, 0], twist: { kind: 'flood', look: 'melt', line: all('The ice is coming in on the furnaces. The ship is at the south corner. Run.') },
+        say: all('There is clean beskar on the north racks. Ash Hollow\'s, and ours. Take what you can carry, and run. The ice is coming in on the furnaces.'),
+        task: all('Take the beskar, then get to the ship before the floor goes'), prize: { kind: 'beskar', at: FORGE_RUN.take }, takeStatus: 'TAKE THE BESKAR',
+        pickup: { ...FORGE_RUN.pickup, look: { hull: 0x8c8e88, dark: 0x4a4e52, stripe: 0xd9a43a } }, doneLine: 'THE MELTWORKS IS GONE', doneSub: 'The beskar comes home.' },
     ],
     done: { ...F.done, mando: 'The meltworks are slag, and Rook was never here.' } };
 
   // THE IRON ROAD: the Magistrate's convoy runs for the citadel across the iron plain, the Iron Warden riding its rear.
   // Run it down (it stops twice for its rear guard to hold you off), and take the warden where it stops, at the gate.
-  const S = MISSIONS['strike-exegol'], SW = S.objectives[2], IW = SW.hero.mando;
+  const S = MISSIONS['strike-exegol'], SW = GATE_WARDEN, IW = { hp: 6, ...SW.hero.mando }, TR = { every: 12, cap: 4, group: { grunt: 2, blaster: 1 } };
   MISSIONS['iron-road'] = { ...S, id: 'iron-road', title: 'THE IRON ROAD', campaignOnly: true, battle: false, squad: 2,
     blurb: 'run down the Magistrate\'s convoy across the iron plain, and take its warden at the gate',
     level: { ...S.level, layout: 'ironroad', name: 'MISSION — THE IRON ROAD',
@@ -1810,7 +1853,7 @@ Object.assign(MISSIONS, BOARDING_MISSIONS);
         say: all('The gate is shut in its face. It has to come through you. The clan has the convoy. The warden is yours.'),
         task: all('Win the duel while the clan holds'),
         hp: IW.hp, dmg: SW.dmg, duel: IW.duel, rage: SW.rage, rageDuel: SW.rageDuel,
-        trickle: SW.trickle, from: SW.from },
+        trickle: TR, from: [-Math.PI + 0.35, -0.35] },
     ],
     done: { ...S.done, mando: 'The convoy is burning on the road and the gate is down. The Magistrate is inside, and so is Rook. This is the Way.' } };
 }

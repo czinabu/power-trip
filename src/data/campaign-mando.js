@@ -181,7 +181,7 @@ export const MANDO_CHAPTERS = {
     brief: ['Ossik says the Magistrate\'s routes are written in the nav cores of Jakku\'s old wrecks. Ossik has lied before.',
             'Pull the cores anyway. If he is telling the truth, they lead to the meltworks.'],
     lines: {
-      duel: ['The salvage master wants the cores back, and that Jedi from the wrecks is on its other flank.', 'Work with it. Just this once.'],
+      duel: ['The salvage master wants the cores back, and that Jedi from the wrecks is on its other flank.', 'Work with it. Just this once. Then get to the ship.'],
       clear: ['The Jedi nods once and is gone into the dunes. The cores give up the route: Caldus, the ice moon. Brakka was right.', 'And Ossik told the truth. For once.'],
     } },
   mustafar: {
@@ -195,7 +195,7 @@ export const MANDO_CHAPTERS = {
             'Flood its moulds from the moon\'s own ice, then break the meltworks. If Rook is there, bring him out.'],
     lines: {
       chapter: ['Every mould in this place has a child\'s face on it. Burn it down.'],
-      duel: [{ who: VX, rival: true, say: 'Designate: the Mandalorian. Bounty revised. Value: doubled.' }, 'Let it count. Finish the forgemaster.'],
+      duel: [{ who: VX, rival: true, say: 'Designate: the Mandalorian. Bounty revised. Value: doubled.' }, 'Let it count. Get past the forgemaster, and get to the ship.'],
       clear: ['The meltworks are slag. Rook was never here: it was bait, and VX-7 was watching to see if you would take it.',
               'But in the meltworks\' cells, a girl who says her father is a broker in Salt Hollow. Nell. Ossik\'s debt is paid.'],
     } },

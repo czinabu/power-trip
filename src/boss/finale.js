@@ -11,7 +11,7 @@
 // where they stand, the distance), M the move's own state. While a move runs the duel AI leaves the body alone: the move
 // poses it, moves it and decides what its blows do.
 // More a move can say about itself: urgent (an answer to what the hero is doing: it goes ahead of the wait between moves),
-// once (his last stand, used once), room (it needs some floor between them: roomMove), able(e, C) → can he do it here at all
+// once (his last stand, used once: of more than one, the first he can do here is the one he makes), room (it needs some floor between them: roomMove), able(e, C) → can he do it here at all
 // (his troopers, on the training floor), whatever the distance.
 // Every fight shows his whole hand: each phase OPENS with the moves it brings (def.opens), near or far, and after that he
 // reaches for whichever he has used least. His LAST STAND always comes: the blow that takes him to its share of his bar
@@ -80,6 +80,7 @@ const ss = (a, b, x) => { const k = clamp((x - a) / (b - a), 0, 1); return k * k
 // opts.mission: a story mission's duel spawned him (game/mission.js): his defeat ends that objective, not the run
 // opts.phase: a retry from the phase the last try reached (2 or 3): he steps in at the start of it (phaseReached)
 // opts.beaten: a co-op host left as he knelt there beaten, and this browser has the fight now: he is on his knees again
+// opts.room: ...and what the fight had done to the place by then (dropFinalePuppet)
 export function spawnFinale(id, at, opts = {}){
   const D = REG()[id];
   if (!D) return null;
@@ -109,6 +110,7 @@ export function spawnFinale(id, at, opts = {}){
   meetBoss(def.codex || 'sith');
   showHud(e);
   if (D.look.spawn) D.look.spawn(e);
+  if (opts.room && D.look.arrive) D.look.arrive(opts.room, e);
   if (from > 1){ e.hp = Math.ceil(e.maxHp * def.phaseAt[from - 2]); enterPhase(e, from); }
   if (!opts.beaten){   // (he comes in on his knees then, and his fall has the banner)
     burst(V3(at.x, 1.4, at.z), 0x8a1a2a, 30, 9, 6, 1.1);
@@ -118,7 +120,7 @@ export function spawnFinale(id, at, opts = {}){
     if (from > 1) phaseBanner(def, from);
     else showBanner(def.name, def.intro || '', 4, { kicker: 'FINAL BOSS' });
   }
-  if (hooks.fin) hooks.fin({ k: 'up', id, n: e.nid, rm: opts.raid ? opts.raid.mods : undefined, p: from > 1 ? from : undefined });
+  if (hooks.fin) hooks.fin({ k: 'up', id, n: e.nid, rm: opts.raid ? opts.raid.mods : undefined, p: from > 1 ? from : undefined, st: opts.room || undefined });
   if (opts.beaten){ e.hp = 1; aim(e, heroFor(e), e.fin); startSig(e, DEFEAT); }
   return e;
 }
@@ -137,11 +139,11 @@ function enterPhase(e, p){
 }
 // how far his bar can fall for now: to the end of this phase; in the last one to the share his last stand comes at, and
 // once he has made it, to the 1 that brings him down
-const lastMove = (F) => Object.values(F.D.moves).find(mv => mv.once) || null;
+const lastMoves = (F) => Object.values(F.D.moves).filter(mv => mv.once);
 function floorOf(e){
   const F = e.fin, def = F.def;
   if (F.phase < 3) return Math.ceil(e.maxHp * def.phaseAt[F.phase - 1]);
-  const mv = lastMove(F), at = mv && !F.used[mv.id] && (def.moves[mv.id] || {}).at;
+  const mv = lastMoves(F).find(mv => !F.used[mv.id]), at = mv && (def.moves[mv.id] || {}).at;
   return at ? Math.max(1, Math.ceil(e.maxHp * at)) : 1;
 }
 /* THE PHASE REACHED — fall to him and the retry brings him back at the start of the phase you got to, on the difficulties
@@ -399,8 +401,8 @@ export function updateFinale(dt){
   if (F.sig && e.hyper && e.state === 'stagger') e.state = 'sig';   // (a move that can't be broken: e.hyper)
   if (e.dead){ teardown(); return; }   // (something put him down outside the rules: just let him go)
   const g = e.group, { dist } = aim(e, heroFor(e), F);
-  // phase III's dark: the lights come down over a couple of seconds and stay down
-  if (F.phase >= 3 && def.mood) MOOD.k = Math.min(1, MOOD.k + dt * 0.5);
+  // phase III's dark: the lights come down over a couple of seconds and stay down (or as his look has it: boss/vexis-dark.js)
+  darken(F.D, F.phase, dt);
   // a move running: it owns the body until it says it's over, or something knocked him out of it
   if (F.sig){
     const M = F.sig;
@@ -415,8 +417,8 @@ export function updateFinale(dt){
   if (F.phase >= 3 && e.hp <= 1 + 1e-6){ if (F.sig) endSig(e, true); startSig(e, DEFEAT); return; }
   // his last stand: the blow that took him to its share of his bar stopped there, and he makes it whatever else is ready
   if (!F.sig && F.phase >= 3 && !C.hero.down && e.hp <= floorOf(e) + 1e-6){
-    const mv = lastMove(F);
-    if (mv && !F.used[mv.id]){ F.queue.length = 0; startSig(e, mv); return; }
+    const mv = lastMoves(F).find(mv => ready(e, F, mv.id));
+    if (mv){ F.queue.length = 0; startSig(e, mv); return; }
   }
   // what he's watching for: a hero holding a block in his face, a hero crowding him, a hero who never gives him room
   const near = dist < 4.6 && C.hero.local;
@@ -436,6 +438,10 @@ export function updateFinale(dt){
   if (mv && !mv.urgent && duoWheel(e, F)){ aim(e, e.hero, F); if (!mv.can(e, C, F)) mv = pickMove(e, F); }
   if (mv) startSig(e, mv);
 }
+function darken(D, phase, dt){
+  if (D.look.darkK) MOOD.k = D.look.darkK(MOOD.k, dt);
+  else if (phase >= 3 && D.def.mood) MOOD.k = Math.min(1, MOOD.k + dt * 0.5);
+}
 // this frame's context for his moves: the hero he's on, where they stand, which way and how far
 function aim(e, hero, F){
   const pp = hero.pos, g = e.group;
@@ -452,6 +458,7 @@ function pickMove(e, F){
   const moves = F.D.moves, open = [];
   for (const id in moves){
     const mv = moves[id];
+    if (mv.once && !mv.can(e, C, F)) continue;   // (first: whether there is floor for it is worked out only when he may make it)
     if (!ready(e, F, id) || !mv.can(e, C, F)) continue;
     if (mv.urgent) return mv;   // the answers to what you're doing (a held block, a crowd, his last stand) go first
     open.push(mv);
@@ -491,6 +498,7 @@ function startSig(e, mv){
   e.state = 'sig'; e.st = 99; e.plan = null; e.counterQueued = false;
   e.cutDrop = 0; e.cutTwist = null; e.flourishT = 0;
   const M = F.sig = { id: mv.id, mv, t: 0, open: false };
+  if (mv.once) for (const o of lastMoves(F)) F.used[o.id] = true;   // (he makes one of them, once)
   mv.start(e, C, M);
   if (mv.once) e.hpFloor = floorOf(e);   // (his last stand is on: from here his bar can run out)
 }
@@ -499,7 +507,7 @@ function endSig(e, cut){
   if (!M) return;
   F.sig = null;
   if (M.mv.end) M.mv.end(e, C, M, cut);
-  e.legMode = null; e.upperMode = null; e.hyper = false; e.ward = null; e.kneel = 0;
+  e.legMode = null; e.upperMode = null; e.hyper = false; e.ward = null; e.kneel = 0; e.kneelOne = 0;
   e.group.visible = true;
   if (e.state === 'sig'){ e.state = 'recover'; e.st = 0.35; }
   const cfg = F.def.moves[M.id];
@@ -669,7 +677,8 @@ export function finaleMove(id, phase){
 // a Force Push from this browser's hero (player/jedi/force.js): a move with an answer to it (his lightning, his choke)
 // takes it. True when it did
 export function finalePush(pp, f){
-  const e = shared.finale;
+  const e = shared.finale, D = e && REG()[e.fin ? e.fin.id : e.finId];
+  if (D && D.look.push && D.look.push(f)) return true;   // (what this screen's own hero is in the middle of: boss/vexis-storm.js)
   if (!e || !e.fin || e.dead || !e.fin.sig || !e.fin.sig.mv.onPush) return false;
   return !!e.fin.sig.mv.onPush(e, e.fin.sig, pp, f);
 }
@@ -678,7 +687,7 @@ export function finalePush(pp, f){
 // the host's messages: the boss is up (his puppet's number), a phase turned, a move's effect, his defeat
 export function finaleNet(m){
   if (m.k === 'up'){
-    guestNet.n = m.n; guestNet.id = m.id; guestNet.phase = m.p || 1; guestNet.mods = m.rm || null;
+    Object.assign(guestNet, { n: m.n, id: m.id, phase: m.p || 1, mods: m.rm || null, st: m.st || null, heard: true });
     const pe = puppetOfNid(m.n);   // (up already: this browser came in mid-fight and asked: finaleHail)
     if (pe && shared.finale === pe && !pe.dead){ dressPuppet(pe); if (m.dn && !pe.beaten && pe.finId) puppetBeaten(pe, REG()[pe.finId]); }
     return;
@@ -721,18 +730,25 @@ function puppetBeaten(pe, D){
   beginLastBlow(pe, D.def, D.look, { onWait: hideHud });
   if (D.look.defeatStart) D.look.defeatStart(pe, {});
 }
-const guestNet = { n: null, id: null, phase: 1, mods: null };
+// (st: how the fight has left his room, for a partner who came in mid-fight · heard: the host's word on him is still to be used)
+const guestNet = { n: null, id: null, phase: 1, mods: null, st: null, heard: false };
 const puppetOfNid = (n) => enemies.find(e => e.nid === n) || null;
 // a guest: the puppet of the host's boss is the finale here too (its bar, the dark of phase III)
 export function adoptFinalePuppet(e){
   if (shared.finale === e) return;
+  if (shared.finale && !shared.finale.net) teardown();   // (this browser's own, from while the link was down: net/foes.js endGuest)
   shared.finale = e; e.finId = Object.keys(REG()).find(id => REG()[id].def.look === e.look) || guestNet.id;
   // he was up before this browser came in, so it never heard who he is or how far the fight has got: it asks (finaleHail)
-  if (guestNet.n !== e.nid){ Object.assign(guestNet, { n: e.nid, id: e.finId, phase: 1, mods: null }); if (hooks.finAsk) hooks.finAsk(); }
+  if (guestNet.n !== e.nid) Object.assign(guestNet, { n: e.nid, id: e.finId, phase: 1, mods: null, st: null, heard: false });
+  if (!guestNet.heard && hooks.finAsk) hooks.finAsk();   // (heard already, but for a puppet that went and came back: the room may have changed since)
   dressPuppet(e);
 }
-// the host is gone, and his boss with him (net/foes.js: this browser may put up its own in his place)
-export function dropFinalePuppet(){ if (shared.finale && shared.finale.net) teardown(); }
+// the host is gone, and his boss with him (net/foes.js: this browser may put up its own in his place, where the fight has left things: what this gives back)
+export function dropFinalePuppet(){
+  const e = shared.finale, D = e && e.net && REG()[e.finId], room = D && D.look.state ? D.look.state() : null;
+  if (e && e.net) teardown();
+  return room;
+}
 // his bar, and what his phase has changed on him (a retry, or a guest who came in late: he is past the first already)
 function dressPuppet(e){
   if (!e.finId) return;
@@ -741,12 +757,14 @@ function dressPuppet(e){
   e.perfect = def.perfect || null;
   if (p > 1){ if (D.look.phase) D.look.phase(e, p, true); if (p >= 3 && def.mood) setMood(def.mood); }
   e.roles = !!def.sunder; shared.reviveMul = def.reviveMul || null;   // (a raid boss: this screen's blows carry their role tags, boss/roles.js)
+  if (D.look.arrive) D.look.arrive(guestNet.st, e);   // (what the fight has changed where he stands: boss/vexis-room.js)
+  guestNet.st = null; guestNet.heard = false;
 }
 // the host's word on his boss for a guest who came in mid-fight (net/foefire.js 'finq'): as he stepped up, with the phase
 // he is in, and whether he is on his knees already
 export function finaleHail(){
   const e = shared.finale, F = e && !e.net && e.fin;
-  return F ? { k: 'up', id: F.id, n: e.nid, rm: F.raid ? F.raid.mods : undefined, p: F.phase > 1 ? F.phase : undefined, dn: F.over ? 1 : undefined } : null;
+  return F ? { k: 'up', id: F.id, n: e.nid, rm: F.raid ? F.raid.mods : undefined, p: F.phase > 1 ? F.phase : undefined, dn: F.over ? 1 : undefined, st: F.D.look.state ? F.D.look.state() : undefined } : null;
 }
 function updateGuestFinale(e, dt){
   if (!enemies.includes(e) || e.dead){ teardown(); return; }
@@ -754,7 +772,7 @@ function updateGuestFinale(e, dt){
   if (D && D.look.guestFrame) D.look.guestFrame(e, dt);
   if (e.beaten){ if (MOOD.k > 0) MOOD.k = Math.max(0, MOOD.k - dt * 0.35); updateLastBlow(dt); return; }
   updateHud(e);
-  if (guestNet.phase >= 3 && MOOD.k < 1) MOOD.k = Math.min(1, MOOD.k + dt * 0.5);
+  if (D) darken(D, guestNet.phase, dt);
 }
 // the phase the host's boss had reached, for the guest who takes the fight over (net/foes.js takeOver)
 export const guestPhase = () => guestNet.phase || 1;

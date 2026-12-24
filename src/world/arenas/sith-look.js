@@ -63,8 +63,9 @@ export function remodelSith(group, at, T){
   // ---- the GREAT PILLARS: banded foot, a flared capital, cloth down the side that faces the floor ----
   for (const c of at.pillars || []){
     const S = K.sheaf(), s = c.x > 0 ? -1 : 1, r = c.r; K.host = c.m;
-    S(turned([[r * 1.12, 0], [r * 1.14, 0.35], [r * 1.02, 0.5], [r * 1.06, 1.3], [r * 0.98, 1.4]], 14).translate(0, 0.5, 0), stoneD); S(turned([[r * 0.8, 0], [r * 0.9, 0.3], [r * 0.86, 0.5], [r * 1.3, 1.5], [r * 1.35, 1.9], [0, 1.9]], 14).translate(0, c.h - 1.7, 0), stoneD);
-    S(pennon(1.2, 5.2, 0.7).rotateY(s * PI / 2).translate(s * r * 1.02, c.h - 4.6, 0), cloth, flat); S(new THREE.RingGeometry(0.28, 0.44, 6).rotateY(s * PI / 2).translate(s * r * 1.05, c.h - 3.4, 0), bone, flat); S(new THREE.BoxGeometry(0.16, 0.14, 1.5).translate(s * r * 1.0, c.h - 1.95, 0), metal);
+    S(turned([[r * 1.12, 0], [r * 1.14, 0.35], [r * 1.02, 0.5], [r * 1.06, 1.3], [r * 0.98, 1.4]], 14).translate(0, 0.5, 0), stoneD);
+    if (c.live){ S.done(c.x, 0, c.z); continue; }   // (one that can come down wears the rest itself: world/arenas/great-pillar.js)
+    S(turned([[r * 0.8, 0], [r * 0.9, 0.3], [r * 0.86, 0.5], [r * 1.3, 1.5], [r * 1.35, 1.9], [0, 1.9]], 14).translate(0, c.h - 1.7, 0), stoneD); S(pennon(1.2, 5.2, 0.7).rotateY(s * PI / 2).translate(s * r * 1.02, c.h - 4.6, 0), cloth, flat); S(new THREE.RingGeometry(0.28, 0.44, 6).rotateY(s * PI / 2).translate(s * r * 1.05, c.h - 3.4, 0), bone, flat); S(new THREE.BoxGeometry(0.16, 0.14, 1.5).translate(s * r * 1.0, c.h - 1.95, 0), metal);
     S.done(c.x, 0, c.z);
   }
 

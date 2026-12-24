@@ -95,8 +95,8 @@ function standAside(pp, fp){
 }
 /* HOW OPEN THE PICTURE IS, 0..1: the share of it with nothing standing between the lens and where the two of them are. They can be in
    plain sight and the end of a wall, a step or a beam close to the lens still black out a corner of a frame `tall` m high round (x, y, z) */
-const FRAME = [-0.85, -0.45, 0.45, 0.85].flatMap(u => [-0.35, 0.3, 0.85].map(v => [u, v]));
-function openShare(T, x, y, z, tall, y0){
+const FRAME = [-0.85, -0.45, 0, 0.45, 0.85].flatMap(u => [-0.35, 0.3, 0.85].map(v => [u, v]));
+export function openShare(T, x, y, z, tall, y0){
   const dx = x - T.x, dz = z - T.z, d = Math.hypot(dx, dz) || 1, w = tall / 2 * camera.aspect;
   return FRAME.filter(([u, v]) => { const px = x - dz / d * u * w, pz = z + dx / d * u * w, py = Math.max(y0 + 0.2, y + v * tall / 2);
     return sightClear(px, py, pz, T.x, T.y, T.z) > 0.98; }).length / FRAME.length;
@@ -116,7 +116,7 @@ function frameShot(D, pp, ax, az, gap, cs){
   names.sort((a, b) => recent.indexOf(a) - recent.indexOf(b));   // (unused first, then the one used longest ago)
   let best = null, clear = null, open = 0;
   for (const name of names){
-    const P = K.shots[name], size = D.size || 1, x = pp.x + ax * gap * P.at, z = pp.z + az * gap * P.at;
+    const P = D.look ? { ...K.shots[name], look: K.shots[name].look + D.look } : K.shots[name], size = D.size || 1, x = pp.x + ax * gap * P.at, z = pp.z + az * gap * P.at;
     // how much height to take in: enough for both across a frame this wide, too (a phone held upright shows less to the sides)
     const wide = P.fit ? gap + 2.4 * size : 2.4 * size, tall = Math.max(P.tall * size, wide / camera.aspect);
     for (const side of [cs, -cs]) for (const fov of K.lenses){   // (a wider lens on this side before crossing to the other)
@@ -171,7 +171,7 @@ export function killCam(kind, foe, special = false){
   if (!D || G.killCam === false || G.mode !== 'play' || G.cutscene || G.paused || G.sbPlan || G.sbMenu) return false;
   if (PICKY[kind] && !special && !bigFoe(foe) && !lastFoe(foe)) return false;   // an ordinary kill stays in the normal camera
   if (player.zoom) return false;
-  if (shot && shot.kind === 'boss') return false;   // (a boss's beat is never cut over)
+  if (shot && shot.D.then) return false;   // (a boss's beat is never cut over)
   const t = now();
   if (!D.always && t - lastEnd < K.cd) return false;
   const pp = playerPos(), fp = foe && foe.group ? foe.group.position : null;
@@ -181,17 +181,38 @@ export function killCam(kind, foe, special = false){
   // the line from the hero to the foe; the lens goes out to the side it's already on, so the view never crosses it
   let ax = fp.x - pp.x, az = fp.z - pp.z, gap = Math.hypot(ax, az);
   if (gap < 0.4){ const f = fwd(); ax = f.x; az = f.z; gap = 0.4; } else { ax /= gap; az /= gap; }
-  const cs = Math.sign((camera.position.x - pp.x) * -az + (camera.position.z - pp.z) * ax) || 1;
+  let cs = Math.sign((camera.position.x - pp.x) * -az + (camera.position.z - pp.z) * ax) || 1;
+  const hand = D.hand && foe.group.userData.weaponArm;   // (or, for a kind that shows the foe's weapon, to the side it's on)
+  if (hand){ hand.getWorldPosition(T); cs = Math.sign((T.x - fp.x) * -az + (T.z - fp.z) * ax) || cs; }
   const F = frameShot(D, pp, ax, az, gap, cs);
   if (!F) return false;   // boxed in: no room for a shot, so none
-  const held = {};
-  for (const k of MOVE) held[k] = !!keys[k];
-  shot = { kind, D, foe, t0: t, dur: D.dur * (coop ? K.coop : 1), coop, end: -1, fx: fp.x, fz: fp.z, y0: pp.y, ax, az, ...F, held,
+  const held = heldNow();
+  shot = { kind, D, foe, t0: t, dur: D.dur * (coop ? D.coop ?? K.coop : 1), coop, end: -1, fx: fp.x, fz: fp.z, y0: pp.y, ax, az, ...F, held,
            pad: Math.hypot(padMove.x, padMove.y) > 0.5, swing: player.swing, block: !!player.blockHeld };
   recent.push(F.name); while (recent.length > K.fresh) recent.shift();
   mine = G.slowmo;
   if (!D.always) MUSIC.hit(0.9);   // (a boss's fall has its own: MUSIC.bossFinish)
   return true;
+}
+/* A STAGED SHOT (the turns of a boss's fight and his last set piece: boss/vexis-turns.js): the one who asks sets the lens itself.
+   frame(k, a, KC): KC.lens, KC.look and KC.fov for this frame, k 0..1 of the way through it and a s since the cut; false: it's over.
+   The rest is the kill cam's own: when there can be one at all, the bars, the HUD, the slow motion and what ends it (a `staged`
+   kind: only a step, a jump or a dash, once `grace` is up. The buttons you were fighting with don't) */
+export function stageCam(kind, foe, frame){
+  const D = K.kinds[kind];
+  if (!D || !foe || G.killCam === false || G.mode !== 'play' || G.cutscene || G.paused || G.sbPlan || G.sbMenu || player.zoom) return false;
+  if ((shot && shot.D.then) || !calm(playerPos(), foe) || frame(0, 0, KC) === false) return false;
+  shot = { kind, D, foe, frame, t0: now(), dur: D.dur * (coopRun.live ? D.coop ?? K.coop : 1), coop: !!coopRun.live, end: -1, held: heldNow(), pad: Math.hypot(padMove.x, padMove.y) > 0.5, swing: player.swing, block: !!player.blockHeld };
+  mine = G.slowmo;
+  return true;
+}
+const heldNow = () => { const h = {}; for (const k of MOVE) h[k] = !!keys[k]; return h; };
+// is a staged shot up: the hero's attacks wait for it (engine/input.js)
+export const stagedOn = () => !!shot && shot.end < 0 && !!shot.D.staged;
+// does a lens at T see the point (x, y, z): nothing past the arena's edge, no wall and no prop in the way
+export function lensSees(T, x, y, z){
+  if (Math.abs(T.x) > shared.arenaHalf - 0.6 || Math.abs(T.z) > (shared.arenaHalfZ || shared.arenaHalf) - 0.6) return false;
+  return Math.min(cameraClearance(x, y, z, T.x, T.y, T.z), sightClear(x, y, z, T.x, T.y, T.z)) > 0.97;
 }
 // the blow the shot was waiting for has landed (a kind with a `lead`): its time and its slow motion count from here
 export function killBeat(){ if (shot && shot.D.lead && !shot.beat) shot.beat = now(); }
@@ -205,6 +226,7 @@ function heroActs(S){
   }
   const pm = Math.hypot(padMove.x, padMove.y) > 0.5;
   if (!pm) S.pad = false; else if (!S.pad) return true;
+  if (S.D.staged) return player.dashT > 0;
   if (player.swing && player.swing !== S.swing) return true;
   if (player.blockHeld && !S.block) return true;
   if (!player.blockHeld) S.block = false;
@@ -233,13 +255,18 @@ export function updateKillCam(){
     if (!S.second && a >= S.dur && !(S.D.then && fallShot(S))) stop(false);
     else if (S.second && t - S.from >= S.len) stop(false);
     else if (!calm(playerPos(), S.foe) || (player.camKickT != null && player.camKickT > G.gt - 0.05 && age > 0.05)) stop(true);   // a threat: hand back now
-    else if (S.D.lead && !S.beat ? age > 4 : a > K.grace && heroActs(S)) stop(true);   // (the blow never came)
+    else if (S.D.lead && !S.beat ? age > 4 : a > (S.D.grace || K.grace) && heroActs(S)) stop(true);   // (the blow never came)
   }
   // what fades (the bars, the HUD, the room's light); the view itself is a cut
   const w = S.end < 0 ? ss(age / K.ease) : ss(Math.min(1, (S.end - S.t0) / K.ease)) * (1 - ss((t - S.end) / K.ease));
   if (S.end >= 0 && t - S.end >= S.out){ shot = null; lastEnd = t; KC.w = 0; setBars(0); return; }
   KC.w = S.end < 0 ? 1 : 0;
   if (KC.w && S.foe) for (const k of ['formTag', 'postBar']) if (S.foe[k]) S.foe[k].visible = false;   // (its badge and bar go with the HUD)
+  if (S.frame){   // (staged: its own lens)
+    if (S.end < 0 && S.frame(Math.min(1, a / S.dur), a, KC) === false){ stop(false); KC.w = 0; }
+    if (KC.w) standAside(S.foe.group.position, null);
+    slowed(S, a, t); setBars(w, S.end < 0); return;
+  }
   // the lens: creeping in, and round a hair
   const P = S.P, D = S.D, k = S.second ? Math.min(1, (t - S.from) / S.len) : Math.min(1, a / S.dur), pp = playerPos();
   // (the foe's body is flung by the blow: the aim follows it a little, so it stays in the shot)
@@ -260,22 +287,24 @@ export function updateKillCam(){
   KC.fov = Math.max(S.fov, Math.min(60, need));
   if (KC.w) standAside(pp, fp);
   // THE LIGHT — off the hero's blade, in its colour; off the muzzle for a gun's kill
-  if (S.end < 0 && !S.second){   // (the second shot is by the room's own light: the fight is over)
+  if (S.end < 0 && !S.second && !D.staged){   // (the second shot is by the room's own light: the fight is over)
     if (heroBladeAt(E)) mood(1, E, heroBladeHex());
     // (up against each other, a wrist blade or a bash, it hangs right on the two of them: turned down, or it burns them out)
     else if (isGunner()) mood(1, E.set(pp.x + S.ax * 0.8, S.y0 + 1.5, pp.z + S.az * 0.8), MOOD.muzzle, Math.max(0.35, Math.min(1, Math.hypot(fx - pp.x, fz - pp.z) / 2.4)));
   }
-  // SLOW MOTION — the whole world slows together (main.js dt), deepest through the hold and easing back out. Not in
-  // a shared fight: the world there can't be slowed for one hero, and slowing only this one would hand the foes a beat
-  if (!S.coop && !S.second){
-    const hold = S.end < 0 ? holdOf(S, a) : S.holdAt * (1 - ss((t - S.end) / S.out));
-    const sm = 1 - (1 - (S.D.lead && !S.beat ? S.D.lead : S.D.slow)) * hold;
-    // (set outright, so it can ease back up; only a deeper dip someone else asked for this frame is kept)
-    G.slowmo = G.slowmo < mine - 1e-3 ? Math.min(G.slowmo, sm) : sm;
-    G.slowmoT = Math.max(G.slowmoT, 0.04);
-    mine = G.slowmo;
-  }
+  slowed(S, a, t);
   setBars(w, S.end < 0);
+}
+// SLOW MOTION — the whole world slows together (main.js dt), deepest through the hold and easing back out. Not in
+// a shared fight: the world there can't be slowed for one hero, and slowing only this one would hand the foes a beat
+function slowed(S, a, t){
+  if (S.coop || S.second) return;
+  const hold = S.end < 0 ? holdOf(S, a) : S.holdAt * (1 - ss((t - S.end) / S.out));
+  const sm = 1 - (1 - (S.D.lead && !S.beat ? S.D.lead : S.D.slow)) * hold;
+  // (set outright, so it can ease back up; only a deeper dip someone else asked for this frame is kept)
+  G.slowmo = G.slowmo < mine - 1e-3 ? Math.min(G.slowmo, sm) : sm;
+  G.slowmoT = Math.max(G.slowmoT, 0.04);
+  mine = G.slowmo;
 }
 
 // the letterbox: two thin black bars that slide in with the shot

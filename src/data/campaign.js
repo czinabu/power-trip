@@ -174,7 +174,7 @@ export const CHAPTERS = [
     brief: { jedi: ['Vael is chained before the throne.', 'Get him out.'], mando: ['Vael is chained before the throne.', 'Get him out.'] },
     lines: { clear: { jedi: ['Vael is free.'], mando: ['Vael is free.'] } } },
   { id: 'exegol', act: 2, kind: 'waves', level: 2, waves: [0, 4], world: 'EXEGOL',
-    title: 'THRONE OF EXEGOL', arena: { layout: 'sith', arena: 64 },
+    title: 'THRONE OF EXEGOL', arena: { layout: 'sith', arena: 64, breaks: true },   // (breaks: Darth Vexis brings the great pillars down, boss/vexis-room.js)
     brief: { jedi: ['An army stands before you, and Vexis stands behind it.', 'Whatever waits on that throne, you are not facing it alone.'],
              mando: ['The Magistrate holds Exegol with everything he has left.', 'Through the army, then through him. This is the Way.'] },
     lines: {

@@ -54,6 +54,10 @@ import { updateLoose } from './world/loose.js';
 import { spawnBoss, damageBoss, bossStagger, updateBoss, updateRings } from './boss/boss.js';
 import { updateFinale, finaleMove, spawnFinale } from './boss/finale.js';
 import { lastBlowNow, lastBlowState } from './boss/last-blow.js';
+import * as VEXIS_ROOM from './boss/vexis-room.js';
+import * as VEXIS_STORM from './boss/vexis-storm.js';
+import * as ATMOS from './world/atmosphere.js';
+import * as VEXIS_NUM from './data/vexis-room.js';
 import { FOCUS, focusTier, focusDmgMul, focusRegenMul, addFocus, updateFocus } from './player/jedi/focus.js';
 import { tryAttack, applySwingDamage } from './player/jedi/combat.js';
 import { cutHeight } from './player/jedi/cutaim.js';
@@ -440,7 +444,7 @@ import { trainForm } from './game/upgrades.js';
 Object.assign(window.GAME, { force: { ...forceLevelData, trainForm } });   // the Jedi's Force Level, form shares and form mastery (data/force-level.js), for tests
 import { duelOf as bubbleDuelOf } from './enemies/bubble.js';
 import { BUBBLE as BUBBLE_CFG } from './data/duel-bubble.js';
-import { localPlayer as bubbleHero } from './player/players.js';
+import { localPlayer as bubbleHero, players as heroesNow } from './player/players.js';
 Object.assign(window.GAME, { bubble: { cfg: BUBBLE_CFG, duelOf: bubbleDuelOf, get on(){ return !!bubbleDuelOf(bubbleHero); } } });   // the duel bubble (enemies/bubble.js), for tests
 /* the ARC trooper's cover fight (player/trooper/cover.js, enemies/coverfight.js), for tests and tools/trooper-sim */
 import * as TROOPER_COVER from './player/trooper/cover.js';
@@ -469,6 +473,7 @@ import * as CREED_RT from './game/creed.js';
 import { MANDO_SKILLS } from './data/skills.js';
 import { PATH_TREE, PATH_WORDS } from './data/alignment.js';
 Object.assign(window.GAME, { creed: { ...CREED_RT, MANDO_SKILLS, TROOPER_SKILLS, PATH_TREE, PATH_WORDS } });   // the gunners' light and dark cards (game/creed.js), for tests
+Object.assign(window.GAME, { vexisRoom: VEXIS_ROOM, vexisStorm: VEXIS_STORM, atmos: ATMOS, vexisNum: VEXIS_NUM, heroes: heroesNow });   // Darth Vexis's great pillars and his last storm (boss/vexis-room.js, vexis-storm.js) and who is in the fight, for tests and the duel bot
 import * as RAIDS_RT from './data/raids.js';
 import * as RUN_STATE from './game/run-state.js';
 import './fx/cues.js';   // what a quiet callout does instead of its word (data/callouts.js)

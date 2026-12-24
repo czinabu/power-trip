@@ -10,42 +10,13 @@
 // HERO=jedi|mando|trooper runs one of them.   npm run build && npm run smoke:lastblow
 
 import { launchSimBrowser } from '../sim-browser.mjs';
-import { steppedPage } from '../stepped-page.mjs';
+import { bossPage, play as playCase } from '../boss-page.mjs';
 
 const HEROES = (process.env.HERO || 'jedi,mando,trooper').split(',');
 const BOSSES = { jedi: ['vexis', 'kharel'], mando: ['magistrate'], trooper: ['marshal'] };
 const ENDINGS = { jedi: ['vexis', 'vael'], mando: ['magistrate', 'judged'], trooper: ['marshal', 'home'] };
 const browser = await launchSimBrowser();
 let failed = false;
-
-// in the page: its timers on the same clock, and what every case below uses
-function helpers(){
-  const timers = [], now = () => performance.now(); let id = 1e6;
-  window.setTimeout = (cb, ms = 0, ...a) => { timers.push({ id: ++id, at: now() + ms, cb: () => cb(...a) }); return id; };
-  window.clearTimeout = (i) => { const k = timers.findIndex(t => t.id === i); if (k >= 0) timers.splice(k, 1); };
-  const frame = window.__frame;
-  window.__frame = () => { for (const t of timers.slice()) if (t.at <= now()){ const k = timers.indexOf(t); if (k >= 0){ timers.splice(k, 1); t.cb(); } } frame(); };
-  const boot = document.getElementById('boot'); if (boot) boot.remove();
-  const { G, player } = GAME;
-  Object.assign(T, {
-    stage: () => { const s = GAME.lastBlowState(); return s ? s.stage : 'none'; },
-    prompt: () => { const p = document.getElementById('lastblowp'); return p.classList.contains('on') ? p.textContent : ''; },   // (its text as built: this page never closed the menu it jumped from, which hides the HUD)
-    face(e){ const p = T.P(), q = e.group.position; G.yaw = Math.atan2(q.x - p.x, q.z - p.z); },
-    // whatever comes up by itself out of the way (the choice cards are not: nothing here should ask one)
-    pops(){ for (const sel of ['#chapcard.open [data-go]', '#abilitycard.open [data-pick="0"]', '#abilitycard.open [data-next]', '#meditate.open [data-fork]', '#meditate.open [data-next]', '#meditate.open [data-go]', '#armorypick.open [data-go]', '#armory.open [data-go]']){ const b = document.querySelector(sel); if (b && !b.closest('.cc-choice')) b.click(); } },
-    // brought to his knees in his last phase with the hero in front of him, as the blow that beats him leaves them
-    beat(e, d = 2.5){ GAME.finaleMove(null, 3); T.step(4); T.by(e, d); T.face(e); GAME.finaleMove('defeat'); T.need(T.until(() => T.stage() === 'wait', 900), 'he never went to his knees'); T.by(e, d); T.face(e); },
-    // the story's last chapter, at its boss (his checkpoint, as a fall to him leaves it)
-    throne(){
-      GAME.startCampaign(); G.mode = 'play'; T.step(5);
-      const list = GAME.chapters(), pos = list.length - 1, c = list[pos];
-      if (c.kind !== 'mission') G.checkpoint = { idx: c.level, ch: pos, waveTotal: 24, boss: true, bossWaveTotal: 28 };
-      GAME.startChapter(pos, { retry: true }); G.mode = 'play';
-      return T.toBoss();
-    },
-    toBoss(){ for (let i = 0; i < 120 && !GAME.finale; i++){ T.pops(); T.step(30); const M = GAME.missionState(); if (G.mission && M.o && !M.o.finale) GAME.skipObjective(); } T.need(GAME.finale, 'the boss never came'); T.step(90, T.pops); T.need(T.until(() => !G.cardUp && !G.cutscene, 600, T.pops), 'a card stayed up over the fight'); return GAME.finale; },
-  });
-}
 
 const CASES = {
   // the hero steps back in to arm's length twice a second: a fight that never gives him room
@@ -126,11 +97,11 @@ const CASES = {
     T.need(Math.abs(e.hp / e.maxHp - (master ? 1 : e.fin.def.phaseAt[0])) < 0.05, 'he came back with ' + (e.hp / e.maxHp).toFixed(2) + ' of his bar');
   },
 };
-async function play(page, name, ...args){ return page.evaluate(([src, args]) => (0, eval)('({' + src + '})')[Object.keys((0, eval)('({' + src + '})'))[0]](...args), [CASES[name].toString(), args]); }
+const play = (page, name, ...args) => playCase(page, CASES[name], ...args);
 
 await Promise.all(HEROES.map(async (hero) => {
   const errs = [], ok = (what) => console.log('ok   ' + hero + ': ' + what), step = async (what, fn) => { try { const r = await fn(); ok(what + (r ? ' (' + r + ')' : '')); } catch(e){ failed = true; console.log('FAIL ' + hero + ': ' + what + '\n     ' + String(e.message).split('\n')[0]); } };
-  const open = async () => { const page = await steppedPage(browser, hero, errs); await page.evaluate(helpers); return page; };
+  const open = () => bossPage(browser, hero, errs);
   let page = await open();
   for (const id of BOSSES[hero]){
     await step(id + ' opens each phase with its new moves and makes his last stand', () => play(page, 'phases', id));

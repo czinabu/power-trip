@@ -148,12 +148,13 @@ export const SOUNDSCAPES = {
      far    metres you can hear it from (a bigger one, spot()'s size, carries further and is louder)
      loops  what it holds, each a loop with a lvl
      every  seconds between its calls: { name: how likely }, at its own spot · k: how loud they are
-     wind   as a bed's: a flag only flaps when it blows */
+     wind   as a bed's: a flag only flaps when it blows
+     lit    it goes out with the place's lamps, and so does its sound (world/lamps.js) */
 export const SPOTS = {
   // fire
-  fire:      { far: 17, loops: [{ lvl: 0.256, layers: [{ noise: 'fire' }], filt: { f: 5200 } }] },
-  blaze:     { far: 32, loops: [{ lvl: 0.3, layers: [{ noise: 'blaze' }], filt: { f: 3800 } }], every: [5, 12], calls: { timber: 3, embers: 2 } },
-  forge:     { far: 36, loops: [{ lvl: 0.3, layers: [{ noise: 'blaze', rate: 0.72 }], filt: { f: 900 } }, { lvl: 0.05, base: 47, layers: [{ type: 'sine', f: 47 }, { type: 'sine', f: 70.9, g: 0.5 }], filt: { f: 200 }, lfo: { r: 0.4, d: 30 } }] },
+  fire:      { far: 17, lit: true, loops: [{ lvl: 0.256, layers: [{ noise: 'fire' }], filt: { f: 5200 } }] },
+  blaze:     { far: 32, lit: true, loops: [{ lvl: 0.3, layers: [{ noise: 'blaze' }], filt: { f: 3800 } }], every: [5, 12], calls: { timber: 3, embers: 2 } },
+  forge:     { far: 36, lit: true, loops: [{ lvl: 0.3, layers: [{ noise: 'blaze', rate: 0.72 }], filt: { f: 900 } }, { lvl: 0.05, base: 47, layers: [{ type: 'sine', f: 47 }, { type: 'sine', f: 70.9, g: 0.5 }], filt: { f: 200 }, lfo: { r: 0.4, d: 30 } }] },
   lava:      { far: 22, loops: [{ lvl: 0.3, layers: [{ noise: 'lava' }], filt: { f: 3000 } }] },
   // water
   stream:    { far: 18, loops: [{ lvl: 0.12, layers: [{ noise: 'stream' }], filt: { f: 5000 } }] },
@@ -176,9 +177,9 @@ export const SPOTS = {
   engine:    { far: 24, loops: [{ lvl: 0.168, layers: [{ noise: 'rumbleWide' }, { noise: 'windWide', g: 0.5 }], filt: { f: 340 } }, { lvl: 0.013, base: 147, layers: [{ type: 'triangle', f: 147 }, { type: 'sine', f: 221, g: 0.5 }], filt: { f: 700 }, lfo: { r: 0.2, d: 80 } }], every: [6, 15], calls: { plates: 1 }, k: 0.4 },
   // power
   field:     { far: 16, loops: [{ lvl: 0.056, base: 100, layers: [{ f: 100, g: 0.5 }, { f: 100.7, g: 0.5 }, { type: 'sine', f: 200, g: 0.7 }, { noise: 'pink', g: 0.6 }], filt: { type: 'bandpass', f: 700, q: 0.6 }, lfo: { r: 0.7, d: 180 } }] },
-  pylon:     { far: 18, loops: [{ lvl: 0.016, base: 100, layers: [{ type: 'square', f: 100, g: 0.5 }, { type: 'sine', f: 100 }], filt: { f: 1700 } }], every: [2, 6], calls: { spit: 1 }, k: 1.3 },
-  console:   { far: 11, loops: [{ lvl: 0.06, layers: [{ noise: 'pink' }], filt: { type: 'bandpass', f: 1500, q: 0.8 } }], every: [4, 12], calls: { blips: 1 }, k: 0.8 },
-  holo:      { far: 10, loops: [{ lvl: 0.015, base: 220, layers: [{ type: 'sine', f: 220 }, { type: 'sine', f: 221.3 }, { type: 'sine', f: 330, g: 0.4 }, { noise: 'pink', g: 0.5 }], filt: { f: 1300 }, trem: { r: 0.6, d: 0.4, type: 'sine' } }] },
+  pylon:     { far: 18, lit: true, loops: [{ lvl: 0.016, base: 100, layers: [{ type: 'square', f: 100, g: 0.5 }, { type: 'sine', f: 100 }], filt: { f: 1700 } }], every: [2, 6], calls: { spit: 1 }, k: 1.3 },
+  console:   { far: 11, lit: true, loops: [{ lvl: 0.06, layers: [{ noise: 'pink' }], filt: { type: 'bandpass', f: 1500, q: 0.8 } }], every: [4, 12], calls: { blips: 1 }, k: 0.8 },
+  holo:      { far: 10, lit: true, loops: [{ lvl: 0.015, base: 220, layers: [{ type: 'sine', f: 220 }, { type: 'sine', f: 221.3 }, { type: 'sine', f: 330, g: 0.4 }, { noise: 'pink', g: 0.5 }], filt: { f: 1300 }, trem: { r: 0.6, d: 0.4, type: 'sine' } }] },
   mast:      { far: 18, wind: [0.5, 0.1], loops: [{ lvl: 0.405, layers: [{ noise: 'windWide' }], filt: { type: 'bandpass', f: 470, q: 7 } }], every: [5, 13], calls: { data: 2, squelch: 1 }, k: 0.8 },
   // kyber: a soft beating hum you half feel (nothing that rings)
   kyber:     { far: 11, loops: [{ lvl: 0.019, base: 147, layers: [{ type: 'sine', f: 147 }, { type: 'sine', f: 147.9 }, { type: 'sine', f: 220.4, g: 0.45 }], filt: { f: 600 }, trem: { r: 0.27, d: 0.5, type: 'sine' } }] },

@@ -118,7 +118,8 @@ export const VEXIS = {
   // the moves each phase opens with (I, II, III), one after another as he gets up, near or far (boss/finale.js nextOpener)
   opens: [[], ['lightning'], ['storm', 'blink']],
   // THE PHASE BEAT — the blow that crosses a threshold drives him to a knee; he rises in the next phase with a repulse
-  beat: { kneel: 1.3, rise: 0.9, slowmo: 0.35, slowT: 0.7, ring: { r: 9, dmg: 14 }, push: 11 },
+  // (kneel: long enough for what he does to the room as he rises: boss/vexis-turns.js)
+  beat: { kneel: 2, rise: 0.9, slowmo: 0.35, slowT: 0.7, ring: { r: 9, dmg: 14 }, push: 11 },
   // THE DEFEAT — on his knees, the blade dies; then the story (or the floor back, in the sandbox)
   defeat: { kneel: 3.2, slowmo: 0.3, slowT: 1.2, xp: 1400 },
   moves: {
@@ -143,13 +144,24 @@ export const VEXIS = {
     blink: { from: 3, count: 3, gap: 0.62, tell: 0.36, dist: 2.6, dmg: 18, cd: 12 },
     // III LIGHTNING STORM: from the middle of the floor, bolts fall on marked spots spreading out from him; move off them
     storm: { from: 3, dur: 5.5, every: 0.18, r: 1.8, tell: 0.75, dmg: 18, spread: [3, 16], cd: 17 },
-    // III LAST STAND (once, at this share of his bar): a charged lunge the length of the floor; dodge it and he is wide open
+    // III THE LAST STORM (once, at this share of his bar, on a hero with a saber: boss/vexis-storm.js): he puts his blade away and
+    // pours it all from both hands. Guard up and square to him you walk into it; a surge parried (or a Force Push into it) wins you
+    // a step, one taken costs you one; and close enough, it goes back into him and he is on his knees
+    lastStorm: { from: 3, at: 0.12, smoke: 0.35, wind: 1.5,    // s he is gone, and s his hands fill before it comes
+                 gap: 12, least: 7.5, lane: 1.1, reach: 14,    // m it starts from him (at least so many) · m of clear floor to either side · how far off them it looks for that
+                 walk: 1.5, hold: 0.5, broken: 3.2,            // m/s: walking into it · slid back, standing still · driven back with no guard up
+                 first: 0.8, surge: [1.5, 1.9], surgeTell: 0.36, step: 1.2,   // s more before the first · s between surges · s of the parry tell · m a step is
+                 dmg: 3, tick: 0.25, slip: 0.24, grace: 0.9,   // the fry with no guard up · s the guard may drop (to be pressed again) · s before it bites at all
+                 turn: 2.5, back: 0.9,                         // m from him it turns on him · s of that before he goes down
+                 most: 18, open: 3.4 },                        // s before he has nothing left, and how long he lies open then
+    // III LAST STAND (the same, where there is no floor for the storm, or no saber to catch it with): a charged lunge the length
+    // of the floor; dodge it and he is wide open
     lastStand: { at: 0.12, windup: 1.4, speed: 30, dmg: 34, open: 3.4 },
   },
   // his Force lightning's look (boss/vexis.js): violet-white, three strands from his fingers
   lightningColor: 0xb46bff, lightningCore: 0xf2e6ff, caughtColor: 0x9fe0ff,
-  // the arena in phase III (world/atmosphere.js setMood): the lights go down, the fog turns to blood
-  mood: { fill: 0.5, sun: 0.35, rim: 1.5, sky: 0.35, fog: 0x2a0710, blade: 1.35, near: 0.7, far: 0.75 },
+  // the arena in phase III (world/atmosphere.js setMood): he puts the lights out, all but the two blades (boss/vexis-dark.js)
+  mood: { fill: 0.16, sun: 0.04, rim: 0.7, sky: 0.12, fog: 0x0a0408, blade: 1.9, near: 0.55, far: 0.8, lamps: 0.05, bolt: 0.45, even: 0.3 },
 };
 
 /* ============================================================

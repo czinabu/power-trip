@@ -25,7 +25,7 @@ jobs:
         include:
           - { name: heroes, suites: 'smoke smoke:factions' }
           - { name: co-op runs, suites: 'smoke:coop smoke:coop-run' }
-          - { name: final bosses, suites: 'smoke:lastblow smoke:coop-lastblow' }
+          - { name: final bosses, suites: 'smoke:lastblow smoke:coop-lastblow smoke:vexis smoke:coop-vexis' }
           - { name: co-op story, suites: 'smoke:coop-campaign smoke:coop-mission' }
           - { name: co-op rooms, suites: 'smoke:coop-invite smoke:coop-silent smoke:coop-three smoke:coop-four' }
           - { name: cutscenes and results, suites: 'smoke:cutscenes smoke:payoff' }

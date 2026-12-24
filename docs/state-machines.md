@@ -113,6 +113,9 @@ the way into another run must put it back (RETURN TO STORY from training does).
   `shared.lastBlow` is set and he is out of the fight (`e.converted`, `e.beaten`), but the level or the duel isn't over yet:
   ask `shared.lastBlow` before you treat an empty field as a won one. `GAME.lastBlowState()` prints it,
   `GAME.lastBlow('strike' | 'spare')` ends it, and `npm run smoke:lastblow` plays every boss through it.
+- **Darth Vexis's own fight** (`boss/vexis-finale.js`): each great pillar is `up → crack → tip → down`, with `rise` and `sink` for
+  the four he brings himself (`GAME.vexisRoom.roomPillars()`); his last storm is `gone → wind → pour → back`, and he is beaten, or
+  `pour → spent`, and the fight goes on (`GAME.vexisStorm.stormInfo()`). `npm run smoke:vexis` and `smoke:coop-vexis` play them.
 - **Missions**: an objective index and per-objective kinds (`game/mission.js missionState()`), data in
   `data/missions.js`.
 - **Training**: step list (`game/tutorial.js`, `data/tutorial.js`).

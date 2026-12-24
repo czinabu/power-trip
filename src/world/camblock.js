@@ -61,6 +61,19 @@ export function dropProps(o){
   if (dirty) fadeTex.needsUpdate = true;
 }
 
+/* A PROP THAT MOVES: a great pillar that comes down (world/arenas/great-pillar.js) is baked where it was modelled and lies where it
+   falls. moveProps carries every prop of that owner along (m: the carrier's own matrix), or takes them out of the lens's way
+   while they aren't drawn (m null) */
+export function moveProps(o, m){
+  for (let i = 0; i < props.length; i++){
+    const pr = props[i];
+    if (pr.owner !== o || pr.dead) continue;
+    const H = pr.home || (pr.home = { inv: pr.inv.clone(), c: pr.c.clone(), lowY: pr.lowY, r: pr.r, solid: pr.solid });
+    if (m){ pr.inv.copy(m).invert().premultiply(H.inv); pr.c.copy(H.c).applyMatrix4(m); pr.lowY = H.lowY + m.elements[13]; pr.r = H.r; pr.solid = H.solid; }
+    else { pr.r = 0; pr.solid = false; pr.c.set(1e9, -1e9, 1e9); fade[i] = 0; if (fadeBytes[i]){ fadeBytes[i] = 0; fadeTex.needsUpdate = true; } }
+  }
+}
+
 /* WHAT LEAVES OR OPENS — a parked ship, a blast door, a duel's cover is never baked, so it is no prop here. Whoever builds
    one says so (liveProp): what is drawn, its collision shapes, and the parts that stay solid whatever happens (the ramp you
    may be standing on). The play view passes through it and it turns see-through, like a prop (liveInWay, for

@@ -472,7 +472,8 @@ Object.assign(window.GAME, { creed: { ...CREED_RT, MANDO_SKILLS, TROOPER_SKILLS,
 import * as RAIDS_RT from './data/raids.js';
 import * as RUN_STATE from './game/run-state.js';
 import './fx/cues.js';   // what a quiet callout does instead of its word (data/callouts.js)
-import { wordUp, wordStats, clearWords, floater as sayWord, callout as sayBig } from './fx/floaters.js';
+import { resetReadout, noteDamage, beatenBy } from './game/readout.js';
+import { wordUp, wordStats, clearWords, hitNumber, floater as sayWord, callout as sayBig } from './fx/floaters.js';
 import { CALL as CALLOUTS, rankOf as calloutRank } from './data/callouts.js';
 import { updateStrikeFx, strikesLive } from './fx/strikes.js';
 import { updateGlints, glintsUp, bladeGlint } from './enemies/blade-glint.js';   // a feint, a thrust or an unblockable flashes on the foe's blade
@@ -481,7 +482,8 @@ import { cueLevel } from './game/cue-level.js';
 import { updateBladeDim, bladeDim } from './player/blade-dim.js';
 import { updateWork, workInfo } from './game/handwork.js';
 Object.assign(window.GAME, { raids: RAIDS_RT });   // the raids (data/raids.js): what the raid smoke suite (tools/smoke/raid.mjs) reads
-Object.assign(window.GAME, { words: { up: wordUp, stats: wordStats, clear: clearWords, say: sayWord, big: sayBig, rank: calloutRank, cfg: CALLOUTS } });   // one word at a time (fx/floaters.js, data/callouts.js), for tests
+Object.assign(window.GAME, { readout: { reset: resetReadout, hit: (n, by) => noteDamage(n, null, by ? { src: by } : null), beatenBy } });   // what beat you (tools/smoke/payoff.mjs)
+Object.assign(window.GAME, { words: { up: wordUp, stats: wordStats, clear: clearWords, say: sayWord, big: sayBig, hit: hitNumber, rank: calloutRank, cfg: CALLOUTS } });   // one word at a time (fx/floaters.js, data/callouts.js), for tests
 import './ui/payoff-ui.js';   // what a run paid, on its results screen, and the closest prize (game/payoff.js, game/next-up.js)
 import { book as prizeBook } from './ui/prizes-ui.js';   // every prize a hero can win, and what each asks (PROFILE › PRIZES)
 import { payoff } from './game/payoff.js';

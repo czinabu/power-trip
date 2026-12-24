@@ -4,7 +4,7 @@
 import { S } from '../audio/sfx.js';
 import { V3, rand, clamp, TMP, dampToward } from '../utils.js';
 import { burst } from '../fx/particles.js';
-import { floater } from '../fx/floaters.js';
+import { floater, hitNumber } from '../fx/floaters.js';
 import { shared, G, enemies, player, isGunner } from '../state.js';
 import { fwd, playerPos, stance, maxHp } from '../player/helpers.js';
 import { volatileBlast } from './elites.js';
@@ -115,7 +115,7 @@ function netBlow(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
   if (kill){ flowKill(e, knockDir); e.netKillT = G.gt; }   // (a blow that will kill it feeds the guest's own flow meter: player/gunner-flow.js)
   if (tick){   // a flame or a held power: embers and pooled numbers, no freeze
     e.burn = (e.burn || 0) + dmg;
-    if (e.burn >= 9){ floater(V3(p.x, p.y + 1.6, p.z), Math.round(e.burn), '#ff9a3a'); e.burn = 0; }
+    if (e.burn >= 9){ hitNumber(e, V3(p.x, p.y + 1.6, p.z), e.burn, '#ff9a3a'); e.burn = 0; }
     if (Math.random() < 0.5) burst(V3(p.x + rand(-0.3, 0.3), p.y + rand(0.9, 1.9), p.z + rand(-0.3, 0.3)), Math.random() < 0.5 ? 0xff7a1a : 0xffd24a, 1, 2, 3, 0.6);
     return;
   }
@@ -139,7 +139,7 @@ function netBlow(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
   } else {
     const hs = hitStop(power, opts && opts.blade); G.hitstop = Math.max(G.hitstop, hs); G.shake = Math.max(G.shake, 0.12 + power * 0.13); foeFreeze(e, hs);
   }
-  if (!(opts && opts.slide)) floater(p, Math.round(Math.min(dmg, Math.max(e.hp, 1))), kill ? '#ffd24a' : '#bfe8ff');
+  if (!(opts && opts.slide)) hitNumber(e, p, Math.min(dmg, Math.max(e.hp, 1)), kill ? '#ffd24a' : '#bfe8ff');
   S.impact(cp, power, e);
 }
 export function damageEnemy(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
@@ -222,7 +222,7 @@ export function damageEnemy(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
   if (tick){
     // FLAMETHROWER / damage-over-time: NO hitstop / sfx / floater spam — just embers + pooled numbers
     e.burn = (e.burn || 0) + dmg;
-    if (e.burn >= 9){ floater(V3(p.x, p.y+1.6, p.z), Math.round(e.burn), '#ff9a3a'); e.burn = 0; }
+    if (e.burn >= 9){ hitNumber(e, V3(p.x, p.y+1.6, p.z), e.burn, '#ff9a3a'); e.burn = 0; }
     if (Math.random() < 0.5) burst(V3(p.x + rand(-0.3,0.3), p.y + rand(0.9,1.9), p.z + rand(-0.3,0.3)), Math.random()<0.5?0xff7a1a:0xffd24a, 1, 2, 3, 0.6);
   } else {
     burst(V3(p.x, p.y+1.4, p.z), 0x66ccff, 4, 5, 4);
@@ -241,7 +241,7 @@ export function damageEnemy(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
       }
     }
     if (dmg > 0 || !(opts && opts.slide)){   // (a Force Pull's haul does no damage: no number, no thump)
-      floater(p, Math.round(dmg), byAlly ? '#8ea2b4' : e.hp <= 0 ? '#ffd24a' : '#bfe8ff');
+      hitNumber(e, p, dmg, byAlly ? '#8ea2b4' : e.hp <= 0 ? '#ffd24a' : '#bfe8ff', !byAlly);
       S.impact(cp, power, e);
     }   // voiced by what landed it: saber burn, blaster pop, or a thump
   }

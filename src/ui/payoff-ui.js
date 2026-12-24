@@ -240,7 +240,7 @@ document.addEventListener('overlaystate', (e) => draw(e.detail));
 
 // the fight's numbers: beside the payoff where there is room for two columns, one line to open under it where there isn't
 const wide = matchMedia('(min-width:1080px)');
-function foldFight(){ const d = document.querySelector('#overlay.paid #runsummary .rs-more'); if (d) d.open = wide.matches; }
+function foldFight(){ const d = document.querySelector('#overlay.paid #runsummary .rs-more'); if (d) d.open = wide.matches && !overlay.classList.contains('st-dead'); }
 wide.addEventListener('change', foldFight);
 
 // the buttons keep to the bottom edge while the list above them runs past it (.over: their own place is out of sight below)

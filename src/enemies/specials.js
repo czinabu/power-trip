@@ -62,6 +62,12 @@ export function updateAimLine(e, from, to, charge){
   m.scale.set(w, d, w);
   m.material.opacity = 0.18 + charge * 0.72;
   m.material.color.setHex(charge > 0.9 ? 0xffffff : e.t.eye);
+  // the sound of it: a whine climbing with the charge (a held loop: audio/director.js reads these), and two quick pips as it
+  // turns white. On a co-op guest too, whose copy of the beam comes through here
+  const pp = playerPos();
+  e.aimMe = Math.hypot(to.x - pp.x, to.z - pp.z) < 2.2;
+  if (charge > 0.9 && !(e.aimK > 0.9)) S.aimLock(from, e.aimMe);
+  e.aimK = charge;
 }
 // WARBRINGER leap-slam impact — a big unblockable quake where it lands (dash/jump it; the warning ring tells you where)
 export function warbringerSlam(e, pos){

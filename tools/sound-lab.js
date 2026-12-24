@@ -13,6 +13,8 @@ import { PLACES } from '../src/data/score.js';
 import { camera } from '../src/engine/renderer.js';
 import { BLADE_AUDIO } from '../src/audio/saber.js';
 import { V3 } from '../src/utils.js';
+import { GUN_VOICES } from '../src/data/gun-voices.js';
+import { tell } from '../src/audio/warnings.js';
 
 // a listener at the origin looking down -Z, so positioned sounds pan left/right as labelled
 camera.position.set(0, 2, 6); camera.lookAt(0, 1, 0); camera.updateMatrixWorld();
@@ -31,8 +33,8 @@ function toggle(row, label, fn){ const b = btn(row, label, () => { b.classList.t
 
 // ── world + music ──
 const world = section('World (ambience, reverb room, score palette)');
-for (const [k, n] of [['menu', 'Menu'], ['temple', 'Jedha'], ['foundry', 'Mustafar'], ['plains', 'Exegol']])
-  btn(world, n, () => { if (k === 'menu') G.mode = 'menu'; else { G.mode = 'play'; shared.arenaLayout = k; } }, true);
+for (const [k, n] of [['menu', 'Menu'], ['temple', 'Jedha'], ['foundry', 'Mustafar'], ['plains', 'Exegol'], ['hall', 'Star Destroyer'], ['derelict', 'Dead frigate']])
+  btn(world, n, () => { if (k === 'menu') G.mode = 'menu'; else { G.mode = 'play'; shared.arenaLayout = k === 'derelict' ? 'hall' : k; shared.placeLayout = { hall: 'destroyer', derelict: 'frigate' }[k] || k; } }, true);   // (the dead frigate: the warship's room, its own air)
 const mus = section('Score intensity');
 for (const s of ['menu', 'lull', 'combat', 'heavy', 'boss']) btn(mus, s, () => MUSIC.setState(s), true);
 // the boss fight's epic layer: a stand-in boss so the villain's theme plays, then its phase turns and its fall
@@ -87,6 +89,22 @@ toggle(lp2, 'Niman (Force +3 dB, longer tail)', on => { G.hero = 'jedi'; G.stanc
 toggle(lp2, 'channel Judgement (held lightning)', on => { G.hero = 'jedi'; player.judgeT = on ? 999 : 0; });
 
 // ── one-shots ──
+const near = () => here() || V3(0, 1.4, -3);
+// a gun as it's really fired: a burst, a held trigger, one hand then the other
+const HOW = { carbine: [3, 68], burst: [3, 75], auto: [10, 100], repeater: [18, 70], dual: [8, 110], pistols: [6, 90] };
+let hand = 1;
+function fire(id){
+  const [n, gap] = HOW[id] || [1, 0];
+  for (let i = 0; i < n; i++) setTimeout(() => { hand = -hand; S.gun(id, { pan: id === 'dual' || id === 'pistols' ? hand * 0.22 : 0, p: id === 'carbine' ? 1 + 0.045 * i : id === 'repeater' ? 0.9 + 0.1 * i / n : 1 }); }, i * gap);
+}
+// a stand-in marksman's beam (the held loop reads it off the foe: audio/director.js)
+function charge(){
+  if (G.mode === 'menu') G.mode = 'play';
+  const e = { t: {}, hp: 1, maxHp: 1, group: { position: V3(6, 0, -18) }, aimLine: { visible: true }, aimMe: true, aimK: 0 }, t0 = performance.now();
+  enemies.push(e);
+  const iv = setInterval(() => { e.aimK = Math.min(1, (performance.now() - t0) / 1500); if (e.aimK > 0.9 && !e.locked){ e.locked = true; S.aimLock(e.group.position); }
+    if (e.aimK >= 1){ clearInterval(iv); enemies.splice(enemies.indexOf(e), 1); S.foeShot(e.group.position, 'sniper', true); } }, 16);
+}
 const pos = section('Play one-shots from');
 for (const [n, v] of [['left', -1], ['centre', 0], ['right', 1]]) btn(pos, n, () => { side = v; }, true);
 const groups = {
@@ -96,8 +114,12 @@ const groups = {
   'Lightsaber': [['swing fast', () => S.swing('fast')], ['swing medium', () => S.swing('medium')], ['swing strong', () => S.swing('strong')], ['swing darksaber', () => S.swing('dark')],
                  ['saber hit', () => S.saberHit(here(), 1)], ['saber hit heavy', () => S.saberHit(here(), 1.7)], ['clash', () => S.clash(here())], ['big clash', () => S.clash(here(), true)],
                  ['deflect', () => S.deflect(here())], ['block', () => S.block(here())], ['parry', () => S.parry(here())], ['riposte', () => S.riposte()], ['heavy', () => S.heavy(here())]],
-  'Blasters': [['blaster', () => S.blaster()], ['dual blasters', () => S.blasterDual()], ['disruptor', () => S.disruptor()], ['enemy shot', () => S.enemyShot(here())], ['enemy heavy shot', () => S.enemyShot(here(), true)],
-               ['near miss', () => S.whiz(here())], ['bolt hits wall', () => S.boltImpact(here())], ['bolt hits foe', () => S.blastHit(here(), 1)], ['shield catch', () => S.shieldHit(here())]],
+  // every gun by its voice (data/gun-voices.js): the hero's own dead centre, the enemy's and the squad's placed
+  'Guns: yours': ['single', 'dual', 'carbine', 'repeater', 'disruptor', 'burst', 'auto', 'marksman', 'pistols', 'launcher'].map(id => [id, () => fire(id)]),
+  'Guns: the enemy, at you': ['trooper', 'officer', 'jet', 'sniper', 'cannon', 'marshal', 'dark', 'remote'].map(id => [id, () => S.foeShot(here() || V3(0, 1.4, -8), id, true)]),
+  'Guns: the enemy, at someone else': ['trooper', 'sniper'].map(id => [id, () => S.foeShot(here() || V3(0, 1.4, -8), id, false)]),
+  'Guns: the squad': ['rifle', 'heavy', 'scout'].map(id => [id, () => S.squadShot(here() || V3(0, 1.4, -4), id)]),
+  'Shots landing': [['near miss', () => S.whiz(here() || V3(1, 1.4, 0))], ['bolt hits wall', () => S.boltImpact(here())], ['bolt hits foe', () => S.blastHit(here(), 1)], ['shield catch', () => S.shieldHit(here())]],
   // (yours: on the Force bus, louder and wetter with 'Niman' on; a foe's: placed by the left / centre / right buttons)
   'The Force': [['push', () => S.push()], ['pull', () => S.pull()], ['repulse', () => S.repulse()], ['repulse (final rank)', () => S.repulse(null, true)], ['barrier', () => S.barrier()],
                 ['lightning cast', () => S.zap()], ['judgement arc', () => S.arc(here() || V3(0, 1.4, -4), true)],
@@ -107,7 +129,12 @@ const groups = {
                     ['lightning', () => S.zap(here() || V3(0, 1.4, -4))], ['arc', () => S.arc(here() || V3(0, 1.4, -4))]],
   'Bodies': [['punch', () => S.punch(here(), 1)], ['kill', () => S.kill(here())], ['kill (heavy)', () => S.kill(here(), true)], ['hurt', () => S.hurt()],
              ['jump', () => S.jump()], ['dash', () => S.dash()], ['land soft', () => S.land(0.1)], ['land hard', () => S.land(1)]],
-  'Enemies': [['windup', () => S.windup(here())], ['windup (brute)', () => S.windup(here(), true)], ['weapon whoosh', () => S.whoosh(here())], ['roar', () => S.roar(here())]],
+  // the warnings (audio/warnings.js): play the score's 'big fight' under them, which is what they have to get through
+  'Warnings': [['wind-up: blade', () => S.windup(near(), false)], ['staff', () => S.windup(near(), false, { kind: 'staff' })], ['saber', () => S.windup(near(), false, { kind: 'saber' })], ['brute', () => S.windup(near(), true)],
+               ['wind-up at your squad', () => S.windup(near(), false, { you: false })], ['parry tell', () => tell('parry', near())], ['dodge tell', () => tell('dodge', near())], ['area tell', () => tell('area', near())],
+               ['marksman locks on', () => S.aimLock(near())], ['marksman charging', () => charge()], ['grenade pin', () => S.pin(near())], ['fuse', () => { for (let i = 0; i < 8; i++) setTimeout(() => S.fuse(near(), i / 8), i * (230 - i * 14)); }],
+               ["officer's whistle", () => S.order(near())], ['lancer locks its line', () => S.lineLock(near())]],
+  'Enemies': [['weapon whoosh', () => S.whoosh(here())], ['weapon whoosh at you', () => S.whoosh(near(), false, true)], ['roar', () => S.roar(here())], ['roar, coming at you', () => S.roar(near(), true)]],
   'Explosives': [['small boom', () => S.boom(here(), 0.4)], ['boom', () => S.boom(here(), 1)], ['big boom', () => S.boom(here(), 1.8)], ['rocket', () => S.rocket(here())], ['jet ignite', () => S.jetIgnite()]],
   'Interface': [['hover', () => S.uiHover()], ['click', () => S.uiClick()], ['deny', () => S.uiDeny()], ['run start', () => S.uiStart()], ['reward', () => S.reward(0)], ['upgrade', () => S.reward(1)], ['legendary', () => S.reward(2)]],
 };

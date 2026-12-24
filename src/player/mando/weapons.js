@@ -8,6 +8,7 @@ import { lick } from '../../enemies/burning.js';
 import { duelHooks } from '../../game/duel-hooks.js';
 import { scene, camera } from '../../engine/renderer.js';
 import { sfx, S } from '../../audio/sfx.js';
+import { gunVoice } from '../../audio/guns.js';
 import { extendBlade } from '../../fx/trail.js';
 import { V3, rand, clamp, TMP } from '../../utils.js';
 import { acquireParticle, burst } from '../../fx/particles.js';
@@ -42,7 +43,7 @@ import { coverHoldsFire, coverShotMul, heroSuppSpread } from '../trooper/cover.j
 import { addFlow, flowSpreadMul } from '../gunner-flow.js';
 import { stowHeat, drawHeat, ventBegins, snapVent, takeHotShot } from './gunheat.js';
 import { duelDefend, perfectStrike } from '../../enemies/duel.js';
-import { pointBlank, lastManCool } from '../trooper/setups.js';
+import { pointBlank, lastManCool, lastShotAim } from '../trooper/setups.js';
 import { gunId, ventCharged, shotMove, gunBurstStart, gunDrawn, gunHeatMul, gunSwayMul, updateGunMoves, overchargeStart, overchargeTick, overchargeShot, coveringShake } from '../gun-moves.js';
 import { gunKick, ventAct } from '../anim/gun-weight.js';
 
@@ -60,6 +61,7 @@ export const _look = new THREE.Vector3(), _lh = new THREE.Vector3();   // camera
 export const mandoAimRay = () => crosshairRay();   // (a call, not an alias: the dev server loads aim.js after this module)
 export function mandoAimPoint(){
   if (player.npc) return player.npc.aim;   // a stand-in aims where its own eyes are (player/stand-in.js), not down the camera
+  const last = lastShotAim(); if (last) return last;   // the last shot of a boss fight: on him, wherever the view is (boss/last-blow.js)
   // through the floating reticle; with the Darksaber out, along the dynamic crosshair instead (player/aim.js)
   const p = player.weapon === 'darksaber' ? heroCrosshair() : crosshairPoint(player.aimOff.x, player.aimOff.y);
   player.lockOn = !!lastAim.target;
@@ -228,6 +230,7 @@ export function spawnBlasterBolt(origin, dir, dmg, color, scale, W, opts){
     b.origin = origin.clone(); b.foStart = W.foStart; b.foEnd = W.foEnd;
     b.foMin = opts.foMin != null ? opts.foMin : W.foMin;   // for range damage falloff (bracing lifts the floor)
     b.playerShot = true;   // tag for accuracy tracking
+    b.voice = opts.voice;   // what it sounds like, for whoever else hears it (co-op, a duel)
     if (W.flinch != null) b.flinch = W.flinch;   // how hard it rocks the foe it hits (enemies/bolts.js)
     if (G.duel && duelHooks.shot && duelHooks.shot(b, color, scale)){}   // DUEL MODE: the other fighters fly it on their screens (net/pvp.js)
     else if (hooks.pbolt && !opts.quiet) hooks.pbolt(b, color, scale); }   // (opts.quiet: the caller sends it, player/gunner-flow.js)   // co-op: the partner sees it fly
@@ -427,7 +430,8 @@ function fireBlaster(W, hand){
   const foMin = steadyAim ? Math.min(1, (W.foMin || 1) + 0.25) : W.foMin;   // bracing stretches effective range
   const spread = shotSpread(W);   // (HUNTER'S EYE steadies it: player/gunner-flow.js) boosting blooms the cone hard · SUPPRESSED (the trooper): the aim shakes (trooper/cover.js)
   const mv = shotMove(W, steadyAim);   // the gun's SIGNATURE MOVE and mastery (player/gun-moves.js)
-  const opts = { spread: mv.spread != null ? mv.spread : spread, foMin, to: aim, tag: mv.tag };
+  const voice = gunVoice(W, player.weapon);
+  const opts = { spread: mv.spread != null ? mv.spread : spread, foMin, to: aim, tag: mv.tag, voice };
   const hot = takeHotShot();   // the SNAP VENT's few stronger shots (mando/gunheat.js)
   const dmg = dmg0 * mv.dmg * hot;
   player.lastShotT = G.gt;
@@ -458,12 +462,10 @@ function fireBlaster(W, hand){
   if (W.climb) player.aimOff.y -= W.climb * (steadyAim ? 0.5 : 1) * (1 + inacc);
   G.shake = Math.max(G.shake, W.dual ? 0.06 : W.slow ? 0.08 : W.heavy ? 0.3 : W.chatter ? 0.07 : 0.15);
   rumble(W.heavy ? 0.35 : W.slow ? 0.18 : 0.08, W.heavy ? 0.5 : 0.28, W.heavy ? 90 : 45);   // the pad kicks with each shot (engine/rumble.js)
-  if (W.heavy){ S.blaster(); sfx(90, 0.14, 'sawtooth', 0.07, 45); sfx(1400, 0.05, 'square', 0.03, 600); }   // the DC-15's marksman module: a deep crack
-  else if (W.chatter) S.blasterDual();   // its auto barrel: a lighter, quicker report
-  else if (W.dual) S.blasterDual();
-  else if (W.slow){ S.blasterDual(); sfx(70, 0.07, 'square', 0.05, 40); }   // the repeater: a heavier chug under each shot
-  else S.blaster();
-  if (charged) sfx(W.chatter || hand ? 150 : 105, 0.1, 'sawtooth', W.chatter || hand ? 0.035 : 0.06, 48);
+  // its own voice (data/gun-voices.js): a pistol in the ear of the hand it's in, the carbine's burst climbing a step a round,
+  // the repeater's chug tightening as it spins up
+  const side = hand || (W.dual ? player.backRun ? (player.backHand === 'L' ? 1 : -1) : -player.firePistol : 0);
+  S.gun(voice, { hot: hot > 1, charged, pan: side * 0.22, p: voice === 'carbine' ? 1 + 0.045 * (W.burst - 1 - player.burstLeft) : W.spin ? 0.9 + 0.1 * player.spin : 1 });
   if (!hand) player.fireCd = shotGap(W);   // (a named pistol keeps its own cooldown: firePistol)
   if (player.weapon === 'single') player.guardDropT = BESKAR_GUARD.back;   // a shot lowers the guard (see mandoGuarding)
   addHeat(W, hand);   // energy cap (a named twin pistol heats its own coils) — overheats if you don't pace your fire
@@ -474,7 +476,7 @@ function fireRifle(W){
   const o = muzzleOrigin(0.06);
   const mv = shotMove(W, true), oc = overchargeShot();   // OVERCHARGE: a held trigger (player/gun-moves.js)
   const tag = { ...(mv.tag || {}), ...(oc ? { pierce: oc.pierce, over: true } : {}) };
-  spawnBlasterBolt(o, V3(aim.x-o.x, aim.y-o.y, aim.z-o.z).normalize(), W.dmg * player.up.dmg * mv.dmg * takeHotShot() * (oc ? oc.dmg : 1), oc ? 0xbff4ff : 0x7fe0ff, oc ? 2.8 : 2.0, W, { to: aim, tag });
+  spawnBlasterBolt(o, V3(aim.x-o.x, aim.y-o.y, aim.z-o.z).normalize(), W.dmg * player.up.dmg * mv.dmg * takeHotShot() * (oc ? oc.dmg : 1), oc ? 0xbff4ff : 0x7fe0ff, oc ? 2.8 : 2.0, W, { to: aim, tag, voice: 'disruptor' });
   if (oc){ G.hitstop = Math.max(G.hitstop, 0.08); sfx(60, 0.3, 'sawtooth', 0.08, 30); }
   // the wake hangs along the bolt's real line: from the rifle's barrel tip (where the bolt now leaves) to the aimed point,
   // not from the shoulder origin (that skewed the rings off the crosshair, worst on near targets)
@@ -483,7 +485,7 @@ function fireRifle(W){
   player.recoil = 0.5; player.recoilKick = 0.5;
   G.shake = Math.max(G.shake, 0.4); G.hitstop = Math.max(G.hitstop, 0.05); rumble(0.7, 0.8, 160);
   screenFlash('radial-gradient(ellipse at center, rgba(120,210,255,.2), transparent 60%)', 0.35, 0.2);
-  S.disruptor();
+  S.gun('disruptor', oc ? { k: 1.2, p: 0.86 } : undefined);   // (OVERCHARGE: deeper)
   player.fireCd = W.fireCd / (player.up.fireRate || 1);
   addHeat(W);   // a heavy charge — overheats after a couple of shots
 }
@@ -637,7 +639,7 @@ export function updateMandoCombat(dt, f, r){
   if (CW.spin){
     const on = player.firing && !player.overheat && player.ventT <= 0 && G.mode === 'play' && !player.flaming;
     player.spin = clamp(player.spin + (on ? dt / CW.spin.up : -dt / CW.spin.down), 0, 1);
-    if (on && player.spin < 1 && Math.random() < dt * 12) sfx(180 + player.spin * 500, 0.05, 'sawtooth', 0.015, 120 + player.spin * 400);   // the motor whine climbing
+    // (its motor's whine climbs with it: a held loop, audio/director.js)
   } else player.spin = Math.max(0, player.spin - dt * 2);
   if (player.repeaterSpin) player.repeaterSpin.rotation.z += dt * player.spin * 40;
   player.gunSlow = CW.slow && player.firing && !player.overheat ? CW.slow : 1;

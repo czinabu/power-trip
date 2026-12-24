@@ -11,6 +11,8 @@
 //   · DODGE — a red DODGE tell (fx/tells.js, seen through game/sim-watch.js) is rolled through: a ring on or round him
 //     (a choke, a repulse) a beat before it closes, a charge from across the floor (Vexis's Last Stand) as it arrives.
 //     Skill keys `dodge` (how often it goes for it), `dodgeLead` (how early before the blow), `dodgeReact` (the beat to see it).
+//   · A FINAL BOSS (boss/finale.js) — his lightning is caught on the guard (`catch`: how often) and a surge of it parried;
+//     an amber ring under the hero is walked out of (`area`: how often).
 //   · UPGRADES — cfg.kit is a run's skill cards (data/skills.js ids), laid on before the fight (sim.mjs --upgrades).
 // No Force powers or kicks, so the numbers are the forms' (and the cards') own.
 (() => {
@@ -75,7 +77,7 @@
   }
 
   /* one fight. cfg: { form, loadout, foes: [{ type, form, rank, hpMul, champ }], depth, seed, tmax, skill, adaptive, spread }
-     a foe's type can be 'vexis' (the boss, boss/boss.js) or 'warbringer' (survival's champion); champ: { hp, dmg, rep }
+     a foe's type can be a final boss who duels ('vexis' or 'kharel': boss/finale.js) or 'warbringer' (survival's champion); champ: { hp, dmg, rep }
      scales a duellist up the way a story duel does (game/mission.js spawnInquisitor). Returns what happened.
      begin(cfg) + step(n) run the same fight a few frames at a time (tools/duel-sim/clip.mjs films it). */
   let F = null;
@@ -84,7 +86,7 @@
     const { G, player, enemies, keys, shared, CFG, STANCES } = GAME;
     seed = cfg.seed || 1;
     const S = Object.assign({ see: 0.25, parry: 0.6, sigma: 0.07, react: 0.32, read: 0.8, mash: 0.15, gap: 0.9, bite: 0.3, lockRate: 0.13, lockTime: 0.09, lockMash: false,
-                              catch: 0.85, jump: 0.75, heavy: 0, turtle: false, dodge: 0.85, dodgeLead: 0.15, dodgeReact: 0.25 }, cfg.skill || {});
+                              catch: 0.85, area: 0.85, jump: 0.75, heavy: 0, turtle: false, dodge: 0.85, dodgeLead: 0.15, dodgeReact: 0.25 }, cfg.skill || {});
     GAME.sandboxClear();
     G.seenTypes = Object.assign(G.seenTypes || {}, { __forms: true });
     for (const k in keys) keys[k] = false;
@@ -115,9 +117,9 @@
       const before = enemies.length;
       const ang = n === 1 ? 0 : (i / n) * Math.PI * 2, d = cfg.spread || 5;
       const at = new player.group.position.constructor(Math.sin(ang) * d, 0, Math.cos(ang) * d);
-      if (f.type === 'vexis'){
-        const fin = GAME.spawnBoss();
-        // the rebuilt Vexis (boss/finale.js) is a duellist in `enemies` (GAME.finale): fought like any foe below
+      if (f.type === 'vexis' || f.type === 'kharel'){
+        const fin = f.type === 'vexis' ? GAME.spawnBoss() : GAME.spawnFinale(f.type, { x: at.x, z: at.z });
+        // a final boss (boss/finale.js) is a duellist in `enemies` (GAME.finale): fought like any foe below
         if (GAME.finale && GAME.enemies.includes(GAME.finale)){ const e = GAME.finale; e.group.position.copy(at); e.dummy = false; foes.push(e); return; }
         const b = GAME.boss || fin; if (!b) return;
         b.isBoss = true; b.group.position.copy(at); b.st = Math.min(b.st, 0.6);   // (a short walk-up, not the cinematic one)
@@ -150,11 +152,12 @@
     // (and a final boss's PARRY-OR-DODGE tells: his signature palm and blink cuts aren't swings the defence below reads;
     // a plain duellist's thrust tell is, so those are left to it)
     const finUp = () => foes.some(e => e.fin && isLive(e));
-    if (GAME.simWatch) GAME.simWatch.tell = (kind, pos, r, dur) => { if (kind === 'dodge' || (kind === 'parry' && finUp())) st.tells.push({ kind, t: G.gt, x: pos.x, z: pos.z, r: r || 2, dur: dur ?? 0.45, plan: null }); };
+    if (GAME.simWatch) GAME.simWatch.tell = (kind, pos, r, dur) => { if (kind === 'dodge' || finUp()) st.tells.push({ kind, t: G.gt, x: pos.x, z: pos.z, r: r || 2, dur: dur ?? 0.45, plan: null }); };
     const stats0 = { p: (G.stats && G.stats.parries) || 0 };
     F = { cfg, S, foes, R, st, stats0, maxHp, maxStam, dt: 1 / 60, tmax: cfg.tmax || 90, end: null };
   }
-  const isLive = (e) => e.isBoss ? (GAME.boss === e && e.hp > 0 && e.state !== 'dying') : (!e.dead && GAME.enemies.includes(e));
+  // (a final boss on his knees is beaten: he only waits there for the last blow, boss/last-blow.js)
+  const isLive = (e) => e.isBoss ? (GAME.boss === e && e.hp > 0 && e.state !== 'dying') : (!e.dead && !(e.fin && e.fin.over) && GAME.enemies.includes(e));
   const isOpen = (e) => e.isBoss ? (e.state === 'vulnerable' || e.state === 'stunned')
     : (GAME.G.gt < (e.openUntil || 0) || e.winded || e.state === 'stagger' || e.state === 'knockdown' || e.state === 'ragdoll' || e.stunT > 0);
   // run up to n frames of the fight; the result once it's over, else null
@@ -185,7 +188,10 @@
         const t = d < (e.isBoss ? 7 : 6) ? threatOf(e) : null;
         if (t != null && (thr == null || t < thr)){ thr = t; tE = e; }
       }
-      const face = tE || (boss && boss.state === 'lightning' ? boss : null) || tgt;
+      // lightning coming at him: the old boss's, or a final boss's move (its `open` end is a moment to hit him in, not to guard)
+      const zf = live.find(e => e.fin && e.fin.sig && e.fin.sig.id === 'lightning' && !e.fin.sig.open && !e.fin.sig.reflected);
+      const zap = boss && boss.state === 'lightning' ? { by: boss, key: boss.lightningCd } : zf ? { by: zf, key: zf.fin.sig } : null;
+      const face = tE || (zap && zap.by) || tgt;
       if (face) G.yaw = Math.atan2(face.group.position.x - pp.x, face.group.position.z - pp.z);
       clearKeys(keys);
       if (st.lmbUp && G.gt >= st.lmbUp){ mouse('mouseup', 0); st.lmbUp = 0; }
@@ -202,18 +208,21 @@
       for (const T of st.tells){
         if (T.done) continue;
         if (!T.plan){
-          if (T.kind !== 'parry') R.dodgeTells++;
+          if (T.kind === 'dodge') R.dodgeTells++;
           const d0 = Math.hypot(pp.x - T.x, pp.z - T.z);
           // a ring on or round him (a choke under his feet, a repulse off the foe he's on): roll as it closes
           const ring = d0 < T.r * 2 + 3;
           // else a charge from across the floor: the foe nearest the flash, rolled past as it arrives
           let src = null, sd = 1e9;
           if (!ring) for (const e of live){ const d = Math.hypot(e.group.position.x - T.x, e.group.position.z - T.z); if (d < sd){ sd = d; src = e; } }
-          if (T.kind === 'parry'){
+          // (rings falling one after another, his storm: it keeps running the way it was going, never back into the last one)
+          if (T.kind === 'area') T.plan = { go: rnd() < S.area, area: true, until: T.t + T.dur, side: st.away && G.gt < st.away.until + 1 ? st.away.k : rnd() < 0.5 ? 'a' : 'd' };
+          else if (T.kind === 'parry'){
             // parry it (a fresh click timed off when it lands) or roll through it; a palm or a blink cut lands about this
             // long after its flash (boss/vexis.js: guardBreak.windup 0.6, blink tell + 0.12)
-            const land = T.t + 0.55, parry = rnd() < S.parry;
-            T.plan = { go: parry || rnd() < S.dodge, parry, ring: true, at: Math.max(T.t + S.dodgeReact, land - (parry ? pwin * 0.5 : S.dodgeLead) + gauss() * S.sigma), until: land + 0.2, side: rnd() < 0.5 ? 'a' : 'd' };
+            // (a surge of the lightning lands as its flash runs out: parried, or left to the guard that is already up)
+            const land = T.t + (zap ? T.dur + 0.02 : 0.55), parry = rnd() < S.parry;
+            T.plan = { go: parry || (!zap && rnd() < S.dodge), parry, ring: true, at: Math.max(T.t + S.dodgeReact, land - (parry ? pwin * 0.5 : S.dodgeLead) + gauss() * S.sigma), until: land + 0.2, side: rnd() < 0.5 ? 'a' : 'd' };
             if (ring) R.parryTry += parry ? 1 : 0;
             if (!ring) T.plan.go = false;
           } else
@@ -223,6 +232,7 @@
         const P = T.plan;
         if (G.gt > P.until){ T.done = true; continue; }
         if (!P.go || rolled) continue;
+        if (P.area){ if (G.gt >= T.t + S.dodgeReact && Math.hypot(pp.x - T.x, pp.z - T.z) < T.r + 0.5) st.away = { k: P.side, until: P.until }; continue; }
         let now = false;
         if (P.ring) now = G.gt >= P.at;
         else if (P.src && G.gt >= T.t + S.dodgeReact){
@@ -243,7 +253,7 @@
           document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Shift', bubbles: true }));
           document.dispatchEvent(new KeyboardEvent('keyup', { key: 'Shift', bubbles: true }));
           keys[P.side] = false;
-          if (player.dashT > 0 && player.dashStartT === G.gt){ if (T.kind !== 'parry') R.dodges++; st.rollAt = G.gt; }
+          if (player.dashT > 0 && player.dashStartT === G.gt){ if (T.kind === 'dodge') R.dodges++; st.rollAt = G.gt; }
           rolled = true; T.done = true;
         }
       }
@@ -256,10 +266,10 @@
         else if (LK.tell > 0 && !st.beat) st.beat = G.gt + LK.tell + (rnd() + rnd() + rnd() - 1.5) * 2 * S.lockTime;
         else if (st.beat && G.gt >= st.beat && !LK.ans) click();
         if (!(LK.tell > 0) && !(LK.surge > 0)) st.beat = 0;
-      } else if (boss && boss.state === 'lightning'){
+      } else if (zap){
         // his lightning: catch it on the guard (held, facing him) to turn it back, or eat it
         st.wasLock = false;
-        if (st.light !== boss.lightningCd){ st.light = boss.lightningCd; st.lightGo = rnd() < S.catch; }
+        if (st.light !== zap.key){ st.light = zap.key; st.lightGo = rnd() < S.catch; }
         if (st.lightGo && !st.rmb){ mouse('mousedown', 2); st.rmb = true; }
         if (!st.lightGo && st.rmb){ mouse('mouseup', 2); st.rmb = false; }
       } else {
@@ -286,7 +296,8 @@
           mouse('mouseup', 2); st.rmb = false; st.plan = null;
         }
         // OFFENCE — nothing about to land on us
-        if (thr == null || thr > 0.7){
+        if (st.away && G.gt < st.away.until && (thr == null || thr > 0.35)){ if (st.rmb){ mouse('mouseup', 2); st.rmb = false; } keys[st.away.k] = true; }   // (off the amber ring)
+        else if (thr == null || thr > 0.7){
           const e = tgt;
           const open = e && (player.riposteT > 0 || isOpen(e) || (!e.isBoss && !e.dp));
           if (S.turtle && !open){ if (!st.rmb){ mouse('mousedown', 2); st.rmb = true; } if (td > 3.0) keys['w'] = true; }

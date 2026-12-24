@@ -22,7 +22,7 @@ import { coopRun } from '../net/run.js';
 import { startEndless } from '../game/survival.js';
 import { startTutorial, retryTutorial, skipStep, setTrainingExit, setStoryReturn, trainingDone, openLessonBoard, trainOnForm } from '../game/tutorial.js';
 import { setTrainHook } from '../game/meditation.js';
-import { startMission, startCoopMission, retryMission, missionTitle } from '../game/mission.js';
+import { startMission, startCoopMission, retryMission, retryPhase, missionTitle } from '../game/mission.js';
 import { isArcadeId, randomArcadeId } from '../data/arcade.js';
 import { isRaidId, parseRaidId, raidIdFor, today } from '../data/raids.js';
 import { isSideId } from '../data/side-quests.js';
@@ -59,6 +59,11 @@ import { SABER_ASSIST } from '../data/saber-assist.js';
 import { startHub, setPartyHooks, curHub, hubIdFor, keepHubSpot, forgetHubSpot } from '../game/hub.js';
 import { HUBS } from '../data/hub.js';
 import { SHIP_WING, shipOf } from '../data/hero-ships.js';
+import { net } from '../net/session.js';
+import { runLabel } from '../game/hub.js';
+import { nextMission, winPays } from '../game/next-up.js';
+import { ngNextTier, track } from '../game/profile.js';
+import { tierName } from '../data/ngplus.js';
 // the temple's station panel (ui/hub-ui.js registers its closer: it imports this file, so this one can't import it)
 let closeHubPanel = () => {};
 export function setHubPanelCloser(fn){ closeHubPanel = fn; }
@@ -72,9 +77,9 @@ export const overlay = document.getElementById('overlay');
    the primary button's label and which blocks show (hero/mode setup only where picking makes sense). */
 let _ovState = 'menu';
 let _deadAt = 0;   // when the fallen screen came up (its R to retry waits a moment)
-// (declared up here: setOverlayState runs while this file is still loading, and reads them: HOME BY ITSELF below)
-const HOME_IN = 10;
-let _homeT = 0, _homeLeft = 0;
+// (declared up here: setOverlayState runs while this file is still loading, and reads them: BY ITSELF below)
+const HOME_IN = 20, JOIN_IN = 4;   // s: a hub run's results before the way home is taken by itself (time to read what it paid) · a party guest's before they follow the host on
+let _count = null, _stay = false;   // the main button's countdown { left, timer }, and whether the player has asked for the screen to stay
 export const isMenuState = () => _ovState === 'menu';
 /* THE RESULTS SCREEN'S CHANGE PANEL — the victory screen leads with the results and the next run's actions; the mode,
    hero and difficulty pickers fold away behind one line (NEXT: CHALLENGE · ONE ON ONE · JEDI · KNIGHT   CHANGE) and open
@@ -83,6 +88,8 @@ export const isMenuState = () => _ovState === 'menu';
 let _endPick = null;
 const pickKey = () => G.modeSel + '|' + (G.modeSel === 'mission' ? G.missionId : '');
 const pickChanged = () => _endPick !== null && pickKey() !== _endPick;
+// the player is choosing for themselves (CHANGE is open, or has changed something): the main button begins that pick
+const choosing = () => pickChanged() || overlay.classList.contains('vpicking');
 export const isPickingState = () => _ovState === 'menu' || (_ovState === 'victory' && overlay.classList.contains('vpicking'));
 // the menu and the results screen both follow a new pick: the headline / button and the NEXT line
 export function refreshPicks(){ if (_ovState === 'menu' || _ovState === 'victory') setOverlayState(_ovState); }
@@ -91,7 +98,7 @@ function setPicking(on){
   document.getElementById('vchange').textContent = on ? 'DONE' : 'CHANGE';
   if (on){ closeMissionPage(); showMenuStep('mode'); document.getElementById('nextrun').scrollIntoView({ block: 'start', behavior: 'smooth' }); }
   else { closeMissionPage(); overlay.scrollTop = 0; }
-  refreshNextRun();
+  refreshPicks();
 }
 // the three hero cards stand in the dock under the hero, on every home tab; the CHANGE panel has no stand, so there they
 // sit in its own ready step
@@ -100,10 +107,24 @@ function placeHeroes(){
   if (cards.parentElement !== to) to.appendChild(cards);
 }
 export const DIFF_NAME = { padawan: 'GENTLE', knight: 'STANDARD', master: 'BRUTAL' };
+const missionLine = (id) => (isArcadeId(id) ? 'CHALLENGE · ' : isRemixId(id) ? 'REMIX · ' : isSideId(id) ? 'SIDE MISSION · ' : isRaidId(id) ? 'RAID · ' : 'MISSION · ') + missionTitle(id);
+// the results screen's NEXT line: what the main button (or NEXT MISSION beside the way home) begins, and what a win of it pays
 function refreshNextRun(){
-  const el = document.getElementById('nrWhat'); if (!el) return;
-  const mode = G.modeSel === 'mission' ? (isArcadeId(G.missionId) ? 'CHALLENGE · ' : isRemixId(G.missionId) ? 'REMIX · ' : isSideId(G.missionId) ? 'SIDE MISSION · ' : isRaidId(G.missionId) ? 'RAID · ' : 'MISSION · ') + missionTitle(G.missionId) : STEP_NAME[G.modeSel] || 'CAMPAIGN';
-  el.textContent = [mode, heroName(G.hero), DIFF_NAME[G.diff] || 'STANDARD'].join(' · ');
+  const el = document.getElementById('nrWhat'); if (!el || _ovState !== 'victory') return;
+  const who = heroName(G.hero).replace(/ /g, '\u00a0'), own = [who, DIFF_NAME[G.diff] || 'STANDARD'], n = choosing() ? null : nextUp();
+  let id = G.modeSel === 'mission' ? G.missionId : null, words;
+  if (hosted()){ el.textContent = joinable() ? 'THE HOST IS ON ' + runLabel() : 'THE HOST PICKS THE NEXT RUN'; return; }
+  if (n){
+    id = n.id;
+    words = n.m === 'mission' ? [missionLine(id), ...own] : n.m === 'ng' ? [tierName(n.tier), 'THE CAMPAIGN AGAIN, HARDER', who]
+      : n.m === 'gate' ? [STEP_NAME.gate, ...own] : ['CAMPAIGN', n.run ? resumeProgressOf(n.run) : 'THE STORY, FROM THE START', ...own];
+  } else if (!choosing() && id && isArcadeId(id)) words = ['CHALLENGE · A NEW RANDOM ONE', ...own];
+  else words = [id ? missionLine(id) : STEP_NAME[G.modeSel] || 'CAMPAIGN', ...own];
+  el.textContent = words.join('\u00a0· ');   // (a line breaks after a dot, never before one or inside the hero's name)
+  if (!id || !missionOpen(id)) return;
+  const pay = document.createElement('b');
+  pay.className = 'nr-pay'; pay.textContent = '+' + winPays(id).xp + ' ' + track().unit;
+  el.append(' ', pay);
 }
 // the title screen's BEGIN label for the picked mode (its second step and the Missions page)
 // the hub's name wherever the menus say it: the mode tile, the way back from a run, the co-op join button
@@ -121,9 +142,42 @@ function hubWords(){
 }
 // the hub the temple tile goes into: the picked hero's (or, for a co-op guest, the host's: game/hub.js hubIdFor)
 const nextHub = () => HUBS[hubIdFor()];
-const beginLabel = () => G.modeSel === 'temple' ? 'ENTER ' + nextHub().home : G.modeSel === 'endless' ? 'BEGIN SURVIVAL' : G.modeSel === 'training' ? 'BEGIN TRAINING' : G.modeSel === 'mission' ? 'BEGIN MISSION' : G.modeSel === 'sandbox' ? 'ENTER THE SANDBOX' : G.modeSel === 'campaign' && canResume() ? 'CONTINUE CAMPAIGN' : G.modeSel === 'gate' ? (gateRun() ? 'CONTINUE ACT IV' : 'BEGIN ACT IV') : 'BEGIN CAMPAIGN';
+const beginLabel = () => G.modeSel === 'temple' ? 'ENTER ' + nextHub().home : G.modeSel === 'endless' ? 'BEGIN SURVIVAL' : G.modeSel === 'training' ? 'BEGIN TRAINING' : G.modeSel === 'mission' ? 'BEGIN MISSION' : G.modeSel === 'sandbox' ? 'ENTER THE SANDBOX' : G.modeSel === 'campaign' && G.ngNext > 0 ? 'BEGIN ' + tierName(G.ngNext) : G.modeSel === 'campaign' && canResume() ? 'CONTINUE CAMPAIGN' : G.modeSel === 'gate' ? (gateRun() ? 'CONTINUE ACT IV' : 'BEGIN ACT IV') : 'BEGIN CAMPAIGN';
 // ACT IV's own saved run for the picked hero (kept apart from the stories': game/saves.js latestRun)
 const gateRun = () => latestRun(G.hero, 'gate');
+/* WHAT COMES NEXT — after a win the main button goes on instead of round again: the next mission this hero hasn't won
+   (game/next-up.js), or the story once they all are; after a campaign, Act IV, then the next NEW GAME+ tier. With nothing
+   new to go on to it is PLAY AGAIN, and a won challenge deals another (beginPlay). A run from the hub keeps the way home
+   there, with this beside it (#nextBtn). It is worked out as the screen draws and only picked as the button is pressed
+   (takeNext), so CHANGE still opens on what was just played. The forms and the kit picked for the last run carry on, as
+   PLAY AGAIN's do */
+const again = () => G.mission && G.chapter < 0 && isArcadeId(G.missionId) ? 'NEXT RANDOM MISSION' : 'PLAY AGAIN';
+function nextUp(){
+  if (G.mode !== 'victory' || hosted()) return null;
+  const story = () => ({ m: 'campaign', run: furthestRun(G.hero) }), ng = ngNextTier(G.hero);
+  if (G.chapter >= 0){
+    if (storyHero() !== 'gate' && gateOpen() && localStorage.getItem('sw_camp_gate_' + G.hero) !== '1') return { m: 'gate' };
+    return ng ? { m: 'ng', tier: ng } : story();
+  }
+  if (!G.mission || isArcadeId(G.missionId) || isRaidId(G.missionId)) return null;   // (a raid is once a day: PLAY AGAIN)
+  const id = nextMission(G.missionId, missionOpen, G.hero);
+  if (id) return { m: 'mission', id };
+  const to = story();
+  return to.run || !ng ? to : null;
+}
+const nextWord = (n) => !n ? again() : n.m === 'mission' ? 'NEXT MISSION' : n.m === 'ng' ? 'BEGIN ' + tierName(n.tier) : n.m === 'gate' ? (gateRun() ? 'CONTINUE ACT IV' : 'BEGIN ACT IV') : n.run ? 'CONTINUE CAMPAIGN' : 'BEGIN CAMPAIGN';
+function takeNext(){
+  const n = nextUp(); if (!n) return;
+  if (n.m === 'mission') setMission(n.id);
+  else { G.missionKit = null; G.ngNext = null; }
+  if (n.m === 'ng'){ G.resumeRun = null; G.ngNext = n.tier; }
+  if (n.m === 'campaign') G.resumeRun = n.run;
+  setModeSel(n.m === 'ng' ? 'campaign' : n.m);
+}
+/* A CO-OP GUEST'S NEXT RUN is the host's: their main button goes after the host into the run under way, or says it is waiting
+   for one (a guest who has lost the room is on their own again, with a next mission of their own) */
+const hosted = () => !!(G.stats && G.stats.guest) && net.role === 'guest' && net.status === 'connected';
+const joinable = () => coopRun.on && !G.coopGuest;
 /* THE HOME SCREEN'S PLAY TAB — 'mode' (CONTINUE, the hub and every mode in the open) and then 'hero', the ready step: the
    difficulty, the saves and BEGIN for the mode picked. The hero is picked in the dock under the stand at any time.
    MISSIONS and CHALLENGES open their own page straight from the modes. (The tabs: ui/menubar.js) */
@@ -167,11 +221,11 @@ for (const id in BTN_ICON){
   el.classList.add('icbtn');
 }
 export function setOverlayState(state){
-  if (state === 'victory' && _endPick === null) _endPick = pickKey();   // a fresh results screen: what was just played
-  if (state !== 'victory'){ _endPick = null; overlay.classList.remove('vpicking'); disarmHome(); }
+  if (state === 'victory' && _endPick === null){ _endPick = pickKey(); _stay = false; }   // a fresh results screen: what was just played
+  if (state !== 'victory'){ _endPick = null; overlay.classList.remove('vpicking'); stopCount(); }
   _ovState = state;
   placeHeroes(); hubWords(); refreshTiles(); refreshContinue(state);
-  overlay.classList.remove('st-menu', 'st-pause', 'st-dead', 'st-victory', 'confirming', 'newconfirming', 'exitconfirming');
+  overlay.classList.remove('st-menu', 'st-pause', 'st-dead', 'st-victory', 'confirming', 'newconfirming', 'exitconfirming', 'hosted');
   overlay.classList.add('st-' + state);
   document.body.classList.toggle('in-menu', state === 'menu');
   document.getElementById('banner').style.opacity = '0';   // the overlay carries the message; don't let a banner ghost through it
@@ -182,7 +236,7 @@ export function setOverlayState(state){
   document.getElementById('templeBtn').style.display = state !== 'menu' && G.fromHub && !G.hub ? 'inline-flex' : 'none';   // a run started from the temple goes back to it
   document.getElementById('templeHomeBtn').style.display = state !== 'menu' && G.fromHub && !G.hub && G.hubWing === SHIP_WING ? 'inline-flex' : 'none';   // (from the ship: or skip it, down the ramp into the hub)
   document.getElementById('stepTemple').style.display = state === 'menu' && G.fromHub ? '' : 'none';
-  document.getElementById('restartBtn').textContent = G.chapter >= 0 && state !== 'victory' ? '↻ RESTART CHAPTER' : state === 'pause' ? '↻ RESTART' : G.training ? '↻ RESTART TRAINING' : G.mission && G.chapter < 0 ? (isArcadeId(G.missionId) && state === 'victory' ? '↻ PLAY IT AGAIN' : '↻ RESTART MISSION') : '↻ RESTART RUN';
+  document.getElementById('restartBtn').textContent = G.chapter >= 0 && state !== 'victory' ? '↻ RESTART CHAPTER' : state === 'pause' ? '↻ RESTART' : G.training ? '↻ RESTART TRAINING' : state === 'victory' ? '↻ PLAY IT AGAIN' : G.mission && G.chapter < 0 ? '↻ RESTART MISSION' : '↻ RESTART RUN';
   document.getElementById('logBtn').style.display = state === 'pause' ? 'inline-flex' : 'none';
   document.getElementById('skipBtn').style.display = state === 'pause' && G.training ? 'inline-flex' : 'none';
   document.getElementById('lessonsBtn').style.display = state === 'pause' && G.training ? 'inline-flex' : 'none';
@@ -190,6 +244,7 @@ export function setOverlayState(state){
   document.getElementById('formsBtn').style.display = '';
   setBtnLabel(document.getElementById('formsBtn'), state === 'menu' && !isGunner() ? 'MASTERY' : G.hero === 'mando' || G.hero === 'trooper' ? 'ARMORY' : 'FORMS & MASTERY');   // the Jedi's forms page with the Force and mastery (ui/forms-ui.js), the gunners' guns, their moves and mastery (ui/armory-ui.js)
   const go = document.getElementById('goText'), sub = document.getElementById('ovsub');
+  go.classList.remove('cant'); document.getElementById('nextBtn').style.display = 'none';
   const firstStep = _step === 'mode' && !overlay.classList.contains('mpage');   // (the Missions page opens from the first step and names its mission)
   if (state === 'menu' && G.modeSel === 'campaign' && canResume()){   // a loaded save picks the campaign up where it was
     go.textContent = 'CONTINUE CAMPAIGN'; sub.textContent = firstStep ? '' : resumeLabel();
@@ -203,19 +258,28 @@ export function setOverlayState(state){
     const where = G.hub ? curHub().name + ' · ' + ((shared.arenaLevel && shared.arenaLevel.name.split('—')[1]) || '').trim() : G.chapter >= 0 ? (storyHero() === 'gate' ? 'ACT IV · ' : 'CAMPAIGN · ') + chapterLabel() : G.training ? 'TRAINING' : G.sandbox ? 'SANDBOX' : G.mission ? (isArcadeId(G.missionId) ? 'CHALLENGE · ' : isRaidId(G.missionId) ? 'RAID · ' : '') + missionTitle(G.missionId) : G.endless ? 'SURVIVAL' : 'CAMPAIGN';
     document.getElementById('ovctx').textContent = where + ' · ' + heroName(G.hero);
   } else if (state === 'dead'){
-    go.textContent = G.endless ? 'NEW SURVIVAL RUN' : G.mission ? 'RETRY THIS OBJECTIVE' : G.sandbox ? (battleArmed() ? 'REPLAY THE BATTLE' : 'BACK TO THE SANDBOX') : retryIsBoss() ? 'RETRY THE BOSS' : G.chapter >= 0 ? 'RETRY THIS CHAPTER' : 'RETRY THIS LEVEL';
+    const at = G.mission ? retryPhase() : retryIsBoss() ? G.checkpoint.phase || 1 : 1;   // (a final boss comes back at the phase you took him to)
+    go.textContent = at > 1 && !G.endless ? 'RETRY FROM PHASE ' + ['', 'I', 'II', 'III'][at] : G.endless ? 'NEW SURVIVAL RUN' : G.mission ? 'RETRY THIS OBJECTIVE' : G.sandbox ? (battleArmed() ? 'REPLAY THE BATTLE' : 'BACK TO THE SANDBOX') : retryIsBoss() ? 'RETRY THE BOSS' : G.chapter >= 0 ? 'RETRY THIS CHAPTER' : 'RETRY THIS LEVEL';
     sub.textContent = pad.active ? '' : 'PRESS R TO RETRY';   // (the run summary's own title carries the moment; R is the quick way back: below)
     _deadAt = performance.now();
   } else if (state === 'victory'){
-    go.textContent = pickChanged() ? beginLabel()   // a new pick from CHANGE: name what it begins
-      : homeBound() ? homeWord()   // a run from the hub goes home (HOME BY ITSELF below); PLAY AGAIN is the restart button
-      : G.mission && G.chapter < 0 && isArcadeId(G.missionId) && !G.coopWasGuest ? 'NEXT RANDOM MISSION' : 'PLAY AGAIN';   // the arcade deals another (beginPlay)
-    if (homeBound()){ document.getElementById('templeBtn').style.display = 'none'; armHome(); }
-    document.getElementById('nextrun').style.display = G.coopWasGuest ? 'none' : '';   // (a co-op guest follows the host's pick)
+    const n = nextUp(), home = homeBound(), wait = hosted() && !joinable();
+    overlay.classList.toggle('hosted', hosted());   // (no CHANGE and no PLAY IT AGAIN for a guest: the host picks. styles/heroes/payoff.css)
+    if (home) document.getElementById('templeBtn').style.display = 'none';
+    if (!choosing()) if (home) countDown(HOME_IN, goTemple); else if (hosted() && G.partyRun && !wait) countDown(JOIN_IN, joinOn);
+    go.textContent = mainWord(n); go.classList.toggle('cant', wait);
+    const beside = document.getElementById('nextBtn');
+    if (home && !choosing()){ beside.textContent = nextWord(n); beside.style.display = 'inline-flex'; }
+    if (!home && !choosing() && !hosted() && !n && again() === 'PLAY AGAIN') document.getElementById('restartBtn').style.display = 'none';   // (the main button says the same)
+    if (home && !n && again() === 'PLAY AGAIN') beside.style.display = 'none';
     refreshNextRun();
   }
   queueFit();
+  document.dispatchEvent(new CustomEvent('overlaystate', { detail: state }));   // (what the run paid: ui/payoff-ui.js)
 }
+// the results screen's main button: the new pick · the host's run · the way home · what comes next
+const mainWord = (n = nextUp()) => (choosing() ? beginLabel() : hosted() ? (joinable() ? 'JOIN THE HOST' : 'WAITING FOR THE HOST') : homeBound() ? homeWord() : nextWord(n)) +
+  (_count && !choosing() ? ' · ' + _count.left : '');
 
 /* FIT THE MENU — the home screen's column is scaled down a little when the window is too short for it, never so far that the
    words get hard to read: past MIN_FIT it scrolls. The long lists (the missions, the customizer's rows) scroll on their own.
@@ -336,7 +400,7 @@ function beginPlay(){
   document.body.classList.remove('in-menu');
   setHowTo(false); setSettings(false);
   if (launchRow().locked && launchRow().locked()) G.modeSel = 'campaign';   // safety: a locked mode (or mission) never launches
-  if (G.mode === 'victory' && !repick && G.modeSel === 'mission' && isArcadeId(G.missionId) && !G.coopJoin && !G.coopWasGuest) setMission(randomArcadeId());   // ARCADE: a won contract's PLAY AGAIN is the next random one
+  if (G.mode === 'victory' && !repick && G.modeSel === 'mission' && isArcadeId(G.missionId) && !G.coopJoin && !G.coopWasGuest) setMission(randomArcadeId());   // CHALLENGES: a won one's main button is the next random one
   if (G.modeSel === 'mission' && isRaidId(G.missionId) && !G.coopJoin && !G.coopWasGuest){ const r = parseRaidId(G.missionId); if (r && r.day !== today()) setMission(raidIdFor(r.raid)); }   // a RAID played again is today's rotation
   // a new run (or a retry) builds its level behind the loading screen (ui/loading.js): the screen paints first, then the
   // build, which holds the page for a moment. The sim stays held until it's in; backing out to the menu meanwhile skips it
@@ -345,6 +409,7 @@ function beginPlay(){
     G.paused = true;
     if (G.mode === 'menu' && !G.coopJoin) noteLastPlay();
     loadInto(() => {
+      refreshWorn();   // (a part fitted on the results screen goes on here, behind the loading screen: ui/payoff-ui.js)
       setScreen('play', 'launch'); G.slowmo = 1;
       const row = launchRow();
       if (G.modeSel !== 'temple'){ G.hub = false; forgetHubSpot(); }   // (a run: coming back from it is a fresh arrival, not the spot left for it)
@@ -355,6 +420,7 @@ function beginPlay(){
     G.paused = true;
     // the same map again: a quick dip to black, not the loading screen (ui/loading.js dipInto)
     dipInto(() => {
+      if (G.endless) refreshWorn();   // (Survival's end is a results screen too)
       setScreen('play', 'retry'); G.slowmo = 1;
       if (G.zone) startZone(G.zone); else if (G.endless) startEndless(); else if (G.training) retryTutorial(); else if (G.mission) retryMission(); else if (G.sandbox) startSandbox({ replay: true }); else retryLevel();   // survival retry = a fresh survival run
       G.paused = false;
@@ -815,11 +881,17 @@ document.addEventListener('click', (e) => {
 overlay.addEventListener('click', (e) => {
   // only the primary button launches/resumes — a click on empty backdrop, a label, a card or a setting must not
   if (!e.target.closest('#goText')) return;
-  if (_ovState === 'victory' && homeBound() && !pickChanged()){ e.stopPropagation(); audioInit(); disarmHome(); goTemple(); return; }   // (HOME BY ITSELF below)
+  if (_ovState === 'victory' && !choosing()){
+    stopCount();
+    if (hosted()){ audioInit(); if (joinable()) joinOn(); return; }   // (A CO-OP GUEST'S NEXT RUN above)
+    if (homeBound()){ e.stopPropagation(); audioInit(); goTemple(); return; }   // (BY ITSELF below)
+    takeNext();
+  }
   if (overlay.classList.contains('customizing')) return;   // the stage turns the hero while customizing (ui/customizer.js)
   if (overlay.classList.contains('newconfirming')) return;
   beginFromMenu();
 });
+document.getElementById('nextBtn').addEventListener('click', (e) => { e.stopPropagation(); stopCount(); takeNext(); beginFromMenu(); });
 // BEGIN from the title screen: a hero who hasn't trained is offered the training grounds first
 export function beginFromMenu(){
   if (shouldOfferTraining()){
@@ -904,7 +976,7 @@ window.addEventListener('keydown', (e) => {
 // R (or Enter) on the fallen screen retries at once, as its button does. Not in the first moment it's up, so a key still
 // held from the fight (a gunner's reload) doesn't retry by accident
 window.addEventListener('keydown', (e) => {
-  if (e.repeat || (e.key !== 'r' && e.key !== 'R' && e.key !== 'Enter') || G.mode !== 'dead' || _ovState !== 'dead' || overlay.style.display !== 'flex') return;
+  if (e.repeat || e.defaultPrevented || (e.key !== 'r' && e.key !== 'R' && e.key !== 'Enter') || G.mode !== 'dead' || _ovState !== 'dead' || overlay.style.display !== 'flex') return;
   if (panelOpen() || /\b(confirming|exitconfirming)\b/.test(overlay.className) || performance.now() - _deadAt < 600) return;
   if (document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) return;
   e.preventDefault(); audioInit(); launch();
@@ -919,6 +991,12 @@ window.addEventListener('keydown', (e) => {
   if (cont && cont.offsetParent && _step === 'mode'){ e.preventDefault(); cont.click(); return; }   // the modes step: CONTINUE, when it's there
   const go = document.getElementById('goText'); if (!go || !go.offsetParent) return;   // (only where the button shows: not on the modes step)
   e.preventDefault(); audioInit(); beginFromMenu();
+});
+// ...and on the results screen (NEXT MISSION, the way home, JOIN THE HOST)
+window.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' || e.repeat || e.defaultPrevented || _ovState !== 'victory' || overlay.style.display !== 'flex' || panelOpen() || /\b(confirming|exitconfirming)\b/.test(overlay.className)) return;
+  if (document.activeElement && /^(INPUT|TEXTAREA|SELECT|BUTTON|A)$/.test(document.activeElement.tagName)) return;
+  e.preventDefault(); document.getElementById('goText').click();
 });
 // in the unlocked fallback, keep offering the real lock: a click on the game takes it if the browser now allows it
 renderer.domElement.addEventListener('mousedown', () => { if (shared.lockFallback && G.mode === 'play') requestLock(); });
@@ -957,6 +1035,7 @@ function restartRun(toTraining, after){
   // the fresh level builds behind the loading screen (ui/loading.js), the old one held still under it
   G.paused = true;
   loadInto(() => {
+    if (won || G.endless) refreshWorn();
     G.paused = false;
     if (toTraining) startTutorial(); else if (G.zone) startZone(G.zone); else if (G.chapter >= 0 && !won) restartChapter(); else if (G.chapter >= 0){ if (storyHero() === 'gate') startGate(); else startCampaign(); } else if (G.endless) startEndless(); else if (G.training) startTutorial(); else if (G.mission) startMission(G.missionId); else if (G.sandbox) startSandbox({ replay: true }); else startCampaign();   // a survival run restarts as survival, not the campaign
     if (after) after();
@@ -1133,32 +1212,33 @@ export function goTemple(auto){
   setModeSel('temple'); setOverlayState('menu');
   if (auto) launchNow(); else launch();
 }
-/* HOME BY ITSELF — a run started from the hub (the temple, the citadel, the covert, a ship's helm) ends on its results
-   screen with the way home as the main button, and goes home on its own after a short count unless the player does
-   anything on the screen first (reads the readout, opens CHANGE, scrolls). A co-op guest follows the host instead */
-const homeBound = () => G.fromHub && !G.hub && !G.coopWasGuest && G.mode === 'victory';
-const homeWord = () => 'RETURN TO ' + ((G.hubId && HUBS[G.hubId]) || nextHub()).home + (_homeLeft > 0 ? ' · ' + _homeLeft : '');
-function armHome(){
-  if (_homeT) return;
-  _homeLeft = HOME_IN;
-  _homeT = setInterval(() => {
-    if (!homeBound() || _ovState !== 'victory' || overlay.style.display !== 'flex'){ disarmHome(); return; }
-    if (overlay.classList.contains('vpicking') || panelOpen()){ disarmHome(); return; }
-    if (--_homeLeft <= 0){ disarmHome(); goTemple(); return; }
-    document.getElementById('goText').textContent = homeWord();
-  }, 1000);
+/* BY ITSELF — a run started from the hub (the temple, the citadel, the covert, a ship's helm) ends on its results screen
+   with the way home as the main button, and goes home on its own after a count unless the player does anything on the
+   screen first (reads the readout, fits a part, opens CHANGE, scrolls). A guest who came along with the host's party goes
+   on after them the same way once the host has started something (A CO-OP GUEST'S NEXT RUN above) */
+const homeBound = () => G.fromHub && !G.hub && !hosted() && G.mode === 'victory';
+const homeWord = () => 'RETURN TO ' + ((G.hubId && HUBS[G.hubId]) || nextHub()).home;
+function countDown(n, then){
+  if (_count || _stay) return;
+  _count = { left: n, timer: setInterval(() => {
+    if (_ovState !== 'victory' || overlay.style.display !== 'flex' || overlay.classList.contains('vpicking') || panelOpen()){ stopCount(); return; }
+    if (--_count.left <= 0){ stopCount(); then(); return; }
+    document.getElementById('goText').textContent = mainWord();
+  }, 1000) };
 }
-function disarmHome(){
-  if (_homeT){ clearInterval(_homeT); _homeT = 0; }
-  if (_homeLeft > 0){ _homeLeft = 0; if (_ovState === 'victory' && homeBound()) document.getElementById('goText').textContent = homeWord(); }
+function stopCount(){
+  if (!_count) return;
+  clearInterval(_count.timer); _count = null;
+  if (_ovState === 'victory') document.getElementById('goText').textContent = mainWord();
 }
 // anything done on the results screen but the main button keeps it up
-for (const ev of ['pointerdown', 'wheel']) overlay.addEventListener(ev, (e) => { if (_homeT && !(e.target.closest && e.target.closest('#goText'))) disarmHome(); }, true);
-window.addEventListener('keydown', () => { if (_homeT) disarmHome(); }, true);
+for (const ev of ['pointerdown', 'wheel']) overlay.addEventListener(ev, (e) => { if (_ovState === 'victory' && !(e.target.closest && e.target.closest('#goText'))){ _stay = true; stopCount(); } }, true);
+window.addEventListener('keydown', (e) => { if (_ovState === 'victory' && !e.repeat){ _stay = true; stopCount(); } }, true);   // (not a key still held from the fight)
 // a co-op guest in the temple follows the host into the run they just started
-function followHostRun(){
+function followHostRun(party = true){
   closeHubPanel(false);
-  G.fromHub = true; G.partyRun = true; G.hub = false;
+  if (party){ G.fromHub = true; G.partyRun = true; }
+  G.hub = false;
   G.coopJoin = true; G.missionForms = null; G.missionKit = null; G.modeSel = coopRun.k === 'm' ? 'mission' : coopRun.k === 'c' ? 'campaign' : coopRun.k === 'z' ? 'zone' : 'endless';
   if (coopRun.k === 'm') G.missionId = coopRun.mid;
   if (coopRun.k === 'z') G.zoneSel = coopRun.mid.slice(ZONE_PREFIX.length);
@@ -1166,4 +1246,11 @@ function followHostRun(){
   launchNow();
 }
 export function joinHostRun(){ followHostRun(); }   // (the council table's JOIN, ui/hub-ui.js)
-setPartyHooks(followHostRun, goTemple);
+// ...and one still on the results of the last run, with their own way there (a hub's party, or the room's code) as it was
+function joinOn(){
+  if (!joinable()) return;
+  if (G.stats){ G.stats._ended = false; G.stats.summary = null; }
+  document.getElementById('runsummary').style.display = 'none';
+  followHostRun(!!G.partyRun);
+}
+setPartyHooks(() => followHostRun(), goTemple);

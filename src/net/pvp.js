@@ -112,7 +112,7 @@ duelHooks.shot = (b, color, scale) => {
 };
 function sendBolt(to, b, color, scale){
   const p = b.mesh.position, d = b.dir;
-  send({ t: 'dbl', to, i: ++boltN, p: [r2(p.x), r2(p.y), r2(p.z)], d: [r2(d.x), r2(d.y), r2(d.z)], s: r2(b.speed), m: r2(b.dmg), c: color ?? b.mesh.material.color.getHex(), k: r2(scale || 1), w: worldKey() });
+  send({ t: 'dbl', to, i: ++boltN, p: [r2(p.x), r2(p.y), r2(p.z)], d: [r2(d.x), r2(d.y), r2(d.z)], s: r2(b.speed), m: r2(b.dmg), c: color ?? b.mesh.material.color.getHex(), k: r2(scale || 1), w: worldKey(), g: b.voice });
 }
 // the flamer's stream (player/mando/weapons.js updateFlame): a burn on each foe standing in it, told every flameEvery s
 const burn = new Map();   // seat → { d (damage gathered), t (s gathered) }
@@ -209,7 +209,8 @@ on('dbl', (m) => {
   if (!mine && (m.w !== worldKey() || from === net.slot)) return;
   const p = V3(+m.p[0], +m.p[1], +m.p[2]), d = V3(+m.d[0], +m.d[1], +m.d[2]);
   if (!(d.lengthSq() > 0.01)) return;
-  fireBolt(p, d, +m.s || 60, mine ? Math.max(0, Math.min(DUEL_MODE.maxBlow, +m.m || 0)) : 0, !mine, !mine);   // (one at you: you hear it fired)
+  fireBolt(p, d, +m.s || 60, mine ? Math.max(0, Math.min(DUEL_MODE.maxBlow, +m.m || 0)) : 0, !mine, true);
+  S.gun(m.g || 'single', { pos: p, k: mine ? 1.2 : 0.5 });   // (their gun's own voice; one at you comes through)
   const b = bolts[bolts.length - 1];
   if (!b) return;
   b.mesh.material.color.setHex(+m.c || 0xff5a3a); const k = +m.k || 1; b.mesh.scale.set(k, k * 1.3, k);

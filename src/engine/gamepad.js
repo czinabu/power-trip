@@ -334,6 +334,9 @@ function move(dir){
     const s = main + side * 2.4;
     if (s < bs){ bs = s; best = el; }
   }
+  // the results screen: down out of the readout is the main button, wherever it stands (ui/payoff-ui.js)
+  const go = document.getElementById('goText'), READ = '#runsummary, #nextband';
+  if (best && dir === 'down' && focus.closest(READ) && !best.closest(READ) && list.includes(go)) best = go;
   if (best) setFocus(best);
 }
 // LEFT / RIGHT on a slider setting slides it

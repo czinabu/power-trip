@@ -31,6 +31,7 @@ import { padMove } from '../engine/gamepad.js';
 import { focusMove } from './lockon.js';
 import { forceCostMul } from '../data/force-level.js';
 import { flowPace } from './flow.js';
+import { updateThrown } from './thrown.js';
 
 // Horizontal movement: WASD steering on the ground (or Mando air momentum), plus lunge/dash impulse velocity.
 // Returns whether there is movement input this frame (the pose code reads it).
@@ -172,6 +173,7 @@ export function updateMovement(dt, pp, st, f, r){
     pp.x += tr.x * df; pp.z += tr.z * df;
     player._rootVX = tr.x * df / Math.max(dt, 1e-4); player._rootVZ = tr.z * df / Math.max(dt, 1e-4);
   } else player._rootVX = player._rootVZ = 0;
+  if (player.thrown) updateThrown(dt, pp);   // thrown back by a blow (player/thrown.js)
   const skid = player.flip && player.flip.kind === 'dive' && player.flip.landT && isGunner();
   // a ROLL / DIVE is a burst that eases out (fast off the mark, planted by the end), not a flat glide
   const rolling = player.dodgeKind === 'roll' && G.gt - (player.rollAt ?? -9) < MOBILITY.roll.time;

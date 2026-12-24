@@ -64,7 +64,8 @@ await page.evaluate((c) => {
   }
 }, CASE);
 const dir = path.join(out, `${HERO}-${CASE}`); mkdirSync(dir, { recursive: true });
-for (let i = 0; i < (CASE === 'duel' ? 90 : CASE === 'boss' ? 96 : 66); i++){
+for (let i = 0; i < (CASE === 'duel' ? 90 : CASE === 'boss' ? 150 : 66); i++){
+  if (CASE === 'boss' && i === 80) await page.evaluate(() => GAME.lastBlow('strike'));   // (on his knees until somebody ends it: boss/last-blow.js)
   await step();
   const info = await page.evaluate(() => `slow ${GAME.G.slowmo.toFixed(2)} kc ${(window.GAME.killcam ? GAME.killcam.KC.w : 0).toFixed(2)} fov ${GAME.camera.fov.toFixed(1)}`);
   await page.screenshot({ path: path.join(dir, String(i).padStart(3, '0') + '.jpg'), type: 'jpeg', quality: 85 });

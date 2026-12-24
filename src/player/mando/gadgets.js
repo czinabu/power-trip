@@ -65,7 +65,7 @@ function launchRocket([origin]){   // the wrist rocket leaves the launcher on hi
   scene.add(m);
   const home = tagTarget(origin, A.speed * 3);   // TAG BURST: it homes onto a tagged foe (player/gun-moves.js)
   rockets.push({ mesh: m, dir: dir.clone(), speed: A.speed, life: 3, home });
-  if (hooks.pbolt) hooks.pbolt({ mesh: m, dir, speed: A.speed }, 0xff8a2a, 2.4);
+  if (hooks.pbolt) hooks.pbolt({ mesh: m, dir, speed: A.speed, voice: 'rocket' }, 0xff8a2a, 2.4);
   if (home) floater(home.group.position.clone().setY(home.group.position.y + 2.9), 'LOCKED', '#ffb84a');   // co-op: the partner sees it fly
   // launch FEEL: muzzle smoke + flash, a back-kick of recoil, a screen punch
   muzzleFlash(origin, dir, 0xffb04a, 0.7);
@@ -118,11 +118,11 @@ export function launchAtRocket(origin, dir, W){
   m.position.copy(origin); m.quaternion.setFromUnitVectors(V3(0,1,0), dir);
   scene.add(m);
   rockets.push({ mesh: m, dir: dir.clone(), speed: W.speed, life: 3, at: W });
-  if (hooks.pbolt) hooks.pbolt({ mesh: m, dir, speed: W.speed }, 0xff8a2a, 2.6);
+  if (hooks.pbolt) hooks.pbolt({ mesh: m, dir, speed: W.speed, voice: 'launcher' }, 0xff8a2a, 2.6);
   muzzleFlash(origin, dir, 0xffb04a, 1.1);
   for (let n = 0; n < 3; n++) puff(origin.clone().addScaledVector(dir, -0.4 - n*0.3), 0x8a8580, 0.45, 0.4, V3(rand(-1,1), rand(0.5,1.5), rand(-1,1)), { delay: n*0.03, op: 0.8 });
   player.recoil = 0.5; player.recoilKick = 0.5; gunKick(); G.shake = Math.max(G.shake, 0.4);
-  S.rocket(); sfx(64, 0.3, 'sawtooth', 0.08, 44);
+  S.gun('launcher');
 }
 /* ===== JETPACK MISSILE (Z) — Boba Fett back-launcher: a slow heavy missile with a HUGE blast ===== */
 export function mandoJetMissile(){
@@ -141,7 +141,7 @@ export function mandoJetMissile(){
   m.position.copy(origin); m.quaternion.setFromUnitVectors(V3(0,1,0), dir);
   scene.add(m);
   rockets.push({ mesh: m, dir: dir.clone(), speed: A.speed, life: 3.4, big: true });
-  if (hooks.pbolt) hooks.pbolt({ mesh: m, dir, speed: A.speed }, 0xff8a2a, 3.4);
+  if (hooks.pbolt) hooks.pbolt({ mesh: m, dir, speed: A.speed, voice: 'rocket' }, 0xff8a2a, 3.4);
   muzzleFlash(origin, dir, 0xffb04a, 1.6);
   for (let n = 0; n < 4; n++) puff(origin.clone().addScaledVector(dir, 0.6 + n*0.4), 0x8a8580, 0.6, 0.4, V3(rand(-1.5,1.5), rand(0.5,2), rand(-1.5,1.5)), { delay: n*0.03, op: 0.8 });
   player.vel.addScaledVector(f, -5);   // a serious kick

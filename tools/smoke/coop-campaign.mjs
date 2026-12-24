@@ -109,6 +109,8 @@ try {
   await waitGame(guest, () => /PHASE II/.test((document.getElementById('bossphase') || {}).textContent || ''), null, { ...onHostClock, what: 'phase II on the guest\'s screen' });
   // the host's boss falls: the guest's fight ends too
   await host.evaluate(() => { GAME.finaleMove('repulse', 3); GAME.finale.hp = 1; });
+  await waitGame(guest, () => { const s = GAME.lastBlowState(); return s && s.stage === 'wait' && s.armed; }, null, { ...onHostClock, what: 'the boss on his knees on the guest\'s screen' });
+  await host.evaluate(() => GAME.lastBlow('strike'));   // (he waits there until one of them ends it: boss/last-blow.js)
   await waitGame(guest, () => GAME.G.mode !== 'play' && !GAME.finale, null, { ...onHostClock, what: 'the end of the guest\'s fight' });
   ok = true;
   console.log('ok   co-op campaign: the guest joined the host\'s level, shows its foes as puppets, and followed the wave clear');

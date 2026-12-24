@@ -271,7 +271,7 @@ export const battleArmed = () => BS.armed && BS.plan.length > 0;
 // every frame in play: a battle whose foes are all down is won
 export function updateBattle(){
   if (!BS.live || BS.won || !G.sandbox || !BS.hadFoes) return;
-  if (enemies.some(e => !e.dead && !e.converted) || bossUp()) return;
+  if (enemies.some(e => !e.dead && !e.converted) || bossUp() || shared.lastBlow) return;   // (a boss on his knees isn't down yet: boss/last-blow.js)
   BS.won = true; BS.live = false;
   showBanner('VICTORY', 'Every foe is down · B to replay the battle or set up another', 3.5);
 }

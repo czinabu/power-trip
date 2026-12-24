@@ -41,6 +41,7 @@ import { net } from '../net/session.js';
 import { shipAboard, callAboard } from '../game/hub.js';
 import { svgIcon } from './icons.js';
 import { S } from '../audio/sfx.js';
+import { payLine } from '../game/next-up.js';
 
 let picked = null;   // the world picked on the map (by default the course, or the one the ship is at)
 const esc = (t) => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -80,7 +81,7 @@ function worldEntries(w, ctx, play){
   }
   for (const q of sidesOn(w)){
     const id = SIDE_PREFIX + q.slug, won = sideWon(id), lock = sideLockLine(q);
-    out.push({ kind: 'side', b: ctx.B('SIDE · ' + q.title + (won ? '  ✓' : ''), lock ? q.place : cap(q.blurb) + ' · ' + q.reward, go(q.title, () => ctx.side(id)), lock) });
+    out.push({ kind: 'side', b: ctx.B('SIDE · ' + q.title + (won ? '  ✓' : ''), lock ? q.place : cap(q.blurb) + ' · ' + payLine(id), go(q.title, () => ctx.side(id)), lock) });
   }
   if (play.plots) for (const e of out) if (e.b.go) e.b.stay = true;   // (the map: a pick plots the course, and the map stays up)
   return out;

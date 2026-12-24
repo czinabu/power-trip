@@ -34,7 +34,7 @@ export function contactAfter(dt, pp){
   const past = b && b.travel === 'past' ? p.fin && p.fin.e : null;
   if (past && past.group && !past.dead){ if (!(b.hop > CONTACT.over)) goRound(p.swing, past, pp); }
   for (const e of enemies){
-    if (e === past || e.dead || e.converted || FLOORED[e.state] || (e.t && e.t.fly)) continue;
+    if (e === past || e.dead || (e.converted && !e.beaten) || FLOORED[e.state] || (e.t && e.t.fly)) continue;
     apart(dt, pp, e.group.position, bodyRadius(e));
   }
   const B = shared.boss;

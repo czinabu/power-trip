@@ -2,11 +2,13 @@
 // AUDIO ENGINE: the mixer (buses, reverb room, muffle, ducking, limiter), shared noise buffers, 3D placement of a
 // sound in the world, and play(): the one-call voice builder every synthesized sound goes through.
 //
-//   sources ─┬─ sfx bus ───┐
-//            ├─ amb bus ───┼─ muffle (lowpass) ─ masterGain (VOLUME slider) ─ limiter ─ speakers
+//   sources ─┬─ sfx bus ── dip ─┐
+//            ├─ amb bus ────────┼─ muffle (lowpass) ─ masterGain (VOLUME slider) ─ limiter ─ speakers
 //            │  clash bus (glue compressor) ─┘   every saber-on-saber clash's layers, squeezed into one sound
-//            ├─ music bus ─┘        ▲
-//            ├─ reverb send ─ room ─┘
+//            ├─ music bus ─ dip ┘        ▲
+//            ├─ reverb send ─ room ──────┘
+//            ├─ cue bus ─────────────────────── masterGain   (attack warnings: never muffled, never dipped, and the rest
+//            │                                                steps back under them: focus)
 //            └─ ui bus ──────────────────────── masterGain   (menus never get muffled by the pause filter)
 
 import { shared, player } from '../state.js';
@@ -17,7 +19,7 @@ const loadVol = (k, d) => { try { const v = parseFloat(localStorage.getItem(k));
 
 export const AE = {
   ready: false,
-  bus: {},            // sfx | amb | music | ui
+  bus: {},            // sfx | amb | music | ui | cue
   vol: { sfx: loadVol('sw_sfxvol', 1), music: loadVol('sw_musvol', 0.8) },
   muffle: null, room: null, roomIn: null, duck: null, limiter: null,
   noise: {},          // white | pink | brown AudioBuffers (2 s, looped or sliced)
@@ -72,6 +74,7 @@ export const ROOMS = {
   temple:  { secs: 2.8, damp: 0.55, wet: 0.36 },
   foundry: { secs: 1.6, damp: 0.35, wet: 0.3 },
   plains:  { secs: 3.4, damp: 0.8, wet: 0.3 },
+  hall:    { secs: 1.9, damp: 0.42, wet: 0.3 },   // a warship's hangar and corridors: hard plate, brighter and shorter than stone
 };
 let _room = '';
 // each room's impulse response is ~300k random samples: make it once (the rest in idle time after audio starts), not on every arena switch
@@ -98,8 +101,11 @@ export function initEngine(){
   AE.muffle.connect(shared.masterGain);
 
   const mk = (to, v) => { const g = A.createGain(); g.gain.value = v; g.connect(to); return g; };
-  AE.duck = mk(AE.muffle, 1);                       // music + ambience dip under big hits
-  AE.bus.sfx = mk(AE.muffle, AE.vol.sfx);
+  AE.step = mk(AE.muffle, 1);                       // music + ambience step back under a warning (focus)
+  AE.duck = mk(AE.step, 1);                         // ...and dip under big hits (duck)
+  AE.sfxDip = mk(AE.muffle, 1);                     // the other effects step back under a warning too, by less
+  AE.bus.sfx = mk(AE.sfxDip, AE.vol.sfx);
+  AE.bus.cue = mk(shared.masterGain, AE.vol.sfx);   // the warnings (audio/warnings.js): on the SFX slider, past the muffle (badly hurt is when you need them most)
   AE.bus.music = mk(AE.duck, AE.vol.music);
   // the ambience runs through a highpass that's normally wide open: a heavy cut being charged pulls it up, stripping
   // the air out of the room before the strike (setAmbHP)
@@ -111,7 +117,8 @@ export function initEngine(){
   // pause muffle still apply.
   AE.clashComp = A.createDynamicsCompressor();
   AE.clashComp.threshold.value = -20; AE.clashComp.knee.value = 8; AE.clashComp.ratio.value = 3.5;
-  AE.clashComp.attack.value = 0.012;   // slow enough to let a hit's front through (the punch) AE.clashComp.release.value = 0.14;
+  AE.clashComp.attack.value = 0.012;    // slow enough to let a hit's front through (the punch)
+  AE.clashComp.release.value = 0.25;    // (the level Caleb signed the clash off at)
   // the SABER bus: every lightsaber sound (the hum loops, swings, ignite / retract, clashes, deflects, wall scrapes, the
   // lock grind) runs through here, so the whole blade sits under the rest of the mix: a lower level and a high shelf that
   // takes the fizz and sizzle off the top (Caleb, 2026-11-14: "more subtle"). Still on the sfx bus, so the SFX slider
@@ -152,7 +159,7 @@ export function setBusVol(kind, v){
   if (!AE.ready) return;
   const t = now();
   if (kind === 'music') AE.bus.music.gain.setTargetAtTime(v, t, 0.05);
-  else { AE.bus.sfx.gain.setTargetAtTime(v, t, 0.05); AE.bus.amb.gain.setTargetAtTime(v * 0.9, t, 0.05); AE.bus.ui.gain.setTargetAtTime(v * 0.9, t, 0.05); }
+  else { AE.bus.sfx.gain.setTargetAtTime(v, t, 0.05); AE.bus.cue.gain.setTargetAtTime(v, t, 0.05); AE.bus.amb.gain.setTargetAtTime(v * 0.9, t, 0.05); AE.bus.ui.gain.setTargetAtTime(v * 0.9, t, 0.05); }
 }
 
 /* the music + ambience bed dips out of the way of a big moment (explosion, parry, boss slam) */
@@ -162,6 +169,22 @@ export function duck(depth, hold){
   g.cancelScheduledValues(t); g.setValueAtTime(Math.max(0.0001, g.value), t);
   g.linearRampToValueAtTime(1 - depth, t + 0.03);
   g.setTargetAtTime(1, t + 0.03 + (hold || 0.15), 0.35);
+}
+
+/* A WARNING STEPS FORWARD: the score and the room's air drop to (1 - depth) for a split second, and the other effects by
+   a little over half as much, so the cue has the floor. A crowd swinging in turn would pump the whole mix, so a dip on the
+   heels of the last one is shallower. */
+let _focusAt = -9;
+export function focus(depth, hold){
+  if (!AE.ready) return;
+  const t = now(), d = depth * clamp((t - _focusAt) / 1.4, 0.35, 1);
+  _focusAt = t;
+  for (const [node, k] of [[AE.step, 1], [AE.sfxDip, 0.55]]){
+    const g = node.gain, v = Math.max(0.0001, g.value);
+    g.cancelScheduledValues(t); g.setValueAtTime(v, t);
+    g.linearRampToValueAtTime(Math.min(v, 1 - d * k), t + 0.04);
+    g.setTargetAtTime(1, t + 0.04 + (hold || 0.2), 0.2);
+  }
 }
 
 /* the ambience's highpass (10 Hz = open): a heavy cut's charge-up sweeps it up (director.js) */
@@ -180,8 +203,9 @@ export function tooSoon(key, gap){
 
 /* ---------- 3D placement ----------
    Distance is measured from the PLAYER (it's a third-person game: you hear what your hero hears), left/right from
-   the CAMERA (so a trooper on the left of the screen is in the left ear). */
-export function place(pos){
+   the CAMERA (so a trooper on the left of the screen is in the left ear). `reach`: how far it carries (metres past the
+   first five to half its level; a warning carries further than a footstep). */
+export function place(pos, reach = 11){
   if (!pos) return null;
   const pp = player.group.position;
   const dx = pos.x - pp.x, dz = pos.z - pp.z, dy = (pos.y || 0) - pp.y;
@@ -189,7 +213,7 @@ export function place(pos){
   const e = camera.matrixWorld.elements;   // column 0 = camera right
   const cx = pos.x - camera.position.x, cz = pos.z - camera.position.z, cl = Math.hypot(cx, cz) || 1;
   const pan = clamp((cx * e[0] + cz * e[2]) / cl, -1, 1) * clamp(d / 3, 0, 1) * 0.8;
-  return { pan, gain: 1 / (1 + Math.max(0, d - 5) / 11), lp: 20000 - clamp(d / 55, 0, 1) * 15500, d };
+  return { pan, gain: 1 / (1 + Math.max(0, d - 5) / reach), lp: 20000 - clamp(d / 55, 0, 1) * 15500, d, back: cx * e[8] + cz * e[10] > 0 };   // (back: behind the camera)
 }
 
 /* ---------- the voice builder ----------
@@ -202,7 +226,8 @@ export function place(pos){
      vib   { r, d }             vibrato rate (Hz) and depth (cents)
      drive  waveshaper amount (0..1) — grit for explosions, buzz for the darksaber
      verb   reverb send (0..1)  pos  world position (pan + distance)  pan  fixed pan  at  start delay (s)
-     bus    'sfx' (default) | 'ui' | 'amb' | 'music' | 'clash' | 'saber'   jit  random pitch spread (fraction, default 0.03)
+     reach  a placed voice's carry (place)
+     bus    'sfx' (default) | 'cue' | 'ui' | 'amb' | 'music' | 'clash' | 'saber'   jit  random pitch spread (fraction, default 0.03)
      trem   { r, d, type }      tremolo: the level wobbled at r Hz by depth d (0..1), for a chaotic, vibrating texture
      panK   scales a placed voice's pan (0 = dead centre: keep the low end in the middle)
      pdrift the pan slides this far (±) over the voice's life (a moving source: doppler-ish spatial weight)
@@ -222,7 +247,7 @@ export function play(s){
   const pri = s.pri ?? 1;
   if (AE.live >= VOICE_CAP && pri < 2) return;
   if (AE.live >= VOICE_CAP * 0.75 && pri < 1) return;
-  const P = s.pos ? place(s.pos) : null;
+  const P = s.pos ? place(s.pos, s.reach) : null;
   if (P && P.d > 70) return;
   const A = ac(), t = now() + (s.at || 0) + 0.004;
   const jit = 1 + (Math.random() * 2 - 1) * (s.jit ?? 0.03);

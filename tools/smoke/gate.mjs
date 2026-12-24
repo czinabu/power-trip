@@ -141,6 +141,9 @@ try {
     // game/campaign.js choiceClear) come the gate's own choice, then this screen's epilogue
     if (hero === 'jedi'){
       await p.evaluate(() => { GAME.finaleMove('defeat', 3); });
+      await p.waitForFunction(() => { const s = GAME.lastBlowState(); return s && s.stage === 'wait' && s.armed; }, null, poll);   // (on his knees: he waits on the last blow, boss/last-blow.js)
+      if (await p.evaluate(() => GAME.lastBlowState().can.spare)) fail('mercy was offered to Kharel: the gate\'s own choice comes after him');
+      await p.evaluate(() => GAME.lastBlow('strike'));
       await p.waitForFunction(() => document.querySelector('#chapcard.open .cc-choice'), null, { ...poll, timeout: 90000 });   // (about 12 s of play, on a page drawn a few frames a second)
       await shot(p, 'gate-choice');
       await p.evaluate(() => document.querySelector('#chapcard.open [data-go="sealed"]').click());

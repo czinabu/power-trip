@@ -24,6 +24,7 @@
 import { player } from '../state.js';
 
 export const TRIALS = ['trial-first', 'trial-acrobat', 'trial-knight'];
+export const LAST_CHAPTER = 'exegol';   // every hero's own story ends on it (data/campaign.js chapterOrder)
 
 export const RANK_XP = {
   chapter: 100,       // a chapter cleared the first time (per hero)

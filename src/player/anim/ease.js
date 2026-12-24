@@ -7,7 +7,7 @@
 // The same stand carries the hero about in play while the blade is put out (relaxed below).
 
 import * as THREE from 'three';
-import { G, player, isGunner } from '../../state.js';
+import { G, shared, player, isGunner } from '../../state.js';
 import { gunLook } from '../../data/trooper.js';
 import { MANDO_WEAPONS } from '../../data/mando.js';
 
@@ -37,7 +37,8 @@ const twoHanded = () => !!(MANDO_WEAPONS[gunLook(player.weapon)] || {}).twoHand;
 
 /* how far into the stand the hero is right now (0 in play, 1 settled in a scene) */
 export const easeAmount = () => player._ease || 0;
-export const atEase = () => !!G.cutscene && !G.sceneLit;   // (a scene that keeps the blade lit holds the fight's stance: game/cutscene.js `lit`)
+// (a scene that keeps the blade lit holds the fight's stance: game/cutscene.js `lit`; and a beaten boss let live: boss/last-blow.js)
+export const atEase = () => (!!G.cutscene && !G.sceneLit) || !!(shared.lastBlow && shared.lastBlow.ease);
 
 /* BLADE PUT OUT (5: player/holster.js) — the hilt in hand, the hero stands and moves at ease in play too: upright
    feet, arms loose and swinging with the stride, the hilt hanging in the hand. Anything the body is busy with (a cut,

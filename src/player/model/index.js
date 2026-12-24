@@ -242,3 +242,8 @@ export function buildSaberModel(lookIn = {}){
   const S = makeStyle(look.style, { ...look.jedi.palette, ...look.mando.palette });
   return WEAPON_MODELS.saber.build(S, look.jedi.hilt);
 }
+// ...and the trooper's DC-15 the same way, as the armory locker built it, with its regular module on
+export function buildRifleModel(lookIn = {}){
+  const look = resolveLook(lookIn);
+  return WEAPON_MODELS.dc15.build(makeStyle(look.style, look.trooper.palette), { ...look.trooper.rifle, mark: look.trooper.palette.mark });
+}

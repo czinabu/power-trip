@@ -7,6 +7,7 @@ export function bossFoes(hpm){
   const champ = (form, rank, hp, dmg, depth, extra = {}) => ({ depth, foes: [{ type: 'acolyte', form, rank, hpMul: hpm(depth), champ: { hp, dmg, ...extra } }] });
   return {
     vexis:       { depth: 20, tmax: 300, foes: [{ type: 'vexis' }] },
+    kharel:      { depth: 20, tmax: 300, foes: [{ type: 'kharel' }] },   // (Act IV's last boss, fought alone: he is built for a party)
     warbringer:  { depth: 10, tmax: 150, foes: [{ type: 'warbringer' }] },
     inquisitor:  champ('ataru', 'knight', 4, 1.1, 4, { name: 'THE INQUISITOR', duel: { block: 0.72, posture: 160, feint: 0.3, chain: 2, counter: 0.5 },
                        rage: 0.55, rageDuel: { feint: 0.45, delay: 0.45, chain: 3, thrust: 0.2 } }),   // the refuge (act I)

@@ -16,7 +16,7 @@ import { spawnHitSpark, spawnGroundShock } from '../fx/vfx.js';
 import { G, enemies, player, isGunner } from '../state.js';
 import { fwd, playerPos, stance } from '../player/helpers.js';
 import { formPostureMul } from '../player/jedi/fury.js';
-import { staggerEnemy, damageEnemy, flinchEnemy } from './damage.js';
+import { staggerEnemy, damageEnemy, flinchEnemy, windupSound } from './damage.js';
 import { hurtPlayer } from '../player/damage.js';
 import { enemyDmgScale } from '../game/survival.js';
 import { showBanner } from '../ui/banners.js';
@@ -183,8 +183,9 @@ const showsGuard = e => e.dp && e.dp.block >= 0.4;
 export const skilled = e => !!e && !!e.dp && !e.dp.brace && e.dp.block >= PERFECT.guard && !e.converted;
 const named = e => !!(e.champion || e.boss || e.warbringer || e.named);   // (e.named: a guest's puppet of the host's champion, net/foes.js)
 // a PERFECT number for this skilled blade: the rank and file's gentler one (PERFECT.rank), or a named one's/boss's own
-// (or its own while it is met one on one: PERFECT.solo)
-export const perfectFor = (e, k) => (!e || named(e) ? PERFECT[k] : (solo(e) ? PERFECT.solo[k] : null) ?? PERFECT.rank[k] ?? PERFECT[k]);
+// (or its own while it is met one on one: PERFECT.solo). A final boss can carry his own over all of them (e.perfect:
+// data/bosses.js `perfect`)
+export const perfectFor = (e, k) => e && e.perfect && e.perfect[k] != null ? e.perfect[k] : (!e || named(e) ? PERFECT[k] : (solo(e) ? PERFECT.solo[k] : null) ?? PERFECT.rank[k] ?? PERFECT[k]);
 /* ONE ON ONE — a rank-and-file blade with nobody beside it. Once it has had company, or you have, it stays a crowd's
    fighter to the end, so the last one of a pack falls as it always has. A guest reads it off the snapshot. */
 const solo = e => skilled(e) && !e.sparring && !G.training && (e.net ? !!(e.ng && e.ng[NG.solo]) : e.soloOk === true);
@@ -268,7 +269,7 @@ export function updateDuel(e, dt, dist){
     g.userData.bodyMat.emissiveIntensity = 0;
     if (e.token) dropToken(e, true);
   }
-  const guarding = !p.brace && GUARDING[e.state] && dist < DUEL.guardRange && !e.converted && !e.disarm;   // (a bracing foe holds no guard: no pose, no arc; nor a disarmed one, empty-handed)
+  const guarding = !p.brace && !!GUARDING[e.state] && dist < DUEL.guardRange && !e.converted && !e.disarm;   // (a bracing foe holds no guard: no pose, no arc; nor a disarmed one, empty-handed)
   // hold the weapon on the guarded line (the readable tell), back to the carry otherwise
   if (guarding && !(e.dodgeT > 0)){
     readCut(e, dist);
@@ -299,7 +300,7 @@ export function updateDuel(e, dt, dist){
   const watched = player.lockTarget === e || (showsGuard(e) && dist < DUEL.guardRange);
   // DUEL CUES · MINIMAL (data/guard-rings.js): one thin line, and only while its guard is under strain
   const lean = minimalCues() && !p.brace;
-  if ((lean ? e.posture > 0.5 : e.posture > 0.5 || spent || p.brace || watched) && !e.dead && !e.plated && !e.veil && (p.brace || dist < DUEL.guardRange * 2)){   // (plated: the duel plate has its meters, ui/duel-plate.js) the Warbringer's bar is always up, like its health bar
+  if ((lean ? e.posture > 0.5 : e.posture > 0.5 || spent || p.brace || watched) && !e.dead && !e.plated && !e.veil && !e.beaten && (p.brace || dist < DUEL.guardRange * 2)){   // (plated: the duel plate has its meters, ui/duel-plate.js) the Warbringer's bar is always up, like its health bar
     if (!e.postBar) makePostureBar(e);
     const b = e.postBar, k = clamp(e.posture / p.posture, 0, 1);
     b.visible = true; barLook(b, lean);
@@ -613,7 +614,7 @@ function thrustTell(e){ tellFx('parry', e.group.position, 2.6); }
 export function quickStrike(e, wind){
   e.state = 'windup'; e.wu = wind; e.st = wind;
   planAttack(e, true);
-  S.windup(e.group.position, false);
+  windupSound(e, e.group.position, false);
   if (e.riposteNext) floater(V3(e.group.position.x, e.group.position.y + 1.5, e.group.position.z), 'RIPOSTE', '#ffb35a');
   e.group.userData.bodyMat.emissive.setHex(0xff2a18);
 }
@@ -659,7 +660,7 @@ export function chainNext(e){
   const wu = pl.fin ? Math.max(cw, e.t.windup * 0.8) * (pl.c.wind || 1) : cw;
   e.state = 'windup'; e.wu = e.wuBase = wu; e.st = e.wu;
   if (pl.side === 'T') thrustTell(e);
-  S.windup(e.group.position, pl.fin);
+  windupSound(e, e.group.position, pl.fin);
   return true;
 }
 
@@ -1605,7 +1606,7 @@ export function updatePuppetDuel(e, dt){
   const brace = !!n[NG.brace], hasBreath = n[NG.breath] >= 0, spent = hasBreath && n[NG.breath] < 99;
   const watched = player.lockTarget === e || (n[NG.block] >= 40 && dist < DUEL.guardRange);   // (as the host's: updateDuel)
   const lean = minimalCues() && !brace;   // (as updateDuel: MINIMAL's one thin line)
-  if ((lean ? n[NG.posture] > 0 : n[NG.posture] > 0 || spent || brace || watched) && !e.dead && !e.plated && !e.veil && (brace || dist < DUEL.guardRange * 2)){
+  if ((lean ? n[NG.posture] > 0 : n[NG.posture] > 0 || spent || brace || watched) && !e.dead && !e.plated && !e.veil && !e.beaten && (brace || dist < DUEL.guardRange * 2)){
     if (!e.postBar) makePostureBar(e, hasBreath);
     const b = e.postBar, k = n[NG.posture] / 100;
     b.visible = true; barLook(b, lean);

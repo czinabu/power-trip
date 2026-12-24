@@ -11,6 +11,7 @@ import { abil } from '../data/mastery.js';
 import { FORCE_FOES } from '../data/force-foes.js';
 import { scene } from '../engine/renderer.js';
 import { sfx, S } from '../audio/sfx.js';
+import { foeGun } from '../audio/guns.js';
 import { V3, clamp, TMP } from '../utils.js';
 import { floater, screenFlash } from '../fx/floaters.js';
 import { shared, G, enemies, bolts, player, isGunner, isTrooper } from '../state.js';
@@ -76,7 +77,12 @@ export function fireBolt(pos, dir, speed, dmg, friendly, quiet, src){
   const b = { mesh: m, dir: dir.clone().normalize(), speed, dmg, friendly, life: 4, src };
   bolts.push(b);
   if (!friendly && src && src.nid != null && hooks.bolt) hooks.bolt(b);   // co-op: the other browser sees it too
-  if (!quiet) S.enemyShot(pos, dmg > 20);   // the player's own shots play their gun's sound instead
+  if (!quiet) S.foeShot(pos, foeGun(src, dmg > 20), comesAtMe(pos, b.dir));   // (the hero's, the squad's and a partner's shots play their own gun's sound instead)
+}
+// a shot whose line runs past this hero, near enough to have been meant for them
+function comesAtMe(from, dir){
+  const pp = playerPos(), x = pp.x - from.x, z = pp.z - from.z, l = Math.hypot(dir.x, dir.z) || 1, t = (x * dir.x + z * dir.z) / l;
+  return t > 0 && Math.abs(x * dir.z - z * dir.x) / l < 3;
 }
 /* REDIRECT — where a bolt off the blade goes. A timed parry sends it straight back at whoever fired it; a deflect off
    a moving blade goes back down the same line, scattered by how much the form trains for blaster fire (STANCES
@@ -301,8 +307,8 @@ export function updateBolts(dt){
       }
       // SUPPRESSION (the ARC trooper): fire tearing past him shakes him (trooper/cover.js)
       if (!kill && !b.suppd && d < SUPP.onHero.near && near && isTrooper()){ b.suppd = true; suppressHero(SUPP.onHero.perBolt); }
-      // a near miss tears past your ear
-      if (!kill && !b.friendly && !b.whiz && d < 3.2 && near){ b.whiz = true; S.whiz(b.mesh.position); }
+      // a near miss tears past your ear, as it goes by (never one that lands, or that the blade sends back)
+      if (!kill && !b.friendly && !b.whiz && d < 3.4 && near && (pp.x - b.mesh.position.x) * b.dir.x + (pp.z - b.mesh.position.z) * b.dir.z <= 0){ b.whiz = true; S.whiz(b.mesh.position); }
     } else if (!kill && b.friendly && !b.ghost){   // (a ghost is the partner's shot, only drawn here: their browser does the damage)
       // the bolt hits the FIRST body along its flight this frame, exactly where that body is (bodyshape.js): legs, arms
       // and shoulders count, the gap beside a foe doesn't, and only the head itself is a headshot

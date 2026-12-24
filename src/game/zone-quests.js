@@ -29,7 +29,7 @@ import { pad, inputKeys } from '../engine/gamepad.js';
 import { comms } from './story.js';
 import { askChoice } from './campaign.js';
 import { sideChoice, sideChoiceDue } from './alignment.js';
-import { noteSideWon, noteZone, zoneMemo } from './profile.js';
+import { noteSideWon, noteZone, zoneMemo, paidWord } from './profile.js';
 import { sendQuestFoes } from './zone-fights.js';
 import { startChase, stopChase, updateChaseHost, updateChaseGuest, chaseEnd, chaseStatus, chaseMarks } from './zone-chase.js';
 import { partnerStand } from '../net/partner.js';
@@ -155,11 +155,11 @@ function finish(q){
 // done, on this screen: counted on this hero's profile, thanked, and its choice asked (once)
 function complete(q){
   noteZone(Q.key, 'quests', q.id);
-  noteSideWon(sideId(q.id));
+  const why = noteSideWon(sideId(q.id));
   const p = Q.people.find(p => p.q === q); if (p) p.talkT = 4;
   comms({ who: q.giver.name, say: q.done }, { remote: true });
-  showBanner('SIDE QUEST COMPLETE', q.title + (q.reward ? ' · ' + q.reward : ''), 2.8);
-  const at = playerPos(); floater(V3(at.x, at.y + 2.2, at.z), '+RANK XP', '#ffd24a');
+  showBanner('SIDE QUEST COMPLETE', q.title + ' · counts as a side mission', 2.8);
+  const at = playerPos(); if (why) floater(V3(at.x, at.y + 2.2, at.z), paidWord(why), '#ffd24a');
   S.reward && S.reward(1);
   if (q.choice && sideChoiceDue(sideId(q.id), q.choice)) setTimeout(() => ask(q), 2200);
 }

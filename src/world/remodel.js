@@ -52,7 +52,7 @@ const paintZone = (group, at, T) => { if (T.surf){ paintSkyline(); zoneGround(zo
 
 const LOOKS = { outpost: remodelSaltHollow, covert: remodelCovert, barge: remodelBarge, holdfast: remodelHoldfast, citadel: remodelCitadel,
   meltworks: remodelMeltworks, ironroad: remodelIronRoad, graveyard: remodelGraveyard, pursuit: remodelKhelDar, icefront: remodelIceFront,
-  temple: remodelTemple, archive: remodelArchive, jedhaNight: remodelTemple, refuge: remodelRefuge,
+  temple: remodelTemple, archive: remodelArchive, archiveRoute: remodelArchive, jedhaNight: remodelTemple, refuge: remodelRefuge,
   grassland: remodelGrassSea, prison: remodelPrison, foundry: remodelForgeworks, pens: remodelPens, hangar: remodelHangar, approach: remodelApproach, sith: remodelSith,
   dojo: remodelDojo, plains: remodelPlains, jungle: remodelJungle, kamino: remodelKamino,
   garrison: remodelGarrison, frigate: remodelFrigate, chipworks: remodelChipworks,

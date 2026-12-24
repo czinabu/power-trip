@@ -95,10 +95,10 @@ export const JEDI_CHAPTERS = {
                rival: { ...INQ, line: ['THE INQUISITOR', 'Walk them out if you like, Knight. I already know the way down.'] } },
     escapeLines: [[ILSA, 'Do not look at me like that. Somebody had to stop hiding.'], [VAEL, 'Ilsa. No.']],
     lines: {
-      chapter: ['Keep them off the archivists.', rival('THE INQUISITOR', 'You still lean left when you parry. I always told you so.')],
+      chapter: ['Get to the doors. The archivists are behind them.', rival('THE INQUISITOR', 'You still lean left when you parry. I always told you so.')],
       duel: [rival('THE INQUISITOR', 'You should not have followed me down here.'), 'It knows how you fight. It knows the vault. I do not like what that means.'],
-      escape: ['Let her go. Knight, let her go. The Ledger is still down there.'],
-      clear: ['The archivists are out. The vault roof is coming down, and the Ledger is in your hands.',
+      escape: ['Let her go. Knight, let her go. The Ledger is still there. Take it, and get out.'],
+      clear: ['The archivists are out. The archive is not, and the Ledger is in your hands.',
               'She knew every parry you have. Then learn one she has never seen: Makashi, the duellist\'s form. You will want it when she comes again.'] } },
   refuge: {
     brief: { by: 'ledger',

@@ -106,6 +106,8 @@ function shaft(out, from, to, w, d, color, op){
   if (!out.has(op)) out.set(op, []);
   out.get(op).push(geo);
 }
+/* one shaft of light on its own, for a builder with a hole of its own to let it in through */
+export function lightShaft(from, to, w, d, color, op){ const out = new Map(); shaft(out, from, to, w, d, color, op); shafts(shared.arenaGroup, out); }
 function shafts(g, out){
   for (const [op, geos] of out){
     const m = new THREE.Mesh(mergeGeometries(geos, false), shaftMat(op));
@@ -123,6 +125,7 @@ function shafts(g, out){
      light     the direction light comes in from (the theme's sun), for the shafts; shaftColor, shaftOp
      mosaic    { blue, gem }: the painted hall (the temple on Tython): draped guardians, fluted pilasters, and an arched mosaic
                with a gold sun in every closed bay
+     openDoors walls whose doors are a real way through (the archive's route): the middle bay is cut out of the wall
      colours   stone, stoneD, trim, glass (window), cloth (banners, cushions), candle, sigil (its glow), door (outside) */
 export function buildSanctum(o = {}){
   const g = shared.arenaGroup, K = arenaKit(), R = seeded(o.seed || 41);
@@ -184,7 +187,9 @@ export function buildSanctum(o = {}){
     };
     const arches = arcaded(side) ? bays.filter(b => !b.mid).map(b => [b.c - b.w * 0.4, b.c + b.w * 0.4]) : [];
     const lights = bays.filter(b => windowed(side, b)).map(b => [b.c - b.ww / 2, b.c + b.ww / 2]);
-    if (tall(side)){ band(0, ay0); band(ay0, ay1, arches); band(ay1, Wh); }
+    const way = (o.openDoors || []).includes(side) && bays.find(b => b.mid), gw = way ? Math.min(way.w - 0.6, o.doorW ?? 7) / 2 : 0, gh = way ? Math.min(galleries[0] - 1, o.doorH ?? 11) : 0;
+    if (way && !tall(side)){ band(0, gh, [[-gw, gw]]); band(gh, wy0); band(wy0, wy1, lights); band(wy1, Wh); }
+    else if (tall(side)){ band(0, ay0); band(ay0, ay1, arches); band(ay1, Wh); }
     else {
       if (arches.length){ band(0, ay0); band(ay0, ay1, arches); band(ay1, wy0); } else band(0, wy0);
       band(wy0, wy1, lights); band(wy1, Wh);
@@ -195,7 +200,8 @@ export function buildSanctum(o = {}){
       put(side, new THREE.BoxGeometry(0.5, 0.8, 0.5), trim, c, ay1 - 0.3, off - 0.1);
       for (const sx of [-1, 1]) put(side, new THREE.BoxGeometry(r * 0.7, r * 0.7, 2), stoneD, c + sx * (r - r * 0.35), ay1 - r * 0.35, off + 1, 0, 0, 0);   // the spandrels
     }
-    put(side, new THREE.BoxGeometry(len, 1.1, 0.8), stone, 0, 0.55, off - 0.3);           // the plinth course
+    if (way) for (const sx of [-1, 1]) put(side, new THREE.BoxGeometry(len / 2 - gw, 1.1, 0.8), stone, sx * (len / 4 + gw / 2), 0.55, off - 0.3);
+    else put(side, new THREE.BoxGeometry(len, 1.1, 0.8), stone, 0, 0.55, off - 0.3);           // the plinth course
     put(side, new THREE.BoxGeometry(len, 0.5, 1.0), trim, 0, Wh - 0.25, off - 0.4);       // the cornice where the vault springs
     for (const gy of tall(side) ? [] : galleries){
       put(side, new THREE.BoxGeometry(len, 0.6, 2.4), stone, 0, gy, off - 1.2);            // the gallery ledge
@@ -373,8 +379,10 @@ export function buildSanctum(o = {}){
     /* a sunlit doorway (the temple's day outside) is held just under the bloom's threshold: at full strength it bloomed
        into a white blob that swallowed the arch, and from the pool it sat right behind the temple map */
     { const c = out.color, l = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b; if (l > 0.45) c.multiplyScalar(0.45 / l); }
-    put(side, new THREE.PlaneGeometry(dw, dh - dw / 2), out, a, (dh - dw / 2) / 2, off - 0.03);
-    put(side, new THREE.CircleGeometry(dw / 2, 14, 0, PI), out, a, dh - dw / 2, off - 0.03);
+    if (!(o.openDoors || []).includes(side)){
+      put(side, new THREE.PlaneGeometry(dw, dh - dw / 2), out, a, (dh - dw / 2) / 2, off - 0.03);
+      put(side, new THREE.CircleGeometry(dw / 2, 14, 0, PI), out, a, dh - dw / 2, off - 0.03);
+    }
     for (const sx of [-1, 1]){
       put(side, new THREE.BoxGeometry(0.8, dh, 0.9), trim, a + sx * (dw / 2 + 0.4), dh / 2, off - 0.3);
       put(side, new THREE.BoxGeometry(dw * 0.5, dh - dw / 2 - 0.4, 0.3), stoneD, a + sx * (dw / 2 + 1.6), (dh - dw / 2) / 2, off - 1.0, 0, sx * 0.9, 0);   // a door leaf, swung open

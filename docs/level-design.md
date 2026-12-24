@@ -131,6 +131,22 @@ heroes did there (`takeWork`, `takeCall`); the prompt, the needle and co-op come
 
 `npm run smoke:handwork` plays each of them.
 
+## A mission that is a journey (`game/journey.js`, `data/journey.js`)
+
+Most missions fill one room. The Burning Archive (`vault`) is the trial of the other way: one long map, five places, each
+with one job and a different mood from the last: a fight, a quiet stretch, a rescue, a fall, a duel, a run. What it leans on:
+
+- **One long arena** (`arenaZ`), built south to north in `world/arenas/archive-route.js`. A place that is "below" or
+  "inside" in the story can stand beside the others on the map if the way there goes dark (the fall does).
+- **`advance`**: get through a place. `groups` step in as you go, each on its `spots`, the next when the last has thinned out
+  or as you pass its `z`. A `door` at the end opens each hero's own way. With no `groups` it is a quiet stretch to `to`.
+- **`flee`**: take something and get out, with the `collapse` twist behind you.
+- **`after: 'fall'`** on an objective drops the floor once it is done. Every objective past the drop is `below: true`, so a
+  hero who joins late or retries is put down there.
+- **Hide the big room.** The stacks never show the hall until you are in its doorway.
+- **Few kinds of foe.** Three (grunt, blaster, officer) and the duellist, so the places carry the variety.
+- `smoke:journey` walks all of it with the keys as each hero; `smoke:coop-journey` plays the fall and the run as two.
+
 ## Protect missions (holds with people to get out: game/lanes.js)
 
 A hold with evacuees (the refuge's younglings, the archivists, the pens' children, the barge's prisoners) is only fair

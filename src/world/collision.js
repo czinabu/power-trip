@@ -170,7 +170,8 @@ function underSlab(y0, pos, over){
 }
 // `step`: how tall a top a body may step up onto (the squad's is a little taller than yours: allies/squad.js)
 export function collideSolids(pos, radius, climb, step = STEP_UP){
-  let support = 0;
+  const pit = shared.pit;   // a hole in the arena's floor (game/journey.js): nothing underfoot inside it
+  let support = pit && Math.hypot(pos.x - pit.x, pos.z - pit.z) < pit.r ? -60 : 0;
   ceilHit = Infinity;
   const S = packed();
   for (let i = 0; i < S.n; i++){

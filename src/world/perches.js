@@ -54,7 +54,7 @@ function missionPoints(layout){
     const rr = typeof o.r === 'number' ? o.r : r;
     for (const k in o){ if (!NOT_PLACES.includes(k)) walk(o[k], rr); }
   };
-  for (const m of Object.values(MISSIONS)) if (m && m.level && m.level.layout === layout) walk(m, 0);
+  for (const m of Object.values(MISSIONS)) if (m && m.level && (m.level.layout === layout || m.level.hall === layout)) walk(m, 0);   // (hall: the room a longer route is built round)
   pointsCache.set(layout, out);
   return out;
 }

@@ -6,7 +6,7 @@
 //
 //   blackout   the lights die once the duel's foe is in (a beat in full light first, a flicker, then dark): the fight is
 //              lit by the blades. The foe's blade throws its own light; a hero with no blade gets a helmet lamp.
-//              line: { jedi, mando } the banner's line as it goes dark
+//              line: { jedi, mando } the banner's line as it goes dark · dim: how dark it already is before (0: full light)
 //   sandstorm  a storm rolls in over the hold: the view closes in to a few metres and foes come out of it close.
 //              at: seconds into the hold it arrives (the first push comes in clear air) · ramp: seconds to full ·
 //              near, far: the fog's distances at its height (m) · line: { jedi, mando }
@@ -17,7 +17,8 @@
 //              the lower end) · dps: hp a second it takes off a hero · foeDps: off a foe · line: { jedi, mando }
 // …and the signature twists, one file each in game/twists/ (each file's header says what it does and what it takes):
 //   barrage (sabotage) · gap, stragglers, list, standard, pulse, vael, decompress, signal (hold) · stalker, cage,
-//   gunship (duel) · minefield, marked (escort) · searchlight, tide, stamp (sabotage) · rockslide, guns (capture)
+//   gunship (duel) · minefield, marked (escort) · searchlight, tide, stamp (sabotage) · rockslide, guns (capture) ·
+//   collapse (flee: game/journey.js)
 // A twist is mostly the weather an objective is won in, but a few lean on it: one can hold up its progress for a
 // while (twistGate: a ramp under rubble, a console under the sea, a searchlight's beam) or point the HUD's arrow
 // somewhere else (twistTarget: a child frozen off the path). The kit they're built from (props, telegraphs, events a
@@ -46,17 +47,17 @@ import { MORE } from './twists/index.js';
 const KINDS = {
   blackout: {
     mood: { fill: 0.15, sun: 0.04, rim: 0.6, sky: 0.2, near: 0.45, far: 0.6, blade: 1.8, fog: 0x080506 },
-    begin(){ TW.lit = -1; },
+    begin(tw){ TW.lit = -1; TW.k = tw.dim || 0; },
     update(tw, dt, ctx){
-      const foe = ctx.foe && ctx.foe();
-      if (!foe){ TW.k = 0; return; }
+      const low = tw.dim || 0, foe = ctx.foe && ctx.foe();
+      if (!foe){ TW.k = low; return; }
       if (TW.lit < 0){ TW.lit = TW.t; }
       const s = TW.t - TW.lit;
       // a beat in full light to see what it is, a flicker as the power fails, then dark for the rest of the fight
-      if (s < 1.6) TW.k = 0;
+      if (s < 1.6) TW.k = low;
       else if (s < 4.2){
         if ((TW.flickT = (TW.flickT || 0) - dt) <= 0){
-          TW.flickT = rand(0.06, 0.22); TW.k = Math.random() < 0.5 ? rand(0.15, 0.4) : rand(0.7, 0.95);
+          TW.flickT = rand(0.06, 0.22); TW.k = Math.max(low, Math.random() < 0.5 ? rand(0.15, 0.4) : rand(0.7, 0.95));
           sfx(rand(90, 140), 0.06, 'sawtooth', 0.025, 50);
         }
         if (!TW.said && !ctx.guest){ TW.said = true; showBanner('THE LIGHTS GO OUT', line(tw), 3.4, { kicker: 'BLACKOUT' }); }
@@ -184,12 +185,12 @@ export function updateTwist(dt, ctx = {}){
   if (!tw) return;
   TW.t += dt;
   const K = KINDS[tw.kind];
-  if (TW.fade && !K.fadeOwn) TW.k = Math.max(0, TW.k - dt * 0.6);
+  if (TW.fade && !K.fadeOwn) TW.k = Math.max(tw.dim || 0, TW.k - dt * 0.6);
   else K.update(tw, dt, ctx);
   updateEvents(dt);
   MOOD.k = TW.k;
   for (const L of TW.lights) if (L && TW.fade) L.intensity *= Math.max(0, 1 - dt * 3);
-  if (TW.fade && TW.k <= 0 && !TW.ev.length) endTwist(true);
+  if (TW.fade && TW.k <= (tw.dim || 0) && !TW.ev.length) endTwist(true);
 }
 // the objective is done: the twist eases off (hard: gone at once, when the mission ends or starts over)
 export function endTwist(hard = false){

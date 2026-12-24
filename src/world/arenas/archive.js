@@ -3,7 +3,7 @@
 
 import * as THREE from 'three';
 import { V3 } from '../../utils.js';
-import { shared, hazardZones } from '../../state.js';
+import { shared, hazardZones, solids } from '../../state.js';
 import { spawnBarrel } from '../hazards.js';
 import { arenaKit, seeded } from './kit.js';
 import { buildSanctum, shelfFaces } from '../sanctum.js';
@@ -41,7 +41,7 @@ export function buildArchiveArena(L){
   // ---- THE HALL (world/sanctum.js): floor-to-vault shelves of data cards round the walls, two galleries, busts of the
   // old masters, and the vault overhead burned through in places, the smoke and the daylight coming in where it's gone ----
   const holes = [[-9, -11, 7.5], [13, 9, 6], [-15, 14, 4.5], [4, -24, 4]];
-  buildSanctum({ style: 'archive', seed: 29, half: H, wallH: W, rise: 13, gallery: [9, 17], bay: 6.5, windowY0: 10.4, arcade: ['e', 'w'], arcadeTop: 21,   // (tall windows over the shelves; the side walls open in great arches) light: [18, 34, 30],
+  buildSanctum({ style: 'archive', seed: 29, openDoors: L.route ? ['s'] : [], doorW: L.route ? 4.2 : undefined, half: H, wallH: W, rise: 13, gallery: [9, 17], bay: 6.5, windowY0: 10.4, arcade: ['e', 'w'], arcadeTop: 21,   // (tall windows over the shelves; the side walls open in great arches) light: [18, 34, 30],
     hole: (x, z) => holes.some(([hx, hz, r]) => Math.hypot(x - hx*S, z - hz*S) < r),
     holeShafts: holes.slice(0, 3).map(([hx, hz, r]) => [hx*S, hz*S, r * 0.55]),
     burning: 0.22, fire: pal.fire ?? 0xff8a2a, ember: pal.ember ?? 0xffc060,
@@ -50,6 +50,7 @@ export function buildArchiveArena(L){
     shaftColor: 0xffd8a0, shaftOp: 0.13, holeOp: 0.07, vaultGlow: 0.3 });
 
   // ---- the READING DAIS: three low walkable rounds, the holocron plinth on top ----
+  const d0 = shared.arenaGroup.children.length, s0 = solids.length;
   for (const [r, h] of [[3.4, 0.35], [2.6, 0.7], [1.8, 1.05]]){
     at.steps.push(K.box(0, 0, r, r, h, stone, { climbable: true }));
     K.deco(new THREE.BoxGeometry(r*2 + 0.06, 0.06, r*2 + 0.06), trim, 0, h, 0);
@@ -57,6 +58,12 @@ export function buildArchiveArena(L){
   at.plinth = K.box(0, 0, 0.45, 0.45, 2.0, stoneD);
   const cube = K.deco(new THREE.BoxGeometry(0.42, 0.42, 0.42), holo, 0, 2.35, 0, Math.PI/4, Math.PI/4, 0);
   cube.userData.noBake = true; at.cube = cube; at.vault = W + 13;
+  if (L.route){   // the mission's route (archive-route.js): the floor gives way under it, so it stays a piece of its own
+    const g = new THREE.Group(), kids = shared.arenaGroup.children.slice(d0); for (const m of kids) g.add(m);
+    g.userData.noBake = true; shared.arenaGroup.add(g);
+    shared.archive = { dais: g, daisSolids: solids.slice(s0) }; for (const c of shared.archive.daisSolids) c.live = true;
+    at.steps = []; at.plinth = at.cube = null;
+  }
 
   // ---- the STACKS: tall shelf runs, [x, z, half-length, alongX, burning] ----
   const stacks = [

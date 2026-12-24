@@ -28,7 +28,7 @@ jobs:
           - { name: co-op story, suites: 'smoke:coop-campaign smoke:coop-mission' }
           - { name: co-op rooms, suites: 'smoke:coop-invite smoke:coop-silent smoke:coop-three smoke:coop-four' }
           - { name: cutscenes, suites: 'smoke:cutscenes' }
-          - { name: maps, suites: 'smoke:maps' }
+          - { name: maps, suites: 'smoke:maps smoke:journey' }
           - { name: collision and saves, suites: 'smoke:collision smoke:files smoke:menus smoke:settings smoke:crash smoke:hud' }
     name: ${{ matrix.name }}
     steps:

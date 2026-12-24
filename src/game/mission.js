@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import { scene } from '../engine/renderer.js';
 import { sfx, S } from '../audio/sfx.js';
 import { MUSIC } from '../audio/music.js';
-import { V3 } from '../utils.js';
+import { V3, clamp } from '../utils.js';
 import { initDuel } from '../enemies/duel.js';
 import { namedForm, setFoeForm } from '../enemies/foeform.js';
 import { STANCES } from '../data/stances.js';
@@ -89,6 +89,7 @@ import { dealGroup, letIn, costOf, resetLineups } from './lineups.js';
 import { HAND, POST, TROUBLE, TROUBLE_WORDS, DOOR, DOOR_WORDS } from '../data/handwork.js';
 import { navRoute } from '../enemies/nav.js';
 import { offerWork, takeWork, takeCall, resetWork, workSnap, workGuest } from './handwork.js';
+import { ADVANCE_KIND, FLEE_KIND, bindJourney, journeyAfter, updateJourney, journeySnap, journeySync, clearJourney, journeySpot, journeyPlace } from './journey.js';
 
 const RED = 0xff4a3a, GREEN = 0x7bffae;
 const M = { on: false, def: null, i: 0, o: null, s: null, markers: [], props: [], fx: [], panelT: 0, waitT: 0, endT: 0, won: false,
@@ -182,6 +183,7 @@ function clearMission(){
   endTwist(true);
   endInfiltrate();
   clearWalker();
+  clearJourney();
   resetWork();
   stopBattleFx();
   if (M.on) hidePanel();
@@ -946,6 +948,15 @@ bindWalker({
   arc: (from) => arcSpawn(from[0], from[1]),
   fail(line, sub){ showBanner(line, sub, 2.6, { kicker: 'MISSION FAILED' }); S.uiDeny(); M.failT = 2.8; },
 });
+// A JOURNEY's kinds (game/journey.js): getting through a place, and getting out of one that's coming down
+KINDS.advance = ADVANCE_KIND; KINDS.flee = FLEE_KIND;
+bindJourney({
+  mark(m){ M.markers.push(m); return m; }, breach: KINDS.breach,
+  kick: () => M.kick, voice: missionVoice, color: () => heroKey(MISSION_COLOR),
+  spawn(t, x, z){ const e = fieldSpawn(t, x, z); return e; },
+  alive: (e) => !e.dead && enemies.includes(e), sweep: sweepField,
+});
+
 function pathPoint(P, d){
   for (let i = 0; i < P.length - 1; i++){
     const [ax, az] = P[i], [bx, bz] = P[i+1], len = Math.hypot(bx - ax, bz - az);
@@ -1584,6 +1595,8 @@ function objectiveFrac(o, s){
     case 'capture': return s.cur ? (s.k + s.cur.prog / o.time) / o.posts.length : (s.k || 0) / o.posts.length;
     case 'sabotage': return s.cons ? s.cons.filter(c => c.done).length / s.cons.length : 0;
     case 'infiltrate': return infiltrateFrac(o, s);
+    case 'advance': return o.groups ? clamp((s.k || 0) / o.groups.length, 0, 1) : 0;
+    case 'flee': return s.phase === 'run' ? 0.5 : 0;
   }
   return 0;
 }
@@ -1643,6 +1656,7 @@ function nextSpot(o){
     case 'infiltrate': return near((o.marks || []).map(m => m.at));
     case 'escort': { const g = M.vip && M.vip.g; return g ? [g.position.x, g.position.z] : o.path && o.path[0]; }
     case 'walker': return o.path && o.path[0];
+    case 'advance': case 'flee': return journeySpot(o);
     case 'pursuit': { const q = M.quarry ? M.quarry.g.position : M.net && M.net.q ? { x: M.net.q[0], z: M.net.q[2] } : null; return q ? [q.x, q.z] : null; }
   }
   return null;
@@ -1730,6 +1744,7 @@ function updateMissionHost(dt){
   updateBattleFx(dt);
   twistCtx.frac = Math.min(1, objectiveFrac(M.o, M.s));
   updateTwist(dt, twistCtx);
+  updateJourney(dt, M.o || M.def.objectives[M.i]);
   if (M.panelT > 0 && (M.panelT -= dt) <= 0) hidePanel();
   if (M.failT > 0){ if ((M.failT -= dt) <= 0) startMission(M.def.id, M.i, false, { chapter: M.chapter, retry: true }); return; }   // it got away: this leg again
   if (M.quarry && !(M.o && M.o.kind === 'pursuit')) faceHero(M.quarry, dt);   // between legs it stops and looks back
@@ -1745,7 +1760,7 @@ function updateMissionHost(dt){
   if (!M.o) return;
   escortFocus(dt);
   const K = KINDS[M.o.kind];
-  if (K.update(M.o, M.s, dt)) completeObjective();
+  if (M.s.over || K.update(M.o, M.s, dt)){ M.s.over = true; if (journeyAfter(M.o)) completeObjective(); }   // (something may happen first, once it's done: game/journey.js `after`)
   else MUSIC.setCue(M.o.music || K.cue || 'battle', K.music && K.music(M.o, M.s));   // the score follows the objective
 }
 /* ESCORT FOCUS: an escort points you at the one you're walking first, not at where they're going. Until this screen's
@@ -1871,7 +1886,7 @@ export function missionSnap(){
     mk: M.markers.map(m => [m.userData.con ? 1 : 0, r2(m.position.x), r2(m.position.z), r2(m.userData.r || 1), m.userData.ring.material.color.getHex(),
                             m.userData.beam.visible ? 1 : 0, m.visible ? 1 : 0, r2(m.userData.yaw || 0), r2(m.position.y)]),
     q: q && !q.hidden ? [r2(q.g.position.x), r2(q.g.position.y), r2(q.g.position.z), r2(q.g.rotation.y), q.tag.visible ? 1 : 0] : null,
-    v: v ? [r2(v.g.position.x), r2(v.g.position.z), r2(v.g.rotation.y)] : null, ev: evacSnap(), ln: lanesSnap(), md: medalsMissed(), dr: doorsOpen(), pn: M.pn || undefined, tw: twistSnap(), inf: infiltrateSnap(), wk: walkerSnap(),
+    v: v ? [r2(v.g.position.x), r2(v.g.position.z), r2(v.g.rotation.y)] : null, ev: evacSnap(), ln: lanesSnap(), md: medalsMissed(), dr: doorsOpen(), pn: M.pn || undefined, tw: twistSnap(), inf: infiltrateSnap(), wk: walkerSnap(), jy: journeySnap(),
     sw: M.o && M.o.kind === 'duel' && M.s && M.s.scar && M.s.foe && !M.s.foe.dead ? [M.s.foe.nid, M.s.scar.fx, M.s.scar.n] : undefined };   // a wounded duel foe: the guest wears and trails it too
 }
 // the hold's line as the guest draws it: per evacuee, how far along, pushed aside how far, and down which way (99: up)
@@ -1911,6 +1926,7 @@ export function coopMissionSync(ms){
     endTwist(true);
     endInfiltrate();
     clearWalker();
+    clearJourney(); journeyPlace();   // (a journey's places are far apart: this hero goes back to where the leg starts too)
   }
   if (ms.i !== M.i){
     const handed = M.i >= 0 && ms.i === M.i + 1;
@@ -1929,6 +1945,7 @@ export function coopMissionSync(ms){
   medalsHostMissed(ms.md);   // what the mission itself has missed, as the host saw it (game/medals.js)
   if (ms.tw) twistSync(ms.tw);
   { const wo = ms.wk && M.def.objectives[ms.wk.i]; walkerSync(wo && forHero(wo), ms.wk); }   // the host's walker (game/walker.js)
+  journeySync(ms.jy, M.def.objectives[ms.i]);   // the floor going, the Ledger taken (game/journey.js)
   lanesSync(ms.ln);   // the host's approach lanes, lit as its waves are called in
   if (ms.pn && ms.pn[0] !== M.pnSeen){ M.pnSeen = ms.pn[0]; punchIn({ x: ms.pn[1], y: 0, z: ms.pn[2] }, ms.pn[3]); }   // the host's foe hit its rage: this lens punches in too
   if (ms.dr != null) setDoorsOpen(ms.dr);   // the doors the host has breached
@@ -1955,6 +1972,7 @@ function updateMissionGuest(dt){
   const ms = M.net;
   guestCtx.frac = ms && ms.hud && ms.hud[1] >= 0 ? ms.hud[1] : guestCtx.frac;
   updateTwist(dt, guestCtx);
+  updateJourney(dt, M.def.objectives[Math.max(0, M.i)], true, M.def);
   guestEvacuees(ms, dt);
   if (M.o && M.o.kind === 'infiltrate') infiltrateGuestFrame(ms && ms.inf, dt);
   updateWalkerGuest(dt);

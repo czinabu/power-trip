@@ -28,20 +28,21 @@ def commando(E):
     box(name('mark', 'kbuckle', T, V), seat(TRUNK, 0, 1.249, 0.027), (0.078, 0.060, 0.016), HIPS, top=0.85, line=0.26)
     box(name('grey', 'kbucklecore', T, V), seat(TRUNK, 0, 1.249, 0.042), (0.044, 0.026, 0.004), HIPS, line=0)
     # ---- the field pack: a hard frame, a canted lid, a cell either side and a lit status panel ----
+    ALONE = '__backpack-standard'      # (whatever else the locker straps on his back goes on in its place)
     P = frame(V3(0, 1.735, -0.165), V3(-1, 0, 0), V3(0, 1, 0), V3(0, 0, -1)); w = CHEST
-    box(name('plate', 'kpack', T, V), P, (0.30, 0.36, 0.115), w, top=0.92, bevel=0.012, line=0.45)
-    lid = frame(V3(0, 1.93, -0.170), V3(-1, 0, 0), unit(V3(0, 1, 0.45)), unit(V3(0, 0.45, -1))); box(name('plate', 'kpack', T, V), lid, (0.25, 0.10, 0.085), w, top=0.9, bevel=0.010, line=0.4)
-    box(name('plate', 'kpackplate', T, V), shift(P, 0, 0.03, 0.112), (0.19, 0.24, 0.014), w, top=0.94, bevel=0.004, line=0.24)
-    box(name('grey', 'kpackpanel', T, V), shift(P, -0.035, 0.085, 0.124), (0.095, 0.085, 0.008), w, line=0.14)
-    box(name('glow', 'kpacklight', T, V), shift(P, -0.055, 0.095, 0.131), (0.036, 0.036, 0.004), w, line=0, bevel=0)
-    for i in range(3): box(name('glow', 'kpacklight', T, V), shift(P, -0.012, 0.112 - i * 0.017, 0.131), (0.022, 0.008, 0.004), w, line=0, bevel=0)
-    for i in range(4): box(name('grey', 'kpackvents', T, V), shift(P, 0, -0.015 - i * 0.018, 0.124), (0.13, 0.008, 0.004), w, line=0, bevel=0)
-    box(name('mark', 'kpackmark', T, V), shift(P, 0.065, 0.085, 0.124), (0.034, 0.085, 0.004), w, line=0, bevel=0.001)
-    box(name('grey', 'kpackbase', T, V), shift(P, 0, -0.185, 0.004), (0.26, 0.045, 0.10), w, bevel=0.008, line=0.32)
+    box(name('plate', 'kpack', T, V) + ALONE, P, (0.30, 0.36, 0.115), w, top=0.92, bevel=0.012, line=0.45)
+    lid = frame(V3(0, 1.93, -0.170), V3(-1, 0, 0), unit(V3(0, 1, 0.45)), unit(V3(0, 0.45, -1))); box(name('plate', 'kpack', T, V) + ALONE, lid, (0.25, 0.10, 0.085), w, top=0.9, bevel=0.010, line=0.4)
+    box(name('plate', 'kpackplate', T, V) + ALONE, shift(P, 0, 0.03, 0.112), (0.19, 0.24, 0.014), w, top=0.94, bevel=0.004, line=0.24)
+    box(name('grey', 'kpackpanel', T, V) + ALONE, shift(P, -0.035, 0.085, 0.124), (0.095, 0.085, 0.008), w, line=0.14)
+    box(name('glow', 'kpacklight', T, V) + ALONE, shift(P, -0.055, 0.095, 0.131), (0.036, 0.036, 0.004), w, line=0, bevel=0)
+    for i in range(3): box(name('glow', 'kpacklight', T, V) + ALONE, shift(P, -0.012, 0.112 - i * 0.017, 0.131), (0.022, 0.008, 0.004), w, line=0, bevel=0)
+    for i in range(4): box(name('grey', 'kpackvents', T, V) + ALONE, shift(P, 0, -0.015 - i * 0.018, 0.124), (0.13, 0.008, 0.004), w, line=0, bevel=0)
+    box(name('mark', 'kpackmark', T, V) + ALONE, shift(P, 0.065, 0.085, 0.124), (0.034, 0.085, 0.004), w, line=0, bevel=0.001)
+    box(name('grey', 'kpackbase', T, V) + ALONE, shift(P, 0, -0.185, 0.004), (0.26, 0.045, 0.10), w, bevel=0.008, line=0.32)
     for x in (1, -1):
         C = frame(V3(x * 0.178, 1.60, -0.215), V3(1, 0, 0), V3(0, 0, -1), V3(0, 1, 0)); C[:3, 1] *= -1 if np.linalg.det(C[:3, :3]) < 0 else 1
-        disc(name('plate', 'kcells', T, V), C, [(0.026, 0), (0.036, 0.008), (0.036, 0.20), (0.026, 0.21)], w, seg=16, line=0.34)
-        for z in (0.03, 0.165): disc(name('grey', 'kcellbands', T, V), shift(C, z=z), [(0.0365, 0), (0.037, 0.001), (0.037, 0.011), (0.0365, 0.012)], w, seg=16, line=0)
+        disc(name('plate', 'kcells', T, V) + ALONE, C, [(0.026, 0), (0.036, 0.008), (0.036, 0.20), (0.026, 0.21)], w, seg=16, line=0.34)
+        for z in (0.03, 0.165): disc(name('grey', 'kcellbands', T, V) + ALONE, shift(C, z=z), [(0.0365, 0), (0.037, 0.001), (0.037, 0.011), (0.0365, 0.012)], w, seg=16, line=0)
     # ================= the arms =================
     A = 'arms'
     for s, x in E['SIDES']:

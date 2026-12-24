@@ -142,6 +142,11 @@ export const MANDO_PARTS = {
     none(){},
   },
 
+  // what his ranks bring (data/rank-looks.js), Blender's (tools/blender/prizes_mando.py) but for the banner's cloth
+  helmpaint: { plain(){}, stripe(){} },
+  pelt: { none(){}, hunter(){}, ruff(){} },
+  banner: { none(){}, war(R, k){ flag(R, k); } },
+
   // THE MARKINGS painted over the armour in the accent colour: all Blender's (tools/blender/mando.py markings)
   paint: { none(){}, stripes(){}, chevrons(){}, claws(){} },
 
@@ -339,6 +344,19 @@ function capeCloth(R, k, { neck, top, bottom, drop, dip }){
   C.mesh.material = k.mat('cloth', { paint: 1 });
   wearTrim(k, C, 'capetrim', 'cloth', 'accent');   // (the pattern his rank brought: trim.js)
 }
+
+/* the rally banner's cloth, in the accent colour, hung from the yard near the pole's top (Blender's: prizes_mando.py banner,
+   whose numbers these are, as the game's figure has them). It hangs clear of his helmet, on his left */
+function flag(R, k){
+  if (!k.ownBody) return;
+  const { wide, deep } = k.bodyFit, yard = k.group(R.chest, [-0.2585 * wide, 1.018, -0.227 * deep]);
+  const C = k.cloth('cloth', yard, { W: 9, H: 12, thick: 0.009, slack: 0.8, loose: 0.8, pull: 0.002, capsules: [[R.armL.sh, R.armL.el, 0.12], [R.chest, R.head, 0.2]],
+    paint: (u, v) => 0.86 + 0.2 * Math.cos(u * 6 + v * 1.4) + (Math.abs(u) > 0.9 || v > 0.95 ? 0.12 : 0),
+    // (swallow-tailed: its foot is cut up to a point in the middle)
+    rest: (u, v) => [lerpTo(-0.006, -0.254, (u + 1) / 2), -v * (0.56 - 0.1 * (1 - Math.abs(u))), -0.005 * u - 0.014 * v * Math.cos(u * 6 + v * 1.4)] });
+  wearTrim(k, C, 'banner', 'cloth', 'beskar', { both: true, over: { c: k.mat('accent').color.getHex() } });
+}
+const lerpTo = (a, b, t) => a + (b - a) * t;
 
 /* the bucket: dome, T-visor and chin guard, then the optional rangefinder stalk, crest and cheek guards */
 function helmet(R, k, { rangefinder, crest, cheeks }){

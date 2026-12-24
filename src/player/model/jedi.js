@@ -123,6 +123,10 @@ export const JEDI_PARTS = withBlender({
   // scars, tattoos and horns: Blender's alone (tools/blender/jedi_extras.py)
   marks: { none(){}, scar(){}, scars(){}, mirialan(){}, zabrak(){} },
 
+  // what the ranks bring (data/rank-looks.js), Blender's as well (tools/blender/prizes_jedi.py): in code, only the scarf's two ends
+  neck: { none(){}, scarf(R, k){ scarfEnds(R, k); }, veil(){} },
+  guard: { none(){}, battle(){} },
+
   head: {
     // bare head: chiseled skull, brow ridge, nose, ears
     bald(R, k){ face(R, k); },
@@ -365,6 +369,30 @@ const hem = (u, v) => (0.72 + 0.28 * Math.min(1, v * 3)) * (Math.abs(u) > 0.9 ||
 // a tabard's tail: x across from the middle, face 1 in front or -1 behind, w its half-width at the belt, len down from it
 function tail(x, face, w, len){
   return (u, v) => [x * (1 + 0.28 * v) + u * w * (1 + 0.2 * v), 0.02 - v * len, face * (0.172 + 0.1 * v - 0.25 * Math.abs(x) * (1 - v)) + 0.008];
+}
+
+/* the traveller's scarf's two ends: they leave from under Blender's knot, behind his left shoulder, and fall down his back
+   over whatever lies there (the robe's lowered hood stands well out), the short one over the long. Loose and light, so they
+   stream behind him at a run */
+function scarfEnds(R, k){
+  if (!k.ownBody) return;
+  const robed = k.parts.robe === 'outer', hood = robed && k.parts.head !== 'hood', { wide, deep } = k.bodyFit;
+  const back = (x, y, z) => k.group(R.chest, [x, y, z * deep]), capsules = [...k.bodyCapsules(),
+    [back(-0.12, 0.3, -0.03), back(0.12, 0.3, -0.03), 0.145], [back(0, 0.3, -0.03), back(0, -0.1, -0.02), robed ? 0.175 : 0.155],
+    ...(hood ? [[back(-0.06, 0.34, -0.15), back(0.06, 0.34, -0.15), 0.075], [back(0, 0.3, -0.15), back(0, 0.16, -0.14), 0.075]] : [])];
+  const end = (x, len, w, lean, off, turn, over) => {
+    const knot = k.group(R.chest, [(-0.074 + x) * wide, 0.402, -0.156 * deep]);
+    const fold = (u, v) => Math.cos(u * 4.2 + turn + v * 1.1);   // gathered at the knot, it opens out in long soft folds
+    const C = k.cloth('tabard', knot, { W: 8, H: 12, thick: 0.010, slack: 0.62, loose: 1.4, pull: 0.002, capsules, over, axis: R.chest,
+      paint: (u, v) => (0.7 + 0.3 * Math.min(1, v * 6)) * (0.92 + 0.26 * fold(u, v)) * (v > 0.97 ? 1.2 : 1),
+      rest: (u, v) => {
+        const open = Math.min(1, v * 3.2), wv = 0.022 + (w - 0.022) * open * (2 - open);
+        const out = off + (hood ? 0.05 : 0.012) * Math.sin(Math.min(1, v * 3.4) * Math.PI / 2);
+        return [u * wv + lean * v, -len * v * (1 - 0.03 * u), -out - 0.017 * (1 + fold(u, v)) * (0.35 + 0.65 * open)];
+      } });
+    return wearTrim(k, C, 'neck', 'tabard', 'trim', { sides: false });
+  };
+  end(0.024, 0.44, 0.058, 0.035, 0.022, 2.4, end(-0.012, 0.68, 0.070, -0.03, 0, 0.6));
 }
 
 /* a robe panel's rest shape in the skirt's frame (u across, v down): hangs from the belt where `flap` sits, widening

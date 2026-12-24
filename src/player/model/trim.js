@@ -85,6 +85,9 @@ const PATTERNS = {
     }
   } },
 
+  // (across the ends of the traveller's scarf)
+  ends: { foot: 0.045, tall: 0.075, each: 0.1, side: 0, draw: g => { rect(g, 0, 20, W, 66); rect(g, 0, 132, W, 30); rect(g, 0, 206, W, 30); } },
+
   /* the Mando's */
   edge: { foot: 0.0, tall: 0.09, each: 0.18, side: 1, draw: g => { rect(g, 0, 0, W, 150); rect(g, 0, 196, W, 28); } },
   chevrons: { foot: 0.02, tall: 0.05, each: 0.1, side: 0, draw: g => rect(g, 0, 40, W, 176),
@@ -108,6 +111,10 @@ const PATTERNS = {
   skull: { foot: 0.02, tall: 0.045, each: 0.09, side: 0, draw: g => rect(g, 0, 40, W, 176),
     emblem: { y: 0.44, r: 0.34, draw: g => { for (const k of ['horn', 'tusk', 'dome']) both(g, bone[k], COL); both(g, bone.eye, DARK); both(g, bone.nose, DARK); } } },
 
+  // (the rally banner's: the skull in bone, between two lines)
+  war: { foot: 0.045, tall: 0.022, each: 0.1, side: 0, col: 0xe6dac0, draw: g => rect(g, 0, 40, W, 176),
+    emblem: { y: 0.3, r: 0.125, draw: g => { for (const k of ['horn', 'tusk', 'dome']) both(g, bone[k], COL); both(g, bone.eye, DARK); both(g, bone.nose, DARK); } } },
+
   /* the trooper's */
   // (four to a group, one group square behind him)
   bars: { foot: 0.03, tall: 0.15, each: 0.4, side: 0, draw: g => { rect(g, 0, 0, W, 22); for (let i = 0; i < 4; i++) for (const w of [0, W]) rect(g, w - 143 + i * 80, 52, 46, 196); } },
@@ -123,12 +130,17 @@ const PATTERNS = {
     for (let i = -1; i < 9; i++){ const x = i * 64; poly(g, [[x + 6, 64], [x + 44, 64], [x + 90, 128], [x + 122, 192], [x + 84, 192], [x + 40, 128]]); poly(g, [[x + 44, 98], [x + 54, 98], [x + 80, 140], [x + 70, 140]], LIT); }
     rails(g, 16);
   } },
+  // (the command cloak's piping)
+  piping: { foot: 0.02, tall: 0.05, each: 0.1, side: 1, draw: g => { rect(g, 0, 0, W, 110); rect(g, 0, 190, W, 40); } },
 };
 // the rows of the customizer, by the slot that asks for them, and what each option draws
 export const TRIMS = {
   robetrim: { band: 'band', key: 'key', braid: 'braid', script: 'script', weave: 'weave', dawn: 'dawn' },
+  neck: { scarf: 'ends' },
   capetrim: { edge: 'edge', chevrons: 'chevrons', knot: 'knot', scales: 'scales', skull: 'skull' },
+  banner: { war: 'war' },
   kamatrim: { bars: 'bars', laurel: 'laurel', braid: 'rope' },
+  cloak: { command: 'piping' },
 };
 
 /* ---------- the picture ---------- */
@@ -156,7 +168,7 @@ export const trimOf = (parts, slot) => (typeof document === 'undefined' ? null :
 /* where every particle sits on the cloth, in metres: along the hem from its middle, up from the hem, in from the nearer
    side; and 1 on the outside, 0 on the lining. The width is taken past its folds (straight across a cape, in a few long
    steps round a robe), so a pattern looks its size from outside and does not squeeze into the valleys. Returns half of it */
-function measure(C){
+function measure(C, both){
   const { W: w, Hn: h, n, local } = C, at = new Float32Array(n * 2 * 4);
   const hem = (h - 1) * w, steps = Math.min(w - 1, 8), across = local[hem].distanceTo(local[hem + w - 1]);
   let round = 0;
@@ -166,7 +178,7 @@ function measure(C){
     let up = 0; const u = c / (w - 1) * 2 - 1;
     for (let r = h - 1; r >= 0; r--){
       if (r < h - 1) up += local[r * w + c].distanceTo(local[(r + 1) * w + c]);
-      for (const side of [0, 1]){ const i = (r * w + c + side * n) * 4; at[i] = u * half; at[i + 1] = up; at[i + 2] = (1 - Math.abs(u)) * half; at[i + 3] = side === C.outer ? 1 : 0; }
+      for (const side of [0, 1]){ const i = (r * w + c + side * n) * 4; at[i] = u * half; at[i + 1] = up; at[i + 2] = (1 - Math.abs(u)) * half; at[i + 3] = both || side === C.outer ? 1 : 0; }
     }
   }
   C.mesh.geometry.setAttribute('trimAt', new THREE.BufferAttribute(at, 4));
@@ -175,16 +187,17 @@ function measure(C){
 
 /* the trim this look wears in `slot`, put on cloth C (nothing, when it wears none). key: the cloth's material (it gets one
    of its own here, since no two pieces are the same width); color: the material whose colour the trim takes. `scale`:
-   smaller on a small piece (a tabard's tail); `sides` false: none up its sides, whatever the pattern says */
+   smaller on a small piece (a tabard's tail); `sides` false: none up its sides, whatever the pattern says; `both`: on both
+   its faces (a banner); `over`: more for the cloth's material (styles.js mat) */
 let _n = 0;
-export function wearTrim(k, C, slot, key, color, { scale = 1, sides = true } = {}){
+export function wearTrim(k, C, slot, key, color, { scale = 1, sides = true, both = false, over = {} } = {}){
   const id = trimOf(k.parts, slot);
   if (!id) return C;
-  if (key) C.mesh.material = k.mat(key, { ...(C.mesh.geometry.attributes.color ? { paint: 1 } : {}), trim: ++_n });
-  return putTrim(C, id, k.mat(color).color, scale, sides);
+  if (key) C.mesh.material = k.mat(key, { ...(C.mesh.geometry.attributes.color ? { paint: 1 } : {}), ...over, trim: ++_n });
+  return putTrim(C, id, k.mat(color).color, scale, sides, both);
 }
-function putTrim(C, id, color, scale, sides){
-  const P = PATTERNS[id], m = C.mesh.material, half = measure(C), E = P.emblem;
+function putTrim(C, id, color, scale, sides, both){
+  const P = PATTERNS[id], m = C.mesh.material, half = measure(C, both), E = P.emblem;
   const tex = picture(id), col = P.col != null ? new THREE.Color(P.col) : color;
   // (a whole number of repeats from side to side, so both ends finish alike)
   const each = 2 * half / Math.max(1, Math.round(2 * half / (P.each * scale)));

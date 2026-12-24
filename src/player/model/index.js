@@ -119,9 +119,9 @@ function dress(R, S, hero, PARTS, player){
     },
     /* a hanging piece of real cloth (see cloth.js): top row pinned to `anchor`, rest(u, v) → [x, y, z] in its frame,
        pushed out of the capsules [[jointA, jointB, radius]] */
-    cloth(mat, anchor, { W, H, rest, thick = 0.02, capsules = [], outline = true, slack, loose, pull, pack, paint, passes, over }){
+    cloth(mat, anchor, { W, H, rest, thick = 0.02, capsules = [], outline = true, slack, loose, pull, pack, paint, passes, over, axis }){
       if (anchor === R.skirt || anchor === R.hips){ const at = rest; rest = (u, v) => { const p = at(u, v); return [p[0], p[1] < 0 ? p[1] * LEG_SCALE : p[1], p[2]]; }; }   // (what hangs from the belt was cut for shorter legs)
-      const C = makeCloth({ anchor, W, Hn: H, rest, thick, capsules, root: R.vis, slack, loose, pull, pack, paint, passes, over, mirrored: MIRROR < 0,
+      const C = makeCloth({ anchor, W, Hn: H, rest, thick, capsules, root: R.vis, slack, loose, pull, pack, paint, passes, over, axis, mirrored: MIRROR < 0,
         material: typeof mat !== 'string' ? mat : paint ? S.mat(mat, { paint: 1 }) : S.mat(mat), outlineMaterial: outline ? S.outline() : null });
       player.cloth.push(C); parts.push(C.mesh);
       return C;
@@ -163,8 +163,11 @@ function dress(R, S, hero, PARTS, player){
      body slots is left out (all but what hangs off the hands and feet: gloves and boots) and Blender's goes on */
   // (a piece made for one slot goes on only with the variants it names; a variant with none stays code-built)
   const meets = w => { if (!w) return true; const no = w[0] === '!', [slot, v] = w.replace('!', '').split('-'); return (hero.parts[slot] === v) !== no; };
-  // (under a raised hood long hair is swept back out of the way: its fall would come through the cloth)
-  const worn = hero.parts.head === 'hood' && heroName === 'jedi' && ['long', 'waves', 'locs'].includes(hero.parts.hair) ? { ...hero.parts, hair: 'swept' } : hero.parts;
+  // (under a raised hood long hair is swept back out of the way: its fall would come through the cloth. And a beard is
+  // tucked away under the shadow's veil)
+  const worn = { ...hero.parts };
+  if (heroName === 'jedi' && worn.head === 'hood' && ['long', 'waves', 'locs'].includes(worn.hair)) worn.hair = 'swept';
+  if (heroName === 'jedi' && worn.neck === 'veil' && worn.beard !== 'stubble') worn.beard = 'none';
   const newGear = BODY.on ? BODY.data.gear.filter(g => g.hero === heroName && (!g.slot || g.variants.includes(worn[g.slot])) && (!g.also || g.also.variants.includes(hero.parts[g.also.slot])) && meets(g.when)) : [];
   const oldGear = newGear.some(g => !g.slot);
   k.ownBody = newGear.some(g => g.piece === 'body');   // (a whole outfit of its own, gloves and boots too: hero-<name>.glb)
@@ -193,7 +196,7 @@ function dress(R, S, hero, PARTS, player){
   for (const [slot, variants] of Object.entries(PARTS)){
     skipSlot = BODY.bare || (oldGear && ['legs', 'torso', 'arms', 'chest', 'vambrace'].includes(slot)) || newGear.some(g => g.slot === slot);
     if (BODY.bare) needsBody = true;
-    const pick = hero.parts[slot];
+    const pick = slot === 'beard' ? worn.beard : hero.parts[slot];
     const fn = variants[pick] || Object.values(variants)[0];
     if (!variants[pick]) console.warn(`look: no ${slot} variant "${pick}", using the first one`);
     if (CAPTURE.on) CAPTURE.slot = (PARTS === JEDI_PARTS ? 'jedi' : PARTS === MANDO_PARTS ? 'mando' : 'trooper') + '/' + slot + '/' + pick;

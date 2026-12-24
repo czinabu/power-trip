@@ -30,10 +30,11 @@ const _m = new THREE.Matrix4(), _inv = new THREE.Matrix4(), _a = new THREE.Vecto
    its underside, its near face and its far one. The cloth hangs between it and the body, and swings free below it
    sparse: pushed out of the body on every second pass only (a big cape over many capsules, for a third less)
    root (vis: the mesh lives under it so it hides with the hero), passes (constraint passes a step: a wide, short cloth on a
-   tight leash holds together with fewer), over: the cloth this one lies on (made first), which it never sinks into
+   tight leash holds together with fewer), over: the cloth this one lies on (made first), which it never sinks into; axis:
+   the joint whose upright line "out" is measured from there (the anchor, for what hangs from the belt)
    mirrored: the model is turned inside out once it is dressed (rig.js MIRROR). C.outer comes back as the layer that faces
    out: 0 the front one, 1 the back one (which it is depends on the way `rest` runs round the body) */
-export function makeCloth({ anchor, W, Hn, rest, thick, capsules, root, material, outlineMaterial, slack = 0.5, loose = 0, pull = 0.004, pack = null, paint = null, passes = ITER, sparse = false, over = null, mirrored = false }){
+export function makeCloth({ anchor, W, Hn, rest, thick, capsules, root, material, outlineMaterial, slack = 0.5, loose = 0, pull = 0.004, pack = null, paint = null, passes = ITER, sparse = false, over = null, axis = anchor, mirrored = false }){
   const n = W * Hn;
   const local = [];
   for (let r = 0; r < Hn; r++) for (let c = 0; c < W; c++)
@@ -93,7 +94,7 @@ export function makeCloth({ anchor, W, Hn, rest, thick, capsules, root, material
   root.add(mesh);
   if (outlineMaterial){ const hull = new THREE.Mesh(geo, outlineMaterial); hull.frustumCulled = false; mesh.add(hull); }
 
-  const C = { mesh, anchor, root, W, Hn, n, outer, local, pos, prev, links, lk, ll, lw, tether, reach, pull, passes, thick, capsules, pack, sparse, over, h: H, live: false, wound: null, scale: 1,
+  const C = { mesh, anchor, axis, root, W, Hn, n, outer, local, pos, prev, links, lk, ll, lw, tether, reach, pull, passes, thick, capsules, pack, sparse, over, h: H, live: false, wound: null, scale: 1,
               pin: new Float32Array(n * 3), pin0: new Float32Array(n * 3), pin1: new Float32Array(n * 3),
               segs: new Float32Array(capsules.length * 7), segs0: new Float32Array(capsules.length * 7), segs1: new Float32Array(capsules.length * 7) };
   resetCloth(C);
@@ -213,13 +214,13 @@ function step(C, segs, floor, iters = ITER, h = H, air = true){
    nearest point of the one below. The push moves where it was as well, so it adds no speed */
 const LAY = 0.022, LAY_MOST = 0.08;   // how far proud it lies, and the most it is moved in a frame
 function layOver(C){
-  const U = C.over, P = C.pos, Q = C.prev, S = U.pos, W = U.W, n = U.n, gap = LAY * C.scale, far = 0.2 * C.scale, m = C.anchor.matrixWorld.elements;
+  const U = C.over, P = C.pos, Q = C.prev, S = U.pos, W = U.W, n = U.n, gap = LAY * C.scale, far = 0.2 * C.scale, m = C.axis.matrixWorld.elements;
   for (let i = C.W * 3; i < C.n * 3; i += 3){
     const x = P[i], y = P[i+1], z = P[i+2];
     let near = far * far, k = -1;
     for (let j = 0; j < n; j++){ const dx = x - S[j*3], dy = y - S[j*3+1], dz = z - S[j*3+2], d = dx*dx + dy*dy + dz*dz; if (d < near){ near = d; k = j; } }
     if (k < 0) continue;
-    // straight out from the hips' axis, so neighbours move together and the strip never crumples
+    // straight out from the body's axis, so neighbours move together and the strip never crumples
     let nx = x - m[12], nz = z - m[14]; const rad = Math.sqrt(nx*nx + nz*nz);
     if (rad < 1e-4) continue;
     nx /= rad; nz /= rad;

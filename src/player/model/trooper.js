@@ -67,7 +67,7 @@ export const TROOPER_PARTS = {
     none(){},
   },
   // (what the kama's cloth is trimmed with: read by kamaMat below)
-  kamatrim: { plain(){}, trim(){}, hazard(){} },
+  kamatrim: { plain(){}, trim(){}, hazard(){}, bars(){}, laurel(){}, braid(){} },
   // THE ARMORY LOCKER's looks (data/trooper-locker.js): the company markings, painted in the legion colour, and the gear
   // clipped to the bucket
   marking: {
@@ -76,6 +76,8 @@ export const TROOPER_PARTS = {
     tally(R, k){ markTally(R, k); },
     sigil(R, k){ markSigil(R, k); },
     chevrons(R, k){ markChevrons(R, k); },
+    // (Blender's alone, as are the gear and the packs that follow without a builder: tools/blender/prizes_trooper.py)
+    hand(){}, campaign(){}, scars(){}, vessel(){}, memorial(){}, unbroken(){},
   },
   hgear: {
     none(){},
@@ -84,6 +86,7 @@ export const TROOPER_PARTS = {
     antenna(R, k){ gearAntenna(R, k); },
     mohawk(R, k){ gearMohawk(R, k); },
     command(R, k){ gearCommand(R, k); },
+    lamps(){}, goggles(){}, siege(){}, tagchain(){},
   },
   // how much of the plate is painted in the legion colour, past his rank's own marks (Blender's)
   livery: { none(){}, full(){} },
@@ -92,7 +95,10 @@ export const TROOPER_PARTS = {
     standard(){},
     radio(R, k){ packRadio(R, k); },
     heavy(R, k){ packHeavy(R, k); },
+    assault(){}, expedition(){}, trophy(){}, ammo(){}, medic(){},
   },
+  // the command cloak his rank brought (data/rank-looks.js): cloth here, its collar and clasps Blender's
+  cloak: { none(){}, command(R, k){ cloak(R, k); } },
 };
 
 /* ---------- legs ---------- */
@@ -379,7 +385,7 @@ function kama(R, k){
     at[i*3] = A0 + (j % C.W) / (C.W - 1) * (A1 - A0); at[i*3+1] = Math.floor(j / C.W) / (C.Hn - 1); at[i*3+2] = i < C.n ? 1 : 0;
   }
   C.mesh.geometry.setAttribute('kamaAt', new THREE.BufferAttribute(at, 3));
-  wearTrim(k, C, 'kamatrim', null, 'mark');   // (the patterns his rank brought: trim.js)
+  k.kama = wearTrim(k, C, 'kamatrim', null, 'mark');   // (the patterns his rank brought: trim.js)
 }
 /* the kama's cloth: drawn folds that widen toward the hem and a stitched hem line, and the KAMA TRIM in the legion colour
    (`kamatrim`): `trim` a band round the hem and up both front edges, `hazard` slanted bars along the hem. Drawn in the
@@ -409,6 +415,28 @@ function kamaMat(k){
   };
   m.customProgramCacheKey = () => key + '-kama' + trim;
   return m;
+}
+
+/* the command cloak: a half cloak in the kama's colour, hung behind his left shoulder from Blender's rolled collar
+   (tools/blender/prizes_trooper.py cloak) down to the calf: out over the back plate, under whatever pack he carries, and
+   over the kama. PACK_FOOT: how far down each pack reaches, in the back joint's frame */
+const PACK_FOOT = { expedition: -0.23, heavy: -0.2, trophy: -0.14, ammo: -0.14, commando: -0.17 };
+function cloak(R, k){
+  if (!made('cloak')) return;
+  const F = (R.chest.userData.bodyFit || {}).trooper || { x: 1, z: 1 }, lerp = (a, b, t) => a + (b - a) * t, soft = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+  const top = k.group(R.chest, [0, 0.372, -0.128 * F.z]), at = (x, y, z) => k.group(R.chest, [x, y, z * F.z]);
+  const pack = k.parts.backpack !== 'standard' ? k.parts.backpack : k.parts.torso === 'commando' ? 'commando' : null;
+  const fold = (u, v) => Math.abs(Math.sin((u + 1) / 2 * Math.PI * 4 + 0.4 * Math.sin(v * 2.4 + u * 2)));   // round backs, sharp valleys
+  const C = k.cloth('cloth', top, { W: 13, H: 14, thick: 0.012, slack: 0.34, loose: 1.1, over: k.kama, axis: R.hips,
+    // (the back plate stands well out under the collar: the cloth goes over it, not through)
+    capsules: k.bodyCapsules([[R.hips, R.hips, 0.225], [at(-0.13, 0.25, -0.05), at(0.13, 0.25, -0.05), 0.155], [at(-0.13, 0.08, -0.05), at(0.13, 0.08, -0.05), 0.155]]),
+    pack: pack && { joint: R.back, x: 0.15, y: PACK_FOOT[pack] ?? -0.11, front: -0.125, back: -0.36 },
+    paint: (u, v) => (0.62 + 0.62 * fold(u, v)) * (0.72 + 0.28 * Math.min(1, v * 4)) * (v > 0.96 ? 1.15 : 1),
+    rest: (u, v) => {
+      const t = (u + 1) / 2, out = 0.085 * soft(v / 0.12) + 0.03 * soft((v - 0.3) / 0.4);
+      return [lerp(lerp(0.075, -0.262, t), lerp(0.09, -0.40, t), v) * F.x, -0.05 * t * t * (1 - v) - v * (1.12 - 0.05 * u + 0.02 * Math.sin(u * 7)), 0.02 * t * (1 - v) - out - 0.03 * v - (0.004 + 0.044 * v) * fold(u, v)];
+    } });
+  wearTrim(k, C, 'cloak', 'cloth', 'mark');
 }
 
 /* ---------- the ARMORY LOCKER's markings and helmet gear (data/trooper-locker.js) ----------

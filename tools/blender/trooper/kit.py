@@ -284,7 +284,7 @@ def finish(rig, out):
     """undo the standard build's fit, hang every piece on the rig and write the file (each name: hero__material__piece__slot-variant)"""
     sc = bpy.context.scene; obs = []; merged = {}
     for p in PIECES:   # (what has no ink line of its own is named ...film: the game draws no hull for it)
-        h, mat, piece, tag = p.name.split('__'); merged.setdefault(p.name if p.line else f'{h}__{mat}__{piece}film__{tag}', []).append(p)
+        h, mat, piece, tag = p.name.split('__', 3); merged.setdefault(p.name if p.line else f'{h}__{mat}__{piece}film__{tag}', []).append(p)
     for name, ps in merged.items():
         vs, fs, ws, col = [], [], [], []
         for p in ps:

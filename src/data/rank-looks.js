@@ -25,8 +25,8 @@ export const RANK_LOOKS = {
     ] },
     { id: 'neck', label: 'SCARF', options: [
       { id: 'none',   name: 'None' },
-      { id: 'scarf',  name: 'Traveller\'s scarf', rank: 'wayfarer',   line: 'Wound twice round the neck, its tail down the back.' },
-      { id: 'veil',   name: 'Shadow\'s veil',     rank: 'shadow',     line: 'Dark cloth over the nose and the mouth.' },
+      { id: 'scarf',  name: 'Traveller\'s scarf', rank: 'wayfarer',   line: 'Wound twice round the neck, both ends loose behind you.' },
+      { id: 'veil',   name: 'Shadow\'s veil',     rank: 'shadow',     line: 'Cloth in the robe\'s colour, over the nose and the mouth.' },
     ] },
     { id: 'guard', label: 'SHOULDER GUARD', options: [
       { id: 'none',   name: 'None' },

@@ -106,35 +106,59 @@ def veil():
 
 # ================= THE SHOULDER GUARD: three lames of boiled leather rimmed in metal, on his left arm (the rig's -x), strapped across the breast =================
 def guard():
-    U = K.UPPER['L']; sh = 0.082
-    for when, tag, R, laid in (('torso-tunic+plain__!robe-outer', 'a', 0.112, ('__tunic__torso-tunic', '__band', '__tab')), ('torso-armour__!robe-outer', 'b', 0.142, ('__tunic__torso-tunic', '__band', '__pec', '__blade')), ('__robe-outer', 'c', 0.150, ('__robe__robe-outer', '__band', '__pec', '__lying'))):
+    """three lames down his left arm, the top one a cap over the shoulder. They stand on whatever he wears there: `out` is
+    how far that reaches, all round the joint, and the plates keep a finger's breadth off it"""
+    U = K.UPPER['L']; J = U.a; VS = [-0.24 + 0.02 * i for i in range(29)]; XS = [math.radians(-100 + 10 * i) for i in range(21)]
+    def way(v, x):      # v: metres down the arm or, below 0, up over the shoulder toward the neck; x: the angle round to his front
+        p = min(1.95, max(0, -v) / 0.120); e = U.side * math.cos(p) - U.ax * math.sin(p); return J + U.ax * max(0, v), e * math.cos(x) + U.fr * math.sin(x)
+    for when, tag, R, laid in (('torso-tunic+plain__!robe-outer', 'a', 0.104, ('__tunic__torso-tunic', '__band', '__tab')), ('torso-armour__!robe-outer', 'b', 0.112, ('__tunic__torso-tunic', '__band', '__pec', '__blade', '__bellL', '__lameL')), ('__robe-outer', 'c', 0.122, ('__robe__robe-outer', '__band', '__pec', '__lying'))):
         slot = 'guard-battle' + ('&' + when if not when.startswith('__') else when)
-        def shell_at(r0, drop=1.0):
-            return U.map(centre=math.pi / 2, R=r0, even=lambda t, a: r0 * math.sqrt(max(0.10, 1 - (t * UL / (sh * drop)) ** 2)) if t < 0 else r0)
-        def lame(name, half, up, down, r0, lift, lean, w):
+        on = Skin(*base(*laid)); G = []
+        for v in VS:
+            row = []
+            for x in XS:
+                o, d = way(v, x); hit = on.bvh.ray_cast(o + d * 0.30, -d, 0.26)[0]; row.append(min(0.21, (hit - o).length) if hit else 0.05)
+            G.append(row)
+        n, m = len(VS), len(XS); near = lambda i, j: [G[x][y] for x in range(max(0, i - 1), min(n, i + 2)) for y in range(max(0, j - 1), min(m, j + 2))]
+        need = [[max(near(i, j)) + 0.002 for j in range(m)] for i in range(n)]; G = [[max(R if v >= 0 else lerp(R, R * 0.80, smooth(0, -0.10, v)), x) for x in r] for v, r in zip(VS, need)]
+        for _ in range(7):      # smoothed, but never into the cloth
+            G = [[max(need[i][j], (sum(near(i, j)) / len(near(i, j)) + G[i][j]) / 2) for j in range(m)] for i in range(n)]
+        for _ in range(2): G = [[sum(near(i, j)) / len(near(i, j)) for j in range(m)] for i in range(n)]
+        def rad(v, x):
+            p = clamp((v - VS[0]) / 0.02, 0, n - 1.001); q = clamp((x - XS[0]) / math.radians(10), 0, m - 1.001); i, j = int(p), int(q); fx, fy = p - i, q - j
+            return lerp(lerp(G[i][j], G[i][j + 1], fy), lerp(G[i + 1][j], G[i + 1][j + 1], fy), fx)
+        def mp(u, v):
+            x = -u / 0.125; o, d = way(v, x); return o + d * rad(v, x), d
+        def lame(name, half, up, down, lift, w, top=None):
             """a curved plate across the arm: half its width (metres round), from up to down it, its lower edge drawn to a point"""
-            mp = shell_at(r0)
-            o = [(-half, up + 0.030), (-half * 0.62, up - 0.012), (0, up - 0.024), (half * 0.62, up - 0.012), (half, up + 0.030), (half * 0.96, down - 0.030), (half * 0.5, down - 0.004), (0, down + 0.016), (-half * 0.5, down - 0.004), (-half * 0.96, down - 0.030)]
+            head = top or [(-half, up + 0.030), (-half * 0.62, up - 0.012), (0, up - 0.024), (half * 0.62, up - 0.012), (half, up + 0.030)]
+            o = head + [(half * 0.96, down - 0.030), (half * 0.5, down - 0.004), (0, down + 0.016), (-half * 0.5, down - 0.004), (-half * 0.96, down - 0.030)]
             file(f'jedi__leather__{name}{tag}__{slot}', shell(o, mp, lift=lift, thick=0.015, bevel=0.007, crown=0.008, ds=0.022, r=0.016, tone=2.1), weight=w, ink=1.0)
-            # its rim: a metal bead run along the lower edge
+            # its rim: a metal bead run along the lower edge, and round the whole of the cap
             pts = []
             for i in range(17):
-                x = lerp(-half * 0.93, half * 0.93, i / 16); y = interp([(-half, down - 0.034), (-half * 0.5, down - 0.010), (0, down + 0.008), (half * 0.5, down - 0.010), (half, down - 0.034)], x); p, q = mp(x, y); pts.append(Vector(p) + Vector(q) * (lift + 0.016))
+                x = lerp(-half * 0.93, half * 0.93, i / 16); y = interp([(-half, down - 0.034), (-half * 0.5, down - 0.010), (0, down + 0.008), (half * 0.5, down - 0.010), (half, down - 0.034)], x); p, q = mp(x, y); pts.append(Vector(p) + Vector(q) * (lift + 0.013))
             file(f'jedi__trim__{name}rim{tag}__{slot}', tube(pts, 0.0062, 6, 1.1), weight=w, ink=0.4)
+            if top:
+                line = [(-half * 0.93, down - 0.036)] + [(x * 0.95, y + 0.007) for x, y in top] + [(half * 0.93, down - 0.036)]; pts = []
+                for (x0, y0), (x1, y1) in zip(line, line[1:]):
+                    for i in range(4): p, q = mp(lerp(x0, x1, i / 4), lerp(y0, y1, i / 4)); pts.append(Vector(p) + Vector(q) * (lift + 0.012))
+                p, q = mp(*line[-1]); pts.append(Vector(p) + Vector(q) * (lift + 0.012))
+                file(f'jedi__trim__{name}edge{tag}__{slot}', tube(pts, 0.0052, 6, 1.05), weight=w, ink=0.4)
             for x in (-half * 0.70, half * 0.70):
-                p, q = mp(x, up + 0.034); p, q = Vector(p), Vector(q); a_ = q.orthogonal().normalized(); b_ = q.cross(a_)
+                p, q = mp(x, 0.040 if top else up + 0.034); p, q = Vector(p), Vector(q); a_ = q.orthogonal().normalized(); b_ = q.cross(a_)
                 S_ = loft([[p + q * (lift + 0.014 + h) + (a_ * math.cos(k / 10 * math.tau) + b_ * math.sin(k / 10 * math.tau)) * r for k in range(10)] for h, r in ((0, 0.0095), (0.005, 0.0090), (0.008, 0.005))], (0.8, 1.25, 1.35)); piece(f'jedi__trim__{name}stud{"L" if x < 0 else "R"}{tag}__{slot}', S_.outward(), w, ink=0.25)
-        up3, up2, up1 = {'armL.sh': 1.0}, {'armL.sh': 0.85, 'chest': 0.15}, {'armL.sh': 0.55, 'chest': 0.45}
-        lame('low', 0.108, 0.158, 0.236, R - 0.012, 0.006, 0, up3)
-        lame('mid', 0.120, 0.092, 0.176, R - 0.004, 0.010, 0, up2)
-        lame('cop', 0.142, -0.030, 0.112, R + 0.004, 0.014, 0, up1)
+        up3, up2 = {'armL.sh': 1.0}, {'armL.sh': 0.85, 'chest': 0.15}
+        up1 = lambda p: (lambda k: {'armL.sh': k, 'chest': 1 - k})(lerp(0.30, 0.72, smooth(-0.13, 0.10, (p - J).dot(U.ax))))      # (the cap's inner edge stays on the shoulder as the arm lifts)
+        lame('low', 0.128, 0.158, 0.236, 0.002, up3)
+        lame('mid', 0.146, 0.092, 0.176, 0.008, up2)
+        lame('cop', 0.170, -0.190, 0.112, 0.014, up1, top=[(-0.170, 0.030), (-0.166, -0.030), (-0.150, -0.090), (-0.122, -0.142), (-0.074, -0.176), (0.0, -0.190), (0.074, -0.176), (0.122, -0.142), (0.150, -0.090), (0.166, -0.030), (0.170, 0.030)])
         # the order's mark on the top plate: a metal boss with four points
-        mp = shell_at(R + 0.004); star = [(math.sin(i * math.pi / 4) * (0.030 if i % 2 == 0 else 0.011), 0.040 + math.cos(i * math.pi / 4) * (0.036 if i % 2 == 0 else 0.012)) for i in range(8)]
+        star = [(math.sin(i * math.pi / 4) * (0.034 if i % 2 == 0 else 0.012), 0.016 + math.cos(i * math.pi / 4) * (0.042 if i % 2 == 0 else 0.013)) for i in range(8)]
         file(f'jedi__trim__star{tag}__{slot}', shell(star, mp, lift=0.032, thick=0.008, bevel=0.003, crown=0.004, ds=0.014, r=0.002), weight=up1, ink=0.4)
         # the strap: from the plate's front edge down across the breast, under the other arm and up the back
-        on = Skin(*base(*laid)); y0 = 1.90
-        path = [(-0.170, 1.885, 0.090), (-0.105, 1.800, 0.165), (0.0, 1.690, 0.200), (0.100, 1.590, 0.185), (0.178, 1.530, 0.060), (0.150, 1.560, -0.110), (0.030, 1.680, -0.180), (-0.085, 1.790, -0.165), (-0.165, 1.880, -0.085)]
-        S1 = strap(on, path, 0.021, thick=0.011, lift=0.006 if tag != 'a' else 0.012, cols=4, tone=1.55, ease=22)
+        path = [(-0.200, 1.915, 0.078), (-0.165, 1.880, 0.100), (-0.105, 1.800, 0.165), (0.0, 1.690, 0.200), (0.100, 1.590, 0.185), (0.178, 1.530, 0.060), (0.150, 1.560, -0.110), (0.030, 1.680, -0.180), (-0.085, 1.790, -0.165), (-0.160, 1.880, -0.100), (-0.200, 1.925, -0.070)]
+        S1 = strap(on, path, 0.021, thick=0.011, lift=0.006 if tag != 'a' else 0.016, cols=4, tone=1.55, ease=22)
         W = [CH if p.y > 1.62 else {'chest': 0.7, 'torso': 0.3} for p in S1.v]; file(f'jedi__leather__gstrap{tag}__{slot}', S1, W, ink=0.6)
         c, nn = Skin(S1).near(Vector((0.004, 1.690, 0.26))); u = Vector((0.68, -0.73, 0)); u = (u - nn * u.dot(nn)).normalized(); v = nn.cross(u)
         file(f'jedi__trim__gbuckle{tag}__{slot}', box((0, 0, 0), (0.040, 0.056, 0.012), 0.005, 1.1).moved(lambda p: c + nn * (0.004 + p.z) + u * p.x + v * p.y), weight=CH, ink=0.4)

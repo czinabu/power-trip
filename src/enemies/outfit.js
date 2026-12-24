@@ -57,7 +57,7 @@ const pieces = (set, parts) => SETS[set].filter(P => parts.includes(P.part)).map
 export function wear(k, set, parts, joints, recolour = null){
   for (let P of pieces(set, parts)){
     let on = joints;
-    if (LONG.has(P.part)){ P = loosen(P); on = { ...joints, ...hairBands(k, joints.head, P.lines, P.part, P.gaps) }; }   // (loose: enemies/loosehair.js)
+    if (P.key === 'hair' && LONG.has(P.part)){ P = loosen(P); on = { ...joints, ...hairBands(k, joints.head, P.lines, P.part, P.gaps) }; }   // (loose: enemies/loosehair.js. A Sith's skirts are a 'long' part too, and no hair)
     const key = recolour ? recolour(P.key, P) : null;
     if (key !== false) k.piece(key || P.key, P, on);
   }

@@ -76,9 +76,9 @@ function highGround(){
 
 let taken = solids;   // what a deck is fitted round: the solids, and any floor the map keeps clear (shared.openGround: arenas/sith-gate.js)
 /* how far (x, z) is from the nearest solid on the floor (beams high overhead don't count), hazard, vent or drum */
-function floorGap(x, z){
+export function floorGap(x, z, list = taken){
   let d = 1e9;
-  for (const c of taken){
+  for (const c of list){
     if (c.mound || (c.y0 && c.y0 > 3)) continue;
     let e;
     if (c.box){ const dx = Math.max(0, Math.abs(x - c.x) - c.hx), dz = Math.max(0, Math.abs(z - c.z) - c.hz); e = Math.hypot(dx, dz); }

@@ -266,7 +266,7 @@ export const S = {
   // a boss's roar, in its own voice (audio/voices.js). warn: he's coming at you with it (enemies/damage.js bossTelegraph), so
   // it plays as a warning does. who: which boss (else whoever is standing there) · last: his last
   roar: (pos, warn, who, last) => { hush(0); caption('roar', pos); if (!tooSoon('roar', 0.4)) VOICE.roar(pos, warn, who, last); },
-  lastBreath: VOICE.lastBreath,   // (who): a final boss struck down on his knees
+  lastBreath: VOICE.lastBreath, cry: VOICE.cry,   // (who): a final boss struck down on his knees · a foe gone wild
   // ── Mando gadgets ──
   rocket: (pos) => {
     N({ pos, g: 0.14, a: 0.01, d: 0.5, filt: { type: 'bandpass', f: 3200, f2: 700, q: 0.8 } });

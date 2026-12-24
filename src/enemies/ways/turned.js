@@ -17,7 +17,8 @@ import { bark } from '../../fx/barks.js';
 import { floater } from '../../fx/floaters.js';
 import { burst } from '../../fx/particles.js';
 import { groundRing, puff } from '../../fx/ink.js';
-import { sfx, S as SFX } from '../../audio/sfx.js';
+import { S as SFX } from '../../audio/sfx.js';
+import { event } from '../../audio/events.js';
 import { duelOf } from '../bubble.js';
 import { fireAt } from '../fire.js';
 import { tacticsRamp } from '../tactics.js';
@@ -186,13 +187,13 @@ export const turned = {
   drop(e){ if (e.wm === 'd') fell(e, heroOf(e).pos, 0); },
   enter(e, m, was){
     const g = e.group, p = g.position;
-    if (m === 'k'){ teach('turned'); say(e, 'k', COVER); groundRing(V3(p.x, p.y + 0.06, p.z), P.col, 2.4, 0.45, 0.9); sfx(300, 0.12, 'square', 0.04, 220); }
+    if (m === 'k'){ teach('turned'); say(e, 'k', COVER); groundRing(V3(p.x, p.y + 0.06, p.z), P.col, 2.4, 0.45, 0.9); event('brace', p, { k: 0.5 }); }
     else if (m === 'm'){ if (G.gt - movedAt > 1 || G.gt < movedAt){ movedAt = G.gt; say(e, 'm', MOVE); } puff(V3(p.x, p.y + 0.15, p.z), 0xc9b79a, 0.6, 0.45, V3(0, 0.8, 0)); }
-    else if (m === 'x'){ floater(V3(p.x, p.y + 2.4, p.z), 'COVER BROKEN', '#ffe27a', 'key'); SFX.reward(0); sfx(500, 0.3, 'sawtooth', 0.05, 160); }
-    else if (m === 'd'){ floater(V3(p.x, p.y + 2.1, p.z), 'DOWN. FINISH HIM', P.css); burst(V3(p.x, p.y + 1.2, p.z), 0xffaa44, 8, 5, 3); sfx(210, 0.35, 'triangle', 0.09, 90); }
+    else if (m === 'x'){ floater(V3(p.x, p.y + 2.4, p.z), 'COVER BROKEN', '#ffe27a', 'key'); SFX.reward(0); event('brace', p, { k: 0.8 }); }
+    else if (m === 'd'){ floater(V3(p.x, p.y + 2.1, p.z), 'DOWN. FINISH HIM', P.css); burst(V3(p.x, p.y + 1.2, p.z), 0xffaa44, 8, 5, 3); event('fallen', p); }
     else if (m === 'r') say(e, 'r', LIFT);
-    else if (m === 'u'){ groundRing(V3(p.x, p.y + 0.06, p.z), P.col, 1.8, 0.4, 0.8); sfx(330, 0.5, 'sine', 0.05, 520); }
-    else if (was === 'd' && !e.dead && !e.converted && e.hp > 1){ floater(V3(p.x, p.y + 2.3, p.z), 'BACK ON HIS FEET', P.css); groundRing(V3(p.x, p.y + 0.06, p.z), P.col, 2.6, 0.45, 0.9); sfx(392, 0.3, 'triangle', 0.08, 784); }
+    else if (m === 'u'){ groundRing(V3(p.x, p.y + 0.06, p.z), P.col, 1.8, 0.4, 0.8); event('mended', p); }
+    else if (was === 'd' && !e.dead && !e.converted && e.hp > 1){ floater(V3(p.x, p.y + 2.3, p.z), 'BACK ON HIS FEET', P.css); groundRing(V3(p.x, p.y + 0.06, p.z), P.col, 2.6, 0.45, 0.9); event('brace', p); }
   },
   pose(e, m, dt, t){
     const u = e.group.userData, p = e.group.position, lit = u.bodyMat && !(e.flash > 0);
@@ -212,7 +213,7 @@ export const turned = {
       if (!on || m !== 'd') e.downLeft = null;
       if (!on){ e.ledWas = false; continue; }
       if (e.wayLead){
-        if (!e.ledWas){ e.ledWas = true; bark(e.group, 'I\'VE GOT COMMAND! STAY WITH ME!', { color: '#ffd24a' }); floater(V3(p.x, p.y + 2.6, p.z), 'HE TAKES COMMAND', '#ffd24a'); groundRing(V3(p.x, p.y + 0.06, p.z), 0xffc040, 5, 0.6, 0.9); sfx(1250, 0.1, 'square', 0.045, 1550); }
+        if (!e.ledWas){ e.ledWas = true; bark(e.group, 'I\'VE GOT COMMAND! STAY WITH ME!', { color: '#ffd24a' }); floater(V3(p.x, p.y + 2.6, p.z), 'HE TAKES COMMAND', '#ffd24a'); groundRing(V3(p.x, p.y + 0.06, p.z), 0xffc040, 5, 0.6, 0.9); SFX.order(V3(p.x, p.y + 1.7, p.z), false); }
         ringMark(p, 1.15 + 0.06 * Math.sin(G.gt * 4), 0xffc040); discMark(p, 0.85, 0xffc040, 0.25);
       } else if (m === 'k' || m === 'm' || m === 'r' || m === 'u') ringMark(p, 0.95, P.col);
       if (m === 'k'){

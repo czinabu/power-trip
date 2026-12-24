@@ -268,6 +268,12 @@ export const EVENTS = {
   memory: [1.8, (A) => { A({ type: 'sawtooth', f: 860, f2: 250, g: 0.09, a: 0.002, d: 0.12, filt: bp(1500, 1.6, 700), verb: 0.5 }); A({ src: 'noise', g: 0.03, a: 0.002, d: 0.16, filt: hi(3500), trem: chop(61) }); }, 0.05],
   // and the man who fired it flickering out
   fade: [2, (A) => { times(6, i => A({ at: i * 0.055, type: 'square', f: 760 * Math.pow(0.84, i) * rand(0.97, 1.03), g: 0.035 * (1 - i * 0.11), a: 0.002, d: 0.045, filt: lo(2600) })); A({ src: 'noise', g: 0.05, a: 0.02, d: 0.6, filt: bp(3000, 0.8, 700), trem: chop(37) }); }],
+  // battle droids: fall in…
+  muster: [2.8, (A) => { for (const [at, f] of [[0, 620], [0.13, 820]]){ A({ at, type: 'square', f, g: 0.05, a: 0.002, d: 0.09, filt: bp(1700, 0.8), drive: 0.3, jit: 0 }); tap(A, at, 2600, 0.08, 0.008); } }, 0.5],
+  // …a rank of them on one footfall, near enough…
+  tramp: [0.8, (A, o) => { times(4, i => o.hit('step', 'metal', { at: i * 0.012 + rand(0, 0.008), k: 1, rate: rand(0.78, 0.95) })); weight(A, 0, 0.12, 95, 52, 0.12); }, 0.2],
+  // …and its rifles all coming down
+  rifles: [1.3, (A, o) => { times(4, i => o.hit('blunt', 'metal', { at: i * 0.018, k: 0.6, rate: rand(1, 1.25) })); times(3, i => tap(A, 0.1 + i * 0.02, rand(1700, 2500), 0.16)); }],
   // a lightsaber spun, or hauled back into a cut: the hum of it rising as it comes round
   whirl: [1.6, (A) => { A({ type: 'sawtooth', f: 88, f2: 158, g: 0.1, a: 0.11, d: 0.17, filt: bp(420, 1.1, 1400), jit: 0.06 }); A({ src: 'noise', color: 'pink', g: 0.09, a: 0.09, d: 0.15, filt: bp(620, 1.2, 2000) }); }, 0.12],
   // two blades locked, and the other one bearing down: it climbs for `secs`, and tops out as it drives. (Your cue to answer it)

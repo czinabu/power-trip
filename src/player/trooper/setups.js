@@ -15,6 +15,7 @@ import { RHYTHM } from '../../data/gunner-flow.js';
 import { scene } from '../../engine/renderer.js';
 import { V3 } from '../../utils.js';
 import { sfx, S } from '../../audio/sfx.js';
+import { hush } from '../../audio/engine.js';
 import { floater } from '../../fx/floaters.js';
 import { burst } from '../../fx/particles.js';
 import { spawnHitSpark, spawnGroundShock } from '../../fx/vfx.js';
@@ -189,6 +190,7 @@ function pointBlankShot(){
   if (b){ b.ghost = true; b.life = dist / (b.speed || 60); }
   const flat = V3(d.x, 0, d.z).normalize();
   player.recoil = 0.75; player.recoilKick = 0.75; gunKick(1, 1.4);
+  if (last) hush(0);
   S.gun('burst', { k: 1.2, p: 0.85, charged: true }); sfx(85, 0.2, 'sawtooth', 0.09, 38);
   G.shake = Math.max(G.shake, 0.4);
   if (last){

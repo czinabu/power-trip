@@ -49,6 +49,7 @@ import { inputKeys, pad } from '../engine/gamepad.js';
 import { burst } from '../fx/particles.js';
 import { spawnGroundShock } from '../fx/vfx.js';
 import { S } from '../audio/sfx.js';
+import { hush } from '../audio/engine.js';
 import { MUSIC } from '../audio/music.js';
 import { hooks, coopRun } from '../net/run.js';
 import { net, on, send, connected } from '../net/session.js';
@@ -277,6 +278,7 @@ function launch(){
   if (isTrooper()) lastShot(e, F.trooper.time, F.trooper.at, landed);
   else if (isMando() && player.weapon !== 'darksaber') lastKnife(e, landed);
   else lastCut(e, F.jedi.slow, landed);
+  hush(1.6, 0.05, true);   // and the whole world waits for it (whichever blow it is lifts it as it lands)
   L.shot = killCam('blow', e);
 }
 // this hero's blow landed
@@ -292,6 +294,7 @@ const r2 = (n) => Math.round(n * 100) / 100;
 
 /* STRUCK. from: where the blow came from ({ x, z }), or null (nobody came for him: he gives out) */
 function fell(from){
+  hush(0);
   const e = L.e, g = e.group, p = g.position, f = L.fate, F = LB.fates[L.def.id];
   L.stage = 'fell'; L.t = 0; L.held = false;
   dropComms('lastblow');

@@ -457,6 +457,7 @@ function takedown(e, last){
   hush((low ? T.floorContact : T.contact) + 0.1, e.t.heavy || e.warbringer || e.champion ? 0.07 : 0.3);   // (and everything waits for it)
 }
 function landLast(e, dir, done){
+  hush(0);
   const g = e.group, ip = V3(g.position.x - dir.x * 0.3, g.position.y + 1.1 * g.scale.y, g.position.z - dir.z * 0.3);
   inkSprite({ pos: ip, shape: 'ring', inner: 0.84, arc: 1.4, color: 0xc9a6ff, size: [0.7, 1.4], life: 0.14, steps: 2, coreW: 0.32, inkW: 0.25, rot: rand(0, Math.PI) });
   sparks(ip, 0xc9a6ff, 6, 10, { dir, cone: 0.7, life: 0.2, size: 0.38 });

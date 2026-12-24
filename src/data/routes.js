@@ -24,15 +24,14 @@ export const STOPS = {
    · span: shortest and longest cable · gap: floor kept clear round the foot (a brute's width) · max: masts on a map under
    this many metres to its edge */
 export const LINE = {
-  deck: 8.2, low: { hangar: 6.4, dojo: 5.8, throne: 6.6, frigate: 6.4, destroyer: 6.6, hall: 6, forge: 6, archiveRoute: 7 },
-  half: 1.25, cable: 2.5, hang: 2.3, sag: 0.035, near: [4.5, 11], view: 15, span: [10, 34], apart: 10, gap: 1.9, keep: 2.6, max: [[31, 3], [38, 4], [60, 5], [1e9, 6]],
+  deck: 8.2, low: { hangar: 5.8, dojo: 5.2, throne: 6, frigate: 5.8, destroyer: 6, hall: 5.4, forge: 5.4, archiveRoute: 6.4 },
+  half: 1.25, cable: 3.25, hang: 3.02, sag: 0.03, near: [4.5, 11], view: 15, span: [10, 34], apart: 10, gap: 1.9, keep: 2.6, max: [[31, 3], [38, 4], [60, 5], [1e9, 6]],
   // using it
   reach: 2.6,          // F this near the foot (m)
   winch: 1.15,         // s from the floor to the deck
-  speed: 17, accel: 26, run: 0.35,   // m/s along the cable, and how fast it gets there · s of run-up off the deck
+  speed: 17, accel: 26,   // m/s along the cable, and how fast it gets there
   letGo: 0.75,         // share of the ride's speed kept by letting go
   fuel: 22,            // jet fuel a ride pays back
-  sight: 2.2,          // s foes lose you after you leave a deck by the line
   roost: { fresh: 7, again: 14 },       // high ground: s of it on a deck you've just come to · s away before that deck is fresh again
   ranged: { after: 8, every: 6, fuse: 1.5, blastR: 2.4, dmg: 22 },   // sat on one deck this long with foes about: they lob a detonator up
 };

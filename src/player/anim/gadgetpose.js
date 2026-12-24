@@ -25,7 +25,7 @@ export function gunTucked(){
 
 const DOWN = new THREE.Vector3(-0.55, -0.85, 0).normalize(), OUT = new THREE.Vector3(-1, -0.12, -0.1).normalize(), BACK = new THREE.Vector3(-0.75, 0.1, -0.7).normalize();
 const _aim = new THREE.Vector3(), _hand = new THREE.Vector3(), _pole = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), IDQ = new THREE.Quaternion();
-const _a = new THREE.Vector3(), _b = new THREE.Vector3();
+const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _m = new THREE.Matrix4();
 // a pose worked out each frame: the fist (chest space), the elbow's pole, the lean (torso x, + forward), the chest's
 // turn (+ brings the left shoulder ahead) and how far the hips sink
 const P = { hand: _hand, pole: _pole, lean: 0, turn: 0, sink: 0 };
@@ -40,12 +40,12 @@ const track = (keys, t) => { let i = 0; while (i < keys.length - 2 && t > keys[i
 const OVER = [[0, -0.3, 0.2, 0.1], [0.13, -0.36, 0.62, -0.26], [0.2, -0.24, 0.8, 0.3], [0.29, -0.08, 0.3, 0.56], [0.4, 0.06, -0.08, 0.36], [0.7, -0.05, -0.2, 0.25]];
 const UNDER = [[0, -0.3, -0.2, 0.15], [0.12, -0.38, -0.22, -0.34], [0.2, -0.3, -0.06, 0.42], [0.3, -0.22, 0.42, 0.52], [0.55, -0.25, 0.1, 0.35]];
 
-function shape(kind, t, d, sh){
+function shape(kind, t, d, sh, far){
   const reach = DIM.upper + DIM.fore, T = MANDO.gadget;
   P.pole.copy(DOWN); P.lean = 0; P.turn = 0; P.sink = 0;
   if (kind === 'line'){
-    // hung from it: the arm all but straight up, the elbow out, the whole body under the fist
-    P.hand.copy(sh).addScaledVector(d, reach * 0.985); P.pole.copy(OUT);
+    // hung from it: the fist on the grip (or as far up the line as the arm goes), the elbow out, the whole body under it
+    P.hand.copy(sh).addScaledVector(d, Math.min(reach * 0.99, Math.max(0.3, far - 0.07))); P.pole.copy(OUT);
   } else if (kind === 'flame'){
     // the arm thrust out down the stream, the body leaning in behind it; the roar trembles through the fist
     const j = Math.sin(G.gt * 47) * 0.006 + Math.sin(G.gt * 31) * 0.005;
@@ -100,7 +100,7 @@ export function poseGadget(dt, R, vis, aim, free){
   const A = R.armL, sh = A.sh.position;
   aimFrom(R.chest, sh, onLine() ? player.ride.line : aim, _aim);
   if (kindNow !== 'line' && _aim.z < 0.15){ _aim.z = 0.15; _aim.normalize(); }   // never a hand reaching behind his own back
-  shape(kindNow, tNow, _aim, sh);
+  shape(kindNow, tNow, _aim, sh, kindNow === 'line' && player.ride && player.ride.line ? _a.copy(player.ride.line).applyMatrix4(_m.copy(R.chest.matrixWorld).invert()).distanceTo(sh) : 1);
   lean = P.lean * k;
   R.chest.rotation.y += (P.turn - R.chest.rotation.y) * Math.min(1, dt * 34) * k;
   vis.position.y -= P.sink * k * Math.min(1, dt * 12);

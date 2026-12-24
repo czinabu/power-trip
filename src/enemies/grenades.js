@@ -32,7 +32,7 @@ const ballGeo = new THREE.SphereGeometry(0.16, 10, 8);
 const ringGeo = new THREE.RingGeometry(0.93, 1, 40).rotateX(-Math.PI / 2);
 const fillGeo = new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2);
 const markMat = (c, o) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
-const BALL_R = 0.16;
+const BALL_R = 0.16, DECK = 2.5;   // (m) · a floor higher than this has a blast of its own: it doesn't reach the ground below, nor one down there it
 const LOB_PREV = new THREE.Vector3(), LOB_A = new THREE.Vector3(), LOB_B = new THREE.Vector3();
 // where a lob from `from` onto `to` is, k (0..1) of the way through its flight: a parabola from the hand through the apex onto the mark
 function lobAt(from, to, k, out){
@@ -136,7 +136,7 @@ export function updateGrenades(dt){
       p.x += n.drop.x * dt; p.y += n.drop.y * dt; p.z += n.drop.z * dt;
       if (sweepSolids(LOB_PREV.x, LOB_PREV.y, LOB_PREV.z, p.x, p.y, p.z, BALL_R)){ p.x = LOB_PREV.x; p.z = LOB_PREV.z; n.drop.x = n.drop.z = 0; }
       const floor = groundAt(p.x, p.z, p.y + 0.3) + BALL_R;
-      if (p.y <= floor){ p.y = floor; n.drop = null; n.landed = true; if (n.onLand) n.onLand(p); burst(p, 0x888888, 3, 2, 2); clink(p); }
+      if (p.y <= floor){ p.y = floor; n.drop = null; n.landed = true; n.base = floor > DECK ? floor - BALL_R : 0; if (n.onLand) n.onLand(p); burst(p, 0x888888, 3, 2, 2); clink(p); }
       n.ring.position.set(p.x, floor - BALL_R + 0.07, p.z); n.fill.position.copy(n.ring.position).setY(n.ring.position.y - 0.005);
     } else if (!n.landed){
       n.t += dt;
@@ -145,7 +145,7 @@ export function updateGrenades(dt){
       lobAt(n.from, n.to, k, n.ball.position);
       n.ball.rotation.x += dt * 9;
       const p = n.ball.position;
-      if (sweepSolids(LOB_PREV.x, LOB_PREV.y, LOB_PREV.z, p.x, p.y, p.z, BALL_R)) bounceOff(n, LOB_PREV);   // it met a wall: it drops off it
+      if (sweepSolids(LOB_PREV.x, LOB_PREV.y, LOB_PREV.z, p.x, p.y, p.z, n.base ? 0.02 : BALL_R)) bounceOff(n, LOB_PREV);   // it met a wall: it drops off it
       else if (k >= 1){ n.landed = true; if (n.onLand) n.onLand(n.to); burst(n.to, 0x888888, 3, 2, 2); clink(p); }
     }
     // the fuse: the fill closes on the rim, the core blinks faster

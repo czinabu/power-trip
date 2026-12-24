@@ -923,13 +923,13 @@ function animateForceCast(dt, dr, R){
 
 /* HUNG FROM A LINE (game/routes/highline.js): squared to the reticle like any time he's off the ground, the body swinging
    from the left fist: trailing back with the speed, thrown forward as it stops */
-const HANG_H = 2.12, _hg = new THREE.Vector3();   // the fist over the feet
+const HANG_H = 2.9, HANG_X = -0.2, _hg = new THREE.Vector3();   // the fist over the feet (data/routes.js LINE.hang), and how far to his right the body hangs from it
 function hangFromLine(dr, vis, R, f, r){
   const L = player.ride, k = L.kind === 'line' ? 1 : 0, s = k ? L.sway : 0.05;
-  const pitch = (k ? L.dx * f.x + L.dz * f.z : 1) * s, roll = (k ? L.dx * r.x + L.dz * r.z : 0) * s;
+  const pitch = (k ? L.dx * f.x + L.dz * f.z : 1) * s, roll = (k ? L.dx * r.x + L.dz * r.z : 0) * s - 0.07;   // (a little askew: it's one hand holding all of him)
   vis.rotation.x = dr(vis.rotation.x, pitch, 12); vis.rotation.z = dr(vis.rotation.z, roll, 12);
   _hg.set(0, HANG_H, 0).applyEuler(vis.rotation);
-  vis.position.x = dr(vis.position.x, -_hg.x, 14); vis.position.y = dr(vis.position.y, HANG_H - _hg.y, 14); vis.position.z = dr(vis.position.z, -_hg.z, 14);
+  vis.position.x = dr(vis.position.x, HANG_X - _hg.x, 14); vis.position.y = dr(vis.position.y, HANG_H - _hg.y, 14); vis.position.z = dr(vis.position.z, -_hg.z, 14);
   R.head.rotation.x = dr(R.head.rotation.x, -pitch * 0.8, 10); R.head.rotation.z = dr(R.head.rotation.z, -roll * 0.8 * MIRROR, 10);
   player._lineOff = true;
 }

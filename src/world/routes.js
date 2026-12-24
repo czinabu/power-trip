@@ -438,6 +438,9 @@ export function buildRoutes(L){
   for (const m of masts) drawMast(K, m, cables, M);
   for (const c of cables) drawCable(c, M);
   drawStones(K, paths, M);
-  for (let i = n0; i < solids.length; i++) solids[i].route = true;   // (nothing the jetpack's ceiling is measured from: world/arena.js)
+  for (let i = n0; i < solids.length; i++){
+    solids[i].route = true;   // (nothing the jetpack's ceiling is measured from: world/arena.js)
+    if (!solids[i].box) solids[i].thin = true;   // (a mast's post hides nobody: whoever stands on its deck is in plain view)
+  }
   shared.routes = { stops, masts, cables, paths, posts };
 }

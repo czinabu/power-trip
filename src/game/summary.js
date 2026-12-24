@@ -9,7 +9,7 @@ import { BOON_BY_ID } from '../data/boons.js';
 import { showBanner } from '../ui/banners.js';
 import { icon } from '../ui/icons.js';
 import { overlay, survivalUnlocked, refreshSurvivalLock, refreshGateLock, setOverlayState } from '../ui/menus.js';
-import { closeReadout } from './readout.js';
+import { closeReadout, beatenBy } from './readout.js';
 import { readoutSummaryHtml } from '../ui/readout-ui.js';
 import { campaignWon } from './campaign.js';
 import { storyHero, epilogueText, chapterOrder, victoryLine } from '../data/campaign.js';
@@ -67,14 +67,16 @@ function renderRunSummary(){
   }
   // what the run paid goes first (.rs-pay: ui/payoff-ui.js fills it when the screen comes up), then the fight itself: beside it
   // where there's room, folded to one line under it where there isn't
+  // A FALL says what beat you, and leaves the score and the numbers folded (Survival's end is its result: the score stays up)
+  const score = '<div class="rs-score">SCORE <b>' + s.score.toLocaleString() + '</b>' +
+    (s.newBest ? '<span class="rs-best new">★ NEW BEST</span>' : '<span class="rs-best">BEST ' + s.best.toLocaleString() + '</span>') + '</div>';
+  const fell = !s.won, by = fell ? beatenBy() : '';
   el.className = '';
   el.innerHTML =
-    '<div class="rs-head"><div class="rs-title">' + title + '</div>' +
-    '<div class="rs-score">SCORE <b>' + s.score.toLocaleString() + '</b>' +
-      (s.newBest ? '<span class="rs-best new">★ NEW BEST</span>' : '<span class="rs-best">BEST ' + s.best.toLocaleString() + '</span>') + '</div></div>' +
+    '<div class="rs-head"><div class="rs-title">' + title + '</div>' + (by ? '<p class="rs-by">' + by + '</p>' : '') + (fell && !s.endless ? '' : score) + '</div>' +
     '<div class="rs-cols"><div class="rs-pay"></div><div class="rs-fight">' +
       (s.medals ? medalResultsHtml(s.medals) : '') +
-      '<details class="rs-more" open><summary>THE FIGHT</summary><div class="rs-grid" style="--n:' + across + '">' + grid + '</div>' + boonHtml + readoutSummaryHtml() + '</details>' +
+      '<details class="rs-more"' + (fell ? '' : ' open') + '><summary>THE FIGHT</summary>' + (fell && !s.endless ? score : '') + '<div class="rs-grid" style="--n:' + across + '">' + grid + '</div>' + boonHtml + readoutSummaryHtml() + '</details>' +
     '</div></div>';
   el.style.display = 'block';
 }

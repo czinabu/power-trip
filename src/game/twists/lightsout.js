@@ -8,7 +8,7 @@
 //   range, fov: a torch's reach (m) and half its spread (rad) · notice: s in the light before he's sure · lose: s out of
 //   it before he gives up · dark: × damage to a guard who hasn't seen you · line: { … }
 import * as THREE from 'three';
-import { TW, prop, unprop, line, words, beamMesh, layBeam, heroes } from './kit.js';
+import { TW, prop, unprop, line, words, beamMesh, layBeam, heroes, tell } from './kit.js';
 import { G, player, enemies } from '../../state.js';
 import { V3, rand } from '../../utils.js';
 import { playerPos } from '../../player/helpers.js';
@@ -18,6 +18,7 @@ import { holdPoolLight } from '../../fx/lights.js';
 import { bark } from '../../fx/barks.js';
 import { showBanner } from '../../ui/banners.js';
 import { sfx } from '../../audio/sfx.js';
+import { players } from '../../player/players.js';
 
 const LIT = 0, FAIL = 1, DARK = 2;
 const CALM = 0xffe9b8, WARY = 0xffb040, HOT = 0xff5a3a, RAYS = 10;
@@ -78,8 +79,10 @@ export default {
       layTorch(T, P[0], P[1], P[2], P[3], range, fov, !T.len || (S.turn + i) % 3 === 0);
       const c = a[4] === 2 ? HOT : a[4] === 1 ? WARY : CALM; T.air.material.color.setHex(c); T.fan.material.color.setHex(c); T.fan.material.opacity = a[4] === 2 ? 0.2 : 0.3;
     });
-    // two real lights: your helmet's, turned down, and the nearest torch
     if (S.p !== DARK) return;
+    // this hero's own shots give them away (each screen tells whoever runs it)
+    if ((G.gt - (player.atkPressAt ?? -9) < 0.12 || player.firing) && !((S.flashT ?? 0) > TW.t)){ S.flashT = TW.t + 0.12; tell(['flash']); }
+    // two real lights: your helmet's, turned down, and the nearest torch
     const p = playerPos(), H = TW.lights[0] || (TW.lights[0] = holdPoolLight(0xbcd4ff, 0, 7)), N = TW.lights[1] || (TW.lights[1] = holdPoolLight(CALM, 0, 9));
     if (H){ H.position.set(p.x + Math.sin(G.yaw) * 1.6, p.y + 1.9, p.z + Math.cos(G.yaw) * 1.6); H.intensity = 2.2; }
     if (N){
@@ -97,7 +100,7 @@ export default {
       for (const e of s.foes) this.blind(e, tw);
     }
     if (S.p !== DARK) return;
-    const hs = heroes(), shot = G.gt - (player.atkPressAt ?? -9) < 0.12 || player.firing;
+    const hs = heroes(), loud = S.loud && TW.t - S.loud.t < 0.15 ? S.loud : null;
     S.at = []; S.on = 0; S.left = 0;
     for (const e of s.foes){
       if (e.dead || e.converted || !enemies.includes(e) || !e.patrol) continue;
@@ -119,7 +122,7 @@ export default {
         else if (hurt && h){   // hit from the dark: he swings his light the way it came from
           e.patrol.look = { x: h.pos.x, z: h.pos.z, t: 1.8 };
           for (const f of s.foes) if (f !== e && unaware(f) && !f.dead && Math.hypot(f.group.position.x - p.x, f.group.position.z - p.z) < 7) f.patrol.look = { x: h.pos.x + rand(-2, 2), z: h.pos.z + rand(-2, 2), t: 1.4 };
-        } else if (shot && !e.patrol.look && Math.hypot(player.group.position.x - p.x, player.group.position.z - p.z) < (tw.flash ?? 9)) e.patrol.look = { x: player.group.position.x, z: player.group.position.z, t: 1.2 };
+        } else if (loud && !e.patrol.look && Math.hypot(loud.x - p.x, loud.z - p.z) < (tw.flash ?? 9)) e.patrol.look = { x: loud.x, z: loud.z, t: 1.2 };
         S.at.push([r1(p.x), r1(p.y), r1(p.z), r1(yaw * 10) / 10, hit ? 1 : 0]);
       } else {
         S.on++; e.fromDark = 0;
@@ -129,6 +132,8 @@ export default {
       }
     }
   },
+  // a muzzle flash in the dark, on whichever screen
+  heard(tw, a, mine){ if (a[0] !== 'flash') return; const h = (!mine && players.find(q => !q.local)) || players[0]; TW.s.loud = { x: h.pos.x, z: h.pos.z, t: TW.t }; },
   // he can't see you: he stands where he is and works his torch across the room
   blind(e, tw){
     if (e.dead) return;

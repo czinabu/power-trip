@@ -15,7 +15,6 @@ import { G } from '../../state.js';
 import { V3, clamp } from '../../utils.js';
 import { damageEnemy } from '../../enemies/damage.js';
 import { showBanner } from '../../ui/banners.js';
-import { floater } from '../../fx/floaters.js';
 import { burst } from '../../fx/particles.js';
 import { groundRing } from '../../fx/ink.js';
 import { sfx, S as SFX } from '../../audio/sfx.js';
@@ -42,7 +41,6 @@ export default {
     S.fill.position.set(S.x, 0.09, S.z); S.fill.scale.setScalar(Math.max(0.01, r * Math.sqrt(clamp(S.m, 0, 1))));
     S.pips.forEach((m, i) => m.material.color.setHex(i < S.part ? GOLD : col));
   },
-  target(){ const S = TW.s; return S.who === 3 || S.who === 0 ? null : null; },
   status(tw){
     const S = TW.s, n = tw.parts ?? 3; if (S.part >= n) return null;
     const w = tw.words || {}, say = S.who === 1 ? words(w.mine, 'HOLD THE DOOR') : S.who === 2 ? words(w.both, 'DRIVE HIM OFF HIS DOOR') : words(w.his, 'TAKE HIS DOOR');

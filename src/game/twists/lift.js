@@ -11,7 +11,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { TW, prop, unprop, line, words, smooth, laneMesh, layLane, heroes, hurtMe, shoveMe, foesIn, hurtFoe, puffAt, beamMesh, layBeam } from './kit.js';
-import { G, player, solids } from '../../state.js';
+import { G, solids } from '../../state.js';
 import { V3, rand, clamp, dampToward } from '../../utils.js';
 import { playerPos } from '../../player/helpers.js';
 import { solidsChanged } from '../../world/collision.js';
@@ -153,5 +153,5 @@ export default {
   snap(){ const S = TW.s; return [S.p, Math.round(S.w * 100) / 100, Math.round((S.sag || 0) * 10) / 10]; },
   sync(tw, w){ const S = TW.s; if (S.p !== w[0]) S.t = 0; S.p = w[0]; S.w = w[1]; S.sag = w[2]; },
   done(){ const S = TW.s; if (S.p === LIFT || S.p === SNAP) S.p = BROKEN; },
-  end(){ const S = TW.s; if (S.sol) solid(S, false); if (player) S.reach = 0; },
+  end(){ const S = TW.s; if (S.sol) solid(S, false); },
 };

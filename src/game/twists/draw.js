@@ -7,7 +7,7 @@
 //   name, kicker · near: m he will start it at · wait: [least, most] s before he goes for it · window: s you have ·
 //   dmg: his shot · grit: × his health if the draw goes his way · line: { … }
 import * as THREE from 'three';
-import { TW, ev, defineEvent, prop, line, words, ringMesh, beamMesh, layBeam, pickHero, puffAt } from './kit.js';
+import { TW, ev, defineEvent, prop, line, words, ringMesh, beamMesh, layBeam, pickHero, puffAt, tell } from './kit.js';
 import { G, player, enemies } from '../../state.js';
 import { V3, rand, clamp } from '../../utils.js';
 import { damageEnemy } from '../../enemies/damage.js';
@@ -21,6 +21,7 @@ import { floater } from '../../fx/floaters.js';
 import { burst } from '../../fx/particles.js';
 import { S as SFX, sfx } from '../../audio/sfx.js';
 import { gust } from '../../audio/director.js';
+import { players } from '../../player/players.js';
 
 const FACE = 0, WAIT = 1, DRAW = 2, OVER = 3;
 const alive = (e) => e && !e.dead && !e.converted && enemies.includes(e);
@@ -69,7 +70,9 @@ export default {
     }
     if (S.ring){ S.ring.visible = S.p === WAIT || S.p === DRAW; S.ring.material.color.setHex(S.p === DRAW ? 0xffffff : 0xffb050); S.ring.position.set(S.x, groundAt(S.x, S.z, 3) + 0.08, S.z); S.ring.scale.setScalar(S.p === DRAW ? 1.9 : 1.2 + 0.12 * Math.sin(S.t * 5)); }
     else if (S.x != null) S.ring = prop(ringMesh(0xffb050, 0.12, 0.85));
-    if (S.p !== S.was){ S.was = S.p; if (S.p === DRAW){ sfx(1900, 0.22, 'triangle', 0.09, 1900); G.shake = Math.max(G.shake, 0.15); } }
+    if (S.p !== S.was){ S.was = S.p; if (ctx.guest) S.from = G.gt - (S.p === WAIT ? -0.2 : 0.02); if (S.p === DRAW){ sfx(1900, 0.22, 'triangle', 0.09, 1900); G.shake = Math.max(G.shake, 0.15); } }
+    // this screen's own trigger, told to whoever runs it (a partner's counts as much as yours)
+    if ((S.p === WAIT || S.p === DRAW) && S.sent !== player.atkPressAt && (player.atkPressAt ?? -9) >= S.from && player.hp > 0 && !player.downed && !G.cutscene){ S.sent = player.atkPressAt; tell(['draw', S.p]); }
     if (ctx.guest || S.p === OVER) return;
     const e = S.e;
     if (!alive(e)){ this.over(tw, S, 'rude'); return; }
@@ -85,15 +88,20 @@ export default {
       if (!S.said && S.t > 2){ S.said = true; showBanner(e.callName, line(tw), 4.2, { kicker: words(tw.kicker, 'HE WANTS TO DRAW') }); sfx(196, 1.2, 'triangle', 0.05, 196); }
       const clear = d < (tw.near ?? 17) && d > 3 && !segBlockedTall(h.pos.x, h.pos.z, p.x, p.z, 1.45);
       S.face = clear ? S.face + dt : 0;
-      if (S.face > 1.6 && S.t > 4.4){ S.p = WAIT; S.t = 0; S.go = rand(...(tw.wait || [1.7, 3.6])); S.press = G.gt + 0.2; }
+      if (S.face > 1.6 && S.t > 4.4){ S.p = WAIT; S.t = 0; S.go = rand(...(tw.wait || [1.7, 3.6])); S.from = G.gt + 0.2; }
       else if (S.t > (tw.bored ?? 24)){ this.over(tw, S, 'bored'); return; }
     } else if (S.p === WAIT){
-      if (shot || (player.atkPressAt ?? -9) > S.press){ this.over(tw, S, 'soon', h); return; }
-      if (S.t > S.go){ S.p = DRAW; S.t = 0; S.press = G.gt; S.win = (tw.window ?? 0.75) / clamp(diffDmgMul(), 0.75, 1.5); floater(V3(p.x, p.y + 2.5, p.z), 'DRAW!', '#ffffff', 'key'); e.kick = 0.6; }
+      if (shot){ this.over(tw, S, 'soon', h); return; }
+      if (S.t > S.go){ S.p = DRAW; S.t = 0; S.from = G.gt; S.win = (tw.window ?? 0.75) / clamp(diffDmgMul(), 0.75, 1.5) + (players.length > 1 ? 0.25 : 0); floater(V3(p.x, p.y + 2.5, p.z), 'DRAW!', '#ffffff', 'key'); e.kick = 0.6; }
     } else if (S.p === DRAW){
-      if (shot || (player.atkPressAt ?? -9) >= S.press) this.over(tw, S, 'won', h);
+      if (shot) this.over(tw, S, 'won', h);
       else if (S.t > S.win) this.over(tw, S, 'late', h);
     }
+  },
+  heard(tw, a, mine){
+    const S = TW.s;
+    if (a[0] !== 'draw' || (S.p !== WAIT && S.p !== DRAW) || !alive(S.e)) return;
+    this.over(tw, S, a[1] === DRAW && S.p === DRAW ? 'won' : 'soon', (!mine && players.find(q => !q.local)) || players[0]);
   },
   over(tw, S, how, h){
     const e = S.e;

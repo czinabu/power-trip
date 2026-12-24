@@ -7,7 +7,7 @@
 //   its light warns · dmg, spd: a sting's · stay: seconds before she calls them off · open: seconds open · ward: × the
 //   damage she takes while she watches · line: { … }
 import * as THREE from 'three';
-import { TW, prop, unprop, line } from './kit.js';
+import { TW, prop, line } from './kit.js';
 import { ready, takeFoe, ours, giveFoe, openFoe, faceTo, hop, hopping, openSpot, nearHero, worn } from './foehand.js';
 import { G, player, bolts } from '../../state.js';
 import { V3, rand } from '../../utils.js';

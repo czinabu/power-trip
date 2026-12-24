@@ -8,7 +8,7 @@
 //   reach (m) · ward: [× the damage he takes with 3, 2, 1, 0 plates left on him] · open: seconds open as one comes off ·
 //   lift: { foe } the damage it does his troops · high: metres up it hangs · line, bare: { … }
 import * as THREE from 'three';
-import { TW, prop, unprop, line, words, ringMesh, discMesh, heroes, meIn, foesIn } from './kit.js';
+import { TW, prop, line, words, ringMesh, discMesh, heroes, meIn, foesIn } from './kit.js';
 import { openFoe, openSpot } from './foehand.js';
 import { G, player, isMando } from '../../state.js';
 import { V3, rand, clamp } from '../../utils.js';

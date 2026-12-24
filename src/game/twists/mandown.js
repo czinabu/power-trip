@@ -144,7 +144,6 @@ export default {
   snap(){ const S = TW.s, g = S.F && S.F.g; return g ? [S.p, Math.round(g.position.x * 100) / 100, Math.round(g.position.z * 100) / 100, Math.round(g.rotation.y * 100) / 100, Math.round(S.w * 100) / 100, S.i, S.alone ? 1 : 0] : null; },
   sync(tw, w){ const S = TW.s; S.p = w[0]; S.gx = w[1]; S.gz = w[2]; S.gy = w[3]; S.w = w[4]; S.i = w[5]; S.alone = !!w[6]; },
   done(){ const S = TW.s; if (S.F){ S.p = BACK; S.t = -99; } },
-  fadeOwn: false,
   end(){
     const S = TW.s, F = S.F;
     if (!F) return;

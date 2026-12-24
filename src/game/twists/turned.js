@@ -7,12 +7,11 @@
 //   first, every: seconds before it hums, and between (rage: rageEvery) · note: seconds a note takes · chip: the share of
 //   its health in hits that stops it · open: seconds open when it's stopped · turn: seconds a squadmate stays turned ·
 //   fire: { dmg, every } his shots · reach: m to shake him out of it · ring: { dmg, spd, len } · col · line: { … }
-import { TW, prop, line, ringMesh, ev } from './kit.js';
+import { TW, prop, line, ringMesh, ev, heroes } from './kit.js';
 import { ready, takeFoe, ours, giveFoe, openFoe, faceTo, hop, hopping, openSpot, nearHero } from './foehand.js';
 import { G } from '../../state.js';
 import { V3 } from '../../utils.js';
 import { allies } from '../../allies/squad.js';
-import { heroes } from './kit.js';
 import { diffTellMul } from '../../data/difficulty.js';
 import { showBanner } from '../../ui/banners.js';
 import { floater } from '../../fx/floaters.js';

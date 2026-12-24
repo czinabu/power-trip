@@ -26,15 +26,20 @@ import { makeBeacon } from '../objectives.js';
 const LIFE = 10.5, GUN = 2.2, SHOCK = 3.3, ROCKETS = 4.3;   // seconds into a launch: it's gone · the cannon fires · the shock lands · the rockets go
 const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.6, metalness: 0.35, ...o });
 
-// a fat old transport: a clam of a hull with its cargo pods slung under it, three engines and a painted band
+// a fat old transport: a clam of a hull with its cargo pods slung under it, three engines, a painted band and its lamps.
+// You only ever see it from below, so its paint carries the light the snow throws back up at it.
 function transportMesh(c){
-  const g = new THREE.Group(), hull = std(c[0]), dark = std(0x3a4048), band = std(c[1]);
-  const body = new THREE.Mesh(new THREE.SphereGeometry(1, 22, 14), hull); body.scale.set(4.4, 1.7, 9.5); g.add(body);
-  const lip = new THREE.Mesh(new THREE.SphereGeometry(1, 22, 14), dark); lip.scale.set(4.6, 0.55, 9.7); lip.position.y = -0.35; g.add(lip);
-  const stripe = new THREE.Mesh(new THREE.TorusGeometry(1, 0.1, 6, 28), band); stripe.scale.set(4.25, 1.66, 4); stripe.position.z = 2.6; g.add(stripe);
-  for (const x of [-1.5, 1.5]) for (const z of [-4.2, -0.6, 3]){ const m = new THREE.Mesh(new THREE.BoxGeometry(2.3, 1.7, 3), z === -0.6 ? band : dark); m.position.set(x, -1.6, z); g.add(m); }
-  const bridge = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.9, 1.8), dark); bridge.position.set(0, 1.7, 5); g.add(bridge);
-  for (const x of [-2, 0, 2]){ const e = new THREE.Mesh(new THREE.CircleGeometry(0.75, 14), new THREE.MeshBasicMaterial({ color: 0xffd08a, toneMapped: false })); e.position.set(x, 0, -9.3 + Math.abs(x) * 0.6); e.rotation.y = Math.PI; g.add(e); }
+  const g = new THREE.Group(), lit = (color, k) => std(color, { emissive: color, emissiveIntensity: k }), hull = lit(c[0], 0.42), dark = lit(0x5a6472, 0.4), band = lit(c[1], 0.2);
+  const add = (geo, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); g.add(m); return m; };
+  add(new THREE.SphereGeometry(1, 22, 14), hull).scale.set(4.4, 1.7, 9.5);
+  add(new THREE.SphereGeometry(1, 22, 14), dark, 0, -0.35).scale.set(4.6, 0.55, 9.7);
+  add(new THREE.TorusGeometry(1, 0.1, 6, 28), band, 0, 0, 2.6).scale.set(4.25, 1.66, 4);
+  const pod = new THREE.BoxGeometry(2.3, 1.7, 3), rib = new THREE.BoxGeometry(2.42, 0.2, 0.34);
+  for (const x of [-1.5, 1.5]) for (const z of [-4.2, -0.6, 3]){ add(pod, z === -0.6 ? band : hull, x, -1.6, z); for (const k of [-0.8, 0.8]) add(rib, dark, x, -2.42, z + k); }
+  add(new THREE.BoxGeometry(1.8, 0.9, 1.8), dark, 0, 1.7, 5);
+  const lamp = new THREE.MeshBasicMaterial({ color: 0xffe2a8, toneMapped: false }), bulb = new THREE.SphereGeometry(0.2, 8, 6);
+  for (const s of [-1, 1]) for (const [x, z] of [[2.1, 7.4], [3.7, 3.4], [4.2, -1.2], [3.3, -5.4]]) add(bulb, lamp, s * x, -0.62, z);
+  for (const x of [-2, 0, 2]) add(new THREE.CircleGeometry(0.75, 14), new THREE.MeshBasicMaterial({ color: 0xffd08a, toneMapped: false }), x, 0, -9.3 + Math.abs(x) * 0.6).rotation.y = Math.PI;
   return g;
 }
 // a black fighter: a ball between two slabs

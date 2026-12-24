@@ -64,6 +64,9 @@ const install = () => {
       const e = duel(), marks = D().marks || [0.8, 0.56], echoes = () => live().filter(x => x.echo != null);
       player.lockTarget = e; wear(e, marks[0]); need(until(() => S().phase === 2, 900), 'it never went out'); need(!player.lockTarget, 'the lock gives it away');
       need(echoes().length === 2 && S().at.length === 3, echoes().length + ' echoes'); step(20);
+      // the three of them side by side, near enough to be squared up to: nothing about one says which it is
+      { const three = [e, ...echoes()], face = (x) => { put(x.group.position.x + 3, x.group.position.z); step(8); const u = x.group.userData, c = (m) => m && m.color ? m.color.getHexString() : '-'; return [x.veil, x.state, c(u.bodyMat), u.bladeGlow ? c(u.bladeGlow.material) : '-', x.group.scale.x.toFixed(2), !!(x.postBar && x.postBar.visible), !!(x.formTag && x.formTag.visible), !!(u.guardArc && u.guardArc.visible)].join(' '); };
+        const say = three.map(face); need(new Set(say).size === 1, 'one of them looks different: ' + say.join(' | ')); }
       const id = tw().events; hit(S().fake[0], 30); step(3); need(echoes().length === 1 && saw('blast', id), 'an echo struck did not burst'); note('struck an echo'); step(60);
       hit(e, 30); step(3); need(S().phase === 0 && open(e) && !echoes().length, 'the true one struck, and nothing came of it');
       rest(); wear(e, marks[1]); need(until(() => S().phase === 2, 900), 'it did not go again'); soft(); need(until(() => S().phase === 3, 900), 'it sings for ever'); until(() => S().phase === 0, 300); need(hurt(), 'too slow, and it cost nothing');

@@ -121,6 +121,7 @@ const PLAYS = {
   voices: ['gate-wake', ['jedi', 'trooper'], async () => {
     await duelOn(); await wear(0.77); await until(guest, () => C.S().phase === 2 && C.live().length >= 3, 14, 'three of it on the guest\'s screen'); await guest.waitForTimeout(400);
     const gap = await guest.evaluate(() => { const S = C.S(), a = S.at[S.who], p = C.foe().group.position; return Math.hypot(a[0] - p.x, a[1] - p.z); }); need(gap < 1.2, 'the ring that sings is ' + gap.toFixed(1) + ' m from the one that does');
+    const odd = await guest.evaluate(() => { const three = C.live().filter(e => C.S().at.some(a => Math.hypot(a[0] - e.group.position.x, a[1] - e.group.position.z) < 1.2) && e.type === C.foe().type); C.look(three[0].group.position); return three.length !== 3 ? three.length + ' of them' : three.some(e => !e.veil || (e.formTag && e.formTag.visible) || (e.postBar && e.postBar.visible)) ? 'a badge over one of them' : null; }); need(!odd, 'on the guest\'s screen: ' + odd);
     // the guest strikes a false one, then the true one
     await guest.evaluate(() => { const f = C.live().find(e => e !== C.foe() && e.type === C.foe().type); C.hit(f, 30); }); await until(host, () => C.S().fake.length === 1, 5, 'an echo bursting for the guest'); await guest.waitForTimeout(900);
     await guest.evaluate(() => C.hit(C.foe(), 30)); await until(host, () => C.S().phase === 0, 4, 'the guest finding the true one'); await until(guest, () => C.live().length === 1, 6, 'the echoes going out on the guest\'s screen');

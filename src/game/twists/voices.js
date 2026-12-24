@@ -7,7 +7,7 @@
 //   open: seconds open when it's found · burst: { dmg, r } a false one's · strike: { dmg, r } the true one's, when you
 //   were too slow · col · line: { … } · name, kicker, ask, found: its words (a travelling one's: data/twist-deck.js)
 import { TW, prop, line, words, ringMesh, ev, foesIn, paceOf } from './kit.js';
-import { ready, takeFoe, giveFoe, openFoe, faceTo, hop, hopping, openSpot, caughtAt, nearHero, worn } from './foehand.js';
+import { ready, takeFoe, ours, giveFoe, openFoe, faceTo, hop, hopping, openSpot, caughtAt, nearHero, worn } from './foehand.js';
 import { G, player, enemies } from '../../state.js';
 import { V3, rand } from '../../utils.js';
 import { spawnEnemy } from '../../enemies/spawn.js';
@@ -34,6 +34,7 @@ export default {
     // while it sings: its bars and its badge would give it away, on every screen
     const on = S.phase === 2;
     if (e) e.veil = on;
+    if (ctx.guest) for (const f of enemies) if (f !== e) f.veil = on && S.at.some(a => Math.hypot(f.group.position.x - a[0], f.group.position.z - a[1]) < 1.2);   // (its echoes, on a partner's screen)
     if (S.phase === 1 && S.was !== 1 && player.lockTarget){ player.lockTarget = null; player.focusOn = false; player.lockLoose = false; }   // (and so would a lock)
     S.was = S.phase;
     S.rings.forEach((m, i) => {
@@ -61,7 +62,15 @@ export default {
 function clear(S){
   for (const f of S.fake || []) drop(f);
   S.fake = []; S.phase = 0;
-  const e = S.foe; if (e){ e.veil = false; giveFoe(e); }
+  for (const f of enemies) if (f.veil) f.veil = false;
+  const e = S.foe; if (e) giveFoe(e);
+}
+// an echo has to look just like it: the tint and the blade its mission gave it too
+function twin(f, e){
+  const a = e.group.userData, b = f.group.userData;
+  if (a.bodyMat && b.bodyMat) b.bodyMat.color.copy(a.bodyMat.color);
+  if (a.bladeGlow && b.bladeGlow) b.bladeGlow.material.color.copy(a.bladeGlow.material.color);
+  f.form = e.form;   // (a partner's screen colours the blade by it: net/foes.js)
 }
 function drop(f){
   const i = enemies.indexOf(f);
@@ -95,10 +104,10 @@ function run(tw, S, e, dt){
       if (i === S.who){ p.x = c.x; p.z = c.z; e.group.visible = true; e.ward = null; e.hyper = false; faceTo(e, hp.x, hp.z); S.hp = e.hp; continue; }
       spawnEnemy(e.type, V3(c.x, 0, c.z), { look: e.look, keep: true });
       const f = enemies[enemies.length - 1];
-      f.group.scale.copy(e.group.scale); f.state = 'chase'; f.st = 0; f.aiHold = true; f.home = V3(c.x, 0, c.z); f.veil = true; f.echo = i;
-      f.hp = f.maxHp = e.maxHp; f.hpFloor = e.maxHp * 0.5; f.group.position.y = 0;
+      f.group.scale.copy(e.group.scale); f.group.position.y = 0; twin(f, e); f.veil = true; f.echo = i;
+      f.hp = f.maxHp = e.maxHp; f.hpFloor = e.maxHp * 0.5;
       if (f.dp) f.dp = { ...f.dp, block: 0, counter: 0 };
-      faceTo(f, hp.x, hp.z); S.fake.push(f);
+      takeFoe(f); faceTo(f, hp.x, hp.z); S.fake.push(f);   // (held as the true one is, so they stand the same)
     }
     S.phase = 2; S.t = 0; S.note = -1; S.wait = (tw.wait || [7, 5])[S.n > 1 ? 1 : 0] * diffTellMul();
   } else if (S.phase === 2){
@@ -108,7 +117,7 @@ function run(tw, S, e, dt){
     for (const f of [...S.fake]){
       const fp = f.group.position;
       faceTo(f, hp.x, hp.z, dt, 5);
-      if (f.hp >= f.maxHp && !f.dead && enemies.includes(f) && (f.state === 'chase' || f.state === 'recover')) continue;
+      if (f.hp >= f.maxHp && ours(f) && enemies.includes(f)) continue;
       S.fake.splice(S.fake.indexOf(f), 1); S.at[f.echo][2] = 1;
       const x = S.at[f.echo][0], z = S.at[f.echo][1], B = tw.burst || {};
       drop(f); dark(fp.x, fp.z, col, 18);
@@ -116,7 +125,7 @@ function run(tw, S, e, dt){
       floater(V3(x, 2.4, z), 'AN ECHO', '#c9a2ff', 'key'); sfx(180, 0.5, 'sawtooth', 0.05, 60);
     }
     // the true one
-    if (e.hp < S.hp || e.state !== 'sig'){ found(tw, S, e); return; }
+    if (e.hp < S.hp || !ours(e)){ found(tw, S, e); return; }
     if (S.t < S.wait) return;
     // too long: they go out, and it's on you
     for (const f of S.fake){ dark(f.group.position.x, f.group.position.z, col, 10); drop(f); }

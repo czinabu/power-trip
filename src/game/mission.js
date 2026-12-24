@@ -91,6 +91,7 @@ import { navRoute } from '../enemies/nav.js';
 import { offerWork, takeWork, takeCall, resetWork, workSnap, workGuest } from './handwork.js';
 import { ADVANCE_KIND, FLEE_KIND, bindJourney, journeyAfter, updateJourney, journeySnap, journeySync, clearJourney, journeySpot, journeyPlace } from './journey.js';
 import { EXTRACT_KIND, ESCAPE_KIND, bindEndings, updateEndings, endingAfter, endingSnap, endingSync, endingSpot, clearEndings } from './endings.js';
+import { payoffBegin } from './payoff.js';
 
 const RED = 0xff4a3a, GREEN = 0x7bffae;
 const M = { on: false, def: null, i: 0, o: null, s: null, markers: [], props: [], fx: [], panelT: 0, waitT: 0, endT: 0, won: false,
@@ -112,6 +113,7 @@ export function missionDone(id, hero){ try { return localStorage.getItem('sw_mis
 export function startMission(id = 'refuge', fromObjective = 0, guest = false, opts = {}){
   let def = missionById(id) || MISSIONS.refuge; const ch = opts.chapter || null;   // a story mission, or an arcade contract (data/arcade.js)
   clearMission();
+  if (!ch) payoffBegin('m:' + def.id, !!opts.retry);   // what this mission pays, for its results (game/payoff.js); a chapter's opens with the chapter
   if (!opts.retry) rageCk = null;   // (a fresh start fights every duel from the top: retryMission)
   if (!opts.retry) resetScenes();   // a fresh start plays the mission's scenes again (a retry after a death or an escape doesn't)
   if (!opts.retry) M.wayTold = false;   // (the hero's own way with a console is taught once a mission: data/slice-ways.js)
@@ -1751,7 +1753,7 @@ function missionComplete(){
     const results = () => {
       overlay.style.display = 'flex';
       setOverlayState('victory');
-      document.getElementById('ovsub').textContent = (def.raid ? 'RAID CLEARED · ' : def.arcade ? 'CHALLENGE WON · ' : def.side ? 'SIDE MISSION COMPLETE · ' : 'MISSION COMPLETE · ') + title;
+      document.getElementById('ovsub').textContent = (def.raid ? 'RAID CLEARED · ' : def.arcade ? 'CHALLENGE · ' : def.side ? 'SIDE MISSION · ' : '') + title;   // (over the title, which says it is won)
     };
     if (!ask) return results();
     askChoice({ kicker: 'SIDE MISSION · A CHOICE', title: q.choice.title, lines: q.choice.lines, who, options: q.choice.options, hint: 'Light or dark: it moves your own meter. It is asked once.' },
@@ -2000,9 +2002,9 @@ export function coopMissionSync(ms){
     setMarkerColor(m, r[4]);
     m.userData.beam.visible = !!r[5]; m.visible = !!r[6];
   });
-  if (ms.q && !M.quarry && M.def.quarry) M.quarry = makeQuarry(M.def.quarry[ms.hh]);
+  if (ms.q && !M.quarry && M.def.quarry) M.quarry = makeQuarry(heroKey(M.def.quarry, ms.hh));
   else if (!ms.q && M.quarry){ const q = M.quarry; scene.remove(q.g, q.tag); M.props = M.props.filter(p => p !== q.g && p !== q.tag); M.quarry = null; }
-  if (ms.v && !M.vip && M.def.escort) buildVip(M.def.escort[ms.hh]);
+  if (ms.v && !M.vip && M.def.escort) buildVip(heroKey(M.def.escort, ms.hh));   // (the host's own: a trooper's is the Mando's where he has none)
   const hud = ms.hud;
   if (M.o && hud) setObjectiveHud({ kicker: M.kick, title: M.o.title, frac: hud[1] < 0 ? null : hud[1], status: hud[0], warn: !!hud[2] });
 }

@@ -1,0 +1,183 @@
+/* POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
+   ============================================================
+   THE PAYOFF on the results screen (ui/payoff-ui.js, laid out by game/summary.js): what the run earned on the left, the fight's
+   numbers on the right, the closest prize and the next run on one band under them, then the buttons. On a narrow screen it is
+   one column, what was earned first and the fight folded to a line. In the look of the hero being played (tokens.css).
+   #overlay.paid: the whole panel · .kept: a fall's strip · .over: the list runs past the window · .hosted: a co-op guest's
+   ============================================================ */
+#runsummary .rs-pay:empty{display:none}
+#runsummary .rs-more>summary{display:none}
+#nextband{width:min(700px,100%);display:flex;flex-direction:column}
+#overlay:not(.st-victory,.st-dead) #nextband{display:none}
+/* (the fight's HUD goes: it showed through behind the words) */
+body:has(#overlay.paid[style*="flex"]) :is(#hud,#boonstrip,#banner){visibility:hidden}
+
+/* ---------- the shape ---------- */
+#overlay.paid .ov-head h2{margin:0;font:600 14px/1.2 var(--hx-label);letter-spacing:var(--hx-label-ls);color:var(--hx-soft)}
+#overlay.paid :is(#runsummary,#nextband){width:min(700px,100%)}
+#overlay.paid #runsummary{margin-top:6px}
+#overlay.paid #runsummary .rs-title{margin-bottom:8px}
+#overlay.paid #runsummary .rs-cols{display:grid;gap:14px}
+#overlay.paid #runsummary .rs-fight{min-width:0}
+#overlay.paid #runsummary .rs-grid{display:flex;flex-wrap:wrap;gap:6px}
+#overlay.paid #runsummary .rs-stat{flex:1 1 calc(100%/var(--n) - 6px);padding:9px 3px 8px}   /* (--n across: game/summary.js) */
+#overlay.paid #runsummary .rs-v{font-size:20px}
+#overlay.paid #runsummary .rs-l{font-size:12px;letter-spacing:.03em}
+#overlay.paid #runsummary .rs-readout{margin-top:10px}
+#overlay.paid #runsummary :is(.rs-medal,.rs-readout){border:0;border-radius:0;background:var(--hx-paper);box-shadow:inset 0 0 0 1px var(--hx-line),0 0 0 2px var(--hx-ink)}
+#overlay.paid #runsummary .rs-medal em{font-size:12px;letter-spacing:.06em;top:5px}
+@media (min-width:1080px){
+  #overlay.paid .ov-inner{width:min(1160px,100%)}
+  #overlay.paid .ov-head{width:100%;text-align:left}
+  #overlay.paid :is(#runsummary,#nextband){width:100%}
+  #overlay.paid #runsummary .rs-head{display:flex;align-items:baseline;justify-content:space-between;gap:24px;margin-bottom:14px}
+  #overlay.paid #runsummary :is(.rs-title,.rs-score){margin-bottom:0}
+  #overlay.paid #runsummary .rs-title{font-size:46px}
+  #overlay.paid #runsummary .rs-cols{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px;align-items:start}
+  #overlay.paid #nextband{flex-direction:row;gap:12px;align-items:stretch}
+  #overlay.paid #nextband>*{flex:1 1 0;width:auto;min-width:0}
+  [data-hero="trooper"] #overlay.paid #runsummary .rs-title{font-size:38px}
+}
+@media (min-width:1080px) and (max-height:800px){
+  #overlay.paid .ov-inner{padding-top:16px;padding-bottom:0}
+  #overlay.paid .ov-foot{display:none}
+  #overlay.paid #runsummary .rs-head{margin-bottom:10px}
+}
+/* one line to open where the fight is folded */
+@media (max-width:1079.98px){
+  #overlay.paid #runsummary .rs-more>summary{display:block;width:max-content;margin:0 auto;cursor:pointer;pointer-events:auto;list-style:none;padding:9px 12px;font:600 13px/1 var(--hx-label);letter-spacing:var(--hx-label-ls);color:var(--hx-soft)}
+  #overlay.paid #runsummary .rs-more>summary::-webkit-details-marker{display:none}
+  #overlay.paid #runsummary .rs-more>summary::after{content:' ›';display:inline-block;margin-left:6px}
+  #overlay.paid #runsummary .rs-more[open]>summary::after{transform:rotate(90deg)}
+  #overlay.paid #runsummary .rs-more>summary:hover{color:var(--hx-text)}
+}
+
+/* ---------- the paper every block sits on ---------- */
+#runsummary :is(.py-box,.py-tile,.py-kept),#closest,#overlay:is(.st-victory,.st-dead) #nextrun{border:0;border-radius:0;background:var(--hx-paper);color:var(--hx-text);
+  box-shadow:inset 0 0 0 1px var(--hx-line),0 0 0 2px var(--hx-ink);text-align:left}
+[data-hero="mando"] #runsummary :is(.py-box,.py-tile,.py-kept),[data-hero="mando"] #overlay #closest,[data-hero="mando"] #overlay:is(.st-victory,.st-dead) #nextrun{background:var(--hx-plate);clip-path:var(--hx-chamfer);box-shadow:inset 0 0 0 1px var(--hx-line)}
+
+/* ---------- the rank XP ---------- */
+#runsummary .py-box{padding:12px 16px 14px}
+#runsummary .py-box h3{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0;font:600 13px/1 var(--hx-label);letter-spacing:var(--hx-label-ls);color:var(--hx-accent-hi)}
+#runsummary .py-sum{font:700 30px/1 var(--font-ui);letter-spacing:.02em;color:var(--hx-live);font-variant-numeric:tabular-nums}
+#runsummary .py-lines{list-style:none;margin:8px 0 0;padding:0}
+#runsummary .py-lines li{display:flex;align-items:center;gap:10px;padding:5px 0;border-top:1px solid var(--hx-line);font:500 15px/1.25 var(--hx-read)}
+#runsummary .py-lines span{flex:1;min-width:0;color:var(--hx-text)}
+#runsummary .py-lines i{font-style:normal;color:var(--hx-dim)}
+#runsummary .py-lines em{font:600 12px/1 var(--hx-label);font-style:normal;letter-spacing:.08em;color:var(--hx-dim)}
+#runsummary .py-lines b{min-width:52px;text-align:right;font:600 16px/1 var(--font-ui);color:var(--hx-text);font-variant-numeric:tabular-nums}
+#runsummary .py-none{margin:8px 0 0;font:500 14px/1.35 var(--hx-read);color:var(--hx-soft)}
+#runsummary .py-rank{display:flex;align-items:center;gap:12px;margin-top:4px;padding-top:12px;border-top:1px solid var(--hx-line)}
+#runsummary .py-rank>div{flex:1;min-width:0}
+#runsummary .py-emb{flex:none;width:48px;height:48px;box-sizing:border-box;padding:5px;background:var(--hx-ink);box-shadow:inset 0 0 0 1px var(--hx-line)}
+#runsummary .py-rank.up .py-emb{box-shadow:inset 0 0 0 2px var(--hx-accent)}
+#runsummary .py-emb svg{display:block;width:100%;height:100%}
+#runsummary .py-rank h4{display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;min-height:22px;margin:0 0 7px;font:var(--hx-display-w) 20px/1 var(--hx-display);letter-spacing:var(--hx-display-ls);color:var(--hx-text)}
+#runsummary .py-new{padding:5px 8px;font:700 12px/1 var(--hx-label);font-style:normal;letter-spacing:.1em;color:var(--hx-on-accent);background:var(--hx-accent)}
+#runsummary .py-bar{position:relative;height:10px;background:var(--hx-ink);box-shadow:0 0 0 2px var(--hx-ink),inset 0 0 0 1px var(--hx-line)}
+#runsummary .py-bar i{position:absolute;left:0;top:0;bottom:0}
+#runsummary .py-bar .was{background:var(--hx-soft)}
+#runsummary .py-bar .got{background:var(--hx-live)}
+#runsummary .py-bar.full .was{background:var(--hx-accent)}
+#runsummary .py-to{margin:7px 0 0;font:500 13px/1.2 var(--hx-label);letter-spacing:.04em;color:var(--hx-soft)}
+#runsummary .py-to b{color:var(--hx-text);font-weight:600;font-variant-numeric:tabular-nums}
+#runsummary .py-chips,#runsummary .py-chips div{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+#runsummary .py-chips{margin-top:10px}
+#runsummary .py-chips b{font:600 12px/1 var(--hx-label);letter-spacing:.08em;color:var(--hx-dim)}
+#runsummary .py-chips span{padding:4px 8px;font:500 13px/1.2 var(--hx-read);color:var(--hx-text);background:var(--hx-paper-2);box-shadow:inset 0 0 0 1px var(--hx-line)}
+#runsummary .py-chips>:has(+div){margin-right:6px}
+
+/* ---------- the tiles ---------- */
+#runsummary .py-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr));gap:10px;margin-top:12px}
+#runsummary .py-tile{display:flex;gap:12px;padding:10px;min-width:0}
+#runsummary .py-pic{flex:none;position:relative;display:grid;place-items:center;width:104px;height:104px;background:var(--hx-paper-solid);box-shadow:0 0 0 2px var(--hx-ink);color:var(--c,var(--hx-accent-hi));overflow:hidden}
+#runsummary .py-pic svg{width:46px;height:46px}
+#runsummary .py-pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#runsummary .py-tx{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start}
+#runsummary .py-tx h5{margin:2px 0 6px;font:600 12px/1 var(--hx-label);letter-spacing:.1em;color:var(--hx-accent-hi)}
+#runsummary .py-tx h4{margin:0 0 4px;font:var(--hx-display-w) 18px/1.1 var(--hx-display);letter-spacing:var(--hx-display-ls);color:var(--hx-text)}
+#runsummary .py-tx p{margin:0 0 8px;font:500 13.5px/1.35 var(--hx-read);color:var(--hx-soft)}
+#runsummary .py-fit{margin-top:auto;padding:8px 14px;border:0;border-radius:0;font:600 12.5px/1 var(--hx-label);letter-spacing:.1em;color:var(--hx-on-accent);background:var(--hx-accent);box-shadow:0 0 0 2px var(--hx-ink)}
+#runsummary .py-fit:hover{background:var(--hx-accent-hi)}
+#runsummary .py-fit.done{cursor:default;color:var(--hx-soft);background:var(--hx-paper-2);box-shadow:inset 0 0 0 1px var(--hx-line)}
+#runsummary .py-rest{margin:8px 2px 0;text-align:left;font:500 14px/1.35 var(--hx-read);color:var(--hx-soft)}
+
+/* ---------- a fall: what was kept ---------- */
+#runsummary .py-kept{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-bottom:10px;padding:10px 14px}
+#runsummary .py-kept>b{font:600 12px/1 var(--hx-label);letter-spacing:var(--hx-label-ls);color:var(--hx-dim)}
+#runsummary .py-kept .xp{font:700 18px/1 var(--font-ui);color:var(--hx-live)}
+#runsummary .py-kept .new{display:inline-flex;align-items:center;gap:5px;font:600 14px/1 var(--hx-read);color:var(--hx-accent-hi)}
+#runsummary .py-kept .new svg{width:15px;height:15px}
+#runsummary .py-kept small{font:500 13px/1.3 var(--hx-read);color:var(--hx-soft)}
+
+/* ---------- the way on: the closest prize, and the next run ---------- */
+#closest{display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px;box-sizing:border-box;margin-top:12px;padding:9px 14px;cursor:default}
+#closest[hidden],#overlay.vpicking #closest{display:none}
+#closest .nr-k,#overlay:is(.st-victory,.st-dead) #nextrun .nr-k{flex:none;font:600 12px/1 var(--hx-label);letter-spacing:.1em;color:var(--hx-dim)}
+#closest .cl-ic{flex:none;position:relative;display:grid;place-items:center;width:52px;height:52px;margin:-3px 0;color:var(--c,var(--hx-accent-hi));background:var(--hx-paper-solid);box-shadow:0 0 0 2px var(--hx-ink);overflow:hidden}
+#closest .cl-ic svg{width:28px;height:28px}
+#closest .cl-ic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#closest .cl-tx{flex:1 1 150px;min-width:0;display:flex;flex-direction:column;gap:3px}
+#closest .cl-tx b{font:600 15px/1.15 var(--hx-read);color:var(--hx-text)}
+#closest .cl-tx em{font:500 13px/1.2 var(--hx-read);font-style:normal;color:var(--hx-soft)}
+#closest .cl-bar{flex:0 1 90px;height:7px;background:var(--hx-ink);box-shadow:0 0 0 1px var(--hx-line)}
+#closest .cl-bar i{display:block;height:100%;background:var(--hx-live)}
+#closest .cl-n{flex:none;font:600 13px/1 var(--font-ui);color:var(--hx-soft);font-variant-numeric:tabular-nums}
+#overlay:is(.st-victory,.st-dead) #nextrun{width:100%;margin-top:12px}
+#nrWhat{font-family:var(--hx-label)}
+#nrWhat .nr-pay{display:inline-block;font-weight:700;color:var(--hx-live)}
+#overlay:is(.st-victory,.st-dead) #vchange{border:0;border-radius:0;font-family:var(--hx-label);color:var(--hx-soft);background:var(--hx-paper-2);box-shadow:inset 0 0 0 1px var(--hx-line)}
+#overlay:is(.st-victory,.st-dead) #vchange:hover{color:var(--hx-text);box-shadow:inset 0 0 0 1px var(--hx-accent)}
+#overlay.hosted :is(#vchange,#restartBtn){display:none!important}   /* (a co-op guest: the host picks the next run) */
+#overlay.vpicking #runsummary :is(.rs-pay,.rs-more){display:none}   /* (CHANGE is open: the picker gets the room) */
+#overlay .ov-actions .btn.cant{cursor:default;opacity:.62}
+
+/* the buttons stay in reach however long the list above them is: a bar along the bottom edge, the window's full width */
+#overlay.paid .ov-actions{box-sizing:border-box;width:100%;margin-top:10px;padding:10px 0}
+@media (min-height:600px){
+  #overlay.paid:not(.vpicking) .ov-actions{position:sticky;bottom:0;z-index:2}
+  #overlay.paid.over:not(.vpicking) .ov-actions{background:#04060e;box-shadow:0 0 0 100vmax #04060e;clip-path:inset(0 -100vmax)}
+}
+
+/* ---------- what a win pays: on a mission's card and its panel (ui/missions-ui.js), on a chapter's briefing (game/campaign.js) ---------- */
+.msn .mtn{min-width:0}
+.msn .mpay{flex:none;display:inline-flex;align-items:center;gap:4px;margin-left:auto;font:600 12px/1 var(--hx-label);letter-spacing:.05em;color:var(--hx-live)}
+.msn .mpay svg{width:15px;height:15px;margin:-2px 0;color:var(--hx-accent-hi)}
+#mpinfo .mpi-medals{grid-template-columns:auto 1fr auto}
+#mpinfo .mpi-medals em{grid-column:3;font:600 12.5px/1.3 var(--hx-label);font-style:normal;letter-spacing:.05em;text-align:right;color:var(--hx-live)}
+#mpinfo .mpi-medals em small{font-size:12px;letter-spacing:.08em;color:var(--hx-dim)}
+#mpinfo .mpi-pay{display:contents;font:500 12.5px/1.3 var(--font-body);color:var(--ink-soft)}
+#mpinfo .mpi-pay b{grid-column:1;display:flex;align-items:center;gap:3px;margin-left:-3px;font:700 11px/1.3 var(--font-ui);letter-spacing:1.5px;color:var(--ink-dim)}
+#mpinfo .mpi-pay b svg{width:13px;height:13px}
+#mpinfo .mpi-pay span{grid-column:2}
+#mpinfo .mpi-pay.new b{color:var(--hx-accent-hi)}
+#mpinfo .mpi-pay.new span{color:var(--hx-text);font-weight:600}
+#chapcard .cc-pays{contain:inline-size;min-width:min(420px,100%);margin:18px 0 0}
+#chapcard .cc-pays p{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:0}
+#chapcard .cc-pays b{margin-right:6px;font:700 17px/1 var(--font-ui);letter-spacing:.04em;color:var(--hx-live)}
+#chapcard .cc-pays span{padding:4px 8px;font:500 13.5px/1.2 var(--hx-read);color:var(--hx-text);background:var(--hx-paper-2);box-shadow:inset 0 0 0 1px var(--hx-line)}
+#chapcard .cc-pays .up{color:var(--hx-on-accent);background:var(--hx-accent);box-shadow:none;font-weight:600}
+
+/* ---------- the reveal: held, then line by line, the bar, a promotion, the tiles (ui/payoff-ui.js times it) ---------- */
+#runsummary .rs-pay.hold :is(.py-lines li,.py-tile,.py-chips,.py-rest){opacity:0}
+#runsummary .rs-pay.hold .got{transform:scaleX(0)}
+#runsummary .rs-pay.go .py-lines li{animation:pyin .16s steps(3) both;animation-delay:calc(var(--i)*var(--line))}
+#runsummary .rs-pay.go .got{transform-origin:0 50%;animation:pybar .56s steps(14) both;animation-delay:var(--bar)}
+#runsummary .rs-pay.go .py-rank.up .py-emb{animation:pyflash .3s steps(3) both}
+#runsummary .rs-pay.go .py-new{animation:pystamp .2s steps(4) both;animation-delay:var(--new)}
+#runsummary .rs-pay.go .py-chips{animation:pyin .16s steps(3) both;animation-delay:var(--chips)}
+#runsummary .rs-pay.go .py-tile{animation:pyin .2s steps(4) both;animation-delay:calc(var(--tiles) + var(--i)*var(--tile))}
+#runsummary .rs-pay.go .py-rest{animation:pyin .2s steps(4) both;animation-delay:calc(var(--tiles) + .5s)}
+@keyframes pyin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes pybar{from{transform:scaleX(0)}to{transform:none}}
+@keyframes pystamp{from{opacity:0;transform:scale(1.7)}to{opacity:1;transform:none}}
+@keyframes pyflash{from{background:var(--hx-accent-hi)}to{background:var(--hx-ink)}}
+
+@media (max-width:560px){
+  #mpinfo .mpi-medals em .u{display:none}
+  #runsummary .py-box{padding:11px 12px 12px}
+  #runsummary .py-pic{width:84px;height:84px}
+  #runsummary .py-lines em{display:none}
+  #closest .cl-bar{flex-basis:60px}
+}

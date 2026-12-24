@@ -474,3 +474,10 @@ import { updateBladeDim, bladeDim } from './player/blade-dim.js';
 import { updateWork, workInfo } from './game/handwork.js';
 Object.assign(window.GAME, { raids: RAIDS_RT });   // the raids (data/raids.js): what the raid smoke suite (tools/smoke/raid.mjs) reads
 Object.assign(window.GAME, { words: { up: wordUp, stats: wordStats, clear: clearWords, say: sayWord, big: sayBig, rank: calloutRank, cfg: CALLOUTS } });   // one word at a time (fx/floaters.js, data/callouts.js), for tests
+import './ui/payoff-ui.js';   // what a run paid, on its results screen, and the closest prize (game/payoff.js, game/next-up.js)
+import { payoff } from './game/payoff.js';
+import { closestPrize, nextMission, winPays, payLine } from './game/next-up.js';
+import { chapterPays } from './game/chapter-pays.js';
+import { prizeShots } from './ui/prize-shots.js';
+import { victory } from './game/summary.js';
+Object.assign(window.GAME, { payoff: { get ledger(){ return payoff(); }, closestPrize, nextMission, winPays, payLine, chapterPays, prizeShots, victory } });   // for tests (tools/smoke/payoff.mjs)

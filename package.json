@@ -63,6 +63,7 @@
     "smoke:coop-temple": "node tools/smoke/coop-temple.mjs",
     "smoke:side": "node tools/smoke/side-quests.mjs",
     "smoke:medals": "node tools/smoke/medals.mjs",
+    "smoke:payoff": "node tools/smoke/payoff.mjs",
     "smoke:remixes": "node tools/smoke/remixes.mjs",
     "smoke:infiltrate": "node tools/smoke/infiltrate.mjs",
     "smoke:reworks": "node tools/smoke/reworks.mjs",

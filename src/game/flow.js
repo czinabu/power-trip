@@ -78,6 +78,7 @@ import { resetMomentum } from '../player/mando/momentum.js';
 import { gateOpen } from './pacing.js';
 import { arrange } from './lineups.js';
 import { SURGE } from '../data/pacing.js';
+import { payoffBegin } from './payoff.js';
 
 /* ============================================================
    LEVEL / WAVE FLOW
@@ -544,6 +545,7 @@ function campaignWaveRewards(){
 /* CO-OP CAMPAIGN (net/foes.js) — the host runs the level's waves; a guest follows. Joining puts the guest on the host's
    level (their build starts from the kit that wave count earns); each wave and level change after that follows the host. */
 export function startCoopCampaign(lv, wave, waveTotal){
+  payoffBegin('c');   // (what this run pays, for its results: game/payoff.js)
   startLevel(0);   // a full fresh setup (kit, build, stats)
   G.waveTotal = waveTotal;
   if (lv > 0) startLevel(lv, { resume: true });   // the same level as the host, keeping that build

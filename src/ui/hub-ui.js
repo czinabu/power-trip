@@ -52,6 +52,7 @@ import { challengeable, duelOnHere, toBalcony, practiceOnArrive, duelState, hono
 import { openChallenge, openHonours } from './duel-ui.js';
 import { pvpLinkMs } from '../net/pvp.js';
 import { ledger } from '../game/hub-growth.js';
+import { payLine } from '../game/next-up.js';
 
 const panel = document.getElementById('hubpanel');
 const isOpen = () => panel.classList.contains('open');
@@ -140,7 +141,7 @@ function options(s){
       // the side missions (data/side-quests.js): each waits for a rank, and a won one keeps its tick
       return SIDE_QUESTS.map(q => {
         const id = SIDE_PREFIX + q.slug, won = sideWon(id), lock = sideLockLine(q);
-        const d = q.blurb.charAt(0).toUpperCase() + q.blurb.slice(1) + '. ' + q.place + ' · ' + (won ? 'DONE · ' : '') + q.reward;
+        const d = q.blurb.charAt(0).toUpperCase() + q.blurb.slice(1) + '. ' + q.place + ' · ' + (won ? 'DONE · ' : '') + (lock ? '' : payLine(id));
         return B(q.title + (won ? '  ✓' : ''), lock ? q.place : d, guest() ? null : () => hubLaunch('mission', id), lock);
       }).concat(guest() ? [B('THE HOST CHOOSES', 'In a party the host picks the side mission, and everyone in the temple goes with them.', null)] : []);
     }

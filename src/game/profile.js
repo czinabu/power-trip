@@ -10,13 +10,15 @@
 
 import { onFileSwitch } from '../engine/save-files.js';
 import { G } from '../state.js';
-import { TRACKS, RANK_XP, TRIALS, JEDI_TREE, RANK_SKILLS, RANK_CARD } from '../data/profile.js';
+import { TRACKS, RANK_XP, TRIALS, LAST_CHAPTER, JEDI_TREE, RANK_SKILLS, RANK_CARD } from '../data/profile.js';
 import { ALIGN, ALIGN_RANK } from '../data/alignment.js';
 import { partEarned } from '../data/saber-parts.js';
 import { benchOf, earnableOf, BENCH_NAME, BENCH_BUTTON, BENCH_KICKER } from '../data/hero-benches.js';
-import { NG_XP, MAX_TIER } from '../data/ngplus.js';
-import { MEDALS, MEDAL_BIT, MEDAL_XP } from '../data/medals.js';
+import { MAX_TIER } from '../data/ngplus.js';
+import { MEDALS, MEDAL_BIT } from '../data/medals.js';
+import { WORTH } from '../data/payoff.js';
 import { runEarns } from './run-state.js';
+import { payXp, payRank, payPart } from './payoff.js';   // (what this run has paid, for the results screen)
 
 const KEY = 'sw_profile';
 const HEROES = ['jedi', 'mando', 'trooper'];
@@ -58,6 +60,9 @@ export function profileOf(hero = G.hero){
   if (!s.heroes[hero]){ s.heroes[hero] = seed(hero); save(); }
   const p = s.heroes[hero];
   if (!Array.isArray(p.parts)){ p.parts = earnedParts(hero, p); save(); }   // (what a profile from before its bench has earned comes with no fanfare)
+  // (a campaign beaten while its last chapter was never written down: that chapter, and its rank XP, now. A rank it was
+  // short of comes with the next thing earned)
+  if (p.won > 0 && !p.cleared[LAST_CHAPTER]){ p.cleared[LAST_CHAPTER] = 1; p.xp += RANK_XP.chapter; save(); }
   if (!p.ng || (!p.top && p.rank >= track(hero).ranks.length - 1)){ p.ng ||= { best: 0, runs: 0 }; if (p.rank >= track(hero).ranks.length - 1) p.top = 1; save(); }   // (a profile from before the post-game)
   return p;
 }
@@ -103,6 +108,7 @@ function settle(hero, atClose){
   p.rank = now; p.fresh = true;
   save();
   for (let r = was + 1; r <= now; r++){
+    payRank(hero, r);
     const c = atClose && rankCard(hero, r);
     if (c) heldCards.push(c);
     else if (!(atClose && track(hero).ranks[r].chapter) && promoteHook) promoteHook(hero, r);   // (a story promotion has the campaign's own card)
@@ -140,6 +146,7 @@ function settleParts(hero, p, atClose, topCard = false){
     const k = partKey(row, part);
     if (have.has(k) || !partEarned(p, part.earn)) continue;
     have.add(k); p.fresh = true;
+    payPart(hero, row, part.id);
     const what = partWhat(hero, row), line = partLine(row, part);
     if (topCard && part.earn.top) continue;   // (listed on the top rank's own card instead: rankCard)
     if (atClose) heldCards.push({ key: 'part-' + hero + '-' + k, hud: '', card: { kicker: BENCH_KICKER[hero], name: part.name.toUpperCase() + (hero === 'jedi' ? ' ' : ' · ') + what,
@@ -157,27 +164,34 @@ let gainHook = null, deedHook = null;
 export const onDeed = (fn) => { deedHook = fn; };
 const deed = (kind) => { if (deedHook) try { deedHook(kind); } catch(e){} };
 export const onRankGain = (fn) => { gainHook = fn; };   // (allies/apprentice.js: an apprentice who fought beside you earns a share)
-function gain(n, hero = G.hero){
+// `why`: what it is for, a row of data/payoff.js WORTH (what it pays) and PAID (its line on the results screen)
+function earn(why, hero = G.hero){
+  const n = Math.round(WORTH[why] || 0);
   if (!(n > 0) || !runEarns()) return;   // (the training grounds earn nothing: game/run-state.js)
-  profileOf(hero).xp += Math.round(n);
+  profileOf(hero).xp += n;
+  payXp(why, n, hero);
   if (gainHook) gainHook(n, hero);
 }
+// '+40 RANK XP', in the hero's own unit: what a floater or a banner says of a payment
+export const paidWord = (why, hero = G.hero) => '+' + (WORTH[why] || 0) + ' ' + track(hero).unit;
 // a chapter of this run has just closed (game/flow.js checkUnlocks, closing): host or co-op guest alike
-export function noteChapterCleared(id){
+// `last`: the campaign's last chapter (game/summary.js recordWin): what it earns goes on the win screen, not on the cards of
+// a chapter's close, which never comes
+export function noteChapterCleared(id, last = false){
   if (!id || !learning()) return;
   const p = profileOf();
   const first = !p.cleared[id];
   p.cleared[id] = (p.cleared[id] || 0) + 1;
-  gain(first ? (TRIALS.includes(id) ? RANK_XP.trial : RANK_XP.chapter) : G.ngPlus > 0 ? NG_XP.chapter : RANK_XP.replay);   // (a NEW GAME+ chapter pays more: data/ngplus.js)
+  earn(first ? (TRIALS.includes(id) ? 'trial' : 'chapter') : G.ngPlus > 0 ? 'ngChapter' : 'replay');   // (a NEW GAME+ chapter pays more: data/ngplus.js)
   if (id.startsWith('gate-')) deed('gate');   // (Act IV: its chapters restore the hub, game/hub-growth.js)
-  settle(G.hero, true);
+  settle(G.hero, !last);
 }
 // a story mission won from the Missions page (not a campaign chapter: that's its close), or an arcade contract
 export function noteMissionWon(id, arcade){
   if (!learning()) return;
   const p = profileOf();
-  if (arcade){ p.arcade++; gain(RANK_XP.arcade); }
-  else { const first = !p.missions[id]; p.missions[id] = (p.missions[id] || 0) + 1; gain(first ? RANK_XP.mission : RANK_XP.missionAgain); }
+  if (arcade){ p.arcade++; earn('arcade'); }
+  else { const first = !p.missions[id]; p.missions[id] = (p.missions[id] || 0) + 1; earn(first ? 'mission' : 'missionAgain'); }
   settle(G.hero);
 }
 // a raid won (data/raids.js): the count the raid's rare parts ask for (`earn: { raids }`), and more rank XP the first
@@ -190,7 +204,7 @@ export function noteRaidWon(raid){
   const L = p.raidLog[raid.id] ||= { wins: 0, days: [] };
   const first = !L.days.includes(raid.day);
   L.wins++; if (first) L.days = [...L.days.slice(-13), raid.day];
-  gain(first ? RANK_XP.raid : RANK_XP.raidAgain);
+  earn(first ? 'raid' : 'raidAgain');
   deed('raid');
   settle(G.hero);
 }
@@ -203,7 +217,7 @@ export function noteMedals(r){
   const fresh = MEDALS.filter(k => (r.bits & MEDAL_BIT[k]) && !(rec.m & MEDAL_BIT[k]));
   rec.m |= r.bits;
   if (!rec.t || r.time < rec.t) rec.t = Math.round(r.time * 10) / 10;
-  for (const k of fresh) gain(MEDAL_XP[k] || 0, r.hero);
+  for (const k of fresh) earn('medal-' + k, r.hero);
   settle(r.hero);
   return fresh;
 }
@@ -219,9 +233,11 @@ export function noteSideWon(id){
   p.sides ||= {};
   const first = !p.sides[id];
   p.sides[id] = (p.sides[id] || 0) + 1;
-  gain(first ? RANK_XP.side : RANK_XP.sideAgain);
+  const why = first ? 'side' : 'sideAgain';
+  earn(why);
   deed('side');
   settle(G.hero);
+  return why;   // (what it paid for: paidWord)
 }
 export const sidesWon = (hero = G.hero) => Object.keys(profileOf(hero).sides || {}).length;
 export const sideWon = (id, hero = G.hero) => !!(profileOf(hero).sides || {})[id];
@@ -233,7 +249,7 @@ export function noteSecret(id, kind){
   p.secrets ||= {};
   if (p.secrets[id]) return false;
   p.secrets[id] = 1;
-  gain(RANK_XP[kind] || 0);
+  earn(kind);   // ('holocron', 'cave' or 'meditate')
   settle(G.hero);
   return true;
 }
@@ -248,7 +264,7 @@ export function noteZone(zid, field, id, hero = G.hero){
 }
 export function noteCampaignWon(){
   const p = profileOf();
-  gain(!p.won ? RANK_XP.won : G.ngPlus > 0 ? NG_XP.won : RANK_XP.wonAgain);
+  earn(!p.won ? 'won' : G.ngPlus > 0 ? 'ngWon' : 'wonAgain');
   p.won++;
   // NEW GAME+ (data/ngplus.js): a tier beaten opens the next, and its legendary parts (`earn: { ng }`)
   if (G.ngPlus > 0){ p.ng ||= { best: 0, runs: 0 }; p.ng.runs++; p.ng.best = Math.max(p.ng.best || 0, Math.min(MAX_TIER, G.ngPlus)); p.fresh = true; }
@@ -258,17 +274,17 @@ export function noteCampaignWon(){
 export const ngBest = (hero = G.hero) => (profileOf(hero).ng || {}).best || 0;
 export const ngNextTier = (hero = G.hero) => profileOf(hero).won > 0 ? Math.min(MAX_TIER, ngBest(hero) + 1) : 0;
 // mid-fight: a mastery rank, a duel, a survival wave (no card: a corner note if it promotes)
-function counted(field, xp){
+function counted(field, why){
   if (!learning()) return;
   const p = profileOf();
   p[field] = (p[field] || 0) + 1;
-  gain(xp);
+  earn(why);
   settle(G.hero);
 }
-export const noteFormRank = () => counted('forms', RANK_XP.form);
-export const notePowerRank = () => counted('powers', RANK_XP.power);
-export const noteDuelWon = () => counted('duels', RANK_XP.duel);
-export const noteSurvivalWave = () => counted('waves', RANK_XP.wave);
+export const noteFormRank = () => counted('forms', 'form');
+export const notePowerRank = () => counted('powers', 'power');
+export const noteDuelWon = () => counted('duels', 'duel');
+export const noteSurvivalWave = () => counted('waves', 'wave');
 // the trooper's squad play (the ARMORY LOCKER's asks, data/trooper-locker.js): a squadmate got up by your own hand, a
 // survival wave cleared with nobody in the squad down. No XP of their own: they only count towards locker parts
 function tally(field){

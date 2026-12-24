@@ -46,6 +46,9 @@ import { armoryPending } from '../ui/armory-ui.js';
 import { coopRun } from '../net/run.js';
 import { doorFading, holdPicture } from '../world/doorway.js';
 import { loadingNow } from '../ui/loading.js';
+import { payoffBegin } from './payoff.js';
+import { chapterPays } from './chapter-pays.js';
+import { track } from './profile.js';
 
 const ROMAN = ['I', 'II', 'III', 'IV'];   // (IV: the Sith gate, game/gate.js)
 export const chapters = () => chapterOrder(G.actTwo);
@@ -74,6 +77,7 @@ export function startChapter(pos, opts = {}){
   const c = chapterAt(pos);
   if (!c) return;
   MUSIC.setAct(c.act);   // how much of the hero's theme the story has earned (audio/music.js grown)
+  payoffBegin('ch:' + storyHero() + ':' + c.id, !!opts.retry);   // what this chapter pays (game/payoff.js): a retry keeps what it has paid
   G.chapter = pos; G.chapterClosed = null;   // (set again when it closes: game/flow.js chapterClosed)
   G.ngMuts = chapterMutators(c.id, G.ngPlus);   // a NEW GAME+ chapter's mutators (data/ngplus.js): the same for a retry, a reload and every co-op player
   refreshWorn();   // the looks the last chapter unlocked go on as this one starts (the trooper's ARC kit: game/look-unlocks.js)
@@ -249,6 +253,13 @@ function goals(c){
   if (!list.length) return '';
   return '<div class="cc-goals"><div class="cc-k">' + (list.length > 1 ? 'OBJECTIVES' : 'OBJECTIVE') + '</div><ol' + (list.length > 3 ? ' class="many"' : '') + '>' + list.map(t => '<li>' + esc(String(t).toUpperCase()) + '</li>').join('') + '</ol></div>';
 }
+// WHAT CLEARING IT PAYS (game/chapter-pays.js), under what to do: the rank XP, a rank it reaches, then the powers, parts and
+// looks it hands over
+function pays(c, pos){
+  const w = chapterPays(c, pos === chapters().length - 1);
+  return '<div class="cc-pays"><div class="cc-k">CLEARING IT PAYS</div><p><b>+' + w.xp + ' ' + track().unit + '</b>' + (w.rank ? '<span class="up">NEW RANK · ' + esc(w.rank) + '</span>' : '') +
+    [...w.gives, ...w.parts, ...(w.looks ? [w.looks + ' new look' + (w.looks === 1 ? '' : 's')] : [])].map(t => '<span>' + esc(t) + '</span>').join('') + '</p></div>';
+}
 // THE STORY, kept light: one line of it in view (keep: which), the rest of the voice's words and the scene between chapters
 // (a `talk`: where, then who says what) folded under "MORE STORY" for whoever wants it. Act II's pick and a story's choice
 // use it; a chapter's briefing shows its one line only (showCard)
@@ -265,14 +276,14 @@ function lore(lines, who, opts = {}){
 // guest (the host's run) or Act IV (its run is kept apart from the story's: game/saves.js latestRun). Its name is the hub's
 // own (shared.hubHome, set by ui/menus.js: the two files load in a loop)
 const hubWay = () => !G.coopGuest && storyHero() !== 'gate';
-// THE BRIEFING: where you are, what to do and one line of the story. The rest of the story isn't on the card (it would give
+// THE BRIEFING: where you are, what to do, what it pays and one line of the story. The rest of the story isn't on the card (it would give
 // away the opening scene's words): the chapter's talk is heard as it starts
 export function showCard(pos){
   const c = chapterAt(pos), list = chapters();
   const opensAct = !c.prologue && (pos === 0 || list[pos - 1].act !== c.act || list[pos - 1].prologue);   // (a prologue is before the act: its opening line waits for chapter 1)
   const lines = [...(opensAct && pos !== actTwoAt() ? [actOpen(c.act)] : []), ...forHero(c.brief, G.hero)];   // (Act II's opening line was on its pick)
   const line = lines[lines.length > 1 && opensAct && pos !== actTwoAt() ? 1 : 0];
-  openCard('<div class="cc-inner cc-brief hero-' + G.hero + '">' + head(c, pos) + (c.recap ? gateRecapHtml() : '') + goals(c) + (line ? lore([line], storyVoice(undefined, c)) : '') + roster(c.act, pos) +
+  openCard('<div class="cc-inner cc-brief hero-' + G.hero + '">' + head(c, pos) + (c.recap ? gateRecapHtml() : '') + goals(c) + pays(c, pos) + (line ? lore([line], storyVoice(undefined, c)) : '') + roster(c.act, pos) +
     '<div class="cc-btns"><div class="btn primary go" data-go="1">' + (G.coopGuest ? 'READY' : 'BEGIN') + '</div>' +
     (hubWay() ? '<div class="btn cc-hub" data-go="hub">RETURN TO ' + esc(shared.hubHome ? shared.hubHome() : 'THE HUB') + '</div>' : '') + '</div>' +
     beginHint(G.coopGuest ? 'when ready' : 'to begin') + '</div>', (k) => {

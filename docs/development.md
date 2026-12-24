@@ -56,6 +56,14 @@ lengths and that every level has a score. Keep every tune original.
 upgrade tree and ranks in the `src/data/` files named for them (`force-level.js`, `trooper-progression.js`,
 `profile.js`…). Check prices against what a campaign pays out in `/tools/progression-lab.html`.
 
+**What a win pays.** Everything a run adds to a hero's profile goes through `src/game/profile.js`, which also writes it in
+the run's ledger (`src/game/payoff.js`). The results screen (`src/ui/payoff-ui.js`) shows that ledger and nothing else, in
+every mode and on each co-op screen. So a new kind of payment is a number in `RANK_XP` (`src/data/profile.js`) and a line in
+`PAID` (`src/data/payoff.js`); a new kind of run calls `payoffBegin()` where it starts; a new bench part needs only its
+`earn` rule, and a camera in `VIEWS` (`src/ui/prize-shots.js`) if its row is new. What a win *would* pay, the closest prize and
+the next mission are worked out from the same rules in `src/game/next-up.js` (cards, panels, the hub's lists) and
+`src/game/chapter-pays.js` (the briefing), so never write a prize into a mission's own data. `npm run smoke:payoff` checks it.
+
 **Movement and combat feel.** Grounded movement and parkour (air control, landings, mantle and vault, ledge hang,
 wall-run, sprint and slide, turning), the gait and standing footwork are tuned in `src/data/movement.js`; the code is
 `src/player/parkour.js` and `locomotion.js`. The run and jump are shaped by motion capture (`src/data/mocap.js`, made

@@ -33,7 +33,7 @@ import { hostilesIn } from './objectives.js';
 import { onInteract, INTERACT_KEY } from './interact.js';
 import { inputKeys } from '../engine/gamepad.js';
 const interactChip = (what) => '<kbd>' + inputKeys(INTERACT_KEY) + '</kbd><span>' + what + '</span>';
-import { noteSecret, secretFound, profileOf } from './profile.js';
+import { noteSecret, secretFound, profileOf, paidWord } from './profile.js';
 import { codexMeet, codexQuiet } from './codex.js';
 import { showBanner } from '../ui/banners.js';
 import { floater } from '../fx/floaters.js';
@@ -205,7 +205,7 @@ function take(s){
     const shards = Object.keys(profileOf().secrets || {}).filter(k => k.endsWith(':cave')).length;
     showBanner(K.found, G.hero === 'jedi' ? 'Kyber for the workbench · ' + shards + ' harvested' : 'A crystal from the deep rock', 2.6);
   }
-  if (first) floater(at, '+RANK XP', '#ffd24a');
+  if (first) floater(at, paidWord(s.kind), '#ffd24a');
   St.list.splice(St.list.indexOf(s), 1);
   s.P.g.parent && s.P.g.parent.remove(s.P.g);
   for (const sol of s.solids){ const i = solids.indexOf(sol); if (i >= 0) solids.splice(i, 1); }
@@ -237,9 +237,9 @@ function updateSit(dt){
   if (!St.restored){
     St.restored = true;
     player.hp = Math.max(player.hp, maxHp()); player.force = CFG.player.maxForce;
-    showBanner(SECRET_KINDS.meditate.found, 'Health and Force restored' + (first ? ' · rank XP' : ''), 2.4);
-  } else showBanner(SECRET_KINDS.meditate.found, first ? 'Rank XP' : 'Nothing more to find here today', 1.8);
-  if (first) floater(at, '+RANK XP', '#ffd24a');
+    showBanner(SECRET_KINDS.meditate.found, 'Health and Force restored', 2.4);
+  } else showBanner(SECRET_KINDS.meditate.found, first ? 'A quiet place, found' : 'Nothing more to find here today', 1.8);
+  if (first) floater(at, paidWord('meditate'), '#ffd24a');
   S.reward(first ? 1 : 0);
 }
 

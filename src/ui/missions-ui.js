@@ -24,9 +24,11 @@ import { sideLock, sideLockLine } from '../game/zone-gate.js';
 import { mutatorById } from '../data/ngplus.js';
 import { isRaidId, raidsOpen } from '../data/raids.js';
 import { medalsOf } from '../game/profile.js';
-import { medalPips, medalGoalsHtml } from './medals-ui.js';
+import { medalPips, medalGoalsHtml, winWorth } from './medals-ui.js';
 import { isRemixId, parseRemixId, remixIdFor, weeklyRemixId, REMIX_POOL } from '../data/remixes.js';
 import { DECK } from '../data/twist-deck.js';
+import { winPays, partName, partKind, partWords } from '../game/next-up.js';
+import { svgIcon } from './icons.js';
 // a mission's signature twists (data/twist-deck.js: the arcade's, a remix's, a veteran call's), as tags on its card
 const sigTags = (names) => (names || []).map(n => '<span class="msn-tag tw">' + n + '</span>').join('');
 // a veteran side mission's mutators, as small coloured tags on its card
@@ -65,6 +67,22 @@ export function setMission(id){
   refreshPicks();   // the headline (or the results screen's button and NEXT line) names the mission
 }
 
+/* ---------- what a win pays (game/next-up.js winPays) ---------- */
+// on a card still to win: its rank XP where a won one has its tick, with a spark when the win earns a part too
+const payTag = (id) => {
+  const w = winPays(id), parts = w.parts.map(x => partWords(G.hero, x.row, x.part));
+  return `<span class="mpay"${parts.length ? ` title="Earns: ${parts.join(', ').replace(/"/g, '&quot;')}"` : ''}>${parts.length ? svgIcon('spark') : ''}+${w.xp} ${track().unit.split(' ').pop()}</span>`;
+};
+// in the panel, under the goals: each part or rank this win brings, or the next part it counts toward
+function prizeRows(w){
+  const row = (cls, k, what) => `<div class="mpi-pay ${cls}"><b>${svgIcon('spark')}${k}</b><span>${what}</span></div>`, name = (x) => partName(G.hero, x.row, x.part);
+  return w.parts.map(x => row('new', 'NEW ' + partKind(G.hero, x.row), name(x))).join('') + (w.rank ? row('new', 'NEW RANK', track().ranks[w.rank].nm) : '') +
+    (w.toward ? row('', 'COUNTS TOWARD', `${partWords(G.hero, w.toward.row, w.toward.part)} · ${w.toward.have + 1} of ${w.toward.need}`) : '');
+}
+// the corner of a card: locked, won, or what winning it pays
+const mark = (id, open, won) => open && !won ? payTag(id) : `<span class="won">${open ? '✓' : '🔒'}</span>`;
+const goalsHtml = (def, id) => { const w = winPays(id); return medalGoalsHtml(def, medalsOf(id), w, prizeRows(w)); };
+
 /* ---------- the ARCADE board ---------- */
 // the board's seed stays put (a reload shows the same six) until SHUFFLE deals another
 let boardSeed = 0;
@@ -82,7 +100,7 @@ const kindTags = (c) => [...new Set(c.kinds)].map(k => '<span class="msn-tag">' 
 const twistTag = (c) => c.twist ? '<span class="msn-tag tw">' + TWISTS[c.twist].name + '</span>' : '';
 function arcCard(c){
   return `<div class="msn arc brk${c.id === G.missionId ? ' sel' : ''}" id="msn-${c.id.replace(':', '-')}" data-mission="${c.id}">
-    <span class="mt"><span class="mtn">${c.title}</span>${twistTag(c)}${sigTags(c.sig)}</span>
+    <span class="mt"><span class="mtn">${c.title}</span>${twistTag(c)}${sigTags(c.sig)}${payTag(c.id)}</span>
     <span class="mw">${c.place}</span><span class="mk">${kindTags(c)}</span>${pips(c.threat)}
   </div>`;
 }
@@ -106,7 +124,7 @@ function remixCard(id){
   const m = missionById(id); if (!m) return '';
   const open = missionOpen(id), won = missionDone(id, G.hero), wk = m.weekly;
   return `<div class="msn brk${open ? '' : ' locked'}${won && open ? ' won' : ''}${id === G.missionId ? ' sel' : ''}" id="msn-${id.replace(/:/g, '-')}" data-mission="${id}">
-    <span class="mt"><span class="mtn">${open ? missionTitle(m.source) : '???'}</span><span class="msn-tag">${wk ? 'WEEKLY' : 'REMIX'}</span>${open ? sigTags(m.sig) : ''}<span class="won">${open ? (won ? '✓' : '') : '🔒'}</span></span>
+    <span class="mt"><span class="mtn">${open ? missionTitle(m.source) : '???'}</span><span class="msn-tag">${wk ? 'WEEKLY' : 'REMIX'}</span>${open ? sigTags(m.sig) : ''}${mark(id, open, won)}</span>
     <span class="mw">${open ? 'VS ' + m.faction : 'UNLOCK ITS MISSION FIRST'}</span>${open ? pips(missionRank(MISSIONS[m.source], G.hero)) + medalPips(medalsOf(id).m) : ''}
   </div>`;
 }
@@ -125,7 +143,7 @@ function remixInfo(id){
   const src = MISSIONS[m.source], marks = HEROES().map(h => HERO_NAME[h] + ' ' + (missionDone(id, h) ? '<span class="ok">✓</span>' : '<span class="no">–</span>')).join(' &nbsp;');
   infoEl.innerHTML = `<div class="mpi-t">${missionTitle(m.source)}<span class="msn-tag">${m.weekly ? 'REMIX OF THE WEEK' : 'REMIX'}</span>${sigTags(m.sig)}</div>
     <div class="mpi-w">${placeOf(src)} · VS ${m.faction}</div>
-    <div class="mpi-b">${src.blurb.charAt(0).toUpperCase() + src.blurb.slice(1)}, against ${m.faction.toLowerCase()}.${sigLine(m)}${m.weekly ? ' Featured this week for every hero: a new one each Monday.' : ''}</div>${medalGoalsHtml(m, medalsOf(id))}
+    <div class="mpi-b">${src.blurb.charAt(0).toUpperCase() + src.blurb.slice(1)}, against ${m.faction.toLowerCase()}.${sigLine(m)}${m.weekly ? ' Featured this week for every hero: a new one each Monday.' : ''}</div>${goalsHtml(m, id)}
     <div class="mpi-meta"><span>THREAT ${pips(missionRank(src, G.hero))}</span><span>${m.objectives.length} OBJECTIVE${m.objectives.length === 1 ? '' : 'S'}</span><span>ON ${DIFF_NAME[G.diff] || 'STANDARD'}</span><span class="mpi-won">${marks}</span></div>`;
 }
 
@@ -134,7 +152,7 @@ function sideCard(q){
   const id = SIDE_PREFIX + q.slug, open = sideOpen(id), won = missionDone(id, G.hero);
   const need = sideLock(q);
   return `<div class="msn brk${open ? '' : ' locked'}${won && open ? ' won' : ''}${id === G.missionId ? ' sel' : ''}" id="msn-${id.replace(':', '-')}" data-mission="${id}">
-    <span class="mt"><span class="mtn">${q.title}</span><span class="msn-tag">${q.post ? 'VETERAN' : 'SIDE'}</span><span class="won">${open ? (won ? '✓' : '') : '🔒'}</span></span>
+    <span class="mt"><span class="mtn">${q.title}</span><span class="msn-tag">${q.post ? 'VETERAN' : 'SIDE'}</span>${mark(id, open, won)}</span>
     <span class="mw">${open ? q.place : need + ' TO UNLOCK'}</span>${open ? pips(q.threat) + medalPips(medalsOf(id).m) + mutTags(q.muts) + sigTags(q.sig && DECK[q.sig[1]] ? [DECK[q.sig[1]].name] : []) : ''}
   </div>`;
 }
@@ -155,8 +173,8 @@ function sideInfo(id){
   const marks = HEROES().map(h => HERO_NAME[h] + ' ' + (missionDone(id, h) ? '<span class="ok">✓</span>' : '<span class="no">–</span>')).join(' &nbsp;');
   infoEl.innerHTML = `<div class="mpi-t">${q.title}<span class="msn-tag">${q.post ? 'VETERAN' : 'SIDE'}</span></div>
     <div class="mpi-w">${q.place}</div>
-    <div class="mpi-b">${q.ask}${sigLine(missionById(id))}</div>${medalGoalsHtml(missionById(id), medalsOf(id))}${q.muts && q.muts.length ? `<div class="mpi-b">MUTATORS: ${q.muts.map(id => { const m = mutatorById(id); return m ? `<b style="color:${m.col}">${m.name}</b> (${m.tip})` : ''; }).join(' · ')}</div>` : ''}
-    <div class="mpi-meta"><span>THREAT ${pips(q.threat)}</span><span>${q.take.length} OBJECTIVE${q.take.length === 1 ? '' : 'S'}</span><span>${q.reward.toUpperCase()}</span><span class="mpi-won">${marks}</span></div>`;
+    <div class="mpi-b">${q.ask}${sigLine(missionById(id))}</div>${goalsHtml(missionById(id), id)}${q.muts && q.muts.length ? `<div class="mpi-b">MUTATORS: ${q.muts.map(id => { const m = mutatorById(id); return m ? `<b style="color:${m.col}">${m.name}</b> (${m.tip})` : ''; }).join(' · ')}</div>` : ''}
+    <div class="mpi-meta"><span>THREAT ${pips(q.threat)}</span><span>${q.take.length} OBJECTIVE${q.take.length === 1 ? '' : 'S'}</span><span class="mpi-won">${marks}</span></div>`;
 }
 
 /* ---------- folding sections ---------- */
@@ -185,7 +203,7 @@ function card(m){
   const open = missionOpen(m.id), won = missionDone(m.id, G.hero), ch = missionChapterNo(m.id);
   const tags = open ? (m.squad ? '<span class="msn-tag">SQUAD</span>' : '') + (m.trial ? '<span class="msn-tag">TRIAL</span>' : '') : '';
   return `<div class="msn brk${open ? '' : ' locked'}${won && open ? ' won' : ''}${m.id === G.missionId ? ' sel' : ''}" id="msn-${m.id}" data-mission="${m.id}">
-    <span class="mt"><span class="mtn">${open ? missionTitle(m.id) : '???'}</span>${tags}<span class="won">${open ? (won ? '✓' : '') : '🔒'}</span></span>
+    <span class="mt"><span class="mtn">${open ? missionTitle(m.id) : '???'}</span>${tags}${mark(m.id, open, won)}</span>
     <span class="mw">${open ? placeOf(m) : (ch ? 'COMPLETE ' + ch + ' TO UNLOCK' : 'LOCKED')}</span>${open ? pips(missionRank(m, G.hero)) + medalPips(medalsOf(m.id).m) : ''}
   </div>`;
 }
@@ -234,15 +252,17 @@ function refreshInfo(){
   const n = m.objectives.length;
   infoEl.innerHTML = `<div class="mpi-t">${missionTitle(m.id)}${m.squad ? '<span class="msn-tag">SQUAD</span>' : ''}${m.trial ? '<span class="msn-tag">TRIAL</span>' : ''}</div>
     <div class="mpi-w">${where}</div>
-    <div class="mpi-b">${m.blurb.charAt(0).toUpperCase() + m.blurb.slice(1)}.</div>${medalGoalsHtml(m, medalsOf(m.id))}
+    <div class="mpi-b">${m.blurb.charAt(0).toUpperCase() + m.blurb.slice(1)}.</div>${goalsHtml(m, m.id)}
     <div class="mpi-meta"><span>THREAT ${pips(missionRank(m, G.hero))}</span><span>${n} OBJECTIVE${n === 1 ? '' : 'S'}</span><span>ON ${DIFF_NAME[G.diff] || 'STANDARD'}</span><span class="mpi-won">${marks}</span></div>`;
 }
 function arcadeInfo(c){
   if (!c || !infoEl) return;
+  const w = winPays(c.id);
   const steps = c.objectives.map(o => { const t = typeof o.title === 'object' ? (o.title[G.hero] || o.title.mando || o.title.jedi) : o.title; return kindName(o.kind) + ': ' + t.toLowerCase().replace(/(^|\s)\S/g, ch => ch.toUpperCase()); });
   infoEl.innerHTML = `<div class="mpi-t">${c.title}<span class="msn-tag">CHALLENGE</span>${twistTag(c)}${sigTags(c.sig)}</div>
     <div class="mpi-w">${c.place}</div>
     <div class="mpi-b">${steps.join(' &nbsp;›&nbsp; ')}.${c.twist ? ' <b>' + TWISTS[c.twist].name + ':</b> ' + TWISTS[c.twist].line : ''}${sigLine(c)}</div>
+    <div class="mpi-medals"><div class="mpi-pay"><b>WIN IT</b><span>Every challenge pays, however many you win</span><em>${winWorth(w)}</em></div>${prizeRows(w)}</div>
     <div class="mpi-meta"><span>THREAT ${pips(c.threat)}</span><span>${c.objectives.length} OBJECTIVE${c.objectives.length === 1 ? '' : 'S'}</span><span>ON ${DIFF_NAME[G.diff] || 'STANDARD'}</span><span class="mpi-won">No story · any hero</span></div>`;
 }
 // the menu's MISSIONS tile: how many this hero has won, or the one picked

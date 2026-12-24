@@ -78,6 +78,7 @@ function opens(h, ri){
   for (const [, nm] of R.gives || []) out.push(nm.charAt(0) + nm.slice(1).toLowerCase());   // the top rank's legendary parts and looks
   return out;
 }
+export { opens as rankOpens };   // (the results screen says it of a rank just reached: ui/payoff-ui.js)
 const chips = (list) => list.length ? '<div class="pf-chips">' + list.map(x => '<span>' + esc(x) + '</span>').join('') + '</div>' : '';
 // THE RANK TRACK: every rank as a stop on one line, lit up to where you stand, the line filling toward the next
 function journey(h){

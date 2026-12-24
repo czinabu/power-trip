@@ -96,6 +96,10 @@ the way into another run must put it back (RETURN TO STORY from training does).
 - **Enemy AI**: `e.state` strings (`chase`, `think`, `windup`, `recover`…), `enemies/ai.js`, documented in
   `docs/enemy-ai.md`.
 - **Bosses**: `boss.state` (`boss/boss.js`), and the duellist bosses on the same AI (`boss/finale.js`).
+- **A final boss's end** (`boss/last-blow.js`): `fall → wait → blow → fell`, or `wait → spare`, then `over`. While he kneels
+  `shared.lastBlow` is set and he is out of the fight (`e.converted`, `e.beaten`), but the level or the duel isn't over yet:
+  ask `shared.lastBlow` before you treat an empty field as a won one. `GAME.lastBlowState()` prints it,
+  `GAME.lastBlow('strike' | 'spare')` ends it, and `npm run smoke:lastblow` plays every boss through it.
 - **Missions**: an objective index and per-objective kinds (`game/mission.js missionState()`), data in
   `data/missions.js`.
 - **Training**: step list (`game/tutorial.js`, `data/tutorial.js`).

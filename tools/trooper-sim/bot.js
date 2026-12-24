@@ -132,7 +132,7 @@
       }
     }
     steps(0.5);
-    const bossFoe = () => GAME.enemies.find(e => (e.fin || e.champion) && !e.dead);
+    const bossFoe = () => GAME.enemies.find(e => (e.fin || e.champion) && !e.dead && !e.beaten);   // (beaten: on his knees, the fight is won, boss/last-blow.js)
     let hpPrev = player.hp, aimT = 0, peekPlan = 0, duckPlan = 0, target = null, goal = null, goalT = 0, lastFlank = -9, wob = { x: 0, y: 0 }, wobT = 0;
     let rmb = false, lastClick = 0, nade = null, recN = 0, lmb = false, strafe = 1, strafeT = 0, lastRoll = -9;
     const setLmb = (on) => { if (on && !lmb){ mouse('mousedown', 0); lmb = true; } else if (!on && lmb){ mouse('mouseup', 0); lmb = false; } };

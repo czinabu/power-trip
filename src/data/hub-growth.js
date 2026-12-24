@@ -86,10 +86,10 @@ export const GROWTH = {
   kamino: [
     { id: 'home', wing: 'deck', need: STEP.home, name: 'THE BROTHERS COME HOME',
       line: 'Clones you got out are back on the hangar deck, drilling with the rest.',
-      say: 'Some of the brothers you got out are back on the hangar deck, Captain. Go and see them drill.' },
+      say: 'Some of the brothers you got out are back on the hangar deck. Go and see them drill.' },
     { id: 'light', wing: 'halls', need: STEP.light, name: 'THE CLONING HALLS POWER UP',
       line: 'Power is back in the cloning halls, and the technicians are on their rounds.',
-      say: 'Power\'s back in the cloning halls, Captain. The techs are on their rounds again.',
+      say: 'Power\'s back in the cloning halls, brother. The techs are on their rounds again.',
       dark: 0.2,
       ruins: [{ k: 'crates', x: 26, z: -18, s: 1.0 }, { k: 'crates', x: 26, z: 20, s: 0.9 }] },
     { id: 'yard', wing: 'range', need: STEP.yard, name: 'THE RANGE IS BACK ONLINE',
@@ -99,11 +99,11 @@ export const GROWTH = {
       ruins: [{ k: 'crates', x: 26, z: 22, s: 1.1 }, { k: 'crates', x: -24, z: 8, s: 0.9 }] },
     { id: 'hall', wing: 'warroom', need: STEP.hall, name: 'THE WAR ROOM IS STAFFED',
       line: 'Officers are back at every console in the war room.',
-      say: 'The war room has its officers back, Captain. Every console manned.',
+      say: 'The war room has its officers back. Every console manned.',
       dark: 0.3 },
     { id: 'heart', wing: 'armory', need: STEP.heart, name: 'THE ARMORY IS RESTOCKED',
       line: 'Every stand in the armory has its armour on it again.',
-      say: 'The armory\'s restocked, Captain. Every stand full.' },
+      say: 'The armory\'s restocked, brother. Every stand full.' },
   ],
 };
 export const GROWTH_IDS = ['home', 'light', 'yard', 'hall', 'heart'];

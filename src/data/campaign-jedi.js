@@ -45,7 +45,8 @@ export const JEDI_ACT_TWO_WARN = 'Whichever you leave for second will not wait w
 // per chapter id, laid over the shared slot (data/campaign.js storyChapter; the fields are listed in data/campaign-mando.js).
 // Besides those: `guests` fight beside you for the chapter (squadmates of the story's own: allies/squad.js addSquadmate),
 // `evacuees` retells who a hold's evacuees are ({ kind, name }: game/mission.js), `says` replaces the voice's line on a mission chapter's objectives, by objective (null keeps the mission's),
-// `escapeLines` are the words of its duel foe's escape scene (data/cutscenes.js SCENES), and `doorway` walks the hero on
+// `escapeLines` are the words of its duel foe's escape scene (data/cutscenes.js SCENES), `leaves` ({ who, at }) is someone on
+// set who goes off on their own once the mission reaches objective `at`, from 0 (game/onset.js), and `doorway` walks the hero on
 // into the next chapter: the calm after it ends where the next one starts, the screen fades and the next chapter comes up
 // right there (game/aftermath.js THE WAY ON, world/doorway.js). `at` is where ('next': the next chapter's start on this
 // same map; [x, z]: a door out of this map; none: the temple's great doors, which open first). Its words: `label` the
@@ -122,7 +123,7 @@ export const JEDI_CHAPTERS = {
            [HERO, 'Because I held the steps while she did it.'],
            [TARN, 'Then hold this.']] },
     lines: {
-      clear: ['Tarn stands aside, and teaches you Soresu, the form that holds.',
+      clear: [say(TARN, 'Good. You held. Then Soresu is yours: the form that holds.'),
               say(TARN, 'Vael. Tell your Knight about Vexis. All of it. You owe them that before you send them anywhere.'),
               'Tarn is right. Darth Vexis was my apprentice. I saw the anger in him and I told myself it would pass. I saw it in Ilsa, and I said nothing again.'] } },
 
@@ -203,19 +204,20 @@ export const JEDI_CHAPTERS = {
     lines: {
       chapter: [say(MANDO, 'Those cores tell me where my clan\'s foundlings went. Yours too, by the look of you. We can both have that.')],
       clear: ['The cores are clean. Every route ends in the same place: Mustafar.',
-              say(MANDO, 'Mustafar, then. Our roads split here, Jedi. If you find any of ours there, send them home.'),
-              'And in the wreck, a holocron the crew had stolen: Captain Aurel Dace, who held a cruiser\'s bridge against boarders. Shien, Form V\'s other road: a reverse grip that sends every bolt home.'] } },
+              'And in the wreck, a holocron the crew had stolen: Captain Aurel Dace, who held a cruiser\'s bridge against boarders. Shien, Form V\'s other road: a reverse grip that sends every bolt home.',
+              say(MANDO, 'Mustafar, then. Our roads split here, Jedi. If you find any of ours there, send them home.')] } },
   mustafar: {
     title: 'THE EMBER ACADEMY', world: 'MUSTAFAR, VEXIS\'S ACADEMY', mission: 'academy',   // (the forge's own mission is the Missions list's)
     brief: ['It is not only a forge. Vexis trains the children he has taken here: an academy, built around the fire.',
             'I am coming with you this time. Whatever he is making of them, I made him first, and I will see it with my own eyes.'],
     opening: { lines: [[VAEL, 'Feel that heat. He teaches them in that.'],
               [VAEL, 'And something else. He knows we are here.']] },
+    leaves: { who: VAEL, at: 3 },   // (after Vexis, while you face the overseer: nobody is on set when Kast's voice comes up)
     lines: {
       chapter: ['The academy is guarded by its own overseers. Do not let the heat drive you into the channels.', rival(VEXIS, 'Oren. You came yourself. I knew the children would bring you.')],
       duel: ['Knight, finish the overseer. I am going after him. I should have dealt with him years ago.', rival(VEXIS, 'Come then, old man. I have kept a place for you.')],
-      clear: ['The academy is ash, and its children are on our ships.', say(KAST, 'Knight, this is Kast. Vael\'s signal is gone. Vexis took him. The academy was a lure, and Vael was the catch.'),
-              say(KAST, 'Sit with what you have learned. You will need all of it now.'), 'The forms come together in you: Niman.'] } },
+      clear: [say(KAST, 'Knight, this is Kast. The children are on our ships. Vael is not. Vexis took him: the academy was a lure, and Vael was the catch.'),
+              say(KAST, 'Sit with what you have learned. You will need all of it now.')] } },
 
   // ---------------- ACT III: THE SEVENTH BLADE ----------------
   chase: {
@@ -255,8 +257,7 @@ export const JEDI_CHAPTERS = {
         'It is the gate talking, not her. Do not listen. Fight.'],
       clear: [{ by: 'ilsa', spared: say(ILSA, 'It is open. Exegol is on the other side, and so is Vael.'), struck: 'The gate is open. Exegol is on the other side, and so is Vael.' },
               say(TARN, 'Something else is on the other side too. I felt it look at us.'),
-              say(TARN, 'The Temple Guards who held this dais left their staffs here when the temple fell. One of them should go through that gate with you.'),
-              'A Temple Guard\'s saber staff, its blades burning gold again in a Jedi\'s hands: one hilt, two blades.'] } },
+              say(TARN, 'The Temple Guards who held this dais left their staffs here when the temple fell. Take one through with you.')] } },
   spearhead: {
     voice: JEDI_VOICE_LATE,
     brief: { by: 'ilsa',
@@ -303,7 +304,7 @@ export const JEDI_CHAPTERS = {
       phase2: [rival(VEXIS, { by: 'ilsa', spared: 'You think the girl will save you? She opened one door for me already. She will open another.', struck: 'Do you feel it? The part of you that struck her down on the dock. Let it out.' }),
                say(VAEL, 'Breathe. He wants you angry.')],
       phase3: [rival(VEXIS, 'Oren! Watch your Knight die, the way you watched me fall!'),
-               { by: 'ilsa', spared: say(ILSA, 'Now! He is open. Finish it!'), struck: say(KAST, 'Now, Knight. End it.') }] } },
+               { by: 'ilsa', spared: say(ILSA, 'He is tiring. In all my years with him I never saw that. Finish it!'), struck: say(KAST, 'Now, Knight. End it.') }] } },
 };
 
 
@@ -371,6 +372,7 @@ export const JEDI_DUELS = {
 };
 export const JEDI_BOSS = [[VEXIS, 'Oren\'s last student. Did he ever tell you what I was to him? Did he tell you about Ilsa?'],
                           [VAEL, 'Do not listen to him. Finish it.']];
+export const JEDI_VICTORY = 'THE HERALD OF THE VOID HAS FALLEN';   // the win screen's line under VICTORY (game/summary.js)
 export const JEDI_EPILOGUE_SCENE = { by: 'vexis', vael: [[VAEL, 'Come, my old apprentice. We have a long way to go.']], ended: [[VAEL, 'It is over.']] };
 
 // THE WAYS ON (see `doorway` above): the chapters that share a place with the next one walk straight into it

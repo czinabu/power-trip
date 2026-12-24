@@ -44,6 +44,8 @@ export function meetFoe(type, g){
   if (L && L.side === 'jedi') return;
   codexMeet(type);
 }
+// ...and whose it was (data/factions.js): the first of a side's troops opens the page on how that side fights. way: e.way
+export const meetSide = (way) => codexMeet('side-' + (way || 'empire'));
 // a named duel foe (game/mission.js spawnInquisitor, a guest's duel intro: game/cutscene.js)
 export function meetNamed(name, foe, mid){
   const e = name && namedEntry(name, foe, mid);

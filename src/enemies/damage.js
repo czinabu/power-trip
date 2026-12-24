@@ -48,6 +48,7 @@ import { noteTrophy } from '../game/hub-growth.js';   // (the Warbringer down: a
 import { SIM_WATCH } from '../game/sim-watch.js';
 import { breakLine } from './rout.js';
 import { ORDERS } from '../data/tactics.js';
+import { wayFall, wayKeeps } from './ways.js';
 
 /* opts.launch === false: a blow with no rocket behind it (the Mandalorian's fists, knee and blade). It never floors or
    throws a live foe (the caller staggers or shoves it), and a foe it kills crumples where it stands instead of flying. */
@@ -97,9 +98,11 @@ export function spareEnemy(e){
 const NET_KILL_HOLD = 0.6;   // seconds a puppet this player has just killed is taken as dead for the kill's beat (the host's word follows)
 function netBlow(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
   if (opts && opts.ally) return;
+  const kept = e.way ? wayKeeps(e) : 0;   // (hanging in the Choir's light, or held up by it: enemies/ways.js)
+  if (kept > 1) return;
   // (a shove counts here too, so this screen knows if the pulled foe's guard is open: duel.js netDefend)
   if (opts && opts.power && knockDir && !tick && digIn(e, opts.power) < 1 && opts.power === 'pull') e.pullOpen = G.gt + FORCE_FOES.pull.open;
-  const p = e.group.position, kill = !tick && dmg > 0 && e.hp > 0 && dmg >= e.hp && !(e.netKillT > G.gt - NET_KILL_HOLD);
+  const p = e.group.position, kill = !tick && !kept && dmg > 0 && e.hp > 0 && dmg >= e.hp && !(e.netKillT > G.gt - NET_KILL_HOLD);
   let cut;
   if (opts && opts.blade && !tick && dmg > 0 && knockDir){
     const f = knockDir.clone().setY(0); if (f.lengthSq() > 1e-6) f.normalize();
@@ -251,6 +254,7 @@ export function damageEnemy(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
   if (cast === 'repulse') armHurl(e, dmg);
   if (cast === 'push' && dug < 2 && e.hp > 0) armWall(e);
   if (cast === 'pull' && dug < 1 && e.hp > 0) e.pullOpen = G.gt + FORCE_FOES.pull.open;   // dragged off its footing (enemies/duel.js duelDefend)
+  if (e.hp <= 0 && e.way && wayFall(e, { fin: !!isFinisher, tick: !!tick, dmg })) return;   // one of a side that doesn't let its own fall: down on a knee instead (enemies/ways.js)
   if (e.hp <= 0){
     e.dead = true; e.state = 'ragdoll'; e.st = 0;
     hideIndicators(e);   // bars, laser sight, lunge line: gone with the life, not a frame later (cleanup.js)
@@ -260,7 +264,7 @@ export function damageEnemy(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
     if (e.warbringer && !e.converted){ bossDown(); noteTrophy('warbringer'); }   // the Warbringer down: the game saves (game/autosave.js)
     if (blownUp) flyerBlowUp(e);
     if (e.t.bomber && !e._blew) bomberExplode(e);   // a SABOTEUR killed before its fuse still goes off — don't kill it point-blank
-    if (e.t.officer) officerDown(e);   // an OFFICER down: the squad around it breaks (tactics.js, rout.js)
+    if (e.t.officer || e.wayLead) officerDown(e);   // an OFFICER down: the squad around it breaks (tactics.js, rout.js)
     if (e.warbringer && !e.converted) breakLine(e.group.position, e, ORDERS.rout.champion);   // ...and the Warbringer's fall is felt further
     const d = knockDir ? knockDir.clone().setY(0) : fwd();
     if (opts && opts.fall && shotFall(e, d, opts.fall)){   // shot down: how depends on the gun (enemies/shotreact.js)

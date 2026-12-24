@@ -24,6 +24,7 @@ import { solveHolds } from './holds.js';
 import { stepCapes } from './realcape.js';
 import { stepLooseHair } from './loosehair.js';
 import { stanceArms, fistFollow } from './foestance.js';
+import { wayPose } from './ways/pose.js';
 
 const ease = (cur, want, dt, rate) => cur + (want - cur) * (1 - Math.exp(-rate * dt));
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -133,6 +134,7 @@ export function updateUpper(o, g, dt, aim, mode = 'on'){
   else if (u.cape0) capeSwing(U, g, u, dt, mode);
   if (u.offArm || u.offArmR) armsSwing(U, o, g, u, dt, mode, breath);
   if (u.elbowOff && mode !== 'off') stanceArms(o, u, dt);   // a duellist's free hand: its form's pose, or both hands on the hilt (enemies/foestance.js)
+  if (o.way) wayPose(o, u, dt);   // a side's own way of fighting: arms up to sing, hanging limp, stooped over a man down (enemies/ways/pose.js)
   if (u.fist) fistFollow(u);   // a saber foe's fingers stay closed round its hilt as the wrist tips it (enemies/foestance.js)
   if (u.holds && mode !== 'off') solveHolds(u);   // hands that stay on a staff or a pike haft as it moves (enemies/holds.js)
   // FALLING (dead, floored): the chest curls and the head lolls with the body's tip, so a fall isn't a rigid plank

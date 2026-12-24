@@ -23,13 +23,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: heroes, suites: 'smoke' }
+          - { name: heroes, suites: 'smoke smoke:factions' }
           - { name: co-op runs, suites: 'smoke:coop smoke:coop-run' }
           - { name: final bosses, suites: 'smoke:lastblow smoke:coop-lastblow' }
           - { name: co-op story, suites: 'smoke:coop-campaign smoke:coop-mission' }
           - { name: co-op rooms, suites: 'smoke:coop-invite smoke:coop-silent smoke:coop-three smoke:coop-four' }
           - { name: cutscenes and results, suites: 'smoke:cutscenes smoke:payoff' }
           - { name: maps, suites: 'smoke:maps smoke:journey smoke:endings smoke:moments' }
+          - { name: story, suites: 'smoke:closes' }
           - { name: collision and saves, suites: 'smoke:collision smoke:files smoke:menus smoke:settings smoke:crash smoke:hud' }
     name: ${{ matrix.name }}
     steps:

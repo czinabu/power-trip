@@ -68,12 +68,14 @@ export function updateLegs(o, g, dt, mode = 'ground'){
     // are down on the floor, the shins flat behind, and it has sat back on its heels
     L.locks = [null, null]; L.foot = null; L.ank = [null, null];
     const f = mode === 'off' ? fallOf(g) : 0, kn = mode === 'off' ? clamp(o.kneel || 0, 0, 1) : 0, both = kn * clamp(o.knees || 0, 0, 1);
+    const one = mode === 'off' ? clamp(o.kneelOne || 0, 0, 1) * (1 - f) : 0;   // ON ONE KNEE (enemies/ways/): the left foot flat ahead, the right knee down
     const fwd = g.rotation.x > 0;   // face-down: the hips fold more, on its back the knees lift
     const hip = mode === 'air' ? -0.18 : 0, knee = mode === 'air' ? 0.4 : 0;
     const want = [0, 1].map(i => {
       const fh = f * (fwd ? -0.55 : -0.35) * (i ? 0.55 : 1), fk = f * (fwd ? 0.75 : 1.05) * (i ? 0.45 : 1);
       let h = hip * (i ? 0.6 : 1.2) + fh - kn * (i ? 0.25 : 0.55), k = knee + fk + kn * (i ? 1.75 : 1.55);
       if (both){ h = lerp(h, i ? -1.28 : -1.4, both); k = lerp(k, i ? 2.72 : 2.84, both); }
+      if (one){ h = lerp(h, i ? 0.12 : -1.45, one); k = lerp(k, i ? 1.68 : 1.45, one); }
       if (B && B.f){ const t = Math.abs(B.f); h = lerp(h, B.f < 0 ? (i ? -0.95 : -0.6) : (i ? 0.35 : 0.7), t); k = lerp(k, B.f < 0 ? (i ? 0.35 : 0.8) : (i ? 0.5 : 0.9), t); }   // thrown: the legs trail where it came from
       if (skid){ h = lerp(h, i ? -0.72 : -0.28, skid); k = lerp(k, i ? 0.42 : 0.62, skid); }   // heels dug in ahead of it
       if (slump){ h = lerp(h, i ? -1.55 : -1.42, slump); k = lerp(k, i ? 0.12 : 0.38, slump) + slump * (1 - slump) * 2.4; }   // sat down the wall, legs out
@@ -81,11 +83,11 @@ export function updateLegs(o, g, dt, mode = 'ground'){
     });
     legs.forEach(([th, sh, ft], i) => {
       th.rotation.x = ease(th.rotation.x, want[i][0], dt, 10); th.rotation.z = ease(th.rotation.z, 0, dt, 10);
-      sh.rotation.x = ease(sh.rotation.x, want[i][1], dt, 10); ft.rotation.x = ease(ft.rotation.x, lerp(0.2 * want[i][1] - (kn ? kn * 0.6 : 0), 1.15, both), dt, 10);
+      sh.rotation.x = ease(sh.rotation.x, want[i][1], dt, 10); ft.rotation.x = ease(ft.rotation.x, lerp(lerp(0.2 * want[i][1] - (kn ? kn * 0.6 : 0), 1.15, both), i ? -0.55 : 0, one), dt, 10);
     });
     // kneeling, the body comes down so the lower of each knee and foot meets the floor
     let drop = 0;
-    if (kn > 0 || slump > 0 || skid > 0){
+    if (kn > 0 || slump > 0 || skid > 0 || one > 0){
       let low = 0;
       legs.forEach(([th, sh]) => {
         const h = th.rotation.x, k = sh.rotation.x, kneeY = -THIGH * Math.cos(h), ankY = kneeY - SHIN * Math.cos(h + k);

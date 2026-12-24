@@ -103,7 +103,8 @@ export const GATE_CHOICES = [
 ];
 
 // the recap card on the first chapter: each story, with the ending this player reached and its last line, or its first line
-// if they never played it. That first line is the story's set-up only: Act IV opens after any one story, so nothing Act IV
+// if they never played it (a last line can turn on how they ended it: { by: <a choice of that story's>, <answer>: …, else: … }).
+// That first line is the story's set-up only: Act IV opens after any one story, so nothing Act IV
 // shows a player names another story's villains, twists or places they have not reached (only the ending-read lines do)
 export const GATE_RECAP = {
   title: 'THREE STORIES',
@@ -113,8 +114,10 @@ export const GATE_RECAP = {
       lines: ['A Knight of the Jedha temple, holding its steps on the night the Empire came.',
               'On Exegol they met Darth Vexis, Master Vael\'s first apprentice, on a throne someone else had built.'] },
     mando: { name: 'THE MANDALORIAN', world: 'THE BROKEN COVERT',
-      lines: ['A Mandalorian of the covert under the old temple, and a clan scattered to the edges of the Rim.',
-              'The Iron Magistrate fell on Exegol, and the beskar he stole went back into the forge. Most of it.'] },
+      lines: ['A Mandalorian of the hidden covert on Orvane, and a clan scattered to the edges of the Rim.',
+              { by: 'magistrate',
+                judged: 'The Iron Magistrate lost his throne on Duren, and sits in a cell under the new covert. The beskar he stole went back into the forge. Most of it.',
+                else: 'The Iron Magistrate fell on Duren, and the beskar he stole went back into the forge. Most of it.' }] },
     trooper: { name: 'THE ARC TROOPER', world: 'THE VORRAN YARDS',
       lines: ['An ARC trooper who refused the order eight years ago, on the day it came looking for him again.',
               'The trail led to the Marshal, his own batch-brother, and to a signal under the spire that was older than the chips.'] },

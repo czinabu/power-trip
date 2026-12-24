@@ -20,6 +20,7 @@ import { FORMS, STARTING_FORMS } from '../data/forms.js';
 import { JEDI_AUTO, MANDO_AUTO, JEDI_STORE, MANDO_STORE } from '../data/store.js';
 import { STORE_TIER_STAGE } from './progression.js';
 import { FORCE_LEVELS, FORCE_MAX } from '../data/force-level.js';
+import { factionOfLook } from '../data/factions.js';
 
 const HEROES = ['jedi', 'mando', 'trooper'];
 const CHAPTERS = ALL_CHAPTERS.filter(c => !c.story);   // the story every hero shares (a story's own chapter, the ARC trooper's prologue, isn't a gate)
@@ -88,10 +89,12 @@ onFileSwitch(() => { scope = null; });   // (another save file: its own story, r
 export function refreshSandboxScope(){
   const full = sandboxFull(), done = cleared();
   const list = CHAPTERS.filter(c => done.has(c.id));
-  const foes = new Set(), maps = new Set(['room']);
+  const foes = new Set(), maps = new Set(['room']), sides = new Set(['empire']);
+  const meet = (look) => { const f = factionOfLook(look); if (f) sides.add(f.key); };   // whose troops they were
   let depth = 0;   // the run's waveTotal by the end of these chapters: a wave apiece, a mission counts one
   const reachedWaves = [];   // [level, last wave index] of each wave chapter, for the Jedi's level/wave gates
   for (const c of list){
+    if (c.foeLook) meet(c.foeLook);
     if (c.kind === 'waves'){
       const L = LEVELS[c.level]; if (!L) continue;
       const [from, to] = c.waves || [0, L.waves.length];
@@ -102,7 +105,7 @@ export function refreshSandboxScope(){
     } else {
       const ms = storyMissions(c).map(id => MISSIONS[id]).filter(Boolean); if (!ms.length) continue;
       for (const m of ms){
-        missionFoes(m.objectives, foes);
+        missionFoes(m.objectives, foes); meet(m.foeLook);
         for (const id in BATTLE_MAPS) if (m.level && m.level.layout === BATTLE_MAPS[id].level.layout) maps.add(id);
       }
       depth += c.steps || 1;
@@ -114,7 +117,7 @@ export function refreshSandboxScope(){
     ? reachedWaves.some(([lv, w]) => lv > u.level || (lv === u.level && w >= u.wave))   // the campaign gates the Jedi's by level and wave (game/flow.js)
     : depth >= (u.stage || 0);
   const storeReached = (n) => n.chapter ? done.has(n.chapter) : depth >= (n.stage != null ? n.stage : (STORE_TIER_STAGE[n.tier] || 0));
-  scope = { full, foes, maps, autoReached, storeReached };
+  scope = { full, foes, maps, sides, autoReached, storeReached };
   return scope;
 }
 const S = () => scope || refreshSandboxScope();
@@ -123,6 +126,7 @@ export const sandboxIsFull = () => S().full;
 // FOES: a regular type, the Warbringer, or 'boss' (the end-boss)
 export const foeOffered = (id) => S().full || S().foes.has(id) || (id === 'raid' && raidsOpen());   // (the raid boss: once Act IV is beaten)
 export const mapOffered = (id) => S().full || S().maps.has(id);
+export const sideOffered = (key) => S().full || S().sides.has(key);   // whose troops (data/factions.js)
 
 // POWERS: a kit row (data/sandbox.js) names where the campaign hands it out with `from` (an auto-unlock key or a store
 // id; its own id by default), or `tiers` (auto keys, lowest first). A row with no match anywhere stays open.

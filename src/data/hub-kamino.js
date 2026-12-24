@@ -1,6 +1,6 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // THE CLONE CITADEL ON KAMINO: the ARC trooper's hub (data/hub.js HUBS.kamino). White pressure halls on stilts over a
-// storm ocean, rain on every window, the clone army drilling on the decks. Five wings on the temple's own door plan, so
+// storm ocean, rain on every window, the clones who came home drilling on the decks. Five wings on the temple's own door plan, so
 // every station sits where its counterpart does in the temple: world/arenas/clone-citadel.js builds them, data/worlds.js
 // HUB_WORLDS (the km* layouts) colours them. Edit freely.
 
@@ -48,7 +48,7 @@ export const KAMINO_WINGS = {
   },
   halls: {
     name: 'THE CLONING HALLS', short: 'CLONING HALLS',
-    blurb: 'Row on row of growth pods, an army waiting to be born. The genome records, your service file and the mission logs.',
+    blurb: 'Row on row of growth pods, empty since the Empire stopped buying clones. The genome records, your service file and the mission logs.',
     level: { name: 'THE CLONE CITADEL — THE CLONING HALLS', sub: 'The codex, your service record and the mission logs.', arena: 72, layout: 'kmHalls', waves: [], hazards: {} },
     map: ['tanks'],   // what the hub map draws the room with (ui/hub-map.js ART)
     doors: { e: 'deck' },

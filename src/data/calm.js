@@ -4,19 +4,25 @@
 // A loud beat lands harder after a quiet one. When a chapter ends on a duel or a hold (a mission whose last objective is
 // one, or a stretch of a level's waves), the next chapter card doesn't slam straight in: the field is quiet, the music
 // drops, a marker comes up at the rally point (where the story's voice is waiting, if they stayed on set: game/onset.js)
-// and a short exchange plays over the comms while you walk there. Reach it once the exchange has been said and the
-// chapter closes as before (the upgrade screen, then the next card). About 20 to 40 seconds, and never more than `max`.
+// and a short exchange plays over the comms while you walk there. Reach it and the chapter closes (the upgrade screen,
+// then the next card). About 20 to 40 seconds, and never more than `max`.
+//
+// First come the chapter's own closing words (its `clear` lines), then the choice it ends on, if it has one, and only then
+// the marker and the exchange. So an exchange can pick up what was just said, and answer what was just chosen.
 //
 // Lines are [who, say]: who null is the story's voice (whoever speaks for the chapter: data/campaign.js storyVoice), 'YOU'
 // is the hero. By story (the campaign's storyHero: jedi, mando, trooper):
 //   duel / hold   exchanges for a chapter that ended on a duel or a hold (a wave chapter counts as a hold), one picked by
-//                 the chapter's place in the story so a run doesn't hear the same one twice in a row
-//   chapters      a chapter's own exchange, by chapter id (wins over the pools); `false` skips the calm for that chapter
+//                 the chapter's place in the story so a run doesn't hear the same one twice in a row. They are for a chapter
+//                 with nothing more of its own to say: one whose closing words go on past its card gets none of these
+//   chapters      a chapter's own exchange, by chapter id (wins over the pools); `false` skips the calm for that chapter.
+//                 One that turns on a choice is { by: <choice id>, <answer>: [lines], else: [lines] } (game/choices.js)
 //   label         the HUD's line while it runs
 
 export const CALM_CFG = {
   after: ['duel', 'hold'],   // the last objective kinds that earn a calm (a wave chapter always does)
   markAt: 2.4,               // s: the marker and the exchange come up once the CHAPTER COMPLETE banner has been read
+  markMax: 8,                // s: ...or with the last of the chapter's own closing words (its `clear` lines), but never later than this
   far: [24, 34],             // m: how far from the hero the rally point is, when nobody is waiting on set to mark it
   near: 10,                  // m: someone on set nearer than this is too close to walk to: they meet you at a new spot
   reach: 3.2,                // m: how close counts as there
@@ -42,16 +48,18 @@ export const CALM = {
       [[null, 'That is the last of them. Regroup at the beacon, and drink something.']],
     ],
     chapters: {
-      'last-lesson': [['MASTER VAEL', 'Good. Now sit with it a moment. Winning is the easy half; carrying it is the rest.'], ['ILSA VENN', 'Enjoy it. Next time I will not go easy.'], ['MASTER VAEL', 'Ilsa. Walk with us.']],
       siege: [['MASTER VAEL', 'Walk with me to the doors. The archive will still be burning in a minute, and I need you steady when we get there.']],   // (then through them: its `doorway`, data/campaign-jedi.js)
-      mustafar: [['MASTER VAEL', 'The children are aboard. Walk, do not run. They are watching how you carry yourself.'], ['YOU', 'They are watching you, Master.'], ['MASTER VAEL', 'Then we both walk.']],
+      mustafar: [['YOU', 'He told me to finish the overseer. So I let him go alone.'], ['GENERAL KAST', 'And the children are alive because you stayed. Walk to the ships, Knight. They are watching how you carry it.']],
+      chase: { by: 'ilsa',
+        spared: [['GENERAL KAST', 'You let her up. Good. Keep her where I can see her, and walk back to me.']],
+        struck: [['GENERAL KAST', 'It is done. Walk back to me, and do not look at it any longer than you have to.']] },
       exegol: false,
     },
   },
   mando: {
     label: 'REGROUP',
     duel: [
-      [[null, 'It is done. Check your plates and your charges as you walk. Then come to the forge fire.']],
+      [[null, 'It is done. Check your plates and your charges as you walk, and come to me.']],
       [[null, 'You put them down. Now let your breathing come back.'], ['YOU', 'It has.'], [null, 'It has not. I can hear it from here.']],
       [[null, 'Good. Walk back to me. We do not leave anyone on the field, including you.']],
     ],
@@ -61,10 +69,14 @@ export const CALM = {
       [[null, 'That is the last of them. Come back. Reload while you walk.']],
     ],
     chapters: {
+      siege: { by: 'ossik',
+        trusted: [['OSSIK VANE', 'I will pay it back. Every credit, every day of it. Just find her.'], ['THE ARMORER', 'Later, broker. Fly.']],
+        marked: [['OSSIK VANE', 'I know what I did, friend. I know.'], ['THE ARMORER', 'Leave him to it. Fly.']] },
       archive: [['THE ARMORER', 'Reload as you walk. The hangar is through the lower yard, and the droid will not wait long.']],
+      refuge: [['YOU', 'He was counting on me.'], ['THE ARMORER', 'He still is. We will get him back. But not alone.']],
       'trial-first': [['THE ARMORER', 'Kael will follow you now. That was the point of the fight, not the fall.'], ['YOU', 'He hits hard.'], ['THE ARMORER', 'So do you. Walk it off.']],
       'trial-acrobat': [['THE ARMORER', 'Skye will not say it, so I will. She was glad it was you who put her down.']],
-      'trial-knight': [['THE ARMORER', 'Brakka has not lost a fight in twelve years. He will be in a foul mood for a day, and loyal for the rest of his life.']],
+      'trial-knight': [['THE ARMORER', 'Brakka has not lost a fight in twelve years. Expect a foul mood for a day, and loyalty for life.']],
       spearhead: [['THE ARMORER', 'The road is open. Walk to me, and let the others catch up. We go through that gate together.']],
       exegol: false,
     },
@@ -83,11 +95,18 @@ export const CALM = {
     ],
     chapters: {
       siege: [['THE CAPTAIN', 'Reload, then rally on me. We are going after Brisk, and I want everyone breathing when we get there.']],
-      archive: [['THE CAPTAIN', 'He is out. Walk him back to the gunship slowly. He will want to tell you the whole thing.'], ['BRISK', 'Every word of it.']],
-      refuge: [['THE CAPTAIN', 'Read it again on the way back if you need to. It will still say the same thing.']],
-      'trial-first': [['THE CAPTAIN', 'That is a squad. Rally on me, all of you.'], ['BRISK', 'Thirty-one and good at it.'], ['THE CAPTAIN', 'Do not push it.']],
-      lothal: [['THE CAPTAIN', 'File is aboard. Walk to the gunship, brother. The rain is not going anywhere, and neither are we.']],
-      spearhead: [['THE CAPTAIN', 'The lift is open. Walk to me. I want one minute with my brothers before you go up.']],
+      archive: [['THE CAPTAIN', 'Walk him back to the gunship, slowly. He will want to tell you the whole thing.'], ['BRISK', 'Every word of it.']],
+      refuge: { by: 'halcyon',
+        warned: [['THE CAPTAIN', 'That was the last name. Some of them will hear it in time.'], ['YOU', 'And the rest?'], ['THE CAPTAIN', 'The rest will know somebody called.']],
+        left: [['THE CAPTAIN', 'Do not think about the rest of that list, brother. Walk.'], ['YOU', 'Are you?'], ['THE CAPTAIN', 'Every name.']] },
+      lothal: [['THE CAPTAIN', 'Walk with me, brother. The rain is not going anywhere, and there is one more thing down here I want you to see.']],
+      'trial-acrobat': [['YOU', 'And you?'], ['THE CAPTAIN', 'Right behind him, brother. Every time.']],   // (he was always first in line)
+      jakku: { by: 'vorn',
+        took: [['SGT. VANT', 'He is in the back, cuffed. He has not said a word.'], ['BRISK', 'I have said plenty.']],
+        left: [['SGT. VANT', 'I have the list. Walk, and do not look back at it.'], ['YOU', 'Did you?'], ['SGT. VANT', 'Once.']] },
+      // the second promotion (game/wardrobe.js PROMOTIONS): ARC, in the Captain's old ARC kit (game/look-unlocks.js)
+      mustafar: [['SGT. VANT', 'He kept his old ARC kit in the gunship. He said it was yours the day you held a line without him.'], ['YOU', 'I would rather have him back.'], ['SGT. VANT', 'Then put it on, brother, and we go and get him.']],
+      spearhead: [['THE CAPTAIN', 'Walk to me. I want one minute with my brothers before you go up.']],
       exegol: false,
     },
   },

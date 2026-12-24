@@ -37,7 +37,7 @@ import { animateCivilian, reachArms } from '../enemies/civilian.js';
 import { startLevel, queueSpawn, checkUnlocks, partyWave } from './flow.js';
 import { endRun } from './summary.js';
 import { showBanner, bannerTap } from '../ui/banners.js';
-import { storyBeat, comms, commsBusy } from './story.js';
+import { storyBeat, comms, commsBusy, clearWords } from './story.js';
 import { stageCard } from '../ui/hud-stage.js';
 import { glanceAt, cancelGlance } from './glance.js';
 import { hooks, coopRun } from '../net/run.js';
@@ -216,10 +216,11 @@ export function takeOverMission(beaten = false){
 // who speaks a mission's lines: in the campaign, the story's voice for the chapter (Master Vael, then General Kast, in
 // the Jedi's); in the Missions list, the hero's own
 const missionVoice = () => { const c = G.chapter >= 0 && chapterAt(G.chapter); return c ? storyVoice(undefined, c) : (M.def && M.def.voice) || heroKey(MISSION_VOICE); };   // (an arcade contract: DISPATCH)
-// an objective's line: a campaign chapter's story can say it its own way (its `says`, by objective: data/campaign-jedi.js)
-function sayLine(o){
-  const c = G.chapter >= 0 && chapterAt(G.chapter), i = o === M.o ? M.i : M.def ? M.def.objectives.indexOf(o) : -1;   // (M.o is this run's copy of the objective: forHero)
-  return (c && c.says && i >= 0 && c.says[i]) || heroKey(o.say);
+// an objective's line: a campaign chapter's story can say it its own way (its `says`, by objective: data/campaign-jedi.js).
+// i: which objective it is (o is this run's own copy of it: forHero, so it can't be looked up in the mission's list)
+function sayLine(o, i){
+  const c = G.chapter >= 0 && chapterAt(G.chapter);
+  return (c && c.says && c.says[i]) || heroText(o.say);
 }
 // a hold's evacuees, as the campaign chapter's story has them (the Jedi's Lothal: the pens' children, not prisoners)
 const evac = (o) => M.chapter && M.chapter.evacuees ? { ...o.evacuees, ...M.chapter.evacuees } : o.evacuees;
@@ -227,7 +228,7 @@ const evac = (o) => M.chapter && M.chapter.evacuees ? { ...o.evacuees, ...M.chap
 // the objective banner, so no card repeats it over the hero. Its line is said on the comms strip, after anything the strip is
 // already saying (a chapter's opening lines). opts.told: the hand-off already said it (handOff)
 function say(o, opts = {}){
-  const line = opts.told ? '' : sayLine(o);
+  const line = opts.told ? '' : sayLine(o, M.i);
   if (line) comms({ who: missionVoice(), say: line }, { remote: true, front: !commsBusy() });   // (each screen says its own: a co-op guest runs say too)
 }
 function fieldSpawn(type, x, z, opts){
@@ -1558,7 +1559,7 @@ function vipDown(){
 
 // the duel's opponent: an existing duellist, scaled up into a champion with its own bar and a sharper profile
 function spawnInquisitor(o, at = o.at, opts = {}){
-  const e = fieldSpawn(o.foe, at[0], at[1], { look: castId(o.name, M.def.id), dress: o.dress });   // (dress: a named foe's own model, the Marshal's)   // a saber wielder in its own look (data/saber-cast.js)
+  const e = fieldSpawn(o.foe, at[0], at[1], { look: castId(o.name, M.def.id), dress: o.dress, named: true });   // (dress: a named foe's own model, the Marshal's)   // a saber wielder in its own look (data/saber-cast.js)
   e.champion = true; e.callName = o.name;
   meetNamed(o.name, o.foe, M.def.id);   // its codex entry (game/codex.js)
   const look = e.group.userData.look;
@@ -1601,7 +1602,7 @@ function startPost(o, s){
 function beginObjective(){
   const o = forHero(M.def.objectives[M.i]);
   M.o = o; M.s = {};
-  showBanner(o.title, (o.task && heroKey(o.task)) || '', 4.5, { kicker: 'OBJECTIVE ' + (M.i + 1) + ' / ' + M.def.objectives.length });   // long enough to read mid-fight; the checklist flashes with it (ui/hud.js)
+  showBanner(o.title, heroText(o.task) || '', 4.5, { kicker: 'OBJECTIVE ' + (M.i + 1) + ' / ' + M.def.objectives.length });   // long enough to read mid-fight; the checklist flashes with it (ui/hud.js)
   say(o, { told: M.told === M.i });
   if (o.doors != null) setDoorsOpen(o.doors);   // the arena's doors as this objective finds them (a retry rebuilds them shut)
   if (o.squad != null && !M.guest){   // the squad as it stands by now (someone freed on the way joined it)
@@ -1687,7 +1688,7 @@ function handOff(i, guest = false){
   const o = forHero(raw);
   M.told = i;
   if (!guest){
-    const line = sayLine(o), who = missionVoice();
+    const line = sayLine(o, i), who = missionVoice();
     let t = 0;
     if (line) M.fx.push(dt => { if ((t += dt) < HANDOFF.lineAt) return true; if (M.told === i && M.on) comms({ who, say: line }, { front: true }); return false; });
   }
@@ -1731,12 +1732,10 @@ function missionComplete(){
   else if (def.side) noteSideWon(def.id);   // a side mission from the temple (data/side-quests.js): its own rank XP
   else if (!M.chapter) noteMissionWon(def.id, !!def.arcade);   // rank XP for your profile (game/profile.js; a chapter's counts at its close)
   if (!M.chapter) autosave('mission');   // a mission, contract, side mission or raid won: saved at once (a chapter's win is saved at its close: game/campaign.js)
-  // a campaign chapter's card carries the chapter's clear lines (what the mission taught, who joins), not a second voice line on the comms strip
-  // (the voice's own lines; when it has none, the last cast member who speaks ({ who, say }), under their own name)
-  const said = (M.chapter && M.chapter.clear) || [], own = said.filter(x => typeof x === 'string'), cast = said.filter(x => x && x.who);
-  const by = own.length || !cast.length ? null : cast[cast.length - 1].who;
-  const clearText = own.length ? own.join(' ') : by ? cast.filter(x => x.who === by).map(x => x.say).join(' ') : heroKey(def.done);
-  const card = (staged) => showPanel(by || missionVoice(), clearText, '', M.chapter ? 'Chapter complete' : 'Mission complete', { drill: true, done: true, staged });
+  // a campaign chapter's card carries the first of the chapter's clear lines, under whoever says them; the rest are said
+  // aloud as the chapter closes (game/story.js clearWords)
+  const last = clearWords(M.chapter && M.chapter.clear), clearText = last.card || heroText(def.done);
+  const card = (staged) => showPanel(last.who || missionVoice(), clearText, '', M.chapter ? 'Chapter complete' : 'Mission complete', { drill: true, done: true, staged });
   if (!M.guest && hooks.missionDone) hooks.missionDone();   // co-op: the guest's mission ends with it
   if (M.chapter){   // a campaign chapter: no victory screen, the run carries on into the next chapter (game/campaign.js)
     // the card takes its turn on the HUD stage (ui/hud-stage.js): after a line already on the strip, up for as long as it
@@ -1900,7 +1899,7 @@ export function missionChecklist(){
     const same = objs.filter(x => x.title === o.title);
     const now = k === M.i && !M.won;
     return { text: o.title + (same.length > 1 ? ' (' + (same.indexOf(o) + 1) + '/' + same.length + ')' : ''), done: k < M.i || M.won, now,
-             sub: now ? [o.task && heroKey(o.task), live && live.status].filter(Boolean) : null, frac: now && live ? live.frac : null, warn: now && live && live.warn };
+             sub: now ? [heroText(o.task), live && live.status].filter(Boolean) : null, frac: now && live ? live.frac : null, warn: now && live && live.warn };
   });
   if (M.over) for (const it of items) Object.assign(it, { done: true, now: false, sub: null, frac: null, warn: false });   // (won for good: every tick stays while the chapter closes)
   return { kicker: M.kick, title: 'OBJECTIVES', items };

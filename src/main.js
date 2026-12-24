@@ -121,7 +121,9 @@ import { updateCutscene } from './game/cutscene.js';
 import { updateBarks } from './fx/barks.js';
 import { SEE } from './world/ink.js';
 import { NAV, buildNav, updateNav, navSteer, navDist, navRoute } from './enemies/nav.js';
-import { foeType } from './enemies/look.js';
+import { foeType, setFoeLook } from './enemies/look.js';
+import { factionOf, FACTIONS } from './data/factions.js';
+import { WAYS } from './data/ways.js';
 import { DUEL, PERFECT, DUEL_PROFILES, MANDO_MELEE } from './data/duel.js';
 import { LOCK, startLock, endLock, duelDefend, eliteRamp, lockPush, baitGuards } from './enemies/duel.js';
 import { guardMeets, guardState } from './player/jedi/guardline.js';
@@ -427,6 +429,7 @@ Object.assign(window.GAME, { buildArena, findClearSpawn, edgeSpawn, mapLevels: (
 }) });
 import { arcadeContract, arcadeBoard, missionById } from './data/arcade.js';
 Object.assign(window.GAME, { arcade: { arcadeContract, arcadeBoard, missionById }, secrets: { placed: secretsPlaced } });   // the arcade's dealt contracts (data/arcade.js), for tests
+Object.assign(window.GAME, { sides: { set: (key) => setFoeLook(factionOf(key).look), FACTIONS, WAYS } });   // whose troops, and how each side fights (data/factions.js, data/ways.js), for tests
 Object.assign(window.GAME, { navRoute, foeType });   // (tests: can a spot be walked to, and how a foe type is dressed here: tools/smoke/zone-ruins.mjs)
 import * as forceLevelData from './data/force-level.js';
 import { trainForm } from './game/upgrades.js';

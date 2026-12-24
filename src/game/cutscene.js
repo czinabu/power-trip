@@ -54,7 +54,7 @@ import { litBlade } from './duel-draw.js';
 import { shipShots, dropShip } from './ship-shots.js';
 
 const hero = () => isGunner() ? 'mando' : 'jedi';
-const pick = (v) => v && typeof v === 'object' && !Array.isArray(v) ? v[hero()] : v;
+const pick = (v) => v && typeof v === 'object' && !Array.isArray(v) ? (v[G.hero] !== undefined ? v[G.hero] : v[hero()]) : v;
 const ease = (t) => t * t * (3 - 2 * t);
 const yawTo = (ax, az, bx, bz) => Math.atan2(bx - ax, bz - az);
 
@@ -90,7 +90,7 @@ const binders = {
 export function bindActor(name, fn){ binders[name] = fn; }
 function makeActor(def, x, z, yaw){
   // (in the mission's uniform: enemies/look.js) (a saber wielder in its own face and clothes: data/saber-cast.js)
-  const base = foeType(ENEMY_TYPES[def.foe] ? def.foe : 'duelist');
+  const base = foeType(ENEMY_TYPES[def.foe] ? def.foe : 'duelist', !!def.name);
   const g = buildEnemyMesh(def.dress ? { ...base, ...def.dress } : base, { look: castId(def.name, def.mid) });   // (dress: a named foe's own model)
   const look = g.userData.look;
   g.scale.multiplyScalar(def.scale || 1);

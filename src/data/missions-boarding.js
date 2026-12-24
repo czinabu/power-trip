@@ -14,7 +14,7 @@
 // The map is world/arenas/destroyer.js (its spots: DESTROYER_SPOTS).
 
 import { DESTROYER_SPOTS } from '../world/arenas/destroyer.js';
-import { CHOIR } from './missions-gate.js';
+import { CHOIR } from './factions.js';
 
 const all = (v) => ({ jedi: v, mando: v, trooper: v });
 const GRANT = { jedi: ['throw', 'slam'], mando: ['grapple', 'birds'], trooper: [] };

@@ -17,7 +17,8 @@
 //   `gate` is the way out (back to the hub): the shuttle on the landing pad stands beside it.
 
 import { JEDHA_LIFE } from './zone-jedha.js';
-import { RUINS_LIFE, CHOIR_LOOK } from './zone-ruins.js';
+import { RUINS_LIFE } from './zone-ruins.js';
+import { CHOIR } from './factions.js';
 
 export const ZONE_PREFIX = 'zone:';
 export const ZONE_TUNE = {
@@ -82,7 +83,7 @@ export const ZONES = {
     name: 'THE RUINS OF THE SITH GATE', place: 'THE SITH GATE', short: 'GATE RUINS',
     blurb: 'Kharel\'s dead city, through the gate under Jedha. Kast holds the threshold. The Hollow Choir holds the rest.',
     opensAfter: 'gate-wake',
-    size: 240, chunk: 48, seed: 4113, life: RUINS_LIFE, foeLook: CHOIR_LOOK,
+    size: 240, chunk: 48, seed: 4113, life: RUINS_LIFE, foeLook: CHOIR,
     home: { line: 'Walk back through the gate to Jedha, and home. You can come back any time.', guest: 'Walk back through the gate and home. The rest of the party stays in the ruins.' },
     level: { name: 'OPEN ZONE — THE RUINS OF THE SITH GATE', sub: 'Roam the dead city. The gate behind you leads home.', arena: 240, layout: 'zoRuins', waves: [], hazards: {} },
     spawn: [0, 93, Math.PI],

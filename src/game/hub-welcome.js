@@ -20,6 +20,7 @@ import { net, connected } from '../net/session.js';
 import { S } from '../audio/sfx.js';
 import { onRunStart } from './flow.js';
 import { takeNews, primeNews } from './hub-news.js';
+import { nextChapter } from './saves.js';
 import { NEWS_TUNE } from '../data/hub-news.js';
 
 const key = (hub) => 'sw_hubwelcome_' + hub;
@@ -27,11 +28,16 @@ export function welcomeSeen(hub){ try { return localStorage.getItem(key(hub)) ==
 function markSeen(hub){ try { localStorage.setItem(key(hub), '1'); } catch(e){} }
 
 const SIDE_NAME = { n: 'NORTH', s: 'SOUTH', e: 'EAST', w: 'WEST' };
-const W = { only: null, wait: 0, newsWait: 0, newsDone: false, hub: null, tour: false, i: 0, beacon: null, at: '', panel: '', doneT: 0, last: false, greetT: 0, lineT: 0 };
+const W = { standIn: false, only: null, wait: 0, newsWait: 0, newsDone: false, hub: null, tour: false, i: 0, beacon: null, at: '', panel: '', doneT: 0, last: false, greetT: 0, lineT: 0 };
 const tutorEl = () => document.getElementById('tutor');
 const guest = () => net.role === 'guest' && connected();
 const hubNow = () => HUBS[G.hubId] || HUBS.temple;
-const dataNow = () => WELCOME[G.hubId] || null;
+const dataNow = () => { const D = WELCOME[G.hubId] || null; return D && D.standIn && W.standIn ? { ...D, ...D.standIn } : D; };
+// is this hub's guide away, by the campaign this hero would continue (data/hub-welcome.js standIn)
+function guideAway(){
+  const I = (WELCOME[G.hubId] || {}).standIn, n = I && hubOf(G.hero) === G.hubId && nextChapter();
+  return !!(n && n.resume && I.next.includes(n.c.id));
+}
 const stopsNow = (D) => W.only ? [W.only] : D.tour;   // (the tour's stops, or the one place picked on the card: guideTo)
 const stationOf = (wing, id) => { const w = hubNow().wings[wing]; return w && w.stations.find(s => s.id === id); };
 
@@ -85,6 +91,7 @@ export function welcomeStation(s){
 // a tour under way picks up in the wing it walked into
 export function welcomeArrive(){
   dropBeacon(); W.at = ''; W.panel = '';
+  W.standIn = guideAway();
   if (W.tour && W.hub !== G.hubId) endTour();
   const fresh = !welcomeSeen(G.hubId);
   primeNews(fresh);   // (game/hub-news.js: a new hero starts knowing nothing, so what the first run opens is news after it)

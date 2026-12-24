@@ -32,6 +32,7 @@ export const shared = {
   refugeShip: null,   // the story mission's transport (world/arenas/refuge.js), animated by game/mission.js
   levelPhase: 'idle',   // the level's phase: written only through setPhase (game/run-state.js PHASES has every value and move)
   phaseT: 0,
+  askFirst: null,        // a chapter just won ends on a story choice, not asked yet: its id. Whatever else its close has to show waits for it (game/campaign.js askAtClose)
   lockFallback: false,   // pointer lock unavailable (e.g. embedded preview) — play with plain mouse-move look
   lockWorked: false,     // pointer lock has succeeded at least once, so a refusal is transient (Esc cooldown), not unsupported
 };

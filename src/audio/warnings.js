@@ -7,6 +7,7 @@
 //   tell     the three shared tells (fx/tells.js TELLS): parry a rising edge, dodge a falling two-note alarm, area a low drop
 //   aim      a marksman's shot charging (a held loop, audio/director.js) and locking on
 //   pin, fuse, order, lineLock   a grenadier's pin, a running bomb or a landed grenade, an officer's whistle, a lancer's line
+//   rankUp, count   a battle droid rank levelling its rifles, and the note of the one whose turn it is to fire
 //   nearMiss a bolt cracking past your ear (after the fact, so it's an effect like any other, not a warning)
 // `you`: the attack is meant for this browser's hero. One meant for a squadmate or a co-op partner plays quietly with the
 // rest of the fight, and moves nothing out of its way.
@@ -121,6 +122,24 @@ export function order(pos){
 // a lancer's line stops following you: it comes down that line now
 export function lineLock(pos, you = true){
   cue(pos, you)({ type: 'sawtooth', f: 1700, f2: 2500, g: 0.3, a: 0.004, d: 0.14, filt: { type: 'bandpass', f: 2300, q: 0.8 } });
+}
+
+// a battle droid rank (enemies/ways/drill.js): its rifles come up together, one hard clack...
+export function rankUp(pos, you = true){
+  if (tooSoon(you ? 'rank' : 'rankX', 0.2)) return;
+  const C = cue(pos, you);
+  if (you) focus(0.3, 0.2);
+  for (const at of [0, 0.06]){
+    C({ at, src: 'noise', g: 0.16, a: 0.0008, d: 0.03, filt: { type: 'bandpass', f: 2100, q: 0.9 }, drive: 0.4 });
+    C({ at, type: 'square', f: 240, f2: 120, g: 0.12, a: 0.002, d: 0.08, filt: { type: 'lowpass', f: 2400 }, jit: 0.005 });
+  }
+}
+// ...then a note as each one's turn comes, a step higher every time (n: 1, 2, 3...). It sounds from the droid about to fire
+export function count(pos, n, you = true){
+  const C = cue(pos, you), f = 520 + 70 * n;
+  if (you) focus(0.25, 0.1);
+  C({ type: 'square', f, g: 0.12, a: 0.002, d: 0.09, filt: { type: 'lowpass', f: 5200 }, jit: 0 });
+  C({ type: 'sine', f: f * 2, g: 0.055, a: 0.002, d: 0.07, jit: 0 });
 }
 
 /* a bolt tearing past without hitting, at the moment it goes by: the snap of it, then the air closing behind it, falling

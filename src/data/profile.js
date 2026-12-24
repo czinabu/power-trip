@@ -98,7 +98,7 @@ export const TRACKS = {
     name: 'THE GRAND ARMY', unit: 'SERVICE XP',
     ranks: [
       { id: 'trooper', nm: 'TROOPER', line: 'Fresh off Kamino. Every clone starts here.' },
-      { id: 'sergeant', nm: 'SERGEANT', chapter: 'siege', line: 'Earned on the Jedha line.' },
+      { id: 'sergeant', nm: 'SERGEANT', chapter: 'siege', line: 'Earned holding the Vorran yards.' },
       { id: 'lieutenant', nm: 'LIEUTENANT', chapter: 'refuge', line: 'Earned getting everyone off a dead ship.' },
       { id: 'captain', nm: 'CAPTAIN', chapter: 'trial-first', line: 'The Captain\'s own commission.' },
       { id: 'commander', nm: 'COMMANDER', chapter: 'trial-knight', line: 'General Kast\'s commission, on Hoth.' },

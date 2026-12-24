@@ -25,16 +25,20 @@ import { clearGrenades } from '../enemies/grenades.js';
 import { regroupSquad } from '../allies/squad.js';
 import { FORMS, LOADOUT_SLOTS, DEFAULT_LOADOUT, STARTING_FORMS, migrateForm, cleanLoadout } from '../data/forms.js';
 import { setLoadout } from '../player/jedi/stance.js';
-import { refreshSandboxScope, foeOffered, mapOffered, kitOffered, formOffered } from './sandbox-unlocks.js';
+import { refreshSandboxScope, foeOffered, mapOffered, kitOffered, formOffered, sideOffered } from './sandbox-unlocks.js';
 import { battleMapChanged, battleAfterRestart, updateBattle } from './battlesim.js';
 import { playBossIntro } from './cutscene.js';
+import { factionOf } from '../data/factions.js';
+import { setFoeLook, lookHooks } from '../enemies/look.js';
 export { sandboxUnlocked } from './sandbox-unlocks.js';
 
 // the panel's settings: how many foes a pick calls in, whether they come elite or stand still as dummies
 // (god mode is G.sandboxGod, so player/damage.js can read it)
 // map: 'room' (the hero's own room) or a battle map's id, remembered across visits
-export const SB = { count: 1, elite: false, dummy: false, map: savedMap() };
+// side: whose troops they are (a key of data/factions.js FACTIONS), remembered too
+export const SB = { count: 1, elite: false, dummy: false, map: savedMap(), side: savedSide() };
 function savedMap(){ try { const m = localStorage.getItem('sw_sandbox_map'); if (m && BATTLE_MAPS[m]) return m; } catch(e){} return 'room'; }
+function savedSide(){ try { return factionOf(localStorage.getItem('sw_sandbox_side')).key; } catch(e){} return 'empire'; }
 
 // opts.replay: the fallen screen's retry, which goes back into the battle that was set up (game/battlesim.js)
 export function startSandbox(opts){
@@ -43,7 +47,8 @@ export function startSandbox(opts){
   { let f = null; try { f = JSON.parse(localStorage.getItem('sw_sandbox_force')); } catch(e){}
     G.sbForceLevel = (f && f.lv) || null; G.sbFormRank = f && f.rank != null ? f.rank : null; }
   if (!mapOffered(SB.map)) SB.map = 'room';   // a world the story hasn't reached yet
-  startLevel(0, { level: sandboxLevel(), sandbox: true });   // fresh hero and starting kit, in the hero's room (or the picked battle map)
+  if (!sideOffered(SB.side)) SB.side = 'empire';
+  startLevel(0, { level: sandboxLevel(), sandbox: true, foeLook: factionOf(SB.side).look });   // fresh hero and starting kit, in the hero's room (or the picked battle map)
   G.waveTotal = 0;   // foes at their base toughness (HP and elite odds climb with waveTotal)
   placeHero();
   const kit = savedKit();
@@ -151,6 +156,14 @@ export function sandboxKitAll(on){
 }
 
 /* ---------- foes ---------- */
+// WHOSE TROOPS the panel calls in from now on: their uniform, and how they fight (data/factions.js, data/ways.js). The ones
+// already on the floor stay as they came
+export function setSandboxSide(key){
+  if (!sideOffered(key)) return;
+  SB.side = factionOf(key).key;
+  try { localStorage.setItem('sw_sandbox_side', SB.side); } catch(e){}
+  if (G.sandbox){ setFoeLook(factionOf(SB.side).look); if (lookHooks.warm) lookHooks.warm(); }
+}
 // call in a foe (or a few, fanned out) a short way in front of the hero
 export function sandboxSpawn(id){
   if (!G.sandbox) return;

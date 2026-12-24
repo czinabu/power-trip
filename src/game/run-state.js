@@ -57,7 +57,7 @@ export const PHASES = {
                  to: ['between', 'bossfight', 'chapterdone', 'aftermath', 'travel'] },
   bossfight:   { doc: 'the boss is due or on the field: he drives his own flow', to: ['chapterdone', 'aftermath'] },
   aftermath:   { doc: 'the calm after a chapter\'s last fight (game/aftermath.js): nobody falls', to: ['chapterdone'] },
-  chapterdone: { doc: 'a chapter is won: its last lines and cards, then the upgrade page', to: ['travel'] },
+  chapterdone: { doc: 'a chapter is won: its last lines, its choice and cards, then the upgrade page', to: ['travel'] },
   travel:      { doc: 'the upgrade page is closing: the road on to the next chapter or level', to: ['idle'] },
   // the modes that run their own steps instead of waves: each stays in its one phase until the next level starts
   hub:         { doc: 'a hub is up (kind hub)', to: [] },

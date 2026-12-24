@@ -24,6 +24,7 @@ import { TELLS, tellFx } from '../fx/tells.js';
 import { behindCamera } from './director.js';
 import { foeTipToast } from '../game/upgrades.js';
 import { breakLine, routed } from './rout.js';
+import { wayLeaderDown } from './ways.js';
 
 /* ---------------- the ramp ---------------- */
 // 0..1-ish: how much of each trick's full chance applies right now (run depth × difficulty)
@@ -188,6 +189,7 @@ export function updateOrder(e, dt, tx, tz){
 // an officer falls: the troops near it lose their nerve for a moment
 export function officerDown(e){
   if (e.converted) return;
+  if (e.way && wayLeaderDown(e)) return;   // (a side with its own answer to that: the Purge go wild, the Choir sing on... enemies/ways.js)
   const F = ORDERS.falter, p = e.group.position;
   const broke = breakLine(p, e);   // the rank and file run, or give up (enemies/rout.js)
   let n = 0;
@@ -206,7 +208,8 @@ export function officerDown(e){
   else if (n) floater(V3(p.x, p.y + 1.8, p.z), 'SQUAD FALTERS', '#ffe27a');
 }
 
-/* ---------------- lancer lunge ---------------- */
+/* ---------------- lancer lunge ----------------
+   e.lungeK: other numbers for one that isn't a lancer's (a pair of the Purge charging: data/ways.js), gone when it ends */
 const lineGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0, 0, 0.5);   // 1×1, from its origin forward
 function lungeLine(e){
   if (e.lungeLine) return e.lungeLine;
@@ -244,10 +247,10 @@ export function tryLunge(e, dt, dist, pp){
   return true;
 }
 export function updateLungeWind(e, dt, pp){
-  const g = e.group, u = g.userData, k = 1 - Math.max(e.st, 0) / LUNGE.tell;
-  if (k < LUNGE.lockAt){   // tracking you
+  const K = e.lungeK || LUNGE, g = e.group, u = g.userData, k = 1 - Math.max(e.st, 0) / K.tell;
+  if (k < K.lockAt){   // tracking you
     const dx = pp.x - g.position.x, dz = pp.z - g.position.z, l = Math.hypot(dx, dz) || 1;
-    e.lungeDir.x = dx / l; e.lungeDir.z = dz / l; e.lungeLen = l + LUNGE.over;
+    e.lungeDir.x = dx / l; e.lungeDir.z = dz / l; e.lungeLen = l + K.over;
   } else e.lungeLocked = true;
   g.rotation.y = Math.atan2(e.lungeDir.x, e.lungeDir.z);
   g.rotation.x = -0.28 * Math.min(1, k * 1.6);   // sinks onto the back foot
@@ -256,28 +259,34 @@ export function updateLungeWind(e, dt, pp){
   paintLungeLine(e, g.position.x, g.position.z, g.rotation.y, e.lungeLen, e.lungeLocked, k);
   if (hooks.lunge) hooks.lunge(e, g.position, g.rotation.y, e.lungeLen, e.lungeLocked, k);   // co-op: the guest sees the line too
   if (e.st > 0) return;
-  e.state = 'lunge'; e.lungeAllyHit = null; e.st = Math.min(0.6, e.lungeLen / LUNGE.speed); e.lungeLocked = false;
+  e.state = 'lunge'; e.lungeAllyHit = null; e.st = Math.min(e.lungeK ? 0.7 : 0.6, e.lungeLen / K.speed); e.lungeLocked = false; e.lungeLand = false;
   if (e.t && e.t.weapon === 'saber') S.swing(e.form || 'niman', g.position); else S.whoosh(g.position, true);
 }
 // pp is the hero this lancer is after; a partner's puppet (remote) only gets the show, no blow (co-op phase 2)
 export function updateLunge(e, dt, pp, remote = false){
-  const g = e.group, u = g.userData, d = e.lungeDir;
+  const K = e.lungeK || LUNGE, g = e.group, u = g.userData, d = e.lungeDir;
   const ox = g.position.x, oz = g.position.z;
-  g.position.x += d.x * LUNGE.speed * dt; g.position.z += d.z * LUNGE.speed * dt;
+  // straight into a wall: it reels off it
+  if (K.wall && segBlockedBySolids(ox, oz, ox + d.x * (K.speed * dt + 0.8), oz + d.z * (K.speed * dt + 0.8))){
+    endLunge(e); staggerEnemy(e, -d.x, -d.z, 'INTO THE WALL'); e.st = K.wall; e.openUntil = G.gt + K.wall;
+    return;
+  }
+  g.position.x += d.x * K.speed * dt; g.position.z += d.z * K.speed * dt;
   g.rotation.x = dampToward(g.rotation.x, 0.3, dt, 16);
   if (u.weaponArm) u.weaponArm.rotation.x = dampToward(u.weaponArm.rotation.x, -0.55, dt, 20);   // ...and driven out
   if (e.lungeLine) e.lungeLine.material.opacity = Math.max(0, e.lungeLine.material.opacity - dt * 3);
   if (Math.random() < 0.6) burst(V3(g.position.x, g.position.y + 1.3, g.position.z), e.t.eye, 1, 2, 1, 0.6);
-  if (!remote){ if (!e.lungeAllyHit) e.lungeAllyHit = new Set(); sweepAllies(ox, oz, g.position.x, g.position.z, LUNGE.hitR, e.t.dmg * LUNGE.dmgMul * enemyDmgScale(), e.lungeAllyHit, g.position); }   // squadmates in the path too
+  if (!remote){ if (!e.lungeAllyHit) e.lungeAllyHit = new Set(); sweepAllies(ox, oz, g.position.x, g.position.z, K.hitR, e.t.dmg * K.dmgMul * enemyDmgScale(), e.lungeAllyHit, g.position); }   // squadmates in the path too
   // caught along the path it swept this frame?
   if (!e.lungeHit && Math.abs(pp.y - g.position.y) < 1.8){
     const sx = g.position.x - ox, sz = g.position.z - oz, sl = sx*sx + sz*sz || 1;
     const k = clamp(((pp.x - ox) * sx + (pp.z - oz) * sz) / sl, 0, 1);
-    if (Math.hypot(pp.x - (ox + sx*k), pp.z - (oz + sz*k)) < LUNGE.hitR){
-      e.lungeHit = true;
-      if (remote){ if (hooks.hurt) hooks.hurt(e, e.t.dmg * LUNGE.dmgMul * enemyDmgScale(), g.position, 'lunge', true, d.x, d.z); }   // their browser takes it or parries
+    if (Math.hypot(pp.x - (ox + sx*k), pp.z - (oz + sz*k)) < K.hitR){
+      e.lungeHit = e.lungeLand = true;
+      if (remote){ if (hooks.hurt) hooks.hurt(e, e.t.dmg * K.dmgMul * enemyDmgScale(), g.position, 'lunge', true, d.x, d.z); }   // their browser takes it or parries
       else {
-      const res = hurtPlayer(e.t.dmg * LUNGE.dmgMul * enemyDmgScale(), g.position, false, true, false, { unblockable: true });
+      const res = hurtPlayer(e.t.dmg * K.dmgMul * enemyDmgScale(), g.position, false, true, false, { unblockable: true });
+      e.lungeLand = res !== 'none';   // (dodged through: it goes on past, into whoever is coming the other way)
       if (res === 'parried' || res === 'clashed'){ endLunge(e); staggerEnemy(e, -d.x, -d.z); return; }
       if (res === 'hit'){ player.vel.x += d.x * 9; player.vel.z += d.z * 9; burst(V3(pp.x, 1.5, pp.z), 0xff5533, 8, 6, 3); }
       }
@@ -285,12 +294,12 @@ export function updateLunge(e, dt, pp, remote = false){
   }
   if (e.st > 0) return;
   endLunge(e);
-  e.state = 'recover'; e.st = e.lungeHit ? e.t.recover : LUNGE.miss;
+  e.state = 'recover'; e.st = e.lungeHit ? e.t.recover : K.miss;
   if (!e.lungeHit) floater(V3(g.position.x, g.position.y + 1.2, g.position.z), 'OVERSHOT', '#9fe6ff');
 }
 export function endLunge(e){
   e.lungeCd = rand(LUNGE.cd[0], LUNGE.cd[1]);
-  e.lungeLocked = false;
+  e.lungeLocked = false; e.lungeK = null;
   if (e.lungeLine) e.lungeLine.visible = false;
   e.group.userData.bodyMat.emissiveIntensity = 0;
 }

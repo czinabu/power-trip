@@ -1,8 +1,8 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 import { G, heroKey } from '../state.js';
-import { TROOPER_VOICE, TROOPER_ACTS, TROOPER_ACT_TWO, TROOPER_ACT_TWO_LABEL, TROOPER_CHAPTERS, TROOPER_EPILOGUE } from './campaign-trooper.js';
-import { MANDO_VOICE, MANDO_ACTS, MANDO_ACT_TWO, MANDO_ACT_TWO_LABEL, MANDO_CHAPTERS, MANDO_EPILOGUE } from './campaign-mando.js';
-import { JEDI_VOICE, JEDI_ACTS, JEDI_ACT_TWO, JEDI_CHAPTERS, JEDI_ENDINGS } from './campaign-jedi.js';
+import { TROOPER_VOICE, TROOPER_ACTS, TROOPER_ACT_TWO, TROOPER_ACT_TWO_LABEL, TROOPER_CHAPTERS, TROOPER_EPILOGUE, TROOPER_EPILOGUE_SCENE, TROOPER_VICTORY } from './campaign-trooper.js';
+import { MANDO_VOICE, MANDO_ACTS, MANDO_ACT_TWO, MANDO_ACT_TWO_LABEL, MANDO_CHAPTERS, MANDO_EPILOGUE, MANDO_EPILOGUE_SCENE, MANDO_VICTORY } from './campaign-mando.js';
+import { JEDI_VOICE, JEDI_ACTS, JEDI_ACT_TWO, JEDI_CHAPTERS, JEDI_ENDINGS, JEDI_EPILOGUE_SCENE, JEDI_VICTORY } from './campaign-jedi.js';
 import { GATE_VOICE, GATE_ACT, GATE_CHAPTERS } from './campaign-gate.js';
 import { storyWords, answer } from '../game/choices.js';
 // THE CAMPAIGN, as data: three acts of chapters, played in order (game/campaign.js runs them). Edit the words freely.
@@ -225,11 +225,13 @@ export function chapterNo(pos, list = chapterOrder()){
 // the story's words that aren't a chapter's: its voice, its acts, Act II's pick and the epilogue. A story of its own
 // has them as plain words (whoever plays it hears them); the shared story's are per hero.
 // The Jedi's epilogue is one of four, by what became of Ilsa and of Vexis (data/campaign-jedi.js JEDI_ENDINGS).
+// `last` is what is said over the last look at the hero, after the last choice and before the epilogue's card; `win` is the
+// line under VICTORY.
 export const jediEnding = () => (answer('ilsa') || 'spared') + '-' + (answer('vexis') || 'ended');
 const OWN_WORDS = {
-  mando: { voice: MANDO_VOICE, acts: MANDO_ACTS, actTwo: MANDO_ACT_TWO, actTwoLabel: MANDO_ACT_TWO_LABEL, epilogue: () => MANDO_EPILOGUE },
-  jedi:  { voice: JEDI_VOICE, acts: JEDI_ACTS, actTwo: JEDI_ACT_TWO, actTwoLabel: { lothal: 'THE PENS FIRST' }, epilogue: () => JEDI_ENDINGS[jediEnding()] },
-  trooper: { voice: TROOPER_VOICE, acts: TROOPER_ACTS, actTwo: TROOPER_ACT_TWO, actTwoLabel: TROOPER_ACT_TWO_LABEL, epilogue: () => TROOPER_EPILOGUE },
+  mando: { voice: MANDO_VOICE, acts: MANDO_ACTS, actTwo: MANDO_ACT_TWO, actTwoLabel: MANDO_ACT_TWO_LABEL, epilogue: () => MANDO_EPILOGUE, last: MANDO_EPILOGUE_SCENE, win: MANDO_VICTORY },
+  jedi:  { voice: JEDI_VOICE, acts: JEDI_ACTS, actTwo: JEDI_ACT_TWO, actTwoLabel: { lothal: 'THE PENS FIRST' }, epilogue: () => JEDI_ENDINGS[jediEnding()], last: JEDI_EPILOGUE_SCENE, win: JEDI_VICTORY },
+  trooper: { voice: TROOPER_VOICE, acts: TROOPER_ACTS, actTwo: TROOPER_ACT_TWO, actTwoLabel: TROOPER_ACT_TWO_LABEL, epilogue: () => TROOPER_EPILOGUE, last: TROOPER_EPILOGUE_SCENE, win: TROOPER_VICTORY },
   // ACT IV (data/campaign-gate.js): one act, at index 3, and no Act II pick. Its epilogue is each screen's own, built from
   // that player's lean and earlier endings (game/gate.js sets it: setGateEpilogue)
   gate: { voice: GATE_VOICE, acts: [GATE_ACT, GATE_ACT, GATE_ACT, GATE_ACT], actTwo: {}, actTwoLabel: {}, epilogue: () => ({}) },
@@ -244,6 +246,8 @@ export const actTwoLabel = (k, story = storyHero()) => (own(story) && own(story)
 export const actTwoLine = (k, story = storyHero()) => own(story) ? own(story).actTwo[k] : forHero(ACT_TWO[k].line, G.hero);
 // the pick's button: a story can rename a pair whose first world it moved (the Jedi's pens are on Tessaril, not Lothal)
 export const epilogueText = (key, story = storyHero()) => own(story) ? storyWords(own(story).epilogue()[key]) : forHero(EPILOGUE[key], G.hero);
+export const lastWords = (story = storyHero()) => own(story) && own(story).last ? storyWords(own(story).last) : null;
+export const victoryLine = (story = storyHero()) => (own(story) && own(story).win) || JEDI_VICTORY;
 // where the pick is made: the first chapter of Act II, in this story's order (a story's own prologue comes before it)
 export const actTwoAt = (story = storyHero()) => chapterOrder(null, story).findIndex(c => c.pair);
 // a save from before the chapters (data/levels.js index) picks up on the chapter that opens that level

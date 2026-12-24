@@ -29,6 +29,7 @@ export function breakLine(p, from, radius = ORDERS.rout.radius){
   const R = ORDERS.rout, broke = [];
   for (const o of enemies){
     if (o === from || o.dead || o.net || o.converted || o.t.officer || !panics(o) || DOWN[o.state] || (o.patrol && !o.patrol.alert)) continue;   // (a guard who has seen nothing yet keeps his beat)
+    if (o.way && o.way !== 'turned') continue;   // (the Purge, the Choir and the drill droids never run: enemies/ways.js)
     if (Math.hypot(o.group.position.x - p.x, o.group.position.z - p.z) > radius) continue;
     broke.push(o);
   }

@@ -19,13 +19,14 @@ import { renderer } from '../engine/renderer.js';
 import { audioInit, S } from '../audio/sfx.js';
 import { MUSIC } from '../audio/music.js';
 import { LEVELS } from '../data/levels.js';
-import { ACT_TWO, actTwoAt, CHAPTER_OF_LEVEL, chapterOrder, chapterNo, forHero, storyVoice, actTitle, actOpen, actTwoLine, actTwoLabel, epilogueText, storyHero } from '../data/campaign.js';
+import { ACT_TWO, actTwoAt, CHAPTER_OF_LEVEL, chapterOrder, chapterNo, forHero, storyVoice, actTitle, actOpen, actTwoLine, actTwoLabel, epilogueText, lastWords, storyHero } from '../data/campaign.js';
 import { startLevel, checkUnlocks, chapterRewards, releaseUnlockBanners } from './flow.js';
 import { startMission } from './mission.js';
 import { openSkillTree } from '../ui/store-ui.js';
 import { earnWavePoint } from './upgrades.js';
 import { showBanner } from '../ui/banners.js';
-import { storyBeat, clearComms, comms } from './story.js';
+import { storyBeat, clearComms, comms, commsBusy } from './story.js';
+import { stageHolds } from '../ui/hud-stage.js';
 import { playOpening, resetScenes, playScene } from './cutscene.js';
 import { recordChapters } from './sandbox-unlocks.js';
 import { choiceAfter, choose, resetStory, storyChoices, answer, answered, storyWords } from './choices.js';
@@ -34,9 +35,9 @@ import { groupVote, castVote, openVote } from './group-choice.js';
 import { ALIGN_WORDS } from '../data/alignment.js';
 import { LAST_BLOW } from '../data/last-blow.js';
 import { victory } from './summary.js';
-import { JEDI_ACT_TWO_WARN, JEDI_EPILOGUE_SCENE } from '../data/campaign-jedi.js';
+import { JEDI_ACT_TWO_WARN } from '../data/campaign-jedi.js';
 import { resetSet } from './onset.js';
-import { startCalm, guestCalm, endCalm } from './aftermath.js';
+import { startCalm, guestCalm, endCalm, CALM_TAG } from './aftermath.js';
 import { pad } from '../engine/gamepad.js';
 import { gateRecapHtml, gateEpilogueHtml, veteranKit } from './gate.js';
 import { PAD_GLYPHS } from '../data/gamepad.js';
@@ -80,6 +81,7 @@ export function startChapter(pos, opts = {}){
   MUSIC.setAct(c.act);   // how much of the hero's theme the story has earned (audio/music.js grown)
   payoffBegin('ch:' + storyHero() + ':' + c.id, !!opts.retry);   // what this chapter pays (game/payoff.js): a retry keeps what it has paid
   G.chapter = pos; G.chapterClosed = null;   // (set again when it closes: game/flow.js chapterClosed)
+  shared.askFirst = null;   // (a co-op guest whose host moved on before it was asked)
   G.ngMuts = chapterMutators(c.id, G.ngPlus);   // a NEW GAME+ chapter's mutators (data/ngplus.js): the same for a retry, a reload and every co-op player
   refreshWorn();   // the looks the last chapter unlocked go on as this one starts (the trooper's ARC kit: game/look-unlocks.js)
   endCalm(true);   // (a calm still running from the last chapter, or a retry from inside one: game/aftermath.js)
@@ -128,6 +130,7 @@ export function resumeAtClose(run){
   refreshWorn();
   standOnField(chapterAt(run.chapter));
   setPhase('chapterdone', 0.4, { enter: true, why: 'resume at close' });
+  askAtClose();   // (its choice, if the game was closed before it was made)
   showBanner('', 'BACK TO THE STORY', 1.6);
 }
 // co-op: a guest joins the host's campaign on its chapter, with the kit that far into a run earns
@@ -162,9 +165,10 @@ function chapterCleared(){
   G.chapterClosed = G.chapter;   // what it hands out is shown at its close, and its closing page offers its powers (game/flow.js chapterClosed)
   chapterRewards();
   earnWavePoint();   // a mission chapter's skill point (game/upgrades.js), spent on the page that opens next
-  storyBeat('clear', { quiet: !!G.mission });   // a mission's clear lines are already on its Chapter complete card (game/mission.js)
+  storyBeat('clear', { afterCard: !!G.mission, brisk: true, tag: CALM_TAG });   // (a mission's closing words begin on its Chapter complete card: game/mission.js. The rest are said here)
   // a story whose last chapter is a mission (the trooper's broadcast): clearing it ends the campaign, as the last boss does
   if (c && !chapterAt(G.chapter + 1)){ victory(); return; }
+  askAtClose();
   if (G.coopGuest){ checkUnlocks(1600, true); saveAtClose(); guestCalm(openSkillTree); return; }   // (its own save at the close: its progress, the host's run stays the host's)   // (after the host's calm, if it has one: game/aftermath.js; a guest's new powers show at the close too)
   // after a duel or a hold: a calm walk back to the rally point first (game/aftermath.js), then the voice's last word, the
   // upgrade screen and the road on (game/flow.js)
@@ -172,11 +176,38 @@ function chapterCleared(){
   checkUnlocks(1600, true);   // the powers and forms this chapter hands over: their screens now, at its end (not as the next chapter opens)
   saveAtClose();   // the chapter won (its boss with it) is saved now, with what it handed over (game/autosave.js)
 }
+/* THE CHOICE A CHAPTER ENDS ON (game/choices.js) is asked right there, while what led up to it is still in front of you:
+   once the closing words are said and the Chapter complete card is read. Everything else the close has to show waits for
+   it (shared.askFirst): the pop-ups (net/foes.js holdPopups), the calm's marker and its exchange, which can then answer
+   what was chosen (game/aftermath.js), and the upgrade page (game/flow.js 'chapterdone').
+   Co-op: the host's card brings the guests theirs (askGuests). A guest holds its own close the same way until it has
+   answered, or for ASK.guest seconds when the host never asks; one left on its own by then asks itself. */
+const ASK = { most: 20, guest: 30 };   // s: the longest the words and the last of the fight hold it back · how long a guest waits for the host's
+let askT = 0;
+export function askAtClose(){
+  const c = chapterAt(G.chapter), ch = c && choiceAfter(c.story, c.id);
+  shared.askFirst = ch ? ch.id : null; askT = 0;
+}
+// game/flow.js, once a frame of play
+export function tickChoice(dt){
+  const id = shared.askFirst;
+  if (!id || cardUp()) return;
+  if (G.chapter < 0 || G.chapterClosed !== G.chapter || answered(id)) return void choiceMade();   // (the run went elsewhere, or a guest's host went on without its pick)
+  askT += dt;
+  if (G.coopGuest){ if (askT > ASK.guest) choiceMade(); return; }   // (it comes with the host's: setOwnChoice below)
+  if (!screenClear() || (askT < ASK.most && (coopRun.fight || commsBusy() || stageHolds()))) return;
+  const ch = storyChoices(storyHero()).find(x => x.id === id);
+  if (ch) showChoice(ch, choiceMade, false, true); else choiceMade();
+}
+function choiceMade(){
+  shared.askFirst = null;
+  if (shared.levelPhase === 'chapterdone') shared.phaseT = Math.max(shared.phaseT, 0.8);   // a breath, then what the chapter hands over
+}
 // the 'travel' beat ran out (game/flow.js): the next chapter, or Act II's pick when it's due
 export function nextChapter(){
   const pos = G.chapter + 1;
   if (!chapterAt(pos)) return;
-  // a story's choice that follows the chapter just cleared comes first (game/choices.js); the host makes it in co-op
+  // a story's choice that follows the chapter just cleared, if its close never got to ask it (askAtClose above)
   const done = chapterAt(G.chapter), choice = !G.coopGuest && done && choiceAfter(done.story, done.id);
   if (choice) return void showChoice(choice, nextChapter);
   if (pos === actTwoAt() && !G.actTwo) return void showPick(pos, recordChapters(pos));
@@ -315,11 +346,11 @@ function showPick(pos, sandboxOpened){
   MUSIC.unlockSting();
 }
 // A STORY'S CHOICE (game/choices.js): the question, who asks it and the two answers. A click picks (no Enter: it has to
-// be meant). then: what follows once it's made (the next chapter, or the epilogue). Each pick moves this player's own
+// be meant). then: what follows once it's made (the chapter's close, or the epilogue). Each pick moves this player's own
 // light and dark (game/alignment.js). In co-op it's a GROUP CHOICE (game/group-choice.js): everyone is asked at once
 // (`own`: a guest's copy), the card waits for every pick, shows them all, and a roll settles a split. The winner is the
-// story on every screen; the host saves it. `fight`: asked over a beaten boss, so the hero is back in hand after it
-function showChoice(ch, then, own = false, fight = false){
+// story on every screen; the host saves it. `back`: the hero is back in hand after it (the pointer is taken back)
+function showChoice(ch, then, own = false, back = own){
   const c = chapterAt(G.chapter), group = groupVote();
   if (!own){ askGuests(ch.id); openVote(ch.id); }
   const hint = group ? 'Everyone picks at once. If you differ, a roll decides the story. Your own pick moves your own ' + alignWords()
@@ -329,21 +360,21 @@ function showChoice(ch, then, own = false, fight = false){
     (k) => {
       alignChoice(ch.id, k);   // (this player's own pick, whatever the group's comes to)
       const settle = (win) => {
-        if (G.coopGuest){ choose(ch.id, win); if (cardUp()) closeCard(!own); if (then) then(); return; }   // (the host's run carries it too: net/foes.js)
+        if (G.coopGuest){ choose(ch.id, win); if (cardUp()) closeCard(!back); if (then) then(); return; }   // (the host's run carries it too: net/foes.js)
         choose(ch.id, win);
-        autosave('choice', { finished: fight });
-        if (cardUp()) closeCard(!fight);
+        autosave('choice', { finished: ch.after === 'end' });   // (a story's last one is made with the campaign already won: game/summary.js recordWin)
+        if (cardUp()) closeCard(!back);
         if (then) then();
       };
       if (group) castVote(ch, k, paintCard, settle); else settle(k);
-    }, own);
+    }, back);
 }
 const alignWords = () => { const W = ALIGN_WORDS[G.hero] || ALIGN_WORDS.jedi; return W.light.toLowerCase() + ' and ' + W.dark.toLowerCase(); };
 // a guest is asked the host's choice (game/alignment.js): its own card, its own meter
 setOwnChoice((id) => {
   const ch = storyChoices(storyHero()).find(x => x.id === id), fate = !!ch && !!LAST_BLOW.fates[id];   // (the last boss's fate is asked while he kneels there, not after)
-  if (!(fate ? fateClear() : choiceClear())) return false;   // (asked again next frame: game/alignment.js)
-  if (ch && (fate || ch.after !== 'end') && !cardUp()) showChoice(ch, null, true);
+  if (!(fate || shared.askFirst ? screenClear() : choiceClear())) return false;   // (asked again next frame: game/alignment.js)
+  if (ch && (fate || ch.after !== 'end') && !cardUp()) showChoice(ch, fate ? null : choiceMade, true);
 });
 /* THE LAST BOSS'S FATE is asked in the fight itself: he is on his knees, and the blow or the mercy is the answer
    (boss/last-blow.js), so campaignWon has no card left to ask it with.
@@ -357,19 +388,16 @@ export function settleFate(ch, key){ alignChoice(ch.id, key); choose(ch.id, key)
 export function askFate(ch, done){
   (function wait(){
     if (!shared.lastBlow) return;
-    if (fateClear()) showChoice(ch, () => done(answer(ch.id)), false, true); else setTimeout(wait, 300);
+    if (screenClear()) showChoice(ch, () => done(answer(ch.id)), false, true); else setTimeout(wait, 300);
   })();
 }
-// (the pop-ups the fight earned are still held back then: they aren't waited for)
-const fateClear = () => G.mode === 'play' && !G.skillSelect && !G.cardUp && !G.cutscene && !G.paused && !loadingNow();
-/* A STORY'S CHOICE comes when the screen is clear: the fight over (net/foes.js holdPopups), the fight's pop-ups seen (a new
-   power, a learned form, a found gun), nothing else on screen, no fade or loading screen. The host's own comes at the
-   chapter's close, which already waits for all that (game/flow.js 'travel'); a guest's copy of it, and the last one each
-   screen asks after the final boss, wait here */
-function choiceClear(){
-  return G.mode === 'play' && !G.skillSelect && !G.cardUp && !G.cutscene && !G.paused && !coopRun.holdPopups && !doorFading() && !loadingNow() &&
-    !abilityCardsPending() && !meditationPending() && !armoryPending();
-}
+/* A STORY'S CHOICE comes when the screen is clear: nothing else on it, no fade or loading screen. The one a chapter ends on
+   comes ahead of the pop-ups (askAtClose above), and so does the last boss's fate, asked over him while the ones his fight
+   earned are still held back. A last one that is about something else (Act IV's), which each screen asks after the boss, and
+   a guest's copy of one that comes late, wait for the fight to be over, its closing card read and its pop-ups seen as well
+   (a new power, a learned form, a found gun) */
+const screenClear = () => G.mode === 'play' && !G.skillSelect && !G.cardUp && !G.cutscene && !G.paused && !doorFading() && !loadingNow();
+const choiceClear = () => screenClear() && !coopRun.holdPopups && !stageHolds() && !abilityCardsPending() && !meditationPending() && !armoryPending();
 function whenChoiceClear(fn){ (function wait(){ if (G.mode !== 'play' || choiceClear()) fn(); else setTimeout(wait, 300); })(); }   // (the last one each screen asks itself: campaignWon)
 // ANY CHOICE CARD: the campaign's, and a side mission's (game/mission.js). onPick(key) once one is clicked; `resume`
 // takes the pointer back after (in a fight), else the card closes quietly. `keep`: the card stays up after the pick (a
@@ -399,10 +427,9 @@ export function campaignWon(then){
   // the last page's music, through to the victory screen: a hard ending opens in minor (asked once the last choice is in)
   const card = () => { const s = storyHero(), hard = s === 'jedi' ? answer('ilsa') === 'struck' : s === 'trooper' ? answer('marshal') === 'ended' : s === 'gate' && answer('gate') === 'kept';
     MUSIC.ending(hard ? 'dark' : 'light'); if (G.mode === 'play') showEpilogue(then); else then(); };
-  const own = storyHero() === 'jedi' ? { lines: () => storyWords(JEDI_EPILOGUE_SCENE) } : null;
   // a last look at the hero (game/cutscene.js), then the card. Each screen plays its own in co-op (both get here). A story's
   // last choice (the Jedi's: what becomes of Vexis) comes first; a co-op guest takes the host's
-  const scene = () => { if (G.mode !== 'play' || !playScene('epilogue', { onDone: card, share: false, lines: own && own.lines() })) card(); };
+  const scene = () => { if (G.mode !== 'play' || !playScene('epilogue', { onDone: card, share: false, lines: lastWords() })) card(); };
   // (a co-op guest asks it too, on its own card: a group choice, game/group-choice.js). What becomes of the last boss was
   // settled over him, in the fight (fateChoice above)
   const last = G.coopGuest ? storyChoices(storyHero()).find(ch => ch.after === 'end' && !(LAST_BLOW.fates[ch.id] && answered(ch.id))) : choiceAfter(storyHero(), 'end');

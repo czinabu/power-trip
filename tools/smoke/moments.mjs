@@ -77,7 +77,8 @@ const install = () => {
     turned(){
       const e = duel(), al = GAME.squad.allies;
       need(until(() => S().phase === 2, 2400), 'it never sang'); step(20); hit(e, e.maxHp * 0.05); step(3); need(S().phase === 0 && open(e), 'a hit did not stop it');
-      const n0 = tw().events; need(until(() => S().phase === 2, 2400), 'it did not sing again'); until(() => S().phase === 0, 400, () => put(P().x, P().z)); need(tw().events > n0, 'it finished, and nothing came of it');
+      // (16 s by its own clock, which the freeze on every blow holds up: well over twice that here)
+      const n0 = tw().events; need(until(() => S().phase === 2, 6000), 'it did not sing again'); until(() => S().phase === 0, 400, () => put(P().x, P().z)); need(tw().events > n0, 'it finished, and nothing came of it');
       step(200); note(al.length + ' in the squad, ' + S().at.length + ' turned');
       if (al.filter(a => a.state !== 'down').length){
         need(S().at.length, 'nobody turned'); const a = al.find(x => x.sung), n = S().at.length; until(() => !a.sung, 60, () => put(a.group.position.x + 1, a.group.position.z)); need(!a.sung && S().at.length < n + 1, 'he was not shaken out of it');
@@ -198,7 +199,12 @@ const install = () => {
       // the gun, shot out by a hero with one
       if (G.hero !== 'jedi'){ const g = () => { const a = S().at[0]; return { x: a[0] - Math.sin(a[2]) * 2.35, z: a[1] - Math.cos(a[2]) * 2.35 }; }; let k = 0; const ok = until(() => S().out > 0, 900, () => { const t = g(), at = Math.max(0, s.d - 15); if (dist(t) > 20){ let j = 0; while (j < R.pts.length - 2 && at > R.cum[j + 1]) j++; const a = R.pts[j], b = R.pts[j + 1], u = (at - R.cum[j]) / (R.cum[j + 1] - R.cum[j]); put(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u); } G.yaw = Math.atan2(t.x - P().x, t.z - P().z); G.pitch = 0; if (k % 9 === 0) T.down(); if (k % 9 === 4) T.up(); k++; }); T.up(); need(ok, 'its gun cannot be shot out'); note('gun out in ' + (k / 60).toFixed(1) + ' s'); need(until(() => !S().out, 600, chase(8.4)), 'it never came back'); }
       soft(); need(until(() => s.hold, 1500, chase(8.4)), 'it never made a stand'); note(shells + ' shells, hit ' + hits + '×');
-      need(until(() => !s.hold, 1500, () => { T.clear(e => e === s.clash); }), 'the stand never broke'); need(until(() => s.clash, 900, chase(13)), 'it could not be caught'); const e = s.clash;
+      need(until(() => !s.hold, 1500, () => { T.clear(e => e === s.clash); }), 'the stand never broke');
+      // (which of its two stands that was, and how far back it left the hero, is a matter of seconds. Late, and there's too little road left to catch it on,
+      // let alone for it to get back up. So always from the same place: well short of the first stand, that one behind it, and the hero a few steps back)
+      { const d = s.stand[0].d - 26, at = d - 6; let k = 0; while (k < R.pts.length - 2 && at > R.cum[k + 1]) k++; const a = R.pts[k], b = R.pts[k + 1], u = (at - R.cum[k]) / (R.cum[k + 1] - R.cum[k]);
+        s.d = S().d = d; s.stand.forEach((t, n) => { t.done = !n; }); wp = 0; T.way = null; put(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u); }
+      need(until(() => s.clash, 900, chase(13)), 'it could not be caught'); const e = s.clash;
       step(90); need(e.flipY < 0.1 && !S().on, 'caught, and it is still up there'); T.tough = true; e.hp = 1; need(until(() => !s.clash, 600), 'it never broke away'); need(until(() => S().on && !S().air && q().y > 1.2, 1500, () => put(P().x, P().z)), 'it never got back on');
       // short of the gate: the gunship
       s.stand.forEach(t => t.done = true); s.hold = null; for (const a of s.amb) a.fired = true; T.clear(); s.d = S().d = Math.max(s.d, R.len - (D().stop ?? 24) - 3); put(...R.pts.at(-3)); s.clashCd = 99;

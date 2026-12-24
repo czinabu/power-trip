@@ -21,6 +21,7 @@ import { coopRun } from '../net/run.js';
 import { chapterOrder, storyVoice, storyHero } from '../data/campaign.js';
 import { JEDI_FORK_LINE } from '../data/campaign-jedi.js';
 import { storyWords } from './choices.js';
+import { wordsUp } from './story.js';
 import { MOBILITY } from '../data/mobility.js';
 import { forceToastHolds, fadeForceToast } from '../ui/force-toast.js';
 import { loadingNow } from '../ui/loading.js';
@@ -53,6 +54,7 @@ export function queueMeditation(ids){
 // game/flow.js, every frame of play: open once nothing else holds the screen
 export function tickMeditation(){
   if (!pending.length || meditationUp() || G.mode !== 'play' || coopRun.holdPopups || G.paused || G.skillSelect || G.cardUp || G.cutscene || loadingNow() || doorFading() || performance.now() < (shared.unlockHold || 0)) return;   // (a chapter's close: after its CHAPTER COMPLETE beat, game/flow.js checkUnlocks)
+  if (wordsUp()) return;   // never over a line of dialogue or a chapter's closing card
   if (forceToastHolds()) return;   // the Force Level's rise the chapter brought comes up first (ui/force-toast.js)
   fadeForceToast();
   open();

@@ -21,7 +21,7 @@
 // the broadcast and the Marshal), with three choices (TROOPER_CHOICES: the Halcyon's list, Captain Vorn at the foundry,
 // the Marshal at the end) and an epilogue that reads them.
 
-import { PURGE } from './allies.js';
+import { PURGE } from './factions.js';
 
 export const TROOPER_VOICE = 'THE CAPTAIN';
 const CAPT = TROOPER_VOICE, VANT = 'SGT. VANT', BRISK = 'BRISK', MARSHAL = 'THE MARSHAL', KAST = 'GENERAL KAST', YOU = 'YOU';
@@ -52,8 +52,8 @@ export const TROOPER_CHAPTERS = {
     lines: {
       duel: [rival(MARSHAL, 'You heard the order, brother. Same as I did. Step aside.')],
       escape: ['Let him go. Get the General aboard.'],
-      clear: ['The ship lifts over the canopy with the General and the three of you aboard.',
-              'Eight years of hiding start tonight. So does the band.'],
+      clear: ['The General is aboard. Get to the ship, brother. The rest of us are right behind you.',
+              'Nobody is coming to save the clones who said no. So we save each other, starting tonight.'],
     } },
 
   // ---------------- ACT I: THE DESERTERS ----------------
@@ -93,7 +93,7 @@ export const TROOPER_CHAPTERS = {
         [say(VANT, 'Hall\'s full of them. Watch the officer.')],
         [say(BRISK, 'About time! Is that Vant? Tell Vant he owes me a ration bar.')],
       ],
-      clear: ['Brisk is out, and he talked the whole way to the gunship.',
+      clear: ['Brisk is out, and he has not stopped talking since the door came down.',
               say(BRISK, 'They knew my number, Captain. CT-7714. Nobody on Vorran knew that.')],
     } },
   refuge: {
@@ -119,11 +119,12 @@ export const TROOPER_CHAPTERS = {
       lines: [[CAPT, 'Before we go after anyone, I want to see this squad work. Not three soldiers. One squad.'],
               [BRISK, 'Training droids? Captain, I am thirty-one years old.'],
               [CAPT, 'Then you will be thirty-one and good at it.']] },
-    brief: ['The Captain has set the old training droids up on the decks, stun settings on.',
+    brief: ['I have set the old training droids up on the decks, stun settings on.',
             'Take every post with your squad, not in front of it.'],
     lines: {
       // the first promotion (game/wardrobe.js PROMOTIONS): a captain's helmet and pauldron (game/look-unlocks.js)
       clear: ['That is a squad. And you led it, brother.',
+              say(BRISK, 'Thirty-one, and good at it.'),
               'As of tonight you are a captain, same as me. My spare helmet and pauldron are in the locker. Paint them how you like.',
               'One more thing in those files. The officer who switched our chips off signed it: General Rhenna Kast. She knew, brother. She always knew.'],
     } },
@@ -142,12 +143,12 @@ export const TROOPER_CHAPTERS = {
               [CAPT, 'Both of you, eyes up. The Marshal\'s men landed an hour ago.']] },
     lines: {
       chapter: ['The pods are empty. Every one of them. Stay sharp, the Marshal\'s men are in the archive.'],
-      clear: ['The gunship climbs out of the storm with the file aboard.', 'Somebody switched his chip on by hand. Somebody with the code.'],
+      clear: ['The file is ours, and it was no fault. Somebody switched his chip on by hand. Somebody with the code.'],
     } },
   'trial-acrobat': {
     title: 'THE OLD KILL HOUSE', world: 'KAMINO, THE TRAINING LEVEL',
     mission: 'oldkillhouse',
-    brief: ['Before we go, the Captain wants one more run on the course where you and the Marshal learned to fight.',
+    brief: ['Before we go, I want one more run out of you, on the course where you and the Marshal learned to fight.',
             'The droids are running his old records. Learn how he fights, before you have to.'],
     lines: {
       clear: ['Two seconds under his best time.', 'He was always first in line, brother. That is why they switched his chip on first.'],
@@ -176,9 +177,9 @@ export const TROOPER_CHAPTERS = {
               [YOU, 'Why us?'],
               [KAST, 'Because you three asked questions. Show me you still do.']] },
     lines: {
-      clear: ['Kast lowers her blade, and laughs.', say(KAST, 'Someone else had the code, trooper. He used it the other way. Find out who switched the Marshal on, and you will find out who wants the order given again.'),
-              say(KAST, 'The Republic is gone, but I still hold a commission, and I am giving you one. Commander. Wear the yellow.'),   // (a promotion)
-              'Hammer joins the squad. He held Kast\'s line for eight years. He says he is owed a better war.'],
+      clear: ['Kast lowers her blade, and laughs. Hammer joins the squad: he held her line for eight years, and he says he is owed a better war.',
+              say(KAST, 'Someone else had the code, trooper. He used it the other way. Find out who switched the Marshal on, and you will find out who wants the order given again.'),
+              say(KAST, 'The Republic is gone, but I still hold a commission, and I am giving you one. Commander. Wear the yellow.')],   // (a promotion)
     } },
   jakku: {
     title: 'THE CHIP FOUNDRY', world: 'THE FOUNDRY UNDER A DEAD VOLCANO',
@@ -199,17 +200,14 @@ export const TROOPER_CHAPTERS = {
                 { by: 'vorn', took: say(VANT, 'Vorn says the gate guns cycle every twelve seconds. First useful thing he has said.'),
                   left: say(VANT, 'No inside man this time. We find the gate\'s weak spot the hard way.') }],
       duel: [rival(MARSHAL, 'You were always a step behind me, brother. Today too.')],
-      // the second promotion (game/wardrobe.js PROMOTIONS): ARC, in the Captain's old ARC kit (game/look-unlocks.js)
-      clear: ['He has the Captain.',
-              say(VANT, 'He kept his old ARC kit in the gunship. He said it was yours the day you held a line without him. You just did. You are ARC now, brother.'),
-              'His orders name a relay spire. He means to give the order again, to every clone with a chip still in his head.',
-              'Tally pulled a marksman scope out of his armoury and fitted it to your DC-15. You will want it in the canyons.'],
+      // (the second promotion, ARC, in the Captain's old kit, is Vant's to tell on the walk back: data/calm.js mustafar)
+      clear: [say(VANT, 'He has the Captain. His orders name a relay spire, and he means to give the order again, to every clone with a chip still in his head.')],
     } },
 
   // ---------------- ACT III: NO MORE ORDERS ----------------
   chase: {
     title: 'THE HUNT', world: 'THE RED CANYONS OF KESH',
-    mission: 'hunt',
+    mission: 'hunt', voice: VANT,   // (the Marshal has the Captain)
     brief: ['The Marshal\'s gunship put down in the canyons of Kesh to refuel, and he is not in a hurry. He wants to be followed.',
             'So follow him. Trackers on his supplies first, quietly. Then every camp he leaves, we take. At the top, he turns around.'],
     talk: { where: 'THE GUNSHIP, OVER THE CANYONS',
@@ -255,13 +253,13 @@ export const TROOPER_CHOICES = [
   { id: 'halcyon', after: 'refuge', default: 'warned', title: 'THE HALCYON\'S LIST',
     who: CAPT,
     lines: ['The core has every number in our batch, brother. Two hundred deserters out on the Rim, and the purge companies are reading this same list.',
-            'We can stay on the console and warn every one of them, with the purge ship a jump behind us. Or we take our own files and go, and the rest take their chances.'],
+            'We can warn every one of them from this console, and the purge companies will hear it too, and know who sent it. Or we take our own files, and the rest take their chances.'],
     options: [
-      { key: 'warned', label: 'WARN THEM ALL', line: 'You stay on the console until the last warning goes out. The purge ship drops in as the gunship clears the bay.' },
-      { key: 'left', label: 'TAKE OURS AND GO', line: 'You pull the squad\'s files and wipe the console behind you. The rest of the batch is on its own.' } ] },
+      { key: 'warned', label: 'WARN THEM ALL', line: 'You stay on the console until the last warning has gone out. The purge companies will be looking for whoever sent it.' },
+      { key: 'left', label: 'TAKE ONLY OURS', line: 'You pull the squad\'s files and wipe the console behind you. The rest of the batch is on its own.' } ] },
   { id: 'vorn', after: 'jakku', default: 'took', title: 'CAPTAIN VORN',
     who: VANT,
-    lines: ['Vorn is on his knees by the burning line. He is one of us, chip and all, and he has the Marshal\'s shipping list in his hand.',
+    lines: ['Vorn. We left him for dead on the Halcyon, and here he is by the burning line, one of us, chip and all, with the Marshal\'s shipping list in his hand.',
             'He says he will hand it over for a seat on the gunship. We take him, chip and all. Or we take the list and leave him to the fire.'],
     options: [
       { key: 'took', label: 'TAKE HIM WITH US', line: 'Vorn rides in the back of the gunship, cuffed, and does not say a word all the way out.' },
@@ -274,6 +272,9 @@ export const TROOPER_CHOICES = [
       { key: 'home', label: 'BRING HIM HOME', line: 'Patch takes the chip out. Whoever wakes up is coming with us.' },
       { key: 'ended', label: 'END IT', line: 'The Marshal falls at the foot of the spire, and the order dies with him.' } ] },
 ];
+
+// the last look at the hero, once that choice is made and before the epilogue's card (data/cutscenes.js SCENES.epilogue)
+export const TROOPER_EPILOGUE_SCENE = { by: 'marshal', home: [[CAPT, 'Easy. Easy, brother. We have you.']], ended: [[CAPT, 'It is done, brother. Nobody is giving that order again.']] };
 
 // the ending, with the door left open for the three heroes' last fight (the Jedi's and the Mando's stories point the same way)
 export const TROOPER_EPILOGUE = {
@@ -296,6 +297,7 @@ export const TROOPER_EPILOGUE = {
 // THE WAYS ON (a chapter's `doorway`: game/aftermath.js THE WAY ON): the chapters that share a place with the next one
 // walk straight into it. `at` 'next' is the next chapter's start on this same map; [x, z] a way off this map
 export const TROOPER_WAYS_ON = {
+  order:     { at: [8, 27], label: 'THE LANDING ZONE', to: 'GET TO THE SHIP' },   // (the pad: world/arenas/jungle.js. The dark after it is eight years long)
   refuge:    { at: 'next', label: 'RALLY POINT', to: 'WALK TO THE MUSTER POINT' },
   lothal:    { at: 'next', label: 'TO THE COURSE', to: 'WALK TO THE OLD KILL HOUSE' },
   hoth:      { at: [26, 60.6], label: 'TO THE HANGAR', to: 'WALK TO THE HANGAR DOOR' },   // (the base's blast wall: world/arenas/icefront.js)

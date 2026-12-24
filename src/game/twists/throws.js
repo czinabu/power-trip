@@ -8,10 +8,10 @@
 //   every: [least, most] s between them · first: s into the leg · dmg: a crate's, a load's · speed: m/s of a crate ·
 //   trip: s it stumbles for · charge: { hero: true } whose crates blow up · line: { … }
 import * as THREE from 'three';
-import { TW, ev, defineEvent, prop, line, words, laneMesh, layLane, hurtMe, shoveMe, foesIn, hurtFoe, puffAt, pickHero, tell } from './kit.js';
+import { TW, ev, defineEvent, prop, line, words, laneMesh, layLane, hurtMe, shoveMe, foesIn, hurtFoe, puffAt, pickHero, tell, paceOf } from './kit.js';
 import { G, player, solids, isGunner, heroKey } from '../../state.js';
 import { V3, rand, clamp } from '../../utils.js';
-import { playerPos } from '../../player/helpers.js';
+import { playerPos, fwd } from '../../player/helpers.js';
 import { segBlockedTall, solidsChanged, groundAt } from '../../world/collision.js';
 import { diffTellMul } from '../../data/difficulty.js';
 import { showBanner } from '../../ui/banners.js';
@@ -59,8 +59,8 @@ defineEvent('hurl', {
     // your answer to it
     const me = playerPos(), q = b.position, dx = q.x - me.x, dz = q.z - me.z, d = Math.hypot(dx, dz), ago = G.gt - (player.atkPressAt ?? -9), on = player.hp > 0 && !player.downed && G.mode === 'play';
     if (on && isGunner()){   // held in your sights and shot at
-      const fwd = d > 0.5 ? (dx * -Math.sin(G.yaw) + dz * -Math.cos(G.yaw)) / d : 1;
-      if (d < 26 && fwd > 0.985 - 0.5 / Math.max(6, d)){
+      const f = fwd(), ahead = d > 0.5 ? (dx * f.x + dz * f.z) / d : 1;
+      if (d < 26 && ahead > 0.985 - 0.5 / Math.max(6, d)){
         if (ago < 0.1 && e.pressed !== player.atkPressAt){ e.pressed = player.atkPressAt; e.hot += 0.14; } else if (player.firing) e.hot += dt;
         if (e.hot > 0.26){ const early = Math.hypot(q.x - p.x, q.z - p.z) < 4; floater(V3(q.x, q.y + 1.2, q.z), early ? 'SET OFF IN ITS BACK' : 'SHOT DOWN', early ? '#ffe27a' : '#bfe0ff', 'key'); this.smash(e, 'shot'); if (early) tell(['trip', e.id]); return true; }
       }
@@ -139,7 +139,7 @@ export default {
     S.next = S.t + rand(...(tw.every || [3.8, 5.4])) * diffTellMul(); S.n++;
     if (S.n === 1) showBanner(words(tw.name, 'IT THROWS THE STREET AT YOU'), line(tw), 4, { kicker: q.def.name });
     if (S.n % 3 === 0 && this.load(tw, s, h, p)) return;
-    const v = h.vel || { x: 0, z: 0 }, spd = tw.speed ?? 17, lead = gap / spd * 0.45, tx = h.pos.x + clamp(v.x, -9, 9) * lead - p.x, tz = h.pos.z + clamp(v.z, -9, 9) * lead - p.z, l = Math.hypot(tx, tz) || 1;
+    const v = paceOf(h), spd = tw.speed ?? 17, lead = gap / spd * 0.45, tx = h.pos.x + clamp(v.x, -9, 9) * lead - p.x, tz = h.pos.z + clamp(v.z, -9, 9) * lead - p.z, l = Math.hypot(tx, tz) || 1;
     ev('hurl', { x: r1(p.x), z: r1(p.z), y: r1(groundAt(p.x, p.z, p.y + 0.5)), dx: Math.round(tx / l * 1000) / 1000, dz: Math.round(tz / l * 1000) / 1000, spd, len: r1(gap + 9), fuse: r1(0.85 * diffTellMul()), dmg: tw.dmg ?? 15, blast: heroKey(tw.charge || {}) ? 1 : 0 });
   },
   // a load across the street just behind it, where the leg runs straight

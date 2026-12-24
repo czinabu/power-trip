@@ -72,6 +72,8 @@ export function pickHero(x, z){
   if (x == null) return hs[Math.floor(Math.random() * hs.length)];
   return hs.reduce((b, h) => Math.hypot(h.pos.x - x, h.pos.z - z) < Math.hypot(b.pos.x - x, b.pos.z - z) ? h : b);
 }
+// how fast a hero is going over the ground: this screen's own, by its legs and by whatever has thrown it
+export const paceOf = (h) => h.local ? { x: player.moveVel.x + player.vel.x, z: player.moveVel.z + player.vel.z } : h.vel || { x: 0, z: 0 };
 // this screen's own hero inside a circle (and low enough to be caught by something on the floor)
 export function meIn(x, z, r, high = 3){ const p = playerPos(); return player.hp > 0 && !player.downed && p.y < high && Math.hypot(p.x - x, p.z - z) < r; }
 // a hit on this screen's hero from something that isn't a blade or a bolt (a shell, a wall of water): no block turns it,

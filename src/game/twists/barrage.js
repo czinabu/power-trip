@@ -28,7 +28,7 @@ export default {
     const h = pickHero(), p = h.pos;
     if (S.n++ === 0){
       // the first: well ahead of you, where you can watch it land
-      const fx = -Math.sin(G.yaw), fz = -Math.cos(G.yaw);
+      const fx = Math.sin(G.yaw), fz = Math.cos(G.yaw);
       shell(tw, p.x + fx * 13 + rand(-2, 2), p.z + fz * 13 + rand(-2, 2), true);
       showBanner('BOMBARDMENT', line(tw), 3.6, { kicker: 'INCOMING' });
       return;

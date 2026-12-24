@@ -6,7 +6,7 @@
 //   marks: [share…] of its health it goes at · wait: [first, later] seconds it sings · far: metres from you they stand ·
 //   open: seconds open when it's found · burst: { dmg, r } a false one's · strike: { dmg, r } the true one's, when you
 //   were too slow · col · line: { … }
-import { TW, prop, line, ringMesh, ev, foesIn } from './kit.js';
+import { TW, prop, line, ringMesh, ev, foesIn, paceOf } from './kit.js';
 import { ready, takeFoe, giveFoe, openFoe, faceTo, hop, hopping, openSpot, caughtAt, nearHero, worn } from './foehand.js';
 import { G, player, enemies } from '../../state.js';
 import { V3, rand } from '../../utils.js';
@@ -121,7 +121,7 @@ function run(tw, S, e, dt){
     // too long: they go out, and it's on you
     for (const f of S.fake){ dark(f.group.position.x, f.group.position.z, col, 10); drop(f); }
     S.fake = []; S.at.forEach((a, i) => { if (i !== S.who) a[2] = 1; });
-    const K = tw.strike || {}, v = h.vel || { x: 0, z: 0 };
+    const K = tw.strike || {}, v = paceOf(h);
     S.hit = { x: hp.x + v.x * 0.15, z: hp.z + v.z * 0.15, r: K.r ?? 2.6, at: G.gt };
     ev('blast', { x: r1(S.hit.x), z: r1(S.hit.z), r: S.hit.r, fuse: 0.75, dmg: K.dmg ?? 24, col });
     takeFoe(e, { hyper: true }); hop(e, S.hit.x, S.hit.z, 0.75, 1.6);

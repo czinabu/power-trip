@@ -10,7 +10,7 @@
 //   waits (air: how long it stays up) · far: [nearest, farthest] metres it springs · touch: m · chip: the share of its
 //   health in hits that brings it down from where it is · open, badly: seconds open when caught, and when it lands badly ·
 //   dive: { dmg, r } · air: metres up · col · line: { … } the first chase's banner line · tag: its words over the ring
-import { TW, prop, line, words, ringMesh, discMesh, ev, streak } from './kit.js';
+import { TW, prop, line, words, ringMesh, discMesh, ev, streak, paceOf } from './kit.js';
 import { ready, takeFoe, ours, giveFoe, openFoe, fellFoe, faceTo, hop, hopping, openSpot, heroAt, caughtAt, nearHero, worn } from './foehand.js';
 import { G } from '../../state.js';
 import { V3, rand } from '../../utils.js';
@@ -75,7 +75,7 @@ function run(tw, S, e, dt){
     if (heroAt(e, tw.touch ?? 2.9, tw.air ? 1.9 : 2.6) || S.hp - e.hp >= e.maxHp * (tw.chip ?? 0.045)){ caught(tw, S, e); return; }
     if (S.t < S.wait) return;
     // too slow: it comes down on you. The mark is where you stand (and where you're going, a little)
-    const D = tw.dive || {}, v = h.vel || { x: 0, z: 0 }, fuse = tw.air ? 0.95 : 0.8;
+    const D = tw.dive || {}, v = paceOf(h), fuse = tw.air ? 0.95 : 0.8;
     S.phase = 3; S.t = 0; S.dive = { x: hp.x + v.x * 0.15, z: hp.z + v.z * 0.15, r: D.r ?? 2.6 };
     ev('blast', { x: r1(S.dive.x), z: r1(S.dive.z), r: S.dive.r, fuse, dmg: D.dmg ?? 18, col: tw.col ?? 0x3ad28a });
     const dx = p.x - S.dive.x, dz = p.z - S.dive.z, l = Math.hypot(dx, dz) || 1;   // (down beside you, not inside you)

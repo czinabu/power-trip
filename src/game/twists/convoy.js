@@ -12,11 +12,11 @@
 //   1 or -1, the way it rolls } · after: 1 it is over already (the duel that follows: only the wrecks)
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { TW, ev, prop, line, words, pickHero, puffAt, tell, smooth } from './kit.js';
+import { TW, ev, prop, line, words, pickHero, puffAt, tell, smooth, paceOf } from './kit.js';
 import { takeFoe, giveFoe, hop, hopping, ours } from './foehand.js';
 import { G, player, solids, isGunner } from '../../state.js';
 import { V3, rand, clamp } from '../../utils.js';
-import { playerPos } from '../../player/helpers.js';
+import { playerPos, fwd } from '../../player/helpers.js';
 import { groundAt, segBlockedTall, solidsChanged, findClearSpawn } from '../../world/collision.js';
 import { diffTellMul } from '../../data/difficulty.js';
 import { showBanner } from '../../ui/banners.js';
@@ -66,7 +66,7 @@ export default {
   mood: null,
   begin(tw, ctx){
     const S = TW.s = { p: tw.after ? HIT : RIDE, t: 0, d: 0, at: [], pos: [], m: [], hit: Array(N).fill(tw.after ? -9 : null), from: null,
-                       on: true, air: false, hop: null, foe: null, out: 0, heat: 0, next: 6, sol: [], mine: 0, mineT: 0, hum: 0 };
+                       on: true, air: false, hop: null, foe: null, out: 0, heat: 0, next: 3.6, sol: [], mine: 0, mineT: 0, hum: 0 };
     for (let i = 0; i < N; i++){ const m = prop(truckMesh(i === 0, i)); m.visible = false; S.m.push(m); }
     if (tw.after){ for (let i = 0; i < N; i++){ const w = wreckOf(tw, i); S.at[i] = [w.x, w.z, w.yaw]; } return; }
     if (ctx.guest || !ctx.s || !ctx.s.P) return;
@@ -168,13 +168,13 @@ export default {
     }
     if (!go) return;
     if (S.trip){ s.tripT = S.trip; S.trip = 0; }   // (its gun blown out from under it, the truck slews)
-    if (!S.told && S.t > 5.2){ S.told = 1; showBanner(words(tw.name, 'THE CONVOY'), line(tw), 4.4, { kicker: words(tw.kicker, 'THE LAST TRUCK HAS A GUN') }); }
+    if (!S.told && S.t > 4.6){ S.told = 1; showBanner(words(tw.name, 'THE CONVOY'), line(tw), 4.4, { kicker: words(tw.kicker, 'THE LAST TRUCK HAS A GUN') }); }
     if (s.d > s.P.len - (tw.stop ?? 24) && !s.hold && !fight && s.stand.every(t => t.done)){ this.found(tw, S, s); return; }
     // the gun
     if (S.out > 0){ S.out = Math.max(0, S.out - dt); if (!S.out){ S.heat = 0; S.next = 1.6; } return; }
     S.heat = Math.max(0, S.heat - dt * 0.06);
     if ((S.next -= dt) > 0 || fight || !q) return;
-    const a = S.at[0], gx = a[0] + Math.sin(a[2]) * GUN_Z, gz = a[1] + Math.cos(a[2]) * GUN_Z, h = pickHero(gx, gz), v = h.vel || { x: 0, z: 0 }, d = Math.hypot(h.pos.x - gx, h.pos.z - gz);
+    const a = S.at[0], gx = a[0] + Math.sin(a[2]) * GUN_Z, gz = a[1] + Math.cos(a[2]) * GUN_Z, h = pickHero(gx, gz), v = paceOf(h), d = Math.hypot(h.pos.x - gx, h.pos.z - gz);
     if (!s.seen || d < 7 || d > 38 || segBlockedTall(gx, gz, h.pos.x, h.pos.z, 2.8)){ S.next = 0.5; return; }
     const halt = !!s.hold, n = halt ? 2 : tw.shells ?? 4, tx = h.pos.x + clamp(v.x, -8, 8) * 0.55, tz = h.pos.z + clamp(v.z, -8, 8) * 0.55, side = Math.random() < 0.5 ? -1 : 1, L = Math.hypot(tx - gx, tz - gz) || 1, ux = (tx - gx) / L, uz = (tz - gz) / L;
     S.next = (halt ? tw.hold ?? 5.5 : tw.every ?? 3.4) * diffTellMul();
@@ -220,19 +220,19 @@ export default {
     if (dead !== !!S.wasOut){ S.wasOut = dead; if (dead){ explosion(at, 1.8); SFX.boom(at, 0.9); floater(V3(gx, at.y + 1.3, gz), 'THE GUN IS OUT', '#ffe27a', 'key'); SFX.reward(0); } }
     if (dead){ if (Math.random() < dt * 14) puff(at, 0x3a3a40, 1.2, 1, V3(0, 2.4, 0)); return; }
     if (!isGunner() || player.hp <= 0 || player.downed || G.mode !== 'play' || G.cutscene) return;
-    const dx = gx - p.x, dz = gz - p.z, d = Math.hypot(dx, dz) || 1, fwd = (dx * -Math.sin(G.yaw) + dz * -Math.cos(G.yaw)) / d;
-    if (d > 36 || fwd < 0.985 - 0.4 / Math.max(6, d) || segBlockedTall(p.x, p.z, gx, gz, 2.2)) return;
+    const dx = gx - p.x, dz = gz - p.z, d = Math.hypot(dx, dz) || 1, f = fwd(), ahead = (dx * f.x + dz * f.z) / d;
+    if (d > 36 || ahead < 0.985 - 0.4 / Math.max(6, d) || segBlockedTall(p.x, p.z, gx, gz, 2.2)) return;
     let add = 0;
-    if (G.gt - (player.atkPressAt ?? -9) < 0.1 && S.pressed !== player.atkPressAt){ S.pressed = player.atkPressAt; add = 0.15; } else if (player.firing) add = dt * 0.8;
+    if (G.gt - (player.atkPressAt ?? -9) < 0.1 && S.pressed !== player.atkPressAt){ S.pressed = player.atkPressAt; add = 0.11; } else if (player.firing) add = dt * 0.55;
     if (!add) return;
     S.mine += add; if (Math.random() < 0.5) sparks(at, 0xffc060, 3, 7, { life: 0.35 });
-    if ((S.mineT -= dt) <= 0 || S.mine > 0.14){ S.mineT = 0.2; tell(['gun', Math.round(S.mine * 100) / 100]); S.mine = 0; }
+    if ((S.mineT -= dt) <= 0 || S.mine > 0.1){ S.mineT = 0.2; tell(['gun', Math.round(S.mine * 100) / 100]); S.mine = 0; }
   },
   heard(tw, a){
     const S = TW.s;
     if (a[0] !== 'gun' || S.p !== RIDE || S.out > 0 || !(a[1] > 0)) return;
     S.heat += Math.min(0.5, a[1]);
-    if (S.heat >= 1){ S.out = tw.out ?? 8; S.heat = 0; S.trip = 1.2; }
+    if (S.heat >= 1){ S.out = tw.out ?? 7; S.heat = 0; S.trip = 1.2; }
   },
   note(tw){ const S = TW.s; return !tw.after && S.p === RIDE && S.out > 0 ? 'ITS GUN IS OUT' : null; },
   snap(tw){ const S = TW.s; return tw.after ? null : [S.p, S.on ? 1 : 0, S.air ? 1 : 0, r1(S.out), S.at.map(a => [Math.round(a[0] * 100) / 100, Math.round(a[1] * 100) / 100, Math.round(a[2] * 100) / 100]), S.hit.map(h => h == null ? -1 : r1(TW.t - h))]; },

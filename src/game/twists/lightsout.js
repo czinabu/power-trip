@@ -81,7 +81,7 @@ export default {
     // two real lights: your helmet's, turned down, and the nearest torch
     if (S.p !== DARK) return;
     const p = playerPos(), H = TW.lights[0] || (TW.lights[0] = holdPoolLight(0xbcd4ff, 0, 7)), N = TW.lights[1] || (TW.lights[1] = holdPoolLight(CALM, 0, 9));
-    if (H){ H.position.set(p.x - Math.sin(G.yaw) * 1.6, p.y + 1.9, p.z - Math.cos(G.yaw) * 1.6); H.intensity = 2.2; }
+    if (H){ H.position.set(p.x + Math.sin(G.yaw) * 1.6, p.y + 1.9, p.z + Math.cos(G.yaw) * 1.6); H.intensity = 2.2; }
     if (N){
       let b = null, bd = 1e9; for (const T of S.T) if (T.fan.visible){ const d = Math.hypot(T.pos[0] - p.x, T.pos[2] - p.z); if (d < bd){ bd = d; b = T; } }
       if (b){ const l = Math.min(3.2, b.len[RAYS >> 1] * 0.7); N.position.set(b.pos[0] + Math.sin(b.pos[3]) * l, b.pos[1] + 1.1, b.pos[2] + Math.cos(b.pos[3]) * l); N.intensity = 5; N.color.copy(b.fan.material.color); } else N.intensity = 0;

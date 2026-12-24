@@ -1896,7 +1896,7 @@ Object.assign(MISSIONS, BOARDING_MISSIONS);
         say: all('The Magistrate\'s convoy is running for the citadel with the Iron Warden on its tail. Don\'t let it reach the gate. Keep it in sight. When it stops, its rear guard holds the road. Go through them.'),
         task: all('Keep the Iron Warden in sight'),
         sight: 34, lost: 6, shove: 4.6,
-        twist: { kind: 'convoy', gap: 9, stop: 24, every: 3.4, shells: 4, r: 2.1, dmg: 14, out: 8, name: 'THE CONVOY', kicker: 'THE LAST TRUCK HAS A GUN',
+        twist: { kind: 'convoy', gap: 9, stop: 24, every: 3.4, shells: 4, r: 2.1, dmg: 14, out: 7, name: 'THE CONVOY', kicker: 'THE LAST TRUCK HAS A GUN',
                  line: all('It shells the road behind it. Weave, or shoot the gun out.'),
                  found: 'THE CLAN HITS THE CONVOY', foot: all('Stand clear of the trucks. The warden is on foot.'), wrecks: IRON_WRECKS },
         pace: [[-6, 11.2], [6, 10.0], [14, 9.0], [24, 8.2], [36, 7.4]],

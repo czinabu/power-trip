@@ -16,6 +16,7 @@ import { coopRun } from '../net/run.js';
 import { mood, heroBladeAt, heroBladeHex } from '../fx/mood-light.js';
 import { MOOD } from '../data/mood-light.js';
 import { allies } from '../allies/squad.js';
+import { onSetGroups } from '../game/onset.js';
 import { partnerStand } from '../net/partner.js';
 import { MUSIC } from '../audio/music.js';
 
@@ -68,28 +69,52 @@ function lensSpot(P, ax, az, side, dist, x, y0, z, out){
   const h = Math.sqrt(Math.max(0.2, dist * dist - (P.up - P.look) ** 2));
   return out.set(x + (-az * c + ax * n) * h, y0 + P.up, z + (ax * c + az * n) * h);
 }
-// is a squadmate or a partner standing in this shot: where the lens would be, or on its line to either of the two?
-function peopled(T, pp, ax, az, gap){
+// is a partner standing in this shot (and squad: one of your own squad): where the lens would be, or on its line to either of the two?
+function peopled(T, pp, ax, az, gap, squad = true){
   const hit = (q) => { if (Math.hypot(q.x - T.x, q.z - T.z) < 1.5) return true;
     for (const g of [0, gap]){ const dx = pp.x + ax * g - T.x, dz = pp.z + az * g - T.z, k = ((q.x - T.x) * dx + (q.z - T.z) * dz) / (dx * dx + dz * dz || 1);
       if (k > 0 && k < 0.93 && Math.hypot(T.x + dx * k - q.x, T.z + dz * k - q.z) < 0.8) return true; }
     return false; };
-  return allies.some(a => a.group && a.group.visible && hit(a.group.position)) || partnerStand().some(p => hit(p.pos));
+  return squad && allies.some(a => a.group && a.group.visible && hit(a.group.position)) || partnerStand().some(p => hit(p.pos));
+}
+/* NOBODY OF YOURS IN FRONT: a squadmate, or whoever of the story is on set, nearer the lens than the two of them is left out of the
+   picture while the shot is up. Worked out afresh every frame, and only for the drawing of it (engine/camera.js playLens has them
+   back at once), so a scene that takes over never finds one of them missing */
+const aside = [];
+export function bringBack(){ for (const g of aside) g.visible = true; aside.length = 0; }
+function standAside(pp, fp){
+  const L = KC.lens, dx = KC.look.x - L.x, dz = KC.look.z - L.z, d = Math.hypot(dx, dz) || 1;
+  const along = (q) => ((q.x - L.x) * dx + (q.z - L.z) * dz) / d, off = (q) => Math.abs((q.x - L.x) * dz - (q.z - L.z) * dx) / d;
+  const front = Math.min(along(pp), fp ? along(fp) : 1e9) - 0.7, wide = Math.tan(KC.fov * Math.PI / 360) * camera.aspect;
+  for (const g of [...allies.map(a => a.group), ...onSetGroups()]){
+    if (!g || !g.visible) continue;
+    const k = along(g.position);
+    if (k > front || k < -0.5 || off(g.position) > Math.max(0, k) * wide + 1.2) continue;   // (beside them, beyond them or out of the frame: they can watch)
+    g.visible = false; aside.push(g);
+  }
+}
+/* HOW OPEN THE PICTURE IS, 0..1: the share of it with nothing standing between the lens and where the two of them are. They can be in
+   plain sight and the end of a wall, a step or a beam close to the lens still black out a corner of a frame `tall` m high round (x, y, z) */
+const FRAME = [-0.85, -0.45, 0.45, 0.85].flatMap(u => [-0.35, 0.3, 0.85].map(v => [u, v]));
+function openShare(T, x, y, z, tall, y0){
+  const dx = x - T.x, dz = z - T.z, d = Math.hypot(dx, dz) || 1, w = tall / 2 * camera.aspect;
+  return FRAME.filter(([u, v]) => { const px = x - dz / d * u * w, pz = z + dx / d * u * w, py = Math.max(y0 + 0.2, y + v * tall / 2);
+    return sightClear(px, py, pz, T.x, T.y, T.z) > 0.98; }).length / FRAME.length;
 }
 /* HOW WELL A LENS AT T SEES THE TWO OF THEM, 0..1: nothing past the arena's edge, no wall, crate or step in the way of either
-   (up, fup: how high on the hero, and on the foe, it has to see), and nobody of yours standing in it (boss/last-blow.js picks
-   its view with it too) */
-export function seesBoth(T, pp, fp, up = 1.3, fup = 1){
+   (up, fup: how high on the hero, and on the foe, it has to see), and nobody of yours standing in it (squad: your own squad too;
+   boss/last-blow.js picks its view with it) */
+export function seesBoth(T, pp, fp, up = 1.3, fup = 1, squad = true){
   if (Math.abs(T.x) > shared.arenaHalf - 0.6 || Math.abs(T.z) > (shared.arenaHalfZ || shared.arenaHalf) - 0.6) return 0;
   const k = Math.min(cameraClearance(pp.x, pp.y + up, pp.z, T.x, T.y, T.z), sightClear(pp.x, pp.y + up, pp.z, T.x, T.y, T.z),
     cameraClearance(fp.x, pp.y + fup, fp.z, T.x, T.y, T.z), sightClear(fp.x, pp.y + fup, fp.z, T.x, T.y, T.z));
-  return k > 0.9 && peopled(T, pp, 0, 0, 0) ? 0.9 : k;
+  return k > 0.9 && peopled(T, pp, 0, 0, 0, squad) ? 0.9 : k;
 }
 function frameShot(D, pp, ax, az, gap, cs){
   const names = (D.shots || Object.keys(K.shots).filter(n => !K.shots[n].only)).filter(n => !(gap > (K.shots[n].far || 1e9)));
   for (let i = names.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [names[i], names[j]] = [names[j], names[i]]; }
   names.sort((a, b) => recent.indexOf(a) - recent.indexOf(b));   // (unused first, then the one used longest ago)
-  let best = null;
+  let best = null, clear = null, open = 0;
   for (const name of names){
     const P = K.shots[name], size = D.size || 1, x = pp.x + ax * gap * P.at, z = pp.z + az * gap * P.at;
     // how much height to take in: enough for both across a frame this wide, too (a phone held upright shows less to the sides)
@@ -101,33 +126,42 @@ function frameShot(D, pp, ax, az, gap, cs){
       let k = 1;
       for (const g of [0, gap]){ const qx = pp.x + ax * g, qz = pp.z + az * g;
         k = Math.min(k, cameraClearance(qx, pp.y + 1.2, qz, T.x, T.y, T.z), sightClear(qx, pp.y + 1.2, qz, T.x, T.y, T.z)); }
-      if (k > 0.97 && peopled(T, pp, ax, az, gap)) k = 0.9;
-      if (k > 0.97) return { name, P, fov, side, dist };
-      if (k > 0.85 && !best) best = { name, P, fov, side, dist };
+      if (k > 0.97 && peopled(T, pp, ax, az, gap, !D.always)) k = 0.9;
+      if (k > 0.97){
+        if (!D.always) return { name, P, fov, side, dist };
+        const o = openShare(T, x, pp.y + P.look, z, tall, pp.y);   // (a boss's end: the whole of the picture counts)
+        if (o > 0.99) return { name, P, fov, side, dist };
+        if (o > open){ open = o; clear = { name, P, fov, side, dist }; }
+      }
+      else if (k > 0.85 && !best) best = { name, P, fov, side, dist };
     }
   }
-  return best;
+  return clear || best;
 }
 // THE SECOND SHOT (a kind's `then`): the lens low off the hero's shoulder, the fallen one beyond. The side the first shot was
 // on comes first, then the other; an angle nearer square if a wall is in the way, and a higher lens if a crate or a step
-// would hide the fallen one from down there. false: no room for it, so the beat ends
+// would hide the fallen one from down there; of those, the first with the whole picture clear. false: no room for it, so the beat ends
 function fallShot(S){
   const D = S.D.then, P0 = K.shots[D.shot], pp = playerPos(), fp = S.foe && S.foe.group && S.foe.group.position;
   if (!fp) return false;
   let ax = fp.x - pp.x, az = fp.z - pp.z; const gap = Math.max(0.6, Math.hypot(ax, az));
   if (Math.hypot(ax, az) > 0.3){ ax /= gap; az /= gap; } else { ax = S.ax; az = S.az; }
-  for (const up of [P0.up, 1.5, 2.3]) for (const side of [S.side, -S.side]) for (const ang of gap > 5 ? [-0.95, -1.15, -0.75, P0.ang] : [P0.ang, -0.7, -0.2, -0.95]) for (const past of [P0.past, P0.past * 0.7]){
-    const P = { ...P0, ang, up }, dist = past;
+  const tall = Math.max(P0.tall, (Math.min(gap, 3) + 2.6) / camera.aspect);
+  let best = null, open = -1;
+  for (const up of [P0.up, 1.5, 2.3]) for (const side of [S.side, -S.side]) for (const ang of gap > 5 ? [-0.95, -1.15, -0.75, P0.ang] : [P0.ang, -0.7, -0.2, -0.95]) for (const dist of [P0.past, P0.past * 0.7]){
+    if (open > 0.99) break;
+    const P = { ...P0, ang, up };
     lensSpot(P, ax, az, side, dist, pp.x, pp.y, pp.z, T);
-    if (seesBoth(T, pp, fp) < 0.97) continue;   // (both of them in plain sight)
-    const tall = Math.max(P.tall, (Math.min(gap, 3) + 2.6) / camera.aspect);
-    Object.assign(S, { name: D.shot, P, side, dist, fov: 2 * Math.atan(tall / 2 / dist) * 180 / Math.PI, ax, az, fx: fp.x, fz: fp.z, y0: pp.y, second: true,
-      from: now(), len: D.dur * (S.coop ? K.coop : 1), held: { ...S.held } });
-    for (const k of MOVE) S.held[k] = !!keys[k];
-    if (!S.foe.beaten) MUSIC.bossDown();   // the hero's theme answers the fall (a boss still to be finished: once he is, boss/last-blow.js)
-    return true;
+    if (seesBoth(T, pp, fp, 1.3, 1, false) < 0.97) continue;   // (both of them in plain sight)
+    const o = openShare(T, pp.x + (fp.x - pp.x) * P0.aim, pp.y + P.look, pp.z + (fp.z - pp.z) * P0.aim, tall, pp.y);
+    if (o > open){ open = o; best = { P, side, dist }; }
   }
-  return false;
+  if (!best) return false;
+  Object.assign(S, best, { name: D.shot, fov: 2 * Math.atan(tall / 2 / best.dist) * 180 / Math.PI, ax, az, fx: fp.x, fz: fp.z, y0: pp.y, second: true,
+    from: now(), len: D.dur * (S.coop ? K.coop : 1), held: { ...S.held } });
+  for (const k of MOVE) S.held[k] = !!keys[k];
+  if (!S.foe.beaten) MUSIC.bossDown();   // the hero's theme answers the fall (a boss still to be finished: once he is, boss/last-blow.js)
+  return true;
 }
 export const killShot = () => shot && { name: shot.name, fov: shot.fov, dist: shot.dist };   // for tests
 /* ASK FOR ONE — kind: 'last' | 'duel' | 'takedown' | 'flank' | 'deadeye' | 'boss' | 'blow' | 'spare'; foe: the one that fell (its body is
@@ -189,6 +223,7 @@ function stop(fast){
 /* EACH FRAME (engine/camera.js, before anything else): the shot's weight, the lens, the slow motion and the bars */
 export function updateKillCam(){
   const S = shot;
+  bringBack();
   if (!S){ KC.w = 0; setBars(0); return; }
   const t = now(), age = t - S.t0, a = S.D.lead ? (S.beat ? t - S.beat : 0) : age;   // (a: s since the blow; age: since the cut to it)
   // anything that takes the screen or the fight away ends it at once (no blend: the next view owns the lens)
@@ -223,10 +258,12 @@ export function updateKillCam(){
   const wide = P.fit ? (Math.hypot(fx - pp.x, fz - pp.z) + 2.4 * (D.size || 1)) / camera.aspect : 0;
   const need = Math.atan(wide / 2 / S.dist) * 360 / Math.PI;
   KC.fov = Math.max(S.fov, Math.min(60, need));
+  if (KC.w) standAside(pp, fp);
   // THE LIGHT — off the hero's blade, in its colour; off the muzzle for a gun's kill
   if (S.end < 0 && !S.second){   // (the second shot is by the room's own light: the fight is over)
     if (heroBladeAt(E)) mood(1, E, heroBladeHex());
-    else if (isGunner()) mood(1, E.set(pp.x + S.ax * 0.8, S.y0 + 1.5, pp.z + S.az * 0.8), MOOD.muzzle);
+    // (up against each other, a wrist blade or a bash, it hangs right on the two of them: turned down, or it burns them out)
+    else if (isGunner()) mood(1, E.set(pp.x + S.ax * 0.8, S.y0 + 1.5, pp.z + S.az * 0.8), MOOD.muzzle, Math.max(0.35, Math.min(1, Math.hypot(fx - pp.x, fz - pp.z) / 2.4)));
   }
   // SLOW MOTION — the whole world slows together (main.js dt), deepest through the hold and easing back out. Not in
   // a shared fight: the world there can't be slowed for one hero, and slowing only this one would hand the foes a beat

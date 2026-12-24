@@ -96,9 +96,9 @@ export const VEXIS = {
   phaseLines: ['', 'Enough swordplay.', 'The dark answers me.'],   // the banner as each phase begins
   beatenLine: 'DARTH VEXIS IS BEATEN', fallLine: 'DARTH VEXIS FALLS', spareLine: 'DARTH VEXIS LIVES',   // (on his knees · struck down · spared: boss/last-blow.js)
   type: 'acolyte',                 // the body and the duelling AI he fights on (data/enemies.js)
-  hp: 1300, dmg: 0.9, scale: 1.24, speed: 1.05,   // hp (before difficulty and co-op), × the acolyte's damage (his plain swings only: his moves have their own), size, pace
+  hp: 1300, dmg: 1.05, scale: 1.24, speed: 1.05,   // hp (before difficulty and co-op), × the acolyte's damage (his plain swings only: his moves have their own), size, pace
   form: 'juyo', rank: 'master',    // his form (data/foe-forms.js BOSS_FORM.sith) and its repertoire (FORM_SWITCH.boss.sith)
-  perfect: { hurt: 0.14 },         // a clean cut of his takes at least this much of your health (a named duellist's takes more: data/duel.js PERFECT.hurt)
+  perfect: { hurt: 0.17 },         // a clean cut of his takes at least this much of your health (a named duellist's takes more: data/duel.js PERFECT.hurt)
   phaseAt: [0.66, 0.33],           // hp fractions where phase II and phase III begin
   // the duel profile per phase, laid over the Juyo master's own (data/foe-forms.js foeProfile)
   duel: [

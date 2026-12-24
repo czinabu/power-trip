@@ -61,15 +61,15 @@ export function objectiveInfo(){
   if (G.mission){
     const M = missionState();
     if (!M.on || !M.def) return null;
-    const n = M.def.objectives.length, i = Math.max(0, M.i), live = objectiveHud(), list = missionChecklist();
+    const n = M.def.objectives.length, i = Math.max(0, M.i), live = objectiveHud(), list = missionChecklist(), won = M.won || M.over;
     const cur = list && list.items[i], o = M.o || M.def.objectives[i] || {};
     const frac = live && live.frac != null ? clamp(live.frac, 0, 1) : null;
-    const done = M.won ? n : i;
+    const done = won ? n : i;
     const t = objectiveTarget(), pp = t && playerPos();
-    return { kicker: M.kick || 'MISSION', title: M.won ? 'MISSION COMPLETE' : (cur ? cur.text : said(o.title) || 'STAND READY'),
-             task: M.won ? '' : said(o.task) || '', step: M.won ? 'ALL ' + n + ' OBJECTIVES DONE' : 'OBJECTIVE ' + (i + 1) + ' OF ' + n,
-             status: M.won ? '' : (live && live.status) || '', warn: !!(live && live.warn), frac: M.won ? null : frac,
-             overall: clamp((done + (M.won ? 0 : frac || 0)) / n, 0, 1), items: list ? list.items : null, story: storyStep(),
+    return { kicker: M.kick || 'MISSION', title: won ? 'MISSION COMPLETE' : (cur ? cur.text : said(o.title) || 'STAND READY'),
+             task: won ? '' : said(o.task) || '', step: won ? 'ALL ' + n + ' OBJECTIVES DONE' : 'OBJECTIVE ' + (i + 1) + ' OF ' + n,
+             status: won ? '' : (live && live.status) || '', warn: !!(live && live.warn), frac: won ? null : frac,
+             overall: clamp((done + (won ? 0 : frac || 0)) / n, 0, 1), items: list ? list.items : null, story: storyStep(),
              far: t ? Math.round(Math.hypot(t.x - pp.x, t.z - pp.z)) : null };
   }
   if (G.sandbox){

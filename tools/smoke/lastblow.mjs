@@ -3,7 +3,8 @@
 // BUILT game with the drawing off and its clock in the test's hands (tools/stepped-page.mjs). For each hero:
 //   phases   every final boss opens each phase with its new moves, whether the hero stands close or not, and makes his last stand
 //   waits    beaten, he goes to his knees and the fight waits: a mash doesn't end it, nothing hurts him, one press does
-//   story    the last chapter: struck down and spared (F held), each is the story's own ending, and the run is won
+//   story    the last chapter: struck down and spared (F held), each is the story's own ending, and the run is won; one of the
+//            squad standing right in front of the shot of it is left out of the picture, and only of the picture
 //   retry    fall in phase II and the retry comes back to it; on Master it starts from the top
 //   alone    the Sith Gate's last duel on its own: only the blow, and the mission is won
 // HERO=jedi|mando|trooper runs one of them.   npm run build && npm run smoke:lastblow
@@ -91,8 +92,13 @@ const CASES = {
       key('keydown'); T.step(20); key('keyup'); T.step(30); T.need(T.stage() === 'wait', 'a tap of F spared him');   // (let go early: it runs back)
       key('keydown'); T.step(75); key('keyup'); T.need(T.stage() === 'spare', 'F held did not spare him');
     } else T.press(2);
-    let asked = false;
-    T.until(() => G.mode === 'victory', 60 * 60, () => { asked = asked || !!document.querySelector('#chapcard.open .cc-choice'); T.pops(); });
+    let asked = false, drawn = 0, inWay = 0, lost = 0;
+    const mate = GAME.squad.allies.find(a => a.group), { KC } = GAME.killcam, comp = GAME.gfx.composer, draw = comp.render;
+    comp.render = () => { if (mate && KC.w && G.mode === 'play'){ drawn++; if (mate.group.visible) inWay++; } };
+    T.until(() => G.mode === 'victory', 60 * 60, () => { asked = asked || !!document.querySelector('#chapcard.open .cc-choice'); T.pops();
+      if (mate && KC.w){ if (!mate.group.visible) lost++; mate.group.position.set(KC.lens.x + (KC.look.x - KC.lens.x) * 0.35, mate.group.position.y, KC.lens.z + (KC.look.z - KC.lens.z) * 0.35); } });
+    comp.render = draw;
+    if (mate) T.need(drawn > 20 && inWay < 4 && !lost, 'of ' + drawn + ' frames of the shot a squadmate stood in ' + inWay + ', and was missing from the game after ' + lost);
     const want = how === 'spare' ? mercy : 'ended';
     T.need(G.mode === 'victory', 'the run was never won'); T.need(!asked, 'the choice was asked again on a card');
     T.need(G.story[id] === want, 'the story says ' + G.story[id] + ', not ' + want);

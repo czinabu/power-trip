@@ -38,8 +38,9 @@ export const KHAREL = {
   phaseLines: ['', 'Kneel, and hold my doors for me.', 'A thousand years in the dark. I will not go back.'],
   beatenLine: 'KHAREL KNEELS', fallLine: 'THE VESSEL BREAKS',
   type: 'acolyte',
-  hp: 1500, dmg: 1.3, scale: 1.3, speed: 1.0,
+  hp: 1500, dmg: 1.1, scale: 1.3, speed: 1.0,
   form: 'djemso', rank: 'master',   // the heavy old form: he breaks a blade rather than dance round it
+  perfect: { hurt: 0.17 },          // a clean cut of his takes at least this much of your health (as Vexis's: data/bosses.js)
   phaseAt: [0.66, 0.33],
   duel: [
     { posture: 260, feint: 0.32, delay: 0.34, chain: 3, counter: 0.66, thrust: 0.18, parry: 0.68, finisher: 0.85, stam: 230 },

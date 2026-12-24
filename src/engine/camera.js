@@ -13,7 +13,7 @@ import { camStyle, CAM_SWAY } from '../data/camera-style.js';
 import { DUEL } from '../data/duel.js';
 import { TROOPER } from '../data/trooper.js';
 import { LOCK_CAM } from '../enemies/duel.js';
-import { KC, updateKillCam } from './killcam.js';
+import { KC, updateKillCam, bringBack } from './killcam.js';
 import * as THREE from 'three';
 import { mood, heroBladeHex } from '../fx/mood-light.js';
 import { duelHooks } from '../game/duel-hooks.js';
@@ -558,6 +558,7 @@ export function updateCamera(dt){
    camera goes back to where play had it (carried along with the hero, and turned as they've looked round since). */
 const PLAY = { pos: new THREE.Vector3(), quat: new THREE.Quaternion(), fov: 60, yaw: 0, at: new THREE.Vector3() }, UP = new THREE.Vector3(0, 1, 0), TURN = new THREE.Quaternion();
 export function playLens(){
+  bringBack();   // (whoever of yours stood in front of the shot)
   if (KC.w <= 0 || G.mode !== 'play' || G.cutscene || G.paused || G.sbMenu || G.skillSelect || G.sbPlan) return;
   const pp = playerPos();
   TURN.setFromAxisAngle(UP, G.yaw - PLAY.yaw);

@@ -29,7 +29,7 @@ const N = 3, DECK = 1.46, GUN_Z = -2.35, GUN_Y = 2.35;   // trucks · the bed's 
 const RIDE = 0, HIT = 1, OVER = 1.1;                    // rolling · found by the gunship · s a truck takes to go over
 const DUE = (i) => 1.5 + i * 0.28, SWERVE = 0.62;       // when each is hit · how far off the road it has got by then
 const r1 = (n) => Math.round(n * 10) / 10, wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
-const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.65, metalness: 0.45, ...o });
+const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.75, metalness: 0.12, ...o });
 
 // a hover truck, facing +z: a slab of a hull on four pods, a cab, and a bed with cargo on it (or the gun)
 function truckMesh(last, i){
@@ -40,12 +40,12 @@ function truckMesh(last, i){
   for (const x of [-1.15, 1.15]) for (const z of [-2.4, 2.4]){ const p = new THREE.CylinderGeometry(0.52, 0.44, 0.42, 14); p.translate(x, 0.75, z); B.push(p); const d = new THREE.CylinderGeometry(0.4, 0.4, 0.05, 14); d.translate(x, 0.53, z); L.push(d); }
   for (const x of [-0.7, 0.7]){ const e = new THREE.CylinderGeometry(0.24, 0.3, 0.5, 12); e.rotateX(Math.PI / 2); e.translate(x, 1.2, -3.75); B.push(e); const f = new THREE.CylinderGeometry(0.2, 0.2, 0.04, 12); f.rotateX(Math.PI / 2); f.translate(x, 1.2, -4.01); L.push(f); }
   if (!last){ box(C, 1.9, 1.15, 1.8, -0.1, 2.05, 0.2); box(A, 1.6, 0.9, 1.5, 0.15, 1.92, -1.9); box(B, 2.0, 0.1, 1.9, -0.1, 2.3, 0.2); }
-  for (const [l, m] of [[A, std(0x6a5648)], [B, std(0x2c3036)], [C, std(i === 1 ? 0x8a5a2a : 0x4c5a62)], [L, new THREE.MeshBasicMaterial({ color: 0xffa050, toneMapped: false })]]){
+  for (const [l, m] of [[A, std(0x9a7a58)], [B, std(0x4a5058)], [C, std(i === 1 ? 0xb06a2c : i ? 0x5c7a86 : 0xc89a34)], [L, new THREE.MeshBasicMaterial({ color: 0xffa050, toneMapped: false })]]){
     if (!l.length) continue;
     const q = new THREE.Mesh(mergeGeometries(l.map(b => b.index ? b.toNonIndexed() : b)), m); q.castShadow = l !== L; g.add(q); l.forEach(b => b.dispose());
   }
   if (last){
-    const t = new THREE.Group(), dark = std(0x3a3e46), base = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.55, 0.75, 14), dark); base.position.set(0, 1.8, GUN_Z); g.add(base);
+    const t = new THREE.Group(), dark = std(0x5a606a), base = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.55, 0.75, 14), dark); base.position.set(0, 1.8, GUN_Z); g.add(base);
     t.position.set(0, GUN_Y, GUN_Z); const h = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.5, 0.9), dark); t.add(h);
     for (const x of [-0.24, 0.24]){ const b = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 1.7, 10), std(0x22262c)); b.rotation.x = Math.PI / 2; b.position.set(x, 0.05, 1.1); t.add(b); const m = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.035, 8, 14), new THREE.MeshBasicMaterial({ color: 0xff7a3a, toneMapped: false })); m.position.set(x, 0.05, 1.95); t.add(m); }
     const eye = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), new THREE.MeshBasicMaterial({ color: 0xff3a2a, toneMapped: false })); eye.position.set(0, 0.3, 0.42); t.add(eye);

@@ -8,6 +8,7 @@
 //   keep them on you and take each post faster than he could.
 //   who: the figure (data/cast.js) · speed: m/s he runs · work: s he needs at a post · give: how hard he's held to your
 //   pace (0: none) · line: { … } · won, lost: the last banner's line ({n}: seconds)
+import * as THREE from 'three';
 import { TW, ev, defineEvent, prop, line, words, beamMesh, layBeam } from './kit.js';
 import { G } from '../../state.js';
 import { V3, clamp } from '../../utils.js';
@@ -49,6 +50,7 @@ export default {
     for (const q of posts){ const d = len(navRoute(x, z, q.at[0], q.at[1]) || [q.at], x, z); S.legs.push(d); t += d / tw.speed + tw.work * this.ease(); S.tape.push(t); [x, z] = q.at; }
     S.path = navRoute(S.x, S.z, posts[0].at[0], posts[0].at[1]) || [[...posts[0].at]];
     S.F = makeFigure(tw.who, S.x, S.z, 0, { holo: true });
+    { const H = S.F.holo; H.op = 0.72; H.mat.blending = THREE.NormalBlending; H.mat.depthWrite = true; H.mat.color.setHex(0x4aa6ea); }   // (out in the daylight: solid enough to follow, not a white blaze)
     TW.k = 0;
   },
   ease(){ return clamp(diffTellMul(), 0.85, 1.35); },   // (an easier game gives him a slower day)

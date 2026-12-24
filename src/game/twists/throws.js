@@ -8,6 +8,7 @@
 //   every: [least, most] s between them · first: s into the leg · dmg: a crate's, a load's · speed: m/s of a crate ·
 //   trip: s it stumbles for · charge: { hero: true } whose crates blow up · line: { … }
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { TW, ev, defineEvent, prop, line, words, laneMesh, layLane, hurtMe, shoveMe, foesIn, hurtFoe, puffAt, pickHero, tell, paceOf } from './kit.js';
 import { G, player, solids, isGunner, heroKey } from '../../state.js';
 import { V3, rand, clamp } from '../../utils.js';
@@ -23,12 +24,16 @@ import { S as SFX, sfx } from '../../audio/sfx.js';
 const CUT = 3.1, LATE = 0.17, R = 0.85;   // how far off a blade takes it (m) · how late a press sends it back (s) · its half-width
 const r1 = (n) => Math.round(n * 10) / 10;
 const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, metalness: 0.1, ...o });
-function crateMesh(charge){
-  const g = new THREE.Group(), b = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.5, 1.5), std(0x8a7458)); g.add(b);
-  for (const y of [-0.55, 0.55]){ const s = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.16, 1.56), std(0x4a4038, { metalness: 0.4 })); s.position.y = y; g.add(s); }
+function crateMesh(charge, glow){
+  const g = new THREE.Group(), b = new THREE.Mesh(new THREE.BoxGeometry(1.42, 1.42, 1.42), std(0xd0a468)); g.add(b);
+  // a frame round it, and a cross on each side, so it reads as a crate from any angle as it tumbles
+  const bars = []; for (const u of [-0.7, 0.7]) for (const v of [-0.7, 0.7]){ bars.push(new THREE.BoxGeometry(1.56, 0.18, 0.18).translate(0, u, v), new THREE.BoxGeometry(0.18, 1.56, 0.18).translate(u, 0, v), new THREE.BoxGeometry(0.18, 0.18, 1.56).translate(u, v, 0)); }
+  for (const z of [-0.73, 0.73]) bars.push(new THREE.BoxGeometry(1.8, 0.16, 0.06).rotateZ(Math.PI / 4).translate(0, 0, z), new THREE.BoxGeometry(0.06, 0.16, 1.8).rotateX(Math.PI / 4).translate(z, 0, 0));
+  g.add(new THREE.Mesh(mergeGeometries(bars), std(0x7a4c2a))); bars.forEach(q => q.dispose());
+  if (glow){ const h = new THREE.Mesh(new THREE.BoxGeometry(1.86, 1.86, 1.86), new THREE.MeshBasicMaterial({ color: glow, transparent: true, opacity: 0.4, side: THREE.BackSide, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })); h.userData.glow = true; g.add(h); g.userData.glow = h; }
   if (charge){ const c = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.2, 14), std(0x2a2e36)); c.rotation.x = Math.PI / 2; c.position.z = 0.8; g.add(c);
     const l = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 8), new THREE.MeshBasicMaterial({ color: 0xff3a2a, toneMapped: false })); l.position.z = 0.92; g.add(l); g.userData.light = l; }
-  g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  g.traverse(o => { if (o.isMesh && !o.userData.glow) o.castShadow = true; });
   return g;
 }
 
@@ -38,7 +43,7 @@ defineEvent('hurl', {
   start(e){
     const p = e.p;
     e.lane = prop(laneMesh(p.blast ? 0xffa030 : 0xff4a3a, 0.2)); e.meshes.push(e.lane); layLane(e.lane, p.x, p.z, p.x + p.dx * p.len, p.z + p.dz * p.len, R * 2.3); e.lane.position.y = p.y + 0.09;
-    e.body = prop(crateMesh(p.blast)); e.meshes.push(e.body); e.body.position.set(p.x, p.y + 0.8, p.z); e.hot = 0; e.foes = new Set();
+    e.body = prop(crateMesh(p.blast, p.blast ? 0xffa030 : 0xff5a4a)); e.meshes.push(e.body); e.body.position.set(p.x, p.y + 0.8, p.z); e.hot = 0; e.foes = new Set();
     e.spin = [rand(-3, 3), rand(-3, 3), rand(-2, 2)]; sfx(150, p.fuse, 'sine', 0.06, 420);
   },
   update(e, dt){

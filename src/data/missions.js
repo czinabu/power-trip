@@ -215,7 +215,7 @@ export const MISSIONS = {
         r: 4.5, time: 5,
         trickle: { every: 12, cap: 5, group: { grunt: 1, blaster: 1 } }, from: [0.35, Math.PI - 0.35],
         // they sent a gunman, and he wants it done the old way (game/twists/draw.js)
-        twist: { kind: 'draw', name: 'THE QUICK HAND', kicker: 'HE WANTS TO DRAW', near: 17, window: 0.75, dmg: 22,
+        twist: { kind: 'draw', name: 'THE QUICK HAND', kicker: 'HE WANTS TO DRAW', spot: [4.6, -0.8], near: 17, window: 0.75, dmg: 22,
                  line: 'Face him and wait. When he goes for it, shoot first. Or do not wait at all, and fight the lot of them.' } },
 
       { kind: 'sabotage', title: 'CUT THE DOCKING CLAMPS', consoleName: 'CLAMP RELAY', consoleDone: 'CUT', doneLine: 'THE CINDERWAKE IS FREE', doneSub: 'Get to the pad.',

@@ -40,8 +40,9 @@ export default {
   begin(tw, ctx){
     const S = TW.s = { p: FACE, t: 0, e: null, face: 0, at: 0, ring: null, weed: null };
     if (ctx.guest) return;
-    // he takes the middle of the street; his men go to the walls and leave him to it
-    const [x, z] = ctx.o.posts[0].at, c = findClearSpawn(x, z, 1.2);
+    // he takes the middle of the street, out of the post's own light (spot: how far from it); his men go to the walls and
+    // leave him to it
+    const post = ctx.o.posts[0].at, off = tw.spot || [0, 0], c = findClearSpawn(post[0] + off[0], post[1] + off[1], 1.2), { x, z } = c;
     let k = 0;
     for (const e of enemies){
       if (e.dead) continue;

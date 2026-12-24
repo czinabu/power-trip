@@ -1,7 +1,8 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // THE LAST BLOW FOR TWO: a final boss beaten in a shared campaign (boss/last-blow.js), on the BUILT game with the drawing off.
 // A Jedi hosts the story's last chapter with a Mandalorian in it, and Darth Vexis goes down on his knees on both screens:
-//   strike   both are asked what becomes of him, then the GUEST walks up and ends it: the same ending on both
+//   strike   both are asked what becomes of him, then the GUEST walks up and ends it: the same ending on both. The host was on the
+//            upgrade page as he fell, and holds nobody up
 //   spare    both pick mercy: nobody strikes, and he lives on both screens
 //   handoff  the host leaves him kneeling: the guest has the room now, he is on his knees again there, and it ends him
 //   npm run build && npm run smoke:coop-lastblow [strike|spare|handoff]
@@ -40,7 +41,9 @@ const wonBoth = async (pages, ending) => {
 
 const CASES = {
   async strike(){
-    const P = await atTheThrone(); await beaten(P);
+    const P = await atTheThrone();
+    await P.host.evaluate(() => { const q = GAME.finale.group.position; GAME.player.group.position.set(q.x, 0, q.z + 4); GAME.G.skillSelect = true; });   // (near enough for a shot of it)
+    await beaten(P); await P.host.evaluate(() => { GAME.G.skillSelect = false; });
     await bothPick(P, 'ended');
     await until(P.guest, () => GAME.lastBlowState() && GAME.lastBlowState().armed, 20, 'the guest being told he can be ended');
     need(!(await P.guest.evaluate(() => GAME.lastBlowState().can.spare)), 'the guest was offered mercy after the vote');

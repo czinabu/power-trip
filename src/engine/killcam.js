@@ -59,6 +59,9 @@ export function lastFoe(e){
 }
 const PICKY = { duel: 1, takedown: 1, flank: 1 };   // the kinds that only fire on a big foe (or a special move)
 
+// is the picture this hero's to give away: in play, and nothing over it. (In a shared fight a boss can turn, or fall, behind their pause or a card)
+const watching = () => G.mode === 'play' && !G.cutscene && !G.paused && !G.skillSelect && !G.sbPlan && !G.sbMenu;
+
 const MOVE = ['w', 'a', 's', 'd', ' '];
 // PICK THE SHOT — one of the kind's framings that hasn't just been used, on the longest lens that has a clear view of them
 // both, from the side the lens is already on (or, failing that, the other). null: nowhere to stand
@@ -168,7 +171,7 @@ export const killShot = () => shot && { name: shot.name, fov: shot.fov, dist: sh
    framed with the hero); special: a signature move earned it (the trooper's COORDINATED FIRE), so the foe needn't be a big one */
 export function killCam(kind, foe, special = false){
   const D = K.kinds[kind];
-  if (!D || G.killCam === false || G.mode !== 'play' || G.cutscene || G.paused || G.sbPlan || G.sbMenu) return false;
+  if (!D || G.killCam === false || !watching()) return false;
   if (PICKY[kind] && !special && !bigFoe(foe) && !lastFoe(foe)) return false;   // an ordinary kill stays in the normal camera
   if (player.zoom) return false;
   if (shot && shot.D.then) return false;   // (a boss's beat is never cut over)
@@ -200,7 +203,7 @@ export function killCam(kind, foe, special = false){
    kind: only a step, a jump or a dash, once `grace` is up. The buttons you were fighting with don't) */
 export function stageCam(kind, foe, frame){
   const D = K.kinds[kind];
-  if (!D || !foe || G.killCam === false || G.mode !== 'play' || G.cutscene || G.paused || G.sbPlan || G.sbMenu || player.zoom) return false;
+  if (!D || !foe || G.killCam === false || !watching() || player.zoom) return false;
   if ((shot && shot.D.then) || !calm(playerPos(), foe) || frame(0, 0, KC) === false) return false;
   shot = { kind, D, foe, frame, t0: now(), dur: D.dur * (coopRun.live ? D.coop ?? K.coop : 1), coop: !!coopRun.live, end: -1, held: heldNow(), pad: Math.hypot(padMove.x, padMove.y) > 0.5, swing: player.swing, block: !!player.blockHeld };
   mine = G.slowmo;
@@ -249,7 +252,8 @@ export function updateKillCam(){
   if (!S){ KC.w = 0; setBars(0); return; }
   const t = now(), age = t - S.t0, a = S.D.lead ? (S.beat ? t - S.beat : 0) : age;   // (a: s since the blow; age: since the cut to it)
   // anything that takes the screen or the fight away ends it at once (no blend: the next view owns the lens)
-  if (G.mode !== 'play' || G.cutscene || G.sbPlan){ shot = null; lastEnd = t; KC.w = 0; setBars(0); return; }
+  // (and so does a pause or a card in a shared fight, which runs on behind it: a shot held there would hold up everybody's last blow)
+  if (G.mode !== 'play' || G.cutscene || G.sbPlan || (coopRun.live && !watching())){ shot = null; lastEnd = t; KC.w = 0; setBars(0); return; }
   if (G.paused || G.sbMenu || G.skillSelect){ KC.w = 0; setBars(0); return; }   // (held: the pause cuts have the lens)
   if (S.end < 0){
     if (!S.second && a >= S.dur && !(S.D.then && fallShot(S))) stop(false);

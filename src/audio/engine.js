@@ -264,6 +264,9 @@ function driveCurve(k){
   return (_curves[key] = c);
 }
 const pos0 = v => Math.max(0.0001, v);
+// a filter's cutoff, a pan, a vibrato: worked out once a block (3 ms) and not once a sample. Nobody can hear the difference,
+// and a filter being swept costs a tenth of what it did
+const coarse = p => { try { p.automationRate = 'k-rate'; } catch(e){} return p; };
 
 export function play(s){
   if (!AE.ready || ac().state !== 'running') return;
@@ -300,14 +303,14 @@ export function play(s){
     if (s.vib){
       const v = A.createOscillator(), vg = A.createGain();
       v.frequency.value = s.vib.r; vg.gain.value = s.vib.d;
-      v.connect(vg); vg.connect(src.detune); v.start(t); v.stop(t + dur + 0.05);
+      v.connect(vg); vg.connect(coarse(src.detune)); v.start(t); v.stop(t + dur + 0.05);
     }
   }
   let node = src;
   if (s.drive){ const w = A.createWaveShaper(); w.curve = driveCurve(s.drive); w.oversample = '2x'; node.connect(w); node = w; }
   if (s.filt){
     const F = A.createBiquadFilter(); F.type = s.filt.type || 'lowpass';
-    F.frequency.setValueAtTime(s.filt.f, t);
+    coarse(F.frequency).setValueAtTime(s.filt.f, t);
     if (s.filt.f2) F.frequency.exponentialRampToValueAtTime(pos0(s.filt.f2), t + (s.filt.t || dur));
     if (s.filt.q) F.Q.value = s.filt.q;
     node.connect(F); node = F;
@@ -332,7 +335,7 @@ export function play(s){
   }
   const pan = (P ? P.pan : s.pan || 0) * (s.panK ?? 1);
   if (pan || s.pdrift){
-    const p = A.createStereoPanner(), p0 = clamp(pan, -1, 1); p.pan.setValueAtTime(p0, t);
+    const p = A.createStereoPanner(), p0 = clamp(pan, -1, 1); coarse(p.pan).setValueAtTime(p0, t);
     if (s.pdrift) p.pan.linearRampToValueAtTime(clamp(p0 + s.pdrift, -1, 1), t + dur);
     out.connect(p); out = p;
   }
@@ -345,14 +348,17 @@ export function play(s){
 }
 
 /* ---------- continuous loops (saber hum, jetpack, flamethrower, ambience beds) ----------
-   loop() builds a held voice and returns a handle whose level/pitch/filter are steered every frame. */
+   loop() builds a held voice and returns a handle whose level/pitch/filter are steered every frame: set(level, Hz, pitch,
+   how fast) and at(pan, how fast). One that has gone quiet is unplugged, and costs nothing until it's turned up again
+   (nothing asks its oscillators for sound): so hold as many as you like, and turn them down to 0. */
+const QUIET = 0.0003;
 export function loop(spec){
   if (!AE.ready) return null;
   const A = ac(), t = now();
   const parts = [];
-  const filt = A.createBiquadFilter(); filt.type = spec.filt?.type || 'lowpass'; filt.frequency.value = spec.filt?.f || 1000; filt.Q.value = spec.filt?.q || 0.7;
+  const filt = A.createBiquadFilter(); filt.type = spec.filt?.type || 'lowpass'; coarse(filt.frequency).value = spec.filt?.f || 1000; filt.Q.value = spec.filt?.q || 0.7;
   const g = A.createGain(); g.gain.value = 0.0001;
-  const pan = A.createStereoPanner();
+  const pan = A.createStereoPanner(); coarse(pan.pan);
   let head = filt;
   if (spec.drive){ const w = A.createWaveShaper(); w.curve = driveCurve(spec.drive); filt.connect(w); head = w; }
   // trem: a held amplitude chop ({ r: rate, d: depth 0..1, type }), so a loop can BUZZ (a sustained arc) instead of hiss
@@ -363,8 +369,10 @@ export function loop(spec){
     o.connect(og); og.connect(tg.gain); o.start(t); parts.push(o);
     head.connect(tg); head = tg;
   }
-  head.connect(g); g.connect(pan); pan.connect(AE.bus[spec.bus || 'sfx']);
-  if (spec.verb){ const r = A.createGain(); r.gain.value = spec.verb; pan.connect(r); r.connect((AE.send && AE.send[spec.bus]) || AE.roomIn); }
+  head.connect(g); g.connect(pan);
+  const send = spec.verb ? A.createGain() : null; if (send){ send.gain.value = spec.verb; send.connect((AE.send && AE.send[spec.bus]) || AE.roomIn); }
+  let on = false, fresh = false, turned = false, restAt = 0;   // on: plugged in · fresh, turned: its pitch and its pan are set outright the first time, not slid to
+  const plug = v => { on = v; if (!v){ pan.disconnect(); return; } pan.connect(AE.bus[spec.bus || 'sfx']); if (send) pan.connect(send); fresh = turned = true; };
   const oscs = [], bent = [];
   for (const L of spec.layers){
     let s;
@@ -379,16 +387,22 @@ export function loop(spec){
     g, filt, pan, base: spec.base,
     _l: -1, _h: -1, _p: -1,
     set(level, hz, pitch, tc){
+      const tt = now(), quiet = level < QUIET;
+      if (!on){ if (quiet) return; plug(true); this._l = this._h = this._p = -1; }
+      else if (quiet && this._l < QUIET && this._l >= 0){ if (tt > restAt) plug(false); return; }
       // only touch the automation when something actually moved (this runs every frame)
       const near = (a, b) => Math.abs(a - b) <= Math.max(0.0005, Math.abs(b) * 0.01);
-      if (near(level, this._l) && (!hz || near(hz, this._h)) && (!pitch || near(pitch, this._p))) return;
+      if (!(quiet && this._l >= QUIET) && near(level, this._l) && (!hz || near(hz, this._h)) && (!pitch || near(pitch, this._p))) return;
       this._l = level; if (hz) this._h = hz; if (pitch) this._p = pitch;
-      const tt = now(), k = tc || 0.06;
+      const k = tc || 0.06, go = (p, v) => fresh ? p.setValueAtTime(v, tt) : p.setTargetAtTime(v, tt, k);
+      if (quiet) restAt = tt + k * 8 + 0.2;
       g.gain.setTargetAtTime(Math.max(0.0001, level), tt, k);
-      if (hz) filt.frequency.setTargetAtTime(hz, tt, k);
-      if (pitch) for (const O of oscs) O.o.frequency.setTargetAtTime(pitch * O.mul, tt, k);
-      if (pitch) for (const B of bent) B.s.playbackRate.setTargetAtTime(pitch * B.mul, tt, k);
+      if (hz) go(filt.frequency, hz);
+      if (pitch) for (const O of oscs) go(O.o.frequency, pitch * O.mul);
+      if (pitch) for (const B of bent) go(B.s.playbackRate, pitch * B.mul);
+      fresh = false;
     },
-    stop(){ const tt = now(); g.gain.setTargetAtTime(0.0001, tt, 0.15); for (const p of parts) p.stop(tt + 1); },
+    at(p, k = 0.05){ if (!on) return; const tt = now(), v = clamp(p, -1, 1); if (turned) pan.pan.setValueAtTime(v, tt); else pan.pan.setTargetAtTime(v, tt, k); turned = false; },
+    stop(){ const tt = now(), left = on ? 1 : 0; if (!on) plug(true); g.gain.setTargetAtTime(0.0001, tt, 0.15); for (const p of parts) p.stop(tt + left); },   // (plugged in to be stopped: one nobody listens to never ends, and is never let go)
   };
 }

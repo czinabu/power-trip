@@ -160,8 +160,8 @@ export function updateAudio(dt){
     L.hum.set(lvl * hk, hz, pitch, htc(m > 0.05 || thrown || ig > 0.02 ? 0.02 : 0.1));
     // the TV buzz: a thin layer at rest that comes up and brightens as the blade moves (the mic closing in)
     L.buzz.set((playing && jedi) ? (0.0105 + m * 0.025) * hk : 0, 560 + m * 700 + ig * 600, pitch, htc(m > 0.05 || ig > 0.02 ? 0.02 : 0.1));
-    L.buzz.pan.pan.setTargetAtTime(P ? P.pan : 0, t, 0.05);
-    L.hum.pan.pan.setTargetAtTime(P ? P.pan : 0, t, 0.05);
+    L.buzz.at(P ? P.pan : 0);
+    L.hum.at(P ? P.pan : 0);
     // the saber staff's far blade: its own hum, a touch quieter and sharper, moving with its own end
     const m2 = Math.max(mH2, mH * 0.6);
     L.hum2.set((playing && staff) ? (0.033 + m2 * 0.042) * hk : 0, 380 + m2 * 1400, 90 * p * 1.013 * (1 + m2 * 0.22), htc(m2 > 0.05 ? 0.02 : 0.1));
@@ -195,7 +195,7 @@ export function updateAudio(dt){
     const lp = HUM_PITCH[G.stance] || SABER_PITCH;   // the surge is your own blade's hum, sagging as you're driven back
     L.grind.set(on ? 0.04 * hard : 0, on ? 2200 + hard * 1400 + Math.sin(t * 7.3) * 300 : 0, 0, on ? 0.03 : 0.06);
     L.grindLow.set(on ? 0.029 * hard : 0, on ? 900 + hard * 1300 : 0, 92 * lp * (1 - (on ? BL.bal * 0.08 : 0)) * (1 + Math.sin(t * 17) * 0.015), on ? 0.03 : 0.06);
-    if (P){ L.grind.pan.pan.setTargetAtTime(P.pan, t, 0.05); L.grindLow.pan.pan.setTargetAtTime(P.pan, t, 0.05); }
+    if (P){ L.grind.at(P.pan); L.grindLow.at(P.pan); }
   }
 
   // other blades: the two nearest lit, unthrown blades within earshot get a placed hum; the rest stay silent
@@ -216,7 +216,7 @@ export function updateAudio(dt){
       N.wob += dt;
       const lvl = (0.022 + m * 0.05) * c.P.gain * (1 - clamp((c.P.d - 10) / 6, 0, 1));
       N.h.set(lvl, Math.min(c.P.lp, 420 + m * 1400), base * (1 + m * 0.2 + Math.sin(N.wob * 0.7) * 0.01), 0.03);
-      N.h.pan.pan.setTargetAtTime(c.P.pan, t, 0.05);
+      N.h.at(c.P.pan);
     }
   }
 
@@ -241,7 +241,7 @@ export function updateAudio(dt){
     if (playing && player.hp > 0) for (const o of enemies) if (o.aimLine && o.aimLine.visible && o.aimMe && !o.dead && (!e || o.aimK > e.aimK)) e = o;
     const P = e ? place(e.group.position, 40) : null, k = e ? e.aimK : 0;
     L.aim.set(P ? (0.022 + k * k * 0.075) * P.gain * (P.back ? 1.3 : 1) : 0, 1100 + k * 1900, 420 * Math.pow(2, k * 1.7), P ? 0.03 : 0.02);
-    if (P) L.aim.pan.pan.setTargetAtTime(P.pan, t, 0.04);
+    if (P) L.aim.at(P.pan, 0.04);
   }
 
   // ── low-health heartbeat (separate from the Jedi's stamina heartbeat, which is quicker and lighter) ──

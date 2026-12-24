@@ -195,7 +195,7 @@ function pointBlankShot(){
     player.pbLast = null; player.pbDone = true;
     G.hitstop = Math.max(G.hitstop, 0.16); G.shake = Math.max(G.shake, 0.8);
     inkSprite({ pos: to, shape: 'star', points: 7, sharp: 0.2, color: P.color, size: [0.6, 2.2], life: 0.16, fadeAt: 0.4, steps: 2, coreW: 0.45 });
-    sparks(to, 0xfff1c8, 12, 14, { dir: flat, cone: 0.6, life: 0.28 });
+    sparks(to, 0xfff1c8, 12, 14, { dir: flat, cone: 0.6, life: 0.28 }); S.blastHit(to, 1.6, e);
     last();
     return;
   }

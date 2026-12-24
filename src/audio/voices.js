@@ -89,6 +89,8 @@ export function roar(pos, warn, who, last){
   if (warn) focus(0.4, 0.4); else duck(0.25, 0.3);
   m.at = now() + 0.8; m.fell = last;
 }
+/* what's left in a boss struck down on his knees (boss/last-blow.js): a breath, not a roar */
+export const lastBreath = who => { if (AE.ready) say(who, 'die', { must: true, k: 1.8 }); };
 function standing(p){
   let best = null, near = 3;
   for (const e of everyone()){ const d = e.group ? Math.hypot(e.group.position.x - p.x, e.group.position.z - p.z) : 9; if (d < near){ near = d; best = e; } }

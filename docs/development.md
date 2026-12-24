@@ -43,7 +43,8 @@ joints (`skin.js`), and `k.cloth()` hangs simulated cloth from a joint (`cloth.j
 (`?look=hooded` for a sample alternate look, `?style=shard|forged` for the other render styles).
 
 **Sounds.** Every sound effect is synthesized. One-shots are recipes in the `S` bank in `src/audio/sfx.js`; continuous
-sounds (saber hums, jetpack, flamethrower) live in `src/audio/director.js`. Each gun's shot is an entry in
+sounds (saber hums, jetpack, flamethrower) live in `src/audio/director.js`. One that's turned down to 0 is unplugged and costs
+nothing, so make it once and steer it (`loop` in `src/audio/engine.js`). Each gun's shot is an entry in
 `src/data/gun-voices.js`. Anything that says "this is about to hit you" goes in `src/audio/warnings.js`: warnings have
 their own bus, the score and the rest of the fight step back under them (`focus`), and one meant for somebody else plays
 quietly (`onMe` in `src/enemies/damage.js`). A new `sound` in `src/data/worlds.js` needs a room (`ROOMS` in

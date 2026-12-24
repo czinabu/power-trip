@@ -11,7 +11,7 @@ import { AE, duck, loop, noiseReady, play, warmNoise } from './engine.js';
 import { ENGINES } from '../data/engines.js';
 import { camera, scene } from '../engine/renderer.js';
 import { calm } from '../fx/wind.js';
-import { G, shared } from '../state.js';
+import { G } from '../state.js';
 import { clamp, rand } from '../utils.js';
 
 const MOST = 4, SAME = 2;            // engines heard at once, and how many of those may be the same kind
@@ -80,7 +80,7 @@ function tear(c, miss, lead, speed, side){
 }
 
 function follow(c, dt){
-  const K = c.K, cam = camera.position, e = camera.matrixWorld.elements, t = shared.AC.currentTime;
+  const K = c.K, cam = camera.position, e = camera.matrixWorld.elements;
   where(c, _p);
   const rx = _p.x - cam.x, ry = _p.y - cam.y, rz = _p.z - cam.z, d = Math.hypot(rx, ry, rz) || 1, right = (rx * e[0] + ry * e[1] + rz * e[2]) / d;
   if (c.t > 0 && dt > 0){
@@ -101,7 +101,7 @@ function follow(c, dt){
   const behind = rx * e[8] + ry * e[9] + rz * e[10] > 0 ? 0.75 : 1;   // (duller behind you)
   const hz = 15000 / (1 + Math.pow(d / 45, 1.25)) * behind * (roof ? 0.3 : 1), bend = 1 + (AIR / (AIR + clamp(c.vr, -170, 170)) - 1) * K.dop;
   c.h.set(fall(c, d) * work * (roof ? 0.5 : 1), Math.max(120, hz), clamp((K.rate || 1) * c.tone * bend * (0.86 + 0.14 * Math.min(1, work)), 0.4, 2.2), c.t < 0.4 ? 0.12 : 0.05);
-  c.h.pan.pan.setTargetAtTime(clamp(right * 0.85 * clamp(d / 6, 0, 1), -1, 1), t, 0.05);
+  c.h.at(right * 0.85 * clamp(d / 6, 0, 1));
 }
 
 /* once a frame (audio/director.js) */

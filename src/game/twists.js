@@ -19,6 +19,9 @@
 //   barrage (sabotage) · gap, stragglers, list, standard, pulse, vael, decompress, signal (hold) · stalker, cage,
 //   gunship (duel) · minefield, marked (escort) · searchlight, tide, stamp (sabotage) · rockslide, guns (capture) ·
 //   collapse (flee: game/journey.js) · flood (flee with a pickup: game/endings.js)
+// …and the moments, one for each mission that had nothing of its own (docs/level-design.md, "A moment for every mission"):
+//   tag, threecuts, remotes, voices, turned, magnet, doorstep (duel: game/twists/foehand.js holds the foe) · nograv,
+//   mandown, transports (hold) · draw, ghost (capture) · lift (escort) · lightsout (breach) · throws, convoy (pursuit)
 // A twist is mostly the weather an objective is won in, but a few lean on it: one can hold up its progress for a
 // while (twistGate: a ramp under rubble, a console under the sea, a searchlight's beam) or point the HUD's arrow
 // somewhere else (twistTarget: a child frozen off the path). The kit they're built from (props, telegraphs, events a

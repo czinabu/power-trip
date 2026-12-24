@@ -5,8 +5,8 @@
 // and it bursts where it stood (its ring says so: get out of it). Take too long and the true one comes at you out of the dark.
 //   marks: [share…] of its health it goes at · wait: [first, later] seconds it sings · far: metres from you they stand ·
 //   open: seconds open when it's found · burst: { dmg, r } a false one's · strike: { dmg, r } the true one's, when you
-//   were too slow · col · line: { … }
-import { TW, prop, line, ringMesh, ev, foesIn, paceOf } from './kit.js';
+//   were too slow · col · line: { … } · name, kicker, ask, found: its words (a travelling one's: data/twist-deck.js)
+import { TW, prop, line, words, ringMesh, ev, foesIn, paceOf } from './kit.js';
 import { ready, takeFoe, giveFoe, openFoe, faceTo, hop, hopping, openSpot, caughtAt, nearHero, worn } from './foehand.js';
 import { G, player, enemies } from '../../state.js';
 import { V3, rand } from '../../utils.js';
@@ -52,7 +52,7 @@ export default {
       }
     });
   },
-  status(tw){ return TW.s.phase === 2 ? 'WHICH ONE IS SINGING?' : null; },
+  status(tw){ return TW.s.phase === 2 ? words(tw.ask, 'WHICH ONE IS SINGING?') : null; },
   snap(){ const S = TW.s; return [S.phase, r1(S.t), S.who, S.at.map(a => [r1(a[0]), r1(a[1]), a[2] ? 1 : 0])]; },
   sync(tw, w){ const S = TW.s; if (S.phase !== w[0] || Math.abs(S.t - w[1]) > 0.3) S.t = w[1]; S.phase = w[0]; S.who = w[2]; S.at = w[3]; },
   done(){ clear(TW.s); },
@@ -79,7 +79,7 @@ function run(tw, S, e, dt){
     takeFoe(e, { hyper: true, ward: 0 });
     dark(p.x, p.z, col, 22); e.group.visible = false; sfx(220, 0.7, 'sine', 0.08, 70);
     S.phase = 1; S.t = 0; S.n++;
-    if (S.n === 1) showBanner('THREE VOICES', line(tw), 4, { kicker: 'THE CHOIR' });
+    if (S.n === 1) showBanner(words(tw.name, 'THREE VOICES'), line(tw), 4, { kicker: words(tw.kicker, 'THE CHOIR') });
     return;
   }
   const h = nearHero(e), hp = h.pos;
@@ -137,7 +137,7 @@ function found(tw, S, e){
   const col = tw.col ?? 0xb06aff;
   for (const f of S.fake){ dark(f.group.position.x, f.group.position.z, col, 10); drop(f); }
   S.fake = [];
-  openFoe(e, tw.open ?? 2.8, 'THE TRUE VOICE');
+  openFoe(e, tw.open ?? 2.8, words(tw.found, 'THE TRUE VOICE'));
   foesIn(e.group.position.x, e.group.position.z, 6, (f) => { if (f !== e) f.stunT = Math.max(f.stunT || 0, 1); });
   over(S, e);
 }

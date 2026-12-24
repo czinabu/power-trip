@@ -76,7 +76,7 @@ function run(tw, S, e, dt){
       drawn(e, S.order[S.k], k);
       if (dist > reach){ const v = Math.min((dist - reach) / Math.max(dt, 1e-3), 9.5) * dt / (dist || 1); p.x += (hp.x - p.x) * v; p.z += (hp.z - p.z) * v; }
       if (S.t < (tw.call ?? 0.5) || (dist > reach + 0.6 && S.t < 2.6)) return;
-      if (dist > reach + 2.5){ showBanner('', 'IT LOWERS ITS BLADE', 1.6); giveFoe(e, 0.4); over(S, e); return; }   // (you walked away from it)
+      if (dist > reach + 2.5){ showBanner('', 'YOU WALKED AWAY', 1.6); giveFoe(e, 0.4); over(S, e); return; }   // (you walked away from it)
       // the cut: a real one, on the line it called
       const w = (tw.wind || [0.62, 0.55, 0.5])[S.k] * diffTellMul();
       e.cutRes = null;

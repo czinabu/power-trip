@@ -224,10 +224,14 @@ const install = () => {
 /* ---------- who plays what ---------- */
 // every mission with one of them, for every hero who can play it: read from the game, so a new one is covered the day it's added
 const list = () => {
-  const out = [], own = Object.keys(PLAYS);
+  const out = [], own = Object.keys(PLAYS), OWN = { 'iron-road': 'mando' };   // (a story-only mission with no hero named is one of the trooper's, or this one)
   for (const h of ['jedi', 'mando', 'trooper']){ GAME.G.hero = h; GAME.setHero(h);
-    for (const id of Object.keys(GAME.missionDefs())){ const d = GAME.missionById(id); if (!d || !d.objectives || (d.heroes && !d.heroes.includes(h))) continue;
+    for (const id of Object.keys(GAME.missionDefs())){ const d = GAME.missionById(id); if (!d || !d.objectives || !(d.heroes || (d.campaignOnly ? [OWN[id] || 'trooper'] : [h])).includes(h)) continue;
+
       for (const k of new Set(d.objectives.filter(o => o.twist && own.includes(o.twist.kind) && !o.twist.after).map(o => o.twist.kind))) out.push([h, id, k]); } }
+  // …and the ones that travel (data/twist-deck.js), on a remix that deals each
+  const pool = GAME.remixes.pool();
+  for (const k of own.filter(k => GAME.TWIST_DECK[k])) find: for (let w = 0; w < 300; w++) for (const m of pool){ const id = w ? 'remix:' + m + ':' + w : 'remix:' + m, d = GAME.missionById(id); if (d.sig.includes(GAME.TWIST_DECK[k].name)){ out.push([d.heroes ? d.heroes[0] : 'jedi', id, k]); break find; } }
   return out;
 };
 const ONLY = process.env.ONLY ? process.env.ONLY.split(',') : null, HERO = process.env.HERO ? process.env.HERO.split(',') : null;

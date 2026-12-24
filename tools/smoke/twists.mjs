@@ -23,12 +23,12 @@ const SECONDS = +(process.env.TWIST_SECONDS || 16);
 const RUNS = [
   ['jedi', 'refuge', 'barrage'], ['mando', 'covert', 'gap'], ['mando', 'gallows', 'list'],
   ['mando', 'holdfast', 'stalker'], ['jedi', 'strike', 'standard'], ['jedi', 'grassland', 'minefield'], ['jedi', 'breakout', 'searchlight'],
-  ['jedi', 'pens', 'cage'], ['jedi', 'jedha-night', 'pulse'], ['jedi', 'chains', 'vael'],
+  ['jedi', 'jedha-night', 'pulse'], ['jedi', 'chains', 'vael'],
   ['trooper', 'order66', 'marked'], ['trooper', 'chipfiles', 'decompress'], ['trooper', 'drowned', 'tide'], ['trooper', 'chipworks', 'stamp'],
   ['trooper', 'warcamp', 'gunship'], ['trooper', 'hunt', 'rockslide'], ['trooper', 'lastassault', 'guns'], ['trooper', 'broadcast', 'signal'],
 ].filter(r => !ONLY || ONLY.includes(r[2]));
 // …and the deck's travelling twists (data/twist-deck.js) away from home: each on a remix that deals it (data/remixes.js),
-// found in the page (DECK=0 leaves them out)
+// found in the page (DECK=0 leaves them out; the duel moments that travel are played through in smoke:moments)
 const DECK_RUNS = process.env.DECK === '0' ? [] : ['stalker', 'blackout', 'gunship', 'cage', 'standard', 'signal', 'sandstorm', 'barrage', 'stamp', 'tide', 'guns'].filter(k => !ONLY || ONLY.includes(k));
 
 const server = PeerServer({ port: PORT, host: '127.0.0.1', path: '/' });

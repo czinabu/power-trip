@@ -11,10 +11,13 @@
 // Edit the words and the numbers freely: each make() is only what its twist's own header lists.
 
 const all = (v) => ({ jedi: v, mando: v, trooper: v });
+// a duel with a blade, whoever plays it (a hero's own foe for it counts too), and not a final boss: he has moves of his own
+const BLADES = ['acolyte', 'duelist', 'lancer'];
+const blade = (o) => !o.finale && [o.foe, ...Object.values(o.hero || {}).map(h => h.foe || o.foe)].every(f => BLADES.includes(f));
 
 export const DECK = {
   // ---- on a duel ----
-  stalker: { name: 'THE STALKER', kinds: ['duel'],
+  stalker: { name: 'THE STALKER', kinds: ['duel'], needs: (o) => !o.finale,
     line: all('It goes to ground. Listen for it: it comes out behind you.'),
     make: () => ({ first: 10, every: 18, rageEvery: 13, hide: 2.2, tell: [1.4, 0.9], back: 4 }) },
   blackout: { name: 'BLACKOUT', kinds: ['duel'],
@@ -26,6 +29,15 @@ export const DECK = {
   cage: { name: 'THE CAGE', kinds: ['duel'], needs: (o) => !!o.at && !o.quarry,
     line: all('A containment field goes up round the two of you, and it is closing.'),
     make: (o) => ({ at: [o.at[0], o.at[1]], r0: 16, r1: 8.5, over: 70, dmg: 10 }) },
+  tag: { name: 'CATCH ME', kinds: ['duel'], needs: blade,
+    line: all('It springs away and waits for you. Get to it before the ring closes, or it comes down on your head.'),
+    make: () => ({ name: 'CATCH ME', kicker: 'IT WANTS A CHASE' }) },
+  threecuts: { name: 'THREE CUTS', kinds: ['duel'], needs: blade,
+    line: all('Three cuts, each one called before it comes. Stop them or get out of the way, and take none.'),
+    make: () => ({}) },
+  voices: { name: 'THREE OF IT', kinds: ['duel'], needs: blade,
+    line: all('Three of it, and only one is real. That one hums, and its ring beats in time. Strike it.'),
+    make: () => ({ name: 'THREE OF IT', kicker: 'IT GOES OUT LIKE A CANDLE', ask: 'WHICH ONE IS REAL?', found: 'THE REAL ONE' }) },
 
   // ---- on a hold ----
   standard: { name: 'THE STANDARD', kinds: ['hold'], needs: (o) => !o.evacuees,

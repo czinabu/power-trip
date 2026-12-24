@@ -220,6 +220,11 @@ export function twistStatus(){
   const K = TW.tw && !TW.fade && KINDS[TW.tw.kind];
   return K && K.status ? K.status(TW.tw) : null;
 }
+// a few words the twist adds to the objective's line ('3 S AHEAD OF HIM'), or null
+export function twistNote(){
+  const K = TW.tw && !TW.fade && KINDS[TW.tw.kind];
+  return K && K.note ? K.note(TW.tw) : null;
+}
 // co-op: what a guest needs of it (the host's clock, the kind's own state, the live events), and the guest taking it
 export function twistSnap(){
   if (!TW.tw) return null;

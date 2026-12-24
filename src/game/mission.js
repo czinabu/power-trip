@@ -61,7 +61,7 @@ import { diffDmgMul, diffBossCheckpoint } from '../data/difficulty.js';
 import { startBattleFx, stopBattleFx, updateBattleFx } from '../fx/battle.js';
 import { playDuelIntro, resetScenes, playScene, sceneOn, guestsAnswering } from './cutscene.js';
 import { spawnFinale, dropFinale } from '../boss/finale.js';
-import { beginTwist, updateTwist, endTwist, twistGate, twistTarget, twistStatus, twistSnap, twistSync } from './twists.js';
+import { beginTwist, updateTwist, endTwist, twistGate, twistTarget, twistStatus, twistNote, twistSnap, twistSync } from './twists.js';
 import { TAUNTS, SCARRED, SCARS, scarOf, pickLine } from '../data/duel-taunts.js';
 import { punchIn } from '../engine/camera.js';
 import { scarBody, markHit } from '../enemies/scars.js';
@@ -130,7 +130,7 @@ export function startMission(id = 'refuge', fromObjective = 0, guest = false, op
   const title = typeof def.title === 'object' ? heroKey(def.title) : def.title;
   G.arcadeDmg = def.dmgMul || 1;   // an arcade twist can make foes hit harder (game/survival.js enemyDmgScale)
   if (!ch) G.ngMuts = def.muts ? [...def.muts] : [];   // a veteran side mission's mutators (data/side-quests.js `muts`, data/ngplus.js); a chapter's are its own (game/campaign.js)
-  Object.assign(M, { on: true, def, i: fromObjective, o: null, s: null, fx: [], panelT: 0, endT: 0, won: false, failT: 0, quarry: null, qHp: 0, vip: null, run: M.run + 1, guest, begun: -1, net: null,
+  Object.assign(M, { on: true, def, i: fromObjective, o: null, s: null, fx: [], panelT: 0, endT: 0, won: false, failT: 0, quarry: null, qHp: 0, vip: null, run: M.run + 1, carry: (opts.retry && M.carry) || {}, guest, begun: -1, net: null,
                      alarmed: opts.retry ? !!M.alarmed : false, chapter: ch, title, kick: ch ? ch.kicker : (def.raid ? 'RAID · ' : def.arcade ? 'CHALLENGE · ' : def.side ? 'SIDE MISSION · ' : 'MISSION · ') + title });
   medalsBegin(rawDef, !!opts.retry);   // the medals' count (game/medals.js): a retry keeps it running
   const st = (fromObjective && def.objectives[fromObjective].start) || def.start;   // a retry may begin further along
@@ -556,11 +556,11 @@ const KINDS = {
       setMarkerColor(P.m, foes ? RED : heroKey(MISSION_COLOR));
       P.m.userData.beam.visible = !inZone;
       pulseMarker(P.m, dt, G.gt);
-      const alive = hostilesAlive() + G.spawnQueue.length, n = o.posts.length;
+      const alive = hostilesAlive() + G.spawnQueue.length, n = o.posts.length, note = o.twist && twistNote();
       setObjectiveHud({ kicker: M.kick, title: o.title, frac: P.prog / o.time,
         status: (o.twist && twistStatus()) || (foes ? 'POST ' + (s.k + 1) + ' / ' + n + ' · BEAT THEM OFF IT: ' + foes + ' ON THE POST'
                : rate > 0 ? 'TAKING POST ' + (s.k + 1) + ' / ' + n + (mates ? ' · SQUAD ×' + mates : '')
-               : 'POST ' + (s.k + 1) + ' / ' + n + ' · GET ON IT, OR SEND THE SQUAD (H)') + (alive ? ' · ' + alive + ' HOSTILE' + (alive === 1 ? '' : 'S') : ''),
+               : 'POST ' + (s.k + 1) + ' / ' + n + ' · GET ON IT, OR SEND THE SQUAD (H)') + (note ? ' · ' + note : alive ? ' · ' + alive + ' HOSTILE' + (alive === 1 ? '' : 'S') : ''),
         warn: foes > 0 });
       if (P.prog >= o.time){
         setMarkerColor(P.m, GREEN); P.m.userData.beam.visible = false; P.m.userData.done = true;
@@ -881,9 +881,10 @@ const KINDS = {
           return;
         }
         // a rematch: it still wears the wounds you gave it when it got away (SCARS, data/duel-taunts.js)
-        const sc = s.scar = scarsOn(o.name), q = o.quarry && heroKey(M.def.quarry), kick = q ? q.kicker : o.kicker;
+        const edge = M.carry && M.carry.edge && o.edge, sc = s.scar = scarsOn(o.name), q = o.quarry && heroKey(M.def.quarry), kick = q ? q.kicker : o.kicker;
         const scarKick = sc && (kick ? kick + ' · ' : '') + 'WOUNDED AT ' + sc.where.toUpperCase();
-        s.foe = o.quarry ? spawnQuarryFoe(o, null, scarKick) : spawnInquisitor(o, o.at, { line: heroText(o.line), kicker: scarKick || o.kicker });
+        s.foe = o.quarry ? spawnQuarryFoe(o, null, scarKick) : spawnInquisitor(o, o.at, { line: heroText((edge && edge.line) || o.line), kicker: scarKick || o.kicker });
+        if (edge && edge.hp) s.foe.hp = Math.round(s.foe.maxHp * edge.hp);   // (won before it began: the objective before it said so)
         if (sc) woundFoe(s.foe, o, sc);
         if (rageCk && rageCk.id === M.def.id && rageCk.i === M.i){   // the second half, again (retryMission)
           rageCk = null;
@@ -1595,6 +1596,7 @@ function fallBack(o, s){
 // its state, the escort, and a hand on the mission's markers (one of its own: the HUD arrow finds it, a guest is sent it)
 const twistCtx = { guest: false, frac: 0, foe: () => M.s && M.s.foe && !M.s.foe.dead ? M.s.foe : null,
   get o(){ return M.o; }, get s(){ return M.s; }, get vip(){ return M.vip; },
+  get carry(){ return M.carry; },   // what one objective leaves for the next (a retry keeps it): { edge: true } you go into the duel ahead
   // the line a hold is getting out, walking the whole way (the host's, or the one a co-op guest draws): { kids, path, len, gap }
   get line(){ const L = M.guest ? M.gk : M.s; return L && L.kids && L.travel ? L : null; },
   mark(m){ M.markers.push(m); return m; }, unmark(m){ removeMarker(m); M.markers = M.markers.filter(k => k !== m); } };

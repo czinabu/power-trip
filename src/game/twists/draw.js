@@ -14,7 +14,7 @@ import { damageEnemy } from '../../enemies/damage.js';
 import { spawnEnemy } from '../../enemies/spawn.js';
 import { fireBolt } from '../../enemies/bolts.js';
 import { breakLine } from '../../enemies/rout.js';
-import { findClearSpawn, segBlockedBySolids, groundAt } from '../../world/collision.js';
+import { findClearSpawn, segBlockedTall, groundAt } from '../../world/collision.js';
 import { diffDmgMul } from '../../data/difficulty.js';
 import { showBanner } from '../../ui/banners.js';
 import { floater } from '../../fx/floaters.js';
@@ -81,10 +81,10 @@ export default {
     if (G.cutscene) return;
     if (S.p === FACE){
       if (shot){ this.over(tw, S, 'rude'); return; }
-      if (!S.said){ S.said = true; showBanner(e.callName, line(tw), 4.2, { kicker: words(tw.kicker, 'HE WANTS TO DRAW') }); sfx(196, 1.2, 'triangle', 0.05, 196); }
-      const clear = d < (tw.near ?? 17) && d > 3 && !segBlockedBySolids(h.pos.x, h.pos.z, p.x, p.z);
+      if (!S.said && S.t > 2){ S.said = true; showBanner(e.callName, line(tw), 4.2, { kicker: words(tw.kicker, 'HE WANTS TO DRAW') }); sfx(196, 1.2, 'triangle', 0.05, 196); }
+      const clear = d < (tw.near ?? 17) && d > 3 && !segBlockedTall(h.pos.x, h.pos.z, p.x, p.z, 1.45);
       S.face = clear ? S.face + dt : 0;
-      if (S.face > 1.6 && S.t > 2.6){ S.p = WAIT; S.t = 0; S.go = rand(...(tw.wait || [1.7, 3.6])); S.press = G.gt + 0.2; }
+      if (S.face > 1.6 && S.t > 4.4){ S.p = WAIT; S.t = 0; S.go = rand(...(tw.wait || [1.7, 3.6])); S.press = G.gt + 0.2; }
       else if (S.t > (tw.bored ?? 24)){ this.over(tw, S, 'bored'); return; }
     } else if (S.p === WAIT){
       if (shot || (player.atkPressAt ?? -9) > S.press){ this.over(tw, S, 'soon', h); return; }

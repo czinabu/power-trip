@@ -12,7 +12,7 @@ import { MELEE_WINDUP_GAP } from '../data/mando.js';
 import { TROOPER } from '../data/trooper.js';
 import { playerPos, stance } from '../player/helpers.js';
 import { bomberExplode, updateAimLine, warbringerSlam, breakJetpack } from './specials.js';
-import { damageEnemy, hostileTargetFor, easeWeaponHome, telegraphWindup, staggerEnemy } from './damage.js';
+import { damageEnemy, hostileTargetFor, easeWeaponHome, telegraphWindup, staggerEnemy, onMe } from './damage.js';
 import { damageBoss } from '../boss/boss.js';
 import { spawnGroundShock } from '../fx/vfx.js';
 import { tellFx } from '../fx/tells.js';
@@ -476,7 +476,7 @@ export function updateEnemies(dtAll){
         const blink = (Math.sin(G.gt * (10 + burn*40)) * 0.5 + 0.5);
         if (g.userData.bombCore){ g.userData.bombCore.scale.setScalar(1 + burn*0.8 + blink*0.4); g.userData.bombCore.material.color.setHex(blink > 0.5 ? 0xffffff : t.eye); }
         g.userData.bodyMat.emissive.setHex(0xff7a1a); g.userData.bodyMat.emissiveIntensity = burn * 1.8 * blink;
-        if ((e.fuseBeep = (e.fuseBeep || 0) - dt) <= 0){ sfx(700 + burn*900, 0.05, 'square', 0.04, 700); e.fuseBeep = 0.22 - burn*0.14; }
+        if ((e.fuseBeep = (e.fuseBeep || 0) - dt) <= 0){ S.fuse(g.position, burn, onMe(e)); e.fuseBeep = 0.22 - burn*0.14; }
         if (e.st <= 0 && !e.dead){ bomberExplode(e); e.hp = 0; damageEnemy(e, 9999, V3(tx,0,tz), 2); }   // consumed by its own blast
         break;
       }
@@ -549,7 +549,7 @@ export function updateEnemies(dtAll){
             // melee: commit to a visible swing the player can time a parry against
             e.state = 'strike'; e.st = e.swDur = (t.swing || 0.16) * (e.plan && e.plan.swingMul || 1); e.struck = false; e.whiffT = 0; e.lunged = 0;
             if (e.plan) startCut(e, cm ? dist * Math.max(0, tx * Math.sin(e.faceY) + tz * Math.cos(e.faceY)) : dist);   // its step in, spread through the strike (duel.js); a committed cut steps down its own line
-            if (e.form || t.weapon === 'saber') S.swing(e.form || 'niman', g.position); else S.whoosh(g.position, heavy);   // (a lightsaber foe: the saber's swing, placed)   // the whoosh of the swing starting (a form master's blade in its form's voice)
+            if (e.form || t.weapon === 'saber') S.swing(e.form || 'niman', g.position); else S.whoosh(g.position, heavy, onMe(e));   // (a lightsaber foe: the saber's swing, placed)   // the whoosh of the swing starting (a form master's blade in its form's voice)
           }
         }
         break;
@@ -836,7 +836,7 @@ export function updateEnemies(dtAll){
         break;
     }
     if (e.dp && !e.dead) updateDuel(e, dt, dist);   // guard, posture, the guard arc (duel.js)
-    else { if (e.postBar) e.postBar.visible = false; if (e.formTag) e.formTag.visible = false; }  // the dead don't keep a posture bar (or a form tag) up through the ragdoll
+    else { if (e.postBar) e.postBar.visible = false; if (e.formTag) e.formTag.visible = false; if (g.userData.guardArc) g.userData.guardArc.visible = false; }  // the dead don't keep a posture bar (or a form tag) up through the ragdoll
     // VAAPAD's mark: the Shatterpoint it found glints violet on the foe until the strike comes (player/jedi/combat.js)
     if (e.shatterUntil > G.gt && !e.dead && Math.random() < dt * 10) burst(V3(g.position.x + rand(-0.15, 0.15), g.position.y + 1.35 + rand(-0.2, 0.2), g.position.z + rand(-0.15, 0.15)), 0xd08bff, 1, 0.6, 0.4, 0.55);
     if (e.lungeLine && e.lungeLine.visible && !LUNGING[e.state]) dropLungeLine(e);   // knocked out of a lunge: the line goes

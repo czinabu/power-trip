@@ -8,6 +8,7 @@
 import { G, shared, bolts, isGunner, isMando } from '../state.js';
 import { V3 } from '../utils.js';
 import { fireBolt } from '../enemies/bolts.js';
+import { S } from '../audio/sfx.js';
 import { throwGrenade, grenades } from '../enemies/grenades.js';
 import { COMMAND } from '../data/allies.js';
 import { squadLink, squadSnap, syncNetSquad, dropNetSquad, giveOrder, addSquadmate, allies } from '../allies/squad.js';
@@ -23,9 +24,9 @@ let sentAt = 0, hostSent = false, heardAt = 0;
 
 /* ---------- host ---------- */
 squadLink.partner = (slot) => (asHost() ? partnerSpot(slot) : null);
-squadLink.shot = (m, d, speed) => {
+squadLink.shot = (m, d, speed, kind) => {
   if (!asHost()) return;
-  send({ t: 'sqb', p: [r2(m.x), r2(m.y), r2(m.z)], d: [r2(d.x), r2(d.y), r2(d.z)], s: speed, c: isMando() ? 0xffa040 : 0x4aa8ff });
+  send({ t: 'sqb', p: [r2(m.x), r2(m.y), r2(m.z)], d: [r2(d.x), r2(d.y), r2(d.z)], s: speed, c: isMando() ? 0xffa040 : 0x4aa8ff, g: kind });
 };
 squadLink.lob = (from, at) => {
   if (!asHost()) return;
@@ -67,6 +68,7 @@ on('sqb', (m) => {
   fireBolt(V3(m.p[0], m.p[1], m.p[2]), V3(m.d[0], m.d[1], m.d[2]), m.s, 0, true, true, null);
   const b = bolts[bolts.length - 1];
   b.ghost = true; b.mesh.material.color.setHex(m.c);   // only the picture: the host's copy does the damage
+  S.squadShot(b.mesh.position, m.g);
 });
 on('sqg', (m) => {
   if (!asGuest()) return;

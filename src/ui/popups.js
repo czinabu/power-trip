@@ -34,7 +34,7 @@ export const popupHooks = {
 
 export const popupUp = () => !!cur;
 // a note waiting to show (for the Force Level's rise: it lets a waiting reward go first only if it is already up)
-export const popupsWaiting = () => Q.length;
+export const popupsWaiting = (keys) => keys ? Q.map(i => i.key) : Q.length;
 
 // push(item): { kind: 'info'|'reward', key, show() -> hide(), dur (s), merge(older, newer) -> merged item }
 export function pushPopup(item){
@@ -76,6 +76,10 @@ function tick(){
   cur = { hide, item: it, at: now, end: now + (it.dur || 4) * 1000 };
 }
 setInterval(tick, POPUPS.tick);
+
+// the results screen shows for good what these notes would say in passing (a rank, a part, a medal: ui/payoff-ui.js): the ones
+// waiting whose key passes `test` go
+export function dropPopups(test){ for (let i = Q.length - 1; i >= 0; i--) if (test(Q[i].key || '')) Q.splice(i, 1); }
 
 // leaving play for the menu: nothing waiting carries into the next run
 export function clearPopups(){ Q.length = 0; if (cur){ cur.hide(); cur = null; } }

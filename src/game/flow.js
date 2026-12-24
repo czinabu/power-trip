@@ -78,6 +78,7 @@ import { resetMomentum } from '../player/mando/momentum.js';
 import { gateOpen } from './pacing.js';
 import { arrange } from './lineups.js';
 import { SURGE } from '../data/pacing.js';
+import { payoffBegin } from './payoff.js';
 
 /* ============================================================
    LEVEL / WAVE FLOW
@@ -94,11 +95,12 @@ export function queueSpawn(typeName, opts){
 // is starting, which keeps G.chapter (anything else leaves the chapters); opts.waves: [from, to] plays only that stretch
 // of the level's waves (to is exclusive)
 // the boss steps in after a beat; in a shared run it waits for both heroes to close their upgrade screens first
-function spawnBossWhenReady(still, ms){
+// phase: the one he comes back in on a retry (G.checkpoint.phase, noteBossPhase below)
+function spawnBossWhenReady(still, ms, phase = 1){
   setTimeout(function go(){
     if (!still()) return;
     if (coopRun.live && (G.skillSelect || coopRun.guestPicking)) return void setTimeout(go, 500);
-    spawnBoss();
+    spawnBoss(phase);
     playBossIntro();   // his entrance (game/cutscene.js): with the story's words in the campaign, without them anywhere else
   }, ms);
 }
@@ -190,7 +192,7 @@ export function startLevel(idx, opts){
   player.formDodge = null; player.stepGuardUntil = player.dashSoftUntil = 0; player.dodgeRun = 0; player.dodgeRunAt = player.formDodgeAt = player.aimedAt = -99; player.flowN = 0; player.flowLast = null;
   player.mantle = null; player.wallRun = null; player.wallRunUsed = false; player.landStagT = 0;   // parkour state
   player.jetCharges = null; player.dodgeKind = null;   // the Mando's air-dodge charges refill to full
-  player.hang = null; player.slideT = 0; player.sprinting = false; player._sprK = 0; player.sprintOn = true; player.strafeLatch = false; player.pivotT = 0; player.flinchT = 0;
+  player.hang = null; player.slideT = 0; player.sprinting = false; player._sprK = 0; player.sprintOn = true; player.strafeLatch = false; player.pivotT = 0; player.flinchT = 0; player.thrown = null;
   player.lockTarget = null;
   resetMandoMelee();
   player.judgeT = 0;
@@ -240,7 +242,7 @@ export function startLevel(idx, opts){
   attune();   // the Jedi's kyber crystal: its small sidegrade on the run's numbers, never stacked (game/saber-bench.js)
   /* CHECKPOINT — a retry puts the run back where the level began: the same wave count, so the army isn't tougher
      and more elite for every death (enemy HP and elite odds climb with waveTotal). Died to the boss on Padawan or
-     Knight → the retry goes straight to the boss instead of replaying all four waves. */
+     Knight → the retry goes straight to the boss instead of replaying all four waves, at the phase you had taken him to. */
   const cp = G.checkpoint, retry = !!(opts && opts.retry) && !G.training && !G.mission && !G.sandbox && !G.hub && cp && cp.idx === idx && (cp.ch == null || cp.ch === G.chapter);
   const bossRetry = retry && cp.boss;
   if (retry) G.waveTotal = bossRetry ? cp.bossWaveTotal : cp.waveTotal;
@@ -253,7 +255,7 @@ export function startLevel(idx, opts){
     showBanner(place || lvl, L.sub, 2.6, place ? { kicker: lvl } : null); }
   if (bossRetry){
     G.wave = G.waveEnd; setPhase('bossfight', undefined, { enter: true, why: 'boss retry' });
-    spawnBossWhenReady(() => G.mode === 'play' && G.levelIdx === idx && shared.levelPhase === 'bossfight' && !shared.boss && !shared.finale, 2600);
+    spawnBossWhenReady(() => G.mode === 'play' && G.levelIdx === idx && shared.levelPhase === 'bossfight' && !shared.boss && !shared.finale, 2600, cp.phase || 1);
   }
   if (!G.hub) trooperSquad();   // the ARC trooper's clones (allies/squad.js); the temple is peaceful, no squad
   // a story's guest fighters for a wave chapter (the ARC trooper's Hoth: a Jedi on the line), beside the squad and not
@@ -270,6 +272,8 @@ export const freshUp = () => ({ dmg: 1, forceRegen: 1, move: 1, knock: 1, parry:
   jetTier: 0, jetPow: 0.62, fjTier: 0, cellTier: 0, heatCap: 1, heatCool: 1 });
 // after a death: restart this level from its checkpoint (the boss itself, if that's what killed you)
 export function retryLevel(){ if (G.chapter >= 0) retryChapter(); else startLevel(G.levelIdx, { retry: true }); }
+// a final boss has risen in his next phase (boss/finale.js): a fall from here on comes back to the start of it, and so does the save
+export function noteBossPhase(p){ if (retryIsBoss()){ G.checkpoint.phase = p; autosave('boss phase'); } }
 export function retryIsBoss(){ return !!(G.checkpoint && G.checkpoint.boss && G.checkpoint.idx === G.levelIdx && !G.endless && !G.training && !G.mission && !G.sandbox && !G.hub); }
 
 /* ---------- HUD chip sync + AUTOMATIC unlocks (weapons/stances/jetpack) ---------- */
@@ -544,6 +548,7 @@ function campaignWaveRewards(){
 /* CO-OP CAMPAIGN (net/foes.js) — the host runs the level's waves; a guest follows. Joining puts the guest on the host's
    level (their build starts from the kit that wave count earns); each wave and level change after that follows the host. */
 export function startCoopCampaign(lv, wave, waveTotal){
+  payoffBegin('c');   // (what this run pays, for its results: game/payoff.js)
   startLevel(0);   // a full fresh setup (kit, build, stats)
   G.waveTotal = waveTotal;
   if (lv > 0) startLevel(lv, { resume: true });   // the same level as the host, keeping that build

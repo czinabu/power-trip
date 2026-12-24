@@ -435,20 +435,33 @@ function takedownTarget(extra){
   }
   return best;
 }
-function takedown(e){
+/* THE LAST BLOW (boss/last-blow.js) — a final boss on his knees: the takedown's knife, driven in and held. `onStrike` is
+   called where it lands, in place of any damage */
+export function lastKnife(e, onStrike){ takedown(e, onStrike); }
+function takedown(e, last){
   const pp = playerPos(), g = e.group, T = M.takedown;
   TMP.subVectors(g.position, pp); TMP.y = 0; const d = TMP.length() || 1; TMP.divideScalar(d);
   const dir = TMP.clone();
   // reeling on its feet: the collar and a knife up under the plate · floored: down on one knee and the blade driven in
-  const low = e.state !== 'stagger';
+  const low = !last && e.state !== 'stagger';   // (on his knees: taken by the collar)
   player.meleeT = player.meleeMax = low ? T.floorRecover : T.recover; player.meleeKind = low ? 'takedownLow' : 'takedown';
   player.punchStep = -1; player.meleeQueued = false; player.meleeSkip = 0; player.meleeTgt = e;
   player.vel.copy(dir).multiplyScalar(Math.max(0, d - bodyRadius(e) - (low ? 0.1 : 0.5)) * 9); player.vel.y = 0;   // close the last step
-  player.meleePending = { name: player.meleeKind, contact: low ? T.floorContact : T.contact, td: e, dir };
+  player.meleePending = { name: player.meleeKind, contact: low ? T.floorContact : T.contact, td: e, dir, last };
+  if (last){ sfx(900, 0.08, 'sawtooth', 0.03, 1400); return; }
   // it stays where it is until the knife arrives
   e.stunT = Math.max(e.stunT || 0, 0.6);
   if (e.state === 'stagger') e.st = Math.max(e.st, 0.5); else e.st = Math.max(e.st || 0, 0.6);
   sfx(900, 0.08, 'sawtooth', 0.03, 1400);   // the blade springs from the vambrace
+}
+function landLast(e, dir, done){
+  const g = e.group, ip = V3(g.position.x - dir.x * 0.3, g.position.y + 1.1 * g.scale.y, g.position.z - dir.z * 0.3);
+  inkSprite({ pos: ip, shape: 'ring', inner: 0.84, arc: 1.4, color: 0xc9a6ff, size: [0.7, 1.4], life: 0.14, steps: 2, coreW: 0.32, inkW: 0.25, rot: rand(0, Math.PI) });
+  sparks(ip, 0xc9a6ff, 6, 10, { dir, cone: 0.7, life: 0.2, size: 0.38 });
+  spawnHitSpark(ip, 0xffffff, 2);
+  G.hitstop = Math.max(G.hitstop, 0.2); G.shake = Math.max(G.shake, 0.9);
+  S.heavy(ip); S.punch(ip, 1.6); sfx(2200, 0.1, 'square', 0.04, 800);
+  done();
 }
 function landTakedown(e, dir){
   if (!live(e)) return;
@@ -606,7 +619,8 @@ export function updateMandoMelee(dt){
       player.meleePending = null;
       // (a catch or a takedown cut in first: the throw never lands)
       if (player.meleeKind === B.name){
-        if (B.td) landTakedown(B.td, B.dir);
+        if (B.last) landLast(B.td, B.dir, B.last);
+        else if (B.td) landTakedown(B.td, B.dir);
         else if (B.name === 'headbutt'){ if (B.clinch === player.clinch) landHeadbutt(); }
         else if (B.name === 'throw'){ if (B.clinch === player.clinch) landThrow(); }
         else landStrike(B);

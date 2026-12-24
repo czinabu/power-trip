@@ -94,10 +94,11 @@ export const VEXIS = {
   intro: 'Herald of the Void',
   phases: ['THE DUELLIST', 'THE FORCE', 'UNLIMITED POWER'],   // the boss bar's name for each phase
   phaseLines: ['', 'Enough swordplay.', 'The dark answers me.'],   // the banner as each phase begins
-  fallLine: 'DARTH VEXIS FALLS',
+  beatenLine: 'DARTH VEXIS IS BEATEN', fallLine: 'DARTH VEXIS FALLS', spareLine: 'DARTH VEXIS LIVES',   // (on his knees · struck down · spared: boss/last-blow.js)
   type: 'acolyte',                 // the body and the duelling AI he fights on (data/enemies.js)
-  hp: 1300, dmg: 1.3, scale: 1.24, speed: 1.05,   // hp (before difficulty and co-op), × the acolyte's damage, size, pace
+  hp: 1300, dmg: 1.05, scale: 1.24, speed: 1.05,   // hp (before difficulty and co-op), × the acolyte's damage (his plain swings only: his moves have their own), size, pace
   form: 'juyo', rank: 'master',    // his form (data/foe-forms.js BOSS_FORM.sith) and its repertoire (FORM_SWITCH.boss.sith)
+  perfect: { hurt: 0.17 },         // a clean cut of his takes at least this much of your health (a named duellist's takes more: data/duel.js PERFECT.hurt)
   phaseAt: [0.66, 0.33],           // hp fractions where phase II and phase III begin
   // the duel profile per phase, laid over the Juyo master's own (data/foe-forms.js foeProfile)
   duel: [
@@ -114,6 +115,8 @@ export const VEXIS = {
   burstCap: 0.16, burstWin: 1.6,
   // between moves: how long he duels before he reaches for a signature (s), and how soon one can follow another
   sigGap: [5.5, 4.2, 3.2], sigMin: 2.2,
+  // the moves each phase opens with (I, II, III), one after another as he gets up, near or far (boss/finale.js nextOpener)
+  opens: [[], ['lightning'], ['storm', 'blink']],
   // THE PHASE BEAT — the blow that crosses a threshold drives him to a knee; he rises in the next phase with a repulse
   beat: { kneel: 1.3, rise: 0.9, slowmo: 0.35, slowT: 0.7, ring: { r: 9, dmg: 14 }, push: 11 },
   // THE DEFEAT — on his knees, the blade dies; then the story (or the floor back, in the sandbox)
@@ -123,9 +126,14 @@ export const VEXIS = {
     guardBreak: { from: 1, held: 1.4, range: 4.2, windup: 0.6, dmg: 16, knock: 12, cd: 7 },
     // I+ SABER THROW: you've backed off. The blade spins out at you and back to his hand; he has no guard while it flies
     throw: { from: 1, minDist: 8.5, maxDist: 24, windup: 0.55, speed: 24, reach: 1.3, dmg: 20, turn: 0.9, cd: 10, open: 1.4 },
+    // I+ THE SHOVE: you've stayed in his face for `after` s and he wants the floor for something bigger. An open palm (the
+    // dodge tell: dash through it or jump it; a parry turns it) that throws you `dist` m off him, and the move that needed
+    // the room follows (the throw, the lightning or the choke, whichever he has shown least). Miss it and he's open
+    shove: { from: 1, crowd: 4.6, after: 0.9, windup: 0.5, reach: 5.2, dmg: 8, dist: 7, open: 0.7, cd: 8 },
     // II+ FORCE LIGHTNING: catch it on a raised guard facing him. Held, it drives you back and drains stamina; PARRY one of
-    // its surges (the white flash) or Force PUSH into it, and it goes back into him
-    lightning: { from: 2, minDist: 4.5, maxDist: 18, windup: 0.5, dur: 3.0, durP3: 3.8, tick: 0.25, dmg: 6, caughtDmg: 1.2,
+    // its surges (the white flash) or Force PUSH into it, and it goes back into him. Or run and roll across it: the arc swings
+    // after you at `turn` rad/s. (Phase II opens with it, so a hero who knows none of that has to live through it once)
+    lightning: { from: 2, minDist: 4.5, maxDist: 18, windup: 0.5, dur: 3.0, durP3: 3.8, tick: 0.25, dmg: 3, caughtDmg: 0.8, turn: 0.75,
                  stam: 26, shove: 2.6, surge: [0.9, 1.2], surgeTell: 0.32, reflectDmg: 120, stun: 2.6, cd: 11 },
     // II+ FORCE CHOKE: the marked ring under you closes; be out of it (dash) when it does, or PUSH him to break it
     choke: { from: 2, minDist: 3.5, maxDist: 13, windup: 0.95, r: 2.2, hold: 1.2, tick: 0.2, dmg: 4, throwDmg: 10, throwKnock: 14, cd: 14 },
@@ -164,7 +172,7 @@ export const MAGISTRATE = {
   intro: 'Warlord of the Outer Rim',
   phases: ['THE WALL', 'FIRE FROM ABOVE', 'CRACKED BESKAR'],
   phaseLines: ['', 'Enough. Burn.', 'You cracked it. It changes nothing.'],
-  fallLine: 'THE MAGISTRATE FALLS',
+  beatenLine: 'THE MAGISTRATE IS BEATEN', fallLine: 'THE MAGISTRATE FALLS', spareLine: 'THE MAGISTRATE LIVES',
   type: 'lancer',                  // the body he fights on (data/enemies.js): its legs, its spear swings
   // his own model over it (enemies/mesh.js magistrate): dark beskar, gold trim, a molten eye, the trophy war-skirt
   dress: { model: 'magistrate', weapon: 'spear', color: 0x464a52, eye: 0xff7a1a, cloth: 0x2a2420, trim: 0xc9a040, rag: 0x4a1c18 },
@@ -181,6 +189,7 @@ export const MAGISTRATE = {
   // THE CRACKS (phase III): after his big moves the armour vents for `vent` s, and a blow then lands × `mul`
   vent: 2.4, ventMul: 1.6,
   sigGap: [4.6, 3.6, 3.0], sigMin: 2.0,
+  opens: [[], ['barrage', 'flame'], ['homing']],   // what each phase opens with, near or far (as Vexis's)
   // his reinforcements as each phase begins (not in the sandbox): the Iron Guard
   guard: [null, { blaster: 2, grunt: 1 }, { blaster: 1, flyer: 2 }],
   beat: { kneel: 1.3, rise: 0.9, slowmo: 0.35, slowT: 0.7, ring: { r: 9, dmg: 14 }, push: 11 },
@@ -230,7 +239,7 @@ export const MARSHAL_BOSS = {
   intro: 'Your batch-brother · the last order',
   phases: ['THE GUNFIGHTER', 'THE SIGNAL', 'BROTHER TO BROTHER'],
   phaseLines: ['', 'Hear it, brother? It was always in there.', 'No more orders. Just us.'],
-  fallLine: 'THE MARSHAL FALLS',
+  beatenLine: 'THE MARSHAL IS DOWN', fallLine: 'THE MARSHAL FALLS', spareLine: 'THE MARSHAL LIVES',
   type: 'officer',                 // the body he fights on (data/enemies.js): a pistol, cover, a standoff
   // his own model over it (enemies/mesh.js commander): black-and-gold purge plate, helmet off, a scarred clone face
   dress: { model: 'commander', weapon: 'commander', color: 0x24262c, eye: 0xff3a2a, cloth: 0xc9a040, trim: 0xc9a040, rag: 0x5a3a12,
@@ -241,6 +250,7 @@ export const MARSHAL_BOSS = {
   phaseAt: [0.62, 0.26],
   armour: 0.7, hitCap: 0.06, hitCapOpen: 0.12, phaseResist: [1, 0.9, 0.82], burstCap: 0.12, burstWin: 1.6,
   sigGap: [3.8, 3.4, 2.6], sigMin: 1.8,
+  opens: [[], ['signal', 'flight'], ['tackle', 'flurry']],   // what each phase opens with, near or far (as Vexis's)
   // phase III's body: the guns are gone, he closes in with the baton (a fast melee foe on the same legs)
   melee: { range: 2.8, windup: 0.42, recover: 0.5, swing: 0.15, dmgMul: 1.9 },
   beat: { kneel: 1.3, rise: 0.9, slowmo: 0.35, slowT: 0.7, ring: { r: 8, dmg: 12 }, push: 10 },

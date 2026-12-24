@@ -671,8 +671,9 @@ function shoot(a, e){
   bolts[bolts.length - 1].mark = fod ? null : e;   // an elite only takes the bolts meant for it (enemies/bolts.js)
   bolts[bolts.length - 1].mesh.material.color.setHex(isMando() ? 0xffa040 : 0x4aa8ff);
   burst(muzzle, a.t.eye, 2, 3, 1, 0.5);
-  S.enemyShot(muzzle, false);
-  if (squadLink.shot) squadLink.shot(muzzle, dir, a.role.boltSpeed);   // co-op: the guest sees it fly
+  const kind = (a.spec || a.def || {}).role;
+  S.squadShot(muzzle, kind);
+  if (squadLink.shot) squadLink.shot(muzzle, dir, a.role.boltSpeed, kind);   // co-op: the guest sees it fly, and hears it
 }
 // THE JEDI's CUT (a melee squadmate: data/allies.js SQUAD.roles.jedi): close to its foe and facing it, a short wind-up
 // (the sword arm coils overhead, as an enemy's does: enemies/ai.js), then the blade comes down on it and anyone else of

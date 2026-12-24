@@ -102,6 +102,8 @@ try {
   say('his break shows on the guest');
   // his defeat: the raid is cleared for both
   await host.evaluate(() => { clearInterval(window._keep); GAME.finaleMove('defeat', 3); });
+  await guest.waitForFunction(() => { const s = GAME.lastBlowState(); return s && s.stage === 'wait' && s.armed; }, null, { ...poll, timeout: 240000 });   // (on his knees on both screens, until one of them ends it: boss/last-blow.js)
+  await host.evaluate(() => GAME.lastBlow('strike'));
   await host.waitForFunction(() => GAME.G.mode === 'victory', null, { ...poll, timeout: 240000 });
   await guest.waitForFunction(() => GAME.G.mode === 'victory', null, { ...poll, timeout: 60000 });
   say('his defeat clears the raid for both');

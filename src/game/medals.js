@@ -37,6 +37,8 @@ export function medalsTick(o, vip){
   if (!G.coopGuest && allies.some(a => !a.net && a.state === 'down')) T.missed.add('squad');
   if (vip && vip.maxHp && vip.hp < vip.maxHp * ESCORT_HP) T.missed.add('escort');
 }
+// the clock stands still for `dt` more seconds (a beaten boss waiting on you: boss/last-blow.js)
+export function medalsHold(dt){ if (T.on) T.t0 += dt; }
 // host: what the mission itself has missed, for the guest (game/mission.js missionSnap); guest: the host's, taken in
 export const medalsMissed = () => T.on ? [...T.missed].filter(k => k !== 'fell' && k !== 'duel') : [];
 export function medalsHostMissed(list){ if (T.on && Array.isArray(list)) for (const k of list) if (typeof k === 'string') T.missed.add(k); }

@@ -95,6 +95,8 @@ async function run(id){
   await host.waitForTimeout(4000);
   // his defeat: the guest's fight ends too
   await host.evaluate(() => { GAME.finaleMove(null, 3); GAME.finale.hp = 1; });
+  await guest.waitForFunction(() => { const s = GAME.lastBlowState(); return s && s.stage === 'wait' && s.armed; }, null, { ...poll, timeout: 120000 });   // (on his knees there too, until one of them ends it: boss/last-blow.js)
+  await host.evaluate(() => GAME.lastBlow('strike'));
   await guest.waitForFunction(() => GAME.G.mode !== 'play' && !GAME.finale, null, { ...poll, timeout: 120000 });   // (his fall plays out on the host's clock, slowed down)
   ok = true;
   console.log('ok   co-op final boss (' + id + '): the guest sees him in his own model, hits reach both ways, his phase turn and ' + K.what + ' show there, and his defeat ends both fights');

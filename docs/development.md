@@ -43,7 +43,11 @@ joints (`skin.js`), and `k.cloth()` hangs simulated cloth from a joint (`cloth.j
 (`?look=hooded` for a sample alternate look, `?style=shard|forged` for the other render styles).
 
 **Sounds.** Every sound effect is synthesized. One-shots are recipes in the `S` bank in `src/audio/sfx.js`; continuous
-sounds (saber hums, jetpack, flamethrower, ambience) live in `src/audio/director.js`; Audition them all in
+sounds (saber hums, jetpack, flamethrower, ambience) live in `src/audio/director.js`. Each gun's shot is an entry in
+`src/data/gun-voices.js`. Anything that says "this is about to hit you" goes in `src/audio/warnings.js`: warnings have
+their own bus, the score and the rest of the fight step back under them (`focus`), and one meant for somebody else plays
+quietly (`onMe` in `src/enemies/damage.js`). A new `sound` in `src/data/worlds.js` needs an ambience (`AMB`), a room
+(`ROOMS` in `src/audio/engine.js`) and a floor (`FLOORS` in `src/audio/foley.js`). Audition them all in
 `/tools/sound-lab.html`.
 
 **Music.** The score is written in `src/data/score.js`: a palette per kind of place (`PLACES` maps every level layout to
@@ -55,6 +59,14 @@ lengths and that every level has a score. Keep every tune original.
 **Progression.** Prices and unlocks are in `src/data/store.js`, `mastery.js` and `skills.js`, with each hero's
 upgrade tree and ranks in the `src/data/` files named for them (`force-level.js`, `trooper-progression.js`,
 `profile.js`…). Check prices against what a campaign pays out in `/tools/progression-lab.html`.
+
+**What a win pays.** Everything a run adds to a hero's profile goes through `src/game/profile.js`, which also writes it in
+the run's ledger (`src/game/payoff.js`). The results screen (`src/ui/payoff-ui.js`) shows that ledger and nothing else, in
+every mode and on each co-op screen. So a new kind of payment is a number in `RANK_XP` (`src/data/profile.js`) and a line in
+`PAID` (`src/data/payoff.js`); a new kind of run calls `payoffBegin()` where it starts; a new bench part needs only its
+`earn` rule, and a camera in `VIEWS` (`src/ui/prize-shots.js`) if its row is new. What a win *would* pay, the closest prize and
+the next mission are worked out from the same rules in `src/game/next-up.js` (cards, panels, the hub's lists) and
+`src/game/chapter-pays.js` (the briefing), so never write a prize into a mission's own data. `npm run smoke:payoff` checks it.
 
 **Movement and combat feel.** Grounded movement and parkour (air control, landings, mantle and vault, ledge hang,
 wall-run, sprint and slide, turning), the gait and standing footwork are tuned in `src/data/movement.js`; the code is

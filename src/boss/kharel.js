@@ -152,7 +152,7 @@ const ward = {
    A gunner gets behind cover, dodges, or flanks him while his hand is busy. */
 const _hand = new THREE.Vector3(), _aim = new THREE.Vector3();
 const volley = {
-  id: 'volley',
+  id: 'volley', room: true,
   can: (e, C) => C.dist > mv(e).volley.near,
   start(e, C, M){
     const c = mv(e).volley;

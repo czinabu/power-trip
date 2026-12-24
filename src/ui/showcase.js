@@ -239,9 +239,9 @@ function flushRetired(keep = 0){   // (keep: the newest few left, while the stan
   const drop = retired.splice(0, Math.max(0, retired.length - keep));
   for (const m of drop) for (const x of [].concat(m)) x.dispose();
 }
-function build(picks){
+function build(picks, look = wornLook(picks)){
   if (fig.vis){ fig.group.remove(fig.vis); retire(fig.vis); if (retired.length > 4000) flushRetired(2000); }
-  fig.group.add(buildHeroModel(fig, wornLook(picks)));
+  fig.group.add(buildHeroModel(fig, look));
   cpuSkin(fig.vis);
   fig.blade.light.intensity = 2.2;   // the saber's real light floods a close-up; keep it low so the model reads
   const crystal = fig.look.jedi.saber;
@@ -754,3 +754,75 @@ export function renderShowcase(dt){
   renderPass.scene = scene; renderPass.camera = camera;
 }
 export function leaveShowcase(){ warm = false; }   // the next visit re-warms (a new run builds a new arena)
+
+/* ---------- PICTURES OF ONE PART (ui/prize-shots.js, for the results screen): close-ups drawn off screen under the stand's
+   lights. They are taken here because every program these surfaces need is already linked for the stand: a renderer of
+   their own would compile them all over again. The figure is one built for the moment, so the stand's own keeps its look,
+   its pose and its cloth, and nothing of the arena's or the composer's is touched ---------- */
+const shotCam = new THREE.PerspectiveCamera(22, 1, 0.05, 20), _at = new THREE.Vector3(), _off = new THREE.Vector3();
+// hero: whose lights, and whose outfit · look: what the figure wears (player/mesh.js lookOf) · subject: a weapon to stand there instead, once
+// posed ({ group } in the world, its middle at the origin) · paper: the backdrop, a texture · size: px, square
+// views: [{ on: a joint of the rig (or none: the subject), off: [x, y, z] from it as the camera sees it, turn: how far the
+//   figure is turned, high: how far above it the camera stands, tall: how much of it the picture holds }]
+// → one <canvas> a view
+export function photograph({ hero, look, subject = null, paper = null, size = 208, views }){
+  const keep = { ...fig }, was = { R, hipsY, cpuSkinned, shown, rifleOn, figTop, standWarm, warmAt, bg: stage.background, turn: table.rotation.y, group: fig.group.visible, spot: spot.intensity };
+  const hid = [...STAND_BITS, ...kitSets().flatMap(k => [k.room, k.pad])].filter(o => o.visible);
+  const target = renderer.getRenderTarget(), rim = inkRim.value, own = heroRim.value; _sky.copy(hemi.color);
+  // (8-bit and sRGB: the picture comes out as the page shows it. The game's tone mapping is its post's own, so the lights are
+  // brought down to where a white plate stays short of blown out)
+  const rt = new THREE.WebGLRenderTarget(size, size, { type: THREE.UnsignedByteType, samples: 4, colorSpace: THREE.SRGBColorSpace });
+  const lit = [key, rimL, rimR].map(l => [l, l.intensity]), out = [];
+  try {
+    for (const o of hid) o.visible = false;
+    setTheme(hero, false);
+    for (const [l, n] of lit) l.intensity = n * 0.72;
+    spot.intensity = subject ? 0 : 9;
+    stage.background = paper;
+    if (subject){ fig.group.visible = false; stage.add(subject.group); }
+    else {
+      fig.group.visible = true; fig.group.remove(fig.vis); fig.vis = null; rifleOn = false;
+      build(null, look); dress(hero, false);
+      // at ease with empty hands: no gun raised across what the picture is of
+      const P = POSES[hero];
+      for (const a of ['armL', 'armR']){ R[a].sh.rotation.set(...P[a].sh); R[a].el.rotation.set(...P[a].el); }
+      fig.pistols.L.visible = fig.pistols.R.visible = false;
+      stage.updateMatrixWorld(true); holdHands(fig, 1); settleCloth(fig);
+    }
+    inkRim.value = STAND_RIM; heroRim.value = 1; hemi.color.setHex(0xdfe8f2).lerp(tmpC.setHex(THEMES[hero].glow), 0.3);   // (a part shows its own colours: only a touch of the hero's light)
+    const px = new Uint8Array(size * size * 4);
+    for (const v of views){
+      table.rotation.y = v.turn || 0;
+      stage.updateMatrixWorld(true);
+      if (!subject) updateCpuSkin();
+      if (v.on && !subject) v.on.split('.').reduce((o, k) => o[k], R).getWorldPosition(_at); else _at.set(0, 0, 0);
+      _at.add(_off.set(...(v.off || [0, 0, 0])));
+      const far = v.tall / 2 / Math.tan(THREE.MathUtils.degToRad(shotCam.fov / 2)), up = v.high || 0;
+      shotCam.near = Math.max(0.05, far - 1.4); shotCam.far = far + 3; shotCam.updateProjectionMatrix();
+      shotCam.position.set(_at.x, _at.y + Math.sin(up) * far, _at.z + Math.cos(up) * far);
+      shotCam.lookAt(_at);
+      renderer.setRenderTarget(rt); renderer.clear(); renderer.render(stage, shotCam);
+      renderer.readRenderTargetPixels(rt, 0, 0, size, size, px);
+      const c = document.createElement('canvas'); c.width = c.height = size;
+      const x = c.getContext('2d'), im = x.createImageData(size, size);
+      for (let y = 0; y < size; y++) im.data.set(px.subarray((size - 1 - y) * size * 4, (size - y) * size * 4), y * size * 4);   // (a target reads bottom up)
+      x.putImageData(im, 0, 0);
+      out.push(c);
+    }
+  } finally {
+    renderer.setRenderTarget(target); rt.dispose();
+    inkRim.value = rim; heroRim.value = own; hemi.color.copy(_sky);
+    for (const [l, n] of lit) l.intensity = n;
+    if (subject){ stage.remove(subject.group); retire(subject.group); }
+    else if (fig.vis !== keep.vis){
+      if (fig.vis){ fig.group.remove(fig.vis); retire(fig.vis); }
+      for (const k of Object.keys(fig)) if (!(k in keep)) delete fig[k];
+      Object.assign(fig, keep); fig.group.add(fig.vis);
+    }
+    ({ R, hipsY, cpuSkinned, shown, rifleOn, figTop, standWarm, warmAt } = was);
+    stage.background = was.bg; table.rotation.y = was.turn; fig.group.visible = was.group; spot.intensity = was.spot;
+    for (const o of hid) o.visible = true;
+    if (shown) setTheme(shown, false);
+  }
+  return out;
+}

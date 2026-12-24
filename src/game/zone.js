@@ -44,6 +44,7 @@ import { MUSIC } from '../audio/music.js';
 import { startZoneFights, updateZoneFights, zoneTier } from './zone-fights.js';
 import { startZoneQuests, updateZoneQuests, zoneQuestMarks } from './zone-quests.js';
 import { armDropIn } from './drop-in.js';
+import { payoffBegin } from './payoff.js';
 
 // what a zone hands out up front: what this hero's own story has handed out so far (game/zone-gate.js), no more
 function storyKit(){
@@ -86,6 +87,7 @@ function hookUp(){
 export function startZone(key = 'jedha', opts = {}){
   const Z = ZONES[key]; if (!Z) return false;
   hookUp();
+  payoffBegin('z:' + key);   // what this visit pays (game/payoff.js)
   ZN.key = key; ZN.Z = Z; ZN.district = null; ZN.named = null; ZN.distT = 0; ZN.near = null; ZN.shownKey = ''; ZN.pin = null;
   G.missionForms = null; G.missionKit = null;   // (not the forms or guns last picked on the Missions page: the zone's kit is your story's)
   startLevel(0, { level: Z.level, mission: true, zone: key, foeLook: Z.foeLook });   // (a zone may dress its foes: the gate ruins' Hollow Choir)

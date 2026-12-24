@@ -17,10 +17,13 @@
             flank  the ARC trooper drops a big foe from its flank or while it's pinned, or anything with his squad's
                    COORDINATED FIRE (player/gunner-flow.js), with nobody else close
             deadeye  the last bolt of the Mandalorian's DEAD EYE kills (player/gunner-flow.js), with nobody else close
+            blow   THE LAST BLOW on a beaten boss (boss/last-blow.js): the world runs at `lead` while the hero's own finish winds
+                   up, and the shot's time and its slow motion count from where it lands (killBeat)
+            spare  the same boss let live: the weapon comes down, his head goes down, no slow motion
             (an ordinary kill never gets one: engine/killcam.js bigFoe; a co-op partner's kill never moves your lens)
             then: a second shot after the blow, at the world's full speed: a boss's fall, and the hero standing over him
             per kind: dur (s, real time) · slow (the world's speed through the hold) · size (× how much of the pair the
-            frame takes in: a boss needs more) · shots (which of SHOTS below it draws from)
+            frame takes in: a boss needs more) · shots (which of SHOTS below it draws from) · always (true: `cd` never holds it back)
    shots    the framings, drawn at random, never one of the last `fresh` used. Each is worked out from the frame it wants,
             not from a distance: the longest of `lenses` (degrees, top to bottom of the frame) with a clear view is used,
             standing back as far as that lens needs (a tight room gets a wider lens, closer in)
@@ -45,7 +48,9 @@ export const KILLCAM = {
     takedown: { dur: 1.2, slow: 0.28 },
     flank: { dur: 1.25, slow: 0.3 },
     deadeye: { dur: 1.35, slow: 0.26 },
-    boss: { dur: 2.1, slow: 0.3, size: 1.45, then: { shot: 'over', dur: 2.2 } },
+    boss: { dur: 2.1, slow: 0.3, size: 1.45, always: true, then: { shot: 'over', dur: 2.2 } },
+    blow: { dur: 2.9, slow: 0.26, lead: 0.62, size: 1.25, always: true, shots: ['profile', 'shoulder'] },
+    spare: { dur: 2.6, slow: 1, size: 1.3, always: true, shots: ['profile', 'shoulder'] },
   },
   shots: {
     profile:  { tall: 3.7, at: 0.5,  look: 1.4, up: 0.85, ang: 0, fit: true },   // square on, low: the two of them and the blade between

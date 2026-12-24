@@ -506,6 +506,17 @@ export function easeWeaponHome(g, dt){
     g.userData.weaponArm.rotation.z = dampToward(g.userData.weaponArm.rotation.z, 0, dt, 8);
   }
 }
+// is this foe's attack meant for this browser's hero, and not a squadmate or a co-op partner? (what comes at you sounds
+// louder than what doesn't: audio/warnings.js). A co-op guest isn't told whom the host's foe picked, so there it's
+// whoever the foe is facing
+export const onMe = (e) => e.net ? facesHero(e) : !e.onAlly && !e.converted && !(e.hero && e.hero.local === false);
+function facesHero(e){
+  const pp = playerPos(), p = e.group.position, dx = pp.x - p.x, dz = pp.z - p.z, y = e.want ? e.want.ry : e.group.rotation.y;
+  return (dx * Math.sin(y) + dz * Math.cos(y)) > 0.8 * Math.hypot(dx, dz);
+}
+const drawKind = (e) => e.form || e.t.weapon === 'saber' ? 'saber' : e.t.weapon === 'staff' ? 'staff' : 'blade';
+// a foe drawing back to strike: the sound of it (enemies/duel.js calls it for a duellist's own cuts)
+export const windupSound = (e, at, heavy) => S.windup(at, heavy, { you: onMe(e), kind: drawKind(e) });
 // the instant a melee foe commits to a swing — a loud, visible tell so the player can ready a parry
 export function telegraphWindup(e){
   if (e.t.ranged || e.converted) return;
@@ -514,14 +525,14 @@ export function telegraphWindup(e){
   burst(top, heavy ? 0xff5522 : e.t.eye, heavy ? 7 : 5, 4, 3, 0.8);
   // a warning ring flares at the foe's feet — reads even in a crowd
   spawnGroundShock(g.position, heavy ? 0xff5522 : e.t.eye, heavy ? 3.2 : 2.2, 0.4, heavy ? 0.6 : 0.45);
-  S.windup(top, heavy);
+  windupSound(e, top, heavy);
 }
 
 // the Sith Lord telegraphs his combo — a roaring charge so the player can ready a parry
 export function bossTelegraph(g, tx, tz){
   burst(V3(g.position.x + tx*0.5, 3.0, g.position.z + tz*0.5), 0xff2a40, 10, 5, 4, 0.9);
   spawnGroundShock(g.position, 0xff2a40, 4.2, 0.5, 0.65);
-  S.roar(g.position);
+  S.roar(g.position, true);
 }
 
 // a parried foe stumbles: knocked off balance, weapon flung wide, open to a free hit

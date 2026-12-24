@@ -836,7 +836,7 @@ html.desktop-app #overlay.st-pause #exitBtn{grid-column:span 3;order:10;margin-t
 @media (max-width:720px){.ctl .tells{grid-template-columns:1fr}}
 
 /* ---------- the campaign's chapter card (game/campaign.js): where you are in the story, before each chapter ---------- */
-:is(#chapcard,#meditate,#lessonboard){position:fixed;inset:0;z-index:19;display:none;align-items:center;justify-content:center;padding:24px;box-sizing:border-box;overflow-y:auto;
+:is(#chapcard,#meditate,#lessonboard){position:fixed;inset:0;z-index:19;display:none;align-items:safe center;justify-content:center;padding:24px;box-sizing:border-box;overflow-y:auto;
   background:radial-gradient(ellipse 80% 70% at 50% 40%,rgba(6,14,28,.78),rgba(1,3,8,.94))}
 :is(#chapcard,#meditate,#lessonboard).open{display:flex}
 :is(#chapcard,#meditate,#lessonboard) .cc-inner{width:min(720px,100%);text-align:left;animation:rise .35s var(--ease);--cc:var(--accent)}

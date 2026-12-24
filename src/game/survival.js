@@ -37,6 +37,7 @@ import { meetWarbringer } from './codex.js';
 import { noteSurvivalWave, noteSquadWave } from './profile.js';
 import { factionOf } from '../data/factions.js';
 import { setFoeLook } from '../enemies/look.js';
+import { payoffBegin } from './payoff.js';
 
 /* ============================================================
    SURVIVAL / ENDLESS MODE — escalating waves, mutators, milestone spikes, arena rotation, repeatable power-ups.
@@ -123,6 +124,7 @@ export function spawnChampion(){
 }
 
 export function startEndless(){
+  payoffBegin('e');                                // what this run pays, for its results (game/payoff.js)
   startLevel(0);                                   // full fresh setup (kit/build/stats) on the first arena (temple)
   G.endless = true; G.endlessWave = 0; G.arenaRot = 0; G.mut = null;
   G.eliteSurge = false; G.pendingChampion = false;

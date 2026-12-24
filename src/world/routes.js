@@ -397,7 +397,7 @@ function drawMast(K, m, cables, M){
 }
 function drawCable(c, M){
   const pts = []; for (let i = 0; i <= 12; i++) pts.push(cableAt(c.a, c.b, i / 12).clone());
-  const add = (geo, mat) => { const o = new THREE.Mesh(geo, mat); o.userData.passThrough = o.userData.noLens = true; o.castShadow = true; shared.arenaGroup.add(o); return o; };
+  const add = (geo, mat) => { const o = new THREE.Mesh(geo, mat); o.userData.passThrough = o.userData.noLens = o.userData.nearFade = true; o.castShadow = true; shared.arenaGroup.add(o); return o; };
   add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 18, 0.03, 5, false), M.dark);
   const n = Math.max(1, Math.round(c.len / 6));   // tags along it, so its height and its run read from below
   for (let i = 1; i < n; i++){ const p = cableAt(c.a, c.b, i / n); add(new THREE.OctahedronGeometry(0.12, 0), M.trim).position.copy(p); }

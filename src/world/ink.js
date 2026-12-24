@@ -142,7 +142,7 @@ export function seeThrough(src, shade = false){
     sh.vertexShader = `attribute float aProp;\nuniform sampler2D uSeeTex;\nvarying float vSee;\n${shade ? 'varying float vPropK;\nvarying float vPropY;\nattribute vec2 aDet;\nvarying vec2 vDet;\nvarying vec3 vDetW;\nvarying vec3 vDetN;\nattribute vec3 aEdgeP;\nattribute vec3 aEdgeH;\nvarying vec3 vEdgeP;\nvarying vec3 vEdgeH;\n' : ''}` + sh.vertexShader
       .replace('#include <project_vertex>', `#include <project_vertex>
   int sid = int(floor(aProp + 0.5));
-  vSee = sid < 0 ? 0.0 : texelFetch(uSeeTex, ivec2(sid % ${FADE_W}, sid / ${FADE_W}), 0).r;${shade ? `
+  vSee = sid == -2 ? 0.94 * (1.0 - smoothstep(1.6, 4.4, -mvPosition.z)) : sid < 0 ? 0.0 : texelFetch(uSeeTex, ivec2(sid % ${FADE_W}, sid / ${FADE_W}), 0).r;${shade ? `
   vPropK = fract(sin(float(sid) * 12.9898 + 4.1) * 43758.5453);
   vPropY = (modelMatrix * vec4(transformed, 1.0)).y;
   vDet = aDet; vDetW = (modelMatrix * vec4(transformed, 1.0)).xyz; vDetN = normalize(mat3(modelMatrix) * objectNormal);
@@ -291,9 +291,11 @@ export function bakeArena(group, width = 0.045, far = false, oneInk = false){
   const buckets = new Map();
   const baked = [];
   // each prop's see-through id. A building's trim (userData.propOf: the wall it hangs on) goes with its building, so they
-  // fade together; what's strung overhead (userData.noLens) neither fades nor turns the camera aside
+  // fade together; what's strung overhead (userData.noLens) neither fades nor turns the camera aside, and a line you hang
+  // from (userData.nearFade: the high line's cable) thins out only where it runs right past the lens
   const ids = new Map();
   const propId = o => {
+    if (o.userData.nearFade) return -2;
     if (o.userData.noLens) return -1;
     const host = o.userData.propOf || o;
     if (!ids.has(host)) ids.set(host, registerProp(host));

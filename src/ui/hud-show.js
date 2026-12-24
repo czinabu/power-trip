@@ -99,12 +99,12 @@ const peek = () => level() === 'full' || objectiveViewHeld();
 // the corner map: an open zone's own (ui/zone-map.js asks here only for a hub's and a story map's). On a mission the mark in
 // the world points the way and M opens the map; in a hub the compass names the rooms, so the map is up only without it
 export const mapWanted = () => peek() || (level() !== 'minimal' && !!G.hub && G.compass === false);
-// the compass: in a hub; in training, which has no mark in the world; in a zone only without its map; and on a mission while
-// it has something the mark in the world doesn't say: your own waypoint, or a lane about to send a wave
+// the compass: in a hub; in training, which has no mark in the world; in a zone without its map; and anywhere while it has
+// something nothing else says: a waypoint you set yourself, or a lane about to send a wave
 export function compassWanted(marks){
   if (peek()) return true;
   if (level() === 'minimal') return false;
-  if (G.hub || G.training ? marks.length : G.zone ? G.minimap === false : marks.some(m => m.kind === 'pin' || m.kind === 'threat')) compT = G.gt;
+  if (((G.hub || G.training) && marks.length) || (G.zone && G.minimap === false) || marks.some(m => m.kind === 'pin' || m.kind === 'threat')) compT = G.gt;
   return lately(compT);
 }
 

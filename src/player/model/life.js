@@ -119,7 +119,7 @@ export function express(target, dt, want){
   E.e = ease(E.e, want.effort || 0, 10); E.h = ease(E.h, want.hurt || 0, 18); E.t = ease(E.t, want.talk ? 1 : 0, 8);
   if ((E.sylT -= dt) <= 0){ E.syl = E.t > 0.1 ? 0.3 + Math.random() * 0.7 : 0; E.sylT = 0.07 + Math.random() * 0.08; }
   // a line it is acting out (anim/acting.js) says what the mouth does; anyone else who talks makes shapes at random
-  const A = target.acting && !target.acting.idle ? target.acting : null, m = A && A.m.some(v => v > 0.004) ? A.m : _m, X = A ? A.E : NONE;
+  const A = target.acting && !target.acting.idle ? target.acting : null, m = A ? A.m : _m, X = A ? A.E : NONE;
   if (m === _m){ const s = E.t * E.syl; _m[0] = s; _m[1] = s * 0.3; _m[2] = E.syl > 0.75 ? s * 0.5 : 0; _m[3] = 0; _m[4] = 0; }
   E.jaw = ease(E.jaw, Math.max(E.h * 0.22, E.e * 0.08, m[0] * 0.13, X.jaw * 0.13), A ? 30 : 22);
   for (const head of R.head.children){

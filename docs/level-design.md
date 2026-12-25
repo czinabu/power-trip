@@ -245,6 +245,32 @@ Coming down among foes off your own route catches them out, once an objective or
 `npm run smoke:coop-routes` plays them as two. What the positions are worth, from scripted fights in the sandbox: a trooper
 who uses them loses about a third less health than one who doesn't, and takes about as long to win.
 
+## A front line that moves (`game/front.js`, `data/front.js`)
+
+The Battle of the Grass Sea (`strike`, and `strike-exegol` in the campaign) opens on an objective of kind `front`: two rows of
+soldiers across the whole field, in three stretches, neither able to shift the other. The hero is what moves them.
+
+- **One thing holds each row of theirs together**, standing where you can see it: an officer, a heavy gun behind a plate, or a wall
+  of light. Bring it down and the row runs for its next line, and yours take the ground. Each asks for something else, and each
+  has more than one answer.
+- **They push back where you are not.** A horn says where, and a marker stands on it. Meet it (or send two of the squad) and it breaks,
+  and your men go after it. Leave it and that stretch loses a line: never its first, and never the mission.
+- **Go deep or go wide.** A stretch two lines behind its neighbour is outflanked and pulls back by itself.
+- **The last push is everybody.** With every stretch three lines on, the whole army goes, and it holds the ground round you through the
+  objectives after it (`garrison`).
+
+Who is real: one of theirs within 34 m of a hero (or in a gunner's sights) is a whole foe in his place in the row
+(`enemies/line.js`), 14 at most, whoever is pushing first. Everybody else is a figure in one draw call a side (`fx/crowd.js`).
+Yours are always for show: their shots hardly hurt, and nothing they do decides anything, so a guest's screen runs its own.
+
+To put one on another map, add it to `FRONTS`: the stretches, the z of each line, what holds each, and where your men kneel
+afterwards. Heroes' routes keep off those places and lead to its `stops`. The sandbox starts one from BATTLE SIMULATOR
+(`game/sandbox-front.js`), and the arcade deals it (SWARM puts more of them in a row).
+
+![Two armies across the field, the line moving up, breaking an officer's row, and the whole line going](level-design/moving-front.jpg)
+
+`npm run smoke:front` plays every part of it alone, `npm run smoke:coop-front` as two.
+
 ## Protect missions (holds with people to get out: game/lanes.js)
 
 A hold with evacuees (the refuge's younglings, the archivists, the pens' children, the barge's prisoners) is only fair

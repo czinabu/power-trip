@@ -135,6 +135,7 @@ export const PAR = {
   advance: [5, 14, 18],           // the ground at this m/s, + this for each group on it, + this for a door
   flee: 30,                       // the way out
   extract: 42,                    // + the ship's own clock: getting to the prize, and getting on
+  front: 200,                     // three stretches, three lines each, their pushes and the charge
   walker: 80,                     // the walker takedown: three legs tangled, the neck charge, the fall
   snatch: 45,                     // the day it took Rook (data/rook-taken.js): it takes as long as it takes
   round: 15,
@@ -160,6 +161,7 @@ function objCost(o, def, S){
     case 'flee': return PAR.flee;
     case 'extract': return (o.time || 45) + PAR.extract;
     case 'walker': return PAR.walker;
+    case 'front': return PAR.front;
     case 'snatch': return PAR.snatch;
   }
   return 30;

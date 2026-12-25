@@ -19,6 +19,7 @@ const B = { on: false, boomT: 0, ally: 0x4aa8ff, foe: 0xff3322 };
 
 // where the wider battle sits: past the arena's walls, or on a battle map (far bigger) just out to the hero's sides
 function field(){
+  if (B.field) return { cx: 0, cz: 0, h: 70, hz: 70 };
   if (!shared.arenaBig) return { cx: 0, cz: 0, h: shared.arenaHalf, hz: shared.arenaHalfZ };
   const p = playerPos();
   return { cx: p.x, cz: p.z, h: 34, hz: 34 };
@@ -37,6 +38,8 @@ export function startBattleFx(allyColor){
   }
   for (const b of pool){ scene.add(b.m); b.t = rand(-2, 0); b.m.visible = false; }
 }
+// a real battle is on the field (game/front.js): the streaks out to the sides would only get in its way, so only the guns on the horizon go on
+export const battleOnField = (on) => { B.field = on; };
 export function stopBattleFx(){
   if (!B.on) return;
   B.on = false;
@@ -48,6 +51,7 @@ export function updateBattleFx(dt){
     b.t += dt;
     if (b.t < 0) continue;
     if (!b.m.visible){
+      if (B.field) continue;
       const L = lane();
       b.m.position.copy(L.from); b.vel.copy(L.vel); b.life = rand(0.6, 1.2);
       b.m.material.color.setHex(L.vel.z > 0 ? B.ally : B.foe);

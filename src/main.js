@@ -92,7 +92,7 @@ import { startMission, updateMission, skipObjective, missionState } from './game
 import { twistState } from './game/twists.js';
 import { walkerState, walkerSkipStep } from './game/walker.js';
 import { chaseState } from './game/zone-chase.js';
-import { startSandbox, updateSandbox, sandboxSpawn, sandboxClear, setSandboxKit, sandboxKitAll } from './game/sandbox.js';
+import { startSandbox, updateSandbox, sandboxSpawn, sandboxClear, setSandboxKit, sandboxKitAll, sandboxFront } from './game/sandbox.js';
 import {
   enemyDmgScale, genEndlessWave, spawnChampion, startEndless, startEndlessWave
 } from './game/survival.js';
@@ -389,6 +389,10 @@ Object.assign(window.GAME, { wind: { gust, setBreeze } });   // the air the clot
 Object.assign(window.GAME, { hearing: spaceInfo });   // the room as the echo has it (audio/space.js), for tests
 Object.assign(window.GAME, { endings: endingState });   // the ship, the prize and the gunships (game/endings.js), for tests
 Object.assign(window.GAME, { work: workInfo });   // the handwork prompt (game/handwork.js), for tests
+import { frontState, setupFront, clearFront } from './game/front.js';
+import { FRONT } from './data/front.js';
+import { lineMen } from './allies/line.js';
+Object.assign(window.GAME, { front: { state: frontState, setup: setupFront, clear: clearFront, FRONT, men: lineMen, sandbox: sandboxFront } });   // the moving front (game/front.js), for tests
 Object.assign(window.GAME, { bladeLook: BLADE_U });   // the lightsaber glow's live tuning (fx/blade-glow.js), for tests
 Object.assign(window.GAME.duel, { info: duelInfo, practice: startPractice, challenge: duelChallenge, answer: duelAnswer, rematch: duelRematch, leave: leaveDuel, balcony: toBalcony, honours: duelHonours, open: openChallenge, testBlow: pvpTestBlow, guardAgo: pvpGuardAgo, strikeMark, startParts, lastPart, pvp: pvpInfo });   // duel mode (game/duel-mode.js), for tests
 Object.assign(window.GAME, { walker: { state: walkerState, skipStep: walkerSkipStep }, chase: { state: chaseState } });   // the walker takedown (game/walker.js) and the zone chase (game/zone-chase.js), for tests

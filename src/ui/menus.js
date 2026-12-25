@@ -29,6 +29,7 @@ import { isSideId } from '../data/side-quests.js';
 import { isRemixId, parseRemixId, weeklyRemixId } from '../data/remixes.js';
 import { startSandbox, sandboxUnlocked } from '../game/sandbox.js';
 import { battleArmed, leaveSetup } from '../game/battlesim.js';
+import { SF } from '../game/sandbox-front.js';
 import { sandboxFull, sandboxProgress } from '../game/sandbox-unlocks.js';
 import { closeSandboxPanel } from './sandbox-ui.js';
 import { missionOpen, setMission, refreshMissionMark, refreshTile, openMissionPage, closeMissionPage } from './missions-ui.js';
@@ -260,7 +261,7 @@ export function setOverlayState(state){
     document.getElementById('ovctx').textContent = where + ' · ' + heroName(G.hero);
   } else if (state === 'dead'){
     const at = G.mission ? retryPhase() : retryIsBoss() ? G.checkpoint.phase || 1 : 1;   // (a final boss comes back at the phase you took him to)
-    go.textContent = at > 1 && !G.endless ? 'RETRY FROM PHASE ' + ['', 'I', 'II', 'III'][at] : G.endless ? 'NEW SURVIVAL RUN' : G.mission ? 'RETRY THIS OBJECTIVE' : G.sandbox ? (battleArmed() ? 'REPLAY THE BATTLE' : 'BACK TO THE SANDBOX') : retryIsBoss() ? 'RETRY THE BOSS' : G.chapter >= 0 ? 'RETRY THIS CHAPTER' : 'RETRY THIS LEVEL';
+    go.textContent = at > 1 && !G.endless ? 'RETRY FROM PHASE ' + ['', 'I', 'II', 'III'][at] : G.endless ? 'NEW SURVIVAL RUN' : G.mission ? 'RETRY THIS OBJECTIVE' : G.sandbox ? (battleArmed() || SF.live ? 'REPLAY THE BATTLE' : 'BACK TO THE SANDBOX') : retryIsBoss() ? 'RETRY THE BOSS' : G.chapter >= 0 ? 'RETRY THIS CHAPTER' : 'RETRY THIS LEVEL';
     sub.textContent = '';   // (the run summary's own title carries the moment)
     if (!pad.active) go.dataset.key = 'R';   // the quick way back (below), on the button itself
     if (G.endless) document.getElementById('restartBtn').style.display = 'none';   // (the main button is the same thing)

@@ -8,6 +8,7 @@
 //   aim      a marksman's shot charging (a held loop, audio/director.js) and locking on
 //   pin, fuse, order, lineLock   a grenadier's pin, a running bomb or a landed grenade, an officer's whistle, a lancer's line
 //   rankUp, count   a battle droid rank levelling its rifles, and the note of the one whose turn it is to fire
+//   gunOn    a gun nest has swung round onto you
 //   incoming, mine   a shell on its way down, a mine under a boot (game/twists/kit.js, fx/strikes.js)
 //   drawNow  the instant to draw, in a quick-draw (game/twists/draw.js)
 //   nearMiss a bolt cracking past your ear (after the fact, so it's an effect like any other, not a warning)
@@ -142,6 +143,15 @@ export function count(pos, n, you = true){
   if (you) focus(0.25, 0.1);
   C({ type: 'square', f, g: 0.12, a: 0.002, d: 0.09, filt: { type: 'lowpass', f: 5200 }, jit: 0 });
   C({ type: 'sine', f: f * 2, g: 0.055, a: 0.002, d: 0.07, jit: 0 });
+}
+// a gun nest (enemies/line.js) has come round onto you: its ring stops with a clank, and the barrels wind up for `secs`
+export function gunOn(pos, secs = 0.7, you = true){
+  if (tooSoon(you ? 'gun' : 'gunX', 0.3)) return;
+  const C = cue(pos, you);
+  if (you){ caption('gun', pos); focus(0.4, 0.3); }
+  C({ src: 'noise', g: 0.3, a: 0.0008, d: 0.03, filt: { type: 'bandpass', f: 1500, q: 0.9 }, drive: 0.4 });
+  C({ type: 'square', f: 200, f2: 98, g: 0.17, a: 0.002, d: 0.09, filt: { type: 'lowpass', f: 2200 }, jit: 0.005 });
+  C({ at: 0.05, type: 'sawtooth', f: 260, f2: 980, g: 0.24, a: secs * 0.72, d: secs * 0.24, filt: { type: 'bandpass', f: 760, f2: 2300, q: 1 }, trem: { r: 26, d: 0.5, type: 'square' } });
 }
 // a shell on its way down to `pos`, `secs` off: it falls in pitch and climbs in level the whole way, and stops as it lands
 export function incoming(pos, secs, you = true){

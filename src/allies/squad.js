@@ -57,6 +57,7 @@ import { POST } from '../data/routes.js';
 import { tutEvent } from '../game/tutor-bus.js';
 import { aimed, bestFor, station, unstation, stationSpot, stationStep, stationLegs, stationDone, updateStations, postOf, onPost, postName, reachOf, sees, riseTo, fallOff, wire, unwire, puppetLine } from './stations.js';
 import { inputKeys } from '../engine/gamepad.js';
+import { lineMen, lineSweep, hurtLine, blastLine } from './line.js';
 
 export const allies = [];
 /* CO-OP (net/squad.js fills this in; null in solo): the host's browser runs the squad and the guest's draws it as puppets
@@ -468,6 +469,7 @@ export const grenadeLeft = () => SQ.netGren != null && guest() ? SQ.netGren : Ma
    TAKING FIRE
    ============================================================ */
 export function hurtAlly(a, dmg, from){
+  if (a && a.inLine){ hurtLine(a, dmg); return; }   // (one of the men holding a row of the front: allies/line.js)
   if (!a || a.net || a.held || !standing(a) || !(dmg > 0)) return;   // (a co-op guest's puppet: the host's browser does the harm · a.held: the Marshal's last order has him, and nobody but you is getting to him)
   if (a.role.deflect && Math.random() < a.role.deflect){   // a Jedi turns it on the blade
     if (a.hb) heroDeflect(a, from);   // (a hero-class Jedi catches it as you would: allies/hero-ally.js)
@@ -483,6 +485,7 @@ export function hurtAlly(a, dmg, from){
 // a blast (a detonator, a saboteur) catches any squadmate inside it. walls: a wall between shields them (a detonator's
 // blast, enemies/grenades.js)
 export function blastAllies(pos, r, dmg, walls){
+  if (lineMen.length) blastLine(pos, r, dmg);
   for (const a of allies){
     if (!standing(a) || a.net) continue;
     const ap = a.group.position, d = Math.hypot(ap.x - pos.x, ap.z - pos.z);
@@ -520,6 +523,7 @@ export function allySweep(a, b, pad){
     const h = sweepHit(al, a, b, pad);
     if (h && (!best || h.t < best.t)) best = { ally: al, t: h.t };
   }
+  if (lineMen.length){ const m = lineSweep(a, b, pad); if (m && (!best || m.t < best.t)) best = m; }
   return best;
 }
 function downAlly(a){

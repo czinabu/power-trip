@@ -6,6 +6,7 @@
 //
 //   takeLine(target, o)   a line starts: it says it, or hears it (game/cutscene.js, for everyone on set)
 //   endLine(target)       nobody is talking: the face and the body come back to rest
+//   restAs(target, feel, by)   how it feels with nobody talking, and through a line that leaves it cold (null: at ease)
 //   stepActing            each frame, before the face is drawn (model/life.js express reads target.acting)
 //   actOff / actOn        the body's share, laid over the finished pose and taken off again before the next one is worked
 //                         out, so no pose ever builds on it (player/animation.js, game/cast.js)
@@ -50,12 +51,19 @@ export function endLine(target){
   if (A){ A.on = false; A.S = null; A.key = ''; A.speaking = false; }
 }
 
+export function restAs(target, feel, by = 1){
+  const A = target.acting || (feel ? target.acting = fresh() : null);
+  if (!A) return;
+  A.rest = feel; A.restBy = by; if (feel) A.idle = false;
+}
+
 export function stepActing(target, dt){
   const A = target.acting;
   if (!A || A.idle || !(dt > 0)) return;
-  const F = FEELINGS[A.on ? A.feel : 'calm'] || FEELINGS.calm, k = 1 - Math.exp(-dt * (A.feel === 'shocked' || A.feel === 'afraid' ? 9 : 5));
-  let live = A.on;
-  for (const n of KEYS){ A.E[n] += ((F[n] || 0) * A.by * (KEYS.indexOf(n) < 7 ? FACE : 1) - A.E[n]) * k; if (Math.abs(A.E[n]) > 1e-3) live = true; }
+  const own = !!A.rest && !(A.on && A.feel !== 'calm'), feel = own ? A.rest : A.on ? A.feel : 'calm', by = own ? A.restBy : A.by;
+  const F = FEELINGS[feel] || FEELINGS.calm, k = 1 - Math.exp(-dt * (feel === 'shocked' || feel === 'afraid' ? 9 : 5));
+  let live = A.on || !!A.rest;
+  for (const n of KEYS){ A.E[n] += ((F[n] || 0) * by * (KEYS.indexOf(n) < 7 ? FACE : 1) - A.E[n]) * k; if (Math.abs(A.E[n]) > 1e-3) live = true; }
   A.t += dt;
   let talk = 0; A.w = 0;
   if (A.S && A.speaking){ talk = mouthAt(A.S, A.t, A.m); A.w = weightAt(A.S, A.t) * (F.beat || 1); }

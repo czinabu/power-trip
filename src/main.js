@@ -144,6 +144,7 @@ import { aimed, bestFor, onPost } from './allies/stations.js';
 import { updateWheel, wheelOpen } from './allies/wheel.js';
 import { downed } from './game/revive.js';
 import { updateComms, clearComms, commsBusy, storyBeat, comms } from './game/story.js';
+import { updateHearing } from './game/hear.js';
 import { updateHudStage } from './ui/hud-stage.js';
 import { updateHudShow } from './ui/hud-show.js';
 import { updateSpeakerArrow } from './ui/speaker-arrow.js';
@@ -291,6 +292,7 @@ function tick(ts){
   updateSquadHud();
   renderObjectiveView();   // HOLD O (a pad: LB + D-pad right): the objective, its step and the progress (ui/objective-view.js)
   updateComms(G.paused || G.skillSelect || G.cutscene ? 0 : rawDt);   // the voice in your ear during a campaign chapter (game/story.js)
+  updateHearing();   // ...and a hero a scene has hold of takes it in (game/hear.js)
   updateCaptions();   // the sounds that matter, in words, if they're wanted (ui/captions.js)
   updateSpeakerArrow();   // ...and which way they are, if they're on the field and out of view (ui/speaker-arrow.js)
   updateHudStage(G.paused || G.skillSelect || G.cutscene ? 0 : rawDt, G.mode === 'play');   // the words on the lower middle keep one column and take turns (ui/hud-stage.js)

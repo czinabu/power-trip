@@ -7,6 +7,7 @@
 //   blast        a bomb, slam or grenade going off: the guest checks its own hero against it
 //   tell / gren  the warning rings and the thrown grenade's landing mark, so the guest can see what is coming
 
+import { soothe } from '../beasts/wilds.js';
 import { frontAsked } from '../game/front.js';
 import { primeFoe, setOffFx } from '../player/trooper/setups.js';
 import { dangerZone, flushFoes, breakShield } from '../enemies/danger.js';
@@ -282,9 +283,13 @@ hooks.lunge = (e, pos, ry, len, locked, k) => {
 on('lw', (m) => {
   const e = asGuest() && puppetOf(m.n);
   if (!e) return;
-  paintLungeLine(e, m.x, m.z, m.y, m.l, !!m.k, m.p);
+  paintLungeLine(e, m.x, m.z, m.y, m.l, !!m.k, m.p); if (e.t.beast) e.lungeLine.scale.x = e.t.k.charge.r * 2 / 0.7 * 0.72;   // (as wide as what comes down it: beasts/brain.js)
   e.lungeAt = performance.now();
 });
+
+// a guest's open hand on a beast (player/jedi/grasp.js): the host's calms, and its pack with it
+hooks.calm = (e) => { if (asGuest() && e.nid != null) send({ t: 'calm', n: e.nid }); };
+on('calm', (m) => { if (net.role !== 'host') return; const e = enemies.find(o => o.nid === m.n); if (e) soothe(e, true); });
 
 /* ---------------- the boss: its shockwaves, its death ---------------- */
 hooks.ring = (pos, r0) => { if (asHost()) send({ t: 'ring', x: r2(pos.x), z: r2(pos.z), r: r0 }); };

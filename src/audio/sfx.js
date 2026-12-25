@@ -18,6 +18,8 @@ import { hit, bodyOf, bodyAt, heroBody, heft } from './hits.js';
 import { underfoot, solidNear, matterOf, isWet } from '../world/matter.js';
 import { clamp } from '../utils.js';
 import { shared, G, player, isGunner } from '../state.js';
+import { blastAt } from '../beasts/ears.js';
+import { beastSound } from './beasts.js';
 
 /* ---------- start-up + volume ---------- */
 
@@ -62,7 +64,7 @@ const ui = o => play(Object.assign({ bus: 'ui', jit: 0.01 }, o));
 /* an explosion: a dark roar of brown noise closing down, a sub drop, a crack at the front, and pieces of whatever it went
    off beside (or of the ground under it) coming back down */
 function boom(pos, size){
-  size = size || 1;
+  size = size || 1; blastAt(pos, size);   // (and whatever is out there pricks up its ears: beasts/ears.js)
   const s = Math.sqrt(size), at = pos || player.group.position, off = pos ? clamp((place(pos).d - 22) / 40, 0, 1) : 0;
   N({ pos, color: 'brown', g: 0.42 * s, a: 0.003, d: 0.85 * s, filt: { type: 'lowpass', f: 2800, f2: 90 }, drive: 0.5, verb: 0.35, pri: 2 });
   N({ pos, g: 0.16 * s, d: 0.22, filt: { type: 'bandpass', f: 1300, f2: 300, q: 0.9 } });
@@ -77,6 +79,7 @@ const pw01 = v => clamp(v ?? 1, 0.4, 1.8);
 
 /* ---------- the sound bank ---------- */
 export const S = {
+  beast: beastSound,   // (e, what): a wild animal's voice, feet and blows (audio/beasts.js)
   // ── lightsaber ──
   // kind: 'fast' | 'medium' | 'strong' | 'dark', or a lightsaber form id (its own voice: FORM_SOUND). pos: a foe's
   // blade, placed in the world (a form master's swing); the hero's own swing has none

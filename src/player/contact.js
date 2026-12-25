@@ -40,7 +40,7 @@ export function contactAfter(dt, pp){
   if (past && past.group && !past.dead){ if (!(b.hop > CONTACT.over)) goRound(p.swing, past, pp); }
   for (const e of enemies){
     if (e === past || e.dead || (e.converted && !e.beaten) || FLOORED[e.state] || (e.t && e.t.fly)) continue;
-    apart(dt, pp, e.group.position, bodyRadius(e));
+    apart(dt, pp, e.group.position, bodyRadius(e, pp));
   }
   const B = shared.boss;
   if (B && B.hp > 0 && B !== past) apart(dt, pp, B.group.position, CONTACT.boss);
@@ -84,7 +84,7 @@ function apart(dt, pp, at, r, walk = 0){
 function goRound(sw, e, pp){
   const tr = sw.travel;
   if (!tr) return;
-  const l = Math.hypot(tr.x, tr.z) || 1, dx = tr.x / l, dz = tr.z / l, at = e.group.position, r = bodyRadius(e) + CONTACT.gap;
+  const l = Math.hypot(tr.x, tr.z) || 1, dx = tr.x / l, dz = tr.z / l, at = e.group.position, r = bodyRadius(e, player.group.position) + CONTACT.gap;
   const ox = pp.x - at.x, oz = pp.z - at.z, along = ox * dx + oz * dz;
   if (!sw.round) sw.round = { side: ox * dz - oz * dx < -0.05 ? -1 : 1, out: 0 };
   const R = sw.round, c = Math.cos(Math.PI / 2 * clamp(along / (r * CONTACT.bend), -1, 1)), out = r * c * c;

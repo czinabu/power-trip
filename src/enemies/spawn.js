@@ -14,6 +14,7 @@ import { foeTipToast } from '../game/upgrades.js';
 import { initDuel } from './duel.js';
 import { foeFormFor, setFoeForm } from './foeform.js';
 import { foeType, foeWay, inRanks } from './look.js';
+import { WILDS } from '../data/wilds.js';
 import { meetFoe, meetSide } from '../game/codex.js';
 
 // a floating boss-style health bar for elite/mid-boss units, billboarded toward the camera each frame
@@ -38,14 +39,18 @@ const TYPE_TIPS = {
   officer: ['IMPERIAL OFFICER', 'It calls VOLLEYS and FLANKS for its squad. Hit it while its arm is up to cut the order off, and drop it to break its squad: they run, or give up.'],
   grenadier: ['GRENADIER', 'It lobs detonators over cover. The ring is where it lands: get out before it fills. A Jedi can PUSH one back.'],
   lancer:  ['PURGE LANCER', 'From range it marks a line and LUNGES down it. Step off the line as it locks, or parry the point. A miss leaves it wide open.'],
+  hound:   ['RIDGEBACK HOUNDS', 'Wild, and on nobody\'s side. Down on its haunches means a LEAP: parry it or step aside. Drop half the pack and the rest run.'],
+  greathorn: ['GREATHORN', 'It fights nobody until it is hurt, crowded or shaken by a blast. Then it CHARGES down the line on the ground, through your enemies too. Step off it.'],
+  longarm: ['LONGARM', 'It guards its patch against everybody. Parry the swipe, jump the ring when both fists come down, or back off and let it have them.'],
   flyer:   ['JET TROOPER', 'It hovers out of saber reach. Pull or shove it down to bust its jetpack, blast it out of the sky, or deflect its fire.'],
 };
+export { maybeTip as foeTip };
 function maybeTip(typeName){
   if (!G.seenTypes) G.seenTypes = {};
   if (G.seenTypes[typeName]) return;
   G.seenTypes[typeName] = true;
   const tip = TYPE_TIPS[typeName];
-  if (tip && G.mode === 'play' && !G.training) foeTipToast(tip[0], tip[1]);   // in training the teacher explains it
+  if (tip && G.mode === 'play' && !G.training) foeTipToast(tip[0], tip[1] + (G.hero === 'jedi' && G.unlocked.pull && ENEMY_TYPES[typeName] && ENEMY_TYPES[typeName].beast ? ' Hold PULL on it to calm it.' : ''));   // in training the teacher explains it
 }
 let nextNid = 0;   // every foe's number, the same on both screens in co-op (net/foes.js)
 // opts.look: a saber wielder's look (data/saber-cast.js castId: a named duel foe), sent on to co-op guests (net/foes.js)
@@ -57,8 +62,9 @@ export function spawnEnemy(typeName, pos, opts = {}){
   if (typeName === 'sniper' && !opts.keep && !G.sandbox && !G.training && !G.coopGuest && !shared.arenaBig && shared.arenaHalf * 2 < SNIPER_ROOM.minArena) typeName = SNIPER_ROOM.swap;
   const t = ENEMY_TYPES[typeName];
   const nid = ++nextNid;
-  const named = !!(opts.named || opts.look || opts.dress), side = foeType(typeName, named);
-  const g = buildEnemyMesh(opts.dress ? { ...side, ...opts.dress } : side, { seed: nid, look: opts.look });   // (dressed as the mission has it: enemies/look.js) (its marking and face follow its number: the same on both co-op screens)
+  const coat = t.beast ? opts.coat ?? ((WILDS[shared.placeLayout] || {}).coat || '') : '';   // (coloured for the place)
+  const beast = !!t.beast, named = !!(beast || opts.named || opts.look || opts.dress), side = foeType(typeName, named);
+  const g = buildEnemyMesh(beast ? { ...t, ...(t.coats[coat] || {}) } : opts.dress ? { ...side, ...opts.dress } : side, { seed: nid, look: opts.look });   // (dressed as the mission has it: enemies/look.js) (its marking and face follow its number: the same on both co-op screens)
   g.position.copy(pos);
   scene.add(g);
   const hp = Math.round(t.hp * enemyHpScale());
@@ -73,17 +79,19 @@ export function spawnEnemy(typeName, pos, opts = {}){
     born: G.gt,                             // when it arrived (ui/threats.js marks where a surge comes in)
     way: named ? '' : foeWay(typeName),     // its side's way of fighting (data/ways.js, enemies/ways.js), or '' as the Empire's
   };
-  if (!opts.plain) applyElite(e, g);
+  if (beast){ e.coat = coat; e.pack = opts.pack || 0; e.packN = opts.packN || 1; }   // (which pack it runs with: beasts/brain.js)
+  if (!opts.plain && !beast) applyElite(e, g);
   attachHitboxDebug(e);   // ?hitbox draws it
   // a saber (or staff) duellist fights in one of the hero's forms at a rank (data/foe-forms.js); other sword-armed foes
   // fight back by their type's profile: guards, feints, strings (duel.js)
-  const F = foeFormFor(e);
+  const F = beast ? null : foeFormFor(e);
   if (F){
     setFoeForm(e, F.form, F.rank, F.repertoire);
     initDuel(e, t.weapon === 'saber' ? F.profile : { ...F.profile, deflect: 0 });   // (only a lightsaber bats a bolt back)
-  } else initDuel(e);
+  } else if (!beast) initDuel(e);
   enemies.push(e);
   meetFoe(typeName, g);   // its codex entry opens (game/codex.js)
+  if (beast){ if (!opts.quiet) maybeTip(typeName); return e; }   // (quiet: one that is only there, told of when you come near it: game/wilds.js)
   if (!named && inRanks(typeName)) meetSide(e.way);   // ...and its side's
   if (!(g.userData.look && g.userData.look.side === 'jedi')) maybeTip(typeName);   // one-time onboarding tip the first time this archetype appears in a run (never 'SITH ACOLYTE' over a Jedi master)
 }

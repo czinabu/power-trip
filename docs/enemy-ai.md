@@ -245,6 +245,14 @@ into it at the same points it calls `duel.js`. `window.GAME.tactics` exposes the
   it dashes down it. A held block can't stop the point: step off the line, dash, or parry (it staggers). A miss
   overshoots into a long recovery. One lancer lunges at a time, and one waiting its turn in the ring doesn't.
 
+## Creatures
+
+A beast is in the enemies' list like anyone else, so every move works on it, but it doesn't run the troops' brain: its state is
+`beast`, and `beasts/brain.js` moves it (`mind(e)`: what it is doing, who it is after, its grudge). Its row has `beast: true`, and
+anything that counts or picks *the enemy* (waves, objectives, attack turns, the squad, the map, the music) asks for `!e.t.beast`.
+`beasts/wilds.js` holds what goes between the two sides: what a beast may go for, what a bolt or a fist does when it meets one, and
+calming. `beasts/net.js` is a guest's copy. What each is for, and where they live: docs/level-design.md, "Creatures as a third side".
+
 ## How each side fights
 
 ![The Purge's paired charge, the Choir's song, the Turned's cover and the Drill's rank](enemy-ai/four-sides.jpg)

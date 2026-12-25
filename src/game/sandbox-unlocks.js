@@ -14,6 +14,7 @@ import { raidsOpen } from '../data/raids.js';
 import { CHAPTERS as ALL_CHAPTERS, chapterOrder, chapterNo, storyMissions } from '../data/campaign.js';
 import { LEVELS } from '../data/levels.js';
 import { MISSIONS } from '../data/missions.js';
+import { WILDS, WILD_MISSIONS } from '../data/wilds.js';
 import { ENEMY_TYPES } from '../data/enemies.js';
 import { BATTLE_MAPS } from '../data/battlemaps.js';
 import { FORMS, STARTING_FORMS } from '../data/forms.js';
@@ -106,6 +107,7 @@ export function refreshSandboxScope(){
       const ms = storyMissions(c).map(id => MISSIONS[id]).filter(Boolean); if (!ms.length) continue;
       for (const m of ms){
         missionFoes(m.objectives, foes); meet(m.foeLook);
+        const W = WILD_MISSIONS[m.id] !== false && m.level && WILDS[m.level.layout]; if (W) for (const k of [W.comes, W.stays]) if (k) foes.add(k);   // (what lives there)
         for (const id in BATTLE_MAPS) if (m.level && m.level.layout === BATTLE_MAPS[id].level.layout) maps.add(id);
       }
       depth += c.steps || 1;

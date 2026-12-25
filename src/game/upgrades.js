@@ -25,7 +25,7 @@ const learning = () => G.mode === 'play' && !G.training && !G.sandbox && !G.hub;
 // a cast only teaches when there is something to use it on
 function inFight(){
   if (bossUp()) return true;
-  for (const e of enemies) if (!e.dead && !e.converted) return true;
+  for (const e of enemies) if (!e.dead && !e.t.beast && !e.converted) return true;
   return false;
 }
 

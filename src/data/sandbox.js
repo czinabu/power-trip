@@ -33,6 +33,7 @@ const FOE_NAMES = {
   grunt: 'TROOPER', blaster: 'BLASTER TROOPER', officer: 'OFFICER', lancer: 'PURGE LANCER', phalanx: 'SENTINEL',
   duelist: 'MAGNAGUARD', acolyte: 'SITH ACOLYTE', brute: 'BRUTE', flyer: 'JET TROOPER', sniper: 'MARKSMAN',
   grenadier: 'GRENADIER', bomber: 'SABOTEUR',
+  hound: 'RIDGEBACK HOUND', greathorn: 'GREATHORN', longarm: 'LONGARM',   // (the wild ones: data/beasts.js)
 };
 export const SANDBOX_FOES = [
   ...Object.keys(FOE_NAMES).filter(k => ENEMY_TYPES[k]),

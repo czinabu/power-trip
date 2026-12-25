@@ -202,7 +202,7 @@ export default {
       } });
       // the fighter on its tail doesn't get out of the shock: down it comes, on them or on you
       S.due.push({ t: SHOCK + 0.5, run: () => {
-        const h = pickHero(cx, cz), foes = enemies.filter(e => !e.dead && !e.converted && Math.hypot(e.group.position.x - cx, e.group.position.z - cz) > 9);
+        const h = pickHero(cx, cz), foes = enemies.filter(e => !e.dead && !e.t.beast && !e.converted && Math.hypot(e.group.position.x - cx, e.group.position.z - cz) > 9);
         const t = foes.length && Math.random() < 0.65 ? foes[Math.floor(Math.random() * foes.length)].group.position : h.pos;
         const x = t.x + rand(-2.5, 2.5), z = t.z + rand(-3, 1), a = rand(-0.6, 0.6), fuse = 2.8;
         ev('blast', { x, z, r: 4.6, fuse, dmg: tw.dmg ?? 26, foe: tw.foeDmg ?? 130, col: 0xffa040, big: 1 });

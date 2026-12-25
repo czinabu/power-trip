@@ -56,7 +56,7 @@ export default {
       // the panel you were on loses ground, and the guard runs for where you were seen
       const cons = ctx.s && ctx.s.cons;
       if (cons) for (const c of cons) if (!c.done && heroIn(c.x, c.z, (ctx.o && ctx.o.r) || 2.4)){ c.prog = Math.max(0, c.prog - 1.5); floater(V3(c.x, 1.7, c.z), 'ALARM', '#ff6a5a'); }
-      if (enemies.filter(e => !e.dead).length > 10) return;
+      if (enemies.filter(e => !e.dead && !e.t.beast).length > 10) return;
       const g = tw.group || { grunt: 2, blaster: 1 };
       for (const t in g) for (let k = 0; k < g[t]; k++){
         const a = rand(0, Math.PI * 2), s = findClearSpawn(x + Math.cos(a) * 13, z + Math.sin(a) * 13, 1.0);

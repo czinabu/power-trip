@@ -64,7 +64,7 @@ popupHooks.lull = () => !inCombat() && !storySpeaking() && !commsShowing();
 // a rise that leads (a chapter's close) comes up the moment the cutscene hands the hero back, over the walk-off talk;
 // a lone one waits for the talk and the fight to be done
 const lull = () => inPlay() && (wait.lead ||
-  (!storySpeaking() && !commsShowing() && !G.spawnQueue.length && !bossUp() && !enemies.some(e => !e.dead && !e.converted)));   // (not the 3 s combat linger as well: with the field clear it came up after the hero had run on)
+  (!storySpeaking() && !commsShowing() && !G.spawnQueue.length && !bossUp() && !enemies.some(e => !e.dead && !e.t.beast && !e.converted)));   // (not the 3 s combat linger as well: with the field clear it came up after the hero had run on)
 
 // game/flow.js, every frame of play
 let lastT = 0;

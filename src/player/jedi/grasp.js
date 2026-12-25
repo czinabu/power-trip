@@ -23,6 +23,8 @@ import { tryAttack } from './combat.js';
 import { forceStrike } from './palm.js';
 import { trainAbility, onPowerRank } from '../../game/upgrades.js';
 import { queueAbilityCards } from '../../ui/ability-card.js';
+import { WILD, isBeast } from '../../data/beasts.js';
+import { soothe } from '../../beasts/wilds.js';
 
 const A = () => growPower('grasp', Object.assign({}, CFG.abilities.grasp));   // grown by the Force Level (data/force-level.js)
 // the survival cost cuts on top, never below the cost floor (data/force-level.js): `n` bodies held scale the base with it
@@ -58,6 +60,13 @@ function toughInAim(){
   return bossInAim(aim, g.range, cosLim, 0.16) ? shared.boss : null;
 }
 
+/* A BEAST in the aim (data/beasts.js): nothing lifts one, but an open hand held on it (C, as long as WILD.soothe.hold) CALMS it, and
+   the rest of its pack: it leaves the hero's side alone for a while. Any Jedi with the Pull can */
+function beastInAim(){
+  const aim = heroAim(), pp = playerPos(); let best = null, bd = WILD.soothe.range;
+  for (const e of enemies){ if (!isBeast(e) || e.dead || e.sootheT > G.gt + 2) continue; const d = e.group.position.distanceTo(pp); if (d < bd && inAim(e, aim, bd, Math.cos(0.3), 0.16)){ bd = d; best = e; } }
+  return best;
+}
 /* the Grasp opens once Force Pull is mastered to CFG.abilities.grasp.pullRank (game/upgrades.js rankUp shows its card).
    The sandbox hands it over with Pull, as it does the rest of the kit */
 onPowerRank((id, rank) => { if (id === 'pull' && rank === CFG.abilities.grasp.pullRank && !G.sandbox) queueAbilityCards([{ key: 'grasp' }]); });   // its card
@@ -67,7 +76,7 @@ export const graspOpen = () => !!G.unlocked.pull && (masteryRank('pull') >= CFG.
 export function pullPress(){
   if (G.mode !== 'play') return;
   if (player.grasp){ yank(); return; }
-  if (!graspOpen()){ forcePull(); return; }   // no Grasp yet: C is the plain Pull, on the press (the base Pull handles its own refusal)
+  if (!graspOpen() && !(G.unlocked.pull && beastInAim())){ forcePull(); return; }   // no Grasp yet: C is the plain Pull, on the press (the base Pull handles its own refusal)
   player.graspCharge = { t: 0, targets: [] };
 }
 /* C released before the grasp locked: that was a tap, so it's the plain Pull */
@@ -150,7 +159,7 @@ export function updateGrasp(dt){
     if (G.mode !== 'play' || isGunner()){ player.graspCharge = null; }
     else {
       c.t += dt;
-      const g = A(), tgts = graspTargets();
+      const g = A(), tgts = graspOpen() ? graspTargets() : [], wild = tgts.length ? null : beastInAim();
       c.targets = tgts;
       player.castT = Math.max(player.castT, 0.12); player.castMax = 0.5; player.castKind = 'reach';   // the hand reaches out while you hold
       // the Force closing on them: motes rise off them and they falter, so the lock eases in instead of snapping
@@ -159,7 +168,14 @@ export function updateGrasp(dt){
         if (Math.random() < dt * 18) motes(V3(p.x, p.y + 0.2, p.z), stance().blade, 1, 0.5, { h: 2.0 });
         e.stunT = Math.max(e.stunT || 0, 0.1);
       }
-      if (c.t >= g.hold){
+      if (wild){
+        const p = wild.group.position;
+        if (Math.random() < dt * 22) motes(V3(p.x, p.y + 0.4, p.z), 0x8fd4ff, 1, 0.8, { h: 2.0 });
+        if (c.t >= WILD.soothe.hold){
+          const cost = fcost(WILD.soothe.cost); c.locked = true;
+          if (player.force < cost) floater(p, 'NOT ENOUGH FORCE', '#aa7788'); else { player.force -= cost; soothe(wild); trainAbility('pull'); }
+        }
+      } else if (c.t >= g.hold){
         if (tgts.length){ c.locked = true; lockOn(tgts); }   // the release won't fire a Pull now, whether or not the lock took
         else if (!c.warned){ c.warned = true; const t = toughInAim(); if (t) floater(t.group.position, 'TOO HEAVY', '#aa7788'); }
       }

@@ -650,7 +650,7 @@ function pickTarget(a){
   for (const e of enemies){
     if (e.dead || e.state === 'spawn') continue;
     const inSup = !!sup && Math.hypot(e.group.position.x - sup.x, e.group.position.z - sup.z) < sup.r;
-    if (!isFodder(e) && !((inSup || at === 'flank') && !e.champion && !e.fin && !unaware(e) && !e.converted)) continue;   // (SUPPRESS is the one order that takes in the big foes standing in it, and a man on a FLANK is there for them)
+    if (e.t.beast ? e.riled !== 2 && !inSup : !isFodder(e) && !((inSup || at === 'flank') && !e.champion && !e.fin && !unaware(e) && !e.converted)) continue;   // (a wild animal only once it's after one of ours: beasts/brain.js) (SUPPRESS is the one order that takes in the big foes standing in it, and a man on a FLANK is there for them)
     if (e.wm === 'd' || e.wm === 'l') continue;   // (down on a knee, or hanging in the Choir's light: no threat, and the hero's to see to. enemies/ways/)
     const d = Math.hypot(e.group.position.x - g.x, e.group.position.z - g.z);
     if (d > R) continue;
@@ -1231,7 +1231,7 @@ export function updateSquad(dt){
   updateEngage(dt);
   if ((SQ.slotT -= dt) <= 0){ SQ.slotT = 0.25; assignSlots(); }
   // a wave or objective cleared: everyone up, patched, and the hero's second chance back
-  const hostiles = enemies.some(e => !e.dead && !e.converted) || G.spawnQueue.length > 0 || !!bossUp();
+  const hostiles = enemies.some(e => !e.dead && !e.t.beast && !e.converted) || G.spawnQueue.length > 0 || !!bossUp();
   if (hostiles) SQ.fighting = true;
   else if (SQ.fighting){ SQ.fighting = false; if (!guest()) refill(); }
   // a hero is down (this one, or the co-op partner): the nearest squadmate standing drops everything and runs to them

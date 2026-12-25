@@ -21,6 +21,7 @@ import { lookPool, lookKey, FOE_LOOKS } from '../data/foe-looks.js';
 import { buildSaberist, lookPalette } from './saberist.js';
 import { ACOLYTES, lookById, lookBlade } from '../data/saber-cast.js';
 import { softBody, newRig } from './softbody.js';
+import { buildBeast } from '../beasts/model.js';
 import { gearParts } from '../player/model/gear.js';
 import { wear, hang, lens, dressed, FIT } from './outfit.js';
 import { FRAME, face, FACES, LID_OPEN, CLONE_FACE, belt, chestDetail, thighDetail, pauldronRims, shoulderBadge, hazard, packTallies, rifleSling, strap } from './detail.js';
@@ -1470,6 +1471,7 @@ function plateOf(t){
 }
 
 export function buildEnemyMesh(t, o = {}){
+  if (t.beast) return buildBeast(t);   // (four legs and none of what follows: beasts/model.js)
   if (o.look == null && t.look) o = { ...o, look: t.look };   // (a squadmate's def can name its look: allies/squad.js)
   const rnd = o.seed != null ? seeded(o.seed + 1) : Math.random;
   let L = resolveLook(t, o, rnd);

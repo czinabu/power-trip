@@ -167,7 +167,7 @@ export function stationDone(a, dt, lead){
   const far = flat(lead, p);
   if (far < POST.leave){ a.idleT = 0; return false; }
   const R = reachOf(a);
-  a.idleT = enemies.some(e => !e.dead && !e.converted && flat(e.group.position, p) < R) ? 0 : (a.idleT || 0) + dt;
+  a.idleT = enemies.some(e => !e.dead && !e.t.beast && !e.converted && flat(e.group.position, p) < R) ? 0 : (a.idleT || 0) + dt;
   return a.idleT > POST.quiet || far > POST.leave * 2;
 }
 /* THE CROSSFIRE: whoever two of them can both shoot (e.crossT, enemies/damage.js) */

@@ -135,3 +135,9 @@ Two files model straight onto the NPC's own joints instead, from nothing, with `
 (`b1`) and the staff guard (`magna`): every plate rides one joint, as they are machines. `boss.py` makes what the two gunner
 bosses wear over a hero's armour (set `boss`: `warlord` for the Iron Magistrate; `rig`, `kama`, `halfcape` for the Marshal). The civilians
 (`src/enemies/civilian.js` `clothed`) wear the saber cast's robes; the prisoner's are all one colour with no belt.
+
+## The creatures (`beasts.py`)
+
+`python tools/blender/beasts.py` builds the three wild ones (hound, greathorn, longarm) from scratch, skinned to a small skeleton of
+their own, and writes `src/beasts/beasts.glb`. It holds shape only: their colours are `coats` in `src/data/beasts.js`, and how they stand
+and run is `src/beasts/pose.js`.

@@ -28,6 +28,7 @@ import { SB, sandboxClear, placeHero, setSandboxMap } from './sandbox.js';
 import { foeOffered, mapOffered } from './sandbox-unlocks.js';
 import { BATTLE_SIM, battlePalette } from '../data/battlesim.js';
 import { BATTLE_MAPS } from '../data/battlemaps.js';
+import { ENEMY_TYPES } from '../data/enemies.js';
 
 /* the setup: `plan` is what's been placed ({ kind: 'foe' | 'ally', id, x, z, elite }, each with `ref`, the unit standing
    for it now), `hero` where you start ({ x, z } or null: the map's own start). `pick` is the palette entry in hand.
@@ -271,7 +272,8 @@ export const battleArmed = () => BS.armed && BS.plan.length > 0;
 // every frame in play: a battle whose foes are all down is won
 export function updateBattle(){
   if (!BS.live || BS.won || !G.sandbox || !BS.hadFoes) return;
-  if (enemies.some(e => !e.dead && !e.converted) || bossUp() || shared.lastBlow) return;   // (a boss on his knees isn't down yet: boss/last-blow.js)
+  const wild = !BS.plan.some(u => u.kind === 'foe' && !(ENEMY_TYPES[u.id] || {}).beast);   // (beasts are nobody's side, unless they are all you put there)
+  if (enemies.some(e => !e.dead && (wild || !e.t.beast) && !e.converted) || bossUp() || shared.lastBlow) return;   // (a boss on his knees isn't down yet: boss/last-blow.js)
   BS.won = true; BS.live = false;
   showBanner('VICTORY', 'Every foe is down · B to replay the battle or set up another', 3.5);
 }

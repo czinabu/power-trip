@@ -21,8 +21,14 @@ function toLocal(e, v, out){
 }
 
 // the widest half-width of the torso, in world units: how far from its centre a foe's body reaches (melee and AOE reach)
-export function bodyRadius(e){
+/* (a long body, a beast's: `from`, where it's reached for from, says which way across it) */
+export function bodyRadius(e, from){
   const P = partsOf(e), t = P[1] || P[0];
+  if (P.long){
+    if (!from) return P.long * scaleOf(e);
+    const p = e.group.position, a = Math.atan2(from.x - p.x, from.z - p.z) - e.group.rotation.y, s = Math.sin(a) / P.hx, c = Math.cos(a) / P.hz;
+    return scaleOf(e) / Math.sqrt(s * s + c * c);
+  }
   return (DOWN[e.state] ? P.downR : Math.max(t.hx, t.hz)) * scaleOf(e);
 }
 // the top of the head above its feet, in world units
@@ -30,7 +36,7 @@ export const bodyHeight = e => partsOf(e)[partsOf(e).length - 1].y1 * scaleOf(e)
 // where a hit on a part of it shows (the centre of the head, the chest)
 export function headPos(e, out = new THREE.Vector3()){
   const P = partsOf(e), h = P.find(p => p.head) || P[P.length - 1];
-  out.set(0, (h.y0 + h.y1) / 2, 0);
+  out.set(0, (h.y0 + h.y1) / 2, h.z || 0);
   e.group.updateMatrix();
   return out.applyMatrix4(e.group.matrix);
 }
@@ -58,9 +64,9 @@ export function sweepHit(e, a, b, pad = 0){
   const dx = B.x - A.x, dy = B.y - A.y, dz = B.z - A.z;
   let best = null;
   for (const p of partsOf(e)){
-    const hx = p.hx + pl, hz = p.hz + pl, y0 = p.y0 - pl, y1 = p.y1 + pl;
+    const hx = p.hx + pl, hz = p.hz + pl, y0 = p.y0 - pl, y1 = p.y1 + pl, Az = A.z - (p.z || 0);
     // the segment against the ellipse (x/hx)² + (z/hz)² ≤ 1 …
-    const ax = A.x / hx, az = A.z / hz, ux = dx / hx, uz = dz / hz;
+    const ax = A.x / hx, az = Az / hz, ux = dx / hx, uz = dz / hz;
     const qa = ux * ux + uz * uz, qb = 2 * (ax * ux + az * uz), qc = ax * ax + az * az - 1;
     let t0, t1;
     if (qa < 1e-9){ if (qc > 0) continue; t0 = 0; t1 = 1; }
@@ -90,7 +96,7 @@ export function pointHit(e, v, pad = 0){
   const pl = pad / scaleOf(e);
   for (const p of partsOf(e)){
     if (A.y < p.y0 - pl || A.y > p.y1 + pl) continue;
-    const x = A.x / (p.hx + pl), z = A.z / (p.hz + pl);
+    const x = A.x / (p.hx + pl), z = (A.z - (p.z || 0)) / (p.hz + pl);
     if (x * x + z * z <= 1) return p;
   }
   return null;
@@ -102,8 +108,8 @@ export function distToBody(e, v){
   toLocal(e, v, A);
   let best = Infinity;
   for (const p of partsOf(e)){
-    const k = Math.hypot(A.x / p.hx, A.z / p.hz);
-    const dh = k <= 1 ? 0 : Math.hypot(A.x - A.x / k, A.z - A.z / k);
+    const Az = A.z - (p.z || 0), k = Math.hypot(A.x / p.hx, Az / p.hz);
+    const dh = k <= 1 ? 0 : Math.hypot(A.x - A.x / k, Az - Az / k);
     const dv = Math.max(0, p.y0 - A.y, A.y - p.y1);
     best = Math.min(best, Math.hypot(dh, dv));
   }
@@ -114,7 +120,7 @@ export function distToBody(e, v){
    of `from`, inside the cone of half-angle acos(cosLim) around `f` (omit f for a full ring)? The body's width widens
    the cone the closer it is, so a brute's shoulder in the arc counts even when its centre is just outside. */
 export function inReach(e, from, range, f, cosLim){
-  const p = e.group.position, x = p.x - from.x, z = p.z - from.z, d = Math.hypot(x, z), r = bodyRadius(e);
+  const p = e.group.position, x = p.x - from.x, z = p.z - from.z, d = Math.hypot(x, z), r = bodyRadius(e, from);
   if (d - r > range) return false;
   if (!f || d <= r) return true;
   const half = Math.acos(Math.max(-1, Math.min(1, cosLim)));
@@ -130,7 +136,7 @@ export function attachHitboxDebug(e){
   if (!SHOW) return;
   for (const p of partsOf(e)){
     const m = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 14, 1, true), p.head ? HEAD : WIRE);
-    m.scale.set(p.hx, p.y1 - p.y0, p.hz); m.position.y = (p.y0 + p.y1) / 2; m.renderOrder = 999;
+    m.scale.set(p.hx, p.y1 - p.y0, p.hz); m.position.set(0, (p.y0 + p.y1) / 2, p.z || 0); m.renderOrder = 999;
     e.group.add(m);
   }
 }

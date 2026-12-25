@@ -43,7 +43,7 @@ export const finisherDef = (form = finisherForm()) => FINISHERS[form] || FINISHE
 
 /* WHO CAN BE FINISHED: a blade foe with a posture bar (or the brute), reeling right now, not already being finished */
 export const finishType = (e) => !!(e && e.t && !e.t.ranged && !e.t.fly && (FIN.types[e.type] || e.warbringer || e.champion || e.t.staff || e.t.weapon === 'saber'));
-export const canFinish = (e) => !!(e && !e.dead && !e.converted && e.state === 'stagger' && finishType(e) && !(e.finUntil > G.gt));
+export const canFinish = (e) => !!(e && !e.t?.beast && !e.dead && !e.converted && e.state === 'stagger' && finishType(e) && !(e.finUntil > G.gt));
 // the tough ones survive it (data/finishers.js FINISHER.survive)
 const toughFoe = (e) => !!(e === shared.boss || e.rank === 'master' || e.champion || e.warbringer);
 const bossOpen = (b) => !!(b && b.hp > 0 && (b.state === 'vulnerable' || b.state === 'stunned'));

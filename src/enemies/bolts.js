@@ -56,6 +56,7 @@ import { guardUp } from '../player/helpers.js';
 import { shotOpts, shotFlinch } from './shotreact.js';
 import { SHOT_HIT } from '../data/gun-weight.js';
 import { breathIn } from '../player/teachings/jedi.js';
+import { beastSweep } from '../beasts/wilds.js';
 
 /* ============================================================
    PROJECTILES — blaster bolts & boss orbs
@@ -207,6 +208,15 @@ export function updateBolts(dt){
         b.mesh.position.lerpVectors(PREV, b.mesh.position, ah.t);
         hurtAlly(ah.ally, b.dmg, b.mesh.position); kill = true;
         boltImpact(b.mesh.position, b.mesh.material.color.getHex(), b.dir); S.boltImpact(b.mesh.position, 'armor');
+      }
+    }
+    // ...or a beast, which it wasn't meant for as often as not: it stops in it, and the beast knows who fired (beasts/wilds.js)
+    if (!kill && !b.friendly){
+      const w = beastSweep(PREV, b.mesh.position, BOLT_R, b.src);
+      if (w){
+        b.mesh.position.lerpVectors(PREV, b.mesh.position, w.t); kill = true;
+        if (!w.e.net) damageEnemy(w.e, b.dmg, b.dir.clone(), 3, false, false, { ally: true, foe: b.src && !b.src.dead && b.src.group ? b.src : null, wild: !(b.src && b.src.group) });
+        boltImpact(b.mesh.position, b.mesh.material.color.getHex(), b.dir); S.boltImpact(b.mesh.position, 'robe');
       }
     }
     // ...and one that meets someone being got out (a hold's evacuees) stops in them: they go down (game/civilians.js)

@@ -16,7 +16,7 @@ import { BUBBLE } from '../data/duel-bubble.js';
 // hostile melee foes that take turns (bombers rush regardless; the Warbringer runs its own leap pattern)
 // (a trooper busy with one of the hero's squadmates, allies/squad.js, is out of the queue until it turns back)
 // (nor one with a part to play in its side's way of fighting: enemies/ways.js)
-export const usesToken = e => !e.converted && !e.onAlly && !e.wayBusy && !e.dead && !e.t.ranged && !e.t.bomber && !e.warbringer;
+export const usesToken = e => !e.t.beast && !e.converted && !e.onAlly && !e.wayBusy && !e.dead && !e.t.ranged && !e.t.bomber && !e.warbringer;
 const ACTIVE = { windup: 1, strike: 1 };
 const LOST = { stagger: 1, knockdown: 1, getup: 1, ragdoll: 1, stasis: 1, fade: 1, yield: 1, spared: 1 };
 

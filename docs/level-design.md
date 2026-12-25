@@ -309,6 +309,35 @@ paid on their own profile.
 - `npm run smoke:bounty` deals 320 hunts and checks each has one answer and can be walked, then plays three whole ones.
   `npm run smoke:coop-bounty` plays one with two players.
 
+## Creatures as a third side (`game/wilds.js`, `data/wilds.js`, `data/beasts.js`, `src/beasts/`)
+
+Somebody on the field who is on nobody's side. They are a tool as much as a threat: every one of them can be turned on the
+enemy, dodged, or walked round.
+
+| | What it does | How to use it | How to be rid of it |
+|---|---|---|---|
+| **Ridgeback hound**, a pack of 3 to 5 | Hears a fight and comes to it. Rings whoever is nearest, and leaps in one or two at a time | Keep the enemy between you and the pack | Parry a leap and it goes over. Drop half and the rest go home |
+| **Greathorn**, alone | Grazes until it is hurt, crowded or startled, then charges whoever did it, through whatever is between | Stand behind a row of troops, hit it, step off the line | A wall behind you: it stuns itself. Or walk round it |
+| **Longarm**, alone | Holds one patch of ground. Swipes, slams, and throws men | Bring them onto its ground and back off | Leave its ground and it lets you go |
+
+- **Where:** by the map's layout (`WILDS`), so story, side missions, campaign waves and survival all have them; each open zone has its own by
+  district (`WILD_ZONES`). In the sandbox and battle simulator they are on the list to call in. None in training, duels,
+  the hubs, or a mission in `WILD_MISSIONS` that wants the map to itself.
+- **When:** the big ones are there from the start, off by themselves near where the fighting will be. A pack comes after 20
+  to 34 seconds of fighting, never while more than 14 of the enemy are up, two in a mission at most. A howl first, then over the
+  edge (down off the wall, where there is one). Seven seconds after the fight they go home.
+- **Never in the way:** no wave, objective, post or battle counts them or waits for them, and they clear off before a duel or a boss.
+- **The enemy turns on them.** A bolt that meets one stops in it, whoever it was meant for, and it remembers who fired.
+- **Each hero's own answer:** a Jedi holds PULL on one to calm it (a hound's whole pack with it): it lets the hero's side be and goes on
+  with the others. The Mandalorian's fire sends them running. A trooper's squad shoots what is after them.
+
+![A pack ringing the hero, a greathorn through a row of troops, a longarm on its ground, and a pack coming down a wall](level-design/creatures.jpg)
+
+- **Add them to a map:** a row in `WILDS`. **Add a beast:** a row in `data/beasts.js`, a body in `tools/blender/beasts.py`, its poses in
+  `beasts/pose.js`, its page in `data/codex-beasts.js`.
+- Kept out on purpose: a map where you have to deal with one, and a beast that only ever hunts the hero.
+- `npm run smoke:wilds` fights each of them as each hero and finds them on their maps; `npm run smoke:coop-wilds` does it with two players.
+
 ## Protect missions (holds with people to get out: game/lanes.js)
 
 A hold with evacuees (the refuge's younglings, the archivists, the pens' children, the barge's prisoners) is only fair

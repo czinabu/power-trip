@@ -21,6 +21,7 @@ export const CAPTIONS = {
   gun:     ['Gun turning on you', 'warn'],
   roar:    ['Roar', 'warn'],
   knock:   ['Three knocks'],
+  howl:    ['A pack howls', 'warn'],
   shot:    ['Blaster fire', 'far'],
   boom:    ['Explosion', 'far'],
 };

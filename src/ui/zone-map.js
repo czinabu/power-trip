@@ -158,7 +158,7 @@ function renderMini(dt){
   const pin = (q) => { const dx = q[0] - W / 2, dy = q[1] - W / 2, e = W / 2 - u * 1.4, m = Math.max(Math.abs(dx), Math.abs(dy)) || 1; return m <= e ? q : [W / 2 + dx / m * e, W / 2 + dy / m * e]; };
   // foes close by
   for (const e of enemies){
-    if (e.dead || e.converted || !e.group) continue;
+    if (e.dead || e.converted || (e.t.beast && !e.riled) || !e.group) continue;
     const ex = e.group.position.x, ez = e.group.position.z;
     if (Math.hypot(ex - p.x, ez - p.z) > ZONE_MAP.foes) continue;
     const q = at(ex, ez); if (inside(q)) glyph(ctx, 'foe', q[0], q[1], u);
@@ -198,7 +198,7 @@ function renderAreaMini(){
   const inside = (q, pad = 0) => q[0] >= -pad && q[1] >= -pad && q[0] <= W + pad && q[1] <= W + pad;
   const pin = (q) => { const dx = q[0] - W / 2, dy = q[1] - W / 2, e = W / 2 - u * 1.4, m = Math.max(Math.abs(dx), Math.abs(dy)) || 1; return m <= e ? q : [W / 2 + dx / m * e, W / 2 + dy / m * e]; };
   for (const e of enemies){
-    if (e.dead || e.converted || !e.group || e === shared.boss) continue;
+    if (e.dead || e.converted || (e.t.beast && !e.riled) || !e.group || e === shared.boss) continue;
     const ex = e.group.position.x, ez = e.group.position.z;
     if (Math.hypot(ex - p.x, ez - p.z) > R * 1.5) continue;
     const q = at(ex, ez); if (inside(q)) glyph(ctx, 'foe', q[0], q[1], u);

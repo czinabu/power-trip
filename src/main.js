@@ -270,6 +270,7 @@ function tick(ts){
       updateAftermath(dt);   // the calm after a chapter's last fight: a walk back to the rally point (game/aftermath.js)
       updateGlance(dt);   // an objective's hand-off turns the view to the next one, for a moment (game/glance.js)
       updateSandbox(dt);
+      updateWilds(dt);   // the beasts that live on the map, and the pack that hears the fight (game/wilds.js)
       updateSquad(dt);   // the hero's squad, and anyone downed waiting to be got up (allies/squad.js, game/revive.js)
       updateApprentice(dt);   // the Padawan's powers, the foundling's eye, the trooper's second; and in the hub, at their post (allies/apprentice.js)
     }
@@ -553,8 +554,13 @@ Object.assign(window.GAME, { payoff: { get ledger(){ return payoff(); }, closest
 import * as routeData from './data/routes.js';
 import { routePlan, hasRoutes } from './world/routes.js';
 import { updateRoutes, resetRoutes, routesInfo } from './game/routes.js';
+import { updateWilds, wildsInfo, hurryWilds } from './game/wilds.js';
+import { mind, quitField } from './beasts/brain.js';
+import { soothe } from './beasts/wilds.js';
+import { BEAST_TYPES } from './data/beasts.js';
+import { WILDS } from './data/wilds.js';
 import { postsInfo } from './game/routes/posts.js';
-Object.assign(window.GAME, { routes: { ...routeData, routePlan, hasRoutes, reset: resetRoutes, sweep: sweepSolids, posts: postsInfo }, routesInfo });   // the heroes' own ways through a map (data/routes.js), for tests
+Object.assign(window.GAME, { routes: { ...routeData, routePlan, hasRoutes, reset: resetRoutes, sweep: sweepSolids, posts: postsInfo }, routesInfo, wildsInfo, hurryWilds, beasts: { mind, soothe, quitField, BEAST_TYPES, WILDS } });   // the heroes' own ways through a map (data/routes.js), for tests
 import { keepsakeShot, keepsakeView } from './ui/keepsake-view.js';
 import { setProfile } from './ui/profile-ui.js';
 import { openCeremony, ceremonyOn, clearCeremony } from './game/ceremony.js';

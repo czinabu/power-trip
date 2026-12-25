@@ -140,7 +140,7 @@ function hint(H, M, dt){
   if (!T.hinted && M.on && M.i === H.i && M.o && M.s && (M.s.prog || 0) / (M.o.time || 1) >= H.frac){
     T.hinted = true; comms(said(H.lines), { brisk: true });
     const far = (e) => { const p = e.group.position; return Math.hypot(nearHero(p.x, p.z).pos.x - p.x, nearHero(p.x, p.z).pos.z - p.z); };
-    const off = enemies.filter(e => !e.dead && !e.net && !e.converted && !e.named && !BUSY[e.state] && far(e) > 5).sort((a, b) => far(b) - far(a)).slice(0, H.off || 0);
+    const off = enemies.filter(e => !e.dead && !e.t.beast && !e.net && !e.converted && !e.named && !BUSY[e.state] && far(e) > 5).sort((a, b) => far(b) - far(a)).slice(0, H.off || 0);
     off.forEach((e, i) => { const p = e.group.position; e.state = 'chase'; e.st = 0; e.routT = G.gt + 9; e.routDir = Math.atan2(p.x < 0 ? -1 : 1, 0.45); e.routTurn = 99; T.gone.push({ e, t: 0 }); if (i < H.cry.length) bark(e.group, H.cry[i], { color: '#ffe27a' }); });
   }
   for (let i = T.gone.length - 1; i >= 0; i--){   // (off into the trees, and that is the last anybody sees of them)

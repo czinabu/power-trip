@@ -751,6 +751,26 @@ export const shotInfo = () => { if (!C.on) return ''; const s = C.shots[C.i], A 
   const f = (v) => v ? v.x.toFixed(1) + ',' + v.y.toFixed(1) + ',' + v.z.toFixed(1) : '-';
   return C.i + ':' + (s.kind || '') + ':' + (s.line ? s.line[0] : '') + ' fov ' + camera.fov.toFixed(0) + ' lens ' + f(camera.position) + ' hero ' + f(playerPos()) + ' cast ' + C.actors.map(a => (a.name || '?') + '@' + f(a.g && a.g.position)).join(' '); };
 
+/* who the shot is about, for the film look's focus (engine/film-look.js): the points to keep sharp, `wide` for a shot of the place
+   itself, and whether the lens moves on from the shot before without a cut */
+const FOC = { at: [], wide: false, shot: null, flows: false }, FP = [new THREE.Vector3(), new THREE.Vector3()];
+export function inFocus(){
+  const s = C.shots[C.i]; FOC.at.length = 0; FOC.shot = s; FOC.flows = !!C.one;
+  FOC.wide = !C.on || s.kind === 'goal' || s.kind === 'back' || s.kind === 'ship' || !!s.picture || !!s.low;
+  if (FOC.wide) return FOC;
+  const add = (who) => { const a = who === 'hero' || who && who.g && who.g.visible ? who : null; if (a) FOC.at.push(headOf(a, FP[FOC.at.length])); }, pair = C.actors[s.pair ?? 0];
+  if (C.one){
+    const sp = s.speaker != null && s.speaker >= 0 ? C.actors[s.speaker] : s.line && s.on === 'actor' ? C.actors[0] : null;
+    if (sp) add(sp); else { add('hero'); if (!s.line) add(pair); }
+  } else if (s.kind === 'two' || s.kind === 'stand' || s.kind === 'ready'){ add('hero'); add(pair); }
+  else if (!s.rig){   // (whoever it is on, and whoever they are looking at; past the hero's shoulder at a hand on a hilt, that one alone)
+    const of = (on) => on === 'hero' ? 'hero' : onActor(on) ? C.actors[on === 'actor' ? 0 : on] : null, a = of(s.on), b = of(s.look.on);
+    if (!s.eye && a === 'hero' && b === 'hero'){ FOC.wide = true; return FOC; }   // (the hero from behind, looking out over the place)
+    if (s.kind !== 'draw') add(a); if (b && b !== a) add(b);
+  }
+  if (!FOC.at.length) FOC.at.push(FP[0].copy(L));   // (a shot placed by hand: whatever it looks at)
+  return FOC;
+}
 // where shot s puts the lens at ease k, on side `side` (+1, or -1 mirrored across the anchor's facing)
 const onActor = (on) => on === 'actor' || typeof on === 'number';
 function lensAt(s, k, side, out){

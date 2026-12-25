@@ -1,7 +1,7 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
-// PHOTO MODE'S DARKROOM: the passes laid into the game's own composer while photo mode is up (ui/photo-mode.js): how far off
-// each pixel is, the background blur made from it, and the filter, dark edges and grain at the very end. They are built the
-// first time photo mode opens and stand switched off outside it, so play costs nothing for them.
+// THE DARKROOM: the passes laid into the game's own composer while photo mode is up (ui/photo-mode.js) or a scene wears its
+// film look (engine/film-look.js): how far off each pixel is, the background blur made from it, and the filter, dark edges and
+// grain at the very end. They are built the first time either wants them and stand switched off in play, which pays nothing.
 //   passes: scene → [distance] → ambient occlusion → light shafts → [blur] → bloom → tone map → the place's grade → [filter]
 // The blur goes in before the bloom and the tone map, on the scene's real light, so a lamp out of focus opens into a bright disc.
 
@@ -39,11 +39,11 @@ class FarPass extends Pass {
   constructor(){
     super(); this.needsSwap = false; this.enabled = false;
     this.rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
-    this.fsq = new FullScreenQuad(shader({ tDepth: val(null), near: val(0.2), far: val(4000), focus: val(5), deep: val(PHOTO_BLUR.deep), gain: val(PHOTO_BLUR.gain) }, `
-      uniform sampler2D tDepth; uniform float near, far, focus, deep, gain; varying vec2 vUv;
+    this.fsq = new FullScreenQuad(shader({ tDepth: val(null), near: val(0.2), far: val(4000), focus: val(5), span: val(0), deep: val(PHOTO_BLUR.deep), gain: val(PHOTO_BLUR.gain) }, `
+      uniform sampler2D tDepth; uniform float near, far, focus, span, deep, gain; varying vec2 vUv;
       void main(){
         float z = texture2D(tDepth, vUv).x, d = near * far / (far - (far - near) * z);
-        gl_FragColor = vec4(d, clamp(max(0.0, abs(d - focus) - deep) / d * gain, 0.0, 1.0), 0.0, 1.0);
+        gl_FragColor = vec4(d, clamp(max(0.0, max(focus - d, d - focus - span) - deep) / d * gain, 0.0, 1.0), 0.0, 1.0);
       }`));
   }
   setSize(w, h){ this.rt.setSize(w, h); }
@@ -63,7 +63,7 @@ const DISC = `
   uniform sampler2D tDiffuse, tFar, tGlow; uniform vec2 px; uniform float reach; uniform int taps; varying vec2 vUv;
   void main(){
     vec2 here = texture2D(tFar, vUv).xy; vec3 sum = min(texture2D(tDiffuse, vUv).rgb, vec3(24.0)); float n = 1.0;
-    float turn = SPIN;
+    float turn = SPIN, over = 0.0;
     for (int i = 0; i < 256; i++){
       if (i >= taps) break;
       float r = sqrt((float(i) + 0.5) / float(taps)) * RADIUS, a = float(i) * 2.39996323 + turn;
@@ -71,20 +71,40 @@ const DISC = `
       float own = f.x > here.x * 1.04 ? min(f.y, here.y) : f.y;
       vec3 c = min(texture2D(tDiffuse, at).rgb, vec3(24.0));
       float w = clamp(own * reach - r + 0.5, 0.0, 1.0);
-      sum += mix(sum / n, c, w); n += 1.0;
+      sum += mix(sum / n, c, w); n += 1.0; over += w;
     }
-    gl_FragColor = vec4(sum / n LAST, 1.0);
+    gl_FragColor = vec4(sum / n LAST, over / float(taps));
+  }`;
+/* A SCENE'S BLUR is drawn at half size, with fewer taps, and laid back over the sharp picture: it has to keep up with a film going by
+   (about a fifth of the photo's work). Where a pixel is soft itself, or something soft in front spreads over it (the alpha), it shows */
+const LAY = `
+  uniform sampler2D tDiffuse, tSoft, tFar, tGlow; uniform vec2 px; uniform float reach, gap; varying vec2 vUv;
+  void main(){
+    float own = texture2D(tFar, vUv).y; vec4 mid = texture2D(tSoft, vUv), sum = mid * 0.001; float n = 0.001;
+    float near = min(gap, max(own, mid.a) * reach);
+    for (int i = 0; i < 8; i++){
+      float r = sqrt((float(i) + 0.5) / 8.0) * near, a = float(i) * 2.39996323;
+      vec2 at = vUv + vec2(cos(a), sin(a)) * r * px;
+      float w = step(own * 0.6, texture2D(tFar, at).y);   // (none of a sharp figure's colour in the soft wall beside it)
+      sum += texture2D(tSoft, at) * w; n += w;
+    }
+    vec4 soft = sum / n;
+    float k = max(smoothstep(0.4, 2.2, own * reach), smoothstep(0.03, 0.4, mid.a));
+    gl_FragColor = vec4(mix(texture2D(tDiffuse, vUv).rgb, soft.rgb, k) + texture2D(tGlow, vUv).rgb, 1.0);
   }`;
 class BlurPass extends Pass {
   constructor(){
-    super(); this.enabled = false; this.amount = 0; this.taps = PHOTO_BLUR.taps; this.h = 4;
+    super(); this.enabled = false; this.amount = 0; this.taps = PHOTO_BLUR.taps; this.w = this.h = 4; this.film = false;
     this.rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false });
     const u = () => ({ tDiffuse: val(null), tFar: val(null), tGlow: val(null), px: val(new THREE.Vector2()), reach: val(0), taps: val(1) });
     this.wide = new FullScreenQuad(shader(u(), DISC.replace('SPIN', 'fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) * 0.6').replace('RADIUS', 'reach').replace('LAST', '')));
     this.fill = new FullScreenQuad(shader({ ...u(), gap: val(2) }, DISC.replace('uniform float reach;', 'uniform float reach, gap;').replace('SPIN', '0.0').replace('RADIUS', 'min(gap, here.y * reach)').replace('LAST', '+ texture2D(tGlow, vUv).rgb')));
+    this.lay = new FullScreenQuad(shader({ tDiffuse: val(null), tSoft: val(null), tFar: val(null), tGlow: val(null), px: val(new THREE.Vector2()), reach: val(0), gap: val(2) }, LAY));
   }
-  setSize(w, h){ this.rt.setSize(w, h); this.h = h; for (const q of [this.wide, this.fill]) q.material.uniforms.px.value.set(1 / w, 1 / h); }
+  setSize(w, h){ this.w = w; this.h = h; this.fit(); for (const q of [this.wide, this.fill, this.lay]) q.material.uniforms.px.value.set(1 / w, 1 / h); }
+  fit(){ const k = this.film ? 2 : 1; this.rt.setSize(Math.ceil(this.w / k), Math.ceil(this.h / k)); }
   render(r, write, read){
+    if (this.film) return this.scene(r, write, read);
     const reach = this.amount * PHOTO_BLUR.reach * this.h;
     for (const q of [this.wide, this.fill]){ const u = q.material.uniforms; u.tFar.value = far.rt.texture; u.reach.value = reach; }
     const a = this.wide.material.uniforms, b = this.fill.material.uniforms;
@@ -92,6 +112,14 @@ class BlurPass extends Pass {
     b.tDiffuse.value = this.rt.texture; b.tGlow.value = far.glow; b.taps.value = 14; b.gap.value = reach / Math.sqrt(this.taps) * 1.7;
     r.setRenderTarget(this.rt); this.wide.render(r);
     r.setRenderTarget(this.renderToScreen ? null : write); this.fill.render(r);
+  }
+  scene(r, write, read){
+    const reach = this.amount * PHOTO_BLUR.reach * this.h, a = this.wide.material.uniforms, b = this.lay.material.uniforms;
+    a.tFar.value = b.tFar.value = far.rt.texture; a.reach.value = b.reach.value = reach;
+    a.tDiffuse.value = b.tDiffuse.value = read.texture; a.taps.value = PHOTO_BLUR.scene;
+    b.tSoft.value = this.rt.texture; b.tGlow.value = far.glow; b.gap.value = Math.max(1.5, reach / Math.sqrt(PHOTO_BLUR.scene) * 1.4);
+    r.setRenderTarget(this.rt); this.wide.render(r);
+    r.setRenderTarget(this.renderToScreen ? null : write); this.lay.render(r);
   }
 }
 
@@ -101,8 +129,8 @@ class LookPass extends Pass {
   constructor(){
     super(); this.enabled = false;
     this.fsq = new FullScreenQuad(shader({ tDiffuse: val(null), much: val(0), sat: val(1), con: val(1), lift: val(0), gain: val(1), lines: val(0), low: val(new THREE.Vector3(1, 1, 1)),
-      high: val(new THREE.Vector3(1, 1, 1)), edges: val(0), grain: val(0), half2: val(new THREE.Vector2(0.5, 0.5)), size: val(new THREE.Vector2(1, 1)) }, `
-      uniform sampler2D tDiffuse; uniform float much, sat, con, lift, gain, lines, edges, grain; uniform vec3 low, high; uniform vec2 half2, size; varying vec2 vUv;
+      high: val(new THREE.Vector3(1, 1, 1)), edges: val(0), grain: val(0), seed: val(0), half2: val(new THREE.Vector2(0.5, 0.5)), size: val(new THREE.Vector2(1, 1)) }, `
+      uniform sampler2D tDiffuse; uniform float much, sat, con, lift, gain, lines, edges, grain, seed; uniform vec3 low, high; uniform vec2 half2, size; varying vec2 vUv;
       float hash(vec2 p){ vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
       void main(){
         vec3 src = texture2D(tDiffuse, vUv).rgb; const vec3 LUM = vec3(0.2126, 0.7152, 0.0722);
@@ -115,7 +143,7 @@ class LookPass extends Pass {
         c = mix(src, c, much);
         vec2 p = (vUv - 0.5) / half2;
         c *= 1.0 - edges * smoothstep(0.35, 1.5, length(p)) * 0.95;
-        vec2 cell = floor(vUv * size);
+        vec2 cell = floor(vUv * size) + seed;
         float n = hash(cell) + hash(cell + 91.7) - 1.0;
         c += n * grain * 0.2 * (1.0 - 0.55 * dot(c, LUM));
         gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
@@ -146,20 +174,22 @@ function depth(on){
 }
 
 let wants = { blur: 0 }, asked = null;
-/* what the picture wears now. o: { blur 0..1, focus m, filter (data/photo.js), much 0..1, edges 0..1, grain 0..1, frame (w/h, 0 whole) } */
+/* what the picture wears now. o: { blur 0..1, focus m (and `span` m on from there: everybody in it is sharp), filter (data/photo.js), much 0..1, edges 0..1, grain 0..1, frame (w/h, 0 whole),
+   film: a scene's (engine/film-look.js): the quick blur, `seed` the grain's, `hold` the depth is kept between two soft shots } */
 export function wearLook(o){
   build(); wants = o;
-  far.fsq.material.uniforms.focus.value = o.focus;
+  far.fsq.material.uniforms.focus.value = o.focus; far.fsq.material.uniforms.span.value = o.span || 0;
+  if (blur.film !== !!o.film){ blur.film = !!o.film; blur.fit(); }
   blur.amount = o.blur; blur.enabled = o.blur > 0; settle();
   const u = look.fsq.material.uniforms, f = o.filter;
   u.much.value = f.low ? o.much : 0;
   if (f.low){ u.sat.value = f.sat; u.con.value = f.con; u.lift.value = f.lift; u.gain.value = f.gain; u.lines.value = f.lines || 0; u.low.value.fromArray(f.low); u.high.value.fromArray(f.high); }
-  u.edges.value = o.edges; u.grain.value = o.grain;
+  u.edges.value = o.edges; u.grain.value = o.grain; u.seed.value = o.seed || 0;
   const a = innerWidth / innerHeight, s = share(o.frame);
   u.half2.value.set(s.w / 2, s.h / 2); u.size.value.set(900 * a, 900);
   look.enabled = u.much.value > 0 || o.edges > 0 || o.grain > 0;
 }
-function settle(){ const on = wants.blur > 0 || !!asked; far.enabled = on; depth(on); }
+function settle(){ const on = wants.blur > 0 || !!asked; far.enabled = on; depth(on || !!wants.hold); }
 export function dropLook(){
   if (!far) return;
   asked = null; wants = { blur: 0 };
@@ -181,6 +211,15 @@ export function answerFar(){
 // the saved picture is drawn with more taps than the live one
 export function fine(on){ if (blur) blur.taps = on ? PHOTO_BLUR.saved : PHOTO_BLUR.taps; }
 // how far out of focus something this far off is, 0..1
-export const softAt = (m) => clamp01(Math.max(0, Math.abs(m - wants.focus) - PHOTO_BLUR.deep) / m * PHOTO_BLUR.gain);
+export const softAt = (m) => clamp01(Math.max(0, Math.max(wants.focus - m, m - wants.focus - (wants.span || 0)) - PHOTO_BLUR.deep) / m * PHOTO_BLUR.gain);
+// the passes' own programs, built ahead of the first scene that wears them (engine/prewarm.js)
+export function warmLook(){
+  if (far) return;
+  build();
+  const rt = new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, depthBuffer: false }), was = renderer.getRenderTarget();
+  renderer.setRenderTarget(rt); for (const q of [far.fsq, blur.wide, blur.lay]) q.render(renderer);
+  renderer.setRenderTarget(null); look.fsq.render(renderer);   // (the last pass draws to the screen, which has a program of its own)
+  renderer.setRenderTarget(was); rt.dispose();
+}
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 export const lookPasses = () => ({ far: !!far && far.enabled, blur: !!blur && blur.enabled, look: !!look && look.enabled, depth: !!composer.renderTarget1.depthTexture });   // (for tests)

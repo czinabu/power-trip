@@ -396,7 +396,13 @@ trooper's is handheld and close in. A shot list says who is in the frame and for
 - **Left alone:** openings filmed by hand (`film`), title shots and ships.
 - **Sway** goes by CAMERA SWAY, and COMFORT and reduced motion have none: the trooper's quick zoom is a cut there too.
 
-`npm run smoke:camera` checks the close-up and each hero's style.
+- **The film look** (`src/engine/film-look.js`, numbers in `src/data/film-look.js`): whoever the shot is about stays sharp and the place
+  behind them goes soft, more the closer the frame; the place's own grade leans a step further, and there is a light grain. Nobody
+  sets it per scene: `inFocus` in `src/game/cutscene.js` says who a shot is about. A shot placed by hand (`rig`) is in focus
+  where it looks, so aim it at the face. Soft backgrounds need HIGH graphics and are dropped for the visit on a machine too slow for
+  them, LOW has none of the look, and Settings, "Film look in scenes", turns it off. It shares photo mode's passes (`docs/photo-mode.md`).
+
+`npm run smoke:camera` checks the close-up, each hero's style and the film look.
 
 ## Slide and wall-run
 

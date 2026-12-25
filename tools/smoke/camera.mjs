@@ -5,6 +5,7 @@
 // jumps, a touch gets the view back at once, whatever aims does it from the play view all along, the calm view never turns
 // the view, and COMFORT has neither. Where a giant stands over the place, the picture and a chapter's title tip up to it (src/world/giants.js).
 // A scene spends one real close-up, on one line, and is filmed in its hero's own way (src/data/scene-style.js).
+// It wears a film's look by the graphics setting and the switch: soft behind faces, sharp on the place, gone in play (src/engine/film-look.js).
 // Holding O turns the view to the objective and lets it back (src/game/look.js); on COMFORT it cuts there.
 //   npm run build && npm run smoke:camera            (HERO=jedi,mando runs just those heroes, ONLY=close the checks with that in their name)
 
@@ -34,11 +35,11 @@ const install = () => {
   const bearing = (l, s) => { const d = Math.atan2(s.x - l.p.x, s.z - l.p.z) - Math.atan2(l.f.x, l.f.z); return Math.atan2(Math.sin(d), Math.cos(d)) * DEG; };
 
   // a chapter's opening, every frame of it: the shot, the lens, and how much of the frame's height the hero's head takes
-  const film = (id) => {
+  const film = (id, each) => {
     if (G.cutscene) GAME.cutscene.skipScene(); GAME.startCampaign(); GAME.startChapter(GAME.chapters().findIndex(c => c.id === id)); G.mode = 'play'; run(20);
     const go = document.querySelector('#chapcard.open [data-go]'); if (go) go.click(); run(60, () => G.cutscene); need(G.cutscene, 'no opening');
     const F = [], head = camera.position.clone();
-    for (let i = 0; i < 6000 && G.cutscene; i++){ const l = frame(), s = GAME.cutscene.shotNow(); if (!s) break; player.rig.head.getWorldPosition(head); F.push({ ...l, ...s, up: l.p.y - head.y, share: 0.62 / (2 * l.p.distanceTo(head) * Math.tan(camera.fov / DEG / 2)) }); }
+    for (let i = 0; i < 6000 && G.cutscene; i++){ const l = frame(), s = GAME.cutscene.shotNow(); if (!s) break; if (each) each(); player.rig.head.getWorldPosition(head); F.push({ ...l, ...s, up: l.p.y - head.y, share: 0.62 / (2 * l.p.distanceTo(head) * Math.tan(camera.fov / DEG / 2)) }); }
     return F;
   };
   const TALK = { jedi: 'siege', mando: 'refuge', trooper: 'archive' };
@@ -90,6 +91,22 @@ const install = () => {
         for (const [L, n] of [[b, 'CAMERA SWAY off'], [c, 'COMFORT']]){ need(two(L) < 0.02, n + ' still sways ' + two(L).toFixed(3)); need(L.find(f => f.key).key === 'cut', n + ' still zooms'); }
       }
       note('on the pair, at most ' + two(S).toFixed(3) + ' degrees a frame');
+    },
+    'a scene wears a film look, and play never does'(){
+      const now = GAME.film.now, tier = (q) => { for (let i = 0; i < 4 && localStorage.getItem('jpt_quality') !== q; i++) GAME.cycleQuality(); need(localStorage.getItem('jpt_quality') === q, 'no ' + q + ' graphics'); };
+      const stub = gfx.composer.render, looks = () => GAME.photo.passes(), sharp = () => { const s = __drawn(() => { __frame(); const g = document.createElement('canvas'); g.width = 320; g.height = 180; const x = g.getContext('2d', { willReadFrequently: true }); x.drawImage(gfx.renderer.domElement, 0, 0); const d = x.getImageData(0, 0, 320, 180).data; let s = 0; for (let i = 4; i < d.length; i += 4) if (i % 1280) s += Math.abs(d[i + 1] - d[i - 3]); return s / 1e3; }); gfx.composer.render = stub; return s; };
+      let said = '', face = 0, place = 0;
+      try {
+        tier('high'); GAME.film.force(true); const head = camera.position.clone();
+        // every frame of an opening: soft whenever a face fills it, and the face itself in focus; sharp when it is of the place
+        film(TALK[G.hero], () => { const s = GAME.cutscene.shotNow(), f = now(); if (!s || f.k < 1) return;
+          if (s.key && s.kind === 'reverse'){ player.rig.head.getWorldPosition(head); const d = head.sub(camera.position).dot(camera.getWorldDirection(head.clone())); face++; need(f.blur > 0.4, 'nothing soft behind a close-up: ' + f.blur.toFixed(2)); need(Math.abs(d - f.near) < 0.5, 'the focus is ' + Math.abs(d - f.near).toFixed(1) + ' m off the face');
+            if (!said && face > 40){ const soft = sharp(); GAME.film.force(false); const plain = sharp(); need(now().k === 1 && !now().blur, 'a slow machine keeps the soft background'); GAME.film.force(true); G.filmLook = false; frame(); need(!now().worn && !looks().look, 'switched off, it stays'); G.filmLook = true; need(soft < plain * 0.9, 'the picture is as sharp as without it: ' + soft.toFixed(0) + ' and ' + plain.toFixed(0)); said = 'its edges ' + plain.toFixed(0) + ', then ' + soft.toFixed(0); } }
+          if (s.kind === 'goal'){ place++; need(f.blur === 0, 'the place itself is soft'); } });
+        need(face > 20 && place > 20, 'no close-up of the hero, or no goal: ' + face + ', ' + place); GAME.shared.opening.stop(); run(60); need(!now().worn && !Object.values(looks()).some(v => v), 'play still wears it: ' + JSON.stringify(looks()));
+        const seen = (q) => { tier(q); let blur = 0, k = 0; film(TALK[G.hero], () => { blur = Math.max(blur, now().blur); k = Math.max(k, now().k); }); return [blur, k]; };
+        let [blur, k] = seen('medium'); need(blur === 0 && k === 1, 'MEDIUM: blur ' + blur + ', colour ' + k); [blur, k] = seen('low'); need(!blur && !k, 'LOW wears it');
+      } finally { G.filmLook = true; gfx.composer.render = stub; tier('low'); } note(said);
     },
     'O looks to the objective and back'(){
       const spot = away(), rest = run(30).at(-1), yaw = G.yaw; hold('o', true); const L = run(60), there = L.at(-1), off = Math.abs(bearing(there, spot)); need(off < 4, 'it ended up ' + off.toFixed(0) + ' degrees off');

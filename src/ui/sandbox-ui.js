@@ -72,6 +72,7 @@ function jump(d){
 const SB_FORMS = ['shiicho', 'makashi', 'soresu', 'ataru', 'djemso', 'shien', 'niman', 'juyo', 'jarkai'];   // (a magnaguard always fights with its staff)
 function pill(id, on){ const el = $(id); el.classList.toggle('on', on); el.querySelector('.setval').textContent = on ? 'ON' : 'OFF'; }
 const LATER = 'Later in the campaign';
+const FRONT_BTN = [['sbfront', 'grassland'], ['sbtrench', 'icefront']];   // the big battles (game/sandbox-front.js)
 const HIDDEN = '? ? ?';   // anything the story hasn't reached yet shows no name, so the menu spoils nothing
 function render(){
   const full = sandboxIsFull(), prog = sandboxProgress();
@@ -86,7 +87,7 @@ function render(){
   $('sbside').innerHTML = [factionOf('empire'), ...WAY_FACTIONS].map(f => { const ok = sideOffered(f.key);
     return `<span data-side="${f.key}" class="${f.key === SB.side ? 'on' : ''}${ok ? '' : ' locked'}"${ok ? '' : ` title="${LATER}"`}>${ok ? f.short : HIDDEN}</span>`; }).join('');
   $('sbsidehow').textContent = 'They ' + factionOf(SB.side).how + '.';
-  $('sbfront').classList.toggle('off', !mapOffered('grassland'));
+  for (const [id, map] of FRONT_BTN) $(id).classList.toggle('off', !mapOffered(map));
   $('sbreplay').classList.toggle('off', !battleArmed());
   const mapNm = (id) => { const m = SANDBOX_MAPS.find(o => o.id === id); return m ? (typeof m.nm === 'object' ? heroKey(m.nm) : m.nm) : ''; };
   $('sbsaves').innerHTML = savedSetups().map((v, i) => {
@@ -139,7 +140,7 @@ panel.addEventListener('click', (e) => {
   if (sv){ if (saveSetup(+sv.dataset.save)) showBanner('', 'SETUP SAVED TO SLOT ' + (+sv.dataset.save + 1), 1.2); render(); return; }
   if (ld){ if (loadSetup(+ld.dataset.load)){ showBsim(false); openBattleSetup(); } return; }
   if (t.closest('#sbbattle')){ showBsim(false); openBattleSetup(); return; }
-  if (t.closest('#sbfront')){ closeSandboxPanel(); sandboxFront(); return; }
+  { const f = FRONT_BTN.find(([id]) => t.closest('#' + id)); if (f){ closeSandboxPanel(); sandboxFront(f[1]); return; } }
   if (t.closest('#sbreplay')){ closeSandboxPanel(); replayBattle(); return; }
   if (map){ if (map.dataset.map !== SB.map){ setSandboxMap(map.dataset.map); render(); } return; }
   if (n){ SB.count = +n.dataset.n; render(); return; }

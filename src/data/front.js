@@ -93,7 +93,8 @@ export const FRONT = {
   /* ---------- the whole line goes ---------- */
   charge: { wait: 2.4, men: 13, time: 13, run: 6.6, blast: [0.5, 1.1] },   // s before it, men to a stretch, the longest it takes, their pace, s between shells
 };
-FRONT.kinds = { officer: FRONT.officer, gun: FRONT.gun, shield: FRONT.shield };
+FRONT.battery = { type: 'officer', hp: 4, guard: { grunt: 2, blaster: 2 }, off: 1.2, name: 'THE GUN', task: 'TAKE THE GUN · BRING ITS CAPTAIN DOWN' };   // a big gun already there (the map's own), and the man giving it its marks
+FRONT.kinds = { officer: FRONT.officer, gun: FRONT.gun, shield: FRONT.shield, battery: FRONT.battery };
 
 // the words it says (WORDS.x: a string, or one a hero, or [banner, line])
 export const FRONT_WORDS = {
@@ -131,6 +132,9 @@ export const FRONT_WORDS = {
    line, first to last (yours is one longer: the last is where the charge ends) · back[line][stretch]: what holds theirs, and
    where it stands · garrison: once the line is broken and the rest of the mission is fought, where each stretch's men are kneeling:
    [objective after it][stretch] = [[x, z, yaw, up], …] (yaw: Math.PI looks south · up: 1, he is on his feet, behind bags a kneeling man can't see over)
+   tries: how many times they have to have pushed before the army goes · away: m a push keeps off the heroes, if not FRONT.push.away
+   men: how many, on a map too small for FRONT's: { men: [yours, theirs], behind, charge } · words: its own, over FRONT_WORDS · par: s
+   a good run takes (data/medals.js) · places are as the map was laid out, like a mission's (world/spread.js moves them); lines and stretches are as it stands
    hold: a line yours defend. from: the line it begins on (0 is the one they fall back to) · pushes: how many each stretch gets · first,
    every: s to the first, and between them · both: after this many they come two at a time · stand: s a stretch lasts with nobody there ·
    after: s between the last of it and the objective ending · groups: who comes, the first push, the second… (the last one repeats) */
@@ -162,6 +166,7 @@ export const FRONTS = {
     ahead: -1,
     stretches: [{ name: 'THE LEFT', x: [-45, -15] }, { name: 'THE CENTRE', x: [-13, 13] }, { name: 'THE RIGHT', x: [15, 45] }],
     ours: [32, 11, 11], theirs: [7, -20, -47], rear: -60,
+    par: 130,
     hold: { from: 1, pushes: 2, first: 9, every: [4, 7], both: 1, stand: 13, after: 1.6,
       groups: [{ grunt: 4, blaster: 2 }, { grunt: 5, blaster: 2 }, { grunt: 4, blaster: 2, phalanx: 1 }, { grunt: 5, blaster: 2, grenadier: 1 }, { grunt: 4, blaster: 2, lancer: 1 }, { grunt: 5, blaster: 2, brute: 1 }] },
     stops: [[-34, -21], [0, -21], [35, -21]],
@@ -179,6 +184,27 @@ export const FRONTS = {
       [[[-37, 35.4, 3.14, 1], [-29, 35.4, 3.14, 1], [-26, 35.4, 3.14, 1], [-20, 31.4, 3.14, 1], [-14, 31.4, 3.14, 1]],
        [[-9, 31.4, 3.14, 1], [9, 31.4, 3.14, 1]],
        [[14, 31.4, 3.14, 1], [20, 31.4, 3.14, 1], [26, 35.4, 3.14, 1], [29, 35.4, 3.14, 1], [37, 35.4, 3.14, 1]]],
+    ],
+  },
+  // THE RELAY SPIRE (the trooper's Last Assault): the company is pinned on the beach by three guns. Take one and it is yours, until they come for it
+  relay: {
+    ahead: 1, par: 120,
+    men: { men: [6, 6], behind: 3, charge: 8 },
+    words: { first: { trooper: ['THE COMPANY IS PINNED', 'Take a gun, and the men in front of it can move up.'] },
+      charge: ['ALL THREE ARE OURS', 'Everyone up. Go with them.'], hud: { charge: 'ALL THE WAY TO THE SPIRE', ahead: 'THEY\'LL WANT THE GUNS BACK' } },
+    stretches: [{ name: 'THE RIGHT GUN', x: [-41, -20] }, { name: 'THE MIDDLE GUN', x: [-9, 14] }, { name: 'THE LEFT GUN', x: [17, 40] }],
+    ours: [-25, -7, 7], theirs: [-4, 14, 32], rear: 38,
+    stops: [[-18, -8], [17, -5], [0, 1]],
+    need: 1, tries: 2, away: 14,
+    back: [
+      [{ kind: 'battery', at: [-18, -8], guard: { grunt: 2, blaster: 2, grenadier: 1 } }, { kind: 'battery', at: [0, 1], guard: { grunt: 3, blaster: 2, lancer: 1 } }, { kind: 'battery', at: [17, -5], guard: { grunt: 1, blaster: 2, phalanx: 1, sniper: 1 } }],
+      [{ kind: 'officer', at: [-22, 11] }, { kind: 'officer', at: [6, 11] }, { kind: 'officer', at: [21, 11] }],
+    ],
+    garrison: [
+      // HOLD THE LIFT DOOR: in a ring round it with you, looking out
+      [[[-9, 4, -2.4], [-10, 9, -1.6], [-8.5, 14, -1]],
+       [[-3, 0.5, 3.1], [3, 0.5, 3.1]],
+       [[9, 4, 2.4], [10, 9, 1.6], [8.5, 14, 1]]],
     ],
   },
 };

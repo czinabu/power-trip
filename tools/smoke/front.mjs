@@ -7,6 +7,8 @@
 //   flank    a stretch two lines behind its neighbour gives way by itself
 //   push     held: they break, and the line goes on. Left: a line lost, never the first one, and never the mission
 //   charge   every stretch far enough: the army goes, the objective ends, and they hold ground through the next ones
+//   trench   a line you hold (Hoth): broken on the trench, or cut off at its officer, or left: it falls back and is taken back · then the walker
+//   guns     the relay's three guns: they shell you, taken they are yours, and they want them back before the army goes
 //   sandbox  from the panel: it starts, is won, swept away, started again after a fall, and left behind for a mission
 //   sides    an arcade contract and a remix with it, whoever's troops they are: the rows stand, and none of them wander off
 //   again    a retry past it finds them in their places; another mission after it has nothing left over
@@ -84,6 +86,33 @@ const PARTS = {
     T.need(w.men.filter(m => m.side === 1).length === 0, 'some of theirs are still in the field'); T.need(w.men.filter(m => m.side === 0 && m.slot && !m.leave).length >= 10, 'nobody holds the gate with you');
     GAME.skipObjective(); T.need(T.until(() => T.M().i === 2 && T.M().o, 1200), 'no last stand'); T.step(60); T.need(w.post === 1, 'they stayed at the gate');
   }],
+  trench: ['mando', () => {
+    K.begin('icefront'); const w = K.W(), H = w.D.hold; T.need(w.sec.every(s => s.k === H.from && s.left === H.pushes), 'it does not begin in the trench');
+    T.need(K.ours(1).filter(m => m.slot.stand && m.slot.y > 0.2).length >= 3, 'nobody is up on the firing step');
+    const beat = (s) => T.need(T.until(() => { if (!s.push) return true; T.put(s.xc, w.D.ours[s.k] + 3); for (const m of K.theirs(s.i)) if (m.push && m.e && !m.e.dead) T.hit(m.e, 99999); return false; }, 1500), 'a push nobody could end');
+    const next = (want) => { const p = T.P().clone(); w.pushes = 0; w.pushT = 0; T.put(want.xc, 40); T.need(T.until(() => want.push, 300), 'they never come at ' + want.name); w.pushT = 1e6; T.put(p.x, p.z); };   // (the first of all comes where you are)
+    // held twice: that stretch is done, and not before
+    let s = K.sec(0); T.put(0, 40); next(s); beat(s); T.need(s.k === 1 && s.ph === 'hold' && s.left === 1, 'one push should not settle it: ' + s.k + s.ph + s.left); T.step(120); T.need(s.k === 1, 'it was settled early');
+    next(s); beat(s); K.takes(0, 2);
+    // what sends them brought down: done at once, and whoever was on the way goes back
+    s = K.sec(2); next(s); T.step(60); const b = K.down(2); T.need(b.kind === 'shield', 'who holds the right'); K.takes(2, 2); T.need(!s.push && !K.theirs(2).some(m => m.push), 'they are still coming');
+    // left alone: it falls back to the rear trench, and an officer holds what they took; nothing is lost but that
+    s = K.sec(1); T.put(-60, 40); next(s); T.need(T.until(() => s.k === 0, 3600), 'nobody there, and it holds'); T.need(T.M().i === 0 && GAME.G.mode === 'play', 'it cost more than the trench');
+    T.need(T.until(() => s.backs[0].st === 'up', 300), 'nobody holds the trench they took'); T.step(400); T.need(K.ours(1).some(m => m.z > 26), 'they never fell back');
+    K.down(1); K.takes(1, 1); T.need(!w.fin, 'over with one stretch still to come'); K.down(1);
+    T.need(T.until(() => w.stage === 'after', 900), 'it never ends'); T.need(T.until(() => T.M().i === 1 && T.M().o, 1200), 'the walker never came'); T.step(300);
+    T.need(K.ours(0).length + K.ours(1).length + K.ours(2).length >= 9 && !w.men.some(m => m.side === 1), 'nobody left in the trench');
+  }],
+  guns: ['trooper', () => {
+    K.begin('lastassault'); const w = K.W(); T.need(w.sec.every(s => s.backs[0].kind === 'battery' && s.backs[0].st === 'up'), 'three guns, and somebody at each'); GAME.player.hp = 1e6;
+    const g = w.sec[1].backs[0], A = GAME.shared.spreadAt(0, 1); T.need(Math.hypot(g.x - A[0], g.z - A[1]) < 0.1, 'the gun is not where the map put it');
+    for (const i of [1, 0, 2]){ K.down(i); K.takes(i, 1); T.need(!w.fin, 'the army goes before they have tried for the guns'); }
+    T.step(300); T.need(!w.fin && w.pushes < w.D.tries, 'it was over with the guns');
+    for (let n = 0; n < w.D.tries; n++){ T.put(0, -34); w.pushT = 0; T.need(T.until(() => w.sec.some(s => s.push), 600), 'they never want one back'); const s = w.sec.find(s => s.push);
+      T.need(T.until(() => { if (!s.push) return true; T.put(s.xc, w.D.ours[s.k] - 3); for (const m of K.theirs(s.i)) if (m.push && m.e && !m.e.dead) T.hit(m.e, 99999); return false; }, 1500), 'a push nobody could end'); }
+    T.need(T.until(() => w.fin && w.fin.go, 900), 'the army never goes'); T.need(T.until(() => w.stage === 'after', 2400), 'the charge never ends');
+    T.need(T.until(() => T.M().i === 1 && T.M().o, 1200), 'no lift door'); T.step(400); T.need(w.men.filter(m => m.side === 0 && !m.leave).length >= 6, 'nobody holds the door with you');
+  }],
   sandbox: ['jedi', () => {
     GAME.startSandbox(); const n = GAME.solids.length; GAME.front.sandbox();
     T.need(T.until(() => GAME.G.mode === 'play', 300), 'no sandbox'); const w = K.W();
@@ -92,6 +121,7 @@ const PARTS = {
     for (let k = 1; k <= w.D.need; k++) for (const i of [1, 0, 2]) if (K.sec(i).k < k && K.sec(i).ph === 'hold') K.at(i, k); else T.until(() => K.sec(i).k >= k, 900);
     T.need(T.until(() => w.stage === 'after', 3000), 'it is never won'); T.step(120); T.need(w.on && w.men.every(m => m.side === 0 || m.leave), 'after it');
     GAME.sandboxClear(); T.need(!w.on && !w.men.length && !GAME.enemies.length, 'clearing the floor leaves some of it');
+    GAME.front.sandbox('icefront'); T.step(60); T.need(w.on && w.sec.every(s => s.k === 1) && GAME.shared.levelDef.layout === 'icefront', 'no trench in the sandbox');
     GAME.front.sandbox(); T.step(60); GAME.startSandbox({ replay: true }); T.step(30); T.need(w.on && w.stage === 'front', 'a fall does not start it over');
     GAME.sandboxSpawn('grunt'); T.step(30); T.need(GAME.enemies.some(e => !e.line), 'nobody else can be called in');
     T.start('refuge', 0); T.step(5); T.need(!w.on && !GAME.front.men.length, 'it came along to a mission');

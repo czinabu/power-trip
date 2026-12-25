@@ -12,6 +12,7 @@
 // foes are (FOE_TIER_AT, the waves-deep the foes are scaled as) and the duellists' health.
 
 import { MISSIONS } from './missions.js';
+import { FRONTS } from './front.js';
 import { isSideId, sideQuest } from './side-quests.js';
 import { isRaidId, raidMission } from './raids.js';
 import { dealTwists, deckName } from './twist-deck.js';
@@ -58,10 +59,15 @@ const KIND = {
   front: { name: 'THE FRONT', titles: ['THE LINE MOVES', 'OVER THE TOP', 'RIDGE BY RIDGE'],
     say: [ { jedi: 'Two armies, and neither can move. Break what holds their line together, stretch by stretch, and yours will take the ground.', mando: 'Big fight, going nowhere. Something holds each piece of their line up. Take it out, and ours move.', trooper: 'The line is stuck. Find what holds each stretch of theirs together and knock it out. The company does the rest.' },
            { jedi: 'An officer, a gun, a shield. Each stretch of their line leans on one. Take it away.', mando: 'Officer, gun or shield. Every stretch leans on one. Go get it.', trooper: 'Officer, gun or shield. Take out whichever holds the stretch, and listen for their horn.' } ] },
+  // (a front you hold: data/front.js FRONTS.x.hold)
+  frontHold: { name: 'HOLD THE LINE', titles: ['END TO END', 'THE LINE HOLDS', 'THEY COME AT DAWN'],
+    say: [ { jedi: 'They will come at the trench from end to end. Your men can hold most of it. Be where they cannot.', mando: 'They\'re coming at the whole trench. Our people hold most of it. You take the part that\'s breaking.', trooper: 'Expect them all along the trench. The company holds most of it. Go where it bends.' },
+           { jedi: 'Listen for the horn. If a stretch falls, take it back. Or cross the snow and end it where it starts.', mando: 'Listen for the horn. Lose a stretch, take it back. Or go out there and drop whoever\'s sending them.', trooper: 'Horn means they\'re coming. Lose a stretch, retake it. Or push out and drop whoever is sending them.' } ] },
   extract: { name: 'EXTRACT', titles: ['GRAB AND GO', 'LAST SHIP OUT', 'WHEELS UP'],
     say: [ { jedi: 'Take it, then get to the landing zone. Everyone will come. The ship will not be long.', mando: 'Grab it, get to the landing zone, stay alive till the ship\'s down.', trooper: 'Secure the package and get to the landing zone. Expect everyone. Hold for pickup.' },
            { jedi: 'Taking it is easy. Leaving with it is the contract.', mando: 'Easy to take. Hard to leave with.', trooper: 'The pickup is the easy part. Hold the landing zone until the ship is down.' } ] },
 };
+const wordsFor = (o) => o.kind === 'front' && FRONTS[o.map].hold ? 'frontHold' : o.kind;
 export const kindName = (k) => (KIND[k] || {}).name || String(k).toUpperCase();
 
 // who can turn up, by threat (each tier adds to the one before)
@@ -176,7 +182,7 @@ export function arcadeContract(seed){
   const twist = tr < 0.55 ? null : tr < 0.72 ? 'veterans' : tr < 0.88 ? 'swarm' : 'glass';
   const objectives = clone(src.objectives.slice(from, from + len)).map(o => {
     rerollObjective(o, r, threat, twist === 'swarm'); if (o.twist && STORY_TWISTS.has(o.twist.kind)) delete o.twist;
-    o.say = r.pick((KIND[o.kind] || KIND.hold).say);
+    o.say = r.pick((KIND[wordsFor(o)] || KIND.hold).say);
     return o;
   });
   // a SIGNATURE twist (data/twist-deck.js) on one of its objectives, more often the higher the threat; at threat 4 and 5
@@ -189,9 +195,9 @@ export function arcadeContract(seed){
     ...src,
     id: ARCADE_PREFIX + seed, arcade: true, seed, source: src.id, threat, twist, kinds, sig: sig.map(deckName),
     trial: false, campaignOnly: false, story: undefined, opening: undefined,
-    title: r.pick((KIND[lead.kind] || KIND.hold).titles),
+    title: r.pick((KIND[wordsFor(lead)] || KIND.hold).titles),
     place: where,
-    blurb: kinds.map(kindName).join(' · ').toLowerCase(),
+    blurb: objectives.map(o => kindName(wordsFor(o))).join(' · ').toLowerCase(),
     level: { ...src.level, name: 'CHALLENGE — ' + where, sub: lead.task || '' },   // (per hero, like a mission's own sub)
     start: lead.start || src.start,
     kit: KIT_AT[threat - 1] + (twist === 'glass' ? 1 : 0),

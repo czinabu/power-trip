@@ -183,8 +183,8 @@ function targetFor(m){
     const s = d + dx * 0.9 + rand(0, 10) - (o.push ? 9 : 0);
     if (s < bs){ bs = s; best = o; }
   }
-  if (!best && m.side === YOURS) for (const e of enemies){   // (nobody of a row left to shoot at: whoever else of theirs is about)
-    if (e.dead || e.converted || e.line) continue;
+  if (!best && m.side === YOURS) for (const e of enemies){   // (nobody of a row left to shoot at: whoever else of theirs is about, but a duel is the hero's)
+    if (e.dead || e.converted || e.line || e.champion || e.boss || e.named) continue;
     const p = e.group.position, d = Math.hypot(p.x - m.x, p.z - m.z);
     if (d < 30 && d < bs){ bs = d; best = { x: p.x, y: p.y, z: p.z, e, st: 'up' }; }
   }
@@ -312,7 +312,8 @@ function wakeBack(b){   // he is there in person from now on, and whoever guards
   b.e = e; b.st = 'up';
   if (b.kind === 'shield' && !b.light) b.light = makeLight(b.x, b.z, b.yaw, F.shield, y);
   let n = 0;
-  for (const type in K.guard) for (let i = 0; i < K.guard[type]; i++, n++){
+  const guard = b.guard || K.guard;
+  for (const type in guard) for (let i = 0; i < guard[type]; i++, n++){
     const side = n % 2 ? -1 : 1, x = b.x + side * (2.6 + n * 0.4), z = b.z - look(b.yaw) * 0.6;
     if (spotBlocked(x, z, 0.5)) continue;
     const m = newMan(THEIRS, b.sec, b.line, { x, z, y: groundAt(x, z, 4), yaw: b.yaw, stand: type !== 'blaster', over: 0 }, { x, z }, 'down');
@@ -348,7 +349,9 @@ function downBack(b){
    ============================================================ */
 const TOP = () => W.D.theirs.length - 1;
 const HOLD = () => W.D.hold;   // (a line yours defend: data/front.js)
-const T_ = (k) => (HOLD() && T.hold[k]) || T[k];
+const T_ = (k) => (W.D.words && W.D.words[k]) || (HOLD() && T.hold[k]) || T[k];
+const N_ = () => W.D.men || F;   // how many: a small map's own (men: [yours, theirs], behind, charge)
+const most = () => N_().men;
 const wants = (s) => W.fin && W.fin.go ? W.D.ours.length - 1 : s.ph === 'go' || s.ph === 'break' ? s.k + (s.ph === 'go' ? 1 : 0) : s.k;   // the line yours should be on
 const centre = (s, side) => ({ x: s.xc, z: (side ? W.D.theirs : W.D.ours)[Math.min(s.k, (side ? W.D.theirs : W.D.ours).length - 1)] });
 function cry(s, list, color){
@@ -375,7 +378,7 @@ function breakRow(s, why){
       const m = newMan(THEIRS, s.i, s.k, e.line.place, from, 'up'); if (m){ m.e = e; e.line.m = m; m.type = b.e.type; }
     }
     downBack(b);
-    if (why === 'back' && b.kind !== 'officer') breakLine(V3(from.x, 0, from.z), b.e, 12);   // (an officer's own fall does it: enemies/tactics.js)
+    if (why === 'back' && F.kinds[b.kind].type !== 'officer') breakLine(V3(from.x, 0, from.z), b.e, 12);   // (an officer's own fall does it: enemies/tactics.js)
   }
   for (const m of W.men) if (m.side === THEIRS && m.sec === s.i && up(m) && (m.line === s.k || m.push)) retreat(m, s.i, s.k + 1);
   const at = centre(s, THEIRS); eventAll('horn', V3(at.x, 1.6, at.z), { down: 1 });
@@ -398,14 +401,14 @@ function fallBack(s){
   s.push = null;
   const b = s.backs[s.k - 1];
   s.k--; s.ph = 'hold'; s.t = 0; s.loss = [rand(3, 6), rand(3, 6)]; s.pool = Math.max(3, Math.round(F.pool * 0.6)); s.refT = 1;
-  if (b){ b.st = 'wait'; b.kind = 'officer'; b.e = null; b.nest = b.nest || null; }   // (somebody has to hold it now: an officer comes up with them)
+  if (b){ b.st = 'wait'; if (b.kind !== 'battery') b.kind = 'officer'; b.e = null; b.nest = b.nest || null; }   // (somebody has to hold it now: an officer comes up with them)
   for (const m of W.men) if (m.side === THEIRS && m.sec === s.i && up(m) && (m.line === s.k + 1 || m.push)){
     const P = freePlace(THEIRS, s.i, s.k);
     if (!P) continue;
     m.push = false; m.line = s.k; if (m.e && m.e.line) m.e.line.post = 'row';
     sendMan(m, P, rand(0, 0.8));
   }
-  while (rowOf(THEIRS, s.i, s.k + 1).length < F.behind && reinforce(THEIRS, s, s.k + 1)) ;
+  while (rowOf(THEIRS, s.i, s.k + 1).length < N_().behind && reinforce(THEIRS, s, s.k + 1)) ;
   showBanner('', T_('lost')(s.name), 2.2); cry(s, T.cries.back, '#ffb3a6'); S.uiDeny();
 }
 // one more, up from behind
@@ -421,7 +424,7 @@ function reinforce(side, s, k){
 
 function stepSec(s, dt){
   s.t -= dt;
-  const n = Math.round(F.men[0] * few());
+  const n = Math.round(most()[0] * few());
   // yours: wherever the line is, they go; and whoever fell is made up from behind
   if (s.at !== wants(s)){
     const fwd = wants(s) > s.at; s.at = wants(s);
@@ -445,7 +448,7 @@ function stepSec(s, dt){
   // HOLD
   lineLosses(s, dt);
   if (s.k >= TOP()) return;
-  const b = s.backs[s.k], row = rowOf(THEIRS, s.i, s.k), full = Math.round((F.men[1] + W.more) * few());
+  const b = s.backs[s.k], row = rowOf(THEIRS, s.i, s.k), full = Math.round((most()[1] + W.more) * few());
   if (b && b.st === 'down'){ if (s.t <= -1.2) breakRow(s, 'back'); return; }   // (it fell before the line got here)
   mark(b, b.st === 'up' && !W.fin);
   if (row.length < full && (s.refT -= dt) <= 0 && (s.owed > 0 || s.pool > 0)){ s.refT = rand(F.refill[0], F.refill[1]); if (reinforce(THEIRS, s, s.k)){ if (s.owed > 0) s.owed--; else s.pool--; } }
@@ -458,7 +461,7 @@ function take(s){
   s.k++; s.ph = 'hold'; s.t = 0; s.pool = F.pool; s.owed = 0; s.refT = rand(1, 2); s.loss = [rand(4, 8), rand(3, 6)]; s.flankT = 0;
   for (const m of rowOf(YOURS, s.i, s.k)) if (m.st !== 'run' && Math.random() < 0.4){ m.st = 'cheer'; m.t = rand(0.7, 1.4); m.k = Math.random(); }
   // the next line back is being dug while this one is fought over
-  if (W.host && s.k < TOP()) while (rowOf(THEIRS, s.i, s.k + 1).length < F.behind && reinforce(THEIRS, s, s.k + 1)) ;
+  if (W.host && s.k < TOP()) while (rowOf(THEIRS, s.i, s.k + 1).length < N_().behind && reinforce(THEIRS, s, s.k + 1)) ;
 }
 
 /* ---------- they push ---------- */
@@ -471,8 +474,8 @@ function pushTime(dt){
     W.pushT = rand(N.every[0], N.every[1]); can[0].left--;
     return startPush(can[0], N.groups[Math.min(W.pushes, N.groups.length - 1)]);
   }
-  const P = F.push, all = W.sec.reduce((n, s) => n + s.k, 0);
-  const can = W.sec.filter(s => s.ph === 'hold' && s.k >= 1 && s.k < TOP() && s.backs[s.k] && s.backs[s.k].st === 'up' && nearRow(s) > P.away);
+  const P = F.push, all = W.sec.reduce((n, s) => n + s.k, 0), away = W.D.away ?? P.away;
+  const can = W.sec.filter(s => s.ph === 'hold' && s.k >= 1 && s.k < TOP() && s.backs[s.k] && s.backs[s.k].st === 'up' && nearRow(s) > away);
   if (all < P.from || !can.length){ W.pushT = 3; return; }
   const s = can.sort((a, b) => nearRow(b) - nearRow(a))[0];
   W.pushT = rand(P.every[0], P.every[1]);
@@ -534,9 +537,10 @@ function finale(dt){
   const C = F.charge;
   if (!W.fin){
     if (W.sec.some(s => s.k < W.D.need || s.ph !== 'hold' || s.push)) return;
+    if (W.pushes < (W.D.tries || 0) && W.sec.some(s => s.k < TOP() && s.backs[s.k] && s.backs[s.k].st !== 'down')){ W.pushT = Math.min(W.pushT, 2.5); return; }   // (they have to have tried for it first)
     if (HOLD()){ W.fin = { t: HOLD().after, go: false, held: true }; eventAll('horn', V3(playerPos().x, 2, W.D.theirs[1]), { down: 1 }); return; }
     W.fin = { t: C.wait, go: false, blast: 1 };
-    showBanner(T.charge[0], T.charge[1], 3, { kicker: 'ALL ALONG THE LINE' });
+    showBanner(T_('charge')[0], T_('charge')[1], 3, { kicker: 'ALL ALONG THE LINE' });
     for (const s of W.sec) for (const b of s.backs) mark(b, false);
     eventAll('horn', V3(playerPos().x, 2, W.D.ours[0]));
     return;
@@ -549,7 +553,7 @@ function finale(dt){
       s.ph = 'go';
       for (const b of s.backs) if (b.st === 'up'){ if (nearestHero(b.x, b.z) > 16 && b.e){ quietly(b.e); } downBack(b); }
       for (const m of [...W.men]) if (m.side === THEIRS && m.sec === s.i && up(m)){ if (m.e && nearestHero(m.x, m.z) < 11) continue; leave(m); }
-      for (let i = 0; i < Math.round((C.men - F.men[0]) * few()); i++) reinforce(YOURS, s, s.k);
+      for (let i = 0; i < Math.round(((W.D.men ? W.D.men.charge : C.men) - most()[0]) * few()); i++) reinforce(YOURS, s, s.k);
     }
   }
 }
@@ -695,7 +699,9 @@ function newBearer(s, was){
 }
 
 /* AFTER IT IS WON: yours hold the ground they took while the rest of the mission is fought (D.garrison) */
-const posted = (s) => { const A = W.D.garrison; return A ? (A[Math.min(W.post, A.length - 1)][s.i] || []).map(([x, z, yaw, up], i) => ({ i, x, z, y: groundAt(x, z, 4), yaw, stand: !!up, over: 0.05 })) : []; };
+const placed = (at) => shared.spreadAt ? shared.spreadAt(at[0], at[1]) : at;   // (a map built wider than it was laid out: world/spread.js)
+const xz = (x, z) => { const p = placed([x, z]); return { x: p[0], z: p[1] }; };
+const posted = (s) => { const A = W.D.garrison; return A ? (A[Math.min(W.post, A.length - 1)][s.i] || []).map(([x, z, yaw, up], i) => ({ i, ...xz(x, z), y: groundAt(...placed([x, z]), 4), yaw, stand: !!up, over: 0.05 })) : []; };
 const beside = (p) => ({ ...p, x: p.x + 1.4, z: p.z - W.D.ahead * 1.2, stand: true });   // (where the colours stand)
 function garrison(dt){
   for (const s of W.sec){
@@ -728,8 +734,8 @@ export function setupFront(map, stage = 'front', host = true, post = 0, more = 0
   if (!D) return false;
   Object.assign(W, { on: true, host, D, stage, running: false, gt: 0, pushT: D.hold ? D.hold.first : F.push.first, fin: null, told: false, post, more, pushes: 0, aimed: null, sec: [], men: [], anchors: [] });
   beginLook(); battleOnField(true);
-  const f = few(), dz = D.ahead, cap = [Math.round((F.men[0] + 5) * 3 * f) + 12, Math.round((F.men[1] + F.behind + 4 + more * 2) * 3 * f) + 12];
-  W.places = [YOURS, THEIRS].map(side => D.stretches.map(s => (side ? D.theirs : D.ours).map((z, k) => placesOn(z, s.x[0], s.x[1], k === D.ours.length - 1 && !side ? F.charge.men : F.men[side] + (side ? more : 0), side ? -dz : dz))));
+  const f = few(), dz = D.ahead, men = most(), behind = N_().behind, cap = [Math.round((men[0] + 5) * 3 * f) + 12, Math.round((men[1] + behind + 4 + more * 2) * 3 * f) + 12];
+  W.places = [YOURS, THEIRS].map(side => D.stretches.map(s => (side ? D.theirs : D.ours).map((z, k) => placesOn(z, s.x[0], s.x[1], k === D.ours.length - 1 && !side ? (D.men ? D.men.charge : F.charge.men) : men[side] + (side ? more : 0), side ? -dz : dz))));
   W.crowd = [[W.look.t, cap[0], { variant: 0, cell: CELL.near }], [foeType('blaster'), cap[1], { variant: 1, cell: CELL.far }]].map(([t, n, o]) => { const crowd = crowdOf(t, n, o); scene.add(crowd.group); return { crowd, free: Array.from({ length: n }, (_, i) => n - 1 - i) }; });
   if (D.hold) W.places[YOURS][D.need] = W.places[YOURS][D.hold.from];   // (held is held: they stay where they are)
   const from = D.hold ? D.hold.from : 0;   // (the line it begins on)
@@ -737,13 +743,13 @@ export function setupFront(map, stage = 'front', host = true, post = 0, more = 0
   const flagOf = isMando() ? [0xb8682a, 0xf1e2c0, 'mando'] : [0x2f6fd0, 0xf2f4f8, 'legion'];
   D.stretches.forEach((d, i) => {
     const s = { i, name: d.name, x: d.x, xc: (d.x[0] + d.x[1]) / 2, k: 0, ph: 'hold', t: 0, at: 0, left: D.hold ? D.hold.pushes : 0, pool: F.pool, owed: 0, refT: 2, refO: 2, loss: [rand(4, 8), rand(3, 7)], flankT: 0, push: null, cheer: 0, post: -1 };
-    s.backs = D.back.map((L, k) => { const q = L[i], x = q.at[0], z = q.at[1]; return { kind: q.kind, x, z, yaw: dz > 0 ? Math.PI : 0, sec: i, line: k, st: stage === 'front' && k >= from ? 'wait' : 'down', e: null, nest: null, light: null, m: null }; });
+    s.backs = D.back.map((L, k) => { const q = L[i], [x, z] = placed(q.at); return { kind: q.kind, guard: q.guard, x, z, yaw: dz > 0 ? Math.PI : 0, sec: i, line: k, st: stage === 'front' && k >= from ? 'wait' : 'down', e: null, nest: null, light: null, m: null }; });
     if (stage === 'front') for (const b of s.backs) if (b.kind === 'gun') b.nest = makeNest(b.x, b.z, b.yaw, groundAt(b.x, b.z, 4));
     W.sec.push(s);
     const k0 = stage === 'front' ? from : D.ours.length - 1; s.at = k0; s.k = stage === 'front' ? from : TOP();
     if (stage !== 'front'){ s.post = post; s.G = posted(s); }
-    (s.G || placesFor(YOURS, k0, i).slice(0, Math.max(3, Math.round(F.men[0] * f)))).forEach(p => { newMan(YOURS, i, k0, p, p, Math.random() < 0.5 ? 'up' : 'down'); });
-    if (host && stage === 'front') for (const [k, n] of [[from, F.men[1] + more], [from + 1, F.behind]]){
+    (s.G || placesFor(YOURS, k0, i).slice(0, Math.max(3, Math.round(men[0] * f)))).forEach(p => { newMan(YOURS, i, k0, p, p, Math.random() < 0.5 ? 'up' : 'down'); });
+    if (host && stage === 'front') for (const [k, n] of [[from, men[1] + more], [from + 1, behind]]){
       const P = placesFor(THEIRS, k, i), m = Math.round(n * f), step = P.length / Math.min(m, P.length);
       for (let j = 0; j < Math.min(m, P.length); j++) newMan(THEIRS, i, k, P[Math.floor(j * step)], P[Math.floor(j * step)], Math.random() < 0.5 ? 'up' : 'down');
     }
@@ -783,6 +789,13 @@ function end(o){
   won();
   return true;
 }
+// the guns of a battery (data/front.js kind 'battery'): where each is, and whose it is just now (game/twists/guns.js fires them)
+export const frontGuns = () => W.on ? W.sec.filter(s => s.backs[0].kind === 'battery').map(s => ({ at: [s.backs[0].x, s.backs[0].z], ours: s.k > 0, dead: s.k === 0 && s.backs[0].st === 'down' })) : [];
+// a shell coming down among them: the figures it falls on go down (whoever is there in person is the shell's own business)
+export function frontBlast(x, z, r){
+  if (!W.on) return;
+  for (const m of [...W.men]) if (!m.e && !m.colours && !m.puppet && (m.side === YOURS || W.host) && up(m) && flat(m, x, z) < r){ fall(m, { x, z }); const s = W.sec[m.sec]; if (m.side === THEIRS && s && m.line === s.k) s.owed++; }
+}
 export const FRONT_KIND = {
   cue: 'battle',
   music: () => { const p = W.sec.find(s => s.push); return { urgency: W.fin ? 1 : frontFrac() * 0.7, danger: !!p && !p.push.there, focus: !!W.fin }; },
@@ -790,7 +803,7 @@ export const FRONT_KIND = {
   update(o, s, dt){
     if (!W.on) return true;
     if (s.saidAt > 0 && (s.saidAt -= dt) <= 0 && !W.told){ W.told = true; const w = heroKey(T_('first')); showBanner(w[0], w[1], 4.2, { kicker: 'THE FRONT' }); }
-    const P = W.sec.find(q => q.push && !q.push.there) || W.sec.find(q => q.push), H = HOLD() ? { ...T.hud, ...T.hold.hud } : T.hud; let status, warn = false;
+    const P = W.sec.find(q => q.push && !q.push.there) || W.sec.find(q => q.push), H = { ...T.hud, ...(HOLD() ? T.hold.hud : null), ...(W.D.words ? W.D.words.hud : null) }; let status, warn = false;
     if (W.fin) status = H.charge;
     else if (HOLD() && !P){ const lost = W.sec.find(q => q.k < HOLD().from); status = lost ? lost.ph === 'hold' ? H.lost(lost.name) : H.wait : H.next(W.sec.reduce((n, q) => n + (q.k < W.D.need ? q.left : 0), 0)); warn = !!lost; }
     else if (P){ status = P.push.there ? H.there(P.name, P.push.n) : H.push(P.name); warn = !P.push.there; }

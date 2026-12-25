@@ -73,6 +73,12 @@ try {
   const hp = await host.evaluate(() => { const p = GAME.player.group.position; return { x: p.x, z: p.z }; });
   await guest.evaluate((p) => GAME.player.group.position.set(p.x + 2, 0, p.z + 1), hp);
   for (const page of [host, guest]) await page.waitForFunction(() => GAME.partnerInfo().posed && GAME.partnerInfo().here, null, { timeout: 15000, polling: 250 });
+  // (every joint a drawn body bends by is in the scene: one that isn't stays where the figure was built, and the skin that leans
+  // on it is drawn all the way back to there, in long streaks. player/model/slim.js)
+  for (const [name, page] of [['host', host], ['guest', guest]]){
+    const loose = await page.evaluate(() => { let top = GAME.player.group, n = 0; while (top.parent) top = top.parent; top.traverse(o => { if (o.isSkinnedMesh && o.layers.mask & 1) for (const b of o.skeleton.bones){ let r = b; while (r.parent) r = r.parent; if (r !== top) n++; } }); return n; });
+    if (loose) throw new Error(loose + ' joints of a figure on the ' + name + '\'s screen are out of the scene');
+  }
   const arm0 = await guest.evaluate(() => GAME.partnerInfo().armR);
   await host.evaluate(() => { try { GAME.tryAttack(); } catch(e){} });   // the host (Jedi) swings
   await guest.waitForFunction((a) => JSON.stringify(GAME.partnerInfo().armR) !== JSON.stringify(a), arm0, { timeout: 15000, polling: 250 });

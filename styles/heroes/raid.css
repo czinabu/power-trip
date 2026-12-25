@@ -43,6 +43,10 @@
 .rd-part u s{display:block;height:100%;background:#b46bff;text-decoration:none}
 .rd-part.got{box-shadow:0 0 0 2px var(--hx-ink),inset 0 0 0 1px #b46bff}
 .rd-part.got span{color:#c9a8ff}
+.rd-parts.four{grid-template-columns:repeat(4,1fr)}   /* (all four in one row: BEGIN THE RAID stays on the screen under them) */
+.rd-parts.four .rd-part{padding:9px 10px 13px}
+.rd-parts.four .rd-part i{font-size:12px;letter-spacing:.06em}
+.rd-parts.four .rd-part span{font-size:12px;letter-spacing:.04em}
 .rd-party{font:500 13px/1.4 var(--hx-read);color:var(--hx-soft)}
 
 /* BEGIN: the hero's own button, as on the chapter card. It stays at the foot of the page as the page scrolls (a short
@@ -52,10 +56,10 @@
 .rd-go .hb-o{border-radius:0;background:var(--hx-paper-2);border:1px solid var(--hx-line);box-shadow:0 0 0 2px var(--hx-ink)}
 .rd-go .hb-o:hover,.rd-go .hb-o.padfocus,.rd-go .hb-o.pad-focus{border-color:var(--hx-accent);background:var(--hx-paper-2)}
 .rd-go .hb-o b{font-family:var(--hx-display);font-weight:var(--hx-display-w);letter-spacing:var(--hx-display-ls);color:var(--hx-text)}
-.rd-go .hb-o.rd-main{background:var(--hx-accent);border-color:var(--hx-ink)}
-.rd-go .hb-o.rd-main b{color:var(--hx-on-accent)}
-.rd-go .hb-o.rd-main span{color:var(--hx-on-accent);opacity:.8}
-.rd-go .hb-o.rd-main:hover,.rd-go .hb-o.rd-main.padfocus{background:var(--hx-accent-hi)}
+#hubpanel .rd-go .hb-o.rd-main{background:var(--hx-accent);border-color:var(--hx-ink)}
+#hubpanel .rd-go .hb-o.rd-main b{color:var(--hx-on-accent)}
+#hubpanel .rd-go .hb-o.rd-main span{color:var(--hx-on-accent);opacity:.8}
+#hubpanel .rd-go .hb-o.rd-main:hover,#hubpanel .rd-go .hb-o.rd-main.padfocus{background:var(--hx-accent-hi)}
 .rd-box .hb-x{border-radius:0}
 
 /* the Jedi: a holocron page (the double gold hairline); the Mando: a chamfered plate with an ember top; the trooper:
@@ -64,12 +68,12 @@
 .rd-box.hero-jedi .rd-t{font-size:40px}
 .rd-box.hero-jedi .rd-t::after{content:'';display:block;width:220px;height:1px;margin-top:10px;background:linear-gradient(90deg,var(--hx-accent),rgba(217,178,94,0))}
 .rd-box.hero-mando{border:0;clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px);background:var(--hx-plate);box-shadow:inset 0 3px 0 var(--hx-accent)}
-.rd-box.hero-mando .rd-go .hb-o.rd-main{clip-path:var(--hx-chamfer);background:linear-gradient(180deg,var(--hx-accent-hi) 0 22%,var(--hx-accent) 22% 70%,var(--hx-accent-lo) 70%)}
+#hubpanel .rd-box.hero-mando .rd-go .hb-o.rd-main{clip-path:var(--hx-chamfer);background:linear-gradient(180deg,var(--hx-accent-hi) 0 22%,var(--hx-accent) 22% 70%,var(--hx-accent-lo) 70%)}
 .rd-box.hero-mando :is(.rd-mod,.rd-role,.rd-part){clip-path:var(--hx-chamfer)}
 .rd-box.hero-trooper{padding-top:26px;position:relative}
 .rd-box.hero-trooper::before{content:'';position:absolute;left:0;right:0;top:0;height:8px;background:var(--hx-hazard);box-shadow:0 2px 0 var(--hx-ink)}
 .rd-box.hero-trooper .rd-t{font-size:32px;letter-spacing:-.01em}
-.rd-box.hero-trooper .rd-go .hb-o.rd-main{background:var(--hx-plate-white);box-shadow:0 0 0 2px var(--hx-ink),inset 0 -4px 0 #c5cbce}
+#hubpanel .rd-box.hero-trooper .rd-go .hb-o.rd-main{background:var(--hx-plate-white);box-shadow:0 0 0 2px var(--hx-ink),inset 0 -4px 0 #c5cbce}
 
 @media (max-width:620px){
   .hb-box.rd-box{padding:16px 14px 14px}
@@ -77,6 +81,10 @@
   .rd-t,.rd-box.hero-jedi .rd-t{font-size:28px}
   .rd-box.hero-trooper .rd-t{font-size:24px}
   .rd-mods,.rd-roles,.rd-parts{grid-template-columns:1fr}
+  .rd-parts.four{grid-template-columns:1fr 1fr}
+  #hubpanel .rd-go .hb-o.rd-main{flex-wrap:wrap;gap:3px 13px}
+  #hubpanel .rd-go .hb-o.rd-main b{white-space:nowrap}
+  #hubpanel .rd-box.hero-mando .rd-go .hb-o.rd-main{background:var(--hx-accent)}   /* (two lines of words: no bands behind them) */
   .rd-role{flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
   .rd-role span{flex-basis:100%}
 }

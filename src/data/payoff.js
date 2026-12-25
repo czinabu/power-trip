@@ -34,5 +34,9 @@ export const PAID = [
   { id: 'power', say: 'Mastery rank', many: 'Mastery ranks' },
   { id: 'holocron', say: 'Holocron found', many: 'Holocrons found' },
   { id: 'cave', say: 'Crystal cave harvested', many: 'Crystal caves harvested' },
+  { id: 'beskar', say: 'Lost beskar recovered', many: 'Lost beskar recovered' },
+  { id: 'lockbox', say: 'Lockbox opened', many: 'Lockboxes opened' },
+  { id: 'tags', say: 'Fallen brother found', many: 'Fallen brothers found' },
+  { id: 'cache', say: 'Supply cache opened', many: 'Supply caches opened' },
   { id: 'meditate', say: 'Meditation spot found', many: 'Meditation spots found' },
 ];

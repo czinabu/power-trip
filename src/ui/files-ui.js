@@ -1,15 +1,14 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // THE SAVE FILES on the title screen (engine/save-files.js keeps them apart): the hero card under the title names the file
-// being played, the hero and their rank in it (JEDI · KNIGHT, rank 2 of 4); clicking it opens the files panel, with a card per
+// being played, the hero and their rank in it (JEDI · KNIGHT, rank 2 of 11); clicking it opens the files panel, with a card per
 // file to switch to, start fresh in, or delete. Switching happens in place, so every mode (campaign, missions, survival,
 // sandbox, training, the temple, co-op) reads that file's ranks, cards, crafting, choices and wins from then on.
 
 import { G } from '../state.js';
 import { FILES, activeFile, fileExists, fileInfo, fileGet, noteActive, switchFile, deleteFile, exportFile, readBackup, importFile, BACKUP_MAX } from '../engine/save-files.js';
-import { profileOf, rankNeeds } from '../game/profile.js';
+import { profileOf, ladder, rungOf, rungNeeds, crestLevel, crestToGo, track } from '../game/profile.js';
 import { chapterOrder, forHero } from '../data/campaign.js';
 import { heroName } from '../game/wardrobe.js';
-import { TRACKS } from '../data/profile.js';
 import { connected } from '../net/session.js';
 import { clearParked } from '../game/saves.js';
 import { continueOnLaunch } from './saves-ui.js';
@@ -25,14 +24,14 @@ let armed = null;   // the delete waiting on its second click
 let backup = null;  // a backup read in and waiting for a file to go into ({ at, hero, keys })
 let note = '';      // what just happened, said under the list
 
-// 'JEDI KNIGHT', 'MANDO VERD', 'CLONE SERGEANT' for a rank index
-const rankLabel = (hero, r) => { const R = (TRACKS[hero] || TRACKS.jedi).ranks; return WHO[hero] + ' ' + (R[Math.min(r | 0, R.length - 1)] || R[0]).nm; };
+// 'JEDI KNIGHT', 'MANDO VERD', 'CLONE SERGEANT' for a hero's record
+const rankLabel = (hero, p) => WHO[hero] + ' ' + ladder(hero)[rungOf(hero, p)].nm;
 // the heroes a file has played, ranked: from its live profile (the active file) or the one it saved (another)
 function ranksOf(n){
   let heroes = null;
   if (n === activeFile()){ heroes = {}; for (const h of HEROES){ try { const s = JSON.parse(localStorage.getItem('sw_profile')); if (s && s.heroes && s.heroes[h]) heroes[h] = s.heroes[h]; } catch(e){} } }
   else { try { const s = JSON.parse(fileGet(n, 'sw_profile')); heroes = s && s.heroes; } catch(e){} }
-  return HEROES.filter(h => heroes && heroes[h] && (heroes[h].xp > 0 || heroes[h].rank > 0)).map(h => rankLabel(h, heroes[h].rank));
+  return HEROES.filter(h => heroes && heroes[h] && (heroes[h].xp > 0 || heroes[h].rank > 0)).map(h => rankLabel(h, heroes[h]));
 }
 const when = (t) => { const d = new Date(t);
   return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ', ' + d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }); };
@@ -44,11 +43,11 @@ const chapterName = (id, h) => { const c = chapterOrder(null, h).find(x => x.id 
 // the first ask still open, in words ('340 / 1,500 RANK XP', '2 / 3 TRIALS', 'Clear THE PENS', 'Beat the campaign')
 function nextRank(hero, p, R, r){
   const next = R[r + 1];
-  if (!next) return { k: 'TOP RANK', f: 1, v: 'Every rank earned' };
-  const nx = rankNeeds(hero, p, r + 1);
+  if (!next){ const { have, need } = crestToGo(hero, p); return { k: 'CREST ' + crestLevel(hero, p), f: have / need, v: num(have) + ' / ' + num(need) + ' ' + track(hero).unit }; }   // (past the top rank: the crest)
+  const nx = rungNeeds(hero, p, r + 1);
   const f = nx.length ? nx.reduce((a, x) => a + (x.ok ? 1 : x.need ? Math.min(1, x.have / x.need) : 0), 0) / nx.length : 0;
   const open = nx.find(x => !x.ok) || nx[0];
-  const v = !open ? '' : open.what === 'xp' ? num(Math.min(open.have, open.need)) + ' / ' + num(open.need) + ' ' + (TRACKS[hero] || TRACKS.jedi).unit
+  const v = !open ? '' : open.what === 'xp' ? num(Math.min(open.have, open.need)) + ' / ' + num(open.need) + ' ' + track(hero).unit
     : open.what === 'trials' ? open.have + ' / ' + open.need + ' TRIALS' : open.what === 'chapter' ? 'Clear ' + chapterName(open.id, hero) : 'Beat the campaign';
   return { k: 'NEXT · ' + next.nm, f, v };
 }
@@ -56,7 +55,7 @@ let shown = '';
 function refreshLine(){
   if (!line) return;
   const hero = HEROES.includes(G.hero) ? G.hero : 'jedi';
-  const p = profileOf(hero), R = (TRACKS[hero] || TRACKS.jedi).ranks, r = Math.min(p.rank | 0, R.length - 1);
+  const p = profileOf(hero), R = ladder(hero), r = rungOf(hero, p);
   const name = heroName(hero), rank = R[r].nm, nx = nextRank(hero, p, R, r), key = [activeFile(), name, rank, r, nx.k, nx.f, nx.v].join('|');
   if (key === shown) return;
   shown = key;

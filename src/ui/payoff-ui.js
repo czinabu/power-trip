@@ -16,23 +16,26 @@ import { G } from '../state.js';
 import { audioInit, S } from '../audio/sfx.js';
 import { PAID, WORTH } from '../data/payoff.js';
 import { benchOf } from '../data/hero-benches.js';
-import { CUSTOMIZE, wornOption, swatchOf } from '../data/customize.js';
+import { CUSTOMIZE, wornOption, swatchOf, withPick } from '../data/customize.js';
 import { tierName } from '../data/ngplus.js';
 import { isArcadeId } from '../data/arcade.js';
 import { isRaidId } from '../data/raids.js';
 import { isSideId } from '../data/side-quests.js';
 import { payoff, payoffEmpty } from '../game/payoff.js';
-import { profileOf, track, rankNeeds, ngNextTier, runLive } from '../game/profile.js';
+import { profileOf, track, ladder, rungOf, rungNeeds, xpGoal, crestLevel, ngNextTier, runLive } from '../game/profile.js';
 import { closestPrize, rankAsk, partName, partKind } from '../game/next-up.js';
 import { loadPicks, savePicks } from '../player/mesh.js';
 import { overlay, refreshPicks, survivalUnlocked } from './menus.js';
 import { missionOpen } from './missions-ui.js';
 import { rankOpens } from './profile-ui.js';
 import { dropPopups } from './popups.js';
-import { prizeShots } from './prize-shots.js';
+import { prizeShots, ROW_ICON } from './prize-shots.js';
 import { svgIcon } from './icons.js';
 import { onRunChange } from '../net/foes.js';
 import { on as onNet } from '../net/session.js';
+import { crestSvg } from './crest.js';
+import { crestSay } from '../data/crest.js';
+import { lookOfRank } from '../data/rank-looks.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -42,41 +45,40 @@ const low = (s) => s.charAt(0) + s.slice(1).toLowerCase().replace(/dc-15/, 'DC-1
 const pct = (f) => (Math.max(0, Math.min(1, f)) * 100).toFixed(1) + '%';
 
 /* ---------- the rank XP box ---------- */
-// the rank after `rank` that asks for rank XP (a trooper's middle ranks come with chapters instead)
-const goalAfter = (hero, rank) => track(hero).ranks.find((r, i) => i > rank && r.xp) || null;
 function lineHtml(r, x, i){
   const many = x.count > 1, say = many && r.many ? r.many : r.say;
   return '<li style="--i:' + i + '"><span>' + esc(say) + (many ? ' <i>×' + x.count + '</i>' : '') + '</span>' + (r.first ? '<em>FIRST TIME</em>' : '') + '<b>+' + num(x.n) + '</b></li>';
 }
-// the hero's emblem, off their card on the home screen
-function emblem(hero){ const e = document.querySelector('#hero-' + hero + ' .hi'); return e ? '<svg viewBox="0 0 64 64" aria-hidden="true">' + e.innerHTML + '</svg>' : ''; }
-// the emblem, the rank's name and its bar: from `was` to `now`, out of what the next one asks
-function rankRow(hero, rank, was, now, up){
-  const T = track(hero), goal = goalAfter(hero, rank), k = (n) => Math.min(n, goal.xp) / goal.xp;
-  const bar = !goal ? '<div class="py-bar full"><i class="was" style="width:100%"></i></div><p class="py-to">' + (T.ranks[rank + 1] ? '' : 'TOP RANK · ') + '<b>' + num(now) + '</b> ' + T.unit + '</p>'
-    : '<div class="py-bar"><i class="was" style="width:' + pct(k(was)) + '"></i><i class="got" style="left:' + pct(k(was)) + ';width:' + pct(k(now) - k(was)) + '"></i></div>' +
-      '<p class="py-to"><b data-was="' + Math.min(was, goal.xp) + '" data-now="' + Math.min(now, goal.xp) + '" data-of=" / ' + num(goal.xp) + '">' + num(Math.min(now, goal.xp)) + ' / ' + num(goal.xp) + '</b> to ' + esc(goal.nm) + '</p>';
-  return '<span class="py-emb">' + emblem(hero) + '</span>' +
-    '<div><h4>' + esc(T.ranks[rank].nm) + (up ? ' <em class="py-new">NEW RANK</em>' : '') + '</h4>' + bar + '</div>';
+// the hero's emblem, off their card on the home screen; past the top rank, their crest (ui/crest.js)
+function emblem(hero, crest = 0){
+  if (crest) return crestSvg(hero, crest);
+  const e = document.querySelector('#hero-' + hero + ' .hi'); return e ? '<svg viewBox="0 0 64 64" aria-hidden="true">' + e.innerHTML + '</svg>' : '';
 }
+// the emblem, the rank's name and its bar: from `was` to `now` on the way to the next rank that asks for rank XP, or to the
+// crest's next level. `tag`: what has just come (NEW RANK, CREST 4)
+function rankRow(hero, rung, crest, was, now, tag = ''){
+  const g = xpGoal(hero, rung, crest), len = g.to - g.from, at = (n) => Math.max(0, Math.min(len, n - g.from)), k = (n) => at(n) / len;
+  return '<span class="py-emb' + (crest ? ' crested' : '') + '">' + emblem(hero, crest) + '</span>' +
+    '<div><h4>' + esc(ladder(hero)[rung].nm) + (crest && !tag ? ' <small>CREST ' + crest + '</small>' : '') + (tag ? ' <em class="py-new">' + tag + '</em>' : '') + '</h4>' +
+    '<div class="py-bar"><i class="was" style="width:' + pct(k(was)) + '"></i><i class="got" style="left:' + pct(k(was)) + ';width:' + pct(k(now) - k(was)) + '"></i></div>' +
+    '<p class="py-to"><b data-was="' + at(was) + '" data-now="' + at(now) + '" data-of=" / ' + num(len) + '">' + num(at(now)) + ' / ' + num(len) + '</b> to ' + esc(g.nm) + '</p></div>';
+}
+const tagOf = (L) => L.ranks.length ? 'NEW RANK' : L.crest ? 'CREST ' + L.crest : '';
 function xpBox(L){
-  const T = track(L.hero), p = profileOf(L.hero), was = Math.max(0, p.xp - L.total), next = T.ranks[p.rank + 1], goal = goalAfter(L.hero, p.rank);
+  const T = track(L.hero), p = profileOf(L.hero), was = Math.max(0, p.xp - L.total), rung = rungOf(L.hero, p), next = ladder(L.hero)[rung + 1], goal = xpGoal(L.hero, rung, crestLevel(L.hero, p));
   const rows = PAID.filter(r => L.xp.has(r.id)).map((r, i) => lineHtml(r, L.xp.get(r.id), i)).join('');
   const opened = [...new Set(L.ranks.flatMap(r => rankOpens(L.hero, r)))];
   // what the next rank asks besides rank XP (the bar says that)
-  const asks = next ? rankNeeds(L.hero, p, p.rank + 1).filter(n => !n.ok && n.what !== 'xp').map(n => (goal !== next ? next.nm + ': ' : '') + rankAsk(n, L.hero)) : [];
+  const asks = next ? rungNeeds(L.hero, p, rung + 1).filter(n => !n.ok && n.what !== 'xp').map(n => (goal.rung !== rung + 1 ? next.nm + ': ' : '') + rankAsk(n, L.hero)) : [];
   return '<section class="py-box"><h3><span>' + T.unit + ' EARNED</span><b class="py-sum" data-n="' + L.total + '">+' + num(L.total) + '</b></h3>' +
     (rows ? '<ul class="py-lines">' + rows + '</ul>' : '<p class="py-none">Nothing this time. A cleared wave pays ' + WORTH.wave + '.</p>') +
-    '<div class="py-rank' + (L.ranks.length ? ' up' : '') + '">' + rankRow(L.hero, p.rank, was, p.xp, L.ranks.length > 0) + '</div>' +
-    (opened.length || asks.length ? '<div class="py-chips">' + chips('IT OPENS', opened, '') + chips(goal === next ? 'ALSO ASKS' : 'NEXT RANK', asks, ' class="ask"') + '</div>' : '') + '</section>';
+    '<div class="py-rank' + (tagOf(L) ? ' up' : '') + '">' + rankRow(L.hero, rung, crestLevel(L.hero, p), was, p.xp, tagOf(L)) + '</div>' +
+    (opened.length || asks.length ? '<div class="py-chips">' + chips('IT OPENS', opened, '') + chips(goal.rung === rung + 1 ? 'ALSO ASKS' : 'NEXT RANK', asks, ' class="ask"') + '</div>' : '') + '</section>';
 }
 // a few words in boxes, their label never left behind at the end of a line
 const chips = (label, words, cls) => words.map((x, i) => { const w = '<span' + cls + '>' + esc(x) + '</span>'; return i ? w : '<div><b>' + label + '</b>' + w + '</div>'; }).join('');
 
-/* ---------- the tiles: what is new, with its picture ---------- */
-// the picture a row falls back to where it can't be drawn (or the part changes nothing you can see: a cell, a specialist)
-const ROW_ICON = { saber: 'gem', hilt: 'blade', emitter: 'blade', pommel: 'blade', forged: 'forge', signet: 'shield', helmod: 'helm', jetpack: 'rocket', vambrace: 'wrench', chest: 'shield2',
-  pack: 'bolt', specialist: 'party', plate: 'helm', marking: 'thrust', hgear: 'scope', backpack: 'grid', stock: 'bolts', finish: 'bolts' };
+/* ---------- the tiles: what is new, with its picture (or its row's icon where there is nothing to see: a cell, a specialist) ---------- */
 const tile = (cls, pic, kick, name, line, act = '') => '<article class="py-tile ' + cls + '">' + pic + '<div class="py-tx"><h5>' + esc(kick) + '</h5><h4>' + esc(name) + '</h4><p>' + esc(line) + '</p>' + act + '</div></article>';
 const picBox = (key, icon, col) => '<div class="py-pic"' + (key ? ' data-pic="' + key + '"' : '') + (col != null ? ' style="--c:' + hex(col) + '"' : '') + '>' + svgIcon(icon) + '</div>';
 const rowOf = (hero, id) => CUSTOMIZE[hero].find(r => r.id === id);
@@ -88,6 +90,11 @@ function partTile(hero, { row, id }){
   if (!part) return '';
   return tile('part', picBox(row + ':' + id, ROW_ICON[row] || 'spark', part.col), 'NEW ' + partKind(hero, row), partName(hero, row, part), part.ds || part.line || '', fitBtn(hero, row, id));
 }
+// a look a rank brought (data/rank-looks.js), on its own tile
+const rankLooks = (L) => L.ranks.map(i => lookOfRank(L.hero, ladder(L.hero)[i].id)).filter(Boolean);
+const lookTile = (hero, k) => tile('look', picBox(k.row + ':' + k.id, ROW_ICON[k.row] || 'helm'), 'NEW LOOK · ' + k.label, k.name, k.line || 'In APPEARANCE.', fitBtn(hero, k.row, k.id, 'WEAR IT NOW', 'WORN'));
+// the crest's new level: the crest itself, and what the level put on it
+const crestTile = (hero, level) => tile('crest', '<div class="py-pic crested">' + crestSvg(hero, level, { added: 1 }) + '</div>', 'YOUR CREST', 'Crest ' + level, crestSay(hero, level));
 // the looks a campaign's end opens, on one tile: the hero in them
 function looksTile(hero, looks){
   const all = looks.map(({ row, id }) => { const R = rowOf(hero, row); return R && { R, o: R.options.find(x => x.id === id) }; }).filter(x => x && x.o);
@@ -104,9 +111,12 @@ const OPENED = {
 const TILES = 4;   // the most shown at once: any more parts are named on one line under them
 function tilesHtml(L){
   const open = L.opened.filter(k => OPENED[k]).map(k => { const [ic, nm, line] = OPENED[k](L.hero); return tile('opened', picBox('', ic), 'NOW OPEN', nm, line); });
-  const looks = looksTile(L.hero, L.looks), room = Math.max(1, TILES - open.length - (looks ? 1 : 0));
+  const mine = rankLooks(L), byRank = (x) => mine.some(k => k.row === x.row && k.id === x.id);
+  const looks = [...mine.slice(-2).map(k => lookTile(L.hero, k)), looksTile(L.hero, L.looks.filter(x => !byRank(x))), L.crest ? crestTile(L.hero, L.crest) : ''].filter(Boolean);
+  const room = Math.max(1, TILES - open.length - looks.length);
   const rest = L.parts.slice(room).map(({ row, id }) => { const part = (benchOf(L.hero).find(r => r.id === row) || { parts: [] }).parts.find(x => x.id === id); return part ? partName(L.hero, row, part) : ''; }).filter(Boolean);
-  const all = [...L.parts.slice(0, room).map(x => partTile(L.hero, x)), looks, ...open].filter(Boolean);
+  rest.push(...mine.slice(0, -2).map(k => k.name));   // (three ranks at once: an old profile catching up)
+  const all = [...L.parts.slice(0, room).map(x => partTile(L.hero, x)), ...looks, ...open].filter(Boolean);
   return (all.length ? '<div class="py-tiles">' + all.map((h, i) => h.replace('<article ', '<article style="--i:' + i + '" ')).join('') + '</div>' : '') +
     (rest.length ? '<p class="py-rest">Also new: ' + rest.map(esc).join(', ') + '.</p>' : '');
 }
@@ -114,7 +124,7 @@ function tilesHtml(L){
 /* ---------- a fall: what was kept ---------- */
 function keptHtml(L){
   const T = track(L.hero), bits = PAID.filter(r => L.xp.has(r.id)).map(r => { const x = L.xp.get(r.id); return esc(x.count > 1 && r.many ? r.many : r.say) + (x.count > 1 ? ' ×' + x.count : ''); });
-  const news = [...L.ranks.map(r => T.ranks[r].nm), ...L.parts.map(({ row, id }) => { const part = (benchOf(L.hero).find(r => r.id === row) || { parts: [] }).parts.find(x => x.id === id); return part ? partName(L.hero, row, part) : ''; })].filter(Boolean);
+  const news = [...L.ranks.map(r => ladder(L.hero)[r].nm), ...(L.crest ? ['Crest ' + L.crest] : []), ...L.parts.map(({ row, id }) => { const part = (benchOf(L.hero).find(r => r.id === row) || { parts: [] }).parts.find(x => x.id === id); return part ? partName(L.hero, row, part) : ''; })].filter(Boolean);
   return '<div class="py-kept"><b>YOU KEEP</b>' + (L.total ? '<span class="xp">+' + num(L.total) + ' ' + T.unit + '</span>' : '') +
     news.map(n => '<span class="new">' + svgIcon('spark') + esc(n) + '</span>').join('') + (bits.length ? '<small>' + bits.join(' · ') + '</small>' : '') + '</div>';
 }
@@ -124,9 +134,10 @@ const justPlayed = () => G.endless ? 'endless' : G.chapter >= 0 ? 'campaign' : i
 function closestHtml(hero){
   const c = closestPrize(hero, { open: missionOpen, survival: survivalUnlocked(), just: justPlayed() });
   if (!c) return '';
-  const col = c.part && c.part.col != null ? ' style="--c:' + hex(c.part.col) + '"' : '';
-  return '<span class="nr-k">CLOSEST PRIZE</span><span class="cl-ic"' + col + (c.kind === 'part' ? ' data-part="' + c.row + ':' + c.part.id + '"' : '') + '>' + (c.kind === 'rank' ? emblem(hero) : svgIcon(ROW_ICON[c.row] || 'spark')) + '</span>' +
-    '<span class="cl-tx"><b>' + esc(c.name) + '</b><em>' + esc((c.kind === 'part' && hero !== 'jedi' ? low(partKind(hero, c.row)) + ' · ' : '') + c.ask) + '</em></span>' +
+  const col = c.part && c.part.col != null ? ' style="--c:' + hex(c.part.col) + '"' : '', pic = c.kind === 'part' ? c.row + ':' + c.part.id : c.look ? c.look.row + ':' + c.look.id : '';
+  return '<span class="nr-k">CLOSEST PRIZE</span><span class="cl-ic' + (c.kind === 'crest' ? ' crested' : '') + '"' + col + (pic ? ' data-part="' + pic + '"' : '') + '>' +
+    (c.kind === 'rank' ? emblem(hero) : c.kind === 'crest' ? crestSvg(hero, crestLevel(hero) + 1) : svgIcon(ROW_ICON[c.row] || 'spark')) + '</span>' +
+    '<span class="cl-tx"><b>' + esc(c.name) + (c.look ? ' <i>' + esc(c.look.name) + '</i>' : '') + '</b><em>' + esc((c.kind === 'part' && hero !== 'jedi' ? low(partKind(hero, c.row)) + ' · ' : '') + c.ask) + '</em></span>' +
     (c.need > 1 && c.have > 0 ? '<span class="cl-bar"><i style="width:' + pct(c.have / c.need) + '"></i></span><span class="cl-n">' + num(c.have) + ' / ' + num(c.need) + '</span>' : '');
 }
 
@@ -138,11 +149,14 @@ function reveal(box, L){
   finish();
   const shoot = once(() => pictures(box, L));
   if (matchMedia('(prefers-reduced-motion:reduce)').matches){ setTimeout(() => { shoot(); prizePicture(); }, HOLD); return; }
-  const lines = L.xp.size, tiles = box.querySelectorAll('.py-tile').length, ups = L.ranks.length > 0;
+  const lines = L.xp.size, tiles = box.querySelectorAll('.py-tile').length, ups = !!tagOf(L);
   const at = { bar: lines * LINE, up: lines * LINE + FILL + 80, tiles: lines * LINE + FILL + (ups ? UP : 0) }, sum = box.querySelector('.py-sum'), row = box.querySelector('.py-rank');
   // a promotion fills the old rank's bar first, then the new one takes its place
   const won = row.innerHTML, promote = once(() => { row.innerHTML = won; row.classList.add('up'); });
-  if (ups){ const p = profileOf(L.hero); row.innerHTML = rankRow(L.hero, L.ranks[0] - 1, Math.max(0, p.xp - L.total), p.xp, false); row.classList.remove('up'); }
+  if (ups){
+    const p = profileOf(L.hero), was = Math.max(0, p.xp - L.total), rung = L.ranks.length ? L.ranks[0] - 1 : rungOf(L.hero, p);
+    row.innerHTML = rankRow(L.hero, rung, L.ranks.length ? 0 : crestLevel(L.hero, { ...p, xp: was }), was, p.xp); row.classList.remove('up');
+  }
   // (the number under the bar goes up with it)
   const to = row.querySelector('.py-to [data-was]'), fill = (k) => { if (to) to.textContent = num(+to.dataset.was + (to.dataset.now - to.dataset.was) * k) + to.dataset.of; };
   run = { box, timers: [], raf: 0, shoot, promote, fill };
@@ -190,7 +204,8 @@ function pictures(box, L){
   if (!box.isConnected) return;
   const boxes = [...box.querySelectorAll('[data-pic]')], want = boxes.map(b => b.dataset.pic);
   if (!want.length) return;
-  const shots = prizeShots(L.hero, L.parts.filter(x => want.includes(x.row + ':' + x.id)), want.includes('looks') ? L.looks : []);
+  const mine = rankLooks(L), one = [...L.parts, ...mine].filter(x => want.includes(x.row + ':' + x.id));
+  const shots = prizeShots(L.hero, one, want.includes('looks') ? L.looks.filter(x => !mine.some(k => k.row === x.row && k.id === x.id)) : []);
   for (const b of boxes) putPicture(b, shots.get(b.dataset.pic));
 }
 function putPicture(b, url){ if (!url) return; const im = new Image(); im.alt = ''; im.src = url; b.append(im); }
@@ -203,7 +218,7 @@ function prizePicture(){
 
 /* ---------- on the screen ---------- */
 let drawn = null;   // the run's summary this was drawn for (the screen is set again on every pick from CHANGE)
-const NOTES = /^n:(RANK EARNED|SABER PART|LOCKER PART|FORGED PIECE|MEDALS?) · /;   // the corner notes that say in passing what is on this screen for good
+const NOTES = /^n:(RANK EARNED|CREST|SABER PART|LOCKER PART|FORGED PIECE|MEDALS?) · /;   // the corner notes that say in passing what is on this screen for good
 function draw(state){
   const s = G.stats && G.stats.summary, box = document.querySelector('#runsummary .rs-pay'), closest = $('closest');
   const ended = (state === 'victory' || state === 'dead') && !!s && !!box && !(G.sandbox || G.training || G.hub);
@@ -238,8 +253,8 @@ $('runsummary').addEventListener('click', (e) => {
   const b = e.target.closest('[data-fit]'); if (!b) return;
   e.stopPropagation(); audioInit();
   const L = payoff(); if (!L || runLive() || b.classList.contains('done')) return;
-  const [row, id] = b.dataset.fit.split(':'), picks = loadPicks();
-  savePicks({ ...picks, [L.hero]: { ...(picks[L.hero] || {}), [row]: id } });
+  const [row, id] = b.dataset.fit.split(':');
+  savePicks(withPick(L.hero, loadPicks(), row, id));
   // (two new parts of one row: the last one pressed is the one on)
   for (const x of $('runsummary').querySelectorAll('[data-fit^="' + row + ':"]')){ const on = x === b; x.classList.toggle('done', on); x.textContent = on ? x.dataset.done : x.dataset.done === 'WORN' ? 'WEAR IT NOW' : 'FIT IT NOW'; }
   S.reward(0);

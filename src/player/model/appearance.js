@@ -6,6 +6,7 @@
 //   build    — proportions: bulk (limb thickness), shoulders (chest width), head (head size). Joint positions never
 //              change, so animations and hitboxes stay identical whatever the build. child: a child's head (child.js).
 //   hilt     — the Jedi's saber, as the workbench built it: { body, emitter, pommel } (model/hilt.js)
+//   guns     — the Mando's blasters and long guns: { finish } (model/weapons.js GUN_FINISH)
 //   rifle    — the trooper's DC-15, as the armory locker built it: { stock, finish } (model/weapons.js dc15)
 //   seams    — the Mando's glowing armour lines (VFX can pulse these later)
 // Looks are merged over DEFAULT_LOOK, so a saved look only needs what differs.
@@ -13,7 +14,8 @@
 export const DEFAULT_LOOK = {
   style: 'ink',
   jedi: {
-    parts: { legs: 'boots', waist: 'panels', torso: 'tunic', head: 'bald', robe: 'none', hair: 'bald', beard: 'none', arms: 'sleeves', marks: 'none' },
+    parts: { legs: 'boots', waist: 'panels', torso: 'tunic', head: 'bald', robe: 'none', hair: 'bald', beard: 'none', arms: 'sleeves', marks: 'none',
+             robetrim: 'plain', neck: 'none', guard: 'none' },   // (the last three: what the ranks bring, data/rank-looks.js)
     palette: {
       robe: 0x3b2a1e, tunic: 0xd2c4a2, tabard: 0x6b4f37, leather: 0x23170f,
       skin: 0x5c3826, hair: 0x140e0a, eyes: 0x2a1a10, boot: 0x1a120c, trim: 0xb08a4a,
@@ -23,17 +25,20 @@ export const DEFAULT_LOOK = {
   },
   mando: {
     parts: { legs: 'armored', torso: 'cuirass', arms: 'pauldrons', helmet: 'tvisor', cape: 'half', jetpack: 'standard',
-             signet: 'none', vambrace: 'standard', chest: 'none', helmod: 'none', paint: 'none' },   // (the last four, and the jetpack: the BESKAR FORGE, data/beskar-forge.js)
+             signet: 'none', vambrace: 'standard', chest: 'none', helmod: 'none', paint: 'none',   // (these four, and the jetpack: the BESKAR FORGE, data/beskar-forge.js)
+             helmpaint: 'plain', capetrim: 'plain', pelt: 'none', banner: 'none' },   // (what the ranks bring: data/rank-looks.js)
     palette: {
       beskar: 0x9aa7b5, beskar2: 0x667381, suit: 0x2e343d, accent: 0xb84327,
       visor: 0x07090c, cloth: 0x7b6b52, strap: 0x4d3623,
     },
     build: { bulk: 1, shoulders: 1, head: 1 },
+    guns: { finish: 'issue' },   // his blasters and long guns, as the forge finished them (model/weapons.js GUN_FINISH)
     seams: true,
   },
   // the clone ARC trooper: Phase II plastoid with ARC gear, in the 501st's blue (model/trooper.js)
   trooper: {
-    parts: { legs: 'arc', torso: 'arc', arms: 'arc', helmet: 'arc', kama: 'long', marking: 'none', hgear: 'none', backpack: 'standard', livery: 'none', kamatrim: 'plain' },   // (marking, hgear and backpack: the ARMORY LOCKER)
+    parts: { legs: 'arc', torso: 'arc', arms: 'arc', helmet: 'arc', kama: 'long', marking: 'none', hgear: 'none', backpack: 'standard', livery: 'none', kamatrim: 'plain',
+             cloak: 'none' },   // (marking, hgear and backpack: the ARMORY LOCKER; the cloak and three of the kama's trims come with the ranks, data/rank-looks.js)
     palette: { plate: 0xe8e8e3, grey: 0x26282c, mark: 0x2f7fd6, suit: 0x17191d, visor: 0x07090c, cloth: 0x141518, strap: 0x1d1f23 },
     build: { bulk: 1, shoulders: 1, head: 1 },
     rifle: { stock: 'skeletal', finish: 'black' },   // the DC-15 the locker builds (model/weapons.js dc15, data/trooper-locker.js)

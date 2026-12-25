@@ -20,7 +20,8 @@ import { isRaidId, parseRaidId, raidsOpen } from '../data/raids.js';
 import { isSideId, SIDE_QUESTS, SIDE_PREFIX } from '../data/side-quests.js';
 import { isRemixId, remixIdFor, weeklyRemixId, REMIX_POOL } from '../data/remixes.js';
 import { missionShelves, missionForHero } from '../data/mission-groups.js';
-import { profileOf, track, rankNeeds, raidWonOn } from './profile.js';
+import { profileOf, track, ladder, rungOf, rungNeeds, crestLevel, crestToGo, raidWonOn } from './profile.js';
+import { lookOfRank } from '../data/rank-looks.js';
 
 /* ---------- what a win pays ---------- */
 const kindOf = (id) => isRaidId(id) ? 'raid' : isArcadeId(id) ? 'arcade' : isSideId(id) ? 'side' : 'mission';   // (a remix is counted with the missions: game/profile.js noteMissionWon)
@@ -31,7 +32,7 @@ function firstWin(id, p, hero){
   return k === 'side' ? !(p.sides || {})[id] : k === 'mission' && !p.missions[id];
 }
 const COUNTS = { mission: 'missions', side: 'sides', arcade: 'arcade', raid: 'raids' };   // what a part asks for (`earn`) that a win of this kind adds one to
-// { why, first, xp, medals: [{ id, xp }] still to win, parts: [{ row, part }] this win earns, rank: the one it reaches or 0,
+// { why, first, xp, medals: [{ id, xp }] still to win, parts: [{ row, part }] this win earns, rank: the rung it reaches or 0,
 //   toward: { row, part, have, need } the next part it adds one to when it earns none (or null) }
 export function winPays(id, hero = G.hero){
   const p = profileOf(hero), k = kindOf(id), first = firstWin(id, p, hero);
@@ -48,7 +49,7 @@ export function winPays(id, hero = G.hero){
   const parts = earnableOf(hero).filter(([, part]) => !partEarned(p, part.earn) && partEarned(q, part.earn)).map(([row, part]) => ({ row, part }));
   const c = COUNTS[k], toward = parts.length || !(first || k === 'arcade' || k === 'raid') ? null
     : earnableOf(hero).filter(([, part]) => part.earn[c] && !partEarned(q, part.earn)).map(([row, part]) => ({ row, part, ...earnProgress(p, part.earn) })).sort((a, b) => a.need - b.need)[0] || null;
-  const r = p.rank + 1, rank = track(hero).ranks[r] && rankNeeds(hero, q, r).every(n => n.ok) ? r : 0;
+  const r = rungOf(hero, p) + 1, rank = ladder(hero)[r] && rungNeeds(hero, q, r).every(n => n.ok) ? r : 0;
   return { why, first, xp, medals, parts, rank, toward };
 }
 // the same in one line, for a list that has only words to say it with (the hub's side missions, the galaxy map): +120 RANK XP
@@ -91,12 +92,16 @@ function askLine(earn, left, have, hero){
   if (earn.medals) return 'Earn ' + more + ' mission medal' + s;
   if (earn.holocrons) return 'Find ' + more + ' hidden holocron' + s;
   if (earn.caves) return 'Harvest ' + more + ' crystal cave' + s;
+  if (earn.beskar) return 'Bring home ' + more + ' piece' + s + ' of lost beskar';
+  if (earn.lockboxes) return 'Open ' + more + ' hidden lockbox' + (left === 1 ? '' : 'es');
+  if (earn.tags) return 'Find ' + more + ' fallen brother' + s;
+  if (earn.caches) return 'Open ' + more + ' supply cache' + s;
   return '';
 }
 
 /* ---------- the closest prize ---------- */
 // ROUGH MINUTES for one of each thing a prize asks for, to tell which is nearest. Tune freely: only the order matters
-const MINS = { missions: 8, sides: 8, arcade: 5, raids: 20, duels: 2, waves: 1.5, squadWaves: 2, revives: 1.5, holocrons: 6, caves: 6, medals: 4 };
+const MINS = { missions: 8, sides: 8, arcade: 5, raids: 20, duels: 2, waves: 1.5, squadWaves: 2, revives: 1.5, holocrons: 6, caves: 6, beskar: 6, lockboxes: 6, tags: 6, caches: 6, medals: 4 };
 const CHAPTER = 10;        // a campaign chapter
 const NG_TIER = 150;       // a NEW GAME+ tier
 const XP_A_MIN = 11;       // rank XP earned a minute
@@ -112,10 +117,11 @@ function openLeft(hero, p, open){
 }
 const remixesFor = (hero) => [...new Set([weeklyRemixId(), ...REMIX_POOL().filter(m => missionForHero(m, hero)).map(m => remixIdFor(m.id))])].filter(Boolean);
 
-// { kind: 'part' | 'rank', row, part, rank, name, ask, have, need } or null when there is nothing left to earn
+// { kind: 'part' | 'rank' | 'crest', row, part, rank: a rung of the ladder, look: what it brings (data/rank-looks.js), name,
+//   ask, have, need }. The crest past the top rank has no end, so there is always one
 // opts: open (ui/missions-ui.js missionOpen) · survival: is Survival open yet · just: what was just played (JUST's keys)
 export function closestPrize(hero = G.hero, { open = () => true, survival = false, just = '' } = {}){
-  const p = profileOf(hero), T = track(hero), order = chapterOrder(null, hero), left = openLeft(hero, p, open);
+  const p = profileOf(hero), order = chapterOrder(null, hero), left = openLeft(hero, p, open);
   // the campaign chapters still to clear to get past this one
   const chaptersTo = (id) => { const i = order.findIndex(c => c.id === id); return (i < 0 ? order : order.slice(0, i + 1)).filter(c => !p.cleared[c.id]).length; };
   const minutes = (earn) => {
@@ -139,13 +145,16 @@ export function closestPrize(hero = G.hero, { open = () => true, survival = fals
     const e = earnProgress(p, part.earn), k = Object.keys(part.earn)[0];
     offer({ mins: minutes(part.earn) * (likeJust(k) ? KEEP_ON : 1), kind: 'part', row, part, name: partName(hero, row, part), ask: askLine(part.earn, e.need - e.have, e.have, hero), have: e.have, need: e.need });
   }
-  const R = T.ranks[p.rank + 1];
+  const up = rungOf(hero, p) + 1, R = ladder(hero)[up];
   if (R){
-    const asks = rankNeeds(hero, p, p.rank + 1).filter(n => !n.ok);
+    const asks = rungNeeds(hero, p, up).filter(n => !n.ok);
     const of = (n) => n.what === 'xp' ? (n.need - n.have) / XP_A_MIN : CHAPTER * Math.max(1, n.what === 'trials' ? chaptersTo(TRIALS[TRIALS.length - 1]) : n.what === 'chapter' ? chaptersTo(n.id) : chaptersTo(LAST_CHAPTER));
     // (the longest ask sets the time: the others fill up on the way there)
     const long = asks.reduce((a, n) => !a || of(n) > of(a) ? n : a, null);
-    if (long) offer({ mins: of(long), kind: 'rank', rank: p.rank + 1, name: R.nm, ask: asks.map(n => rankAsk(n, hero)).join(' · '), have: long.have || 0, need: long.need || 1 });
+    if (long) offer({ mins: of(long), kind: 'rank', rank: up, look: lookOfRank(hero, R.id), name: R.nm, ask: asks.map(n => rankAsk(n, hero)).join(' · '), have: long.have || 0, need: long.need || 1 });
+  } else {
+    const { have, need } = crestToGo(hero, p);
+    offer({ mins: (need - have) / XP_A_MIN, kind: 'crest', name: 'Crest ' + (crestLevel(hero, p) + 1), ask: rankAsk({ what: 'xp', have, need }, hero), have, need });
   }
   return best;
 }

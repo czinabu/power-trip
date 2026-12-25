@@ -38,7 +38,7 @@ const WORDS = {
     kicker: 'THE COVERT · THE ARMORER\'S ANVIL', count: 'PIECES FORGED', fitted: 'WORN', locked: 'NOT YET EARNED', loadout: 'THE ARMORER\'S WORK',
     gain: 'GIVES', cost: 'TAKES', done: 'TAKE UP THE ARMOUR', hint: 'Drag to turn in the firelight · Esc to leave the forge',
     note: 'More pieces are earned in the campaign\'s chapters, story missions, challenges, survival waves and duellists beaten.',
-    side: 'Forged beskar trades one small edge for another. The signet, helmet mod, jetpack, vambraces and chest kit are how you look, not how you fight.',
+    side: 'Forged beskar trades one small edge for another. The signet, helmet mod, jetpack, vambraces, chest kit and the finish of your guns are how you look, not how you fight.',
   },
 };
 const hex = (c) => '#' + c.toString(16).padStart(6, '0');

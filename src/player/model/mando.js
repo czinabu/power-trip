@@ -10,6 +10,7 @@ import { loft, limb, plate, block, shard, chamfer, ngon, KEEL, SHIELD, HEAD } fr
 import { hand } from './jedi.js';
 import { seg, rounded } from './skin.js';
 import { DIM } from './rig.js';
+import { wearTrim } from './trim.js';
 
 // rounded-off sections: the bucket, pauldrons and gorget shade as pressed metal, not cut blocks
 const SOFT = rounded(chamfer(0.42)), SOFT_HEAD = rounded(HEAD);
@@ -25,7 +26,7 @@ function rivets(k, parent, pts, r = [0, 0, 0]){
 }
 
 const mirror = pts => pts.map(([x, y]) => [-x, y]).reverse();
-const SEAM_COOL = 0x5fd8ff, SEAM_WARM = 0xff7a3d;
+const SEAM_COOL = 0x5fd8ff, SEAM_WARM = 0xff7a3d, SEAM_GATE = 0xb46bff;
 // a gadget as Blender modelled it (model/gear.js), placed through the outfit's own kit; false: build the procedural one
 const kitGear = (k, id, parent) => addGear(k.style, id, parent, {}, k.add);
 
@@ -141,6 +142,11 @@ export const MANDO_PARTS = {
     none(){},
   },
 
+  // what his ranks bring (data/rank-looks.js), Blender's (tools/blender/prizes_mando.py) but for the banner's cloth
+  helmpaint: { plain(){}, stripe(){} },
+  pelt: { none(){}, hunter(){}, ruff(){} },
+  banner: { none(){}, war(R, k){ flag(R, k); } },
+
   // THE MARKINGS painted over the armour in the accent colour: all Blender's (tools/blender/mando.py markings)
   paint: { none(){}, stripes(){}, chevrons(){}, claws(){} },
 
@@ -156,6 +162,8 @@ export const MANDO_PARTS = {
     gatefall(R, k){ signet(R, k, GATEFALL); },
     honourstar(R, k){ signet(R, k, STAR5); },   // the mission medals' (data/medals.js)
     sunburst(R, k){ signet(R, k, SUN8); },
+    // (Blender's alone, two colours each: tools/blender/prizes_mando.py)
+    lothwolf(){}, krayt(){}, voideye(){}, fallen(){},
   },
   // a helmet's silhouette piece, on top of whichever HELMET the customizer picked
   helmod: {
@@ -164,12 +172,14 @@ export const MANDO_PARTS = {
     plume(R, k){ helmetMod(R, k, 'plume'); },
     horns(R, k){ helmetMod(R, k, 'horns'); },
     crown(R, k){ helmetMod(R, k, 'crown'); },
+    antlers(){}, ramhorns(){}, transverse(){},   // (Blender's alone, as are the vambraces and the chest pieces that follow: tools/blender/prizes_mando.py)
   },
   vambrace: {
     standard(){},   // (the gauntlet plate arms() always builds)
     whistler(R, k){ vambrace(R, k, 'whistler'); },
     flame(R, k){ vambrace(R, k, 'flame'); },
     plated(R, k){ vambrace(R, k, 'plated'); },
+    grapple(){}, shield(){}, darts(){},
   },
   chest: {
     none(){},
@@ -177,6 +187,7 @@ export const MANDO_PARTS = {
     gorget(R, k){ chestKit(R, k, 'gorget'); },
     mantle(R, k){ chestKit(R, k, 'mantle'); },
     sash(R, k){ chestKit(R, k, 'sash'); },
+    pucks(){}, crossed(){}, ingots(){},
   },
 
   jetpack: {
@@ -200,6 +211,16 @@ export const MANDO_PARTS = {
         for (const y of [-0.1, 0.06]) k.add(block(0.14, 0.02, 0.1, 0.2), 'strap', R.back, [0.26*sx, y, -0.19], [0, 0, 0], { outline: false });
         k.add(loft([{ y:-0.035, w:0.05, d:0.05 }, { y:0.025, w:0.085, d:0.085 }], ngon(8, Math.PI/8)), 'beskar2', R.back, [0.31*sx, -0.25, -0.19]);
       }
+    },
+    // the long ladders' four (Blender's alone: tools/blender/gear/prizes.py), each the standard pack with more bolted on
+    racer(R, k, player){ MANDO_PARTS.jetpack.standard(R, k, player); kitGear(k, 'jetpack-racer', R.back); },
+    falcon(R, k, player){ MANDO_PARTS.jetpack.standard(R, k, player); kitGear(k, 'jetpack-falcon', R.back); },
+    cargo(R, k, player){ MANDO_PARTS.jetpack.standard(R, k, player); kitGear(k, 'jetpack-cargo', R.back); },
+    // a ring broken off the raid's gate, its light still in the joints between the stones
+    gate(R, k, player){
+      MANDO_PARTS.jetpack.standard(R, k, player);
+      if (!kitGear(k, 'jetpack-gate', R.back)) return;
+      k.seam(new THREE.TorusGeometry(0.292, 0.010, 5, 54), SEAM_GATE, R.back, [0, 0.05, -0.318]);
     },
     // THE STANDARD PACK, after Din's: slim and close to the back, sitting between the shoulder blades. A flat ribbed core,
     // two narrow tanks either side, small bell nozzles just above the belt and the missile mount on top. It keeps the
@@ -292,6 +313,18 @@ function fuelGauge(jet, x, z, y0, dy, [w, h, d]){
   return segs;
 }
 
+/* what stands out on his back, for the cape to lie over instead of through: at three heights (the shoulder blades, the
+   middle of the back, the waist) how far behind the chest joint the cloth keeps, over the bare plate and over the kits that
+   go round him. Between the back and the pack there is only room for the plate's (and nothing to see) */
+const BACK_OUT = { plate: [0.178, 0.178, 0.17], bandolier: [0.21, 0.218, 0.188], crossed: [0.218, 0.222, 0.198], ingots: [0.178, 0.184, 0.202] };
+function backGuards(R, k){
+  const F = (R.chest.userData.bodyFit || {}).mando || { x: 1, z: 1 }, worn = BACK_OUT[k.parts.chest] || BACK_OUT.plate, r = 0.16;
+  return [0.2, 0.04, -0.12].map((y, i) => {
+    const z = r - (i < 2 && k.parts.jetpack !== 'none' ? BACK_OUT.plate : worn)[i] * F.z;
+    return [k.group(R.chest, [-0.12 * F.x, y, z]), k.group(R.chest, [0.12 * F.x, y, z]), r];
+  });
+}
+
 /* the cape is real cloth (cloth.js) from the shoulders down, pinned along its top in the gap between the back plate
    and the pack. It hangs, trails, flutters and swings on a turn by itself, and the legs and hips push it aside. Its
    leash is short near the top (slack), so the part behind the pack keeps to the gap and never swings through it, while
@@ -304,7 +337,7 @@ function capeCloth(R, k, { neck, top, bottom, drop, dip }){
   const fold = (u, v) => Math.abs(Math.sin((u + 1) / 2 * Math.PI * pleats + 0.35 * Math.sin(v * 2.2 + u * 2)));
   const worn = u => 0.018 * Math.sin(u * 7.3) + 0.012 * Math.sin(u * 17 + 1);   // the hem has seen better days
   R.cape.userData.hem = k.group(R.cape, [0, -0.74, 0]);   // marks the cape as worn under the pack (animation.js)
-  const C = k.cloth('cloth', R.cape, { W, H, thick: 0.012, capsules: k.bodyCapsules([[R.hips, R.hips, 0.235]]), slack: 0.32, loose: 1.1,
+  const C = k.cloth('cloth', R.cape, { W, H, thick: 0.012, capsules: k.bodyCapsules([[R.hips, R.hips, 0.235], ...backGuards(R, k)]), slack: 0.32, loose: 1.1,
     pack: k.parts.jetpack === 'none' ? null : { joint: R.back, x: 0.22, y: -0.26, front: -0.15, back: -0.42 },
     rest: (u, v) => {
       const t = (u + 1) / 2, deep = 0.012 + 0.05 * v;
@@ -321,7 +354,21 @@ function capeCloth(R, k, { neck, top, bottom, drop, dip }){
   }
   C.mesh.geometry.setAttribute('color', new THREE.BufferAttribute(col, 3));
   C.mesh.material = k.mat('cloth', { paint: 1 });
+  wearTrim(k, C, 'capetrim', 'cloth', 'accent');   // (the pattern his rank brought: trim.js)
 }
+
+/* the rally banner's cloth, in the accent colour, hung from the yard near the pole's top (Blender's: prizes_mando.py banner,
+   whose numbers these are, as the game's figure has them). It hangs clear of his helmet, on his left */
+function flag(R, k){
+  if (!k.ownBody) return;
+  const { wide, deep } = k.bodyFit, yard = k.group(R.chest, [-0.2585 * wide, 1.018, -0.227 * deep]);
+  const C = k.cloth('cloth', yard, { W: 9, H: 12, thick: 0.009, slack: 0.8, loose: 0.8, pull: 0.002, capsules: [[R.armL.sh, R.armL.el, 0.12], [R.chest, R.head, 0.2]],
+    paint: (u, v) => 0.86 + 0.2 * Math.cos(u * 6 + v * 1.4) + (Math.abs(u) > 0.9 || v > 0.95 ? 0.12 : 0),
+    // (swallow-tailed: its foot is cut up to a point in the middle)
+    rest: (u, v) => [lerpTo(-0.006, -0.254, (u + 1) / 2), -v * (0.56 - 0.1 * (1 - Math.abs(u))), -0.005 * u - 0.014 * v * Math.cos(u * 6 + v * 1.4)] });
+  wearTrim(k, C, 'banner', 'cloth', 'beskar', { both: true, over: { c: k.mat('accent').color.getHex() } });
+}
+const lerpTo = (a, b, t) => a + (b - a) * t;
 
 /* the bucket: dome, T-visor and chin guard, then the optional rangefinder stalk, crest and cheek guards */
 function helmet(R, k, { rangefinder, crest, cheeks }){

@@ -18,6 +18,11 @@ A piece's name says when it is worn: `trooper__<material>__<piece>__<slot>-<vari
 the ones in `trooper.js`, so a new look is a new variant name here, one there, and a row in `src/data/customize.js`.
 The vertex colour carries painted shade (red, 0.5 is unchanged), ink width (green) and shadow bias (blue, 0.5 is neutral).
 
+The Commando's own pack carries `__backpack-standard`: it comes off when the locker straps another one on.
+
+The longer ladders' pieces (markings, helmet gear, backpacks, the command cloak's collar) are in `../prizes_trooper.py`,
+which builds this armour first and ships only what is new, as `hero-prizes-trooper.glb`.
+
 The kama is not in here: it is simulated cloth (`trooper.js` `kama`), its trims drawn in the shader.
 
 See it with `npx vite --port 5181 &` then `node tools/shots/trooper-sheet.mjs <out-dir> arc:0.5:full:stand:hgear=macro`.

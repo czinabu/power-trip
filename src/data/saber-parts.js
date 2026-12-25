@@ -11,15 +11,21 @@
 //   { missions: n }      n different story missions won from the Missions page (side content)
 //   { arcade: n }        n arcade contracts won
 //   { waves: n }         n survival waves cleared
-//   { sides: n }         n different side missions from the temple won (data/side-quests.js)
+//   { sides: n }         n different side missions won (data/side-quests.js)
 //   { holocrons: n }     n hidden holocrons found on the story maps (data/secrets.js)
 //   { caves: n }         n crystal caves harvested on the story maps
+//   { beskar: n }        n pieces of lost beskar brought home (the Mando's hunt, on the same spots as the Jedi's holocrons)
+//   { lockboxes: n }     n lockboxes opened (the Mando's, where the Jedi's caves are)
+//   { tags: n }          n fallen brothers found (the trooper's hunt, on the holocrons' spots)
+//   { caches: n }        n supply caches opened (the trooper's, where the caves are)
 //   { revives: n }       n squadmates got up by your own hand (the trooper's squad)
 //   { squadWaves: n }    n survival waves cleared with the whole squad still standing
 //   { top: '<rank>' }    the hero's TOP RANK held (Grand Master, Mand'alor, Marshal Commander): the post-game's LEGENDARY
 //                        parts. The value is the rank's name, for the locked tip
 //   { ng: n }            NEW GAME+ tier n beaten (data/ngplus.js): legendary parts too
 //   { raids: n }         n raids won (data/raids.js): the RARE parts (`rare: true`), only a raid hands them out
+//   { rank: '<id>', nm } a rank or a step of the hero's ladder held (data/profile.js LADDERS): the looks a rank brings
+//                        (data/rank-looks.js), rows of the customizer rather than a bench. `nm`: its name, for the locked tip
 // No `earn`: a starter part, on the bench from the first day. A part that is earned is announced once: a card at a
 // chapter's close, a corner note anywhere else.
 //
@@ -65,6 +71,14 @@ export const CRYSTALS = [
     ds: 'A splinter of the gate\'s own ring, cut free when the vessel broke. It burns the violet of the void past it. No sidegrade.', fx: [] },
   { id: 'unburied', name: 'Unburied', col: 0xff5a7a, earn: { raids: 5 }, rare: true, att: 'RARE',
     ds: 'Bled once, healed by your hand. It still remembers the dark it was pulled out of. No sidegrade.', fx: [] },
+  // THE LONG LADDERS' crystals, one for each of the hardest: a blade that burns its own way (`burns`: fx/blade-glow.js
+  // knows them by their colour, so no other blade may take one of these three)
+  { id: 'cracked', name: 'Cracked', col: 0xff5b21, burns: 'cracked', earn: { arcade: 25 }, att: 'UNSTABLE',
+    ds: 'Split down the middle and never set right. The blade spits, stutters and holds. No sidegrade.', fx: [] },
+  { id: 'nightglass', name: 'Nightglass', col: 0x8d4dff, burns: 'night', earn: { raids: 25 }, rare: true, att: 'RARE',
+    ds: 'It gives back the light round it and keeps its own. A black blade in a violet edge. No sidegrade.', fx: [] },
+  { id: 'aurora', name: 'Aurora', col: 0x58ffc4, burns: 'aurora', earn: { medals: 85 }, att: 'MEDAL',
+    ds: 'Green, then violet, then rose, drifting up the blade like the lights over the ice. No sidegrade.', fx: [] },
   // THE MEDALS' crystals (data/medals.js): looks, never numbers, for the mission medals a hero has gathered
   { id: 'honour', name: 'Honour', col: 0xbfe2ff, earn: { medals: 20 }, att: 'MEDAL',
     ds: 'Cut pale as starlight, for a Jedi who goes back and does it better. No sidegrade.', fx: [] },
@@ -83,6 +97,11 @@ export const HILTS = [
   { id: 'duelist', name: 'Duellist', earn: { duels: 3 }, line: 'A waisted grip in bronze, scored for a sure hold.' },
   { id: 'temple', name: 'Temple', earn: { missions: 2 }, line: 'Ivory and gold, as the Temple\'s Guards carried them.' },
   { id: 'exile', name: 'Exile', earn: { won: 1 }, line: 'Dark bronze bound in cloth. Carried a long way from home.' },
+  { id: 'pilgrim', name: 'Pilgrim', earn: { sides: 6 }, line: 'Pale wood bound in cord, with one bead for the road. Six strangers were glad to see it.' },
+  { id: 'frame', name: 'Open frame', earn: { arcade: 10 }, line: 'Two ends and three rails. The crystal burns where anyone can see it.' },
+  { id: 'warden', name: 'Warden', earn: { missions: 12 }, line: 'Six sides of blue enamel, bound and studded in brass. For a Jedi with whole worlds to keep.' },
+  { id: 'ancient', name: 'Ancient', earn: { holocrons: 14 }, line: 'Worn stone held in old gold, its script still lit. It is older than the Order.' },
+  { id: 'serpent', name: 'Serpent', earn: { duels: 25 }, line: 'Two snakes up a black grip, jade and gold, both of them watching the blade.' },
   { id: 'grandmaster', name: 'Grand Master', earn: { top: 'Grand Master' }, legend: true, line: 'White steel wound with gold. The hilt the Order hands its Grand Master.' },
 ];
 // EMITTERS: the head the blade leaves from
@@ -93,6 +112,11 @@ export const EMITTERS = [
   { id: 'bell', name: 'Bell', earn: { arcade: 2 }, line: 'A wide bell mouth: the blade blooms out of it.' },
   { id: 'vented', name: 'Vented', earn: { waves: 10 }, line: 'Slotted for heat, from long nights on the line.' },
   { id: 'seeker', name: 'Seeker', earn: { sides: 3 }, line: 'A ringed head with a window to the crystal. Built for the long errand.' },
+  { id: 'swept', name: 'Swept', earn: { missions: 5 }, line: 'A tall tube cut on one long slant, like a pen.' },
+  { id: 'fang', name: 'Fang', earn: { arcade: 5 }, line: 'Two long fangs that close on the blade.' },
+  { id: 'lotus', name: 'Lotus', earn: { sides: 9 }, line: 'Twelve petals, open round the blade. For the one who answered every call.' },
+  { id: 'crossguard', name: 'Crossguard', earn: { duels: 50 }, line: 'Two vents set crosswise, from a time when more people tried to take your hand off.' },
+  { id: 'halo', name: 'Halo', earn: { waves: 80 }, line: 'A ring of light, held off the hilt on fine arms. Eighty waves saw it coming.' },
   { id: 'ascendant', name: 'Ascendant', earn: { ng: 1 }, legend: true, line: 'A halo of six fine prongs round the blade, lit from within. Forged on the second road.' },
 ];
 // POMMELS: the end below the hand
@@ -103,6 +127,11 @@ export const POMMELS = [
   { id: 'weighted', name: 'Weighted', earn: { chapter: 'hoth' }, line: 'A heavy ball to balance the blade.' },
   { id: 'spike', name: 'Spike', earn: { duels: 10 }, line: 'A tapered point. A duellist\'s threat.' },
   { id: 'holocron', name: 'Holocron', earn: { holocrons: 4 }, line: 'A faceted cube that glows faintly. Cut to match the ones you found.' },
+  { id: 'talon', name: 'Talon', earn: { caves: 7 }, line: 'Three claws, shut on a splinter of kyber.' },
+  { id: 'codex', name: 'Codex', earn: { holocrons: 8 }, line: 'A true holocron in a gold cage, its keeper\'s seal on every face.' },
+  { id: 'coronet', name: 'Coronet', earn: { raids: 10 }, rare: true, line: 'A crown worn upside down, a lit stone on every point. Its last owner will not be asking for it.' },
+  { id: 'tassel', name: 'Tassel', earn: { missions: 20 }, line: 'Red silk, tied by hand. It draws a line of its own behind every cut.' },
+  { id: 'lantern', name: 'Lantern', earn: { waves: 40 }, line: 'A small lamp below the hand. It stayed lit on the longest nights.' },
   { id: 'starfall', name: 'Starfall', earn: { ng: 3 }, legend: true, line: 'A four-pointed star of kyber below the hand. Only the third road gives it up.' },
 ];
 // the bench's rows, in order (each a row of data/customize.js's jedi list, with `bench: true`)
@@ -113,6 +142,9 @@ export const BENCH = [
   { id: 'pommel', label: 'POMMEL', parts: POMMELS },
 ];
 export const crystalOf = (id) => CRYSTALS.find(c => c.id === id) || CRYSTALS[0];
+// what each hero hunts for on the maps (data/secrets.js), as the last word of a find's saved id: the spots are shared
+const HUNTS = { holocrons: 'holocron', beskar: 'holocron', tags: 'holocron', caves: 'cave', lockboxes: 'cave', caches: 'cave' };
+const huntOf = (earn) => Object.keys(HUNTS).find(k => earn[k]);
 
 /* ---------- earning: read from a hero's profile record (game/profile.js blank()) ---------- */
 // how far the profile is along an ask: { have, need }
@@ -122,12 +154,14 @@ export function earnProgress(p, earn){
   if (earn.chapter) return { have: p.cleared && p.cleared[earn.chapter] ? 1 : 0, need: 1 };
   if (earn.won) return { have: Math.min(1, p.won || 0), need: 1 };
   if (earn.top) return { have: p.top ? 1 : 0, need: 1 };
+  if (earn.rank) return { have: p.held && p.held[earn.rank] ? 1 : 0, need: 1 };
   if (earn.ng) return { have: Math.min(earn.ng, (p.ng && p.ng.best) || 0), need: earn.ng };
   if (earn.light || earn.dark){ const k = earn.light ? 'light' : 'dark'; return { have: Math.max(0, Math.round((p.alignPeak && p.alignPeak[k]) || 0)), need: earn[k] }; }
   if (earn.missions) return { have: Object.keys(p.missions || {}).length, need: earn.missions };
   if (earn.sides) return { have: Object.keys(p.sides || {}).length, need: earn.sides };
   if (earn.medals) return { have: Object.values(p.medals || {}).reduce((n, r) => n + [1, 2, 4].filter(b => (r.m || 0) & b).length, 0), need: earn.medals };   // (data/medals.js MEDAL_BIT)
-  if (earn.holocrons || earn.caves){ const k = earn.holocrons ? 'holocron' : 'cave'; return { have: Object.keys(p.secrets || {}).filter(id => id.endsWith(':' + k)).length, need: earn.holocrons || earn.caves }; }
+  const hunt = huntOf(earn);
+  if (hunt) return { have: Object.keys(p.secrets || {}).filter(id => id.endsWith(':' + HUNTS[hunt])).length, need: earn[hunt] };
   for (const k of ['duels', 'arcade', 'waves', 'revives', 'squadWaves', 'raids']) if (earn[k]) return { have: p[k] || 0, need: earn[k] };
   return { have: 0, need: 1 };
 }
@@ -138,17 +172,22 @@ export function earnText(earn, chapterName = (id) => id.toUpperCase()){
   if (earn.chapter) return 'CLEAR ' + chapterName(earn.chapter);
   if (earn.won) return 'BEAT THE CAMPAIGN';
   if (earn.top) return 'REACH ' + String(earn.top).toUpperCase();
+  if (earn.rank) return 'REACH ' + String(earn.nm || earn.rank).toUpperCase();
   if (earn.ng) return 'BEAT NEW GAME+ ' + ['', 'I', 'II', 'III'][earn.ng];
   if (earn.light) return 'LEAN TO THE LIGHT: REACH ' + earn.light + ' LIGHT';
   if (earn.dark) return 'LEAN TO THE DARK: REACH ' + earn.dark + ' DARK';
-  const n = earn.duels || earn.missions || earn.arcade || earn.waves || earn.revives || earn.squadWaves || earn.sides || earn.holocrons || earn.caves || earn.raids, s = n === 1 ? '' : 'S';
+  const n = Object.values(earn)[0], s = n === 1 ? '' : 'S';
   if (earn.medals) return 'EARN ' + earn.medals + ' MISSION MEDAL' + (earn.medals === 1 ? '' : 'S');
   if (earn.raids) return 'WIN ' + n + ' RAID' + s + ' AT THE RAID TABLE';
   if (earn.revives) return 'GET ' + n + ' SQUADMATE' + s + ' BACK UP';
   if (earn.squadWaves) return 'CLEAR ' + n + ' SURVIVAL WAVE' + s + ' WITH THE SQUAD STANDING';
-  if (earn.sides) return 'WIN ' + n + ' SIDE MISSION' + s + ' FROM THE TEMPLE';
+  if (earn.sides) return 'WIN ' + n + ' SIDE MISSION' + s;
   if (earn.holocrons) return 'FIND ' + n + ' HIDDEN HOLOCRON' + s;
   if (earn.caves) return 'HARVEST ' + n + ' CRYSTAL CAVE' + s;
+  if (earn.beskar) return 'BRING HOME ' + n + ' PIECE' + s + ' OF LOST BESKAR';
+  if (earn.lockboxes) return 'OPEN ' + n + ' HIDDEN LOCKBOX' + (n === 1 ? '' : 'ES');
+  if (earn.tags) return 'FIND ' + n + ' FALLEN BROTHER' + s;
+  if (earn.caches) return 'OPEN ' + n + ' SUPPLY CACHE' + s;
   if (earn.duels) return 'BEAT ' + n + ' DUELLIST' + s;
   if (earn.missions) return 'WIN ' + n + ' STORY MISSION' + s;
   if (earn.arcade) return 'WIN ' + n + ' CHALLENGE' + (n === 1 ? '' : 'S');

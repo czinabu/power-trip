@@ -31,7 +31,7 @@ import { playerPos } from '../player/helpers.js';
 import { inCombat } from '../player/mobility.js';
 import { zoneDef, zoneDistrict, travelTo, zonePin, setZonePin, clearZonePin } from '../game/zone.js';
 import { zoneGivers, zoneQuestMarks } from '../game/zone-quests.js';
-import { secretsPlaced } from '../game/secrets.js';
+import { secretsPlaced, kindFor } from '../game/secrets.js';
 import { zoneMemo } from '../game/profile.js';
 import { zonePlan } from '../world/zone-stream.js';
 import { partnerStand } from '../net/partner.js';
@@ -52,7 +52,6 @@ export const ZONE_MAP = {
   live: 0.12,       // s between the full map's live marks (the party, a quest's goal)
 };
 const MAP_KEY = 'm';
-const SEC_NAME = { holocron: 'HOLOCRON', cave: 'CRYSTAL CAVE', meditate: 'MEDITATION SPOT' };
 const esc = (t) => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const keyChip = () => pad.active ? padKey(MAP_KEY, padLayout(G.hero)) : inputKeys(MAP_KEY.toUpperCase());
 
@@ -253,7 +252,7 @@ function render(){
     marks += '<span class="zm-dist' + (known ? '' : ' off') + (here && here.id === d.id ? ' here' : '') + (left ? '' : ' done') + '" data-px="' + cx + '" data-pz="' + cz + '" style="' + posStyle(Z, cx, cz) + '">' +
       (known ? esc(d.name.replace(/^THE /, '')) : 'UNEXPLORED') + sec + '</span>';
   }
-  for (const s of found) marks += '<i class="zm-sec ' + esc(s.kind) + '" style="' + posStyle(Z, s.x, s.z) + '" title="' + esc(SEC_NAME[s.kind] || 'SECRET') + ' · FOUND"></i>';
+  for (const s of found) marks += '<i class="zm-sec ' + esc(s.kind) + '" style="' + posStyle(Z, s.x, s.z) + '" title="' + esc(kindFor(s.kind).name) + ' · FOUND"></i>';
   for (const g of zoneGivers()) if (!g.done) marks += '<i class="zm-giver" data-px="' + g.x.toFixed(1) + '" data-pz="' + g.z.toFixed(1) + '" style="' + posStyle(Z, g.x, g.z) + '"><b>!</b></i>';
   for (const w of Z.waystones){
     const known = !!memo.stones[w.id];

@@ -36,7 +36,8 @@ export const SECRET_TUNE = {
   fromStart: 0.45,   // ...and this share of it from where you start
 };
 
-// the maps, by layout: the kinds hidden on each. A holocron's value is the page it opens
+// the maps, by layout: the kinds hidden on each. A holocron's value is the page it opens. `keepOff` [x, z, radius]: scenery drawn
+// wider than what stops you, where a find could be taken but never seen
 export const SECRET_MAPS = {
   refuge:     { holocron: 'holo-refuge', meditate: true },
   outpost:    { cave: true, meditate: true },
@@ -49,7 +50,7 @@ export const SECRET_MAPS = {
   foundry:    { holocron: 'holo-foundry', cave: true },
   barge:      { meditate: true },
   holdfast:   { holocron: 'holo-holdfast', cave: true, meditate: true },
-  grassland:  { holocron: 'holo-grassland', cave: true, meditate: true },
+  grassland:  { holocron: 'holo-grassland', cave: true, meditate: true, keepOff: [[-64, 47, 12], [63, -47, 11], [67, 9, 8]] },   // (its three giant rocks)
   pursuit:    { cave: true, meditate: true },
   icefront:   { holocron: 'holo-icefront', cave: true },
   graveyard:  { holocron: 'holo-graveyard', cave: true, meditate: true },

@@ -126,7 +126,10 @@ function place(){
   if (cells.length < 8) return;
   const r = dice(L.layout), far = Math.max(...cells.map(c => c.d)) || 1;
   // each cell's score: far from the start, hemmed in, a little luck (the luck is fixed per map)
-  for (const c of cells) c.s = c.d / far + c.nook * 0.22 + r() * 0.25;
+  for (const c of cells){
+    c.s = c.d / far + c.nook * 0.22 + r() * 0.25;
+    if (map.keepOff && map.keepOff.some(([x, z, R]) => Math.hypot(c.x - x, c.z - z) < R)) c.clear = 0;
+  }
   const taken = [], minApart = span * T.spread * (shared.arenaBig ? 0.5 : 1), minStart = span * T.fromStart * (shared.arenaBig ? 0.25 : 1);
   const kinds = ['holocron', 'cave', 'meditate'].filter(k => map[k]);
   for (const kind of kinds){

@@ -10,8 +10,9 @@
 //   crowd (fx/crowd.js), a body lent to him (yours, near this hero: allies/line.js), or a whole foe (theirs, near any hero:
 //   enemies/line.js), and he goes from one to the other as heroes come and go.
 //
-// TWO PLAYERS: the host decides where the line is, who of theirs is where, and what is left of what holds them. Your men are each
-// screen's own: they go where the line is, and nothing they do decides anything. (frontSnap, frontSync)
+// TWO PLAYERS: the host decides where the line is, who of theirs is where, and what is left of what holds them, and sends it
+// (frontSnap, frontSync). Those who are there in person come across as any foe does; the rest as figures (m.puppet). Your men are each
+// screen's own: they go where the line is, and nothing they do decides anything.
 
 import * as THREE from 'three';
 import { scene, camera } from '../engine/renderer.js';
@@ -35,9 +36,11 @@ import { crowdOf, CELL } from '../fx/crowd.js';
 import { volley, updateVolleys, clearVolleys } from '../fx/volley.js';
 import { makeNest, makeLight, makeFlag, lightAcross, updateFrontProps } from '../fx/front-props.js';
 import { boltImpact, explosion, groundRing, puff } from '../fx/ink.js';
+import { battleOnField } from '../fx/battle.js';
 import { bark } from '../fx/barks.js';
 import { lineMen, lendBody, takeBody, poseBody, lineFrame, dropBodies } from '../allies/line.js';
 import { squadIn } from '../allies/squad.js';
+import { hooks } from '../net/run.js';
 import { S } from '../audio/sfx.js';
 import { event, eventAll } from '../audio/events.js';
 import { warmNoise } from '../audio/engine.js';
@@ -96,10 +99,11 @@ const placesFor = (side, k, s) => { const P = W.places[side][s]; return P[Math.m
 /* ============================================================
    MEN
    ============================================================ */
+let count = 0;
 function newMan(side, s, k, place, at, st = 'run'){
   const C = W.crowd[side], ci = C.free.length ? C.free.pop() : -1;
   if (ci < 0) return null;
-  const m = { side, sec: s, line: k, slot: place, x: at.x, y: at.y || 0, z: at.z, yaw: at.yaw ?? place.yaw, st, t: rand(0.2, 2.4), k: Math.random(), path: null, wait: 0, run: F.run * rand(0.92, 1.1), shotT: rand(0.3, 2), hp: side ? 1 : F.hp, ci, e: null, body: null, flash: 0,
+  const m = { n: ++count, side, sec: s, line: k, slot: place, x: at.x, y: at.y || 0, z: at.z, yaw: at.yaw ?? place.yaw, st, t: rand(0.2, 2.4), k: Math.random(), path: null, wait: 0, run: F.run * rand(0.92, 1.1), shotT: rand(0.3, 2), hp: side ? 1 : F.hp, ci, e: null, body: null, flash: 0,
     type: 'blaster', group: { position: null }, inLine: side === YOURS, tint: rand(-0.05, 0.05) };
   m.group.position = m;   // (what the rest of the game asks a squadmate for: enemies/ai.js, enemies/bolts.js)
   W.men.push(m);
@@ -237,7 +241,7 @@ function whole(m){
   spawnEnemy(m.type, V3(m.x, m.y, m.z), { plain: true });
   const e = enemies[enemies.length - 1];
   e.state = 'chase'; e.st = 0; e.group.position.set(m.x, m.y, m.z); e.group.rotation.y = m.yaw;
-  e.hp = e.maxHp = Math.max(1, Math.round(e.maxHp * F.tough * (m.share ?? 1)));
+  e.hp = e.maxHp = Math.max(1, Math.round(e.maxHp * F.tough * (m.share ?? 1))); e.t = { ...e.t, dmg: e.t.dmg * F.bite };
   e.line = { post: m.push ? 'push' : 'row', place: m.slot, m, go: false, free: false, up: m.st === 'up', knee: m.st !== 'run', t: m.t, shotT: rand(0.4, 1.6), hp: e.hp, off: 0, tgt: null, aim: null };
   e.kneelOne = m.st === 'run' || (m.st === 'up' && m.slot.stand) ? 0 : 1;
   m.e = e; W.crowd[THEIRS].crowd.hide(m.ci);
@@ -260,10 +264,10 @@ function swapOne(){
     if (m.e){ n++; const d = nearestHero(m.x, m.z); if (d > F.far && d > od && calm(m.e)){ od = d; out = m; } continue; }
     if (!up(m) || m.st === 'run' && m.leave) continue;
     let d = nearestHero(m.x, m.z);
-    if (m === W.aimed) d = 0;
+    if (m === W.aimed || (m === W.asked && G.gt < W.askedT)) d = 0;
     if (d < F.near && d < bd){ bd = d; best = m; }
   }
-  if (out && !(out === W.aimed)) figure(out);
+  if (out && !(out === W.aimed) && !(out === W.asked && G.gt < W.askedT)) figure(out);
   else if (best && n < Math.round(F.foes * (few() < 1 ? 0.75 : 1)) + (best === W.aimed ? 1 : 0)) whole(best);
 }
 // the one of them this hero's sights are on, a long way off: he is made whole, so the shot has somebody to hit
@@ -278,7 +282,10 @@ function sighted(){
     const off = Math.hypot(x - DIR.x * d, y - DIR.y * d, z - DIR.z * d) / (0.9 + d * 0.016);
     if (off < bs && !sweepSolids(c.x, c.y, c.z, m.x, m.y + 1.5, m.z)){ bs = off; W.aimed = m; }
   }
+  if (!W.host && W.aimed && G.gt > (W.askT || 0)){ W.askT = G.gt + 0.4; hooks.front && hooks.front(W.aimed.n); }
 }
+// the host: a guest's sights are on this one
+export function frontAsked(n){ const m = W.on && W.host && W.men.find(o => o.n === n); if (m && m.side === THEIRS && up(m)){ W.asked = m; W.askedT = G.gt + 1; } }
 
 /* ============================================================
    WHAT HOLDS A ROW TOGETHER
@@ -416,7 +423,11 @@ function stepSec(s, dt){
     if (fwd){ cry(s, goWords()); s.cheer = 0.35; }
   } else if ((s.refO -= dt) <= 0 && s.ph !== 'break'){ s.refO = rand(1.2, 2.2); if (rowOf(YOURS, s.i, s.at).filter(m => !m.colours).length < n && !W.fin) reinforce(YOURS, s, s.at); }
   if (s.cheer > 0 && (s.cheer -= dt) <= 0) event('cheer', V3(s.xc, 1.5, W.D.ours[Math.max(0, s.at - 1)]));
-  if (!W.host) return;
+  if (!W.host){
+    if (s.ph === 'hold') lineLosses(s, dt);
+    if (s.push && s.push.ph === 'fight' && !s.push.there && (s.push.killT = (s.push.killT ?? 1) - dt) <= 0) pushKill(s);
+    return;
+  }
   if (W.fin) return;
   if (s.ph === 'break'){ if (s.t <= 0){ s.ph = 'go'; s.t = 14; } return; }
   if (s.ph === 'go'){
@@ -439,7 +450,7 @@ function take(s){
   s.k++; s.ph = 'hold'; s.t = 0; s.pool = F.pool; s.owed = 0; s.refT = rand(1, 2); s.loss = [rand(4, 8), rand(3, 6)]; s.flankT = 0;
   for (const m of rowOf(YOURS, s.i, s.k)) if (m.st !== 'run' && Math.random() < 0.4){ m.st = 'cheer'; m.t = rand(0.7, 1.4); m.k = Math.random(); }
   // the next line back is being dug while this one is fought over
-  if (s.k < TOP()) while (rowOf(THEIRS, s.i, s.k + 1).length < F.behind && reinforce(THEIRS, s, s.k + 1)) ;
+  if (W.host && s.k < TOP()) while (rowOf(THEIRS, s.i, s.k + 1).length < F.behind && reinforce(THEIRS, s, s.k + 1)) ;
 }
 
 /* ---------- they push ---------- */
@@ -464,6 +475,11 @@ function pushTime(dt){
   const w = T.push(s.name); showBanner(w[0], w[1], 2.8, { kicker: 'THE HORN' });
 }
 const nearRow = (s) => { const z = W.D.ours[Math.min(s.k, W.D.ours.length - 1)]; let d = 1e9; for (const p of players) if (targetable(p)) d = Math.min(d, Math.hypot(p.pos.x - clamp(p.pos.x, s.x[0] + 4, s.x[1] - 4), p.pos.z - z)); return d; };
+function pushKill(s){
+  s.push.killT = rand(F.push.kills[0], F.push.kills[1]);
+  const mine = rowOf(YOURS, s.i, s.k).filter(m => !m.colours);
+  if (mine.length > 2) fall(mine[Math.floor(Math.random() * mine.length)], { x: s.xc, z: W.D.theirs[Math.min(s.k, TOP())] });
+}
 function stepPush(s, dt){
   const P = F.push, Q = s.push, L = W.men.filter(m => m.side === THEIRS && m.sec === s.i && m.push && up(m));
   Q.n = L.length; Q.t -= dt;
@@ -487,8 +503,8 @@ function stepPush(s, dt){
   if (there && Q.ph === 'run') Q.ph = 'fight';
   if (Q.ph !== 'fight') return;
   if ((Q.killT -= dt) <= 0){
-    Q.killT = rand(P.kills[0], P.kills[1]);
-    if (!near){ const mine = rowOf(YOURS, s.i, s.k).filter(m => !m.colours); if (mine.length > 2){ const m = mine[Math.floor(Math.random() * mine.length)]; fall(m, L[0]); } }
+    if (!near) pushKill(s);
+    else s.push.killT = rand(P.kills[0], P.kills[1]);
     if (!near && mates >= P.squad){ const m = L.find(o => !o.e); if (m){ fall(m, { x: m.x, z: W.D.ours[s.k] }); } }
   }
   if (!Q.there && (Q.hold -= dt) <= 0){ API.unmark(Q.m); fallBack(s); }
@@ -534,6 +550,58 @@ function shells(dt){
 /* ============================================================
    EVERY FRAME, on every screen
    ============================================================ */
+/* ---------- two players ---------- */
+const PH = ['hold', 'break', 'go'], QP = ['', 'gather', 'run', 'fight'], BS = ['wait', 'up', 'down'], ST = ['run', 'up', 'down', 'fall'];
+const n1 = (v) => Math.round(v * 10) / 10;
+export function frontSnap(){
+  if (!W.on || !W.host) return undefined;
+  const f = [];   // theirs, the ones who are only figures: number, place, which way, doing what
+  for (const m of W.men) if (m.side === THEIRS && !m.e) f.push(m.n, m.sec, n1(m.x), n1(m.z), n1(m.yaw), m.st === 'run' && m.wait > 0 ? 1 : Math.max(0, ST.indexOf(m.st)) + (m.slot && m.slot.stand ? 10 : 0));
+  return { a: W.stage === 'front' ? 0 : 1, p: W.post, c: W.fin ? (W.fin.go ? 2 : 1) : 0, f,
+    s: W.sec.map(s => { const g = s.backs.find(b => b.nest && b.st === 'up' && b.e && b.e.line && b.e.line.gun); return [s.k, PH.indexOf(s.ph), s.push ? QP.indexOf(s.push.ph) : 0, s.push && s.push.there ? 1 : 0, s.backs.map(b => BS.indexOf(b.st)).join(''), g ? n1(g.e.line.gun.yaw) : 0, g && g.e.line.gun.on ? 1 : 0]; }) };
+}
+export function frontSync(w, map){
+  if (!w){ if (W.on && !W.host) clearFront(); return; }
+  if (!W.on) setupFront(map, w.a ? 'after' : 'front', false, w.p);
+  if (W.host) return;
+  if (w.a && W.stage === 'front') won();
+  W.post = w.p;
+  if (w.c && !W.fin) W.fin = { t: 1, go: false, blast: 1 };
+  if (w.c === 2 && !W.fin.go) W.fin.go = true;
+  w.s.forEach(([k, ph, q, there, b, yaw, on], i) => {
+    const s = W.sec[i]; if (!s) return;
+    if (k > s.k) take(s);
+    s.k = k; s.ph = PH[ph];
+    if (!q) s.push = null; else { s.push = s.push || {}; s.push.ph = QP[q]; s.push.there = !!there; }
+    s.backs.forEach((o, j) => {
+      const st = BS[+b[j]];
+      if (st === 'up' && o.st !== 'up'){ if (o.kind === 'shield' && !o.light) o.light = makeLight(o.x, o.z, o.yaw, F.shield, groundAt(o.x, o.z, 4)); o.st = 'up'; }
+      else if (st === 'down') downBack(o); else if (st === 'wait') o.st = 'wait';
+      if (o.nest && o.st === 'up'){ o.nest.turn(yaw); o.nest.settle(!!on); }
+    });
+  });
+  if (W.stage !== 'front' && !w.f.length){ for (const m of [...W.men]) if (m.puppet && m.st !== 'fall') dropMan(m); return; }
+  const seen = new Set();
+  for (let i = 0; i < w.f.length; i += 6){
+    const [n, sec, x, z, yaw, c] = w.f.slice(i, i + 6), st = ST[c % 10], stand = c >= 10; seen.add(n);
+    let m = W.men.find(o => o.n === n && o.puppet);
+    if (!m){
+      if (st === 'fall') continue;
+      m = newMan(THEIRS, sec, 0, { x, z, y: 0, yaw, stand, over: 0 }, { x, z, yaw, y: groundAt(x, z, 4) }, st); if (!m) continue;
+      m.n = n; m.puppet = true;
+    }
+    if (st === 'fall'){ if (m.st !== 'fall') fall(m, null); continue; }
+    m.want = { x, z, yaw }; m.slot.stand = stand; if (m.st !== st){ m.st = st; m.shotT = rand(0.2, 0.8); }
+  }
+  for (const m of [...W.men]) if (m.puppet && !seen.has(m.n) && m.st !== 'fall') dropMan(m);   // (gone, or there in person now)
+}
+function stepPuppet(m, dt){
+  if (m.st === 'fall' || !m.want) return;
+  const w = m.want, k = 1 - Math.exp(-10 * dt), dx = (w.x - m.x) * k, dz = (w.z - m.z) * k;
+  m.x += dx; m.z += dz; m.k += Math.hypot(dx, dz) / W.crowd[m.side].crowd.stride;
+  if (m.st !== 'up') m.yaw += Math.atan2(Math.sin(w.yaw - m.yaw), Math.cos(w.yaw - m.yaw)) * k;
+  m.y += (groundAt(m.x, m.z, m.y + 1.2) - m.y) * Math.min(1, dt * 12);
+}
 const standard = (s, k) => { const z = W.D.ours[Math.min(k, W.D.ours.length - 1)], P = placesFor(YOURS, k, s.i), mid = P[Math.floor(P.length / 2)] || { x: s.xc }; const x = clamp(s.xc, s.x[0], s.x[1]), back = z - W.D.ahead * 2.6;
   for (const dx of [0, 1.5, -1.5, 3, -3, 4.5, -4.5]) if (!spotBlocked(x + dx, back, 0.5)) return { x: x + dx, z: back, y: groundAt(x + dx, back, 4), yaw: mid.yaw ?? (W.D.ahead > 0 ? 0 : Math.PI), stand: true, over: 0 };
   return { x, z: back, y: 0, yaw: W.D.ahead > 0 ? 0 : Math.PI, stand: true, over: 0 }; };
@@ -560,9 +628,9 @@ export function updateFront(dt){
       if (m.leave && (flat(m.slot, p.x, p.z) < 2.5 || nearestHero(p.x, p.z) > 40)){ m.e = null; quietly(e); dropMan(m); }
     }
     sighted(); swapOne();
-  }
+  } else { sighted(); for (const m of W.men) if (m.puppet) stepPuppet(m, dt); }
   shells(dt);
-  for (const m of [...W.men]) if (!m.e){ stepMan(m, dt); if (m.st === 'up' && !m.puppet) figureFire(m, dt); }
+  for (const m of [...W.men]) if (!m.e){ if (!m.puppet || m.st === 'fall') stepMan(m, dt); if (m.st === 'up') figureFire(m, dt); }
   for (const m of [...lineMen]) if (m.hp <= 0 && m.st !== 'fall') fall(m, null);
   draw(dt);
   updateVolleys(dt); updateFrontProps(dt);
@@ -584,7 +652,7 @@ function draw(dt){
       const o = m.st === 'up' ? targetNear(m) : null;
       poseBody(m, dt, o); C.hide(m.ci); continue;
     }
-    if (m.e || m.puppet || (m.flash > 0 && (m.flash -= dt) < 0)){ if (m.e || m.puppet){ C.hide(m.ci); continue; } }
+    if (m.e){ C.hide(m.ci); continue; }
     const run = m.st === 'run' && !(m.wait > 0);
     C.set(m.ci, m.x, m.y, m.z, m.yaw, run ? 'run' : m.st === 'run' ? 'stand' : m.st === 'up' ? (m.slot.stand ? 'stand' : 'aim') : m.st === 'down' ? 'duck' : m.st, m.k, 1 + m.tint);
   }
@@ -638,7 +706,7 @@ export function setupFront(map, stage = 'front', host = true, post = 0){
   const D = FRONTS[map];
   if (!D) return false;
   Object.assign(W, { on: true, host, D, stage, running: false, gt: 0, pushT: F.push.first, fin: null, told: false, post, aimed: null, sec: [], men: [], anchors: [] });
-  beginLook();
+  beginLook(); battleOnField(true);
   const f = few(), dz = D.ahead, cap = [Math.round((F.men[0] + 5) * 3 * f) + 12, Math.round((F.men[1] + F.behind + 4) * 3 * f) + 12];
   W.places = [YOURS, THEIRS].map(side => D.stretches.map(s => (side ? D.theirs : D.ours).map((z, k) => placesOn(z, s.x[0], s.x[1], k === D.ours.length - 1 && !side ? F.charge.men : F.men[side], side ? -dz : dz))));
   W.crowd = [[W.look.t, cap[0], { variant: 0, cell: CELL.near }], [foeType('blaster'), cap[1], { variant: 1, cell: CELL.far }]].map(([t, n, o]) => { const crowd = crowdOf(t, n, o); scene.add(crowd.group); return { crowd, free: Array.from({ length: n }, (_, i) => n - 1 - i) }; });
@@ -652,7 +720,7 @@ export function setupFront(map, stage = 'front', host = true, post = 0){
     const k0 = stage === 'front' ? 0 : D.ours.length - 1; s.at = k0; s.k = stage === 'front' ? 0 : TOP();
     if (stage !== 'front'){ s.post = post; s.G = posted(s); }
     (s.G || placesFor(YOURS, k0, i).slice(0, Math.max(3, Math.round(F.men[0] * f)))).forEach(p => { newMan(YOURS, i, k0, p, p, Math.random() < 0.5 ? 'up' : 'down'); });
-    if (stage === 'front') for (const [k, n] of [[0, F.men[1]], [1, F.behind]]){
+    if (host && stage === 'front') for (const [k, n] of [[0, F.men[1]], [1, F.behind]]){
       const P = placesFor(THEIRS, k, i), m = Math.round(n * f), step = P.length / Math.min(m, P.length);
       for (let j = 0; j < Math.min(m, P.length); j++) newMan(THEIRS, i, k, P[Math.floor(j * step)], P[Math.floor(j * step)], Math.random() < 0.5 ? 'up' : 'down');
     }
@@ -663,7 +731,7 @@ export function setupFront(map, stage = 'front', host = true, post = 0){
 }
 export function clearFront(){
   if (!W.on) return;
-  W.on = false;
+  W.on = false; battleOnField(false);
   for (const s of W.sec){ if (s.flag) s.flag.remove(); for (const b of s.backs){ if (b.nest) b.nest.remove(); if (b.light) b.light.remove(); } }
   for (const c of W.crowd) if (c){ scene.remove(c.crowd.group); c.crowd.dispose(); }
   for (const a of W.anchors) scene.remove(a);
@@ -682,6 +750,8 @@ function won(){
    ============================================================ */
 const done = () => W.sec.reduce((n, s) => n + Math.min(s.k, W.D.need) + (s.ph === 'go' && s.k < W.D.need ? 0.5 : 0), 0) / (W.D.need * W.sec.length);
 export const frontFrac = () => W.on ? (W.fin ? 0.94 + (W.fin.go ? 0.05 : 0) : done() * 0.94) : 0;
+// what is worth a glance as it begins: whatever holds the nearest row of theirs
+export function frontSpot(){ const p = playerPos(), L = W.on && W.stage === 'front' ? W.sec.map(s => s.backs[s.k]).filter(Boolean) : []; const b = L.sort((a, c) => flat(a, p.x, p.z) - flat(c, p.x, p.z))[0]; return b ? [b.x, b.z] : null; }
 export const FRONT_KIND = {
   cue: 'battle',
   music: () => { const p = W.sec.find(s => s.push); return { urgency: W.fin ? 1 : frontFrac() * 0.7, danger: !!p && !p.push.there, focus: !!W.fin }; },

@@ -40,14 +40,14 @@ export const FRONT = {
 
   /* ---------- one of theirs, whole, in his place in the row (enemies/line.js) ---------- */
   mind: 10.5,             // m: a hero this near is what he fights now, wherever his place is
-  onHim: 4, touch: 3.6,   // of them who do at once, and m: closer than this he does whoever else has
+  onHim: 3, touch: 3.2,   // of them who do at once, and m: closer than this he does whoever else has
   back: 19,               // m: and with him this far off again he goes back to it
   sees: 27,               // m he shoots at a hero from, one shot in `heroShot` (never more at once than any trooper: enemies/director.js)
   heroShot: 0.42,
   shot: [1.5, 3.1],       // s between his shots
   dmg: 0.55,              // × what one of his shots at your men does to a hero who gets in its way
   hurt: 5,                // s he forgets his place for after a hero has hurt him
-  tough: 0.8,             // × a trooper's health: there are a lot of them
+  tough: 0.8, bite: 0.6,  // × a trooper's health, and × what he does to a hero: there are a lot of them
 
   /* ---------- your men's fire ---------- */
   theirHp: 3,             // what a shot of theirs takes off a whole foe: he notices it, and it is not what beats him
@@ -62,7 +62,7 @@ export const FRONT = {
     turn: 46,             // degrees a second it swings at: step across it faster than that and it can't follow
     burst: 7, rate: 0.13, rest: [1.5, 2.4],   // rounds, s between them, s between bursts
     tell: 0.7,            // s it settles on a hero before it opens up
-    dmg: 0.62, spread: 0.035, speed: 27, onRow: 0.05,
+    dmg: 0.5, spread: 0.035, speed: 27, onRow: 0.05,
     plate: 0.3 },         // × what a bolt from in front does to the man behind the plate (not one of its own sent back, nor a blast)
   shield: { type: 'phalanx', hp: 1.6, guard: { grunt: 1, blaster: 1 }, off: 1.4, name: 'THE SHIELD', task: 'GO THROUGH THE LIGHT · TAKE THE BEARER',
     ahead: 3.2, wide: 15, high: 3.4, bend: 0.5 },   // m in front of him it stands, how wide, how tall, how far round it bends (rad)
@@ -78,7 +78,7 @@ export const FRONT = {
   /* ---------- they push ---------- */
   push: { first: 20, every: [22, 30], from: 1,   // s · from: lines taken in all before they do
     gather: 3, men: 6, group: { grunt: 4, blaster: 2 }, run: 6.4,
-    hold: 15,             // s your row lasts with nobody there
+    hold: 13,             // s your row lasts with nobody there
     kills: [1.3, 2.3],    // s between those of yours it puts down meanwhile
     near: 15,             // m from the row that a hero counts as being there
     squad: 2, squadRate: 1.5,   // squadmates who can hold it without you, and s for each of theirs they put down
@@ -119,11 +119,11 @@ export const FRONTS = {
     ahead: -1,
     stretches: [{ name: 'THE LEFT', x: [-56, -23] }, { name: 'THE CENTRE', x: [-19, 12] }, { name: 'THE RIGHT', x: [15, 50] }],
     ours: [41, 20, 0, -18, -38], theirs: [16, -4, -22, -47], rear: -58,
-    need: 2,   // lines each stretch has to take before the whole army goes
+    need: 3,   // lines each stretch has to take before the whole army goes
     back: [
       [{ kind: 'gun', at: [-40, 16] }, { kind: 'officer', at: [-4, 14] }, { kind: 'shield', at: [24.5, 16.4] }],
       [{ kind: 'officer', at: [-36, -7] }, { kind: 'shield', at: [2, -6] }, { kind: 'gun', at: [34, -5] }],
-      [{ kind: 'officer', at: [-38, -25] }, { kind: 'officer', at: [-4, -25] }, { kind: 'officer', at: [34, -26] }],
+      [{ kind: 'shield', at: [-38, -23] }, { kind: 'gun', at: [-4, -24] }, { kind: 'officer', at: [34, -26] }],
     ],
     garrison: [
       // HOLD THE GATE: the middle one is yours, and they have the two at the sides

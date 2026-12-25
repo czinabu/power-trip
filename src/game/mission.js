@@ -94,7 +94,7 @@ import { offerWork, takeWork, takeCall, resetWork, workSnap, workGuest } from '.
 import { ADVANCE_KIND, FLEE_KIND, bindJourney, journeyAfter, updateJourney, journeySnap, journeySync, clearJourney, journeySpot, journeyPlace } from './journey.js';
 import { EXTRACT_KIND, ESCAPE_KIND, bindEndings, updateEndings, endingAfter, endingSnap, endingSync, endingSpot, clearEndings } from './endings.js';
 import { payoffBegin } from './payoff.js';
-import { FRONT_KIND, bindFront, setupFront, updateFront, clearFront, postFront, frontFrac, frontSkip } from './front.js';
+import { FRONT_KIND, bindFront, setupFront, updateFront, clearFront, postFront, frontFrac, frontSkip, frontSnap, frontSync, frontSpot } from './front.js';
 import { routePlan } from '../world/routes.js';
 
 const RED = 0xff4a3a, GREEN = 0x7bffae;
@@ -167,15 +167,16 @@ export function startMission(id = 'refuge', fromObjective = 0, guest = false, op
   // retrying past the walker: it already lies where it fell (game/walker.js)
   const wi = def.objectives.findIndex((o, k) => k < fromObjective && o.kind === 'walker');
   if (wi >= 0) walkerWreck(forHero(def.objectives[wi]), wi);
-  frontUp(fromObjective, true);
+  frontUp(fromObjective);
   // the opening banner (startLevel's) gets its moment before the first objective begins
   M.waitT = 2.8;
   setObjectiveHud({ kicker: M.kick, title: forHero(def.objectives[fromObjective]).title, status: 'STAND READY', frac: null });
 }
 // the two armies of a moving front (game/front.js) are on the field from the first moment, and yours is still there after it
-function frontUp(i, host){
-  const at = M.def.objectives.findIndex(o => o.kind === 'front');
-  if (at >= 0) setupFront(M.def.objectives[at].map, i <= at ? 'front' : 'after', host, Math.max(0, i - at - 1));
+const frontAt = () => M.def.objectives.findIndex(o => o.kind === 'front');
+function frontUp(i){
+  const at = frontAt();
+  if (at >= 0) setupFront(M.def.objectives[at].map, i <= at ? 'front' : 'after', true, Math.max(0, i - at - 1));
 }
 export function startCoopMission(id){ startMission(id, 0, true); }
 /* THE DUEL'S SECOND HALF IS A CHECKPOINT — fall after a duel foe's rage and the retry begins it already raged, at its
@@ -1703,7 +1704,7 @@ function completeObjective(){
   patchUp();
   M.i++;
   M.waitT = 2.6;
-  { const at = M.def.objectives.findIndex(o => o.kind === 'front'); if (at >= 0 && M.i > at) postFront(M.i - at - 1); }
+  { const at = frontAt(); if (at >= 0 && M.i > at) postFront(M.i - at - 1); }
   handOff(M.i);
 }
 
@@ -1741,6 +1742,7 @@ function nextSpot(o){
     case 'walker': return o.path && o.path[0];
     case 'advance': case 'flee': return journeySpot(o);
     case 'extract': return endingSpot(o);
+    case 'front': return frontSpot();
     case 'pursuit': { const q = M.quarry ? M.quarry.g.position : M.net && M.net.q ? { x: M.net.q[0], z: M.net.q[2] } : null; return q ? [q.x, q.z] : null; }
   }
   return null;
@@ -1973,7 +1975,7 @@ export function missionSnap(){
     mk: M.markers.map(m => [m.userData.con ? 1 : 0, r2(m.position.x), r2(m.position.z), r2(m.userData.r || 1), m.userData.ring.material.color.getHex(),
                             m.userData.beam.visible ? 1 : 0, m.visible ? 1 : 0, r2(m.userData.yaw || 0), r2(m.position.y)]),
     q: q && !q.hidden ? [r2(q.g.position.x), r2(q.g.position.y), r2(q.g.position.z), r2(q.g.rotation.y), q.tag.visible ? 1 : 0] : null,
-    v: v ? [r2(v.g.position.x), r2(v.g.position.z), r2(v.g.rotation.y)] : null, ev: evacSnap(), ln: lanesSnap(), md: medalsMissed(), dr: doorsOpen(), pn: M.pn || undefined, tw: twistSnap(), inf: infiltrateSnap(), wk: walkerSnap(), jy: journeySnap(), en: endingSnap(),
+    v: v ? [r2(v.g.position.x), r2(v.g.position.z), r2(v.g.rotation.y)] : null, ev: evacSnap(), ln: lanesSnap(), md: medalsMissed(), dr: doorsOpen(), pn: M.pn || undefined, tw: twistSnap(), inf: infiltrateSnap(), wk: walkerSnap(), jy: journeySnap(), en: endingSnap(), fr: frontSnap(),
     sw: M.o && M.o.kind === 'duel' && M.s && M.s.scar && M.s.foe && !M.s.foe.dead ? [M.s.foe.nid, M.s.scar.fx, M.s.scar.n] : undefined };   // a wounded duel foe: the guest wears and trails it too
 }
 // the hold's line as the guest draws it: per evacuee, how far along, pushed aside how far, and down which way (99: up)
@@ -2013,7 +2015,7 @@ export function coopMissionSync(ms){
     endTwist(true);
     endInfiltrate();
     clearWalker();
-    clearEndings(); clearJourney(); journeyPlace();   // (a journey's places are far apart: this hero goes back to where the leg starts too)
+    clearFront(); clearEndings(); clearJourney(); journeyPlace();   // (a journey's places are far apart: this hero goes back to where the leg starts too)
   }
   if (ms.i !== M.i){
     const handed = M.i >= 0 && ms.i === M.i + 1;
@@ -2034,6 +2036,7 @@ export function coopMissionSync(ms){
   { const wo = ms.wk && M.def.objectives[ms.wk.i]; walkerSync(wo && forHero(wo), ms.wk); }   // the host's walker (game/walker.js)
   journeySync(ms.jy, M.def.objectives[ms.i]);   // the floor going, the Ledger taken (game/journey.js)
   endingSync(ms.en, M.def.objectives[ms.i]);   // the ship that comes for you, the prize, the gunships (game/endings.js)
+  { const at = frontAt(); if (at >= 0) frontSync(ms.fr, M.def.objectives[at].map); }   // where the line is, and who of theirs is on it (game/front.js)
   lanesSync(ms.ln);   // the host's approach lanes, lit as its waves are called in
   if (ms.pn && ms.pn[0] !== M.pnSeen){ M.pnSeen = ms.pn[0]; punchIn({ x: ms.pn[1], y: 0, z: ms.pn[2] }, ms.pn[3]); }   // the host's foe hit its rage: this lens punches in too
   if (ms.dr != null) setDoorsOpen(ms.dr);   // the doors the host has breached
@@ -2063,6 +2066,7 @@ function updateMissionGuest(dt){
   walkerComing(M.def.objectives[M.i + 1], guestCtx.frac, dt);
   updateJourney(dt, M.def.objectives[Math.max(0, M.i)], true, M.def);
   updateEndings(dt, M.def.objectives[Math.max(0, M.i)], true);
+  updateFront(dt);
   guestEvacuees(ms, dt);
   if (M.o && M.o.kind === 'infiltrate') infiltrateGuestFrame(ms && ms.inf, dt);
   updateWalkerGuest(dt);

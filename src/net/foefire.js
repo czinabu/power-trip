@@ -7,6 +7,7 @@
 //   blast        a bomb, slam or grenade going off: the guest checks its own hero against it
 //   tell / gren  the warning rings and the thrown grenade's landing mark, so the guest can see what is coming
 
+import { frontAsked } from '../game/front.js';
 import { primeFoe, setOffFx } from '../player/trooper/setups.js';
 import { dangerZone, flushFoes, breakShield } from '../enemies/danger.js';
 import { G, shared, player, bolts, enemies } from '../state.js';
@@ -307,6 +308,9 @@ on('evt', (m) => {
 // a guest's own answer to a mission's twist (a crate cut and sent back, the first shot of a draw: game/twists/kit.js tell)
 hooks.twist = (a) => { if (asGuest()) send({ t: 'twt', a }); };
 on('twt', (m) => { if (asHost()) twistHeard(m.a); });
+// a guest's sights on a far man of the moving front (game/front.js sighted): the host has him there in person for the shot
+hooks.front = (n) => { if (asGuest()) send({ t: 'fta', n }); };
+on('fta', (m) => { if (asHost()) frontAsked(m.n); });
 on('mbn', (m) => { if (asGuest() && G.mission) showBanner(m.a, m.b, m.c, m.k ? { kicker: m.k, twist: m.w } : undefined); });
 hooks.comms = (list, now, front) => { if (asHost()) send({ t: 'cms', l: list, n: now ? 1 : 0, f: front ? 1 : 0 }); };
 on('cms', (m) => { if (asGuest()) remoteComms(m.l, !!m.n, !!m.f); });

@@ -36,6 +36,10 @@ import { findClearSpawn } from '../world/collision.js';
 import { wayLesson } from './routes.js';
 import { resetArrive } from './routes/arrive.js';
 import { spawnSquad, clearSquad } from '../allies/squad.js';
+import { TEACHING, TEACH_WORDS } from '../data/teachings.js';
+import { lendTeaching, learnTeaching } from './teachings.js';
+import { masterMet } from './masters.js';
+import { makeFigure, stepFigure, dropFigure } from './cast.js';
 
 function clearBeacons(){
   for (const b of T.beacons) removeMarker(b);
@@ -65,6 +69,7 @@ export function lessonDone(hero, id){
 }
 // a lesson is open once the story has reached what it teaches (the basics always are)
 export function lessonOpen(L){
+  if (L.teach) return masterMet(TEACHING[L.teach]);   // a master's: once the story has brought the hero to them
   if (L.form) return storyReached(L.form);
   if (L.kit) return storyReached(L.kit);
   if (L.any) return L.any.some(storyReached);
@@ -127,6 +132,8 @@ export function trainOnForm(formId){
   const L = LESSONS.jedi.find(x => x.id === LESSON_OF[formId] || x.form === formId);
   retryId = L ? L.id : null; storyLesson = retryId;
 }
+// any lesson by its id (a master's, from PROFILE > MASTERS: ui/teachings-ui.js)
+export function trainOnLesson(id){ retryId = id; }
 export function retryTutorial(){ retryId = T.lesson ? T.lesson.id : null; startTutorial(); }
 export function endTutorial(){
   if (!T.on) return;
@@ -136,19 +143,22 @@ export function endTutorial(){
   clearSpawned();
   clearBeacons();
   dropLent();
+  lendTeaching(null);
   hidePanel();
   closeBoard(true);
 }
 // the squad a lesson brought in goes when the lesson does
-function dropLent(){ if (T.squad){ T.squad = false; clearSquad(); } }
+function dropLent(){ if (T.squad){ T.squad = false; clearSquad(); } if (T.master){ dropFigure(T.master); T.master = null; } }
 // SKIP LESSON (pause menu): move on without the credit
 export function skipStep(){
   if (!T.on || T.finished || T.done || T.wait > 0 || !T.lesson) return;
+  T.skipped = true;
   completeStep(true);
 }
 
 function beginLesson(L){
-  T.lesson = L; T.finished = false; T.i = 0;
+  T.lesson = L; T.finished = false; T.i = 0; T.skipped = false; T.first = false;
+  lendTeaching(L.teach);   // the way this master teaches, for this lesson only (game/teachings.js)
   T.steps = L.steps.filter(s => !s.needs || storyReached(s.needs))   // a step about something the story hasn't reached yet waits
     .map(s => s.course ? { ...s, course: s.course.filter(c => !c.needs || storyReached(c.needs)) } : s);   // (and a course's leg: the jetpack's)
   baseKit();
@@ -171,11 +181,14 @@ function beginLesson(L){
   G.yaw = player.faceYaw = way ? way.yaw : Math.PI;
   dropLent();
   if (L.squad){ spawnSquad(L.squad); T.squad = true; }
+  if (L.by){ T.master = makeFigure(L.by, MASTER_AT[0], MASTER_AT[1], Math.atan2(sx - MASTER_AT[0], sz - MASTER_AT[1])); if (T.master) T.master.look = playerPos(); }
   burst(V3(sx, 1.2, sz), heroKey(BEACON, T.hero), 12, 4, 3, 0.8);
   showBanner(L.name, L.sub, 2.4, { kicker: 'LESSON' });
   beginStep(0);
 }
 
+const MASTER_AT = [-6.2, 2.2];   // where a master stands to watch: off to the side of the circle
+const teacher = () => T.lesson && T.lesson.by || heroKey(TEACHER, T.hero);
 function step(){ return T.steps[T.i]; }
 // the HUD's run line: where you are and which lesson
 export function trainingProgress(){
@@ -200,7 +213,7 @@ export function trainingChecklist(){
   return { title: T.lesson.name, items };
 }
 function beginStep(i){
-  T.i = i; T.count = 0; T.done = false; T.waveOut = false;
+  T.i = i; T.count = 0; T.done = false; T.waveOut = false; T.talkT = 4;
   T.seen = new Set(); T.cp = 0; T.cpAfter = false; T.lowSeen = false;
   const s = step();
   // a trial stage starts on an empty field: whatever a skipped stage left standing (or still marching in) goes too
@@ -237,17 +250,17 @@ function beginStep(i){
   if (s.mark) T.beacons.push(makeBeacon(s.mark[0], s.mark[1], s.mark[2] || 0, col));
   if (s.course){ const c = s.course[0].at; T.beacons.push(makeBeacon(c[0], c[1], c[2] || 0, col)); }
   if (s.spawn === 'wave'){
-    for (const type in s.wave) for (let n = 0; n < s.wave[type]; n++) queueSpawn(type);
-    T.waveOut = true;
+    sendWave(s);
   } else if (s.spawn === 'way'){
     if (s.ev === 'arrive') resetArrive();   // (the way in counts once a fight: this is another)
     for (const [x, z] of T.way && T.way.foes || []){ const c = findClearSpawn(x, z, 0.7); placeFoe({ type: 'grunt', at: [c.x, c.z], dummy: true }); }
   } else if (s.spawn) for (const spec of s.spawn) placeFoe(spec);
-  showPanel(heroKey(TEACHER, T.hero), s.say, s.course ? s.course[0].keys : s.keys, s.course ? s.course[0].do : s.do,
+  showPanel(teacher(), s.say, s.course ? s.course[0].keys : s.keys, s.course ? s.course[0].do : s.do,
     { count: countText(s), step: stepText() });
   sfx(660, 0.08, 'sine', 0.04, 880);
 }
 const stepText = () => T.lesson ? T.lesson.name + ' · ' + (T.i + 1) + ' / ' + T.steps.length : '';
+function sendWave(s){ for (const type in s.wave) for (let n = 0; n < s.wave[type]; n++) queueSpawn(type); T.waveOut = true; T.againT = 1.4; }
 function spawnFoe(spec){
   spawnEnemy(spec.type, V3(spec.at[0], 0, spec.at[1]));
   const e = enemies[enemies.length - 1];
@@ -290,11 +303,12 @@ function onEvent(name, data){
   if (s.ev !== name && s.alt !== name) return;   // `alt`: a second way to pass the lesson
   if (s.of && (!data || data.type !== s.of)) return;
   if (!inForm(s)) return;
+  if (s.min) for (const k in s.min) if (!(data && data[k] >= s.min[k])) return;
   if (s.uniq){ const v = data && data[s.uniq]; if (v == null || T.seen.has(v)) return; T.seen.add(v); }
-  tick(s);
+  tick(s, s.count && data ? data[s.count] : 1);
 }
-function tick(s){
-  T.count++;
+function tick(s, n = 1){
+  T.count += n;
   sfx(880 + T.count * 90, 0.06, 'triangle', 0.035, 1100);
   if (T.count >= s.need) completeStep(false);
   else setCount(countText(s));
@@ -302,6 +316,12 @@ function tick(s){
 function completeStep(skipped){
   const s = step();
   T.done = true;
+  // a wave that keeps coming stops here: whoever is left of it goes (a step passed by what you did, not by clearing them)
+  if (s.again){
+    G.spawnQueue.length = 0;
+    for (const e of enemies) if (!T.spawned.some(sp => sp.e === e)) T.spawned.push({ e });
+    clearSpawned();
+  }
   setCount(skipped ? 'SKIPPED' : '✓', true);
   if (!skipped){ S.reward(1); burst(V3(playerPos().x, 1.4, playerPos().z), heroKey(BEACON, T.hero), 14, 6, 4, 0.8); }
   if (!skipped && s.toast){
@@ -314,8 +334,9 @@ function completeStep(skipped){
 // the last step passed: the lesson is marked (unless it was skipped to the end), the teacher closes it, then the board
 function finishLesson(skipped){
   const L = T.lesson;
-  T.finished = true; T.exitT = 4.2;
-  if (!skipped || T.steps.some((s, k) => k < T.i)){
+  T.finished = true; T.exitT = L.teach ? 5.4 : 4.2;
+  if (L.teach){ if (!T.skipped) T.first = learnTeaching(L.teach); }   // (a master's challenge has to be won: skipping any of it earns nothing)
+  else if (!skipped || T.steps.some((s, k) => k < T.i)){
     try { localStorage.setItem(lessonKey(T.hero, L.id), '1'); } catch(e){}
     if (heroKey(LESSONS, T.hero).filter(x => x.group === 'basics').every(x => lessonDone(T.hero, x.id))){ try { localStorage.setItem('sw_trained_' + T.hero, '1'); } catch(e){} }
   }
@@ -323,8 +344,11 @@ function finishLesson(skipped){
   setTimeout(() => {
     if (!T.on || T.lesson !== L) return;
     clearBeacons();
-    showPanel(heroKey(TEACHER, T.hero), L.done || '', '', 'Lesson complete', { done: true, step: L.name });
-    showBanner('LESSON COMPLETE', L.name, 2.6, { kicker: T.hero === 'mando' ? 'THE ARMORER\'S FORGE' : T.hero === 'trooper' ? 'THE HIDDEN RANGE' : 'THE TRAINING HALL' });
+    T.talkT = 4;
+    if (L.teach && T.skipped) showPanel(teacher(), 'Come back when you have the time to finish it.', '', 'Lesson skipped', { done: true, step: L.name });
+    else showPanel(teacher(), L.done || '', '', T.first ? TEACH_WORDS.yours : 'Lesson complete', { done: true, step: L.name });
+    if (L.teach && !T.skipped) showBanner(T.first ? 'LEARNED' : 'LESSON COMPLETE', L.name, 3, { kicker: L.by });
+    else showBanner(T.skipped && L.teach ? 'LESSON SKIPPED' : 'LESSON COMPLETE', L.name, 2.6, { kicker: T.hero === 'mando' ? 'THE ARMORER\'S FORGE' : T.hero === 'trooper' ? 'THE HIDDEN RANGE' : 'THE TRAINING HALL' });
     MUSIC.clearSting();
   }, 900);
 }
@@ -346,7 +370,7 @@ function updateCourse(s, pp){
   sfx(880 + T.cp * 90, 0.06, 'triangle', 0.035, 1100);
   const nx = s.course[T.cp];
   T.beacons.push(makeBeacon(nx.at[0], nx.at[1], nx.at[2] || 0, heroKey(BEACON, T.hero)));
-  showPanel(heroKey(TEACHER, T.hero), s.say, nx.keys, nx.do, { count: countText(s), step: stepText() });
+  showPanel(teacher(), s.say, nx.keys, nx.do, { count: countText(s), step: stepText() });
 }
 
 const POLL = {
@@ -361,6 +385,7 @@ const POLL = {
   grip: (s) => inForm(s),
 };
 function updateLesson(dt){
+  if (T.master){ T.master.talk = (T.talkT -= dt) > 0; stepFigure(T.master, dt); }
   if (T.wait > 0){
     T.wait -= dt;
     if (T.wait <= 0){
@@ -401,6 +426,8 @@ function updateLesson(dt){
   } else if (s.clear){
     if (T.waveOut && G.spawnQueue.length === 0 && !enemies.some(e => !e.dead && !e.converted)) completeStep(false);
   }
+  // (a wave that comes again until the step is done)
+  if (s.again && !T.done && T.waveOut && G.spawnQueue.length === 0 && !enemies.some(e => !e.dead && !e.converted) && (T.againT -= dt) <= 0) sendWave(s);
   // put fallen targets back up while the lesson still needs them
   if (s.respawn && !T.done){
     for (const sp of T.spawned){
@@ -428,17 +455,17 @@ function openBoard(){
   const pick = backFirst ? null : suggested(list);
   // the next lesson leads, told in full; the rest are names, and the one pointed at says what it teaches under the list
   const steps = (L) => L.steps.filter(s => !s.needs || storyReached(s.needs)).length + ' steps';
-  const row = (x) => '<div class="lb-row' + (x.done ? ' done' : '') + '" data-lesson="' + x.L.id + '"><b>' + esc(x.L.name) + '</b><span>' + esc(x.L.sub) + ' · ' + steps(x.L) + '</span></div>';
+  const row = (x) => '<div class="lb-row' + (x.done ? ' done' : '') + '" data-lesson="' + x.L.id + '"><b>' + esc(x.L.name) + '</b><span>' + (x.L.by ? esc(x.L.by) + ' · ' : '') + esc(x.L.sub) + ' · ' + steps(x.L) + '</span></div>';
   const sec = (name, xs, note) => { const rows = xs.filter(x => x.open && x !== pick); return !rows.length && !note ? '' :
     '<div class="lb-sec">' + name + '<span>' + note + '</span></div><div class="lb-rows">' + rows.map(row).join('') + '</div>'; };
-  const basics = list.filter(x => x.L.group === 'basics'), more = list.filter(x => x.L.group !== 'basics');
+  const basics = list.filter(x => x.L.group === 'basics'), more = list.filter(x => x.L.group !== 'basics' && x.L.group !== 'masters'), masters = list.filter(x => x.L.group === 'masters');
   const nb = basics.filter(x => x.done).length;
   const line = T.hero === 'trooper' ? 'Run it again until you stop thinking about it.'   // (nothing left to pass: the teacher's word)
     : T.hero === 'mando' ? 'Train what you like. When the forge makes you more, I will teach it here.'
     : 'Train what you wish. Each form the masters teach you opens its own lesson here.';
   const sealed = more.filter(x => !x.open).length;   // (counted, never named)
   const lead = pick
-    ? '<div class="lb-lead" data-lesson="' + pick.L.id + '"><div class="cc-who">' + (nb || pick.L.group !== 'basics' ? 'NEXT LESSON' : 'START HERE') + '</div><b>' + esc(pick.L.name) + '</b>' +
+    ? '<div class="lb-lead" data-lesson="' + pick.L.id + '"><div class="cc-who">' + (pick.L.by ? esc(pick.L.by) + ' IS WAITING' : nb || pick.L.group !== 'basics' ? 'NEXT LESSON' : 'START HERE') + '</div><b>' + esc(pick.L.name) + '</b>' +
       '<p>' + esc(pick.L.sub) + '</p><em>' + steps(pick.L) + '</em></div>'
     : '<div class="cc-voice"><div class="cc-who">' + (backFirst ? 'YOUR STORY' : heroKey(TEACHER, T.hero)) + '</div><p>' + (backFirst ? 'It waits where you left it.' : line) + '</p></div>';
   board.innerHTML = '<div class="cc-inner hero-' + T.hero + '"><h1 class="cc-title">TRAINING</h1>' + lead +
@@ -447,7 +474,7 @@ function openBoard(){
     (pick ? '<div class="btn primary go" data-go="1">START</div>' : '') +
     (backFirst ? '<div class="btn primary go" data-story="1">RETURN TO STORY</div>' : '') + '</div>' +
     '<div class="lb-list">' + sec(N.basics, basics, nb + ' / ' + basics.length) +
-    sec(N.more, more, sealed ? '<u class="lb-sealed" data-n="' + sealed + '">' + sealed + ' more as the story teaches them</u>' : '') + '</div></div>';
+    sec(N.more, more, sealed ? '<u class="lb-sealed" data-n="' + sealed + '">' + sealed + ' more as the story teaches them</u>' : '') + sec(TEACH_WORDS.group, masters, '') + '</div></div>';
   board.dataset.pick = pick ? pick.L.id : backFirst ? 'story' : '';
   board.classList.add('open');
   G.skillSelect = true; G.cardUp = true;   // freeze the field and keep the pause screen away while the cursor is free

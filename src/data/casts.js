@@ -49,6 +49,10 @@ export const CASTS = {
       { u: 0.17, h: [-0.42, -0.3, 0.36], e: OUT, wr: 0.2, yaw: 0, lean: 0.42, head: 0.3, sink: 0.36, z: -0.02, step: 0.12, go: 'snap' },
       { u: 0.28, arc: true, h: [0.86, 0.22, 0.36], e: [0.2, -0.95, -0.2], wr: -0.9, yaw: 0, lean: -0.2, head: -0.22, sink: 0.08, z: 0, step: 0.22 },
       { u: 0.62, h: [0.9, 0.26, 0.24], lean: -0.24, head: -0.25, sink: 0.11, step: 0.22 } ] },
+    // HELD BREATH let go (Tarn Odo's Barrier): what he has been holding thrown off him at once, chest and arms flung open
+    letgo: { grip: 0, blade: [['layout', 0, 0.6]], keys: [
+      { u: 0.18, h: [0.84, 0.2, 0.42], e: [0.2, -0.95, -0.2], wr: -0.9, yaw: 0, lean: -0.2, head: -0.22, sink: 0.12, step: 0.22, go: 'snap' },
+      { u: 0.55, h: [0.9, 0.24, 0.26], lean: -0.24, head: -0.25, sink: 0.13 } ] },
     // BARRIER: the open hand comes up off his hip and lifts the dome over his own head, feet set under it
     barrier: { grip: 0, keys: [
       { u: 0.1,  h: [0.1, -0.7, 0.4], e: LOW, wr: -0.5, yaw: -0.1, lean: 0.14, head: 0.1, sink: 0.18, go: 'snap' },

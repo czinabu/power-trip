@@ -5,6 +5,7 @@ import './engine/fastmath.js';     // first of all: a fast Math.hypot (engine/fa
 import './ui/crash-report.js';     // the net under everything after it: an error is caught and can be reported (ui/crash-report.js)
 import './engine/save-files.js';   // before anything reads localStorage: the active save file's keys (engine/save-files.js)
 import './ui/boot.js';   // first: the loading screen hears that the game's code is in (ui/boot.js)
+import './engine/photo-keys.js';   // photo mode hears every key before anyone while it is up (engine/photo-keys.js)
 import './engine/rebind.js';   // the player's own keys: its listeners are the first on the window (engine/rebind.js)
 { const bv = document.getElementById('buildver'); if (bv && typeof __BUILD_LABEL__ !== 'undefined') bv.textContent = __BUILD_LABEL__; }   // build label on the main menu (vite.config.js)
 import { BLADE_U } from './fx/blade-glow.js';
@@ -88,7 +89,7 @@ import './world/arenas/temple.js';
 import './world/arenas/foundry.js';
 import './world/arenas/plains.js';
 import { queueSpawn, startLevel, checkUnlocks, startWave, updateFlow } from './game/flow.js';
-import { startTutorial, updateTutorial, skipStep, trainingProgress, lessonList, openLessonBoard } from './game/tutorial.js';
+import { startTutorial, updateTutorial, trainOnLesson, skipStep, trainingProgress, lessonList, openLessonBoard } from './game/tutorial.js';
 import { startCampaign, campaignWon, startChapter, nextChapter, chapters } from './game/campaign.js';
 import { startMission, updateMission, skipObjective, missionState } from './game/mission.js';
 import { twistState } from './game/twists.js';
@@ -234,6 +235,7 @@ continueOnLaunch();   // a saved campaign run: the title screen opens on CONTINU
    before it, and every move in the game, the camera's most of all, stuttered with the wobble */
 let lastFrameT = -1;
 const bossLike = (e) => !!(e.champion || e.fin || e.warbringer || (e.t && e.t.boss));   // (always cast: few, and the fight is about them)
+const drawMood = () => moodDraw(drawFrame);
 function tick(ts){
   requestAnimationFrame(tick);
   if (!frameStart()) return;   // the FRAME RATE cap holds this one back (engine/quality.js)
@@ -348,7 +350,8 @@ function tick(ts){
   // far foes and squadmates stop casting shadows (engine/far-shadow.js): most of what a co-op fight's bigger waves cost
   if (!showcaseActive() && G.mode !== 'menu'){ farShadows(enemies, bossLike); farShadows(allies); }
   setOnStand(showcaseActive());   // (the stand is drawn at full resolution whatever the last fight settled on)
-  if (showcaseActive()) renderShowcase(rawDt); else { leaveShowcase(); updateMood(rawDt); moodDraw(drawFrame); playLens(); }
+  updatePhoto();   // photo mode: its panel, its filters, its lamp (ui/photo-mode.js), and below its draw, without the bars and markers
+  if (showcaseActive()) renderShowcase(rawDt); else { leaveShowcase(); updateMood(rawDt); photoDraw(drawMood); playLens(); }
   bootFrame();   // the loading screen lifts once the first frames are drawn (ui/boot.js)
   qualityGovernor(!showcaseActive() && !G.paused && !G.skillSelect && !G.cutscene && G.mode === 'play');
 }
@@ -385,6 +388,10 @@ import { setSandboxMap } from './game/sandbox.js';
 Object.assign(window.GAME, { cutHeight, pingHere, pingInfo, coopDrop, coopNet, arena: arenaInfo, ENDLESS_ARENAS, BATTLE_MAPS, setSandboxMap, gfx: { renderer, composer, scene, resolution: resolutionInfo }, killcam: { KC, killCam, on: killCamOn, tune: KILLCAM }, mood: moodInfo });
 import * as APPRENTICE from './allies/apprentice.js';
 Object.assign(window.GAME, { growth: { ...GROWTH, streaming: growthStreaming } });   // the hub that grows with your group (game/hub-growth.js), for tests
+import { updatePhoto, photoDraw, openPhoto, closePhoto, photoOpen, savePhoto, photoNow, change as photoSet } from './ui/photo-mode.js';
+import { lookPasses } from './engine/photo-fx.js';
+import { lens as photoLens } from './engine/photo-cam.js';
+Object.assign(window.GAME, { photo: { open: openPhoto, close: closePhoto, on: photoOpen, save: savePhoto, now: photoNow, set: photoSet, lens: photoLens, passes: lookPasses } });   // photo mode (ui/photo-mode.js), for tests
 import { SIM_WATCH } from './game/sim-watch.js';
 Object.assign(window.GAME, { simWatch: SIM_WATCH });
 Object.assign(window.GAME, { invite: { last: lastInvite, open: (link) => coopArrive(parseInvite(link)) } });   // co-op invite links (net/invite.js), for tests   // the combat sims' listeners (tools/duel-sim, trooper-sim, mando-sim)
@@ -549,3 +556,10 @@ import * as KEEPS from './game/keepsakes.js';
 import { KEEPSAKES } from './data/keepsakes.js';
 Object.assign(window.GAME, { keepsakes: { ...KEEPS, all: KEEPSAKES, page: (of) => setProfile(true, 'keeps', of), shot: keepsakeShot, view: keepsakeView } });   // what the stories leave behind (game/keepsakes.js), for tests (tools/smoke/keepsakes.mjs)
 window.GAME.ceremony = { open: openCeremony, on: ceremonyOn, clear: clearCeremony, step: stepStage, stage: stageState };   // the saber built by hand (game/ceremony.js)
+import './ui/teachings-ui.js';   // PROFILE > MASTERS
+import * as TEACH from './game/teachings.js';
+import { TEACHINGS } from './data/teachings.js';
+import { mastersOf } from './game/masters.js';
+import { groundFires } from './player/teachings/mando.js';
+import { birds } from './state.js';
+Object.assign(window.GAME, { teachings: { ...TEACH, all: TEACHINGS, of: mastersOf, page: (of) => setProfile(true, 'masters', of), fires: groundFires, birds, openOn: trainOnLesson } });   // the masters and their ways (tools/smoke/teachings.mjs)

@@ -19,7 +19,8 @@ in the project files (`hero-ui/hero-ui-direction.html`).
 - Menus: inside a menu the old tokens (`--ink`, `--accent`, `--edge`, ...) point at the hero's `--hx-*` ones, so the
   older rules recolour on their own; `menus.css` then paints only (no sizes or layout), so phones and the pad ring keep
   working. A new panel joins by adding its id to the selector lists there. The title screen wears the hero on the stand
-  (the last one picked); the POWER TRIP logo and the boot screen keep the house look.
+  (the last one picked); the POWER TRIP logo keeps the house look. The loading screen (`styles/boot.css`)
+  shows all three heroes on the first load, and into a mode only the one being played, over a bar of their own.
 
 ## The looks
 
@@ -125,6 +126,20 @@ the benches' own `earn` rules, `styles/heroes/prizes.css` draws them. It joins t
 ![Prizes worn in play, two of each hero](screenshots/prizes-worn.jpg)
 
 ![Six of the places' finishes, worn in play](screenshots/place-prizes.jpg)
+
+## Masters
+
+PROFILE › MASTERS (`ui/teachings-ui.js`, `styles/heroes/masters.css`): the hero's three masters, and the two ways each one's
+power can work (`data/teachings.js`).
+
+- **Two ways, side by side.** The lit one is in use; press the other to switch. Neither is marked better.
+- **It says what you gain and what you give up**, one line each, before you train for it.
+- **A master the story hasn't reached is sealed and unnamed**, like a chapter not played yet.
+- **In play it adds nothing to the HUD.** The power's own look says which way it works: the barrier turns gold as it fills,
+  the birds circle, the floor burns.
+
+![The masters' page, as each hero sees it](screenshots/masters-page.jpg)
+![Each hero's three new ways, in play](screenshots/masters-in-play.jpg)
 
 ## Keepsakes and the saber ceremony
 

@@ -45,6 +45,7 @@ export const shared = {
 export const G = {
   mode: 'menu',          // the screen: menu | play | dead | victory, written only through setScreen (game/run-state.js SCREENS)
   paused: false,         // true while the pause/ESC overlay is up — freezes the whole sim
+  photo: false,          // photo mode is up over the pause screen (ui/photo-mode.js)
   cutscene: false,       // a cutscene is playing (game/cutscene.js): the fight holds, the lens and the input are the scene's
   duel: null,            // a duel is on (game/duel-mode.js): { rule, pvp, widen }; levels both fighters and keeps the ring
   skillSelect: false, skillPoints: 0, skillSpent: 0,   // between-wave skill-tree pause

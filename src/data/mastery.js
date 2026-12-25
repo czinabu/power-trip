@@ -6,6 +6,7 @@ import { MANDO } from './mando.js';
 import { TROOPER } from './trooper.js';
 import { G, isGunner, isTrooper } from '../state.js';
 import { growPower } from './force-level.js';
+import { taughtRow } from '../game/teachings.js';
 
 /* ============================================================
    POWER MASTERY — every ability you own can be mastered twice, by USING it in a fight (game/upgrades.js trainAbility).
@@ -97,7 +98,16 @@ export function masteryRank(id){ return G.duel ? 0 : (G.mastery && G.mastery[id]
 
 // the ability's tuning with its mastery ranks applied. Built fresh on each call (a small copy), so live edits to
 // CFG / MANDO from the console still take effect.
-export function abil(id){ return abilAt(id, masteryRank(id)); }
+export function abil(id){ return taught(id, abilAt(id, masteryRank(id))); }
+// a master's way of using it (data/teachings.js), laid over the ranks. `taught` names it, for the code that behaves differently
+function taught(id, v){
+  const t = taughtRow(id); if (!t) return v;
+  for (const k in t.mul || {}) v[k] *= t.mul[k];
+  for (const k in t.add || {}) v[k] += t.add[k];
+  Object.assign(v, t.set);
+  v.taught = t.id;
+  return v;
+}
 /* the ability's tuning as if it held mastery rank `r`. Force Pull hauls with Push's shove at Pull's own rank
    (player/jedi/force.js pullKnock), so the two always move a foe the same distance, one away and one in. */
 export function abilAt(id, r){

@@ -206,6 +206,7 @@ const install = () => {
     /* every mode that builds a map has them; the ones that shouldn't, don't */
     modes: {
       sandbox(){ G.hero = 'mando'; GAME.setHero('mando'); GAME.setSandboxMap('room'); GAME.startSandbox(); G.mode = 'play'; step(40); need(R() && R().masts.length && R().paths.length && R().posts.length, 'the sandbox hangar has none'); const m = R().masts[0]; put(m.x + 1.7, m.z); step(4); need(offer() === 'WINCH UP', 'nothing at the foot of its mast'); },
+      dojo(){ G.hero = 'jedi'; GAME.setHero('jedi'); GAME.setSandboxMap('room'); GAME.startSandbox(); G.mode = 'play'; step(40); need(GAME.arena().layout === 'dojo', 'the Jedi\'s sandbox room is ' + GAME.arena().layout); need(!R(), 'the dojo has routes'); step(30); need(!offer(), 'and offers one'); },
       arcade(){ const id = GAME.arcadeId(), d = GAME.missionById(id); need(d, 'no arcade mission'); GAME.startMission(id); need(on(id), 'the arcade\'s ' + id + ' never started'); const none = routes.routePlan(d).none || !routes.hasRoutes(d.level); need(none ? !R() : !!R(), 'the arcade\'s ' + id + (none ? ' has routes and should not' : ' has none')); note(id); },
       chase(){ GAME.startMission('pursuit'); need(on('pursuit'), 'the chase never started'); need(!R(), 'the long chase has routes'); step(30); need(!offer(), 'and offers one'); },
       survival(){

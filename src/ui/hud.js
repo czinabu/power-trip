@@ -410,7 +410,7 @@ export function updateHud(){
                   ['ab-dthrow','darkThrow',MANDO.darkThrow.cost]];
     for (const [id, key, cost] of cdab) cdSlot(id, key, cost);
     if (isMando() && G.unlocked.birds && !(player.cds.birds > 0)){   // the birds' slot counts the foes marked for them (player/mando/gadgets.js birdMarks)
-      const b = $('ab-birds'), n = birdMarks().length;
+      const b = $('ab-birds'), n = abil('birds').taught ? 0 : birdMarks().length;   // (none to count on THE WATCH: data/teachings.js)
       if (!b._chg){ b.insertAdjacentHTML('beforeend', '<span class="chg"></span>'); b._chg = b.querySelector('.chg'); }
       setHtml(b._chg, '<i class="on"></i>'.repeat(n));
     } else if ($('ab-birds')._chg) setHtml($('ab-birds')._chg, '');

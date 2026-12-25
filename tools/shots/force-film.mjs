@@ -31,6 +31,9 @@ const MOVES = {
   airpush: [60, [[2, '+ '], [5, '- '], [16, '+f'], [19, '-f']], 0],
   runjudge: [60, [[2, 'only:judge'], [2, '+r'], [5, '-r']], 0, 30],
   uppush:  [44, [[1, 'up'], [2, '+f'], [5, '-f']], 0],
+  spear:   [50, [[1, 'teach:spear'], [2, '+f'], [5, '-f']], 3],   // the masters' ways (data/teachings.js)
+  breath:  [90, [[1, 'teach:breath'], [2, '+v'], [5, '-v'], [50, '+v'], [53, '-v']], 3],
+  circle:  [90, [[1, 'teach:circle'], [2, '+rmb'], [6, 'lmb'], [10, '-rmb']], 2],
   dash:    [50, [[2, '+Shift'], [5, '-Shift']], 0, 30],
 };
 const DO = (process.argv[4] || Object.keys(MOVES).join(',')).split(',');
@@ -69,10 +72,12 @@ await page.evaluate(({ hands }) => {
   const key = (k, on) => document.dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { key: k, bubbles: true }));
   const btn = (b, on) => document.dispatchEvent(new MouseEvent(on ? 'mousedown' : 'mouseup', { button: b, bubbles: true }));
   const ALL = ['push', 'pull', 'throw', 'barrier', 'slam', 'mend', 'judge', 'repulse'], FORK = { slam: 'mend', mend: 'slam', judge: 'repulse', repulse: 'judge' };
+  const teach = id => { const W = GAME.teachings; if (W) for (const t of W.all) if (t.hero === 'jedi'){ if (t.id === id) W.learnTeaching(id); W.pickTeaching('jedi', t.power, t.id === id ? id : ''); } };
   let taps = [], full = true;
   const act = w => {
     if (w.startsWith('only:')){ const k = w.slice(5); G.unlocked[k] = true; G.unlocked[FORK[k]] = false; }
     else if (w === 'hurt') p.hp = 40;
+    else if (w.startsWith('teach:')) teach(w.slice(6));
     else if (w === 'up') G.pitch = -0.55;
     else if (w === 'lmb'){ btn(0, true); taps.push([3, () => btn(0, false)]); }
     else if (w === '+rmb' || w === '-rmb') btn(2, w[0] === '+');
@@ -82,7 +87,7 @@ await page.evaluate(({ hands }) => {
     taps = taps.filter(t => { if (--t[0] > 0) return true; t[1](); return false; }); };
   if (!!p.holstered !== hands){ key('4', true); key('4', false); }
   const reset = (foes, run) => {
-    full = true; taps = [];
+    full = true; taps = []; teach(null);
     for (const k of ['w', 'a', 's', 'd', ' ', 'Shift', 'f', 'c', 'x', 'r', 'v']) key(k, false); btn(0, false); btn(2, false);
     GAME.sandboxClear(); solids.length = 0; G.sandboxGod = true; G.yaw = 0; G.pitch = 0.12; p.faceYaw = 0; p.sprintOn = true;
     for (const k of ALL) G.unlocked[k] = true;

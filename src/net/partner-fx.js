@@ -19,6 +19,7 @@ import { noteLightning } from '../audio/force.js';
 import { CFG } from '../data/config.js';
 import { roomShove } from '../world/loose.js';
 import { LOOSE } from '../data/room-react.js';
+import { spearFx } from '../player/teachings/jedi.js';
 
 const r2 = (n) => Math.round(n * 100) / 100;
 
@@ -52,7 +53,10 @@ export function partnerPower(mate, k, color, r, hands, x, z){
   const hs = hands > 1 ? ['L', 'R'] : ['L'];
   // heard where they stand, placed in the world (your own powers play on the Force bus: audio/force.js)
   const at = V3(x, 1.4, z);
-  if (k === 'push') S.push(at); else if (k === 'pull') S.pull(at); else if (k === 'repulse') S.repulse(at); else if (k === 'slam') S.slam(at);
+  if (k === 'push' || k === 'spear') S.push(at); else if (k === 'pull') S.pull(at); else if (k === 'repulse') S.repulse(at); else if (k === 'slam') S.slam(at);
+  if (seen && k === 'spear'){   // (GENERAL KAST's teaching: data/teachings.js)
+    const y = mate.group.rotation.y; spearFx(V3(Math.sin(y), 0, Math.cos(y)), r * 2, color, hs, mate); return;
+  }
   if (seen && (k === 'push' || k === 'pull')){
     const y = mate.group.rotation.y, dir = V3(Math.sin(y), 0, Math.cos(y));
     const f0 = V3(x, mate.group.position.y, z); roomShove(f0, dir, r * 2, Math.cos(CFG.abilities[k].angle), k === 'push' ? LOOSE.push : -LOOSE.pull, false);

@@ -64,10 +64,11 @@ export function castOff(R){
 
 // the hand as it stands, in the terms of the keys: from its shoulder, in arms, square to the hips
 function readHand(R, A, side, H){
+  if (H.w > 0.9){ H.h0.copy(H.h); H.e0.copy(H.e); H.wr0 = H.wr; return; }   // (already this code's: one power straight into the next)
   frame(R);
   _p.copy(A.el.position).applyQuaternion(A.sh.quaternion); _e.copy(_p);
   _p.add(_t.copy(A.wr.position).applyQuaternion(A.el.quaternion).applyQuaternion(A.sh.quaternion));
-  _e.addScaledVector(_p, -0.5).applyQuaternion(_q); if (_e.lengthSq() < 1e-6) _e.set(0, -1, 0);
+  _e.addScaledVector(_p, -0.5).applyQuaternion(_q); if (_e.lengthSq() < 0.004) _e.set(0.5 * side, -0.85, -0.1);   // (a straight arm's elbow points nowhere: hang it)
   H.h0.copy(_p).applyQuaternion(_q).multiplyScalar(1 / ARM); H.h0.x *= side; H.e0.copy(_e.normalize()); H.e0.x *= side; H.wr0 = 0;
 }
 function frame(R){ _q.copy(R.torso.quaternion).multiply(R.chest.quaternion); }
@@ -169,7 +170,8 @@ function layArm(R, A, H, side, tip){
 export function poseCast(dt, R){
   if (isGunner()) return;
   const C = player._cast; if (!C) return;
-  const B = C.B, wy = CASTS.await.yaw * C.wait * (C.kind ? 0 : 1) + (C.catchYaw || 0), yaw = B.yaw + wy, head = -yaw * 0.85;
+  C.free = (C.free ?? 1) + ((player.atkT > 0 ? 0.3 : 1) - (C.free ?? 1)) * Math.min(1, dt * 14);   // (thrown in the middle of a cut: the cut keeps most of the trunk)
+  const B = C.B, wy = CASTS.await.yaw * C.wait * (C.kind ? 0 : 1) + (C.catchYaw || 0), yaw = (B.yaw + wy) * C.free, head = -yaw * 0.85;
   if (Math.abs(yaw) + Math.abs(B.lean) + Math.abs(B.roll) + Math.abs(B.head) > 1e-4){
     C.on = { R, lean: B.lean, yaw, roll: B.roll, hx: B.head - B.lean * 0.6, hy: head };
     R.torso.rotation.x += B.lean; R.torso.rotation.y += yaw; R.torso.rotation.z += B.roll; R.head.rotation.x += C.on.hx; R.head.rotation.y += head;   // (the eyes stay on the foe while the shoulders turn under them)

@@ -30,7 +30,10 @@ export async function steppedPage(browser, hero, errors){
   await page.waitForFunction(() => window.GAME && window.GAME.G, null, { timeout: 90000, polling: 200 });
   await page.evaluate((h) => {
     const { G, gfx } = GAME;
-    gfx.composer.render = () => {}; gfx.renderer.render = () => {};
+    const comp = gfx.composer, r = gfx.renderer, real = [comp.render.bind(comp), r.render];
+    const off = () => { comp.render = () => {}; r.render = () => {}; };
+    window.__drawn = (fn) => { [comp.render, r.render] = real; try { return fn(); } finally { off(); } };   // (a frame or two really drawn, for what has to be seen)
+    off();
     G.hero = h; GAME.setHero(h); GAME.setSandboxMap('room'); GAME.startSandbox(); G.mode = 'play'; G.paused = false;
   }, hero);
   await page.waitForTimeout(600);

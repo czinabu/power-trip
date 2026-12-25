@@ -1345,6 +1345,7 @@ export function playOpening(id, title, own){
   // (a chapter with pictures of its own: `film` in data/cutscene-stage.js. Whoever binds it places every lens, and the goal closes it like any other)
   const film = stage.film && FILMS[stage.film] && FILMS[stage.film]([...talk, ...lines], filmShot, title);
   if (film){
+    lookedUp = false;
     const ok = start({ key: 'open:' + id, shots: [...film, ...(stage.goal ? [goalShot(stage.goal, field)] : [])], actors: [], face: null, keepYaw: field });
     if (ok && talk.length) G.talkStaged = id;
     return ok;

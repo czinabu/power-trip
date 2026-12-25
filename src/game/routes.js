@@ -24,6 +24,8 @@ const free = () => live() && !player.ride && !player.slamming && !player.saberLo
 
 // (the trooper's is his orders key's, not F's: allies/squad.js squadOrder. His offer has a `key` and nothing to act)
 onInteract(() => { const o = R.offer; if (!o || o.key || !free()) return false; R.offer = null; o.act(); return true; }, () => !!R.offer && !R.offer.key);
+// where this hero's lesson on it starts, and its foes (game/tutorial.js): { x, z, yaw, foes }, or null where there's none
+export const wayLesson = () => { resetArrive(); const w = WAYS[G.hero]; return shared.routes && w ? w.lesson() : null; };
 export const resetRoutes = () => { for (const w of Object.values(WAYS)) w.reset(); };
 export const routesInfo = () => ({ offer: R.offer && R.offer.words, mark: R.mark && R.mark.visible ? R.mark.position.toArray() : null });   // (tests)
 

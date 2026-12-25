@@ -74,9 +74,10 @@ export const POST = {
   up: 1.3, down: 0.8, foot: 1.75, edge: 0.7,   // s up a mast on a line, and down again · how far off its post he hooks on, and stands once he's up (m)
   // on it
   take: 0.5, reach: 1.35,   // share of a hit he takes · × his range
-  high: 1.6,           // OVERWATCH: × his damage
+  high: 1.4,           // OVERWATCH: × his damage
+  pins: 0.5,           // the GUN LINE: share of his bolts that pin (a heavy's all do, wherever he is)
   draw: 6, again: 8,   // FLANK: s a big foe turns on him · s before it will again
-  cross: 1.25,         // THE CROSSFIRE: what a foe two of them can both shoot takes, from anyone
+  cross: 1.2,          // THE CROSSFIRE: what a foe two of them can both shoot takes, from anyone
   leave: 26, quiet: 1.5,    // you this far off (m), and nobody left there to shoot at for this long (s): he comes after you
 };
 

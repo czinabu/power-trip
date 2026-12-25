@@ -13,7 +13,7 @@ import { G, keys, player, shared, enemies, isMando } from '../../state.js';
 import { V3, clamp } from '../../utils.js';
 import { LINE } from '../../data/routes.js';
 import { MOVE } from '../../data/movement.js';
-import { cableAt } from '../../world/routes.js';
+import { cableAt, lookFrom } from '../../world/routes.js';
 import { playerPos, fwd } from '../../player/helpers.js';
 import { startRide, endRide } from '../../player/ride.js';
 import { flowLink } from '../../player/parkour.js';
@@ -196,6 +196,14 @@ export const highline = {
     if (H.drop && player.grounded && !player.ride){ if (G.gt - H.drop < 4.5 && p.y < 3) arrive(p.x, p.z, LINE_COLOR); H.drop = 0; }
     if (!G.coopGuest) roost(dt);
     strands();
+  },
+  // where a lesson on it starts: a few steps from the mast nearest the middle · foes: three beside the cable off it
+  lesson(){
+    const m = [...masts()].sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z))[0], c = m && shared.routes.cables.find(c => c.a === m || c.b === m);
+    if (!c) return null;
+    const to = c.a === m ? c.b : c.a, dx = (to.x - m.x) / c.len, dz = (to.z - m.z) / c.len, mx = (m.x + to.x) / 2, mz = (m.z + to.z) / 2;
+    const side = Math.sign(-mx * -dz + -mz * dx) || 1;   // (on the middle's side of it, where there's room)
+    return { ...lookFrom(m.x, m.z, 6), foes: [-4, 0, 4].map(o => [mx + dx * o - dz * side * 6, mz + dz * o + dx * side * 6]) };
   },
   reset(){ H.left.clear(); H.roost.clear(); H.drop = 0; player.highT = 0; if (player.ride && (player.ride.kind === 'line' || player.ride.kind === 'winch')) player.ride = null; },
 };

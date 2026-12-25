@@ -13,6 +13,7 @@ import { groundRing, inkSprite } from '../../fx/ink.js';
 import { callout } from '../../fx/floaters.js';
 import { S } from '../../audio/sfx.js';
 import { net, on, send, connected } from '../../net/session.js';
+import { tutEvent } from '../tutor-bus.js';
 
 const done = new Map();   // who → the objective or wave they last did it in
 const place = () => { const M = missionState(); return G.mission ? 'm' + M.i : 'w' + G.levelIdx + ':' + (G.endless ? G.endlessWave : G.wave); };
@@ -40,6 +41,7 @@ export function arrive(x, z, color, o = {}){
   groundRing(V3(x, p.y + 0.08, z), hex, ARRIVE.r * 0.6, 0.35, 0.8);
   callout(p, o.say || ARRIVE.say, color, 'key');
   if (S.reward) S.reward(1);
+  tutEvent('arrive');
   return true;
 }
 on('rarr', (m) => {

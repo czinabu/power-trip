@@ -55,6 +55,7 @@ import { unaware } from '../enemies/patrol.js';
 import { squadPin } from '../enemies/coverfight.js';
 import { reactBefore, reactAfter, tickSquadReact } from './squad-react.js';
 import { POST } from '../data/routes.js';
+import { tutEvent } from '../game/tutor-bus.js';
 import { aimed, bestFor, station, unstation, stationSpot, stationStep, stationLegs, stationDone, updateStations, postOf, onPost, postName, reachOf, sees, riseTo, fallOff, wire, unwire, puppetLine } from './stations.js';
 
 export const allies = [];
@@ -272,7 +273,7 @@ export function giveOrder(id, idx = null, from = null, post = null){
   let ok = false;
   try { ok = ORDER_FN[id] ? ORDER_FN[id](list, l, tag, post) !== false : false; } finally { C = null; }
   if (ok) spendCP(cost);
-  if (!from){ if (ok) sfx(620, 0.06, 'triangle', 0.04, 820); else sfx(200, 0.06, 'triangle', 0.03, 160); }
+  if (!from){ if (ok){ sfx(620, 0.06, 'triangle', 0.04, 820); tutEvent('order', { type: id }); } else sfx(200, 0.06, 'triangle', 0.03, 160); }
   dropMoves(false);
   return ok;
 }
@@ -690,7 +691,7 @@ function shoot(a, e){
   a.kick = 1;
   const F = TROOPER.command.flank, fod = isFodder(e), at = onPost(a) ? a.ord.p.kind : '', tr = isTrooper() || !!at || (a.markTr && e === a.mark), fl = flankMul(a, e) * (at === 'high' ? POST.high : 1);
   fireBolt(muzzle, dir, a.role.boltSpeed, a.role.dmg * (SQUAD.dmg[diffKey()] || 1) * (fod ? 1 : tr ? (e.fin || e === shared.boss ? F.boss : F.share) : COMMAND.markEliteDmg) * (player.up.squadDmg || 1) * fl * (a.dmgMul || 1) * rally, true, true, a);
-  bolts[bolts.length - 1].ally = a; bolts[bolts.length - 1].pin = at === 'lane';
+  bolts[bolts.length - 1].ally = a; bolts[bolts.length - 1].pin = at === 'lane' && Math.random() < POST.pins;
   if (!fod && tr){ const b = bolts[bolts.length - 1]; b.keep = F.keep; b.guard = fl > 1 ? F.guard : 0; b.hold = e !== a.mark; b.marked = e === a.mark; }   // (the trooper's: the last of it is his; hold: SUPPRESS on it, enemies/bolts.js squadBoltTurned)
   bolts[bolts.length - 1].mark = fod ? null : e;   // an elite only takes the bolts meant for it (enemies/bolts.js)
   bolts[bolts.length - 1].mesh.material.color.setHex(isMando() ? 0xffa040 : 0x4aa8ff);

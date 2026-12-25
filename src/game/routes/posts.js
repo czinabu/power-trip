@@ -10,6 +10,7 @@ import { POST, ARRIVE } from '../../data/routes.js';
 import { scene, camera, MARKS } from '../../engine/renderer.js';
 import { HOLO, holoMaterial } from '../../fx/holo.js';
 import { groundAt, sweepSolids } from '../../world/collision.js';
+import { lookFrom } from '../../world/routes.js';
 import { INK } from '../../world/ink.js';
 import { buildEnemyMesh } from '../../enemies/mesh.js';
 import { updateLegs } from '../../enemies/gait.js';
@@ -21,6 +22,7 @@ import { allies } from '../../allies/squad.js';
 import { aimed, bestFor, posts, postOf, onPost } from '../../allies/stations.js';
 import { profileOf } from '../profile.js';
 import { S, sfx } from '../../audio/sfx.js';
+import { tutEvent } from '../tutor-bus.js';
 import { arrive } from './arrive.js';
 
 export const POST_COLOR = '#6ab8ff';
@@ -72,6 +74,11 @@ export const squadposts = {
     for (const f of H.figs) stepFig(f, dt);
     arrivals();
   },
+  // where a lesson on it starts: by the place with the most of them round it, looking at it
+  lesson(){
+    const R = shared.routes, n = (i) => R.posts.filter(q => q.stop === i).length, i = R.stops.map((s, k) => k).sort((a, b) => n(b) - n(a))[0], s = R.stops[i];
+    return n(i) ? lookFrom(s.x, s.z, 9) : null;
+  },
   reset(){
     H.stop = -1; aimed.post = aimed.man = null;
     H.on.clear(); H.sent.clear(); H.paid.clear();
@@ -106,6 +113,7 @@ function arrivals(){
     if (on && !H.on.has(p.i)){
       H.on.add(p.i);
       if (!isTrooper()) continue;
+      tutEvent('post', { type: p.kind });
       sfx(1180, 0.05, 'square', 0.035, 1180); sfx(1560, 0.06, 'square', 0.03, 1560);
       if (!H.paid.has(p.i)){ H.paid.add(p.i); gainCP('post'); }
     } else if (!on) H.on.delete(p.i);

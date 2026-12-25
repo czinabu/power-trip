@@ -494,7 +494,7 @@ import { prizeShots } from './ui/prize-shots.js';
 import { victory } from './game/summary.js';
 Object.assign(window.GAME, { payoff: { get ledger(){ return payoff(); }, closestPrize, nextMission, winPays, payLine, chapterPays, prizeShots, victory } });   // for tests (tools/smoke/payoff.mjs)
 import * as routeData from './data/routes.js';
-import { routePlan } from './world/routes.js';
+import { routePlan, hasRoutes } from './world/routes.js';
 import { updateRoutes, resetRoutes, routesInfo } from './game/routes.js';
 import { postsInfo } from './game/routes/posts.js';
-Object.assign(window.GAME, { routes: { ...routeData, routePlan, reset: resetRoutes, sweep: sweepSolids, posts: postsInfo }, routesInfo });   // the heroes' own ways through a map (data/routes.js), for tests
+Object.assign(window.GAME, { routes: { ...routeData, routePlan, hasRoutes, reset: resetRoutes, sweep: sweepSolids, posts: postsInfo }, routesInfo });   // the heroes' own ways through a map (data/routes.js), for tests

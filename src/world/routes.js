@@ -24,6 +24,16 @@ import { NO_ROUTES, STOPS, LINE, PATH, POST, stopsOf } from '../data/routes.js';
 const dist = (ax, az, bx, bz) => Math.hypot(ax - bx, az - bz);
 export const hasRoutes = (L) => !!L.layout && !NO_ROUTES.layouts.includes(L.layout) && !NO_ROUTES.names.test(L.layout);
 
+/* the clearest place to look at (x, z) from, d off it, with room for the camera behind: { x, z, yaw } */
+export function lookFrom(x, z, d){
+  let best = null, bs = -1e9;
+  for (let i = 0; i < 16; i++){
+    const a = i * Math.PI / 8, ux = Math.cos(a), uz = Math.sin(a), px = x + ux * d, pz = z + uz * d, room = (k) => Math.min(floorGap(px + ux * k, pz + uz * k, solids), shared.arenaHalf - Math.abs(px + ux * k), shared.arenaHalfZ - Math.abs(pz + uz * k), 2.5);
+    const sc = Math.min(room(0), room(2), room(4)) * 2 + room(0) - (segBlockedTall(px, pz, x + ux * 1.2, z + uz * 1.2, 1.2) ? 6 : 0);
+    if (sc > bs + 0.01){ bs = sc; best = { x: px, z: pz, yaw: Math.atan2(-ux, -uz) }; }
+  }
+  return best;
+}
 /* the cable from mast a to mast b, at share t of the way: where the hands are */
 export function cableAt(a, b, t, out = new THREE.Vector3()){
   const len = Math.hypot(b.x - a.x, b.h - a.h, b.z - a.z);
@@ -34,7 +44,7 @@ export function cableAt(a, b, t, out = new THREE.Vector3()){
 /* the places it sends you to in order, where it starts, every spot it uses ([x, z, r]) and the lanes its people walk
    ([ax, az, bx, bz, half width a mast keeps off it, a stone does]). Plain numbers as laid out, handed to the map with its
    level (game/mission.js startMission); buildRoutes moves them with the map. shut: doors that are there to be breached ·
-   none: a mission that is only a duel */
+   none: a mission that is only a duel · only: one hero's own way and no other (a training room: roomPlan) */
 export function routePlan(def){
   const keep = [], lanes = [];
   const pair = (v) => Array.isArray(v) && v.length >= 2 && typeof v[0] === 'number' && typeof v[1] === 'number' && Math.abs(v[0]) < 200 && Math.abs(v[1]) < 400;
@@ -58,6 +68,16 @@ export function routePlan(def){
   walk({ start: def.start, route: def.route, objectives: def.objectives }, 0, [1.5, 0]);
   return { stops: stopsOf(def), start: def.start ? [def.start[0], def.start[1]] : null, keep, lanes, shut: (def.objectives || []).filter(o => o.kind === 'breach').map(o => o.door),
            none: (def.objectives || []).every(o => o.kind === 'duel') };
+}
+
+/* a training room's: its own hero's way round the room, off every spot his lessons use (data/tutorial.js) */
+export function roomPlan(hero, lessons){
+  const keep = [[0, 12, 2], [0, 7, 2]], put = (v, r) => { if (Array.isArray(v) && typeof v[0] === 'number') keep.push([v[0], v[1], r]); };
+  for (const L of lessons){
+    put(L.start, 2);
+    for (const s of L.steps){ put(s.reach, 1); put(s.mark, 1); for (const c of s.course || []) put(c.at, 1); for (const f of Array.isArray(s.spawn) ? s.spawn : []) put(f.at, 0.5); }
+  }
+  return { only: hero, stops: [], start: [0, 12], keep, lanes: [] };
 }
 
 /* ---------- what everything keeps off ---------- */
@@ -123,7 +143,7 @@ function ringStops(hx, hz){
   const out = [];
   for (let i = 0; i < STOPS.count; i++){
     const a = Math.PI / 4 + i / STOPS.count * Math.PI * 2;
-    out.push({ x: Math.cos(a) * hx * STOPS.ring * Math.SQRT2, z: Math.sin(a) * hz * STOPS.ring * Math.SQRT2, r: 3 });
+    out.push({ x: Math.cos(a) * hx * STOPS.ring * Math.SQRT2, z: Math.sin(a) * hz * STOPS.ring * Math.SQRT2, r: 3, ring: true });
   }
   out.ring = true;
   return out;
@@ -216,8 +236,10 @@ function planLine(L, G, stops, keep, lanes, spawn){
    stone fits): the cells' middles, or null */
 function walkGrid(G, cell, a, b){
   const { nx, nz } = G, cost = new Float32Array(nx * nz).fill(1e9), from = new Int32Array(nx * nz).fill(-1);
-  const end = (s, o) => {   // where an end stone goes: about PATH.near off the stop, on the side that faces the other one
-    const want = PATH.near + (s.r || 0) * 0.4, R = Math.ceil((want + 5) / G.S), ci = Math.round((s.x - G.x0) / G.S), cj = Math.round((s.z - G.z0) / G.S);
+  const span = dist(a.x, a.z, b.x, b.z);
+  const end = (s, o) => {   // where an end stone goes: about PATH.near off the stop, on the side that faces the other one (nearer in a small room with nothing to keep clear)
+    const off = PATH.near + (s.r || 0) * 0.4, want = s.ring ? Math.min(off, Math.max(0, (span - PATH.step * (PATH.count[0] - 1)) / 2)) : off;
+    const R = Math.ceil((want + 5) / G.S), ci = Math.round((s.x - G.x0) / G.S), cj = Math.round((s.z - G.z0) / G.S);
     let best = -1, bs = 1e9;
     for (let j = cj - R; j <= cj + R; j++) for (let i = ci - R; i <= ci + R; i++){
       if (i < 0 || j < 0 || i >= nx || j >= nz || cell(j * nx + i) !== 2) continue;
@@ -426,12 +448,14 @@ export function buildRoutes(L){
   for (const d of shared.doors || []) if (d.at) keep.push([d.at[0], d.at[1], 2.5]);
   const G = floorGrid(hx, hz);
   shutRooms(G, spawn, plan && plan.shut);
-  let line = planLine(L, G, stops, keep, lanes, spawn);
+  const only = plan && plan.only, forHim = (h) => !only || only === h;
+  let line = { masts: [], cables: [] }, paths = [];
+  if (forHim('mando') || forHim('trooper')) line = planLine(L, G, stops, keep, lanes, spawn);
   if (!line.cables.length && stops !== ring) line = planLine(L, G, ring, keep, lanes, spawn);   // (no room by the mission's own places: round the map instead)
   const { masts, cables } = line;
-  let paths = planPaths(G, stops, keep, lanes, spawn, masts);
+  if (forHim('jedi')) paths = planPaths(G, stops, keep, lanes, spawn, masts);
   if (!paths.length && stops !== ring) paths = planPaths(G, ring, keep, lanes, spawn, masts);
-  const posts = planPosts(G, stops, masts, paths, keep, lanes);
+  const posts = forHim('trooper') ? planPosts(G, stops, masts, paths, keep, lanes) : [];
   const pal = L.pal || {}, mat = (c, r, m) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m });
   const look = { body: pick(pal, ['metalD', 'stoneD', 'wallD', 'hullD', 'rockD', 'woodD'], 0x4a4a50), top: pick(pal, ['stone', 'metal', 'wall', 'hull', 'rock', 'wood'], 0x6a6a70) };   // (what a stone torn up is made of: game/routes/forcepath.js)
   const M = { body: mat(look.body, 0.8, 0.3), top: mat(look.top, 0.9, 0.1), trim: mat(pick(pal, ['trim', 'stripe', 'yellow', 'beskar', 'inlay'], 0xc8a03a), 0.5, 0.5), dark: mat(0x23262b, 0.6, 0.4) };

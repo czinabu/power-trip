@@ -124,20 +124,23 @@ function land(s){
   event('slab', at, { k: 0.5 + s.top * 0.12 });
   dustRing(at, 1.5, DUST); groundRing(at, BLUE, PATH.landR + 0.4, 0.3, 0.7);
   if (dist(playerPos(), s) < 16) G.shake = Math.max(G.shake, 0.32);
-  if (s.mine) hurt(s, PATH.landR, PATH.landDmg, 4);
+  if (s.mine && hurt(s, PATH.landR, PATH.landDmg, 4)) tutEvent('stoneHit');
 }
-/* everyone within r of a stone, on the ground: off their feet, and thrown `up` */
+/* everyone within r of a stone, on the ground: off their feet, and thrown `up`. Returns how many */
 function hurt(s, r, dmg, up){
+  let n = 0;
   dmg *= forcePower();
   for (const e of [...enemies]){
     const g = e.group.position, d = dist(g, s);
     if (!live(e) || d > r || g.y > 1.6) continue;
+    n++;
     const a = d > 0.15 ? Math.atan2(g.z - s.z, g.x - s.x) : s.a;
     damageEnemy(e, dmg, V3(Math.cos(a), 0, Math.sin(a)), e.t.heavy ? 28 : 18, false, false, { slide: 3 });
     if (!e.net && e.vel && e.state === 'knockdown') e.vel.y = Math.max(e.vel.y, up);
   }
   const B = shared.boss;
-  if (B && B.hp > 0 && dist(B.group.position, s) < r + 0.6) damageBoss(dmg);
+  if (B && B.hp > 0 && dist(B.group.position, s) < r + 0.6){ damageBoss(dmg); n++; }
+  return n;
 }
 
 /* ---------- him ---------- */
@@ -189,7 +192,7 @@ function leapt(r, why){
   player.vy = -8;   // (a touchdown: player/locomotion.js)
   player.moveVel.multiplyScalar(Math.hypot(player.wishX, player.wishZ) > 0.1 ? 0.7 : 0.12);
   player.force = Math.min(CFG.player.maxForce, player.force + PATH.force);
-  F.ran++;
+  if (++F.ran > 2 && r.n.k === r.run.st.length - 1) tutEvent('pathEnd');
   r.n.trod = r.run.t;
   flowLink('path');
 }
@@ -241,9 +244,23 @@ export const forcepath = {
     F.t += dt;
     const him = G.hero === 'jedi' && G.mode === 'play';
     if (him) through(playerPos());
-    F.runs = F.runs.filter(r => { if (step(r, dt)) return true; F.rest.set(r.p, G.gt + PATH.rest); return false; });
+    F.runs = F.runs.filter(r => { if (step(r, dt)) return true; F.rest.set(r.p, G.gt + (G.training ? 0.5 : PATH.rest)); return false; });
     if (him) stand(dt); else F.on = null;
     draw();
+  },
+  // where a lesson on it starts: a few steps short of an end stone, looking along the path (the straightest there is, from
+  // the end furthest from any other's) · foes: beside the stones after it, clear of them as they come up and under them
+  // as they come down
+  lesson(){
+    let best = null, bs = -1e9;
+    for (const p of paths()) for (const l of [p.stones, [...p.stones].reverse()]){
+      const turn = (i) => { const a = Math.atan2(l[i][0] - l[i - 1][0], l[i][1] - l[i - 1][1]) - Math.atan2(l[i + 1][0] - l[i][0], l[i + 1][1] - l[i][1]); return Math.abs(Math.atan2(Math.sin(a), Math.cos(a))); };
+      const bend = Math.max(...l.slice(2).map((_, i) => turn(i + 1))), far = Math.min(9, ...paths().filter(o => o !== p).flatMap(o => [o.stones[0], o.stones[o.stones.length - 1]]).map(([x, z]) => Math.hypot(x - l[0][0], z - l[0][1])));
+      if (far - bend * 8 > bs){ bs = far - bend * 8; best = l; }
+    }
+    if (!best) return null;
+    const l = best, [a, b] = l, d = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / d, uz = (b[1] - a[1]) / d, off = (PATH.throwR + PATH.landR) / 2;
+    return { x: a[0] - ux * 4, z: a[1] - uz * 4, yaw: Math.atan2(ux, uz), foes: [1, 2].flatMap(k => l[k] ? [[l[k][0] - uz * off, l[k][1] + ux * off]] : []) };
   },
   reset(){
     for (const r of F.runs) for (const s of r.st) if (s.solid) drop(s);

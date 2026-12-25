@@ -353,6 +353,8 @@ Whoever is built like a hero acts out each line of a cutscene, said or heard (`s
   needs no new export for them as long as its features stand where this one's do.
 - **A helmet hides the face**, so its wearer plays everything bigger with the head, shoulders and free hand. A gunner's off hand
   leaves the gun to talk; elbows stay in, and a gesture is held for a few words, never one per word.
+- A hand a scene is using isn't his to talk with: on one knee, on the end of a line or with a hand on something, the
+  gestures stay off it (`freeHands` in `src/player/animation.js`), and the trunk holds still under a hand that is touching something.
 
 ## Slide and wall-run
 

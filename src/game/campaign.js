@@ -118,6 +118,7 @@ function standOnField(c){
   if (!c) return;
   const def = c.kind === 'waves' ? null : missionById(c.mission) || MISSIONS.refuge;
   buildArena({ ...(def ? def.level : LEVELS[c.level]), ...c.arena });
+  shared.opening.stop();   // (won already: nothing starts here, game/first-picture.js)
   const st = def && spreadDef(def).start, at = st ? { x: st[0], z: st[1] } : findClearSpawn(0, shared.arenaHalf * 0.5, CFG.player.radius + 1.0);
   playerPos().set(at.x, 0, at.z); G.yaw = player.faceYaw = st ? st[2] || 0 : Math.PI;
   player.vel.set(0, 0, 0); player.moveVel.set(0, 0, 0); player.vy = 0;

@@ -44,6 +44,7 @@ import { MUSIC } from '../audio/music.js';
 import { startZoneFights, updateZoneFights, zoneTier } from './zone-fights.js';
 import { startZoneQuests, updateZoneQuests, zoneQuestMarks } from './zone-quests.js';
 import { armDropIn } from './drop-in.js';
+import { roomToLook } from './blocking.js';
 import { payoffBegin } from './payoff.js';
 
 // what a zone hands out up front: what this hero's own story has handed out so far (game/zone-gate.js), no more
@@ -112,9 +113,10 @@ function land([x, z, yaw]){
   const seat = net.status === 'connected' ? net.slot : 0;
   if (seat){ const rx = -Math.cos(yaw), rz = Math.sin(yaw), o = (seat % 2 ? 1 : -1) * Math.ceil(seat / 2) * 2.6; x += rx * o; z += rz * o; }
   const s = findClearSpawn(x, z, CFG.player.radius + 0.8);
-  playerPos().set(s.x, 0, s.z); G.yaw = player.faceYaw = yaw; G.pitch = 0.08;
-  player.vel.set(0, 0, 0); player.moveVel.set(0, 0, 0); player.vy = 0;
   updateZoneStream(true, s.x, s.z);   // the streets round the new spot, before the next frame
+  const [px, pz] = roomToLook([s.x, s.z, yaw]);   // (and room for the camera behind them: the shuttle is parked right at their back, game/blocking.js)
+  playerPos().set(px, 0, pz); G.yaw = player.faceYaw = yaw; G.pitch = 0.08;
+  player.vel.set(0, 0, 0); player.moveVel.set(0, 0, 0); player.vy = 0;
   regroupSquad();   // (the trooper's clones come along: allies/squad.js)
 }
 

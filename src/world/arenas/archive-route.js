@@ -3,7 +3,9 @@
 // five places. The great hall in the middle is a map of its own too (world/arenas/archive.js); the rest is
 // only here. What moves on it (the doors, the floor, a shelf coming down, the Ledger) is game/journey.js's.
 //
-//      z  114 …  71   THE COURT: open sky, broken walls and pyres of burning books, the archive's front ahead
+//      z  138 … 116   the FORECOURT: a terrace over the holy city, where the hero came in from
+//      z  116 … 112   the court's own gate, its doors standing open
+//      z  112 …  71   THE COURT: open sky, broken walls and pyres of burning books, the archive's front ahead
 //      z   71 …  67   the front, and the great doors (door 0)
 //      z   67 …  35   THE FALLEN STACKS: shelves to the ceiling, five of them across the way, a gap at one end of each. You
 //                     never see further than the next one, and never the hall
@@ -20,6 +22,7 @@ import { shared, solids } from '../../state.js';
 import { V3 } from '../../utils.js';
 import { spawnBarrel } from '../hazards.js';
 import { addDoor } from '../doors.js';
+import { liveProp } from '../camblock.js';
 import { arenaKit, seeded } from './kit.js';
 import { buildArchiveArena } from './archive.js';
 import { shelfFaces, lightShaft } from '../sanctum.js';
@@ -59,8 +62,26 @@ export function buildArchiveRouteArena(L){
     }
     pic(B(1.4, 0.7, C.south - 71), stone, s * (C.half - 0.1), 12.2, (71 + C.south) / 2);
   }
-  mass(-31, 31, C.south, 138, 13);
-  pic(archPanel(6, 9), dark, 0, 0, C.south - 0.05, 0, PI, 0); pic(archFrame(6, 9, 0.5, 0.5), trim, 0, 0, C.south - 0.02, 0, PI, 0);
+  // the gate behind you: a way out to the forecourt, its two doors swung back into the court
+  { const z0 = C.south, z1 = z0 + 4, zm = (z0 + z1) / 2, hw = 2.7, h = 6.6, side = 14;
+    for (const s of [-1, 1]){ mass(s > 0 ? hw : -31, s > 0 ? 31 : -hw, z0, z1, 13); mass(s > 0 ? side : -31, s > 0 ? 31 : -side, z1, 138, 9, stone); }
+    K.deco(B(hw * 2 + 0.2, 13 - h, z1 - z0 - 0.1), stoneD, 0, (13 + h) / 2, zm); K.slab(0, zm, hw + 0.1, (z1 - z0) / 2, h, 40);
+    pic(archFrame(hw * 2, 9.3, 0.9, 0.7, 14), trim, 0, 0, z0 - 0.1, 0, PI, 0); pic(archFrame(hw * 2, 9.3, 0.9, 0.7, 14), trim, 0, 0, z1 + 0.1);
+    pic(B(62, 0.6, 5), trim, 0, 13.2, zm);
+    for (const s of [-1, 1]){   // a leaf: hinged on the jamb, leaning back toward the wall so its face shows from the court
+      const d = new THREE.Group(), add = (geo, m, x, y, z = 0) => { const q = new THREE.Mesh(geo, m); q.position.set(s * x, y, z); q.castShadow = q.receiveShadow = q.userData.passThrough = true; d.add(q); };
+      add(B(hw - 0.06, h, 0.4), wood, hw / 2, h / 2); for (const y of [0.5, h * 0.36, h * 0.7, h - 0.4]) add(B(hw - 0.1, 0.24, 0.52), trim, hw / 2, y); add(new THREE.TorusGeometry(0.34, 0.07, 6, 18), trim, hw - 0.55, h * 0.3, -0.32);
+      d.position.set(s * (hw + 0.1), 0, z0 - 0.3); d.rotation.y = s * 0.6; d.userData.noBake = true; g.add(d);
+      const c = { x: s * (hw + 1.2), z: z0 - 0.95, hx: 1.15, hz: 0.95, h, box: true }; solids.push(c); liveProp(d, [c]);
+    }
+    // outside: a guardian either side of the gate, fires on the corners, a balustrade and the city past it
+    const G = guardianStatue(0.9);
+    for (const s of [-1, 1]){ const x = s * 7.6, z = z1 + 2.2; K.box(x, z, 1.5, 1.5, 1.1, stoneD); pic(B(3.3, 0.2, 3.3), trim, x, 1.1, z);
+      for (const [k, m] of [['stone', stone], ['dark', dark], ['gold', trim], ['blade', trim]]) if (G[k]) pic(G[k], m, x, 1.15, z); solids.push({ x, z, r: 1.2, h: 7 });
+      K.column(s * 12.2, 134.8, 0.6, 1.5, stoneD, { seg: 8, wallKick: false }); burn(s * 12.2, 1.5, 134.8, 0.5, 1.5); spot('fire', s * 12.2, 2, 134.8); }
+    for (let x = -13; x <= 13; x += 2) K.box(x, 136.8, 0.3, 0.3, 1.05, stone);
+    pic(B(side * 2, 0.22, 0.8), trim, 0, 1.12, 136.8); solids.push({ x: 0, z: 137.1, hx: side, hz: 0.55, h: 40, box: true });
+  }
   // the archive's front: a cliff of dressed stone, the great doors in the middle of it, fire in every window
   for (const s of [-1, 1]) mass(s > 0 ? 2.7 : -31, s > 0 ? 31 : -2.7, 67, 71, C.front, stone);
   K.deco(B(5.6, C.front - 6.6, 3.9), stone, 0, 6.6 + (C.front - 6.6) / 2, 69); K.slab(0, 69, 2.8, 2, 6.6, 40);

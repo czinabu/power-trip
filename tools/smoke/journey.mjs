@@ -100,7 +100,8 @@ const whole = (chapter) => {
   if (GAME.shared.arenaLevel.layout !== M().def.level.layout) return fail('it is on another map: ' + GAME.shared.arenaLevel.layout);
   // the court: three groups in turn, then the doors
   let seen = 0; const s0 = M().s, fight = () => { if (GAME.enemies.some(e => !e.dead)){ seen++; T.step(20); T.clear(); } return false; };
-  let bad = T.walk(WAY.court, fight); if (bad) return fail('stuck in the court on the way to ' + bad);
+  let bad = T.walk([[0, 120], [0, 107]], fight); if (bad) return fail('could not go out of the gate behind the start and back, to ' + bad);
+  bad = T.walk(WAY.court, fight); if (bad) return fail('stuck in the court on the way to ' + bad);
   if (!T.until(() => { fight(); return M().s.clear; }, 1500)) return fail('the court never cleared');
   if (s0.k !== 3) return fail('only ' + s0.k + ' groups came');
   T.walk([[0, 71.4]]); if (T.P().z < 69.5) return fail('walked through a shut door');

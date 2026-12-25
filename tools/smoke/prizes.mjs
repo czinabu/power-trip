@@ -104,8 +104,9 @@ async function hero(h){
   check(none.sum === '0' && none.rows.every(x => x.next === 1), `${h}: a new hero has won nothing, and has ${none.rows.length} ways to begin`);
   await close();
   const chapters = await page.evaluate((h) => Object.fromEntries(GAME.chapters(null, h).map(c => [c.id, 1])), h);
+  const places = await page.evaluate(() => GAME.PLACES.flatMap(p => p.missions));
   const done = await be(h, { ...old, xp: 6400, rank: h === 'trooper' ? 6 : 3, cleared: { ...chapters, exegol: 1 }, missions: some(30, i => 'm' + i), duels: 60, waves: 90, arcade: 30, revives: 30, squadWaves: 30, raids: 30, sides: some(9, i => 'side:' + i), top: 1, ng: { best: 3, runs: 3 },
-    secrets: Object.fromEntries(['holocron', 'cave', 'beskar', 'lockbox', 'tags', 'cache'].flatMap(k => Array.from({ length: 18 }, (_, i) => ['z' + i + ':' + k, 1]))), alignPeak: { light: 100, dark: 100 }, align: 60, medals: Object.fromEntries(Array.from({ length: 40 }, (_, i) => ['m' + i, { m: 7 }])), parts: null });
+    secrets: Object.fromEntries(['holocron', 'cave', 'beskar', 'lockbox', 'tags', 'cache'].flatMap(k => Array.from({ length: 18 }, (_, i) => ['z' + i + ':' + k, 1]))), alignPeak: { light: 100, dark: 100 }, align: 60, medals: Object.fromEntries([...Array.from({ length: 40 }, (_, i) => 'm' + i), ...places].map(id => [id, { m: 7 }])), charge: { n: 12, did: {}, deal: null, held: null }, parts: null });
   check(done.crest === 3, `${h}: 6,400 rank XP is Crest 3 (${done.name}, ${done.crest})`);
   await openProfile(); await press('#profile [data-view="prizes"]');
   const full = await read(), left = full.tiles.filter(t => !t.won).map(t => t.key);

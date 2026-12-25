@@ -13,7 +13,8 @@ const FLAT = { outline: false };
 /* ---------- the Jedi: beads on a cord ---------- */
 // one cord, its beads from the top: [radius, material]. `end`: what it finishes in
 const WOOD = ['leather', { shade: 2.6 }], BONE = ['horn', {}], BRASS = ['trim', {}], KYBER = ['glow', { c: 0x9fe4ff, e: 0x58c8ff, ei: 0.7 }];
-function cord(k, at, beads, end){
+function cord(k, hung, beads, end){
+  const at = k.group(hung, [0, 0, 0]); at.scale.setScalar(1.55); at.rotation.x = -0.24;   // (drawn at a real bead's size, worn big enough to read from the game's camera, and held off the flare of the tunic)
   let y = -0.028;
   const mat = ([key, over]) => k.mat(key, over), gap = 0.0035;
   const long = beads.reduce((n, [r]) => n + r * 1.7 + gap, 0.05);
@@ -26,21 +27,20 @@ function cord(k, at, beads, end){
     k.add(rod(0.0085, 0.012), mat(BRASS), at, [0, y - 0.004, 0], [0, 0, 0], FLAT);
     k.add(new THREE.CylinderGeometry(0.0075, 0.016, 0.062, 9), 'tabard', at, [0, y - 0.041, 0]);
   }
-  if (end === 'token'){   // the Order's own mark in brass: a ring, and the blade standing in it
+  if (end === 'token'){   // a brass ring, and a sliver of crystal set in it
     k.add(new THREE.TorusGeometry(0.03, 0.0062, 8, 22), mat(BRASS), at, [0, y - 0.03, 0]);
-    k.add(block(0.0075, 0.068, 0.0075, 0.3), mat(BRASS), at, [0, y - 0.03, 0], [0, 0, 0], FLAT);
-    for (const s of [-1, 1]) k.add(block(0.0065, 0.036, 0.0065, 0.3), mat(BRASS), at, [0.0115 * s, y - 0.036, 0], [0, 0, 0.62 * s], FLAT);
+    const c = new THREE.OctahedronGeometry(0.021); c.scale(0.62, 1.22, 0.4); k.add(c, mat(KYBER), at, [0, y - 0.03, 0], [0, 0, 0], FLAT);
   }
 }
 const FIRST = [[0.0145, WOOD], [0.0125, BONE], [0.0145, WOOD]];
 const MORE = [[0.015, WOOD], [0.012, BONE], [0.015, WOOD], [0.012, BRASS], [0.0165, KYBER], [0.012, BRASS], [0.015, WOOD], [0.012, BONE]];
 export const beads = {
   none(){},
-  first(R, k){ cord(k, hang(R, k, -0.128, 0.115, 0.176, -0.35), FIRST, 'tassel'); },
-  long(R, k){ cord(k, hang(R, k, -0.128, 0.115, 0.176, -0.35), MORE, 'tassel'); },
+  first(R, k){ cord(k, hang(R, k, -0.15, 0.1, 0.172, -0.45), FIRST, 'tassel'); },
+  long(R, k){ cord(k, hang(R, k, -0.15, 0.1, 0.172, -0.45), MORE, 'tassel'); },
   full(R, k){
-    cord(k, hang(R, k, -0.118, 0.115, 0.18, -0.3, 0.05), [...MORE, [0.0165, KYBER], [0.012, BONE]], 'tassel');
-    cord(k, hang(R, k, -0.158, 0.115, 0.156, -0.6, -0.05), [[0.015, WOOD], [0.012, BRASS], [0.015, BONE], [0.012, BRASS], [0.015, WOOD]], 'token');
+    cord(k, hang(R, k, -0.138, 0.1, 0.18, -0.4, 0.04), [...MORE, [0.0165, KYBER], [0.012, BONE]], 'tassel');
+    cord(k, hang(R, k, -0.19, 0.1, 0.138, -0.8, -0.04), [[0.015, WOOD], [0.012, BRASS], [0.015, BONE], [0.012, BRASS], [0.015, WOOD]], 'token');
   },
 };
 
@@ -59,10 +59,10 @@ export const fobRow = { none(){}, one: fobs(1), three: fobs(3), five: fobs(5) };
 
 /* ---------- the trooper: order discs in their clips, and a command cylinder for whoever is trusted to write them ---------- */
 function discs(R, k, n, x, z, ry){
-  const g = hang(R, k, x, 0.05, z, ry);
+  const g = k.group(hang(R, k, x, 0.05, z, ry), [0, 0, 0]); g.scale.setScalar(1.3);
   k.add(block(0.03, 0.026, 0.014, 0.3), 'grey', g, [0, -0.01, 0]);
   for (let i = 0; i < n; i++){
-    const at = k.group(g, [(i - (n - 1) / 2) * 0.017, -0.052 - Math.abs(i - (n - 1) / 2) * -0.004, 0.009 * i - 0.004], [0, 0, (i - (n - 1) / 2) * 0.32]);
+    const at = k.group(g, [(i - (n - 1) / 2) * 0.034, -0.052 + Math.abs(i - (n - 1) / 2) * 0.01, 0.009 * i - 0.004], [0, 0, (i - (n - 1) / 2) * 0.32]);
     k.add(new THREE.CylinderGeometry(0.033, 0.033, 0.0065, 24), 'gunMetal', at, [0, 0, 0], [Math.PI / 2, 0, 0]);
     k.add(new THREE.TorusGeometry(0.0225, 0.0032, 6, 24), 'mark', at, [0, 0, 0.0035], [0, 0, 0], FLAT);
     k.add(new THREE.CylinderGeometry(0.0085, 0.0085, 0.009, 14), k.mat('glow', {}), at, [0, 0, 0.0005], [Math.PI / 2, 0, 0], FLAT);
@@ -77,7 +77,7 @@ function cylinder(R, k, x, z, ry){
 }
 export const discRow = {
   none(){},
-  one(R, k){ discs(R, k, 1, -0.12, 0.165, -0.3); },
-  three(R, k){ discs(R, k, 3, -0.12, 0.165, -0.3); },
-  command(R, k){ discs(R, k, 3, -0.12, 0.165, -0.3); cylinder(R, k, 0.105, 0.17, 0.28); cylinder(R, k, 0.143, 0.152, 0.45); },
+  one(R, k){ discs(R, k, 1, -0.165, 0.14, -0.7); },
+  three(R, k){ discs(R, k, 3, -0.165, 0.14, -0.7); },
+  command(R, k){ discs(R, k, 3, -0.165, 0.14, -0.7); cylinder(R, k, 0.105, 0.17, 0.28); cylinder(R, k, 0.143, 0.152, 0.45); },
 };

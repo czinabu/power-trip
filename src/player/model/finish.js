@@ -99,7 +99,7 @@ export const FINISH = {
     c = mix(c, vec3(0.93, 0.97, 1.0), smoothstep(0.72 - w, 0.72 + w, ice) * 0.92);` },
 
   mustafar: { glsl: `
-    float l = lumOf(c), a = soft > 0.5 ? 1.0 - smoothstep(0.32, 0.72, up + (fbm(q * 11.0) - 0.5) * 0.3) : 1.0;
+    float l = lumOf(c), a = soft > 0.5 ? 1.0 - smoothstep(0.6, 0.92, up + (fbm(q * 11.0) - 0.5) * 0.4) : 1.0;
     vec2 s = shards(q * vec3(13.0, 11.0, 13.0) + (fbm(q * 9.0) - 0.5) * 1.6);
     vec3 burnt = vec3(0.045, 0.038, 0.04) * (0.75 + 0.6 * s.y) + c * 0.07 + l * 0.02;
     c = mix(c, burnt, a * 0.96);

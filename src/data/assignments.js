@@ -71,7 +71,7 @@ const TALLY = {
   jedi: ['BELT BEADS', [
     { id: 'first', name: 'First beads', n: 1, line: 'Three beads and a tassel, tied on by the youngling who brought you the charge.' },
     { id: 'long', name: 'Long cord', n: 4, line: 'One bead for each time you said yes. One of them is a chip of kyber.' },
-    { id: 'full', name: 'Two cords', n: 10, line: 'The brass token is the Council\'s. The younglings did the rest.' }]],
+    { id: 'full', name: 'Two cords', n: 10, line: 'The brass ring is the Council\'s gift. The younglings did the rest.' }]],
   mando: ['TRACKING FOBS', [
     { id: 'one', name: 'One fob', n: 1, line: 'Still blinking for somebody you have already found.' },
     { id: 'three', name: 'Three fobs', n: 4, line: 'One on each hip and one in front. People step aside in cantinas.' },

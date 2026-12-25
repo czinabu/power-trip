@@ -26,7 +26,7 @@ import { TROOPER_SKILLS } from '../data/trooper-progression.js';
 import { chapterOrder, forHero } from '../data/campaign.js';
 import { icon } from './icons.js';
 import { upToast } from '../game/upgrades.js';
-import { EARNABLE, crystalOf, earnProgress, earnText } from '../data/saber-parts.js';
+import { crystalOf, earnProgress, earnText } from '../data/saber-parts.js';
 import { benchOf, earnableOf, inAppearance, SIDE_ROW, BENCH_NAME } from '../data/hero-benches.js';
 import { CUSTOMIZE, wornOption } from '../data/customize.js';
 import { loadPicks } from '../player/mesh.js';

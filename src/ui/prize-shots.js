@@ -37,7 +37,9 @@ export const VIEWS = {
     guard: { on: 'armL.sh', off: [0.02, -0.04, 0], turn: -0.75, high: 0.12, tall: 0.6 },
     robe: { on: 'chest', off: [0, 0.02, 0], turn: 0.4, tall: 1.7 },
     world: { on: 'chest', off: [0, -0.16, 0], turn: 0.42, tall: 1.5 },
-    tally: { on: 'hips', off: [-0.1, -0.02, 0], turn: 0.5, tall: 0.46 },
+    tally: { on: 'hips', off: [0.06, -0.02, 0], turn: -0.5, tall: 0.56 },
+    'tally:long': { on: 'hips', off: [0.06, -0.13, 0], turn: -0.5, tall: 0.78 },
+    'tally:full': { on: 'hips', off: [0.06, -0.15, 0], turn: -0.5, tall: 0.84 },
   },
   mando: {
     signet: { on: 'armL.sh', off: [0.02, 0.0, 0], turn: -1.15, high: 0.12, tall: 0.42 },
@@ -69,7 +71,8 @@ export const VIEWS = {
     finish: { tall: 0.86, along: 0.36 },
     kamatrim: { on: 'hips', off: [0, -0.36, 0], turn: 1.1, tall: 0.74, with: KAMA },
     world: { on: 'chest', off: [0, 0.14, 0], turn: 0.4, tall: 1.35 },
-    tally: { on: 'hips', off: [-0.04, 0, 0], turn: 0.4, tall: 0.5 },
+    tally: { on: 'hips', off: [0.06, -0.02, 0], turn: -0.75, tall: 0.56 },
+    'tally:command': { on: 'hips', off: [-0.03, -0.02, 0], turn: 0.45, tall: 0.5 },
     cloak: { on: 'chest', off: [0, 0, 0], turn: BACK - 0.55, tall: 1.4, with: { backpack: 'standard' } },
   },
 };

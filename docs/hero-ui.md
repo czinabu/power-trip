@@ -19,7 +19,8 @@ in the project files (`hero-ui/hero-ui-direction.html`).
 - Menus: inside a menu the old tokens (`--ink`, `--accent`, `--edge`, ...) point at the hero's `--hx-*` ones, so the
   older rules recolour on their own; `menus.css` then paints only (no sizes or layout), so phones and the pad ring keep
   working. A new panel joins by adding its id to the selector lists there. The title screen wears the hero on the stand
-  (the last one picked); the POWER TRIP logo and the boot screen keep the house look.
+  (the last one picked); the POWER TRIP logo keeps the house look. The loading screen (`styles/boot.css`)
+  shows all three heroes on the first load, and into a mode only the one being played, over a bar of their own.
 
 ## The looks
 

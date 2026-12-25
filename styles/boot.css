@@ -1,46 +1,121 @@
-/* ---------- THE LOADING SCREEN (index.html #boot, src/ui/boot.js) ----------
-   The first thing painted: the title over a dark field and a lightsaber whose blade ignites as the game loads. The menu
-   and the HUD stay hidden under it until the title screen's 3D stage has drawn, then the loader fades away over it. */
+/* ---------- THE LOADING SCREEN (index.html #boot, src/ui/boot.js, src/ui/loading.js) ----------
+   The first thing painted: the three heroes standing in the dark, and a lightsaber whose blade grows under them as the game
+   loads and lights each one as it passes. Going into a mode it is the hero being played, alone, over their own bar: the Jedi's
+   saber in their own colour, the Mandalorian's beskar heating in the forge, the trooper's charge cells.
+   A build holds the page for seconds, so all that moves here is a transform or an opacity: those go on without it.
+   The figures are pictures of the game's models (tools/shots/boot-art.mjs, boot-art.py). The menu and the HUD stay hidden
+   under it until the title screen's 3D stage has drawn, then the loader fades away over it.
+   --p the progress, 0..1 · --pt how long the blade takes to reach it · --c the light's colour · --f a figure's size */
 body:not(.booted) #overlay,body:not(.booted) #hud{visibility:hidden}
-#boot{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;
-  background:radial-gradient(ellipse 60% 50% at 50% 46%,rgba(60,140,220,.16) 0%,transparent 70%),radial-gradient(ellipse 70% 60% at 50% 46%,#0b1a2c 0%,#050b14 55%,#010205 100%);
+#boot{--c:#4fbcff;--f:min(56vh,50vw);--bar:min(1180px,86vw);
+  position:fixed;inset:0;z-index:100;overflow:hidden;background:#010205;
   color:var(--ink,#e8f4ff);font-family:var(--font-display,'Barlow Condensed','Arial Narrow',sans-serif);
   transition:opacity .55s ease;cursor:default}
 #boot.out{opacity:0;pointer-events:none}
 #boot.wiping{opacity:1;transition:none}   /* going, but by a wipe, not a fade (ui/wipe.js) */
 #boot[hidden]{display:none}   /* between loads (ui/loading.js brings it back for each mode) */
-/* back for a mode's build: all there at once, no rise-in, since the build holds the page and would freeze it half-risen */
-#boot.again :is(.bt-title,.bt-saber,.bt-status){animation:none}
-/* the stack is as wide as the title: the saber's full length runs exactly under it, and the line under the saber centers on it */
-#boot .bt-stack{display:flex;flex-direction:column;align-items:stretch;width:max-content;max-width:calc(100vw - 32px)}
-#boot .bt-title{margin:0;text-align:center;font:700 clamp(46px,9vw,104px)/.9 var(--font-display);
-  letter-spacing:.05em;padding-left:.05em;color:#f2f8ff;text-transform:uppercase;
-  text-shadow:0 2px 0 rgba(0,0,0,.4),0 0 40px rgba(60,170,255,.25);
-  animation:bt-rise 1s cubic-bezier(.2,.8,.2,1) both}
-/* the saber: a hilt on the left, the blade growing out of it with the progress (--p, 0..1) */
-#boot .bt-saber{position:relative;display:flex;align-items:center;width:100%;height:22px;margin-top:clamp(18px,3.2vw,34px);
-  animation:bt-rise 1s .12s cubic-bezier(.2,.8,.2,1) both}
-/* the unlit track the blade grows along: it shows how far there is to go */
-#boot .bt-saber::before{content:'';position:absolute;left:66px;right:0;top:50%;height:2px;margin-top:-1px;border-radius:1px;background:var(--edge)}
-#boot .bt-hilt{flex:none;width:62px;height:14px;border-radius:2px 1px 1px 2px;
-  background:linear-gradient(180deg,#d8dee4 0%,#8d979f 45%,#4b545b 100%);
-  box-shadow:inset 0 0 0 1px rgba(0,0,0,.35);position:relative}
-#boot .bt-hilt::before{content:'';position:absolute;left:12px;top:0;bottom:0;width:26px;
+#boot.solo{--f:min(64vh,92vw);--bar:min(860px,80vw)}
+#boot.solo[data-who="jedi"]{--c:var(--own,#4fbcff)}
+#boot.solo[data-who="mando"]{--c:#ff7a2e}
+#boot.solo[data-who="trooper"]{--c:#ffc04a}
+
+/* one opaque picture, so the light can be added onto what is behind it. (Nothing between it and .bt-lit may have a transform,
+   an opacity or a z-index of its own: the light would then come out as a black box) */
+#boot .bt-scene{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:linear-gradient(180deg,#02040a,#050b16 55%,#010205);animation:bt-push 14s ease-out both}
+#boot .bt-scene::after{content:'';position:absolute;inset:0;background:#010205;opacity:0;pointer-events:none;animation:bt-lift .9s ease-out}
+#boot.again .bt-scene::after{animation:none}
+
+/* space behind them: stars drifting, and a world with the light just coming over its edge */
+#boot .bt-stars{position:absolute;inset:-6%;opacity:.8;animation:bt-drift 60s linear infinite alternate;
+  background:
+    radial-gradient(1.2px 1.2px at 22% 31%,#fff,transparent),radial-gradient(1px 1px at 71% 12%,#cfe4ff,transparent),
+    radial-gradient(1.4px 1.4px at 48% 77%,#ffe9cf,transparent),radial-gradient(1px 1px at 88% 58%,#fff,transparent),
+    radial-gradient(1px 1px at 9% 84%,#cfe4ff,transparent),radial-gradient(1px 1px at 35% 6%,#fff,transparent);
+  background-size:311px 283px,197px 239px,421px 389px,263px 307px,229px 211px,167px 353px}
+#boot .bt-world{position:absolute;left:50%;top:15%;width:max(150vw,190vh);aspect-ratio:1;margin-left:calc(max(150vw,190vh)/-2);border-radius:50%;
+  background:radial-gradient(circle at 50% 0%,color-mix(in srgb,var(--c) 34%,#081222) 0%,#050c18 26%,#02050b 50%);
+  box-shadow:0 -1px 3px color-mix(in srgb,var(--c) 45%,#fff),0 -6px 34px color-mix(in srgb,var(--c) 70%,transparent),0 -30px 150px color-mix(in srgb,var(--c) 42%,transparent);
+  animation:bt-dawn 9s ease-out both}
+
+/* the heroes, their chests going into the dark at the blade */
+#boot .bt-cast{position:relative;flex:none;width:100%;height:var(--f)}
+#boot .bt-fig{position:absolute;top:0;left:calc(50% + var(--x,0) * var(--f) - var(--f)/2);width:var(--f);height:var(--f)}
+#boot .bt-fig img{display:block;width:100%;height:100%}
+#boot .bt-trooper{--x:-.7;--at:.02} #boot .bt-jedi{--x:0;--at:.3} #boot .bt-mando{--x:.7;--at:.56}
+#boot .bt-lit{position:absolute;inset:0;mix-blend-mode:screen;opacity:calc((var(--p,0) - var(--at))*3.4);transition:opacity var(--pt,.45s) linear}
+#boot .bt-lit::after{content:'';position:absolute;inset:1px;background:color-mix(in srgb,var(--c) 54%,#fff);mix-blend-mode:multiply}   /* (black stays black, so it colours only the light) */
+#boot.solo .bt-fig{display:none;--x:0;--at:-.1}
+#boot.solo[data-who="jedi"] .bt-jedi,#boot.solo[data-who="mando"] .bt-mando,#boot.solo[data-who="trooper"] .bt-trooper{display:block}
+
+/* the saber: a hilt on the left, the blade growing out of it */
+#boot .bt-saber{position:relative;flex:none;display:flex;align-items:center;width:var(--bar);height:22px;margin-top:-12px}
+#boot .bt-hilt{position:relative;flex:none;width:74px;height:16px;border-radius:2px 1px 1px 2px;
+  background:linear-gradient(180deg,#d8dee4 0%,#8d979f 45%,#4b545b 100%);box-shadow:inset 0 0 0 1px rgba(0,0,0,.35)}
+#boot .bt-hilt::before{content:'';position:absolute;left:14px;top:0;bottom:0;width:32px;
   background:repeating-linear-gradient(90deg,#1b2025 0 3px,transparent 3px 6px)}   /* the grip ridges */
-#boot .bt-hilt::after{content:'';position:absolute;right:-4px;top:-2px;width:6px;height:18px;border-radius:1px;
+#boot .bt-hilt::after{content:'';position:absolute;right:-4px;top:-2px;width:6px;height:20px;border-radius:1px;
   background:linear-gradient(180deg,#e9eef2,#69737b)}   /* the emitter shroud */
-#boot .bt-blade{position:relative;flex:1;height:7px;margin-left:4px;border-radius:0 6px 6px 0;background:#f4fbff;
-  box-shadow:0 0 6px 2px #5cc6ff,0 0 18px 5px rgba(92,198,255,.55),0 0 40px 10px rgba(60,160,255,.22);
-  transform-origin:left center;transform:scaleX(var(--p,0));transition:transform .45s cubic-bezier(.2,.8,.2,1);
-  animation:bt-hum 1.4s ease-in-out infinite}
-#boot .bt-status{min-height:1em;margin-top:clamp(16px,2.6vw,26px);text-align:center;
-  font:600 15px/1.2 var(--font-ui);letter-spacing:3px;padding-left:3px;color:var(--ink-dim);text-transform:uppercase;
+/* (cut off at the hilt only: the glow is free on the other three sides) */
+#boot .bt-track{position:relative;flex:1;height:8px;margin-left:4px;clip-path:inset(-90px -90px -90px 0)}
+#boot .bt-track::before{content:'';position:absolute;left:0;right:0;top:50%;height:2px;margin-top:-1px;background:rgba(170,205,235,.2)}   /* how far there is to go */
+#boot .bt-blade{position:absolute;inset:0;border-radius:0 6px 6px 0;background:#fbfdff;
+  box-shadow:0 0 6px 2px var(--c),0 0 16px 4px color-mix(in srgb,var(--c) 60%,transparent);
+  transform:translateX(calc((var(--p,0) - 1)*100%));transition:transform var(--pt,.45s) cubic-bezier(.2,.8,.2,1);animation:bt-hum 1.4s ease-in-out infinite}
+/* the light it throws round it, growing with it and soft at both ends */
+#boot .bt-halo{position:absolute;left:0;right:-60px;top:50%;height:170px;margin-top:-85px;transform-origin:60px 50%;transform:scaleX(var(--p,0));transition:transform var(--pt,.45s) cubic-bezier(.2,.8,.2,1);
+  background:radial-gradient(ellipse 50% 50% at 50% 50%,color-mix(in srgb,var(--c) 42%,transparent),color-mix(in srgb,var(--c) 12%,transparent) 55%,transparent)}
+/* the Mandalorian's: a bar of beskar, red hot as far as the forge has it */
+#boot.solo[data-who="mando"] .bt-hilt{width:26px;border-radius:0;background:linear-gradient(180deg,#8a929b,#3b4046);clip-path:polygon(0 0,100% 20%,100% 80%,0 100%)}
+#boot.solo[data-who="mando"] .bt-hilt::before,#boot.solo[data-who="mando"] .bt-hilt::after{display:none}
+#boot.solo[data-who="mando"] .bt-track{height:12px;margin-left:0}
+#boot.solo[data-who="mando"] .bt-track::before{top:0;height:100%;margin:0;background:repeating-linear-gradient(105deg,rgba(255,255,255,.07) 0 2px,transparent 2px 9px),linear-gradient(180deg,#6d757e,#2b2f34)}
+#boot.solo[data-who="mando"] .bt-blade{border-radius:0;background:linear-gradient(90deg,#fff3d6 0%,#ffd98a 70%,#ff8a2e 94%,#d8481a 100%)}
+/* the trooper's: charge cells, filling one after another */
+#boot.solo[data-who="trooper"] .bt-hilt{width:34px;height:20px;border-radius:0;background:repeating-linear-gradient(-45deg,#f0a52a 0 6px,#101315 6px 12px)}
+#boot.solo[data-who="trooper"] .bt-hilt::before,#boot.solo[data-who="trooper"] .bt-hilt::after{display:none}
+#boot.solo[data-who="trooper"] .bt-track{height:14px;margin-left:8px}
+#boot.solo[data-who="trooper"] .bt-track::before{top:0;height:100%;margin:0;background:rgba(238,241,242,.13)}
+#boot.solo[data-who="trooper"] .bt-track::after{content:'';position:absolute;inset:-1px;background:repeating-linear-gradient(90deg,transparent 0 calc(100%/30 - 4px),#05070b calc(100%/30 - 4px) calc(100%/30))}   /* the gaps between them */
+#boot.solo[data-who="trooper"] .bt-blade{border-radius:0;background:linear-gradient(180deg,#fff0c8,#ffc04a)}
+
+/* sparks off it, and the flare down its length as it reaches the end */
+#boot .bt-motes{position:absolute;left:80px;right:0;top:50%;height:0}
+#boot .bt-motes i{position:absolute;width:var(--s);height:var(--s);border-radius:50%;background:color-mix(in srgb,var(--c) 45%,#fff);opacity:0;animation:bt-mote var(--t) linear infinite}
+#boot .bt-flare{position:absolute;left:-12vw;right:-12vw;top:50%;height:120px;margin-top:-60px;opacity:0;transform:scaleX(.3);pointer-events:none;
+  background:radial-gradient(ellipse 50% 50% at 50% 50%,color-mix(in srgb,var(--c) 55%,#fff) 0%,color-mix(in srgb,var(--c) 45%,transparent) 22%,transparent 70%)}
+#boot.full .bt-flare{opacity:.5;transform:none;transition:opacity .25s ease-out,transform .4s cubic-bezier(.2,.8,.2,1)}
+
+#boot .bt-title{position:relative;flex:none;margin:clamp(12px,3.4vh,34px) 0 0;text-align:center;font:700 clamp(40px,min(9vw,13vh),118px)/.92 var(--font-display);
+  letter-spacing:.09em;padding-left:.09em;text-transform:uppercase;white-space:nowrap;
+  color:#f2f8ff;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 30%,#fff) 6%,#f4f9ff 40%,#93a9c2 96%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+  animation:bt-rise 1s .1s cubic-bezier(.2,.8,.2,1) both}
+#boot.solo .bt-title{font-size:clamp(34px,min(7vw,9vh),78px)}
+#boot .bt-status{position:relative;flex:none;min-height:1em;margin-top:clamp(8px,1.8vh,18px);text-align:center;
+  font:600 15px/1.2 var(--font-ui);letter-spacing:4px;padding-left:4px;color:color-mix(in srgb,var(--c) 40%,#c3d3e2);text-transform:uppercase;
   animation:bt-rise 1s .24s cubic-bezier(.2,.8,.2,1) both}
 #boot .bt-fan{position:absolute;left:16px;right:16px;bottom:8px;text-align:center;
   font:500 11px/1.2 var(--font-ui,'Barlow Condensed','Arial Narrow',sans-serif);letter-spacing:.06em;color:var(--ink-dim,#7393ab);opacity:.55}
+/* back for a mode's build: all there at once, no rise-in, since the build holds the page and would freeze it half-risen */
+#boot.again :is(.bt-title,.bt-status){animation:none}
+
+/* a phone held upright: closer together, and lower */
+@media (max-aspect-ratio:4/5){
+  #boot{--f:min(56vh,76vw)}
+  #boot .bt-world{top:22%}
+  #boot .bt-trooper{--x:-.46} #boot .bt-mando{--x:.46}
+  #boot .bt-hilt{width:52px}
+}
+
 @keyframes bt-rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-@keyframes bt-hum{0%,100%{opacity:1}50%{opacity:.86}}
+@keyframes bt-lift{from{opacity:1}to{opacity:0}}
+@keyframes bt-hum{0%,100%{opacity:1}50%{opacity:.88}}
+@keyframes bt-push{from{transform:none}to{transform:scale(1.035)}}
+@keyframes bt-drift{from{transform:none}to{transform:translate(-2.4%,-1.6%)}}
+@keyframes bt-dawn{from{transform:translateY(5%)}to{transform:none}}
+@keyframes bt-mote{0%{opacity:0;transform:none}12%{opacity:.9}100%{opacity:0;transform:translate(var(--x),-24vh)}}
 @media (prefers-reduced-motion:reduce){
-  #boot,#boot .bt-blade{transition:none}
-  #boot .bt-title,#boot .bt-saber,#boot .bt-status,#boot .bt-blade{animation:none}
+  #boot,#boot :is(.bt-blade,.bt-halo,.bt-lit,.bt-flare){transition:none}
+  #boot :is(.bt-scene,.bt-stars,.bt-world,.bt-title,.bt-status,.bt-blade,.bt-motes i),#boot .bt-scene::after{animation:none}
+  #boot.full .bt-flare{opacity:0}
 }

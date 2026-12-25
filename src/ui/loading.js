@@ -8,13 +8,14 @@
 import { fadeTo, liftFade } from '../world/doorway.js';
 import { wipe, stopWipe } from './wipe.js';
 import { G } from '../state.js';
+import { bladeColor } from '../player/helpers.js';
 
 const el = () => document.getElementById('boot');
 let loading = false, lift = 0;
 
-// the blade's progress (0..1) and the line under it, as the boot loader shows them
-function stage(b, p, label){
-  b.querySelector('.bt-blade').style.setProperty('--p', p.toFixed(3));
+// the blade's progress (0..1), how long it takes to get there (s), and the line under it, as the boot loader shows them
+function stage(b, p, over, label){
+  b.style.setProperty('--pt', over + 's'); b.style.setProperty('--p', p.toFixed(3));
   if (label) b.querySelector('.bt-status').textContent = label;
 }
 const frame = () => new Promise(r => requestAnimationFrame(() => r()));
@@ -33,26 +34,28 @@ export async function loadInto(build, stillWanted, quick = false){
   // would freeze a transition half-way), the menu just gives way to it. From a place in play (the hub, a mission) it wipes
   // on over it first, and the build waits for that; a jump's flash (ui/hyperspace.js) has covered the screen already
   const over = G.mode === 'play' && !G.zone && !quick && !document.querySelector('.hyp');
-  const blade = b.querySelector('.bt-blade');
-  blade.style.transition = 'none';
-  stage(b, 0.32, 'Building the world');
-  stopWipe(b); b.hidden = false; b.classList.remove('out', 'wiping'); b.classList.add('again');
-  void blade.offsetWidth;   // (the jump lands before the transition comes back)
-  blade.style.transition = '';
+  // the hero being played stands over it alone, lit in their own colour (a Jedi's is their blade's)
+  b.dataset.who = G.hero;
+  if (G.hero === 'jedi') b.style.setProperty('--own', '#' + bladeColor().toString(16).padStart(6, '0')); else b.style.removeProperty('--own');
+  stage(b, 0.32, 0, 'Building the world');
+  stopWipe(b); b.hidden = false; b.classList.remove('out', 'wiping', 'full'); b.classList.add('again', 'solo');
+  void b.offsetWidth;   // (the jump lands before the blade sets off)
   // two frames: the first rAF runs before that frame's paint, the second after it, so the screen is on the glass
   // before the build holds the page
   if (over) await new Promise(r => wipe(b, { on: true, done: r }));
+  await frame();
+  stage(b, 0.8, 3);   // (the blade goes on growing while the build holds the page: transforms and fades run without it)
   await frame(); await frame();
   if (stillWanted && !stillWanted()){ finish(b); return; }
   try { build(); }
   catch (err){ finish(b); throw err; }
-  stage(b, 0.86, 'Almost there');
+  stage(b, 0.86, 0.3, 'Almost there');
   // three frames of the new level (its first picture, any program still linking), then the screen goes
   for (let i = 0; i < 3; i++) await frame();
   finish(b);
 }
 function finish(b){
-  stage(b, 1, 'Ready');
+  stage(b, 1, 0.2, 'Ready'); b.classList.add('full');
   loading = false;
   lift = setTimeout(() => {
     b.classList.add('out', 'wiping');   // (out: lifted, nothing on it takes a click; wiping: still drawn while the edge crosses it)

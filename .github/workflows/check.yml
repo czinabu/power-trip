@@ -26,11 +26,12 @@ jobs:
           - { name: heroes, suites: 'smoke smoke:factions' }
           - { name: co-op runs, suites: 'smoke:coop smoke:coop-run' }
           - { name: final bosses, suites: 'smoke:lastblow smoke:coop-lastblow smoke:vexis smoke:coop-vexis' }
+          - { name: the Marshal, suites: 'smoke:marshal smoke:coop-marshal' }
           - { name: co-op story, suites: 'smoke:coop-campaign smoke:coop-mission' }
           - { name: co-op rooms, suites: 'smoke:coop-invite smoke:coop-silent smoke:coop-three smoke:coop-four' }
           - { name: cutscenes and results, suites: 'smoke:cutscenes smoke:payoff smoke:front' }
           - { name: maps, suites: 'smoke:maps smoke:journey smoke:endings smoke:moments' }
-          - { name: story and camera, suites: 'smoke:closes smoke:rook smoke:camera smoke:routes' }
+          - { name: story and camera, suites: 'smoke:closes smoke:rook smoke:camera smoke:routes smoke:assignments' }
           - { name: collision and saves, suites: 'smoke:collision smoke:files smoke:menus smoke:settings smoke:crash smoke:hud smoke:prizes' }
     name: ${{ matrix.name }}
     steps:

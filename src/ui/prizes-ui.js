@@ -12,7 +12,7 @@
 import { audioInit, S } from '../audio/sfx.js';
 import { PRIZE_ROWS } from '../data/prize-rows.js';
 import { CUSTOMIZE, wornOption, wornPicks, withPick } from '../data/customize.js';
-import { benchOf, BENCH_NAME } from '../data/hero-benches.js';
+import { partOf, BENCH_NAME } from '../data/hero-benches.js';
 import { earnProgress, earnText } from '../data/saber-parts.js';
 import { lookOfRank } from '../data/rank-looks.js';
 import { chapterOrder } from '../data/campaign.js';
@@ -25,6 +25,10 @@ import { missionOpen } from './missions-ui.js';
 import { survivalUnlocked } from './menus.js';
 import { prizeShots, together, isWeapon, VIEWS, ROW_ICON } from './prize-shots.js';
 import { svgIcon } from './icons.js';
+import { PLACES } from '../data/places.js';
+import { missionTitle } from '../game/mission.js';
+import { medalsOf } from '../game/profile.js';
+import { medalPips } from './medals-ui.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const hex = (c) => '#' + (c >>> 0).toString(16).padStart(6, '0');
@@ -35,7 +39,7 @@ const pct = (f) => Math.round(Math.max(0, Math.min(1, f)) * 100) + '%';
 const books = {};
 export function book(h){
   return books[h] ||= CUSTOMIZE[h].flatMap(R => R.options.filter(o => o.earn).map(o => {
-    const part = R.bench && (benchOf(h).find(r => r.id === R.id) || { parts: [] }).parts.find(x => x.id === o.id);
+    const part = R.bench && partOf(h, R.id, o.id);
     const line = part ? part.ds || part.line : o.line || (lookOfRank(h, ladder(h)[ladder(h).length - 1].id) || {}).line;
     return { key: R.id + ':' + o.id, row: R.id, id: o.id, name: o.name, full: part ? partName(h, R.id, part) : o.name, kind: part ? partKind(h, R.id) : R.label, line: line || '', earn: o.earn, col: part ? part.col : null, look: !part };
   }));
@@ -49,6 +53,7 @@ function place(h, x){
   if (k === 'ng') return 500 + v;
   if (k === 'rank') return rungAt(h, v);
   if (k === 'top') return 900;
+  if (k === 'place') return PLACES.findIndex(p => p.id === x.id);
   return v;
 }
 const rows = (h) => PRIZE_ROWS.map(r => ({ ...r, list: book(h).filter(x => r.asks.includes(askOf(x))).sort((a, b) => place(h, a) - place(h, b)) })).filter(r => r.list.length);
@@ -72,6 +77,7 @@ function askShort(h, r, x){
   if (r.u) return count(r, v);
   if (k === 'chapter') return small(chapterName(v, h));
   if (k === 'won') return 'Beat it';
+  if (k === 'place') return small(v);
   if (k === 'ng') return 'NEW GAME+ ' + ['', 'I', 'II', 'III'][v];
   if (isRank(x)) return small(ladder(h)[rungFor(h, x)].nm);
   return v + ' ' + leanNow(h, k);
@@ -79,6 +85,7 @@ function askShort(h, r, x){
 // how far the hero is on a row
 function rowNow(h, p, r){
   if (r.u) return count(r, earnProgress(p, r.list[0].earn).have);
+  if (r.id === 'places') return r.list.filter(x => wonIt(p, x)).length + ' of ' + r.list.length + ' mastered';
   if (r.id === 'rank') return small(rankName(h));
   if (r.id === 'story'){ const all = chapterOrder(null, h); return p.won > 0 ? 'beaten' : all.filter(c => p.cleared[c.id]).length + ' of ' + all.length + ' chapters'; }
   return leanNow(h);
@@ -99,16 +106,19 @@ function tile(h, p, r, x, next){
     '<b>' + esc(x.name) + '</b><small>' + esc(askShort(h, r, x)) + '</small></button>';
 }
 function rowHtml(h, p, r){
-  const next = r.list.find(x => !wonIt(p, x)), n = r.list.filter(x => wonIt(p, x)).length;
+  // (a row is climbed in order, all but the places: there the nearest to done is next)
+  const left = r.list.filter(x => !wonIt(p, x)), next = r.id === 'places' ? left.reduce((a, x) => !a || along(h, p, x) > along(h, p, a) ? x : a, null) : left[0], n = r.list.filter(x => wonIt(p, x)).length;
   return '<section class="pz-row' + (next ? '' : ' full') + '" data-pzrow="' + r.id + '"><h4>' + svgIcon(r.ic) + '<span>' + esc(r.nm) + '</span><em>' + esc(rowNow(h, p, r)) + '</em><b>' + n + ' / ' + r.list.length + '</b></h4>' +
     '<div class="pz-line">' + r.list.map(x => tile(h, p, r, x, next)).join('') + '</div></section>';
 }
+// a place's missions, each with the medals this hero has from it (one still locked keeps its name)
+const placeList = (h, x) => '<ul class="pz-place">' + x.earn.of.map(id => '<li><span>' + (missionOpen(id) ? esc(small(missionTitle(id, h))) : 'Not open yet') + '</span>' + medalPips(medalsOf(id, h).m) + '</li>').join('') + '</ul>';
 // one prize, whole
 function detail(h){
   const p = profileOf(h), x = book(h).find(b => b.key === open[h]); if (!x) return '';
   const r = PRIZE_ROWS.find(r => r.asks.includes(askOf(x))), won = wonIt(p, x), e = earnProgress(p, x.earn);
   const ask = isRank(x) ? '<span class="pf-op">' + (won ? 'CAME WITH ' : 'COMES WITH ') + esc(ladder(h)[rungFor(h, x)].nm) + '</span>' + (won ? '' : '<ul>' + needsOf(h, p, x).map(n => rankNeed(n, h)).join('') + '</ul>')
-    : '<span class="pf-op">' + esc(earnText(x.earn, (id) => chapterName(id, h))) + '</span>' + (!won && e.need > 1 ? '<div class="pz-far"><span class="pf-mbar"><i style="width:' + pct(e.have / e.need) + '"></i></span><b>' + Math.min(e.have, e.need) + ' / ' + e.need + '</b></div>' : '');
+    : '<span class="pf-op">' + esc(earnText(x.earn, (id) => chapterName(id, h))) + '</span>' + (!won && e.need > 1 ? '<div class="pz-far"><span class="pf-mbar"><i style="width:' + pct(e.have / e.need) + '"></i></span><b>' + Math.min(e.have, e.need) + ' / ' + e.need + '</b></div>' : '') + (x.earn.place ? placeList(h, x) : '');
   const where = x.look ? 'APPEARANCE' : 'the ' + BENCH_NAME[h];
   const act = !won ? '<p class="pf-note">' + esc(r.how) + '</p>'
     : runLive() ? '<p class="pf-got">✓ YOURS</p><p class="pf-note">Put it on between runs, here or in ' + esc(where) + '.</p>'

@@ -21,7 +21,8 @@ import { G, player } from '../state.js';
 import { V3, clamp, rand } from '../utils.js';
 import { scene } from '../engine/renderer.js';
 import { MARSHAL_BOSS } from '../data/bosses.js';
-import { registerFinale, turnTo, hurtHero } from './finale.js';
+import { turnTo, hurtHero } from './finale.js';
+import { offArmOut, armRest } from './free-arm.js';
 import { staggerEnemy } from '../enemies/damage.js';
 import { paintLungeLine, dropLungeLine } from '../enemies/tactics.js';
 import { fireBolt } from '../enemies/bolts.js';
@@ -54,18 +55,12 @@ const additive = (c, o) => new THREE.MeshBasicMaterial({ color: c, transparent: 
 /* ---------------- the body ---------------- */
 const mar = (e) => e.mar || (e.mar = { guns: true, closeT: 0, sig: 0 });
 // the right arm (the AI's weapon arm): -0.35 carried, about -1.45 levelled at you, raised overhead past -2.4
-function rightArm(e, x, dt, r = 12){ const a = e.group.userData.weaponArm; if (a) a.rotation.x = damp(a.rotation.x, x, dt, r); }
-// the left arm off its built pose: lift 1 levels the second pistol (or the wrist emitter) at you
-function leftArm(e, lift, dt, r = 10){
-  const u = e.group.userData, a = u.offArm;
-  if (!a) return;
-  if (!u.offBase) u.offBase = a.rotation.clone();
-  a.rotation.x = damp(a.rotation.x, u.offBase.x - lift * 1.15, dt, r);
-  a.rotation.z = damp(a.rotation.z, u.offBase.z - lift * 0.12, dt, r);
-}
+export function rightArm(e, x, dt, r = 12){ const a = e.group.userData.weaponArm; if (a) a.rotation.x = damp(a.rotation.x, x, dt, r); }
+// the left arm: lift 1 levels the second pistol (or the wrist emitter) at you
+export const leftArm = (e, lift, dt, r = 10) => offArmOut(e, lift, 0, dt, r);
 // the signal rig's violet: 0.2 idle, up to 1 as he sends the order
-function signalGlow(e, k){ const u = e.group.userData; if (u.signal) for (const s of u.signal) s.material.opacity = 0.2 + 0.8 * k * (0.8 + 0.2 * Math.random()); }
-function batonGlow(e, k){ const u = e.group.userData; if (u.batonGlow) for (const s of u.batonGlow) s.material.opacity = 0.35 + 0.65 * k * (0.75 + 0.25 * Math.random()); }
+export function signalGlow(e, k){ const u = e.group.userData; if (u.signal) for (const s of u.signal) s.material.opacity = 0.2 + 0.8 * k * (0.8 + 0.2 * Math.random()); }
+export function batonGlow(e, k){ const u = e.group.userData; if (u.batonGlow) for (const s of u.batonGlow) s.material.opacity = 0.35 + 0.65 * k * (0.75 + 0.25 * Math.random()); }
 // what he holds: the two pistols (phases I and II), or the baton (III; it rides his back till then)
 function holding(e, guns){
   const u = e.group.userData;
@@ -250,8 +245,8 @@ const roll = {
     // up on one knee, a snap shot from each pistol
     turnTo(e, C, dt, 14); rightArm(e, -1.45, dt, 20); leftArm(e, 1, dt, 20);
     const s = t - M.at;
-    if (s > 0.18 && !M.shot1){ M.shot1 = true; const f = muzzle(e, true); fireBolt(f, V3(C.pp.x - f.x, C.pp.y + 1.1 - f.y, C.pp.z - f.z), DEF.over.boltSpeed, MV.suppress.dmg * 1.6, false, false, e); }
-    if (s > 0.32 && !M.shot2){ M.shot2 = true; const f = muzzle(e, false); fireBolt(f, V3(C.pp.x - f.x, C.pp.y + 1.1 - f.y, C.pp.z - f.z), DEF.over.boltSpeed, MV.suppress.dmg * 1.6, false, false, e); }
+    if (s > 0.18 && !M.shot1){ M.shot1 = true; const f = muzzle(e, true); fireBolt(f, V3(C.pp.x - f.x, C.pp.y + 1.1 - f.y, C.pp.z - f.z), DEF.over.boltSpeed, MV.suppress.dmg * 2.6, false, false, e); }
+    if (s > 0.32 && !M.shot2){ M.shot2 = true; const f = muzzle(e, false); fireBolt(f, V3(C.pp.x - f.x, C.pp.y + 1.1 - f.y, C.pp.z - f.z), DEF.over.boltSpeed, MV.suppress.dmg * 2.6, false, false, e); }
     return s > 0.5;
   },
   end(e){ e.kneel = 0; e.legMode = null; e.group.rotation.x = 0; },
@@ -295,7 +290,7 @@ const flight = {
 // the ring going out (drawn the same on both co-op screens; the host's catches who it passes)
 const ringGeo = new THREE.RingGeometry(0.9, 1, 48).rotateX(-Math.PI / 2);
 const pulses = [];
-function sendPulse(at, c, host, e){
+export function sendPulse(at, c, host, e){
   const m = new THREE.Mesh(ringGeo, additive(DEF.signalColor, 0.85));
   m.position.set(at.x, 0.12, at.z); m.renderOrder = 4; scene.add(m);
   const wall = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1.4, 48, 1, true).translate(0, 0.7, 0), additive(DEF.signalColor, 0.22));
@@ -322,7 +317,7 @@ function tickPulses(dt){
         } else if (hooks.hurt) hooks.hurt(P.e, c.dmg, P.at, 'zap', true, 0, 0, p);
       }
       for (const a of allies){
-        if (a.net || a.state === 'down' || P.got.has(a)) continue;
+        if (a.net || a.state === 'down' || !c.turn || P.got.has(a)) continue;   // (turn 0: the ring has nobody left to turn, boss/marshal-order.js)
         const p = a.group.position, d = Math.hypot(p.x - P.at.x, p.z - P.at.z);
         if (Math.abs(d - r) > c.w) continue;
         P.got.add(a);
@@ -339,7 +334,7 @@ function dropPulses(){ for (const P of pulses){ scene.remove(P.m, P.wall); } pul
 const halos = new Map();
 function tickTurned(){
   for (const a of allies){
-    const on = a.turnT > G.gt && a.state !== 'down';
+    const on = a.turnT > G.gt && a.state !== 'down' && !a.held;   // (a.held: his last order, boss/marshal-order.js)
     let h = halos.get(a);
     if (on && !h){ h = new THREE.Mesh(new THREE.RingGeometry(0.28, 0.4, 20).rotateX(-Math.PI / 2), additive(DEF.signalColor, 0.9)); scene.add(h); halos.set(a, h); }
     if (!h) continue;
@@ -353,7 +348,7 @@ function tickTurned(){
     }
   }
 }
-function dropTurned(){ for (const [a, h] of halos){ scene.remove(h); a.turnT = 0; } halos.clear(); }
+function dropTurned(){ for (const [a, h] of halos){ scene.remove(h); if (!a.held) a.turnT = 0; } halos.clear(); }
 const signal = {
   id: 'signal',
   can: (e, C) => !C.hero.down,
@@ -533,8 +528,9 @@ const lastStand = {
 /* ---------------- what changes on him as the phases turn ---------------- */
 // phase III: the guns go down on the floor; the baton comes off his back, and his body fights close (a melee foe)
 const dropped = [];
-function dropGuns(e, onGuest){
+export function dropGuns(e){
   const g = e.group, u = g.userData;
+  if (!mar(e).guns) return;
   mar(e).guns = false;
   if (u.pistolR && u.pistolR.visible){
     for (const [i, slot] of [u.pistolR, u.pistolL].entries()){
@@ -542,24 +538,27 @@ function dropGuns(e, onGuest){
       const p = slot.clone(true);
       p.scale.setScalar(g.scale.x * 1.1);
       const a = g.rotation.y + (i ? 1.2 : -1.2);
-      p.position.set(g.position.x + Math.sin(a) * 1.4, 0.08, g.position.z + Math.cos(a) * 1.4);
+      p.position.set(g.position.x + Math.sin(a) * 1.4, g.position.y + 0.08, g.position.z + Math.cos(a) * 1.4);
       p.rotation.set(Math.PI / 2, 0, rand(0, Math.PI * 2));
       scene.add(p); dropped.push(p);
     }
   }
   holding(e, false);
-  if (onGuest) return;
+  sparks(above(e, 1.4), DEF.batonColor, 14, 8, { up: 1 }); S.zap(e.group.position);
+}
+// ...and his body fights close from then on (the host's: a melee foe on the same legs)
+function fightClose(e){
   const m = DEF.melee;
   Object.assign(e.t, { ranged: false, range: m.range, windup: m.windup, recover: m.recover, swing: m.swing, standoff: 0, dmg: e.t.dmg * m.dmgMul });
 }
-const look = {
+export const MARSHAL_LOOK = {
   spawn(e){ mar(e); holding(e, true); signalGlow(e, 0); batonGlow(e, 0.2); },
   damage: damageRule,
   phase(e, p, onGuest){
     if (p >= 2){ signalGlow(e, 0.6); burst(above(e, 1.6), DEF.signalColor, 16, 5, 3, 0.8); }
     if (p >= 3){
-      dropGuns(e, onGuest);
-      sparks(above(e, 1.4), DEF.batonColor, 14, 8, { up: 1 }); S.zap(e.group.position);
+      dropGuns(e);
+      if (!onGuest) fightClose(e);
       if (!onGuest) floater(above(e, 3.0), 'HE DROPS THE GUNS', '#7ad8ff');
     }
   },
@@ -568,7 +567,7 @@ const look = {
   defeatStart(e){ hideLane(); dropPulses(); dropTurned(); S.slam(e.group.position); },
   defeatPose(e, M, t){ signalGlow(e, Math.max(0, 0.6 - t * 0.3)); batonGlow(e, Math.max(0, 0.6 - t * 0.3)); rightArm(e, 0.5, 1 / 60, 4); },
   frame(e, dt){
-    tickPulses(dt); tickTurned(); trackPlanted(dt);
+    armRest(e, dt); tickPulses(dt); tickTurned(); trackPlanted(dt);
     const M = mar(e), F = e.fin;
     // how long the hero has crowded him (the roll answers it)
     const pp = playerPos(), close = Math.hypot(pp.x - e.group.position.x, pp.z - e.group.position.z) < MV.roll.crowd;
@@ -584,10 +583,10 @@ const look = {
     if (m.k !== 'lane' && guest.lane == null) hideLane();
   },
   guestFrame(e, dt){
-    tickPulses(dt);
+    armRest(e, dt); tickPulses(dt);
     if (guest.lane === e && !e.dead) showLane(e, e.group.rotation.y, MV.suppress.lane, 0.22 + 0.08 * Math.sin(G.gt * 30)); else hideLane();
   },
 };
 const guest = { lane: null };
 
-registerFinale(MARSHAL_BOSS, { suppress, deadeye, grenade, roll, callIn, flight, signal, flurry, tackle, lastStand }, look);
+export const MARSHAL_MOVES = { suppress, deadeye, grenade, roll, callIn, flight, signal, flurry, tackle, lastStand };   // (boss/marshal-finale.js puts his fight together)

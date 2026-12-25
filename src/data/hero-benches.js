@@ -7,14 +7,25 @@
 import { BENCH } from './saber-parts.js';
 import { LOCKER } from './trooper-locker.js';
 import { FORGE } from './beskar-forge.js';
+import { finishRow } from './places.js';
+import { tallyRow } from './assignments.js';
 
 export const BENCHES = { jedi: BENCH, trooper: LOCKER, mando: FORGE };
 export const benchOf = (hero) => BENCHES[hero] || BENCH;
 // the row whose part changes the hero's numbers (its parts each carry `fx`)
 export const SIDE_ROW = { jedi: 'saber', trooper: 'pack', mando: 'forged' };
 export const sideParts = (hero) => (benchOf(hero).find(r => r.id === SIDE_ROW[hero]) || { parts: [] }).parts;
-// every earnable part of a hero's bench, as [row id, part] (game/profile.js announces each once)
-export const earnableOf = (hero) => benchOf(hero).flatMap(r => r.parts.filter(p => p.earn).map(p => [r.id, p]));
+// THE ROWS THAT ARE EARNED BUT SIT IN APPEARANCE, not on a bench: a mastered place's finish (data/places.js) and what
+// finished assignments hang on the belt (data/assignments.js). They are won, told,
+// pictured and kept exactly as a bench's parts are
+const LOOKS = Object.fromEntries(Object.keys(BENCHES).map(h => [h, [finishRow(h), tallyRow(h)]]));
+export const lookRowsOf = (hero) => LOOKS[hero] || LOOKS.jedi;
+export const inAppearance = (hero, row) => lookRowsOf(hero).some(r => r.id === row);
+// a row of either kind by its id, and one part of it
+export const partRow = (hero, id) => [...benchOf(hero), ...lookRowsOf(hero)].find(r => r.id === id);
+export const partOf = (hero, row, id) => ((partRow(hero, row) || {}).parts || []).find(p => p.id === id);
+// every earnable part of a hero, as [row id, part] (game/profile.js announces each once)
+export const earnableOf = (hero) => [...benchOf(hero), ...lookRowsOf(hero)].flatMap(r => r.parts.filter(p => p.earn).map(p => [r.id, p]));
 // what each bench is called, on its screen, on the menu button and on the card that hands a part over
 export const BENCH_NAME = { jedi: 'SABER WORKBENCH', trooper: 'ARMORY LOCKER', mando: 'BESKAR FORGE' };
 export const BENCH_BUTTON = { jedi: 'SABER', trooper: 'LOCKER', mando: 'FORGE' };

@@ -23,6 +23,7 @@ export const PAID = [
   { id: 'missionAgain', say: 'Mission won again' },
   { id: 'side', say: 'Side mission won', first: true },
   { id: 'sideAgain', say: 'Side mission won again' },
+  { id: 'assignment', say: 'Assignment finished' },
   { id: 'raid', say: 'Raid won', first: true },
   { id: 'raidAgain', say: 'Raid won again today' },
   { id: 'arcade', say: 'Challenge won' },

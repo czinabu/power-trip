@@ -1,0 +1,69 @@
+/* POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
+   ASSIGNMENTS AND PLACES (ui/assignments-ui.js), on the shown hero's --hx-* tokens: the head of the MISSIONS page, a mission's
+   tag, and the two strips on the results screen */
+
+/* ---------- the MISSIONS page ---------- */
+.mp-assign{pointer-events:auto;flex:none;padding:12px 14px;text-align:left;background:var(--hx-paper);color:var(--hx-text);box-shadow:inset 0 0 0 1px var(--hx-line),0 0 0 2px var(--hx-ink)}
+[data-hero="mando"] .mp-assign{background:var(--hx-plate);clip-path:var(--hx-chamfer);box-shadow:inset 0 0 0 1px var(--hx-line)}
+.as-head{display:flex;align-items:center;gap:8px;font:600 13px/1 var(--hx-label);letter-spacing:var(--hx-label-ls);color:var(--hx-accent-hi)}
+.as-head svg{width:18px;height:18px;flex:none}
+.as-head span{font:500 13.5px/1.2 var(--hx-read);letter-spacing:0;color:var(--hx-soft)}
+.as-head em{margin-left:auto;font:600 12px/1 var(--hx-label);font-style:normal;letter-spacing:.06em;color:var(--hx-dim)}
+.as-offers{display:flex;flex-direction:column;gap:6px;margin-top:9px}
+.as-offer{display:flex;gap:16px;padding:8px 12px 9px;background:var(--hx-paper-2);box-shadow:inset 0 0 0 1px var(--hx-line)}
+.as-offer>div:first-child{flex:1;min-width:0}
+.as-offer small{display:block;margin-top:4px;font:600 13px/1.3 var(--hx-read);color:var(--hx-text)}
+.as-deal{flex:none;width:138px;display:flex;flex-direction:column;align-items:flex-end;justify-content:space-between;gap:8px;text-align:right}
+.as-from{font:600 11.5px/1.2 var(--hx-label);letter-spacing:.08em;color:var(--hx-dim)}
+.mp-assign h4{margin:3px 0 3px;font:var(--hx-display-w) 18px/1.1 var(--hx-display);letter-spacing:var(--hx-display-ls);color:var(--hx-text)}
+.mp-assign p{margin:0;font:500 13.5px/1.35 var(--hx-read);color:var(--hx-soft)}
+.as-ask{font:600 13.5px/1.25 var(--hx-read);color:var(--hx-accent-hi)}
+.mp-assign .btn{border:0;border-radius:0;pointer-events:auto;font:600 12.5px/1 var(--hx-label);letter-spacing:.1em}
+.mp-assign .as-btn{padding:8px 14px;color:var(--hx-on-accent);background:var(--hx-accent);box-shadow:0 0 0 2px var(--hx-ink)}
+.mp-assign .as-btn:hover{background:var(--hx-accent-hi)}
+.mp-assign .as-quiet{flex:none;padding:8px 12px;color:var(--hx-soft);background:none;box-shadow:inset 0 0 0 1px var(--hx-line)}
+.mp-assign .as-quiet:hover{color:var(--hx-text)}
+.as-foot{display:flex;align-items:center;gap:10px;margin-top:10px;font:500 13px/1.3 var(--hx-read);color:var(--hx-soft)}
+.as-foot span{flex:1;min-width:0}
+.as-hold{display:flex;align-items:flex-end;gap:18px;margin-top:9px}
+.as-say{flex:1;min-width:0}
+.as-hold .as-ask{flex:none;max-width:40%;padding:7px 11px;background:var(--hx-paper-2);box-shadow:inset 0 0 0 1px var(--hx-line)}
+.as-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:11px}
+.msn.as-step{display:flex;align-items:center;gap:9px;padding:9px 11px;opacity:1;border:0;border-radius:0;background:var(--hx-paper-2);box-shadow:inset 0 0 0 1px var(--hx-line)}
+.msn.as-step:hover{box-shadow:inset 0 0 0 1px var(--hx-soft)}
+.msn.as-step.sel{box-shadow:inset 0 0 0 2px var(--hx-accent)}
+.as-step i{flex:none;display:grid;place-items:center;width:22px;height:22px;font:700 13px/1 var(--font-ui);font-style:normal;color:var(--hx-soft);box-shadow:inset 0 0 0 1px var(--hx-line)}
+.as-step span{min-width:0;font:600 14px/1.2 var(--hx-read);color:var(--hx-text)}
+.as-step.got i{color:var(--hx-on-accent);background:var(--hx-accent);box-shadow:none}
+.as-step.got span{color:var(--hx-soft)}
+.msn-tag.as-tag{color:var(--hx-on-accent);background:var(--hx-accent);border-color:transparent}
+#mpinfo .mpi-pay.at span{color:var(--hx-text)}
+#mpinfo .mpi-pay:not(.new):not(.at) em:empty{display:none}
+@media (max-width:760px){
+  .as-steps{grid-template-columns:1fr}
+  .as-offer{flex-direction:column;gap:9px} .as-deal{width:auto;flex-direction:row;align-items:center;text-align:left}
+  .as-head{flex-wrap:wrap}
+  .as-hold{flex-direction:column;align-items:flex-start;gap:9px} .as-hold .as-ask{max-width:none}
+  .as-foot{flex-wrap:wrap} .as-foot span{flex:1 1 100%}
+}
+
+/* ---------- the results screen ---------- */
+#runsummary .py-strip{margin-top:12px;display:flex;align-items:center;gap:12px;padding:11px 14px;text-align:left;background:var(--hx-paper);color:var(--hx-text);box-shadow:inset 0 0 0 1px var(--hx-line),0 0 0 2px var(--hx-ink)}
+[data-hero="mando"] #runsummary .py-strip{background:var(--hx-plate);clip-path:var(--hx-chamfer);box-shadow:inset 0 0 0 1px var(--hx-line)}
+#runsummary .rs-fight .py-strip{margin:12px 0}
+#runsummary .py-strip>svg{flex:none;width:26px;height:26px;color:var(--hx-accent-hi)}
+#runsummary .py-strip.miss>svg{color:var(--hx-dim)}
+#runsummary .py-strip>div{flex:1;min-width:0}
+#runsummary .py-strip h5{margin:0 0 4px;font:600 12px/1 var(--hx-label);letter-spacing:.08em;color:var(--hx-accent-hi)}
+#runsummary .py-strip.miss h5{color:var(--hx-dim)}
+#runsummary .py-strip h4{margin:0 0 3px;font:var(--hx-display-w) 17px/1.1 var(--hx-display);letter-spacing:var(--hx-display-ls);color:var(--hx-text)}
+#runsummary .py-strip p{margin:0;font:500 13.5px/1.35 var(--hx-read);color:var(--hx-soft)}
+.as-pips{flex:none;display:flex;gap:5px}
+.as-pips i{display:grid;place-items:center;width:24px;height:24px;font:700 14px/1 var(--font-ui);font-style:normal;color:var(--hx-on-accent);box-shadow:inset 0 0 0 1px var(--hx-soft)}
+.as-pips i.on{background:var(--hx-accent);box-shadow:none}
+.as-bar{flex:none;position:relative;width:92px;height:8px;background:var(--hx-paper-2);box-shadow:0 0 0 1px var(--hx-line)}
+.as-bar i{position:absolute;top:0;bottom:0;left:0;background:var(--hx-soft)}
+.as-bar .got{background:var(--hx-accent)}
+#runsummary .rs-pay.hold .py-strip{opacity:0}
+#runsummary .rs-pay.go .py-strip{animation:pyin .2s steps(4) both;animation-delay:calc(var(--tiles) - .1s)}
+#runsummary .rs-pay.go .as-pips .now{animation:pynew .4s steps(5) both;animation-delay:calc(var(--tiles) + .15s)}

@@ -45,7 +45,7 @@ import { spawnFinale } from './finale.js';
 import './vexis-finale.js';   // (registers Darth Vexis with the final boss layer)
 import './kharel.js';  // (and Darth Kharel, Act IV's gate guardian, built on Vexis's moves)
 import './magistrate.js';   // (and the Iron Magistrate)
-import './marshal.js';   // (and the Marshal)
+import './marshal-finale.js';   // (and the Marshal)
 import { noteTrophy } from '../game/hub-growth.js';   // (a boss down: a trophy for the hub's hall)
 import { dashSafe } from '../player/helpers.js';
 

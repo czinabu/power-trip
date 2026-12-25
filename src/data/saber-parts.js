@@ -147,6 +147,7 @@ const HUNTS = { holocrons: 'holocron', beskar: 'holocron', tags: 'holocron', cav
 const huntOf = (earn) => Object.keys(HUNTS).find(k => earn[k]);
 
 /* ---------- earning: read from a hero's profile record (game/profile.js blank()) ---------- */
+const medalCount = (r) => [1, 2, 4].filter(b => ((r && r.m) || 0) & b).length;   // (data/medals.js MEDAL_BIT)
 // how far the profile is along an ask: { have, need }
 export function earnProgress(p, earn){
   if (!earn) return { have: 1, need: 1 };
@@ -159,7 +160,9 @@ export function earnProgress(p, earn){
   if (earn.light || earn.dark){ const k = earn.light ? 'light' : 'dark'; return { have: Math.max(0, Math.round((p.alignPeak && p.alignPeak[k]) || 0)), need: earn[k] }; }
   if (earn.missions) return { have: Object.keys(p.missions || {}).length, need: earn.missions };
   if (earn.sides) return { have: Object.keys(p.sides || {}).length, need: earn.sides };
-  if (earn.medals) return { have: Object.values(p.medals || {}).reduce((n, r) => n + [1, 2, 4].filter(b => (r.m || 0) & b).length, 0), need: earn.medals };   // (data/medals.js MEDAL_BIT)
+  if (earn.medals) return { have: Object.values(p.medals || {}).reduce((n, r) => n + medalCount(r), 0), need: earn.medals };
+  if (earn.place) return { have: (p.parts || []).includes(earn.key) ? earn.of.length * 3 : earn.of.reduce((n, id) => n + medalCount((p.medals || {})[id]), 0), need: earn.of.length * 3 };   // (every medal on every mission set there, and once won it stays won: data/places.js)
+  if (earn.assignments) return { have: (p.charge && p.charge.n) || 0, need: earn.assignments };   // (data/assignments.js)
   const hunt = huntOf(earn);
   if (hunt) return { have: Object.keys(p.secrets || {}).filter(id => id.endsWith(':' + HUNTS[hunt])).length, need: earn[hunt] };
   for (const k of ['duels', 'arcade', 'waves', 'revives', 'squadWaves', 'raids']) if (earn[k]) return { have: p[k] || 0, need: earn[k] };
@@ -176,7 +179,9 @@ export function earnText(earn, chapterName = (id) => id.toUpperCase()){
   if (earn.ng) return 'BEAT NEW GAME+ ' + ['', 'I', 'II', 'III'][earn.ng];
   if (earn.light) return 'LEAN TO THE LIGHT: REACH ' + earn.light + ' LIGHT';
   if (earn.dark) return 'LEAN TO THE DARK: REACH ' + earn.dark + ' DARK';
+  if (earn.place) return 'WIN EVERY MEDAL ' + (/^THE /.test(earn.place) ? 'IN ' : 'ON ') + earn.place;
   const n = Object.values(earn)[0], s = n === 1 ? '' : 'S';
+  if (earn.assignments) return 'FINISH ' + n + ' ASSIGNMENT' + s;
   if (earn.medals) return 'EARN ' + earn.medals + ' MISSION MEDAL' + (earn.medals === 1 ? '' : 'S');
   if (earn.raids) return 'WIN ' + n + ' RAID' + s + ' AT THE RAID TABLE';
   if (earn.revives) return 'GET ' + n + ' SQUADMATE' + s + ' BACK UP';

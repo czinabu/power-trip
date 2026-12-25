@@ -22,6 +22,7 @@ import { BODY, bodyBones, bodyHands, bodyHelpers, fitBody } from './body.js';
 import { headScale, headLift } from './proportion.js';
 import { CHILD_SHOULDERS } from './child.js';
 import { mergeHero, namedByTarget, MERGE } from './merge.js';
+import { heroFinish } from './finish.js';
 
 /* THE HEROES' FRAME, under every look's build (appearance.js): the outfits were drawn with arms as thick as legs and a
    chest as wide and deep as a barrel, so the figure read as one block. arms and legs thin the limbs (the arms the more),
@@ -68,6 +69,8 @@ export function buildHeroModel(target, lookIn = {}, only = null){
   if (look.jedi.build.child) for (const A of [R.armL, R.armR]) A.sh.position.x *= CHILD_SHOULDERS;   // (after the skin is bound: the arms, sleeves and all, come in to him)
   // dust, scuffs and the fight's soot (model/wear.js): each hero worn as much as its look says
   target.wearU = [heroWear(jedi.parts, look.jedi.wear ?? 0.4), heroWear(mando.parts, look.mando.wear ?? 0.4), heroWear(trooper.parts, look.trooper.wear ?? 0.4)];
+  // the finish of a place they have mastered (model/finish.js, data/places.js), if they wear one
+  for (const [h, of] of [[jedi, look.jedi], [mando, look.mando], [trooper, look.trooper]]) if (of.world) heroFinish(h.parts, of.world);
   return R.vis;
 }
 

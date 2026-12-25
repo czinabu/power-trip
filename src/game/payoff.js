@@ -14,7 +14,7 @@ import { G } from '../state.js';
 
 let L = null;
 // `ranks`: the rungs reached (places on the hero's whole ladder: game/profile.js ladder) · `crest`: the crest's new level, or 0
-const blank = (key) => ({ key, hero: G.hero, xp: new Map(), total: 0, ranks: [], crest: 0, parts: [], looks: [], opened: [] });
+const blank = (key) => ({ key, hero: G.hero, xp: new Map(), total: 0, ranks: [], crest: 0, parts: [], looks: [], opened: [], charge: null, place: null });
 
 // a run begins. `keep`: the same run again (a retry, a co-op guest taking the host's place), so what it has paid stays
 export function payoffBegin(key, keep = false){
@@ -33,6 +33,10 @@ export function payXp(why, n, hero){
   L.xp.set(why, r); L.total += n;
 }
 export function payRank(hero, rung){ if (mine(hero) && !L.ranks.includes(rung)) L.ranks.push(rung); }
+// how this win stands with the assignment in hand ({ id, step: which of its missions, met, done: [1, 1, 0], steps, finished })
+// and with the place it was won in ({ place, was, now, need }: medals)
+export function payCharge(hero, c){ if (mine(hero)) L.charge = c; }
+export function payPlace(hero, x){ if (mine(hero)) L.place = x; }
 export function payCrest(hero, level){ if (mine(hero)) L.crest = level; }
 export function payPart(hero, row, id){ if (mine(hero)) L.parts.push({ row, id }); }
 export function payLooks(hero, list){ if (mine(hero)) for (const { row, id } of list) if (!L.looks.some(x => x.row === row && x.id === id)) L.looks.push({ row, id }); }   // [{ row, id }]

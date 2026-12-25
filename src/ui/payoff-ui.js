@@ -15,7 +15,6 @@
 import { G } from '../state.js';
 import { audioInit, S } from '../audio/sfx.js';
 import { PAID, WORTH } from '../data/payoff.js';
-import { benchOf } from '../data/hero-benches.js';
 import { CUSTOMIZE, wornOption, swatchOf, withPick } from '../data/customize.js';
 import { tierName } from '../data/ngplus.js';
 import { isArcadeId } from '../data/arcade.js';
@@ -36,6 +35,8 @@ import { on as onNet } from '../net/session.js';
 import { crestSvg } from './crest.js';
 import { crestSay } from '../data/crest.js';
 import { lookOfRank } from '../data/rank-looks.js';
+import { partOf, inAppearance } from '../data/hero-benches.js';
+import { chargeStrip, placeStrip } from './assignments-ui.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -86,9 +87,9 @@ const worn = (hero, row, id) => { const R = rowOf(hero, row); return !!R && worn
 // the button that puts it on. Between runs only (a run keeps what it was started in), so a fall in the middle of one has none
 const fitBtn = (hero, row, id, word = 'FIT IT NOW', done = 'FITTED') => runLive() ? '' : '<div class="btn py-fit' + (worn(hero, row, id) ? ' done' : '') + '" data-fit="' + row + ':' + id + '" data-done="' + done + '">' + (worn(hero, row, id) ? done : word) + '</div>';
 function partTile(hero, { row, id }){
-  const part = (benchOf(hero).find(r => r.id === row) || { parts: [] }).parts.find(x => x.id === id);
+  const part = partOf(hero, row, id), look = inAppearance(hero, row);
   if (!part) return '';
-  return tile('part', picBox(row + ':' + id, ROW_ICON[row] || 'spark', part.col), 'NEW ' + partKind(hero, row), partName(hero, row, part), part.ds || part.line || '', fitBtn(hero, row, id));
+  return tile('part', picBox(row + ':' + id, ROW_ICON[row] || 'spark', part.col), 'NEW ' + partKind(hero, row), partName(hero, row, part), part.ds || part.line || '', look ? fitBtn(hero, row, id, 'WEAR IT NOW', 'WORN') : fitBtn(hero, row, id));
 }
 // a look a rank brought (data/rank-looks.js), on its own tile
 const rankLooks = (L) => L.ranks.map(i => lookOfRank(L.hero, ladder(L.hero)[i].id)).filter(Boolean);
@@ -114,7 +115,7 @@ function tilesHtml(L){
   const mine = rankLooks(L), byRank = (x) => mine.some(k => k.row === x.row && k.id === x.id);
   const looks = [...mine.slice(-2).map(k => lookTile(L.hero, k)), looksTile(L.hero, L.looks.filter(x => !byRank(x))), L.crest ? crestTile(L.hero, L.crest) : ''].filter(Boolean);
   const room = Math.max(1, TILES - open.length - looks.length);
-  const rest = L.parts.slice(room).map(({ row, id }) => { const part = (benchOf(L.hero).find(r => r.id === row) || { parts: [] }).parts.find(x => x.id === id); return part ? partName(L.hero, row, part) : ''; }).filter(Boolean);
+  const rest = L.parts.slice(room).map(({ row, id }) => { const part = partOf(L.hero, row, id); return part ? partName(L.hero, row, part) : ''; }).filter(Boolean);
   rest.push(...mine.slice(0, -2).map(k => k.name));   // (three ranks at once: an old profile catching up)
   const all = [...L.parts.slice(0, room).map(x => partTile(L.hero, x)), ...looks, ...open].filter(Boolean);
   return (all.length ? '<div class="py-tiles">' + all.map((h, i) => h.replace('<article ', '<article style="--i:' + i + '" ')).join('') + '</div>' : '') +
@@ -124,7 +125,7 @@ function tilesHtml(L){
 /* ---------- a fall: what was kept ---------- */
 function keptHtml(L){
   const T = track(L.hero), bits = PAID.filter(r => L.xp.has(r.id)).map(r => { const x = L.xp.get(r.id); return esc(x.count > 1 && r.many ? r.many : r.say) + (x.count > 1 ? ' ×' + x.count : ''); });
-  const news = [...L.ranks.map(r => ladder(L.hero)[r].nm), ...(L.crest ? ['Crest ' + L.crest] : []), ...L.parts.map(({ row, id }) => { const part = (benchOf(L.hero).find(r => r.id === row) || { parts: [] }).parts.find(x => x.id === id); return part ? partName(L.hero, row, part) : ''; })].filter(Boolean);
+  const news = [...L.ranks.map(r => ladder(L.hero)[r].nm), ...(L.crest ? ['Crest ' + L.crest] : []), ...L.parts.map(({ row, id }) => { const part = partOf(L.hero, row, id); return part ? partName(L.hero, row, part) : ''; })].filter(Boolean);
   return '<div class="py-kept"><b>YOU KEEP</b>' + (L.total ? '<span class="xp">+' + num(L.total) + ' ' + T.unit + '</span>' : '') +
     news.map(n => '<span class="new">' + svgIcon('spark') + esc(n) + '</span>').join('') + (bits.length ? '<small>' + bits.join(' · ') + '</small>' : '') + '</div>';
 }
@@ -231,7 +232,8 @@ function draw(state){
   dropPopups(k => NOTES.test(k));
   if (kept) box.innerHTML = keptHtml(L);
   if (!full) return;
-  box.innerHTML = xpBox(L) + tilesHtml(L);
+  box.innerHTML = xpBox(L) + chargeStrip(L) + tilesHtml(L);
+  const medals = document.querySelector('#runsummary .rs-medals'); if (medals) medals.insertAdjacentHTML('afterend', placeStrip(L));
   closest.innerHTML = closestHtml(L.hero); closest.hidden = !closest.innerHTML;
   foldFight();
   reveal(box, L);

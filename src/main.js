@@ -91,7 +91,7 @@ import './world/arenas/plains.js';
 import { queueSpawn, startLevel, checkUnlocks, startWave, updateFlow } from './game/flow.js';
 import { startTutorial, updateTutorial, trainOnLesson, skipStep, trainingProgress, lessonList, openLessonBoard } from './game/tutorial.js';
 import { startCampaign, campaignWon, startChapter, nextChapter, chapters } from './game/campaign.js';
-import { startMission, updateMission, skipObjective, missionState } from './game/mission.js';
+import { startMission, updateMission, skipObjective, missionState, holdingHere } from './game/mission.js';
 import { twistState } from './game/twists.js';
 import { walkerState, walkerSkipStep } from './game/walker.js';
 import { chaseState } from './game/zone-chase.js';
@@ -336,6 +336,7 @@ function tick(ts){
   updateVFX(fxDt);
   updateCutscene();   // a cutscene's lens, actors and words (game/cutscene.js); the play camera stands down while one is on
   updateCamera(dt); updateBladeDim(dt);   // (your own blade burns lower in a duel: player/blade-dim.js)
+  watchRun(rawDt, heroesNow.filter(p => p.here && !p.local).map(p => p.slot), !frozen && holdingHere());   // co-op: what this hero does in the run, for the thanks at its end (game/commendations.js)
   updateWork(frozen ? 0 : dt);   // what the hero's hands are on: a console, a door, a jammed ramp (game/handwork.js)
   updateRoutes(frozen ? 0 : dt);   // the hero's own way through the map: the high line, the Force path, the squad's positions (game/routes.js)
   updateBarks(G.paused || G.skillSelect ? 0 : rawDt, G.mode === 'play' && !G.cutscene && !G.paused && !G.skillSelect && !showcaseActive());   // mid-fight lines over the speakers' heads (fx/barks.js)
@@ -563,3 +564,7 @@ import { mastersOf } from './game/masters.js';
 import { groundFires } from './player/teachings/mando.js';
 import { birds } from './state.js';
 Object.assign(window.GAME, { teachings: { ...TEACH, all: TEACHINGS, of: mastersOf, page: (of) => setProfile(true, 'masters', of), fires: groundFires, birds, openOn: trainOnLesson } });   // the masters and their ways (tools/smoke/teachings.mjs)
+import * as COMMEND from './game/commendations.js';
+import { watchRun } from './game/commendations.js';
+import { friendsTile } from './ui/commendations-ui.js';
+Object.assign(window.GAME, { commend: { ...COMMEND, tile: friendsTile } });   // what each player did in a shared run, and the thanks for it (tools/smoke/coop-commend.mjs)

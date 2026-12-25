@@ -89,6 +89,7 @@
     "smoke:coop-keepsakes": "node tools/smoke/coop-keepsakes.mjs",
     "smoke:teachings": "node tools/smoke/teachings.mjs",
     "smoke:coop-teachings": "node tools/smoke/coop-teachings.mjs",
+    "smoke:coop-commend": "node tools/smoke/coop-commend.mjs",
     "smoke:assignments": "node tools/smoke/assignments.mjs",
     "smoke:remixes": "node tools/smoke/remixes.mjs",
     "smoke:infiltrate": "node tools/smoke/infiltrate.mjs",

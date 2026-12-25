@@ -44,6 +44,10 @@ let hero = 'jedi', armed = false, view = 'home';   // view: the right column's O
 // panel) → true if it was its own, left(hero) }
 const MORE = [];
 export const addProfileView = (v) => { MORE.push(v); };
+// a tile of another module's on the OVERVIEW, and a block at the head of the upgrade page's left column: fn(hero) → its HTML, fn() → its element, or nothing
+const homeTiles = [], runBlocks = [];
+export const addHomeTile = (fn) => { homeTiles.push(fn); };
+export const addRunBlock = (fn) => { runBlocks.push(fn); };
 const moreView = () => MORE.find(v => v.id === view);
 const sel = {};   // per hero: the path card whose detail shows (PATHS)
 const rankAt = {};   // per hero: the rank stop tapped on the rank track (none: the box shows the next rank)
@@ -174,7 +178,7 @@ function homeCol(h){
   return `<div class="pf-col pf-right">
     ${viewTabs(h)}
     <div class="pf-mob">${rankAt[h] != null ? '' : rankBox(h)}${meter(h)}</div>
-    <div class="pf-tiles">${treeT}${sideT}${gearTile(h)}${ngTile(h)}${recTile(p, h)}</div>
+    <div class="pf-tiles">${treeT}${sideT}${gearTile(h)}${ngTile(h)}${homeTiles.map(fn => fn(h)).join('')}${recTile(p, h)}</div>
   </div>`;
 }
 // YOUR SABER / YOUR KIT: what's fitted, the parts as a ring, the nearest next one (the benches have the rest)
@@ -537,7 +541,7 @@ function renderRun(){
     <div class="pf-foot pf-runfoot"></div>
   </div>`;
   panel.querySelector('.pf-runhead').append(P.head);
-  panel.querySelector('.pf-runside').append(...P.side);
+  panel.querySelector('.pf-runside').append(...runBlocks.map(fn => fn()).filter(Boolean), ...P.side);
   panel.querySelector('.pf-runfoot').append(P.foot);
   panel.querySelectorAll('.pf-col').forEach((c, i) => { c.scrollTop = keep[i] || 0; });
   watchTree();

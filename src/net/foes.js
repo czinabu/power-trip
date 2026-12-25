@@ -115,7 +115,7 @@ on('hits', (m) => {
   if (net.role !== 'host') return;
   let felled = false;
   for (const [id, dmg, kx, kz, kpow, fin, tick, shove, blade, shield, slide, roles, cut, cast, fall] of m.h || []){
-    if (id === 'B'){ if (shared.boss && !shared.boss.net) damageBoss(dmg, !!tick); continue; }   // the boss
+    if (id === 'B'){ if (shared.boss && !shared.boss.net){ striker.p = partnerMate(m.from); try { damageBoss(dmg, !!tick); } finally { striker.p = null; } } continue; }   // the boss
     const e = enemies.find(o => o.nid === id);
     if (!e || e.dead) continue;
     MERC.guest = true; MERC.from = m.from; MERC.struck = false; striker.p = partnerMate(m.from);   // (a yielded foe struck down here is that guest's deed, not this hero's: game/alignment.js)

@@ -1,7 +1,7 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // CO-OP FOUR-PLAYER SMOKE TEST — a host and three guests on the BUILT game: all join the host's Survival run, each sees the
 // other three as partners and the host's foes as puppets, a foe's blow reaches only the guest it was meant for, a guest's
-// blow reaches the host's foe, and when one guest leaves the others drop them.
+// blow reaches the host's foe, and when one guest leaves the others drop them. Then the run ends, and each reads what the others did in it.
 //   npm run build && npm run smoke:coop-four
 
 import { chromium } from 'playwright';
@@ -106,8 +106,17 @@ try {
   await guests[2].evaluate(() => document.getElementById('coopleave').click());
   for (const page of [host, guests[0], guests[1]])
     await page.waitForFunction(() => GAME.partnerInfo().all.filter(p => p.shown).length === 2, null, poll);
+  // the run ends with everybody down: what each of them did is on every screen, the same on all (the one who left isn't
+  // waited for), and one guest's thanks to another reaches everyone and is kept by the one it was for (game/commendations.js)
+  const left = [host, guests[0], guests[1]];
+  for (const page of left) await page.evaluate(() => { setInterval(() => { if (GAME.G.mode === 'play'){ GAME.player.hp = Math.min(GAME.player.hp, 1); GAME.hurtPlayer(999, null, true, false, false, { unblockable: true }); } }, 60); });
+  const lines = await Promise.all(left.map(page => page.waitForFunction(() => { const s = GAME.commend.sheetNow(); return GAME.G.mode === 'dead' && document.querySelectorAll('#runsummary .cm-box li').length === 3 && JSON.stringify(s.rows.map(r => [r.slot, r.k, r.n])); }, null, poll).then(h => h.jsonValue())));
+  if (new Set(lines).size !== 1) throw new Error('the screens tell it differently: ' + lines.join(' · '));
+  await guests[0].evaluate(() => GAME.commend.thank(2));
+  for (const [i, page] of left.entries()) await page.waitForFunction((mine) => { const t = document.querySelector('#runsummary .cm-box').textContent; return mine === 2 ? /thanks you/.test(t) : mine === 1 ? /THANKED/.test(t) : /Thanked by/.test(t); }, i, poll);
+  if ((await Promise.all(left.map(page => page.evaluate(() => (GAME.PROFILE.profileOf().thanks || []).length)))).join() !== '0,0,1') throw new Error('the thanks was kept by somebody else');
   ok = true;
-  console.log('ok   co-op four: a host and three guests share a Survival run, see each other, take blows meant for them, and drop a guest who leaves');
+  console.log('ok   co-op four: a host and three guests share a Survival run, see each other, take blows meant for them, drop a guest who leaves, and read what each did at the end');
 } catch(e){ errors.push(e.message); for (const p of browser.contexts().flatMap(c => c.pages())) errors.push(JSON.stringify(await p.evaluate(() => ({ mode: GAME.G.mode, guest: GAME.G.coopGuest, partners: GAME.partnerInfo().all.length, foes: GAME.enemies.length, status: document.getElementById('coopstatus').textContent })).catch(x => x.message))); }
 await browser.close(); server.close?.();
 if (!ok || errors.length){ console.error('FAIL co-op four\n' + errors.join('\n')); process.exit(1); }

@@ -61,4 +61,4 @@ export function creedHitMul(e){
 }
 
 // co-op: the host says this guest's blow was the kill
-on('kb', (m) => { if (net.role === 'guest' && G.mode === 'play') killPerks(!!m.p, m.x != null ? { x: m.x, z: m.z } : null); });
+on('kb', (m) => { if (net.role !== 'guest' || G.mode !== 'play') return; if (G.stats) G.stats.kills++; killPerks(!!m.p, m.x != null ? { x: m.x, z: m.z } : null); });

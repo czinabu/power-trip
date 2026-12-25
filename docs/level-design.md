@@ -296,7 +296,9 @@ A reason to cross the big maps: somebody is hiding in them. One hunt is about fo
    tracks still lead to them.
 5. **Alive or not.** Beaten, they kneel for 11 s. F binds them (the light); a blow ends it (the dark, half the pay). Left
    alone, they get up and fight on. A squadmate never shoots a kneeling one.
-6. **The walk.** The prisoner follows whoever is nearest to a waystone 26 to 95 m off. Halfway, friends come to take them back.
+6. **The walk.** The prisoner walks at the left of whoever is nearest, in the picture, to a waystone 26 to 95 m off. Halfway, friends come to take them back.
+
+![The board by the gate, following tracks, the crowd, the target bolting, on their knees, and walked in](level-design/bounty-hunts.jpg)
 
 Nothing in it can be failed, and nothing is timed. A hunt is dealt from one number (`game/bounty-deal.js`), so co-op sends
 only that number and both screens build the same one; the host runs the target (`game/bounty-quarry.js`), and each player is

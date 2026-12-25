@@ -5,6 +5,7 @@
 //   R.atTheThrone({ guest, before, host, boss })   a Jedi (or `host`: and then his `boss`) hosts the story's last chapter, up to its boss, with a partner in it ('mando' unless
 //                                      told otherwise) → { host, guest }. before(host): what the fight has been through by the time
 //                                      the partner comes in
+//                                      (mission: that mission by itself instead, up to its boss)
 //   R.until(page, fn, seconds, what)   waits for it on that page, with whatever pops up by itself put away on both (never a story's
 //                                      choice: that is the test's to make)
 //   R.pages, R.errors, R.close()
@@ -52,7 +53,7 @@ export async function bossPair(port){
     const at = []; for (const k in pages) at.push(k + ' ' + JSON.stringify(await pages[k].evaluate(info).catch(e => e.message)));
     throw new Error(what + ' never happened · ' + at.join(' · '));
   }
-  async function atTheThrone({ guest: hero = 'mando', before = null, host: lead = 'jedi', boss = 'vexis' } = {}){
+  async function atTheThrone({ guest: hero = 'mando', before = null, host: lead = 'jedi', boss = 'vexis', mission = null } = {}){
     for (const k in pages){ await pages[k].context().close(); delete pages[k]; }
     const host = await open('host'), guest = await open('guest');
     await host.click('#mode-coop'); await host.click('#coophost');
@@ -66,7 +67,8 @@ export async function bossPair(port){
     pages.host = host;
     await until(host, () => GAME.G.mode === 'play' && !GAME.G.cardUp, 30, 'the host\'s campaign');
     // (his checkpoint at the boss, as a fall to him leaves it: straight to the throne)
-    await host.evaluate(() => { const { G } = GAME, list = GAME.chapters(), pos = list.length - 1; if (list[pos].kind !== 'mission') G.checkpoint = { idx: list[pos].level, ch: pos, waveTotal: 24, boss: true, bossWaveTotal: 28 }; GAME.startChapter(pos, { retry: true }); });
+    if (mission) await host.evaluate((id) => { GAME.G.missionId = id; GAME.startMission(id, GAME.missionById(id).objectives.findIndex(o => o.finale)); GAME.G.mode = 'play'; }, mission);
+    else await host.evaluate(() => { const { G } = GAME, list = GAME.chapters(), pos = list.length - 1; if (list[pos].kind !== 'mission') G.checkpoint = { idx: list[pos].level, ch: pos, waveTotal: 24, boss: true, bossWaveTotal: 28 }; GAME.startChapter(pos, { retry: true }); });
     // (a mission's chapter: on through what comes before him)
     const up = () => until(host, () => { const M = GAME.missionState(); if (GAME.G.mission && !GAME.finale && !GAME.G.cutscene && M.o && !M.o.finale) GAME.skipObjective(); return !!GAME.finale && !GAME.G.cutscene; }, 90, 'the boss on the host');
     if (before){ await up(); await before(host); }

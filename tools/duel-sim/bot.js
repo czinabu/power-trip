@@ -13,7 +13,8 @@
 //     Skill keys `dodge` (how often it goes for it), `dodgeLead` (how early before the blow), `dodgeReact` (the beat to see it).
 //   · A FINAL BOSS (boss/finale.js) — his lightning is caught on the guard (`catch`: how often) and a surge of it parried;
 //     an amber ring under the hero is walked out of, and the band a great pillar comes down along (`area`: how often). His last
-//     storm (boss/vexis-storm.js) is walked into behind the guard, and its surges parried as often as anything else is.
+//     storm (boss/vexis-storm.js) is walked into behind the guard, and its surges parried as often as anything else is. The
+//     gate Kharel opens (boss/kharel-gate.js): from one of his chains to the next, cutting them.
 //   · UPGRADES — cfg.kit is a run's skill cards (data/skills.js ids), laid on before the fight (sim.mjs --upgrades).
 // No Force powers or kicks, so the numbers are the forms' (and the cards') own.
 (() => {
@@ -196,6 +197,7 @@
       const zap = boss && boss.state === 'lightning' ? { by: boss, key: boss.lightningCd } : zf ? { by: zf, key: zf.fin.sig } : null;
       // his last storm, on him: guard up, square to him, and forward
       const sm = GAME.vexisStorm && GAME.vexisStorm.stormInfo(), storm = sm && sm.mine && sm.at !== 'spent' ? sm : null;
+      const kg = GAME.gateInfo && GAME.gateInfo(), chain = kg && kg.at === 'pull' ? kg.chains.filter(c => !c.gone).sort((a, b) => Math.hypot(a.x - pp.x, a.z - pp.z) - Math.hypot(b.x - pp.x, b.z - pp.z))[0] : null;
       const face = storm ? tgt : tE || (zap && zap.by) || tgt;
       if (face) G.yaw = Math.atan2(face.group.position.x - pp.x, face.group.position.z - pp.z);
       clearKeys(keys);
@@ -287,6 +289,15 @@
         if (storm.at === 'pour'){
           if (st.stormAt == null) st.stormAt = G.gt;
           if (G.gt >= st.stormAt + S.react){ if (!player.blockHeld && !(G.gt < (st.stormUp || 0))){ if (st.rmb) mouse('mouseup', 2); mouse('mousedown', 2); st.rmb = true; st.stormUp = G.gt + 0.3; } keys['w'] = true; }
+        }
+      } else if (chain){
+        // the gate is open: at the nearest of his chains, a beat after it opens
+        st.wasLock = false; if (st.rmb){ mouse('mouseup', 2); st.rmb = false; }
+        if (st.gateAt == null) st.gateAt = G.gt;
+        if (G.gt >= st.gateAt + S.react){
+          G.yaw = Math.atan2(chain.x - pp.x, chain.z - pp.z);
+          if (Math.hypot(chain.x - pp.x, chain.z - pp.z) > 2.2) keys['w'] = true;
+          else if (!(player.atkT > 0) && player.stam > 10){ mouse('mousedown', 0); mouse('mouseup', 0); R.swings++; }
         }
       } else if (zap){
         // his lightning: catch it on the guard (held, facing him) to turn it back, or eat it

@@ -127,6 +127,10 @@ the way into another run must put it back (RETURN TO STORY from training does).
 - **The Marshal's own fight** (`boss/marshal-finale.js`): his last order (`boss/marshal-order.js`) is `wind → hold → volley`, and he is
   beaten, or `hold → spent`, and the fight goes on (`GAME.orderInfo()`). A squadmate it holds has `a.held` and `a.turn`; you free him
   by standing with him. With no squad beside you he makes his older last stand. `npm run smoke:marshal` and `smoke:coop-marshal` play it.
+- **Darth Kharel's own fight** (`boss/kharel-finale.js`): the gate he opens (`boss/kharel-gate.js`) is `gone → wind → pull → taken → hung`, and he
+  is beaten, or `pull → spent`, and the fight goes on (`GAME.gateInfo()`). His chains aren't foes: what this hero does to them is looked for
+  in `strikes()` there, and a blast of a hero's tells it with `shared.blasted(pos, radius)`. Where there is no clear run of floor for a gate he
+  makes his older last stand. `npm run smoke:kharel` (`maps` for every map) and `smoke:coop-kharel` play it.
 - **A phase turn's staged shot** (`boss/turn-shot.js`): for any final boss whose `beat` has `clear: true`.
 - **Missions**: an objective index and per-objective kinds (`game/mission.js missionState()`), data in
   `data/missions.js`.

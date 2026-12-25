@@ -4,7 +4,7 @@
 // nothing can land on anyone. (Darth Vexis's turns change the room, and have shots of their own: boss/vexis-turns.js)
 //   his look:  beatStart → turnShot(e, M.next, true, T) · beatPose → turnShotPose(e) · frame and guestFrame → turnShotFrame(e, dt) · defeatStart and teardown →
 //              turnShotDrop() · netFx → turnShotNet(m, e, T)
-//   T[p]:      the turn into phase p: { cut: s after the blow the view cuts to it, acts: [[s, fn(e, host)], …] what happens, once each,
+//   T[p]:      the turn into phase p: { cut: s after the blow the view cuts to it, kind: another shot than `dark`, acts: [[s, fn(e, host)], …] what happens, once each,
 //              pose(e, t, dt, host): his body in it, every frame }
 // With the KILL CAM setting off, or no room for the lens, it all happens just the same in the play view. Co-op: the host says when.
 
@@ -32,7 +32,7 @@ export function turnShotFrame(e, dt){
   if (!U || U.e !== e) return;
   const { D, B } = U, t = U.t += dt;
   if (!U.cut && t >= D.cut){
-    U.cut = true; cutClear(e, CLEAR.turn, () => killCam('dark', e), 'guard');
+    U.cut = true; cutClear(e, CLEAR.turn, () => killCam(U.D.kind || 'dark', e), 'guard');
     if (U.host && hooks.fin) hooks.fin({ k: 'turn', n: e.nid, p: U.p, ...stands(e) });
   }
   while (U.done < D.acts.length && t >= D.acts[U.done][0]) D.acts[U.done++][1](e, U.host);
@@ -46,7 +46,7 @@ export function turnShotPose(e, dt = 1 / 60){ if (!U || U.e !== e) return; e.kne
 export function turnShotNet(m, e, T, B){
   if (m.k !== 'turn' || !e || !T[m.p]) return;
   turnShot(e, m.p, false, T, B); U.cut = true; U.t = U.D.cut;
-  cutTo(m, e, () => killCam('dark', e), 'guard');
+  cutTo(m, e, () => killCam(U.D.kind || 'dark', e), 'guard');
 }
 // where the blow has driven him to by the cut (host), and him stood there in the shot of it, on a screen where he would still be sliding back
 export const stands = (e) => { const p = landing(e); return { x: +p.x.toFixed(2), z: +p.z.toFixed(2) }; };

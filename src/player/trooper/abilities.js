@@ -63,6 +63,7 @@ function show(d){ for (const k in d) if (typeof d[k] === 'number') d[k] = Math.r
 // one blast: damage falling off to the rim, a knock away from the centre, the boss and barrels too
 function blast(pos, R, dmg, knock, o = {}){
   const mul = player.up.dmg * (player.up.ordnance || 1);
+  if (shared.blasted) shared.blasted(pos, R);   // (what isn't a foe, but breaks: boss/kharel-gate.js)
   for (const e of enemies){
     if (e.dead || e.converted || e.state === 'spawn') continue;
     const d = distToBody(e, pos);

@@ -182,11 +182,15 @@ try {
     await host.evaluate(() => localStorage.setItem('sw_mission_refuge_jedi', '1'));
     await host.$eval('#hero-jedi', el => el.click()); await host.$eval('#mode-mission', el => el.click()); await host.click('#msn-refuge');
     await toPlay(host);
+    // (nobody plays the host while the partner's browser loads: on a slow machine that is long enough to die in the first
+    // hold, and the start further down doesn't leave the death screen, as RETRY would)
+    const stand = (page) => page.evaluate(() => { setInterval(() => { if (GAME.G.mode === 'play' && !GAME.player.downed && GAME.player.hp < 500) GAME.player.hp = 9999; }, 100); });
+    await stand(host);
     // the guest sees the run and joins it
     await guest.waitForFunction(() => document.getElementById('coopjoinrun').style.display !== 'none', null, poll);
     await guest.click('#coopclose'); await guest.$eval('#hero-mando', el => el.click());
     await guest.click('#mode-coop'); await guest.click('#coopjoinrun');
-    await toPlay(guest);
+    await toPlay(guest); await stand(guest);
     const i = await twistAt(host, 'refuge', 'barrage');
     await host.evaluate(i => GAME.startMission('refuge', i), i);
     // both past the scenes, until the guest is running the host's twist

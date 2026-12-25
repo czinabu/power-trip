@@ -96,6 +96,8 @@ function askLine(earn, left, have, hero){
   if (earn.light || earn.dark) return 'Lean ' + left + ' more to the ' + (earn.light ? 'light' : 'dark');
   if (earn.missions) return 'Win ' + more + ' new mission' + s;
   if (earn.sides) return 'Win ' + more + ' new side mission' + s;
+  if (earn.bounties) return 'Bring in ' + more + ' bount' + (left === 1 ? 'y' : 'ies');
+  if (earn.alive) return 'Bring in ' + more + ' bount' + (left === 1 ? 'y' : 'ies') + ' alive';
   if (earn.arcade) return 'Win ' + more + ' challenge' + s;
   if (earn.raids) return 'Win ' + more + ' raid' + s;
   if (earn.duels) return 'Beat ' + more + ' duellist' + s;
@@ -116,7 +118,7 @@ function askLine(earn, left, have, hero){
 
 /* ---------- the closest prize ---------- */
 // ROUGH MINUTES for one of each thing a prize asks for, to tell which is nearest. Tune freely: only the order matters
-const MINS = { missions: 8, sides: 8, arcade: 5, raids: 20, duels: 2, waves: 1.5, squadWaves: 2, revives: 1.5, holocrons: 6, caves: 6, beskar: 6, lockboxes: 6, tags: 6, caches: 6, medals: 4, assignments: 24 };
+const MINS = { bounties: 7, alive: 7, missions: 8, sides: 8, arcade: 5, raids: 20, duels: 2, waves: 1.5, squadWaves: 2, revives: 1.5, holocrons: 6, caves: 6, beskar: 6, lockboxes: 6, tags: 6, caches: 6, medals: 4, assignments: 24 };
 const CHAPTER = 10;        // a campaign chapter
 const NG_TIER = 150;       // a NEW GAME+ tier
 const XP_A_MIN = 11;       // rank XP earned a minute

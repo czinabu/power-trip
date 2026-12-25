@@ -320,6 +320,19 @@ export function noteSideWon(id){
   settle(G.hero);
   return why;   // (what it paid for: paidWord)
 }
+// A BOUNTY HUNT's target brought in (data/bounties.js): bounties keeps how each one came in at best (1 not alive, 2 alive),
+// taken and alive count every one of them
+export const bountyBest = (id, hero = G.hero) => (profileOf(hero).bounties || {})[id] || 0;
+export function noteBounty(id, alive){
+  if (!learning()) return;
+  const p = profileOf(), best = bountyBest(id), why = alive ? (best > 1 ? 'bountyAliveAgain' : 'bountyAlive') : best > 0 ? 'bountyAgain' : 'bounty';
+  p.bounties ||= {}; p.bounties[id] = Math.max(best, alive ? 2 : 1);
+  p.taken = (p.taken || 0) + 1; if (alive) p.takenAlive = (p.takenAlive || 0) + 1;
+  earn(why);
+  deed('side');
+  settle(G.hero);
+  return why;
+}
 export const sidesWon = (hero = G.hero) => Object.keys(profileOf(hero).sides || {}).length;
 export const sideWon = (id, hero = G.hero) => !!(profileOf(hero).sides || {})[id];
 // a secret on a story map (data/secrets.js) found: its rank XP once, and true the first time. pays: the hero's own word for

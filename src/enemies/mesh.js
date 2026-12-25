@@ -744,7 +744,8 @@ export function weaponArm(k, t, w){
   const a = k.slot('weaponArm', k.root, [(k.shx ?? FRAME.shx)*w, 1.74, 0.04], [-0.35, 0, 0]);
   const GR = { sword: 0.024, saber: 0.028, pistol: 0.026, pike: 0.026, spear: 0.03 };   // the handle each fist closes round (a maul's haft: 0.034)
   const grip = arm(k, a, w, { bend: -0.15, ...(t.weapon === 'deto' ? {} : { hand: 'grip', fist: t.weapon === 'saber', gr: GR[t.weapon] || 0.034, gripRot: t.weapon === 'pike' || t.weapon === 'spear' ? [-1.1, 0, 0] : null }) });
-  if (t.weapon === 'sword'){
+  if (t.weapon === 'none'){   // (a prisoner: nothing in it, game/bounty-quarry.js)
+  } else if (t.weapon === 'sword'){
     // vibro-sword: a long single-edged blade with a glowing edge line
     k.add(plate([[-0.035,0],[0.04,0],[0.05,-0.88],[0,-1.08],[-0.03,-0.94]], 0.022, 0.006), 'metal', grip, [0, -0.1, 0], [0, PI/2, 0]);
     k.glow(new THREE.BoxGeometry(0.006, 0.8, 0.012), t.eye, grip, [0, -0.55, 0.055]);
@@ -1478,8 +1479,8 @@ export function buildEnemyMesh(t, o = {}){
      an acolyte, one of the rank and file's faces (the face index). Every other model wears a look from its pool above */
   const look = t.model === 'acolyte' ? (o.look && lookById(o.look)) || ACOLYTES[(fi < 0 ? 0 : fi) % ACOLYTES.length] : null;
   const carry = L.bare && ((t.bare && typeof t.bare === 'string' && t.bare) || (FOE_LOOKS[t.model] && FOE_LOOKS[t.model].carry) || BARE[t.model]);
-  const id = look ? 'saber:' + (o.look && lookById(o.look) ? o.look : 'acolyte' + fi) + ':' + t.color.toString(16) + ':' + t.eye.toString(16)
-    : t.model + heldKey(t) + ':' + t.color.toString(16) + ':' + t.eye.toString(16) + (t.cloth != null ? ':' + t.cloth.toString(16) : '') + lookKey(L);
+  const id = (t.weapon === 'none' ? 'empty:' : '') + (look ? 'saber:' + (o.look && lookById(o.look) ? o.look : 'acolyte' + fi) + ':' + t.color.toString(16) + ':' + t.eye.toString(16)
+    : t.model + heldKey(t) + ':' + t.color.toString(16) + ':' + t.eye.toString(16) + (t.cloth != null ? ':' + t.cloth.toString(16) : '') + lookKey(L));   // (empty: a prisoner's hands, game/bounty-quarry.js)
   const pal = look ? lookPalette(look) : null;
   if (pal && !(o.look && lookById(o.look))){   // the rank and file keep their type's colours (deeper: black robes, not grey plate), unless their face's look names its own
     const own = look.colors || {};

@@ -23,7 +23,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: heroes, suites: 'smoke smoke:factions smoke:teachings' }
+          - { name: heroes, suites: 'smoke smoke:factions smoke:teachings smoke:bounty' }
           - { name: co-op runs, suites: 'smoke:coop smoke:coop-run' }
           - { name: final bosses, suites: 'smoke:lastblow smoke:coop-lastblow smoke:vexis smoke:coop-vexis' }
           - { name: the Marshal, suites: 'smoke:marshal smoke:coop-marshal smoke:coop-keepsakes' }

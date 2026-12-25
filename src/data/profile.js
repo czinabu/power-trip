@@ -54,6 +54,10 @@ export const RANK_XP = {
   cave: 30,           // a crystal cave harvested, once each
   beskar: 40, lockbox: 30,   // ...what the Mandalorian finds at those same spots (data/finds.js)
   tags: 40, cache: 30,       // ...and the trooper
+  bountyAlive: 140,   // a bounty hunt's target brought in alive, the first time (data/bounties.js)...
+  bountyAliveAgain: 45,
+  bounty: 70,         // ...or not, the first time, and again: alive always pays more
+  bountyAgain: 20,
   assignment: 150,    // an assignment finished (data/assignments.js): three missions with one ask kept, on top of what each one pays
   meditate: 50,       // a meditation spot sat at, the first time (every sitting after still restores you)
 };

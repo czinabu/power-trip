@@ -410,6 +410,11 @@ Object.assign(window.GAME, { front: { state: frontState, setup: setupFront, clea
 Object.assign(window.GAME, { bladeLook: BLADE_U });   // the lightsaber glow's live tuning (fx/blade-glow.js), for tests
 Object.assign(window.GAME.duel, { info: duelInfo, practice: startPractice, challenge: duelChallenge, answer: duelAnswer, rematch: duelRematch, leave: leaveDuel, balcony: toBalcony, honours: duelHonours, open: openChallenge, testBlow: pvpTestBlow, guardAgo: pvpGuardAgo, strikeMark, startParts, lastPart, pvp: pvpInfo });   // duel mode (game/duel-mode.js), for tests
 Object.assign(window.GAME, { walker: { state: walkerState, skipStep: walkerSkipStep }, chase: { state: chaseState } });   // the walker takedown (game/walker.js) and the zone chase (game/zone-chase.js), for tests
+import { huntState, huntBoard, huntAct, openBoard } from './game/bounty.js';
+import { quarryOver } from './game/bounty-quarry.js';
+import { dealHunt } from './game/bounty-deal.js';
+import { TARGETS } from './data/bounties.js';
+Object.assign(window.GAME, { hunt: { state: huntState, board: huntBoard, act: huntAct, open: openBoard, over: quarryOver, deal: dealHunt, TARGETS } });   // the bounty hunts (game/bounty.js), for tests
 Object.assign(window.GAME, { startCampaign, startChapter, nextChapter, chapters, campaignWon });
 Object.assign(window.GAME, { gate: { start: startGate, open: gateOpen, veteranKit, finale: () => shared.finale } });   // ACT IV (game/gate.js), for tests
 import { BS as battleSim, placeAt as battlePlace, enterSetup as battleEnter, startBattle, replayBattle, saveSetup as battleSave, loadSetup as battleLoad, clearSetup as battleClear } from './game/battlesim.js';

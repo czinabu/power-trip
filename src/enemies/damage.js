@@ -151,6 +151,7 @@ export function damageEnemy(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
   if (e.ward != null){ if (!e.ward && dmg > 0) return; dmg *= e.ward; }   // warded by a mission twist: untouchable (0), or taking less (game/twists/)
   if (e.dmgRule){ const r = e.dmgRule(e, dmg, tick, opts, knockDir); if (r === null) return; dmg = r; }   // a final boss's own rules on what lands (boss/finale.js)
   const byAlly = !!(opts && opts.ally);
+  if (e.wanted && e.yielding && (byAlly || tick)) return;   // a bounty on its knees (game/bounty-quarry.js): whether it lives is a hero's to say, not a squadmate's or an old fire's
   if (e.scanT > G.gt && dmg > 0) dmg *= e.scanMul || 1;   // marked by the ARC trooper's recon scan (player/trooper/abilities.js)
   if (e.crossT > G.gt && dmg > 0) dmg *= POST.cross;   // caught between two of his squad's positions (allies/stations.js)
   if (e.spotT > G.gt && dmg > 0 && !byAlly) dmg *= e.spotMul || 1;   // called out by the Mando's foundling (allies/apprentice.js): your blows land harder

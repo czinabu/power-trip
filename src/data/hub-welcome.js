@@ -73,7 +73,7 @@ export const WELCOME = {
     guest: 'You hunt with a party. Whoever leads it chooses the job, and you go together.',
     places: [
       ['THE HUNT', 'hangar', 'ship', 'Your ship: the campaign, challenges and survival.', 'The host picks the job, and the party flies out together.'],
-      ['BOUNTIES', 'hangar', 'board', 'A random job off the board, or any story mission.', 'The host picks the job here, and the party goes in together.'],
+      ['BOUNTIES', 'hangar', 'board', 'Somebody to hunt down in an open zone, a random job off the board, or any story mission.', 'The host picks the job here, and the party goes in together.'],
       ['SIDE MISSIONS', 'hangar', 'calls', 'Calls for help from across the galaxy. More come in as your rank rises.'],
       [{ home: 'YOUR ARMOUR', away: 'YOUR GEAR' }, 'forge', 'anvil', { home: 'Forge your beskar, and change how your Mandalorian looks.', away: 'Your own kit, and how your hero looks.' }],
       ['YOUR SHIP', 'hangar', 'ship', 'Board the Cinderwake: its galaxy map takes you to any job, world or raid, and to the old city of Jedha once you have finished Act I.'],

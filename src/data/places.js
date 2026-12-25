@@ -13,6 +13,8 @@
 // (game/profile.js keeps what was won).
 // Leaf data only.
 
+import { HUNT_FINISH } from './bounties.js';
+
 export const PLACES = [
   { id: 'refuge', nm: 'THE HIDDEN REFUGE', missions: ['refuge', 'trial-wall'],
     name: 'Painted hands', line: 'Every child you got out left a hand on you, in whatever paint there was.' },
@@ -45,6 +47,6 @@ export const PLACES = [
 const LABEL = { jedi: 'ROBE FINISH', mando: 'BESKAR FINISH', trooper: 'ARMOUR FINISH' };
 export const placesOf = (hero) => PLACES.filter(p => !p.heroes || p.heroes.includes(hero));
 export const finishRow = (hero) => ({ id: 'world', label: LABEL[hero], kind: 'part', set: (p) => ({ world: p.id }),
-  parts: [{ id: 'none', name: 'Plain' }, ...placesOf(hero).map(p => ({ id: p.id, name: p.name, line: p.line, earn: { place: p.nm, of: p.missions, key: 'world:' + p.id } }))] });
+  parts: [{ id: 'none', name: 'Plain' }, ...placesOf(hero).map(p => ({ id: p.id, name: p.name, line: p.line, earn: { place: p.nm, of: p.missions, key: 'world:' + p.id } })), ...HUNT_FINISH] });   // (and the two that bounty hunts bring)
 // the place a mission is set in, for this hero (or undefined)
 export const placeOfMission = (id, hero) => placesOf(hero).find(p => p.missions.includes(id));

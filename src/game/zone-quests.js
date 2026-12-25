@@ -48,6 +48,8 @@ export const QUEST_TUNE = {
   show: { low: 36, medium: 48, high: 56 },   // m: a giver further than this isn't drawn (by quality: phones draw fewer)
   live: { low: 16, medium: 26, high: 30 },   // m: ...and further than this stands still (its face, cloth and breath rest)
 };
+// A BOUNTY HUNT (game/bounty.js) shares the one place a quest has, its prompt, its line on the HUD and its marks; it fills this in
+export const HUNT = { on: () => false, pick: () => null, marks: () => [], hud: () => null };
 const Q = { key: null, Z: null, life: null, level: null, people: [], things: [], act: null, near: null, shownKey: '', syncT: 0 };
 let el = null;
 const prompt = () => el || (el = document.getElementById('zoneqp'));
@@ -182,22 +184,25 @@ function moment(q){
 // what F does here now: { kind: 'giver' | 'thing', p | t }
 function pick(){
   if (G.paused || G.skillSelect || G.cutscene || player.downed || !Q.life) return null;
-  const me = playerPos();
+  const me = playerPos(), hunt = HUNT.pick();
+  if (hunt) return { kind: 'hunt', ...hunt };
   for (const t of Q.things) if (!t.taken && Math.hypot(t.x - me.x, t.z - me.z) < QUEST_TUNE.reach) return { kind: 'thing', t };
   let best = null, bd = QUEST_TUNE.talk;
   for (const p of Q.people){ const d = Math.hypot(p.x - me.x, p.z - me.z); if (d < bd){ bd = d; best = p; } }
   return best ? { kind: 'giver', p: best } : null;
 }
 function words(n){
+  if (n.kind === 'hunt') return n.words;
   if (n.kind === 'thing'){ const s = questOf(Q.act.id).steps[Q.act.i]; return s.verb || 'TAKE IT'; }
   const q = n.p.q;
   if (q.moment) return done(q.id) ? 'TALK' : 'A MOMENT · ' + q.title;
   if (Q.act && Q.act.id === q.id) return questOf(q.id).steps[Q.act.i].kind === 'back' ? 'TELL THEM IT\'S DONE' : 'TALK';
-  if (Q.act) return 'TALK';
+  if (Q.act || HUNT.on()) return 'TALK';
   return done(q.id) ? 'TALK' : 'SIDE QUEST · ' + q.title;
 }
 // a tap on this screen: the host's acts on it, a guest's asks the host
 function tap(n){
+  if (n.kind === 'hunt') return n.tap();
   if (n.kind === 'thing'){ if (host()) took(n.t.k); else send({ t: 'zqf', id: Q.act.id, i: Q.act.i, k: n.t.k }); return; }
   const q = n.p.q;
   if (q.moment){
@@ -209,7 +214,7 @@ function tap(n){
     if (host()) next(); else send({ t: 'zqf', id: q.id, i: Q.act.i, k: -1 });
     return;
   }
-  if (Q.act) return chat(n.p, 'Come back when you are free, traveller. Somebody else needs you first.');
+  if (Q.act || HUNT.on()) return chat(n.p, 'Come back when you are free, traveller. Somebody else needs you first.');
   if (done(q.id) && host()) return chat(n.p, q.done);
   if (host()) begin(q); else send({ t: 'zqf', id: q.id, i: -1, k: -1 });
 }
@@ -248,7 +253,7 @@ on('zqd', (m) => { if (net.role !== 'guest' || !G.zone || !Q.life) return; const
 on('zqf', (m) => {   // a guest's tap, at the host
   if (net.role !== 'host' || !G.zone || !Q.life) return;
   const q = questOf(m.id); if (!q || q.moment) return;
-  if (m.i < 0){ if (!Q.act) begin(q); return; }
+  if (m.i < 0){ if (!Q.act && !HUNT.on()) begin(q); return; }
   if (!Q.act || Q.act.id !== m.id || Q.act.i !== m.i) return;
   const s = q.steps[m.i];
   if (s.kind === 'back' && m.k < 0) next();
@@ -303,14 +308,14 @@ function stepQuest(dt){
 /* the HUD's line and the compass's marks (ui/hud.js, game/zone.js zoneMarks) */
 export function zoneQuestHud(){
   const a = Q.act, q = a && questOf(a.id);
-  if (!q) return null;
+  if (!q) return HUNT.hud();
   const s = q.steps[a.i];
   if (s.kind === 'chase') return { kicker: 'SIDE QUEST · ' + q.kicker, title: q.title, status: (chaseStatus() || s.task.toUpperCase()) + ' · STEP ' + (a.i + 1) + ' / ' + q.steps.length };
   const n = s.kind === 'take' ? ' · ' + a.got.length + ' / ' + s.at.length : s.kind === 'clear' && a.foes ? ' · ' + enemies.filter(e => e.zq === a.id && !e.dead).length + ' LEFT' : '';
   return { kicker: 'SIDE QUEST · ' + q.kicker, title: q.title, status: s.task.toUpperCase() + n + ' · STEP ' + (a.i + 1) + ' / ' + q.steps.length };
 }
 export function zoneQuestMarks(){
-  const out = [];
+  const out = HUNT.marks();
   if (!Q.life) return out;
   const a = Q.act, q = a && questOf(a.id), s = q && q.steps[a.i];
   if (s){

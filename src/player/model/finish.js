@@ -180,6 +180,37 @@ export const FINISH = {
     c = mix(c, vec3(0.6, 0.85, 0.95), smoothstep(0.62, 0.7, drop) * 0.6 * step(0.5, fNoise(q * 19.0)) * see);
     glow = vec3(0.12, 0.42, 0.55) * bead * 0.35 * see;` },
 
+  // a stroke for everyone brought in (data/bounties.js HUNT_FINISH): cut into plate, chalked on cloth
+  tally: { glsl: `
+    vec3 a = abs(n); vec2 uv = a.z >= max(a.x, a.y) ? vec2(-q.x * sign(n.z), q.y) : a.x >= a.y ? vec2(q.z * sign(n.x), q.y) : q.xz;
+    float row = floor(uv.y / 0.105); vec2 cell = vec2(0.128, 0.105); uv.x += 0.05 * fHash(vec3(row, 2.0, 7.0));
+    vec2 id = floor(uv / cell), f = fract(uv / cell) * cell; f.y += (fNoise(vec3(uv * 60.0, 1.0)) - 0.5) * 0.004;
+    float ink = 0.0, h = fHash(vec3(id, 3.0)), some = step(0.16, h), many = 2.0 + floor(h * 5.99) * 0.6;
+    for (int i = 0; i < 4; i++){
+      float fi = float(i), r = fHash(vec3(id, 10.0 + fi)), x = 0.024 + 0.0185 * fi + (r - 0.5) * 0.005, lean = (r - 0.5) * 0.14;
+      float in1 = smoothstep(0.018, 0.022, f.y) * smoothstep(0.086 - r * 0.012, 0.08 - r * 0.012, f.y);
+      ink = max(ink, inkLine(f.x - x - (f.y - 0.05) * lean, 0.0026, px) * in1 * step(fi, many));
+    }
+    float along = f.x - 0.05, cut = inkLine(f.y - 0.05 - along * 0.62, 0.0026, px) * smoothstep(0.044, 0.04, abs(along)) * step(4.0, many);
+    ink = max(ink, cut) * some * (0.72 + 0.28 * fNoise(vec3(uv * 150.0, 4.0)));
+    float l = lumOf(c);
+    vec3 bright = soft > 0.5 ? vec3(0.9, 0.87, 0.78) : vec3(0.86, 0.88, 0.9), dark = c * 0.12;
+    c = mix(c, l > 0.42 ? dark : bright, ink * (soft > 0.5 ? 0.82 : 0.94));` },
+
+  // the grey they go home in: it set while it was still running
+  carbonite: { glsl: `
+    float l = lumOf(c), slow = fbm(q * vec3(5.0, 3.0, 5.0));
+    vec3 p = q * vec3(9.0, 5.5, 9.0) + (slow - 0.5) * 2.6;
+    float w1 = sin((p.y + fNoise(p) * 1.6) * 6.2831), w2 = sin((p.y * 2.3 + p.x * 0.7 + fNoise(p * 1.7 + 4.0) * 2.2) * 6.2831);
+    float rip = w1 * 0.62 + w2 * 0.38, w = 0.05 + px * 8.0;
+    float cover = smoothstep(0.30 - w, 0.30 + w, slow + 0.12 * n.y + 0.16 * (1.0 - up));
+    vec3 set = mix(vec3(0.17, 0.19, 0.215), vec3(0.4, 0.43, 0.46), 0.5 + 0.5 * rip) * (0.72 + 0.5 * l);
+    set *= 0.9 + 0.2 * fNoise(q * 70.0);                                               // the grain of it
+    set = mix(set, vec3(0.66, 0.7, 0.74), smoothstep(0.62, 0.95, rip) * 0.7);           // the tops of the ripples, where it is polished
+    c = mix(c, set, cover * 0.96);
+    float edge = smoothstep(0.30 - w * 2.4, 0.30 - w * 0.6, slow + 0.12 * n.y + 0.16 * (1.0 - up)) * (1.0 - cover);
+    c = mix(c, c * 0.35, edge);` },
+
   jedha: { glsl: `
     vec2 s = shards(q * vec3(8.5, 6.5, 8.5) + (fbm(q * 12.0) - 0.5) * 0.9);
     float w = 0.022 + 0.035 * fNoise(q * 15.0), aa = px * 9.0;

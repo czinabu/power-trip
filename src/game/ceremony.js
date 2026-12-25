@@ -112,7 +112,7 @@ function draw(){
   if (c.phase === 'raise') h = '<div class="cy-head"><em>' + esc(W.place) + '</em><h2>' + esc(W.title) + '</h2><p>' + esc(c.first ? W.first : W.again) + '</p></div>' + holdBtn(W.raise);
   else if (c.phase === 'pick'){
     const o = pickOf(s.row), p = partOf(s.row, o.id), list = choices(s.row), n = list.indexOf(o), sw = s.row === 'saber' ? '<i class="cy-sw" style="--c:#' + (o.id === 'form' ? Z.col : swatchOf(o)).toString(16).padStart(6, '0') + '"></i>' : '';
-    h = '<div class="cy-pick"><div class="btn cy-arrow" data-turn="-1" aria-label="Previous">‹</div><div class="cy-part"><em>' + esc(s.line) + '</em><h3>' + sw + esc(o.name) + '</h3><p>' + esc(p.line || p.ds) + '</p><small>' + (n + 1) + ' of ' + list.length + '</small></div><div class="btn cy-arrow" data-turn="1" aria-label="Next one">›</div></div>' + places +
+    h = '<div class="cy-pick"><div class="btn cy-arrow" data-turn="-1" aria-label="Previous">‹</div><div class="cy-part"><em>' + esc(s.line) + '</em><h3>' + sw + esc(o.name) + '</h3><p>' + esc((p.line || p.ds).replace(/ No sidegrade\.$/, '')) + '</p><small>' + (n + 1) + ' of ' + list.length + '</small></div><div class="btn cy-arrow" data-turn="1" aria-label="Next one">›</div></div>' + places +
       '<div class="cy-acts">' + (c.i ? '<div class="btn" data-back="1">' + W.back + '</div>' : '') + '<div class="btn primary go" data-next="1">' + key('F', 0) + W.next + '</div></div>';
   } else if (c.phase === 'ready') h = '<div class="cy-part"><p>' + esc(W.ready) + '</p></div>' + places + '<div class="cy-acts"><div class="btn" data-back="1">' + W.back + '</div>' + holdBtn(W.join) + '</div>';
   else if (c.phase === 'end') h = '<div class="cy-head"><h2>' + esc(W.done) + '</h2><p class="cy-made">' + W.steps.map(x => esc(pickOf(x.row).name)).join(' · ') + '</p><p>' + esc(W.doneLine) + '</p></div><div class="btn primary go" data-take="1">' + key('F', 0) + W.go + '</div>';
@@ -154,11 +154,13 @@ export const ceremonyAfter = (chapter) => chapter === W.after && G.hero === 'jed
   ? [{ key: 'ceremony', hud: '', play: (over) => begin(over), stop: () => clearCeremony() }] : [];
 
 /* ---------- the controls: keys, mouse and touch, pad ---------- */
-el.addEventListener('pointerdown', (e) => { e.stopPropagation(); if (e.target.closest('[data-hold]')){ try { e.target.setPointerCapture(e.pointerId); } catch(x){} press(true); } });
+let downOn = null;   // the control a press began on
+el.addEventListener('pointerdown', (e) => { e.stopPropagation(); downOn = e.target.closest('.btn, [data-place]'); if (e.target.closest('[data-hold]')){ try { e.target.setPointerCapture(e.pointerId); } catch(x){} press(true); } });
 for (const ev of ['pointerup', 'pointercancel']) el.addEventListener(ev, () => { if (c && c.held) press(false); });
 for (const ev of ['mousedown', 'mouseup', 'contextmenu', 'touchstart', 'wheel']) el.addEventListener(ev, (e) => { e.stopPropagation(); if (ev === 'contextmenu') e.preventDefault(); }, { passive: ev !== 'contextmenu' });
 el.addEventListener('click', (e) => {
   e.stopPropagation(); audioInit(); if (!c) return;
+  if (e.detail && e.target.closest('.btn, [data-place]') !== downOn) return;   // (a finger lifted off the hold comes down on whatever stands there now)
   const q = (s) => e.target.closest(s);
   if (q('[data-turn]')) turn(+q('[data-turn]').dataset.turn);
   else if (q('[data-next]')) step(1);

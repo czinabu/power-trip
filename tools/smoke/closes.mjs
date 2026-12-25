@@ -9,7 +9,8 @@
 //   · what Rook left in a place (data/trail.js) is told line by line once the player has walked to it, and nothing the chapter hands
 //     over comes up before it. Somebody who never goes there isn't kept waiting by it for ever
 //   · the close ends (the upgrade page, then the road on), whether the player walks to the marker or stands still
-// and each story's last choice is made both ways: the last look at the hero says that story's own words for it.
+// and each story's last choice is made both ways: the last look at the hero says that story's own words for it,
+// and the keepsake it leaves comes after the epilogue.
 // HERO=jedi,mando runs just those heroes; ONLY=archive,chase,end just those chapters (end: the last choice); SHOW=1 prints all that came up, in order.
 //   npm run build && npm run smoke:closes
 
@@ -103,13 +104,16 @@ const install = () => {
       q('#chapcard').classList.remove('open'); G.cardUp = false; G.skillSelect = false;
       GAME.startChapter(GAME.chapters().length - 1); step(5);
       until(() => { const b = q('#chapcard.open [data-go]'); if (b) b.click(); else tidy(); return !q('#chapcard.open') && !G.cardUp && !G.cutscene; }, 1500); step(60);
-      fell(); step(90); G.story = {}; eye = true; F = 0; GAME.campaignWon(() => { won = true; });
+      fell(); step(90); G.story = {}; GAME.PROFILE.profileOf(G.hero).tales = null; GAME.keepsakes.holdLast(GAME.keepsakes.noteKeepsakes('exegol')); eye = true;   // (as game/summary.js recordWin does when the last foe falls)
+      F = 0; GAME.campaignWon(() => { won = true; });
       let key = null; const N = GAME.home.state(), F_ = (type) => document.dispatchEvent(new KeyboardEvent(type, { key: 'f', code: 'KeyF', bubbles: true }));
       until(() => { if (N.st && N.st < GAME.home.DONE && !N.skipT && !(N.st === GAME.home.WALK && GAME.commsBusy())){ F_('keyup'); F_('keydown'); }   // (a story that walks you home: its words, then F held past each part of it. smoke:rook plays it)
         if (q('#chapcard.open .cc-choice')){ step(20, { scenes: true }); const o = [...document.querySelectorAll('#chapcard .cc-opt')]; key = o[pick].dataset.go; o[pick].click(); } else { fell(); tidy(); } return /EPILOGUE/.test(text(q('#chapcard.open .cc-act'))); }, 3000, { scenes: true });
       F_('keyup'); eye = false; const out = { key, title: text(q('#chapcard .cc-title')), scene: seen.filter(s => s.kind === 'scene').map(s => s.who + ': ' + s.say) };
       if (N.st) out.scene = GAME.home.words().filter(l => seen.some(s => s.kind === 'line' && l.startsWith(s.who + ': ' + s.say.slice(0, 28))));   // (they are said aloud, on the way to him)
-      const b = q('#chapcard.open [data-go]'); if (b) b.click(); step(5); out.won = won; return out;
+      const b = q('#chapcard.open [data-go]'); if (b) b.click(); step(5);
+      const kept = q('#abilitycard.open .ac-keep'); out.early = won; out.kept = kept ? text(q('#abilitycard .ac-title')) : null; if (kept){ q('#abilitycard [data-next]').click(); step(5); }   // (what the last chapter leaves, once its epilogue is read)
+      out.won = won; return out;
     },
   };
 };
@@ -156,7 +160,8 @@ async function story(hero){
     const r = await page.evaluate((k) => { try { return C.end(k); } catch(e){ return { err: e.message }; } }, pick);
     if (r.err || !r.won){ fail('the end: ' + (r.err || 'it never came')); continue; }
     if (!r.scene.length) fail('the end, ' + r.key + ': nobody spoke');
-    say('the end, ' + r.key + ': ' + r.scene.join(' / ') + ' · ' + r.title);
+    if (!r.kept || r.early) fail('the end, ' + r.key + ': its keepsake never came up after the epilogue');
+    say('the end, ' + r.key + ': ' + r.scene.join(' / ') + ' · ' + r.title + ' · ' + r.kept);
   }
   if (errs.length) fail('page errors: ' + [...new Set(errs)].slice(0, 3).join(' | '));
   errors.push(...errs);

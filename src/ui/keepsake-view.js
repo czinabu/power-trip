@@ -19,7 +19,7 @@ function paperOf(story){
 }
 const TALL = 0.50, SPIN = 0.42;   // m of it the picture holds · radians a second it turns by itself
 const look = () => wornLook();
-const shoot = (group, story, size, keep) => photograph({ hero: story, subject: { group, keep }, paper: paperOf(story), size, views: [{ tall: TALL, high: 0.16 }] })[0];
+const shoot = (group, story, size, keep, wide = 1) => photograph({ hero: story, subject: { group, keep }, paper: paperOf(story), size, views: [{ tall: TALL * wide, high: 0.16 }] })[0];
 
 // one still picture of a keepsake (a tile) → a <canvas>, or null where this machine can't draw one
 export function keepsakeShot(story, gear, size = 176, turn = 0){
@@ -30,11 +30,13 @@ export function keepsakeShot(story, gear, size = 176, turn = 0){
    moment after; on a machine that takes long over one picture it holds still and only a drag turns it */
 export function keepsakeView(canvas, story, gear){
   const g = keepsakeModel(gear, { look: look() }), t = new THREE.Group(), x = canvas.getContext('2d'), size = canvas.width;
+  let wide = 0;   // (a phone's card shows a band of the square: the whole object has to fit in it)
   t.add(g);
   let yaw = 0, tip = 0, was = 0, raf = 0, held = null, rest = 0, cost = 0, dirty = true, gone = false;
   const draw = () => {
+    if (!wide && canvas.clientHeight) wide = Math.max(1, canvas.clientWidth / canvas.clientHeight);
     const t0 = performance.now(); g.rotation.set(tip, yaw, 0, 'XYZ');
-    try { x.drawImage(shoot(t, story, size, true), 0, 0); } catch(e){ console.warn('keepsake picture:', e); gone = true; }
+    try { x.drawImage(shoot(t, story, size, true, wide || 1), 0, 0); } catch(e){ console.warn('keepsake picture:', e); gone = true; }
     cost = cost * 0.8 + (performance.now() - t0) * 0.2; dirty = false;
   };
   const frame = (now) => {
@@ -51,7 +53,7 @@ export function keepsakeView(canvas, story, gear){
   const turn = (by, up = 0) => { yaw += by; tip = Math.max(-1.1, Math.min(1.1, tip + up)); rest = performance.now() + 1800; dirty = true; };
   canvas.addEventListener('pointerdown', down); canvas.addEventListener('pointermove', move); canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
   function free(){ if (!t.children.length) return; gone = true; cancelAnimationFrame(raf); doneWith(t); t.clear(); }
-  draw(); cost = 0; raf = requestAnimationFrame(frame);   // (the first picture links its shaders: no measure of the rest)
+  draw(); cost = 0; dirty = !wide; raf = requestAnimationFrame(frame);   // (the first picture links its shaders: no measure of the rest)
   return { free, turn, get yaw(){ return yaw; } };
 }
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)');

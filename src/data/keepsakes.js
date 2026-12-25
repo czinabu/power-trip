@@ -1,6 +1,6 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // KEEPSAKES: what a story leaves in the hero's hands. A big moment of a campaign, or a choice, leaves one object with its
-// history written on it. It is kept on the hero's profile (game/keepsakes.js), stands in the trophy hall at home, and can be
+// history written on it. It is kept on the hero's profile (game/keepsakes.js), stands on a shelf in the home of its hero, and can be
 // picked up and turned over on PROFILE > KEEPSAKES. It gives nothing but itself: no power, no rank XP, no look.
 // Edit the words freely. Plain data and no imports, so tests read it too.
 //
@@ -17,7 +17,7 @@ export const KEEPSAKE_WORDS = {
   page: 'KEEPSAKES',
   kicker: 'YOU KEPT SOMETHING',
   again: 'IT WENT ANOTHER WAY',   // (a story played again with another choice: another object stands there now)
-  stands: 'It stands in the trophy hall at home. PROFILE > KEEPSAKES to look at it again.',
+  stands: 'It stands on your shelf at home. PROFILE > KEEPSAKES to look at it again.',
   waits: 'STILL AHEAD',
   waitsLine: { jedi: 'Something in the Jedi\'s story will leave this place filled.', mando: 'Something in the Mandalorian\'s story will leave this place filled.', trooper: 'Something in the trooper\'s story will leave this place filled.' },
   others: 'FROM A FRIEND\'S STORY',
@@ -28,7 +28,7 @@ export const KEEPSAKE_WORDS = {
   unbuilt: 'The one on your belt was put together at a bench. A Jedi builds their own, once, on their knees, with nothing but the Force to hold the pieces.',
   notNow: 'Build it between runs, here or at the saber forge.',
   head: 'Six places, for what your story leaves in your hands. Each one keeps how you came by it.',
-  many: 'What your story left you',   // (the hub's guide, of more than one at once: `… stand(s) in the trophy hall now.`)
+  many: 'What your story left you',   // (the hub's guide, of more than one at once: `… stands on your shelf now.`)
 };
 
 export const KEEPSAKES = {

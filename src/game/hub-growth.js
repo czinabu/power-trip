@@ -185,7 +185,7 @@ export function takeGrowthNews(){
     if (n['t:' + id]) continue;
     n['t:' + id] = 1; saveTold(h, n);
     const W = D && HUBS[hub].wings[D.wing], s = W && W.stations.find(s => s.act === 'deeds');
-    if (s) return { wing: D.wing, station: s.id, say: TROPHIES[id].what + ' stands in ' + (D.kicker.toLowerCase()) + ' now. Go and see it.', step: 'NEW · A TROPHY' };
+    if (s) return { wing: D.wing, station: s.id, say: TROPHIES[id].what + ' stands on your shelf now. Go and see it.', step: 'NEW · A TROPHY' };
   }
   // something the story left, standing on its shelf for the first time (several at once: one word about them all)
   const kept = keepNews(h).filter(k => !n['k:' + k]);
@@ -194,7 +194,7 @@ export function takeGrowthNews(){
     saveTold(h, n);
     const [story, id] = kept[0].split(':'), K = kept.length === 1 && shelfOf(h, story).find(k => k.id === id);
     const s = story === h || kept.length > 1 ? HUBS[hub].wings[D.wing].stations.find(s => s.act === 'keeps') : null;
-    if (s) return { wing: D.wing, station: s.id, say: (K ? K.name.charAt(0) + K.name.slice(1).toLowerCase() : KEEPSAKE_WORDS.many) + ' stands in ' + (D.kicker.toLowerCase()) + ' now. Go and see it.', step: 'NEW · A KEEPSAKE' };
+    if (s) return { wing: D.wing, station: s.id, say: (K ? K.name.charAt(0) + K.name.slice(1).toLowerCase() : KEEPSAKE_WORDS.many) + ' stands on your shelf now. Go and see it.', step: 'NEW · A KEEPSAKE' };
   }
   return null;
 }

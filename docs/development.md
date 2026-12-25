@@ -132,7 +132,15 @@ number, so two players in co-op stand level whatever they have won.
   mission counts: the Missions page, a hub, a campaign chapter, co-op (each player their own). None of them has a clock on it.
   They pay rank XP, and the count of them brings the pieces on the belt (`src/player/model/tally.js`).
 
-`npm run smoke:assignments` plays both, as each hero. `npm run smoke:prizes` checks the page, what each prize asks, and that an older profile keeps everything it had.
+- *A keepsake* is what a story leaves in the hero's hands: six to a story, told by the choices made in it. It pays nothing and
+  asks nothing. One is a row in `src/data/keepsakes.js` and a model in `tools/blender/gear/keepsakes.py`; the card at the
+  chapter's close, PROFILE › KEEPSAKES and the shelf in the hub pick it up by themselves. Its `else` words must be true
+  whatever was chosen, because older records don't say. In co-op everyone is given the host's story's.
+- *The saber ceremony* (`src/data/ceremony.js`, `src/game/ceremony.js`, `src/ui/ceremony-stage.js`) is the workbench's four
+  picks as a scene. A new part turns up in it by itself; one with `earn: { built: 1 }` lies there from the first time.
+
+`npm run smoke:keepsakes` checks the keepsakes and builds the saber with the keys, a touch and a controller;
+`npm run smoke:coop-keepsakes` does it with a friend. `npm run smoke:assignments` plays the places and assignments, as each hero. `npm run smoke:prizes` checks the page, what each prize asks, and that an older profile keeps everything it had.
 
 **Movement and combat feel.** Grounded movement and parkour (air control, landings, mantle and vault, ledge hang,
 wall-run, sprint and slide, turning), the gait and standing footwork are tuned in `src/data/movement.js`; the code is

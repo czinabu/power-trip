@@ -81,6 +81,8 @@
     "smoke:medals": "node tools/smoke/medals.mjs",
     "smoke:payoff": "node tools/smoke/payoff.mjs",
     "smoke:prizes": "node tools/smoke/prizes.mjs",
+    "smoke:keepsakes": "node tools/smoke/keepsakes.mjs",
+    "smoke:coop-keepsakes": "node tools/smoke/coop-keepsakes.mjs",
     "smoke:assignments": "node tools/smoke/assignments.mjs",
     "smoke:remixes": "node tools/smoke/remixes.mjs",
     "smoke:infiltrate": "node tools/smoke/infiltrate.mjs",

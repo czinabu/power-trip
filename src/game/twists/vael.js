@@ -38,7 +38,7 @@ export default {
       stepFigure(S.F, dt);
     }
     TW.k = 0;
-    if (!S.said && !ctx.guest){ S.said = true; showBanner('VAEL WALKS OUT', line(tw), 4, { kicker: 'THE HOLD MOVES' }); }
+    if (!S.said && !ctx.guest){ S.said = true; showBanner('VAEL WALKS OUT', line(tw), 4, { twist: 1, kicker: 'THE HOLD MOVES' }); }
     if (ctx.guest || !ctx.o || !ctx.s || !ctx.s.zone || L) return;   // (walking with the line: the zone rides on the line)
     // the hold's zone is where he is: the objective reads o.at every frame, and the foes marching on it turn with it
     if (S.x === null || Math.hypot(x - S.x, z - S.z) > 0.02){

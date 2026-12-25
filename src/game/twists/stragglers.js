@@ -45,8 +45,8 @@ export default {
       S.cur = child(ctx.o, S.i, x, z);
       S.cur.beacon = makeBeacon(x, z, 0, 0x7bffae, 1.0); ctx.mark && ctx.mark(S.cur.beacon);
       eventAll('gasp', V3(x, 1.1, z));
-      if (S.i === 0) showBanner('A CHILD HAS FROZEN', line(tw), 4, { kicker: 'THE LINE STOPS' });
-      else showBanner('ANOTHER ONE HAS FROZEN', words(tw.more, 'Go and get them.'), 2.6, { kicker: 'THE LINE STOPS' });
+      if (S.i === 0) showBanner('A CHILD HAS FROZEN', line(tw), 4, { twist: 1, kicker: 'THE LINE STOPS' });
+      else showBanner('ANOTHER ONE HAS FROZEN', words(tw.more, 'Go and get them.'), 2.6, { twist: 1, kicker: 'THE LINE STOPS' });
       return;
     }
     if (S.cur && S.cur.state === 1){

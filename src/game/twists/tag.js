@@ -58,7 +58,7 @@ function run(tw, S, e, dt){
   if (S.phase === 0){
     if (G.gt < S.next || !ready(e) || !worn(S, e, tw.marks || [0.78, 0.5, 0.25])) return;
     S.hops = 0; S.n++;
-    if (S.n === 1) showBanner(words(tw.name, tw.air ? 'UP IT GOES' : 'KEEP UP'), line(tw), 3.4, { kicker: words(tw.kicker, 'TRIAL') });
+    if (S.n === 1) showBanner(words(tw.name, tw.air ? 'UP IT GOES' : 'KEEP UP'), line(tw), 3.4, { twist: 1, kicker: words(tw.kicker, 'TRIAL') });
     spring(tw, S, e);
     return;
   }

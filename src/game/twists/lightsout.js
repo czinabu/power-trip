@@ -96,7 +96,7 @@ export default {
     if (S.p === LIT && S.foes == null){ S.p = FAIL; S.t = 0; S.foes = s.foes; }
     if (S.p === FAIL && S.t > 0.9){
       S.p = DARK; S.t = 0;
-      showBanner(words(tw.name, 'LIGHTS OUT'), line(tw), 4.6, { kicker: words(tw.kicker) });
+      showBanner(words(tw.name, 'LIGHTS OUT'), line(tw), 4.6, { twist: 1, kicker: words(tw.kicker) });
       for (const e of s.foes) this.blind(e, tw);
     }
     if (S.p !== DARK) return;

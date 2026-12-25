@@ -123,7 +123,7 @@ function run(tw, S, e, r, dt){
       // out over open ground, a few steps from both of you
       const c = openSpot(p.x, p.z, 4, 7.5, (x, z) => Math.abs(Math.hypot(x - hp.x, z - hp.z) - 5));
       S.x = c.x; S.z = c.z; S.phase = 1; S.t = 0;
-      if (!S.n++) showBanner('THE CRANE IS STILL RUNNING', line(tw), 4.4, { kicker: 'THE MAGNET' });
+      if (!S.n++) showBanner('THE CRANE IS STILL RUNNING', line(tw), 4.4, { twist: 1, kicker: 'THE MAGNET' });
       return;
     }
     case 1: if (S.t < 1.1) return; S.phase = 2; S.t = 0; S.charge = (tw.charge || [4.4, 3.4])[S.n > 1 ? 1 : 0]; return;

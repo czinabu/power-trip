@@ -293,7 +293,7 @@ hooks.bctl = (k) => { if (asGuest()) send({ t: 'bctl', k }); };
 hooks.hold = (e, st) => { if (asGuest()) send({ t: 'ctl', n: e.nid, s: 'stagger', st: Math.round(st * 100) / 100, v: [0, 0, 0] }); };
 hooks.bossDead = () => { if (asHost()) send({ t: 'bdead' }); };
 // story missions: the host's banners reach the guest, and its mission ending ends theirs
-hooks.mbanner = (a, b, c, o) => { if (asHost()) send({ t: 'mbn', a, b, c, k: o && o.kicker }); };
+hooks.mbanner = (a, b, c, o) => { if (asHost()) send({ t: 'mbn', a, b, c, k: o && o.kicker, w: o && o.twist }); };
 // the stealth objective: a guest's F (a distraction, a takedown, smoke: game/infiltrate.js), done on the host
 hooks.sneak = (m) => { if (asGuest()) send({ t: 'snk', a: m.a, n: m.n, x: m.x, z: m.z }); };
 on('snk', (m) => { if (asHost()) sneakFromGuest(m); });
@@ -307,7 +307,7 @@ on('evt', (m) => {
 // a guest's own answer to a mission's twist (a crate cut and sent back, the first shot of a draw: game/twists/kit.js tell)
 hooks.twist = (a) => { if (asGuest()) send({ t: 'twt', a }); };
 on('twt', (m) => { if (asHost()) twistHeard(m.a); });
-on('mbn', (m) => { if (asGuest() && G.mission) showBanner(m.a, m.b, m.c, m.k ? { kicker: m.k } : undefined); });
+on('mbn', (m) => { if (asGuest() && G.mission) showBanner(m.a, m.b, m.c, m.k ? { kicker: m.k, twist: m.w } : undefined); });
 hooks.comms = (list, now, front) => { if (asHost()) send({ t: 'cms', l: list, n: now ? 1 : 0, f: front ? 1 : 0 }); };
 on('cms', (m) => { if (asGuest()) remoteComms(m.l, !!m.n, !!m.f); });
 hooks.missionDone = () => { if (asHost()) send({ t: 'mdone' }); };

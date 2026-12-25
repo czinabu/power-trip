@@ -145,7 +145,7 @@ export default {
   turn(tw, S, ctx){
     S.was = S.p; S.horn = 0; S.beep = 0;
     if (S.p === WARNING){
-      if (!ctx.guest) if (S.n === 1) showBanner('THE GRAVITY IS GOING', line(tw), 3.6, { kicker: 'WARNING' }); else showBanner('', 'THE GRAVITY IS GOING', 1.6);
+      if (!ctx.guest) if (S.n === 1) showBanner('THE GRAVITY IS GOING', line(tw), 3.6, { twist: 1, kicker: 'WARNING' }); else showBanner('', 'THE GRAVITY IS GOING', 1.6);
     } else if (S.p === FLOAT){
       event('float', horn(3));
       if (player.grounded && player.hp > 0) player.vy = Math.max(player.vy, 1.6);   // your own feet leave the deck

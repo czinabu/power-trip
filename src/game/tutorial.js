@@ -415,8 +415,8 @@ function updateLesson(dt){
 }
 
 /* ============================================================
-   THE LESSON BOARD — between lessons: the basics, then the lessons the story has opened. A lesson about a form or a
-   piece of gear the hero hasn't learned yet shows as a sealed card that names nothing.
+   THE LESSON BOARD — between lessons: the next lesson to take, then a short list of the others the story has opened.
+   Lessons about a form or a piece of gear the hero hasn't learned yet are only counted, never named.
    ============================================================ */
 const board = document.getElementById('lessonboard');
 const esc = (t) => String(t).replace(/[&<>]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[ch]);
@@ -426,32 +426,28 @@ function openBoard(){
   const list = lessonList(T.hero), N = heroKey(LESSON_GROUPS, T.hero);
   const back = story.waiting(), backFirst = back && !!storyLesson && lessonDone(T.hero, storyLesson);   // (the form's lesson passed: back to the story next)
   const pick = backFirst ? null : suggested(list);
-  const card = (x) => {
-    const L = x.L;
-    if (!x.open) return '<div class="lb-card sealed"><b>' + (L.form ? N.sealed : N.sealedPower) + '</b><span>Opens when the story teaches it</span></div>';
-    const fresh = !x.done && L.group !== 'basics';
-    return '<div class="lb-card' + (x.done ? ' done' : '') + (pick === x ? ' sel' : '') + '" data-lesson="' + L.id + '">' +
-      (fresh ? '<i class="lb-new">NEW</i>' : '') + '<b>' + esc(L.name) + '</b><span>' + esc(L.sub) + '</span>' +
-      '<em>' + L.steps.filter(s => !s.needs || storyReached(s.needs)).length + ' steps' + (x.done ? ' · passed' : '') + '</em></div>';
-  };
+  // the next lesson leads, told in full; the rest are names, and the one pointed at says what it teaches under the list
+  const steps = (L) => L.steps.filter(s => !s.needs || storyReached(s.needs)).length + ' steps';
+  const row = (x) => '<div class="lb-row' + (x.done ? ' done' : '') + '" data-lesson="' + x.L.id + '"><b>' + esc(x.L.name) + '</b><span>' + esc(x.L.sub) + ' · ' + steps(x.L) + '</span></div>';
+  const sec = (name, xs, note) => { const rows = xs.filter(x => x.open && x !== pick); return !rows.length && !note ? '' :
+    '<div class="lb-sec">' + name + '<span>' + note + '</span></div><div class="lb-rows">' + rows.map(row).join('') + '</div>'; };
   const basics = list.filter(x => x.L.group === 'basics'), more = list.filter(x => x.L.group !== 'basics');
   const nb = basics.filter(x => x.done).length;
-  const line = T.hero === 'trooper'   // (the trooper's lessons, in the Captain's words)
-    ? (nb < basics.length ? 'Basics first, trooper. Same as Kamino.' : 'Run it again until you stop thinking about it.')
-    : nb < basics.length
-    ? (T.hero === 'mando' ? 'The basics first, foundling. Then the forge has more for you.' : 'The basics first, my young Padawan. Every form begins with them.')
-    : more.some(x => x.open && !x.done)
-      ? (T.hero === 'mando' ? 'The forge has made you something new. Learn it here before you take it into a fight.' : 'You have learned something new out there. Come, practise it here, where the cost of a mistake is small.')
-      : (T.hero === 'mando' ? 'Train what you like. When the forge makes you more, I will teach it here.' : 'Train what you wish. Each form the masters teach you opens its own lesson here.');
-  board.innerHTML = '<div class="cc-inner hero-' + T.hero + '"><div class="cc-act">TRAINING</div><h1 class="cc-title">THE LESSONS</h1>' +
-    '<div class="cc-voice"><div class="cc-who">' + heroKey(TEACHER, T.hero) + '</div><p>' + line + '</p></div>' +
-    '<div class="lb-sec">' + N.basics + '<span>' + nb + ' / ' + basics.length + '</span></div><div class="lb-grid">' + basics.map(card).join('') + '</div>' +
-    '<div class="lb-sec">' + N.more + '<span>' + more.filter(x => x.open).length + ' open</span></div><div class="lb-grid">' + more.map(card).join('') + '</div>' +
+  const line = T.hero === 'trooper' ? 'Run it again until you stop thinking about it.'   // (nothing left to pass: the teacher's word)
+    : T.hero === 'mando' ? 'Train what you like. When the forge makes you more, I will teach it here.'
+    : 'Train what you wish. Each form the masters teach you opens its own lesson here.';
+  const sealed = more.filter(x => !x.open).length;   // (counted, never named)
+  const lead = pick
+    ? '<div class="lb-lead" data-lesson="' + pick.L.id + '"><div class="cc-who">' + (nb || pick.L.group !== 'basics' ? 'NEXT LESSON' : 'START HERE') + '</div><b>' + esc(pick.L.name) + '</b>' +
+      '<p>' + esc(pick.L.sub) + '</p><em>' + steps(pick.L) + '</em></div>'
+    : '<div class="cc-voice"><div class="cc-who">' + (backFirst ? 'YOUR STORY' : heroKey(TEACHER, T.hero)) + '</div><p>' + (backFirst ? 'It waits where you left it.' : line) + '</p></div>';
+  board.innerHTML = '<div class="cc-inner hero-' + T.hero + '"><h1 class="cc-title">TRAINING</h1>' + lead +
     '<div class="cc-btns"><div class="btn" data-leave="1">' + (back ? 'MAIN MENU' : 'LEAVE TRAINING') + '</div>' +
     (back && !backFirst ? '<div class="btn" data-story="1">RETURN TO STORY</div>' : '') +
-    (pick ? '<div class="btn primary go" data-go="1">' + esc(pick.L.name) + '</div>' : '') +
+    (pick ? '<div class="btn primary go" data-go="1">START</div>' : '') +
     (backFirst ? '<div class="btn primary go" data-story="1">RETURN TO STORY</div>' : '') + '</div>' +
-    '<div class="cc-hint">' + (backFirst ? 'Your story waits where you left it · Enter returns to it · or pick any open lesson' : 'Pick any open lesson · Enter starts the highlighted one · TAB pauses') + '</div></div>';
+    '<div class="lb-list">' + sec(N.basics, basics, nb + ' / ' + basics.length) +
+    sec(N.more, more, sealed ? '<u class="lb-sealed" data-n="' + sealed + '">' + sealed + ' more as the story teaches them</u>' : '') + '</div></div>';
   board.dataset.pick = pick ? pick.L.id : backFirst ? 'story' : '';
   board.classList.add('open');
   G.skillSelect = true; G.cardUp = true;   // freeze the field and keep the pause screen away while the cursor is free

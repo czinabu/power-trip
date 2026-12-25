@@ -29,9 +29,10 @@ const _m = new THREE.Matrix4(), _inv = new THREE.Matrix4(), _a = new THREE.Vecto
    pack: { joint, x, y, front, back } a box worn over the cloth (the jetpack), in its joint's frame: half as wide as it is,
    its underside, its near face and its far one. The cloth hangs between it and the body, and swings free below it
    sparse: pushed out of the body on every second pass only (a big cape over many capsules, for a third less)
+   steady: { speed, accel, turn, spin } the most of its wearer's motion it feels (see carryAlong)
    root (vis: the mesh lives under it so it hides with the hero), passes (constraint passes a step: a wide, short cloth on a
    tight leash holds together with fewer), over: the cloth this one lies on (made first), which it never sinks into */
-export function makeCloth({ anchor, W, Hn, rest, thick, capsules, root, material, outlineMaterial, slack = 0.5, loose = 0, pull = 0.004, pack = null, paint = null, passes = ITER, sparse = false, over = null }){
+export function makeCloth({ anchor, W, Hn, rest, thick, capsules, root, material, outlineMaterial, slack = 0.5, loose = 0, pull = 0.004, pack = null, paint = null, passes = ITER, sparse = false, over = null, steady = null }){
   const n = W * Hn;
   const local = [];
   for (let r = 0; r < Hn; r++) for (let c = 0; c < W; c++)
@@ -93,6 +94,7 @@ export function makeCloth({ anchor, W, Hn, rest, thick, capsules, root, material
   const C = { mesh, anchor, root, W, Hn, n, local, pos, prev, links, lk, ll, lw, tether, reach, pull, passes, thick, capsules, pack, sparse, over, h: H, live: false, wound: null, scale: 1,
               pin: new Float32Array(n * 3), pin0: new Float32Array(n * 3), pin1: new Float32Array(n * 3),
               segs: new Float32Array(capsules.length * 7), segs0: new Float32Array(capsules.length * 7), segs1: new Float32Array(capsules.length * 7) };
+  C.steady = steady;
   resetCloth(C);
   return C;
 }
@@ -112,6 +114,7 @@ export function resetCloth(C){
     C.pos[i*3] = C.prev[i*3] = _p.x; C.pos[i*3+1] = C.prev[i*3+1] = _p.y; C.pos[i*3+2] = C.prev[i*3+2] = _p.z;
   }
   C.h = H;
+  C.feel = null;   // (its wearer's motion is read afresh)
   pinAll(C, C.pin1); capsules(C, C.segs1);
   writeMesh(C);
 }
@@ -194,6 +197,32 @@ function step(C, segs, floor, iters = ITER, h = H, air = true){
     if (C.pack && it >= iters - 2) packOut(C);
   }
   for (let i = W; i < C.n; i++) if (P[i*3+1] < floor) P[i*3+1] = floor;
+}
+
+/* A STEADY CLOTH (C.steady): a boss turns on his heel at 15 radians a second, is thrown into a charge in a single frame and
+   straightens out of a cut in another. Cloth that felt all of that would be cracked like a whip and never settle, so it feels
+   only so much of its wearer's motion: speed (m/s), accel (m/s²), turn (rad/s, about any axis), spin (rad/s²). The rest carries
+   it along bodily, where it was and last frame's body with it, so that adds no speed to the cloth */
+const _way = new THREE.Vector3(), _spin = new THREE.Vector3(), _q = new THREE.Quaternion(), _dq = new THREE.Quaternion();
+const feelMore = (felt, now, most, gain) => { now.clampLength(0, most).sub(felt).clampLength(0, gain); felt.add(now); };
+function carryAlong(C, dt){
+  const F = C.feel, S = C.steady, i0 = (C.W >> 1) * 3, T = C.pin1;
+  _p.set(T[i0], T[i0+1], T[i0+2]); C.root.matrixWorld.decompose(_a, _q, _b);
+  if (!F){ C.feel = { at: _p.clone(), q: _q.clone(), v: new THREE.Vector3(), w: new THREE.Vector3() }; return; }
+  // how it moved this frame, and how much of that the cloth feels
+  feelMore(F.v, _way.subVectors(_p, F.at).divideScalar(dt), S.speed, S.accel * dt);
+  _way.subVectors(_p, F.at).addScaledVector(F.v, -dt);
+  _dq.copy(F.q).invert().premultiply(_q); if (_dq.w < 0) _dq.set(-_dq.x, -_dq.y, -_dq.z, -_dq.w);
+  _spin.set(_dq.x, _dq.y, _dq.z); const half = _spin.length();
+  _spin.multiplyScalar(half > 1e-7 ? 2 * Math.atan2(half, _dq.w) / half / dt : 0);
+  feelMore(F.w, _spin, S.turn, S.spin * dt);
+  // the rest of it, about where it hangs: turned there, then taken along
+  const w = F.w.length(), at = F.at; F.q.copy(_q);
+  if (w > 1e-6) _dq.multiply(_q.setFromAxisAngle(_spin.copy(F.w).divideScalar(-w), w * dt));
+  const along = (A, i) => { _a.set(A[i], A[i+1], A[i+2]).sub(at).applyQuaternion(_dq).add(at).add(_way); A[i] = _a.x; A[i+1] = _a.y; A[i+2] = _a.z; };
+  for (let i = 0; i < C.n * 3; i += 3){ along(C.pos, i); along(C.prev, i); along(C.pin0, i); }
+  for (let i = 0; i < C.segs0.length; i += 7){ along(C.segs0, i); along(C.segs0, i + 3); }
+  at.copy(_p);
 }
 
 /* a cloth laid over another (the tabard's tails on the tunic's skirt): each particle is kept on the outer side of the
@@ -325,6 +354,7 @@ export function stepCloth(target, dt, floor = -Infinity, view = null, lean = fal
        and at 144 Hz the cape's collar trailed the shoulders on the frames it skipped) */
     [C.pin0, C.pin1] = [C.pin1, C.pin0]; [C.segs0, C.segs1] = [C.segs1, C.segs0];
     pinAll(C, C.pin1); capsules(C, C.segs1);
+    if (C.steady) carryAlong(C, dt);
     const n = Math.max(1, Math.min(4, Math.round(dt / H))), h = Math.min(dt, 4 * H) / n;
     for (let j = 1; j <= n; j++){
       const f = j / n, g = 1 - f;

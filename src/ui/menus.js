@@ -480,7 +480,7 @@ export function refreshGateLock(){
   const el = document.getElementById('mode-gate'); if (!el) return;
   const un = gateOpen(), md = el.querySelector('.md'), run = un && gateRun();
   el.classList.toggle('locked', !un);
-  if (md) md.innerHTML = !un ? lockTag() + 'Beat any hero\'s campaign' : run ? 'Continue · ' + resumeProgressOf(run) : 'Any 1 to 4 heroes, five chapters' + (gateBeaten() ? ' · <span class="ok">✓</span> beaten' : '');
+  if (md) md.innerHTML = !un ? lockTag() + 'Beat any campaign' : run ? 'Continue · ' + resumeProgressOf(run) : '5 chapters' + (gateBeaten() ? ' · <span class="ok">✓</span> beaten' : ', 1 to 4 heroes');
   el.title = un ? 'The shared campaign after the three stories, for any mix of heroes' : 'Act IV opens once you have beaten the campaign with any hero';
 }
 const resumeProgressOf = (run) => { const was = G.resumeRun; G.resumeRun = run; try { return resumeProgress() + ' · ' + resumeLabel().replace(/^CHAPTER \d+ · /, ''); } finally { G.resumeRun = was; } };
@@ -533,7 +533,7 @@ function refreshCampaignMark(){
   const md = document.querySelector('#mode-campaign .md'); if (!md) return;
   const done = localStorage.getItem('sw_camp_' + G.hero) === '1';
   md.innerHTML = canResume() ? resumeProgress() + ' · ' + resumeLabel().replace(/^CHAPTER \d+ · /, '')
-               : '13 chapters, three acts' + (done ? ' · <span class="ok">✓</span> beaten' : '');
+               : '13 chapters' + (done ? ' · <span class="ok">✓</span> beaten' : '');
   refreshTiles();
   document.dispatchEvent(new Event('campaignmark'));   // (the NEW GAME+ button follows the hero: ui/saves-ui.js)
 }

@@ -1,20 +1,20 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
-// Planted-foot gait: the stride clock advances by distance travelled, each foot follows a stance/swing path whose
-// ground contact moves back at exactly the body's speed, and two-bone leg IK puts the ankle on that path. So feet
-// plant and push instead of swinging on a sine and skating, steps lengthen and quicken with speed, walking has
-// both feet down for a moment and running has a flight phase. Strafing and backpedalling use the same paths in the
-// direction of travel. Also tracks acceleration for the body's lean (animation.js poseBody).
+// Planted-foot gait: the stride clock advances by distance travelled, each foot follows the hero's own stride
+// (data/strides.js, worked out in anim/stride.js), whose ground contact moves back at exactly the body's speed, and
+// two-bone leg IK puts the ankle on that path. So feet plant and push instead of skating, steps lengthen and quicken with
+// speed, walking has both feet down for a moment and running has a flight phase. Going sideways the hips turn to the way he
+// is going; going backwards the same stride runs in reverse, toes first. Also tracks acceleration (animation.js poseBody).
 
 import * as THREE from 'three';
 import { clamp } from '../../utils.js';
-import { player } from '../../state.js';
+import { G, player } from '../../state.js';
 import { GAIT } from '../../data/movement.js';
 import { DIM } from '../model/rig.js';
 import { groundAt, STEP_UP } from '../../world/collision.js';
-import { MOCAP_ON, LEG, mocapStride, mocapFoot, mocapBody } from './mocap.js';
+import { strideAt, strideFoot, strideBody } from './stride.js';
 import { footDust } from '../../fx/footdust.js';
 
-const TAU = Math.PI * 2;
+const TAU = Math.PI * 2, LEG = DIM.thigh + DIM.shin;
 const _inv = new THREE.Matrix4(), _hinv = new THREE.Matrix4(), _p = new THREE.Vector3(), _q = new THREE.Vector3(), _h = new THREE.Vector3();
 const SCALE = 1.18;                                   // hero model scale (model/index.js): world metres → rig units
 export const ANK = DIM.hipY - 0.06 - DIM.thigh - DIM.shin;   // ankle height above the floor with the legs straight
@@ -43,47 +43,40 @@ export function advanceGait(dt, speed, style){
   }
   g.pvx = player.moveVel.x; g.pvz = player.moveVel.z;
   // SETTING OFF — the stride picks up from the feet he is standing on: the one behind is the one that swings first
-  if (speed > GAIT.blendFrom && !(g.w > 0) && player.rig && MOCAP_ON){
+  if (speed > GAIT.blendFrom && !(g.w > 0) && player.rig){
     const along = L => { _p.setFromMatrixPosition(L.ank.matrixWorld); return _p.x * player.moveVel.x + _p.z * player.moveVel.z; };
-    const d = mocapStride(speed, player.walking).duty;
+    const d = strideAt(G.hero, speed, player.walking).duty;
     g.cyc = Math.floor(g.cyc) + (along(player.rig.legL) < along(player.rig.legR) ? d[0] : d[1] + 0.5);
   }
-  const run = smooth(GAIT.runFrom, GAIT.runAt, speed);
-  // the motion-captured stride (anim/mocap.js) sets the step length and the feet's time on the ground; without it
-  // the procedural stride does
   // (its shape follows the speed a beat behind: a hard stop crosses from a sprint's stride to a walk's in four frames, and a
   // foot mid-swing jumped through the difference)
   g.shape = g.w > 0 && speed < g.shape ? g.shape + (speed - g.shape) * Math.min(1, dt * GAIT.shapeRate) : speed;
-  const mc = MOCAP_ON ? mocapStride(g.shape, player.walking) : null;
-  const stepWant = (mc ? mc.stride / 2 : Math.min(GAIT.step[0] + GAIT.step[1] * speed, GAIT.step[2]))
-                   * (style.amp || 1) * (player.walking ? GAIT.walkStride : 1);
-  g.step += (stepWant - g.step) * Math.min(1, dt * 6);   // eased, so a speed change doesn't jolt the foot targets
+  const mc = strideAt(G.hero, g.shape, player.walking), W = player._weight, rev = W ? W.rev : 0;
+  // (going backwards or crossing over sideways the steps are shorter and quicker)
+  const stepWant = mc.stride / 2 * (style.amp || 1) * (1 - GAIT.backStep * rev) * (1 - GAIT.sideStep * (g.side || 0));
+  g.step += (stepWant - g.step) * Math.min(1, dt * 6);   // eased, so a speed change doesn't jolt the foot targets, and the first steps off the mark are short
+  g.step = Math.max(g.step, speed / GAIT.cadence);       // ...but never a blur of feet
   g.cyc += speed * dt / (2 * g.step);                   // one cycle = two steps
-  g.run = run;
   g.dt = dt;
   g.mc = mc;
-  g.dutyF = mc ? mc.duty : null;
-  g.duty = mc ? (mc.duty[0] + mc.duty[1]) / 2 : lerp(GAIT.duty[0], GAIT.duty[1], run);
-  g.body = mc ? mocapBody(mc, g.cyc % 1) : null;   // the pelvis and chest for this moment of the stride
-  g.lift = lerp(GAIT.lift[0], GAIT.lift[1], run) * (style.lift || 1);
-  g.mcLift = style.mcLift ?? 1;   // (a guard walk keeps the captured stride's feet lower: animation.js)
+  g.dutyF = mc.duty;
+  g.body = strideBody(mc, g.cyc % 1, g.body || {});   // the pelvis, chest and arms for this moment of the stride
+  g.ahead = strideBody(mc, (g.cyc + 0.12) % 1, _b).pump;   // (the arms a little further on: a saber's guard follows its mark a beat late)
+  g.lift = style.lift || 1;
+  g.amp = style.amp || 1;
+  g.mcLift = style.mcLift ?? 1;   // (a guard walk keeps the feet lower: animation.js)
   // (a hard start is at full speed in two frames and a hard stop at none in four: the legs take a beat to fall into the
   // stride, and to come out of it)
-  g.w = clamp(smooth(GAIT.blendFrom, GAIT.blendTo, speed), (g.w || 0) - dt * GAIT.blendOut, (g.w || 0) + dt * GAIT.blendIn);
-  // the old sine stride had the left thigh furthest forward at sin(ph) = -1: keep that relation for the arms
+  g.w = clamp(smooth(GAIT.blendFrom, GAIT.blendTo, speed), (g.w || 0) - dt * (GAIT.blendOut + (W ? W.b * GAIT.brakeOut : 0)), (g.w || 0) + dt * GAIT.blendIn);
   player.runPhase = g.cyc * TAU - Math.PI / 2;
   return g;
 }
 
-/* Hip height offset for the gait: lower at a run, dipping at each footfall (mid-stance of either foot). */
+/* Hip height offset for the gait: a runner's legs never straighten under him, and the hips dip as each foot takes his
+   weight and rise as he leaves the ground (`style.bob`: how much of that a form shows; a longer stride sits lower). */
 export function gaitHipOffset(g, style){
-  if (!g || !(g.w > 0)) return 0;
-  // the captured bob, about the captured hip height (a runner's legs never straighten under them)
-  if (g.body) return (g.body.y * ((style.bob || 0.4) / 0.4) - (1 - g.mc.hipH) * LEG) * g.w;
-  const p = g.cyc % 1;
-  const bob = lerp(GAIT.bob[0], GAIT.bob[1], g.run) * ((style.bob || 0.4) / 0.4);
-  const dip = 0.5 + 0.5 * Math.cos(TAU * 2 * (p - g.duty / 2));   // 1 at each foot's mid-stance
-  return -(GAIT.runDrop * g.run + bob * dip) * g.w;
+  if (!g || !(g.w > 0) || !g.mc) return 0;
+  return (g.body.y * Math.sqrt((style.bob || 0.4) / 0.4) - (1 - g.mc.hipH) * LEG - Math.max(0, g.amp - 1) * 0.14) * g.w;
 }
 
 /* Leg angles for both feet on their gait paths. `fwd`/`right` is the direction of travel in the body's frame (unit).
@@ -92,10 +85,11 @@ export function gaitHipOffset(g, style){
    speed or the stride shape changes under it (a hard stop, a turn). Its swing then starts from wherever the lock
    left it and blends back onto the path. `base` ([[x, z], [x, z]] per foot, rig units, body frame) moves each foot's
    track off the plain hip line: a guard walk (data/poses.js FOOTWORK walk) keeps the stance's width and stagger in
-   the stride. Returns [hip pitch, knee bend, hip roll, ankle] for the left leg, then the right. */
-export function gaitLegs(g, fwd, right, R, vis, base = null){
-  const out = [];
-  const sweep = 2 * g.step * g.duty / SCALE;   // ground contact distance per footfall, rig units
+   the stride. `hipYaw` is how far the hips are turned toward the way he is going and `rev` how much of him is going
+   backwards (anim/stride.js turnHips). Returns [hip pitch, knee bend, hip roll, ankle] for the left leg, then the right. */
+const _f = {}, _r = {}, _b = {};
+export function gaitLegs(g, fwd, right, R, vis, base = null, hipYaw = 0, rev = 0){
+  const out = [], ch = Math.cos(hipYaw), sh = Math.sin(hipYaw), rolls = g.rolls || (g.rolls = [0, 0]);
   // the legs are solved in the pelvis' frame: the captured stride tips and turns the pelvis under the body
   R.hips.updateMatrix();
   _hinv.copy(R.hips.matrix).invert();
@@ -111,32 +105,18 @@ export function gaitLegs(g, fwd, right, R, vis, base = null){
   const carry = g.carry || (g.carry = [new THREE.Vector3(), new THREE.Vector3()]), paths = g.paths || (g.paths = [null, null]), ck = Math.exp(-(g.dt || 0) * GAIT.carryRate);
   [0, 0.5].forEach((off, i) => {                // left foot, then right half a cycle later
     const side = i === 0 ? -1 : 1;
-    const p = (g.cyc + off) % 1;
-    let s, lift, toe, u, side2 = 0, swing = p >= (g.dutyF ? g.dutyF[i] : g.duty);
-    if (g.mc){
-      // CAPTURED — the foot's real path: heel strike, roll, toe-off, the heel kicking up and the reach through,
-      // stretched to the stride actually taken
-      const d = g.dutyF[i], f = mocapFoot(g.mc, i, p, 2 * g.step / SCALE);
-      u = swing ? (p - d) / (1 - d) : p / d;
-      s = f.s; lift = f.h * g.w * g.mcLift; toe = f.toe * (0.4 + 0.6 * g.mcLift); side2 = f.x;
-    } else if (!swing){
-      // STANCE — on the path the foot slides back under the body at exactly the travel speed (still in the world)
-      u = p / g.duty;
-      s = sweep * (0.5 - u); lift = 0;
-      toe = u > 0.75 ? (u - 0.75) / 0.25 * 0.45 : u < 0.12 ? -0.18 * (1 - u / 0.12) : 0;   // heel strike, roll, toe-off
-    } else {
-      // SWING — peel off behind, the heel kicks up (more at a run), reach through and set down ahead. The path leaves
-      // and arrives at the stance's speed (a Hermite curve with those end tangents), so the foot lifts off and sets
-      // down still in the world instead of skidding in
-      u = (p - g.duty) / (1 - g.duty);
-      const u2 = u * u, u3 = u2 * u;
-      const m = -sweep / g.duty * (1 - g.duty);   // the stance's foot velocity, in swing-u units
-      s = (2*u3 - 3*u2 + 1) * -sweep/2 + (u3 - 2*u2 + u) * m + (-2*u3 + 3*u2) * sweep/2 + (u3 - u2) * m;
-      lift = Math.sin(Math.PI * Math.pow(u, 0.75)) * g.lift / SCALE * g.w;
-      toe = lerp(0.5, -0.1, u);
-    }
-    // the path point in the hero group's frame, then into the (leaning) body's frame
-    const gz = s * fwd + hipZ + (base ? base[i][1] : 0), gx = DIM.hipX * side + s * right + side2 + hipXo + (base ? base[i][0] : 0), gy = ANK + lift - vis.position.y / SCALE;
+    const p = (g.cyc + off) % 1, d = g.dutyF[i], swing = p >= d, u = swing ? (p - d) / (1 - d) : p / d, SR = 2 * g.step / SCALE;
+    // the foot's path: down on it, rolling up over the ball, the heel kicking up, the knee driving through and the reach.
+    // Backwards it is the same path run the other way in time: toes down first behind him, rolling back onto the heel
+    const f = strideFoot(g.mc, i, p, SR, _f);
+    let s = f.s, lift = f.h, toe = f.toe, roll = f.roll;
+    if (rev > 0.001){ const b = strideFoot(g.mc, i, (d - p + 1) % 1, SR, _r); s = lerp(s, -b.s, rev); lift = lerp(lift, b.h, rev); toe = lerp(toe, b.toe, rev); roll = lerp(roll, b.roll, rev); }
+    if (swing) lift *= 1 + (g.lift - 1) * 0.6 * Math.sin(Math.PI * u);   // (a form's own knee lift)
+    lift *= g.w * g.mcLift; toe *= 0.4 + 0.6 * g.mcLift; roll *= g.w * g.mcLift;
+    // the path point in the hero group's frame, then into the (leaning) body's frame. The feet run on their own tracks either
+    // side of the hips, which turn with them
+    const lat = DIM.hipX * side + f.x * (1 - (g.side || 0) * 0.6);
+    const gz = s * fwd - lat * sh + hipZ + (base ? base[i][1] : 0), gx = lat * ch + s * right + hipXo + (base ? base[i][0] : 0), gy = ANK + lift - vis.position.y / SCALE;
     const ty = gy * cl - gz * sl;
     _p.set(gx * cr - ty * sr, gx * sr + ty * cr, gy * sl + gz * cl);
     // thrown the other way in a frame (a heavy gun's kick on the run, a knockback), the path jumps: the foot carries over
@@ -159,12 +139,13 @@ export function gaitLegs(g, fwd, right, R, vis, base = null){
         locks[i].copy(_q).applyMatrix4(vis.matrixWorld); locks[i].y = y;
       }
       _p.copy(locks[i]).applyMatrix4(_inv);
-      _p.y += lift;   // the heel rising off the ground toward toe-off (the captured stride; 0 for the procedural one)
+      _p.y += lift; _p.z += roll * ch; _p.x += roll * sh;   // the heel comes up over the planted ball of the foot
+      rolls[i] = roll;
     } else {
       if (locks[i]){
         // lift off from where the lock actually is, then ease back onto the path through the swing
         _q.copy(locks[i]).applyMatrix4(_inv);
-        offs[i][0] = _q.x - _p.x; offs[i][1] = _q.z - _p.z;
+        offs[i][0] = _q.x + rolls[i] * sh - _p.x; offs[i][1] = _q.z + rolls[i] * ch - _p.z;
         locks[i] = null;
       }
       const fade = 1 - u * u * (3 - 2 * u);

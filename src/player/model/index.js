@@ -48,7 +48,7 @@ export function buildHeroModel(target, lookIn = {}, only = null){
   if (look.jedi.saber != null) for (const o of [target.blade.glow.material, target.blade.light]) o.color.setHex(look.jedi.saber);
   target.vis = R.vis;
   target.rig = {
-    hips: R.hips, torso: R.torso, chest: R.chest, head: R.head, back: R.back, cape: R.cape,
+    hips: R.hips, waist: R.waist, torso: R.torso, chest: R.chest, head: R.head, back: R.back, cape: R.cape,
     skirt: R.skirt, flaps: R.flaps, legL: R.legL, legR: R.legR, armL: R.armL, armR: R.armR, sockets: R.sockets,
   };
   target.mandoParts = mando.parts;

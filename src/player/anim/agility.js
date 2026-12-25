@@ -8,7 +8,8 @@ import { clamp } from '../../utils.js';
 import { G, player, isGunner } from '../../state.js';
 import { AGILITY, MANDO_AGILITY } from '../../data/agility.js';
 import { FORM_OF } from '../../data/poses.js';
-import { MOCAP_ON, mocapAirLegs, airPhase, mocapFlip, flipTurn, flipLegs } from './mocap.js';
+import { mocapFlip, flipTurn, flipLegs } from './mocap.js';
+import { airLegs } from './air.js';
 import { MOCAP_MOVES } from '../../data/mocap.js';
 import { MANDO_MOBILITY } from '../../data/mobility.js';
 import { TROOPER, gunLook } from '../../data/trooper.js';
@@ -79,6 +80,8 @@ const slideHold = p => { const a = clamp(p / 0.16, 0, 1), b = clamp((p - 0.6) / 
 /* The POP-UP out of the slide: the trailing foot plants under the hips and the chest comes forward over it, so he rises
    straight back onto his feet on the slide's momentum instead of unfolding upright. 0 → 1 → 0 over the last 40%. */
 export const slidePop = p => { const a = clamp((p - 0.58) / 0.24, 0, 1), b = clamp((p - 0.84) / 0.16, 0, 1); return a * a * (3 - 2 * a) * (1 - b * b * (3 - 2 * b)); };
+// thrown right back as he goes down, then coming up over his hips as the skid spends itself
+const slideSettle = p => { const k = clamp((p - 0.14) / 0.44, 0, 1); return 1.12 - 0.34 * k * k * (3 - 2 * k); };
 const SLIDE_POP = 0.42;
 const POP_DROP = 0.6;     // share of the slide's hip drop the pop-up's squat keeps   // how far forward (rad) the chest comes over the planted foot at the top of the pop-up
 
@@ -126,7 +129,7 @@ export function flipBody(dt, vis, fl){
   // a tilt or bank that gets there early and stays through the middle; a slide drops in fast (a runner sits into it
   // in about a sixth of a second), holds, and rises out at the end
   const hold = fl.legs === 'kneeslide' ? slideHold(p) : Math.sqrt(arc);
-  const rx = (fl.somer || 0) * TAU * e + (fl.pitch || 0) * hold + (fl.legs === 'kneeslide' ? SLIDE_POP * slidePop(p) : 0);
+  const rx = (fl.somer || 0) * TAU * e + (fl.pitch || 0) * hold * (fl.legs === 'kneeslide' ? slideSettle(p) : 1) + (fl.legs === 'kneeslide' ? SLIDE_POP * slidePop(p) : 0);
   const ry = ((fl.spin || 0) + (fl.twist || 0)) * s * TAU * (fl.twist && !fl.spin ? clamp((e - 0.15) / 0.7, 0, 1) : e);
   const rz = (fl.roll || 0) * s * TAU * e + ((fl.tilt || 0) + (fl.bank || 0)) * s * hold;
   vis.rotation.set(rx, ry, rz);
@@ -157,10 +160,11 @@ const LEGS = {
   reach:  [-0.42, 0.5, -0.12, 0.28, 0.08],
   straddle: [-1.35, 0.06, -1.35, 0.06, 0.8],   // both legs thrown out wide and straight in front: Shii-Cho's broad leap
   balestra: [0.42, 0.22, -0.95, 0.5, 0.05],    // the fencer's leap: the weapon-side leg reaching ahead, the back leg trailing straight
+  pivot:  [-0.95, 1.55, 0.1, 0.22, 0.03],   // a spinning dodge: turned on the ball of one foot, the other knee gathered in
   kneel:  [-1.25, 1.45, 0.25, 2.25, 0.18],   // the R (back) knee goes down: a superhero landing
-  kneeslide: [-0.55, 2.4, -0.95, 0.02, 0.6],   // a baseball slide: the right leg straight out along the ground, the left knee dropped out to the side with its shin folded under the lead leg (the splay is that knee's)
+  kneeslide: [-0.55, 2.4, -0.7, 0.04, 0.6],   // a baseball slide: the right leg straight out along the ground, the left knee dropped out to the side with its shin folded under the lead leg (the splay is that knee's)
 };
-function poseLegs(R, dr, shape, w, rate){
+export function poseLegs(R, dr, shape, w, rate){
   const [lh, lk, rh, rk, sp] = shape;
   R.legL.hip.rotation.x  = dr(R.legL.hip.rotation.x,  lh * w, rate);
   R.legL.knee.rotation.x = dr(R.legL.knee.rotation.x, lk * w, rate);
@@ -266,6 +270,10 @@ export function jediAirLegs(dt, dr, R){
       const m = cap === MOCAP_MOVES.front ? MOCAP_MOVES.back : cap;   // (a front tuck folds like a back tuck)
       poseLegs(R, dr, flipLegs(m, flipP(fl)), 1, 22);
     } else if (fl.legs === 'kneeslide') slideLegs(R, dr, flipP(fl), env);
+    else if (fl.spin && legs === 'stride'){   // a SPINNING DODGE: he shoves off wide, gathers the knee in to whip round, and opens out again to plant
+      const p = flipP(fl), g = smooth(p / 0.35) * (1 - smooth((p - 0.55) / 0.3));
+      poseLegs(R, dr, mixLegs(mixLegs(LEGS.reach, LEGS.stride, env), LEGS.pivot, g), 1, 24);
+    }
     else poseLegs(R, dr, mixLegs(LEGS.reach, LEGS[legs] || LEGS.tuck, env), 1, 22);
     return true;
   }
@@ -285,17 +293,7 @@ export function jediAirLegs(dt, dr, R){
     poseLegs(R, dr, L.side > 0 ? b : [b[2], b[3], b[0], b[1], b[4]], 1, 18);
     return true;
   }
-  // a plain jump: the captured jump's legs (anim/mocap.js), unless the style turns a twist through a tuck
-  if (MOCAP_ON && !player._airSpin){
-    poseLegs(R, dr, [...mocapAirLegs(airPhase(player._vy0, player.vy), player._vy0), 0.05], 1, 16);
-    return true;
-  }
-  // otherwise it reads its phase off the vertical speed: drive the knee on the way up, tuck at the top, reach down
-  const vy = player.vy;
-  const up = clamp((vy - 1) / 6, 0, 1), down = clamp((-vy - 2) / 6, 0, 1);
-  const top = LEGS.tuck.map(v => v * A.jump.tuck * 0.8);
-  const shape = up > 0 ? mixLegs(top, LEGS.hurdle.map(v => v * 0.75), up) : mixLegs(top, LEGS.reach, down);
-  poseLegs(R, dr, shape, 1, 11);
+  poseLegs(R, dr, airLegs(A.jump.tuck), 1, 22);   // a plain jump or fall (anim/air.js)
   return true;
 }
 
@@ -327,7 +325,7 @@ export function jediAgilityPost(dt, dr, vis, R, ctx){
     player._airSpin = { t: 0, dur: 0.56, side: player.moveVel.x * Math.cos(G.yaw) - player.moveVel.z * Math.sin(G.yaw) > 0 ? -1 : 1 };
   player._agiGrounded = player.grounded;
   if (player._airSpin && (player.flip || player.slamming || player.grounded)){ settleYaw(vis, player._airSpin.ry); player._airSpin = null; }   // (cut short: no snap back)
-  if (player.flip && (!player.slamming || player.flip.rush)) flipBody(dt, vis, player.flip);
+  if (player.flip && (!player.slamming || player.flip.rush)){ flipBody(dt, vis, player.flip); if (player.flip && player.flip.legs !== 'kneeslide') offFloor(R, vis); }
   else if (player._airSpin){
     const sp = player._airSpin; sp.t += dt;
     const p = clamp(sp.t / sp.dur, 0, 1);
@@ -356,13 +354,6 @@ export function jediAgilityPost(dt, dr, vis, R, ctx){
   if (player.flip && player.flip.drop){
     const fl = player.flip, h = fl.hold ?? Math.sqrt(fl.env || 0);
     player._agiDrop = Math.max(player._agiDrop, fl.drop * (fl.legs === 'kneeslide' ? Math.max(h, POP_DROP * slidePop(fl.p || 0)) : h));
-  }
-  // the run: hips swing with the legs and the shoulders counter them; the free hand pumps (sway.off in animateArms)
-  const run = player.grounded && !player.flip && player.atkT <= 0 && !ctx.planted ? clamp(ctx.inten, 0, 1.2) : 0;
-  const tw = Math.sin(ctx.ph) * run * (A.run.twist || 1);
-  if (!(player._gait && player._gait.body)){   // (the motion-captured stride turns the hips and shoulders itself)
-    R.hips.rotation.y = dr(R.hips.rotation.y, tw * 0.16, 16);
-    if (run > 0.05 && player.castT <= 0) R.torso.rotation.y = -tw * 0.24;
   }
 }
 
@@ -427,6 +418,11 @@ function lowest(R, vis){
   for (const A of [R.armL, R.armR]){ at(A.sh, 0.13); at(A.el, 0.08); }
   for (const L of [R.legL, R.legR]){ at(L.knee, 0.09); at(L.ank, 0.09); }
   return low;
+}
+// no part of a turning body goes under the floor: whatever would is carried over it
+function offFloor(R, vis){
+  const over = Math.max(0, player.group.position.y - (player.groundY || 0));
+  if (over < 1.2) vis.position.y += Math.max(0, -over - lowest(R, vis));
 }
 /* THE ARC TROOPER'S COMBAT ROLL (player/trooper/roll.js): down off his feet, over the shoulders and the back in a ball,
    his boots planted under him while he is still leaning back, and up out of the squat (backward when he rolls back, his
@@ -499,7 +495,7 @@ function mandoBody(dt, dr, vis, R, fl){
     const sp = Math.hypot(player.moveVel.x, player.moveVel.z);
     if (sp > 1) fl.face = Math.atan2(player.moveVel.x, player.moveVel.z);   // the skid steers: keep facing it
     const hold = smooth(p / 0.2) * (1 - smooth((p - 0.66) / 0.34));
-    pitch = -S.lean * hold + S.pop * slidePop(p);   // lying back into it, then the chest over the planted foot in the pop-up
+    pitch = -S.lean * hold * slideSettle(p) + S.pop * slidePop(p);   // lying back into it, then the chest over the planted foot in the pop-up
     bank = -S.roll * hold;   // a touch onto the left hip
     fl.hold = hold;          // (the torso turns sideways to the skid: slideTwist)
     low = Math.max(hold, POP_DROP * 0.62 * slidePop(p)); drop = COM - S.hips;   // (the pop-up's squat keeps the hips down)
@@ -509,6 +505,7 @@ function mandoBody(dt, dr, vis, R, fl){
   vis.rotation.set(pitch, 0, bank);
   _v.set(0, COM, 0).applyEuler(_e.set(pitch, 0, bank));
   vis.position.set(-_v.x, COM - _v.y - drop * low, -_v.z);
+  if (fl.kind === 'dive') offFloor(R, vis);
   if (legs) poseLegs(R, dr, legs, lw, 20);
   // the visor stays on the reticle through the lay-out, however it's rolled
   if (fl.kind === 'dive') headToReticle(R, mandoAimPoint(), dt, 18, 1.1);
@@ -539,15 +536,7 @@ export function mandoAgilityPost(dt, dr, vis, R, f, r){
     poseLegs(R, dr, side ? [-0.5, 0.95, 0.35, 0.3, 0.42] : (vF >= 0 ? LEGS.slide : [0.35, 0.3, -0.85, 1.0, 0.2]), w, 22);
     player._agiDrop = Math.max(player._agiDrop || 0, M.dodge.drop * w);
   }
-  // a hop is an airborne stint that started without the jets; lighting them ends it
-  if (player.grounded || player.jetActive || player.hovering || player.boosting || player.slamming || player.flip) player._hop = false;
-  else if (player._agiGrounded) player._hop = true;
-  player._agiGrounded = player.grounded;
-  if (player._hop){
-    // a plain HOP (or coasting off the jets): knees come up, then reach for the ground
-    const down = clamp((-player.vy - 1) / 6, 0, 1);
-    poseLegs(R, dr, mixLegs(LEGS.tuck.map(v => v * M.hop.tuck), LEGS.reach, down), 1, 10);
-  } else if (player.jetActive && !player.boosting){
+  if (player.jetActive && !player.boosting){
     // IGNITION / CLIMB — legs straight and together under the pack, toes pointed (Boba Fett on the rise)
     const climb = clamp(player.vy / 8, 0, 1);
     poseLegs(R, dr, mixLegs([-0.06, 0.22, 0.14, 0.42, 0.02], [0.02, 0.05, 0.08, 0.12, 0.0], climb), 1, 9);

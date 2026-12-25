@@ -64,7 +64,10 @@ export function buildRig(){
   const flap = (x, z, ry) => { const f = G(); f.position.set(x, 0, z); f.rotation.order = 'YXZ'; f.rotation.y = ry; skirt.add(f); return f; };   // YXZ: rotation.x swings the panel in its own frame
   const flaps = { F: flap(0, 0.12, 0), B: flap(0, -0.12, Math.PI), L: flap(-0.17, 0, -Math.PI/2), R: flap(0.17, 0, Math.PI/2) };
 
-  const torso = G(); torso.position.y = DIM.torsoY; hips.add(torso);
+  // the WAIST: the hips turn, roll and swing with the stride under a trunk that stays on its target (player/animation.js), so it undoes
+  // their turn exactly; everything above it aims and poses as if the hips had never moved
+  const waist = G(); waist.rotation.order = 'ZYX'; hips.add(waist);
+  const torso = G(); torso.position.y = DIM.torsoY; waist.add(torso);
   const chest = G(); chest.position.y = DIM.chestY; torso.add(chest);
   const head = G(); head.position.y = DIM.headY; chest.add(head);
   const back = G(); back.position.set(0, 0.16, -0.14); chest.add(back);
@@ -86,5 +89,5 @@ export function buildRig(){
   const belt = G(); belt.position.set(-0.2, 0.06, 0.05); hips.add(belt);
   const sockets = { handR: armR.wr, handL: armL.wr, back, belt, hipL: hipSocket(legL), hipR: hipSocket(legR) };
 
-  return { vis, hips, torso, chest, head, back, cape, skirt, flaps, legL, legR, armL, armR, sockets };
+  return { vis, hips, waist, torso, chest, head, back, cape, skirt, flaps, legL, legR, armL, armR, sockets };
 }

@@ -299,7 +299,7 @@ export const AGILITY = {
    tucks the knees, ignition snaps the legs straight under the pack, and a jet slam lands three-point. */
 export const MANDO_AGILITY = {
   dodge: { drop: 0.26, bank: 0.55, pitch: 0.45 },
-  hop:   { tuck: 0.55 },
+  hop:   { tuck: 0.45, trooper: 0.35 },   // how far the knees come up in a plain jump (0..1): the plate is heavy, and the trooper keeps his gun level
   slam:  { pitch: 0.18, kneel: 1 },
   land:  { depth: 1.1, spring: 0.9 },
 };

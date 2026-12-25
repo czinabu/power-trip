@@ -187,7 +187,7 @@ function overShoulder(dir, side){
    fists, so a pistol follows its forearm, level out front, angled at the ground behind. The DC-15 (or the launcher)
    rides in the gun hand alone on a shorter, stiffer swing, its barrel along the forearm; the free hand pumps full.
    `k` (0..1) blends it in over whatever the arms already hold this frame (Rex's carry, the long-gun rest), so the
-   sprint eases in and out; `ph` is the stride's clock (player.runPhase: the right arm forward as sin(ph) rises).
+   sprint eases in and out; each arm goes forward with the leg across from it (anim/stride.js strideBody `pump`).
    Tuning: data/trooper.js sprint.arms. */
 const _save = Array.from({ length: 7 }, () => new THREE.Quaternion());
 // one arm: `a` 1 swung fully forward … -1 fully back; side +1 the right arm, -1 the left
@@ -201,7 +201,7 @@ export function sprintArms(dt, R, player, k, ph, twoH, dual, A, g = 1){
   if (k <= 0.001) return;
   const arms = [R.armR.sh, R.armR.el, R.armR.wr, R.armL.sh, R.armL.el, R.armL.wr];
   arms.forEach((j, i) => _save[i].copy(j.quaternion));
-  const sw = Math.sin(ph);
+  const B = player._gait && player._gait.body, sw = B ? B.pump : Math.sin(ph);
   if (twoH){
     swingArm(R.armR, sw * A.carry.amp, 1, A.carry);
     swingArm(R.armL, -sw, -1, A.free);

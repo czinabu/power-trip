@@ -9,6 +9,7 @@ import { clamp } from '../../utils.js';
 import { player } from '../../state.js';
 import { FOOTING } from '../../data/movement.js';
 import { DIM } from '../model/rig.js';
+import { STRIDE_FEEL } from '../../data/strides.js';
 import { solveLeg, ANK, floorAt } from './gait.js';
 
 const SCALE = 1.18;
@@ -38,7 +39,7 @@ export function footingLegs(dt, R, vis, still, splay){
     F = player._footing = { feet: [R.legL, R.legR].map((L, i) => {
       L.ank.updateWorldMatrix(true, false);
       const p = new THREE.Vector3().setFromMatrixPosition(L.ank.matrixWorld);
-      return { at: p, yaw, step: p.y > floorAt(p.x, p.z, i) + 0.04 ? { from: p.clone(), t: 0, dur: FOOTING.stepTime } : null };
+      return { at: p, yaw, step: p.y > floorAt(p.x, p.z, i) + 0.04 ? { from: p.clone(), t: 0, dur: player._weight && player._weight.bw > 0.4 ? STRIDE_FEEL.brake.step : FOOTING.stepTime } : null };
     }), last: 0 };
   }
   // a spinning cut whips the whole body round faster than feet could step: they pivot with it
@@ -59,11 +60,16 @@ export function footingLegs(dt, R, vis, still, splay){
     F.last = lead;
   }
   const legs = [[still[0], still[1], splay[0], -1], [still[2], still[3], splay[1], 1]];
+  // STOPPING out of a run: the foot nearest the front is thrown out ahead of him to take his weight, the other left behind, and as he
+  // comes up out of it they step in under the stance (anim/stride.js stepWeight)
+  const W = player._weight, B = STRIDE_FEEL.brake, brace = W && W.b > 0.02 && !(player.atkT > 0) ? W.b : 0;
+  if (brace && W.lead < 0){ const on = i => F.feet[i].at.x * W.dx + F.feet[i].at.z * W.dz; W.lead = on(0) > on(1) ? 0 : 1; }
   // where each foot belongs, in the world, and how far out of place it is
   const want = legs.map(([h, k, r, side], i) => {
     const p = restLocal(h, k, r, side, new THREE.Vector3()).applyMatrix4(M);
     // drifting slowly: aim the step a little ahead so it isn't immediately out of place again
     p.x += player.moveVel.x * FOOTING.lead; p.z += player.moveVel.z * FOOTING.lead;
+    if (brace){ const s = (i === W.lead ? B.ahead : -B.behind) * brace; p.x += W.dx * s; p.z += W.dz * s; }
     p.y = floorAt(p.x, p.z, i);   // onto whatever is there: the floor, a step, a crate top
     return p;
   });
@@ -74,7 +80,7 @@ export function footingLegs(dt, R, vis, still, splay){
     const score = i => Math.max(err[i] / FOOTING.reach, yawErr[i] / FOOTING.turn);
     let i = score(0) > score(1) + 0.05 ? 0 : score(1) > score(0) + 0.05 ? 1 : 1 - F.last;
     if (score(i) > 1){
-      F.feet[i].step = { from: F.feet[i].at.clone(), t: 0, dur: FOOTING.stepTime * (0.8 + 0.4 * clamp(err[i] / 0.5, 0, 1)) };
+      F.feet[i].step = { from: F.feet[i].at.clone(), t: 0, dur: (brace > 0.5 ? B.step : FOOTING.stepTime * (0.8 + 0.4 * clamp(err[i] / 0.5, 0, 1))) };
       F.last = i;
     }
   }

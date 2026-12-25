@@ -236,7 +236,7 @@ document.addEventListener('keydown', (e) => {
       if (k === 'f') mandoFlame();
       if (k === 'q') mandoRocket();
       // ADAPTIVE FORK KEYS — each either/or pair shares ONE bind (you only ever own one of the pair).
-      if (k === 'x'){ if (G.unlocked.slam) jetSlam(); else if (G.unlocked.grapple) grappleHook(); }                 // MID: jetpack SLAM or GRAPPLE
+      if (k === 'x'){ if (shared.cordAt && shared.cordAt('cord')){ /* the whipcord, at whoever is up there: boss/magistrate-sky.js */ } else if (G.unlocked.slam) jetSlam(); else if (G.unlocked.grapple) grappleHook(); }                 // MID: jetpack SLAM or GRAPPLE
       if (k === 'v'){ if (G.unlocked.birds) whistlingBirds(); else if (G.unlocked.deto) thermalDetonator(); }       // LATE: BIRDS or DETONATOR
       if (k === 'z') mandoJetMissile();
       if (k === 'c' && !e.repeat) trySlide();   // SLIDE out of a run (parkour.js)

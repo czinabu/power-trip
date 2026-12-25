@@ -15,12 +15,12 @@ import { aimFrom } from './guns.js';
 const smooth01 = k => k * k * (3 - 2 * k);
 export function gadgetPose(kind){ player.gadget = { kind, t: 0 }; }
 const onLine = () => !!(player.ride && player.ride.line);   // his hand is on the cable, or the winch's line (player/ride.js)
-const active = () => onLine() ? 'line' : player.flaming ? 'flame' : player.gadget ? player.gadget.kind : null;
+const active = () => onLine() ? 'line' : player.flaming ? 'flame' : player.leash ? 'leash' : player.gadget ? player.gadget.kind : null;
 // the gun waits, lowered, while the left arm works (a shot, a scope or RMB still brings it up)
 export function gunTucked(){
   if (onLine()) return false;
   if (player.flaming) return true;
-  return !player.flowSig && !!player.gadget && !player.firing && !player.zoom && !player.blockHeld && G.gt - (player.lastShotT ?? -9) > 0.4;
+  return !player.flowSig && !!(player.gadget || player.leash) && !player.firing && !player.zoom && !player.blockHeld && G.gt - (player.lastShotT ?? -9) > 0.4;
 }
 
 const DOWN = new THREE.Vector3(-0.55, -0.85, 0).normalize(), OUT = new THREE.Vector3(-1, -0.12, -0.1).normalize(), BACK = new THREE.Vector3(-0.75, 0.1, -0.7).normalize();
@@ -46,6 +46,12 @@ function shape(kind, t, d, sh, far){
   if (kind === 'line'){
     // hung from it: the fist on the grip (or as far up the line as the arm goes), the elbow out, the whole body under it
     P.hand.copy(sh).addScaledVector(d, Math.min(reach * 0.99, Math.max(0.3, far - 0.07))); P.pole.copy(OUT);
+  } else if (kind === 'leash'){
+    // hauling back on a cord with somebody on the end of it (boss/magistrate-sky.js): the arm dragged out down it, then
+    // clawed in to the hip as he sits back against the weight
+    const u = player.leash ? player.leash.k : 0, j = Math.sin(G.gt * 39) * 0.012 * u;
+    P.hand.copy(sh).addScaledVector(d, reach * (0.95 - 0.42 * u)); P.hand.y += j - 0.06 * u; P.hand.x += j;
+    P.pole.lerp(BACK, 0.6 * u).normalize(); P.lean = 0.14 - 0.44 * u; P.turn = 0.45 - 0.3 * u; P.sink = 0.05 + 0.09 * u;
   } else if (kind === 'flame'){
     // the arm thrust out down the stream, the body leaning in behind it; the roar trembles through the fist
     const j = Math.sin(G.gt * 47) * 0.006 + Math.sin(G.gt * 31) * 0.005;
@@ -94,7 +100,7 @@ export function poseGadget(dt, R, vis, aim, free){
     if (over || !free) player.gadget = null;
   }
   const kind = free ? active() : null;
-  if (kind){ kindNow = kind; tNow = player.gadget && kind !== 'flame' ? player.gadget.t : 0; } else tNow += dt;
+  if (kind){ kindNow = kind; tNow = player.gadget && kind !== 'leash' && kind !== 'flame' ? player.gadget.t : 0; } else tNow += dt;
   k += ((kind ? 1 : 0) - k) * Math.min(1, dt * (kind ? (kind === 'birds' || kind === 'line' ? 20 : 32) : free ? 9 : 40));
   if (k < 0.004){ k = 0; lean = 0; return; }
   const A = R.armL, sh = A.sh.position;

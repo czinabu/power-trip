@@ -133,6 +133,11 @@ the way into another run must put it back (RETURN TO STORY from training does).
   is beaten, or `pull → spent`, and the fight goes on (`GAME.gateInfo()`). His chains aren't foes: what this hero does to them is looked for
   in `strikes()` there, and a blast of a hero's tells it with `shared.blasted(pos, radius)`. Where there is no clear run of floor for a gate he
   makes his older last stand. `npm run smoke:kharel` (`maps` for every map) and `smoke:coop-kharel` play it.
+- **The Iron Magistrate's own fight** (`boss/magistrate-finale.js`): once, at the last of his bar, he burns the floor and flies (`boss/magistrate-sky.js`):
+  `burn → round ⇄ tell → run → climb` in the air, then `fall → down → up → round` the first time he is brought down and `fall → end → hung` the second,
+  or `spent` when his fuel is gone. One count brings him down: the cord (`shared.cordAt`: X for a Mandalorian, a Jedi's Pull) or whatever lands on
+  him up there. With no room to fly (`half` in `data/magistrate-sky.js`) he makes his older last charge. `npm run smoke:magistrate` (`maps` for
+  every map) and `smoke:coop-magistrate` play it.
 - **A phase turn's staged shot** (`boss/turn-shot.js`): for any final boss whose `beat` has `clear: true`.
 - **Missions**: an objective index and per-objective kinds (`game/mission.js missionState()`), data in
   `data/missions.js`.

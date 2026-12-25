@@ -425,7 +425,7 @@ export function forcePull(){
   faceAbilityAim(A.range);     // face the crowd you're about to yank
   castGesture('pull', 0.36);   // reach out, then claw the hand back
   const f = fwd(), pp = playerPos(), aim = heroAim();
-  S.pull();
+  S.pull(); if (shared.cordAt) shared.cordAt('pull');   // (at somebody in the air: boss/magistrate-sky.js)
   G.shake = Math.max(G.shake, 0.3);
   const cosLim = Math.cos(A.angle);
   roomShove(pp, aim.dir, A.range, cosLim, -LOOSE.pull);

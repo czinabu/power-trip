@@ -128,7 +128,7 @@ export const commsLine = () => cur;   // the line up: { who, say, rival, room: t
 export const commsSpeaker = () => cur ? cur.who : null;   // whose line is up (someone on set says it with their hands: game/onset.js)
 
 /* ---------- beats ---------- */
-const CUT_IN = new Set(['duel', 'escape', 'boss', 'breach', 'storm', 'order', 'drag']);   // these speak over whatever's still queued: they're about what's in front of you
+const CUT_IN = new Set(['duel', 'escape', 'boss', 'breach', 'storm', 'order', 'drag', 'sky']);   // these speak over whatever's still queued: they're about what's in front of you
 const listeners = {};
 export function onStory(beat, fn){ (listeners[beat] = listeners[beat] || []).push(fn); }
 export function storyBeat(beat, info = {}){

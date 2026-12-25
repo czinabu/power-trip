@@ -919,7 +919,7 @@ export function updateEnemies(dtAll){
         const ox = g.position.x - wx, oz = g.position.z - wz, ol = Math.hypot(ox, oz);
         if (ol > 1e-3) hitsWall(e, ox / ol, oz / ol, -(e.skid.x * ox + e.skid.z * oz) / ol);
       }
-      g.position.y = sup + (e.flipY || 0);   // (the stride's bob is the legs': enemies/gait.js; an Ataru master's backflip lifts it: duel.js)
+      g.position.y = e.flyY != null ? e.flyY : sup + (e.flipY || 0);   // (flyY: held at one height over whatever is under it, boss/magistrate-sky.js. the stride's bob is the legs': enemies/gait.js; an Ataru master's backflip lifts it: duel.js)
     }
     // STUCK CHECK — over a short window, a chasing foe that covered under a third of the ground it tried to (pinned in
     // a corner, or jittering back and forth against one) picks the more open side, sidesteps there and re-routes

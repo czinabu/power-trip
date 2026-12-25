@@ -2,6 +2,7 @@
 // BOSS_CFG (Darth Vexis) and BOSS_MANDO tuning.
 
 import { ORDER } from './marshal-order.js';
+import { SKY } from './magistrate-sky.js';
 
 /* BOSS GAIT — the bosses move on the troopers' legs (enemies/gait.js) and the hero's ground handling (data/movement.js),
    but they are heavy: they gather speed and brake slower, turn slower while walking up, take the stride with less bob and
@@ -208,7 +209,7 @@ export const MAGISTRATE = {
   opens: [[], ['barrage', 'flame'], ['homing']],   // what each phase opens with, near or far (as Vexis's)
   // his reinforcements as each phase begins (not in the sandbox): the Iron Guard
   guard: [null, { blaster: 2, grunt: 1 }, { blaster: 1, flyer: 2 }],
-  beat: { kneel: 1.3, rise: 0.9, slowmo: 0.35, slowT: 0.7, ring: { r: 9, dmg: 14 }, push: 11 },
+  beat: { kneel: 2, rise: 0.9, slowmo: 0.35, slowT: 0.7, ring: { r: 9, dmg: 14 }, push: 11, clear: true },   // (clear: he is shown it, boss/turn-shot.js)
   defeat: { kneel: 3.4, slowmo: 0.3, slowT: 1.2, xp: 1400 },
   moves: {
     // I SPEAR CHARGE: he lowers the shield, marks a line at you and drives down it; parry the point (it staggers
@@ -228,6 +229,7 @@ export const MAGISTRATE = {
     homing: { from: 3, minDist: 3, maxDist: 34, rockets: 5, gap: 0.4, rise: 0.7, follow: 1.3, lock: 0.5, r: 2.2, dmg: 22, cd: 12 },
     // III LAST CHARGE (once, at this share of his bar): he rises, burns across the floor at you (dodge it), crashes
     // and kneels in the wreck of his own armour, wide open
+    burnSky: SKY,   // (once, at this share of his bar: data/magistrate-sky.js. With no room for it:)
     lastCharge: { at: 0.14, windup: 1.4, alt: 1.4, speed: 30, dmg: 34, knock: 16, open: 3.6 },
   },
   rocketColor: 0xffa23a, flameColor: 0xff7a1a,

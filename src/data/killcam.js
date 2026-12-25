@@ -24,7 +24,7 @@
             spare  the same boss let live: the weapon comes down, his head goes down, no slow motion
             volley  the end of the Marshal's last order (boss/marshal-order.js): his squad's guns on him, then his fall
             torn    the end of Darth Kharel's (boss/kharel-gate.js): the gate drags him to its mouth, then his fall
-            turn, dark, vessel (dark, for one as tall as Darth Kharel), storm, volley, torn  not a kill: THE TURNS OF A BOSS'S FIGHT and his last set piece (boss/vexis-turns.js, vexis-storm.js),
+            turn, dark, vessel (dark, for one as tall as Darth Kharel), storm, volley, sky (the Magistrate over his burning floor, boss/magistrate-sky.js), torn  not a kill: THE TURNS OF A BOSS'S FIGHT and his last set piece (boss/vexis-turns.js, vexis-storm.js),
                    while nothing can land on anyone. `staged`: the attacks you were mashing don't cut it short; a step, a jump or
                    a dash does, once `grace` s of it have shown
             (an ordinary kill never gets one: engine/killcam.js bigFoe; a co-op partner's kill never moves your lens)
@@ -71,6 +71,7 @@ export const KILLCAM = {
     vessel: { dur: 2.2, slow: 0.8, coop: 0.82, size: 1.35, stands: true, always: true, staged: true, grace: 1, hand: true, shots: ['profile'] },
     storm: { dur: 2, slow: 1, coop: 1, always: true, staged: true, grace: 1 },
     torn: { dur: 4.6, slow: 0.75, coop: 0.8, always: true, staged: true, grace: 0.7 },
+    sky: { dur: 2.4, slow: 0.9, coop: 0.92, always: true, staged: true, grace: 1 },
     volley: { dur: 4.4, slow: 0.7, coop: 0.75, always: true, staged: true, grace: 0.7 },
   },
   shots: {

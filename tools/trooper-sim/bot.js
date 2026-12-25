@@ -176,6 +176,18 @@
         continue;
       }
       if (O && R.order){ for (const k of ['w', 'a', 's', 'd']) keys[k] = false; }
+      // the Magistrate overhead (boss/magistrate-sky.js): the cord on him and back against it, or the gun at his jets; and out of any fire
+      const K = GAME.skyInfo && GAME.skyInfo();
+      if (K && target && ['round', 'tell', 'climb', 'run'].includes(K.at)){
+        R.sky = (R.sky || 0) + 0.05; setRmb(false); for (const k of ['w', 'a', 's', 'd']) keys[k] = false;
+        const c = chestOf(target); aimAt(G, cam, c, wob);
+        const f = K.fires.find(f => Math.hypot(f.x - p.x, f.z - p.z) < K.r + 0.6), on = K.cord != null && K.cord >= 0;
+        if ((K.at === 'run' || tells.some(T => T.kind === 'dodge' && Math.abs(T.t + T.dur - G.gt) < 0.12)) && t - lastRoll > 1.2 && rnd() < (cfg.dodge ?? 0.8)){ lastRoll = t; keys.d = true; press('shift'); continue; }
+        if (f) walkTo(GAME, p.x + (p.x - f.x || 1) * 3, p.z + (p.z - f.z) * 3); else if (on) keys.s = true; else keys[strafe > 0 ? 'd' : 'a'] = true;
+        if ((strafeT -= 0.05) <= 0){ strafeT = 0.8 + rnd() * 1.2; strafe = -strafe; }
+        if (G.hero === 'mando' && K.cord == null){ if (t - (R.thrown || -9) > 0.6){ R.thrown = t; press('x'); } } else if (!on) shoot(t, true);
+        continue;
+      }
       if (cfg.bot === 'stand'){
         R.openT += 0.05;
         setRmb(true);

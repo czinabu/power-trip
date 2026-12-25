@@ -154,6 +154,6 @@ export const PAD_MENU = [
   ['LS / D-PAD', 'Move between options', 'Left / right also slides a setting'],
   ['A', 'Select'],
   ['B', 'Back', 'On the pause screen, resumes'],
-  ['MENU', 'Pause / resume', 'On the title screen, begins'],
+  ['MENU', 'Pause / resume', 'On the title screen, begins · PHOTO MODE is on the pause screen'],
   ['RS', 'Scroll a long panel'],
 ];

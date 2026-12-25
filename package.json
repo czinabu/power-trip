@@ -106,6 +106,7 @@
     "smoke:crash": "node tools/smoke/crash.mjs",
     "smoke:hud": "node tools/smoke/hud-show.mjs",
     "smoke:camera": "node tools/smoke/camera.mjs",
+    "smoke:photo": "node tools/smoke/photo.mjs",
     "smoke:welcome": "node tools/smoke/hub-welcome.mjs",
     "smoke:hub-stay": "node tools/smoke/hub-stay.mjs",
     "smoke:coop-welcome": "node tools/smoke/coop-welcome.mjs",

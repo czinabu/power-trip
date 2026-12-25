@@ -160,7 +160,7 @@ Each source file starts with a one-line description of what it does.
 - [docs/state-machines.md](docs/state-machines.md): screens and level phases (use `setScreen` / `setPhase`)
 - [docs/animation-guidelines.md](docs/animation-guidelines.md), [docs/vfx-guidelines.md](docs/vfx-guidelines.md),
   [docs/world-guidelines.md](docs/world-guidelines.md), [docs/level-design.md](docs/level-design.md),
-  [docs/enemy-ai.md](docs/enemy-ai.md), [docs/hero-ui.md](docs/hero-ui.md)
+  [docs/enemy-ai.md](docs/enemy-ai.md), [docs/hero-ui.md](docs/hero-ui.md), [docs/photo-mode.md](docs/photo-mode.md)
 - [CLAUDE.md](CLAUDE.md): house rules for contributors (roadmap entries, shared lists, state changes)
 
 ## Tech

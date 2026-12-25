@@ -80,7 +80,8 @@
 }
 /* the pause screen: PROFILE joins THIS RUN's second row, beside co-op and the forms or armory (styles/menus.css PAUSE) */
 #overlay.st-pause .ov-actions :is(#formsBtn,#cxtoggle,#pfBtn){grid-column:span 2;order:5}
-#overlay.st-pause .ov-actions #coopBtn{grid-column:span 3;order:6}
+#overlay.st-pause .ov-actions :is(#coopBtn,#logBtn,#photoBtn){grid-column:span 2;order:6}
+#overlay:not(.st-pause) #photoBtn{display:none}
 #overlay.st-pause .ov-actions #formsBtn[style*="none"] ~ :is(#cxtoggle,#pfBtn){grid-column:span 3}
 @media (max-width:520px){
   #overlay.st-pause .ov-actions #pfBtn.btn{grid-column:1/-1}

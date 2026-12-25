@@ -65,6 +65,7 @@ import { runLabel } from '../game/hub.js';
 import { nextMission, winPays } from '../game/next-up.js';
 import { ngNextTier, track } from '../game/profile.js';
 import { tierName } from '../data/ngplus.js';
+import { openPhoto, canPhoto } from './photo-mode.js';
 // the temple's station panel (ui/hub-ui.js registers its closer: it imports this file, so this one can't import it)
 let closeHubPanel = () => {};
 export function setHubPanelCloser(fn){ closeHubPanel = fn; }
@@ -211,7 +212,7 @@ function refreshTiles(){
 }
 /* the pages' buttons (the tiles on the HERO and SYSTEM tabs) wear an icon beside their name on the home screen
    (styles/heroes/home.css); the pause screen keeps just the words */
-const BTN_ICON = { cztoggle: 'helm', formsBtn: 'sabers', settoggle: 'gear', ctltoggle: 'pad', cxtoggle: 'book', logBtn: 'list', pfBtn: 'user', wbBtn: 'wrench', filesBtn: 'list', rmtoggle: 'map', exitBtn: 'door' };
+const BTN_ICON = { cztoggle: 'helm', formsBtn: 'sabers', settoggle: 'gear', ctltoggle: 'pad', cxtoggle: 'book', logBtn: 'list', pfBtn: 'user', wbBtn: 'wrench', filesBtn: 'list', rmtoggle: 'map', exitBtn: 'door', photoBtn: 'camera' };
 function setBtnLabel(el, text){ const l = el.querySelector('.bl'); if (l) l.textContent = text; else el.textContent = text; }
 for (const id in BTN_ICON){
   const el = document.getElementById(id); if (!el) continue;
@@ -977,6 +978,19 @@ window.addEventListener('keydown', (e) => {
     if (document.pointerLockElement) document.exitPointerLock();   // pointerlockchange shows the pause screen
     else if (shared.lockFallback){ overlay.style.display = 'flex'; G.paused = true; setOverlayState('pause'); }
   }
+}, true);
+// PHOTO MODE (ui/photo-mode.js): its button on the pause screen, which it goes back to, or F2 at any moment, which freezes the
+// fight there and then and goes straight back into it. The pause screen is up under it either way, so a pause is a pause
+document.getElementById('photoBtn').addEventListener('click', (e) => { e.stopPropagation(); audioInit(); openPhoto(); });
+window.addEventListener('keydown', (e) => {
+  if (e.key !== 'F2' || e.repeat || G.mode !== 'play' || !canPhoto()) return;
+  const shown = overlay.style.display === 'flex';
+  if (shown && (_ovState !== 'pause' || panelOpen())) return;
+  e.preventDefault(); audioInit();
+  if (shown){ openPhoto(); return; }
+  overlay.style.display = 'flex'; G.paused = true; setOverlayState('pause');
+  openPhoto(() => { document.body.classList.add('photo-out'); setTimeout(() => document.body.classList.remove('photo-out'), 450); launch(); });   // (photo-out: no flash of the pause screen while the cursor locks again)
+  if (document.pointerLockElement) document.exitPointerLock();
 }, true);
 // R (or Enter) on the fallen screen retries at once, as its button does. Not in the first moment it's up, so a key still
 // held from the fight (a gunner's reload) doesn't retry by accident

@@ -94,6 +94,7 @@ import { offerWork, takeWork, takeCall, resetWork, workSnap, workGuest } from '.
 import { ADVANCE_KIND, FLEE_KIND, bindJourney, journeyAfter, updateJourney, journeySnap, journeySync, clearJourney, journeySpot, journeyPlace } from './journey.js';
 import { EXTRACT_KIND, ESCAPE_KIND, bindEndings, updateEndings, endingAfter, endingSnap, endingSync, endingSpot, clearEndings } from './endings.js';
 import { payoffBegin } from './payoff.js';
+import { FRONT_KIND, bindFront, setupFront, updateFront, clearFront, postFront, frontFrac, frontSkip } from './front.js';
 import { routePlan } from '../world/routes.js';
 
 const RED = 0xff4a3a, GREEN = 0x7bffae;
@@ -165,9 +166,16 @@ export function startMission(id = 'refuge', fromObjective = 0, guest = false, op
   // retrying past the walker: it already lies where it fell (game/walker.js)
   const wi = def.objectives.findIndex((o, k) => k < fromObjective && o.kind === 'walker');
   if (wi >= 0) walkerWreck(forHero(def.objectives[wi]), wi);
+  frontUp(fromObjective, true);
   // the opening banner (startLevel's) gets its moment before the first objective begins
   M.waitT = 2.8;
   setObjectiveHud({ kicker: M.kick, title: forHero(def.objectives[fromObjective]).title, status: 'STAND READY', frac: null });
+}
+// the two armies of a moving front (game/front.js) are on the field from the first moment, and yours is still there after it
+function frontUp(i, host){
+  const at = M.def.objectives.findIndex(o => o.kind === 'front');
+  if (at >= 0) setupFront(M.def.objectives[at].map, i <= at ? 'front' : 'after', host);
+  if (i > at) postFront(Math.max(0, i - at - 1));
 }
 export function startCoopMission(id){ startMission(id, 0, true); }
 /* THE DUEL'S SECOND HALF IS A CHECKPOINT — fall after a duel foe's rage and the retry begins it already raged, at its
@@ -198,6 +206,7 @@ function clearMission(){
   clearWalker();
   clearJourney();
   clearEndings();
+  clearFront();
   resetWork();
   stopBattleFx();
   if (M.on) hidePanel();
@@ -978,6 +987,13 @@ bindWalker({
   arc: (from) => arcSpawn(from[0], from[1]),
   fail(line, sub){ showBanner(line, sub, 2.6, { kicker: 'MISSION FAILED' }); S.uiDeny(); M.failT = 2.8; },
 });
+// A FRONT THAT MOVES (game/front.js): two rows of soldiers across the whole field, and the hero is what shifts them
+KINDS.front = FRONT_KIND;
+bindFront({
+  mark(m){ M.markers.push(m); return m; },
+  unmark(m){ removeMarker(m); M.markers = M.markers.filter(k => k !== m); },
+  kick: () => M.kick, color: () => heroKey(MISSION_COLOR),
+});
 // HOW A MISSION ENDS when it isn't a duel (game/endings.js): an extraction, and an escape with a ship waiting
 KINDS.extract = EXTRACT_KIND;
 bindEndings({
@@ -1660,6 +1676,7 @@ function objectiveFrac(o, s){
     case 'advance': return o.groups ? clamp((s.k || 0) / o.groups.length, 0, 1) : 0;
     case 'flee': return s.phase === 'run' ? 0.5 : 0;
     case 'extract': return s.phase === 'take' ? 0 : clamp(s.t / o.time, 0, 1);
+    case 'front': return frontFrac();
   }
   return 0;
 }
@@ -1678,13 +1695,15 @@ function completeObjective(){
   for (const m of M.markers) removeMarker(m);
   M.markers = [];
   MUSIC.objectiveSting();
+  const front = M.o && M.o.kind === 'front';
   M.o = null;
   if (M.i + 1 >= M.def.objectives.length){ M.endT = 2.4; M.won = true; return; }
-  if (M.def.objectives[M.i + 1].kind !== 'duel') sweepField();
+  if (M.def.objectives[M.i + 1].kind !== 'duel' && !front) sweepField();   // (a front's own go back by themselves)
   hidePanel(); M.panelT = 0;   // the last objective's words go with it: the next one's are on their way (handOff)
   patchUp();
   M.i++;
   M.waitT = 2.6;
+  { const at = M.def.objectives.findIndex(o => o.kind === 'front'); if (at >= 0 && M.i > at) postFront(M.i - at - 1); }
   handOff(M.i);
 }
 
@@ -1810,6 +1829,7 @@ function updateMissionHost(dt){
   walkerComing(M.def.objectives[M.o ? M.i + 1 : M.i], M.o ? twistCtx.frac : 1, dt);
   updateJourney(dt, M.o || M.def.objectives[M.i]);
   updateEndings(dt, M.o || M.def.objectives[M.i]);
+  updateFront(dt);
   if (M.panelT > 0 && (M.panelT -= dt) <= 0) hidePanel();
   if (M.failT > 0){ if ((M.failT -= dt) <= 0) startMission(M.def.id, M.i, false, { chapter: M.chapter, retry: true }); return; }   // it got away: this leg again
   if (M.quarry && !(M.o && M.o.kind === 'pursuit')) faceHero(M.quarry, dt);   // between legs it stops and looks back
@@ -1861,6 +1881,7 @@ export function skipObjective(){
     completeObjective();
   }
   else if (M.o.kind === 'escort'){ M.s.d = M.s.P.len; walkVip(M.s, 0); completeObjective(); }   // it reaches the end of its leg
+  else if (M.o.kind === 'front'){ frontSkip(); completeObjective(); }
   else if (M.o.kind === 'walker'){ walkerSkip(); completeObjective(); }   // it lies where it stood, a wreck
   else completeObjective();
   return true;

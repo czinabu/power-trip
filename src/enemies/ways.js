@@ -26,6 +26,7 @@ import { turned } from './ways/turned.js';
 import { drill } from './ways/drill.js';
 import { endMarks } from './ways/marks.js';
 import { squadIn } from '../allies/squad.js';
+import { inLine } from './line.js';
 
 const SIDES = { purge, choir, turned, drill }, KEYS = Object.keys(SIDES);
 const states = new Map();   // hero → { side: what it is up to with them }
@@ -34,7 +35,7 @@ let clock = 0;
 
 // one that takes part: the rank and file, in the fight, with nothing else to do (a mission's errand, a twist's, a lesson's)
 const plays = (e) => !!e.way && !e.net && !e.dead && !e.converted && !e.champion && !e.warbringer && !e.fin && !e.ff && !e.t.bomber
-  && !e.dummy && !e.aiHold && !e.sparring && !e.rooted && !e.hand && !e.civHunt && !(e.patrol && !e.patrol.alert) && !routed(e) && !(e.panicT > G.gt);
+  && !e.dummy && !e.aiHold && !e.sparring && !e.rooted && !e.hand && !e.civHunt && !inLine(e) && !(e.patrol && !e.patrol.alert) && !routed(e) && !(e.panicT > G.gt);
 // one marching on a mission's goal is in it once the hero is near enough to turn it (enemies/ai.js), or stands in its way at
 // the goal with it close by
 const GUARDS = 11, CLOSE = 20;
@@ -59,7 +60,7 @@ export function updateWays(dt){
     any = true;
     e.wayHold = false; e.wayPace = 1;
     if (e.wmT > 0 && (e.wmT -= dt) <= 0) mode(e, '');
-    if (!plays(e) && !e.dead && (e.wayBusy || e.wm)){ SIDES[e.way].drop && SIDES[e.way].drop(e); release(e); mode(e, ''); }   // (turned, routed, taken for something else)
+    if (!plays(e) && !e.dead && !inLine(e) && (e.wayBusy || e.wm)){ SIDES[e.way].drop && SIDES[e.way].drop(e); release(e); mode(e, ''); }   // (turned, routed, taken for something else)
   }
   if (!any || G.gt < clock - 1) states.clear();   // (nobody left, or a new run's clock)
   clock = G.gt;

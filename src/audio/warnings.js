@@ -149,9 +149,9 @@ export function gunOn(pos, secs = 0.7, you = true){
   if (tooSoon(you ? 'gun' : 'gunX', 0.3)) return;
   const C = cue(pos, you);
   if (you){ caption('gun', pos); focus(0.4, 0.3); }
-  C({ src: 'noise', g: 0.24, a: 0.0008, d: 0.03, filt: { type: 'bandpass', f: 1500, q: 0.9 }, drive: 0.4 });
-  C({ type: 'square', f: 200, f2: 98, g: 0.13, a: 0.002, d: 0.09, filt: { type: 'lowpass', f: 2200 }, jit: 0.005 });
-  C({ at: 0.05, type: 'sawtooth', f: 260, f2: 980, g: 0.17, a: secs * 0.72, d: secs * 0.24, filt: { type: 'bandpass', f: 760, f2: 2300, q: 1 }, trem: { r: 26, d: 0.5, type: 'square' } });
+  C({ src: 'noise', g: 0.3, a: 0.0008, d: 0.03, filt: { type: 'bandpass', f: 1500, q: 0.9 }, drive: 0.4 });
+  C({ type: 'square', f: 200, f2: 98, g: 0.17, a: 0.002, d: 0.09, filt: { type: 'lowpass', f: 2200 }, jit: 0.005 });
+  C({ at: 0.05, type: 'sawtooth', f: 260, f2: 980, g: 0.24, a: secs * 0.72, d: secs * 0.24, filt: { type: 'bandpass', f: 760, f2: 2300, q: 1 }, trem: { r: 26, d: 0.5, type: 'square' } });
 }
 // a shell on its way down to `pos`, `secs` off: it falls in pitch and climbs in level the whole way, and stops as it lands
 export function incoming(pos, secs, you = true){

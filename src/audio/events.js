@@ -248,10 +248,10 @@ export const EVENTS = {
   }],
   // a row of men getting up all at once, shouting. n: how many of them you can tell apart
   cheer: [0.8, (A, { n = 5 }) => {
-    A({ src: 'noise', color: tex('crowd'), g: 0.5, a: 0.12, hold: 0.5, d: 0.9, filt: bp(780, 0.7, 1150), verb: 0.25, reach: 26, far: 110 });
+    A({ src: 'noise', color: tex('crowd'), g: 0.29, a: 0.12, hold: 0.5, d: 0.9, filt: bp(780, 0.7, 1150), verb: 0.25, reach: 26, far: 110 });
     times(n, i => {
       const f = rand(150, 255), at = rand(0, 0.22) + i * 0.03, up = rand(1.2, 1.45), V = { at, a: 0.05, hold: rand(0.25, 0.5), d: rand(0.25, 0.45), vib: { r: rand(5, 8), d: 40 }, verb: 0.3, reach: 22, far: 110, jit: 0.02 };
-      for (const [band, q, g] of [[690, 3, 0.19], [1180, 4, 0.12]]) A({ ...V, type: 'sawtooth', f, f2: f * up, ft: 0.14, g, drive: 0.3, filt: bp(band * rand(0.92, 1.08), q) });
+      for (const [band, q, g] of [[690, 3, 0.11], [1180, 4, 0.07]]) A({ ...V, type: 'sawtooth', f, f2: f * up, ft: 0.14, g, drive: 0.3, filt: bp(band * rand(0.92, 1.08), q) });
     });
   }, 1],
   // a note, sung with no words to it: hz, secs

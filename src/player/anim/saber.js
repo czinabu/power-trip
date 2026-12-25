@@ -120,6 +120,7 @@ const TWIRL_OFF = new THREE.Vector3(-0.5, 0.02, 0.18);   // where a two-handed w
 const easeOut = t => 1 - (1 - t) * (1 - t);
 const DEF_POLE = new THREE.Vector3(0.55, -0.8, -0.25).normalize();
 const REV_ROUND = -0.2;   // a reverse stroke whose blade turns further than this (dot of chamber and strike) goes round level
+const REV_BACK = new THREE.Vector3(0.05, -0.2, 1).normalize();   // …and the way it points as it crosses the front on its way back to the guard
 const HEAVY_LOOK = SWING_WEIGHT.look;
 const SHY = 0.46, SHY_K = 0.7;   // how near its own shoulder a swinging fist may come (m) before it's held off, and by how much
 const TWO_Z = 0.22;   // how far out in front of the shoulders a two-handed cut keeps the hilt (m)
@@ -463,14 +464,19 @@ export function swingPose(R, held, grip, form, sw){
     // REVERSE-GRIP STROKE: the blade comes from laid back along the arm to out in front, near a half turn. Left to the
     // shortest way round it drops through the floor and the legs; instead the fist leads across and the blade trails
     // level behind it (out on the side the cut comes from), then whips round through the front onto the strike
-    _w.set(-A.side, -0.12, 0.3).normalize();
+    _w.set(-A.side, (a.blade.y + b.blade.y) / 2, 0.3).normalize();
     if (tb < 0.5) slerpDir(a.blade, _w, tb * 2, saberPose.blade);
     else slerpDir(_w, b.blade, tb * 2 - 1, saberPose.blade);
   } else if (!A.round && ph) cutBlade(A.curve, a, b, Math.min(ph, 2), tb, saberPose.blade);
   else slerpDir(a.blade, b.blade, tb, saberPose.blade);
   if (rx > 0){
     _p.copy(saberPose.hand); arcLerp(_p, A.rest.hand, rt, PIVOT, saberPose.hand);
-    _wf.copy(saberPose.blade); slerpDir(_wf, A.rest.blade, rb, saberPose.blade);
+    _wf.copy(saberPose.blade);
+    // (a reverse blade that finished out on the far side of the guard comes back round the front: the short way is behind
+    // him, through his back)
+    if (grip === 'reverse' && F.blade.z < 0.5 && F.blade.x * A.rest.blade.x < 0 && F.blade.dot(A.rest.blade) < REV_ROUND){
+      if (rb < 0.5) slerpDir(_wf, REV_BACK, rb * 2, saberPose.blade); else slerpDir(REV_BACK, A.rest.blade, rb * 2 - 1, saberPose.blade);
+    } else slerpDir(_wf, A.rest.blade, rb, saberPose.blade);
   }
   // (the last cut's own speed, bent into the wind-up)
   if (ph === 0 && A.start.vh){

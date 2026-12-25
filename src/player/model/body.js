@@ -16,6 +16,7 @@ import jediPrizesUrl from './hero-prizes-jedi.glb?url';
 import trooperPrizesUrl from './hero-prizes-trooper.glb?url';
 import { reshape, reshapeJoint } from './proportion.js';
 import { childHead, childSkin } from './child.js';
+import { MUSCLES, FACE_BONES, isFace, faceWeights } from './face.js';
 
 // a hero's own outfit file (tools/blender/<hero>.py or <hero>/): all he wears; hero-body.glb is the body alone
 const OUTFITS = { jedi: jediUrl, mando: mandoUrl, trooper: trooperUrl };
@@ -68,10 +69,20 @@ async function load(){
         return joints.indexOf(b.name);
       });
       const wOf = (i, jn) => { for (let j = 0; j < 4; j++) if (map[si.getComponent(i, j)] === jn) return sw.getComponent(i, j); return 0; };
+      // (his face gets the rest of its muscles: model/face.js)
+      const muscled = hero === 'jedi' && joints.includes('jaw'), piece = mesh.name.split('__')[2] || '';
+      if (muscled) for (const [n, [, q]] of Object.entries(MUSCLES)) if (!joints.includes(n)){ joints.push(n); rest.push(reshapeJoint(n, new THREE.Vector3(...q).add(headRaw), 'jedi')); }
+      const flex = (piece, v, w) => {
+        const by = new Map(w.map(([j, k]) => [joints[j], k]));
+        faceWeights(piece, v.x - headRaw.x, v.y - headRaw.y, v.z - headRaw.z, by);
+        const top = [...by].filter(e => e[1] > 1e-4).sort((a, b) => b[1] - a[1]).slice(0, 4), all = top.reduce((s, e) => s + e[1], 0);   // (four joints a point is all a skin carries)
+        w.length = 0; for (const [n, k] of top) w.push([joints.indexOf(n), k / all]);
+      };
       const move = reshape(joints, hero), v3 = new THREE.Vector3();   // (from the modelled figure to the game's: model/proportion.js)
       for (let i = 0; i < p.count; i++){
         const w = [];
         for (let j = 0; j < 4; j++){ const v = sw.getComponent(i, j); if (v > 1e-4) w.push([map[si.getComponent(i, j)], v]); }
+        if (muscled) flex(piece, v3.fromBufferAttribute(p, i), w);
         move(v3.fromBufferAttribute(p, i), w); p.setXYZ(i, v3.x, v3.y, v3.z);
         W.set(key(p.getX(i), p.getY(i), p.getZ(i)), w);
       }
@@ -80,6 +91,7 @@ async function load(){
       return { geo, W, wOf, ink };
     };
     gl.scene.updateMatrixWorld(true);
+    const headRaw = body.skeleton.bones.find(b => b.name === 'head').getWorldPosition(new THREE.Vector3());   // the head joint where Blender had it
     const rest = body.skeleton.bones.map(b => reshapeJoint(b.name, b.getWorldPosition(new THREE.Vector3()), 'jedi'));   // every joint at rest (fitBody)
     const B = take(body);
     // the body as a hero wears it: no hands or feet (gloves and boots are the outfit's), and without the head and neck
@@ -112,7 +124,7 @@ async function load(){
     const gear = pieces.map(m => {
       // hero__material__piece__slot-variant+variant: the outfit slot (and the variants of it) the piece stands in for
       // (tag&tag: a piece that also needs another slot's variant, as a signet is shaped to the shoulder it is on).
-      // A fifth part, slot-variant or !slot-variant, asks for (or bars) a choice in another slot as well (index.js)
+      // A fifth part, slot-variant+variant or !slot-variant+variant, asks for (or bars) a choice in another slot as well (index.js)
       const [hero, mat, piece, tag, when] = m.name.split('__'), [[slot, vars], also] = (tag || '').split('&').map(t => t.split('-'));
       return { hero, mat, piece, slot: slot || null, variants: vars ? vars.split('+') : [], also: also ? { slot: also[0], variants: also[1].split('+') } : null, when: when || null, ...take(m, hero) };
     });
@@ -134,7 +146,7 @@ export function bodyBones(R, head = R.head){   // (head: the hero's own head roo
   for (const s of ['L', 'R']) for (const [n, g] of Object.entries(R['arm' + s].wr.userData.bodyFingers || {})) by[n] = g;
   Object.assign(by, R.vis.userData.bodyHelpers || {});
   // (the Jedi's face: his jaw, brows and lids, jedi.js face)
-  for (const n of ['jaw', 'browL', 'browR', 'lidL', 'lidR']) by[n] = (head.userData.faceJoints || {})[n] || R.head;
+  for (const n of FACE_BONES) by[n] = (head.userData.faceJoints || {})[n] || R.head;
   return BODY.data.joints.map(n => by[n.replace(/[.\s]/g, '')] || R.hips);
 }
 
@@ -229,7 +241,7 @@ function openLips(geo, at){
    stay as they are, and every piece keeps fitting the body under it because both move the same way.
    fit: { limb, wide, deep } (1 = the body as Blender made it), and child: the head is a child's (child.js), by as much
    as the head carries each vertex. Returns { geo, weigh } for styles.js addSkinned. */
-const FITTED = new Map(), FACE = /^(head|jaw|brow[LR]|lid[LR])$/;
+const FITTED = new Map();
 export function fitBody(geo, W, fit){
   if (fit.limb === 1 && fit.wide === 1 && fit.deep === 1 && !fit.child) return { geo, weigh: weighOf(W) };
   const id = geo.uuid + ':' + fit.limb.toFixed(3) + ':' + fit.wide.toFixed(3) + ':' + fit.deep.toFixed(3) + (fit.child ? ':child' : '');
@@ -246,7 +258,7 @@ export function fitBody(geo, W, fit){
   for (const s of ['L', 'R']) for (const [h, of] of [['tw1', 'el'], ['tw2', 'el'], ['elm', 'el'], ['up1', 'sh'], ['up2', 'sh'], ['shm', 'sh']]) HELPS.set(ix('arm' + s + h), ix('arm' + s + of));
   for (const s of ['L', 'R']) for (const [h, of] of [['knm', 'knee'], ['hpm', 'hip']]) HELPS.set(ix('leg' + s + h), ix('leg' + s + of));
   HELPS.delete(-1);
-  const young = new Set(fit.child ? joints.map((j, i) => FACE.test(j) ? i : -1) : []), neck = at('head');
+  const young = new Set(fit.child ? joints.map((j, i) => j === 'head' || isFace(j) ? i : -1) : []), neck = at('head');
   const out = geo.clone(), pos = out.attributes.position, W2 = new Map();
   out.userData = {};   // (a clone SHARES the source's userData, where styles.js files its styled copy: this shape is its own)
   const v = new THREE.Vector3(), q = new THREE.Vector3(), d = new THREE.Vector3(), sum = new THREE.Vector3();

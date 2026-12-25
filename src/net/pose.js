@@ -6,6 +6,7 @@
 // animation.js never has to know a second hero exists.
 
 import * as THREE from 'three';
+import { readFace } from '../player/anim/acting.js';
 import { setFistGlow } from '../player/jedi/palm.js';
 import { S } from '../audio/sfx.js';
 import { G, player } from '../state.js';
@@ -58,6 +59,7 @@ export function readPose(hero){
     rm: hero.longGuns && hero.longGuns.dc15 ? Math.max(0, RIFLE_MOD_IDS.indexOf(hero.longGuns.dc15.group.userData.mod || 'burst')) : 0,   // the DC-15's fitted module
     spin: hero.repeaterSpin ? r3(hero.repeaterSpin.rotation.z % (Math.PI * 2)) : 0,
     fist: hero.fistGlow ? r3(hero.fistGlow[0].material.opacity / 0.85) : 0, fc: hero.fistGlow ? hero.fistGlow[0].material.color.getHex() : 0,   // the holstered Jedi's Force-lit hands (jedi/palm.js)
+    mug: readFace(hero) || undefined,   // the face they are making in a cutscene, while there is one (anim/acting.js)
     gd: hero === player ? guardState() : null,   // the held guard: the line it covers, turning to, how far, placed by hand (jedi/guardline.js)
   };
   return { q, p, sh, gear, fx };
@@ -124,6 +126,7 @@ function applyGear(hero, pose){
     m.quaternion.set(s[5], s[6], s[7], s[8]).normalize();
   });
   const fx = pose.fx || {}, B = hero.blade;
+  hero.mug = fx.mug;   // (net/partner.js puts it on)
   if (Array.isArray(fx.gd)){ if (hero.guardAt == null) hero.guardAt = G.gt; hero.guardSeen = G.gt; } else if (G.gt - (hero.guardSeen ?? -9) > 0.8) hero.guardAt = null;   // since when it has been up (enemies/duel.js besieging)
   hero.guardNet = Array.isArray(fx.gd) ? fx.gd : null;   // their guard (jedi/guardline.js guardState): for a mode that shows or judges it
   if (B){

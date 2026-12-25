@@ -205,6 +205,7 @@ const install = () => {
       step(40, tick()); need(shared.handsFull && shared.endCam && player.kneel, 'you aren\'t down there with him'); need(KEEP.hang && KEEP.hang.visible, 'his bucket isn\'t on your belt');
       // it sticks: let go of half way, and it is back on his head
       asked('helmoff', 'nobody asks for your hands'); hold(true); until(() => H.fill > 0.5, 120, tick()); hold(false); step(50, tick()); need(H.fill < 0.2, 'let go of, and it stays up there'); need(!R().wear || H.fill < 0.05, 'and it is on his head as well'); byHand(); need(!R().wear, 'it is off him, and still on his head');
+      need(until(() => { const A = R().F.target.acting; return A && A.speaking && A.feel === 'sad' && A.E.tilt > 0.2; }, 60 * 40, tick()), 'you missed his finding day, and his face says nothing');
       need(until(() => H.st > 2, 60 * 70, tick()), 'it never ends at the throne'); lines('throne'); need(!GAME.keepsake.on(), 'his bucket is back, and still on your belt'); need(R() && R().hatIs === 'bucket' && R().wear || H.st > 3, 'he never put it on');
       need(until(() => H.st === 4, 60 * 5, tick()), 'the forge never came'); step(4, tick()); need(shared.placeLayout === 'mfForge' && !N.wall && !GAME.finale, 'and it is ' + shared.placeLayout); need(q('#homeplace'), 'nothing says where, or when'); const t0 = G.gt;
       asked('helmon', 'nobody asks you to put it on him'); need(!R().wear, 'it is on him already'); byHand(); need(until(() => q('#helmview.on, #helmview'), 5), 'you never saw it from in there');

@@ -11,18 +11,19 @@ import { shared, player } from '../state.js';
 import { cancelSwing } from '../player/jedi/combat.js';
 import { freeHands, handsBack } from '../player/holster.js';
 import { endRide } from '../player/ride.js';
+import { hearing } from './hear.js';
 
 let held = null;
 export const heroHeld = () => !!held;
 export function holdHero(lens, { ride = false, ease = false } = {}){
   if (held) freeHero();
   endRide('cut'); shared.opening.stop();   // (off a cable, or between two stones: it has him now. And the lens: a place's first picture gives way to it)
-  held = { hands: freeHands(), ride }; player.easy = ease;
+  held = { hands: freeHands(), ride }; player.easy = ease; hearing(true);
   shared.handsFull = true; if (ride) shared.riding = true; shared.endCam = lens; document.body.classList.add('handsfull');
   player.firing = player.trigHeld = player.blockHeld = false; player.zoom = false; cancelSwing(); player.vel.set(0, 0, 0); player.moveVel.set(0, 0, 0);
 }
 export function freeHero(){
   if (!held) return;
-  handsBack(held.hands); player.easy = false; if (held.ride) shared.riding = false; held = null;
+  handsBack(held.hands); player.easy = false; hearing(false); if (held.ride) shared.riding = false; held = null;
   shared.handsFull = false; shared.endCam = null; document.body.classList.remove('handsfull');
 }

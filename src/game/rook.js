@@ -39,6 +39,8 @@ import { puff } from '../fx/ink.js';
 import { S as SFX } from '../audio/sfx.js';
 import { knockSound } from '../audio/knock.js';
 import { commsSpeaker } from './story.js';
+import { hear } from './hear.js';
+import { stepActing, actOff, actOn, restAs } from '../player/anim/acting.js';
 import { ROOK, KNOCK, ROOK_MOVE as MOVE, CALL } from '../data/rook.js';
 
 const FRESH = () => ({ F: null, x: 0, z: 0, y: 0, yaw: 0, want: null, route: null, end: null, hop: null, gait: 0, v: 0, pose: 'stand', w: { stand: 1 }, arm: {}, t: 0, ph: 0, point: null, cheer: 0, cheers: 0, hops: [], up: null, hold: false,
@@ -179,7 +181,8 @@ const ARMS = {
 const HAT = 1.5;   // s it takes him to put it on
 const V = {};
 function pose(dt, talk){
-  const T = R.F.target, J = T.rig, t = (R.t += dt), fast = clamp((R.v - 1.2) / 4, 0, 1), moving = R.v > 0.4;
+  const T = R.F.target, J = T.rig; actOff(J);
+  const t = (R.t += dt), fast = clamp((R.v - 1.2) / 4, 0, 1), moving = R.v > 0.4;
   R.ph += dt * (4.5 + R.v * 1.25);
   const base = R.held ? 'held' : R.hop ? 'air' : moving ? (fast > 0.5 ? 'run' : 'walk') : R.pose;
   let sum = 0;
@@ -204,6 +207,9 @@ function pose(dt, talk){
   J.armL.sh.rotation.set(V.aL, V.aLy, V.aLz); J.armL.el.rotation.set(V.eL, 0, 0); J.armR.sh.rotation.set(V.aR, V.aRy, V.aRz); J.armR.el.rotation.set(V.eR, 0, 0);
   J.legL.hip.rotation.set(V.lL, 0, V.lLz); J.legL.knee.rotation.set(V.kL, 0, 0); J.legR.hip.rotation.set(V.lR, 0, V.lRz); J.legR.knee.rotation.set(V.kR, 0, 0);
   if (J.legL.ank) J.legL.ank.rotation.x = V.fL; if (J.legR.ank) J.legR.ank.rotation.x = V.fR;
+  // the line that is up, said or heard, on his face and in how he holds his head (his own arms do his talking)
+  hear(T, ROOK); restAs(T, R.held ? 'afraid' : R.glad ? 'warm' : null, R.held ? 1 : R.glad);
+  if (T.acting){ stepActing(T, dt); actOn(J, T, { helmet: R.wear, held: R.held || R.grip || R.reach ? 1 : 0 }); }
   R.rapK = clamp(R.rapK + (R.rap ? dt * 8 : -dt * 5), 0, 1); if (R.rapK > 0) rap(J, R.rapK);
   const g = R.gripK = clamp((R.gripK || 0) + (R.grip ? dt * 9 : -dt * 7), 0, 1), gr = R.gripR = clamp((R.gripR || 0) + (R.grip && !R.grip.one ? dt * 9 : -dt * 5), 0, 1); if (g > 0) grip(J, g, gr);
   if (rk > 0 && RQ) reach(J, RQ, rk * rk * (3 - 2 * rk));

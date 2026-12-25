@@ -42,6 +42,7 @@ import { endingState, rideAgain } from './endings.js';
 import { makeFigure, stepFigure, dropFigure } from './cast.js';
 import { solveArm } from '../player/anim/ik.js';
 import { holdHero, freeHero } from './held.js';
+import { hear } from './hear.js';
 import { missionState } from './mission.js';
 import { stepKnocks, clearKnocks } from './rook.js';
 import { MARKS } from './trail-marks.js';
@@ -204,7 +205,7 @@ const seat = (a) => { spot(a.q.at[0], 0, a.q.at[1], _p); a.way = a.F.walk = null
 function stepFolk(dt){
   for (let i = T.folk.length - 1; i >= 0; i--){
     const a = T.folk[i], F = a.F; if (F.bound) continue;
-    F.talk = commsSpeaker() === F.name; F.look = a.way ? null : playerPos();
+    F.talk = commsSpeaker() === F.name; F.look = a.way ? null : playerPos(); if (F.target) hear(F.target, F.name);
     if (a.way && !F.walk){
       const n = a.way.shift();
       if (!n){ if (a.going){ dropFigure(F); T.folk.splice(i, 1); continue; } a.way = null; }

@@ -111,7 +111,7 @@ export function updateComms(dt){
   who.textContent = cur.who; parts = splitSay(cur.say); part = -1; showPart(0);
   box.classList.toggle('rival', cur.rival);
   box.classList.add('on');
-  left = holdOf(cur);
+  left = cur.room = holdOf(cur);
 }
 // where the strip sits (above a mission card low on the screen, when one is up) is the HUD stage's call (ui/hud-stage.js)
 export const commsBusy = () => !!cur || queue.length > 0;
@@ -124,6 +124,7 @@ export const storySpeaking = () => cur ? !cur.talk : queue.length > 0 && !queue[
 // any words at all are up or about to be, a chapter's closing card still being read among them: a screen that opens by itself
 // (a power's card, a new form, a found gun) waits for them
 export const wordsUp = () => storySpeaking() || !!cur || stageHolds();
+export const commsLine = () => cur;   // the line up: { who, say, rival, room: the seconds it has } (acted out: game/hear.js)
 export const commsSpeaker = () => cur ? cur.who : null;   // whose line is up (someone on set says it with their hands: game/onset.js)
 
 /* ---------- beats ---------- */

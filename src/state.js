@@ -65,9 +65,11 @@ export const G = {
   padSens: 1,            // player preference: gamepad right-stick look speed multiplier (engine/gamepad.js)
   padInvert: false,      // player preference: gamepad look up/down inverted
   padAssist: true,       // player preference: controller aim assist for the blasters (player/aim-assist.js)
+  padRecentre: false,    // player preference: on a controller, the view comes round behind the hero as they run (engine/recentre.js)
   flashScale: 1,         // player preference: full-screen flash brightness (0 = off, 1.5 = extra)
   camStyle: 'standard', // player preference: how much the camera moves on its own, 'comfort' | 'standard' | 'cinematic' (data/camera-style.js)
   filmLook: true,        // player preference: scenes wear a film's look (engine/film-look.js)
+  camDist: 1,            // player preference: how far back the play camera rests, a share of the normal distance (engine/camera.js)
   camSway: 0.3,          // player preference: how much the Jedi's camera trails him as he moves (1 = Jedi Academy's, 0 = none)
   skywar: 'auto',   // player preference: how much of the sky battle over a battle world plays (Settings · SKY BATTLE, world/skywar.js)
   finSlow: true, finCam: true,   // player preference: a saber finisher's slow-motion beat and its camera push (Settings · FINISHERS)
@@ -77,7 +79,7 @@ export const G = {
   fov: 60,               // player preference: resting vertical FOV in degrees (the FOV slider, 50-90)
   sbMenu: false,         // the sandbox B panel is open (same cinematic cuts as the pause screen)
   sbPlan: false,         // the sandbox's battle setup is up: the sim holds still under an overhead view (game/battlesim.js)
-  fovPreview: false,     // the FOV slider is being adjusted: settings fade away to show the live in-game view
+  fovPreview: false,     // the FOV or camera distance slider is being adjusted: settings fade away to show the live in-game view
   levelIdx: 0, wave: 0, waveTotal: -1,   // waveTotal = cumulative waves started (drives Mando ability unlocks)
   waveFrom: 0, waveEnd: null,            // the stretch of the level's waves being played (a campaign chapter's, game/flow.js)
   chapter: -1, actTwo: null, cardUp: false,   // the campaign's chapter (-1: not in one), Act II's pick, the chapter card is up (game/campaign.js)

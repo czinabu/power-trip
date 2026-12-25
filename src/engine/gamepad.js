@@ -16,6 +16,7 @@ import { skipScene, holdSkip } from '../game/cutscene.js';
 import { wheelStick } from '../allies/wheel.js';
 import { padAimAssist } from '../player/aim-assist.js';
 import { updateRumble } from './rumble.js';
+import { recentre } from './recentre.js';
 import { keyText, padFor, padMeans } from './rebind.js';
 import { lockStickFlick, focusStick, focusPitch } from '../player/lockon.js';
 
@@ -194,10 +195,11 @@ function fight(btn, down, up, lx, ly, rx, ry, dt){
 
   // RIGHT STICK — look, on a curve: fine near the centre, fast at full tilt (or, with the squad's command wheel up, pick an order)
   const r = Math.hypot(rx, ry);
-  if (wheelStick(rx, ry)) return;
+  if (wheelStick(rx, ry)){ recentre(0); return; }
   lockStickFlick(rx);   // locked on: a flick of the stick moves the lock to the next foe (player/lockon.js)
   const assist = padAimAssist(dt, r > PAD_TUNE.lookDead, m > PAD_TUNE.moveDead);   // the blasters' AIM ASSIST: slows over a foe, leans toward him (player/aim-assist.js)
   if (r > PAD_TUNE.lookDead){
+    recentre(0);
     const mag = Math.pow(Math.min(1, (r - PAD_TUNE.lookDead) / (1 - PAD_TUNE.lookDead)), PAD_TUNE.lookCurve);
     const sens = G.padSens * aimLookScale() * assist;
     const dyaw = -(rx / r) * mag * PAD_TUNE.yawRate * sens * dt;
@@ -206,7 +208,7 @@ function fight(btn, down, up, lx, ly, rx, ry, dt){
     G.pitch = clamp(G.pitch + dpitch * focusPitch(), -0.62, 1.2);
     noteFlick(-dyaw / 0.0023, dpitch / 0.0021);   // a fast flick of the stick aims a cut, as the mouse does (CUT AIM: MOUSE)
     noteGuardFlick(-dyaw / 0.0023, dpitch / 0.0021);   // ...and with the guard up, steers it to that side (player/jedi/guardline.js)
-  } else focusStick(0, dt);
+  } else { focusStick(0, dt); recentre(dt); }   // (RECENTRING, for those who switch it on)
 }
 
 /* ---------- MENUS: a focus ring that moves between whatever can be clicked ---------- */

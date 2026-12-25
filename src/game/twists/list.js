@@ -31,7 +31,7 @@ export default {
     const S = TW.s, L = lean(tw), half = tw.width ?? 26;
     TW.k = Math.min(1, Math.abs(L) * 1.4 + (TW.t > (tw.at ?? 6) ? 0.3 : 0));
     G.camRoll = -L * (tw.roll ?? 0.07);
-    if (!S.said && TW.t > (tw.at ?? 6) - 1 && !ctx.guest){ S.said = true; showBanner('THE BARGE IS LISTING', line(tw), 4, { kicker: 'STORM' }); }
+    if (!S.said && TW.t > (tw.at ?? 6) - 1 && !ctx.guest){ S.said = true; showBanner('THE BARGE IS LISTING', line(tw), 4, { twist: 1, kicker: 'STORM' }); }
     if (!L) return;
     const drag = L * (tw.slide ?? 3.2);
     // the deck drags you downhill (not while you're in the air or dashing: that's how you fight it)

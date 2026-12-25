@@ -100,8 +100,8 @@ export default {
         S.p = DOWN; S.w = 0; F.look = null;
         const c = findClearSpawn(p.x, p.z, 0.8); p.x = c.x; p.z = c.z;
         eventAll('fallen', V3(p.x, 0.5, p.z)); puffAt(p.x, p.z, 0xb0a898, 6);
-        if (!S.i++) showBanner('MAN DOWN', line(tw), 4, { kicker: NAME });
-        else showBanner('MAN DOWN AGAIN', words(tw.more), 3, { kicker: NAME });
+        if (!S.i++) showBanner('MAN DOWN', line(tw), 4, { twist: 1, kicker: NAME });
+        else showBanner('MAN DOWN AGAIN', words(tw.more), 3, { twist: 1, kicker: NAME });
       }
     } else if (S.p === DOWN){
       const id = 'md' + S.i, by = heroes().some(h => Math.hypot(h.pos.x - p.x, h.pos.z - p.z) < REACH), mate = squadIn(p.x, p.z, REACH + 0.8), time = tw.time ?? 2.2;

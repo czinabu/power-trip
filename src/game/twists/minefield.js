@@ -46,7 +46,7 @@ export default {
       let found = 0;
       for (const m of S.m) if (m.live && !m.seen && Math.hypot(m.x - v.x, m.z - v.z) < (tw.see ?? 9)){ m.seen = true; found++; floater(V3(m.x, 0.9, m.z), 'MINE', '#ff6a5a'); eventAll('found', m); }
       if (found){
-        if (!S.said){ S.said = true; showBanner('MINEFIELD', line(tw), 4.2, { kicker: 'WARNING' }); }
+        if (!S.said){ S.said = true; showBanner('MINEFIELD', line(tw), 4.2, { twist: 1, kicker: 'WARNING' }); }
       }
     }
     // anything that steps on one: a click, a beat, and it goes (heroes on foot, foes that aren't flying)

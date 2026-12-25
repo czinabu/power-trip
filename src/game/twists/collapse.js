@@ -68,7 +68,7 @@ export default {
     const st = TW.s, end = (tw.end || [-126])[0], me = playerPos();
     TW.k += (clamp((me.z + 130) / 14, 0, 1) - TW.k) * Math.min(1, dt * 3);   // (daylight as you come out)
     if (!ctx.guest){
-      if (!st.run){ if (ctx.s && ctx.s.phase === 'run'){ st.run = 1; showBanner('THE ROOF IS COMING IN', line(tw), 3, { kicker: 'RUN' }); } else return; }
+      if (!st.run){ if (ctx.s && ctx.s.phase === 'run'){ st.run = 1; showBanner('THE ROOF IS COMING IN', line(tw), 3, { twist: 1, kicker: 'RUN' }); } else return; }
       if ((st.t += dt) > N(tw, 'wait') && st.front > end){
         // paced by whoever is furthest back: never far behind them, never quite unfair
         const lead = heroes().reduce((b, h) => Math.min(b, st.front - h.pos.z), 99);

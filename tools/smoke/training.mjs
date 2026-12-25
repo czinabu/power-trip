@@ -61,7 +61,7 @@ for (const [hero, full, lessons] of RUNS){
       await page.click('#lessonboard [data-go]');
       await page.waitForFunction(() => GAME.trainingProgress().total > 0, null, { timeout: 60000 });
       const first = await page.evaluate(() => GAME.trainingProgress().name);
-      check(first === (hero === 'jedi' ? 'FIRST STEPS' : 'THE YARD'), `${label}: a first visit opens the board, and its first card is the first basic lesson (${first})`);
+      check(first === (hero === 'jedi' ? 'FIRST STEPS' : 'THE YARD'), `${label}: a first visit opens the board, and it leads with the first basic lesson (${first})`);
       if (hero === 'jedi'){
         const forms = await page.evaluate(() => ({ loadout: GAME.G.loadout.filter(Boolean), known: Object.keys(GAME.G.stanceUnlocked).filter(k => GAME.G.stanceUnlocked[k]) }));
         check(forms.loadout.join() === 'shiicho' && !forms.known.some(k => k !== 'shiicho'), `${label}: trains in Shii-Cho alone (${forms.loadout.join()})`);
@@ -70,7 +70,7 @@ for (const [hero, full, lessons] of RUNS){
     } else {
       await page.waitForFunction(() => document.getElementById('lessonboard').classList.contains('open'), null, { timeout: 60000 });
     }
-    const board = await page.evaluate(() => ({ sealed: document.querySelectorAll('#lessonboard .lb-card.sealed').length, open: [...document.querySelectorAll('#lessonboard [data-lesson]')].map(e => e.dataset.lesson),
+    const board = await page.evaluate(() => ({ sealed: +(document.querySelector('#lessonboard .lb-sealed')?.dataset.n || 0), open: [...document.querySelectorAll('#lessonboard [data-lesson]')].map(e => e.dataset.lesson),
       text: document.getElementById('lessonboard').textContent }));
     if (!full){
       const leak = ['SORESU', 'ATARU', 'DJEM SO', 'SHIEN', 'MAKASHI', 'NIMAN', 'JUYO', 'VAAPAD', 'DARKSABER', 'DISRUPTOR', 'FLAMETHROWER'].filter(w => board.text.includes(w));

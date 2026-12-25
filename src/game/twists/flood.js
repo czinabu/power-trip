@@ -28,7 +28,7 @@ export default {
     const st = TW.s, foot = footOf(TW.o), L = lookOf(tw), me = playerPos();
     const far = (p) => Math.hypot(p.x - foot.x, p.z - foot.z);
     if (!ctx.guest){
-      if (!st.run){ if (ctx.s && ctx.s.phase === 'run'){ st.run = 1; showBanner(L.title, line(tw), 3, { kicker: 'RUN' }); } else return; }
+      if (!st.run){ if (ctx.s && ctx.s.phase === 'run'){ st.run = 1; showBanner(L.title, line(tw), 3, { twist: 1, kicker: 'RUN' }); } else return; }
       const hs = heroes();
       if ((st.t += dt) > N(tw, 'wait') && st.front > N(tw, 'to')){
         // paced by whoever is furthest back: never far behind them, never quite unfair

@@ -36,4 +36,14 @@ export function slotBody(sub, openTiles, foldHtml){
 }
 // the scroll of the parts pane, kept across a redraw (a pick made far down a long slot)
 export const keepScroll = (root) => { const p = root.querySelector('.bp-parts'); return p ? p.scrollTop : 0; };
-export const putScroll = (root, y) => { const p = root.querySelector('.bp-parts'); if (p && y) p.scrollTop = y; };
+export const putScroll = (root, y) => { const p = root.querySelector('.bp-parts'); if (p && y) p.scrollTop = y; putRail(root); };
+// the rail stays where it was scrolled to, with the open slot in sight (a column, or on a phone a row of chips)
+const rails = new WeakMap();
+function putRail(root){
+  const r = root.querySelector('.bp-rail'), on = r && r.querySelector('.on'); if (!on) return;
+  if (rails.has(root)) [r.scrollLeft, r.scrollTop] = rails.get(root);
+  const a = r.getBoundingClientRect(), b = on.getBoundingClientRect();
+  r.scrollTop += Math.max(0, b.bottom - a.bottom) - Math.max(0, a.top - b.top);
+  r.scrollLeft += Math.max(0, b.right - a.right) - Math.max(0, a.left - b.left);
+  r.addEventListener('scroll', () => rails.set(root, [r.scrollLeft, r.scrollTop]));
+}

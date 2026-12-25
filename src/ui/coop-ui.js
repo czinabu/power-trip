@@ -18,6 +18,7 @@ import { launchCoopRun } from './menus.js';
 import { G } from '../state.js';
 import { missionTitle } from '../game/mission.js';
 import { profileCard } from '../game/profile.js';
+import { crestSvg } from './crest.js';
 import { partnerCards, partnerWorlds } from '../net/partner.js';
 import { goTemple } from './menus.js';
 
@@ -147,7 +148,7 @@ function renderRoster(){
     el.textContent = k === net.slot ? (savedName() || nameOf(k)).toUpperCase() : nameOf(k);
     // their rank, from the profile card each player sends (game/profile.js)
     const card = k === net.slot ? profileCard() : ((partnerCards().find(c => c.slot === k) || {}).card);
-    if (card){ const r = document.createElement('em'); r.textContent = card.n; el.appendChild(r); }
+    if (card){ const r = document.createElement('em'); r.textContent = card.n + (card.c ? ' · CREST ' + card.c : ''); if (card.c) r.insertAdjacentHTML('afterbegin', crestSvg(card.h, card.c)); el.appendChild(r); }
     const dv = k === net.slot ? myDevice() : deviceOf(k);   // PC, PHONE or APP: a mixed party at a glance
     if (dv){ const d = document.createElement('b'); d.textContent = dv; el.appendChild(d); }
     if (k === 0){ const h = document.createElement('i'); h.textContent = 'HOST'; el.appendChild(h); }

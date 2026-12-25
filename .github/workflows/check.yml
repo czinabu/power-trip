@@ -31,7 +31,7 @@ jobs:
           - { name: cutscenes and results, suites: 'smoke:cutscenes smoke:payoff' }
           - { name: maps, suites: 'smoke:maps smoke:journey smoke:endings smoke:moments' }
           - { name: story and camera, suites: 'smoke:closes smoke:camera smoke:routes' }
-          - { name: collision and saves, suites: 'smoke:collision smoke:files smoke:menus smoke:settings smoke:crash smoke:hud' }
+          - { name: collision and saves, suites: 'smoke:collision smoke:files smoke:menus smoke:settings smoke:crash smoke:hud smoke:prizes' }
     name: ${{ matrix.name }}
     steps:
       - uses: actions/checkout@v4

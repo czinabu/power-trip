@@ -4,8 +4,9 @@
 #   python tools/blender/trooper/armour.py [out.glb]      (FAST=1 skips the painted shade)
 import bpy, sys, os, math
 import numpy as np
-HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, os.path.dirname(HERE)]
 from kit import *
+from packglb import pack
 ROOT = os.path.abspath(os.path.join(HERE, '../../..'))
 argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:]
 OUT = os.path.abspath(argv[0]) if argv else os.path.join(ROOT, 'src/player/model/hero-trooper.glb')
@@ -221,20 +222,24 @@ options(globals())
 # ---- the fit of the buckets: every helmet, and all that clips to it, drawn in round the head joint (side to side, up from
 # the rim, front to back) ----
 SLIM = tuple(float(x) for x in os.environ.get('SLIM', '0.86,0.97,0.92').split(',')); RIM = V3(0, 2.03 - 0.055, 0)
-for p in PIECES:
-    if set(p.weight(p.v[:1])[0]) == {'head'}:
-        p.v = RIM + (p.v - RIM) * SLIM; p.n = p.n / SLIM; p.n /= np.linalg.norm(p.n, axis=1)[:, None]
+def slim(pieces):
+    for p in pieces:
+        if set(p.weight(p.v[:1])[0]) == {'head'}:
+            p.v = RIM + (p.v - RIM) * SLIM; p.n = p.n / SLIM; p.n /= np.linalg.norm(p.n, axis=1)[:, None]
 
-# ---- the painted shade in the creases: each look's plates darken each other ----
-if not os.environ.get('FAST'):
-    wears = lambda p, v: v in p.name.split('__')[3].split('-')[1].split('+')
-    # (a plate is shaded only by what is on over it in EVERY kit that wears it: the ARC's yoke never darkens a plain chest)
-    KITS = ('arc', 'phase2', 'captain', 'commando', 'phase1'); groups = {}
-    for p in PIECES:
-        k = frozenset(v for v in KITS if wears(p, v))
-        if k: groups.setdefault(k, []).append(p)
-    groups = [(mine, [q for q in PIECES if all(wears(q, v) for v in k)]) for k, mine in groups.items()]
-    groups = [([p for p in mine if not p.name.split('__')[2].startswith('shoe')], over) for mine, over in groups]   # (a shoe is too coarse to hold it: it smears)
-    occlude(groups, BODY)
-tris = finish(rig, OUT)
-for v in ('arc', 'phase2', 'captain', 'commando'): print(v, sum(t for n, t in tris.items() if v in n.split('__')[3].split('-')[1].split('+')))
+# (all of this only as the file's own script: ../prizes_trooper.py borrows the plates to lay its pieces on)
+if __name__ == '__main__':
+    slim(PIECES)
+    # ---- the painted shade in the creases: each look's plates darken each other ----
+    if not os.environ.get('FAST'):
+        wears = lambda p, v: v in p.name.split('__')[3].split('-')[1].split('+')
+        # (a plate is shaded only by what is on over it in EVERY kit that wears it: the ARC's yoke never darkens a plain chest)
+        KITS = ('arc', 'phase2', 'captain', 'commando', 'phase1'); groups = {}
+        for p in PIECES:
+            k = frozenset(v for v in KITS if wears(p, v))
+            if k: groups.setdefault(k, []).append(p)
+        groups = [(mine, [q for q in PIECES if all(wears(q, v) for v in k)]) for k, mine in groups.items()]
+        groups = [([p for p in mine if not p.name.split('__')[2].startswith('shoe')], over) for mine, over in groups]   # (a shoe is too coarse to hold it: it smears)
+        occlude(groups, BODY)
+    tris = finish(rig, OUT); pack(OUT)
+    for v in ('arc', 'phase2', 'captain', 'commando'): print(v, sum(t for n, t in tris.items() if v in n.split('__')[3].split('-')[1].split('+')))

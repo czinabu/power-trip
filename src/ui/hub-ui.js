@@ -363,7 +363,7 @@ function renderRaid(){
   }), open_ ? null : 'Beat Act IV to open the raid table'));
   const role = (h) => { const r = R.roles[h]; return '<div class="rd-role rd-' + h + (h === hero ? ' you' : '') + '"><i>' + HERO_TAG[h] + (h === hero ? ' · YOU' : '') + '</i><b>' + r.job + '</b><span>' + escH(r.line) + '</span></div>'; };
   const part = (x) => { const got = x.e.have >= x.e.need;
-    return '<div class="rd-part' + (got ? ' got' : '') + '"><i>' + escH(x.row) + '</i><b>' + escH(x.p.name) + '</b><span>' + (got ? 'YOURS' : 'WIN ' + x.e.need + ' RAID' + (x.e.need === 1 ? '' : 'S') + ' · ' + Math.min(x.e.have, x.e.need) + '/' + x.e.need) + '</span>' +
+    return '<div class="rd-part' + (got ? ' got' : '') + '"><i>' + escH(x.row) + '</i><b>' + escH(x.p.name) + '</b><span>' + (got ? 'YOURS' : Math.min(x.e.have, x.e.need) + ' OF ' + x.e.need + ' RAID' + (x.e.need === 1 ? '' : 'S')) + '</span>' +
       (got ? '' : '<u><s style="width:' + Math.round(Math.min(1, x.e.have / x.e.need) * 100) + '%"></s></u>') + '</div>'; };
   panel.innerHTML = '<div class="hb-box rd-box hero-' + hero + '">' +
     '<div class="rd-head"><div class="hb-k">' + hubWing().name + ' · THE RAID TABLE</div><div class="rd-t">' + R.name + '</div>' +
@@ -374,7 +374,7 @@ function renderRaid(){
     '<div class="rd-sec"><span>Every hero a job</span><em>Any hero can do any of them</em></div>' +
     '<div class="rd-roles">' + ['jedi', 'mando', 'trooper'].map(role).join('') + '</div>' +
     '<div class="rd-sec"><span>Rare parts · ' + HERO_TAG[hero] + '</span><em>' + won + ' raid' + (won === 1 ? '' : 's') + ' won</em></div>' +
-    '<div class="rd-parts">' + parts.map(part).join('') + '</div>' +
+    '<div class="rd-parts' + (parts.length > 2 ? ' four' : '') + '">' + parts.map(part).join('') + '</div>' +
     '<div class="rd-party">' + (heroes > 1 ? heroes + ' heroes in the party' + (mates ? ', and ' + mates + ' of the squad' : '') + '. He grows with the party.' : 'Alone: ' + mates + ' of the squad come with you, to hold the line and get you up.') + '</div>' +
     '<div class="hb-list rd-go">' + list.map((b, i) => '<div class="hb-o' + (b.go ? '' : ' off') + (b.lock ? ' locked' : '') + (i === 0 && b.go ? ' rd-main' : '') + '" data-i="' + i + '"><b>' + b.t + '</b><span>' + (b.lock ? 'LOCKED · ' + b.lock : b.d) + '</span></div>').join('') + '</div>' +
     '<div class="btn hb-x" data-x="1">CLOSE</div></div>';

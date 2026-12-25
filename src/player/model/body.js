@@ -11,10 +11,15 @@ import bodyUrl from './hero-body.glb?url';
 import mandoUrl from './hero-mando.glb?url';
 import jediUrl from './hero-jedi.glb?url';
 import trooperUrl from './hero-trooper.glb?url';
+import mandoPrizesUrl from './hero-prizes-mando.glb?url';
+import jediPrizesUrl from './hero-prizes-jedi.glb?url';
+import trooperPrizesUrl from './hero-prizes-trooper.glb?url';
 import { reshape, reshapeJoint } from './proportion.js';
 
 // a hero's own outfit file (tools/blender/<hero>.py or <hero>/): all he wears; hero-body.glb is the body alone
 const OUTFITS = { jedi: jediUrl, mando: mandoUrl, trooper: trooperUrl };
+// ...and what his ranks and the longer ladders bring, in a file of its own (tools/blender/prizes_<hero>.py)
+const PRIZES = { jedi: jediPrizesUrl, mando: mandoPrizesUrl, trooper: trooperPrizesUrl };
 
 const Q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
 export const BODY = { on: Q.get('body') !== 'old', bare: Q.get('body') === 'bare', data: null };   // bare: the body alone, no outfit (pose checks)
@@ -96,7 +101,10 @@ async function load(){
       try {
         const f = await new GLTFLoader().loadAsync(url); own[hero] = [];
         f.scene.traverse(o => { if (o.isSkinnedMesh) own[hero].push(o); });
-      } catch (e){ console.warn(`hero-${hero}.glb did not load; the ${hero} keeps the outfit built in code`, e); delete own[hero]; }
+      } catch (e){ console.warn(`hero-${hero}.glb did not load; the ${hero} keeps the outfit built in code`, e); delete own[hero]; continue; }
+      if (PRIZES[hero]) try {
+        (await new GLTFLoader().loadAsync(PRIZES[hero])).scene.traverse(o => { if (o.isSkinnedMesh) own[hero].push(o); });
+      } catch (e){ console.warn(`hero-prizes-${hero}.glb did not load; the ${hero}'s prizes are not drawn`, e); }
     }
     const pieces = [...meshes.filter(m => m !== body && !own[m.name.split('__')[0]]), ...Object.values(own).flat()];
     const gear = pieces.map(m => {

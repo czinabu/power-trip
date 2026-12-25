@@ -31,8 +31,11 @@ const _m = new THREE.Matrix4(), _inv = new THREE.Matrix4(), _a = new THREE.Vecto
    sparse: pushed out of the body on every second pass only (a big cape over many capsules, for a third less)
    steady: { speed, accel, turn, spin } the most of its wearer's motion it feels (see carryAlong)
    root (vis: the mesh lives under it so it hides with the hero), passes (constraint passes a step: a wide, short cloth on a
-   tight leash holds together with fewer), over: the cloth this one lies on (made first), which it never sinks into */
-export function makeCloth({ anchor, W, Hn, rest, thick, capsules, root, material, outlineMaterial, slack = 0.5, loose = 0, pull = 0.004, pack = null, paint = null, passes = ITER, sparse = false, over = null, steady = null }){
+   tight leash holds together with fewer), over: the cloth this one lies on (made first), which it never sinks into; axis:
+   the joint whose upright line "out" is measured from there (the anchor, for what hangs from the belt)
+   mirrored: the model is turned inside out once it is dressed (rig.js MIRROR). C.outer comes back as the layer that faces
+   out: 0 the front one, 1 the back one (which it is depends on the way `rest` runs round the body) */
+export function makeCloth({ anchor, W, Hn, rest, thick, capsules, root, material, outlineMaterial, slack = 0.5, loose = 0, pull = 0.004, pack = null, paint = null, passes = ITER, sparse = false, over = null, axis = anchor, mirrored = false, steady = null }){
   const n = W * Hn;
   const local = [];
   for (let r = 0; r < Hn; r++) for (let c = 0; c < W; c++)
@@ -70,9 +73,10 @@ export function makeCloth({ anchor, W, Hn, rest, thick, capsules, root, material
     idx.push(a, b, d, b, e, d);                       // front faces +normal
     idx.push(n + a, n + d, n + b, n + b, n + d, n + e);   // back faces −normal
   }
+  const outer = outside(local, W, Hn) * (mirrored ? -1 : 1) < 0 ? 1 : 0;
   if (paint){   // light and shadow painted on for its folds, as Blender's pieces carry (body.js): paint(u, v), the inside darker
     const col = new Float32Array(n * 2 * 3);
-    for (let r = 0; r < Hn; r++) for (let c = 0; c < W; c++){ const i = r * W + c, s = paint(c / (W - 1) * 2 - 1, r / (Hn - 1)); col.fill(s, i * 3, i * 3 + 3); col.fill(s * 0.6, (n + i) * 3, (n + i) * 3 + 3); }
+    for (let r = 0; r < Hn; r++) for (let c = 0; c < W; c++){ const s = paint(c / (W - 1) * 2 - 1, r / (Hn - 1)); for (const side of [0, 1]){ const i = (r * W + c + side * n) * 3; col.fill(side === outer ? s : s * 0.6, i, i + 3); } }
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   }
   const ring = [];   // the boundary, walked once round the grid
@@ -91,12 +95,22 @@ export function makeCloth({ anchor, W, Hn, rest, thick, capsules, root, material
   root.add(mesh);
   if (outlineMaterial){ const hull = new THREE.Mesh(geo, outlineMaterial); hull.frustumCulled = false; mesh.add(hull); }
 
-  const C = { mesh, anchor, root, W, Hn, n, local, pos, prev, links, lk, ll, lw, tether, reach, pull, passes, thick, capsules, pack, sparse, over, h: H, live: false, wound: null, scale: 1,
+  const C = { mesh, anchor, axis, root, W, Hn, n, outer, local, pos, prev, links, lk, ll, lw, tether, reach, pull, passes, thick, capsules, pack, sparse, over, h: H, live: false, wound: null, scale: 1,
               pin: new Float32Array(n * 3), pin0: new Float32Array(n * 3), pin1: new Float32Array(n * 3),
               segs: new Float32Array(capsules.length * 7), segs0: new Float32Array(capsules.length * 7), segs1: new Float32Array(capsules.length * 7) };
   C.steady = steady;
   resetCloth(C);
   return C;
+}
+
+// does the cloth's front (across × down) face away from the body it hangs round, all its squares taken together? above 0: yes
+function outside(local, W, Hn){
+  let sum = 0;
+  for (let r = 0; r < Hn - 1; r++) for (let c = 0; c < W - 1; c++){
+    const p = local[r * W + c], a = _a.subVectors(local[r * W + c + 1], p), b = _b.subVectors(local[(r + 1) * W + c], p);
+    a.cross(b); sum += a.x * p.x + a.z * p.z;
+  }
+  return sum;
 }
 
 function pinned(C, i, out){ return out.copy(C.local[i]).applyMatrix4(C.anchor.matrixWorld); }
@@ -229,13 +243,13 @@ function carryAlong(C, dt){
    nearest point of the one below. The push moves where it was as well, so it adds no speed */
 const LAY = 0.022, LAY_MOST = 0.08;   // how far proud it lies, and the most it is moved in a frame
 function layOver(C){
-  const U = C.over, P = C.pos, Q = C.prev, S = U.pos, W = U.W, n = U.n, gap = LAY * C.scale, far = 0.2 * C.scale, m = C.anchor.matrixWorld.elements;
+  const U = C.over, P = C.pos, Q = C.prev, S = U.pos, W = U.W, n = U.n, gap = LAY * C.scale, far = 0.2 * C.scale, m = C.axis.matrixWorld.elements;
   for (let i = C.W * 3; i < C.n * 3; i += 3){
     const x = P[i], y = P[i+1], z = P[i+2];
     let near = far * far, k = -1;
     for (let j = 0; j < n; j++){ const dx = x - S[j*3], dy = y - S[j*3+1], dz = z - S[j*3+2], d = dx*dx + dy*dy + dz*dz; if (d < near){ near = d; k = j; } }
     if (k < 0) continue;
-    // straight out from the hips' axis, so neighbours move together and the strip never crumples
+    // straight out from the body's axis, so neighbours move together and the strip never crumples
     let nx = x - m[12], nz = z - m[14]; const rad = Math.sqrt(nx*nx + nz*nz);
     if (rad < 1e-4) continue;
     nx /= rad; nz /= rad;

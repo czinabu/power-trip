@@ -73,13 +73,14 @@ body:has(#overlay.paid[style*="flex"]) :is(#hud,#boonstrip,#banner){visibility:h
 #runsummary .py-emb{flex:none;width:48px;height:48px;box-sizing:border-box;padding:5px;background:var(--hx-ink);box-shadow:inset 0 0 0 1px var(--hx-line)}
 #runsummary .py-rank.up .py-emb{box-shadow:inset 0 0 0 2px var(--hx-accent)}
 #runsummary .py-emb svg{display:block;width:100%;height:100%}
+#runsummary .py-emb.crested{width:64px;height:64px;padding:3px}
+#runsummary .py-rank h4 small{font:600 13px/1 var(--hx-label);letter-spacing:.08em;color:var(--hx-soft)}
 #runsummary .py-rank h4{display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;min-height:22px;margin:0 0 7px;font:var(--hx-display-w) 20px/1 var(--hx-display);letter-spacing:var(--hx-display-ls);color:var(--hx-text)}
 #runsummary .py-new{padding:5px 8px;font:700 12px/1 var(--hx-label);font-style:normal;letter-spacing:.1em;color:var(--hx-on-accent);background:var(--hx-accent)}
 #runsummary .py-bar{position:relative;height:10px;background:var(--hx-ink);box-shadow:0 0 0 2px var(--hx-ink),inset 0 0 0 1px var(--hx-line)}
 #runsummary .py-bar i{position:absolute;left:0;top:0;bottom:0}
 #runsummary .py-bar .was{background:var(--hx-soft)}
 #runsummary .py-bar .got{background:var(--hx-live)}
-#runsummary .py-bar.full .was{background:var(--hx-accent)}
 #runsummary .py-to{margin:7px 0 0;font:500 13px/1.2 var(--hx-label);letter-spacing:.04em;color:var(--hx-soft)}
 #runsummary .py-to b{color:var(--hx-text);font-weight:600;font-variant-numeric:tabular-nums}
 #runsummary .py-chips,#runsummary .py-chips div{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
@@ -94,6 +95,8 @@ body:has(#overlay.paid[style*="flex"]) :is(#hud,#boonstrip,#banner){visibility:h
 #runsummary .py-pic{flex:none;position:relative;display:grid;place-items:center;width:104px;height:104px;background:var(--hx-paper-solid);box-shadow:0 0 0 2px var(--hx-ink);color:var(--c,var(--hx-accent-hi));overflow:hidden}
 #runsummary .py-pic svg{width:46px;height:46px}
 #runsummary .py-pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#runsummary .py-pic.crested svg{width:96px;height:96px}
+#runsummary .py-pic.crested .new{animation:pynew .5s steps(6) both;animation-delay:calc(var(--tiles,0ms) + var(--i,0)*var(--tile,0ms) + .15s)}
 #runsummary .py-tx{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start}
 #runsummary .py-tx h5{margin:2px 0 6px;font:600 12px/1 var(--hx-label);letter-spacing:.1em;color:var(--hx-accent-hi)}
 #runsummary .py-tx h4{margin:0 0 4px;font:var(--hx-display-w) 18px/1.1 var(--hx-display);letter-spacing:var(--hx-display-ls);color:var(--hx-text)}
@@ -117,9 +120,11 @@ body:has(#overlay.paid[style*="flex"]) :is(#hud,#boonstrip,#banner){visibility:h
 #closest .nr-k,#overlay:is(.st-victory,.st-dead) #nextrun .nr-k{flex:none;font:600 12px/1 var(--hx-label);letter-spacing:.1em;color:var(--hx-dim)}
 #closest .cl-ic{flex:none;position:relative;display:grid;place-items:center;width:52px;height:52px;margin:-3px 0;color:var(--c,var(--hx-accent-hi));background:var(--hx-paper-solid);box-shadow:0 0 0 2px var(--hx-ink);overflow:hidden}
 #closest .cl-ic svg{width:28px;height:28px}
+#closest .cl-ic.crested svg{width:48px;height:48px}
 #closest .cl-ic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #closest .cl-tx{flex:1 1 150px;min-width:0;display:flex;flex-direction:column;gap:3px}
 #closest .cl-tx b{font:600 15px/1.15 var(--hx-read);color:var(--hx-text)}
+#closest .cl-tx b i{margin-left:6px;font-style:normal;font-weight:500;color:var(--hx-soft)}
 #closest .cl-tx em{font:500 13px/1.2 var(--hx-read);font-style:normal;color:var(--hx-soft)}
 #closest .cl-bar{flex:0 1 90px;height:7px;background:var(--hx-ink);box-shadow:0 0 0 1px var(--hx-line)}
 #closest .cl-bar i{display:block;height:100%;background:var(--hx-live)}
@@ -172,6 +177,7 @@ body:has(#overlay.paid[style*="flex"]) :is(#hud,#boonstrip,#banner){visibility:h
 @keyframes pyin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @keyframes pybar{from{transform:scaleX(0)}to{transform:none}}
 @keyframes pystamp{from{opacity:0;transform:scale(1.7)}to{opacity:1;transform:none}}
+@keyframes pynew{from{opacity:0}to{opacity:1}}
 @keyframes pyflash{from{background:var(--hx-accent-hi)}to{background:var(--hx-ink)}}
 
 @media (max-width:560px){

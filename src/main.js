@@ -496,12 +496,13 @@ Object.assign(window.GAME, { raids: RAIDS_RT });   // the raids (data/raids.js):
 Object.assign(window.GAME, { readout: { reset: resetReadout, hit: (n, by) => noteDamage(n, null, by ? { src: by } : null), beatenBy } });   // what beat you (tools/smoke/payoff.mjs)
 Object.assign(window.GAME, { words: { up: wordUp, stats: wordStats, clear: clearWords, say: sayWord, big: sayBig, hit: hitNumber, rank: calloutRank, cfg: CALLOUTS } });   // one word at a time (fx/floaters.js, data/callouts.js), for tests
 import './ui/payoff-ui.js';   // what a run paid, on its results screen, and the closest prize (game/payoff.js, game/next-up.js)
+import { book as prizeBook } from './ui/prizes-ui.js';   // every prize a hero can win, and what each asks (PROFILE › PRIZES)
 import { payoff } from './game/payoff.js';
 import { closestPrize, nextMission, winPays, payLine } from './game/next-up.js';
 import { chapterPays } from './game/chapter-pays.js';
 import { prizeShots } from './ui/prize-shots.js';
 import { victory } from './game/summary.js';
-Object.assign(window.GAME, { payoff: { get ledger(){ return payoff(); }, closestPrize, nextMission, winPays, payLine, chapterPays, prizeShots, victory } });   // for tests (tools/smoke/payoff.mjs)
+Object.assign(window.GAME, { payoff: { get ledger(){ return payoff(); }, closestPrize, nextMission, winPays, payLine, chapterPays, prizeShots, victory }, prizeBook });   // for tests (tools/smoke/payoff.mjs, prizes.mjs)
 import * as routeData from './data/routes.js';
 import { routePlan, hasRoutes } from './world/routes.js';
 import { updateRoutes, resetRoutes, routesInfo } from './game/routes.js';

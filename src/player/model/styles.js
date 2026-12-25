@@ -42,6 +42,7 @@ export const MATERIALS = {
   visor:   { c: 0x07090c, r: 0.15, m: 0.8, e: 0x0c2630, ei: 0.6 },
   cloth:   { c: 0x7b6b52, r: 0.96, side: THREE.DoubleSide },
   strap:   { c: 0x3a2e22, r: 0.8 },
+  fur:     { c: 0x7c6a56, r: 0.98, noRim: true },   // a pelt or a fur collar: its tufts are painted dark at the root and pale at the tip (tools/blender/prizes_mando.py)
   // Clone trooper (its own style: model/trooper.js)
   plate:   { c: 0xd3d5d3, r: 0.38, m: 0.45 },    // plastoid: a satin white shell (PLASTOID below)
   grey:    { c: 0x26282c, r: 0.5,  m: 0.4 },

@@ -1,17 +1,18 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
-// THE SECRETS' PROPS (game/secrets.js places them, data/secrets.js says where they go): a holocron on a worn plinth, a
-// crystal cave (a ring of boulders round a glowing cluster of kyber) and a meditation spot (a lit circle, a mat and a few
-// stones that float). Each is its own small group, live (never baked), with no light of its own: everything glows by its
-// material, so placing one never changes the scene's light count (which would recompile every shader mid-mission).
+// THE SECRETS' PROPS (game/secrets.js places them, data/secrets.js says where they go): a meditation spot (a lit circle, a mat
+// and a few stones that float), and the plain shapes of a holocron on a worn plinth and a crystal cave (a ring of boulders
+// round a glowing cluster of kyber), which stand in where the modelled finds can't load (world/find-props.js). Each is its
+// own small group, live (never baked), with no light of its own: everything glows by its material, so placing one never
+// changes the scene's light count (which would recompile every shader mid-mission).
 // Each returns { g, anim(t), solids: [...] } where solids are the cave's boulders, for world/collision.js.
 
 import * as THREE from 'three';
 
-const glow = (col, o = 0.9) => new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: o, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
+export const glow = (col, o = 0.9) => new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: o, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
 const stone = (col) => new THREE.MeshStandardMaterial({ color: col, roughness: 0.92, metalness: 0.04, flatShading: true });
 const live = (g) => { g.traverse(o => { o.userData.noBake = true; }); return g; };
 
-// a holocron on its own (the codex's turntable shows this one too): a cube in a metal frame, set on its corner, lit inside
+// a holocron on its own: a cube in a metal frame, set on its corner, lit inside
 export function holocronCube(col = 0x7fd8ff, size = 0.34){
   const g = new THREE.Group();
   const core = new THREE.Mesh(new THREE.BoxGeometry(size * 0.7, size * 0.7, size * 0.7), new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 1.4, roughness: 0.3, metalness: 0.2, transparent: true, opacity: 0.85 }));

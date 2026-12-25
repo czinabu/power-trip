@@ -8,7 +8,7 @@
 //
 // ONE FORGED SIDEGRADE, THE SAME GUARDRAIL AS A KYBER CRYSTAL: `fx` changes player.up ([field, op, value], put on and
 // taken off cleanly by game/saber-bench.js), one gain at or under ATTUNE_CAP, paid for by at least two thirds of its
-// size. The signet, the helmet mod, the jetpack, the vambraces and the chest kit are looks only.
+// size. The signet, the helmet mod, the jetpack, the vambraces, the chest kit and the blasters' finish are looks only.
 //
 // No imports but the leaf data/saber-parts.js: data/customize.js and the model read this while the modules load.
 import { ATTUNE_CAP } from './saber-parts.js';
@@ -37,9 +37,13 @@ export const SIGNETS = [
   { id: 'mythosaur', name: 'Mythosaur', earn: { chapter: 'trial-first' }, line: 'The great skull, the oldest sign of Mandalore.' },
   { id: 'owl',       name: 'Nite owl',  earn: { missions: 2 }, line: 'Wings spread. A warrior\'s house.' },
   { id: 'jaig',      name: 'Jaig eyes', earn: { duels: 3 }, line: 'The marks round the visor, given for courage.' },
+  { id: 'lothwolf',  name: 'Loth-wolf', earn: { sides: 3 }, line: 'The wolf that turns up when somebody is lost.' },
+  { id: 'fallen',    name: 'Mark of the fallen', earn: { beskar: 4 }, line: 'An empty helmet, for the ones who bring their dead home.' },
+  { id: 'krayt',     name: 'Krayt',     earn: { missions: 20 }, line: 'The krayt\'s skull. Nobody paints one until they have outlived one.' },
   // the RAID's RARE signets (`rare`, data/raids.js): looks only
   { id: 'brokenward', name: 'Broken ward', earn: { raids: 1 }, rare: true, line: 'A ring split clean through. The ward you flew over, and the one you broke.' },
   { id: 'gatefall', name: 'Gatefall', earn: { raids: 5 }, rare: true, line: 'A falling star through a ring of stone. The clans will ask where you got it.' },
+  { id: 'voideye', name: 'Void eye', earn: { raids: 10 }, rare: true, line: 'An eye with nothing behind it. You looked back, ten times.' },
   // the post-game's LEGENDARY pieces (`legend`): looks only, like the rest
   // the mission medals' (data/medals.js)
   { id: 'honourstar', name: 'Honour star', earn: { medals: 20 }, line: 'A five-pointed star. The Armorer strikes it for one who finishes the job clean.' },
@@ -52,6 +56,9 @@ export const VAMBRACES = [
   { id: 'whistler', name: 'Whistling birds', earn: { chapter: 'lothal' }, line: 'A rack of tiny tubes on the left forearm.' },
   { id: 'flame',    name: 'Flame projector', earn: { arcade: 1 }, line: 'A nozzle under the right wrist, its tank along the arm.' },
   { id: 'plated',   name: 'Heavy plate', earn: { chapter: 'hoth' }, line: 'Thick overlapping plates from wrist to elbow.' },
+  { id: 'darts',    name: 'Dart rack', earn: { lockboxes: 3 }, line: 'A rack of red-tipped darts on the right forearm. Somebody hid them well.' },
+  { id: 'grapple',  name: 'Grapple spool', earn: { arcade: 6 }, line: 'A drum of line and a three-clawed hook, folded on the left forearm.' },
+  { id: 'shield',   name: 'Shield emitter', earn: { waves: 30 }, line: 'A star of folded vanes on the left forearm, off a gunship that lost.' },
 ];
 // CHEST KIT: over the cuirass
 export const CHEST_KIT = [
@@ -59,6 +66,9 @@ export const CHEST_KIT = [
   { id: 'bandolier', name: 'Bandolier', earn: { waves: 5 }, line: 'A strap across the chest, heavy with power cells.' },
   { id: 'gorget',    name: 'Beskar gorget', earn: { chapter: 'mustafar' }, line: 'A forged collar over the throat.' },
   { id: 'sash',      name: 'Hunter\'s sash', earn: { arcade: 3 }, line: 'A cloth sash from shoulder to hip, in the cape colour.' },
+  { id: 'pucks',     name: 'Bounty pucks', earn: { sides: 6 }, line: 'Five pucks on a cord round the neck. All of them paid.' },
+  { id: 'ingots',    name: 'Ingot belt', earn: { beskar: 8 }, line: 'Beskar bars round the waist. Every one was somebody\'s, and none of them is yours to spend.' },
+  { id: 'crossed',   name: 'Crossed bandoliers', earn: { waves: 60 }, line: 'Two straps crossed on the breast, a cell in every loop. Enough for a siege.' },
   { id: 'mantle',    name: 'War mantle', earn: { ng: 3 }, legend: true, line: 'A heavy beskar mantle over both shoulders, its edge in the accent colour. Earned on the third road.' },
 ];
 
@@ -68,6 +78,10 @@ export const JETPACKS = [
   { id: 'boba',     name: 'Boba-style', line: 'Bigger and boxier: fat domed tanks, wide nozzles and an antenna.' },
   { id: 'winged',   name: 'Winged',   earn: { chapter: 'trial-acrobat' }, line: 'Swept beskar wings out past the tanks.' },
   { id: 'heavy',    name: 'Reserve tanks', earn: { waves: 15 }, line: 'Two reserve canisters slung outboard.' },
+  { id: 'cargo',    name: 'Cargo pack', earn: { lockboxes: 7 }, line: 'A canister, a strongbox and a bedroll. Everything you own, and it still flies.' },
+  { id: 'racer',    name: 'Racer',    earn: { arcade: 12 }, line: 'Two open intakes and red fins, off a podracer nobody came back for.' },
+  { id: 'falcon',   name: 'Falcon wings', earn: { sides: 9 }, line: 'Folded beskar feathers, each one cut by hand.' },
+  { id: 'gate',     name: 'Gate ring', earn: { raids: 25 }, rare: true, line: 'Pieces of the gate\'s own ring, bolted to your back and still lit.' },
 ];
 // HELMET MOD: a piece on top of whichever helmet the customizer picked
 export const HELMET_MODS = [
@@ -75,7 +89,19 @@ export const HELMET_MODS = [
   { id: 'fins',  name: 'Swept fins', earn: { chapter: 'jakku' }, line: 'Two fins rising off the back of the dome.' },
   { id: 'plume', name: 'Plume', earn: { missions: 3 }, line: 'A crest of cloth from brow to nape, in the cape colour.' },
   { id: 'horns', name: 'Horns', earn: { duels: 10 }, line: 'Two horns swept up and back.' },
+  { id: 'antlers', name: 'Antlers', earn: { missions: 12 }, line: 'Taken off something that charged first.' },
+  { id: 'ramhorns', name: 'Ram horns', earn: { beskar: 14 }, line: 'Two heavy curls, given by a clan whose dead you carried home.' },
+  { id: 'transverse', name: 'Crosswise crest', earn: { duels: 50 }, line: 'A crest from ear to ear, as the old commanders wore it. They see you from across the field.' },
   { id: 'crown', name: 'Crown crest', earn: { ng: 1 }, legend: true, line: 'A ring of short beskar blades round the dome. Forged on the second road.' },
+];
+
+// BLASTERS: how his guns are finished, all of them at once: the pistol, the pair and the carbine (model/weapons.js GUN_FINISH)
+export const BLASTERS = [
+  { id: 'issue',    name: 'Gunmetal', line: 'Plain, as the Armorer hands them over.' },
+  { id: 'bone',     name: 'Bone',     earn: { missions: 6 }, line: 'Carved bone over dark leather, worn smooth where the hand goes.' },
+  { id: 'night',    name: 'Night steel', earn: { duels: 25 }, line: 'Blued until it is nearly black.' },
+  { id: 'gilded',   name: 'Gold-chased', earn: { arcade: 25 }, line: 'Gold over black. Twenty-five clients paid for it.' },
+  { id: 'heirloom', name: 'Heirloom', earn: { medals: 85 }, line: 'Red lacquer and polished beskar. A clan hands down one set like this.' },
 ];
 
 // THE FORGE's rows, in order (each a row of data/customize.js's mando list, with `bench: true`)
@@ -87,6 +113,7 @@ export const FORGE = [
   { id: 'jetpack', label: 'JETPACK', kind: 'part', parts: JETPACKS, set: (p) => ({ parts: { jetpack: p.id } }), sub: 'How your pack is built. It flies the same.' },
   { id: 'vambrace', label: 'VAMBRACES', kind: 'part', parts: VAMBRACES, set: (p) => ({ parts: { vambrace: p.id } }), sub: 'The forearm armour.' },
   { id: 'chest', label: 'CHEST KIT', kind: 'part', parts: CHEST_KIT, set: (p) => ({ parts: { chest: p.id } }), sub: 'Worn over the cuirass.' },
+  { id: 'blasters', label: 'BLASTERS', kind: 'part', parts: BLASTERS, set: (p) => ({ guns: { finish: p.id } }), sub: 'How your pistol, your pair and your carbine are finished.' },
 ];
 export const SELF_ROW = 'forged';
 

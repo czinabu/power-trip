@@ -14,7 +14,7 @@ import { addGear, hasGear } from './gear.js';
 import { loft, plate, block, ngon, chamfer } from './shapes.js';
 import { glow, glow as GLOW } from '../../engine/renderer.js';
 import { carriedLight } from '../../fx/lights.js';
-import { bladeCoreGeo, bladeGlowGeo, bladeGlowMat, BLADE_CORE } from '../../fx/blade-glow.js';
+import { bladeCoreGeo, bladeGlowGeo, bladeGlowMat, bladeCoreMat } from '../../fx/blade-glow.js';
 import { startHandoff } from '../anim/handoff.js';
 import { buildHilt } from './hilt.js';
 import { HAND_SCALE } from './proportion.js';
@@ -48,6 +48,16 @@ export const saberFistAt = (side = 1) => [SABER_FIST[0] * side, SABER_FIST[1], S
 export const hiltTurn = (side = 1) => [HILT_TURN[0], HILT_TURN[1] * side, HILT_TURN[2] * side];
 export const SABER_LIGHT = 8, DARK_LIGHT = 6;   // the blade PointLights at full, in a dark arena (scaled by glow.light)
 
+/* THE MANDO's BLASTERS row (data/beskar-forge.js): what his pistols and his long guns are made of. Each names what stands in
+   for the guns' own materials (a styles.js key, or one of the pistols' roles); what it leaves out stays as it was. */
+const GUN_FINISH = {
+  bone: { gunMetal: { c: 0xe3d6b8, m: 0, r: 0.8 }, gunDark: { c: 0x3b2a1d, m: 0, r: 0.8 }, steel: { c: 0xcdbf9f, m: 0, r: 0.7 }, wood: { c: 0x6e4a2d }, brass: { c: 0x9a6b3a } },
+  night: { gunMetal: { c: 0x1f2d50, m: 0.8, r: 0.28 }, gunDark: { c: 0x10141f }, steel: { c: 0x3f62b0, m: 0.8, r: 0.25 }, wood: { c: 0x11131b }, brass: { c: 0xa9bbdc, m: 0.8 } },
+  gilded: { gunMetal: { c: 0xdcae4e, m: 0.8, r: 0.3 }, gunDark: { c: 0x17171b }, steel: { c: 0x1f2026, m: 0.7 }, wood: { c: 0x2b1614 }, brass: { c: 0xf0c869, m: 0.8 } },
+  heirloom: { gunMetal: { c: 0x97a1ad, m: 0.75, r: 0.34 }, gunDark: { c: 0x7e2622, m: 0.2, r: 0.35 }, steel: { c: 0xa3adb9, m: 0.75, r: 0.34 }, wood: { c: 0x8a2c25 }, brass: { c: 0xdcae4e, m: 0.8 } },
+};
+const gunMats = (S, finish) => Object.fromEntries(Object.entries(GUN_FINISH[finish] || {}).map(([k, o]) => [k, S.mat(k === 'wood' ? 'leather' : k === 'gunDark' ? 'gunDark' : 'gunMetal', o)]));
+
 export const WEAPON_MODELS = {
   saber: {
     hold: 'saber-1h', socket: 'handR', grip: { pos: SABER_FIST, rot: HILT_TURN },
@@ -56,9 +66,9 @@ export const WEAPON_MODELS = {
       const g = new THREE.Group(), root = new THREE.Group(); g.add(root);   // root flips for the regular grip (see applySaberGrip)
       const pieces = buildHilt(S, root, hilt);
       root.userData.pommel = pieces.pommel; root.userData.pieces = pieces;
-      const blade = new THREE.Mesh(bladeCoreGeo(0.034, 0.022, 1.55), new THREE.MeshBasicMaterial({ color: BLADE_CORE }));   // (the blade's look: fx/blade-glow.js)
-      blade.position.y = 0.95;
       const glow = new THREE.Mesh(bladeGlowGeo(0.085, 0.06, 1.6), bladeGlowMat(0x33bbff, 0.45));
+      const blade = new THREE.Mesh(bladeCoreGeo(0.034, 0.022, 1.55), bladeCoreMat(glow.material));   // (the blade's look: fx/blade-glow.js)
+      blade.position.y = 0.95;
       glow.position.y = 0.95;
       glow.userData.saberTrail = { hilt: -1 };   // its streak (fx/trail.js) follows this glow, emitter end down
       const light = carriedLight(new THREE.PointLight(0x44bbff, SABER_LIGHT * GLOW.light, 9)); light.position.y = 0.9;
@@ -80,7 +90,14 @@ export const WEAPON_MODELS = {
       blade.add(blade2); glow.add(glow2);
       blade2.visible = glow2.visible = false;
       glow2.userData.saberTrail = { hilt: -1 };   // flipped, so its local -y is still the end at its emitter
-      const staffParts = { hilt: staff, blade2, glow2 };
+      /* THE CROSSGUARD (data/saber-parts.js): a short blade out of each of its vents, for show like the emitter itself. Both
+         of a pair hang on the main blade's core (whose width never changes), so they light, retract and hide with it */
+      const sides = !hilt || hilt.emitter !== 'crossguard' ? [] : [-1, 1].map(sx => {
+        const b = new THREE.Mesh(bladeCoreGeo(0.017, 0.013, SIDE.long), blade.material), g2 = new THREE.Mesh(bladeGlowGeo(0.044, 0.034, SIDE.long + 0.04), glow.material);
+        b.rotation.z = g2.rotation.z = -sx * Math.PI / 2; blade.add(b, g2);
+        return { sx, blade: b, glow: g2 };
+      });
+      const staffParts = { hilt: staff, blade2, glow2, sides };
       root.userData.staffParts = staffParts;
       fitStaffBlades(blade, glow, staffParts, 1);
       return { group: g, bladeRoot: root, blade, glow, light, staff: staffParts };
@@ -93,8 +110,8 @@ export const WEAPON_MODELS = {
      window and three slats, a straight tapered grip). All three keep the muzzle near z 0.38 (mando/weapons.js MUZZLES). */
   pistol: {
     hold: 'pistol', socket: 'handR', grip: { pos: FIST, rot: [1.15, 0, 0] },   // pre-tilted so the raised aim pose points at the reticle
-    build(S){
-      const g = new THREE.Group();
+    build(S, finish){
+      const g = new THREE.Group(), M = gunMats(S, finish);
       const looks = { blaster: new THREE.Group(), duals: new THREE.Group(), dc17: new THREE.Group() };
       for (const k in looks){ looks[k].visible = k === 'blaster'; g.add(looks[k]); }
       const emitter = (par, col, z) => { const e = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.02, 0.03, 8), new THREE.MeshBasicMaterial({ color: col }));
@@ -102,7 +119,7 @@ export const WEAPON_MODELS = {
       const brass = S.mat('accent', { c: 0xc8a24a }), steel = S.mat('gunMetal', { c: 0xc4c9d2 }), wood = S.mat('leather', { c: 0x5a3a22 });
       // BLASTER PISTOL (the Mando's single)
       { const b = looks.blaster;
-        if (!addGear(S, 'pistol-blaster', b, { brass, steel, wood })){
+        if (!addGear(S, 'pistol-blaster', b, { brass, steel, wood, ...M })){
           S.add(block(0.046, 0.15, 0.06, 0.3), wood, b, [0, -0.02, 0], [0.34, 0, 0]);                      // the wooden grip
           S.add(block(0.05, 0.075, 0.2, 0.3), 'gunDark', b, [0, 0.085, 0.07]);                             // the frame
           S.add(block(0.058, 0.04, 0.17, 0.3), 'gunMetal', b, [0, 0.14, 0.09]);                            // the slide
@@ -116,7 +133,7 @@ export const WEAPON_MODELS = {
         emitter(b, 0xffb84a, 0.4); }
       // DUAL BLASTERS (the Mando's pair)
       { const d = looks.duals;
-        if (!addGear(S, 'pistol-duals', d, { brass, steel })){
+        if (!addGear(S, 'pistol-duals', d, { brass, steel, ...M })){
           S.add(block(0.044, 0.15, 0.016, 0.3), 'gunMetal', d, [0, -0.02, -0.026], [0.34, 0, 0]);          // the open grip: its rear strap…
           S.add(block(0.044, 0.15, 0.016, 0.3), 'gunMetal', d, [0, -0.02, 0.026], [0.34, 0, 0]);           // …and front strap, a gap between
           S.add(block(0.062, 0.022, 0.08, 0.3), steel, d, [0, -0.1, -0.03], [0.34, 0, 0]);                 // the flared butt
@@ -152,9 +169,9 @@ export const WEAPON_MODELS = {
 
   disruptor: {
     hold: 'rifle-2h', socket: 'handR', grip: { pos: FIST, rot: [1.15, 0, 0] }, muzzle: [0, 0.11, 0.96],
-    build(S){
+    build(S, finish){
       const g = new THREE.Group();
-      if (!addGear(S, 'disruptor', g)){
+      if (!addGear(S, 'disruptor', g, gunMats(S, finish))){
         S.add(block(0.06, 0.1, 0.18, 0.3), 'gunDark', g, [0, 0.06, -0.14]);
         S.add(block(0.07, 0.1, 0.52, 0.3), 'gunMetal', g, [0, 0.1, 0.16]);
         S.add(loft([{ y:-0.3, w:0.048, d:0.048 }, { y:0.3, w:0.04, d:0.04 }], ngon(6)), 'gunMetal', g, [0, 0.11, 0.56], [Math.PI/2, 0, 0]);
@@ -173,9 +190,9 @@ export const WEAPON_MODELS = {
   // folding stock and a reflex sight. Muzzle at z 0.74 (muzzle below).
   carbine: {
     hold: 'rifle-2h', socket: 'handR', grip: { pos: FIST, rot: [1.15, 0, 0] }, muzzle: [0, 0.11, 0.76],
-    build(S){
+    build(S, finish){
       const g = new THREE.Group();
-      if (!addGear(S, 'carbine', g)){
+      if (!addGear(S, 'carbine', g, gunMats(S, finish))){
         S.add(block(0.05, 0.08, 0.26, 0.3), 'gunDark', g, [0, 0.07, -0.2]);                     // stock
         S.add(block(0.07, 0.11, 0.36, 0.3), 'gunMetal', g, [0, 0.1, 0.12]);                    // receiver
         S.add(loft([{ y:-0.15, w:0.07, d:0.07 }, { y:0.15, w:0.066, d:0.066 }], ngon(8, Math.PI/8)), 'gunDark', g, [0, 0.11, 0.44], [Math.PI/2, 0, 0]);   // barrel shroud
@@ -279,19 +296,19 @@ export const WEAPON_MODELS = {
   // handle, and a three-barrel cluster that SPINS with the spin-up (the `spinner` hook, turned in anim). Muzzle at z 0.86.
   repeater: {
     hold: 'rifle-2h', socket: 'handR', grip: { pos: FIST, rot: [1.15, 0, 0] }, muzzle: [0, 0.1, 0.88],
-    build(S){
-      const g = new THREE.Group();
+    build(S, finish){
+      const g = new THREE.Group(), M = gunMats(S, finish);
       const spinner = new THREE.Group(); spinner.position.set(0, 0.1, 0.36); g.add(spinner);
       const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.17, 10), new THREE.MeshBasicMaterial({ color: 0xff8a4a }));
       drum.rotation.z = Math.PI/2; drum.position.set(0, -0.04, 0.16); g.add(drum);
-      if (!addGear(S, 'repeater-barrels', spinner)){
+      if (!addGear(S, 'repeater-barrels', spinner, M)){
         for (let i = 0; i < 3; i++){
           const a = i * Math.PI * 2 / 3;
           S.add(loft([{ y:0, w:0.03, d:0.03 }, { y:0.5, w:0.028, d:0.028 }], ngon(6)), 'gunMetal', spinner, [Math.cos(a)*0.032, Math.sin(a)*0.032, 0], [Math.PI/2, 0, 0]);
         }
         S.add(loft([{ y:-0.02, w:0.1, d:0.1 }, { y:0.02, w:0.1, d:0.1 }], ngon(8, Math.PI/8)), 'gunDark', spinner, [0, 0, 0.42], [Math.PI/2, 0, 0]);   // barrel clamp
       }
-      if (!addGear(S, 'repeater', g)){
+      if (!addGear(S, 'repeater', g, M)){
         S.add(block(0.09, 0.14, 0.42, 0.3), 'gunMetal', g, [0, 0.1, 0.1]);                     // receiver
         for (let i = 0; i < 4; i++) S.add(block(0.12, 0.012, 0.03, 0.2), 'gunDark', g, [0, 0.1 + (i - 1.5)*0.032, 0.36], [0,0,0], { outline: false });   // heat fins
         S.add(block(0.06, 0.09, 0.2, 0.3), 'gunDark', g, [0, 0.08, -0.2]);                      // short butt
@@ -341,9 +358,14 @@ export const STAFF = { end: 0.56, off: 0.34 };
 // keep the staff's second blade on its emitter for a main blade of length s (the main blade centres on 0.17 + 0.78 s
 // and the glow on 0.15 + 0.8 s, both starting just past the hilt; the second pair mirrors them past the far emitter, and
 // sits in its parent's scaled space)
+const SIDE = { long: 0.17, x: 0.142, y: 0.121 };   // the crossguard's blades: their length, and where the vents' mouths are
 export function fitStaffBlades(blade, glow, sp, s){
   if (!sp) return;
   s = Math.max(0.02, s);
+  for (const q of sp.sides || []){
+    const l = Math.min(1, s * 1.4);
+    for (const m of [q.blade, q.glow]){ m.position.set(q.sx * (SIDE.x + SIDE.long / 2 * l), (SIDE.y - blade.position.y) / s, 0); m.scale.set(1 / s, l, 1); }
+  }
   sp.blade2.position.y = (-(STAFF.end + 0.03 + 0.78 * s) - (0.17 + 0.78 * s)) / s;
   sp.glow2.position.y = (-(STAFF.end + 0.01 + 0.8 * s) - (0.15 + 0.8 * s)) / s;
 }
@@ -373,6 +395,7 @@ function mountOffSaber(R, S, player, hilt){
   w.light.parent.remove(w.light);
   w.blade.material = player.blade.blade.material;
   w.glow.material = player.blade.glow.material;
+  for (const q of w.staff.sides){ q.blade.material = w.blade.material; q.glow.material = w.glow.material; }
   w.group.position.set(...saberFistAt(-1));
   w.group.rotation.set(...hiltTurn(-1));
   w.group.userData.weapon = { id: 'saberOff', hold: 'saber-1h' };
@@ -380,7 +403,7 @@ function mountOffSaber(R, S, player, hilt){
   w.group.userData.restP = w.group.position.clone();
   w.group.visible = false;
   R.sockets.handL.add(w.group);
-  player.offSaber = { node: w.group, root: w.bladeRoot, blade: w.blade, glow: w.glow };
+  player.offSaber = { node: w.group, root: w.bladeRoot, blade: w.blade, glow: w.glow, staff: w.staff };
 }
 // show or put away the off-hand saber. A model built later takes the last state set (mountLoadout), like the staff.
 export function setSaberDual(hero, on, remember = true){
@@ -416,6 +439,7 @@ export function syncOffSaber(hero, allowed = true){
   O.blade.visible = B.blade.visible; O.glow.visible = B.glow.visible;
   O.blade.scale.copy(B.blade.scale); O.blade.position.y = B.blade.position.y;
   O.glow.scale.copy(B.glow.scale); O.glow.position.y = B.glow.position.y;
+  if (O.staff.sides.length) fitStaffBlades(O.blade, O.glow, O.staff, O.blade.scale.y);
   // the off hand's own grip (data/forms.js DUAL_GRIPS); anim/saber.js turns the hilt over to it
   const to = offGrip('jarkai') === 'reverse' ? 0 : Math.PI;
   if (O.root.userData.gripTo === undefined) O.root.rotation.x = to;
@@ -445,7 +469,7 @@ export function mountWeapon(R, S, id, socket, opts){
 }
 
 // the current loadout for both heroes, wired to the hooks the game already uses (player.saberHand, player.pistols, …)
-export function mountLoadout(R, S, player, hilt, rifle){
+export function mountLoadout(R, S, player, hilt, rifle, guns){
   const saber = mountWeapon(R, S, 'saber', null, hilt);
   player.saberHand = saber.group;
   player.saberPivot = R.armR.sh;
@@ -458,9 +482,9 @@ export function mountLoadout(R, S, player, hilt, rifle){
   setSaberDual(player, dualOn, false);
   player.offSaber.node.visible = false;   // (shown by syncOffSaber on the hero you play, by the gear on a partner, by the stance preview: never on a cutscene's actor)
 
-  player.pistols = { L: mountWeapon(R, S, 'pistol', 'handL').group, R: mountWeapon(R, S, 'pistol', 'handR').group };
+  player.pistols = { L: mountWeapon(R, S, 'pistol', 'handL', guns && guns.finish).group, R: mountWeapon(R, S, 'pistol', 'handR', guns && guns.finish).group };
 
-  mountLongGuns(R, S, player, rifle);
+  mountLongGuns(R, S, player, rifle, guns);
 
   const dark = mountWeapon(R, S, 'darksaber');
   dark.group.visible = false;
@@ -470,7 +494,7 @@ export function mountLoadout(R, S, player, hilt, rifle){
 /* THE DC-15's STOCK and FINISH, as the ARMORY LOCKER built them (data/trooper-locker.js). Looks only. */
 // the regular rifle's stock, fitted in the locker in place of its butt block; false for the butt block as issued
 function dc15Stock(S, g, stock){
-  if ((stock === 'full' || stock === 'folded') && addGear(S, 'dc15-stock-' + stock, g)) return true;   // (Blender's: model/gear.js)
+  if (stock !== 'skeletal' && addGear(S, 'dc15-stock-' + stock, g, stock === 'carved' ? { wood: S.mat('leather', { c: 0x6a3d22, r: 0.55 }), steel: S.mat('gunMetal', { c: 0xb9a06a, m: 0.6 }) } : {})) return true;   // (Blender's: model/gear.js)
   if (stock === 'full'){
     // a solid stock from the receiver back, a rubber butt pad on its end
     S.add(loft([{ y:-0.15, w:0.045, d:0.1 }, { y:0.13, w:0.05, d:0.075 }], chamfer(0.35)), 'gunDark', g, [0, 0.07, -0.2], [Math.PI/2 + 0.08, 0, 0]);
@@ -487,7 +511,17 @@ function dc15Stock(S, g, stock){
   return false;
 }
 const FINISH = { desert: 0xb89d6e, snow: 0xe4e7ea, gilded: 0xd4a640 };
+// the long ladders' finishes (Blender's: tools/blender/gear/prizes.py): what each of a finish's paints is
+const heat = (c) => ({ c, m: 0.65, r: 0.35 }), paint = (c) => ({ c, m: 0.05, r: 0.8 });
+const FINISH_PAINTS = {
+  shark: { skin: paint(0x5d7488), belly: paint(0xd8dcd8), mouth: paint(0xb3242a), teeth: paint(0xf6f5ee), eye: paint(0x0c0d10) },
+  scorched: { h0: heat(0x35549c), h1: heat(0x5a4596), h2: heat(0x8a4a6a), h3: heat(0xa8623a), h4: heat(0xc79544), h5: heat(0x9c9484) },
+  gate: { stone: paint(0x1f1b28), lit: { c: 0xb46bff, e: 0xb46bff, ei: 1.1 } },
+  scavenged: { tape: paint(0x8d8674), hazard: paint(0xd9a324), black: paint(0x17171a), droid: paint(0xc3a67c), red: paint(0x8c2b22) },
+};
 function dc15Finish(S, g, finish, mark){
+  const paints = FINISH_PAINTS[finish];
+  if (paints){ addGear(S, 'dc15-finish-' + finish, g, Object.fromEntries(Object.entries(paints).map(([k, o]) => [k, S.mat('gunMetal', o)]))); return; }
   if (finish === 'legion'){
     const m = S.mat('gunMetal', { c: mark ?? 0x2f7fd6 });
     for (const z of [0.34, 0.6]) S.add(loft([{ y:-0.018, w:0.068, d:0.068 }, { y:0.018, w:0.066, d:0.066 }], ngon(10)), m, g, [0, 0.11, z], [Math.PI/2, 0, 0], { outline: false });
@@ -507,7 +541,7 @@ export const LONG_GUNS = ['disruptor', 'carbine', 'repeater', 'dc15'];   // (app
 /* a gun with a model of its own where it otherwise borrows another's look (data/trooper.js GUN_LOOK): the trooper's
    DC-15 is held like the carbine but is its own rifle */
 export const OWN_MODEL = { rifle: 'dc15' };
-function mountLongGuns(R, S, player, rifle){
+function mountLongGuns(R, S, player, rifle, guns){
   const def = WEAPON_MODELS.disruptor, mount = new THREE.Group();
   mount.position.set(...def.grip.pos); mount.rotation.set(...def.grip.rot);
   mount.userData.weapon = { id: 'long', hold: 'rifle-2h' };
@@ -516,7 +550,7 @@ function mountLongGuns(R, S, player, rifle){
   R.sockets[def.socket].add(mount);
   player.longGuns = {};
   for (const id of LONG_GUNS){
-    const w = WEAPON_MODELS[id].build(S, id === 'dc15' ? rifle : undefined);
+    const w = WEAPON_MODELS[id].build(S, id === 'dc15' ? rifle : guns && guns.finish);
     w.group.userData.muzzle = WEAPON_MODELS[id].muzzle;
     w.group.visible = id === 'disruptor';
     mount.add(w.group);

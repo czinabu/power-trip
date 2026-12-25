@@ -9,7 +9,6 @@
 // counts foes counts them. The foes' side of it is in enemies/ai.js (foeAllyTarget) and enemies/bolts.js (allySweep).
 
 import { MARKS } from '../fx/marks-palette.js';
-import { keyText } from '../engine/rebind.js';
 import * as THREE from 'three';
 import { scene, camera, MARKS as TAGS } from '../engine/renderer.js';
 import { sfx, S } from '../audio/sfx.js';
@@ -57,6 +56,7 @@ import { reactBefore, reactAfter, tickSquadReact } from './squad-react.js';
 import { POST } from '../data/routes.js';
 import { tutEvent } from '../game/tutor-bus.js';
 import { aimed, bestFor, station, unstation, stationSpot, stationStep, stationLegs, stationDone, updateStations, postOf, onPost, postName, reachOf, sees, riseTo, fallOff, wire, unwire, puppetLine } from './stations.js';
+import { inputKeys } from '../engine/gamepad.js';
 
 export const allies = [];
 /* CO-OP (net/squad.js fills this in; null in solo): the host's browser runs the squad and the guest's draws it as puppets
@@ -1674,11 +1674,11 @@ export function updateSquadHud(){
   if (!show) return;
   const gl = grenadeLeft();
   const cp = isTrooper() ? Math.floor(commandPoints()) : -1;
-  const key = allies.map(a => a.name + orderLabel(a)).join() + SQ.formation + squadStance() + G.reviveLeft + Math.ceil(gl) + cp + keyText('MMB T');
+  const key = allies.map(a => a.name + orderLabel(a)).join() + SQ.formation + squadStance() + G.reviveLeft + Math.ceil(gl) + cp + inputKeys('MMB T');
   if (key !== lastKey){
     lastKey = key;
-    hud.innerHTML = '<div class="sq-head"><span>SQUAD · ' + (squadStance() === 'free' ? 'FREE ENGAGE' : 'FOLLOW ME') + (SQ.formation === 'wide' ? '' : ' · STACKED') + '</span><span class="sq-ord">ORDERS <kbd>' + keyText(isGunner() ? 'MMB' : 'T') + '</kbd></span></div>' +
-      (cp >= 0 ? '<div class="sq-cp"><span>CP ' + cp + '</span><span class="sq-cpbar"><i style="width:' + cp + '%"></i></span><span class="sq-ord">CALL <kbd>' + keyText('T') + '</kbd></span></div>' : '') +
+    hud.innerHTML = '<div class="sq-head"><span>SQUAD · ' + (squadStance() === 'free' ? 'FREE ENGAGE' : 'FOLLOW ME') + (SQ.formation === 'wide' ? '' : ' · STACKED') + '</span><span class="sq-ord">ORDERS <kbd>' + inputKeys(isGunner() ? 'MMB' : 'T') + '</kbd></span></div>' +
+      (cp >= 0 ? '<div class="sq-cp"><span>CP ' + cp + '</span><span class="sq-cpbar"><i style="width:' + cp + '%"></i></span><span class="sq-ord">CALL <kbd>' + inputKeys('T') + '</kbd></span></div>' : '') +
       allies.map(a => '<div class="sq-row"><span class="sq-n">' + (allyTag(a) ? '<b class="sq-tag">' + allyTag(a) + '</b>' : '') + a.name + '</span><span class="sq-o">' + orderLabel(a) + '</span><span class="sq-bar"><i></i></span></div>').join('') +
       '<div class="sq-gr' + (gl > 0 ? '' : ' ready') + '">GRENADE ' + (gl > 0 ? Math.ceil(gl) + 'S' : 'READY') + '</div>' +
       '<div class="sq-rev">' + (G.reviveLeft > 0 ? 'THEY CAN GET YOU UP ×' + G.reviveLeft : 'NO SECOND CHANCE LEFT THIS WAVE') + '</div>';

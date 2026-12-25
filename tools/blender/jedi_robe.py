@@ -20,7 +20,7 @@ def swing(p, w, a):
 opened = lambda V, W: [swing(p, w, OUT) for p, w in zip(V, W)]
 _v, _f = [], []
 for q in PIECES:      # what lies under it, and must not come through
-    last = q['name'].split('__')[-1]
+    last = (q['name'].split('__') + [''])[3]
     if last in ('torso-tunic', 'torso-tunic+plain+armour', 'arms-sleeves') and '__pouch' not in q['name'] and '__capsule' not in q['name'] or '__pec' in q['name'] or '__ribsin' in q['name']:
         k = len(_v); _v += opened(q['M'].v, q['W']); _f += [tuple(i + k for i in f) for f in q['M'].f]
 UNDER_ = BVHTree.FromPolygons(_v, _f)

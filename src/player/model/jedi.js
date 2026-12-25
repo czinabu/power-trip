@@ -74,7 +74,7 @@ export const JEDI_PARTS = withBlender({
        stand out past the skirt's, so they lie on it instead of falling through */
     panels(R, k){
       const robed = k.parts.robe === 'outer';   // (under the outer robe: a slimmer skirt, and no tails behind, where its own skirts lie)
-      const skirt = tunicSkirt(R, k, robed ? 0.4 : 0.43, robed ? 0.45 : 1, robed ? 1.25 : Math.PI * 1.02);   // (under the outer robe, only the part its open front shows: the rest would kick through the wool)
+      const skirt = tunicSkirt(R, k, robed ? 0.4 : 0.43, robed ? 0.45 : 1, robed ? 1.0 : Math.PI * 1.02);   // (under the outer robe, only the part its open front shows: the rest would kick through the wool)
       const over = k.bodyCapsules().map(([a, b, r]) => [a, b, r + 0.035]);
       if (!robed) hemTrim(k, skirt, 'tunic', { sides: false });
       if (k.parts.torso === 'plain') return;   // (no tabards, so no tails)
@@ -288,7 +288,7 @@ export const JEDI_PARTS = withBlender({
    - the sleeves: skinned over shoulder and elbow, belled wide at the wrist, the hand coming out of the cuff */
 function outerRobe(R, k, hooded){
   // (over the new body's Blender outfit, a size up so it sits over the tunic, not inside it. The robe's body and sleeves
-  // are Blender's there (tools/blender/outfits.py); the skirts, collar and lying hood stay these)
+  // are Blender's there (tools/blender/jedi_robe.py); only the skirts stay these)
   const P = k.armoured ? 1.15 : 1;
   const ring = (t, w, d, z, open, fold = 0.02, wall = 0.9) => ({ t, w: w * P, d: d * P, z, p: hoodRing(open, fold, wall) });
   const T = DIM.chestY;   // the chest joint, up the torso

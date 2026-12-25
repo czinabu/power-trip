@@ -172,14 +172,14 @@ const PAUSE_SHOTS = [
 ];
 const PAUSE_HOLD = 4.5, PAUSE_PUSH = 0.06;   // seconds per shot; how much closer the lens creeps over a hold
 let pauseCam = null;
+// remember the live view so resuming drops straight back into it (no swoop in from the last shot)
+function keepView(){
+  const pp = playerPos();
+  return pauseCam || (pauseCam = { pos: camera.position.clone(), quat: camera.quaternion.clone(), fov: camera.fov, shot: -1, at: 0,
+                                   yaw: G.yaw, last: performance.now() / 1000, x: pp.x, y: pp.y, z: pp.z });
+}
 function updatePauseCam(){
-  const now = performance.now() / 1000, pp = playerPos();
-  if (!pauseCam){
-    // remember the live view so resuming drops straight back into it (no swoop in from the last shot)
-    pauseCam = { pos: camera.position.clone(), quat: camera.quaternion.clone(), fov: camera.fov, shot: -1, at: 0,
-                 yaw: G.yaw, last: now, x: pp.x, y: pp.y, z: pp.z };
-  }
-  const P = pauseCam;
+  const now = performance.now() / 1000, P = keepView();
   if (P.shot < 0 || now - P.at > PAUSE_HOLD){
     // next shot whose view of the hero isn't walled off by a prop; try each in turn, keep the least blocked
     let pick = -1, bestK = -1;
@@ -314,6 +314,7 @@ function calmShare(pp, lens, dt){
 
 export function updateCamera(dt){
   updateKillCam();   // a big kill's cinematic beat: its weight, lens and slow motion (engine/killcam.js)
+  if (G.photo && shared.photoCam && G.paused){ if (shared.opening.on) shared.opening.stop(); shared.photoCam(camera, keepView()); return; }   // photo mode flies the lens itself, from the view the pause stopped on (engine/photo-cam.js)
   if (G.sbPlan && shared.planCam && G.mode === 'play'){ shared.opening.stop(); updatePlanCam(); stood.copy(playerPos()); fresh = false; return; }   // (the battle starts with a swoop down from here, not a cut)
   // the FOV slider wants the real gameplay camera, so the cut slideshow stands down while it's dragged
   if ((G.paused || G.sbMenu) && G.mode === 'play' && !G.fovPreview){ if (shared.opening.on) shared.opening.stop(); updatePauseCam(); return; }

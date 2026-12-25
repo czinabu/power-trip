@@ -280,7 +280,7 @@ export function updateHud(){
         setText($('xpmetertxt'), 'XP ' + (G.xp || 0)); } } }
   const L = LEVELS[G.levelIdx];
   let alive = 0;
-  for (const e of enemies) if (!e.dead && !e.converted) alive++;
+  for (const e of enemies) if (!e.dead && !e.t.beast && !e.converted) alive++;
   const total = alive + G.spawnQueue.filter(s => !s.barrier).length;
   // run progress: where you are · which wave · what's left
   const hostiles = total > 0 ? '<span class="wi-h">' + total + ' HOSTILE' + (total === 1 ? '' : 'S') + ' REMAIN</span>' : '';

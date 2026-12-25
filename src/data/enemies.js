@@ -1,6 +1,8 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // ENEMY_TYPES: stats for every regular enemy.
 
+import { BEAST_TYPES } from './beasts.js';
+
 
 /* TIERS (the grounded pass): the rank and file — purge troopers, stormtroopers, jet troopers, officers — are FODDER: a
    clean cut or two drops them and they barely guard, so the early waves teach timing without a wall of health. The
@@ -12,6 +14,7 @@
    Looks: model picks the trooper design in enemies/mesh.js (purge, storm, heavy, magna, jet, riot, b1, scout);
    color is the armour, eye the glows, cloth any cape / poncho / kama. Looks never change gameplay. */
 export const ENEMY_TYPES = {
+  ...BEAST_TYPES,   // the wild animals (data/beasts.js): on nobody's side, and counted as nobody's
   grunt:   { hp: 44,  speed: 6.2, dmg: 12, range: 2.7,  windup: 0.44, recover: 0.55, swing: 0.16,
              scale: 1.0, color: 0x8a93a6, eye: 0xff3030, model: 'purge', ranged: false, weapon: 'sword', score: 1 },
   blaster: { hp: 34,  speed: 5.0, dmg: 11, range: 14,   windup: 0.66, recover: 1.1,

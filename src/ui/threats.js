@@ -67,6 +67,7 @@ export function renderThreats(){
       const p = e.group.position, d = Math.hypot(p.x - pp.x, p.z - pp.z);
       if (d < (e.t.ranged ? (e.t.range || 14) + 2 : ATK_NEAR)){ threats.push({ pos: p, col: MARKS.dodgeCss, atk: true, rank: 3 }); continue; }
     }
+    if (e.t.beast && e.coming) col = MARKS.areaCss;   // a beast about to come at this hero (beasts/brain.js)
     if (col) threats.push({ pos: e.group.position, col, rank });
   }
   if (shared.boss && shared.boss.hp > 0) threats.push({ pos: shared.boss.group.position, col: MARKS.foeCss, rank: 1 });
@@ -81,10 +82,10 @@ export function renderThreats(){
   // --- where a SURGE is coming in: one pale marker per direction for foes that arrived in the last few seconds
   // off-screen (the spawn director brings each surge in from one side: world/collision.js edgeSpawn) ---
   const t = G.gt, arrivals = [], few = quiet();
-  const inView = few && enemies.some(e => !e.dead && !e.converted && !e.dummy && threatScreen(e.group.position).onScreen);
+  const inView = few && enemies.some(e => !e.dead && !e.t.beast && !e.converted && !e.dummy && threatScreen(e.group.position).onScreen);
   if (!inView) for (const e of enemies){
     const age = t - (e.born ?? -1e9);
-    if (e.dead || e.converted || e.dummy || !(age >= 0 && age < ARRIVAL_SHOW)) continue;
+    if (e.dead || e.t.beast || e.converted || e.dummy || !(age >= 0 && age < ARRIVAL_SHOW)) continue;
     const s = threatScreen(e.group.position);
     if (s.onScreen || arrivals.some(a => apart(a.deg, s.deg) < 28)) continue;   // one per direction
     arrivals.push(s);

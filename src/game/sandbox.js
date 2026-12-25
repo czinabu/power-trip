@@ -175,6 +175,7 @@ export function setSandboxSide(key){
   if (G.sandbox){ setFoeLook(factionOf(SB.side).look); if (lookHooks.warm) lookHooks.warm(); }
 }
 // call in a foe (or a few, fanned out) a short way in front of the hero
+let packs = 100;
 export function sandboxSpawn(id){
   if (!G.sandbox) return;
   const p = playerPos(), fx = Math.sin(G.yaw), fz = Math.cos(G.yaw), lim = shared.arenaHalf - 3;
@@ -191,11 +192,11 @@ export function sandboxSpawn(id){
     if (b){ b.group.position.set(s.x, 0, s.z); playBossIntro(); }   // (his entrance, once a visit for each boss)
     return;
   }
-  G.forceElite = SB.elite;
+  G.forceElite = SB.elite; const pack = ++packs;   // (hounds called in together run together: beasts/brain.js)
   for (let i = 0; i < SB.count; i++){
     if (id === 'warbringer'){ spawnChampion(); continue; }
     const s = spot(i, SB.count);
-    spawnEnemy(id, V3(s.x, 0, s.z));
+    spawnEnemy(id, V3(s.x, 0, s.z), { pack, packN: SB.count });
     const e = enemies[enemies.length - 1];
     e.home = { x: s.x, z: s.z }; e.dummy = SB.dummy;
   }

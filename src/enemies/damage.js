@@ -52,6 +52,8 @@ import { wayFall, wayKeeps } from './ways.js';
 import { POST } from '../data/routes.js';
 import { net } from '../net/session.js';
 import { credit } from '../game/commendations.js';
+import { hurtBeast } from '../beasts/hurt.js';
+import { WILD } from '../data/beasts.js';
 
 /* opts.launch === false: a blow with no rocket behind it (the Mandalorian's fists, knee and blade). It never floors or
    throws a live foe (the caller staggers or shoves it), and a foe it kills crumples where it stands instead of flying. */
@@ -107,7 +109,7 @@ function netBlow(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
   if (opts && opts.power && knockDir && !tick && digIn(e, opts.power) < 1 && opts.power === 'pull') e.pullOpen = G.gt + FORCE_FOES.pull.open;
   const p = e.group.position, kill = !tick && !kept && dmg > 0 && e.hp > 0 && dmg >= e.hp && !(e.netKillT > G.gt - NET_KILL_HOLD);
   let cut;
-  if (opts && opts.blade && !tick && dmg > 0 && knockDir){
+  if (opts && opts.blade && !tick && dmg > 0 && knockDir && !e.t.beast){
     const f = knockDir.clone().setY(0); if (f.lengthSq() > 1e-6) f.normalize();
     const P = pickCuts(e, f, isFinisher ? 0.8 : 0.45, opts.at ? opts : undefined);
     cut = P ? P.mask : 0;
@@ -148,6 +150,7 @@ function netBlow(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
 export function damageEnemy(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
   if (e.dead) return;
   if (e.net){ netBlow(e, dmg, knockDir, knockPow, isFinisher, tick, opts); return; }   // a foe the host owns (co-op): the host applies it, here only the feel
+  if (e.t.beast){ hurtBeast(e, dmg, knockDir, knockPow, isFinisher, tick, opts); return; }   // on nobody's side: its own wounds (beasts/hurt.js)
   if (e.ward != null){ if (!e.ward && dmg > 0) return; dmg *= e.ward; }   // warded by a mission twist: untouchable (0), or taking less (game/twists/)
   if (e.dmgRule){ const r = e.dmgRule(e, dmg, tick, opts, knockDir); if (r === null) return; dmg = r; }   // a final boss's own rules on what lands (boss/finale.js)
   const byAlly = !!(opts && opts.ally);
@@ -292,6 +295,11 @@ export function damageEnemy(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
       e.vel.copy(d.multiplyScalar(slideCap(shoveCap((knockPow||14) * (e.t.heavy ? 0.5 : 1), opts), opts)));
       e.vel.y = (opts && opts.shove ? rand(...CFG.player.saberShove.lift) : rand(5, 9)) * (e.t.heavy ? 0.6 : 1);
     }
+    if (opts && opts.wild){   // a beast's kill: half the bounty, and nobody's credit (data/beasts.js)
+      if (!e.converted){ gainXp(e.t.score * 4 * WILD.xp); if (G.stats) G.stats.wildKills = (G.stats.wildKills || 0) + 1; }
+      S.kill(cp, !!e.t.heavy, e); burst(V3(p.x, p.y+1.2, p.z), 0xffaa44, 8, 6, 4);
+      return;
+    }
     if (byAlly){
       // the squad's kill: a share of the bounty, none of the hero's rewards
       if (opts.by && opts.by.onKill) opts.by.onKill(e);   // an apprentice's kill grows them (allies/apprentice.js)
@@ -411,7 +419,7 @@ export function shoveSlide(e, dir, knock, most = Infinity, stun = CFG.abilities.
    doing (ai.js runs the spring), so a swinging foe visibly eats the hit too. fold > 0 doubles it over instead (a knee
    to the gut). amt ~0.3 a jab, ~0.6 a heavy blow. */
 export function hitReact(e, dir, amt, fold = 0, at){
-  if (!e || e.dead || !dir) return;
+  if (!e || e.dead || !dir || e.t.beast) return;
   const g = e.group, fx = Math.sin(g.rotation.y), fz = Math.cos(g.rotation.y);
   const l = Math.hypot(dir.x, dir.z) || 1, dx = dir.x / l, dz = dir.z / l;
   const hf = dx*fx + dz*fz, hr = dx*(-fz) + dz*fx;
@@ -543,6 +551,7 @@ export function bossTelegraph(g, tx, tz){
 
 // a parried foe stumbles: knocked off balance, weapon flung wide, open to a free hit
 export function staggerEnemy(e, awayX, awayZ, label){
+  if (e.t.beast && e.b && (e.b.do === 'charge' || e.b.do === 'daze')) return;   // (nothing stops a greathorn at a run but a wall)
   if (e.hyper) return;   // mid-move that can't be broken (a final boss's: boss/finale.js)
   const g = e.group;
   e.state = 'stagger';

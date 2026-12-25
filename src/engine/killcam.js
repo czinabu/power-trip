@@ -55,7 +55,7 @@ export const bigFoe = (e) => !!(e && (e === shared.boss || e.boss || e.elite || 
 export function lastFoe(e){
   if (!e || e.net || e.converted || G.spawnQueue.length) return false;
   if (shared.boss && shared.boss !== e && shared.boss.hp > 0) return false;
-  for (const o of enemies) if (o !== e && !o.dead && !o.converted) return false;
+  for (const o of enemies) if (o !== e && !o.dead && !o.t.beast && !o.converted) return false;
   return true;
 }
 const PICKY = { duel: 1, takedown: 1, flank: 1 };   // the kinds that only fire on a big foe (or a special move)

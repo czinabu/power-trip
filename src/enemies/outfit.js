@@ -35,7 +35,7 @@ export const dressed = set => !!SETS[set];
 
 // a piece's two geometries, worked out the first time a unit wears it: the plate, and its ink hull (smooth all over, so
 // the line never splits at an edge)
-function ready(P){
+export function ready(P){
   if (P.geo) return P;
   const n = P.src.attributes.position.count, c = P.src.attributes.color, sh = new Float32Array(n);
   for (let i = 0; i < n; i++) { const v = c ? c.getX(i) * 2 : 1; sh[i] = P.key === 'lip' ? 0.4 + 0.6 * v : v; }   // (a lip's own colour is dark already)

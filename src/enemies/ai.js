@@ -58,6 +58,8 @@ import { routStep } from './rout.js';
 import { fireAt } from './fire.js';
 import { updateWays, drawWays, habitOf, waySteer, walksIn, walkOn } from './ways.js';
 import { inLine, lineTick, lineTarget, lineStep } from './line.js';
+import { updateBeast } from '../beasts/brain.js';
+import { beastFor, beastAim, foeStrikes } from '../beasts/wilds.js';
 
 const NAV_EVERY = 0.1;      // seconds between a foe's route checks (the field itself refreshes in nav.js)
 const STUCK_AFTER = 0.5;    // window (s) over which a chasing foe must make headway, or it sidesteps to work itself free
@@ -147,6 +149,18 @@ function turnToward(g, want, rate, dt){
   const d = Math.atan2(Math.sin(want - g.rotation.y), Math.cos(want - g.rotation.y));
   g.rotation.y += clamp(d, -rate * dt, rate * dt);
 }
+// a big one's own health bar over its head, `up` metres off its feet, turned to the lens
+function floatBar(e, up){
+  const g = e.group;
+  e.hpBar.visible = !e.dead && e.state !== 'fade' && !e.plated && !e.veil;   // (veil: hiding among its echoes, game/twists/voices.js)
+  if (!e.hpBar.visible) return;
+  e.hpBar.position.set(g.position.x, g.position.y + up, g.position.z);
+  e.hpBar.quaternion.copy(camera.quaternion);
+  const frac = clamp(e.hp / (e.maxHp || e.hp), 0, 1);
+  e.hpBarFill.scale.x = Math.max(0.001, frac);
+  e.hpBarFill.position.x = -(1 - frac) * 1.13;
+  e.hpBarFill.material.color.setHex(frac > 0.5 ? MARKS.foe.hi : frac > 0.22 ? MARKS.foe.mid : MARKS.foe.low);
+}
 export function updateEnemies(dtAll){
   const pp = playerPos();
   updateNav(dtAll, pp);    // refresh the flow field toward the player (nav.js)
@@ -176,6 +190,7 @@ export function updateEnemies(dtAll){
       g.userData.bodyMat.emissiveIntensity = 0.9 + Math.sin(G.gt*10)*0.3;
     } else if (e.state !== 'windup') g.userData.bodyMat.emissiveIntensity = 0;
     if (e.hitCd > 0) e.hitCd -= dt;
+    if (t.beast){ if (!updateBeast(e, dt)){ removeEnemy(e); enemies.splice(i, 1); } else if (e.hpBar) floatBar(e, t.tall); continue; }   // a wild animal: nothing below is its own (beasts/brain.js)
     if (e.t.officer || e.t.lancer) tickTactics(e, dt);   // order / lunge cooldowns (tactics.js)
     if (e.stunT > 0) e.stunT -= dt;
     // HELD (e.aiHold: a duel's mirror on its mark through the count and between rounds, game/duel-mode.js): a blow it had
@@ -210,9 +225,11 @@ export function updateEnemies(dtAll){
     if (e.line) lineTick(e, dt);
     const inRow = inLine(e);
     if (e.wayBusy) e.onAlly = false;
-    const tgtAlly = e.wayBusy ? null : inRow ? lineTarget(e) : foeAllyTarget(e, hp, inDuel), onAlly = !!tgtAlly;
+    const wild = e.dead || inDuel ? null : beastFor(e);   // a beast has had a go at it, or is about to (beasts/wilds.js)
+    const tgtAlly = e.wayBusy ? null : inRow ? lineTarget(e) : wild || foeAllyTarget(e, hp, inDuel), onAlly = !!tgtAlly;
+    if (wild && tgtAlly === wild) e.onAlly = true;
     const W = habitOf(e);   // how its side carries itself (data/ways.js habit), or null: as the Empire does
-    if (onAlly) tgtPos = tgtAlly.group.position;
+    if (onAlly) tgtPos = tgtAlly === wild ? beastAim(wild) : tgtAlly.group.position;
     else if (inRow && e.state === 'chase') tgtPos = e.line.aim || null;
     // THE PEOPLE BEING GOT OUT — a trooper sent at them (game/mission.js civHunt) shoots at the line instead, until the
     // hero comes close enough to make it deal with them first (game/civilians.js)
@@ -619,7 +636,7 @@ export function updateEnemies(dtAll){
               if (tgtEnemy) damageEnemy(tgtEnemy, t.dmg * CFG.convertDmgMult, V3(tx,0,tz), 10);
               else if (tgtBoss) damageBoss(t.dmg * CFG.convertDmgMult);
             } else if (onAlly){
-              hurtAlly(tgtAlly, t.dmg * enemyDmgScale(), g.position);
+              if (tgtAlly === wild) foeStrikes(e, wild, t.dmg); else hurtAlly(tgtAlly, t.dmg * enemyDmgScale(), g.position);
             } else if (remote){
               if (hooks.hurt) hooks.hurt(e, t.dmg * enemyDmgScale() * (thrust ? DUEL.thrustDmg : 1) * (e.plan && e.plan.dmg || 1), g.position, thrust ? 'thrust' : e.dp && e.dp.brace ? 'brace' : 'melee', unblockable);   // their browser parries or takes it
             } else {
@@ -799,7 +816,8 @@ export function updateEnemies(dtAll){
           for (const o of enemies){
             if (o === e || o.dead || o.state === 'ragdoll') continue;
             if (g.position.distanceTo(o.group.position) < 1.6){
-              damageEnemy(o, 25, e.vel.clone().setY(0).normalize(), 18);
+              if (o.t.beast){ if (e.bowled > G.gt || e.beast === o) continue; e.bowled = G.gt + 1; }   // (a beast isn't knocked clear of it: once a flight, and never by a man it threw itself)
+              damageEnemy(o, 25, e.vel.clone().setY(0).normalize(), 18, false, false, e.beastT > G.gt ? { ally: true, wild: true } : undefined);   // (thrown by a beast: not the hero's doing)
             }
           }
         }
@@ -938,17 +956,7 @@ export function updateEnemies(dtAll){
     } else e.progT = 0;
     e.stepWant = 0;
     // MID-BOSS health bar — float it overhead, billboard to the camera, scale the fill left-anchored
-    if (e.hpBar){
-      e.hpBar.visible = !e.dead && e.state !== 'fade' && !e.plated && !e.veil;   // (veil: hiding among its echoes, game/twists/voices.js)
-      if (e.hpBar.visible){
-        e.hpBar.position.set(g.position.x, g.position.y + 2.7 * e.group.scale.x, g.position.z);
-        e.hpBar.quaternion.copy(camera.quaternion);
-        const frac = clamp(e.hp / (e.maxHp || e.hp), 0, 1);
-        e.hpBarFill.scale.x = Math.max(0.001, frac);
-        e.hpBarFill.position.x = -(1 - frac) * 1.13;
-        e.hpBarFill.material.color.setHex(frac > 0.5 ? MARKS.foe.hi : frac > 0.22 ? MARKS.foe.mid : MARKS.foe.low);
-      }
-    }
+    if (e.hpBar) floatBar(e, 2.7 * g.scale.x);
     // a flung or floored body can't pass through a pillar or crate: it is pushed out and rebounds off the face
     if ((e.state === 'ragdoll' || e.state === 'knockdown') && !e.t.fly){
       const bx = g.position.x, bz = g.position.z, by = g.position.y;

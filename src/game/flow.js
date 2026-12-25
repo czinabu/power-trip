@@ -620,7 +620,7 @@ export function updateFlow(dt){
   if (G.coopGuest) return;   // the host runs this run's spawns and waves: net/foes.js tells this browser what they did
   // the lull: once the first half of a long wave is down, hold the rest behind a short beat, then release it
   const bar = G.spawnQueue.find(s => s.barrier);
-  if (bar && !G.spawnQueue.some(s => !s.barrier && !s.held) && !enemies.some(e => !e.dead && !e.converted)){
+  if (bar && !G.spawnQueue.some(s => !s.barrier && !s.held) && !enemies.some(e => !e.dead && !e.t.beast && !e.converted)){
     if (!bar.began){
       bar.began = true;
       showBanner('', 'SECOND WAVE', bar.hold);
@@ -632,7 +632,7 @@ export function updateFlow(dt){
   }
   // the next surge of a wave waits at its gate until the last is out and thinned
   const next = G.spawnQueue.find(s => s.gate && !s.held);
-  if (next && !next.gate.open){ let up = 0; for (const e of enemies) if (!e.dead && !e.converted) up++; gateOpen(next.gate, dt, up); }
+  if (next && !next.gate.open){ let up = 0; for (const e of enemies) if (!e.dead && !e.t.beast && !e.converted) up++; gateOpen(next.gate, dt, up); }
   // drain spawn queue → spawn at arena edge
   for (let i = G.spawnQueue.length-1; i >= 0; i--){
     const s = G.spawnQueue[i];
@@ -669,10 +669,10 @@ export function updateFlow(dt){
     onTheDark(() => { if (G.chapter >= 0) nextChapter(); else startLevel(G.levelIdx + 1); });
   } else if (shared.levelPhase === 'fighting'){
     let hostiles = 0;
-    for (const e of enemies) if (!e.converted) hostiles++;
+    for (const e of enemies) if (!e.converted && !e.t.beast) hostiles++;
     if (hostiles === 0 && G.spawnQueue.length === 0){
-      for (const e of enemies) if (!e.dead) damageEnemy(e, 9999, V3(0,0,1), 6);   // converted expire with the wave
-      if (enemies.length > 0) return;
+      for (const e of enemies) if (!e.dead && !e.t.beast) damageEnemy(e, 9999, V3(0,0,1), 6);   // converted expire with the wave
+      if (enemies.some(e => !e.t.beast)) return;
       if (G.endless){ endlessWaveCleared(); return; }   // survival has its own clear/escalation path
       G.wave++;
       campaignWaveRewards();

@@ -109,10 +109,10 @@ export function nearHero(x, z){
 }
 export function hostilesIn(x, z, r){
   let n = 0;
-  for (const e of enemies) if (!e.dead && !e.converted && Math.hypot(e.group.position.x - x, e.group.position.z - z) < r) n++;
+  for (const e of enemies) if (!e.dead && !e.t.beast && !e.converted && Math.hypot(e.group.position.x - x, e.group.position.z - z) < r) n++;
   return n;
 }
-export function hostilesAlive(){ let n = 0; for (const e of enemies) if (!e.dead && !e.converted) n++; return n; }
+export function hostilesAlive(){ let n = 0; for (const e of enemies) if (!e.dead && !e.t.beast && !e.converted) n++; return n; }
 
 /* ============================================================
    THE OBJECTIVE LINE — what the top-left HUD shows while a mode runs objectives

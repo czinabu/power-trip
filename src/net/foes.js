@@ -59,6 +59,7 @@ import { flungPose, flungLegs } from '../enemies/flung.js';
 import { FLUNG } from '../data/room-react.js';
 import { routSeen } from '../enemies/rout.js';
 import { drawWays, waySent, wayHeard } from '../enemies/ways.js';
+import { beastSaid, beastHeard, beastPuppet } from '../beasts/net.js';
 
 const DEAD = 1, WALKING = 2, WARBRINGER = 4, NAMED = 8, ALIGHT = 16, SLUMP = 32, SAG = 64, ROUT = 128, KNEEL = 256;   // (NAMED: a champion or boss, so a guest judges its blade by the named rule: data/duel.js PERFECT)
 let sentAt = 0, hitsAt = 0, hostSent = false, runListeners = [];
@@ -86,7 +87,7 @@ function snapshot(){
       u.weaponArm ? r2(u.weaponArm.rotation.z) : 0, u.staff ? r2(u.staff.rotation.x) : 0,   // (the weapon's other axis: which line a guard or block covers)
       e.form || '',   // a form master's form: its blade colour (game/mission.js)
       u.weaponArm ? r2(u.weaponArm.rotation.y) : 0, r2(e.cutDrop || 0), e.cutTwist != null ? r2(e.cutTwist) : null, e.cut || 0,
-      duelRec(e), e.look || '', e.ff ? e.ff + '|' + e.rank : '', e.callName || '', waySent(e)]);   // (29: its part in its side's way of fighting, enemies/ways.js)   // (28: a named foe's name, for the duel plate: ui/duel-plate.js)   // (27: a duellist's form and rank, enemies/foeform.js)   // (26: a saber wielder's look, data/saber-cast.js: the host's duel foe in its own face)   // a duellist's cut: a low sweep's yaw, the hips' drop, the chest's turn (enemies/duel.js); the limbs a saber has taken off (enemies/scars.js); a duellist's guard, posture and breath (duel.js duelRec)
+      duelRec(e), e.look || '', e.ff ? e.ff + '|' + e.rank : '', e.callName || '', waySent(e), beastSaid(e)]);   // (30: a wild animal, what it is up to: beasts/net.js)   // (29: its part in its side's way of fighting, enemies/ways.js)   // (28: a named foe's name, for the duel plate: ui/duel-plate.js)   // (27: a duellist's form and rank, enemies/foeform.js)   // (26: a saber wielder's look, data/saber-cast.js: the host's duel foe in its own face)   // a duellist's cut: a low sweep's yaw, the hips' drop, the chest's turn (enemies/duel.js); the limbs a saber has taken off (enemies/scars.js); a duellist's guard, posture and breath (duel.js duelRec)
   }
   const bs = shared.boss, bu = bs && bs.group.userData;
   const boss = bs && !bs.net ? [r2(bs.group.position.x), r2(bs.group.position.y), r2(bs.group.position.z), r2(bs.group.rotation.y), r2(bs.group.rotation.x),
@@ -164,8 +165,8 @@ function makePuppet(rec){
   const t = ENEMY_TYPES[type];
   if (!t) return null;
   const dress = finaleDress(rec[26]);   // a final boss in his own model (the Iron Magistrate: boss/finale.js)
-  const named = !!(flags & NAMED) && !(flags & WARBRINGER), side = foeType(type, named);
-  const g = buildEnemyMesh(dress ? { ...side, ...dress } : side, { seed: typeof nid === 'number' ? nid : undefined, look: rec[26] || undefined });   // the host's marking and face (enemies/spawn.js), a duel foe's look
+  const named = !!(flags & NAMED) && !(flags & WARBRINGER), side = foeType(type, named || !!t.beast);
+  const g = buildEnemyMesh(t.beast ? { ...t, ...(t.coats[(rec[30] || [])[0]] || {}) } : dress ? { ...side, ...dress } : side, { seed: typeof nid === 'number' ? nid : undefined, look: rec[26] || undefined });   // the host's marking and face (enemies/spawn.js), a duel foe's look
   g.scale.setScalar(sc);
   if (elite) dressElite(g, elite);
   if (rec[20] && STANCES[rec[20]] && g.userData.bladeGlow) g.userData.bladeGlow.material.color.setHex(masterBlade(g.userData.look, STANCES[rec[20]].blade));   // a form master's blade
@@ -183,7 +184,7 @@ function makePuppet(rec){
   }
   scene.add(g);
   enemies.push(e);
-  meetFoe(type, g); if (flags & WARBRINGER) meetWarbringer(); else if (!named && inRanks(type)) meetSide(e.way);   // the guest's codex too (game/codex.js)
+  meetFoe(type, g); if (flags & WARBRINGER) meetWarbringer(); else if (!named && !t.beast && inRanks(type)) meetSide(e.way);   // the guest's codex too (game/codex.js)
   if (finaleLook(rec[26])){ e.look = rec[26]; e.champion = true; adoptFinalePuppet(e); }   // the host's final boss: his bar and his phases here too (boss/finale.js)
   return e;
 }
@@ -219,6 +220,7 @@ function applyRec(e, rec){
   e.ng = duel || null; e.ngAt = G.gt;   // its guard as the host holds it: the crescent, the posture bar, and whether it turns this player's cuts (duel.js)
   netProfile(e);         // ...and its profile, as e.dp: bolt deflection, the saber lock, the forms' bonuses against duellists
   if (rec[28]) e.callName = rec[28];
+  if (e.t.beast){ beastHeard(e, rec[30]); if (e.t.tall && !e.hpBar && !falls && hp < maxHp) makeBossBar(e); }
   wayHeard(e, rec[29]);   // what it is up to with the rest of its side: its pose, its light, its shout (enemies/ways.js)
   if (rec[27]){ const [f, r] = rec[27].split('|'); e.ff = f; e.rank = r; }   // its form and rank: the counter edge and the tag (enemies/foeform.js)
   if (u.bodyMat){ e.netEm = em; e.netEi = ei; if (!(e.flash > 0)){ u.bodyMat.emissive.setHex(em); u.bodyMat.emissiveIntensity = ei; } }   // (a blow this player just landed flashes it over the host's glow: updatePuppets)
@@ -451,7 +453,7 @@ export function updatePuppets(dt){
     if (e.hpBar){
       e.hpBar.visible = !e.dead && e.state !== 'fade' && !e.plated && !e.veil;
       if (e.hpBar.visible){
-        e.hpBar.position.set(g.position.x, g.position.y + 2.7 * g.scale.x, g.position.z);
+        e.hpBar.position.set(g.position.x, g.position.y + (e.t.tall || 2.7) * g.scale.x, g.position.z);
         e.hpBar.quaternion.copy(camera.quaternion);
         const frac = clamp(e.hp / (e.maxHp || e.hp), 0, 1);
         e.hpBarFill.scale.x = Math.max(0.001, frac);
@@ -459,6 +461,7 @@ export function updatePuppets(dt){
         e.hpBarFill.material.color.setHex(frac > 0.5 ? MARKS.foe.hi : frac > 0.22 ? MARKS.foe.mid : MARKS.foe.low);
       }
     }
+    if (e.t.beast){ beastPuppet(e, dt); continue; }   // (its legs and its body are its own: beasts/net.js)
     flowPose(e, g, dt);
     flungPose(e, g, dt);
     if (e.kneels) e.kneelOne = clamp((e.kneelOne || 0) + clamp(e.knee - (e.kneelOne || 0), -dt * 6, dt * 5), 0, 1);
@@ -513,7 +516,7 @@ export function updateFoes(){
   // the screens that pop up by themselves (a learned form, a new ability's card, a found gun, the Force Level's rise) wait
   // for the fight to be over, alone and in co-op: they come up in the lull after it, before the next scene (game/flow.js).
   // The training grounds, the sandbox, an open zone and the hub keep foes or dummies about, and show theirs as they come
-  const fight = (coopRun.live || !(G.training || G.sandbox || G.zone || G.hub)) && (enemies.some(e => !e.dead && !e.converted) || G.spawnQueue.length > 0 ||
+  const fight = (coopRun.live || !(G.training || G.sandbox || G.zone || G.hub)) && (enemies.some(e => !e.dead && !e.t.beast && !e.converted) || G.spawnQueue.length > 0 ||
     !!(shared.boss && !shared.boss.dead) || !!(shared.finale && !shared.finale.dead));
   // (and a short beat after the last foe falls: a card on the very frame of the last kill reads as mid-fight)
   const now = performance.now();

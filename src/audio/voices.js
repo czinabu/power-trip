@@ -76,7 +76,7 @@ export const sayAs = (name, k, pos) => utter(BOSSES[name] ? voice(name, () => bo
 /* have someone's lines written before they're wanted */
 const warm = (who, lines) => { const m = mind(who); B.want(lines.map(k => [m.v.id + ' ' + k, [m.v.V, line(m.v, k), SAY[k].keep]])); };
 
-const everyone = () => shared.boss ? [shared.boss, ...enemies] : enemies;
+const everyone = () => { const l = enemies.some(e => e.t.beast) ? enemies.filter(e => !e.t.beast) : enemies; return shared.boss ? [shared.boss, ...l] : l; };   // (a beast has a throat of its own: audio/beasts.js)
 /* A ROAR (audio/sfx.js S.roar): a boss arriving, turning a phase on, coming at you (warn: on the warnings' bus, everything else
    steps back under it), or going down for good (last). who: which boss; without it, whoever is standing there */
 export function roar(pos, warn, who, last){

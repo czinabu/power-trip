@@ -799,7 +799,7 @@ export const MUSIC = (function(){
       else if (G.mode !== 'play') s = 'menu';
       else if (bossUp()) s = 'boss';
       else { let warb = false, host = 0, near = 1e9, foe = null; const pp = player.group && player.group.position;
-        for (const e of enemies){ if (e.dead || e.converted) continue; host++; foe = e; if (e.warbringer) warb = true;
+        for (const e of enemies){ if (e.dead || (e.t.beast && !e.riled) || e.converted) continue; host++; foe = e; if (e.warbringer) warb = true;
           near = Math.min(near, e.group && pp ? Math.hypot(e.group.position.x - pp.x, e.group.position.z - pp.z) : 0); }
         if (!host) engaged = false; else if (near < STALK || cue) engaged = true;
         const spar = !!(G.duel && G.duel.pvp && G.duel.phase === 'fight');   // two players crossing blades (game/duel-mode.js)

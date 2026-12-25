@@ -138,7 +138,7 @@ function cover(dt, host){
   if ((E.gunT -= dt) > 0) return;
   const P = E.P, Gn = PICKUP.guns;
   let best = null, bd = Gn.range;
-  for (const e of enemies){ if (e.dead || e.converted) continue; const p = e.group.position, d = Math.hypot(p.x - P.at[0], p.z - P.at[1]); if (d < bd){ bd = d; best = e; } }
+  for (const e of enemies){ if (e.dead || e.t.beast || e.converted) continue; const p = e.group.position, d = Math.hypot(p.x - P.at[0], p.z - P.at[1]); if (d < bd){ bd = d; best = e; } }
   E.gunT = best ? Gn.every : 0.2;
   if (!best) return;
   const p = best.group.position, from = new THREE.Vector3(P.at[0] + (p.x > P.at[0] ? 2 : -2), 3.4, P.at[1]), to = new THREE.Vector3(p.x, p.y + 1, p.z), len = from.distanceTo(to);

@@ -19,7 +19,14 @@ const parts = (torso, head, legs, downR = 0.95) => {
   p.downR = downR; return p;
 };
 
+/* a beast's (data/beasts.js): z puts a part forward of its middle, long is how far it reaches for whoever doesn't say from where,
+   hx and hz the outline of the whole of it, for those that do */
+const beast = (hx, hz, long, ...p) => Object.assign(p, { hx, hz, long, downR: long });
+
 export const HITBOX = {
+  hound:     beast(0.4, 1.0, 0.6, { y0: 0, y1: 0.62, hx: 0.3, hz: 0.75 }, { y0: 0.55, y1: 1.32, hx: 0.36, hz: 0.95, z: 0.1 }, { y0: 0.85, y1: 1.5, hx: 0.22, hz: 0.36, z: 1.25, head: true }),
+  greathorn: beast(0.95, 2.1, 1.35, { y0: 0, y1: 1.2, hx: 0.75, hz: 1.7 }, { y0: 1.1, y1: 2.95, hx: 0.9, hz: 1.9, z: 0.1 }, { y0: 1.1, y1: 2.5, hx: 0.5, hz: 0.7, z: 2.35, head: true }),
+  longarm:   beast(1.0, 0.95, 0.95, { y0: 0, y1: 1.1, hx: 0.9, hz: 0.75 }, { y0: 1.0, y1: 2.35, hx: 0.95, hz: 0.7, z: 0.1 }, { y0: 1.75, y1: 2.7, hx: 0.34, hz: 0.4, z: 0.75, head: true }),
   default: HUMAN,
   purge:   HUMAN,                                                                  // grunt
   storm:   parts({ hx: 0.5 }, { y1: 2.36 }),                                         // blaster trooper

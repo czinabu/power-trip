@@ -13,6 +13,7 @@ import * as M from '../src/data/matter.js';
 import { BLOWS, TAKE_SR, writeTake } from '../src/audio/takes.js';
 import { VOICES, BOSSES, LINES, bodyVoice, bossVoice, lineOf } from '../src/data/voices.js';
 import { VOICE_SR, speak } from '../src/audio/throat.js';
+import { BEAST_TYPES } from '../src/data/beasts.js';
 import { ENGINES } from '../src/data/engines.js';
 import { TEXTURES as WRITTEN, writeTexture } from '../src/audio/textures.js';
 let bad = 0; const say = m => { bad++; console.log('  ✗ ' + m); };
@@ -66,7 +67,9 @@ for (const k in ENGINES){
 }
 
 // who sounds like what
-for (const k of found(/\bmodel: '(\w+)'/g)) if (!VOICES[k]) say(`fighter '${k}' has no voice (VOICES)`);
+const WILD = new Set(Object.values(BEAST_TYPES).map(t => t.model)), saysOf = read('src/audio/beasts.js'), says = [...read('src/beasts/brain.js').matchAll(/S\.beast\(\w+, (?:[^')]*\? )?'(\w+)'(?: : '(\w+)')?/g)].flatMap(m => m.slice(1).filter(Boolean));
+for (const w of new Set(says)) if (!new RegExp(`\\b${w}: A =>`).test(saysOf)) say(`no beast can '${w}' (audio/beasts.js)`);
+for (const k of found(/\bmodel: '(\w+)'/g)) if (!VOICES[k] && !WILD.has(k)) say(`fighter '${k}' has no voice (VOICES)`);
 for (const n in BOSSES){ if (!data.replace(/BOSSES = \{[^]*?\n\};/, '').includes(n.split(':').pop())) say(`nobody is called '${n}' (BOSSES)`); if (BOSSES[n].like && !VOICES[BOSSES[n].like]) say(`${n} is like '${BOSSES[n].like}', who has no voice`); }
 let said = 0;
 const speaks = (who, V) => { for (const k of [...Object.keys(LINES), 'fall']){ sounds(`${who}, ${k}`, speak(V, lineOf(V, k)), VOICE_SR, 3.5); said++; } };

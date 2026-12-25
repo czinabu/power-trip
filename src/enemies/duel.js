@@ -196,7 +196,7 @@ function watchSolo(e){
   if (e.soloOk === false || G.gt < (e.soloAt || 0)) return;
   e.soloAt = G.gt + 0.4;
   const p = e.group.position, R = PERFECT.solo.alone;
-  e.soloOk = heroesHere() < 2 && !enemies.some(o => o !== e && !o.dead && !o.converted && Math.hypot(o.group.position.x - p.x, o.group.position.z - p.z) < R);
+  e.soloOk = heroesHere() < 2 && !enemies.some(o => o !== e && !o.dead && !o.t.beast && !o.converted && Math.hypot(o.group.position.x - p.x, o.group.position.z - p.z) < R);
 }
 /* A GUARD THAT TIRES (data/duel-tire.js) — how far a strained guard has begun to give, 0-1: from here its weapon sags,
    its answers slow and cuts start to slip in. Its form's family says when it starts and what goes first. */

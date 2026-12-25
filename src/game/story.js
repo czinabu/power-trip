@@ -56,7 +56,7 @@ export function fightHot(){
   if (bossUp() && Math.hypot(bossUp().group.position.x - p.x, bossUp().group.position.z - p.z) < QUIET.near * 1.5) n += 3;
   for (const e of enemies){
     if (n >= QUIET.foes) break;
-    if (e.dead || e.converted || !e.group) continue;
+    if (e.dead || e.converted || !e.group || (e.t.beast && !e.riled)) continue;
     if (Math.hypot(e.group.position.x - p.x, e.group.position.z - p.z) < QUIET.near) n++;
   }
   return n >= QUIET.foes;

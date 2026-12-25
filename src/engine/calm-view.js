@@ -26,7 +26,7 @@ function threat(){
   if (hurt()) return true;
   const far = isGunner() ? C.shot : 0, fx = Math.sin(G.yaw), fz = Math.cos(G.yaw);
   for (const e of enemies){
-    if (e.dead || e.converted || !e.group) continue;
+    if (e.dead || e.converted || !e.group || (e.t.beast && !e.riled)) continue;
     const q = e.group.position, dx = q.x - pp.x, dz = q.z - pp.z, d = Math.hypot(dx, dz);
     if (d < C.clear) return true;
     // further off than that, but in plain sight about where a gunner looks: the lens is up before the crosshair is on them, not as they fire

@@ -9,6 +9,8 @@ import { CODEX, CODEX_TABS, CODEX_BY_ID, ELITE_NOTES } from '../data/codex.js';
 import { codexMet, codexFresh, codexRead, codexCount, codexNewCount, codexHooks } from '../game/codex.js';
 import { ENEMY_TYPES, ELITES } from '../data/enemies.js';
 import { lookPool } from '../data/foe-looks.js';
+import { posture } from '../beasts/pose.js';
+import { POSES } from '../beasts/brain.js';
 import { TURNED, PURGE, DRILL, CHOIR } from '../data/factions.js';
 import { ACOLYTES, castId, lookById, masterBlade } from '../data/saber-cast.js';
 import { STANCES } from '../data/stances.js';
@@ -48,6 +50,7 @@ function looksOf(E){
     else out.push({ name: 'STANDARD', o: { seed: 1 } });
     for (const [name, U] of UNIFORMS) if (U[E.id]) out.push({ name, dress: U[E.id], o: { seed: 3 } });
     for (const id in ELITES) out.push({ name: 'ELITE · ' + ELITES[id].label, note: ELITE_NOTES[id], elite: id, o: { ...out[0].o } });
+  } else if (E.kind === 'beast'){ for (const c in E.coats) out.push({ name: E.coats[c], coat: c });
   } else if (E.kind === 'side'){   // its rank and file, in its uniform
     for (const id of ['officer', 'grunt', 'blaster', 'lancer', 'phalanx', 'sniper', 'grenadier', 'flyer', 'brute']) out.push({ name: CODEX_BY_ID[id].name.replace(/^(PURGE|IMPERIAL) /, ''), type: id, o: { seed: 3 } });
   } else out.push({ name: '', o: {} });
@@ -64,6 +67,7 @@ function buildModel(E, k){
   if (E.kind === 'type'){
     g = buildEnemyMesh(L.dress ? { ...ENEMY_TYPES[E.id], ...L.dress } : ENEMY_TYPES[E.id], { ...L.o, wear: 0 });
     if (L.elite){ g.scale.multiplyScalar(ELITES[L.elite].scale); dressElite(g, L.elite); }
+  } else if (E.kind === 'beast'){ const t = ENEMY_TYPES[E.id]; g = buildEnemyMesh({ ...t, ...(t.coats[L.coat] || {}) }); posture(g, 0.016, POSES[E.id === 'longarm' ? 'sit' : 'easy'], 60, () => 0);
   } else if (E.kind === 'side') g = buildEnemyMesh(dressType(L.type, E.look), { ...L.o, wear: 0 });
   else if (E.kind === 'named'){
     const t = ENEMY_TYPES[E.foe], id = castId(E.name, E.mids && E.mids[0]), cast = lookById(id);
@@ -88,7 +92,7 @@ function buildModel(E, k){
   if (!g) g = new THREE.Group();
   const holder = new THREE.Group();
   holder.add(g);
-  const m = { holder, g, F: {}, broad: E.kind === 'find', ...measure(holder) };
+  const m = { holder, g, F: {}, broad: E.kind === 'find' || E.kind === 'beast', beast: E.kind === 'beast' && E.id, ...measure(holder) };
   _models.set(key, m);
   return m;
 }
@@ -151,7 +155,7 @@ function fit(){
   const { top, foot, r } = cur, tall = top - foot;
   const lo = foot - 0.2 - tall * 0.08, hi = top + 0.15 + tall * 0.08;   // the foot sits clear of the look picker
   const mid = (lo + hi) / 2, half = Math.max((hi - lo) / 2, 1.3);
-  const reach = Math.min(r, tall * (cur.broad ? 0.52 : 0.36) + 0.25);   // (a cairn is as broad as it is tall)
+  const reach = Math.min(r, tall * (cur.beast ? 0.9 : cur.broad ? 0.52 : 0.36) + 0.25);   // (a cairn is as broad as it is tall)
   const d = Math.max(half / TAN, (reach * 1.06 + 0.1) / (TAN * cam.aspect)) + reach * 0.5;   // the near side stands closer than the axis
   cam.position.set(0, mid + d * 0.04, d); cam.lookAt(0, mid, 0);
 }
@@ -165,7 +169,8 @@ function frame(now){
   if (!drag) spin += dt * 0.45;
   if (cur){
     cur.holder.rotation.y = spin;
-    if (!dark && cur.g.userData.chest) updateUpper(cur.F, cur.g, dt, null);   // it breathes, and a staff stays in both hands
+    if (!dark && cur.beast) posture(cur.g, dt, POSES[cur.beast === 'longarm' ? 'sit' : 'look'], 3, () => 0);   // (it stands, and looks about)
+    else if (!dark && cur.g.userData.chest) updateUpper(cur.F, cur.g, dt, null);   // it breathes, and a staff stays in both hands
   }
   stage.overrideMaterial = dark ? SIL : null;
   R.render(stage, cam);
@@ -224,8 +229,8 @@ function renderEntry(){
   info.innerHTML = `<div class="cx-kick">${esc(E.kicker || '')}</div><div class="cx-name">${esc(E.name)}</div>
     ${E.threat ? '<div class="cx-threat">THREAT ' + pips(E.threat) + '</div>' : ''}
     <div class="cx-lore">${esc(E.lore)}</div>
-    ${E.weapons ? '<div class="cx-sec"><h4>' + (E.ally ? 'CARRIES' : 'WEAPONS') + '</h4><div class="cx-chips">' + E.weapons.map(w => '<span>' + esc(w) + '</span>').join('') + '</div></div>' : ''}
-    <div class="cx-cols">${list('WATCH FOR', E.watch)}${list('HOW TO BEAT IT', E.beat)}${list('IN THE FIELD', E.field)}${list('WORKING WITH THEM', E.tips)}${list(E.says, E.lines)}</div>`;
+    ${E.weapons ? '<div class="cx-sec"><h4>' + (E.ally ? 'CARRIES' : E.kind === 'beast' ? 'FIGHTS WITH' : 'WEAPONS') + '</h4><div class="cx-chips">' + E.weapons.map(w => '<span>' + esc(w) + '</span>').join('') + '</div></div>' : ''}
+    <div class="cx-cols">${list('WATCH FOR', E.watch)}${list(E.kind === 'beast' ? 'WHAT TO DO' : 'HOW TO BEAT IT', E.beat)}${list('IN THE FIELD', E.field)}${list('WORKING WITH THEM', E.tips)}${list(E.says, E.lines)}</div>`;
   if (codexFresh(sel)){ codexRead(sel); renderList(); refreshButton(); }
 }
 function pick(id){

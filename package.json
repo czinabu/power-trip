@@ -75,6 +75,8 @@
     "smoke:walker": "node tools/smoke/walker.mjs",
     "smoke:bounty": "node tools/smoke/bounty.mjs",
     "smoke:coop-bounty": "node tools/smoke/coop-bounty.mjs",
+    "smoke:coop-wilds": "node tools/smoke/coop-wilds.mjs",
+    "smoke:wilds": "node tools/smoke/wilds.mjs",
     "smoke:chase": "node tools/smoke/chase.mjs",
     "smoke:words": "node tools/smoke/words.mjs",
     "perf": "node tools/smoke/perf.mjs",

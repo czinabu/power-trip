@@ -66,7 +66,7 @@ export const FLOOR_HERE = { shJedi: 'wood' }, WALLS_HERE = { citadel: 'metal', g
 export const BODY = {
   purge: 'armor', storm: 'armor', jet: 'armor', riot: 'armor', grenadier: 'armor', lancer: 'armor', scout: 'armor', clone: 'armor', commander: 'armor', marshal: 'armor',
   heavy: 'plate', magistrate: 'plate', mandalorian: 'plate',
-  magna: 'shell', b1: 'shell',
+  magna: 'shell', b1: 'shell', hound: 'robe', greathorn: 'robe', longarm: 'robe',   // (a hide takes it as a robe does)
   acolyte: 'robe', officer: 'robe',
 };
 export const HERO_BODY = { jedi: 'robe', mando: 'plate', trooper: 'armor' };

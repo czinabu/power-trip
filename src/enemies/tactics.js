@@ -136,7 +136,7 @@ export function tryOrder(e, dt, dist, pp){
   if (e.converted || !(e.orderCd <= 0)) return false;
   if (dist > ORDERS.sight || (G.orderBusy || 0) > G.gt || segBlockedBySolids(e.group.position.x, e.group.position.z, pp.x, pp.z)) return false;
   // pick an order that has the troops to carry it out
-  const shooters = volleyTroops(e, pp).length, melee = enemies.filter(o => !o.dead && !o.converted && !o.t.ranged && !o.t.bomber && o !== e).length;
+  const shooters = volleyTroops(e, pp).length, melee = enemies.filter(o => !o.dead && !o.t.beast && !o.converted && !o.t.ranged && !o.t.bomber && o !== e).length;
   const canVolley = shooters >= ORDERS.volley.min, canFlank = melee >= ORDERS.flank.min && !flanking();
   if (!canVolley && !canFlank){ e.orderCd = 1; return false; }
   e.order = canVolley && (!canFlank || Math.random() < 0.55) ? 'volley' : 'flank';

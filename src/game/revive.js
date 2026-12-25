@@ -83,7 +83,7 @@ const teamHelp = [];
 export function addTeamStanding(fn){ teamHelp.push(fn); }   // net/partner.js: is any co-op teammate up and in this fight
 const OUT = { lull: 1.5, alone: 1.5 };   // s of no foes before an out hero rises · s of nobody standing before the run is lost
 export const heroCanSitOut = () => !G.training && teamHelp.some(f => f());
-const fightOn = () => enemies.some(e => !e.dead && !e.converted) || G.spawnQueue.length > 0 || !!(shared.boss && !shared.boss.dead);
+const fightOn = () => enemies.some(e => !e.dead && !e.t.beast && !e.converted) || G.spawnQueue.length > 0 || !!(shared.boss && !shared.boss.dead);
 export function sitOut(){
   player.hp = 0;
   for (const k in keys) keys[k] = false;

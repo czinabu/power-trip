@@ -39,7 +39,7 @@ export const objectiveKey = () => pad.active ? padKey(OBJ_KEY, padLayout(G.hero)
 const said = (v) => v && typeof v === 'object' ? heroKey(v) : v;
 function hostilesLeft(){
   let n = 0;
-  for (const e of enemies) if (!e.dead && !e.converted) n++;
+  for (const e of enemies) if (!e.dead && !e.t.beast && !e.converted) n++;
   return n + G.spawnQueue.filter(s => !s.barrier).length;
 }
 // the story run around it: 'CHAPTER 4 OF 15' (a prologue counts as a chapter here: it is a step of the run)

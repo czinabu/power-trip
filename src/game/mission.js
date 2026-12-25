@@ -642,7 +642,7 @@ const KINDS = {
       if (o.trickle && trickles(o, s, dt)) send(o.trickle.group, o.from, s.pace);
       // pinned: foes at it stop it and wear it down; otherwise it walks on, as long as you're with it
       let pinned = 0;
-      for (const e of enemies) if (!e.dead && !e.converted && Math.hypot(e.group.position.x - vp.x, e.group.position.z - vp.z) < o.threat) pinned++;
+      for (const e of enemies) if (!e.dead && !e.t.beast && !e.converted && Math.hypot(e.group.position.x - vp.x, e.group.position.z - vp.z) < o.threat) pinned++;
       s.pinned = pinned;
       s.near = Math.hypot(pp.x - vp.x, pp.z - vp.z) < o.leash;
       if (pinned){

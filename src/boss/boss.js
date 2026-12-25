@@ -564,7 +564,7 @@ export function updateBoss(dt){
   shared.boss.staggerImmuneT -= dt; shared.boss.summonCd -= dt;
   // PHASE III reinforcements — a steady trickle so you can't just turtle and out-DPS him in the open
   if (shared.boss.phase === 3 && shared.boss.state !== 'dying' && shared.boss.summonCd <= 0){
-    let alive = 0; for (const e of enemies) if (!e.dead) alive++;
+    let alive = 0; for (const e of enemies) if (!e.dead && !e.t.beast) alive++;
     if (alive < 6){ queueSpawn('grunt'); queueSpawn(shared.boss.kind === 'mando' ? 'blaster' : 'flyer'); }
     shared.boss.summonCd = 14;
   }

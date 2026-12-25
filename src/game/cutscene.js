@@ -54,8 +54,8 @@ import { MUSIC } from '../audio/music.js';
 import { mood } from '../fx/mood-light.js';
 import { litBlade } from './duel-draw.js';
 import { shipShots, dropShip } from './ship-shots.js';
-import { openingPicture, pictureAt, openFrom, pictureShot, gliding } from './first-picture.js';
-import { OPEN } from '../data/first-picture.js';
+import { openingPicture, giantPicture, pictureAt, openFrom, pictureShot, gliding } from './first-picture.js';
+import { OPEN, GIANT } from '../data/first-picture.js';
 
 const hero = () => isGunner() ? 'mando' : 'jedi';
 const pick = (v) => v && typeof v === 'object' && !Array.isArray(v) ? (v[G.hero] !== undefined ? v[G.hero] : v[hero()]) : v;
@@ -266,6 +266,8 @@ function isNear(ax, az, x, z){
   if (!near || (!C.on && performance.now() - near.t > 1000) || Math.hypot(near.x - p.x, near.z - p.z) > 1) near = gatherNear();
   return Math.max(Math.hypot(x - near.x, z - near.z), Math.hypot(ax - near.x, az - near.z)) < NEAR - 0.5;
 }
+// everything solid drawn, the people in it aside: what can stand between a lens and something far off (world/giants.js)
+export function scenery(){ const p = playerPos(); isNear(p.x, p.z, p.x, p.z); return near.all; }
 const ray = new THREE.Raycaster(), RA = new THREE.Vector3(), RD = new THREE.Vector3();
 export function rayClear(ax, ay, az, x, y, z){
   RA.set(ax, ay, az); RD.set(x - ax, y - ay, z - az);
@@ -434,6 +436,27 @@ function wide(t, title){
   const [a, W, H] = best;
   return shot('hero', [Math.PI + a, W, H], [Math.PI + a * 0.5, W * 0.85, H * 0.8], t, { on: 'hero', ahead: Math.min(10, W * 0.5), h: 0 }, { title });
 }
+/* ...or, where something huge stands over the place, a look up at that from the ground: a lens low behind the hero that tips up to
+   the top of it and stays (game/first-picture.js giantPicture), or one set down by hand where the giants stand too far off for that
+   (`giant` in data/cutscene-stage.js: from the lens, low and at the first and last thing it looks at, fov). The ground gives a
+   little under it at each of a marching walker's steps (world/warfront.js) */
+let lookedUp = false;   // (the title was over a giant: the last picture is the place's own, not the same thing twice)
+function firstLook(title, giant){
+  const s = wide(3.4, title); lookedUp = false;
+  s.aim = () => {
+    s.aim = null;
+    const p = giant ? null : giantPicture(G.yaw, true); if (!p && !giant){ pickSide(s); return; }
+    const [r0, r1] = GIANT.rise, A = new THREE.Vector3(), B = new THREE.Vector3(); let was = 0;
+    if (giant){ A.fromArray(giant.low); B.fromArray(giant.at); }
+    lookedUp = true; shared.tread = { k: 0 }; if (p) pictureShot(p);   // (a squadmate right up against the lens stands aside)
+    Object.assign(s, { t: GIANT.title, fov: giant ? giant.fov : p.fov, still: true, low: true, rig(k, P, L, t){
+      const q = t / s.t, dt = Math.max(0, t - was); was = t;
+      if (giant){ P.fromArray(giant.from); L.lerpVectors(A, B, ease(Math.max(0, Math.min(1, (q - r0) / (r1 - r0))))); P.lerp(B, 0.006 * q); } else pictureAt(p, q, P, L);
+      const T = shared.tread; if (T && T.k > 0.01 && gliding()){ L.y += Math.sin(t * 46) * T.k * 0.004 * P.distanceTo(L); T.k *= Math.exp(-dt * 7); }
+    } });
+  };
+  return s;
+}
 
 /* ---------- one of it, never two ----------
    An entrance's stand-in walks up to the mark and the real foe steps in there once the scene is over (game/mission.js
@@ -594,7 +617,7 @@ function finish(skipped){
   resetCameraRig();
   // an opening hands back without a cut: the lens comes in from its last shot, the place's first picture, as the letterbox
   // slides away (game/first-picture.js)
-  pictureShot(null);
+  pictureShot(null); shared.tread = null;
   if (opens) openFrom(shown && shown.picture, shown && shown.picture ? shown.at : 1, skipped);
   if (shared.opening.on){ el.classList.add('out'); outT = setTimeout(barsOff, 700); } else setGoal(null);
   if (net.role === 'guest' && connected()) send({ t: 'cso', o: 0 });
@@ -693,6 +716,7 @@ function showShot(){
     if (C.hands && !C.one){ sceneHandsBack(C.hands); C.hands = null; } }   // (the cut to the field hides the guns coming back: play goes on from this shot)
   if (s.dropCast) dropCast();
   if (C.i && !s.after && s.kind !== 'ship') dropShip();
+  if (!s.low && shared.tread){ shared.tread = null; if (!s.picture) pictureShot(null); }
   if (s.draw && C.draw && !s.drawn){ s.drawn = true; for (const a of C.actors) drawFoe(a); MUSIC.sceneDraw(s.t); }   // the foe reaches for its belt (a riser into the first clash); the hero's is left for the player: 5
   if (s.pair != null) C.pair = s.pair;
   // the hero turns to someone else on set (the one watching from across the field, after the talk)
@@ -943,7 +967,7 @@ export function updateCutscene(){
   if (s.roll) camera.rotateZ(s.roll(C.t));   // (banking with a ship)
   // a prop still between the lens and the subject turns see-through (world/camblock.js): from the cut on, not a moment into the shot
   // (s.whole: framed by hand round what stands there, so all of it stays)
-  if (s.picture) updatePropFade(P, pp.x, pp.y, pp.z, C.cut ? 1 : dt); else updatePropFade(P, L.x, L.y - 1, L.z, C.cut ? 1 : dt, s.whole ? Infinity : undefined);
+  if (s.picture || s.low) updatePropFade(P, pp.x, pp.y, pp.z, C.cut ? 1 : dt); else updatePropFade(P, L.x, L.y - 1, L.z, C.cut ? 1 : dt, s.whole ? Infinity : undefined);
   C.cut = false;
   const fov = s.fov || 50;
   if (Math.abs(camera.fov - fov) > 0.02){ camera.fov = fov; camera.updateProjectionMatrix(); }
@@ -1298,7 +1322,7 @@ function asPicture(s, yaw){
   s.aim = () => {
     s.side = 1;
     if (C.kept.length){ keepCast(C.kept, C.keepYaw); C.kept = []; }
-    const p = openingPicture(yaw);
+    const p = openingPicture(yaw, lookedUp);
     if (!p) return;
     pictureShot(p); Object.assign(s, { picture: p, fov: p.fov, still: true, at: 0, t: Math.max(s.t, OPEN.hold), rig: (k, pos, look) => { s.at = k; pictureAt(p, k, pos, look); } });
   };
@@ -1332,11 +1356,12 @@ export function playOpening(id, title, own){
   // (a chapter with pictures of its own: `film` in data/cutscene-stage.js. Whoever binds it places every lens, and the goal closes it like any other)
   const film = stage.film && FILMS[stage.film] && FILMS[stage.film]([...talk, ...lines], filmShot, title);
   if (film){
+    lookedUp = false;
     const ok = start({ key: 'open:' + id, shots: [...film, ...(stage.goal ? [goalShot(stage.goal, field)] : [])], actors: [], face: null, keepYaw: field });
     if (ok && talk.length) G.talkStaged = id;
     return ok;
   }
-  const shots = [wide(3.4, title)], actors = [], later = [];
+  const shots = [firstLook(title, stage.giant)], actors = [], later = [];
   const pp = playerPos();
   let face = null, quarryName = null;
   // someone already in the chapter's way: the chase's quarry up ahead, or a rival watching from across the field. Their
@@ -1406,7 +1431,7 @@ export function playOpening(id, title, own){
                beat(ONE.back, { kind: 'back' }));
   } else { shots.push(stage.goal ? goalShot(stage.goal, endYaw) : asPicture({ ...settle(), faceYaw: endYaw, dropCast: true }, endYaw)); cut = true; }
   C.building = null;
-  if (stage.ship && !one && cut) shots.unshift(...shipShots(stage.ship, title, shots[0]));   // (on the way in, the hero's own ship: game/ship-shots.js)
+  if (stage.ship && !one && cut) shots[0].aim = null, shots.unshift(...shipShots(stage.ship, title, shots[0]));   // (on the way in, the hero's own ship: game/ship-shots.js)
   const foes = actors.map(a => a.kind ? !!(castOf(a.name) && castOf(a.name).foe) : true), played = cut ? filmCut(shots, foes, who2i.size ? who2i.values().next().value : 0) : shots;
   const ok = start({ key: 'open:' + id, shots: played, actors, face: first, one, keepYaw: endYaw, empty: !!stage.empty });   // (if it can't, start drops the cast it was given)
   if (ok && talk.length) G.talkStaged = id;

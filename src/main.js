@@ -149,6 +149,7 @@ import { updateSpeakerArrow } from './ui/speaker-arrow.js';
 import { updateCaptions } from './ui/captions.js';
 import './ui/first-card.js';   // text size, subtitles and captions, asked once
 import { updateGlance } from './game/glance.js';
+import { lookNow } from './game/look.js';
 import { updateTalk } from './game/talk.js';
 import { updateHub, startHub, goWing, curHub } from './game/hub.js';
 import { updateZone, startZone, travelTo, zoneDistrict, stonesTouched } from './game/zone.js';
@@ -427,9 +428,9 @@ Object.assign(window.GAME, { FORMS, setLoadout });
 /* every map's level, for the art capture tool (tools/shots/maps.mjs): build any arena in place and frame it */
 import { buildArena, arenaBuilt } from './world/arena.js';
 arenaBuilt.push(resetCameraRig);   // (a new place: the view cuts to the hero in it)
-import { aimPicture, pictureAt, pictureNow, armPicture } from './game/first-picture.js';
+import { aimPicture, giantPicture, pictureAt, pictureNow, armPicture } from './game/first-picture.js';
 arenaBuilt.push(armPicture);   // (...and it opens on a picture of the place)
-Object.assign(window.GAME, { picture: { aim: aimPicture, at: pictureAt, now: pictureNow } });   // (for tests)
+Object.assign(window.GAME, { look: lookNow, picture: { aim: aimPicture, giant: giantPicture, at: pictureAt, now: pictureNow } });   // (for tests)
 import { findClearSpawn, edgeSpawn, solidsChanged, sweepSolids, sweepT } from './world/collision.js';
 bindWalls((ax, ay, az, bx, by, bz) => sweepSolids(ax, ay, az, bx, by, bz) ? sweepT : 1);   // what stands between you and a sound (audio/space.js)
 import { TRAINING_LEVELS } from './data/tutorial.js';

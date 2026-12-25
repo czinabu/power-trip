@@ -12,6 +12,7 @@ import { mound } from './collision.js';
 import { TALL } from './towering.js';
 import { LAND } from './land.js';
 import { OUTSKIRTS } from '../data/outskirts.js';
+import { GIANT_KINDS, addGiant } from './giants.js';
 
 const PI = Math.PI;
 // seeded random so a theme's backdrop is the same every rebuild
@@ -556,6 +557,7 @@ export function buildBackdrop(list, half, seed = 1, halfZ = half){
     const whole = !PIECES.has(o.kind) || o.kind === 'wreck';
     const f = stretch(since(grp, n0), o.depth ?? DEPTH[o.kind] ?? 1, half, halfZ, whole, o.size ?? SIZE[o.kind]);
     if (f > 1 && whole) grp.userData.solids.length = s0;   // a landmark sent out to its real distance leaves no ground in reach
+    if (GIANT_KINDS.has(o.kind)) for (const g of since(grp, n0)) addGiant(o.kind, [g]);
   }
   return grp;
 }

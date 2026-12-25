@@ -47,7 +47,7 @@ const CONTROLS = {
       ['4', 'Team-up', 'With a partner close (solo: your apprentice or a squadmate) and the setup right, a prompt comes up under the crosshair (and a gold ring on the ground shows what it will land on): both press 4 while it is up (it holsters the rest of the time) and the two of you pull off a move neither can alone · solo, one press and your ally plays the other part · each hero then waits a while for the next'],
       ['N', 'Ping', 'Co-op: marks the spot or the foe under your crosshair for the other players, in your colour, with an arrow on their screens when it is out of view · ping it again (the same foe or spot) to take it down · works solo too'],
       ['M', 'Map', 'In an open zone: the full map, with the districts you have found, every waystone, side quests and your party · pick a waystone you have touched to travel there (not mid-fight) · on the big story maps and in your hub: the whole map, with the objectives (or the stations and ways out), your squad and party · click the map to set a waypoint · the minimap in the corner turns with you (Settings · MINIMAP) · anywhere else M turns the music on and off'],
-      ['HOLD O', 'Objective', 'What to do now, which step it is (objective 2 of 5, wave 3 of 4, step 4 of 9) and how far through you are, while held · works in every mode, the fight carries on underneath'],
+      ['HOLD O', 'Objective', 'With nobody right on you the view turns to where you are meant to go, and comes back when you let go. It also says what to do now, which step it is (objective 2 of 5, wave 3 of 4) and how far through you are · works in every mode, the fight carries on underneath'],
       ['RMB + SPACE', 'Evasive leap', 'Jump while blocking to vault clear · in a fight it spends a dash charge and is only safe at its start', 1],
     ]},
     { title: 'FORCE POWERS', rows: [
@@ -100,7 +100,7 @@ const CONTROLS = {
       ['4', 'Team-up', 'With a partner close (solo: your apprentice or a squadmate) and the setup right, a prompt comes up under the crosshair (and a gold ring on the ground shows what it will land on): both press 4 while it is up (it holsters the rest of the time) and the two of you pull off a move neither can alone · solo, one press and your ally plays the other part · each hero then waits a while for the next'],
       ['N', 'Ping', 'Co-op: marks the spot or the foe under your crosshair for the other players, in your colour, with an arrow on their screens when it is out of view · ping it again (the same foe or spot) to take it down · works solo too'],
       ['M', 'Map', 'In an open zone: the full map, with the districts you have found, every waystone, side quests and your party · pick a waystone you have touched to travel there (not mid-fight) · on the big story maps and in your hub: the whole map, with the objectives (or the stations and ways out), your squad and party · click the map to set a waypoint · the minimap in the corner turns with you (Settings · MINIMAP) · anywhere else M turns the music on and off'],
-      ['HOLD O', 'Objective', 'What to do now, which step it is (objective 2 of 5, wave 3 of 4, step 4 of 9) and how far through you are, while held · works in every mode, the fight carries on underneath'],
+      ['HOLD O', 'Objective', 'With nobody right on you the view turns to where you are meant to go, and comes back when you let go. It also says what to do now, which step it is (objective 2 of 5, wave 3 of 4) and how far through you are · works in every mode, the fight carries on underneath'],
       ['4', 'Holster', 'Take a fighting stance with fists and gadgets: LMB / E swing hook, hook, uppercut, haymaker, hold RMB for the beskar guard (LMB behind it cuts guard and blade), and gadget power refills faster · 4 or 1 / 2 / 3 draws', 1],
     ]},
     { title: 'GADGETS', rows: [
@@ -148,7 +148,7 @@ const CONTROLS = {
       ['4', 'Team-up', 'With a partner close (solo: your apprentice or a squadmate) and the setup right, a prompt comes up under the crosshair (and a gold ring on the ground shows what it will land on): both press 4 while it is up and the two of you pull off a move neither can alone · solo, one press and your ally plays the other part · each hero then waits a while for the next'],
       ['N', 'Ping', 'Co-op: marks the spot or the foe under your crosshair for the other players · ping it again to take it down'],
       ['M', 'Map', 'In an open zone: the full map, with the districts you have found, every waystone, side quests and your party · pick a waystone you have touched to travel there (not mid-fight) · on the big story maps and in your hub: the whole map, with the objectives (or the stations and ways out), your squad and party · click the map to set a waypoint · the minimap in the corner turns with you (Settings · MINIMAP) · anywhere else M turns the music on and off'],
-      ['HOLD O', 'Objective', 'What to do now, which step it is (objective 2 of 5, wave 3 of 4, step 4 of 9) and how far through you are, while held · works in every mode, the fight carries on underneath'],
+      ['HOLD O', 'Objective', 'With nobody right on you the view turns to where you are meant to go, and comes back when you let go. It also says what to do now, which step it is (objective 2 of 5, wave 3 of 4) and how far through you are · works in every mode, the fight carries on underneath'],
     ]},
   ],
 };

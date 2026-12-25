@@ -62,12 +62,14 @@ export class BladeGlowMaterial extends THREE.MeshBasicMaterial {
   onBeforeCompile(sh){
     Object.assign(sh.uniforms, BLADE_U);   // shared: retuning BLADE_U at run time retunes every blade at once
     sh.uniforms.uStrange = this.strange;
-    sh.vertexShader = 'varying vec3 vBladeN;\nvarying vec3 vBladeV;\nvarying float vBladeY;\n' + sh.vertexShader.replace('#include <project_vertex>',
-      '#include <project_vertex>\n  vBladeN = normalize(normalMatrix * normal);\n  vBladeV = -mvPosition.xyz;\n  vBladeY = position.y;');
-    sh.fragmentShader = 'uniform float uFringe;\nuniform float uTight;\nuniform float uSoft;\nuniform float uSat;\nuniform float uGain;\nuniform float uStrange;\nuniform float uBladeT;\nvarying vec3 vBladeN;\nvarying vec3 vBladeV;\nvarying float vBladeY;\n' + STUTTER
+    sh.vertexShader = 'varying vec3 vBladeN;\nvarying vec3 vBladeV;\nvarying vec3 vBladeA;\nvarying float vBladeY;\n' + sh.vertexShader.replace('#include <project_vertex>',
+      '#include <project_vertex>\n  vBladeN = normalize(normalMatrix * normal);\n  vBladeA = normalize(normalMatrix * vec3(0.0, 1.0, 0.0));\n  vBladeV = -mvPosition.xyz;\n  vBladeY = position.y;');
+    sh.fragmentShader = 'uniform float uFringe;\nuniform float uTight;\nuniform float uSoft;\nuniform float uSat;\nuniform float uGain;\nuniform float uStrange;\nuniform float uBladeT;\nvarying vec3 vBladeN;\nvarying vec3 vBladeA;\nvarying vec3 vBladeV;\nvarying float vBladeY;\n' + STUTTER
       + sh.fragmentShader.replace('#include <alphamap_fragment>', `#include <alphamap_fragment>
   {
-    float ndv = abs(dot(normalize(vBladeN), normalize(vBladeV))), sat = uSat, lit = 1.0;
+    // (the rounded tip, bladeGlowGeo: how much it faces along the blade counts half, or a tip turned to you would outshine the rest)
+    vec3 bn = normalize(vBladeN); bn -= vBladeA * dot(bn, vBladeA) * 0.5;
+    float ndv = abs(dot(bn, normalize(vBladeV))), sat = uSat, lit = 1.0;
     if (uStrange > 2.5){        // AURORA: green to violet to rose, drifting up the blade
       float h = vBladeY * 1.5 - uBladeT * 0.42 + 0.35 * sin(vBladeY * 3.1 + uBladeT * 0.7);
       vec3 w = 0.5 + 0.5 * cos(h * 2.0944 + vec3(0.0, 2.0944, 4.18879));
@@ -75,7 +77,7 @@ export class BladeGlowMaterial extends THREE.MeshBasicMaterial {
       diffuseColor.rgb = w.x * vec3(0.10, 1.0, 0.50) + w.y * vec3(0.32, 0.26, 1.0) + w.z * vec3(1.0, 0.20, 0.62);
       lit = 1.05 + 0.18 * sin(vBladeY * 8.0 + uBladeT * 2.3); sat = 1.35;
     } else if (uStrange > 1.5){ // NIGHTGLASS: nothing over the black core, all of it at the edge
-      lit = (1.0 - smoothstep(0.86, 0.95, ndv)) * (1.35 + 0.9 * smoothstep(0.62, 0.88, ndv)) * (1.0 - smoothstep(0.66, 0.80, abs(vBladeY)));
+      lit = (1.0 - smoothstep(0.86, 0.95, ndv)) * (1.35 + 0.9 * smoothstep(0.62, 0.88, ndv));
     } else if (uStrange > 0.5){ // CRACKED: the sleeve's edge spits in and out, and the light gutters
       float n = stutter(vBladeY, uBladeT);
       ndv = pow(ndv, 1.0 - 0.72 * n); lit = 0.92 + 0.42 * n + 0.8 * smoothstep(0.72, 0.95, n);
@@ -110,6 +112,28 @@ export const bladeCoreMat = (glow) => new BladeCoreMaterial(glow);
 
 // a blade's two geometries, scaled from the radii it was built with (rTop/rBot are the old ones)
 export const bladeCoreGeo = (rTop, rBot, len) => new THREE.CylinderGeometry(rTop * BLADE.core, rBot * BLADE.core, len, 10);
-export const bladeGlowGeo = (rTop, rBot, len) => new THREE.CylinderGeometry(rTop * BLADE.glow, rBot * BLADE.glow, len, BLADE.segs);
+/* the sleeve is rounded off at its open end, so a blade that points at you ends in a soft glow and not in a flat disc. `tip`: which
+   end that is (1: the top, -1: the bottom, 0: both, for a blade in flight); the other sits in its emitter. It stays a
+   CylinderGeometry of the same length (duel-draw.js, bladeclear.js and the trails measure it) */
+const DOME = 5;   // rings in the rounding
+export function bladeGlowGeo(rTop, rBot, len, tip = 1){
+  const a = rTop * BLADE.glow, b = rBot * BLADE.glow, n = BLADE.segs, rings = tip ? DOME + 2 : DOME * 2 + 2;
+  const geo = new THREE.CylinderGeometry(a, b, len, n, rings - 1), P = geo.attributes.position, N = geo.attributes.normal;
+  for (const end of tip ? [tip] : [1, -1]){
+    const r0 = end > 0 ? a : b, h = Math.min(len * 0.4, r0 * 0.8), wall = len / 2 - h, r = r0 + ((end > 0 ? b : a) - r0) * h / len;
+    for (let k = 0; k <= DOME; k++){   // from the point of the dome back to the wall
+      const f = (1 - k / DOME) * Math.PI / 2, ring = end > 0 ? k : rings - 1 - k, l = Math.hypot(Math.cos(f) / r, Math.sin(f) / h);
+      for (let i = 0; i <= n; i++){
+        const j = ring * (n + 1) + i, t = i / n * Math.PI * 2;
+        P.setXYZ(j, Math.sin(t) * r * Math.cos(f), end * (wall + h * Math.sin(f)), Math.cos(t) * r * Math.cos(f));
+        N.setXYZ(j, Math.sin(t) * Math.cos(f) / r / l, end * Math.sin(f) / h / l, Math.cos(t) * Math.cos(f) / r / l);
+      }
+    }
+    // (the flat cap that closed this end folds away into the point)
+    const cap = rings * (n + 1) + (end > 0 ? 0 : 2 * n + 1);
+    for (let j = cap; j < cap + 2 * n + 1; j++) P.setXYZ(j, 0, end * len / 2, 0);
+  }
+  return geo;
+}
 // (opacity may run over 1 here: it is a brightness, see the shader)
 export const bladeGlowMat = (color, opacity) => new BladeGlowMaterial({ color, opacity: opacity * BLADE.opacity });

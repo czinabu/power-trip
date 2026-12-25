@@ -44,6 +44,8 @@ export function buildHeroModel(target, lookIn = {}, only = null){
   const trooper = only && only !== 'trooper' ? bare : dress(R, makeStyle(look.style, look.trooper.palette), look.trooper, TROOPER_PARTS, target);
   for (const p of trooper.parts) p.visible = false;
   mountLoadout(R, S, target, look.jedi.hilt, { ...look.trooper.rifle, mark: look.trooper.palette.mark }, look.mando.guns);   // (the saber the workbench built: model/hilt.js; the DC-15 the locker built; the forge's blasters)
+  // the crystal he picked burns from the start (a form tunes the blade only as you change to it: jedi/stance.js switchStance)
+  if (look.jedi.saber != null) for (const o of [target.blade.glow.material, target.blade.light]) o.color.setHex(look.jedi.saber);
   target.vis = R.vis;
   target.rig = {
     hips: R.hips, torso: R.torso, chest: R.chest, head: R.head, back: R.back, cape: R.cape,

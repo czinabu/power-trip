@@ -37,7 +37,7 @@ export function fxOut(){
 export function makePartnerFx(){
   const blade = new THREE.Group(), glow = bladeGlowMat(0x7fd0ff, 0.5);
   blade.add(new THREE.Mesh(bladeCoreGeo(0.045, 0.03, 1.7), bladeCoreMat(glow)),
-            new THREE.Mesh(bladeGlowGeo(0.12, 0.09, 1.75), glow));   // (the blade's look: fx/blade-glow.js)
+            new THREE.Mesh(bladeGlowGeo(0.12, 0.09, 1.75, 0), glow));   // (the blade's look: fx/blade-glow.js)
   blade.rotation.z = Math.PI / 2; blade.visible = false;
   scene.add(blade);
   const blade2 = blade.clone(); blade2.visible = false; scene.add(blade2);   // Jar'Kai's left saber, thrown on its own

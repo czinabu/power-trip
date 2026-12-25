@@ -12,7 +12,7 @@ import { S } from '../../audio/sfx.js';
 import { bladeCoreGeo, bladeGlowGeo, bladeGlowMat, bladeCoreMat } from '../../fx/blade-glow.js';
 
 const flyer = new THREE.Group();
-const halo = new THREE.Mesh(bladeGlowGeo(0.1, 0.08, 1.55), bladeGlowMat(0xffffff, 0.5));
+const halo = new THREE.Mesh(bladeGlowGeo(0.1, 0.08, 1.55, 0), bladeGlowMat(0xffffff, 0.5));
 const core = new THREE.Mesh(bladeCoreGeo(0.04, 0.028, 1.5), bladeCoreMat(halo.material));
 halo.userData.saberTrail = { hilt: -1 }; flyer.userData.trailAlways = true;   // a streak the whole flight (fx/trail.js)
 flyer.add(core, halo);

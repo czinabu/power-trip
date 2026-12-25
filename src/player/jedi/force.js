@@ -265,7 +265,7 @@ scene.add(_throwLight);
 function throwLight(){ return _throwLight; }
 // the thrown blade is built once and hidden between throws: building meshes and materials on the throw is the first-use hitch
 const thrownSaber = new THREE.Group();
-const thrownGlow = new THREE.Mesh(bladeGlowGeo(0.12, 0.09, 1.75), bladeGlowMat(0xffffff, 0.5));   // (the blade's look: fx/blade-glow.js)
+const thrownGlow = new THREE.Mesh(bladeGlowGeo(0.12, 0.09, 1.75, 0), bladeGlowMat(0xffffff, 0.5));   // (the blade's look: fx/blade-glow.js)
 const thrownBlade = new THREE.Mesh(bladeCoreGeo(0.045, 0.03, 1.7), bladeCoreMat(thrownGlow.material));
 thrownSaber.add(thrownBlade, thrownGlow);
 thrownGlow.userData.saberTrail = { hilt: -1 }; thrownSaber.userData.trailAlways = true;   // a streak the whole flight (fx/trail.js)

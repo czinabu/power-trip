@@ -73,7 +73,13 @@
 
 /* a low window: the open prize stays whole beside the list */
 @media (max-height:860px) and (min-width:761px){ #profile .pz-big{aspect-ratio:1/.7} #profile[data-hero] .pf-split .pf-detail.pz-det{gap:10px;padding:12px 14px} }
-@media (max-height:760px) and (min-width:761px){ #profile .pz-big{aspect-ratio:1/.6} }
+@media (max-height:760px) and (min-width:761px){
+  #profile .pz-big{aspect-ratio:1/.6}
+  /* (the trooper's file has the least height: his picture gives way, and the column beside it draws together) */
+  #profile[data-hero="trooper"] .pz-big{aspect-ratio:1/.46}
+  #profile[data-hero="trooper"] .pf-left .pf-align{margin-top:11px;padding-top:9px}
+  #profile[data-hero="trooper"] .pf-left .pf-how{margin-top:9px}
+}
 /* a narrower window: the detail gives way first */
 @media (max-width:1100px){ #profile .pz .pf-split{grid-template-columns:minmax(0,1fr) 224px;gap:16px} }
 /* a phone: the open prize is a strip along the bottom, in sight wherever the list is scrolled to */

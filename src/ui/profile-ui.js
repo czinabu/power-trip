@@ -75,6 +75,7 @@ function needLine(n, h){
     TRIALS.map(id => '<i class="' + (profileOf(h).cleared[id] ? 'on' : '') + '" title="' + esc(chapterName(id, h)) + '"></i>').join('') + '</div><b>' + n.have + ' / ' + n.need + '</b></li>';
   if (n.what === 'chapter') return '<li class="pf-need' + ok + '"><span>' + (n.ok ? '✓' : '○') + '</span><em>Clear ' + esc(chapterName(n.id, h)) + '</em></li>';
   if (n.what === 'won') return '<li class="pf-need' + ok + '"><span>' + (n.ok ? '✓' : '○') + '</span><em>Beat the campaign</em></li>';
+  if (n.what === 'rank') return '<li class="pf-need"><span>○</span><em>Reach ' + esc(n.nm) + '</em></li>';
   return '';
 }
 // what a rung of the ladder opens on the tree (a tier of the Jedi's Force Tree cards, a Mando's or trooper's rank card), as

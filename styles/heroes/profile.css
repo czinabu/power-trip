@@ -37,8 +37,9 @@
   background:var(--hx-paper-2);box-shadow:inset 0 0 0 1px var(--hx-line),0 0 0 2px var(--hx-ink)}
 #profile .pf-panel .btn::after{content:none}
 #profile .pf-panel .btn:hover{color:var(--hx-text);box-shadow:inset 0 0 0 1px var(--hx-accent),0 0 0 2px var(--hx-ink)}
-#profile .pf-panel :is(.pf-add,.pf-build,.pf-learn){color:var(--hx-on-accent);background:var(--hx-accent);box-shadow:inset 0 3px 0 rgba(255,255,255,.28),0 0 0 2px var(--hx-ink)}
-#profile .pf-panel :is(.pf-add,.pf-build,.pf-learn):hover{color:var(--hx-on-accent);background:var(--hx-accent-hi);box-shadow:0 0 0 2px var(--hx-ink)}
+/* (#overlay in front: the title screen's own rule for every button, menus.css, would take the colour off them) */
+#overlay #profile .pf-panel :is(.pf-add,.pf-build,.pf-learn){color:var(--hx-on-accent);background:var(--hx-accent);box-shadow:inset 0 3px 0 rgba(255,255,255,.28),0 0 0 2px var(--hx-ink)}
+#overlay #profile .pf-panel :is(.pf-add,.pf-build,.pf-learn):hover{color:var(--hx-on-accent);background:var(--hx-accent-hi);box-shadow:0 0 0 2px var(--hx-ink)}
 #profile .pf-wipe.armed{color:var(--danger-soft,#ff8a7a);box-shadow:inset 0 0 0 1px var(--danger-soft,#ff8a7a),0 0 0 2px var(--hx-ink)}
 
 /* the left column: who you are */
@@ -245,7 +246,7 @@
 #profile[data-hero="jedi"] .pf-dcard.indeck{box-shadow:inset 0 0 0 1px var(--hx-accent),inset 0 0 0 3px var(--hx-paper-2),inset 0 0 0 4px var(--hx-line),0 0 0 2px var(--hx-ink)}
 #profile[data-hero="jedi"] :is(.pf-big b,.pf-rec b,.pf-sidecount b){color:var(--hx-accent-hi)}
 #profile[data-hero="jedi"] .pf-dh b{font-size:15px}
-#profile[data-hero="jedi"] .pf-panel :is(.pf-add,.pf-build,.pf-learn){font-family:var(--font-ui);font-weight:700;letter-spacing:.14em;box-shadow:0 0 0 2px var(--hx-ink),0 0 0 3px var(--hx-accent-hi),0 0 0 5px var(--hx-ink)}
+#overlay #profile[data-hero="jedi"] .pf-panel :is(.pf-add,.pf-build,.pf-learn){font-family:var(--font-ui);font-weight:700;letter-spacing:.14em;box-shadow:0 0 0 2px var(--hx-ink),0 0 0 3px var(--hx-accent-hi),0 0 0 5px var(--hx-ink)}
 
 /* ======================= THE MANDALORIAN: beskar plate ======================= */
 #profile[data-hero="mando"] .pf-panel{background:var(--hx-plate);clip-path:polygon(18px 0,100% 0,100% calc(100% - 18px),calc(100% - 18px) 100%,0 100%,0 18px);
@@ -287,7 +288,7 @@
 #profile[data-hero="mando"] .pf-al-bar b{transform:skewX(-18deg)}
 #profile[data-hero="mando"] .pf-panel .btn{background:var(--hx-plate);clip-path:var(--hx-chamfer);box-shadow:inset 0 0 0 1px var(--hx-line);font:600 13px/1 var(--hx-label);letter-spacing:.14em}
 #profile[data-hero="mando"] .pf-panel .btn:hover{box-shadow:inset 0 -3px 0 var(--hx-accent),inset 0 0 0 1px var(--hx-line)}
-#profile[data-hero="mando"] .pf-panel :is(.pf-add,.pf-build,.pf-learn){color:var(--hx-on-accent);background:linear-gradient(180deg,var(--hx-accent-hi) 0 22%,var(--hx-accent) 22% 70%,var(--hx-accent-lo) 70%);box-shadow:none}
+#overlay #profile[data-hero="mando"] .pf-panel :is(.pf-add,.pf-build,.pf-learn){color:var(--hx-on-accent);background:linear-gradient(180deg,var(--hx-accent-hi) 0 22%,var(--hx-accent) 22% 70%,var(--hx-accent-lo) 70%);box-shadow:none}
 #profile[data-hero="mando"] .cz-tabs span{font:600 13px/1 var(--hx-label);letter-spacing:.14em}
 #profile[data-hero="mando"] .cz-tabs span.on{background:linear-gradient(180deg,var(--hx-accent-hi) 0 22%,var(--hx-accent) 22% 70%,var(--hx-accent-lo) 70%)}
 #profile[data-hero="mando"] .pf-sidecount .dk{box-shadow:inset 0 3px 0 var(--pf-dk),inset 0 0 0 1px var(--hx-line)}
@@ -326,9 +327,9 @@
 #profile[data-hero="trooper"] .pf-dcard.indeck{box-shadow:inset 0 0 0 2px var(--hx-plate-white),0 0 0 2px var(--hx-ink)}
 #profile[data-hero="trooper"] .pf-in{background:var(--hx-plate-white);color:#101315}
 /* the buttons: armour-white plates, the one that acts with a hazard tab */
-#profile[data-hero="trooper"] .pf-panel :is(.pf-add,.pf-build,.pf-learn){position:relative;padding-right:28px;color:#101315;background:var(--hx-plate-white);box-shadow:0 0 0 2px var(--hx-ink),inset 0 -3px 0 #c5cbce}
-#profile[data-hero="trooper"] .pf-panel :is(.pf-add,.pf-build,.pf-learn)::after{content:'';position:absolute;right:0;top:0;bottom:0;width:12px;height:auto;margin:0;border:0;background:var(--hx-hazard)}
-#profile[data-hero="trooper"] .pf-panel :is(.pf-add,.pf-build,.pf-learn):hover{background:#fff}
+#overlay #profile[data-hero="trooper"] .pf-panel :is(.pf-add,.pf-build,.pf-learn){position:relative;padding-right:28px;color:#101315;background:var(--hx-plate-white);box-shadow:0 0 0 2px var(--hx-ink),inset 0 -3px 0 #c5cbce}
+#overlay #profile[data-hero="trooper"] .pf-panel :is(.pf-add,.pf-build,.pf-learn)::after{content:'';position:absolute;right:0;top:0;bottom:0;width:12px;height:auto;margin:0;border:0;background:var(--hx-hazard)}
+#overlay #profile[data-hero="trooper"] .pf-panel :is(.pf-add,.pf-build,.pf-learn):hover{background:#fff}
 #profile[data-hero="trooper"] .cz-tabs span.on{color:#101315;background:var(--hx-plate-white);box-shadow:inset 0 -3px 0 var(--hx-accent)}
 #profile[data-hero="trooper"] .pf-filter span.on{color:#101315;background:var(--hx-plate-white)}
 /* the open card's detail is typed on the field file, its name stamped */

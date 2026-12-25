@@ -99,7 +99,13 @@ function needsOf(R, p, from = 0){
    place on it is a RUNG. What the player reads as their rank is the rung they stand on; a rule of the game (a tree tier, a
    side mission, a zone's gate) asks for a big rank: hasRank, rankIndex. */
 export const ladder = (hero = G.hero) => LADDERS[hero] || LADDERS.jedi;
-export const rungNeeds = (hero, p, i) => needsOf(ladder(hero)[i], p, i === rungOf(hero, p) + 1 ? xpFrom(hero, i - 1) : 0);   // (a rank further up counts from nothing)
+// what rung `i` asks (a rank further up counts its XP from nothing, and waits for any rank before it that asks for more than XP:
+// the trials, a chapter)
+export function rungNeeds(hero, p, i){
+  const L = ladder(hero), at = rungOf(hero, p), out = needsOf(L[i], p, i === at + 1 ? xpFrom(hero, i - 1) : 0);
+  const first = L.slice(at + 1, i).filter(R => needsOf(R, p).some(n => !n.ok && n.what !== 'xp')).pop();
+  return first ? [{ what: 'rank', nm: first.nm, ok: false }, ...out] : out;
+}
 // the highest rung reached (a record from before the steps, or another save file's: the steps its rank XP has passed count)
 export function rungOf(hero = G.hero, p = profileOf(hero)){
   const L = ladder(hero), at = (R) => R.step ? (p.held ? p.held[R.id] : p.rank === R.at && p.xp >= R.xp) : p.rank >= R.at;

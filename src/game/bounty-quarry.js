@@ -178,16 +178,22 @@ function stepWalk(dt){
   const left = Math.hypot(Q.stone.x - p.x, Q.stone.z - p.z), foes = helpers();
   C.down = foes.length > 0;   // (somebody is fighting over them: they get down out of the way)
   C.far = !C.down && gap > H.walk.wait;
-  C.v = 0;
-  // (at the hero's side, not at their back: that is where the camera is)
-  let sx = 0, sz = 0;
-  if (h && gap > 0.01){ const k = 1.9 / gap, bx = h.pos.x - (h.pos.z - p.z) * k, bz = h.pos.z + (h.pos.x - p.x) * k; const beside = navLineClear(h.pos.x, h.pos.z, bx, bz, 0); sx = beside ? bx : h.pos.x; sz = beside ? bz : h.pos.z; }
-  if (!C.down && !C.far && gap > H.walk.near){
-    const x0 = p.x, z0 = p.z, sp = Math.min(H.walk.speed, 3 + gap * 0.7);
-    closeOn({ group: C.g }, sx, sz, 0.5, sp, dt);
+  // AT THE HERO'S LEFT, level with them: the camera looks over the right shoulder. Which way the hero is going is read
+  // from their feet, whoever they are
+  if (h && dt > 0){
+    const vx = h.pos.x - (C.hx ?? h.pos.x), vz = h.pos.z - (C.hz ?? h.pos.z), v = Math.hypot(vx, vz), k = Math.min(1, dt * 5);
+    if (v > dt * 1.2 && v < 2){ C.dx = (C.dx ?? vx / v) + (vx / v - (C.dx ?? 0)) * k; C.dz = (C.dz ?? vz / v) + (vz / v - (C.dz ?? 0)) * k; }
+    C.hx = h.pos.x; C.hz = h.pos.z; C.hv = (C.hv || 0) + ((v < 2 ? v / dt : 0) - (C.hv || 0)) * k;
+  }
+  if (!C.down && !C.far && h){
+    const n = Math.hypot(C.dx || 0, C.dz || 0) || 1, dx = (C.dx || 0) / n, dz = (C.dz || 0) / n, x0 = p.x, z0 = p.z;
+    let sx = h.pos.x + dz * H.walk.near, sz = h.pos.z - dx * H.walk.near;
+    if ((!dx && !dz) || !navLineClear(h.pos.x, h.pos.z, sx, sz, 0)){ sx = h.pos.x; sz = h.pos.z; }
+    const off = Math.hypot(sx - p.x, sz - p.z);
+    if (off > (C.v > 0.4 ? 0.3 : 1) && gap > 1.1) closeOn({ group: C.g }, sx, sz, 0.25, Math.min(H.walk.speed, C.hv * 0.9 + 0.6 + off * 2.5), dt);
     if (dt > 0) C.v = Math.hypot(p.x - x0, p.z - z0) / dt;
     if (C.v > 0.4) faceTo({ group: C.g }, p.x + (p.x - x0) * 20, p.z + (p.z - z0) * 20, dt, 9);
-  }
+  } else C.v = 0;
   if (!Q.friends && (left < Q.len * (1 - H.friendsAt) / 1.15 || left < 15)){
     Q.friends = 1;
     const w = wayOf(p.x, p.z, Q.stone.x, Q.stone.z), at = w ? lineAt(w, Math.min(14, w.len)) : { x: p.x + 8, z: p.z };

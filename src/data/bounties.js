@@ -35,7 +35,7 @@ export const HUNT_TUNE = {
   kneel: 11,          // s they stay on their knees before they think better of it
   again: 0.42,        // …and the share of their health they get up with
   grace: 0.9,         // s after they kneel that a blow already on its way does nothing
-  walk: { near: 2.4, speed: 7.6, wait: 30, least: 26, most: 95 },   // bringing them in: how close they follow, their pace (m/s), how far you can
+  walk: { near: 1.7, speed: 7.6, wait: 30, least: 26, most: 95 },   // bringing them in: how close they follow, their pace (m/s), how far you can
                       // get ahead before they stop (m), and how far the waystone they're taken to may be on foot (m)
   friendsAt: 0.45,    // how far along that walk their friends come
   hand: 5.5,          // m from the waystone where they are handed over

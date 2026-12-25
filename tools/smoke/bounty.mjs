@@ -98,7 +98,9 @@ await part('mando', 'mando', 'jedha', () => {
 await part('jedi', 'jedi', 'ruins', () => {
   GAME.hunt.act('take', 'inquisitor'); T.step(3); T.clues(); T.pick(false);
   T.need(T.until(() => T.q().ph === 'run', 400), 'they never bolted'); let hid = false;
-  T.need(T.until(() => T.q().ph === 'den', 3600, () => { hid = hid || /OUT OF SIGHT/.test(T.q().status); if (T.q().d > 45) T.walk(T.q().e.x, T.q().e.z, 6, 12); }), 'they never got where they were going'); T.need(hid, 'never out of sight');
+  T.need(T.until(() => T.q().ph === 'den', 3600, () => { hid = hid || /OUT OF SIGHT/.test(T.q().status);
+    // (whoever stands still may be doubled back on: keep to the clue furthest off, where nobody could see or meet them)
+    const e = T.q().e; if (T.q().d > 25 && T.dist(e) < (hid ? 30 : 50)){ const far = GAME.hunt.state().D.clues.map(c => [Math.hypot(c.x - e.x, c.z - e.z), c.x, c.z]).sort((a, b) => b[0] - a[0])[0]; T.put(far[1] + 1.4, far[2]); } }), 'they never got where they were going'); T.need(hid, 'never out of sight');
   T.need(T.until(() => T.q().ph === 'fight', 2400, () => T.walk(T.q().e.x, T.q().e.z, 9, 4)), 'no fight at the end of it'); T.step(30);
   const men = T.live().filter(o => o.zq === 'hunt').length - 1; T.need(men >= 2, 'nobody was waiting: ' + men);
   T.need(T.beat() && T.wanted(), 'they never gave up'); T.step(70); const was = T.prof(); T.hit(T.wanted(), 999); T.step(100);

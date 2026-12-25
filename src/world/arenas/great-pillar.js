@@ -119,8 +119,12 @@ export function greatPillar(o, pal, ink = 0.045){
       hinge.quaternion.setFromAxisAngle(_ax.set(w.dz, 0, -w.dx), a);
       if (shake) hinge.quaternion.multiply(_q.setFromAxisAngle(_ax.set(Math.random() - 0.5, 0, Math.random() - 0.5).normalize(), shake * 0.012));
     },
-    // sunk `y` m into the floor (his own, coming up out of it and going back down)
-    sink(y){ root.position.y = -y; root.visible = y < h + 3; if (!y) P.state(how, way, off); else for (const g of [stand, stump, ...drums]) moveProps(g.userData.own, null); },
+    // sunk `y` m into the floor (his own, coming up out of it and going back down). going: on its way down the camera still has it where it
+    // is, for a shot that is cut to meanwhile (coming up it may do so right under the lens)
+    sink(y, going = false){
+      root.position.y = -y; root.visible = y < h + 3;
+      if (!y) P.state(how, way, off); else for (const g of [stand, stump, ...drums]){ if (going && root.visible && g.visible) show(g, true); else moveProps(g.userData.own, null); }
+    },
     // its seam's light: 1 as built
     light(k){ glow.color.setHex(pal.voidGlow).multiplyScalar(k); },
     remove(){

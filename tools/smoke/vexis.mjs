@@ -13,7 +13,8 @@
 //   gun       a hero with a gun has his last charge to dodge instead
 //   apart     the cut that ends a phase lands at arm's length, in the form whose guard reaches furthest and with the way forward
 //             still held down: in the staged shot of it the blade is nowhere near him
-//   npm run build && npm run smoke:vexis [pillars|dark|storm|spent|bare|hall|gun|apart]
+//   sinking   he is beaten, and what he raised goes back into the floor: until it has, no shot can be cut to from behind it
+//   npm run build && npm run smoke:vexis [pillars|dark|storm|spent|bare|hall|gun|apart|sinking]
 
 import { launchSimBrowser } from '../sim-browser.mjs';
 import { bossPage, play } from '../boss-page.mjs';
@@ -141,14 +142,23 @@ const CASES = {
       // (in the open, and with his back to the wall)
       e.group.position.set(0, 0, wall ? 1.6 - half : -6); T.put(0, e.group.position.z + 1.4); T.face(e); T.go(true); T.press(2); T.step(8);
       e.hp = Math.ceil(e.maxHp * e.fin.def.phaseAt[p - 2]); T.need(T.until(() => e.fin.sig && e.fin.sig.id === 'beat', 60), 'phase ' + p + ' never opened');
-      let near = 99, shown = 0; T.until(() => !(e.fin.sig && e.fin.sig.id === 'beat'), 900, () => { if (KC.w){ shown++; near = Math.min(near, T.blade(e)); } }); T.go(false);
+      let near = 99, high = -9, shown = 0; T.until(() => !(e.fin.sig && e.fin.sig.id === 'beat'), 900, () => { if (KC.w){ shown++; near = Math.min(near, T.blade(e)); high = Math.max(high, bladeTip()); } }); T.go(false);
       T.need(shown > 60, 'there was no shot of phase ' + p + (wall ? ' at the wall' : '')); T.need(near > 1.1, 'in the shot of phase ' + p + (wall ? ' at the wall' : '') + ' the blade came ' + near.toFixed(2) + ' m from the middle of him'); told.push(near.toFixed(1));
+      T.need(p !== 2 || high < 1.2, 'his arm goes up in the shot of phase 2 with the blade held out across it, ' + high.toFixed(1) + ' m high');
     }
     return told.join(', ') + ' m';
   },
+  sinking(){
+    const e = T.fight(); T.turn(e, 2); T.until(T.still, 600);
+    const up = T.pillars().filter(p => p.at === 'up'), inWay = (p) => GAME.sightClear(p.x - 3, 2, p.z, p.x + 3, 2, p.z) < 1; let seen = 0, lost = 0;
+    T.need(up.length > 2 && up.every(inWay), 'the camera does not have his standing pillars'); GAME.finaleMove('defeat');
+    T.need(T.until(() => up.every(p => p.at === 'off'), 1500, () => { for (const p of up) if (p.at === 'sink' && p.solid.h > 2.6){ seen++; if (!inWay(p)) lost++; } }), 'they never went back into the floor');
+    T.need(seen > 60 && !lost, 'on their way down the camera lost sight of them for ' + lost + ' of ' + seen + ' looks'); T.need(!up.some(inWay), 'they are gone, and the camera still has one there');
+    return seen + ' looks';
+  },
 };
 const WHAT = { pillars: 'his lightning brings the pillars down, and they are cover from it', dark: 'he puts the lights out, and they are back when he falls', storm: 'his last storm goes back into him, held or pressed',
-  spent: 'held out to its end, he lies open and the fight goes on', bare: 'no guard burns, and a Force Push wins ground', hall: 'fallen in the storm in the story\'s hall: phase III again, and the hall whole', gun: 'a hero with a gun has his last charge instead', apart: 'cut down to a knee at arm\'s length, he is clear of the blade in the shot of it' };
+  spent: 'held out to its end, he lies open and the fight goes on', bare: 'no guard burns, and a Force Push wins ground', hall: 'fallen in the storm in the story\'s hall: phase III again, and the hall whole', gun: 'a hero with a gun has his last charge instead', sinking: 'what he raised goes back into the floor as he is beaten, and is in the camera\'s way until it has', apart: 'cut down to a knee at arm\'s length, he is clear of the blade in the shot of it' };
 
 const only = process.argv.slice(2).filter(k => WHAT[k]), names = only.length ? only : Object.keys(WHAT), browser = await launchSimBrowser();
 let failed = false;

@@ -17,7 +17,6 @@ import { bodyRadius } from '../enemies/bodyshape.js';
 import { duelHooks } from '../game/duel-hooks.js';
 import { TROOPER } from '../data/trooper.js';
 import { CONTACT } from '../data/movement.js';
-import { CLEAR } from '../data/stand-clear.js';
 import { spotBlocked } from '../world/collision.js';
 
 const FLOORED = { knockdown: 1, getup: 1, ragdoll: 1, fade: 1, spawn: 1 };
@@ -33,7 +32,7 @@ export function contactAfter(dt, pp){
   const p = player;
   if (striking(p)) blowAt = G.gt; else if (blowAt > G.gt) blowAt = -9;   // (the clock starts over with a new run)
   const K = shared.finale;
-  if (dt > 0 && K && K.clear > 0 && K.group && (!p.fin || p.fin.spent) && !p.downed) apart(dt, pp, K.group.position, K.clear - CONTACT.gap, CLEAR.back);
+  if (dt > 0 && K && K.clear > 0 && K.group && (!p.fin || p.fin.spent) && !p.downed) apart(dt, pp, K.group.position, K.clear - CONTACT.gap, K.clearPace);
   if (!(dt > 0) || G.gt - blowAt > CONTACT.after || G.cutscene) return;
   if (p.flip || p.slideT > 0 || p.slamming || p.clinch || p.saberLock || p.hang || p.mantle || p.wallRun || p.airDive || p.meleeKind === 'dive' && p.meleeT > 0) return;
   const b = p.atkT > 0 && p.swing && p.swing.finBeat;

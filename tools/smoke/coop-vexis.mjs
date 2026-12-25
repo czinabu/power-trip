@@ -29,7 +29,7 @@ async function onTheGuest(){
   for (const [p] of both(P)) await p.evaluate(() => { window.saw = {}; setInterval(() => { const s = GAME.vexisStorm.stormInfo(); if (s){ saw[s.at] = true; saw.s = Math.min(saw.s ?? 99, s.s); } }, 20); });
   await P.guest.evaluate(bladeKit);
   await P.guest.evaluate(() => { const { KC } = GAME.killcam, p = GAME.player.group.position; saw.near = 99; saw.shown = 0; window.closeIn = true; GAME.switchStance('shiicho', true);
-    setInterval(() => { const e = GAME.finale; if (!e) return; const q = e.group.position; if (KC.w){ saw.shown++; saw.near = Math.min(saw.near, bladeGap(e)); } else if (window.closeIn){ p.set(q.x, p.y, q.z + 1.4); GAME.G.yaw = GAME.player.faceYaw = Math.PI; } }, 20); });
+    setInterval(() => { const e = GAME.finale; if (!e || !window.closeIn) return; const q = e.group.position; if (KC.w){ saw.shown++; saw.near = Math.min(saw.near, bladeGap(e)); } else if (!GAME.killcam.on()){ p.set(q.x, p.y, q.z + 1.4); GAME.G.yaw = GAME.player.faceYaw = Math.PI; } }, 20); });
   await turn(P.host, 2); await turn(P.host, 3); await P.guest.evaluate(() => { window.closeIn = false; });
   await P.guest.evaluate(() => { document.dispatchEvent(new MouseEvent('mousedown', { button: 2, bubbles: true })); document.dispatchEvent(new KeyboardEvent('keydown', { key: 'w', code: 'KeyW', bubbles: true })); });
   await P.host.evaluate(() => { const e = GAME.finale, p = GAME.heroes.find(p => !p.local); GAME.finaleMove(null); e.fin.queue.length = 0; e.pick = () => p.here ? p : GAME.heroes.find(q => q.local); e.hero = p; e.hp = e.hpFloor; });
@@ -45,7 +45,7 @@ const CASES = {
     const P = await onTheGuest();
     for (const [p, n] of both(P)){ await until(p, waits, 40, 'Vexis on his knees on the ' + n + '\'s screen'); need(await p.evaluate(() => saw.back && !GAME.vexisStorm.stormInfo() && GAME.player.stormMove === undefined), 'on the ' + n + '\'s screen it did not go back into him, or some of it is left: ' + JSON.stringify(await p.evaluate(() => saw))); }
     need(await P.guest.evaluate(() => saw.s < 3), 'he fell before they had walked into it');
-    const near = await P.guest.evaluate(() => [saw.shown, saw.near]); need(near[0] > 20 && near[1] > 1.1, 'in the shots on the partner\'s screen their blade came ' + near[1].toFixed(2) + ' m from the middle of him (' + near[0] + ' looks)');
+    const near = await P.guest.evaluate(() => [saw.shown, saw.near]); need(near[0] > 20 && near[1] > 1.1, 'in the shots of his two turns on the partner\'s screen their blade came ' + near[1].toFixed(2) + ' m from the middle of him (' + near[0] + ' looks)');
     return 'the partner walked it back into him, and both saw it';
   },
   async leaves(){

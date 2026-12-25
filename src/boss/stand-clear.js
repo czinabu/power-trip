@@ -7,14 +7,20 @@
 //     one who is still too near back out of it). The last blow itself closes in as ever (boss/last-blow.js)
 //   · a staged shot that cuts in on them sets this screen's own hero clear as it does, where nobody sees it (cutClear)
 
-import { shared, player, isGunner } from '../state.js';
+import { G, shared, player, isGunner } from '../state.js';
 import { CLEAR as N } from '../data/stand-clear.js';
 import { CFG } from '../data/config.js';
 import { V3, rand } from '../utils.js';
 import { spotInHazard, segBlockedTall, groundAt } from '../world/collision.js';
 import { players } from '../player/players.js';
-import { playerPos } from '../player/helpers.js';
+import { playerPos, stance, fwd, rightV } from '../player/helpers.js';
+import { animatePlayer } from '../player/animation.js';
+import { inertiaClear } from '../player/anim/inertia.js';
+import { clearHeldBlades } from '../player/anim/bladeclear.js';
+import { syncOffSaber } from '../player/model/weapons.js';
+import { calmHero } from '../game/cutscene.js';
 import { burst } from '../fx/particles.js';
+import { trailCut } from '../fx/trail.js';
 
 const flat = (p, q) => Math.hypot(p.x - q.x, p.z - q.z);
 const bladed = () => !isGunner() || player.weapon === 'darksaber';
@@ -83,31 +89,46 @@ export function driven(e, dt){
 
 /* EACH FRAME HE KNEELS, on every screen: how near its own hero may come to him. t: s since the blow. While he is still going back nobody
    follows him in; from then on they stand clear. shown: a shot of it is up, so the keys still down from the fight don't walk them
-   anywhere (player/locomotion.js) */
-export function holdOff(e, apart, t, shown){
-  e.clear = t < N.time ? Math.min(apart, flat(playerPos(), e.group.position)) : apart;
+   anywhere (player/locomotion.js). A blade lowered for it (cutClear) comes back up as the shot ends. pace: m/s they go back at */
+export function holdOff(e, apart, t, shown, pace = N.back){
+  e.clear = t < N.time ? Math.min(apart, flat(playerPos(), e.group.position)) : apart; e.clearPace = pace;
   player.still = shown;
 }
-export function letNear(e){ e.clear = 0; player.still = false; }
+export function letNear(e){ e.clear = 0; player.still = player.lowered = false; }
 
 /* THE CUT TO A STAGED SHOT: this screen's own hero is stood clear of him as it cuts in, on the nearest floor there is for it. ask() → is
    there a shot to be had of them there? If not they are where they were, in the middle of whatever they were doing. With no floor for it
-   at all there is no shot either, for a hero whose blade would be in him all through it */
-export function cutClear(e, apart, ask){
+   at all there is no shot either, for a hero whose blade would be in him all through it. pose: what the picture opens on, in place of the
+   rest of the blow. 'guard' · 'low': the blade down at their side (player/anim/ease.js). For a shot he has an arm out in: a blade held out
+   at him, clear of him as it is, would lie across that in the picture */
+export function cutClear(e, apart, ask, pose){
   const pp = playerPos(), at = pp.clone(), v = player.vel.clone(), m = player.moveVel.clone();
   if (!stepOff(e, apart) && bladed() || !ask()){ pp.copy(at); player.vel.copy(v); player.moveVel.copy(m); return false; }
   if (player.swing && pp.distanceToSquared(at) > 1e-4) player.swing.travel = null;   // (what was left of the cut's step in)
   player.queuedAtk = player.meleeQueued = false;   // (nor does the next one of a string start in the picture of it)
+  const q = landing(e), to = Math.atan2(q.x - pp.x, q.z - pp.z), turn = flat(pp, q) < apart + 1 ? Math.abs(Math.atan2(Math.sin(to - player.faceYaw), Math.cos(to - player.faceYaw))) : 0;
+  if (turn) G.yaw = player.faceYaw = to;   // (driven off to one side, he is still in front of them as play goes on)
+  trailCut();
+  if ((pose || turn > N.square) && !(player.downed || player.hang || player.mantle || player.wallRun)){
+    calmHero(); player.lowered = pose === 'low'; if (player.lowered) player._ease = 1;
+    settle(pp);
+  }
   return true;
 }
-// (true: they stand clear of him, or they never were in his way)
+// this frame's pose was worked out before the cut: it is done again here, and run on until they stand still in it
+function settle(pp){
+  inertiaClear();
+  for (let i = 0; i < 12; i++) animatePlayer(0.05, pp, stance(), fwd(), rightV(), false);
+  syncOffSaber(player, !isGunner()); clearHeldBlades(player.rig);
+}
+// (true: they stand clear of him, or they never were in his way. over: in the air above him, about to come down on him blade and all)
 function stepOff(e, apart){
-  const pp = playerPos(), q = landing(e), d = flat(pp, q);
-  if (player.downed || d >= apart - 0.02 || !level(pp, e.group.position)) return true;
+  const pp = playerPos(), q = landing(e), d = flat(pp, q), over = !player.grounded && bladed(), floor = over ? e.group.position.y : pp.y;
+  if (player.downed || d >= apart - 0.02 || !over && !level(pp, e.group.position)) return true;
   if (player.hang || player.mantle || player.wallRun) return false;
   const out = d > 0.05 ? Math.atan2(pp.x - q.x, pp.z - q.z) : e.group.rotation.y, r = CFG.player.radius + 0.1;
   for (const step of [N.step, N.high]) for (let i = 0; i <= 24; i++){   // (up on something with no more of it to stand on: the floor below it)
-    const a = out + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI / 12, x = q.x + Math.sin(a) * apart, z = q.z + Math.cos(a) * apart, y = floorAt(x, z, pp.y, r, step);
+    const a = out + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI / 12, x = q.x + Math.sin(a) * apart, z = q.z + Math.cos(a) * apart, y = floorAt(x, z, floor, r, step);
     if (y == null || [[x - r, z, x + r, z], [x, z - r, x, z + r]].some(s => segBlockedTall(...s, y + 0.5)) || segBlockedTall(pp.x, pp.z, x, z, Math.max(y, pp.y) + 0.5)) continue;
     pp.set(x, player.grounded ? y : Math.max(y, pp.y), z); player.vel.set(0, 0, 0); player.moveVel.set(0, 0, 0);
     return true;

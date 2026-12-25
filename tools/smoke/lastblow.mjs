@@ -58,7 +58,7 @@ const CASES = {
   },
   apart(id){
     GAME.sandboxClear(); T.step(30);
-    const { player } = GAME, { KC } = GAME.killcam, e = GAME.spawnFinale(id, { x: 0, z: -6 }), jedi = GAME.G.hero === 'jedi', top = () => { const V = player.group.position.constructor, b = new V(), t = new V(); GAME.duel.bladeSegment(b, t); return t.y; };
+    const { player } = GAME, { KC } = GAME.killcam, e = GAME.spawnFinale(id, { x: 0, z: -6 }), jedi = GAME.G.hero === 'jedi';
     if (jedi) GAME.switchStance('shiicho', true);   // (the guard that reaches furthest)
     T.step(60); GAME.finaleMove(null, 3); T.step(4); T.by(e, 1.4); T.face(e); T.go(true); T.press(2); T.step(6);
     GAME.finaleMove('defeat'); const at = GAME.G.gt; let near = 99, by = 99, shown = 0;
@@ -67,7 +67,8 @@ const CASES = {
     T.need(shown > 60, 'there was no shot of his fall'); T.need(near > 1.1, 'the blade came ' + near.toFixed(2) + ' m from the middle of him as he knelt'); T.need(by > 3.8, 'the hero got to ' + by.toFixed(1) + ' m from him');
     T.need(/END IT/.test(T.prompt()), 'where the blow left them, the prompt says: ' + T.prompt());
     T.press(2); T.need(T.until(() => T.stage() === 'fell', 400), 'the blow never landed from there');
-    if (jedi) T.need(T.until(() => top() < 1.2, 150) && T.stage() === 'fell', 'he goes over with the blade still up through him, ' + top().toFixed(1) + ' m high');
+    let over = 99, tip = 0; T.until(() => T.stage() !== 'fell', 400, () => { const L = GAME.lastBlowState(); if (jedi && L && L.stage === 'fell' && L.t > 0.65){ over = Math.min(over, T.blade(e)); tip = bladeTip(); } });
+    T.need(over > 1.2 && tip < 1.2, 'he goes over with the blade ' + over.toFixed(2) + ' m from the middle of him, held ' + tip.toFixed(1) + ' m high');
     T.until(() => !GAME.finale, 900); return (near < 99 ? near.toFixed(1) + ' m from the blade, ' : '') + by.toFixed(1) + ' m from the hero';
   },
   story([id, mercy], how){

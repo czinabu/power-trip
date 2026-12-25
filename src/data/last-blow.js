@@ -5,7 +5,7 @@
 
 export const LAST_BLOW = {
   kneel: 1.0,      // s he takes to come down before he waits on you (the kill cam's shots of it, if they play, go first)
-  reach: 4.3,      // m: how close to stand to end it, or to spare him (a little more than he is kept off by while he waits: data/stand-clear.js)
+  reach: 4.8,      // m: how close to stand to end it, or to spare him (more than he is kept off by while he waits, data/stand-clear.js: you may have been stepping back)
   gap: 0.35,       // m past his body a hero is kept off him while they end it, and after
   turn: 3.2,       // rad/s: how fast the hero comes round to face him while the kill cam shows his fall
   // a press counts once the prompt has been up `ready` s and the button has been still for `quiet` s, so the mash that
@@ -14,7 +14,7 @@ export const LAST_BLOW = {
   hold: 1.0,       // s F is held to spare him (let go early and it runs back)
   // he waits for as long as you like in the story. Where nobody should be kept standing about he falls on his own after:
   alone: { sandbox: 20, coop: 30 },   // s, on the training floor · with others in the fight
-  after: { strike: 1.9, spare: 2.6, lower: 0.3, back: 0.25 },  // s from the blow, or from the weapon coming down, until the fight is over · s before the end
+  after: { strike: 1.9, spare: 2.6, lower: 0.3, back: 0.2 },  // s from the blow, or from the weapon coming down, until the fight is over · s before the end
                    // of the blow's swing the blade is lowered from · s after it that they step back off him with it (data/stand-clear.js fell)
   /* EACH HERO'S FINISH. wait: s at most for whatever he was in the middle of to run out first
      jedi      his form's own killing cut (the last beat of its saber finisher: data/finishers.js), `slow` × as long: a

@@ -98,7 +98,9 @@ export const VEXIS = {
   type: 'acolyte',                 // the body and the duelling AI he fights on (data/enemies.js)
   hp: 1300, dmg: 1.05, scale: 1.24, speed: 1.05,   // hp (before difficulty and co-op), × the acolyte's damage (his plain swings only: his moves have their own), size, pace
   form: 'juyo', rank: 'master',    // his form (data/foe-forms.js BOSS_FORM.sith) and its repertoire (FORM_SWITCH.boss.sith)
-  perfect: { hurt: 0.17 },         // a clean cut of his takes at least this much of your health (a named duellist's takes more: data/duel.js PERFECT.hurt)
+  // hurt: a clean cut of his takes at least this much of your health (a named duellist's takes more: data/duel.js PERFECT.hurt) ·
+  // strain, parry: his guard tires (data/duel-tire.js) more slowly than theirs, or cuts slipping in would make short work of him
+  perfect: { hurt: 0.17, strain: 0.18, parry: 0.2 },
   phaseAt: [0.66, 0.33],           // hp fractions where phase II and phase III begin
   // the duel profile per phase, laid over the Juyo master's own (data/foe-forms.js foeProfile)
   duel: [

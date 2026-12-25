@@ -19,7 +19,7 @@ import { LIGHTNING, offArmOut, swordArm, handAt, flash } from './vexis.js';
 import { showPicks, showFall, raiseHis, roomPillars } from './vexis-room.js';
 import { bladeOut, bladeBack } from './vexis-blade.js';
 import { darkStart } from './vexis-dark.js';
-import { cutClear, holdOff, letNear } from './stand-clear.js';
+import { cutClear, holdOff, letNear, landing } from './stand-clear.js';
 import { KC, killCam, killCamOn, stageCam, stagedOn, lensSees, openShare } from '../engine/killcam.js';
 import { camera } from '../engine/renderer.js';
 import { burst } from '../fx/particles.js';
@@ -79,10 +79,10 @@ function breaks(e, dt){
         // the pillar, and the place to see it go from, that make the best picture together (with no picture to be had, the best pillar)
         for (const w of showPicks(e)){ const at = pillarLens(e, w.p, w), n = w.s * 0.4 + (at ? at.n : -9); if (!U.pick || n > U.pick.n) U.pick = Object.assign(w, { n, at }); }
         if (U.pick) U.to = U.pick.p; else { const own = raiseHis(e); if (own && own.length){ U.own = own; U.to = own.reduce((a, b) => far(b, e) < far(a, e) ? b : a); } }
-        if (hooks.fin) hooks.fin({ k: 'turn', n: e.nid, p: 2, i: U.to ? roomPillars().indexOf(U.to) : -1, o: U.own ? 1 : 0 });
+        if (hooks.fin) hooks.fin({ k: 'turn', n: e.nid, p: 2, i: U.to ? roomPillars().indexOf(U.to) : -1, o: U.own ? 1 : 0, ...stands(e) });
       }
       return !!U.to && stageCam('turn', e, pillarShot(e, U.to, U.pick ? U.pick.at : undefined));
-    });
+    }, 'low');
   }
   // his arm goes up; and the lightning, into the stone (or down into the floor where it is coming up)
   const up = ss(B.cut, B.pour, t) * (1 - ss(B.off, B.off + 0.35, t));
@@ -128,11 +128,6 @@ function pillarLens(e, p, way){
       const u = apart(him, hb) / (apart(him, it) || 1e-6), edge = Math.abs(Math.abs(apart(mid, hb)) - wide);
       if (edge < w) n -= 0.5;   // (cut in half by the edge of the frame)
       if (Math.abs(apart(hb, it)) < w + p.r / dp) n -= 1.8; else if (u > 0 && u < 1) n -= 1.6;   // (over the pillar, or over the lightning on its way to it)
-      if (h.hero === 'jedi'){   // (their blade, held out at him: laid across him by the picture it looks as if it were in him; nor does it poke into the frame with nobody behind it)
-        const k = Math.min(1, V.blade / (Math.hypot(h.pos.x - q.x, h.pos.z - q.z) || 1)), tip = bear(L, h.pos.x + (q.x - h.pos.x) * k, h.pos.z + (q.z - h.pos.z) * k);
-        if (Math.abs(apart(him, tip)) < Math.atan(V.beside / b)) n -= 1.5;
-        if (Math.abs(apart(mid, hb)) > wide && Math.abs(apart(mid, tip)) < wide) n -= 1.6;
-      }
       return hd < 1.4 || hd < b && Math.abs(apart(hb, him)) < w + 0.12; })) continue;
     if (end) n -= Math.max(0, Math.abs(apart(mid, bear(L, end.x, end.z))) - wide * 0.85);
     n += 0.9 * Math.cos(apart(ry, a));   // (his face to the lens)
@@ -161,8 +156,8 @@ function pillarShot(e, p, at = pillarLens(e, p)){
 function darkens(e){
   const D = N.darkens, t = U.t;
   if (!U.cut && t >= D.cut){
-    U.cut = true; cutClear(e, CLEAR.turn, () => killCam('dark', e));
-    if (U.host && hooks.fin) hooks.fin({ k: 'turn', n: e.nid, p: 3 });
+    U.cut = true; cutClear(e, CLEAR.turn, () => killCam('dark', e), 'guard');
+    if (U.host && hooks.fin) hooks.fin({ k: 'turn', n: e.nid, p: 3, ...stands(e) });
   }
   if (U.done < 1 && t >= D.out){ U.done = 1; bladeOut(e); }
   if (U.done < 2 && t >= D.lamps){ U.done = 2; darkStart(); }
@@ -174,8 +169,15 @@ export function turnNet(m, e){
   if (m.k !== 'turn' || !e) return;
   turnStart(e, m.p, false);
   U.cut = true; U.t = m.p === 2 ? N.breaks.cut : N.darkens.cut;
-  if (m.p !== 2){ cutClear(e, CLEAR.turn, () => killCam('dark', e)); return; }
+  if (m.p !== 2){ cutTo(m, e, () => killCam('dark', e), 'guard'); return; }
   const list = roomPillars();
   U.to = list[m.i] || null; U.own = m.o ? list : null;
-  if (U.to) cutClear(e, CLEAR.turn, () => stageCam('turn', e, pillarShot(e, U.to)));
+  if (U.to) cutTo(m, e, () => stageCam('turn', e, pillarShot(e, U.to)), 'low');
+}
+// where the blow has driven him to by the cut (host), and him stood there in the shot of it, on a screen where he would still be sliding back
+const stands = (e) => { const p = landing(e); return { x: +p.x.toFixed(2), z: +p.z.toFixed(2) }; };
+function cutTo(m, e, ask, pose){
+  const g = e.group.position, x = g.x, z = g.z, there = Number.isFinite(m.x) && Number.isFinite(m.z);
+  if (there){ g.x = m.x; g.z = m.z; }
+  if (!cutClear(e, CLEAR.turn, ask, pose)){ g.x = x; g.z = z; } else if (there && e.want){ e.want.pos.x = m.x; e.want.pos.z = m.z; }
 }

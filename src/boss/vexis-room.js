@@ -369,7 +369,7 @@ function step(p, e, dt, host){
     if (p.t < 0) return;
     if (!p.told){ p.told = true; STONE.grind(V3(p.x, 1, p.z), R.raise.sink * 0.7); }
     const k = ss(0, R.raise.sink, p.t);
-    p.view.sink(k * (p.way ? GREAT.brk + 0.6 : p.h + 0.4)); if (!p.way) p.solid.h = p.kick.h = Math.max(0.1, p.h * (1 - k));
+    p.view.sink(k * (p.way ? GREAT.brk + 0.6 : p.h + 0.4), true); if (!p.way) p.solid.h = p.kick.h = Math.max(0.1, p.h * (1 - k));
     if (Math.random() < dt * 14){ const a = Math.random() * PI * 2; dust(V3(p.x + Math.sin(a) * p.r * 1.5, 0.3, p.z + Math.cos(a) * p.r * 1.5), 1, 0.9, 1.4); }
     if (p.t >= R.raise.sink) putDown(p);
   }

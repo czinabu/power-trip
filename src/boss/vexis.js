@@ -65,13 +65,14 @@ export function swordArm(e, x, dt, r = 12){
   const u = e.group.userData;
   if (u.weaponArm) u.weaponArm.rotation.x = damp(u.weaponArm.rotation.x, x, dt, r);
 }
-// where his free hand is in the world (a little past the end of the arm)
+// where his free hand is in the world: his palm, so far down the forearm from the elbow (a body with no elbow: the end of the arm)
 const _h = new THREE.Vector3();
+const PALM = 0.52;
 export function handAt(e, out = _h){
-  const u = e.group.userData, a = u.offArm;
+  const u = e.group.userData, a = u.elbowOff || u.offArm;
   if (!a){ const g = e.group; return out.set(g.position.x, 1.7 * g.scale.y, g.position.z); }
   a.updateWorldMatrix(true, false);
-  return a.localToWorld(out.set(0, -0.72, 0.04));
+  return a.localToWorld(out.set(0, a === u.elbowOff ? -PALM : -0.72, 0.04));
 }
 // ...and the fist his hilt is in
 export function swordHandAt(e, out = _h){

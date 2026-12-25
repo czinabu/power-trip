@@ -7,12 +7,14 @@ export const CLEAR = {
   // knee, leaning forward, from 3.4 m, and one down on both from 3.1 m. In a picture it has to show short of him, too
   turn: 4.2,       // the end of a phase: on one knee, seen from the side
   fall: 4,         // beaten: on both knees, and while he waits on the last blow (data/last-blow.js reach is a little more)
-  fell: 2.4,       // struck down: whoever cut him down draws back this far as he goes over, the blade lowered
+  fell: 3.45,      // struck down: whoever cut him down draws the blade out of him and steps back this far before he goes over, lowering it
   time: 0.24,      // s the blow takes to drive him back that far
   wide: 1.6,       // rad either side of straight back he may be driven, where there is no floor for him right behind
   room: 0.8,       // m of clear floor he needs round him (× his size)
   step: 0.35,      // m up or down he can be driven: a stair, never off the edge of something
   even: 0.2,       // m the floor may rise or fall under him where he ends up: all of him on the same stair
   back: 2.6,       // m/s a hero walks back who is still nearer than that (there was no floor for him to go to)
+  off: 5.2,        // m/s they step back from the last blow
   high: 1.6,       // m over or under him where none of it counts
+  square: 0.35,    // rad: driven off further to one side than this, the hero comes round to him on guard. The rest of the blow would sweep on into him
 };

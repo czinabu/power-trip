@@ -107,7 +107,7 @@ export function updateLastBlow(dt){
   else if (L.stage === 'spare'){ if (L.t >= LB.after.spare) over(true); }
   if (!L) return;
   if (L.stage === 'fall' || L.stage === 'wait') holdOff(L.e, CLEAR.fall, L.age, killCamOn());
-  else if (L.stage === 'fell' && L.mine && L.t > LB.after.back && (!isGunner() || player.weapon === 'darksaber')) holdOff(L.e, CLEAR.fell, L.age, false);
+  else if (L.stage === 'fell' && L.mine && L.t > LB.after.back && (!isGunner() || player.weapon === 'darksaber')) holdOff(L.e, CLEAR.fell, L.age, false, CLEAR.off);
   else letNear(L.e);
   if (L.stage !== 'over') keepOff();
   bare(L.view > 0.5 && L.stage !== 'over');

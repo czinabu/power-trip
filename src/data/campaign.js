@@ -211,10 +211,11 @@ export const EPILOGUE = {
 export const storyHero = () => G.storyHero || G.hero;
 const OWN = { mando: MANDO_CHAPTERS, jedi: JEDI_CHAPTERS, trooper: TROOPER_CHAPTERS };
 // a chapter as a story tells it: the story's own version laid over the shared slot (its `story` names whose it is), with
-// the run's choices filled into its words (game/choices.js: the Jedi's story changes with what you chose)
+// the run's choices filled into its words (game/choices.js: the Jedi's story changes with what you chose). A story that puts a
+// mission of its own in the slot plays it on that mission's map: the shared chapter's `arena` was picked for what it replaces
 export function storyChapter(c, story = storyHero()){
   const o = OWN[story] && OWN[story][c.id];
-  return o ? { ...c, ...storyWords(o), story } : c;
+  return o ? { ...c, ...(o.mission && { arena: null }), ...storyWords(o), story } : c;
 }
 // every mission a chapter can play, in any hero's story (the Missions list and the sandbox follow them all)
 export const storyMissions = (c) => [c.mission, ...Object.values(OWN).map(s => s[c.id] && s[c.id].mission)].filter(Boolean);

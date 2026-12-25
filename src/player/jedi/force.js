@@ -40,8 +40,8 @@ import { floorCost, baseCost } from '../../data/force-level.js';
 import { flowCastMul, noteFlowCast } from './flowcast.js';
 import { roomShove } from '../../world/loose.js';
 import { LOOSE } from '../../data/room-react.js';
+import { CASTS } from '../../data/casts.js';
 
-/* trigger the off-hand reaching gesture used by every Force power */
 // a Jedi power's Force cost after the survival cost cuts (ATTUNEMENT, DEEP RESERVES, FORCE NEXUS) — the same
 // player.up.abilityCostMul the Mando's gadgets already read; before this the Jedi paid full price regardless
 // ...and never below the cost floor: every cut together leaves at least half the base cost (data/force-level.js)
@@ -49,10 +49,20 @@ import { LOOSE } from '../../data/room-react.js';
 // (a path's card cuts one power's cost: player.up.costOf, data/alignment.js ALIGN_TREE)
 const fcost = (raw, id) => floorCost(raw * (player.up.abilityCostMul || 1) * ((player.up.costOf && player.up.costOf[id]) || 1) * flowCastMul(), baseCost(id));
 
+// the body's move for a power (`kind`: data/casts.js, drawn by anim/cast.js) and how long it takes. Gives that back, as it came out
 export function castGesture(kind, dur){
   dur *= (stance().castMul || 1);   // ATARU casts snap off faster
   if (noteFlowCast()) dur *= 0.6;   // NIMAN: thrown on the move, the gesture is quicker still (jedi/flowcast.js)
   player.castT = dur; player.castMax = dur; player.castKind = kind;
+  return dur;
+}
+/* A power that gathers before it goes (Repulse): `go` is called `t` seconds on, from wherever he is by then. Paid for and
+   on its cooldown from the press; dropped if the play stops under it (a death, a level's end). */
+function afterWind(t, go){ player.castWind = { t, go }; }
+export function updateCastWind(dt){
+  const w = player.castWind; if (!w) return;
+  if (G.mode !== 'play' || player.hp <= 0){ player.castWind = null; return; }
+  if ((w.t -= dt) <= 0){ player.castWind = null; w.go(); }
 }
 // turn the Jedi to FACE the direction an ability is aimed — soft-snaps the yaw onto the nearest foe in
 // the frontal cone so powers commit toward the threat (the Force equivalent of the Mando squaring up)
@@ -104,7 +114,7 @@ export function forcePush(){
   const col = stance().blade;
   S.push();
   G.shake = Math.max(G.shake, 0.3);
-  castGesture('push', 0.28);                       // off-hand palm-thrust
+  castGesture(A.taught === 'spear' ? 'spear' : 'push', A.taught === 'spear' ? 0.52 : 0.44);   // the body behind it (data/casts.js)
   gust(pp.clone().addScaledVector(aim.dir, 1.4).setY(pp.y + 1), 4, 14, 0.35);   // the air kicks back off the shove: his robes blow (fx/wind.js)
   spawnPushWave(pp.clone(), aim.dir.clone(), col, 0.6);  // a modest shove out of the palm (both palms, holstered)
   const cosLim = Math.cos(A.angle);
@@ -305,7 +315,7 @@ export function saberThrow(){
     player.force -= cost; player.cds.throwOff = A.cd * (stance().cdMult || 1); trainAbility('throw');
     player.cds.throw = Math.max(player.cds.throw, 0.3);   // (a beat before the right one can follow it)
     faceAbilityAim(A.range);
-    castGesture('push', 0.3);
+    castGesture('throwOff', 0.45);
     const n = player.offSaber.node, start = new THREE.Vector3();
     n.updateWorldMatrix(true, false); start.setFromMatrixPosition(n.matrixWorld);
     const aim = aimFrom(start);
@@ -319,7 +329,7 @@ export function saberThrow(){
   if (player.cds.throw > 0) return;
   player.force -= cost; player.cds.throw = A.cd * (stance().cdMult || 1); trainAbility('throw');
   faceAbilityAim(A.range);   // line the throw up on the nearest target
-  castGesture('push', 0.3);  // face the throw direction
+  castGesture('throw', 0.45);
   const f = fwd(), pp = playerPos();
   // it leaves the hand at chest height and flies down the crosshair: up at a foe in the air, down onto one below
   const start = V3(pp.x + f.x, pp.y + 1.5, pp.z + f.z), aim = aimFrom(start);
@@ -423,7 +433,7 @@ export function forcePull(){
   player.force -= cost; player.cds.pull = A.cd * (st.cdMult || 1); trainAbility('pull');
   if (hooks.power) hooks.power('pull', st.blade, A.range * 0.5);
   faceAbilityAim(A.range);     // face the crowd you're about to yank
-  castGesture('pull', 0.36);   // reach out, then claw the hand back
+  castGesture('pull', 0.5);   // reach out, then haul it in
   const f = fwd(), pp = playerPos(), aim = heroAim();
   S.pull(); if (shared.cordAt) shared.cordAt('pull');   // (at somebody in the air: boss/magistrate-sky.js)
   G.shake = Math.max(G.shake, 0.3);
@@ -471,9 +481,16 @@ export function forceRepulse(){
   const psc = st.powerScale || 1;                          // ...but erupt with BRUTE scale
   const radius = A.radius * (up ? 1.4 : 1) * psc, dmg = A.dmg * (up ? 1.9 : 1) * (player.up.dmg || 1) * forcePower(), knock = A.knock * (up ? 1.35 : 1) * psc * forcePower();
   player.force -= cost; player.cds.repulse = A.cd * cdMul(st, 'repulse'); trainAbility('repulse');
-  if (hooks.power) hooks.power('repulse', st.blade, radius);
-  castGesture('push', 0.34);
+  // he folds in round it and it goes off as he opens out: a beat to read it by, for him and for them
+  const gather = castGesture('repulse', 0.62) * CASTS.kinds.repulse.hit, at0 = playerPos();
+  for (let i = 0; i < 10; i++){ const a = i / 10 * Math.PI * 2, r = 2.6;   // the air drawn in to him first
+    sparks(V3(at0.x + Math.sin(a) * r, at0.y + 1.1, at0.z + Math.cos(a) * r), st.blade, 1, r / gather, { dir: V3(-Math.sin(a), 0, -Math.cos(a)), cone: 0.05, life: gather, grav: 0, stretch: 4, size: 0.35 }); }
+  sfx(110, gather, 'sine', 0.07, 260);
+  afterWind(gather, () => repulseBlast(radius, dmg, knock, up));
+}
+function repulseBlast(radius, dmg, knock, up){
   const pp = playerPos(), col = stance().blade;
+  if (hooks.power) hooks.power('repulse', col, radius);
   spawnPlayerRing(pp.clone(), radius, col);
   gust(pp, radius, 24, 0.45);   // the burst throws the robes out all round (fx/wind.js)
   spawnGroundShock(pp.clone().setY(0.1), col, radius + 1, 0.4, 0.7);
@@ -540,7 +557,7 @@ export function forceBarrier(){
   player.force -= cost; player.cds.barrier = A.cd * cdMul(stance(), 'barrier') + A.dur; trainAbility('barrier');
   player.barrierT = A.dur; player.barrierAt = G.gt;   // (a blow in the first beat is thrown back: player/damage.js)
   ensureBarrierMesh();
-  castGesture('push', 0.3);
+  castGesture('barrier', 0.52);
   const pp = playerPos(), col = 0x6fd0ff;
   spawnGroundShock(pp.clone().setY(0.1), col, A.radius, 0.4, 0.6);
   castFrom(castHands(), 0.05, pts => {   // the bubble is thrown up out of the palm(s)
@@ -574,6 +591,7 @@ export function forceMend(){
 }
 // the channel succeeded — knit the wound and erupt in green light
 export function mendComplete(){
+  if (!isGunner()) castGesture('mended', 0.5);   // up out of it, open-handed
   const pp = playerPos();
   const healed = Math.min(maxHp() - player.hp, Math.round(maxHp() * healFrac()));
   player.hp += healed;

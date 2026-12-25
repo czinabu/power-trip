@@ -18,6 +18,8 @@ import { tutEvent } from '../game/tutor-bus.js';
 import { flowMove, dodgeFreshness } from './flow.js';
 import { startFormDodge } from './jedi/form-dodge.js';
 import { addFocus } from './jedi/focus.js';
+import { forceCostMul } from '../data/force-level.js';
+import { JUMP_COST } from '../data/mando.js';
 
 
 // the current form's mobility tuning (Niman's when the stance has no entry)
@@ -70,6 +72,8 @@ export function spendCharge(){
   player.dashCharges = (player.dashCharges ?? maxCharges()) - 1;
   return true;
 }
+// what a leap, a double jump or a wall kick costs him now: less as his Force grows, and less again with nobody to fight (data/mando.js JUMP_COST)
+export const jumpCostMul = () => forceCostMul('jump') * (inCombat() ? 1 : JUMP_COST.explore);
 export function refundCharge(){ player.dashCharges = Math.min(maxCharges(), (player.dashCharges ?? 0) + 1); }
 
 // the direction the movement keys point (camera space), or the way you face

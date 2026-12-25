@@ -156,6 +156,7 @@ const LEGS = {
   stride: [-0.7, 1.0, 0.4, 0.55, 0.1],
   slide:  [-0.95, 0.9, 0.62, 0.18, 0.28],
   float:  [-0.35, 0.65, -0.12, 0.4, 0.06],
+  launch: [0.1, 0.08, 0.42, 0.12, 0.03],   // a Force leap leaving the ground: both legs driven out straight behind the push
   hurdle: [-1.45, 1.35, 0.5, 0.95, 0.04],
   reach:  [-0.42, 0.5, -0.12, 0.28, 0.08],
   straddle: [-1.35, 0.06, -1.35, 0.06, 0.8],   // both legs thrown out wide and straight in front: Shii-Cho's broad leap
@@ -284,7 +285,14 @@ export function jediAirLegs(dt, dr, R){
   // the AERIAL CUT (jedi/aerial.js): a running stride through the wind-up, then the lead knee drives into the dash
   if (player.airCut && player.airCut.phase !== 'fall' && !player.flip){ poseLegs(R, dr, player.airCut.phase === 'wind' ? LEGS.stride : LEGS.hurdle, 1, 18); return true; }
   if (player.gliding){
-    poseLegs(R, dr, player.vy > 1 ? LEGS.hurdle : (LEGS[A.glide.legs] || LEGS.float), A.glide.legs === 'tuck' && player.vy <= 1 ? 0.75 : 1, 7);
+    // THE FORCE LEAP: both legs shot straight as the ground goes away, the lead knee driving up through the climb, drawn
+    // under him over the top, then the form's own drop, the legs treading the air, and the feet reaching for the floor
+    const t = G.gt - (player.leapAt ?? -9), up = smooth((t - 0.1) / 0.24), down = smooth((3.2 - player.vy) / 4.6);
+    const near = player.vy < 0 ? smooth((1.9 - (player.group.position.y - (player.groundY || 0))) / 1.3) : 0;
+    const glide = LEGS[A.glide.legs] || LEGS.float, tread = Math.sin(G.gt * 2.6) * 0.16 * down * (1 - near);
+    const L = mixLegs(mixLegs(mixLegs(LEGS.launch, LEGS.hurdle, up), glide, down * (A.glide.legs === 'tuck' ? 0.8 : 1)), LEGS.reach, near).slice();
+    L[0] += tread; L[1] += Math.max(0, -tread); L[2] -= tread; L[3] += Math.max(0, tread);
+    poseLegs(R, dr, L, 1, t < 0.12 ? 26 : 13);
     return true;
   }
   // from stone to stone (game/routes/forcepath.js): a bound, the lead knee driving up and the far foot reaching for the

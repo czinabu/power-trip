@@ -56,6 +56,7 @@ import { poseLegs, jediAirLegs, jediAgilityArms, jediAgilityPost, mandoAgilityPo
 import { guardUp } from './helpers.js';
 import { gunWeight, gunWeightOff } from './anim/gun-weight.js';
 import { swingBody } from './anim/swing-body.js';
+import { castOff, stepCast, withCast, castBlade, castGrip, poseCast } from './anim/cast.js';
 import { stepActing, actOff, actOn } from './anim/acting.js';
 
 const smooth01 = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
@@ -73,11 +74,13 @@ export function animatePlayer(dt, pp, st, f, r, moving){
   gunWeightOff();   // the last shot's kick, for the same reason as the turn lead (anim/gun-weight.js)
   actOff(R);   // the line he was acting out, off first like the rest (anim/acting.js)
   turnLead(R, 0, 0);   // last frame's turn lead off first: it went on after the blend, and with it still on, the blend can't tell the torso is its own and would leave itself baked in
+  castOff(R);   // the trunk's share of a Force power, likewise (anim/cast.js)
   inertiaReset();   // every joint back as the pose left it, before the pose damps from it (anim/inertia.js)
   driveReset(R);   // ...and the hips back from under the last blow (anim/drive.js)
   handoffReset(); flourishReset();   // the hilt back to its grip before the pose aims it (anim/ease.js: the ignite / retract spin goes on after)
   strideUpper(R, null, dt);   // take last frame's shoulder swing off, so every pose below works from its own values
   stepWeight(player, dt, player.moveVel.x, player.moveVel.z, player.grounded && !player.flip && !player.slamming);   // the weight in a start, a stop, a turn (anim/stride.js)
+  if (!isGunner()) stepCast(dt, R);   // a Force power's clock, before the legs: the hips and feet take their share of it
   poseBody(dt, dr, vis, planted, POSE, moving);
   const { ph, inten, gait } = animateLegsAndTorso(dt, dr, R, planted, POSE);
   animateArms(dt, dr, vis, R, st, planted, moving, ph, inten, gait);
@@ -155,14 +158,13 @@ function handGrip(){
     const w = gunLook(player.weapon);   // (the trooper's guns are held like the Mando's: data/trooper.js)
     return { holdR: w === 'fists' ? 'fist' : player.darksaberMesh?.visible ? 'hilt' : 'grip', holdL: w === 'fists' ? 'fist' : 'grip', R: 1, RT: w === 'fists' ? 0 : 1, LT: w === 'dual' ? 1 : 0, L: w === 'dual' || w === 'fists' ? 1 : MANDO_WEAPONS[w] && MANDO_WEAPONS[w].twoHand ? 0.8 : 0.45 };
   }
-  const bare = player.holstered, pulling = player.castKind === 'pull';
-  const thrown = player.castT > 0 ? (pulling ? 0.2 + 0.5 * (1 - clamp(player.castT / (player.castMax || 1), 0, 1)) : 0) : null;
+  const bare = player.holstered, thrown = castGrip();   // (a power has its own fingers: data/casts.js)
   const pk = player.palmT > 0 && player.palm ? player.palm.B.kind : '';
   // holstered: the jab and cross land as Force-wreathed fists, every other strike an open palm; a gathered charge cups them
-  const power = pk === 'jab' || pk === 'cross' ? 1 : player.palmT > 0 ? 0 : bare && player.palmHold ? 0.4 : player.judgeT > 0 ? 0.55 : thrown;
+  const power = pk === 'jab' || pk === 'cross' ? 1 : player.palmT > 0 ? 0 : bare && player.palmHold ? 0.4 : thrown;
   const free = power ?? (player.blockHeld ? 0.08 : 0.25);
   const off = !bare && !!player.offSaber?.node.visible;   // (Jar'Kai: a hilt in each fist)
-  return { L: bare ? free : off ? 1 : power ?? (0.45 + 0.55 * saberPose.two) * (1 - 0.8 * saberPose.palm), R: bare ? free : 1, holdR: bare ? 'fist' : 'hilt', holdL: bare || !off && saberPose.two < 0.01 ? 'fist' : 'hilt' };
+  return { L: bare ? free : off ? 1 : power ?? (0.45 + 0.55 * saberPose.two) * (1 - 0.8 * saberPose.palm), R: bare ? free : player.mainAway ? 0.12 : 1, holdR: bare ? 'fist' : 'hilt', holdL: bare || !off && saberPose.two < 0.01 ? 'fist' : 'hilt' };
 }
 
 // Body facing, plus the whole-body moves: slam dive, flips/twirls, and the Jedi's lean into velocity.
@@ -345,7 +347,7 @@ function animateLegsAndTorso(dt, dr, R, planted, POSE){
   const sink = planted && !isGunner() && saberPose.live && !(player.atkT > 0) ? saberPose.sink : 0;   // a guard that drops the base (data/poses.js sink)
   const gwm = gw * GS.w;   // (a guard walk stands a little taller than the stance, on its walk.crouch share, and drops half the guard's sink)
   // the body behind a cut (anim/swing-body.js): the feet keep the stance's shape under it, and the hips sink and reach
-  const SB = swingBody(dt, FORM_OF[G.stance] || 'niman', GS.w), hold = planted ? 1 : SB.keep;
+  const SB = withCast(swingBody(dt, FORM_OF[G.stance] || 'niman', GS.w)), hold = planted ? 1 : SB.keep;
   player._crouch = dr(player._crouch || 0, (hold && !planted ? POSE.crouch * hold : planted ? POSE.crouch * lerp(1, WK && WK.crouch != null ? WK.crouch : 1, gwm) - sink * (1 - 0.5 * gwm) : 0) - coverCrouch(), 10);
   R.hips.position.y = DIM.hipY + (player._crouch - (player._swingDrop || 0) - SB.sink - land*JUMPS.land.drop) * LEG_SCALE - (player._agiDrop || 0)   // (a slide or a kneel folds the legs under him: its drop is the body's own)
                       + (player.grounded && !player.flip ? gaitHipOffset(GS, gait) : 0.05);
@@ -575,7 +577,7 @@ function animateArms(dt, dr, vis, R, st, planted, moving, ph, inten, gait){
     }
     // (no blade in hand — e.g. the weapon was swapped mid-swing — just run the swing's clock out)
     const cue = held ? swingPose(R, held, sw.regrip || grip, form, sw) : { k: Math.min(1, sw.t / sw.dur), env: 0, cut: 0, spin: 0, hop: 0, drop: 0 };
-    if (held) applySaberPose(R, held, player.castT <= 0, dt);
+    if (held) applySaberPose(R, held, true, dt);
     // the body turns with the blade; a finisher spins all the way round (Ataru leaps into it)
     const turn = Math.sign(sw.pat.yT - sw.pat.yF);
     // a cut that flows out of the last one starts from that one's body turn, hop and drop and eases out of them by
@@ -658,8 +660,8 @@ function animateArms(dt, dr, vis, R, st, planted, moving, ph, inten, gait){
     return;
   }
   player._swingDrop = 0; player._swingHip = null;
-  if (player.mendT > 0){
-    // FORCE MEND channel — both hands drawn in over the heart, gathering the Force inward (a clear wind-up)
+  if (isGunner() && player.mendT > 0){
+    // the bacta stim: both hands drawn in to it, hunched over
     releaseSaberPose(R, dt);
     const k = 1 - clamp(player.mendT / (player.mendMax || 0.7), 0, 1);   // 0→1 as the channel completes
     R.armR.sh.rotation.x = dr(R.armR.sh.rotation.x, -1.15, 16);
@@ -670,30 +672,13 @@ function animateArms(dt, dr, vis, R, st, planted, moving, ph, inten, gait){
     R.armL.el.rotation.x = dr(R.armL.el.rotation.x, -1.25, 16);
     vis.rotation.x = dr(vis.rotation.x, 0.12 - k*0.04, 12);   // hunch in, then straighten as it releases
     vis.rotation.y = dr(vis.rotation.y, 0, 12);
-  } else if (!isGunner() && player.judgeT > 0 && !player.blockHeld){
-    // left palm forward, lightning pouring from the fingers; the saber drops to a low trailing guard. Holstered, both
-    // hands pour it out together, arms thrust forward and the fingers hooked (the Emperor's way)
-    // with the saber out it stays in the hand, carried in the form's own run guard (Makashi: close and upright)
-    const carry = !player.holstered && held;
-    if (carry){
+  } else if (!isGunner() && (player.mendT > 0 || player.judgeT > 0) && !player.blockHeld){
+    // JUDGEMENT pours from his free hand (both, holstered), MEND is that hand over his heart: the casting arms and the body are poseCast's
+    // (anim/cast.js). With the saber out it stays in the hand, carried in the form's own run guard (Makashi: close and upright)
+    if (!player.holstered && held){
       guardPose(dt, R, held, grip, form, false, { y: 0, z: 0, off: 0, moving: false, fight: false }, airGuard(grip, form, 'run', held));
-      applySaberPose(R, held, false, dt);
+      applySaberPose(R, held, true, dt);
     } else releaseSaberPose(R, dt);
-    const ap = aimLift();   // the palm follows the crosshair up or down (player/aim.js)
-    R.armL.sh.rotation.x = dr(R.armL.sh.rotation.x, -1.5 - ap, 12);
-    R.armL.sh.rotation.y = dr(R.armL.sh.rotation.y, 0.15, 12);
-    R.armL.el.rotation.x = dr(R.armL.el.rotation.x, -0.1, 12);
-    if (player.holstered){
-      const sh = Math.sin(G.gt * 31) * 0.03;   // the arms shudder with the current
-      R.armL.sh.rotation.x = dr(R.armL.sh.rotation.x, -1.4 - ap + sh, 12);
-      R.armR.sh.rotation.x = dr(R.armR.sh.rotation.x, -1.4 - ap - sh, 12);
-      R.armR.sh.rotation.y = dr(R.armR.sh.rotation.y, -0.15, 12);
-      R.armR.el.rotation.x = dr(R.armR.el.rotation.x, -0.25, 12);
-      R.torso.position.z = dr(R.torso.position.z, 0.1, 10);
-    } else if (!carry){
-      R.armR.sh.rotation.x = dr(R.armR.sh.rotation.x, -0.2, 10);
-      R.armR.sh.rotation.y = dr(R.armR.sh.rotation.y, 0.4, 10);
-    }
     vis.rotation.y = dr(vis.rotation.y, 0, 12);
   } else if (held){
     // GUARD — each form holds its own recognizable ready guard, and its own block (data/poses.js)
@@ -706,7 +691,7 @@ function animateArms(dt, dr, vis, R, st, planted, moving, ph, inten, gait){
     // AGILITY guards: flips hug the hilt in or open the arms, the dive cocks or plunges the blade, the run carries it
     // the form's way with the free hand pumping against the stride (data/agility.js AIR_GUARDS)
     const running = !isGunner() && moving && !planted && player.grounded && inten > 0.5, GS0 = player._gait || { ahead: 0 };
-    const ag = !isGunner() ? jediAgilityArms(running) : null;
+    const ag = !isGunner() ? castBlade() || jediAgilityArms(running) : null;
     const over = ag && airGuard(grip, form, ag.key, held);
     if (running && over){ const pump = GS0.ahead * inten; sway.z = pump * 0.1; sway.y += Math.max(0, pump) * 0.045; sway.off = -pump * 0.24 * ((stance().gait && stance().gait.amp) || 1); }
     // a bolt (or blow) just met the blade: the catch for where it arrived, then back into the guard
@@ -714,7 +699,7 @@ function animateArms(dt, dr, vis, R, st, planted, moving, ph, inten, gait){
       ? deflectPose(dt, R, held, grip, form, player.deflectAnim)
       : guardPose(dt, R, held, grip, form, blocking, sway, over, ag ? ag.rate : 1);
     // a free off hand swings with the stride when running (two-handed guards keep it on the hilt)
-    applySaberPose(R, held, player.castT <= 0, dt);
+    applySaberPose(R, held, true, dt);
     R.torso.rotation.y = dr(R.torso.rotation.y, planted ? body.torso : 0, 9);
     if (blocking || planted) vis.rotation.x = dr(vis.rotation.x, saberPose.lean + (planted ? footwork().lean : 0), 12);
     R.torso.rotation.z = dr(R.torso.rotation.z, planted ? footwork().roll || 0 : 0, 10);   // a stance's side lean (Jar'Kai's mixed grip)
@@ -942,31 +927,17 @@ function wristBlade(dt, R, out){
   b.scale.set(1, Math.max(0.01, k), 1);
 }
 
-// how far a power's casting arm tips off level toward the aim (player.aimPitch: + up), kept to what a shoulder can do
-const aimLift = () => clamp(player.aimPitch || 0, -0.9, 1.2);
+/* A gunner's free hand thrown out: his half of a team-up (game/teamup.js). The Jedi's powers move all of him: anim/cast.js */
 function animateForceCast(dt, dr, R){
-  // --- force-cast gesture: the off-hand reaches out to project the power ---
-  if (player.castT > 0){
-    player.castT -= dt;
-    const r = clamp(player.castT / player.castMax, 0, 1);
-    const pk = Math.sin(r * Math.PI);                 // 0→1→0 envelope
-    const pulling = player.castKind === 'pull';
-    const out = pulling ? r : pk;                     // pull: extended at the start, then claws back
-    // thrown up at a foe in the air, or down at one below; raising (the Force path): from low in front up over the head
-    const ap = player.castKind === 'raise' ? -0.95 + 2.1 * Math.min(1, (1 - r) * 1.7) : aimLift();
-    R.armL.sh.rotation.x = dr(R.armL.sh.rotation.x, -1.55 - ap, 20);
-    R.armL.sh.rotation.y = dr(R.armL.sh.rotation.y, pulling ? -0.05 : 0.12, 20);
-    R.armL.el.rotation.x = dr(R.armL.el.rotation.x, -0.12 - (1 - out) * (pulling ? 1.35 : 0.18), 20);
-    if (!isGunner() && player.holstered){
-      // saber holstered: no hilt to hold, so BOTH hands throw the power (Yoda's two open palms), a touch wider apart
-      R.armR.sh.rotation.x = dr(R.armR.sh.rotation.x, -1.5 - ap, 20);
-      R.armR.sh.rotation.y = dr(R.armR.sh.rotation.y, pulling ? 0.05 : -0.08, 20);
-      R.armR.el.rotation.x = dr(R.armR.el.rotation.x, -0.15 - (1 - out) * (pulling ? 1.35 : 0.18), 20);
-    }
-    const lean = player.castKind === 'push' ? 0.26 : pulling ? -0.06 : player.castKind === 'raise' ? -0.08 : 0.16;
-    R.torso.position.z = dr(R.torso.position.z, lean * pk, 18);
-    R.torso.rotation.y = dr(R.torso.rotation.y, 0.16 * pk, 18);
-  }
+  if (!isGunner()){ poseCast(dt, R); return; }
+  if (!(player.castT > 0)) return;
+  player.castT -= dt;
+  const r = clamp(player.castT / player.castMax, 0, 1), pk = Math.sin(r * Math.PI), pulling = player.castKind === 'pull', out = pulling ? r : pk;
+  R.armL.sh.rotation.x = dr(R.armL.sh.rotation.x, -1.55 - clamp(player.aimPitch || 0, -0.9, 1.2), 20);
+  R.armL.sh.rotation.y = dr(R.armL.sh.rotation.y, pulling ? -0.05 : 0.12, 20);
+  R.armL.el.rotation.x = dr(R.armL.el.rotation.x, -0.12 - (1 - out) * (pulling ? 1.35 : 0.18), 20);
+  R.torso.position.z = dr(R.torso.position.z, (pulling ? -0.06 : 0.26) * pk, 18);
+  R.torso.rotation.y = dr(R.torso.rotation.y, 0.16 * pk, 18);
 }
 
 /* HUNG FROM A LINE (game/routes/highline.js): squared to the reticle like any time he's off the ground, the body swinging

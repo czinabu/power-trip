@@ -94,7 +94,7 @@ export function graspThrow(){
   if (!gr) return false;
   const g = A(), d = aimDir();
   endGrasp();
-  castGesture('push', 0.28);
+  castGesture('hurl', 0.46);
   S.push(); G.shake = Math.max(G.shake, 0.45 + 0.1 * (gr.bodies.length - 1));
   for (const b of gr.bodies){
     const e = b.e;
@@ -116,7 +116,7 @@ function yank(){
   const gr = player.grasp;
   if (gr.yank) return;
   gr.yank = true; gr.yankT = 0;
-  castGesture('pull', 0.32);
+  castGesture('pull', 0.5);
   S.pull();
 }
 function endGrasp(){
@@ -139,7 +139,6 @@ function lockOn(targets){
     return { e, slot: SLOTS[i], hit: new Map() };
   });
   player.grasp = { bodies, t: 0, yank: false };
-  castGesture('pull', 0.5);
   S.pull(); G.shake = Math.max(G.shake, 0.3);
   return true;
 }
@@ -153,7 +152,7 @@ export function updateGrasp(dt){
       c.t += dt;
       const g = A(), tgts = graspTargets();
       c.targets = tgts;
-      player.castT = Math.max(player.castT, 0.12); player.castMax = 0.5; player.castKind = 'pull';   // the hand reaches out while you hold
+      player.castT = Math.max(player.castT, 0.12); player.castMax = 0.5; player.castKind = 'reach';   // the hand reaches out while you hold
       // the Force closing on them: motes rise off them and they falter, so the lock eases in instead of snapping
       for (const e of tgts){
         const p = e.group.position;
@@ -177,7 +176,7 @@ export function updateGrasp(dt){
   { const n = gr.bodies.length, raw = g.drain * (1 + g.multiCost * (n - 1)) * (player.up.abilityCostMul || 1);
     player.force -= floorCost(raw, CFG.abilities.grasp.drain * bodies(n)) * dt; }
   if (player.force <= 0 || gr.t > g.maxT){ player.force = Math.max(0, player.force); graspDrop(); return; }
-  player.castT = Math.max(player.castT, 0.2); player.castMax = 0.5; player.castKind = 'pull';
+  if (!gr.yank){ player.castT = Math.max(player.castT, 0.12); player.castMax = 0.5; player.castKind = 'hold'; }
   // the hold runs out of the reaching palm (either palm, holstered): a thin stream of Force drawn to each body
   if ((gr.fxT = (gr.fxT || 0) - dt) <= 0){
     gr.fxT = 0.05;

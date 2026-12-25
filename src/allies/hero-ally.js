@@ -251,7 +251,6 @@ function pose(a, dt, c){
   else { S.g.yaw = c.face; P.npc.aim.set(p.x + Math.sin(c.face) * 20, p.y + 1.3 * sc, p.z + Math.cos(c.face) * 20); }
   P.aimPitch = e ? clamp(Math.atan2(P.npc.aim.y - (p.y + 1.4 * sc), Math.hypot(P.npc.aim.x - p.x, P.npc.aim.z - p.z)), -0.6, 0.6) : 0;
   if (P.flinchT > 0) P.flinchT -= dt;
-  if (P.castT > 0) P.castT -= dt;
   const moving = !c.down && Math.hypot(a.mv.x, a.mv.z) > 0.6;
   poseStandIn(S, dt, moving);
   if (c.down) g.rotation.y = P.faceYaw;

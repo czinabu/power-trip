@@ -7,7 +7,7 @@
 
 import * as THREE from 'three';
 import { clamp } from '../../utils.js';
-import { G, player } from '../../state.js';
+import { G, player, shared } from '../../state.js';
 import { GAIT } from '../../data/movement.js';
 import { DIM } from '../model/rig.js';
 import { groundAt, STEP_UP } from '../../world/collision.js';
@@ -26,7 +26,7 @@ const lerp = (a, b, t) => a + (b - a) * t;
    records how far the lowest foot sits below the support this frame, so the hips can sink to reach it. */
 export function floorAt(x, z, i){
   const base = player.group.position.y;
-  const d = clamp(groundAt(x, z, base + STEP_UP) - base, -GAIT.reachDown, STEP_UP);
+  const d = shared.riding ? 0 : clamp(groundAt(x, z, base + STEP_UP) - base, -GAIT.reachDown, STEP_UP);   // (in a ship's hatch he stands on the ship, however far down the ground is)
   (player._footDrop || (player._footDrop = [0, 0]))[i] = d;
   return base + d + ANK * SCALE;
 }

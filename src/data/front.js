@@ -1,0 +1,141 @@
+// POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
+// THE MOVING FRONT (game/front.js runs it; an objective of kind `front` in data/missions.js, or a sandbox battle).
+//
+// The battle is on the field, not on the skyline: two rows of soldiers face each other across every stretch of the map (LEFT,
+// CENTRE, RIGHT) and shoot it out. Neither can shift the other. What moves the line is a hero:
+//
+//   EACH ROW OF THEIRS IS HELD TOGETHER BY ONE THING (FRONT.back), standing where you can see it:
+//     officer   gives the orders, tucked in behind his men               reach him, or pick him off when he shows himself
+//     gun       a heavy repeater behind bags, that pins your row          out of its arc, over it, or its own fire sent back
+//     shield    a wall of light no bolt goes through (bodies and blades do)  walk through it and put the one holding it down
+//   Bring it down and the row breaks: they run for the next line, and your men get up and take the ground. Kill the row itself and
+//   it breaks as well, but while the thing stands more of them keep running up.
+//   A STRETCH LEFT TWO LINES BEHIND ITS NEIGHBOUR is outflanked and pulls back on its own: go deep, or go wide.
+//   THEY PUSH BACK where you are not, one stretch at a time, once a horn has told you where. Get there (or send two of the squad) and it
+//   breaks on you, and your men go after it. Leave it and that stretch loses a line: never the first one, and never the mission.
+//   WHEN EVERY STRETCH HAS GONE FAR ENOUGH the whole army goes, and you with it.
+//
+// This file is every number and every word, and FRONTS: where the lines are on each battle map.
+
+export const FRONT = {
+  /* ---------- how many, and who is real ---------- */
+  men: [9, 9],            // to a row, on a stretch: [yours, theirs]
+  behind: 4,              // of theirs already dug in on the line behind it
+  few: 0.6,               // × those, on the lowest graphics setting
+  near: 34, far: 42,      // m: one of theirs this near a hero is a whole foe (enemies/ai.js); past `far` he is a figure again (fx/crowd.js)
+  ours: 15, oursFar: 19,  // m: the same for one of yours, whose body is only for show
+  foes: 14, mates: 8,     // the most of each to have whole at once
+  swap: 17, first: 18,    // m: with that many about, one further than this makes way for a nearer one · how much nearer a man counts who is pushing
+  aimed: 78,              // m: one your sights are on is made whole that far out, so a long shot is a real one
+
+  /* ---------- a row ---------- */
+  gap: 1.9,               // m, at least, between two men's places
+  band: 6.5,              // m either side of a line that a wall still counts as on it
+  up: [1.8, 3.4], down: [1.2, 2.8],   // s a man is up shooting, and down behind what he's behind
+  fire: [0.9, 2.1],       // s between a figure's shots while he is up
+  pool: 7,                // how many more run up to a row of theirs, one line, before there are none left to send
+  refill: [2.4, 3.8],     // s between them
+  loss: [5, 11],          // s between men who go down to the other row's fire, a stretch and a side: they are made up at no cost to the pool
+  run: 5.6, flee: 6.6,    // m/s: running up · running for the next line
+  taken: 0.55,            // the share of a row that has to be on the new line before it counts as taken
+
+  /* ---------- one of theirs, whole, in his place in the row (enemies/line.js) ---------- */
+  mind: 10.5,             // m: a hero this near is what he fights now, wherever his place is
+  onHim: 3, touch: 3.2,   // of them who do at once, and m: closer than this he does whoever else has
+  back: 19,               // m: and with him this far off again he goes back to it
+  sees: 27,               // m he shoots at a hero from, one shot in `heroShot` (never more at once than any trooper: enemies/director.js)
+  heroShot: 0.42,
+  shot: [1.5, 3.1],       // s between his shots
+  dmg: 0.55,              // × what one of his shots at your men does to a hero who gets in its way
+  hurt: 5,                // s he forgets his place for after a hero has hurt him
+  tough: 0.8, bite: 0.6,  // × a trooper's health, and × what he does to a hero: there are a lot of them
+
+  /* ---------- your men's fire ---------- */
+  theirHp: 3,             // what a shot of theirs takes off a whole foe: he notices it, and it is not what beats him
+  tells: 0.55, after: 0.12,   // how many of their shots do tell on him · and once the line is won, and there is nobody left to shoot at but whoever comes for you
+  hp: 40,                 // yours: a couple of bolts
+
+  /* ---------- what holds a row together ---------- */
+  officer: { type: 'officer', hp: 2.4, guard: { grunt: 2 }, off: 3.4, name: 'THE OFFICER', task: 'CUT THE OFFICER DOWN' },
+  gun: { type: 'blaster', hp: 3.4, guard: { grunt: 2 }, off: -0.4, name: 'THE GUN', task: 'SILENCE THE GUN',
+    arc: 62,              // degrees either side of straight ahead that it can be swung to
+    reach: 36,            // m
+    turn: 46,             // degrees a second it swings at: step across it faster than that and it can't follow
+    burst: 7, rate: 0.13, rest: [1.5, 2.4],   // rounds, s between them, s between bursts
+    tell: 0.7,            // s it settles on a hero before it opens up
+    dmg: 0.5, spread: 0.035, speed: 27, onRow: 0.05,
+    plate: 0.3 },         // × what a bolt from in front does to the man behind the plate (not one of its own sent back, nor a blast)
+  shield: { type: 'phalanx', hp: 1.6, guard: { grunt: 1, blaster: 1 }, off: 1.4, name: 'THE SHIELD', task: 'GO THROUGH THE LIGHT · TAKE THE BEARER',
+    ahead: 3.2, wide: 15, high: 3.4, bend: 0.5 },   // m in front of him it stands, how wide, how tall, how far round it bends (rad)
+
+  wake: 46,               // m: the one on a line further back is there in person once a hero is this near (the line you face, always)
+
+  /* ---------- it breaks ---------- */
+  left: 1,                // or: this many of the row still standing, and nobody left to send
+  rout: 4.5,              // s they run for (enemies/rout.js: a few give up)
+  whistle: 0.7,           // s before your men are up and going
+  flank: 5.5,             // s a stretch two lines behind its neighbour holds on
+
+  /* ---------- they push ---------- */
+  push: { first: 20, every: [22, 30], from: 1,   // s · from: lines taken in all before they do
+    gather: 3, men: 6, group: { grunt: 4, blaster: 2 }, run: 6.4,
+    hold: 13,             // s your row lasts with nobody there
+    kills: [1.3, 2.3],    // s between those of yours it puts down meanwhile
+    near: 15,             // m from the row that a hero counts as being there
+    squad: 2, squadRate: 1.5,   // squadmates who can hold it without you, and s for each of theirs they put down
+    beat: 1,              // of them left standing: the rest give it up
+    away: 20 },           // m from every hero a stretch has to be for them to try it there
+
+  /* ---------- the whole line goes ---------- */
+  charge: { wait: 2.4, men: 13, time: 13, run: 6.6, blast: [0.5, 1.1] },   // s before it, men to a stretch, the longest it takes, their pace, s between shells
+};
+FRONT.kinds = { officer: FRONT.officer, gun: FRONT.gun, shield: FRONT.shield };
+
+// the words it says (WORDS.x: a string, or one a hero, or [banner, line])
+export const FRONT_WORDS = {
+  first: { jedi: ['THEY FOLLOW YOU', 'Break what holds their line together, and your men take the ground.'],
+           mando: ['THEY FOLLOW YOU', 'Break what holds their line together, and the clan takes the ground.'],
+           trooper: ['THEY FOLLOW YOU', 'Break what holds their line together, and the company takes the ground.'] },
+  up: (s) => s + ' MOVES UP',
+  flanked: (s) => s + ' IS OUTFLANKED · THEY PULL BACK',
+  push: (s) => ['THEY\'RE PUSHING ' + s, 'Get there, or send the squad.'],
+  held: (s) => s + ' HOLDS · THEY BREAK',
+  lost: (s) => s + ' FALLS BACK',
+  charge: ['THE WHOLE LINE GOES', 'Go with them.'],
+  hud: { ahead: 'YOUR MEN ARE MOVING UP', wait: 'THEY\'RE RUNNING', push: (s) => 'THEY\'RE PUSHING ' + s + ' · GET THERE, OR SEND THE SQUAD', there: (s, n) => 'HOLD ' + s + ' · ' + n + ' OF THEM LEFT',
+    charge: 'ALL THE WAY TO THE GATE', lines: (n, of) => 'LINE ' + n + ' / ' + of },
+  // shouted by a man near you
+  cries: { go: ['UP! UP! GO!', 'WITH THE GENERAL!', 'TAKE THE RIDGE!', 'MOVE! THEY\'RE RUNNING!', 'FORWARD!'],
+           mando: ['UP! UP! GO!', 'THIS IS THE WAY!', 'TAKE THE RIDGE!', 'MOVE! THEY\'RE RUNNING!', 'FORWARD!'],
+           back: ['BACK! GET BACK!', 'WE CAN\'T HOLD IT!', 'TOO MANY OF THEM!'],
+           hold: ['HERE THEY COME!', 'HOLD THE LINE!', 'STEADY!'] },
+};
+
+/* WHERE, on each battle map. ahead: which way along z your men go (-1: south) · stretches: { name, x: [from, to] } · ours, theirs: the z of each
+   line, first to last (yours is one longer: the last is where the charge ends) · back[line][stretch]: what holds theirs, and
+   where it stands · garrison: once the line is broken and the rest of the mission is fought, where each stretch's men are kneeling:
+   [objective after it][stretch] = [[x, z, yaw], …] (yaw: Math.PI looks south) */
+export const FRONTS = {
+  grassland: {
+    ahead: -1,
+    stretches: [{ name: 'THE LEFT', x: [-56, -23] }, { name: 'THE CENTRE', x: [-19, 12] }, { name: 'THE RIGHT', x: [15, 50] }],
+    ours: [41, 20, 0, -18, -38], theirs: [16, -4, -22, -47], rear: -58,
+    stops: [[24.5, 16.4], [-36, -7], [-4, -24]],   // where the heroes' own routes lead (data/routes.js): one of theirs a line, three is all there is room for
+    need: 3,   // lines each stretch has to take before the whole army goes
+    back: [
+      [{ kind: 'gun', at: [-40, 16] }, { kind: 'officer', at: [-4, 14] }, { kind: 'shield', at: [24.5, 16.4] }],
+      [{ kind: 'officer', at: [-36, -7] }, { kind: 'shield', at: [2, -6] }, { kind: 'gun', at: [34, -5] }],
+      [{ kind: 'shield', at: [-38, -23] }, { kind: 'gun', at: [-4, -24] }, { kind: 'officer', at: [34, -26] }],
+    ],
+    garrison: [
+      // HOLD THE GATE: the middle one is yours, and they have the two at the sides
+      [[[-27.4, -38, 2.4], [-23.4, -36, 2.8], [-18.4, -35.6, -2.9], [-13.8, -37.6, -2.4], [-21, -33.4, 3.1]],
+       [[-10.4, -33.2, 2.8], [-8.2, -31.6, 2.9], [8.6, -31.8, -2.9], [10.8, -33.4, -2.8]],
+       [[27.4, -38, -2.4], [23.6, -36, -2.8], [18.2, -35.6, 2.9], [13.8, -37.6, 2.4], [21, -33.4, 3.1]]],
+      // LAST STAND: drawn in round the rise with you
+      [[[-20, -27.4, 2.8], [-17.6, -29.4, 2.9], [-15, -31.4, 3], [-13.6, -28, 3]],
+       [[-11.4, -25.6, 3.1], [6.6, -25.4, 3.1], [-2.2, -21.8, 3.14]],
+       [[9.4, -31.6, -3], [12, -29, -3], [14.8, -31.2, -2.9], [17.4, -28.6, -2.8]]],
+    ],
+  },
+};

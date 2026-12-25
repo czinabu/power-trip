@@ -27,6 +27,7 @@ import { FORMS, LOADOUT_SLOTS, DEFAULT_LOADOUT, STARTING_FORMS, migrateForm, cle
 import { setLoadout } from '../player/jedi/stance.js';
 import { refreshSandboxScope, foeOffered, mapOffered, kitOffered, formOffered, sideOffered } from './sandbox-unlocks.js';
 import { battleMapChanged, battleAfterRestart, updateBattle } from './battlesim.js';
+import { SF, frontBegin, frontEnd, updateSandboxFront } from './sandbox-front.js';
 import { playBossIntro } from './cutscene.js';
 import { factionOf } from '../data/factions.js';
 import { setFoeLook, lookHooks } from '../enemies/look.js';
@@ -42,6 +43,7 @@ function savedSide(){ try { return factionOf(localStorage.getItem('sw_sandbox_si
 
 // opts.replay: the fallen screen's retry, which goes back into the battle that was set up (game/battlesim.js)
 export function startSandbox(opts){
+  const again = !!(opts && opts.replay) && SF.live; frontEnd();
   refreshSandboxScope();
   // the FORCE picks from the panel (ui/sandbox-ui.js): a Force Level and a form mastery rank, or the story's (null)
   { let f = null; try { f = JSON.parse(localStorage.getItem('sw_sandbox_force')); } catch(e){}
@@ -55,6 +57,13 @@ export function startSandbox(opts){
   if (kit) applyKit(kit); else sandboxKitAll(true);   // the first visit: everything (the first of each key-sharing pair)
   if (!isGunner()) applyForms(savedForms());
   battleAfterRestart(!!(opts && opts.replay));
+  if (again) frontBegin();
+}
+// THE MOVING FRONT from the panel (game/sandbox-front.js): on its own map, the hero back where the army stands
+export function sandboxFront(){
+  if (!G.sandbox || !mapOffered(SF.map)) return;
+  if (SB.map !== SF.map) setSandboxMap(SF.map); else { sandboxClear(); placeHero(); regroupSquad(); }
+  battleMapChanged(); frontBegin();
 }
 
 /* ---------- the forms loadout ---------- */
@@ -198,6 +207,7 @@ export function setSandboxDummy(on){
 }
 // sweep the floor: every foe and the boss go in a puff, without counting as kills
 export function sandboxClear(){
+  frontEnd();
   for (const e of enemies){
     if (!e.dead) burst(V3(e.group.position.x, 1.2, e.group.position.z), 0xffd28a, 10, 4, 3, 0.8);
     removeEnemy(e);
@@ -219,7 +229,8 @@ export function sandboxHeal(){
 
 /* called every frame in play: god mode keeps the hero topped up, and the room's remotes drift */
 export function updateSandbox(dt){
-  if (!G.sandbox) return;
+  if (!G.sandbox){ if (G.mission) SF.up = SF.live = false; else frontEnd(); return; }   // (a mission has cleared it already, and may have one of its own up)
+  updateSandboxFront(dt);
   updateBattle();
   if (G.sandboxGod){ player.hp = maxHp(); player.force = CFG.player.maxForce; }
   for (const r of shared.dojoRemotes || []){

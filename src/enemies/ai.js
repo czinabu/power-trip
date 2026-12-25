@@ -57,6 +57,7 @@ import { FLUNG } from '../data/room-react.js';
 import { routStep } from './rout.js';
 import { fireAt } from './fire.js';
 import { updateWays, drawWays, habitOf, waySteer, walksIn, walkOn } from './ways.js';
+import { inLine, lineTick, lineTarget, lineStep } from './line.js';
 
 const NAV_EVERY = 0.1;      // seconds between a foe's route checks (the field itself refreshes in nav.js)
 const STUCK_AFTER = 0.5;    // window (s) over which a chasing foe must make headway, or it sidesteps to work itself free
@@ -205,10 +206,14 @@ export function updateEnemies(dtAll){
     // (bubble.js, data/duel-bubble.js). They'd rather fight the squad, and hold back from the duel when they can't
     const inDuel = !!heldBy(e, hero);
     // (one with a part in its side's way of fighting is after the hero: enemies/ways.js)
+    // (one of a row of the moving front keeps to it, and to the men across from him, until a hero is on him: enemies/line.js)
+    if (e.line) lineTick(e, dt);
+    const inRow = inLine(e);
     if (e.wayBusy) e.onAlly = false;
-    const tgtAlly = e.wayBusy ? null : foeAllyTarget(e, hp, inDuel), onAlly = !!tgtAlly;
+    const tgtAlly = e.wayBusy ? null : inRow ? lineTarget(e) : foeAllyTarget(e, hp, inDuel), onAlly = !!tgtAlly;
     const W = habitOf(e);   // how its side carries itself (data/ways.js habit), or null: as the Empire does
     if (onAlly) tgtPos = tgtAlly.group.position;
+    else if (inRow && e.state === 'chase') tgtPos = e.line.aim || null;
     // THE PEOPLE BEING GOT OUT — a trooper sent at them (game/mission.js civHunt) shoots at the line instead, until the
     // hero comes close enough to make it deal with them first (game/civilians.js)
     let tgtCiv = null;
@@ -240,6 +245,16 @@ export function updateEnemies(dtAll){
         break;
       case 'chase': {
         if (e.patrol && patrolStep(e, dt)) break;   // a guard on his beat who hasn't seen you (enemies/patrol.js): no fight yet
+        if (e.line && !(e.stunT > 0) && !e.aiHold && !e.dummy && !(e.routT > G.gt) && !(e.panicT > G.gt)){
+          const does = lineStep(e, dt, hero, hp);
+          if (does === 1) break;
+          if (does === 2){   // a shot at the hero from his place in the row: the same tell as any trooper's
+            e.wu = e.st = t.windup * diffTellMul(); e.state = 'windup'; telegraphWindup(e); e.heldTell = false;
+            e.troop = null; e.plan = null; e.volley = false; e.civShot = false; planShot(e);
+            break;
+          }
+          if (!tgtPos){ tgtPos = hp; tx = hp.x - g.position.x; tz = hp.z - g.position.z; dist = Math.hypot(tx, tz); if (dist > 0.001){ tx /= dist; tz /= dist; } }   // (on his way to it, or done with it: he has the hero to think of)
+        }
         const looksAhead = e.waySpot && e.waySpot.face && e.mv && e.mv.x * e.mv.x + e.mv.z * e.mv.z > 9;   // (sent somewhere at a run: it looks where it is going)
         if (looksAhead) turnToward(g, Math.atan2(e.mv.x, e.mv.z), MOVE.combatTurnRate, dt);
         else if (tgtPos) turnToward(g, Math.atan2(tx, tz), dist < t.range + ENGAGE.ringPad + 3 ? MOVE.combatTurnRate : MOVE.turnRate, dt);

@@ -22,6 +22,7 @@ import { shared, solids, pillars, hazardZones, vents, barrels } from '../state.j
 import { arenaKit, seeded } from './arenas/kit.js';
 import { LANDMARKS } from '../data/landmarks.js';
 import { keepPoints } from './coverfill.js';
+import { GIANT_KINDS, addGiant } from './giants.js';
 
 const PI = Math.PI;
 const std = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: o.r ?? 0.75, metalness: o.m ?? 0.3, flatShading: !!o.flat });
@@ -484,5 +485,6 @@ export function buildLandmarks(L){
       continue;
     }
     shared.landmarks.placed.push(id);
+    if (GIANT_KINDS.has(p.kind)) addGiant(p.kind, g.children.slice(n0));
   }
 }

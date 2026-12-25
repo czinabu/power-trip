@@ -19,6 +19,7 @@ import { arenaKit } from './arenas/kit.js';
 import { floorGap } from './perches.js';
 import { NOT_PLACES } from './spread.js';
 import { sweepSolids, segBlockedTall, moundY } from './collision.js';
+import { FRONTS } from '../data/front.js';
 import { NO_ROUTES, STOPS, LINE, PATH, POST, stopsOf } from '../data/routes.js';
 
 const dist = (ax, az, bx, bz) => Math.hypot(ax - bx, az - bz);
@@ -44,7 +45,9 @@ export function cableAt(a, b, t, out = new THREE.Vector3()){
 /* the places it sends you to in order, where it starts, every spot it uses ([x, z, r]) and the lanes its people walk
    ([ax, az, bx, bz, half width a mast keeps off it, a stone does]). Plain numbers as laid out, handed to the map with its
    level (game/mission.js startMission); buildRoutes moves them with the map. shut: doors that are there to be breached ·
-   none: a mission that is only a duel · only: one hero's own way and no other (a training room: roomPlan) */
+   none: a mission that is only a duel, or says `routes: false` (the story has the floor) · a mission's own `clear`, a list
+   of [ax, az, bx, bz, half width]: ground that has to be seen whole from the air, so no mast and no stone stands on it and
+   no cable crosses over it · only: one hero's own way and no other (a training room: roomPlan) */
 export function routePlan(def){
   const keep = [], lanes = [];
   const pair = (v) => Array.isArray(v) && v.length >= 2 && typeof v[0] === 'number' && typeof v[1] === 'number' && Math.abs(v[0]) < 200 && Math.abs(v[1]) < 400;
@@ -66,8 +69,10 @@ export function routePlan(def){
     }
   };
   walk({ start: def.start, route: def.route, objectives: def.objectives }, 0, [1.5, 0]);
+  for (const o of def.objectives || []) if (o.kind === 'front') walk([FRONTS[o.map].back.flat().map(b => b.at), FRONTS[o.map].garrison], 3.4, [1.5, 0]);   // (what holds their line, and where your men kneel after it)
+  for (const [ax, az, bx, bz, w] of def.clear || []) lanes.push([ax, az, bx, bz, w, w, true]);
   return { stops: stopsOf(def), start: def.start ? [def.start[0], def.start[1]] : null, keep, lanes, shut: (def.objectives || []).filter(o => o.kind === 'breach').map(o => o.door),
-           none: (def.objectives || []).every(o => o.kind === 'duel') };
+           none: def.routes === false || (def.objectives || []).every(o => o.kind === 'duel') };
 }
 
 /* a training room's: its own hero's way round the room, off every spot his lessons use (data/tutorial.js) */
@@ -154,9 +159,10 @@ function ringStops(hx, hz){
 }
 
 /* ---------- the high line ---------- */
-const clearSpan = (a, b) => {
+const clearSpan = (a, b, lanes) => {
   const len = dist(a.x, a.z, b.x, b.z);
   if (len < LINE.span[0] || len > LINE.span[1]) return false;
+  if (lanes.some(l => l[6] && [1, 2, 3, 4, 5, 6, 7].some(i => segDist(a.x + (b.x - a.x) * i / 8, a.z + (b.z - a.z) * i / 8, l) < l[4]))) return false;   // (over ground that has to be seen whole)
   const n = 6, p = cableAt(a, b, 0), q = new THREE.Vector3();
   for (let i = 1; i <= n; i++){   // the rider's feet and their hands, all the way along
     cableAt(a, b, i / n, q);
@@ -206,17 +212,17 @@ function planLine(L, G, stops, keep, lanes, spawn){
       let sc = m.gap * 0.5 - Math.abs(d - (near + 3)) * 0.3 - back * 0.06 - (straight < 2.5 ? 2 : 0);
       if (sc + 7 <= bs) continue;
       if (mastSees(m, s)) sc += 3;
-      if (last && clearSpan(last, m)) sc += 4;
+      if (last && clearSpan(last, m, lanes)) sc += 4;
       if (sc > bs){ bs = sc; best = m; }
     }
     if (!best) return;
     const m = { ...best, stop: i };
     masts.push(m);
     if (last){
-      if (clearSpan(last, m)) join(last, m);
+      if (clearSpan(last, m, lanes)) join(last, m);
       else {   // too far, or something in the way: a mast in between, if there's room for one
         let mid = null, ms = 1e9;
-        for (const r of sites){ const d = dist(r.x, r.z, last.x, last.z) + dist(r.x, r.z, m.x, m.z); if (d < ms && apart(r) && clearSpan(last, r) && clearSpan(r, m)){ ms = d; mid = r; } }
+        for (const r of sites){ const d = dist(r.x, r.z, last.x, last.z) + dist(r.x, r.z, m.x, m.z); if (d < ms && apart(r) && clearSpan(last, r, lanes) && clearSpan(r, m, lanes)){ ms = d; mid = r; } }
         if (mid && masts.length < most){ const r = { ...mid, stop: -1 }; masts.push(r); join(last, r); join(r, m); }
       }
     }
@@ -225,11 +231,11 @@ function planLine(L, G, stops, keep, lanes, spawn){
   // one more to ride to where there's only the one, and any two left standing close enough are joined up
   if (masts.length === 1){
     let two = null, ts = -1e9;
-    for (const r of sites){ const d = dist(r.x, r.z, masts[0].x, masts[0].z), sc = r.gap - Math.abs(d - 24) * 0.2 - dist(r.x, r.z, spawn.x, spawn.z) * 0.05; if (sc > ts && clearSpan(masts[0], r)){ ts = sc; two = r; } }
+    for (const r of sites){ const d = dist(r.x, r.z, masts[0].x, masts[0].z), sc = r.gap - Math.abs(d - 24) * 0.2 - dist(r.x, r.z, spawn.x, spawn.z) * 0.05; if (sc > ts && clearSpan(masts[0], r, lanes)){ ts = sc; two = r; } }
     if (two){ const r = { ...two, stop: -1 }; masts.push(r); join(masts[0], r); }
   }
   const ties = (m) => cables.filter(c => c.a === m || c.b === m).length;
-  for (const a of masts) for (const b of masts) if (a !== b && !joined(a, b) && ties(a) < 2 && ties(b) < 2 && clearSpan(a, b)) join(a, b);
+  for (const a of masts) for (const b of masts) if (a !== b && !joined(a, b) && ties(a) < 2 && ties(b) < 2 && clearSpan(a, b, lanes)) join(a, b);
   const kept = masts.filter(m => ties(m) > 0);   // (a mast nothing runs to is only a post in the way)
   kept.forEach((m, i) => { m.i = i; });
   return { masts: kept, cables };
@@ -444,7 +450,7 @@ export function buildRoutes(L){
   const keep = [[0, hx * 0.5, 2]], lanes = [];
   if (plan){
     for (const [x, z, r] of plan.keep) keep.push([...at(x, z), r]);
-    for (const [ax, az, bx, bz, m, s] of plan.lanes) lanes.push([...at(ax, az), ...at(bx, bz), m, s]);
+    for (const [ax, az, bx, bz, ...w] of plan.lanes) lanes.push([...at(ax, az), ...at(bx, bz), ...w]);
   }
   for (const d of shared.doors || []) if (d.at) keep.push([d.at[0], d.at[1], 2.5]);
   const G = floorGrid(hx, hz);

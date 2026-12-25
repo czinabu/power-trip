@@ -7,6 +7,7 @@
 import { shared } from '../state.js';
 import { remodelSaltHollow } from './arenas/outpost-look.js';
 import { remodelCovert } from './arenas/covert-look.js';
+import { remodelSaltFlats } from './arenas/saltflats-look.js';
 import { remodelBarge } from './arenas/barge-look.js';
 import { remodelHoldfast } from './arenas/holdfast-look.js';
 import { remodelCitadel } from './arenas/citadel-look.js';
@@ -50,7 +51,7 @@ import { zonePlan, paintSkyline } from './zone-stream.js';
 
 const paintZone = (group, at, T) => { if (T.surf){ paintSkyline(); zoneGround(zonePlan(), T.pal); } };   // (an open zone's pieces are drawn chunk by chunk: world/zone-stream.js)
 
-const LOOKS = { outpost: remodelSaltHollow, covert: remodelCovert, barge: remodelBarge, holdfast: remodelHoldfast, citadel: remodelCitadel,
+const LOOKS = { crashnight: remodelSaltFlats, saltflats: remodelSaltFlats, outpost: remodelSaltHollow, covert: remodelCovert, barge: remodelBarge, holdfast: remodelHoldfast, citadel: remodelCitadel,
   meltworks: remodelMeltworks, ironroad: remodelIronRoad, graveyard: remodelGraveyard, pursuit: remodelKhelDar, icefront: remodelIceFront,
   temple: remodelTemple, archive: remodelArchive, archiveRoute: remodelArchive, jedhaNight: remodelTemple, refuge: remodelRefuge,
   grassland: remodelGrassSea, prison: remodelPrison, foundry: remodelForgeworks, pens: remodelPens, hangar: remodelHangar, approach: remodelApproach, sith: remodelSith,

@@ -31,7 +31,6 @@ export const HAIR = {
   braid: { pull: 60, drag: 0.8, bend: 0.95, bind: 0 },
   // an NPC's tail (enemies/detail.js) and the braids of the saber cast
   tail:  { pull: 70, drag: 1.0, bend: 0.8, bind: 0 },
-  tucked: { pull: 90, drag: 0, bend: 0.2, bind: 0 },   // (the braid inside a raised hood)
 };
 const LOOSE_FROM = 0.055;   // how far over the head joint hair stops lying on the skull and hangs (just under the ears)
 

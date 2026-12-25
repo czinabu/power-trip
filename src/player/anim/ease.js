@@ -42,9 +42,9 @@ const twoHanded = () => !!(MANDO_WEAPONS[gunLook(player.weapon)] || {}).twoHand;
 
 /* how far into the stand the hero is right now (0 in play, 1 settled in a scene) */
 export const easeAmount = () => player._ease || 0;
-// (a scene that keeps the blade lit holds the fight's stance: game/cutscene.js `lit`; a beaten boss let live: boss/last-blow.js; and a
-// staged shot with no room in it for a blade held out at him: boss/stand-clear.js)
-export const atEase = () => (!!G.cutscene && !G.sceneLit) || !!(shared.lastBlow && shared.lastBlow.ease) || !!player.lowered;
+// (a scene that keeps the blade lit holds the fight's stance: game/cutscene.js `lit`; a beaten boss let live: boss/last-blow.js; a
+// staged shot with no room in it for a blade held out at him: boss/stand-clear.js; and a scene in play that has his hands empty: game/held.js)
+export const atEase = () => (!!G.cutscene && !G.sceneLit) || !!(shared.lastBlow && shared.lastBlow.ease) || !!player.lowered || !!player.easy;
 
 /* BLADE PUT OUT (5: player/holster.js) — the hilt in hand, the hero stands and moves at ease in play too: upright
    feet, arms loose and swinging with the stride, the hilt hanging in the hand. Anything the body is busy with (a cut,

@@ -55,6 +55,9 @@ const KIND = {
   flee: { name: 'ESCAPE', titles: ['OUT OF TIME', 'DO NOT LOOK BACK', 'THE LONG WAY UP'],
     say: [ { jedi: 'Take it and go. The place will not stand for long once you do.', mando: 'Grab it and run. The roof won\'t wait.', trooper: 'Secure the item and get out. The structure is failing.' },
            { jedi: 'Once it is in your hands, do not stop climbing.', mando: 'Once you\'ve got it, don\'t stop.', trooper: 'Pick up and move. No stops.' } ] },
+  front: { name: 'THE FRONT', titles: ['THE LINE MOVES', 'OVER THE TOP', 'RIDGE BY RIDGE'],
+    say: [ { jedi: 'Two armies, and neither can move. Break what holds their line together, stretch by stretch, and yours will take the ground.', mando: 'Big fight, going nowhere. Something holds each piece of their line up. Take it out, and ours move.', trooper: 'The line is stuck. Find what holds each stretch of theirs together and knock it out. The company does the rest.' },
+           { jedi: 'An officer, a gun, a shield. Each stretch of their line leans on one. Take it away.', mando: 'Officer, gun or shield. Every stretch leans on one. Go get it.', trooper: 'Officer, gun or shield. Take out whichever holds the stretch, and listen for their horn.' } ] },
   extract: { name: 'EXTRACT', titles: ['GRAB AND GO', 'LAST SHIP OUT', 'WHEELS UP'],
     say: [ { jedi: 'Take it, then get to the landing zone. Everyone will come. The ship will not be long.', mando: 'Grab it, get to the landing zone, stay alive till the ship\'s down.', trooper: 'Secure the package and get to the landing zone. Expect everyone. Hold for pickup.' },
            { jedi: 'Taking it is easy. Leaving with it is the contract.', mando: 'Easy to take. Hard to leave with.', trooper: 'The pickup is the easy part. Hold the landing zone until the ship is down.' } ] },
@@ -103,8 +106,11 @@ const pool = () => Object.values(MISSIONS).filter(m => !m.campaignOnly && m.obje
 // where a contract can begin: the mission's first objective, or a later one that says where a retry of it begins
 // (a chase leg or an escort leg needs its own start; a hold, a slice, a take or a duel plays from the mission's start).
 // The quarry's duel needs the chase before it, so it never opens a contract
+// what only a story has: an objective that is a scene of its own, and the twists with somebody of the story's in them
+const STORY_KINDS = new Set(['snatch']), STORY_TWISTS = new Set(['calls', 'plates', 'tells']);
 function canOpen(m, i){
   const o = m.objectives[i];
+  if (STORY_KINDS.has(o.kind)) return false;
   if (o.quarry || (o.kind === 'advance' && !o.groups)) return false;   // (nor does a quiet stretch: there's nobody in it)
   return i === 0 || !!o.start || (o.kind !== 'pursuit' && o.kind !== 'escort');
 }
@@ -164,11 +170,12 @@ export function arcadeContract(seed){
   const roll = r(), want = roll < 0.45 ? 1 : roll < 0.8 ? 2 : 3;
   let len = Math.min(want, src.objectives.length - from);
   { const last = src.objectives[from + len - 1]; if (last.kind === 'advance' && !last.groups && from + len < src.objectives.length) len++; }   // (and it doesn't end on one)
+  while (len > 1 && STORY_KINDS.has(src.objectives[from + len - 1].kind)) len--;
   const threat = 1 + r.int(5);
   const tr = r();
   const twist = tr < 0.55 ? null : tr < 0.72 ? 'veterans' : tr < 0.88 ? 'swarm' : 'glass';
   const objectives = clone(src.objectives.slice(from, from + len)).map(o => {
-    rerollObjective(o, r, threat, twist === 'swarm');
+    rerollObjective(o, r, threat, twist === 'swarm'); if (o.twist && STORY_TWISTS.has(o.twist.kind)) delete o.twist;
     o.say = r.pick((KIND[o.kind] || KIND.hold).say);
     return o;
   });

@@ -206,6 +206,9 @@ The older missions' twists are listed at the top of `game/twists.js`. Rules for 
 `npm run smoke:moments` plays all of these (each mission once, the heroes taking turns; `HERO=jedi,mando,trooper` for every hero in
 every one). `npm run smoke:coop-moments` plays them as two, and `npm run smoke:twists` runs the older ones.
 
+The Mandalorian's own moments (`calls`, `plates`, `tells`, the snatch, the trail, the throne and the way home) are one thread through
+his whole story. How they are built, and what they leave behind for another hero's, is in `docs/story-in-play.md`.
+
 ## A route for each hero (`data/routes.js`, `world/routes.js`, `game/routes/`)
 
 The same map plays differently with each hero, because each has a way through it that the other two can't take. All three
@@ -228,7 +231,10 @@ Coming down among foes off your own route catches them out, once an objective or
 - **Nobody needs one.** They are a faster or stronger way to do what can be done on foot. Never put an objective, a pickup
   or a secret where only one hero can get to it.
 - **Where there are none** (`NO_ROUTES`, and `none` in a plan): the long chase, the hubs, the heroes' own ships, the open
-  zones, and the missions that are only a duel.
+  zones, the missions that are only a duel, and one that says `routes: false` (the Mandalorian's prologue, where the story
+  has the floor).
+- **Ground that has to be seen whole** (`clear: [[ax, az, bx, bz, half width], …]` on a mission): no mast, no stone and no cable
+  over that lane. The scrap yard's keeps them off the arrow Rook left there, which is read from the air.
 - **The masts and stones are there for every hero**, so two heroes share one map. Only the marks and the use are each hero's
   own. A training room has its own hero's alone (`roomPlan`), and each hero has a lesson on theirs (`data/tutorial.js`:
   `path`, `line`, `posts`).
@@ -238,6 +244,32 @@ Coming down among foes off your own route catches them out, once an objective or
 `npm run smoke:routes` checks where they are on every mission and map, plays each hero's and passes the three lessons.
 `npm run smoke:coop-routes` plays them as two. What the positions are worth, from scripted fights in the sandbox: a trooper
 who uses them loses about a third less health than one who doesn't, and takes about as long to win.
+
+## A front line that moves (`game/front.js`, `data/front.js`)
+
+The Battle of the Grass Sea (`strike`, and `strike-exegol` in the campaign) opens on an objective of kind `front`: two rows of
+soldiers across the whole field, in three stretches, neither able to shift the other. The hero is what moves them.
+
+- **One thing holds each row of theirs together**, standing where you can see it: an officer, a heavy gun behind a plate, or a wall
+  of light. Bring it down and the row runs for its next line, and yours take the ground. Each asks for something else, and each
+  has more than one answer.
+- **They push back where you are not.** A horn says where, and a marker stands on it. Meet it (or send two of the squad) and it breaks,
+  and your men go after it. Leave it and that stretch loses a line: never its first, and never the mission.
+- **Go deep or go wide.** A stretch two lines behind its neighbour is outflanked and pulls back by itself.
+- **The last push is everybody.** With every stretch three lines on, the whole army goes, and it holds the ground round you through the
+  objectives after it (`garrison`).
+
+Who is real: one of theirs within 34 m of a hero (or in a gunner's sights) is a whole foe in his place in the row
+(`enemies/line.js`), 14 at most, whoever is pushing first. Everybody else is a figure in one draw call a side (`fx/crowd.js`).
+Yours are always for show: their shots hardly hurt, and nothing they do decides anything, so a guest's screen runs its own.
+
+To put one on another map, add it to `FRONTS`: the stretches, the z of each line, what holds each, and where your men kneel
+afterwards. Heroes' routes keep off those places and lead to its `stops`. The sandbox starts one from BATTLE SIMULATOR
+(`game/sandbox-front.js`), and the arcade deals it (SWARM puts more of them in a row).
+
+![Two armies across the field, the line moving up, breaking an officer's row, and the whole line going](level-design/moving-front.jpg)
+
+`npm run smoke:front` plays every part of it alone, `npm run smoke:coop-front` as two.
 
 ## Protect missions (holds with people to get out: game/lanes.js)
 

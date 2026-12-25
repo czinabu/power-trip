@@ -42,6 +42,7 @@ import { buildGraveyardArena } from './arenas/graveyard.js';
 import { buildArchiveArena } from './arenas/archive.js';
 import { buildOutpostArena } from './arenas/outpost.js';
 import { buildCovertArena } from './arenas/covert.js';
+import { buildSaltFlatsArena } from './arenas/saltflats.js';
 import { buildPensArena } from './arenas/pens.js';
 import { buildBargeArena } from './arenas/barge.js';
 import { buildHoldfastArena } from './arenas/holdfast.js';
@@ -72,7 +73,8 @@ import { solidsChanged } from './collision.js';
 import { clearScorch } from '../fx/scorch.js';
 import { clearSevered } from '../enemies/scars.js';
 import { buildAir, clearAir } from './air.js';
-import { buildWarfront, clearWarfront } from './warfront.js';
+import { buildWarfront, clearWarfront, warState } from './warfront.js';
+import { addGiant, clearGiants } from './giants.js';
 import { buildLife, clearLife } from './life.js';
 import { buildSkywar } from './skywar.js';
 import { buildGrass, clearGrass } from './grass.js';
@@ -139,6 +141,7 @@ export function buildArena(L){
   clearSevered();  // and any severed arms still lying about
   clearAir();
   clearWarfront();
+  clearGiants();
   clearLife();
   scene.remove(shared.arenaGroup);
   disposeArena(shared.arenaGroup);
@@ -150,6 +153,7 @@ export function buildArena(L){
   shared.arenaLevel = L;
   shared.arenaBig = L.arena > BIG_ARENA;            // a battle map: spawns, pathing, light and sky work around the hero (see BIG_ARENA)
   shared.ambient = null; shared.mist = null;
+  shared.wreck = null;   // (the salt flats' freighter: what burns, its locker's door, Skye's ship: game/finding.js)
   shared.archive = null; shared.pit = null;   // (the archive's route: the pieces its set pieces move, and the hole in its floor: game/journey.js)
   shared.arenaWalled = false;    // a room walled in on all four sides (the sandbox rooms): bolts stop at its walls
   shared.arenaVault = false;     // a vaulted hall stands over it (world/sanctum.js): it rings like one, open sides or not (audio/space.js)
@@ -244,6 +248,7 @@ export function buildArena(L){
   else if (L.layout === 'archiveRoute'){ buildArchiveRouteArena(LP); }   // the Burning Archive as a journey (data/missions.js vault)
   else if (L.layout === 'outpost'){ buildOutpostArena(LP); }   // the Mando's story: Salt Hollow on Orvane
   else if (L.layout === 'covert'){ buildCovertArena(LP); }     // the Mando's story: the clan's covert
+  else if (L.layout === 'crashnight' || L.layout === 'saltflats'){ buildSaltFlatsArena(LP); }   // the Mando's prologue: the wreck on Orvane, the night it fell and five years on (data/missions-finding.js)
   else if (L.layout === 'barge'){ buildBargeArena(LP); }       // the Mando's story: the Magistrate's prison barge
   else if (L.layout === 'holdfast'){ buildHoldfastArena(LP); } // the Mando's story: the old holdfast on Thane
   else if (L.layout === 'citadel'){ buildCitadelArena(LP); }   // the Mando's story: the Iron Citadel on Duren
@@ -457,5 +462,6 @@ function buildWorld(L, T){
   shared.skyR = skyR * sky.scale.x;   // (the sky war's capital ships hang just inside it: world/skywar.js)
   if (!roam) buildLife(T, L, os);   // and the life in the outskirts (world/life.js)
   buildWarfront(T, L);   // the war beyond the walls (world/warfront.js)
+  if (warState.on) for (const w of warState.walkers) addGiant('walker', [w.g], w.g);   // (and its walkers stride: world/giants.js)
   buildSkywar(T, back);  // and its trailer moments: capital ships, gunships, shootdowns (world/skywar.js)
 }

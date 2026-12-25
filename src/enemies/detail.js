@@ -14,7 +14,7 @@
 import * as THREE from 'three';
 import { loft, plate, block, shard, chamfer, ngon, HEAD } from '../player/model/shapes.js';
 import { rounded } from '../player/model/skin.js';
-import { wear, dressed, hairBands } from './outfit.js';
+import { wear, dressed, hairBands, facePoint } from './outfit.js';
 
 /* THE FRAME: how the trooper body is proportioned. The cuirass, the waist and the arms were drawn barrel-wide (a chest
    two thirds as wide as the figure is tall at the shoulder line, as deep as a keg); these bring them to a soldier's
@@ -101,7 +101,7 @@ const MARKS = { bars: 'mirialan', diamonds: 'mirialan', lines: 'zabrak' };
 export const EYE_AT = [0.0405, 0.1425, 0.1215];   // a pupil's front, from the head joint
 function sculpted(k, h, o){
   const set = o.fem ? 'woman' : 'man', style = o.style || 'crop', parts = ['face', 'brow'];
-  const joints = { head: h, jaw: k.bone('jaw', h, [0, 0.105, 0.018]), lids: k.bone('lids', h, [0, 0.162, 0.0995]) };
+  const at = o.child ? facePoint : p => p, joints = { head: h, jaw: k.bone('jaw', h, at([0, 0.105, 0.018])), lids: k.bone('lids', h, at([0, 0.162, 0.0995])) };
   if (!o.void) parts.push('eye');
   if (!o.sith) parts.push('iris');
   if (o.hair !== false && CUT[style]) parts.push(CUT[style]);
@@ -109,7 +109,7 @@ function sculpted(k, h, o){
   if (o.scar) parts.push('scar');
   if (o.marks) parts.push(MARKS[o.markStyle] || 'mirialan');
   if (o.horns) parts.push('horns');
-  wear(k, set, parts, joints, key => key === 'lip' && (!o.fem || o.child) ? 'skin' : key);
+  wear(k, set, parts, joints, key => key === 'lip' && (!o.fem || o.child) ? 'skin' : key, o.child);
   k.add(block(0.044, 0.02, 0.02, 0.3), 'black', joints.jaw, [0, -0.052, 0.088], [0, 0, 0], NO_INK);   // the dark of the mouth (shows as it opens)
   if (o.sith) sithEyes(k, h, o, EYE_AT);
   if (o.hair !== false) tied(k, h, style, o.bulk);

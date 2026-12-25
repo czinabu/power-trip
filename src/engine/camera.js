@@ -593,7 +593,7 @@ export function updateCamera(dt){
   if (kw <= 0 && lw <= 0 && shared.waitLens){ RIG.copy(camera.position); turned = shared.waitLens(camera, pp, dt, duelSign); }   // a beaten boss on his knees before you: round to where the two of you show (boss/last-blow.js)
   if (kw <= 0){ PLAY.pos.copy(camera.position); PLAY.quat.copy(camera.quaternion); PLAY.fov = camera.fov; PLAY.yaw = G.yaw; PLAY.at.copy(pp); }
   // a place's first picture, and the way in from it, over all of that (game/first-picture.js)
-  if (!settling && !turned){ RIG.copy(camera.position); turned = shared.opening.step(camera, pp, dt); }
+  if (!settling && !turned){ RIG.copy(camera.position); turned = shared.opening.step(camera, pp, dt) || shared.look.step(camera, pp, dt, kw > 0 || lw > 0); }   // (or the view turned to the objective while its key is held: game/look.js)
 }
 /* THE KILL CAM, like a place's first picture, ONLY OWNS THE PICTURE. Everything that aims does it down the camera (player/aim.js:
    the crosshair's ray), so a burst still going when the shot cut away was fired along the cinematic lens, off to the side. Once a
@@ -601,7 +601,7 @@ export function updateCamera(dt){
 const PLAY = { pos: new THREE.Vector3(), quat: new THREE.Quaternion(), fov: 60, yaw: 0, at: new THREE.Vector3() }, UP = new THREE.Vector3(0, 1, 0), TURN = new THREE.Quaternion();
 export function playLens(){
   bringBack();   // (whoever of yours stood in front of the shot)
-  if ((KC.w <= 0 && !shared.opening.on) || G.mode !== 'play' || G.cutscene || G.paused || G.sbMenu || G.skillSelect || G.sbPlan) return;
+  if ((KC.w <= 0 && !shared.opening.on && !shared.look.on) || G.mode !== 'play' || G.cutscene || G.paused || G.sbMenu || G.skillSelect || G.sbPlan) return;
   const pp = playerPos();
   TURN.setFromAxisAngle(UP, G.yaw - PLAY.yaw);
   camera.position.copy(PLAY.pos).sub(PLAY.at).applyQuaternion(TURN).add(pp);

@@ -173,37 +173,47 @@ def even(M, R, times):
                 if len(nb) < 4: nb = [R[i][b] for b in (j - 1, j + 1)] if 0 < j < len(R[0]) - 1 else [R[a][j] for a in (i - 1, i + 1)] if 0 < i < len(R) - 1 else [R[i][j]]
                 q[R[i][j]] = M.v[R[i][j]].lerp(sum((M.v[k] for k in nb), Vector()) / len(nb), 0.4)
         for k, p in q.items(): M.v[k] = p
-# up: each arch by the angle its plane leans from upright (forward +): how far its top stands from the hinge, its half-width
-FAN = [(15, 0.468, 0.128), (13, 0.480, 0.137), (6, 0.490, 0.148), (-4, 0.499, 0.158), (-15, 0.499, 0.166), (-27, 0.482, 0.172), (-39, 0.452, 0.178), (-50, 0.418, 0.186),
-       (-60, 0.388, 0.196), (-69, 0.368, 0.208), (-77, 0.358, 0.222), (-85, 0.354, 0.236), (-92, 0.352, 0.246), (-98, 0.346, 0.250)]
+# up: each arch by the angle its plane leans from upright (forward +): how far its top stands from the hinge, its half-width.
+# It is a heavy bag that RESTS on the crown of his head, and only stands clear of him in front, behind and at the sides
+FAN = [(15, 0.374, 0.120), (13, 0.385, 0.128), (6, 0.394, 0.136), (-4, 0.404, 0.143), (-15, 0.422, 0.148), (-27, 0.432, 0.156), (-39, 0.414, 0.166), (-50, 0.394, 0.178),
+       (-60, 0.376, 0.192), (-69, 0.363, 0.207), (-77, 0.356, 0.222), (-85, 0.354, 0.236), (-92, 0.352, 0.246), (-98, 0.346, 0.250)]
 def fan(x, k):
     i = min(len(FAN) - 2, int(x)); f = x - i; P = [FAN[max(0, i - 1)][k], FAN[i][k], FAN[i + 1][k], FAN[min(len(FAN) - 1, i + 2)][k]]
     return 0.5 * ((2 * P[1]) + (P[2] - P[0]) * f + (2 * P[0] - 5 * P[1] + 4 * P[2] - P[3]) * f * f + (3 * P[1] - P[0] - 3 * P[2] + P[3]) * f ** 3)
-H_ = Mesh(); RR = []; n = 36; m = 34; collar = Skin(RSK_M)
-for j in range(m + 1):
-    x = j / m * (len(FAN) - 1); ang, R_, w_ = fan(x, 0), fan(x, 1), fan(x, 2); row = []
-    back = smooth(-34, -62, ang); hem = smooth(11.6, 13, x)
-    for i in range(n + 1):
-        a = i / n * math.pi; c, q = math.cos(a), math.sin(a) ** 0.88; sd = 1 if c > 0 else -1; side = abs(c)
-        # swags: cloth slumped behind the neck in deep curves from shoulder to shoulder, fine pulls toward the corners in front
-        sw = math.cos((ang + 7 * math.sin(a * 2 + 0.5)) * 0.262 + 0.6) * back * (1 - hem) * smooth(0.05, 0.4, q)
-        pu = ridge(ang * 0.21 + 2.2 * q + sd * 0.4, 1.7) * smooth(0.95, 0.4, q) * smooth(0.04, 0.2, q) * smooth(1, 4, x) * (1 - back)
-        lean = math.radians(ang + 2.5 * math.sin(a * 2) * smooth(5, 0, x)); r = R_ * q + 0.013 * sw + 0.010 * pu * q
-        X = sd * lerp(HX, w_, smooth(0, 0.42, q)) * side ** 0.70 * (1 + 0.05 * sw + 0.07 * pu)
-        p = Vector((X, HY + r * math.cos(lean), HZ + r * math.sin(lean)))
-        if x > 9:      # its lower edge lies down on the shoulders, then turns under
-            hit, nn = collar.near(p); d = (p - hit).dot(nn); most = lerp(0.06, 0.003, smooth(9, 13, x)); p = p - nn * max(0, d - most) * smooth(8, 12, x)
-        p = laid(p, collar, 0.012 - 0.010 * hem)
-        row.append(H_.vert(p, clamp(0.94 + 0.24 * sw + 0.26 * pu, 0.62, 1.3) * (1.35 if j == 1 else 1.0) * lerp(1, 0.8, hem)))
-    RR.append(row)
-even(H_, RR, 3)
-for a, b in zip(RR, RR[1:]): H_.bridge(a, b, closed=False)
-f = H_.f[(m // 4) * n + n // 2]
-if (H_.v[f[1]] - H_.v[f[0]]).cross(H_.v[f[2]] - H_.v[f[0]]).y < 0: H_.f = [tuple(reversed(q)) for q in H_.f]
-H2, _ = thicken(H_, None, 0.014, 0.30)
+collar = Skin(RSK_M)
 def hoodw(p):
     u = smooth(1.97, 2.13, p.y); w = {k: x * (1 - u) for k, x in cowlw(p).items()}; w['head'] = w.get('head', 0) + u; return top4(w)
-file('jedi__robe__hood__head-hood', H2, [hoodw(p) for p in H2.v], occlude=False, ao=0)
+def raised(name, hair, crown=Skin(SKIN)):
+    """the raised hood, resting on his scalp, or as far over it as his hair is deep (evenly: laid on the locks themselves it went lumpy)"""
+    H_ = Mesh(); RR = []; n = 36; m = 34
+    for j in range(m + 1):
+        x = j / m * (len(FAN) - 1); ang, R_, w_ = fan(x, 0), fan(x, 1), fan(x, 2); row = []
+        R_ += hair * smooth(-75, -35, ang); w_ += 0.4 * hair * smooth(-75, -35, ang)
+        back = smooth(-34, -62, ang); hem = smooth(11.6, 13, x)
+        for i in range(n + 1):
+            a = i / n * math.pi; c, q = math.cos(a), math.sin(a) ** 0.88; sd = 1 if c > 0 else -1; side = abs(c)
+            # swags: cloth slumped behind the neck in deep curves from shoulder to shoulder, fine pulls toward the corners in front
+            sw = math.cos((ang + 7 * math.sin(a * 2 + 0.5)) * 0.262 + 0.6) * back * (1 - hem) * smooth(0.05, 0.4, q)
+            pu = ridge(ang * 0.21 + 2.2 * q + sd * 0.4, 1.7) * smooth(0.95, 0.4, q) * smooth(0.04, 0.2, q) * smooth(1, 4, x) * (1 - back)
+            lean = math.radians(ang + 2.5 * math.sin(a * 2) * smooth(5, 0, x)); r = R_ * q + 0.013 * sw + 0.010 * pu * q
+            X = sd * lerp(HX, w_, smooth(0, 0.42, q)) * side ** 0.70 * (1 + 0.05 * sw + 0.07 * pu)
+            p = Vector((X, HY + r * math.cos(lean), HZ + r * math.sin(lean)))
+            if x > 9:      # its lower edge lies down on the shoulders, then turns under
+                hit, nn = collar.near(p); d = (p - hit).dot(nn); most = lerp(0.06, 0.003, smooth(9, 13, x)); p = p - nn * max(0, d - most) * smooth(8, 12, x)
+            p = laid(p, collar, 0.012 - 0.010 * hem)
+            row.append(H_.vert(p, clamp(0.94 + 0.24 * sw + 0.26 * pu, 0.62, 1.3) * (1.35 if j == 1 else 1.0) * lerp(1, 0.8, hem)))
+        RR.append(row)
+    even(H_, RR, 3)
+    for _ in range(3):      # (0.014 of cloth, and a hair's breadth)
+        H_.v = [laid(p, crown, 0.018 + hair, 0.09) if p.y > 2.12 else p for p in H_.v]; even(H_, RR, 1)
+    H_.v = [laid(p, crown, 0.017 + hair, 0.09) if p.y > 2.12 else p for p in H_.v]
+    for a, b in zip(RR, RR[1:]): H_.bridge(a, b, closed=False)
+    f = H_.f[(m // 4) * n + n // 2]
+    if (H_.v[f[1]] - H_.v[f[0]]).cross(H_.v[f[2]] - H_.v[f[0]]).y < 0: H_.f = [tuple(reversed(q)) for q in H_.f]
+    H2, _ = thicken(H_, None, 0.014, 0.30)
+    file(name, H2, [hoodw(p) for p in H2.v], occlude=False, ao=0)
+raised('jedi__robe__hood__head-hood__!hair-bald+buzz', 0.032)
+raised('jedi__robe__hoodb__head-hood__hair-bald+buzz', 0.0)
 # down: the same bag emptied, rolled round the back of the neck, spread to the points of the shoulders and hanging to the
 # middle of the back. Stations round him from the corner to the spine: (azimuth, its section, out from the neck: (radius, height))
 LIE = [(45, [(0.186, 1.785), (0.188, 1.790), (0.190, 1.792), (0.193, 1.790), (0.196, 1.785), (0.198, 1.780), (0.198, 1.776)]),

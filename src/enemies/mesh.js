@@ -1189,7 +1189,7 @@ export const MODELS = {
   },
   // PURGE LANCER — a lean purge trooper in a short cape, an electro-pike carried point-forward, a finned crest (lancer)
   lancer(k, t){
-    if (imperial(k, t, { helm: 'purge', paint: PURGE_PAINT, build: { chest: 0.96, arm: 0.96 }, crown: (k, h) => { for (const s of [-1, 1]) k.add(shard(0.035, 0.2, 0.1), 'armor2', h, [0.05*s, 0.35, -0.03], [-0.4, 0, 0.25*s]); }, arm: (k, b) => {
+    if (imperial(k, t, { helm: 'purge', paint: PURGE_PAINT, build: { chest: 0.96, arm: 0.96 }, crown: (k, h) => { if (k.kit !== 4) for (const s of [-1, 1]) k.add(shard(0.035, 0.2, 0.1), 'armor2', h, [0.05*s, 0.35, -0.03], [-0.4, 0, 0.25*s]); }, arm: (k, b) => {
       cape(k, [[-0.25,0],[0.25,0],[0.31,-0.9],[0,-1.0],[-0.31,-0.9]], [0, 1.8, -0.2], 0.1);
       sideArm(k, 1, -1, [-0.2, 0, 0.03]); weaponArm(k, t, 1);
     } })) return;

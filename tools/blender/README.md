@@ -90,7 +90,7 @@ body's own surface with `grown()`, then folded), the obi, belt, bracers and boot
   arms held out, one skin over what he wears, then folded down, so its armpits stay open cloth when he raises them. Its long
   folds (`pleat`) run on into the cloth skirts, which `outerRobe` in `src/player/model/jedi.js` hangs: change the two together.
   Under it he wears `tunicin`, the tunic cut back to what the open front and cuffs show. The hood is a fan of arches hinged at
-  the collarbones when up, a roll round the neck with folds to mid back when down. The saber cast, the Choir and the civilians
+  the collarbones when up, resting on his scalp (`hoodb`) or his hair (`hood`), and a roll round the neck with folds to mid back when down. The saber cast, the Choir and the civilians
   wear the same pieces, so run `npc.py` after it.
 
 The skirts and tabard tails are cloth made in code (`model/jedi.js`, `model/cloth.js`).

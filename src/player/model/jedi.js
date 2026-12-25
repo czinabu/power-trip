@@ -235,10 +235,11 @@ export const JEDI_PARTS = withBlender({
     // a Padawan's crop with the learner's braid hanging behind the right ear
     braid(R, k){
       cap(R, k, 0.004, { outline: false });
+      if (k.parts.head === 'hood') return;   // (under a raised hood it is tucked away: it would come through the cloth lying on his head)
       k.keep(() => {
         // (a link to each stretch of the strand it hangs on: hair.js)
-        const [x, y, z] = HEAD_AT(k).braid, step = k.parts.head === 'hood' ? 0.022 : 0.04, at = i => [x + 0.12 * step * i, y + 0.02 - step * i, z + 0.075 * step * i];   // (under a raised hood it is caught up short, or it would come through where the cloth draws in at the neck)
-        const links = k.strands(k.parts.head === 'hood' ? 'tucked' : 'braid', [Array.from({ length: 8 }, (_, i) => at(i))]);
+        const [x, y, z] = HEAD_AT(k).braid, at = i => [x + 0.0048 * i, y + 0.02 - 0.04 * i, z + 0.003 * i];
+        const links = k.strands('braid', [Array.from({ length: 8 }, (_, i) => at(i))]);
         links.forEach((b, i) => i < 6 ? k.add(block(0.026, 0.045, 0.026, 0.45), 'hair', b, [0.0024, -0.02, 0.0015], [0.1 * (i % 2 ? 1 : -1), 0, 0.12])
           : k.add(shard(0.022, 0.04, 0.022), 'hair', b, [0.0024, -0.02, 0.0015], [Math.PI, 0, 0.12]));
       });

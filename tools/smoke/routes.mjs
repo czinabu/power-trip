@@ -18,12 +18,14 @@ const install = () => {
   const free = (k) => document.body.dispatchEvent(new KeyboardEvent('keyup', { key: k, code: 'Key' + k.toUpperCase(), bubbles: true }));
   const tap = (k) => { hold(k); free(k); };
   const face = (x, z, pitch = 0.1) => { G.yaw = Math.atan2(x - P().x, z - P().z); G.pitch = pitch; };
-  // the crosshair onto a point, a correction a frame (the lens sits off his shoulder)
-  const aim = (q, up = 1.2) => { const c = GAME.camera.position, d = GAME.camera.getWorldDirection(c.clone()), w = [q.x - c.x, (q.y || 0) + up - c.y, q.z - c.z], a = Math.atan2(w[0], w[2]) - Math.atan2(d.x, d.z); G.yaw += Math.atan2(Math.sin(a), Math.cos(a)) * 0.6; G.pitch += (Math.asin(d.y) - Math.asin(w[1] / Math.hypot(...w))) * 0.6; };
+  // the crosshair onto a point, a correction a frame (the lens sits off his shoulder), no further up or down than the mouse can go
+  const aim = (q, up = 1.2) => { const c = GAME.camera.position, d = GAME.camera.getWorldDirection(c.clone()), w = [q.x - c.x, (q.y || 0) + up - c.y, q.z - c.z], a = Math.atan2(w[0], w[2]) - Math.atan2(d.x, d.z); G.yaw += Math.atan2(Math.sin(a), Math.cos(a)) * 0.6; G.pitch = Math.max(-0.62, Math.min(1.2, G.pitch + (Math.asin(d.y) - Math.asin(w[1] / Math.hypot(...w))) * 0.6)); };
   const click = () => { T.down(); T.up(); };
   const on = (id) => until(() => { const m = GAME.missionState(); return m.on && m.def && m.def.id === id && G.mode === 'play' && !G.cutscene; }, 1500);
   // a mission, up and running, with nobody on it but whoever the check brings
-  const play = (id) => { GAME.startMission(id); T.tough = true; need(on(id) && R(), id + ' never started, or has no routes'); step(20); quiet(); };
+  const play = (id) => { GAME.startMission(id); T.tough = true; need(on(id) && R(), id + ' never started, or has no routes'); step(20); hush(); quiet(); };
+  // the mission sends nobody of its own: a patrol walking in on a long check stood next to the hero, and F was rightly not offered
+  const hush = () => { const m = GAME.missionState(); need(until(() => m.o && m.s && Object.keys(m.s).length, 900), 'its first objective never began'); const s = m.s; if (s.pace) Object.defineProperty(s.pace, 'mood', { get: () => 'peak', set(){} }), s.pace.hold = Infinity; };
   const quiet = () => { for (const k of ['w', 'a', 's', 'd', ' ']) free(k); player.ride = null; clear(); G.spawnQueue.length = 0; step(4); };
   const bring = (kinds, at, hp = 5000, still = false) => { const out = kinds.map((k, i) => { const p = P().clone(); p.set(at[i][0], 0, at[i][1]); GAME.spawnEnemy(k, p); return enemies.at(-1); }); out.forEach((e, i) => { if (still){ e.dummy = true; e.home = { x: at[i][0], z: at[i][1] }; } }); step(50); for (const e of out){ e.hp = e.maxHp = hp; if (e.state === 'spawn') e.state = 'chase'; } return out; };
   const HOME = 'refuge';
@@ -68,7 +70,8 @@ const install = () => {
         tap('f'); need(player.ride && player.ride.kind === 'winch', 'F did not winch him up'); need(until(() => !player.ride, 200), 'the winch never let go'); step(6);
         need(Math.abs(P().y - m.h) < 0.1 && player.grounded, 'he is at ' + P().y.toFixed(1) + ', the deck at ' + m.h); need(player.highT > G.gt, 'the deck is not high ground'); player.up.jetTier = tier;
         for (let i = 0; i < 6; i++){ face(to.x, to.z); step(1); } need(offer() === 'RIDE THE LINE', 'on the deck F offers ' + offer());
-        const hang = [(m.x + to.x) / 2, (m.z + to.z) / 2], [e] = bring(['grunt'], [hang], 5000, true); const fuel = player.jet = 30, hp = e.hp; let shots = 0, fast = 0;
+        // (off to one side: nobody can look straight down from a cable)
+        const hang = [(m.x + to.x) / 2 - (to.z - m.z) / c.len * 9, (m.z + to.z) / 2 + (to.x - m.x) / c.len * 9], [e] = bring(['grunt'], [hang], 5000, true); const fuel = player.jet = 30, hp = e.hp; let shots = 0, fast = 0;
         face(to.x, to.z); step(1); tap('f'); need(player.ride && player.ride.kind === 'line', 'F did not take hold of the cable');
         for (let i = 0; i < 400 && player.ride; i++){ fast = Math.max(fast, player.ride.v); aim(e.group.position); if (i % 9 === 5){ click(); shots++; } step(1); }
         need(!player.ride && flat(P(), to) < 1.5 && Math.abs(P().y - to.h) < 0.2, 'the ride ended ' + flat(P(), to).toFixed(1) + ' m from the far mast, at ' + P().y.toFixed(1));

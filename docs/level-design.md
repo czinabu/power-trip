@@ -230,8 +230,8 @@ Coming down among foes off your own route catches them out, once an objective or
   routes with no work; a map with no mission uses four stops round its middle.
 - **Nobody needs one.** They are a faster or stronger way to do what can be done on foot. Never put an objective, a pickup
   or a secret where only one hero can get to it.
-- **Where there are none** (`NO_ROUTES`, and `none` in a plan): the long chase, the hubs, the heroes' own ships, the open
-  zones, the missions that are only a duel, and one that says `routes: false` (the Mandalorian's prologue, where the story
+- **Where there are none** (`NO_ROUTES`, and `none` in a plan): the long chase, the Jedi's dojo (an open floor to spar on), the hubs, the heroes' own
+  ships, the open zones, the missions that are only a duel, and one that says `routes: false` (the Mandalorian's prologue, where the story
   has the floor).
 - **Ground that has to be seen whole** (`clear: [[ax, az, bx, bz, half width], …]` on a mission): no mast, no stone and no cable
   over that lane. The scrap yard's keeps them off the arrow Rook left there, which is read from the air.

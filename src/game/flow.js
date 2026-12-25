@@ -64,7 +64,8 @@ import { clearDowned } from './revive.js';
 import { playBossIntro } from './cutscene.js';
 import { coopRun } from '../net/run.js';
 import { resetReadout, beginWave } from './readout.js';
-import { nextChapter, askAtClose, tickChoice, retryChapter } from './campaign.js';
+import { nextChapter, askAtClose, tickChoice, retryChapter, chapterAt } from './campaign.js';
+import { clearHome } from './homecoming.js';
 import { startCalm } from './aftermath.js';
 import { storyBeat, clearComms, commsBusy } from './story.js';
 import { stageHolds } from '../ui/hud-stage.js';
@@ -120,6 +121,7 @@ export function startLevel(idx, opts){
   G.sandbox = !!(opts && opts.sandbox);
   G.hub = !!(opts && opts.hub);   // the hidden temple (game/hub.js): no foes, no waves, no run
   G.zone = (opts && opts.zone) || null; G.zoneFallT = 0;   // an open zone (game/zone.js): a mission's kit, no objectives of its own, roaming fights
+  clearHome();   // (the end of the Mandalorian's story, if that is where this starts from: game/homecoming.js)
   if (!G.hub) for (const fn of runHooks()) fn();   // a run setting off (the hub's welcome tour ends: game/hub-welcome.js), before this mode puts up a panel of its own
   setFoeLook(opts && opts.foeLook);   // a story mission's uniform for the foes it sends (enemies/look.js), or none
   G.squadCap = (opts && opts.squadCap) || 0;   // and the most squadmates its story has (allies/squad.js trooperSquad), or no cap
@@ -678,7 +680,7 @@ export function updateFlow(dt){
         noteWavePoint();
         setPhase('bossfight');
         if (G.checkpoint){ G.checkpoint.boss = diffBossCheckpoint(); G.checkpoint.bossWaveTotal = G.waveTotal; if (!G.endless) autosave('boss checkpoint'); }
-        showBanner('', '...something approaches.', 2.4);
+        showBanner('', (G.chapter >= 0 && chapterAt(G.chapter).comes) || '...something approaches.', 2.4);   // (comes: a story whose last foe has been in sight all along)
         storyBeat('boss');
         spawnBossWhenReady(() => G.mode === 'play' && !shared.boss && !shared.finale, 2400);
       } else {

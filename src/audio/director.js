@@ -27,6 +27,7 @@ import { clamp, rand } from '../utils.js';
 import { HUM_PITCH, BLADE_AUDIO, SABER_PITCH } from './saber.js';
 import { FORM_FAMILY } from '../data/foe-forms.js';
 import { updateForce, innerHz } from './force.js';
+import { helmOn } from '../ui/helm-view.js';
 
 const L = { hum: null, buzz: null, riser: null, riserHiss: null, hum2: null, hiss: null, dark: null, near: [], grind: null, grindLow: null, jet: null, flame: null, motor: null, aim: null };
 let heartT = 0, lastMuffle = 0, prevMode = 'menu';
@@ -274,6 +275,7 @@ export function updateAudio(dt){
     if (G.slowmo < 0.6) hz = Math.min(hz, 3200);
     if (AE.hurtAt && t - AE.hurtAt < 0.22) hz = Math.min(hz, 1300);
     hz = Math.min(hz, innerHz());   // an internal Force power (Mend) pulls the whole world inward; the Force itself stays clear
+    if (helmOn() > 0) hz = Math.min(hz, 900 + (1 - helmOn()) ** 2 * 12000);   // (a helmet coming down over your ears: ui/helm-view.js)
   }
   hz = Math.round(hz / 100) * 100;
   if (hz !== lastMuffle){ setMuffle(hz, hz < 2000 ? 0.04 : 0.18); lastMuffle = hz; }

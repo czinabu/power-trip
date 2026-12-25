@@ -121,8 +121,9 @@ function close(quiet){
 
 /* ---------- Form VII: keep one ---------- */
 // who offers it: the campaign story's voice for the chapter (General Kast, by the chase, in the Jedi's), and the Jedi's
-// story has a word on it about what was just done to Ilsa (data/campaign-jedi.js JEDI_FORK_LINE)
-function forkVoice(){ const c = G.chapter >= 0 && chapterOrder(G.actTwo)[G.chapter]; return c ? storyVoice(undefined, c) : 'MASTER VAEL'; }
+// story has a word on it about what was just done to Ilsa (data/campaign-jedi.js JEDI_FORK_LINE). A Jedi who is a guest in
+// somebody else's story hears it from Vael: it isn't the Armorer's to teach
+function forkVoice(){ const c = G.chapter >= 0 && chapterOrder(G.actTwo)[G.chapter]; return c && !['mando', 'trooper'].includes(storyHero()) ? storyVoice(undefined, c) : 'MASTER VAEL'; }
 const forkLine = () => G.chapter >= 0 && storyHero() === 'jedi' ? storyWords(JEDI_FORK_LINE) : null;
 function renderFork(ids){
   fresh = true;

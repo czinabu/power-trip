@@ -126,13 +126,14 @@ export function victory(afterEpilogue){
   if (newlyUnlocked) payOpened('survival');
   if (gateNew) payOpened('gate');
   if (!gate && ngNow > ngBefore) payOpened('ng');
-  showBanner('YOU WIN', 'Balance restored. The legend grows.', 999);
+  const line = gate ? GATE_WIN : ngRun > 0 ? tierName(ngRun) + ' BEATEN · ' + NG_WORDS.won(ngRun).toUpperCase() : victoryLine();
+  showBanner('YOU WIN', line, 999);
   setTimeout(()=>{
     if (G.mode !== 'victory') return;
     document.exitPointerLock();
     // always raise the win screen (not just in the embedded fallback)
     overlay.style.display = 'flex';
     setOverlayState('victory');
-    document.getElementById('ovsub').textContent = gate ? GATE_WIN : ngRun > 0 ? tierName(ngRun) + ' BEATEN · ' + NG_WORDS.won(ngRun).toUpperCase() : victoryLine();
+    document.getElementById('ovsub').textContent = line;
   }, 1400);
 }

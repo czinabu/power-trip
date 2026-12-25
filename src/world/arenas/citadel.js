@@ -8,18 +8,20 @@ import { shared, hazardZones, solids } from '../../state.js';
 import { spawnBarrel } from '../hazards.js';
 import { arenaKit, seeded } from './kit.js';
 import { spot } from '../spots.js';
+import { helmShapes } from '../small-helm.js';
 
 /* THE IRON CITADEL (half-size 32). An iron-walled yard at the heart of the Magistrate's fortress, open to a sky of
    foundry smoke. Laid out like the other throne fight (world/arenas/sith.js), so the boss comes down off the dais the
    same way:
      · the THRONE at the far end (−z): a seat built of stacked helmets, every one taken from a covert he broke, on three
-       walkable rises; the foundlings' cage beside it;
+       walkable rises, under the iron ring his shield falls from (game/throne.js: he sits there, with Rook beside him, while
+       his Iron Guard is on you); the foundlings' cage beside it;
      · the WALLS past the edge: riveted iron, buttresses, his mark on hanging plates, the Iron Guard watching from the
        walk along the top;
      · two rows of IRON PILLARS down the yard (x ±14), fire baskets on top: wall-kick faces, cover;
      · ARMOUR RACKS and ingot stacks as low cover; the yard's SLAG GRATES vent on a slow, telegraphed cycle;
      · a lift tower in the south-west corner as the overwatch. The player comes in from the south (z +16). */
-export const CITADEL = { half: 32 };
+export const CITADEL = { half: 32, step: [0, -29.6], ring: { z: -32.05, r: 4, h: 7.6 } };   // (step: the top of the three rises, right in front of the seat · ring: the middle of what the shield closes in, how wide, how high it hangs)
 
 export function buildCitadelArena(L){
   const pal = L.pal || {};
@@ -39,12 +41,13 @@ export function buildCitadelArena(L){
   const flame = (x, y, z, s = 1) => { for (let n = 0; n < 3; n++){
     const f = K.deco(new THREE.ConeGeometry(0.34*s, (0.9 + R()*0.6)*s, 7), n % 2 ? fire : ember, x + (n - 1)*0.4*s, y + 0.45*s, z + (R() - 0.5)*0.4*s);
     f.userData.noBake = true; f.userData.passThrough = true; f.castShadow = false; } spot('fire', x, y, z, s); };
-  // a helmet: a dome, a T-visor (facing +z unless turned)
+  // a helmet, facing +z unless turned. Every one was somebody's: each is in the colours its covert wore
+  const CLANS = [[0x8d98a4, 0x5d6874], [0x76818d, 0x8a3a2c], [0x4f6078, 0x8f9aa6], [0x7c3a2e, 0x4a4f57], [0x68704e, 0x9aa09a], [0xa0793a, 0x50463a], [0xa49a86, 0x6e4034], [0x454b56, 0x9b8a4c]]
+    .map(c => c.map(color => new THREE.MeshStandardMaterial({ color, roughness: 0.42, metalness: 0.8 })));
+  const HS = helmShapes(), RC = seeded(29);
   const helmet = (x, y, z, s = 1, ry = 0) => {
-    const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry;
-    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.32*s, 10, 8), R() < 0.7 ? beskar : rivet); dome.scale.y = 1.15; g.add(dome);
-    const t1 = new THREE.Mesh(new THREE.BoxGeometry(0.4*s, 0.08*s, 0.04), visor); t1.position.set(0, 0.04*s, 0.31*s); g.add(t1);
-    const t2 = new THREE.Mesh(new THREE.BoxGeometry(0.08*s, 0.24*s, 0.04), visor); t2.position.set(0, -0.08*s, 0.31*s); g.add(t2);
+    const g = new THREE.Group(), [paint, trim] = CLANS[Math.floor((R() < 0.7 ? RC() * 0.5 : 0.5 + RC() * 0.5) * CLANS.length)]; g.position.set(x, y - 0.05*s, z); g.rotation.y = ry;
+    for (const [geo, m] of [[HS.shell, paint], [HS.trim, trim], [HS.dark, visor]]){ const q = new THREE.Mesh(geo, m); q.scale.setScalar(1.58*s); g.add(q); }
     g.traverse(m => { m.castShadow = true; m.userData.passThrough = true; });   // (a relief on what it sits on: the collision audit skips it)
     shared.arenaGroup.add(g);
     return g;
@@ -79,9 +82,16 @@ export function buildCitadelArena(L){
   }
   { const z = -(H - 0.9);
     K.box(0, z, 1.5, 0.9, 2.2, ironD);   // the seat
+    K.box(0, z + 1.2, 1.1, 0.3, 1.6, beskar, { climbable: true });   // what his boots are on: a block of what he took
     K.box(0, -(off - 0.4), 2.6, 0.6, 7.2, ironD);   // its back, a wall of helmets on it
     for (let y = 3.0; y < 7.2; y += 0.72) for (let x = -2.2; x <= 2.21; x += 0.74) helmet(x + (R() - 0.5)*0.1, y, -(off - 0.4) + 0.75, 0.95);
     for (const sx of [-1, 1]){ K.box(sx*1.7, z, 0.3, 0.9, 3.0, beskar); helmet(sx*1.7, 3.4, z, 1.1); }
+  }
+  // the ring over it all, hung off the wall, that the shield falls from
+  { const { z, r, h } = CITADEL.ring;
+    K.deco(new THREE.TorusGeometry(r, 0.17, 6, 44), ironD, 0, h, z, Math.PI/2);
+    for (const x of [-r*0.72, r*0.72]) K.deco(new THREE.CylinderGeometry(0.06, 0.06, 5.6, 6), ironD, x, h + 2.2, z + 1.1, -0.62, 0, 0);   // (its two stays, up to the wall)
+    for (let a = 0; a < Math.PI*2; a += Math.PI/8) K.deco(new THREE.BoxGeometry(0.24, 0.3, 0.42), rivet, Math.sin(a)*r, h - 0.1, z + Math.cos(a)*r, 0, a, 0);
   }
   // braziers flanking the dais
   for (const sx of [-1, 1]){

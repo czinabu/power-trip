@@ -184,7 +184,8 @@ export function fillCover(L){
       const end = R() < 0.5 ? -1 : 1;
       const w = { x: best.x, z: best.z, hl, ax };
       // the tall block carries on past the low wall's end, in line with it
-      const t = thl ? { x: best.x + (ax ? end * (hl + thl) : 0), z: best.z + (ax ? 0 : end * (hl + thl)), hl: thl } : null;
+      let t = thl ? { x: best.x + (ax ? end * (hl + thl) : 0), z: best.z + (ax ? 0 : end * (hl + thl)), hl: thl } : null;
+      if (t && cfg.sight && Math.abs(t.x) - (ax ? thl : 0.75) < cfg.sight) t = null;   // (a room whose far end you are meant to see: nothing tall down its middle)
       const halfT = 0.75;
       const fp = ax ? { x0: Math.min(w.x - hl, t ? t.x - thl : 1e9), x1: Math.max(w.x + hl, t ? t.x + thl : -1e9), z0: w.z - halfT, z1: w.z + halfT }
                     : { x0: w.x - halfT, x1: w.x + halfT, z0: Math.min(w.z - hl, t ? t.z - thl : 1e9), z1: Math.max(w.z + hl, t ? t.z + thl : -1e9) };

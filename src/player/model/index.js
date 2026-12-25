@@ -29,7 +29,8 @@ import { mergeHero, namedByTarget, MERGE } from './merge.js';
    depth takes it in front to back. Joints never move, so poses, hitboxes and holds are unchanged. */
 export const HERO_FRAME = { arms: 0.8, legs: 0.9, chest: 0.88, waist: 0.88, depth: 0.92 };
 
-// only: one hero's outfit alone, for a picture of them (ui/showcase.js photograph): a third of the work
+// only: one hero's outfit alone, a third of the work: for a picture of them (ui/showcase.js photograph), or a figure that will
+// never be anybody else (a scene's cast: game/cast.js). The heroes themselves switch, so they carry all three
 export function buildHeroModel(target, lookIn = {}, only = null){
   const look = resolveLook(lookIn), bare = { parts: [] };
   const S = makeStyle(look.style, { ...look.jedi.palette, ...look.mando.palette });

@@ -12,6 +12,10 @@
 // chapter that ends on a choice asks it then (game/campaign.js askAtClose), and the marker comes up once it's made, so the
 // exchange on the walk can answer it. HOLD F goes past all of it but the choice.
 //
+// WHAT HE LEFT THERE. In some of the Mandalorian's chapters there is something of Rook's to find first (data/trail.js): the
+// marker goes over that, with words of its own, and the way on comes up once it's been found (game/trail.js runs it). A chapter
+// with no `doorway` closes there: that was the walk. The time limit waits for it. HOLD F while he tells it goes past only that.
+//
 // Every story's campaign (Jedi, Mandalorian, ARC trooper), solo and co-op: the host runs it and its snapshots carry the
 // rally point to the guests (net/foes.js), who see the same marker; whoever reaches it first closes it for everyone, and
 // a guest's upgrade screen waits for it to end (game/campaign.js). A lone mission, survival, training and the sandbox have
@@ -28,13 +32,16 @@
 import { G, shared, enemies, keys } from '../state.js';
 import { setPhase } from './run-state.js';
 import { interactReady } from './interact.js';
-import { inputKeys } from '../engine/gamepad.js';
+import { wordHold } from './word.js';
+import { spendF } from '../engine/input.js';
 import { playerPos } from '../player/helpers.js';
 import { makeBeacon, removeMarker, pulseMarker, heroIn } from './objectives.js';
 import { comms, dropComms, clearComms, clearWords, lineToCome } from './story.js';
 import { answer } from './choices.js';
 import { stageHolds, finishCard } from '../ui/hud-stage.js';
 import { onSetFigures, meetAt } from './onset.js';
+import { trailDue, trailStart, trailOn, trailTelling, trailSkip, trailHud, trailTarget, trailAside, trailAhead } from './trail.js';
+import { homeHud, homeTarget, homeHold } from './homecoming.js';
 import { CALM, CALM_CFG } from '../data/calm.js';
 import { LEVELS } from '../data/levels.js';
 import { chapterOrder, storyHero, storyVoice, forHero } from '../data/campaign.js';
@@ -43,6 +50,7 @@ import { findClearSpawn, groundAt, segBlockedBySolids } from '../world/collision
 import { removeEnemy } from '../enemies/cleanup.js';
 import { burst } from '../fx/particles.js';
 import { MUSIC } from '../audio/music.js';
+import { moveOnHint, moveOnWords } from '../ui/moveon.js';
 import { net, on, send, connected } from '../net/session.js';
 import { templeDoors, doorState, doorFront, doorThrough, openDoors, goThrough, liftFade } from '../world/doorway.js';
 import * as THREE from 'three';
@@ -64,7 +72,7 @@ function exchangeFor(c){
   const def = c.kind === 'mission' && MISSIONS[c.mission], last = def && def.objectives[def.objectives.length - 1];
   const kind = def ? (last && CALM_CFG.after.includes(last.kind) ? last.kind : null) : 'hold';   // (a wave chapter was a hold)
   if (!kind) return false;
-  if (def && c.lines && clearWords(forHero(c.lines.clear, G.hero)).rest.length) return [];
+  if (trailDue() || def && c.lines && clearWords(forHero(c.lines.clear, G.hero)).rest.length) return [];   // (or what he left there has words of its own)
   const pool = book[kind] || book.hold;
   return pool && pool.length ? pool[G.chapter % pool.length] : [];
 }
@@ -125,7 +133,7 @@ export function startCalm(){
   for (const e of enemies){ if (!e.dead && e.group) burst(new THREE.Vector3(e.group.position.x, 1.2, e.group.position.z), 0xffd28a, 10, 4, 3, 0.8); removeEnemy(e); }
   enemies.length = 0; G.spawnQueue.length = 0;
   const door = c.doorway && (c.doorway.at || templeDoors()) ? c.doorway : null;   // (the way on: THE WAY ON above)
-  Object.assign(A, { on: true, guest: false, t: 0, skipT: 0, at: null, said: false, reached: false, lines, door, label: (door && door.label) || (CALM[storyHero()] || CALM.jedi).label || 'REGROUP', who: '' });
+  Object.assign(A, { on: true, guest: false, t: 0, skipT: 0, find: 0, at: null, said: false, reached: false, lines, door, label: (door && door.label) || (CALM[storyHero()] || CALM.jedi).label || 'REGROUP', who: '' });
   G.calm = true;
   setPhase('aftermath', 0);
   MUSIC.setCue('calm');
@@ -146,33 +154,44 @@ export function endCalm(quiet){
 // HOLD F TO MOVE ON: whoever doesn't want the walk can hold F (the pad's Y) and the chapter closes as if they'd reached the
 // marker: the screen goes dark through a doorway, or the upgrade screen comes up. Not while F has a prompt to answer
 const SKIP_HOLD = 1.0;
-const skipWord = () => inputKeys('HOLD F') + ' TO MOVE ON';
 function skipHeld(dt){
   if (keys.f && !interactReady()) A.skipT = (A.skipT || 0) + dt; else A.skipT = 0;
-  return A.skipT >= SKIP_HOLD;
+  if (A.skipT < SKIP_HOLD) return false;
+  spendF(); return true;
 }
 function skipNow(){
-  A.skipT = 0;
+  A.skipT = 0; trailSkip();
   if (shared.askFirst){ clearComms(); finishCard(); return; }   // (the choice is still to come: on to it now)
   if (A.door){ dropMark(); goThrough(() => endCalm(false)); return; }   // (straight into the dark, where the next chapter comes up)
   endCalm(false);
 }
+const skipping = () => moveOnWords((A.skipT || 0) / SKIP_HOLD);
 // for the HUD (ui/hud.js): the line while it runs, and where the waypoint points
 export function calmHud(){
-  if (!A.on) return null;
+  const home = homeHud(); if (home) return home;   // (the last walk of all: game/homecoming.js)
+  if (!A.on && !trailAside()) return null;
+  const find = trailHud(); if (find) return trailTelling() ? { title: find.title, status: A.guest ? '' : skipping() } : { title: find.title, status: find.status + (A.guest ? '' : ' · ' + skipping()) };
   const d = A.door, st = d ? (A.guest ? A.doorSt || 0 : doorState()) : 0;
   let status = !A.at ? 'TAKE A BREATH' : d ? (st ? d.through || 'WALK THROUGH THE DOORS' : d.to || 'WALK TO THE MARKER') : A.reached ? 'REGROUPED' : 'NO RUSH · WALK TO THE MARKER';
-  if (A.t >= CALM_CFG.markAt && !A.guest && st < 2) status += A.skipT > 0 ? ' · MOVING ON ' + '▮'.repeat(Math.ceil(A.skipT / SKIP_HOLD * 5)).padEnd(5, '▯') : ' · ' + skipWord();
+  if (A.t >= CALM_CFG.markAt && !A.guest && st < 2) status += ' · ' + skipping();
   return { title: A.who ? A.label + ' · ' + A.who : A.label, status };
 }
-export const calmTarget = () => A.on && A.at ? A.at : null;
+export const calmTarget = () => homeTarget() || (A.on ? trailTarget() || A.at : null);
 
 // once a frame of play (main.js)
 export function updateAftermath(dt){
+  moveOnHint(homeHold() ?? wordHold() ?? (trailTelling() && !G.coopGuest && G.mode === 'play' ? (A.skipT || 0) / SKIP_HOLD : null));
   if (G.mode === 'menu' || G.chapter < 0){ if (A.on || A.mark) endCalm(true); A.then = null; if (G.mode === 'menu') liftFade(); return; }
   if (A.guest || G.coopGuest){ updateGuest(dt); return; }
+  if (trailAside() && dt > 0){ if (skipHeld(dt)){ A.skipT = 0; trailSkip(); } return; }   // (one that isn't found in the quiet: game/trail.js)
   if (!A.on || dt <= 0) return;
   A.t += dt;
+  // what he left there comes first (WHAT HE LEFT THERE above)
+  if (!A.find && !A.at && markDue() && trailDue() && trailStart()) A.find = 1;
+  if (A.find === 1){
+    if (trailOn()){ A.t = Math.min(A.t, CALM_CFG.markAt); if (skipHeld(dt)){ if (trailTelling()){ A.skipT = 0; trailSkip(); } else skipNow(); } return; }
+    A.find = 2; A.t = CALM_CFG.markAt; if (!A.door){ endCalm(false); return; }
+  }
   if (!A.at && markDue()){
     const r = rallySpot();
     A.at = { x: r.x, z: r.z }; A.who = r.who;
@@ -242,7 +261,7 @@ function updateGuest(dt){
     const p = playerPos();
     if (Math.hypot(p.x - A.at.x, p.z - A.at.z) < CALM_CFG.reach){ A.reached = true; A.sent = true; if (connected()) send({ t: 'afr' }); }
   }
-  if (A.then && !A.on && !shared.askFirst && !stageHolds() && (A.seen || (A.wait -= dt) <= 0)){ const f = A.then; A.then = null; f(); }   // (no calm came, or it ended)
+  if (A.then && !A.on && !shared.askFirst && !stageHolds() && !trailAhead() && (A.seen || (A.wait -= dt) <= 0)){ const f = A.then; A.then = null; f(); }   // (no calm came, or it ended)
   if (!G.coopGuest && A.guest){ A.on = false; A.at = null; G.calm = false; dropMark(); A.guest = false; }   // (left the host's run)
 }
 // the host: a guest reached the rally point (it counts as there once the exchange has had its say)

@@ -96,8 +96,9 @@ export function actOff(R){
   R.armR.sh.position.y -= L.up; R.armL.sh.position.y -= L.up;
   L.on = false;
 }
-/* helmet: his face is covered · hands: { R, L } which hands are free to talk with (0..1) */
-export function actOn(R, target, { helmet = false, hands = { R: 0, L: 0 } } = {}){
+/* helmet: his face is covered · hands: { R, L } which hands are free to talk with (0..1) · held: a hand is on something in
+   the world (0..1), so the trunk that carries it stays where it was and only the head acts */
+export function actOn(R, target, { helmet = false, hands = { R: 0, L: 0 }, held = 0 } = {}){
   const A = target.acting;
   if (!A || A.idle) return;
   let L = laid.get(R); if (!L) laid.set(R, L = { v: new Float32Array(21), up: 0, on: false });
@@ -111,12 +112,13 @@ export function actOn(R, target, { helmet = false, hands = { R: 0, L: 0 } } = {}
   v[2] = (E.roll * (Math.floor(A.seed) % 2 ? 1 : -1) + tk * Math.sin(t * 0.9 + 1) * 0.045) * big;
   v[3] = (E.chest * 1.4 + w * 0.045) * big; v[4] = tk * Math.sin(t * 0.8) * 0.06 * big; v[5] = 0;
   v[6] = E.chest * 0.4 * big; v[7] = 0; v[8] = 0;
+  for (const i of [3, 4, 6]) v[i] *= 1 - held;
   for (const [side, i, m] of [['R', 9, 1], ['L', 15, -1]]){
     const a = A.arms[side], n = a[4] * hands[side], g = R['arm' + side], s = g.sh.rotation, e = g.el.rotation;
     v[i] = (a[0] - s.x) * n; v[i + 1] = (a[1] * -m - s.y) * n; v[i + 2] = (a[2] * m - s.z) * n;
     v[i + 3] = (a[3] - e.x) * n; v[i + 4] = -e.y * n; v[i + 5] = -e.z * n;
   }
-  L.up = clamp(E.lift * 0.022 + w * 0.006, -0.014, 0.03) * (helmet ? 1.4 : 1);
+  L.up = clamp(E.lift * 0.022 + w * 0.006, -0.014, 0.03) * (helmet ? 1.4 : 1) * (1 - held);
   JOINTS(R).forEach((r, i) => { r.x += v[i * 3]; r.y += v[i * 3 + 1]; r.z += v[i * 3 + 2]; });
   R.armR.sh.position.y += L.up; R.armL.sh.position.y += L.up;
   L.on = true;

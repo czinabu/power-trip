@@ -85,28 +85,32 @@ const segDist = (x, z, [ax, az, bx, bz]) => {
   const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
   return dist(x, z, ax + dx * t, az + dz * t);
 };
-/* nothing solid between y0 and y1 over the square of half width h round (x, z)? */
-function openAir(x, z, h, y0, y1){
-  for (const c of solids){
-    if (c.mound || c.h <= y0 || (c.y0 || 0) >= y1) continue;
-    if (Math.abs(x - c.x) < h + (c.box ? c.hx : c.r) && Math.abs(z - c.z) < h + (c.box ? c.hz : c.r)) return false;
-  }
-  return true;
-}
-const onHill = (x, z) => solids.some(c => c.mound && moundY(c, x, z) > 0.05);
-
-/* the floor as a grid of cells, each with its gap to the nearest solid thing: the masts, the stones and the positions
-   are all fitted on it */
+/* the floor as a grid of cells, each with its gap to the nearest solid thing (`MOST` m is as far as anybody asks): the
+   masts, the stones and the positions are all fitted on it. The solids are laid onto the grid, never looked up cell by
+   cell: a big map has ten thousand cells and a thousand solids */
+const MOST = 4.2;
 function floorGrid(hx, hz){
   const S = Math.max(hx, hz) > 60 ? 1.5 : 1, nx = Math.floor((hx * 2 - 4) / S), nz = Math.floor((hz * 2 - 4) / S);
   const G = { S, nx, nz, x0: -(nx - 1) * S / 2, z0: -(nz - 1) * S / 2, gap: new Float32Array(nx * nz) };
-  const list = shared.openGround ? solids.concat(shared.openGround) : solids;
-  for (let j = 0, k = 0; j < nz; j++) for (let i = 0; i < nx; i++, k++){
-    const x = G.x0 + i * S, z = G.z0 + j * S;
-    G.gap[k] = onHill(x, z) ? 0 : Math.min(floorGap(x, z, list), hx - Math.abs(x), hz - Math.abs(z));
-  }
   G.at = (x, z) => { const i = Math.round((x - G.x0) / S), j = Math.round((z - G.z0) / S); return i < 0 || j < 0 || i >= nx || j >= nz ? -1 : j * nx + i; };
   G.x = (k) => G.x0 + (k % nx) * S; G.z = (k) => G.z0 + Math.floor(k / nx) * S;
+  // fn(k, x, z) for every cell nearer than r to solid c's square
+  G.by = (c, r, fn) => {
+    const ex = r + (c.mound ? Math.max(c.a, c.b) : c.box ? c.hx : c.r), ez = r + (c.mound ? Math.max(c.a, c.b) : c.box ? c.hz : c.r);
+    const i1 = Math.min(nx - 1, Math.floor((c.x + ex - G.x0) / S)), j1 = Math.min(nz - 1, Math.floor((c.z + ez - G.z0) / S));
+    for (let j = Math.max(0, Math.ceil((c.z - ez - G.z0) / S)); j <= j1; j++) for (let i = Math.max(0, Math.ceil((c.x - ex - G.x0) / S)); i <= i1; i++){
+      const x = G.x0 + i * S, z = G.z0 + j * S;
+      if (Math.abs(x - c.x) < ex && Math.abs(z - c.z) < ez) fn(j * nx + i, x, z);
+    }
+  };
+  for (let k = 0; k < G.gap.length; k++){ const x = G.x(k), z = G.z(k); G.gap[k] = Math.min(MOST, floorGap(x, z, []), hx - Math.abs(x), hz - Math.abs(z)); }   // (no solids: the hazards, vents and drums)
+  for (const c of shared.openGround ? solids.concat(shared.openGround) : solids){
+    if (c.mound) G.by(c, 0, (k, x, z) => { if (moundY(c, x, z) > 0.05) G.gap[k] = Math.min(G.gap[k], 0); });
+    else if (!(c.y0 > 3)) G.by(c, MOST, (k, x, z) => {
+      const d = c.box ? Math.hypot(Math.max(0, Math.abs(x - c.x) - c.hx), Math.max(0, Math.abs(z - c.z) - c.hz)) : Math.hypot(x - c.x, z - c.z) - c.r;
+      if (d < G.gap[k]) G.gap[k] = d;
+    });
+  }
   return G;
 }
 
@@ -162,13 +166,13 @@ const clearSpan = (a, b) => {
   return true;
 };
 function mastSites(L, G, keep, lanes, spawn){
-  const H = LINE.low[L.layout] ?? LINE.deck, out = [];
+  const H = LINE.low[L.layout] ?? LINE.deck, out = [], shut = new Uint8Array(G.gap.length);
+  for (const c of solids) if (!c.mound && c.h > 0.2 && !(c.y0 >= H + LINE.cable + 0.5)) G.by(c, LINE.half + 0.9, (k) => { shut[k] = 1; });   // (something solid in the air a mast takes)
   for (let k = 0; k < G.gap.length; k++){
-    if (G.gap[k] < LINE.gap) continue;
+    if (shut[k] || G.gap[k] < LINE.gap) continue;
     const x = G.x(k), z = G.z(k);
     if (keep.some(([px, pz, r]) => dist(x, z, px, pz) < (r || 0) + LINE.keep) || lanes.some(l => segDist(x, z, l) < l[4])) continue;
     if (dist(x, z, spawn.x, spawn.z) < 6) continue;
-    if (!openAir(x, z, LINE.half + 0.9, 0.2, H + LINE.cable + 0.5)) continue;
     out.push({ x, z, h: H, gap: Math.min(4, G.gap[k]) });
   }
   return out;
@@ -315,14 +319,11 @@ function leapable(stones, top){
 }
 function planPaths(G, stops, keep, lanes, spawn, masts){
   const paths = [], used = [], n = G.gap.length, fits = new Uint8Array(n), roof = new Float32Array(n).fill(99), room = PATH.half + PATH.gap;
+  const tall = new Float64Array(n);   // the tallest thing on the floor under a stone here, and (roof) the lowest overhead
+  for (const c of solids) if (!c.mound) G.by(c, PATH.half + 0.15, (k) => { if (c.y0 >= 2) roof[k] = Math.min(roof[k], c.y0); else tall[k] = Math.max(tall[k], c.h); });
   for (let k = 0; k < n; k++){
-    const x = G.x(k), z = G.z(k), half = PATH.half + 0.15;
-    let top = 0;
-    for (const c of solids){
-      if (c.mound || Math.abs(x - c.x) >= half + (c.box ? c.hx : c.r) || Math.abs(z - c.z) >= half + (c.box ? c.hz : c.r)) continue;
-      if (c.y0 >= 2) roof[k] = Math.min(roof[k], c.y0); else top = Math.max(top, c.h);
-    }
-    if (roof[k] < PATH.low + PATH.head || top > PATH.over || masts.some(m => dist(x, z, m.x, m.z) < 2.4)) continue;
+    const x = G.x(k), z = G.z(k);
+    if (roof[k] < PATH.low + PATH.head || tall[k] > PATH.over || masts.some(m => dist(x, z, m.x, m.z) < 2.4)) continue;
     fits[k] = G.gap[k] >= room && !keep.some(([px, pz, r]) => dist(x, z, px, pz) < Math.min(r || 0, 3) + PATH.keep) && !lanes.some(l => l[5] && segDist(x, z, l) < l[5]) ? 2 : 1;
   }
   const cell = (k) => fits[k] && used.some(([x, z]) => dist(G.x(k), G.z(k), x, z) < 3.4) ? 0 : fits[k];   // (one path never crosses another)

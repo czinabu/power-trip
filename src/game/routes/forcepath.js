@@ -229,7 +229,7 @@ function stand(dt){
 
 export const forcepath = {
   color: PATH_COLOR,
-  told: { title: 'THE FORCE PATH', text: 'F at a marked stone tears a path out of the floor. Hold W to run it, strike or jump off it, and let each stone fall on whoever is below.' },
+  told: { title: 'THE FORCE PATH', text: (key) => key('F') + ' raises the stones. Hold ' + key('W') + ' to run across them.' },
   offer(p){
     const n = player.grounded && p.y < 0.6 ? endBy(p, PATH.reach) : null;
     if (!n || enemies.some(e => live(e) && dist(e.group.position, p) < 3.2)) return null;   // (with somebody on top of him, F stays Force Push)

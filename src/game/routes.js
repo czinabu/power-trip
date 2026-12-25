@@ -10,15 +10,16 @@ import { onInteract, INTERACT_KEY } from './interact.js';
 import { inputKeys } from '../engine/gamepad.js';
 import { scene, camera } from '../engine/renderer.js';
 import { showBanner } from '../ui/banners.js';
+import { bannerAt, popupHooks } from '../ui/popups.js';
 import { INK } from '../world/ink.js';
-import { profileOf } from './profile.js';
+import { profileOf, saveProfile } from './profile.js';
 import { highline } from './routes/highline.js';
 import { forcepath } from './routes/forcepath.js';
 import { squadposts } from './routes/posts.js';
 import { resetArrive } from './routes/arrive.js';
 
 const WAYS = { mando: highline, jedi: forcepath, trooper: squadposts };
-const R = { map: null, offer: null, el: null, shown: '', mark: null, t: 0 };
+const R = { map: null, offer: null, el: null, shown: '', mark: null, t: 0, told: 0 };
 const live = () => G.mode === 'play' && !G.paused && !G.cutscene && !G.skillSelect && !G.hub && !player.downed;
 const free = () => live() && !player.ride && !player.slamming && !player.saberLock && !player.fin && !player.mantle && !player.hang && !player.grappleActive;
 
@@ -36,16 +37,22 @@ export function updateRoutes(dt){
   const way = WAYS[G.hero], p = playerPos();
   if (dt > 0 || !live()) R.offer = R.map && way && free() ? way.offer(p) : null;
   if (dt > 0 && R.map) for (const w of Object.values(WAYS)) w.update(dt);
-  if (way && way.told && !G.training && live() && (R.offer || (way.first && way.first()))) teach(way);
+  if (R.map && way && !G.training && live()) teach(way, R.offer || (way.first && way.first()));
   draw(way);
   mark(dt, way, p);
 }
-// the first time a hero stands at one, ever: what it is
-function teach(way){
-  const p = profileOf();
+// the first time a hero stands at one, ever: what it is. It waits for a banner that's up, and is said again another time if
+// one cuts it short
+function teach(way, near){
+  const p = profileOf(), now = performance.now();
   if (p.routeTold) return;
-  p.routeTold = 1;
-  showBanner(way.told.title, way.told.text, 4.2, { kicker: 'YOUR WAY' });
+  if (R.told){
+    if (bannerAt.t !== R.told) R.told = 0;
+    else if (now - R.told > 2600){ p.routeTold = 1; saveProfile(); }
+  } else if (near && !popupHooks.bannerUp()){
+    showBanner(way.told.title, way.told.text(inputKeys), 5, { kicker: 'YOUR WAY' });
+    R.told = bannerAt.t;
+  }
 }
 function draw(way){
   const o = R.offer;

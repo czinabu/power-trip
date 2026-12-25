@@ -160,7 +160,7 @@ function rideOver(r, why){
 /* ---------- what F would do from here ---------- */
 export const highline = {
   color: LINE_COLOR,
-  told: { title: 'THE HIGH LINE', text: 'F at a mast takes you up. Ride the cable over the fight with W, shoot as you go, and let go with SPACE.' },
+  told: { title: 'THE HIGH LINE', text: (key) => key('F') + ' winches you up. Hold ' + key('W') + ' to ride the cable, ' + key('SPACE') + ' lets go.' },
   offer(p){
     const m = deckUnder(p);
     if (m){ const f = fwd(), l = cableFrom(m, f.x, f.z); return l && { words: 'RIDE THE LINE', act: () => ride(m, l.to, l.c, along(m, l, p)) }; }

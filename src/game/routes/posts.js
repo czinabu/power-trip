@@ -20,7 +20,7 @@ import { playerPos } from '../../player/helpers.js';
 import { gainCP } from '../../player/trooper/command.js';
 import { allies } from '../../allies/squad.js';
 import { aimed, bestFor, posts, postOf, onPost } from '../../allies/stations.js';
-import { profileOf } from '../profile.js';
+import { profileOf, saveProfile } from '../profile.js';
 import { S, sfx } from '../../audio/sfx.js';
 import { tutEvent } from '../tutor-bus.js';
 import { arrive } from './arrive.js';
@@ -55,7 +55,7 @@ function inSight(f){
 
 export const squadposts = {
   color: POST_COLOR,
-  told: { title: 'SQUAD POSITIONS', text: 'A blue figure marks where a clone does the most good: up high, on the gun line, or on the flank. Look at one and tap your orders button to send a man.' },
+  told: { title: 'SQUAD POSITIONS', text: (key) => 'Look at a blue figure and tap ' + key('MMB') + ': a clone goes there.' },
   first: () => H.figs.some(f => f.p && !f.man && f.show > 0.9),
   // looking at one with a man free to go
   offer(){
@@ -108,7 +108,7 @@ function look(dt){
 function arrivals(){
   for (const p of posts()){
     const a = allies.find(o => postOf(o) === p), on = !!a && onPost(a);
-    if (a && !H.sent.has(p.i)){ H.sent.add(p.i); if (isTrooper()) told()[p.kind] = (told()[p.kind] || 0) + 1; }
+    if (a && !H.sent.has(p.i)){ H.sent.add(p.i); if (isTrooper() && (told()[p.kind] || 0) < POST.named){ told()[p.kind] = (told()[p.kind] || 0) + 1; saveProfile(); } }
     else if (!a) H.sent.delete(p.i);
     if (on && !H.on.has(p.i)){
       H.on.add(p.i);
@@ -160,16 +160,20 @@ function figure(){
   const body = new THREE.BufferGeometry();
   body.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); body.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); body.setIndex(idx);
   body.computeVertexNormals();
-  // the ink round it: the same skin, a finger's width out
-  const hull = body.clone(), N = hull.attributes.normal, Q = hull.attributes.position;
-  for (let i = 0; i < Q.count; i++) Q.setXYZ(i, Q.getX(i) + N.getX(i) * 0.02, Q.getY(i) + N.getY(i) * 0.02, Q.getZ(i) + N.getZ(i) * 0.02);
-  return parts = { body, hull, ring: new THREE.RingGeometry(0.62, 0.7, 32).rotateX(-Math.PI / 2), edge: new THREE.RingGeometry(0.58, 0.74, 32).rotateX(-Math.PI / 2) };
+  return parts = { body, ring: new THREE.RingGeometry(0.62, 0.7, 32).rotateX(-Math.PI / 2), edge: new THREE.RingGeometry(0.58, 0.74, 32).rotateX(-Math.PI / 2) };
+}
+// the ink round it: a finger's width up close and wider the further off he is, so he holds his shape against snow
+function outline(){
+  const m = new THREE.MeshBasicMaterial({ color: INK, side: THREE.BackSide, transparent: true });
+  m.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = position + normal * 0.02 * max(1.0, distance((modelMatrix * vec4(position, 1.0)).xyz, cameraPosition) / 9.0);'); };
+  m.customProgramCacheKey = () => 'postink';
+  return m;
 }
 function makeFig(){
-  const K = figure(), g = new THREE.Group(), skin = holoMaterial(1, clock), ink = holoMaterial(0, clock, THREE.BackSide);
+  const K = figure(), g = new THREE.Group(), skin = holoMaterial(1, clock), ink = outline();
   skin.vertexColors = true; skin.color.set(0xffffff);
   const flatMat = (c) => new THREE.MeshBasicMaterial({ color: c, transparent: true, toneMapped: false, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-  const body = new THREE.Mesh(K.body, skin), hull = new THREE.Mesh(K.hull, ink), edge = new THREE.Mesh(K.edge, flatMat(INK)), ring = new THREE.Mesh(K.ring, flatMat(POST_COLOR));
+  const body = new THREE.Mesh(K.body, skin), hull = new THREE.Mesh(K.body, ink), edge = new THREE.Mesh(K.edge, flatMat(INK)), ring = new THREE.Mesh(K.ring, flatMat(POST_COLOR));
   hull.renderOrder = 1; edge.renderOrder = 1; ring.renderOrder = 2;
   edge.position.y = 0.1; ring.position.y = 0.105;
   g.add(body, hull, edge, ring); g.visible = false;

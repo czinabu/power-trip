@@ -116,6 +116,14 @@ const install = () => {
         // with somebody on top of him F stays his own
         const [e] = bring(['grunt'], [[st[0][0] + 1.6, st[0][1] + 1.2]]); step(2); need(flat(e.group.position, P()) > 3.2 || !offer(), 'a foe on top of him, and F still offers the path');
       },
+      // run to its end and down among them: they're caught looking the wrong way, the once
+      land(){
+        play(HOME); const p = [...R().paths].sort((a, b) => b.stones.length - a.stones.length)[0], st = p.stones, n = st.length, z = st[n - 1], d = [z[0] - st[n - 2][0], z[1] - st[n - 2][1]], l = Math.hypot(...d); routes.reset();
+        let at = 0; const run = () => { put(...st[0]); face(...st[1]); player.force = 100; need(until(() => offer(), 700), 'it is not offered'); tap('f'); hold('w'); at = 0; };
+        run(); const L = bring(['blaster', 'blaster', 'grunt'], [[3, 5], [-3, 5], [0, 7]].map(([u, v]) => [z[0] + (d[0] * v - d[1] * u) / l, z[1] + (d[1] * v + d[0] * u) / l])); let caught = 0;
+        need(until(() => at === n - 1 && !player.ride && player.grounded && P().y < 1.2, 500, () => { if (player.ride && player.ride.n) at = player.ride.n.k; const q = at < n - 1 ? st[at + 1] : [z[0] + d[0], z[1] + d[1]]; if (Math.hypot(q[0] - P().x, q[1] - P().z) > 0.6) face(...q); }), 'he never came down off its end'); step(1); free('w');
+        for (const e of L) if (e.state === 'stagger' && e.st > 1.2) caught++; need(caught, 'he came down among them, and nobody was caught out (' + L.map(e => e.state + ' ' + flat(e.group.position, P()).toFixed(1) + ' m').join(', ') + ')'); note(caught + ' caught out');
+      },
       // every way off it: the jump, the cut in the air, off the side
       off(){
         play(HOME); const p = [...R().paths].sort((a, b) => b.stones.length - a.stones.length)[0], st = p.stones, n = st.length, d = [st[1][0] - st[0][0], st[1][1] - st[0][1]], l = Math.hypot(...d);

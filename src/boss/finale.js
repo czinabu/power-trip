@@ -365,6 +365,12 @@ function setHudPhase(p, def){
   H.ph.textContent = 'PHASE ' + ROMAN[p] + ' · ' + (def.phases ? def.phases[p - 1] : '');
   H.wrap.dataset.phase = p;
 }
+// what he is in the middle of, in place of his phase's name (his set piece: boss/marshal-order.js), or null: his phase again
+export function hudSay(line){
+  const e = shared.finale, H = e && hudEls(), R = H && (e.fin || REG()[e.finId]);
+  if (!R) return;
+  if (line) H.ph.textContent = line; else setHudPhase(e.fin ? e.fin.phase : guestNet.phase || 1, R.def);
+}
 function hideHud(){
   const H = hudEls(); if (!H) return;
   H.wrap.style.display = 'none'; H.wrap.classList.remove('finale');
@@ -615,7 +621,7 @@ const DEFEAT = {
     for (let i = bolts.length - 1; i >= 0; i--){ if (!bolts[i].friendly){ scene.remove(bolts[i].mesh); bolts.splice(i, 1); } }
     driveBack(e, CLEAR.fall);   // (out of reach of a blade at rest: boss/stand-clear.js)
     beginLastBlow(e, F.def, F.D.look, { onWait: hideHud, onDone: (spared) => finish(e, spared) });
-    cutClear(e, CLEAR.fall, () => killCam('boss', e));   // his fall, side-on and slowed (engine/killcam.js): the field is clear by now
+    cutClear(e, CLEAR.fall, () => (F.D.look.fall && F.D.look.fall()) || killCam('boss', e));   // his fall, side-on and slowed (engine/killcam.js): the field is clear by now
     showBanner(F.def.beatenLine || (F.def.name + ' IS BEATEN'), '', 3.2);
     S.roar(e.group.position, false, e, true); S.boom(e.group.position, 2); MUSIC.bossFinish();
     F.D.look.defeatStart && F.D.look.defeatStart(e, M);
@@ -720,7 +726,7 @@ export function finaleNet(m){
     const pe = puppetOfNid(m.n);
     bossDown(); if (D) noteTrophy(D.def.id);
     if (pe && D) puppetBeaten(pe, D); else teardown();
-    if (pe){ pe.driven = typeof m.x === 'number' && typeof m.z === 'number' ? { x: m.x, z: m.z } : null; cutClear(pe, CLEAR.fall, () => killCam('boss', pe)); pe.driven = null; }   // (where the blow is driving him to: the snapshots bring him there)
+    if (pe){ pe.driven = typeof m.x === 'number' && typeof m.z === 'number' ? { x: m.x, z: m.z } : null; cutClear(pe, CLEAR.fall, () => (D && D.look.fall && D.look.fall()) || killCam('boss', pe)); pe.driven = null; }   // (where the blow is driving him to: the snapshots bring him there)
     MUSIC.bossFinish(); if (D) showBanner(D.def.beatenLine || (D.def.name + ' IS BEATEN'), '', 3.2);
     return;
   }

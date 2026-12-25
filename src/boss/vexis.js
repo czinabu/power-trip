@@ -18,6 +18,8 @@ import { G, player } from '../state.js';
 import { V3, clamp, rand } from '../utils.js';
 import { scene } from '../engine/renderer.js';
 import { VEXIS } from '../data/bosses.js';
+import { offArmOut, armRest } from './free-arm.js';
+export { offArmOut };
 import { turnTo, hurtHero, repulseRing, throwBack, roomMove, followWith, spentAt } from './finale.js';
 import { staggerEnemy, damageEnemy } from '../enemies/damage.js';
 import { tellFx } from '../fx/tells.js';
@@ -39,28 +41,6 @@ const flatD = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const net = (k, e, extra) => { if (hooks.fin) hooks.fin({ k, n: e.nid, ...extra }); };
 
 /* ---------------- the body: arms posed over the AI's (this runs after it, every frame of a move) ---------------- */
-/* the free (left) arm out at the hero, palm open; k 0 → at rest, 1 → fully out. lift raises it over the head. His body's own pose
-   puts that arm back at his side every frame (enemies/upper.js), so how far it has come is kept here (userData.armOut), and once a
-   move is done with it armRest lets it down again */
-export function offArmOut(e, k, lift = 0, dt = 1 / 60){
-  const u = e.group.userData, a = u.offArm, el = u.elbowOff;
-  if (!a) return;
-  const O = u.armOut || (u.armOut = { x: a.rotation.x, z: a.rotation.z, el: el ? el.rotation.x : 0 });
-  O.x = damp(O.x, -1.45 * k - lift * 1.3, dt, 14); O.z = damp(O.z, -0.12 * k - lift * 0.25, dt, 14); O.el = damp(O.el, 0, dt, 14);
-  O.held = true; layArm(u, O);
-}
-const layArm = (u, O) => { u.offArm.rotation.x = O.x; u.offArm.rotation.z = O.z; if (u.elbowOff) u.elbowOff.rotation.x = O.el; };
-// every frame, before his move has its say: the arm stays where the move left it, or comes back down to his own pose
-function armRest(e, dt){
-  const u = e.group.userData, O = u.armOut, a = u.offArm, el = u.elbowOff;
-  if (!O || !a) return;
-  if (!O.held){
-    const x = a.rotation.x, z = a.rotation.z, b = el ? el.rotation.x : 0;
-    O.x = damp(O.x, x, dt, 9); O.z = damp(O.z, z, dt, 9); O.el = damp(O.el, b, dt, 9);
-    if (Math.abs(O.x - x) + Math.abs(O.z - z) + Math.abs(O.el - b) < 0.02){ u.armOut = null; return; }
-  }
-  O.held = false; layArm(u, O);
-}
 export function swordArm(e, x, dt, r = 12){
   const u = e.group.userData;
   if (u.weaponArm) u.weaponArm.rotation.x = damp(u.weaponArm.rotation.x, x, dt, r);

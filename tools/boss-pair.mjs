@@ -2,7 +2,7 @@
 // TWO PLAYERS AT THE LAST BOSS: two browsers joined over a local PeerServer, on the BUILT game with the drawing off, for the tests
 // of those fights in co-op.
 //   const R = await bossPair(port)
-//   R.atTheThrone({ guest, before })   a Jedi hosts the story's last chapter, up to its boss, with a partner in it ('mando' unless
+//   R.atTheThrone({ guest, before, host, boss })   a Jedi (or `host`: and then his `boss`) hosts the story's last chapter, up to its boss, with a partner in it ('mando' unless
 //                                      told otherwise) → { host, guest }. before(host): what the fight has been through by the time
 //                                      the partner comes in
 //   R.until(page, fn, seconds, what)   waits for it on that page, with whatever pops up by itself put away on both (never a story's
@@ -52,7 +52,7 @@ export async function bossPair(port){
     const at = []; for (const k in pages) at.push(k + ' ' + JSON.stringify(await pages[k].evaluate(info).catch(e => e.message)));
     throw new Error(what + ' never happened · ' + at.join(' · '));
   }
-  async function atTheThrone({ guest: hero = 'mando', before = null } = {}){
+  async function atTheThrone({ guest: hero = 'mando', before = null, host: lead = 'jedi', boss = 'vexis' } = {}){
     for (const k in pages){ await pages[k].context().close(); delete pages[k]; }
     const host = await open('host'), guest = await open('guest');
     await host.click('#mode-coop'); await host.click('#coophost');
@@ -62,12 +62,13 @@ export async function bossPair(port){
     for (const p of [host, guest]) await p.waitForFunction(() => /Connected/.test(document.getElementById('coopstatus').textContent), null, poll);
     await host.click('#coopclose');
     const intoPlay = async (page) => { for (let i = 0; i < 20 && !(await page.evaluate(() => GAME.G.mode === 'play')); i++){ if (await page.isVisible('#goText')) await page.click('#goText', { timeout: 2000 }).catch(() => {}); await page.waitForTimeout(500); } };
-    await host.$eval('#mode-campaign', el => el.click()); await host.$eval('#hero-jedi', el => el.click()); await intoPlay(host);
+    await host.$eval('#mode-campaign', el => el.click()); await host.$eval('#hero-' + lead, el => el.click()); await intoPlay(host);
     pages.host = host;
     await until(host, () => GAME.G.mode === 'play' && !GAME.G.cardUp, 30, 'the host\'s campaign');
     // (his checkpoint at the boss, as a fall to him leaves it: straight to the throne)
-    await host.evaluate(() => { const { G } = GAME, list = GAME.chapters(), pos = list.length - 1; G.checkpoint = { idx: list[pos].level, ch: pos, waveTotal: 24, boss: true, bossWaveTotal: 28 }; GAME.startChapter(pos, { retry: true }); });
-    const up = () => until(host, () => !!GAME.finale && !GAME.G.cutscene, 90, 'the boss on the host');
+    await host.evaluate(() => { const { G } = GAME, list = GAME.chapters(), pos = list.length - 1; if (list[pos].kind !== 'mission') G.checkpoint = { idx: list[pos].level, ch: pos, waveTotal: 24, boss: true, bossWaveTotal: 28 }; GAME.startChapter(pos, { retry: true }); });
+    // (a mission's chapter: on through what comes before him)
+    const up = () => until(host, () => { const M = GAME.missionState(); if (GAME.G.mission && !GAME.finale && !GAME.G.cutscene && M.o && !M.o.finale) GAME.skipObjective(); return !!GAME.finale && !GAME.G.cutscene; }, 90, 'the boss on the host');
     if (before){ await up(); await before(host); }
     await guest.waitForFunction(() => document.getElementById('coopjoinrun').style.display !== 'none', null, poll);
     await guest.click('#coopclose'); await guest.$eval('#hero-' + hero, el => el.click());
@@ -75,7 +76,7 @@ export async function bossPair(port){
     pages.guest = guest;
     await up();
     await until(guest, () => !!GAME.finale && GAME.finale.net && !GAME.G.cutscene, 60, 'the boss on the guest');
-    need(await host.evaluate(() => GAME.finale.fin.id === 'vexis'), 'it is not Darth Vexis in the Jedi\'s last chapter');
+    need(await host.evaluate(() => GAME.finale.fin.id) === boss, 'it is not ' + boss + ' in the ' + lead + '\'s last chapter');
     return { host, guest };
   }
   return { pages, errors, until, atTheThrone, close: async () => { await browser.close(); server.close?.(); } };

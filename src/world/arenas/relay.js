@@ -59,6 +59,7 @@ export function buildRelayArena(L){
   K.column(0, 17, 2.6, 32, metal, { seg: 12, taper: 0.45 });
   for (const y of [8, 16, 24]) picture(K.deco(new THREE.TorusGeometry(2.4 - y * 0.035, 0.12, 6, 20), glow, 0, y, 17, Math.PI / 2));
   picture(K.deco(new THREE.SphereGeometry(0.6, 10, 8), glow, 0, 32.4, 17));
+  shared.signalMast = { x: 0, y: 32.4, z: 17 };   // (the Marshal's last order goes out through it: boss/marshal-order.js)
   picture(K.deco(new THREE.PlaneGeometry(2.0, 2.6), glow, 0, 2.5, 14.35, 0, Math.PI, 0)).material = new THREE.MeshBasicMaterial({ color: 0x4ad2ff, side: THREE.DoubleSide });   // the lift door
   named.spire = kids.slice(p0); spot('reactor', 0, 5, 17, 0.6); spot('mast', 0, 6, 17, 1.6); const o0 = mark();
   picture(K.deco(new THREE.RingGeometry(10.5, 11.1, 48), old, 0, 0.025, 17, -Math.PI / 2));

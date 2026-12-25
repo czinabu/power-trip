@@ -4,7 +4,7 @@
 // marks the nearest way on in the hero's own colour. Runs in every mode, on any map that has routes.
 
 import * as THREE from 'three';
-import { G, player, shared } from '../state.js';
+import { G, enemies, player, shared } from '../state.js';
 import { playerPos } from '../player/helpers.js';
 import { onInteract, INTERACT_KEY } from './interact.js';
 import { inputKeys } from '../engine/gamepad.js';
@@ -49,7 +49,7 @@ function teach(way, near){
   if (R.told){
     if (bannerAt.t !== R.told) R.told = 0;
     else if (now - R.told > 2600){ p.routeTold = 1; saveProfile(); }
-  } else if (near && !popupHooks.bannerUp()){
+  } else if (near && !popupHooks.bannerUp() && !enemies.some(e => e.fin)){   // (nor over a final boss)
     showBanner(way.told.title, way.told.text(inputKeys), 5, { kicker: 'YOUR WAY' });
     R.told = bannerAt.t;
   }

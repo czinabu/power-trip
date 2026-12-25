@@ -124,6 +124,10 @@ the way into another run must put it back (RETURN TO STORY from training does).
 - **Darth Vexis's own fight** (`boss/vexis-finale.js`): each great pillar is `up → crack → tip → down`, with `rise` and `sink` for
   the four he brings himself (`GAME.vexisRoom.roomPillars()`); his last storm is `gone → wind → pour → back`, and he is beaten, or
   `pour → spent`, and the fight goes on (`GAME.vexisStorm.stormInfo()`). `npm run smoke:vexis` and `smoke:coop-vexis` play them.
+- **The Marshal's own fight** (`boss/marshal-finale.js`): his last order (`boss/marshal-order.js`) is `wind → hold → volley`, and he is
+  beaten, or `hold → spent`, and the fight goes on (`GAME.orderInfo()`). A squadmate it holds has `a.held` and `a.turn`; you free him
+  by standing with him. With no squad beside you he makes his older last stand. `npm run smoke:marshal` and `smoke:coop-marshal` play it.
+- **A phase turn's staged shot** (`boss/turn-shot.js`): for any final boss whose `beat` has `clear: true`.
 - **Missions**: an objective index and per-objective kinds (`game/mission.js missionState()`), data in
   `data/missions.js`.
 - **Training**: step list (`game/tutorial.js`, `data/tutorial.js`).

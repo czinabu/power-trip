@@ -266,14 +266,15 @@ function bossHere(knelt, room){
 function endGuest(dropped){
   if (!G.coopGuest) return;
   const e = shared.finale, knelt = G.mode === 'play' && kneeling(), words = dropped ? 'CONNECTION LOST · RECONNECTING…' : 'THE HOST LEFT THE FIGHT';
-  // the campaign's final boss is still up: nothing else comes in that phase of a level, so without him it would never end
-  const boss = G.mode === 'play' && !G.mission && shared.levelPhase === 'bossfight' && e && e.net && !e.dead && !e.beaten;
+  // the campaign's final boss is still up: nothing else comes in that phase of a level (or that objective of a mission), so without him
+  // it would never end
+  const boss = G.mode === 'play' && (G.mission || shared.levelPhase === 'bossfight') && e && e.net && !e.dead && !e.beaten;
   G.coopGuest = false;   // the run carries on here by itself: this browser's own waves take over
   dropPuppets(); dropBossPuppet();
   const room = dropFinalePuppet();
   // ...or the fight was won before the host went, and the end of him is this player's to make. (Back in the room, the host's takes his place)
   if (knelt || boss){
-    if (!G.mission) bossHere(knelt, room); else if (!takeOverMission(true)) endMission();
+    if (!G.mission) bossHere(knelt, room); else if (!takeOverMission(!!knelt)) endMission();
     showBanner('', words, 2.4);
     return;
   }

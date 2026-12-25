@@ -167,6 +167,15 @@
       // the gun: vent when it cooks off
       if (player.overheat && !(player.ventT > 0)) press('r');
       const v = player.cover;
+      // the Marshal's last order: to the nearest man he holds, on foot, and stood by him (the ones who only stand do that too)
+      const O = GAME.orderInfo && GAME.orderInfo(), held = O && O.at === 'hold' ? O.men.filter(m => m.on && !m.free).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0] : null;
+      if (held){
+        R.order = (R.order || 0) + 0.05; setRmb(false); setLmb(false);
+        if (v){ press('c'); continue; }
+        if (Math.hypot(held.x - p.x, held.z - p.z) > 1.6) walkTo(GAME, held.x, held.z); else for (const k of ['w', 'a', 's', 'd']) keys[k] = false;
+        continue;
+      }
+      if (O && R.order){ for (const k of ['w', 'a', 's', 'd']) keys[k] = false; }
       if (cfg.bot === 'stand'){
         R.openT += 0.05;
         setRmb(true);

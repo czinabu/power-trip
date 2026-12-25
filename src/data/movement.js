@@ -104,6 +104,7 @@ export const GAIT = {
   runDrop: 0.06,            // hips sit this much lower at a run so the knees stay flexed
   blendFrom: 0.15, blendTo: 1.1,   // below `blendFrom` m/s the stance footwork owns the legs; above `blendTo` the gait does
   blendIn: 9, blendOut: 9,  // ...and at most this much of it is taken up, or let go, a second
+  unstick: 30, unstickLift: 0.1,   // a planted foot pulled past lockSlip lifts this far (rig units), this quickly (/s)
   brakeOut: 26,             // (let go this much quicker in a hard stop: the braking step wants the feet at once)
   pathJump: 0.3,            // the stride's path moving further than this in a frame (rig units: thrown the other way mid-stride)...
   carryRate: 12,            // ...is a jump: the foot eases from where it was onto the new stride at this rate

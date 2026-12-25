@@ -66,8 +66,9 @@ export function landCurve(u){ const a = JUMPS.land.give; return u < a ? Math.sin
 /* Down out of a running jump the stride picks up on the leg he reached with, so his first step is the landing */
 export function landStride(){
   const A = player._air, g = player._gait;
-  if (!A || !g || !player.grounded || !A.on || A.run < 0.3) return;
-  const to = Math.floor(g.cyc) + (A.lead === 0 ? 0 : 0.5);
+  const fl = player.flip, slid = player._slid; player._slid = !!fl && (fl.kind === 'slide' || fl.legs === 'kneeslide');
+  const out = slid && !player._slid;   // (up out of a slide: the leg that led it steps out first, anim/agility.js slideLegs)
+  if (!g || !player.grounded || !out && (!A || !A.on || A.run < 0.3)) return;
+  const to = Math.floor(g.cyc) + (!out && A.lead === 0 ? 0 : 0.5);
   g.cyc = to < g.cyc - 0.02 ? to + 1 : to;
-  g.inT = 0.4;   // (he is already reaching for it: the leg goes onto the stride at once, or the landing foot skates)
 }

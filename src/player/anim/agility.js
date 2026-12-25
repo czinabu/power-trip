@@ -182,7 +182,8 @@ const POP_LEGS = [-1.3, 1.95, -0.55, 0.95];   // the pop-up's squat: trail foot 
 function slideLegs(R, dr, p, w, shape = LEGS.kneeslide){
   const fold = w * smoothK(clamp((p - 0.03) / 0.16, 0, 1));
   const lead = w, pop = slidePop(p);
-  const lh = shape[0] * fold, lk = shape[1] * fold, rh = shape[2] * lead, rk = shape[3] * lead;
+  const go = smoothK(clamp((p - 0.8) / 0.18, 0, 1));   // the last of it is his first stride: driving off the planted foot, the other knee coming through
+  const lh = shape[0] * fold + 0.3 * go, lk = shape[1] * fold + 0.25 * go, rh = shape[2] * lead - 1.0 * go, rk = shape[3] * lead + 0.95 * go;
   R.legL.hip.rotation.x  = dr(R.legL.hip.rotation.x,  lh + (POP_LEGS[0] - lh) * pop, 22);
   R.legL.knee.rotation.x = dr(R.legL.knee.rotation.x, lk + (POP_LEGS[1] - lk) * pop, 22);
   R.legR.hip.rotation.x  = dr(R.legR.hip.rotation.x,  rh + (POP_LEGS[2] - rh) * pop, 22);

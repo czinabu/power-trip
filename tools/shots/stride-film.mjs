@@ -45,6 +45,7 @@ async function open(browser, hero){
   page.on('pageerror', e => console.log(hero, 'page error', e.message));
   await page.addInitScript(hz => {
     const real = performance.now.bind(performance), raf = requestAnimationFrame.bind(window);
+    navigator.getGamepads = () => [];   // (a real pad plugged into the machine would steer him)
     let held = null, q = [];
     performance.now = () => held == null ? real() : held;
     window.requestAnimationFrame = f => { if (held == null) return raf(f); q.push(f); return q.length; };

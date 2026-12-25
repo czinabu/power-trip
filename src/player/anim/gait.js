@@ -102,6 +102,9 @@ export function gaitLegs(g, fwd, right, R, vis, base = null, hipYaw = 0, rev = 0
   _inv.copy(vis.matrixWorld).invert();
   const floor = player.group.position.y + ANK * SCALE;
   const locks = g.locks || (g.locks = [null, null]), offs = g.offs || (g.offs = [[0, 0], [0, 0]]);
+  // back onto his feet at a run (out of a jump, a slide, a flip): each foot goes on from where the move left it, so the one
+  // that comes down stays where it came down and the other eases onto the stride
+  const fresh = !g.carry && g.w > 0.5; if (fresh) g.inT = 1;
   const carry = g.carry || (g.carry = [new THREE.Vector3(), new THREE.Vector3()]), paths = g.paths || (g.paths = [null, null]), ck = Math.exp(-(g.dt || 0) * GAIT.carryRate);
   [0, 0.5].forEach((off, i) => {                // left foot, then right half a cycle later
     const side = i === 0 ? -1 : 1;
@@ -123,7 +126,8 @@ export function gaitLegs(g, fwd, right, R, vis, base = null, hipYaw = 0, rev = 0
     // from where it was and eases onto the new stride (setting off, the blend from standing does that already)
     const c = carry[i], was = paths[i];
     c.multiplyScalar(ck);
-    if (was && g.w > 0.6 && was.distanceTo(_p) > GAIT.pathJump) c.add(was).sub(_p);
+    if (fresh){ const A = (i ? R.legR : R.legL).ank; A.updateWorldMatrix(true, false); c.setFromMatrixPosition(A.matrixWorld).applyMatrix4(_inv).sub(_p); }
+    else if (was && g.w > 0.6 && was.distanceTo(_p) > GAIT.pathJump) c.add(was).sub(_p);
     (was || (paths[i] = new THREE.Vector3())).copy(_p);
     _p.add(c);
     if (!swing){
@@ -133,13 +137,15 @@ export function gaitLegs(g, fwd, right, R, vis, base = null, hipYaw = 0, rev = 0
       // (the body whipped round over a planted foot: past what the leg can reach the foot gives, rather than the hip turning out)
       _q.copy(locks[i]).applyMatrix4(_inv);
       const ox = _q.x - _p.x, oz = _q.z - _p.z, far = Math.hypot(ox, oz);
+      const off = g.off || (g.off = [0, 0]);   // (dragged off its spot it comes up and steps there, not skids)
+      off[i] += ((far > GAIT.lockSlip ? 1 : 0) - off[i]) * Math.min(1, (g.dt || 0) * GAIT.unstick);
       if (far > GAIT.lockSlip){
         const k = GAIT.lockSlip / far, y = locks[i].y;
         _q.x = _p.x + ox * k; _q.z = _p.z + oz * k;
         locks[i].copy(_q).applyMatrix4(vis.matrixWorld); locks[i].y = y;
       }
       _p.copy(locks[i]).applyMatrix4(_inv);
-      _p.y += lift; _p.z += roll * ch; _p.x += roll * sh;   // the heel comes up over the planted ball of the foot
+      _p.y += lift + off[i] * GAIT.unstickLift; _p.z += roll * ch; _p.x += roll * sh;   // the heel comes up over the planted ball of the foot
       rolls[i] = roll;
     } else {
       if (locks[i]){

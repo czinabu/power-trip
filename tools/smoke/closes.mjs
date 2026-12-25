@@ -104,7 +104,7 @@ const install = () => {
       q('#chapcard').classList.remove('open'); G.cardUp = false; G.skillSelect = false;
       GAME.startChapter(GAME.chapters().length - 1); step(5);
       until(() => { const b = q('#chapcard.open [data-go]'); if (b) b.click(); else tidy(); return !q('#chapcard.open') && !G.cardUp && !G.cutscene; }, 1500); step(60);
-      fell(); step(90); G.story = {}; GAME.PROFILE.profileOf(G.hero).tales = null; GAME.keepsakes.holdLast(GAME.keepsakes.noteKeepsakes('exegol')); eye = true;   // (as game/summary.js recordWin does when the last foe falls)
+      fell(); step(90); G.story = {}; Object.assign(GAME.PROFILE.profileOf(G.hero), { tales: null, cleared: {} }); GAME.keepsakes.holdLast(GAME.keepsakes.noteKeepsakes('exegol')); eye = true;   // (as game/summary.js recordWin does when the last foe falls, for somebody who never saw this end: told the same way twice, it says nothing)
       F = 0; GAME.campaignWon(() => { won = true; });
       let key = null; const N = GAME.home.state(), F_ = (type) => document.dispatchEvent(new KeyboardEvent(type, { key: 'f', code: 'KeyF', bubbles: true }));
       until(() => { if (N.st && N.st < GAME.home.DONE && !N.skipT && !(N.st === GAME.home.WALK && GAME.commsBusy())){ F_('keyup'); F_('keydown'); }   // (a story that walks you home: its words, then F held past each part of it. smoke:rook plays it)

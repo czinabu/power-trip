@@ -5,10 +5,11 @@
 //     picture, FIT IT NOW puts the part on, no corner note waits to say it all again; the closest prize is named, and NEXT
 //     MISSION begins the mission it named with the part worn; that one won too, the screen is all new;
 //   · a win again pays less and is no first time; a run from the hub goes home by itself, unless something is pressed;
-//   · a fall shows what was kept; Survival's end shows its waves; the campaign's last chapter is counted, and its end shows
-//     what the campaign paid;
+//   · a fall shows what was kept; Survival's end shows its waves; each story's last chapter is counted, and its end shows what
+//     the campaign paid (whatever the story still asks for on the way there is answered, and the way home walked past);
 //   · the mission cards, the hub's side missions and every briefing promise only what that hero can earn.
-// SHOTS=dir writes the screens there; HEROES=mando plays just those. Fails on any page or console error.
+// SHOTS=dir writes the screens there; HEROES=mando plays just those; ONLY=hero,survival,hub,end,cards plays just those parts.
+// Fails on any page or console error.
 //   npm run build && npm run smoke:payoff
 
 import { chromium } from 'playwright';
@@ -47,6 +48,9 @@ async function open(seed = {}){
       for (const h of ['jedi', 'mando', 'trooper']) localStorage.setItem('sw_trained_' + h, '1');
       for (const k in seed) if (localStorage.getItem(k) === null) localStorage.setItem(k, seed[k]);
     } catch(e){}
+    // whatever a chapter puts up and waits on: its cards, a new power, form or gun, and what has to be picked
+    window.answer = () => { for (const q of ['#chapcard.open .cc-opt', '#chapcard.open [data-go]', '#abilitycard.open [data-pick="0"]', '#abilitycard.open [data-next]', '#meditate.open [data-fork]', '#meditate.open [data-next]', '#meditate.open .go', '#armorypick.open [data-go]', '#armory.open [data-go]']){ const b = document.querySelector(q); if (b){ b.click(); return true; } } return false; };
+    window.fkey = (type) => document.dispatchEvent(new KeyboardEvent(type, { key: 'f', code: 'KeyF', bubbles: true }));
     Element.prototype.requestPointerLock = function(){ return Promise.reject(new DOMException('smoke test', 'NotSupportedError')); };
   }, seed);
   await page.goto(page_url);
@@ -77,8 +81,7 @@ async function win(draw = !!SHOTS){
 async function up(state){
   await page.waitForFunction((state) => {
     if (GAME.G.cutscene) GAME.cutscene.skipScene();
-    const c = document.querySelector('#chapcard.open .cc-opt') || document.querySelector('#chapcard.open [data-go]'); if (c) c.click();
-    const a = document.querySelector('#abilitycard.open [data-pick="0"]') || document.querySelector('#abilitycard.open [data-next]'); if (a) a.click();
+    answer();
     const o = document.getElementById('overlay'); return o.style.display === 'flex' && o.classList.contains('st-' + state);
   }, state, poll);
 }
@@ -235,11 +238,16 @@ async function campaign(h){
     document.getElementById('overlay').style.display = 'none'; GAME.startCampaign(); GAME.G.mode = 'play'; GAME.G.paused = false; GAME.G.storyHero = h; GAME.startChapter(list.length - 1); GAME.G.mode = 'play';
     return list[list.length - 1].id;
   }, h);
-  await page.waitForFunction(() => { if (GAME.G.cutscene) GAME.cutscene.skipScene(); const b = document.querySelector('#chapcard.open [data-go]'); if (b) b.click(); return !b && !GAME.G.cutscene && GAME.G.mode === 'play' && GAME.payoff.ledger; }, null, poll);
+  await page.waitForFunction(() => { if (GAME.G.cutscene) GAME.cutscene.skipScene(); return !answer() && !GAME.G.cutscene && !GAME.G.skillSelect && GAME.G.mode === 'play' && GAME.payoff.ledger; }, null, poll);
   const xp = await xpNow();
   await drawing(false);
   await page.evaluate(() => { GAME.player.hp = GAME.player.maxHp = 1e7; GAME.payoff.victory(); });
-  await page.waitForFunction(() => { if (GAME.G.cutscene) GAME.cutscene.skipScene(); for (const s of ['#chapcard.open .cc-opt', '#chapcard.open [data-go]', '#abilitycard.open [data-pick="0"]', '#abilitycard.open [data-next]']){ const b = document.querySelector(s); if (b) b.click(); } return GAME.G.mode === 'victory'; }, null, { timeout: 120000, polling: 250 });
+  await page.waitForFunction(() => {
+    if (GAME.G.cutscene) GAME.cutscene.skipScene(); answer();
+    const N = GAME.home.state(); if (N.st && N.st < GAME.home.DONE && !N.skipT){ fkey('keyup'); fkey('keydown'); }   // (a story that walks you home: F held, past each part of it)
+    return GAME.G.mode === 'victory';
+  }, null, { timeout: 120000, polling: 250 });
+  await page.evaluate(() => fkey('keyup'));
   if (SHOTS) await drawing(true);
   await up('victory'); await skipReveal();
   const r = await read(), p = await page.evaluate((h) => { const q = GAME.PROFILE.profileOf(h); return { won: q.won, cleared: Object.keys(q.cleared) }; }, h);
@@ -260,13 +268,14 @@ async function cards(){
   await shot('missions-page');
 }
 
-const step = async (name, fn) => { const t0 = Date.now(); try { await fn(); } catch(e){ check(false, name + ': ' + e.message.split('\n')[0]); } console.log(`   (${name}: ${Math.round((Date.now() - t0) / 1000)} s)`); };
+const ONLY = process.env.ONLY ? process.env.ONLY.split(',') : null;
+const step = async (part, name, fn) => { if (ONLY && !ONLY.includes(part)) return; const t0 = Date.now(); try { await fn(); } catch(e){ check(false, name + ': ' + e.message.split('\n')[0]); } console.log(`   (${name}: ${Math.round((Date.now() - t0) / 1000)} s)`); };
 await open(); blank = await page.evaluate(() => JSON.parse(JSON.stringify(GAME.PROFILE.profileOf('jedi'))));
-for (const h of HEROES) await step(h, () => hero(h));
-await step('survival', survival);
-await step('from the hub', fromHub);
-await step('the campaign\'s end', () => campaign(HEROES[HEROES.length - 1]));
-await step('the Missions page', cards);
+for (const h of HEROES) await step('hero', h, () => hero(h));
+await step('survival', 'survival', survival);
+await step('hub', 'from the hub', fromHub);
+for (const h of HEROES) await step('end', h + ': the campaign\'s end', () => campaign(h));
+await step('cards', 'the Missions page', cards);
 for (const e of errors) check(false, e);
 await browser.close();
 console.log(failed ? 'PAYOFF SMOKE: FAILED' : 'PAYOFF SMOKE: PASSED');

@@ -6,6 +6,8 @@
 //   · nothing the fight held back is said once it is over
 //   · a choice the chapter ends on is asked before anything it hands over (a power, a form, the upgrade page) and before the
 //     marker, and the walk's exchange answers what was picked
+//   · what Rook left in a place (data/trail.js) is told line by line once the player has walked to it, and nothing the chapter hands
+//     over comes up before it. Somebody who never goes there isn't kept waiting by it for ever
 //   · the close ends (the upgrade page, then the road on), whether the player walks to the marker or stands still
 // and each story's last choice is made both ways: the last look at the hero says that story's own words for it.
 // HERO=jedi,mando runs just those heroes; ONLY=archive,chase,end just those chapters (end: the last choice); SHOW=1 prints all that came up, in order.
@@ -67,7 +69,7 @@ const install = () => {
         if (at === n - 1 && o && !M().won){
           if (o.foe || o.quarry) until(() => (M().s || {}).foe && M().s.foe.state !== 'spawn', 600);
           const f = (M().s || {}).foe, p = f ? f.group.position : Array.isArray(o.at) ? { x: o.at[0], z: o.at[1] } : null;
-          if (p) player.group.position.set(p.x + 1.5, 0, p.z + 1.5);
+          if (p){ const c = GAME.findClearSpawn(p.x + 1.5, p.z + 1.5, 0.8); player.group.position.set(c.x, 0, c.z); }   // (clear of the walls, so there is a way on from there)
           step(20); GAME.clearComms(); GAME.comms([{ who: 'TEST', say: 'a line of the fight, still up on the strip as it ends' }, { who: 'TEST', say: LATE }]); step(2);
         }
         if (!G.cutscene && !M().won) GAME.skipObjective();
@@ -81,9 +83,11 @@ const install = () => {
       }
       const from = seen.findIndex(s => s.kind === 'card'); F = 0;
       // the close (whoever the skipped objectives left standing would be beaten, or left behind on the ground, by now)
-      let idle = 0; fell();
-      for (let k = 0; k < 5400; k++){
-        step(1);
+      let idle = 0; fell(); const Q = GAME.trail.state(), f = () => T.key('f', 'KeyF');
+      for (let k = 0; k < 9000; k++){
+        step(1); out.found = out.found || Q.st > 0; out.told = out.told || Q.st === 3;
+        // what he left there: F on the mark, and again where it asks for your hand
+        if (Q.st < 3) out.at = [T.P().x, T.P().z].map(v => +v.toFixed(1)); if (walk && Q.st === 2 && GAME.work().at && k % 20 === 0) f(); if (Q.st === 3){ const b = GAME.trail.plan().beats[Q.i]; if (b && b.ask && k % 20 === 0) f(); }
         if (q('#chapcard.open .cc-choice')){ step(30); const o = [...document.querySelectorAll('#chapcard .cc-opt')]; out.pick = o[pick].dataset.go; o[pick].click(); step(2); continue; }
         if (k % 45 === 44) tidy();
         const at = GAME.calmTarget();
@@ -100,9 +104,11 @@ const install = () => {
       GAME.startChapter(GAME.chapters().length - 1); step(5);
       until(() => { const b = q('#chapcard.open [data-go]'); if (b) b.click(); else tidy(); return !q('#chapcard.open') && !G.cardUp && !G.cutscene; }, 1500); step(60);
       fell(); step(90); G.story = {}; eye = true; F = 0; GAME.campaignWon(() => { won = true; });
-      let key = null;
-      until(() => { if (q('#chapcard.open .cc-choice')){ step(20, { scenes: true }); const o = [...document.querySelectorAll('#chapcard .cc-opt')]; key = o[pick].dataset.go; o[pick].click(); } else { fell(); tidy(); } return /EPILOGUE/.test(text(q('#chapcard.open .cc-act'))); }, 3000, { scenes: true });
-      eye = false; const out = { key, title: text(q('#chapcard .cc-title')), scene: seen.filter(s => s.kind === 'scene').map(s => s.who + ': ' + s.say) };
+      let key = null; const N = GAME.home.state(), F_ = (type) => document.dispatchEvent(new KeyboardEvent(type, { key: 'f', code: 'KeyF', bubbles: true }));
+      until(() => { if (N.st && N.st < GAME.home.DONE && !N.skipT && !(N.st === GAME.home.WALK && GAME.commsBusy())){ F_('keyup'); F_('keydown'); }   // (a story that walks you home: its words, then F held past each part of it. smoke:rook plays it)
+        if (q('#chapcard.open .cc-choice')){ step(20, { scenes: true }); const o = [...document.querySelectorAll('#chapcard .cc-opt')]; key = o[pick].dataset.go; o[pick].click(); } else { fell(); tidy(); } return /EPILOGUE/.test(text(q('#chapcard.open .cc-act'))); }, 3000, { scenes: true });
+      F_('keyup'); eye = false; const out = { key, title: text(q('#chapcard .cc-title')), scene: seen.filter(s => s.kind === 'scene').map(s => s.who + ': ' + s.say) };
+      if (N.st) out.scene = GAME.home.words().filter(l => seen.some(s => s.kind === 'line' && l.startsWith(s.who + ': ' + s.say.slice(0, 28))));   // (they are said aloud, on the way to him)
       const b = q('#chapcard.open [data-go]'); if (b) b.click(); step(5); out.won = won; return out;
     },
   };
@@ -137,8 +143,13 @@ async function story(hero){
     if (!r.done) fail(c.id + ': its close never ended (' + r.phase + ' after ' + r.took.toFixed(0) + ' s)');
     const at = (kind, say) => { const s = r.seen.find(s => s.kind === kind && (!say || same(s.say, say))); return s ? s.t : Infinity; };
     if (r.pick && at('choice') > at('page')) fail(c.id + ': its choice came after a page it hands over');
+    // what he left there, line by line, and before anything the chapter hands over
+    const find = await page.evaluate((id) => { const D = GAME.G.hero === 'mando' && GAME.trail.book[id]; return D && !D.in ? { on: [...(D.here || []), ...D.beats].map(l => Array.isArray(l) ? l : [l.who, l.say]).filter(l => l[1]) } : null; }, c.id), went = c.i % 3 !== 2;
+    if (find && !r.found) fail(c.id + ': what he left there never came up');
+    if (find && went && !r.told) fail(c.id + ': never got to what he left there (stood at ' + r.at + ')'); else if (find && went) for (const [who, l] of find.on){ const n = all.split(l.replace(/\s+/g, ' ').trim().slice(0, 28)).length - 1; if (n !== 1) fail(c.id + ': at what he left there, ' + (n ? 'said ' + n + ' times: ' : 'never said: ') + who + ': ' + l); }
+    if (find && went){ const last = r.seen.filter(s => s.kind === 'line' && find.on.at(-1)[1].startsWith(s.say.slice(0, 28)))[0]; if (last && at('page') < last.t) fail(c.id + ': a page came up before what he left there was told'); }
     if (r.pick && at('choice') > at('marker')) fail(c.id + ': its choice came after the marker');
-    say(c.id.padEnd(15) + (r.took.toFixed(0) + ' s').padStart(5) + '  ' + clear.length + ' closing' + (r.says.length ? ', ' + r.says.length + ' of its own on the way' : '') + (r.pick ? ', chose ' + r.pick + ' at ' + at('choice').toFixed(0) + ' s' : '') + (at('marker') < Infinity ? ', marker at ' + at('marker').toFixed(1) + ' s' : ', no walk') + (SHOW ? '   [' + ((Date.now() - t1) / 1000).toFixed(1) + ' s to test]' : ''));
+    say(c.id.padEnd(15) + (r.took.toFixed(0) + ' s').padStart(5) + '  ' + clear.length + ' closing' + (r.says.length ? ', ' + r.says.length + ' of its own on the way' : '') + (r.pick ? ', chose ' + r.pick + ' at ' + at('choice').toFixed(0) + ' s' : '') + (find ? went ? ', what he left there: ' + find.on.length + ' lines' : ', left where it was' : '') + (at('marker') < Infinity ? ', marker at ' + at('marker').toFixed(1) + ' s' : ', no walk') + (SHOW ? '   [' + ((Date.now() - t1) / 1000).toFixed(1) + ' s to test]' : ''));
     if (SHOW) for (const s of r.seen) say('   ' + s.t.toFixed(1).padStart(5) + '  ' + s.kind.padEnd(7) + (s.who ? s.who + ': ' : '') + s.say);
   }
   if (!ONLY || ONLY.includes('end')) for (const pick of [0, 1]){

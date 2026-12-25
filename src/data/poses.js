@@ -367,26 +367,27 @@ export const SABER_SWINGS = {
     ],
   },
   // REVERSE GRIP (Ahsoka, Starkiller): the blade leaves the PINKY side of the fist, so it can lie back along the forearm
-  // or stand square off it, never run on out past the knuckles (anim/saber.js holds the wrist to that). Every cut
-  // starts with the blade laid back along the arm; the elbow comes up and out (pole) so the forearm swings level, the
-  // FIST LEADS across and the blade trails level behind it (never through the legs), whips round through the front at
-  // contact, and carries on round to lie back along the arm on the far side. The overhead is a hammer-fist: the blade
-  // hangs down from the fist and is driven down through the front; the back cut is a stab driven past the hip.
+  // or stand square off it, never run on out past the knuckles (anim/saber.js holds the wrist to that). So the arm decides
+  // where the blade can go: with the forearm reaching out at the foe the blade can only hang to the floor. Every strike
+  // therefore lands with the fist up before the collarbone and the elbow hanging under it (the forearm standing), which
+  // lets the blade point straight out at the foe. A slash starts with the blade laid out behind, the fist leads across,
+  // and the blade wheels level through the front and out the far side. The overhead is a hammer-fist chop: blade up over
+  // the shoulder, over the top, down through the front. The back cut is a stab driven past the hip.
   reverse: {
     left:  [
-      { hand: [0.42, 0.24, 0.06],  blade: [0.35, -0.2, -0.9],   twist: 0.55, pole: [0.8, 0.1, -0.6] },
-      { hand: [0.1, 0.12, 0.46],   blade: [-0.1, -0.15, 1],     twist: 0,    pole: [0.9, 0.35, -0.25] },
-      { hand: [-0.26, 0.06, 0.34], blade: [-0.45, -0.15, -0.88], twist: -0.7, pole: [0.5, 0.5, -0.7] },
+      { hand: [0.46, 0.34, 0.08], blade: [0.4, -0.12, -0.9],    twist: 0.6, pole: [0.8, -0.2, -0.5] },
+      { hand: [0, 0.36, 0.36],    blade: [-0.12, -0.12, 1],     twist: 0, pole: [0.6, -0.7, -0.1] },
+      { hand: [-0.2, 0.36, 0.38], blade: [-0.95, -0.05, 0.2],   twist: -0.7, pole: [0.5, -0.6, -0.2] },
     ],
     right: [
-      { hand: [-0.22, 0.2, 0.3],   blade: [-0.4, -0.2, -0.88],  twist: -0.6, pole: [0.6, 0.55, -0.6] },
-      { hand: [0.1, 0.12, 0.48],   blade: [0.1, -0.15, 1],      twist: 0.05, pole: [0.9, 0.35, -0.25] },
-      { hand: [0.48, 0.06, 0.16],  blade: [0.5, -0.15, -0.85],  twist: 0.65, pole: [0.7, 0.2, -0.7] },
+      { hand: [-0.2, 0.4, 0.34],  blade: [-0.9, 0, -0.4],       twist: -0.65, pole: [0.6, -0.6, -0.2] },
+      { hand: [0.04, 0.36, 0.36], blade: [0.08, -0.12, 1],      twist: 0.05, pole: [0.6, -0.7, -0.1] },
+      { hand: [0.5, 0.18, 0.18],  blade: [0.65, -0.15, -0.74],  twist: 0.65, pole: [0.7, -0.3, -0.6] },
     ],
-    forward: [   // hammer-fist: fist high, the blade hanging back behind it, then driven down through the front
-      { hand: [0.18, 0.6, 0.12],   blade: [0, -0.5, -0.86],    twist: 0.1,  pole: [0.8, 0.1, -0.6] },
-      { hand: [0.1, 0.24, 0.5],    blade: [0, -0.94, 0.34],    twist: 0,    pole: [0.9, 0.3, -0.3] },
-      { hand: [0.08, -0.08, 0.44], blade: [0.05, -0.62, -0.78], twist: -0.05, pole: [0.8, 0, -0.6] },
+    forward: [   // hammer-fist: fist high, the blade up and back over the shoulder, then chopped over the top and down through the front
+      { hand: [0.32, 0.68, 0.02], blade: [-0.2, 0.76, -0.6],    twist: 0.15, pole: [0.7, -0.5, 0.2] },
+      { hand: [0.08, 0.46, 0.4],  blade: [-0.48, -0.1, 0.9],    twist: -0.05, pole: [0.6, -0.7, -0.1] },
+      { hand: [0.18, 0.1, 0.44],  blade: [-0.32, -0.32, 0.9],   twist: -0.2, pole: [0.7, -0.5, -0.3] },
     ],
     back: [      // the Shien back-stab past the hip
       { hand: [0.3, -0.18, 0.34],  blade: [0.05, -0.32, -0.95], twist: -0.1 },
@@ -394,78 +395,78 @@ export const SABER_SWINGS = {
       { hand: [0.32, -0.28, -0.2], blade: [0.14, -0.2, -0.97],  twist: 0.45 },
     ],
     diagL: [
-      { hand: [0.38, 0.48, 0.08],  blade: [0.4, -0.3, -0.85],   twist: 0.45, pole: [0.8, 0.2, -0.6] },
-      { hand: [0.1, 0.16, 0.48],   blade: [-0.2, -0.4, 0.9],    twist: 0,    pole: [0.9, 0.3, -0.3] },
-      { hand: [-0.24, -0.18, 0.34], blade: [-0.4, -0.5, -0.76], twist: -0.55, pole: [0.5, 0.4, -0.75] },
+      { hand: [0.42, 0.56, 0.04], blade: [0.45, 0.4, -0.8],     twist: 0.5, pole: [0.7, -0.5, 0] },
+      { hand: [0, 0.4, 0.36],     blade: [-0.12, -0.28, 0.95],  twist: 0, pole: [0.6, -0.7, -0.1] },
+      { hand: [-0.24, 0.08, 0.34], blade: [-0.85, -0.22, -0.45], twist: -0.55, pole: [0.5, -0.4, -0.4] },
     ],
     diagR: [
-      { hand: [-0.2, 0.44, 0.26],  blade: [-0.45, -0.3, -0.85], twist: -0.5, pole: [0.6, 0.6, -0.5] },
-      { hand: [0.1, 0.16, 0.48],   blade: [0.2, -0.4, 0.9],     twist: 0,    pole: [0.9, 0.3, -0.3] },
-      { hand: [0.44, -0.18, 0.2],  blade: [0.45, -0.5, -0.74],  twist: 0.55, pole: [0.7, 0.1, -0.7] },
+      { hand: [-0.18, 0.52, 0.32], blade: [-0.78, 0.4, -0.45],   twist: -0.55, pole: [0.6, -0.6, 0] },
+      { hand: [0.04, 0.4, 0.36],  blade: [0.12, -0.28, 0.95],   twist: 0, pole: [0.6, -0.7, -0.1] },
+      { hand: [0.46, -0.08, 0.2], blade: [0.75, -0.5, -0.42],   twist: 0.55, pole: [0.7, -0.3, -0.6] },
     ],
     // AIMED CUTS: the flat cuts lifted to the head or dropped to the knees on the same round path; the rising cuts come
     // up off the hip with the blade laid back and finish it laid back over the far shoulder; the thrust drives the fist
-    // out with the elbow held wide, so the blade stands straight out in front of it
+    // out at collarbone height over a hanging elbow, so the blade stands straight out in front of it
     leftHigh:  [
-      { hand: [0.38, 0.54, 0.08],  blade: [0.35, 0.05, -0.94],  twist: 0.55, pole: [0.8, 0.2, -0.6] },
-      { hand: [0.1, 0.4, 0.44],    blade: [-0.1, 0.05, 1],      twist: 0,    pole: [0.9, 0.4, -0.2] },
-      { hand: [-0.26, 0.36, 0.3],  blade: [-0.45, 0.05, -0.9],  twist: -0.7, pole: [0.5, 0.5, -0.7] },
+      { hand: [0.42, 0.56, 0.08], blade: [0.4, 0.05, -0.91],    twist: 0.55, pole: [0.7, -0.5, -0.1] },
+      { hand: [0, 0.5, 0.36],     blade: [-0.12, -0.08, 1],     twist: 0, pole: [0.6, -0.7, -0.1] },
+      { hand: [-0.2, 0.46, 0.38], blade: [-0.95, 0.05, 0.2],    twist: -0.7, pole: [0.5, -0.5, -0.2] },
     ],
     rightHigh: [
-      { hand: [-0.22, 0.5, 0.28],  blade: [-0.4, 0.05, -0.9],   twist: -0.6, pole: [0.6, 0.6, -0.5] },
-      { hand: [0.08, 0.4, 0.44],   blade: [0.1, 0.05, 1],       twist: 0.05, pole: [0.9, 0.4, -0.2] },
-      { hand: [0.46, 0.36, 0.14],  blade: [0.55, 0.05, -0.83],  twist: 0.65, pole: [0.7, 0.3, -0.6] },
+      { hand: [-0.2, 0.54, 0.32], blade: [-0.88, 0.05, -0.45],  twist: -0.6, pole: [0.6, -0.6, 0] },
+      { hand: [0.04, 0.5, 0.36],  blade: [0.08, -0.08, 1],      twist: 0.05, pole: [0.6, -0.7, -0.1] },
+      { hand: [0.48, 0.4, 0.14],  blade: [0.65, 0.05, -0.75],   twist: 0.65, pole: [0.7, -0.5, -0.3] },
     ],
-    // LOW SWEEPS (Ahsoka's leg cut): the hero drops into a crouch (SWING_KEY_LOOK), the fist goes down by the knee and
-    // the blade hangs steeply out of it, so the tip rakes round at shin height, the elbow riding high over it
+    // LOW SWEEPS (Ahsoka's leg cut): the hero drops into a crouch (SWING_KEY_LOOK), the crouch and
+    // the lean carry the blade down, so it is kept near level in the chest and rakes round at knee height, over the floor;
+    // the cut to the left pulls up and away across the far shoulder, the one to the right comes down from there
     leftLow:   [
-      { hand: [0.42, -0.1, 0.12],  blade: [0.4, -0.5, -0.77],   twist: 0.6,  pole: [0.8, 0.1, -0.6] },
-      { hand: [0.1, -0.18, 0.42],  blade: [-0.15, -0.62, 0.77], twist: 0,    pole: [0.95, 0.3, -0.15] },
-      { hand: [-0.24, -0.14, 0.3], blade: [-0.55, -0.45, -0.7], twist: -0.65, pole: [0.5, 0.5, -0.7] },
+      { hand: [0.46, 0.06, 0.16], blade: [0.6, 0.05, -0.8],     twist: 0.6, pole: [0.8, -0.2, -0.5] },
+      { hand: [-0.06, 0.1, 0.36], blade: [-0.16, -0.1, 1],      twist: 0, pole: [0.95, -0.15, -0.1] },
+      { hand: [-0.24, 0.3, 0.34], blade: [-0.55, 0.75, -0.3],   twist: -0.65, pole: [0.5, -0.6, -0.2] },
     ],
     rightLow:  [
-      { hand: [-0.16, -0.12, 0.3], blade: [-0.45, -0.5, -0.74], twist: -0.6, pole: [0.6, 0.5, -0.6] },
-      { hand: [0.14, -0.18, 0.4],  blade: [0.15, -0.62, 0.77],  twist: 0.05, pole: [0.95, 0.25, -0.2] },
-      { hand: [0.46, -0.22, 0.18], blade: [0.6, -0.45, -0.66],  twist: 0.7,  pole: [0.7, 0.1, -0.7] },
+      { hand: [-0.2, 0.32, 0.32], blade: [-0.55, 0.65, -0.5],   twist: -0.6, pole: [0.6, -0.6, -0.2] },
+      { hand: [-0.02, 0.1, 0.36], blade: [0.06, -0.1, 1],       twist: 0.05, pole: [0.95, -0.15, -0.1] },
+      { hand: [0.46, 0.02, 0.2],  blade: [0.85, 0, -0.5],       twist: 0.7, pole: [0.7, -0.2, -0.7] },
     ],
     riseL:     [
-      { hand: [0.38, -0.28, 0.18], blade: [0.3, -0.4, -0.87],   twist: 0.45, pole: [0.8, -0.2, -0.55] },
-      { hand: [0.1, 0.06, 0.48],   blade: [-0.2, 0.15, 0.97],   twist: 0,    pole: [0.9, 0.3, -0.3] },
-      { hand: [-0.22, 0.42, 0.28], blade: [-0.35, 0.3, -0.89],  twist: -0.5, pole: [0.5, 0.2, -0.85] },
+      { hand: [0.42, -0.16, 0.18], blade: [0.45, -0.35, -0.82],  twist: 0.45, pole: [0.8, -0.2, -0.55] },
+      { hand: [-0.02, 0.24, 0.36], blade: [-0.12, 0.1, 0.98],    twist: 0, pole: [0.9, -0.3, -0.1] },
+      { hand: [-0.22, 0.5, 0.3],  blade: [-0.65, 0.4, -0.65],   twist: -0.5, pole: [0.5, -0.6, 0] },
     ],
     riseR:     [
-      { hand: [-0.18, -0.26, 0.3], blade: [-0.3, -0.4, -0.87],  twist: -0.45, pole: [0.6, 0.3, -0.75] },
-      { hand: [0.1, 0.06, 0.48],   blade: [0.2, 0.15, 0.97],    twist: 0,    pole: [0.9, 0.3, -0.3] },
-      { hand: [0.44, 0.4, 0.16],   blade: [0.4, 0.3, -0.87],    twist: 0.5,  pole: [0.7, 0.4, -0.6] },
+      { hand: [-0.2, -0.14, 0.34], blade: [-0.5, -0.35, -0.8],   twist: -0.45, pole: [0.6, -0.3, -0.5] },
+      { hand: [0.02, 0.24, 0.36], blade: [0.12, 0.1, 0.98],     twist: 0, pole: [0.9, -0.3, -0.1] },
+      { hand: [0.46, 0.46, 0.14], blade: [0.65, 0.4, -0.65],    twist: 0.5, pole: [0.7, -0.5, -0.2] },
     ],
     thrust:    [
-      { hand: [-0.1, 0.1, 0.24],   blade: [0.1, -0.1, 0.99],    twist: -0.35, pole: [1, 0.3, -0.2] },
-      { hand: [0.06, 0.1, 0.48],   blade: [0, -0.06, 1],        twist: 0.1,  pole: [1, 0.25, 0.05] },
-      { hand: [0.08, 0.08, 0.52],  blade: [0, -0.08, 1],        twist: 0.15, pole: [1, 0.25, 0.05] },
+      { hand: [-0.08, 0.32, 0.22], blade: [0.05, -0.05, 1],      twist: -0.35, pole: [0.6, -0.7, -0.1] },
+      { hand: [-0.02, 0.34, 0.42], blade: [-0.12, -0.06, 1],     twist: 0.1, pole: [0.6, -0.7, -0.1] },
+      { hand: [0, 0.32, 0.46],    blade: [-0.12, -0.08, 1],     twist: 0.15, pole: [0.6, -0.7, -0.1] },
     ],
     /* THE REVERSE GRIP'S OWN STROKES — second takes on its cuts (SWING_VARIANTS: a cut struck again alternates with
        its variant) and the spinning cut (SWING_SPIN_KEYS). */
-    // BACKHAND: tight and close, the arm kept bent and the blade held out in front of the fist the whole way, so the
-    // hard body turn carries it across like a scythe (the plain cut swings the arm wide and whips the blade round)
+    // BACKHAND: tight and close, the arm kept bent, so the hard body turn carries the blade across like a scythe and it
+    // stops square out to the weapon side (the plain cut swings the arm wide and carries the blade on round behind)
     backhand: [
-      { hand: [-0.06, 0.1, 0.32],  blade: [-0.25, -0.15, 0.95], twist: -0.95, pole: [0.5, 0.75, 0.45] },
-      { hand: [0.14, 0.12, 0.42],  blade: [0.1, -0.12, 0.99],   twist: 0,     pole: [0.95, 0.3, -0.1] },
-      { hand: [0.4, 0.12, 0.28],   blade: [0.75, -0.12, 0.65],  twist: 0.95,  pole: [0.7, 0.6, -0.4] },
+      { hand: [-0.2, 0.28, 0.34], blade: [-0.97, 0.08, -0.12],  twist: -0.9, pole: [0.6, -0.5, 0.1] },
+      { hand: [0.04, 0.34, 0.36], blade: [0.08, -0.12, 0.99],   twist: 0, pole: [0.6, -0.7, -0.1] },
+      { hand: [0.42, 0.24, 0.26], blade: [0.92, -0.12, 0.1],    twist: 0.9, pole: [0.7, -0.5, -0.4] },
     ],
     // HOOK: the fist cocked back high at the weapon shoulder, then thrown across like a hook punch at shoulder height,
-    // elbow up, the blade hanging down and forward out of it so it rakes down through the body
+    // the blade already out square to the side, so it comes across in one flat sweep
     hook: [
-      { hand: [0.4, 0.34, 0.1],    blade: [0.3, -0.4, 0.87],    twist: 0.6,  pole: [0.6, 0.5, -0.6] },
-      { hand: [0.02, 0.24, 0.46],  blade: [-0.1, -0.35, 0.93],  twist: -0.1, pole: [0.6, 0.4, 0.7] },
-      { hand: [-0.28, 0.16, 0.36], blade: [-0.45, -0.4, 0.8],   twist: -0.75, pole: [0.5, 0.5, 0.7] },
+      { hand: [0.44, 0.42, 0.1],  blade: [0.85, -0.05, 0.4],    twist: 0.65, pole: [0.7, -0.5, -0.2] },
+      { hand: [0, 0.4, 0.36],     blade: [-0.12, -0.14, 0.98],  twist: -0.05, pole: [0.6, -0.7, 0] },
+      { hand: [-0.22, 0.36, 0.38], blade: [-0.94, -0.08, 0.25],  twist: -0.75, pole: [0.5, -0.6, -0.1] },
     ],
-    // OVERHAND STAB (close quarters): the fist raised by the weapon ear, elbow high, the blade pointed down and forward
-    // out of it; then driven down in front of the breastbone, the elbow flared wide so the forearm lies across the
-    // chest and the blade stands straight out at the foe, all the body behind it, and held there a beat
+    // OVERHAND STAB (close quarters): the fist raised by the weapon ear, the blade levelled at the foe out of it; then
+    // driven down and out before the collarbone, all the body behind it, and held there a beat
     stab: [
-      { hand: [0.22, 0.46, 0.16],  blade: [-0.05, -0.4, 0.92],  twist: 0.4,  pole: [0.8, 0.6, -0.3] },
-      { hand: [0.0, 0.1, 0.34],    blade: [0.02, -0.14, 0.99],  twist: -0.1, pole: [1, 0.3, -0.2] },
-      { hand: [-0.02, 0.06, 0.38], blade: [0.02, -0.2, 0.98],   twist: -0.15, pole: [1, 0.25, -0.15] },
+      { hand: [0.18, 0.6, 0.14],  blade: [-0.1, -0.1, 1],       twist: 0.4, pole: [0.7, -0.5, 0] },
+      { hand: [-0.04, 0.32, 0.38], blade: [-0.16, -0.16, 0.98],  twist: -0.1, pole: [0.6, -0.7, -0.1] },
+      { hand: [-0.04, 0.28, 0.42], blade: [-0.16, -0.2, 0.97],   twist: -0.15, pole: [0.6, -0.7, -0.1] },
     ],
     // SPINNING CUTS (one each way): the blade laid back on the chamber, then the arm thrown straight out at shoulder
     // height with the blade standing square off the fist, and kept out at full reach while the body turns it round

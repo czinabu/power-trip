@@ -53,26 +53,30 @@ The stance ids in code stay `fast` / `medium` / `strong` (saves and unlocks key 
 - **Regular grip:** the blade comes out of the thumb side. This is the default.
 - **Reverse grip:** the blade comes out of the pinky side, lying along the forearm (Ahsoka, Starkiller, Shien users).
 
-The grip is a player preference (`GRIP` in the menu settings, saved like the others). It is visual only: hit arcs don't use the blade mesh. Each grip has its own guards and cuts in `src/data/poses.js`: the reverse set keeps the blade back along the arm, drives slashes with the elbow and a hard body turn (the fist leads, the blade trails), and turns the back cut into a stab driven past the hip.
+The grip is a player preference (`GRIP` in the menu settings, saved like the others). It is visual only: hit arcs don't use the blade mesh. Each grip has its own guards and cuts in `src/data/poses.js`: the reverse set carries the fist high over a hanging elbow and drives slashes with a hard body turn (the fist leads, the blade wheels through the front), and turns the back cut into a stab driven past the hip.
 
 Reverse-grip rules (Shien always; Niman when the grip preference is reverse):
 
 - **The wrist:** the blade leaves the pinky side, so it lies back along the forearm or stands square off it, never runs on
   past the knuckles. `applySaberPose` (`anim/saber.js`, `reverseWrist`) enforces this on every pose (guards, cuts, catches,
   flips, blends), taking off whatever part of the blade points on along the forearm (`REV_ALONG`).
-- **The cuts:** each key carries its own elbow (`pole`): up and out at contact, so the forearm swings level and the blade
-  stands straight out in front of the fist. The fist leads across, the blade trails level behind it, whips round through
-  the front at contact and carries on to lie back along the arm on the far side. A flat or diagonal stroke whose blade turns
-  nearly half way round is routed level round the side it came from (`REV_ROUND`), never down through the legs.
-- **The overhead** is a hammer-fist: the blade hangs from the raised fist and is driven down through the front.
+- **The cuts:** the arm decides where a reverse blade can point. With the forearm reaching out at the foe the blade can
+  only hang to the floor, and the swing misses everything in front (it did, until December 2026). So every strike key has
+  the fist up before the collarbone and the elbow hanging under it: the forearm stands, and the blade is free to point
+  straight out. The fist leads across and the blade wheels level through the front. A flat or diagonal stroke whose blade
+  turns nearly half way round is routed level round the side it came from (`REV_ROUND`), never down through the legs, and
+  a cut that ends out on the far side comes back to the guard round the front (`REV_BACK`), never through his back.
+- **The overhead** is a hammer-fist chop: the blade goes up over the shoulder, over the top and down through the front.
+- **Check the reach** after changing a key: from a foe's place 1.8 m ahead, the blade between two frames has to cross it
+  between knee and head on every cut, in Shien, Niman and Jar'Kai.
 - **Second takes** (`SWING_VARIANTS`): the same cut struck again alternates with its variant, variant first, so a
   string never repeats a stroke. The flat cut out to the weapon side alternates with a tight **backhand** (arm bent, the
-  blade held out in front of the fist, the body turn carries it across like a scythe). The flat cut across the body
-  alternates with a **hook** (fist thrown across at shoulder height, elbow up, the blade raking down). The thrust
-  alternates with an **overhand stab** (fist raised by the ear, then driven down before the breastbone, elbow wide, the
+  body turn carries the blade across like a scythe). The flat cut across the body
+  alternates with a **hook** (fist thrown across at shoulder height, the blade in one flat sweep). The thrust
+  alternates with an **overhand stab** (fist raised by the ear, then driven out before the collarbone, the
   blade straight out at the foe).
-- **Low cuts are real sweeps:** the hero crouches into them (`SWING_KEY_LOOK`), the fist goes down by the knee, and the
-  blade rakes round at shin height.
+- **Low cuts are real sweeps:** the hero crouches into them (`SWING_KEY_LOOK`), and the crouch and lean
+  carry the near level blade round at knee height, clear of the floor.
 - **Spinning cuts** (`SWING_SPIN_KEYS`): a strafe or mid-string spin and a spinning finisher throw the arm straight out
   at shoulder height with the blade square off the fist, and the body turns it round. A reverse blade can't wheel about
   the fist, so the forms that twirl in a forward grip spin the body instead (`SWING_SPINS_GRIP`: Niman, Jar'Kai with

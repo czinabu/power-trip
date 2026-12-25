@@ -26,7 +26,7 @@ const FPS = 30, STEP = 1000 / FPS, SHOTS = process.env.SHOTS, VIEW = +(process.e
 // each move: [keys held through it, view pitch, presses, linked in rhythm]. The moving ones hold the keys the whole time
 const MOVE = {
   string: [[], 0.2, 3, true], right: [['d'], 0.2, 2, false], left: [['a'], 0.2, 2, false], low: [['a'], 0.7, 2, false],
-  stab: [['w'], 0.7, 2, false], spin: [[], 0.2, 2, true],
+  stab: [['w'], 0.7, 2, false], fwd: [['w'], 0.2, 2, false], diagL: [['w', 'a'], 0.2, 2, false], diagR: [['w', 'd'], 0.2, 2, false], spin: [[], 0.2, 2, true],
   run: [['w'], 0.2, 3, true, true], strafeR: [['d'], 0.2, 3, true, true], strafeL: [['a'], 0.2, 3, true, true], back: [['s'], 0.2, 3, true, true],
   sprint: [['w', 'Shift'], 0.2, 3, true, true],
   guard: [[], 0.2, 0, false],   // (no cut: the form's ready guard, standing)

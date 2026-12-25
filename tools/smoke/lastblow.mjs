@@ -36,7 +36,7 @@ const CASES = {
     }
     const last = Object.values(F.D.moves).find(m => m.once);
     T.until(() => !F.sig, 1800); e.hp = e.hpFloor; stay(6, () => F.used[last.id]);
-    T.need(F.used[last.id], id + ' never made his last stand'); T.until(() => !F.sig, 1200);
+    T.need(F.used[last.id], id + ' never made his last stand'); T.until(() => !F.sig, 2400);   // the Marshal's order, left alone, holds up to half a minute
     e.hp = e.hpFloor; T.until(() => F.over, 300); T.need(F.over, id + ' was not beaten at the end of his bar');
     return seen.length + ' moves';
   },

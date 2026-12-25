@@ -1,6 +1,7 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // BOSS_CFG (Darth Vexis) and BOSS_MANDO tuning.
 
+import { ORDER } from './marshal-order.js';
 
 /* BOSS GAIT — the bosses move on the troopers' legs (enemies/gait.js) and the hero's ground handling (data/movement.js),
    but they are heavy: they gather speed and brake slower, turn slower while walking up, take the stride with less bob and
@@ -268,15 +269,15 @@ export const MARSHAL_BOSS = {
   opens: [[], ['signal', 'flight'], ['tackle', 'flurry']],   // what each phase opens with, near or far (as Vexis's)
   // phase III's body: the guns are gone, he closes in with the baton (a fast melee foe on the same legs)
   melee: { range: 2.8, windup: 0.42, recover: 0.5, swing: 0.15, dmgMul: 1.9 },
-  beat: { kneel: 1.3, rise: 0.9, slowmo: 0.35, slowT: 0.7, ring: { r: 8, dmg: 12 }, push: 10 },
+  beat: { kneel: 2, rise: 0.9, slowmo: 0.35, slowT: 0.7, ring: { r: 8, dmg: 12 }, push: 10, clear: true },
   defeat: { kneel: 3.6, slowmo: 0.3, slowT: 1.2, xp: 1400 },
   moves: {
     // I+ SUPPRESSING FIRE: both pistols down a lane at you (a red lane on the floor as he plants): get behind cover,
     // or off the lane; it sweeps after you, slowly
-    suppress: { from: 1, to: 2, minDist: 5, maxDist: 30, windup: 0.7, dur: 2.2, every: 0.09, dmg: 8, spread: 0.045, track: 1.4, lane: 22, cd: 7 },
+    suppress: { from: 1, to: 2, minDist: 5, maxDist: 30, windup: 0.7, dur: 2.2, every: 0.09, dmg: 4.5, spread: 0.045, track: 1.4, lane: 22, cd: 7 },
     // I+ DEAD-EYE: a hero planted (on about one spot, `still` m) in the open for `after` s is marked: a laser sight that
     // tracks them, locks at `lockAt` of the windup, then a hard double tap down it. Cover stops it; so does moving
-    deadeye: { from: 1, to: 2, after: 1.6, still: 2.2, maxDist: 34, windup: 0.9, lockAt: 0.75, n: 3, gap: 0.12, dmg: 22, cd: 4 },
+    deadeye: { from: 1, to: 2, after: 1.6, still: 2.2, maxDist: 34, windup: 0.9, lockAt: 0.75, n: 3, gap: 0.12, dmg: 14.5, cd: 4 },
     // I+ DETONATORS: two (three in phase II) lobbed onto amber marks round you
     grenade: { from: 1, to: 2, minDist: 6, maxDist: 26, windup: 0.5, n: [2, 3], gap: 0.3, spread: 3.2, r: 3.4, fuse: 1.1, dmg: 24, cd: 9 },
     // I+ COMBAT ROLL: crowd him and he's gone, rolling away to a new angle (and a shot as he comes up)
@@ -295,6 +296,8 @@ export const MARSHAL_BOSS = {
     tackle: { from: 3, minDist: 3.5, maxDist: 20, tell: 0.85, lockAt: 0.7, speed: 20, over: 3, hitR: 1.4, dmg: 24, knock: 13, stumble: 1.4, cd: 7 },
     // III LAST STAND (once, at this share of his bar): up, and the baton down into the floor: an amber ring of charge
     // out from him (get out of it), and he's on his knees, open
+    // III LAST ORDER (once, in place of that, with a squad there to turn): data/marshal-order.js
+    lastOrder: ORDER,
     lastStand: { at: 0.14, windup: 1.2, r: 6.5, dmg: 30, knock: 14, open: 3.6 },
   },
   boltColor: 0xff3a2a, signalColor: 0xb06aff, batonColor: 0x7ad8ff,

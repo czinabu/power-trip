@@ -942,7 +942,7 @@ const KINDS = {
       const e = s.foe, gone = e.dead || !enemies.includes(e);
       if (o.finale){
         // his bar is the boss bar; the objective keeps the squad's side of it (the trooper's last stand)
-        if (o.trickle && !gone && !e.fin.over && (s.trickT = (s.trickT ?? o.trickle.every) - dt) <= 0){
+        if (o.trickle && !gone && !e.fin.over && !(e.fin.sig && e.fin.sig.mv.alone) && (s.trickT = (s.trickT ?? o.trickle.every) - dt) <= 0){
           s.trickT = o.trickle.every;
           if (hostilesAlive() + G.spawnQueue.length < o.trickle.cap + 1) queueGroup(o.trickle.group, { at: o.from && (() => arcSpawn(o.from[0], o.from[1])) });
         }

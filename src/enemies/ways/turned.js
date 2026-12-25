@@ -43,14 +43,15 @@ function pickCover(hp, list){
   }
   return best;
 }
-// where a runner makes for: round the hero from the one covering, on his own side of him
+// where a runner makes for: round the hero from the one covering, on his own side of him, and somewhere new (the furthest there is, if
+// he stands about there already)
 function placeFor(o, b, s, hp){
-  const far = gun(o) ? B.at : B.sword;
-  for (let i = 0; i < 8; i++){
-    const a = b + s * rand(B.turn[0], B.turn[1]) * (i < 5 ? 1 : 0.6), r = rand(far[0], far[1]), x = hp.x + Math.sin(a) * r, z = hp.z + Math.cos(a) * r;
-    if (clearSpot(x, z, hp)) return { x, z, s };
+  const far = gun(o) ? B.at : B.sword; let best = null, off = -1;
+  for (let i = 0; i < 8 && off < B.least; i++){
+    const a = b + s * rand(B.turn[0], B.turn[1]) * (i < 5 ? 1 : 0.6), r = rand(far[0], far[1]), p = { x: hp.x + Math.sin(a) * r, z: hp.z + Math.cos(a) * r, s }, d = flat(p, o.group.position);
+    if (d > off && clearSpot(p.x, p.z, hp)){ best = p; off = d; }
   }
-  return null;
+  return best;
 }
 function begin(S, e){ take(e); mode(e, 'k'); S.B = { e, t: 0, left: at(B.shots), next: 0, hp: e.hp, go: false }; }
 function setOff(S, hero, list){

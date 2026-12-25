@@ -87,7 +87,7 @@ export const WAYS = {
       reach: 24, gun: [5.5, 19],   // m: who can take part · how far off the one covering may be
       tell: 0.6, shots: by(5, 7, 8), gap: 0.22, dmg: 0.4, spread: 0.05, open: 1.1,   // on one knee this long before the first bolt · then a stream · then he stands open
       breakAt: 0.3, broken: 1.2,   // the cover breaks when he has lost this share of his health to it · s he reels
-      movers: 2, pace: 1.7, turn: [1.05, 1.75], at: [7.5, 10], sword: [4.5, 6], time: 2.8, caught: 0.9,   // how many run · × their pace · rad round you, and m off, they make for (one with a blade: nearer) · s they have · s they stand open if the cover breaks
+      movers: 2, pace: 1.7, turn: [1.05, 1.75], at: [7.5, 10], sword: [4.5, 6], least: 5, time: 2.8, caught: 0.9,   // how many run · × their pace · rad round you, and m off, they make for (one with a blade: nearer) · m of a run it is, where there is room · s they have · s they stand open if the cover breaks
     },
     down: {
       share: by(0.45, 0.8, 1), early: 0.4,   // of the ones that would fall, how many go down on a knee instead · and the least share of that early in a run (it climbs with data/tactics.js RAMP)

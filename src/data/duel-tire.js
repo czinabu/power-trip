@@ -33,3 +33,29 @@ export const TIRE = {
     none:  { from: 0.28, slip: 1,    dodge: 0.7, parry: 0.6, counter: 0.5, drag: 0.4 },
   },
 };
+
+/* YOUR OWN GUARD TIRES by the same idea, more gently: nothing slips through it by chance. Each duellist's blow you take
+   on a HELD guard tires your arms; tired, the guard is slower to reach the next side (so the late cuts of a string land
+   on it BEATEN) and a blow costs more breath. A parry never tires you: it gives some back, and its window never shrinks,
+   so a well-timed click is always the way out. Let the guard down and you recover.
+     blow     what a blocked blow adds (1 = spent), × `clean` on the side you steered it to, × `beaten` on the wrong one
+     rate     the form counter's say (data/foe-forms.js MATCHUP guard) stays inside this, so no matchup is hopeless
+     from     the tiredness it starts to show at
+     parry    what a clean parry gives back
+     rest     s after the last blow before you recover, at `recover` a second; with the guard still up, × `holding`
+     late     s more before a tired guard sets off; `manual`: the share of the slowing a guard you steer by hand feels
+     padawan  × all of the slowing on Padawan
+     sag      how far the blade drops: the hand (m) and the tip
+   family (your form's): build × what a blow adds · slow: how much longer the turn takes · cost: how much more breath a
+   blow takes, both when spent */
+export const TIRE_YOURS = {
+  blow: 0.13, clean: 0.5, beaten: 1.4, rate: [0.7, 1.4], from: 0.25,
+  parry: 0.4, rest: 1.4, recover: 0.35, holding: 0.4,
+  late: 0.1, manual: 0.3, padawan: 0.5, sag: { hand: 0.12, tip: 0.35 },
+  family: {
+    guard: { build: 0.7,  slow: 0.6, cost: 0.3 },    // made to hold: tires last
+    speed: { build: 1.25, slow: 0.4, cost: 0.4 },    // tires first, but the light blade stays quick
+    power: { build: 1,    slow: 0.9, cost: 0.2 },    // soaks the blows, slow to bring the blade round
+    none:  { build: 1,    slow: 0.6, cost: 0.3 },
+  },
+};

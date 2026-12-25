@@ -69,7 +69,8 @@ function run(tw, S, e, dt){
   if (S.waveT >= 0) wave(tw, S, dt);
   if (S.next < 0) S.next = tw.first ?? 8;
   if (S.phase === 0){
-    if ((S.next -= dt) > 0 || !ready(e)) return;
+    S.next = Math.max(0, S.next - dt);   // (never below 0, which means not begun: due in the middle of a swing, it sings right after it)
+    if (S.next > 0 || !ready(e)) return;
     takeFoe(e); S.n++; S.phase = 1; S.t = 0;
     const c = openSpot(hp.x, hp.z, 7, 10, (x, z) => Math.max(0, 5 - Math.hypot(x - p.x, z - p.z)) + Math.random() * 2);
     S.x = c.x; S.z = c.z; hop(e, c.x, c.z, 0.55, 1.1);

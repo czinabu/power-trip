@@ -17,7 +17,7 @@ answers a counter by switching form; `--mission` fights them as the Missions lis
 the first wave's depth, instead of that deep into a campaign run). Each champion carries its mission's duel profile and
 its rage (the profile it sharpens to at that share of health). Skills: `good`, `average`, or a JSON object of bot keys.
 
-Each line's `late` counts the cuts that slipped past a tired guard (`src/data/duel-tire.js`).
+Each line's `late` counts the cuts that slipped past a tired guard (`src/data/duel-tire.js`). `tired` is the seconds the hero's own guard spent tired.
 
 What it does not model: Force powers, kicks, deliberate bolt blocking and crowd positioning. Five duels a cell is noisy;
 read rows and columns, not single cells. About 2 fights a second on 4 workers.

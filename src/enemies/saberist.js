@@ -91,14 +91,14 @@ function buildRobed(k, t, L, H){
   k = H.outfitBody(k, B);
   const w = 0.86 * B.chest, kb = (() => { const T = k.group(k.root); T.scale.set(FRAME.chest, 1, FRAME.depth); return k.within(T); })();
   const parts = ['base', ...(jedi ? ['tabard', 'bands', 'mid'] : inq ? ['short', 'collar'] : ['long', 'collar', ...(L.mantle ? [] : ['bands'])])];
-  if (robed) parts.push('outer', 'cowl'); else if (L.cloak) parts.push(L.hood ? 'cowl' : 'lying');
+  if (robed) parts.push('outer'); else if (L.cloak) parts.push(L.hood ? 'cowl' : 'lying');
   if (!jedi) parts.push('gorget');   // (only a Jedi goes open at the throat)
   if (L.hood) parts.push('hood');
   if (L.mantle) parts.push('mantle');
   if (!L.cloak && L.armour !== 'warden') parts.push('backpouch');   // (a cape would lie through it)
   if (L.armour) parts.push('plates', ...(jedi ? [] : ['ribs']));   // (a Jedi's tabard lies where they would)
   if (L.armour && L.armour !== 'warden') parts.push('bells');
-  if (L.cloak && !robed || lord) H.cape(k, lord ? LORD_CAPE(w) : [[-0.27*w,0],[0.27*w,0],[0.4*w,-1.44],[0.14,-1.55],[-0.14,-1.55],[-0.4*w,-1.44]], [0, lord ? 1.86 : 1.8, -0.2], 0.07, 0.014, 'cloth', lord ? { skirted: 0.22 } : {});
+  if (L.cloak && !robed || lord) H.cape(k, lord ? LORD_CAPE(w) : [[-0.27*w,0],[0.27*w,0],[0.4*w,-1.44],[0.14,-1.55],[-0.14,-1.55],[-0.4*w,-1.44]], [0, lord ? 1.86 : 1.8, lord ? -0.27 : -0.2], 0.07, 0.014, 'cloth', lord ? { skirted: 0.22 } : {});
   if (L.armour === 'warden'){
     wardenPlates(kb, w, true);
     H.cape(k, [[-0.36*w,0],[0.02,0],[0.06,-0.98],[-0.14,-1.12],[-0.44*w,-0.96]], [0, 1.8, -0.2], 0.07);   // the half-cape, off the plated shoulder
@@ -219,10 +219,10 @@ const LORD_CAPE = w => [[-0.36*w,0],[0.36*w,0],[0.52*w,-0.9],[0.6*w,-1.62],[0.46
 function lordPlates(k, w, plated = false){   // plated: the Blender plates are the cuirass
   // the collar: a high flared shell open at the front, standing up behind the head (it reads over the hood)
   k.add(loft([
-    ring(1.82, 0.52*w, 0.38, -0.06, 0.5,  0.02, 0.9),
-    ring(1.94, 0.5*w,  0.38, -0.09, 0.62, 0.02, 0.88),
-    ring(2.06, 0.6*w,  0.42, -0.14, 0.72, 0.02, 0.86),
-    ring(2.14, 0.7*w,  0.46, -0.19, 0.78, 0.02, 0.84),
+    ring(1.82, 0.56*w, 0.46, -0.11, 0.5,  0.02, 0.9),
+    ring(1.94, 0.58*w, 0.48, -0.14, 0.62, 0.02, 0.88),
+    ring(2.06, 0.64*w, 0.48, -0.17, 0.72, 0.02, 0.86),
+    ring(2.14, 0.7*w,  0.48, -0.2,  0.78, 0.02, 0.84),
   ], hoodRing(0.5), { capTop: false, capBottom: false }), 'armor2');
   // the pauldrons: two plates stacked on each shoulder, a trim edge, and spikes rising off the crown of each
   for (const s of [-1, 1]){

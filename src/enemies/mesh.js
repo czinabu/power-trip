@@ -664,7 +664,7 @@ function armourKit(k, w, kit){
    out to go over plates and a bucket */
 function robes(k, B){
   if (!dressed('robe')) return;
-  dress(k, 'robe', ['outer', 'cowl', 'hood'], null, { ...B, chest: (B.chest || 1) * 1.12, deep: (B.deep || 1) * 1.16, arm: (B.arm || 1) * 1.16, hips: (B.hips || 1) * 1.12, leg: 1.1, head: (B.head || 1) * 1.2 });
+  dress(k, 'robe', ['outer', 'hood'], null, { ...B, chest: (B.chest || 1) * 1.12, deep: (B.deep || 1) * 1.16, arm: (B.arm || 1) * 1.16, hips: (B.hips || 1) * 1.12, leg: 1.1, head: (B.head || 1) * 1.2 });
 }
 
 /* what a bare head may wear (data/foe-looks.js hat): 'goggles' pushed up on the brow, a cloth 'band' round the head */

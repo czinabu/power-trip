@@ -235,7 +235,7 @@ export const JEDI_PARTS = withBlender({
       cap(R, k, 0.004, { outline: false });
       k.keep(() => {
         // (a link to each stretch of the strand it hangs on: hair.js)
-        const [x, y, z] = HEAD_AT(k).braid, at = i => [x + 0.0048 * i, y + 0.02 - 0.04 * i, z + 0.003 * i];
+        const [x, y, z] = HEAD_AT(k).braid, step = k.parts.head === 'hood' ? 0.022 : 0.04, at = i => [x + 0.12 * step * i, y + 0.02 - step * i, z + 0.075 * step * i];   // (under a raised hood it is caught up short, or it would come through where the cloth draws in at the neck)
         const links = k.strands(k.parts.head === 'hood' ? 'tucked' : 'braid', [Array.from({ length: 8 }, (_, i) => at(i))]);
         links.forEach((b, i) => i < 6 ? k.add(block(0.026, 0.045, 0.026, 0.45), 'hair', b, [0.0024, -0.02, 0.0015], [0.1 * (i % 2 ? 1 : -1), 0, 0.12])
           : k.add(shard(0.022, 0.04, 0.022), 'hair', b, [0.0024, -0.02, 0.0015], [Math.PI, 0, 0.12]));
@@ -302,15 +302,17 @@ function outerRobe(R, k, hooded){
     ring(T + 0.38,   0.38, 0.29, -0.025,0.48, 0.01, 0.95),   // up under the cowl
   ], { bones: [R.torso, R.chest], at: [T], blend: 0.08, profile: hoodRing(0.7), dir: 1, open: true });
   // the skirts: one sheet wrapped from the front left edge round the back to the front right, flaring to the shins
-  const open = 0.62, len = 0.86;
+  const open = k.bodyHead ? 0.52 : 0.62, len = k.bodyHead ? 1.0 : 0.86;
+  // (over the Blender outfit: its folds run on from the robe's body above, tools/blender/jedi_robe.py `pleat`, b the angle from the spine)
+  const pleat = u => { const b = u * (Math.PI - open); return Math.cos(8 * b + 0.9 * Math.sin(2 * b)); };
   // (heavy wool: a short leash and a firm pull back to its drape, so a sprint swings the hem behind instead of
   // flinging it up over the knees)
-  const skirts = k.cloth('robe', R.skirt, { W: k.bodyHead ? 25 : 12, H: 9, paint: k.bodyHead ? (u, v) => 1 + Math.cos(u * 17) * 0.3 * Math.min(1, v * 1.5 + 0.2) : null, thick: 0.018, slack: 0.26, pull: 0.02,
-    capsules: k.bodyCapsules([[R.skirt, robeLow(R, k), k.bodyHead ? 0.235 : 0.21]]),
+  const skirts = k.cloth('robe', R.skirt, { W: k.bodyHead ? 37 : 12, H: 9, paint: k.bodyHead ? u => 0.92 * (1 + 0.24 * pleat(u)) : null, thick: 0.018, slack: 0.26, pull: 0.02,
+    capsules: k.bodyCapsules([[R.skirt, robeLow(R, k), k.bodyHead ? 0.18 : 0.21]]).map(([a, b, r], i) => [a, b, k.bodyHead && i < 4 ? r + 0.06 : r]),   // (the legs stout enough to keep the tunic's skirt and the tabards inside the wool)
     rest: (u, v) => {
       const a = Math.PI/2 + open + (u + 1) / 2 * (Math.PI*2 - open*2);
-      const n = k.bodyHead ? 1 : 0, fold = n * Math.cos(u * 17) * 0.022 * Math.min(1, v * 1.5);   // (over the Blender outfit: a size out, falling in long folds)
-      const rx = 0.225 + n * 0.02 + 0.15 * v + fold, rz = 0.18 + n * 0.035 + 0.12 * v + fold;
+      const n = k.bodyHead ? 1 : 0, fold = n * pleat(u) * (0.014 + 0.026 * v);
+      const out = n * 0.016 * Math.min(1, v * 8), rx = 0.225 * (n ? k.bodyFit.wide : 1) + out + 0.15 * v + fold, rz = (n ? 0.2 * k.bodyFit.deep : 0.18) + out + (0.12 + n * 0.02) * v + fold;   // (the top just inside the body's hem)
       return [Math.cos(a) * rx, 0.04 - v * len * (0.94 + 0.06 * Math.abs(Math.sin(a))), Math.sin(a) * rz - 0.01];
     } });
   hemTrim(k, skirts, 'robe');

@@ -318,9 +318,10 @@ for k, a in enumerate((-0.52, -0.74, 0.52)):
     hang(f'jedi__trim__capsule{k}__torso-tunic+plain+armour', 'trim', loft([[(math.cos(i / 10 * math.tau) * r, y, math.sin(i / 10 * math.tau) * r) for i in range(10)] for y, r in ((-0.036, 0.011), (-0.031, 0.016), (0.031, 0.016), (0.036, 0.011))], [0.8, 1.1, 1.1, 1.3]), a, 1.245, 0.018, 0.4)
 def pouch(w, h, d):
     M = box((0, 0, 0), (w, h, d), 0.011, 1.25); M.join(box((0, h * 0.24, d * 0.12), (w * 1.07, h * 0.52, d * 1.02), 0.009, 1.5)); M.join(box((0, h * 0.02, d * 0.62), (0.018, 0.022, 0.01), 0.003, 2.0)); return M
-hang('jedi__leather__pouchL__torso-tunic+plain+armour', 'leather', pouch(0.092, 0.105, 0.046), -1.12, 1.232, 0.02, 0.6)
-hang('jedi__leather__pouchB__torso-tunic+plain+armour', 'leather', pouch(0.15, 0.088, 0.046), math.pi, 1.24, 0.02, 0.6)
-hang('jedi__leather__pouchB2__torso-tunic+plain+armour', 'leather', pouch(0.066, 0.088, 0.04), math.pi - 0.78, 1.24, 0.018, 0.6)
+# (off under the outer robe, which would have to stand out over them)
+hang('jedi__leather__pouchL__torso-tunic+plain+armour__!robe-outer', 'leather', pouch(0.092, 0.105, 0.046), -1.12, 1.232, 0.02, 0.6)
+hang('jedi__leather__pouchB__torso-tunic+plain+armour__!robe-outer', 'leather', pouch(0.15, 0.088, 0.046), math.pi, 1.24, 0.02, 0.6)
+hang('jedi__leather__pouchB2__torso-tunic+plain+armour__!robe-outer', 'leather', pouch(0.066, 0.088, 0.04), math.pi - 0.78, 1.24, 0.018, 0.6)
 
 # ================= THE TROUSERS =================
 def trouser_fold(p, n, arm):
@@ -390,6 +391,6 @@ for part in ('jedi_extras.py', 'jedi_robe.py'): exec(open(os.path.join(HERE, par
 if __name__ == '__main__':      # (prizes_jedi.py borrows everything above)
     bake_shadow(reach=0.09, rays=22, floor=0.56)
     # (cloth is modelled finer than the game needs, so its folds are true, then thinned)
-    KEEP = {'tunic': 0.42, 'robe': 0.3, 'trousers': 0.36, 'locs': 0.6, 'full': 0.55, 'stubblefilm': 0.35, 'goatee': 0.6, 'lip': 0.6, 'coils': 0.8, 'obi': 0.7, 'capfilm': 0.6, 'crop': 0.7, 'crop2': 0.7, 'clawsfilm': 0.16, 'zabrakfilm': 0.2, 'scarfilm': 0.25, 'mirialanfilm': 0.6}
+    KEEP = {'tunic': 0.42, 'robe': 0.2, 'hood': 0.5, 'lying': 0.5, 'trousers': 0.36, 'locs': 0.6, 'full': 0.55, 'stubblefilm': 0.35, 'goatee': 0.6, 'lip': 0.6, 'coils': 0.8, 'obi': 0.7, 'capfilm': 0.6, 'crop': 0.7, 'crop2': 0.7, 'clawsfilm': 0.16, 'zabrakfilm': 0.2, 'scarfilm': 0.25, 'mirialanfilm': 0.6}
     for q in PIECES: q['keep'] = KEEP.get(q['name'].split('__')[2], 1)
     export(os.environ.get('OUT') or os.path.join(MODEL, 'hero-jedi.glb'))

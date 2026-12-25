@@ -69,7 +69,7 @@ export default {
     const s = ctx.s, o = ctx.o, n = o.posts.length;
     if (!s || !s.cur || G.cutscene) return;
     S.t += dt;
-    if (!S.told && S.t > 4.6){ S.told = true; showBanner(words(tw.name, 'HIS RECORD'), line(tw), 4.4, { kicker: words(tw.kicker, tw.who) }); }
+    if (!S.told && S.t > 4.6){ S.told = true; showBanner(words(tw.name, 'HIS RECORD'), line(tw), 4.4, { twist: 1, kicker: words(tw.kicker, tw.who) }); }
     // your place on his tape: how much of this leg is run, and how much of the post is taken
     const h = playerPos(), leg = S.legs[Math.min(s.k, n - 1)] || 1, near = clamp(1 - (Math.hypot(h.x - s.cur.x, h.z - s.cur.z) - 3) / leg, 0, 1);
     S.reach = s.k === S.rk ? Math.max(S.reach || 0, near) : near; S.rk = s.k;
@@ -95,7 +95,7 @@ export default {
       }
       if (S.w >= 1){
         S.his.push(r1(S.t)); S.k++; S.w = 0; S.aim = null;
-        if (S.k >= n){ S.p = DONE; showBanner('HIS TIME STANDS', words(tw.lost), 3, { kicker: clock(S.t) }); eventAll('fade', V3(S.x, 1.2, S.z)); }
+        if (S.k >= n){ S.p = DONE; showBanner('HIS TIME STANDS', words(tw.lost), 3, { twist: 1, kicker: clock(S.t) }); eventAll('fade', V3(S.x, 1.2, S.z)); }
         else { S.p = RUN; const q = o.posts[S.k].at; S.path = navRoute(S.x, S.z, q[0], q[1]) || [[...q]]; }
       }
     }

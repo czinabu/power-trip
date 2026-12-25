@@ -8,6 +8,8 @@ import { popupYield, bannerAt } from './popups.js';
    UI
    ============================================================ */
 let bannerTimeout = null;
+// opts.twist: a mission twist's banner (game/twists/): a title and ONE short line (62 letters at most); the tag above is left out
+// unless the screen is FULL (styles/quiet.css)
 // opts.kicker: a small gold tag above the headline (e.g. NEW ABILITY) · opts.key: a key to show as a keycap in the subline
 // co-op missions: while the host runs its mission, every banner it shows is also sent over (net/foefire.js sets fn)
 export const bannerTap = { fn: null };
@@ -23,6 +25,7 @@ export function showBanner(main, sub, dur, opts){
   }
   document.getElementById('bannerk').textContent = (opts && opts.kicker) || '';
   b.classList.toggle('kick', !!(opts && opts.kicker));
+  b.classList.toggle('tw', !!(opts && opts.twist));
   b.classList.toggle('obj', !!(opts && /^OBJECTIVE\b/.test(opts.kicker || '')));   // (the tracker's own words: ui/hud-show.js)
   b.style.opacity = '1';
   bannerAt.t = performance.now(); popupYield();   // the banner is the one thing to read now (ui/popups.js)

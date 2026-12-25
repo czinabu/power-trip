@@ -85,7 +85,7 @@ export default {
     S.last = i;
     const [x, z] = tw.spots[i];
     ev('breach', { x, z, warn: tw.warn ?? 1.4, open: tw.open ?? 5, reach: tw.reach ?? 17, pull: tw.pull ?? 5.5 });
-    if (!S.n++) showBanner('HULL BREACH', line(tw), 4, { kicker: 'WARNING' });
+    if (!S.n++) showBanner('HULL BREACH', line(tw), 4, { twist: 1, kicker: 'WARNING' });
     else floater(V3(x * 0.8, 2.5, z), 'HULL BREACH', '#ff6a5a');
   },
 };

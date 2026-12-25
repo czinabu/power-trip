@@ -52,14 +52,14 @@ export default {
     if (S.phase === 0 && (ctx.frac || 0) >= (tw.at ?? 0.45)){
       S.phase = 1; S.t1 = TW.t;
       ev('blast', { x: tw.hit[0], z: tw.hit[1], r: 4.6, fuse: FUSE, dmg: 26, foe: 90, col: 0xff4a2a, big: 1 });
-      showBanner('INCOMING', 'They have the ramp\'s range. Get clear of it!', 2.2, { kicker: 'WARNING' });
+      showBanner('INCOMING', 'They have the ramp\'s range. Get clear of it!', 2.2, { twist: 1, kicker: 'WARNING' });
     }
     if (S.phase === 1 && TW.t - S.t1 > FUSE + 0.1){
       S.phase = 2;
       buildPiles(tw);
       G.shake = Math.max(G.shake, 0.9);
       for (const p of S.piles){ puffAt(p.x, p.z, 0x6a6058, 14); const b = makeBeacon(p.x, p.z, 0, 0xffa040, 1.2); ctx.mark && ctx.mark(b); p.beacon = b; }
-      showBanner('THE RAMP IS HIT', line(tw), 3.6, { kicker: 'THE LINE STOPS' });
+      showBanner('THE RAMP IS HIT', line(tw), 3.6, { twist: 1, kicker: 'THE LINE STOPS' });
     }
     if (S.phase !== 2) return;
     let left = 0;

@@ -117,7 +117,7 @@ export default {
     if (S.p === SNAP){
       if (S.t < WARN + FALL) return;
       foesIn(S.x, S.z, S.long / 2 + 1, (e) => { if (under(e.group.position, S)) hurtFoe(e, tw.crush ?? 60, S.x, S.z, 12); });
-      if (S.t > WARN + FALL + 0.5){ go(LIFT); showBanner(words(tw.name, 'THE WAY IS SHUT'), line(tw), 5, { kicker: words(tw.kicker, 'THE CHILDREN PUT THEIR HANDS UP') }); }
+      if (S.t > WARN + FALL + 0.5){ go(LIFT); showBanner(words(tw.name, 'THE WAY IS SHUT'), line(tw), 5, { twist: 1, kicker: words(tw.kicker, 'THE CHILDREN PUT THEIR HANDS UP') }); }
       return;
     }
     if (S.p === LIFT){

@@ -84,7 +84,7 @@ export default {
       spawnEnemy(t, V3(g.x, 0, g.z));
     }
     eventAll('horn', V3(c.x, 2, c.z));
-    if (!S.n++) showBanner('THEIR STANDARD', line(tw), 3.8, { kicker: 'RALLY' });
+    if (!S.n++) showBanner('THEIR STANDARD', line(tw), 3.8, { twist: 1, kicker: 'RALLY' });
     else showBanner('', 'THE STANDARD GOES UP AGAIN', 1.8);
   },
   target(){ const S = TW.s; return S.up ? V3(S.x, 0, S.z) : null; },

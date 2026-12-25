@@ -86,6 +86,7 @@ import { setBreeze } from '../fx/wind.js';
 import { resetStrikeFx } from '../fx/strikes.js';
 import { lamps } from './lamps.js';
 import { buildArchiveRouteArena } from './arenas/archive-route.js';
+import { buildRoutes } from './routes.js';
 
 /* ============================================================
    ARENA
@@ -113,7 +114,7 @@ function jetCeilingFor(L){
   const hx = shared.arenaHalf, hz = shared.arenaHalfZ;
   let top = 0;
   for (const c of solids){
-    if (c.mound || c.h > 16 || Math.abs(c.x) > hx || Math.abs(c.z) > hz) continue;
+    if (c.mound || c.route || c.h > 16 || Math.abs(c.x) > hx || Math.abs(c.z) > hz) continue;   // (c.route: a mast of the high line, world/routes.js)
     if (c.auto && c.y0) continue;   // (an auto slab up on a roof's edge is something to land on if you get there, not a reason to fly higher)
     if (c.box ? Math.max(c.hx, c.hz) > hx * 0.8 : false) continue;   // a ceiling beam spanning the room isn't somewhere to land
     top = Math.max(top, c.h);
@@ -352,6 +353,7 @@ export function buildArena(L){
   shared.perches = null;
   buildPerches(LP);
   fillCover(LP);   // real cover in the open holes of the map, clear of the perches (world/coverfill.js, data/map-scale.js COVER_FILL)
+  buildRoutes(LP);   // each hero's own way through: masts and cables, Force stones, squad positions (world/routes.js)
   if (!shared.noAutoSolids) shared.autoSolids.push(...autoSolids(shared.arenaGroup));   // (and the perches and cover just put down)
   nameSolids(shared.arenaGroup);   // what each one is made of, read off its mesh while it still has one (world/matter.js)
   shared.jetCeiling = jetCeilingFor(L);   // how high the Mando's pack climbs here (data/map-rules.js JET_CEILING)   // the second storey: raised decks round the outer ring of a campaign or story arena (world/perches.js)

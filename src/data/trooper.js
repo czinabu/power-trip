@@ -75,7 +75,7 @@ export const TROOPER = {
      battlefield calls (T). ON ME, MOVE, HOLD, COVER and GET THEM UP stay free */
   command: {
     max: 100, start: 30,
-    gain: { kill: 5, elite: 12, squadKill: 3 },
+    gain: { kill: 5, elite: 12, squadKill: 3, post: 6 },   // (post: a clone on one of the map's positions, once each: data/routes.js POST)
     cost: { attack: 10, grenade: 15, suppress: 15 },
     // SUPPRESS: for `time` the squad fires `fire` × as often on the foes within `radius` of the point; a foe its bolts
     // hit is PINNED for `pin` s: it moves at `slow` × and coils its shots `windup` × as long. A brute's walk in is

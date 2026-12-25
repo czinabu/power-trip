@@ -13,7 +13,7 @@ import { G, shared, player, bolts, enemies } from '../state.js';
 import { V3 } from '../utils.js';
 import { scene } from '../engine/renderer.js';
 import { fireBolt } from '../enemies/bolts.js';
-import { throwGrenade, grenades, grenadeHurt, grenadeKnock } from '../enemies/grenades.js';
+import { throwGrenade, grenades, grenadeHurt, grenadeKnock, grenadeCatches } from '../enemies/grenades.js';
 import { staggerEnemy } from '../enemies/damage.js';
 import { endLunge, paintLungeLine } from '../enemies/tactics.js';
 import { updateAimLine } from '../enemies/specials.js';
@@ -33,7 +33,6 @@ import { showBanner } from '../ui/banners.js';
 import { remoteComms } from '../game/story.js';
 import { blockedOnBlade } from '../player/jedi/clash.js';
 import { playerPos } from '../player/helpers.js';
-import { blastCovered } from '../world/collision.js';
 import { tellFx } from '../fx/tells.js';
 import { burst } from '../fx/particles.js';
 import { spawnGroundShock } from '../fx/vfx.js';
@@ -172,7 +171,7 @@ on('blast', (m) => {
     S.boom(pos, m.k === 's' ? 1.6 : 1.2); G.shake = Math.max(G.shake, 0.8);
   }
   const grenade = m.k === 'g';
-  const inside = grenade ? Math.hypot(pp.x - m.x, pp.z - m.z) < m.r && pp.y < 3.2 && !blastCovered(pos, pp.x, pp.y, pp.z)   // (a detonator's blast stops on a wall between, as on the host: enemies/grenades.js)
+  const inside = grenade ? grenadeCatches(pos, m.r, pp)   // (a detonator's blast stops on a wall between, as on the host: enemies/grenades.js)
                          : pp.distanceTo(pos) < m.r && player.dashT <= 0;
   if (!inside) return;
   const res = grenade ? hurtPlayer(grenadeHurt(m.d, pos, m.r, pp), pos, false, false, false, { unblockable: true, blast: true }) : hurtPlayer(m.d, pos);
@@ -330,10 +329,10 @@ on('tell', (m) => { if (asGuest()) tellFx(m.k, V3(m.x, 0, m.z), m.r, m.u); });
 
 hooks.gren = (e, from, at) => {
   if (!asHost()) return;
-  send({ t: 'gren', fx: r2(from.x), fy: r2(from.y), fz: r2(from.z), x: r2(at.x), z: r2(at.z), r: e.t.blastR, f: e.t.fuse });
+  send({ t: 'gren', fx: r2(from.x), fy: r2(from.y), fz: r2(from.z), x: r2(at.x), y: at.y ? r2(at.y) : undefined, z: r2(at.z), r: e.t.blastR, f: e.t.fuse });
 };
 on('gren', (m) => {
   if (!asGuest()) return;
-  throwGrenade({ t: { blastR: m.r, fuse: m.f, dmg: 0 } }, V3(m.fx, m.fy, m.fz), V3(m.x, 0, m.z), false);
+  throwGrenade({ t: { blastR: m.r, fuse: m.f, dmg: 0 } }, V3(m.fx, m.fy, m.fz), V3(m.x, m.y || 0, m.z), false);
   grenades[grenades.length - 1].vis = true;   // only the picture: the host's blast does the harm
 });

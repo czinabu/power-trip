@@ -32,6 +32,7 @@ import { focusMove } from './lockon.js';
 import { forceCostMul } from '../data/force-level.js';
 import { flowPace } from './flow.js';
 import { updateThrown } from './thrown.js';
+import { rideStep } from './ride.js';
 
 // Horizontal movement: WASD steering on the ground (or Mando air momentum), plus lunge/dash impulse velocity.
 // Returns whether there is movement input this frame (the pose code reads it).
@@ -63,6 +64,8 @@ export function updateMovement(dt, pp, st, f, r){
   if (player.focusOn) focusMove(want, dt);   // a focused duel: steps go round the foe, and a tapped direction is a cut's aim (player/lockon.js)
   if (player.still) want.set(0, 0, 0);   // (the shot of a boss on his knees is up: the keys still down from the fight don't walk them on at him: boss/stand-clear.js)
   const moving = want.lengthSq() > 0.01;
+  player.wishX = want.x; player.wishZ = want.z;   // which way he's asking to go (game/routes/forcepath.js)
+  if (player.ride && rideStep(dt, pp, want, moving)) return moving;   // the cable, a leap from stone to stone: it has his feet (player/ride.js)
   // RUN / WALK (Jedi) — Q toggles between them; every life starts in RUN. Running forward (W) on the ground sprints:
   // faster and heavier to steer, and it never costs stamina, fight or no fight. In WALK the
   // Jedi paces, a brisk purposeful walk, fight or no fight: the Vader walk, cutting down whatever comes into reach.
@@ -199,7 +202,7 @@ export function updateForceJump(dt, pp, f, r){
   // ASCENDING needs a held space (past the tap threshold) to trigger the TAKEOFF leap; once DESCENDING, holding
   // space simply FLOATS you down — engages instantly (no takeoff), and always costs Force.
   const descending = player.vy <= 0.3;
-  const forceJumpHeld = G.hero === 'jedi' && !!keys[' '] && !player.grounded && !player.slamming && !player.wallRun && G.mode === 'play' && player.force > 1
+  const forceJumpHeld = G.hero === 'jedi' && !!keys[' '] && !player.grounded && !player.slamming && !player.wallRun && !player.ride && G.mode === 'play' && player.force > 1
                         && (player.jumpHoldT > JUMP_HOLD_THRESH || (descending && wasGliding));
   if (forceJumpHeld){
     const pow = forceJumpPow();
@@ -232,6 +235,7 @@ export function updateForceJump(dt, pp, f, r){
 
 export function updateGravityAndLanding(dt, pp){
   if (shared.riding){ player.grounded = true; player.vy = 0; player.groundY = pp.y; return; }   // stood in a ship's hatch (game/endings.js)
+  if (player.ride){ player.groundY = player.ride.ground || 0; return; }   // on a cable, or between two stones (player/ride.js)
   if (updateHang(dt, pp)){ player.groundY = 0; return; }   // hanging off a ledge
   if (updateMantle(dt, pp)){ player.groundY = player.mantle ? player.mantle.y1 : pp.y; return; }   // a pull-up owns the body
   if (tryAutoMantle(pp)) return;

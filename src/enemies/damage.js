@@ -49,6 +49,7 @@ import { SIM_WATCH } from '../game/sim-watch.js';
 import { breakLine } from './rout.js';
 import { ORDERS } from '../data/tactics.js';
 import { wayFall, wayKeeps } from './ways.js';
+import { POST } from '../data/routes.js';
 
 /* opts.launch === false: a blow with no rocket behind it (the Mandalorian's fists, knee and blade). It never floors or
    throws a live foe (the caller staggers or shoves it), and a foe it kills crumples where it stands instead of flying. */
@@ -149,6 +150,7 @@ export function damageEnemy(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
   if (e.dmgRule){ const r = e.dmgRule(e, dmg, tick, opts, knockDir); if (r === null) return; dmg = r; }   // a final boss's own rules on what lands (boss/finale.js)
   const byAlly = !!(opts && opts.ally);
   if (e.scanT > G.gt && dmg > 0) dmg *= e.scanMul || 1;   // marked by the ARC trooper's recon scan (player/trooper/abilities.js)
+  if (e.crossT > G.gt && dmg > 0) dmg *= POST.cross;   // caught between two of his squad's positions (allies/stations.js)
   if (e.spotT > G.gt && dmg > 0 && !byAlly) dmg *= e.spotMul || 1;   // called out by the Mando's foundling (allies/apprentice.js): your blows land harder
   // the ARC trooper's SUPPRESS order (allies/squad.js): a squad bolt that lands in the zone PINS its foe (enemies/ai.js)
   const sup = G.suppress;

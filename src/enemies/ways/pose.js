@@ -37,7 +37,7 @@ export function wayPose(o, u, dt){
   if (hd){ hd.rotation.x = lerp(hd.rotation.x, 0.6, L) + S * 0.4 - R * 0.34; hd.rotation.y *= 1 - Math.max(L, S * 0.6, R); }
   // the arms: thrown up and out, or hanging straight down from however far the chest has gone over
   const hang = -(ch ? ch.rotation.x : 0) * 0.85, up = free > 0 ? R / Math.max(R + down, 1e-4) : 0;
-  const set = (s, q) => q.setFromEuler(_e.set(lerp(hang, -2.7, up), 0, s * lerp(0.1, 0.46, up)));
+  const set = (s, q) => q.setFromEuler(_e.set(lerp(hang, -2.7, up), 0, s * lerp(0.1, o.way === 'line' ? -0.34 : 0.46, up)));   // ('line': a clone's, both hands on a line over his head. allies/stations.js)
   A.held.forEach((h, i) => {   // (a rifleman's: they let go of it)
     if (!h || h.a.userData.cut) return;
     h.a.quaternion.copy(h.q).slerp(set(i ? 1 : -1, _q), free);

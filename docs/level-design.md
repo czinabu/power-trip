@@ -206,6 +206,39 @@ The older missions' twists are listed at the top of `game/twists.js`. Rules for 
 `npm run smoke:moments` plays all of these (each mission once, the heroes taking turns; `HERO=jedi,mando,trooper` for every hero in
 every one). `npm run smoke:coop-moments` plays them as two, and `npm run smoke:twists` runs the older ones.
 
+## A route for each hero (`data/routes.js`, `world/routes.js`, `game/routes/`)
+
+The same map plays differently with each hero, because each has a way through it that the other two can't take. All three
+are built on every map from the same list: the places the mission sends you to, in order (its *stops*).
+
+![Two pictures a hero: the high line, the Force path and the squad positions](level-design/hero-routes.jpg)
+
+| Hero | The way | What it's for | What stops it being a safe seat |
+| --- | --- | --- | --- |
+| Mandalorian | **The high line.** `F` at a mast winches him up; `F` again, or running off the deck, rides the cable to the next | A ride costs no fuel and pays some back, shots off it hit harder, and a slam out of it is free | Shooters and jet troopers reach a deck, and one sat on for eight seconds gets a detonator lobbed up |
+| Jedi | **The Force path.** `F` at a marked stone tears a line of them out of the ground; hold `W` to leap along it | It crosses over cover and everyone's heads, a cut or a jump goes out of any leap, and a cut off a stone hits harder | Each stone bears him about a second, then falls, and the whole path rests a while after |
+| ARC trooper | **Squad positions.** A blue figure kneels wherever a clone does the most good; look at one and tap the orders button | OVERWATCH up a mast sees over cover, the GUN LINE's fire pins, big foes turn on the man on the FLANK, and two men on one stop make a crossfire | He is without that man at his side, and a man up there can still be shot down |
+
+Coming down among foes off your own route catches them out, once an objective or wave (`ARRIVE`).
+
+- **Placed by rule, never by hand.** `routePlan(def)` reads a mission's stops, every other spot it uses and the lanes its
+  people walk. `buildRoutes` (last in `world/arena.js`) sets the masts, stones and positions round them, clear of doors,
+  hazards, spawns and those lanes. No randomness, so both co-op screens build the same. A new mission or map gets its
+  routes with no work; a map with no mission uses four stops round its middle.
+- **Nobody needs one.** They are a faster or stronger way to do what can be done on foot. Never put an objective, a pickup
+  or a secret where only one hero can get to it.
+- **Where there are none** (`NO_ROUTES`, and `none` in a plan): the long chase, the hubs, the heroes' own ships, the open
+  zones, and the missions that are only a duel.
+- **The masts and stones are there for every hero**, so two heroes share one map. Only the marks and the use are each hero's
+  own. A training room has its own hero's alone (`roomPlan`), and each hero has a lesson on theirs (`data/tutorial.js`:
+  `path`, `line`, `posts`).
+- **Two players.** A hero's ride goes over with their pose, a path with `rpath` and `rdrop`, and an arrival with `rarr`. The
+  squad runs on the host's browser, so a guest's order goes there and his men come back as puppets (`allies/stations.js`).
+
+`npm run smoke:routes` checks where they are on every mission and map, plays each hero's and passes the three lessons.
+`npm run smoke:coop-routes` plays them as two. What the positions are worth, from scripted fights in the sandbox: a trooper
+who uses them loses about a third less health than one who doesn't, and takes about as long to win.
+
 ## Protect missions (holds with people to get out: game/lanes.js)
 
 A hold with evacuees (the refuge's younglings, the archivists, the pens' children, the barge's prisoners) is only fair

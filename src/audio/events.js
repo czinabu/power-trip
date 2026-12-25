@@ -135,6 +135,14 @@ export const EVENTS = {
   /* ---------- stone, sea and air ---------- */
   // a crack running through what's over your head, and the grit it lets go
   crack: [1.3, (A, o) => { o.hit('bolt', 'stone', { k: 0.8, rate: 0.55 }); o.hit('rubble', 'stone', { k: 0.4, rate: 1.1, at: 0.05 }); o.call('pebbles', 1.2); }],
+  // a slab of floor torn up out of it by nothing you can see. u: how far along a row of them it is, each a little higher
+  upheave: [0.9, (A, o) => {
+    if (!o.u){ o.hit('bolt', 'stone', { k: 0.9, rate: 0.5 }); A({ src: 'noise', color: 'brown', g: 0.45, a: 0.1, hold: 0.2, d: 0.7, filt: lo(170, 520) }); weight(A, 0, 0.3, 52, 74, 0.5); }
+    o.hit('rubble', 'stone', { at: 0.02, k: 0.65, rate: 0.65 + o.u * 0.4 });
+    A({ type: 'sine', f: 88 + o.u * 60, f2: 150 + o.u * 110, g: 0.12, a: 0.16, d: 0.3, verb: 0.3, jit: 0.01 });
+  }, 0.05],
+  // …and let fall back where it came from
+  slab: [1.1, (A, o) => { o.hit('fall', 'stone', { k: 1.2, rate: 0.5 }); o.hit('rubble', 'stone', { at: 0.03, k: 0.8, rate: 0.75 }); weight(A, 0, 0.34, 80, 32, 0.35); }, 0.05],
   // a floor giving way under a whole hall
   split: [0.9, (A, o) => {
     A({ src: 'noise', color: 'brown', g: 0.5, a: 0.08, hold: 0.5, d: 1.4, filt: lo(420, 80), panK: 0.5 }); weight(A, 0, 0.3, 58, 27, 1.3);

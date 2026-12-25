@@ -468,9 +468,12 @@ export function updateGrapple(dt){
 
 /* ===== JETPACK SLAM — dive from the air for a ground shockwave (X) ===== */
 export function jetSlam(){
-  if (G.mode !== 'play' || !G.unlocked.slam || player.grounded || player.slamming || player.jet < abil('mslam').cost) return;
+  const free = G.gt < (player.freeSlam || 0);   // out of a ride on the high line: the drop does the work (game/routes/highline.js)
+  if (G.mode !== 'play' || !G.unlocked.slam || player.grounded || player.slamming || !free && player.jet < abil('mslam').cost) return;
   const A = abil('mslam');
-  player.jet -= A.cost; trainAbility('mslam');
+  player.freeSlam = 0;
+  if (!free) player.jet -= A.cost;
+  trainAbility('mslam');
   player.aiming = 0.5;
   player.slamming = true; player.flip = null; player.slamWind = A.wind; player.slamTop = playerPos().y;
   player.slamV = Math.hypot(player.moveVel.x + player.vel.x, player.moveVel.z + player.vel.z, Math.min(0, player.vy));   // the speed he brings to it (mandoSlamImpact)

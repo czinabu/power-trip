@@ -61,12 +61,13 @@ export function updateMovement(dt, pp, st, f, r){
   if (keys['a']) want.sub(r);
   if (padMove.on) want.set(0, 0, 0).addScaledVector(f, padMove.y).addScaledVector(r, padMove.x);   // a gamepad's stick steers any way, not just 8
   if (player.focusOn) focusMove(want, dt);   // a focused duel: steps go round the foe, and a tapped direction is a cut's aim (player/lockon.js)
+  if (player.still) want.set(0, 0, 0);   // (the shot of a boss on his knees is up: the keys still down from the fight don't walk them on at him: boss/stand-clear.js)
   const moving = want.lengthSq() > 0.01;
   // RUN / WALK (Jedi) — Q toggles between them; every life starts in RUN. Running forward (W) on the ground sprints:
   // faster and heavier to steer, and it never costs stamina, fight or no fight. In WALK the
   // Jedi paces, a brisk purposeful walk, fight or no fight: the Vader walk, cutting down whatever comes into reach.
   const wasSprinting = player.sprinting;
-  player.sprinting = !isGunner() && !!player.sprintOn && !!keys['w'] && (player.grounded || wasSprinting)
+  player.sprinting = !isGunner() && !!player.sprintOn && !!keys['w'] && !player.still && (player.grounded || wasSprinting)
                      && !strafing() && !player.blockHeld && player.atkT <= 0 && !(player.flinchT > 0)
                      && !(player.landStagT > 0) && !(player.slideT > 0) && !player.mantle && !player.hang;
   if (isTrooper()) player.sprinting = trooperSprint(moving, want, f, wasSprinting);   // THE ARC TROOPER: hold SHIFT (player/trooper/sprint.js)

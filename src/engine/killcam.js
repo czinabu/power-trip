@@ -19,6 +19,7 @@ import { allies } from '../allies/squad.js';
 import { onSetGroups } from '../game/onset.js';
 import { partnerStand } from '../net/partner.js';
 import { MUSIC } from '../audio/music.js';
+import { landing } from '../boss/stand-clear.js';
 
 const K = KILLCAM;
 const now = () => performance.now() / 1000;
@@ -113,15 +114,18 @@ export function seesBoth(T, pp, fp, up = 1.3, fup = 1, squad = true){
     cameraClearance(fp.x, pp.y + fup, fp.z, T.x, T.y, T.z), sightClear(fp.x, pp.y + fup, fp.z, T.x, T.y, T.z));
   return k > 0.9 && peopled(T, pp, 0, 0, 0, squad) ? 0.9 : k;
 }
-function frameShot(D, pp, ax, az, gap, cs){
+function frameShot(D, pp, ax, az, gap, cs, foe){
   const names = (D.shots || Object.keys(K.shots).filter(n => !K.shots[n].only)).filter(n => !(gap > (K.shots[n].far || 1e9)));
   for (let i = names.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [names[i], names[j]] = [names[j], names[i]]; }
   names.sort((a, b) => recent.indexOf(a) - recent.indexOf(b));   // (unused first, then the one used longest ago)
   let best = null, clear = null, open = 0;
+  const open1 = 1 - 2 * K.bars, top = D.stands ? K.stands * foe.group.scale.y : 0;   // (what the bars leave of the frame · how high he reaches)
   for (const name of names){
-    const P = D.look ? { ...K.shots[name], look: K.shots[name].look + D.look } : K.shots[name], size = D.size || 1, x = pp.x + ax * gap * P.at, z = pp.z + az * gap * P.at;
+    let P = K.shots[name]; const size = D.size || 1, x = pp.x + ax * gap * P.at, z = pp.z + az * gap * P.at;
     // how much height to take in: enough for both across a frame this wide, too (a phone held upright shows less to the sides)
-    const wide = P.fit ? gap + 2.4 * size : 2.4 * size, tall = Math.max(P.tall * size, wide / camera.aspect);
+    const wide = P.fit ? gap + 2.4 * size : 2.4 * size, tall = Math.max(P.tall * size, wide / camera.aspect, (top + 0.2) / open1);
+    const up = (D.look || 0) + Math.max(0, Math.min(top - P.look, tall * open1 - P.look - 0.2) - tall * open1 / 2);   // (raised to the top of him, as far as that leaves their feet in it)
+    if (up || D.off) P = { ...P, look: P.look + up, ang: D.off ? Math.max(-D.off, Math.min(D.off, P.ang)) : P.ang };
     for (const side of [cs, -cs]) for (const fov of K.lenses){   // (a wider lens on this side before crossing to the other)
       const dist = tall / 2 / Math.tan(fov * Math.PI / 360);
       lensSpot(P, ax, az, side, dist, x, pp.y, z, T);
@@ -159,7 +163,7 @@ function fallShot(S){
     const o = openShare(T, pp.x + (fp.x - pp.x) * P0.aim, pp.y + P.look, pp.z + (fp.z - pp.z) * P0.aim, tall, pp.y);
     if (o > open){ open = o; best = { P, side, dist }; }
   }
-  if (!best) return false;
+  if (!best || open < K.open) return false;
   Object.assign(S, best, { name: D.shot, fov: 2 * Math.atan(tall / 2 / best.dist) * 180 / Math.PI, ax, az, fx: fp.x, fz: fp.z, y0: pp.y, second: true,
     from: now(), len: D.dur * (S.coop ? K.coop : 1), held: { ...S.held } });
   for (const k of MOVE) S.held[k] = !!keys[k];
@@ -177,7 +181,7 @@ export function killCam(kind, foe, special = false){
   if (shot && shot.D.then) return false;   // (a boss's beat is never cut over)
   const t = now();
   if (!D.always && t - lastEnd < K.cd) return false;
-  const pp = playerPos(), fp = foe && foe.group ? foe.group.position : null;
+  const pp = playerPos(), fp = foe && foe.group ? landing(foe) : null;   // (a boss the blow is driving back: where he ends up)
   if (!fp || Math.hypot(fp.x - pp.x, fp.z - pp.z) > K.safe.far * (D.always ? 1.6 : 1)) return false;   // (a partner's kill, across the field)
   if (!calm(pp, foe)) return false;
   const coop = !!coopRun.live;
@@ -187,7 +191,7 @@ export function killCam(kind, foe, special = false){
   let cs = Math.sign((camera.position.x - pp.x) * -az + (camera.position.z - pp.z) * ax) || 1;
   const hand = D.hand && foe.group.userData.weaponArm;   // (or, for a kind that shows the foe's weapon, to the side it's on)
   if (hand){ hand.getWorldPosition(T); cs = Math.sign((T.x - fp.x) * -az + (T.z - fp.z) * ax) || cs; }
-  const F = frameShot(D, pp, ax, az, gap, cs);
+  const F = frameShot(D, pp, ax, az, gap, cs, foe);
   if (!F) return false;   // boxed in: no room for a shot, so none
   const held = heldNow();
   shot = { kind, D, foe, t0: t, dur: D.dur * (coop ? D.coop ?? K.coop : 1), coop, end: -1, fx: fp.x, fz: fp.z, y0: pp.y, ax, az, ...F, held,

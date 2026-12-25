@@ -1,0 +1,18 @@
+// POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
+/* STOOD CLEAR OF HIM, as data (boss/stand-clear.js runs it): how far a hero and a final boss are kept apart while he is on his knees and
+   you are shown it, or while he waits on you. The last cut lands at arm's length, and a saber held at rest reaches well past that:
+   he would kneel there with it through his chest. */
+export const CLEAR = {
+  // m between the two of them. A Form I guard at rest (the longest reach there is; a gun's is far less) touches a boss who is down on one
+  // knee, leaning forward, from 3.4 m, and one down on both from 3.1 m. In a picture it has to show short of him, too
+  turn: 4.2,       // the end of a phase: on one knee, seen from the side
+  fall: 4,         // beaten: on both knees, and while he waits on the last blow (data/last-blow.js reach is a little more)
+  fell: 2.4,       // struck down: whoever cut him down draws back this far as he goes over, the blade lowered
+  time: 0.24,      // s the blow takes to drive him back that far
+  wide: 1.6,       // rad either side of straight back he may be driven, where there is no floor for him right behind
+  room: 0.8,       // m of clear floor he needs round him (× his size)
+  step: 0.35,      // m up or down he can be driven: a stair, never off the edge of something
+  even: 0.2,       // m the floor may rise or fall under him where he ends up: all of him on the same stair
+  back: 2.6,       // m/s a hero walks back who is still nearer than that (there was no floor for him to go to)
+  high: 1.6,       // m over or under him where none of it counts
+};

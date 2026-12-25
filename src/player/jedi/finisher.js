@@ -165,6 +165,8 @@ export function finisherNext(){
   endFinisher();
   return false;
 }
+// the foe it is on has just gone down on his knees (a final boss: the end of a phase, or of the fight): the string stops with this blow
+export function finisherSpent(e){ const F = player.fin; if (F && F.e === e && !F.last) F.def = { ...F.def, beats: F.def.beats.slice(0, F.i + 1) }; }
 export function endFinisher(){
   const F = player.fin;
   if (!F) return;
@@ -187,7 +189,7 @@ export function finisherStrike(sw){
   const st = stance(), pp = playerPos();
   if (F.last){   // the last blow on a beaten boss: no numbers to it, only the end of him (lastCut above)
     const f = V3(e.group.position.x - pp.x, 0, e.group.position.z - pp.z); if (f.lengthSq() > 1e-4) f.normalize(); else f.copy(fwd());
-    const done = F.last; F.last = null;
+    const done = F.last; F.last = null; F.spent = true;
     scarBody(e.group, f, sw.dir, true);
     beatFx(e, f, b, true, st, false); S.saberCut(V3(e.group.position.x - f.x * 0.4, e.group.position.y + 1.2, e.group.position.z - f.z * 0.4), 1.4, null, e);
     done();

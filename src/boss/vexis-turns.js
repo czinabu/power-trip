@@ -14,15 +14,18 @@ import { G } from '../state.js';
 import { clamp } from '../utils.js';
 import { VEXIS } from '../data/bosses.js';
 import { TURNS as N } from '../data/vexis-room.js';
+import { CLEAR } from '../data/stand-clear.js';
 import { LIGHTNING, offArmOut, swordArm, handAt, flash } from './vexis.js';
 import { showPicks, showFall, raiseHis, roomPillars } from './vexis-room.js';
 import { bladeOut, bladeBack } from './vexis-blade.js';
 import { darkStart } from './vexis-dark.js';
-import { KC, killCam, killCamOn, stageCam, lensSees, openShare } from '../engine/killcam.js';
+import { cutClear, holdOff, letNear } from './stand-clear.js';
+import { KC, killCam, killCamOn, stageCam, stagedOn, lensSees, openShare } from '../engine/killcam.js';
 import { camera } from '../engine/renderer.js';
 import { burst } from '../fx/particles.js';
 import { S } from '../audio/sfx.js';
 import { players } from '../player/players.js';
+import { finisherSpent } from '../player/jedi/finisher.js';
 import { hooks } from '../net/run.js';
 
 const ss = (a, b, x) => { const k = clamp((x - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
@@ -34,9 +37,10 @@ let U = null, arc = null;
 
 export function turnStart(e, p, host){
   U = { e, p, host, t: 0, to: null, cut: false, done: 0 };
+  finisherSpent(e);
 }
 export function turnDrop(){
-  if (U){ U.e.kneelOne = 0; if (!U.host){ U.e.kneel = 0; U.e.legMode = null; U.e.upperMode = null; } }
+  if (U){ letNear(U.e); U.e.kneelOne = 0; if (!U.host){ U.e.kneel = 0; U.e.legMode = null; U.e.upperMode = null; } }
   U = null; if (arc){ LIGHTNING.drop(arc); arc = null; }
 }
 // is his lightning in a pillar for show (boss/vexis-dark.js: it lights the room as any of his does)
@@ -48,6 +52,7 @@ export function turnFrame(e, dt){
   if (!U || U.e !== e) return;
   U.t += dt;
   if (U.p === 2) breaks(e, dt); else darkens(e);
+  if (!U.cut || stagedOn()) holdOff(e, CLEAR.turn, U.t, U.cut); else letNear(e);   // (nobody follows him in as he goes back, nor stands in reach of him in the picture)
   if (!U.host) partnerPose(e);
   if (U.t > TIMES.kneel + TIMES.rise) turnDrop();
 }
@@ -69,13 +74,15 @@ function breaks(e, dt){
   const B = N.breaks, t = U.t;
   if (!U.cut && t >= B.cut){
     U.cut = true;
-    if (U.host){
-      // the pillar, and the place to see it go from, that make the best picture together (with no picture to be had, the best pillar)
-      for (const w of showPicks(e)){ const at = pillarLens(e, w.p, w), n = w.s * 0.4 + (at ? at.n : -9); if (!U.pick || n > U.pick.n) U.pick = Object.assign(w, { n, at }); }
-      if (U.pick) U.to = U.pick.p; else { const own = raiseHis(e); if (own && own.length){ U.own = own; U.to = own.reduce((a, b) => far(b, e) < far(a, e) ? b : a); } }
-      if (hooks.fin) hooks.fin({ k: 'turn', n: e.nid, p: 2, i: U.to ? roomPillars().indexOf(U.to) : -1, o: U.own ? 1 : 0 });
-    }
-    if (U.to) stageCam('turn', e, pillarShot(e, U.to, U.pick ? U.pick.at : undefined));
+    cutClear(e, CLEAR.turn, () => {
+      if (U.host){
+        // the pillar, and the place to see it go from, that make the best picture together (with no picture to be had, the best pillar)
+        for (const w of showPicks(e)){ const at = pillarLens(e, w.p, w), n = w.s * 0.4 + (at ? at.n : -9); if (!U.pick || n > U.pick.n) U.pick = Object.assign(w, { n, at }); }
+        if (U.pick) U.to = U.pick.p; else { const own = raiseHis(e); if (own && own.length){ U.own = own; U.to = own.reduce((a, b) => far(b, e) < far(a, e) ? b : a); } }
+        if (hooks.fin) hooks.fin({ k: 'turn', n: e.nid, p: 2, i: U.to ? roomPillars().indexOf(U.to) : -1, o: U.own ? 1 : 0 });
+      }
+      return !!U.to && stageCam('turn', e, pillarShot(e, U.to, U.pick ? U.pick.at : undefined));
+    });
   }
   // his arm goes up; and the lightning, into the stone (or down into the floor where it is coming up)
   const up = ss(B.cut, B.pour, t) * (1 - ss(B.off, B.off + 0.35, t));
@@ -98,30 +105,40 @@ function breaks(e, dt){
 const far = (p, e) => Math.hypot(p.x - e.group.position.x, p.z - e.group.position.z);   // (p: anything with an x and a z)
 /* the shot of it: low, from beyond him, with him to one side of the frame and the pillar standing over the other. Of all the places round
    him the lens could stand, the one with the most of the picture open: both of them in plain sight, no hero in front of either, the stone
-   coming down inside the frame, and his face rather than his back. { a, b, up, o, n: how good a one it is } or null */
+   coming down inside the frame, and his face rather than his back. { a, b, up, o, pan: rad it looks past the middle of the two to take in
+   this screen's own hero, n: how good a one it is } or null */
 const bear = (L, x, z) => Math.atan2(x - L.x, z - L.z), apart = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 function pillarLens(e, p, way){
   const V = N.breaks.view, q = e.group.position, s = e.group.scale.y, L = new THREE.Vector3();
   const d = far(p, e) || 1, to = Math.atan2(p.x - q.x, p.z - q.z), px = p.x - (p.x - q.x) / d * (p.r + 0.3), pz = p.z - (p.z - q.z) / d * (p.r + 0.3);
-  const he = players.filter(h => h.here), on = he.reduce((a, b) => far(b.pos, e) < far(a.pos, e) ? b : a), ry = Math.atan2(on.pos.x - q.x, on.pos.z - q.z);   // (whoever he is on: he turns to them)
+  const he = players.filter(h => h.here), me = he.find(h => h.local), on = he.reduce((a, b) => far(b.pos, e) < far(a.pos, e) ? b : a), ry = Math.atan2(on.pos.x - q.x, on.pos.z - q.z);   // (whoever he is on: he turns to them)
   const end = way && { x: p.x + Math.sin(way.a) * V.falls, z: p.z + Math.cos(way.a) * V.falls };
   const wide = Math.atan(Math.tan(V.fov * Math.PI / 360) * camera.aspect);   // (from the middle of the frame to its side, rad)
   let best = null, top = -1e9;
   for (const b of V.back) for (const up of V.up) for (let i = 0; i < 16; i++){
     const o = (V.off[0] + (V.off[1] - V.off[0]) * (i >> 1) / 7) * (i & 1 ? -1 : 1), a = to + Math.PI + o;
     L.set(q.x + Math.sin(a) * b, up, q.z + Math.cos(a) * b);
-    const him = bear(L, q.x, q.z), it = bear(L, p.x, p.z), mid = him + apart(him, it) / 2, dp = Math.hypot(p.x - L.x, p.z - L.z);
-    let n = -Math.abs(Math.abs(apart(him, it)) - Math.min(V.apart, wide * 1.1)) * 2;
+    const him = bear(L, q.x, q.z), it = bear(L, p.x, p.z), dp = Math.hypot(p.x - L.x, p.z - L.z);
+    let n = -Math.abs(Math.abs(apart(him, it)) - Math.min(V.apart, wide * 1.1)) * 2, mid = him + apart(him, it) / 2, pan = 0;
+    if (me){
+      const out = apart(mid, bear(L, me.pos.x, me.pos.z)), past = Math.abs(out) + Math.atan(0.75 / Math.hypot(me.pos.x - L.x, me.pos.z - L.z)) - wide;
+      if (past > 0 && past < V.pan && Math.abs(apart(mid + Math.sign(out) * past, it)) + p.r / dp < wide) mid += pan = Math.sign(out) * past;
+    }
     if (he.some(h => { const hd = Math.hypot(h.pos.x - L.x, h.pos.z - L.z), hb = bear(L, h.pos.x, h.pos.z), w = Math.atan(0.65 / Math.max(0.1, hd));
       const u = apart(him, hb) / (apart(him, it) || 1e-6), edge = Math.abs(Math.abs(apart(mid, hb)) - wide);
       if (edge < w) n -= 0.5;   // (cut in half by the edge of the frame)
       if (Math.abs(apart(hb, it)) < w + p.r / dp) n -= 1.8; else if (u > 0 && u < 1) n -= 1.6;   // (over the pillar, or over the lightning on its way to it)
+      if (h.hero === 'jedi'){   // (their blade, held out at him: laid across him by the picture it looks as if it were in him; nor does it poke into the frame with nobody behind it)
+        const k = Math.min(1, V.blade / (Math.hypot(h.pos.x - q.x, h.pos.z - q.z) || 1)), tip = bear(L, h.pos.x + (q.x - h.pos.x) * k, h.pos.z + (q.z - h.pos.z) * k);
+        if (Math.abs(apart(him, tip)) < Math.atan(V.beside / b)) n -= 1.5;
+        if (Math.abs(apart(mid, hb)) > wide && Math.abs(apart(mid, tip)) < wide) n -= 1.6;
+      }
       return hd < 1.4 || hd < b && Math.abs(apart(hb, him)) < w + 0.12; })) continue;
     if (end) n -= Math.max(0, Math.abs(apart(mid, bear(L, end.x, end.z))) - wide * 0.85);
     n += 0.9 * Math.cos(apart(ry, a));   // (his face to the lens)
     if (n + 3 <= top || ![[q.x, 1.7 * s, q.z], [q.x, 0.5 * s, q.z], [px, 2.6, pz], [px, 5, pz]].every(t => lensSees(L, ...t))) continue;
     n += 3 * openShare(L, q.x, 1.6, q.z, 5, 0);
-    if (n > top){ top = n; best = { a, b, up, o, n }; }
+    if (n > top){ top = n; best = { a, b, up, o, pan, n }; }
   }
   return best;
 }
@@ -133,7 +150,7 @@ function pillarShot(e, p, at = pillarLens(e, p)){
     if (!at || !U || U.t > TIMES.kneel) return false;
     const b = at.b - V.in * ss(0, 1, k), a = at.a + Math.sign(at.o) * V.arc * k, L = KC.lens;
     L.set(q.x + Math.sin(a) * b, at.up, q.z + Math.cos(a) * b);
-    const hd = Math.hypot(q.x - L.x, q.z - L.z), ya = bear(L, q.x, q.z), y = ya + apart(ya, bear(L, p.x, p.z)) / 2;
+    const hd = Math.hypot(q.x - L.x, q.z - L.z), ya = bear(L, q.x, q.z), y = ya + apart(ya, bear(L, p.x, p.z)) / 2 + at.pan;
     KC.look.set(L.x + Math.sin(y) * hd, at.up + Math.tan(tilt) * hd, L.z + Math.cos(y) * hd);
     KC.fov = V.fov;
     return true;
@@ -144,7 +161,7 @@ function pillarShot(e, p, at = pillarLens(e, p)){
 function darkens(e){
   const D = N.darkens, t = U.t;
   if (!U.cut && t >= D.cut){
-    U.cut = true; killCam('dark', e);
+    U.cut = true; cutClear(e, CLEAR.turn, () => killCam('dark', e));
     if (U.host && hooks.fin) hooks.fin({ k: 'turn', n: e.nid, p: 3 });
   }
   if (U.done < 1 && t >= D.out){ U.done = 1; bladeOut(e); }
@@ -157,8 +174,8 @@ export function turnNet(m, e){
   if (m.k !== 'turn' || !e) return;
   turnStart(e, m.p, false);
   U.cut = true; U.t = m.p === 2 ? N.breaks.cut : N.darkens.cut;
-  if (m.p !== 2){ killCam('dark', e); return; }
+  if (m.p !== 2){ cutClear(e, CLEAR.turn, () => killCam('dark', e)); return; }
   const list = roomPillars();
   U.to = list[m.i] || null; U.own = m.o ? list : null;
-  if (U.to) stageCam('turn', e, pillarShot(e, U.to));
+  if (U.to) cutClear(e, CLEAR.turn, () => stageCam('turn', e, pillarShot(e, U.to)));
 }

@@ -16,7 +16,8 @@
 import * as THREE from 'three';
 import { G, shared, enemies, solids, pillars as kicks, barrels } from '../state.js';
 import { V3, clamp, rand } from '../utils.js';
-import { scene } from '../engine/renderer.js';
+import { scene, camera } from '../engine/renderer.js';
+import { KC, killCamOn } from '../engine/killcam.js';
 import { VEXIS } from '../data/bosses.js';
 import { PILLARS as R } from '../data/vexis-room.js';
 import { themeFor } from '../data/worlds.js';
@@ -340,6 +341,7 @@ export function roomFrame(e, dt, host){
   if (host && e.fin.phase >= 2 && !e.fin.over) raiseHis(e);   // (as he gets up into phase II: boss/vexis-turns.js. A retry, or a test: here)
   for (const p of list) step(p, e, dt, host);
   tickChips(dt);
+  if (KC.w) clearLens();
 }
 function step(p, e, dt, host){
   p.t += dt;
@@ -363,6 +365,9 @@ function step(p, e, dt, host){
     if (Math.random() < dt * 26){ const a = Math.random() * PI * 2; dust(V3(p.x + Math.sin(a) * p.r * 1.5, 0.3, p.z + Math.cos(a) * p.r * 1.5), 1, rand(0.8, 1.3), 1.6); if (Math.random() < 0.4) chips(V3(p.x + Math.sin(a) * p.r * 1.4, 0.3, p.z + Math.cos(a) * p.r * 1.4), 1, 3.4, 0.35); }
     if (p.t >= R.raise.time){ p.told = false; stand(p); patchNav(p.x, p.z); }
   } else if (p.at === 'sink'){
+    if (killCamOn() && !p.told) p.t -= dt;   // (once the shots of his fall are over: the dust of it would lie all over them)
+    if (p.t < 0) return;
+    if (!p.told){ p.told = true; STONE.grind(V3(p.x, 1, p.z), R.raise.sink * 0.7); }
     const k = ss(0, R.raise.sink, p.t);
     p.view.sink(k * (p.way ? GREAT.brk + 0.6 : p.h + 0.4)); if (!p.way) p.solid.h = p.kick.h = Math.max(0.1, p.h * (1 - k));
     if (Math.random() < dt * 14){ const a = Math.random() * PI * 2; dust(V3(p.x + Math.sin(a) * p.r * 1.5, 0.3, p.z + Math.cos(a) * p.r * 1.5), 1, 0.9, 1.4); }
@@ -385,7 +390,7 @@ export function roomBeaten(){
   for (const p of list){
     if (p.at === 'crack' || p.at === 'tip') land(p, null, true);
     if (!p.own || p.at === 'off') continue;
-    clearDrums(p); p.at = 'sink'; p.t = -rand(0, 0.5); p.heat = 0; STONE.grind(V3(p.x, 1, p.z), R.raise.sink * 0.7);
+    clearDrums(p); p.at = 'sink'; p.t = -rand(0, 0.5); p.heat = 0; p.told = false;
   }
 }
 // the fight is off the floor (over, cleared, or the arena went from under it)
@@ -435,12 +440,17 @@ function hideBand(p){ if (p.band){ scene.remove(p.band); p.band.geometry.dispose
 // dust off the stone (darker once he has put the lights out: it has no light of its own)
 const _dc = new THREE.Color();
 function dust(at, n, size, speed, full = 0.4){   // full: how big it is already as it appears (what lands hides behind it)
+  if (camera.position.distanceTo(at) < R.lens[KC.w ? 1 : 0]) return;   // (a cloud of it right before the lens is all you'd see)
   const c = _dc.setHex(0x8a909a).multiplyScalar(1 - 0.72 * MOOD.k).getHex();
   for (let i = 0; i < n; i++){
     const a = Math.random() * PI * 2;
-    puff(V3(at.x + Math.sin(a) * 0.4, at.y, at.z + Math.cos(a) * 0.4), c, size * rand(0.8, 1.25), rand(0.7, 1.25), V3(Math.sin(a) * speed, rand(0.4, 1.6), Math.cos(a) * speed), { drag: 2.6, grow0: full, shade: 0.3, op: 0.72, inkW: 0.03 });
+    const m = puff(V3(at.x + Math.sin(a) * 0.4, at.y, at.z + Math.cos(a) * 0.4), c, size * rand(0.8, 1.25), rand(0.7, 1.25), V3(Math.sin(a) * speed, rand(0.4, 1.6), Math.cos(a) * speed), { drag: 2.6, grow0: full, shade: 0.3, op: 0.72, inkW: 0.03 });
+    clouds.push([m, m.userData.o]); if (clouds.length > 48) clouds.shift();
   }
 }
+// a shot cuts in, and what was in the air by its lens already goes (fx/ink.js: a puff is one of a pool, this one for as long as it holds the same options)
+const clouds = [];
+function clearLens(){ for (const [m, o] of clouds) if (m.userData.active && m.userData.o === o && m.position.distanceTo(KC.lens) < R.lens[1]) m.visible = m.userData.active = false; }
 // broken stone thrown off it: one pool, two draw calls, only while some of it is moving
 const N = 36, flying = Array.from({ length: N }, () => ({ p: V3(), v: V3(), rot: V3(), spin: V3(), s: 0, life: 0 }));
 let rock = null, hull = null, next = 0, any = false;

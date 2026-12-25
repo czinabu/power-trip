@@ -89,7 +89,7 @@ export function buildSithArena(L){
     K.deco(new THREE.BoxGeometry(hx*2 + 0.06, 0.06, 0.12), glow, 0, h + 0.01, z + hz);
   }
 
-  shared.throneFloor = { x: 0, z: -(H - 7.2) };   // (the floor at the foot of it: where Darth Vexis makes his last stand, boss/vexis-storm.js)
+  shared.throneFloor = { x: 0, z: -(H - 8) };   // (the floor at the foot of it: where Darth Vexis makes his last stand, boss/vexis-storm.js, with room to be driven back short of the steps)
 
   // ---- the floor's inlay: a violet ring and a line from the south gate to the dais ----
   K.deco(new THREE.RingGeometry(9.4, 9.9, 64), inlay, 0, 0.03, 0, -Math.PI/2);

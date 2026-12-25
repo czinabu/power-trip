@@ -35,6 +35,8 @@ import { heroScale, DUO } from '../data/coop.js';
 import { MANDO } from '../data/mando.js';
 import { duoHp, duoHit, duoPick, duoWheel, duoHeard, updateDuo, strikerOf, seatOf } from './duo.js';
 import { lookBack, updateLookBack, dropLookBack } from './look-back.js';
+import { driveBack, driven, cutClear, landing } from './stand-clear.js';
+import { CLEAR } from '../data/stand-clear.js';
 import { spawnEnemy } from '../enemies/spawn.js';
 import { setFoeForm } from '../enemies/foeform.js';
 import { initDuel } from '../enemies/duel.js';
@@ -532,11 +534,13 @@ const BEAT = {
     burst(V3(e.group.position.x, 1.6 * e.group.scale.y, e.group.position.z), 0xff3a4a, 24, 9, 5);
     S.stun(e.group.position);
     for (const b of bolts) if (!b.friendly && b.src === e) b.life = 0;
+    if (B.clear) driveBack(e, CLEAR.turn);   // (a staged shot of it follows)
     e.fin.D.look.beatStart && e.fin.D.look.beatStart(e, M);
     MUSIC.bossBeat(B.kneel + B.rise * 0.5 + 0.3);   // the score drops out under a rising choir (audio/music.js epic layer)
   },
   update(e, C, M, dt){
     const B = e.fin.def.beat, t = M.t, g = e.group;
+    driven(e, dt);
     // down onto a knee, a breath, then up
     const down = ss(0, 0.35, t) * (1 - ss(B.kneel, B.kneel + B.rise * 0.6, t));
     e.kneel = down;
@@ -609,12 +613,13 @@ const DEFEAT = {
     for (const o of enemies){ if (o !== e && !o.dead){ o.dead = true; o.state = 'fade'; o.st = 0.6; hideIndicators(o); } }
     for (const r of rings) scene.remove(r.mesh); rings.length = 0;
     for (let i = bolts.length - 1; i >= 0; i--){ if (!bolts[i].friendly){ scene.remove(bolts[i].mesh); bolts.splice(i, 1); } }
+    driveBack(e, CLEAR.fall);   // (out of reach of a blade at rest: boss/stand-clear.js)
     beginLastBlow(e, F.def, F.D.look, { onWait: hideHud, onDone: (spared) => finish(e, spared) });
-    killCam('boss', e);   // his fall, side-on and slowed (engine/killcam.js): the field is clear by now
+    cutClear(e, CLEAR.fall, () => killCam('boss', e));   // his fall, side-on and slowed (engine/killcam.js): the field is clear by now
     showBanner(F.def.beatenLine || (F.def.name + ' IS BEATEN'), '', 3.2);
     S.roar(e.group.position, false, e, true); S.boom(e.group.position, 2); MUSIC.bossFinish();
     F.D.look.defeatStart && F.D.look.defeatStart(e, M);
-    if (hooks.fin) hooks.fin({ k: 'down', n: e.nid });
+    if (hooks.fin){ const L = landing(e); hooks.fin({ k: 'down', n: e.nid, x: +L.x.toFixed(2), z: +L.z.toFixed(2) }); }
   },
   update: () => false,   // (updateBeaten: it never hands the body back)
 };
@@ -623,7 +628,7 @@ const DEFEAT = {
 function updateBeaten(e, F, dt){
   if (F.D.look.frame) F.D.look.frame(e, dt);
   if (MOOD.k > 0) MOOD.k = Math.max(0, MOOD.k - dt * 0.35);
-  if (!e.dead){ e.state = 'sig'; e.st = 99; e.vel.set(0, 0, 0); if (e.flipY) e.flipY *= Math.exp(-8 * dt); }
+  if (!e.dead){ e.state = 'sig'; e.st = 99; e.vel.set(0, 0, 0); if (e.flipY) e.flipY *= Math.exp(-8 * dt); driven(e, dt); }
   updateLastBlow(dt);
 }
 // the end of it: struck down, or spared (he stays there on his knees)
@@ -713,7 +718,7 @@ export function finaleNet(m){
     const pe = puppetOfNid(m.n);
     bossDown(); if (D) noteTrophy(D.def.id);
     if (pe && D) puppetBeaten(pe, D); else teardown();
-    if (pe) killCam('boss', pe);
+    if (pe){ pe.driven = typeof m.x === 'number' && typeof m.z === 'number' ? { x: m.x, z: m.z } : null; cutClear(pe, CLEAR.fall, () => killCam('boss', pe)); pe.driven = null; }   // (where the blow is driving him to: the snapshots bring him there)
     MUSIC.bossFinish(); if (D) showBanner(D.def.beatenLine || (D.def.name + ' IS BEATEN'), '', 3.2);
     return;
   }

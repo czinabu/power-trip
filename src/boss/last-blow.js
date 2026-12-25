@@ -22,11 +22,13 @@
 import * as THREE from 'three';
 import { G, shared, enemies, player, isGunner, isMando, isTrooper } from '../state.js';
 import { LAST_BLOW as LB } from '../data/last-blow.js';
+import { CLEAR } from '../data/stand-clear.js';
 import { V3, clamp } from '../utils.js';
 import { bodyRadius } from '../enemies/bodyshape.js';
+import { holdOff, letNear } from './stand-clear.js';
 import { hideIndicators } from '../enemies/cleanup.js';
 import { playerPos } from '../player/helpers.js';
-import { lastCut, endFinisher } from '../player/jedi/finisher.js';
+import { lastCut, endFinisher, finisherSpent } from '../player/jedi/finisher.js';
 import { cancelSwing } from '../player/jedi/combat.js';
 import { lastKnife } from '../player/mando/melee.js';
 import { lastShot } from '../player/trooper/setups.js';
@@ -74,6 +76,7 @@ export function beginLastBlow(e, def, look, opts = {}){
   if (player.downed) getUp(player.downed);   // (the fight is over: nobody lies through the end of it)
   // out of the fight, though he isn't dead: nothing aims at him, guards against him or counts him (state.js bossUp)
   e.converted = true; e.convT = 1e9; e.beaten = true;
+  finisherSpent(e);
   L = shared.lastBlow = { e, def, look, opts, guest: !!e.net, stage: 'fall', t: 0, age: 0, fate: null, armed: false, can: { strike: true, spare: false },
     upT: 0, farT: 0, held: false, hold: 0, pressAt: now(), busyT: 0, step: '', y0: e.group.position.y, fall: null, near: false, inShot: false, view: 0, side: 0, a: 0, up: 0, h: 0 };
 }
@@ -81,6 +84,7 @@ export function beginLastBlow(e, def, look, opts = {}){
 export function dropLastBlow(){
   if (!L) return;
   if (L.stage !== 'over') dropComms('lastblow');
+  letNear(L.e);
   L = shared.lastBlow = null;
   prompt(null); bare(false);
 }
@@ -99,9 +103,12 @@ export function updateLastBlow(dt){
   }
   else if (L.stage === 'wait') updateWait(dt);
   else if (L.stage === 'blow') updateBlow(dt);
-  else if (L.stage === 'fell'){ if (L.t >= LB.after.strike) over(false); }
+  else if (L.stage === 'fell'){ if (L.mine) L.ease = stoodOver(); if (L.t >= LB.after.strike) over(false); }
   else if (L.stage === 'spare'){ if (L.t >= LB.after.spare) over(true); }
   if (!L) return;
+  if (L.stage === 'fall' || L.stage === 'wait') holdOff(L.e, CLEAR.fall, L.age, killCamOn());
+  else if (L.stage === 'fell' && L.mine && L.t > LB.after.back && (!isGunner() || player.weapon === 'darksaber')) holdOff(L.e, CLEAR.fell, L.age, false);
+  else letNear(L.e);
   if (L.stage !== 'over') keepOff();
   bare(L.view > 0.5 && L.stage !== 'over');
   pose(dt);
@@ -169,7 +176,7 @@ function field(){
   if (!G.sandbox && !L.guest) G.spawnQueue.length = 0;
   return up && G.sandbox;
 }
-// he kneels: no hero stands inside him (nor walks through him)
+// no hero stands inside him, nor walks through him. (While he waits they are kept further off than this: holdOff)
 function keepOff(){
   if (player.fin || !player.group || !L.e.group) return;   // (a finish that passes him goes round him itself: player/contact.js)
   const pp = playerPos(), q = L.e.group.position, dx = pp.x - q.x, dz = pp.z - q.z, d = Math.hypot(dx, dz), r = bodyRadius(L.e) + LB.gap;
@@ -286,10 +293,13 @@ function landed(){
   if (!L || L.stage !== 'blow') return;
   if (L.shot) killBeat(); else if (!coopRun.live){ G.slowmo = Math.min(G.slowmo, 0.3); G.slowmoT = Math.max(G.slowmoT, 0.4); }   // (no room for the shot: the world slows all the same)
   const pp = playerPos();
-  L.busyT = 0.5;
+  L.busyT = 0.5; L.mine = true;
   if (L.guest) send({ t: 'lbs', x: r2(pp.x), z: r2(pp.z) });   // (the host's boss: it falls there too)
   fell({ x: pp.x, z: pp.z });
 }
+// the blow has run its course, and nothing else has been pressed: the hero stands up and lowers the weapon (player/anim/ease.js) as he
+// goes over, in place of coming back on guard with the blade up through him
+const stoodOver = () => player.atkT < LB.after.lower && player.grounded && !player.blockHeld && !(player.castT > 0 || player.dashT > 0 || player.kickT > 0 || player.judgeT > 0 || player.meleeT > 0);
 const r2 = (n) => Math.round(n * 100) / 100;
 
 /* STRUCK. from: where the blow came from ({ x, z }), or null (nobody came for him: he gives out) */

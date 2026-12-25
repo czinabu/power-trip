@@ -5,6 +5,7 @@
 //   face(foe) · pops()            the hero turned to him · whatever comes up by itself out of the way
 //   turn(foe, phase)              into his next phase, by the blow that takes him there (what a retry goes by)
 //   beat(foe, d)                  on his knees in his last phase, with the hero d m before him
+//   blade(foe) · go(on)           m from the hero's blade to the middle of him (99: no blade in hand) · the way forward held down
 //   throne() · toBoss()           the story's last chapter at its boss · on from a mission's start to its boss
 // play(page, fn, ...args) runs a test's own function in it.
 import { steppedPage } from './stepped-page.mjs';
@@ -23,6 +24,12 @@ function helpers(){
   const { G, player } = GAME;
   Object.assign(T, {
     stage: () => { const s = GAME.lastBlowState(); return s ? s.stage : 'none'; },
+    blade(e){
+      const V = player.group.position.constructor, b = new V(), t = new V(), q = e.group.position; let d = 99;
+      if (GAME.duel.bladeSegment(b, t)) for (let i = 0; i <= 24; i++){ const k = i / 24, y = b.y + (t.y - b.y) * k - q.y; if (y < 2.6 * e.group.scale.y) d = Math.min(d, Math.hypot(b.x + (t.x - b.x) * k - q.x, b.z + (t.z - b.z) * k - q.z)); }
+      return d;
+    },
+    go: (on) => document.dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { key: 'w', code: 'KeyW', bubbles: true })),
     prompt: () => { const p = document.getElementById('lastblowp'); return p.classList.contains('on') ? p.textContent : ''; },   // (its text as built: this page never closed the menu it jumped from, which hides the HUD)
     face(e){ const p = T.P(), q = e.group.position; G.yaw = Math.atan2(q.x - p.x, q.z - p.z); },
     // whatever comes up by itself out of the way (the choice cards are not: nothing here should ask one)

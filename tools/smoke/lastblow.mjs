@@ -3,6 +3,8 @@
 // BUILT game with the drawing off and its clock in the test's hands (tools/stepped-page.mjs). For each hero:
 //   phases   every final boss opens each phase with its new moves, whether the hero stands close or not, and makes his last stand
 //   waits    beaten, he goes to his knees and the fight waits: a mash doesn't end it, nothing hurts him, one press does
+//   apart    beaten from arm's length, with the way forward still held down: he ends up out of reach of a blade at rest, in the shots
+//            of his fall and for as long as he waits, and can be finished from there; and after it the blade is lowered
 //   story    the last chapter: struck down and spared (F held), each is the story's own ending, and the run is won; one of the
 //            squad standing right in front of the shot of it is left out of the picture, and only of the picture
 //   retry    fall in phase II and the retry comes back to it; on Master it starts from the top
@@ -53,6 +55,20 @@ const CASES = {
     T.need(T.until(() => T.stage() === 'fell', 400), 'the blow never landed');
     T.need(T.until(() => e.dead, 300), 'he never fell'); T.until(() => !GAME.finale, 600);
     T.need(!GAME.finale && !GAME.lastBlowState() && !document.body.classList.contains('lastblow'), 'something of the fight is left over');
+  },
+  apart(id){
+    GAME.sandboxClear(); T.step(30);
+    const { player } = GAME, { KC } = GAME.killcam, e = GAME.spawnFinale(id, { x: 0, z: -6 }), jedi = GAME.G.hero === 'jedi', top = () => { const V = player.group.position.constructor, b = new V(), t = new V(); GAME.duel.bladeSegment(b, t); return t.y; };
+    if (jedi) GAME.switchStance('shiicho', true);   // (the guard that reaches furthest)
+    T.step(60); GAME.finaleMove(null, 3); T.step(4); T.by(e, 1.4); T.face(e); T.go(true); T.press(2); T.step(6);
+    GAME.finaleMove('defeat'); const at = GAME.G.gt; let near = 99, by = 99, shown = 0;
+    const look = () => { if (GAME.G.gt - at > 0.3){ if (KC.w) shown++; near = Math.min(near, T.blade(e)); by = Math.min(by, T.dist(e.group.position)); } };
+    T.need(T.until(() => T.stage() === 'wait', 1200, look), 'he never went to his knees'); T.step(120, look); T.go(false);
+    T.need(shown > 60, 'there was no shot of his fall'); T.need(near > 1.1, 'the blade came ' + near.toFixed(2) + ' m from the middle of him as he knelt'); T.need(by > 3.8, 'the hero got to ' + by.toFixed(1) + ' m from him');
+    T.need(/END IT/.test(T.prompt()), 'where the blow left them, the prompt says: ' + T.prompt());
+    T.press(2); T.need(T.until(() => T.stage() === 'fell', 400), 'the blow never landed from there');
+    if (jedi){ T.until(() => T.stage() !== 'fell', 60); T.need(top() < 1.2, 'a second after the blow the blade is still up, ' + top().toFixed(1) + ' m high'); }
+    T.until(() => !GAME.finale, 900); return (near < 99 ? near.toFixed(1) + ' m from the blade, ' : '') + by.toFixed(1) + ' m from the hero';
   },
   story([id, mercy], how){
     const { G } = GAME, e = T.throne(); T.need(e.fin.id === id, 'the last boss is ' + e.fin.id);
@@ -106,6 +122,7 @@ await Promise.all(HEROES.map(async (hero) => {
   for (const id of BOSSES[hero]){
     await step(id + ' opens each phase with its new moves and makes his last stand', () => play(page, 'phases', id));
     await step(id + ' waits on his knees for one press, and nothing else', () => play(page, 'waits', id));
+    await step(id + ' goes down clear of the hero, and of a blade held out at him', () => play(page, 'apart', id));
   }
   await step('the last duel on its own: only the blow', () => play(page, 'alone'));
   await page.close();

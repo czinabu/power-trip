@@ -118,8 +118,9 @@ export const VEXIS = {
   // the moves each phase opens with (I, II, III), one after another as he gets up, near or far (boss/finale.js nextOpener)
   opens: [[], ['lightning'], ['storm', 'blink']],
   // THE PHASE BEAT — the blow that crosses a threshold drives him to a knee; he rises in the next phase with a repulse
-  // (kneel: long enough for what he does to the room as he rises: boss/vexis-turns.js)
-  beat: { kneel: 2, rise: 0.9, slowmo: 0.35, slowT: 0.7, ring: { r: 9, dmg: 14 }, push: 11 },
+  // (kneel: long enough for what he does to the room as he rises: boss/vexis-turns.js. clear: the blow drives him back out of
+  // reach first, for the staged shot of it: boss/stand-clear.js)
+  beat: { kneel: 2, rise: 0.9, slowmo: 0.35, slowT: 0.7, ring: { r: 9, dmg: 14 }, push: 11, clear: true },
   // THE DEFEAT — on his knees, the blade dies; then the story (or the floor back, in the sandbox)
   defeat: { kneel: 3.2, slowmo: 0.3, slowT: 1.2, xp: 1400 },
   moves: {

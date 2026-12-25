@@ -11,7 +11,9 @@
 //   hall      the story's own hall: it is its five pillars that fall. Fall in the storm yourself, and the retry is phase III, in
 //             the dark, with the hall whole again and the storm still to come
 //   gun       a hero with a gun has his last charge to dodge instead
-//   npm run build && npm run smoke:vexis [pillars|dark|storm|spent|bare|hall|gun]
+//   apart     the cut that ends a phase lands at arm's length, in the form whose guard reaches furthest and with the way forward
+//             still held down: in the staged shot of it the blade is nowhere near him
+//   npm run build && npm run smoke:vexis [pillars|dark|storm|spent|bare|hall|gun|apart]
 
 import { launchSimBrowser } from '../sim-browser.mjs';
 import { bossPage, play } from '../boss-page.mjs';
@@ -19,11 +21,11 @@ import { bossPage, play } from '../boss-page.mjs';
 // in the page: his fight on the training floor, the guard and the walk, and how the place looks
 function more(){
   const { G, player } = GAME, room = GAME.vexisRoom, scene = GAME.gfx.scene;
-  const key = (type) => document.dispatchEvent(new KeyboardEvent(type, { key: 'w', code: 'KeyW', bubbles: true })), rmb = (type) => document.dispatchEvent(new MouseEvent(type, { button: 2, bubbles: true }));
+  const rmb = (type) => document.dispatchEvent(new MouseEvent(type, { button: 2, bubbles: true }));
   Object.assign(T, {
     storm: () => GAME.vexisStorm.stormInfo(), pillars: () => room.roomPillars(), standing: () => room.roomPillars().filter(p => p.at === 'up').length,
     still: () => room.roomPillars().every(p => p.at === 'up' || p.at === 'down'),
-    guard: (on) => rmb(on ? 'mousedown' : 'mouseup'), go: (on) => key(on ? 'keydown' : 'keyup'),
+    guard: (on) => rmb(on ? 'mousedown' : 'mouseup'),
     fight(){ GAME.sandboxClear(); T.step(30); const e = GAME.spawnFinale('vexis', { x: 0, z: -6 }); T.put(0, 3); T.step(60, () => T.face(e)); GAME.finaleMove(null); return e; },
     // to the blow that brings his last storm on, by his own turns; and it is there
     toStorm(e){ if (e.fin.phase < 2) T.turn(e, 2); if (e.fin.phase < 3) T.turn(e, 3); T.step(20); GAME.finaleMove(null); e.fin.queue.length = 0; e.hp = e.hpFloor; T.need(T.until(T.storm, 600), 'his last storm never came'); },
@@ -132,9 +134,21 @@ const CASES = {
     T.need(T.until(() => F.used.lastStand, 900), 'he never made his last charge'); T.need(F.sig && F.sig.id === 'lastStand' && !T.storm(), 'the storm was poured on a hero with no blade');
     T.until(() => !F.sig, 900); T.need(e.hpFloor <= 1, 'he still cannot be finished');
   },
+  apart(){
+    const { KC } = GAME.killcam, told = [];
+    for (const p of [2, 3]) for (const wall of [false, true]){
+      const e = T.fight(), half = GAME.shared.arenaHalf; GAME.switchStance('shiicho', true); GAME.finaleMove(null, p - 1); e.fin.queue.length = 0;
+      // (in the open, and with his back to the wall)
+      e.group.position.set(0, 0, wall ? 1.6 - half : -6); T.put(0, e.group.position.z + 1.4); T.face(e); T.go(true); T.press(2); T.step(8);
+      e.hp = Math.ceil(e.maxHp * e.fin.def.phaseAt[p - 2]); T.need(T.until(() => e.fin.sig && e.fin.sig.id === 'beat', 60), 'phase ' + p + ' never opened');
+      let near = 99, shown = 0; T.until(() => !(e.fin.sig && e.fin.sig.id === 'beat'), 900, () => { if (KC.w){ shown++; near = Math.min(near, T.blade(e)); } }); T.go(false);
+      T.need(shown > 60, 'there was no shot of phase ' + p + (wall ? ' at the wall' : '')); T.need(near > 1.1, 'in the shot of phase ' + p + (wall ? ' at the wall' : '') + ' the blade came ' + near.toFixed(2) + ' m from the middle of him'); told.push(near.toFixed(1));
+    }
+    return told.join(', ') + ' m';
+  },
 };
 const WHAT = { pillars: 'his lightning brings the pillars down, and they are cover from it', dark: 'he puts the lights out, and they are back when he falls', storm: 'his last storm goes back into him, held or pressed',
-  spent: 'held out to its end, he lies open and the fight goes on', bare: 'no guard burns, and a Force Push wins ground', hall: 'fallen in the storm in the story\'s hall: phase III again, and the hall whole', gun: 'a hero with a gun has his last charge instead' };
+  spent: 'held out to its end, he lies open and the fight goes on', bare: 'no guard burns, and a Force Push wins ground', hall: 'fallen in the storm in the story\'s hall: phase III again, and the hall whole', gun: 'a hero with a gun has his last charge instead', apart: 'cut down to a knee at arm\'s length, he is clear of the blade in the shot of it' };
 
 const only = process.argv.slice(2).filter(k => WHAT[k]), names = only.length ? only : Object.keys(WHAT), browser = await launchSimBrowser();
 let failed = false;

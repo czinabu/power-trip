@@ -21,8 +21,9 @@ export const TURNS = {
   breaks: { cut: 0.25, pour: 0.42, off: 0.95, fall: 0.55, arm: [0, 2.35], width: 0.6,
             // the lens: m off him on the far side from the pillar, creeping `in` · its height · rad round him (either way), so he stands to
             // one side · how far apart the two of them like to be in the picture (rad) · how far out the stone comes down (m), to keep
-            // it in the frame · how far it drifts round · how far up it looks (rad) · its angle of view
-            view: { back: [6.8, 5.8, 7.8], in: 0.5, up: [0.7, 1.2, 1.8], off: [0.35, 1.6], apart: 0.66, falls: 8, arc: 0.08, tilt: 0.28, fov: 56 } },
+            // it in the frame · how far it drifts round · how far up it looks (rad) · its angle of view · how far (rad) it
+            // may look aside to take in your hero · how far out (m) a saber held at rest reaches, and how wide of him its tip should show
+            view: { back: [6.8, 5.8, 7.8, 8.8], in: 0.5, up: [0.7, 1.2, 1.8], off: [0.35, 1.6], apart: 0.66, falls: 8, arc: 0.08, tilt: 0.28, fov: 56, pan: 0.36, blade: 2.3, beside: 1.1 } },
   // into III: the cut to the two of them · his blade goes out · the lamps go · his blade is lit again, and his sword arm brings it up (rad)
   darkens: { cut: 0.2, out: 0.35, lamps: 0.42, lit: 1.62, arm: -1.25 },
 };
@@ -46,4 +47,5 @@ export const PILLARS = {
   show: { near: 6, far: 28, like: 11, clear: 2.4 },
   // HIS OWN: with no great pillars where he is fought (the training floor, a battle map) he raises these as phase II opens
   raise: { n: 4, ring: 11, r: 1.05, h: [8, 9.4], clear: 2.4, hero: 4.5, edge: 3.5, time: 1.5, sink: 2.2, gap: 0.12 },
+  lens: [2.5, 6],       // m of the lens where none of its dust comes up: in play · in a staged shot
 };

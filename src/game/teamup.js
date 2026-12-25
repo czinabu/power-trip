@@ -46,6 +46,7 @@ import { partnerStand } from '../net/partner.js';
 import { nameOf } from '../net/names.js';
 import { net, on, send, connected } from '../net/session.js';
 import { runKind } from '../net/foes.js';
+import { deed } from './commendations.js';
 
 const T = {
   cdUntil: -1e9,      // this hero's next team-up, by the game clock
@@ -319,7 +320,7 @@ function start(m){
   const role = m.a === me ? 'a' : m.b === me ? 'b' : null;
   T.heard.delete(m.a); T.heard.delete(m.b);
   if (role){
-    T.busyUntil = G.gt + D.dur; T.cdUntil = G.gt + (m.solo ? TEAMUP.soloCd : TEAMUP.cd); T.offer = null; T.done++;
+    T.busyUntil = G.gt + D.dur; T.cdUntil = G.gt + (m.solo ? TEAMUP.soloCd : TEAMUP.cd); T.offer = null; T.done++; if (!m.solo) deed('team');
     player.teamFace = Math.atan2(m.x - playerPos().x, m.z - playerPos().z);
   }
   const shared_ = sharedFight() || !coop();

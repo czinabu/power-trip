@@ -39,7 +39,7 @@ import { showBanner } from '../ui/banners.js';
 import { diffHpMul } from '../data/difficulty.js';
 import { hideIndicators } from '../enemies/cleanup.js';
 import { players, localPlayer, huntable } from '../player/players.js';
-import { queueHit, hooks } from '../net/run.js';
+import { queueHit, hooks, striker, coopRun } from '../net/run.js';
 import { meetBoss } from '../game/codex.js';
 import { spawnFinale } from './finale.js';
 import './vexis-finale.js';   // (registers Darth Vexis with the final boss layer)
@@ -48,6 +48,8 @@ import './magistrate-finale.js';   // (and the Iron Magistrate)
 import './marshal-finale.js';   // (and the Marshal)
 import { noteTrophy } from '../game/hub-growth.js';   // (a boss down: a trophy for the hub's hall)
 import { dashSafe } from '../player/helpers.js';
+import { net } from '../net/session.js';
+import { credit } from '../game/commendations.js';
 
 /* ============================================================
    BOSS — DARTH VEXIS
@@ -174,6 +176,7 @@ function killBoss(){
   if (!shared.boss || shared.boss.state === 'dying') return;   // never re-enter the death sequence
   shared.boss.hp = 0;
   shared.boss.state = 'dying'; shared.boss.st = (BOSS_FALLS[shared.boss.kind === 'mando' ? 'mando' : 'sith']).dur;   // his own fall (bossFall)
+  if (coopRun.live) credit(striker.p ? striker.p.slot : net.slot, 'boss');
   if (G.stats) G.stats.bossKilled = true;
   bossDown();   // the game saves (game/autosave.js)
   noteTrophy(shared.boss.kind === 'mando' ? 'magistrate' : 'vexis');   // the Herald's trophy for the hub's hall (game/hub-growth.js)

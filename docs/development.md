@@ -180,6 +180,11 @@ room code (`src/net/session.js`).
 
 - **Players list.** `src/player/players.js` holds every hero in the fight: `players[0]` is always this browser's hero
   (`player`), and each partner is one more entry. Code that needs "a hero" rather than "my hero" goes through it.
+- **What each player did** (`game/commendations.js`, the deeds in `data/commendations.js`). Each browser counts its own hero's
+  deeds over a run (a payoff ledger: a mission with its retries, a Survival run, one chapter) with `deed(id)`; what only another
+  browser can see goes to its owner with `credit(seat, id)`. At the end everyone sends their numbers, and every screen works out
+  the same lines from them. A new deed is a row in the table and one call where it happens. `G.stats.kills` is each player's own.
+  `npm run smoke:coop-commend` plays a mission and a chapter for two, and `smoke:coop-four` ends a Survival run.
 - **The partner's pose.** Each browser sends its hero's finished pose about 20 times a second (`src/net/pose.js`):
   every rig joint, the weapon and its glows. The partner's puppet eases between poses, so animation code never needs
   to know about a second hero.

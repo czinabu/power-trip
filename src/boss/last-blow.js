@@ -56,6 +56,7 @@ import { MUSIC } from '../audio/music.js';
 import { hooks, coopRun } from '../net/run.js';
 import { net, on, send, connected } from '../net/session.js';
 import { partnerMate } from '../net/partner.js';
+import { credit } from '../game/commendations.js';
 
 const ss = (a, b, x) => { const k = clamp((x - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
 const now = () => performance.now() / 1000;
@@ -295,6 +296,7 @@ function landed(){
   if (L.shot) killBeat(); else if (!coopRun.live){ G.slowmo = Math.min(G.slowmo, 0.3); G.slowmoT = Math.max(G.slowmoT, 0.4); }   // (no room for the shot: the world slows all the same)
   const pp = playerPos();
   L.busyT = 0.5; L.mine = true;
+  credit(net.slot, 'boss', L.def.name);
   if (L.guest) send({ t: 'lbs', x: r2(pp.x), z: r2(pp.z) });   // (the host's boss: it falls there too)
   fell({ x: pp.x, z: pp.z });
 }

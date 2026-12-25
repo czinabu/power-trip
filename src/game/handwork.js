@@ -21,6 +21,7 @@ import { floater } from '../fx/floaters.js';
 import { burst } from '../fx/particles.js';
 import { sfx, S } from '../audio/sfx.js';
 import { HAND, HAND_WORDS } from '../data/handwork.js';
+import { deed } from './commendations.js';
 
 const r2 = (v) => Math.round(v * 100) / 100;
 const H = { sites: [], frame: [], bank: new Map(), calls: new Set(), asked: new Map(), at: null, t: 0, dir: 1, mark: 0.6, rest: 0, el: null, shown: '', crowd: false, seen: 0, held: false, fill: 0 };
@@ -82,6 +83,7 @@ function press(){
   give(s, q === 2 ? HAND.givePerfect : q ? HAND.give : -HAND.slip);
   H.rest = HAND.rest; H.q = q;
   if (q){
+    deed('work');
     sfx(q === 2 ? 1180 : 860, 0.07, 'triangle', 0.06, q === 2 ? 1760 : 1100);
     if (!shared.endCam) burst(V3(s.x, (s.y || 0) + 1.1, s.z), q === 2 ? 0xffe27a : 0x7bffae, q === 2 ? 12 : 6, 4, 3, 0.5);
     if (q === 2){ said(p, 'CLEAN', '#ffe27a'); if (S.reward) S.reward(0); }

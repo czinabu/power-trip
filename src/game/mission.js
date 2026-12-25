@@ -1992,6 +1992,12 @@ export function missionFigures(){
 export const missionId = () => M.on && M.def ? M.def.id : null;
 // dev console / tests: the running mission's state (the quarry, the current objective's state)
 export const missionState = () => M;
+// is this browser's hero standing where the objective is being held (on the ground itself, or by the people in its line)?
+export function holdingHere(){
+  const o = M.o; if (!M.on || M.over || !o || o.kind !== 'hold' || player.downed) return false;
+  const p = playerPos(), by = (x, z, r) => Math.hypot(p.x - x, p.z - z) < r, L = M.guest ? M.gk : M.s;
+  return !!(o.at && by(o.at[0], o.at[1], o.r)) || !!(L && L.kids && L.kids.some(k => k.m.visible && by(k.m.position.x, k.m.position.z, EVAC_HIT.guard)));
+}
 // how far through the mission (the atmosphere's mood follows it)
 export function missionProgress(){ return M.on ? M.i / Math.max(1, M.def.objectives.length - 1) : 0; }
 

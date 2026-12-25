@@ -108,6 +108,19 @@ and each hero's version of it.
 ![A win that reached a rank and earned a part](screenshots/results-screen.jpg)
 ![The campaign's end, a defeat, a co-op guest and the mission cards](screenshots/results-more.jpg)
 
+## Your team
+
+A shared run's end tells each player what the others did best in it, with a THANK button on every friend's line
+(`ui/commendations-ui.js`, `styles/heroes/commendations.css`; the words are in `data/commendations.js`).
+
+- **It is about the person, not a score.** One line each, what was done *for* somebody first, and never the same line twice. No
+  ranking, no count of thanks, nothing paid.
+- **It stands where everybody has stopped already:** the results screen, a chapter's upgrade page, or the next chapter's card when
+  there was nothing to upgrade. It never comes up in a fight, and never for a run played alone.
+- **A thanks is one press and shows on every screen.** PROFILE > OVERVIEW keeps the last few a hero was given.
+
+![What each player did, on the results screen, and the thanks a hero keeps](screenshots/your-team.jpg)
+
 ## The prizes page
 
 PROFILE › PRIZES: every part and look a hero can win. `data/prize-rows.js` names the rows, `ui/prizes-ui.js` fills them from

@@ -21,6 +21,7 @@ import { medalResultsHtml } from '../ui/medals-ui.js';
 import { payLooks, payOpened } from './payoff.js';
 import { openLooks, looksSince } from './look-unlocks.js';
 import { noteKeepsakes, holdLast } from './keepsakes.js';
+import { closeRun } from './commendations.js';
 
 /* ---------- END-OF-RUN SUMMARY + SCORE ---------- */
 // a run played as a co-op guest, kept on the run itself: the host's own end clears G.coopGuest and G.coopWasGuest within a
@@ -29,6 +30,7 @@ const noteGuest = (st) => { st.guest = !!(G.coopGuest || G.coopWasGuest); };
 export function endRun(won, medals = null){   // medals: a mission's (game/medals.js medalsResult), for the results screen
   const st = G.stats; if (!st || st._ended) return;   // compute once per end (cleared on re-entering play)
   st._ended = true;
+  if (won || G.endless) closeRun();   // (a shared run: what each player did in it goes to the others. A mission that failed is taken on again, and still counts)
   if (!st._win) noteGuest(st);   // (a campaign's win noted it as the last boss fell: recordWin)
   closeReadout();
   const elapsed = medals ? medals.time : Math.max(0, G.gt - (st.startGt || 0));   // (a mission's medals clock runs through its retries: the time shown is the one its par is held to)
@@ -90,7 +92,7 @@ function renderRunSummary(){
 export function recordWin(){
   const st = G.stats || {};
   if (st._win) return st._win;
-  noteGuest(st);
+  noteGuest(st); closeRun();   // (the campaign's last chapter: here, before each screen reads the epilogue at its own pace)
   const rec = st._win = { hadBoth: survivalUnlocked(), ngBefore: ngNextTier(G.hero), ngRun: G.ngPlus || 0, hadGate: gateOpen(), gate: storyHero() === 'gate' };
   const looks = openLooks(G.hero);
   // the last chapter counts like any other. A chapter is written down as it closes (game/flow.js checkUnlocks), and the last

@@ -82,6 +82,7 @@ import { SURGE } from '../data/pacing.js';
 import { payoffBegin } from './payoff.js';
 import { noteKeepsakes } from './keepsakes.js';
 import { ceremonyAfter } from './ceremony.js';
+import { closeRun } from './commendations.js';
 
 /* ============================================================
    LEVEL / WAVE FLOW
@@ -399,6 +400,7 @@ export function checkUnlocks(bannerDelay, closing){
   let rankCards = [], kept = [];
   if (storyClose){
     const id = closeId;
+    closeRun();   // (a shared chapter: what each player did in it, for the upgrade page: game/commendations.js)
     G.profClosed = G.profClosed || {};
     if (id && !G.profClosed[id]){ G.profClosed[id] = true; noteChapterCleared(id); kept = [...noteKeepsakes(id), ...ceremonyAfter(id)]; }   // (and what the chapter leaves in your hands: game/keepsakes.js, game/ceremony.js)
     if (G.formFork) noteFork('f7', G.formFork);   // (Form VII's pick, kept on the profile)

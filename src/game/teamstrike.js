@@ -12,6 +12,8 @@ import { S } from '../audio/sfx.js';
 import { burst } from '../fx/particles.js';
 import { floater } from '../fx/floaters.js';
 import { coopRun, hooks } from '../net/run.js';
+import { net } from '../net/session.js';
+import { credit } from './commendations.js';
 
 export const TEAM = {
   window: 1.1,   // s: a blow from another hero within this of the last one on the same foe makes it a team strike
@@ -28,6 +30,7 @@ export function teamCheck(e, who){
   let mul = 1;
   if (e.lastBy != null && e.lastBy !== who && now - e.lastByT < TEAM.window && now >= (e.teamCd || 0)){
     mul = TEAM.dmg; e.teamCd = now + TEAM.cd;
+    for (const w of [who, e.lastBy]) credit(w === 'me' ? net.slot : +w.slice(1), 'strikes');   // (both of them: data/commendations.js)
     const p = e.group.position;
     teamFx(p.x, p.y, p.z);
     if (hooks.ts) hooks.ts(p.x, p.y, p.z);   // every guest's screen marks it too

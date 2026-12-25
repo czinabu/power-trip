@@ -19,6 +19,8 @@ import { playerPos, maxHp } from '../player/helpers.js';
 import { REVIVE } from '../data/allies.js';
 import { showBanner } from '../ui/banners.js';
 import { killHero } from '../player/damage.js';
+import { net } from '../net/session.js';
+import { credit } from './commendations.js';
 
 const WHO = { hero: { ally: 1, partner: 1, medic: 1 }, ally: { hero: 1, partner: 1, medic: 1 } };   // a medic: a squadmate sent to GET THEM UP
 export const downed = [];
@@ -49,6 +51,12 @@ export function goDown(body){
   body.mark = marker(body.kind === 'hero' ? 0xff5a4a : 0x7bffae);
   downed.push(body);
   return body;
+}
+// whose doing it was, for a shared run's end (game/commendations.js): the player at their side, whoever of the squad was there too.
+// A fallen hero's own browser knows it, and the host for the squad
+const isPlayer = (r) => r.kind === 'hero' || r.slot != null;
+function gotUp(b, by){
+  if (by) credit(by.slot ?? net.slot, b.kind === 'hero' ? 'up' : 'squad');
 }
 export function getUp(body, how){
   const i = downed.indexOf(body);
@@ -141,7 +149,7 @@ export function updateRevive(dt, revivers){
     const k = Math.min(1, b.prog / b.need);
     b.mark.userData.fill.scale.setScalar(Math.max(0.001, k));
     b.mark.children[0].material.opacity = 0.55 + Math.sin(G.gt * 6) * 0.3;
-    if (b.prog >= b.need){ getUp(b, near ? near.kind : 'self'); continue; }
+    if (b.prog >= b.need){ gotUp(b, all.find(r => isPlayer(r) && WHO[b.kind][r.kind] && Math.hypot(r.pos.x - p.x, r.pos.z - p.z) < REVIVE.radius)); getUp(b, near ? near.kind : 'self'); continue; }
     if (b.out){   // OUT (above): up on their own once the fight is over; lost once nobody is left to fight on
       b.lull = fightOn() ? 0 : b.lull + dt;
       if (b.lull >= OUT.lull){ getUp(b, 'self'); continue; }

@@ -18,6 +18,8 @@ import { chapterOrder, forHero } from '../data/campaign.js';
 import { loadPicks, savePicks } from '../player/mesh.js';
 import { openBench, setBenchSaber, igniteBench, spinBench } from './bench-stage.js';
 import { openKitBench } from './kitbench.js';
+import { openCeremony } from '../game/ceremony.js';
+import { CEREMONY } from '../data/ceremony.js';
 import { slotRail, slotBody, lockFold, keepScroll, putScroll } from './bench-panel.js';
 
 const panel = document.getElementById('workbench');
@@ -72,6 +74,7 @@ function render(keep = false){
     <div class="bp-split">${slotRail(slots(), slot)}<div class="bp-parts${live ? ' wb-locked' : ''}">${tray(slot)}</div></div>
     <div class="bp-foot">${readout()}
       <div class="wb-actions"><div class="wb-btn" id="wbtest">${lit ? 'TAKE APART' : 'TEST IGNITION'}</div><div class="wb-btn main" id="wbdone">DONE</div></div>
+      ${live ? '' : `<div class="wb-actions"><div class="wb-btn" id="wbhand">${CEREMONY.bench}</div></div>`}
       <div class="wb-hint">Drag the bench to turn the hilt. Esc to finish.</div></div>
   </div>`;
   putScroll(panel, was);
@@ -117,6 +120,8 @@ panel.addEventListener('click', (e) => {
   if (sl){ if (sl.dataset.slot !== slot){ slot = sl.dataset.slot; S.uiClick(); render(); } return; }   // another slot (ui/bench-panel.js)
   if (t.closest('[data-bpfold]')){ showShut = !showShut; S.uiClick(); render(true); return; }   // the parts still to earn: shown or folded
   if (t.closest('#wbclose') || t.closest('#wbdone')) return closeWorkbench();
+  // by hand, on the dojo floor (game/ceremony.js): it begins from what lies on the bench, and the bench has what it made
+  if (t.closest('#wbhand')){ savePicks(picks); openCeremony(() => { picks = loadPicks(); lit = false; igniteBench(false); setBenchSaber(picks); render(); }); return; }
   if (t.closest('#wbtest')){
     lit = igniteBench();
     const kind = G.stance === 'staff' ? 'niman' : G.stance;

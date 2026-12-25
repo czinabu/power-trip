@@ -23,7 +23,9 @@ export function answer(id){
   if (id === 'actTwo') return G.actTwo || 'lothal';   // (Lothal first until the pick is made, as the chapters run)
   return (G.story && G.story[id]) || (CHOICE[id] && CHOICE[id].default) || null;
 }
-export function choose(id, key){ G.story = { ...(G.story || {}), [id]: key }; }
+let chosen = null;
+export const onChoose = (fn) => { chosen = fn; };   // (game/keepsakes.js: what it leaves behind is told by it)
+export function choose(id, key){ G.story = { ...(G.story || {}), [id]: key }; if (chosen) chosen(id, key); }
 export const resetStory = () => { G.story = {}; };
 
 // words with the run's choices filled in, all the way down: `{ by }` picks its answer's entry (or `else`), lists drop

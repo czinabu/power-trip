@@ -4,6 +4,9 @@
 // of it (a chapter card, a cutscene, the upgrade screen, a meditation, the pause menu, and the Force Level's rise that
 // brought it: ui/force-toast.js), freezes the fight while it is up the way those do, and closes on CONTINUE, Enter or Space.
 //
+// A KEEPSAKE's card (game/keepsakes.js) holds the thing itself in the clip's place, turning, and yours to turn (`keep`).
+// A SCENE of its own (`play`: the saber ceremony, game/ceremony.js) takes its turn in the same line as the cards.
+//
 // A CHOICE is the same card twice, side by side: a free pair of the store's (data/store.js `fork`, a chapter's pick in the
 // story; the Mando's and the trooper's signature everywhere) offered by ui/store-ui.js openSkillTree. Each half is a power
 // with its clip, its key and what it does; CHOOSE takes it and closes the other for the run. Nothing else closes it.
@@ -18,23 +21,25 @@ import { forceToastHolds, fadeForceToast } from './force-toast.js';
 import { wordsUp } from '../game/story.js';
 import { loadingNow } from './loading.js';
 import { doorFading } from '../world/doorway.js';
+import { keepsakeView } from './keepsake-view.js';
+import { KEEPSAKE_WORDS } from '../data/keepsakes.js';
 
 const el = document.getElementById('abilitycard');
 const pending = [];   // unlocks learned and not yet shown
 const esc = (t) => String(t).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
 // (an unlock can carry its own card: the Force Level's, game/flow.js forceLevelCard)
 const cardOf = (u) => u.card || ABILITY_CARDS[u.key];
-export const hasAbilityCard = (u) => !!cardOf(u);
-export const abilityCardUp = () => el.classList.contains('open');
+export const hasAbilityCard = (u) => !!u.play || !!cardOf(u);
+export const abilityCardUp = () => el.classList.contains('open') || !!(shown && shown.play);
 
 // any card still to show, or up now (a chapter's next scene waits for them: game/flow.js, net/waits.js)
 export const abilityCardsPending = () => pending.length > 0 || abilityCardUp();
 export const abilityChoicePending = () => pending.some(u => u.choice) || !!(shown && shown.choice);
 
 export function queueAbilityCards(list){
-  for (const u of list) if (cardOf(u) && !pending.includes(u)){
+  for (const u of list) if (hasAbilityCard(u) && !pending.includes(u)){
     pending.push(u);
-    const c = cardOf(u).clip; if (c) new Image().src = c;   // start fetching its clip now, so it plays the moment the card opens
+    const c = !u.play && cardOf(u).clip; if (c) new Image().src = c;   // start fetching its clip now, so it plays the moment the card opens
   }
 }
 // a choice of two (ui/store-ui.js): `pair` the two store nodes, `take(n)` hands the chosen one over, `still(n)` whether a
@@ -56,11 +61,21 @@ export function tickAbilityCards(){
   fadeForceToast();
   const u = ripe(pending.shift());
   if (!u) return;
-  if (u.choice) openChoice(u); else open(u);
+  if (u.choice) openChoice(u); else if (u.play) stage(u); else open(u);
+}
+// a card with nothing in front of it and nothing to wait for (the last keepsake, after the epilogue: game/campaign.js). done():
+// once it is closed, or at once where there is none
+export function showCard(u, done){ if (!u || abilityCardUp()) return void done(); u.done = done; open(u); }
+// a scene in the line of cards: it has the screen until it says it is over
+function stage(u){
+  shown = u; G.skillSelect = true; G.cardUp = true;
+  document.exitPointerLock();
+  u.play(() => { if (shown === u) close(); });
 }
 // a choice as it stands now: both halves still open → the pop-up; one locked out since it was queued → the other is simply
 // handed over with its own card (the run already closed the alternative); neither → nothing to show
 function ripe(u){
+  if (u.skip && u.skip()) return null;   // (nothing to say after all: game/keepsakes.js)
   if (!u.choice || !u.still) return u;
   const left = u.choice.filter(n => { try { return u.still(n); } catch(e){ return true; } });
   if (left.length === 2) return u;
@@ -69,17 +84,19 @@ function ripe(u){
   return cardOf({ key: left[0].id }) ? { key: left[0].id } : null;
 }
 // a new run, a load or the main menu: forget anything still waiting
-export function clearAbilityCards(){ pending.length = 0; if (abilityCardUp()) close(true); }
+export function clearAbilityCards(){ pending.length = 0; if (shown && shown.play && shown.stop) shown.stop(); if (abilityCardUp()) close(true); }
 
 function open(u){
   const C = cardOf(u), name = u.name || C.name, hud = u.hud != null ? u.hud : C.hud;
-  el.innerHTML = '<div class="ac-inner hero-' + (isGunner() ? 'mando' : 'jedi') + '">' +
+  el.innerHTML = '<div class="ac-inner hero-' + (isGunner() ? 'mando' : 'jedi') + (C.keep ? ' ac-keep' : '') + '">' +
+    (C.keep ? '<div class="ac-thing"><canvas width="480" height="480" aria-label="' + esc(name) + '"></canvas><i>' + KEEPSAKE_WORDS.turn + '</i></div>' : '') +
     (C.clip ? '<div class="ac-clip"><img src="' + C.clip + '" alt="" onerror="this.parentNode.remove()"></div>' : '') +   // (a card with no clip yet, or the page opened without its files: its words alone)
     '<div class="ac-body"><div class="cc-act">' + esc(C.kicker || 'ABILITY UNLOCKED') + '</div><h2 class="ac-title">' + esc(name) + '</h2>' +
-    (hud ? '<div class="ac-key">' + esc(hud) + '</div>' : '') +
-    C.lines.map(t => '<p>' + esc(t) + '</p>').join('') +
+    (hud ? '<div class="ac-key">' + esc(hud) + '</div>' : '') + (C.keep ? '<div class="ac-from">' + esc(C.keep.where) + '</div>' : '') +
+    C.lines.map(t => '<p>' + esc(t) + '</p>').join('') + (C.foot ? '<p class="ac-foot">' + esc(C.foot) + '</p>' : '') +
     (C.rows && C.rows.length ? '<ul class="ac-rows">' + C.rows.map(r => '<li>' + esc(r[0]) + '<span>' + esc(r[1]) + '</span></li>').join('') + '</ul>' : '') +
     '<div class="cc-btns"><div class="btn primary go" data-next="1">CONTINUE</div></div></div></div>';
+  if (C.keep) thing = keepsakeView(el.querySelector('.ac-thing canvas'), C.keep.story, C.keep.gear);
   up(u);
 }
 function up(u){
@@ -117,12 +134,16 @@ function light(i){
   hot = i;
   for (const h of el.querySelectorAll('.acp-half')) h.classList.toggle('hot', +h.dataset.i === i);
 }
+let thing = null;   // the keepsake on screen (ui/keepsake-view.js)
 function close(quiet){
   el.classList.remove('open');
+  if (thing){ thing.free(); thing = null; }
+  const done = shown && shown.done;
   shown = null; hot = -1;
   G.cardUp = false;
   if (!document.getElementById('skilltree').style.display.includes('flex')) G.skillSelect = false;
   if (quiet) return;
+  if (done) return void done();
   if (pending.length) return;
   if (!shared.lockFallback){ try { const p = renderer.domElement.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch(e){} }
 }
@@ -136,7 +157,7 @@ el.addEventListener('click', (e) => {
 });
 
 document.addEventListener('keydown', (e) => {
-  if (!abilityCardUp()) return;
+  if (!el.classList.contains('open')) return;   // (a scene has its own keys)
   const k = e.key.toLowerCase();
   if (shown && shown.choice){   // a choice never goes on a stray key (Space moves the talk on): arrows (or A / D) pick a half out, Enter takes it
     if (k === 'arrowleft' || k === 'a' || k === '1') light(0);
@@ -145,6 +166,7 @@ document.addEventListener('keydown', (e) => {
     else if (k !== 'enter' && k !== ' ') return;
     e.preventDefault(); e.stopPropagation(); return;
   }
+  if (thing && /^arrow|^[ad]$/.test(k)){ thing.turn(k === 'arrowleft' || k === 'a' ? -0.35 : k === 'arrowright' || k === 'd' ? 0.35 : 0, k === 'arrowup' ? -0.25 : k === 'arrowdown' ? 0.25 : 0); e.preventDefault(); e.stopPropagation(); return; }
   if (k !== 'enter' && k !== ' ') return;
   e.preventDefault(); e.stopPropagation(); close();
 }, true);

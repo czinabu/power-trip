@@ -32,7 +32,7 @@ export const findMaterials = () => {   // (engine/prewarm.js compiles the two be
   if (!SKIN){ SKIN = inkMergedMaterial({ hero: true, npc: true }); HULL = makeStyle('ink').outline().userData.wide(); }
   return [SKIN, HULL];
 };
-function still(root, out = new THREE.Group()){
+export function still(root, out = new THREE.Group()){   // (the keepsakes too: world/keepsake-props.js)
   root.updateMatrixWorld(true);
   const [skin, ink] = findMaterials(), inv = new THREE.Matrix4().copy(root.matrixWorld).invert(), body = [], hull = [];
   const shown = o => { for (let p = o; p; p = p === root ? null : p.parent) if (!p.visible) return false; return true; };

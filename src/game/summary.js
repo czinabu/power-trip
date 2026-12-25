@@ -20,6 +20,7 @@ import { tierName, NG_WORDS } from '../data/ngplus.js';
 import { medalResultsHtml } from '../ui/medals-ui.js';
 import { payLooks, payOpened } from './payoff.js';
 import { openLooks, looksSince } from './look-unlocks.js';
+import { noteKeepsakes, holdLast } from './keepsakes.js';
 
 /* ---------- END-OF-RUN SUMMARY + SCORE ---------- */
 // a run played as a co-op guest, kept on the run itself: the host's own end clears G.coopGuest and G.coopWasGuest within a
@@ -96,7 +97,7 @@ export function recordWin(){
   // one ends in the epilogue instead, so it is written down here, with whatever it earns on the win screen
   const last = G.chapter >= 0 && (chapterOrder(G.actTwo)[G.chapter] || {}).id;
   G.profClosed = G.profClosed || {};
-  if (last && !G.profClosed[last]){ G.profClosed[last] = true; noteChapterCleared(last, true); }
+  if (last && !G.profClosed[last]){ G.profClosed[last] = true; noteChapterCleared(last, true); holdLast(noteKeepsakes(last)); }
   // record this hero's CAMPAIGN clear — SURVIVAL unlocks once BOTH heroes have finished the campaign
   if (rec.gate){ try { localStorage.setItem('sw_camp_gate_' + G.hero, '1'); } catch(e){} }   // ACT IV (game/gate.js): its own mark, not a story's
   else {

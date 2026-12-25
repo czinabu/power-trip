@@ -67,7 +67,7 @@ const CASES = {
     T.need(shown > 60, 'there was no shot of his fall'); T.need(near > 1.1, 'the blade came ' + near.toFixed(2) + ' m from the middle of him as he knelt'); T.need(by > 3.8, 'the hero got to ' + by.toFixed(1) + ' m from him');
     T.need(/END IT/.test(T.prompt()), 'where the blow left them, the prompt says: ' + T.prompt());
     T.press(2); T.need(T.until(() => T.stage() === 'fell', 400), 'the blow never landed from there');
-    if (jedi){ T.until(() => T.stage() !== 'fell', 60); T.need(top() < 1.2, 'a second after the blow the blade is still up, ' + top().toFixed(1) + ' m high'); }
+    if (jedi) T.need(T.until(() => top() < 1.2, 150) && T.stage() === 'fell', 'he goes over with the blade still up through him, ' + top().toFixed(1) + ' m high');
     T.until(() => !GAME.finale, 900); return (near < 99 ? near.toFixed(1) + ' m from the blade, ' : '') + by.toFixed(1) + ' m from the hero';
   },
   story([id, mercy], how){

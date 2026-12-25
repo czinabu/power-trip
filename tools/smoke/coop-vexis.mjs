@@ -1,7 +1,8 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // DARTH VEXIS FOR TWO: what only his fight has (boss/vexis-finale.js), in a shared campaign, on the BUILT game with the drawing
 // off (tools/boss-pair.mjs). A Jedi hosts the story's last chapter:
-//   carry    his last storm is on the PARTNER, a Jedi too: they walk it in on their own screen, and on both it goes back into him
+//   carry    his last storm is on the PARTNER, a Jedi too: they walk it in on their own screen, and on both it goes back into him.
+//            (Right up against him as each phase ends, they are clear of him with their blade in every staged shot they are shown)
 //   leaves   ...and in the middle of it they leave: he takes up his blade again, and the host can finish him
 //   handoff  ...or the host does: the partner has the fight now, from phase III, in the hall as it was, and can walk
 //   late     somebody comes in during phase III: the stone that is down is down on their screen too, and the lights are out
@@ -9,6 +10,7 @@
 //   npm run build && npm run smoke:coop-vexis [carry|leaves|handoff|late|drops]
 
 import { bossPair, need } from '../boss-pair.mjs';
+import { bladeKit } from '../boss-page.mjs';
 
 const R = await bossPair(+(process.env.PEER_PORT || 9061)), { pages, errors, until, atTheThrone } = R;
 const both = (P) => [[P.host, 'host'], [P.guest, 'guest']];
@@ -24,8 +26,11 @@ async function turn(host, p){
 // his last storm, pouring on the partner, who has their guard up and walks into it
 async function onTheGuest(){
   const P = await atTheThrone({ guest: 'jedi' });
-  await turn(P.host, 2); await turn(P.host, 3);
   for (const [p] of both(P)) await p.evaluate(() => { window.saw = {}; setInterval(() => { const s = GAME.vexisStorm.stormInfo(); if (s){ saw[s.at] = true; saw.s = Math.min(saw.s ?? 99, s.s); } }, 20); });
+  await P.guest.evaluate(bladeKit);
+  await P.guest.evaluate(() => { const { KC } = GAME.killcam, p = GAME.player.group.position; saw.near = 99; saw.shown = 0; window.closeIn = true; GAME.switchStance('shiicho', true);
+    setInterval(() => { const e = GAME.finale; if (!e) return; const q = e.group.position; if (KC.w){ saw.shown++; saw.near = Math.min(saw.near, bladeGap(e)); } else if (window.closeIn){ p.set(q.x, p.y, q.z + 1.4); GAME.G.yaw = GAME.player.faceYaw = Math.PI; } }, 20); });
+  await turn(P.host, 2); await turn(P.host, 3); await P.guest.evaluate(() => { window.closeIn = false; });
   await P.guest.evaluate(() => { document.dispatchEvent(new MouseEvent('mousedown', { button: 2, bubbles: true })); document.dispatchEvent(new KeyboardEvent('keydown', { key: 'w', code: 'KeyW', bubbles: true })); });
   await P.host.evaluate(() => { const e = GAME.finale, p = GAME.heroes.find(p => !p.local); GAME.finaleMove(null); e.fin.queue.length = 0; e.pick = () => p.here ? p : GAME.heroes.find(q => q.local); e.hero = p; e.hp = e.hpFloor; });
   for (const [p, n] of both(P)) await until(p, storming('pour'), 20, 'his last storm on the ' + n + '\'s screen');
@@ -40,6 +45,7 @@ const CASES = {
     const P = await onTheGuest();
     for (const [p, n] of both(P)){ await until(p, waits, 40, 'Vexis on his knees on the ' + n + '\'s screen'); need(await p.evaluate(() => saw.back && !GAME.vexisStorm.stormInfo() && GAME.player.stormMove === undefined), 'on the ' + n + '\'s screen it did not go back into him, or some of it is left: ' + JSON.stringify(await p.evaluate(() => saw))); }
     need(await P.guest.evaluate(() => saw.s < 3), 'he fell before they had walked into it');
+    const near = await P.guest.evaluate(() => [saw.shown, saw.near]); need(near[0] > 20 && near[1] > 1.1, 'in the shots on the partner\'s screen their blade came ' + near[1].toFixed(2) + ' m from the middle of him (' + near[0] + ' looks)');
     return 'the partner walked it back into him, and both saw it';
   },
   async leaves(){

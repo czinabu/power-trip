@@ -10,10 +10,17 @@
 // play(page, fn, ...args) runs a test's own function in it.
 import { steppedPage } from './stepped-page.mjs';
 
-export async function bossPage(browser, hero, errs){ const page = await steppedPage(browser, hero, errs); await page.evaluate(helpers); return page; }
+export async function bossPage(browser, hero, errs){ const page = await steppedPage(browser, hero, errs); await page.evaluate(bladeKit); await page.evaluate(helpers); return page; }
 export const play = (page, fn, ...args) => page.evaluate(([src, args]) => { const o = (0, eval)('({' + src + '})'); return o[Object.keys(o)[0]](...args); }, [fn.toString(), args]);
 
-// in the page
+// in the page: bladeGap(foe), as T.blade above (tools/smoke/coop-vexis.mjs has it on a co-op pair's pages too)
+export function bladeKit(){
+  window.bladeGap = (e) => {
+    const V = GAME.player.group.position.constructor, b = new V(), t = new V(), q = e.group.position; let d = 99;
+    if (GAME.duel.bladeSegment(b, t)) for (let i = 0; i <= 24; i++){ const k = i / 24, y = b.y + (t.y - b.y) * k - q.y; if (y < 2.6 * e.group.scale.y) d = Math.min(d, Math.hypot(b.x + (t.x - b.x) * k - q.x, b.z + (t.z - b.z) * k - q.z)); }
+    return d;
+  };
+}
 function helpers(){
   const timers = [], now = () => performance.now(); let id = 1e6;
   window.setTimeout = (cb, ms = 0, ...a) => { timers.push({ id: ++id, at: now() + ms, cb: () => cb(...a) }); return id; };
@@ -24,11 +31,7 @@ function helpers(){
   const { G, player } = GAME;
   Object.assign(T, {
     stage: () => { const s = GAME.lastBlowState(); return s ? s.stage : 'none'; },
-    blade(e){
-      const V = player.group.position.constructor, b = new V(), t = new V(), q = e.group.position; let d = 99;
-      if (GAME.duel.bladeSegment(b, t)) for (let i = 0; i <= 24; i++){ const k = i / 24, y = b.y + (t.y - b.y) * k - q.y; if (y < 2.6 * e.group.scale.y) d = Math.min(d, Math.hypot(b.x + (t.x - b.x) * k - q.x, b.z + (t.z - b.z) * k - q.z)); }
-      return d;
-    },
+    blade: (e) => bladeGap(e),
     go: (on) => document.dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { key: 'w', code: 'KeyW', bubbles: true })),
     prompt: () => { const p = document.getElementById('lastblowp'); return p.classList.contains('on') ? p.textContent : ''; },   // (its text as built: this page never closed the menu it jumped from, which hides the HUD)
     face(e){ const p = T.P(), q = e.group.position; G.yaw = Math.atan2(q.x - p.x, q.z - p.z); },

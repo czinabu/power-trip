@@ -112,7 +112,9 @@ the way into another run must put it back (RETURN TO STORY from training does).
 - **A final boss's end** (`boss/last-blow.js`): `fall → wait → blow → fell`, or `wait → spare`, then `over`. While he kneels
   `shared.lastBlow` is set and he is out of the fight (`e.converted`, `e.beaten`), but the level or the duel isn't over yet:
   ask `shared.lastBlow` before you treat an empty field as a won one. `GAME.lastBlowState()` prints it,
-  `GAME.lastBlow('strike' | 'spare')` ends it, and `npm run smoke:lastblow` plays every boss through it.
+  `GAME.lastBlow('strike' | 'spare')` ends it, and `npm run smoke:lastblow` plays every boss through it. The blow that puts him on
+  his knees drives him back out of reach of a blade at rest, and nobody comes nearer while a shot of it is up or he waits
+  (`boss/stand-clear.js`): a new staged shot of a boss and a hero goes through its `cutClear`.
 - **Darth Vexis's own fight** (`boss/vexis-finale.js`): each great pillar is `up → crack → tip → down`, with `rise` and `sink` for
   the four he brings himself (`GAME.vexisRoom.roomPillars()`); his last storm is `gone → wind → pour → back`, and he is beaten, or
   `pour → spent`, and the fight goes on (`GAME.vexisStorm.stormInfo()`). `npm run smoke:vexis` and `smoke:coop-vexis` play them.

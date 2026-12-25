@@ -96,12 +96,7 @@ export const MOVE = {
    the ground stays where it landed instead of skating. Distances are metres in the world, speeds m/s.
    A stance's `gait` (data/stances.js) scales these: amp → step length, lift → foot lift, bob → hip bob. */
 export const GAIT = {
-  step: [0.5, 0.145, 2.0],  // step length = base + per (m/s) of speed, capped: a walk takes short steps, a sprint long ones
-  duty: [0.6, 0.32],        // share of each foot's cycle spent on the ground, walk → run (below 0.5 both feet leave it)
-  runFrom: 2.5, runAt: 7,   // speeds (m/s) the walk becomes a run over
-  lift: [0.07, 0.3],        // swing foot clearance, walk → run (the run's heel kicks up behind)
-  bob: [0.022, 0.07],       // hip dip at each footfall (rig units), walk → run
-  runDrop: 0.06,            // hips sit this much lower at a run so the knees stay flexed
+  step: [0.5, 0.145, 2.0],  // the step he starts from (m); the strides themselves are data/strides.js
   blendFrom: 0.15, blendTo: 1.1,   // below `blendFrom` m/s the stance footwork owns the legs; above `blendTo` the gait does
   blendIn: 9, blendOut: 9,  // ...and at most this much of it is taken up, or let go, a second
   unstick: 30, unstickLift: 0.1,   // a planted foot pulled past lockSlip lifts this far (rig units), this quickly (/s)

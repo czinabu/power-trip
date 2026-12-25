@@ -696,14 +696,14 @@ function animateArms(dt, dr, vis, R, st, planted, moving, ph, inten, gait){
     } else vis.rotation.y = dr(vis.rotation.y, 0, 12);
   } else {
     releaseSaberPose(R, dt);
-    if (!isGunner() && player.holstered) forceHands(dr, vis, R, planted, moving, ph, inten);
+    if (!isGunner() && player.holstered) forceHands(dt, dr, vis, R, planted, moving, ph, inten);
   }
 }
 
 /* SABER HOLSTERED — the Jedi fights with his hands: both palms up and open before him; every Force power is thrown
    with both hands (animateForceCast) and the lightning poured from both; RMB lifts both palms into a ward; running, the arms pump with the stride; a Force strike (jedi/palm.js) drives one palm out
    off a short hip turn, alternating hands, and the burst throws both. Plain joint poses, like the Force gestures. */
-function forceHands(dr, vis, R, planted, moving, ph, inten){
+function forceHands(dt, dr, vis, R, planted, moving, ph, inten){
   const P = player.palm;
   if (!(P && P.B.kind === 'hook')) R.torso.rotation.z = dr(R.torso.rotation.z, 0, 10);   // (only the hook leans the body over)
   const guardArm = (A) => { A.sh.rotation.x = dr(A.sh.rotation.x, -0.7, 18); A.el.rotation.x = dr(A.el.rotation.x, -1.5, 18); };

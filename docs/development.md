@@ -127,8 +127,9 @@ number, so two players in co-op stand level whatever they have won.
 
 **Movement and combat feel.** Grounded movement and parkour (air control, landings, mantle and vault, ledge hang,
 wall-run, sprint and slide, turning), the gait and standing footwork are tuned in `src/data/movement.js`; the code is
-`src/player/parkour.js` and `locomotion.js`. The run and jump are shaped by motion capture (`src/data/mocap.js`, made
-by `tools/mocap/convert.mjs`; `?mocap=0` turns it off; see [animation-guidelines.md](animation-guidelines.md)). Parry
+`src/player/parkour.js` and `locomotion.js`. How each hero runs, stops, jumps
+and lands is `src/data/strides.js`; flips and saber cuts are shaped by motion capture (`src/data/mocap.js`; see
+[animation-guidelines.md](animation-guidelines.md)). Parry
 and block windows, swing arcs, lunges, hit flinch, dodges, clashes and lock-on are in `CFG.player`
 (`src/data/config.js`); lock-on is `src/player/lockon.js`. How sword-armed foes duel back (guards, posture, feints,
 strings, counters, saber locks) is tuned in `src/data/duel.js` and coded in `src/enemies/duel.js`

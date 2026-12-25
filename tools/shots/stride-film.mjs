@@ -7,7 +7,7 @@
 //   · pops:  joints that turned far faster on one frame than on the frames round it
 //   npm run build && node tools/shots/stride-film.mjs <out-dir> [heroes] [cases]
 //   DIST=<an index.html> films another build · EVERY=<n> keeps every nth frame of a strip · CELL=<px> · HZ=<frames a second>
-//   FRAMES=1 also writes every 2nd frame of each case as a jpg (for a gif) · FORM=<saber form> · GUN=<weapon> · LIT=0 blade put out
+//   FRAMES=1 also writes every 2nd frame of each case as a jpg (for a gif) · FORM=<saber form, or hands> · GUN=<weapon> · LIT=0 blade put out
 import { chromium } from 'playwright';
 import { mkdirSync, writeFileSync } from 'fs';
 import { fileURLToPath, pathToFileURL } from 'url';
@@ -94,7 +94,7 @@ function install({ hero, HZ, form, gun, lit }){
     const tap = k => { key(k, true); key(k, false); };
     if (p.holstered) tap('4');
     if (lit === !!p.unlit) tap('5');
-    const f = form || 'niman'; GAME.setLoadout([f, null, null]); GAME.switchStance(f, true); G.stanceCd = 0;
+    const f = form && form !== 'hands' ? form : 'niman'; if (form === 'hands' && !p.holstered) tap('4'); GAME.setLoadout([f, null, null]); GAME.switchStance(f, true); G.stanceCd = 0;
   } else if (/^\d$/.test(gun)){ key(gun, true); key(gun, false); }   // (a number: that weapon key)
   else if (gun){ GAME.setKit({ sidearm: gun === 'single' || gun === 'dual' ? gun : 'single', primary: ['carbine', 'repeater', 'disruptor'].includes(gun) ? gun : 'carbine' }); GAME.switchWeapon(gun); }
   for (let i = 0; i < HZ; i++) step();

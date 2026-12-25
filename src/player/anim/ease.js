@@ -50,8 +50,6 @@ export const atEase = () => (!!G.cutscene && !G.sceneLit) || !!(shared.lastBlow 
    feet, arms loose and swinging with the stride, the hilt hanging in the hand. Anything the body is busy with (a cut,
    a cast, a guard, a flip, a dash, a slide, a ledge, a wall-run) takes back over for as long as it lasts. */
 export const RELAXED = {
-  swing: 0.5,     // how far the arms swing with the stride at full pace (shoulder, radians each way)
-  elbow: 0.55,    // and how much more the elbows bend at a run
   air: { lift: -0.25, out: 0.4, elbow: 0.35 },   // in the air (a jump, a flip): arms up and out from the sides, elbows soft
   breath: 0.025,  // the shoulders rising and falling with the breath at a standstill
   // the arms at rest: hanging off the shoulders with a little room from the body (not pinned to the sides), elbows

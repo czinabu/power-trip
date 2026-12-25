@@ -88,6 +88,7 @@ function rocketExplode(pos, big, at){
   burst(pos, 0x5a5a5a, 8*scale, 8, 9, 1.2);   // tumbling debris chunks
   flashLight(0xffa040, big ? 18 : 10, radius*2.8, pos, 0.34);
   if (big) screenFlash('radial-gradient(ellipse at center, rgba(255,150,70,.5), rgba(255,90,40,.15) 50%, transparent 70%)', 0.9, 0.4);
+  if (shared.blasted) shared.blasted(pos, radius);   // (what isn't a foe, but breaks: boss/kharel-gate.js)
   for (const e of enemies){
     if (e.dead || e.converted || e.state === 'spawn') continue;
     const d = distToBody(e, pos);   // the blast reaches the body, not just the feet

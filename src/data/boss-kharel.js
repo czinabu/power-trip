@@ -30,6 +30,8 @@
    foe. The bar grows with the party as the Warbringer's does (data/duel.js WARBRINGER.coop).
    A raid lays its own numbers over his (`raid` below, the modifiers in data/raids.js); the story's fight is the same
    fight without them. */
+import { GATE } from './kharel-gate.js';
+
 export const KHAREL = {
   id: 'kharel', codex: 'gate',
   name: 'DARTH KHAREL', title: 'DARTH KHAREL — THE UNBURIED', look: 'DARTH KHAREL',
@@ -53,7 +55,7 @@ export const KHAREL = {
   burstCap: 0.16, burstWin: 1.6,
   sigGap: [5.2, 4.2, 3.2], sigMin: 2.2,
   opens: [[], ['ward', 'bulwark'], ['ward', 'storm']],   // what each phase opens with, near or far (as Vexis's)
-  beat: { kneel: 1.3, rise: 0.9, slowmo: 0.35, slowT: 0.7, ring: { r: 9, dmg: 14 }, push: 11 },
+  beat: { kneel: 2, rise: 0.9, clear: true, slowmo: 0.35, slowT: 0.7, ring: { r: 9, dmg: 14 }, push: 11 },
   defeat: { kneel: 3.6, slowmo: 0.3, slowT: 1.3, xp: 1800 },
   moves: {
     guardBreak: { from: 1, cd: 7 },
@@ -64,6 +66,7 @@ export const KHAREL = {
     choke: { from: 3, cd: 14 },
     blink: { from: 3, cd: 12 },
     storm: { from: 3, cd: 18 },
+    openGate: GATE,   // the end of him: he opens the gate, and it has him (boss/kharel-gate.js; his last stand where there is no floor for it)
     lastStand: { at: 0.12 },
     // I+ THE DARK VOLLEY (the deflector's job): he plants, raises his free hand and pours bolts at each hero in turn for
     // `dur` s after a `wind` s tell, one every `every` s (`speed` m/s, `dmg` each). Nothing breaks him out of it; turned

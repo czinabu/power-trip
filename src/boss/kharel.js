@@ -25,7 +25,7 @@ import { players, huntable } from '../player/players.js';
 import { fireBolt } from '../enemies/bolts.js';
 import { ROLE } from './roles.js';
 import { KHAREL } from '../data/boss-kharel.js';
-import { registerFinale, turnTo, repulseRing, hurtHero } from './finale.js';
+import { turnTo, repulseRing, hurtHero } from './finale.js';
 import { VEXIS_MOVES, VEXIS_LOOK, offArmOut, swordArm, handAt } from './vexis.js';
 import { makeBeacon, setMarkerColor, pulseMarker, removeMarker } from '../game/objectives.js';
 import { LOCK, lockRate } from '../game/locks.js';
@@ -277,4 +277,4 @@ const look = {
   },
 };
 
-registerFinale(KHAREL, { ...VEXIS_MOVES, ward, volley, bulwark }, look);
+export const KHAREL_MOVES = { ...VEXIS_MOVES, ward, volley, bulwark }, KHAREL_LOOK = look;   // (boss/kharel-finale.js puts the fight together)

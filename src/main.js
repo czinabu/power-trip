@@ -88,7 +88,7 @@ import './world/arenas/temple.js';
 import './world/arenas/foundry.js';
 import './world/arenas/plains.js';
 import { queueSpawn, startLevel, checkUnlocks, startWave, updateFlow } from './game/flow.js';
-import { startTutorial, updateTutorial, skipStep, trainingProgress, lessonList, openLessonBoard } from './game/tutorial.js';
+import { startTutorial, updateTutorial, trainOnLesson, skipStep, trainingProgress, lessonList, openLessonBoard } from './game/tutorial.js';
 import { startCampaign, campaignWon, startChapter, nextChapter, chapters } from './game/campaign.js';
 import { startMission, updateMission, skipObjective, missionState } from './game/mission.js';
 import { twistState } from './game/twists.js';
@@ -549,3 +549,10 @@ import * as KEEPS from './game/keepsakes.js';
 import { KEEPSAKES } from './data/keepsakes.js';
 Object.assign(window.GAME, { keepsakes: { ...KEEPS, all: KEEPSAKES, page: (of) => setProfile(true, 'keeps', of), shot: keepsakeShot, view: keepsakeView } });   // what the stories leave behind (game/keepsakes.js), for tests (tools/smoke/keepsakes.mjs)
 window.GAME.ceremony = { open: openCeremony, on: ceremonyOn, clear: clearCeremony, step: stepStage, stage: stageState };   // the saber built by hand (game/ceremony.js)
+import './ui/teachings-ui.js';   // PROFILE > MASTERS
+import * as TEACH from './game/teachings.js';
+import { TEACHINGS } from './data/teachings.js';
+import { mastersOf } from './game/masters.js';
+import { groundFires } from './player/teachings/mando.js';
+import { birds } from './state.js';
+Object.assign(window.GAME, { teachings: { ...TEACH, all: TEACHINGS, of: mastersOf, page: (of) => setProfile(true, 'masters', of), fires: groundFires, birds, openOn: trainOnLesson } });   // the masters and their ways (tools/smoke/teachings.mjs)

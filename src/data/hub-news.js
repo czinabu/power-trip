@@ -40,6 +40,12 @@ export const NEWS = [
       kamino: 'The killhouse is open. Endless waves, one score. Let\'s see how long you last.',
       covert: 'The gauntlet is open to you. Endless waves: see how long you stand.',
     } },
+  { id: 'master', act: ['training'], step: 'NEW · A MASTER',
+    say: {
+      temple: 'One of the masters is in the training grounds, asking for you. They have another way to use a power you already know.',
+      kamino: 'One of the squad is down at the shooting lanes, brother. Says you\'re using your kit wrong, and wants to show you.',
+      covert: 'One of the clan is at the target range, asking for you. They would show you another way to use your gear.',
+    } },
   { id: 'rank', act: ['profile'], step: 'NEW · RANK',
     say: {
       temple: 'You have grown. Your holocron in the archives keeps your rank, and what each new one opens for you.',

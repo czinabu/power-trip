@@ -126,6 +126,20 @@ the benches' own `earn` rules, `styles/heroes/prizes.css` draws them. It joins t
 
 ![Six of the places' finishes, worn in play](screenshots/place-prizes.jpg)
 
+## Masters
+
+PROFILE › MASTERS (`ui/teachings-ui.js`, `styles/heroes/masters.css`): the hero's three masters, and the two ways each one's
+power can work (`data/teachings.js`).
+
+- **Two ways, side by side.** The lit one is in use; press the other to switch. Neither is marked better.
+- **It says what you gain and what you give up**, one line each, before you train for it.
+- **A master the story hasn't reached is sealed and unnamed**, like a chapter not played yet.
+- **In play it adds nothing to the HUD.** The power's own look says which way it works: the barrier turns gold as it fills,
+  the birds circle, the floor burns.
+
+![The masters' page, as each hero sees it](screenshots/masters-page.jpg)
+![Each hero's three new ways, in play](screenshots/masters-in-play.jpg)
+
 ## Keepsakes and the saber ceremony
 
 PROFILE › KEEPSAKES (`ui/keepsakes-ui.js`), the card a chapter closes with (`ui/ability-card.js`) and the shelf in each hub

@@ -46,6 +46,7 @@ import { duelDefend, perfectStrike } from '../../enemies/duel.js';
 import { pointBlank, lastManCool, lastShotAim } from '../trooper/setups.js';
 import { gunId, ventCharged, shotMove, gunBurstStart, gunDrawn, gunHeatMul, gunSwayMul, updateGunMoves, overchargeStart, overchargeTick, overchargeShot, coveringShake } from '../gun-moves.js';
 import { gunKick, ventAct } from '../anim/gun-weight.js';
+import { layFire } from '../teachings/mando.js';
 
 /* ============================================================
    MANDALORIAN — jetpack, dual blasters, flamethrower, wrist rockets
@@ -604,6 +605,7 @@ export function updateFlame(dt){
          V3(dx*spd, f.y*spd + rand(0.6,2.2), dz*spd), { ramp: FLAME, drag: 2.2, grav: -3, grow0: 0.08, shade: 0.3, inkW: 0.12 });
   }
   if (Math.random() < 0.5) sparks(nz, 0xffd06a, 1, range * 2.2, { dir: f, cone: A.angle, life: 0.3, grav: -2, size: 0.4 });
+  if (A.taught === 'scorch') layFire(A, aim, range, dt);   // KAEL VARR's: it sticks where it falls (data/teachings.js)
   // the roar is a continuous loop driven by player.flaming (audio/director.js)
   G.shake = Math.max(G.shake, 0.06);   // a steady rumble, no jitter
   // light tick damage + a steady gentle push (NO per-hit hitstop/sfx — that was the "spazz")

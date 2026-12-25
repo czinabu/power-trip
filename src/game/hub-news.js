@@ -16,6 +16,7 @@ import { benchOf } from '../data/hero-benches.js';
 import { partEarned } from '../data/saber-parts.js';
 import { apprenticeMet } from '../allies/apprentice.js';
 import { takeGrowthNews, primeGrowth } from './hub-growth.js';
+import { mastersWaiting } from './masters.js';
 
 const get = (k) => { try { return localStorage.getItem(k); } catch(e){ return null; } };
 // what makes each piece of news true, for a hero
@@ -25,6 +26,7 @@ export const NEW = {
   gate: () => gateOpen(),
   sandbox: () => sandboxUnlocked(),
   survival: () => get('sw_camp_jedi') === '1' && get('sw_camp_mando') === '1',
+  master: (h) => mastersWaiting(h).length > 0,
   rank: (h) => rankIndex(h) > 0,
   part: (h) => { const p = profileOf(h); return benchOf(h).some(r => r.parts.some(x => x.earn && partEarned(p, x.earn))); },
 };

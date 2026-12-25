@@ -41,6 +41,9 @@ import { syncOffSaber } from './model/weapons.js';
 import { updateGunnerFlow } from './gunner-flow.js';
 import { updateFormDodge } from './jedi/form-dodge.js';
 import { contactBefore, contactAfter } from './contact.js';
+import { breathOut, breathFull, breathMotes } from './teachings/jedi.js';
+import { Color } from 'three';
+const BREATH = new Color(0xffc45a);
 
 // Per-frame player update. Each step below runs in this exact order every frame; the order matters
 // (e.g. movement feeds the jetpack, both feed gravity/landing, and the pose reads the landed state).
@@ -126,12 +129,15 @@ function updatePlayerMeters(dt, pp, st){
   if (player.barrierT > 0){
     const wasUp = player.barrierT;
     player.barrierT -= dt;
-    if (player.barrierT <= 0 && wasUp > 0) barrierShove(0.45, abil('barrier').expireKnock);   // EXPIRY — a small parting shove
+    const breath = abil('barrier').taught === 'breath';   // (HELD BREATH: data/teachings.js)
+    if (player.barrierT <= 0 && wasUp > 0){ if (breath) breathOut(); else barrierShove(0.45, abil('barrier').expireKnock); }   // EXPIRY — a small parting shove
+    else if (breath) breathMotes(dt);
     if (shared._barrierMesh){
       shared._barrierMesh.visible = true;
       shared._barrierMesh.position.set(pp.x, pp.y + 1.4, pp.z);
       shared._barrierMesh.scale.setScalar(1 + Math.sin(G.gt*9)*0.04);
       shared._barrierMesh.rotation.y += dt*0.8;
+      shared._barrierMesh.material.uniforms.uColor.value.setHex(0x6fd0ff).lerp(BREATH, breath ? breathFull() : 0);   // it warms to gold as it fills
       shared._barrierMesh.material.opacity = (player.barrierT < 0.5 ? Math.max(0,player.barrierT)/0.5 : 1) * 0.22;   // fade out at the end
     }
   } else if (shared._barrierMesh && shared._barrierMesh.visible) shared._barrierMesh.visible = false;

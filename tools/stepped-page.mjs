@@ -57,7 +57,8 @@ export async function steppedPage(browser, hero, errors){
       dist: (p) => Math.hypot(P().x - p.x, P().z - p.z),
       walk(x, z, sp = 6, near = 1){
         if (Math.hypot(P().x - x, P().z - z) < near) return true;
-        const k = x.toFixed(1) + ',' + z.toFixed(1); if (!T.way || T.way.k !== k) T.way = { k, r: GAME.navRoute(P().x, P().z, x, z) || [[x, z]] };
+        // (however far it is: a foe gives up looking sooner)
+        const k = x.toFixed(1) + ',' + z.toFixed(1); if (!T.way || T.way.k !== k) T.way = { k, r: GAME.navRoute(P().x, P().z, x, z, 0, 60000) || [[x, z]] };
         const q = T.way.r[0]; if (!q){ T.way = null; return false; }
         const d = Math.hypot(q[0] - P().x, q[1] - P().z), v = Math.min(d, sp / 60);
         if (d < 0.15){ T.way.r.shift(); return false; }

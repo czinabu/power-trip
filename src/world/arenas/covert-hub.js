@@ -35,6 +35,7 @@ export function buildCovertHubArena(L){
   const M = mats(pal);
   const st = buildGrowth('covert');   // how far the covert has grown (game/hub-growth.js): the host's, in a party
   ({ forge, clan, pit, vault, hangar })[wing](L, K, pal, R, M);
+  if (L.story) return;   // (a scene of the story is played here: the hall itself, with nobody's stations in it. game/homecoming.js)
   // a hall still to be restored: its fires low and its rubble; the trophy vault: its trophies, banners and friends
   growWing(K, 'covert', wing, st, { stone: pal.stone ?? 0x6a5c52, stoneD: pal.stoneD ?? 0x4a4038, trim: pal.trim ?? 0xc89a4a, crate: pal.wood ?? 0x5a3e2a,
     wood: pal.wood ?? 0x5a3e2a, cloth: pal.cloth ?? 0x6a2620, ink: '#ffd8a0', edge: 'rgba(255,179,90,.85)', plate: 'rgba(26,18,14,.92)' });
@@ -333,19 +334,23 @@ function forge(L, K, pal, R, M){
     K.deco(new THREE.BoxGeometry(2.4, 0.5, 1.0), M.metal, ax, 1.25, az);
     K.deco(new THREE.ConeGeometry(0.42, 1.2, 8), M.metal, ax - 1.75, 1.3, az, 0, 0, PI / 2);
     K.deco(new THREE.BoxGeometry(1.6, 0.12, 0.9), M.beskar, ax + 0.2, 1.56, az);
-    const plate = live(K.deco(new THREE.SphereGeometry(0.55, 12, 6, 0, PI * 2, 0, PI * 0.35), M.hot, ax + 0.2, 1.4, az));
-    anim(plate, (o, t) => { o.material.color.setHSL(0.09, 1, 0.55 + Math.sin(t * 1.3) * 0.08); });
-    // the hammer, laid across the horn
-    K.deco(new THREE.CylinderGeometry(0.07, 0.07, 1.4, 6), M.wood, ax - 0.9, 1.62, az + 0.25, 0, 0.4, PI / 2);
-    K.deco(new THREE.BoxGeometry(0.45, 0.3, 0.3), M.metalD, ax - 1.55, 1.62, az + 0.5);
+    if (!L.story){   // (in the story's last scene something else is on it)
+      const plate = live(K.deco(new THREE.SphereGeometry(0.55, 12, 6, 0, PI * 2, 0, PI * 0.35), M.hot, ax + 0.2, 1.4, az));
+      anim(plate, (o, t) => { o.material.color.setHSL(0.09, 1, 0.55 + Math.sin(t * 1.3) * 0.08); });
+      // the hammer, laid across the horn
+      K.deco(new THREE.CylinderGeometry(0.07, 0.07, 1.4, 6), M.wood, ax - 0.9, 1.62, az + 0.25, 0, 0.4, PI / 2);
+      K.deco(new THREE.BoxGeometry(0.45, 0.3, 0.3), M.metalD, ax - 1.55, 1.62, az + 0.5);
+    }
     // the quench trough and the rack of tongs and hammers
     K.box(ax + 3.0, az + 1.0, 0.9, 0.5, 0.8, M.metalD, { climbable: true });
     live(K.deco(new THREE.PlaneGeometry(1.6, 0.8), std(0x2a3a44, 0.15, 0.4, 0.2), ax + 3.0, 0.82, az + 1.0, -PI / 2)); spot('tank', ax + 3, 0.8, az + 1, 0.7);
     K.box(ax - 3.2, az - 0.4, 0.25, 1.4, 2.4, M.wood);
     for (let k = -2; k <= 2; k++) K.deco(new THREE.CylinderGeometry(0.05, 0.05, 1.6, 5), M.metalD, ax - 3.0, 1.5, az - 0.4 + k * 0.5);
     // a mannequin with a half-finished suit beside it
-    K.column(ax + 2.6, az - 2.0, 0.25, 1.6, M.metalD, { wallKick: false, seg: 6 });
-    mark('suits', { chest: K.deco(new THREE.BoxGeometry(1.2, 1.1, 0.6), M.beskar, ax + 2.6, 2.2, az - 2.0), rest: [K.deco(new THREE.SphereGeometry(0.34, 10, 8), M.beskar, ax + 2.6, 3.1, az - 2.0)], y: 1.62, ry: 0 }); }
+    if (!L.story){
+      K.column(ax + 2.6, az - 2.0, 0.25, 1.6, M.metalD, { wallKick: false, seg: 6 });
+      mark('suits', { chest: K.deco(new THREE.BoxGeometry(1.2, 1.1, 0.6), M.beskar, ax + 2.6, 2.2, az - 2.0), rest: [K.deco(new THREE.SphereGeometry(0.34, 10, 8), M.beskar, ax + 2.6, 3.1, az - 2.0)], y: 1.62, ry: 0 });
+    } }
 
   // ---- the two FOUNDERS, colossal, either side of the furnace, facing the way in ----
   for (const sx of [-1, 1]) founder(K, M, sx * 30, -16, Math.atan2(sx * 30, -16 - 30) + PI, 1.55);

@@ -280,7 +280,8 @@ function endGuest(dropped){
     showBanner('', words, 2.4);
     return;
   }
-  if (G.mode === 'play'){ if (G.mission) endMission(); showBanner('', words, 2.4); }
+  // (a campaign already won has no fight left to leave: its ending plays on here. game/homecoming.js)
+  if (G.mode === 'play' && !(G.stats && G.stats._win)){ if (G.mission) endMission(); showBanner('', words, 2.4); }
   // reconnecting (or the room changing hands, net/session.js): the host's foes went with the link, which isn't a wave
   // won. Hold in a lull while the rejoin runs (it puts this browser back in the fight); only if it never does, this
   // browser's own waves take the same wave on again

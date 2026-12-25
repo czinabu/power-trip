@@ -20,6 +20,7 @@ export const CAPTIONS = {
   mine:    ['Mine tripped', 'warn'],
   gun:     ['Gun turning on you', 'warn'],
   roar:    ['Roar', 'warn'],
+  knock:   ['Three knocks'],
   shot:    ['Blaster fire', 'far'],
   boom:    ['Explosion', 'far'],
 };

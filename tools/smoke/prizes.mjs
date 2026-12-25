@@ -6,6 +6,7 @@
 //   · the page lists every prize of every bench and every rank once, counts what is won, marks one next prize a row, and says
 //     what each asks; it draws them on the hero's own gear;
 //   · PUT IT ON puts a won prize on, a cape or kama trim together with something to be on, and a locked one can't be;
+//   · everything they wear can be copied, so a partner who steps in front of the lens can be seen through;
 //   · a new hero has nothing and a finished one everything, with the crest where the rank XP puts it.
 // SHOTS=dir writes the screens there; HEROES=mando does just those. Fails on any page or console error.
 //   npm run build && npm run smoke:prizes
@@ -92,6 +93,9 @@ async function hero(h){
   check(!(await read()).dot && (await page.evaluate((h) => GAME.PROFILE.partNews(h).length, h)) === 0, `${h}: once seen, nothing is marked new`);
   await close();
 
+  // whoever stands in the lens's way is thinned in copies of what they wear (world/charfade.js), so all of it has to copy
+  const copied = await page.evaluate(() => { let n = 0; GAME.player.group.traverse(o => { for (const m of [].concat(o.material || [])){ m.clone(); n++; } }); return n; }).catch(e => e.message.split('\n')[0]);
+  check(copied > 0, `${h}: everything a hero wears can be copied (${copied})`);
   // a new hero, and one who has done it all
   await be(h, null);
   await page.evaluate((h) => { localStorage.removeItem('sw_camp_' + h); localStorage.removeItem('sw_profile'); GAME.PROFILE.reloadProfile(); }, h);

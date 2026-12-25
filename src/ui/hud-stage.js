@@ -28,7 +28,7 @@ export const STAGE = {
   cardLow: 0.55,      // the card's top never goes lower than this share of the screen's height, however long the list above it
   miniLow: 0.66,      // the minimap under the list never reaches lower than this share of the screen's height...
   miniMin: 120,       // ...shrinking to fit, down to this many px across (any smaller and it stands beside the list instead)
-  sub: { wide: [29, 26], tight: 20, low: 0.15, top: 0.3, topShort: 0.23 },   // the voice strip: the widths it tries, in its own ems (the last still holds any line in two rows); tight: three rows, only if it would otherwise sit above `low` of the screen's height; never higher than top
+  sub: { wide: [29, 26], tight: 20, low: 0.15, top: 0.3, topShort: 0.23, hands: 78 },   // the voice strip: the widths it tries, in its own ems (the last still holds any line in two rows); tight: three rows, only if it would otherwise sit above `low` of the screen's height; never higher than top
 };
 
 const $ = (id) => document.getElementById(id);
@@ -97,15 +97,17 @@ export function layout(){
   // in under it, it tries narrower, then sits on top of them
   const xr = xp.getBoundingClientRect(), floor = Math.max(H * 0.045, xr.height ? H - xr.top + gap : 0), S = STAGE.sub;
   const block = [];
-  const take = (el) => { const b = el.getBoundingClientRect(); if (b.width && b.bottom > H * 0.6) block.push(b); };
+  const bare = document.body.classList.contains('handsfull');   // (a moment with nothing else on the screen but what your hands are at, under the words: styles/handwork.css)
+  const take = (el) => { if (bare) return; const b = el.getBoundingClientRect(); if (b.width && b.bottom > H * 0.6) block.push(b); };
   for (const id of ['status', 'actionbar', 'squadhud']) for (const c of ($(id) || { children: [] }).children) if (c.id !== 'stancesyn') take(c);
   { const t = $('teamupp'); if (t && t.classList.contains('on')) take(t); }
   const em = parseFloat(getComputedStyle(comms).fontSize) || 20;
+  { const t = $('handp'), b = t && t.classList.contains('on') && t.getBoundingClientRect(); if (b && H - b.bottom < floor + 4.4 * em + gap / 2) take(t); }   // (what your hands are at, on a screen too short for two rows of words under it)
   let best = null;
   for (const n of [...S.wide, S.tight]){
     if (n === S.tight && best.up <= H * S.low) break;
     const w = Math.min(W - 32, n * em);
-    let up = floor;
+    let up = bare ? Math.max(floor, H * 0.04 + S.hands) : floor;
     for (const b of block) if (b.right > W / 2 - w / 2 - gap && b.left < W / 2 + w / 2 + gap) up = Math.max(up, H - b.top + gap);
     if (!best || up < best.up - 1) best = { w, up };
   }

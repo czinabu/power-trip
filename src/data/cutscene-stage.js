@@ -24,6 +24,10 @@
 //          is first seen from (1 or -1), v: its speed (m/s),
 //          turn: which way it comes in, off the way the hero faces (radians: tools/shots/ship-path.mjs finds a way in
 //          that misses the rocks and towers), chase: false for a field ringed by cliffs }. Under the open sky only, and not with oneshot
+//   empty  the Mandalorian's guns are put away for the talk, and back in hand as the lens cuts to the field (Rook is in it:
+//          nobody holds a gun on a child)
+//   film   the opening has pictures of its own, every lens placed by hand (bindFilm: game/film-throne.js). Nobody is stood
+//          round the hero for it: it is for a chapter whose people are already on its field
 // Anyone in the lines not listed stands there in person, if data/cast.js has a figure for them.
 
 export const STAGE = {
@@ -46,6 +50,8 @@ export const STAGE = {
     exegol: { goal: 'Fight through his guard to the throne. End Darth Vexis.', on: ['GENERAL KAST'], oneshot: true },
   },
   mando: {
+    finding: { ship: { alt: 96, turn: 0.13, side: 1, chase: false }, goal: 'Get to the wreck. Find out if anyone lived.', off: ['THE ARMORER'], where: 'THE SALT FLATS OF ORVANE' },
+    'finding-day': { goal: 'Walk Rook to the wreck where you found him.', oneshot: true, empty: true },
     siege: { ship: { alt: 60, over: 30, v: 26, turn: 0.52, side: -1 }, goal: 'It is an ambush. Fight your way to the landing pad.', holo: ['ROOK'], where: 'SALT HOLLOW, ORVANE' },
     archive: { goal: 'Clear the upper yard so the clan can reach the hangar.', where: 'THE CANYON, AT DUSK' },
     refuge: { goal: 'Hold the ramp, kill the jammers, then deal with the droid.', oneshot: true },
@@ -58,7 +64,7 @@ export const STAGE = {
     mustafar: { ship: { alt: 96, side: -1, chase: false }, goal: 'Break the meltworks. If Rook is here, bring him out.', holo: ['THE ARMORER'], where: 'THE MELTWORKS, CALDUS' },
     chase: { goal: 'Run VX-7 down before it lifts off.', holo: ['THE IRON MAGISTRATE', 'SKYE'] },
     spearhead: { ship: { alt: 74, over: 30, v: 26, turn: 0.79, side: 1 }, goal: 'Take the iron road and break the citadel gate.', where: 'THE IRON ROAD, DUREN' },
-    exegol: { goal: 'Through the Iron Guard, then through the Magistrate.', holo: ['THE IRON MAGISTRATE', 'ROOK'] },
+    exegol: { goal: 'Through the Iron Guard, then through the Magistrate.', film: 'throne' },
   },
   trooper: {
     order: { goal: 'Get General Kast to the ship. Hold off the company.' },

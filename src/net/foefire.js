@@ -39,7 +39,7 @@ import { burst } from '../fx/particles.js';
 import { spawnGroundShock } from '../fx/vfx.js';
 import { castHands } from '../fx/palms.js';
 import { partnerPower } from './partner-fx.js';
-import { partnerPuppet, partnerMate } from './partner.js';
+import { partnerPuppet, partnerMate, hostHero } from './partner.js';
 import { S } from '../audio/sfx.js';
 import { event, going } from '../audio/events.js';
 import { net, on, send, sendTo, guestSlots, connected } from './session.js';
@@ -313,7 +313,9 @@ hooks.front = (n) => { if (asGuest()) send({ t: 'fta', n }); };
 on('fta', (m) => { if (asHost()) frontAsked(m.n); });
 on('mbn', (m) => { if (asGuest() && G.mission) showBanner(m.a, m.b, m.c, m.k ? { kicker: m.k, twist: m.w } : undefined); });
 hooks.comms = (list, now, front) => { if (asHost()) send({ t: 'cms', l: list, n: now ? 1 : 0, f: front ? 1 : 0 }); };
-on('cms', (m) => { if (asGuest()) remoteComms(m.l, !!m.n, !!m.f); });
+// (what the host's hero says is not you talking, on a guest's screen)
+const HOST_SAYS = { jedi: 'THE JEDI', mando: 'THE MANDALORIAN', trooper: 'THE ARC TROOPER' };
+on('cms', (m) => { if (asGuest()) remoteComms((m.l || []).map(l => l.who === 'YOU' ? { ...l, who: HOST_SAYS[hostHero()] || 'THE HOST' } : l), !!m.n, !!m.f); });
 hooks.missionDone = () => { if (asHost()) send({ t: 'mdone' }); };
 on('mdone', () => { if (asGuest()) coopMissionDone(); });
 // a final boss's bar, phases and move effects (boss/finale.js): the host's fight, shown on the guest's screen

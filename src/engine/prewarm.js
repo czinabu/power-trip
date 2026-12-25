@@ -129,8 +129,8 @@ function next(){
 idle(next);
 // (first in line, ahead of the shader warm-up above). Not for a hub (the temple, a ship, the citadel): nothing there is
 // fought, and a player straight off the title screen paid seconds of foe models on a phone to walk into a peaceful hall;
-// the first fight's load builds whatever is still left
-arenaBuilt.unshift(() => { if (G.hub) return; while (jobs.length) run(jobs.shift()); warmSide(); });
+// the first fight's load builds whatever is still left (nor for a place the story only plays a scene in: game/homecoming.js)
+arenaBuilt.unshift(() => { if (G.hub || (shared.arenaLevel || {}).story) return; while (jobs.length) run(jobs.shift()); warmSide(); });
 
 /* THE SIDE THIS LEVEL SENDS (data/factions.js, enemies/look.js): its troops in every look they can wear, built with the
    level instead of the first time each walks in. A side is built once, and only when a level is about to use it */

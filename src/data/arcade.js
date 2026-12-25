@@ -106,8 +106,11 @@ const pool = () => Object.values(MISSIONS).filter(m => !m.campaignOnly && m.obje
 // where a contract can begin: the mission's first objective, or a later one that says where a retry of it begins
 // (a chase leg or an escort leg needs its own start; a hold, a slice, a take or a duel plays from the mission's start).
 // The quarry's duel needs the chase before it, so it never opens a contract
+// what only a story has: an objective that is a scene of its own, and the twists with somebody of the story's in them
+const STORY_KINDS = new Set(['snatch']), STORY_TWISTS = new Set(['calls', 'plates', 'tells']);
 function canOpen(m, i){
   const o = m.objectives[i];
+  if (STORY_KINDS.has(o.kind)) return false;
   if (o.quarry || (o.kind === 'advance' && !o.groups)) return false;   // (nor does a quiet stretch: there's nobody in it)
   return i === 0 || !!o.start || (o.kind !== 'pursuit' && o.kind !== 'escort');
 }
@@ -167,11 +170,12 @@ export function arcadeContract(seed){
   const roll = r(), want = roll < 0.45 ? 1 : roll < 0.8 ? 2 : 3;
   let len = Math.min(want, src.objectives.length - from);
   { const last = src.objectives[from + len - 1]; if (last.kind === 'advance' && !last.groups && from + len < src.objectives.length) len++; }   // (and it doesn't end on one)
+  while (len > 1 && STORY_KINDS.has(src.objectives[from + len - 1].kind)) len--;
   const threat = 1 + r.int(5);
   const tr = r();
   const twist = tr < 0.55 ? null : tr < 0.72 ? 'veterans' : tr < 0.88 ? 'swarm' : 'glass';
   const objectives = clone(src.objectives.slice(from, from + len)).map(o => {
-    rerollObjective(o, r, threat, twist === 'swarm');
+    rerollObjective(o, r, threat, twist === 'swarm'); if (o.twist && STORY_TWISTS.has(o.twist.kind)) delete o.twist;
     o.say = r.pick((KIND[o.kind] || KIND.hold).say);
     return o;
   });

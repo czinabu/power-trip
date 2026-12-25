@@ -22,9 +22,17 @@ roles, not baked colours).
 2. `v/bin/python tools/blender/gear/build.py` (or `blender -b -P tools/blender/gear/build.py`): writes gear.glb and lists
    each mesh's triangles. `GEAR_ONLY=<name>` builds one function; `GEAR_OUT=<path>` writes elsewhere.
 
+3. `GEAR_SET=prizes v/bin/python tools/blender/gear/build.py` writes the second file, `gear-prizes.glb`: what the longer
+   ladders hand out and what the heroes find on the maps. `gear.js` loads both, so a new prize goes in the second one and the
+   first weapons' models stay as they are.
+
 Files: `kit.py` (the modelling vocabulary: box, lathe, prism, torus, cut, Gear tags), `pistols.py`, `rifles.py`,
-`hilts.py` (each workbench body / emitter / pommel), `sabers.py` (darksaber), `gadgets.py` (jetpacks, missile, vambraces).
+`hilts.py` (each workbench body / emitter / pommel), `sabers.py` (darksaber), `gadgets.py` (jetpacks, missile, vambraces);
+for the second file `prizes.py` (saber parts, jetpacks, stocks) and `finds.py` (holocrons, cairns, graves, boxes and what
+was left beside them; `src/world/find-props.js` stands them on the maps).
 
 ## Seeing it
 `npx vite --port 5181 &` then `node tools/shots/gear.mjs <out> [sidearms longguns sabers hilts packs]` shoots each set
-before (`?gear=0`) and after, in the game's own renderer. Or open `tools/shots/gear/?set=hilts` in the dev server.
+before (`?gear=0`) and after, in the game's own renderer. Or open `tools/shots/gear/?set=hilts` in the dev server. The
+second file's sets are `hilts2`, `packs2`, `rifles2`, `blasters2` (the Mando's gun finishes), `blades` (lit crystals), and
+`finds`, `beskar`, `brothers`.

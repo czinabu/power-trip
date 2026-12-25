@@ -105,6 +105,20 @@ and each hero's version of it.
 ![A win that reached a rank and earned a part](screenshots/results-screen.jpg)
 ![The campaign's end, a defeat, a co-op guest and the mission cards](screenshots/results-more.jpg)
 
+## The prizes page
+
+PROFILE › PRIZES: every part and look a hero can win. `data/prize-rows.js` names the rows, `ui/prizes-ui.js` fills them from
+the benches' own `earn` rules, `styles/heroes/prizes.css` draws them. It joins the profile through `addProfileView`
+(`ui/profile-ui.js`), which is how to add another page there.
+
+- **Nothing is hidden.** A prize still to win is dimmed, with its picture, what it asks and how far along it is.
+- **The nearest one in each row is lit** and carries the row's bar, so there is always a next thing.
+- **NEW stays on a prize until this page has been open**, and the PRIZES tab carries a dot until then.
+- **A picture is drawn once its row is on screen**, by the same photographer as the results screen (`ui/prize-shots.js`:
+  `VIEWS` is where the camera stands for each row, `SHARE` which prizes may stand on one figure).
+
+![The prizes page, as each hero sees it](screenshots/prizes-page.jpg)
+
 ## Phases
 
 0. Tokens, `data-hero`, the ink rules, the pop-up queue. **Done.**

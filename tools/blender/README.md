@@ -90,6 +90,16 @@ body's own surface with `grown()`, then folded), the obi, belt, bracers and boot
 
 The skirts and tabard tails are cloth made in code (`model/jedi.js`, `model/cloth.js`).
 
+### What the ranks and the long ladders bring (`prizes_<hero>.py`)
+
+`prizes_jedi.py`, `prizes_mando.py` and `prizes_trooper.py` each write a small file of their own, `hero-prizes-<hero>.glb`,
+which `model/body.js` loads beside the hero's outfit (15 to 20 seconds each, same names and rules as above). They build the
+outfit first, so a new piece lies on it and takes its shadow, and ship only the new pieces. Adding a prize never means
+making a hero's whole outfit again.
+
+Every outfit script ends in `packglb.py`: weights and paint as bytes, places rounded to an eighth of a millimetre. It also
+runs by itself on a file that is already there (`python3 tools/blender/packglb.py <file.glb>`).
+
 ## The trooper's armour
 
 Modelled on its own in `trooper/` (see its README) and shipped as `hero-trooper.glb`.

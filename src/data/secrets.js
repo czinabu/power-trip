@@ -1,11 +1,14 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // SECRETS ON THE STORY MAPS: hidden holocrons, crystal caves and meditation spots, tucked into the quiet corners of the maps
 // the stories, missions, arcade and side missions play on. game/secrets.js places and runs them, ui/codex-ui.js shows the
-// holocrons' pages. Edit the words freely.
+// pages they open. The kinds are named for what the Jedi finds; the other two find something of their own at the same spots
+// (data/finds.js). Edit the words freely.
 //
 // WHAT EACH ONE GIVES (once per hero: your profile keeps what you found, game/profile.js, so a find outlives every run)
-//   holocron   a page in the codex's HOLOCRONS tab, and rank XP. Four found open the Holocron pommel on the workbench
-//   cave       a kyber shard and rank XP. Three harvested open the Amethyst crystal (the Mando and the trooper take the XP)
+//   holocron   a page in the codex and rank XP: a holocron, or lost beskar (the Mando), or a fallen brother's tags (the trooper)
+//   cave       rank XP and what was inside: kyber, or a lockbox, or a supply cache
+//              Both count toward prizes on each hero's benches (`earn` in data/saber-parts.js, beskar-forge.js and
+//              trooper-locker.js). Once taken, the place stays on the map emptied: the bare stand, the cairn, the open box
 //   meditate   sit still in the circle for a few seconds with no foe near: rank XP the first time, and every time after it
 //              restores your health and Force (once per visit to the map)
 //

@@ -12,7 +12,7 @@
 import { G } from '../state.js';
 import { audioInit } from '../audio/sfx.js';
 import {
-  profileOf, track, ladder, rungOf, rungNeeds, trialsPassed, crestLevel, crestToGo,
+  profileOf, track, ladder, rungOf, rankName, rungNeeds, trialsPassed, crestLevel, crestToGo,
   seenFresh, anyFresh, onPromote, onCrest, resetProfile, tierRank, onPart, partsOwned, partsTotal,
   owns, runLive, alignOf, alignStage, leanOf, alignOpen,
   ngBest, ngNextTier, hasRank, cardsSeen, seeCards,
@@ -399,7 +399,7 @@ function unlockSteps(h, n){
   const leanOk = lean === n.align, rankOk = R ? hasRank(h, R.id) : true;
   const li = (ok, t) => '<li class="' + (ok ? 'ok' : '') + '"><i>' + (ok ? '✓' : '○') + '</i>' + t + '</li>';
   return '<ul class="pf-unlock"><span>TO UNLOCK</span>' + li(leanOk, 'Lean ' + esc(W[n.align]) + ' past ' + ALIGN.lean + ' <em>(you: ' + esc(now) + ')</em>') +
-    (R ? li(rankOk, 'Reach ' + esc(R.nm) + (rankOk ? '' : ' <em>(you: ' + esc(track(h).ranks[profileOf(h).rank].nm) + ')</em>')) : '') + '</ul>';
+    (R ? li(rankOk, 'Reach ' + esc(R.nm) + (rankOk ? '' : ' <em>(you: ' + esc(rankName(h)) + ')</em>')) : '') + '</ul>';
 }
 function sidesCol(h){
   const lean = leanOf(h), tree = PATH_TREE[h];

@@ -10,7 +10,7 @@
 //     over comes up before it. Somebody who never goes there isn't kept waiting by it for ever
 //   · the close ends (the upgrade page, then the road on), whether the player walks to the marker or stands still
 // and each story's last choice is made both ways: the last look at the hero says that story's own words for it,
-// and the keepsake it leaves comes after the epilogue.
+// and the keepsake it leaves, if it does, comes after the epilogue.
 // HERO=jedi,mando runs just those heroes; ONLY=archive,chase,end just those chapters (end: the last choice); SHOW=1 prints all that came up, in order.
 //   npm run build && npm run smoke:closes
 
@@ -112,7 +112,7 @@ const install = () => {
       F_('keyup'); eye = false; const out = { key, title: text(q('#chapcard .cc-title')), scene: seen.filter(s => s.kind === 'scene').map(s => s.who + ': ' + s.say) };
       if (N.st) out.scene = GAME.home.words().filter(l => seen.some(s => s.kind === 'line' && l.startsWith(s.who + ': ' + s.say.slice(0, 28))));   // (they are said aloud, on the way to him)
       const b = q('#chapcard.open [data-go]'); if (b) b.click(); step(5);
-      const kept = q('#abilitycard.open .ac-keep'); out.early = won; out.kept = kept ? text(q('#abilitycard .ac-title')) : null; if (kept){ q('#abilitycard [data-next]').click(); step(5); }   // (what the last chapter leaves, once its epilogue is read)
+      const kept = q('#abilitycard.open .ac-keep'); out.left = GAME.keepsakes.all[G.hero].some(K => K.after === 'exegol'); out.early = won; out.kept = kept ? text(q('#abilitycard .ac-title')) : null; if (kept){ q('#abilitycard [data-next]').click(); step(5); }   // (what the last chapter leaves, once its epilogue is read)
       out.won = won; return out;
     },
   };
@@ -160,8 +160,8 @@ async function story(hero){
     const r = await page.evaluate((k) => { try { return C.end(k); } catch(e){ return { err: e.message }; } }, pick);
     if (r.err || !r.won){ fail('the end: ' + (r.err || 'it never came')); continue; }
     if (!r.scene.length) fail('the end, ' + r.key + ': nobody spoke');
-    if (!r.kept || r.early) fail('the end, ' + r.key + ': its keepsake never came up after the epilogue');
-    say('the end, ' + r.key + ': ' + r.scene.join(' / ') + ' · ' + r.title + ' · ' + r.kept);
+    if (r.left && (!r.kept || r.early)) fail('the end, ' + r.key + ': its keepsake never came up after the epilogue');
+    say('the end, ' + r.key + ': ' + r.scene.join(' / ') + ' · ' + r.title + (r.kept ? ' · ' + r.kept : ''));
   }
   if (errs.length) fail('page errors: ' + [...new Set(errs)].slice(0, 3).join(' | '));
   errors.push(...errs);

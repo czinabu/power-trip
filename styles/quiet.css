@@ -69,6 +69,7 @@ body.hv-quiet #waveinfo :is(.wi-w,.wi-h){color:#fff}
 /* ---------- a new objective, said once: big, short, and without the line the tracker is about to show ---------- */
 body.hv-quiet #banner h1{font-size:calc(38px*var(--ui));letter-spacing:4px}
 body.hv-quiet #banner.obj :is(p,#bannerk){display:none}
+body.hv-quiet #banner p{color:#fff;text-shadow:var(--outline)}   /* (what was found, and whose: readable over bright rock) */
 
 /* ---------- the squad: who, and how they are. Orders and keys as they change, or until you know them ---------- */
 body.hv-quiet #squadhud{background:none;padding:0;text-shadow:var(--outline);bottom:96px}

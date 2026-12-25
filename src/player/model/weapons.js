@@ -54,7 +54,7 @@ const GUN_FINISH = {
   bone: { gunMetal: { c: 0xe3d6b8, m: 0, r: 0.8 }, gunDark: { c: 0x3b2a1d, m: 0, r: 0.8 }, steel: { c: 0xcdbf9f, m: 0, r: 0.7 }, wood: { c: 0x6e4a2d }, brass: { c: 0x9a6b3a } },
   night: { gunMetal: { c: 0x1f2d50, m: 0.8, r: 0.28 }, gunDark: { c: 0x10141f }, steel: { c: 0x3f62b0, m: 0.8, r: 0.25 }, wood: { c: 0x11131b }, brass: { c: 0xa9bbdc, m: 0.8 } },
   gilded: { gunMetal: { c: 0xdcae4e, m: 0.8, r: 0.3 }, gunDark: { c: 0x17171b }, steel: { c: 0x1f2026, m: 0.7 }, wood: { c: 0x2b1614 }, brass: { c: 0xf0c869, m: 0.8 } },
-  heirloom: { gunMetal: { c: 0xb9c2cd, m: 0.75, r: 0.3 }, gunDark: { c: 0x7e2622, m: 0.2, r: 0.35 }, steel: { c: 0xc6ced8, m: 0.75, r: 0.3 }, wood: { c: 0x8a2c25 }, brass: { c: 0xdcae4e, m: 0.8 } },
+  heirloom: { gunMetal: { c: 0x97a1ad, m: 0.75, r: 0.34 }, gunDark: { c: 0x7e2622, m: 0.2, r: 0.35 }, steel: { c: 0xa3adb9, m: 0.75, r: 0.34 }, wood: { c: 0x8a2c25 }, brass: { c: 0xdcae4e, m: 0.8 } },
 };
 const gunMats = (S, finish) => Object.fromEntries(Object.entries(GUN_FINISH[finish] || {}).map(([k, o]) => [k, S.mat(k === 'wood' ? 'leather' : k === 'gunDark' ? 'gunDark' : 'gunMetal', o)]));
 

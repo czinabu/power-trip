@@ -88,7 +88,7 @@ function buildModel(E, k){
   if (!g) g = new THREE.Group();
   const holder = new THREE.Group();
   holder.add(g);
-  const m = { holder, g, F: {}, ...measure(holder) };
+  const m = { holder, g, F: {}, broad: E.kind === 'find', ...measure(holder) };
   _models.set(key, m);
   return m;
 }
@@ -151,7 +151,7 @@ function fit(){
   const { top, foot, r } = cur, tall = top - foot;
   const lo = foot - 0.2 - tall * 0.08, hi = top + 0.15 + tall * 0.08;   // the foot sits clear of the look picker
   const mid = (lo + hi) / 2, half = Math.max((hi - lo) / 2, 1.3);
-  const reach = Math.min(r, tall * 0.36 + 0.25);
+  const reach = Math.min(r, tall * (cur.broad ? 0.52 : 0.36) + 0.25);   // (a cairn is as broad as it is tall)
   const d = Math.max(half / TAN, (reach * 1.06 + 0.1) / (TAN * cam.aspect)) + reach * 0.5;   // the near side stands closer than the axis
   cam.position.set(0, mid + d * 0.04, d); cam.lookAt(0, mid, 0);
 }

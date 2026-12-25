@@ -28,10 +28,10 @@ const check = (ok, what) => { console.log((ok ? 'ok: ' : 'FAIL: ') + what); if (
 const errors = [], poll = { timeout: 90000, polling: 100 };
 let page;
 
-// a hero's record as storage holds it: these chapters cleared, this much rank XP, and the rest as a new hero's (parts: null,
-// so what those chapters earned is taken as had, not as new)
+// a hero's record as storage holds it: these chapters cleared, this much rank XP, and the rest as a new hero's (parts: null and
+// held: null, so what those chapters and that rank XP have earned is taken as had, not as new)
 let blank = null;
-const record = (h, chapters, more = {}) => ({ sw_profile: JSON.stringify({ v: 1, heroes: { [h]: { ...blank, parts: null, xp: 900, rank: 1, cleared: Object.fromEntries(chapters.map(c => [c, 1])), ...more } } }),
+const record = (h, chapters, more = {}) => ({ sw_profile: JSON.stringify({ v: 1, heroes: { [h]: { ...blank, parts: null, held: null, xp: 900, rank: 1, cleared: Object.fromEntries(chapters.map(c => [c, 1])), ...more } } }),
   ['sw_camp_ch_' + h]: JSON.stringify(chapters), ['sw_camp_looks_' + h]: JSON.stringify(chapters) });
 const HALF = ['siege', 'archive', 'refuge', 'trial-first', 'lothal', 'trial-acrobat', 'hoth', 'trial-knight'];   // the three trials passed: rank XP is all the next rank asks
 
@@ -111,8 +111,8 @@ async function hero(h){
   let r = await read();
   adds(r, xp, T);
   check(r.lines.some(l => l[0] === 'Mission won' && l[2]), `${T} is told as a first time`);
-  check(r.tiles.length === Math.min(4, r.ledger.parts), `${T}: a tile for each part it earned (${r.tiles.length})`);
-  if (h !== 'trooper') check(r.ledger.ranks === 1 && /NEW RANK/.test(r.rankName), `${T}: the rank it reached is on the screen (${r.rankName})`);
+  check(r.tiles.length === Math.min(4, r.ledger.parts + r.ledger.looks), `${T}: a tile for each part and look it earned (${r.tiles.length})`);
+  if (h !== 'trooper') check(r.ledger.ranks === 1 && /NEW RANK/.test(r.rankName) && r.tiles.some(t => /NEW LOOK/.test(t) && /WEAR IT NOW/.test(t)), `${T}: the rank it reached is on the screen, with the look it brings (${r.rankName})`);
   if (h !== 'mando') check(await pictured(), `${T}: its part is shown on the hero's own gear`);
   check(r.notes.length === 0, `${T}: no note waits to say it all again`);
   check(/CLOSEST PRIZE/.test(r.closest) && r.closest.length > 20, `${T}: the closest prize is named (${r.closest})`);
@@ -192,8 +192,9 @@ async function fall(){
 }
 
 /* ---------- the modes ---------- */
+// (its two waves carry the Mandalorian over a small step of the ladder: data/profile.js TRACKS `steps`)
 async function survival(){
-  await open(record('mando', HALF)); await pick('mando');
+  await open(record('mando', HALF, { xp: 1140 })); await pick('mando');
   const xp = await xpNow();
   await page.evaluate(() => { document.getElementById('overlay').style.display = 'none'; GAME.G.modeSel = 'endless'; GAME.startEndless(); GAME.G.mode = 'play'; GAME.G.paused = false; });
   await page.waitForFunction(() => GAME.G.endless && GAME.G.stats, null, poll);
@@ -203,11 +204,13 @@ async function survival(){
   adds(r, xp, 'survival');
   check(r.lines.some(l => /Waves cleared/.test(l[0]) && /×2/.test(l[0])), 'survival: its end counts the waves');
   check(!!r.closest, `survival: ...and names the closest prize (${r.closest})`);
+  check(r.ledger.ranks === 1 && r.rank === 1 && /ALOR'AD NEW RANK/.test(r.rankName) && r.tiles.some(t => /Captain's chevrons/.test(t)), `survival: ...and the step it reached, with its look (${r.rankName})`);
   await shot('survival');
 }
 // a run that began in the hub: the way home, NEXT MISSION beside it, the count that a key stops
 async function fromHub(){
-  await open(record('jedi', HALF)); await pick('jedi');
+  // (and past the top rank, where a win adds to the crest)
+  await open(record('jedi', [...HALF, 'exegol'], { xp: 5460, rank: 3, won: 1, top: 1 })); await pick('jedi');
   await page.evaluate(() => { GAME.G.fromHub = true; GAME.G.hubId = 'temple'; });
   await begin('refuge'); await win();
   const go = () => page.$eval('#goText', el => el.textContent), left = (t) => +(t.match(/· (\d+)$/) || [])[1];
@@ -217,6 +220,10 @@ async function fromHub(){
   check(true, 'from the hub: ...counting down');
   await page.keyboard.press('Shift');
   check(await go() === 'RETURN TO THE TEMPLE', 'from the hub: a key keeps the screen up');
+  await skipReveal();
+  const c = await read(), drawn = await page.evaluate(() => document.querySelectorAll('#runsummary .py-tile.crest svg, #runsummary .py-emb.crested svg').length);
+  check(c.ledger.ranks === 0 && /GRAND MASTER CREST 2/.test(c.rankName) && c.tiles.some(t => /YOUR CREST Crest 2/.test(t)) && drawn === 2, `from the hub: past the top rank a win grows the crest (${c.rankName}: ${c.tiles.join(' / ')})`);
+  await shot('crest');
 }
 // the campaign's last chapter: the end of the whole story
 async function campaign(h){

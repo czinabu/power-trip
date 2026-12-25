@@ -51,7 +51,8 @@
 #profile .pf-live-note{border-left:0;background:var(--hx-paper-2);box-shadow:inset 0 0 0 1px var(--hx-accent);padding:8px 10px;color:var(--hx-soft)}
 
 /* the rank track: tappable stops on an inked line */
-#profile .pf-journey{height:24px;margin:18px 10px 0}
+#profile .pf-journey{height:24px;margin:18px 12px 0 18px}   /* (room for the frame round the stop that is picked, at either end) */
+#profile[data-hero="jedi"] .pf-journey{margin:18px 17px 0 23px}
 #profile .pf-jline{height:6px;margin-top:-3px;border-radius:0;background:var(--hx-ink);box-shadow:0 0 0 1px var(--hx-line)}
 #profile .pf-jline i{border-radius:0;background:var(--hx-accent);box-shadow:inset 0 2px 0 rgba(255,255,255,.3)}
 #profile .pf-stop{width:28px;height:28px;margin:-14px 0 0 -14px;padding:0;border:0;background:none;cursor:pointer;font:inherit}   /* a finger-sized target */

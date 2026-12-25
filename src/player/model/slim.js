@@ -14,8 +14,14 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 export function slim(target, { partner = null } = {}){
   const T = target;
   const own = partner === 'mando' ? T.mandoParts : partner === 'trooper' ? T.trooperParts : null;
-  for (const m of [...(T.mandoParts || []), ...(T.trooperParts || [])]) if (!own || !own.includes(m)) m.removeFromParent();
-  if (partner && partner !== 'jedi'){ for (const m of T.headBare || []) m.removeFromParent(); if (T.rig.skirt) T.rig.skirt.removeFromParent(); }
+  /* (the body's finger joints and helper joints serve all three outfits, but they are filed with the first one built, the
+     Jedi's: model/body.js bodyHands, bodyHelpers. What the outfit they wear bends by stays in the tree. A joint taken out of
+     it stops moving, and all the skin that leans on it stays where the figure was built) */
+  const bends = new Set();
+  for (const m of own || []) if (m.isSkinnedMesh) for (const b of m.skeleton.bones) for (let o = b; o && o !== T.vis; o = o.parent) bends.add(o);
+  const strip = (m) => { if (!bends.has(m)) m.removeFromParent(); else for (const c of [...m.children]) strip(c); };
+  for (const m of [...(T.mandoParts || []), ...(T.trooperParts || [])]) if (!own || !own.includes(m)) strip(m);
+  if (partner && partner !== 'jedi'){ for (const m of T.headBare || []) strip(m); if (T.rig.skirt) strip(T.rig.skirt); }
   if (!partner) for (const w of [T.pistols && T.pistols.L, T.pistols && T.pistols.R, T.rifleMesh, T.darksaberMesh]) if (w) w.removeFromParent();
   // keep whatever the figure's own code reaches for (the eyelids, the jaw, the hands, the saber): every Object3D the
   // target names, and everything under them

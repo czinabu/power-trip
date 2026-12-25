@@ -94,7 +94,8 @@ function install({ hero, HZ, form, gun, lit }){
     if (p.holstered) tap('4');
     if (lit === !!p.unlit) tap('5');
     const f = form || 'niman'; GAME.setLoadout([f, null, null]); GAME.switchStance(f, true); G.stanceCd = 0;
-  } else if (gun){ GAME.switchWeapon(gun); }
+  } else if (/^\d$/.test(gun)){ key(gun, true); key(gun, false); }   // (a number: that weapon key)
+  else if (gun){ GAME.setKit({ sidearm: gun === 'single' || gun === 'dual' ? gun : 'single', primary: ['carbine', 'repeater', 'disruptor'].includes(gun) ? gun : 'carbine' }); GAME.switchWeapon(gun); }
   for (let i = 0; i < HZ; i++) step();
   // a plain floor with a metre grid, the hero alone on it
   const S = gfx.scene, Line = new (Object.getPrototypeOf(p.group).constructor)();

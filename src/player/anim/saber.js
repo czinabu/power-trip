@@ -12,6 +12,8 @@ import { girdle } from './girdle.js';
 import { STAFF, hiltTurn, saberFistAt } from '../model/weapons.js';
 import { SWING_WEIGHT } from '../../data/swing-weight.js';
 import { strikeReach, cutCurve, cutHand, cutBlade, legLength } from './cut-curve.js';
+import { guardTired } from '../jedi/guard-tire.js';
+import { TIRE_YOURS } from '../../data/duel-tire.js';
 
 const V = (a) => new THREE.Vector3(a[0], a[1], a[2]);
 const PIVOT = new THREE.Vector3(0, 0.12, 0.04);   // the arc centre of a cut: between the shoulders, a touch forward
@@ -679,7 +681,9 @@ export function deflectPose(dt, R, held, grip, form, d){
   // blade stays on its guard and wheels toward the bottom; the catch itself runs from the landing on
   const lead = d.lead || 0, tp = Math.max(0, d.t - lead);
   // a HELD catch (jedi/guardline.js: the guard waiting on a duellist's line) gets there fast and stays, no flick
-  const P = d.pose, k = d.hold || d.lock ? Math.min(0.3, d.t / 0.1 * 0.3) : Math.min(1, tp / (d.dur - lead));
+  // (tired, it drifts there and hangs low: jedi/guard-tire.js)
+  const tired = d.hold ? guardTired() : 0;
+  const P = d.pose, k = d.hold || d.lock ? Math.min(0.3, d.t / (0.1 + 0.12 * tired) * 0.3) : Math.min(1, tp / (d.dur - lead));
   if (k < 0.3){
     const t = easeOut(k / 0.3);
     arcLerp(P.from.hand, P.hand, t, PIVOT, saberPose.hand);
@@ -690,6 +694,10 @@ export function deflectPose(dt, R, held, grip, form, d){
     saberPose.hand.copy(P.hand).lerp(P.flickHand, t);
     slerpDir(P.blade, P.flickBlade, t, saberPose.blade);
     saberPose.twist = P.twist;
+  }
+  if (tired > 0){
+    const low = tired * easeOut(k / 0.3);
+    saberPose.hand.y -= TIRE_YOURS.sag.hand * low; saberPose.blade.y -= TIRE_YOURS.sag.tip * low; saberPose.blade.normalize();
   }
   // a catch turned into a twirl (data/poses.js DEFLECT_SPINS): the blade wheels once about the hand and is on the
   // catch's line again by the flick. Anticipated, the half turn to the bottom of the wheel is done at the landing (the

@@ -27,38 +27,13 @@ import { updateUpper } from '../enemies/upper.js';
 import { groundAt } from '../world/collision.js';
 import { allies } from '../allies/squad.js';
 import { meetAlly } from './codex.js';
+import { HOLO, holoMaterial } from '../fx/holo.js';
 
 export const castOf = (name) => CAST[name] || null;
 // how much ground someone on set takes up, from their middle (m), with whatever they hold out (data/cast.js `room`)
 export const girthOf = (name) => { const d = castOf(name); return (d && d.room) || 0.6 * Math.max(1, (d && d.scale) || 1); };
 
-/* ---------- the hologram: blue and see-through, its scan lines rolling up ----------
-   Nothing lights it, so its own light and dark have to say who is calling: each part keeps its brightness (a dark visor in a
-   bright helmet) in the beam's blue, and its edges catch the light. It is one skin over whatever is behind it, whatever
-   that is: added to the scene, as it was, its layers of armour piled up into a white blaze by day */
-const HOLO = { dark: 0x062a5c, light: 0x62bcff, edge: 'vec3(0.10, 0.42, 0.62)', opacity: 0.82, shades: 6 };
-const holoDark = new THREE.Color(HOLO.dark), holoLight = new THREE.Color(HOLO.light);
-function holoMaterial(shade, time, side = THREE.FrontSide){
-  const m = new THREE.MeshBasicMaterial({ color: holoDark.clone().lerp(holoLight, shade), transparent: true, opacity: HOLO.opacity, side });
-  m.onBeforeCompile = (sh) => {
-    sh.uniforms.uHoloT = time;
-    sh.vertexShader = 'varying float vHoloY;\nvarying vec3 vHoloN, vHoloV;\n' + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
-  vHoloY = (modelMatrix * vec4(transformed, 1.0)).y;
-  vHoloV = -mvPosition.xyz;
-  #ifdef USE_SKINNING
-  vHoloN = transformedNormal;
-  #else
-  vHoloN = normalMatrix * normal;
-  #endif`);
-    sh.fragmentShader = 'varying float vHoloY;\nvarying vec3 vHoloN, vHoloV;\nuniform float uHoloT;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', `
-  float holoEdge = 1.0 - abs(dot(normalize(vHoloN), normalize(vHoloV)));
-  outgoingLight = outgoingLight * (0.7 + 0.6 * holoEdge) + ${HOLO.edge} * holoEdge * holoEdge;
-  diffuseColor.a *= 0.6 + 0.4 * step(0.42, fract(vHoloY * 14.0 - uHoloT * 1.6));
-  #include <opaque_fragment>`);
-  };
-  m.customProgramCacheKey = () => 'holo';
-  return m;
-}
+/* ---------- the hologram (its skin: fx/holo.js) ---------- */
 function holoify(F){
   const time = { value: 0 }, mats = [], old = [], ink = holoMaterial(0, time, THREE.BackSide);
   F.g.traverse(o => {

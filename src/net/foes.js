@@ -233,9 +233,10 @@ export function takeOver(){
   if (!G.coopGuest) return;
   const boss = shared.levelPhase === 'bossfight' || !!(shared.finale && shared.finale.net), knelt = kneeling();
   G.coopGuest = false; G.coopWasGuest = false;
-  dropPuppets(); dropBossPuppet(); dropFinalePuppet();
+  dropPuppets(); dropBossPuppet();
+  const room = dropFinalePuppet();
   if (G.mode !== 'play') return;
-  showBanner('', 'THE HOST LEFT · YOU HAVE THE ROOM NOW', 2.6);
+  showBanner('', HAVE_IT, 2.6);
   if (G.mission){ if (!takeOverMission(!!knelt)) endMission(); return; }
   if (G.endless){
     if (shared.levelPhase !== 'fighting') return;
@@ -246,32 +247,37 @@ export function takeOver(){
     setPhase('between', 1.5);
     return;
   }
-  if (boss) bossHere(knelt);
+  if (boss){ bossHere(knelt, room); showBanner('', HAVE_IT, 2.6); }   // (said again: his own words went up over it)
   else if (shared.levelPhase === 'fighting')setPhase('between', 1.5);   // the same wave again (game/flow.js startWave)
 }
+const HAVE_IT = 'THE HOST LEFT · YOU HAVE THE ROOM NOW';
 // the old host's final boss was on his knees by then, waiting on the last blow (boss/last-blow.js): where, and which way he faced
 const kneeling = () => { const e = shared.finale; return e && e.net && shared.lastBlow ? { x: e.group.position.x, z: e.group.position.z, ry: e.group.rotation.y } : null; };
-// the campaign's final boss, run by this browser from now on: from the phase the old host's had reached, or on his knees again
-function bossHere(knelt){
+// the campaign's final boss, run by this browser from now on: from the phase the old host's had reached, or on his knees again,
+// in the place as that fight had left it
+function bossHere(knelt, room){
   setPhase('bossfight', undefined, { sync: true, why: 'host left' });
   const half = shared.arenaHalfZ || 30, sh = G.storyHero || G.hero;
   if (shared.finale) return;
-  const e = spawnFinale(sh === 'trooper' ? 'marshal' : sh === 'mando' ? 'magistrate' : 'vexis', knelt || { x: 0, z: -half + 6 }, { phase: knelt ? 3 : guestPhase(), beaten: !!knelt });
+  const e = spawnFinale(sh === 'trooper' ? 'marshal' : sh === 'mando' ? 'magistrate' : 'vexis', knelt || { x: 0, z: -half + 6 }, { phase: knelt ? 3 : guestPhase(), beaten: !!knelt, room });
   if (e && knelt) e.group.rotation.y = knelt.ry;
 }
 
 function endGuest(dropped){
   if (!G.coopGuest) return;
-  const knelt = G.mode === 'play' && kneeling();
+  const e = shared.finale, knelt = G.mode === 'play' && kneeling(), words = dropped ? 'CONNECTION LOST · RECONNECTING…' : 'THE HOST LEFT THE FIGHT';
+  // the campaign's final boss is still up: nothing else comes in that phase of a level, so without him it would never end
+  const boss = G.mode === 'play' && !G.mission && shared.levelPhase === 'bossfight' && e && e.net && !e.dead && !e.beaten;
   G.coopGuest = false;   // the run carries on here by itself: this browser's own waves take over
-  dropPuppets(); dropBossPuppet(); dropFinalePuppet();
-  // the fight was won before the host went: the end of him is this player's to make. (Back in the room, the host's takes his place)
-  if (knelt){
-    showBanner('', dropped ? 'CONNECTION LOST · RECONNECTING…' : 'THE HOST LEFT THE FIGHT', 2.4);
-    if (!G.mission) bossHere(knelt); else if (!takeOverMission(true)) endMission();
+  dropPuppets(); dropBossPuppet();
+  const room = dropFinalePuppet();
+  // ...or the fight was won before the host went, and the end of him is this player's to make. (Back in the room, the host's takes his place)
+  if (knelt || boss){
+    if (!G.mission) bossHere(knelt, room); else if (!takeOverMission(true)) endMission();
+    showBanner('', words, 2.4);
     return;
   }
-  if (G.mode === 'play'){ if (G.mission) endMission(); showBanner('', dropped ? 'CONNECTION LOST · RECONNECTING…' : 'THE HOST LEFT THE FIGHT', 2.4); }
+  if (G.mode === 'play'){ if (G.mission) endMission(); showBanner('', words, 2.4); }
   // reconnecting (or the room changing hands, net/session.js): the host's foes went with the link, which isn't a wave
   // won. Hold in a lull while the rejoin runs (it puts this browser back in the fight); only if it never does, this
   // browser's own waves take the same wave on again

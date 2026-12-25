@@ -79,10 +79,11 @@ export function momentumStrike(){
   player.momentum = null;
   return m.kind;
 }
-// The Mando's shots: every bolt fired inside the window hits harder (it isn't spent per shot).
+// The Mando's shots: every bolt fired inside the window hits harder (it isn't spent per shot), and so do those off high
+// ground he has just come to (game/routes/highline.js).
 export function momentumShot(){
   const m = player.momentum;
-  return m && G.gt <= m.until ? MOVE.flow.shotDmg : 1;
+  return m && G.gt <= m.until || G.gt < (player.highT || 0) ? MOVE.flow.shotDmg : 1;
 }
 
 /* MANTLE / VAULT — a scripted pull-up onto `ledge`. Vaults keep their running speed on the far side of the move. */

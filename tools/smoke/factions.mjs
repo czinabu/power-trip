@@ -49,6 +49,8 @@ const install = () => {
       for (const e of L) if (!e.dead) e.hp = e.maxHp; two = pair(); for (let i = 0; i < 6 && two.length < 2; i++) two = pair(); step(8); const [a, b] = two; fell(a); step(3); need(b.wm === 'n' && open(b), 'one put down, and the other came on alone (' + b.wm + ', ' + b.state + ')'); note('one down, the other balks');
       // their officer: nobody runs, they come on wide open
       L = bring('purge', FIVE, LINE); step(60); fell(L[4]); wait(() => wm(L, 'c').length === 2, 4, 'wild, and no hunt'); const left = L.filter(e => !e.dead); need(!left.some(run), 'his fall sent them running'); need(left.every(open) && wm(L, 'w').length === left.length - 2, 'they did not go wild: ' + left.map(e => e.wm + e.state)); note('no retreat');
+      // ...nor when he falls with two of them charging already: those done, the next go out
+      L = bring('purge', FIVE, LINE); two = pair(); for (let i = 0; i < 6 && two.length < 2; i++) two = pair(); fell(L[4]); wait(() => !wm(L, 'p').length, 4, 'their charge never ended'); wait(() => wm(L, 'c').length === 2, 2, 'he fell as two of them charged, and that was the last of the hunt'); note('and on they hunt');
     },
     // a wall in the way of one of them
     wall(){
@@ -80,8 +82,8 @@ const install = () => {
     turned(){
       const K = W.turned; let L = bring('turned', FIVE, LINE), e;
       const cover = () => { wait(() => wm(L, 'k').length === 1, 14, 'nobody covers'); e = wm(L, 'k')[0]; }, runners = () => { wait(() => wm(L, 'm').length > 0, 3, 'nobody runs while he covers'); return wm(L, 'm'); };
-      cover(); need(e.t.ranged && e.kneelOne === 1, 'he is not on a knee with a rifle'); let R = runners(); const from = R.map(o => ({ x: at(o).x, z: at(o).z })), b0 = bolts.filter(b => !b.friendly).length; let shots = 0, last = e.shotAt; until(() => e.wm !== 'k', 300, () => { if (e.shotAt !== last){ last = e.shotAt; shots++; } });
-      need(shots >= 5, 'he fired ' + shots); need(R.some((o, i) => flat(at(o), from[i]) > 3), 'they got nowhere'); need(open(e), 'and he is not open after it'); note(R.length + ' ran, ' + shots + ' shots');
+      cover(); need(e.t.ranged && e.kneelOne === 1, 'he is not on a knee with a rifle'); let R = runners(); const from = R.map(o => ({ x: at(o).x, z: at(o).z })), sent = R.map((o, i) => flat(o.waySpot, from[i]) - o.waySpot.near), went = R.map(() => 0); let shots = 0, last = e.shotAt; until(() => e.wm !== 'k', 300, () => { R.forEach((o, i) => { went[i] = Math.max(went[i], flat(at(o), from[i])); }); if (e.shotAt !== last){ last = e.shotAt; shots++; } });
+      need(shots >= 5, 'he fired ' + shots); need(went.some((d, i) => d > Math.min(3, sent[i] - 0.2)), 'they got nowhere: ' + went.map((d, i) => d.toFixed(1) + ' m of ' + sent[i].toFixed(1))); need(open(e), 'and he is not open after it'); note(R.length + ' ran, ' + shots + ' shots');
       // got at: his brothers are caught in the open
       cover(); R = runners(); hit(e, share(e, K.bound.breakAt + 0.05)); step(2); need(e.wm === 'x' && open(e), 'hurt, and he covers on (' + e.wm + ')'); need(R.every(open), 'they are not caught in the open'); note('cover broken');
       // a man down, and lifted

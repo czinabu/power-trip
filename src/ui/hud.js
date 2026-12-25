@@ -51,6 +51,7 @@ import { pickCut } from '../player/jedi/cutaim.js';
 import { guardDial } from '../player/jedi/guardline.js';
 import { aimPoint, lastAim, dynamicCrosshair } from '../player/aim.js';
 import { floorCost, baseCost } from '../data/force-level.js';
+import { guardTired } from '../player/jedi/guard-tire.js';
 let gaugeFullAt = -9;   // when the crosshair-side gauge last stood below full (it hides once it's been full a moment)
 
 // give every power slot its icon once (key badge top-left, icon centre, name below)
@@ -236,6 +237,7 @@ export function updateHud(){
         ef.style.height = (player.stam / maxStam() * 100) + '%';
         em.classList.add('saberbar');
         em.classList.toggle('over', player.exhausted);   // guard broken → flashes red
+        em.classList.toggle('tired', guardTired() > 0);  // held too long → orange, as a duellist's bar turns (player/jedi/guard-tire.js)
       } else {
         // the trooper's twin DC-17s read as two bars, one a pistol (left bar the left gun): mando/weapons.js coolTwin
         const twin = mandoWeapon().fire === 'twin', ef2 = document.getElementById('energyfill2');
@@ -243,7 +245,7 @@ export function updateHud(){
         ef.style.height = ((1 - (twin ? (player.hR || 0) : player.heat)) * 100) + '%';
         if (twin){ ef2.style.height = ((1 - (player.hL || 0)) * 100) + '%'; ef.classList.toggle('hot', !!player.oR); ef2.classList.toggle('hot', !!player.oL); }
         else ef.classList.remove('hot');
-        em.classList.remove('saberbar');
+        em.classList.remove('saberbar', 'tired');
         // the Mando's vent: the bar fills back as the gun vents, the band is the SNAP VENT's window (mando/gunheat.js)
         const vk = isMando() ? ventFrac() : -1;
         em.classList.toggle('vent', vk >= 0 && !player.snapTried);
@@ -255,7 +257,7 @@ export function updateHud(){
       }
       // out of the way while it's full: it fades in as soon as it drains and out a moment after it fills back up
       const lvl = !saber && (player.ventT > 0 || player.hotShots) && isMando() ? 0 : saber ? player.stam / maxStam() : 1 - Math.max(player.heat || 0, player.hR || 0, player.hL || 0);
-      if (lvl < 0.995 || em.classList.contains('over')) gaugeFullAt = G.gt;
+      if (lvl < 0.995 || em.classList.contains('over') || em.classList.contains('tired')) gaugeFullAt = G.gt;
       em.classList.toggle('full', G.gt - gaugeFullAt > 0.7);
       em.style.transform = !dynamicCrosshair() ? 'translate(' + player.aimOff.x.toFixed(1) + 'px,' + player.aimOff.y.toFixed(1) + 'px)' : jx.tf;
     } }
@@ -488,7 +490,7 @@ function guardCueHud(){
   const cl = gc.classList;
   cl.toggle('up', cue === 1 && !dry);
   cl.toggle('down', cue === 2 || (cue === 1 && dry));
-  cl.toggle('low', cue > 0 && player.stam < maxStam() * BESKAR_GUARD.low);
+  cl.toggle('low', cue > 0 && (player.stam < maxStam() * BESKAR_GUARD.low || guardTired() > 0));   // (or the arm behind it is tired: jedi/guard-tire.js)
   cl.toggle('hit', cue === 1 && (player.guardJolt || 0) > 0.35);
   const tap = live && player.beskarT > 0, caught = live && !tap && player.beskarHit && player.beskarPose > 0;
   cl.toggle('tap', tap);

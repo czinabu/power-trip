@@ -143,6 +143,15 @@ export function scorchSolid(c, pos, size = 0.7){
   scorch(_w, size, _n, { heat: 0.7, strength: 0.75 });
 }
 
+/* the marks on something that has come down (a great pillar: boss/vexis-room.js): those within r m of its middle, above y0 */
+export function scorchOff(x, z, r, y0 = 0){
+  for (let i = 0; i < MAX; i++){
+    if (life[i] < 0) continue;
+    mesh.getMatrixAt(i, _m); _p.setFromMatrixPosition(_m);
+    if (_p.y > y0 && Math.hypot(_p.x - x, _p.z - z) < r){ life[i] = -1; state[i*4] = state[i*4+1] = 0; aState.needsUpdate = true; }
+  }
+}
+
 /* a new arena: wipe every mark */
 export function clearScorch(){
   life.fill(-1); state.fill(0); aState.needsUpdate = true;

@@ -18,7 +18,7 @@ import { G, player } from '../state.js';
 import { V3, clamp, rand } from '../utils.js';
 import { scene } from '../engine/renderer.js';
 import { VEXIS } from '../data/bosses.js';
-import { registerFinale, turnTo, hurtHero, repulseRing, throwBack, roomMove, followWith, spentAt } from './finale.js';
+import { turnTo, hurtHero, repulseRing, throwBack, roomMove, followWith, spentAt } from './finale.js';
 import { staggerEnemy, damageEnemy } from '../enemies/damage.js';
 import { tellFx } from '../fx/tells.js';
 import { BLADE } from '../fx/blade-glow.js';
@@ -39,23 +39,45 @@ const flatD = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const net = (k, e, extra) => { if (hooks.fin) hooks.fin({ k, n: e.nid, ...extra }); };
 
 /* ---------------- the body: arms posed over the AI's (this runs after it, every frame of a move) ---------------- */
-// the free (left) arm out at the hero, palm open; k 0 → at rest, 1 → fully out. lift raises it over the head
+/* the free (left) arm out at the hero, palm open; k 0 → at rest, 1 → fully out. lift raises it over the head. His body's own pose
+   puts that arm back at his side every frame (enemies/upper.js), so how far it has come is kept here (userData.armOut), and once a
+   move is done with it armRest lets it down again */
 export function offArmOut(e, k, lift = 0, dt = 1 / 60){
-  const u = e.group.userData, a = u.offArm;
+  const u = e.group.userData, a = u.offArm, el = u.elbowOff;
   if (!a) return;
-  a.rotation.x = damp(a.rotation.x, -1.45 * k - lift * 1.3, dt, 14);
-  a.rotation.z = damp(a.rotation.z, -0.12 * k - lift * 0.25, dt, 14);
-  if (u.elbowOff) u.elbowOff.rotation.x = damp(u.elbowOff.rotation.x, 0, dt, 14);
+  const O = u.armOut || (u.armOut = { x: a.rotation.x, z: a.rotation.z, el: el ? el.rotation.x : 0 });
+  O.x = damp(O.x, -1.45 * k - lift * 1.3, dt, 14); O.z = damp(O.z, -0.12 * k - lift * 0.25, dt, 14); O.el = damp(O.el, 0, dt, 14);
+  O.held = true; layArm(u, O);
+}
+const layArm = (u, O) => { u.offArm.rotation.x = O.x; u.offArm.rotation.z = O.z; if (u.elbowOff) u.elbowOff.rotation.x = O.el; };
+// every frame, before his move has its say: the arm stays where the move left it, or comes back down to his own pose
+function armRest(e, dt){
+  const u = e.group.userData, O = u.armOut, a = u.offArm, el = u.elbowOff;
+  if (!O || !a) return;
+  if (!O.held){
+    const x = a.rotation.x, z = a.rotation.z, b = el ? el.rotation.x : 0;
+    O.x = damp(O.x, x, dt, 9); O.z = damp(O.z, z, dt, 9); O.el = damp(O.el, b, dt, 9);
+    if (Math.abs(O.x - x) + Math.abs(O.z - z) + Math.abs(O.el - b) < 0.02){ u.armOut = null; return; }
+  }
+  O.held = false; layArm(u, O);
 }
 export function swordArm(e, x, dt, r = 12){
   const u = e.group.userData;
   if (u.weaponArm) u.weaponArm.rotation.x = damp(u.weaponArm.rotation.x, x, dt, r);
 }
-// where his free hand is in the world (a little past the end of the arm)
+// where his free hand is in the world: his palm, so far down the forearm from the elbow (a body with no elbow: the end of the arm)
 const _h = new THREE.Vector3();
+const PALM = 0.52;
 export function handAt(e, out = _h){
-  const u = e.group.userData, a = u.offArm;
+  const u = e.group.userData, a = u.elbowOff || u.offArm;
   if (!a){ const g = e.group; return out.set(g.position.x, 1.7 * g.scale.y, g.position.z); }
+  a.updateWorldMatrix(true, false);
+  return a.localToWorld(out.set(0, a === u.elbowOff ? -PALM : -0.72, 0.04));
+}
+// ...and the fist his hilt is in
+export function swordHandAt(e, out = _h){
+  const a = e.group.userData.weaponArm;
+  if (!a) return handAt(e, out);
   a.updateWorldMatrix(true, false);
   return a.localToWorld(out.set(0, -0.72, 0.04));
 }
@@ -81,7 +103,8 @@ function makeArc(strands, color, core){
   return root;
 }
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _d = new THREE.Vector3(), _p = new THREE.Vector3(), _q = new THREE.Vector3(), _n = new THREE.Vector3(), _m = new THREE.Vector3(), _s = new THREE.Vector3();
-function drawArc(arc, from, to, jitter, width = 1){
+// bow: how far out of the straight line its middle swings (a vector, m)
+function drawArc(arc, from, to, jitter, width = 1, bow = null){
   arc.visible = true;
   _d.subVectors(to, from);
   const len = _d.length() || 0.01;
@@ -92,6 +115,7 @@ function drawArc(arc, from, to, jitter, width = 1){
     for (let i = 0; i < SEG; i++){
       const k = (i + 1) / SEG, env = Math.sin(Math.PI * k) * jitter * (i === SEG - 1 ? 0 : 1);
       _q.copy(from).addScaledVector(_d, k).addScaledVector(_n, rand(-1, 1) * env).addScaledVector(_m, rand(-1, 1) * env);
+      if (bow) _q.addScaledVector(bow, 4 * k * (1 - k));
       const b = st.s[i];
       _s.subVectors(_q, _p);
       const l = _s.length() || 0.001;
@@ -105,13 +129,17 @@ function drawArc(arc, from, to, jitter, width = 1){
 }
 function arcColor(arc, c){ arc.userData.strands[0].m.color.setHex(c); for (let i = 1; i < arc.userData.strands.length - 1; i++) arc.userData.strands[i].m.color.setHex(c); }
 function dropArc(arc){ if (!arc) return; scene.remove(arc); for (const st of arc.userData.strands) st.m.dispose(); }
+export const LIGHTNING = { make: (strands) => makeArc(strands, VEXIS.lightningColor, VEXIS.lightningCore), draw: drawArc, color: arcColor, drop: dropArc };   // (his last storm's: boss/vexis-storm.js)
 
 // short-lived bolts (the storm's strikes, a reflected arc's last crack): drawn a few frames, then gone
 const flashes = [];
-function flash(from, to, color, life = 0.16, jitter = 0.9, width = 1.6){
+export function flash(from, to, color, life = 0.16, jitter = 0.9, width = 1.6){
   const a = makeArc(2, color, VEXIS.lightningCore);
   flashes.push({ a, from: from.clone(), to: to.clone(), life, max: life, jitter, width });
 }
+// is his lightning running; how many bolts of the storm are in the air (boss/vexis-dark.js: both light the dark)
+export const pouring = () => !!bolt && bolt.visible;
+export const strikesUp = () => flashes.length;
 function tickFlashes(dt){
   for (let i = flashes.length - 1; i >= 0; i--){
     const f = flashes[i];
@@ -328,14 +356,18 @@ const lightning = {
     const want = Math.atan2(C.tx, C.tz), have = Math.atan2(M.ax, M.az);
     const d = Math.atan2(Math.sin(want - have), Math.cos(want - have)), na = have + clamp(d, -c.turn * dt, c.turn * dt);
     M.ax = Math.sin(na); M.az = Math.cos(na);
-    const onHero = Math.abs(Math.atan2(Math.sin(want - na), Math.cos(want - na))) < 0.22 && C.dist < c.maxDist + 2 && !C.hero.down;
-    const local = C.hero.local;
+    let onHero = Math.abs(Math.atan2(Math.sin(want - na), Math.cos(want - na))) < 0.22 && C.dist < c.maxDist + 2 && !C.hero.down;
+    const local = C.hero.local, reach = Math.min(C.dist, c.maxDist);
+    // where he is fought, stone in its way takes it, and breaks (his look's `room`: boss/vexis-room.js)
+    if (onHero) _a.set(C.pp.x, C.pp.y + 1.2, C.pp.z); else _a.set(_b.x + M.ax * reach, 0.3, _b.z + M.az * reach);
+    const room = e.fin.D.look.room, stone = room ? room.pour(e, C, M, _b, _a, dt) : null;
+    if (stone){ onHero = false; if (!M.told) M.surge = Math.max(M.surge, t + c.surgeTell + 0.05); }   // (and its surges wait until it is on the hero again)
     // caught: a raised guard, square to him, with stamina in it
     const facing = local && (() => { const f = fwd(); return f.x * -C.tx + f.z * -C.tz > 0.25; })();
     const caught = onHero && local && player.blockHeld && player.stam > 0 && facing;
-    // the end of the arc: on the hero (on their blade, if they caught it), else out into the floor where it points
-    if (onHero) _a.set(C.pp.x - C.tx * (caught ? 0.7 : 0), C.pp.y + (caught ? 1.5 : 1.2), C.pp.z - C.tz * (caught ? 0.7 : 0));
-    else _a.set(_b.x + M.ax * Math.min(C.dist, c.maxDist), 0.3, _b.z + M.az * Math.min(C.dist, c.maxDist));
+    // the end of the arc: on the hero (on their blade, if they caught it), else on what stopped it or out in the floor where it points
+    if (stone) _a.copy(stone);
+    else if (caught) _a.set(C.pp.x - C.tx * 0.7, C.pp.y + 1.5, C.pp.z - C.tz * 0.7);
     const surgeIn = M.surge - t, surging = surgeIn < 0 && surgeIn > -0.18;
     arcColor(bolt, caught ? VEXIS.caughtColor : VEXIS.lightningColor);
     drawArc(bolt, _b, _a, surging ? 0.75 : 0.45, surging ? 2.2 : 1);
@@ -446,7 +478,7 @@ const repulse = {
 };
 
 /* ---------------- III: BLINK CHAIN ---------------- */
-function vanish(e, on){
+export function vanish(e, on){
   const g = e.group;
   burst(V3(g.position.x, 1.4 * g.scale.y, g.position.z), 0x1a0a10, 26, 6, 4, 1.4);
   burst(V3(g.position.x, 1.4 * g.scale.y, g.position.z), 0xb3121e, 10, 8, 3, 0.8);
@@ -465,6 +497,7 @@ const blink = {
       const side = M.n % 2 ? 1 : -1, back = Math.random() < 0.4;
       const ang = Math.atan2(-C.tx, -C.tz) + (back ? Math.PI : side * rand(1.1, 1.7));
       M.at = V3(C.pp.x + Math.sin(ang) * c.dist, 0, C.pp.z + Math.cos(ang) * c.dist);
+      if (e.fin.D.look.room) e.fin.D.look.room.clearSpot(M.at, C.pp);   // (never out inside a fallen pillar)
       tellFx('parry', M.at, 1.4, c.tell);
       M.stage = 'tell'; M.next = t + c.tell;
       return false;
@@ -600,13 +633,13 @@ const look = {
   beatStart(e){ burst(saberTip(e, _b), 0xff2a36, 14, 6, 3, 0.7); },
   beatPose(e, M, t){ const u = e.group.userData; if (u.bladeGlow) u.bladeGlow.material.opacity = (0.35 + 0.3 * Math.abs(Math.sin(t * 23))) * BLADE.opacity; },   // (fx/blade-glow.js)
   // the defeat: the blade gutters out in his hand
-  defeatStart(e){ S.retract('dark', e.group.position, true); dropThrown(e); if (bolt) bolt.visible = false; },
+  defeatStart(e){ if (!e.unlit) S.retract('dark', e.group.position, true); dropThrown(e); if (bolt) bolt.visible = false; },   // (unlit: he has put it out himself, boss/vexis-blade.js)
   defeatPose(e, M, t){
     const u = e.group.userData, k = 1 - ss(0.2, 0.9, t);
-    if (u.saber) fitBlades(M.blades || (M.blades = bladesOf(u.saber)), k > 0 ? k * (0.8 + 0.2 * Math.abs(Math.sin(t * 31))) : 0);   // (core and glow, back down into the hilt)
+    if (u.saber && !e.unlit) fitBlades(M.blades || (M.blades = bladesOf(u.saber)), k > 0 ? k * (0.8 + 0.2 * Math.abs(Math.sin(t * 31))) : 0);   // (core and glow, back down into the hilt)
     swordArm(e, 0.2, 1 / 60, 4); offArmOut(e, 0, 0, 1 / 60);
   },
-  frame(e, dt){ tickFlashes(dt); },
+  frame(e, dt){ tickFlashes(dt); armRest(e, dt); },
   teardown(){ dropThrown(null); if (bolt){ dropArc(bolt); bolt = null; } for (const f of flashes) dropArc(f.a); flashes.length = 0; },
   // co-op guest: the host's move effects
   netFx(m, e){
@@ -616,19 +649,21 @@ const look = {
     else if (m.k === 'zapOff') { guest.zap = null; if (bolt) bolt.visible = false; }
   },
   guestFrame(e, dt){
-    tickFlashes(dt);
+    tickFlashes(dt); armRest(e, dt);
     if (guest.zap === e && !e.dead){
+      offArmOut(e, 1, 0, dt);   // (his free arm isn't in the host's word on him)
       if (!bolt) bolt = makeArc(3, VEXIS.lightningColor, VEXIS.lightningCore);
       handAt(e, _b);
       const g = e.group;
       _a.set(_b.x + Math.sin(g.rotation.y) * 7, 1.2, _b.z + Math.cos(g.rotation.y) * 7);
-      drawArc(bolt, _b, _a, 0.45, 1);
+      const stone = this.room && this.room.stopAt(_b, _a);
+      drawArc(bolt, _b, stone || _a, 0.45, 1);
     }
   },
 };
 const guest = { zap: null };
 
-// (his moves and his look are lent to the gate's guardian, Darth Kharel, who fights in the same old Sith way: boss/kharel.js)
+// (his moves and his look are lent to the gate's guardian, Darth Kharel, who fights in the same old Sith way: boss/kharel.js.
+// What only Vexis has, the room that breaks, the dark and his last storm, is laid on them in boss/vexis-finale.js)
 export const VEXIS_MOVES = { guardBreak, shove, throw: saberThrow, lightning, choke, repulse, blink, storm, lastStand };
 export const VEXIS_LOOK = look;
-registerFinale(VEXIS, VEXIS_MOVES, look);

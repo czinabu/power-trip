@@ -375,6 +375,8 @@ body.mando #guardcue{display:block}
 #energymeter.loaded #energyfill{background:linear-gradient(0deg,#ff9a3a,#fff0c0)}
 #energymeter.saberbar{border-color:rgba(180,140,255,.7)}
 #energymeter.saberbar #energyfill{background:linear-gradient(0deg,#9a5cff,#e0ccff)}
+/* your guard has held too long (player/jedi/guard-tire.js): the orange a duellist's tired bar turns */
+#energymeter.saberbar.tired #energyfill{background:linear-gradient(0deg,#ff6a3a,#ffd0a8)}
 #energymeter.saberbar.over #energyfill{background:linear-gradient(0deg,#ff3a1a,#ffd2a8)}
 
 /* ---------- threat awareness: damage arc + off-screen danger markers ---------- */

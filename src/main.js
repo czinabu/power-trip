@@ -54,6 +54,10 @@ import { updateLoose } from './world/loose.js';
 import { spawnBoss, damageBoss, bossStagger, updateBoss, updateRings } from './boss/boss.js';
 import { updateFinale, finaleMove, spawnFinale } from './boss/finale.js';
 import { lastBlowNow, lastBlowState } from './boss/last-blow.js';
+import * as VEXIS_ROOM from './boss/vexis-room.js';
+import * as VEXIS_STORM from './boss/vexis-storm.js';
+import * as ATMOS from './world/atmosphere.js';
+import * as VEXIS_NUM from './data/vexis-room.js';
 import { FOCUS, focusTier, focusDmgMul, focusRegenMul, addFocus, updateFocus } from './player/jedi/focus.js';
 import { tryAttack, applySwingDamage } from './player/jedi/combat.js';
 import { cutHeight } from './player/jedi/cutaim.js';
@@ -134,7 +138,8 @@ import { bladeSegment } from './player/jedi/bladehit.js';
 import { updateCoop, partnerShown, partnerInfo, partnerMate } from './net/partner.js';
 import { updateApprentice } from './allies/apprentice.js';
 import { farShadows } from './engine/far-shadow.js';
-import { allies, updateSquad, updateSquadHud, spawnSquad, addSquadmate, squadOrder, hurtAlly, giveOrder, squadOrderName, squadFormation, grenadeLeft, duelRingOn, squadStance, setSquadStance, engageCode } from './allies/squad.js';
+import { allies, updateSquad, updateSquadHud, spawnSquad, addSquadmate, squadOrder, hurtAlly, giveOrder, squadOrderName, squadFormation, grenadeLeft, duelRingOn, squadStance, setSquadStance, engageCode, orderLabel } from './allies/squad.js';
+import { aimed, bestFor, onPost } from './allies/stations.js';
 import { updateWheel, wheelOpen } from './allies/wheel.js';
 import { downed } from './game/revive.js';
 import { updateComms, clearComms, commsBusy, storyBeat, comms } from './game/story.js';
@@ -310,6 +315,7 @@ function tick(ts){
   updateCutscene();   // a cutscene's lens, actors and words (game/cutscene.js); the play camera stands down while one is on
   updateCamera(dt); updateBladeDim(dt);   // (your own blade burns lower in a duel: player/blade-dim.js)
   updateWork(frozen ? 0 : dt);   // what the hero's hands are on: a console, a door, a jammed ramp (game/handwork.js)
+  updateRoutes(frozen ? 0 : dt);   // the hero's own way through the map: the high line, the Force path, the squad's positions (game/routes.js)
   updateBarks(G.paused || G.skillSelect ? 0 : rawDt, G.mode === 'play' && !G.cutscene && !G.paused && !G.skillSelect && !showcaseActive());   // mid-fight lines over the speakers' heads (fx/barks.js)
   // squadmates, foes, a boss or a partner standing between the lens and the hero turn see-through (world/charfade.js)
   { const pp = player.group.position; updateCharFade(camera.position, pp.x, pp.y, pp.z, shared.lensCut ? 1 : rawDt, G.mode === 'play' && !G.cutscene && !G.paused && !G.sbPlan && !G.sbMenu && !killCamOn(), duelFoe(pp)); shared.lensCut = false; }
@@ -345,7 +351,7 @@ window.GAME = { restyle: refreshWorn, run: RUN_STATE, PROFILE, MEDALS, MEDAL_DAT
   duel: { DUEL, PERFECT, DUEL_PROFILES, MANDO_MELEE, LOCK, startLock, endLock, duelDefend, eliteRamp, foeBlade, bossBlade, contactPoint, bladeSegment, lockPush },
   scars: { scarBody, severLimbs, applyCuts },
   tactics: { RAMP, TROOP_MELEE, TROOP_FIRE, PINCER, ORDERS, GRENADE, LUNGE, tacticsRamp, grenades, pushGrenades },
-  squad: { allies, spawnSquad, addSquadmate, squadOrder, hurtAlly, giveOrder, squadOrderName, squadFormation, grenadeLeft, wheelOpen, downed, duelRingOn, squadStance, setSquadStance, engageCode },
+  squad: { allies, spawnSquad, addSquadmate, squadOrder, hurtAlly, giveOrder, squadOrderName, squadFormation, grenadeLeft, wheelOpen, downed, duelRingOn, squadStance, setSquadStance, engageCode, orderLabel, aimed, bestFor, onPost },
   aim: { heroAim, aimFrom, crosshairPoint, inAim, bossInAim, lastAim },
   zoneMap: { open: openZoneMap, close: closeZoneMap, info: zoneMapInfo },
   zone: { startZone, travelTo, zoneDistrict, stonesTouched, zoneStreamInfo, buildAllChunks, updateZoneStream, zoneStream, zoneQuest, zoneGivers, zonePatrols, zoneQuestMarks },
@@ -356,7 +362,7 @@ import { arenaInfo } from './world/arena.js';
 import { ENDLESS_ARENAS } from './game/survival.js';
 import { BATTLE_MAPS } from './data/battlemaps.js';
 import { setSandboxMap } from './game/sandbox.js';
-Object.assign(window.GAME, { cutHeight, pingHere, pingInfo, coopDrop, coopNet, arena: arenaInfo, ENDLESS_ARENAS, BATTLE_MAPS, setSandboxMap, gfx: { renderer, composer, scene, resolution: resolutionInfo }, killcam: { KC, killCam, tune: KILLCAM }, mood: moodInfo });
+Object.assign(window.GAME, { cutHeight, pingHere, pingInfo, coopDrop, coopNet, arena: arenaInfo, ENDLESS_ARENAS, BATTLE_MAPS, setSandboxMap, gfx: { renderer, composer, scene, resolution: resolutionInfo }, killcam: { KC, killCam, on: killCamOn, tune: KILLCAM }, mood: moodInfo });
 import * as APPRENTICE from './allies/apprentice.js';
 Object.assign(window.GAME, { growth: { ...GROWTH, streaming: growthStreaming } });   // the hub that grows with your group (game/hub-growth.js), for tests
 import { SIM_WATCH } from './game/sim-watch.js';
@@ -440,7 +446,8 @@ import { trainForm } from './game/upgrades.js';
 Object.assign(window.GAME, { force: { ...forceLevelData, trainForm } });   // the Jedi's Force Level, form shares and form mastery (data/force-level.js), for tests
 import { duelOf as bubbleDuelOf } from './enemies/bubble.js';
 import { BUBBLE as BUBBLE_CFG } from './data/duel-bubble.js';
-import { localPlayer as bubbleHero } from './player/players.js';
+import { localPlayer as bubbleHero, players as heroesNow } from './player/players.js';
+import { sightClear } from './world/camblock.js';
 Object.assign(window.GAME, { bubble: { cfg: BUBBLE_CFG, duelOf: bubbleDuelOf, get on(){ return !!bubbleDuelOf(bubbleHero); } } });   // the duel bubble (enemies/bubble.js), for tests
 /* the ARC trooper's cover fight (player/trooper/cover.js, enemies/coverfight.js), for tests and tools/trooper-sim */
 import * as TROOPER_COVER from './player/trooper/cover.js';
@@ -469,6 +476,7 @@ import * as CREED_RT from './game/creed.js';
 import { MANDO_SKILLS } from './data/skills.js';
 import { PATH_TREE, PATH_WORDS } from './data/alignment.js';
 Object.assign(window.GAME, { creed: { ...CREED_RT, MANDO_SKILLS, TROOPER_SKILLS, PATH_TREE, PATH_WORDS } });   // the gunners' light and dark cards (game/creed.js), for tests
+Object.assign(window.GAME, { vexisRoom: VEXIS_ROOM, vexisStorm: VEXIS_STORM, atmos: ATMOS, vexisNum: VEXIS_NUM, heroes: heroesNow, sightClear });   // Darth Vexis's great pillars and his last storm (boss/vexis-room.js, vexis-storm.js) and who is in the fight, for tests and the duel bot
 import * as RAIDS_RT from './data/raids.js';
 import * as RUN_STATE from './game/run-state.js';
 import './fx/cues.js';   // what a quiet callout does instead of its word (data/callouts.js)
@@ -492,3 +500,8 @@ import { chapterPays } from './game/chapter-pays.js';
 import { prizeShots } from './ui/prize-shots.js';
 import { victory } from './game/summary.js';
 Object.assign(window.GAME, { payoff: { get ledger(){ return payoff(); }, closestPrize, nextMission, winPays, payLine, chapterPays, prizeShots, victory }, prizeBook });   // for tests (tools/smoke/payoff.mjs, prizes.mjs)
+import * as routeData from './data/routes.js';
+import { routePlan, hasRoutes } from './world/routes.js';
+import { updateRoutes, resetRoutes, routesInfo } from './game/routes.js';
+import { postsInfo } from './game/routes/posts.js';
+Object.assign(window.GAME, { routes: { ...routeData, routePlan, hasRoutes, reset: resetRoutes, sweep: sweepSolids, posts: postsInfo }, routesInfo });   // the heroes' own ways through a map (data/routes.js), for tests

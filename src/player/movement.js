@@ -24,6 +24,7 @@ import { inCombat, formMob, groundRoll, rollRedash, spendCharge, airborneInComba
 import { forceCostMul, floorCost } from '../data/force-level.js';
 import { flowMove, dodgeFreshness } from './flow.js';
 import { addFocus } from './jedi/focus.js';
+import { rideJump } from './ride.js';
 
 /* MOMENTUM in a chain of moves: each move sends you where it says, instead of piling its push on top of whatever the
    last move left. The run's momentum (moveVel) and the impulses (vel) are steered together. */
@@ -65,7 +66,7 @@ function stickDir(){
 
 export function forceDash(){
   const A = CFG.abilities.dash;
-  if (G.mode !== 'play' || player.mantle || player.hang) return;
+  if (G.mode !== 'play' || player.mantle || player.hang || player.ride) return;
   if (requestRoll(playerPos())) return;   // SHIFT just before a hard landing rolls out of it instead (free)
   if (player.landStagT > 0) return;
   // IN A FIGHT, SHIFT on the ground ROLLS (free, the duel dodge); a second SHIFT during the roll, or SHIFT in the air,
@@ -107,6 +108,7 @@ export function forceDash(){
 
 export function doJump(){
   if (G.mode !== 'play' || player.slamming || player.mantle) return;
+  if (player.ride && rideJump()) return;   // SPACE on the cable lets go of it (player/ride.js)
   if (player.hang){ hangClimb(); return; }   // SPACE off a ledge hang pulls you up
   // COYOTE TIME — a jump just after running off a ledge still counts as a ground jump
   const coyote = !player.grounded && player.vy <= 0.5 && G.gt - (player.lastGroundT ?? -9) < MOVE.coyote

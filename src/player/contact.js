@@ -7,7 +7,9 @@
    long as he goes on pushing at it).
 
    A finisher that ends BEHIND its foe (data/finishers.js travel: 'past') goes round the body on a curve, unless it leaps
-   over it. Every foe, the bosses and a duel's other fighters count, in every mode; only the hero is moved. */
+   over it. Every foe, the bosses and a duel's other fighters count, in every mode; only the hero is moved.
+
+   A final boss on his knees keeps everyone off, striking or not, and further off than his body (e.clear: boss/stand-clear.js). */
 
 import { G, shared, player, enemies } from '../state.js';
 import { clamp } from '../utils.js';
@@ -15,6 +17,7 @@ import { bodyRadius } from '../enemies/bodyshape.js';
 import { duelHooks } from '../game/duel-hooks.js';
 import { TROOPER } from '../data/trooper.js';
 import { CONTACT } from '../data/movement.js';
+import { spotBlocked } from '../world/collision.js';
 
 const FLOORED = { knockdown: 1, getup: 1, ragdoll: 1, fade: 1, spawn: 1 };
 let x0 = 0, z0 = 0, blowAt = -9;
@@ -28,6 +31,8 @@ export function contactBefore(pp){ x0 = pp.x; z0 = pp.z; }
 export function contactAfter(dt, pp){
   const p = player;
   if (striking(p)) blowAt = G.gt; else if (blowAt > G.gt) blowAt = -9;   // (the clock starts over with a new run)
+  const K = shared.finale;
+  if (dt > 0 && K && K.clear > 0 && K.group && (!p.fin || p.fin.spent) && !p.downed) apart(dt, pp, K.group.position, K.clear - CONTACT.gap, K.clearPace);
   if (!(dt > 0) || G.gt - blowAt > CONTACT.after || G.cutscene) return;
   if (p.flip || p.slideT > 0 || p.slamming || p.clinch || p.saberLock || p.hang || p.mantle || p.wallRun || p.airDive || p.meleeKind === 'dive' && p.meleeT > 0) return;
   const b = p.atkT > 0 && p.swing && p.swing.finBeat;
@@ -42,7 +47,8 @@ export function contactAfter(dt, pp){
   if (G.duel && duelHooks.bodies) for (const d of duelHooks.bodies()) apart(dt, pp, d.pos, d.r);
 }
 
-function apart(dt, pp, at, r){
+// walk: he isn't eased back out of it, he walks out (m/s), unless his back is to something
+function apart(dt, pp, at, r, walk = 0){
   const reach = r + CONTACT.gap;
   if (Math.abs(pp.y - at.y) > CONTACT.high) return;
   const ax = x0 - at.x, az = z0 - at.z, d0 = Math.hypot(ax, az), sx = pp.x - x0, sz = pp.z - z0;
@@ -63,8 +69,10 @@ function apart(dt, pp, at, r){
     // it stepped in on him: no further in, and eased back out if he is facing it
     if (d0 > 0.05){ nx = ax / d0; nz = az / d0; } else { nx = -Math.sin(player.faceYaw); nz = -Math.cos(player.faceYaw); }
     const front = nx * Math.sin(player.faceYaw) + nz * Math.cos(player.faceYaw) < 0;
-    const out = sx * nx + sz * nz, need = Math.min(reach - d0, front ? CONTACT.ease * dt : 0);
+    const out = sx * nx + sz * nz, go = walk && reach - d0 > CONTACT.touch && player.grounded && !spotBlocked(pp.x + nx * 0.4, pp.z + nz * 0.4, 0.5);
+    const need = Math.min(reach - d0, walk ? go ? walk * dt : 0 : front ? CONTACT.ease * dt : 0);
     if (out < need){ pp.x += nx * (need - out); pp.z += nz * (need - out); }
+    if (go){ player.moveVel.x = nx * walk; player.moveVel.z = nz * walk; }   // (which is what his legs go by: player/animation.js)
   }
   // nothing goes on driving him into it: the walk, the shove, or what is left of the cut's step (which is where the lead foot lands)
   for (const v of [player.vel, player.moveVel]){ const into = -(v.x * nx + v.z * nz); if (into > 0){ v.x += nx * into; v.z += nz * into; } }

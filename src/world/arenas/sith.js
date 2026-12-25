@@ -3,10 +3,12 @@
 
 import * as THREE from 'three';
 import { V3 } from '../../utils.js';
-import { hazardZones, shared } from '../../state.js';
+import { hazardZones, pillars, shared, solids } from '../../state.js';
 import { spawnBarrel } from '../hazards.js';
 import { arenaKit, seeded } from './kit.js';
 import { skin } from '../dress.js';
+import { greatPillar } from './great-pillar.js';
+import { themeFor } from '../../data/worlds.js';
 import { spot } from '../spots.js';
 
 /* THE SITH AMPHITHEATRE (half-size 32). A sunken duelling floor in the Citadel, open to the storm, ringed with tiered
@@ -14,7 +16,8 @@ import { spot } from '../spots.js';
      · the THRONE DAIS against the north wall: three walkable rises, the throne behind them between two hooded colossi.
        The boss comes down off it (it spawns at z −26, just in front);
      · the STANDS just past the edge: dark stone tiers rising on three sides, robed figures on them, violet braziers;
-     · two rows of GREAT PILLARS (x ±14) down the floor: wall-kick faces, cover from his lightning;
+     · two rows of GREAT PILLARS (x ±14) down the floor: wall-kick faces, cover from his lightning. Where he is fought (L.breaks:
+       his chapter) it breaks them, one by one (world/arenas/great-pillar.js, boss/vexis-room.js);
      · LOW WALLS on the diagonals (1.3, vault them) and toppled drums you step over;
      · a stepped OBELISK in the south-west (the overwatch climb);
      · three LIGHTNING RODS: the storm grounds itself through them on a slow, telegraphed cycle.
@@ -86,16 +89,27 @@ export function buildSithArena(L){
     K.deco(new THREE.BoxGeometry(hx*2 + 0.06, 0.06, 0.12), glow, 0, h + 0.01, z + hz);
   }
 
+  shared.throneFloor = { x: 0, z: -(H - 8) };   // (the floor at the foot of it: where Darth Vexis makes his last stand, boss/vexis-storm.js, with room to be driven back short of the steps)
+
   // ---- the floor's inlay: a violet ring and a line from the south gate to the dais ----
   K.deco(new THREE.RingGeometry(9.4, 9.9, 64), inlay, 0, 0.03, 0, -Math.PI/2);
   K.deco(new THREE.PlaneGeometry(0.5, H*2 - 6), inlay, 0, 0.03, 1.5, -Math.PI/2);
 
   // ---- the GREAT PILLARS: two rows down the floor ----
+  const live = !!L.breaks && !shared.auditBuild;   // (the collision audit reads every prop as its own mesh: tools/collision-audit.js)
+  if (live) shared.greatPillars = [];
   for (const x of [-14, 14]) for (const z of [-17, -3, 11]){
     const h = 13 + R()*3, r = 1.2;
     if (x > 0 && z === 11){   // one of them has fallen: the stump, and the shaft lying across the floor
       skin(K.column(x, z, r, 3.2, stone, { taper: 0.95 }), 'set-pillar-broken');
       skin(K.rubble(x - 5.4, z + 1.5, 7.5, 0.55, stone, true), 'set-drum-fluted');
+      continue;
+    }
+    if (live){   // one his lightning can bring down: built in pieces of its own, on the same plinth and foot
+      const solid = { x, z, r, h }, kick = { x, z, r, h }, view = greatPillar({ r, h, side: x > 0 ? -Math.PI/2 : Math.PI/2 }, pal, themeFor(L).ink);
+      solids.push(solid); pillars.push(kick); view.place(x, z);
+      shared.greatPillars.push({ x, z, r, h, solid, kick, view });
+      named.pillars.push({ x, z, r, h, live, m: K.box(x, z, r*1.3, r*1.3, 0.5, stoneD, { climbable: true }) });
       continue;
     }
     named.pillars.push({ x, z, r, h, m: skin(K.column(x, z, r, h, stone, { taper: 0.82 }), 'set-col-fluted') });   // (tools/blender/world)

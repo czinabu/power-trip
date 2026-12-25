@@ -16,6 +16,8 @@
 //   loadout  the three forms on 1 / 2 / 3 while it runs (Jedi). The basics teach in Shii-Cho alone
 //   atEase     (Jedi) the blade out and the hilt clipped to the belt, walking at ease (Z lights it): the movement lessons
 //   holstered  (Jedi) the saber holstered for unarmed fighting (4); lessons with neither start with the blade drawn
+//   way      the lesson on the hero's own route through a map (data/routes.js): it starts where the room's route does
+//   squad    this many clones come along for it (the trooper: a squad is only lent to him here)
 //   done     the teacher's line when it's passed
 //
 // Step fields
@@ -34,8 +36,11 @@
 //          the guns' signature moves (player/gun-moves.js): quickdraw gunKata tagBurst plant overcharge tripleTap sweep
 //          steadyBreath coveringFire
 //          flow (a chain of three different moves) formDodge guardStep loadedThrust (a form's own dodge: player/jedi/form-dodge.js)
+//          the routes (game/routes/): winch line lineShot (a hit from the cable) arrive (dropped in on foes) · path pathEnd
+//          (run to its last stone) stoneHit (one came down on somebody) · post (a man in place; data.type: which kind)
+//          order (an order given; data.type: its id in data/allies.js)
 //   alt    a second event that also passes the step (sparDown: a sparring partner beaten to its last sliver)
-//   of     with ev 'kill': only foes of this type count · stance / weapon: only while in that saber form / loadout
+//   of     only this data.type counts (with ev 'kill': foes of this type) · stance / weapon: only while in that saber form / loadout
 //   air    only counts off the ground · grip: only while the saber is held in this grip ('reverse')
 //   uniq   count each different value of this event field once (cutHit 'dir': three different cuts)
 //   use    a power used, counted each time it starts: ['cd', key] its cooldown starts · ['flag', f] player[f] turns on
@@ -53,6 +58,7 @@
 //            sparring can't be destroyed (it fights back, so you can practise against it as long as it takes)
 //            rooted   holds its ground (a blaster that stays put)
 //          or 'wave' with `wave: { type: count }`: they march in from the edge like a real wave
+//          or 'way': targets set by the hero's own route (a `way` lesson)
 //   respawn put a dummy back when one falls before the step is done
 //   loadout  (Jedi) swap the three forms as the step starts · give: { unlocked: {…}, up: {…} } hands over gear or a
 //          power for the step (a store fork's other half is switched off: X and V each fire one of a pair)
@@ -238,6 +244,14 @@ export const LESSONS = {
       ] },
 
     /* ---------------- THE FORMS — each opens when the story teaches it (data/forms.js FORM_PATH) ---------------- */
+    { id: 'path', group: 'more', way: true, name: 'THE FORCE PATH', sub: 'Old stones in the floor, raised and run across', loadout: BASE,
+      done: 'Wherever you see those rings in the floor, there is a way over the fight. Take it.',
+      steps: [
+        { sec: 'THE FORCE PATH', say: 'You see the rings in the floor? Stones, set there long ago for those who can lift them. Call them up, and run. Each one bears you only a moment.',
+          keys: 'F · HOLD W', do: 'Press F at the marked stone, then hold W and run the stones to the last one', ev: 'pathEnd', need: 1 },
+        { say: 'What falls behind you falls on someone. Let it.',
+          keys: 'F · HOLD W', do: 'Run the path again and let a stone come down on a target', ev: 'stoneHit', need: 1, respawn: true, spawn: 'way' },
+      ] },
     { id: 'soresu', group: 'more', form: 'soresu', name: 'FORM III · SORESU', sub: 'The wall: a guard that outlasts every attack', loadout: ['shiicho', 'soresu', null],
       done: 'Soresu does not win quickly. It does not lose at all.',
       steps: [
@@ -511,6 +525,16 @@ export const LESSONS = {
       ] },
 
     /* ---------------- THE ARSENAL — each opens when the story forges it ---------------- */
+    { id: 'line', group: 'more', way: true, name: 'THE HIGH LINE', sub: 'Up a mast, along the cable, down onto them',
+      done: 'They build their walls for an enemy on the ground. Do not be one.',
+      steps: [
+        { sec: 'THE HIGH LINE', say: 'Where there are masts, there is a line between them. Your cable takes you up one. You need no jetpack for it.',
+          keys: 'F', do: 'Walk to the foot of the marked mast and press F to winch yourself up', ev: 'winch', need: 1 },
+        { say: 'Take hold of the line. From up there their cover is no cover, and your gun hand is free.',
+          keys: 'F · LMB', do: 'Press F on the deck to ride the line, and hit a target on the way', ev: 'lineShot', need: 1, respawn: true, spawn: 'way' },
+        { say: 'Now let go over them. They will be looking the wrong way.',
+          keys: 'SPACE', do: 'Ride the line again and let go of it (SPACE) by the targets', ev: 'arrive', need: 1, respawn: true, spawn: 'way' },
+      ] },
     { id: 'dual', group: 'more', kit: 'dual', name: 'TWO BLASTERS', sub: 'Your sidearm: precision or close work',
       done: 'One for the shot, two for the storm.',
       steps: [
@@ -650,6 +674,16 @@ export const LESSONS = {
         { say: 'Now all of it, on a live target.',
           keys: 'LMB · G · E', do: 'Take down the trooper', ev: 'kill', of: 'blaster', need: 1,
           spawn: [{ type: 'blaster', at: [9, 6], rooted: true }] },
+      ] },
+    { id: 'posts', group: 'more', way: true, squad: 3, name: 'SQUAD POSITIONS', sub: 'Put a man where he does the most good',
+      done: 'Good men in good positions. That is most of what command is.',
+      steps: [
+        { sec: 'SQUAD POSITIONS', say: 'I have lent you three of ours. See the blue figures? That is where I would put a man: up high, on the gun line, or round the flank.',
+          keys: 'MMB', do: 'Look at a blue figure and tap MMB to send a man to it', ev: 'post', need: 1 },
+        { say: 'One gun they can hide from. Two of them, from two sides, they cannot.',
+          keys: 'MMB', do: 'Send a second man to another blue figure', ev: 'post', need: 1 },
+        { say: 'They hold until you tell them otherwise. So tell them.',
+          keys: 'MMB', do: 'Look away from the figures and tap MMB to bring the squad back to you', ev: 'order', of: 'follow', need: 1 },
       ] },
     { id: 'modules', group: 'more', any: ['modAuto', 'modScope'], name: 'DC-15 MODULES', sub: 'The auto barrel\'s sweep and the marksman\'s steady breath',
       done: 'One rifle, three jobs. Know which one the fight wants.',

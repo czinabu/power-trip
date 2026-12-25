@@ -27,7 +27,7 @@ let mesh = null, hull = null, checkT = 0;
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _s = new THREE.Vector3(), _v = new THREE.Vector3(), OFF = new THREE.Matrix4().makeScale(0, 0, 0);
 
 // a cut stone (its corners knocked about, the same shift wherever a corner is shared) or a ribbed canister
-function chunk(){
+export function chunk(){
   const g = new THREE.BoxGeometry(1.15, 0.9, 0.95, 2, 2, 2), P = g.attributes.position;
   for (let i = 0; i < P.count; i++){
     const x = P.getX(i), y = P.getY(i), z = P.getZ(i), n = Math.sin(x * 12.7 + y * 31.1 + z * 7.3) * 0.13, l = Math.hypot(x, y, z) || 1, r = 1 - (l - 0.45) * 0.32 + n;

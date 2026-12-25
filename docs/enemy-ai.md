@@ -93,6 +93,12 @@ frame per living duellist.
   tire it, the same cut barely does. Your form's weight times the form counter sets the rate, kept inside `TIRE.rate`;
   its family sets what goes first (speed: footwork, guard: holds longest, power: slow answers). The strain bar turns
   orange when cuts can slip in. A cut into its attack is still beaten aside, for a little strain.
+- **Your guard tires too**, more gently (`TIRE_YOURS` in the same file, `src/player/jedi/guard-tire.js`): every duellist's
+  blow on a guard you hold adds to `player.guardTire`, by your form's family and the form counter. Tired, the guard sets
+  off later and turns slower, so the late cuts of a string can find it on the `WRONG SIDE`, and a blow costs more breath.
+  Nothing slips through by chance. A guard steered by hand feels little of it, a parry gives a lot back and its window
+  never shrinks, and lowering the guard rests it fastest. The blade hangs lower and the stamina bar turns orange. The
+  Mandalorian's beskar and Darksaber have no side to miss, so tired they only cost more breath.
 - **Offence:** each swing is planned when it starts: its line (shown by the wind-up pose), whether it is a feint (it
   switches side at `DUEL.feintAt` and comes in fast, so a reflex parry whiffs), a held strike (waits at the apex), a
   thrust (white tell; a held block can't stop it, parry or dodge), and how many cuts follow in the string.

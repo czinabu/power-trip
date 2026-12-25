@@ -12,6 +12,7 @@ import { damageEnemy } from '../enemies/damage.js';
      · either with `y0`: an overhead SLAB (a ship's wing, a lintel, a crane beam), solid only from y0 up to h, so a body
        walks underneath it (its head clears y0) and stands on top of it. A `soft` slab (a cloth awning) is a one-way
        platform: a body jumps up through it and lands on it from above, and never bonks its head on it;
+     · any of them `thin`: a post too slim to hide behind. You walk into it, but you're seen, and shot at, past it;
      · a MOUND { mound: true, x, z, a, b, cos, sin, base, h }: a smooth hill (a half-ellipsoid whose long axis a runs
        along (cos, sin), rising from `base` to its top h). Ground you walk up and down, never a wall: always climbable. */
 export const BODY_H = 1.8;   // a standing body's height: an overhead slab whose underside clears it is walked under
@@ -34,7 +35,7 @@ for (const k of ['push', 'pop', 'shift', 'unshift', 'splice', 'sort', 'reverse',
   Object.defineProperty(solids, k, { value: function(...a){ solidsV++; return f.apply(this, a); }, writable: true, configurable: true });
 }
 const P = { v: -1, n: 0, obj: [], K: new Uint8Array(0), X: new Float64Array(0), Z: new Float64Array(0), HX: new Float64Array(0), HZ: new Float64Array(0),
-  H: new Float64Array(0), Y0: new Float64Array(0), CL: new Uint8Array(0), SOFT: new Uint8Array(0) };
+  H: new Float64Array(0), Y0: new Float64Array(0), CL: new Uint8Array(0), SOFT: new Uint8Array(0), THIN: new Uint8Array(0) };
 const COL = 0, BOX = 1, HILL = 2;
 /* a solid changed in place (its top raised after it went in, at a build): read the list again. The main loop calls it
    once a frame and the arena build once it's done, so a change made any other way is seen by the next frame */
@@ -44,7 +45,7 @@ function packed(){
   const n = solids.length;
   if (P.X.length < n){ const m = Math.max(n, P.X.length * 2, 64);
     P.K = new Uint8Array(m); P.X = new Float64Array(m); P.Z = new Float64Array(m); P.HX = new Float64Array(m); P.HZ = new Float64Array(m);
-    P.H = new Float64Array(m); P.Y0 = new Float64Array(m); P.CL = new Uint8Array(m); P.SOFT = new Uint8Array(m); }
+    P.H = new Float64Array(m); P.Y0 = new Float64Array(m); P.CL = new Uint8Array(m); P.SOFT = new Uint8Array(m); P.THIN = new Uint8Array(m); }
   P.obj.length = n;
   for (let i = 0; i < n; i++){
     const c = solids[i];
@@ -52,7 +53,7 @@ function packed(){
     P.K[i] = c.mound ? HILL : c.box ? BOX : COL;
     P.X[i] = c.x; P.Z[i] = c.z; P.H[i] = c.h; P.Y0[i] = c.y0 ?? NaN;   // (no underside: NaN, which every test below reads as the original's undefined)
     P.HX[i] = c.box ? c.hx : c.r || 0; P.HZ[i] = c.box ? c.hz : c.r || 0;
-    P.CL[i] = c.climbable ? 1 : 0; P.SOFT[i] = c.soft ? 1 : 0;
+    P.CL[i] = c.climbable ? 1 : 0; P.SOFT[i] = c.soft ? 1 : 0; P.THIN[i] = c.thin ? 1 : 0;
   }
   P.n = n; P.v = solidsV;
   return P;
@@ -90,7 +91,7 @@ function slab(a, d, lo, hi){
 function losBlocker(ax, az, bx, bz, minTop){
   const dx = bx - ax, dz = bz - az, S = packed();
   for (let i = 0; i < S.n; i++){
-    if (S.CL[i] || S.Y0[i] || S.K[i] === HILL || S.H[i] < minTop) continue;   // steps and hills don't hide you, and an overhead slab is seen under
+    if (S.CL[i] || S.Y0[i] || S.THIN[i] || S.K[i] === HILL || S.H[i] < minTop) continue;   // steps, hills and slim posts don't hide you, and an overhead slab is seen under
     if (!segFoot(i, ax, az, dx, dz, LOS_PAD) || SEG[1] <= 0 || SEG[0] >= 1) continue;
     if (SEG[0] > 0 && SEG[1] < 1) return S.obj[i];   // the padded solid stands wholly between the two: blocked (a graze counts)
     if (segFoot(i, ax, az, dx, dz, 0) && SEG[1] > 0 && SEG[0] < 1) return S.obj[i];   // an end sits in the pad: only the solid itself blocks
@@ -245,9 +246,10 @@ export function solidAt(x, y, z){
 // machine blocks and Plains' ruins both farSpot into that radius too), and none of those placement loops know to
 // avoid the spawn point itself — only each other. Rather than patch every builder's random ranges individually,
 // check the ACTUAL solids after the arena is built and relocate the spawn if it landed inside/against one.
-export function spotBlocked(x, z, margin){
+// (rubble: true counts out what fell in this fight, which goes when the floor is needed: boss/vexis-room.js sweepLane)
+export function spotBlocked(x, z, margin, rubble){
   for (const c of solids){
-    if (c.mound || c.y0) continue;   // a body can stand on a hill, or under a slab
+    if (c.mound || c.y0 || (rubble && c.fallen)) continue;   // a body can stand on a hill, or under a slab
     if (c.box){
       const nx = clamp(x, c.x - c.hx, c.x + c.hx), nz = clamp(z, c.z - c.hz, c.z + c.hz);
       const dx = x - nx, dz = z - nz;
@@ -273,7 +275,7 @@ export function findClearSpawn(x0, z0, margin){
 }
 
 /* is a body of radius `pad` at (x, z) on a vent or inside a hazard zone? (so a foe never pops in onto a live vent) */
-function spotInHazard(x, z, pad){
+export function spotInHazard(x, z, pad){
   for (const v of vents) if (Math.hypot(x - v.group.position.x, z - v.group.position.z) < 2.6 + pad) return true;
   for (const hz of hazardZones){
     if (hz.kind === 'point'){ if (Math.hypot(x - hz.cx, z - hz.cz) < hz.r + pad) return true; continue; }

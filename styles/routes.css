@@ -1,0 +1,10 @@
+/* POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE. */
+/* HERO ROUTES (game/routes.js): what F does here, in the hero's own colour */
+#routep{--way:#ffb648;position:fixed;left:50%;top:calc(50% + 150px);transform:translate(-50%,4px);display:flex;align-items:center;gap:9px;
+  padding:8px 12px;border-radius:var(--r-lg);background:rgba(8,14,26,.72);box-shadow:0 4px 16px rgba(0,0,0,.3);
+  font:700 13px/1 var(--font-ui);letter-spacing:2.2px;color:var(--ink);opacity:0;transition:opacity .15s,transform .15s;pointer-events:none;z-index:4;white-space:nowrap}
+#routep.on{opacity:1;transform:translate(-50%,0)}
+#routep kbd{font:700 12px/1 var(--font-ui);min-width:22px;height:22px;padding:0 5px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;
+  border:1px solid var(--way);border-radius:5px;color:var(--way);background:rgba(255,255,255,.07)}
+body.cutscene #routep{opacity:0 !important}
+@media (max-width:900px){#routep{top:auto;bottom:24%}}

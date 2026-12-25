@@ -143,6 +143,7 @@ on('s', (m) => {
   mate.down = !!m.down;
   mate.trooper = m.hero === 'trooper';   // the ARC trooper: foes fight them the cover fight (enemies/coverfight.js)
   mate.cover = Array.isArray(m.cv) ? { nx: m.cv[0], nz: m.cv[1], low: !!m.cv[2], top: m.cv[3], hidden: !!m.cv[4] } : null;
+  mate.line = Array.isArray(m.ln) ? m.ln : null; mate.puppet = puppet;   // hung from the high line, or on its winch: where the line goes (game/routes/highline.js)
   mate.bounding = !!m.bn;   // running from cover to cover: the host's squad covers them too (allies/squad.js)
   mate.away = !!m.pz;
   P.dn = m.dn || null;   // down and waiting to be got up: [progress %, seconds left, someone is at it]
@@ -177,6 +178,7 @@ export function updateCoop(dt){
         ap: +heroAim().dir.y.toFixed(3),   // the aim's pitch (sine, + up): where their powers point up or down (player/aim.js)
         cv: coverOut(),                      // the ARC trooper's cover: the host's foes aim and flank by it (trooper/cover.js)
         bn: bounding() ? 1 : undefined,
+        ln: player.ride && player.ride.line ? [+player.ride.line.x.toFixed(2), +player.ride.line.y.toFixed(2), +player.ride.line.z.toFixed(2), player.ride.kind === 'line' ? 1 : 0] : undefined,
         pose: player.rig ? readPose(player) : null, fx: fxOut() };
       const dn = heroDownState();   // down: how far along getting this hero up is, and how long they have (game/revive.js)
       if (dn) m.dn = [Math.round(dn.prog * 100), dn.out ? -1 : +dn.left.toFixed(1), dn.by ? 1 : 0];   // (-1: OUT, no clock)

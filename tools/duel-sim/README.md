@@ -17,7 +17,7 @@ answers a counter by switching form; `--mission` fights them as the Missions lis
 the first wave's depth, instead of that deep into a campaign run). Each champion carries its mission's duel profile and
 its rage (the profile it sharpens to at that share of health). Skills: `good`, `average`, or a JSON object of bot keys.
 
-Each line's `late` counts the cuts that slipped past a tired guard (`src/data/duel-tire.js`).
+Each line's `late` counts the cuts that slipped past a tired guard (`src/data/duel-tire.js`). `tired` is the seconds the hero's own guard spent tired.
 
 What it does not model: Force powers, kicks, deliberate bolt blocking and crowd positioning. Five duels a cell is noisy;
 read rows and columns, not single cells. About 2 fights a second on 4 workers.
@@ -31,8 +31,9 @@ Upgrades: `--upgrades none|early|mid|full|auto` lays a run's skill cards on the 
 6 and 12 points' worth). `auto` picks by the fight's depth, so a story duel is met with the cards a run has by then. The
 default is `none`, the forms' own numbers.
 
-Against Vexis the bot also catches his lightning on the guard (`catch`) and jumps his nova rings (`jump`); against the
-warbringer it parries off the tell it flares as the hold lets go. Bot keys `heavy` (share of cuts held into heavies)
+Against Vexis the bot also catches his lightning on the guard (`catch`), jumps his nova rings (`jump`), steps out from
+under a great pillar on its way down (`area`) and walks into his last storm behind its guard, parrying the surges; against
+the warbringer it parries off the tell it flares as the hold lets go. Bot keys `heavy` (share of cuts held into heavies)
 and `turtle` (hold the guard, cut only into openings) try other play styles.
 
 ```sh

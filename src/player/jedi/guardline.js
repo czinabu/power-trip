@@ -27,6 +27,7 @@ import { minimalCues } from '../../enemies/guardcue.js';
 import { cueLevel } from '../../game/cue-level.js';
 import { net } from '../../net/session.js';
 import { mandoGuarding } from '../mando/weapons.js';
+import { tiredTurn, updateGuardTire } from './guard-tire.js';
 
 const LINES = ['R', 'L', 'H', 'Lo'];   // the lines the guard covers (a thrust, T, is parry-or-dodge: no guard holds it)
 const RING_ANG = { R: Math.PI, L: 0, H: Math.PI / 2, Lo: -Math.PI / 2 };   // where the crescent sits for each, in your own frame (+x is your left)
@@ -60,13 +61,14 @@ function startTurn(to, manual, delay = reactOf()){
   }
   if (!GD.line && !GD.to){ GD.line = to; return; }   // a guard that was waiting on nothing is simply there
   if (GD.to === to){   // already on its way there: a hand on it hurries it
-    if (manual){ GD.goT = Math.min(GD.goT, now()); GD.dur = Math.min(GD.dur, GUARD_TURN.manual); }
+    if (manual){ GD.goT = Math.min(GD.goT, now()); GD.dur = Math.min(GD.dur, GUARD_TURN.manual * tiredTurn(true).slow); }
     return;
   }
   if (GD.line === to){ GD.to = null; return; }   // back to the line it is still on: the turn is called off
   GD.to = to;
-  GD.goT = now() + (manual ? 0 : delay);
-  GD.dur = manual ? GUARD_TURN.manual : GUARD_TURN.turn;
+  const tired = tiredTurn(manual);   // (a guard that has held too long gets there later: jedi/guard-tire.js)
+  GD.goT = now() + (manual ? 0 : delay + tired.late);
+  GD.dur = (manual ? GUARD_TURN.manual : GUARD_TURN.turn) * tired.slow;
   if (!manual) GD.manual = false;
 }
 function settle(){
@@ -225,6 +227,7 @@ export function guardState(){
    blade goes to meet that line (a held catch on the deflect poses) and the crescent shows where it is. A sparring duel
    charges a little stamina for a guard held with nothing hitting it (DUEL_PVP.upkeep). */
 export function updateGuardLine(dt = 0){
+  updateGuardTire(dt);
   const d = player.deflectAnim;
   const held = d && d.hold;
   // RMB still down after a cut made from behind the guard (a riposte, the real cut after a feint: engine/input.js): the

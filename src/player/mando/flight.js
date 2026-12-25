@@ -27,7 +27,7 @@ export function updateMandoFlight(dt, pp, f, r){
   // JETPACK — its OWN limited fuel (player.jet). Drains fast in the air, recovers on the ground.
   const fuelMul = player.up.fuelEff || 1;
   const flare = flaring(!!keys[' ']);   // the press that caught a landing isn't a climb
-  const holdJet = !!keys[' '] && !flare && !player.hang && player.jet > 0 && G.mode === 'play' && player.darkT <= 0;
+  const holdJet = !!keys[' '] && !flare && !player.hang && !player.ride && player.jet > 0 && G.mode === 'play' && player.darkT <= 0;
   const wasJet = player.jetActive;
   player.jetActive = holdJet && (!player.grounded || player.vy > -0.2);
   // HOVER engages while airborne and holding RMB (brace OR disruptor scope), not thrusting, with fuel left —
@@ -35,7 +35,7 @@ export function updateMandoFlight(dt, pp, f, r){
   // (never out of a plain dive or a slide: aiming through one keeps you on your legs; hover is for when you're already
   // up — or once a second SHIFT has lit the pack mid-dive, which then comes out of the lay-out into the hover)
   const jetDived = !!player.flip && player.flip.kind === 'dive' && !!player.flip.jet;
-  const wantHover = !player.grounded && !player.jetActive && (!player.flip || jetDived) && (player.blockHeld || player.zoom) && player.jet > 0 && G.mode === 'play' && player.darkT <= 0;
+  const wantHover = !player.grounded && !player.jetActive && !player.ride && (!player.flip || jetDived) && (player.blockHeld || player.zoom) && player.jet > 0 && G.mode === 'play' && player.darkT <= 0;
   player.hovering = false;
   if (player.jetActive){
     if (!wasJet){ S.jetIgnite(); jetIgnite(pp); G.shake = Math.max(G.shake, 0.12); }   // ignition pop
@@ -72,7 +72,7 @@ export function updateMandoFlight(dt, pp, f, r){
   // (the SHIFT that started a ground dive doesn't count until it's let go: mando/mobility.js)
   if (!keys['shift']) player.shiftGround = false;
   player.shiftHeldT = keys['shift'] ? (player.shiftHeldT || 0) + dt : 0;   // (a tap is only the dodge: tapping never flies him along for free)
-  const boostHeld = !!keys['shift'] && player.shiftHeldT > MANDO_MOBILITY.air.boostAfter && !player.shiftGround && !player.grounded && player.jet > 0 && G.mode === 'play' && player.darkT <= 0;
+  const boostHeld = !!keys['shift'] && player.shiftHeldT > MANDO_MOBILITY.air.boostAfter && !player.shiftGround && !player.grounded && !player.ride && player.jet > 0 && G.mode === 'play' && player.darkT <= 0;
   player.boosting = boostHeld;
   if (boostHeld){
     const jetPow = player.up.jetPow || 0.62;

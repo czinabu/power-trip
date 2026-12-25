@@ -301,6 +301,7 @@ export const JEDI_CHAPTERS = {
         [{ by: 'ilsa', spared: say(ILSA, 'Vael is at the gate with the children. Keep Vexis looking at you, and he will never reach them.'), struck: 'The last of his guard. Vael is at the gate with the children. Nothing gets past you.' }] ],
       boss: [rival(VEXIS, { by: 'ilsa', spared: 'Ilsa. You brought them here. Then you can watch them die, the way you watched the temple burn.', struck: 'You killed Ilsa. Oren\'s Knight, killing a girl on her knees. You will make a fine Sith.' }),
              say(VAEL, 'Catch his lightning, and do not let him make you angry. He is better at anger than you.')],
+      storm: [rival(VEXIS, 'No more blades. Burn!'), say(VAEL, 'Hold your blade to it, and walk. He has nothing left but this.')],   // (his last storm: boss/vexis-storm.js)
       phase2: [rival(VEXIS, { by: 'ilsa', spared: 'You think the girl will save you? She opened one door for me already. She will open another.', struck: 'Do you feel it? The part of you that struck her down on the dock. Let it out.' }),
                say(VAEL, 'Breathe. He wants you angry.')],
       phase3: [rival(VEXIS, 'Oren! Watch your Knight die, the way you watched me fall!'),

@@ -56,6 +56,7 @@ import { flowSignature } from '../player/gunner-flow.js';
 import { teamupPress, teamupBusy, teamupAnswerable } from '../game/teamup.js';
 import { TEAMUP } from '../data/teamups.js';
 import { lastBlowBusy, lastBlowPress } from '../boss/last-blow.js';
+import { stagedOn } from './killcam.js';
 
 // is a cut primed that should leave from behind a held guard (the mousedown below)?
 const answerReady = () => player.riposteT > 0 || G.gt < (player.feintUntil || 0)
@@ -78,6 +79,7 @@ document.addEventListener('mousedown', (e) => {
   if (player.downed) return;   // down: nothing to fight with until you're back up (game/revive.js)
   if (teamupBusy() && e.button !== 1) return;   // committed to a team-up: it plays out first (game/teamup.js)
   if (lastBlowBusy()) return;   // ...and to the last blow of a boss fight (boss/last-blow.js)
+  if (e.button === 0 && stagedOn()) return;   // a staged shot of a boss is up: a cut mashed through it waits (engine/killcam.js stageCam)
   // middle mouse: the Jedi's LOCK-ON (player/lockon.js; his squad orders are T and H) · the gunners' SQUAD ORDERS, as H (tap: the smart order · hold: the wheel)
   if (e.button === 1){ e.preventDefault(); if (isGunner()) wheelKeyDown(); else if (!teamupBusy() && !wheelOpen()) toggleLock(); return; }
   if (e.button === 3 || e.button === 4){ e.preventDefault(); swapShoulder(); return; }   // a mouse side button: SHOULDER SWAP, as K (engine/camera.js)

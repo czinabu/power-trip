@@ -22,6 +22,8 @@ import { BladeGlowMaterial } from '../fx/blade-glow.js';
 import { glowTrailMat, darkTrailMat } from '../fx/trail.js';
 import { makeStyle, MATERIALS } from '../player/model/styles.js';
 import { foeLook, dressType, dressedTypes, lookHooks } from '../enemies/look.js';
+import { ensureStones } from '../game/routes/forcepath.js';
+import { ensurePosts } from '../game/routes/posts.js';
 import { findMaterials } from '../world/find-props.js';
 
 /* ---------- 1. SHADERS ----------
@@ -81,7 +83,7 @@ const lazy = [];   // objects that other modules build on first use: shown for t
 function showLazy(){
   ensureBossLight(); ensureBarrierMesh(); ensureJudgeLines();
   lazy.length = 0;
-  for (const o of [inkProbe, shared.bossLight, shared._barrierMesh]) if (o) lazy.push([o, o.visible]);
+  for (const o of [inkProbe, shared.bossLight, shared._barrierMesh, ...ensureStones(), ...ensurePosts()]) if (o) lazy.push([o, o.visible]);
 }
 let built = false;
 export function prewarmShaders(){

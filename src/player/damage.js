@@ -50,6 +50,7 @@ import { seenWrongSide, noteWrongSide } from '../enemies/guardcue.js';
 import { noteGuardMeet } from '../game/cue-level.js';
 import { storeBlow } from './jedi/form-dodge.js';
 import { guardUp, dashSafe } from './helpers.js';
+import { tireGuard, parryRests, tiredCost } from './jedi/guard-tire.js';
 
 /* SHIEN — pressed by several blades (STANCES crowdRiposte { n, r }): at least n duellists within r m of you, so a blow
    taken on the held guard readies its wheeling riposte, as Djem So's guard always does */
@@ -245,7 +246,7 @@ export function hurtPlayer(dmg, fromPos, silent, melee, chip, opts){
     TMP.subVectors(fromPos, playerPos()); TMP.y = 0;
     const ahead = TMP.lengthSq() < 0.001 ? 1 : TMP.normalize().dot(fwd());
     const tapped = player.beskarT > 0 && !(opts && opts.blast) && ahead > 0.1;
-    if (tapped || (player.catchT > 0 && ahead > -0.2)){ if (tapped) beskarTurn(); mandoCatch(fromPos); return 'parried'; }
+    if (tapped || (player.catchT > 0 && ahead > -0.2)){ if (tapped) beskarTurn(); parryRests(); mandoCatch(fromPos); return 'parried'; }
   }
   if (isGunner() && player.weapon !== 'darksaber'){
     if (!silent && !pierce && !open && mandoGuarding() && fromPos){
@@ -260,7 +261,8 @@ export function hurtPlayer(dmg, fromPos, silent, melee, chip, opts){
           const dr = MANDO.braceDR + (player.up.braceDR || 0);   // skill can push the soak higher
           dmg *= (1 - Math.min(0.88, dr));
           if (melee) player.vel.addScaledVector(TMP, -BG.push * heavy);   // the blow drives him back a step
-          player.stam = Math.max(0, player.stam - BG.blow * heavy * blade * player.up.blockStam);
+          player.stam = Math.max(0, player.stam - BG.blow * heavy * blade * player.up.blockStam * (blade > 1 ? tiredCost() : 1));
+          if (blade > 1) tireGuard('covered');   // (a duellist's blade tires the arm behind the beskar too: jedi/guard-tire.js)
           noteDefense('blocks', fromPos, opts);
           player.stamDelay = stamDelay();
           beskarBlock(melee ? Math.min(2, 1.4 * heavy * (blade > 1 ? 1.2 : 1)) : 1);   // gold sparks off the vambrace, the ring of beskar
@@ -288,6 +290,7 @@ export function hurtPlayer(dmg, fromPos, silent, melee, chip, opts){
       if (parryOk || (guard && player.stam > 0)) deflectAnim(contact || V3(fromPos.x, pp.y + 1.4, fromPos.z), opts && opts.line, contact);   // (a duellist's strike: caught on its line)
       if (parryOk){
         player.parryT = 0;   // a parry consumes the window
+        parryRests();        // ...and steadies a tired guard (jedi/guard-tire.js)
         player.riposteT = riposteWindow(CFG.player.riposteTime); player.fluidRip = false;
         player.cancelRiposte = (G.gt - (player.cancelT || -9)) < 0.45;   // parried straight out of a swing-cancel → a stronger answer
         player.ripLine = (opts && opts.line) || null;   // a duellist's strike: the riposte cuts back on the line it left open (jedi/guardline.js)
@@ -328,8 +331,9 @@ export function hurtPlayer(dmg, fromPos, silent, melee, chip, opts){
         // steered it to by hand it's a CLEAN block (cheaper); on a side it hasn't reached yet it is BEATEN (it holds, barely)
         const meet = melee && !player.holstered ? guardMeets(opts && opts.line) : 'covered';
         const GT = meet === 'clean' ? GUARD_TURN.clean : meet === 'beaten' ? GUARD_TURN.beaten : null;
-        player.stam = Math.max(0, player.stam - CFG.player.blockStamCost * heavy * player.up.blockStam * (stance().blockStamMul || 1) * crush * (!isGunner() && player.holstered ? CFG.holster.ward.stamMul : 1) * (GT ? GT.stam : 1) * (duelBlow && !pvpBlow ? perfectFor(opts.by, 'guardStam') : 1));   // (a Force ward breathes harder than a blade's guard)
+        player.stam = Math.max(0, player.stam - CFG.player.blockStamCost * heavy * player.up.blockStam * (stance().blockStamMul || 1) * crush * (!isGunner() && player.holstered ? CFG.holster.ward.stamMul : 1) * (GT ? GT.stam : 1) * (duelBlow && !pvpBlow ? perfectFor(opts.by, 'guardStam') : 1) * (duelBlow ? tiredCost() : 1));   // (a Force ward breathes harder than a blade's guard)
         player.stamDelay = stamDelay();
+        if (duelBlow) tireGuard(meet, crush);   // a duellist's blow on it: your arms tire (jedi/guard-tire.js)
         clashFlash(V3(pp.x + fwd().x * 0.8, 1.5, pp.z + fwd().z * 0.8), meet === 'beaten' ? 0xff6a3a : stance().blade, meet === 'beaten');   // the blow meets the blade
         G.shake = Math.max(G.shake, 0.15 * heavy * (meet === 'beaten' ? 2 : 1));
         player.vel.addScaledVector(fwd(), -2.5 * heavy * (GT && GT.push || 1));   // the blow drives you back a step

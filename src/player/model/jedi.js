@@ -10,6 +10,8 @@ import * as THREE from 'three';
 import { loft, limb, plate, block, shard, chamfer, ngon, hoodRing, cowlDrape, warpGeo, KEEL, SHIELD, HEAD } from './shapes.js';
 import { seg, rounded } from './skin.js';
 import { DIM } from './rig.js';
+import { childHead } from './child.js';
+import { headScale, headLift } from './proportion.js';
 
 // smooth sections for cloth and skin: the chiselled profiles with their corners rounded off once, so robes and
 // skulls shade as soft forms (the ink outline and cel bands keep the low-poly read)
@@ -380,16 +382,31 @@ function robeLow(R, k){ return R.skirt.userData.low || (R.skirt.userData.low = k
 
 /* the face Blender modelled (tools/blender/jedi_head.py) moves on joints of its own: the jaw, a brow and an upper lid
    each side, standing where Blender put them. model/life.js turns them (blink, express) */
+const MOUTH = new THREE.MeshBasicMaterial({ color: 0x1a0807 });   // the dark of a mouth: nothing lights it
 function faceJoints(R, k){
-  const J = {}, U = R.head.userData;
+  const J = {}, U = R.head.userData, by = 1 / k.headBy;   // (Blender's head keeps its size whatever the head knob says, so its joints do too)
+  const s = headScale('jedi'), up = headLift('jedi');
+  const at = (x, y, z) => { if (!k.bodyFit.child) return [x * by, y * by, z * by]; const v = childHead({ x: x * s, y: y * s + up, z: z * s }); return [v.x / s * by, (v.y - up) / s * by, v.z / s * by]; };   // (a child's face has them where childHead put it)
   U.lids = []; U.brows = [];
-  J.jaw = U.jaw = k.group(R.head, [0, 0.06, 0.03]);
+  J.jaw = U.jaw = k.group(R.head, at(0, 0.06, 0.03));
   for (const [s, x] of [['R', 1], ['L', -1]]){
-    const lid = J['lid' + s] = k.group(R.head, [0.0405 * x, 0.0975, 0.1115]), brow = J['brow' + s] = k.group(R.head, [0.043 * x, 0.128, 0.142]);
-    lid.userData.roll = [-0.95, 0.26]; lid.rotation.x = -0.95; U.lids.push(lid);   // open, shut
-    brow.userData.rest = { y: brow.position.y, z: 0, side: x }; U.brows.push(brow);
+    const lid = J['lid' + s] = k.group(R.head, at(0.0405 * x, 0.0975, 0.1115)), brow = J['brow' + s] = k.group(R.head, at(0.043 * x, 0.128, 0.142));
+    lid.userData.roll = k.bodyFit.child ? [-0.46, 0.2] : [-0.42, 0.26]; U.lids.push(lid);   // open (the lash line on the iris's top edge; a child's clear of it), shut. They open once the skin is on them (index.js)
+    brow.userData.rest = { y: brow.position.y, z: k.bodyFit.child ? -0.13 * x : 0, side: x }; U.brows.push(brow);   // (...and his brows aren't set in a frown)
   }
   U.faceJoints = J;
+  /* what is behind his lips. Blender leaves the inside of the mouth out, so with the jaw down you looked in through his
+     head and out the back of it: the dark of the mouth goes down with the jaw, the upper teeth stay with the skull */
+  const inside = (parent, from, mat, w, y0, y1, z0, back) => {
+    const P = [], ix = [], N = 6;
+    for (const y of [y0, (y0 + y1) / 2, y1]) for (let i = 0; i <= N; i++){ const x = (i / N * 2 - 1) * w, q = at(x, y, z0 - Math.abs(x) * back); P.push(q[0] - from.x, q[1] - from.y, q[2] - from.z); }
+    for (let r = 0; r < 2; r++) for (let i = 0; i < N; i++){ const a = r * (N + 1) + i, b = a + N + 1; ix.push(a, b, a + 1, a + 1, b, b + 1); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(ix); g.computeVertexNormals();
+    k.add(g, mat, parent, [0, 0, 0], [0, 0, 0], { outline: false, shadow: false });
+  };
+  inside(J.jaw, J.jaw.position, MOUTH, 0.034, 0.03, -0.032, 0.127, 0.35);
+  U.teeth = k.group(R.head);   // (up behind the lip until the mouth is open: model/life.js)
+  inside(U.teeth, { x: 0, y: 0, z: 0 }, 'sclera', 0.021, 0.012, 0.0004, 0.1395, 0.42);
 }
 
 /* the face: a chiselled skull, then eyes that look back (white, a dark iris, an upper lid that blinks: model/life.js),

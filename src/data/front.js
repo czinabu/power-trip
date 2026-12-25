@@ -25,6 +25,7 @@ export const FRONT = {
   near: 34, far: 42,      // m: one of theirs this near a hero is a whole foe (enemies/ai.js); past `far` he is a figure again (fx/crowd.js)
   ours: 15, oursFar: 19,  // m: the same for one of yours, whose body is only for show
   foes: 14, mates: 8,     // the most of each to have whole at once
+  swap: 17, first: 18,    // m: with that many about, one further than this makes way for a nearer one · how much nearer a man counts who is pushing
   aimed: 78,              // m: one your sights are on is made whole that far out, so a long shot is a real one
 
   /* ---------- a row ---------- */

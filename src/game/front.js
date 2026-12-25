@@ -259,16 +259,20 @@ const calm = (e) => (e.state === 'chase' || e.state === 'recover') && !e.line.fr
 // one a frame, the nearest first: a body is a few milliseconds' work
 function swapOne(){
   let n = 0, best = null, bd = 1e9, out = null, od = 0;
+  const kept = (m) => m === W.aimed || (m === W.asked && G.gt < W.askedT);
   for (const m of W.men){
     if (m.side !== THEIRS) continue;
-    if (m.e){ n++; const d = nearestHero(m.x, m.z); if (d > F.far && d > od && calm(m.e)){ od = d; out = m; } continue; }
-    if (!up(m) || m.st === 'run' && m.leave) continue;
     let d = nearestHero(m.x, m.z);
-    if (m === W.aimed || (m === W.asked && G.gt < W.askedT)) d = 0;
-    if (d < F.near && d < bd){ bd = d; best = m; }
+    if (m.e){ n++; if (d > od && !m.push && !kept(m) && calm(m.e)){ od = d; out = m; } continue; }
+    if (!up(m) || m.st === 'run' && m.leave) continue;
+    if (kept(m)) d = 0;
+    if (d >= F.near) continue;
+    if (m.push) d -= F.first;   // (whoever is pushing comes first: he is the one to beat)
+    if (d < bd){ bd = d; best = m; }
   }
-  if (out && !(out === W.aimed) && !(out === W.asked && G.gt < W.askedT)) figure(out);
-  else if (best && n < Math.round(F.foes * (few() < 1 ? 0.75 : 1)) + (best === W.aimed ? 1 : 0)) whole(best);
+  const room = Math.round(F.foes * (few() < 1 ? 0.75 : 1)) + (best && best === W.aimed ? 1 : 0);
+  if (out && (od > F.far || (best && n >= room && od > F.swap && od > bd + 8))) figure(out);   // (full up: the furthest makes way for a nearer one)
+  else if (best && n < room) whole(best);
 }
 // the one of them this hero's sights are on, a long way off: he is made whole, so the shot has somebody to hit
 function sighted(){

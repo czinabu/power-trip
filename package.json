@@ -41,6 +41,8 @@
     "smoke:handwork": "node tools/smoke/handwork.mjs",
     "smoke:journey": "node tools/smoke/journey.mjs",
     "smoke:endings": "node tools/smoke/endings.mjs",
+    "smoke:front": "node tools/smoke/front.mjs",
+    "smoke:coop-front": "node tools/smoke/coop-front.mjs",
     "smoke:coop-endings": "node tools/smoke/coop-endings.mjs",
     "smoke:lastblow": "node tools/smoke/lastblow.mjs",
     "smoke:coop-lastblow": "node tools/smoke/coop-lastblow.mjs",

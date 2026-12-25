@@ -55,6 +55,7 @@ export class BladeGlowMaterial extends THREE.MeshBasicMaterial {
     this.isBladeGlow = true;
     this.strange = { value: 0 };   // (its core reads this too: bladeCoreMat)
   }
+  copy(src){ super.copy(src); this.strange = src.strange; return this; }   // (a copy, as a fading body makes of all it wears, world/charfade.js, burns the same way)
   onBeforeRender(){
     this.strange.value = burnsOf(this.color.getHex());
     if (this.strange.value) BLADE_U.uBladeT.value = performance.now() / 1000 % 3600;
@@ -96,8 +97,9 @@ export class BladeGlowMaterial extends THREE.MeshBasicMaterial {
 
 /* a hero's core: the white rod, or what a strange crystal makes of it (its glow says which) */
 export class BladeCoreMaterial extends THREE.MeshBasicMaterial {
-  constructor(glow){ super({ color: BLADE_CORE }); this.glow = glow; this.strange = glow.strange; }
-  onBeforeRender(){ this.glow.onBeforeRender(); }   // (drawn before its glow: it asks for itself, or a picture of one frame shows last frame's core)
+  constructor(glow = null){ super({ color: BLADE_CORE }); this.glow = glow; this.strange = glow ? glow.strange : { value: 0 }; }
+  copy(src){ super.copy(src); this.glow = src.glow; this.strange = src.strange; return this; }   // (clone() builds one with no glow, then copies)
+  onBeforeRender(){ if (this.glow) this.glow.onBeforeRender(); }   // (drawn before its glow: it asks for itself, or a picture of one frame shows last frame's core)
   onBeforeCompile(sh){
     sh.uniforms.uStrange = this.strange; sh.uniforms.uBladeT = BLADE_U.uBladeT;
     sh.vertexShader = 'varying float vBladeY;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  vBladeY = position.y;');

@@ -6,6 +6,7 @@
 // the view, and COMFORT has neither. Where a giant stands over the place, the picture and a chapter's title tip up to it (src/world/giants.js).
 // A scene spends one real close-up, on one line, and is filmed in its hero's own way (src/data/scene-style.js).
 // It wears a film's look by the graphics setting and the switch: soft behind faces, sharp on the place, gone in play (src/engine/film-look.js).
+// The camera distance setting moves the lens and nothing else; a pad's recentring brings the view round only while you travel (src/engine/recentre.js).
 // Holding O turns the view to the objective and lets it back (src/game/look.js); on COMFORT it cuts there.
 //   npm run build && npm run smoke:camera            (HERO=jedi,mando runs just those heroes, ONLY=close the checks with that in their name)
 
@@ -122,6 +123,30 @@ const install = () => {
       const calm = room(); foe(30); const up = run(120), fight = up.at(-1), drop = fight.p.y - calm.p.y; need(drop > 0.35, 'only ' + drop.toFixed(2) + ' m lower');
       need(moved(up[54], fight) < 0.08, 'not back up in 0.9 s'); need(most(up, moved) < 0.12, 'it jumps up ' + most(up, moved).toFixed(2) + ' m'); need(turned(calm, fight) < 0.3, 'it turned the view ' + turned(calm, fight).toFixed(1) + ' degrees');
       T.clear(); const L = run(840); need(moved(L[240], fight) < 0.05, 'down again too soon'); need(moved(L.at(-1), calm) < 0.08, 'it never settled again'); note(drop.toFixed(2) + ' m lower');
+    },
+    'the distance setting'(){
+      room(); foe(30); const at = (d) => { G.camDist = d; const L = run(150), l = L.at(-1); return { l, L, m: l.p.distanceTo(P()) }; };
+      try {
+        const n = at(1), far = at(1.5), near = at(0.8), rest = n.m;
+        need(far.m > rest + 1.2 && near.m < rest - 0.4, 'it sits at ' + [near, n, far].map(v => v.m.toFixed(1)).join(', ') + ' m'); need(turned(n.l, far.l) < 3 && turned(n.l, near.l) < 3, 'it turned the view');
+        need(most(far.L, moved) < 0.15, 'it jumps ' + most(far.L, moved).toFixed(2) + ' m');
+        G.camDist = 1; run(60); G.fovPreview = true; G.paused = true; G.camDist = 1.5; drawn = null; __frame(); const p = (drawn || lens()).p.distanceTo(P()); G.fovPreview = false; G.paused = false; need(Math.abs(p - far.m) < 0.4, 'held at a pause, the slider shows ' + p.toFixed(1) + ' m for ' + far.m.toFixed(1));
+        if (G.hero !== 'jedi'){ const aim = (d) => { G.camDist = d; let l; for (let i = 0; i < 240; i++){ player.blockHeld = true; l = frame(); } player.blockHeld = false; return l.p.distanceTo(P()); }, a = aim(1), b = aim(1.5); need(Math.abs(a - b) < 0.1, 'aiming sits at ' + a.toFixed(2) + ' and ' + b.toFixed(2) + ' m'); }
+        note([near, n, far].map(v => v.m.toFixed(1)).join(', ') + ' m');
+      } finally { G.camDist = 1; G.fovPreview = false; player.blockHeld = false; T.clear(); run(60); }
+    },
+    'a pad can bring the view round'(){
+      const b = Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })), ax = [0, 0, 0, 0], real = navigator.getGamepads, wrap = (v) => Math.atan2(Math.sin(v), Math.cos(v)) * DEG;
+      const go = (x, y, n) => { const y0 = G.yaw; ax[0] = x; ax[1] = y; let top = 0; for (let i = 0, was = G.yaw; i < n; i++, was = G.yaw){ frame(); top = Math.max(top, Math.abs(wrap(G.yaw - was))); } return { by: wrap(G.yaw - y0), top }; };
+      room(); run(200); const over = document.getElementById('overlay'), up = over.style.display; over.style.display = 'none'; navigator.getGamepads = () => [{ connected: true, id: 'xbox', buttons: b, axes: ax, mapping: 'standard' }];
+      try {
+        G.padRecentre = false; need(Math.abs(go(1, 0, 100).by) < 0.01, 'it turned with the setting off');
+        G.padRecentre = true; const r = go(1, 0, 100); need(r.by < -25, 'running right it turned ' + r.by.toFixed(0) + ' degrees'); need(r.top < 1.1, 'it turns ' + r.top.toFixed(1) + ' degrees in a frame');
+        go(0, 0, 30); const l = go(-1, 0, 100); need(l.by > 25, 'running left it turned ' + l.by.toFixed(0));
+        go(0, 0, 30); need(Math.abs(go(0, 1, 100).by) < 1, 'it swung round for a hero running at the camera'); need(Math.abs(go(0, -1, 100).by) < 1, 'it wandered on the way straight ahead');
+        go(1, 0, 70); ax[2] = -0.5; const own = go(1, 0, 20); ax[2] = 0; need(own.by > 3, 'the right stick has to fight it'); need(Math.abs(go(1, 0, 35).by) < 0.01, 'it took the view back at once');
+        foe(8); go(0, 0, 90); const f = go(1, 0, 90).by; need(Math.abs(f) < 0.01, 'it turned ' + f.toFixed(1) + ' degrees with a foe near, ' + enemies.map(e => e.type + ' ' + e.state + ' ' + e.group.position.distanceTo(P()).toFixed(0) + ' m' + (e.dead ? ' dead' : '')).join()); note(r.by.toFixed(0) + ' and ' + l.by.toFixed(0) + ' degrees in 1.7 s');
+      } finally { G.padRecentre = false; ax.fill(0); run(3); over.style.display = up; navigator.getGamepads = real; T.clear(); run(60); }
     },
     'COMFORT has neither'(){
       const was = G.camStyle; G.camStyle = 'comfort';

@@ -28,6 +28,16 @@ export const PAD_TUNE = {
   trigger: 0.45,     // LT / RT past this are pressed
   navRepeat: [0.38, 0.12],   // menus: first repeat, then every… (seconds) while a direction is held
 };
+/* CONTROLLER RECENTRING (engine/recentre.js, off unless switched on): with the right stick at rest, the view comes round
+   behind the hero as they run. Angles in radians, between the view and the way they are going. */
+export const RECENTRE = {
+  wait: 0.7,        // s with the right stick at rest before it starts...
+  ramp: 0.6,        // ...and this long to come up to speed
+  rate: 0.95,       // fastest turn (radians a second), with the hero running straight across the view
+  from: 0.1,        // closer to straight ahead than this and there is nothing to do
+  back: [1.9, 2.5], // running toward the camera: it fades out over these, and never swings round to follow
+  still: 1.5,       // slower than this (m/s) and the view stays where it is
+};
 /* CONTROLLER AIM ASSIST for the blasters (player/aim-assist.js). Angles are radians off the foe's body edge, through
    the crosshair. */
 export const AIM_ASSIST = {

@@ -124,9 +124,18 @@ async function run(hero){
     await page.keyboard.press('Escape'); await frames();
     check(await page.evaluate(() => GAME.G.paused && !document.getElementById('storylog').classList.contains('open')), 'Esc did not close the story log, or went through it');
 
+    // THE CAMERA: the distance slider shows the game while it moves, and only itself; the controller's recentring is a switch
+    await click('#settoggle'); await page.keyboard.press('4'); await frames();
+    await page.$eval('#camdistsl', e => { e.value = 1.3; e.dispatchEvent(new Event('input', { bubbles: true })); }); await frames();
+    check(await page.evaluate(() => { const see = (id) => getComputedStyle(document.getElementById(id)).visibility === 'visible'; return GAME.G.camDist === 1.3 && document.getElementById('camdistval').textContent === '130%' && GAME.G.fovPreview && see('camdistpill') && !see('fovpill'); }), 'the distance slider does not show the game behind it');
+    await shot('distance');
+    await soon(() => !GAME.G.fovPreview, null, 'the settings never came back after the slider'); await shot('camera');
+    await click('#padrecentrectl'); check(await page.evaluate(() => GAME.G.padRecentre && localStorage.getItem('sw_padrecentre') === '1' && localStorage.getItem('sw_camdist') === '1.3'), 'the camera choices were not saved');
+    await page.keyboard.press('Escape'); await frames();
+
     // RESET puts it all back
     await click('#settoggle'); await click('#setresetbtn'); await click('#setresetyes'); await frames();
-    check(await page.evaluate(() => GAME.binds.keyFor('e') === 'e' && GAME.binds.padFor('X') === 'X' && GAME.G.captions === 'off' && GAME.G.foeColor === 'red' && GAME.G.subSize === 'medium'), 'RESET left something changed');
+    check(await page.evaluate(() => GAME.binds.keyFor('e') === 'e' && GAME.binds.padFor('X') === 'X' && GAME.G.captions === 'off' && GAME.G.foeColor === 'red' && GAME.G.subSize === 'medium' && GAME.G.camDist === 1 && !GAME.G.padRecentre), 'RESET left something changed');
   } catch(e){ problems.push('stopped: ' + e.message.split('\n')[0]); }
   await browser.close();
   console.log((problems.length ? 'FAIL ' : 'ok   ') + hero + (problems.length ? '\n  - ' + problems.join('\n  - ') : ''));

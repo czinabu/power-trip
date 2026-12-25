@@ -15,7 +15,7 @@ import { sweepSolids } from '../world/collision.js';
 
 let w = 0, quiet = 0, air = 0;   // how far the view has settled, 0..1 (evenly: calmView eases it) · how long nothing has happened (it starts below 0 after a fight) · how long the jetpack has burned (s)
 // your hands on a weapon: down the sights, firing, a guard up, a swing, a lock on someone, in cover; or up on the jetpack (a hop isn't)
-const armed = () => !!(player.blockHeld || player.zoom || player.aiming > 0 || player.trigHeld || player.firing || player.atkT > 0
+export const armed = () => !!(player.blockHeld || player.zoom || player.aiming > 0 || player.trigHeld || player.firing || player.atkT > 0
   || player.lockTarget || player.cover || player.boosting || air > 0.4);
 const hurt = () => G.gt - (player.lastHurt ?? -99) < 0.5;
 // somebody to fight, here or on the way: a foe about (a guard who hasn't seen you counts), a wave due, a boss, a duel, a blow just taken

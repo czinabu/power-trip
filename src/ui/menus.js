@@ -668,6 +668,14 @@ function setPadAssist(on){
 }
 { let v; try { v = localStorage.getItem('sw_padassist'); } catch(e){} setPadAssist(v !== '0'); }
 document.getElementById('padassistctl').addEventListener('click', (e) => { e.stopPropagation(); audioInit(); setPadAssist(!G.padAssist); });
+// CONTROLLER RECENTRING (engine/recentre.js): off by default
+function setPadRecentre(on){
+  G.padRecentre = on;
+  try { localStorage.setItem('sw_padrecentre', on ? '1' : '0'); } catch(e){}
+  const sv = document.getElementById('padrecentreval'); if (sv) sv.textContent = on ? 'ON' : 'OFF';
+}
+{ let v; try { v = localStorage.getItem('sw_padrecentre'); } catch(e){} setPadRecentre(v === '1'); }
+document.getElementById('padrecentrectl').addEventListener('click', (e) => { e.stopPropagation(); audioInit(); setPadRecentre(!G.padRecentre); });
 { const sl = document.getElementById('padsl');
   sl.addEventListener('pointerdown', (e) => e.stopPropagation());
   sl.addEventListener('click', (e) => e.stopPropagation());
@@ -784,6 +792,14 @@ function setFov(v){
 { let v; try { v = parseFloat(localStorage.getItem('sw_fov')); if (localStorage.getItem('sw_fov_v') !== '3'){ v = NaN; localStorage.setItem('sw_fov_v', '3'); }
     if (localStorage.getItem('sw_fov_v') !== '4'){ if (v === 64) v = NaN; localStorage.setItem('sw_fov_v', '4'); } } catch(e){}
   setFov(isNaN(v) ? CFG.camera.fov : v); }
+// CAMERA DISTANCE — how far back the play camera rests, a share of the normal distance (engine/camera.js)
+function setCamDist(v){
+  G.camDist = Math.round(Math.max(0.8, Math.min(1.5, isNaN(v) ? 1 : v)) * 100) / 100;
+  try { localStorage.setItem('sw_camdist', G.camDist); } catch(e){}
+  const sv = document.getElementById('camdistval'); if (sv) sv.textContent = Math.round(G.camDist * 100) + '%';
+  const sl = document.getElementById('camdistsl'); if (sl && +sl.value !== G.camDist) sl.value = G.camDist;
+}
+{ let v; try { v = parseFloat(localStorage.getItem('sw_camdist')); } catch(e){} setCamDist(v); }
 setMasterVol(shared.masterVol);   // sync the sliders/labels to the values already loaded from localStorage
 setMusicVol(AE.vol.music); setSfxVol(AE.vol.sfx);
 const senssl = document.getElementById('senssl'), volsl = document.getElementById('volsl');
@@ -800,9 +816,10 @@ volsl.addEventListener('input', (e) => { audioInit(); setMasterVol(parseFloat(e.
   sl.addEventListener('pointerdown', (e) => e.stopPropagation());
   sl.addEventListener('click', (e) => e.stopPropagation());
   sl.addEventListener('input', (e) => setShakeScale(parseFloat(e.target.value))); }
-// FOV PREVIEW — while the slider is held (or nudged with the arrow keys) the settings fade away and the live
-// in-game view shows through, so you can see the new width as you pick it
-{ const sl = document.getElementById('fovsl');
+// LIVE PREVIEW (field of view, camera distance) — while the slider is held (or nudged with the arrow keys) the settings fade
+// away and the live in-game view shows through, so you can see the new view as you pick it
+for (const [id, set] of [['fovsl', setFov], ['camdistsl', setCamDist]]){
+  const sl = document.getElementById(id);
   let held = false, idle = 0;
   const preview = (on) => {
     // from the title screen before any run there's no arena yet: raise the first one so there's a view to judge
@@ -810,6 +827,7 @@ volsl.addEventListener('input', (e) => { audioInit(); setMasterVol(parseFloat(e.
       buildArena(LEVELS[0]);
       const spot = findClearSpawn(0, shared.arenaHalf * 0.5, CFG.player.radius + 1.0); playerPos().set(spot.x, 0, spot.z);
     }
+    if (on) for (const p of document.querySelectorAll('.livepill')) p.classList.toggle('live', p.contains(sl));
     G.fovPreview = on; document.body.classList.toggle('fovpreview', on);
   };
   const release = () => { if (!held) return; held = false; preview(false); };
@@ -818,9 +836,10 @@ volsl.addEventListener('input', (e) => { audioInit(); setMasterVol(parseFloat(e.
   window.addEventListener('pointercancel', release);
   sl.addEventListener('click', (e) => e.stopPropagation());
   sl.addEventListener('input', (e) => {
-    setFov(parseFloat(e.target.value));
+    set(parseFloat(e.target.value));
     if (!held){ preview(true); clearTimeout(idle); idle = setTimeout(() => preview(false), 900); }   // keyboard nudges
-  }); }
+  });
+}
 for (const [id, set] of [['mussl', setMusicVol], ['fxsl', setSfxVol]]){
   const sl = document.getElementById(id); if (!sl) continue;
   sl.addEventListener('pointerdown', (e) => e.stopPropagation());
@@ -866,8 +885,8 @@ const resetBox = document.getElementById('setreset');
 const setResetConfirm = (on) => resetBox.classList.toggle('confirming', on);
 function resetSettings(){
   setMasterVol(1); setMusicVol(0.8); setSfxVol(1);
-  setMouseSens(1); setAdsSens(0.4); setPadSens(1); setPadInvert(false); setPadAssist(true);
-  setShakeScale(1); setRumble(1); setFlashScale(1); setCamSway(CAM_SWAY); setCamStyle(DEFAULT_CAMERA_STYLE); setFilmLook(true); setFov(CFG.camera.fov);
+  setMouseSens(1); setAdsSens(0.4); setPadSens(1); setPadInvert(false); setPadAssist(true); setPadRecentre(false);
+  setShakeScale(1); setRumble(1); setFlashScale(1); setCamSway(CAM_SWAY); setCamStyle(DEFAULT_CAMERA_STYLE); setFilmLook(true); setFov(CFG.camera.fov); setCamDist(1);
   setFinToggle('finSlow', true); setFinToggle('finCam', true); setFinToggle('killCam', true); setSkywar('auto'); setCompass(true); setMinimap(true);
   setStrafeMode('toggle'); setCutMouse(false); setSaberAssist('low'); setGuardRings('fading'); setLockMode('timed');
   setAimHint(true); setSwingMirror(false); setSaberGrip('regular');

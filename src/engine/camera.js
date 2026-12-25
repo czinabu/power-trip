@@ -27,7 +27,7 @@ export const jaAim = Object.assign(new THREE.Vector3(), { live: false });
    CAMERA — third person follow
    ============================================================ */
 let lastOts = 0, lastAds = false;
-let camDist = 5, camFov = 60, kickS = 0, camLift = 0, camRise = 0, jaYaw = 0, jaLive = false, deadAt = -1, fovPunch = 0;
+let camDist = 5, camOwn = 0, camFov = 60, kickS = 0, camLift = 0, camRise = 0, jaYaw = 0, jaLive = false, deadAt = -1, fovPunch = 0;
 /* SMOOTHED FOLLOW INPUTS — things the rig reads off the hero's velocity, which can change in a single frame (a dash, a
    stop, a hit's shove, a boost cut): each eases toward its new value on its own rate instead of jumping with it.
    leadX/Z: the look-ahead into the motion · dive: the boost dive's drop · roll: the bank into a strafe · stiff: the
@@ -396,9 +396,13 @@ export function updateCamera(dt){
   duelW += (duelWant - duelW) * Math.min(1, dt * 1.6);   // (slow: the view settles into a duel, it never jerks)
   if (adsFly) lift *= 0.3;   // don't drift the reticle's eye-line while aiming
   camLift += (lift - camLift) * Math.min(1, dt*2);
-  const wantDist = ((jedi ? C.ja.range : C.mandoDist) + pullback + frame) * distMul;
+  const rest = jedi ? C.ja.range : C.mandoDist, wantDist = (rest + pullback + frame) * distMul;
   // draw back quicker than we settle in, so a closing pack is framed before it lands its first hit
   camDist += (wantDist - camDist) * Math.min(1, dt * (wantDist > camDist ? 3.5 : 2.2) * S.zoomRate);   // (the style's zoomRate: a gentler push in and out)
+  // CAMERA DISTANCE (Settings): what the player's own share of the resting distance adds or takes, on top of all that. Aiming
+  // keeps its own framing: it goes as fast as the sights come up, so they look the same at any setting
+  const wantOwn = adsFly ? 0 : rest * (G.camDist - 1) * distMul;
+  camOwn = G.fovPreview ? wantOwn : camOwn + (wantOwn - camOwn) * ease(adsFly ? C.adsIn : 4, dt);   // (the slider in hand, often with the game frozen: at once)
   const cosP = Math.cos(G.pitch), sinP = Math.sin(G.pitch);
   // DEATH — the view slowly rises and draws back off the fallen hero (real time: the death slow-mo would stall it)
   let dk = 0;
@@ -407,11 +411,11 @@ export function updateCamera(dt){
   // (a scoped disruptor keeps its sight picture: no punch-in through a scope)
   // (aiming down the sights: only a touch of it, so the shot and the sight picture stay put)
   const pw = player.zoom ? 0 : punchWeight() * (adsFly ? 0.35 : 1) * S.punch;
-  const d = (camDist + dk*3) * (1 - PUNCH_DIST * pw);
+  const d = (camDist + camOwn + dk*3) * (1 - PUNCH_DIST * pw);
   // THE CALM VIEW (engine/calm-view.js): nobody to fight, so the lens comes in along the line it looks down, and straight down.
   // The aim point goes with it, so the view never turns
   updateCalm(dt, settling);
-  const K = jedi ? C.calm.jedi : C.calm.gun, calmDown = (w, lensY, feet) => clamp(lensY - feet - C.calm.floor, 0, K.down) * w;
+  const K = jedi ? C.calm.jedi : C.calm.gun, calmIn = K.in * Math.min(1, G.camDist), calmDown = (w, lensY, feet) => clamp(lensY - feet - C.calm.floor, 0, K.down) * w;
   // where the lens is clipped back toward (JA traces from the aim point; the Mando's rig from the hero's head)
   let ox = pp.x, oy = ty, oz = pp.z, floorY = pp.y;
   if (jedi){
@@ -426,8 +430,8 @@ export function updateCamera(dt){
     const camY = ov ? ov.y0 + (ov.y1 - ov.y0) * clamp(ov.t / ov.dur, 0, 1) + (pp.y - (ov.y0 + (ov.y1 - ov.y0) * clamp(ov.t / ov.dur, 0, 1))) * OVER_RISE : pp.y;
     floorY = camY;
     const itx = pp.x, itz = pp.z, aimY = camY + J.eye + J.vertOffset + camLift + dk*3;
-    const calmLens = (w, v) => { const r = d - K.in*w; return v.set(itx - fx*r + rv.x*K.side*w, aimY - fy*r - calmDown(w, aimY - fy*r, camY), itz - fz*r + rv.z*K.side*w); };
-    const cw = calmShare(pp, calmLens, dt), dj = d - K.in*cw, ity = aimY - calmDown(cw, aimY - fy*dj, camY);
+    const calmLens = (w, v) => { const r = d - calmIn*w; return v.set(itx - fx*r + rv.x*K.side*w, aimY - fy*r - calmDown(w, aimY - fy*r, camY), itz - fz*r + rv.z*K.side*w); };
+    const cw = calmShare(pp, calmLens, dt), dj = d - calmIn*cw, ity = aimY - calmDown(cw, aimY - fy*dj, camY);
     TMP.set(itx - fx*dj, ity - fy*dj, itz - fz*dj);
     const ilx = TMP.x, ily = TMP.y, ilz = TMP.z;   // the ideal lens, before the lag
     // turning fast stiffens the lens so it doesn't cut across the orbit (JA: yaw speed in degrees per ms, 1 → 2.5)
@@ -467,7 +471,7 @@ export function updateCamera(dt){
   } else {
     jaLive = false; jaAim.live = false;
     TMP.set(tx - f.x*d*cosP + rv.x*ots, ty + camHi + camLift + dk*3 + d*sinP, tz - f.z*d*cosP + rv.z*ots);
-    const calmLens = (w, v) => { const r = K.in*w; v.set(TMP.x + f.x*r*cosP, TMP.y - r*sinP, TMP.z + f.z*r*cosP); v.y -= calmDown(w, v.y, pp.y); return v; };
+    const calmLens = (w, v) => { const r = calmIn*w; v.set(TMP.x + f.x*r*cosP, TMP.y - r*sinP, TMP.z + f.z*r*cosP); v.y -= calmDown(w, v.y, pp.y); return v; };
     calmLens(calmShare(pp, calmLens, dt), CALM).sub(TMP); TMP.add(CALM);
   }
   if (lw > 0){ TMP.lerp(LOCK_LENS, lw); ox = pp.x; oy = pp.y + 1.3; oz = pp.z; }   // the saber lock's side shot (clipped back toward the hero's chest)
@@ -498,7 +502,7 @@ export function updateCamera(dt){
   const lagBase = (adsFly) ? 0.000004 : (isGunner() && (player.boosting || speed > 14)) ? Math.exp(-Math.max(C.boostRate, speed / C.boostTrail)) : 0.000008;
   // (frozen sim: dt = 0 would leave the lens stuck on the last pause cut, so the FOV preview snaps straight to the gameplay spot)
   // (the Jedi rig has already done its own easing)
-  if (jedi || lw > 0 || kw > 0){ applyBoom(TMP, ox, oy, oz, lw > 0 || kw > 0 || wasShot, dt); wasShot = kw > 0; camera.position.copy(TMP); }
+  if (jedi || lw > 0 || kw > 0){ applyBoom(TMP, ox, oy, oz, lw > 0 || kw > 0 || wasShot || G.fovPreview, dt); wasShot = kw > 0; camera.position.copy(TMP); }
   else {
     const cut = G.fovPreview || wasShot; wasShot = false;   // (back from a kill cam: straight to the follow spot, no glide)
     const a = cut ? 1 : 1 - Math.pow(lagBase, dt);

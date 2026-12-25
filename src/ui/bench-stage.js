@@ -12,6 +12,7 @@ import { buildSaberModel } from '../player/model/index.js';
 import { wornLook } from '../player/mesh.js';
 import { STANCES } from '../data/stances.js';
 import { G } from '../state.js';
+import { fitStaffBlades } from '../player/model/weapons.js';
 
 const set = new THREE.Scene();
 set.background = new THREE.Color(0x050608);
@@ -135,6 +136,7 @@ function pose(dt){
   const s = Math.max(0.02, l);
   w.blade.scale.y = s; w.blade.position.y = 0.17 + 0.78 * s;
   w.glow.scale.y = s; w.glow.position.y = 0.15 + 0.8 * s;
+  fitStaffBlades(w.blade, w.glow, w.staff, s);   // (a crossguard's own two run out with it)
   // the saber turns slowly on its long axis (and with a drag), rising a touch off the cradle while it is apart
   w.bladeRoot.rotation.set(0, bench.t * 0.35 + bench.drag, 0);
   w.group.position.y = SABER_AT.y + a * 0.12 + Math.sin(bench.t * 1.1) * 0.01 * a;

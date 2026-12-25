@@ -126,3 +126,4 @@ export function liftFade(){
 }
 let lifting = false;
 export const fadedOut = () => !!veil && !lifting && veil.style.opacity === '1';
+export const veiled = () => !!veil && (lifting || veil.style.opacity === '1');   // (anything of the old place, or the black, still over the new one)

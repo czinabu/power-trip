@@ -47,10 +47,10 @@ function unlockWhere(hero, id){
 }
 const hintEl = document.getElementById('czlock');
 // a row's options as shown: the ones open from the start first, then by the chapter that unlocks them, the campaign's
-// end last (the data's own order still decides what a hero wears by default: data/customize.js)
+// end, and what the ranks bring last (the data's own order still decides what a hero wears by default: data/customize.js)
 function shownOrder(hero, row){
   const list = chapterOrder(null, hero).map(c => c.id);
-  const at = (o) => o.earn ? 0 : !o.unlock ? -1 : o.unlock === 'won' ? 1e3 : (list.indexOf(o.unlock) + 1 || 999);   // (the bench keeps its own order)
+  const at = (o) => o.earn ? 2e3 : !o.unlock ? -1 : o.unlock === 'won' ? 1e3 : (list.indexOf(o.unlock) + 1 || 999);
   return row.options.map((o, i) => [o, i]).sort((a, b) => at(a[0]) - at(b[0]) || a[1] - b[1]).map(([o]) => o);
 }
 
@@ -75,7 +75,7 @@ function render(){
       + `<div class="cz-opts ${row.kind}">${opts}</div></div>`;
   }).join('');
   if (hintEl) hintEl.innerHTML = open < all
-    ? svgIcon('lock', 'lk') + ' <b>' + open + ' / ' + all + '</b> unlocked · the campaign hands out the rest, chapter by chapter'
+    ? svgIcon('lock', 'lk') + ' <b>' + open + ' / ' + all + '</b> unlocked · the campaign hands out more, chapter by chapter, and so does each new rank'
     : '<b>Everything unlocked</b>';
 }
 // a locked option: say where it opens, instead of wearing it

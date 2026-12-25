@@ -387,8 +387,9 @@ for s, x in SIDES:
 
 for part in ('jedi_extras.py', 'jedi_robe.py'): exec(open(os.path.join(HERE, part)).read())
 
-bake_shadow(reach=0.09, rays=22, floor=0.56)
-# (cloth is modelled finer than the game needs, so its folds are true, then thinned)
-KEEP = {'tunic': 0.42, 'robe': 0.3, 'trousers': 0.36, 'locs': 0.6, 'full': 0.55, 'stubblefilm': 0.35, 'goatee': 0.6, 'lip': 0.6, 'coils': 0.8, 'obi': 0.7, 'capfilm': 0.6, 'crop': 0.7, 'crop2': 0.7, 'clawsfilm': 0.16, 'zabrakfilm': 0.2, 'scarfilm': 0.25, 'mirialanfilm': 0.6}
-for q in PIECES: q['keep'] = KEEP.get(q['name'].split('__')[2], 1)
-export(os.environ.get('OUT') or os.path.join(MODEL, 'hero-jedi.glb'))
+if __name__ == '__main__':      # (prizes_jedi.py borrows everything above)
+    bake_shadow(reach=0.09, rays=22, floor=0.56)
+    # (cloth is modelled finer than the game needs, so its folds are true, then thinned)
+    KEEP = {'tunic': 0.42, 'robe': 0.3, 'trousers': 0.36, 'locs': 0.6, 'full': 0.55, 'stubblefilm': 0.35, 'goatee': 0.6, 'lip': 0.6, 'coils': 0.8, 'obi': 0.7, 'capfilm': 0.6, 'crop': 0.7, 'crop2': 0.7, 'clawsfilm': 0.16, 'zabrakfilm': 0.2, 'scarfilm': 0.25, 'mirialanfilm': 0.6}
+    for q in PIECES: q['keep'] = KEEP.get(q['name'].split('__')[2], 1)
+    export(os.environ.get('OUT') or os.path.join(MODEL, 'hero-jedi.glb'))

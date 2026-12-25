@@ -85,6 +85,12 @@ run). The three plans grow with the campaign:
   `world/camblock.js`, or backing up to it fills the screen with its hull.
 - Leave the camera about 5 m behind a mission's `start`. One with its back to a wall or a ship is walked out, the way the
   hero faces, until the lens fits (`game/blocking.js` `roomToLook`), but only as far as there is open floor ahead.
+- Every mission, map, hub and zone opens on a **first picture**: the hero from low behind, a third of the way across the frame, with
+  the place rising over them (`game/first-picture.js`). The game finds it by itself. It tries both sides, further round, closer in and
+  higher up, and shows none if nothing there has a clear view. So leave about 7 m of open floor behind a `start` on one side at
+  least and 4 m to either side, where the squad stands as it opens (`allies/squad.js` `squadInPlace`), and give it something worth
+  looking at ahead. `GAME.picture.aim(GAME.G.yaw)` in the console says what it found (`k`: 1 is a clear view, under 0.7 isn't
+  shown). A place that wants a lens of its own goes in `PICTURES` (`data/first-picture.js`).
 
 ## Scale
 
@@ -102,7 +108,8 @@ Everyone in the game is about 1.5× life size (heroes ~2.7 m, a trooper 2.6 m), 
   near distance toward `haze.max` (0.8) over `haze.len` metres (3 × arena), in the fog's colour, so silhouettes
   survive kilometres out. Outlines on the backdrop thicken with distance so they still read.
 - **Camera.** The lens rides low and level over the right shoulder (`camera.ja`, `mandoLensUp`, a 64° FOV), so the
-  skyline rises out of frame instead of being looked down on.
+  skyline rises out of frame instead of being looked down on. With nobody to fight it settles lower and closer still
+  (`engine/calm-view.js`), so look at a hub or a quiet stretch from down there too.
 
 ## The war beyond the walls
 

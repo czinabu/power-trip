@@ -1,0 +1,98 @@
+/* POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
+   ============================================================
+   THE PRIZES PAGE (#profile .pz, ui/prizes-ui.js), on the shown hero's --hx-* tokens (tokens.css; the panel, the buttons and
+   the detail's plate are heroes/profile.css's). A row a way of playing: its name and how far you are, then its prizes, each a
+   picture standing on its piece of the row's bar. Won: lit, with a tick. Next: lit, its piece part full. The rest: dark.
+   ============================================================ */
+#profile .pz-sum{display:flex;align-items:center;gap:7px;margin:2px 2px 14px;font:500 13px/1 var(--font-body);color:var(--hx-soft)}
+#profile .pz-sum>b{font-family:var(--hx-display);font-weight:var(--hx-display-w);font-size:22px;line-height:.9;color:var(--hx-accent-hi);text-shadow:0 2px 0 var(--hx-ink)}
+#profile .pz-sum .pf-mbar{flex:1;margin-left:8px}
+#profile .pz .pf-split{grid-template-columns:minmax(0,1fr) 264px;gap:20px;margin-top:0}
+
+#profile .pz-rows{display:flex;flex-wrap:wrap;gap:22px 20px;padding:2px 2px 10px}
+#profile .pz-row{flex:0 1 auto;min-width:0;max-width:100%}
+#profile .pz-row h4{display:flex;align-items:center;gap:8px;margin:0 0 9px;font:600 12px/1 var(--hx-label);letter-spacing:var(--hx-label-ls);color:var(--hx-accent);white-space:nowrap}
+#profile .pz-row h4 .ic{flex:none;width:16px;height:16px}
+#profile .pz-row h4 em{font:500 12px/1 var(--font-body);letter-spacing:0;color:var(--hx-text)}
+#profile .pz-row h4 b{margin-left:auto;padding-left:10px;font:600 12px/1 var(--hx-label);letter-spacing:.04em;color:var(--hx-dim)}
+#profile .pz-row.full h4 b{color:var(--pf-ok)}
+#profile .pz-line{display:flex;flex-wrap:wrap;align-items:flex-start;gap:12px 6px}
+
+/* a prize */
+#profile .pz-tile{position:relative;display:flex;flex-direction:column;width:80px;padding:0;border:0;background:none;color:var(--hx-text);font:inherit;text-align:left;cursor:pointer;pointer-events:auto}
+#profile .pz-pic{position:relative;display:grid;place-items:center;width:80px;height:76px;overflow:hidden;color:var(--c,var(--hx-soft));background:var(--hx-paper-2);box-shadow:inset 0 0 0 1px var(--hx-line),0 0 0 2px var(--hx-ink)}
+#profile .pz-pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#profile .pz-pic .ic{width:32px;height:32px}
+#profile .pz-pic img~.ic,#profile .pz-big img~.ic{display:none}
+#profile :is(.pz-pic,.pz-big).flat{background:radial-gradient(circle closest-side,color-mix(in srgb,var(--c,var(--hx-soft)) 26%,var(--hx-paper-solid)) 0 74%,transparent 75%),var(--hx-paper-2)}
+/* (not won yet: in the dark, but there to be seen) */
+#profile .pz-tile:not(.won):not(.next) .pz-pic:not(.flat){background:var(--hx-paper-solid)}
+#profile .pz-tile:not(.won):not(.next) .pz-pic>*{opacity:.3}
+#profile .pz-tile:not(.won):not(.next):is(:hover,.sel,:focus-visible) .pz-pic>*{opacity:.75}
+#profile .pz-tile.next .pz-pic>*{opacity:.85}
+#profile .pz-bar{height:7px;margin-top:2px;background:var(--hx-ink);box-shadow:0 0 0 2px var(--hx-ink),0 0 0 3px var(--hx-line)}
+#profile .pz-bar i{display:block;height:100%;background:var(--hx-accent);box-shadow:inset 0 2px 0 rgba(255,255,255,.3)}
+#profile .pz-tile>b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:8px;font:600 12px/1.15 var(--font-body);color:var(--hx-soft)}
+#profile .pz-tile:is(.won,.next)>b{color:var(--hx-text)}
+#profile .pz-tile>small{margin-top:3px;font:500 12px/1.15 var(--font-body);color:var(--hx-dim);overflow-wrap:break-word}
+#profile .pz-tile.next>small{color:var(--hx-accent-hi)}
+#profile .pz-tile>.pf-new{position:absolute;top:-5px;left:-4px;z-index:1}
+#profile .pz-ok{position:absolute;top:0;right:0;display:grid;place-items:center;width:18px;height:18px;font:700 12px/1 var(--font-ui);font-style:normal;color:var(--hx-on-accent);background:var(--hx-accent);box-shadow:0 0 0 2px var(--hx-ink)}
+#profile .pz-tile:hover .pz-pic{box-shadow:inset 0 0 0 1px var(--hx-soft),0 0 0 2px var(--hx-ink)}
+#profile .pz-tile:hover .pz-pic::after,#profile .pz-tile.next .pz-pic::after{content:'';position:absolute;inset:0;box-shadow:inset 0 0 0 1px var(--hx-soft)}
+#profile .pz-tile.next .pz-pic::after{box-shadow:inset 0 0 0 1px var(--hx-accent)}
+#profile .pz-tile:is(.sel,:focus-visible){outline:none}
+#profile .pz-tile:is(.sel,:focus-visible) .pz-pic{box-shadow:0 0 0 2px var(--hx-ink),0 0 0 4px var(--hx-accent-hi)}
+
+/* the open prize */
+#profile[data-hero] .pf-split .pf-detail.pz-det{position:sticky;top:6px;gap:12px}   /* (it stays beside the list however far that is scrolled) */
+#profile .pz-det.enter .pz-big{animation:hxcard .18s steps(3) both}
+#profile .pz-big{position:relative;display:grid;place-items:center;width:100%;aspect-ratio:1/.92;overflow:hidden;color:var(--c,var(--hx-soft));background:var(--hx-paper-solid);box-shadow:inset 0 0 0 1px var(--hx-line),0 0 0 2px var(--hx-ink)}
+#profile .pz-big img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#profile .pz-big .ic{width:72px;height:72px}
+#profile .pz-big>.pf-new{position:absolute;top:8px;left:8px}
+#profile .pz-words{display:flex;flex-direction:column;gap:9px;min-width:0}
+#profile .pz-words>p{margin:0;font:500 13px/1.4 var(--font-body);color:var(--hx-text)}
+#profile .pz-ask .pf-op{margin-top:2px;font-size:12px;line-height:1.3;color:var(--hx-soft)}
+#profile .pz-ask ul{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:7px}
+#profile .pz-far{display:flex;align-items:center;gap:10px;margin-top:8px}
+#profile .pz-far .pf-mbar{flex:1}
+#profile .pz-far b{font:600 12px/1 var(--hx-label);color:var(--hx-text)}
+#profile .pz-det .pf-dact{margin-top:0}
+#profile .pz-det .pf-dact .pf-note{margin:0}
+#profile .pz-det .pf-add{display:block;text-align:center;padding:11px 13px;font-size:13px}
+
+/* the Mandalorian's are cut plates, the trooper's file has the picture clipped to it */
+#profile[data-hero="mando"] .pz-pic{clip-path:polygon(9px 0,100% 0,100% 100%,0 100%,0 9px)}
+#profile[data-hero="mando"] .pz-tile:is(.sel,:focus-visible) .pz-pic{clip-path:none}
+#profile[data-hero="mando"] .pz-bar i{background:repeating-linear-gradient(105deg,var(--hx-accent) 0 9px,transparent 9px 12px);box-shadow:none}
+#profile[data-hero="jedi"] .pz-bar i{background:#eaf7ff;box-shadow:0 0 0 1px #9ad6ff,0 0 8px var(--hx-live)}
+#profile[data-hero="trooper"] .pz-det .pz-big{box-shadow:0 0 0 2px var(--hx-file-ink)}
+#profile[data-hero="trooper"] .pz-det .pf-mbar{background:rgba(43,36,22,.25);box-shadow:0 0 0 1px var(--hx-file-ink)}
+#profile[data-hero="trooper"] .pz-det .pf-mbar i{background:var(--hx-file-ink)}
+
+/* a low window: the open prize stays whole beside the list */
+@media (max-height:860px) and (min-width:761px){ #profile .pz-big{aspect-ratio:1/.7} #profile[data-hero] .pf-split .pf-detail.pz-det{gap:10px;padding:12px 14px} }
+@media (max-height:760px) and (min-width:761px){
+  #profile .pz-big{aspect-ratio:1/.6}
+  /* (the trooper's file has the least height: his picture gives way, and the column beside it draws together) */
+  #profile[data-hero="trooper"] .pz-big{aspect-ratio:1/.46}
+  #profile[data-hero="trooper"] .pf-left .pf-align{margin-top:11px;padding-top:9px}
+  #profile[data-hero="trooper"] .pf-left .pf-how{margin-top:9px}
+}
+/* a narrower window: the detail gives way first */
+@media (max-width:1100px){ #profile .pz .pf-split{grid-template-columns:minmax(0,1fr) 224px;gap:16px} }
+/* a phone: the open prize is a strip along the bottom, in sight wherever the list is scrolled to */
+@media (max-width:760px){
+  #profile .pz .pf-split{display:block}
+  #profile .pz-rows{gap:20px 16px;padding-bottom:16px}
+  #profile .pz-tile,#profile .pz-pic{width:74px}
+  #profile .pz-pic{height:70px}
+  #profile[data-hero] .pf-split .pf-detail.pz-det{top:auto;bottom:0;z-index:2;display:grid;grid-template-columns:92px minmax(0,1fr);gap:12px;padding:10px;background:var(--hx-paper-solid);box-shadow:inset 0 2px 0 var(--hx-accent),0 0 0 2px var(--hx-ink),0 -14px 24px rgba(0,0,0,.5)}
+  #profile[data-hero="trooper"] .pf-split .pf-detail.pz-det{background:var(--hx-file)}
+  #profile .pz-big{width:92px}
+  #profile .pz-words{gap:5px}
+  #profile .pz-words>p{font-size:12px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  #profile .pz-det .pf-dact{padding-top:6px}
+  #profile .pz-ask ul{gap:4px;margin-top:4px}
+}

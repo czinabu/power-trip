@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { scene } from '../engine/renderer.js';
 import { G, player, shared } from '../state.js';
 import { V3, rand } from '../utils.js';
-import { bladeCoreGeo, bladeGlowGeo, bladeGlowMat, BLADE_CORE } from '../fx/blade-glow.js';
+import { bladeCoreGeo, bladeGlowGeo, bladeGlowMat, bladeCoreMat } from '../fx/blade-glow.js';
 import { heroAim } from '../player/aim.js';
 import { puff, inkSprite, sparks } from '../fx/ink.js';
 import { FLAME } from '../player/mando/weapons.js';
@@ -35,9 +35,9 @@ export function fxOut(){
 
 // one player's powers as drawn here: what they last said they were doing (cur), the thrown blade, the lightning lines
 export function makePartnerFx(){
-  const blade = new THREE.Group();
-  blade.add(new THREE.Mesh(bladeCoreGeo(0.045, 0.03, 1.7), new THREE.MeshBasicMaterial({ color: BLADE_CORE })),
-            new THREE.Mesh(bladeGlowGeo(0.12, 0.09, 1.75), bladeGlowMat(0x7fd0ff, 0.5)));   // (the blade's look: fx/blade-glow.js)
+  const blade = new THREE.Group(), glow = bladeGlowMat(0x7fd0ff, 0.5);
+  blade.add(new THREE.Mesh(bladeCoreGeo(0.045, 0.03, 1.7), bladeCoreMat(glow)),
+            new THREE.Mesh(bladeGlowGeo(0.12, 0.09, 1.75, 0), glow));   // (the blade's look: fx/blade-glow.js)
   blade.rotation.z = Math.PI / 2; blade.visible = false;
   scene.add(blade);
   const blade2 = blade.clone(); blade2.visible = false; scene.add(blade2);   // Jar'Kai's left saber, thrown on its own
@@ -97,6 +97,7 @@ export function updatePartnerFx(st, dt, g, shown, mate){
     if (Math.random() < 0.5) sparks(nz, 0xffd06a, 1, 18, { dir: f, cone: 0.3, life: 0.3, grav: -2, size: 0.4 });
   } else st.flameEmit = 0;
   // the thrown saber
+  if (live && (live.ts || live.to) && mate && mate.blade) blade.children[1].material.color.copy(mate.blade.glow.material.color);   // (their own crystal's; the left one shares it)
   if (live && live.ts){
     blade.visible = true;
     blade.position.set(live.ts[0], live.ts[1], live.ts[2]);

@@ -2,8 +2,12 @@
 // SECRETS ON THE STORY MAPS (data/secrets.js has the maps, the kinds and the holocrons' pages): hidden holocrons, crystal
 // caves and meditation spots. As a story map loads in any mode that plays one (a campaign chapter, a story mission, an
 // arcade contract, a side mission from the temple), the map's secrets are placed in its quiet corners; walk up and press
-// interact (F: game/interact.js) to take one. What you find is your hero's for good (game/profile.js noteSecret), so a
-// found holocron or harvested cave stays gone on every later visit; a meditation spot stays, to sit at again.
+// interact (F: game/interact.js) to take one. What you find is your hero's for good (game/profile.js noteSecret): on every
+// later visit the plinth stands bare and the cave is dark; a meditation spot stays, to sit at again.
+//
+// EACH HERO'S OWN: what stands at a holocron's spot or in a cave depends on who is looking (data/finds.js): the Mandalorian
+// finds lost beskar and lockboxes there, the trooper a fallen brother and the army's supply caches. The spots, their ids and
+// the kinds' names here (`holocron`, `cave`) are the same for all three.
 //
 // WHERE THEY GO: nobody sets a spot by hand. Once the hero is standing in the new map, the map is walked out from them on
 // a coarse grid over the enemy pathing's clearance (enemies/nav.js), so only ground you can reach counts (a room behind
@@ -24,7 +28,7 @@ import { propSolids } from '../world/autosolid.js';
 import { scene } from '../engine/renderer.js';
 import { CFG } from '../data/config.js';
 import { SECRET_MAPS, SECRET_KINDS, SECRET_TUNE as T, HOLOCRONS } from '../data/secrets.js';
-import { holocronProp, caveProp, meditateProp } from '../world/secret-props.js';
+import { meditateProp } from '../world/secret-props.js';
 import { navClearance, navNearestOpen, buildNav } from '../enemies/nav.js';
 import { moundY } from '../world/collision.js';
 import { hazardContains } from '../world/hazards.js';
@@ -41,6 +45,13 @@ import { burst } from '../fx/particles.js';
 import { S, sfx } from '../audio/sfx.js';
 import { event } from '../audio/events.js';
 import { V3 } from '../utils.js';
+import { FINDS, SAYS, insideOf, recordAt } from '../data/finds.js';
+import { findProp } from '../world/find-props.js';
+import { themeFor } from '../data/worlds.js';
+import { comms, dropComms } from './story.js';
+
+// a kind as this hero knows it (data/finds.js): its words, its colour, what it pays
+export const kindFor = (kind, hero = G.hero) => (FINDS[hero] && FINDS[hero][kind]) || SECRET_KINDS[kind];
 
 const St = { want: false, list: [], near: null, sit: null, shownKey: '', restored: false, level: null };
 let el = null;
@@ -115,7 +126,10 @@ function place(){
   if (cells.length < 8) return;
   const r = dice(L.layout), far = Math.max(...cells.map(c => c.d)) || 1;
   // each cell's score: far from the start, hemmed in, a little luck (the luck is fixed per map)
-  for (const c of cells) c.s = c.d / far + c.nook * 0.22 + r() * 0.25;
+  for (const c of cells){
+    c.s = c.d / far + c.nook * 0.22 + r() * 0.25;
+    if (map.keepOff && map.keepOff.some(([x, z, R]) => Math.hypot(c.x - x, c.z - z) < R)) c.clear = 0;
+  }
   const taken = [], minApart = span * T.spread * (shared.arenaBig ? 0.5 : 1), minStart = span * T.fromStart * (shared.arenaBig ? 0.25 : 1);
   const kinds = ['holocron', 'cave', 'meditate'].filter(k => map[k]);
   for (const kind of kinds){
@@ -147,24 +161,25 @@ function placeSpots(map){
   }
 }
 function build(kind, map, c, spot){
-  const id = St.level.layout + ':' + (spot ? spot.id + ':' : '') + kind, col = SECRET_KINDS[kind].col;
-  const found = secretFound(id);
-  if (found && kind !== 'meditate') return;   // a holocron taken, a cave harvested: gone from this map for good
-  // the cave turns its mouth toward the open side (the way you'll walk up)
+  const id = St.level.layout + ':' + (spot ? spot.id + ':' : '') + kind;
+  const found = secretFound(id), page = kind === 'holocron' ? (spot ? spot.page : map.holocron) : null;
+  // a cave's mouth, a helmet's face: turned toward the open side (the way you'll walk up)
   let face = 0;
-  if (kind === 'cave'){
+  if (kind !== 'meditate'){
     let best = -1;
     for (let k = 0; k < 8; k++){ const a = k * Math.PI / 4, v = navClearance(c.x + Math.sin(a) * 4, c.z + Math.cos(a) * 4); if (v > best){ best = v; face = a; } }
   }
-  const P = kind === 'holocron' ? holocronProp(col) : kind === 'cave' ? caveProp(col, face) : meditateProp(col);
+  const P = kind === 'meditate' ? meditateProp(SECRET_KINDS.meditate.col)
+    : findProp(G.hero, kind, { face, page, record: recordAt(G.hero, page), theme: themeFor(St.level), spent: found });
+  if (!P) return;
   const y = floorAt(c.x, c.z);
   P.g.position.set(c.x, y, c.z);
   (shared.arenaGroup || scene).add(P.g);
-  const sol = P.solids.map(s => ({ x: c.x + s.x, z: c.z + s.z, r: s.r, h: y + s.h }));
+  const sol = P.solids.map(s => ({ x: c.x + s.x, z: c.z + s.z, r: s.r, h: y + s.h, ...(s.after ? { after: y + s.after } : {}) }));
   for (const s of sol) solids.push(s);
-  // and whatever of it the boulders don't hold (the holocron's plinth, the cave's roof, a boulder's flank) (world/autosolid.js)
+  // and whatever of it the boulders don't hold (the cave's roof, a boulder's flank) (world/autosolid.js)
   for (const s of propSolids(P.g)){ solids.push(s); sol.push(s); }
-  St.list.push({ id, kind, x: c.x, z: c.z, y, face, P, solids: sol, found, page: kind === 'holocron' ? (spot ? spot.page : map.holocron) : null, sensed: false, spot: !!spot });
+  St.list.push({ id, kind, x: c.x, z: c.z, y, face, P, solids: sol, found, page, sensed: false, spot: !!spot, taken: found && kind !== 'meditate' });   // (taken on an earlier visit: it stands there, bare)
 }
 
 /* ---------------- using them ---------------- */
@@ -183,7 +198,7 @@ function pickNear(){
 function verb(s){
   if (s.kind === 'meditate' && hostilesIn(s.x, s.z, T.calm)) return 'TOO CLOSE TO A FIGHT';
   if (s.kind === 'meditate' && St.restored && s.found) return 'MEDITATE (RESTED)';
-  return SECRET_KINDS[s.kind].verb;
+  return kindFor(s.kind).verb;
 }
 onInteract(() => {
   const s = St.near;
@@ -192,23 +207,30 @@ onInteract(() => {
   take(s);
   return true;
 }, () => !!St.near && !St.near.taken && secretsHere() && !G.hub);
-// a holocron or a cave: taken at once
+// a holocron or a cave: taken at once. What it was goes; what it stood on stays (world/find-props.js)
 function take(s){
   s.taken = true; St.near = null;
-  const first = noteSecret(s.id, s.kind);
-  const at = new THREE.Vector3(s.x, s.y + 1.3, s.z), K = SECRET_KINDS[s.kind];
+  const K = kindFor(s.kind), first = noteSecret(s.id, s.kind, K.pays);
+  const at = new THREE.Vector3(s.x, s.y + 1.3, s.z);
   burst(at, K.col, 26, 5, 4, 0.9);
   S.reward(1);
   if (s.kind === 'holocron'){
-    const page = HOLOCRONS.find(h => h.id === s.page);
-    if (page) codexMeet(page.id);
+    const mine = recordAt(G.hero, s.page), page = mine || HOLOCRONS.find(h => h.id === s.page);
+    if (page){
+      codexMeet(page.id);
+      // its first words, said here and now (this screen only: each player's finds are their own)
+      dropComms('find'); comms([{ who: G.hero === 'mando' ? SAYS.mando : mine ? mine.name.replace(/^.*"(.+)"$/, '$1') : 'THE HOLOCRON', say: page.lines[0] }], { remote: true, tag: 'find' });
+    }
     showBanner(K.found, page ? page.name + ' · in the codex' : '', 2.6);
   } else {
-    const shards = Object.keys(profileOf().secrets || {}).filter(k => k.endsWith(':cave')).length;
-    showBanner(K.found, G.hero === 'jedi' ? 'Kyber for the workbench · ' + shards + ' harvested' : 'A crystal from the deep rock', 2.6);
+    const n = Object.keys(profileOf().secrets || {}).filter(k => k.endsWith(':cave')).length, inside = insideOf(G.hero, n);
+    if (inside) showBanner(K.found, inside, 2.2 + inside.length * 0.035, { kicker: n + ' ' + K.count.toUpperCase() });
+    else showBanner(K.found, 'Kyber for the workbench · ' + n + ' ' + K.count, 2.6);
   }
-  if (first) floater(at, paidWord(s.kind), '#ffd24a');
-  St.list.splice(St.list.indexOf(s), 1);
+  if (first) floater(at, paidWord(K.pays), '#ffd24a');
+  s.found = true;
+  if (s.P.take){ s.P.take(); for (const sol of s.solids) if (sol.after) sol.h = sol.after; return; }
+  St.list.splice(St.list.indexOf(s), 1);   // (the plain shapes, where the modelled ones didn't load: the whole of it goes)
   s.P.g.parent && s.P.g.parent.remove(s.P.g);
   for (const sol of s.solids){ const i = solids.indexOf(sol); if (i >= 0) solids.splice(i, 1); }
   if (s.solids.length && !s.spot) buildNav();
@@ -265,7 +287,7 @@ export function updateSecrets(dt){
   }
 }
 
-/* the codex's HOLOCRONS tab follows your heroes' finds (a new save slot's codex starts empty: game/codex.js) */
+/* the codex's LOST & FOUND tab follows your heroes' finds, each hero's own (a new save slot's codex starts empty: game/codex.js) */
 export function syncHolocronPages(){
   for (const h of ['jedi', 'mando', 'trooper']){
     const found = profileOf(h).secrets || {};
@@ -273,7 +295,7 @@ export function syncHolocronPages(){
       if (!id.endsWith(':holocron')) continue;
       const [layout, spot] = id.split(':'), map = SECRET_MAPS[layout];
       const page = map && (map.spots ? (map.spots.find(s => s.id === spot) || {}).page : map.holocron);
-      if (page) codexQuiet(page);
+      if (page) codexQuiet((recordAt(h, page) || {}).id || page);
     }
   }
 }

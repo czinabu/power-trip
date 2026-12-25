@@ -53,7 +53,7 @@ import { chapterAt, askChoice } from './campaign.js';
 import { sideChoice, sideChoiceDue } from './alignment.js';
 import { SIDE_BY_ID } from '../data/side-quests.js';
 import { ALLY_COLOR, addFriendRing, updateFriendRing, makeFriendTag } from '../fx/friend.js';
-import { spawnSquad, addSquadmate, noteGuests, squadIn, squadStanding, allies } from '../allies/squad.js';
+import { spawnSquad, addSquadmate, noteGuests, squadIn, squadStanding, allies, regroupSquad } from '../allies/squad.js';
 import { SQUAD } from '../data/allies.js';
 import { collideSolids } from '../world/collision.js';
 import { players, targetable } from '../player/players.js';
@@ -131,6 +131,7 @@ export function startMission(id = 'refuge', fromObjective = 0, guest = false, op
     G.waveTotal = def.kit; checkUnlocks();                 // a mid-run kit: forms, Force jump / jetpack boosters, dual blasters
     G.waveTotal = def.foeTier || 0;   // ...but foes as tough as the first wave (HP and elite odds climb with waveTotal); an arcade contract's threat sets its own
   }
+  if (opts.retry) shared.opening.stop();   // (a place they know: no first picture of it, game/first-picture.js)
   resetLineups(!!opts.retry);   // (game/lineups.js: a fresh deck, nobody met yet)
   const rawDef = def;   // (the medals' par is worked out on the mission as written: data/medals.js spreads it itself)
   def = spreadDef(def);   // on a map built wider than it was laid out, its points move with the map (world/spread.js)
@@ -142,7 +143,7 @@ export function startMission(id = 'refuge', fromObjective = 0, guest = false, op
   medalsBegin(rawDef, !!opts.retry);   // the medals' count (game/medals.js): a retry keeps it running
   const at = (fromObjective && def.objectives[fromObjective].start) || def.start, st = at && roomToLook(at);   // a retry may begin further along (and room for the camera behind them: game/blocking.js)
   shared.secretFrom = def.start || st || null;   // where the map's secrets are walked out from (game/secrets.js): the same for every player and every retry
-  if (st){ playerPos().set(st[0], 0, st[1]); G.yaw = player.faceYaw = st[2] || 0; }
+  if (st){ playerPos().set(st[0], 0, st[1]); G.yaw = player.faceYaw = st[2] || 0; regroupSquad(); }   // (the trooper's clones come along: startLevel called them in where the map begins)
   noteGuests(ch && ch.guests);   // (both screens: a co-op guest draws them by name, allies/squad.js syncNetSquad)
   if (guest){   // co-op guest: the host runs the objectives; this browser shows them (coopMissionSync)
     const fresh = G.coopJoin;   // (joining from the menu, not back in after a dropped link)

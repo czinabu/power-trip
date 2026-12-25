@@ -13,6 +13,9 @@
 .cx-list{overflow-y:auto;display:flex;flex-direction:column;gap:4px;padding-right:4px}
 .cx-item{display:flex;align-items:center;gap:8px;padding:9px 12px;border:1px solid var(--edge);border-radius:var(--r);background:rgba(255,255,255,.025);
   font:700 14px/1.1 var(--font-ui);letter-spacing:1.5px;color:var(--ink-soft);cursor:pointer;flex:none}
+.cx-group{display:flex;justify-content:space-between;align-items:baseline;padding:10px 4px 2px;font-size:12px;letter-spacing:.12em;color:var(--ink-dim)}
+.cx-group:first-child{padding-top:0}
+.cx-group i{font-style:normal;font-variant-numeric:tabular-nums}
 .cx-item:hover{border-color:var(--edge-mid);color:var(--ink)}
 .cx-item.on{border-color:var(--edge-lit);background:rgba(92,198,255,.1);color:var(--ink)}
 .cx-item.locked{color:var(--ink-faint);border-style:dashed}
@@ -64,6 +67,7 @@
   .cx-body{display:flex;flex-direction:column;gap:10px}
   .cx-list{flex-direction:row;overflow-x:auto;overflow-y:hidden;padding:0 0 4px;flex:none}
   .cx-item{white-space:nowrap}
+  .cx-group{flex:none;align-self:center;gap:8px;padding:0 6px}
   .cx-view{display:flex;flex-direction:column;gap:12px}
   .cx-stage{height:300px;flex:none}
   .cx-info{overflow:visible}

@@ -1,7 +1,8 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // OPEN ZONE LIFE SMOKE TEST: boots the BUILT game (dist/index.html), goes into the old city of Jedha as each hero and
 // checks what lives there (data/zone-jedha.js):
-//   · the secrets stand at their hand-set spots; a holocron taken opens its own page in the codex and stays found;
+//   · the secrets stand at their hand-set spots; a holocron (or what the hero finds in its place) opens its own page in
+//     the codex and stays found;
 //   · a district's patrol comes once a hero has walked it a while, never at the gate, and is let go once left far behind;
 //   · a quest end to end: F at the giver starts it, its steps are on the HUD, lamps are lit with F, the foes waiting are
 //     beaten, and back at the giver it counts as a side mission won;
@@ -65,7 +66,7 @@ for (const hero of HEROES){
       check(await page.evaluate(() => document.getElementById('secp').classList.contains('on')), `${hero}: the holocron's prompt shows`);
       await tapF();
       check(await until(() => !!(GAME.PROFILE.profileOf().secrets || {})['zoJedha:holo-gate:holocron'], null, 10000), `${hero}: the holocron is found, and kept on the profile`);
-      check(await page.evaluate(() => { try { return !!JSON.parse(localStorage.getItem('sw_codex') || '{}')['holo-pilgrim']; } catch(e){ return false; } }), `${hero}: its own page opens in the codex`);
+      check(await page.evaluate((id) => { try { return !!JSON.parse(localStorage.getItem('sw_codex') || '{}')[id]; } catch(e){ return false; } }, { jedi: 'holo-pilgrim', mando: 'beskar-pilgrim', trooper: 'tags-pilgrim' }[hero]), `${hero}: the hero's own page for it opens in the codex`);
     }
 
     // PATROLS: none at the gate; in the square one comes, and it's let go once left far behind

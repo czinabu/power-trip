@@ -664,7 +664,7 @@ function armourKit(k, w, kit){
    out to go over plates and a bucket */
 function robes(k, B){
   if (!dressed('robe')) return;
-  dress(k, 'robe', ['outer', 'cowl', 'hood'], null, { ...B, chest: (B.chest || 1) * 1.12, deep: (B.deep || 1) * 1.16, arm: (B.arm || 1) * 1.16, hips: (B.hips || 1) * 1.12, leg: 1.1, head: (B.head || 1) * 1.2 });
+  dress(k, 'robe', ['outer', 'hood'], null, { ...B, chest: (B.chest || 1) * 1.12, deep: (B.deep || 1) * 1.16, arm: (B.arm || 1) * 1.16, hips: (B.hips || 1) * 1.12, leg: 1.1, head: (B.head || 1) * 1.2 });
 }
 
 /* what a bare head may wear (data/foe-looks.js hat): 'goggles' pushed up on the brow, a cloth 'band' round the head */
@@ -1189,7 +1189,7 @@ export const MODELS = {
   },
   // PURGE LANCER — a lean purge trooper in a short cape, an electro-pike carried point-forward, a finned crest (lancer)
   lancer(k, t){
-    if (imperial(k, t, { helm: 'purge', paint: PURGE_PAINT, build: { chest: 0.96, arm: 0.96 }, crown: (k, h) => { for (const s of [-1, 1]) k.add(shard(0.035, 0.2, 0.1), 'armor2', h, [0.05*s, 0.35, -0.03], [-0.4, 0, 0.25*s]); }, arm: (k, b) => {
+    if (imperial(k, t, { helm: 'purge', paint: PURGE_PAINT, build: { chest: 0.96, arm: 0.96 }, crown: (k, h) => { if (k.kit !== 4) for (const s of [-1, 1]) k.add(shard(0.035, 0.2, 0.1), 'armor2', h, [0.05*s, 0.35, -0.03], [-0.4, 0, 0.25*s]); }, arm: (k, b) => {
       cape(k, [[-0.25,0],[0.25,0],[0.31,-0.9],[0,-1.0],[-0.31,-0.9]], [0, 1.8, -0.2], 0.1);
       sideArm(k, 1, -1, [-0.2, 0, 0.03]); weaponArm(k, t, 1);
     } })) return;

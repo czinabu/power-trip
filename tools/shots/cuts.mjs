@@ -6,7 +6,7 @@
 //   moves: comma list of string, right, left, low, lowR, stab, spin (default all). Each move presses its cut twice, so a
 //   grip with variants (data/poses.js SWING_VARIANTS) shows both takes.
 // Writes <out-dir>/<form>-<grip>-<move>/NNN.jpg, filmed from in front and to the weapon side of the hero (VIEW=0..0.5
-// turns the camera from dead ahead round to square off the weapon side; PROBE=1 prints the arm and blade each frame).
+// turns the camera from dead ahead round to square off the weapon side; PROBE=1 prints the arm and blade each frame; LOOK='{"outerRobe":"on"}' adds customizer picks).
 import { chromium } from 'playwright';
 import { mkdirSync, writeFileSync } from 'fs';
 import { fileURLToPath, pathToFileURL } from 'url';
@@ -20,16 +20,16 @@ const VIEW = +(process.env.VIEW || 0.38);   // where the camera stands: 0 = dead
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const page = await browser.newPage({ viewport: { width: 480, height: 440 } });
-await page.addInitScript((grip) => {
+await page.addInitScript(([grip, look]) => {
   const real = performance.now.bind(performance), rRAF = window.requestAnimationFrame.bind(window);
   let frozen = null, queue = [];
   performance.now = () => frozen == null ? real() : frozen;
   window.requestAnimationFrame = cb => { if (frozen == null) return rRAF(cb); queue.push(cb); return queue.length; };
   window.__freeze = () => { frozen = real(); };
   window.__step = ms => { frozen += ms; const q = queue; queue = []; for (const cb of q) cb(frozen); };
-  try { localStorage.setItem('sw_fullscreen', '0'); localStorage.setItem('jpt_quality', 'low'); localStorage.setItem('sw_camp_jedi', '1'); localStorage.setItem('sw_trained_jedi', '1'); localStorage.setItem('sw_sabergrip', grip === 'mixed' ? 'regular' : grip); localStorage.setItem('sw_dualgrip', grip === 'reverse' ? '2' : grip === 'mixed' ? '1' : '0'); } catch(e){}
+  try { localStorage.setItem('sw_fullscreen', '0'); localStorage.setItem('jpt_quality', 'low'); if (look) localStorage.setItem('sw_look', '{"jedi":' + look + '}'); localStorage.setItem('sw_camp_jedi', '1'); localStorage.setItem('sw_trained_jedi', '1'); localStorage.setItem('sw_sabergrip', grip === 'mixed' ? 'regular' : grip); localStorage.setItem('sw_dualgrip', grip === 'reverse' ? '2' : grip === 'mixed' ? '1' : '0'); } catch(e){}
   Element.prototype.requestPointerLock = function(){ return Promise.reject(new DOMException('shots', 'NotSupportedError')); };
-}, GRIP);
+}, [GRIP, process.env.LOOK]);
 page.on('pageerror', e => console.log('page error', e.message));
 if (process.env.PROBE){ page.on('console', m => { if (m.text().startsWith('probe')) console.log(m.text()); }); await page.addInitScript(() => { window.__probe = true; }); }
 await page.goto(pathToFileURL(process.env.DIST || path.join(root, 'dist/index.html')).href);

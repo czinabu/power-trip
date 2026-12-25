@@ -112,7 +112,7 @@ async function load(){
     const gear = pieces.map(m => {
       // hero__material__piece__slot-variant+variant: the outfit slot (and the variants of it) the piece stands in for
       // (tag&tag: a piece that also needs another slot's variant, as a signet is shaped to the shoulder it is on).
-      // A fifth part, slot-variant or !slot-variant, asks for (or bars) a choice in another slot as well (index.js)
+      // A fifth part, slot-variant+variant or !slot-variant+variant, asks for (or bars) a choice in another slot as well (index.js)
       const [hero, mat, piece, tag, when] = m.name.split('__'), [[slot, vars], also] = (tag || '').split('&').map(t => t.split('-'));
       return { hero, mat, piece, slot: slot || null, variants: vars ? vars.split('+') : [], also: also ? { slot: also[0], variants: also[1].split('+') } : null, when: when || null, ...take(m, hero) };
     });

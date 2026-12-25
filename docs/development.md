@@ -109,6 +109,22 @@ every mode and on each co-op screen. So a new kind of payment is a number in `RA
 the next mission are worked out from the same rules in `src/game/next-up.js` (cards, panels, the hub's lists) and
 `src/game/chapter-pays.js` (the briefing), so never write a prize into a mission's own data. `npm run smoke:payoff` checks it.
 
+**Ranks and prizes.** A hero's ladder is data in `src/data/profile.js`. The big ranks (`ranks`) open cards and are what the
+rest of the game asks for; the small ones between them (`steps`) ask for rank XP alone and bring only a look, so they can be
+added, moved or renamed freely. Past the top rank the crest gains a level for every `CREST.step` XP (`src/data/crest.js`
+draws it). What a rank brings to wear is in `src/data/rank-looks.js`. The rule for all of it: a prize is a look, never a
+number, so two players in co-op stand level whatever they have won.
+- *A new prize* is one option with an `earn` rule on its row (`src/data/saber-parts.js` lists the rules; the Mando's and the
+  trooper's rows are in `beskar-forge.js` and `trooper-locker.js`), and its model
+  ([tools/blender](../tools/blender/README.md)). The notes, the results screen and PROFILE › PRIZES (`src/ui/prizes-ui.js`)
+  pick it up by themselves.
+- *Something new to count* (a kind of win) also needs a row in `src/data/prize-rows.js`.
+- *What the maps hide* depends on the hero (`src/data/finds.js`): the Jedi's holocrons and kyber, the Mando's lost beskar and
+  lockboxes, the trooper's fallen brothers and supply caches, all at the same spots (`src/data/secrets.js`). The game picks
+  the spots itself; where a rock is drawn wider than what stops you, add it to the map's `keepOff` so none ends up inside it.
+
+`npm run smoke:prizes` checks the page, what each prize asks, and that an older profile keeps everything it had.
+
 **Movement and combat feel.** Grounded movement and parkour (air control, landings, mantle and vault, ledge hang,
 wall-run, sprint and slide, turning), the gait and standing footwork are tuned in `src/data/movement.js`; the code is
 `src/player/parkour.js` and `locomotion.js`. The run and jump are shaped by motion capture (`src/data/mocap.js`, made

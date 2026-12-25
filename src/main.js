@@ -318,7 +318,7 @@ function tick(ts){
   updateRoutes(frozen ? 0 : dt);   // the hero's own way through the map: the high line, the Force path, the squad's positions (game/routes.js)
   updateBarks(G.paused || G.skillSelect ? 0 : rawDt, G.mode === 'play' && !G.cutscene && !G.paused && !G.skillSelect && !showcaseActive());   // mid-fight lines over the speakers' heads (fx/barks.js)
   // squadmates, foes, a boss or a partner standing between the lens and the hero turn see-through (world/charfade.js)
-  { const pp = player.group.position; updateCharFade(camera.position, pp.x, pp.y, pp.z, shared.lensCut ? 1 : rawDt, G.mode === 'play' && !G.cutscene && !G.paused && !G.sbPlan && !G.sbMenu && !killCamOn(), duelFoe(pp)); shared.lensCut = false; }
+  { const pp = player.group.position; updateCharFade(camera.position, pp.x, pp.y, pp.z, shared.lensCut ? 1 : rawDt, G.mode === 'play' && (!G.cutscene || shared.opening.shot) && !G.paused && !G.sbPlan && !G.sbMenu && !killCamOn(), duelFoe(pp)); shared.lensCut = false; }
   MUSIC.updateState();   // adaptive score follows the fight (menu → combat → boss surge → victory/death)
   updateAudio(rawDt);    // saber hum, jetpack, flamethrower, ambience, muffle
   // the blades' streaks last of all, off every blade where it is now (posed, cut-scened, framed), so a streak never
@@ -409,6 +409,9 @@ Object.assign(window.GAME, { FORMS, setLoadout });
 /* every map's level, for the art capture tool (tools/shots/maps.mjs): build any arena in place and frame it */
 import { buildArena, arenaBuilt } from './world/arena.js';
 arenaBuilt.push(resetCameraRig);   // (a new place: the view cuts to the hero in it)
+import { aimPicture, pictureAt, pictureNow, armPicture } from './game/first-picture.js';
+arenaBuilt.push(armPicture);   // (...and it opens on a picture of the place)
+Object.assign(window.GAME, { picture: { aim: aimPicture, at: pictureAt, now: pictureNow } });   // (for tests)
 import { findClearSpawn, edgeSpawn, solidsChanged, sweepSolids, sweepT } from './world/collision.js';
 bindWalls((ax, ay, az, bx, by, bz) => sweepSolids(ax, ay, az, bx, by, bz) ? sweepT : 1);   // what stands between you and a sound (audio/space.js)
 import { TRAINING_LEVELS } from './data/tutorial.js';
@@ -493,12 +496,13 @@ Object.assign(window.GAME, { raids: RAIDS_RT });   // the raids (data/raids.js):
 Object.assign(window.GAME, { readout: { reset: resetReadout, hit: (n, by) => noteDamage(n, null, by ? { src: by } : null), beatenBy } });   // what beat you (tools/smoke/payoff.mjs)
 Object.assign(window.GAME, { words: { up: wordUp, stats: wordStats, clear: clearWords, say: sayWord, big: sayBig, hit: hitNumber, rank: calloutRank, cfg: CALLOUTS } });   // one word at a time (fx/floaters.js, data/callouts.js), for tests
 import './ui/payoff-ui.js';   // what a run paid, on its results screen, and the closest prize (game/payoff.js, game/next-up.js)
+import { book as prizeBook } from './ui/prizes-ui.js';   // every prize a hero can win, and what each asks (PROFILE › PRIZES)
 import { payoff } from './game/payoff.js';
 import { closestPrize, nextMission, winPays, payLine } from './game/next-up.js';
 import { chapterPays } from './game/chapter-pays.js';
 import { prizeShots } from './ui/prize-shots.js';
 import { victory } from './game/summary.js';
-Object.assign(window.GAME, { payoff: { get ledger(){ return payoff(); }, closestPrize, nextMission, winPays, payLine, chapterPays, prizeShots, victory } });   // for tests (tools/smoke/payoff.mjs)
+Object.assign(window.GAME, { payoff: { get ledger(){ return payoff(); }, closestPrize, nextMission, winPays, payLine, chapterPays, prizeShots, victory }, prizeBook });   // for tests (tools/smoke/payoff.mjs, prizes.mjs)
 import * as routeData from './data/routes.js';
 import { routePlan, hasRoutes } from './world/routes.js';
 import { updateRoutes, resetRoutes, routesInfo } from './game/routes.js';

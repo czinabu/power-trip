@@ -15,8 +15,9 @@ import { WORTH } from '../data/payoff.js';
 import { partEarned } from '../data/saber-parts.js';
 import { earnableOf } from '../data/hero-benches.js';
 import { optionOpen } from './wardrobe.js';
-import { profileOf, track, rankNeeds } from './profile.js';
+import { profileOf, ladder, rungOf, rungNeeds } from './profile.js';
 import { partWords } from './next-up.js';
+import { lookOfRank } from '../data/rank-looks.js';
 
 const KIT = { jedi: () => [JEDI_AUTO, JEDI_STORE], mando: () => [MANDO_AUTO, MANDO_STORE], trooper: () => [TROOPER_AUTO, TROOPER_STORE] };
 // 'FORCE JUMP II · HOLD' reads Force Jump II
@@ -39,6 +40,6 @@ export function chapterPays(c, last = false, hero = G.hero){
     ng: last && !gate && G.ngPlus > 0 ? { ...p.ng, best: Math.max((p.ng || {}).best || 0, G.ngPlus) } : p.ng };
   const parts = earnableOf(hero).filter(([, x]) => !partEarned(p, x.earn) && partEarned(q, x.earn)).map(([row, x]) => partWords(hero, row, x));
   const looks = (CUSTOMIZE[hero] || []).reduce((n, row) => n + row.options.filter(o => (o.unlock === id || (last && !gate && o.unlock === 'won')) && !optionOpen(hero, row, o)).length, 0);
-  const R = track(hero).ranks[p.rank + 1];
-  return { xp, first, rank: R && rankNeeds(hero, q, p.rank + 1).every(n => n.ok) ? R.nm : null, gives, parts, looks };
+  const up = rungOf(hero, p) + 1, R = ladder(hero)[up] && rungNeeds(hero, q, up).every(n => n.ok) ? ladder(hero)[up] : null;
+  return { xp, first, rank: R ? R.nm : null, gives, parts, looks: looks + (R && lookOfRank(hero, R.id) ? 1 : 0) };
 }

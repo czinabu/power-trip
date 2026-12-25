@@ -19,9 +19,9 @@ import { buildBoss } from '../boss/mesh.js';
 import { castPreview } from '../game/cast.js';
 import { svgIcon } from './icons.js';
 import { G } from '../state.js';
-import { holocronCube } from '../world/secret-props.js';
 import { syncHolocronPages } from '../game/secrets.js';
 import { dressType } from '../enemies/look.js';
+import { findModel } from '../world/find-props.js';
 
 const panel = document.getElementById('codex');
 const btn = document.getElementById('cxtoggle');
@@ -84,11 +84,11 @@ function buildModel(E, k){
     g = buildEnemyMesh({ model: d.model, color: d.color, eye: d.eye, cloth: d.cloth, scale: d.scale || 1, ranged: d.role !== 'jedi', weapon: d.weapon, look: d.look }, { seed: 5, wear: 0.15 });
     if (d.look && g.userData.bladeGlow) g.userData.bladeGlow.material.color.setHex(0x3aff8c);
   } else if (E.kind === 'cast') g = castPreview(E.name);
-  else if (E.kind === 'holocron'){ g = holocronCube(0x7fd8ff, 0.7); g.position.y = 1.1; }   // (the one the story maps hide: world/secret-props.js)
+  else if (E.kind === 'find') g = findModel(E);   // (as it stands on the map: world/find-props.js)
   if (!g) g = new THREE.Group();
   const holder = new THREE.Group();
   holder.add(g);
-  const m = { holder, g, F: {}, ...measure(holder) };
+  const m = { holder, g, F: {}, broad: E.kind === 'find', ...measure(holder) };
   _models.set(key, m);
   return m;
 }
@@ -151,7 +151,7 @@ function fit(){
   const { top, foot, r } = cur, tall = top - foot;
   const lo = foot - 0.2 - tall * 0.08, hi = top + 0.15 + tall * 0.08;   // the foot sits clear of the look picker
   const mid = (lo + hi) / 2, half = Math.max((hi - lo) / 2, 1.3);
-  const reach = Math.min(r, tall * 0.36 + 0.25);
+  const reach = Math.min(r, tall * (cur.broad ? 0.52 : 0.36) + 0.25);   // (a cairn is as broad as it is tall)
   const d = Math.max(half / TAN, (reach * 1.06 + 0.1) / (TAN * cam.aspect)) + reach * 0.5;   // the near side stands closer than the axis
   cam.position.set(0, mid + d * 0.04, d); cam.lookAt(0, mid, 0);
 }
@@ -192,11 +192,15 @@ function build(){
   initStage(document.getElementById('cxcanvas'));
   document.getElementById('cxclose').addEventListener('click', (e) => { e.stopPropagation(); setCodex(false); });
 }
+// a tab's entries, in order: under headings (LOST & FOUND has one a hero), the hero's own first
+const rowsOf = (id) => { const L = CODEX.filter(e => e.tab === id); return [...L.filter(e => e.hero === G.hero), ...L.filter(e => e.hero !== G.hero)]; };
 function renderList(){
-  const rows = CODEX.filter(e => e.tab === tab);
+  const rows = rowsOf(tab);
+  let group = null;
   document.getElementById('cxlist').innerHTML = rows.map(e => {
-    const m = codexMet(e.id);
-    return `<div class="cx-item${m ? '' : ' locked'}${e.id === sel ? ' on' : ''}" data-id="${e.id}">${m ? esc(e.name) : svgIcon('lock', 'lk') + '? ? ?'}${m && codexFresh(e.id) ? '<b class="cx-new">NEW</b>' : ''}</div>`;
+    const m = codexMet(e.id), head = e.group && e.group !== group ? `<div class="cx-group">${esc(e.group)}<i>${rows.filter(r => r.group === e.group && codexMet(r.id)).length} / ${rows.filter(r => r.group === e.group).length}</i></div>` : '';
+    group = e.group;
+    return head + `<div class="cx-item${m ? '' : ' locked'}${e.id === sel ? ' on' : ''}" data-id="${e.id}">${m ? esc(e.name) : svgIcon('lock', 'lk') + '? ? ?'}${m && codexFresh(e.id) ? '<b class="cx-new">NEW</b>' : ''}</div>`;
   }).join('');
   for (const s of document.querySelectorAll('#cxtabs span')){
     s.classList.toggle('on', s.dataset.tab === tab);
@@ -213,7 +217,7 @@ function renderEntry(){
   lk.style.visibility = met && L.length > 1 ? 'visible' : 'hidden';
   document.getElementById('cxlk').innerHTML = esc(L[look].name || '') + ' <i>' + (look + 1) + ' / ' + L.length + '</i>' + (L[look].note ? '<em>' + esc(L[look].note) + '</em>' : '');
   if (!met){
-    info.innerHTML = E.holocron ? `<div class="cx-name dim">? ? ?</div><div class="cx-lore">Not found yet. Holocrons hide in the quiet corners of the story maps: walk off the path and listen for the hum.</div>`
+    info.innerHTML = E.lost ? `<div class="cx-kick">${esc(E.kicker)}</div><div class="cx-name dim">? ? ?</div><div class="cx-lore">${esc(E.lost)}</div>`
       : `<div class="cx-name dim">? ? ?</div><div class="cx-lore">${E.ally ? 'Not met yet.' : 'Not encountered yet.'} Keep playing to fill this page.</div>`;
     return;
   }
@@ -221,7 +225,7 @@ function renderEntry(){
     ${E.threat ? '<div class="cx-threat">THREAT ' + pips(E.threat) + '</div>' : ''}
     <div class="cx-lore">${esc(E.lore)}</div>
     ${E.weapons ? '<div class="cx-sec"><h4>' + (E.ally ? 'CARRIES' : 'WEAPONS') + '</h4><div class="cx-chips">' + E.weapons.map(w => '<span>' + esc(w) + '</span>').join('') + '</div></div>' : ''}
-    <div class="cx-cols">${list('WATCH FOR', E.watch)}${list('HOW TO BEAT IT', E.beat)}${list('IN THE FIELD', E.field)}${list('WORKING WITH THEM', E.tips)}${list('THE RECORDING', E.lines)}</div>`;
+    <div class="cx-cols">${list('WATCH FOR', E.watch)}${list('HOW TO BEAT IT', E.beat)}${list('IN THE FIELD', E.field)}${list('WORKING WITH THEM', E.tips)}${list(E.says, E.lines)}</div>`;
   if (codexFresh(sel)){ codexRead(sel); renderList(); refreshButton(); }
 }
 function pick(id){
@@ -230,12 +234,12 @@ function pick(id){
 }
 function setTab(id){
   tab = id;
-  const rows = CODEX.filter(e => e.tab === tab);
+  const rows = rowsOf(tab);
   pick((rows.find(e => codexFresh(e.id)) || rows.find(e => codexMet(e.id)) || rows[0]).id);
 }
 
 export function setCodex(open){
-  if (open) syncHolocronPages();   // (the holocrons your heroes found, in this save slot's codex too)
+  if (open) syncHolocronPages();   // (what your heroes found on the maps, in this save slot's codex too)
   if (open && !built) build();
   panel.classList.toggle('open', open);
   if (!open) return;

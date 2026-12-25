@@ -5,9 +5,8 @@
 // parts out.
 //
 // PARTS ARE EARNED, AND KEPT, exactly as the workbench's are: `earn` reads the trooper's persistent profile (one ask per
-// part, the same asks as data/saber-parts.js: chapter / won / duels / missions / arcade / waves, and the squad's own:
-// revives / squadWaves), so a part outlives every
-// run and NEW GAME. An option with `unlock` instead is one of the campaign's chapter looks (data/customize.js), kept here
+// part, the same asks as data/saber-parts.js, and the squad's own: revives / squadWaves), so a part outlives every run and
+// NEW GAME. An option with `unlock` instead is one of the campaign's chapter looks (data/customize.js), kept here
 // because it belongs in the locker. No `earn` and no `unlock`: in the locker from the first day.
 //
 // TWO SIDEGRADES, THE SAME GUARDRAIL AS A KYBER CRYSTAL. The POWER PACK changes the trooper's own numbers (`fx` on
@@ -65,6 +64,8 @@ export const PAINTS = [
   { id: 'desert', name: 'Desert',  set: { palette: { plate: 0xcbb48a } }, earn: { arcade: 1 }, line: 'Sand-washed for the dune worlds.' },
   { id: 'jungle', name: 'Jungle',  set: { palette: { plate: 0x7d8462 } }, earn: { waves: 5 }, line: 'Swamp-green, for the long nights on the line.' },
   { id: 'guard',  name: 'Guard red', set: { palette: { plate: 0x9a302b } }, earn: { won: 1 }, line: 'The capital\'s own colour. Worn by the few who came home.' },
+  { id: 'memorial', name: 'Memorial grey', set: { palette: { plate: 0x5b6068, grey: 0xd9d5c6 } }, earn: { tags: 14 }, line: 'Dark grey plate with pale seams. You wear it for fourteen brothers whose tags you carry.' },
+  { id: 'oldguard', name: 'Old guard', set: { palette: { plate: 0xe4d7ae, grey: 0x5a2f26 } }, earn: { missions: 18 }, line: 'Old cream plate, oxblood at the seams. Nobody has been issued this since the first year.' },
   // the RAID's RARE paint (`rare`, data/raids.js): looks only
   { id: 'vessel', name: 'Vessel black', set: { palette: { plate: 0x2c2832, grey: 0x7a5ab0 } }, earn: { raids: 1 }, rare: true, line: 'Black plate with violet seams, the colours of the thing you put back in the dark.' },
   { id: 'warded', name: 'Ward violet', set: { palette: { plate: 0x8a74b8, grey: 0x2a2232 } }, earn: { raids: 5 }, rare: true, line: 'Painted the colour of his wards. The squad knows where you have been.' },
@@ -72,14 +73,22 @@ export const PAINTS = [
   // the mission medals' (data/medals.js)
   { id: 'honour', name: 'Honour blue', set: { palette: { plate: 0x3a5a8c, grey: 0xd0d4da } }, earn: { medals: 20 }, line: 'Deep blue plate with white seams, for a trooper who runs it again and runs it cleaner.' },
   { id: 'victor', name: 'Victor bronze', set: { palette: { plate: 0x9a6a3e, grey: 0x2e2620 } }, earn: { medals: 60 }, line: 'Bronze plate. The company paints it on the ones with a medal for every job.' },
+  { id: 'parade', name: 'Parade', set: { palette: { plate: 0xf4f4f0, grey: 0xb08a3a } }, earn: { medals: 85 }, line: 'White without a mark on it, gold at every seam. You have to be very good to stay that clean.' },
   { id: 'marshal', name: 'Marshal gold', set: { palette: { plate: 0xc29a45, grey: 0x3a3428 } }, earn: { top: 'Marshal Commander' }, legend: true, line: 'Gold plate. The legion knows who wears it.' },
 ];
-// COMPANY MARKINGS: painted in the legion colour (the customizer's LEGION row), over whatever plates he wears
+// COMPANY MARKINGS: painted in the legion colour (the customizer's LEGION row), over whatever plates he wears (the
+// mourning bands and the saber scars are black on any of them)
 export const MARKINGS = [
   { id: 'none',    name: 'Plain',      line: 'Clean plates. Nothing to say who you are.' },
   { id: 'stripes', name: 'Stripes',    earn: { chapter: 'siege' }, line: 'A stripe over the bucket and down each arm.' },
   { id: 'tally',   name: 'Kill tally', earn: { squadWaves: 3 }, line: 'Hash marks on the chest plate, one for every wave the squad came through.' },
   { id: 'sigil',   name: 'Company sigil', earn: { chapter: 'trial-knight' }, line: 'The company\'s winged crest on the chest.' },
+  { id: 'hand',    name: 'Relief hand', earn: { sides: 3 }, line: 'The mark the relief columns paint on: an open hand. People on the ground look for it.' },
+  { id: 'memorial', name: 'Mourning bands', earn: { tags: 4 }, line: 'Black round the bucket and round both arms, for the brothers whose tags you carry.' },
+  { id: 'scars',   name: 'Saber scars', earn: { duels: 5 }, line: 'Burns across the chest, the bucket and one arm, painted where a blade nearly had you.' },
+  { id: 'campaign', name: 'Campaign bars', earn: { missions: 6 }, line: 'A block of bars on the chest and down the bucket, one for each front.' },
+  { id: 'unbroken', name: 'Unbroken ring', earn: { squadWaves: 25 }, line: 'A star with eight dots round it, and none of them missing.' },
+  { id: 'vessel',  name: 'Vessel\'s eye', earn: { raids: 10 }, rare: true, line: 'An eye, wide open. It looked at you first.' },
   { id: 'chevrons', name: 'Marshal\'s chevrons', earn: { top: 'Marshal Commander' }, legend: true, line: 'Three chevrons on the chest and a bar on each shoulder: the Marshal Commander\'s.' },
 ];
 // HELMET GEAR: what's clipped to the bucket
@@ -89,6 +98,10 @@ export const HELMET_GEAR = [
   { id: 'visor',   name: 'Sun visor',  earn: { chapter: 'jakku' }, line: 'A wide brim over the visor, against the glare.' },
   { id: 'antenna', name: 'Comms antenna', earn: { revives: 6 }, line: 'A long whip antenna for the company net.' },
   { id: 'mohawk',  name: 'Painted fin', earn: { squadWaves: 12 }, line: 'A tall fin over the crown, in the legion colour.' },
+  { id: 'lamps',   name: 'Twin lamps', earn: { arcade: 5 }, line: 'A work lamp at each temple, looking where you look.' },
+  { id: 'goggles', name: 'Goggles',    earn: { sides: 6 }, line: 'Pushed up on the brow, for sand and for sparks.' },
+  { id: 'tagchain', name: 'Tag chain', earn: { tags: 8 }, line: 'The tags you brought home, on a chain round the bucket.' },
+  { id: 'siege',   name: 'Siege plates', earn: { waves: 80 }, line: 'Plate over the plate, bolted on for the long nights.' },
   { id: 'command', name: 'Command array', earn: { ng: 1 }, legend: true, line: 'Twin rangefinders and a lit sensor bar over the T. Fitted on the second road.' },
 ];
 // BACKPACK: what he carries over the pack every clone wears
@@ -96,6 +109,11 @@ export const BACKPACKS = [
   { id: 'standard', name: 'Standard pack', line: 'The pack every clone is issued.' },
   { id: 'radio',    name: 'Long-range radio', earn: { chapter: 'hoth' }, line: 'A tall radio pack, its whip antenna up past the bucket.' },
   { id: 'heavy',    name: 'Heavy pack', earn: { revives: 12 }, line: 'A big supply pack with a bedroll and two canisters.' },
+  { id: 'ammo',     name: 'Ammo rack', earn: { caches: 3 }, line: 'Cells and grenades racked where your hand goes, all of it out of the caches.' },
+  { id: 'medic',    name: 'Medic\'s pack', earn: { revives: 25 }, line: 'Bacta, bandages and a rolled litter. You keep getting them back up.' },
+  { id: 'assault',  name: 'Assault pack', earn: { missions: 12 }, line: 'Low, hard and quick, with nothing on it that can catch on a door.' },
+  { id: 'expedition', name: 'Expedition pack', earn: { sides: 9 }, line: 'A month of food, a blanket, a rope and a lamp, for the long way round.' },
+  { id: 'trophy',   name: 'Trophy rack', earn: { duels: 40 }, line: 'Five lightsabers, none of them yours. Their owners came for you first.' },
 ];
 // THE DC-15's STOCK and FINISH (model/weapons.js dc15). The barrel and scope are the rifle's MODULES (data/trooper.js
 // RIFLE_MODS), swapped in the fight with 1: the locker never changes those
@@ -103,12 +121,18 @@ export const STOCKS = [
   { id: 'skeletal', name: 'Butt block', line: 'The short butt block and sling the regular DC-15 ships with.' },
   { id: 'full',     name: 'Full stock', earn: { chapter: 'trial-first' }, line: 'A solid stock with a rubber butt pad.' },
   { id: 'folded',   name: 'Folding frame', earn: { arcade: 1 }, line: 'A skeletal frame folded down the side: short and quick to bring up.' },
+  { id: 'cheek',    name: 'Marksman\'s stock', earn: { arcade: 10 }, line: 'A heavy stock with a rest for the cheek and three spare rounds.' },
+  { id: 'carved',   name: 'Carved stock', earn: { duels: 15 }, line: 'Dark wood, with a notch for every duellist who thought a rifle would be easy.' },
 ];
 export const FINISHES = [
   { id: 'black',  name: 'Gunmetal',  line: 'Factory black.' },
   { id: 'legion', name: 'Legion bands', earn: { missions: 3 }, line: 'Bands in the legion colour round the shroud and the stock.' },
   { id: 'desert', name: 'Desert wrap', earn: { waves: 20 }, line: 'Tan wrap over the body and the shroud.' },
   { id: 'snow',   name: 'Snow wrap',   earn: { chapter: 'hoth' }, line: 'White panels, for the ice fields.' },
+  { id: 'scavenged', name: 'Scavenged', earn: { caches: 7 }, line: 'Hazard tape, field dressing and somebody else\'s side plate. It has never jammed.' },
+  { id: 'shark',  name: 'Shark',       earn: { arcade: 25 }, line: 'Teeth down the barrel and one eye. Gunship crews paint them on for luck.' },
+  { id: 'scorched', name: 'Scorched',  earn: { waves: 40 }, line: 'Fired until the steel turned blue, then gold, and never cleaned.' },
+  { id: 'gate',   name: 'Gate-touched', earn: { raids: 25 }, rare: true, line: 'Black violet, with the ring\'s own marks lit along it. Nobody engraved them.' },
   { id: 'gilded', name: 'Gilded',      earn: { ng: 3 }, legend: true, line: 'Gold inlay over the shroud and receiver. Only the third road gives it up.' },
 ];
 

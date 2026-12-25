@@ -4,8 +4,9 @@
 //   · every side mission builds (data/side-quests.js) and plays its objectives through to the win, and the win pays the
 //     hero's profile (game/profile.js sides);
 //   · the secrets on a story map (game/secrets.js) are placed on ground the hero can reach; walking up to one and pressing
-//     interact takes it (a holocron's codex page, a cave's shard, a meditation's restore) and it stays found;
-//   · SHOTS=dir writes a screenshot of each kind of secret and of the stone's panel there.
+//     interact takes it (a holocron's codex page, or the hero's own find in its place; a cave's shard; a meditation's
+//     restore) and it stays found;
+//   · SHOTS=dir writes a screenshot of each hero's secrets and of the stone's panel there.
 // Fails on any page error or console error, or a step that doesn't land where it should.
 //   npm run build && npm run smoke:side
 
@@ -78,10 +79,11 @@ for (const hero of HEROES){
     check(placed.length === 3, `${hero}: the holdfast's three secrets are placed (${placed.map(s => s.kind).join(', ')})`);
     for (const s of placed){
       // stand by it, looking at it from a few metres off for the picture, then step in and press interact
-      if (SHOTS && hero === 'jedi'){
+      if (SHOTS){
         await page.evaluate(() => { for (const e of GAME.enemies) e.hp = 0; });
-        await stand(s.x + 2.6, s.z + 7, Math.atan2(-2.6, -7)); await page.evaluate(() => { GAME.G.pitch = -0.12; }); await ticks(0.8);
-        await page.screenshot({ path: path.join(SHOTS, 'secret-' + s.kind + '.png') });
+        const a = s.face + 0.4, d = s.kind === 'holocron' ? 3.6 : 6;
+        await stand(s.x + Math.sin(a) * d, s.z + Math.cos(a) * d, a + Math.PI + 0.2); await page.evaluate(() => { GAME.G.pitch = -0.12; }); await ticks(0.8);
+        await page.screenshot({ path: path.join(SHOTS, hero + '-secret-' + s.kind + '.png') });
       }
       await page.evaluate(() => { for (const e of GAME.enemies) e.hp = 0; });
       await stand(s.x, s.z + (s.kind === "cave" ? 1.0 : 0.6), Math.PI); await ticks();
@@ -98,7 +100,10 @@ for (const hero of HEROES){
       const got = await page.evaluate((id) => !!(GAME.PROFILE.profileOf().secrets || {})[id], s.id);
       check(got, `${hero}: the ${s.kind} is found and kept on the profile`);
     }
-    if (placed.some(s => s.kind === 'holocron')) check(await page.evaluate(() => JSON.parse(localStorage.getItem('sw_codex') || '{}')['holo-holdfast'] >= 1), `${hero}: the holocron opens its codex page`);
+    // (each hero finds their own thing at the holocron's spot, with its own page: data/finds.js)
+    const own = { jedi: 'holo-holdfast', mando: 'beskar-holdfast', trooper: 'tags-holdfast' }[hero];
+    if (placed.some(s => s.kind === 'holocron')) check(await page.evaluate((id) => JSON.parse(localStorage.getItem('sw_codex') || '{}')[id] >= 1, own), `${hero}: what stood there opens its own codex page (${own})`);
+    check(await page.evaluate(() => GAME.secrets.placed().filter(s => s.kind !== 'meditate').every(s => s.found)), `${hero}: what is left of the finds stands there, marked as found`);
 
     // the side mission plays through to the win and pays the profile
     for (let i = 0; i < 8 && await page.evaluate(() => GAME.G.mode === 'play'); i++){

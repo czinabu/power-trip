@@ -73,7 +73,7 @@ function onField(name){
 }
 export function heroFigure(def){   // (also the temple's people: world/arenas/tython-folk.js)
   const target = { group: new THREE.Group() };
-  const mando = def.as === 'mando'; target.group.add(buildHeroModel(target, mergeLook(lookOf(CAST_BASE), def.look), { only: mando ? 'mando' : 'jedi' }));
+  const mando = def.as === 'mando'; target.group.add(buildHeroModel(target, mergeLook(lookOf(CAST_BASE), def.look), mando ? 'mando' : 'jedi'));
   for (const m of target.mandoParts) m.visible = mando;
   for (const m of target.trooperParts || []) m.visible = false;
   for (const m of target.headBare) m.visible = !mando;

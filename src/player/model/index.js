@@ -29,23 +29,24 @@ import { mergeHero, namedByTarget, MERGE } from './merge.js';
    depth takes it in front to back. Joints never move, so poses, hitboxes and holds are unchanged. */
 export const HERO_FRAME = { arms: 0.8, legs: 0.9, chest: 0.88, waist: 0.88, depth: 0.92 };
 
-/* only: 'jedi', 'mando' or 'trooper', for a figure that will never be anybody else (a scene's cast: game/cast.js): the other
-   two outfits aren't built, which is two thirds of the work. The heroes themselves switch, so they carry all three */
-export function buildHeroModel(target, lookIn = {}, { only = null } = {}){
-  const look = resolveLook(lookIn), wears = (hero, ...a) => only && hero !== only ? { parts: [] } : dress(...a);
+// only: one hero's outfit alone, for a picture of them (ui/showcase.js photograph): a third of the work
+export function buildHeroModel(target, lookIn = {}, only = null){
+  const look = resolveLook(lookIn), bare = { parts: [] };
   const S = makeStyle(look.style, { ...look.jedi.palette, ...look.mando.palette });
   const R = buildRig();
 
   target.cloth = [];   // filled by k.cloth(); animation.js steps them
   target.hair = [];    // and his loose hair, by k.strands() (hair.js), stepped with the cloth
-  const jedi = wears('jedi', R, S, look.jedi, JEDI_PARTS, target);
+  const jedi = only && only !== 'jedi' ? bare : dress(R, S, look.jedi, JEDI_PARTS, target);
   // (a Mando who hasn't earned his jetpack yet: a bare back, no hoses: game/pack.js)
-  const mando = wears('mando', R, S, look.mando.packless ? { ...look.mando, parts: { ...look.mando.parts, jetpack: 'none' } } : look.mando, MANDO_PARTS, target);
+  const mando = only && only !== 'mando' ? bare : dress(R, S, look.mando.packless ? { ...look.mando, parts: { ...look.mando.parts, jetpack: 'none' } } : look.mando, MANDO_PARTS, target);
   for (const p of mando.parts) p.visible = false;
   // the clone trooper has its own palette, so it gets its own style: its suit and cloth never take the Mando's colours
-  const trooper = wears('trooper', R, makeStyle(look.style, look.trooper.palette), look.trooper, TROOPER_PARTS, target);
+  const trooper = only && only !== 'trooper' ? bare : dress(R, makeStyle(look.style, look.trooper.palette), look.trooper, TROOPER_PARTS, target);
   for (const p of trooper.parts) p.visible = false;
-  mountLoadout(R, S, target, look.jedi.hilt, { ...look.trooper.rifle, mark: look.trooper.palette.mark });   // (the saber the workbench built: model/hilt.js; the DC-15 the locker built)
+  mountLoadout(R, S, target, look.jedi.hilt, { ...look.trooper.rifle, mark: look.trooper.palette.mark }, look.mando.guns);   // (the saber the workbench built: model/hilt.js; the DC-15 the locker built; the forge's blasters)
+  // the crystal he picked burns from the start (a form tunes the blade only as you change to it: jedi/stance.js switchStance)
+  if (look.jedi.saber != null) for (const o of [target.blade.glow.material, target.blade.light]) o.color.setHex(look.jedi.saber);
   target.vis = R.vis;
   target.rig = {
     hips: R.hips, torso: R.torso, chest: R.chest, head: R.head, back: R.back, cape: R.cape,
@@ -59,9 +60,9 @@ export function buildHeroModel(target, lookIn = {}, { only = null } = {}){
   // each outfit drawn in one draw call (model/merge.js): the parts stay in the tree as its bones
   if (!CAPTURE.on && MERGE.on){
     const keep = namedByTarget(target);
-    for (const h of [jedi, mando, trooper]) mergeHero(target, R.vis, h.parts, keep);
+    for (const h of [jedi, mando, trooper]) if (h.parts.length) mergeHero(target, R.vis, h.parts, keep);
     // the robe's flaps hang off the skirt joint, which hides for the gunners: merged on their own, under it, they hide with it
-    if (R.skirt) mergeHero(target, R.skirt, [...R.skirt.children], namedByTarget(target, { skirt: false }));
+    if (R.skirt && jedi.parts.length) mergeHero(target, R.skirt, [...R.skirt.children], namedByTarget(target, { skirt: false }));
   }
   if (look.jedi.build.child) for (const A of [R.armL, R.armR]) A.sh.position.x *= CHILD_SHOULDERS;   // (after the skin is bound: the arms, sleeves and all, come in to him)
   // dust, scuffs and the fight's soot (model/wear.js): each hero worn as much as its look says
@@ -124,9 +125,9 @@ function dress(R, S, hero, PARTS, player){
     },
     /* a hanging piece of real cloth (see cloth.js): top row pinned to `anchor`, rest(u, v) → [x, y, z] in its frame,
        pushed out of the capsules [[jointA, jointB, radius]] */
-    cloth(mat, anchor, { W, H, rest, thick = 0.02, capsules = [], outline = true, slack, loose, pull, pack, paint, passes, over }){
+    cloth(mat, anchor, { W, H, rest, thick = 0.02, capsules = [], outline = true, slack, loose, pull, pack, paint, passes, over, axis }){
       if (anchor === R.skirt || anchor === R.hips){ const at = rest; rest = (u, v) => { const p = at(u, v); return [p[0], p[1] < 0 ? p[1] * LEG_SCALE : p[1], p[2]]; }; }   // (what hangs from the belt was cut for shorter legs)
-      const C = makeCloth({ anchor, W, Hn: H, rest, thick, capsules, root: R.vis, slack, loose, pull, pack, paint, passes, over,
+      const C = makeCloth({ anchor, W, Hn: H, rest, thick, capsules, root: R.vis, slack, loose, pull, pack, paint, passes, over, axis, mirrored: MIRROR < 0,
         material: typeof mat !== 'string' ? mat : paint ? S.mat(mat, { paint: 1 }) : S.mat(mat), outlineMaterial: outline ? S.outline() : null });
       player.cloth.push(C); parts.push(C.mesh);
       return C;
@@ -168,8 +169,11 @@ function dress(R, S, hero, PARTS, player){
      body slots is left out (all but what hangs off the hands and feet: gloves and boots) and Blender's goes on */
   // (a piece made for one slot goes on only with the variants it names; a variant with none stays code-built)
   const meets = w => { if (!w) return true; const no = w[0] === '!', [slot, v] = w.replace('!', '').split('-'); return (hero.parts[slot] === v) !== no; };
-  // (under a raised hood long hair is swept back out of the way: its fall would come through the cloth)
-  const worn = hero.parts.head === 'hood' && heroName === 'jedi' && ['long', 'waves', 'locs'].includes(hero.parts.hair) ? { ...hero.parts, hair: 'swept' } : hero.parts;
+  // (under a raised hood long hair is swept back out of the way: its fall would come through the cloth. And a beard is
+  // tucked away under the shadow's veil)
+  const worn = { ...hero.parts };
+  if (heroName === 'jedi' && worn.head === 'hood' && ['long', 'waves', 'locs'].includes(worn.hair)) worn.hair = 'swept';
+  if (heroName === 'jedi' && worn.neck === 'veil' && worn.beard !== 'stubble') worn.beard = 'none';
   const newGear = BODY.on ? BODY.data.gear.filter(g => g.hero === heroName && (!g.slot || g.variants.includes(worn[g.slot])) && (!g.also || g.also.variants.includes(hero.parts[g.also.slot])) && meets(g.when)) : [];
   const oldGear = newGear.some(g => !g.slot);
   k.ownBody = newGear.some(g => g.piece === 'body');   // (a whole outfit of its own, gloves and boots too: hero-<name>.glb)
@@ -198,7 +202,7 @@ function dress(R, S, hero, PARTS, player){
   for (const [slot, variants] of Object.entries(PARTS)){
     skipSlot = BODY.bare || (oldGear && ['legs', 'torso', 'arms', 'chest', 'vambrace'].includes(slot)) || newGear.some(g => g.slot === slot);
     if (BODY.bare) needsBody = true;
-    const pick = hero.parts[slot];
+    const pick = slot === 'beard' ? worn.beard : hero.parts[slot];
     const fn = variants[pick] || Object.values(variants)[0];
     if (!variants[pick]) console.warn(`look: no ${slot} variant "${pick}", using the first one`);
     if (CAPTURE.on) CAPTURE.slot = (PARTS === JEDI_PARTS ? 'jedi' : PARTS === MANDO_PARTS ? 'mando' : 'trooper') + '/' + slot + '/' + pick;
@@ -248,6 +252,11 @@ export function buildSaberModel(lookIn = {}){
   const look = resolveLook(lookIn);
   const S = makeStyle(look.style, { ...look.jedi.palette, ...look.mando.palette });
   return WEAPON_MODELS.saber.build(S, look.jedi.hilt);
+}
+// ...the Mando's blaster pistol as the forge finished it
+export function buildBlasterModel(lookIn = {}){
+  const look = resolveLook(lookIn);
+  return WEAPON_MODELS.pistol.build(makeStyle(look.style, look.mando.palette), look.mando.guns.finish);
 }
 // ...and the trooper's DC-15 the same way, as the armory locker built it, with its regular module on
 export function buildRifleModel(lookIn = {}){

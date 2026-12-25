@@ -43,7 +43,7 @@ import { CUT, OPENINGS, DUELS, BOSS, SCENES } from '../data/cutscenes.js';
 import { VEXIS, MAGISTRATE, MARSHAL_BOSS } from '../data/bosses.js';
 import { missionState } from './mission.js';
 import { makeFigure, stepFigure, dropFigure, castOf, girthOf } from './cast.js';
-import { keepCast } from './onset.js';
+import { keepCast, updateOnSet, onSetGroups } from './onset.js';
 import { STAGE } from '../data/cutscene-stage.js';
 import { chapterOrder, storyVoice } from '../data/campaign.js';
 import { meetNamed } from './codex.js';
@@ -53,6 +53,8 @@ import { MUSIC } from '../audio/music.js';
 import { mood } from '../fx/mood-light.js';
 import { litBlade } from './duel-draw.js';
 import { shipShots, dropShip } from './ship-shots.js';
+import { openingPicture, pictureAt, openFrom, pictureShot, gliding } from './first-picture.js';
+import { OPEN } from '../data/first-picture.js';
 
 const hero = () => isGunner() ? 'mando' : 'jedi';
 const pick = (v) => v && typeof v === 'object' && !Array.isArray(v) ? (v[G.hero] !== undefined ? v[G.hero] : v[hero()]) : v;
@@ -75,6 +77,7 @@ const $ = (c) => el.querySelector(c);
 /* ---------- the scene playing now ---------- */
 const C = { on: false, key: '', shots: [], i: 0, t: 0, actors: [], kept: [], twins: [], keepYaw: null, heroYaw: 0, mark: null, onDone: null, fade: 0, ending: false, shown: null };
 export const sceneOn = () => C.on;
+export const onStage = () => C.actors.map(a => a.g);   // (the cast: game/first-picture.js keeps clear of them)
 // scenes already seen on this visit: a retry after a death doesn't replay them (cleared when a chapter or mission starts afresh)
 const seen = new Set();
 export function resetScenes(){ seen.clear(); }
@@ -213,8 +216,9 @@ function sees(ax, ay, az, x, y, z){
 const NEAR = 18;   // (m round the hero: a longer look than this, the opening's wide, goes through the scene as it is)
 const CELL = 1.5, CELLS = Math.ceil(NEAR * 2 / CELL);
 let near = null;
+export function newPlace(){ near = null; }   // (another map is up)
 const solidMat = (m) => m && ![].concat(m).some(mm => mm.transparent || mm.depthWrite === false);
-const people = () => new Set([player.group, ...C.actors.map(a => a.g), ...(C.building || []), ...allies.map(a => a.group), ...enemies.map(e => e.group), shared.boss && shared.boss.group].filter(Boolean));
+const people = () => new Set([player.group, ...C.actors.map(a => a.g), ...(C.building || []), ...onSetGroups(), ...allies.map(a => a.group), ...enemies.map(e => e.group), shared.boss && shared.boss.group].filter(Boolean));
 const within = (o, set) => { for (; o; o = o.parent) if (set.has(o)) return true; return false; };
 function gatherNear(){
   const c = playerPos(), skip = people(), all = [], tris = [], M = new THREE.Matrix4(), I = new THREE.Matrix4(), S = new THREE.Sphere(), a = new THREE.Vector3(), b = new THREE.Vector3(), d = new THREE.Vector3();
@@ -260,7 +264,7 @@ function isNear(ax, az, x, z){
   return Math.max(Math.hypot(x - near.x, z - near.z), Math.hypot(ax - near.x, az - near.z)) < NEAR - 0.5;
 }
 const ray = new THREE.Raycaster(), RA = new THREE.Vector3(), RD = new THREE.Vector3();
-function rayClear(ax, ay, az, x, y, z){
+export function rayClear(ax, ay, az, x, y, z){
   RA.set(ax, ay, az); RD.set(x - ax, y - ay, z - az);
   const len = RD.length() + 0.4;   // (a little past the lens: it can't sit inside a wall either)
   if (len < 0.5) return 1;
@@ -533,6 +537,7 @@ function start(opts){
                      mark: opts.mark || null, onDone: opts.onDone || null, fade: 0, ending: false, shown: null, titled: null, pair: 0, axis: 0, one: opts.one || null, at: performance.now() });
   if (C.one) oneBegin();   // (from where the play camera is now, before anything turns the hero)
   if (C.mark && C.mark.yaw == null) C.mark.yaw = yawTo(C.mark.x, C.mark.z, pp.x, pp.z);
+  shared.opening.stop();   // (a scene has the lens: a place's first picture, if one is up, gives way to it)
   G.cutscene = true; camera.layers.disable(MARKS);   // (no friends' tags over their heads in a scene)
   MUSIC.sceneStart();   // the score drops to its film bed under the letterbox (audio/music.js)
   // THE BLADE IN A SCENE: never lit. Every scene opens with the hero's hilt on the belt and the blade out, and play gets
@@ -547,6 +552,7 @@ function start(opts){
   player.firing = false; player.trigHeld = false; player.blockHeld = false;
   stillHero(); calmHero(); showBolts(false);
   document.body.classList.add('cutscene');
+  barsOff();
   el.classList.add('on'); el.classList.toggle('mando', isGunner()); el.classList.toggle('one', !!C.one);
   el.style.setProperty('--bars', C.one ? '0vh' : (CUT.bars * 100) + 'vh');   // (no letterbox on a scene without cuts)
   skipHint();
@@ -562,6 +568,7 @@ function start(opts){
 function finish(skipped){
   if (!C.on) return;
   const done = C.onDone; near = null;   // (the scenery the rays read is this scene's only)
+  const opens = /^open:/.test(C.key) && !C.one && G.mode === 'play', shown = C.shots[C.i];
   MUSIC.sceneEnd(/^(duel|boss):/.test(C.key) && G.mode === 'play');   // a duel's or a boss's entrance lands its fight on a hit
   if (C.draw){ for (const a of C.actors) endFoe(a); endSceneDraw(G.mode !== 'play'); C.draw = false; }   // (the hero's hilt stays on the belt for 5)
   dropActors(); dropShip();
@@ -577,15 +584,23 @@ function finish(skipped){
   showBolts(true);
   document.body.classList.remove('cutscene');
   el.classList.remove('on', 'fade');
-  setLine(null); setTitle(null); setWhere(null); setGoal(null);
+  setLine(null); setTitle(null); setWhere(null);
   C.talker = null; $('.cs-mark').classList.remove('on');
   resetCameraRig();
+  // an opening hands back without a cut: the lens comes in from its last shot, the place's first picture, as the letterbox
+  // slides away (game/first-picture.js)
+  pictureShot(null);
+  if (opens) openFrom(shown && shown.picture, shown && shown.picture ? shown.at : 1, skipped);
+  if (shared.opening.on){ el.classList.add('out'); outT = setTimeout(barsOff, 700); } else setGoal(null);
   if (net.role === 'guest' && connected()) send({ t: 'cso', o: 0 });
   if (skipped && connected() && net.role === 'host') send({ t: 'csk', k: C.key });
   voted = false; lastTally = null; showVote(null);
   if (net.role === 'host'){ votes.delete(0); tally(); }   // (the host's own scene is over: it no longer has a say)
   if (done) done();
 }
+// the letterbox, sliding away over the play view coming in, and the objective fading with it: gone
+let outT = 0;
+function barsOff(){ clearTimeout(outT); if (el.classList.contains('out')){ el.classList.remove('out'); setGoal(null); } }
 // a skip press: alone it ends the scene; in co-op it is this player's vote (skipping below)
 export function skipScene(){
   if (!C.on) return;
@@ -895,6 +910,7 @@ export function updateCutscene(){
   for (const a of C.actors) updateActor(a, dt);
   hideDouble(); hideTwins();
   restSquad(dt);
+  if (s.picture) updateOnSet(dt);   // (whoever stays on is back on the field for it: asPicture)
   // the foe's blade lights the scene as it draws: the room goes down as the hand reaches for the hilt, and comes back as it cuts away
   if (s.draw && C.draw && C.t > 0.15 && s.t - C.t > 0.3){ const c = litBlade(C.actors[0], MK); mood(1, c === null ? null : MK, c || 0, c === null ? 0 : 1); }
   // the hero idles (and turns to whatever the scene faced them toward) while the sim stands still
@@ -919,11 +935,14 @@ export function updateCutscene(){
   camera.position.copy(P);
   camera.lookAt(L);
   if (s.roll) camera.rotateZ(s.roll(C.t));   // (banking with a ship)
-  updatePropFade(P, L.x, L.y - 1, L.z, C.cut ? 1 : dt); C.cut = false;   // a prop still between the lens and the subject turns see-through (world/camblock.js): from the cut on, not a moment into the shot
+  // a prop still between the lens and the subject turns see-through (world/camblock.js): from the cut on, not a moment into the shot
+  if (s.picture) updatePropFade(P, pp.x, pp.y, pp.z, C.cut ? 1 : dt); else updatePropFade(P, L.x, L.y - 1, L.z, C.cut ? 1 : dt);
+  C.cut = false;
   const fov = s.fov || 50;
   if (Math.abs(camera.fov - fov) > 0.02){ camera.fov = fov; camera.updateProjectionMatrix(); }
   // fade in from black at the start, out at the very end
-  const total = C.shots.length - 1, last = C.i === total && s.t - C.t < CUT.fadeOut;
+  // (not when the last shot is the picture play comes in from)
+  const total = C.shots.length - 1, last = C.i === total && s.t - C.t < CUT.fadeOut && !(s.picture && gliding());
   el.classList.toggle('fade', last);
   placeMark();
 }
@@ -1259,8 +1278,22 @@ function goalShot(goal, yaw){
     if (k + cost > 0.98) break search;
   }
   const [a, d0, d1, h0, h1] = best;
-  return shot('hero', [Math.PI + a, d0, h0], [Math.PI + a * 0.25, d1, h1], Math.max(3.6, goal.length / CUT.readRate + 1.6),
-    { on: 'hero', ahead: 12, h: 1.0 }, { goal, dropCast: true, kind: 'goal', faceYaw: yaw });
+  return asPicture(shot('hero', [Math.PI + a, d0, h0], [Math.PI + a * 0.25, d1, h1], Math.max(3.6, goal.length / CUT.readRate + 1.6),
+    { on: 'hero', ahead: 12, h: 1.0 }, { goal, dropCast: true, kind: 'goal', faceYaw: yaw }), yaw);
+}
+/* an opening's last shot is the place's first picture (game/first-picture.js): the hero from low behind, the place over them,
+   with the objective across it, and play comes in from there without a cut (finish). It is worked out as the shot comes up, once
+   the cast has left the set and whoever stays (game/onset.js) stands where play will find them. With no clear view for one, the
+   shot is what it was */
+function asPicture(s, yaw){
+  s.aim = () => {
+    s.side = 1;
+    if (C.kept.length){ keepCast(C.kept, C.keepYaw); C.kept = []; }
+    const p = openingPicture(yaw);
+    if (!p) return;
+    pictureShot(p); Object.assign(s, { picture: p, fov: p.fov, still: true, at: 0, t: Math.max(s.t, OPEN.hold), rig: (k, pos, look) => { s.at = k; pictureAt(p, k, pos, look); } });
+  };
+  return s;
 }
 
 // the chapter the run is on, as its story tells it (its talk, its opening, its stage)
@@ -1355,7 +1388,7 @@ export function playOpening(id, title, own){
     shots[0] = beat(ONE.drift, { title, kind: 'drift' });
     shots.push(beat(stage.goal ? Math.max(3.6, stage.goal.length / CUT.readRate + 1.6) : 1.8, { goal: stage.goal || undefined, kind: 'goal', faceYaw: one.goalYaw }),
                beat(ONE.back, { kind: 'back' }));
-  } else { shots.push(stage.goal ? goalShot(stage.goal, endYaw) : { ...settle(), faceYaw: endYaw, dropCast: true }); cut = true; }
+  } else { shots.push(stage.goal ? goalShot(stage.goal, endYaw) : asPicture({ ...settle(), faceYaw: endYaw, dropCast: true }, endYaw)); cut = true; }
   C.building = null;
   if (stage.ship && !one && cut) shots.unshift(...shipShots(stage.ship, title, shots[0]));   // (on the way in, the hero's own ship: game/ship-shots.js)
   const foes = actors.map(a => a.kind ? !!(castOf(a.name) && castOf(a.name).foe) : true), played = cut ? filmCut(shots, foes, who2i.size ? who2i.values().next().value : 0) : shots;

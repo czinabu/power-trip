@@ -426,6 +426,7 @@ function beginPlay(){
       if (G.endless) refreshWorn();   // (Survival's end is a results screen too)
       setScreen('play', 'retry'); G.slowmo = 1;
       if (G.zone) startZone(G.zone); else if (G.endless) startEndless(); else if (G.training) retryTutorial(); else if (G.mission) retryMission(); else if (G.sandbox) startSandbox({ replay: true }); else retryLevel();   // survival retry = a fresh survival run
+      shared.opening.stop();   // (the same place again: straight back in, no first picture of it, game/first-picture.js)
       G.paused = false;
     }, stillWanted);
   } else {

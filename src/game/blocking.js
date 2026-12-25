@@ -24,10 +24,10 @@
 // Every mode with cutscenes (the three stories' campaigns, missions, arcade, and co-op in each). The squad and the foes
 // are the host's to move (a guest sees them where the host's snapshots put them).
 
-import { G, shared, player, enemies } from '../state.js';
+import { G, shared, player, enemies, solids } from '../state.js';
 import { net, connected } from '../net/session.js';
 import { playerPos } from '../player/helpers.js';
-import { findClearSpawn, groundAt, segBlockedBySolids, segBlockedTall, spotBlocked } from '../world/collision.js';
+import { findClearSpawn, groundAt, segBlockedBySolids, segBlockedTall } from '../world/collision.js';
 import { sightClear, cameraClearance } from '../world/camblock.js';
 import { allies } from '../allies/squad.js';
 import { partnerStand, holdPartner, releasePartners } from '../net/partner.js';
@@ -73,6 +73,8 @@ export function settleHero(){
    way they face, until the camera fits behind them: but never up against something in front (the people an opening
    talks to stand there: cutscene.js castSpots). st: [x, z, yaw]; the same spot on every screen in co-op */
 const OUT = { back: 4.9, up: 1.6, most: 4, ahead: 3.6 };
+// room for a body of radius r at (x, z): a hill, a low step or the landing pad they are up on is nothing in its way
+const fits = (x, z, r) => !solids.some(c => !c.climbable && !c.y0 && (c.box ? Math.hypot(Math.max(0, Math.abs(x - c.x) - c.hx), Math.max(0, Math.abs(z - c.z) - c.hz)) : flat(c, { x, z }) - c.r) < r);
 export function roomToLook(st){
   const [x, z, yaw = 0] = st, sx = Math.sin(yaw), sz = Math.cos(yaw);
   const ahead = (px, pz) => !segBlockedBySolids(px, pz, px + sx * OUT.ahead, pz + sz * OUT.ahead);
@@ -80,7 +82,7 @@ export function roomToLook(st){
   for (let d = 0; d <= OUT.most; d += 0.5){
     const px = x + sx * d, pz = z + sz * d;
     if (d && (segBlockedTall(x, z, px, pz, 1.2) || !ahead(px, pz))) break;
-    if (d && spotBlocked(px, pz, 0.8)) continue;
+    if (d && !fits(px, pz, 0.8)) continue;
     const y = groundAt(px, pz, 2) + 1.9, room = cameraClearance(px, y, pz, px - sx * OUT.back, y + OUT.up, pz - sz * OUT.back);
     if (room > most + 0.02){ most = room; best = d ? [px, pz, yaw] : st; }
     if (room > 0.99) break;

@@ -15,7 +15,7 @@
 //   zoomRate  share of the follow distance's easing speed: lower is a slower, gentler push in and out
 //   speedPull share of the gunners' pull back at speed (a fast boost or a sprint backs the lens off for room)
 //   crowdFrom how many foes close in before the lens backs off for the crowd (0: from the first one)
-//   calm      between waves, ease back out a touch (an empty arena reads roomier)
+//   calm      with nobody to fight, the lens settles lower and closer behind the hero (engine/calm-view.js)
 //   punch     share of a story beat's punch-in (the lens tucking in and leaning toward a foe's rage)
 //   glance    on an objective handoff, swing the view to where the next one is
 //   relock    a locked foe falls: 'any' hands the lock to the next foe in view; 'near' only to one already near the
@@ -23,19 +23,23 @@
 //   lead      share of the look-ahead into your motion (the gunners' aim point runs ahead of you as you move: a drift)
 //   idleSway  the faint handheld drift while standing still (engine/camera.js; 0 holds the view still)
 //   focusLook share of a mouse or stick look that still turns the view while locked on
+//   open      a new place opens on a picture of it, and the lens comes in from there to the play view (game/first-picture.js)
 import { G } from '../state.js';
 
 export const CAMERA_STYLES = ['comfort', 'standard', 'cinematic'];
 export const CAMERA_STYLE = {
-  comfort:   { fovSwing: 2,   fovRate: 3, roll: 0, list: 0.35, shakeRoll: 0,   zoomRate: 0.45, speedPull: 0.5,  crowdFrom: 3, calm: false, punch: 0.3, glance: false, relock: 'none', focusLook: 0.55, lead: 0.3, idleSway: 0 },
-  standard:  { fovSwing: 4,   fovRate: 4, roll: 0, list: 0.7,  shakeRoll: 0.5, zoomRate: 0.6,  speedPull: 0.75, crowdFrom: 2, calm: false, punch: 0.6, glance: false, relock: 'near', focusLook: 0.45, lead: 0.5, idleSway: 0 },
-  cinematic: { fovSwing: 1e9, fovRate: 7, roll: 1, list: 1,    shakeRoll: 1,   zoomRate: 1,    speedPull: 1,    crowdFrom: 0, calm: true,  punch: 1,   glance: true,  relock: 'any',  focusLook: 0.15, lead: 1,   idleSway: 1 },
+  comfort:   { fovSwing: 2,   fovRate: 3, roll: 0, list: 0.35, shakeRoll: 0,   zoomRate: 0.45, speedPull: 0.5,  crowdFrom: 3, calm: false, punch: 0.3, glance: false, relock: 'none', focusLook: 0.55, lead: 0.3, idleSway: 0, open: false },
+  standard:  { fovSwing: 4,   fovRate: 4, roll: 0, list: 0.7,  shakeRoll: 0.5, zoomRate: 0.6,  speedPull: 0.75, crowdFrom: 2, calm: true,  punch: 0.6, glance: false, relock: 'near', focusLook: 0.45, lead: 0.5, idleSway: 0, open: true },
+  cinematic: { fovSwing: 1e9, fovRate: 7, roll: 1, list: 1,    shakeRoll: 1,   zoomRate: 1,    speedPull: 1,    crowdFrom: 0, calm: true,  punch: 1,   glance: true,  relock: 'any',  focusLook: 0.15, lead: 1,   idleSway: 1, open: true },
 };
 export const DEFAULT_CAMERA_STYLE = 'standard';
 // 'near' re-lock: the next foe must sit within this cone of the view's centre (cosine of the angle off it: ~22°)
 export const RELOCK_CONE = 0.93;
 // the player's current style's numbers
 export const camStyle = () => CAMERA_STYLE[G.camStyle] || CAMERA_STYLE[DEFAULT_CAMERA_STYLE];
+// the two the camera does all by itself, `calm` and `open`: not for whoever has told their whole system to move less, either
+const LESS = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
+export const camItself = (what) => camStyle()[what] && !(LESS && LESS.matches);
 // CAMERA SWAY's default (Settings): how much of the Jedi rig's follow lag shows. 1 is Jedi Academy's; 0.8 was the old
 // default, and the hero and crosshair drifted well off centre on every run and strafe (Caleb, Dec 2026: "too strong")
 export const CAM_SWAY = 0.3;

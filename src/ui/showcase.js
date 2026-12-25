@@ -239,9 +239,9 @@ function flushRetired(keep = 0){   // (keep: the newest few left, while the stan
   const drop = retired.splice(0, Math.max(0, retired.length - keep));
   for (const m of drop) for (const x of [].concat(m)) x.dispose();
 }
-function build(picks, look = wornLook(picks)){
+function build(picks, look = wornLook(picks), only = null){   // (only: that hero alone, for a picture)
   if (fig.vis){ fig.group.remove(fig.vis); retire(fig.vis); if (retired.length > 4000) flushRetired(2000); }
-  fig.group.add(buildHeroModel(fig, look));
+  fig.group.add(buildHeroModel(fig, look, only));
   cpuSkin(fig.vis);
   fig.blade.light.intensity = 2.2;   // the saber's real light floods a close-up; keep it low so the model reads
   const crystal = fig.look.jedi.saber;
@@ -765,7 +765,8 @@ const shotCam = new THREE.PerspectiveCamera(22, 1, 0.05, 20), _at = new THREE.Ve
 // views: [{ on: a joint of the rig (or none: the subject), off: [x, y, z] from it as the camera sees it, turn: how far the
 //   figure is turned, high: how far above it the camera stands, tall: how much of it the picture holds }]
 // → one <canvas> a view
-export function photograph({ hero, look, subject = null, paper = null, size = 208, views }){
+const EASY = { armR: { sh: [0.04, 0, -0.2], el: [-0.22, 0, 0] }, armL: { sh: [0.04, 0, 0.2], el: [-0.22, 0, 0] } };   // the Jedi's arms at his sides, no saber
+export function photograph({ hero, look, subject = null, paper = null, size = 208, views, saber = false }){
   const keep = { ...fig }, was = { R, hipsY, cpuSkinned, shown, rifleOn, figTop, standWarm, warmAt, bg: stage.background, turn: table.rotation.y, group: fig.group.visible, spot: spot.intensity };
   const hid = [...STAND_BITS, ...kitSets().flatMap(k => [k.room, k.pad])].filter(o => o.visible);
   const target = renderer.getRenderTarget(), rim = inkRim.value, own = heroRim.value; _sky.copy(hemi.color);
@@ -782,19 +783,19 @@ export function photograph({ hero, look, subject = null, paper = null, size = 20
     if (subject){ fig.group.visible = false; stage.add(subject.group); }
     else {
       fig.group.visible = true; fig.group.remove(fig.vis); fig.vis = null; rifleOn = false;
-      build(null, look); dress(hero, false);
-      // at ease with empty hands: no gun raised across what the picture is of
-      const P = POSES[hero];
+      build(null, look, hero); dress(hero, false);
+      // at ease with empty hands: no gun, and no saber unless it's asked for, across what the picture is of
+      const P = hero === 'jedi' && !saber ? EASY : POSES[hero];
+      if (P === EASY) fig.saberHand.visible = false;
       for (const a of ['armL', 'armR']){ R[a].sh.rotation.set(...P[a].sh); R[a].el.rotation.set(...P[a].el); }
       fig.pistols.L.visible = fig.pistols.R.visible = false;
-      stage.updateMatrixWorld(true); holdHands(fig, 1); settleCloth(fig);
+      stage.updateMatrixWorld(true); holdHands(fig, 1); settleCloth(fig); updateCpuSkin();
     }
     inkRim.value = STAND_RIM; heroRim.value = 1; hemi.color.setHex(0xdfe8f2).lerp(tmpC.setHex(THEMES[hero].glow), 0.3);   // (a part shows its own colours: only a touch of the hero's light)
     const px = new Uint8Array(size * size * 4);
     for (const v of views){
       table.rotation.y = v.turn || 0;
       stage.updateMatrixWorld(true);
-      if (!subject) updateCpuSkin();
       if (v.on && !subject) v.on.split('.').reduce((o, k) => o[k], R).getWorldPosition(_at); else _at.set(0, 0, 0);
       _at.add(_off.set(...(v.off || [0, 0, 0])));
       const far = v.tall / 2 / Math.tan(THREE.MathUtils.degToRad(shotCam.fov / 2)), up = v.high || 0;

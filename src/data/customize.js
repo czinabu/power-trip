@@ -6,8 +6,8 @@
 //   kind 'color' draws round swatches (`sw` is the swatch colour, or the first palette colour when left out)
 //   kind 'part'  draws named chips
 // Add an option: append it to a row. Add an outfit piece: write the variant in jedi.js / mando.js, then name it here.
-// `earn: {...}` (the workbench's saber parts, data/saber-parts.js) keeps it locked until the hero's PROFILE has earned it:
-// kept across every run and NEW GAME, unlike a chapter `unlock`.
+// `earn: {...}` (the workbench's saber parts, data/saber-parts.js; a look a rank brings, data/rank-looks.js) keeps it locked
+// until the hero's PROFILE has earned it: kept across every run and NEW GAME, unlike a chapter `unlock`.
 // `unlock: '<chapter id>'` (data/campaign.js) keeps an option locked until that chapter of the hero's own campaign is
 // cleared, and it is announced at that chapter's close; `unlock: 'won'` until the hero's campaign is beaten. An option
 // with no `unlock` is open from the start (the body: skin, hair, face, eyes, build; and each row's basics). A row's
@@ -19,6 +19,7 @@ import { optionOpen, trooperFork } from '../game/wardrobe.js';
 import { BENCH } from './saber-parts.js';
 import { LOCKER } from './trooper-locker.js';
 import { FORGE } from './beskar-forge.js';
+import { rankRow, rankOptions } from './rank-looks.js';
 
 const pal = (palette) => ({ palette });
 // the workbench's parts as customizer rows: a crystal sets the blade colour, a part its piece of the hilt (look.jedi.hilt)
@@ -110,6 +111,7 @@ export const CUSTOMIZE = {
       { id: 'off', name: 'Off', set: parts({ robe: 'none' }) },
       { id: 'on',  name: 'On',  set: parts({ robe: 'outer' }) },
     ] },
+    rankRow('jedi', 'neck'), rankRow('jedi', 'guard'),   // (what the ranks bring: data/rank-looks.js)
     // robe + the tabard panels over it, as one pair so they always go together
     { id: 'robe', label: 'ROBES', kind: 'color', options: [
       { id: 'earth',   name: 'Earth brown', set: pal({ robe: 0x3b2a1e, tabard: 0x6b4f37 }) },
@@ -130,6 +132,7 @@ export const CUSTOMIZE = {
       { id: 'grey',  name: 'Grey',     set: pal({ tunic: 0x6e6a66 }), unlock: 'hoth' },
       { id: 'black', name: 'Black',    set: pal({ tunic: 0x2e2a28 }), unlock: 'chase' },
     ] },
+    rankRow('jedi', 'robetrim'),
     // belt, bracers and boots, as one set of leathers
     { id: 'leather', label: 'LEATHERS', kind: 'color', options: [
       { id: 'dark',    name: 'Dark brown', set: pal({ leather: 0x23170f, boot: 0x1a120c }) },
@@ -180,6 +183,7 @@ export const CUSTOMIZE = {
       { id: 'full', name: 'Full',  set: parts({ cape: 'full' }), unlock: 'hoth' },
       { id: 'none', name: 'None',  set: parts({ cape: 'none' }) },
     ] },
+    rankRow('mando', 'pelt'), rankRow('mando', 'banner'),   // (what the ranks bring: data/rank-looks.js)
     // main plates + the darker secondary plates, as one scheme
     { id: 'armor', label: 'ARMOUR', kind: 'color', options: [
       { id: 'beskar',  name: 'Beskar',      set: pal({ beskar: 0x9aa7b5, beskar2: 0x667381 }) },
@@ -208,6 +212,7 @@ export const CUSTOMIZE = {
       { id: 'chevrons', name: 'Chevrons', set: parts({ paint: 'chevrons' }), unlock: 'archive' },
       { id: 'claws',    name: 'Claw marks', set: parts({ paint: 'claws' }), unlock: 'siege' },
     ] },
+    rankRow('mando', 'helmpaint'),
     { id: 'visor', label: 'VISOR', kind: 'color', options: [
       { id: 'black',  name: 'Black',  sw: 0x16343f, set: pal({ visor: 0x07090c, visorGlow: 0x07161c }) },
       { id: 'amber',  name: 'Amber',  sw: 0xc27a1e, set: pal({ visor: 0x2a1604, visorGlow: 0x7a4206 }) },
@@ -236,6 +241,7 @@ export const CUSTOMIZE = {
       { id: 'grey',  name: 'Grey',     set: pal({ cloth: 0x5a5a5e }), unlock: 'hoth' },
       { id: 'blue',  name: 'Blue',     set: pal({ cloth: 0x27385a }), unlock: 'mustafar' },
     ] },
+    rankRow('mando', 'capetrim'),
     // THE BESKAR FORGE's rows (data/beskar-forge.js): the forged sidegrade, the signet, the vambraces and the chest kit.
     // `bench` rows show on the forge's own screen (ui/kitbench.js), not the customizer's LOOKS; their pieces are earned
     ...kitRows(FORGE),
@@ -317,7 +323,9 @@ export const CUSTOMIZE = {
       { id: 'plain',  name: 'Plain',         set: parts({ kamatrim: 'plain' }) },
       { id: 'trim',   name: 'Legion trim',   set: parts({ kamatrim: 'trim' }), unlock: 'mustafar' },
       { id: 'hazard', name: 'Hazard stripes', set: parts({ kamatrim: 'hazard' }), unlock: 'spearhead' },
+      ...rankOptions('trooper', 'kamatrim'),
     ] },
+    rankRow('trooper', 'cloak'),
     // THE ARMORY LOCKER's rows (data/trooper-locker.js): the power pack and the squad specialist (the two sidegrades),
     // the armour paint (the plates' colour: it was the PLATES row here, same id), the company markings, the helmet gear and
     // the DC-15's stock and finish. `bench` rows show on the locker's own screen (ui/kitbench.js); their parts are earned
@@ -358,6 +366,14 @@ export function wornOption(hero, row, picks = {}){
   if (pref && optionOpen(hero, row, pref)) return pref;
   const o = pickedOption(row, picks);
   return optionOpen(hero, row, o) ? o : (row.options.find(x => optionOpen(hero, row, x)) || row.options[0]);
+}
+// the picks with a prize put on (ui/payoff-ui.js, ui/prizes-ui.js). A trim shows on what it trims: with no cape or kama on,
+// the first one the hero owns goes on with it
+const TRIMS = { capetrim: 'cape', kamatrim: 'kama' };
+export function withPick(hero, picks, row, id){
+  const mine = { ...(picks[hero] || {}), [row]: id }, on = CUSTOMIZE[hero].find(r => r.id === TRIMS[row]);
+  if (on && wornOption(hero, on, mine).id === 'none'){ const o = on.options.find(x => x.id !== 'none' && optionOpen(hero, on, x)); if (o) mine[on.id] = o.id; }
+  return { ...picks, [hero]: mine };
 }
 // picks → the picks actually worn: every row of every hero, a locked pick swapped for the row's first open option.
 // What dresses the player, the showcase and what a co-op partner is sent (they build it as it comes)

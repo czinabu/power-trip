@@ -6,6 +6,7 @@ import { PURGE, DRILL, FACTIONS } from './factions.js';
 import { FAMILIES, FORM_FAMILY, NAMED_FORMS, FOE_FORMS, BOSS_FORM } from './foe-forms.js';
 import { FORMS } from './forms.js';
 import { HOLOCRONS } from './secrets.js';
+import { BESKAR, BROTHERS, SAYS } from './finds.js';
 
 /* Every entry is short on purpose: a lore line, what it carries, two things to watch for and two ways to beat it.
    Counters name actions (PARRY, KICK, PUSH, DASH, BRACE), never keys, so they read the same on a keyboard, a pad or a phone.
@@ -29,7 +30,7 @@ export const CODEX_TABS = [
   { id: 'duelists', name: 'DUELISTS' },
   { id: 'bosses', name: 'BOSSES' },
   { id: 'allies', name: 'ALLIES' },
-  { id: 'holocrons', name: 'HOLOCRONS' },
+  { id: 'holocrons', name: 'LOST & FOUND' },
 ];
 
 const TROOPS = [
@@ -314,8 +315,15 @@ const ALLIES = ALLY_LIST.map(a => {
     weapons: R ? R.weapons : null, field: R ? R.field : null, tips: a.squad ? SQUAD_TIPS : null };
 });
 
-// HOLOCRONS: the pages the hidden holocrons on the story maps open (data/secrets.js, game/secrets.js)
-const HOLO = HOLOCRONS.map(h => ({ ...h, tab: 'holocrons', kind: 'holocron', holocron: true }));
+// LOST & FOUND: the pages the heroes' finds on the maps open, each hero's own under a heading of its own (data/secrets.js,
+// data/finds.js, game/secrets.js). says: whose words its lines are; lost: what the page says until it's found
+const PLACE = Object.fromEntries(HOLOCRONS.map(h => [h.id, h.kicker]));
+const page = (hero, group, lost) => r => ({ ...r, kicker: r.kicker || PLACE[r.at], tab: 'holocrons', kind: 'find', hero, group, says: SAYS[hero], lost });
+const HOLO = [
+  ...HOLOCRONS.map(page('jedi', 'HOLOCRONS', 'Not found yet. A Jedi can hear a holocron hum in the quiet corners of the story maps: walk off the path and listen.')),
+  ...BESKAR.map(page('mando', 'LOST BESKAR', 'Not brought home yet. Somewhere off the path on a story map, a helmet stands on a cairn. Only a Mandalorian would know what it is.')),
+  ...BROTHERS.map(page('trooper', 'FALLEN BROTHERS', 'Not found yet. Somewhere off the path on a story map, a rifle stands in the ground with a helmet on it. A clone would stop.')),
+];
 
 export const CODEX = [...TROOPS, ...SIDES, ...DUELISTS, ...BOSSES, ...ALLIES, ...HOLO];
 export const CODEX_BY_ID = Object.fromEntries(CODEX.map(e => [e.id, e]));

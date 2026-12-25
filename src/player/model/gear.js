@@ -16,6 +16,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import gearUrl from './gear.glb?url';
+import prizesUrl from './gear-prizes.glb?url';   // (the long ladders' hilts, packs and stocks: tools/blender/gear/prizes.py)
 
 const GEAR = new Map();   // gear id -> [{ geo, mat, outline }]
 const Q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
@@ -56,23 +57,22 @@ function solid(pos, index){
 
 async function load(){
   if (!GEAR_ON.on) return;
-  try {
-    const gltf = await new GLTFLoader().loadAsync(gearUrl);
-    gltf.scene.traverse(o => {
-      if (!o.isMesh) return;
-      const [id, mat, ol] = o.name.split('~');
-      if (!mat) return;
-      let g = new THREE.BufferGeometry(), pos = o.geometry.attributes.position;
-      g.setAttribute('position', pos);
-      g.setIndex(solid(pos, o.geometry.index));
-      if (mat === 'hull') g = mergeVertices(g, 1e-4);   // (an ink hull: welded, so its normals smooth round the corners)
-      g.computeVertexNormals();
-      if (!GEAR.has(id)) GEAR.set(id, []);
-      GEAR.get(id).push({ geo: g, mat, outline: +ol, hull: mat === 'hull' });
-    });
-    GEAR_ON.count = GEAR.size;
-  } catch (e){
-    console.warn('gear.glb did not load; weapons draw their procedural shapes', e);
-  }
+  await Promise.all([gearUrl, prizesUrl].map(url => loadFile(url).catch(e => console.warn('a gear file did not load; its weapons draw their procedural shapes', url.slice(0, 80), e))));
+  GEAR_ON.count = GEAR.size;
+}
+async function loadFile(url){
+  const gltf = await new GLTFLoader().loadAsync(url);
+  gltf.scene.traverse(o => {
+    if (!o.isMesh) return;
+    const [id, mat, ol] = o.name.split('~');
+    if (!mat) return;
+    let g = new THREE.BufferGeometry(), pos = o.geometry.attributes.position;
+    g.setAttribute('position', pos);
+    g.setIndex(solid(pos, o.geometry.index));
+    if (mat === 'hull') g = mergeVertices(g, 1e-4);   // (an ink hull: welded, so its normals smooth round the corners)
+    g.computeVertexNormals();
+    if (!GEAR.has(id)) GEAR.set(id, []);
+    GEAR.get(id).push({ geo: g, mat, outline: +ol, hull: mat === 'hull' });
+  });
 }
 await load();   // (top-level: heroes are built as their modules load, so the gear must be in first)

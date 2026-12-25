@@ -50,8 +50,6 @@ export const atEase = () => (!!G.cutscene && !G.sceneLit) || !!(shared.lastBlow 
    feet, arms loose and swinging with the stride, the hilt hanging in the hand. Anything the body is busy with (a cut,
    a cast, a guard, a flip, a dash, a slide, a ledge, a wall-run) takes back over for as long as it lasts. */
 export const RELAXED = {
-  swing: 0.5,     // how far the arms swing with the stride at full pace (shoulder, radians each way)
-  elbow: 0.55,    // and how much more the elbows bend at a run
   air: { lift: -0.25, out: 0.4, elbow: 0.35 },   // in the air (a jump, a flip): arms up and out from the sides, elbows soft
   breath: 0.025,  // the shoulders rising and falling with the breath at a standstill
   // the arms at rest: hanging off the shoulders with a little room from the body (not pinned to the sides), elbows
@@ -172,7 +170,7 @@ function relaxedArms(R, s, gait){
   R.torso.quaternion.slerp(ZERO, s);
   R.chest.quaternion.slerp(ZERO, s);
   const g = gait || {}, on = g.moving && player.grounded ? (g.inten || 0) : 0;
-  const sw = Math.sin(g.ph || 0) * RELAXED.swing * on, bend = RELAXED.elbow * on;
+  const B = on > 0.01 && player._gait && player._gait.body, w = B ? Math.min(1, on * 1.4) * (player._gait.w || 0) : 0;
   const air = player.grounded ? 0 : 1, A_ = RELAXED.air;   // off the ground: the arms come up and out a little for balance
   const br = Math.sin(G.gt * 1.6) * RELAXED.breath;         // a slow breath in the shoulders, so standing still isn't a statue
   // the reach to the belt and back (player/holster.js player.reach): the weapon hand crosses to the left hip and back
@@ -181,12 +179,36 @@ function relaxedArms(R, s, gait){
   const both = !isGunner() && !player.offAway && player.offSaber && player.saberBladeRoot && player.saberBladeRoot.userData.dual;
   for (const [A, P, k] of [[R.armR, RELAXED.armR, -1], [R.armL, RELAXED.armL, 1]]){
     const reach = A === R.armR || both ? rk : 0, H = A === R.armR ? RELAXED.reach : REACH_OFF;
-    A.sh.quaternion.slerp(qe(lerp(P.sh[0] + k * sw + air * A_.lift + br, H.sh[0], reach), lerp(P.sh[1], H.sh[1], reach), lerp(P.sh[2] - k * air * A_.out, H.sh[2], reach)), s);
-    A.el.quaternion.slerp(qe(lerp(P.el[0] - bend - air * A_.elbow, H.el[0], reach), P.el[1], P.el[2]), s);
+    // (in a running jump the arms go with it: the one across from the leading knee thrown up in front, the other back)
+    const F = player._air, leap = F && F.on && player._gait && player._gait.body ? F.run * (1 - 0.6 * F.reach) : 0, B_ = leap > 0.01 ? player._gait.body : B;
+    const a = leap > 0.01 ? ((A === R.armR) === (F.lead === 0) ? 1 : -1) * leap : B ? (A === R.armR ? B.pump : -B.pump) * w : 0, sw = B_ ? armSwing(B_, a, Math.max(w, leap)) : ZEROS;
+    A.sh.quaternion.slerp(qe(lerp(P.sh[0] + sw.sh + air * A_.lift + br, H.sh[0], reach), lerp(P.sh[1] - k * sw.yaw, H.sh[1], reach), lerp((P.sh[2] - k * air * A_.out) * (1 - 0.35 * w), H.sh[2], reach)), s);
+    A.el.quaternion.slerp(qe(lerp(P.el[0] - sw.el - air * A_.elbow, H.el[0], reach), P.el[1], P.el[2]), s);
     A.wr.quaternion.slerp(qe(lerp(P.wr[0], H.wr[0], reach), P.wr[1], P.wr[2]), s);
   }
 }
 const lerp = (a, b, t) => a + (b - a) * t;
+/* ONE ARM OF A RUNNER: swung from the shoulder, `a` 1 fully forward … -1 fully back (against the leg on its own side), the elbow
+   closing as the hand comes up in front and opening as it drives back past the hip, the hand crossing a little toward the
+   middle in front. How far and how bent come from the stride (data/strides.js arms). `w` is how much of it there is. */
+const _sw = { sh: 0, el: 0, yaw: 0 }, ZEROS = { sh: 0, el: 0, yaw: 0 };
+function armSwing(B, a, w){
+  const fw = Math.max(0, a), bk = Math.max(0, -a);
+  _sw.sh = -B.swing * a * (a > 0 ? 0.8 : 1) + 0.06 * w;
+  _sw.el = B.bend * (w + 0.22 * fw - 0.3 * bk) - 0.2 * w;
+  _sw.yaw = 0.28 * fw * Math.min(1, B.bend);
+  return _sw;
+}
+/* both arms empty and running (the holstered Jedi): the same swing, eased on over what they were doing */
+export function runArms(R, B, k){
+  if (!B) return;
+  for (const [A, side, a] of [[R.armR, 1, B.pump], [R.armL, -1, -B.pump]]){
+    const s = armSwing(B, a, 1);
+    A.sh.quaternion.slerp(qe(-0.05 + s.sh, side * (0.05 + s.yaw) , side * 0.1), k);
+    A.el.quaternion.slerp(qe(-0.3 - s.el, 0, 0), k);
+    A.wr.quaternion.slerp(ZERO, k);
+  }
+}
 const REACH_DUR = 0.42;   // (player/holster.js REACH.dur)
 const REACH_OFF = { sh: [RELAXED.reach.sh[0], -RELAXED.reach.sh[1], -RELAXED.reach.sh[2]], el: RELAXED.reach.el, wr: RELAXED.reach.wr };   // (the reach, mirrored)
 // how far across to the belt the weapon hand is right now: through the reach (player/holster.js player.reach), or

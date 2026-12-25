@@ -96,14 +96,11 @@ export const MOVE = {
    the ground stays where it landed instead of skating. Distances are metres in the world, speeds m/s.
    A stance's `gait` (data/stances.js) scales these: amp → step length, lift → foot lift, bob → hip bob. */
 export const GAIT = {
-  step: [0.5, 0.145, 2.0],  // step length = base + per (m/s) of speed, capped: a walk takes short steps, a sprint long ones
-  duty: [0.6, 0.32],        // share of each foot's cycle spent on the ground, walk → run (below 0.5 both feet leave it)
-  runFrom: 2.5, runAt: 7,   // speeds (m/s) the walk becomes a run over
-  lift: [0.07, 0.3],        // swing foot clearance, walk → run (the run's heel kicks up behind)
-  bob: [0.022, 0.07],       // hip dip at each footfall (rig units), walk → run
-  runDrop: 0.06,            // hips sit this much lower at a run so the knees stay flexed
+  step: [0.5, 0.145, 2.0],  // the step he starts from (m); the strides themselves are data/strides.js
   blendFrom: 0.15, blendTo: 1.1,   // below `blendFrom` m/s the stance footwork owns the legs; above `blendTo` the gait does
   blendIn: 9, blendOut: 9,  // ...and at most this much of it is taken up, or let go, a second
+  unstick: 30, unstickLift: 0.1,   // a planted foot pulled past lockSlip lifts this far (rig units), this quickly (/s)
+  brakeOut: 26,             // (let go this much quicker in a hard stop: the braking step wants the feet at once)
   pathJump: 0.3,            // the stride's path moving further than this in a frame (rig units: thrown the other way mid-stride)...
   carryRate: 12,            // ...is a jump: the foot eases from where it was onto the new stride at this rate
   // weight: the body leans with ACCELERATION (a push to start, a sit-back to stop, a bank into a turn), on top of the
@@ -114,6 +111,9 @@ export const GAIT = {
   // uneven ground: each foot stands on what is under it; the hips sink to let the lower foot reach
   reachDown: 0.35,      // furthest (m) a foot reaches below the body's support (past an edge it hangs)
   hipSink: 0.8,         // share of the lower foot's drop the hips sink by
+  // the heroes' steps (their strides are data/strides.js)
+  cadence: 5.2,         // most steps a second × the step's length is the speed: a start's short steps never blur
+  backStep: 0.22, sideStep: 0.14,   // how much shorter the steps are going backwards, and crossing over sideways
   // walk mode (Q): a brisk, menacing PACE, not a stroll. The captured walk is kept (never the jog it would blend into
   // at this speed) and sped up with quicker steps as much as longer ones; the hips and shoulders stay level instead of
   // rocking side to side over each foot

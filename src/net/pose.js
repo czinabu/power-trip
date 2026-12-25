@@ -22,6 +22,8 @@ const MOVED = ['vis', 'hips', 'torso'];
 // ...and the shoulders, which ride with a saber arm's reach (anim/girdle.js). Sent apart from the rest, so that a pose
 // without them (an older build's) still reads
 const SHOULDERS = ['armL.sh', 'armR.sh'];
+// ...and the waist, which lets the hips turn under the trunk (model/rig.js): sent apart too, for the same reason
+const WAIST = 'waist';
 // hand-held gear: which socket each hangs on (in hand or stowed: player/holster.js), and how it sits there
 // (append only: the gear travels by index. offSaber: Jar'Kai's second saber in the off hand, its hilt and its grip root)
 const GEAR = ['saberHand', 'saberBladeRoot', 'pistols.L', 'pistols.R', 'rifleMesh', 'darksaberMesh', 'offSaber.node', 'offSaber.root'];
@@ -62,7 +64,8 @@ export function readPose(hero){
     mug: readFace(hero) || undefined,   // the face they are making in a cutscene, while there is one (anim/acting.js)
     gd: hero === player ? guardState() : null,   // the held guard: the line it covers, turning to, how far, placed by hand (jedi/guardline.js)
   };
-  return { q, p, sh, gear, fx };
+  const wq = jointOf(hero, WAIST).quaternion, w = [r3(wq.x), r3(wq.y), r3(wq.z), r3(wq.w)];
+  return { q, p, sh, w, gear, fx };
 }
 
 /* ---------- receiving: a message → the partner's puppet, smoothed ----------
@@ -81,7 +84,7 @@ function snapshot(hero){
   for (const n of MOVED){ const j = jointOf(hero, n); p.push(j.position.x, j.position.y, j.position.z); }
   const sh = [];
   for (const n of SHOULDERS){ const j = jointOf(hero, n); sh.push(j.position.x, j.position.y, j.position.z); }
-  return { q, p, sh };
+  return { q, p, sh, w: jointOf(hero, WAIST).quaternion.toArray() };
 }
 
 export function pushPose(track, hero, pose, now){
@@ -104,6 +107,11 @@ export function stepPose(track, hero, now){
     if (from && k < 1){ _qa.set(from.q[o], from.q[o + 1], from.q[o + 2], from.q[o + 3]); j.quaternion.copy(_qa).slerp(_qb, k); }
     else j.quaternion.copy(_qb);
   });
+  const waist = jointOf(hero, WAIST);
+  if (Array.isArray(to.w) && to.w.length === 4){
+    _qb.fromArray(to.w).normalize();
+    if (from && k < 1) waist.quaternion.copy(_qa.fromArray(from.w)).slerp(_qb, k); else waist.quaternion.copy(_qb);
+  } else waist.quaternion.identity();
   const move = (names, t, f) => names.forEach((n, i) => {
     const j = jointOf(hero, n), o = i * 3;
     for (let a = 0; a < 3; a++){

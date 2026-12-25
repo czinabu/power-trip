@@ -352,7 +352,7 @@ export function updateBolts(dt){
         if (b.ally && squadBoltTurned(e, b)){ kill = true;   // SUPPRESS on a saber: turned on its blade, but it has to stand there and do it
         } else if (b.ally){
           // a squadmate's bolt: plain damage, a small rock, nothing for the hero's streak or Focus (enemies/damage.js)
-          damageEnemy(e, b.dmg, b.dir, 3, false, false, { ally: true, by: b.ally, keep: b.keep, pin: !!(b.ally && (b.ally.spec ? b.ally.spec.pins : b.ally.def && b.ally.def.pins)) }); kill = true;   // (pin: the ARC trooper's heavy)
+          damageEnemy(e, b.dmg, b.dir, 3, false, false, { ally: true, by: b.ally, keep: b.keep, pin: b.pin || !!(b.ally && (b.ally.spec ? b.ally.spec.pins : b.ally.def && b.ally.def.pins)) }); kill = true;   // (pin: the ARC trooper's heavy, or anyone on a GUN LINE: allies/stations.js)
           if (b.marked) setOff(e, b.dir, b);   // SET OFF: the trooper's clones on the foe he put them on (player/trooper/setups.js)
           if (b.guard && !e.dead && isGuarding(e)) guardImpact(e, b.guard);   // a flanker wears its guard down (data/trooper.js flank)
           markHit(e.group, b.mesh.position, b.dir, 'scorch');   // the bolt leaves its scorch (enemies/scars.js)

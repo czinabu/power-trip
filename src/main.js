@@ -134,7 +134,8 @@ import { bladeSegment } from './player/jedi/bladehit.js';
 import { updateCoop, partnerShown, partnerInfo, partnerMate } from './net/partner.js';
 import { updateApprentice } from './allies/apprentice.js';
 import { farShadows } from './engine/far-shadow.js';
-import { allies, updateSquad, updateSquadHud, spawnSquad, addSquadmate, squadOrder, hurtAlly, giveOrder, squadOrderName, squadFormation, grenadeLeft, duelRingOn, squadStance, setSquadStance, engageCode } from './allies/squad.js';
+import { allies, updateSquad, updateSquadHud, spawnSquad, addSquadmate, squadOrder, hurtAlly, giveOrder, squadOrderName, squadFormation, grenadeLeft, duelRingOn, squadStance, setSquadStance, engageCode, orderLabel } from './allies/squad.js';
+import { aimed, bestFor, onPost } from './allies/stations.js';
 import { updateWheel, wheelOpen } from './allies/wheel.js';
 import { downed } from './game/revive.js';
 import { updateComms, clearComms, commsBusy, storyBeat, comms } from './game/story.js';
@@ -346,7 +347,7 @@ window.GAME = { restyle: refreshWorn, run: RUN_STATE, PROFILE, MEDALS, MEDAL_DAT
   duel: { DUEL, PERFECT, DUEL_PROFILES, MANDO_MELEE, LOCK, startLock, endLock, duelDefend, eliteRamp, foeBlade, bossBlade, contactPoint, bladeSegment, lockPush },
   scars: { scarBody, severLimbs, applyCuts },
   tactics: { RAMP, TROOP_MELEE, TROOP_FIRE, PINCER, ORDERS, GRENADE, LUNGE, tacticsRamp, grenades, pushGrenades },
-  squad: { allies, spawnSquad, addSquadmate, squadOrder, hurtAlly, giveOrder, squadOrderName, squadFormation, grenadeLeft, wheelOpen, downed, duelRingOn, squadStance, setSquadStance, engageCode },
+  squad: { allies, spawnSquad, addSquadmate, squadOrder, hurtAlly, giveOrder, squadOrderName, squadFormation, grenadeLeft, wheelOpen, downed, duelRingOn, squadStance, setSquadStance, engageCode, orderLabel, aimed, bestFor, onPost },
   aim: { heroAim, aimFrom, crosshairPoint, inAim, bossInAim, lastAim },
   zoneMap: { open: openZoneMap, close: closeZoneMap, info: zoneMapInfo },
   zone: { startZone, travelTo, zoneDistrict, stonesTouched, zoneStreamInfo, buildAllChunks, updateZoneStream, zoneStream, zoneQuest, zoneGivers, zonePatrols, zoneQuestMarks },
@@ -494,5 +495,6 @@ import { victory } from './game/summary.js';
 Object.assign(window.GAME, { payoff: { get ledger(){ return payoff(); }, closestPrize, nextMission, winPays, payLine, chapterPays, prizeShots, victory } });   // for tests (tools/smoke/payoff.mjs)
 import * as routeData from './data/routes.js';
 import { routePlan } from './world/routes.js';
-import { updateRoutes, routesInfo } from './game/routes.js';
-Object.assign(window.GAME, { routes: { ...routeData, routePlan }, routesInfo });   // the heroes' own ways through a map (data/routes.js), for tests
+import { updateRoutes, resetRoutes, routesInfo } from './game/routes.js';
+import { postsInfo } from './game/routes/posts.js';
+Object.assign(window.GAME, { routes: { ...routeData, routePlan, reset: resetRoutes, sweep: sweepSolids, posts: postsInfo }, routesInfo });   // the heroes' own ways through a map (data/routes.js), for tests

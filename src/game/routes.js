@@ -14,25 +14,27 @@ import { INK } from '../world/ink.js';
 import { profileOf } from './profile.js';
 import { highline } from './routes/highline.js';
 import { forcepath } from './routes/forcepath.js';
+import { squadposts } from './routes/posts.js';
 import { resetArrive } from './routes/arrive.js';
 
-const WAYS = { mando: highline, jedi: forcepath };
+const WAYS = { mando: highline, jedi: forcepath, trooper: squadposts };
 const R = { map: null, offer: null, el: null, shown: '', mark: null, t: 0 };
 const live = () => G.mode === 'play' && !G.paused && !G.cutscene && !G.skillSelect && !G.hub && !player.downed;
 const free = () => live() && !player.ride && !player.slamming && !player.saberLock && !player.fin && !player.mantle && !player.hang && !player.grappleActive;
 
-onInteract(() => { const o = R.offer; if (!o || !free()) return false; R.offer = null; o.act(); return true; }, () => !!R.offer);
+// (the trooper's is his orders key's, not F's: allies/squad.js squadOrder. His offer has a `key` and nothing to act)
+onInteract(() => { const o = R.offer; if (!o || o.key || !free()) return false; R.offer = null; o.act(); return true; }, () => !!R.offer && !R.offer.key);
+export const resetRoutes = () => { for (const w of Object.values(WAYS)) w.reset(); };
 export const routesInfo = () => ({ offer: R.offer && R.offer.words, mark: R.mark && R.mark.visible ? R.mark.position.toArray() : null });   // (tests)
 
 export function updateRoutes(dt){
   if (R.map !== shared.routes){   // another map
-    R.map = shared.routes; resetArrive();
-    for (const w of Object.values(WAYS)) w.reset();
+    R.map = shared.routes; resetArrive(); resetRoutes();
   }
   const way = WAYS[G.hero], p = playerPos();
   if (dt > 0 || !live()) R.offer = R.map && way && free() ? way.offer(p) : null;
   if (dt > 0 && R.map) for (const w of Object.values(WAYS)) w.update(dt);
-  if (R.offer && way.told && !G.training) teach(way);
+  if (way && way.told && !G.training && live() && (R.offer || (way.first && way.first()))) teach(way);
   draw(way);
   mark(dt, way, p);
 }
@@ -47,8 +49,8 @@ function draw(way){
   const o = R.offer;
   if (!o && !R.el) return;
   const el = R.el || (R.el = document.body.appendChild(Object.assign(document.createElement('div'), { id: 'routep' })));
-  const key = o ? o.words + inputKeys(INTERACT_KEY) : '';
-  if (key && key !== R.shown){ R.shown = key; el.innerHTML = '<kbd>' + inputKeys(INTERACT_KEY) + '</kbd><span>' + o.words + '</span>'; el.style.setProperty('--way', way.color); }
+  const press = o ? inputKeys(o.key || INTERACT_KEY) : '', key = o ? o.words + press : '';
+  if (key && key !== R.shown){ R.shown = key; el.innerHTML = '<kbd>' + press + '</kbd><span>' + o.words + '</span>'; el.style.setProperty('--way', way.color); }
   el.classList.toggle('on', !!o);
 }
 

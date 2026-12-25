@@ -10,7 +10,8 @@
 // the spawn. No randomness, so a map comes out the same every time and on both screens in co-op.
 //
 // What the game reads: shared.routes = { stops, masts: [{ i, x, z, h, stop, to: [cable…] }], cables: [{ a, b, len }],
-// paths: [{ i, stones: [[x, z]…], a, b }], posts: [{ i, x, z, y, kind, stop, face }], look: the colours it's built in }
+// paths: [{ i, stones: [[x, z]…], a, b }], posts: [{ i, x, z, y, kind, stop, face, mast, low: something low in front }],
+// look: the colours it's built in }
 
 import * as THREE from 'three';
 import { shared, solids } from '../state.js';
@@ -324,14 +325,14 @@ function planPaths(G, stops, keep, lanes, spawn, masts){
 /* ---------- the squad's positions ---------- */
 function planPosts(G, stops, masts, paths, keep, lanes){
   const posts = [], angle = (s, x, z) => Math.atan2(z - s.z, x - s.x), turn = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
-  const low = solids.filter(c => !c.mound && !c.y0 && !c.climbable && c.h >= 0.95 && c.h <= 1.7 && c.box && Math.max(c.hx, c.hz) >= 0.9);
+  const low = solids.filter(c => !c.mound && !c.y0 && !c.climbable && c.h >= POST.low[0] && c.h <= POST.low[1] && c.box && Math.max(c.hx, c.hz) >= 0.9);
   const taken = (x, z) => posts.some(p => dist(p.x, p.z, x, z) < 4) || paths.some(p => p.stones.some(([a, b]) => dist(a, b, x, z) < 2)) || masts.some(m => dist(m.x, m.z, x, z) < 2.2);
   stops.forEach((s, i) => {
     const mine = [];
     const add = (p) => { p.stop = i; p.face = Math.atan2(s.x - p.x, s.z - p.z); mine.push(p); posts.push(p); };
     // the deck that looks over it
     const m = masts.find(m => dist(m.x, m.z, s.x, s.z) < LINE.view + s.r && mastSees(m, s) && !posts.some(p => p.mast === m.i));
-    if (m) add({ x: m.x, z: m.z, y: m.h, kind: 'high', mast: m.i });
+    if (m){ const d = dist(m.x, m.z, s.x, s.z); add({ x: m.x + (s.x - m.x) / d * POST.edge, z: m.z + (s.z - m.z) / d * POST.edge, y: m.h, kind: 'high', mast: m.i }); }
     // on the floor: behind something low that faces it, else anywhere with a shot, each on a side of its own
     const near = POST.near[0] + s.r * 0.6, far = POST.near[1] + s.r * 0.6, R = Math.ceil(far / G.S);
     const ci = Math.round((s.x - G.x0) / G.S), cj = Math.round((s.z - G.z0) / G.S), cand = [];
@@ -347,13 +348,13 @@ function planPosts(G, stops, masts, paths, keep, lanes){
         const wx = Math.max(w.x - w.hx, Math.min(w.x + w.hx, x + ux * 1.1)), wz = Math.max(w.z - w.hz, Math.min(w.z + w.hz, z + uz * 1.1)), e = dist(wx, wz, x + ux * 1.1, z + uz * 1.1);
         if (e < 0.5){ c = POST.cover * 2; break; }
       }
-      cand.push({ x, z, a: angle(s, x, z), sc: c + Math.min(g, 2) * 0.4 - Math.abs(d - (near + far) / 2) * 0.15 });
+      cand.push({ x, z, low: c > 0, a: angle(s, x, z), sc: c + Math.min(g, 2) * 0.4 - Math.abs(d - (near + far) / 2) * 0.15 });
     }
     cand.sort((p, q) => q.sc - p.sc || p.a - q.a);
     for (const kind of ['lane', 'flank']){
       if (mine.length >= POST.per || posts.length >= POST.max) break;
       const c = cand.find(c => !taken(c.x, c.z) && mine.every(p => p.kind === 'high' || turn(c.a, angle(s, p.x, p.z)) > POST.apart));
-      if (c) add({ x: c.x, z: c.z, y: 0, kind });
+      if (c) add({ x: c.x, z: c.z, y: 0, kind, low: c.low });
     }
   });
   posts.forEach((p, i) => { p.i = i; });

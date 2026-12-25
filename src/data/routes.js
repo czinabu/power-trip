@@ -56,19 +56,32 @@ export const PATH = {
   throwR: 1.9, throwDmg: 14, landR: 2.2, landDmg: 34,   // foes on a stone as it's torn out of the floor · under one as it lands
 };
 
-/* SQUAD POSITIONS (world/routes.js posts, game/routes/posts.js). near: how far from the stop · apart: rad between two of
-   one stop's, seen from it · per: at most this many a stop · max: on a map. Who's sent: the first free name on the list */
+/* SQUAD POSITIONS (world/routes.js posts, allies/stations.js the squad's side, game/routes/posts.js the trooper's). near:
+   how far from the stop · apart: rad between two of one stop's, seen from it · per: at most this many a stop · max: on a
+   map · low: how tall the thing one stands behind may be. Who's sent: the first free man on the kind's list */
 export const POST = {
-  near: [6, 13], apart: 1.1, per: 3, max: 9, cover: 1.5,
+  near: [6, 13], apart: 1.1, per: 3, max: 9, cover: 1.5, low: [0.95, 1.3],
   kinds: {
-    high:  { name: 'OVERWATCH', icon: '⌖', who: ['scout', 'rifle', 'heavy', 'medic'] },
-    lane:  { name: 'GUN LINE',  icon: '▮', who: ['heavy', 'rifle', 'scout', 'medic'] },
-    flank: { name: 'FLANK',     icon: '◆', who: ['rifle', 'scout', 'heavy', 'medic'] },
+    high:  { name: 'OVERWATCH', who: ['scout', 'rifle', 'heavy', 'medic'], does: 'HE SEES OVER THEIR COVER' },
+    lane:  { name: 'GUN LINE',  who: ['heavy', 'rifle', 'scout', 'medic'], does: 'HIS FIRE PINS THEM' },
+    flank: { name: 'FLANK',     who: ['rifle', 'scout', 'heavy', 'medic'], does: 'THE BIG ONES TURN ON HIM' },
   },
+  // sending one
+  show: 34,            // the positions round the nearest stop show when it's this near you (m)
+  look: 0.09,          // how near your crosshair one has to be to be the one you mean (share of the screen's height)
+  named: 3,            // times a kind says what it does before it's only its name
+  run: 1.35, give: 15, // × his pace on the way there · s before he gives up on getting to one
+  up: 1.3, down: 0.8, foot: 1.75, edge: 0.7,   // s up a mast on a line, and down again · how far off its post he hooks on, and stands once he's up (m)
+  // on it
+  take: 0.5, reach: 1.35,   // share of a hit he takes · × his range
+  high: 1.6,           // OVERWATCH: × his damage
+  draw: 6, again: 8,   // FLANK: s a big foe turns on him · s before it will again
+  cross: 1.25,         // THE CROSSFIRE: what a foe two of them can both shoot takes, from anyone
+  leave: 26, quiet: 1.5,    // you this far off (m), and nobody left there to shoot at for this long (s): he comes after you
 };
 
 /* what a way in is worth: coming at a stop by your own route opens the fight there, once an objective or wave */
-export const ARRIVE = { r: 11, stun: 1.5, say: 'THEY DIDN\'T SEE THAT COMING' };
+export const ARRIVE = { r: 11, stun: 1.5, say: 'THEY DIDN\'T SEE THAT COMING', cross: 'CAUGHT IN A CROSSFIRE' };
 
 /* the STOPS of a mission: every place it sends you to, in order (as laid out; world/routes.js moves them with the map).
    `def`: a mission (data/missions.js). A mission that is a duel and nothing else has none: the two of you are the map */

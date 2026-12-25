@@ -28,16 +28,17 @@ function startle(x, z){
     inkSprite({ pos: V3(g.x, g.y + 2.35, g.z), shape: 'star', points: 5, sharp: 0.3, color: 0xffe27a, size: [0.16, 0.42], life: 0.3, steps: 3 });
   }
 }
-/* this browser's hero has just come down at (x, z) off their route. color: their own */
-export function arrive(x, z, color){
+/* this browser's hero has just come down at (x, z) off their route. color: their own · o.say: what it's called, if not
+   that they were seen too late · o.least: how many foes it takes (a squad's crossfire: game/routes/posts.js) */
+export function arrive(x, z, color, o = {}){
   const key = place(), n = near(x, z).length;
-  if (!n || done.get('me') === key || player.downed) return false;
+  if (n < (o.least || 1) || done.get('me') === key || player.downed) return false;
   done.set('me', key);
   if (G.coopGuest){ if (net.role === 'guest' && connected()) send({ t: 'rarr', x: +x.toFixed(1), z: +z.toFixed(1) }); }
   else startle(x, z);
   const p = V3(x, player.group.position.y, z), hex = parseInt(color.slice(1), 16);
   groundRing(V3(x, p.y + 0.08, z), hex, ARRIVE.r * 0.6, 0.35, 0.8);
-  callout(p, ARRIVE.say, color, 'key');
+  callout(p, o.say || ARRIVE.say, color, 'key');
   if (S.reward) S.reward(1);
   return true;
 }

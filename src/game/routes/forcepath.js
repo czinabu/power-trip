@@ -313,9 +313,12 @@ function kit(){
   K.ring.setColorAt(0, _c.set(LIT));
   return K;
 }
+const PARTS = ['slab', 'root', 'hull', 'hole', 'ring'];
+// (built with the map, so the first path torn up doesn't hitch: engine/prewarm.js)
+export const ensureStones = () => paths().length ? PARTS.map(k => kit()[k]) : [];
 function draw(){
   const hint = G.hero === 'jedi' && G.mode === 'play' && !player.ride ? endBy(playerPos(), 9) : null;
-  if (!F.runs.length && !hint){ if (K) for (const k of ['slab', 'root', 'hull', 'hole', 'ring']) K[k].visible = false; return; }
+  if (!F.runs.length && !hint){ if (K) for (const k of PARTS) K[k].visible = false; return; }
   kit();
   if (K.map !== shared.routes && shared.routes){ K.map = shared.routes; const L = shared.routes.look; K.slab.material = toon(L.top); K.root.material = toon(L.body); }
   let n = 0, r = 0;
@@ -336,6 +339,6 @@ function draw(){
     const list = hint.e ? [...hint.p.stones].reverse() : hint.p.stones, at = Math.floor(F.t * 8) % (list.length + 5);
     list.forEach(([x, z], k) => light(x, 0.12, z, k === at ? 1 : k === at - 1 ? 0.7 : 0.38));
   }
-  for (const k of ['slab', 'root', 'hull', 'hole']){ K[k].count = n; K[k].visible = n > 0; K[k].instanceMatrix.needsUpdate = true; }
-  K.ring.count = r; K.ring.visible = r > 0; K.ring.instanceMatrix.needsUpdate = true; K.ring.instanceColor.needsUpdate = true;
+  for (const k of PARTS){ const m = K[k], c = k === 'ring' ? r : n; m.count = c; m.visible = c > 0; m.instanceMatrix.needsUpdate = true; }
+  K.ring.instanceColor.needsUpdate = true;
 }

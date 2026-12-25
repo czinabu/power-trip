@@ -118,6 +118,11 @@ the benches' own `earn` rules, `styles/heroes/prizes.css` draws them. It joins t
   `VIEWS` is where the camera stands for each row, `SHARE` which prizes may stand on one figure).
 
 ![The prizes page, as each hero sees it](screenshots/prizes-page.jpg)
+![Prizes worn in play, two of each hero](screenshots/prizes-worn.jpg)
+
+**The crest** (`src/data/crest.js`) stands beside a hero's name once the top rank is reached, and grows with every level up to 20.
+
+![How the crest grows for each hero](screenshots/crest.jpg)
 
 ## Phases
 

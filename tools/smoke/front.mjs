@@ -121,15 +121,15 @@ const PARTS = {
     for (let k = 1; k <= w.D.need; k++) for (const i of [1, 0, 2]) if (K.sec(i).k < k && K.sec(i).ph === 'hold') K.at(i, k); else T.until(() => K.sec(i).k >= k, 900);
     T.need(T.until(() => w.stage === 'after', 3000), 'it is never won'); T.step(120); T.need(w.on && w.men.every(m => m.side === 0 || m.leave), 'after it');
     GAME.sandboxClear(); T.need(!w.on && !w.men.length && !GAME.enemies.length, 'clearing the floor leaves some of it');
-    GAME.front.sandbox('icefront'); T.step(60); T.need(w.on && w.sec.every(s => s.k === 1) && GAME.shared.levelDef.layout === 'icefront', 'no trench in the sandbox');
+    GAME.front.sandbox('icefront'); T.step(60); T.need(w.on && w.sec.every(s => s.k === 1) && w.D.hold, 'no trench in the sandbox');
     GAME.front.sandbox(); T.step(60); GAME.startSandbox({ replay: true }); T.step(30); T.need(w.on && w.stage === 'front', 'a fall does not start it over');
     GAME.sandboxSpawn('grunt'); T.step(30); T.need(GAME.enemies.some(e => !e.line), 'nobody else can be called in');
     T.start('refuge', 0); T.step(5); T.need(!w.on && !GAME.front.men.length, 'it came along to a mission');
     GAME.startSandbox(); GAME.front.sandbox(); T.step(20); T.need(T.start('strike', 0), 'no mission after it'); T.step(30); T.need(w.on && w.D, 'the mission\'s own front was swept away with the sandbox\'s');
   }],
   sides: ['trooper', () => {
-    const A = GAME.arcade, ids = []; let swarm = null;
-    for (let s = 1; s < 4000 && (ids.length < 4 || !swarm); s++){ const d = A.arcadeContract(s); if (d.kinds[0] !== 'front') continue; if (d.twist === 'swarm') swarm = swarm || d; if (!ids.some(o => o.side === d.side) && d.side !== 'empire') ids.push(d); }
+    const A = GAME.arcade, ids = []; let swarm = null, trench = null;
+    for (let s = 1; s < 4000 && (ids.length < 4 || !swarm || !trench); s++){ const d = A.arcadeContract(s); if (d.kinds[0] !== 'front') continue; if (d.source === 'icefront'){ trench = trench || d; continue; } if (d.twist === 'swarm') swarm = swarm || d; if (!ids.some(o => o.side === d.side) && d.side !== 'empire') ids.push(d); }
     T.need(ids.length === 4 && swarm, 'the arcade deals ' + ids.length + ' sides, swarm ' + !!swarm);
     for (const d of [...ids, swarm]){
       T.need(T.start(d.id, 0), d.id + ' never began'); GAME.squad.clearSquad(); K.W().pushT = 1e6;
@@ -139,11 +139,13 @@ const PARTS = {
       T.need(d !== swarm || K.W().more === 2, 'a swarm with nobody more in it'); T.need(!GAME.enemies.some(e => e.line && !e.line.free && e.wayBusy), d.side + ': one of the row is busy with his side\'s own way');
       K.down(1); K.takes(1, 1); T.note(d.side + ' ' + d.id);
     }
+    T.need(trench, 'the arcade never deals the trench'); T.need(T.start(trench.id, 0), trench.id + ' never began'); T.step(60); T.need(K.W().D.hold && K.W().sec.every(s => s.k === 1), 'no trench in it'); T.note('trench ' + trench.id + ': ' + trench.title);
   }],
   again: ['jedi', () => {
     T.start('refuge', 0); const s0 = GAME.solids.length;
     T.start('strike', 1); T.step(60); const w = K.W(); T.need(w.on && w.stage === 'after' && w.men.length && w.men.every(m => m.side === 0), 'the ground is not theirs on a retry');
     T.start('strike', 0); T.need(K.W().stage === 'front' && K.W().sec.every(s => s.k === 0), 'a retry does not start it over');
+    T.start('side:long-trench', 0); T.step(30); T.need(K.W().on && K.W().D.hold, 'no trench in the side mission'); T.start('side:long-trench', 1); T.step(60); T.need(K.W().post === 1 && K.ours(1).every(m => m.z > 26), 'they stayed in the forward trench: ' + K.W().post);
     T.start('refuge', 0); T.need(!K.W().on && !GAME.front.men.length && !K.W().men.length, 'the front came along to the next mission'); T.need(GAME.solids.length === s0, 'it left ' + (GAME.solids.length - s0) + ' solids behind');
   }],
 };

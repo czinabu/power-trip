@@ -145,7 +145,7 @@ export const SIDE_QUESTS = [
 ];
 // ---- THE VETERAN CALLS: the post-game's own side missions, once the hero's campaign is beaten. Each carries mutators ----
 SIDE_QUESTS.push(
-  { slug: 'long-trench', title: 'THE LONG TRENCH', place: 'THE ICE FRONT ON HOTH', threat: 5, rank: 0, post: true, from: 'icefront', muts: ['ironhide', 'marksmen'], sig: [0, 'standard'],
+  { slug: 'long-trench', title: 'THE LONG TRENCH', place: 'THE ICE FRONT ON HOTH', threat: 5, rank: 0, post: true, from: 'icefront', muts: ['ironhide', 'marksmen'], sig: [1, 'standard'],
     blurb: 'hold the old trench line against a veteran regiment',
     ask: 'The regiment that broke the Hoth line is back on the ice, and they have learned. A listening post is still in the old trenches. Hold the line while it gets out.',
     take: [

@@ -131,7 +131,7 @@ export const FRONT_WORDS = {
 /* WHERE, on each battle map. ahead: which way along z your men go (-1: south) · stretches: { name, x: [from, to] } · ours, theirs: the z of each
    line, first to last (yours is one longer: the last is where the charge ends) · back[line][stretch]: what holds theirs, and
    where it stands · garrison: once the line is broken and the rest of the mission is fought, where each stretch's men are kneeling:
-   [objective after it][stretch] = [[x, z, yaw, up], …] (yaw: Math.PI looks south · up: 1, he is on his feet, behind bags a kneeling man can't see over)
+   [objective after it, or the objective's own `men`][stretch] = [[x, z, yaw, up], …] (yaw: Math.PI looks south · up: 1, he is on his feet, behind bags a kneeling man can't see over)
    tries: how many times they have to have pushed before the army goes · away: m a push keeps off the heroes, if not FRONT.push.away
    men: how many, on a map too small for FRONT's: { men: [yours, theirs], behind, charge } · words: its own, over FRONT_WORDS · par: s
    a good run takes (data/medals.js) · places are as the map was laid out, like a mission's (world/spread.js moves them); lines and stretches are as it stands

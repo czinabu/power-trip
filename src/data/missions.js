@@ -708,7 +708,7 @@ export const MISSIONS = {
         crew: { officer: 1, blaster: 2, grunt: 1 },
         trickle: { every: 15, cap: 8, group: { grunt: 2, blaster: 1 } }, from: [-Math.PI + 0.4, -0.4] },
 
-      { kind: 'hold', title: 'FALL BACK TO THE REAR TRENCH', music: 'battle', start: [0, 40, Math.PI],
+      { kind: 'hold', title: 'FALL BACK TO THE REAR TRENCH', music: 'battle', start: [0, 40, Math.PI], men: 1,   // (men: the front's own go back with you, whatever came between)
         say: { jedi: 'The transports are launching. Fall back to the rear trench and hold it until the last one clears the shield.',
                mando: 'The ships are lifting. Back to the rear trench. Nothing reaches the hangar till they\'re gone.',
                trooper: 'The transports are lifting. Fall back to the rear trench and hold it until the last one clears the shield.' },

@@ -43,6 +43,9 @@ const install = () => {
       need(until(() => S().phase === 0, 2400, () => { if (e.state === 'strike' && was !== 'strike') by(e, 6.5); was = e.state; }), 'the three cuts never ended');
       need(S().clean >= 3 && open(e), 'slipped all three, and it says ' + S().clean); note('slipped 3');
       rest(); wear(e, marks[1]); need(until(() => S().phase >= 2, 900), 'no second salute'); soft(900); need(until(() => S().phase === 0, 2400), 'the second three never ended'); need(hurt(900) && S().clean < 3, 'took them all standing, and it cost nothing (' + S().clean + ')'); note('stood: ' + S().clean + ' clean');
+      // a post between the two of you, and you standing still: it comes round it
+      const post = solids.filter(c => !c.y0 && !c.step && !c.mound && (c.box ? Math.max(c.hx, c.hz) < 3 : c.r < 2.5)).map(c => { const r = c.box ? Math.hypot(c.hx, c.hz) : c.r; return { me: [c.x, c.z + r + 0.8], it: [c.x, c.z - r - 2] }; }).find(c => (GAME.navRoute(...c.me, ...c.it, 0, 60000) || []).length > 1);
+      if (post){ rest(); S().mark = 0; need(until(() => S().phase === 3, 1500), 'no third salute'); e.group.position.set(post.it[0], 0, post.it[1]); put(...post.me); until(() => S().phase !== 3, 240); need(S().phase === 4, 'it cannot get round a post to you, ' + dist(e.group.position).toFixed(1) + ' m off'); note('came round a post'); }
       fell(e);
     },
     remotes(){

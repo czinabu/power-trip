@@ -16,6 +16,7 @@
 // survival and the sandbox have none.
 
 import { SPREAD, GROW } from './map-scale.js';
+import { FRONTS } from './front.js';
 
 export const MEDALS = ['clear', 'par', 'bonus'];
 export const MEDAL_BIT = { clear: 1, par: 2, bonus: 4 };
@@ -161,7 +162,7 @@ function objCost(o, def, S){
     case 'flee': return PAR.flee;
     case 'extract': return (o.time || 45) + PAR.extract;
     case 'walker': return PAR.walker;
-    case 'front': return PAR.front;
+    case 'front': return FRONTS[o.map].par || PAR.front;
     case 'snatch': return PAR.snatch;
   }
   return 30;

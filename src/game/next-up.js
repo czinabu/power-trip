@@ -91,6 +91,7 @@ function askLine(earn, left, have, hero){
   const more = have > 0 ? left + ' more' : left === 1 ? 'a' : left, s = left === 1 ? '' : 's';
   if (earn.chapter) return 'Clear ' + chapterName(earn.chapter, hero);
   if (earn.won) return 'Beat the campaign';
+  if (earn.built) return 'Build your lightsaber by hand';
   if (earn.ng) return 'Beat NEW GAME+ ' + ['', 'I', 'II', 'III'][earn.ng];
   if (earn.light || earn.dark) return 'Lean ' + left + ' more to the ' + (earn.light ? 'light' : 'dark');
   if (earn.missions) return 'Win ' + more + ' new mission' + s;
@@ -140,6 +141,7 @@ export function closestPrize(hero = G.hero, { open = () => true, survival = fals
   const chaptersTo = (id) => { const i = order.findIndex(c => c.id === id); return (i < 0 ? order : order.slice(0, i + 1)).filter(c => !p.cleared[c.id]).length; };
   const minutes = (earn) => {
     const { have, need } = earnProgress(p, earn), n = need - have, k = Object.keys(earn)[0];
+    if (earn.built) return Infinity;   // (the story comes to it by itself)
     if (earn.top) return Infinity;   // (it comes with the top rank: the rank's own row)
     if (earn.chapter) return chaptersTo(earn.chapter) * CHAPTER;
     if (earn.won) return Math.max(1, chaptersTo(LAST_CHAPTER)) * CHAPTER;

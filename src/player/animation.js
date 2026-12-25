@@ -35,9 +35,12 @@ import { poseGadget, gadgetLean, gunTucked } from './anim/gadgetpose.js';
 import { deadEyeAim } from './gunner-flow.js';
 import { saberPose, guardPose, swingPose, deflectPose, applySaberPose, releaseSaberPose, airGuard } from './anim/saber.js';
 import { feetClearFloor, advanceGait, gaitLegs, gaitHipOffset, releaseGait } from './anim/gait.js';
-import { MOCAP_ON, MOCAP_LAND_T, mocapLand, mocapAirLegs, airPhase, mocapCut } from './anim/mocap.js';
+import { stepWeight, turnHips } from './anim/stride.js';
+import { stepAir, airLegs, airTip, airTurn, landDepth, landCurve, landStride } from './anim/air.js';
+import { STRIDE_FEEL, JUMPS } from '../data/strides.js';
+import { MOCAP_ON, mocapCut } from './anim/mocap.js';
 import { footingLegs, releaseFooting, restLocal } from './anim/footing.js';
-import { easePose, easeAmount, atEase, relaxed, flourishReset, flourishApply } from './anim/ease.js';
+import { easePose, runArms, easeAmount, atEase, relaxed, flourishReset, flourishApply } from './anim/ease.js';
 import { kneelPose } from './anim/kneel.js';
 import { haulPose } from './anim/haul.js';
 import { touchPose } from './anim/touch.js';
@@ -48,7 +51,8 @@ import { isBlow, poseBlow } from './anim/blows.js';
 import { clearHeldBlades } from './anim/bladeclear.js';
 import { stepCloth } from './model/cloth.js';
 import { blink, gripHands, express } from './model/life.js';
-import { jediAirLegs, jediAgilityArms, jediAgilityPost, mandoAgilityPost, gunnerAgilityLegs, landingStyle, slamPitch, headToReticle } from './anim/agility.js';
+import { MANDO_AGILITY } from '../data/agility.js';
+import { poseLegs, jediAirLegs, jediAgilityArms, jediAgilityPost, mandoAgilityPost, gunnerAgilityLegs, landingStyle, slamPitch, headToReticle } from './anim/agility.js';
 import { guardUp } from './helpers.js';
 import { gunWeight, gunWeightOff } from './anim/gun-weight.js';
 import { swingBody } from './anim/swing-body.js';
@@ -72,7 +76,8 @@ export function animatePlayer(dt, pp, st, f, r, moving){
   inertiaReset();   // every joint back as the pose left it, before the pose damps from it (anim/inertia.js)
   driveReset(R);   // ...and the hips back from under the last blow (anim/drive.js)
   handoffReset(); flourishReset();   // the hilt back to its grip before the pose aims it (anim/ease.js: the ignite / retract spin goes on after)
-  mocapUpper(R, null, dt);   // take last frame's captured chest twist off, so every pose below works from its own values
+  strideUpper(R, null, dt);   // take last frame's shoulder swing off, so every pose below works from its own values
+  stepWeight(player, dt, player.moveVel.x, player.moveVel.z, player.grounded && !player.flip && !player.slamming);   // the weight in a start, a stop, a turn (anim/stride.js)
   poseBody(dt, dr, vis, planted, POSE, moving);
   const { ph, inten, gait } = animateLegsAndTorso(dt, dr, R, planted, POSE);
   animateArms(dt, dr, vis, R, st, planted, moving, ph, inten, gait);
@@ -80,7 +85,7 @@ export function animatePlayer(dt, pp, st, f, r, moving){
   // agility (anim/agility.js) poses flips, dives and landings after the arms, so the guard's damping can't blunt them
   if (!isGunner()) jediAgilityPost(dt, dr, vis, R, { ph, inten, planted });
   if (isGunner()){ animateMandoPose(dt, dr, vis, R, pp, f, r); mandoAgilityPost(dt, dr, vis, R, f, r); }
-  mocapUpper(R, player._gait, dt);
+  strideUpper(R, player._gait, dt);
   driveApply(dt, R);   // a blow's lunge is carried by the hips and legs, not pulled out of the waist (anim/drive.js)
   // (no boot through the floor in a slide or a slam's landing: anim/gait.js; eased on, so a boot already under it rises instead of jumping)
   player._bootK = clamp((player._bootK || 0) + (player.grounded && (player.slamLandT > 0 || (player.flip && (player.flip.kind === 'slide' || player.flip.legs === 'kneeslide'))) ? dt * 9 : -dt * 9), 0, 1);
@@ -222,27 +227,40 @@ function poseBody(dt, dr, vis, planted, POSE, moving){
     const lf = player.moveVel.x*ffx + player.moveVel.z*ffz;
     const lr = player.moveVel.x*(-ffz) + player.moveVel.z*ffx;
     const leanG = (stance().gait && stance().gait.lean) || 1;   // FAST leans eagerly into the run; STRONG runs upright & heavy
-    // a PIVOT sits the hips down against the old momentum
     // HIT REACTION — the body is driven the way the blow pushes it: reeling back from the front, pitched forward from
     // behind, knocked sideways from the flank; a heavy blow harder
     const fk = player.flinchT > 0 ? (player.flinchT / (player.flinchMax || 0.3)) * (player.flinchHeavy ? 1.35 : 1) : 0;
     const fdir = player.flinchDir;
     const hf = fdir ? fdir.x*ffx + fdir.z*ffz : -1, hr = fdir ? fdir.x*(-ffz) + fdir.z*ffx : 0;
     const reel = 0.32 * hf * fk, reelSide = 0.28 * hr * fk;
-    const plant = player.pivotT > 0 ? -0.18 : 0;
-    // WEIGHT — pushing off to start tips the body into it, braking sits it back, a turn banks into the curve
-    const gs = player._gait, gm = GAIT.accelMax;
-    const af = gs && player.grounded ? clamp((gs.ax*ffx + gs.az*ffz) * GAIT.accelLean, -gm, gm) : 0;
-    const ar = gs && player.grounded ? clamp((gs.ax*(-ffz) + gs.az*ffx) * GAIT.accelBank, -gm, gm) : 0;
-    vis.rotation.x = dr(vis.rotation.x, lf*0.024*leanG + af + (planted ? POSE.lean : 0) + (player._wall ? 0.12 * player._wall.w : 0) + reel + plant + (player.airCut && player.airCut.phase === 'dash' ? 0.38 : 0), reel ? 22 : 9);   // (the aerial cut's dash drives in shoulder-first)
+    // WEIGHT — pitched into the run, further as he pushes off, sat back as he stops, banked into a turn (strideLean)
+    const L = player.grounded ? strideLean(leanG) : { x: lf * 0.018 * leanG, z: lr * 0.014 * leanG };
+    vis.rotation.x = dr(vis.rotation.x, L.x + (planted ? POSE.lean : 0) + (player._wall ? 0.12 * player._wall.w : 0) + reel + (player.airCut && player.airCut.phase === 'dash' ? 0.38 : 0), reel ? 22 : 13);   // (the aerial cut's dash drives in shoulder-first)
     // WALL-RUN — feet on the wall, the body rolled out away from it and pitched a little into the run (anim/agility.js
     // wallState: eased on at the catch and off at the drop, kept a moment after the run ends)
     const W = player._wall, ww = W ? W.w : 0;
     const wallLean = W ? 0.82 * W.wx * ww : 0;
-    vis.rotation.z = dr(vis.rotation.z, W ? wallLean : lr*0.018*leanG + ar + reelSide, W ? 12 : reelSide ? 22 : 9);   // bank INTO the strafe (was inverted — leaned the wrong way)
+    vis.rotation.z = dr(vis.rotation.z, W ? wallLean : L.z + reelSide, W ? 12 : reelSide ? 22 : 12);   // bank INTO the strafe (was inverted — leaned the wrong way)
     vis.position.y = dr(vis.position.y, 0, 10);
   }
 
+}
+
+/* THE BODY'S LINE ON THE MOVE (every hero): tipped the way he is going by the stride's own lean, out over the driving leg as
+   he sets off, back against his speed as he stops, and into the curve of a turn. x is forward, z to his right, in the
+   body's own frame. All of it is shown only: data/strides.js STRIDE_FEEL. */
+const _lean = { x: 0, z: 0 };
+function strideLean(mul = 1){
+  const g = player._gait, W = player._weight, F = STRIDE_FEEL;
+  _lean.x = _lean.z = 0;
+  if (!W) return _lean;
+  const fx = Math.sin(player.faceYaw), fz = Math.cos(player.faceYaw), v = Math.hypot(player.moveVel.x, player.moveVel.z);
+  const put = (dx, dz, a, side = 1) => { _lean.x += (dx * fx + dz * fz) * a; _lean.z += (dz * fx - dx * fz) * a * side; };
+  if (v > 0.3 && g && g.body) put(player.moveVel.x / v, player.moveVel.z / v, g.body.lean * mul * g.w * (1 - 0.75 * W.rev) + F.start.lean * W.s * (1 - 0.5 * W.rev), 0.6);
+  if (W.b > 0.001) put(W.dx, W.dz, -F.brake.back * W.b, 0.8);
+  const a = Math.hypot(W.ax, W.az), k = a > 1e-3 ? Math.min(F.bank.per, F.bank.most / a) : 0;
+  put(W.ax, W.az, k);
+  return _lean;
 }
 
 // Is the Mando running away from the reticle? Only on foot with nothing else claiming the body (RMB aim, scope, a
@@ -296,32 +314,31 @@ function animateLegsAndTorso(dt, dr, R, planted, POSE){
   if (GW) player._guardWalkLast = GW;
   const gait = WK && gw > 1e-3 ? { ...gait0, amp: (gait0.amp || 1) * lerp(1, WK.amp ?? 1, gw), lift: (gait0.lift || 1) * lerp(1, WK.lift ?? 1, gw), mcLift: lerp(1, WK.lift ?? 1, gw) } : gait0;
   // the stride clock runs on distance travelled (anim/gait.js); it also sets player.runPhase for the arms and twist
+  landStride();   // (running on out of a jump: the first step is the landing)
   const GS = advanceGait(dt, hSpeed, gait);
   const ph = player.runPhase;
   const inten = clamp(hSpeed / CFG.player.speed, 0, 1.2);
 
   // TOUCHDOWN — the knees soak a landing (harder falls sink deeper), then spring back up
+  const AIR = stepAir(dt, R);   // the jump: which leg drives, where he is in it (anim/air.js)
   if (player.grounded && player._wasGrounded === false){
     const LS = landingStyle();   // Djem So sinks deep and rises slow; Ataru lands soft and springs straight back up
-    player.landDur = (MOCAP_ON ? MOCAP_LAND_T : LAND_T) / (LS.spring || 1);
-    player.landT = player.landDur; player.landAmt = clamp(0.3 + (player.landDip || 0) * 1.6, 0.3, 1) * (LS.depth || 1);
-    if (player.landAmt > 0.45 && !player.slamming){   // a real drop kicks up a ring of dust at the feet
+    player.landDur = JUMPS.land.time / (LS.spring || 1);
+    player.landT = player.landDur; player.landAmt = clamp(landDepth(hSpeed) + (player.landDip || 0) * 0.8, 0, 1) * (LS.depth || 1);
+    if ((player.landDip || 0) > 0.1 && !player.slamming){   // a real drop kicks up a ring of dust at the feet
       const pp = player.group.position;
       for (let i = 0; i < 8; i++){ const a = i / 8 * Math.PI * 2;
         burst(V3(pp.x + Math.cos(a)*0.45, pp.y + 0.08, pp.z + Math.sin(a)*0.45), 0x8f8578, 1, 2.5 * player.landAmt, 0.6, 0.9); }
     }
   }
-  // the flight's phase reads off the vertical speed against the take-off's (a second jump in the air restarts it)
-  if (!player.grounded && (player._wasGrounded !== false || player.vy > (player._vyPrev || 0) + 2)) player._vy0 = Math.max(0, player.vy);
-  player._vyPrev = player.vy;
   player._wasGrounded = player.grounded;
   if (player.landT > 0) player.landT -= dt;
-  const landU = player.landT > 0 ? 1 - player.landT / (player.landDur || LAND_T) : 1;
-  // captured: the knees give fast and the body rises back slowly, tipping forward over the feet; else a plain sine
-  const LC = MOCAP_ON && player.landT > 0 ? mocapLand(landU) : null;
-  const land = player.landT > 0 ? (LC ? LC.drop : Math.sin(landU * Math.PI)) * player.landAmt : 0;
+  const landU = player.landT > 0 ? 1 - player.landT / player.landDur : 1;
+  // the knees give at once and he rises back slowly, folded forward over his feet
+  const land = player.landT > 0 ? landCurve(landU) * player.landAmt : 0;
   player._land = land;
-  player._landPitch = LC ? LC.pitch * player.landAmt * 2 : 0;
+  player._landPitch = land * JUMPS.land.tip * (1 - 0.6 * GS.w);
+  const flying = AIR.on && !player.flip && !player.slamming && !player.airDive && !player.hang && !player.mantle && !player.ride && !player.jetActive && !player.hovering && !player.boosting && !player.gliding && !player.airCut && !player._wall;
   // hips: crouch lowers the center of gravity per stance; on the move they sit lower and dip at each footfall
   // (set before the legs, which are solved down from here)
   const sink = planted && !isGunner() && saberPose.live && !(player.atkT > 0) ? saberPose.sink : 0;   // a guard that drops the base (data/poses.js sink)
@@ -329,7 +346,7 @@ function animateLegsAndTorso(dt, dr, R, planted, POSE){
   // the body behind a cut (anim/swing-body.js): the feet keep the stance's shape under it, and the hips sink and reach
   const SB = swingBody(dt, FORM_OF[G.stance] || 'niman', GS.w), hold = planted ? 1 : SB.keep;
   player._crouch = dr(player._crouch || 0, (hold && !planted ? POSE.crouch * hold : planted ? POSE.crouch * lerp(1, WK && WK.crouch != null ? WK.crouch : 1, gwm) - sink * (1 - 0.5 * gwm) : 0) - coverCrouch(), 10);
-  R.hips.position.y = DIM.hipY + (player._crouch - (player._swingDrop || 0) - SB.sink - land*0.2) * LEG_SCALE - (player._agiDrop || 0)   // (a slide or a kneel folds the legs under him: its drop is the body's own)
+  R.hips.position.y = DIM.hipY + (player._crouch - (player._swingDrop || 0) - SB.sink - land*JUMPS.land.drop) * LEG_SCALE - (player._agiDrop || 0)   // (a slide or a kneel folds the legs under him: its drop is the body's own)
                       + (player.grounded && !player.flip ? gaitHipOffset(GS, gait) : 0.05);
   // a foot standing lower than the body (off a step, one foot down from a crate) needs the hips to come down to it
   const fd = player.grounded && !player.flip && player._footDrop ? Math.min(0, player._footDrop[0], player._footDrop[1]) : 0;
@@ -338,8 +355,15 @@ function animateLegsAndTorso(dt, dr, R, planted, POSE){
   // the captured stride's pelvis (anim/mocap.js): it bobs, sways, surges and rolls over each stance foot, turning with
   // the legs. Set before the legs, which are solved in its frame. Fades out with the gait
   const B = GS.body && player.grounded && !player.flip ? GS.body : null, bw = B ? GS.w : 0;
-  const along = hSpeed > 1e-3 ? Math.abs((tvx*Math.sin(player.faceYaw) + tvz*Math.cos(player.faceYaw)) / hSpeed) : 1;   // running, not strafing
-  player._mcAlong = along;
+  const W = player._weight, ffx = Math.sin(player.faceYaw), ffz = Math.cos(player.faceYaw);
+  if (hSpeed > 1e-3){ GS.dx = tvx / hSpeed; GS.dz = tvz / hSpeed; }   // (stopped: the way he was going)
+  const goF = (GS.dx ?? ffx)*ffx + (GS.dz ?? ffz)*ffz, goR = (GS.dx ?? ffx)*(-ffz) + (GS.dz ?? ffz)*ffx;
+  // SIDEWAYS the hips turn to the way he is going and the trunk stays on its target (the waist undoes their turn: model/rig.js)
+  const guardHeld = gw > 0.5;   // (a guard walk keeps its stance square under it)
+  const hipTurn = turnHips(W, dt, goF, goR, !!GS.body && player.grounded && !player.flip && hSpeed > 0.8 && !guardHeld && !player._wall) * GS.w;
+  GS.side = Math.abs(Math.sin(Math.atan2(goR, goF) - hipTurn)) * (guardHeld ? 1 : 0.9);   // (what is left of the crossing over)
+  // the weight dropping onto the leading foot in a stop, and low over the driving one in a start
+  R.hips.position.y -= player.grounded && !player.flip ? STRIDE_FEEL.brake.sit * W.b + STRIDE_FEEL.start.sit * W.s : 0;
   const calm = player._mcCalm = player.walking ? GAIT.walkSway : 1;   // walk mode keeps the hips level
   // a cut moves the weight (set by the swing last frame): back onto the rear foot in the wind-up, through onto the front
   // one in the strike, the feet staying planted while the hips travel over them
@@ -356,10 +380,13 @@ function animateLegsAndTorso(dt, dr, R, planted, POSE){
   player._idleShift = idk > 0.001 ? { x: wsh * IDLE_SHIFT.x, roll: wsh * IDLE_SHIFT.roll } : null;   // (anim/footing.js keeps the feet planted under it)
   R.hips.position.x = dr(R.hips.position.x, (B ? B.sway * bw * calm : 0) + (SH ? SH.x : 0) + SB.x + fwX + wsh * IDLE_SHIFT.x, 20);
   R.hips.position.z = dr(R.hips.position.z, (B ? B.surge * bw : 0) + (SH ? SH.z : 0) + SB.z + fwZ, 20);
-  R.hips.rotation.x = dr(R.hips.rotation.x, (B ? B.pitch * bw : 0) + player._landPitch, 20);
+  R.hips.rotation.x = dr(R.hips.rotation.x, (B ? B.pitch * bw : 0) + player._landPitch + (flying ? airTip() : 0), 20);
   R.hips.rotation.z = dr(R.hips.rotation.z, (B ? -B.roll * bw * calm : 0) + wsh * IDLE_SHIFT.roll, 20);
-  if (GS.body) R.hips.rotation.y = dr(R.hips.rotation.y, B ? B.yaw * bw * along : 0, 20);   // (else anim/agility.js turns the Jedi's)
-  player._legIK = null;   // set below while the feet are solved onto the floor (ankle angles per leg)
+  R.hips.rotation.y = dr(R.hips.rotation.y, B ? B.yaw * bw * (1 - 0.5 * W.rev) + hipTurn : flying ? airTurn() : 0, 24);
+  // (the trunk keeps square over them: the swing of his shoulders is laid on after the arms, and only while his hands are free)
+  player._hipRoll = dr(player._hipRoll || 0, B ? -B.roll * bw * calm : 0, 20);
+  R.waist.rotation.set(0, -R.hips.rotation.y, -player._hipRoll);
+  player._legIK = player._airToes = null;   // set below while the feet are solved onto the floor (ankle angles per leg)
   // legs: stride + knee lift (+ knee = the shin folds back, a real knee bend); the Jedi's air, flip and dive legs come from anim/agility.js
   if (!isGunner() && jediAirLegs(dt, dr, R)){
     // posed: jump phases, Force leap and glide, flip tuck/pike/layout, slam dive
@@ -380,16 +407,13 @@ function animateLegsAndTorso(dt, dr, R, planted, POSE){
     const w = GS.w;
     let gaitA = null;
     if (w > 0){
-      const ffx = Math.sin(player.faceYaw), ffz = Math.cos(player.faceYaw);
-      if (hSpeed > 1e-3){ GS.dx = tvx / hSpeed; GS.dz = tvz / hSpeed; }   // (stopped: the way he was going)
-      const fwd = (GS.dx ?? ffx)*ffx + (GS.dz ?? ffz)*ffz, right = (GS.dx ?? ffx)*(-ffz) + (GS.dz ?? ffz)*ffx;
       // a guard walk's feet keep to the stance's tracks: where the footing would stand them, less the plain hip line
       let base = null;
       if (WK && gw > 1e-3){
         const kb = (WK.base ?? 1) * gw, legs = [[-lead, 0, splay[0], -1], [lead, 0, splay[1], 1]];
         base = legs.map(([h, kn, r, side]) => { const q = restLocal(h, kn, r, side, _gwV); return [(q.x - DIM.hipX * side) * kb, q.z * kb]; });
       }
-      gaitA = gaitLegs(GS, fwd, right, R, vis, base);
+      gaitA = gaitLegs(GS, goF, goR, R, vis, base, hipTurn, W.rev);
       gaitA[0][0] -= step; gaitA[0][1] += step*0.8; gaitA[1][0] += step*0.6; gaitA[1][1] += step*1.1;
     }
     else releaseGait(GS);
@@ -401,7 +425,7 @@ function animateLegsAndTorso(dt, dr, R, planted, POSE){
     if (w < 1) idleA = footingLegs(dt, R, vis, still, splay);
     else releaseFooting();
     // the solved angles are exact (no damping lag, or a planted foot would skate); coming down out of the air eases in
-    GS.inT = Math.min(1, (GS.inT || 0) + dt * 7);
+    GS.inT = Math.min(1, (GS.inT || 0) + dt * 10);
     const k = Math.max(GS.inT, Math.min(1, dt * 14));
     player._legIK = [R.legL, R.legR].map((L, i) => {
       const g = gaitA && gaitA[i], f = idleA && idleA[i];
@@ -422,11 +446,8 @@ function animateLegsAndTorso(dt, dr, R, planted, POSE){
     R.legR.hip.rotation.z  = dr(R.legR.hip.rotation.z, -0.04, 10);
     R.legL.knee.rotation.x = dr(R.legL.knee.rotation.x, 0.04, 10);
     R.legR.knee.rotation.x = dr(R.legR.knee.rotation.x, 0.04, 10);
-  } else if (isGunner() && !player.grounded && MOCAP_ON && !player.jetActive && !player.hovering && !player.boosting){
-    // a plain jump or fall, jets off: the captured jump's legs (anim/mocap.js)
-    const [lh, lk, rh, rk] = mocapAirLegs(airPhase(player._vy0, player.vy), player._vy0);
-    R.legL.hip.rotation.x = dr(R.legL.hip.rotation.x, lh, 16); R.legL.knee.rotation.x = dr(R.legL.knee.rotation.x, lk, 16);
-    R.legR.hip.rotation.x = dr(R.legR.hip.rotation.x, rh, 16); R.legR.knee.rotation.x = dr(R.legR.knee.rotation.x, rk, 16);
+  } else if (isGunner() && flying){
+    poseLegs(R, dr, airLegs(isTrooper() ? MANDO_AGILITY.hop.trooper : MANDO_AGILITY.hop.tuck), 1, 22);   // a plain jump or fall, jets off
   } else if (isGunner() && !player.grounded){
     // UPRIGHT JETPACK — legs hang loose under the pack, one a touch ahead of the other, trailing as you lean
     const trail = (player._airLean || 0) * 0.6;
@@ -443,7 +464,7 @@ function animateLegsAndTorso(dt, dr, R, planted, POSE){
   if (!player._legIK){
     releaseFooting(); releaseGait(GS); GS.inT = 0;
     R.legL.ank.rotation.y = dr(R.legL.ank.rotation.y, 0, 12); R.legR.ank.rotation.y = dr(R.legR.ank.rotation.y, 0, 12);
-    if (isGunner() && !player.airDive){
+    if (isGunner() && !player.airDive && !flying){
       R.legL.hip.rotation.z = dr(R.legL.hip.rotation.z, 0, 9);
       R.legR.hip.rotation.z = dr(R.legR.hip.rotation.z, 0, 9);
     }
@@ -452,7 +473,7 @@ function animateLegsAndTorso(dt, dr, R, planted, POSE){
   // (on the ground the solver sets them: flat under a planted foot, heel strike and toe-off in the stride)
   [R.legL, R.legR].forEach((L, i) => {
     if (player._legIK) L.ank.rotation.x += (player._legIK[i] - L.ank.rotation.x) * Math.min(1, GS.inT + dt * 14);
-    else L.ank.rotation.x = dr(L.ank.rotation.x, 0.45, 14);
+    else L.ank.rotation.x = dr(L.ank.rotation.x, player._airToes ? player._airToes[i] : 0.45, player._airToes ? 22 : 14);
   });
   // JEDI FRONT KICK — the right leg SNAPS forward (hard-set, overriding the stride pose above) and the torso leans
   // back to counterweight it. `ext` is a 0→1→0 envelope so the leg shoots out and recovers within kickT.
@@ -683,10 +704,10 @@ function animateArms(dt, dr, vis, R, st, planted, moving, ph, inten, gait){
                    fight: !blocking && inCombat() };   // a guard can carry its free hand differently in a fight (offFight)
     // AGILITY guards: flips hug the hilt in or open the arms, the dive cocks or plunges the blade, the run carries it
     // the form's way with the free hand pumping against the stride (data/agility.js AIR_GUARDS)
-    const running = !isGunner() && moving && !planted && player.grounded && inten > 0.5;
+    const running = !isGunner() && moving && !planted && player.grounded && inten > 0.5, GS0 = player._gait || { ahead: 0 };
     const ag = !isGunner() ? jediAgilityArms(running) : null;
     const over = ag && airGuard(grip, form, ag.key, held);
-    if (running && over){ sway.z = -Math.sin(ph) * 0.05 * inten; sway.off = Math.sin(ph) * 0.17 * inten * ((stance().gait && stance().gait.amp) || 1); }
+    if (running && over){ const pump = GS0.ahead * inten; sway.z = pump * 0.1; sway.y += Math.max(0, pump) * 0.045; sway.off = -pump * 0.24 * ((stance().gait && stance().gait.amp) || 1); }
     // a bolt (or blow) just met the blade: the catch for where it arrived, then back into the guard
     const body = player.deflectAnim && !isGunner()
       ? deflectPose(dt, R, held, grip, form, player.deflectAnim)
@@ -704,14 +725,14 @@ function animateArms(dt, dr, vis, R, st, planted, moving, ph, inten, gait){
     } else vis.rotation.y = dr(vis.rotation.y, 0, 12);
   } else {
     releaseSaberPose(R, dt);
-    if (!isGunner() && player.holstered) forceHands(dr, vis, R, planted, moving, ph, inten);
+    if (!isGunner() && player.holstered) forceHands(dt, dr, vis, R, planted, moving, ph, inten);
   }
 }
 
 /* SABER HOLSTERED — the Jedi fights with his hands: both palms up and open before him; every Force power is thrown
    with both hands (animateForceCast) and the lightning poured from both; RMB lifts both palms into a ward; running, the arms pump with the stride; a Force strike (jedi/palm.js) drives one palm out
    off a short hip turn, alternating hands, and the burst throws both. Plain joint poses, like the Force gestures. */
-function forceHands(dr, vis, R, planted, moving, ph, inten){
+function forceHands(dt, dr, vis, R, planted, moving, ph, inten){
   const P = player.palm;
   if (!(P && P.B.kind === 'hook')) R.torso.rotation.z = dr(R.torso.rotation.z, 0, 10);   // (only the hook leans the body over)
   const guardArm = (A) => { A.sh.rotation.x = dr(A.sh.rotation.x, -0.7, 18); A.el.rotation.x = dr(A.el.rotation.x, -1.5, 18); };
@@ -819,10 +840,7 @@ function forceHands(dr, vis, R, planted, moving, ph, inten){
     return;
   }
   if (moving && !planted && player.grounded && inten > 0.5){
-    const sw = Math.sin(ph) * 0.55 * inten;   // opposite arm to the leg
-    R.armL.sh.rotation.x = dr(R.armL.sh.rotation.x, sw - 0.15, 14);  R.armL.el.rotation.x = dr(R.armL.el.rotation.x, -0.9, 14);
-    R.armR.sh.rotation.x = dr(R.armR.sh.rotation.x, -sw - 0.15, 14); R.armR.el.rotation.x = dr(R.armR.el.rotation.x, -0.9, 14);
-    R.armL.sh.rotation.y = dr(R.armL.sh.rotation.y, 0, 12); R.armR.sh.rotation.y = dr(R.armR.sh.rotation.y, 0, 12);
+    runArms(R, player._gait && player._gait.body, Math.min(1, dt * 16));   // both arms pumping against the legs (anim/ease.js)
     return;
   }
   // ready: both hands up and open before him, palms out toward the foe, a faint breath in both (no hilt to hold:
@@ -882,7 +900,6 @@ function formFootwork(){
   return FOOTWORK[alt || form];
 }
 const _IDQ = new THREE.Quaternion(), _gwV = new THREE.Vector3();
-const LAND_T = 0.34;
 const MANDO_GAIT = { amp: 0.95, lift: 0.7, bob: 0.45 };   // armour and a pack: shorter, lower, heavier steps than the Jedi
 const BITE = { time: 0.05, slow: 0.3 };   // a saber cut drags this long, at this speed, as it passes through a body
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -1177,18 +1194,17 @@ function animateMandoPose(dt, dr, vis, R, pp, f, r){
         // (the arms are on the IK aim: pistolPose in anim/guns.js, braced)
       } else if (player.grounded) {
         // (slam landing is reset at the touchdown site above, so the body is already square here)
-        const vx = player.moveVel.x + player.vel.x, vz = player.moveVel.z + player.vel.z;
-        const latV = vx*r.x + vz*r.z;
-        const strafeLean = player.backRun ? 0 : clamp(latV * 0.035, -0.5, 0.5);   // running away: a straight run, no bank
-        vis.rotation.x = dr(vis.rotation.x, (player.backRun ? 0.06 : 0) + (isTrooper() ? TROOPER.sprint.lean * (player._sprK || 0) : 0), 9);   // (the trooper's sprint: driving forward into it)
-        vis.rotation.z = dr(vis.rotation.z, strafeLean, 10);
-        R.head.rotation.z = dr(R.head.rotation.z, -strafeLean * 0.65 * MIRROR, 10);
+        // (with a gun up most of it goes, so the sights stay steady; the head keeps the visor level)
+        const L = strideLean(player.firing || player.aiming > 0 ? STRIDE_FEEL.aimLean : 1);
+        vis.rotation.x = dr(vis.rotation.x, L.x, 13);
+        vis.rotation.z = dr(vis.rotation.z, L.z, 12);
+        R.head.rotation.z = dr(R.head.rotation.z, -L.z * 0.65 * MIRROR, 10);
       }
 
       // (the BESKAR GUARD's arm is laid on below, OUTSIDE the grounded branch, so it also holds mid-flight)
     }
     vis.position.y = dr(vis.position.y, 0, 10);   // settle the body height (the jedi-only lean block no longer does this for us)
-    R.head.rotation.x = dr(R.head.rotation.x, 0, 9);   // level the head when grounded
+    R.head.rotation.x = dr(R.head.rotation.x, player.grounded ? -0.6 * Math.max(0, vis.rotation.x + R.hips.rotation.x) : 0, 9);   // the eyes stay up where he is going when the body tips into a run
   }
   // CLOSE QUARTERS (E, player/mando/melee.js) — each beat of the kit has its own body: a left jab, a right cross, a
   // rising knee, the vibroblade slash, the shoulder-first jet charge, the boot-first dive, the vambrace catch
@@ -1348,18 +1364,17 @@ const _gq = new THREE.Quaternion(), _gq2 = new THREE.Quaternion(), _gt = new THR
    steady, laid on top of whatever pose the arms and torso are in. When the hands are busy (a swing, a block, a cast,
    the Mando aiming) the shoulders instead stay square while the pelvis turns under them. Called with no gait to
    take the last frame's layer off before posing. */
-function mocapUpper(R, g, dt){
+function strideUpper(R, g, dt){
   const A = player._mcUp || (player._mcUp = { ty: 0, tz: 0, hy: 0 });
   R.torso.rotation.y -= A.ty; R.torso.rotation.z -= A.tz; R.head.rotation.y -= A.hy;
   A.ty = A.tz = A.hy = 0;
   const B = g && g.body;
   if (!B || !player.grounded || player.flip) return;
-  const w = g.w * (player._mcAlong ?? 1);
   // (a gunner's shoulders swing too while his gun is down; the moment it's up they square to the reticle)
   const loose = isGunner() ? !(player.aiming > 0 || player.firing || player.zoom || player.blockHeld || player.meleeT > 0 || player.backRun) : player.atkT <= 0 && !player.blockHeld && player.castT <= 0 && player.judgeT <= 0;
   const free = A.free = (A.free ?? 1) + ((loose ? 1 : 0) - (A.free ?? 1)) * Math.min(1, dt * (loose ? 7 : 25));
-  const yaw = lerp(-B.yaw, B.cyaw, free) * w, roll = lerp(-B.roll, B.croll, free) * g.w * (player._mcCalm ?? 1);
-  A.ty = yaw; A.tz = -roll; A.hy = -(B.yaw * w + yaw) * 0.8;
+  const w = g.w * free * (1 - 0.5 * (player._weight ? player._weight.rev : 0));
+  A.ty = B.cyaw * w; A.tz = -B.croll * w * (player._mcCalm ?? 1); A.hy = -A.ty * 0.85;
   R.torso.rotation.y += A.ty; R.torso.rotation.z += A.tz; R.head.rotation.y += A.hy;
 }
 

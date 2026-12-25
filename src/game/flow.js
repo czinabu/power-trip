@@ -80,6 +80,8 @@ import { gateOpen } from './pacing.js';
 import { arrange } from './lineups.js';
 import { SURGE } from '../data/pacing.js';
 import { payoffBegin } from './payoff.js';
+import { noteKeepsakes } from './keepsakes.js';
+import { ceremonyAfter } from './ceremony.js';
 
 /* ============================================================
    LEVEL / WAVE FLOW
@@ -394,11 +396,11 @@ export function checkUnlocks(bannerDelay, closing){
     queueForceToast(rise);
   }
   // your profile (game/profile.js): the chapter counts toward your rank, once a run; a rank it raises you to is its own card
-  let rankCards = [];
+  let rankCards = [], kept = [];
   if (storyClose){
     const id = closeId;
     G.profClosed = G.profClosed || {};
-    if (id && !G.profClosed[id]){ G.profClosed[id] = true; noteChapterCleared(id); }
+    if (id && !G.profClosed[id]){ G.profClosed[id] = true; noteChapterCleared(id); kept = [...noteKeepsakes(id), ...ceremonyAfter(id)]; }   // (and what the chapter leaves in your hands: game/keepsakes.js, game/ceremony.js)
     if (G.formFork) noteFork('f7', G.formFork);   // (Form VII's pick, kept on the profile)
     rankCards = takeRankCards();
   }
@@ -416,6 +418,7 @@ export function checkUnlocks(bannerDelay, closing){
       rankCards = rankCards.filter(u => !forged.covers.some(k => u.key === 'part-mando-' + k));
     }
     announce.push(...looksLess(looks, forged ? forged.covers : []), ...rankCards);
+    announce.unshift(...kept);   // (first: it is still the story talking)
   }
   if (G.cardUp){ heldUnlocks.push(...announce); return; }   // a chapter card is up: they wait for it to close (releaseUnlockBanners)
   if (closing && announce.length) shared.unlockHold = performance.now() + (bannerDelay || 0);   // (ui/ability-card.js, meditation.js, ui/armory-ui.js wait for it)

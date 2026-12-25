@@ -9,7 +9,8 @@
 //   · what Rook left in a place (data/trail.js) is told line by line once the player has walked to it, and nothing the chapter hands
 //     over comes up before it. Somebody who never goes there isn't kept waiting by it for ever
 //   · the close ends (the upgrade page, then the road on), whether the player walks to the marker or stands still
-// and each story's last choice is made both ways: the last look at the hero says that story's own words for it.
+// and each story's last choice is made both ways: the last look at the hero says that story's own words for it,
+// and the keepsake it leaves, if it does, comes after the epilogue.
 // HERO=jedi,mando runs just those heroes; ONLY=archive,chase,end just those chapters (end: the last choice); SHOW=1 prints all that came up, in order.
 //   npm run build && npm run smoke:closes
 
@@ -31,7 +32,7 @@ const install = () => {
     put('line', text(q('#comms .cm-who')), q('#comms.on') ? text(q('#comms .cm-say')) : '');
     put('choice', '', q('#chapcard.open .cc-choice') ? text(q('#chapcard .cc-title')) : '');
     put('marker', '', GAME.calmTarget() ? 'up' : '');
-    put('page', '', q('#abilitycard.open') ? 'new power' : q('#meditate.open') ? 'form' : q('#armory.open') ? 'new gun' : q('#skilltree').style.display === 'flex' ? 'upgrade page' : '');
+    put('page', '', q('#ceremony.open') ? 'the saber ceremony' : q('#abilitycard.open .ac-keep') ? 'a keepsake' : q('#abilitycard.open') ? 'new power' : q('#meditate.open') ? 'form' : q('#armory.open') ? 'new gun' : q('#skilltree').style.display === 'flex' ? 'upgrade page' : '');
     put('scene', G.cutscene ? text(q('#cutscene .cs-who')) : '', G.cutscene ? text(q('#cutscene .cs-say')) : '');
   };
   const step = (n = 1, o = {}) => {
@@ -44,7 +45,7 @@ const install = () => {
   };
   const until = (fn, n, o) => { for (let i = 0; i < n; i++){ if (fn()) return true; step(1, o); } return !!fn(); };
   // whatever page a chapter hands over is read and closed
-  const tidy = () => { for (const s of ['#abilitycard.open [data-next]', '#abilitycard.open [data-pick="0"]', '#meditate.open [data-fork]', '#meditate.open .go', '#meditate.open .btn', '#armory.open [data-go]', '.mx.pre [data-go]']){ const b = up(s); if (b){ b.click(); return true; } } return false; };
+  const tidy = () => { for (const s of ['#ceremony.open [data-leave]', '#abilitycard.open [data-next]', '#abilitycard.open [data-pick="0"]', '#meditate.open [data-fork]', '#meditate.open .go', '#meditate.open .btn', '#armory.open [data-go]', '.mx.pre [data-go]']){ const b = up(s); if (b){ b.click(); return true; } } return false; };
   const fell = () => { G.spawnQueue.length = 0; for (const e of [...GAME.enemies]){ e.dead = true; e.state = 'fade'; e.st = 0.1; } };
   const shut = () => { if (q('#skilltree').style.display === 'flex') q('#continueBtn').click(); };
   const M = () => GAME.missionState(), closing = () => /aftermath|chapterdone/.test(GAME.shared.levelPhase) || (M().won && G.chapter === GAME.chapters().length - 1);   // (a story's last mission goes straight on to its ending)
@@ -103,13 +104,16 @@ const install = () => {
       q('#chapcard').classList.remove('open'); G.cardUp = false; G.skillSelect = false;
       GAME.startChapter(GAME.chapters().length - 1); step(5);
       until(() => { const b = q('#chapcard.open [data-go]'); if (b) b.click(); else tidy(); return !q('#chapcard.open') && !G.cardUp && !G.cutscene; }, 1500); step(60);
-      fell(); step(90); G.story = {}; eye = true; F = 0; GAME.campaignWon(() => { won = true; });
+      fell(); step(90); G.story = {}; Object.assign(GAME.PROFILE.profileOf(G.hero), { tales: null, cleared: {} }); GAME.keepsakes.holdLast(GAME.keepsakes.noteKeepsakes('exegol')); eye = true;   // (as game/summary.js recordWin does when the last foe falls, for somebody who never saw this end: told the same way twice, it says nothing)
+      F = 0; GAME.campaignWon(() => { won = true; });
       let key = null; const N = GAME.home.state(), F_ = (type) => document.dispatchEvent(new KeyboardEvent(type, { key: 'f', code: 'KeyF', bubbles: true }));
       until(() => { if (N.st && N.st < GAME.home.DONE && !N.skipT && !(N.st === GAME.home.WALK && GAME.commsBusy())){ F_('keyup'); F_('keydown'); }   // (a story that walks you home: its words, then F held past each part of it. smoke:rook plays it)
         if (q('#chapcard.open .cc-choice')){ step(20, { scenes: true }); const o = [...document.querySelectorAll('#chapcard .cc-opt')]; key = o[pick].dataset.go; o[pick].click(); } else { fell(); tidy(); } return /EPILOGUE/.test(text(q('#chapcard.open .cc-act'))); }, 3000, { scenes: true });
       F_('keyup'); eye = false; const out = { key, title: text(q('#chapcard .cc-title')), scene: seen.filter(s => s.kind === 'scene').map(s => s.who + ': ' + s.say) };
       if (N.st) out.scene = GAME.home.words().filter(l => seen.some(s => s.kind === 'line' && l.startsWith(s.who + ': ' + s.say.slice(0, 28))));   // (they are said aloud, on the way to him)
-      const b = q('#chapcard.open [data-go]'); if (b) b.click(); step(5); out.won = won; return out;
+      const b = q('#chapcard.open [data-go]'); if (b) b.click(); step(5);
+      const kept = q('#abilitycard.open .ac-keep'); out.left = GAME.keepsakes.all[G.hero].some(K => K.after === 'exegol'); out.early = won; out.kept = kept ? text(q('#abilitycard .ac-title')) : null; if (kept){ q('#abilitycard [data-next]').click(); step(5); }   // (what the last chapter leaves, once its epilogue is read)
+      out.won = won; return out;
     },
   };
 };
@@ -156,7 +160,8 @@ async function story(hero){
     const r = await page.evaluate((k) => { try { return C.end(k); } catch(e){ return { err: e.message }; } }, pick);
     if (r.err || !r.won){ fail('the end: ' + (r.err || 'it never came')); continue; }
     if (!r.scene.length) fail('the end, ' + r.key + ': nobody spoke');
-    say('the end, ' + r.key + ': ' + r.scene.join(' / ') + ' · ' + r.title);
+    if (r.left && (!r.kept || r.early)) fail('the end, ' + r.key + ': its keepsake never came up after the epilogue');
+    say('the end, ' + r.key + ': ' + r.scene.join(' / ') + ' · ' + r.title + (r.kept ? ' · ' + r.kept : ''));
   }
   if (errs.length) fail('page errors: ' + [...new Set(errs)].slice(0, 3).join(' | '));
   errors.push(...errs);

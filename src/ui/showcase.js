@@ -21,6 +21,7 @@ import { FORM_OF, FOOTWORK, FOOTWORK_GRIP } from '../data/poses.js';
 import { FORMS, formGrip, forkClosed, isStaff, isDual } from '../data/forms.js';
 import { guardPose, swingPose, applySaberPose, releaseSaberPose, saberPose } from '../player/anim/saber.js';
 import { rexRest, riflePose, mandoRest } from '../player/anim/guns.js';
+import { stageOpen, renderStage } from './ceremony-stage.js';
 
 const HERO_X = 0.72;     // where the figure stands across the screen (0 = left edge, 1 = right)
 const TURN = 0.32;       // turntable speed while customizing, rad/s (on the title screen the camera orbits instead)
@@ -515,7 +516,7 @@ function setTheme(k, now){
 }
 
 export function showcaseActive(){
-  return !!pv.id || (G.mode === 'menu' && !G.fovPreview && document.getElementById('overlay').style.display !== 'none');
+  return !!pv.id || stageOpen() || (G.mode === 'menu' && !G.fovPreview && document.getElementById('overlay').style.display !== 'none');
 }
 
 /* ---------- the STANCE PREVIEW: the unlock screen (game/meditation.js) shows the hero on the stand, running a form's own
@@ -647,6 +648,7 @@ function idlePose(dt, t, shift){
 const DBG = new Set((new URLSearchParams(location.search).get('dbg') || '').split(','));
 let dbgDone = false;
 export function renderShowcase(dt){
+  if (stageOpen()) return renderStage(dt, STAND_BLOOM);   // the saber ceremony, on a set of its own (ui/ceremony-stage.js)
   if (benchOpen()) return renderBench(dt, STAND_BLOOM);   // the saber workbench has its own set (ui/bench-stage.js)
   if (!dbgDone && shown){
     dbgDone = true;
@@ -761,18 +763,20 @@ export function leaveShowcase(){ warm = false; }   // the next visit re-warms (a
    its pose and its cloth, and nothing of the arena's or the composer's is touched ---------- */
 const shotCam = new THREE.PerspectiveCamera(22, 1, 0.05, 20), _at = new THREE.Vector3(), _off = new THREE.Vector3();
 // hero: whose lights, and whose outfit · look: what the figure wears (player/mesh.js lookOf) · subject: a weapon to stand there instead, once
-// posed ({ group } in the world, its middle at the origin) · paper: the backdrop, a texture · size: px, square
+// posed ({ group, keep: it is asked for again and again (ui/keepsake-view.js) } in the world, its middle at the origin) · paper: the backdrop, a texture · size: px, square
 // views: [{ on: a joint of the rig (or none: the subject), off: [x, y, z] from it as the camera sees it, turn: how far the
 //   figure is turned, high: how far above it the camera stands, tall: how much of it the picture holds }]
 // → one <canvas> a view
 const EASY = { armR: { sh: [0.04, 0, -0.2], el: [-0.22, 0, 0] }, armL: { sh: [0.04, 0, 0.2], el: [-0.22, 0, 0] } };   // the Jedi's arms at his sides, no saber
+let film = null;   // (the target a kept subject is drawn to, over and over)
+export const doneWith = (group) => retire(group);   // (a subject with `keep`, once nobody will ask for it again)
 export function photograph({ hero, look, subject = null, paper = null, size = 208, views, saber = false }){
   const keep = { ...fig }, was = { R, hipsY, cpuSkinned, shown, rifleOn, figTop, standWarm, warmAt, bg: stage.background, turn: table.rotation.y, group: fig.group.visible, spot: spot.intensity };
   const hid = [...STAND_BITS, ...kitSets().flatMap(k => [k.room, k.pad])].filter(o => o.visible);
   const target = renderer.getRenderTarget(), rim = inkRim.value, own = heroRim.value; _sky.copy(hemi.color);
   // (8-bit and sRGB: the picture comes out as the page shows it. The game's tone mapping is its post's own, so the lights are
   // brought down to where a white plate stays short of blown out)
-  const rt = new THREE.WebGLRenderTarget(size, size, { type: THREE.UnsignedByteType, samples: 4, colorSpace: THREE.SRGBColorSpace });
+  const kept = subject && subject.keep, rt = kept && film && film.width === size ? film : new THREE.WebGLRenderTarget(size, size, { type: THREE.UnsignedByteType, samples: 4, colorSpace: THREE.SRGBColorSpace });
   const lit = [key, rimL, rimR].map(l => [l, l.intensity]), out = [];
   try {
     for (const o of hid) o.visible = false;
@@ -811,10 +815,11 @@ export function photograph({ hero, look, subject = null, paper = null, size = 20
       out.push(c);
     }
   } finally {
-    renderer.setRenderTarget(target); rt.dispose();
+    renderer.setRenderTarget(target);
+    if (!kept) rt.dispose(); else if (rt !== film){ if (film) film.dispose(); film = rt; }
     inkRim.value = rim; heroRim.value = own; hemi.color.copy(_sky);
     for (const [l, n] of lit) l.intensity = n;
-    if (subject){ stage.remove(subject.group); retire(subject.group); }
+    if (subject){ stage.remove(subject.group); if (!kept) retire(subject.group); }
     else if (fig.vis !== keep.vis){
       if (fig.vis){ fig.group.remove(fig.vis); retire(fig.vis); }
       for (const k of Object.keys(fig)) if (!(k in keep)) delete fig[k];

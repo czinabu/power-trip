@@ -179,10 +179,11 @@ export function startMission(id = 'refuge', fromObjective = 0, guest = false, op
 }
 // the two armies of a moving front (game/front.js) are on the field from the first moment, and yours is still there after it
 const frontAt = () => M.def.objectives.findIndex(o => o.kind === 'front');
+const menAt = (i) => Math.max(0, M.def.objectives[i].men ?? i - frontAt() - 1);   // which of its posts they are at for objective i (data/front.js garrison)
 const swarmed = () => M.def.twist === 'swarm' ? 2 : 0;   // (an arcade contract's SWARM: more of them to a row)
 function frontUp(i){
   const at = frontAt();
-  if (at >= 0) setupFront(M.def.objectives[at].map, i <= at ? 'front' : 'after', true, Math.max(0, i - at - 1), swarmed());
+  if (at >= 0) setupFront(M.def.objectives[at].map, i <= at ? 'front' : 'after', true, i > at ? menAt(i) : 0, swarmed());
 }
 export function startCoopMission(id){ startMission(id, 0, true); }
 /* THE DUEL'S SECOND HALF IS A CHECKPOINT — fall after a duel foe's rage and the retry begins it already raged, at its
@@ -1727,7 +1728,7 @@ function completeObjective(){
   patchUp();
   M.i++;
   M.waitT = 2.6;
-  { const at = frontAt(); if (at >= 0 && M.i > at) postFront(M.i - at - 1); }
+  { const at = frontAt(); if (at >= 0 && M.i > at) postFront(menAt(M.i)); }
   handOff(M.i);
 }
 

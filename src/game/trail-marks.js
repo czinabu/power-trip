@@ -26,6 +26,7 @@ import { squelch, grind } from '../audio/knock.js';
 import { ARROW_LINE, arrowShape, knock, ripple, knuckles, LAND, TAPS } from './rook.js';
 import { commsSpeaker } from './story.js';
 import { makeFigure, stepFigure, dropFigure } from './cast.js';
+import { hear } from './hear.js';
 import { endingState } from './endings.js';
 import { smallHelm, helmRow, SMALL_HELM } from '../world/small-helm.js';
 import { solids } from '../state.js';
@@ -165,7 +166,7 @@ export const MARKS = {
           if (!on) p.copy(home); }
         H.position.copy(p); H.quaternion.setFromAxisAngle(up, at.yaw + Math.PI).premultiply(q.setFromAxisAngle(side, -(from.tip + (to.tip - from.tip) * s)));
         if (S.me){ if (on) lay(to, to.turned && F ? eye.copy(F.g.position).setY(F.g.position.y + 2.6).clone() : p.clone()); else player.touch = null; }
-        if (F){ seen += dt; F.talk = commsSpeaker() === F.name; F.look = playerPos(); stepFigure(F, dt); if (S.st > 3){ dropFigure(F); F = null; } else F.holo.op = (S.shot === 'mag' ? 0.34 : 0.55) * clamp(seen / 0.35, 0, 1); }   // (a picture made of light: up close there is more of it)
+        if (F){ seen += dt; F.talk = commsSpeaker() === F.name; F.look = playerPos(); if (F.target) hear(F.target, F.name); stepFigure(F, dt); if (S.st > 3){ dropFigure(F); F = null; } else F.holo.op = (S.shot === 'mag' ? 0.34 : 0.55) * clamp(seen / 0.35, 0, 1); }   // (a picture made of light: up close there is more of it)
       },
       end(){ L.end(); blue.end(); if (F) dropFigure(F); const i = solids.indexOf(box); if (i >= 0){ solids.splice(i, 1); solidsChanged(); } leave(g); leave(H); },
     };

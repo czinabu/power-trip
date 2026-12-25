@@ -47,7 +47,7 @@ const read = () => page.evaluate(() => {
   const all = (s, r = document) => [...r.querySelectorAll('#profile ' + s)], tx = (e) => e ? e.innerText.replace(/\s+/g, ' ').trim() : '', one = (s) => document.querySelector('#profile ' + s);
   return { sum: tx(one('.pz-sum b')), all: tx(one('.pz-sum')), tiles: all('.pz-tile').map(t => ({ key: t.dataset.prize, won: t.classList.contains('won'), next: t.classList.contains('next'), fresh: !!t.querySelector('.pf-new'), tx: tx(t) })),
     rows: all('.pz-row').map(r => ({ id: r.dataset.pzrow, full: r.classList.contains('full'), next: r.querySelectorAll('.pz-tile.next').length, head: tx(r.querySelector('h4')) })),
-    det: tx(one('.pz-det')), big: (one('.pz-big') || { dataset: {} }).dataset.big, left: tx(one('.pf-left')), crest: !!one('.pf-left .crest'), dot: !!one('.pf-vtabs .pf-dot') };
+    det: tx(one('.pz-det')), big: (one('.pz-big') || { dataset: {} }).dataset.big, left: tx(one('.pf-left')), crest: !!one('.pf-left .crest'), dot: !!one('.pf-vtabs [data-view="prizes"] .pf-dot') };
 });
 const odd = /undefined|null|NaN|\[object/;
 
@@ -106,7 +106,7 @@ async function hero(h){
   const chapters = await page.evaluate((h) => Object.fromEntries(GAME.chapters(null, h).map(c => [c.id, 1])), h);
   const places = await page.evaluate(() => GAME.PLACES.flatMap(p => p.missions));
   const done = await be(h, { ...old, xp: 6400, rank: h === 'trooper' ? 6 : 3, cleared: { ...chapters, exegol: 1 }, missions: some(30, i => 'm' + i), duels: 60, waves: 90, arcade: 30, revives: 30, squadWaves: 30, raids: 30, sides: some(9, i => 'side:' + i), top: 1, ng: { best: 3, runs: 3 },
-    secrets: Object.fromEntries(['holocron', 'cave', 'beskar', 'lockbox', 'tags', 'cache'].flatMap(k => Array.from({ length: 18 }, (_, i) => ['z' + i + ':' + k, 1]))), alignPeak: { light: 100, dark: 100 }, align: 60, medals: Object.fromEntries([...Array.from({ length: 40 }, (_, i) => 'm' + i), ...places].map(id => [id, { m: 7 }])), charge: { n: 12, did: {}, deal: null, held: null }, parts: null });
+    secrets: Object.fromEntries(['holocron', 'cave', 'beskar', 'lockbox', 'tags', 'cache'].flatMap(k => Array.from({ length: 18 }, (_, i) => ['z' + i + ':' + k, 1]))), alignPeak: { light: 100, dark: 100 }, align: 60, medals: Object.fromEntries([...Array.from({ length: 40 }, (_, i) => 'm' + i), ...places].map(id => [id, { m: 7 }])), charge: { n: 12, did: {}, deal: null, held: null }, tales: { [h]: { did: {}, picks: {}, got: { saber: { d: 20000, w: [] } } } }, parts: null });
   check(done.crest === 3, `${h}: 6,400 rank XP is Crest 3 (${done.name}, ${done.crest})`);
   await openProfile(); await press('#profile [data-view="prizes"]');
   const full = await read(), left = full.tiles.filter(t => !t.won).map(t => t.key);

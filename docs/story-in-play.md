@@ -35,6 +35,9 @@ His bucket hangs on the hero's belt from the loss to the way home (`game/keepsak
 - **The hard cut** (`freezePicture()` and `cutTo()`, `world/doorway.js`): the last picture stays up while the next place is built under
   it. End on a close thing and begin on its match.
 - **Rook** (`game/rook.js`): stands, sits, runs ahead, points, is carried, wears one of three helmets. `knock()` is always the same knock.
+- **Faces** (`game/hear.js`): whoever a scene puts on set says and hears each line with his face and his head. Call `hear(target, name)`
+  each frame before the pose. What a line feels like is in `data/feelings.js`: read a new one there, because the words alone
+  often get it wrong (Rook, excited, came out worried).
 - **Somebody at the end of a line** (`fx/rope.js`, `player/anim/haul.js`).
 - **An opening with a child in it** (`empty` in `data/cutscene-stage.js`): the Mandalorian's guns are put away for the talk and are back in hand
   as the lens cuts to the field. A child's line is always a close on the child, never a frame shared with a grown-up.

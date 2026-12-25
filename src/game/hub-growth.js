@@ -20,6 +20,8 @@ import { profileOf, saveProfile, onDeed, setCardExtra } from './profile.js';
 import { net, connected } from '../net/session.js';
 import { partnerCards } from '../net/partner.js';
 import { cleanName } from '../net/names.js';
+import { shelfCard, cleanShelf, keepNews, shelfOf } from './keepsakes.js';
+import { KEEPSAKE_WORDS } from '../data/keepsakes.js';
 
 const HEROES = ['jedi', 'mando', 'trooper'];
 const GATE_CH = ['gate-wake', 'gate-jedi', 'gate-mando', 'gate-trooper', 'gate-heart'];
@@ -108,6 +110,7 @@ export function growthCard(hero){
     t: Object.keys(trophiesOf(hero)).filter(id => TROPHIES[id]),
     b: raidDaysOf(hero).slice(0, 8).map(r => [r.id, r.day]),
     f: friendsOf(hero).slice(0, FRIENDS_SHOWN).map(x => [x.name, x.n]),
+    k: shelfCard(hero),   // the keepsake on each stand of the shelf (game/keepsakes.js)
   };
 }
 export function cleanGrowth(c){
@@ -118,6 +121,7 @@ export function cleanGrowth(c){
     t: arr(c.t).filter(id => TROPHY_IDS.includes(id)),
     b: arr(c.b).filter(x => Array.isArray(x) && RAIDS[x[0]] && (x[1] | 0) > 0).slice(0, 8).map(x => [x[0], x[1] | 0]),
     f: arr(c.f).filter(x => Array.isArray(x) && cleanName(x[0])).slice(0, FRIENDS_SHOWN).map(x => [cleanName(x[0]), Math.max(1, Math.min(9999, x[1] | 0))]),
+    k: arr(c.k).slice(0, 6).map(g => typeof g === 'string' ? g.slice(0, 16) : null),   // (checked against its hero's own list where it is read: hubGrowth)
   };
 }
 setCardExtra(growthCard, cleanGrowth);
@@ -129,16 +133,16 @@ export function hubGrowth(hubId = G.hubId){
   const hostCard = net.role === 'guest' && connected() ? (partnerCards().find(c => c.slot === 0) || {}).card : null;
   const g = hostCard && hostCard.g && hostCard.h && hubOf(hostCard.h) === hubId ? hostCard.g : null;
   let st;
-  if (g) st = { hub: hubId, restored: new Set(g.o), trophies: Object.fromEntries(g.t.map(id => [id, { w: [] }])), banners: g.b.map(([id, d]) => ({ id, day: d })), friends: g.f.map(([name, n]) => ({ name, n })), host: true };
+  if (g) st = { hub: hubId, restored: new Set(g.o), trophies: Object.fromEntries(g.t.map(id => [id, { w: [] }])), banners: g.b.map(([id, d]) => ({ id, day: d })), friends: g.f.map(([name, n]) => ({ name, n })), keeps: cleanShelf(g.k, hostCard.h), story: hostCard.h, host: true };
   else {
     // your own (or, before the host is heard, the hub's own hero if it's one of yours: it's what you'd see on your own)
     const hero = hubOf(G.hero) === hubId ? G.hero : HEROES.find(h => hubOf(h) === hubId) || G.hero;
     const c = growthCard(hero);
-    st = { hub: hubId, restored: new Set(c.o), trophies: trophiesOf(hero), banners: raidDaysOf(hero).slice(0, 8), friends: friendsOf(hero).slice(0, FRIENDS_SHOWN), host: false };
+    st = { hub: hubId, restored: new Set(c.o), trophies: trophiesOf(hero), banners: raidDaysOf(hero).slice(0, 8), friends: friendsOf(hero).slice(0, FRIENDS_SHOWN), keeps: c.k, story: hero, host: false };
   }
   return st;
 }
-const keyOf = (st) => [...st.restored].sort().join() + '|' + Object.keys(st.trophies).sort().join() + '|' + st.banners.length + '|' + st.friends.map(f => f.name + f.n).join();
+const keyOf = (st) => [...st.restored].sort().join() + '|' + Object.keys(st.trophies).sort().join() + '|' + st.banners.length + '|' + st.friends.map(f => f.name + f.n).join() + '|' + st.keeps.join();
 // a wing builder: what to build, remembered so a guest can tell when the host's hub has grown under them
 export function buildGrowth(hubId){ const st = hubGrowth(hubId); built = keyOf(st); return st; }
 // (once for each new state: a wing that isn't built from it, the ship's say, never asks again)
@@ -181,7 +185,16 @@ export function takeGrowthNews(){
     if (n['t:' + id]) continue;
     n['t:' + id] = 1; saveTold(h, n);
     const W = D && HUBS[hub].wings[D.wing], s = W && W.stations.find(s => s.act === 'deeds');
-    if (s) return { wing: D.wing, station: s.id, say: TROPHIES[id].what + ' stands in ' + (D.kicker.toLowerCase()) + ' now. Go and see it.', step: 'NEW · A TROPHY' };
+    if (s) return { wing: D.wing, station: s.id, say: TROPHIES[id].what + ' stands on your shelf now. Go and see it.', step: 'NEW · A TROPHY' };
+  }
+  // something the story left, standing on its shelf for the first time (several at once: one word about them all)
+  const kept = keepNews(h).filter(k => !n['k:' + k]);
+  if (kept.length && D && D.shelf){
+    for (const k of kept) n['k:' + k] = 1;
+    saveTold(h, n);
+    const [story, id] = kept[0].split(':'), K = kept.length === 1 && shelfOf(h, story).find(k => k.id === id);
+    const s = story === h || kept.length > 1 ? HUBS[hub].wings[D.wing].stations.find(s => s.act === 'keeps') : null;
+    if (s) return { wing: D.wing, station: s.id, say: (K ? K.name.charAt(0) + K.name.slice(1).toLowerCase() : KEEPSAKE_WORDS.many) + ' stands on your shelf now. Go and see it.', step: 'NEW · A KEEPSAKE' };
   }
   return null;
 }

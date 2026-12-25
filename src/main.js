@@ -145,6 +145,7 @@ import { aimed, bestFor, onPost } from './allies/stations.js';
 import { updateWheel, wheelOpen } from './allies/wheel.js';
 import { downed } from './game/revive.js';
 import { updateComms, clearComms, commsBusy, storyBeat, comms } from './game/story.js';
+import { updateHearing } from './game/hear.js';
 import { updateHudStage } from './ui/hud-stage.js';
 import { updateHudShow } from './ui/hud-show.js';
 import { updateSpeakerArrow } from './ui/speaker-arrow.js';
@@ -292,6 +293,7 @@ function tick(ts){
   updateSquadHud();
   renderObjectiveView();   // HOLD O (a pad: LB + D-pad right): the objective, its step and the progress (ui/objective-view.js)
   updateComms(G.paused || G.skillSelect || G.cutscene ? 0 : rawDt);   // the voice in your ear during a campaign chapter (game/story.js)
+  updateHearing();   // ...and a hero a scene has hold of takes it in (game/hear.js)
   updateCaptions();   // the sounds that matter, in words, if they're wanted (ui/captions.js)
   updateSpeakerArrow();   // ...and which way they are, if they're on the field and out of view (ui/speaker-arrow.js)
   updateHudStage(G.paused || G.skillSelect || G.cutscene ? 0 : rawDt, G.mode === 'play');   // the words on the lower middle keep one column and take turns (ui/hud-stage.js)
@@ -415,8 +417,8 @@ Object.assign(window.GAME, { snatch: snatchApi, keepsake: keepsakeApi, throne: t
 Object.assign(window.GAME, { onSet: onSetFigures, calm: { on: calmOn, target: calmTarget, cfg: CALM_CFG } });   // the story's voice on set (game/onset.js) and the calm after a chapter (game/aftermath.js), for tests
 Object.assign(window.GAME, { popups: { push: pushPopup, up: popupUp, waiting: popupsWaiting, toast: upToast, banner: showBanner, cfg: POPUPS } });   // one pop-up at a time (ui/popups.js), for tests
 Object.assign(window.GAME, { clearComms, updateComms, commsBusy, storyBeat, comms, doorState, calmOn, calmTarget, goThrough, doorDark, waitingUp, voteState });   // the story's voice lines (game/story.js), for tests
-import { playScene, playOpening, playDuelIntro, playBossIntro, skipScene, sceneOn, shotInfo } from './game/cutscene.js';
-Object.assign(window.GAME, { cutscene: { playScene, playOpening, playDuelIntro, playBossIntro, skipScene, sceneOn, shotInfo }, places: { holdPicture, liftFade } });   // the cutscenes (game/cutscene.js), for tests
+import { playScene, playOpening, playDuelIntro, playBossIntro, skipScene, sceneOn, shotInfo, shotNow } from './game/cutscene.js';
+Object.assign(window.GAME, { cutscene: { playScene, playOpening, playDuelIntro, playBossIntro, skipScene, sceneOn, shotInfo, shotNow }, places: { holdPicture, liftFade } });   // the cutscenes (game/cutscene.js), for tests
 Object.assign(window.GAME, { objectiveInfo, holdObjectiveView });
 Object.assign(window.GAME, { trails: { info: trailInfo, tune: TRAIL_TUNE } });   // every blade's streak (fx/trail.js), for tests and tuning   // HOLD O: the objective view (ui/objective-view.js), for tests
 
@@ -537,3 +539,12 @@ import { routePlan, hasRoutes } from './world/routes.js';
 import { updateRoutes, resetRoutes, routesInfo } from './game/routes.js';
 import { postsInfo } from './game/routes/posts.js';
 Object.assign(window.GAME, { routes: { ...routeData, routePlan, hasRoutes, reset: resetRoutes, sweep: sweepSolids, posts: postsInfo }, routesInfo });   // the heroes' own ways through a map (data/routes.js), for tests
+import { keepsakeShot, keepsakeView } from './ui/keepsake-view.js';
+import { setProfile } from './ui/profile-ui.js';
+import { openCeremony, ceremonyOn, clearCeremony } from './game/ceremony.js';
+import { stepStage, stageState } from './ui/ceremony-stage.js';
+import './ui/keepsakes-ui.js';   // PROFILE > KEEPSAKES
+import * as KEEPS from './game/keepsakes.js';
+import { KEEPSAKES } from './data/keepsakes.js';
+Object.assign(window.GAME, { keepsakes: { ...KEEPS, all: KEEPSAKES, page: (of) => setProfile(true, 'keeps', of), shot: keepsakeShot, view: keepsakeView } });   // what the stories leave behind (game/keepsakes.js), for tests (tools/smoke/keepsakes.mjs)
+window.GAME.ceremony = { open: openCeremony, on: ceremonyOn, clear: clearCeremony, step: stepStage, stage: stageState };   // the saber built by hand (game/ceremony.js)

@@ -18,6 +18,7 @@ import { qualityLevel } from '../../engine/quality.js';
 import { TROPHIES, TROPHY_IDS, DEEDS_HALL, GROWTH_STREAM } from '../../data/hub-growth.js';
 import { MODS, raidMods } from '../../data/raids.js';
 import { wingWaiting } from '../../game/hub-growth.js';
+import { shelfJobs } from './keepsake-shelf.js';
 
 /* a wing's growth: its dark and its ruins while it waits, the trophy hall if it's this one. o: { stone, stoneD, crate, trim,
    glow (the hub's lit colour), cloth (its banners' colour), ink, plate, edge (the friends' wall in the hub's look) } */
@@ -114,6 +115,7 @@ function deedsHall(hub, st, o){
   const days = (st && st.banners || []).slice(0, D.banners.max);
   days.forEach((b, i) => jobs.push((K) => raidBanner(K, D.banners, i, b, o)));
   jobs.push(() => friendsWall(D, st, o));
+  if (D.shelf) jobs.push(...shelfJobs(D.shelf, st, o));   // what the hub's own story has left its hero (data/keepsakes.js)
   stream = { root: shared.arenaGroup, jobs };
   if (shared.auditBuild) stepGrowthStream(1e9);   // (the collision audit: everything at once, as it stands)
 }

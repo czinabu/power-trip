@@ -44,7 +44,7 @@ import { pad } from '../engine/gamepad.js';
 import { gateRecapHtml, gateEpilogueHtml, veteranKit } from './gate.js';
 import { PAD_GLYPHS } from '../data/gamepad.js';
 import { chapterMutators, mutatorById, NG_WORDS } from '../data/ngplus.js';
-import { abilityCardsPending } from '../ui/ability-card.js';
+import { abilityCardsPending, showCard as showUnlock } from '../ui/ability-card.js';
 import { meditationPending } from './meditation.js';
 import { armoryPending } from '../ui/armory-ui.js';
 import { coopRun } from '../net/run.js';
@@ -53,6 +53,7 @@ import { loadingNow } from '../ui/loading.js';
 import { payoffBegin } from './payoff.js';
 import { chapterPays } from './chapter-pays.js';
 import { track } from './profile.js';
+import { lastKeepsakes } from './keepsakes.js';
 
 const ROMAN = ['I', 'II', 'III', 'IV'];   // (IV: the Sith gate, game/gate.js)
 export const chapters = () => chapterOrder(G.actTwo);
@@ -424,7 +425,8 @@ function choicesRecap(){
   return list.map(ch => { const o = ch.options.find(o => o.key === answer(ch.id)); return o ? o.label : ''; }).filter(Boolean).join(' · ');
 }
 // THE END: the last chapter's boss is down. The epilogue's card, then the victory screen (game/summary.js victory)
-export function campaignWon(then){
+export function campaignWon(won){
+  const then = () => { const [u] = G.mode === 'play' ? lastKeepsakes() : []; showUnlock(u, won); };   // (what the last chapter leaves in your hands, once its epilogue is read: game/keepsakes.js)
   storyBeat('epilogue');
   clearComms();
   G.slowmo = 1; G.slowmoT = 0;

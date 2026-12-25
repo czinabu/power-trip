@@ -269,19 +269,30 @@ the legs (`blendIn`, `blendOut`, `shapeRate`), the rear foot swings first on set
 mid-stride (`pathJump`) carries each foot over from where it was. A pose made of joint angles that lands on the ground
 (the slides, a slam) goes through `feetClearFloor`, which eases any boot up out of the floor.
 
-### Motion capture (prototype)
+### The heroes' strides
 
-The stride and the jump are driven by real motion capture by default (`?mocap=0` in the URL turns it off, to compare).
-`tools/mocap/convert.mjs` turns CMU clips into compact cycles in `src/data/mocap.js`: a walk, jog, run and sprint, each
-one steady stride of 40 samples with each ankle's path relative to its hip, the foot's roll, the pelvis' bob, sway,
-surge and rotation, and the chest's counter-twist, all in leg lengths and radians so they fit any leg. It also keeps
-one forward jump: the legs through the flight and the hips' drop through the landing.
+Each hero has his own walk, jog, run and sprint in `src/data/strides.js` (`STRIDES`): a handful of keys (thigh, knee and
+toes through the swing, how long the foot is down, where it lands, the hips' height and bob, the pelvis' and chest's
+turn, the arms). `src/player/anim/stride.js` builds the foot paths from them and blends by speed; `gait.js` puts the feet
+on them. The arm swings opposite the leg on its own side, and only while the hand is free.
 
-`src/player/anim/mocap.js` blends the stride cycles by speed and plays them by distance. They don't replace the gait:
-they feed it each foot's path, heel strike and toe-off, so the planted-foot locks, ground IK and every combat pose still
-work on top. Past the fastest clip the stride quickens rather than lengthens and each foot spends less of the cycle on
-the ground, so the planted leg can still reach. In the air the flight's phase is read off the vertical speed against
-the take-off's, and a bigger jump drives the knees harder than the captured hop. A jetpack flight keeps its own pose.
+`STRIDE_FEEL` is the weight (`stepWeight`): a stop throws the leading foot out ahead and sits the hips back over it, a
+start pitches him low over the driving leg, a turn banks him. Going sideways the hips turn to the way he is going while
+the `waist` joint (between the hips and the torso) undoes it, so the chest and the gun stay on target; going backwards
+the stride plays in reverse. All of it is shown only: speeds and stopping distances are `MOVE` and never read from here.
+
+A plain jump is `src/player/anim/air.js` (`JUMPS`): off a run the leading knee drives and the other leg extends, the lead
+foot reaches out as the ground comes up (by time left to fall, so any height works), and the stride picks up on that foot.
+Standing, he goes up long, tucks and lands into bent knees. `JUMPS.land` sets how deep.
+
+Film any of it with `node tools/shots/stride-film.mjs <out-dir> <heroes> <cases>`, which also prints foot slip, feet
+under the floor and one-frame snaps. Check it at `HZ=30` too.
+
+### Motion capture
+
+`tools/mocap/convert.mjs` turns CMU clips into compact cycles in `src/data/mocap.js`. The heroes' flips, rolls and saber
+cuts use them (`?mocap=0` in the URL turns that off, to compare), and the enemies' walk and run (`src/enemies/gait.js`).
+The heroes' own strides and jumps no longer do.
 
 ![Flips: procedural (above each pair) and captured](gait/mocap-flips.jpg)
 
@@ -298,9 +309,6 @@ shoulders trail the hips, then whip past them at contact (`mocapCut`, applied to
 torso's twist in animation.js). The blade's keyframes in `data/poses.js` and the hit timing don't change.
 
 ![Cuts: procedural and captured](gait/mocap-cuts.jpg)
-
-![Run and jump, procedural and captured](gait/mocap-run.jpg)
-![Jump and landing](gait/mocap-jump.jpg)
 
 To add or swap a clip, download its BVH (the CMU BVH conversion by B. Hahne), add it to `CLIPS` or `JUMP` in the
 converter and run `node tools/mocap/convert.mjs <bvh folder>`. The data used here was obtained from mocap.cs.cmu.edu.
@@ -359,6 +367,23 @@ Whoever is built like a hero acts out each line of a cutscene, said or heard (`s
   leaves the gun to talk; elbows stay in, and a gesture is held for a few words, never one per word.
 - A hand a scene is using isn't his to talk with: on one knee, on the end of a line or with a hand on something, the
   gestures stay off it (`freeHands` in `src/player/animation.js`), and the trunk holds still under a hand that is touching something.
+- **A line said in play** (the comm strip) is acted by whoever a story scene has on set, and by a hero it has hold of:
+  `hear()` in `src/game/hear.js`. `restAs()` is how somebody feels between lines (Rook, glad or carried off).
+
+## How a scene is filmed
+
+Every scene is cut in the style of whoever is playing (`src/data/scene-style.js`, put on by `filmCut` in `src/game/cutscene.js`):
+the Jedi's lens is still, level and centred; the Mandalorian's is low and wide with the face off to one side and a slow pan; the
+trooper's is handheld and close in. A shot list says who is in the frame and for how long, never which style.
+
+- **One close-up a scene.** `KEY_LINES` names the line that gets it, by a few of its words. A scene with no line named there gets
+  one picked by feeling (`KEY_FEEL`), and a duel spends it on the hero just before the blades. Name the line for a new chapter.
+  A hologram's face has little to show, so when a grown-up on a hologram has the line the close-up is of the hero hearing it.
+- **No room, no style.** Where a wall is in the way the shot goes half as low, then to the plain angle level with the eyes.
+- **Left alone:** openings filmed by hand (`film`), title shots and ships.
+- **Sway** goes by CAMERA SWAY, and COMFORT and reduced motion have none: the trooper's quick zoom is a cut there too.
+
+`npm run smoke:camera` checks the close-up and each hero's style.
 
 ## Slide and wall-run
 

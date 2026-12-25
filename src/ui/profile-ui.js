@@ -39,7 +39,8 @@ const btn = document.getElementById('pfBtn');
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const HERO_NAME = { jedi: 'JEDI', mando: 'MANDALORIAN', trooper: 'ARC TROOPER' };
 let hero = 'jedi', armed = false, view = 'home';   // view: the right column's OVERVIEW, TREE or PATHS, or one of MORE
-// a view that is a module of its own: { id, label, col(hero, tabs) → the right column's HTML, shown(hero, panel), click(event, hero,
+// a view that is a module of its own: { id, label, col(hero, tabs) → the right column's HTML, shown(hero, panel), dot(hero) → something
+// new in it, click(event, hero,
 // panel) → true if it was its own, left(hero) }
 const MORE = [];
 export const addProfileView = (v) => { MORE.push(v); };
@@ -428,7 +429,7 @@ const LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" wid
 function viewTabs(h){
   const W = ALIGN_WORDS[h] || ALIGN_WORDS.jedi;
   const tabs = [['home', 'OVERVIEW'], ['tree', TREES[h].nm], ['sides', W.light + ' & ' + W.dark], ...MORE.map(v => [v.id, v.label])];
-  return '<div class="cz-tabs pf-vtabs">' + tabs.map(v => '<span data-view="' + v[0] + '"' + (view === v[0] ? ' class="on"' : '') + '>' + esc(v[1]) + (v[0] === 'prizes' && view !== v[0] && partNews(h).length ? ' <i class="pf-dot"></i>' : '') + '</span>').join('') + '</div>';
+  return '<div class="cz-tabs pf-vtabs">' + tabs.map(v => '<span data-view="' + v[0] + '"' + (view === v[0] ? ' class="on"' : '') + '>' + esc(v[1]) + (view !== v[0] && (v[0] === 'prizes' ? partNews(h).length : (MORE.find(x => x.id === v[0]) || {}).dot && MORE.find(x => x.id === v[0]).dot(h)) ? ' <i class="pf-dot"></i>' : '') + '</span>').join('') + '</div>';
 }
 function lockWhy(h, s){
   if (s.align){
@@ -542,10 +543,11 @@ function renderRun(){
   watchTree();
 }
 
-export function setProfile(open){
+export function setProfile(open, page = null, of = G.hero){   // (page: the view it opens on, one of the tabs' ids · of: whose)
   flushSeen();
+  if (open && page && !runMode) view = page;
   if (runMode && G.skillSelect) return;   // (the upgrade page is up: it closes with CONTINUE)
-  if (open){ closeRunTree(); hero = ['jedi', 'mando', 'trooper'].includes(G.hero) ? G.hero : 'jedi'; armed = false; entering = true; render(); entering = false; }
+  if (open){ closeRunTree(); hero = ['jedi', 'mando', 'trooper'].includes(of) ? of : 'jedi'; armed = false; entering = true; render(); entering = false; }
   panel.classList.toggle('open', open);
 }
 export const profileOpen = () => panel.classList.contains('open') && !runMode;

@@ -77,6 +77,7 @@ function askShort(h, r, x){
   if (r.u) return count(r, v);
   if (k === 'chapter') return small(chapterName(v, h));
   if (k === 'won') return 'Beat it';
+  if (k === 'built') return 'Build it by hand';
   if (k === 'place') return small(v);
   if (k === 'ng') return 'NEW GAME+ ' + ['', 'I', 'II', 'III'][v];
   if (isRank(x)) return small(ladder(h)[rungFor(h, x)].nm);
@@ -87,6 +88,7 @@ function rowNow(h, p, r){
   if (r.u) return count(r, earnProgress(p, r.list[0].earn).have);
   if (r.id === 'places') return r.list.filter(x => wonIt(p, x)).length + ' of ' + r.list.length + ' mastered';
   if (r.id === 'rank') return small(rankName(h));
+  if (r.id === 'built') return wonIt(p, r.list[0]) ? 'built' : 'not built yet';
   if (r.id === 'story'){ const all = chapterOrder(null, h); return p.won > 0 ? 'beaten' : all.filter(c => p.cleared[c.id]).length + ' of ' + all.length + ' chapters'; }
   return leanNow(h);
 }

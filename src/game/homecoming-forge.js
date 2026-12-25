@@ -25,6 +25,7 @@ import { anvil, knockSound } from '../audio/knock.js';
 import { helmView } from '../ui/helm-view.js';
 import { commsSpeaker } from './story.js';
 import { makeFigure, heroFigure, stepFigure, dropFigure } from './cast.js';
+import { hear } from './hear.js';
 import { rook, rookAt, rookLook, rookReach, rookRap, rookGlad, rookWear, updateRook, ownHelm, bucketMesh, knock, knuckles, LAND, TAPS } from './rook.js';
 import { keepsakeGiven } from './keepsake.js';
 import { bodyOf } from './homecoming-throne.js';
@@ -144,7 +145,7 @@ export function forgeStage(S){
       _view.setFromProjectionMatrix(_pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); turn++;
       folk.forEach((a, i) => {
         const g = a.F.g; a.owed += dt; _ball.center.copy(g.position).y += 1.4; g.visible = t < 0.5 || _view.intersectsSphere(_ball); g.matrixWorldAutoUpdate = g.visible; if (!g.visible && (turn + i) % 8) return;
-        a.F.talk = !!a.F.name && who === a.F.name; a.F.look = mid; stepFigure(a.F, a.owed); a.owed = 0; if (!a.q.hammer) thump(a.F, smooth(k), far);
+        a.F.talk = !!a.F.name && who === a.F.name; a.F.look = mid; hear(a.F.target, a.F.name); stepFigure(a.F, a.owed); a.owed = 0; if (!a.q.hammer) thump(a.F, smooth(k), far);
       });
     },
     end(){ for (const a of folk) dropFigure(a.F); folk.length = 0; scene.remove(helm); disposeTree(helm); helmView(null); rookReach(null); rookLook(null); rookGlad(0); S.kneels = false; if (cap){ cap.remove(); cap = null; } },

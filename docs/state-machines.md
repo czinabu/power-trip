@@ -64,14 +64,16 @@ What a chapter's close shows, in order (each step waits for the one before it, i
    id until it is made, and everything below waits for it.
    (In the Mandalorian's story, what Rook left in a place comes next: `src/game/trail.js`, `docs/story-in-play.md`.)
 3. **The walk** (`aftermath` only): the marker and its exchange, which can answer the choice (`src/data/calm.js`).
-4. **What it hands over**: new powers, forms and guns, one at a time, never over a line that is still being said. Then the
-   upgrade page, and the road on.
+4. **What it hands over**, one at a time, never over a line that is still being said. First what the story itself leaves:
+   the chapter's keepsake (`src/game/keepsakes.js`, whose card is worded by the choice just made) and, once, the saber
+   ceremony (`src/game/ceremony.js`), a scene that takes its turn in the same line as the cards (`play` in
+   `src/ui/ability-card.js`). Then new powers, forms and guns, the upgrade page, and the road on.
 
 `npm run smoke:closes` plays every mission chapter of every story to its end and checks this.
 
 A story's **end** starts at `campaignWon` (`src/game/campaign.js`), with the screen still `play` and the phase still `bossfight`: the
 last words, then either a scene (`epilogue`) or a way home the player walks (`src/game/homecoming.js`: `WALK → AT_THRONE → CUT →
-AT_FORGE → DONE`, states of its own), then the story's last card, and only then the `victory` screen.
+AT_FORGE → DONE`, states of its own), then the story's last card and the keepsake it leaves (`lastKeepsakes`), and only then the `victory` screen.
 
 Two kinds of move skip the table on purpose, and say so in the trace:
 

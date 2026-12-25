@@ -41,6 +41,21 @@ try {
   // the leg again: it starts over on both
   await host.evaluate(() => GAME.startMission('strike', 0));
   await both(() => K.W().on && K.W().stage === 'front' && K.line() === '0h 0h 0h', 40, 'starting over');
+  // a line they hold (Hoth): left alone a stretch of it falls back on both, and the guest wins it back
+  await pair.start('icefront', 0, ['jedi', 'mando']);
+  await host.evaluate(() => { const w = K.W(); w.pushT = 1e6; C.put(0, 40); C.each = () => { C.put(0, 40); }; }); await guest.evaluate(() => C.put(4, 42));
+  await both(() => K.W().on && K.W().D.hold && K.line() === '1h 1h 1h', 40, 'the trench being manned');
+  await host.evaluate(() => { const w = K.W(); GAME.squad.clearSquad(); w.pushes = 3; w.D.hold.stand = 3; w.pushT = 0; });
+  await both(() => !!K.W().sec.find(s => s.push), 20, 'them coming at the trench');
+  await host.evaluate(() => { K.W().pushT = 1e6; });
+  await both(() => K.W().sec.some(s => s.k === 0), 60, 'a stretch falling back');
+  const lost = await host.evaluate(() => K.W().sec.findIndex(s => s.k === 0));
+  await guest.evaluate((i) => { window.LOST = i; }, lost);
+  await pair.until(guest, () => K.W().men.some(m => m.side === 0 && m.sec === LOST && m.z > 25), 30, 'the guest\'s men back at the rear trench');
+  await guest.evaluate((i) => { C.each = () => { const b = K.W().sec[i].backs[0]; if (K.W().sec[i].k > 0) return; C.put(b.x + 2, b.z - 3); const e = K.holder(i); if (e) C.hit(e, 9999); }; }, lost);
+  await both(() => K.W().sec.every(s => s.k >= 1 && s.ph === 'hold'), 40, 'the guest taking it back');
+  await guest.evaluate(() => { C.each = null; C.put(4, 42); }); await host.evaluate(() => { C.each = null; GAME.skipObjective(); });
+  await both(() => GAME.missionState().i === 1 && K.W().stage === 'after' && K.W().men.length >= 8, 40, 'the men in the trench for the walker');
   await pair.start('refuge', 0, ['jedi', 'mando']);
   await both(() => !K.W().on && !GAME.front.men.length, 20, 'the front being gone');
 } catch(e){ failed = true; console.log('✗ ' + e.message); }

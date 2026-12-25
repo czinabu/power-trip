@@ -12,6 +12,8 @@ export const PRIZE_ROWS = [
     how: 'Everything you win counts toward your rank, and nearly every rank brings a look of its own.' },
   { id: 'story', nm: 'THE CAMPAIGN', ic: 'saga', asks: ['chapter', 'won', 'ng'],
     how: 'The story, chapter by chapter, and NEW GAME+ once you have beaten it.' },
+  { id: 'built', nm: 'THE FIRST SABER', ic: 'blade', asks: ['built'],
+    how: 'Build your lightsaber by hand: after THE LAST LESSON in the Jedi\'s story, or any time from the saber workbench.' },
   { id: 'missions', nm: 'MISSIONS', ic: 'target', asks: ['missions'], u: 'win|wins',
     how: 'Story missions, picked on the MISSIONS page. Each one counts once.' },
   { id: 'sides', nm: 'SIDE MISSIONS', ic: 'call', asks: ['sides'], u: 'win|wins',

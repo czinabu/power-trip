@@ -443,14 +443,14 @@ function faceJoints(R, k){
   U.faceJoints = J;
   /* what is behind his lips. Blender leaves the inside of the mouth out, so with the jaw down you looked in through his
      head and out the back of it: the dark of the mouth goes down with the jaw, the upper teeth stay with the skull */
-  const inside = (parent, from, mat, w, y0, y1, z0, back) => {
+  const inside = (parent, from, mat, w, y0, y1, z0, back, foot = 1) => {   // (foot: how wide its lower edge is, of that)
     const P = [], ix = [], N = 6;
-    for (const y of [y0, (y0 + y1) / 2, y1]) for (let i = 0; i <= N; i++){ const x = (i / N * 2 - 1) * w, q = at(x, y, z0 - Math.abs(x) * back); P.push(q[0] - from.x, q[1] - from.y, q[2] - from.z); }
+    for (const y of [y0, (y0 + y1) / 2, y1]) for (let i = 0; i <= N; i++){ const x = (i / N * 2 - 1) * w * (y === y1 ? foot : 1), q = at(x, y, z0 - Math.abs(x) * back); P.push(q[0] - from.x, q[1] - from.y, q[2] - from.z); }
     for (let r = 0; r < 2; r++) for (let i = 0; i < N; i++){ const a = r * (N + 1) + i, b = a + N + 1; ix.push(a, b, a + 1, a + 1, b, b + 1); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(ix); g.computeVertexNormals();
     k.add(g, mat, parent, [0, 0, 0], [0, 0, 0], { outline: false, shadow: false });
   };
-  inside(J.jaw, J.jaw.position, MOUTH, 0.034, 0.03, -0.032, 0.127, 0.35);
+  inside(J.jaw, J.jaw.position, MOUTH, 0.034, 0.03, -0.032, 0.127, 0.35, 0.4);   // (it narrows to the chin, as he does: square, its corner came out through a child's cheek)
   U.teeth = k.group(R.head);   // (up behind the lip until the mouth is open: model/life.js)
   inside(U.teeth, { x: 0, y: 0, z: 0 }, 'sclera', 0.021, 0.012, 0.0004, 0.1395, 0.42);
 }

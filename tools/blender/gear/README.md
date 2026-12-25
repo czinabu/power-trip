@@ -26,6 +26,9 @@ roles, not baked colours).
    ladders hand out and what the heroes find on the maps. `gear.js` loads both, so a new prize goes in the second one and the
    first weapons' models stay as they are.
 
+4. `GEAR_SET=keepsakes v/bin/python tools/blender/gear/build.py` writes the third, `gear-keepsakes.glb`: what the stories leave
+   behind (`keepsakes.py`, drawn by `src/world/keepsake-props.js`) and the six plain saber parts of the ceremony (`firstsaber.py`).
+
 Files: `kit.py` (the modelling vocabulary: box, lathe, prism, torus, cut, Gear tags), `pistols.py`, `rifles.py`,
 `hilts.py` (each workbench body / emitter / pommel), `sabers.py` (darksaber), `gadgets.py` (jetpacks, missile, vambraces);
 for the second file `prizes.py` (saber parts, jetpacks, stocks) and `finds.py` (holocrons, cairns, graves, boxes and what

@@ -28,7 +28,7 @@ import { updateUpper } from '../enemies/upper.js';
 import { sweepHit, bodyRadius } from '../enemies/bodyshape.js';
 import { damageEnemy } from '../enemies/damage.js';
 import { fireBolt } from '../enemies/bolts.js';
-import { segBlockedBySolids, segBlockedTall, clampToArena, collideSolids, findClearSpawn, blastCovered } from '../world/collision.js';
+import { segBlockedBySolids, segBlockedTall, clampToArena, collideSolids, findClearSpawn, blastCovered, groundAt } from '../world/collision.js';
 import { navSteer, navClearance, navLineClear, navRoute, navNearestOpen, navOpenAt } from '../enemies/nav.js';
 import { diffDmgMul } from '../data/difficulty.js';
 import { SQUAD, INTERCEPT, FODDER, REVIVE, COMMAND, ORDERS, SUPPRESS_ORDER, DUEL_RING, ENGAGE } from '../data/allies.js';
@@ -165,6 +165,25 @@ export function regroupSquad(){
   });
   SQ.fYaw = SQ.fYawT = G.yaw; SQ.lp = null;
   allies.forEach(a => { a.ord = FOLLOW; a.mark = null; a.flank = 0; a.eng = null; });
+}
+// ...or already standing in its places round them, looking where they look: a place that opens on a picture of the hero has the squad in it,
+// not jogging out past the lens from the knot it was set down in (game/first-picture.js). The near places first, and not one off the
+// deck or behind a wall: with none left, that one makes its own way there
+export function squadInPlace(yaw = G.yaw){
+  if (DUEL.on) return;
+  SQ.fYaw = SQ.fYawT = yaw; SQ.lp = null;
+  const pp = playerPos(), q = { x: 0, z: 0 }, free = SQUAD.slots.map((_, i) => i), taken = [];
+  for (const a of allies){
+    const p = a.group.position; let y = 0;
+    if (a.net || !standing(a) || a.ord.kind !== 'follow' || a.ord.partner || Math.hypot(p.x - pp.x, p.z - pp.z) > 14) continue;
+    const at = free.findIndex(i => {
+      slotAt(leader(a), i, q); y = groundAt(q.x, q.z, pp.y + 1.2);
+      return Math.abs(y - pp.y) < 1.2 && !segBlockedTall(pp.x, pp.z, q.x, q.z, 1.2) && taken.every(t => Math.hypot(t.x - q.x, t.z - q.z) > 1.2);
+    });
+    if (at < 0) continue;
+    a.fSlot = free.splice(at, 1)[0]; taken.push(p); p.set(q.x, y, q.z); a.group.rotation.y = yaw;
+    a.mv.x = a.mv.z = 0; a.legs = null; a.rt = null; a.moving = false; if (a.hb) a.hb.applied = 0;
+  }
 }
 // one particular squadmate goes (the battle setup taking back what it placed)
 export function removeSquadmate(a){

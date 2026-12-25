@@ -592,6 +592,11 @@ body.cutscene #talkp{opacity:0 !important}
 body.cutscene #hud,body.cutscene #boonstrip,body.cutscene #threats,body.cutscene #comms{opacity:0 !important;transition:opacity .2s}
 /* the chapter card (game/campaign.js): the fight's HUD waits behind it, and shows as BEGIN is pressed */
 body.chapcard-up #hud,body.chapcard-up #boonstrip,body.chapcard-up #threats{opacity:0 !important;transition:none}
+/* a place's first picture (game/first-picture.js): the HUD steps back while it holds, bar the banner that names the place and the
+   voice in your ear, and is back as the lens comes in to play. What marks a spot in the world waits until it has */
+body.pic-on #hud>:not(#banner,#comms,#flash),body.pic-on :is(#boonstrip,#compass,#minimap){transition:opacity .5s ease}
+body.pic-hold #hud>:not(#banner,#comms,#flash),body.pic-hold :is(#boonstrip,#compass,#minimap){opacity:0 !important;transition:none}
+body.pic-on #hud>:is(#xh,#reticle,#waypoint),body.pic-on #threats{opacity:0 !important;transition:none}
 #cutscene{position:fixed;inset:0;z-index:18;pointer-events:none;display:none}
 #cutscene.on{display:block;animation:csIn .4s ease both}
 #cutscene::after{content:'';position:absolute;inset:0;background:#000;opacity:0;transition:opacity .35s ease}
@@ -599,6 +604,12 @@ body.chapcard-up #hud,body.chapcard-up #boonstrip,body.chapcard-up #threats{opac
 #cutscene .cs-bar{position:absolute;left:0;right:0;height:var(--bars,11vh);background:#000}
 #cutscene .cs-bar.top{top:0;animation:csTop .5s var(--ease,ease) both}
 #cutscene .cs-bar.bot{bottom:0;animation:csBot .5s var(--ease,ease) both}
+/* an opening hands back without a cut: the letterbox slides away as the lens comes in, the objective fading with it */
+#cutscene.out{display:block;animation:none}
+#cutscene.out>:not(.cs-bar,.cs-goal){display:none}
+#cutscene.out .cs-bar.top{animation:csTop .6s ease-in reverse both}
+#cutscene.out .cs-bar.bot{animation:csBot .6s ease-in reverse both}
+#cutscene.out .cs-goal.on{animation:csGoalOut .4s ease both}
 #cutscene.one .cs-bar{display:none}   /* a scene without cuts: no letterbox (game/cutscene.js oneLens) */
 #cutscene.one .cs-skip{top:5vh}
 #cutscene .cs-title{position:absolute;left:6vw;bottom:calc(var(--bars,11vh) + 17vh);opacity:0;max-width:70vw}
@@ -649,6 +660,7 @@ body.chapcard-up #hud,body.chapcard-up #boonstrip,body.chapcard-up #threats{opac
 #cutscene.mando .cs-gk{background:#ffa040}
 #cutscene .cs-gh{margin-top:10px;font:700 clamp(20px,2.4vw,34px)/1.25 var(--font-display,inherit);letter-spacing:1.5px;color:#fff;text-shadow:0 1px 3px #000,0 2px 18px rgba(0,0,0,.9)}
 @keyframes csGoal{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}
+@keyframes csGoalOut{from{opacity:1;transform:translate(-50%,0)}to{opacity:0;transform:translate(-50%,0)}}
 @keyframes csPing{50%{opacity:.35}}
 @keyframes csIn{from{opacity:0}to{opacity:1}}
 @keyframes csTop{from{transform:translateY(-100%)}to{transform:none}}

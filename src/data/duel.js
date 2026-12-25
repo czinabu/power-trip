@@ -77,7 +77,8 @@ export const WARBRINGER_PROFILE = { block: 0, brace: true, posture: WARBRINGER.p
    fighter and named duellist) or another player. The rank and file (grunts, the phalanx, troopers, brutes, the
    Warbringer's brace) are not: they fight and fall as they always have.
 
-   While a skilled blade's guard is up, no cut gets through it from the front. A cut it would have missed before is
+   While a skilled blade's guard is up and FRESH, no cut gets through it from the front (as it tires its blocks come late
+   and cuts begin to slip in: data/duel-tire.js). A cut it would have missed before is
    turned LATE instead, and a late block costs its guard far more. Everything you do well strains its guard (its posture):
      `strain`   × DUEL.posture for every blow a skilled guard turns: its guard is built to last a duel, not three cuts
      `beaten`   × a cut on a line it was not covering (read the blade, cut to the open side)
@@ -87,7 +88,7 @@ export const WARBRINGER_PROFILE = { block: 0, brace: true, posture: WARBRINGER.p
      `lock`     share of its whole posture a saber lock you win takes
    Its BREATH is paced the same way: every act costs it × `breath` (DUEL.breath), so it is winded by a long, unbroken
    press, not by the first exchange.
-   Cutting into its attack from the front does nothing: its blade beats yours aside (`beat`: no strain), so its strikes
+   Cutting into its attack from the front does little: its blade beats yours aside (a small jar: TIRE.into), so its strikes
    have to be parried, blocked or slipped. When the guard BREAKS (posture full), or it is WINDED, FOOLED by a feint,
    disarmed, held by the Force or taken from the side or behind, the cut that lands is the PERFECT STRIKE: it takes
    `wound.rank` of a duellist's health (all of it: the duel is over) and `wound.named` of a named duellist's or a
@@ -144,7 +145,7 @@ export const DUEL = {
      s of the last) knocks the guard WIDE: for `open` s it can't answer and the next cut lands. On a skilled blade that
      blow takes `wound` × a perfect strike's wound (breaking its guard is still worth more), and a guard knocked wide is
      wise to it for `rest` s (`restNamed`: a named duellist, a champion or a boss).
-     THE GUARD SHOWS ITS STRAIN on the foe: from `sag.from` of its posture its weapon sags (`sag.arm` / `sag.staff`
+     THE GUARD SHOWS ITS STRAIN on the foe: from `sag.from` of its posture (a skilled blade: its family's, TIRE.family) its weapon sags (`sag.arm` / `sag.staff`
      radians at the point of breaking), its recoils grow by `sag.recoil`, and the clash rings up to `sag.pitch` higher. */
   press: { cuts: 3, memory: 3, stam: 0.5, open: 0.9, wound: 0.5, rest: 5, restNamed: 8,
            sag: { from: 0.35, arm: [0.5, 0.3], staff: [0.3, -0.45], recoil: 0.9, pitch: 0.35 }, wide: { arm: [0.35, 1.15], staff: [1.1, -0.3] } },

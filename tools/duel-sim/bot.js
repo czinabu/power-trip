@@ -146,7 +146,7 @@
     G.sbFoeForm = null; G.sbFoeRank = null;
     G.waveTotal = cfg.depth || 0;
     const R = { frames: 0, dmg: 0, hits: 0, stam: 0, parries: 0, parryTry: 0, blocks: 0, swings: 0, heavies: 0, switches: 0, foeSwitch: 0, locks: 0, kills: 0, firstKill: null,
-                dodgeTells: 0, dodges: 0, src: {}, dealt: { open: 0, closed: 0 }, states: {}, breaks: 0, deflects: 0, clashes: 0, phaseAt: {}, reflects: 0, novaJumps: 0, idle: 0, maxIdle: 0, lastDealt: 0 };
+                dodgeTells: 0, dodges: 0, src: {}, dealt: { open: 0, closed: 0 }, states: {}, breaks: 0, late: 0, deflects: 0, clashes: 0, phaseAt: {}, reflects: 0, novaJumps: 0, idle: 0, maxIdle: 0, lastDealt: 0 };
     const st = { rmb: false, plan: null, nextAtk: 0, lockAt: 0, badT: 0, lastStam: player.stam, wasLock: false, lastForm: foes.map(e => e.ff), lmbUp: 0, light: null, ringJ: new Set(), tells: [], rollAt: -9 };
     // every red DODGE tell as it flashes (game/sim-watch.js): the bot rolls through it in step()
     // (and a final boss's PARRY-OR-DODGE tells: his signature palm and blink cuts aren't swings the defence below reads;
@@ -167,6 +167,7 @@
     const alive = () => foes.filter(isLive);
     for (let fN = 0; fN < nFrames; fN++){
       const live = alive();
+      for (const e of live) if (e.lateHit && e.lateHit !== e._lateSeen){ e._lateSeen = e.lateHit; R.late++; }   // cuts that slipped past a tired guard (data/duel-tire.js)
       for (const e of live) if (e.simRage && e.hp <= e.maxHp * e.simRage.at){ e.dp = { ...e.dp, ...e.simRage.duel }; e.simRage = null; if (GAME.duel.lastPart) GAME.duel.lastPart(e); }
       let end = null;
       if (!live.length) end = 'win';
@@ -388,7 +389,7 @@
     return { end, t: +(R.frames * dt).toFixed(2), dmg: +R.dmg.toFixed(1), hits: R.hits, stam: Math.round(R.stam), parries: R.parries, parryTry: R.parryTry,
              swings: R.swings, heavies: R.heavies, locks: R.locks, switches: R.switches, foeSwitch: R.foeSwitch, kills: R.kills, of: foes.length, hpLeft: +hpLeft.toFixed(3),
              firstKill: R.firstKill, foeForms: foes.map(e => e.ff), foeRank: foes.map(e => e.rank),
-             dodgeTells: R.dodgeTells, dodges: R.dodges, src: rd(R.src), dealt: rd(R.dealt), states: rd(R.states), breaks: R.breaks, deflects: R.deflects, reflects: R.reflects, novaJumps: R.novaJumps,
+             dodgeTells: R.dodgeTells, dodges: R.dodges, src: rd(R.src), dealt: rd(R.dealt), states: rd(R.states), breaks: R.breaks, late: R.late, deflects: R.deflects, reflects: R.reflects, novaJumps: R.novaJumps,
              phaseAt: R.phaseAt, maxIdle: +R.maxIdle.toFixed(1) };
   }
   function fight(cfg){

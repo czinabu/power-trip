@@ -87,6 +87,12 @@ frame per living duellist.
 - **Reading you:** the same line twice in a row and the guard locks onto it (amber arc, `READ YOU`) until you change it.
 - **Posture:** each turned blow adds strain (more for finishers and Djem So, a lot for a kick or a jet charge). Past the
   profile's `posture` the guard breaks: the foe staggers, wide open. Posture drains back when left alone.
+- **Tiring** (`src/data/duel-tire.js`): strain is also how tired a skilled blade is. Past its form family's `from` its
+  weapon sags and moves slower, its dodges, parries and answers fade, and a cut it would have turned can slip in
+  (`LATE BLOCK`: a small wound, then a short rest before the next). The odds climb until the guard breaks. Varied cuts
+  tire it, the same cut barely does. Your form's weight times the form counter sets the rate, kept inside `TIRE.rate`;
+  its family sets what goes first (speed: footwork, guard: holds longest, power: slow answers). The strain bar turns
+  orange when cuts can slip in. A cut into its attack is still beaten aside, for a little strain.
 - **Offence:** each swing is planned when it starts: its line (shown by the wind-up pose), whether it is a feint (it
   switches side at `DUEL.feintAt` and comes in fast, so a reflex parry whiffs), a held strike (waits at the apex), a
   thrust (white tell; a held block can't stop it, parry or dodge), and how many cuts follow in the string.

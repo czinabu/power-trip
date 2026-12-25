@@ -433,6 +433,20 @@ function geoKey(g, posOnly = false){
 // the ink line is full width where distance × tan(half the lens) passes INK_REF (about the play camera), never under INK_MIN of it
 const INK_REF = '2.4', INK_MIN = '0.3';
 
+/* What each vertex of a skinned piece hangs from. Asking (`weigh`) is most of what a figure costs to build, and the answer is
+   the same for everybody who wears the piece, so it is asked once for a geometry and shared: nothing writes to it after */
+const SKINS = new WeakMap();   // geometry -> weigh -> { idx, wt }
+function skinOf(g, weigh){
+  let by = SKINS.get(g); if (!by) SKINS.set(g, by = new WeakMap());
+  let s = by.get(weigh); if (s) return s;
+  const p = g.attributes.position, n = p.count, idx = new Uint16Array(n * 4), wt = new Float32Array(n * 4);
+  for (let i = 0; i < n; i++){
+    const ws = weigh(p.getX(i), p.getY(i), p.getZ(i));
+    for (let j = 0; j < ws.length && j < 4; j++){ idx[i*4+j] = ws[j][0]; wt[i*4+j] = ws[j][1]; }
+  }
+  by.set(weigh, s = { idx, wt }); return s;
+}
+
 export function makeStyle(name = 'ink', colors = {}){
   const cfg = STYLE_DEFS[name] || STYLE_DEFS.forged;
   const mats = new Map();
@@ -575,16 +589,12 @@ export function makeStyle(name = 'ink', colors = {}){
   function addSkinned(geo, key, root, frame, bones, weigh, o = {}){
     root.updateWorldMatrix(true, true);   // the rest pose: bind against it
     const toRoot = new THREE.Matrix4().copy(root.matrixWorld).invert().multiply(frame.matrixWorld);
+    const still = toRoot.elements.every((v, i) => Math.abs(v - (i % 5 ? 0 : 1)) < 1e-9);   // (built in the root's own space: nothing to move)
     const skinned = g => {
-      const out = g.clone(), p = out.attributes.position, n = p.count;
-      const idx = new Uint16Array(n * 4), wt = new Float32Array(n * 4);
-      for (let i = 0; i < n; i++){
-        const ws = weigh(p.getX(i), p.getY(i), p.getZ(i));
-        for (let j = 0; j < ws.length && j < 4; j++){ idx[i*4+j] = ws[j][0]; wt[i*4+j] = ws[j][1]; }
-      }
-      out.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(idx, 4));
-      out.setAttribute('skinWeight', new THREE.Float32BufferAttribute(wt, 4));
-      return out.applyMatrix4(toRoot);
+      const out = g.clone(), { idx, wt } = skinOf(g, weigh);
+      out.setAttribute('skinIndex', new THREE.BufferAttribute(idx, 4));
+      out.setAttribute('skinWeight', new THREE.BufferAttribute(wt, 4));
+      return still ? out : out.applyMatrix4(toRoot);
     };
     const skeleton = new THREE.Skeleton(bones);   // rig groups work as bones: a skeleton only reads their world matrices
     const bind = (m, parent) => {

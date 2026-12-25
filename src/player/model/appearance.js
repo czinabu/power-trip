@@ -4,7 +4,7 @@
 //   parts    — one variant name per outfit slot (jedi.js / mando.js list what each slot offers)
 //   palette  — colour per material name (hex); anything left out uses the default below
 //   build    — proportions: bulk (limb thickness), shoulders (chest width), head (head size). Joint positions never
-//              change, so animations and hitboxes stay identical whatever the build.
+//              change, so animations and hitboxes stay identical whatever the build. child: a child's head (child.js).
 //   hilt     — the Jedi's saber, as the workbench built it: { body, emitter, pommel } (model/hilt.js)
 //   rifle    — the trooper's DC-15, as the armory locker built it: { stock, finish } (model/weapons.js dc15)
 //   seams    — the Mando's glowing armour lines (VFX can pulse these later)

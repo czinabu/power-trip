@@ -27,10 +27,12 @@ export function blink(target, dt){
   if (B.t <= 0){ B.k = 0.14; B.t = B.twice ? 0.22 : 2.2 + Math.random() * 3.5; B.twice = !B.twice && Math.random() < 0.2; }
   B.k = Math.max(0, B.k - dt);
   const shut = B.k > 0 ? Math.sin(B.k / 0.14 * Math.PI) : 0;
+  const F = target.face, wide = F ? F.h * 0.45 - F.e * 0.1 : 0;   // (a hit throws them wide, a strain narrows them: express)
   for (const head of R.head.children){
-    const lids = head.userData.lids;
+    const U = head.userData, lids = U.lids;
     // (Blender's lids roll down over the eyeball; the code-built ones, and other heroes', stretch)
-    if (lids) for (const l of lids) if (l.userData.roll) l.rotation.x = l.userData.roll[0] + (l.userData.roll[1] - l.userData.roll[0]) * shut; else l.scale.y = OPEN + (1 - OPEN) * shut;
+    if (lids) for (const l of lids) if (l.userData.roll){ const open = l.userData.roll[0] - wide; l.rotation.x = open + (l.userData.roll[1] - open) * shut; } else l.scale.y = OPEN + (1 - OPEN) * shut;
+    if (U.teeth) U.teeth.position.y = 0.008 * (1 - Math.min(1, U.jaw.rotation.x / 0.04));
   }
 }
 
@@ -113,7 +115,7 @@ export function express(target, dt, want){
   const ease = (c, w, r) => c + (w - c) * Math.min(1, dt * r);
   E.e = ease(E.e, want.effort || 0, 10); E.h = ease(E.h, want.hurt || 0, 18); E.t = ease(E.t, want.talk ? 1 : 0, 8);
   if ((E.sylT -= dt) <= 0){ E.syl = E.t > 0.1 ? 0.3 + Math.random() * 0.7 : 0; E.sylT = 0.07 + Math.random() * 0.08; }
-  E.jaw = ease(E.jaw, Math.max(E.h * 0.35, E.e * 0.08, E.t * E.syl * 0.22), 22);
+  E.jaw = ease(E.jaw, Math.max(E.h * 0.22, E.e * 0.08, E.t * E.syl * 0.13), 22);
   for (const head of R.head.children){
     const U = head.userData;
     if (U.jaw) U.jaw.rotation.x = E.jaw;

@@ -20,6 +20,7 @@ import { heroWear } from './wear.js';
 import { refined, CAPTURE } from './refine.js';
 import { BODY, bodyBones, bodyHands, bodyHelpers, fitBody } from './body.js';
 import { headScale, headLift } from './proportion.js';
+import { CHILD_SHOULDERS } from './child.js';
 import { mergeHero, namedByTarget, MERGE } from './merge.js';
 
 /* THE HEROES' FRAME, under every look's build (appearance.js): the outfits were drawn with arms as thick as legs and a
@@ -28,19 +29,21 @@ import { mergeHero, namedByTarget, MERGE } from './merge.js';
    depth takes it in front to back. Joints never move, so poses, hitboxes and holds are unchanged. */
 export const HERO_FRAME = { arms: 0.8, legs: 0.9, chest: 0.88, waist: 0.88, depth: 0.92 };
 
-export function buildHeroModel(target, lookIn = {}){
-  const look = resolveLook(lookIn);
+/* only: 'jedi', 'mando' or 'trooper', for a figure that will never be anybody else (a scene's cast: game/cast.js): the other
+   two outfits aren't built, which is two thirds of the work. The heroes themselves switch, so they carry all three */
+export function buildHeroModel(target, lookIn = {}, { only = null } = {}){
+  const look = resolveLook(lookIn), wears = (hero, ...a) => only && hero !== only ? { parts: [] } : dress(...a);
   const S = makeStyle(look.style, { ...look.jedi.palette, ...look.mando.palette });
   const R = buildRig();
 
   target.cloth = [];   // filled by k.cloth(); animation.js steps them
   target.hair = [];    // and his loose hair, by k.strands() (hair.js), stepped with the cloth
-  const jedi = dress(R, S, look.jedi, JEDI_PARTS, target);
+  const jedi = wears('jedi', R, S, look.jedi, JEDI_PARTS, target);
   // (a Mando who hasn't earned his jetpack yet: a bare back, no hoses: game/pack.js)
-  const mando = dress(R, S, look.mando.packless ? { ...look.mando, parts: { ...look.mando.parts, jetpack: 'none' } } : look.mando, MANDO_PARTS, target);
+  const mando = wears('mando', R, S, look.mando.packless ? { ...look.mando, parts: { ...look.mando.parts, jetpack: 'none' } } : look.mando, MANDO_PARTS, target);
   for (const p of mando.parts) p.visible = false;
   // the clone trooper has its own palette, so it gets its own style: its suit and cloth never take the Mando's colours
-  const trooper = dress(R, makeStyle(look.style, look.trooper.palette), look.trooper, TROOPER_PARTS, target);
+  const trooper = wears('trooper', R, makeStyle(look.style, look.trooper.palette), look.trooper, TROOPER_PARTS, target);
   for (const p of trooper.parts) p.visible = false;
   mountLoadout(R, S, target, look.jedi.hilt, { ...look.trooper.rifle, mark: look.trooper.palette.mark });   // (the saber the workbench built: model/hilt.js; the DC-15 the locker built)
   target.vis = R.vis;
@@ -60,6 +63,7 @@ export function buildHeroModel(target, lookIn = {}){
     // the robe's flaps hang off the skirt joint, which hides for the gunners: merged on their own, under it, they hide with it
     if (R.skirt) mergeHero(target, R.skirt, [...R.skirt.children], namedByTarget(target, { skirt: false }));
   }
+  if (look.jedi.build.child) for (const A of [R.armL, R.armR]) A.sh.position.x *= CHILD_SHOULDERS;   // (after the skin is bound: the arms, sleeves and all, come in to him)
   // dust, scuffs and the fight's soot (model/wear.js): each hero worn as much as its look says
   target.wearU = [heroWear(jedi.parts, look.jedi.wear ?? 0.4), heroWear(mando.parts, look.mando.wear ?? 0.4), heroWear(trooper.parts, look.trooper.wear ?? 0.4)];
   return R.vis;
@@ -86,6 +90,7 @@ function dress(R, S, hero, PARTS, player){
   const k = {
     style: S,
     parts: hero.parts,   // every slot's pick, so one slot can fit around another (hair tucked under a raised hood)
+    headBy: B.head,      // how much the look's head knob sizes headRoot (Blender's own head takes no notice of it)
     mat: (key, over) => S.mat(key, over),
     add(geo, mat, parent, p, r, o){ if (skipping(parent)) return new THREE.Group(); const m = S.add(refined(geo, mat), mat, parent, p, r, o); shape(m, parent); parts.push(m); return m; },
     group(parent, p = [0,0,0], r = [0,0,0]){ const g = new THREE.Group(); g.position.set(...p); g.rotation.set(...r); parent.add(g); parts.push(g); return g; },
@@ -176,7 +181,7 @@ function dress(R, S, hero, PARTS, player){
      k.bodyFit tells the code-built pieces that sit on its surface (packs, signets, marks) how far it came in */
   const BROADEST = { jedi: [1.1, 1.07], mando: [1.12, 1.08], trooper: [1.12, 1.08] }[heroName];
   const less = (top, v, by) => 1 - Math.max(0, top - (v ?? 1)) * by;
-  k.bodyFit = BODY.on ? { limb: less(BROADEST[0], hero.build.bulk, 1.8), wide: less(BROADEST[1], hero.build.shoulders, 1.6), deep: less(BROADEST[0], hero.build.bulk, 1.1) } : { limb: 1, wide: 1, deep: 1 };
+  k.bodyFit = BODY.on ? { limb: less(BROADEST[0], hero.build.bulk, 1.8), wide: less(BROADEST[1], hero.build.shoulders, 1.6), deep: less(BROADEST[0], hero.build.bulk, 1.1), child: !!hero.build.child } : { limb: 1, wide: 1, deep: 1 };
   if (k.armoured) R.back.position.z += 0.15 * (1 - k.bodyFit.deep);   // (the back came in: the pack and cape with it)
   // (and the arms' idea of the trunk they keep clear of, against the standard build's: anim/ik.js BODY_FIT)
   const STD = { wide: less(BROADEST[1], 1, 1.6), deep: less(BROADEST[0], 1, 1.1) };
@@ -203,14 +208,14 @@ function dress(R, S, hero, PARTS, player){
   if (needsBody || newGear.length) bodyHelpers(R, (parent, p) => k.group(parent, p));
   // (a hero whose own outfit has a piece named 'body', its suit in one skin, wears that in place of the shared one)
   if (needsBody && (!k.ownBody || BODY.bare)){
-    const bones = bodyBones(R);
+    const bones = bodyBones(R, headRoot);
     const fitted = fitBody(PARTS === JEDI_PARTS || BODY.bare ? BODY.data.geo : BODY.data.headless, BODY.data.W, k.bodyFit);
     const m = S.addSkinned(fitted.geo, BODY.bare ? 'plate' : PARTS === JEDI_PARTS && newGear.length ? 'skin' : 'suit', R.vis, R.vis, bones, fitted.weigh);   // (under the Jedi's own clothes, his skin)
     parts.push(m);
   }
   skipSlot = false;
   if (newGear.length){
-    const bones = bodyBones(R);
+    const bones = bodyBones(R, headRoot);
     // (a piece named ...film, the buzz cut and the stubble, lies on the skin with no ink line round it)
     // (a material named ...-matte drops the rim light, which would trace a beard's edge in white, and is lifted just
     // out of the black-cloth fill (styles.js), which greys a black beard at the grazing angles it is all made of)
@@ -228,6 +233,8 @@ function dress(R, S, hero, PARTS, player){
       parts.push(m);
       if (!g.slot || !['hair', 'beard', 'marks'].includes(g.slot)) if (!/^(skin|hair|eyes)/.test(g.mat)) garb.push(m);
     }
+    // the lids are modelled resting on the eyes: now that the skin is bound to them they roll up (jedi.js faceJoints)
+    for (const lid of headRoot.userData.lids || []) if (lid.userData.roll) lid.rotation.x = lid.userData.roll[0];
     // his loose hair lies on what he wears, whatever it is (shell.js)
     const loose = heroName === 'jedi' ? player.hair : [];
     if (loose.length && garb.length){ const shell = makeShell(garb, R.head); for (const H of loose){ H.shell = shell; H.over = garb; } }

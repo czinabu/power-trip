@@ -47,7 +47,7 @@ export default {
       S.x = c.x; S.z = c.z; S.hx = hp.x; S.hz = hp.z;
       p.set(c.x, 0, c.z);
       e.group.rotation.y = Math.atan2(hp.x - c.x, hp.z - c.z);
-      if (!S.n) showBanner('IT GOES TO GROUND', line(tw), 3.4, { kicker: 'THE HUNT' });
+      if (!S.n) showBanner('IT GOES TO GROUND', line(tw), 3.4, { twist: 1, kicker: 'THE HUNT' });
     } else if (S.phase === 1){
       if (S.t >= (tw.hide ?? 1.4)){ S.phase = 2; S.t = 0; S.tell = S.n ? (tw.tell ? tw.tell[1] : 1.0) : (tw.tell ? tw.tell[0] : 2.0); if (!S.n) floater(V3(S.hx, 2.4, S.hz), 'LISTEN · BEHIND YOU', '#ffb050'); }
     } else if (S.phase === 2){

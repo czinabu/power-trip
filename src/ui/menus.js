@@ -244,6 +244,7 @@ export function setOverlayState(state){
   document.getElementById('formsBtn').style.display = '';
   setBtnLabel(document.getElementById('formsBtn'), state === 'menu' && !isGunner() ? 'MASTERY' : G.hero === 'mando' || G.hero === 'trooper' ? 'ARMORY' : 'FORMS & MASTERY');   // the Jedi's forms page with the Force and mastery (ui/forms-ui.js), the gunners' guns, their moves and mastery (ui/armory-ui.js)
   const go = document.getElementById('goText'), sub = document.getElementById('ovsub');
+  delete go.dataset.key; overlay.classList.remove('more');
   go.classList.remove('cant'); document.getElementById('nextBtn').style.display = 'none';
   const firstStep = _step === 'mode' && !overlay.classList.contains('mpage');   // (the Missions page opens from the first step and names its mission)
   if (state === 'menu' && G.modeSel === 'campaign' && canResume()){   // a loaded save picks the campaign up where it was
@@ -260,7 +261,9 @@ export function setOverlayState(state){
   } else if (state === 'dead'){
     const at = G.mission ? retryPhase() : retryIsBoss() ? G.checkpoint.phase || 1 : 1;   // (a final boss comes back at the phase you took him to)
     go.textContent = at > 1 && !G.endless ? 'RETRY FROM PHASE ' + ['', 'I', 'II', 'III'][at] : G.endless ? 'NEW SURVIVAL RUN' : G.mission ? 'RETRY THIS OBJECTIVE' : G.sandbox ? (battleArmed() ? 'REPLAY THE BATTLE' : 'BACK TO THE SANDBOX') : retryIsBoss() ? 'RETRY THE BOSS' : G.chapter >= 0 ? 'RETRY THIS CHAPTER' : 'RETRY THIS LEVEL';
-    sub.textContent = pad.active ? '' : 'PRESS R TO RETRY';   // (the run summary's own title carries the moment; R is the quick way back: below)
+    sub.textContent = '';   // (the run summary's own title carries the moment)
+    if (!pad.active) go.dataset.key = 'R';   // the quick way back (below), on the button itself
+    if (G.endless) document.getElementById('restartBtn').style.display = 'none';   // (the main button is the same thing)
     _deadAt = performance.now();
   } else if (state === 'victory'){
     const n = nextUp(), home = homeBound(), wait = hosted() && !joinable();
@@ -477,7 +480,7 @@ export function refreshGateLock(){
   const el = document.getElementById('mode-gate'); if (!el) return;
   const un = gateOpen(), md = el.querySelector('.md'), run = un && gateRun();
   el.classList.toggle('locked', !un);
-  if (md) md.innerHTML = !un ? lockTag() + 'Beat any hero\'s campaign' : run ? 'Continue · ' + resumeProgressOf(run) : 'Any 1 to 4 heroes, five chapters' + (gateBeaten() ? ' · <span class="ok">✓</span> beaten' : '');
+  if (md) md.innerHTML = !un ? lockTag() + 'Beat any campaign' : run ? 'Continue · ' + resumeProgressOf(run) : '5 chapters' + (gateBeaten() ? ' · <span class="ok">✓</span> beaten' : ', 1 to 4 heroes');
   el.title = un ? 'The shared campaign after the three stories, for any mix of heroes' : 'Act IV opens once you have beaten the campaign with any hero';
 }
 const resumeProgressOf = (run) => { const was = G.resumeRun; G.resumeRun = run; try { return resumeProgress() + ' · ' + resumeLabel().replace(/^CHAPTER \d+ · /, ''); } finally { G.resumeRun = was; } };
@@ -530,7 +533,7 @@ function refreshCampaignMark(){
   const md = document.querySelector('#mode-campaign .md'); if (!md) return;
   const done = localStorage.getItem('sw_camp_' + G.hero) === '1';
   md.innerHTML = canResume() ? resumeProgress() + ' · ' + resumeLabel().replace(/^CHAPTER \d+ · /, '')
-               : '13 chapters, three acts' + (done ? ' · <span class="ok">✓</span> beaten' : '');
+               : '13 chapters' + (done ? ' · <span class="ok">✓</span> beaten' : '');
   refreshTiles();
   document.dispatchEvent(new Event('campaignmark'));   // (the NEW GAME+ button follows the hero: ui/saves-ui.js)
 }
@@ -1042,6 +1045,8 @@ function restartRun(toTraining, after){
   });
   if (!shared.lockFallback) requestLock();
 }
+// MORE on the defeat screen: the panels (settings, controls, codex...) stay behind it, so a fall offers the way back first
+document.getElementById('moreBtn').addEventListener('click', (e) => { e.stopPropagation(); audioInit(); overlay.classList.add('more'); });
 document.getElementById('restartBtn').addEventListener('click', (e) => { e.stopPropagation(); audioInit(); restartRun(); });
 // the stance unlock screen's TRAIN button (game/meditation.js): the campaign run is kept for CONTINUE CAMPAIGN, and the
 // training opens on the lesson for the form just learned; leaving training lands back on the menu with the run waiting

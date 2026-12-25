@@ -16,7 +16,7 @@ import { V3, rand, TMP, clamp } from '../utils.js';
 import { burst } from '../fx/particles.js';
 import { sparks } from '../fx/ink.js';
 import { BOSS_FALLS } from '../data/defeats.js';
-import { floater } from '../fx/floaters.js';
+import { floater, hitNumber } from '../fx/floaters.js';
 import { shared, G, enemies, bolts, rings, player, isGunner, isTrooper } from '../state.js';
 import { fwd, playerPos } from '../player/helpers.js';
 import { SCALE, heroScale } from '../data/coop.js';
@@ -121,12 +121,12 @@ export function damageBoss(dmg, tick){
   if (tick){
     // flamethrower DoT — pool the numbers and ember instead of spamming every frame
     shared.boss.burn = (shared.boss.burn || 0) + real;
-    if (shared.boss.burn >= 14){ floater(V3(shared.boss.group.position.x, 2.6, shared.boss.group.position.z), Math.round(shared.boss.burn), '#ff9a3a'); shared.boss.burn = 0; }
+    if (shared.boss.burn >= 14){ hitNumber(shared.boss, V3(shared.boss.group.position.x, 2.6, shared.boss.group.position.z), shared.boss.burn, '#ff9a3a'); shared.boss.burn = 0; }
     if (Math.random() < 0.4) burst(V3(shared.boss.group.position.x + rand(-0.4,0.4), rand(1.6,2.8), shared.boss.group.position.z + rand(-0.4,0.4)), 0xff7a1a, 1, 2, 3, 0.7);
     if (shared.boss.hp <= 0) killBoss();
     return;
   }
-  floater(shared.boss.group.position, Math.round(real), vulnerable ? '#ffd24a' : '#cc8888');
+  hitNumber(shared.boss, shared.boss.group.position, real, vulnerable ? '#ffd24a' : '#cc8888');
   burst(V3(shared.boss.group.position.x, 2.4, shared.boss.group.position.z), vulnerable ? 0xffd24a : 0x884444, 6, 6, 4);
   S.impact(V3(shared.boss.group.position.x, 2.4, shared.boss.group.position.z), vulnerable ? 1.2 : 0.7);
   if (shared.boss.hp <= 0) killBoss();
@@ -142,7 +142,7 @@ export function bossStun(){
   const dmg = Math.round(BOSS_CFG.lightning.reflectDmg * pr);
   shared.boss.hp -= dmg;
   shared.boss.flash = 0.2;
-  floater(shared.boss.group.position, dmg, '#ffd24a');
+  hitNumber(shared.boss, shared.boss.group.position, dmg, '#ffd24a');
   if (shared.boss.hp <= 0) killBoss();
 }
 // an ABILITY stagger — a rocket/Force-power to the wind-up opens him up. Now with DIMINISHING RETURNS + a brief

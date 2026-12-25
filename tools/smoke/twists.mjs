@@ -122,6 +122,16 @@ const stepped = ([mid, kind, seconds]) => {
   GAME.skipObjective(); T.step(30);   // and it lets go cleanly when the objective is done
   return out;
 };
+// every twist's banner is a title and one short line (docs/hero-ui.md): the words, for each hero, off the data
+const LINE = 62;
+const longLines = (max) => {
+  const out = [], seen = new Set();
+  const say = (at, v) => { for (const t of typeof v === 'string' ? [v] : Object.values(v || {})) if (typeof t === 'string' && t.length > max) out.push(at + ': "' + t + '"'); };
+  const walk = (o, at) => { if (!o || typeof o !== 'object' || seen.has(o)) return; seen.add(o); for (const k in o){ if (k === 'twist' && o[k] && o[k].kind) say(at + ' ' + o[k].kind, o[k].line); if (k !== 'level') walk(o[k], at); } };
+  for (const id in GAME.MISSIONS) walk(GAME.MISSIONS[id], id);
+  for (const k in GAME.TWIST_DECK) say('deck ' + k, GAME.TWIST_DECK[k].line);
+  return out;
+};
 const rows = [];
 // one run's line, and what's wrong with it
 function report(h, mid, kind, tw){
@@ -133,6 +143,7 @@ function report(h, mid, kind, tw){
 try {
   if (DECK_RUNS.length){   // find a remix for each of the deck's twists, then play them with the rest
     const p0 = await open('deck');
+    for (const l of await p0.evaluate(longLines, LINE)) errors.push('banner line over ' + LINE + ' letters: ' + l);
     for (const k of DECK_RUNS){ const f = await remixWith(p0, k); if (f) RUNS.push([f[0], f[1], k]); else errors.push('deck: no remix deals ' + k); }
     await p0.close();
     RUNS.sort((a, b) => a[0].localeCompare(b[0]));   // (one page per hero)
@@ -182,11 +193,15 @@ try {
     await host.evaluate(() => localStorage.setItem('sw_mission_refuge_jedi', '1'));
     await host.$eval('#hero-jedi', el => el.click()); await host.$eval('#mode-mission', el => el.click()); await host.click('#msn-refuge');
     await toPlay(host);
+    // (nobody plays the host while the partner's browser loads: on a slow machine that is long enough to die in the first
+    // hold, and the start further down doesn't leave the death screen, as RETRY would)
+    const stand = (page) => page.evaluate(() => { setInterval(() => { if (GAME.G.mode === 'play' && !GAME.player.downed && GAME.player.hp < 500) GAME.player.hp = 9999; }, 100); });
+    await stand(host);
     // the guest sees the run and joins it
     await guest.waitForFunction(() => document.getElementById('coopjoinrun').style.display !== 'none', null, poll);
     await guest.click('#coopclose'); await guest.$eval('#hero-mando', el => el.click());
     await guest.click('#mode-coop'); await guest.click('#coopjoinrun');
-    await toPlay(guest);
+    await toPlay(guest); await stand(guest);
     const i = await twistAt(host, 'refuge', 'barrage');
     await host.evaluate(i => GAME.startMission('refuge', i), i);
     // both past the scenes, until the guest is running the host's twist

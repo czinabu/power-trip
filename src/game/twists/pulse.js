@@ -30,7 +30,7 @@ export default {
     if ((S.next -= dt) > 0) return;
     const soft = S.n === 0;
     ring(tw, f, soft);
-    if (soft) showBanner('THE GATE BREATHES', line(tw), 3.8, { kicker: 'JUMP IT' });
+    if (soft) showBanner('THE GATE BREATHES', line(tw), 3.8, { twist: 1, kicker: 'JUMP IT' });
     S.n++;
     S.next = lerp(tw.every ? tw.every[0] : 10, tw.every ? tw.every[1] : 5.5, f) * rand(0.9, 1.1);
     if (f > 0.55 && S.n % 2 === 0) S.pair = 1.0;   // late on, a second ring hard behind the first

@@ -61,6 +61,6 @@ export default {
                     dmg: tw.dmg ?? 16, foe: tw.foeDmg ?? 45, col: 0xffa040 });
     }
     ev('flyby', { x: x0, z: z0, dx, dz });
-    if (!S.n++) showBanner('GUNSHIP', line(tw), 3.6, { kicker: 'STRAFING RUN' });
+    if (!S.n++) showBanner('GUNSHIP', line(tw), 3.6, { twist: 1, kicker: 'STRAFING RUN' });
   },
 };

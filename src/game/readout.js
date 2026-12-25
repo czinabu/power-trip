@@ -5,6 +5,7 @@
 
 import { G, shared, enemies, player, bossUp } from '../state.js';
 import { maxStam } from '../player/helpers.js';
+import { CODEX_BY_ID } from '../data/codex.js';
 import { trainForm } from './upgrades.js';
 import { creedGuard } from './creed.js';
 
@@ -18,7 +19,7 @@ function sumInto(a, b){
   a.hits += b.hits; a.lowStam += b.lowStam; a.parries += b.parries; a.deflects += b.deflects; a.blocks += b.blocks; a.dodges += b.dodges;
 }
 
-export function resetReadout(){ G.readout = { segs: [], cur: null, lastSrc: 'hazard', total: { ...blank('TOTAL'), len: 0 } }; }
+export function resetReadout(){ G.readout = { segs: [], cur: null, lastSrc: 'hazard', lastName: '', names: {}, total: { ...blank('TOTAL'), len: 0 } }; }
 const RO = () => G.readout || (resetReadout(), G.readout);
 
 // the open segment: waves open theirs in startWave / startEndlessWave; anything else opens one on its first event
@@ -42,10 +43,18 @@ export function endWave(){
 export function restartReadout(){ resetReadout(); }
 
 // who a blow came from: the bolt's shooter, the boss, the foe standing at the blow, or the world (hazards, mission fire)
+let named = '';   // the name of whoever sourceOf last found, when they have one of their own (a boss, a mission's duellist)
 function sourceOf(fromPos, opts){
+  named = '';
+  const src = findSource(fromPos, opts);
+  if (src === 'boss') named = (document.getElementById('bossname') || {}).textContent || '';
+  return src;
+}
+function findSource(fromPos, opts){
   if (opts && opts.by && opts.by === shared.finale) return 'boss';   // (a final boss's own blows and powers: boss/finale.js)
   if (opts && opts.blast) return 'grenade';
   const s = opts && opts.src;
+  if (s) named = s.callName || '';
   if (s) return s === shared.boss ? 'boss' : (s.type || 'hazard');
   if (shared.boss && shared.boss.hp > 0 && (!fromPos || shared.boss.group.position.distanceTo(fromPos) < 0.01)) return 'boss';
   if (!fromPos) return 'hazard';
@@ -53,7 +62,7 @@ function sourceOf(fromPos, opts){
   for (const e of enemies){
     if (e.converted) continue;
     const d = Math.hypot(e.group.position.x - fromPos.x, e.group.position.z - fromPos.z);
-    if (d < bd){ bd = d; best = e.type; }
+    if (d < bd){ bd = d; best = e.type; named = e.callName || ''; }
   }
   return best;
 }
@@ -62,6 +71,8 @@ export function noteDamage(dmg, fromPos, opts, chip, silent){
   const c = cur(); if (!c) return;
   const r = RO(), src = chip ? r.lastSrc : sourceOf(fromPos, opts);
   r.lastSrc = src;
+  if (!chip) r.lastName = named;
+  if (named) r.names[src] = named;
   c.dmg[src] = (c.dmg[src] || 0) + dmg;
   if (!chip && !silent) c.hits++;
 }
@@ -71,7 +82,7 @@ export function noteDefense(kind, fromPos, opts){
   creedGuard(kind);  // THE OATH, THE BESKAR HOLDS (game/creed.js)
   const c = cur(); if (!c) return;
   c[kind]++;
-  if (fromPos || opts) RO().lastSrc = sourceOf(fromPos, opts);
+  if (fromPos || opts){ const r = RO(); r.lastSrc = sourceOf(fromPos, opts); r.lastName = named; }
 }
 export function noteStamina(dt){
   if (G.mode !== 'play') return;
@@ -93,7 +104,26 @@ export function readoutData(){
   return { waves, live, total };
 }
 
-export const FOE_LABEL = { grunt: 'GRUNT', blaster: 'BLASTER', brute: 'BRUTE', duelist: 'DUELIST', acolyte: 'ACOLYTE', boss: 'BOSS', grenade: 'GRENADE', hazard: 'HAZARD' };
-export const foeLabel = (k) => FOE_LABEL[k] || String(k).toUpperCase();
+// a foe by its codex name, so every screen calls it the same thing (boss, grenade and hazard are their own names)
+export const foeLabel = (k) => (CODEX_BY_ID[k] || {}).name || String(k).toUpperCase();
+
+/* WHAT BEAT YOU, in a line for the defeat screen: who landed the last blow, and who did most of the damage when that was
+   somebody else. '' when it was the world, not a foe. Names are the codex's, so the player can look them up */
+const nice = (nm) => nm.split(' — ')[0].toLowerCase().replace(/(^|[\s-])\w/g, c => c.toUpperCase()).replace(/ (Of|The) /g, c => c.toLowerCase());
+function nameOf(src, own){
+  if (own) return nice(own);
+  if (src === 'hazard') return '';
+  if (src === 'grenade') return 'a grenade';
+  if (src === 'boss') return 'the boss';
+  const nm = nice(foeLabel(src));
+  return (/^[AEIOU]/.test(nm) ? 'an ' : 'a ') + nm;
+}
+export function beatenBy(){
+  const { total } = readoutData(), r = RO(), last = nameOf(r.lastSrc, r.lastName), all = dmgSum(total);
+  const [k, v] = Object.entries(total.dmg).sort((a, b) => b[1] - a[1])[0] || ['', 0], most = v > all / 2 ? nameOf(k, r.names[k]) : '';
+  if (!last) return most ? 'Most of the damage came from ' + most + '.' : '';
+  const first = last[0].toUpperCase() + last.slice(1) + ' brought you down.';
+  return most && most !== last ? first + ' Most of the damage came from ' + most + '.' : first;
+}
 export const dmgSum = (o) => Object.values(o.dmg).reduce((a, b) => a + b, 0);
 export const fmtLen = (s) => { s = Math.round(s); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };

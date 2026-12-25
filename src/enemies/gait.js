@@ -45,7 +45,7 @@ export function updateLegs(o, g, dt, mode = 'ground'){
   // stood on something that moves (o.deck: a truck's bed, game/twists/convoy.js): the feet ride with it, and it isn't walking
   if (o.deck){
     const cx = g.position.x - L.px, cy = g.position.y - (L.py ?? g.position.y), cz = g.position.z - L.pz;
-    for (const p of [...L.locks, ...L.ank, ...(L.foot ? L.foot.feet.flatMap(f => [f.at, f.step && f.step.from]) : [])]) if (p){ p.x += cx; p.y += cy; p.z += cz; }
+    for (const p of [...L.locks, ...L.ank, ...L.carry.map(c => c.raw), ...(L.foot ? L.foot.feet.flatMap(f => [f.at, f.step && f.step.from]) : [])]) if (p){ p.x += cx; p.y += cy; p.z += cz; }
     L.px = g.position.x; L.pz = g.position.z;
   }
   L.py = g.position.y;
@@ -196,16 +196,21 @@ export function updateLegs(o, g, dt, mode = 'ground'){
     });
   }
   if (w >= 1) L.foot = null;
-  // a foot that is suddenly wanted somewhere else (a stride broken off, a new step) is carried there over a beat
+  /* a foot that is suddenly wanted somewhere else (a stride broken off, a new step) is carried there over a beat. The break is
+     read off the TARGET's own path, never off how far the foot still is from it: a foot that is catching up would read as
+     broken off again every frame, run on past its mark and snap back (the slower the frame rate, the worse) */
+  const jump = FOOT_JUMP * sc * Math.max(1, dt * 60);
   for (let i = 0; i < 2; i++){
     const A = L.carry[i], P = want[i];
-    if (L.ank[i]){
-      _d.copy(L.ank[i]).addScaledVector(A.v, dt).sub(P);
-      const gap = _d.length();
-      if (_d.distanceTo(A.off) > FOOT_JUMP * sc && gap < 1.5 * sc) A.off.copy(_d); else A.off.multiplyScalar(Math.exp(-FOOT_EASE * dt));
+    if (L.ank[i] && A.raw){
+      const broke = A.rv && _d.copy(A.raw).addScaledVector(A.rv, dt).distanceTo(P) > jump;
+      if (A.rv) A.rv.subVectors(P, A.raw).multiplyScalar(1 / dt); else A.rv = new THREE.Vector3().subVectors(P, A.raw).multiplyScalar(1 / dt);
+      A.raw.copy(P);
+      if (broke){ A.off.copy(L.ank[i]).addScaledVector(A.v, dt).sub(P); A.rv = null; if (A.off.length() > 1.5 * sc) A.off.set(0, 0, 0); }   // (its new path's speed is known a frame on)
+      else A.off.multiplyScalar(Math.exp(-FOOT_EASE * dt));
       P.add(A.off);
       A.v.subVectors(P, L.ank[i]).multiplyScalar(1 / dt).clampLength(0, 12);
-    } else { A.off.set(0, 0, 0); A.v.set(0, 0, 0); }
+    } else { A.off.set(0, 0, 0); A.v.set(0, 0, 0); A.raw = P.clone(); A.rv = null; }
   }
 
   // the BODY: the stride's bob and sway, the hips sinking to the lower foot, a lean into the speed and with the

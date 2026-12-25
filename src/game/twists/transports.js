@@ -172,14 +172,14 @@ export default {
     S.team = { e, x: c.x, z: c.z, up: true, m: null, i, beacon: makeBeacon(c.x, c.z, 0, 0xff4a3a, 1.4) };
     ctx.mark(S.team.beacon);
     eventAll('setup', V3(c.x, 1, c.z));
-    if (!S.told){ S.told = true; showBanner('ROCKET TEAM', words(tw.rockets, 'They will fire on the next ship. Put their gunner down before it lifts.'), 4, { kicker: 'BETWEEN THE LINES' }); }
+    if (!S.told){ S.told = true; showBanner('ROCKET TEAM', words(tw.rockets, 'Drop their gunner before the next ship lifts.'), 4, { twist: 1, kicker: 'BETWEEN THE LINES' }); }
     else showBanner('', 'ANOTHER ROCKET TEAM IS SETTING UP', 1.8);
   },
   // one goes: over the trench, the cannon ahead of it, and whatever is out there gets its moment
   launch(tw, ctx, S, i){
     const [cx, cz] = ctx.o.at, col = words(tw.ship, null) || [0xb8bec8, 0xc8402a];
     ev('launch', { x: cx + (i % 2 ? 5 : -4), z0: tw.from ?? 74, gun: tw.gun ?? [-32, 9, 58], cx, cz: cz - 30, k: i, hull: col[0], band: col[1] });
-    if (i === 0) showBanner(words(tw.first, 'THE FIRST TRANSPORT IS AWAY'), line(tw), 4, { kicker: 'LOOK UP' });
+    if (i === 0) showBanner(words(tw.first, 'THE FIRST TRANSPORT IS AWAY'), line(tw), 4, { twist: 1, kicker: 'LOOK UP' });
     S.due.push({ t: SHOCK, run: () => {
       let n = 0;
       for (const e of enemies){

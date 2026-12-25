@@ -64,7 +64,7 @@ function run(tw, S, e, r, parts, dt){
   if (!e || e.dead){ if (S.foe) loose(S.foe); return; }
   if (!S.foe){
     S.foe = e; S.pos = V3(S.x, 0, S.z);
-    showBanner(words(tw.name, 'HIS DOORSTEP'), line(tw), 4.4, { kicker: words(tw.kicker, 'TRIAL') });
+    showBanner(words(tw.name, 'HIS DOORSTEP'), line(tw), 4.4, { twist: 1, kicker: words(tw.kicker, 'TRIAL') });
   }
   if (S.part >= parts){ loose(e); return; }
   // he stands on it and waits, until you're close or you've hurt him from out of reach: then he comes off it after you

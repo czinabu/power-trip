@@ -15,6 +15,9 @@ import { makeCloth, stepCloth, settleCloth } from '../player/model/cloth.js';
 const MODELS = new Set(['commander', 'magistrate']), LOOKS = new Set(['DARTH VEXIS', 'DARTH KHAREL']);
 export const wearsRealCape = (model, look) => MODELS.has(model) || LOOKS.has(look);
 
+// how much of a boss's own motion his cloth feels (player/model/cloth.js carryAlong): enough to stream and swing, not to crack
+const STEADY = { speed: 8, accel: 45, turn: 4, spin: 30 };
+
 let _S = null;
 /* one surface for every boss's cape, its colours painted per vertex (so one shader program, warmed up with the rest:
    engine/prewarm.js) */
@@ -52,7 +55,7 @@ export function attachCapes(u, root, sheets){
       [joint(u[S.bone], 0, -0.85, 0.2), joint(u[S.bone], 0, -1.7, 0.21), S.skirted],   // the tabard that leans with the chest,
       [joint(u[S.bone], -0.16, -0.85, 0.18), joint(u[S.bone], 0.16, -0.85, 0.18), 0.19]);   // and its belt
     if (u.gearB) capsules.push([joint(u.gearB, 0, -0.02, -0.02), joint(u.gearB, 0, -0.17, -0.02), 0.07]);   // the canteen at the back of a soldier's belt
-    const C = makeCloth({ anchor: u[S.bone], W, Hn: H, thick: S.depth, capsules, root, slack: 0.3, loose: 1, pull: 0.006, sparse: true,
+    const C = makeCloth({ anchor: u[S.bone], W, Hn: H, thick: S.depth, capsules, root, slack: 0.3, loose: 1, pull: 0.006, sparse: true, steady: STEADY,
       rest: (x, v) => {
         const t = (x + 1) / 2, d = down(v), hx = x0 + wide * t;
         return [(tl[0] + (tr[0] - tl[0]) * t) * (1 - d) + hx * d, hemAt(hem, hx) * d, -(0.008 + 0.05 * d) * fold(x, d)];

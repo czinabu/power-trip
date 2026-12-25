@@ -89,6 +89,16 @@ body.pad-ps .mb-k[data-k="prev"]::before{content:'L1'} body.pad-ps .mb-k[data-k=
 #overlay:is(.st-menu,.vpicking) #modeselect .modeopt{opacity:1;min-height:62px;padding:11px 14px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;gap:5px}
 #overlay:is(.st-menu,.vpicking) #modeselect .modeopt .mt{font-size:19px;line-height:1.05}
 #overlay:is(.st-menu,.vpicking) #modeselect .modeopt .md{margin:0;font:500 14px/1.3 var(--font-body);letter-spacing:0;color:var(--hx-soft)}
+/* a card is its name; the one pointed at says more, in the room the name was centred in (the card never changes size).
+   CONTINUE always says where you were, a locked card always says LOCKED, and a touch screen, which can't point, shows it all */
+@media (hover:hover){
+  #overlay:is(.st-menu,.vpicking) #modeselect .modeopt:is(.m2,.m3,.temple) .md{position:absolute;left:14px;right:14px;top:50%;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0}
+  #overlay:is(.st-menu,.vpicking) #modeselect .modeopt:is(.m2,.m3,.temple){position:relative}
+  #overlay:is(.st-menu,.vpicking) #modeselect .modeopt:is(.m2,.m3,.temple):is(:hover,.padfocus,.locked,.shake) .mt{transform:translateY(-10px)}
+  #overlay:is(.st-menu,.vpicking) #modeselect .modeopt:is(.m2,.m3,.temple):is(:hover,.padfocus,.locked,.shake) .md{opacity:1}
+  #overlay:is(.st-menu,.vpicking) #modeselect .modeopt.locked:not(:hover,.padfocus,.shake) .md{font-size:0}   /* (the LOCKED tag alone) */
+  #overlay:is(.st-menu,.vpicking) #modeselect .modeopt.locked:is(:hover,.padfocus,.shake) .lockt{display:none}   /* (then what opens it) */
+}
 #overlay:is(.st-menu,.vpicking) #modeselect .modeopt.locked{cursor:not-allowed;background-color:var(--hx-paper)}
 #overlay:is(.st-menu,.vpicking) #modeselect .modeopt.locked .mt{color:var(--hx-soft)}
 /* the pick is made by pressing, so nothing here sits "picked": what stands out is the way back in */

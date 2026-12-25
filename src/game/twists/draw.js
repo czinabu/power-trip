@@ -88,7 +88,7 @@ export default {
     if (G.cutscene) return;
     if (S.p === FACE){
       if (shot){ this.over(tw, S, 'rude'); return; }
-      if (!S.said && S.t > 2){ S.said = true; showBanner(e.callName, line(tw), 4.2, { kicker: words(tw.kicker, 'HE WANTS TO DRAW') }); eventAll('moan', V3(p.x, 3, p.z)); heard(e.group, line(tw), e.callName); }
+      if (!S.said && S.t > 2){ S.said = true; showBanner(e.callName, line(tw), 4.2, { twist: 1, kicker: words(tw.kicker, 'HE WANTS TO DRAW') }); eventAll('moan', V3(p.x, 3, p.z)); heard(e.group, line(tw), e.callName); }
       const clear = d < (tw.near ?? 17) && d > 3 && !segBlockedTall(h.pos.x, h.pos.z, p.x, p.z, 1.45);
       S.face = clear ? S.face + dt : 0;
       if (S.face > 1.6 && S.t > 4.4){ S.p = WAIT; S.t = 0; S.go = rand(...(tw.wait || [1.7, 3.6])); S.from = G.gt + 0.2; }

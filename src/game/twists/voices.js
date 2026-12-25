@@ -88,7 +88,7 @@ function run(tw, S, e, dt){
     takeFoe(e, { hyper: true, ward: 0 });
     dark(p.x, p.z, col, 22); e.group.visible = false; eventAll('vanish', V3(p.x, 1.2, p.z));
     S.phase = 1; S.t = 0; S.n++;
-    if (S.n === 1) showBanner(words(tw.name, 'THREE VOICES'), line(tw), 4, { kicker: words(tw.kicker, 'THE CHOIR') });
+    if (S.n === 1) showBanner(words(tw.name, 'THREE VOICES'), line(tw), 4, { twist: 1, kicker: words(tw.kicker, 'THE CHOIR') });
     return;
   }
   const h = nearHero(e), hp = h.pos;

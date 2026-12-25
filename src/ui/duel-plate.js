@@ -68,7 +68,7 @@ function draw(){
   const n = nameOf(foe), w = m.open ? 'OPEN' : m.winded ? 'WINDED' : partWord(foe);
   el.classList.toggle('under', under);
   if (under) el.style.top = Math.round(boss.offsetTop + boss.offsetHeight + 4) + 'px'; else if (el.style.top) el.style.top = '';
-  const key = [n, w, Math.round(f * 300), Math.round(m.strain * 100), m.breath == null ? '' : Math.round(m.breath * 100)].join('|');
+  const key = [n, w, Math.round(f * 300), Math.round(m.strain * 100), m.tired > 0, m.breath == null ? '' : Math.round(m.breath * 100)].join('|');
   if (key === last) return;
   last = key;
   if (name.textContent !== n) name.textContent = n;
@@ -77,7 +77,7 @@ function draw(){
   el.classList.toggle('part', !!w && !m.open && !m.winded);
   hp.forEach((b, i) => { b.style.width = Math.round(Math.max(0, Math.min(1, f / PERFECT.wound.named - i)) / (i === HITS - 1 ? (1 / PERFECT.wound.named - i) : 1) * 100) + '%'; });
   strain.style.width = Math.round(m.strain * 100) + '%';
-  el.classList.toggle('near', m.strain > 0.75);
+  el.classList.toggle('near', m.tired > 0);   // orange: tired, cuts can slip in (data/duel-tire.js)
   breath.style.display = m.breath == null ? 'none' : '';
   if (m.breath != null) breath.firstChild.style.width = Math.round(m.breath * 100) + '%';
 }

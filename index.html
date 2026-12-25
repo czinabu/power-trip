@@ -320,9 +320,9 @@
           <!-- the hub, one press away; it steps aside while CONTINUE already goes there -->
           <div class="modeopt brk temple" id="mode-temple"><span class="mt">THE HIDDEN TEMPLE</span><span class="md">Your hub on Tython: gather your party, pick a mission</span></div>
           <div class="sec-label ml-story">STORY</div>
-          <div class="modeopt brk sel m3" id="mode-campaign"><span class="mt">CAMPAIGN</span><span class="md">13 chapters, three acts</span></div>
+          <div class="modeopt brk sel m3" id="mode-campaign"><span class="mt">CAMPAIGN</span><span class="md">13 chapters</span></div>
           <div class="modeopt brk m3" id="mode-mission"><span class="mt">MISSIONS</span><span class="md">Story and side missions</span></div>
-          <div class="modeopt brk locked m3" id="mode-gate"><span class="mt">ACT IV</span><span class="md">Beat any hero's campaign</span></div>
+          <div class="modeopt brk locked m3" id="mode-gate"><span class="mt">ACT IV</span><span class="md">Beat any campaign</span></div>
           <div class="sec-label ml-any">ANY TIME</div>
           <div class="modeopt brk m2" id="mode-arcade"><span class="mt">CHALLENGES</span><span class="md">Random missions, no story</span></div>
           <div class="modeopt brk m2" id="mode-endless"><span class="mt">SURVIVAL</span><span class="md">Endless waves, one high score</span></div>
@@ -387,6 +387,7 @@
       <div class="btn" id="templeBtn" style="display:none">RETURN TO THE TEMPLE</div>
       <div class="btn" id="templeHomeBtn" style="display:none">STRAIGHT TO THE TEMPLE</div>
       <div class="btn" id="homeBtn">MAIN MENU</div>
+      <div class="btn" id="moreBtn">MORE</div>   <!-- the defeat screen only: brings the panels below back (ui/menus.js) -->
       <div class="btn" id="newBtn">NEW GAME</div>
       <div class="btn" id="saveBtn">SAVE GAME</div>
       <div class="btn" id="loadBtn">LOAD GAME</div>
@@ -511,6 +512,7 @@
           <div class="set-grp"><h4>ON SCREEN</h4>
             <div class="setpill" id="hudlevelctl" title="SMART shows each part only while it matters, with no panels or labels: health when it isn't full or a fight is near, your powers in a fight, the objective in one line. FULL keeps everything up, with every label, the map and the compass. MINIMAL shows the least. Holding the objective key brings everything back for a look">Screen elements<span class="setval" id="hudlevelval">SMART</span></div>
             <div class="setpill" id="hintsctl" title="The button reminders over your powers. AUTO shows one at a time, until you have used it enough to know it. ALWAYS keeps them up, OFF hides them">Button hints<span class="setval" id="hintsval">AUTO</span></div>
+            <div class="setpill" id="dmgnumctl" title="The number over an enemy you hurt. AUTO shows it only while Screen elements is on FULL. ALWAYS keeps it on, OFF hides it. Quick hits on the same enemy add up into one number">Damage numbers<span class="setval" id="dmgnumval">AUTO</span></div>
             <div class="setpill" id="compassctl" title="The strip along the top of the screen: which way you face (N, E, S, W), with a gold mark for the objective, your party, and in the hub the stations and doors">Compass<span class="setval" id="compassval">ON</span></div>
             <div class="setpill" id="minimapctl" title="The corner map in an open zone, on the big story maps and in your hub: the ground round you, the objective, the waystones or stations, your squad and party. M opens the full map either way">Minimap<span class="setval" id="minimapval">ON</span></div>
           </div>

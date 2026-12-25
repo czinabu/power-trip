@@ -51,7 +51,7 @@ export default {
       });
     }
     TW.k = Math.min(1, TW.k + dt * 0.3);
-    if (!S.said && !ctx.guest){ S.said = true; showBanner('THE PRESSES ARE RUNNING', line(tw), 4, { kicker: 'MIND THE STROKE' }); }
+    if (!S.said && !ctx.guest){ S.said = true; showBanner('THE PRESSES ARE RUNNING', line(tw), 4, { twist: 1, kicker: 'MIND THE STROKE' }); }
     const warn = tw.warn ?? 1.0;
     S.p.forEach((p, i) => {
       if (!ctx.guest && ctx.s && ctx.s.cons && ctx.s.cons[i]) p.done = ctx.s.cons[i].done;

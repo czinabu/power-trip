@@ -32,7 +32,7 @@ export default {
     if (!S.n++){
       // the first: across the trail ahead of you (the canyon climbs toward +z)
       boulder(tw, p.x, p.z + (tw.ahead ?? 9), side);
-      showBanner('ROCKSLIDE', line(tw), 3.6, { kicker: 'EYES ON THE WALLS' });
+      showBanner('ROCKSLIDE', line(tw), 3.6, { twist: 1, kicker: 'EYES ON THE WALLS' });
       return;
     }
     boulder(tw, p.x + rand(-1.5, 1.5), p.z + rand(-1.5, 1.5), side);

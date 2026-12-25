@@ -70,10 +70,10 @@ try {
 
   check(await page.evaluate(() => say('CHARGE SET')) === 'CHARGE SET', 'a word shows when nothing is up');
   check(await page.evaluate(() => say('FEINT')) === 'FEINT', 'a higher rank takes the floor at once');
-  check(await page.evaluate(() => say('CHARGE SET')) === 'FEINT' && await page.evaluate(() => GAME.words.stats().waiting) === 'CHARGE SET', 'a lower one waits its turn');
-  check(await page.evaluate(() => say('RIPOSTE!')) === 'FEINT' && await page.evaluate(() => GAME.words.stats().waiting) === 'CHARGE SET', 'a MINOR one is dropped while a word is up');
+  check(await page.evaluate(() => say('RELAY DOWN')) === 'FEINT' && await page.evaluate(() => GAME.words.stats().waiting) === 'RELAY DOWN', 'a lower one waits its turn');
+  check(await page.evaluate(() => say('RIPOSTE!')) === 'FEINT' && await page.evaluate(() => GAME.words.stats().waiting) === 'RELAY DOWN', 'a MINOR one is dropped while a word is up');
   check(await page.evaluate(() => { GAME.words.say(GAME.player.group.position, 41, '#fff'); return GAME.words.up(); }) === 'FEINT', 'a damage number goes through beside the word');
-  check(await page.waitForFunction(() => GAME.words.up() === 'CHARGE SET', null, { timeout: 2000, polling: 20 }).then(() => true, () => false), 'the waiting word is said when the first is done');
+  check(await page.waitForFunction(() => GAME.words.up() === 'RELAY DOWN', null, { timeout: 2000, polling: 20 }).then(() => true, () => false), 'the waiting word is said when the first is done');
   await wait(page, C.word + 0.15);
   check(await page.evaluate(() => GAME.words.up()) === '', 'and then the floor is clear');
 
@@ -103,6 +103,21 @@ try {
   check(said.slice(0, C.teach).every(s => s === 'POLE VAULT') && said.slice(C.teach).every(s => s === ''), 'a move is named ' + C.teach + ' times, then the blade says it (' + said.map(s => s || '·').join(' ') + ')');
   check(await page.evaluate(() => GAME.words.stats().quiet) === 2, 'the quiet ones are counted, and their cue raised no error');
   check(await page.evaluate(() => say('HIGH BIND', 'key')) === 'HIGH BIND', 'a call site can rank a label built from data');
+
+  // A QUIET SCREEN (Settings · SCREEN ELEMENTS): your own move is named twice, a nag isn't repeated, a warning always comes through
+  await page.evaluate(() => GAME.words.clear());
+  const thrice = async (w) => { const s = []; for (let i = 0; i < 3; i++){ s.push(await page.evaluate(w => say(w), w)); await wait(page, C.word + 0.1); } return s.map(x => x || '·').join(' '); };
+  const q = { shove: await thrice('SHOVED'), nag: await thrice('NO CHARGE'), warn: await thrice('FEINT') };
+  check(q.shove === 'SHOVED SHOVED ·' && q.nag === 'NO CHARGE · ·' && q.warn === 'FEINT FEINT FEINT', 'a quiet screen names your move twice, a nag once and a warning every time (' + Object.values(q).join(' / ') + ')');
+  await page.evaluate(() => { GAME.words.clear(); GAME.G.hudLevel = 'full'; });
+  check(await thrice('SHOVED') === 'SHOVED SHOVED SHOVED', 'on SCREEN ELEMENTS · FULL it is named every time');
+  // THE DAMAGE NUMBERS: AUTO goes with SCREEN ELEMENTS, and quick hits on one foe are one number
+  const nums = await page.evaluate(() => { const { G, words, player } = GAME, P = player.group.position, foe = {}, up = () => [...document.querySelectorAll('#hud .fl')].filter(d => /^\d+$/.test(d.textContent) && d.style.opacity === '1').map(d => d.textContent).join(',');
+    const out = {}; for (const [k, lvl, set] of [['quiet', 'smart', 'auto'], ['full', 'full', 'auto'], ['always', 'smart', 'always'], ['off', 'full', 'off']]){ document.querySelectorAll('#hud .fl').forEach(d => { d.style.opacity = '0'; });
+      G.hudLevel = lvl; G.dmgNumbers = set; const f = {}; words.hit(f, P, 12, '#fff'); words.hit(f, P, 30, '#fff'); words.hit(f, P, 5, '#fff', false); out[k] = up(); }
+    G.hudLevel = 'smart'; G.dmgNumbers = 'auto'; return out; });
+  check(nums.quiet === '' && nums.off === '' && nums.always === '42', 'damage numbers: none on a quiet screen, one sum a foe on ALWAYS (' + JSON.stringify(nums) + ')');
+  check(nums.full.split(',').sort().join() === '42,5', 'and on FULL, a friend\'s beside yours (' + nums.full + ')');
   await page.close();
 
   /* ---- DUEL CUES: GUIDED to start with, then the blades speak for themselves ---- */

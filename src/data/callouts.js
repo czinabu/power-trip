@@ -9,7 +9,8 @@
      DECISIVE  changes what you press next: your parry, your guard beaten or broken, a foe laid open, a boss's "do this"
      KEY       the result of an exchange, or a warning worth a word: a foe's feint, a block on the wrong line, a bind
      NOTICE    everything not listed here (objectives, gadgets, boss move names): one at a time, newest first
-     MINOR     a confirmation of something you just did on purpose: shown only when nothing else is up
+     MINOR     a confirmation of something you just did on purpose: shown only when nothing else is up, and on a quiet screen
+               (any but SCREEN ELEMENTS · FULL) only the first CALL.teach times a session
      ROUTINE   said by the sound and the blade instead (fx/cues.js). The word still shows the first CALL.teach times a
                session, and always in training, so a move still gets its name once; after that it is a glint and a chime
 
@@ -30,6 +31,8 @@ export const CALL = {
   minRead: 0.35,  // s a word is given before another of its own rank may take its place
   stale: 0.7,     // s a waiting word is still worth showing; older than this it is dropped
   waits: TIER.NOTICE,   // the lowest rank that waits its turn instead of being dropped
+  again: 4,       // s before a quiet screen says the same NOTICE once more...
+  nag: 10,        // s ...and the same 'why not' (nags below)
   teach: 2,       // times a session a ROUTINE word is still shown, so the move gets its name
 };
 
@@ -39,6 +42,7 @@ const R = (cue) => ({ tier: TIER.ROUTINE, cue });
 const tier = (t) => ({ tier: t });
 export const KINDS = {
   decisive: tier(TIER.DECISIVE), key: tier(TIER.KEY), notice: tier(TIER.NOTICE), minor: tier(TIER.MINOR),
+  why: { tier: TIER.MINOR, why: true },   // MINOR, and it says why a blow did nothing: a quiet screen keeps it (once in CALL.nag s)
   routine: R(null), move: R('blade'), foe: R('spark'),
 };
 
@@ -64,10 +68,15 @@ export const LABELS = {
   /* ---- MINOR ---- */
   ...list('minor', [
     'RIPOSTE!', 'COUNTER-RIPOSTE!', 'EXECUTE', 'INTERRUPT', 'FORCE TAKEDOWN', 'CROWD CLEARED',
-    'NOT FOOLED', 'OVERSHOT', 'OUT OF REACH', 'CAUGHT MID-AIR', 'EVADED', 'REFLECTED!', 'PUSHED BACK!',
-    'HEADSHOT', 'JETPACK BUSTED', 'TOO HEAVY', 'UNHURT', 'JOINED', 'SPLIT',
-    'ARMOR HOLDS', 'RESISTED', 'HE HOLDS', 'HE STANDS FIRM', 'WARDED',
+    'NOT FOOLED', 'OVERSHOT', 'CAUGHT MID-AIR', 'EVADED', 'REFLECTED!', 'PUSHED BACK!',
+    'HEADSHOT', 'JETPACK BUSTED', 'JOINED', 'SPLIT',
+    // your own move, named as you make it: you know, you just pressed it
+    'SHOVED', 'FLUSHED', 'FLUSHED OUT', 'GRABBED', 'FLOORED', 'THROWN', 'TAKEDOWN', 'SIDESTEPPED', 'HUMAN SHIELD', 'STOMPED', 'WALL SLAM',
+    'ROCKET', 'JETPACK MISSILE', 'WHISTLING BIRDS', 'YANK!', 'GRAPPLE', 'REELED IN', 'FULL SPEED', 'BACTA STIM…', 'FRAG OUT', 'STUN',
+    'VENT', 'PERFECT VENT', 'SNAP VENT', 'DARKSABER', 'DEAD EYE', 'ON MY MARK', 'COORDINATED FIRE', 'ARTILLERY INBOUND', 'GUNSHIP ON THE LINE',
+    'LOADED THRUST', 'CUT TO THE BACK', 'CLEARING STEP', 'SHOULDER DRIVE', 'PASSING STEP', 'BLOW STORED', 'AGAINST THE WALL',
   ]),
+  ...list('why', ['OUT OF REACH', 'TOO HEAVY', 'UNHURT', 'ARMOR HOLDS', 'RESISTED', 'HE HOLDS', 'HE STANDS FIRM', 'WARDED']),
   /* ---- ROUTINE: said by the hero's blade ---- */
   ...list('move', [
     'POLE VAULT', 'FORWARD STOMP', 'SCISSOR SLIDE', 'STRIKE TO THE BACK', 'HAWK-BAT SWOOP', 'SPIN ADVANCE', 'FLIP OVER',
@@ -112,6 +121,11 @@ const DUEL_QUIET = new Set([
 ]);
 const DUEL_QUIET_PRE = ['PARRY! ', 'EXCHANGE ×'];
 export const duelQuiet = (text) => DUEL_QUIET.has(text) || DUEL_QUIET_PRE.some(p => text.startsWith(p));
+
+/* A QUIET SCREEN (ui/quiet.js) says these once, then not again for a while: every NOTICE (CALL.again), and what did
+   nothing and why, or your own breath, blade or charge running out (CALL.nag). A foe's warning (FEINT, BIND) and an order (IN COVER · FLANK HIM) always come through */
+const NAG = new Set(['WINDED', 'EXHAUSTED', 'NO BLADE', 'FORM LOCKED', 'NO CHARGE', 'NO POWER', 'NO FUEL', 'NO ENERGY', 'NO TARGET', 'NO TARGETS', 'NO MARK', 'NO ANCHOR']);
+export const nags = (text, r) => r.why || NAG.has(text) ? CALL.nag : r.tier === TIER.NOTICE ? CALL.again : 0;
 
 const _cache = new Map();
 /* the rank of a word: { tier, cue }. `kind` is a call site's own say (a KINDS name) and wins over the table */

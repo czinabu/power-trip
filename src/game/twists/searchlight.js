@@ -51,7 +51,7 @@ export default {
       if (B.cool > 0 || !heroes().some(h => Math.hypot(h.pos.x - x, h.pos.z - z) < r)) return;
       B.cool = tw.cool ?? 7; B.red = 1.6;
       eventAll('klaxon', V3(...b.from), { n: 2 });
-      if (!S.n++){ showBanner('SPOTTED', line(tw), 3.6, { kicker: 'SEARCHLIGHTS' }); return; }   // the first only warns
+      if (!S.n++){ showBanner('SPOTTED', line(tw), 3.6, { twist: 1, kicker: 'SEARCHLIGHTS' }); return; }   // the first only warns
       showBanner('', 'ALARM · THE GUARD IS COMING', 1.6);
       // the panel you were on loses ground, and the guard runs for where you were seen
       const cons = ctx.s && ctx.s.cons;

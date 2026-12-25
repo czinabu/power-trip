@@ -60,6 +60,11 @@ in the project files (`hero-ui/hero-ui-direction.html`).
 
 ## The menus
 
+A mode card on the home screen is its name; the one pointed at (mouse, arrows or stick) says more in the same space, so its
+line must fit on one row. CONTINUE always says where you were, a locked card always says LOCKED and what opens it when pointed
+at, and a touch screen shows every line. The lesson board leads with the next lesson in full; the others are names, and the
+one pointed at says what it teaches under the list. What the story hasn't taught is counted, never named.
+
 One menu system, drawn three ways. `ui/menubar.js` owns the bar; `styles/heroes/home.css` owns the home screen's layout
 and each hero's version of it.
 
@@ -92,6 +97,9 @@ and each hero's version of it.
 - **The reveal only holds things back.** The page is whole from the start, any key or click finishes it, and reduce motion skips it.
 - **One main button, and it goes on:** NEXT MISSION, or the way home for a run from a hub (by itself after a count, unless
   something is pressed), or JOIN THE HOST for a co-op guest. The line above it names what it starts and what that pays.
+- **A fall leads with the way back.** What beat you in one line (`game/readout.js` `beatenBy`, by codex name), RETRY, and
+  the score, numbers and damage folded under THE FIGHT. The panels (settings, controls, codex...) wait behind MORE. Survival's
+  end is a result as well, so its score and what it paid stay up.
 - **Nothing is said twice.** What stands on the screen drops its corner note (`dropPopups`).
 
 ![A win that reached a rank and earned a part](screenshots/results-screen.jpg)
@@ -107,6 +115,20 @@ and each hero's version of it.
    confirms, the home screen and its tab bar in each hero's look **done** (settings, controls, saves and the roadmap follow the
    hero too, not the house look). Still to do: the forms and mastery pages, the hub and zone panels, ability cards,
    the store; the forge, workbench and hub maps onto the shared tokens.
+
+## Marks in a fight
+
+On a quiet screen (SCREEN ELEMENTS on SMART or MINIMAL, `ui/quiet.js`), a mark stays if it warns and goes if it only reports.
+
+- **Words** (`data/callouts.js`): your own move, named, is MINOR and shows twice a session. "Why nothing happened" is `why`: once in
+  `CALL.nag` s. A foe's warning (FEINT, BIND) and an instruction come through every time. Training says everything.
+- **Damage numbers** go through `hitNumber(foe, ...)`, never `floater`: quick hits on one foe are one sum. Settings · DAMAGE NUMBERS:
+  AUTO shows them on FULL only.
+- **Arrows** (`ui/threats.js`): one a direction. Every blow winding up out of view keeps its arrow; anything else fills up to
+  three. New arrivals get one only while no foe is in view.
+
+- **A twist's banner** (`game/twists/`, `opts.twist`) is a title and one line that says what to do, 62 letters at most
+  (`smoke:twists` checks it). The tag above it shows on FULL only.
 
 ## Reading a duel
 

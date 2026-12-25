@@ -54,3 +54,25 @@
 [data-hero="mando"] #runsummary .rs-stat{background:var(--hx-plate);clip-path:var(--hx-chamfer);box-shadow:inset 0 0 0 1px var(--hx-line)}
 [data-hero="trooper"] #runsummary .rs-title{font-size:42px;letter-spacing:0}
 [data-hero="trooper"] #runsummary .rs-v{font-family:var(--hx-display)}
+
+/* ---------- A FALL: what beat you, the way back, and the rest behind THE FIGHT and MORE (game/summary.js, ui/menus.js) ---------- */
+#moreBtn,#overlay.st-dead.more #moreBtn{display:none}
+#overlay.st-dead #moreBtn{display:inline-flex}
+#overlay.st-dead:not(.more) .ov-actions :is(#formsBtn,#loadBtn,#settoggle,#ctltoggle,#cxtoggle,#pfBtn,#coopBtn,#rmtoggle,#exitBtn),#overlay.st-dead .ov-foot{display:none}
+body:has(#overlay.st-dead[style*="flex"]) :is(#hud,#boonstrip,#banner){visibility:hidden}   /* (it showed through behind the words) */
+#runsummary .rs-by{margin:0 0 18px;font:500 18px/1.4 var(--hx-read);color:var(--hx-text);text-shadow:0 1px 2px var(--hx-ink)}
+#overlay.st-dead:not(.paid) #runsummary .rs-title{margin-bottom:12px}
+#overlay.st-dead #runsummary .rs-more>summary{display:block;width:max-content;margin:4px auto 0;padding:9px 12px;cursor:pointer;pointer-events:auto;list-style:none;font:600 13px/1 var(--hx-label);letter-spacing:var(--hx-label-ls);color:var(--hx-soft)}
+#overlay.st-dead #runsummary .rs-more>summary::-webkit-details-marker{display:none}
+#overlay.st-dead #runsummary .rs-more>summary::after{content:' ›';display:inline-block;margin-left:6px}
+#overlay.st-dead #runsummary .rs-more[open]>summary{margin-bottom:10px}
+#overlay.st-dead #runsummary .rs-more[open]>summary::after{transform:rotate(90deg)}
+#overlay.st-dead #runsummary .rs-more>summary:hover{color:var(--hx-text)}
+#overlay.st-dead #goText[data-key]::before{content:attr(data-key);margin-right:12px;padding:3px 8px;font:700 13px/1.1 var(--font-ui);letter-spacing:0;color:inherit;box-shadow:inset 0 0 0 1.5px currentColor}
+/* Survival's end is a results screen: one column, its payoff first */
+#overlay.paid.st-dead .ov-inner{width:min(760px,100%)}
+#overlay.paid.st-dead #runsummary .rs-cols{grid-template-columns:minmax(0,1fr);gap:8px}
+#overlay.paid.st-dead #runsummary .rs-head{flex-wrap:wrap;gap:4px 24px}
+#overlay.paid.st-dead #runsummary .rs-by{order:3;flex-basis:100%;margin:0;font-size:16px}
+@media (min-width:1080px){#overlay.paid.st-dead #runsummary .rs-by{text-align:left}}
+@media (max-width:1079.98px){#overlay.paid.st-dead #runsummary .rs-by{margin-bottom:8px}}

@@ -143,7 +143,7 @@ export default {
     const p = q.g.position, h = pickHero(p.x, p.z), gap = Math.hypot(h.pos.x - p.x, h.pos.z - p.z);
     if (s.hold || s.clash || !s.seen || s.onCut || s.y > 0.4 || s.d > s.P.len - 6 || gap < 8 || gap > 34 || h.pos.y > 2.5 || segBlockedTall(p.x, p.z, h.pos.x, h.pos.z, 1.9)){ S.next = S.t + 0.4; return; }
     S.next = S.t + rand(...(tw.every || [3.8, 5.4])) * diffTellMul(); S.n++;
-    if (S.n === 1) showBanner(words(tw.name, 'IT THROWS THE STREET AT YOU'), line(tw), 4, { kicker: q.def.name });
+    if (S.n === 1) showBanner(words(tw.name, 'IT THROWS THE STREET AT YOU'), line(tw), 4, { twist: 1, kicker: q.def.name });
     if (S.n >= S.load && this.load(tw, s, h, p)){ S.load = S.n + 3; return; }   // (every third thing or so, the first place there's room for it)
     const v = paceOf(h), spd = tw.speed ?? 17, lead = gap / spd * 0.45, tx = h.pos.x + clamp(v.x, -9, 9) * lead - p.x, tz = h.pos.z + clamp(v.z, -9, 9) * lead - p.z, l = Math.hypot(tx, tz) || 1;
     ev('hurl', { x: r1(p.x), z: r1(p.z), y: r1(groundAt(p.x, p.z, p.y + 0.5)), dx: Math.round(tx / l * 1000) / 1000, dz: Math.round(tz / l * 1000) / 1000, spd, len: r1(gap + 9), fuse: r1(0.85 * diffTellMul()), dmg: tw.dmg ?? 15, blast: heroKey(tw.charge || {}) ? 1 : 0 });

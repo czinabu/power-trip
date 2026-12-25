@@ -58,7 +58,7 @@ function run(tw, S, e, dt){
       faceTo(e, hp.x, hp.z, dt, 16);
       if (hopping(e, dt)) return;
       S.phase = 2; S.t = 0;
-      if (S.n === 1) showBanner(words(tw.name, 'THREE CUTS'), line(tw), 3.4, { kicker: words(tw.kicker, 'A SALUTE') });
+      if (S.n === 1) showBanner(words(tw.name, 'THREE CUTS'), line(tw), 3.4, { twist: 1, kicker: words(tw.kicker, 'A SALUTE') });
       else showBanner('', words(tw.again, 'THREE MORE'), 1.6);
       return;
     case 2: {   // the salute: blade up before its face, a glint, and down

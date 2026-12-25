@@ -4,7 +4,7 @@
 //  · THE HUD GROWS WITH THE SCREEN. Its boxes are laid out in the px of a 720p screen; --ui (styles/readable.css) scales them
 //    up from there, so a label covers the same share of a 1080p, 1440p or 4K screen. SCREEN TEXT multiplies that.
 //  · SUBTITLES have their own size (--sub) and backing (--sub-bg), in play (game/story.js) and in story scenes (game/cutscene.js).
-//  · SCREEN ELEMENTS and BUTTON HINTS: ui/hud-show.js reads G.hudLevel and G.hints.
+//  · SCREEN ELEMENTS and BUTTON HINTS: ui/hud-show.js reads G.hudLevel and G.hints. DAMAGE NUMBERS: ui/quiet.js.
 //
 // The settings are the one panel every mode opens, so a change holds everywhere at once. Saved on this device.
 
@@ -42,6 +42,7 @@ for (const [key, save, choices, dflt, id] of [
   ['textSize', 'sw_textsize', Object.keys(READ.text), 'medium', 'textsize'],
   ['hudLevel', 'sw_hudlevel', ['full', 'smart', 'minimal'], 'smart', 'hudlevel'],
   ['hints', 'sw_hints', ['auto', 'always', 'off'], 'auto', 'hints'],
+  ['dmgNumbers', 'sw_dmgnumbers', ['auto', 'always', 'off'], 'auto', 'dmgnum'],   // (ui/quiet.js)
 ]) choiceRow({ key, save, choices, dflt, id, apply: seen(key) });
 applyReadability();
 addEventListener('resize', applyReadability);

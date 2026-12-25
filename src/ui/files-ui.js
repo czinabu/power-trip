@@ -93,7 +93,7 @@ async function switchTo(n, load = null){
   closeFiles();
   const b = document.getElementById('boot');
   if (b){
-    b.querySelector('.bt-blade').style.setProperty('--p', '1');
+    b.style.setProperty('--p', '1'); b.classList.remove('solo');   // (all three heroes: the file may hold another one)
     b.querySelector('.bt-status').textContent = 'Opening save file ' + n;
     b.classList.add('again', 'out'); b.hidden = false;
     void b.offsetWidth;   // (in at opacity 0, so the fade runs)

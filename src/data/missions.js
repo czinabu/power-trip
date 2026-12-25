@@ -569,8 +569,9 @@ export const MISSIONS = {
       // theirs together sees his own get up and take the ground
       { kind: 'front', map: 'grassland', title: 'BREAK THEIR LINE',
         say: { jedi: 'The army is with you, General, and it has gone as far as it can. Something holds each stretch of their line together: an officer, a gun, a shield. Take it away and your men will do the rest.',
-               mando: 'The whole clan\'s out here, and nobody\'s moving. Something\'s holding each piece of their line up: an officer, a gun, a shield. Take it out and we\'ll do the rest.' },
-        task: { jedi: 'Break what holds their line together, stretch by stretch', mando: 'Break what holds their line together, stretch by stretch' },
+               mando: 'The whole clan\'s out here, and nobody\'s moving. Something\'s holding each piece of their line up: an officer, a gun, a shield. Take it out and we\'ll do the rest.',
+               trooper: 'The whole legion is dug in, sir, and nobody can move. Something holds each stretch of their line together: an officer, a gun, a shield. Knock it out and we take the ground.' },
+        task: { jedi: 'Break what holds their line together, stretch by stretch', mando: 'Break what holds their line together, stretch by stretch', trooper: 'Break what holds their line together, stretch by stretch' },
         doneLine: 'THEIR LINE BREAKS', doneSub: 'Their gate is standing open.' },
 
       { kind: 'hold', title: 'HOLD THE GATE', music: 'battle',
@@ -1822,8 +1823,8 @@ Object.assign(MISSIONS, BOARDING_MISSIONS);
     level: { ...S.level, layout: 'approach', name: 'MISSION — THE ROAD TO THE CITADEL',
              sub: 'His last army holds the road to the Citadel. Break its line and take the gate.' },
     objectives: [
-      sayAt(0, { jedi: 'Every master you found is with you, and the troopers who held Hoth. Take their forward posts one by one. Leave the troopers to the squad, and the blades to yourself.',
-                 mando: 'The whole clan rides with you. Take their posts one by one. They\'ll handle the troopers. The blades are yours.' }),
+      sayAt(0, { jedi: 'Every master you found is with you, and the troopers who held Hoth. Their line will not move while something holds it together: an officer, a gun, a shield. Take that away, and the army goes forward with you.',
+                 mando: 'The whole clan rides with you. Something\'s holding their line up: an officer, a gun, a shield. Take it out, and the clan takes the ground.' }),
       sayAt(1, { jedi: 'The Citadel\'s gate is open and his army is pouring out of it. Hold it. The gunships are on their way. If a blade comes for you, put the squad on the gate (H) and meet it.',
                  mando: 'The Citadel gate\'s ours if we can keep it. Gunships are on the way. Put your clan on it (H) when you have to go hunting.' }),
       sayAt(2, { jedi: 'Vexis is emptying the Citadel at you, and the gate\'s warden is leading them out. The gunships are close. Get up on the rise with everyone you found, and hold it.',

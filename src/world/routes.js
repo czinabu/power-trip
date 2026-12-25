@@ -19,6 +19,7 @@ import { arenaKit } from './arenas/kit.js';
 import { floorGap } from './perches.js';
 import { NOT_PLACES } from './spread.js';
 import { sweepSolids, segBlockedTall, moundY } from './collision.js';
+import { FRONTS } from '../data/front.js';
 import { NO_ROUTES, STOPS, LINE, PATH, POST, stopsOf } from '../data/routes.js';
 
 const dist = (ax, az, bx, bz) => Math.hypot(ax - bx, az - bz);
@@ -66,6 +67,7 @@ export function routePlan(def){
     }
   };
   walk({ start: def.start, route: def.route, objectives: def.objectives }, 0, [1.5, 0]);
+  for (const o of def.objectives || []) if (o.kind === 'front') walk([FRONTS[o.map].back.flat().map(b => b.at), FRONTS[o.map].garrison], 3.4, [1.5, 0]);   // (what holds their line, and where your men kneel after it)
   return { stops: stopsOf(def), start: def.start ? [def.start[0], def.start[1]] : null, keep, lanes, shut: (def.objectives || []).filter(o => o.kind === 'breach').map(o => o.door),
            none: (def.objectives || []).every(o => o.kind === 'duel') };
 }

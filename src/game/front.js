@@ -442,7 +442,7 @@ function stepSec(s, dt){
   // HOLD
   lineLosses(s, dt);
   if (s.k >= TOP()) return;
-  const b = s.backs[s.k], row = rowOf(THEIRS, s.i, s.k), full = Math.round(F.men[1] * few());
+  const b = s.backs[s.k], row = rowOf(THEIRS, s.i, s.k), full = Math.round((F.men[1] + W.more) * few());
   if (b && b.st === 'down'){ if (s.t <= -1.2) breakRow(s, 'back'); return; }   // (it fell before the line got here)
   mark(b, b.st === 'up' && !W.fin);
   if (row.length < full && (s.refT -= dt) <= 0 && (s.owed > 0 || s.pool > 0)){ s.refT = rand(F.refill[0], F.refill[1]); if (reinforce(THEIRS, s, s.k)){ if (s.owed > 0) s.owed--; else s.pool--; } }
@@ -467,7 +467,7 @@ function pushTime(dt){
   W.pushT = rand(P.every[0], P.every[1]);
   s.push = { ph: 'gather', t: P.gather, hold: P.hold, killT: 2, n: 0, seen: false, there: false };
   const dz = -W.D.ahead, row = placesFor(YOURS, s.k, s.i); let i = 0;
-  const kinds = []; for (const t in P.group) for (let j = 0; j < P.group[t]; j++) kinds.push(t);
+  const kinds = []; for (const t in P.group) for (let j = 0; j < P.group[t] + (t === 'grunt' ? W.more : 0); j++) kinds.push(t);
   for (const type of kinds.slice(0, Math.max(3, Math.round(kinds.length * few())))){
     const x = s.x[0] + (s.x[1] - s.x[0]) * (0.2 + 0.6 * (i + 0.5) / kinds.length), z = W.D.theirs[s.k] - dz * 5, to = row.reduce((a, p) => Math.abs(p.x - x) < Math.abs(a.x - x) ? p : a, row[0]);
     const m = newMan(THEIRS, s.i, s.k, { x, z, y: 0, yaw: dz > 0 ? 0 : Math.PI, stand: true, over: 0 }, { x: x + rand(-2, 2), z: z - dz * 9 }, 'run');
@@ -564,9 +564,9 @@ export function frontSnap(){
   return { a: W.stage === 'front' ? 0 : 1, p: W.post, c: W.fin ? (W.fin.go ? 2 : 1) : 0, f,
     s: W.sec.map(s => { const g = s.backs.find(b => b.nest && b.st === 'up' && b.e && b.e.line && b.e.line.gun); return [s.k, PH.indexOf(s.ph), s.push ? QP.indexOf(s.push.ph) : 0, s.push && s.push.there ? 1 : 0, s.backs.map(b => BS.indexOf(b.st)).join(''), g ? n1(g.e.line.gun.yaw) : 0, g && g.e.line.gun.on ? 1 : 0]; }) };
 }
-export function frontSync(w, map){
+export function frontSync(w, map, more = 0){
   if (!w){ if (W.on && !W.host) clearFront(); return; }
-  if (!W.on) setupFront(map, w.a ? 'after' : 'front', false, w.p);
+  if (!W.on) setupFront(map, w.a ? 'after' : 'front', false, w.p, more);
   if (W.host) return;
   if (w.a && W.stage === 'front') won();
   W.post = w.p;
@@ -705,14 +705,15 @@ function beginLook(){
   FIRE[YOURS] = isMando() ? 0xffa040 : 0x4aa8ff;
 }
 // map: a key of FRONTS · stage: 'front', or 'after' (it is already won: a retry from further along, `post` objectives past it)
-export function setupFront(map, stage = 'front', host = true, post = 0){
+// more: that many more of them to a row, and to a push (an arcade contract's SWARM)
+export function setupFront(map, stage = 'front', host = true, post = 0, more = 0){
   clearFront();
   const D = FRONTS[map];
   if (!D) return false;
-  Object.assign(W, { on: true, host, D, stage, running: false, gt: 0, pushT: F.push.first, fin: null, told: false, post, aimed: null, sec: [], men: [], anchors: [] });
+  Object.assign(W, { on: true, host, D, stage, running: false, gt: 0, pushT: F.push.first, fin: null, told: false, post, more, aimed: null, sec: [], men: [], anchors: [] });
   beginLook(); battleOnField(true);
-  const f = few(), dz = D.ahead, cap = [Math.round((F.men[0] + 5) * 3 * f) + 12, Math.round((F.men[1] + F.behind + 4) * 3 * f) + 12];
-  W.places = [YOURS, THEIRS].map(side => D.stretches.map(s => (side ? D.theirs : D.ours).map((z, k) => placesOn(z, s.x[0], s.x[1], k === D.ours.length - 1 && !side ? F.charge.men : F.men[side], side ? -dz : dz))));
+  const f = few(), dz = D.ahead, cap = [Math.round((F.men[0] + 5) * 3 * f) + 12, Math.round((F.men[1] + F.behind + 4 + more * 2) * 3 * f) + 12];
+  W.places = [YOURS, THEIRS].map(side => D.stretches.map(s => (side ? D.theirs : D.ours).map((z, k) => placesOn(z, s.x[0], s.x[1], k === D.ours.length - 1 && !side ? F.charge.men : F.men[side] + (side ? more : 0), side ? -dz : dz))));
   W.crowd = [[W.look.t, cap[0], { variant: 0, cell: CELL.near }], [foeType('blaster'), cap[1], { variant: 1, cell: CELL.far }]].map(([t, n, o]) => { const crowd = crowdOf(t, n, o); scene.add(crowd.group); return { crowd, free: Array.from({ length: n }, (_, i) => n - 1 - i) }; });
   for (let i = 0; i < 4; i++){ const a = new THREE.Object3D(); scene.add(a); W.anchors.push(a); }
   const flagOf = isMando() ? [0xb8682a, 0xf1e2c0, 'mando'] : [0x2f6fd0, 0xf2f4f8, 'legion'];
@@ -724,7 +725,7 @@ export function setupFront(map, stage = 'front', host = true, post = 0){
     const k0 = stage === 'front' ? 0 : D.ours.length - 1; s.at = k0; s.k = stage === 'front' ? 0 : TOP();
     if (stage !== 'front'){ s.post = post; s.G = posted(s); }
     (s.G || placesFor(YOURS, k0, i).slice(0, Math.max(3, Math.round(F.men[0] * f)))).forEach(p => { newMan(YOURS, i, k0, p, p, Math.random() < 0.5 ? 'up' : 'down'); });
-    if (host && stage === 'front') for (const [k, n] of [[0, F.men[1]], [1, F.behind]]){
+    if (host && stage === 'front') for (const [k, n] of [[0, F.men[1] + more], [1, F.behind]]){
       const P = placesFor(THEIRS, k, i), m = Math.round(n * f), step = P.length / Math.min(m, P.length);
       for (let j = 0; j < Math.min(m, P.length); j++) newMan(THEIRS, i, k, P[Math.floor(j * step)], P[Math.floor(j * step)], Math.random() < 0.5 ? 'up' : 'down');
     }
@@ -770,7 +771,7 @@ export const FRONT_KIND = {
       const p = playerPos(), near = W.sec.filter(q => q.k < TOP()).sort((a, b) => Math.abs(a.xc - p.x) - Math.abs(b.xc - p.x))[0], b = near && near.backs[near.k];
       status = !near ? H.ahead : near.ph === 'break' ? H.wait : near.ph === 'go' ? H.ahead : b && b.st !== 'down' ? F.kinds[b.kind].task : H.wait;
     }
-    setObjectiveHud({ kicker: API.kick(), title: o.title, frac: frontFrac(), status, warn });
+    setObjectiveHud({ kicker: o.kicker || API.kick(), title: o.title, frac: frontFrac(), status, warn });
     for (const q of W.sec) for (const b of q.backs) if (b.m) pulseMarker(b.m, dt, G.gt);
     if (P && P.push.m) pulseMarker(P.push.m, dt, G.gt);
     if (W.fin && W.fin.go && W.sec.every(q => q.at === W.D.ours.length - 1)){

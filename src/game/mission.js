@@ -174,9 +174,10 @@ export function startMission(id = 'refuge', fromObjective = 0, guest = false, op
 }
 // the two armies of a moving front (game/front.js) are on the field from the first moment, and yours is still there after it
 const frontAt = () => M.def.objectives.findIndex(o => o.kind === 'front');
+const swarmed = () => M.def.twist === 'swarm' ? 2 : 0;   // (an arcade contract's SWARM: more of them to a row)
 function frontUp(i){
   const at = frontAt();
-  if (at >= 0) setupFront(M.def.objectives[at].map, i <= at ? 'front' : 'after', true, Math.max(0, i - at - 1));
+  if (at >= 0) setupFront(M.def.objectives[at].map, i <= at ? 'front' : 'after', true, Math.max(0, i - at - 1), swarmed());
 }
 export function startCoopMission(id){ startMission(id, 0, true); }
 /* THE DUEL'S SECOND HALF IS A CHECKPOINT — fall after a duel foe's rage and the retry begins it already raged, at its
@@ -2036,7 +2037,7 @@ export function coopMissionSync(ms){
   { const wo = ms.wk && M.def.objectives[ms.wk.i]; walkerSync(wo && forHero(wo), ms.wk); }   // the host's walker (game/walker.js)
   journeySync(ms.jy, M.def.objectives[ms.i]);   // the floor going, the Ledger taken (game/journey.js)
   endingSync(ms.en, M.def.objectives[ms.i]);   // the ship that comes for you, the prize, the gunships (game/endings.js)
-  { const at = frontAt(); if (at >= 0) frontSync(ms.fr, M.def.objectives[at].map); }   // where the line is, and who of theirs is on it (game/front.js)
+  { const at = frontAt(); if (at >= 0) frontSync(ms.fr, M.def.objectives[at].map, swarmed()); }   // where the line is, and who of theirs is on it (game/front.js)
   lanesSync(ms.ln);   // the host's approach lanes, lit as its waves are called in
   if (ms.pn && ms.pn[0] !== M.pnSeen){ M.pnSeen = ms.pn[0]; punchIn({ x: ms.pn[1], y: 0, z: ms.pn[2] }, ms.pn[3]); }   // the host's foe hit its rage: this lens punches in too
   if (ms.dr != null) setDoorsOpen(ms.dr);   // the doors the host has breached

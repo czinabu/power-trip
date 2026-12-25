@@ -7,6 +7,8 @@
 //   flank    a stretch two lines behind its neighbour gives way by itself
 //   push     held: they break, and the line goes on. Left: a line lost, never the first one, and never the mission
 //   charge   every stretch far enough: the army goes, the objective ends, and they hold ground through the next ones
+//   sandbox  from the panel: it starts, is won, swept away, started again after a fall, and left behind for a mission
+//   sides    an arcade contract and a remix with it, whoever's troops they are: the rows stand, and none of them wander off
 //   again    a retry past it finds them in their places; another mission after it has nothing left over
 // HERO=jedi|mando|trooper (each part has its own if not given), ONLY=push,flank runs just those.
 //   npm run build && npm run smoke:front
@@ -81,6 +83,32 @@ const PARTS = {
     T.need(T.until(() => T.M().i === 1 && T.M().o, 1200), 'the next objective never came'); T.step(600);
     T.need(w.men.filter(m => m.side === 1).length === 0, 'some of theirs are still in the field'); T.need(w.men.filter(m => m.side === 0 && m.slot && !m.leave).length >= 10, 'nobody holds the gate with you');
     GAME.skipObjective(); T.need(T.until(() => T.M().i === 2 && T.M().o, 1200), 'no last stand'); T.step(60); T.need(w.post === 1, 'they stayed at the gate');
+  }],
+  sandbox: ['jedi', () => {
+    GAME.startSandbox(); const n = GAME.solids.length; GAME.front.sandbox();
+    T.need(T.until(() => GAME.G.mode === 'play', 300), 'no sandbox'); const w = K.W();
+    T.need(w.on && w.D && K.theirs(1, 0).length >= 4, 'the panel starts nothing');
+    T.step(120); GAME.front.FRONT.push.first = 1e6; w.pushT = 1e6; T.put(0, 60);
+    for (let k = 1; k <= w.D.need; k++) for (const i of [1, 0, 2]) if (K.sec(i).k < k && K.sec(i).ph === 'hold') K.at(i, k); else T.until(() => K.sec(i).k >= k, 900);
+    T.need(T.until(() => w.stage === 'after', 3000), 'it is never won'); T.step(120); T.need(w.on && w.men.every(m => m.side === 0 || m.leave), 'after it');
+    GAME.sandboxClear(); T.need(!w.on && !w.men.length && !GAME.enemies.length, 'clearing the floor leaves some of it');
+    GAME.front.sandbox(); T.step(60); GAME.startSandbox({ replay: true }); T.step(30); T.need(w.on && w.stage === 'front', 'a fall does not start it over');
+    GAME.sandboxSpawn('grunt'); T.step(30); T.need(GAME.enemies.some(e => !e.line), 'nobody else can be called in');
+    T.start('refuge', 0); T.step(5); T.need(!w.on && !GAME.front.men.length, 'it came along to a mission');
+    GAME.startSandbox(); GAME.front.sandbox(); T.step(20); T.need(T.start('strike', 0), 'no mission after it'); T.step(30); T.need(w.on && w.D, 'the mission\'s own front was swept away with the sandbox\'s');
+  }],
+  sides: ['trooper', () => {
+    const A = GAME.arcade, ids = []; let swarm = null;
+    for (let s = 1; s < 4000 && (ids.length < 4 || !swarm); s++){ const d = A.arcadeContract(s); if (d.kinds[0] !== 'front') continue; if (d.twist === 'swarm') swarm = swarm || d; if (!ids.some(o => o.side === d.side) && d.side !== 'empire') ids.push(d); }
+    T.need(ids.length === 4 && swarm, 'the arcade deals ' + ids.length + ' sides, swarm ' + !!swarm);
+    for (const d of [...ids, swarm]){
+      T.need(T.start(d.id, 0), d.id + ' never began'); GAME.squad.clearSquad(); K.W().pushT = 1e6;
+      const s = K.sec(1), b = s.backs[0]; T.put(b.x + 6, 26); T.step(500);
+      const L = K.theirs(1, 0).filter(m => m.e && !m.e.line.free);
+      T.need(L.length >= 2, d.side + ': no row there in person'); for (const m of L) T.need(Math.hypot(m.e.group.position.x - m.slot.x, m.e.group.position.z - m.slot.z) < 4 || m.st === 'run', d.side + ': one of the row has wandered off');
+      T.need(d !== swarm || K.W().more === 2, 'a swarm with nobody more in it'); T.need(!GAME.enemies.some(e => e.line && !e.line.free && e.wayBusy), d.side + ': one of the row is busy with his side\'s own way');
+      K.down(1); K.takes(1, 1); T.note(d.side + ' ' + d.id);
+    }
   }],
   again: ['jedi', () => {
     T.start('refuge', 0); const s0 = GAME.solids.length;

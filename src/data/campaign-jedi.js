@@ -263,7 +263,7 @@ export const JEDI_CHAPTERS = {
     brief: { by: 'ilsa',
       spared: ['Everyone you found is here: Tarn, Sera, my troopers. And Ilsa, which I still cannot believe.', 'She knows the Citadel. Break the line in front of its door, and she will open it for us.'],
       struck: ['Everyone you found is here: Tarn, Sera and my troopers.', 'Break their line before the Citadel\'s door. With Ilsa gone, we open it the hard way.'] },
-    says: ['My troopers are with you, Knight. Take their forward posts one by one. Leave the troopers to the squad, and the blades to yourself.'],
+    says: ['My troopers are with you, Knight. Something holds each stretch of their line together: an officer, a gun, a shield. Break it, and we will take the ground.'],
     opening: { lines: [[KAST, 'Look around you. Masters, troopers, the hope of every child in that Ledger. You built this army.']] },
     talk: { where: 'THROUGH THE GATE, ON THE ROAD TO EXEGOL',
       lines: { by: 'ilsa',

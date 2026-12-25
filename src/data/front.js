@@ -120,6 +120,7 @@ export const FRONTS = {
     ahead: -1,
     stretches: [{ name: 'THE LEFT', x: [-56, -23] }, { name: 'THE CENTRE', x: [-19, 12] }, { name: 'THE RIGHT', x: [15, 50] }],
     ours: [41, 20, 0, -18, -38], theirs: [16, -4, -22, -47], rear: -58,
+    stops: [[24.5, 16.4], [-36, -7], [-4, -24]],   // where the heroes' own routes lead (data/routes.js): one of theirs a line, three is all there is room for
     need: 3,   // lines each stretch has to take before the whole army goes
     back: [
       [{ kind: 'gun', at: [-40, 16] }, { kind: 'officer', at: [-4, 14] }, { kind: 'shield', at: [24.5, 16.4] }],

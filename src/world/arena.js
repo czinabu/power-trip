@@ -84,6 +84,7 @@ import { buildLandmarks } from './landmarks.js';
 import { autoSolids } from './autosolid.js';
 import { setBreeze } from '../fx/wind.js';
 import { resetStrikeFx } from '../fx/strikes.js';
+import { lamps } from './lamps.js';
 import { buildArchiveRouteArena } from './arenas/archive-route.js';
 import { buildRoutes } from './routes.js';
 
@@ -132,6 +133,7 @@ export function buildArena(L){
   { const s = arenaScaleFor(L);
     shared.arenaScale = s;
     if (s !== 1) L = { ...L, arena: Math.round(L.arena * s / 2) * 2 }; }
+  lamps(1);   // (a fight in the dark gives the last arena's lamps their light back: some of them are shared with this one)
   resetStrikeFx();
   clearScorch();   // last arena's burn marks
   clearSevered();  // and any severed arms still lying about
@@ -155,6 +157,7 @@ export function buildArena(L){
   shared.dojoRemotes = null;      // the sandbox room's hovering remotes (world/arenas/dojo.js)
   shared.templeBrazier = null;
   shared.gateWards = null;   // (the Sith gate's arena sets its guardian's ward spots: world/arenas/sith-gate.js)
+  shared.throneFloor = null; shared.greatPillars = null;   // (the amphitheatre's, where Darth Vexis's lightning can bring them down: world/arenas/sith.js)
   shared.openGround = null;   // (floor a map keeps clear, where a raised deck would otherwise go: world/perches.js)
   shared.hubAnim = null;   // the hub's turning holograms (world/arenas/tython.js)
   resetSpots();            // what in the arena makes a sound of its own (world/spots.js)

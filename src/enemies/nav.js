@@ -163,14 +163,25 @@ export function buildNav(){
   nav.done = new Uint8Array(N);
   nav.heap = new Int32Array(N * 9 + 64);   // room for every relaxation (stale entries stay queued)
   nav.near = new Uint16Array(N); nav.stamp = 0;
-  const edge = nav.half - 1, edgeZ = nav.halfZ - 1;   // clampToArena keeps bodies inside this rectangle
   buckets = solids.length >= BUCKET_FROM && nav.half >= 100 ? bucketSolids() : null;   // (only an open zone: every other map keeps the exact scan)
+  readCells(0, 0, nav.n - 1, nav.nz - 1);
+  buckets = null;
+  // a long route (the pursuit) is mostly far behind or far ahead: fill only this far out, so a refresh stays cheap
+  // and so is a battle map (shared.arenaBig): only the fight around the hero needs routing; foes further out walk
+  // straight in until they reach the filled stretch
+  nav.range = nav.halfZ > nav.half * 1.5 ? 70 : shared.arenaBig ? BIG_RANGE : INF;
+  nav.t = 0; nav.primed = false; nav.fresh = [false, false];
+}
+
+// the clearance, the ground and the hazard of the cells from (i0, j0) to (i1, j1), off the solids as they stand
+function readCells(i0, j0, i1, j1){
+  const edge = nav.half - 1, edgeZ = nav.halfZ - 1;   // clampToArena keeps bodies inside this rectangle
   if (!buckets) packWalls();
   const clearOf = buckets ? clearanceBucketed : clearanceAt;
   tallSteps = solids.filter(c => c.climbable && !c.mound && !c.y0 && c.h > CLIMB);   // the only steps that can wall a cell
   const steps = solids.filter(c => c.climbable && !c.y0);   // (only climbables and hills are ground: the rest are walls)
   const groundOf = buckets ? (x, z) => { const cell = bucketAt(x, z); return cell ? topOf(cell, x, z) : 0; } : (x, z) => steps.length ? topOf(steps, x, z) : 0;
-  for (let iz = 0; iz < nav.nz; iz++) for (let ix = 0; ix < nav.n; ix++){
+  for (let iz = j0; iz <= j1; iz++) for (let ix = i0; ix <= i1; ix++){
     const x = centre(ix), z = centreZ(iz), k = iz * nav.n + ix;
     const level = nav.top[k] = groundOf(x, z);
     nav.clear[k] = (Math.abs(x) > edge || Math.abs(z) > edgeZ) ? 0 : clearOf(x, z);
@@ -183,12 +194,15 @@ export function buildNav(){
     }
     nav.hz[k] = h;
   }
-  buckets = null;
-  // a long route (the pursuit) is mostly far behind or far ahead: fill only this far out, so a refresh stays cheap
-  // and so is a battle map (shared.arenaBig): only the fight around the hero needs routing; foes further out walk
-  // straight in until they reach the filled stretch
-  nav.range = nav.halfZ > nav.half * 1.5 ? 70 : shared.arenaBig ? BIG_RANGE : INF;
-  nav.t = 0; nav.primed = false; nav.fresh = [false, false];
+}
+/* STONE CAME DOWN HERE, or went (boss/vexis-room.js): the cells within r m of (x, z) are read again, and the way round it is
+   worked out afresh next frame. The whole grid takes long enough to be felt in the middle of a fight, and nothing further
+   off than that ever looked this far for a wall */
+export function patchNav(x, z, r = 5){
+  if (!nav.n || nav.half !== shared.arenaHalf) return;
+  const i0 = clamp(cellOf(x - r), 0, nav.n - 1), i1 = clamp(cellOf(x + r), 0, nav.n - 1), j0 = clamp(cellOfZ(z - r), 0, nav.nz - 1), j1 = clamp(cellOfZ(z + r), 0, nav.nz - 1);
+  readCells(i0, j0, i1, j1);
+  nav.t = 0; nav.still = 99;
 }
 
 /* is hazard h (index + 1) about to warn, warning or firing? The lead time stops a foe stepping onto a vent or

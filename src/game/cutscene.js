@@ -473,7 +473,7 @@ function stillHero(){
 // ...and whatever they were in the middle of (a swing, a slash, a punch, a push) is let go, so they stand at ease in the
 // scene rather than held mid-stroke with the blade's trail hanging off it; blaster fire still in the air (held, like the
 // foes who fired it) is kept out of the shots until play resumes
-function calmHero(){
+export function calmHero(){
   player.atkT = 0; player.swing = null; player.queuedAtk = false;
   if (player.darkT > 0){ player.darkT = 0; player.darkApplied = false; if (player.darkLight) player.darkLight.intensity = 0; }
   player.meleeT = 0; player.meleeQueued = false;

@@ -184,7 +184,6 @@ const volley = {
     }
     return false;
   },
-  end(e){ offArmOut(e, 0, 0, 1); },
 };
 
 /* ---------------- II+: THE WARDED ADVANCE (the flanker's job) ----------------

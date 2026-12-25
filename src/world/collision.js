@@ -246,9 +246,10 @@ export function solidAt(x, y, z){
 // machine blocks and Plains' ruins both farSpot into that radius too), and none of those placement loops know to
 // avoid the spawn point itself — only each other. Rather than patch every builder's random ranges individually,
 // check the ACTUAL solids after the arena is built and relocate the spawn if it landed inside/against one.
-export function spotBlocked(x, z, margin){
+// (rubble: true counts out what fell in this fight, which goes when the floor is needed: boss/vexis-room.js sweepLane)
+export function spotBlocked(x, z, margin, rubble){
   for (const c of solids){
-    if (c.mound || c.y0) continue;   // a body can stand on a hill, or under a slab
+    if (c.mound || c.y0 || (rubble && c.fallen)) continue;   // a body can stand on a hill, or under a slab
     if (c.box){
       const nx = clamp(x, c.x - c.hx, c.x + c.hx), nz = clamp(z, c.z - c.hz, c.z + c.hz);
       const dx = x - nx, dz = z - nz;
@@ -274,7 +275,7 @@ export function findClearSpawn(x0, z0, margin){
 }
 
 /* is a body of radius `pad` at (x, z) on a vent or inside a hazard zone? (so a foe never pops in onto a live vent) */
-function spotInHazard(x, z, pad){
+export function spotInHazard(x, z, pad){
   for (const v of vents) if (Math.hypot(x - v.group.position.x, z - v.group.position.z) < 2.6 + pad) return true;
   for (const hz of hazardZones){
     if (hz.kind === 'point'){ if (Math.hypot(x - hz.cx, z - hz.cz) < hz.r + pad) return true; continue; }

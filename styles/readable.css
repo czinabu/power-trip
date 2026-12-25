@@ -7,7 +7,7 @@
 
 /* ---------- the HUD grows with the screen: every box below is laid out in the px of a 720p screen ---------- */
 #status,#actionbar,#objective,#streak,#boonstrip,#squadhud,#xpmeter,#compass,#bosswrap,#duelplate,#objlist,#tutor,#readout,#netping,#minimap,#objview,#downed,#lockbar,#waypoint,
-#talkp,#mercyp,#lastblowp,#sneakp,#handp,#routep,#secp,#zonep,#zoneqp,#hubp,#teamupp,#coverchip{zoom:var(--ui)}
+#talkp,#mercyp,#lastblowp,#stormp,#sneakp,#handp,#routep,#secp,#zonep,#zoneqp,#hubp,#teamupp,#coverchip{zoom:var(--ui)}
 /* placed in screen px every frame, so only their words grow */
 .partnertag,.coopchip{font-size:calc(13px*var(--ui))}
 .coopchip .cc-d{font-size:calc(12px*var(--ui))}

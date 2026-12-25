@@ -26,6 +26,8 @@ Survival mode rotates through the same three worlds.
 | `src/world/remodel.js`, `src/world/remodel-kit.js`, `src/world/shapes.js`, `src/world/arenas/*-look.js` | The richer building shapes put over a finished layout, and the kit they are made of. |
 | `src/world/land.js` | The richer backdrop kinds: `buttes`, `arch`, `souk`, `palms`. |
 | `src/world/atmosphere.js` | Applies a world's lights and fog, then runs it live: mood beats and lightning. |
+| `src/world/lamps.js` | A place's own glows (lit strips, windows, fires, beacons), turned down together by a mood that puts the lights out (`MOOD.lamps`) and given back after. A material that something else drives sets `userData.ownGlow`. |
+| `src/world/arenas/great-pillar.js` | A pillar that can come down in a fight: how it stands, cracks and falls, and the stump and two lengths it leaves (`boss/vexis-room.js` decides when). |
 
 ## Rules
 

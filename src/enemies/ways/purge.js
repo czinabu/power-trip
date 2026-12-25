@@ -52,9 +52,11 @@ function pickPair(hp, list){
   return null;
 }
 const twoOf = (H, fn) => { fn(H.a, H.b); fn(H.b, H.a); };
+// the pause before the next pair. (Their officer fell with one still out: hardly any, or those gone wild would never hunt)
+function pause(S, cd){ S.H = null; S.cd = G.gt < (S.wild || 0) ? P.wild.next : cd; S.wild = 0; }
 function letGo(S, cd){
   twoOf(S.H, (e) => { if (lost(e)) return; if (e.wayBusy) release(e); if (e.wm === 'c' || e.wm === 'p') mode(e, ''); e.lungeK = null; });
-  S.H = null; S.cd = cd;
+  pause(S, cd);
 }
 const start = (S, H) => {
   S.H = Object.assign(H, { st: 'close', t: 0, bad: 0 });
@@ -127,7 +129,7 @@ function crash(S){
     endLunge(e); e.lungeK = null;
     open(e, P.crash.open, true); mode(e, 'x', o.nid, crashTime);
   });
-  S.H = null; S.cd = span(P.every);
+  pause(S, span(P.every));
   for (const [e, o] of [[a, b], [b, a]]){
     const p = e.group.position, d = V3(p.x - o.group.position.x, 0, p.z - o.group.position.z);
     if (d.lengthSq() < 1e-4) d.set(0, 0, 1);
@@ -162,7 +164,7 @@ export const purge = {
   // NO RETREAT: they come on wide open, and hunt at once
   leader(e, near, all){
     for (const o of near) o.wildT = P.wild.time;
-    for (const S of all) S.cd = Math.min(S.cd, P.wild.next);
+    for (const S of all){ S.cd = Math.min(S.cd, P.wild.next); S.wild = S.H ? G.gt + P.wild.time : 0; }
     return true;
   },
   enter(e, m, was){

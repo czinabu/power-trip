@@ -14,8 +14,9 @@ import { SABER_LIGHT, DARK_LIGHT } from '../player/model/weapons.js';
 import { LEVELS } from '../data/levels.js';
 import { thunder } from '../audio/director.js';
 import { missionProgress } from '../game/mission.js';
+import { lamps, lampLevel } from './lamps.js';
 
-const A = { T: null, sky: null, base: null, p: 0, flash: 0, nextBolt: 0, bolt: 0, strike: null, half: 20 };
+const A = { T: null, sky: null, base: null, bright: 0, p: 0, flash: 0, nextBolt: 0, bolt: 0, strike: null, half: 20 };
 
 /* the visible lightning strike: one jagged ribbon, rebuilt in place on every flash (no allocation) */
 const SEG = 14;
@@ -47,10 +48,14 @@ const _c = new THREE.Color(), _d = new THREE.Color();
 /* A MISSION TWIST's mood over the theme (game/twists.js): the lights cut for a duel, a sandstorm closing the view, the
    floor flooding with heat. k (0 → 1) eases from the theme's own look to the twist's: each figure is a multiplier on
    the theme's (fill: the ambient, sun, rim, sky; near/far: the fog's distances, or nearTo/farTo in metres; blade: the hero's
-   blade light) and
-   fog the colour the fog and the clear colour lean to. Visual only, like the rest of this file. */
-export const MOOD = { k: 0, fill: 1, sun: 1, rim: 1, sky: 1, near: 1, far: 1, blade: 1, fog: null, nearTo: null, farTo: null };
-export function setMood(m){ Object.assign(MOOD, { fill: 1, sun: 1, rim: 1, sky: 1, near: 1, far: 1, blade: 1, fog: null, nearTo: null, farTo: null }, m || {}); if (!m) MOOD.k = 0; }
+   blade light; lamps: the place's own glows, world/lamps.js) and
+   fog the colour the fog and the clear colour lean to. Visual only, like the rest of this file.
+   EVEN: a dark that is as dark by day: a bright place's light (brightness, below) goes down to this share of that again.
+   FLASH: lightning in a dark mood (flash 0 → 1, of flashColor) lights the whole place for as long as it's held up: whoever
+   sets it lets it down again (boss/vexis-dark.js). The theme's own storm still shows through a dark mood by `bolt` of it */
+const PLAIN = { fill: 1, sun: 1, rim: 1, sky: 1, near: 1, far: 1, blade: 1, lamps: 1, even: 1, fog: null, nearTo: null, farTo: null, bolt: 0, flash: 0, flashColor: 0x9a86ff, flashFill: 1.9 };
+export const MOOD = { k: 0, ...PLAIN };
+export function setMood(m){ Object.assign(MOOD, PLAIN, m || {}); if (!m) MOOD.k = 0; }
 const lerp = (a, b, k) => a + (b - a) * k;
 
 /* how bright the arena reads, 0 (dark: lava basalt, night ash) → 1 (bright: Jedha's sunlit stone, Ilum's ice): the
@@ -137,7 +142,7 @@ export function applyAtmosphere(T, L, sky){
   A.base = { fog: _fogC.clone(), beatFog: T.beats && T.beats.fog != null ? aerialFog(new THREE.Color(), T.beats.fog, T) : null,
              fill: lt.fill, sunI: lt.sunI, rimI: rim.intensity, near: scene.fog.near, far: scene.fog.far, clear: new THREE.Color(T.clear ?? _fogC.getHex()) };
   setMood(null); A.moodOn = false;
-  applyGlow(brightness(T));
+  applyGlow(A.bright = brightness(T));
 }
 
 /* an unthemed arena: stop driving the lights */
@@ -167,7 +172,7 @@ export function updateAtmosphere(dt){
     scene.fog.color.copy(_c);
   }
   let fill = A.base.fill * (1 + ((b.fill ?? 1) - 1) * A.p);
-  let skyK = 1 + ((b.sky ?? 1) - 1) * A.p;
+  let skyK = 1 + ((b.sky ?? 1) - 1) * A.p, bolt = 0;
   // lightning: a double flicker that lights the whole field, more often as the fight climbs
   if (T.storm){
     A.nextBolt -= dt * (1 + A.p * (T.storm.ramp ?? 1.5));
@@ -179,7 +184,7 @@ export function updateAtmosphere(dt){
     if (A.strike) A.strike.visible = A.bolt > 0.1;
     if (A.bolt > 0){
       A.bolt -= dt;
-      const k = (A.bolt > 0.26 || (A.bolt < 0.16 && A.bolt > 0.08)) ? 1 : 0.15;
+      const k = bolt = (A.bolt > 0.26 || (A.bolt < 0.16 && A.bolt > 0.08)) ? 1 : 0.15;
       fill += k * (T.storm.fill ?? 1.2);
       if (T.storm.fogFlash && scene.fog) scene.fog.color.lerp(_d.setHex(0xaab8e0), k * T.storm.fogFlash);   // the fog lights up with the bolt
       skyK += k * (T.storm.sky ?? 0.9);
@@ -189,8 +194,9 @@ export function updateAtmosphere(dt){
   const mk = MOOD.k;
   if (mk > 0 || A.moodOn){
     A.moodOn = mk > 0;
-    fill *= lerp(1, MOOD.fill, mk); skyK *= lerp(1, MOOD.sky, mk);
-    sun.intensity = A.base.sunI * lerp(1, MOOD.sun, mk);
+    const day = lerp(1, MOOD.even, A.bright);
+    fill *= lerp(1, MOOD.fill * day, mk); skyK *= lerp(1, MOOD.sky * day, mk);
+    sun.intensity = A.base.sunI * lerp(1, MOOD.sun * day, mk);
     rim.intensity = A.base.rimI * lerp(1, MOOD.rim, mk);
     if (scene.fog){
       if (MOOD.fog != null) scene.fog.color.lerp(_d.setHex(MOOD.fog), mk);
@@ -201,6 +207,14 @@ export function updateAtmosphere(dt){
     renderer.setClearColor(_c);
     if (player.blade && player.blade.light.intensity > 0) player.blade.light.intensity = SABER_LIGHT * glow.light * lerp(1, MOOD.blade, mk);
     if (player.darkLight && player.darkLight.intensity > 0) player.darkLight.intensity = DARK_LIGHT * glow.light * lerp(1, MOOD.blade, mk);
+    if (MOOD.lamps !== 1 || lampLevel() !== 1) lamps(lerp(1, MOOD.lamps, mk), [A.sky, A.strike]);
+    // lightning in the dark: the storm's own, and what is held up by MOOD.flash
+    const own = bolt * MOOD.bolt * mk, fl = MOOD.flash * mk;
+    if (own > 0 || fl > 0){
+      fill += own * (T.storm ? T.storm.fill ?? 1.2 : 0) + fl * MOOD.flashFill * Math.sqrt(day); skyK += own * 0.7 + fl * 0.25 * day;
+      if (scene.fog) scene.fog.color.lerp(_d.setHex(own > fl ? 0xaab8e0 : MOOD.flashColor), Math.min(0.5, own * 0.35 + fl * 0.16));
+    }
+    hemi.color.setHex(T.light.hemiSky); if (fl > 0) hemi.color.lerp(_d.setHex(MOOD.flashColor), fl * 0.6);
   }
   hemi.intensity = fill;
   if (A.long){

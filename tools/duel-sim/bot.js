@@ -12,7 +12,8 @@
 //     (a choke, a repulse) a beat before it closes, a charge from across the floor (Vexis's Last Stand) as it arrives.
 //     Skill keys `dodge` (how often it goes for it), `dodgeLead` (how early before the blow), `dodgeReact` (the beat to see it).
 //   · A FINAL BOSS (boss/finale.js) — his lightning is caught on the guard (`catch`: how often) and a surge of it parried;
-//     an amber ring under the hero is walked out of (`area`: how often).
+//     an amber ring under the hero is walked out of, and the band a great pillar comes down along (`area`: how often). His last
+//     storm (boss/vexis-storm.js) is walked into behind the guard, and its surges parried as often as anything else is.
 //   · UPGRADES — cfg.kit is a run's skill cards (data/skills.js ids), laid on before the fight (sim.mjs --upgrades).
 // No Force powers or kicks, so the numbers are the forms' (and the cards') own.
 (() => {
@@ -193,7 +194,9 @@
       // lightning coming at him: the old boss's, or a final boss's move (its `open` end is a moment to hit him in, not to guard)
       const zf = live.find(e => e.fin && e.fin.sig && e.fin.sig.id === 'lightning' && !e.fin.sig.open && !e.fin.sig.reflected);
       const zap = boss && boss.state === 'lightning' ? { by: boss, key: boss.lightningCd } : zf ? { by: zf, key: zf.fin.sig } : null;
-      const face = tE || (zap && zap.by) || tgt;
+      // his last storm, on him: guard up, square to him, and forward
+      const sm = GAME.vexisStorm && GAME.vexisStorm.stormInfo(), storm = sm && sm.mine && sm.at !== 'spent' ? sm : null;
+      const face = storm ? tgt : tE || (zap && zap.by) || tgt;
       if (face) G.yaw = Math.atan2(face.group.position.x - pp.x, face.group.position.z - pp.z);
       clearKeys(keys);
       if (st.lmbUp && G.gt >= st.lmbUp){ mouse('mouseup', 0); st.lmbUp = 0; }
@@ -223,8 +226,8 @@
             // parry it (a fresh click timed off when it lands) or roll through it; a palm or a blink cut lands about this
             // long after its flash (boss/vexis.js: guardBreak.windup 0.6, blink tell + 0.12)
             // (a surge of the lightning lands as its flash runs out: parried, or left to the guard that is already up)
-            const land = T.t + (zap ? T.dur + 0.02 : 0.55), parry = rnd() < S.parry;
-            T.plan = { go: parry || (!zap && rnd() < S.dodge), parry, ring: true, at: Math.max(T.t + S.dodgeReact, land - (parry ? pwin * 0.5 : S.dodgeLead) + gauss() * S.sigma), until: land + 0.2, side: rnd() < 0.5 ? 'a' : 'd' };
+            const held = zap || storm, land = T.t + (held ? T.dur + 0.02 : 0.55), parry = rnd() < S.parry;
+            T.plan = { go: parry || (!held && rnd() < S.dodge), parry, ring: true, at: Math.max(T.t + S.dodgeReact, land - (parry ? pwin * 0.5 : S.dodgeLead) + gauss() * S.sigma), until: land + 0.2, side: rnd() < 0.5 ? 'a' : 'd' };
             if (ring) R.parryTry += parry ? 1 : 0;
             if (!ring) T.plan.go = false;
           } else
@@ -260,6 +263,17 @@
         }
       }
       st.tells = st.tells.filter(T => !T.done);
+      // a great pillar on its way down (boss/vexis-room.js): out of its band by the nearer edge
+      for (const p of (GAME.vexisRoom && GAME.vexisRoom.roomPillars()) || []){
+        if (p.at !== 'crack' && p.at !== 'tip'){ p.simGo = null; continue; }
+        if (p.simGo == null) p.simGo = { go: rnd() < S.area, t: G.gt };
+        if (!p.simGo.go || G.gt < p.simGo.t + S.dodgeReact) continue;
+        const ox = pp.x - p.x, oz = pp.z - p.z, side = ox * p.way.dz - oz * p.way.dx, along = ox * p.way.dx + oz * p.way.dz;
+        if (along < -1 || along > p.h + 1 || Math.abs(side) > GAME.vexisNum.PILLARS.band + 0.7) continue;
+        const s = side < 0 ? -1 : 1, wx = p.way.dz * s, wz = -p.way.dx * s, fx = Math.sin(G.yaw), fz = Math.cos(G.yaw);
+        const f = wx * fx + wz * fz, r = -wx * fz + wz * fx;   // (the way out, as the keys see it: ahead, and to the right)
+        st.away = { k: [f > 0.38 ? 'w' : f < -0.38 ? 's' : '', r > 0.38 ? 'd' : r < -0.38 ? 'a' : ''].join(''), until: G.gt + 0.05 };
+      }
       if (player.saberLock){
         R.locks += st.wasLock ? 0 : 1; st.wasLock = true;
         // the bind's waves: a press aimed at the beat, lockTime s off it (or, lockMash, as fast as it can click)
@@ -268,12 +282,19 @@
         else if (LK.tell > 0 && !st.beat) st.beat = G.gt + LK.tell + (rnd() + rnd() + rnd() - 1.5) * 2 * S.lockTime;
         else if (st.beat && G.gt >= st.beat && !LK.ans) click();
         if (!(LK.tell > 0) && !(LK.surge > 0)) st.beat = 0;
+      } else if (storm){
+        st.wasLock = false;
+        if (storm.at === 'pour'){
+          if (st.stormAt == null) st.stormAt = G.gt;
+          if (G.gt >= st.stormAt + S.react){ if (!player.blockHeld && !(G.gt < (st.stormUp || 0))){ if (st.rmb) mouse('mouseup', 2); mouse('mousedown', 2); st.rmb = true; st.stormUp = G.gt + 0.3; } keys['w'] = true; }
+        }
       } else if (zap){
         // his lightning: catch it on the guard (held, facing him) to turn it back, or eat it
         st.wasLock = false;
         if (st.light !== zap.key){ st.light = zap.key; st.lightGo = rnd() < S.catch; }
         if (st.lightGo && !st.rmb){ mouse('mousedown', 2); st.rmb = true; }
         if (!st.lightGo && st.rmb){ mouse('mouseup', 2); st.rmb = false; }
+        if (st.away && G.gt < st.away.until) for (const k of st.away.k) keys[k] = true;   // (what it brought down is on its way)
       } else {
         st.wasLock = false;
         // DEFENCE
@@ -298,7 +319,7 @@
           mouse('mouseup', 2); st.rmb = false; st.plan = null;
         }
         // OFFENCE — nothing about to land on us
-        if (st.away && G.gt < st.away.until && (thr == null || thr > 0.35)){ if (st.rmb){ mouse('mouseup', 2); st.rmb = false; } keys[st.away.k] = true; }   // (off the amber ring)
+        if (st.away && G.gt < st.away.until && (thr == null || thr > 0.35)){ if (st.rmb){ mouse('mouseup', 2); st.rmb = false; } for (const k of st.away.k) keys[k] = true; }   // (off the amber ring)
         else if (thr == null || thr > 0.7){
           const e = tgt;
           const open = e && (player.riposteT > 0 || isOpen(e) || (!e.isBoss && !e.dp));

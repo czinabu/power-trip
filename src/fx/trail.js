@@ -223,6 +223,9 @@ export function updateTrail(dt){
   if (!touching){ wallIn = false; wallT = 0; } else wallIn = true;
 }
 
+// the hero has been stood somewhere else with nobody looking (the cut to a staged shot: boss/stand-clear.js): no streak from there to here
+export function trailCut(){ for (const b of BLADES.values()) if (b.owner === player.group){ b.gap = true; b.lt = null; } }
+
 // a blade's streak: its frame samples, densified round the arc, drawn as a three-row ribbon
 const _f = [0, 0, 1], _pa = [], _H = new THREE.Vector3(), _D = new THREE.Vector3();
 /* CENTRIPETAL Catmull-Rom (Barry-Goldman, alpha ½) through p1 → p2 at u ∈ [0, 1]. Unlike the uniform kind it doesn't

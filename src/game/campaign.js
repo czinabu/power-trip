@@ -16,6 +16,7 @@ import { findClearSpawn } from '../world/collision.js';
 import { playerPos } from '../player/helpers.js';
 import { MISSIONS } from '../data/missions.js';
 import { renderer } from '../engine/renderer.js';
+import { killCamOn } from '../engine/killcam.js';
 import { audioInit, S } from '../audio/sfx.js';
 import { MUSIC } from '../audio/music.js';
 import { LEVELS } from '../data/levels.js';
@@ -391,12 +392,13 @@ export function askFate(ch, done){
     if (screenClear()) showChoice(ch, () => done(answer(ch.id)), false, true); else setTimeout(wait, 300);
   })();
 }
-/* A STORY'S CHOICE comes when the screen is clear: nothing else on it, no fade or loading screen. The one a chapter ends on
-   comes ahead of the pop-ups (askAtClose above), and so does the last boss's fate, asked over him while the ones his fight
-   earned are still held back. A last one that is about something else (Act IV's), which each screen asks after the boss, and
-   a guest's copy of one that comes late, wait for the fight to be over, its closing card read and its pop-ups seen as well
-   (a new power, a learned form, a found gun) */
-const screenClear = () => G.mode === 'play' && !G.skillSelect && !G.cardUp && !G.cutscene && !G.paused && !doorFading() && !loadingNow();
+/* A STORY'S CHOICE comes when the screen is clear: nothing else on it, no fade or loading screen, and no kill cam still on (a
+   partner's shot of a boss's fall can run a moment longer than the host's). The one a chapter ends on comes ahead of the
+   pop-ups (askAtClose above), and so does the last boss's fate, asked over him while the ones his fight earned are still held
+   back. A last one that is about something else (Act IV's), which each screen asks after the boss, and a guest's copy of one
+   that comes late, wait for the fight to be over, its closing card read and its pop-ups seen as well (a new power, a learned
+   form, a found gun) */
+const screenClear = () => G.mode === 'play' && !G.skillSelect && !G.cardUp && !G.cutscene && !G.paused && !killCamOn() && !doorFading() && !loadingNow();
 const choiceClear = () => screenClear() && !coopRun.holdPopups && !stageHolds() && !abilityCardsPending() && !meditationPending() && !armoryPending();
 function whenChoiceClear(fn){ (function wait(){ if (G.mode !== 'play' || choiceClear()) fn(); else setTimeout(wait, 300); })(); }   // (the last one each screen asks itself: campaignWon)
 // ANY CHOICE CARD: the campaign's, and a side mission's (game/mission.js). onPick(key) once one is clicked; `resume`

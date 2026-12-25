@@ -21,13 +21,18 @@ export const AT_EASE = {
   // the arms hang loose at the sides, elbows soft, hands a touch in front of the thighs (armR is the weapon hand)
   armR: { sh: [-0.08, 0.04, -0.07], el: [-0.28, 0, 0], wr: [0.1, 0, 0] },
   armL: { sh: [-0.06, -0.04, 0.07], el: [-0.24, 0, 0], wr: [0.1, 0, 0] },
-  // a lit blade in a hanging hand points at the floor ahead, held off the leg
+  // a lit blade in a hanging hand points at the floor ahead, held off the leg; one in a reversed grip trails, its tip near the floor
+  // behind (the off hand's, Jar'Kai: the same, mirrored)
   blade: { sh: [-0.2, 0.1, -0.16], el: [-0.5, 0, 0], wr: [1.15, 0, 0] },
+  trail: { sh: [0.06, 0.1, -0.2], el: [-0.3, 0, 0], wr: [-0.74, 0, 0] },
 };
 
 const q = ([x, y, z]) => new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z));
 const T = {};
-for (const k of ['armR', 'armL', 'blade']) T[k] = { sh: q(AT_EASE[k].sh), el: q(AT_EASE[k].el), wr: q(AT_EASE[k].wr) };
+for (const k of ['armR', 'armL', 'blade', 'trail']) T[k] = { sh: q(AT_EASE[k].sh), el: q(AT_EASE[k].el), wr: q(AT_EASE[k].wr) };
+const mirrored = ([x, y, z]) => q([x, -y, -z]);
+for (const k of ['blade', 'trail']) T[k + 'L'] = { sh: mirrored(AT_EASE[k].sh), el: mirrored(AT_EASE[k].el), wr: mirrored(AT_EASE[k].wr) };
+const hangs = (root) => root && root.userData.gripTo === 0 ? 'trail' : 'blade';   // (model/weapons.js applySaberGrip)
 const ZERO = new THREE.Quaternion();
 
 // a gunner whose hands are full keeps the weapon's own carry (blasters low at the hip, a long gun across the body):
@@ -37,8 +42,9 @@ const twoHanded = () => !!(MANDO_WEAPONS[gunLook(player.weapon)] || {}).twoHand;
 
 /* how far into the stand the hero is right now (0 in play, 1 settled in a scene) */
 export const easeAmount = () => player._ease || 0;
-// (a scene that keeps the blade lit holds the fight's stance: game/cutscene.js `lit`; and a beaten boss let live: boss/last-blow.js)
-export const atEase = () => (!!G.cutscene && !G.sceneLit) || !!(shared.lastBlow && shared.lastBlow.ease);
+// (a scene that keeps the blade lit holds the fight's stance: game/cutscene.js `lit`; a beaten boss let live: boss/last-blow.js; and a
+// staged shot with no room in it for a blade held out at him: boss/stand-clear.js)
+export const atEase = () => (!!G.cutscene && !G.sceneLit) || !!(shared.lastBlow && shared.lastBlow.ease) || !!player.lowered;
 
 /* BLADE PUT OUT (5: player/holster.js) — the hilt in hand, the hero stands and moves at ease in play too: upright
    feet, arms loose and swinging with the stride, the hilt hanging in the hand. Anything the body is busy with (a cut,
@@ -137,9 +143,10 @@ export function easePose(dt, vis, R, gait){
   // a draw from the belt lights the blade with the hand still at the hip: it rises from there into the guard (held at
   // the reach as the stand lets go), and lets go of that reach if the stand comes back first (put out again)
   if (player._reachHold && loose) player._reachHold = Math.max(0, player._reachHold - dt * 6);
+  if (player.lowered) player._low = true; else if (scene || loose || k < 0.002) player._low = false;
   if (k < 0.002){ player._ease = 0; player._reachHold = 0; return; }
   const s = k * k * (3 - 2 * k);   // eased, so the guard melts away and comes back without a snap
-  if (!scene){ relaxedArms(R, s, gait); return; }
+  if (!scene && !player._low){ relaxedArms(R, s, gait); return; }   // (a weapon only lowered comes back up from where it is)
   // the body squares up: no bladed twist, no lean into the guard
   vis.quaternion.slerp(ZERO, s);
   R.torso.quaternion.slerp(ZERO, s);
@@ -150,11 +157,13 @@ export function easePose(dt, vis, R, gait){
     return;
   }
   const lit = !player.unlit && (!isGunner() ? !player.holstered : player.weapon === 'darksaber');
-  for (const [A, key] of [[R.armR, lit ? 'blade' : 'armR'], [R.armL, 'armL']]){
+  for (const [A, key] of [[R.armR, !lit ? 'armR' : isGunner() ? 'blade' : hangs(player.saberBladeRoot)], [R.armL, lit && flOff() ? hangs(player.offSaber.root) + 'L' : 'armL']]){
     A.sh.quaternion.slerp(T[key].sh, s);
     A.el.quaternion.slerp(T[key].el, s);
     A.wr.quaternion.slerp(T[key].wr, s);
   }
+  // (straight from a cut into it: the hilt square in the fist too. The guard turns it in the fingers by whatever the wrist hasn't caught up on: anim/ik.js holdAim)
+  if (player._low) for (const m of [flNode(), flOff()]) if (inHand(m)) m.quaternion.slerp(m.userData.restQ, s);
 }
 
 /* the at-ease arms in play (blade put out): the body keeps its own lean into a run (vis), the guard's twist goes, and

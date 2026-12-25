@@ -97,7 +97,7 @@ export function lineStep(e, dt, hero, hp){
     return 1;
   }
   halt(e, dt);
-  if (!e.t.ranged || L.post === 'shield'){ L.knee = L.duck = false; turn(e, L.place.yaw, dt); return 1; }   // (he stands and waits for a hero to come)
+  if (!e.t.ranged || !e.t.boltSpeed || L.post === 'shield'){ L.knee = L.duck = false; turn(e, L.place.yaw, dt); return 1; }   // (he stands and waits for a hero to come: a blade, a thrower of grenades, the one with the light)
   if ((L.t = (L.t || 0) - dt) <= 0){
     L.up = !L.up; L.t = L.up ? rand(F.up[0], F.up[1]) : rand(F.down[0], F.down[1]);
     if (L.up){ pick(e); L.shotT = Math.min(L.shotT || 1, rand(0.3, 0.9)); }

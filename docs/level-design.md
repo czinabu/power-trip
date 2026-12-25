@@ -271,6 +271,8 @@ the one it lost, and it has to be taken back before the walker comes. That is al
 **A gun to a stretch** (the trooper's `lastassault`, kind `battery`): the company is pinned on the beach, and each stretch is held by a gun that
 shells you while it is theirs and them once it is yours (`game/twists/guns.js`). They try to take the guns back (`tries`) before the army goes.
 
+![The trench manned, a stretch of it falling back, the same men under the walker, and a gun being taken at the relay](level-design/moving-front-hoth.jpg)
+
 To put one on another map, add it to `FRONTS`: the stretches, the z of each line, what holds each, and where your men kneel
 afterwards. Heroes' routes keep off those places and lead to its `stops`. The sandbox starts one from BATTLE SIMULATOR
 (`game/sandbox-front.js`), and the arcade deals it (SWARM puts more of them in a row).

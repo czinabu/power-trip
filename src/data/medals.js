@@ -72,6 +72,8 @@ export const MISSION_MEDALS = {
   strike:        { bonus: 'squad' },
   chains:        { bonus: 'evacuees' },
   // the Mandalorian's
+  finding:       { bonus: 'deathless' },
+  'finding-day': { bonus: 'duel' },
   salthollow:    { bonus: 'slice' },
   covert:        { bonus: 'unseen' },
   gallows:       { bonus: 'duel' },
@@ -134,6 +136,7 @@ export const PAR = {
   flee: 30,                       // the way out
   extract: 42,                    // + the ship's own clock: getting to the prize, and getting on
   walker: 80,                     // the walker takedown: three legs tangled, the neck charge, the fall
+  snatch: 45,                     // the day it took Rook (data/rook-taken.js): it takes as long as it takes
   round: 15,
   min: 60,
 };
@@ -157,6 +160,7 @@ function objCost(o, def, S){
     case 'flee': return PAR.flee;
     case 'extract': return (o.time || 45) + PAR.extract;
     case 'walker': return PAR.walker;
+    case 'snatch': return PAR.snatch;
   }
   return 30;
 }

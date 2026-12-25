@@ -28,6 +28,7 @@ export const GROW = { outpost: 80, covert: 80, barge: 80, holdfast: 80, citadel:
    spawn, hazards and doors, and stand across the line to the middle, so they shelter you from the fight.
      style  what they are (world/coverfill.js STYLES): barricade · crates · sandbags · rocks · stone · plates · ice · logs
      big    the battle maps: longer walls, taller stacks, a coarser search
+     sight  (m) nothing tall this near the middle line (x 0): for a room whose far end is there to be seen
    Layouts not listed get none (the walled training rooms and the sandbox rooms, the long chase, the hub). */
 export const COVER_FILL = {
   // the ARC trooper's story
@@ -42,11 +43,13 @@ export const COVER_FILL = {
   canyon:    { style: 'rocks',     hole: 4.5, max: 24 },
   relay:     { style: 'barricade', hole: 4.5, max: 24 },
   // the Mandalorian's story (grown to the trooper's scale: GROW above)
+  crashnight: { style: 'plates',   hole: 6.5, max: 10 },
+  saltflats: { style: 'plates',    hole: 6.5, max: 10 },
   outpost:   { style: 'stone',     hole: 4.5, max: 22 },
   covert:    { style: 'rocks',     hole: 4.5, max: 22 },
   barge:     { style: 'crates',    hole: 4.5, max: 20 },
   holdfast:  { style: 'logs',      hole: 4.5, max: 22 },
-  citadel:   { style: 'barricade', hole: 4.5, max: 20 },
+  citadel:   { style: 'barricade', hole: 4.5, max: 20, sight: 3.6 },
   // the trooper's sandbox room
   hangar:    { style: 'crates',    hole: 5.5, max: 10 },
   // survival's rotation (the campaign arenas every hero fights on)

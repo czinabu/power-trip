@@ -11,6 +11,7 @@
 #handp .hnd-bar i{position:absolute;top:0;bottom:0}
 #handp .hnd-mark{background:rgba(123,255,174,.5)}
 #handp .hnd-core{background:#ffe27a}
+#handp .hnd-bar em{position:absolute;left:0;top:0;bottom:0;width:0;background:#ffe27a;border-radius:6px}
 #handp .hnd-bar b{position:absolute;top:0;bottom:0;width:4px;margin-left:-2px;background:#fff;box-shadow:0 0 6px rgba(255,255,255,.9)}
 #handp[data-q="0"] .hnd-bar{box-shadow:0 0 0 2px #ff7a6a}
 #handp[data-q="1"] .hnd-bar{box-shadow:0 0 0 2px #7bffae}
@@ -18,4 +19,21 @@
 #handp.crowd{color:#ffb0a0}
 #handp.crowd .hnd-bar{opacity:.3}
 body.cutscene #handp{opacity:0 !important}
+/* both hands full (game/held.js, game/snatch.js): the picture, the voice and the needle, and nothing else */
+body.handsfull #hud > :not(#comms,#flash),body.handsfull :is(#boonstrip,#threats,#minimap){opacity:0 !important;transition:opacity .35s}
+body.handsfull #handp{top:auto;bottom:4vh}
+body.handsfull #cxnote{visibility:hidden}
+/* and how to move on from one that can be (ui/moveon.js): a scene's own words for it, in a scene's own place */
+#moveon{position:fixed;right:3vw;top:5vh;transform:translateY(-50%);z-index:4;pointer-events:none;opacity:0;transition:opacity .35s;
+  padding:6px 12px 7px 9px;border-radius:var(--r-lg);background:rgba(8,12,20,.42);font:700 12px/1 var(--font-ui);letter-spacing:2px;color:rgba(230,240,255,.78)}
+#moveon.on{opacity:1}
+#moveon.holding{color:#fff}
+#moveon svg{width:18px;height:18px;vertical-align:-5px;margin-right:8px;transform:rotate(-90deg)}
+#moveon circle{fill:none;stroke-width:2.4}
+#moveon .bg{stroke:rgba(230,240,255,.3)}
+#moveon .fg{stroke:#ffa040;stroke-dasharray:50.27;stroke-dashoffset:50.27;stroke-linecap:round}
+body.cutscene #moveon{opacity:0 !important}
 @media (max-width:900px){#handp{top:auto;bottom:24%}#handp .hnd-bar{width:190px}}
+/* a short screen: at the foot of it, with the words over it (ui/hud-stage.js) */
+@media (max-height:700px){body:not(.handsfull) #handp{top:auto;bottom:44px}}
+@media (max-height:520px){body:not(.handsfull) #handp{bottom:12px}}

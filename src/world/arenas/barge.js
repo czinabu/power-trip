@@ -36,6 +36,9 @@ export const BARGE_SPOTS = {
       { spots: [[18.6, -1.5], [21.5, 2], [23.6, 5.5], [19, -6], [22.5, -10], [20, 6]] },
     ],
     skye: [23.4, -9.6],   // her cell, at the back of Block B
+    // the cell next to it stands open, and empty: whoever was in it has been moved on (who that was: data/trail.js lothal).
+    // z: its middle · w: half its width · deep: from the block's back wall to its own
+    open: { z: -7.4, w: 1.1, deep: 1.9 },
   },
 };
 
@@ -158,13 +161,16 @@ export function buildBargeArena(L){
 function cellBlock(K, sx, cx, front, hx, hz, h, steel, steelD, stripe, bar, dark, red){
   const T = 0.25, z0 = -2 - hz, z1 = -2 + hz, back = cx + sx * hx, fx = front + sx * T;
   const dz = -4, dw = 1.3, dh = 3.3;
-  K.box(back - sx * T, -2, T, hz, h, steel);                                   // the back wall
+  const open = sx > 0 ? BARGE_SPOTS.cells.open : null;
+  if (open) openCell(K, open, back - sx * T, z0, z1, T, h, steel, steelD, bar);   // the back wall, and the one cell in it you can walk into
+  else K.box(back - sx * T, -2, T, hz, h, steel);                              // the back wall
   K.box(cx, z0 + T, hx, T, h, steel); K.box(cx, z1 - T, hx, T, h, steel);       // the ends
   K.box(fx, (z0 + dz - dw) / 2, T, (dz - dw - z0) / 2, h, steel);              // the front, either side of the door
   K.box(fx, (dz + dw + z1) / 2, T, (z1 - dz - dw) / 2, h, steel);
   for (const [a, b] of [[z0, dz - dw], [dz + dw, z1]]) K.deco(new THREE.BoxGeometry(T * 2 + 0.3, 0.3, b - a), steelD, fx, h + 0.15, (a + b) / 2);
   // the cells inside, barred, along the back wall
   for (let z = z0 + 2; z <= z1 - 2; z += 2.6){
+    if (open && Math.abs(z - open.z) < 0.5) continue;
     K.deco(new THREE.PlaneGeometry(2.0, 3.0), dark, back - sx * (T * 2 + 0.02), 1.5, z, 0, sx < 0 ? Math.PI/2 : -Math.PI/2, 0);
     for (let b = -0.8; b <= 0.8; b += 0.4) K.deco(new THREE.CylinderGeometry(0.05, 0.05, 3.0, 5), bar, back - sx * (T * 2 + 0.12), 1.5, z + b);
   }
@@ -180,4 +186,20 @@ function cellBlock(K, sx, cx, front, hx, hz, h, steel, steelD, stripe, bar, dark
   solids.push(solid);
   K.deco(new THREE.BoxGeometry(0.06, 0.25, 0.6), red, fx - sx * 0.34, dh + 0.25, dz).userData.passThrough = true;
   shared.arenaGroup.add(g); addDoor(g, solid, [fx, dz]);
+}
+// Block B's open cell: a gap in the back wall (at x, T thick each way, from z0 to z1), and a steel box behind it. Its bars are
+// up in the lintel, a lamp burns in it, and there is a blanket on the floor
+function openCell(K, { z, w, deep }, x, z0, z1, T, h, steel, steelD, bar){
+  const top = 3, a = z - w, b = z + w, out = x + T, wall = 0.12;
+  K.box(x, (z0 + a) / 2, T, (a - z0) / 2, h, steel); K.box(x, (b + z1) / 2, T, (z1 - b) / 2, h, steel);
+  K.deco(new THREE.BoxGeometry(T * 2, h - top, w * 2), steel, x, top + (h - top) / 2, z); K.slab(x, z, T, w, top, h);
+  for (const s of [-1, 1]) K.box(out + deep / 2, z + s * (w + wall), deep / 2, wall, top + 0.2, steelD);
+  K.box(out + deep + wall, z, wall, w + wall * 2, top + 0.2, steelD);
+  K.deco(new THREE.BoxGeometry(deep + wall * 2, 0.2, w * 2 + wall * 4), steelD, out + deep / 2 + wall, top + 0.3, z); K.slab(out + deep / 2 + wall, z, deep / 2 + wall, w + wall * 2, top + 0.2, top + 0.4);
+  for (let q = -0.8; q <= 0.8; q += 0.4) K.deco(new THREE.CylinderGeometry(0.05, 0.05, 0.5, 5), bar, x - T - 0.06, top - 0.2, z + q);
+  K.deco(new THREE.BoxGeometry(0.1, 0.1, w * 2), bar, x - T - 0.06, top - 0.42, z);
+  K.deco(new THREE.BoxGeometry(0.12, 0.08, 0.7), new THREE.MeshBasicMaterial({ color: 0xffd9a0 }), out + 0.3, top - 0.05, z).userData.noBake = true;
+  const wool = new THREE.MeshStandardMaterial({ color: 0x6a4a38, roughness: 1 });
+  K.deco(new THREE.BoxGeometry(1.5, 0.05, 0.62), wool, out + 1.05, 0.035, a + 0.36).userData.passThrough = true;
+  K.deco(new THREE.BoxGeometry(0.42, 0.13, 0.5), wool, out + 1.55, 0.1, a + 0.38, 0, 0.14, 0).userData.passThrough = true;
 }

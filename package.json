@@ -58,6 +58,8 @@
     "smoke:coop-silent": "node tools/smoke/coop-silent.mjs",
     "smoke:cutscenes": "node tools/smoke/cutscenes.mjs",
     "smoke:closes": "node tools/smoke/closes.mjs",
+    "smoke:rook": "node tools/smoke/rook.mjs",
+    "smoke:coop-rook": "node tools/smoke/coop-rook.mjs",
     "smoke:training": "node tools/smoke/training.mjs",
     "smoke:saber-cast": "node tools/smoke/saber-cast.mjs",
     "smoke:twists": "node tools/smoke/twists.mjs",

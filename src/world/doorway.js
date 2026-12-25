@@ -81,7 +81,8 @@ export function passageHold(pp, r){
 /* ---------- the way out of one place and into the next ----------
    Two ways to cover the change: the screen fades to black (a walk into the dark of a doorway, a retry's quick dip), or the
    old place's last picture stays up, still, while the next is built under it (holdPicture). When the new arena is up, either
-   is wiped off it (ui/wipe.js); a dip just fades back */
+   is wiped off it (ui/wipe.js); a dip just fades back.
+   And a CUT (freezePicture): the old picture doesn't move, and stays until cutTo() takes it away, all at once */
 let veil = null, still = null, plain = false, paint = null;
 function veilEl(){
   if (veil) return veil;
@@ -103,22 +104,25 @@ export function setPaint(fn){ paint = fn; }
 function dropPicture(){ if (veil) stopWipe(veil); if (still){ still.remove(); still = null; } }
 /* keep the picture on screen now, over whatever is built next (false: there's none to keep). It drifts in a hair while it
    holds, which the browser does by itself, so a long build doesn't look like a hang */
-export function holdPicture(){
+export function holdPicture(cut = false){
   if (fadedOut()) return true;
   const el = veilEl(), from = paint && paint();
   if (!from || !from.width) return false;
   dropPicture(); plain = lifting = false;
-  const k = Math.min(1, 1600 / from.width), c = document.createElement('canvas');
+  const k = cut ? 1 : Math.min(1, 1600 / from.width), c = document.createElement('canvas');
   c.width = Math.round(from.width * k); c.height = Math.round(from.height * k);
   try { c.getContext('2d').drawImage(from, 0, 0, c.width, c.height); } catch(e){ return false; }
-  c.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;transition:transform 6s linear;will-change:transform';
+  c.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;' + (cut ? '' : 'transition:transform 6s linear;will-change:transform');
   el.appendChild(c); still = c;
   el.style.zIndex = 3; el.style.transition = 'none'; el.style.opacity = '1';
-  void c.offsetWidth; c.style.transform = 'scale(1.045)';
+  if (cut) pinned = true; else { void c.offsetWidth; c.style.transform = 'scale(1.045)'; }
   return true;
 }
+let pinned = false;
+export const freezePicture = () => holdPicture(true);
+export function cutTo(){ if (!pinned) return; pinned = false; veil.style.transition = 'none'; veil.style.opacity = '0'; dropPicture(); }
 export function liftFade(){
-  if (!veil || veil.style.opacity === '0' || lifting) return;
+  if (pinned || !veil || veil.style.opacity === '0' || lifting) return;
   if (plain || veil.style.opacity !== '1'){ fadeTo(0, FADE_IN); return; }
   // (over everything while it goes: the new place comes on whole, its card with it)
   lifting = true; veil.style.zIndex = 60;

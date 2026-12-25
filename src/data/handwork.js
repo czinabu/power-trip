@@ -5,6 +5,7 @@
 //   beat   a needle sweeps a bar, and F as it crosses the mark jumps the work ahead. A miss lets it slip a little.
 //          A foe right on top of you takes your hands off it: F is your own power again until you clear them
 //   call   one press when everything is ready (the charge you backed away from, the breach the squad is waiting on)
+//   hold   F held down for as long as it takes, and what you are doing moves with it (a helmet lifted off somebody's head)
 // Everything here is in seconds of the job's own `time`, so a mission's numbers mean what they always did.
 // Edit the numbers freely.
 
@@ -15,6 +16,7 @@ export const HAND = {
   give: 0.75, givePerfect: 1.2,      // s of work a press is worth
   slip: 0.5,           // s of work a miss loses
   rest: 0.35,          // s after a press before the needle starts again
+  hold: 1.4, back: 0.5,     // s a hold takes, and s it takes to run all the way back when it is let go
   crowd: 2.6,          // m: a foe this near takes your hands off it
   ask: 0.4,            // s between two presses the host takes from one partner (co-op)
 };
@@ -28,6 +30,20 @@ export const HAND_WORDS = {
   up: { jedi: 'GET HIM UP', mando: 'GET HIM UP', trooper: 'GET HIM UP' },
   lift: { jedi: 'LIFT WITH THEM', mando: 'TAKE THE WEIGHT', trooper: 'TAKE THE WEIGHT' },
   call: { jedi: 'BREACH', mando: 'BLOW IT', trooper: 'CALL THE BREACH' },
+  pry: { jedi: 'CUT THE HINGE', mando: 'PRY IT OPEN', trooper: 'PRY IT OPEN' },   // (the day you found Rook: data/missions-finding.js)
+  notch: { jedi: 'CUT HIS LINE', mando: 'CUT HIS LINE', trooper: 'CUT HIS LINE' },
+  knock: { jedi: 'KNOCK ON IT', mando: 'KNOCK ON IT', trooper: 'KNOCK ON IT' },
+  line: { jedi: 'REACH FOR HIM', mando: 'THROW YOUR LINE', trooper: 'THROW A LINE' },   // (the day it took him: data/rook-taken.js)
+  hold: { jedi: 'PULL', mando: 'PULL', trooper: 'PULL' },
+  bucket: { jedi: 'PICK IT UP', mando: 'PICK IT UP', trooper: 'PICK IT UP' },
+  look: { jedi: 'LOOK', mando: 'LOOK', trooper: 'LOOK' },   // (what he left behind him, from here on: data/trail.js)
+  listen: { jedi: 'LISTEN', mando: 'LISTEN', trooper: 'LISTEN' },
+  tapback: { jedi: 'KNOCK BACK', mando: 'KNOCK BACK', trooper: 'KNOCK BACK' },
+  memory: { jedi: 'TAKE ITS MEMORY', mando: 'TAKE ITS MEMORY', trooper: 'TAKE ITS MEMORY' },
+  knockgate: { jedi: 'KNOCK', mando: 'KNOCK', trooper: 'KNOCK' },
+  kneel: { jedi: 'KNEEL', mando: 'KNEEL', trooper: 'KNEEL' },   // (the day you bring him home: data/homecoming.js)
+  helmoff: { jedi: 'LIFT IT OFF', mando: 'LIFT IT OFF', trooper: 'LIFT IT OFF' },
+  helmon: { jedi: 'PUT IT ON HIM', mando: 'PUT IT ON HIM', trooper: 'PUT IT ON HIM' },
 };
 
 /* DOORS (a breach objective): each hero opens one their own way, by whoever worked it last

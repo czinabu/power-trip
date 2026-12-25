@@ -47,6 +47,7 @@ import { wheelKeyDown, wheelKeyUp, wheelLook, wheelPickMate, wheelCancel, wheelO
 import { giveOrder } from '../allies/squad.js';
 import { interactTap } from '../game/interact.js';
 let fInteract = false;   // this F press went to a prompt (see the keydown below)
+export function spendF(){ fInteract = true; keys.f = false; }   // …or was held for something, and has done it: nothing else fires until it is let go
 import { pingHere } from '../net/ping.js';
 import { noteFlick } from '../player/jedi/cutaim.js';
 import { noteGuardFlick } from '../player/jedi/guardline.js';
@@ -61,7 +62,7 @@ import { stagedOn } from './killcam.js';
 // is a cut primed that should leave from behind a held guard (the mousedown below)?
 const answerReady = () => player.riposteT > 0 || G.gt < (player.feintUntil || 0)
   || (player.grounded && !!player.momentum && player.momentum.kind === 'overflip' && G.gt <= player.momentum.until);
-const inputActive = () => !G.cutscene && !G.cardUp && !G.sbPlan && (document.pointerLockElement === renderer.domElement || (shared.lockFallback && G.mode === 'play'));   // (a cutscene takes no fight input)
+const inputActive = () => !G.cutscene && !G.cardUp && !G.sbPlan && !shared.handsFull && (document.pointerLockElement === renderer.domElement || (shared.lockFallback && G.mode === 'play'));   // (a cutscene takes no fight input)
 document.addEventListener('mousemove', (e) => {
   if (!inputActive()) return;
   if (wheelLook(e.movementX, e.movementY)) return;   // the squad's command wheel is up: the mouse points at an order (allies/wheel.js)
@@ -209,6 +210,7 @@ document.addEventListener('keydown', (e) => {
     if (fInteract) return;
     if (!e.repeat && interactTap()){ fInteract = true; return; }
   }
+  if (shared.handsFull && G.mode === 'play' && k !== 'p' && k !== 'm' && k !== 'escape' && k !== 'tab'){ if (k === 'f') keys.f = true; return; }   // both hands on something (game/held.js, game/snatch.js): F is all there is. It went to its prompt above, or it is held to move on
   if (k === 'e' && !e.repeat && lastBlowPress()) return;   // (E ends a beaten boss too)
   keys[k] = true;
   if (k === 'alt'){

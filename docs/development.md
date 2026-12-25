@@ -120,7 +120,8 @@ number, so two players in co-op stand level whatever they have won.
   pick it up by themselves.
 - *Something new to count* (a kind of win) also needs a row in `src/data/prize-rows.js`.
 - *What the maps hide* depends on the hero (`src/data/finds.js`): the Jedi's holocrons and kyber, the Mando's lost beskar and
-  lockboxes, the trooper's fallen brothers and supply caches, all at the same spots (`src/data/secrets.js`).
+  lockboxes, the trooper's fallen brothers and supply caches, all at the same spots (`src/data/secrets.js`). The game picks
+  the spots itself; where a rock is drawn wider than what stops you, add it to the map's `keepOff` so none ends up inside it.
 
 `npm run smoke:prizes` checks the page, what each prize asks, and that an older profile keeps everything it had.
 

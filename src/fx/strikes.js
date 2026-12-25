@@ -25,6 +25,7 @@ import { event } from '../audio/events.js';
 import { shipGeo, glowMat } from '../world/warfront.js';
 import { squadDuck, squadCheer } from '../allies/squad-react.js';
 import { playerPos } from '../player/helpers.js';
+import { groundFire, updateGroundFire, resetTeachings } from '../player/teachings/mando.js';
 
 const queue = [];   // { t, fn }
 const at = (t, fn) => queue.push({ t, fn });
@@ -34,6 +35,7 @@ export function strikeFx(d){
   if (d.k === 'art') artillery(d);
   else if (d.k === 'gun') gunship(d);
   else if (d.k === 'br') breach(d);
+  else if (d.k === 'fire') groundFire(d.x, d.z, Math.min(3, d.r), Math.min(8, d.t), false, 0, d.y);   // (a partner's SCORCHED GROUND: player/teachings/mando.js)
   else if (d.k === 'ion') ion(V3(d.x, d.y || 0, d.z), d.r);
 }
 
@@ -45,6 +47,7 @@ function artillery(d){
   for (const [x, z, t] of d.s){
     at(Math.max(0, t - 0.8), () => S.incoming(V3(x, 0.5, z), Math.min(t, 0.8), false));   // (ours, coming in)
     at(Math.max(0, t - 0.16), () => shell(x, z));
+    if (d.big){ at(Math.max(0, t - 0.12), () => shell(x + 0.5, z)); at(Math.max(0, t - 0.14), () => shell(x - 0.4, z + 0.3)); at(t, () => { shake(V3(x, 0, z), 1.6, 60); groundRing(V3(x, 0.1, z), 0xffc890, d.r + 3, 0.5, 0.8); S.boom(V3(x, 0, z), 1.6); }); }   // (HAMMERFALL: data/teachings.js)
     at(t, () => crater(V3(x, 0, z), d.r));
   }
 }
@@ -181,11 +184,12 @@ function strafed(p, R){   // a stitched line: small sharp hits, green at the hea
 }
 
 export function updateStrikeFx(dt){
+  updateGroundFire(dt);
   for (let i = queue.length - 1; i >= 0; i--){ const q = queue[i]; if ((q.t -= dt) <= 0){ queue.splice(i, 1); q.fn(); } }
   for (let i = live.length - 1; i >= 0; i--){
     const L = live[i]; L.t += dt;
     if (L.t >= L.T){ live.splice(i, 1); L.end(); } else L.step(L.t / L.T, L.t, dt);
   }
 }
-export function resetStrikeFx(){ queue.length = 0; for (const L of live) L.end(); live.length = 0; }
+export function resetStrikeFx(){ resetTeachings(); queue.length = 0; for (const L of live) L.end(); live.length = 0; }
 export const strikesLive = () => ({ queue: queue.length, live: live.length });   // (the smoke tests)

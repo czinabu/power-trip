@@ -20,7 +20,7 @@ import './story-log-ui.js';   // STORY LOG on the pause screen
 import { startLevel, retryLevel, retryIsBoss, startCoopCampaign } from '../game/flow.js';
 import { coopRun } from '../net/run.js';
 import { startEndless } from '../game/survival.js';
-import { startTutorial, retryTutorial, skipStep, setTrainingExit, setStoryReturn, trainingDone, openLessonBoard, trainOnForm } from '../game/tutorial.js';
+import { startTutorial, retryTutorial, skipStep, setTrainingExit, setStoryReturn, trainingDone, openLessonBoard, trainOnForm, trainOnLesson } from '../game/tutorial.js';
 import { setTrainHook } from '../game/meditation.js';
 import { startMission, startCoopMission, retryMission, retryPhase, missionTitle } from '../game/mission.js';
 import { isArcadeId, randomArcadeId } from '../data/arcade.js';
@@ -1175,6 +1175,12 @@ export function hubLaunch(mode, mid){
   if (mode === 'campaign') pickUpSavedRun();
   beginFromMenu();
   return true;
+}
+// a master's lesson (PROFILE > MASTERS: ui/teachings-ui.js): the training grounds, opening on it, from the hub or the menu
+export function trainWith(id){
+  trainOnLesson(id);
+  if (G.hub){ hubLaunch('training'); return; }
+  if (setModeSel('training')) launchFromMenu();
 }
 // an open zone (game/zone.js): straight in from a hub's station, no forms page or armory first (it hands out the kit your
 // rank carries, and you leave by its shuttle)

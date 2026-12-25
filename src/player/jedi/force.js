@@ -40,6 +40,7 @@ import { floorCost, baseCost } from '../../data/force-level.js';
 import { flowCastMul, noteFlowCast } from './flowcast.js';
 import { roomShove } from '../../world/loose.js';
 import { LOOSE } from '../../data/room-react.js';
+import { breathOut, breathing, sendRound, flyRound, callBack, spearFx } from '../teachings/jedi.js';
 
 /* trigger the off-hand reaching gesture used by every Force power */
 // a Jedi power's Force cost after the survival cost cuts (ATTUNEMENT, DEEP RESERVES, FORCE NEXUS) — the same
@@ -87,7 +88,8 @@ export function forcePush(){
   if (player.atkT > 0) cancelSwing();   // flow straight out of a saber swing into the shove
   if (flow){ player.palmT = 0; player.palm = null; player.palmQueued = false; player.lastPalmHit = -9; floater(playerPos(), 'PALM PUSH', '#7fd4ff'); tutEvent('palmPush'); }
   player.force -= cost; player.cds.push = A.cd * (st.cdMult || 1); trainAbility('push');
-  if (hooks.power) hooks.power('push', st.blade, A.range * 0.5);   // co-op: the partner sees the shove
+  const spear = A.taught === 'spear';   // (GENERAL KAST's: long and narrow, data/teachings.js)
+  if (hooks.power) hooks.power(spear ? 'spear' : 'push', st.blade, A.range * 0.5);   // co-op: the partner sees the shove
   faceAbilityAim(A.range);                          // square up to the threat before the shove
   let f = fwd();
   const pp = playerPos();
@@ -106,14 +108,15 @@ export function forcePush(){
   G.shake = Math.max(G.shake, 0.3);
   castGesture('push', 0.28);                       // off-hand palm-thrust
   gust(pp.clone().addScaledVector(aim.dir, 1.4).setY(pp.y + 1), 4, 14, 0.35);   // the air kicks back off the shove: his robes blow (fx/wind.js)
-  spawnPushWave(pp.clone(), aim.dir.clone(), col, 0.6);  // a modest shove out of the palm (both palms, holstered)
+  if (spear) spearFx(aim.dir.clone(), A.range, col);
+  else spawnPushWave(pp.clone(), aim.dir.clone(), col, 0.6);  // a modest shove out of the palm (both palms, holstered)
   const cosLim = Math.cos(A.angle);
   let pushed = 0;
   for (const e of enemies){
     if (e.dead || e.converted || e.state === 'spawn') continue;
     TMP.subVectors(e.group.position, pp); TMP.y = 0;
     const d = TMP.length();
-    if (!inAim(e, aim, A.range, cosLim, 0.14)) continue;   // any of the body in the cone; a foe in the air only when aimed up at
+    if (!inAim(e, aim, A.range, cosLim, spear ? 0.34 : 0.14)) continue;   // (the Spear goes on through whoever is behind the one aimed at) any of the body in the cone; a foe in the air only when aimed up at
     if (d < 0.05) TMP.copy(f);
     TMP.normalize();
     const close = flow && d < FL.near;
@@ -135,7 +138,7 @@ export function forcePush(){
   for (const b of bolts){
     if (b.friendly) continue;
     TMP.subVectors(b.mesh.position, pp); TMP.y = 0;
-    if (TMP.length() < A.range && TMP.normalize().dot(f) > cosLim - 0.2){
+    if (TMP.length() < A.range && TMP.normalize().dot(f) > cosLim - (spear ? 0 : 0.2)){
       b.friendly = true; b.dir.negate(); b.dmg = 20; b.mesh.material.color.setHex(0x66ccff);
     }
   }
@@ -157,6 +160,7 @@ export function forcePush(){
     floater(shared.boss.group.position, 'RESISTED', '#aa7788');
   if (G.duel && duelHooks.power) duelHooks.power('push', aim, A);   // DUEL MODE: the other fighter, if the cone has them (net/pvp.js)
   if (pushed >= 4) floater(pp, 'CROWD CLEARED', '#7fd4ff');
+  if (spear && pushed) tutEvent('speared', { n: pushed });
 }
 
 /* JUMP ATTACK (X) — the Jedi's plunging saber strike (it took over the old Force Slam's unlock and mastery). In the
@@ -298,6 +302,11 @@ export function stowHandSaber(away){
 export function saberThrow(){
   const A = abil('throw');
   const cost = fcost(A.cost, 'throw');
+  // SERA QUILL's: the blade circles him, and throwing again calls it home (data/teachings.js)
+  if (A.taught === 'circle' && G.mode === 'play' && (shared.saberProj && shared.saberProj.orbit)){
+    if (G.gt - shared.saberProj.at > 0.25) for (const sp of [shared.saberProj, shared.offProj]) if (sp && sp.orbit) callBack(sp);
+    return;
+  }
   if (!G.unlocked.throw || player.force < cost || shared.saberProj || G.mode !== 'play') return;
   // JAR'KAI throws one saber at a time: the left one first while the right fights on, then the right one too
   // (the left one still cooling down from its own throw: the right one goes instead)
@@ -313,6 +322,7 @@ export function saberThrow(){
     offThrown.rotation.set(0, 0, Math.PI/2); offThrown.position.copy(start); offThrown.visible = true;
     player.offAway = true;
     shared.offProj = { mesh: offThrown, dir: aim.dir.clone(), traveled: 0, returning: false, hitSet: new Set(), off: true, at: G.gt };
+    if (A.taught === 'circle') sendRound(shared.offProj);
     S.swing();
     return;
   }
@@ -333,6 +343,7 @@ export function saberThrow(){
   m.visible = true;
   stowHandSaber(true);
   shared.saberProj = { mesh: m, dir: aim.dir.clone(), traveled: 0, returning: false, hitSet: new Set(), at: G.gt };
+  if (A.taught === 'circle') sendRound(shared.saberProj);
   S.swing();
 }
 export function updateSaberThrow(dt){
@@ -362,8 +373,9 @@ function caughtOnTheRun(sp, pp){
 function flyThrown(sp, dt){
   const A = abil('throw');
   const pp = playerPos();
-  if (caughtOnTheRun(sp, pp)) return;
-  if (!sp.returning){
+  if (!sp.orbit && caughtOnTheRun(sp, pp)) return;
+  if (sp.orbit) flyRound(sp, dt);
+  else if (!sp.returning){
     sp.mesh.position.addScaledVector(sp.dir, A.speed * dt);
     sp.traveled += A.speed * dt;
     // it turns back at the end of its reach, or where it meets the floor or a prop (thrown down at the deck, it skips back)
@@ -393,6 +405,7 @@ function flyThrown(sp, dt){
     inkSprite({ pos: sp.mesh.position, normal: V3(0, 1, 0), shape: 'ring', inner: 0.12, color: stance().blade, size: [1.8, 1.8],
                 life: 0.09, steps: 2, op: 0.55, coreW: 0.2, inkW: 0.1 });
   }
+  if (sp.orbit) return;   // (its cuts are its own: flyRound)
   for (const e of enemies){
     if (e.dead || e.converted || sp.hitSet.has(e)) continue;
     if (distToBody(e, sp.mesh.position) < 1.0){   // the spinning blade's disc touches the body
@@ -533,12 +546,13 @@ export function barrierShove(power, knock){
 }
 export function forceBarrier(){
   const A = abil('barrier');
+  if (breathing() && G.mode === 'play'){ if (G.gt - player.barrierAt > 0.3) breathOut(); return; }   // TARN ODO's: pressed again, it lets go of what it kept
   const cost = fcost(A.cost, 'barrier');
   if (!G.unlocked.barrier || player.cds.barrier > 0 || player.force < cost || G.mode !== 'play') return;
   // the cooldown only starts once the bubble drops, so uptime can never reach 100% (Ataru's −35% cooldown plus
   // mastery used to let a 4.5s, 80% bubble come back every 4.6s — permanent near-immunity)
   player.force -= cost; player.cds.barrier = A.cd * cdMul(stance(), 'barrier') + A.dur; trainAbility('barrier');
-  player.barrierT = A.dur; player.barrierAt = G.gt;   // (a blow in the first beat is thrown back: player/damage.js)
+  player.barrierT = A.dur; player.barrierAt = G.gt; player.breath = 0;   // (a blow in the first beat is thrown back: player/damage.js)
   ensureBarrierMesh();
   castGesture('push', 0.3);
   const pp = playerPos(), col = 0x6fd0ff;
@@ -553,7 +567,7 @@ export function forceBarrier(){
   G.shake = Math.max(G.shake, 0.4);
   barrierShove(0.7, A.castKnock);   // CAST — a firm shove clears space around you as the bubble snaps up
   S.push(); S.barrier();
-  floater(pp, 'FORCE BARRIER', '#bfe8ff');
+  floater(pp, A.taught ? 'HELD BREATH' : 'FORCE BARRIER', '#bfe8ff');
 }
 
 /* FORCE MEND — CHANNEL the Force inward to knit your wounds. A ~0.7s wind-up (a clear, committed "patch up in

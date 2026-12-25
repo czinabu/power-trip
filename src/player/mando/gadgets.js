@@ -31,6 +31,7 @@ import { spendJetCharge } from './mobility.js';
 import { gunKick } from '../anim/gun-weight.js';
 import { tryOpening, dragFire, shotOut, watchThrow } from './pairings.js';
 import { addFlow, marks, clearShot } from '../gunner-flow.js';
+import { standWatch, flyWatch, setWatch, bootsLand } from '../teachings/mando.js';
 
 // BACTA STIM (G) — the Mando's mirror of Force Mend: a quick injector channel that restores the same big chunk of
 // vitality (reuses the mendT channel + mendComplete). Steep Force + long cooldown; locked against HUNTER'S CREED.
@@ -183,7 +184,8 @@ export function updateRockets(dt){
 export function whistlingBirds(){
   const A = abil('birds');
   if (!G.unlocked.birds || player.cds.birds > 0 || player.force < aCost(A.cost)) return;
-  if (!birdMarks(A).length){ if (G.gt - player.lastWinded > 0.4){ player.lastWinded = G.gt; floater(playerPos(), 'NO MARK', '#ff9a66'); sfx(160, 0.08, 'square', 0.03, 120); } return; }
+  const watch = A.taught === 'watch';   // BRAKKA's: they circle him and need no marks (data/teachings.js)
+  if (!watch && !birdMarks(A).length){ if (G.gt - player.lastWinded > 0.4){ player.lastWinded = G.gt; floater(playerPos(), 'NO MARK', '#ff9a66'); sfx(160, 0.08, 'square', 0.03, 120); } return; }
   player.force -= aCost(A.cost); player.cds.birds = A.cd; player.aiming = 0.6; trainAbility('birds');
   gadgetPose('birds');
   sfx(1400, 0.16, 'sine', 0.025, 2300);   // the tubes charge as the wrist comes level
@@ -193,7 +195,7 @@ function launchBirds([gp]){
   if (G.mode !== 'play') return;
   const A = abil('birds'), pp = playerPos();
   // the marked foes, a bird each in turn: they pile onto one only if it's the only one marked
-  const foes = birdMarks(A);
+  const watch = A.taught === 'watch', foes = watch ? [] : birdMarks(A);
   for (const e of foes){ const c = chestPos(e); inkSprite({ pos: V3(c.x, c.y, c.z), shape: 'ring', inner: 0.86, color: 0xbfe8ff, size: [1.5, 0.7], life: 0.3, steps: 3, coreW: 0.3, inkW: 0.2 }); }
   // the swarm leaves the launcher on his left vambrace (fx/palms.js) in a fan, then each bird finds its mark
   for (let i = 0; i < A.count; i++){
@@ -202,10 +204,11 @@ function launchBirds([gp]){
     scene.add(m);
     const a = Math.random()*Math.PI*2;
     birds.push({ mesh: m, vel: V3(Math.cos(a)*7, rand(7,11), Math.sin(a)*7), life: 2.6, armed: 0.28, tgt: foes.length ? foes[i % foes.length] : null });
+    if (watch) standWatch(birds[birds.length - 1], i, A.count, A);
   }
   inkSprite({ pos: gp, shape: 'star', points: 6, sharp: 0.2, color: 0xbfe8ff, size: [0.15, 0.5], life: 0.1, steps: 2, coreW: 0.45 });
   S.zap(); sfx(2200, 0.18, 'sine', 0.05, 1400); sfx(1700, 0.22, 'sine', 0.04, 900);
-  floater(pp, 'WHISTLING BIRDS', '#bfe8ff');
+  floater(pp, watch ? 'THE WATCH' : 'WHISTLING BIRDS', '#bfe8ff');
 }
 /* THE MARKS — sweep the reticle over foes in clear sight and the birds will know them for a few seconds (data/mando.js
    birds: sweep, keep, range); the pips on the slot count them (ui/hud.js). Nothing swept: whoever is nearest the reticle. */
@@ -227,8 +230,10 @@ export function birdMarks(A = abil('birds')){
 }
 export function updateBirds(dt){
   paintBirds(dt);
+  const W = birds.length && abil('birds'); if (W && W.watch) setWatch(dt, W);
   for (let i = birds.length-1; i >= 0; i--){
     const bd = birds[i]; bd.life -= dt; bd.armed -= dt;
+    if (bd.watch && W.watch && flyWatch(bd, dt, W)) continue;   // on its round (player/teachings/mando.js)
     if (bd.armed <= 0){
       // pick / keep a living target, steer toward it
       if (!bd.tgt || bd.tgt.dead || bd.tgt.converted){
@@ -254,7 +259,9 @@ export function updateBirds(dt){
     let victim = null;
     if (!hit) for (const e of enemies){ if (e.dead || e.converted) continue; const h = sweepHit(e, bd.prev, bd.mesh.position, 0.2); if (h){ bd.mesh.position.lerpVectors(bd.prev, bd.mesh.position, h.t); hit = true; victim = e; break; } }
     if (!hit && shared.boss && shared.boss.hp > 0 && bd.mesh.position.distanceTo(shared.boss.group.position.clone().setY(bd.mesh.position.y)) < 1.7){ hit = true; victim = shared.boss; }
+    if (hit && bd.fizz){ sparks(bd.mesh.position, 0x9fd6ff, 3, 4, { life: 0.2 }); scene.remove(bd.mesh); birds.splice(i, 1); continue; }   // (spent on its round: no blast)
     if (hit){
+      if (bd.guard && victim) tutEvent('birdWatch', { foe: victim });
       const A = abil('birds'), p = bd.mesh.position.clone();
       explosion(p, abil('birds').radius * 0.45, false);
       blastMarks(p, abil('birds').radius * 0.45);   // scorched plates, some torn off (enemies/scars.js)
@@ -398,7 +405,8 @@ export function grappleHook(){
   const pp = playerPos(), hit = grappleTarget(A);
   if (!hit){ if (G.gt - player.lastWinded > 0.4){ player.lastWinded = G.gt; floater(pp, 'NO ANCHOR', '#ff9a66'); } return; }
   player.force -= aCost(A.cost); player.cds.grapple = A.cd; player.aiming = 0.6; trainAbility('grapple');
-  const yank = !!hit.tgt && !anchored(hit.tgt);   // light foes get yanked TO you; heavy/boss/cover reel YOU in
+  const yank = !!hit.tgt && !anchored(hit.tgt) && A.taught !== 'boots';   // (SKYE's always takes HIM there: data/teachings.js)
+  // light foes get yanked TO you; heavy/boss/cover reel YOU in
   // `wait`: the wrist's flick, then the line's flight, before anything is hauled
   player.grappleActive = { tgt: hit.tgt, tgtPt: hit.pt, yank, t: -(A.snap + hit.pt.distanceTo(pp) / A.line), snap: A.snap, fly: hit.pt.distanceTo(pp) / A.line };
   gadgetPose(yank ? 'yank' : 'reel');
@@ -460,7 +468,11 @@ export function updateGrapple(dt){
   } else {
     // reel the player toward the anchor
     TMP.set(anchor.x - pp.x, 0, anchor.z - pp.z); const d = TMP.length();
-    if (d < 2.2 || G2.t > 0.7){ player.grappleActive = null; player.vel.multiplyScalar(0.4); return; }
+    if (A.taught === 'boots' && live){
+      if (d < 2.4 && Math.abs(anchor.y - pp.y - 1.2) < 2.6){ player.grappleActive = null; bootsLand(G2.tgt, A); return; }
+      if (anchor.y - pp.y > 2.2) player.vy = Math.max(player.vy, A.kick.up);   // (up at one in the air)
+    }
+    if (d < 2.2 || G2.t > (A.taught === 'boots' ? 1.3 : 0.7)){ player.grappleActive = null; player.vel.multiplyScalar(0.4); return; }
     TMP.normalize(); player.vel.addScaledVector(TMP, A.pullSpeed * dt * 4);
     player.vy = Math.max(player.vy, 3.5);   // a little lift so you clear ledges
     if (Math.random() < 0.5) burst(V3(pp.x, pp.y+1.2, pp.z), 0x9fd6ff, 1, 3, 2, 0.5);

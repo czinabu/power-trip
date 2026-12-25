@@ -88,10 +88,10 @@ function updateJoins(){
 
 /* ---------------- SET OFF ---------------- */
 // `e` is under ion or a scan for `secs` s (abilities.js; `remote`: a guest's, put on the host's foe)
-export function primeFoe(e, kind, secs, remote){
+export function primeFoe(e, kind, secs, remote, mark){   // (mark: a scan's own, when it isn't the ordinary one's: KILL ORDER)
   if (kind === 'ion'){ e.ionT = G.gt + secs; e.ionAt = G.gt; }
-  else { e.scanT = G.gt + secs; e.scanAt = G.gt; if (remote) e.scanMul = TROOPER.scan.mark; }
-  if (e.net && !remote && hooks.setup) hooks.setup({ k: kind, n: e.nid, s: secs });
+  else { e.scanT = G.gt + secs; e.scanAt = G.gt; if (remote) e.scanMul = mark || TROOPER.scan.mark; }
+  if (e.net && !remote && hooks.setup) hooks.setup({ k: kind, n: e.nid, s: secs, m: mark });
 }
 function setupOf(e){
   const arm = SETUPS.setOff.arm;

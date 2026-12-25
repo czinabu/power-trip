@@ -60,8 +60,9 @@ export function startSandbox(opts){
   if (again) frontBegin();
 }
 // THE MOVING FRONT from the panel (game/sandbox-front.js): on its own map, the hero back where the army stands
-export function sandboxFront(){
-  if (!G.sandbox || !mapOffered(SF.map)) return;
+export function sandboxFront(map = 'grassland'){
+  if (!G.sandbox || !mapOffered(map)) return;
+  frontEnd(); SF.map = map;
   if (SB.map !== SF.map) setSandboxMap(SF.map); else { sandboxClear(); placeHero(); regroupSquad(); }
   battleMapChanged(); frontBegin();
 }

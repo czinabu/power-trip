@@ -98,6 +98,8 @@ export function buildIcefrontArena(L){
 
   // ---- the TRENCH LINES — packed-snow berms topped with sandbags ----
   for (const w of [...PLAN.rear, ...PLAN.forward]) F.wall(w, { body: snowD, cap: bag }, { bags: true });
+  // a FIRING STEP along the back of each: boards to stand up on and shoot over the bags (and what gets the men of a front up there: game/front.js)
+  for (const [x, z, hl, , ax] of [...PLAN.rear, ...PLAN.forward]) if (ax) K.box(x, z + 1.15, hl - 0.15, 0.6, 0.3, plank, { climbable: true, step: true });
   // turret emplacements on the rear line
   for (const x of [-32, 32]){ K.box(x, 34, 0.7, 0.6, 0.8, metalD, { y: 1.3 }); K.deco(new THREE.CylinderGeometry(0.12, 0.12, 2, 6), metalD, x, 1.9, 33, Math.PI/2, 0, 0); solids.push({ x, z: 33, hx: 0.15, hz: 1.0, h: 2.05, box: true }); }   // the gun barrel
   // the snow knolls on the flanks between the lines

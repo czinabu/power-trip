@@ -5,6 +5,7 @@
 // guest is sent them in the mission's snapshot (twistSnap / twistSync) and plays the same ones, so both screens see the
 // same shell land on the same spot, and each hero takes its own hits. Foes only take theirs on the host.
 
+import { frontBlast } from '../front.js';
 import * as THREE from 'three';
 import { scene } from '../../engine/renderer.js';
 import { G, player, enemies, heroKey } from '../../state.js';
@@ -187,6 +188,7 @@ defineEvent('blast', {
       if (p.from){ S.foeShot(V3(...p.from), 'cannon', false); e.tracer = mesh(e, beamMesh(p.col ?? 0xffc46a, 0.08, 0.9)); layBeam(e.tracer, { x: p.from[0], y: p.from[1], z: p.from[2] }, at); }
       if (p.dmg && meIn(p.x, p.z, p.r)){ hurtMe(p.dmg, p.x, p.z); shoveMe(7, p.x, p.z, 4); }
       if (p.foe) foesIn(p.x, p.z, p.r, (f) => hurtFoe(f, p.foe, p.x, p.z, 9));
+      frontBlast(p.x, p.z, p.r * 0.75);   // (the men of a front it lands among)
       if (!TW.guest && !p.ally) blastAllies(at, p.r, (p.dmg || 0) * 0.6);
       return true;
     }

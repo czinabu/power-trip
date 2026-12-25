@@ -75,6 +75,19 @@ export function hopping(e, dt){
   if (!H.end){ e.legMode = null; puff(V3(p.x, p.y + 0.1, p.z), 0xb0a898, 1.6, 0.4, V3(0, 0.5, 0)); SFX.land(0.5); }
   return false;
 }
+// a step toward a hero at (x, z), at `speed`, stopping `reach` short: straight at them if the way is clear, round whatever
+// is between if it isn't (a foe walked straight at you stands against a post for ever)
+export function closeOn(e, x, z, reach, speed, dt){
+  const p = e.group.position, d = Math.hypot(x - p.x, z - p.z);
+  if (d <= reach) return;
+  let tx = x, tz = z, room = d - reach;
+  if (!navLineClear(p.x, p.z, x, z, 0)){
+    const r = navRoute(p.x, p.z, x, z), q = r && r.find(c => Math.hypot(c[0] - p.x, c[1] - p.z) > 0.3);
+    if (q && q !== r[r.length - 1]){ tx = q[0]; tz = q[1]; room = Infinity; }
+  }
+  const l = Math.hypot(tx - p.x, tz - p.z) || 1, v = Math.min(room, l, speed * dt) / l;
+  p.x += (tx - p.x) * v; p.z += (tz - p.z) * v;
+}
 // open ground `near` to `far` metres from (x, z) that can be walked to from there, on the same level: straight across if
 // there is any, and away from the edge. `want(x, z)`: → a score, lower is better (none: any will do)
 export function openSpot(x, z, near, far, want){

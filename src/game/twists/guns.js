@@ -1,9 +1,10 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
-// THE GUNS (the Last Assault's beach): the emplacements aren't just posts, they're firing, and the ones you haven't taken
+// THE GUNS (the Last Assault's beach): the emplacements aren't just posts, or what holds a front's rows (game/front.js), they're firing, and the ones you haven't taken
 // yet are firing at you: a ring where the round will land, a tracer down from the gun, then the hit. Take a gun and
 // the squad swings it round: from then on it shells the foes at the next one for you. The first round lands short.
 //   first: seconds before the first round · every: seconds between rounds from each live gun · ours: seconds between
 //   rounds from each gun of ours · r, fuse, dmg, foeDmg: each round's · line: { … } · ourLine: when the first is ours
+import { frontGuns } from '../front.js';
 import { TW, ev, line, words, pickHero, foesIn } from './kit.js';
 import { V3, rand } from '../../utils.js';
 import { showBanner } from '../../ui/banners.js';
@@ -16,20 +17,25 @@ export default {
   update(tw, dt, ctx){
     TW.k = Math.min(1, TW.k + dt * 0.25);
     if (ctx.guest || !ctx.o || !ctx.s) return;
-    const S = TW.s, posts = ctx.o.posts, k = ctx.s.k || 0, cur = posts[Math.min(k, posts.length - 1)].at;
+    // each gun: where, and whose. A front's can be taken in any order, and taken back
+    const S = TW.s, front = ctx.o.kind === 'front', now = ctx.s.k || 0, posts = front ? frontGuns() : ctx.o.posts.map((g, i) => ({ at: g.at, ours: i < now, next: i === now }));
+    if (!posts.length) return;
+    const k = posts.filter(g => g.ours).length, left = posts.filter(g => !g.ours);
     // a gun of ours for the first time: the squad turns it
-    if (k > S.ours){
-      S.ours = k;
-      if (k < posts.length) showBanner('GUN TURNED', words(tw.ourLine, 'It\'s shelling the next one for you.'), 3, { twist: 1, kicker: 'OURS NOW' });
+    if (k !== S.ours){
+      const first = k > S.ours && !S.told; S.ours = k; if (k) S.told = true;
+      if (k < posts.length && (first || !front && k)) showBanner('GUN TURNED', words(tw.ourLine, 'It\'s shelling the next one for you.'), 3, { twist: 1, kicker: 'OURS NOW' });
     }
     posts.forEach((g, i) => {
-      if (S.next[i] == null) S.next[i] = i === k ? (tw.first ?? 5) : i > k ? (tw.first ?? 5) + 2 + i * 1.7 : 2;
+      if (S.next[i] == null) S.next[i] = g.ours ? 2 : g.next || (front && !i) ? (tw.first ?? 5) : (tw.first ?? 5) + 2 + i * 1.7;
       if ((S.next[i] -= dt) > 0) return;
       const [gx, gz] = g.at, from = [gx, MUZZLE, gz];
-      if (i < k){
+      if (g.dead) return;   // (nobody at it just now)
+      if (g.ours){
         // ours: on the foes at the post the squad is going for, if there are any
         S.next[i] = (tw.ours ?? 4.5) * rand(0.85, 1.15);
-        let best = null; foesIn(cur[0], cur[1], 9, (f, fp) => { if (!best) best = fp; });
+        const to = left.sort((a, b) => Math.hypot(a.at[0] - gx, a.at[1] - gz) - Math.hypot(b.at[0] - gx, b.at[1] - gz))[0];
+        let best = null; if (to) foesIn(to.at[0], to.at[1], 9, (f, fp) => { if (!best) best = fp; });
         if (best) ev('blast', { x: best.x + rand(-1, 1), z: best.z + rand(-1, 1), r: (tw.r ?? 3) + 0.4, fuse: tw.fuse ?? 1.8, dmg: 0, foe: (tw.foeDmg ?? 60) * 1.3, col: 0x5ab8ff, from, ally: 1 });
         return;
       }

@@ -249,7 +249,7 @@ export function solidAt(x, y, z){
 // (rubble: true counts out what fell in this fight, which goes when the floor is needed: boss/vexis-room.js sweepLane)
 export function spotBlocked(x, z, margin, rubble){
   for (const c of solids){
-    if (c.mound || c.y0 || (rubble && c.fallen)) continue;   // a body can stand on a hill, or under a slab
+    if (c.mound || c.y0 || c.step || (rubble && c.fallen)) continue;   // a body can stand on a hill, on a trench's firing step, or under a slab
     if (c.box){
       const nx = clamp(x, c.x - c.hx, c.x + c.hx), nz = clamp(z, c.z - c.hz, c.z + c.hz);
       const dx = x - nx, dz = z - nz;

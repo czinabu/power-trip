@@ -263,6 +263,16 @@ Who is real: one of theirs within 34 m of a hero (or in a gunner's sights) is a 
 (`enemies/line.js`), 14 at most, whoever is pushing first. Everybody else is a figure in one draw call a side (`fx/crowd.js`).
 Yours are always for show: their shots hardly hurt, and nothing they do decides anything, so a guest's screen runs its own.
 
+**A line you hold** (Hoth's `icefront`, `hold` in `FRONTS`) is the same battle the other way up. Your men start on the firing step of the
+forward trench and theirs come, a stretch at a time and then two at once, six pushes in all. Two ways to settle a stretch: break both its pushes on
+the trench, or cross the snow and bring down whatever sends them. One left alone falls back to the rear trench, an officer sits down in
+the one it lost, and it has to be taken back before the walker comes. That is all it costs.
+
+**A gun to a stretch** (the trooper's `lastassault`, kind `battery`): the company is pinned on the beach, and each stretch is held by a gun that
+shells you while it is theirs and them once it is yours (`game/twists/guns.js`). They try to take the guns back (`tries`) before the army goes.
+
+![The trench manned, a stretch of it falling back, the same men under the walker, and a gun being taken at the relay](level-design/moving-front-hoth.jpg)
+
 To put one on another map, add it to `FRONTS`: the stretches, the z of each line, what holds each, and where your men kneel
 afterwards. Heroes' routes keep off those places and lead to its `stops`. The sandbox starts one from BATTLE SIMULATOR
 (`game/sandbox-front.js`), and the arcade deals it (SWARM puts more of them in a row).

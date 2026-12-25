@@ -8,7 +8,7 @@
 //   blade moving · open: seconds open for each clean one · ward: × the damage it takes while it gives them · name, kicker,
 //   line: the first salute's banner · well: what it says if you take none of the three
 import { TW, line, words } from './kit.js';
-import { ready, takeFoe, giveFoe, openFoe, faceTo, hop, hopping, openSpot, nearHero, worn } from './foehand.js';
+import { closeOn, ready, takeFoe, giveFoe, openFoe, faceTo, hop, hopping, openSpot, nearHero, worn } from './foehand.js';
 import { G } from '../../state.js';
 import { V3 } from '../../utils.js';
 import { quickStrike, windupPose } from '../../enemies/duel.js';
@@ -75,7 +75,7 @@ function run(tw, S, e, dt){
       faceTo(e, hp.x, hp.z, dt);
       const reach = (e.t.range || 2.6) * 0.8, k = Math.min(1, S.t / (tw.call ?? 0.5));
       drawn(e, S.order[S.k], k);
-      if (dist > reach){ const v = Math.min((dist - reach) / Math.max(dt, 1e-3), 9.5) * dt / (dist || 1); p.x += (hp.x - p.x) * v; p.z += (hp.z - p.z) * v; }
+      closeOn(e, hp.x, hp.z, reach, 9.5, dt);
       if (S.t < (tw.call ?? 0.5) || (dist > reach + 0.6 && S.t < 2.6)) return;
       if (dist > reach + 2.5){ showBanner('', 'YOU WALKED AWAY', 1.6); giveFoe(e, 0.4); over(S, e); return; }   // (you walked away from it)
       // the cut: a real one, on the line it called

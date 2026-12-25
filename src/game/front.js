@@ -40,6 +40,7 @@ import { lineMen, lendBody, takeBody, poseBody, lineFrame, dropBodies } from '..
 import { squadIn } from '../allies/squad.js';
 import { S } from '../audio/sfx.js';
 import { event, eventAll } from '../audio/events.js';
+import { warmNoise } from '../audio/engine.js';
 import { showBanner } from '../ui/banners.js';
 import { makeBeacon, setMarkerColor, pulseMarker, setObjectiveHud } from './objectives.js';
 
@@ -135,7 +136,7 @@ function stepMan(m, dt){
   if (m.st === 'run'){
     if (m.wait > 0){ m.wait -= dt; return; }
     const P = m.slot, dx = P.x - m.x, dz = P.z - m.z, d = Math.hypot(dx, dz);
-    if (d < 0.35){
+    if (d < 0.35 || (m.leave && m.side === YOURS && W.stage !== 'front' && nearestHero(m.x, m.z) > 32)){
       m.x = P.x; m.z = P.z; m.y = P.y ?? 0; m.path = null;
       if (m.leave){ dropMan(m); return; }
       m.st = 'down'; m.t = rand(0.1, 1.2); return;
@@ -206,7 +207,7 @@ function figureFire(m, dt){
   m.shot = true;
   volley(FROM, TO, color, rand(40, 50), (x, y, z) => {
     if (on && on.L){ on.L.hit(on.ang, on.h); return; }
-    if (on && on.e && m.side === YOURS && W.host && Math.random() < 0.55) nick(on.e);
+    if (on && on.e && m.side === YOURS && W.host && Math.random() < (W.stage === 'front' ? F.tells : F.after)) nick(on.e);
     if (!far) boltImpact(HIT.set(x, y, z), color, null);
   });
   if (W.soundT <= 0 && FROM.distanceTo(camera.position) < 55){ W.soundT = rand(0.05, 0.13); if (m.side === YOURS) S.squadShot(FROM, 'rifle'); else S.foeShot(FROM, 'rifle', false); }
@@ -599,24 +600,25 @@ function draw(dt){
 }
 function targetNear(m){ if (!m.tgt || !up(m.tgt) || !W.men.includes(m.tgt) || (m.tgtT = (m.tgtT || 0) - 1) <= 0){ m.tgt = targetFor(m); m.tgtT = 90; if (m.tgt && !W.men.includes(m.tgt)) return m.tgt; } return m.tgt; }
 function newBearer(s, was){
-  const P = standard(s, s.at), at = was ? { x: was.x, z: was.z } : { x: P.x, z: P.z };
+  const P = s.G && s.G.length ? beside(s.G[0]) : standard(s, s.at), at = was ? { x: was.x, z: was.z } : { x: P.x, z: P.z };
   const m = newMan(YOURS, s.i, s.at, P, at, was ? 'run' : 'down');
   if (m) m.colours = true;
   return m;
 }
 
 /* AFTER IT IS WON: yours hold the ground they took while the rest of the mission is fought (D.garrison) */
+const posted = (s) => { const A = W.D.garrison; return A ? (A[Math.min(W.post, A.length - 1)][s.i] || []).map(([x, z, yaw], i) => ({ i, x, z, y: groundAt(x, z, 4), yaw, stand: false, over: 0 })) : []; };
+const beside = (p) => ({ ...p, x: p.x + 1.4, z: p.z - W.D.ahead * 1.2, stand: true });   // (where the colours stand)
 function garrison(dt){
   for (const s of W.sec){
-    const L = W.men.filter(m => m.side === YOURS && m.sec === s.i && up(m) && !m.colours), P = (W.D.garrison && W.D.garrison[W.post || 0] || [])[s.i] || [];
-    if (s.post !== (W.post || 0)){
-      s.post = W.post || 0;
-      const places = P.map(([x, z, yaw], i) => ({ i, x, z, y: groundAt(x, z, 4), yaw, stand: false, over: 0 })); s.G = places;
-      L.forEach((m, i) => { if (places[i]) sendMan(m, places[i], rand(0, 1)); else leave(m); });
-      if (s.bearer && places.length) sendMan(s.bearer, { ...places[0], x: places[0].x + 1.4, z: places[0].z - W.D.ahead * 1.2, stand: true });
-    } else if (L.length < P.length && (s.refO -= dt) <= 0){
+    const L = W.men.filter(m => m.side === YOURS && m.sec === s.i && up(m) && !m.colours);
+    if (s.post !== W.post){
+      s.post = W.post; s.G = posted(s);
+      L.forEach((m, i) => { if (s.G[i]) sendMan(m, s.G[i], rand(0, 1)); else leave(m); });
+      if (s.bearer && s.G.length) sendMan(s.bearer, beside(s.G[0]));
+    } else if (L.length < s.G.length && (s.refO -= dt) <= 0){
       s.refO = rand(3, 6);
-      const used = new Set(L.map(m => m.slot)), f = (s.G || []).find(p => !used.has(p));
+      const used = new Set(L.map(m => m.slot)), f = s.G.find(p => !used.has(p));
       if (f) newMan(YOURS, s.i, 0, f, { x: f.x + rand(-3, 3), z: f.z - W.D.ahead * 22 }, 'run');
     }
   }
@@ -630,12 +632,12 @@ function beginLook(){
   W.look = { t: { model: r.model, color: r.color, eye: r.eye, cloth: r.cloth, scale: r.scale || 1, ranged: true, weapon: r.weapon }, key: r.model + r.color };
   FIRE[YOURS] = isMando() ? 0xffa040 : 0x4aa8ff;
 }
-// map: a key of FRONTS · stage: 'front', or 'after' (it is already won: a retry from further along)
-export function setupFront(map, stage = 'front', host = true){
+// map: a key of FRONTS · stage: 'front', or 'after' (it is already won: a retry from further along, `post` objectives past it)
+export function setupFront(map, stage = 'front', host = true, post = 0){
   clearFront();
   const D = FRONTS[map];
   if (!D) return false;
-  Object.assign(W, { on: true, host, D, stage, running: false, gt: 0, pushT: F.push.first, fin: null, told: false, post: 0, aimed: null, sec: [], men: [], anchors: [] });
+  Object.assign(W, { on: true, host, D, stage, running: false, gt: 0, pushT: F.push.first, fin: null, told: false, post, aimed: null, sec: [], men: [], anchors: [] });
   beginLook();
   const f = few(), dz = D.ahead, cap = [Math.round((F.men[0] + 5) * 3 * f) + 12, Math.round((F.men[1] + F.behind + 4) * 3 * f) + 12];
   W.places = [YOURS, THEIRS].map(side => D.stretches.map(s => (side ? D.theirs : D.ours).map((z, k) => placesOn(z, s.x[0], s.x[1], k === D.ours.length - 1 && !side ? F.charge.men : F.men[side], side ? -dz : dz))));
@@ -648,13 +650,15 @@ export function setupFront(map, stage = 'front', host = true){
     if (stage === 'front') for (const b of s.backs) if (b.kind === 'gun') b.nest = makeNest(b.x, b.z, b.yaw, groundAt(b.x, b.z, 4));
     W.sec.push(s);
     const k0 = stage === 'front' ? 0 : D.ours.length - 1; s.at = k0; s.k = stage === 'front' ? 0 : TOP();
-    placesFor(YOURS, k0, i).slice(0, Math.max(3, Math.round(F.men[0] * f))).forEach(p => { newMan(YOURS, i, k0, p, p, Math.random() < 0.5 ? 'up' : 'down'); });
+    if (stage !== 'front'){ s.post = post; s.G = posted(s); }
+    (s.G || placesFor(YOURS, k0, i).slice(0, Math.max(3, Math.round(F.men[0] * f)))).forEach(p => { newMan(YOURS, i, k0, p, p, Math.random() < 0.5 ? 'up' : 'down'); });
     if (stage === 'front') for (const [k, n] of [[0, F.men[1]], [1, F.behind]]){
       const P = placesFor(THEIRS, k, i), m = Math.round(n * f), step = P.length / Math.min(m, P.length);
       for (let j = 0; j < Math.min(m, P.length); j++) newMan(THEIRS, i, k, P[Math.floor(j * step)], P[Math.floor(j * step)], Math.random() < 0.5 ? 'up' : 'down');
     }
     s.flag = makeFlag(...flagOf); s.bearer = newBearer(s, null);
   });
+  warmNoise(['crowd']);   // (their shout, written before it is wanted: audio/events.js cheer)
   return true;
 }
 export function clearFront(){
@@ -667,7 +671,7 @@ export function clearFront(){
   lineMen.length = 0; W.men.length = 0; W.sec.length = 0; W.crowd = [null, null]; W.D = null;
 }
 // the men take up the rest of the mission's posts: n, one of D.garrison
-export function postFront(n){ if (W.on && W.stage !== 'front') W.post = n; }
+export function postFront(n){ if (W.on && W.stage !== 'front') W.post = Math.max(0, n); }
 function won(){
   W.stage = 'after'; W.post = 0; W.running = false;
   for (const s of W.sec){ s.post = -1; for (const b of s.backs) downBack(b); if (s.push && s.push.m) API.unmark(s.push.m); s.push = null; }

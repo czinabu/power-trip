@@ -175,8 +175,7 @@ export function startMission(id = 'refuge', fromObjective = 0, guest = false, op
 // the two armies of a moving front (game/front.js) are on the field from the first moment, and yours is still there after it
 function frontUp(i, host){
   const at = M.def.objectives.findIndex(o => o.kind === 'front');
-  if (at >= 0) setupFront(M.def.objectives[at].map, i <= at ? 'front' : 'after', host);
-  if (i > at) postFront(Math.max(0, i - at - 1));
+  if (at >= 0) setupFront(M.def.objectives[at].map, i <= at ? 'front' : 'after', host, Math.max(0, i - at - 1));
 }
 export function startCoopMission(id){ startMission(id, 0, true); }
 /* THE DUEL'S SECOND HALF IS A CHECKPOINT — fall after a duel foe's rage and the retry begins it already raged, at its

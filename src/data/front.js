@@ -40,6 +40,7 @@ export const FRONT = {
 
   /* ---------- one of theirs, whole, in his place in the row (enemies/line.js) ---------- */
   mind: 10.5,             // m: a hero this near is what he fights now, wherever his place is
+  onHim: 4, touch: 3.6,   // of them who do at once, and m: closer than this he does whoever else has
   back: 19,               // m: and with him this far off again he goes back to it
   sees: 27,               // m he shoots at a hero from, one shot in `heroShot` (never more at once than any trooper: enemies/director.js)
   heroShot: 0.42,
@@ -50,11 +51,12 @@ export const FRONT = {
 
   /* ---------- your men's fire ---------- */
   theirHp: 3,             // what a shot of theirs takes off a whole foe: he notices it, and it is not what beats him
+  tells: 0.55, after: 0.12,   // how many of their shots do tell on him · and once the line is won, and there is nobody left to shoot at but whoever comes for you
   hp: 40,                 // yours: a couple of bolts
 
   /* ---------- what holds a row together ---------- */
-  officer: { type: 'officer', hp: 1.7, guard: { grunt: 1 }, off: 3.4, name: 'THE OFFICER', task: 'CUT THE OFFICER DOWN' },
-  gun: { type: 'blaster', hp: 2.4, guard: { grunt: 1 }, off: -0.4, name: 'THE GUN', task: 'SILENCE THE GUN',
+  officer: { type: 'officer', hp: 2.4, guard: { grunt: 2 }, off: 3.4, name: 'THE OFFICER', task: 'CUT THE OFFICER DOWN' },
+  gun: { type: 'blaster', hp: 3.4, guard: { grunt: 2 }, off: -0.4, name: 'THE GUN', task: 'SILENCE THE GUN',
     arc: 62,              // degrees either side of straight ahead that it can be swung to
     reach: 36,            // m
     turn: 46,             // degrees a second it swings at: step across it faster than that and it can't follow
@@ -62,7 +64,7 @@ export const FRONT = {
     tell: 0.7,            // s it settles on a hero before it opens up
     dmg: 0.62, spread: 0.035, speed: 27, onRow: 0.05,
     plate: 0.3 },         // × what a bolt from in front does to the man behind the plate (not one of its own sent back, nor a blast)
-  shield: { type: 'phalanx', hp: 1.15, guard: { blaster: 1 }, off: 1.4, name: 'THE SHIELD', task: 'GO THROUGH THE LIGHT · TAKE THE BEARER',
+  shield: { type: 'phalanx', hp: 1.6, guard: { grunt: 1, blaster: 1 }, off: 1.4, name: 'THE SHIELD', task: 'GO THROUGH THE LIGHT · TAKE THE BEARER',
     ahead: 3.2, wide: 15, high: 3.4, bend: 0.5 },   // m in front of him it stands, how wide, how tall, how far round it bends (rad)
 
   wake: 46,               // m: the one on a line further back is there in person once a hero is this near (the line you face, always)
@@ -74,7 +76,7 @@ export const FRONT = {
   flank: 5.5,             // s a stretch two lines behind its neighbour holds on
 
   /* ---------- they push ---------- */
-  push: { first: 26, every: [30, 42], from: 2,   // s · from: lines taken in all before they do
+  push: { first: 20, every: [22, 30], from: 1,   // s · from: lines taken in all before they do
     gather: 3, men: 6, group: { grunt: 4, blaster: 2 }, run: 6.4,
     hold: 15,             // s your row lasts with nobody there
     kills: [1.3, 2.3],    // s between those of yours it puts down meanwhile
@@ -110,7 +112,8 @@ export const FRONT_WORDS = {
 
 /* WHERE, on each battle map. ahead: which way along z your men go (-1: south) · stretches: { name, x: [from, to] } · ours, theirs: the z of each
    line, first to last (yours is one longer: the last is where the charge ends) · back[line][stretch]: what holds theirs, and
-   where it stands (left out: the middle of its stretch) */
+   where it stands · garrison: once the line is broken and the rest of the mission is fought, where each stretch's men are kneeling:
+   [objective after it][stretch] = [[x, z, yaw], …] (yaw: Math.PI looks south) */
 export const FRONTS = {
   grassland: {
     ahead: -1,
@@ -118,9 +121,19 @@ export const FRONTS = {
     ours: [41, 20, 0, -18, -38], theirs: [16, -4, -22, -47], rear: -58,
     need: 2,   // lines each stretch has to take before the whole army goes
     back: [
-      [{ kind: 'gun', at: [-40, 16] }, { kind: 'officer', at: [-4, 14] }, { kind: 'shield', at: [28, 14] }],
+      [{ kind: 'gun', at: [-40, 16] }, { kind: 'officer', at: [-4, 14] }, { kind: 'shield', at: [24.5, 16.4] }],
       [{ kind: 'officer', at: [-36, -7] }, { kind: 'shield', at: [2, -6] }, { kind: 'gun', at: [34, -5] }],
       [{ kind: 'officer', at: [-38, -25] }, { kind: 'officer', at: [-4, -25] }, { kind: 'officer', at: [34, -26] }],
+    ],
+    garrison: [
+      // HOLD THE GATE: the middle one is yours, and they have the two at the sides
+      [[[-27.4, -38, 2.4], [-23.4, -36, 2.8], [-18.4, -35.6, -2.9], [-13.8, -37.6, -2.4], [-21, -33.4, 3.1]],
+       [[-10.4, -33.2, 2.8], [-8.2, -31.6, 2.9], [8.6, -31.8, -2.9], [10.8, -33.4, -2.8]],
+       [[27.4, -38, -2.4], [23.6, -36, -2.8], [18.2, -35.6, 2.9], [13.8, -37.6, 2.4], [21, -33.4, 3.1]]],
+      // LAST STAND: drawn in round the rise with you
+      [[[-20, -27.4, 2.8], [-17.6, -29.4, 2.9], [-15, -31.4, 3], [-13.6, -28, 3]],
+       [[-11.4, -25.6, 3.1], [6.6, -25.4, 3.1], [-2.2, -21.8, 3.14]],
+       [[9.4, -31.6, -3], [12, -29, -3], [14.8, -31.2, -2.9], [17.4, -28.6, -2.8]]],
     ],
   },
 };

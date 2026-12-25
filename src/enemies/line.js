@@ -9,14 +9,15 @@
 //   lineTarget   the man of yours he is after, or null (enemies/ai.js asks before it looks for a squadmate)
 //   lineStep     in the chase: 1 he kept to his line this frame · 2 he is to take a shot at the hero · 0 he fights as anyone does
 
-import { G } from '../state.js';
+import { G, enemies } from '../state.js';
 import { V3, clamp, rand, dampAngle } from '../utils.js';
 import { FRONT as F } from '../data/front.js';
 import { fireAt } from './fire.js';
 import { fireBolt } from './bolts.js';
 import { rangedSlotFree } from './director.js';
 import { enemyDmgScale } from '../game/survival.js';
-import { segBlockedBySolids } from '../world/collision.js';
+import { sweepSolids } from '../world/collision.js';
+import { heroAimH } from './coverfight.js';
 import { lineMen, lineNear } from '../allies/line.js';
 import { players, huntable } from '../player/players.js';
 import { S } from '../audio/sfx.js';
@@ -24,6 +25,10 @@ import { S } from '../audio/sfx.js';
 const HOLDS = { chase: 1, windup: 1, recover: 1, strike: 1 };   // what he can be doing and still be on a knee
 const alive = (m) => m && m.hp > 0 && m.st !== 'fall';
 export const inLine = (e) => !!e.line && !e.line.free;
+
+// how high off the ground his shot leaves him: up a little over what he is behind (enemies/fire.js), down a little on a knee
+export const over = (e) => { const L = e.line; return L && !L.free && L.up && L.place ? L.place.over || 0 : 0; };
+const muzzle = (e) => 1.5 - 0.4 * (e.kneelOne || 0) + over(e);
 
 /* off his place and into the fight (or gone from the row altogether) */
 export function letLoose(e){
@@ -50,6 +55,9 @@ function send(e, pace, near = 0.45){
   if (!s || s.x !== L.place.x || s.z !== L.place.z) e.waySpot = { x: L.place.x, z: L.place.z, pace, near, face: true };
   e.wayBusy = true; L.go = true;
 }
+// a hero he can hit from a muzzle at (x, y, z). In the round: the wall he fires over is not in his way, the one the hero is down behind is
+const clear = (x, y, z, h) => !sweepSolids(x, y, z, h.pos.x, h.pos.y + heroAimH(h) - 0.1, h.pos.z);
+const onHim = (hero) => { let n = 0; for (const o of enemies) if (o.line && o.line.free && !o.dead && (o.line.post === 'row' || o.line.post === 'push') && o.hero === hero) n++; return n; };
 const turn = (e, yaw, dt, rate = 6) => { e.group.rotation.y = dampAngle(e.group.rotation.y, yaw, rate, dt); };
 const halt = (e, dt) => { if (e.mv){ const k = Math.max(0, 1 - dt * 12); e.mv.x *= k; e.mv.z *= k; } e.walking = false; e.stepWant = 0; };
 // one of yours for him to shoot at: whoever is about across from him
@@ -71,8 +79,9 @@ export function lineStep(e, dt, hero, hp){
   if (e.hp < L.hp - F.theirHp - 0.5) L.off = G.gt + F.hurt;   // (a hero's doing, or the squad's: your row's own fire never takes that much at once)
   L.hp = e.hp;
   if (L.post === 'gun') return gunStep(e, dt, hero, hp, d);
-  const mind = L.go && L.post !== 'push' ? 5 : F.mind;
-  if (!L.free && huntable(hero) && (d < mind || (L.off > G.gt && d < F.back))){ letLoose(e); L.free = true; }
+  // (a few of a row turn on a hero at once, the nearest: the rest still have your army to think about. One he has hurt, or is on top of, always does)
+  const mind = L.go && L.post !== 'push' ? 5 : F.mind, hurt = L.off > G.gt && d < F.back;
+  if (!L.free && huntable(hero) && (hurt || d < F.touch || (d < mind && onHim(hero) < F.onHim))){ letLoose(e); L.free = true; }
   if (L.free){
     if ((d < F.back && huntable(hero)) || L.off > G.gt) return 0;
     L.free = false;
@@ -98,7 +107,7 @@ export function lineStep(e, dt, hero, hp){
   turn(e, alive(L.tgt) ? Math.atan2(L.tgt.x - p.x, L.tgt.z - p.z) : L.place.yaw, dt);
   if (!L.up || (L.shotT = (L.shotT || 0) - dt) > 0) return 1;
   L.shotT = rand(F.shot[0], F.shot[1]);
-  if (seen && Math.random() < F.heroShot && rangedSlotFree(e.t, hero) && !segBlockedBySolids(p.x, p.z, hp.x, hp.z)){ L.tgt = null; return 2; }
+  if (seen && Math.random() < F.heroShot && rangedSlotFree(e.t, hero) && clear(p.x, p.y + muzzle(e), p.z, hero)){ L.tgt = null; return 2; }
   if (alive(L.tgt)) fireAt(e, L.tgt.group.position, 0.03, false, F.dmg);
   return 1;
 }
@@ -106,7 +115,7 @@ export function lineStep(e, dt, hero, hp){
 /* THE GUN: bolted to its place, and he to it. It swings only so far and only so fast; a hero in its arc is what it wants, once it has settled on
    him, and your row the rest of the time. In under it, or round behind, and all he has is his sidearm.
    L.gun: { yaw (where it points), base, burst, next, rest, on (the hero it has settled on), t (for how long) } */
-const D2R = Math.PI / 180, wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+const AHEAD = V3(), D2R = Math.PI / 180, wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 function gunStep(e, dt, hero, hp, d){
   const L = e.line, g = e.group, p = g.position, K = F.gun, U = L.gun;
   e.rooted = true; e.tokenRest = 1;
@@ -114,12 +123,12 @@ function gunStep(e, dt, hero, hp, d){
   for (const h of players){
     if (!huntable(h)) continue;
     const x = h.pos.x - p.x, z = h.pos.z - p.z, l = Math.hypot(x, z);
-    if (l < wd && l > 4.5 && Math.abs(wrap(Math.atan2(x, z) - U.base)) < K.arc * D2R && !segBlockedBySolids(p.x + Math.sin(U.base) * 2.4, p.z + Math.cos(U.base) * 2.4, h.pos.x, h.pos.z)){ wd = l; who = h; }
+    if (l < wd && l > 4.5 && Math.abs(wrap(Math.atan2(x, z) - U.base)) < K.arc * D2R && clear(p.x + x / l * 1.75, p.y + 1.52, p.z + z / l * 1.75, h)){ wd = l; who = h; }
   }
-  if (!who && d < 9 && huntable(hero)){ L.knee = false; L.free = true; g.rotation.order = g.rotation.order; return 0; }   // (behind it, or right on top of him)
+  if (!who && d < 9 && huntable(hero)){ L.knee = false; L.free = true; L.aim = null; return 0; }   // (behind it, or right on top of him)
   L.free = false; L.knee = L.duck = false;
   halt(e, dt);
-  if (who !== U.on){ U.on = who; U.t = 0; if (who && who.local) S.gunSettle && S.gunSettle(p); }
+  if (who !== U.on){ U.on = who; U.t = 0; if (who) S.gunOn(V3(p.x, p.y + 1.5, p.z), K.tell, who.local); }
   U.t += dt;
   if (!who && (!alive(U.m) || (U.pickT = (U.pickT || 0) - dt) <= 0)){ U.pickT = rand(2, 3.5); pick(e); U.m = L.tgt; }
   L.tgt = null;
@@ -127,6 +136,7 @@ function gunStep(e, dt, hero, hp, d){
   const want = at ? clamp(wrap(Math.atan2(at.x - p.x, at.z - p.z) - U.base), -K.arc * D2R, K.arc * D2R) : 0, off = wrap(U.yaw - U.base);
   U.yaw = U.base + off + clamp(want - off, -K.turn * D2R * dt, K.turn * D2R * dt);
   g.rotation.y = U.yaw;
+  L.aim = AHEAD.set(p.x + Math.sin(U.yaw) * 9, p.y, p.z + Math.cos(U.yaw) * 9);   // (his hands and eyes stay on it)
   if (U.rest > 0){ U.rest -= dt; return 1; }
   if (!at || (who && U.t < K.tell)) return 1;
   if ((U.next = (U.next || 0) - dt) > 0) return 1;

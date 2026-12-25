@@ -18,6 +18,7 @@ export const CAPTIONS = {
   grenade: ['Detonator thrown', 'warn'],
   incoming: ['Shell coming down', 'warn'],
   mine:    ['Mine tripped', 'warn'],
+  gun:     ['Gun turning on you', 'warn'],
   roar:    ['Roar', 'warn'],
   shot:    ['Blaster fire', 'far'],
   boom:    ['Explosion', 'far'],

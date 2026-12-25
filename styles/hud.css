@@ -773,6 +773,14 @@ body.stage-card #stancesyn{opacity:0 !important;transition:opacity .2s}
 #objview .ov-story{margin-top:10px;font:600 11px/1 var(--font-ui);letter-spacing:2px;color:var(--ink-dim)}
 /* while it is up, the top-right list would only say it twice */
 body.objview #objlist{opacity:.25}
+/* the view has turned to the objective (game/look.js): the card shrinks to what and how far, out of the way (the tracker beside it has
+   the list), and nothing is aimed at */
+body.looking #objview{left:max(16px,env(safe-area-inset-left));top:22vh;transform:none;width:min(270px,34vw);padding:12px 14px;text-align:left}
+body.looking #objview :is(.ov-k,.ov-list,.ov-p,.ov-story,.ov-bar){display:none}
+body.looking #objview .ov-step{margin-top:0} body.looking #objview .ov-h{font-size:21px} body.looking #objview .ov-t{font-size:14px}
+body.looking #objview .ov-s em{white-space:nowrap}
+body.looking #banner{opacity:0 !important}
+body.looking #hud>:is(#xh,#reticle,#waypoint),body.looking :is(#threats,#minimap,#objlist){opacity:0 !important}
 #objlist .ol-hold{margin-top:7px;font:600 10px/1 var(--font-ui);letter-spacing:1.8px;color:var(--ink-faint);text-align:right}
 @media (max-width:700px){ #objview{top:12vh;padding:12px 14px} #objview .ov-h{font-size:22px} #objview .ov-t{font-size:14px} }
 

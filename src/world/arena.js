@@ -73,7 +73,8 @@ import { solidsChanged } from './collision.js';
 import { clearScorch } from '../fx/scorch.js';
 import { clearSevered } from '../enemies/scars.js';
 import { buildAir, clearAir } from './air.js';
-import { buildWarfront, clearWarfront } from './warfront.js';
+import { buildWarfront, clearWarfront, warState } from './warfront.js';
+import { addGiant, clearGiants } from './giants.js';
 import { buildLife, clearLife } from './life.js';
 import { buildSkywar } from './skywar.js';
 import { buildGrass, clearGrass } from './grass.js';
@@ -140,6 +141,7 @@ export function buildArena(L){
   clearSevered();  // and any severed arms still lying about
   clearAir();
   clearWarfront();
+  clearGiants();
   clearLife();
   scene.remove(shared.arenaGroup);
   disposeArena(shared.arenaGroup);
@@ -460,5 +462,6 @@ function buildWorld(L, T){
   shared.skyR = skyR * sky.scale.x;   // (the sky war's capital ships hang just inside it: world/skywar.js)
   if (!roam) buildLife(T, L, os);   // and the life in the outskirts (world/life.js)
   buildWarfront(T, L);   // the war beyond the walls (world/warfront.js)
+  if (warState.on) for (const w of warState.walkers) addGiant('walker', [w.g], w.g);   // (and its walkers stride: world/giants.js)
   buildSkywar(T, back);  // and its trailer moments: capital ships, gunships, shootdowns (world/skywar.js)
 }

@@ -14,15 +14,17 @@
 import * as THREE from 'three';
 import { G, shared, player, keys, enemies } from '../state.js';
 import { camera, MARKS } from '../engine/renderer.js';
-import { OPEN, PICTURES } from '../data/first-picture.js';
+import { OPEN, PICTURES, GIANT } from '../data/first-picture.js';
+import { CUT } from '../data/cutscenes.js';
 import { camItself } from '../data/camera-style.js';
 import { playerPos } from '../player/helpers.js';
 import { inCombat } from '../player/mobility.js';
 import { groundAt } from '../world/collision.js';
 import { cameraClearance, updatePropFade } from '../world/camblock.js';
 import { veiled } from '../world/doorway.js';
+import { giants, giantPoints, lookOf, inSight } from '../world/giants.js';
 import { loadingNow } from '../ui/loading.js';
-import { rayClear, onStage, newPlace } from './cutscene.js';
+import { rayClear, scenery, onStage, newPlace } from './cutscene.js';
 import { glancing } from './glance.js';
 import { allies, squadInPlace } from '../allies/squad.js';
 import { onSetGroups } from './onset.js';
@@ -102,14 +104,14 @@ function* figures(){
 // a terrace behind the hero with the lens up on it, near its edge: the ink along that runs black right across the frame. (A slope has no
 // edge, a kerb or a landing pad is no higher than their ankles, and from further off it is a thin line at their feet)
 function lip(p){
-  const pp = playerPos(), dx = pp.x - p.x, dz = pp.z - p.z, d = Math.hypot(dx, dz), down = Math.tan(p.fov * RAD / 2 - p.tilt);   // (how steeply the foot of the frame looks down)
+  const pp = playerPos(), dx = pp.x - p.x, dz = pp.z - p.z, d = Math.hypot(dx, dz), down = Math.tan(p.fov * RAD / 2 - (p.from ?? p.tilt));   // (how steeply the foot of the frame looks down)
   const at = (t) => groundAt(p.x + dx / d * t, p.z + dz / d * t, p.y + 0.6);
   for (let t = 0; t < Math.min(d - 0.9, 4.5); t += 0.3){ const y = at(t); if (y - at(t + 0.9) > 0.35 && p.y - y - 0.1 < down * (t + 0.3)) return true; }
   return false;
 }
 function rate(p, floor){
   const pp = playerPos();
-  if (p.y < groundAt(p.x, p.z, p.y + 0.6) + 0.45) return -1;   // (a bank or a step rises under it)
+  if (p.y < groundAt(p.x, p.z, p.y + 0.6) + Math.min(0.45, p.up - 0.1)) return -1;   // (a bank or a step rises under it)
   if (room(p) < 0.999 || lip(p)) return -1;   // (inside a prop, or its box: the way in would start with a bump)
   let k = 1 - (1 - sees(p)) * 1.2 - bumps(p) * 0.2; if (k <= floor) return k;
   k -= crowd(p) * 0.5; if (k <= floor) return k;
@@ -120,8 +122,38 @@ function place(){
   const c = G.chapter >= 0 && chapterOrder(G.actTwo)[G.chapter], M = missionState();
   return [c && c.id, G.mission && M.def && M.def.id, (shared.arenaLevel || {}).layout].filter(Boolean);
 }
-/* the best picture of the hero from here, facing `yaw` out over the place (null: no view worth it) */
-export function aimPicture(yaw, own){
+/* A GIANT over the hero (world/giants.js), from near the ground behind them: the best such picture from here, facing `yaw`, or null.
+   scene: for a scene's shot, under its letterbox */
+// the lens `back` behind the hero and `up` off their feet, gone round them until they stand out on side s of the frame and the middle of
+// what can be seen of the giant (its points g) on the other. (Further round to the left is further left in the frame)
+function under(g, back, up, s, yaw, bars){
+  const pp = playerPos(), fov = OPEN.lens.fov, tall = Math.tan(fov * RAD / 2), across = tall * camera.aspect, y = pp.y + up, apart = Math.atan(GIANT.at * across) + Math.atan(GIANT.over * across);
+  let a = lookOf(g, pp.x, y, pp.z).yaw + s * apart, x, z, v;
+  for (let i = 0; i < 8; i++){ x = pp.x - Math.sin(a) * back; z = pp.z - Math.cos(a) * back; v = lookOf(g, x, y, z); a += wrap(v.yaw - a) + s * apart; }
+  const tilt = clamp(v.top - Math.atan(GIANT.top * (1 - 2 * bars) * tall), GIANT.tilt[0] * RAD, GIANT.tilt[1] * RAD);
+  return { x, y, z, yaw: a - s * Math.atan(GIANT.at * across), tilt, from: tilt * GIANT.low, hold: GIANT.hold, fov, across, in: back * OPEN.push, side: s, off: Math.abs(wrap(a - yaw)) / RAD, back, up, face: yaw };
+}
+const past = (v, [a, b]) => v > b ? Infinity : GIANT.cost * Math.max(0, v - a) / (b - a);
+export function giantPicture(yaw, scene = false){
+  const pp = playerPos(), x = pp.x, y = pp.y + 1.6, z = pp.z, list = [], { aside, round } = scene ? GIANT.scene : GIANT, bars = scene ? CUT.bars : 0;
+  for (const g of giants()){
+    if (lookOf(giantPoints(g), x, y, z).top < GIANT.tall * RAD) continue;
+    const { pts, share } = inSight(g, x, y, z, scenery()); if (share < GIANT.seen) continue;
+    const v = lookOf(pts, x, y, z), far = past(Math.abs(wrap(v.yaw - yaw)) / RAD, aside); if (v.top < GIANT.tall * RAD || far === Infinity) continue;
+    for (const [back, b] of GIANT.back) for (const [up, c] of GIANT.up) for (const s of [1, -1]){ const p = under(pts, back, up, s, yaw, bars), cost = far + b + c + past(p.off, round); p.giant = g; if (cost < 1) list.push([p, cost]); }
+  }
+  list.sort((a, b) => a[1] - b[1]);
+  let best = null, bestK = GIANT.good;
+  for (const [p, cost] of list){
+    if (1 - cost <= bestK) break;
+    const k = rate(p, bestK + cost) - cost;
+    if (k > bestK){ bestK = k; best = p; best.k = k; }
+  }
+  return best;
+}
+/* the best picture of the hero from here, facing `yaw` out over the place (null: no view worth it). plain: not one of a giant */
+export function aimPicture(yaw, own, plain){
+  if (!own && !plain){ const g = giantPicture(yaw); if (g) return g; }
   const L = OPEN.lens, mine = own || place().map(k => PICTURES[k]).find(Boolean), list = [];
   if (mine) for (const s of mine.side ? [mine.side] : [1, -1]) list.push([stand({ ...L, ...mine }, yaw, s), -0.2]);
   for (const [off, a] of OPEN.round) for (const [k, b] of OPEN.closer) for (const [up, tilt, c] of OPEN.higher) for (const s of [1, -1]) list.push([stand({ ...L, off, back: L.back * k, up, tilt }, yaw, s), a + b + c]);
@@ -137,12 +169,12 @@ export function aimPicture(yaw, own){
   return bestK >= OPEN.good ? best : null;
 }
 // ...as a place opens on it: with the squad in its places
-export function openingPicture(yaw){ squadInPlace(yaw); return aimPicture(yaw); }
-// the lens at `k` of the way through the hold (0..1): it creeps in the way it looks
+export function openingPicture(yaw, plain){ squadInPlace(yaw); return aimPicture(yaw, null, plain); }
+// the lens at `k` of the way through the hold (0..1): it creeps in the way it looks, and tips up at a giant
 export function pictureAt(p, k, pos, look){
-  const d = p.in * k, ct = Math.cos(p.tilt);
+  const d = p.in * k, [r0, r1] = GIANT.rise, tilt = p.from == null ? p.tilt : p.from + (p.tilt - p.from) * smooth(clamp((k - r0) / (r1 - r0), 0, 1)), ct = Math.cos(tilt);
   pos.set(p.x + Math.sin(p.yaw) * d, p.y, p.z + Math.cos(p.yaw) * d);
-  return look.set(pos.x + Math.sin(p.yaw) * ct * 10, pos.y + Math.sin(p.tilt) * 10, pos.z + Math.cos(p.yaw) * ct * 10);
+  return look.set(pos.x + Math.sin(p.yaw) * ct * 10, pos.y + Math.sin(tilt) * 10, pos.z + Math.cos(p.yaw) * ct * 10);
 }
 
 /* ---------- showing it ---------- */
@@ -183,7 +215,7 @@ function begin(p, k, back){
 export function openFrom(p, k, skipped){
   show('');
   if (!gliding() || inCombat()) return;
-  p = p || openingPicture(G.yaw);
+  p = p || openingPicture(G.yaw, true);   // (no tipping back down from a giant for someone in a hurry)
   if (!p) return;
   begin(p, k, true); show('ease'); O.over = skipped ? OPEN.skip : OPEN.ease;
 }
@@ -235,8 +267,9 @@ shared.opening = {
     if (hidden()) asItStands();
     else {
       if (O.over !== OPEN.letGo && (touched() || inCombat())) letGo();
-      if (O.stage === 'ease' || !wiping()){ O.t += dt; if (!O.back) O.k += dt / OPEN.hold; }
-      if (O.stage === 'hold' && O.t >= OPEN.hold){ show('ease'); O.from = 1; O.over = OPEN.ease; }
+      const hold = O.p.hold || OPEN.hold;
+      if (O.stage === 'ease' || !wiping()){ O.t += dt; if (!O.back) O.k += dt / hold; }
+      if (O.stage === 'hold' && O.t >= hold){ show('ease'); O.from = 1; O.over = OPEN.ease; }
     }
     if (O.stage === 'ease') O.w = O.from * (1 - smooth(Math.min(1, O.t / O.over)));
     if (O.w <= 0.002){ show(''); return false; }

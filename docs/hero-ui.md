@@ -46,6 +46,8 @@ in the project files (`hero-ui/hero-ui-direction.html`).
 8. **Up while it matters.** `ui/hud-show.js` decides what shows: vitals go when full and quiet, powers and weapons outside a
    fight, XP shows as it is earned, one button hint at a time until learned; HOLD O brings it all back. A new
    HUD piece gets its rule there. Settings · SCREEN ELEMENTS picks SMART, FULL or MINIMAL.
+   With nobody right on you HOLD O also turns the view to the objective (`src/game/look.js`, `body.looking`): the card shrinks to what
+   and how far, and whatever sits in the middle or marks an aim steps aside.
    **Quiet by default** (`body.hv-quiet`, `styles/quiet.css`): SMART and MINIMAL draw the HUD with no panels and no labels. The
    hero frames below are what FULL and HOLD O show, and what the menus wear. Before a new piece goes on screen, ask:
    - *Would the player do something different in the next few seconds for knowing it?* If not, it belongs under HOLD O.

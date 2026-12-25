@@ -91,6 +91,11 @@ run). The three plans grow with the campaign:
   least and 4 m to either side, where the squad stands as it opens (`allies/squad.js` `squadInPlace`), and give it something worth
   looking at ahead. `GAME.picture.aim(GAME.G.yaw)` in the console says what it found (`k`: 1 is a clear view, under 0.7 isn't
   shown). A place that wants a lens of its own goes in `PICTURES` (`data/first-picture.js`).
+- **Giants.** A walker, a warship, a colossus or a great statue (`GIANT_KINDS` in `world/giants.js`) is noted as the map is built, and
+  where one stands over the hero the first picture and a chapter's title shot go down near the ground and tip up to the top of it
+  (`GIANT` in `data/first-picture.js`). It counts when it reaches 28 degrees over the horizon from the `start`, within about 60
+  degrees of the way the hero faces, with a third of its upper part in plain sight. Too far off for that (the ice front's walkers),
+  its chapter sets the lens down by hand: `giant` in `data/cutscene-stage.js`. In play nothing turns the view to one.
 
 ## Scale
 

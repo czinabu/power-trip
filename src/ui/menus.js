@@ -20,7 +20,7 @@ import './story-log-ui.js';   // STORY LOG on the pause screen
 import { startLevel, retryLevel, retryIsBoss, startCoopCampaign } from '../game/flow.js';
 import { coopRun } from '../net/run.js';
 import { startEndless } from '../game/survival.js';
-import { startTutorial, retryTutorial, skipStep, setTrainingExit, setStoryReturn, trainingDone, openLessonBoard, trainOnForm } from '../game/tutorial.js';
+import { startTutorial, retryTutorial, skipStep, setTrainingExit, setStoryReturn, trainingDone, openLessonBoard, trainOnForm, trainOnLesson } from '../game/tutorial.js';
 import { setTrainHook } from '../game/meditation.js';
 import { startMission, startCoopMission, retryMission, retryPhase, missionTitle } from '../game/mission.js';
 import { isArcadeId, randomArcadeId } from '../data/arcade.js';
@@ -65,6 +65,7 @@ import { runLabel } from '../game/hub.js';
 import { nextMission, winPays } from '../game/next-up.js';
 import { ngNextTier, track } from '../game/profile.js';
 import { tierName } from '../data/ngplus.js';
+import { openPhoto, canPhoto } from './photo-mode.js';
 // the temple's station panel (ui/hub-ui.js registers its closer: it imports this file, so this one can't import it)
 let closeHubPanel = () => {};
 export function setHubPanelCloser(fn){ closeHubPanel = fn; }
@@ -211,7 +212,7 @@ function refreshTiles(){
 }
 /* the pages' buttons (the tiles on the HERO and SYSTEM tabs) wear an icon beside their name on the home screen
    (styles/heroes/home.css); the pause screen keeps just the words */
-const BTN_ICON = { cztoggle: 'helm', formsBtn: 'sabers', settoggle: 'gear', ctltoggle: 'pad', cxtoggle: 'book', logBtn: 'list', pfBtn: 'user', wbBtn: 'wrench', filesBtn: 'list', rmtoggle: 'map', exitBtn: 'door' };
+const BTN_ICON = { cztoggle: 'helm', formsBtn: 'sabers', settoggle: 'gear', ctltoggle: 'pad', cxtoggle: 'book', logBtn: 'list', pfBtn: 'user', wbBtn: 'wrench', filesBtn: 'list', rmtoggle: 'map', exitBtn: 'door', photoBtn: 'camera' };
 function setBtnLabel(el, text){ const l = el.querySelector('.bl'); if (l) l.textContent = text; else el.textContent = text; }
 for (const id in BTN_ICON){
   const el = document.getElementById(id); if (!el) continue;
@@ -978,6 +979,19 @@ window.addEventListener('keydown', (e) => {
     else if (shared.lockFallback){ overlay.style.display = 'flex'; G.paused = true; setOverlayState('pause'); }
   }
 }, true);
+// PHOTO MODE (ui/photo-mode.js): its button on the pause screen, which it goes back to, or F2 at any moment, which freezes the
+// fight there and then and goes straight back into it. The pause screen is up under it either way, so a pause is a pause
+document.getElementById('photoBtn').addEventListener('click', (e) => { e.stopPropagation(); audioInit(); openPhoto(); });
+window.addEventListener('keydown', (e) => {
+  if (e.key !== 'F2' || e.repeat || G.mode !== 'play' || !canPhoto()) return;
+  const shown = overlay.style.display === 'flex';
+  if (shown && (_ovState !== 'pause' || panelOpen())) return;
+  e.preventDefault(); audioInit();
+  if (shown){ openPhoto(); return; }
+  overlay.style.display = 'flex'; G.paused = true; setOverlayState('pause');
+  openPhoto(() => { document.body.classList.add('photo-out'); setTimeout(() => document.body.classList.remove('photo-out'), 450); launch(); });   // (photo-out: no flash of the pause screen while the cursor locks again)
+  if (document.pointerLockElement) document.exitPointerLock();
+}, true);
 // R (or Enter) on the fallen screen retries at once, as its button does. Not in the first moment it's up, so a key still
 // held from the fight (a gunner's reload) doesn't retry by accident
 window.addEventListener('keydown', (e) => {
@@ -1175,6 +1189,12 @@ export function hubLaunch(mode, mid){
   if (mode === 'campaign') pickUpSavedRun();
   beginFromMenu();
   return true;
+}
+// a master's lesson (PROFILE > MASTERS: ui/teachings-ui.js): the training grounds, opening on it, from the hub or the menu
+export function trainWith(id){
+  trainOnLesson(id);
+  if (G.hub){ hubLaunch('training'); return; }
+  if (setModeSel('training')) launchFromMenu();
 }
 // an open zone (game/zone.js): straight in from a hub's station, no forms page or armory first (it hands out the kit your
 // rank carries, and you leave by its shuttle)

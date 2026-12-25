@@ -51,6 +51,7 @@ import { noteGuardMeet } from '../game/cue-level.js';
 import { storeBlow } from './jedi/form-dodge.js';
 import { guardUp, dashSafe } from './helpers.js';
 import { tireGuard, parryRests, tiredCost } from './jedi/guard-tire.js';
+import { breathIn } from './teachings/jedi.js';
 
 /* SHIEN — pressed by several blades (STANCES crowdRiposte { n, r }): at least n duellists within r m of you, so a blow
    taken on the held guard readies its wheeling riposte, as Djem So's guard always does */
@@ -385,6 +386,7 @@ export function hurtPlayer(dmg, fromPos, silent, melee, chip, opts){
   if (player.fin) dmg *= FINISHER.hurt;   // mid-FINISHER: you can still be hit, at half (data/finishers.js)
   if (player.cancelDR > 0) dmg *= 0.55;   // DJEM SO heavy cancel — soaks the blow during its committed recovery
   if (player.barrierT > 0){            // FORCE BARRIER soaks most of what gets through
+    breathIn(dmg * abil('barrier').dr, fromPos && !silent ? V3(fromPos.x, playerPos().y + 1.3, fromPos.z) : null);   // (HELD BREATH keeps it: data/teachings.js)
     dmg *= (1 - abil('barrier').dr);
     if (!silent){ burst(V3(playerPos().x, 1.5, playerPos().z), 0x6fd0ff, 5, 5, 3); sfx(900, 0.08, 'sine', 0.05, 1400); }
   }

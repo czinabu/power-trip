@@ -1,0 +1,63 @@
+// POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
+// THE MASTERS' WAYS FOR TWO (data/teachings.js, tools/smoke/teachings.mjs): a guest uses a power the way a master teaches it,
+// on the BUILT game with the drawing off. The host's own powers stay as the host set them, the guest's way does its work on
+// the host's foes, and the host sees it.
+// ONLY=order runs just that; PEER_PORT=… the signalling port (to run two copies side by side).
+//   npm run build && npm run smoke:coop-teachings
+import { coopPair, need } from '../coop-pair.mjs';
+
+const ONLY = process.env.ONLY ? process.env.ONLY.split(',') : null, errors = [];
+const pair = await coopPair({ port: +(process.env.PEER_PORT || 9063), errors, install: () => {
+  const { G, enemies, player } = GAME;
+  // the host: only these stand on the field, held where they are
+  C.mine = [];
+  C.bring = (spots, x, z) => { C.mine = spots.map(([a, b]) => { const p = C.P().clone(); p.set(x + a, 0, z + b); GAME.spawnEnemy('grunt', p); const e = enemies.at(-1); e.maxHp = e.hp = 4000; e.spot = [p.x, p.z]; return e; }); return C.mine.map(e => e.nid); };
+  C.hold = () => { G.spawnQueue.length = 0; const s = C.M().s; if (s && s.prog != null) s.prog = 0; for (const e of enemies) if (!e.dead && e.state !== 'spawn'){ if (C.mine.includes(e)){ e.stunT = 9; } else GAME.damageEnemy(e, 99999, C.P().clone().set(0, 0, 1), 0); } };
+  C.way = (id) => { const t = GAME.teachings.all.find(t => t.id === id); GAME.teachings.learnTeaching(id); GAME.teachings.pickTeaching(t.hero, t.power, id); G.unlocked = { ...G.unlocked, [t.power]: true, barrier: t.power === 'barrier', deto: false }; };
+  C.full = () => { player.force = 100; for (const k in player.cds) player.cds[k] = 0; };
+  C.key = (k) => { for (const type of ['keydown', 'keyup']) document.dispatchEvent(new KeyboardEvent(type, { key: k, code: 'Key' + k.toUpperCase(), bubbles: true })); };
+} });
+const { until, each } = pair;
+const lost = (id) => `(() => { const e = C.foe(${JSON.stringify(id)}); return e ? 4000 - e.hp : 4000; })()`;
+
+// the three foes ahead of the guest, the host well to one side
+async function bring(spots){
+  const { host, guest } = pair; await each(host, '() => { C.hold(); C.put(9, 8); }'); await each(guest, '() => { C.put(0, 8); C.look({ x: 0, z: -4 }); }');
+  const ids = await host.evaluate((s) => C.bring(s, 0, 8), spots);
+  await until(guest, `${JSON.stringify(ids)}.every(id => C.foe(id) && C.foe(id).state !== 'spawn')`, 15, 'the foes on the guest\'s screen'); await guest.waitForTimeout(300); return ids;
+}
+const usual = async (id) => need(await pair.host.evaluate((id) => { const t = GAME.teachings.all.find(t => t.id === id); return !GAME.teachings.pickOf(t.hero, t.power); }, id), 'the host\'s own power changed with the guest\'s');
+
+const PLAYS = {
+  scorch: [['jedi', 'mando'], async () => {
+    const { host, guest } = pair, ids = await bring([[0, -4], [0.8, -5]]);
+    await guest.evaluate(() => { C.way('scorch'); C.full(); GAME.G.pitch = 0.12; GAME.keys.f = true; }); await until(host, () => GAME.teachings.fires().length >= 3, 10, 'the guest\'s fire on the host\'s floor');
+    await guest.evaluate(() => { GAME.keys.f = false; }); need(await host.evaluate(() => GAME.teachings.fires().every(f => !f.mine)), 'the host took the guest\'s fire for its own');
+    await guest.waitForTimeout(400); const was = await host.evaluate(lost(ids[0])); await until(host, `${lost(ids[0])} > ${was + 3}`, 8, 'the burning floor hurting the host\'s foe'); await until(host, () => !GAME.teachings.fires().length, 20, 'it burning out');
+    await usual('scorch'); return 'the guest\'s fire burns on the host\'s floor, and hurts the host\'s foes';
+  }],
+  order: [['mando', 'trooper'], async () => {
+    const { host, guest } = pair, ids = await bring([[0, -8], [3, -9], [-3, -9]]);
+    await guest.evaluate(() => { C.way('order'); C.full(); GAME.G.pitch = 0.02; C.key('q'); });
+    const marked = `${JSON.stringify(ids)}.filter(id => { const e = C.foe(id); return e && !e.dead && e.scanT > GAME.G.gt; })`;
+    await until(host, `${marked}.length > 0`, 6, 'the guest\'s mark reaching the host'); await host.waitForTimeout(400); const [one, ...more] = await host.evaluate(marked); need(!more.length, 'the order marked ' + (more.length + 1) + ' on the host\'s screen');
+    const took = await host.evaluate((id) => { const e = C.foe(id), was = e.hp; GAME.damageEnemy(e, 40, null, 0, false, true); return (was - e.hp) / 40; }, one); need(took > 1.5, 'the host\'s own shot at the marked one counted x' + took.toFixed(2));
+    await host.evaluate((id) => { C.foe(id).hp = 1; }, one); await guest.waitForTimeout(400); await guest.evaluate((id) => C.hit(C.foe(id), 400), one);
+    await until(host, `${marked}.length === 1 && ${marked}[0] !== ${JSON.stringify(one)}`, 6, 'the mark jumping to the next on the host\'s screen'); await usual('order'); return 'one marked for both, x' + took.toFixed(2) + ', and it jumps';
+  }],
+  spear: [['mando', 'jedi'], async () => {
+    const { host, guest } = pair, ids = await bring([[0, -3], [0, -6], [0, -9], [5, -5]]);
+    const side = await host.evaluate(lost(ids[3]));
+    await guest.evaluate(() => { C.way('spear'); C.full(); GAME.G.pitch = -0.12; }); await guest.waitForTimeout(200); await guest.evaluate(() => GAME.forcePush());
+    await until(host, `${JSON.stringify(ids.slice(0, 3))}.every(id => 4000 - (C.foe(id) || { hp: 0 }).hp >= 10)`, 6, 'the Spear going through all three on the host\'s screen'); const more = (await host.evaluate(lost(ids[3]))) - side; need(more < 5, 'it cost the one to the side ' + more.toFixed(0)); await usual('spear'); return 'three in a line, and nobody beside it';
+  }],
+};
+let failed = false;
+for (const id in PLAYS){
+  if (ONLY && !ONLY.includes(id)) continue;
+  const [heroes, play] = PLAYS[id];
+  try { await pair.start('refuge', 0, heroes); console.log('ok   ' + id + ': ' + await play()); }
+  catch(e){ failed = true; console.log('FAIL ' + id + ': ' + e.message); await pair.part(); }
+}
+if (errors.length){ failed = true; console.log('FAIL errors:\n' + errors.slice(0, 5).join('\n')); }
+await pair.close(); console.log(failed ? '\nCOOP TEACHINGS FAILED' : '\nCOOP TEACHINGS OK'); process.exit(failed ? 1 : 0);

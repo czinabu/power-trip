@@ -140,8 +140,17 @@ number, so two players in co-op stand level whatever they have won.
 - *The saber ceremony* (`src/data/ceremony.js`, `src/game/ceremony.js`, `src/ui/ceremony-stage.js`) is the workbench's four
   picks as a scene. A new part turns up in it by itself; one with `earn: { built: 1 }` lies there from the first time.
 
+- *A master's teaching* is another way for a power to work, never a stronger one. Three masters a hero wait at the training
+  grounds once the story has met them; winning the challenge teaches it, and PROFILE › MASTERS switches between the two ways
+  at any time. One is a row in `src/data/teachings.js`: who teaches it, the chapter (`at`) that brings them, the numbers it
+  lays over the power (`mul`, `add`, `set`, after the hero's ranks) and the lesson, step by step. `src/data/mastery.js`
+  `abil()` reads the pick, so a change of numbers alone needs no code; a power that does something new has it in
+  `src/player/teachings/`, asked for with `abil(power).taught`. Each row says what it gives up in `less`, and
+  `smoke:teachings` holds it to that. A duel between players always has the ordinary powers.
+
 `npm run smoke:keepsakes` checks the keepsakes and builds the saber with the keys, a touch and a controller;
-`npm run smoke:coop-keepsakes` does it with a friend. `npm run smoke:assignments` plays the places and assignments, as each hero. `npm run smoke:prizes` checks the page, what each prize asks, and that an older profile keeps everything it had.
+`npm run smoke:coop-keepsakes` does it with a friend. `npm run smoke:teachings` measures each teaching against the ordinary way,
+plays every master's lesson and works the page; `npm run smoke:coop-teachings` has a guest use three of them. `npm run smoke:assignments` plays the places and assignments, as each hero. `npm run smoke:prizes` checks the page, what each prize asks, and that an older profile keeps everything it had.
 
 **Movement and combat feel.** Grounded movement and parkour (air control, landings, mantle and vault, ledge hang,
 wall-run, sprint and slide, turning), the gait and standing footwork are tuned in `src/data/movement.js`; the code is

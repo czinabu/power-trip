@@ -117,7 +117,7 @@ export function refreshSandboxScope(){
     ? reachedWaves.some(([lv, w]) => lv > u.level || (lv === u.level && w >= u.wave))   // the campaign gates the Jedi's by level and wave (game/flow.js)
     : depth >= (u.stage || 0);
   const storeReached = (n) => n.chapter ? done.has(n.chapter) : depth >= (n.stage != null ? n.stage : (STORE_TIER_STAGE[n.tier] || 0));
-  scope = { full, foes, maps, sides, autoReached, storeReached };
+  scope = { full, foes, maps, sides, done, autoReached, storeReached };
   return scope;
 }
 const S = () => scope || refreshSandboxScope();
@@ -169,3 +169,6 @@ export function storyReached(id, hero){   // (`hero`: whose kit to look in, the 
 
 // THE FORCE LEVEL the story has reached (data/force-level.js): the training grounds and the sandbox fight at it
 export function storyForceLevel(){ return S().full ? FORCE_MAX : 1 + FORCE_LEVELS.filter(S().autoReached).length; }
+
+// A CHAPTER any hero has cleared (or the whole story): when a master is there to teach (game/masters.js)
+export const chapterReached = (id) => S().full || S().done.has(id);

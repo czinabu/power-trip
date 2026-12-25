@@ -371,3 +371,5 @@ function setBladeLen(B, s){
   B.blade.position.y = 0.17 + 0.78 * s; B.glow.position.y = 0.15 + 0.8 * s;
   fitStaffBlades(B.blade, B.glow, B.staff, s);   // the saber staff's far blade stays on its own emitter
 }
+// the streaks off one character's blades: a photo with them out of it leaves these out too (ui/photo-mode.js)
+export const streaksOf = (group) => [...BLADES.values()].filter(b => b.rib && b.owner === group).map(b => b.rib.mesh);

@@ -3,6 +3,7 @@
 // hand with the renderer off, so it is quick. The hero is walked with the keys, so every gap, step and ledge has to work.
 //   jedi, mando, trooper   the whole mission, start to end: the court and its doors, the stacks, the hall, the seals and
 //                          the fall, the duel, and the run out with the roof coming in behind
+//   story                  the same as chapter 2 of the Jedi's story, which has its own way of picking the map
 //   retries                a retry of each objective starts where it should, and one past the fall doesn't fall again
 //   caught                 standing still in the collapse hurts, and it never starts before the Ledger is taken
 //   others                 the great hall still builds on its own; the arcade and the remix deal it
@@ -52,6 +53,13 @@ async function open(hero){
       P, M: () => GAME.missionState(), hurt: 0, tough: true,
       step(n = 1){ for (let i = 0; i < n; i++){ if (G.cutscene) GAME.cutscene.skipScene(); G.paused = false; G.skillSelect = false; if (T.tough) player.hp = Math.max(player.hp, 100); __frame(); } },
       start(id, i){ GAME.startMission(id, i); G.mode = 'play'; G.paused = false; return T.until(() => { const m = T.M(); return m.o && m.s && Object.keys(m.s).length > 0; }, 900); },
+      // the same mission as its chapter of the story (game/campaign.js), its card put away
+      chapter(id){
+        GAME.startCampaign(); G.mode = 'play'; G.storyHero = G.hero; T.step(5);
+        GAME.startChapter(GAME.chapters().findIndex(c => c.id === id));
+        document.getElementById('chapcard').classList.remove('open'); G.cardUp = false; G.mode = 'play'; G.paused = false;
+        return T.until(() => { const m = T.M(); return m.o && m.s && Object.keys(m.s).length > 0; }, 1500);
+      },
       until(fn, n){ for (let i = 0; i < n; i++){ if (fn()) return true; T.step(); } return !!fn(); },
       put(x, z, y = 0){ P().set(x, y, z); player.vel.set(0, 0, 0); },
       clear(){ for (const e of enemies) if (!e.dead) GAME.damageEnemy(e, 99999, P().clone().set(0, 0, 1), 0); G.spawnQueue.length = 0; },
@@ -84,10 +92,12 @@ async function open(hero){
   return page;
 }
 
-/* the whole mission, start to end */
-const whole = () => {
+/* the whole mission, start to end (chapter: as that chapter of the hero's story) */
+const whole = (chapter) => {
   const { G, player } = GAME, M = T.M, out = [], fail = (s) => ({ ok: false, say: out.concat(s + ' (objective ' + M().i + ', at ' + T.P().toArray().map(v => v.toFixed(1)) + ')').join(' · ') });
-  if (!T.start('vault', 0)) return fail('it did not start');
+  if (!(chapter ? T.chapter(chapter) : T.start('vault', 0))) return fail('it did not start');
+  if (M().def.id !== 'vault') return fail('it is another mission: ' + M().def.id);
+  if (GAME.shared.arenaLevel.layout !== M().def.level.layout) return fail('it is on another map: ' + GAME.shared.arenaLevel.layout);
   // the court: three groups in turn, then the doors
   let seen = 0; const s0 = M().s, fight = () => { if (GAME.enemies.some(e => !e.dead)){ seen++; T.step(20); T.clear(); } return false; };
   let bad = T.walk(WAY.court, fight); if (bad) return fail('stuck in the court on the way to ' + bad);
@@ -129,11 +139,11 @@ const whole = () => {
   if (bad) return fail('stuck on the way out, going for ' + bad);
   if (!gone && !T.until(() => M().won || !M().o, 700)) return fail('got out and it did not end');
   out.push('out in ' + (G.gt - t0).toFixed(1) + ' s, the roof ' + least.toFixed(1) + ' m behind at the closest, ' + Math.round(player.hp) + ' health left');
-  if (!T.until(() => G.mode === 'victory', 900)) return fail('no victory');
+  if (!T.until(() => chapter ? G.chapterClosed === G.chapter : G.mode === 'victory', 900)) return fail(chapter ? 'the chapter never closed' : 'no victory');
   return { ok: true, say: out.join(' · ') };
 };
 const TESTS = {
-  jedi: ['jedi', whole], mando: ['mando', whole], trooper: ['trooper', whole],
+  jedi: ['jedi', whole], story: ['jedi', whole, 'archive'], mando: ['mando', whole], trooper: ['trooper', whole],
   retries: ['jedi', () => {
     const { G } = GAME, bad = [];
     const O = GAME.MISSIONS.vault.objectives;
@@ -181,10 +191,10 @@ const TESTS = {
 
 try {
   let page = null, hero = null;
-  for (const [name, [h, run]] of Object.entries(TESTS)){
+  for (const [name, [h, run, arg]] of Object.entries(TESTS)){
     if (ONLY && !ONLY.includes(name)) continue;
     if (hero !== h){ if (page) await page.close(); page = await open(h); hero = h; await page.evaluate(() => { T.twist = () => GAME.twistState(); }); }
-    const r = await page.evaluate(run);
+    const r = await page.evaluate(run, arg);
     console.log((r.ok ? 'ok   ' : 'FAIL ') + name + ': ' + r.say);
     if (!r.ok) failed = true;
   }

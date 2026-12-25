@@ -112,6 +112,7 @@ export function setPhase(next, t, opts){
    ============================================================ */
 export const HOLDS = {
   paused:      'the pause screen, or any menu over play (ui/menus.js): the whole sim is frozen',
+  photo:       'photo mode is up over the pause screen (ui/photo-mode.js): held as paused, the camera is free',
   skillSelect: 'the upgrade page is open (ui/store-ui.js): frozen, as paused',
   cutscene:    'a cutscene has the lens and the input (game/cutscene.js)',
   cardUp:      'a chapter card is up (game/campaign.js)',

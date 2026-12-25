@@ -96,7 +96,7 @@ question ("is this a run a guest can follow?"). Keep the two apart.
 
 ### Holds: listed, still flags
 
-`HOLDS` names every overlay that stops or owns the fight (`paused`, `skillSelect`, `cutscene`, `cardUp`, `sbMenu`,
+`HOLDS` names every overlay that stops or owns the fight (`paused`, `photo` ([photo-mode.md](photo-mode.md)), `skillSelect`, `cutscene`, `cardUp`, `sbMenu`,
 `sbPlan`, `calm`) and who owns it. They are still booleans on `G`.
 
 ### Launch: what BEGIN starts (`ui/menus.js LAUNCH`)

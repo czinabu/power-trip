@@ -55,6 +55,7 @@ import { creedHitMul } from '../game/creed.js';
 import { guardUp } from '../player/helpers.js';
 import { shotOpts, shotFlinch } from './shotreact.js';
 import { SHOT_HIT } from '../data/gun-weight.js';
+import { breathIn } from '../player/teachings/jedi.js';
 
 /* ============================================================
    PROJECTILES — blaster bolts & boss orbs
@@ -256,7 +257,10 @@ export function updateBolts(dt){
         const eta = (d - RD) / b.speed;
         if (eta > 0.04 && (player.parryT >= eta || (G.hero === 'mando' && player.beskarT >= eta))){ b.rise = true; S.parryRise(b.mesh.position, eta); }
       }
-      if (d < abil('barrier').radius && near && player.barrierT > 0){
+      if (d < abil('barrier').radius && near && player.barrierT > 0 && breathIn(abil('barrier').bolt, b.mesh.position)){
+        b.pvpRes = 'blocked'; kill = true;   // HELD BREATH (data/teachings.js): swallowed, not sent back
+        spawnHitSpark(b.mesh.position.clone(), 0xffd98a, 0.7);
+      } else if (d < abil('barrier').radius && near && player.barrierT > 0){
         // FORCE BARRIER auto-deflects bolts from any angle back into the crowd — no aim, no timing
         const caught = G.gt - (player.barrierAt ?? -9) < FORCE_FOES.barrier.catch;   // caught as the bubble snapped up: straight back at the shooter, and harder
         b.friendly = true; b.deflected = true; b.speed *= 1.3; b.dmg = caught ? FORCE_FOES.barrier.bolt : 20; b.pvpRes = 'deflected';

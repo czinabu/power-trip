@@ -25,6 +25,6 @@ export const HERO_KEYS = {
   ],
 };
 // keys that keep their job whatever else moves: pause, the sandbox panel, graphics, and the team-up's second key
-export const FIXED_KEYS = { escape: 'pause', tab: 'pause', enter: 'the menus', b: 'the sandbox panel', p: 'graphics', u: 'the team-up', meta: 'your computer', contextmenu: 'your computer' };
+export const FIXED_KEYS = { escape: 'pause', tab: 'pause', enter: 'the menus', b: 'the sandbox panel', p: 'graphics', u: 'the team-up', f2: 'photo mode', meta: 'your computer', contextmenu: 'your computer' };
 // a controller's buttons that keep theirs: MENU pauses, and LB opens the second layer
 export const FIXED_PADS = ['MENU', 'LB'];

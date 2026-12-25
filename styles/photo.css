@@ -1,0 +1,61 @@
+/* POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
+   PHOTO MODE (ui/photo-mode.js): the picture, a panel down the right and one line of keys. Everything else on the page is
+   out of sight while it is up, the pause screen it stands on included */
+body.photo > :not(canvas):not(#photo){opacity:0!important;pointer-events:none!important;transition:none!important;animation:none!important}
+body.photo-out > #overlay{opacity:0!important}
+#photo{position:fixed;inset:0;z-index:9000;font-family:var(--font-ui);color:var(--hx-text);user-select:none;-webkit-user-select:none;overflow:hidden}
+#photo[hidden]{display:none}
+.ph-view{position:absolute;inset:0;cursor:grab;touch-action:none}
+.ph-view:active{cursor:grabbing}
+/* the frame: what is outside it won't be in the picture */
+.ph-frame{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none}
+.ph-frame.cut{box-shadow:0 0 0 1px rgba(255,255,255,.35),0 0 0 200vmax rgba(3,4,7,.88)}
+.ph-logo{display:none;position:absolute;right:calc(var(--logo)*.9);bottom:calc(var(--logo)*.72);font:700 var(--logo)/1 'Barlow Condensed','Arial Narrow',sans-serif;letter-spacing:.05em;color:#f2f8ff;text-shadow:0 0 calc(var(--logo)*.25) rgba(0,0,0,.7)}
+.ph-frame.logo .ph-logo{display:block}
+/* where you clicked to focus */
+.ph-spot{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border:2px solid var(--hx-accent-hi);box-shadow:0 0 0 1px var(--hx-ink);opacity:0;pointer-events:none}
+.ph-spot.on{animation:phspot .8s ease-out}
+@keyframes phspot{0%{opacity:0;transform:scale(1.7)}25%,70%{opacity:1;transform:none}100%{opacity:0}}
+/* the panel */
+.ph-panel{position:absolute;right:16px;top:16px;width:300px;max-height:calc(100vh/var(--ui) - 32px);box-sizing:border-box;display:flex;flex-direction:column;padding:12px 14px 14px;background:var(--hx-paper);box-shadow:inset 0 0 0 1px var(--hx-line),0 0 0 2px var(--hx-ink)}
+.ph-panel h2{margin:0 0 2px;font:var(--hx-display-w) 20px/1.1 var(--hx-display);letter-spacing:var(--hx-display-ls);color:var(--hx-text)}
+.ph-rows{overflow-y:auto;margin:0 -6px;padding:0 6px;scrollbar-width:thin;scrollbar-color:var(--hx-line) transparent}
+.ph-panel h3{margin:9px 0 2px;font:600 12px/1 var(--hx-label);letter-spacing:var(--hx-label-ls);color:var(--hx-accent)}
+.ph-row{display:flex;align-items:center;gap:8px;min-height:25px;margin:0 -6px;padding:0 6px;font:600 14px/1.1 var(--font-ui);letter-spacing:.02em}
+.ph-row.at{background:var(--hx-paper-2);box-shadow:inset 0 0 0 1px var(--hx-line)}
+.ph-row.no{opacity:.38}
+.ph-name{flex:1;color:var(--hx-soft);white-space:nowrap}
+.ph-row.at .ph-name{color:var(--hx-text)}
+.ph-val{flex:none;width:42px;text-align:right;color:var(--hx-text);font-variant-numeric:tabular-nums}
+.ph-row input{-webkit-appearance:none;appearance:none;flex:none;width:104px;height:20px;margin:0;background:none;cursor:pointer}
+.ph-row input::-webkit-slider-runnable-track{height:4px;background:linear-gradient(90deg,var(--hx-accent) var(--at,0%),var(--hx-line) var(--at,0%));box-shadow:0 0 0 1px var(--hx-ink)}
+.ph-row input::-moz-range-track{height:4px;background:linear-gradient(90deg,var(--hx-accent) var(--at,0%),var(--hx-line) var(--at,0%));box-shadow:0 0 0 1px var(--hx-ink)}
+.ph-row input::-webkit-slider-thumb{-webkit-appearance:none;width:9px;height:16px;margin-top:-6px;border:0;border-radius:0;background:var(--hx-accent-hi);box-shadow:0 0 0 2px var(--hx-ink)}
+.ph-row input::-moz-range-thumb{width:9px;height:16px;border:0;border-radius:0;background:var(--hx-accent-hi);box-shadow:0 0 0 2px var(--hx-ink)}
+.ph-pick{display:flex;align-items:center;flex:none;width:154px}
+.ph-pick .ph-val{flex:1;width:auto;text-align:center;white-space:nowrap;font-size:13px}
+.ph-row button{flex:none;height:22px;min-width:24px;padding:0 6px;border:0;border-radius:0;background:var(--hx-paper-2);box-shadow:inset 0 0 0 1px var(--hx-line);color:var(--hx-text);font:700 14px/1 var(--font-ui);cursor:pointer}
+.ph-row button:hover:enabled{color:var(--hx-accent-hi)}
+.ph-row :disabled{cursor:default}
+.ph-row .ph-flip{width:54px;font-size:13px}
+.ph-row .ph-flip[aria-pressed="true"]{background:var(--hx-accent);color:var(--hx-on-accent)}
+.ph-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px;flex:none}
+.ph-btns .btn{box-sizing:border-box;width:100%;margin:0;padding:10px 6px;border:0;border-radius:0;font:600 14px/1 var(--hx-label);letter-spacing:.08em;text-align:center;color:var(--hx-soft);background:var(--hx-paper-2);box-shadow:inset 0 0 0 1px var(--hx-line),0 0 0 2px var(--hx-ink)}
+.ph-btns .btn:hover{color:var(--hx-text);box-shadow:inset 0 0 0 1px var(--hx-accent),0 0 0 2px var(--hx-ink)}
+.ph-btns .btn.primary{grid-column:1/-1;padding:12px 6px;font-size:16px;font-weight:700;color:var(--hx-on-accent);background:var(--hx-accent);box-shadow:0 0 0 2px var(--hx-ink)}
+.ph-btns .btn.primary:hover{background:var(--hx-accent-hi)}
+.ph-btns .btn.primary::after{content:none}
+#photo.busy .ph-btns .primary{opacity:.6}
+/* the keys, and what a save has to say */
+.ph-keys{position:absolute;left:16px;bottom:14px;max-width:calc(100vw/var(--ui) - 350px);display:flex;flex-wrap:wrap;gap:5px 14px;font:600 13px/1.3 var(--font-ui);color:#eef1f4;text-shadow:0 1px 2px #000,0 0 5px rgba(0,0,0,.9)}
+.ph-keys kbd{font:700 12px/1 var(--font-ui);padding:2px 5px;color:var(--hx-text);background:var(--hx-paper-2);box-shadow:inset 0 0 0 1px var(--hx-line),0 0 0 1.5px var(--hx-ink)}
+.ph-note{position:absolute;left:16px;top:16px;max-width:calc(100vw/var(--ui) - 360px);padding:10px 14px;background:var(--hx-paper);box-shadow:inset 0 0 0 1px var(--hx-line),0 0 0 2px var(--hx-ink);font:600 15px/1.25 var(--font-ui);opacity:0;pointer-events:none;transition:opacity .2s}
+.ph-note.on{opacity:1;pointer-events:auto}
+.ph-note button{margin-left:8px;height:24px;padding:0 10px;border:0;background:var(--hx-accent);color:var(--hx-on-accent);font:700 13px/1 var(--font-ui);cursor:pointer}
+/* H: nothing but the picture (its frame stays, dimmer round it as before) */
+#photo.bare :is(.ph-panel,.ph-keys){display:none}
+.ph-flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+#photo.shot .ph-flash{animation:phflash .32s ease-out}
+@keyframes phflash{0%{opacity:.55}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){#photo.shot .ph-flash{animation:none}}
+@media (max-width:760px){.ph-panel{width:270px;right:8px;top:8px}.ph-keys{display:none}}

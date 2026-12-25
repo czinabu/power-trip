@@ -191,6 +191,13 @@ export function fadeOverhead(above = 3.2){
   fadeTex.needsUpdate = true;
 }
 
+/* ...and photo mode's own camera (ui/photo-mode.js), which goes where it likes, wants every one of them whole */
+export function propsSolid(){
+  let was = false;
+  for (let i = 0; i < props.length; i++) if (fade[i] || fadeBytes[i]){ fade[i] = 0; fadeBytes[i] = 0; was = true; }
+  if (was) fadeTex.needsUpdate = true;
+}
+
 /* slab test: does segment a→b pass through box at all (starting inside counts). Axis by axis, by name: no list of the
    axes made per call (this runs for every prop near the camera's sight lines, every frame) */
 const T = new Float64Array(2);   // the stretch [T[0], T[1]] of the segment still inside every slab so far

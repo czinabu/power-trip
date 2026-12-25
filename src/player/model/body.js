@@ -27,6 +27,15 @@ const Q = typeof location !== 'undefined' ? new URLSearchParams(location.search)
 export const BODY = { on: Q.get('body') !== 'old', bare: Q.get('body') === 'bare', data: null };   // bare: the body alone, no outfit (pose checks)
 
 const key = (x, y, z) => Math.round(x * 1e4) + ',' + Math.round(y * 1e4) + ',' + Math.round(z * 1e4);
+/* the weights filed under a position. The crease pass (styles.js prep) scales a shape up and back, so a point comes back a
+   hair off, and one lying right on the edge of its cell rounds into the next: look there too, or it would hang on the hips
+   and draw a spike of cloth from the sleeve to the waist */
+const HAIR = 3e-6, NUDGE = [-HAIR, HAIR], HIPS = [[0, 1]];
+function filed(W, x, y, z){
+  const w = W.get(key(x, y, z)); if (w) return w;
+  for (const i of NUDGE) for (const j of NUDGE) for (const k of NUDGE){ const n = W.get(key(x + i, y + j, z + k)); if (n) return n; }
+  return HIPS;
+}
 
 async function load(){
   if (!BODY.on) return;
@@ -223,7 +232,7 @@ export function bodyHelpers(R, group){
   }
   R.vis.userData.bodyHelpers = made;
 }
-export const bodyWeigh = (x, y, z) => BODY.data.W.get(key(x, y, z)) || [[0, 1]];
+export const bodyWeigh = (x, y, z) => filed(BODY.data.W, x, y, z);
 /* the face as Blender left it, its lips parted: the last of the mouth's own walls, a ragged edge just behind the lips, comes
    off, so an opening mouth shows what is put in it (jedi.js faceJoints) and not torn skin. at: the head joint at rest */
 function openLips(geo, at){
@@ -264,7 +273,7 @@ export function fitBody(geo, W, fit){
   const v = new THREE.Vector3(), q = new THREE.Vector3(), d = new THREE.Vector3(), sum = new THREE.Vector3();
   for (let i = 0; i < pos.count; i++){
     v.fromBufferAttribute(pos, i);
-    const ws = W.get(key(v.x, v.y, v.z)) || [[0, 1]];
+    const ws = filed(W, v.x, v.y, v.z);
     sum.set(0, 0, 0); let tot = 0;
     for (const [b, w] of ws){
       const L = limbs.get(b) || limbs.get(HELPS.get(b));   // (a helper joint is taken in round the limb it serves)
@@ -300,4 +309,4 @@ export function fitBody(geo, W, fit){
 }
 // (the same one every time for the same weights: styles.js keeps what it answers for a piece)
 const WEIGH = new WeakMap();
-export const weighOf = W => { if (!WEIGH.has(W)) WEIGH.set(W, (x, y, z) => W.get(key(x, y, z)) || [[0, 1]]); return WEIGH.get(W); };
+export const weighOf = W => { if (!WEIGH.has(W)) WEIGH.set(W, (x, y, z) => filed(W, x, y, z)); return WEIGH.get(W); };

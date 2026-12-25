@@ -11,8 +11,8 @@
 
 import { FRONTS } from './front.js';
 
-/* no routes here: the long chase (it's a route already), the hubs and the hero ships, the open zones */
-export const NO_ROUTES = { layouts: ['pursuit'], names: /^(ty|km|mf|sh|zo)[A-Z]/ };
+/* no routes here: the long chase (it's a route already), the Jedi's dojo (an open floor to spar on), the hubs and the hero ships, the open zones */
+export const NO_ROUTES = { layouts: ['pursuit', 'dojo'], names: /^(ty|km|mf|sh|zo)[A-Z]/ };
 
 export const STOPS = {
   merge: 9,            // two places nearer than this are one stop (m)
@@ -26,7 +26,7 @@ export const STOPS = {
    · span: shortest and longest cable · gap: floor kept clear round the foot (a brute's width) · max: masts on a map under
    this many metres to its edge */
 export const LINE = {
-  deck: 8.2, low: { hangar: 5.8, dojo: 5.2, throne: 6, frigate: 5.8, destroyer: 6, hall: 5.4, forge: 5.4, archiveRoute: 6.4 },
+  deck: 8.2, low: { hangar: 5.8, throne: 6, frigate: 5.8, destroyer: 6, hall: 5.4, forge: 5.4, archiveRoute: 6.4 },
   half: 1.25, cable: 3.25, hang: 3.02, sag: 0.03, near: [4.5, 11], view: 15, span: [10, 34], apart: 10, gap: 1.9, keep: 2.6, max: [[31, 3], [38, 4], [60, 5], [1e9, 6]],
   // using it
   reach: 2.6,          // F this near the foot (m)

@@ -64,8 +64,13 @@
 //          power for the step (a store fork's other half is switched off: X and V each fire one of a pair)
 //   grant  'jet1' fits the jetpack (a real run earns it at the close of Act I; the lesson waits for it: kit) · 'dual' hands the Mando his second blaster ·
 //          'flow' fills the gunner's flow meter (Hunter's Eye / Battle Rhythm) for its signature move's step (deadEye)
+//   min    { field: n }: the event only counts with at least that much in it (breath { n: 3 }: three foes caught)
+//   count  the event field that says how much it counts for (hammerfall 'n': every foe under the shell), one otherwise
+//   again  (with spawn 'wave') the wave comes again each time it is beaten, until the step is done
 //   toast  a mastery id (data/mastery.js): as the step passes, the corner note its rank I would show in a real fight, the
 //          training's preview of how a power grows by use
+
+import { TEACHINGS } from './teachings.js';
 
 export const TRAINING_LEVELS = {
   jedi: { name: 'TRAINING — THE TRAINING HALL', sub: 'Above the clouds, the temple keeps its oldest lessons.',
@@ -699,6 +704,10 @@ export const LESSONS = {
       ] },
   ],
 };
+
+// THE MASTERS' LESSONS (data/teachings.js): a group of their own on the board, taught by the master in person
+for (const t of TEACHINGS) LESSONS[t.hero].push({ id: t.id, group: 'masters', teach: t.id, by: t.by, name: t.name, sub: t.lesson.sub, done: t.lesson.done, loadout: t.lesson.loadout,
+  steps: t.lesson.steps.map(s => ({ ...s, give: { unlocked: t.lesson.have } })) });
 
 /* UNLOCK DRILLS — in a real run, a newly earned ability gets one line and a moment to try it (game/tutorial.js).
    use: how the game knows you tried it: ['cd', key] its cooldown starts · ['stance', s] · ['weapon', w] ·

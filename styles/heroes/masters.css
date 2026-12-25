@@ -1,0 +1,40 @@
+/* POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
+   ============================================================
+   MASTERS (data/teachings.js): the page on PROFILE (#profile .ms, ui/teachings-ui.js), on the shown hero's --hx-* tokens.
+   ============================================================ */
+#profile .ms{display:flex;flex-direction:column;gap:14px}
+#profile .ms>*{flex:none}
+#profile .ms .pf-vtabs{margin-bottom:0}
+#profile .ms-lead{margin:0;font:500 14px/1.45 var(--font-body);color:var(--hx-soft);max-width:64ch}
+#profile .ms-list{display:flex;flex-direction:column;gap:12px}
+#profile .ms-row{display:grid;grid-template-columns:104px minmax(0,1fr);gap:16px;padding:14px;background:var(--hx-paper-solid);box-shadow:inset 0 0 0 1px var(--hx-line),0 0 0 2px var(--hx-ink)}
+#profile .ms-row.sealed{grid-template-columns:52px minmax(0,1fr);align-items:center;opacity:.7}
+#profile .ms-face{display:grid;place-items:center;width:104px;height:104px;overflow:hidden;box-shadow:inset 0 0 0 1px var(--hx-line);color:var(--hx-soft)}
+#profile .ms-row.sealed .ms-face{width:52px;height:52px}
+#profile .ms-face img{display:block;width:100%;height:100%;object-fit:cover}
+#profile .ms-face .ic{width:20px;height:20px}
+#profile .ms-body{display:flex;flex-direction:column;gap:9px;min-width:0}
+#profile .ms-body h4{margin:0;font:600 13px/1 var(--hx-label);letter-spacing:var(--hx-label-ls);color:var(--hx-accent)}
+#profile .ms-body p{margin:0;font:500 14px/1.4 var(--font-body);color:var(--hx-text)}
+#profile .ms-row.sealed p{color:var(--hx-soft)}
+#profile .ms-ways{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#profile .ms-way{display:grid;grid-template-columns:24px minmax(0,1fr);column-gap:10px;row-gap:3px;align-items:center;min-height:52px;padding:8px 12px;text-align:left;cursor:pointer;background:transparent;border:0;border-radius:0;box-shadow:inset 0 0 0 1px var(--hx-line);color:var(--hx-soft);pointer-events:auto}
+#profile .ms-way .ic{grid-row:span 2;width:22px;height:22px}
+#profile .ms-way b{font-family:var(--hx-display);font-weight:var(--hx-display-w);font-size:17px;line-height:1.05;color:var(--hx-text)}
+#profile .ms-way em{font:500 11px/1 var(--hx-label);letter-spacing:.06em;min-height:11px}
+#profile .ms-way:not(:disabled):hover,#profile .ms-way:focus-visible{box-shadow:inset 0 0 0 2px var(--hx-soft);outline:0}
+#profile .ms-way.on{box-shadow:inset 0 0 0 2px var(--hx-accent);color:var(--hx-accent)}
+#profile .ms-way.on em{color:var(--hx-accent-hi)}
+#profile .ms-way.shut{cursor:default}
+#profile .ms-way.shut b{color:var(--hx-soft)}
+#profile .ms-body ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px;margin:0;padding:0;list-style:none;font:500 13px/1.4 var(--font-body);color:var(--hx-soft)}
+#profile .ms-body li i{display:block;font:600 11px/1.3 var(--hx-label);font-style:normal;letter-spacing:.06em;color:var(--hx-accent-hi)}
+#profile .ms-body li.dn i{color:var(--hx-soft)}
+#profile .ms-ask{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;font:500 13px/1.4 var(--font-body);color:var(--hx-soft)}
+#profile .ms-body .btn{margin:0}
+#profile .ms-again{align-self:flex-start}
+@media (max-width:760px){
+  #profile .ms-row{grid-template-columns:56px minmax(0,1fr);gap:12px;padding:12px}
+  #profile .ms-face{width:56px;height:56px}
+  #profile .ms-ways,#profile .ms-body ul{grid-template-columns:minmax(0,1fr)}
+}

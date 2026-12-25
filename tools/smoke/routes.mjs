@@ -135,6 +135,16 @@ const install = () => {
         start(); toStone(2, 0.9); free('w'); hold('d'); need(until(() => player.grounded && P().y < 1, 300), 'he cannot get off the side of it'); free('d');
         start(); until(() => !player.ride && P().y > 1, 200); free('w'); need(until(() => P().y < 0.4, 500), 'stood still on a stone, and it holds him for ever');
       },
+      // a row of them close by a wall: he comes down on the next stone, and never off along the wall instead
+      wall(){
+        GAME.startSandbox(); G.mode = 'play'; step(20); clear(); GAME.buildArena(GAME.mapLevels().hall); step(2); let n = 0;
+        for (const p of R().paths) for (const st of [p.stones, [...p.stones].reverse()]){
+          const last = st.length - 1; let at = 0, ran = false; routes.reset(); player.ride = null; player.force = 100; put(...st[0]); face(...st[1]); step(3); need(offer(), 'path ' + p.i + ' is not offered'); tap('f'); hold('w');
+          const got = until(() => at === last && !player.ride && player.grounded, 300, () => { if (player.ride && player.ride.n) at = player.ride.n.k; if (player.wallRun) ran = true; const q = st[Math.min(last, at + 1)]; if (Math.hypot(q[0] - P().x, q[1] - P().z) > 0.5) face(...q); });
+          free('w'); need(!ran, 'path ' + p.i + ': he ran off along the wall'); need(got, 'path ' + p.i + ': he got to stone ' + (at + 1) + ' of ' + (last + 1)); n++;
+        }
+        note(n + ' runs');
+      },
     },
 
     trooper: {

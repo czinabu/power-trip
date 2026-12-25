@@ -190,6 +190,7 @@ function leapt(r, why){
   player.vy = r.vy;
   if (why !== 'done') return;
   player.vy = -8;   // (a touchdown: player/locomotion.js)
+  player.wallRunUsed = true;   // (...and beside a wall it's still a touchdown, not a run along the wall: it lands him, and that hands the run back)
   player.moveVel.multiplyScalar(Math.hypot(player.wishX, player.wishZ) > 0.1 ? 0.7 : 0.12);
   player.force = Math.min(CFG.player.maxForce, player.force + PATH.force);
   if (++F.ran > 2 && r.n.k === r.run.st.length - 1) tutEvent('pathEnd');

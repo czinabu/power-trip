@@ -313,6 +313,18 @@ function fuelGauge(jet, x, z, y0, dy, [w, h, d]){
   return segs;
 }
 
+/* what stands out on his back, for the cape to lie over instead of through: at three heights (the shoulder blades, the
+   middle of the back, the waist) how far behind the chest joint the cloth keeps, over the bare plate and over the kits that
+   go round him. Between the back and the pack there is only room for the plate's (and nothing to see) */
+const BACK_OUT = { plate: [0.178, 0.178, 0.17], bandolier: [0.21, 0.218, 0.188], crossed: [0.218, 0.222, 0.198], ingots: [0.178, 0.184, 0.202] };
+function backGuards(R, k){
+  const F = (R.chest.userData.bodyFit || {}).mando || { x: 1, z: 1 }, worn = BACK_OUT[k.parts.chest] || BACK_OUT.plate, r = 0.16;
+  return [0.2, 0.04, -0.12].map((y, i) => {
+    const z = r - (i < 2 && k.parts.jetpack !== 'none' ? BACK_OUT.plate : worn)[i] * F.z;
+    return [k.group(R.chest, [-0.12 * F.x, y, z]), k.group(R.chest, [0.12 * F.x, y, z]), r];
+  });
+}
+
 /* the cape is real cloth (cloth.js) from the shoulders down, pinned along its top in the gap between the back plate
    and the pack. It hangs, trails, flutters and swings on a turn by itself, and the legs and hips push it aside. Its
    leash is short near the top (slack), so the part behind the pack keeps to the gap and never swings through it, while
@@ -325,7 +337,7 @@ function capeCloth(R, k, { neck, top, bottom, drop, dip }){
   const fold = (u, v) => Math.abs(Math.sin((u + 1) / 2 * Math.PI * pleats + 0.35 * Math.sin(v * 2.2 + u * 2)));
   const worn = u => 0.018 * Math.sin(u * 7.3) + 0.012 * Math.sin(u * 17 + 1);   // the hem has seen better days
   R.cape.userData.hem = k.group(R.cape, [0, -0.74, 0]);   // marks the cape as worn under the pack (animation.js)
-  const C = k.cloth('cloth', R.cape, { W, H, thick: 0.012, capsules: k.bodyCapsules([[R.hips, R.hips, 0.235]]), slack: 0.32, loose: 1.1,
+  const C = k.cloth('cloth', R.cape, { W, H, thick: 0.012, capsules: k.bodyCapsules([[R.hips, R.hips, 0.235], ...backGuards(R, k)]), slack: 0.32, loose: 1.1,
     pack: k.parts.jetpack === 'none' ? null : { joint: R.back, x: 0.22, y: -0.26, front: -0.15, back: -0.42 },
     rest: (u, v) => {
       const t = (u + 1) / 2, deep = 0.012 + 0.05 * v;

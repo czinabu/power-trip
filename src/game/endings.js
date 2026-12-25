@@ -29,6 +29,7 @@ import { solidsChanged, segBlockedBySolids } from '../world/collision.js';
 import { buildGunship } from '../world/arenas/outpost.js';
 import { dropLive } from '../world/camblock.js';
 import { makeEvacuee } from '../world/arenas/refuge.js';
+import { smallHelm } from '../world/small-helm.js';
 import { animateCivilian } from '../enemies/civilian.js';
 import { makeBeacon, pulseMarker, setObjectiveHud, heroIn, nearHero } from './objectives.js';
 import { partyWave } from './flow.js';
@@ -42,10 +43,10 @@ import { removeEnemy } from '../enemies/cleanup.js';
 
 const words = (v) => v && typeof v === 'object' && !Array.isArray(v) ? heroKey(v) : v;
 // what the mission lends it (game/mission.js)
-let API = { mark: (m) => m, unmark(){}, spawn(){}, group(){}, arc: null, named: () => null, hero: (o) => o, alive: () => 0, kick: () => '', color: () => 0xffffff };
+let API = { find: () => false, finding: () => false, mark: (m) => m, unmark(){}, spawn(){}, group(){}, arc: null, named: () => null, hero: (o) => o, alive: () => 0, kick: () => '', color: () => 0xffffff };
 export function bindEndings(api){ API = { ...API, ...api }; }
 
-const FRESH = () => ({ st: 0, t: 0, ship: null, P: null, gunT: 0, shots: [], prize: null, taken: false, by: null, sea: null, seaR: null, seaAt: null, rel: null, ride: null, boomT: 0, hid: [] });
+const FRESH = () => ({ st: 0, t: 0, ship: null, P: null, gunT: 0, shots: [], prize: null, taken: false, by: null, sea: null, seaR: null, seaAt: null, rel: null, ride: null, edge: false, boomT: 0, hid: [], rider: null });
 const E = FRESH();   // st: the ship's stage: 0 not called · 1 coming in · 2 down · 3 climbing away
 export const endingState = () => E;
 
@@ -114,7 +115,7 @@ function flyShip(dt, host){
   // in the story the chapter's last words come next: cut to it holding over the field while they are said
   if (t > L.over){
     if (!E.gone){ E.gone = true; if (host){ for (const e of enemies) removeEnemy(e); enemies.length = 0; G.spawnQueue.length = 0; } }   // (whoever is still down there has lost you)
-    const u = t - L.over; g.position.set(P.at[0], L.hang + Math.sin(u * 0.9) * 0.4, P.at[1] - f * 2); g.rotation.x = 0; g.rotation.z = Math.sin(u * 0.6) * 0.03; }
+    const u = t - L.over, [hx, hy, hz] = P.hang || [P.at[0], L.hang, P.at[1] - f * 2]; g.position.set(hx, hy + Math.sin(u * 0.9) * 0.4, hz); g.rotation.x = 0; g.rotation.z = Math.sin(u * 0.6) * 0.03; }
   sh.ramp.rotation.x = -0.36 + clamp((t - 0.4) / 1.4, 0, 1) * 0.3;
   if (E.t < 1.6 && Math.random() < dt * 30) burst(V3(P.at[0] + rand(-4, 4), 0.3, P.at[1] + rand(-5, 5)), 0xcfc0a8, 2, 6, 2, 0.8);
 }
@@ -170,6 +171,9 @@ function lifting(o, s){
   setObjectiveHud({ kicker: API.kick(), title: o.title, frac: 1, status: W.away });
   return E.t > PICKUP.lift.hold;
 }
+// where each of a party stands on the ramp while it flies, in the ship's own frame: in the hatch, or out at the lip of it,
+// looking down (E.edge: game/trail.js)
+const HATCH = [[0, 1.2, -4.9], [-0.7, 1.2, -4.9], [0.7, 1.2, -4.9], [-0.7, 1.2, -5.7]], EDGE = [[0.1, 1.06, -6.75], [0.85, 1.12, -5.7], [0.2, 1.16, -5.1], [-0.75, 1.16, -5.0]];
 // this screen's hero, in the hatch: held there, out of reach, and seen from where the ship stood
 function ride(dt){
   const sh = E.ship, P = E.P, f = facing(P);
@@ -180,12 +184,14 @@ function ride(dt){
     shared.endCam = lens;
   }
   E.ride.t += dt;
-  const k = net.role === 'guest' ? (net.slot || 1) : 0, v = new THREE.Vector3(k ? (k % 2 ? -0.7 : 0.7) : 0, 1.2, -4.9 - (k > 2 ? 0.8 : 0));
+  const k = net.role === 'guest' ? clamp(net.slot || 1, 1, 3) : 0, v = new THREE.Vector3(...(E.edge ? EDGE : HATCH)[k]);
   sh.group.updateMatrixWorld(); sh.group.localToWorld(v);
   playerPos().copy(v); player.vel.set(0, 0, 0); if (player.moveVel) player.moveVel.set(0, 0, 0);
   player.vy = 0; player.grounded = true;
   player.group.rotation.y = player.faceYaw = f > 0 ? 0 : Math.PI;   // (looking back at what they left)
 }
+// something else had the lens for a while (what Rook left is told from up here: game/trail.js): it is the ship's again
+export function rideAgain(){ E.edge = false; if (E.st === 3 && E.ship){ E.ride = null; ride(0); } }
 // the side of the ramp with a clear view of the ship (a girder, a wall: the other one)
 function clearSide(){
   const P = E.P, f = facing(P), z = P.at[1] + f * (PICKUP.foot + 7);
@@ -218,6 +224,9 @@ const PRIZES = {
   core(){ const g = new THREE.Group(), a = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.62, 10), new THREE.MeshBasicMaterial({ color: 0x7fe0ff, toneMapped: false })), b = new THREE.MeshStandardMaterial({ color: 0x3a3e46, roughness: 0.6, metalness: 0.6 });
     g.add(a); for (const y of [-0.34, 0.34]){ const c = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.29, 0.14, 10), b); c.position.y = y; g.add(c); } for (let i = 0; i < 3; i++){ const r = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.6, 0.07), b), q = i * 2.09; r.position.set(Math.cos(q) * 0.25, 0, Math.sin(q) * 0.25); g.add(r); } return g; },
   list(){ const g = new THREE.Group(), a = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.34, 0.16), new THREE.MeshStandardMaterial({ color: 0x4a4640, roughness: 0.7, metalness: 0.4 })), b = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.2), new THREE.MeshBasicMaterial({ color: 0xffc860, toneMapped: false })); b.position.z = -0.085; b.rotation.y = Math.PI; g.add(a, b); return g; },
+  // five of the small ones on a cord (game/trail-marks.js has the shelf they come off): over the pack, their faces to whoever is behind you
+  helms(){ const g = new THREE.Group(); [[-0.24, 0.2, -0.28, 0.35], [0.22, 0.25, -0.28, -0.3], [-0.2, -0.16, -0.33, 0.2], [0.25, -0.12, -0.32, -0.16], [0.02, -0.48, -0.3, 0.08]].forEach(([x, y, z, a]) => { const h = smallHelm(); h.position.set(x, y, z); h.rotation.set(0.12, Math.PI + a, a * 0.4); h.scale.setScalar(0.94); g.add(h); });
+    const c = new THREE.Mesh(new THREE.TorusGeometry(0.33, 0.014, 5, 20), new THREE.MeshStandardMaterial({ color: 0x4a3222 })); c.position.set(0, 0.12, -0.12); c.scale.set(1, 1.15, 1); g.add(c); return g; },
   beskar(){ const g = new THREE.Group(), m = new THREE.MeshStandardMaterial({ color: 0xc4ccd4, roughness: 0.3, metalness: 0.85, emissive: 0x2a3440 }); for (let i = 0; i < 3; i++){ const b = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.52, 0.12), m); b.position.set((i - 1) * 0.23, 0, 0); b.rotation.z = (i - 1) * 0.06; g.add(b); } return g; },
 };
 function showPrize(o){
@@ -225,14 +234,19 @@ function showPrize(o){
   const m = (PRIZES[p.kind] || PRIZES.core)(o);
   m.traverse(q => { if (q.isMesh) q.castShadow = true; }); m.userData.noBake = true;
   m.position.set(p.at[0], p.kind === 'child' ? 0 : 1.15, p.at[1]);
-  scene.add(m); E.prize = { m, o, st: {}, yaw: 0, look: p.at.slice() };
+  if (p.at[2] != null) m.rotation.y = p.at[2];   // (which way it faces)
+  scene.add(m); E.prize = { m, o, st: {}, yaw: 0, look: p.at.slice(0, 2), cower: 1 };
 }
 function dropPrize(){ if (E.prize){ scene.remove(E.prize.m); if (E.prize.o.prize.kind !== 'child') dispose(E.prize.m); E.prize = null; } }
 const turn = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
 function carryPrize(dt){
   const Q = E.prize, m = Q.m, child = Q.o.prize.kind === 'child';
-  if (!E.taken){ if (child) animateCivilian(m, Q.st, dt, false, 1); else { m.rotation.y += dt * 1.2; m.position.y = 1.15 + Math.sin(G.gt * 2) * 0.08; } return; }
-  if (E.st === 3){ m.visible = false; return; }
+  if (!E.taken){ if (child) animateCivilian(m, Q.st, dt, false, Q.cower); else { m.rotation.y += dt * 1.2; m.position.y = 1.15 + Math.sin(G.gt * 2) * 0.08; } return; }
+  if (E.st === 3){
+    m.visible = child && !!Q.o.prize.ride; if (!m.visible) return;   // (ride: a child who goes up in the hatch beside you)
+    m.position.set(0.72, 1.2, -4.75); E.ship.group.updateMatrixWorld(); E.ship.group.localToWorld(m.position); m.rotation.y = facing(E.P) > 0 ? 0 : Math.PI;
+    animateCivilian(m, Q.st, dt, false, 0); return;
+  }
   const h = E.by ? nearHero(E.by[0], E.by[1]) : players[0], c = h.pos, dx = c.x - Q.look[0], dz = c.z - Q.look[1];
   if (Math.hypot(dx, dz) > 0.25){ Q.yaw = turn(Q.yaw, Math.atan2(dx, dz), 0.6); Q.look = [c.x, c.z]; }
   if (child){   // at your heels, as fast as it takes
@@ -305,8 +319,10 @@ export const ESCAPE_KIND = {
   begin(o, s){ s.phase = 'take'; s.at = 0; showPrize(o); s.mark = API.mark(makeBeacon(o.take[0], o.take[1], 0, API.color(), 2.6)); },
   update(o, s, dt){
     const foot = footOf(o);
-    if (s.phase === 'take'){
-      if (!taking(o, s, dt, o.take)) return;
+    if (s.phase === 'take' || s.phase === 'find'){
+      // (something of the story's may be told over it first, with everything standing still: game/trail.js)
+      if (s.phase === 'take'){ if (!taking(o, s, dt, o.take)) return; if (API.find()){ s.phase = 'find'; s.mark.visible = false; o.music = 'calm'; } }
+      if (s.phase === 'find'){ if (API.finding()) return; s.mark.visible = true; o.music = null; }
       s.phase = 'run'; takePrize(o); s.mark.position.set(foot.x, 0, foot.z); s.d0 = Math.hypot(o.take[0] - foot.x, o.take[1] - foot.z);
       for (const g of o.groups || []) partyWave(listOf(g.group)).forEach((t, n) => { const [x, z] = g.spots[n % g.spots.length]; API.spawn(t, x + rand(-0.8, 0.8), z + rand(-0.8, 0.8)); });
       if (o.hunter) s.hunter = API.named(API.hero(o.hunter)) || true;
@@ -378,13 +394,21 @@ export function endingAfter(o){
   return E.rel.t > RELIEF.over;
 }
 
+// somebody who was got out of there, stood in the hatch beside you (a pickup's rider: { who, seed })
+function rider(o, dt){
+  const w = o && o.pickup && o.pickup.rider; if (!w || !E.ship) return;
+  if (!E.rider){ const m = makeEvacuee(w.who || 'youngling', w.seed ?? 3); m.rotation.order = 'YXZ'; m.userData.noBake = true; m.traverse(q => { if (q.isMesh) q.castShadow = true; }); scene.add(m); E.rider = { m, st: {} }; }
+  const m = E.rider.m; m.position.set(...(players.length > 2 ? [0.1, 1.12, -5.9] : [0.74, 1.2, -4.75])); E.ship.group.updateMatrixWorld(); E.ship.group.localToWorld(m.position); m.rotation.y = (facing(E.P) > 0 ? 0 : Math.PI) + 0.35;
+  animateCivilian(m, E.rider.st, dt, false, 0);
+}
+
 /* ---------- every frame, every screen ---------- */
 export function updateEndings(dt, o, guest){
   if (o && o.kind !== 'duel' && o.prize && !E.prize && !E.st) showPrize(o);
   if (E.prize) carryPrize(dt);
   if (!guest && E.taken){ const h = E.by && nearHero(E.by[0], E.by[1]); if (h) E.by = [h.pos.x, h.pos.z]; }
   if (E.ship) flyShip(dt, !guest);
-  if (E.st === 3 && E.ship && (G.mode === 'play' || G.mode === 'victory')) ride(dt);
+  if (E.st === 3 && E.ship && (G.mode === 'play' || G.mode === 'victory')){ ride(dt); rider(o, dt); }
   if (E.sea){
     if (E.st === 3) E.seaWant = Math.max(0, E.seaWant - dt * 5);   // (it has the landing zone too, now)
     E.seaR += (E.seaWant - E.seaR) * Math.min(1, dt * 8);
@@ -411,6 +435,7 @@ export function clearEndings(){
   for (const s of E.shots){ scene.remove(s.m); dispose(s.m); }
   if (E.ride){ shared.riding = false; shared.endCam = null; }
   for (const g of E.hid) g.visible = true;
+  if (E.rider) scene.remove(E.rider.m);
   dropShip(); dropPrize();
   if (E.sea){ scene.remove(E.sea); dispose(E.sea); }
   if (E.rel) for (const s of E.rel.ships){ scene.remove(s.m); dispose(s.m); }

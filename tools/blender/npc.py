@@ -129,7 +129,7 @@ SETS = {
         ('trousers', 'suit', .16), ('shaft*', 'boot', .4), ('foot*', 'boot', .5), ('heel*', 'glove', 1), ('tread*', 'glove', 1), ('lstrap*0', 'leather', .5), ('lstrap*1', 'leather', .5), ('bracer*', 'glove', .5),
         ('bandL', 'armor', .5, 'bands'), ('bandR', 'armor', .5, 'bands'), ('tab*', 'armor2', .35, 'tabard'), ('tail*', 'armor2', 1, 'tabard'),
         ('skirtmid', 'armor', 1, 'mid'), ('skirtlong', 'armor', 1, 'long'), ('skirtshort', 'armor', 1, 'short'),
-        ('robe', 'cloth', .16, 'outer'), ('robeskirt', 'cloth', 1, 'outer'), ('lying', 'cloth', .4, 'lying'), ('cowl', 'cloth', .4, 'cowl'), ('hood', 'cloth', .5, 'hood'),
+        ('robe', 'cloth', .13, 'outer'), ('robeskirt', 'cloth', 1, 'outer'), ('lying', 'cloth', .4, 'lying'), ('cowl', 'cloth', .4, 'cowl'), ('hood', 'cloth', .5, 'hood'),
         ('shortcape', 'cloth', 1, 'mantle'), ('shortcapehemfilm', 'trim', 1, 'mantle'), ('stand', 'armor2', 1, 'collar'),
         ('pec*', 'armor2', .4, 'plates'), ('ribs', 'armor2', .4, 'ribs'), ('ribsin', 'black', .3, 'ribs'), ('blade*', 'armor2', .4, 'plates'), ('spine', 'armor2', .4, 'plates'), ('bell*', 'armor2', .5, 'bells'), ('lame*', 'armor2', .5, 'bells'), ('guard*', 'armor2', .5, 'plates'),
     ], 0),
@@ -206,7 +206,7 @@ def robes():
     got['skirtmid'] = [hang(1.24, .56, 6, 354, .176, .146, .42, folds=9, deep=.016, C=36, R=5)]
     got['skirtlong'] = [hang(1.24, .84, 7, 353, .176, .146, .62, folds=9, deep=.024, C=36, R=6)]
     got['skirtshort'] = [hang(1.24, .36, 8, 352, .178, .148, .34, folds=7, deep=.012, C=28, R=4)]
-    got['robeskirt'] = [hang(1.24, .98, 34, 326, .194, .166, .72, folds=8, deep=.030, C=36, R=6, front=.6, back=.35)]
+    got['robeskirt'] = [hang(1.17, .91, 38, 322, .256, .252, .42, folds=8, deep=.030, C=36, R=6, front=.6, back=.35)]
     for s, x in SIDES: got['tail' + s] = [hang(1.25, .60, x * 9, x * 37, .176, .146, .42, C=6, out=.028, taper=.2, point=.02), hang(1.25, .74, x * 171, x * 143, .176, .146, .42, C=6, out=.028, taper=.2, point=.02)]
     for s in 'LR':
         a, b = got['tail' + s]

@@ -38,6 +38,9 @@ import lift from './lift.js';
 import lightsout from './lightsout.js';
 import throws from './throws.js';
 import convoy from './convoy.js';
+import calls from './calls.js';
+import plates from './plates.js';
+import tells from './tells.js';
 
 export const MORE = { barrage, gap, stragglers, list, stalker, standard, minefield, searchlight, cage, pulse, vael, marked, decompress, tide, stamp, gunship, rockslide, guns, signal, collapse, flood,
-  tag, threecuts, voices, magnet, turned, doorstep, remotes, nograv, mandown, transports, draw, ghost, lift, lightsout, throws, convoy };
+  tag, threecuts, voices, magnet, turned, doorstep, remotes, nograv, mandown, transports, draw, ghost, lift, lightsout, throws, convoy, calls, plates, tells };

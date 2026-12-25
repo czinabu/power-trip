@@ -53,7 +53,7 @@ try {
   }
   await host.waitForFunction(() => document.querySelector('#chapcard.open'), null, poll); await begin(host);
   await host.evaluate(() => GAME.startChapter(1)); await begin(host);
-  await host.evaluate(() => GAME.squad.clearSquad());
+  await host.evaluate(() => { GAME.squad.clearSquad(); setInterval(() => { GAME.player.hp = Math.max(GAME.player.hp, 100); }, 100); });   // (nobody is at the keys: on a slow machine the first wave had the host down before the guest was in)
   await guest.waitForFunction(() => document.getElementById('coopjoinrun').style.display !== 'none', null, poll);
   await guest.click('#coopclose'); await guest.$eval('#hero-mando', el => el.click());
   await guest.click('#mode-coop'); await guest.click('#coopjoinrun');

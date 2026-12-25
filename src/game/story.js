@@ -42,7 +42,8 @@ export function clearWords(clear){
 // a BRISK line (opts.brisk: the calm after a chapter's last fight, game/aftermath.js) is up for less and follows the one
 // before it sooner: it's said while you walk to the way out, and nobody should be stood waiting on it
 const BRISK = { base: 1.3, perChar: 0.038, gap: 0.15 };
-const holdOf = (l) => l.brisk ? BRISK.base + l.say.length * BRISK.perChar : holdFor(l.say);
+export const briskFor = (text) => BRISK.base + text.length * BRISK.perChar;
+const holdOf = (l) => l.brisk ? briskFor(l.say) : holdFor(l.say);
 
 /* QUIET STRETCHES — a longer line (story, not a callout) waits while the fight is on top of you: three or more foes
    within reach of the hero (a boss counts as three). It plays as soon as the field eases off (an escort leg, the walk

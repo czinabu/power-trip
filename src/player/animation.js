@@ -38,6 +38,9 @@ import { feetClearFloor, advanceGait, gaitLegs, gaitHipOffset, releaseGait } fro
 import { MOCAP_ON, MOCAP_LAND_T, mocapLand, mocapAirLegs, airPhase, mocapCut } from './anim/mocap.js';
 import { footingLegs, releaseFooting, restLocal } from './anim/footing.js';
 import { easePose, easeAmount, atEase, relaxed, flourishReset, flourishApply } from './anim/ease.js';
+import { kneelPose } from './anim/kneel.js';
+import { haulPose } from './anim/haul.js';
+import { touchPose } from './anim/touch.js';
 import { stepHandoffs, handoffReset } from './anim/handoff.js';
 import { inertiaReset, inertiaApply } from './anim/inertia.js';
 import { driveReset, driveApply } from './anim/drive.js';
@@ -81,6 +84,9 @@ export function animatePlayer(dt, pp, st, f, r, moving){
   player._bootK = clamp((player._bootK || 0) + (player.grounded && (player.slamLandT > 0 || (player.flip && (player.flip.kind === 'slide' || player.flip.legs === 'kneeslide'))) ? dt * 9 : -dt * 9), 0, 1);
   if (player._bootK > 0 && player.grounded) feetClearFloor(R, vis, player._bootK);
   easePose(dt, vis, R, { ph, inten, moving });
+  kneelPose(dt, vis, R);   // down on one knee, to somebody small (anim/kneel.js)
+  haulPose(dt, vis, R);    // boots dug in, on the end of a line (anim/haul.js)
+  touchPose(dt, R);        // a hand on something in front of him (anim/touch.js)
   flourishApply(dt, R);   // the hilt spinning in the fingers as the blade lights or goes out (5)   // (and in play while the blade is put out: the stride swings the arms)   // in a cutscene every hero stands up straight, arms at their sides (anim/ease.js)
   stepHandoffs(dt);   // a hilt changing hands (the belt and back) slides into its new hold (anim/handoff.js)
   clearHeldBlades(R);   // last of all: no lit blade left inside the body, whatever turned it after the pose (anim/bladeclear.js)
@@ -116,6 +122,7 @@ function turnLead(R, chest, head){
    free hand rests half open, opens flat to push, claws as it pulls and hooks to pour out lightning; with the saber
    holstered both hands are his weapon. The Mando's are always on a weapon, the off hand on the rifle's foregrip */
 function handGrip(){
+  if (player.grip) return player.grip;   // (a scene has something for his fingers to do: game/trail.js)
   if (player.stowed && relaxed()) return { R: 0.3, L: 0.3 };   // the blade put out and clipped on (5): both hands hang loose, half open
   if (isGunner()){
     const w = gunLook(player.weapon);   // (the trooper's guns are held like the Mando's: data/trooper.js)

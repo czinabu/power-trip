@@ -1,0 +1,19 @@
+/* POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE. */
+/* FROM INSIDE A HELMET (ui/helm-view.js): its steel over the picture, under the voice and the prompt */
+#helmview{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+#helmview svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+#helmview stop:nth-child(1){stop-color:#241d1b}
+#helmview stop:nth-child(2){stop-color:#12100f}
+#helmview stop:nth-child(3){stop-color:#050506}
+#helmview .hv-wall{fill:none;stroke:#1d1816;stroke-width:34;stroke-linejoin:round}
+#helmview .hv-lip{fill:none;stroke:#c8783c;stroke-width:5;stroke-opacity:.62;stroke-linejoin:round}
+#helmview .hv-rim{fill:none;stroke:#8d6a50;stroke-width:14;stroke-opacity:.75}
+/* and a fire bucket's: tin, painted once, the light getting in round the edges of what was cut out of it */
+#helmview.bucket stop:nth-child(1){stop-color:#3a1a14}
+#helmview.bucket stop:nth-child(2){stop-color:#1c0c0a}
+#helmview.bucket .hv-wall{stroke:#2a110d;stroke-width:30}
+#helmview.bucket .hv-lip{stroke:#d9b08a;stroke-width:6;stroke-opacity:.75}
+#helmview.bucket .hv-rim{stroke:none}
+/* where the last of the story is, and when (game/homecoming-forge.js), the way a scene has its place */
+#homeplace{position:fixed;left:6vw;top:8vh;z-index:4;pointer-events:none;border-left:2px solid #ffa040;padding-left:10px;font-size:calc(13px*var(--ui,1));line-height:1.55;letter-spacing:3px;
+  color:rgba(240,240,250,.86);text-shadow:0 1px 6px #000;animation:csRise 6s ease both}

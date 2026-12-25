@@ -26,8 +26,8 @@
 
 export const MANDO_VOICE = 'THE ARMORER';
 // the cast who talk over comms or off screen: a cutscene line of theirs doesn't move the hero's mouth (game/cutscene.js)
-export const MANDO_CAST = new Set(['ROOK', 'OSSIK VANE', 'VX-7', 'THE IRON MAGISTRATE', 'KAEL VARR', 'SKYE', 'BRAKKA', 'NELL']);
-const A = MANDO_VOICE, ROOK = 'ROOK', OSSIK = 'OSSIK VANE', VX = 'VX-7', MAG = 'THE IRON MAGISTRATE';
+export const MANDO_CAST = new Set(['ROOK', 'THE BOY', 'OSSIK VANE', 'VX-7', 'THE IRON MAGISTRATE', 'KAEL VARR', 'SKYE', 'BRAKKA', 'NELL']);
+const A = MANDO_VOICE, ROOK = 'ROOK', BOY = 'THE BOY', SKYE = 'SKYE', OSSIK = 'OSSIK VANE', VX = 'VX-7', MAG = 'THE IRON MAGISTRATE';
 const VX7 = { foe: 'duelist', name: 'VX-7', tint: 0x4a5a6a, scale: 1.06 };
 
 // the act cards and Act II's pick, for the Mando's story
@@ -47,6 +47,31 @@ export const MANDO_ACT_TWO = {
 export const MANDO_ACT_TWO_LABEL = { lothal: 'SKYE FIRST', hoth: 'BRAKKA FIRST' };
 
 export const MANDO_CHAPTERS = {
+  // ---------------- PROLOGUE: THE DAY YOU FOUND HIM (data/missions-finding.js) ----------------
+  finding: {
+    talk: { where: 'THE CINDERWAKE, DOWN ON THE SALT FLATS',
+      lines: [[A, 'There is a fire on the flats. Leave it. Whoever shot that ship down will be along to count the bodies.'],
+              ['YOU', 'Somebody might be alive.'],
+              [A, 'Then they will not be for long. You have a bounty in the hold and a covert to come home to.'],
+              ['YOU', 'I\'ve already landed.']] },
+    brief: ['Six years ago, on the salt flats of Orvane, a freighter fell out of the sky.', 'You were only passing.'],
+    lines: {
+      clear: ['You went for a freighter and came back with a mouth to feed. What do they call him?',
+              { who: 'YOU', say: 'What do they call you?' }, { who: BOY, say: '...Rook.' },
+              'Then there is a Rook in this covert. Bring him home.'],
+    } },
+  'finding-day': {
+    talk: { where: 'THE SALT FLATS, BESIDE A SHIP THAT WILL NOT START',
+      lines: [[SKYE, 'It\'s the coupling. Don\'t say it.'],
+              ['YOU', 'I said it was going.'],
+              [SKYE, 'You said it.'],
+              [ROOK, 'It\'s right THERE. I can see it from here! Skye doesn\'t need us. Skye, do you need us?'],
+              [SKYE, 'I need ten minutes and nobody talking.']] },
+    brief: ['A foundling does not keep a birthday. A foundling keeps the day somebody found them.', 'Today is his fifth. He asked to see the wreck.'],
+    lines: {
+      clear: ['He asked me for a helmet again. I told him what I told you, at his age.', { who: 'YOU', say: 'When you can lift it.' }, 'So you were listening.'],
+    } },
+
   // ---------------- ACT I: THE BROKEN COVERT ----------------
   siege: {
     title: 'A JOB IN SALT HOLLOW', world: 'SALT HOLLOW, ORVANE',
@@ -97,8 +122,8 @@ export const MANDO_CHAPTERS = {
     opening: { lines: [[A, 'Eleven foundlings and one ship. That ship lifts.']] },
     lines: {
       duel: [{ who: VX, rival: true, say: 'Foundling count aboard: ten. One unaccounted for. Searching.' }, 'One unaccounted for. Where is Rook?'],
-      escape: [{ who: ROOK, say: 'Let go of me! LET GO!' }, 'It has Rook. It has Rook!'],
-      clear: ['The ship is up with ten foundlings aboard. VX-7 is gone, and Rook with it.'],   // (what the two of you say about it is on the walk: data/calm.js refuge)
+      // (how it gets him, and what is said while it does: data/rook-taken.js)
+      clear: ['Ten of them are away.', { who: 'YOU', say: 'There were eleven.' }, 'I know how many there were.'],   // (what the two of you say about it is on the walk: data/calm.js refuge)
     } },
   'trial-first': {
     title: 'THE EXILE\'S CHALLENGE', world: 'THE COVERT, ORVANE',
@@ -181,7 +206,7 @@ export const MANDO_CHAPTERS = {
             'Pull the cores anyway. If he is telling the truth, they lead to the meltworks.'],
     lines: {
       duel: ['The salvage master wants the cores back, and that Jedi from the wrecks is on its other flank.', 'Work with it. Just this once. Then get to the ship.'],
-      clear: ['The Jedi nods once and is gone into the dunes. The cores give up the route: Caldus, the ice moon. Brakka was right.', 'And Ossik told the truth. For once.'],
+      clear: ['The cores are aboard, and the Jedi from the wrecks is gone into the dunes. Ossik told the truth. For once.'],
     } },
   mustafar: {
     title: 'THE MELTWORKS', world: 'CALDUS, THE ICE MOON',
@@ -195,8 +220,9 @@ export const MANDO_CHAPTERS = {
     lines: {
       chapter: ['Every mould in this place has a child\'s face on it. Burn it down.'],
       duel: [{ who: VX, rival: true, say: 'Designate: the Mandalorian. Bounty revised. Value: doubled.' }, 'Let it count. Get past the forgemaster, and get to the ship.'],
-      clear: ['The meltworks are slag. Rook was never here: it was bait, and VX-7 was watching to see if you would take it.',
-              'But in the meltworks\' cells, a girl who says her father is a broker in Salt Hollow. Nell. Ossik\'s debt is paid.'],
+      clear: ['The meltworks are slag, and the beskar is coming home. Rook was gone before you landed. But there was a girl in the cells. Nell. Ossik\'s debt is paid.',
+              { who: 'NELL', say: 'There was a boy in the next one. He knocked on the wall till I knocked back.' },
+              { who: 'NELL', say: 'He said you would come. He said it like it was the weather.' }],
     } },
 
   // ---------------- ACT III: THE IRON THRONE ----------------
@@ -209,7 +235,7 @@ export const MANDO_CHAPTERS = {
             'Run it down before it lifts. This time it does not get away.'],
     lines: {
       duel: [{ who: VX, rival: true, say: 'Escape vector denied. Engaging. Note: the foundling Rook asked me to tell you he is not scared.' }],
-      clear: ['VX-7 is scrap. Its memory core gives up Duren\'s gun codes.', 'Now we go and get him.'],
+      clear: ['VX-7 is down. The codes for Duren\'s guns are in its memory core. Take it.'],
     } },
   spearhead: {
     title: 'THE IRON ROAD', world: 'DUREN, THE FOUNDRY WORLD',
@@ -222,14 +248,15 @@ export const MANDO_CHAPTERS = {
     brief: ['The whole clan rides together for the first time since the covert fell, and Ossik Vane is flying the dropship.',
             'The Magistrate\'s last convoy is running the iron road to his citadel, the Iron Warden riding its rear. Run it down before the gate shuts. He is behind it, and so is Rook.'],
     lines: {
-      clear: ['The convoy is burning on the road and the gate is down. The clan rides in together.'],
+      clear: ['The convoy is burning on the road, and the gate is still shut.'],
     } },
   exegol: {
     title: 'THE IRON THRONE', world: 'THE IRON CITADEL, DUREN',
     arena: { layout: 'citadel', arena: 64 },
+    comes: 'The Magistrate gets to his feet.',
     talk: { where: 'THE GATE OF THE IRON CITADEL',
       lines: [['YOU', 'Rook.'],
-              [ROOK, '...You came.'],
+              [ROOK, 'I heard you knock.'],
               [MAG, 'He wears your covert\'s beskar now. Every foundling I take, I take from a Mandalorian, and every one of them will be mine. Starting with yours.']] },
     opening: { lines: [[A, 'Duren. His citadel, his throne, his Iron Guard. Every helmet on that throne was a clan once.'], [A, 'Bring the boy home.']] },
     brief: ['The Magistrate holds his citadel with everything he has left. Rook stands beside a throne built out of the helmets of every covert he has broken.',
@@ -259,7 +286,7 @@ export const MANDO_EPILOGUE = {
           { by: 'smiths',
             freed: 'The smiths from Caldus found their way to us in the spring. Two of them work at the forge now.',
             else: 'Nobody has poured a helmet for a warlord since Caldus. Nobody who knew how is left.' },
-          'And Rook has his first real helmet, beaten out of the Magistrate\'s own armour. He has not taken it off in a week.',
+          'Rook\'s helmet was the Magistrate\'s breastplate. He has not taken it off in a week.',
           'One more thing. Half the beskar the Magistrate took never reached his meltworks. His ledgers show it going out past the Rim, to a buyer who paid him in warships and never gave a name.',
           'Whoever is building an army out there, the Jedi from Jakku has been asking the same questions. Keep your armour on. This is the Way.'],
 };
@@ -282,7 +309,8 @@ export const MANDO_CHOICES = [
       { key: 'freed', label: 'CUT THEM LOOSE', line: 'You set down and walk the smiths out across the ice. Some of them may talk.' },
       { key: 'buried', label: 'LEAVE THEM TO THE ICE', line: 'You climb. The ice closes over the meltworks with the smiths still in it. Nobody makes his armour again.' } ] },
   { id: 'magistrate', after: 'end', default: 'ended', title: 'THE IRON MAGISTRATE',
-    lines: ['He is down on his own throne, in armour beaten out of a hundred coverts.',
+    first: [['YOU', 'You were right. I never learned to let go.']],   // (his words to you as he came down off his throne: MANDO_BOSS below)
+    lines: ['He is on his knees in front of his own throne, in armour beaten out of a hundred coverts.',
             'The clans would see him in chains, in front of every covert he broke. Or end it here, and nobody ever has to look at him again.'],
     options: [
       { key: 'judged', label: 'TAKE HIM IN', line: 'He goes before the clans in chains, and every covert he broke gets to look at him.' },
@@ -306,6 +334,6 @@ export const MANDO_WAYS_ON = {
   refuge:    { at: 'next', label: 'TO KAEL', to: 'WALK TO WHERE KAEL WAITS' },
   lothal:    { at: 'next', label: 'TO SKYE', to: 'WALK TO WHERE SKYE WAITS' },
   hoth:      { at: 'next', label: 'TO BRAKKA', to: 'WALK TO WHERE BRAKKA WAITS' },
-  spearhead: { at: [0, -41], label: 'THROUGH THE GATE', to: 'WALK THROUGH THE CITADEL GATE' },   // (the gate you held: world/arenas/grassland.js)
+  spearhead: { at: [0, -51.4], label: 'THROUGH THE GATE', to: 'WALK THROUGH THE CITADEL GATE' },   // (the one you knocked on: data/trail.js)
 };
 for (const [id, way] of Object.entries(MANDO_WAYS_ON)) MANDO_CHAPTERS[id].doorway = way;

@@ -905,7 +905,8 @@ function animateForceCast(dt, dr, R){
     const pk = Math.sin(r * Math.PI);                 // 0→1→0 envelope
     const pulling = player.castKind === 'pull';
     const out = pulling ? r : pk;                     // pull: extended at the start, then claws back
-    const ap = aimLift();                             // thrown up at a foe in the air, or down at one below
+    // thrown up at a foe in the air, or down at one below; raising (the Force path): from low in front up over the head
+    const ap = player.castKind === 'raise' ? -0.95 + 2.1 * Math.min(1, (1 - r) * 1.7) : aimLift();
     R.armL.sh.rotation.x = dr(R.armL.sh.rotation.x, -1.55 - ap, 20);
     R.armL.sh.rotation.y = dr(R.armL.sh.rotation.y, pulling ? -0.05 : 0.12, 20);
     R.armL.el.rotation.x = dr(R.armL.el.rotation.x, -0.12 - (1 - out) * (pulling ? 1.35 : 0.18), 20);
@@ -915,10 +916,23 @@ function animateForceCast(dt, dr, R){
       R.armR.sh.rotation.y = dr(R.armR.sh.rotation.y, pulling ? 0.05 : -0.08, 20);
       R.armR.el.rotation.x = dr(R.armR.el.rotation.x, -0.15 - (1 - out) * (pulling ? 1.35 : 0.18), 20);
     }
-    const lean = player.castKind === 'push' ? 0.26 : pulling ? -0.06 : 0.16;
+    const lean = player.castKind === 'push' ? 0.26 : pulling ? -0.06 : player.castKind === 'raise' ? -0.08 : 0.16;
     R.torso.position.z = dr(R.torso.position.z, lean * pk, 18);
     R.torso.rotation.y = dr(R.torso.rotation.y, 0.16 * pk, 18);
   }
+}
+
+/* HUNG FROM A LINE (game/routes/highline.js): squared to the reticle like any time he's off the ground, the body swinging
+   from the left fist: trailing back with the speed, thrown forward as it stops */
+const HANG_H = 2.9, HANG_X = -0.2, _hg = new THREE.Vector3();   // the fist over the feet (data/routes.js LINE.hang), and how far to his right the body hangs from it
+function hangFromLine(dr, vis, R, f, r){
+  const L = player.ride, k = L.kind === 'line' ? 1 : 0, s = k ? L.sway : 0.05;
+  const pitch = (k ? L.dx * f.x + L.dz * f.z : 1) * s, roll = (k ? L.dx * r.x + L.dz * r.z : 0) * s - 0.07;   // (a little askew: it's one hand holding all of him)
+  vis.rotation.x = dr(vis.rotation.x, pitch, 12); vis.rotation.z = dr(vis.rotation.z, roll, 12);
+  _hg.set(0, HANG_H, 0).applyEuler(vis.rotation);
+  vis.position.x = dr(vis.position.x, HANG_X - _hg.x, 14); vis.position.y = dr(vis.position.y, HANG_H - _hg.y, 14); vis.position.z = dr(vis.position.z, -_hg.z, 14);
+  R.head.rotation.x = dr(R.head.rotation.x, -pitch * 0.8, 10); R.head.rotation.z = dr(R.head.rotation.z, -roll * 0.8 * MIRROR, 10);
+  player._lineOff = true;
 }
 
 function animateMandoPose(dt, dr, vis, R, pp, f, r){
@@ -1057,7 +1071,12 @@ function animateMandoPose(dt, dr, vis, R, pp, f, r){
   // Pitch/roll pivot about the torso (we lift `vis`) so a lean reads as the body tilting, not a nose-dive.
   const AIRREF = MANDO.airSpeed || 12;
   player.airDive = 0;
-  if (!player.grounded && !player.slamming && !player.flip){
+  if (player._lineOff && !(player.ride && player.ride.line) && !player.flip){   // (off it: the body back over his own feet)
+    vis.position.x = dr(vis.position.x, 0, 12); vis.position.z = dr(vis.position.z, 0, 12);
+    if (Math.abs(vis.position.x) + Math.abs(vis.position.z) < 0.002){ vis.position.x = vis.position.z = 0; player._lineOff = false; }
+  }
+  if (player.ride && player.ride.line) hangFromLine(dr, vis, R, f, r);   // on the high line: his weight under the fist that holds it
+  else if (!player.grounded && !player.slamming && !player.flip){
     const vx = player.moveVel.x + player.vel.x, vz = player.moveVel.z + player.vel.z;
     const vF = vx*f.x + vz*f.z, vR = vx*r.x + vz*r.z;
     const pivot = 1.05;                 // ~torso height above the rig origin — rotate around here so the body lies flat

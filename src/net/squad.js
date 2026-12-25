@@ -35,7 +35,7 @@ squadLink.lob = (from, at) => {
 // an order the guest gave, given here with the guest's aim; ON ME means on them
 on('sqo', (m) => {
   if (!asHost()) return;
-  giveOrder(m.id, m.idx == null ? null : m.idx, { partner: m.from || true, at: m.at, target: m.target, tr: !!m.tr });   // (partner: whose ON ME it is)
+  giveOrder(m.id, m.idx == null ? null : m.idx, { partner: m.from || true, at: m.at, target: m.target, tr: !!m.tr }, (shared.routes && shared.routes.posts[m.post]) || null);   // (partner: whose ON ME it is · post: the position he's sent to)
 });
 on('sqadd', () => { if (asHost()) addSquadmate(); });
 

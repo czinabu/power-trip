@@ -31,6 +31,11 @@ import { showPanel, setPanelCount as setCount, hidePanel, makeBeacon, removeMark
 import { LESSONS, LESSON_GROUPS, TRAINING_LEVELS, TEACHER, BEACON, DRILLS } from '../data/tutorial.js';
 import { FORMS, cleanLoadout } from '../data/forms.js';
 import { MASTERY_JEDI, MASTERY_MANDO } from '../data/mastery.js';
+import { roomPlan } from '../world/routes.js';
+import { findClearSpawn } from '../world/collision.js';
+import { wayLesson } from './routes.js';
+import { resetArrive } from './routes/arrive.js';
+import { spawnSquad, clearSquad } from '../allies/squad.js';
 
 function clearBeacons(){
   for (const b of T.beacons) removeMarker(b);
@@ -41,7 +46,7 @@ function clearBeacons(){
    THE LESSONS — which are open, which are done
    ============================================================ */
 const T = { on: false, hero: 'jedi', lesson: null, steps: [], i: 0, count: 0, wait: 0, done: false, finished: false, exitT: 0,
-            next: null, spawned: [], beacons: [], seen: null, cp: 0, cpAfter: false, hintT: 0, lowSeen: false, was: false };
+            next: null, spawned: [], beacons: [], seen: null, cp: 0, cpAfter: false, hintT: 0, lowSeen: false, was: false, way: null, squad: false };
 let exitTraining = () => {};
 let retryId = null;   // the lesson to put the hero back into after a fall (RETRY on the death screen)
 export function setTrainingExit(fn){ exitTraining = fn; }
@@ -103,7 +108,7 @@ function baseKit(){
    ============================================================ */
 export function startTutorial(){
   endTutorial();
-  startLevel(0, { level: heroKey(TRAINING_LEVELS), training: true });
+  startLevel(0, { level: { ...heroKey(TRAINING_LEVELS), plan: roomPlan(G.hero, heroKey(LESSONS)) }, training: true });   // (his own route goes up round the room: world/routes.js)
   Object.assign(T, { on: true, hero: G.hero, lesson: null, steps: [], i: 0, count: 0, done: false, finished: false, exitT: 0 });
   baseKit();
   if (!isGunner()){ setLoadout(trainingLoadout()); switchStance('shiicho', true); setStanceHud(); }
@@ -130,9 +135,12 @@ export function endTutorial(){
   setTutListener(null);
   clearSpawned();
   clearBeacons();
+  dropLent();
   hidePanel();
   closeBoard(true);
 }
+// the squad a lesson brought in goes when the lesson does
+function dropLent(){ if (T.squad){ T.squad = false; clearSquad(); } }
 // SKIP LESSON (pause menu): move on without the credit
 export function skipStep(){
   if (!T.on || T.finished || T.done || T.wait > 0 || !T.lesson) return;
@@ -157,9 +165,12 @@ function beginLesson(L){
   }
   player.hp = maxHp(); player.force = CFG.player.maxForce; player.stam = maxStam();
   // every lesson starts at its station, facing the circle (the forge): the first steps from the entry, the rest from its edge
-  const [sx, sz] = L.start || (L.group === 'basics' && heroKey(LESSONS, T.hero)[0] === L ? [0, 12] : [0, 7]);
+  // (the one on the hero's own route: where that route starts, facing it: game/routes.js)
+  const way = T.way = L.way ? wayLesson() : null, [sx, sz] = way ? [way.x, way.z] : L.start || (L.group === 'basics' && heroKey(LESSONS, T.hero)[0] === L ? [0, 12] : [0, 7]);
   playerPos().set(sx, 0, sz); if (player.vel) player.vel.set(0, 0, 0); player.vy = 0;
-  G.yaw = Math.PI; player.faceYaw = Math.PI;
+  G.yaw = player.faceYaw = way ? way.yaw : Math.PI;
+  dropLent();
+  if (L.squad){ spawnSquad(L.squad); T.squad = true; }
   burst(V3(sx, 1.2, sz), heroKey(BEACON, T.hero), 12, 4, 3, 0.8);
   showBanner(L.name, L.sub, 2.4, { kicker: 'LESSON' });
   beginStep(0);
@@ -228,6 +239,9 @@ function beginStep(i){
   if (s.spawn === 'wave'){
     for (const type in s.wave) for (let n = 0; n < s.wave[type]; n++) queueSpawn(type);
     T.waveOut = true;
+  } else if (s.spawn === 'way'){
+    if (s.ev === 'arrive') resetArrive();   // (the way in counts once a fight: this is another)
+    for (const [x, z] of T.way && T.way.foes || []){ const c = findClearSpawn(x, z, 0.7); placeFoe({ type: 'grunt', at: [c.x, c.z], dummy: true }); }
   } else if (s.spawn) for (const spec of s.spawn) placeFoe(spec);
   showPanel(heroKey(TEACHER, T.hero), s.say, s.course ? s.course[0].keys : s.keys, s.course ? s.course[0].do : s.do,
     { count: countText(s), step: stepText() });
@@ -356,7 +370,7 @@ function updateLesson(dt){
     return;
   }
   if (T.finished){
-    if (dt > 0 && (T.exitT -= dt) <= 0){ T.finished = false; T.lesson = null; T.steps = []; clearSpawned(); hidePanel(); openBoard(); }
+    if (dt > 0 && (T.exitT -= dt) <= 0){ T.finished = false; T.lesson = null; T.steps = []; clearSpawned(); dropLent(); hidePanel(); openBoard(); }
     return;
   }
   const s = step();
@@ -466,7 +480,7 @@ function backToStory(){
 export function openLessonBoard(){
   if (!T.on) return;
   T.lesson = null; T.steps = []; T.done = false; T.finished = false; T.wait = 0; T.next = null;
-  clearSpawned(); clearBeacons(); G.spawnQueue.length = 0;
+  clearSpawned(); clearBeacons(); dropLent(); G.spawnQueue.length = 0;
   openBoard();
 }
 if (board){

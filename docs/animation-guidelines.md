@@ -201,6 +201,19 @@ pose (guards, cuts, catches, moving or standing, every mode and the customizer s
 - **Jetpack:** upright hover with small corrections. Lean into travel at speed, and land with a knee-bend absorb. Boba Fett, not Superman, unless boosting.
 - **Darksaber:** heavy and effortful, as in Mandalorian season 2–3. It "fights back" against an unsure wielder: wide, weighty swings, often two-handed, with recovery after each blow. Bo-Katan, who wields it confidently, is the cleaner reference for a mastered version.
 
+## Force powers
+
+Every power is its own whole-body move, so you can tell a Push from a Pull from a Barrier by the outline alone. `src/data/casts.js` holds them as a few keys (where the hand is, which way the elbow hangs, how far the trunk turns and leans, how low the hips sit, how the feet spread) and `src/player/anim/cast.js` draws them over whatever guard he is in.
+
+- **The power comes from the ground.** The hips drop and the shoulder turns in behind the hand. A power that only lifts an arm reads as a wave.
+- **The saber gets out of the way.** `blade` names the guard the saber hand takes meanwhile; `run` tucks it behind the hip.
+- **The hit lands on the open pose.** Push goes off at once, so its wind-up is two frames. Repulse gathers first and goes off as he opens out (`hit`, `jedi/force.js` afterWind).
+- **Saber away:** the weapon hand is held out for it, gives as it lands, and the other hand hangs. Circling Blade leaves both hands free.
+- **On the run** the legs keep the stride, holstered both hands do it, and a cut begun after a power takes the body back.
+- **A new power, or a master's version of one,** gets a new `kinds` row and a `castGesture('<row>', seconds)`. Never reuse Push's.
+
+Film them with `node tools/shots/force-film.mjs <out> <forms> <moves>`: strips from two sides, plus how long, how far, what it cost and the quickest any joint turned.
+
 ## Agility
 
 Dashes, jumps, flips, the Force leap and glide, slam dives, landings and the run move like the form (or the Mando)

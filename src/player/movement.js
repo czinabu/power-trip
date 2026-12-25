@@ -20,7 +20,7 @@ import { MOVE } from '../data/movement.js';
 import { tryVault, findLedge, startMantle, requestRoll, hangClimb, wallBeside } from './parkour.js';
 import { tutEvent } from '../game/tutor-bus.js';
 import { MOBILITY } from '../data/mobility.js';
-import { inCombat, formMob, groundRoll, rollRedash, spendCharge, airborneInCombat } from './mobility.js';
+import { jumpCostMul, inCombat, formMob, groundRoll, rollRedash, spendCharge, airborneInCombat } from './mobility.js';
 import { forceCostMul, floorCost } from '../data/force-level.js';
 import { flowMove, dodgeFreshness } from './flow.js';
 import { addFocus } from './jedi/focus.js';
@@ -173,7 +173,7 @@ export function doJump(){
   // onto the opposite wall for another run. Costs a small Force fee (data/mando.js WALLKICK_FORCE); without the Force it
   // falls through to the double-jump check below. A wall beside or behind you is no kick: that's a double jump.
   const wn = player.wallRun ? V3(player.wallRun.nx, 0, player.wallRun.nz) : facedWall(pp0);
-  const kickCost = WALLKICK_FORCE * forceCostMul('jump');
+  const kickCost = WALLKICK_FORCE * jumpCostMul();
   if (wn && player.force >= kickCost){
     player.force -= kickCost;
     player.vy = CFG.player.jumpVel * 1.08;
@@ -197,7 +197,7 @@ export function doJump(){
   // JUMP BUFFER — about to touch down: hold the press and jump on landing instead of burning the double jump
   if (player.vy < 0 && pp0.y - (player.groundY || 0) < Math.max(0.6, -player.vy * MOVE.jumpBuffer)){ player.jumpBufT = G.gt; return; }
   // DOUBLE JUMP is only available on the way UP — once you're descending, holding space FLOATS you down instead
-  const djCost = DJUMP_FORCE * forceCostMul('jump');
+  const djCost = DJUMP_FORCE * jumpCostMul();
   if (player.airLeft > 0 && player.vy > 0 && player.force >= djCost){
     player.airLeft--;
     player.force = Math.max(0, player.force - djCost);   // the double jump spends Force

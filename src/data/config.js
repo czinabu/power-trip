@@ -94,17 +94,17 @@ export const CFG = {
   },
   abilities: {
     // BASIC powers — cheap, available from the start
-    push:   { cost: 20, cd: 1.4,  range: 15, angle: 1.15, dmg: 2,  knock: 18 },   // (18: it floors an ordinary trooper within ~5 m, and skids one further off)
+    push:   { cost: 20, cd: 1.4,  range: 15, angle: 1.15, dmg: 2,  knock: 21 },   // (21: from the first level it floors an ordinary trooper at arm's length to ~5 m, and skids one further off)
               // pure UTILITY — a hard interrupting SHOVE, near-zero damage. cd 0.9→1.4: it also reflects every bolt in the cone, so it was a near-constant shield from wave 1
     // a push too light to floor a foe (the far half of the cone) still SHOVES it: it skids back `perKnock` m per
     // point of knock (16: ~2.2 m) and reels `stun` s, without leaving its feet. Brutes skid `heavy` of that,
     // champions and final bosses `champ` (and never reel). enemies/damage.js shoveSlide, run in enemies/ai.js
     shove:  { perKnock: 0.14, heavy: 0.4, champ: 0.3, stun: 0.4, decay: 7 },
     dash:   { speed: 30, time: 0.34 },  // dash grants i-frames + a flip · its Force cost, charges and roll live in data/mobility.js
-    pull:   { cost: 30, cd: 3.0,  range: 18, angle: 1.2, near: 2.2 },   // it hauls them in exactly as hard as a Push at the same rank shoves them away (player/jedi/force.js pullKnock), never closer than `near` m
+    pull:   { cost: 24, cd: 3.0,  range: 18, angle: 1.2, near: 2.2 },   // it hauls them in exactly as hard as a Push at the same rank shoves them away (player/jedi/force.js pullKnock), never closer than `near` m
     // ADVANCED powers — expensive, earned as the legend grows. The mightiest eat most of the bar.
     throw:  { cost: 38, cd: 5.0,  range: 16, dmg: 22, speed: 24 },
-    slam:   { cost: 64, cd: 5.5,  radius: 10, dmg: 7, knock: 21,      // JUMP ATTACK — the wave is an AOE knockdown for breathing room…
+    slam:   { cost: 48, cd: 5.5,  radius: 10, dmg: 12, knock: 21,      // JUMP ATTACK — the wave is an AOE knockdown for breathing room…
               strike: 30, core: 2.6,                                  // …the blade itself hits hard on whoever you land on
               bigWave: 0, bigScale: 1.6 },                            // bigWave (mastery rank II): a double-jump dive lands a bigScale-wider wave
     // FORCE GRASP — hold the Pull key: after `hold` seconds the foe in your aim locks into your grasp. DARK LORD'S GRIP
@@ -114,7 +114,7 @@ export const CFG = {
               shieldMul: 1.25, shieldMin: 9, shieldPad: 0.3 },   // HUMAN SHIELD (enemies/bolts.js): what a hostile bolt that meets a held body does to it, and how far past its hitbox a limp body still catches one
     // the late ULTIMATES are deliberately TAXING — big Force cost + long cooldown so they're a deliberate beat, never spam
     judge:  { cost: 72, cd: 12.0, range: 14, angle: 0.9, targets: 4, time: 1.3, tick: 0.12, dmg: 7 },  // chain lightning channel
-    repulse:{ cost: 66, cd: 11.0, radius: 13, dmg: 30, knock: 18 },   // FORCE REPULSE — a 360° concussive blast
+    repulse:{ cost: 66, cd: 11.0, radius: 13, dmg: 38, knock: 28 },   // FORCE REPULSE — a 360° concussive blast: hurls harder than a Push from the day it is earned, and floors the big ones close in
     // FORCE BARRIER — the kit's lone DEFENSIVE power: a brief bubble that soaks damage and auto-deflects bolts.
     // `cd` starts when the bubble DROPS (see forceBarrier), so a cast comes back every cd + dur = 11s, as before.
     barrier:{ cost: 35, cd: 8.0, dur: 3.0, dr: 0.7, radius: 2.4, knockR: 6.5, castKnock: 20, expireKnock: 11 },

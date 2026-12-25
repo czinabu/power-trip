@@ -17,7 +17,7 @@ import { shared, G, player, isGunner, isMando, isTrooper } from '../state.js';
 import { fwd, rightV, playerPos, stance, maxHp, maxStam } from './helpers.js';
 import { focusRegenMul, updateFocus } from './jedi/focus.js';
 import { passiveForce } from './jedi/earn.js';
-import { barrierShove, mendComplete, updateJudgement, updateJumpAttack } from './jedi/force.js';
+import { barrierShove, mendComplete, updateJudgement, updateJumpAttack, updateCastWind } from './jedi/force.js';
 import { updateAirCut } from './jedi/aerial.js';
 import { updateGrasp } from './jedi/grasp.js';
 import { updateMandoCombat } from './mando/weapons.js';
@@ -148,7 +148,7 @@ function updatePlayerMeters(dt, pp, st){
     if (player.mendT <= 0) mendComplete();
   }
   updateJudgement(dt);
-  if (!isGunner()){ updateJumpAttack(dt); updateAirCut(dt); updateGrasp(dt); updateFormDodge(dt); }   // the jump attack's wind-up, the aerial cut, the Force grasp
+  if (!isGunner()){ updateJumpAttack(dt); updateAirCut(dt); updateGrasp(dt); updateFormDodge(dt); updateCastWind(dt); }   // the jump attack's wind-up, the aerial cut, the Force grasp
   if (player.momentumT > 0){ player.momentumT -= dt; if (player.momentumT <= 0) player.momentumStacks = 0; }   // MOMENTUM boon decay
   updateFocus(dt);   // FORCE FOCUS meter (decay/ebb/tier-ups)
   updateGunnerFlow(dt);    // the gunners' HUNTER'S EYE / BATTLE RHYTHM and their signature moves (gunner-flow.js)

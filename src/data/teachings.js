@@ -55,7 +55,7 @@ export const TEACHINGS = [
   { id: 'spear', hero: 'jedi', power: 'push', by: 'GENERAL KAST', at: 'trial-knight', name: 'THE SPEAR', std: 'FORCE PUSH',
     ds: 'The push goes out as one long, narrow thrust through everyone in line.',
     more: 'Hits harder and reaches much further, and floors the whole line', less: 'It touches nobody to either side, and takes longer to come back',
-    mul: { range: 1.7, knock: 1.4, cd: 1.5 }, set: { angle: 0.13, dmg: 14 },
+    mul: { range: 1.7, knock: 1.2, cd: 1.5 }, set: { angle: 0.13, dmg: 14 },
     lesson: { have: {}, loadout: BASE, sub: 'A Force Push as narrow as a lance',
       done: 'One line, one thrust. You will not need to do it twice.',
       steps: [

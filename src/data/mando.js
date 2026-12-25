@@ -224,14 +224,19 @@ export const BESKAR_GUARD = { bolts: 0.34, blows: 0.1, bolt: 5, blow: 5, saber: 
 // costs the bulk of the Force up front, then a slow drain while held; it arcs to an apex under gentled gravity
 // then a graceful (not floaty) glide-down. Power LEVELS UP automatically (player.up.fjTier), like the jetpack.
 export const JEDI_FORCE = { soarAccel: 20, soarMax: 11.5, riseGravity: 0.72, glideFall: 4.2 };
+/* A leap is paid for by what it lifts: `fullLift` m/s or more on top of the climb he already has is the whole cost, less
+   is a share of it, and held on out of a double jump that already climbs as fast costs nothing to start.
+   `explore`: outside a fight leaps, double jumps and wall kicks cost this share, so getting about a map leaves a Force to
+   arrive with (dashes are free there: data/mobility.js explore) */
+export const JUMP_COST = { fullLift: 3, explore: 0.5 };
 export const JUMP_HOLD_THRESH = 0.14;   // hold space longer than this (airborne) to trigger the Force jump vs. a tap
 export const DJUMP_FORCE = 14;   // the Jedi double-jump spends this much Force (no Force → no second jump)
 export const WALLKICK_FORCE = 8;   // kicking off a wall-run (SPACE) spends this much Force, so chaining kicks between two walls self-limits
 export const MELEE_WINDUP_GAP = 0.25;   // min seconds between two hostile melee foes starting a windup on the player
 export function forceJumpPow(){   // scales with the auto-leveled Force-jump tier (weak early, strong late)
   const t = player.up.fjTier || 0;
-  return { takeoff:  [6.5, 10, 13.5][t] || 6.5,    // initial leap added on top of the jump
-           initCost: [34, 30, 26][t]   || 34,      // the big up-front Force cost (the majority of a jump)
+  return { takeoff:  [10.5, 12, 13.5][t] || 10.5,  // the climb he is lifted to (m/s): four metres up at the first tier, against a plain jump's under two, and further than a double jump goes at any. The top tier's is what the maps' perches are built to
+           initCost: [24, 22, 20][t]   || 24,      // the up-front Force cost (the majority of a leap), for a full lift: see fullLift
            holdCost: [9, 7.5, 6][t]    || 9,       // slow drain/sec while still rising
            glideCost:[4, 3.5, 3][t]    || 4 };     // even slower drain/sec while gliding down
 }

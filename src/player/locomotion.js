@@ -12,7 +12,7 @@ import { flightTop, runningOn } from './mando/momentum.js';
 import { trooperSprint } from './trooper/sprint.js';
 import { boundSpeed } from './trooper/bound.js';
 import { strafing } from './strafe.js';
-import { MANDO, JEDI_FORCE, JUMP_HOLD_THRESH, forceJumpPow } from '../data/mando.js';
+import { MANDO, JUMP_COST, JEDI_FORCE, JUMP_HOLD_THRESH, forceJumpPow } from '../data/mando.js';
 import { stance, maxHp } from './helpers.js';
 import { HUB } from '../data/hub.js';
 import { focusMoveMul } from './jedi/focus.js';
@@ -26,10 +26,9 @@ import { MOVE } from '../data/movement.js';
 import { MANDO_MOBILITY, MOBILITY } from '../data/mobility.js';
 import { updateMantle, tryAutoMantle, updateWallRun, landingImpact, updateHang, updateForceSlide } from './parkour.js';
 import { doJump } from './movement.js';
-import { swingMoveMul, airControlMul, inCombat } from './mobility.js';
+import { swingMoveMul, airControlMul, inCombat, jumpCostMul } from './mobility.js';
 import { padMove } from '../engine/gamepad.js';
 import { focusMove } from './lockon.js';
-import { forceCostMul } from '../data/force-level.js';
 import { flowPace } from './flow.js';
 import { updateThrown } from './thrown.js';
 import { rideStep } from './ride.js';
@@ -219,16 +218,17 @@ export function updateForceJump(dt, pp, f, r){
     if (!wasGliding && !descending && !player.fjUsed){
       // TAKEOFF — ONCE per airborne stint (fjUsed), on the way up. Use MAX (never ADD) so it can't stack on a
       // double-jump's velocity and rocket away — it lifts you TO the leap speed, no higher.
-      player.fjUsed = true;
+      player.fjUsed = true; player.leapAt = G.gt;
+      const lift = clamp((pow.takeoff - player.vy) / JUMP_COST.fullLift, 0, 1);
       player.vy = Math.max(player.vy, pow.takeoff);   // lift TO the leap speed (never add → no rocket stacking)
-      player.force = Math.max(0, player.force - pow.initCost * forceCostMul('jump'));   // (a stronger Force pays less: data/force-level.js)
+      player.force = Math.max(0, player.force - pow.initCost * lift * jumpCostMul());   // (a stronger Force pays less: data/force-level.js)
       // a burst of blue/white Force energy off the feet on take-off
       S.dash(); burst(V3(pp.x, pp.y + 0.1, pp.z), 0x9fd0ff, 14, 7, -2, 0.9); burst(V3(pp.x, pp.y + 0.1, pp.z), 0xffffff, 8, 9, -1, 0.8);
       spawnGroundShock(V3(pp.x, 0.08, pp.z), 0x9fd0ff, 3.5, 0.3, 0.5);
       sfx(520, 0.14, 'sine', 0.06, 900);
     } else {
       // sustained hold / a descending float — always sips Force (no free descent), slower on the way down
-      player.force = Math.max(0, player.force - (player.vy > 0 ? pow.holdCost : pow.glideCost) * forceCostMul('jump') * dt);
+      player.force = Math.max(0, player.force - (player.vy > 0 ? pow.holdCost : pow.glideCost) * jumpCostMul() * dt);
     }
     if (Math.random() < 0.6) burst(V3(pp.x + rand(-0.5,0.5), pp.y + rand(-0.2,0.6), pp.z + rand(-0.5,0.5)), stance().blade, 1, 2, 2, 0.8);
   }

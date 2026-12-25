@@ -21,11 +21,11 @@ import { taughtRow } from '../game/teachings.js';
    ============================================================ */
 export const MASTERY_JEDI = [
   { id:'push', nm:'FORCE PUSH', ico:'➤', cost:[250, 500], uses:[20, 45], r2:3, base:()=>CFG.abilities.push, owned:()=>!!G.unlocked.push,
-    ranks:[ { ds:'Shoves 15% harder · much wider cone', mul:{ knock:1.15, angle:1.3 } },
-            { ds:'Full-power LAUNCH (+15% shove) · −35% cooldown · +25% reach', mul:{ knock:1.15, cd:0.65, range:1.25 } } ] },
+    ranks:[ { ds:'Shoves 10% harder · much wider cone', mul:{ knock:1.1, angle:1.3 } },
+            { ds:'Full-power LAUNCH (+10% shove) · −35% cooldown · +25% reach', mul:{ knock:1.1, cd:0.65, range:1.25 } } ] },
   { id:'pull', nm:'FORCE PULL', ico:'⟲', cost:[300, 550], uses:[14, 32], r2:4, base:()=>CFG.abilities.pull, owned:()=>!!G.unlocked.pull,
-    ranks:[ { ds:'Unlocks FORCE GRASP (hold C) · hauls 15% harder · +30% reach · wider grasp', mul:{ range:1.3, angle:1.2 } },
-            { ds:'Full-power YANK (+15% haul) · −40% cooldown · −30% Force cost', mul:{ cd:0.6, cost:0.7 } } ] },   // (its haul is a Push's shove at the same rank: abilAt, below)
+    ranks:[ { ds:'Unlocks FORCE GRASP (hold C) · hauls 10% harder · +30% reach · wider grasp', mul:{ range:1.3, angle:1.2 } },
+            { ds:'Full-power YANK (+10% haul) · −40% cooldown · −30% Force cost', mul:{ cd:0.6, cost:0.7 } } ] },   // (its haul is a Push's shove at the same rank: abilAt, below)
   { id:'throw', nm:'SABER THROW', ico:'✦', cost:[350, 650], uses:[12, 28], r2:5, base:()=>CFG.abilities.throw, owned:()=>!!G.unlocked.throw,
     ranks:[ { ds:'+60% blade damage', mul:{ dmg:1.6 } },
             { ds:'Flies 30% further &amp; faster · −35% cooldown', mul:{ range:1.3, speed:1.25, cd:0.65 } } ] },
@@ -33,17 +33,17 @@ export const MASTERY_JEDI = [
     ranks:[ { ds:'Lasts +1.5s · longer cast shove', add:{ dur:1.5 }, mul:{ castKnock:1.4 } },
             { ds:'Blocks 80% damage · −35% cooldown · wider shoves', add:{ dr:0.1 }, mul:{ cd:0.65, knockR:1.25 } } ] },
   { id:'jslam', nm:'JUMP ATTACK', ico:'▼', cost:[450, 800], uses:[10, 24], r2:6, base:()=>CFG.abilities.slam, owned:()=>!!G.unlocked.slam,
-    ranks:[ { ds:'Double damage · +25% radius', mul:{ dmg:2, radius:1.25, strike:1.4 } },
+    ranks:[ { ds:'+50% wave damage · +40% strike · +25% radius', mul:{ dmg:1.5, radius:1.25, strike:1.4 } },
             { ds:'SHOCKWAVE: a dive from a double jump lands a far bigger wave · −25% cooldown', add:{ bigWave:1 }, mul:{ cd:0.75 } } ] },
   { id:'mend', nm:'FORCE MEND', ico:'✚', cost:[450, 800], uses:[5, 12], r2:6, base:()=>CFG.abilities.mend, owned:()=>!!G.unlocked.mend,
     ranks:[ { ds:'Heals 42% vitality (was 30%)', add:{ heal:0.12 } },
             { ds:'−25% cooldown · −25% Force cost', mul:{ cd:0.75, cost:0.75 } } ] },
   { id:'judge', nm:'FORCE JUDGEMENT', ico:'⚡', cost:[600, 1000], uses:[6, 14], r2:8, base:()=>CFG.abilities.judge, owned:()=>!!G.unlocked.judge,
-    ranks:[ { ds:'+40% damage · channels 30% longer', mul:{ dmg:1.4, time:1.3 } },
+    ranks:[ { ds:'+25% damage · channels 25% longer', mul:{ dmg:1.25, time:1.25 } },
             { ds:'−35% cooldown · +20% reach', mul:{ cd:0.65, range:1.2 } } ] },
   { id:'repulse', nm:'FORCE REPULSE', ico:'❂', cost:[600, 1000], uses:[6, 14], r2:8, base:()=>CFG.abilities.repulse, owned:()=>!!G.unlocked.repulse,
-    ranks:[ { ds:'+40% damage · +15% radius · hurls 50% harder', mul:{ dmg:1.4, radius:1.15, knock:1.5 } },
-            { ds:'Full-power BLAST (+33% hurl) · −35% cooldown · −20% Force cost', mul:{ cd:0.65, cost:0.8, knock:1.33 } } ] },
+    ranks:[ { ds:'+40% damage · +15% radius · hurls 20% harder', mul:{ dmg:1.4, radius:1.15, knock:1.2 } },
+            { ds:'Full-power BLAST (+15% hurl) · −35% cooldown · −20% Force cost', mul:{ cd:0.65, cost:0.8, knock:1.15 } } ] },
 ];
 export const MASTERY_MANDO = [
   { id:'rocket', nm:'WRIST ROCKET', ico:'⏶', cost:[250, 500], uses:[12, 28], r2:3, base:()=>MANDO.rocket, owned:()=>!!G.unlocked.rocket,

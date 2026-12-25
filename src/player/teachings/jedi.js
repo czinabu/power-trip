@@ -22,6 +22,7 @@ import { hooks } from '../../net/run.js';
 import { tutEvent } from '../../game/tutor-bus.js';
 import { roomShove } from '../../world/loose.js';
 import { LOOSE } from '../../data/room-react.js';
+import { castGesture } from '../jedi/force.js';
 
 /* ---------------- HELD BREATH ---------------- */
 const GOLD = 0xffd98a;
@@ -45,6 +46,7 @@ export function breathIn(n, at){
 export function breathOut(){
   const A = abil('barrier'), B = A.blast, k = breathFull(), pp = playerPos();
   player.breath = 0; player.barrierT = 0;
+  if (!(player.atkT > 0)) castGesture('letgo', 0.46);   // thrown open as it goes (mid-swing, the blade keeps his hands)
   if (!B) return;
   const R = B.near + (B.far - B.near) * k, dmg = B.dmg * k * forcePower() * (player.up.dmg || 1), knock = (B.knock + B.rise * k) * forcePower();
   if (hooks.power) hooks.power('repulse', GOLD, R);

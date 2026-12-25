@@ -88,6 +88,7 @@ export const GATE_CHAPTERS = [
               [YOU, 'And after?'], [KAST, 'After, we decide what to do with a door.']] },
     lines: {
       duel: all([rival(KHAREL, 'A thousand years in the dark. Three servants, and you broke them all. Kneel, and hold my doors for me.')]),
+      drag: all([rival(KHAREL, 'Then come through it with me. All of you.'), 'He has the gate open! Those chains are all that is holding him here. Break them!']),
       clear: all(['The vessel breaks. Kharel goes back into the dark.']),
     } },
 ];

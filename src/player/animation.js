@@ -174,7 +174,7 @@ function poseBody(dt, dr, vis, planted, POSE, moving){
   // The one exception: running AWAY from the reticle he turns and runs like the Jedi does (backRun), shooting back
   // over his shoulder one-handed (anim/guns.js) instead of backpedalling square to the camera.
   const mandoAimLock = isGunner() && (player.aiming > 0 || player.zoom || player.firing);
-  const strafing = isStrafing();   // ALT (toggle or hold: player/strafe.js): squared to the crosshair whatever you do, Force Unleashed style
+  const strafing = isStrafing() || !!player.leash;   // (leash: leaning back on a cord, boss/magistrate-sky.js) ALT (toggle or hold: player/strafe.js): squared to the crosshair whatever you do, Force Unleashed style
   const inCombatPose = strafing || player.atkT > 0 || player.dashT > 0 || player.blockHeld || player.judgeT > 0 || player.castT > 0 || player.palmT > 0 || mandoAimLock;
   const wasBackRun = player.backRun;
   player.backRun = !strafing && mandoBackRun();
@@ -192,6 +192,7 @@ function poseBody(dt, dr, vis, planted, POSE, moving){
   // SABER LOCK — squared to the blade he's bound with for the whole bind, whatever the camera does (enemies/duel.js)
   const bound = player.saberLock && player.lockFace != null;
   if (bound) face = player.lockFace;
+  if (player.leash) face = player.leash.face;
   if (!bound && player.teamFace != null) face = player.teamFace;   // committed to a team-up: square to its target (game/teamup.js)
   // (the dive and the slide turn him the way they go: anim/agility.js mandoBody)
   if (bound) player.faceYaw += wrapAngle(dampAngle(player.faceYaw, face, 30, dt) - player.faceYaw);

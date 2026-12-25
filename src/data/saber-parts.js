@@ -24,6 +24,8 @@
 //                        parts. The value is the rank's name, for the locked tip
 //   { ng: n }            NEW GAME+ tier n beaten (data/ngplus.js): legendary parts too
 //   { raids: n }         n raids won (data/raids.js): the RARE parts (`rare: true`), only a raid hands them out
+//   { built: 1 }         the lightsaber built by hand (game/ceremony.js): the plain parts that lie on the floor beside the
+//                        apprentice's own when a Jedi builds the first one, all open during it and kept after
 //   { rank: '<id>', nm } a rank or a step of the hero's ladder held (data/profile.js LADDERS): the looks a rank brings
 //                        (data/rank-looks.js), rows of the customizer rather than a bench. `nm`: its name, for the locked tip
 // No `earn`: a starter part, on the bench from the first day. A part that is earned is announced once: a card at a
@@ -42,6 +44,11 @@ export const ATTUNE_CAP = { mul: 0.12, parry: 0.02 };   // the most any one crys
 // the LIGHTSABER row's options (data/customize.js `saber`): ids are the saved picks', so a renamed crystal keeps its owners
 export const CRYSTALS = [
   { id: 'form', name: 'Form colour', att: 'UNATTUNED', ds: 'The blade burns your form\'s own colour. No sidegrade.', fx: [] },
+  // (what lay on the dojo floor: the first saber, built by hand)
+  { id: 'blue', name: 'Blue', col: 0x2f6bff, earn: { built: 1 }, att: 'UNATTUNED',
+    ds: 'Deep blue, and quiet. It was the first one that warmed in your hand. No sidegrade.', fx: [] },
+  { id: 'green', name: 'Green', col: 0x3cff62, earn: { built: 1 }, att: 'UNATTUNED',
+    ds: 'Green as new leaves. It hums a little before you touch it. No sidegrade.', fx: [] },
   { id: 'white', name: 'Purified', col: 0xf0f4ff, earn: { chapter: 'trial-first' }, att: 'STILL HAND',
     ds: '+0.02s parry window · −8% damage', fx: [['parry', '+', 0.02], ['dmg', '*', 0.92]] },
   { id: 'cyan', name: 'Teal', col: 0x2affe0, earn: { chapter: 'trial-acrobat' }, att: 'QUICKSILVER',
@@ -92,6 +99,8 @@ export const CRYSTALS = [
 // HILTS: the grip, the part the hand closes on (player/model/hilt.js BODIES draws each)
 export const HILTS = [
   { id: 'apprentice', name: 'Apprentice', line: 'Built in the Refuge from salvage: plain steel, a leather wrap.' },
+  { id: 'cord', name: 'Corded', earn: { built: 1 }, line: 'Black steel under a pale cord, wound both ways. Your own knots.' },
+  { id: 'willow', name: 'Carved', earn: { built: 1 }, line: 'Dark wood between two steel ends, with one long groove for the fingers.' },
   { id: 'guardian', name: 'Guardian', earn: { chapter: 'trial-first' }, line: 'Black and ribbed, heavy in the hand. The Wall\'s own pattern.' },
   { id: 'sentinel', name: 'Sentinel', earn: { chapter: 'trial-acrobat' }, line: 'Slim, with long brass inlays. Made to turn in the fingers.' },
   { id: 'duelist', name: 'Duellist', earn: { duels: 3 }, line: 'A waisted grip in bronze, scored for a sure hold.' },
@@ -107,6 +116,8 @@ export const HILTS = [
 // EMITTERS: the head the blade leaves from
 export const EMITTERS = [
   { id: 'plain', name: 'Collar', line: 'A plain flared collar.' },
+  { id: 'stepped', name: 'Stepped', earn: { built: 1 }, line: 'Three plain rings, each narrower than the last.' },
+  { id: 'notched', name: 'Notched', earn: { built: 1 }, line: 'A straight collar with three deep notches in its lip.' },
   { id: 'shroud', name: 'Shroud', earn: { duels: 1 }, line: 'A half-shroud on the blade side, to catch a bind.' },
   { id: 'crown', name: 'Crown', earn: { chapter: 'trial-knight' }, line: 'Four prongs round the blade. A Knight\'s emitter.' },
   { id: 'bell', name: 'Bell', earn: { arcade: 2 }, line: 'A wide bell mouth: the blade blooms out of it.' },
@@ -122,6 +133,8 @@ export const EMITTERS = [
 // POMMELS: the end below the hand
 export const POMMELS = [
   { id: 'cap', name: 'Cap', line: 'A rounded end cap.' },
+  { id: 'disc', name: 'Disc', earn: { built: 1 }, line: 'A steel coin set on edge, eight points cut into both faces.' },
+  { id: 'knot', name: 'Knotted', earn: { built: 1 }, line: 'A loop of red cord, for hanging it on a hook of its own.' },
   { id: 'ring', name: 'Ring', earn: { missions: 1 }, line: 'A loop for a belt clip.' },
   { id: 'flanged', name: 'Flanged', earn: { arcade: 1 }, line: 'Four fins, to stop a hand sliding off.' },
   { id: 'weighted', name: 'Weighted', earn: { chapter: 'hoth' }, line: 'A heavy ball to balance the blade.' },
@@ -154,6 +167,7 @@ export function earnProgress(p, earn){
   p = p || {};
   if (earn.chapter) return { have: p.cleared && p.cleared[earn.chapter] ? 1 : 0, need: 1 };
   if (earn.won) return { have: Math.min(1, p.won || 0), need: 1 };
+  if (earn.built) return { have: p.tales && p.tales.jedi && p.tales.jedi.got && p.tales.jedi.got.saber ? 1 : 0, need: 1 };   // (game/keepsakes.js noteSaberBuilt)
   if (earn.top) return { have: p.top ? 1 : 0, need: 1 };
   if (earn.rank) return { have: p.held && p.held[earn.rank] ? 1 : 0, need: 1 };
   if (earn.ng) return { have: Math.min(earn.ng, (p.ng && p.ng.best) || 0), need: earn.ng };
@@ -176,6 +190,7 @@ export function earnText(earn, chapterName = (id) => id.toUpperCase()){
   if (!earn) return 'ON THE BENCH FROM THE START';
   if (earn.chapter) return 'CLEAR ' + chapterName(earn.chapter);
   if (earn.won) return 'BEAT THE CAMPAIGN';
+  if (earn.built) return 'BUILD YOUR LIGHTSABER BY HAND';
   if (earn.top) return 'REACH ' + String(earn.top).toUpperCase();
   if (earn.rank) return 'REACH ' + String(earn.nm || earn.rank).toUpperCase();
   if (earn.ng) return 'BEAT NEW GAME+ ' + ['', 'I', 'II', 'III'][earn.ng];

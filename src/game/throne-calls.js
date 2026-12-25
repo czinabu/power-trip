@@ -13,6 +13,7 @@
 import { G, shared, bolts } from '../state.js';
 import { opensIn, finaleNow } from '../boss/finale.js';
 import { armourSplits, ventLeft } from '../boss/magistrate.js';
+import { skyInfo } from '../boss/magistrate-sky.js';
 import { scene } from '../engine/renderer.js';
 import { sceneOn } from './cutscene.js';
 import { answer } from './choices.js';
@@ -67,7 +68,7 @@ function lead(e, dt, beaten){
   else if (C.t >= 0 && to === null && !(ventLeft(e) > 0)){ drop(); if (connected()) send({ t: 'thr', k: 'x' }); }
   if (split && !(F.sig && F.sig.id === 'beat')) say('learn');
   if (F.phase === 1 && C.fight > CALLS.door.at && !commsBusy()) say('door');
-  if (F.sig && F.sig.id === 'lastCharge') say('jump', true);
+  if (F.sig && (F.sig.id === 'lastCharge' || F.sig.id === 'burnSky' && skyInfo() && skyInfo().at === 'tell')) say('jump', true);
 }
 /* ---------- before it: you, at the shield ---------- */
 export function updateYard(at, r){

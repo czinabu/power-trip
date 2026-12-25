@@ -222,8 +222,8 @@ function roleGain(e, F, t){
   if (t & ROLE.squad) add += g.squad;
   if (add > 0){ sd.v = Math.min(sd.max, sd.v + add); sd.idle = 0; }
 }
-// the moves the break waits out: his phase beat, his defeat, a ward he kneels behind
-const UNBROKEN = { beat: 1, defeat: 1, ward: 1 };
+// the moves the break waits out: his phase beat, his defeat, a ward he kneels behind, the gate he has open
+const UNBROKEN = { beat: 1, defeat: 1, ward: 1, openGate: 1, burnSky: 1 };
 function updateSunder(e, F, dt){
   const sd = F.sd, c = F.def.sunder;
   sd.supp = Math.max(0, sd.supp - c.pinDecay * dt);

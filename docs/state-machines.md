@@ -64,14 +64,16 @@ What a chapter's close shows, in order (each step waits for the one before it, i
    id until it is made, and everything below waits for it.
    (In the Mandalorian's story, what Rook left in a place comes next: `src/game/trail.js`, `docs/story-in-play.md`.)
 3. **The walk** (`aftermath` only): the marker and its exchange, which can answer the choice (`src/data/calm.js`).
-4. **What it hands over**: new powers, forms and guns, one at a time, never over a line that is still being said. Then the
-   upgrade page, and the road on.
+4. **What it hands over**, one at a time, never over a line that is still being said. First what the story itself leaves:
+   the chapter's keepsake (`src/game/keepsakes.js`, whose card is worded by the choice just made) and, once, the saber
+   ceremony (`src/game/ceremony.js`), a scene that takes its turn in the same line as the cards (`play` in
+   `src/ui/ability-card.js`). Then new powers, forms and guns, the upgrade page, and the road on.
 
 `npm run smoke:closes` plays every mission chapter of every story to its end and checks this.
 
 A story's **end** starts at `campaignWon` (`src/game/campaign.js`), with the screen still `play` and the phase still `bossfight`: the
 last words, then either a scene (`epilogue`) or a way home the player walks (`src/game/homecoming.js`: `WALK → AT_THRONE → CUT →
-AT_FORGE → DONE`, states of its own), then the story's last card, and only then the `victory` screen.
+AT_FORGE → DONE`, states of its own), then the story's last card and the keepsake it leaves (`lastKeepsakes`), and only then the `victory` screen.
 
 Two kinds of move skip the table on purpose, and say so in the trace:
 
@@ -127,6 +129,15 @@ the way into another run must put it back (RETURN TO STORY from training does).
 - **The Marshal's own fight** (`boss/marshal-finale.js`): his last order (`boss/marshal-order.js`) is `wind → hold → volley`, and he is
   beaten, or `hold → spent`, and the fight goes on (`GAME.orderInfo()`). A squadmate it holds has `a.held` and `a.turn`; you free him
   by standing with him. With no squad beside you he makes his older last stand. `npm run smoke:marshal` and `smoke:coop-marshal` play it.
+- **Darth Kharel's own fight** (`boss/kharel-finale.js`): the gate he opens (`boss/kharel-gate.js`) is `gone → wind → pull → taken → hung`, and he
+  is beaten, or `pull → spent`, and the fight goes on (`GAME.gateInfo()`). His chains aren't foes: what this hero does to them is looked for
+  in `strikes()` there, and a blast of a hero's tells it with `shared.blasted(pos, radius)`. Where there is no clear run of floor for a gate he
+  makes his older last stand. `npm run smoke:kharel` (`maps` for every map) and `smoke:coop-kharel` play it.
+- **The Iron Magistrate's own fight** (`boss/magistrate-finale.js`): once, at the last of his bar, he burns the floor and flies (`boss/magistrate-sky.js`):
+  `burn → round ⇄ tell → run → climb` in the air, then `fall → down → up → round` the first time he is brought down and `fall → end → hung` the second,
+  or `spent` when his fuel is gone. One count brings him down: the cord (`shared.cordAt`: X for a Mandalorian, a Jedi's Pull) or whatever lands on
+  him up there. With no room to fly (`half` in `data/magistrate-sky.js`) he makes his older last charge. `npm run smoke:magistrate` (`maps` for
+  every map) and `smoke:coop-magistrate` play it.
 - **A phase turn's staged shot** (`boss/turn-shot.js`): for any final boss whose `beat` has `clear: true`.
 - **Missions**: an objective index and per-objective kinds (`game/mission.js missionState()`), data in
   `data/missions.js`.

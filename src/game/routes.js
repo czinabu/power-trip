@@ -11,6 +11,7 @@ import { inputKeys } from '../engine/gamepad.js';
 import { scene, camera } from '../engine/renderer.js';
 import { showBanner } from '../ui/banners.js';
 import { bannerAt, popupHooks } from '../ui/popups.js';
+import { stagedOn } from '../engine/killcam.js';
 import { INK } from '../world/ink.js';
 import { profileOf, saveProfile } from './profile.js';
 import { highline } from './routes/highline.js';
@@ -77,7 +78,7 @@ function makeMark(){
   return g;
 }
 function mark(dt, way, p){
-  const at = R.map && way && live() && !player.ride && way.mark ? way.mark(p) : null;
+  const at = R.map && way && live() && !stagedOn() && !player.ride && way.mark ? way.mark(p) : null;
   if (!at){ if (R.mark) R.mark.visible = false; return; }
   const m = R.mark || (R.mark = makeMark());
   R.t += dt;

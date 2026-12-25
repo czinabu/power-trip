@@ -126,6 +126,22 @@ the benches' own `earn` rules, `styles/heroes/prizes.css` draws them. It joins t
 
 ![Six of the places' finishes, worn in play](screenshots/place-prizes.jpg)
 
+## Keepsakes and the saber ceremony
+
+PROFILE › KEEPSAKES (`ui/keepsakes-ui.js`), the card a chapter closes with (`ui/ability-card.js`) and the shelf in each hub
+(`world/arenas/keepsake-shelf.js`) show the same objects (`data/keepsakes.js`), on `styles/heroes/keepsakes.css`.
+
+- **It is a thing, not a badge.** It turns in your hands, and the words say how you came by it, in one or two plain lines.
+- **It never asks for anything.** No count, no bar, no "3 of 6". A place still empty says only that something is ahead.
+- **It remembers what you chose**, and the story adds a line to it later.
+
+![Keepsakes: the card, the page and the shelf](screenshots/keepsakes.jpg)
+
+The ceremony (`styles/heroes/ceremony.css`) is one held button, four choices and one held button. The saber stays in the middle
+of the screen and the words keep to the bottom of it. Nothing changes until TAKE IT.
+
+![The Jedi building their lightsaber](screenshots/ceremony.jpg)
+
 ## Assignments
 
 `ui/assignments-ui.js` draws them on `styles/heroes/assignments.css`: the head of the MISSIONS page, a tag on a mission's

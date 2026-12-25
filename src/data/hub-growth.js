@@ -121,18 +121,21 @@ export const TROPHIES = {
 export const TROPHY_IDS = Object.keys(TROPHIES);
 
 /* where each hub keeps them: the wing, the deeds station (its panel lists everything: data/hub.js `act: 'deeds'`), a
-   plinth for every trophy [x, z, facing], the raid banners' wall (from, to, height, facing) and the friends' wall
+   plinth for every trophy [x, z, facing], the keepsake shelf [x, z, facing] (world/arenas/keepsake-shelf.js), the raid banners' wall (from, to, height, facing) and the friends' wall
    [x, y, z, facing, width] */
 export const DEEDS_HALL = {
   temple: { wing: 'trophies', kicker: 'THE TROPHY HALL', friendsTitle: 'THOSE WHO STOOD WITH US',
+    shelf: [0, 17.6, Math.PI],
     plinths: [[-12, -14, 0], [0, -17, 0], [12, -14, 0], [-12, 14, Math.PI], [12, 14, Math.PI]],
     banners: { a: [-21, -29.5], b: [21, -29.5], y: 10.5, ry: 0, max: 7 },
     wall: [-29.75, 7.4, 0, Math.PI / 2, 15] },
   covert: { wing: 'vault', kicker: 'THE TROPHY VAULT', friendsTitle: 'THOSE WHO HUNTED WITH US',
+    shelf: [6, 22, Math.PI],
     plinths: [[-12, -22, 0], [-4, -22, 0], [4, -22, 0], [-12, 22, Math.PI], [-4, 22, Math.PI]],
     banners: { a: [-28, -33], b: [24, -33], y: 11.4, ry: 0, max: 6 },
     wall: [33.4, 6.0, -8, -Math.PI / 2, 11] },
   kamino: { wing: 'warroom', kicker: 'THE HONOUR WALL', friendsTitle: 'THOSE WHO SERVED WITH US',
+    shelf: [26, 4, -Math.PI / 2],
     plinths: [[-26, -16, Math.PI / 2], [-26, -8, Math.PI / 2], [-26, 0, Math.PI / 2], [-26, 8, Math.PI / 2], [-26, 16, Math.PI / 2]],
     banners: { a: [-31.4, -21], b: [-31.4, 21], y: 12.5, ry: Math.PI / 2, max: 6 },
     wall: [31.6, 5.4, -12, -Math.PI / 2, 9] },

@@ -237,7 +237,7 @@ function keysOff(){ if (keyNav){ keyNav = false; clearFocus(); } }
 window.addEventListener('mousemove', (e) => { if (e.isTrusted && Math.abs(e.movementX) + Math.abs(e.movementY) > 4) keysOff(); });
 window.addEventListener('mousedown', keysOff);
 window.addEventListener('keydown', (e) => {
-  if (pad.active && !e.isTrusted) return;
+  if (pad.active && !e.isTrusted || document.body.classList.contains('ceremony-open')) return;   // (the saber ceremony has its own keys: game/ceremony.js)
   const dir = ARROWS[e.key], ent = e.key === 'Enter';
   if ((!dir && !(ent && keyNav)) || e.ctrlKey || e.altKey || e.metaKey || !ovUp() || G.cutscene) return;
   if (/\bmpage\b/.test(overlay.className) && !panelUp()) return;

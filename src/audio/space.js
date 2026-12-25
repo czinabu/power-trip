@@ -39,7 +39,7 @@ function lost(x, y, z){
    and a fight is dozens of them, so an answer stands for its square metre for a tenth of a second */
 let known = new Map(), since = -1;
 function through(pos){
-  if (G.cutscene || !player.group) return 0;   // (a scene is heard from the lens)
+  if (!shared.AC || G.cutscene || !player.group) return 0;   // (nothing is heard before the first press · a scene is heard from the lens)
   const t = shared.AC.currentTime;
   if (t - since > 0.12 || t < since){ known.clear(); since = t; }
   const y = (pos.y || 0) + 0.9, key = Math.round(pos.x) * 8192 + Math.round(pos.z) + Math.round(y / 2) * 1e8;

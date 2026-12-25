@@ -53,6 +53,7 @@ import { openChallenge, openHonours } from './duel-ui.js';
 import { pvpLinkMs } from '../net/pvp.js';
 import { ledger } from '../game/hub-growth.js';
 import { payLine } from '../game/next-up.js';
+import { KEEPSAKE_WORDS } from '../data/keepsakes.js';
 
 const panel = document.getElementById('hubpanel');
 const isOpen = () => panel.classList.contains('open');
@@ -192,6 +193,7 @@ function options(s){
     case 'proving': return [B('SURVIVAL', 'Endless waves, one high score', () => askParty('SURVIVAL', () => hubLaunch('endless')), survivalUnlocked() ? null : 'Beat the campaign as Jedi and Mando')];
     case 'codex': return [B('THE CODEX', 'Everyone you have met, foe or friend', () => hubOpenPanel(() => setCodex(true), codexOpen))];
     case 'profile': return [B('YOUR HOLOCRON', 'Your rank, the Force Tree and your path', () => hubOpenPanel(() => setProfile(true), profileOpen))];
+    case 'keeps': return [B('YOUR KEEPSAKES', 'What each story has left in your hands, and how you came by it', () => hubOpenPanel(() => setProfile(true, 'keeps'), profileOpen))];
     case 'records': return [B('MISSION RECORDS', 'Every story mission, and what you have cleared', () => { hubToMenu('mode'); hubToMissions(); })];
     case 'forge': {
       const list = [];
@@ -253,7 +255,7 @@ function render(){
   const W = hubWing(), list = options(station);
   const partyLine = party() ? '<div class="hb-party">' + (net.role === 'host' ? 'YOU ARE THE HOST · your party follows what you launch here' : 'IN A PARTY · ' + (savedName() || 'YOU')) + '</div>' : '';
   panel.innerHTML = '<div class="hb-box hb-a-' + station.act + '">' + headHTML(W.name, station.name,
-      station.act === 'travel' ? curHub().travel : station.act === 'apprentice' ? apprenticeHead() : station.act === 'quests' ? 'Side missions: calls for help from across the galaxy, answered on the story\'s own worlds. More open up as your rank rises.' : W.blurb, partyLine) +
+      station.act === 'travel' ? curHub().travel : station.act === 'apprentice' ? apprenticeHead() : station.act === 'quests' ? 'Side missions: calls for help from across the galaxy, answered on the story\'s own worlds. More open up as your rank rises.'  : station.act === 'keeps' ? KEEPSAKE_WORDS.head : W.blurb, partyLine) +
     listHTML(list, station.act) +
     '<div class="btn hb-x" data-x="1">CLOSE</div></div>';
   panel._list = list;

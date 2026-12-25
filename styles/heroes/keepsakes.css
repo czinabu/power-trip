@@ -1,0 +1,54 @@
+/* POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
+   ============================================================
+   KEEPSAKES (data/keepsakes.js): the page (#profile .ks, ui/keepsakes-ui.js) on the shown hero's --hx-* tokens, with the
+   PRIZES page's tiles (prizes.css), and the card at a chapter's close (#abilitycard .ac-keep, ui/ability-card.js).
+   ============================================================ */
+#profile .ks{display:flex;flex-direction:column;gap:16px}
+#profile .ks .pf-vtabs{margin-bottom:0}
+#profile .ks-row h4{display:flex;align-items:baseline;gap:8px;margin:0 0 9px;font:600 12px/1 var(--hx-label);letter-spacing:var(--hx-label-ls);color:var(--hx-accent)}
+#profile .ks-row h4 em{font:500 12px/1 var(--font-body);letter-spacing:0;color:var(--hx-soft)}
+#profile .ks .pz-line{gap:12px 14px;padding:2px 2px 4px}
+#profile .ks .pz-tile{width:92px}
+#profile .ks .pz-pic{width:92px;height:84px}
+#profile .ks .pz-tile:not(.won):not(.next)>b{color:var(--hx-dim)}
+#profile .ks>*{flex:none}
+#profile .ks-det{display:grid;grid-template-columns:minmax(0,clamp(210px,100vh - 464px,400px)) minmax(0,1fr);gap:22px;align-items:start;min-height:0}
+#profile .ks-det.enter .ks-hold{animation:hxcard .18s steps(3) both}
+.ks-hold{position:relative;display:grid;place-items:center;width:100%;aspect-ratio:1;overflow:hidden;background:var(--hx-paper-solid);box-shadow:inset 0 0 0 1px var(--hx-line),0 0 0 2px var(--hx-ink)}
+.ks-hold canvas{display:block;width:100%;height:100%;object-fit:cover;touch-action:none;cursor:grab;pointer-events:auto}
+.ks-hold canvas.held{cursor:grabbing}
+.ks-hold i{position:absolute;left:0;right:0;bottom:8px;text-align:center;font:500 12px/1 var(--font-body);color:var(--hx-soft);pointer-events:none}
+.ks-hold.shut .ic{width:64px;height:64px;opacity:.4;color:var(--hx-soft)}
+#profile .ks-words{display:flex;flex-direction:column;gap:11px;min-width:0}
+#profile .ks-words h3{margin:0;font-family:var(--hx-display);font-weight:var(--hx-display-w);font-size:26px;line-height:1;letter-spacing:.01em;color:var(--hx-text);text-wrap:balance}
+#profile .ks-from{font:500 13px/1.4 var(--font-body);color:var(--hx-accent-hi)}
+#profile .ks-words p{margin:0;font:500 14px/1.45 var(--font-body);color:var(--hx-text);max-width:46ch}
+#profile .ks-words p.pf-note{color:var(--hx-soft)}
+#profile .ks-words .ks-later{padding-top:11px;border-top:1px solid var(--hx-line)}
+#profile .ks-words .pf-dact{margin-top:2px}
+@media (max-width:1100px){ #profile .ks .pz-tile,#profile .ks .pz-pic{width:80px} #profile .ks .pz-pic{height:74px} #profile .ks-det{gap:16px} }
+@media (max-width:760px){
+  #profile .ks .pz-line{gap:12px 10px}
+  #profile .ks .pz-tile,#profile .ks .pz-pic{width:calc((100vw - 100px) / 3)}
+  #profile .ks-det{grid-template-columns:minmax(0,1fr);padding-bottom:12px}
+  .ks-hold{aspect-ratio:1/.8}
+}
+
+/* the card as the chapter closes: the thing itself where a power's clip would be */
+#abilitycard .ac-keep{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);width:min(860px,100%)}
+#abilitycard .ac-thing{position:relative;line-height:0;background:#070b16;border-right:1px solid var(--edge-mid);min-height:0}
+#abilitycard .ac-thing canvas{display:block;width:100%;height:100%;aspect-ratio:1;object-fit:cover;touch-action:none;cursor:grab}
+#abilitycard .ac-thing canvas.held{cursor:grabbing}
+#abilitycard .ac-thing i{position:absolute;left:0;right:0;bottom:10px;text-align:center;font:500 12px/1 var(--font-body);color:var(--ink-soft);pointer-events:none}
+#abilitycard .ac-keep .ac-body{display:flex;flex-direction:column;padding:22px 24px}
+#abilitycard .ac-keep .ac-title{font-size:32px;text-wrap:balance}
+#abilitycard .ac-from{margin-top:8px;font:500 14px/1.35 var(--font-body);color:var(--cc)}
+#abilitycard .ac-keep p{color:var(--ink)}
+#abilitycard .ac-keep p.ac-foot{margin-top:auto;padding-top:16px;font-size:13px;color:var(--ink-soft)}
+@media (max-width:700px){
+  #abilitycard .ac-keep{grid-template-columns:minmax(0,1fr)}
+  #abilitycard .ac-thing{border-right:0;border-bottom:1px solid var(--edge-mid)}
+  #abilitycard .ac-thing canvas{aspect-ratio:1/.72}
+  #abilitycard .ac-keep .ac-title{font-size:26px}
+}
+@media (max-height:480px) and (min-width:701px){ #abilitycard .ac-keep{grid-template-columns:minmax(0,4fr) minmax(0,6fr);width:min(760px,100%)} #abilitycard .ac-keep .ac-title{font-size:24px} #abilitycard .ac-keep .ac-body{padding:14px 18px} #abilitycard .ac-keep p{font-size:13px;margin-top:7px} }

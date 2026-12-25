@@ -268,6 +268,7 @@ export const MANDO_CHAPTERS = {
         ['He is sending everything now. That is fear.'],
         [{ who: ROOK, say: 'I\'m not his! I told him every day! I\'m not his!' }, 'You heard him. The last line. Then the throne.'] ],
       boss: ['The Magistrate himself, in armour made from a hundred coverts. Blaster fire will not mark it.', 'Make him come to you. Then break him.'],
+      sky: [{ who: MAG, rival: true, say: 'Then let it burn. All of it.' }, { who: ROOK, say: 'Your ROPE! Get him with your ROPE!' }],   // (the end of it: boss/magistrate-sky.js)
     } },
 };
 

@@ -119,7 +119,7 @@ function frameShot(D, pp, ax, az, gap, cs, foe){
   for (let i = names.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [names[i], names[j]] = [names[j], names[i]]; }
   names.sort((a, b) => recent.indexOf(a) - recent.indexOf(b));   // (unused first, then the one used longest ago)
   let best = null, clear = null, open = 0;
-  const open1 = 1 - 2 * K.bars, top = D.stands ? K.stands * foe.group.scale.y : 0;   // (what the bars leave of the frame · how high he reaches)
+  const open1 = 1 - 2 * K.bars, top = D.stands ? K.stands * foe.group.scale.y + Math.max(0, Math.min(1.2, foe.group.position.y - pp.y)) : 0;   // (what the bars leave of the frame · how high he reaches, on a step above them too)
   for (const name of names){
     let P = K.shots[name]; const size = D.size || 1, x = pp.x + ax * gap * P.at, z = pp.z + az * gap * P.at;
     // how much height to take in: enough for both across a frame this wide, too (a phone held upright shows less to the sides)

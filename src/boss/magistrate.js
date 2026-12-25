@@ -1,6 +1,6 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // THE IRON MAGISTRATE — the Mandalorian's final boss: his signature moves and his look, on
-// the final boss layer (boss/finale.js). His numbers are data/bosses.js MAGISTRATE. A gun hero's fight first: every move
+// the final boss layer (boss/finale.js, by boss/magistrate-finale.js). His numbers are data/bosses.js MAGISTRATE. A gun hero's fight first: every move
 // has an answer a blaster, a dash or a flank can give, in the shared tell colours (fx/tells.js):
 //   THE SHIELD     (I)   fire from the front glances off it while he's on guard. Flank him, or make him attack.
 //   SPEAR CHARGE   (I+)  a parry-tell line on the floor at you, then he drives down it: step off it as it locks, or
@@ -13,14 +13,14 @@
 //   THE CRACKS     (III) every big move ends with his split armour venting: hit him then (a weak point). In the story it can
 //                        split a phase sooner, and somebody who has watched him for a year counts you in to it (game/throne.js)
 //   HOMING ROCKETS (III) each mark follows you, then locks red: move as it locks.
-//   LAST CHARGE    (III, once) a burn across the floor at you (dodge it); he crashes and kneels, wide open.
+//   LAST CHARGE    (III, once, where there is no room for what he does instead: boss/magistrate-sky.js) a burn across the floor at you (dodge it); he crashes and kneels, wide open.
 
 import * as THREE from 'three';
 import { G, player } from '../state.js';
 import { V3, clamp, rand } from '../utils.js';
 import { scene } from '../engine/renderer.js';
 import { MAGISTRATE } from '../data/bosses.js';
-import { registerFinale, turnTo, hurtHero, spentAt } from './finale.js';
+import { turnTo, hurtHero, spentAt } from './finale.js';
 import { staggerEnemy } from '../enemies/damage.js';
 import { paintLungeLine, dropLungeLine } from '../enemies/tactics.js';
 import { tellFx, TELLS } from '../fx/tells.js';
@@ -43,11 +43,11 @@ const net = (k, e, extra) => { if (hooks.fin) hooks.fin({ k, n: e.nid, ...extra 
 const r2 = (v) => Math.round(v * 100) / 100;
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3();
 const worldOf = (o, out) => { o.updateWorldMatrix(true, false); return o.getWorldPosition(out); };
-const above = (e, h) => V3(e.group.position.x, e.group.position.y + h * e.group.scale.y, e.group.position.z);
+export const above = (e, h) => V3(e.group.position.x, e.group.position.y + h * e.group.scale.y, e.group.position.z);
 
 /* ---------------- the body ---------------- */
 // the spear arm (the AI's weapon arm): -0.35 carried, toward 0 levelled, more negative driven out
-function spearArm(e, x, dt, r = 12){ const a = e.group.userData.weaponArm; if (a) a.rotation.x = damp(a.rotation.x, x, dt, r); }
+export function spearArm(e, x, dt, r = 12){ const a = e.group.userData.weaponArm; if (a) a.rotation.x = damp(a.rotation.x, x, dt, r); }
 // the left arm off its own pose (it holds the shield in phase I): lift raises it at the hero, to aim the flame. The body puts it back at
 // his side every frame before this (enemies/upper.js), so how far it has come up is kept here, and armRest lets it down again
 function leftArm(e, lift, dt, r = 10){ const u = e.group.userData; u.armUp = damp(u.armUp || 0, lift, dt, r); u.armHeld = true; layArm(u); }
@@ -57,7 +57,7 @@ function layArm(u){
 }
 function armRest(e, dt){ const u = e.group.userData; if (!u.armHeld && u.armUp){ u.armUp = damp(u.armUp, 0, dt, 9); layArm(u); } u.armHeld = false; }
 // the jetpack's flames: k 0 (off) → 1 (full burn)
-function jets(e, k, dt = 1 / 60){
+export function jets(e, k, dt = 1 / 60){
   const u = e.group.userData;
   if (!u.thrusters) return;
   for (const th of u.thrusters){
@@ -67,12 +67,12 @@ function jets(e, k, dt = 1 / 60){
   if (k > 0.3 && Math.random() < k * 0.9){ const g = e.group; burst(V3(g.position.x + rand(-0.3, 0.3), g.position.y + 0.4, g.position.z + rand(-0.3, 0.3)), Math.random() < 0.5 ? 0xffa23a : 0x6a6a6a, 1, 3, -1.5, 0.8); }
 }
 // the cracks in his armour: 0 dark, 0.4 smouldering (phase III), 1 venting
-function cracks(e, k){
+export function cracks(e, k){
   const u = e.group.userData;
   if (!u.cracks) return;
   for (const c of u.cracks){ c.material.opacity = k * (0.75 + Math.random() * 0.25); c.visible = k > 0.01; }
 }
-function edge(e, k){ const u = e.group.userData; if (u.spearEdge) for (const s of u.spearEdge) s.material.opacity = 0.25 + k * 0.7; }
+export function edge(e, k){ const u = e.group.userData; if (u.spearEdge) for (const s of u.spearEdge) s.material.opacity = 0.25 + k * 0.7; }
 
 /* ---------------- what hurts him: the shield, the cracks, his back while he burns ---------------- */
 const mag = (e) => e.mag || (e.mag = { shield: true, ventUntil: 0, farT: 0, blockT: -9, weakT: -9, jet: 0 });
@@ -114,7 +114,7 @@ const SPLIT = { from: 3 };
 export function armourSplits(from){ if (from) SPLIT.from = from; return SPLIT.from; }
 // s of venting left, on either co-op screen
 export const ventLeft = (e) => e ? Math.max(0, (e.net ? guest.vent : e.mag ? e.mag.ventUntil : 0) - G.gt) : 0;
-function vent(e, long = 1){
+export function vent(e, long = 1){
   if (e.fin.phase < SPLIT.from) return;
   mag(e).ventUntil = G.gt + DEF.vent * long;
   const g = e.group;
@@ -125,7 +125,7 @@ function vent(e, long = 1){
 }
 
 /* ---------------- a blast on the floor: whoever's in it on the ground takes it (dodge or jump it) ---------------- */
-function areaHit(e, at, r, dmg, knock = 0){
+export function areaHit(e, at, r, dmg, knock = 0){
   for (const p of players){
     if (!p.here || p.down) continue;
     const dx = p.pos.x - at.x, dz = p.pos.z - at.z, d = Math.hypot(dx, dz);
@@ -137,7 +137,7 @@ function areaHit(e, at, r, dmg, knock = 0){
     } else if (hooks.hurt) hooks.hurt(e, dmg, at, 'zap', true, 0, 0, p);
   }
 }
-function boom(at, r, big = 1){
+export function boom(at, r, big = 1){
   spawnGroundShock(V3(at.x, 0.1, at.z), DEF.rocketColor, r, 0.4, 0.95);
   spawnGroundShock(V3(at.x, 0.1, at.z), 0xffffff, r * 0.55, 0.25, 0.7);
   burst(V3(at.x, 0.6, at.z), 0xff8a2a, 14 * big, 9, 6, 0.9);
@@ -151,7 +151,7 @@ const ROCKET = new THREE.CylinderGeometry(0.07, 0.09, 0.55, 6).rotateX(Math.PI /
 const FLAME = new THREE.ConeGeometry(0.12, 0.5, 6).rotateX(-Math.PI / 2).translate(0, 0, -0.45);
 let rocketMat = null, rocketFire = null;
 const rockets = [];
-function launch(from, to, dur, arc, land, tag){
+export function launch(from, to, dur, arc, land, tag){
   if (!rocketMat){
     rocketMat = new THREE.MeshStandardMaterial({ color: 0x5a5e66, metalness: 0.7, roughness: 0.4 });
     rocketFire = new THREE.MeshBasicMaterial({ color: DEF.rocketColor, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false });
@@ -583,7 +583,7 @@ const lastCharge = {
 
 /* ---------------- what changes on him as the phases turn ---------------- */
 let shieldProp = null;   // the shield he threw down, lying on the floor
-function castShield(e){
+export function castShield(e){
   const g = e.group, u = g.userData;
   mag(e).shield = false;
   if (!u.shield || !u.shield.visible) return;
@@ -605,7 +605,7 @@ function callGuard(phase){
 
 /* ---------------- his look over the layer's beats ---------------- */
 const guest = { phase: 1, vent: 0, flame: null };
-const look = {
+export const MAGISTRATE_LOOK = {
   spawn(e){ mag(e); e.flipY = 0; },
   damage: damageRule,
   open: (e) => G.gt < mag(e).ventUntil,
@@ -646,4 +646,4 @@ const look = {
   },
 };
 
-registerFinale(MAGISTRATE, { charge, bash, barrage, flame, leap, homing, lastCharge }, look);
+export const MAGISTRATE_MOVES = { charge, bash, barrage, flame, leap, homing, lastCharge };

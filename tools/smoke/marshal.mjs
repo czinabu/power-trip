@@ -7,10 +7,11 @@
 //   spent     nobody goes to them: they stand and fire on you, he runs dry and lies open, every one of them is yours again, and he can
 //             be finished
 //   fell      you go down in the middle of it: one of them breaks out of it and gets you up
+//   early     the fight is cleared away while the signal has reached only the last man of the squad
 //   alone     no squad to turn: his last stand, as ever
 //   spire     the story's own fight, with his own men about: they drop, no more come, and it plays through to his knees. The squad
 //             he took is whole, and nothing of the signal is left on the floor
-//   npm run build && npm run smoke:marshal [turns|order|spent|fell|alone|spire]
+//   npm run build && npm run smoke:marshal [turns|order|spent|fell|early|alone|spire]
 
 import { launchSimBrowser } from '../sim-browser.mjs';
 import { bossPage, play } from '../boss-page.mjs';
@@ -75,6 +76,13 @@ const CASES = {
     T.need(player.downed, 'it was the end of him, with a squad there'); T.need(T.until(() => !player.downed, 60 * 14), 'nobody got him up'); T.tough = true;
     T.need(T.order() && T.left().length === 2, 'they were not still at it'); T.fetch(); T.knees(e);
   },
+  early(){
+    const e = T.fight(3); T.toOrder(e); T.need(T.order(), 'he never gave his last order');
+    const at = e.group.position, put = () => T.squad().forEach((a, i) => a.group.position.set(at.x + (i === 2 ? 1 : 0), at.y, at.z + (i === 2 ? 1 : 14)));
+    T.need(T.until(() => T.order().men.some(m => m.on), 300, put), 'it reached nobody');
+    T.need(T.order().men.map(m => +!!m.on).join('') === '001', 'it reached ' + JSON.stringify(T.order().men.map(m => !!m.on))); T.step(1);
+    GAME.sandboxClear(); T.step(60); T.need(!T.order() && !GAME.finale && !T.violet(e), 'something of it is left: ' + [!!T.order(), !!GAME.finale, T.violet(e), T.squad().map(a => +!!a.held)]);
+  },
   alone(){
     GAME.sandboxClear(); T.step(30); for (const a of GAME.squad.allies.slice()) GAME.squad.removeSquadmate ? GAME.squad.removeSquadmate(a) : 0; GAME.squad.allies.length = 0;
     const e = GAME.spawnFinale('marshal', { x: 0, z: -4 }); T.put(0, 5); T.step(60); GAME.finaleMove(null); GAME.squad.allies.length = 0; T.toOrder(e);
@@ -90,7 +98,7 @@ const CASES = {
   },
 };
 const WHAT = { turns: 'he is shown clear of you as each phase ends, and the baton is out', order: 'the squad is taken, won back a man at a time, and brings him to his knees', spent: 'left to it he runs dry, and the fight goes on',
-  fell: 'one of them breaks out of it to get you up', alone: 'with no squad he makes his last stand', spire: 'the story\'s own fight ends in it' };
+  fell: 'one of them breaks out of it to get you up', early: 'cleared away with only the last man taken, it leaves nothing', alone: 'with no squad he makes his last stand', spire: 'the story\'s own fight ends in it' };
 
 const only = process.argv.slice(2).filter(k => WHAT[k]), names = only.length ? only : Object.keys(WHAT), browser = await launchSimBrowser();
 let failed = false;

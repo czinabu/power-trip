@@ -30,7 +30,7 @@ jobs:
           - { name: co-op rooms, suites: 'smoke:coop-invite smoke:coop-silent smoke:coop-three smoke:coop-four' }
           - { name: cutscenes and results, suites: 'smoke:cutscenes smoke:payoff' }
           - { name: maps, suites: 'smoke:maps smoke:journey smoke:endings smoke:moments' }
-          - { name: story, suites: 'smoke:closes' }
+          - { name: story and camera, suites: 'smoke:closes smoke:camera' }
           - { name: collision and saves, suites: 'smoke:collision smoke:files smoke:menus smoke:settings smoke:crash smoke:hud' }
     name: ${{ matrix.name }}
     steps:

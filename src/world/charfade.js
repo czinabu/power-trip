@@ -163,7 +163,7 @@ export function updateCharFade(cam, px, py, pz, dt, on = true, foe = null){
   const len = Math.hypot(hx - cam.x, hy - cam.y, hz - cam.z);
   const test = (g, r, h) => on && g && g.visible && g.parent ? blocking(cam, hx, hy, hz, len, g.position, r, h) : 0;
   for (const e of enemies) if (e.group) want(e.group, test(e.group, CHAR_SEE.radius * (e.group.scale.x || 1), CHAR_SEE.height * (e.group.scale.y || 1)), dt);
-  for (const a of allies) if (a.group) want(a.group, test(a.group, CHAR_SEE.radius, CHAR_SEE.height), dt);
+  for (const a of allies) if (a.group) want(a.group, on && (shared.opening.on || shared.opening.shot) && shared.opening.clears(a.group.position) ? 1 / CHAR_SEE.amt : test(a.group, CHAR_SEE.radius, CHAR_SEE.height), dt);   // (gone altogether from a place's first picture: game/first-picture.js)
   const b = shared.boss;
   if (b && b.group) want(b.group, test(b.group, CHAR_SEE.bossRadius, CHAR_SEE.bossHeight), dt);
   for (let s = 0; s < 4; s++){ const P = partnerPuppet(s); if (P && P.group) want(P.group, test(P.group, CHAR_SEE.radius, CHAR_SEE.height), dt); }

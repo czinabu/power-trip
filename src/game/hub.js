@@ -66,6 +66,7 @@ export function startHub(wing, from){
   const back = !from && kept && kept.hubId === hubId && kept.wing === G.hubWing ? kept : null;   // (back from a menu: the spot you left)
   kept = null;
   startLevel(0, { level: W.level, hub: true });
+  if (was || back) shared.opening.stop();   // (through a door, or back at a spot they left: no first picture, game/first-picture.js)
   carryStoryKit();   // the forms, powers and guns this hero's story has earned, in hand here too (game/carry.js)
   G.waveTotal = 0;
   let [x, z, yaw] = W.spawn;

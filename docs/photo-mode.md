@@ -7,7 +7,7 @@ PHOTO MODE on the pause screen, or F2 at any moment of play (a scene included). 
 | `src/data/photo.js` | The filters, frames, lamp colours, camera speeds and every row of the panel. **Add to these lists and it is on the panel.** |
 | `src/ui/photo-mode.js` | Opening and closing, the panel, mouse, keys and pad, what is left out of the picture, saving |
 | `src/engine/photo-cam.js` | How the camera flies |
-| `src/engine/photo-fx.js` | The background blur, the filters, dark edges and grain |
+| `src/engine/photo-fx.js` | The background blur, the filters, dark edges and grain (a scene's film look, `src/engine/film-look.js`, wears the same passes and steps aside while photo mode is open) |
 | `src/engine/photo-keys.js` | Gives it every key before any other listener |
 
 - **The pause screen stays up under it, out of sight** (`G.paused` and `G.photo`). So the fight holds, co-op goes on without you and

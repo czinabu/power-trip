@@ -221,6 +221,7 @@ import './ui/exit-game.js';   // EXIT GAME on the title and pause screens, in th
 import './ui/menubar.js';   // the bar that ties the home screen's tabs and every menu page together
 import './ui/files-ui.js';   // the title screen's save file line and the files panel   // NEW GAME / SAVE GAME / LOAD GAME and the save-slot panel
 import { KILLCAM } from './data/killcam.js';
+import { updateFilm, filmDraw, filmNow, forceFilm } from './engine/film-look.js';   // a scene's soft background, colour and grain
 import { updateMood, moodDraw, moodInfo } from './fx/mood-light.js';   // the blade lights a big moment
 import { endingState } from './game/endings.js';
 
@@ -235,7 +236,7 @@ continueOnLaunch();   // a saved campaign run: the title screen opens on CONTINU
    before it, and every move in the game, the camera's most of all, stuttered with the wobble */
 let lastFrameT = -1;
 const bossLike = (e) => !!(e.champion || e.fin || e.warbringer || (e.t && e.t.boss));   // (always cast: few, and the fight is about them)
-const drawMood = () => moodDraw(drawFrame);
+const drawMood = () => moodDraw(drawFrame), filmed = () => filmDraw(drawMood);
 function tick(ts){
   requestAnimationFrame(tick);
   if (!frameStart()) return;   // the FRAME RATE cap holds this one back (engine/quality.js)
@@ -351,7 +352,7 @@ function tick(ts){
   if (!showcaseActive() && G.mode !== 'menu'){ farShadows(enemies, bossLike); farShadows(allies); }
   setOnStand(showcaseActive());   // (the stand is drawn at full resolution whatever the last fight settled on)
   updatePhoto();   // photo mode: its panel, its filters, its lamp (ui/photo-mode.js), and below its draw, without the bars and markers
-  if (showcaseActive()) renderShowcase(rawDt); else { leaveShowcase(); updateMood(rawDt); photoDraw(drawMood); playLens(); }
+  if (showcaseActive()) renderShowcase(rawDt); else { leaveShowcase(); updateMood(rawDt); updateFilm(rawDt); photoDraw(filmed); playLens(); }
   bootFrame();   // the loading screen lifts once the first frames are drawn (ui/boot.js)
   qualityGovernor(!showcaseActive() && !G.paused && !G.skillSelect && !G.cutscene && G.mode === 'play');
 }
@@ -391,6 +392,7 @@ Object.assign(window.GAME, { growth: { ...GROWTH, streaming: growthStreaming } }
 import { updatePhoto, photoDraw, openPhoto, closePhoto, photoOpen, savePhoto, photoNow, change as photoSet } from './ui/photo-mode.js';
 import { lookPasses } from './engine/photo-fx.js';
 import { lens as photoLens } from './engine/photo-cam.js';
+window.GAME.film = { now: filmNow, force: forceFilm };   // a scene's film look (engine/film-look.js), for tests
 Object.assign(window.GAME, { photo: { open: openPhoto, close: closePhoto, on: photoOpen, save: savePhoto, now: photoNow, set: photoSet, lens: photoLens, passes: lookPasses } });   // photo mode (ui/photo-mode.js), for tests
 import { SIM_WATCH } from './game/sim-watch.js';
 Object.assign(window.GAME, { simWatch: SIM_WATCH });

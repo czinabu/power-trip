@@ -735,6 +735,14 @@ function setCamStyle(v){
 }
 { let v; try { v = localStorage.getItem('sw_camstyle'); } catch(e){} setCamStyle(v); }
 document.getElementById('camstylectl')?.addEventListener('click', (e) => { e.stopPropagation(); audioInit(); setCamStyle(CAMERA_STYLES[(CAMERA_STYLES.indexOf(G.camStyle) + 1) % CAMERA_STYLES.length]); });
+// FILM LOOK: a soft background, deeper colour and a light grain, in scenes only (engine/film-look.js)
+function setFilmLook(on){
+  G.filmLook = !!on;
+  try { localStorage.setItem('sw_filmlook', on ? '1' : '0'); } catch(e){}
+  const sv = document.getElementById('filmlookval'); if (sv) sv.textContent = on ? 'ON' : 'OFF';
+}
+{ let v; try { v = localStorage.getItem('sw_filmlook'); } catch(e){} setFilmLook(v !== '0'); }
+document.getElementById('filmlookctl')?.addEventListener('click', (e) => { e.stopPropagation(); audioInit(); setFilmLook(!G.filmLook); });
 // CAMERA SWAY — how much the Jedi's camera trails him as he moves (engine/camera.js): 100% is Jedi Academy's lag
 function setCamSway(v){
   G.camSway = Math.max(0, Math.min(1.5, isNaN(v) ? CAM_SWAY : v));
@@ -859,7 +867,7 @@ const setResetConfirm = (on) => resetBox.classList.toggle('confirming', on);
 function resetSettings(){
   setMasterVol(1); setMusicVol(0.8); setSfxVol(1);
   setMouseSens(1); setAdsSens(0.4); setPadSens(1); setPadInvert(false); setPadAssist(true);
-  setShakeScale(1); setRumble(1); setFlashScale(1); setCamSway(CAM_SWAY); setCamStyle(DEFAULT_CAMERA_STYLE); setFov(CFG.camera.fov);
+  setShakeScale(1); setRumble(1); setFlashScale(1); setCamSway(CAM_SWAY); setCamStyle(DEFAULT_CAMERA_STYLE); setFilmLook(true); setFov(CFG.camera.fov);
   setFinToggle('finSlow', true); setFinToggle('finCam', true); setFinToggle('killCam', true); setSkywar('auto'); setCompass(true); setMinimap(true);
   setStrafeMode('toggle'); setCutMouse(false); setSaberAssist('low'); setGuardRings('fading'); setLockMode('timed');
   setAimHint(true); setSwingMirror(false); setSaberGrip('regular');

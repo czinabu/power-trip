@@ -16,8 +16,8 @@ export const PHOTO_CAM = {
 };
 
 /* BACKGROUND BLUR: `reach` is how wide a point goes at its most (share of the picture's height), `deep` how much depth
-   either side of the focus stays sharp (m: a body's own), `taps` how finely it is drawn live and in the saved picture */
-export const PHOTO_BLUR = { reach: 0.03, deep: 0.65, gain: 1.25, taps: 72, saved: 200, near: 0.5, far: 80 };
+   either side of the focus stays sharp (m: a body's own), `taps` how finely it is drawn live, in the saved picture (`saved`) and behind a scene's faces (`scene`: engine/film-look.js) */
+export const PHOTO_BLUR = { reach: 0.03, deep: 0.65, gain: 1.25, taps: 72, saved: 200, scene: 40, near: 0.5, far: 80 };
 
 /* FILTERS, laid over the place's own colours: sat (0 is black and white), con (contrast), lift (the blacks washed up),
    low / high (what the shadows and the bright parts lean to, 1 is unchanged), gain, lines (a hologram's scan lines) */

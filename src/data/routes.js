@@ -9,6 +9,8 @@
 // order, or a ring of them where there's no mission. The masts and stones are part of the map, whoever you play; each is
 // used by its own hero only (game/routes.js and one file a hero in game/routes/).
 
+import { FRONTS } from './front.js';
+
 /* no routes here: the long chase (it's a route already), the hubs and the hero ships, the open zones */
 export const NO_ROUTES = { layouts: ['pursuit'], names: /^(ty|km|mf|sh|zo)[A-Z]/ };
 
@@ -96,6 +98,7 @@ export function stopsOf(def){
     if (o.kind === 'escort' && o.path) put(o.path[o.path.length - 1]);
     if (o.at) put(o.at, o.kind === 'duel' ? 4 : o.r);
     if (o.to) put(o.to, o.r);
+    if (o.kind === 'front') for (const p of FRONTS[o.map].stops) put(p, 3);
   }
   return out;
 }

@@ -266,7 +266,7 @@ export const S = {
   // ── enemies ──
   // the warnings (audio/warnings.js: on their own bus, with the mix stepping back under them)
   windup: WARN.windup,       // (pos, heavy, { you, kind }): a melee foe commits to a swing
-  aimLock: WARN.aimLock, pin: WARN.pin, fuse: WARN.fuse, lineLock: WARN.lineLock, order: WARN.order, rankUp: WARN.rankUp, count: WARN.count,
+  aimLock: WARN.aimLock, pin: WARN.pin, fuse: WARN.fuse, lineLock: WARN.lineLock, order: WARN.order, rankUp: WARN.rankUp, count: WARN.count, gunOn: WARN.gunOn,
   incoming: WARN.incoming, mine: WARN.mine, drawNow: WARN.drawNow,   // (pos, secs, you): a shell on its way down, a mine under a boot
   // a boss's roar, in its own voice (audio/voices.js). warn: he's coming at you with it (enemies/damage.js bossTelegraph), so
   // it plays as a warning does. who: which boss (else whoever is standing there) · last: his last

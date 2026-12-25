@@ -98,6 +98,7 @@ import { SNATCH_KIND, bindSnatch, updateSnatch, snatchSnap, snatchSync, snatchSt
 import { updateTrail, trailSnap, trailSync, clearTrail, trailTake, trailTaking } from './trail.js';
 import { EXTRACT_KIND, ESCAPE_KIND, bindEndings, updateEndings, endingAfter, endingSnap, endingSync, endingSpot, clearEndings } from './endings.js';
 import { payoffBegin } from './payoff.js';
+import { FRONT_KIND, bindFront, setupFront, updateFront, clearFront, postFront, frontFrac, frontSkip, frontSnap, frontSync, frontSpot } from './front.js';
 import { routePlan } from '../world/routes.js';
 
 const RED = 0xff4a3a, GREEN = 0x7bffae;
@@ -170,9 +171,17 @@ export function startMission(id = 'refuge', fromObjective = 0, guest = false, op
   // retrying past the walker: it already lies where it fell (game/walker.js)
   const wi = def.objectives.findIndex((o, k) => k < fromObjective && o.kind === 'walker');
   if (wi >= 0) walkerWreck(forHero(def.objectives[wi]), wi);
+  frontUp(fromObjective);
   // the opening banner (startLevel's) gets its moment before the first objective begins
   M.waitT = 2.8;
   setObjectiveHud({ kicker: M.kick, title: forHero(def.objectives[fromObjective]).title, status: 'STAND READY', frac: null });
+}
+// the two armies of a moving front (game/front.js) are on the field from the first moment, and yours is still there after it
+const frontAt = () => M.def.objectives.findIndex(o => o.kind === 'front');
+const swarmed = () => M.def.twist === 'swarm' ? 2 : 0;   // (an arcade contract's SWARM: more of them to a row)
+function frontUp(i){
+  const at = frontAt();
+  if (at >= 0) setupFront(M.def.objectives[at].map, i <= at ? 'front' : 'after', true, Math.max(0, i - at - 1), swarmed());
 }
 export function startCoopMission(id){ startMission(id, 0, true); }
 /* THE DUEL'S SECOND HALF IS A CHECKPOINT — fall after a duel foe's rage and the retry begins it already raged, at its
@@ -206,6 +215,7 @@ function clearMission(){
   clearFinding();
   clearTrail();
   clearEndings();
+  clearFront();
   resetWork();
   stopBattleFx();
   if (M.on) hidePanel();
@@ -986,6 +996,13 @@ bindWalker({
   arc: (from) => arcSpawn(from[0], from[1]),
   fail(line, sub){ showBanner(line, sub, 2.6, { kicker: 'MISSION FAILED' }); S.uiDeny(); M.failT = 2.8; },
 });
+// A FRONT THAT MOVES (game/front.js): two rows of soldiers across the whole field, and the hero is what shifts them
+KINDS.front = FRONT_KIND;
+bindFront({
+  mark(m){ M.markers.push(m); return m; },
+  unmark(m){ removeMarker(m); M.markers = M.markers.filter(k => k !== m); },
+  kick: () => M.kick, color: () => heroKey(MISSION_COLOR),
+});
 // HOW A MISSION ENDS when it isn't a duel (game/endings.js): an extraction, and an escape with a ship waiting
 KINDS.extract = EXTRACT_KIND;
 bindEndings({
@@ -1680,6 +1697,7 @@ function objectiveFrac(o, s){
     case 'advance': return o.groups ? clamp((s.k || 0) / o.groups.length, 0, 1) : 0;
     case 'flee': return s.phase === 'run' ? 0.5 : 0;
     case 'extract': return s.phase === 'take' ? 0 : clamp(s.t / o.time, 0, 1);
+    case 'front': return frontFrac();
     case 'knock': case 'stroll': return findingFrac(o, s);
     case 'snatch': return snatchFrac();
   }
@@ -1700,13 +1718,15 @@ function completeObjective(){
   for (const m of M.markers) removeMarker(m);
   M.markers = [];
   MUSIC.objectiveSting();
+  const front = M.o && M.o.kind === 'front';
   M.o = null;
   if (M.i + 1 >= M.def.objectives.length){ M.endT = 2.4; M.won = true; return; }
-  if (M.def.objectives[M.i + 1].kind !== 'duel') sweepField();
+  if (M.def.objectives[M.i + 1].kind !== 'duel' && !front) sweepField();   // (a front's own go back by themselves)
   hidePanel(); M.panelT = 0;   // the last objective's words go with it: the next one's are on their way (handOff)
   patchUp();
   M.i++;
   M.waitT = 2.6;
+  { const at = frontAt(); if (at >= 0 && M.i > at) postFront(M.i - at - 1); }
   handOff(M.i);
 }
 
@@ -1744,6 +1764,7 @@ function nextSpot(o){
     case 'walker': return o.path && o.path[0];
     case 'advance': case 'flee': return journeySpot(o);
     case 'extract': return endingSpot(o);
+    case 'front': return frontSpot();
     case 'knock': case 'stroll': return findingSpot(o);
     case 'pursuit': { const q = M.quarry ? M.quarry.g.position : M.net && M.net.q ? { x: M.net.q[0], z: M.net.q[2] } : null; return q ? [q.x, q.z] : null; }
   }
@@ -1833,6 +1854,7 @@ function updateMissionHost(dt){
   walkerComing(M.def.objectives[M.o ? M.i + 1 : M.i], M.o ? twistCtx.frac : 1, dt);
   updateJourney(dt, M.o || M.def.objectives[M.i]);
   updateEndings(dt, M.o || M.def.objectives[M.i]);
+  updateFront(dt);
   updateFinding(dt, M.def, M.i, M.s, !!M.o, false);
   updateSnatch(dt, false);
   updateTrail(dt, false);   // (it goes on after the last objective: what he left there is for the quiet: game/aftermath.js)
@@ -1888,6 +1910,7 @@ export function skipObjective(){
     completeObjective();
   }
   else if (M.o.kind === 'escort'){ M.s.d = M.s.P.len; walkVip(M.s, 0); completeObjective(); }   // it reaches the end of its leg
+  else if (M.o.kind === 'front'){ frontSkip(); completeObjective(); }
   else if (M.o.kind === 'walker'){ walkerSkip(); completeObjective(); }   // it lies where it stood, a wreck
   else if (M.o.kind === 'snatch'){ clearSnatch(); clearFinding(); completeObjective(); }   // (it has gone, and him with it)
   else completeObjective();
@@ -1981,7 +2004,7 @@ export function missionSnap(){
     mk: M.markers.map(m => [m.userData.con ? 1 : 0, r2(m.position.x), r2(m.position.z), r2(m.userData.r || 1), m.userData.ring.material.color.getHex(),
                             m.userData.beam.visible ? 1 : 0, m.visible ? 1 : 0, r2(m.userData.yaw || 0), r2(m.position.y)]),
     q: q && !q.hidden ? [r2(q.g.position.x), r2(q.g.position.y), r2(q.g.position.z), r2(q.g.rotation.y), q.tag.visible ? 1 : 0] : null,
-    v: v ? [r2(v.g.position.x), r2(v.g.position.z), r2(v.g.rotation.y)] : null, ev: evacSnap(), ln: lanesSnap(), md: medalsMissed(), dr: doorsOpen(), pn: M.pn || undefined, tw: twistSnap(), inf: infiltrateSnap(), wk: walkerSnap(), jy: journeySnap(), en: endingSnap(), fd: findingSnap(), sn: snatchSnap(), tr: trailSnap(),
+    v: v ? [r2(v.g.position.x), r2(v.g.position.z), r2(v.g.rotation.y)] : null, ev: evacSnap(), ln: lanesSnap(), md: medalsMissed(), dr: doorsOpen(), pn: M.pn || undefined, tw: twistSnap(), inf: infiltrateSnap(), wk: walkerSnap(), jy: journeySnap(), en: endingSnap(), fr: frontSnap(), fd: findingSnap(), sn: snatchSnap(), tr: trailSnap(),
     sw: M.o && M.o.kind === 'duel' && M.s && M.s.scar && M.s.foe && !M.s.foe.dead ? [M.s.foe.nid, M.s.scar.fx, M.s.scar.n] : undefined };   // a wounded duel foe: the guest wears and trails it too
 }
 // the hold's line as the guest draws it: per evacuee, how far along, pushed aside how far, and down which way (99: up)
@@ -2021,7 +2044,7 @@ export function coopMissionSync(ms){
     endTwist(true);
     endInfiltrate();
     clearWalker();
-    clearEndings(); clearSnatch(); clearFinding(); clearTrail(); clearJourney(); journeyPlace();   // (a journey's places are far apart: this hero goes back to where the leg starts too)
+    clearFront(); clearEndings(); clearSnatch(); clearFinding(); clearTrail(); clearJourney(); journeyPlace();   // (a journey's places are far apart: this hero goes back to where the leg starts too)
   }
   if (ms.i !== M.i){
     const handed = M.i >= 0 && ms.i === M.i + 1;
@@ -2042,6 +2065,7 @@ export function coopMissionSync(ms){
   { const wo = ms.wk && M.def.objectives[ms.wk.i]; walkerSync(wo && forHero(wo), ms.wk); }   // the host's walker (game/walker.js)
   journeySync(ms.jy, M.def.objectives[ms.i]);   // the floor going, the Ledger taken (game/journey.js)
   endingSync(ms.en, M.def.objectives[ms.i]);   // the ship that comes for you, the prize, the gunships (game/endings.js)
+  { const at = frontAt(); if (at >= 0) frontSync(ms.fr, M.def.objectives[at].map, swarmed()); }   // where the line is, and who of theirs is on it (game/front.js)
   findingSync(ms.fd);   // the knocking, the locker's door, Rook (game/finding.js)
   snatchSync(ms.sn);   // the droid that has him, its ship, the line (game/snatch.js)
   trailSync(ms.tr);   // what he left there (game/trail.js)
@@ -2074,6 +2098,7 @@ function updateMissionGuest(dt){
   walkerComing(M.def.objectives[M.i + 1], guestCtx.frac, dt);
   updateJourney(dt, M.def.objectives[Math.max(0, M.i)], true, M.def);
   updateEndings(dt, M.def.objectives[Math.max(0, M.i)], true);
+  updateFront(dt);
   updateFinding(dt, M.def, Math.max(0, M.i), null, false, true);
   updateSnatch(dt, true);
   updateTrail(dt, true);

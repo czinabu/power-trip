@@ -56,6 +56,7 @@ import { updateFinale, finaleMove, spawnFinale } from './boss/finale.js';
 import { lastBlowNow, lastBlowState } from './boss/last-blow.js';
 import * as VEXIS_ROOM from './boss/vexis-room.js';
 import * as VEXIS_STORM from './boss/vexis-storm.js';
+import { orderInfo } from './boss/marshal-order.js';
 import * as ATMOS from './world/atmosphere.js';
 import * as VEXIS_NUM from './data/vexis-room.js';
 import { FOCUS, focusTier, focusDmgMul, focusRegenMul, addFocus, updateFocus } from './player/jedi/focus.js';
@@ -502,7 +503,7 @@ import * as CREED_RT from './game/creed.js';
 import { MANDO_SKILLS } from './data/skills.js';
 import { PATH_TREE, PATH_WORDS } from './data/alignment.js';
 Object.assign(window.GAME, { creed: { ...CREED_RT, MANDO_SKILLS, TROOPER_SKILLS, PATH_TREE, PATH_WORDS } });   // the gunners' light and dark cards (game/creed.js), for tests
-Object.assign(window.GAME, { vexisRoom: VEXIS_ROOM, vexisStorm: VEXIS_STORM, atmos: ATMOS, vexisNum: VEXIS_NUM, heroes: heroesNow, sightClear });   // Darth Vexis's great pillars and his last storm (boss/vexis-room.js, vexis-storm.js) and who is in the fight, for tests and the duel bot
+Object.assign(window.GAME, { orderInfo, vexisRoom: VEXIS_ROOM, vexisStorm: VEXIS_STORM, atmos: ATMOS, vexisNum: VEXIS_NUM, heroes: heroesNow, sightClear });   // Darth Vexis's great pillars and his last storm (boss/vexis-room.js, vexis-storm.js) and who is in the fight, for tests and the duel bot
 import * as RAIDS_RT from './data/raids.js';
 import * as RUN_STATE from './game/run-state.js';
 import './fx/cues.js';   // what a quiet callout does instead of its word (data/callouts.js)
@@ -524,7 +525,11 @@ import { payoff } from './game/payoff.js';
 import { closestPrize, nextMission, winPays, payLine } from './game/next-up.js';
 import { chapterPays } from './game/chapter-pays.js';
 import { prizeShots } from './ui/prize-shots.js';
+import * as ASSIGN from './game/assignments.js';
+import { PLACES } from './data/places.js';
+import { missionOpen as mpOpen } from './ui/missions-ui.js';
 import { victory } from './game/summary.js';
+Object.assign(window.GAME, { assign: { ...ASSIGN, open: mpOpen }, PLACES });   // for tests (tools/smoke/assignments.mjs)
 Object.assign(window.GAME, { payoff: { get ledger(){ return payoff(); }, closestPrize, nextMission, winPays, payLine, chapterPays, prizeShots, victory }, prizeBook });   // for tests (tools/smoke/payoff.mjs, prizes.mjs)
 import * as routeData from './data/routes.js';
 import { routePlan, hasRoutes } from './world/routes.js';

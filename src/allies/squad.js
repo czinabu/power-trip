@@ -470,7 +470,7 @@ export const grenadeLeft = () => SQ.netGren != null && guest() ? SQ.netGren : Ma
    ============================================================ */
 export function hurtAlly(a, dmg, from){
   if (a && a.inLine){ hurtLine(a, dmg); return; }   // (one of the men holding a row of the front: allies/line.js)
-  if (!a || a.net || !standing(a) || !(dmg > 0)) return;   // (a co-op guest's puppet: the host's browser does the harm)
+  if (!a || a.net || a.held || !standing(a) || !(dmg > 0)) return;   // (a co-op guest's puppet: the host's browser does the harm · a.held: the Marshal's last order has him, and nobody but you is getting to him)
   if (a.role.deflect && Math.random() < a.role.deflect){   // a Jedi turns it on the blade
     if (a.hb) heroDeflect(a, from);   // (a hero-class Jedi catches it as you would: allies/hero-ally.js)
     const p = a.group.position, at = V3(p.x + Math.sin(a.group.rotation.y) * 0.5, p.y + 1.4 * a.t.scale, p.z + Math.cos(a.group.rotation.y) * 0.5);
@@ -1240,7 +1240,7 @@ export function updateSquad(dt){
   const downAt = player.downed ? pp : pt && pt.down ? pt.pos : null;
   if (downAt){
     let bd = 1e9;
-    for (const a of allies){ if (!standing(a) || a.net) continue; const d = Math.hypot(a.group.position.x - downAt.x, a.group.position.z - downAt.z); if (d < bd){ bd = d; medic = a; } }
+    for (const a of allies){ if (!standing(a) || a.net || a.held) continue; const d = Math.hypot(a.group.position.x - downAt.x, a.group.position.z - downAt.z); if (d < bd){ bd = d; medic = a; } }
     medicTo = downAt;
   }
   // the hero picked a fight that's theirs: the squad says so, once in a while
@@ -1399,6 +1399,22 @@ function heroPushHit(a){
     }
   };
 }
+// the order walks him to where it wants him, stiffly, eyes front. True while he is on his way
+function marchTo(a, to, dt){
+  const g = a.group, p = g.position, dx = to.x - p.x, dz = to.z - p.z, d = Math.hypot(dx, dz);
+  if (a.up) fallOff(a, dt);   // (off the high position he was on)
+  if (d < 0.5 || a.turnStuck > 1.5){ a.mv.x = a.mv.z = 0; a.moving = false; return false; }
+  let hx = dx / d, hz = dz / d;
+  if (!navLineClear(p.x, p.z, to.x, to.z, 0, 0.6)){ const r = route(a, to, dt); if (r){ hx = r.x; hz = r.z; } }
+  const sp = a.role.speed, x = p.x, z = p.z;
+  a.moving = true; a.mv.x = hx * sp; a.mv.z = hz * sp;
+  g.rotation.z = 0; g.rotation.y = dampAngle(g.rotation.y, Math.atan2(hx, hz), 10, dt);
+  p.x += a.mv.x * dt; p.z += a.mv.z * dt;
+  p.y = collideSolids(p, 0.7 * a.t.scale, true, SQUAD.stepUp); clampToArena(p, null, null);
+  a.turnStuck = Math.hypot(p.x - x, p.z - z) < sp * dt * 0.3 ? (a.turnStuck || 0) + dt : 0;
+  bodyStep(a, g, dt, 'ground', null, undefined, { e: null, face: g.rotation.y });
+  return true;
+}
 function updateAlly(a, dt, medic, pp){
   const g = a.group, u = g.userData, p = g.position;
   if (a.hb && a.hb.applied){ p.y -= a.hb.applied; a.hb.applied = 0; }   // (a flip's or hop's height last frame: off again before the squad moves it)
@@ -1418,16 +1434,21 @@ function updateAlly(a, dt, medic, pp){
   }
   if (g.rotation.x !== 0) g.rotation.x += (0 - g.rotation.x) * Math.min(1, dt * 8);
   // TURNED (the Marshal's signal, boss/marshal.js): the order has them. They stand and fire on you, slowly and weakly,
-  // till it passes or you get to them (a.turn: { dmg, every })
+  // till it passes or you get to them (a.turn: { dmg, every }; and in his last order, boss/marshal-order.js: `to` { x, z } the
+  // spot it walks them to · `on` whoever they fire on, if not you · `with` true: they are yours again, and the shots are for him)
   if (a.turnT > G.gt && a.turn){
-    g.rotation.z = Math.sin(G.gt * 3.4 + a.slot) * 0.08;
-    bodyStep(a, g, dt, 'off', null, 'off', { still: true, face: Math.atan2(pp.x - p.x, pp.z - p.z) });
-    const dx = pp.x - p.x, dz = pp.z - p.z;
+    const T = a.turn, on = T.on || pp;
+    if (T.to && marchTo(a, T.to, dt)) return;
+    g.rotation.z = T.with ? 0 : Math.sin(G.gt * 3.4 + a.slot) * 0.08;
+    bodyStep(a, g, dt, 'off', null, 'off', { still: true, face: Math.atan2(on.x - p.x, on.z - p.z) });
+    const dx = on.x - p.x, dz = on.z - p.z;
     g.rotation.y = dampAngle(g.rotation.y, Math.atan2(dx, dz), 6, dt);
     if ((a.turnFire = (a.turnFire ?? 0.6) - dt) <= 0 && !player.dead){
-      a.turnFire = a.turn.every * rand(0.85, 1.2);
-      const from = V3(p.x + Math.sin(g.rotation.y) * 0.5, 1.4 * a.t.scale, p.z + Math.cos(g.rotation.y) * 0.5);
-      fireBolt(from, V3(pp.x - from.x + rand(-0.6, 0.6), pp.y + 1.1 - from.y, pp.z - from.z + rand(-0.6, 0.6)), 40, a.turn.dmg, false, false);
+      a.turnFire = T.every * rand(0.85, 1.2);
+      if (T.with){ if (!a.role.melee) shoot(a, T.src); return; }
+      const from = V3(p.x + Math.sin(g.rotation.y) * 0.5, p.y + 1.4 * a.t.scale, p.z + Math.cos(g.rotation.y) * 0.5);
+      a.kick = 1;
+      fireBolt(from, V3(on.x - from.x + rand(-0.6, 0.6), on.y + 1.1 - from.y, on.z - from.z + rand(-0.6, 0.6)), 40, T.dmg, false, false, T.src);
     }
     return;
   }

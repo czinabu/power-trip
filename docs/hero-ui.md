@@ -119,8 +119,24 @@ the benches' own `earn` rules, `styles/heroes/prizes.css` draws them. It joins t
 - **A picture is drawn once its row is on screen**, by the same photographer as the results screen (`ui/prize-shots.js`:
   `VIEWS` is where the camera stands for each row, `SHARE` which prizes may stand on one figure).
 
+- **A place's prize lists its missions** with the medals won on each, so what is left is never a guess.
+
 ![The prizes page, as each hero sees it](screenshots/prizes-page.jpg)
 ![Prizes worn in play, two of each hero](screenshots/prizes-worn.jpg)
+
+![Six of the places' finishes, worn in play](screenshots/place-prizes.jpg)
+
+## Assignments
+
+`ui/assignments-ui.js` draws them on `styles/heroes/assignments.css`: the head of the MISSIONS page, a tag on a mission's
+card, a row in its panel, a strip on the results screen.
+
+- **There is always a short goal in reach.** Three to pick from, or the one in hand with its three missions. The page opens on it.
+- **It never nags.** No clock, no count of days, nothing lost by leaving it. Handing one back asks first only if something is done.
+- **A win that didn't count says why**, in one line, with what would.
+- **Each hero has their own words for it** (`CALLED` in `data/assignments.js`). Never write "assignment" where the hero's word fits.
+
+![Picking an assignment, and one in hand](screenshots/assignments.jpg)
 
 **The crest** (`src/data/crest.js`) stands beside a hero's name once the top rank is reached, and grows with every level up to 20.
 

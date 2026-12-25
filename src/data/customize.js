@@ -20,6 +20,7 @@ import { BENCH } from './saber-parts.js';
 import { LOCKER } from './trooper-locker.js';
 import { FORGE } from './beskar-forge.js';
 import { rankRow, rankOptions } from './rank-looks.js';
+import { lookRowsOf } from './hero-benches.js';
 
 const pal = (palette) => ({ palette });
 // the workbench's parts as customizer rows: a crystal sets the blade colour, a part its piece of the hilt (look.jedi.hilt)
@@ -31,9 +32,10 @@ function benchRows(){
 }
 // the trooper's ARMORY LOCKER and the Mando's BESKAR FORGE (data/trooper-locker.js, data/beskar-forge.js) as customizer
 // rows: each part's `set` is what it changes on the look (a sidegrade row's parts change nothing there)
-function kitRows(bench){
-  return bench.map(r => ({ id: r.id, label: r.label, kind: r.kind, bench: true, ...(r.side ? { side: r.side } : {}),
-    options: r.parts.map(p => ({ id: p.id, name: p.name, ...(p.earn ? { earn: p.earn } : {}), ...(p.unlock ? { unlock: p.unlock } : {}), set: r.set(p) || {} })) }));
+// (`onBench` false: the earned rows that sit in APPEARANCE with the clothes, data/hero-benches.js lookRowsOf)
+function kitRows(bench, onBench = true){
+  return bench.map(r => ({ id: r.id, label: r.label, kind: r.kind, ...(onBench ? { bench: true } : {}), ...(r.side ? { side: r.side } : {}),
+    options: r.parts.map(p => ({ id: p.id, name: p.name, ...(p.earn ? { earn: p.earn } : {}), ...(p.unlock ? { unlock: p.unlock } : {}), ...(onBench || !p.line ? {} : { line: p.line }), set: r.set(p) || {} })) }));
 }
 const parts = (p) => ({ parts: p });
 
@@ -158,6 +160,7 @@ export const CUSTOMIZE = {
       { id: 'lean',     name: 'Lean',     set: { build: { bulk: 0.94, shoulders: 0.96 } } },
       { id: 'broad',    name: 'Broad',    set: { build: { bulk: 1.1, shoulders: 1.07 } } },
     ] },
+    ...kitRows(lookRowsOf('jedi'), false),   // (what a mastered place and finished assignments bring: data/places.js, data/assignments.js)
     // how worn the hero starts each fight: dust, scuffs and chipped paint (player/model/wear.js); hits add soot as it goes
     { id: 'wear', label: 'BATTLE WEAR', kind: 'part', options: [
       { id: 'fresh',  name: 'Fresh',       set: { wear: 0 } },
@@ -250,6 +253,7 @@ export const CUSTOMIZE = {
       { id: 'lean',     name: 'Lean',     set: { build: { bulk: 0.95, shoulders: 0.97 } } },
       { id: 'heavy',    name: 'Heavy',    set: { build: { bulk: 1.12, shoulders: 1.08 } } },
     ] },
+    ...kitRows(lookRowsOf('mando'), false),   // (what a mastered place and finished assignments bring: data/places.js, data/assignments.js)
     // how worn the hero starts each fight: dust, scuffs and chipped paint (player/model/wear.js); hits add soot as it goes
     { id: 'wear', label: 'BATTLE WEAR', kind: 'part', options: [
       { id: 'fresh',  name: 'Fresh',       set: { wear: 0 } },
@@ -335,6 +339,7 @@ export const CUSTOMIZE = {
       { id: 'lean',     name: 'Lean',     set: { build: { bulk: 0.95, shoulders: 0.97 } } },
       { id: 'heavy',    name: 'Heavy',    set: { build: { bulk: 1.12, shoulders: 1.08 } } },
     ] },
+    ...kitRows(lookRowsOf('trooper'), false),   // (what a mastered place and finished assignments bring: data/places.js, data/assignments.js)
     { id: 'wear', label: 'BATTLE WEAR', kind: 'part', options: [
       { id: 'fresh',  name: 'Fresh',       set: { wear: 0 } },
       { id: 'field',  name: 'Field',       set: { wear: 0.4 }, unlock: 'siege' },

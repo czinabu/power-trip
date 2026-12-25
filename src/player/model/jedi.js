@@ -14,6 +14,7 @@ import { childHead } from './child.js';
 import { MUSCLES } from './face.js';
 import { headScale, headLift } from './proportion.js';
 import { wearTrim } from './trim.js';
+import { beads } from './tally.js';
 
 // smooth sections for cloth and skin: the chiselled profiles with their corners rounded off once, so robes and
 // skulls shade as soft forms (the ink outline and cel bands keep the low-poly read)
@@ -129,6 +130,7 @@ export const JEDI_PARTS = withBlender({
   // what the ranks bring (data/rank-looks.js), Blender's as well (tools/blender/prizes_jedi.py): in code, only the scarf's two ends
   neck: { none(){}, scarf(R, k){ scarfEnds(R, k); }, veil(){} },
   guard: { none(){}, battle(){} },
+  tally: beads,   // (what finished assignments bring: data/assignments.js)
 
   head: {
     // bare head: chiseled skull, brow ridge, nose, ears

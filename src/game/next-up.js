@@ -12,7 +12,7 @@ import { G } from '../state.js';
 import { WORTH } from '../data/payoff.js';
 import { MEDALS, MEDAL_BIT } from '../data/medals.js';
 import { partEarned, earnProgress } from '../data/saber-parts.js';
-import { benchOf, earnableOf } from '../data/hero-benches.js';
+import { partRow, inAppearance, earnableOf } from '../data/hero-benches.js';
 import { LAST_CHAPTER, TRIALS } from '../data/profile.js';
 import { chapterOrder, forHero } from '../data/campaign.js';
 import { isArcadeId } from '../data/arcade.js';
@@ -22,6 +22,8 @@ import { isRemixId, remixIdFor, weeklyRemixId, REMIX_POOL } from '../data/remixe
 import { missionShelves, missionForHero } from '../data/mission-groups.js';
 import { profileOf, track, ladder, rungOf, rungNeeds, crestLevel, crestToGo, raidWonOn } from './profile.js';
 import { lookOfRank } from '../data/rank-looks.js';
+import { heldAssignment } from './assignments.js';
+import { placeOfMission } from '../data/places.js';
 
 /* ---------- what a win pays ---------- */
 const kindOf = (id) => isRaidId(id) ? 'raid' : isArcadeId(id) ? 'arcade' : isSideId(id) ? 'side' : 'mission';   // (a remix is counted with the missions: game/profile.js noteMissionWon)
@@ -59,21 +61,31 @@ export function payLine(id, hero = G.hero){
   return '+' + w.xp + ' ' + track(hero).unit + (w.parts.length ? ' · earns ' + w.parts.map(nm).join(' and ') : w.toward ? ' · ' + (w.toward.have + 1) + ' of ' + w.toward.need + ' toward ' + nm(w.toward) : '');
 }
 
+// how a mission's place stands, for the hero in hand: { place, part: its finish, have, need: medals }, or null (data/places.js)
+export function placeAt(id, hero = G.hero){
+  const at = placeOfMission(id, hero), part = at && partRow(hero, 'world').parts.find(x => x.id === at.id);
+  return part ? { place: at, part, ...earnProgress(profileOf(hero), part.earn) } : null;
+}
+
 /* ---------- a prize in words ---------- */
 // a part's full name as its bench says it: a Temple hilt, a Teal kyber crystal; the kits' rows lead with the part's own
 // name (Swept fins, helmet mod)
 export function partName(hero, row, part){
-  const label = (benchOf(hero).find(r => r.id === row) || { label: '' }).label.replace(/DC-15/, '').trim().toLowerCase();
+  if (inAppearance(hero, row)) return part.name;   // (a finish, what hangs at the belt: their own names)
+  const label = (partRow(hero, row) || { label: '' }).label.replace(/DC-15/, '').trim().toLowerCase();
   return hero === 'jedi' ? part.name + ' ' + label : part.name;
 }
-export const partKind = (hero, row) => row === 'forged' ? 'FORGED BESKAR' : (benchOf(hero).find(r => r.id === row) || { label: 'PART' }).label;
+export const partKind = (hero, row) => row === 'forged' ? 'FORGED BESKAR' : (partRow(hero, row) || { label: 'PART' }).label;
 // the same on a line of its own, among other things: a Teal kyber crystal; the kits' rows say what it is first (Signet: Mudhorn)
-export const partWords = (hero, row, part) => hero === 'jedi' ? partName(hero, row, part) : partKind(hero, row).replace(/^(DC-15 )?(.)(.*)$/, (_, dc, a, b) => (dc || '') + (dc ? a.toLowerCase() : a) + b.toLowerCase()) + ': ' + part.name;
+export const partWords = (hero, row, part) => hero === 'jedi' && !inAppearance(hero, row) ? partName(hero, row, part) : partKind(hero, row).replace(/^(DC-15 )?(.)(.*)$/, (_, dc, a, b) => (dc || '') + (dc ? a.toLowerCase() : a) + b.toLowerCase()) + ': ' + part.name;
 // a chapter's title as this hero's story tells it
 export function chapterName(id, hero = G.hero){
   const c = chapterOrder(null, hero).find(x => x.id === id) || chapterOrder(null, 'jedi').find(x => x.id === id);
   return c ? forHero(c.title, hero) : id.toUpperCase();
 }
+// KHEL DAR → Khel Dar, THE BUYER'S FLEET → the Buyer's Fleet
+export const placeName = (nm) => nm.toLowerCase().replace(/(^|[ -])([a-z])/g, (_, a, b) => a + b.toUpperCase()).replace(/^The /, 'the ');
+export const inPlace = (nm) => (/^THE /.test(nm) ? ' in ' : ' on ') + placeName(nm);
 // what is left to do for a part: 'Beat a duellist', 'Win 2 more new missions'
 function askLine(earn, left, have, hero){
   const more = have > 0 ? left + ' more' : left === 1 ? 'a' : left, s = left === 1 ? '' : 's';
@@ -89,6 +101,8 @@ function askLine(earn, left, have, hero){
   if (earn.waves) return 'Clear ' + more + ' Survival wave' + s;
   if (earn.squadWaves) return 'Clear ' + more + ' Survival wave' + s + ' with the squad standing';
   if (earn.revives) return 'Get ' + more + ' squadmate' + s + ' back up';
+  if (earn.place) return 'Win ' + (left === 1 ? 'the last medal' : left + ' more medals') + inPlace(earn.place);
+  if (earn.assignments) return 'Finish ' + (have > 0 ? left + ' more' : left === 1 ? 'an' : left) + ' assignment' + s;
   if (earn.medals) return 'Earn ' + more + ' mission medal' + s;
   if (earn.holocrons) return 'Find ' + more + ' hidden holocron' + s;
   if (earn.caves) return 'Harvest ' + more + ' crystal cave' + s;
@@ -101,7 +115,7 @@ function askLine(earn, left, have, hero){
 
 /* ---------- the closest prize ---------- */
 // ROUGH MINUTES for one of each thing a prize asks for, to tell which is nearest. Tune freely: only the order matters
-const MINS = { missions: 8, sides: 8, arcade: 5, raids: 20, duels: 2, waves: 1.5, squadWaves: 2, revives: 1.5, holocrons: 6, caves: 6, beskar: 6, lockboxes: 6, tags: 6, caches: 6, medals: 4 };
+const MINS = { missions: 8, sides: 8, arcade: 5, raids: 20, duels: 2, waves: 1.5, squadWaves: 2, revives: 1.5, holocrons: 6, caves: 6, beskar: 6, lockboxes: 6, tags: 6, caches: 6, medals: 4, assignments: 24 };
 const CHAPTER = 10;        // a campaign chapter
 const NG_TIER = 150;       // a NEW GAME+ tier
 const XP_A_MIN = 11;       // rank XP earned a minute
@@ -131,6 +145,8 @@ export function closestPrize(hero = G.hero, { open = () => true, survival = fals
     if (earn.won) return Math.max(1, chaptersTo(LAST_CHAPTER)) * CHAPTER;
     if (earn.ng) return p.won > 0 ? n * NG_TIER : Infinity;
     if (earn.light || earn.dark) return have * 2 >= need ? n / 2 : Infinity;   // (a lean is a choice, not an errand: named only once it's half made)
+    if (earn.place){ const shut = earn.of.filter(id => !open(id)).length; return shut && p.won > 0 ? Infinity : n * MINS.medals + shut * CHAPTER; }
+    if (earn.assignments){ const h = heldAssignment(hero); return n * MINS.assignments - (h ? h.steps.length - h.left : 0) * MINS.missions; }
     if (earn.raids && !raidsOpen()) return Infinity;
     if ((earn.waves || earn.squadWaves) && !survival) return Infinity;
     // more of these than are open: the campaign opens the rest, a chapter at a time (nothing more to come once it's beaten)
@@ -169,7 +185,10 @@ export const rankAsk = (n, hero = G.hero) => n.what === 'xp' ? 'Earn ' + (n.need
 // challenge or a raid, which go on in their own way: ui/menus.js)
 export function nextMission(id, open, hero = G.hero){
   if (isArcadeId(id) || isRaidId(id)) return null;
-  const p = profileOf(hero);
+  const p = profileOf(hero), h = heldAssignment(hero);
+  // (the assignment in hand goes on to its next one first: game/assignments.js)
+  const step = h && h.steps.find(s => !s.done && s.id !== id && open(s.id));
+  if (step) return step.id;
   const story = missionShelves(hero).flatMap(s => s.groups.flatMap(g => g.missions.map(m => m.id)));
   const sides = SIDE_QUESTS.map(q => SIDE_PREFIX + q.slug), remixes = remixesFor(hero);
   const lists = isSideId(id) ? [sides, story, remixes] : isRemixId(id) ? [remixes, story, sides] : [story, sides, remixes];

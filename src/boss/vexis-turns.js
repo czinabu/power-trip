@@ -19,7 +19,8 @@ import { LIGHTNING, offArmOut, swordArm, handAt, flash } from './vexis.js';
 import { showPicks, showFall, raiseHis, roomPillars } from './vexis-room.js';
 import { bladeOut, bladeBack } from './vexis-blade.js';
 import { darkStart } from './vexis-dark.js';
-import { cutClear, holdOff, letNear, landing } from './stand-clear.js';
+import { cutClear, holdOff, letNear } from './stand-clear.js';
+import { stands, cutTo } from './turn-shot.js';
 import { KC, killCam, killCamOn, stageCam, stagedOn, lensSees, openShare } from '../engine/killcam.js';
 import { camera } from '../engine/renderer.js';
 import { burst } from '../fx/particles.js';
@@ -173,11 +174,4 @@ export function turnNet(m, e){
   const list = roomPillars();
   U.to = list[m.i] || null; U.own = m.o ? list : null;
   if (U.to) cutTo(m, e, () => stageCam('turn', e, pillarShot(e, U.to)), 'low');
-}
-// where the blow has driven him to by the cut (host), and him stood there in the shot of it, on a screen where he would still be sliding back
-const stands = (e) => { const p = landing(e); return { x: +p.x.toFixed(2), z: +p.z.toFixed(2) }; };
-function cutTo(m, e, ask, pose){
-  const g = e.group.position, x = g.x, z = g.z, there = Number.isFinite(m.x) && Number.isFinite(m.z);
-  if (there){ g.x = m.x; g.z = m.z; }
-  if (!cutClear(e, CLEAR.turn, ask, pose)){ g.x = x; g.z = z; } else if (there && e.want){ e.want.pos.x = m.x; e.want.pos.z = m.z; }
 }

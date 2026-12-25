@@ -240,6 +240,7 @@ export const TROOPER_CHAPTERS = {
               [YOU, 'I remember.']] },
     lines: {
       duel: [rival(MARSHAL, 'Listen to it, brother. Can you hear it? It has been calling since before Kamino.')],
+      order: [rival(MARSHAL, 'You cut the wires, brother. I can carry it myself.'), 'It has the whole squad. Get to them! Shake them out of it!'],   // (his last order: boss/marshal-order.js)
       clear: ['The spire is dark.'],
     } },
 };

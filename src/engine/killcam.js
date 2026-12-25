@@ -224,6 +224,7 @@ export function lensSees(T, x, y, z){
 // the blow the shot was waiting for has landed (a kind with a `lead`): its time and its slow motion count from here
 export function killBeat(){ if (shot && shot.D.lead && !shot.beat) shot.beat = now(); }
 export const killCamOn = () => !!shot;
+export const killCamKind = () => shot ? shot.kind : null;
 
 // the hero's own input, after the grace: a fresh press of a move key, the stick pushed, a new swing, a guard, a scope
 function heroActs(S){

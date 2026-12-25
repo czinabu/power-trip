@@ -123,7 +123,16 @@ number, so two players in co-op stand level whatever they have won.
   lockboxes, the trooper's fallen brothers and supply caches, all at the same spots (`src/data/secrets.js`). The game picks
   the spots itself; where a rock is drawn wider than what stops you, add it to the map's `keepOff` so none ends up inside it.
 
-`npm run smoke:prizes` checks the page, what each prize asks, and that an older profile keeps everything it had.
+- *A place's prize* is a finish over the hero's own robes, beskar or armour, won with every medal on every mission set there.
+  A row in `src/data/places.js` (its missions, a name, a line) and a drawing of the same id in `src/player/model/finish.js`
+  are all a new one takes. A mission added to a place later never takes a finish back.
+- *Assignments* are runs of three missions with one ask kept through all of them: a Council charge, a bounty puck, orders.
+  One is a row in `src/data/assignments.js`; `src/game/assignments.js` deals the three on offer from the missions open to the
+  hero, and `noteAssignment` (`src/game/profile.js`) counts a win from the same result the medals use, so every way to win a
+  mission counts: the Missions page, a hub, a campaign chapter, co-op (each player their own). None of them has a clock on it.
+  They pay rank XP, and the count of them brings the pieces on the belt (`src/player/model/tally.js`).
+
+`npm run smoke:assignments` plays both, as each hero. `npm run smoke:prizes` checks the page, what each prize asks, and that an older profile keeps everything it had.
 
 **Movement and combat feel.** Grounded movement and parkour (air control, landings, mantle and vault, ledge hang,
 wall-run, sprint and slide, turning), the gait and standing footwork are tuned in `src/data/movement.js`; the code is

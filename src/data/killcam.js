@@ -22,7 +22,8 @@
             blow   THE LAST BLOW on a beaten boss (boss/last-blow.js): the world runs at `lead` while the hero's own finish winds
                    up, and the shot's time and its slow motion count from where it lands (killBeat)
             spare  the same boss let live: the weapon comes down, his head goes down, no slow motion
-            turn, dark, storm  not a kill: THE TURNS OF A BOSS'S FIGHT and his last set piece (boss/vexis-turns.js, vexis-storm.js),
+            volley  the end of the Marshal's last order (boss/marshal-order.js): his squad's guns on him, then his fall
+            turn, dark, storm, volley  not a kill: THE TURNS OF A BOSS'S FIGHT and his last set piece (boss/vexis-turns.js, vexis-storm.js),
                    while nothing can land on anyone. `staged`: the attacks you were mashing don't cut it short; a step, a jump or
                    a dash does, once `grace` s of it have shown
             (an ordinary kill never gets one: engine/killcam.js bigFoe; a co-op partner's kill never moves your lens)
@@ -67,6 +68,7 @@ export const KILLCAM = {
     turn: { dur: 2, slow: 0.85, coop: 0.86, always: true, staged: true, grace: 1 },
     dark: { dur: 2.2, slow: 0.8, coop: 0.82, size: 1.35, always: true, staged: true, grace: 1, hand: true, shots: ['profile'] },
     storm: { dur: 2, slow: 1, coop: 1, always: true, staged: true, grace: 1 },
+    volley: { dur: 4.4, slow: 0.7, coop: 0.75, always: true, staged: true, grace: 0.7 },
   },
   shots: {
     profile:  { tall: 3.7, at: 0.5,  look: 1.4, up: 0.85, ang: 0, fit: true },   // square on, low: the two of them and the blade between

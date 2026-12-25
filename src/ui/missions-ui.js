@@ -36,6 +36,7 @@ const mutTags = (ids) => (ids || []).map(id => { const m = mutatorById(id); retu
 import { overlay, isPickingState, refreshPicks, beginFromMenu, panelOpen, DIFF_NAME } from './menus.js';
 import { factionOf, factionOfLook } from '../data/factions.js';
 import { WAYS } from '../data/ways.js';
+import { assignShelf, assignPress, leavePage, stepTag, goalRows, tileLine } from './assignments-ui.js';
 
 const listEl = document.getElementById('mplist'), infoEl = document.getElementById('mpinfo');
 const HEROES = () => ['jedi', 'mando', 'trooper'];
@@ -83,7 +84,7 @@ function prizeRows(w){
 }
 // the corner of a card: locked, won, or what winning it pays
 const mark = (id, open, won) => open && !won ? payTag(id) : `<span class="won">${open ? '✓' : '🔒'}</span>`;
-const goalsHtml = (def, id) => { const w = winPays(id); return medalGoalsHtml(def, medalsOf(id), w, prizeRows(w)); };
+const goalsHtml = (def, id) => { const w = winPays(id); return medalGoalsHtml(def, medalsOf(id), w, goalRows(def, id) + prizeRows(w)); };
 
 /* ---------- the ARCADE board ---------- */
 // the board's seed stays put (a reload shows the same six) until SHUFFLE deals another
@@ -160,7 +161,7 @@ function sideCard(q){
   const id = SIDE_PREFIX + q.slug, open = sideOpen(id), won = missionDone(id, G.hero);
   const need = sideLock(q);
   return `<div class="msn brk${open ? '' : ' locked'}${won && open ? ' won' : ''}${id === G.missionId ? ' sel' : ''}" id="msn-${id.replace(':', '-')}" data-mission="${id}">
-    <span class="mt"><span class="mtn">${q.title}</span><span class="msn-tag">${q.post ? 'VETERAN' : 'SIDE'}</span>${mark(id, open, won)}</span>
+    <span class="mt"><span class="mtn">${q.title}</span><span class="msn-tag">${q.post ? 'VETERAN' : 'SIDE'}</span>${stepTag(id)}${mark(id, open, won)}</span>
     <span class="mw">${open ? q.place : need + ' TO UNLOCK'}</span>${open ? pips(q.threat) + medalPips(medalsOf(id).m) + mutTags(q.muts) + sigTags(q.sig && DECK[q.sig[1]] ? [DECK[q.sig[1]].name] : []) : ''}
   </div>`;
 }
@@ -211,7 +212,7 @@ function card(m){
   const open = missionOpen(m.id), won = missionDone(m.id, G.hero), ch = missionChapterNo(m.id);
   const tags = open ? (m.squad ? '<span class="msn-tag">SQUAD</span>' : '') + (m.trial ? '<span class="msn-tag">TRIAL</span>' : '') : '';
   return `<div class="msn brk${open ? '' : ' locked'}${won && open ? ' won' : ''}${m.id === G.missionId ? ' sel' : ''}" id="msn-${m.id}" data-mission="${m.id}">
-    <span class="mt"><span class="mtn">${open ? missionTitle(m.id) : '???'}</span>${tags}${mark(m.id, open, won)}</span>
+    <span class="mt"><span class="mtn">${open ? missionTitle(m.id) : '???'}</span>${tags}${stepTag(m.id)}${mark(m.id, open, won)}</span>
     <span class="mw">${open ? placeOf(m) : (ch ? 'COMPLETE ' + ch + ' TO UNLOCK' : 'LOCKED')}</span>${open ? pips(missionRank(m, G.hero)) + medalPips(medalsOf(m.id).m) : ''}
   </div>`;
 }
@@ -222,7 +223,7 @@ function render(){
   }
   const shelves = missionShelves(G.hero);
   if (_arcade){ listEl.innerHTML = arcadeShelf(); if (!shown(G.missionId)) setMission(G.missionId); else refreshInfo(); return; }
-  listEl.innerHTML = remixShelf() + sideShelf() + shelves.map((s, si) => {
+  listEl.innerHTML = assignShelf(missionOpen) + remixShelf() + sideShelf() + shelves.map((s, si) => {
     const acts = s.groups.map((g, ai) => {
       const ms = g.missions.filter(m => trialSeen(m.id));
       const open = ms.filter(m => missionOpen(m.id)), won = open.filter(m => missionDone(m.id, G.hero)).length;
@@ -280,7 +281,7 @@ export function refreshTile(){
   const nice = () => missionTitle(G.missionId).toLowerCase().replace(/(^|\s)\S/g, c => c.toUpperCase());
   const picked = G.modeSel === 'mission' && missionOpen(G.missionId), arc = isArcadeId(G.missionId);
   md.innerHTML = picked && !arc ? 'Picked: ' + nice() + ' · <span class="ok">change</span>'
-    : 'Story and side missions' + (won ? ' · ' + won + '/' + ids.length + ' <span class="ok">✓</span>' : '');
+    : (tileLine() || 'Story and side missions') + (won ? ' · ' + won + '/' + ids.length + ' <span class="ok">✓</span>' : '');
   // the title screen's ARCADE entry: the picked contract, else how many this hero has won
   const amd = document.querySelector('#mode-arcade .md'); if (!amd) return;
   const aw = arcadeWins(G.hero);
@@ -298,16 +299,20 @@ export function openMissionPage(arc = isArcadeId(G.missionId)){
   refreshPicks();   // BEGIN MISSION and the mission's name, not the first step's headline
   render();
   overlay.scrollTop = 0;
-  const sel = listEl.querySelector('.msn.sel'); if (sel) sel.scrollIntoView({ block: 'nearest' });
+  // (an assignment, taken or offered, heads the page and is what it opens on: the picked mission is spelled out under the list anyway)
+  const sel = listEl.querySelector('.msn.sel');
+  if (listEl.querySelector('.mp-assign')) listEl.scrollTop = 0; else if (sel) sel.scrollIntoView({ block: 'nearest' });
 }
 export function closeMissionPage(){
   if (!missionPageOpen()) return;
-  overlay.classList.remove('mpage', 'mp-arc');
+  overlay.classList.remove('mpage', 'mp-arc'); leavePage();
   refreshPicks();
   refreshTile();
 }
 
 listEl.addEventListener('click', (e) => {
+  const go = assignPress(e, missionOpen);   // (the assignment at the head of the page: ui/assignments-ui.js)
+  if (go){ e.stopPropagation(); audioInit(); if (go !== 'draw') setMission(go); render(); refreshTile(); listEl.scrollTop = 0; return; }
   const b = e.target.closest('[data-arc]');
   if (b){ e.stopPropagation(); audioInit(); if (b.dataset.arc === 'shuffle') shuffleBoard(); else surprise(); return; }
   const f = e.target.closest('.mp-fold');

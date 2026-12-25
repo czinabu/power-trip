@@ -50,7 +50,7 @@ export function medalsResult(){
   const missedBonus = MISSED_BY[bonus].some(k => T.missed.has(k));
   const got = { clear: true, par: time <= par, bonus: !missedBonus };
   let bits = 0; for (const m of MEDALS) if (got[m]) bits |= MEDAL_BIT[m];
-  return { id: T.id, hero: T.hero, time, par, bonus, got, bits, keep: keepsMedals(T.def) };
+  return { id: T.id, hero: T.hero, time, par, bonus, got, bits, fell: T.missed.has('fell'), keep: keepsMedals(T.def) };
 }
 // dev console / smoke test
 export const medalsState = () => ({ on: T.on, id: T.id, missed: [...T.missed], time: T.on ? G.gt - T.t0 : 0 });

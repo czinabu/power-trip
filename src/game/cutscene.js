@@ -38,6 +38,7 @@ import { net, on, send, connected, guestSlots } from '../net/session.js';
 import { nameOf } from '../net/names.js';
 import { coopRun } from '../net/run.js';
 import { allies, restSquad } from '../allies/squad.js';
+import { takeLine, endLine } from '../player/anim/acting.js';
 import { CUT, OPENINGS, DUELS, BOSS, SCENES } from '../data/cutscenes.js';
 import { VEXIS, MAGISTRATE, MARSHAL_BOSS } from '../data/bosses.js';
 import { missionState } from './mission.js';
@@ -141,8 +142,8 @@ function updateActor(a, dt){
   updateUpper(a, g, dt, pp);
 }
 function dropActors(){
-  player.talking = false;
-  for (const a of C.actors) if (a.g) a.g.userData.talk = false;
+  player.talking = false; endLine(player);
+  for (const a of C.actors) if (a.g){ a.g.userData.talk = false; endLine(a.target || a.g.userData); }
   // whoever stays on set (data/cast.js `stays`: the story's voice, there in person) is handed to game/onset.js, which keeps
   // them on the field behind the hero; the rest go
   const stay = [...C.kept, ...C.actors.filter(a => a.stays && a.g)];
@@ -646,6 +647,15 @@ function toneOf(ln, who){
   if (!ln || !ln[0]) return 'hero';
   return foeNamed(ln[0]) ? 'foe' : heroLine(ln) && !castOf(ln[0]) ? 'hero' : 'ally';
 }
+/* everyone on set who is built like a hero acts the line out: whoever says it with its feeling and its words, the rest by
+   how they take it (player/anim/acting.js, data/feelings.js). A squadmate standing in the scene does it on their own figure */
+function actOut(s, heroTalks, speaker){
+  const who = s.line && s.line[0], foe = C.talker ? toneOf(s.line, C.talker) === 'foe' : !!who && foeNamed(who);
+  const o = s.line ? { who, say: String(s.line[1]), room: sub ? sub.of : lineTime(s.line), foe } : null;
+  const act = (t, speaking) => { if (o) takeLine(t, { ...o, speaking }); else endLine(t); };
+  act(player, heroTalks);
+  C.actors.forEach((a, i) => { if (a.g) act(a.target || a.g.userData, !!o && !s.comms && i === speaker); });
+}
 function showShot(){
   const s = C.shots[C.i];
   C.cut = true;
@@ -680,6 +690,7 @@ function showShot(){
   });
   // the hero speaks a line of its own: the Jedi's jaw works (player/model/life.js express)
   player.talking = heroTalks;
+  actOut(s, heroTalks, speaker);
   const mk = $('.cs-mark'), tone = C.talker ? toneOf(s.line, C.talker) : '';
   mk.classList.toggle('ally', tone === 'ally'); mk.classList.toggle('foe', tone === 'foe');
   if (C.one){ if (s.kind === 'goal') oneExit(); return; }   // (a scene without cuts frames its own way: oneLens)

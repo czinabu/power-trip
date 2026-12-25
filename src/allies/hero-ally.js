@@ -230,6 +230,7 @@ export function heroMuzzle(a, out){
    the flip or hop carried through the air, then the hero's animation run on it */
 function pose(a, dt, c){
   const H = a.hb, S = H.S, P = S.state, g = a.group, p = g.position, sc = g.scale.y || 1;
+  P.acting = g.userData.acting;   // (...and the feeling of it: game/cutscene.js, anim/acting.js)
   P.talking = !!g.userData.talk;   // (a story guest's line in a cutscene: the jaw works)
   if (c.down){ P.moveVel.set(0, 0, 0); P.blockHeld = false; P.firing = false; P.aiming = 0; }
   else P.moveVel.set(a.mv.x, 0, a.mv.z);

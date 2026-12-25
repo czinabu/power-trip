@@ -20,7 +20,7 @@
 //   label         the HUD's line while it runs
 
 export const CALM_CFG = {
-  after: ['duel', 'hold'],   // the last objective kinds that earn a calm (a wave chapter always does)
+  after: ['duel', 'hold', 'snatch'],   // the last objective kinds that earn a calm (a wave chapter always does)
   markAt: 2.4,               // s: the marker and the exchange come up once the CHAPTER COMPLETE banner has been read
   markMax: 8,                // s: ...or with the last of the chapter's own closing words (its `clear` lines), but never later than this
   far: [24, 34],             // m: how far from the hero the rally point is, when nobody is waiting on set to mark it
@@ -73,11 +73,10 @@ export const CALM = {
         trusted: [['OSSIK VANE', 'I will pay it back. Every credit, every day of it. Just find her.'], ['THE ARMORER', 'Later, broker. Fly.']],
         marked: [['OSSIK VANE', 'I know what I did, friend. I know.'], ['THE ARMORER', 'Leave him to it. Fly.']] },
       archive: [['THE ARMORER', 'Reload as you walk. The hangar is through the lower yard, and the droid will not wait long.']],
-      refuge: [['YOU', 'He was counting on me.'], ['THE ARMORER', 'He still is. We will get him back. But not alone.']],
+      refuge: [['YOU', 'He was counting on me.'], ['THE ARMORER', 'He still is.'], ['YOU', 'He\'ll want this back.'], ['THE ARMORER', 'Then do not lose it. And do not go alone.']],
       'trial-first': [['THE ARMORER', 'Kael will follow you now. That was the point of the fight, not the fall.'], ['YOU', 'He hits hard.'], ['THE ARMORER', 'So do you. Walk it off.']],
       'trial-acrobat': [['THE ARMORER', 'Skye will not say it, so I will. She was glad it was you who put her down.']],
       'trial-knight': [['THE ARMORER', 'Brakka has not lost a fight in twelve years. Expect a foul mood for a day, and loyalty for life.']],
-      spearhead: [['THE ARMORER', 'The road is open. Walk to me, and let the others catch up. We go through that gate together.']],
       exegol: false,
     },
   },

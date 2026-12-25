@@ -747,6 +747,8 @@ export const MUSIC = (function(){
     shipIn(dur, roar){ if (!this.ok()) return; const t = AC().currentTime; ship = t + dur;
       swell(t, 0.035, roar); timpRoll(t + roar * 0.4, nf(12), roar * 0.6, 0.07); brassSwell(t, nf(12), roar, 0.016); brassSwell(t, nf(19), roar, 0.011); },
     setAct(a){ act = a; },
+    // quiet: nothing under a moment of the story but the place it is in, for `secs`. Asked again and again, it holds
+    quiet(secs){ if (this.ok()) restUntil = Math.max(restUntil, AC().currentTime + secs); },
     ending(kind){ coda = kind || null; if (coda){ phr = -1; step = Math.ceil(step / 16) * 16; } },
 
     /* ---------- stings ---------- */

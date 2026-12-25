@@ -124,6 +124,7 @@ import { MARSHAL } from './allies.js';
 import { TURNED, PURGE, DRILL } from './factions.js';
 import { MARSHAL_BOSS } from './bosses.js';
 import { GATE_MISSIONS } from './missions-gate.js';
+import { FINDING_MISSIONS } from './missions-finding.js';
 import { BOARDING_MISSIONS } from './missions-boarding.js';
 
 export const MISSION_VOICE = { jedi: 'MASTER VAEL', mando: 'THE ARMORER', trooper: 'THE CAPTAIN' };
@@ -288,12 +289,19 @@ export const MISSIONS = {
         foe: 'duelist', name: 'VX-7', kicker: 'BOUNTY · ASSASSIN DROID', hp: 5, dmg: 1.2, scale: 1.06, tint: 0x4a5a6a, at: [0, -6],
         duel: { block: 0.72, posture: 160, feint: 0.3, chain: 2, counter: 0.55 },
         rage: 0.5, rageDuel: { feint: 0.45, delay: 0.4, chain: 3, thrust: 0.25 },
-        // it breaks off at this much health instead of falling, and takes a foundling with it (the Long Chase finishes it)
-        escape: 0.22, escapeScene: 'vx-escape',
-        escapeLine: { jedi: 'It is gone, and it has taken a child with it.', mando: 'Gone. And it took Rook.' } },
+        // Rook, up on the blast wall, can see it wind up (game/twists/tells.js)
+        twist: { kind: 'tells', from: 0.72, every: 5.5, open: 2.6, dmg: 17,
+                 line: 'Three knocks, and it jumps. Let it go past you, then hit it.' },
+        // it breaks off at this much health instead of falling: it has heard what it came for (the Long Chase finishes it)
+        escape: 0.22 },
+
+      // ROOK IS TAKEN (game/snatch.js, data/rook-taken.js): up the wall, across the yard, and onto its ship with you on the other end of a line
+      { kind: 'snatch', title: 'GET ROOK BACK', music: 'chase', tellAt: 2.6,   // (it is in the air with him until then)
+        say: 'It has seen him.',
+        task: { jedi: 'Stay on it. It cannot fight and carry him', mando: 'Stay on it. It can\'t fight and carry him' } },
     ],
     done: { jedi: 'The ship is away with ten foundlings aboard. The droid got away with the eleventh.',
-            mando: 'Ten foundlings are safe. VX-7 has Rook. We will get him back.' },
+            mando: 'Ten of them are away. There were eleven.' },
   },
 
   // THE BURNING ARCHIVE (the Jedi's story, chapter 2): the archive under the temple on fire, played as a journey through
@@ -492,7 +500,7 @@ export const MISSIONS = {
         grab: { at: BARGE_SPOTS.cells.skye, time: 3.5, r: 1.3, status: 'OPEN SKYE\'S CELL', line: 'SKYE IS OUT · CLEAR THE BLOCK' },
         breachLine: 'BREACH', breachSub: 'Find Skye.', doneLine: 'BLOCK B CLEAR', doneSub: 'Skye is running for her ship. The warden is coming down from its tower.' },
 
-      { kind: 'duel', title: 'DEFEAT THE WARDEN', start: [0, 8, Math.PI],
+      { kind: 'duel', title: 'DEFEAT THE WARDEN', start: [0, 8, Math.PI], doors: 2,   // (both blocks stand open by now, a retry of this one too: there is something to find in Block B afterwards, data/trail.js)
         say: { jedi: 'The warden comes down from its tower with a shock maul, and the storm has the barge rolling. Let it swing. Then punish it.',
                mando: 'The warden. Big, slow, and it hits like a cargo lift, and the deck\'s rolling. Make it miss, then hit it.' },
         task: { jedi: 'Win the duel', mando: 'Win the duel' },
@@ -744,6 +752,7 @@ export const MISSIONS = {
              sub: { jedi: 'The cores in these wrecks remember where his ships have been.',
                     mando: 'The cores in these wrecks remember where the beskar went. The Empire wants them first.' } },
     start: GRAVEYARD_SPOTS.allyStart,
+    clear: [[-12.5, 16.6, 9.5, 16.6, 9.5]],   // (the scrap laid out there is only to be read from the air: data/trail.js jakku. world/routes.js)
     kit: 6,
     grant: { jedi: ['throw', 'slam'], mando: ['grapple', 'birds'] },
     // the salvage crawler the cores ride home on (game/mission.js buildCrawler)
@@ -793,7 +802,7 @@ export const MISSIONS = {
         task: { jedi: 'Take the core back, then get to the landing zone', mando: 'Take the core back, then get to the landing zone' },
         prize: { kind: 'core', at: [2, -18] }, guards: { grunt: 2, blaster: 2, officer: 1 }, takeStatus: 'TAKE THE CORE',
         takenLine: 'YOU HAVE THE CORE', takenSub: { jedi: 'Every crew in the yard saw you take it. Back to the camp.', mando: 'Every crew in the yard saw that. Back to the camp.' },
-        pickup: { at: [0, 42], yaw: 0, look: { hull: 0xa88a5a, dark: 0x4a4038, stripe: 0xc0522a } }, time: 42,
+        pickup: { at: [0, 42], yaw: 0, hang: [6, 27, 56], look: { hull: 0xa88a5a, dark: 0x4a4038, stripe: 0xc0522a } }, time: 42,
         trickle: { every: 13, cap: 6, group: { grunt: 1, blaster: 1 } },
         pulses: [ { grunt: 3, blaster: 1 }, { grunt: 2, blaster: 1, bomber: 1 }, { grunt: 2, lancer: 1, blaster: 1 }, { grunt: 2, officer: 1, flyer: 2 }, { grunt: 3, grenadier: 1, blaster: 1 }, { grunt: 3, sniper: 1, blaster: 1 } ],
         cap: [7, 13], from: [-Math.PI + 0.3, -0.3],
@@ -1810,6 +1819,9 @@ export const MISSIONS = {
   },
 };
 
+// THE MANDALORIAN'S PROLOGUE: the night Rook was found, and one finding day five years on (data/missions-finding.js)
+Object.assign(MISSIONS, FINDING_MISSIONS);
+
 // ACT IV · THE SITH GATE: its five missions (data/missions-gate.js), on their own shelf (data/mission-groups.js)
 Object.assign(MISSIONS, GATE_MISSIONS);
 // ...and boarding the Buyer's warship over Jedha (data/missions-boarding.js), on the same shelf
@@ -1871,12 +1883,13 @@ Object.assign(MISSIONS, BOARDING_MISSIONS);
         trickle: { every: 15, cap: 6, group: { grunt: 1, blaster: 1 } }, from: [-Math.PI + 0.3, -0.3] },
       { ...F.objectives[0], start: [14, 2, -Math.PI / 2], say: all('Three feeds into the meltworks. Charge every one, then get clear. Keep off the channels when they glow.') },
       // ESCAPE (game/endings.js): what beskar you can carry, and out before the ice comes in
-      { ...FORGE_RUN, title: 'TAKE THE BESKAR AND RUN', start: [2, 20, 0], twist: { kind: 'flood', look: 'melt', line: all('The ship is at the south corner. Run.') },
-        say: all('There is clean beskar on the north racks. Ash Hollow\'s, and ours. Take what you can carry, and run. The ice is coming in on the furnaces.'),
-        task: all('Take the beskar, then get to the ship before the floor goes'), prize: { kind: 'beskar', at: FORGE_RUN.take }, takeStatus: 'TAKE THE BESKAR',
-        pickup: { ...FORGE_RUN.pickup, look: { hull: 0x8c8e88, dark: 0x4a4e52, stripe: 0xd9a43a } }, doneLine: 'THE MELTWORKS IS GONE', doneSub: 'The beskar comes home.' },
+      // (what is on that rack is Rook's last mark: data/trail.js mustafar. The ice only comes in once it has been read)
+      { ...FORGE_RUN, title: 'BRING THE BESKAR HOME', start: [2, 20, 0], twist: { kind: 'flood', look: 'melt', line: all('The ice is in. The ship is at the south corner. Run.') },
+        say: all('There is finished beskar on the north racks. Ash Hollow\'s, and ours. Bring back what you can carry.'),
+        task: all('Take the beskar off the north racks, and get it to the ship'), prize: { kind: 'helms', at: FORGE_RUN.take }, takeStatus: 'TAKE THE BESKAR',
+        pickup: { ...FORGE_RUN.pickup, rider: { who: 'youngling', seed: 4 }, look: { hull: 0x8c8e88, dark: 0x4a4e52, stripe: 0xd9a43a } }, doneLine: 'THE MELTWORKS IS GONE', doneSub: 'The beskar comes home.' },
     ],
-    done: { ...F.done, mando: 'The meltworks are slag, and Rook was never here.' } };
+    done: { ...F.done, mando: 'The meltworks are slag, and Rook was gone before you landed.' } };
 
   // THE IRON ROAD: the Magistrate's convoy runs for the citadel across the iron plain, the Iron Warden riding its rear.
   // Run it down (it stops twice for its rear guard to hold you off), and take the warden where it stops, at the gate.
@@ -1912,5 +1925,5 @@ Object.assign(MISSIONS, BOARDING_MISSIONS);
         hp: IW.hp, dmg: SW.dmg, duel: IW.duel, rage: SW.rage, rageDuel: SW.rageDuel,
         trickle: TR, from: [-Math.PI + 0.35, -0.35] },
     ],
-    done: { ...S.done, mando: 'The convoy is burning on the road and the gate is down. The Magistrate is inside, and so is Rook. This is the Way.' } };
+    done: { ...S.done, mando: 'The convoy is burning on the road, at the citadel\'s own gate. The Magistrate is behind it, and so is Rook. This is the Way.' } };
 }

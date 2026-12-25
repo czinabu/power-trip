@@ -14,7 +14,7 @@ import { showBanner } from '../ui/banners.js';
 import { weaponUnlocked, MANDO_WEAPONS } from '../data/mando.js';
 import { playerPos } from './helpers.js';
 import { cancelSwing } from './jedi/combat.js';
-import { switchWeapon } from './mando/weapons.js';
+import { switchWeapon, syncWeaponMesh } from './mando/weapons.js';
 import { SABER_LIGHT, FIST } from './model/weapons.js';
 import { glow } from '../engine/renderer.js';
 import * as THREE from 'three';
@@ -230,8 +230,30 @@ export function sceneStow(){
   syncHolster();
   return was;
 }
+// a scene that asks for empty hands (data/cutscenes.js `empty`): the Mando's guns go where they hang, and are back in them as
+// play resumes. Nothing is said or heard, and the gun keeps its heat. The trooper has nowhere to put his
+export function sceneHands(){
+  if (!isMando() || player.weapon === 'fists' || player.weapon === 'darksaber') return null;
+  const w = player.drawnWeapon = player.weapon;
+  player.weapon = 'fists'; syncWeaponMesh();
+  return w;
+}
+export function sceneHandsBack(w){ if (w && player.weapon === 'fists'){ player.weapon = w; syncWeaponMesh(); } }
 // is there a blade lit in hand right now (a scene that needs it lit keeps it: cutscene.js `lit`)
 export const bladeLit = () => canDraw() && !player.unlit;
+/* BOTH HANDS, IN PLAY (game/snatch.js: on a line, round something he has picked up): whatever was in them is put away, for
+   every hero. The Mando's guns hang where they hang, a blade goes out and onto the belt, and the trooper's, with nowhere to
+   go, are out of sight (player.bare). handsBack gives back what freeHands took */
+export function freeHands(){
+  const was = { gun: sceneHands(), blade: sceneStow(), bare: isTrooper() };
+  if (was.bare){ player.bare = true; syncWeaponMesh(); }
+  return was;
+}
+export function handsBack(was){
+  if (!was) return;
+  if (was.bare){ player.bare = false; syncWeaponMesh(); }
+  sceneHandsBack(was.gun); if (was.blade) sceneRestore(was.blade);
+}
 // the scene is over (quiet: play is over too, so the next fight starts lit as ever)
 export function sceneRestore(was, quiet){
   if (!was) return;

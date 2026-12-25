@@ -10,7 +10,8 @@
 //   FLAMETHROWER   (II+) a red cone of fire swept across you: get out of it, or round behind him, where his fuel
 //                        tank burns open while he's at it.
 //   JET LEAP       (II+) run from him and he comes down on you: an amber ring where he lands.
-//   THE CRACKS     (III) every big move ends with his split armour venting: hit him then (a weak point).
+//   THE CRACKS     (III) every big move ends with his split armour venting: hit him then (a weak point). In the story it can
+//                        split a phase sooner, and somebody who has watched him for a year counts you in to it (game/throne.js)
 //   HOMING ROCKETS (III) each mark follows you, then locks red: move as it locks.
 //   LAST CHARGE    (III, once) a burn across the floor at you (dodge it); he crashes and kneels, wide open.
 
@@ -47,14 +48,14 @@ const above = (e, h) => V3(e.group.position.x, e.group.position.y + h * e.group.
 /* ---------------- the body ---------------- */
 // the spear arm (the AI's weapon arm): -0.35 carried, toward 0 levelled, more negative driven out
 function spearArm(e, x, dt, r = 12){ const a = e.group.userData.weaponArm; if (a) a.rotation.x = damp(a.rotation.x, x, dt, r); }
-// the left arm off its built pose (it holds the shield in phase I): lift raises it at the hero, to aim the flame
-function leftArm(e, lift, dt, r = 10){
-  const u = e.group.userData, a = u.offArm;
-  if (!a) return;
-  if (!u.offBase) u.offBase = a.rotation.clone();
-  a.rotation.x = damp(a.rotation.x, u.offBase.x - lift * 1.2, dt, r);
-  a.rotation.z = damp(a.rotation.z, u.offBase.z + lift * 0.25, dt, r);
+// the left arm off its own pose (it holds the shield in phase I): lift raises it at the hero, to aim the flame. The body puts it back at
+// his side every frame before this (enemies/upper.js), so how far it has come up is kept here, and armRest lets it down again
+function leftArm(e, lift, dt, r = 10){ const u = e.group.userData; u.armUp = damp(u.armUp || 0, lift, dt, r); u.armHeld = true; layArm(u); }
+function layArm(u){
+  const a = u.offArm, k = u.armUp; if (!a || !(k > 0.01)) return;
+  const b = u.offBase || (u.offBase = a.rotation.clone()); a.rotation.x += (b.x - 0.55 - a.rotation.x) * k; a.rotation.z += (b.z + 0.12 - a.rotation.z) * k;
 }
+function armRest(e, dt){ const u = e.group.userData; if (!u.armHeld && u.armUp){ u.armUp = damp(u.armUp, 0, dt, 9); layArm(u); } u.armHeld = false; }
 // the jetpack's flames: k 0 (off) → 1 (full burn)
 function jets(e, k, dt = 1 / 60){
   const u = e.group.userData;
@@ -108,8 +109,13 @@ function damageRule(e, dmg, tick, opts, knockDir){
   return dmg;
 }
 // phase III: his big moves end with the armour venting (a weak point, and the open hit cap)
+// from: the phase it splits in. Smiths who poured that armour and owe him nothing can have left it weaker (game/throne.js)
+const SPLIT = { from: 3 };
+export function armourSplits(from){ if (from) SPLIT.from = from; return SPLIT.from; }
+// s of venting left, on either co-op screen
+export const ventLeft = (e) => e ? Math.max(0, (e.net ? guest.vent : e.mag ? e.mag.ventUntil : 0) - G.gt) : 0;
 function vent(e, long = 1){
-  if (e.fin.phase < 3) return;
+  if (e.fin.phase < SPLIT.from) return;
   mag(e).ventUntil = G.gt + DEF.vent * long;
   const g = e.group;
   burst(above(e, 1.6), 0xff6a1a, 16, 6, 3, 0.8); burst(above(e, 1.8), 0x4a4a4a, 10, 3, 3, 1.2);
@@ -178,9 +184,11 @@ function tickRockets(dt){
 function dropRockets(){ for (const R of rockets) scene.remove(R.m); rockets.length = 0; }
 
 /* ---------------- I: SPEAR CHARGE ---------------- */
+// opens(e, C, M): s until the move ends with the armour venting, once that is known (null: it isn't yet, or it never will)
 const charge = {
   id: 'charge',
   can: (e, C) => C.dist < MV.charge.maxDist && !C.hero.down,
+  opens: (e, C, M) => M.stage === 'stuck' ? MV.charge.stuck - (M.t - M.at) : null,   // (only a miss does it)
   start(e, C, M){
     const g = e.group;
     // crowded: a jet hop backwards first, to give the charge its run
@@ -305,6 +313,7 @@ function pound(e, c){
 const barrage = {
   id: 'barrage',
   can: (e, C) => C.dist > MV.barrage.minDist && C.dist < MV.barrage.maxDist && !C.hero.down,
+  opens: (e, C, M) => { const c = MV.barrage; return M.stage === 'open' ? null : M.stage === 'fall' ? c.fall - (M.t - M.at) : (M.stage === 'rise' ? c.rise : M.next) - M.t + (c.rockets - M.n) * c.every + c.tell * 0.6 + c.fall; },
   start(e, C, M){
     M.stage = 'rise'; M.n = 0; M.next = 0; e.hyper = true;
     floater(above(e, 2.8), 'ROCKET BARRAGE', '#ffae2a');
@@ -390,6 +399,7 @@ function hideFire(){ if (fire){ fire.visible = false; fan.visible = false; } }
 const flame = {
   id: 'flame',
   can: (e, C) => C.dist < MV.flame.maxDist && !C.hero.down,
+  opens: (e, C, M) => MV.flame.windup + MV.flame.dur - M.t,
   start(e, C, M){
     M.yaw0 = Math.atan2(C.tx, C.tz); M.tick = 0; M.atk = true; e.hyper = true;
     floater(above(e, 2.8), 'FLAMETHROWER', '#ff6a3a');
@@ -436,6 +446,7 @@ const flame = {
 const leap = {
   id: 'leap', urgent: true,
   can: (e, C) => mag(e).farT > 1.6 && !C.hero.down,
+  opens: (e, C, M) => M.stage === 'rise' ? MV.leap.rise + MV.leap.fly - M.t : M.stage === 'fly' ? MV.leap.fly - (M.t - M.at) : null,
   start(e, C, M){
     M.stage = 'rise'; e.hyper = true; mag(e).farT = 0;
     S.whoosh(e.group.position, true); S.rocket(e.group.position);
@@ -481,6 +492,7 @@ function dropMark(m){ scene.remove(m); m.material.dispose(); const i = marks.ind
 const homing = {
   id: 'homing',
   can: (e, C) => C.dist > MV.homing.minDist && C.dist < MV.homing.maxDist && !C.hero.down,
+  opens: (e, C, M) => { const c = MV.homing; return M.done ? null : M.next + (c.rockets - M.n - 1) * c.gap + c.rise + c.follow + c.lock - M.t; },   // (when the last of them is down)
   start(e, C, M){ M.n = 0; M.next = 0.35; M.live = 0; e.hyper = true; floater(above(e, 2.8), 'HOMING ROCKETS', '#ffae2a'); S.windup(e.group.position, true); },
   update(e, C, M, dt){
     const c = MV.homing, g = e.group, u = g.userData, t = M.t;
@@ -521,6 +533,7 @@ const homing = {
 const lastCharge = {
   id: 'lastCharge', urgent: true, once: true,
   can: (e, C, F) => F.phase >= 3 && e.hp / e.maxHp <= MV.lastCharge.at && !C.hero.down,
+  opens: (e, C, M) => { const c = MV.lastCharge; return M.stage === 'wind' ? c.windup - M.t + (C.dist + 4) / c.speed : M.stage === 'run' ? (M.max - M.go) / c.speed : null; },
   start(e, C, M){
     e.fin.used.lastCharge = true; e.hyper = true; M.stage = 'wind';
     floater(playerPos(), 'LAST CHARGE', '#ff2a2a');
@@ -599,7 +612,7 @@ const look = {
   phase(e, p, onGuest){
     if (onGuest){ guest.phase = p; if (p >= 2){ const u = e.group.userData; if (u.shield && u.shield.visible){ mag(e); castShield(e); } } return; }
     if (p >= 2) castShield(e);
-    if (p >= 3){ burst(above(e, 1.6), 0xff6a1a, 24, 8, 4, 0.8); floater(above(e, 3.2), 'HIS ARMOUR CRACKS', '#ffb24a'); }
+    if (p >= SPLIT.from){ burst(above(e, 1.6), 0xff6a1a, 24, 8, 4, 0.8); if (p === SPLIT.from) floater(above(e, 3.2), 'HIS ARMOUR CRACKS', '#ffb24a'); }
     callGuard(p);
   },
   beatStart(e){ const g = e.group; sparks(above(e, 1.6), 0xffd27a, 14, 8, { up: 1 }); burst(V3(g.position.x, 0.4, g.position.z), 0x4a4a4a, 12, 4, 2, 1.3); hideFire(); jets(e, 0); },
@@ -607,15 +620,15 @@ const look = {
   defeatStart(e){ hideFire(); dropRockets(); for (const m of marks.slice()) dropMark(m); S.slam(e.group.position); burst(above(e, 1.5), 0xff6a1a, 30, 8, 5, 0.9); },
   defeatPose(e, M, t){ cracks(e, Math.max(0, 1 - t / 2.5) * (0.6 + 0.4 * Math.random())); edge(e, 0); jets(e, 0); spearArm(e, 0.6, 1 / 60, 4); },
   frame(e, dt){
-    tickRockets(dt);
+    tickRockets(dt); armRest(e, dt);
     const M = mag(e), F = e.fin;
     // how long the hero has kept well away from him (the jet leap answers it)
     M.farT = !F.sig && F.phase >= 2 && Math.hypot(playerPos().x - e.group.position.x, playerPos().z - e.group.position.z) > MV.leap.minDist ? M.farT + dt : Math.max(0, M.farT - dt * 2);
-    if (!F.over) cracks(e, F.phase < 3 ? 0 : G.gt < M.ventUntil ? 1 : 0.3);
-    if (F.phase >= 3 && G.gt < M.ventUntil && Math.random() < 0.35) burst(above(e, rand(1.2, 1.9)), Math.random() < 0.6 ? 0xff6a1a : 0x4a4a4a, 1, 2, 2, 0.8);
+    if (!F.over) cracks(e, F.phase < SPLIT.from ? 0 : G.gt < M.ventUntil ? 1 : 0.3);
+    if (F.phase >= SPLIT.from && G.gt < M.ventUntil && Math.random() < 0.35) burst(above(e, rand(1.2, 1.9)), Math.random() < 0.6 ? 0xff6a1a : 0x4a4a4a, 1, 2, 2, 0.8);
     if (!F.sig) { jets(e, 0, dt); if (e.flipY) e.flipY = damp(e.flipY, 0, dt, 8); }
   },
-  teardown(){ dropRockets(); hideFire(); for (const m of marks.slice()) dropMark(m); if (shieldProp){ scene.remove(shieldProp); shieldProp = null; } guest.phase = 1; guest.vent = 0; guest.flame = null; },
+  teardown(){ dropRockets(); hideFire(); for (const m of marks.slice()) dropMark(m); if (shieldProp){ scene.remove(shieldProp); shieldProp = null; } guest.phase = 1; guest.vent = 0; guest.flame = null; SPLIT.from = 3; },
   // co-op guest: the host's move effects
   netFx(m, e){
     if (m.k === 'rk') launch(V3(m.a[0], m.a[1], m.a[2]), V3(m.b[0], 0, m.b[1]), m.d, m.h, m.r ? (at) => boom(at, m.r) : null);
@@ -626,8 +639,8 @@ const look = {
     else if (m.k === 'flameOff'){ guest.flame = null; hideFire(); }
   },
   guestFrame(e, dt){
-    tickRockets(dt);
-    cracks(e, guest.phase < 3 ? 0 : G.gt < guest.vent ? 1 : 0.3);
+    tickRockets(dt); armRest(e, dt);
+    cracks(e, guest.phase < SPLIT.from ? 0 : G.gt < guest.vent ? 1 : 0.3);
     jets(e, e.group.position.y > 0.4 ? 1 : 0, dt);
     if (guest.flame === e && !e.dead){ leftArm(e, 1, dt); drawFire(e, e.group.rotation.y, 1, 0.3, dt); }
   },

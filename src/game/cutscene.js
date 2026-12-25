@@ -20,7 +20,7 @@ import { JEDI_BOSS, JEDI_DUELS, JEDI_CAST } from '../data/campaign-jedi.js';
 import { storyWords } from './choices.js';
 import { playerPos, stance, fwd, rightV } from '../player/helpers.js';
 import { animatePlayer } from '../player/animation.js';
-import { stowForScene, endSceneDraw, sceneStow, sceneRestore, bladeLit } from '../player/holster.js';
+import { stowForScene, endSceneDraw, sceneStow, sceneRestore, sceneHands, sceneHandsBack, bladeLit } from '../player/holster.js';
 import { syncOffSaber } from '../player/model/weapons.js';
 import { stowFoe, drawFoe, stepFoe, endFoe } from './duel-draw.js';
 import { namedForm } from '../enemies/foeform.js';
@@ -30,6 +30,7 @@ import { findClearSpawn, groundAt, segBlockedBySolids, spotBlocked } from '../wo
 import { ENEMY_TYPES } from '../data/enemies.js';
 import { buildEnemyMesh } from '../enemies/mesh.js';
 import { foeType } from '../enemies/look.js';
+import { wear } from '../enemies/wear.js';
 import { castId, masterBlade } from '../data/saber-cast.js';
 import { updateLegs } from '../enemies/gait.js';
 import { updateUpper } from '../enemies/upper.js';
@@ -77,6 +78,7 @@ const $ = (c) => el.querySelector(c);
 const C = { on: false, key: '', shots: [], i: 0, t: 0, actors: [], kept: [], twins: [], keepYaw: null, heroYaw: 0, mark: null, onDone: null, fade: 0, ending: false, shown: null };
 export const sceneOn = () => C.on;
 export const onStage = () => C.actors.map(a => a.g);   // (the cast: game/first-picture.js keeps clear of them)
+export const inCast = (name) => C.on && C.actors.some(a => a && a.name === name);   // (somebody the field has too, a boy on a wing, say, isn't there twice: game/finding.js)
 // scenes already seen on this visit: a retry after a death doesn't replay them (cleared when a chapter or mission starts afresh)
 const seen = new Set();
 export function resetScenes(){ seen.clear(); }
@@ -99,6 +101,7 @@ function makeActor(def, x, z, yaw){
   g.scale.multiplyScalar(def.scale || 1);
   if (def.tint != null && g.userData.bodyMat && !look && !def.dress) g.userData.bodyMat.color.lerp(new THREE.Color(def.tint), 0.5);
   if (def.blade != null && g.userData.bladeGlow) g.userData.bladeGlow.material.color.setHex(masterBlade(look, def.blade));   // a form master's blade (game/mission.js)
+  wear(def.name, g);   // (what it has hung on itself: enemies/wear.js)
   g.position.set(x, groundAt(x, z, 3.2), z); g.rotation.y = yaw;
   scene.add(g);
   return { g, own: true, scale: def.scale || 1, name: def.name || '', walk: null };
@@ -548,6 +551,7 @@ function start(opts){
   if (C.draw){ stowForScene(); for (const a of C.actors) if (a.drawForm !== undefined) stowFoe(a, a.drawForm); }
   else if (opts.lit) G.sceneLit = bladeLit();
   else C.blade = sceneStow();
+  C.hands = opts.empty ? sceneHands() : null;   // (a scene that asks for empty hands: the Mando's guns are put away for it)
   player.firing = false; player.trigHeld = false; player.blockHeld = false;
   stillHero(); calmHero(); showBolts(false);
   document.body.classList.add('cutscene');
@@ -575,6 +579,7 @@ function finish(skipped){
   C.hid = []; C.before = null;
   unblockScene();
   if (C.blade){ sceneRestore(C.blade, G.mode !== 'play'); C.blade = null; }   // (lit before with a fight on: drawn and lit again as play resumes)
+  sceneHandsBack(C.hands); C.hands = null; player.kneel = null;
   G.sceneLit = false;
   C.on = false; C.onDone = null; C.one = null;
   hideTwins();
@@ -674,7 +679,8 @@ function showShot(){
   if (s.title && s.title !== C.titled){ C.titled = s.title; MUSIC.sceneTitle(/^(duel|boss):/.test(C.key), s.title.h); }
   if (s.title) setTitle(s.title); else if (C.i > 0 && C.shots[C.i - 1].title) setTitle(null);
   if (s.where !== undefined) setWhere(s.where);
-  if (s.goal){ setGoal(s.goal); setLine(null); C.shown = null; C.talker = null; setWhere(null); }
+  if (s.goal){ setGoal(s.goal); setLine(null); C.shown = null; C.talker = null; setWhere(null);
+    if (C.hands && !C.one){ sceneHandsBack(C.hands); C.hands = null; } }   // (the cut to the field hides the guns coming back: play goes on from this shot)
   if (s.dropCast) dropCast();
   if (C.i && !s.after && s.kind !== 'ship') dropShip();
   if (s.draw && C.draw && !s.drawn){ s.drawn = true; for (const a of C.actors) drawFoe(a); MUSIC.sceneDraw(s.t); }   // the foe reaches for its belt (a riser into the first clash); the hero's is left for the player: 5
@@ -925,7 +931,8 @@ export function updateCutscene(){
   camera.lookAt(L);
   if (s.roll) camera.rotateZ(s.roll(C.t));   // (banking with a ship)
   // a prop still between the lens and the subject turns see-through (world/camblock.js): from the cut on, not a moment into the shot
-  if (s.picture) updatePropFade(P, pp.x, pp.y, pp.z, C.cut ? 1 : dt); else updatePropFade(P, L.x, L.y - 1, L.z, C.cut ? 1 : dt);
+  // (s.whole: framed by hand round what stands there, so all of it stays)
+  if (s.picture) updatePropFade(P, pp.x, pp.y, pp.z, C.cut ? 1 : dt); else updatePropFade(P, L.x, L.y - 1, L.z, C.cut ? 1 : dt, s.whole ? Infinity : undefined);
   C.cut = false;
   const fov = s.fov || 50;
   if (Math.abs(camera.fov - fov) > 0.02){ camera.fov = fov; camera.updateProjectionMatrix(); }
@@ -1176,6 +1183,8 @@ const twoShot = (i, ln, t, extra = {}) => shot('pair', [-0.15, 0, -0.1], [0.12, 
 // the lines, shot by shot: on set, each speaker gets its close (now and then the pair, for air); the hero's lines play on
 // the hero; anyone off set is a voice in the hero's ear, on the hero listening
 // open: they start on the pair (not when the shot before them is the pair already: the same picture twice over)
+// (a child's line is on the child, down where they stand: beside a grown-up in one frame they are a head at the foot of it)
+const little = (who) => ((castOf(who) || {}).scale || 1) < 0.8;
 function setShots(lines, plan, who2i, sideOf, where, open = true){
   const shots = [], main = who2i.size ? who2i.values().next().value : 0;
   lines.forEach((ln, k) => {
@@ -1183,7 +1192,7 @@ function setShots(lines, plan, who2i, sideOf, where, open = true){
     let sh;
     if (how === 'on' || how === 'holo'){
       const i = who2i.get(ln[0]);
-      sh = (k === 0 ? open : k % 4 === 3) ? twoShot(i, ln, t + (k === 0 ? 0.6 : 0)) : overHero(i, ln, sideOf(i), t);
+      sh = (k === 0 ? open : k % 4 === 3 && !little(ln[0])) ? twoShot(i, ln, t + (k === 0 ? 0.6 : 0)) : overHero(i, ln, sideOf(i), t);
     } else if (k === 0 && open && who2i.size){ sh = twoShot(main, ln, t + 0.6, { speaker: -1, heroSpeaks: how === 'hero', comms: how !== 'hero' }); }
     else if (how === 'hero') sh = who2i.size ? onHero(ln, sideOf(main), t, true) : heroLines([ln])[0];
     else { sh = who2i.size ? onHero(ln, sideOf(main), t, false) : heroLines([ln])[0]; sh.comms = true; sh.kind = 'comms'; }
@@ -1309,6 +1318,13 @@ export function playOpening(id, title, own){
   prepScene(null);   // (the hero on their feet, and off a partner they stand on top of, before the cast is placed round them)
   const field = G.yaw;   // the way the chapter set the hero down: the objective is looked for out there, and play resumes facing it
   let lines = ((o && pick(o)) || []).slice();
+  // (a chapter with pictures of its own: `film` in data/cutscene-stage.js. Whoever binds it places every lens, and the goal closes it like any other)
+  const film = stage.film && FILMS[stage.film] && FILMS[stage.film]([...talk, ...lines], filmShot, title);
+  if (film){
+    const ok = start({ key: 'open:' + id, shots: [...film, ...(stage.goal ? [goalShot(stage.goal, field)] : [])], actors: [], face: null, keepYaw: field });
+    if (ok && talk.length) G.talkStaged = id;
+    return ok;
+  }
   const shots = [wide(3.4, title)], actors = [], later = [];
   const pp = playerPos();
   let face = null, quarryName = null;
@@ -1381,7 +1397,7 @@ export function playOpening(id, title, own){
   C.building = null;
   if (stage.ship && !one && cut) shots.unshift(...shipShots(stage.ship, title, shots[0]));   // (on the way in, the hero's own ship: game/ship-shots.js)
   const foes = actors.map(a => a.kind ? !!(castOf(a.name) && castOf(a.name).foe) : true), played = cut ? filmCut(shots, foes, who2i.size ? who2i.values().next().value : 0) : shots;
-  const ok = start({ key: 'open:' + id, shots: played, actors, face: first, one, keepYaw: endYaw });   // (if it can't, start drops the cast it was given)
+  const ok = start({ key: 'open:' + id, shots: played, actors, face: first, one, keepYaw: endYaw, empty: !!stage.empty });   // (if it can't, start drops the cast it was given)
   if (ok && talk.length) G.talkStaged = id;
   return ok;
 }
@@ -1463,6 +1479,11 @@ export function playBossIntro(share = true, stage = null){
 }
 
 // any other scene by id (data/cutscenes.js SCENES): opts.mark [x, z] for a 'mark' scene, opts.onDone, opts.key (once a visit)
+// (a scene with pictures of its own, `shots: 'film'`: whoever binds it places every lens. pic(seconds, rig(k, P, L, t), { fov, line, heroSpeaks, part }): game/film-found.js.
+//  part: this picture has only that much of its line, 0..1, and the pictures after it have the rest. whole: nothing in it turns see-through)
+const FILMS = {};
+export const bindFilm = (id, fn) => { FILMS[id] = fn; };
+const filmShot = (t, rig, extra = {}) => shot('hero', [0, 1, 1], [0, 1, 1], extra.line ? Math.max(t, lineTime(extra.line) * (extra.part || 1)) : t, { on: 'hero', h: 1 }, { kind: 'film', aim(){}, rig, ...extra });
 export function playScene(id, opts = {}){
   const d = SCENES[id];
   if (!d || !canStart(opts.key)) return false;
@@ -1474,9 +1495,10 @@ export function playScene(id, opts = {}){
     if (d.actor){ const r = pick(d.actor), pp = playerPos(); actors.push(makeActor(r, mx, mz, yawTo(mx, mz, pp.x, pp.z))); }
     shots = actors.length ? [overShoulder(1.6), ...actorLines(lines.slice(0, 1)), ...heroLines(lines.slice(1)), settle()]
                           : [shot('mark', [0.6, 6, 2.2], [0.4, 5, 2.0], 2.4, { on: 'mark', h: 1.0 }), ...heroLines(lines), settle()];
-  } else shots = [...heroLines(lines), settle()];
+  } else if (d.shots === 'film' && FILMS[id]) shots = [...FILMS[id](lines, filmShot), settle()];
+  else shots = [...heroLines(lines), settle()];
   return start({ key: opts.key, shots, actors, face: actors.length ? 'actor' : opts.mark, mark: opts.mark ? { x: opts.mark[0], z: opts.mark[1] } : null,
-                 onDone: opts.onDone, share: opts.share === false ? null : { k: 'scene', id, mark: opts.mark || null }, stage: opts.stage || null });
+                 onDone: opts.onDone, share: opts.share === false ? null : { k: 'scene', id, mark: opts.mark || null }, stage: opts.stage || null, empty: d.empty });
 }
 
 /* ---------- skipping ---------- */

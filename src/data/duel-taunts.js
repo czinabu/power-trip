@@ -34,6 +34,7 @@ export const TAUNTS = {
                           mando: ['BESKAR DETECTED. ADJUSTING. YOU WILL STILL FAIL.', 'FOUNDLING TRACKER ACTIVE. YOU ARE IN THE WAY.', 'MANDALORIAN. PRIORITY TARGET.'] },
   'THE OVERSEER':       { jedi: ['These children will forget your face by morning.', 'The forge needs fuel. You\'ll do.', 'I taught them to fear. Watch.'],
                           mando: ['I break foundlings. I\'ll break you.', 'Your Creed melts like the rest.', 'Down, Mandalorian. On your knees.'] },
+  'THE BREAKER':        ['Tell the boy to be quiet.', 'I strip ships. I strip people. Hold still.', 'This plate has crossed the galaxy. You will not dent it.'],
   'THE HOUNDMASTER':    { jedi: ['My hounds caught your scent an hour ago, Jedi.', 'Run. They love it when you run.', 'Every pack needs a kill.'],
                           mando: ['Every hound I own wants a bite of that beskar.', 'The pack\'s hungry, hunter.', 'Your jetpack smells like dinner.'] },
   'THE IRON WARDEN':    ['Iron holds. You do not.', 'Every blow you land, I take. And I keep coming.', 'This gate has never opened for anyone.'],

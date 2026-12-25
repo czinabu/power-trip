@@ -4,15 +4,18 @@
 //
 //   beat   a needle over a bar: F on the mark. The press is worth seconds of work, which the objective collects (takeWork)
 //   call   one press (takeCall)
+//   hold   F held down until it is done, `time` s (takeCall, once). It moves with the hand: workFill says how far it has
+//          got, and it runs back when F is let go
 //
 // Co-op: the host's objectives own the work. The spots go to the guests in the mission's snapshot (workSnap), each screen
 // runs its own needle for its own hero, and a guest's press is sent to the host ('hw'), who counts it.
 
-import { G, player, enemies } from '../state.js';
-import { V3 } from '../utils.js';
+import { G, player, enemies, shared, keys } from '../state.js';
+import { V3, clamp } from '../utils.js';
 import { playerPos } from '../player/helpers.js';
 import { onInteract, INTERACT_KEY } from './interact.js';
 import { inputKeys } from '../engine/gamepad.js';
+import { spendF } from '../engine/input.js';
 import { net, on, send, connected } from '../net/session.js';
 import { floater } from '../fx/floaters.js';
 import { burst } from '../fx/particles.js';
@@ -20,21 +23,25 @@ import { sfx, S } from '../audio/sfx.js';
 import { HAND, HAND_WORDS } from '../data/handwork.js';
 
 const r2 = (v) => Math.round(v * 100) / 100;
-const H = { sites: [], frame: [], bank: new Map(), calls: new Set(), asked: new Map(), at: null, t: 0, dir: 1, mark: 0.6, rest: 0, el: null, shown: '', crowd: false, seen: 0 };
-// s: { id, x, z, r, y (a deck's height), kind: 'beat' | 'call', what (HAND_WORDS) }. Offered afresh every frame it can be worked
+const H = { sites: [], frame: [], bank: new Map(), calls: new Set(), asked: new Map(), at: null, t: 0, dir: 1, mark: 0.6, rest: 0, el: null, shown: '', crowd: false, seen: 0, held: false, fill: 0 };
+const KINDS = ['beat', 'call', 'hold'];   // (as a guest is sent them)
+// s: { id, x, z, r, y (a deck's height), kind: 'beat' | 'call' | 'hold', what (HAND_WORDS), time (a hold's), own: only the hero on the
+// host's screen has it }.
+// Offered afresh every frame it can be worked
 export function offerWork(s){ H.frame.push(s); }
 // the work done by hand at a spot since it was last asked, in seconds (below 0: a slip)
 export function takeWork(id){ const n = H.bank.get(id) || 0; if (n) H.bank.delete(id); return n; }
 export function takeCall(id){ return H.calls.delete(id); }
+export const workFill = (id) => H.at && H.at.id === id && H.at.kind === 'hold' ? H.fill : 0;
 export function resetWork(){
-  H.sites = []; H.frame = []; H.bank.clear(); H.calls.clear(); H.at = null; H.rest = 0;
+  H.sites = []; H.frame = []; H.bank.clear(); H.calls.clear(); H.at = null; H.rest = H.fill = 0; H.held = false;
   if (H.el){ H.el.className = ''; } H.shown = '';
 }
-export const workSnap = () => H.sites.length ? H.sites.map(s => [s.id, r2(s.x), r2(s.z), r2(s.r), r2(s.y || 0), s.kind === 'call' ? 1 : 0, s.what]) : undefined;
+export const workSnap = () => H.sites.some(s => !s.own) ? H.sites.filter(s => !s.own).map(s => [s.id, r2(s.x), r2(s.z), r2(s.r), r2(s.y || 0), KINDS.indexOf(s.kind), s.what]) : undefined;
 export function workGuest(list){
-  H.frame = (list || []).map(a => ({ id: a[0], x: a[1], z: a[2], r: a[3], y: a[4], kind: a[5] ? 'call' : 'beat', what: a[6] }));
+  H.frame = (list || []).map(a => ({ id: a[0], x: a[1], z: a[2], r: a[3], y: a[4], kind: KINDS[a[5]] || 'beat', what: a[6] }));
 }
-export const workInfo = () => ({ sites: H.sites, at: H.at && H.at.id, needle: H.t, mark: H.mark, rest: H.rest, crowd: H.crowd });   // (tests)
+export const workInfo = () => ({ sites: H.sites, at: H.at && H.at.id, needle: H.t, mark: H.mark, rest: H.rest, crowd: H.crowd, fill: H.fill, held: H.held });   // (tests)
 
 const crowded = () => {
   const p = playerPos();
@@ -52,35 +59,36 @@ function nearest(){
   return best;
 }
 const newMark = () => { H.mark = 0.3 + Math.random() * 0.45; H.t = 0; };
-function give(id, sec){
-  if (G.coopGuest){ if (net.role === 'guest' && connected()) send({ t: 'hw', i: id, w: r2(sec) }); return; }
-  H.bank.set(id, (H.bank.get(id) || 0) + sec);
+// (a guest's work is the host's to count, unless it is this screen's own)
+function give(s, sec){
+  if (G.coopGuest && !s.own){ if (net.role === 'guest' && connected()) send({ t: 'hw', i: s.id, w: r2(sec) }); return; }
+  H.bank.set(s.id, (H.bank.get(s.id) || 0) + sec);
 }
+const said = (p, word, col) => { if (!shared.endCam) floater(V3(p.x, p.y + 1.6, p.z), word, col); };   // (over his head, when the lens is behind it: else the bar says it)
+function call(s){ H.rest = 1; if (G.coopGuest && !s.own){ if (connected()) send({ t: 'hw', i: s.id, c: 1 }); } else H.calls.add(s.id); }
+const letGo = () => { H.held = false; };
+window.addEventListener('keyup', (e) => { if (e.key && e.key.toUpperCase() === INTERACT_KEY) letGo(); }, true);
+window.addEventListener('blur', letGo);
 function press(){
   const s = H.at;
   if (!s) return false;
   const p = playerPos();
-  if (s.kind === 'call'){
-    if (H.rest > 0) return true;
-    H.rest = 1;
-    if (G.coopGuest){ if (connected()) send({ t: 'hw', i: s.id, c: 1 }); } else H.calls.add(s.id);
-    sfx(660, 0.08, 'square', 0.05, 990);
-    return true;
-  }
+  if (s.kind === 'hold'){ if (!(H.rest > 0)) H.held = true; return true; }
+  if (s.kind === 'call'){ if (!(H.rest > 0)){ call(s); sfx(660, 0.08, 'square', 0.05, 990); } return true; }
   if (H.crowd) return false;   // a foe on top of you: F is your own
   if (H.rest > 0) return true;
   const off = Math.abs(H.t - H.mark);
   const q = off <= HAND.perfect ? 2 : off <= HAND.good ? 1 : 0;
-  give(s.id, q === 2 ? HAND.givePerfect : q ? HAND.give : -HAND.slip);
+  give(s, q === 2 ? HAND.givePerfect : q ? HAND.give : -HAND.slip);
   H.rest = HAND.rest; H.q = q;
   if (q){
     sfx(q === 2 ? 1180 : 860, 0.07, 'triangle', 0.06, q === 2 ? 1760 : 1100);
-    burst(V3(s.x, (s.y || 0) + 1.1, s.z), q === 2 ? 0xffe27a : 0x7bffae, q === 2 ? 12 : 6, 4, 3, 0.5);
-    if (q === 2){ floater(V3(p.x, p.y + 1.6, p.z), 'CLEAN', '#ffe27a'); if (S.reward) S.reward(0); }
-  } else { sfx(170, 0.14, 'sawtooth', 0.05, 90); floater(V3(p.x, p.y + 1.6, p.z), 'SLIPPED', '#ff9a8a'); }
+    if (!shared.endCam) burst(V3(s.x, (s.y || 0) + 1.1, s.z), q === 2 ? 0xffe27a : 0x7bffae, q === 2 ? 12 : 6, 4, 3, 0.5);
+    if (q === 2){ said(p, 'CLEAN', '#ffe27a'); if (S.reward) S.reward(0); }
+  } else { sfx(170, 0.14, 'sawtooth', 0.05, 90); said(p, 'SLIPPED', '#ff9a8a'); }
   return true;
 }
-onInteract(press, () => !!H.at && (H.at.kind === 'call' || !H.crowd));
+onInteract(press, () => !!H.at && (H.at.kind !== 'beat' || !H.crowd));
 
 on('hw', (m) => {
   if (net.role !== 'host' || typeof m.i !== 'string') return;
@@ -89,8 +97,8 @@ on('hw', (m) => {
   const last = H.asked.get(m.from) ?? -9;
   if (G.gt - last < HAND.ask && G.gt >= last) return;
   H.asked.set(m.from, G.gt);
-  if (m.c){ if (s.kind === 'call') H.calls.add(m.i); return; }
-  if (s.kind !== 'call' && Number.isFinite(m.w)) H.bank.set(m.i, (H.bank.get(m.i) || 0) + Math.max(-HAND.slip, Math.min(HAND.givePerfect, m.w)));
+  if (m.c){ if (s.kind !== 'beat') H.calls.add(m.i); return; }
+  if (s.kind === 'beat' && Number.isFinite(m.w)) H.bank.set(m.i, (H.bank.get(m.i) || 0) + Math.max(-HAND.slip, Math.min(HAND.givePerfect, m.w)));
 });
 
 // once a frame, after the objectives (host, solo or guest): this frame's spots, the needle and the prompt
@@ -100,10 +108,13 @@ export function updateWork(dt){
   for (const id of H.bank.keys()) if (!H.sites.some(s => s.id === id)) H.bank.delete(id);
   const s = nearest(), was = H.at && H.at.id;
   H.at = s;
-  if (s && s.id !== was){ newMark(); H.rest = s.kind === 'call' ? 0 : 0.25; H.q = null; }
-  if (s) H.crowd = s.kind !== 'call' && crowded();
+  if (!s || s.id !== was){ H.fill = 0; H.held = false; }
+  if (s && s.id !== was && s.kind === 'hold' && keys.f && shared.handsFull){ H.held = true; spendF(); }   // (F was down already, to move on: it is on this from here)
+  if (s && s.id !== was){ newMark(); H.rest = s.kind === 'beat' ? 0.25 : 0; H.q = null; }
+  if (s) H.crowd = s.kind === 'beat' && crowded();
   if (H.rest > 0){ if ((H.rest -= dt) <= 0) newMark(); }
-  else if (s && s.kind !== 'call' && !H.crowd){ H.t += dt / HAND.sweep; if (H.t > 1) newMark(); }
+  else if (s && s.kind === 'hold'){ const full = H.fill >= 1; H.fill = clamp(H.fill + dt * (H.held ? 1 / (s.time || HAND.hold) : -1 / HAND.back), 0, 1); if (H.fill >= 1 && !full) call(s); }
+  else if (s && s.kind === 'beat' && !H.crowd){ H.t += dt / HAND.sweep; if (H.t > 1) newMark(); }
   draw();
 }
 function draw(){
@@ -114,12 +125,13 @@ function draw(){
   const key = s ? s.kind + words + H.crowd + inputKeys(INTERACT_KEY) : '';
   if (key !== H.shown){
     H.shown = key;
-    if (s) el.innerHTML = '<div class="hnd-say">' + (H.crowd ? '<span>BEAT THEM BACK FIRST</span>' : '<kbd>' + inputKeys(INTERACT_KEY) + '</kbd><span>' + words + '</span>') + '</div>'
-      + (s.kind === 'call' ? '' : '<div class="hnd-bar"><i class="hnd-mark"></i><i class="hnd-core"></i><b></b></div>');
-    H.needle = el.querySelector('b'); H.markEl = el.querySelector('.hnd-mark'); H.coreEl = el.querySelector('.hnd-core');
+    if (s) el.innerHTML = '<div class="hnd-say">' + (H.crowd ? '<span>BEAT THEM BACK FIRST</span>' : (s.kind === 'hold' ? '<span>HOLD</span>' : '') + '<kbd>' + inputKeys(INTERACT_KEY) + '</kbd><span>' + words + '</span>') + '</div>'
+      + (s.kind === 'call' ? '' : s.kind === 'hold' ? '<div class="hnd-bar"><em></em></div>' : '<div class="hnd-bar"><i class="hnd-mark"></i><i class="hnd-core"></i><b></b></div>');
+    H.needle = el.querySelector('b'); H.markEl = el.querySelector('.hnd-mark'); H.coreEl = el.querySelector('.hnd-core'); H.fillEl = el.querySelector('em');
     el.classList.toggle('crowd', !!H.crowd); el.classList.toggle('call', !!s && s.kind === 'call');
   }
   el.classList.toggle('on', !!s && !G.cutscene);
+  if (s && H.fillEl) H.fillEl.style.width = (H.fill * 100).toFixed(1) + '%';
   if (s && H.needle){
     H.needle.style.left = (Math.min(1, H.t) * 100).toFixed(1) + '%';
     const w = (e, half) => { e.style.left = ((H.mark - half) * 100).toFixed(1) + '%'; e.style.width = (half * 200).toFixed(1) + '%'; };

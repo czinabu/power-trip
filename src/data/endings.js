@@ -10,6 +10,7 @@
 /* THE SHIP that comes for you. come: from its first pass to its feet on the ground · away, high: how far off and how high it
    starts · foot: from its middle to the lip of its ramp · zone: from there on to the middle of the landing zone · board: how
    near the lip counts as aboard · wait: how long it holds for the rest of a party · wash: how far its landing throws people */
+// (a mission's own pickup can say where it holds over the field at the end: hang: [x, height, z])
 export const PICKUP = {
   come: 5, away: 90, high: 42, foot: 7.4, zone: 3.6, r: 6.5, board: 2.3, wait: 9, wash: 8.5,
   guns: { every: 0.75, range: 20, dmg: 42 },            // it covers you while its ramp is down
@@ -28,6 +29,7 @@ export const FLOOD = { from: 72, to: 6.5, wait: 1.6, spd: 5.4, lead: 14, hurry: 
 export const FLOOD_LOOK = {
   lava: { deep: 0x5a1408, mid: 0xe2480e, hot: 0xffc24a, spit: 0xff8a2a, fog: 0x5a2616, title: 'THE FORGE IS GOING' },
   melt: { deep: 0x1c5c7c, mid: 0x54b4d4, hot: 0xeefcff, spit: 0xd8f4ff, fog: 0x9cc4d4, title: 'THE ICE IS GOING' },
+  fuel: { deep: 0x6a1c06, mid: 0xff7a1a, hot: 0xffe08a, spit: 0xffb050, fog: 0x4a2418, title: 'THE FUEL IS GOING' },   // (a freighter's, soaked into the salt and alight)
 };
 
 /* THE GUNSHIPS over a last stand. each: s between one and the next · spd, high: their run · step: m between their hits ·

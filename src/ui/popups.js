@@ -14,7 +14,7 @@
 // Every mode: the queue runs on a timer, not the play loop, so the sandbox, training, survival, the hub, missions and each
 // co-op screen (for its own notes) all keep the rule.
 
-import { G } from '../state.js';
+import { G, shared } from '../state.js';
 
 export const POPUPS = { gap: 0.6, maxWait: 20, bannerHold: 5, recut: 2, tick: 100 };   // s between one note and the next · s a reward waits for a lull at most · s a banner holds the queue at most · a note cut by a banner sooner than this (s) shows again after it · ms per check
 
@@ -28,7 +28,7 @@ const shown = (id) => { const el = document.getElementById(id); return !!el && e
 export const popupHooks = {
   bannerUp: () => shown('banner') && performance.now() - bannerAt.t < POPUPS.bannerHold * 1000,   // (a banner that stays up, a hold's count, stops holding after a while)
   riseUp: () => { const el = document.getElementById('forcetoast'); return !!el && el.classList.contains('on'); },
-  screen: () => G.mode !== 'play' || G.paused || G.cardUp || !!G.cutscene || G.skillSelect,
+  screen: () => G.mode !== 'play' || G.paused || G.cardUp || !!G.cutscene || G.skillSelect || shared.handsFull,   // (or a moment of the story with your hands full: game/held.js)
   lull: () => true,
 };
 
@@ -61,11 +61,13 @@ function pick(now){
   // info first (it is about the fight in hand), then the oldest reward that has its lull (or has waited long enough)
   const info = Q.findIndex(q => q.kind === 'info');
   if (info >= 0) return info;
+  if (now < (shared.unlockHold || 0)) return -1;   // (the story has the floor: game/snatch.js, trail.js, homecoming.js, a chapter's closing words)
   return Q.findIndex(q => popupHooks.lull() || now - q.t > POPUPS.maxWait * 1000);
 }
 
 function tick(){
   const now = performance.now();
+  if (cur && (G.cutscene || shared.handsFull)) popupYield();   // (a scene begins under it)
   if (cur && now >= cur.end){ cur.hide(); cur = null; freeAt = now + POPUPS.gap * 1000; }
   if (cur || !Q.length || now < freeAt) return;
   if (popupHooks.bannerUp() || popupHooks.riseUp() || popupHooks.screen()) return;

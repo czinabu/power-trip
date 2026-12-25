@@ -116,6 +116,7 @@ export const DUELS = {
   covert: {   // the Mando's story: VX-7 in the covert's hangar, with a foundling still unaccounted for
     jedi:  [[null, 'Jedi. Irrelevant. Foundling count aboard the ship: ten. One unaccounted for.']],
     mando: [[null, 'Foundling count aboard: ten. One unaccounted for. You will not prevent the count.'], ['THE ARMORER', 'One missing. Rook. Break that droid.']] },
+  'finding-day': [[null, 'Everything that falls on this salt is mine. That ship. That armour. You.'], ['ROOK', 'It\'s wearing my SHIP!']],   // the Mando's prologue: the Breaker, in the freighter's own plates
   breakout: {
     jedi:  [[null, 'Those were my prisoners, Jedi. I will have every one of them back.']],
     mando: [[null, 'You emptied my cells. I\'ll fill one with you.']] },
@@ -138,10 +139,11 @@ export const SCENES = {
   // the ARC trooper's prologue (data/missions.js order66): the Marshal breaks off into the jungle
   'marshal-escape': { shots: 'mark', actor: { jedi: MARSHAL, mando: MARSHAL },
     jedi: MARSHAL_LEAVES, mando: MARSHAL_LEAVES },
-  // the Mando's story: VX-7 breaks off in the covert's hangar, and takes Rook with it (data/missions.js covert)
-  'vx-escape': { shots: 'mark', actor: { jedi: INQ.mando, mando: INQ.mando },
-    jedi:  [['VX-7', 'Foundling acquired. Count complete. Withdrawing.'], ['ROOK', 'Let go of me!']],
-    mando: [['VX-7', 'Foundling acquired. Count complete. Withdrawing.'], ['ROOK', 'Let go of me! I said LET GO!']] },
+  // the Mando's prologue: the locker opens (data/missions-finding.js; its pictures: game/film-found.js)
+  found: { shots: 'film', empty: true,   // (empty: nobody holds a gun on a child)
+    trooper: [['THE BOY', 'None of you have a face.'], ['YOU', 'They\'re helmets.'], ['THE BOY', 'Can I have one?'], ['YOU', 'Can you run?']],
+    jedi:  [['THE BOY', 'Your friend doesn\'t have a face.'], ['YOU', 'It\'s a helmet.'], ['THE BOY', 'Can I have one?'], ['YOU', 'Can you run?']],
+    mando: [['THE BOY', 'You don\'t have a face.'], ['YOU', 'It\'s a helmet.'], ['THE BOY', 'Can I have one?'], ['YOU', 'Can you run?']] },
   // the ARC trooper's story: the Marshal breaks off at the war camp and in the canyon (data/missions.js warcamp, hunt)
   'marshal-camp': { shots: 'mark', actor: { jedi: MARSHAL, mando: MARSHAL },
     jedi: [['THE MARSHAL', 'Keep the camp, brother. I am keeping your Captain.']], mando: [['THE MARSHAL', 'Keep the camp, brother. I am keeping your Captain.']] },

@@ -256,6 +256,16 @@ export const CUT_ANGLE = {
   high: [[0.3, 0.18], [0.26, 0.06], [0.3, 0.18]],
   low:  [[-0.26, -0.54], [-0.26, -0.3], [-0.16, -0.14]],
   vert: 0.35,
+  // THE REVERSE GRIP takes a tuned cut whole instead of blending, so it carries its own lift and drop per key: [hand y,
+  // blade y]. `cut` for the cuts drawn at chest height, `rise` for the rising ones (they climb by themselves: lifted as
+  // far they'd pass over the head), `tuned` on top of the flat cuts that have a high or low take of their own (leftHigh,
+  // rightLow…), `form` further up at a high cut's strike for a form that leans in low. The fist does the climbing: its
+  // blade only stands square off the forearm.
+  rev: {
+    high: { cut: [[0.08, 0.04], [0.34, 0.22], [0.12, 0.02]], rise: [[0.05, 0], [0.2, 0.08], [0.04, 0]], tuned: [[0.02, 0], [0.2, 0.14], [0.06, 0.02]] },
+    low:  { cut: [[-0.06, -0.06], [-0.18, -0.1], [0, 0]], rise: [[-0.03, 0], [-0.2, -0.14], [-0.08, 0]], tuned: [[0, 0], [0, 0], [0, 0]] },
+    form: { shien: 0.14 },
+  },
   strings: {
     ataru:  [0, 225, 45, 180, 315, 135],   // Ataru: quick flat and diagonal cuts whipping side to side
     niman:  [135, 0, 225, 90, 315],        // Niman: round the clock, each cut flowing out of the last

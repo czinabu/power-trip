@@ -96,7 +96,7 @@ function nearestId(set, ang, h){
   return set[hid] ? hid : set[id] ? id : 'right';
 }
 function angleKeys(set, grip, ang, h){
-  if (grip !== 'regular') return set[nearestId(set, ang, h)];
+  if (grip !== 'regular'){ const id = nearestId(set, ang, h); return grip === 'reverse' ? reverseHeight(set[id], id, id, h) : set[id]; }
   const { id0, id1, t } = anchorsOf(ang);
   ang = ((ang % 360) + 360) % 360;
   const k0 = set[id0], k1 = set[id1], off = CUT_ANGLE[h];
@@ -107,6 +107,19 @@ function angleKeys(set, grip, ang, h){
     return { hand, blade: blade.normalize(), twist: p.twist + (q.twist - p.twist) * t };
   });
 }
+/* a reverse-grip cut's keys at the height it was aimed at (CUT_ANGLE.rev). `id` is the cut picked for the angle, before a
+   variant took its place: a high cut's variant is drawn at chest height, so it is lifted the whole way. */
+function reverseHeight(keys, kid, id, h, form){
+  const O = CUT_ANGLE.rev[h], own = HEIGHT_OWN[id] === h && kid === id;
+  if (!O) return keys;
+  return keys.map((p, j) => {
+    const [dy, by] = (own ? O.tuned : /^rise/.test(kid) ? O.rise : O.cut)[j], hand = p.hand.clone(), blade = p.blade.clone();
+    hand.y += dy; blade.y += by;
+    if (h === 'high' && j === 1) hand.y += CUT_ANGLE.rev.form[form] || 0;
+    return { ...p, hand, blade: blade.normalize() };
+  });
+}
+const HEIGHT_OWN = { leftHigh: 'high', rightHigh: 'high', leftLow: 'low', rightLow: 'low' };
 const OFF_KEYS = { fore: SWING_OFF.fore.map(V), back: SWING_OFF.back.map(V) };   // (data arrays → vectors once)
 const DEFLECTS = {};
 for (const g in SABER_DEFLECTS){ DEFLECTS[g] = {}; for (const z in SABER_DEFLECTS[g]) DEFLECTS[g][z] = SABER_DEFLECTS[g][z].map(p => ({ ...vecPose(p), flick: V(p.flick || [0, 0, 0]) })); }
@@ -362,18 +375,19 @@ export function swingPose(R, held, grip, form, sw){
     let kid = null, keys;
     if (own){
       kid = (fb && fb.keys && set[fb.keys]) ? fb.keys : angled ? nearestId(set, sw.pat.ang, sw.h) : set[pid] ? pid : 'right';
-      const spinning = (sw.spin && sw.spin.turns) || (fb ? fb.spin : fin && style.finisher.spin);
+      const picked = kid, spinning = (sw.spin && sw.spin.turns) || (fb ? fb.spin : fin && style.finisher.spin);
       const SK = SWING_SPIN_KEYS[grip];
       if (spinning && SK){
         const base = set[kid], dir = base[2].hand.x - base[0].hand.x >= 0 ? 'R' : 'L';
         if (set[SK[dir]]) kid = SK[dir];
       } else if (!(fb && fb.keys)) kid = variantOf(grip, kid, set);
-      keys = set[kid];
+      keys = grip === 'reverse' && angled && !spinning ? reverseHeight(set[kid], kid, picked, sw.h, form) : set[kid];
     } else keys = angled ? angleKeys(set, grip, sw.pat.ang, sw.h) : (set[pid] || set.right);
     const pf = fin && !fb && sw.pf;   // a PERFECT STRING's finisher: the same move, bigger (data/finishers.js PERFECT)
     // reach scales the chamber and follow-through out from the arc centre (committed forms swing bigger)
     // …and the strike lands with the arms out (anim/cut-curve.js)
-    const both = sw.regrip ? true : swingHands(style, sw, { fin });
+    // (a reverse-grip cut lifted to the head is the one hand's: the other arm would have to cross the face to reach the hilt)
+    const both = sw.regrip ? true : !(grip === 'reverse' && angled && sw.h === 'high') && swingHands(style, sw, { fin });
     // (not in the reverse grip: its blade stands square off the forearm, so a straight arm would point it at the floor)
     const scaled = keys.map((kf, i) => i === 1 ? { ...kf, hand: strikeReach(kf.hand.clone(), kf.blade, both, grip === 'reverse' ? 0 : style.extend ?? 1) } : { ...kf, hand: kf.hand.clone().sub(PIVOT).multiplyScalar(style.reach).add(PIVOT) });
     sw.anim = {
@@ -402,6 +416,9 @@ export function swingPose(R, held, grip, form, sw){
       sw.anim.offSrc = ok.map((kf, i) => i === 1 ? kf : { ...kf, hand: kf.hand.clone().sub(PIVOT).multiplyScalar(style.reach).add(PIVOT) });
       sw.anim.offRestG = offGuard(held, grip, form, G0, G0.ready);
     }
+    // (an overhead lifted to the head is the lead blade's: mirrored as high, the off arm would come down through the face)
+    else if (style.dual && grip === 'reverse' && angled && kid === 'forward' && sw.h === 'high')
+      sw.anim.offSrc = set.forward.map((kf, i) => i === 1 ? kf : { ...kf, hand: kf.hand.clone().sub(PIVOT).multiplyScalar(style.reach).add(PIVOT) });
     if (style.dual && dualIn(held)){
       sw.anim.dual = style.dual[og !== grip ? 'mixed' : grip] || style.dual.regular;
       sw.anim.hop += sw.anim.dual.hop || 0;

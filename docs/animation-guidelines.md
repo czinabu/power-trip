@@ -75,6 +75,9 @@ Reverse-grip rules (Shien always; Niman when the grip preference is reverse):
   alternates with a **hook** (fist thrown across at shoulder height, the blade in one flat sweep). The thrust
   alternates with an **overhand stab** (fist raised by the ear, then driven out before the collarbone, the
   blade straight out at the foe).
+- **They reach the height you aim at** (`CUT_ANGLE.rev` in data/stances.js): every reverse cut aimed at the head is lifted,
+  and every diagonal, overhead or rising one aimed at the legs is dropped, its variants too. A cut lifted to the head is
+  one-handed, so the off arm never crosses the face.
 - **Low cuts are real sweeps:** the hero crouches into them (`SWING_KEY_LOOK`), and the crouch and lean
   carry the near level blade round at knee height, clear of the floor.
 - **Spinning cuts** (`SWING_SPIN_KEYS`): a strafe or mid-string spin and a spinning finisher throw the arm straight out

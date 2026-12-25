@@ -56,6 +56,9 @@ import { litBlade } from './duel-draw.js';
 import { shipShots, dropShip } from './ship-shots.js';
 import { openingPicture, giantPicture, pictureAt, openFrom, pictureShot, gliding } from './first-picture.js';
 import { OPEN, GIANT } from '../data/first-picture.js';
+import { styleOf, KEY_LINES, KEY_FEEL } from '../data/scene-style.js';
+import { feelingOf } from '../data/feelings.js';
+import { camItself, CAM_SWAY } from '../data/camera-style.js';
 
 const hero = () => isGunner() ? 'mando' : 'jedi';
 const pick = (v) => v && typeof v === 'object' && !Array.isArray(v) ? (v[G.hero] !== undefined ? v[G.hero] : v[hero()]) : v;
@@ -741,6 +744,8 @@ function showShot(){
   if (C.one){ if (s.kind === 'goal') oneExit(); return; }   // (a scene without cuts frames its own way: oneLens)
   pickSide(s);
 }
+// the shot up now, for tests: which of how many, what it is of, and how its close-up comes in if it is the one (data/scene-style.js)
+export const shotNow = () => { if (!C.on) return null; const s = C.shots[C.i]; return { i: C.i, of: C.shots.length, kind: s.kind || '', on: s.on, key: s.key || null, styled: !!s.styled, line: s.line ? s.line[1] : '' }; };
 // what's on screen now, for the shot tools (tools/shots/cutscene.mjs)
 export const shotInfo = () => { if (!C.on) return ''; const s = C.shots[C.i], A = anchor(s.on);
   const f = (v) => v ? v.x.toFixed(1) + ',' + v.y.toFixed(1) + ',' + v.z.toFixed(1) : '-';
@@ -791,20 +796,24 @@ function crowded(s, side){
 }
 // the longest lens with a clear view of its subject from one side or the other; failing them all, whichever saw the most
 function pickSide(s){
-  if (s.same){ for (const k of ['from', 'to', 'side', 'fov', 'rig', 'tall0', 'base']) s[k] = s.same[k]; if (s.side) return; }   // (the same picture going on under the next words)
+  if (s.same){ for (const k of ['from', 'to', 'side', 'fov', 'rig', 'tall0', 'base', 'look', 'aside', 'shy']) s[k] = s.same[k]; if (s.side) return; }   // (the same picture going on under the next words)
   if (s.aim){ s.aim(s); return; }   // (it works out its own rig)
   if (s.tall && !s.tall0){
-    s.tall0 = s.tall; const A = anchor(s.on), sc = onActor(s.on) ? Math.max(1, A.scale || 1) : 1, two = s.kind === 'two', asp = camera.aspect;
+    s.tall0 = s.tall; const A = anchor(s.on), size = onActor(s.on) ? A.scale || 1 : 1, sc = s.key ? size : Math.max(1, size), two = s.kind === 'two', asp = camera.aspect;
     // (a narrow screen shows less to the sides: it takes in more height, so a face or the pair still fits across)
     let need = 0; if (two){ const p = playerPos(), b = C.actors[C.pair || 0]; need = (b && b.g ? Math.hypot(b.g.position.x - p.x, b.g.position.z - p.z) + 1.5 : 0) / asp; }
-    const tall = s.tall0.map(v => two ? Math.max(v, need) : v * sc * Math.max(1, 1.15 / asp)), list = two ? PAIR_LENSES : LENSES;
+    const tall = s.tall0.map(v => two ? Math.max(v, need) : v * sc * Math.max(1, 1.15 / asp)), list = s.lenses || (two ? PAIR_LENSES : LENSES);
     const from = s.from, to = s.to; let best = null;
+    // (a foe on the field's own body wears its helmet higher over the joint than the story's people do: a little more head room)
+    if (s.styled && onActor(s.on) && !C.actors[s.on === 'actor' ? 0 : s.on].kind){ s.look = { ...s.look, h: s.look.h + 0.1 }; tall[0] *= 1.08; tall[1] *= 1.08; }
     for (const fov of list){
-      s.from = [from[0], reach(tall[0], fov), from[2] * sc]; s.to = [to[0], reach(tall[1], fov), to[2] * sc]; s.base = null;
+      s.from = [from[0], reach(tall[0], fov), from[2] * size]; s.to = [to[0], reach(tall[1], fov), to[2] * size]; s.base = null;
       const k = placeShot(s, fov !== list[list.length - 1]);
       if (!best || k > best.k + 0.02) best = { k, from: s.from, to: s.to, side: s.side, fov };
       if (k > 0.97) break;
     }
+    // (no room for the style's own angle, or the close-up's: half as low, then the plain one, level with the eyes)
+    if (best.k < 0.9 && s.plain){ Object.assign(s, { plain: null, tall0: null, base: null, shy: true }, s.plain); pickSide(s); return; }
     s.from = best.from; s.to = best.to; s.side = best.side; s.fov = best.fov;
     if (two) headroom(s);
     keepLine(s);
@@ -879,7 +888,7 @@ function placeShot(s, exact){
     // face (a crate or a wall there swings it wider, or in closer)
     lookPoint(s.look, L);
     const sd = Math.sign(s.from[0]) || 1, h0 = s.from[2], h1 = s.to[2], d0 = s.from[1], near = s.to[1] / d0;
-    const eye = L.y - FACE.h * Math.max(1, anchor(s.on).scale || 1), at = [[L.x, eye - 0.1, L.z, HEAD], [L.x, eye + 0.3, L.z, 0], [L.x, L.y, L.z, 0]], people = (k) => { lensAt(s, k, 1, Q); return atLens(Q) + inWay(Q.x, Q.z, L, null); };
+    const eye = L.y - s.look.h * Math.max(1, anchor(s.on).scale || 1), at = [[L.x, eye - 0.1, L.z, HEAD], [L.x, eye + 0.3, L.z, 0], [L.x, L.y, L.z, 0]], people = (k) => { lensAt(s, k, 1, Q); return atLens(Q) + inWay(Q.x, Q.z, L, null); };
     let best = null, bestK = -9;
     search: for (const d of exact ? [d0] : [d0, d0 * 0.86, d0 * 0.72]) for (const a of [0.58, 0.8, 0.4, 1.05]) for (const side of [sd, -sd]){
       s.from = [a * side, d, h0]; s.to = [a * 0.82 * side, d * near, h1];
@@ -959,23 +968,49 @@ export function updateCutscene(){
   if (cl < 1) P.set(A.x + (P.x - A.x) * cl, oy + (P.y - oy) * cl, A.z + (P.z - A.z) * cl);
   if (P.y < 0.35 && !s.rig) P.y = 0.35;
   // a camera operator's hands: the lens breathes a little (more on a close-up, none on a locked-off shot)
-  const hand = s.still ? 0 : (s.fov && s.fov < 45 ? 0.022 : 0.012), T = now / 1000;
+  // (or stands stock still, or is carried: data/scene-style.js)
+  const T = now / 1000, S = s.styled ? styleOf(G.hero) : null, hand = s.still || S ? 0 : (s.fov && s.fov < 45 ? 0.022 : 0.012);
   P.x += Math.sin(T * 0.83) * hand; P.y += Math.sin(T * 1.13 + 1) * hand * 0.7; P.z += Math.sin(T * 0.71 + 2) * hand;
   L.x += Math.sin(T * 0.57 + 3) * hand * 0.6; L.y += Math.sin(T * 0.91 + 4) * hand * 0.5;
+  const roll = S ? carry(s, S, k, T) : 0;
   camera.position.copy(P);
   camera.lookAt(L);
+  if (roll) camera.rotateZ(roll);
   if (s.roll) camera.rotateZ(s.roll(C.t));   // (banking with a ship)
   // a prop still between the lens and the subject turns see-through (world/camblock.js): from the cut on, not a moment into the shot
   // (s.whole: framed by hand round what stands there, so all of it stays)
   if (s.picture || s.low) updatePropFade(P, pp.x, pp.y, pp.z, C.cut ? 1 : dt); else updatePropFade(P, L.x, L.y - 1, L.z, C.cut ? 1 : dt, s.whole ? Infinity : undefined);
   C.cut = false;
-  const fov = s.fov || 50;
+  const fov = s.key === 'snap' ? snapFov(s) : s.fov || 50;
   if (Math.abs(camera.fov - fov) > 0.02){ camera.fov = fov; camera.updateProjectionMatrix(); }
   // fade in from black at the start, out at the very end
   // (not when the last shot is the picture play comes in from)
   const total = C.shots.length - 1, last = C.i === total && s.t - C.t < CUT.fadeOut && !(s.picture && gliding());
   el.classList.toggle('fade', last);
   placeMark();
+}
+/* what a style does to a frame once the lens is on its mark: the subject off to the side (the open part of the frame on the side
+   they face), and the hands holding it. Both only turn the lens, by a share of the frame, so they read the same on any lens */
+const CD = new THREE.Vector3();
+function carry(s, S, k, T){
+  const d = CD.subVectors(L, P).length(), tall = 2 * d * Math.tan((s.fov || 50) * Math.PI / 360), l = Math.hypot(CD.x, CD.z) || 1, rx = -CD.z / l, rz = CD.x / l;   // (rx, rz: to the right of the frame)
+  let x = 0, y = 0, roll = 0;
+  if (s.aside){ const A = anchor(s.on), f = Math.sin(A.yaw) * rx + Math.cos(A.yaw) * rz; x = (s.aside[0] + (s.aside[1] - s.aside[0]) * k) * camera.aspect * Math.max(-1, Math.min(1, f * 3)); }
+  const h = S.hand && handheld();
+  if (h){
+    const t = T * S.hand.rate, m = S.hand.move * h * (s.key ? 0.6 : 1);
+    // (a slow drift, a step's bob and a small correction, none of them in time with another; and it finds its frame just after a cut)
+    x += m * (Math.sin(t * 0.9) * 0.6 + Math.sin(t * 2.3 + 1.3) * 0.3 + Math.sin(t * 4.1 + 0.4) * 0.12);
+    y += m * (Math.sin(t * 1.15 + 2) * 0.5 + Math.sin(t * 2.9 + 0.6) * 0.32 + Math.sin(t * 5.3) * 0.1) + m * 1.6 * Math.exp(-C.t * 5) * (C.i % 2 ? 1 : -1);
+    roll = S.hand.roll * h * (Math.sin(t * 0.7 + 1) * 0.7 + Math.sin(t * 1.9) * 0.3);
+  }
+  L.x += rx * x * tall; L.z += rz * x * tall; L.y += y * tall;
+  return roll;
+}
+// the zoom in on the key line: from the frame before it to the close-up, quick, and then it stays
+function snapFov(s){
+  const q = Math.min(1, C.t / KEY.snap), m = 1 + 0.8 * (1 - q) * (1 - q);
+  return 2 * Math.atan(Math.tan((s.fov || 50) * Math.PI / 360) * m) * 180 / Math.PI;
 }
 // who speaks, in the shot: a small mark over their head (hidden when they are out of the frame, or their head is up
 // against its top edge: a close-up already says who it is)
@@ -1009,7 +1044,7 @@ function placeMark(){
 // lag: how long the lens takes to catch up with each new framing (seconds; more is lazier)
 // talk: the most talk (seconds) a scene holds without cutting. People standing still for longer want cuts from face to face
 // alone: ...and nobody else of the squad this near (m): they'd keep stepping in front of the faces of an unbroken shot
-const ONE = { castOff: 1.25, drift: 3.0, back: 2.0, lag: 0.85, backLag: 0.5, walk: 1.5, talk: 12, alone: 10 };
+const ONE = { castOff: 1.25, drift: 3.0, back: 2.0, lag: 0.85, backLag: 0.5, walk: 1.5, talk: 12, alone: 10, near: 0.25 };
 const DIR = new THREE.Vector3(), TP = new THREE.Vector3(), TL = new THREE.Vector3();
 function smooth(o, k, to, st, dt){   // Unity's SmoothDamp on o[k] (its velocity in o[k + 'v'])
   const w = 2 / st, x = w * dt, e = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x);
@@ -1064,6 +1099,13 @@ function oneTarget(s, out){
   // a line holds while the lens creeps in a little (a still lens reads as a cut you didn't notice)
   const creep = 1 - 0.08 * Math.min(1, C.t / s.t);
   const sp = speaker >= 0 && C.actors[speaker];
+  // the key line (data/scene-style.js): in to the face of whoever says it, or of the hero hearing it, once the line is under way
+  if (s.key && C.t > s.t * ONE.near){
+    const f = sp && sp.g ? sp : null, q = f ? f.g.position : pp, o = f ? pp : b.g.position, k = f ? f.scale || 1 : 1, up = styleOf(G.hero).key.up;
+    const y = yawTo(q.x, q.z, o.x, o.z) + 0.5 * sd * (f ? -1 : 1), d = reach(1.05 * k, 30);
+    TP.set(q.x + Math.sin(y) * d, (f ? eyeOf(f) : eh) + up, q.z + Math.cos(y) * d); TL.set(q.x, f ? eyeOf(f) : eh, q.z);
+    return fromWorld(TP, TL, 30);
+  }
   if (sp && sp.g){   // over the hero's shoulder, on whoever speaks (in a group, turned toward that one)
     const Ys = yawTo(pp.x, pp.z, sp.g.position.x, sp.g.position.z);
     return orbit(Ys + sd * 2.3, 4.9 * creep, eh - O.py + 0.15, at(sp, 0.6), 44, sp);   // (aimed between them: the hero's head stays in frame)
@@ -1236,6 +1278,10 @@ function setShots(lines, plan, who2i, sideOf, where, open = true){
   });
   return shots;
 }
+// whose face shot s is a single of: an actor's place on set, 'hero', or null (the pair, or no words)
+const faceOn = (s) => s && s.line && s.tall && s.kind !== 'two' ? (onActor(s.on) ? (s.on === 'actor' ? 0 : s.on) : s.on === 'hero' ? 'hero' : null) : null;
+// who says shot s's line: an actor's place on set, 'hero', or null (a voice in the ear)
+const talker = (s) => s.comms ? null : s.speaker != null && s.speaker >= 0 ? s.speaker : s.line && onActor(s.on) ? (s.on === 'actor' ? 0 : s.on) : s.heroSpeaks || heroLine(s.line) ? 'hero' : null;
 /* CUT LIKE A FILM: a finished list of shots is cut again before it plays, by the rules an editor works to.
      · the cut to whoever speaks next comes a moment BEFORE the line on screen ends, on their face as they take it in, so
        the cut and the voice never fall together;
@@ -1245,12 +1291,10 @@ function setShots(lines, plan, who2i, sideOf, where, open = true){
    The side of the line is kept by the lens itself (placeShot). A split line is the same line on the subtitle and to a skip.
    shots: the scene's · foes: for each actor on set, is it a foe · main: who the hero is talking to when a line doesn't say */
 const FILM = { lead: 0.75, share: 0.24, long: 6.2, foeLong: 4.6, away: 1.5, loose: 1.35, tight: 0.88 };
-function filmCut(shots, foes, main = 0){
-  const face = (s) => s && s.line && s.tall && s.kind !== 'two' ? (onActor(s.on) ? (s.on === 'actor' ? 0 : s.on) : s.on === 'hero' ? 'hero' : null) : null;
-  // who says shot s's line: an actor's place on set, 'hero', or null (a voice in the ear)
-  const talker = (s) => s.comms ? null : s.speaker != null && s.speaker >= 0 ? s.speaker : s.line && onActor(s.on) ? (s.on === 'actor' ? 0 : s.on) : s.heroSpeaks || heroLine(s.line) ? 'hero' : null;
+function filmCut(shots, foes, main = 0, holos = []){
   // the same words under another picture
   const under = (pic, s, t) => ({ ...pic, line: s.line, comms: s.comms, speaker: typeof talker(s) === 'number' ? talker(s) : -1, heroSpeaks: talker(s) === 'hero', t, title: undefined, where: undefined });
+  const face = faceOn, key = keyShot(shots);
   // the sizes
   let since = 0, last = null;
   for (const s of shots){
@@ -1265,6 +1309,7 @@ function filmCut(shots, foes, main = 0){
   shots.forEach((s, i) => {
     const n = shots[i + 1], who = face(s), foe = typeof who === 'number' && foes[who];
     let mine = s, rest = s.t;
+    if (s === key){ out.push(...closeUp(s, talker(s), holos)); return; }
     // away to the listener and back, inside a long line
     if (who !== null && talker(s) === who && s.t >= (foe ? FILM.foeLong : FILM.long)){
       const other = who === 'hero' ? main : 'hero', side = who === 'hero' ? -Math.sign(s.from[0]) || 1 : Math.sign(s.from[0]) || 1;
@@ -1280,15 +1325,60 @@ function filmCut(shots, foes, main = 0){
     }
     // the next one's face, a moment before their line
     const nf = face(n);
-    if (s.line && nf !== null && nf !== who && !n.comms && !s.comms && !n.title && n.where === undefined && !n.walk && n.faceActor == null && rest > 2){
+    if (s.line && nf !== null && nf !== who && n !== key && !n.comms && !s.comms && !n.title && n.where === undefined && !n.walk && n.faceActor == null && rest > 2){
       const lead = Math.min(FILM.lead, rest * FILM.share), T = under(n, s, lead);
       T.k0 = 0; T.k1 = lead / (lead + n.t); T.kind = 'listen';
       n.same = T; n.k0 = T.k1; n.k1 = 1;
       mine.t -= lead; out.push(mine, T);
     } else out.push(mine);
   });
+  return dress(out);
+}
+/* THE CLOSE-UP. One line in a scene gets a face that fills the frame, and only one, so it means something: which is in
+   data/scene-style.js. A duel with nothing more to say gives it to the hero's eyes, the moment before the blades (kind 'ready') */
+function keyShot(shots){
+  const at = shots.filter(s => s.line && s.line[1] && s.tall && (s.kind === 'two' || faceOn(s) !== null));
+  const named = at.find(s => KEY_LINES.some(w => String(s.line[1]).includes(w))), eyes = shots.find(s => s.kind === 'ready');
+  if (named || eyes) return named || eyes;
+  let best = null, most = 0;
+  at.forEach((s, i) => {
+    const say = String(s.line[1]), v = (KEY_FEEL[feelingOf(s.line[0], say)] || 0) + i / at.length + (say.length < 60 ? 0.6 : 0) + (talker(s) === 'hero' ? 0.5 : 0) - (s.comms ? 0.8 : 0) - (i === 0 && at.length > 1 ? 0.7 : 0);
+    if (v > most){ most = v; best = s; }
+  });
+  return best;
+}
+// the key line's shots: the close-up itself, after the picture it had, if that was the pair or the line is a long one
+const KEY = { long: 4.6, first: 0.45, snap: 0.3 };   // (s · the share of the line before it · how long the zoom in takes)
+function closeUp(s, talks, holos){
+  const K = styleOf(G.hero).key, ghost = holos[talks], who = ghost ? 'hero' : s.kind === 'two' ? talks === null ? 'hero' : talks : null;
+  // (a line on the pair is said again as a single on whoever says it, or on the hero hearing it. There is little to read in
+  // a hologram's face: a call is a close-up of the hero hearing it too, bar a child's)
+  const one = who === null ? s : { ...(who === 'hero' ? onHero(s.line, 1, s.t, talks === 'hero') : overHero(who, s.line, 1, s.t)), comms: s.comms, faceActor: s.faceActor, speaker: typeof talks === 'number' ? talks : -1 };
+  const out = [], how = K.how === 'snap' && !handheld() ? 'cut' : K.how, split = ghost || s.kind === 'two' || how !== 'push' && s.t >= KEY.long;
+  let t = s.line ? s.t : Math.max(s.t, 1.6);
+  if (split){ const t0 = Math.max(1.6, s.t * KEY.first); out.push({ ...s, t: t0, k0: 0, k1: 0.5 }); t = Math.max(1.6, s.t - t0); }
+  out.push({ ...one, t, key: how, title: split ? undefined : s.title, where: split ? undefined : s.where, faceActor: split ? undefined : one.faceActor });
   return out;
 }
+// every shot of a face or of the pair, in the hero's own style of filming (data/scene-style.js)
+function dress(shots){
+  const S = styleOf(G.hero);
+  for (const s of shots){
+    if (!s.tall || !s.eye || s.styled) continue;
+    s.styled = true;
+    const Z = s.kind === 'two' ? S.pair : s.key ? S.key : S.single, up = Z.up, v = (a) => [a[0], a[1], a[2] + up];
+    s.plain = { from: s.from, to: s.to, look: s.look, lenses: null, aside: null, tall: s.tall, key: null };
+    s.lenses = s.key ? S.single.lenses.slice(0, 3) : Z.lenses;
+    s.from = v(s.from); s.to = v(s.to);
+    if (s.kind === 'two'){ s.from[0] = Z.turn[0]; s.to[0] = Z.turn[1]; s.look = { ...s.look, h: -Z.look }; s.tall = s.tall.map((n, i) => n * Z.tall[i]); }
+    else if (s.key){ s.tall = Z.tall.slice(); s.look = { ...s.look, h: -0.07 }; s.aside = Z.aside; }
+    else { s.tall = s.tall.map((n, i) => n * Z.tall[i]); s.aside = Z.aside; }
+    if (up < -0.5){ const half = (a) => [a[0], a[1], a[2] - up * 0.55]; s.plain = { from: half(s.from), to: half(s.to), look: s.look, lenses: s.lenses, aside: s.aside, tall: s.tall, plain: s.plain }; }
+  }
+  return shots;
+}
+// a camera in somebody's hands, how much of it the player wants: CAMERA SWAY, and none on COMFORT or with reduced motion
+const handheld = () => { const h = styleOf(G.hero).hand; return h && camItself('calm') ? Math.min(1.6, (G.camSway ?? CAM_SWAY) / CAM_SWAY) : 0; };
 // the end of a chapter's opening: the lens rises behind the hero and looks out over the field, and the objective comes up
 // (from wherever behind the hero has a clear line: a shop wall or a crate stack behind them swings the lens round, or in)
 // where the goal shot's lens comes down to: never under the head of a hero standing at ease, or a close one crops it
@@ -1423,6 +1513,7 @@ export function playOpening(id, title, own){
   let cut = false;
   C.building = actors.map(a => a.g);   // (the cast on set doesn't block the objective's view: rayClear)
   if (one){
+    const key = keyShot(shots); if (key) key.key = 'one';   // (no cut: the lens goes in to that face, and comes away after)
     // no wide shot and no cut to the objective: the title comes up as the lens drifts off the play camera, the objective
     // as it rises behind the hero, and last it settles back where the play camera sits (oneLens)
     const beat = (t, extra) => shot('hero', [0, 1, 1], [0, 1, 1], t, { on: 'hero', h: 1 }, extra);
@@ -1432,7 +1523,7 @@ export function playOpening(id, title, own){
   } else { shots.push(stage.goal ? goalShot(stage.goal, endYaw) : asPicture({ ...settle(), faceYaw: endYaw, dropCast: true }, endYaw)); cut = true; }
   C.building = null;
   if (stage.ship && !one && cut) shots[0].aim = null, shots.unshift(...shipShots(stage.ship, title, shots[0]));   // (on the way in, the hero's own ship: game/ship-shots.js)
-  const foes = actors.map(a => a.kind ? !!(castOf(a.name) && castOf(a.name).foe) : true), played = cut ? filmCut(shots, foes, who2i.size ? who2i.values().next().value : 0) : shots;
+  const foes = actors.map(a => a.kind ? !!(castOf(a.name) && castOf(a.name).foe) : true), played = cut ? filmCut(shots, foes, who2i.size ? who2i.values().next().value : 0, actors.map(a => !!a.holo && !little(a.name))) : shots;
   const ok = start({ key: 'open:' + id, shots: played, actors, face: first, one, keepYaw: endYaw, empty: !!stage.empty });   // (if it can't, start drops the cast it was given)
   if (ok && talk.length) G.talkStaged = id;
   return ok;
@@ -1529,10 +1620,10 @@ export function playScene(id, opts = {}){
   if (d.shots === 'mark' && opts.mark){
     const [mx, mz] = opts.mark;
     if (d.actor){ const r = pick(d.actor), pp = playerPos(); actors.push(makeActor(r, mx, mz, yawTo(mx, mz, pp.x, pp.z))); }
-    shots = actors.length ? [overShoulder(1.6), ...actorLines(lines.slice(0, 1)), ...heroLines(lines.slice(1)), settle()]
-                          : [shot('mark', [0.6, 6, 2.2], [0.4, 5, 2.0], 2.4, { on: 'mark', h: 1.0 }), ...heroLines(lines), settle()];
+    shots = actors.length ? filmCut([overShoulder(1.6), ...actorLines(lines.slice(0, 1)), ...heroLines(lines.slice(1)), settle()], [true])
+                          : filmCut([shot('mark', [0.6, 6, 2.2], [0.4, 5, 2.0], 2.4, { on: 'mark', h: 1.0 }), ...heroLines(lines), settle()], []);
   } else if (d.shots === 'film' && FILMS[id]) shots = [...FILMS[id](lines, filmShot), settle()];
-  else shots = [...heroLines(lines), settle()];
+  else shots = filmCut([...heroLines(lines), settle()], []);
   return start({ key: opts.key, shots, actors, face: actors.length ? 'actor' : opts.mark, mark: opts.mark ? { x: opts.mark[0], z: opts.mark[1] } : null,
                  onDone: opts.onDone, share: opts.share === false ? null : { k: 'scene', id, mark: opts.mark || null }, stage: opts.stage || null, empty: d.empty });
 }

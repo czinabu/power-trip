@@ -4,8 +4,9 @@
 // Measured on the lens each frame is drawn with, the frames stepped by hand with the drawing off (tools/stepped-page.mjs): it never
 // jumps, a touch gets the view back at once, whatever aims does it from the play view all along, the calm view never turns
 // the view, and COMFORT has neither. Where a giant stands over the place, the picture and a chapter's title tip up to it (src/world/giants.js).
+// A scene spends one real close-up, on one line, and is filmed in its hero's own way (src/data/scene-style.js).
 // Holding O turns the view to the objective and lets it back (src/game/look.js); on COMFORT it cuts there.
-//   npm run build && npm run smoke:camera            (HERO=jedi,mando runs just those heroes)
+//   npm run build && npm run smoke:camera            (HERO=jedi,mando runs just those heroes, ONLY=close the checks with that in their name)
 
 import { launchSimBrowser } from '../sim-browser.mjs';
 import { steppedPage } from '../stepped-page.mjs';
@@ -31,6 +32,16 @@ const install = () => {
   // in play, the view turned well away from the objective; and how far off the middle of the view a spot is
   const away = () => { covert(); run(20); GAME.shared.opening.stop(); run(400, () => GAME.look().spot); const s = GAME.look().spot; need(s, 'nowhere to look'); G.yaw = Math.atan2(s.x - P().x, s.z - P().z) + 2.2; player.lastHurt = -9; return { x: s.x, z: s.z }; };
   const bearing = (l, s) => { const d = Math.atan2(s.x - l.p.x, s.z - l.p.z) - Math.atan2(l.f.x, l.f.z); return Math.atan2(Math.sin(d), Math.cos(d)) * DEG; };
+
+  // a chapter's opening, every frame of it: the shot, the lens, and how much of the frame's height the hero's head takes
+  const film = (id) => {
+    if (G.cutscene) GAME.cutscene.skipScene(); GAME.startCampaign(); GAME.startChapter(GAME.chapters().findIndex(c => c.id === id)); G.mode = 'play'; run(20);
+    const go = document.querySelector('#chapcard.open [data-go]'); if (go) go.click(); run(60, () => G.cutscene); need(G.cutscene, 'no opening');
+    const F = [], head = camera.position.clone();
+    for (let i = 0; i < 6000 && G.cutscene; i++){ const l = frame(), s = GAME.cutscene.shotNow(); if (!s) break; player.rig.head.getWorldPosition(head); F.push({ ...l, ...s, up: l.p.y - head.y, share: 0.62 / (2 * l.p.distanceTo(head) * Math.tan(camera.fov / DEG / 2)) }); }
+    return F;
+  };
+  const TALK = { jedi: 'siege', mando: 'refuge', trooper: 'archive' };
 
   window.PLAYS = {
     'a new place opens on its picture'(){
@@ -63,6 +74,23 @@ const install = () => {
       const go = document.querySelector('#chapcard.open [data-go]'); if (go) go.click(); run(60, () => G.cutscene); need(G.cutscene, 'no opening');
       const L = run(255), up = pitch(L.at(-1)) - pitch(L[4]); GAME.cutscene.skipScene(); need(up > 5, 'it tipped up ' + up.toFixed(0) + ' degrees'); need(L[4].p.y - P().y < 2.2, 'from ' + (L[4].p.y - P().y).toFixed(1) + ' m up'); need(most(L.slice(4), moved) < 0.2, 'it jumps'); note('up ' + up.toFixed(0) + ' degrees');
     },
+    'one real close-up in a scene'(){
+      const F = film(TALK[G.hero]), K = F.filter(f => f.key), end = K.at(-1); need(K.length, 'none'); need(new Set(K.map(f => f.i)).size === 1, 'more than one');
+      const rest = Math.max(0, ...F.filter(f => !f.key && f.styled && f.on === 'hero').map(f => f.share)); need(end.share > 0.5, 'the face is ' + (end.share * 100).toFixed(0) + '% of the frame'); need(end.share - rest > 0.15, 'another is nearly as close: ' + (rest * 100).toFixed(0) + '%');
+      need(K.length > 100, 'it holds ' + K.length + ' frames'); note('"' + end.line + '" ' + (end.share * 100).toFixed(0) + '% of the frame, the rest at most ' + (rest * 100).toFixed(0) + '%');
+    },
+    'filmed in the hero\'s own way'(){
+      const F = film(G.hero === 'mando' ? 'siege' : TALK[G.hero]), S = F.filter(f => f.styled && !f.key), low = S.filter(f => f.on === 'hero').map(f => f.up), shake = (L) => L.slice(1).reduce((m, f, i) => f.i === L[i].i ? Math.max(m, turned(L[i], f)) : m, 0);
+      const two = (L) => shake(L.filter(f => f.kind === 'two')), sway = G.camSway;
+      if (G.hero === 'jedi') need(two(S) < 0.02, 'the lens on the pair moves ' + two(S).toFixed(3) + ' degrees a frame');
+      if (G.hero === 'mando') need(low.length && Math.max(...low) < -0.3, 'the lens is not under their eyes: ' + Math.max(...low).toFixed(2) + ' m');
+      if (G.hero === 'trooper'){
+        need(two(S) > 0.03 && two(S) < 0.6, 'the hands holding it: ' + two(S).toFixed(3) + ' degrees a frame'); let b, c; const was = G.camStyle;
+        try { G.camSway = 0; b = film('archive'); G.camSway = sway; G.camStyle = 'comfort'; c = film('archive'); } finally { G.camSway = sway; G.camStyle = was; }
+        for (const [L, n] of [[b, 'CAMERA SWAY off'], [c, 'COMFORT']]){ need(two(L) < 0.02, n + ' still sways ' + two(L).toFixed(3)); need(L.find(f => f.key).key === 'cut', n + ' still zooms'); }
+      }
+      note('on the pair, at most ' + two(S).toFixed(3) + ' degrees a frame');
+    },
     'O looks to the objective and back'(){
       const spot = away(), rest = run(30).at(-1), yaw = G.yaw; hold('o', true); const L = run(60), there = L.at(-1), off = Math.abs(bearing(there, spot)); need(off < 4, 'it ended up ' + off.toFixed(0) + ' degrees off');
       need(G.yaw === yaw, 'it turned the hero'); need(turned(rest, lens()) < 0.5, 'what aims, aims from the look'); need(document.body.classList.contains('looking'), 'the HUD never heard');
@@ -91,6 +119,7 @@ const browser = await launchSimBrowser(), errors = []; let failed = 0, ran = 0;
 for (const hero of (process.env.HERO || 'jedi,mando,trooper').split(',')){
   const page = await steppedPage(browser, hero, errors); await page.evaluate(install);
   for (const name of await page.evaluate(() => Object.keys(PLAYS))){
+    if (process.env.ONLY && !name.includes(process.env.ONLY)) continue;
     const t0 = Date.now(), e0 = errors.length, r = await page.evaluate(n => playOne(n), name), bad = !r.ok || errors.length > e0; ran++; if (bad) failed++;
     console.log((bad ? 'FAIL ' : 'ok   ') + hero.padEnd(8) + name.padEnd(40) + r.say + '  [' + ((Date.now() - t0) / 1000).toFixed(1) + ' s]');
     if (errors.length > e0) console.log('     ' + [...new Set(errors.slice(e0))].slice(0, 2).join('\n     ').slice(0, 900));

@@ -196,6 +196,11 @@ export const S = {
   },
   // a shot dying on a deflector: a foe's shield, the trooper's bubble, a team's dome
   shieldHit: (pos) => { if (!tooSoon('field', 0.03)) hit('bolt', 'field', { pos, verb: 0.12 }); },
+  // a field as big as a room going down for good (the throne's: game/throne.js)
+  shieldDown: (pos) => {
+    T({ pos, type: 'sawtooth', f: 240, f2: 34, g: 0.12, a: 0.01, d: 1.3, filt: { type: 'lowpass', f: 1900, f2: 160 }, verb: 0.5, pri: 2 });
+    T({ pos, type: 'sine', f: 88, f2: 26, g: 0.3, a: 0.01, d: 1.1, pri: 2 }); N({ pos, g: 0.1, a: 0.01, d: 0.8, filt: { type: 'bandpass', f: 2600, f2: 380, q: 1.1 }, verb: 0.5 });
+  },
   // ── the Force ── (layered: audio/force.js; push and pull: a heavy, bassy gust of wind). pos = a foe's or a partner's
   // power, placed in the world; none = your own
   push: (pos) => FX.push(pos),

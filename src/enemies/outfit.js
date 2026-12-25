@@ -9,6 +9,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import npcUrl from './npc.glb?url';
 import { readStrands } from '../player/model/hair.js';
+import { childFace } from '../player/model/child.js';
 
 // how wide the dressed body stands (tools/blender/npc.py SHX, HIPX): the shoulder joints and the hips, out from the spine
 export const FIT = { shx: 0.29, hipx: 0.125 };
@@ -53,15 +54,26 @@ const pieces = (set, parts) => SETS[set].filter(P => parts.includes(P.part)).map
 
 /* dress a design: the set's pieces of these parts, hung on `joints` ({ body, chest, head, thighL … handR }: design
    groups). recolour(key, piece) can change a piece's colour key, or drop the piece (false). A part whose joints aren't all given is an error.
-   (A joint's group may be scaled: what hangs from it is broader or slighter for it, enemies/mesh.js dress) */
-export function wear(k, set, parts, joints, recolour = null){
+   (A joint's group may be scaled: what hangs from it is broader or slighter for it, enemies/mesh.js dress)
+   child: the head's pieces are a child's (player/model/child.js), its face joints standing where facePoint puts them */
+export function wear(k, set, parts, joints, recolour = null, child = false){
   for (let P of pieces(set, parts)){
     let on = joints;
+    if (child) P = young(P);
     if (P.key === 'hair' && LONG.has(P.part)){ P = loosen(P); on = { ...joints, ...hairBands(k, joints.head, P.lines, P.part, P.gaps) }; }   // (loose: enemies/loosehair.js. A Sith's skirts are a 'long' part too, and no hair)
     const key = recolour ? recolour(P.key, P) : null;
     if (key !== false) k.piece(key || P.key, P, on);
   }
 }
+function young(P){
+  if (P.young) return P.young;
+  const head = P.rest[P.joints.indexOf('head')], v = new THREE.Vector3();
+  const again = src => { const g = src.clone(), p = g.attributes.position; for (let i = 0; i < p.count; i++){ childFace(v.fromBufferAttribute(p, i).sub(head)).add(head); p.setXYZ(i, v.x, v.y, v.z); } return g; };
+  const geo = toCreasedNormals(again(P.geo).scale(100, 100, 100), 2.6).scale(0.01, 0.01, 0.01);   // (no hard line on it but the ink)
+  return (P.young = { ...P, geo, hull: P.hull && again(P.hull), rest: P.rest.map((r, i) => /^(jaw|lids)$/.test(P.joints[i]) ? new THREE.Vector3(...facePoint(r.clone().sub(head).toArray())).add(head) : r) });
+}
+// where a face's own joint stands on a child's head (the lids go with the eyes, out to either side of their joint)
+export function facePoint([x, y, z]){ const v = childFace({ x: y > 0.14 ? 0.0405 : x, y, z }); return [x, v.y, v.z]; }
 /* LONG HAIR hangs from strands of its own (enemies/loosehair.js), fewer than a hero's: the piece again, skinned to them */
 const LONG = new Set(['long', 'waves', 'locs']), STRANDS = { n: 9, levels: 5, from: 0.115 };   // (from: hanging from over the ears, so it can go over a collar that stands high)
 function loosen(P){

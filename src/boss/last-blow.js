@@ -123,6 +123,7 @@ function toWait(){
   if (runEnds()) recordWin();   // (the last fight of a campaign is won here: kept now, however long he is left kneeling)
   const F = LB.fates[L.def.id];
   L.fate = F ? fateChoice(L.def.id) : null;
+  const first = L.fate && L.fate.first ? L.fate.first.map(([who, say]) => ({ who, say })) : [];   // (what the hero has to say to him, before anybody is asked anything)
   if (L.guest) return;   // (the host says when)
   if (!groupVote() || !L.fate){ arm(true, !!L.fate && !groupVote()); }
   else askFate(L.fate, (key) => {   // co-op: everyone picks on their own card first
@@ -132,8 +133,8 @@ function toWait(){
   // whoever the story asks through says it while he kneels there (in co-op it is on everyone's card)
   if (L.fate && !groupVote()){
     const who = L.fate.who || storyVoice();
-    comms(storyWords(L.fate.lines).map(say => ({ who, say })), { now: true, tag: 'lastblow' });
-  }
+    comms([...first, ...storyWords(L.fate.lines).map(say => ({ who, say }))], { now: true, tag: 'lastblow' });
+  } else if (first.length) comms(first, { now: true, tag: 'lastblow' });
 }
 function arm(strike, mercy){
   L.armed = true; L.t = 0; L.can = { strike, spare: mercy };

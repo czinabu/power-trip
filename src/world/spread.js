@@ -134,8 +134,8 @@ export function spreadBuilt(S, W, mark){
   liveMoved();
 }
 
-/* number pairs in a mission's data that are not places on the floor (angles, timings, ranges) */
-export const NOT_PLACES = ['level', 'from', 'lanes', 'every', 'pace', 'spd', 'dmg', 'first', 'len', 'w', 'r0', 'aim', 'period', 'a', 'marks', 'parts'];
+/* number pairs in a mission's data that are not places on the floor (angles, timings, ranges, a frame of its own: `told`) */
+export const NOT_PLACES = ['level', 'from', 'lanes', 'every', 'pace', 'spd', 'dmg', 'first', 'len', 'w', 'r0', 'aim', 'period', 'a', 'marks', 'parts', 'told'];
 
 /* a copy of `o` with every place in it ([x, z, …]: a start, a zone, a console, a path) passed through f(x, z) */
 export function mapPlaces(o, f){

@@ -164,6 +164,16 @@ import './ui/zone-ui.js';   // the waystone panel in an open zone
 import { updateZoneMap, openZoneMap, closeZoneMap, zoneMapInfo } from './ui/zone-map.js';   // an open zone's minimap and full map (M)
 import { HUBS, ALL_WINGS } from './data/hub.js';
 import { updateOnSet, onSetFigures } from './game/onset.js';
+import { findingInScene, findingApi } from './game/finding.js';
+import { wordState } from './game/word.js';
+import { snatchApi } from './game/snatch.js';
+import { trailApi } from './game/trail.js';
+import { updateKeepsake, keepsakeApi } from './game/keepsake.js';
+import { updateThrone, throneState } from './game/throne.js';
+import { updateHomecoming, homeApi } from './game/homecoming.js';
+import { heroHeld } from './game/held.js';
+import { callState } from './game/throne-calls.js';
+import './game/film-throne.js';
 import { updateAftermath, calmOn, calmTarget } from './game/aftermath.js';
 import { updateDoorway, doorState, goThrough, doorDark, setPaint, holdPicture, liftFade } from './world/doorway.js';
 import { CALM_CFG } from './data/calm.js';
@@ -289,6 +299,10 @@ function tick(ts){
   updateZone(G.paused || G.skillSelect ? (coopLive() ? rawDt : 0) : rawDt);   // an open zone: its streets streamed in and out, its waystones and districts (game/zone.js) (in a shared zone the host's patrols run on behind a card)
   updateZoneMap(rawDt);   // ...and its minimap and full map (ui/zone-map.js)
   updateOnSet(G.paused || G.skillSelect || G.cutscene ? 0 : rawDt);   // the story's voice, staying on the field after a chapter's opening (game/onset.js)
+  findingInScene();   // ...and Rook, who steps off it while a scene has him (game/finding.js)
+  updateKeepsake(G.paused || G.skillSelect ? 0 : rawDt);   // his bucket, on the Mandalorian's belt until it goes back on him (game/keepsake.js)
+  updateThrone(G.paused || G.skillSelect ? 0 : rawDt);   // the last chapter's throne: who sits on it, who stands beside it, and the shield over them (game/throne.js)
+  updateHomecoming(rawDt);   // ...and the way home from it: the walk up to him, and the forge a season later (game/homecoming.js)
   updateTutorial(G.paused || G.skillSelect || G.cutscene ? 0 : dt);   // the training lessons, and the unlock drills in a real run
   updateFoes();
   updateWaits();          // who a shared run is waiting on between chapters (net/waits.js)
@@ -318,7 +332,7 @@ function tick(ts){
   updateRoutes(frozen ? 0 : dt);   // the hero's own way through the map: the high line, the Force path, the squad's positions (game/routes.js)
   updateBarks(G.paused || G.skillSelect ? 0 : rawDt, G.mode === 'play' && !G.cutscene && !G.paused && !G.skillSelect && !showcaseActive());   // mid-fight lines over the speakers' heads (fx/barks.js)
   // squadmates, foes, a boss or a partner standing between the lens and the hero turn see-through (world/charfade.js)
-  { const pp = player.group.position; updateCharFade(camera.position, pp.x, pp.y, pp.z, shared.lensCut ? 1 : rawDt, G.mode === 'play' && (!G.cutscene || shared.opening.shot) && !G.paused && !G.sbPlan && !G.sbMenu && !killCamOn(), duelFoe(pp)); shared.lensCut = false; }
+  { const pp = player.group.position; updateCharFade(camera.position, pp.x, pp.y, pp.z, shared.lensCut ? 1 : rawDt, G.mode === 'play' && (!G.cutscene || shared.opening.shot) && !heroHeld() && !G.paused && !G.sbPlan && !G.sbMenu && !killCamOn(), duelFoe(pp)); shared.lensCut = false; }
   MUSIC.updateState();   // adaptive score follows the fight (menu → combat → boss surge → victory/death)
   updateAudio(rawDt);    // saber hum, jetpack, flamethrower, ambience, muffle
   // the blades' streaks last of all, off every blade where it is now (posed, cut-scened, framed), so a streak never
@@ -387,6 +401,10 @@ import { startParts, lastPart } from './enemies/duel-parts.js';   // (for tests 
 import { queueMeditation } from './game/meditation.js';
 import { queueAbilityCards, abilityCardUp } from './ui/ability-card.js';
 Object.assign(window.GAME, { meditation: { queue: queueMeditation }, abilityCards: { queue: queueAbilityCards, up: abilityCardUp } });   // a form learned in a run: the unlock card and the loadout (game/meditation.js), for tests
+Object.assign(window.GAME, { finding: findingApi, word: { state: wordState } });   // the day you found Rook, and Rook himself (game/finding.js, game/rook.js), for tests
+Object.assign(window.GAME, { home: homeApi });   // the end of the Mandalorian's story (game/homecoming.js), for tests
+Object.assign(window.GAME, { trail: trailApi });   // what he leaves behind him on the way (game/trail.js)
+Object.assign(window.GAME, { snatch: snatchApi, keepsake: keepsakeApi, throne: throneState, throneCalls: callState });   // and the day it took him (game/snatch.js), and what he left (game/keepsake.js)
 Object.assign(window.GAME, { onSet: onSetFigures, calm: { on: calmOn, target: calmTarget, cfg: CALM_CFG } });   // the story's voice on set (game/onset.js) and the calm after a chapter (game/aftermath.js), for tests
 Object.assign(window.GAME, { popups: { push: pushPopup, up: popupUp, waiting: popupsWaiting, toast: upToast, banner: showBanner, cfg: POPUPS } });   // one pop-up at a time (ui/popups.js), for tests
 Object.assign(window.GAME, { clearComms, updateComms, commsBusy, storyBeat, comms, doorState, calmOn, calmTarget, goThrough, doorDark, waitingUp, voteState });   // the story's voice lines (game/story.js), for tests
@@ -432,7 +450,7 @@ Object.assign(window.GAME, { buildArena, findClearSpawn, edgeSpawn, mapLevels: (
   hall: TRAINING_LEVELS.jedi, forge: TRAINING_LEVELS.mando, dojo: SANDBOX_LEVELS.jedi, throne: SANDBOX_LEVELS.mando,
   refuge: MISSIONS.refuge.level, pursuit: MISSIONS.pursuit.level, prison: byLayout('prison'), pens: MISSIONS.pens.level, jedhaNight: MISSIONS['jedha-night'].level,
   hangar: byLayout('hangar'), approach: MISSIONS['strike-exegol'].level,
-  outpost: { ...LEVELS[0], layout: 'outpost', arena: 60 }, covert: MISSIONS.covert.level,   // (the Mando's story: data/campaign-mando.js)
+  outpost: { ...LEVELS[0], layout: 'outpost', arena: 60 }, covert: MISSIONS.covert.level, crashnight: MISSIONS.finding.level, saltflats: MISSIONS['finding-day'].level,   // (the Mando's story: data/campaign-mando.js)
   jungle: MISSIONS.order66.level, shipyard: { ...LEVELS[0], layout: 'shipyard', arena: 84 }, garrison: MISSIONS.killhouse.level, frigate: MISSIONS.chipfiles.level,   // (the ARC trooper's story: data/campaign-trooper.js)
   kamino: MISSIONS.drowned.level, chipworks: MISSIONS.chipworks.level, warcamp: MISSIONS.warcamp.level, canyon: MISSIONS.hunt.level, relay: MISSIONS.broadcast.level,
   barge: MISSIONS.gallows.level, holdfast: MISSIONS.holdfast.level, citadel: { ...LEVELS[2], layout: 'citadel', arena: 64 },

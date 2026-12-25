@@ -19,6 +19,7 @@ export const CAPTIONS = {
   incoming: ['Shell coming down', 'warn'],
   mine:    ['Mine tripped', 'warn'],
   roar:    ['Roar', 'warn'],
+  knock:   ['Three knocks'],
   shot:    ['Blaster fire', 'far'],
   boom:    ['Explosion', 'far'],
 };

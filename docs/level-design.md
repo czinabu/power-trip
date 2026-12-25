@@ -206,6 +206,9 @@ The older missions' twists are listed at the top of `game/twists.js`. Rules for 
 `npm run smoke:moments` plays all of these (each mission once, the heroes taking turns; `HERO=jedi,mando,trooper` for every hero in
 every one). `npm run smoke:coop-moments` plays them as two, and `npm run smoke:twists` runs the older ones.
 
+The Mandalorian's own moments (`calls`, `plates`, `tells`, the snatch, the trail, the throne and the way home) are one thread through
+his whole story. How they are built, and what they leave behind for another hero's, is in `docs/story-in-play.md`.
+
 ## A route for each hero (`data/routes.js`, `world/routes.js`, `game/routes/`)
 
 The same map plays differently with each hero, because each has a way through it that the other two can't take. All three
@@ -228,7 +231,10 @@ Coming down among foes off your own route catches them out, once an objective or
 - **Nobody needs one.** They are a faster or stronger way to do what can be done on foot. Never put an objective, a pickup
   or a secret where only one hero can get to it.
 - **Where there are none** (`NO_ROUTES`, and `none` in a plan): the long chase, the hubs, the heroes' own ships, the open
-  zones, and the missions that are only a duel.
+  zones, the missions that are only a duel, and one that says `routes: false` (the Mandalorian's prologue, where the story
+  has the floor).
+- **Ground that has to be seen whole** (`clear: [[ax, az, bx, bz, half width], …]` on a mission): no mast, no stone and no cable
+  over that lane. The scrap yard's keeps them off the arrow Rook left there, which is read from the air.
 - **The masts and stones are there for every hero**, so two heroes share one map. Only the marks and the use are each hero's
   own. A training room has its own hero's alone (`roomPlan`), and each hero has a lesson on theirs (`data/tutorial.js`:
   `path`, `line`, `posts`).

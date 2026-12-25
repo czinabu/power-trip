@@ -173,6 +173,8 @@ const DUELISTS = [
     lore: 'Works the forge, and anyone who gets in the way.' },
   { id: 'avalanche', name: 'THE AVALANCHE', foe: 'brute', tint: 0xc8d4e0, scale: 1.3, kicker: 'THE TRENCH LINE', threat: 4,
     lore: 'Comes down the trench line just like the name says.' },
+  { id: 'breaker', name: 'THE BREAKER', foe: 'brute', tint: 0xb8643a, scale: 1.12, kicker: 'SALT PICKER · ORVANE', threat: 3,
+    lore: 'Strips whatever falls on the salt flats, and wears the best of it.' },
   { id: 'houndmaster', name: 'THE HOUNDMASTER', foe: 'lancer', tint: 0x6a5a3a, scale: 1.12, kicker: 'THE MAGISTRATE\'S HUNTER', threat: 4,
     lore: 'Hunts for the Magistrate, pike first.' },
   { id: 'outrider', name: 'THE OUTRIDER', foe: 'lancer', tint: 0x6a7a3a, scale: 1.15, kicker: 'THE EXTRACTION', threat: 4,

@@ -82,8 +82,9 @@ export const LANDMARKS = {
   citadel: { base: 80, mats: { a: 'iron', b: 'ironD', dark: 'ironD', trim: 'rust', glow: 'molten', metal: 0.7 }, pieces: [
     { kind: 'statue', at: [-21, -31], h: 30, face: 0, mats: { a: 'iron', b: 'beskar', dark: 'ironD', trim: 'cloth', glow: 'fire', metal: 0.7 } },   // the Magistrate's iron colossi either side of the throne
     { kind: 'statue', at: [26, -30], h: 30, face: 0, mats: { a: 'iron', b: 'beskar', dark: 'ironD', trim: 'cloth', glow: 'fire', metal: 0.7 } },
-    { kind: 'stack', at: [3, 20], h: 32, r: 3.0 },                 // the furnace stacks over the yard
+    // (nothing this tall down the middle: the throne is what you see from the moment you walk in)
+    { kind: 'stack', at: [20, 27], h: 32, r: 3.0 },                // the furnace stacks over the yard
     { kind: 'stack', at: [-16, 24], h: 28, r: 2.8 },
-    { kind: 'building', style: 'keep', at: [1, -24], ax: 1, h: 40, w: 6.5, d: 5, podium: 14, mats: { a: 'ironD', b: 'iron', dark: 'ironD', trim: 'rust', glow: 'molten', metal: 0.6 } },   // the Magistrate's keep behind the throne
+    { kind: 'building', style: 'keep', at: [28, -3], ax: 0, front: -1, h: 40, w: 6.5, d: 5, podium: 14, mats: { a: 'ironD', b: 'iron', dark: 'ironD', trim: 'rust', glow: 'molten', metal: 0.6 } },   // the Magistrate's keep, along the east wall
   ] },
 };

@@ -6,11 +6,13 @@
 //   · SWAY — a topknot and the Mando's belt gear swing and lag as the body
 //     moves, springs driven by how fast the head or hips travel and turn (sway; hair that hangs is hair.js, gearSway)
 //   · EXPRESSION — the Jedi's brows and jaw: a level frown at rest, knitted and jaw set through a swing or a cast,
-//     brows up and mouth open on a hit, the jaw working through a line he speaks in a cutscene (express)
+//     brows up and mouth open on a hit; in a cutscene the feeling and the words of the line (express, anim/acting.js)
 //   · HANDS — each hand eases toward the grip it's asked for: 1 a fist round a hilt or a blaster, 0 a flat open
 //     palm (a Force push), between them a relaxed hand or a hooked claw (jedi.js hand, curlHand)
 
 import { curlHand } from './jedi.js';
+import { poseFace } from './face.js';
+import { eyesOf } from '../anim/acting.js';
 import { saberFistAt } from './weapons.js';
 import { stepWear } from './wear.js';
 import * as THREE from 'three';
@@ -27,10 +29,12 @@ export function blink(target, dt){
   if (B.t <= 0){ B.k = 0.14; B.t = B.twice ? 0.22 : 2.2 + Math.random() * 3.5; B.twice = !B.twice && Math.random() < 0.2; }
   B.k = Math.max(0, B.k - dt);
   const shut = B.k > 0 ? Math.sin(B.k / 0.14 * Math.PI) : 0;
+  const F = target.face, act = target.acting, wide = (F ? F.h * 0.45 - F.e * 0.1 : 0) + (act && !act.idle ? act.E.lid * (act.E.lid > 0 ? 0.3 : 0.5) : 0);   // (a hit throws them wide, a strain narrows them: express)
   for (const head of R.head.children){
-    const lids = head.userData.lids;
+    const U = head.userData, lids = U.lids;
     // (Blender's lids roll down over the eyeball; the code-built ones, and other heroes', stretch)
-    if (lids) for (const l of lids) if (l.userData.roll) l.rotation.x = l.userData.roll[0] + (l.userData.roll[1] - l.userData.roll[0]) * shut; else l.scale.y = OPEN + (1 - OPEN) * shut;
+    if (lids) for (const l of lids) if (l.userData.roll){ const open = l.userData.roll[0] - wide; l.rotation.x = open + (l.userData.roll[1] - open) * shut; } else l.scale.y = OPEN + (1 - OPEN) * shut;
+    if (U.teeth) U.teeth.position.y = 0.008 * (1 - Math.min(1, U.jaw.rotation.x / 0.04));
   }
 }
 
@@ -106,6 +110,7 @@ function sway(target, dt){
 
 /* ---------- expression: the Jedi's brows and jaw ----------
    want: { effort 0..1 (a swing, a cast), hurt 0..1 (just hit), talk (speaking a line) } */
+const _m = [0, 0, 0, 0, 0], NONE = { jaw: 0 }, STILL = { x: 0, y: 0 };
 export function express(target, dt, want){
   const R = target.rig;
   if (!R || !(dt > 0)) return;
@@ -113,15 +118,22 @@ export function express(target, dt, want){
   const ease = (c, w, r) => c + (w - c) * Math.min(1, dt * r);
   E.e = ease(E.e, want.effort || 0, 10); E.h = ease(E.h, want.hurt || 0, 18); E.t = ease(E.t, want.talk ? 1 : 0, 8);
   if ((E.sylT -= dt) <= 0){ E.syl = E.t > 0.1 ? 0.3 + Math.random() * 0.7 : 0; E.sylT = 0.07 + Math.random() * 0.08; }
-  E.jaw = ease(E.jaw, Math.max(E.h * 0.35, E.e * 0.08, E.t * E.syl * 0.22), 22);
+  // a line it is acting out (anim/acting.js) says what the mouth does; anyone else who talks makes shapes at random
+  const A = target.acting && !target.acting.idle ? target.acting : null, m = A ? A.m : _m, X = A ? A.E : NONE;
+  if (m === _m){ const s = E.t * E.syl; _m[0] = s; _m[1] = s * 0.3; _m[2] = E.syl > 0.75 ? s * 0.5 : 0; _m[3] = 0; _m[4] = 0; }
+  E.jaw = ease(E.jaw, Math.max(E.h * 0.22, E.e * 0.08, m[0] * 0.13, X.jaw * 0.13), A ? 30 : 22);
   for (const head of R.head.children){
     const U = head.userData;
     if (U.jaw) U.jaw.rotation.x = E.jaw;
+    if (U.muscles) poseFace(U, X, m, A ? eyesOf(A) : STILL, E.jaw);
     if (U.brows) for (const b of U.brows){
       const r = b.userData.rest;
       // effort: the inner ends come down and together; hurt: the brows jump up
-      b.position.y = r.y - E.e * 0.006 + E.h * 0.008;
-      b.rotation.z = r.z + r.side * (E.e * 0.22 - E.h * 0.3);
+      const lift = A ? X.brow * 0.0085 + A.w * 0.0018 : 0;   // (and they lift a little on a word that matters)
+      if (r.x === undefined) r.x = b.position.x;
+      b.position.y = r.y - E.e * 0.006 + E.h * 0.008 + lift;
+      b.position.x = r.x - r.side * (X.knit || 0) * 0.0035;
+      b.rotation.z = r.z + r.side * (E.e * 0.22 - E.h * 0.3 - (X.tilt || 0) * 0.36);
     }
   }
 }

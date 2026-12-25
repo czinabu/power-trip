@@ -10,6 +10,9 @@ import * as THREE from 'three';
 import { loft, limb, plate, block, shard, chamfer, ngon, hoodRing, cowlDrape, warpGeo, KEEL, SHIELD, HEAD } from './shapes.js';
 import { seg, rounded } from './skin.js';
 import { DIM } from './rig.js';
+import { childHead } from './child.js';
+import { MUSCLES } from './face.js';
+import { headScale, headLift } from './proportion.js';
 import { wearTrim } from './trim.js';
 import { beads } from './tally.js';
 
@@ -75,7 +78,7 @@ export const JEDI_PARTS = withBlender({
        stand out past the skirt's, so they lie on it instead of falling through */
     panels(R, k){
       const robed = k.parts.robe === 'outer';   // (under the outer robe: a slimmer skirt, and no tails behind, where its own skirts lie)
-      const skirt = tunicSkirt(R, k, robed ? 0.4 : 0.43, robed ? 0.45 : 1, robed ? 1.25 : Math.PI * 1.02);   // (under the outer robe, only the part its open front shows: the rest would kick through the wool)
+      const skirt = tunicSkirt(R, k, robed ? 0.4 : 0.43, robed ? 0.45 : 1, robed ? 1.0 : Math.PI * 1.02);   // (under the outer robe, only the part its open front shows: the rest would kick through the wool)
       const over = k.bodyCapsules().map(([a, b, r]) => [a, b, r + 0.035]);
       if (!robed) hemTrim(k, skirt, 'tunic', { sides: false });
       if (k.parts.torso === 'plain') return;   // (no tabards, so no tails)
@@ -235,10 +238,11 @@ export const JEDI_PARTS = withBlender({
     // a Padawan's crop with the learner's braid hanging behind the right ear
     braid(R, k){
       cap(R, k, 0.004, { outline: false });
+      if (k.parts.head === 'hood') return;   // (under a raised hood it is tucked away: it would come through the cloth lying on his head)
       k.keep(() => {
         // (a link to each stretch of the strand it hangs on: hair.js)
         const [x, y, z] = HEAD_AT(k).braid, at = i => [x + 0.0048 * i, y + 0.02 - 0.04 * i, z + 0.003 * i];
-        const links = k.strands(k.parts.head === 'hood' ? 'tucked' : 'braid', [Array.from({ length: 8 }, (_, i) => at(i))]);
+        const links = k.strands('braid', [Array.from({ length: 8 }, (_, i) => at(i))]);
         links.forEach((b, i) => i < 6 ? k.add(block(0.026, 0.045, 0.026, 0.45), 'hair', b, [0.0024, -0.02, 0.0015], [0.1 * (i % 2 ? 1 : -1), 0, 0.12])
           : k.add(shard(0.022, 0.04, 0.022), 'hair', b, [0.0024, -0.02, 0.0015], [Math.PI, 0, 0.12]));
       });
@@ -290,7 +294,7 @@ export const JEDI_PARTS = withBlender({
    - the sleeves: skinned over shoulder and elbow, belled wide at the wrist, the hand coming out of the cuff */
 function outerRobe(R, k, hooded){
   // (over the new body's Blender outfit, a size up so it sits over the tunic, not inside it. The robe's body and sleeves
-  // are Blender's there (tools/blender/outfits.py); the skirts, collar and lying hood stay these)
+  // are Blender's there (tools/blender/jedi_robe.py); only the skirts stay these)
   const P = k.armoured ? 1.15 : 1;
   const ring = (t, w, d, z, open, fold = 0.02, wall = 0.9) => ({ t, w: w * P, d: d * P, z, p: hoodRing(open, fold, wall) });
   const T = DIM.chestY;   // the chest joint, up the torso
@@ -304,15 +308,17 @@ function outerRobe(R, k, hooded){
     ring(T + 0.38,   0.38, 0.29, -0.025,0.48, 0.01, 0.95),   // up under the cowl
   ], { bones: [R.torso, R.chest], at: [T], blend: 0.08, profile: hoodRing(0.7), dir: 1, open: true });
   // the skirts: one sheet wrapped from the front left edge round the back to the front right, flaring to the shins
-  const open = 0.62, len = 0.86;
+  const open = k.bodyHead ? 0.52 : 0.62, len = k.bodyHead ? 1.0 : 0.86;
+  // (over the Blender outfit: its folds run on from the robe's body above, tools/blender/jedi_robe.py `pleat`, b the angle from the spine)
+  const pleat = u => { const b = u * (Math.PI - open); return Math.cos(8 * b + 0.9 * Math.sin(2 * b)); };
   // (heavy wool: a short leash and a firm pull back to its drape, so a sprint swings the hem behind instead of
   // flinging it up over the knees)
-  const skirts = k.cloth('robe', R.skirt, { W: k.bodyHead ? 25 : 12, H: 9, paint: k.bodyHead ? (u, v) => 1 + Math.cos(u * 17) * 0.3 * Math.min(1, v * 1.5 + 0.2) : null, thick: 0.018, slack: 0.26, pull: 0.02,
-    capsules: k.bodyCapsules([[R.skirt, robeLow(R, k), k.bodyHead ? 0.235 : 0.21]]),
+  const skirts = k.cloth('robe', R.skirt, { W: k.bodyHead ? 37 : 12, H: 9, paint: k.bodyHead ? u => 0.92 * (1 + 0.24 * pleat(u)) : null, thick: 0.018, slack: 0.26, pull: 0.02,
+    capsules: k.bodyCapsules([[R.skirt, robeLow(R, k), k.bodyHead ? 0.18 : 0.21]]).map(([a, b, r], i) => [a, b, k.bodyHead && i < 4 ? r + 0.06 : r]),   // (the legs stout enough to keep the tunic's skirt and the tabards inside the wool)
     rest: (u, v) => {
       const a = Math.PI/2 + open + (u + 1) / 2 * (Math.PI*2 - open*2);
-      const n = k.bodyHead ? 1 : 0, fold = n * Math.cos(u * 17) * 0.022 * Math.min(1, v * 1.5);   // (over the Blender outfit: a size out, falling in long folds)
-      const rx = 0.225 + n * 0.02 + 0.15 * v + fold, rz = 0.18 + n * 0.035 + 0.12 * v + fold;
+      const n = k.bodyHead ? 1 : 0, fold = n * pleat(u) * (0.014 + 0.026 * v);
+      const out = n * 0.016 * Math.min(1, v * 8), rx = 0.225 * (n ? k.bodyFit.wide : 1) + out + 0.15 * v + fold, rz = (n ? 0.2 * k.bodyFit.deep : 0.18) + out + (0.12 + n * 0.02) * v + fold;   // (the top just inside the body's hem)
       return [Math.cos(a) * rx, 0.04 - v * len * (0.94 + 0.06 * Math.abs(Math.sin(a))), Math.sin(a) * rz - 0.01];
     } });
   hemTrim(k, skirts, 'robe');
@@ -416,16 +422,37 @@ function robeLow(R, k){ return R.skirt.userData.low || (R.skirt.userData.low = k
 
 /* the face Blender modelled (tools/blender/jedi_head.py) moves on joints of its own: the jaw, a brow and an upper lid
    each side, standing where Blender put them. model/life.js turns them (blink, express) */
+const MOUTH = new THREE.MeshBasicMaterial({ color: 0x1a0807 });   // the dark of a mouth: nothing lights it
 function faceJoints(R, k){
-  const J = {}, U = R.head.userData;
+  const J = {}, U = R.head.userData, by = 1 / k.headBy;   // (Blender's head keeps its size whatever the head knob says, so its joints do too)
+  const s = headScale('jedi'), up = headLift('jedi');
+  const at = (x, y, z) => { if (!k.bodyFit.child) return [x * by, y * by, z * by]; const v = childHead({ x: x * s, y: y * s + up, z: z * s }); return [v.x / s * by, (v.y - up) / s * by, v.z / s * by]; };   // (a child's face has them where childHead put it)
   U.lids = []; U.brows = [];
-  J.jaw = U.jaw = k.group(R.head, [0, 0.06, 0.03]);
+  J.jaw = U.jaw = k.group(R.head, at(0, 0.06, 0.03));
   for (const [s, x] of [['R', 1], ['L', -1]]){
-    const lid = J['lid' + s] = k.group(R.head, [0.0405 * x, 0.0975, 0.1115]), brow = J['brow' + s] = k.group(R.head, [0.043 * x, 0.128, 0.142]);
-    lid.userData.roll = [-0.95, 0.26]; lid.rotation.x = -0.95; U.lids.push(lid);   // open, shut
-    brow.userData.rest = { y: brow.position.y, z: 0, side: x }; U.brows.push(brow);
+    const lid = J['lid' + s] = k.group(R.head, at(0.0405 * x, 0.0975, 0.1115)), brow = J['brow' + s] = k.group(R.head, at(0.043 * x, 0.128, 0.142));
+    lid.userData.roll = k.bodyFit.child ? [-0.46, 0.2] : [-0.42, 0.26]; U.lids.push(lid);   // open (the lash line on the iris's top edge; a child's clear of it), shut. They open once the skin is on them (index.js)
+    brow.userData.rest = { y: brow.position.y, z: k.bodyFit.child ? -0.13 * x : 0, side: x }; U.brows.push(brow);   // (...and his brows aren't set in a frown)
+  }
+  // ...and the lips, cheeks, lower lids and eyes (model/face.js)
+  U.muscles = {};
+  for (const [n, [on, q]] of Object.entries(MUSCLES)){
+    const p = at(...q), g = J[n] = U.muscles[n] = k.group(on === 'jaw' ? J.jaw : R.head, on === 'jaw' ? [p[0] - J.jaw.position.x, p[1] - J.jaw.position.y, p[2] - J.jaw.position.z] : p);
+    g.userData.rest = g.position.clone();
   }
   U.faceJoints = J;
+  /* what is behind his lips. Blender leaves the inside of the mouth out, so with the jaw down you looked in through his
+     head and out the back of it: the dark of the mouth goes down with the jaw, the upper teeth stay with the skull */
+  const inside = (parent, from, mat, w, y0, y1, z0, back) => {
+    const P = [], ix = [], N = 6;
+    for (const y of [y0, (y0 + y1) / 2, y1]) for (let i = 0; i <= N; i++){ const x = (i / N * 2 - 1) * w, q = at(x, y, z0 - Math.abs(x) * back); P.push(q[0] - from.x, q[1] - from.y, q[2] - from.z); }
+    for (let r = 0; r < 2; r++) for (let i = 0; i < N; i++){ const a = r * (N + 1) + i, b = a + N + 1; ix.push(a, b, a + 1, a + 1, b, b + 1); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(ix); g.computeVertexNormals();
+    k.add(g, mat, parent, [0, 0, 0], [0, 0, 0], { outline: false, shadow: false });
+  };
+  inside(J.jaw, J.jaw.position, MOUTH, 0.034, 0.03, -0.032, 0.127, 0.35);
+  U.teeth = k.group(R.head);   // (up behind the lip until the mouth is open: model/life.js)
+  inside(U.teeth, { x: 0, y: 0, z: 0 }, 'sclera', 0.021, 0.012, 0.0004, 0.1395, 0.42);
 }
 
 /* the face: a chiselled skull, then eyes that look back (white, a dark iris, an upper lid that blinks: model/life.js),

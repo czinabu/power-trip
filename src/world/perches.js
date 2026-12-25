@@ -40,7 +40,7 @@ const lip = 0.45;   // deck thickness: the slab is solid from (top − lip) up
 /* every [x, z] the story missions on this layout use (objective zones, consoles, posts, paths, starts, squad spots),
    with the zone's radius where it has one */
 const pointsCache = new Map();
-const NOT_PLACES = ['level', 'from', 'lanes', 'every', 'pace', 'spd', 'dmg', 'first', 'len', 'w', 'r0'];   // number pairs that aren't places
+const NOT_PLACES = ['level', 'from', 'lanes', 'every', 'pace', 'spd', 'dmg', 'first', 'len', 'w', 'r0', 'told'];   // number pairs that aren't places
 function missionPoints(layout){
   if (pointsCache.has(layout)) return pointsCache.get(layout);
   const out = [];

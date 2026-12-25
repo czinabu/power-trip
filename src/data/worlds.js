@@ -347,7 +347,9 @@ export const TRAINING_WORLDS = {
 };
 
 /* STORY MISSIONS — the mission arenas (data/missions.js) keep one look whatever WORLD is picked */
+import { FLATS_WORLDS } from './worlds-flats.js';   // the salt flats of Orvane: the Mandalorian's prologue
 export const MISSION_WORLDS = {
+  ...FLATS_WORLDS,
   refuge: {   // the hidden refuge: an alpine meadow under snow peaks at dusk, the transport's lights on the pad
     sky: { painted: true, top: 0x3c4a94, mid: 0xb088b0, horizon: 0xffc08c, below: 0x9a7c8c, bands: 16, stars: 50,
       sun: { el: 0.12, color: 0xffecc0, halo: 0xff9a78, size: 26 },

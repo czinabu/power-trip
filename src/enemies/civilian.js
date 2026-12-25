@@ -57,6 +57,10 @@ export const CIV_LOOKS = {
     { c: { armor: 0xc9b48f, armor2: 0x5a4632, suit: 0xa89070, trim: 0x6a5238, leather: 0x4a3626, boot: 0x3a2a1e }, face: { skin: SKIN[0], hair: HAIR[4], style: 'braid', fem: true } },
     { c: { armor: 0xe6e2d8, armor2: 0x8c7656, suit: 0xb39d78, trim: 0x7a5a3a, leather: 0x3a2a1e, boot: 0x2e2218 }, face: { skin: SKIN[3], hair: HAIR[1], style: 'bald' } },
   ] },
+  // the boy in the freighter's locker, three years old (data/missions-finding.js): the Mandalorian's Rook, in what he had on
+  rook3: { scale: 0.47, head: 1.6, child: true, looks: [
+    { c: { armor: 0x9c7d58, armor2: 0x8c7656, suit: 0x7b6b52, trim: 0x6a5238, leather: 0x4a3626, boot: 0x3a2a1e }, face: { skin: 0xa86b45, hair: 0x3a2414, style: 'crop' } },
+  ] },
   foundling: { scale: 0.58, head: 1.42, child: true, looks: [
     { helm: true, c: { armor: 0x6a5a4a, armor2: 0x9aa2aa, suit: 0x4a4038, trim: 0x2a2420, leather: 0x3a2a1e, boot: 0x2a2018, cloth: 0x5a5048 }, face: { skin: SKIN[2], hair: HAIR[1], style: 'crop' } },
     { hood: true, c: { armor: 0x5a5048, armor2: 0x3a3430, suit: 0x4a4038, trim: 0x2a2420, leather: 0x3a2a1e, boot: 0x2a2018, cloth: 0x6a5a4a }, face: { skin: SKIN[4], hair: HAIR[0], style: 'crop', fem: true } },
@@ -175,6 +179,11 @@ function clothed(k, kind, L, P){
     return;
   }
   const F = L.face;
+  // (a neck inside the neck, one half with the head and one with the shoulders: a big head tipped back opens the skin's seam)
+  if (child){
+    k.add(loft([{ y:-0.13, w:0.13, d:0.13 }, { y:0.1, w:0.13, d:0.13 }], ngon(10, PI/10)), 'skin', hb, [0, 0, -0.012], [0,0,0], NO_INK);
+    k.add(loft([{ y:1.78, w:0.19, d:0.21 }, { y:1.9, w:0.165, d:0.2 }, { y:2.02, w:0.14, d:0.17 }], ngon(10, PI/10)), 'skin', k.root, [0, 0, -0.045], [0,0,0], NO_INK);
+  }
   face(k, h, { ...F, fine: true, fem: f || child, child, beard: child ? null : F.beard, style: L.hood ? (F.style === 'bald' ? 'bald' : 'buzz') : F.style });
   if (L.braid) braid(k, h);
 }

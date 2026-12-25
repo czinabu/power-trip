@@ -109,6 +109,9 @@ export const SOUNDSCAPES = {
   icefront:   { beds: ['howl', 'whistle', 'low', ['grit', 0.8]], every: [7, 14], calls: { gust: 4, icecrack: 2, rumble: 1 } },
   frozen:     { beds: ['howl', 'whistle', 'low', ['grit', 0.8]], every: [7, 14], calls: { gust: 4, icecrack: 2, rumble: 1 } },
   hangar:     { beds: ['cave', ['howl', 0.55], ['works', 0.3]], every: [4, 10], calls: { ratchet: 3, icecrack: 2, icefall: 2, steam: 1 } },
+  /* ---- the salt flats, and what came down on them ---- */
+  crashnight: { beds: ['burning', 'low', ['grit', 0.7]], every: [4, 9], calls: { embers: 4, groan: 3, gust: 2, plates: 1 } },
+  saltflats:  { beds: ['low', 'grit', ['whistle', 0.5]], every: [6, 13], calls: { gust: 4, groan: 1, pebbles: 1, raptor: 1 } },
   warcamp:    { beds: ['peak', 'low', ['howl', 0.5]], every: [6, 12], calls: { gust: 4, squelch: 2, patrol: 2, ratchet: 1 } },
   refuge:     { beds: ['peak', 'leaves', ['low', 0.6]], every: [4, 10], calls: { songbird: 4, gust: 3, raptor: 1 } },
 

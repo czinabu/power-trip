@@ -83,7 +83,8 @@ const CASES = {
     let asked = false, drawn = 0, inWay = 0, lost = 0;
     const mate = GAME.squad.allies.find(a => a.group), { KC } = GAME.killcam, comp = GAME.gfx.composer, draw = comp.render;
     comp.render = () => { if (mate && KC.w && G.mode === 'play'){ drawn++; if (mate.group.visible) inWay++; } };
-    T.until(() => G.mode === 'victory', 60 * 60, () => { asked = asked || !!document.querySelector('#chapcard.open .cc-choice'); T.pops();
+    const N = GAME.home.state();   // (a story that walks you home: F held past each part of it. smoke:rook plays it)
+    T.until(() => G.mode === 'victory', 60 * 60, () => { asked = asked || !!document.querySelector('#chapcard.open .cc-choice'); T.pops(); if (N.st && N.st < GAME.home.DONE && !N.skipT){ key('keyup'); key('keydown'); }
       if (mate && KC.w){ if (!mate.group.visible) lost++; mate.group.position.set(KC.lens.x + (KC.look.x - KC.lens.x) * 0.35, mate.group.position.y, KC.lens.z + (KC.look.z - KC.lens.z) * 0.35); } });
     comp.render = draw;
     if (mate) T.need(drawn > 20 && inWay < 4 && !lost, 'of ' + drawn + ' frames of the shot a squadmate stood in ' + inWay + ', and was missing from the game after ' + lost);

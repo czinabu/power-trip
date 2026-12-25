@@ -38,6 +38,9 @@ import { feetClearFloor, advanceGait, gaitLegs, gaitHipOffset, releaseGait } fro
 import { MOCAP_ON, MOCAP_LAND_T, mocapLand, mocapAirLegs, airPhase, mocapCut } from './anim/mocap.js';
 import { footingLegs, releaseFooting, restLocal } from './anim/footing.js';
 import { easePose, easeAmount, atEase, relaxed, flourishReset, flourishApply } from './anim/ease.js';
+import { kneelPose } from './anim/kneel.js';
+import { haulPose } from './anim/haul.js';
+import { touchPose } from './anim/touch.js';
 import { stepHandoffs, handoffReset } from './anim/handoff.js';
 import { inertiaReset, inertiaApply } from './anim/inertia.js';
 import { driveReset, driveApply } from './anim/drive.js';
@@ -49,6 +52,7 @@ import { jediAirLegs, jediAgilityArms, jediAgilityPost, mandoAgilityPost, gunner
 import { guardUp } from './helpers.js';
 import { gunWeight, gunWeightOff } from './anim/gun-weight.js';
 import { swingBody } from './anim/swing-body.js';
+import { stepActing, actOff, actOn } from './anim/acting.js';
 
 const smooth01 = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
 
@@ -63,6 +67,7 @@ export function animatePlayer(dt, pp, st, f, r, moving){
 
   const vis = player.vis, R = player.rig;
   gunWeightOff();   // the last shot's kick, for the same reason as the turn lead (anim/gun-weight.js)
+  actOff(R);   // the line he was acting out, off first like the rest (anim/acting.js)
   turnLead(R, 0, 0);   // last frame's turn lead off first: it went on after the blend, and with it still on, the blend can't tell the torso is its own and would leave itself baked in
   inertiaReset();   // every joint back as the pose left it, before the pose damps from it (anim/inertia.js)
   driveReset(R);   // ...and the hips back from under the last blow (anim/drive.js)
@@ -81,6 +86,9 @@ export function animatePlayer(dt, pp, st, f, r, moving){
   player._bootK = clamp((player._bootK || 0) + (player.grounded && (player.slamLandT > 0 || (player.flip && (player.flip.kind === 'slide' || player.flip.legs === 'kneeslide'))) ? dt * 9 : -dt * 9), 0, 1);
   if (player._bootK > 0 && player.grounded) feetClearFloor(R, vis, player._bootK);
   easePose(dt, vis, R, { ph, inten, moving });
+  kneelPose(dt, vis, R);   // down on one knee, to somebody small (anim/kneel.js)
+  haulPose(dt, vis, R);    // boots dug in, on the end of a line (anim/haul.js)
+  touchPose(dt, R);        // a hand on something in front of him (anim/touch.js)
   flourishApply(dt, R);   // the hilt spinning in the fingers as the blade lights or goes out (5)   // (and in play while the blade is put out: the stride swings the arms)   // in a cutscene every hero stands up straight, arms at their sides (anim/ease.js)
   stepHandoffs(dt);   // a hilt changing hands (the belt and back) slides into its new hold (anim/handoff.js)
   clearHeldBlades(R);   // last of all: no lit blade left inside the body, whatever turned it after the pose (anim/bladeclear.js)
@@ -92,6 +100,8 @@ export function animatePlayer(dt, pp, st, f, r, moving){
   const lk = isGunner() && (player.aiming > 0 || player.firing || player.zoom) ? 0.4 : 1;
   turnLead(R, clamp(player._turnW * TURN_LEAD.chest, -TURN_LEAD.max, TURN_LEAD.max) * lk, clamp(player._turnW * TURN_LEAD.head, -TURN_LEAD.headMax, TURN_LEAD.headMax));
   gunWeight(dt, R);   // the trooper's guns kick his whole body (anim/gun-weight.js)
+  // a line in a cutscene, said or heard: how he holds himself, and his hands if they are free (anim/acting.js)
+  if (player.acting){ stepActing(player, dt); actOn(R, player, { helmet: isGunner(), hands: freeHands(), held: Math.max(player._haul || 0, player._touch || 0, player._touchL || 0, player._kneelTo || 0) }); }
   secondaryMotion(dt, vis, R);
   stepCloth(player, dt, player.group.position.y + 0.02);   // the robe panels and cape hem (model/cloth.js), after the pose
   blink(player, dt); gripHands(player, dt, handGrip());   // the eyes blink, the fingers close on what they hold (model/life.js)
@@ -115,7 +125,26 @@ function turnLead(R, chest, head){
 /* how closed each hand is (model/life.js): 1 a fist on a hilt or a grip, 0 an open palm thrown at the foe. The Jedi's
    free hand rests half open, opens flat to push, claws as it pulls and hooks to pour out lightning; with the saber
    holstered both hands are his weapon. The Mando's are always on a weapon, the off hand on the rifle's foregrip */
+/* which hands he can talk with: both once the blade is on the belt, a gunner's off hand while the other has the gun
+   (it comes off a long one's fore end and goes back), and neither with a pair of blasters or a lit blade */
+const HANDS_OFF = { R: 0, L: 0 }, HANDS_BOTH = { R: 1, L: 1 }, HANDS_LEFT = { R: 0, L: 1 }, _free = { R: 0, L: 0 };
+function talkHands(){
+  if (!G.cutscene || G.sceneLit) return HANDS_OFF;
+  if (!isGunner()) return player.stowed || player.holstered ? HANDS_BOTH : HANDS_OFF;
+  const w = gunLook(player.weapon);
+  if (w === 'fists' || w === 'darksaber') return player.stowed || w === 'fists' ? HANDS_BOTH : HANDS_OFF;
+  return w === 'dual' ? HANDS_OFF : HANDS_LEFT;
+}
+/* ...and how much of each a scene has left him: on one knee, on the end of a line or with a hand on something, it isn't
+   his to talk with (anim/kneel.js, haul.js, touch.js), and it comes back to him as that pose lets go */
+function freeHands(){
+  const H = talkHands(), busy = Math.max(player._kneel || 0, player._haul || 0), r = player._touch || 0, l = player._touchL || 0;
+  _free.R = H.R * (1 - Math.max(busy, r)); _free.L = H.L * (1 - Math.max(busy, l));
+  return _free;
+}
 function handGrip(){
+  if (player.grip) return player.grip;   // (a scene has something for his fingers to do: game/trail.js)
+  if (G.cutscene && talkHands() === HANDS_BOTH){ const c = 0.36 - 0.24 * (player.acting ? player.acting.open * Math.min(freeHands().R, _free.L) : 0); return { R: c, L: c }; }   // (in a scene, nothing in them: loose, and open as he talks)
   if (player.stowed && relaxed()) return { R: 0.3, L: 0.3 };   // the blade put out and clipped on (5): both hands hang loose, half open
   if (isGunner()){
     const w = gunLook(player.weapon);   // (the trooper's guns are held like the Mando's: data/trooper.js)

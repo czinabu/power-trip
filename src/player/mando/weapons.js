@@ -74,7 +74,7 @@ export function mandoWeapon(){
   return (W.mods && W.mods[player.rifleMod]) || W;   // the trooper's DC-15 with a module fitted (data/trooper.js RIFLE_MODS)
 }
 export function syncWeaponMesh(){   // show only the equipped weapon's mesh (or none, off-hero); holstered, the one put away
-  const m = isGunner(), raw = player.weapon === 'fists' ? player.drawnWeapon : player.weapon, w = gunLook(raw);   // (the trooper's guns are held like the Mando's: data/trooper.js GUN_LOOK)
+  const m = isGunner() && !player.bare, raw = player.weapon === 'fists' ? player.drawnWeapon : player.weapon, w = gunLook(raw);   // (the trooper's guns are held like the Mando's: data/trooper.js GUN_LOOK)
   if (player.pistols){ player.pistols.R.visible = m && (w === 'single' || w === 'dual'); player.pistols.L.visible = m && w === 'dual'; setPistolLook(player, raw); }   // (the trooper's DC-17s are their own look: model/weapons.js)
   const LW = MANDO_WEAPONS[w];
   if (player.rifleMesh){ player.rifleMesh.visible = m && !!(LW && LW.twoHand); if (LW && LW.twoHand) setLongGun(player, OWN_MODEL[raw] || w); }
@@ -573,7 +573,7 @@ const flameLight = new THREE.PointLight(0xff7a2a, 0, 11);
 scene.add(flameLight);
 export function updateFlame(dt){
   const A = abil('flame');
-  const active = isMando() && G.unlocked.flame && !!keys['f'] && player.force > 4 && G.mode === 'play' && player.darkT <= 0;
+  const active = isMando() && G.unlocked.flame && !!keys['f'] && player.force > 4 && G.mode === 'play' && player.darkT <= 0 && !shared.handsFull;
   player.flaming = active;
   const fl = player.flameLight || (player.flameLight = flameLight);
   fl.intensity += ((active ? 5.5 + Math.random()*1.5 : 0) - fl.intensity) * Math.min(1, dt*14);   // faded, never toggled: a light count change recompiles every shader (the first-flame hitch)

@@ -29,6 +29,30 @@ export const OPEN = {
   asideCost: 0.08,   // ...and each one who has to makes it that much worse a picture: better one with them in it
 };
 
+// A GIANT over the place (world/giants.js: a walker, a warship, a great statue) gets a picture of its own. The lens is near the
+// ground a few steps behind the hero, the two of them apart in the frame, and it tips up from the hero to the top of the giant and
+// stays there a moment: something only looks huge next to someone small, and only if you are given the time to look up at it.
+// A chapter's title comes up over the same shot (game/cutscene.js firstLook)
+export const GIANT = {
+  hold: 3.4,      // s the picture holds, the tipping up in it
+  title: 4.4,     // ...and as the shot a chapter's title is on
+  rise: [0.06, 0.62],   // when in that the lens tips up: from this share of it to that
+  at: 0.3,        // how far out from the middle of the frame the hero stands (1: its edge)...
+  over: 0.15,     // ...and the middle of the giant, on the other side
+  top: 0.82,      // how far up the frame (0 the middle, 1 the edge) the top of it ends up; under a letterbox that much less
+  tilt: [8, 36],  // degrees: the least and the most the lens ends up tipped by
+  low: 0.2,       // the share of that it starts from
+  back: [[6.6, 0], [5.2, 0.04], [8, 0.05], [4.2, 0.12]],     // how far behind the hero, and how high off their feet: best first, each with what
+  up: [[0.45, 0], [0.9, 0.05], [1.5, 0.12]],                  // it costs, as above
+  tall: 28,       // degrees over the horizon it has to reach, seen from the hero, to be worth it
+  aside: [30, 62],   // degrees off the way the hero faces: no worse up to the first, not at all past the second
+  round: [20, 70],   // the same for how far round from behind the hero the lens has to go for it
+  scene: { aside: [60, 180], round: [80, 180] },   // (a scene cuts to it and away again, so it can stand anywhere round the hero)
+  cost: 0.2,         // ...and what the most of either costs
+  seen: 0.35,     // how much of its upper part has to be in plain sight: the lens goes for the part that is
+  good: 0.62,     // and how good a picture it has to be, or the place finds one like any other
+};
+
 // a place that wants a lens of its own, by mission or chapter id, else by map. It still has to have a clear view: without
 // one the place finds its picture like any other
 export const PICTURES = {

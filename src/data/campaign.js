@@ -65,6 +65,15 @@ export const CHAPTERS = [
     title: 'THE LAST LESSON',
     brief: { jedi: ['The temple is asleep, except for the dojo.', 'One more round with Ilsa before lights out.'], mando: ['The temple is asleep, except for the dojo.', 'One more round with Ilsa before lights out.'] },
     lines: { clear: { jedi: ['Lights out.'], mando: ['Lights out.'] } } },
+  // ---------------- PROLOGUE (the Mandalorian's, in two parts: data/campaign-mando.js has its words) ----------------
+  { id: 'finding', act: 0, kind: 'mission', mission: 'finding', world: 'THE SALT FLATS OF ORVANE, SIX YEARS AGO', story: 'mando', prologue: true, steps: 0,
+    title: 'THE FREIGHTER',
+    brief: { jedi: ['Six years ago, on the salt flats of Orvane, a freighter fell out of the sky.'], mando: ['Six years ago, on the salt flats of Orvane, a freighter fell out of the sky.'] },
+    lines: { clear: { jedi: ['Bring him home.'], mando: ['Bring him home.'] } } },
+  { id: 'finding-day', act: 0, kind: 'mission', mission: 'finding-day', world: 'THE SALT FLATS OF ORVANE, ONE YEAR AGO', story: 'mando', prologue: true, steps: 0,
+    title: 'FINDING DAY',
+    brief: { jedi: ['Five years on, he asked to see the wreck.'], mando: ['Five years on, he asked to see the wreck.'] },
+    lines: { clear: { jedi: ['He asked for a helmet again.'], mando: ['He asked for a helmet again.'] } } },
   // ---------------- ACT I ----------------
   { id: 'siege', act: 0, kind: 'waves', level: 0, waves: [0, 2], world: 'JEDHA',
     title: 'SIEGE OF THE TEMPLE',

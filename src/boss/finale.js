@@ -655,6 +655,8 @@ export function hurtHero(e, p, dmg, from, opts = {}){
 }
 // the boss as this browser shows him: the host's foe, or on a guest the puppet of it
 export const finaleNow = () => shared.finale;
+// s until what he is doing leaves him open, once that is known, or null (a move that can says so: `opens`. Whoever is calling it for you: game/throne.js)
+export function opensIn(e){ const M = e && e.fin && !e.fin.over && e.fin.sig; return M && M.mv.opens ? M.mv.opens(e, C, M) : null; }
 // a co-op guest's or a reset's end of the fight: the bar and the dark go
 function teardown(){
   const e = shared.finale;

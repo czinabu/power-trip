@@ -3,7 +3,8 @@
 // to the play view (src/game/first-picture.js), and with nobody to fight the view settles lower and closer (src/engine/calm-view.js).
 // Measured on the lens each frame is drawn with, the frames stepped by hand with the drawing off (tools/stepped-page.mjs): it never
 // jumps, a touch gets the view back at once, whatever aims does it from the play view all along, the calm view never turns
-// the view, and COMFORT has neither.
+// the view, and COMFORT has neither. Where a giant stands over the place, the picture and a chapter's title tip up to it (src/world/giants.js).
+// Holding O turns the view to the objective and lets it back (src/game/look.js); on COMFORT it cuts there.
 //   npm run build && npm run smoke:camera            (HERO=jedi,mando runs just those heroes)
 
 import { launchSimBrowser } from '../sim-browser.mjs';
@@ -26,6 +27,11 @@ const install = () => {
   const room = () => { GAME.setSandboxMap('grassland'); GAME.startSandbox(); G.mode = 'play'; GAME.shared.opening.stop(); return run(30).pop(); };
   const foe = (d) => { GAME.spawnEnemy('grunt', { x: P().x + Math.sin(G.yaw) * d, y: 0, z: P().z + Math.cos(G.yaw) * d }); enemies.at(-1).stunT = 99; };
 
+  const covert = () => { hold('w', false); if (G.cutscene) GAME.cutscene.skipScene(); GAME.startMission('covert', 0); G.mode = 'play'; }, pitch = (l) => Math.asin(l.f.y) * DEG;
+  // in play, the view turned well away from the objective; and how far off the middle of the view a spot is
+  const away = () => { covert(); run(20); GAME.shared.opening.stop(); run(400, () => GAME.look().spot); const s = GAME.look().spot; need(s, 'nowhere to look'); G.yaw = Math.atan2(s.x - P().x, s.z - P().z) + 2.2; player.lastHurt = -9; return { x: s.x, z: s.z }; };
+  const bearing = (l, s) => { const d = Math.atan2(s.x - l.p.x, s.z - l.p.z) - Math.atan2(l.f.x, l.f.z); return Math.atan2(Math.sin(d), Math.cos(d)) * DEG; };
+
   window.PLAYS = {
     'a new place opens on its picture'(){
       need(place(), 'refuge opened on the play view'); const squad = GAME.squad.allies.map(a => a.group.position), were = squad.map(p => p.clone());
@@ -47,6 +53,26 @@ const install = () => {
       const L = run(6000, () => !G.cutscene); need(!G.cutscene, 'the opening never ended'); need(stage() === 'ease', 'it cut to play');
       const E = [...L.slice(-8), ...run(150, () => !stage()), frame()], j = most(E, moved); need(j < 0.2, 'a cut of ' + j.toFixed(2) + ' m'); note((L.length / 60).toFixed(0) + ' s of scene, then at most ' + j.toFixed(2) + ' m a frame');
     },
+    'it looks up at a giant'(){
+      covert(); run(90, () => stage() === 'hold'); const p = picture().p; need(p && p.giant, 'the great statue in the covert was passed over');
+      const L = run(300, () => stage() !== 'hold'), up = pitch(L.at(-1)) - pitch(L[0]); need(up > 7, 'it tipped up ' + up.toFixed(0) + ' degrees'); need(L[0].p.y - P().y < 1.8, 'from ' + (L[0].p.y - P().y).toFixed(1) + ' m up');
+      const E = [...L, ...run(200, () => !stage()), ...run(20)], j = most(E, moved), t = most(E, turned); need(j < 0.2 && t < 1.2, 'it jumps ' + j.toFixed(2) + ' m, ' + t.toFixed(1) + ' degrees'); note('up ' + up.toFixed(0) + ' degrees in ' + L.length + ' frames');
+    },
+    'so does a chapter as its title comes up'(){
+      GAME.startCampaign(); GAME.startChapter(GAME.chapters().findIndex(c => c.id === 'archive')); G.mode = 'play'; run(20);
+      const go = document.querySelector('#chapcard.open [data-go]'); if (go) go.click(); run(60, () => G.cutscene); need(G.cutscene, 'no opening');
+      const L = run(255), up = pitch(L.at(-1)) - pitch(L[4]); GAME.cutscene.skipScene(); need(up > 5, 'it tipped up ' + up.toFixed(0) + ' degrees'); need(L[4].p.y - P().y < 2.2, 'from ' + (L[4].p.y - P().y).toFixed(1) + ' m up'); need(most(L.slice(4), moved) < 0.2, 'it jumps'); note('up ' + up.toFixed(0) + ' degrees');
+    },
+    'O looks to the objective and back'(){
+      const spot = away(), rest = run(30).at(-1), yaw = G.yaw; hold('o', true); const L = run(60), there = L.at(-1), off = Math.abs(bearing(there, spot)); need(off < 4, 'it ended up ' + off.toFixed(0) + ' degrees off');
+      need(G.yaw === yaw, 'it turned the hero'); need(turned(rest, lens()) < 0.5, 'what aims, aims from the look'); need(document.body.classList.contains('looking'), 'the HUD never heard');
+      hold('o', false); const B = run(50); need(moved(B.at(-1), rest) < 0.05 && turned(B.at(-1), rest) < 0.3, 'it never came back'); need(most([rest, ...L, ...B], moved) < 1.6, 'it jumps ' + most([rest, ...L, ...B], moved).toFixed(2) + ' m'); note(L.findIndex(l => Math.abs(bearing(l, spot)) < 6) + ' frames there');
+    },
+    'turning the view there keeps it, and a foe on you stops it'(){
+      const spot = away(); run(30); hold('o', true); run(50); G.yaw += 0.13; const a = run(1).pop(), L = run(20); hold('o', false); const b = run(30).pop();
+      need(Math.abs(bearing(b, spot)) < 14, 'the view went back'); need(moved(a, L[0]) < 0.7, 'the hand-over jumps ' + moved(a, L[0]).toFixed(2) + ' m');
+      away(); foe(4); run(20); const c = run(1).pop(); hold('o', true); const d = run(40).pop(); hold('o', false); need(turned(c, d) < 5, 'it looked away from a foe at arm\'s length'); T.clear(); run(240);   // (its kill cam over and done with)
+    },
     'the view settles with nobody to fight'(){
       const calm = room(); foe(30); const up = run(120), fight = up.at(-1), drop = fight.p.y - calm.p.y; need(drop > 0.35, 'only ' + drop.toFixed(2) + ' m lower');
       need(moved(up[54], fight) < 0.08, 'not back up in 0.9 s'); need(most(up, moved) < 0.12, 'it jumps up ' + most(up, moved).toFixed(2) + ' m'); need(turned(calm, fight) < 0.3, 'it turned the view ' + turned(calm, fight).toFixed(1) + ' degrees');
@@ -55,6 +81,7 @@ const install = () => {
     'COMFORT has neither'(){
       const was = G.camStyle; G.camStyle = 'comfort';
       try { need(!place(), 'a picture'); const a = room(); foe(30); const b = run(120).pop(); need(moved(a, b) < 0.02, 'the view moved ' + moved(a, b).toFixed(2) + ' m'); } finally { G.camStyle = was; T.clear(); }
+      G.camStyle = 'comfort'; try { const spot = away(); run(30); hold('o', true); const l = run(2).pop(); hold('o', false); need(Math.abs(bearing(l, spot)) < 4, 'O turns the view there in place of a cut'); run(5); } finally { G.camStyle = was; }
     },
   };
   window.playOne = (name) => { T.notes.length = 0; try { PLAYS[name](); return { ok: true, say: T.notes.join(', ') }; } catch(e){ hold('w', false); return { ok: false, say: (e.message || e) + '   (' + JSON.stringify({ stage: stage(), w: picture().w, me: P().toArray().map(v => +v.toFixed(1)), foes: enemies.length }) + ')' }; } };

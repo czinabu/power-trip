@@ -18,6 +18,7 @@ import { buildHeroModel } from '../player/model/index.js';
 import { MIRROR } from '../player/model/rig.js';
 import { stepCloth, settleCloth } from '../player/model/cloth.js';
 import { blink, express, gripHands } from '../player/model/life.js';
+import { stepActing, actOff, actOn } from '../player/anim/acting.js';
 import { lookOf, disposeTree } from '../player/mesh.js';
 import { mergeLook } from '../player/model/appearance.js';
 import { buildEnemyMesh } from '../enemies/mesh.js';
@@ -72,8 +73,7 @@ function onField(name){
 }
 export function heroFigure(def){   // (also the temple's people: world/arenas/tython-folk.js)
   const target = { group: new THREE.Group() };
-  target.group.add(buildHeroModel(target, mergeLook(lookOf(CAST_BASE), def.look)));
-  const mando = def.as === 'mando';
+  const mando = def.as === 'mando'; target.group.add(buildHeroModel(target, mergeLook(lookOf(CAST_BASE), def.look), mando ? 'mando' : 'jedi'));
   for (const m of target.mandoParts) m.visible = mando;
   for (const m of target.trooperParts || []) m.visible = false;
   for (const m of target.headBare) m.visible = !mando;
@@ -196,7 +196,9 @@ export function stepFigure(F, dt){
   }
   g.position.y += (groundAt(g.position.x, g.position.z, g.position.y + 0.6) - g.position.y) * Math.min(1, dt * 12);
   if (F.kind === 'hero'){
+    actOff(F.target.rig);
     pose(F, dt);
+    if (F.target.acting){ stepActing(F.target, dt); actOn(F.target.rig, F.target, { helmet: castOf(F.name)?.as === 'mando' }); }
     blink(F.target, dt);
     express(F.target, dt, { talk: F.talk });
     gripHands(F.target, dt, { L: 0.45, R: F.talk ? 0.12 : 0.45 });   // hands loose at rest; the talking hand opens

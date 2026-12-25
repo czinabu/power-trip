@@ -63,7 +63,7 @@ const KINDS = {
           TW.flickT = rand(0.06, 0.22); TW.k = Math.max(low, Math.random() < 0.5 ? rand(0.15, 0.4) : rand(0.7, 0.95));
           const g = foe.group.position; event('flicker', V3(g.x + rand(-7, 7), 5, g.z + rand(-7, 7)));
         }
-        if (!TW.said && !ctx.guest){ TW.said = true; showBanner('THE LIGHTS GO OUT', line(tw), 3.4, { kicker: 'BLACKOUT' }); }
+        if (!TW.said && !ctx.guest){ TW.said = true; showBanner('THE LIGHTS GO OUT', line(tw), 3.4, { twist: 1, kicker: 'BLACKOUT' }); }
       } else {
         if (!TW.dark){ TW.dark = true; event('blackout', V3(foe.group.position.x, 5, foe.group.position.z)); }
         TW.k = Math.min(1, TW.k + dt * 0.8);
@@ -92,7 +92,7 @@ const KINDS = {
     begin(){ TW.gustT = 0; },
     update(tw, dt, ctx){
       const at = tw.at ?? 8, ramp = tw.ramp ?? 10;
-      if (!TW.said && TW.t > at - 2.5 && !ctx.guest){ TW.said = true; showBanner('SANDSTORM', line(tw), 3.6, { kicker: 'WARNING' }); }
+      if (!TW.said && TW.t > at - 2.5 && !ctx.guest){ TW.said = true; showBanner('SANDSTORM', line(tw), 3.6, { twist: 1, kicker: 'WARNING' }); }
       TW.k = smooth((TW.t - at) / ramp);
       if (TW.k <= 0.02 || G.cutscene) return;
       // sand streaming across the view, thick as the storm is, with the wind rising and falling
@@ -135,7 +135,7 @@ const KINDS = {
       return fr[fr.length - 1];
     },
     update(tw, dt, ctx){
-      if (!TW.said && !ctx.guest){ TW.said = true; showBanner('THE FLOOR IS FLOODING', line(tw), 4, { kicker: 'HEAT' }); }
+      if (!TW.said && !ctx.guest){ TW.said = true; showBanner('THE FLOOR IS FLOODING', line(tw), 4, { twist: 1, kicker: 'HEAT' }); }
       const f = TW.fade ? 0 : clamp(ctx.frac || 0, 0, 1);
       const want = TW.fade ? TW.back - 4 : KINDS.heat.frontAt(tw, f);
       TW.front += (want - TW.front) * Math.min(1, dt * (TW.fade ? 1.2 : 3));   // (a guest's progress arrives in steps: ease it)

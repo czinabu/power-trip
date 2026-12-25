@@ -73,7 +73,7 @@ function run(tw, S, e, dt){
     takeFoe(e); S.n++; S.phase = 1; S.t = 0;
     const c = openSpot(hp.x, hp.z, 7, 10, (x, z) => Math.max(0, 5 - Math.hypot(x - p.x, z - p.z)) + Math.random() * 2);
     S.x = c.x; S.z = c.z; hop(e, c.x, c.z, 0.55, 1.1);
-    if (S.n === 1) showBanner('THREE NOTES', line(tw), 4, { kicker: 'THE ORDER' });
+    if (S.n === 1) showBanner('THREE NOTES', line(tw), 4, { twist: 1, kicker: 'THE ORDER' });
   } else if (S.phase === 1){
     if (!ours(e)){ stopped(tw, S, e); return; }
     faceTo(e, hp.x, hp.z, dt);

@@ -36,7 +36,7 @@ export default {
       if (S.seen < 0) return;
       const u = TW.t - S.seen - 1.5;
       S.r = u < 0 ? 0 : r0 + (r1 - r0) * smooth(u / (tw.over ?? 55));
-      if (u >= 0 && !S.said){ S.said = true; showBanner('THE FIELD GOES UP', line(tw), 3.6, { kicker: 'THE PENS' }); eventAll('power', V3(cx, 1, cz), { k: 1.3 }); }
+      if (u >= 0 && !S.said){ S.said = true; showBanner('THE FIELD GOES UP', line(tw), 3.6, { twist: 1, kicker: 'THE PENS' }); eventAll('power', V3(cx, 1, cz), { k: 1.3 }); }
     }
     const r = S.r, up = r > 0;
     TW.k = up ? Math.min(1, TW.k + dt) : 0;

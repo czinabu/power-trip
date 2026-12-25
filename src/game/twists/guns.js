@@ -20,7 +20,7 @@ export default {
     // a gun of ours for the first time: the squad turns it
     if (k > S.ours){
       S.ours = k;
-      if (k < posts.length) showBanner('GUN TURNED', words(tw.ourLine, 'The squad has it round. It\'s shelling the next one for you.'), 3, { kicker: 'OURS NOW' });
+      if (k < posts.length) showBanner('GUN TURNED', words(tw.ourLine, 'It\'s shelling the next one for you.'), 3, { twist: 1, kicker: 'OURS NOW' });
     }
     posts.forEach((g, i) => {
       if (S.next[i] == null) S.next[i] = i === k ? (tw.first ?? 5) : i > k ? (tw.first ?? 5) + 2 + i * 1.7 : 2;
@@ -38,7 +38,7 @@ export default {
       const h = pickHero(gx, gz), p = h.pos;
       if (Math.hypot(p.x - gx, p.z - gz) < 6) return;   // too close under its barrel to bring it down on you
       let x = p.x + rand(-2, 2), z = p.z + rand(-2, 2);
-      if (!S.n++){ x = p.x + (gx - p.x) * 0.3; z = p.z + (gz - p.z) * 0.3; showBanner('THE GUNS ARE FIRING', line(tw), 3.6, { kicker: 'INCOMING' }); }
+      if (!S.n++){ x = p.x + (gx - p.x) * 0.3; z = p.z + (gz - p.z) * 0.3; showBanner('THE GUNS ARE FIRING', line(tw), 3.6, { twist: 1, kicker: 'INCOMING' }); }
       ev('blast', { x, z, r: tw.r ?? 3, fuse: tw.fuse ?? 1.8, dmg: tw.dmg ?? 18, foe: tw.foeDmg ?? 60, col: 0xff7a2a, from });
     });
   },

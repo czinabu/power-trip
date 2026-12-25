@@ -60,7 +60,7 @@ export default {
     S.build = 0; S.hum = false;
     S.pulses.push({ t0: TW.t, got: new Set() });
     ev('ring', { x: at[0], z: at[1], r0: 2.4, spd: tw.spd ?? 11, len: tw.len ?? 34, w: 1.1, dmg: 0, foe: 0, col: VIOLET });
-    if (!S.n++) showBanner('THE SIGNAL', line(tw), 4, { kicker: 'IT\'S GETTING INTO THEIR HEADS' });
+    if (!S.n++) showBanner('THE SIGNAL', line(tw), 4, { twist: 1, kicker: 'IT\'S GETTING INTO THEIR HEADS' });
   },
   snap(){ return allies.filter(a => a.dazeT > G.gt).map(a => [Math.round(a.group.position.x * 10) / 10, Math.round(a.group.position.z * 10) / 10]); },
   sync(tw, w){ TW.s.dz = w || []; },

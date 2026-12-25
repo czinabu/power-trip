@@ -42,7 +42,7 @@ export default {
     if (toNext < 2.2 && S.warned !== n + (k > 0 ? 1 : 0) && !ctx.guest){
       S.warned = n + (k > 0 ? 1 : 0);
       const q = playerPos(), l = Math.hypot(q.x, q.z) || 1; gust('wind'); eventAll('surge', V3(q.x + q.x / l * 14, 0, q.z + q.z / l * 14), { secs: 2.2 });   // (from the side you're nearest)
-      if (!S.said){ S.said = true; showBanner('THE SEA IS COMING IN', line(tw), 4, { kicker: 'SURGE' }); }
+      if (!S.said){ S.said = true; showBanner('THE SEA IS COMING IN', line(tw), 4, { twist: 1, kicker: 'SURGE' }); }
       else { const p = playerPos(); floater(V3(p.x, 2.4, p.z), 'SURGE COMING', '#8ad8e8'); }
     }
     const wet = lvl > 0.22;

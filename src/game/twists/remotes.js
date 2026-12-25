@@ -72,7 +72,7 @@ function run(tw, S, e, dt){
     if (G.gt < S.next || !ready(e) || !worn(S, e, tw.marks || [0.62])) return;
     takeFoe(e, { hyper: true, ward: tw.ward ?? 0.2 }); S.phase = 1; S.t = 0; S.n++;
     const c = openSpot(hp.x, hp.z, 7, 9.5, (x, z) => Math.hypot(x - p.x, z - p.z)); hop(e, c.x, c.z, 0.6, 1.3);
-    if (S.n === 1) showBanner('THE REMOTES', line(tw), 4, { kicker: 'SPARRING' });
+    if (S.n === 1) showBanner('THE REMOTES', line(tw), 4, { twist: 1, kicker: 'SPARRING' });
     return;
   }
   if (!ours(e)){ if (S.phase){ for (const m of S.mesh) m.visible = false; S.rem = []; S.phase = 0; S.next = G.gt + 5; giveFoe(e); } return; }

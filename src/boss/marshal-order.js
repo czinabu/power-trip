@@ -255,7 +255,7 @@ export function orderDrop(){
   for (const m of T.men){ dropFx(m); if (T.host && m.a){ m.a.held = false; if (m.a.turn && (m.a.turn.src === T.e)){ m.a.turnT = 0; m.a.turn = null; } } }
   if (!T.host){ T.e.legMode = null; T.e.upperMode = null; T.e.kneel = 0; }
   signalGlow(T.e, 0.35); T.e.group.rotation.x = 0;
-  T = null; for (const b of beams) b.visible = false;
+  T = null; beams.forEach(b => { b.visible = false; });   // (forEach: a man the signal has not reached yet has no beam, and leaves a gap in the list)
   hudSay(null);
 }
 

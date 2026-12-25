@@ -267,6 +267,8 @@ To put one on another map, add it to `FRONTS`: the stretches, the z of each line
 afterwards. Heroes' routes keep off those places and lead to its `stops`. The sandbox starts one from BATTLE SIMULATOR
 (`game/sandbox-front.js`), and the arcade deals it (SWARM puts more of them in a row).
 
+![Two armies across the field, the line moving up, breaking an officer's row, and the whole line going](level-design/moving-front.jpg)
+
 `npm run smoke:front` plays every part of it alone, `npm run smoke:coop-front` as two.
 
 ## Protect missions (holds with people to get out: game/lanes.js)

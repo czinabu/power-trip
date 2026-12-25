@@ -94,6 +94,7 @@ import { offerWork, takeWork, takeCall, resetWork, workSnap, workGuest } from '.
 import { ADVANCE_KIND, FLEE_KIND, bindJourney, journeyAfter, updateJourney, journeySnap, journeySync, clearJourney, journeySpot, journeyPlace } from './journey.js';
 import { EXTRACT_KIND, ESCAPE_KIND, bindEndings, updateEndings, endingAfter, endingSnap, endingSync, endingSpot, clearEndings } from './endings.js';
 import { payoffBegin } from './payoff.js';
+import { routePlan } from '../world/routes.js';
 
 const RED = 0xff4a3a, GREEN = 0x7bffae;
 const M = { on: false, def: null, i: 0, o: null, s: null, markers: [], props: [], fx: [], panelT: 0, waitT: 0, endT: 0, won: false, over: false,
@@ -120,10 +121,11 @@ export function startMission(id = 'refuge', fromObjective = 0, guest = false, op
   if (!opts.retry) resetScenes();   // a fresh start plays the mission's scenes again (a retry after a death or an escape doesn't)
   if (!opts.retry) M.wayTold = false;   // (the hero's own way with a console is taught once a mission: data/slice-ways.js)
   const sub = def.level.sub && typeof def.level.sub === 'object' ? heroKey(def.level.sub) : def.level.sub;
+  const plan = routePlan(def);   // (the places it sends you to: the heroes' own routes are laid round them, world/routes.js)
   if (ch){
-    startLevel(G.levelIdx, { level: { ...def.level, ...ch.arena, name: ch.name, sub: ch.sub || sub }, mission: true, resume: !ch.fresh, chapter: true, foeLook: def.foeLook, squadCap: def.squadCap });   // the run's hero and build, on the mission's arena (or the chapter's own; fresh: a new run that opens on a mission, a story's prologue, starts a new build)
+    startLevel(G.levelIdx, { level: { ...def.level, plan, ...ch.arena, name: ch.name, sub: ch.sub || sub }, mission: true, resume: !ch.fresh, chapter: true, foeLook: def.foeLook, squadCap: def.squadCap });   // the run's hero and build, on the mission's arena (or the chapter's own; fresh: a new run that opens on a mission, a story's prologue, starts a new build)
   } else {
-    startLevel(0, { level: { ...def.level, sub }, mission: true, foeLook: def.foeLook, squadCap: def.squadCap });   // fresh hero, kit and stats, on the mission's arena
+    startLevel(0, { level: { ...def.level, plan, sub }, mission: true, foeLook: def.foeLook, squadCap: def.squadCap });   // fresh hero, kit and stats, on the mission's arena
     for (const k of (def.grant && heroKey(def.grant)) || []) if (grantEarned(k)) G.unlocked[k] = true;   // (only what this hero's story has handed out: game/zone-gate.js)
     G.waveTotal = def.kit; checkUnlocks();                 // a mid-run kit: forms, Force jump / jetpack boosters, dual blasters
     G.waveTotal = def.foeTier || 0;   // ...but foes as tough as the first wave (HP and elite odds climb with waveTotal); an arcade contract's threat sets its own

@@ -33,21 +33,21 @@ const ballGeo = new THREE.SphereGeometry(0.16, 10, 8);
 const ringGeo = new THREE.RingGeometry(0.93, 1, 40).rotateX(-Math.PI / 2);
 const fillGeo = new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2);
 const markMat = (c, o) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
-const BALL_R = 0.16;
+const BALL_R = 0.16, DECK = 2.5;   // (m) · a floor higher than this has a blast of its own: it doesn't reach the ground below, nor one down there it
 const LOB_PREV = new THREE.Vector3(), LOB_A = new THREE.Vector3(), LOB_B = new THREE.Vector3();
 // where a lob from `from` onto `to` is, k (0..1) of the way through its flight: a parabola from the hand through the apex onto the mark
 function lobAt(from, to, k, out){
-  const top = Math.max(from.y, 0.5) + GRENADE.arc;
+  const top = Math.max(from.y, to.y, 0.5) + GRENADE.arc;
   return out.set(from.x + (to.x - from.x) * k, (1 - k) * (1 - k) * from.y + 2 * (1 - k) * k * top * 1.1 + k * k * to.y, from.z + (to.z - from.z) * k);
 }
 // CLEAR LOB — does a throw from `from` onto (at.x, at.z) sail over everything on the way, or would it strike a wall? A
 // thrower checks before it commits (enemies/ai.js, enemies/coverfight.js): a detonator is lobbed over cover, never through a wall
 export function lobClear(from, at){
-  const to = LOB_B.set(at.x, BALL_R, at.z);
+  const to = LOB_B.set(at.x, (at.y || 0) + BALL_R, at.z);
   lobAt(from, to, 0, LOB_PREV);
   for (let s = 1; s <= 12; s++){
     lobAt(from, to, s / 12, LOB_A);
-    if (sweepSolids(LOB_PREV.x, LOB_PREV.y, LOB_PREV.z, LOB_A.x, LOB_A.y, LOB_A.z, BALL_R)) return false;
+    if (sweepSolids(LOB_PREV.x, LOB_PREV.y, LOB_PREV.z, LOB_A.x, LOB_A.y, LOB_A.z, at.y ? 0.02 : BALL_R)) return false;   // (onto a deck: it only has to clear the edge)
     LOB_PREV.copy(LOB_A);
   }
   return true;
@@ -60,11 +60,11 @@ function bounceOff(n, prev){
   p.lerpVectors(prev, p, sweepT);
   const dx = p.x - prev.x, dz = p.z - prev.z, l = Math.hypot(dx, dz) || 1;
   p.x -= dx / l * 0.12; p.z -= dz / l * 0.12;   // (off the face, not in it)
-  n.drop = { x: -dx / l * 2, z: -dz / l * 2, y: 0 };
+  n.drop = { x: -dx / l * 2, z: -dz / l * 2, y: 0 }; n.base = 0;
   clink(p, matterAt(p, 0.6));
 }
 
-// lob one from `from` onto `at`. friendly: thrown by a mind-tricked grenadier (hurts foes, never you)
+// lob one from `from` onto `at` (at.y: the height of a deck it's meant for). friendly: thrown by a mind-tricked grenadier (hurts foes, never you)
 export function throwGrenade(e, from, at, friendly){
   const R = e.t.blastR;
   const ball = new THREE.Mesh(ballGeo, new THREE.MeshBasicMaterial({ color: 0x2a2a2e }));
@@ -76,12 +76,13 @@ export function throwGrenade(e, from, at, friendly){
   const ring = new THREE.Mesh(ringGeo, markMat(friendly ? 0x66ccff : TELLS.area.color, 0.75));
   const fill = new THREE.Mesh(fillGeo, markMat(friendly ? 0x66ccff : TELLS.area.color, 0.22));
   ring.scale.setScalar(R); fill.scale.setScalar(0.01);
-  ring.position.set(at.x, 0.07, at.z); fill.position.set(at.x, 0.065, at.z);
+  const base = at.y || 0;
+  ring.position.set(at.x, base + 0.07, at.z); fill.position.set(at.x, base + 0.065, at.z);
   ring.renderOrder = fill.renderOrder = 4;
   scene.add(ring, fill);
   const d = Math.hypot(at.x - from.x, at.z - from.z);
   const T = clamp(d / 16, GRENADE.flight[0], GRENADE.flight[1]);
-  grenades.push({ ball, core, ring, fill, from: from.clone(), to: V3(at.x, 0.16, at.z), T, t: 0, fuse: e.t.fuse, fuseMax: e.t.fuse + T,
+  grenades.push({ ball, core, ring, fill, from: from.clone(), to: V3(at.x, base + 0.16, at.z), base, T, t: 0, fuse: e.t.fuse, fuseMax: e.t.fuse + T,
     R, dmg: e.t.dmg, friendly: !!friendly, landed: false, vel: null, beep: 0, foeDmg: e.t.foeDmg, foeKnock: e.t.foeKnock, onBlast: e.t.onBlast, noFire: e.t.noFire, onLand: e.t.onLand });
   if (!friendly && hooks.gren) hooks.gren(e, from, at);   // co-op: thrown on the other screen too
   if (friendly) event('toss', from); else { const n = grenades[grenades.length - 1]; tellSound('area', at, Math.hypot(playerPos().x - at.x, playerPos().z - at.z) < n.R + 4); caption('grenade', at); }   // (one coming down near you: a warning)
@@ -95,6 +96,8 @@ export function grenadeTell(e, hero){
   caption('pin', g);
   S.pin(V3(g.x, g.y + 2.2, g.z));
 }
+// is a hero at `pp` caught in a blast at `pos` (on the floor, or up on a deck)? A wall between takes it
+export const grenadeCatches = (pos, R, pp) => Math.hypot(pp.x - pos.x, pp.z - pos.z) < R && pp.y < pos.y + 3.2 && (!pos.y || pp.y > pos.y - 1.2) && !blastCovered(pos, pp.x, pp.y, pp.z);
 // what a blast does to a hero `pp` caught at it: full at the heart, GRENADE.edge of it at the rim, and a shove, not a launch.
 // Shared by the host's blast and the co-op guest's (net/foefire.js), so both screens hurt the same
 export function grenadeHurt(dmg, pos, R, pp){
@@ -134,7 +137,7 @@ export function updateGrenades(dt){
       p.x += n.drop.x * dt; p.y += n.drop.y * dt; p.z += n.drop.z * dt;
       if (sweepSolids(LOB_PREV.x, LOB_PREV.y, LOB_PREV.z, p.x, p.y, p.z, BALL_R)){ p.x = LOB_PREV.x; p.z = LOB_PREV.z; n.drop.x = n.drop.z = 0; }
       const floor = groundAt(p.x, p.z, p.y + 0.3) + BALL_R;
-      if (p.y <= floor){ p.y = floor; n.drop = null; n.landed = true; if (n.onLand) n.onLand(p); burst(p, 0x888888, 3, 2, 2); clink(p); }
+      if (p.y <= floor){ p.y = floor; n.drop = null; n.landed = true; n.base = floor > DECK ? floor - BALL_R : 0; if (n.onLand) n.onLand(p); burst(p, 0x888888, 3, 2, 2); clink(p); }
       n.ring.position.set(p.x, floor - BALL_R + 0.07, p.z); n.fill.position.copy(n.ring.position).setY(n.ring.position.y - 0.005);
     } else if (!n.landed){
       n.t += dt;
@@ -143,7 +146,7 @@ export function updateGrenades(dt){
       lobAt(n.from, n.to, k, n.ball.position);
       n.ball.rotation.x += dt * 9;
       const p = n.ball.position;
-      if (sweepSolids(LOB_PREV.x, LOB_PREV.y, LOB_PREV.z, p.x, p.y, p.z, BALL_R)) bounceOff(n, LOB_PREV);   // it met a wall: it drops off it
+      if (sweepSolids(LOB_PREV.x, LOB_PREV.y, LOB_PREV.z, p.x, p.y, p.z, n.base ? 0.02 : BALL_R)) bounceOff(n, LOB_PREV);   // it met a wall: it drops off it
       else if (k >= 1){ n.landed = true; if (n.onLand) n.onLand(n.to); burst(n.to, 0x888888, 3, 2, 2); clink(p); }
     }
     // the fuse: the fill closes on the rim, the core blinks faster
@@ -161,12 +164,12 @@ export function updateGrenades(dt){
 const inReach = (n) => { const pp = playerPos(), p = n.ball.position; return Math.hypot(pp.x - p.x, pp.z - p.z) < n.R + 2; };
 
 function explode(n){
-  const pos = n.ball.position.clone(); pos.y = 0;
+  const pos = n.ball.position.clone(); pos.y = n.base || 0;
   if (!n.noFire){   // (the ion grenade has its own look: fx/strikes.js)
-  burst(V3(pos.x, 1, pos.z), 0xffae2a, 22, 12, 7); burst(V3(pos.x, 1, pos.z), 0xff5a1a, 12, 9, 5);
-  spawnGroundShock(V3(pos.x, 0.1, pos.z), 0xffae2a, n.R + 1, 0.45, 0.7);
+  burst(V3(pos.x, pos.y + 1, pos.z), 0xffae2a, 22, 12, 7); burst(V3(pos.x, pos.y + 1, pos.z), 0xff5a1a, 12, 9, 5);
+  spawnGroundShock(V3(pos.x, pos.y + 0.1, pos.z), 0xffae2a, n.R + 1, 0.45, 0.7);
   scorchGround(n.ball.position, n.R * 1.1);
-  flashLight(0xffae2a, 5, n.R * 2.4, V3(pos.x, 1.2, pos.z), 0.25);
+  flashLight(0xffae2a, 5, n.R * 2.4, V3(pos.x, pos.y + 1.2, pos.z), 0.25);
   G.shake = Math.max(G.shake, 0.55); S.boom(pos, 1);
   }
   if (n.vis) return;   // co-op guest: only the picture; the host's blast event does the damage
@@ -185,7 +188,7 @@ function explode(n){
   civBlast(pos.x, pos.z, n.R, n, (x, y, z) => blastCovered(pos, x, y, z));   // and anyone being got out (game/civilians.js)
   if (hooks.blast) hooks.blast(pos, n.R, n.dmg * enemyDmgScale(), 'g');
   const pp = playerPos();
-  if (Math.hypot(pp.x - pos.x, pp.z - pos.z) < n.R && pp.y < 3.2 && !blastCovered(pos, pp.x, pp.y, pp.z)){   // (a wall between takes the blast)   // a dash through it is a perfect dodge (hurtPlayer)
+  if (grenadeCatches(pos, n.R, pp)){   // a dash through it is a perfect dodge (hurtPlayer)
     screenFlash('radial-gradient(ellipse at center, rgba(255,170,60,.32), transparent 60%)', 0.5, 0.25);
     const res = hurtPlayer(grenadeHurt(n.dmg * enemyDmgScale(), pos, n.R, pp), pos, false, false, false, { unblockable: true, blast: true });
     if (res === 'hit') grenadeKnock(pos, pp);

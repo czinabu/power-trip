@@ -58,7 +58,7 @@ export const roomFor = (size) => BLOCK.talk + Math.max(0, (size || 1) - 1) * BLO
 export function settleHero(){
   if (player.fin) endFinisher();
   if (player.saberLock) endLock();
-  player.flip = null; player.wallRun = null; player.hang = null; player.mantle = null;
+  player.flip = null; player.wallRun = null; player.hang = null; player.mantle = null; player.ride = null;
   player.slideT = 0; player.dashT = 0; player.dive = null; player.slamming = false; player.slamWind = 0;
   player.jetActive = false; player.boosting = false;
   if (player.grappleActive){ player.grappleActive = null; if (shared._grappleLine) shared._grappleLine.visible = false; }

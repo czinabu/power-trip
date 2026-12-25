@@ -448,7 +448,7 @@ function fireBlaster(W, hand){
     const o = muzzleOrigin(player.backHand === 'L' ? 1 : -1);
     spawnBlasterBolt(o, V3(aim.x-o.x, aim.y-o.y, aim.z-o.z).normalize(), dmg, col, hot > 1 ? 1.45 : 1.1, W, opts);
   } else if (W.dual){
-    const side = player.firePistol; player.firePistol = -side;
+    const side = player.ride && player.ride.line ? -1 : player.firePistol; player.firePistol = -side;   // (hung from the high line, his left hand is taken: the right one fires)
     const o = muzzleOrigin(side);
     spawnBlasterBolt(o, V3(aim.x-o.x, aim.y-o.y, aim.z-o.z).normalize(), dmg, col, hot > 1 ? 1.45 : 1.1, W, opts);
   } else {

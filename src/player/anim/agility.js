@@ -245,7 +245,7 @@ export function gunnerAgilityLegs(dt, dr, R){
   const W = wallState(dt, dr);
   if (player.flip || player.slamming) return false;
   if (W && W.w > 0.02 && !player.hang){ wallLegs(dr, R, W); return true; }
-  if (player.hang){ poseLegs(R, dr, LEGS.float, 1, 10); return true; }
+  if (player.hang || (player.ride && player.ride.line)){ poseLegs(R, dr, LEGS.float, 1, 10); return true; }
   return false;
 }
 
@@ -276,6 +276,13 @@ export function jediAirLegs(dt, dr, R){
   if (player.airCut && player.airCut.phase !== 'fall' && !player.flip){ poseLegs(R, dr, player.airCut.phase === 'wind' ? LEGS.stride : LEGS.hurdle, 1, 18); return true; }
   if (player.gliding){
     poseLegs(R, dr, player.vy > 1 ? LEGS.hurdle : (LEGS[A.glide.legs] || LEGS.float), A.glide.legs === 'tuck' && player.vy <= 1 ? 0.75 : 1, 7);
+    return true;
+  }
+  // from stone to stone (game/routes/forcepath.js): a bound, the lead knee driving up and the far foot reaching for the
+  // next one, on the other leg each time
+  if (player.ride && player.ride.kind === 'leap'){
+    const L = player.ride, k = clamp((L.u - 0.45) / 0.4, 0, 1), b = mixLegs(LEGS.hurdle, LEGS.reach, k * k * (3 - 2 * k));
+    poseLegs(R, dr, L.side > 0 ? b : [b[2], b[3], b[0], b[1], b[4]], 1, 18);
     return true;
   }
   // a plain jump: the captured jump's legs (anim/mocap.js), unless the style turns a twist through a tuck

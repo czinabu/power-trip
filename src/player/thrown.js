@@ -10,7 +10,7 @@ import { cancelSwing } from './jedi/combat.js';
 
 export function throwHero(dx, dz, dist, time = 0.5, hop = 4){
   const l = Math.hypot(dx, dz) || 1, x = dx / l, z = dz / l;
-  if (!(dist > 0) || player.downed || player.mantle || player.hang || player.saberLock) return;
+  if (!(dist > 0) || player.downed || player.mantle || player.hang || player.ride || player.saberLock) return;
   player.thrown = { x: x * dist, z: z * dist, t: 0, dur: time, done: 0, at: player.dashStartT };
   player.moveVel.set(0, 0, 0); player.vel.set(0, 0, 0);
   if (player.grounded) player.vy = Math.max(player.vy, hop);

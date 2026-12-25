@@ -65,7 +65,7 @@ export function padKey(tok, hero){
   const t = tok.toLowerCase();
   if (t === 'mouse' || t === 'aim') return gl.RS;
   const b = (n) => gl[padFor(n, hero)];   // (the button it was moved to: engine/rebind.js)
-  if (t === 'mmb') return b('R3');
+  if (t === 'mmb') return hero === 'jedi' ? b('R3') : padKey('h', hero);   // (the Jedi's lock-on, a gunner's squad orders)
   if (t === 'w') return gl.LS + '↑'; if (t === 's') return gl.LS + '↓';
   if (t === 'a') return gl.LS + '←'; if (t === 'd') return gl.LS + '→';
   if (t.includes('+') && t.length > 1) return t.split('+').map(x => padKey(x, hero)).join('+');   // RMB+LMB

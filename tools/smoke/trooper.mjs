@@ -56,6 +56,11 @@ for (const run of RUNS){
       started = await page.waitForFunction(() => GAME.G.mode === 'play' && !GAME.G.paused, null, { timeout: 3000 }).then(() => true, () => false);
     }
     if (!started) throw new Error('never left the menu\n' + log.slice(-10).join('\n'));
+    if (mode === 'training'){   // the lesson board opens before the first lesson, and play stops for it: take the lesson it leads with
+      await page.waitForFunction(() => document.getElementById('lessonboard').classList.contains('open'), null, { timeout: 60000 });
+      await page.click('#lessonboard [data-go]');
+      await page.waitForFunction(() => GAME.G.mode === 'play' && GAME.trainingProgress().total > 0, null, { timeout: 60000 });
+    }
     if (mode === 'sandbox'){
       await page.keyboard.press('b');
       await page.click('[data-n="3"]').catch(() => {}); await page.click('[data-foe="grunt"]').catch(() => {});

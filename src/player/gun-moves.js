@@ -193,6 +193,7 @@ export function gunHitDmg(b, e, isHead, dmg){
 export function gunHitAfter(b, e, isHead){
   if (!b.gun) return;
   trainGun(e.dead ? 'kill' : 'hit', b.gun);
+  if (player.momentum && player.momentum.kind === 'line' && G.gt < player.momentum.until + 0.5) tutEvent('lineShot', e);
   const M = moveOf(b.gun);
   if (b.burst){
     const R = player.burstRec;

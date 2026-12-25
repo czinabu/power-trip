@@ -1,0 +1,53 @@
+/* POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
+   ============================================================
+   THE SABER CEREMONY (#ceremony, game/ceremony.js): almost nothing on the picture. What is asked stands low in the middle,
+   on the Jedi's --hx-* tokens, and everything else on the page is gone while it is up.
+   ============================================================ */
+body.ceremony-open>*:not(canvas):not(#ceremony){visibility:hidden!important}
+body.ceremony-open #overlay *{visibility:hidden!important}
+#ceremony{position:fixed;inset:0;z-index:140;display:none;color:var(--hx-text);font:500 16px/1.4 var(--font-body);user-select:none;-webkit-user-select:none;touch-action:none;
+  background:linear-gradient(180deg,rgba(5,7,13,0) 62%,rgba(5,7,13,.6) 100%)}
+#ceremony:is([data-phase=pick],[data-phase=ready]){background:linear-gradient(180deg,rgba(5,7,13,0) 48%,rgba(5,7,13,.66) 68%,rgba(5,7,13,.86) 100%)}
+#ceremony.open{display:block;animation:cyin 1.1s ease-out both}
+@keyframes cyin{from{background-color:#05070d}to{background-color:rgba(5,7,13,0)}}
+#ceremony .cy-foot{position:absolute;left:0;right:0;bottom:max(34px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:16px;padding:0 20px;text-align:center}
+#ceremony .cy-foot.lit{display:none}
+#ceremony .cy-head{display:flex;flex-direction:column;gap:8px;align-items:center;text-shadow:0 1px 10px rgba(5,7,13,.95),0 0 3px rgba(5,7,13,.9)}
+#ceremony em{font:600 13px/1.2 var(--hx-label);font-style:normal;letter-spacing:var(--hx-label-ls);color:var(--hx-accent-hi)}
+#ceremony h2{margin:0;font-family:var(--hx-display);font-weight:var(--hx-display-w);font-size:clamp(26px,3.6vw,44px);line-height:1.05;letter-spacing:.02em}
+#ceremony h3{margin:0;display:flex;align-items:center;justify-content:center;gap:10px;font-family:var(--hx-display);font-weight:var(--hx-display-w);font-size:clamp(22px,2.4vw,32px);line-height:1.1;letter-spacing:.02em}
+#ceremony p{margin:0;max-width:52ch;text-wrap:balance}
+#ceremony .cy-made{font-size:18px;color:var(--hx-accent-hi)}
+#ceremony .cy-pick{display:flex;align-items:center;justify-content:center;gap:18px;width:min(680px,100%)}
+#ceremony .cy-part{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:5px;text-shadow:0 1px 10px rgba(5,7,13,.95),0 0 3px rgba(5,7,13,.9)}
+#ceremony .cy-part em{letter-spacing:.02em;font:500 14px/1.3 var(--font-body);color:var(--hx-soft)}
+#ceremony .cy-pick .cy-part p{min-height:2.8em;display:grid;place-items:center}
+#ceremony small{font:500 13px/1 var(--font-body);color:var(--hx-soft)}
+#ceremony .cy-sw{width:14px;height:14px;transform:rotate(45deg);background:var(--c);box-shadow:0 0 0 1px var(--hx-ink),0 0 12px var(--c)}
+#ceremony .cy-arrow{flex:none;width:48px;height:48px;padding:0;display:grid;place-items:center;font:500 28px/1 var(--font-body)}
+#ceremony .cy-places{display:flex;gap:2px;max-width:100%}
+#ceremony .cy-place{cursor:pointer;min-width:118px;padding:8px 12px 9px;display:flex;flex-direction:column;gap:3px;background:var(--hx-paper);border-top:2px solid var(--hx-line)}
+#ceremony .cy-place i{font:600 11px/1 var(--hx-label);font-style:normal;letter-spacing:.14em;color:var(--hx-soft)}
+#ceremony .cy-place b{font:600 14px/1.15 var(--font-body);color:var(--hx-soft)}
+#ceremony .cy-place.set{border-top-color:var(--hx-accent)} #ceremony .cy-place.set b{color:var(--hx-text)}
+#ceremony .cy-place.on{border-top-color:var(--hx-live);background:var(--hx-paper-2)} #ceremony .cy-place.on b{color:var(--hx-text)}
+#ceremony .cy-acts{display:flex;gap:10px;justify-content:center;align-items:stretch}
+#ceremony .cy-hold{position:relative;overflow:hidden;touch-action:none}
+#ceremony .cy-hold span{position:relative}
+#ceremony .cy-fill{position:absolute;inset:0;transform:scaleX(0);transform-origin:0 50%;background:rgba(255,255,255,.42)}
+#ceremony kbd{height:auto;min-width:0;margin-right:9px;padding:3px 7px;font:700 12px/1.1 var(--font-body);color:inherit;background:none;box-shadow:none;border:1px solid currentColor;border-radius:3px}
+#ceremony .cy-leave{position:absolute;right:max(22px,env(safe-area-inset-right));top:max(20px,env(safe-area-inset-top));font-size:13px}
+#ceremony .cy-say{position:absolute;left:0;right:0;bottom:13vh;padding:0 24px;text-align:center;font:500 clamp(18px,1.7vw,24px)/1.35 var(--font-body);text-shadow:0 1px 10px rgba(5,7,13,.95),0 0 3px rgba(5,7,13,.9)}
+#ceremony .cy-say b{display:block;margin-bottom:4px;font:600 13px/1.2 var(--hx-label);letter-spacing:.14em;color:var(--hx-accent-hi)}
+@media (pointer:coarse){ #ceremony kbd:not(.pg){display:none} }
+@media (max-width:700px){
+  #ceremony .cy-foot{gap:13px;padding:0 12px;bottom:max(18px,env(safe-area-inset-bottom))}
+  #ceremony .cy-places{width:100%} #ceremony .cy-place{min-width:0;flex:1 1 0;padding:7px 4px 8px} #ceremony .cy-place i{letter-spacing:.04em} #ceremony .cy-place b{font-size:13px}
+  #ceremony .cy-pick{gap:8px}
+}
+@media (max-height:480px){ #ceremony .cy-foot{gap:8px;bottom:12px} #ceremony .cy-pick .cy-part p{min-height:0} #ceremony .cy-part em{display:none} #ceremony .cy-head p:not(.cy-made){font-size:14px} }
+@media (prefers-reduced-motion:reduce){ #ceremony.open{animation:none} }
+/* the opening picture: the words stand on the dark wall, clear of the pieces on the floor */
+@media (min-width:700px){
+  #ceremony .cy-foot.raise .cy-head{position:fixed;left:max(5vw,env(safe-area-inset-left));top:20vh;width:min(380px,31vw);align-items:flex-start;text-align:left}
+}

@@ -110,6 +110,7 @@ const TEMPLE_WINGS = {
     spawn: [22, 0, -Math.PI / 2],
     stations: [
       { id: 'deeds', x: 0, z: 0, name: 'THE LEDGER OF DEEDS', act: 'deeds', r: 4 },
+      { id: 'keeps', x: 0, z: 14.9, name: 'THE KEEPSAKE SHELF', act: 'keeps' },   // what the story has left in your hands (data/keepsakes.js)
       { id: 'waystone', x: 26, z: 9, name: 'WAYSTONE', act: 'travel' },
     ],
   },

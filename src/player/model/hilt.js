@@ -10,7 +10,7 @@
 // pommel hides while the staff is out (weapons.js setSaberStaff).
 //
 // Add a part: a builder below, and a line in data/saber-parts.js with the same id. The long ladders' parts (the FINISH rows
-// past the Grand Master's) are Blender's alone (tools/blender/gear/prizes.py): should that file be missing, the first
+// past the Grand Master's) are Blender's alone (tools/blender/gear/prizes.py), and so are the first saber's (firstsaber.py): should that file be missing, the first
 // part of the row stands in.
 
 import * as THREE from 'three';
@@ -30,6 +30,8 @@ const GRIP_END = -0.25, STRETCH = (GRIP_HI - GRIP_END) / (GRIP_HI - GRIP_LO);
 // band: the bright ring at each end of the grip, in the hilt's own colour, so the finish reads from across a room
 const FINISH = {
   apprentice: { metal: 0x9aa4b0, dark: 0x16191e, band: 0xd8e2ec },
+  cord: { metal: 0x3a404a, dark: 0xe6dcc4, m: 0.7, band: 0xcfe0ff },
+  willow: { metal: 0xcdd4dc, dark: 0x3a2417, m: 0.75, r: 0.35, band: 0xffe2b4 },
   guardian: { metal: 0x2b2e35, dark: 0xb9c2cc, m: 0.7, band: 0xeef4fa },
   sentinel: { metal: 0x1d2026, dark: 0xc9a24a, m: 0.6, band: 0xffc84a },
   duelist: { metal: 0xa8774a, dark: 0x2a1c12, band: 0xff9a5a },

@@ -17,6 +17,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import gearUrl from './gear.glb?url';
 import prizesUrl from './gear-prizes.glb?url';   // (the long ladders' hilts, packs and stocks: tools/blender/gear/prizes.py)
+import keepsUrl from './gear-keepsakes.glb?url';   // (what the stories leave behind: tools/blender/gear/keepsakes.py)
 
 const GEAR = new Map();   // gear id -> [{ geo, mat, outline }]
 const Q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
@@ -57,7 +58,7 @@ function solid(pos, index){
 
 async function load(){
   if (!GEAR_ON.on) return;
-  await Promise.all([gearUrl, prizesUrl].map(url => loadFile(url).catch(e => console.warn('a gear file did not load; its weapons draw their procedural shapes', url.slice(0, 80), e))));
+  await Promise.all([gearUrl, prizesUrl, keepsUrl].map(url => loadFile(url).catch(e => console.warn('a gear file did not load; its weapons draw their procedural shapes', url.slice(0, 80), e))));
   GEAR_ON.count = GEAR.size;
 }
 async function loadFile(url){

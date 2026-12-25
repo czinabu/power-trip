@@ -31,7 +31,7 @@ const install = () => {
     put('line', text(q('#comms .cm-who')), q('#comms.on') ? text(q('#comms .cm-say')) : '');
     put('choice', '', q('#chapcard.open .cc-choice') ? text(q('#chapcard .cc-title')) : '');
     put('marker', '', GAME.calmTarget() ? 'up' : '');
-    put('page', '', q('#abilitycard.open') ? 'new power' : q('#meditate.open') ? 'form' : q('#armory.open') ? 'new gun' : q('#skilltree').style.display === 'flex' ? 'upgrade page' : '');
+    put('page', '', q('#ceremony.open') ? 'the saber ceremony' : q('#abilitycard.open .ac-keep') ? 'a keepsake' : q('#abilitycard.open') ? 'new power' : q('#meditate.open') ? 'form' : q('#armory.open') ? 'new gun' : q('#skilltree').style.display === 'flex' ? 'upgrade page' : '');
     put('scene', G.cutscene ? text(q('#cutscene .cs-who')) : '', G.cutscene ? text(q('#cutscene .cs-say')) : '');
   };
   const step = (n = 1, o = {}) => {
@@ -44,7 +44,7 @@ const install = () => {
   };
   const until = (fn, n, o) => { for (let i = 0; i < n; i++){ if (fn()) return true; step(1, o); } return !!fn(); };
   // whatever page a chapter hands over is read and closed
-  const tidy = () => { for (const s of ['#abilitycard.open [data-next]', '#abilitycard.open [data-pick="0"]', '#meditate.open [data-fork]', '#meditate.open .go', '#meditate.open .btn', '#armory.open [data-go]', '.mx.pre [data-go]']){ const b = up(s); if (b){ b.click(); return true; } } return false; };
+  const tidy = () => { for (const s of ['#ceremony.open [data-leave]', '#abilitycard.open [data-next]', '#abilitycard.open [data-pick="0"]', '#meditate.open [data-fork]', '#meditate.open .go', '#meditate.open .btn', '#armory.open [data-go]', '.mx.pre [data-go]']){ const b = up(s); if (b){ b.click(); return true; } } return false; };
   const fell = () => { G.spawnQueue.length = 0; for (const e of [...GAME.enemies]){ e.dead = true; e.state = 'fade'; e.st = 0.1; } };
   const shut = () => { if (q('#skilltree').style.display === 'flex') q('#continueBtn').click(); };
   const M = () => GAME.missionState(), closing = () => /aftermath|chapterdone/.test(GAME.shared.levelPhase) || (M().won && G.chapter === GAME.chapters().length - 1);   // (a story's last mission goes straight on to its ending)

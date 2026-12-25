@@ -30,6 +30,8 @@ import { upToast } from './upgrades.js';
 import { net, on, send, sendTo, connected } from '../net/session.js';
 import { spareEnemy } from '../enemies/damage.js';
 import { dropToken } from '../enemies/director.js';
+import { HUNT_WORDS } from '../data/bounties.js';
+import { isQuarry } from './bounty-quarry.js';
 import { partnerCards, partnerPuppet } from '../net/partner.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -43,6 +45,7 @@ const props = [];   // the blades thrown down: { e, prop, node }
 
 // a blow left this foe beaten (enemies/damage.js): a duellist yields, once, if it holds a blade it can throw down
 export function foeBeaten(e){
+  if (e.wanted) return gaveUp(e);
   if (e.yielded || e.dead || e.net || !e.dp || e.converted || e.sparring || e.hpFloor || e.dmgRule || e.fin || e.warbringer || e.disarm) return;
   if (!e.maxHp || e.hp >= e.maxHp * MERCY.yieldAt || G.training || G.hub) return;
   const w = weapon(e);
@@ -66,8 +69,24 @@ export function foeBeaten(e){
   const p = profileOf();
   if (!p.mercyTold && !G.coopGuest){ p.mercyTold = 1; showBanner('IT YIELDS', 'Tap ' + INTERACT_KEY + ' beside it to spare it, or strike it down. Light or dark: your choice.', 3.4, { kicker: 'MERCY' }); }
 }
+// THE TARGET OF A BOUNTY HUNT (game/bounty-quarry.js: e.wanted) gives up whatever kind of fighter it is, every time it is
+// beaten, and is bound where a duellist is spared
+function gaveUp(e){
+  if (e.yielded || e.dead || e.net || e.hp > e.maxHp * e.wanted.at || !e.wanted.yields()) return;
+  e.yielded = true; e.yielding = true;
+  if (e.hand){ e.hand = false; e.hyper = false; e.legMode = null; }
+  e.state = 'yield'; e.st = e.wanted.time; e.kneel = 0; e.stunT = 0; e.skid = null; e.nudge = null; e.vel.set(0, 0, 0);
+  e.group.rotation.x = 0; e.group.rotation.z = 0;
+  e.exch = null; e.rallyT = 0; e.counterQueued = false; e.plan = null; e.windup = null;
+  if (e.token) dropToken(e, true);
+  const g = e.group;
+  floater(V(g.position.x, g.position.y + 2.1, g.position.z), 'GIVES UP', '#cfe6ff');
+  S.clash && S.clash(g.position.clone(), false);
+  e.wanted.knelt(e);
+}
 // a foe fell (enemies/damage.js): struck down while it knelt is a dark deed (a squadmate's shot is nobody's)
 export function foeFell(e, byAlly){
+  if (e.wanted) e.wanted.fell(e);
   if (!e.yielding) return;
   e.yielding = false;
   if (byAlly || e.net) return;
@@ -75,14 +94,14 @@ export function foeFell(e, byAlly){
   mercyDeed('strike', e.group.position);
 }
 // one deed's worth on this hero's meter, capped per visit to a fight
-function mercyDeed(kind, at){
+function mercyDeed(kind, at, bound = false){
   if (visit.key !== shared.arenaLevel){ visit.key = shared.arenaLevel; visit.moved = 0; }
   const want = MERCY[kind], room = MERCY.cap - Math.abs(visit.moved), n = Math.sign(want) * Math.min(Math.abs(want), Math.max(0, room));
   const moved = n ? shiftAlign(n, G.hero, 'mercy') : 0;
   visit.moved += moved;
   noteMercy(kind === 'spare' ? 'spared' : 'struck');
   const W = ALIGN_WORDS[G.hero] || ALIGN_WORDS.jedi;
-  if (at) floater(V(at.x, (at.y || 0) + 2.2, at.z), kind === 'spare' ? 'SPARED' + (moved ? ' · ' + W.light : '') : 'STRUCK DOWN' + (moved ? ' · ' + W.dark : ''), kind === 'spare' ? '#9fd8ff' : '#ff6a5a');
+  if (at) floater(V(at.x, (at.y || 0) + 2.2, at.z), kind === 'spare' ? (bound ? 'TAKEN ALIVE' : 'SPARED') + (moved ? ' · ' + W.light : '') : 'STRUCK DOWN' + (moved ? ' · ' + W.dark : ''), kind === 'spare' ? '#9fd8ff' : '#ff6a5a');
 }
 
 // the kneeling foe nearest you, in reach (a guest's puppets carry the host's 'yield' state)
@@ -107,7 +126,7 @@ onInteract(() => {
     return true;
   }
   const at = e.group.position.clone();
-  if (spareEnemy(e)){ mercyDeed('spare', at); S.reward && S.reward(0); }
+  if (spareEnemy(e)){ mercyDeed('spare', at, !!e.wanted); S.reward && S.reward(0); if (e.wanted) e.wanted.bound(e); }
   return true;
 }, () => !!near);
 
@@ -116,7 +135,7 @@ on('spare', (m) => {
   if (net.role !== 'host') return;
   const e = enemies.find(o => o.nid === m.n);
   if (!e || e.dead || e.state !== 'yield') return;
-  if (spareEnemy(e)){ floater(V(e.group.position.x, e.group.position.y + 2.2, e.group.position.z), 'SPARED', '#9fd8ff'); sendTo(m.from, { t: 'mercy', k: 'spare' }); }
+  if (spareEnemy(e)){ floater(V(e.group.position.x, e.group.position.y + 2.2, e.group.position.z), 'SPARED', '#9fd8ff'); sendTo(m.from, { t: 'mercy', k: 'spare' }); if (e.wanted) e.wanted.bound(e); }
 });
 // the host says how this guest's deed landed: their own meter moves
 on('mercy', (m) => {
@@ -203,10 +222,10 @@ export function updateAlignment(dt){
   // the SPARE prompt
   near = nearYield();
   if (!el) el = document.getElementById('mercyp');
-  const key = near ? 'y' + (pad.active ? 'p' : '') : '';
+  const want = near && isQuarry(near), key = near ? 'y' + (want ? 'w' : '') + (pad.active ? 'p' : '') : '';
   if (el && key !== shown){
     shown = key;
-    if (near) el.innerHTML = '<kbd>' + inputKeys(INTERACT_KEY) + '</kbd><span>SPARE</span><em>or strike it down</em>';
+    if (near) el.innerHTML = '<kbd>' + inputKeys(INTERACT_KEY) + '</kbd><span>' + (want ? (HUNT_WORDS[G.hero] || HUNT_WORDS.mando).bind : 'SPARE') + '</span><em>or strike ' + (want ? 'them' : 'it') + ' down</em>';
     el.classList.toggle('on', !!near);
   }
   // a guest asked the host's story choice: their own card, once the screen is free

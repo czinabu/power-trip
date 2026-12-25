@@ -13,6 +13,7 @@
 //   · MAPS: a minimap in the HUD's corner and the full map on M, with fast travel to a touched waystone (ui/zone-map.js).
 //   · ITS LIFE: patrols in every district but the gate's (game/zone-fights.js), people who need a hand and moments that
 //     test which way you lean (game/zone-quests.js), and secrets set by hand in its corners (game/secrets.js).
+//   · BOUNTY HUNTS, off the board by the gate: somebody hidden in the streets to track down and bring in (game/bounty.js).
 //   · A FALL is never the end: the hero wakes at the nearest waystone they have touched, whole (player/damage.js onHeroFall).
 //   · CO-OP: the host owns the foes, as in every mode (net/foes.js). Everyone lands at the gate, each in their own seat;
 //     every screen streams the streets round its own camera, and the host's also round every guest (so a guest's fight
@@ -43,6 +44,7 @@ import { V3 } from '../utils.js';
 import { MUSIC } from '../audio/music.js';
 import { startZoneFights, updateZoneFights, zoneTier } from './zone-fights.js';
 import { startZoneQuests, updateZoneQuests, zoneQuestMarks } from './zone-quests.js';
+import { startHunts, updateHunts } from './bounty.js';
 import { armDropIn } from './drop-in.js';
 import { roomToLook } from './blocking.js';
 import { payoffBegin } from './payoff.js';
@@ -105,6 +107,7 @@ export function startZone(key = 'jedha', opts = {}){
     if (!at && fresh) armDropIn('zone', { stones: () => ZN.Z ? ZN.Z.waystones : [], land: (w) => { noteZone(ZN.key, 'stones', w.id); land([w.x, w.z + 3, Math.PI]); } });
   }
   startZoneFights(Z); startZoneQuests(key, Z);   // its patrols and its people (game/zone-fights.js, game/zone-quests.js)
+  startHunts(key, Z);   // ...and the board of people somebody is looking for (game/bounty.js)
   MUSIC.setCue && MUSIC.setCue(null);
   return true;
 }
@@ -168,6 +171,7 @@ export function updateZone(dt){
   updateZoneStream(false);
   if (G.zoneFallT > 0 && (G.zoneFallT -= dt) <= 0){ G.zoneFallT = 0; wake(); }
   const held = G.paused || G.skillSelect || G.cutscene;
+  updateHunts(held ? 0 : dt);
   updateZoneQuests(held ? 0 : dt);
   if (held && coopLive() && !G.cutscene) updateZoneFights(dt);   // (a shared zone runs on behind this screen's card or pause: the party is still out there)
   if (held) return;

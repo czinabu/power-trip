@@ -160,6 +160,8 @@ export function earnProgress(p, earn){
   if (earn.light || earn.dark){ const k = earn.light ? 'light' : 'dark'; return { have: Math.max(0, Math.round((p.alignPeak && p.alignPeak[k]) || 0)), need: earn[k] }; }
   if (earn.missions) return { have: Object.keys(p.missions || {}).length, need: earn.missions };
   if (earn.sides) return { have: Object.keys(p.sides || {}).length, need: earn.sides };
+  if (earn.bounties) return { have: p.taken || 0, need: earn.bounties };   // (data/bounties.js: brought in, either way...)
+  if (earn.alive) return { have: p.takenAlive || 0, need: earn.alive };   // (...and alive)
   if (earn.medals) return { have: Object.values(p.medals || {}).reduce((n, r) => n + medalCount(r), 0), need: earn.medals };
   if (earn.place) return { have: (p.parts || []).includes(earn.key) ? earn.of.length * 3 : earn.of.reduce((n, id) => n + medalCount((p.medals || {})[id]), 0), need: earn.of.length * 3 };   // (every medal on every mission set there, and once won it stays won: data/places.js)
   if (earn.assignments) return { have: (p.charge && p.charge.n) || 0, need: earn.assignments };   // (data/assignments.js)
@@ -186,6 +188,8 @@ export function earnText(earn, chapterName = (id) => id.toUpperCase()){
   if (earn.raids) return 'WIN ' + n + ' RAID' + s + ' AT THE RAID TABLE';
   if (earn.revives) return 'GET ' + n + ' SQUADMATE' + s + ' BACK UP';
   if (earn.squadWaves) return 'CLEAR ' + n + ' SURVIVAL WAVE' + s + ' WITH THE SQUAD STANDING';
+  if (earn.bounties) return 'BRING IN ' + n + ' BOUNT' + (n === 1 ? 'Y' : 'IES');
+  if (earn.alive) return 'BRING IN ' + n + ' BOUNT' + (n === 1 ? 'Y' : 'IES') + ' ALIVE';
   if (earn.sides) return 'WIN ' + n + ' SIDE MISSION' + s;
   if (earn.holocrons) return 'FIND ' + n + ' HIDDEN HOLOCRON' + s;
   if (earn.caves) return 'HARVEST ' + n + ' CRYSTAL CAVE' + s;

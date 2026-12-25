@@ -87,6 +87,8 @@ const survivalButton = () => ({ ...B('SURVIVAL', 'Endless waves, one high score'
 // (each waits for the chapter that opens it, for the hero in hand: game/zone-gate.js)
 // THE SHIP (data/hero-ships.js): board it from the hub's pad or hangar, first on that station's list
 const boardButton = () => { const sh = shipOf(G.hubId); return B(sh.board, sh.boardLine + (party() ? ' · your party can board too' : ''), () => goWing(SHIP_WING)); };
+// a hunt in an open zone (game/bounty.js): the names come up as you land
+const huntButtons = () => Object.entries(ZONES).map(([k, Z]) => B('HUNT SOMEBODY · ' + Z.place, 'Take a name off the board there, track them down, and bring them in', () => askParty(Z.name, () => { shared.huntAsk = true; hubLaunchZone(k); }), zoneLock(k)));
 const zoneButtons = () => Object.entries(ZONES).map(([k, Z]) => ({ ...B('OPEN ZONE · ' + Z.place, Z.blurb, () => askParty(Z.name, () => hubLaunchZone(k)), zoneLock(k)),
   later: zoneLate(k) ? 'the ' + Z.short.toLowerCase().replace(/\b\w/g, c => c.toUpperCase()) + ' zone' : null }));   // (a zone past Act IV folds away until then: foldLater)
 // THE CAMPAIGN: first on every mission table. A hero who hasn't begun it is told plainly it's the place to start
@@ -149,6 +151,7 @@ function options(s){
     case 'ship': case 'bounties': {
       if (guest()) return s.act === 'ship' ? [boardButton(), ...options({ act: 'council' })] : options({ act: 'council' });
       if (s.act === 'bounties') return [
+        ...huntButtons(),
         B('TAKE A BOUNTY', 'A random job off the board, dealt fresh', () => hubLaunch('mission', randomArcadeId())),
         B('STORY MISSIONS', 'Choose one from the mission list', () => { hubToMenu('mode'); hubToMissions(); }),
       ];

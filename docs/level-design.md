@@ -281,6 +281,32 @@ afterwards. Heroes' routes keep off those places and lead to its `stops`. The sa
 
 `npm run smoke:front` plays every part of it alone, `npm run smoke:coop-front` as two.
 
+## Bounty hunts in the open zones (`game/bounty.js`, `data/bounties.js`)
+
+A reason to cross the big maps: somebody is hiding in them. One hunt is about four to six minutes.
+
+1. **The board** by the zone's gate offers three names out of the zone's four, the ones not yet brought in alive first. A
+   hunt and a side quest share the one place: one at a time. The covert's bounty board flies you straight to it.
+2. **The trail.** Three clues, 42 to 132 m apart, each in another district. The first is always a person, and it is the only
+   one on the compass: after that you follow boot prints. Each clue gives one thing about them: a coat, a head, a build.
+3. **The crowd.** Five people, one right answer. Everyone shares something with the target, so one clue is never enough.
+   You can pick at any time. Right: they stand there caught cold for 2.4 s. Wrong: they bolt with a head start.
+4. **The run.** A real foe, so a shot, a pull, a grapple or a leap all work on them. Sprinting alone just catches them. Caught
+   on the way, they are alone. Let them get where they are going and there are three friends there. Out of sight, their
+   tracks still lead to them.
+5. **Alive or not.** Beaten, they kneel for 11 s. F binds them (the light); a blow ends it (the dark, half the pay). Left
+   alone, they get up and fight on. A squadmate never shoots a kneeling one.
+6. **The walk.** The prisoner follows whoever is nearest to a waystone 26 to 95 m off. Halfway, friends come to take them back.
+
+Nothing in it can be failed, and nothing is timed. A hunt is dealt from one number (`game/bounty-deal.js`), so co-op sends
+only that number and both screens build the same one; the host runs the target (`game/bounty-quarry.js`), and each player is
+paid on their own profile.
+
+- **Add a target:** a row in `data/bounties.js` TARGETS. **Add a place:** a row in `data/bounty-spots.js`.
+- Kept out on purpose: a timer, a way to lose the target for good, stealth.
+- `npm run smoke:bounty` deals 320 hunts and checks each has one answer and can be walked, then plays three whole ones.
+  `npm run smoke:coop-bounty` plays one with two players.
+
 ## Protect missions (holds with people to get out: game/lanes.js)
 
 A hold with evacuees (the refuge's younglings, the archivists, the pens' children, the barge's prisoners) is only fair

@@ -15,6 +15,10 @@
 //   breaks on you, and your men go after it. Leave it and that stretch loses a line: never the first one, and never the mission.
 //   WHEN EVERY STRETCH HAS GONE FAR ENOUGH the whole army goes, and you with it.
 //
+// A LINE YOU HOLD (FRONTS.x.hold) is the same battle the other way up: your men start in a trench and it is theirs that come, a stretch
+// at a time and then two at once. Each stretch of theirs has so many pushes in it. Break them on the trench, or go out over the snow and
+// bring down what sends them, and that stretch is done. One left alone falls back to the trench behind, and has to be taken back.
+//
 // This file is every number and every word, and FRONTS: where the lines are on each battle map.
 
 export const FRONT = {
@@ -104,6 +108,18 @@ export const FRONT_WORDS = {
   charge: ['THE WHOLE LINE GOES', 'Go with them.'],
   hud: { ahead: 'YOUR MEN ARE MOVING UP', wait: 'THEY\'RE RUNNING', push: (s) => 'THEY\'RE PUSHING ' + s + ' · GET THERE, OR SEND THE SQUAD', there: (s, n) => 'HOLD ' + s + ' · ' + n + ' OF THEM LEFT',
     charge: 'ALL THE WAY TO THE GATE', lines: (n, of) => 'LINE ' + n + ' / ' + of },
+  // a line you hold
+  hold: {
+    first: { jedi: ['THEY WILL COME ALL ALONG IT', 'Be where they push. Or go out and cut down who sends them.'],
+             mando: ['THEY WILL COME ALL ALONG IT', 'Be where they push. Or go out and drop who sends them.'],
+             trooper: ['THEY WILL COME ALL ALONG IT', 'Be where they push. Or go out and drop who sends them.'] },
+    up: (s) => s + ' IS HELD · THEY PULL BACK',
+    back: (s) => s + ' TAKES THE TRENCH BACK',
+    push: (s) => ['THEY\'RE COMING AT ' + s, 'Get there, or send the squad.'],
+    lost: (s) => s + ' FALLS BACK · THEY HAVE THE TRENCH',
+    hud: { push: (s) => 'THEY\'RE COMING AT ' + s + ' · GET THERE, OR SEND THE SQUAD', wait: 'TAKING IT BACK', charge: 'THE TRENCH IS HELD',
+      lost: (s) => 'TAKE ' + s + ' BACK · CUT THE OFFICER DOWN', next: (n) => n ? 'HOLD THE TRENCH · ' + n + (n === 1 ? ' ATTACK' : ' ATTACKS') + ' TO COME' : 'THEY\'RE PULLING BACK' },
+  },
   // shouted by a man near you
   cries: { go: ['UP! UP! GO!', 'WITH THE GENERAL!', 'TAKE THE RIDGE!', 'MOVE! THEY\'RE RUNNING!', 'FORWARD!'],
            mando: ['UP! UP! GO!', 'THIS IS THE WAY!', 'TAKE THE RIDGE!', 'MOVE! THEY\'RE RUNNING!', 'FORWARD!'],
@@ -114,7 +130,10 @@ export const FRONT_WORDS = {
 /* WHERE, on each battle map. ahead: which way along z your men go (-1: south) · stretches: { name, x: [from, to] } · ours, theirs: the z of each
    line, first to last (yours is one longer: the last is where the charge ends) · back[line][stretch]: what holds theirs, and
    where it stands · garrison: once the line is broken and the rest of the mission is fought, where each stretch's men are kneeling:
-   [objective after it][stretch] = [[x, z, yaw], …] (yaw: Math.PI looks south) */
+   [objective after it][stretch] = [[x, z, yaw, up], …] (yaw: Math.PI looks south · up: 1, he is on his feet, behind bags a kneeling man can't see over)
+   hold: a line yours defend. from: the line it begins on (0 is the one they fall back to) · pushes: how many each stretch gets · first,
+   every: s to the first, and between them · both: after this many they come two at a time · stand: s a stretch lasts with nobody there ·
+   after: s between the last of it and the objective ending · groups: who comes, the first push, the second… (the last one repeats) */
 export const FRONTS = {
   grassland: {
     ahead: -1,
@@ -136,6 +155,30 @@ export const FRONTS = {
       [[[-20, -27.4, 2.8], [-17.6, -29.4, 2.9], [-15, -31.4, 3], [-13.6, -28, 3]],
        [[-11.4, -25.6, 3.1], [6.6, -25.4, 3.1], [-2.2, -21.8, 3.14]],
        [[9.4, -31.6, -3], [12, -29, -3], [14.8, -31.2, -2.9], [17.4, -28.6, -2.8]]],
+    ],
+  },
+  // HOTH: the forward trench, and the rear one to fall back to. Theirs dig in across no-man's land
+  icefront: {
+    ahead: -1,
+    stretches: [{ name: 'THE LEFT', x: [-45, -15] }, { name: 'THE CENTRE', x: [-13, 13] }, { name: 'THE RIGHT', x: [15, 45] }],
+    ours: [32, 11, 11], theirs: [7, -20, -47], rear: -60,
+    hold: { from: 1, pushes: 2, first: 9, every: [4, 7], both: 1, stand: 13, after: 1.6,
+      groups: [{ grunt: 4, blaster: 2 }, { grunt: 5, blaster: 2 }, { grunt: 4, blaster: 2, phalanx: 1 }, { grunt: 5, blaster: 2, grenadier: 1 }, { grunt: 4, blaster: 2, lancer: 1 }, { grunt: 5, blaster: 2, brute: 1 }] },
+    stops: [[-34, -21], [0, -21], [35, -21]],
+    need: 2,
+    back: [
+      [{ kind: 'officer', at: [-30, 4.5] }, { kind: 'officer', at: [0, 5.5] }, { kind: 'officer', at: [30, 5.5] }],
+      [{ kind: 'officer', at: [-35, -22] }, { kind: 'gun', at: [0, -22] }, { kind: 'shield', at: [35, -21] }],
+    ],
+    garrison: [
+      // THE WALKER: they stay in the trench it is shelling
+      [[[-34, 9.4, 3.14, 1], [-30, 9.4, 3.14, 1], [-26, 9.4, 3.14, 1], [-20, 12.4, 3.14, 1], [-15, 12.4, 3.14, 1]],
+       [[-4, 11.4, 3.14, 1], [0, 11.4, 3.14, 1], [4, 11.4, 3.14, 1]],
+       [[15, 12.4, 3.14, 1], [20, 12.4, 3.14, 1], [26, 9.4, 3.14, 1], [30, 9.4, 3.14, 1], [34, 9.4, 3.14, 1]]],
+      // THE REAR TRENCH, with you, while the transports go (and for the duel)
+      [[[-37, 35.4, 3.14, 1], [-29, 35.4, 3.14, 1], [-26, 35.4, 3.14, 1], [-20, 31.4, 3.14, 1], [-14, 31.4, 3.14, 1]],
+       [[-9, 31.4, 3.14, 1], [9, 31.4, 3.14, 1]],
+       [[14, 31.4, 3.14, 1], [20, 31.4, 3.14, 1], [26, 35.4, 3.14, 1], [29, 35.4, 3.14, 1], [37, 35.4, 3.14, 1]]],
     ],
   },
 };

@@ -18,7 +18,7 @@ export function arenaKit(){
   const box = (x, z, hx, hz, h, mat, o = {}) => {
     const m = new THREE.Mesh(new THREE.BoxGeometry(hx*2, h, hz*2), mat);
     m.position.set(x, (o.y || 0) + h/2, z); m.castShadow = true; m.receiveShadow = true; g.add(m);
-    if (o.solid !== false) solids.push({ x, z, hx, hz, h: (o.y || 0) + h, box: true, climbable: !!o.climbable });
+    if (o.solid !== false) solids.push({ x, z, hx, hz, h: (o.y || 0) + h, box: true, climbable: !!o.climbable, ...(o.step && { step: true }) });
     return m;
   };
   const column = (x, z, r, h, mat, o = {}) => {

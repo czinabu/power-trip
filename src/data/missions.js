@@ -688,16 +688,13 @@ export const MISSIONS = {
     grant: { jedi: ['throw', 'slam'], mando: ['grapple', 'birds'] },
     squad: 4, battle: true,
     objectives: [
-      { kind: 'hold', title: 'HOLD THE FORWARD TRENCH', music: 'battle',
-        say: { jedi: 'Here they come, General. Hold the forward trench. The troopers are the squad\'s; the shields and the brutes are yours.',
-               mando: 'They\'re coming over the snow. Hold the forward trench. Your clan takes the troopers; you take the heavies.',
-               trooper: 'Here they come, brother. Hold the forward trench. The band and Master Iro take the line troops; the heavies are yours.' },
-        task: { jedi: 'Hold the forward trench (H puts the squad on it)', mando: 'Hold the forward trench (H puts the clan on it)', trooper: 'Hold the forward trench (H puts the band on it)' },
-        at: [0, 14], r: 7, time: 45, awayRate: 0.3, squadRate: 0.6, holding: 'TRENCH HELD',
-        overrun: 'CLEAR THE TRENCH', unguarded: 'TRENCH UNGUARDED', doneLine: 'THE FIRST WAVE BREAKS', doneSub: 'But the walker is still firing.',
-        pulses: [ { grunt: 3, blaster: 2 }, { grunt: 2, blaster: 1, phalanx: 1 }, { grunt: 2, blaster: 2, grenadier: 1 },
-                  { grunt: 3, officer: 1, sniper: 1 }, { grunt: 2, blaster: 1, brute: 1 }, { grunt: 2, blaster: 2, flyer: 1 } ],
-        every: [8, 11], cap: 10, from: [-Math.PI + 0.4, -0.4], aggro: 9 },
+      // A FRONT THAT MOVES (game/front.js, data/front.js FRONTS.icefront): the trench is manned from end to end, and they come at it
+      { kind: 'front', map: 'icefront', title: 'HOLD THE FORWARD TRENCH', music: 'battle',
+        say: { jedi: 'Here they come, General, all along the trench. Your men will hold, but not everywhere at once. Go where they push.',
+               mando: 'They\'re coming over the snow, all along the trench. The clan holds the line. You go where it bends.',
+               trooper: 'Here they come, brother, all along the trench. The company holds the line. We go where it bends.' },
+        task: { jedi: 'Hold the trench: be where they push, or bring down who sends them', mando: 'Hold the trench: be where they push, or drop who sends them', trooper: 'Hold the trench: be where they push, or drop who sends them' },
+        doneLine: 'THE FIRST WAVE BREAKS', doneSub: 'But the walker is still firing.' },
 
       // THE WALKER TAKEDOWN (game/walker.js): a real one, striding in from the Imperial line to shell the trench
       { kind: 'walker', title: 'BRING DOWN THE WALKER', start: [0, 18, Math.PI], music: 'battle', doneLine: 'THE WALKER FALLS', doneSub: 'Its guns go quiet.',

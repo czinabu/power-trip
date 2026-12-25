@@ -381,6 +381,7 @@ export function updateWarfront(dt){
         for (let k = 0; k < 3; k++) puff(_w.set(_v.x + rand(-2, 2), 0.6, _v.z + rand(-2, 2)), rand(2.2, 3.4), rand(2.5, 3.5), 1.6, W.snowCol);
       }
       const d = g.position.distanceTo(camera.position);
+      if (shared.tread && G.cutscene){ footfall(g.position, 1.5, 0.5); shared.tread.k = 1; }   // (a scene is looking up at them: game/cutscene.js firstLook)
       if (live){ footfall(g.position, 1.5, 0.5); G.shake = Math.max(G.shake, Math.min(0.4, Math.max(0, 0.55 - d / 450) * w.sway)); }
     } else if (foot !== w.foot) w.foot = foot;
     if ((w.fireT -= dt) <= 0){

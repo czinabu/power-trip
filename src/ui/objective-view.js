@@ -1,7 +1,8 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // OBJECTIVE VIEW: HOLD O (a pad: hold LB + D-pad right) for a card in the middle of the screen that says what you are
 // doing right now, which step it is (OBJECTIVE 3 OF 5, WAVE 2 / 4, STEP 4 / 9) and how far through the whole thing you
-// are. Let go and it is gone. The fight carries on underneath: it is a glance, not a pause.
+// are. Let go and it is gone. The fight carries on underneath: it is a glance, not a pause. With nobody on you the view turns to
+// the objective meanwhile (game/look.js).
 //
 // Every mode answers it: a story mission, a campaign chapter (missions and wave chapters both), an arcade contract, the
 // training grounds, survival, the sandbox (and its battle simulator), and a co-op guest reading the host's mission.

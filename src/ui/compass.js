@@ -48,11 +48,11 @@ const tapeEl = el.querySelector('.cp-tape'), marksEl = el.querySelector('.cp-mar
 
 /* ---------- where things are ---------- */
 const _dir = new THREE.Vector3();
-// the way the camera looks, as a compass bearing in degrees (0 north, 90 east)
+// the way the camera looks, as a compass bearing in degrees (0 north, 90 east), turned as far as a look at the objective has it (game/look.js)
 export function compassHeading(){
   camera.getWorldDirection(_dir);
   if (Math.hypot(_dir.x, _dir.z) < 1e-3) return ((-G.yaw * 180 / Math.PI + 180) % 360 + 360) % 360;   // straight down: the hero's yaw
-  return ((Math.atan2(_dir.x, -_dir.z) * 180 / Math.PI) % 360 + 360) % 360;
+  return (((Math.atan2(_dir.x, -_dir.z) - shared.look.yaw) * 180 / Math.PI) % 360 + 360) % 360;
 }
 const bearing = (dx, dz) => Math.atan2(dx, -dz) * 180 / Math.PI;
 

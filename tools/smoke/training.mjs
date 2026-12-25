@@ -37,7 +37,8 @@ for (const [hero, full, lessons] of RUNS){
   page.on('console', m => { if (m.type() === 'error') errors.push('console error: ' + m.text()); });
   const boardUp = () => page.evaluate(() => document.getElementById('lessonboard').classList.contains('open'));
   // skip steps until the lesson ends and the board comes back (the game's own timers run between steps)
-  const runOut = async (limit = 120000) => {
+  // (a lesson skipped through is 17 s of play, and play runs slower than the clock where frames are slow: two minutes at 3 a second)
+  const runOut = async (limit = 300000) => {
     const t0 = Date.now();
     while (Date.now() - t0 < limit){
       if (await boardUp()) return true;
@@ -54,7 +55,7 @@ for (const [hero, full, lessons] of RUNS){
     await page.click('#goText');
     // training never opens Before the Fight: its lessons pick the form between lessons
     check(!(await page.evaluate(() => document.getElementById('forms').classList.contains('open'))), `${label}: training skips Before the Fight`);
-    await page.waitForFunction(() => GAME.G.mode === 'play' && GAME.G.training, null, { timeout: 20000 });
+    await page.waitForFunction(() => GAME.G.mode === 'play' && GAME.G.training, null, { timeout: 60000 });   // (its shaders are built first: half a minute on a slow machine with no graphics card)
     if (!full){
       // the lesson board opens before the first lesson; pick the first basic from it
       await page.waitForFunction(() => document.getElementById('lessonboard').classList.contains('open'), null, { timeout: 60000 });

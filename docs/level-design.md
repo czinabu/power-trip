@@ -211,6 +211,8 @@ every one). `npm run smoke:coop-moments` plays them as two, and `npm run smoke:t
 The same map plays differently with each hero, because each has a way through it that the other two can't take. All three
 are built on every map from the same list: the places the mission sends you to, in order (its *stops*).
 
+![Two pictures a hero: the high line, the Force path and the squad positions](level-design/hero-routes.jpg)
+
 | Hero | The way | What it's for | What stops it being a safe seat |
 | --- | --- | --- | --- |
 | Mandalorian | **The high line.** `F` at a mast winches him up; `F` again, or running off the deck, rides the cable to the next | A ride costs no fuel and pays some back, shots off it hit harder, and a slam out of it is free | Shooters and jet troopers reach a deck, and one sat on for eight seconds gets a detonator lobbed up |

@@ -12,14 +12,16 @@ import { onFileSwitch } from '../engine/save-files.js';
 import { G } from '../state.js';
 import { TRACKS, LADDERS, CREST, PRIZE_SET, RANK_XP, TRIALS, LAST_CHAPTER, JEDI_TREE, RANK_SKILLS, RANK_CARD } from '../data/profile.js';
 import { ALIGN, ALIGN_RANK } from '../data/alignment.js';
-import { partEarned } from '../data/saber-parts.js';
-import { benchOf, earnableOf, BENCH_NAME, BENCH_BUTTON, BENCH_KICKER } from '../data/hero-benches.js';
+import { partEarned, earnProgress } from '../data/saber-parts.js';
+import { benchOf, earnableOf, partRow, inAppearance, BENCH_NAME, BENCH_BUTTON, BENCH_KICKER } from '../data/hero-benches.js';
 import { MAX_TIER } from '../data/ngplus.js';
 import { MEDALS, MEDAL_BIT } from '../data/medals.js';
 import { WORTH } from '../data/payoff.js';
 import { runEarns } from './run-state.js';
-import { payXp, payRank, payPart, payLooks, payCrest } from './payoff.js';   // (what this run has paid, for the results screen)
+import { payXp, payRank, payPart, payLooks, payCrest, payCharge, payPlace } from './payoff.js';   // (what this run has paid, for the results screen)
 import { lookOfRank } from '../data/rank-looks.js';
+import { ASSIGNMENTS, ASKS } from '../data/assignments.js';
+import { placeOfMission } from '../data/places.js';
 
 const KEY = 'sw_profile';
 const HEROES = ['jedi', 'mando', 'trooper'];
@@ -193,7 +195,7 @@ export const partsTotal = (hero = 'jedi') => benchOf(hero).reduce((n, r) => n + 
 let partHook = null;
 export const onPart = (fn) => { partHook = fn; };
 // what a part is called on its card: a crystal is a KYBER CRYSTAL, anything else its row's name
-const partWhat = (hero, row) => row === 'saber' ? 'KYBER CRYSTAL' : benchOf(hero).find(r => r.id === row).label;
+const partWhat = (hero, row) => row === 'saber' ? 'KYBER CRYSTAL' : partRow(hero, row).label;
 const partLine = (row, part) => part.att ? part.att + ': ' + part.ds : part.line;
 // a part just earned: a card at a chapter's close (with what the chapter hands over), a corner note anywhere else
 function settleParts(hero, p, atClose, topCard = false){
@@ -205,10 +207,11 @@ function settleParts(hero, p, atClose, topCard = false){
     payPart(hero, row, part.id);
     const what = partWhat(hero, row), line = partLine(row, part);
     if (topCard && part.earn.top) continue;   // (listed on the top rank's own card instead: rankCard)
-    if (atClose) heldCards.push({ key: 'part-' + hero + '-' + k, hud: '', card: { kicker: BENCH_KICKER[hero], name: part.name.toUpperCase() + (hero === 'jedi' ? ' ' : ' · ') + what,
-      lines: [line, 'Fit it at the ' + BENCH_NAME[hero] + ' between runs: ' + BENCH_BUTTON[hero] + ' on the main menu. It stays yours in every mode, run and co-op game.'],
+    const worn = inAppearance(hero, row);   // (a finish, or what hangs at the belt: with the clothes, not on the bench)
+    if (atClose) heldCards.push({ key: 'part-' + hero + '-' + k, hud: '', card: { kicker: worn ? 'YOU EARNED IT' : BENCH_KICKER[hero], name: part.name.toUpperCase() + (hero === 'jedi' && !worn ? ' ' : ' · ') + what,
+      lines: [line, worn ? 'Put it on between runs: APPEARANCE on the main menu. It stays yours in every mode, run and co-op game.' : 'Fit it at the ' + BENCH_NAME[hero] + ' between runs: ' + BENCH_BUTTON[hero] + ' on the main menu. It stays yours in every mode, run and co-op game.'],
       rows: [['NEW ' + what, part.name.toUpperCase()]] } });
-    else if (partHook) partHook(what, part, line, hero);
+    else if (partHook) partHook(what, part, line, hero, row);
   }
   p.parts = [...have];
 }
@@ -277,8 +280,27 @@ export function noteMedals(r){
   rec.m |= r.bits;
   if (!rec.t || r.time < rec.t) rec.t = Math.round(r.time * 10) / 10;
   for (const k of fresh) earn('medal-' + k, r.hero);
+  // (the place it was won in, for the results screen: a medal nearer its finish, data/places.js)
+  const at = fresh.length && placeOfMission(r.id, r.hero);
+  if (at){ const e = earnProgress({ medals: p.medals }, { place: at.nm, of: at.missions }); payPlace(r.hero, { id: at.id, was: e.have - fresh.length, now: e.have, need: e.need }); }
   settle(r.hero);
   return fresh;
+}
+/* ASSIGNMENTS (data/assignments.js, dealt and taken in game/assignments.js): what this hero holds and has finished */
+export const chargeOf = (hero = G.hero) => profileOf(hero).charge ||= { n: 0, did: {}, deal: null, held: null };
+export const keepCharge = () => save();
+// a win, with how it was won (game/medals.js medalsResult): if it is one of the three in hand and was won as asked, it counts.
+// The third pays, and frees the hand for the next
+export function noteAssignment(r){
+  if (!r || !r.keep || !learning()) return;
+  const c = chargeOf(r.hero), h = c.held, a = h && (ASSIGNMENTS[r.hero] || []).find(x => x.id === h.id), i = a ? h.steps.indexOf(r.id) : -1;
+  if (i < 0) return;
+  const had = !!h.done[i], met = had || ASKS[a.ask].met(r);
+  if (met) h.done[i] = 1;
+  const finished = h.done.every(Boolean);
+  payCharge(r.hero, { id: a.id, step: i, met, had, steps: [...h.steps], done: [...h.done], finished });
+  if (finished){ c.n++; (c.did ||= {})[a.id] = (c.did[a.id] || 0) + 1; c.last = a.id; c.held = null; c.deal = null; earn('assignment', r.hero); }
+  settle(r.hero);
 }
 export const medalsOf = (id, hero = G.hero) => (profileOf(hero).medals || {})[id] || { m: 0, t: 0 };
 export const medalBits = (n) => MEDALS.reduce((c, k) => c + ((n & MEDAL_BIT[k]) ? 1 : 0), 0);

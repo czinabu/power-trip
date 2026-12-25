@@ -22,7 +22,7 @@ const SIZE = 208;   // px, square: twice what the tile shows
 // the icon a row falls back to (ui/icons.js)
 export const ROW_ICON = { saber: 'gem', hilt: 'blade', emitter: 'blade', pommel: 'blade', forged: 'forge', signet: 'shield', helmod: 'helm', jetpack: 'rocket', vambrace: 'wrench', chest: 'shield2',
   pack: 'bolt', specialist: 'party', plate: 'helm', marking: 'thrust', hgear: 'scope', backpack: 'grid', stock: 'bolts', finish: 'bolts', blasters: 'bolts',
-  robetrim: 'user', neck: 'user', guard: 'shield2', robe: 'user', helmpaint: 'helm', capetrim: 'user', pelt: 'user', banner: 'gate', armor: 'shield2', kamatrim: 'user', cloak: 'user' };
+  robetrim: 'user', neck: 'user', guard: 'shield2', robe: 'user', helmpaint: 'helm', capetrim: 'user', pelt: 'user', banner: 'gate', armor: 'shield2', kamatrim: 'user', cloak: 'user', world: 'saga', tally: 'list' };
 const CAPE = { cape: 'full', jetpack: 'none', pelt: 'none', banner: 'none' }, KAMA = { kama: 'long' }, BACK = Math.PI;
 export const VIEWS = {
   jedi: {
@@ -36,6 +36,8 @@ export const VIEWS = {
     neck: { on: 'head', off: [0, 0.02, 0], turn: 0.45, tall: 0.7 },
     guard: { on: 'armL.sh', off: [0.02, -0.04, 0], turn: -0.75, high: 0.12, tall: 0.6 },
     robe: { on: 'chest', off: [0, 0.02, 0], turn: 0.4, tall: 1.7 },
+    world: { on: 'chest', off: [0, -0.16, 0], turn: 0.42, tall: 1.5 },
+    tally: { on: 'hips', off: [-0.1, -0.02, 0], turn: 0.5, tall: 0.46 },
   },
   mando: {
     signet: { on: 'armL.sh', off: [0.02, 0.0, 0], turn: -1.15, high: 0.12, tall: 0.42 },
@@ -52,6 +54,8 @@ export const VIEWS = {
     'pelt:hunter': { on: 'armR.sh', off: [0.12, 0, 0], turn: 0.7, tall: 0.95, with: { cape: 'none', jetpack: 'none' } },
     banner: { on: 'head', off: [0, 0.2, 0], turn: BACK + 0.3, tall: 1.6 },
     armor: { on: 'chest', off: [0, 0.16, 0], turn: 0.35, tall: 1.3 },
+    world: { on: 'chest', off: [0, 0.14, 0], turn: 0.4, tall: 1.35 },
+    tally: { on: 'hips', off: [0.06, 0, 0], turn: -0.4, tall: 0.62 },
   },
   trooper: {
     plate: { on: 'chest', off: [0, 0.28, 0], turn: 0.4, tall: 1.3 },
@@ -64,6 +68,8 @@ export const VIEWS = {
     stock: { tall: 0.86, along: 0.02 },
     finish: { tall: 0.86, along: 0.36 },
     kamatrim: { on: 'hips', off: [0, -0.36, 0], turn: 1.1, tall: 0.74, with: KAMA },
+    world: { on: 'chest', off: [0, 0.14, 0], turn: 0.4, tall: 1.35 },
+    tally: { on: 'hips', off: [-0.04, 0, 0], turn: 0.4, tall: 0.5 },
     cloak: { on: 'chest', off: [0, 0, 0], turn: BACK - 0.55, tall: 1.4, with: { backpack: 'standard' } },
   },
 };

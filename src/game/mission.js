@@ -76,7 +76,7 @@ import { noteMissionWon, noteSideWon, noteRaidWon } from './profile.js';
 import { grantEarned } from './zone-gate.js';
 import { RAIDS } from '../data/raids.js';
 import { medalsBegin, medalsEnd, medalNote, medalsTick, medalsMissed, medalsHostMissed, medalsResult } from './medals.js';
-import { noteMedals } from './profile.js';
+import { noteMedals, noteAssignment } from './profile.js';
 import { sliceRate } from './slice-ways.js';
 import { SLICE_WAY, SLICE_TEXT, CHARGE_COLOR } from '../data/slice-ways.js';
 import { showMedals } from '../ui/medals-ui.js';
@@ -95,6 +95,7 @@ import { ADVANCE_KIND, FLEE_KIND, bindJourney, journeyAfter, updateJourney, jour
 import { EXTRACT_KIND, ESCAPE_KIND, bindEndings, updateEndings, endingAfter, endingSnap, endingSync, endingSpot, clearEndings } from './endings.js';
 import { payoffBegin } from './payoff.js';
 import { routePlan } from '../world/routes.js';
+import { chapterCharge } from '../ui/assignments-ui.js';
 
 const RED = 0xff4a3a, GREEN = 0x7bffae;
 const M = { on: false, def: null, i: 0, o: null, s: null, markers: [], props: [], fx: [], panelT: 0, waitT: 0, endT: 0, won: false, over: false,
@@ -1740,6 +1741,7 @@ function missionComplete(){
   // the medals this win took (game/medals.js), kept on the hero's record (a story or side mission's) before the run ends
   const medals = medalsResult(); medalsEnd();
   const freshMedals = medals ? noteMedals(medals) : [];
+  if (medals) noteAssignment(medals);   // (one of the three in hand, won as it was asked: data/assignments.js)
   if (def.arcade) noteArcadeWin(G.hero);   // an arcade contract counts toward the hero's tally (and saves nothing: it's a one-off)
   else if (!def.raid) try { localStorage.setItem('sw_mission_' + def.id + '_' + G.hero, '1'); } catch(e){}
   if (def.raid) noteRaidWon(def.raid);   // a raid (data/raids.js): its count for the rare parts, its own rank XP
@@ -1757,6 +1759,7 @@ function missionComplete(){
     stageCard(() => card(true), hidePanel, clearText);
     M.panelT = 0; M.o = null; M.over = true;   // (won for good: the list keeps its last tick while the chapter closes)
     showBanner('CHAPTER COMPLETE', M.title, 2.4);
+    chapterCharge();
     if (medals && medals.keep) showMedals(medals, freshMedals, true);   // (a chapter's: a note in the corner, the card is the chapter's)
     M.chapter.done();
     return;

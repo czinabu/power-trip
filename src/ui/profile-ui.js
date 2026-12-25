@@ -27,7 +27,7 @@ import { chapterOrder, forHero } from '../data/campaign.js';
 import { icon } from './icons.js';
 import { upToast } from '../game/upgrades.js';
 import { EARNABLE, crystalOf, earnProgress, earnText } from '../data/saber-parts.js';
-import { benchOf, earnableOf, SIDE_ROW, BENCH_NAME } from '../data/hero-benches.js';
+import { benchOf, earnableOf, inAppearance, SIDE_ROW, BENCH_NAME } from '../data/hero-benches.js';
 import { CUSTOMIZE, wornOption } from '../data/customize.js';
 import { loadPicks } from '../player/mesh.js';
 import { crestSvg } from './crest.js';
@@ -187,7 +187,7 @@ function gearTile(h){
     const side = benchOf(h).find(r => r.id === SIDE_ROW[h]), part = side.parts.find(p => p.id === at(side.id).id) || side.parts[0];
     col = part.col; title = side.label; sub = part.att;
   }
-  const next = (h === 'jedi' ? EARNABLE : earnableOf(h)).map(([row, part]) => ({ part, e: earnProgress(profileOf(h), part.earn) }))
+  const next = earnableOf(h).filter(([row]) => !inAppearance(h, row)).map(([row, part]) => ({ part, e: earnProgress(profileOf(h), part.earn) }))
     .filter(x => x.e.have < x.e.need).sort((a, b) => (b.e.have / b.e.need) - (a.e.have / a.e.need))[0];
   const c = col != null ? '#' + col.toString(16).padStart(6, '0') : 'var(--accent)';
   const fresh = partNews(h).length;
@@ -589,9 +589,10 @@ onCrest((h, level) => {
   if (G.mode === 'play') upToast('CREST ' + level + ' · ' + track(h).name, crestSay(h, level), 'mast');
 });
 // a saber part earned mid-fight (game/profile.js settleParts; at a chapter's close it is a card instead)
-onPart((what, part, line, hero = 'jedi') => {
+onPart((what, part, line, hero = 'jedi', row = '') => {
   refreshButton();
   if (G.mode !== 'play') return;
+  if (inAppearance(hero, row)) return upToast('NEW LOOK · ' + part.name.toUpperCase() + ' · ' + what, line + ' · put it on in APPEARANCE between runs', 'mast');
   const kind = { jedi: 'SABER PART', trooper: 'LOCKER PART', mando: 'FORGED PIECE' }[hero] || 'NEW PART';
   upToast(kind + ' · ' + part.name.toUpperCase() + (hero === 'jedi' ? ' ' : ' · ') + what, line + ' · fit it at the ' + BENCH_NAME[hero].toLowerCase() + ' between runs', 'mast');
 });

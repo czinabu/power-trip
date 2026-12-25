@@ -54,6 +54,7 @@ export const RANK_XP = {
   cave: 30,           // a crystal cave harvested, once each
   beskar: 40, lockbox: 30,   // ...what the Mandalorian finds at those same spots (data/finds.js)
   tags: 40, cache: 30,       // ...and the trooper
+  assignment: 150,    // an assignment finished (data/assignments.js): three missions with one ask kept, on top of what each one pays
   meditate: 50,       // a meditation spot sat at, the first time (every sitting after still restores you)
 };
 
@@ -124,7 +125,7 @@ export const LADDERS = Object.fromEntries(Object.entries(TRACKS).map(([h, T]) =>
 export const CREST = { step: 500 };
 // THE PRIZE LIST, counted: one more each time parts are added to a bench that a hero may already have earned. A profile on an
 // older number is handed those quietly the next time it loads (game/profile.js profileOf), not on its next win's results
-export const PRIZE_SET = 2;
+export const PRIZE_SET = 3;
 
 /* ---- THE FORCE TREE: three branches over the run's three tiers ---- */
 export const BRANCHES = [

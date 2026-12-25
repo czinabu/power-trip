@@ -16,6 +16,7 @@ import { seg, rounded } from './skin.js';
 import { DIM } from './rig.js';
 import { BODY } from './body.js';
 import { wearTrim } from './trim.js';
+import { discRow } from './tally.js';
 
 // rounded sections, as the hero and NPC passes use (enemies/mesh.js SOFT*): pressed armour, not cut blocks
 const SOFT = rounded(chamfer(0.42)), SOFT_HEAD = rounded(HEAD), SOFT_BODY = rounded(SHIELD), SOFT_LIMB = rounded(chamfer(0.4));
@@ -88,6 +89,7 @@ export const TROOPER_PARTS = {
     command(R, k){ gearCommand(R, k); },
     lamps(){}, goggles(){}, siege(){}, tagchain(){},
   },
+  tally: discRow,   // (what finished assignments bring: data/assignments.js)
   // how much of the plate is painted in the legion colour, past his rank's own marks (Blender's)
   livery: { none(){}, full(){} },
   // what he carries on his back, over the pack every clone wears

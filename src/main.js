@@ -525,7 +525,11 @@ import { payoff } from './game/payoff.js';
 import { closestPrize, nextMission, winPays, payLine } from './game/next-up.js';
 import { chapterPays } from './game/chapter-pays.js';
 import { prizeShots } from './ui/prize-shots.js';
+import * as ASSIGN from './game/assignments.js';
+import { PLACES } from './data/places.js';
+import { missionOpen as mpOpen } from './ui/missions-ui.js';
 import { victory } from './game/summary.js';
+Object.assign(window.GAME, { assign: { ...ASSIGN, open: mpOpen }, PLACES });   // for tests (tools/smoke/assignments.mjs)
 Object.assign(window.GAME, { payoff: { get ledger(){ return payoff(); }, closestPrize, nextMission, winPays, payLine, chapterPays, prizeShots, victory }, prizeBook });   // for tests (tools/smoke/payoff.mjs, prizes.mjs)
 import * as routeData from './data/routes.js';
 import { routePlan, hasRoutes } from './world/routes.js';

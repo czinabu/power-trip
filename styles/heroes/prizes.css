@@ -96,3 +96,7 @@
   #profile .pz-det .pf-dact{padding-top:6px}
   #profile .pz-ask ul{gap:4px;margin-top:4px}
 }
+/* a place's missions, with the medals won on each */
+.pz-place{list-style:none;margin:8px 0 0;padding:0}
+.pz-place li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:5px 0;border-top:1px solid var(--hx-line);font:500 14px/1.25 var(--hx-read);color:var(--hx-text)}
+.pz-place .mmedals i{width:8px;height:8px}

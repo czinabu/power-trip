@@ -11,6 +11,7 @@ import { hand } from './jedi.js';
 import { seg, rounded } from './skin.js';
 import { DIM } from './rig.js';
 import { wearTrim } from './trim.js';
+import { fobRow } from './tally.js';
 
 // rounded-off sections: the bucket, pauldrons and gorget shade as pressed metal, not cut blocks
 const SOFT = rounded(chamfer(0.42)), SOFT_HEAD = rounded(HEAD);
@@ -166,6 +167,7 @@ export const MANDO_PARTS = {
     lothwolf(){}, krayt(){}, voideye(){}, fallen(){},
   },
   // a helmet's silhouette piece, on top of whichever HELMET the customizer picked
+  tally: fobRow,   // (what finished assignments bring: data/assignments.js)
   helmod: {
     none(){},
     fins(R, k){ helmetMod(R, k, 'fins'); },

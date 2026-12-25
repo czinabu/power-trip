@@ -341,6 +341,21 @@ The Jedi is held in a fight, or his blade goes out and every form is filmed bare
 
 To preview: `npm run dev`, play, or capture frames with a fixed camera; the poses hot-reload with Vite.
 
+## Acting in cutscenes
+
+Whoever is built like a hero acts out each line of a cutscene, said or heard (`src/player/anim/acting.js`).
+
+- **What a line feels like** is in `src/data/feelings.js`. A new line needs nothing done: its words pick the feeling. If it reads
+  wrong, name it in `SAID` (by its exact words) or `SAYS` (by a few of them). How strong each feeling is on the face and in the
+  body is `FEELINGS`, on the same page.
+- **The mouth** takes its shapes from the letters (`anim/speech.js`) and stops when the words do.
+- **The face's joints** (lips, cheeks, lower lids, eyes) are worked out as the Blender head loads (`model/face.js`), so a new head
+  needs no new export for them as long as its features stand where this one's do.
+- **A helmet hides the face**, so its wearer plays everything bigger with the head, shoulders and free hand. A gunner's off hand
+  leaves the gun to talk; elbows stay in, and a gesture is held for a few words, never one per word.
+- A hand a scene is using isn't his to talk with: on one knee, on the end of a line or with a hand on something, the
+  gestures stay off it (`freeHands` in `src/player/animation.js`), and the trunk holds still under a hand that is touching something.
+
 ## Slide and wall-run
 
 - **Slide**, a baseball slide (`kneeslide` / `slideLegs` in `src/player/anim/agility.js`, the Mando's in `mandoBody`): he drops in over the first sixth, hips right down on the floor, leaning back a little with the torso turned sideways to the skid (`SLIDE_TWIST`, `twist` in `MANDO_MOBILITY.slide`). The right leg goes straight out along the floor, toes up; the left knee drops out to the side with its shin folded under the lead leg. Out of it he POPS UP (`slidePop`): the folded foot plants under the hips in a squat (`POP_LEGS`), the chest comes forward over it (`SLIDE_POP`, `pop`), and he rises straight into the run. Dust kicks up along the skid (`locomotion.js`). The Jedi's free hand trails behind and the saber hand carries the blade up and clear (`slide` in `AIR_GUARDS`; bare-handed, `bareArms`); the Mando's arms stay on his weapon.

@@ -11,6 +11,7 @@ import { loft, limb, plate, block, shard, chamfer, ngon, hoodRing, cowlDrape, wa
 import { seg, rounded } from './skin.js';
 import { DIM } from './rig.js';
 import { childHead } from './child.js';
+import { MUSCLES } from './face.js';
 import { headScale, headLift } from './proportion.js';
 import { wearTrim } from './trim.js';
 
@@ -430,6 +431,12 @@ function faceJoints(R, k){
     const lid = J['lid' + s] = k.group(R.head, at(0.0405 * x, 0.0975, 0.1115)), brow = J['brow' + s] = k.group(R.head, at(0.043 * x, 0.128, 0.142));
     lid.userData.roll = k.bodyFit.child ? [-0.46, 0.2] : [-0.42, 0.26]; U.lids.push(lid);   // open (the lash line on the iris's top edge; a child's clear of it), shut. They open once the skin is on them (index.js)
     brow.userData.rest = { y: brow.position.y, z: k.bodyFit.child ? -0.13 * x : 0, side: x }; U.brows.push(brow);   // (...and his brows aren't set in a frown)
+  }
+  // ...and the lips, cheeks, lower lids and eyes (model/face.js)
+  U.muscles = {};
+  for (const [n, [on, q]] of Object.entries(MUSCLES)){
+    const p = at(...q), g = J[n] = U.muscles[n] = k.group(on === 'jaw' ? J.jaw : R.head, on === 'jaw' ? [p[0] - J.jaw.position.x, p[1] - J.jaw.position.y, p[2] - J.jaw.position.z] : p);
+    g.userData.rest = g.position.clone();
   }
   U.faceJoints = J;
   /* what is behind his lips. Blender leaves the inside of the mouth out, so with the jaw down you looked in through his

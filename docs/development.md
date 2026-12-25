@@ -118,7 +118,8 @@ number, so two players in co-op stand level whatever they have won.
   trooper's rows are in `beskar-forge.js` and `trooper-locker.js`), and its model
   ([tools/blender](../tools/blender/README.md)). The notes, the results screen and PROFILE › PRIZES (`src/ui/prizes-ui.js`)
   pick it up by themselves.
-- *Something new to count* (a kind of win) also needs a row in `src/data/prize-rows.js`.
+- *Something new to count* (a kind of win) also needs a row in `src/data/prize-rows.js`. One that isn't a number (a chapter, a scene) also needs
+  its own words in `src/ui/prizes-ui.js` (`askShort`, `rowNow`).
 - *What the maps hide* depends on the hero (`src/data/finds.js`): the Jedi's holocrons and kyber, the Mando's lost beskar and
   lockboxes, the trooper's fallen brothers and supply caches, all at the same spots (`src/data/secrets.js`). The game picks
   the spots itself; where a rock is drawn wider than what stops you, add it to the map's `keepOff` so none ends up inside it.

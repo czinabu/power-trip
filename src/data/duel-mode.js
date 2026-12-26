@@ -57,10 +57,10 @@ export const DUEL_MODE = {
     marks: 3.6,          // m from the middle each fighter starts
     edge: 0.5,           // m inside the ring's edge a fighter is held at
   },
-  // WHERE SPECTATORS STAND, facing the ring: the temple's balcony (world/arenas/tython.js training), the top of the pit's
+  // WHERE SPECTATORS STAND, facing the ring: the temple's stand (world/arenas/tython.js training), the top of the pit's
   // tiers (world/arenas/covert-hub.js pit), the instructor's tower over the killhouse (world/arenas/clone-citadel.js range)
   balcony: {
-    temple: { x: 15, z: 21.2, y: 2.4, yaw: Math.PI },
+    temple: { x: 34.9, z: 0, y: 2.4, yaw: -Math.PI / 2 },
     covert: { x: 35, z: 0, y: 1.35, yaw: -Math.PI / 2 },
     kamino: { x: 5.5, z: 24.6, y: 5.5, yaw: Math.atan2(14 - 5.5, 0 - 24.6) },
   },

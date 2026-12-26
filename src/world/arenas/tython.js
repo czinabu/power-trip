@@ -10,6 +10,7 @@
 // noBake and listed in shared.hubAnim for game/hub.js to turn.
 
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { shared } from '../../state.js';
 import { arenaKit, seeded } from './kit.js';
 import { buildSanctum, shelfFaces } from '../sanctum.js';
@@ -331,6 +332,12 @@ export function shuttle(K, pal, x, z, y0 = 0, fly = null){
 }
 
 /* ---------------- THE TRAINING WING ---------------- */
+/* laid out about the line from the door (west) to the crest (east), the same on either side of it:
+     · a stone WALK from the door to the sparring hall's ring, crossed by one to the two smaller mats: the training grounds
+       to the north, the proving ground to the south, each under a sign on a frame, its practice posts in a row behind;
+     · the SPARRING HALL's ring, the biggest, with the spectators' stand behind it under the crest;
+     · the duel ring's marker north of that ring, the duel honours facing it from the south; racks, benches and trees in pairs.
+   The floor inside the duel ring's widest radius (data/duel-mode.js ring.temple.big) stays clear. */
 function training(L, K, pal, R){
   const stone = std(pal.stone ?? 0xd6cfbe), stoneD = std(pal.stoneD ?? 0xa89f8c), trim = std(pal.trim ?? 0xd8b860, 0.45, 0.55);
   const wood = std(pal.wood ?? 0x7a5230, 0.8), woodD = std(pal.woodD ?? 0x52361e, 0.85);
@@ -341,11 +348,33 @@ function training(L, K, pal, R){
     door: 0xffe8c0, vaultGlow: 0.45 });
   const H = shared.arenaHalf;
   for (const side of ['n', 's']) terrace(side, s.off, H * 2, stoneD, trim);
-  // three SPARRING RINGS: a sanded mat each, a gold edge, under its station
-  const mat = std(pal.mat ?? 0xa8946f, 0.95), matHi = glowM(pal.trim ?? 0xd8b860, 0.6);
-  for (const [x, z, r] of [[-6, -18, 7.5], [14, 0, 10], [-6, 18, 7.5]]){
-    live(K.deco(new THREE.CircleGeometry(r, 48), mat, x, 0.03, z, -PI / 2)).receiveShadow = true;
-    live(K.deco(new THREE.RingGeometry(r, r + 0.3, 48), matHi, x, 0.04, z, -PI / 2));
+  // the three MATS: sanded, a gold edge, a tiled border let into the floor round each
+  const mat = std(pal.mat ?? 0xa8946f, 0.95), matHi = glowM(pal.trim ?? 0xd8b860, 0.6), line = std(pal.woodD ?? 0x52361e, 0.9);
+  const flatOn = (geos, m, y) => { const f = live(new THREE.Mesh(mergeGeometries(geos, false), m)); f.position.y = y; f.receiveShadow = true; shared.arenaGroup.add(f); for (const q of geos) q.dispose(); };
+  const lay = (geo, x, z) => geo.rotateX(-PI / 2).translate(x, 0, z);
+  const MATS = [[-6, -18, 7.5], [14, 0, 10], [-6, 18, 7.5]];
+  flatOn(MATS.map(([x, z, r]) => lay(new THREE.CircleGeometry(r, 48), x, z)), mat, 0.03);
+  flatOn(MATS.map(([x, z, r]) => lay(new THREE.RingGeometry(r, r + 0.3, 48), x, z)), matHi, 0.04);
+  flatOn(MATS.map(([x, z, r]) => lay(new THREE.RingGeometry(r * 0.62, r * 0.62 + 0.12, 48), x, z)), line, 0.036);
+  for (const [x, z, r] of MATS) mark('daises', [x, z, r + 2, 0.02]);
+  // the WALK: from the door to the big ring, and across it to the two mats: pale slabs, a gold line down each edge, a row of
+  // blue diamonds up the middle
+  { const w = 2.2, cx = -6, x0 = -H, x1 = 14 - 12, zm = 18 - 9.5, slab = [], edge = [], joint = [], tile = [];
+    const run = (a, b, c, d) => slab.push(lay(new THREE.PlaneGeometry(b - a, d - c), (a + b) / 2, (c + d) / 2));
+    const rule = (a, b, c, d) => edge.push(lay(new THREE.PlaneGeometry(Math.max(b - a, 0.16), Math.max(d - c, 0.16)), (a + b) / 2, (c + d) / 2));
+    run(x0, x1, -w, w); run(cx - w, cx + w, -zm, -w); run(cx - w, cx + w, w, zm);
+    for (const s of [-1, 1]){
+      rule(x0, cx - w, s * w, s * w); rule(cx + w, x1, s * w, s * w);
+      for (const t of [-1, 1]) rule(cx + t * w, cx + t * w, Math.min(s * w, s * zm), Math.max(s * w, s * zm));
+    }
+    const slabs = (len, x, z, turn) => {   // (one arm's joints and diamonds, `len` long out from x, z)
+      const n = Math.round(len / 2.4), step = len / n, at = (geo, u) => lay(geo, 0, 0).translate(u, 0, 0).rotateY(turn).translate(x, 0, z);
+      for (let k = 0; k < n; k++){ joint.push(at(new THREE.PlaneGeometry(0.08, w * 2), (k + 1) * step)); tile.push(at(new THREE.CircleGeometry(0.5, 4), (k + 0.5) * step)); }
+    };
+    slabs(cx - w - x0, cx - w, 0, PI); slabs(x1 - cx - w, cx + w, 0, 0); slabs(zm - w, cx, -w, PI / 2); slabs(zm - w, cx, w, -PI / 2);
+    // where they cross, a round of blue in a gold ring
+    tile.push(lay(new THREE.CircleGeometry(1.5, 40), cx, 0)); edge.push(lay(new THREE.RingGeometry(1.5, 1.72, 40), cx, 0), lay(new THREE.CircleGeometry(0.7, 4), cx, 0).translate(0, 0.012, 0));
+    flatOn(slab, stone, 0.014); flatOn(joint, stoneD, 0.02); flatOn(tile, std(pal.tile ?? 0x2c6490, 0.9), 0.024); flatOn(edge, trim, 0.028);
   }
   // REMOTES hovering over the sparring hall's ring, turning: small training droids after the classic remote. A pale grey
   // shell; round EMITTER PORTS, each a dark rust rim round a glass lens with a cross bracket over it (the one facing the
@@ -378,35 +407,46 @@ function training(L, K, pal, R){
     }
     anim(m, (o, t, b) => { const k = t * 0.5 + i; o.position.set(14 + Math.cos(k) * 5, b.y + Math.sin(t * 1.4 + i) * 0.4, Math.sin(k) * 5); o.lookAt(14, 1.8, 0); });
   }
-  // PRACTICE POSTS in two rows: wooden pylons to cut at, padded
-  for (const z of [-30, 30]) for (let x = -18; x <= 24; x += 7){
+  // PRACTICE POSTS: wooden pylons to cut at, padded, in a row behind each of the two mats
+  for (const z of [-30.5, 30.5]) for (let x = -16; x <= 4; x += 5){
     mark('dummies', [K.column(x, z, 0.45, 2.4, wood, { seg: 8, taper: 1 }), K.deco(new THREE.CylinderGeometry(0.55, 0.55, 0.9, 8), std(0x6a5a40, 0.95), x, 1.6, z)]);
   }
-  // the CLIMBING TOWER: one gantry of stone tiers in the far corner, the parkour climb
-  const n0 = shared.arenaGroup.children.length; K.gantry(24, -22, { a: stoneD, b: stone, strut: woodD, beacon: pal.kyber ?? 0x5ad2ff }, [1, -1]); shared.anchors.tower = shared.arenaGroup.children.slice(n0);
-  // weapon racks of training sabers along the east wall
-  for (const z of [-12, 12]){
-    mark('racks', K.box(32, z, 0.5, 3, 1.6, woodD));
-    for (let k = -2; k <= 2; k++) live(K.deco(new THREE.CylinderGeometry(0.06, 0.06, 1.3, 6), glowM(k % 2 ? 0x5ad2ff : 0x7aff6a), 32 - 0.3, 2.3, z + k * 1.1, 0.25));
+  // the FRAMES the two mats' signs hang in (their places: data/hub.js `sign`): two stone posts and a beam. (The sparring
+  // hall's sign is on the east wall, over the heads of whoever watches from the stand)
+  const frame = (x, z, half, h) => {
+    for (const s of [-1, 1]){
+      const px = x + s * half;
+      K.column(px, z, 0.32, h, stone, { wallKick: false, seg: 10, taper: 0.9 });
+      K.deco(new THREE.CylinderGeometry(0.52, 0.6, 0.5, 10), stoneD, px, 0.25, z);
+      K.deco(new THREE.BoxGeometry(0.9, 0.26, 0.9), trim, px, h, z);
+    }
+    K.deco(new THREE.BoxGeometry(half * 2 + 1.6, 0.4, 0.5), woodD, x, h + 0.33, z);
+  };
+  frame(-6, -27, 3.9, 5.4); frame(-6, 27, 3.9, 5.4);
+  // racks of training sabers along the east wall, either side of the stand
+  for (const z of [-14, 14]){
+    mark('racks', K.box(35.5, z, 0.5, 3, 1.6, woodD));
+    for (let k = -2; k <= 2; k++) live(K.deco(new THREE.CylinderGeometry(0.06, 0.06, 1.3, 6), glowM(k % 2 ? 0x5ad2ff : 0x7aff6a), 35.2, 2.3, z + k * 1.1, 0.25));
   }
-  for (const [x, z] of [[-26, -26], [-26, 26]]) planter(K, x, z, pal, R, 0.8);
+  // a tree in each corner, a bench on the north and south sides
+  for (const x of [-28, 28]) for (const z of [-28, 28]) planter(K, x, z, pal, R, 0.8);
+  for (const z of [-26, 26]) mark('benches', K.box(14, z, 3, 0.6, 0.5, stoneD, { climbable: true }));
   // DUEL MODE (game/duel-mode.js, data/duel-mode.js): the sparring hall's ring is the duel ring. Its marker stone on the
-  // north edge, the SPECTATORS' BALCONY on the south (two steps up to a stone deck facing the ring), and the TROPHY CASE
-  // in the corner where the duel honours are kept
+  // north edge, the TROPHY CASE with the duel honours on the south, and the SPECTATORS' STAND on the east (two steps up
+  // to a stone deck facing the ring). All of them stand back from the mat: a duel with guns, or a free-for-all, fights in
+  // a wider ring
   mark('benches', K.box(14, -18.1, 0.7, 0.35, 1.1, stoneD));
   K.deco(new THREE.BoxGeometry(1.6, 0.12, 0.9), trim, 14, 1.16, -18.1);
   live(K.deco(new THREE.RingGeometry(0.22, 0.3, 24), glowM(0xffb84a, 0.8), 14, 1.24, -18.1, -PI / 2));
-  // (the balcony and the marker stand back from the mat: a duel with guns, or a free-for-all, fights in a wider ring)
-  mark('benches', K.box(15, 17.2, 2, 0.8, 0.8, stoneD, { climbable: true }));
-  mark('benches', K.box(15, 18.7, 2, 0.7, 1.6, stoneD, { climbable: true }));
-  mark('benches', K.box(15, 20.9, 6, 1.5, 2.4, stone, { climbable: true }));
-  K.deco(new THREE.BoxGeometry(12.2, 0.16, 0.3), trim, 15, 2.46, 19.45);
-  for (const x of [9.4, 20.6]) K.column(x, 21.9, 0.22, 3.6, stoneD, { seg: 8, taper: 1 });
-  mark('racks', K.box(26.4, 16.6, 0.7, 1.6, 2.2, woodD));
+  mark('racks', K.box(14, 18.6, 1.6, 0.6, 1.5, woodD));
   for (let k = -1; k <= 1; k++){
-    K.deco(new THREE.CylinderGeometry(0.16, 0.08, 0.34, 10), trim, 26.4, 2.42, 16.6 + k * 0.9);
-    K.deco(new THREE.CylinderGeometry(0.03, 0.03, 0.18, 6), trim, 26.4, 2.29 + 0.0, 16.6 + k * 0.9);
+    K.deco(new THREE.CylinderGeometry(0.16, 0.08, 0.34, 10), trim, 14 + k * 0.9, 1.78, 18.6);
+    K.deco(new THREE.CylinderGeometry(0.03, 0.03, 0.18, 6), trim, 14 + k * 0.9, 1.59, 18.6);
   }
+  mark('benches', K.box(31, 0, 0.8, 2, 0.8, stoneD, { climbable: true }));
+  mark('benches', K.box(32.5, 0, 0.7, 2, 1.6, stoneD, { climbable: true }));
+  mark('benches', K.box(34.7, 0, 1.5, 6, 2.4, stone, { climbable: true }));
+  K.deco(new THREE.BoxGeometry(0.3, 0.16, 12.2), trim, 33.25, 2.46, 0);
 }
 
 /* ---------------- THE ARCHIVES ---------------- */

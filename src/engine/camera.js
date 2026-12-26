@@ -396,7 +396,8 @@ export function updateCamera(dt){
   duelW += (duelWant - duelW) * Math.min(1, dt * 1.6);   // (slow: the view settles into a duel, it never jerks)
   if (adsFly) lift *= 0.3;   // don't drift the reticle's eye-line while aiming
   camLift += (lift - camLift) * Math.min(1, dt*2);
-  const rest = jedi ? C.ja.range : C.mandoDist, wantDist = (rest + pullback + frame) * distMul;
+  const bike = !!(player.ride && player.ride.kind === 'bike');   // (in the saddle: far enough back for the speeder and the road beside it)
+  const rest = (jedi ? C.ja.range : C.mandoDist) * (bike ? C.rideDist : 1), wantDist = (rest + pullback + frame) * distMul;
   // draw back quicker than we settle in, so a closing pack is framed before it lands its first hit
   camDist += (wantDist - camDist) * Math.min(1, dt * (wantDist > camDist ? 3.5 : 2.2) * S.zoomRate);   // (the style's zoomRate: a gentler push in and out)
   // CAMERA DISTANCE (Settings): what the player's own share of the resting distance adds or takes, on top of all that. Aiming
@@ -415,7 +416,7 @@ export function updateCamera(dt){
   // THE CALM VIEW (engine/calm-view.js): nobody to fight, so the lens comes in along the line it looks down, and straight down.
   // The aim point goes with it, so the view never turns
   updateCalm(dt, settling);
-  const K = jedi ? C.calm.jedi : C.calm.gun, calmIn = K.in * Math.min(1, G.camDist), calmDown = (w, lensY, feet) => clamp(lensY - feet - C.calm.floor, 0, K.down) * w;
+  const K = jedi ? C.calm.jedi : C.calm.gun, calmIn = bike ? 0 : K.in * Math.min(1, G.camDist), calmDown = (w, lensY, feet) => bike ? 0 : clamp(lensY - feet - C.calm.floor, 0, K.down) * w;
   // where the lens is clipped back toward (JA traces from the aim point; the Mando's rig from the hero's head)
   let ox = pp.x, oy = ty, oz = pp.z, floorY = pp.y;
   if (jedi){
@@ -514,6 +515,7 @@ export function updateCamera(dt){
     // (the boom works on where the lag leaves the lens: it trails the ideal spot, and could swing into a prop the ideal spot is clear of)
     if (cut || dt > 0) applyBoom(camera.position, ox, oy, oz, cut, dt);   // (frozen: the lens is already where the boom left it)
   }
+  if (bike && shared.rideLens && !(lw > 0 || kw > 0)) shared.rideLens(camera.position);   // (never through the wall beside the road: speeder/drive.js)
   lastOts = jedi ? 0 : ots;
   // SHAKE — trauma model: strength is shake², so chip damage barely registers and a boss slam rattles the screen.
   // Smooth noise (real time, so a hitstop freeze-frame still trembles) with a touch of roll; damped while scoped.

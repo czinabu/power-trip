@@ -58,6 +58,7 @@ import { routStep } from './rout.js';
 import { fireAt } from './fire.js';
 import { updateWays, drawWays, habitOf, waySteer, walksIn, walkOn } from './ways.js';
 import { inLine, lineTick, lineTarget, lineStep } from './line.js';
+import { riderStep } from '../speeder/riders.js';
 import { updateBeast } from '../beasts/brain.js';
 import { beastFor, beastAim, foeStrikes } from '../beasts/wilds.js';
 
@@ -191,6 +192,7 @@ export function updateEnemies(dtAll){
     } else if (e.state !== 'windup') g.userData.bodyMat.emissiveIntensity = 0;
     if (e.hitCd > 0) e.hitCd -= dt;
     if (t.beast){ if (!updateBeast(e, dt)){ removeEnemy(e); enemies.splice(i, 1); } else if (e.hpBar) floatBar(e, t.tall); continue; }   // a wild animal: nothing below is its own (beasts/brain.js)
+    if ((e.saddle || e.swept) && riderStep(e, dt)) continue;   // on a speeder: nothing below is his till he's off it (speeder/riders.js)
     if (e.t.officer || e.t.lancer) tickTactics(e, dt);   // order / lunge cooldowns (tactics.js)
     if (e.stunT > 0) e.stunT -= dt;
     // HELD (e.aiHold: a duel's mirror on its mark through the count and between rounds, game/duel-mode.js): a blow it had

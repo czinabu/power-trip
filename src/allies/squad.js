@@ -102,6 +102,7 @@ export const squadIn = (x, z, r) => allies.filter(a => standing(a) && !(a.dazeT 
 // `cap` lets the squad grow past SQUAD.max; `def` is a story's guest fighter instead of the next from the hero's roster
 // (a chapter's `guests`: game/mission.js)
 export function addSquadmate(at, opts){
+  if (shared.arenaLevel && shared.arenaLevel.ride) return null;   // (nobody walks beside a speeder: speeder/drive.js)
   if (allies.length >= ((opts && opts.cap) || SQUAD.max)) return null;
   if (guest()){ squadLink.add(); return null; }   // co-op guest: the host's browser runs the squad
   const full = heroKey(SQUAD.roster) || SQUAD.roster.jedi, askRole = opts && opts.role;

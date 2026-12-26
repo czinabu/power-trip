@@ -59,6 +59,7 @@ import { flungPose, flungLegs } from '../enemies/flung.js';
 import { FLUNG } from '../data/room-react.js';
 import { routSeen } from '../enemies/rout.js';
 import { drawWays, waySent, wayHeard } from '../enemies/ways.js';
+import { riderPuppet } from '../speeder/riders.js';
 import { beastSaid, beastHeard, beastPuppet } from '../beasts/net.js';
 
 const DEAD = 1, WALKING = 2, WARBRINGER = 4, NAMED = 8, ALIGHT = 16, SLUMP = 32, SAG = 64, ROUT = 128, KNEEL = 256;   // (NAMED: a champion or boss, so a guest judges its blade by the named rule: data/duel.js PERFECT)
@@ -461,6 +462,7 @@ export function updatePuppets(dt){
         e.hpBarFill.material.color.setHex(frac > 0.5 ? MARKS.foe.hi : frac > 0.22 ? MARKS.foe.mid : MARKS.foe.low);
       }
     }
+    if (e.saddle && riderPuppet(e, dt)) continue;   // (on a speeder: speeder/riders.js)
     if (e.t.beast){ beastPuppet(e, dt); continue; }   // (its legs and its body are its own: beasts/net.js)
     flowPose(e, g, dt);
     flungPose(e, g, dt);

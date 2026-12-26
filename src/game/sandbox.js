@@ -19,7 +19,7 @@ import { spawnChampion } from './survival.js';
 import { startLevel, syncJediChips, syncMandoChips } from './flow.js';
 import { showBanner } from '../ui/banners.js';
 import { SANDBOX_LEVELS, SANDBOX_KIT } from '../data/sandbox.js';
-import { BATTLE_MAPS } from '../data/battlemaps.js';
+import { SANDBOX_GROUNDS } from '../data/battlemaps.js';
 import { buildArena } from '../world/arena.js';
 import { clearGrenades } from '../enemies/grenades.js';
 import { regroupSquad } from '../allies/squad.js';
@@ -38,7 +38,7 @@ export { sandboxUnlocked } from './sandbox-unlocks.js';
 // map: 'room' (the hero's own room) or a battle map's id, remembered across visits
 // side: whose troops they are (a key of data/factions.js FACTIONS), remembered too
 export const SB = { count: 1, elite: false, dummy: false, map: savedMap(), side: savedSide() };
-function savedMap(){ try { const m = localStorage.getItem('sw_sandbox_map'); if (m && BATTLE_MAPS[m]) return m; } catch(e){} return 'room'; }
+function savedMap(){ try { const m = localStorage.getItem('sw_sandbox_map'); if (m && SANDBOX_GROUNDS[m]) return m; } catch(e){} return 'room'; }
 function savedSide(){ try { return factionOf(localStorage.getItem('sw_sandbox_side')).key; } catch(e){} return 'empire'; }
 
 // opts.replay: the fallen screen's retry, which goes back into the battle that was set up (game/battlesim.js)
@@ -104,17 +104,17 @@ export function cycleSandboxSlot(i){
 }
 
 /* ---------- the arena ---------- */
-function sandboxLevel(){ const m = BATTLE_MAPS[SB.map]; return m ? m.level : (heroKey(SANDBOX_LEVELS) || SANDBOX_LEVELS.jedi); }
+function sandboxLevel(){ const m = SANDBOX_GROUNDS[SB.map]; return m ? m.level : (heroKey(SANDBOX_LEVELS) || SANDBOX_LEVELS.jedi); }
 // the room: south of centre, facing the north wall (the crest, or the throne) · a battle map: where the allies start
 export function placeHero(){
-  const m = BATTLE_MAPS[SB.map], [x, z, yaw] = m ? m.spots.allyStart : [0, -10, 0];
+  const m = SANDBOX_GROUNDS[SB.map], [x, z, yaw] = m ? m.spots.allyStart : [0, -10, 0];
   const s = findClearSpawn(x, z, CFG.player.radius + 1.0);
   playerPos().set(s.x, 0, s.z); G.yaw = player.faceYaw = yaw;
   player.vel.set(0, 0, 0); player.moveVel.set(0, 0, 0); player.vy = 0;
 }
 // switch arenas from the panel: the floor is cleared and the new one is built in place (the kit stays as it is)
 export function setSandboxMap(id){
-  if ((id !== 'room' && !BATTLE_MAPS[id]) || !mapOffered(id)) return;
+  if ((id !== 'room' && !SANDBOX_GROUNDS[id]) || !mapOffered(id)) return;
   SB.map = id;
   battleMapChanged();   // a battle set up on the old map doesn't carry over
   try { localStorage.setItem('sw_sandbox_map', id); } catch(e){}

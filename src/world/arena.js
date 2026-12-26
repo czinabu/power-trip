@@ -89,6 +89,7 @@ import { resetStrikeFx } from '../fx/strikes.js';
 import { lamps } from './lamps.js';
 import { buildArchiveRouteArena } from './arenas/archive-route.js';
 import { buildRoutes } from './routes.js';
+import { buildRunArena } from './arenas/run.js';
 
 /* ============================================================
    ARENA
@@ -270,6 +271,7 @@ export function buildArena(L){
   else if (L.layout === 'warcamp'){ buildWarcampArena(LP); }
   else if (L.layout === 'canyon'){ buildCanyonArena(LP); }
   else if (L.layout === 'relay'){ buildRelayArena(LP); }
+  else if (L.layout === 'run'){ buildRunArena(LP); }   // the speeder chase's road (speeder/road.js)
   else if (/^ty[A-Z]/.test(L.layout)){ buildTythonArena(LP); }   // the hidden temple on Tython, the Jedi's hub (data/hub.js)
   else if (/^km[A-Z]/.test(L.layout)){ buildCloneCitadel(LP); }   // the clone citadel on Kamino, the trooper's hub
   else if (/^mf[A-Z]/.test(L.layout)){ buildCovertHubArena(LP); }   // the hidden covert, the Mando's hub (data/hub-covert.js)
@@ -353,13 +355,13 @@ export function buildArena(L){
     }
   }
   for (const v of vents) spot('vent', v.group.position.x, 0.3, v.group.position.z);
-  buildLandmarks(LP);   // the colossal pieces among the fight: a parked walker, a pylon, a forest giant (world/landmarks.js)
-  if (!shared.noAutoSolids) shared.autoSolids.push(...autoSolids(shared.arenaGroup));   // every solid-looking prop the builders left without a collider gets one (world/autosolid.js)
+  if (!L.ride) buildLandmarks(LP);   // the colossal pieces among the fight: a parked walker, a pylon, a forest giant (world/landmarks.js)
+  if (!shared.noAutoSolids && !L.ride) shared.autoSolids.push(...autoSolids(shared.arenaGroup));   // every solid-looking prop the builders left without a collider gets one (world/autosolid.js)
   shared.perches = null;
-  buildPerches(LP);
-  fillCover(LP);   // real cover in the open holes of the map, clear of the perches (world/coverfill.js, data/map-scale.js COVER_FILL)
-  buildRoutes(LP);   // each hero's own way through: masts and cables, Force stones, squad positions (world/routes.js)
-  if (!shared.noAutoSolids) shared.autoSolids.push(...autoSolids(shared.arenaGroup));   // (and the perches and cover just put down)
+  if (!L.ride) buildPerches(LP);
+  if (!L.ride) fillCover(LP);   // real cover in the open holes of the map, clear of the perches (world/coverfill.js, data/map-scale.js COVER_FILL)
+  if (!L.ride) buildRoutes(LP);   // each hero's own way through: masts and cables, Force stones, squad positions (world/routes.js)
+  if (!shared.noAutoSolids && !L.ride) shared.autoSolids.push(...autoSolids(shared.arenaGroup));   // (and the perches and cover just put down)
   nameSolids(shared.arenaGroup);   // what each one is made of, read off its mesh while it still has one (world/matter.js)
   shared.jetCeiling = jetCeilingFor(L);   // how high the Mando's pack climbs here (data/map-rules.js JET_CEILING)   // the second storey: raised decks round the outer ring of a campaign or story arena (world/perches.js)
   if (T) buildGrass(T, L);   // tall grass in the wind, where the world has it (world/grass.js)
@@ -373,7 +375,7 @@ export function buildArena(L){
   if (T && T.ground){ PLAN.tex.value = paintGroundPlan(T, L.arena, L.arenaZ || L.arena); PLAN.size.value.set(L.arena, L.arenaZ || L.arena); }
   if (T && !shared.auditBuild) shared.arenaBake = bakeArena(shared.arenaGroup, T.ink ?? 0.045, false, !!T.surf);   // (the collision audit reads every prop as its own mesh: tools/collision-audit.js)
   player.grime = 0;   // a fresh field: the soot of the last fight comes off the hero (player/model/wear.js)
-  buildLoose();   // stones or canisters along the walls, for the Force to throw (world/loose.js)
+  if (!L.ride) buildLoose();   // stones or canisters along the walls, for the Force to throw (world/loose.js)
   for (const f of arenaBuilt) f();
 }
 
@@ -409,7 +411,7 @@ const PLAN = { tex: { value: null }, size: { value: new THREE.Vector2(1, 1) } };
 function buildWorld(L, T){
   const lt = T.light, sunSpec = T.sky.sun && { ...T.sky.sun, az: T.sky.sun.az ?? Math.atan2(lt.dir[2], lt.dir[0]) };
   const tx = painted(T, () => ({ sky: paintSky({ ...T.sky, sun: sunSpec }), floor: paintFloor(T.floor) }));
-  const W = L.arena, D = L.arenaZ || L.arena, long = D > W, roam = long || W > BIG_ARENA;
+  const W = L.arena, D = L.arenaZ || L.arena, long = D > W, roam = long || W > BIG_ARENA || !!L.ride;
   // a long arena's or a battle map's dome rides along with the camera (atmosphere.js), so it never has to reach past
   // the far plane
   const skyR = roam ? 300 : L.arena*1.7;   // (grown below to clear the backdrop)
@@ -420,6 +422,7 @@ function buildWorld(L, T){
   applyAtmosphere(T, L, sky);
   const sunDir = sunSpec ? new THREE.Vector3(Math.cos(sunSpec.az) * Math.cos(sunSpec.el), Math.sin(sunSpec.el), Math.sin(sunSpec.az) * Math.cos(sunSpec.el)) : null;
   buildAir(T, L, sky, sunDir);   // drifting clouds, ground mist, light shafts (world/air.js)
+  if (L.ride){ shared.rideSky = sky; sky.scale.setScalar(5); camera.far = 4000; camera.updateProjectionMatrix(); return; }   // (a road that runs past under you: it brings its own ground, and there is no edge: speeder/scenery.js)
 
   const floorTex = tx.floor;
   floorTex.repeat.set(W/9, D/9);

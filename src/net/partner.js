@@ -37,6 +37,7 @@ import { profileCard, cleanCard } from '../game/profile.js';
 import { engine } from '../audio/sky.js';
 import { setDevice, myDevice } from './invite.js';
 import { crestSvg } from '../ui/crest.js';
+import { rideOut, rideHeard, stepPartnerBike } from './partner-bike.js';
 
 const partners = new Map();   // slot -> that player's puppet, pose track and entry in the players list
 const keyOf = (picks) => JSON.stringify(picks || {});
@@ -138,6 +139,7 @@ on('s', (m) => {
   const held = P.hold && performance.now() < P.hold.until && Math.hypot(m.x - P.hold.x, m.z - P.hold.z) > 0.6;
   if (P.hold && !held) P.hold = null;
   if (!held){ want.pos.set(m.x, m.y, m.z); want.yaw = m.yaw; }
+  if (!held) rideHeard(P, m.rb);   // on a speeder (net/partner-bike.js)
   want.ap = +m.ap || 0;
   mate.vel.set(m.vx || 0, 0, m.vz || 0);
   mate.knocked = Array.isArray(m.kb) ? { x: +m.kb[0] || 0, z: +m.kb[1] || 0 } : null;
@@ -180,6 +182,7 @@ export function updateCoop(dt){
         cv: coverOut(),                      // the ARC trooper's cover: the host's foes aim and flank by it (trooper/cover.js)
         bn: bounding() ? 1 : undefined,
         ln: player.ride && player.ride.line ? [+player.ride.line.x.toFixed(2), +player.ride.line.y.toFixed(2), +player.ride.line.z.toFixed(2), player.ride.kind === 'line' ? 1 : 0] : undefined,
+        rb: rideOut(),   // the speeder under them, and where on the road
         pose: player.rig ? readPose(player) : null, fx: fxOut() };
       const dn = heroDownState();   // down: how far along getting this hero up is, and how long they have (game/revive.js)
       if (dn) m.dn = [Math.round(dn.prog * 100), dn.out ? -1 : +dn.left.toFixed(1), dn.by ? 1 : 0];   // (-1: OUT, no clock)
@@ -218,18 +221,19 @@ function stepPartner(P, dt){
   if (P.tag) P.tag.style.display = show ? 'block' : 'none';
   updatePartnerFx(P.fx, dt, puppet.group, show, puppet);
   downMarks(P, show);
-  if (!show) return;
+  if (!show){ stepPartnerBike(P, false, dt); return; }
   const g = puppet.group;
   g.position.x = damp(g.position.x, want.pos.x, 14, dt);
   g.position.y = damp(g.position.y, want.pos.y, 14, dt);
   g.position.z = damp(g.position.z, want.pos.z, 14, dt);
   g.rotation.y += angDiff(g.rotation.y, want.yaw) * (1 - Math.exp(-14 * dt));
   stepPose(track, puppet, performance.now());
+  stepPartnerBike(P, true, dt);
   farShadow(P, P.puppet.group);   // far off, no shadow (each one is some eighty more draws in the shadow pass: engine/far-shadow.js)
   stepCloth(puppet, dt, g.position.y + 0.02, camera, qualityLevel() === 'low');   // their robe and cape swing here too, after the pose (less of it far off, and on LOW, the tier weak machines end up on)
   wearFace(puppet, puppet.mug, dt); express(puppet, dt, NO_EFFORT);   // their face in a cutscene
   blink(puppet, dt); holdHands(puppet, dt);   // and they blink, and their hands close on what they hold (model/life.js)
-  partnerSteps(P, dt);   // and their feet kick up dust at a run (fx/footdust.js)
+  if (!P.rb) partnerSteps(P, dt);   // and their feet kick up dust at a run (fx/footdust.js)
   // the name tag follows the head on screen
   const t = nameTag(P);
   if (P.chip && P.chip.style.display !== 'none'){ t.style.display = 'none'; return; }   // down: the chip says it instead
@@ -282,6 +286,7 @@ const infoOf = (P) => ({ slot: P.slot, shown: P.puppet.group.visible, here: P.ma
   armR: P.puppet.rig ? P.puppet.rig.armR.sh.quaternion.toArray().map(n => +n.toFixed(3)) : null,
   hunters: enemies.filter(e => !e.dead && e.hero === P.mate).length,
   lit: P.puppet._litBits ?? null });   // their saber (1) and Darksaber (2) lit, as their pose says (net/pose.js)
+export const partnerRide = () => { const P = first(); return P && P.rb || null; };   // their word of their speeder (net/partner-bike.js)
 export const partnerInfo = () => {
   const P = first();
   return { ...(P ? infoOf(P) : { shown: false, here: false, posed: false, hero: 'jedi', armR: null, hunters: 0 }), all: [...partners.values()].map(infoOf) };
@@ -318,5 +323,5 @@ export function releasePartners(){ for (const P of partners.values()) P.hold = n
 // the partners standing in this fight on this screen: { slot, pos } (down ones stay where they fell)
 export const partnerStand = () => [...partners.values()].filter(P => P.mate.here && !P.mate.down).map(P => ({ slot: P.slot, pos: P.puppet.group.position, yaw: P.puppet.group.rotation.y, name: who(P),
   hero: P.hero, packed: !(P.picks && P.picks.packless), away: P.mate.away, group: P.puppet.group }));   // (hero, packed, away, group: the team-up moves read them, game/teamup.js)
-export function dropPartner(P){ P.puppet.group.visible = false; P.playing = false; P.mate.here = false; P.dn = null; if (P.tag) P.tag.style.display = 'none'; downMarks(P, false); }
+export function dropPartner(P){ P.puppet.group.visible = false; P.playing = false; P.mate.here = false; P.dn = null; if (P.tag) P.tag.style.display = 'none'; downMarks(P, false); stepPartnerBike(P, false, 0); }
 on('status', (n) => { if (n.status !== 'connected'){ for (const P of partners.values()){ dropPartner(P); removePlayer(P.mate); } forgetAll(); } });

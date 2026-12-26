@@ -8,13 +8,13 @@ import { switchWeapon } from '../player/mando/weapons.js';
 import { MANDO_WEAPONS, kitOf } from './mando.js';
 import { setKit } from '../game/armory.js';
 import { applyJetTier, applyCellTier } from '../game/progression.js';
-import { BATTLE_MAPS } from './battlemaps.js';
+import { SANDBOX_GROUNDS } from './battlemaps.js';
 import { kitTier } from '../game/sandbox-unlocks.js';
 
 // each hero's room: the Jedi train in the temple's training room, the Mandalorian in the throne room at Sundari
 /* ARENAS — the panel's map row: the hero's own room, or any battle map (data/battlemaps.js) to try big fights on */
 export const SANDBOX_MAPS = [{ id: 'room', nm: { jedi: 'TRAINING ROOM', mando: 'THRONE ROOM', trooper: 'HANGAR' } },
-  ...Object.values(BATTLE_MAPS).map(m => ({ id: m.id, nm: m.short }))];
+  ...Object.values(SANDBOX_GROUNDS).map(m => ({ id: m.id, nm: m.short }))];
 
 export const SANDBOX_LEVELS = {
   jedi:  { name: 'SANDBOX — THE TRAINING ROOM', sub: 'No waves, no clock. Press B to call in foes and choose your powers.',

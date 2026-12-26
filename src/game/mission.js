@@ -97,6 +97,7 @@ import './film-found.js';
 import { SNATCH_KIND, bindSnatch, updateSnatch, snatchSnap, snatchSync, snatchStart, snatchFrac, clearSnatch } from './snatch.js';
 import { updateTrail, trailSnap, trailSync, clearTrail, trailTake, trailTaking } from './trail.js';
 import { EXTRACT_KIND, ESCAPE_KIND, bindEndings, updateEndings, endingAfter, endingSnap, endingSync, endingSpot, clearEndings } from './endings.js';
+import { RIDE_KIND, bindRide, setupRide, clearRide, rideFrac, skipRide, rideSnap, rideSync } from './ride.js';
 import { payoffBegin } from './payoff.js';
 import { FRONT_KIND, bindFront, setupFront, updateFront, clearFront, postFront, frontFrac, frontSkip, frontSnap, frontSync, frontSpot } from './front.js';
 import { routePlan } from '../world/routes.js';
@@ -173,6 +174,7 @@ export function startMission(id = 'refuge', fromObjective = 0, guest = false, op
   const wi = def.objectives.findIndex((o, k) => k < fromObjective && o.kind === 'walker');
   if (wi >= 0) walkerWreck(forHero(def.objectives[wi]), wi);
   frontUp(fromObjective);
+  setupRide(def, fromObjective);
   // the opening banner (startLevel's) gets its moment before the first objective begins
   M.waitT = 2.8;
   setObjectiveHud({ kicker: M.kick, title: forHero(def.objectives[fromObjective]).title, status: 'STAND READY', frac: null });
@@ -218,6 +220,7 @@ function clearMission(){
   clearTrail();
   clearEndings();
   clearFront();
+  clearRide();
   resetWork();
   stopBattleFx();
   if (M.on) hidePanel();
@@ -1023,6 +1026,8 @@ bindJourney({
   spawn(t, x, z){ const e = fieldSpawn(t, x, z); return e; },
   alive: (e) => !e.dead && enemies.includes(e), sweep: sweepField,
 });
+// THE SPEEDER CHASE (game/ride.js)
+KINDS.ride = RIDE_KIND; bindRide({ kick: () => M.kick, bar: makeBossBar });
 // THE DAY YOU FOUND HIM (game/finding.js): somebody knocking, and a walk with Rook
 KINDS.knock = KNOCK_KIND; KINDS.stroll = STROLL_KIND;
 bindFinding({ mark(m){ M.markers.push(m); return m; }, kick: () => M.kick, voice: missionVoice, color: () => heroKey(MISSION_COLOR) });
@@ -1702,6 +1707,7 @@ function objectiveFrac(o, s){
     case 'front': return frontFrac();
     case 'knock': case 'stroll': return findingFrac(o, s);
     case 'snatch': return snatchFrac();
+    case 'ride': return rideFrac(o, s);
   }
   return 0;
 }
@@ -1723,7 +1729,7 @@ function completeObjective(){
   const front = M.o && M.o.kind === 'front';
   M.o = null;
   if (M.i + 1 >= M.def.objectives.length){ M.endT = 2.4; M.won = true; return; }
-  if (M.def.objectives[M.i + 1].kind !== 'duel' && !front) sweepField();   // (a front's own go back by themselves)
+  if (M.def.objectives[M.i + 1].kind !== 'duel' && !front && M.def.objectives[M.i].kind !== 'ride') sweepField();   // (a front's own go back by themselves)
   hidePanel(); M.panelT = 0;   // the last objective's words go with it: the next one's are on their way (handOff)
   patchUp();
   M.i++;
@@ -1915,6 +1921,7 @@ export function skipObjective(){
   }
   else if (M.o.kind === 'escort'){ M.s.d = M.s.P.len; walkVip(M.s, 0); completeObjective(); }   // it reaches the end of its leg
   else if (M.o.kind === 'front'){ frontSkip(); completeObjective(); }
+  else if (M.o.kind === 'ride'){ skipRide(M.o, M.s); completeObjective(); }
   else if (M.o.kind === 'walker'){ walkerSkip(); completeObjective(); }   // it lies where it stood, a wreck
   else if (M.o.kind === 'snatch'){ clearSnatch(); clearFinding(); completeObjective(); }   // (it has gone, and him with it)
   else completeObjective();
@@ -2014,7 +2021,7 @@ export function missionSnap(){
     mk: M.markers.map(m => [m.userData.con ? 1 : 0, r2(m.position.x), r2(m.position.z), r2(m.userData.r || 1), m.userData.ring.material.color.getHex(),
                             m.userData.beam.visible ? 1 : 0, m.visible ? 1 : 0, r2(m.userData.yaw || 0), r2(m.position.y)]),
     q: q && !q.hidden ? [r2(q.g.position.x), r2(q.g.position.y), r2(q.g.position.z), r2(q.g.rotation.y), q.tag.visible ? 1 : 0] : null,
-    v: v ? [r2(v.g.position.x), r2(v.g.position.z), r2(v.g.rotation.y)] : null, ev: evacSnap(), ln: lanesSnap(), md: medalsMissed(), dr: doorsOpen(), pn: M.pn || undefined, tw: twistSnap(), inf: infiltrateSnap(), wk: walkerSnap(), jy: journeySnap(), en: endingSnap(), fr: frontSnap(), fd: findingSnap(), sn: snatchSnap(), tr: trailSnap(),
+    v: v ? [r2(v.g.position.x), r2(v.g.position.z), r2(v.g.rotation.y)] : null, ev: evacSnap(), ln: lanesSnap(), md: medalsMissed(), dr: doorsOpen(), rd: rideSnap(), pn: M.pn || undefined, tw: twistSnap(), inf: infiltrateSnap(), wk: walkerSnap(), jy: journeySnap(), en: endingSnap(), fr: frontSnap(), fd: findingSnap(), sn: snatchSnap(), tr: trailSnap(),
     sw: M.o && M.o.kind === 'duel' && M.s && M.s.scar && M.s.foe && !M.s.foe.dead ? [M.s.foe.nid, M.s.scar.fx, M.s.scar.n] : undefined };   // a wounded duel foe: the guest wears and trails it too
 }
 // the hold's line as the guest draws it: per evacuee, how far along, pushed aside how far, and down which way (99: up)
@@ -2054,7 +2061,7 @@ export function coopMissionSync(ms){
     endTwist(true);
     endInfiltrate();
     clearWalker();
-    clearFront(); clearEndings(); clearSnatch(); clearFinding(); clearTrail(); clearJourney(); journeyPlace();   // (a journey's places are far apart: this hero goes back to where the leg starts too)
+    clearFront(); clearEndings(); clearSnatch(); clearFinding(); clearTrail(); clearRide(); clearJourney(); journeyPlace();   // (a journey's places are far apart: this hero goes back to where the leg starts too)
   }
   if (ms.i !== M.i){
     const handed = M.i >= 0 && ms.i === M.i + 1;
@@ -2074,6 +2081,7 @@ export function coopMissionSync(ms){
   if (ms.tw) twistSync(ms.tw);
   { const wo = ms.wk && M.def.objectives[ms.wk.i]; walkerSync(wo && forHero(wo), ms.wk); }   // the host's walker (game/walker.js)
   journeySync(ms.jy, M.def.objectives[ms.i]);   // the floor going, the Ledger taken (game/journey.js)
+  rideSync(ms.rd);   // the road, who is on it and the skiff (game/ride.js)
   endingSync(ms.en, M.def.objectives[ms.i]);   // the ship that comes for you, the prize, the gunships (game/endings.js)
   { const at = frontAt(); if (at >= 0) frontSync(ms.fr, M.def.objectives[at].map, swarmed()); }   // where the line is, and who of theirs is on it (game/front.js)
   findingSync(ms.fd);   // the knocking, the locker's door, Rook (game/finding.js)

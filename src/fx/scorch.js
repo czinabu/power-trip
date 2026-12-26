@@ -8,6 +8,7 @@ import { scene } from '../engine/renderer.js';
 import { rand } from '../utils.js';
 import { solids } from '../state.js';
 import { groundAt } from '../world/collision.js';
+import { SWEEP } from './particles.js';
 
 const MAX = 72;
 const HOLD = 22, FADE = 6;   // seconds a mark stays at full strength, then how long it takes to fade
@@ -161,6 +162,11 @@ export function clearScorch(){
 
 export function updateScorch(dt){
   let any = false;
+  if (SWEEP.ground > 0 && dt > 0){   // (a burn on a road that runs back under you goes with it: speeder/drive.js)
+    const M = mesh.instanceMatrix.array;
+    for (let i = 0; i < MAX; i++) if (life[i] >= 0 && (M[i*16+14] -= SWEEP.ground * dt) < -80) life[i] = 1e6;
+    mesh.instanceMatrix.needsUpdate = true;
+  }
   for (let i = 0; i < MAX; i++){
     if (life[i] < 0) continue;
     life[i] += dt; any = true;

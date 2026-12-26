@@ -15,6 +15,7 @@ import { initDuel } from './duel.js';
 import { foeFormFor, setFoeForm } from './foeform.js';
 import { foeType, foeWay, inRanks } from './look.js';
 import { WILDS } from '../data/wilds.js';
+import { mountFoe } from '../speeder/riders.js';
 import { meetFoe, meetSide } from '../game/codex.js';
 
 // a floating boss-style health bar for elite/mid-boss units, billboarded toward the camera each frame
@@ -90,6 +91,7 @@ export function spawnEnemy(typeName, pos, opts = {}){
     initDuel(e, t.weapon === 'saber' ? F.profile : { ...F.profile, deflect: 0 });   // (only a lightsaber bats a bolt back)
   } else if (!beast) initDuel(e);
   enemies.push(e);
+  if (shared.arenaLevel && shared.arenaLevel.ride && !opts.foot) mountFoe(e);   // on the long road everybody rides (speeder/riders.js)
   meetFoe(typeName, g);   // its codex entry opens (game/codex.js)
   if (beast){ if (!opts.quiet) maybeTip(typeName); return e; }   // (quiet: one that is only there, told of when you come near it: game/wilds.js)
   if (!named && inRanks(typeName)) meetSide(e.way);   // ...and its side's

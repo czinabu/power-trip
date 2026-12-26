@@ -15,7 +15,10 @@ import { tutEvent } from '../../game/tutor-bus.js';
 import { leaveCover } from './cover.js';
 
 let downAt = null;   // when SHIFT went down (null: not down, or the press is spent)
-export function trooperShiftDown(){ downAt = G.mode === 'play' ? performance.now() : null; }
+export function trooperShiftDown(){
+  if (player.ride && player.ride.dodge){ downAt = null; return player.ride.dodge(); }   // on a speeder: SHIFT is its own (speeder/drive.js)
+  downAt = G.mode === 'play' ? performance.now() : null;
+}
 export function trooperShiftUp(){
   const t = downAt; downAt = null;
   if (t != null && isTrooper() && performance.now() - t < TROOPER.roll.tap * 1000) trooperRoll();

@@ -16,7 +16,7 @@ import { LEVELS } from '../data/levels.js';
 import { MISSIONS } from '../data/missions.js';
 import { WILDS, WILD_MISSIONS } from '../data/wilds.js';
 import { ENEMY_TYPES } from '../data/enemies.js';
-import { BATTLE_MAPS } from '../data/battlemaps.js';
+import { SANDBOX_GROUNDS } from '../data/battlemaps.js';
 import { FORMS, STARTING_FORMS } from '../data/forms.js';
 import { JEDI_AUTO, MANDO_AUTO, JEDI_STORE, MANDO_STORE } from '../data/store.js';
 import { STORE_TIER_STAGE } from './progression.js';
@@ -108,7 +108,7 @@ export function refreshSandboxScope(){
       for (const m of ms){
         missionFoes(m.objectives, foes); meet(m.foeLook);
         const W = WILD_MISSIONS[m.id] !== false && m.level && WILDS[m.level.layout]; if (W) for (const k of [W.comes, W.stays]) if (k) foes.add(k);   // (what lives there)
-        for (const id in BATTLE_MAPS) if (m.level && m.level.layout === BATTLE_MAPS[id].level.layout) maps.add(id);
+        for (const id in SANDBOX_GROUNDS) if (m.level && m.level.layout === SANDBOX_GROUNDS[id].level.layout) maps.add(id);
       }
       depth += c.steps || 1;
       if (c.level != null && c.waves) reachedWaves.push([c.level, c.waves[1] - 1]);   // a mission standing in for a level's waves

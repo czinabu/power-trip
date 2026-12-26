@@ -28,7 +28,8 @@ export function endRide(why = 'done'){
    he moves by himself from this frame on */
 export function rideStep(dt, pp, want, moving){
   const r = player.ride;
-  if (player.downed || player.slamming || player.saberLock || player.airCut || r.hero !== G.hero){ endRide('cut'); return false; }
+  if (r.hero !== G.hero || (!r.keep && (player.downed || player.slamming || player.saberLock || player.airCut))){   // (keep: a speeder, which nothing on foot takes from under him: speeder/drive.js)
+    endRide('cut'); return false; }
   if (!(dt > 0)) return true;
   const x = pp.x, y = pp.y, z = pp.z;
   r.t += dt;
@@ -38,6 +39,7 @@ export function rideStep(dt, pp, want, moving){
   const done = r.step(r, dt, pp, want, moving);
   r.vx = (pp.x - x) / dt; r.vy = (pp.y - y) / dt; r.vz = (pp.z - z) / dt;
   if (player.ride !== r) return true;
+  if (r.kind === 'bike'){ player.moveVel.set(0, 0, 0); player.grounded = true; return true; }
   player.moveVel.set(r.vx, 0, r.vz);   // (what the pose, the camera and whoever aims at him read)
   if (r.kind === 'leap') player.vy = r.vy;   // (posed as any jump is)
   if (done) endRide('done');

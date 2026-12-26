@@ -336,7 +336,7 @@ export function jediAgilityArms(running, held, grip){
     if (player.gliding) return { key: player.vy > 1 ? A.rise.arms : A.glide.arms, rate: 1.2 };
     return { key: A.jump.arms, rate: 1.6 };
   }
-  if (running) return { key: A.run.arms, rate: 1 };
+  if (running) return { key: 'run', rate: 1 };   // (anim/runs.js)
   return null;
 }
 

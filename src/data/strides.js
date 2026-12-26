@@ -18,6 +18,7 @@
 //   chest    { yaw: the shoulders against the hips, roll, lean: forward } (rad; yaw and roll are the chest's own, whatever the hips do)
 //   arms     { pump: how far they swing, bend: elbows (rad), at: when in the left foot's cycle the right arm is furthest forward }
 
+import { FORM_RUNS } from './form-runs.js';
 
 /* THE SHARED STRIDES: a trained runner's */
 const WALK = {
@@ -89,6 +90,9 @@ export const STRIDES = {
          like(SPRINT, { speed: 10.2, stride: 5.0, chest: { yaw: 0.34, roll: 0.03, lean: 0.2 } })],
   },
 };
+
+// ...and with the saber in hand he runs the way his form does (data/form-runs.js): 'jedi/<form>'
+for (const f in FORM_RUNS){ const R = FORM_RUNS[f].stride; STRIDES['jedi/' + f] = { walk: STRIDES.jedi.walk, go: [WALK, JOG, like(RUN, R.run), like(SPRINT, R.sprint)] }; }
 
 
 /* STRIDE_FEEL: the weight in setting off, stopping and turning (player/anim/stride.js stepWeight), all of it shown only:

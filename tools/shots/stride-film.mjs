@@ -7,7 +7,7 @@
 //   · pops:  joints that turned far faster on one frame than on the frames round it
 //   npm run build && node tools/shots/stride-film.mjs <out-dir> [heroes] [cases]
 //   DIST=<an index.html> films another build · EVERY=<n> keeps every nth frame of a strip · CELL=<px> · HZ=<frames a second>
-//   FRAMES=1 also writes every 2nd frame of each case as a jpg (for a gif) · FORM=<saber form, or hands> · GUN=<weapon> · LIT=0 blade put out
+//   FRAMES=1 also writes every 2nd frame of each case as a jpg (for a gif) · FORM=<saber form, several with commas, or hands> · GRIP=<n> presses G · GUN=<weapon> · LIT=0 blade put out
 import { chromium } from 'playwright';
 import { mkdirSync, writeFileSync } from 'fs';
 import { fileURLToPath, pathToFileURL } from 'url';
@@ -34,6 +34,7 @@ const CASES = {
   dodgeside: [1.1, [[0.05, '+d'], [0.1, '+Shift'], [0.16, '-Shift'], [0.25, '-d']]],
 };
 const DO = (process.argv[4] || Object.keys(CASES).join(',')).split(',');
+const FORMS = (E.FORM || '').split(',');
 const EVERY = +(E.EVERY || 4), CELL = +(E.CELL || 150), HZ = +(E.HZ || 60);
 mkdirSync(out, { recursive: true });
 const args = ['--mute-audio', ...(E.SOFT ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : ['--enable-gpu', '--ignore-gpu-blocklist'])];
@@ -66,11 +67,11 @@ async function open(browser, hero){
   await page.waitForTimeout(1200);
   await page.evaluate(() => __hold());
   await page.waitForTimeout(300);
-  await page.evaluate(install, { hero, HZ, form: E.FORM || '', gun: E.GUN || '', lit: E.LIT !== '0' });
+  await page.evaluate(install, { hero, HZ, form: FORMS[0], gun: E.GUN || '', lit: E.LIT !== '0', grip: +(E.GRIP || 0) });
   return page;
 }
 
-function install({ hero, HZ, form, gun, lit }){
+function install({ hero, HZ, form, gun, lit, grip }){
   const { G, player: p, solids, camera, gfx } = GAME, R = p.rig, V = p.group.position.constructor;
   const draw = gfx.composer.render.bind(gfx.composer);
   gfx.composer.render = () => {};
@@ -94,7 +95,9 @@ function install({ hero, HZ, form, gun, lit }){
     const tap = k => { key(k, true); key(k, false); };
     if (p.holstered) tap('4');
     if (lit === !!p.unlit) tap('5');
-    const f = form && form !== 'hands' ? form : 'niman'; if (form === 'hands' && !p.holstered) tap('4'); GAME.setLoadout([f, null, null]); GAME.switchStance(f, true); G.stanceCd = 0;
+    const wear = f => { GAME.setLoadout([f, null, null]); GAME.switchStance(f, true); G.stanceCd = 0; for (let i = 0; i < grip; i++){ tap('g'); for (let j = 0; j < HZ; j++) step(); } };
+    if (form === 'hands' && !p.holstered) tap('4');
+    wear(form && form !== 'hands' ? form : 'niman'); window.__wear = f => { wear(f); for (let i = 0; i < HZ; i++) step(); };
   } else if (/^\d$/.test(gun)){ key(gun, true); key(gun, false); }   // (a number: that weapon key)
   else if (gun){ GAME.setKit({ sidearm: gun === 'single' || gun === 'dual' ? gun : 'single', primary: ['carbine', 'repeater', 'disruptor'].includes(gun) ? gun : 'carbine' }); GAME.switchWeapon(gun); }
   for (let i = 0; i < HZ; i++) step();
@@ -147,13 +150,15 @@ function install({ hero, HZ, form, gun, lit }){
 await Promise.all(HEROES.flatMap(hero => Array.from({ length: SHARDS }, (_, k) => [hero, DO.filter((c, i) => i % SHARDS === k)])).map(async ([hero, cases]) => {
   const t0 = Date.now(), browser = await launch(), page = await open(browser, hero);
   if (E.TIME) console.log(hero, 'ready after', ((Date.now() - t0) / 1000).toFixed(1), 's');
-  for (const c of cases){
+  for (const f of hero === 'jedi' ? FORMS : ['']) for (const c of cases){
+    const name = hero + (f ? '-' + f : '') + '-' + c;
+    if (FORMS.length > 1 && f && c === cases[0]) await page.evaluate(f => __wear(f), f);
     const [secs, ev, pre, first] = CASES[c];
     const t1 = Date.now(), r = await page.evaluate(o => __film(o), { secs, ev, pre, first, every: EVERY, cell: CELL, frames: !!E.FRAMES });
     if (E.TIME) console.log(hero, c, 'took', ((Date.now() - t1) / 1000).toFixed(1), 's');
-    writeFileSync(path.join(out, `${hero}-${c}.jpg`), Buffer.from(r.strip.split(',')[1], 'base64'));
-    if (r.imgs.length){ const d = path.join(out, `${hero}-${c}`); mkdirSync(d, { recursive: true }); r.imgs.forEach((s, i) => writeFileSync(path.join(d, String(i).padStart(3, '0') + '.jpg'), Buffer.from(s.split(',')[1], 'base64'))); }
-    console.log(`${hero} ${c}: top ${r.top} m/s, slip ${r.slip} f${r.at[0] ?? '-'}, under ${r.under} f${r.at[1] ?? '-'}, hips ${r.hips.join('..')}, lean ${r.lean.join('..')}, ${E.YAW ? 'yaw ' + r.yaw.join(' ') + ', ' : ''}pops ${r.pops.length}${r.pops.slice(0, 4).map(o => ` [${o[0]} f${o[1]} ${o[2]}>${o[3]}]`).join('')}`);
+    writeFileSync(path.join(out, `${name}.jpg`), Buffer.from(r.strip.split(',')[1], 'base64'));
+    if (r.imgs.length){ const d = path.join(out, name); mkdirSync(d, { recursive: true }); r.imgs.forEach((s, i) => writeFileSync(path.join(d, String(i).padStart(3, '0') + '.jpg'), Buffer.from(s.split(',')[1], 'base64'))); }
+    console.log(`${name}: top ${r.top} m/s, slip ${r.slip} f${r.at[0] ?? '-'}, under ${r.under} f${r.at[1] ?? '-'}, hips ${r.hips.join('..')}, lean ${r.lean.join('..')}, ${E.YAW ? 'yaw ' + r.yaw.join(' ') + ', ' : ''}pops ${r.pops.length}${r.pops.slice(0, 4).map(o => ` [${o[0]} f${o[1]} ${o[2]}>${o[3]}]`).join('')}`);
   }
   await browser.close();
 }));

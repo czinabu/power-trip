@@ -24,18 +24,7 @@ export const AGILITY = {
   // FORM I SHII-CHO — the first form every initiate learns: plain, grounded and broad. No showy acrobatics: a wide
   // side-shuffle, simple rolls, a straight jump, and a solid two-footed landing ready to sweep.
   shiicho: {
-    dash: {
-      side: { bank: 0.3, drop: 0.18, legs: 'stride', arms: null },                     // a broad side-shuffle
-      fwd:  { pitch: 0.24, drop: 0.14, legs: 'stride', arms: null },                   // a driving lunge in
-      back: { pitch: -0.18, drop: 0.14, legs: 'stride', arms: null },                  // a step back to sweep room
-    },
-    roll: {
-      side: { spin: 1, tilt: 0.12, drop: 0.12, legs: 'stride', arms: 'layout', ease: 'twirl' },   // THE CLEARING STEP: a wide turn, the blade swept round
-      fwd:  { spin: 1, tilt: 0.12, drop: 0.12, legs: 'stride', arms: 'layout', ease: 'twirl' },
-      back: { spin: -1, tilt: 0.1, drop: 0.12, legs: 'stride', arms: 'layout', ease: 'twirl' },
-    },
     jump:   { tuck: 0.55, arms: null },
-    double: { pitch: 0.1, lift: 0.2, legs: 'straddle', arms: 'layout', tuckHold: 1 },  // a broad straddle leap, arms flung wide: no flip, all reach
     evade: {
       back: { somer: -1, lift: 0.35, legs: 'tuck', arms: 'tuck' },
       fwd:  { somer: 1, lift: 0.3, legs: 'tuck', arms: 'tuck' },
@@ -51,18 +40,7 @@ export const AGILITY = {
   // FORM II MAKASHI — Dooku: the fencer. Footwork, not flips: every dash is a light advance or retreat on the line,
   // jumps are small and upright, and the landing is a poised, shallow dip with the blade still out.
   makashi: {
-    dash: {
-      side: { bank: 0.12, drop: 0.06, legs: 'stride', arms: null },                    // a sidestep off the line
-      fwd:  { pitch: 0.12, drop: 0.08, legs: 'stride', arms: null },                   // the advance-lunge
-      back: { pitch: -0.08, drop: 0.06, legs: 'stride', arms: null },                  // the fencer's retreat
-    },
-    roll: {
-      side: { bank: 0.1, drop: 0.06, legs: 'stride', arms: null },                     // never rolls: steps out
-      fwd:  { pitch: 0.14, drop: 0.08, legs: 'stride', arms: null },
-      back: { pitch: -0.1, drop: 0.06, legs: 'stride', arms: null },
-    },
     jump:   { tuck: 0.35, arms: null },
-    double: { pitch: 0.06, legs: 'balestra', arms: null, tuckHold: 1 },               // a fencer's balestra leap: upright, the point kept on the line
     evade: {
       back: { somer: -1, lift: 0.3, legs: 'layout', arms: 'layout' },
       fwd:  { pitch: 0.14, drop: 0.06, legs: 'stride', arms: null },
@@ -78,18 +56,7 @@ export const AGILITY = {
   // FORM III SORESU — Obi-Wan: economy of motion. Short controlled slides that keep the guard up, a tight roll,
   // almost no flips, and a soft landing that never drops the blade.
   soresu: {
-    dash: {
-      side: { bank: 0.2, drop: 0.16, legs: 'slide', arms: null },                      // a guarded side-slide
-      fwd:  { pitch: 0.18, drop: 0.14, legs: 'slide', arms: null },
-      back: { pitch: -0.2, drop: 0.16, legs: 'slide', arms: null },                    // a step back behind the blade
-    },
-    roll: {
-      side: { bank: 0.18, drop: 0.18, legs: 'slide', arms: null },
-      fwd:  { pitch: 0.14, drop: 0.16, legs: 'slide', arms: null },                    // a short step in, the guard never dropping
-      back: { pitch: -0.18, drop: 0.18, legs: 'slide', arms: null },
-    },
     jump:   { tuck: 0.5, arms: null },
-    double: { somer: 1, lift: 0.2, legs: 'tuck', arms: null },                         // a small, tight front tuck that never lets the guard drop
     evade: {
       back: { somer: -1, lift: 0.3, legs: 'tuck', arms: 'tuck' },
       fwd:  { somer: 1, lift: 0.25, legs: 'tuck', arms: 'tuck' },
@@ -105,18 +72,7 @@ export const AGILITY = {
   // FORM IV ATARU — Yoda and Qui-Gon: everything leaves the ground, everything turns. Butterfly twists, twisting
   // flips, a corkscrew off the second jump, and light cat landings.
   ataru: {
-    dash: {
-      side: { spin: 1, tilt: 1.15, lift: 0.75, legs: 'split', arms: 'tuck', ease: 'twirl' },          // butterfly twist
-      fwd:  { somer: 1, lift: 0.85, legs: 'tuck', arms: 'tuck' },                                        // dive-over front tuck
-      back: { somer: -1, lift: 0.8, legs: 'tuck', arms: 'tuck' },                                        // back tuck
-    },
-    roll: {
-      side: { roll: 1, lift: 0.15, legs: 'split', arms: 'layout' },                                      // a low cartwheel
-      fwd:  { somer: 1, lift: -0.35, legs: 'tuck', arms: 'tuck' },                                       // dive roll
-      back: { pitch: -0.12, lift: 0.22, legs: 'tuck', arms: null },                                     // a light hop back, knees snapped up
-    },
     jump:   { tuck: 1.0, spin: 1, arms: 'tuck' },                    // a tap jump turns a full twist in the tuck
-    double: { somer: 1, twist: 1, lift: 0.4, legs: 'tuck', arms: 'tuck' },              // front flip with a full twist
     evade: {
       back: { somer: -1, twist: 1, lift: 0.5, legs: 'layout', arms: 'layout' },          // back layout full
       fwd:  { somer: 1, twist: 1, lift: 0.4, legs: 'pike', arms: 'tuck' },               // front pike, full-out (lands facing on)
@@ -132,18 +88,7 @@ export const AGILITY = {
   // FORM VI NIMAN — balanced: clean single flips with open arms, a smooth spin dodge, and a Force landing with the
   // off palm to the ground.
   niman: {
-    dash: {
-      side: { spin: 1, tilt: 0.45, lift: 0.3, legs: 'stride', arms: 'layout', ease: 'twirl' },        // spin dodge
-      fwd:  { spin: 1, tilt: 0.25, pitch: 0.3, lift: 0.3, legs: 'stride', arms: 'layout', ease: 'twirl' },
-      back: { spin: -1, tilt: 0.25, pitch: -0.2, lift: 0.3, legs: 'stride', arms: 'layout', ease: 'twirl' },
-    },
-    roll: {
-      side: { spin: 1, tilt: 0.15, lift: 0.05, legs: 'stride', arms: null, ease: 'twirl' },              // a spinning sidestep
-      fwd:  { somer: 1, lift: -0.45, legs: 'tuck', arms: 'tuck' },                                       // shoulder roll
-      back: { pitch: -0.16, drop: 0.16, legs: 'slide', arms: null },                   // a balanced back-step
-    },
     jump:   { tuck: 0.7, arms: null },
-    double: { somer: 1, lift: 0.35, legs: 'layout', arms: 'layout' },                   // a clean layout front flip
     evade: {
       back: { somer: -1, lift: 0.5, legs: 'layout', arms: 'layout' },
       fwd:  { somer: 1, lift: 0.4, legs: 'tuck', arms: 'tuck' },
@@ -161,18 +106,7 @@ export const AGILITY = {
   // spins it about its middle), the second jump a long pike over the foe with the staff held level overhead, and the
   // landings come down wide and planted with the staff swept out level, then spring straight back up into the guard.
   staff: {
-    dash: {
-      side: { roll: 1, lift: 0.55, legs: 'split', arms: 'wheel' },                                       // a no-hands aerial, the staff whirling
-      fwd:  { somer: 1, lift: 0.6, pitch: 0.2, legs: 'layout', arms: 'vault' },                          // a front handspring, the staff swept overhead
-      back: { somer: -1, lift: 0.55, legs: 'layout', arms: 'vault' },                                     // a back handspring
-    },
-    roll: {
-      side: { spin: 1, tilt: 0.2, lift: 0.08, legs: 'stride', arms: 'wheel', ease: 'twirl' },           // a spinning sidestep, the staff propellered
-      fwd:  { somer: 1, lift: -0.4, legs: 'tuck', arms: 'tuck' },                                        // a dive roll over the staff, hugged in
-      back: { pitch: -0.14, lift: 0.18, legs: 'stride', arms: null },                  // a hop back behind the staff
-    },
     jump:   { tuck: 0.6, arms: 'vault' },
-    double: { somer: 1, lift: 0.45, legs: 'pike', arms: 'vault' },                                      // Maul's leap: a long pike, the staff level overhead
     evade: {
       back: { somer: -1, lift: 0.5, legs: 'layout', arms: 'wheel' },                                   // a back layout, the staff wheeling at the side
       fwd:  { somer: 1, lift: 0.4, legs: 'tuck', arms: 'wheel' },
@@ -189,18 +123,7 @@ export const AGILITY = {
   // the second jump is a raw Force leap with the blade raised to hammer, flips are tight and heavy, and every
   // landing sinks into the ground.
   djemso: {
-    dash: {
-      side: { bank: 0.42, drop: 0.32, legs: 'slide', arms: null },                     // a driven sidestep slide
-      fwd:  { pitch: 0.38, drop: 0.3, legs: 'slide', arms: null },                     // shoulder-first charge
-      back: { pitch: -0.26, drop: 0.3, legs: 'slide', arms: null },                    // a braced back-slide
-    },
-    roll: {
-      side: { bank: 0.3, drop: 0.28, legs: 'slide', arms: null },                      // a planted sidestep, guard up
-      fwd:  { pitch: 0.5, bank: 0.12, drop: 0.24, legs: 'slide', arms: null },         // THE SHOULDER DRIVE
-      back: { pitch: -0.22, drop: 0.28, legs: 'slide', arms: null },                   // a braced back-step
-    },
     jump:   { tuck: 0.45, arms: null },
-    double: { pitch: -0.12, legs: 'tuck', arms: 'hammer', tuckHold: 1 },               // Force leap, blade cocked overhead
     evade: {
       back: { somer: -1, lift: 0.15, legs: 'tuck', arms: 'hammer' },                  // a tight, heavy back tuck
       fwd:  { somer: 1, lift: 0.1, legs: 'tuck', arms: 'hammer' },
@@ -216,18 +139,7 @@ export const AGILITY = {
   // FORM VII JUYO — ferocious and acrobatic: twisting flips and spinning dashes that carry straight into the attack,
   // a leap with the blade cocked to hammer down, and a landing that springs straight back in
   juyo: {
-    dash: {
-      side: { spin: 1, tilt: 0.7, lift: 0.45, legs: 'split', arms: 'tuck', ease: 'twirl' },
-      fwd:  { pitch: 0.4, drop: 0.24, legs: 'slide', arms: null },                     // a predator's lunge
-      back: { somer: -1, lift: 0.5, legs: 'tuck', arms: 'tuck' },
-    },
-    roll: {
-      side: { roll: 1, lift: 0.1, legs: 'split', arms: 'layout' },
-      fwd:  { somer: 1, lift: -0.35, legs: 'tuck', arms: 'tuck' },
-      back: { pitch: -0.2, drop: 0.22, legs: 'slide', arms: null },                    // a coiled slide back
-    },
     jump:   { tuck: 0.9, spin: 1, arms: 'tuck' },
-    double: { somer: 2, lift: 0.4, legs: 'tuck', arms: 'hammer' },                     // a whipping double front tuck, blade raised to hammer
     evade: {
       back: { somer: -1, twist: 1, lift: 0.45, legs: 'tuck', arms: 'tuck' },
       fwd:  { somer: 1, lift: 0.35, legs: 'tuck', arms: 'hammer' },                     // a front tuck straight into the cut
@@ -242,18 +154,7 @@ export const AGILITY = {
   },
   // FORM VII VAAPAD — controlled: little wasted motion, a clean sidestep, one decisive flip, a balanced landing
   vaapad: {
-    dash: {
-      side: { bank: 0.2, drop: 0.14, legs: 'stride', arms: null },
-      fwd:  { pitch: 0.24, drop: 0.16, legs: 'slide', arms: null },
-      back: { pitch: -0.18, drop: 0.14, legs: 'slide', arms: null },
-    },
-    roll: {
-      side: { bank: 0.2, drop: 0.2, legs: 'slide', arms: null },
-      fwd:  { somer: 1, lift: -0.45, legs: 'tuck', arms: 'tuck' },
-      back: { pitch: -0.18, drop: 0.18, legs: 'slide', arms: null },                   // a prowling slide back
-    },
     jump:   { tuck: 0.6, arms: null },
-    double: { somer: 1, lift: 0.3, legs: 'pike', arms: 'hammer' },                     // one decisive front pike, the blade cocked to come down
     evade: {
       back: { somer: -1, lift: 0.4, legs: 'tuck', arms: 'tuck' },
       fwd:  { somer: 1, lift: 0.3, legs: 'tuck', arms: 'tuck' },
@@ -269,18 +170,7 @@ export const AGILITY = {
   // FORM V SHIEN — Ahsoka and Starkiller: Djem So's sister, lighter on its feet. A low prowling slide, a spinning
   // sidestep on the blade laid along the arm, tight twisting flips, and a crouched landing with the blade back.
   shien: {
-    dash: {
-      side: { spin: 1, tilt: 0.35, lift: 0.2, legs: 'stride', arms: null, ease: 'twirl' },          // a spinning sidestep
-      fwd:  { pitch: 0.32, drop: 0.24, legs: 'slide', arms: null },                                  // a low lunge in
-      back: { pitch: -0.22, drop: 0.24, legs: 'slide', arms: null },
-    },
-    roll: {
-      side: { bank: 0.28, drop: 0.24, legs: 'slide', arms: null },
-      fwd:  { spin: 2, tilt: 0.12, lift: 0.08, legs: 'stride', arms: 'layout', ease: 'twirl' },   // THE SPIN ADVANCE (Ahsoka): two turns upright, the reverse-grip blade wheeling round, bolts sent home (player/mobility.js)
-      back: { pitch: -0.22, drop: 0.24, legs: 'slide', arms: null },                   // a braced slide back behind the blade
-    },
     jump:   { tuck: 0.75, arms: null },                               // knees snapped up, no spin (a half spin landed him backwards)
-    double: { spin: 1, tilt: 1.1, lift: 0.35, legs: 'split', arms: 'tuck', ease: 'twirl' },   // Starkiller's corkscrew: laid flat, one full turn
     evade: {
       back: { somer: -1, lift: 0.35, legs: 'tuck', arms: 'tuck' },                    // a tight back tuck, blade hugged along the arm
       fwd:  { somer: 1, lift: 0.3, legs: 'tuck', arms: 'tuck' },

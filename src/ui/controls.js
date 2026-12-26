@@ -12,7 +12,7 @@ const CONTROLS = {
       ['HOLD SPACE', 'Force leap and glide', 'Spends Force'],
       ['SHIFT', 'Roll / dash', 'In a fight, SHIFT on the ground is a quick roll any way you press: it costs some stamina (each form spends its own share), with a moment of invulnerability, shorter each time if you roll over and over · each form dodges its own way (see its card) · tap it again mid-roll (or press it in the air) to Force dash, which spends a charge (the pips on the slot) and some Force · out of a fight it just dashes, free, but a blow still lands · roll or dash just as a blow lands for a perfect dodge'],
       ['Q', 'Run / walk', 'Switches between run (the default; forward sprints) and walk; the sprint turns wide, and in a fight it burns stamina (it gives out before your guard does), the walk is a brisk, menacing pace, fights included'],
-      ['ALT', 'Strafe', 'Keeps you facing the crosshair while you move: sidestep, backpedal and circle a foe without turning your back · no sprint while strafing · Settings · STRAFE: TOGGLE (the default) turns it on with one press and off with the next, HOLD strafes only while ALT is held'],
+      ['ALT', 'Strafe', 'Keeps you facing the crosshair while you move: sidestep, backpedal and circle a foe without turning your back · no sprint while strafing · Settings · STRAFE: TOGGLE (the default) turns it on with one press and off with the next, HOLD strafes only while ALT is held · comes on by itself in a one on one (Settings · DUEL STRAFE)'],
       ['L-CTRL', 'Force slide', 'Out of a sprint: a long skid forward that ducks blaster fire and bowls troops over · attack out of it to sweep', 1],
     ]},
     { title: 'PARKOUR', rows: [
@@ -73,7 +73,7 @@ const CONTROLS = {
       ['SPACE (landing)', 'Flare', 'Tap SPACE just before you hit the ground from a drop: you keep your speed and get fuel back at once · miss it and a hard landing costs you both', 1],
       ['HOLD RMB (air)', 'Hover', 'Hold your height and strafe; let go of the keys to stop dead', 1],
       ['K / MOUSE 4', 'Swap shoulder', 'The camera to your other shoulder · either mouse side button works too (only this changes it: running one way never does)'],
-      ['ALT', 'Strafe', 'Stay square to the crosshair while you move; running away from it no longer turns your back · Settings · STRAFE: TOGGLE (the default) turns it on with one press and off with the next, HOLD strafes only while ALT is held'],
+      ['ALT', 'Strafe', 'Stay square to the crosshair while you move; running away from it no longer turns your back · Settings · STRAFE: TOGGLE (the default) turns it on with one press and off with the next, HOLD strafes only while ALT is held · comes on by itself in a one on one (Settings · DUEL STRAFE)'],
       ['C', 'Slide', 'Feet first, out of any run, aiming too · carries far, steers a little, ducks blaster fire and keeps your aim steady · jump out of it for a long hop: the first is free, more in a row burn jet fuel', 1],
       ['FLOW', 'Parkour pays', 'Vaults, climbs and slides refuel the jetpack; shots right after one hit harder'],
       ['F', 'The high line', 'At a mast: winches you up · F again on the deck, or running off it, takes you along the cable: hold W to carry on past the next mast, shoot as you go, SPACE lets go · in the air by a cable, F catches it', 1],
@@ -126,7 +126,7 @@ const CONTROLS = {
       ['SHIFT', 'Combat roll', 'A quick tap: a short, low roll the way you press (or back), invulnerable through the tumble · rolls you out of cover, and into the cover you roll up to'],
       ['HOLD SHIFT', 'Sprint', 'Forward, both pistols up by the shoulders · for a moment out of cover you run faster, fire shakes you less and your squad shoots at whoever is aiming at you; reach new cover and your gun cools · aim or fire and you drop back to a run (a shot straight out of a sprint is covering fire) · C at a sprint slides you into the cover ahead'],
       ['K / MOUSE 4', 'Swap shoulder', 'The camera to your other shoulder · either mouse side button works too (only this changes it: running one way never does)'],
-      ['ALT', 'Strafe', 'Stay square to the crosshair while you move · Settings · STRAFE: TOGGLE (the default) turns it on with one press and off with the next, HOLD strafes only while ALT is held'],
+      ['ALT', 'Strafe', 'Stay square to the crosshair while you move · Settings · STRAFE: TOGGLE (the default) turns it on with one press and off with the next, HOLD strafes only while ALT is held · comes on by itself in a one on one (Settings · DUEL STRAFE)'],
     ]},
     { title: 'FIGHT', rows: [
       ['LMB', 'Fire', 'DC-15: a three-bolt burst · twin DC-17s: semi-auto, each click fires the other pistol, so click fast · headshots hit far harder'],

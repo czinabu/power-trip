@@ -1,7 +1,7 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 /* HOW EACH FORM LEAPS AND DASHES — the second jump (SPACE in the air), the dash (SHIFT) and the duel roll (SHIFT in a
    fight) of every lightsaber form, each a whole-body move of its own (drawn by player/anim/acro.js). Shown only: how far he
-   goes, how long it takes and when he is safe are data/config.js and data/mobility.js, and nothing here changes them.
+   goes, how long it takes and when he is safe are data/config.js and data/mobility.js, and nothing here changes them. The rest of what he does off the ground is data/leaps.js, in the same words.
 
    A move is a few keys on its own clock (`u`, 0..1). A key names only what it means to change: every channel runs smoothly
    through the keys that name it, starts from the pose he was in, and goes home at the end.

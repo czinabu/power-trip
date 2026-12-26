@@ -4,22 +4,24 @@
 // its chin guns and letting troops down from its belly. Its feet are solid and plant where they land: under one as it
 // comes down, you're stomped.
 //
-//   · TANGLE ITS LEGS: a tow point rides beside three of its feet, each a STYLED LOCK (game/locks.js) built for one
-//     hero's way of fighting (a Force seal for the Jedi, a high lock worked from the air for the Mando, the line for the
-//     trooper and his squad), and anyone can work any of them. A tow point left alone slips back. Each leg tangled
-//     slows it; reaching the end of its path fails the objective (it starts again from where it came in).
-//   · DOWN: three legs tangled, it lurches and goes down on its knees, and its crew bails out. Set the charge on its
+//   · TANGLE ITS LEGS: a tow point rides beside three of its feet, each a STYLED LOCK (game/locks.js) one hero hooks
+//     fastest and anyone can. Hooked, the cable is in that hero's hands: run it round the leg, heave as the foot comes up,
+//     and pull it tight (game/walker-cable.js). The walker feels each one: a heave cuts its step short, a leg caught makes
+//     it stumble, and from then on it lists to that side and drags the foot. Reaching the end of its path fails the
+//     objective (it starts again from where it came in).
+//   · DOWN: three legs tangled, it trips on its own feet: the front goes, then the back, and its crew bails out. Set the charge on its
 //     neck (a high lock again) before it tears the cables and gets back up (a couple of tow points to work again).
 //   · DOWN FOR GOOD: the charge blows, it topples to one side (its shadow on the snow shows where: don't be under it)
 //     and lies there as a wreck for the rest of the mission.
 //
-// It's drawn the same on every screen. Its legs are planned by each screen from where its body is (each foot plants and
+// Its body is game/walker-mesh.js. It's drawn the same on every screen. Its legs are planned by each screen from where its body is (each foot plants and
 // stays put while the body walks over it, then swings ahead), with a two-bone reach from hip to foot. CO-OP: the host
 // runs it (where it is, its phase, the tow points and their markers, the shells); a guest is sent walkerSnap in the
 // mission's snapshot and poses its own copy from it. Each screen takes its own hero's hits (a shell, a stomp, the fall).
 
 import * as THREE from 'three';
-import { scene } from '../engine/renderer.js';
+import { scene, camera } from '../engine/renderer.js';
+import { punchIn } from '../engine/camera.js';
 import { G, player, solids, enemies } from '../state.js';
 import { V3, clamp, rand } from '../utils.js';
 import { playerPos } from '../player/helpers.js';
@@ -27,7 +29,7 @@ import { players, targetable } from '../player/players.js';
 import { showBanner } from '../ui/banners.js';
 import { burst } from '../fx/particles.js';
 import { floater } from '../fx/floaters.js';
-import { explosion, sparks } from '../fx/ink.js';
+import { explosion, sparks, puff, groundRing } from '../fx/ink.js';
 import { S } from '../audio/sfx.js';
 import { engine } from '../audio/sky.js';
 import { footfall, legLift } from '../audio/stride.js';
@@ -40,7 +42,9 @@ import { WALKER, WALKER_TEXT as TXT } from '../data/walker.js';
 import { newPace, paceTick } from './pacing.js';
 import { costOf } from './lineups.js';
 import { heroIn } from './objectives.js';
-import { offerWork, takeWork } from './handwork.js';
+import { offerWork, takeWork, driveWork } from './handwork.js';
+import { BODY as B, LEGS, buildMesh, seeLegs } from './walker-mesh.js';
+import { hookCable, workCable, dropCable, cableSnap, cableLook, drawCables, clearCables } from './walker-cable.js';
 import { HAND, CABLE, CABLE_WORDS } from '../data/handwork.js';
 
 const GREEN = 0x7bffae, RED = 0xff4a3a;
@@ -48,103 +52,16 @@ const PHASES = ['march', 'trip', 'down', 'rise', 'fuse', 'fall', 'wreck'];
 const smooth = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 const ang = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 
-/* ---------- the body plan (at scale 1, in metres at the heroes' scale) ---------- */
-const B = {
-  bodyY: 19, kneelY: 8.6, len: 16, wide: 7, tall: 6.5,
-  hipX: 3.1, hipZ: 5.6, hipDrop: 3.0,    // hips: under the body's corners
-  upper: 8.4, lower: 8.6,                // leg bones (a hip 16 up stands with its knee a little bent)
-  neckZ: 8, headZ: 12.6, headY: -0.6,
-};
-// the legs: left front, right front, left hind, right hind. off: where its step comes in the walk (a lateral walk:
-// one foot in the air at a time) · knee: which way its knee bends (front legs forward, hind legs back)
-const LEGS = [
-  { sx: -1, sz: 1, off: 0, knee: 1 }, { sx: 1, sz: 1, off: 0.5, knee: 1 },
-  { sx: -1, sz: -1, off: 0.75, knee: -1 }, { sx: 1, sz: -1, off: 0.25, knee: -1 },
-];
 const SWING = 0.22;   // the share of a step's cycle a foot spends in the air
 
 // the one live walker (one at a time: an objective's)
-const W = { on: false, root: null, body: null, head: null, legs: [], T: WALKER, o: null, host: false,
+const W = { on: false, root: null, body: null, head: null, legs: [], T: WALKER, was: 0, lx: 0, lz: 0, ly: 0, stum: null, kick: 0, hold: 0, o: null, host: false,
   x: 0, z: 0, yaw: 0, gp: 0, v: 0, kn: 0, fk: 0, side: 1, hy: 0, phase: 'march', pt: 0, d: 0, P: null,
   bound: 0, shells: [], shellId: 0, seen: new Set(), solids: [], wreck: null, net: null, gunT: 3, dropT: 0, trickT: 0,
   anchors: [], neck: null, told: {}, crewOut: false, fallHit: false, shadow: null, fuseLamp: null, said: false };
 // what the mission lends it (game/mission.js bindWalker): put up a marker it keeps, fail the objective, its kicker, troops
 let API = { mark: (m) => m, unmark(){}, fail(){}, kick: () => '', group(){}, arc: () => null, index: () => -1 };
 export function bindWalker(api){ API = { ...API, ...api }; }
-
-/* ============================================================
-   THE MESH
-   ============================================================ */
-function mats(){
-  return {
-    hull: new THREE.MeshStandardMaterial({ color: 0x8e96a0, roughness: 0.55, metalness: 0.45 }),
-    dark: new THREE.MeshStandardMaterial({ color: 0x4c545e, roughness: 0.6, metalness: 0.5 }),
-    plate: new THREE.MeshStandardMaterial({ color: 0x737b86, roughness: 0.5, metalness: 0.45 }),
-    glow: new THREE.MeshBasicMaterial({ color: 0xff3a2a, toneMapped: false }),
-  };
-}
-const box = (w, h, d, m) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
-const cyl = (r0, r1, h, m, seg = 12) => new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, h, seg), m);
-function at(o, x, y, z, rx = 0, ry = 0, rz = 0){ o.position.set(x, y, z); o.rotation.set(rx, ry, rz); return o; }
-
-function buildMesh(scale){
-  const M = mats(), root = new THREE.Group(), body = new THREE.Group();
-  root.add(body); body.position.y = B.bodyY;
-  // the hull: a long armoured box, a raised spine, skirts down the sides and a sloped nose
-  body.add(box(B.wide, B.tall, B.len, M.hull));
-  body.add(at(box(B.wide - 1.6, 2, B.len - 3, M.plate), 0, B.tall / 2 + 0.9, 0));
-  for (const s of [-1, 1]){
-    body.add(at(box(0.5, B.tall * 0.8, B.len - 2, M.plate), s * (B.wide / 2 + 0.2), -0.4, 0));
-    for (let k = -2; k <= 2; k++) body.add(at(box(0.25, 1.4, 1.1, M.dark), s * (B.wide / 2 + 0.5), 0.6, k * 2.8));
-  }
-  body.add(at(box(B.wide - 1, B.tall - 1.5, 2.4, M.plate), 0, -0.4, B.len / 2 + 0.6, -0.35));
-  body.add(at(box(B.wide - 1, 1.2, B.len - 4, M.dark), 0, -B.tall / 2 - 0.4, 0));   // the belly (the troops come down through it)
-  // the hips
-  for (const L of LEGS) body.add(at(cyl(1.4, 1.4, 2.4, M.dark), L.sx * (B.hipX + 0.6), -B.tall / 2 + 0.2, L.sz * B.hipZ, 0, 0, Math.PI / 2));
-  // the neck: three ribbed segments out to the head
-  const neck = new THREE.Group(); body.add(neck); neck.position.set(0, -0.6, B.neckZ);
-  for (let k = 0; k < 3; k++) neck.add(at(cyl(1.25 - k * 0.08, 1.25 - k * 0.08, 1.3, k % 2 ? M.dark : M.plate), 0, -0.15 * k, 0.9 + k * 1.15, Math.PI / 2));
-  // the head: a wedge with a lit viewport and its guns slung under the chin
-  const head = new THREE.Group(); body.add(head); head.position.set(0, B.headY, B.headZ);
-  head.add(box(4.2, 3.6, 5.6, M.hull));
-  head.add(at(box(3.6, 2.4, 2.2, M.plate), 0, -0.3, 3.4, -0.25));
-  head.add(at(box(2.8, 0.35, 0.2, M.glow), 0, 0.55, 4.5, -0.25));
-  head.add(at(box(4.6, 0.6, 4.2, M.dark), 0, 1.9, -0.4));
-  const guns = [];
-  for (const s of [-1, 1]){
-    const g = at(cyl(0.32, 0.32, 3.4, M.dark, 8), s * 1.1, -2.1, 3.8, Math.PI / 2); head.add(g); guns.push(g);
-    head.add(at(cyl(0.22, 0.22, 2.2, M.dark, 8), s * 2.5, -0.9, 3.1, Math.PI / 2));   // the cheek guns
-    head.add(at(box(0.6, 1.4, 2.4, M.plate), s * 2.3, -0.2, 0.6));
-  }
-  // the charge on its neck (lit once it is set)
-  const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.55, 10, 8), new THREE.MeshBasicMaterial({ color: 0xff3a2a, toneMapped: false }));
-  lamp.position.set(0, 1.25, 1.8); lamp.visible = false; neck.add(lamp);
-  // the legs: each a hip-to-knee bone, a knee-to-foot bone and a broad foot. They live in the root, posed every frame
-  const legs = LEGS.map((L, i) => {
-    const up = new THREE.Group(), low = new THREE.Group();
-    up.add(at(box(1.7, B.upper, 1.9, M.hull), 0, -B.upper / 2, 0));
-    up.add(at(box(1.9, B.upper * 0.5, 0.5, M.plate), 0, -B.upper * 0.45, L.knee * 0.95));
-    low.add(at(box(1.35, B.lower, 1.45, M.hull), 0, -B.lower / 2, 0));
-    low.add(at(box(1.6, B.lower * 0.35, 0.4, M.plate), 0, -B.lower * 0.3, L.knee * 0.75));
-    const knee = at(cyl(1.15, 1.15, 2.2, M.dark), 0, 0, 0, 0, 0, Math.PI / 2);
-    const foot = new THREE.Group();
-    foot.add(at(cyl(B.footR || 1.9, 2.1, 1.0, M.dark, 14), 0, 0.5, 0));
-    foot.add(at(cyl(1.0, 1.4, 1.2, M.hull, 10), 0, 1.5, 0));
-    for (let k = 0; k < 4; k++){ const a = k * Math.PI / 2 + Math.PI / 4; foot.add(at(box(0.7, 0.5, 1.2, M.dark), Math.sin(a) * 1.8, 0.25, Math.cos(a) * 1.8, 0, a)); }
-    // a tangled leg: the cable wound round its shin, lit in its tow point's colour
-    const wrap = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.22, 6, 18), new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }));
-    wrap.rotation.x = Math.PI / 2; wrap.position.y = -B.lower * 0.55; wrap.visible = false; low.add(wrap);
-    const wrap2 = wrap.clone(); wrap2.material = wrap.material; wrap2.position.y = -B.lower * 0.7; low.add(wrap2);
-    root.add(up, low, knee, foot);
-    return { L, i, up, low, knee, foot, wrap: [wrap, wrap2], pos: new THREE.Vector3(), from: new THREE.Vector3(), to: new THREE.Vector3(),
-             swing: false, t: 0, dur: 1, local: new THREE.Vector3(), kneeL: new THREE.Vector3(), footL: new THREE.Vector3(), solid: null };
-  });
-  root.traverse(o => { if (o.isMesh){ o.castShadow = true; o.receiveShadow = true; } });
-  lamp.castShadow = false;
-  root.scale.setScalar(scale);
-  scene.add(engine(root, 'walker', { size: scale, bus: 'sfx', power: () => W.fk > 0 || W.wreck ? 0 : W.phase === 'down' ? 0.5 : 1 }));
-  return { root, body, head, neck, guns, lamp, legs, mats: M };
-}
 
 /* ============================================================
    WHERE IT IS: its path, its feet, its pose
@@ -196,8 +113,9 @@ function stepFeet(dt){
   for (const g of W.legs){
     if (g.swing){
       g.t += dt;
-      const u = clamp(g.t / g.dur, 0, 1), e = smooth(u);
-      g.pos.lerpVectors(g.from, g.to, e); g.pos.y = Math.sin(Math.PI * u) * T.lift * s;
+      const u = clamp(g.t / g.dur, 0, 1), e = smooth(u), tied = W.bound & (1 << g.i);
+      g.pos.lerpVectors(g.from, g.to, e); g.pos.y = Math.sin(Math.PI * u) * T.lift * s * (tied ? T.drag : 1);
+      if (tied && Math.random() < dt * 14) puff(V3(g.pos.x, 0.3, g.pos.z), 0xe6edf5, 1.6, 0.6, V3(rand(-1, 1), 0.8, rand(-1, 1)), { op: 0.7, inkW: 0.03 });   // (it can only drag that one)
       if (u >= 1){ g.swing = false; g.pos.y = 0; plant(g); }
       continue;
     }
@@ -217,6 +135,7 @@ function plant(g){
   for (let k = 0; k < 4; k++){ const a = rand(0, Math.PI * 2); burst(V3(p.x + Math.cos(a) * r, 0.3, p.z + Math.sin(a) * r), 0xdfe6ee, 3, 4, 2.5, 1.1); }
   const me = playerPos(), d = Math.hypot(me.x - p.x, me.z - p.z);
   footfall(p, s);
+  if (d < 60){ groundRing(p, 0xf2f7ff, r + 2.6, 0.45, 0.6); for (let k = 0; k < 6; k++){ const a = k / 6 * Math.PI * 2 + rand(-0.3, 0.3); puff(V3(p.x + Math.cos(a) * r, 0.4, p.z + Math.sin(a) * r), 0xe6edf5, rand(1.4, 2.2), rand(0.5, 0.8), V3(Math.cos(a) * 5, rand(0.6, 1.6), Math.sin(a) * 5), { op: 0.75, inkW: 0.03 }); } }
   G.shake = Math.max(G.shake, clamp(0.5 - d / 60, 0, 0.5));
   if (W.phase === 'march' && meIn(p.x, p.z, r + 0.6, 2.2)){
     if (hurtMe(T.stomp.dmg, p.x, p.z) !== 'none') shoveMe(T.stomp.shove, p.x, p.z, 4);
@@ -234,12 +153,30 @@ function pose(dt){
   root.position.set(W.x, 0, W.z); root.rotation.set(0, W.yaw, 0);
   const moving = W.phase === 'march' && W.v > 0.05;
   W.bob = (W.bob || 0) + ((moving ? 1 : 0) - (W.bob || 0)) * Math.min(1, dt * 1.5);
-  const lurch = W.phase === 'trip' ? Math.sin(Math.min(1, W.pt / 1.2) * Math.PI) : 0;   // the stumble as its legs bind
-  body.position.set(0, B.bodyY + (B.kneelY - B.bodyY) * smooth(W.kn) + Math.sin(W.gp * Math.PI * 4) * 0.22 * W.bob, lurch * 1.4);
-  body.rotation.set(0.15 * smooth(W.kn) + lurch * 0.08, 0, Math.sin(W.gp * Math.PI * 2) * 0.02 * W.bob + lurch * 0.05);
-  // the head looks for its mark (and hangs low once it's down)
+  // caught legs: it lists toward them, a little lower for each, for as long as they are
+  let tx = 0, tz = 0, ty = 0;
+  if (W.phase === 'march' || W.phase === 'trip') for (const g of W.legs) if (W.bound & (1 << g.i)){ tx += g.L.sz * T.list; tz -= g.L.sx * T.list; ty += T.sag; }
+  const ease = Math.min(1, dt * 2.2); W.lx += (tx - W.lx) * ease; W.lz += (tz - W.lz) * ease; W.ly += (ty - W.ly) * ease;
+  // the stumble as one is caught: down onto that corner, and back up
+  let sx = 0, sz = 0, sy = 0, hx = 0;
+  if (W.stum){
+    const q = W.stum, L = LEGS[q.leg]; q.t += dt; const u = q.t / T.stumble.time;
+    if (u >= 1) W.stum = null;
+    else { const k = Math.sin(Math.PI * Math.pow(u, 0.55)) * (1 - u * 0.3) + Math.sin(u * 22) * 0.07 * (1 - u); sx = L.sz * T.stumble.pitch * k; sz = -L.sx * T.stumble.roll * k; sy = T.stumble.drop * k; hx = 0.25 * k; }
+  }
+  // the trip: it steps into its own cables, the front folds under it, and the back comes down after
+  let fold = 0, step = 0;
+  if (W.phase === 'trip'){ const u = clamp(W.pt / T.trip, 0, 1); step = Math.sin(Math.min(1, u / 0.45) * Math.PI) ; fold = Math.sin(clamp((u - 0.25) / 0.75, 0, 1) * Math.PI); }
+  W.shudder = Math.max(0, (W.shudder || 0) - dt * 2.4);   // (a heave on a leg goes through all of it)
+  const kn = smooth(W.kn), jolt = Math.sin(W.shudder * 30) * W.shudder * 0.02;
+  body.position.set(0, B.bodyY + (B.kneelY - B.bodyY) * W.kn - (W.ly + sy) * (1 - kn) + Math.sin(W.gp * Math.PI * 4) * 0.22 * W.bob, step * 1.8);
+  body.rotation.set(0.15 * kn + (W.lx + sx) * (1 - kn) + step * 0.05 + fold * T.fold, 0, Math.sin(W.gp * Math.PI * 2) * 0.02 * W.bob + (W.lz + sz) * (1 - kn) + jolt);
+  // the head looks for its mark (and hangs low once it's down; its neck is gone once the charge has blown)
   W.head.rotation.y += (W.hy - W.head.rotation.y) * Math.min(1, dt * 2);
-  W.head.rotation.x = 0.1 + 0.12 * smooth(W.kn);
+  const slump = W.phase === 'fall' || W.wreck ? 0.5 : 0; W.slump = (W.slump || 0) + (slump - (W.slump || 0)) * (W.wreck ? 1 : Math.min(1, dt * 5));
+  W.head.rotation.x = 0.1 + 0.12 * kn + hx + W.slump; W.head.position.y = B.headY - W.slump * 1.6;
+  // its guns kick back as they fire
+  W.kick = Math.max(0, W.kick - dt * 3); for (const g of W.guns) g.position.z = 2.9 - W.kick * 0.8;
   // the topple: the whole of it rolls onto one side (the legs with it)
   if (W.fk > 0){
     const f = smooth(W.fk) ** 1.6;
@@ -264,9 +201,6 @@ function pose(dt){
     bone(g.up, _a, g.kneeL); bone(g.low, g.kneeL, _b);
     g.knee.position.copy(g.kneeL);
     g.foot.position.copy(_b); g.foot.quaternion.identity();
-    // the cable round a tangled leg
-    const tied = !!(W.bound & (1 << g.i)), col = tied && W.anchors.find(k => k.leg === g.i);
-    for (const w of g.wrap){ w.visible = tied; if (col) w.material.color.setHex(LOCK.color[col.style]); }
     // its foot is solid where it stands (a slab while it's up in the air: you can walk under it, and get stomped)
     const c = g.solid;
     if (c){
@@ -276,7 +210,7 @@ function pose(dt){
     }
   }
   // the chin guns' muzzle (where its shells are fired from)
-  W.guns[0].getWorldPosition(_a); W.guns[1].getWorldPosition(_b);
+  W.tips[0].getWorldPosition(_a); W.tips[1].getWorldPosition(_b);
   W.muzzle = [(_a.x + _b.x) / 2, (_a.y + _b.y) / 2, (_a.z + _b.z) / 2];
   // the head, straight down on the floor (where the neck charge is set once it's down)
   W.head.getWorldPosition(_a); W.headAt = [_a.x, _a.y, _a.z];
@@ -290,7 +224,7 @@ function addShell(id, p, age = 0){
   W.seen.add(id);
   const ring = ringMesh(0xff5a2a, 0.1, 0.85), disc = discMesh(0xff5a2a, 0.22);
   ring.position.x = disc.position.x = p.x; ring.position.z = disc.position.z = p.z; ring.scale.setScalar(p.r); disc.scale.setScalar(0.01);
-  scene.add(ring, disc);
+  scene.add(ring, disc); W.kick = 1;
   W.shells.push({ id, ...p, age, ring, disc, tracer: null });
 }
 function updateShells(dt){
@@ -334,6 +268,7 @@ function fireGuns(){
     const x = x0 + vx * lead + rand(-1.6, 1.6) + s * 1.2, z = z0 + vz * lead + rand(-1.6, 1.6);
     addShell(++W.shellId, { x, z, r: T.r, fuse: T.fuse + (s > 0 ? 0.25 : 0), dmg: T.dmg, fx: W.muzzle[0], fy: W.muzzle[1], fz: W.muzzle[2] });
   }
+  W.kick = 1;
   eventAll('cannon', V3(...W.muzzle));
   for (let k2 = 0; k2 < 3; k2++) sparks(V3(...W.muzzle), 0xff5a2a, 3, 10, { life: 0.25 });
   if (first) showBanner('ITS GUNS ARE ON YOU', 'Where the ring is drawn, a shell lands. Keep moving.', 3, { kicker: TXT.name });
@@ -344,14 +279,14 @@ function fireGuns(){
    THE LIFE OF IT
    ============================================================ */
 const tuneFor = (o) => ({ ...WALKER, ...o, guns: { ...WALKER.guns, ...(o.guns || {}) }, stomp: { ...WALKER.stomp, ...(o.stomp || {}) },
-  anchor: { ...WALKER.anchor, ...(o.anchor || {}) }, neck: { ...WALKER.neck, ...(o.neck || {}) }, drop: { ...WALKER.drop, ...(o.drop || {}) } });
+  anchor: { ...WALKER.anchor, ...(o.anchor || {}) }, neck: { ...WALKER.neck, ...(o.neck || {}) }, stumble: { ...WALKER.stumble, ...(o.stumble || {}) }, drop: { ...WALKER.drop, ...(o.drop || {}) } });
 
 function build(o, host){
   clearWalker();
   W.T = tuneFor(o); W.o = o; W.host = host; W.on = true;
-  B.footR = W.T.foot;
   const m = buildMesh(sc());
-  Object.assign(W, { root: m.root, body: m.body, head: m.head, neck: m.neck, guns: m.guns, lamp: m.lamp, legs: m.legs, mats: m.mats,
+  scene.add(engine(m.root, 'walker', { size: sc(), bus: 'sfx', power: () => W.fk > 0 || W.wreck ? 0 : W.phase === 'down' ? 0.5 : 1 }));
+  Object.assign(W, { root: m.root, body: m.body, head: m.head, guns: m.guns, tips: m.tips, lamp: m.lamp, eye: m.eye, legs: m.legs, free: m.free, was: 0, lx: 0, lz: 0, ly: 0, stum: null, kick: 0, shudder: 0, hold: 0, slump: 0, van: false,
     P: pathOf(o.path), d: 0, v: 0, gp: 0.1, gpWas: undefined, kn: 0, fk: 0, phase: 'march', pt: 0, bound: 0, hy: 0, bob: 0,
     shells: [], seen: new Set(), shellId: 0, gunT: 3.5, dropT: (W.T.drop.every || 16) * 0.6, pace: null,
     anchors: [], neck: null, told: {}, crewOut: false, fallHit: false, wreck: null, fired: false, net: null, downT: 0, said: false });
@@ -367,15 +302,14 @@ export function clearWalker(){
   W.shells = [];
   for (const c of W.solids){ const i = solids.indexOf(c); if (i >= 0) solids.splice(i, 1); }
   W.solids = [];
-  if (W.root){ scene.remove(W.root); dispose(W.root); }
-  for (const m of W.cables || []){ scene.remove(m); dispose(m); }
-  W.cables = [];
+  if (W.root){ scene.remove(W.root); W.free(); }
+  clearCables();
   if (W.shadow){ scene.remove(W.shadow); dispose(W.shadow); }
   Object.assign(W, { on: false, root: null, body: null, head: null, legs: [], anchors: [], neck: null, wreck: null, shadow: null, net: null });
 }
 export const walkerState = () => W.on ? { phase: W.phase, d: W.d, len: W.P && W.P.len, v: W.v, x: W.x, z: W.z, kn: W.kn, fk: W.fk, bound: W.bound,
-  anchors: W.anchors.map(a => ({ style: a.style, leg: a.leg, hooked: !!a.hooked, prog: a.prog, done: a.done, x: a.x, z: a.z })), neck: W.neck && { prog: W.neck.prog, x: W.neck.x, z: W.neck.z },
-  shells: W.shells.length, host: W.host, feet: W.legs.map(g => [g.pos.x, g.pos.y, g.pos.z]) } : null;
+  anchors: W.anchors.map(a => ({ style: a.style, leg: a.leg, hooked: !!a.hooked, tight: !!a.tight, heaves: a.heaves || 0, prog: a.prog, done: a.done, x: a.x, z: a.z })), neck: W.neck && { prog: W.neck.prog, x: W.neck.x, z: W.neck.z },
+  shells: W.shells.length, host: W.host, lifts: W.legs.map(g => g.swing ? g.t / g.dur : null), feet: W.legs.map(g => [g.pos.x, g.pos.y, g.pos.z]) } : null;
 
 function setPhase(p){ W.phase = p; W.pt = 0; }
 // a tow point rides beside its foot, out from the walker's side
@@ -409,7 +343,7 @@ export const WALKER_KIND = {
     for (const a of W.anchors){ anchorSpot(a); a.m = API.mark(makeBeacon(a.x, a.z, 0, LOCK.color[a.style], W.T.anchor.r / 0.9)); }
     s.at = null;
   },
-  update(o, s, dt){ const done = hostUpdate(o, s, dt); drawCables(W.phase === 'march' ? W.anchors.map(a => a.line).filter(Boolean) : []); return done; },
+  update(o, s, dt){ return hostUpdate(o, s, dt); },
 };
 
 function hostUpdate(o, s, dt){
@@ -418,21 +352,22 @@ function hostUpdate(o, s, dt){
   let at = null, status = '', frac = 0, warn = false;
   switch (W.phase){
     case 'march': {
-      W.v += (T.speed * Math.max(0.2, 1 - T.slow * W.anchors.filter(a => a.done).length) - W.v) * Math.min(1, dt * 0.8);
+      W.hold = Math.max(0, W.hold - dt);   // (it stands where it is while it finds its feet)
+      W.v += ((W.hold > 0 ? 0 : T.speed * Math.max(0.2, 1 - T.slow * W.anchors.filter(a => a.done).length)) - W.v) * Math.min(1, dt * (W.hold > 0 ? 6 : 0.8));
       W.d += W.v * dt;
       if (W.d >= W.P.len){ W.d = W.P.len; const F = o.fail || TXT.fail; API.fail(F[0], F[1]); return false; }
       // the tow points: each worked by whoever is on it, faster in its own way; left alone, it slips back
       for (const a of W.anchors){
         if (a.done) continue;
         const id = 'w' + a.leg, rate = lockRate(a.x, a.z, T.anchor.r, a.style);
-        if (a.hooked){ if (runCable(a, dt)) at = a; }
+        if (a.hooked){ if (carry(a, dt)) at = a; }
         else if (rate > 0){
           // the hook is set by hand (game/handwork.js); a squad alone on a line point winches the whole of it
           const hero = heroIn(a.x, a.z, T.anchor.r);
           offerWork({ id, x: a.x, z: a.z, r: T.anchor.r, kind: 'beat', what: 'cable' });
           a.prog = Math.max(0, a.prog + rate * dt * (hero ? HAND.idle : 1) + takeWork(id)); a.pace = rate; at = a;
           if (hero && a.prog >= T.anchor.time * CABLE.hook){
-            a.hooked = true; a.th = null; a.turn = 0;
+            hookCable(a, W.legs[a.leg].pos);
             floater(V3(a.x, 2.2, a.z), CABLE_WORDS.hooked, '#ffd27a'); eventAll('hook', V3(W.legs[a.leg].pos.x, 1.6, W.legs[a.leg].pos.z));
             showBanner('', CABLE_WORDS.hooked, 1.8);
           }
@@ -442,15 +377,15 @@ function hostUpdate(o, s, dt){
           offerWork({ id, x: a.x, z: a.z, r: T.anchor.r, kind: 'beat', what: 'cable' });
           a.prog = Math.max(0, a.prog - T.anchor.decay * dt);
         }
-        if (a.prog >= T.anchor.time) tangle(a);
+        if (!a.done && !a.hooked && a.prog >= T.anchor.time) tangle(a);
       }
       const done = W.anchors.filter(a => a.done).length;
       frac = (done + W.anchors.reduce((t, a) => t + (a.done ? 0 : a.prog / T.anchor.time), 0)) / Math.max(1, n);
       const eta = (W.P.len - W.d) / Math.max(0.3, W.v);
-      warn = eta < 15;
-      status = at && at.hooked ? CABLE_WORDS.run : at ? LOCK.name[at.style] + ' · ' + TXT.hud.working + (at.pace > 1.01 ? ' ×' + at.pace.toFixed(1) : '')
+      warn = eta < 15 || !!(at && at.hooked && at.d > CABLE.taut);
+      status = at && at.hooked ? (at.d > CABLE.taut ? CABLE_WORDS.taut : at.tight ? CABLE_WORDS.cinch : CABLE_WORDS.run) : at ? LOCK.name[at.style] + ' · ' + TXT.hud.working + (at.pace > 1.01 ? ' ×' + at.pace.toFixed(1) : '')
                   : TXT.hud.march + ' · ' + done + ' / ' + n + ' · ' + TXT.hud.eta + ' ' + mmss(eta);
-      if (done >= n){ setPhase('trip'); showBanner(TXT.trip[0], TXT.trip[1], 2.6, { kicker: TXT.name }); }
+      if (done >= n && !(W.stum && W.stum.t < 0.5)){ setPhase('trip'); showBanner(TXT.trip[0], TXT.trip[1], 2.6, { kicker: TXT.name }); }
       // troops let down from its belly, and the trickle from the edge
       if ((W.dropT -= dt) <= 0){
         W.dropT = T.drop.every;
@@ -467,13 +402,12 @@ function hostUpdate(o, s, dt){
     }
     case 'trip': {
       W.v = Math.max(0, W.v - dt * 2);
-      W.kn = smooth((W.pt - T.trip * 0.4) / (T.trip * 0.6));
+      W.kn = Math.pow(clamp((W.pt - T.trip * 0.38) / (T.trip * 0.62), 0, 1), 2);   // (it falls: faster all the way)
       status = TXT.hud.trip; frac = 1;
       if (W.pt >= T.trip){
         setPhase('down'); W.kn = 1; W.downT = T.down;
         showBanner(TXT.down[0], TXT.down[1], 3, { kicker: TXT.name });
-        G.shake = Math.max(G.shake, 0.9); S.boom(V3(W.x, 0.5, W.z), 1.4);
-        for (let k = 0; k < 10; k++) burst(V3(W.x + rand(-8, 8), 0.5, W.z + rand(-8, 8)), 0xdfe6ee, 4, 6, 4, 1.4);
+        landed();
         W.neck = { prog: 0, x: 0, z: 0, m: null };
         neckSpot(); W.neck.m = API.mark(makeBeacon(W.neck.x, W.neck.z, 0, LOCK.color.sky, T.neck.r / 0.9));
         if (o.crew && !W.crewOut){ W.crewOut = true; API.group(o.crew, () => V3(W.neck.x + rand(-4, 4), 0, W.neck.z + rand(-4, 4))); }
@@ -527,7 +461,7 @@ function hostUpdate(o, s, dt){
   }
   if (W.phase === 'march') pathStep(dt);
   W.gp += W.v * dt / (T.stride * sc());
-  for (const a of W.anchors){ anchorSpot(a); if (a.m){ a.m.position.set(a.x, 0, a.z); if (!a.done) pulseMarker(a.m, dt, G.gt); } }
+  for (const a of W.anchors){ anchorSpot(a); if (a.m){ a.m.position.set(a.x, 0, a.z); a.m.visible = !a.hooked && !a.done; if (!a.done) pulseMarker(a.m, dt, G.gt); } }
   if (W.neck && W.neck.m){ W.neck.m.position.set(W.neck.x, 0, W.neck.z); pulseMarker(W.neck.m, dt, G.gt); }
   live(dt);
   s.at = at;
@@ -550,51 +484,60 @@ function neckSpot(){
   const [x, , z] = W.headAt, c = Math.sin(W.yaw), d = Math.cos(W.yaw);
   W.neck.x = x - c * 1.2; W.neck.z = z - d * 1.2;   // (just under the neck, behind the head's chin)
 }
-/* THE CABLE: hooked, it is run round the leg (data/handwork.js CABLE). The hero nearest the foot carries it; the way a point is
-   built for (game/locks.js) counts each step of the circle for more. Let it out too far, or go down, and it slips */
-const HERO = (h) => h.local ? G.hero : h.hero || 'jedi';
-function runCable(a, dt){
-  const f = W.legs[a.leg].pos;
-  let h = null, bd = CABLE.slack;
-  for (const q of players){
-    if (!targetable(q) || (q.local && player.downed)) continue;
-    const d = Math.hypot(q.pos.x - f.x, q.pos.z - f.z);
-    if (d < bd){ bd = d; h = q; }
-  }
-  if (!h){
-    a.hooked = false; a.prog = W.T.anchor.time * CABLE.hook * CABLE.keep; a.line = null;
+/* THE CABLE, hooked and in somebody's hands (game/walker-cable.js): what it does to the walker */
+function carry(a, dt){
+  const g = W.legs[a.leg], f = g.pos, out = workCable(a, f, W.T.anchor.time, dt);
+  if (out === 'slip'){
+    dropCable(a, W.T.anchor.time);
     floater(V3(a.x, 2.2, a.z), CABLE_WORDS.drop, '#ff9a8a'); eventAll('snap', V3(f.x, 1.6, f.z), { k: 0.8 });
     return false;
   }
-  const p = h.pos, th = Math.atan2(p.x - f.x, p.z - f.z);
-  if (a.th != null){
-    const k = a.style === 'seal' && HERO(h) === 'jedi' ? LOCK.fast.seal : a.style === 'sky' && p.y >= LOCK.high ? LOCK.fast.sky : a.style === 'line' && HERO(h) === 'trooper' ? LOCK.fast.line : 1;
-    const was = Math.floor(Math.abs(a.turn) / CABLE.turn * 8);
-    a.turn += clamp(ang(a.th, th), -0.5, 0.5) * Math.sqrt(k);
-    const now = Math.floor(Math.abs(a.turn) / CABLE.turn * 8);
-    if (now > was){ eventAll('wind', V3(f.x, 1.6, f.z), { u: now / 8 }); burst(V3(f.x, 1.2, f.z), CABLE.color, 5, 3, 3, 0.5); }
-  }
-  a.th = th; a.pace = 1;
-  a.prog = W.T.anchor.time * (CABLE.hook + (1 - CABLE.hook) * Math.min(1, Math.abs(a.turn) / CABLE.turn));
-  a.line = [f.x, f.y + 1.6, f.z, p.x, p.y + 1.1, p.z];
+  if (out === 'tight') tangle(a);
+  else if (out && !out.missed) W.v *= CABLE.stagger[out.clean ? 1 : 0];   // (its step is cut short)
   return true;
 }
-// the cables being carried (host: from the tow points; a guest: from the host's snapshot)
-function drawCables(list){
-  W.cables ||= [];
-  while (W.cables.length < list.length){ const m = beamMesh(CABLE.color, 0.05); scene.add(m); W.cables.push(m); }
-  W.cables.forEach((m, i) => { const l = list[i]; m.visible = !!l; if (l) layBeam(m, V3(l[0], l[1], l[2]), V3(l[3], l[4], l[5])); });
+// how far up that foot is on its way (what the needle of a heave is): every screen from its own walker
+driveWork((id) => { const g = W.on && W.phase === 'march' && id[0] === 'h' ? W.legs[+id.slice(1)] : null; return g && g.swing ? clamp(g.t / g.dur, 0, 1) : null; });
+/* what every screen makes of its cables: a leg jerked, a leg caught */
+function cables(dt){
+  const looks = new Map();
+  if (W.phase === 'march') for (const a of W.anchors){ const l = cableLook(a); if (l) looks.set(a.leg, l); }
+  for (const i of drawCables(W.legs, looks, W.bound, dt, sc(), !W.wreck && W.phase !== 'fall')){
+    const f = W.legs[i].pos; W.shudder = 1;
+    sparks(V3(f.x, f.y + 3, f.z), CABLE.color, 12, 11, { life: 0.35 }); eventAll('buckle', V3(f.x, 3, f.z), { k: 0.5 });
+    G.shake = Math.max(G.shake, 0.22);
+  }
+  const fresh = W.bound & ~W.was; W.was = W.bound;
+  if (fresh && W.phase !== 'down') for (const g of W.legs) if (fresh & (1 << g.i)) stumble(g);
+}
+function stumble(g){
+  const f = g.pos, p = playerPos(), near = Math.hypot(p.x - f.x, p.z - f.z) < 22;
+  W.stum = { leg: g.i, t: 0 }; W.hold = W.T.stumble.time * 0.8;
+  W.hy = g.L.sx * 0.5;
+  for (let k = 0; k < 10; k++){ const a = rand(0, Math.PI * 2); puff(V3(f.x + Math.cos(a) * 2, 0.5, f.z + Math.sin(a) * 2), 0xe6edf5, rand(1.8, 3), rand(0.7, 1.1), V3(Math.cos(a) * 7, rand(1, 3), Math.sin(a) * 7), { op: 0.8, inkW: 0.03 }); }
+  sparks(V3(f.x, f.y + 4, f.z), CABLE.color, 22, 14, { life: 0.5 });
+  G.shake = Math.max(G.shake, near ? 0.6 : 0.3);
+  if (near && player.hp > 0 && !player.downed){ punchIn({ x: W.x, y: 0, z: W.z }, 10 * sc(), 1.2); G.slowmo = Math.min(G.slowmo, 0.55); G.slowmoT = Math.max(G.slowmoT, 0.3); }
+}
+// down on its knees: the whole field feels it
+function landed(){
+  G.shake = Math.max(G.shake, 1); S.boom(V3(W.x, 0.5, W.z), 1.5);
+  groundRing(V3(W.x, 0, W.z), 0xf2f7ff, 17 * sc(), 0.8, 0.9); groundRing(V3(W.x, 0, W.z), 0xdfe8f4, 24 * sc(), 1.1, 0.6, { delay: 0.08 });
+  const c = Math.cos(W.yaw), n = Math.sin(W.yaw);
+  for (let k = 0; k < 26; k++){
+    const a = k / 26 * Math.PI * 2, x = Math.sin(a) * 5.5 * sc(), z = Math.cos(a) * 10.5 * sc(), ux = Math.sin(a), uz = Math.cos(a);
+    puff(V3(W.x + x * c + z * n, 0.6, W.z - x * n + z * c), 0xe6edf5, rand(2.6, 4.4), rand(0.9, 1.5), V3((ux * c + uz * n) * rand(7, 12), rand(1, 4), (uz * c - ux * n) * rand(7, 12)), { op: 0.85, inkW: 0.03, drag: 2 });
+  }
 }
 
 function tangle(a){
-  a.hooked = false; a.line = null;
+  a.hooked = a.tight = false; a.line = null;
   a.done = true; a.prog = W.T.anchor.time;
   W.bound |= 1 << a.leg;
-  if (a.m){ setMarkerColor(a.m, GREEN); a.m.userData.done = true; a.m.userData.beam.visible = false; }
+  if (a.m){ setMarkerColor(a.m, GREEN); a.m.userData.done = true; a.m.visible = false; }
   burst(V3(a.x, 1.2, a.z), LOCK.color[a.style], 20, 7, 5, 0.9); S.reward(1);
   floater(V3(a.x, 2.2, a.z), TXT.tangled, '#7bffae');
   const f = W.legs[a.leg].pos; eventAll('buckle', V3(f.x, 3, f.z), { k: 1.2 });
-  G.shake = Math.max(G.shake, 0.35);
 }
 function neckDone(){
   const n = W.neck;
@@ -610,8 +553,8 @@ function getUp(){
   const torn = W.anchors.filter(a => a.done).sort(() => Math.random() - 0.5).slice(0, W.T.snap);
   for (const a of torn){
     a.done = false; a.prog = 0; W.bound &= ~(1 << a.leg);
-    if (a.m){ setMarkerColor(a.m, LOCK.color[a.style]); a.m.userData.done = false; a.m.userData.beam.visible = true; }
-    burst(V3(a.x, 2, a.z), LOCK.color[a.style], 14, 8, 6, 0.7);
+    if (a.m){ setMarkerColor(a.m, LOCK.color[a.style]); a.m.userData.done = false; a.m.visible = true; }
+    burst(V3(a.x, 2, a.z), CABLE.color, 14, 8, 6, 0.7); eventAll('snap', V3(a.x, 2, a.z), { k: 1.1 });
   }
   if (W.neck && W.neck.m) API.unmark(W.neck.m);
   W.neck = null;
@@ -665,8 +608,9 @@ function crushLane(L){
 }
 // down for good: a wreck you can climb on, for the rest of the mission
 function toWreck(){
-  setPhase('wreck'); W.fk = 1; W.v = 0;
-  pose(0);
+  setPhase('wreck'); W.fk = 1; W.v = 0; W.wreck = true; W.eye.color.setHex(0x1a1012); W.lamp.visible = false;
+  pose(0); clearCables();
+  for (const g of W.legs){ g.thin.value = 0; for (const m of g.coil) m.visible = !!(W.bound & (1 << g.i)) || !W.bound; }   // (what brought it down is still on it)
   const L = fallLane(), s = sc();
   for (const c of W.solids){ const i = solids.indexOf(c); if (i >= 0) solids.splice(i, 1); }
   const hull = { x: L.mx - Math.cos(W.yaw) * W.side * 2 * s, z: L.mz + Math.sin(W.yaw) * W.side * 2 * s, r: 3.6 * s, h: 6.4 * s };
@@ -675,7 +619,6 @@ function toWreck(){
     const c = { x: hull.x + Math.sin(W.yaw) * k * 5 * s, z: hull.z + Math.cos(W.yaw) * k * 5 * s, r: 3.4 * s, h: 6.2 * s };
     W.solids.push(c); solids.push(c);
   }
-  W.wreck = true;
   if (W.shadow) W.shadow.visible = false;
 }
 
@@ -683,6 +626,8 @@ function toWreck(){
 function live(dt){
   stepFeet(dt);
   pose(dt);
+  cables(dt);
+  seeLegs(W.legs, camera.position, playerPos(), dt, W.fk > 0 || !!G.cutscene);
   updateShells(dt);
   // its shadow where it will fall, from the moment the charge is set
   if (W.shadow){
@@ -700,7 +645,7 @@ const r2 = (n) => Math.round(n * 100) / 100;
 export function walkerSnap(){
   if (!W.on || !W.host) return undefined;
   return { i: W.idx, x: r2(W.x), z: r2(W.z), y: r2(W.yaw), g: r2(W.gp), v: r2(W.v), p: PHASES.indexOf(W.phase), t: r2(W.pt), k: r2(W.kn), f: r2(W.fk),
-    cb: W.phase === 'march' ? W.anchors.map(a => a.line).filter(Boolean).map(l => l.map(r2)) : undefined, s: W.side, h: r2(W.hy), b: W.bound, an: W.anchors.map(a => a.style + ':' + a.leg), sh: W.shells.filter(h => !h.hit).map(h => [h.id, r2(h.x), r2(h.z), h.r, h.fuse, r2(h.age), h.dmg, r2(h.fx), r2(h.fy), r2(h.fz)]) };
+    cb: W.phase === 'march' && W.anchors.some(a => a.hooked) ? W.anchors.map(cableSnap) : undefined, s: W.side, h: r2(W.hy), b: W.bound, an: W.anchors.map(a => a.style + ':' + a.leg), sh: W.shells.filter(h => !h.hit).map(h => [h.id, r2(h.x), r2(h.z), h.r, h.fuse, r2(h.age), h.dmg, r2(h.fx), r2(h.fy), r2(h.fz)]) };
 }
 // a guest: the objective it belongs to (its data: the path, the size) and the host's latest
 export function walkerSync(o, w){
@@ -709,7 +654,7 @@ export function walkerSync(o, w){
     build(o, false);
     W.x = w.x; W.z = w.z; W.yaw = w.y; W.gp = w.g; plantFeet();
   }
-  W.anchors = (w.an || []).map(s => { const [style, leg] = s.split(':'); return { style, leg: +leg }; });
+  W.anchors = (w.an || []).map((s, k) => { const [style, leg] = s.split(':'); return { style, leg: +leg, w: w.cb && w.cb[k] }; });
   W.net = w;
   for (const h of w.sh || []) addShell(h[0], { x: h[1], z: h[2], r: h[3], fuse: h[4], dmg: h[6], fx: h[7], fy: h[8], fz: h[9] }, h[5]);
 }
@@ -721,7 +666,7 @@ export function updateWalkerGuest(dt){
   const ph = PHASES[w.p] || 'march';
   if (ph !== W.phase){
     const was = W.phase; setPhase(ph); W.pt = w.t;
-    if (ph === 'down' && was !== 'down') G.shake = Math.max(G.shake, 0.9);
+    if (ph === 'down' && was === 'trip') landed();
     if (ph === 'fall' && was !== 'fall' && W.headAt){ const [x, y, z] = W.headAt; explosion(V3(x, y, z), 7, true); S.boom(V3(x, y, z), 1.6); }
   } else W.pt += dt;
   W.kn += (w.k - W.kn) * k; W.fk = ph === 'fall' || ph === 'wreck' ? Math.max(W.fk, Math.min(w.f, W.fk + dt / W.T.fall * 1.5)) : 0;
@@ -729,7 +674,6 @@ export function updateWalkerGuest(dt){
   W.lamp.visible = ph === 'fuse';
   if (ph === 'fall') fallFx(dt); else if (ph === 'fuse') fuseHeard(dt);
   if (ph === 'wreck' && !W.wreck){ W.fk = 1; W.fallHit = true; toWreck(); }
-  drawCables(w.cb || []);
   if (!W.wreck) live(dt); else updateShells(dt);
 }
 

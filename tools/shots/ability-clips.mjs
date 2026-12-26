@@ -24,7 +24,7 @@ const deep = (n) => three.map(([t, s, a]) => [t, s, a + n]);
 const ring = [['grunt', -2.4, 2.2], ['grunt', 0.3, 3.4], ['grunt', 2.6, 2.4], ['grunt', -2.6, -1.4], ['grunt', -0.6, -2.8]];
 const far = { cam: [5.8, 2.6, -4.2], aim: [-0.2, 1.1, 2.8], fov: 38 };
 const chest = { cam: [-2.8, 1.7, 4], camTo: [-1.8, 1.7, 4.6], aim: [0, 1.3, 0], fov: 38 };   // the hero alone, from in front
-const travel = { cam: [7.5, 1.8, 1], aim: [0, 1.7, 1], follow: [1, 0.9], fov: 44 };          // along beside them
+const travel = { cam: [7.5, 1.9, 1], aim: [0, 1.9, 1], follow: [1, 1], fov: 44 };          // along beside them
 const muzzle = { cam: [3, 1.8, 3.4], aim: [0.1, 1.3, 1], fov: 40 };                            // the gun, from ahead
 const turntable = { hero: 'trooper', stage: 'range', secs: 3, weapon: 'rifle', cam: [2.4, 1.6, 4], camTo: [-1.8, 1.8, 4.2], aim: [0, 1.42, 0], fov: 39 };
 const rank = (legion, kit = 'phase2', kama = 'none') => ({ helmet: kit, shoulders: kit, gear: kit === 'captain' ? 'phase2' : kit, kama, legion });
@@ -62,8 +62,8 @@ export const CLIPS = {
   't-cells':    { hero: 'trooper', stage: 'canyon', secs: 2.6, weapon: 'rifle', foes: three, do: [[8, 'tap:lmb'], [32, 'tap:lmb'], [56, 'tap:lmb'], [80, 'tap:lmb'], [104, 'tap:lmb'], [128, 'tap:lmb']], ...muzzle },
   't-modAuto':  { hero: 'trooper', stage: 'canyon', secs: 2.8, kit: ['modAuto'], foes: three, do: [[4, 'tap:1'], [40, 'down:lmb'], [150, 'up:lmb']] },
   't-modScope': { hero: 'trooper', stage: 'canyon', secs: 2.8, kit: ['modScope'], foes: [['grunt', -0.6, 9], ['grunt', 1.2, 9.6]], do: [[4, 'tap:1'], [34, 'down:rmb'], [70, 'tap:lmb'], [120, 'tap:lmb'], [156, 'up:rmb']], ...near },
-  't-squad3':   { hero: 'trooper', stage: 'canyon', secs: 3, squad: 3, squadAt: [[-2.2, 1], [2.2, 0.6], [-3.8, -0.6]], foes: [['blaster', -2.2, 9, { live: 1 }], ['blaster', 0.4, 10, { live: 1 }], ['blaster', 2.6, 9, { live: 1 }]], cam: [-4.8, 2.6, -4.6], aim: [0.6, 1.2, 3.4], fov: 50 },
-  't-bshield':  { hero: 'trooper', stage: 'canyon', secs: 3, kit: ['bshield'], foes: [['blaster', -2.4, 9, { live: 1 }], ['blaster', 0.4, 10, { live: 1 }], ['blaster', 2.6, 9.4, { live: 1 }]], do: [[12, 'tap:v']], cam: [6.4, 2.6, -4.6], aim: [0, 1.5, 3], fov: 48 },
+  't-squad3':   { hero: 'trooper', stage: 'canyon', secs: 3, squad: 3, squadAt: [[-2.2, 1], [2.2, 0.6], [-3.8, -0.6]], foes: [['blaster', -2.2, 9, { live: 1 }], ['blaster', 0.4, 10, { live: 1 }], ['blaster', 2.6, 9, { live: 1 }]], cam: [1.6, 3.8, -8], aim: [0, 1, 4.5], fov: 50 },
+  't-bshield':  { hero: 'trooper', stage: 'canyon', secs: 3, kit: ['bshield'], foes: [['blaster', -2.4, 9, { live: 1 }], ['blaster', 0.4, 10, { live: 1 }], ['blaster', 2.6, 9.4, { live: 1 }]], do: [[12, 'tap:v']], cam: [-6.4, 2.6, -4.6], aim: [0, 1.5, 3], fov: 48 },
   't-medic':    { hero: 'trooper', stage: 'canyon', secs: 2.6, kit: ['medic'], squad: 3, squadAt: [[0.2, 1.7], [2.6, 1.4], [-2.2, 0.4]], do: [[1, 'fell:0']], cam: [3.6, 2.2, 6], aim: [-0.4, 0.9, 1.4], fov: 40 },
   't-ion':      { hero: 'trooper', stage: 'canyon', secs: 2.6, kit: ['ion'], foes: three, do: [[10, 'tap:f']], ...far },
   't-breach':   { hero: 'trooper', stage: 'canyon', secs: 2.4, kit: ['breach'], foes: [['grunt', -1, 4], ['brute', 0.6, 4.8]], do: [[10, 'tap:f'], [62, 'tap:f']], ...far },

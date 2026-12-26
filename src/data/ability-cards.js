@@ -4,10 +4,11 @@
 // Keyed by the auto-unlock's key (data/store.js JEDI_AUTO / MANDO_AUTO) or the store node's id (JEDI_STORE / MANDO_STORE: shown
 // once the store page closes). A store entry names itself (name, hud); an auto-unlock takes both from its table. A form keeps
 // its own screen (game/meditation.js).
-// clip   a small animated WebP of the ability in the game (public/abilities/). Shipped as files beside dist/index.html, not
+// clip   a small silent video (WebM) of the ability in the game (public/abilities/). Shipped as files beside dist/index.html, not
 //        inlined: they were most of the download, and a card only needs its one when it opens. The built page opened on
-//        its own (no files beside it) shows the card's words alone.
-const at = (n) => 'abilities/' + n + '.webp';   // (public/abilities/: beside the page, fetched only when a card opens)
+//        its own (no files beside it) shows the card's words alone. A card two heroes share gives each hero's own: { mando, trooper }.
+//        Filmed by tools/shots/ability-cards.mjs from the list in ability-clips.mjs: run it again when a hero, a move or an effect changes.
+const at = (n) => 'abilities/' + n + '.webm';   // (public/abilities/: beside the page, fetched only when a card opens)
 const pull = at('pull'),
       jump = at('jump'),
       flame = at('flame'),
@@ -20,6 +21,10 @@ const pull = at('pull'),
       judge = at('judge'),
       repulse = at('repulse'),
       grip = at('grip'),
+      grasp = at('grasp'),
+      judgeUp = at('judgeUp'),
+      repulseUp = at('repulseUp'),
+      cells = { mando: at('cells'), trooper: at('t-cells') },
       grapple = at('grapple'),
       mslam = at('mslam'),
       bacta = at('bacta'),
@@ -33,7 +38,7 @@ export const ABILITY_CARDS = {
   pull: { clip: pull, lines: ['Tap C to haul the foes you aim at toward you, as hard as your Force Push shoves them away.',
                               'Master Force Pull to rank I (use it in a fight) to unlock the Force Grasp.'] },
   // opened by Force Pull's rank I (game/upgrades.js rankUp)
-  grasp: { clip: pull, name: 'FORCE GRASP', hud: 'HOLD C', kicker: 'FORCE PULL MASTERED', lines: ['Hold C to lock a foe in your Force Grasp. It hangs in the air and follows your aim: sweep it into other foes to bowl them over.',
+  grasp: { clip: grasp, name: 'FORCE GRASP', hud: 'HOLD C', kicker: 'FORCE PULL MASTERED', lines: ['Hold C to lock a foe in your Force Grasp. It hangs in the air and follows your aim: sweep it into other foes to bowl them over.',
                               'While you hold it, F hurls it, a tap of C yanks it onto your blade and Z drops it. A quick tap of C is still a plain Force Pull.'] },
   fj1:  { clip: jump, lines: ['Hold SPACE in the air to leap on the Force: a high arc, then a slow glide down.',
                               'The take-off takes its Force up front, then a little for as long as you hold it. With nobody to fight, it all costs half.',
@@ -51,10 +56,10 @@ export const ABILITY_CARDS = {
                              'Hold SPACE, as before.'] },
   jet3: { clip: jet, lines: ['The jetpack grows again: the strongest lift, the biggest tank and the thriftiest hover.',
                              'Hold SPACE, as before.'] },
-  cells1: { clip: dual, lines: ['Your blasters hold more energy before they overheat, and recover it faster.',
+  cells1: { clip: cells, lines: ['Your blasters hold more energy before they overheat, and recover it faster.',
                                 'Hold LMB for longer bursts.'] },
-  cells2: { clip: dual, lines: ['A second power cell: the blasters hold more energy again, and cool faster.'] },
-  cells3: { clip: dual, lines: ['The final power cell: the longest bursts and the fastest cooling yet.'] },
+  cells2: { clip: cells, lines: ['A second power cell: the blasters hold more energy again, and cool faster.'] },
+  cells3: { clip: cells, lines: ['The final power cell: the longest bursts and the fastest cooling yet.'] },
   // ---- the upgrade store: the abilities you pick or are handed (data/store.js) ----
   throw:  { name: 'SABER THROW', hud: 'RMB + LMB', clip: throwClip, lines: ['Hurl your blade at the foe in your crosshair. It cuts what it meets, then flies back to your hand.',
                                   'While it is in flight you have no saber, though your Force powers still work.'] },
@@ -68,8 +73,8 @@ export const ABILITY_CARDS = {
   repulse:{ name: 'FORCE REPULSE', hud: 'R', clip: repulse, lines: ['A concussive blast all round you that throws every foe nearby back.',
                                   'Choosing it closes Force Judgement for the run.'] },
   graspMulti:{ name: "DARK LORD'S GRIP", hud: 'HOLD C', clip: grip, lines: ['Force Grasp takes up to three foes at once, fanned out ahead of you. F hurls them all.'] },
-  judgeUp:{ name: 'STORM OF JUDGEMENT', hud: 'R', clip: judge, lines: ['Judgement strikes three more foes and hits 1.9 times as hard.'] },
-  repulseUp:{ name: 'FORCE NOVA', hud: 'R', clip: repulse, lines: ['Repulse erupts with vast range and power.'] },
+  judgeUp:{ name: 'STORM OF JUDGEMENT', hud: 'R', clip: judgeUp, lines: ['Judgement strikes three more foes and hits 1.9 times as hard.'] },
+  repulseUp:{ name: 'FORCE NOVA', hud: 'R', clip: repulseUp, lines: ['Repulse erupts with vast range and power.'] },
   grapple:{ name: 'GRAPPLING HOOK', hud: 'X', clip: grapple, lines: ['Fire a line to reel yourself to cover, or yank a foe in to you, wide open to your next blow.',
                                   'Choosing it locks the Jetpack Slam.'] },
   mslam:  { name: 'JETPACK SLAM', hud: 'X', clip: mslam, lines: ['In the air, drive down on the jetpack: a ground-pound shockwave on landing. The higher and faster you come in, the harder it lands.',
@@ -87,7 +92,6 @@ export const ABILITY_CARDS = {
   jetmissile:{ name: 'JETPACK MISSILE', hud: 'Z', clip: missile, lines: ['Launch a missile from the jetpack: a huge blast and huge damage.',
                                   'Earned after your signature weapon.'] },
   // ---------------- the ARC trooper's (data/trooper-progression.js TROOPER_AUTO / TROOPER_STORE) ----------------
-  // (no clip recorded yet: the card shows its words alone, ui/ability-card.js)
   scan:     { clip: at('t-scan'), lines: ['Press Q to send out a pulse that marks every foe nearby.', 'Marked foes take more damage from you and from the squad.'] },
   frag3:    { clip: at('t-frag3'), lines: ['A third frag grenade on your belt. Press G to throw one onto the crosshair and foes near it break from cover; they refill one at a time.'] },
   modAuto:  { clip: at('t-modAuto'), lines: ['The DC-15 takes an auto barrel. With the rifle in hand, press 1 again to fit it.',
@@ -111,12 +115,12 @@ export const ABILITY_CARDS = {
   'promote-captain': { clip: at('t-captain'), kicker: 'RANK EARNED', name: 'PROMOTED · CAPTAIN',
               lines: ['The Captain has made you a captain, in captain red. His spare helmet and pauldron are yours.',
                       'You wear them from the next chapter, and the customizer has them from now on.'] },
-  'promote-commander': { kicker: 'RANK EARNED', name: 'PROMOTED · COMMANDER',
+  'promote-commander': { clip: at('t-marks'), kicker: 'RANK EARNED', name: 'PROMOTED · COMMANDER',
               lines: ['General Kast still holds a commission, and she has given you one. Commander: your marks go commander yellow.'] },
   'promote-arc': { clip: at('t-promotion'), kicker: 'RANK EARNED', name: 'PROMOTED · ARC TROOPER',
               lines: ['You are an ARC now. The Captain\'s old kit is yours: the ARC helmet, the pauldron, the collar gear and the kama.',
                       'You wear it from the next chapter, and the customizer has it from now on.'] },
-  'promote-commando': { clip: at('t-promotion'), kicker: 'RANK EARNED', name: 'CLONE COMMANDO',
+  'promote-commando': { clip: at('t-katarn'), kicker: 'RANK EARNED', name: 'CLONE COMMANDO',
               lines: ['You took the Commando\'s path. The Katarn plate is yours: the lit-visor helmet, the heavy shoulders, the field pack.',
                       'You wear it from the next chapter, and the customizer has it from now on.'] },
   strafe:   { clip: at('t-strafe'), name: 'GUNSHIP STRAFING RUN', hud: 'X', lines: ['Press X to call a gunship: it clears a line from you toward the crosshair. Nothing you carry hits harder.'] },

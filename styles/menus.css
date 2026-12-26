@@ -1170,7 +1170,7 @@ body.pad .kbonly{display:none}
 #abilitycard .ac-inner{width:min(560px,100%);border:1px solid var(--edge-mid);border-radius:var(--r);background:var(--panel);overflow:hidden;animation:rise .3s var(--ease);--cc:var(--accent)}
 #abilitycard .ac-inner.hero-mando{--cc:#ffa040}
 #abilitycard .ac-clip{background:#05080f;line-height:0;border-bottom:1px solid var(--edge-mid)}
-#abilitycard .ac-clip img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}
+#abilitycard .ac-clip video{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}
 #abilitycard .ac-body{padding:16px 20px 20px}
 #abilitycard .cc-act{font-size:12px;letter-spacing:3px;color:var(--cc)}
 #abilitycard .ac-title{margin:4px 0 0;font:700 34px/1 var(--font-display);letter-spacing:3px;color:#f2f8ff}

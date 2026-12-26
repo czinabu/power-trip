@@ -102,11 +102,15 @@ const PLAY = {
       for (let i = 0; i < 6; i++){ GAME.fireBolt(T.P().clone().set(9, 1.4, -9), T.P().clone().set(0, 0, 1), 26, 11); const b = GAME.bolts[GAME.bolts.length - 1]; T.step(40, () => { if (!GAME.bolts.includes(b) && b.mesh.position.z < -1.2 && !b.was){ b.was = 1; n++; } }); }
       return { stopped: n, r: +GAME.abil('bshield').radius.toFixed(1), time: +GAME.abil('bshield').time.toFixed(1) };
     });
-    both('hammer', () => {
-      R.fresh('artillery'); const l = R.foes([[0, -14], [2, -15], [-2, -15]]); R.aim(0, -14); R.key('artillery');
-      const hits = []; let was = 0; T.step(600, i => { const h = R.hurt(l); if (h > was + 3){ hits.push([i, h - was]); was = h; } });
+    both('hammer', (on) => {
+      // the barrage's shells land at random inside its ring, so one of them can do half of what the next does: six, averaged
+      const runs = Array.from({ length: on ? 1 : 6 }, () => {
+        R.fresh('artillery'); const l = R.foes([[0, -14], [2, -15], [-2, -15]]); R.aim(0, -14); R.key('artillery');
+        const hits = []; let was = 0; T.step(600, i => { const h = R.hurt(l); if (h > was + 3){ hits.push([i, h - was]); was = h; } });
+        return { total: was, hits };
+      });
       R.fresh('artillery'); const late = R.foes([[0, -14], [2, -15], [-2, -15]]); R.aim(0, -14); R.key('artillery'); for (const e of late) e.group.position.x += 30; T.step(150); for (const e of late) e.group.position.x -= 30; T.step(300);
-      return { total: was, blows: hits.length, first: hits[0], hold: R.hurt(late) };
+      return { total: Math.round(runs.reduce((n, r) => n + r.total, 0) / runs.length), each: runs.map(r => r.total), blows: runs[0].hits.length, first: runs[0].hits[0], hold: R.hurt(late) };
     });
     return out;
   },
@@ -148,7 +152,7 @@ const SAYS = {
     ['the ordinary bubble stays behind, the Walking Shield stops their fire where he goes', u.stopped === 0 && m.stopped === 6, `${m.stopped} of 6`],
     ['it is smaller, and gone sooner', m.r < u.r * 0.7 && m.time < u.time]],
   hammer: (u, m) => [
-    ['one shell, about the weight of the whole barrage', m.blows === 1 && m.total > u.total * 0.6 && m.total < u.total * 1.6, `${m.total} to ${u.total}`],
+    ['one shell, about the weight of the whole barrage', m.blows === 1 && m.total > u.total * 0.6 && m.total < u.total * 1.6, `${m.total} to ${u.total}, the mean of ${u.each.join(' ')}`],
     ['it falls later', m.first[0] > u.first[0] + 20, `frame ${m.first[0]} to ${u.first[0]}`]],
 };
 

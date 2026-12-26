@@ -1,7 +1,7 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
-// SETTINGS SMOKE: the first launch's card, every tab and every setting's words, the marker colours, keys and buttons moved and then
+// SETTINGS SMOKE: what a phone is told, the first launch's card, every tab and every setting's words, the marker colours, keys and buttons moved and then
 // played with (keyboard, mouse and a stand-in controller), the sound captions, the pause screen's story log, and RESET.
-//   npm run build && npm run smoke:settings            (SHOTS=<dir> also saves screenshots; HEROES=jedi,mando,trooper)
+//   npm run build && npm run smoke:settings            (SHOTS=<dir> also saves screenshots; HEROES=phone,jedi,mando,trooper)
 
 import { chromium } from 'playwright';
 import { fileURLToPath, pathToFileURL } from 'url';
@@ -11,6 +11,31 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const url = pathToFileURL(path.join(root, 'dist/index.html')).href, SHOTS = process.env.SHOTS;
 const TABS = ['display', 'sound', 'controls', 'camera', 'combat', 'screen'];
 let failed = false;
+
+// A PHONE: told that it takes a controller or a computer, on every visit, before the first launch's card; a controller puts it away
+async function phone(){
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const page = await (await browser.newContext({ viewport: { width: 740, height: 340 }, isMobile: true, hasTouch: true, deviceScaleFactor: SHOTS ? 2 : 1, userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Mobile Safari/537.36' })).newPage();
+  const problems = [], card = () => page.$eval('#readcard', e => e.classList.contains('open') ? e.querySelector('h2').textContent : '');
+  const is = async (want, what) => { try { await page.waitForFunction((w) => { const e = document.getElementById('readcard'); return (e.classList.contains('open') ? e.querySelector('h2').textContent : '').includes(w) && (w || !e.classList.contains('open')); }, want, { timeout: 60000, polling: 100 }); } catch(e){ problems.push(what + ': "' + await card() + '"'); } };
+  page.on('pageerror', e => problems.push('page error: ' + e.message));
+  await page.addInitScript(() => { localStorage.setItem('jpt_quality', 'low'); localStorage.setItem('sw_fullscreen', '0'); });
+  try {
+    await page.goto(url); await is('keyboard or a controller', 'a phone was not told what it needs');
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'phone-card.png') });
+    const fits = await page.$eval('#readcard .rc-go', e => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && r.right <= innerWidth; });
+    if (!fits) problems.push('its button is off a phone\'s screen');
+    await page.tap('#readcard .rc-go'); await is('Before you start', 'the first launch\'s card did not follow it');
+    await page.$eval('#readcard .rc-go', e => e.click()); await is('', 'the first card stayed up');
+    await page.addInitScript(() => localStorage.setItem('sw_readcard', '1'));   // (a page's own save can miss a quick reload: below)
+    await page.reload(); await is('keyboard or a controller', 'the next visit was not told');
+    await page.evaluate(() => window.dispatchEvent(Object.assign(new Event('gamepadconnected'), { gamepad: { id: 'stand-in' } })));
+    await is('', 'a controller did not put it away');
+  } catch(e){ problems.push(e.message.split('\n')[0]); }
+  await browser.close();
+  if (problems.length) failed = true;
+  console.log(problems.length ? 'FAIL phone: ' + problems.join('; ') : 'ok   a phone is told it needs a controller or a computer');
+}
 
 async function run(hero){
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
@@ -141,5 +166,5 @@ async function run(hero){
   console.log((problems.length ? 'FAIL ' : 'ok   ') + hero + (problems.length ? '\n  - ' + problems.join('\n  - ') : ''));
   if (problems.length) failed = true;
 }
-for (const h of (process.env.HEROES || 'jedi,mando,trooper').split(',')) await run(h);
+for (const h of (process.env.HEROES || 'phone,jedi,mando,trooper').split(',')) await (h === 'phone' ? phone() : run(h));
 process.exit(failed ? 1 : 0);

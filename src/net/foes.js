@@ -60,6 +60,7 @@ import { FLUNG } from '../data/room-react.js';
 import { routSeen } from '../enemies/rout.js';
 import { drawWays, waySent, wayHeard } from '../enemies/ways.js';
 import { riderPuppet } from '../speeder/riders.js';
+import { BEAST_KIT } from '../data/beasts.js';
 import { beastSaid, beastHeard, beastPuppet } from '../beasts/net.js';
 
 const DEAD = 1, WALKING = 2, WARBRINGER = 4, NAMED = 8, ALIGHT = 16, SLUMP = 32, SAG = 64, ROUT = 128, KNEEL = 256;   // (NAMED: a champion or boss, so a guest judges its blade by the named rule: data/duel.js PERFECT)
@@ -164,7 +165,7 @@ on('gp', (m) => {
 function makePuppet(rec){
   const [nid, type, , , , , , , sc, hp, maxHp, state, flags, elite] = rec;
   const t = ENEMY_TYPES[type];
-  if (!t) return null;
+  if (!t || (t.beast && !BEAST_KIT.in)) return null;
   const dress = finaleDress(rec[26]);   // a final boss in his own model (the Iron Magistrate: boss/finale.js)
   const named = !!(flags & NAMED) && !(flags & WARBRINGER), side = foeType(type, named || !!t.beast);
   const g = buildEnemyMesh(t.beast ? { ...t, ...(t.coats[(rec[30] || [])[0]] || {}) } : dress ? { ...side, ...dress } : side, { seed: typeof nid === 'number' ? nid : undefined, look: rec[26] || undefined });   // the host's marking and face (enemies/spawn.js), a duel foe's look

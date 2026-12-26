@@ -37,6 +37,8 @@ export const BEAST_TYPES = {
       hurl: { tell: 0.4, reach: 3.2, hold: 0.95, foe: 70, hit: 60, knock: 30, range: 18 } },
     coats: { dark: { color: 0x4c5238, horn: 0x2a2620, mane: 0x6a6a44, eye: 0xffd24a }, snow: {} } },
 };
+// their bodies are in (beasts/model.js). False if the file didn't load: then there are simply no beasts, anywhere
+export const BEAST_KIT = { in: true };
 export const isBeast = e => !!(e && e.t && e.t.beast);
 
 // what everybody does about them

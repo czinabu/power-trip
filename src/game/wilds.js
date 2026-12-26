@@ -9,7 +9,7 @@
 import { V3, rand } from '../utils.js';
 import { G, enemies, shared, bossUp } from '../state.js';
 import { WILDS, WILD_MISSIONS, WILD_ZONES, WILD_WHEN as W } from '../data/wilds.js';
-import { BEAST_TYPES, isBeast } from '../data/beasts.js';
+import { BEAST_TYPES, BEAST_KIT, isBeast } from '../data/beasts.js';
 import { districtAt, zoneOf, isZoneId, ZONE_PREFIX } from '../data/zones.js';
 import { routePlan } from '../world/routes.js';
 import { spawnEnemy, foeTip } from '../enemies/spawn.js';
@@ -26,7 +26,7 @@ const L = { map: null, D: null, plan: null, t: 0, next: 0, packs: 0, calm: 0, lo
 const NO_PACK = { infiltrate: 1, pursuit: 1, snatch: 1, knock: 1, stroll: 1, duel: 1, flee: 1 };
 const flat = (x, z, a, b) => Math.hypot(x - a, z - b);
 const beasts = () => enemies.filter(e => isBeast(e) && !e.dead);
-const off = () => G.training || G.sandbox || G.hub || G.duel || G.tutorial;
+const off = () => !BEAST_KIT.in || G.training || G.sandbox || G.hub || G.duel || G.tutorial;
 
 /* what lives on this map, in this mode: a row of WILDS as the mission has it, or null */
 function rowFor(){

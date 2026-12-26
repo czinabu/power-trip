@@ -9,6 +9,7 @@ import { CODEX, CODEX_TABS, CODEX_BY_ID, ELITE_NOTES } from '../data/codex.js';
 import { codexMet, codexFresh, codexRead, codexCount, codexNewCount, codexHooks } from '../game/codex.js';
 import { ENEMY_TYPES, ELITES } from '../data/enemies.js';
 import { lookPool } from '../data/foe-looks.js';
+import { BEAST_KIT } from '../data/beasts.js';
 import { posture } from '../beasts/pose.js';
 import { POSES } from '../beasts/brain.js';
 import { TURNED, PURGE, DRILL, CHOIR } from '../data/factions.js';
@@ -198,7 +199,7 @@ function build(){
   document.getElementById('cxclose').addEventListener('click', (e) => { e.stopPropagation(); setCodex(false); });
 }
 // a tab's entries, in order: under headings (LOST & FOUND has one a hero), the hero's own first
-const rowsOf = (id) => { const L = CODEX.filter(e => e.tab === id); return [...L.filter(e => e.hero === G.hero), ...L.filter(e => e.hero !== G.hero)]; };
+const rowsOf = (id) => { const L = CODEX.filter(e => e.tab === id && (BEAST_KIT.in || e.kind !== 'beast')); return [...L.filter(e => e.hero === G.hero), ...L.filter(e => e.hero !== G.hero)]; };
 function renderList(){
   const rows = rowsOf(tab);
   let group = null;
@@ -249,7 +250,7 @@ export function setCodex(open){
   panel.classList.toggle('open', open);
   if (!open) return;
   // open on a new entry if there is one, else where it was left
-  const fresh = CODEX.find(e => codexFresh(e.id));
+  const fresh = CODEX.find(e => codexFresh(e.id) && (BEAST_KIT.in || e.kind !== 'beast'));
   if (fresh){ tab = fresh.tab; pick(fresh.id); } else if (sel) pick(sel); else setTab(tab);
   last = performance.now();
   requestAnimationFrame(frame);

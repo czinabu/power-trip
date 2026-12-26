@@ -13,16 +13,17 @@ import { statfsSync } from 'fs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const url = pathToFileURL(path.join(root, 'dist/index.html')).href, SHOTS = process.env.SHOTS;
-const launch = () => chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
+// (the whole Chromium, not Playwright's slim headless shell: while a level is built the shell piles up 5 to 10 GB, which shut GitHub's
+// machine down part way through. The whole one, which is what a player has, stays under 3)
+const launch = () => chromium.launch({ ...(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : { channel: 'chromium' }), args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
 const BENCH = { jedi: 'SABER', mando: 'FORGE', trooper: 'LOCKER' }, MAST = { jedi: 'MASTERY', mando: 'ARMORY', trooper: 'ARMORY' };
-let failed = false;
+let failed = false, step = '';
 
-// on GitHub the machine itself has been shut down in the middle of this suite (since 2026-12-25, only on its Azure machines):
-// every 10 s, what is left of it, and what takes the most
+// on GitHub: every 10 s, the memory left on the machine and what takes the most, since running out of it shuts the machine down
 if (process.env.CI){
   const t0 = Date.now(), ps = () => { try { return execSync("ps -eo pcpu,rss,args --sort=-rss | grep -v 'ps -eo' | head -5").toString().split('\n').slice(1, 5).map(l => { const m = l.trim().match(/^(\S+)\s+(\S+)\s+(\S+)(.*)/); return m ? `${path.basename(m[3])}${(m[4].match(/--type=(\S+)/) || ['', ''])[1] && ':' + m[4].match(/--type=(\S+)/)[1]} ${Math.round(m[2] / 1024)}M ${m[1]}%` : ''; }).join(', '); } catch(e){ return ''; } };
   const disk = () => { try { const d = statfsSync('/tmp'); return Math.round(d.bavail * d.bsize / 2 ** 30) + 'G disk'; } catch(e){ return ''; } };
-  setInterval(() => console.log(`     (${Math.round((Date.now() - t0) / 1000)} s: ${Math.round(os.freemem() / 2 ** 20)}M free of ${Math.round(os.totalmem() / 2 ** 20)}M, ${disk()}, load ${os.loadavg()[0].toFixed(1)} on ${os.cpus().length} · ${ps()})`), 10000).unref();
+  setInterval(() => console.log(`     (${Math.round((Date.now() - t0) / 1000)} s, after "${step}": ${Math.round(os.freemem() / 2 ** 20)}M free of ${Math.round(os.totalmem() / 2 ** 20)}M, ${disk()}, load ${os.loadavg()[0].toFixed(1)} on ${os.cpus().length} · ${ps()})`), 10000).unref();
 }
 
 async function run(hero){
@@ -48,7 +49,7 @@ async function run(hero){
     const row = bar.classList.contains('pages') ? '#mbpages' : '#mbtabs', on = document.querySelector(row + ' .on');
     return !vis ? 'no bar' : (bar.classList.contains('pages') ? 'page ' : 'tab ') + (on ? on.textContent.trim() : '?');
   });
-  const is = async (want, what) => { const now = await until(at, v => v === want); check(now === want, `${what}: ${now}, not ${want}`); };
+  const is = async (want, what) => { step = what + ' → ' + want; const now = await until(at, v => v === want); check(now === want, `${what}: ${now}, not ${want}`); };
   const heroNow = () => page.evaluate(() => GAME.G.hero);
   const padPress = async (i) => { await page.evaluate((i) => { __pad.buttons[i] = { pressed: true, value: 1 }; }, i); await wait(140); await page.evaluate((i) => { __pad.buttons[i] = { pressed: false, value: 0 }; }, i); await wait(180); };
   const ring = () => page.evaluate(() => { const e = document.querySelector('.padfocus'); return e ? e.id || e.dataset.page || e.dataset.tab || e.className : null; });

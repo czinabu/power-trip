@@ -123,13 +123,19 @@ place in the films: TIE patrols over occupied Jedha, shuttles over the Mustafar 
 on Exegol, AT-ATs marching on Hoth with snowspeeders circling them, a quiet aftermath on Jakku. Worlds without one (the
 training grounds, the indoor sandbox rooms) stay quiet.
 
-- `flyers`: `{ kind: tie | xwing | speeder | dropship | freighter, count, wing, alt, speed, every, fire }`, each a
+- `flyers`: `{ kind: tie | xwing | speeder | dropship | freighter | gunship, count, wing, alt, speed, every, fire }`, each a
   formation that crosses the sky and comes back on a new heading. `walkers`, `walkerAz`, `speedersPer`.
 - `blasts` (per second), `blastSize`, `flash`; `tracers: { rate, colors }`; `columns` (burning plumes), `smoke`, `wind`.
 - Ground action fills a ring `reach` [1.5, 4.5] half-widths out. Everything picks up as the fight climbs (the same
   progress the mood beats use), and a blast thuds in after its flash (`distantBoom`).
-- Cost: one merged mesh plus one engine glow per ship, five meshes per walker, three instanced pools (tracers,
-  flashes, smoke).
+- The craft are built in `world/craft/` (`fighters`, `transports`, `capital`, `traffic`, `crawler`, `truck`), one shape each,
+  shared by every sky: `craftMesh(kind)` for one that flies past, `craftGeo(kind)` for the parts. `near` gives the sharper
+  finish for one seen up close (the Marshal's gunship, a landing). Half the freighters fly as the smaller `lighter`.
+- A new craft: draw it with `yard()` (`craft/kit.js`), list it in `craft/index.js`, and look at it in the craft lab
+  (`npx vite`, then `/tools/craft-lab.html`).
+- Passes bend and the ship leans into the turn; TIE flights chase the X-wings where both fly. None of it has collision.
+- Cost: three meshes a ship (hull, ink, engine flames), about 1,600 to 4,000 triangles; five meshes per walker, three
+  instanced pools (tracers, flashes, smoke).
 
 ## The district
 

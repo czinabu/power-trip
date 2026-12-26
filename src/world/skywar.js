@@ -28,14 +28,15 @@
 // flashes and smoke.
 
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { rand } from '../utils.js';
 import { shared, G } from '../state.js';
 import { camera } from '../engine/renderer.js';
 import { qualityLevel } from '../engine/quality.js';
 import { fightMood } from './atmosphere.js';
 import { engine } from '../audio/sky.js';
-import { warState as W, tracer, flash, puff, shipGeo, shipMat, glowMat, part } from './warfront.js';
+import { warState as W, tracer, flash, puff, glowMat } from './warfront.js';
+import { craftMesh, craftMat, flameMat } from './craft/index.js';
+import { destroyer, cruiser, portGeo } from './craft/capital.js';
 
 const PI = Math.PI;
 const SK = { on: false };
@@ -50,50 +51,14 @@ export function skywarLevel(){
   return qualityLevel() === 'low' || coarse ? 0.5 : 1;
 }
 
-/* ---------- capital ships: one merged, vertex-coloured mesh each, nose along +z, about 240 m long at scale 1 ---------- */
-function destroyerGeo(o){
-  const L = [], hull = o.color ?? 0x9aa0a8, dark = o.color2 ?? 0x5c626c;
-  // the wedge: a three-sided cone laid flat, the keel underneath and the deck on top
-  part(L, new THREE.ConeGeometry(1, 1, 3), hull, 0, 0, 0, PI/2, 0, 0, 64, 240, 24);
-  part(L, new THREE.ConeGeometry(1, 1, 3), dark, 0, -3, -6, PI/2, 0, 0, 50, 200, 22);
-  // the stepped superstructure and the bridge tower at the stern
-  part(L, new THREE.BoxGeometry(54, 9, 70), hull, 0, 14, -80);
-  part(L, new THREE.BoxGeometry(30, 9, 36), dark, 0, 22, -92);
-  part(L, new THREE.BoxGeometry(7, 16, 7), hull, 0, 33, -100);
-  part(L, new THREE.BoxGeometry(36, 5, 7), hull, 0, 43, -100);
-  for (const s of [-1, 1]) part(L, new THREE.IcosahedronGeometry(3.6, 1), hull, s * 12, 48, -100);
-  // trench lines along the deck
-  for (const s of [-1, 1]) part(L, new THREE.BoxGeometry(2, 1.2, 120), dark, s * 18, 8.5, -10, 0, s * 0.14, 0);
-  const geo = mergeGeometries(L, false);
-  const eng = mergeGeometries([[0, 6], [-16, 4], [16, 4]].map(([x, y]) => new THREE.SphereGeometry(6, 8, 6).translate(x, y, -121)), false);
-  const lp = [];
-  for (let k = 0; k < 14; k++){ const t = k / 14, s = k % 2 ? 1 : -1; lp.push([s * 55 * (1 - t) * 0.98, 4.5 * (1 - t), -118 + t * 232]); }
-  for (let k = 0; k < 6; k++) lp.push([(k - 2.5) * 6, 47, -96.2]);
-  // the gun batteries salvos leave from (local, before the ship's scale)
-  return { geo, eng, lights: portLights(lp), glow: 0x9ad8ff, guns: [[-26, 9, -40], [26, 9, -40], [-16, 11, 10], [16, 11, 10], [0, 26, -86]] };
-}
-function cruiserGeo(o){
-  const L = [], hull = o.color ?? 0xc8c0b0, dark = o.color2 ?? 0x8a6a5a;
-  part(L, new THREE.CylinderGeometry(16, 13, 190, 12), hull, 0, 0, -10, PI/2, 0, 0, 1, 1, 0.7);
-  part(L, new THREE.IcosahedronGeometry(1, 2), hull, 0, 0, 86, 0, 0, 0, 15, 10, 22);
-  part(L, new THREE.BoxGeometry(46, 7, 26), dark, 0, 0, 62);   // the forward hammer block
-  part(L, new THREE.BoxGeometry(4, 22, 60), dark, 0, 16, -50);   // the dorsal fin
-  part(L, new THREE.BoxGeometry(4, 18, 40), dark, 0, -16, -40);
-  for (const s of [-1, 1]){
-    part(L, new THREE.CylinderGeometry(7, 7, 70, 10), hull, s * 21, -2, -70, PI/2, 0, 0);
-    part(L, new THREE.BoxGeometry(12, 3, 30), dark, s * 13, 0, -60);
-  }
-  const geo = mergeGeometries(L, false);
-  const eng = mergeGeometries([[0, 0, -106, 10], [21, -2, -106, 6], [-21, -2, -106, 6]].map(([x, y, z, r]) => new THREE.SphereGeometry(r, 8, 6).translate(x, y, z)), false);
-  const lp = [];
-  for (let k = 0; k < 16; k++){ const s = k % 2 ? 1 : -1; lp.push([s * 14, 3, -95 + (k >> 1) * 22]); }
-  return { geo, eng, lights: portLights(lp), glow: 0xffb070, guns: [[-12, 9, 30], [12, 9, 30], [0, 14, 60], [-20, 4, -40], [20, 4, -40]] };
-}
+/* ---------- capital ships: world/craft/capital.js, 240 m long at scale 1, painted here for the sky ---------- */
+const fleet = (Y, roles, glow) => ({ ...Y.bake(roles, glow), lights: portGeo(Y.ports), guns: Y.guns });
+const dim = (c, k) => new THREE.Color(c).multiplyScalar(k).getHex();
+function destroyerGeo({ color: a = 0x9aa0a8, color2: b = 0x5c626c }){ return fleet(destroyer(), { hull: a, dark: b, seam: dim(a, 0.6), deep: dim(b, 0.45), trim: dim(a, 0.8) }, 0x9ad8ff); }
+function cruiserGeo({ color: a = 0xc8c0b0, color2: b = 0x8a6a5a }){ return fleet(cruiser(), { hull: a, dark: dim(b, 0.85), mark: b, seam: dim(a, 0.6), deep: dim(b, 0.4), trim: dim(a, 0.8) }, 0xffb070); }
 
 // unlit, the light baked into the vertex colours (buildSkywar): at night a lit hull would sink into the dark sky
 const capMat = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false });
-// the running lights along a hull: little glowing ports that pick a capital ship out of a night sky
-function portLights(pts){ return mergeGeometries(pts.map(([x, y, z]) => new THREE.BoxGeometry(1.8, 1.8, 1.8).translate(x, y, z)), false); }
 
 /* ---------- placement helpers ---------- */
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _u = new THREE.Vector3(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _c = new THREE.Color();
@@ -214,7 +179,7 @@ export function buildSkywar(T, back){
     const foe = k % 2 === 0, s = foe ? destroyerGeo(E.capital || {}) : cruiserGeo(E.cruiser || {});
     const g = new THREE.Group();
     g.add(new THREE.Mesh(hazed(s.geo), capMat));
-    g.add(new THREE.Mesh(s.eng, glowMat(s.glow)));
+    g.add(new THREE.Mesh(s.eng, flameMat));
     g.add(new THREE.Mesh(s.lights, glowMat(0xd8ecff)));
     grp.add(g);
     // the second ship takes the next open stretch of sky, at least ~40° round from the first
@@ -233,11 +198,9 @@ export function buildSkywar(T, back){
   // GUNSHIPS — pairs that sweep the flanks, leave, and come round again on a new line
   const nGun = E.gunships ?? (e >= 0.7 ? 2 : 1);
   for (let k = 0; k < nGun; k++){
-    const s = shipGeo('gunship', E.gunship || {}), wing = [];
+    const wing = [];
     for (let j = 0; j < 2; j++){
-      const m = new THREE.Group();
-      m.add(new THREE.Mesh(s.geo, shipMat));
-      m.add(new THREE.Mesh(s.eng, glowMat(s.glow)));
+      const m = craftMesh('gunship', E.gunship || {});
       m.visible = false; grp.add(m); wing.push(engine(m, 'gunship'));
     }
     SK.guns.push({ wing, t: 0, dur: 0, wait: k * rand(5, 9) + rand(1, 4), from: new THREE.Vector3(), to: new THREE.Vector3(), bend: new THREE.Vector3(),
@@ -274,7 +237,7 @@ function shootDown(m, vel, heavy){
   flash(p, heavy ? 14 : 9, { dur: 0.7, col: 0xffb050, k: 1.3 * flashK(), boom: heavy ? 1.4 : 0.9, lift: 1 });
   debrisBurst(p, heavy ? 8 : 5, 16, 10);
   m.visible = false; m.userData.lost = true;
-  const wr = new THREE.Mesh(m.children[0].geometry, shipMat);
+  const wr = new THREE.Mesh(m.children[0].geometry, craftMat);
   wr.position.copy(p); wr.quaternion.copy(m.quaternion);
   SK.grp.add(engine(wr, 'wreck'));
   SK.wrecks.push({ m: wr, v: vel.clone().multiplyScalar(0.65).add(_w.set(0, -2, 0)), spin: new THREE.Vector3(rand(-1, 1), rand(-0.4, 0.4), rand(1.5, 3) * (Math.random() < 0.5 ? -1 : 1)),
@@ -294,8 +257,7 @@ function tryShootdown(){
     if (sh.orbit || !(sh.dur > 0)) continue;
     const k = sh.t / sh.dur;
     if (k < 0.15 || k > 0.7) continue;
-    _w.subVectors(sh.to, sh.from);
-    const sp = _w.length() / sh.dur; _w.normalize().multiplyScalar(sp);
+    _w.copy(sh.vel);
     for (const m of sh.wing) if (m.visible && !m.userData.lost && sh.fl.kind !== 'freighter') cands.push({ m, vel: _w.clone(), heavy: sh.fl.kind === 'dropship' });
   }
   if (Math.random() < 0.35) for (const gs of SK.guns){
@@ -463,7 +425,7 @@ export function updateSkywar(dt){
       const sh = ships[(Math.random() * ships.length) | 0];
       if (sh){
         const m = sh.wing[0];
-        _w.subVectors(sh.to, sh.from).normalize();
+        _w.copy(sh.vel).normalize();
         const p = _v.copy(m.position).addScaledVector(_w, rand(10, 40)).add(_s.set(rand(-25, 25), rand(-10, 14), rand(-25, 25)));
         if (norm(p) > 1.3 && p.y > 25){
           flash(p, rand(3, 5), { dur: 0.3, col: 0xffd890, k: 0.9 * flashK(), boom: false, smoke: false });

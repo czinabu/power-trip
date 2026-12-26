@@ -5,7 +5,6 @@
 // their running lights, birds), so a map pays 2-4 draw calls for it.
 
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { rand } from '../utils.js';
 import { shared } from '../state.js';
 import { camera } from '../engine/renderer.js';
@@ -13,33 +12,16 @@ import { engine } from '../audio/sky.js';
 import { LIFE } from '../data/life.js';
 import { WORLD } from '../data/worlds.js';
 import { farHaze } from './ink.js';
-import { part } from './warfront.js';
+import { trafficGeo } from './craft/index.js';
+import { toonUnique } from './ink.js';
 import { OUTSKIRTS } from '../data/outskirts.js';
 import { LANDMARKS } from '../data/landmarks.js';
 
 const PI = Math.PI;
 const S = { on: false };
 
-/* ---------- shapes (nose along +z, ~1.5× life size like everything else) ---------- */
-let speederGeo = null, haulerGeo = null, birdGeo = null;
-function speeder(){   // an airspeeder: a long slim body, a canopy, two engine pods
-  if (speederGeo) return speederGeo;
-  const L = [];
-  part(L, new THREE.BoxGeometry(2.2, 1.1, 7), 0xffffff, 0, 0, 0);
-  part(L, new THREE.ConeGeometry(1.1, 2.6, 4), 0xffffff, 0, 0, 4.7, PI/2, 0, PI/4, 1, 1, 0.5);
-  part(L, new THREE.BoxGeometry(1.5, 0.7, 2.2), 0x404850, 0, 0.8, 1.2);
-  for (const s of [-1, 1]) part(L, new THREE.CylinderGeometry(0.6, 0.6, 4, 8), 0xb0b0b0, s*1.7, -0.1, -1.6, PI/2, 0, 0);
-  return (speederGeo = mergeGeometries(L, false));
-}
-function hauler(){   // a cargo hauler: a boxy hold slung under a cab, engines either side
-  if (haulerGeo) return haulerGeo;
-  const L = [];
-  part(L, new THREE.BoxGeometry(6, 4.4, 16), 0xffffff, 0, 0, 0);
-  part(L, new THREE.BoxGeometry(4.6, 2.6, 4), 0xc8c8c8, 0, 1.6, 9.6);
-  part(L, new THREE.BoxGeometry(6.4, 0.6, 16.4), 0x8a8a8a, 0, 2.5, 0);
-  for (const s of [-1, 1]) part(L, new THREE.CylinderGeometry(1.2, 1.4, 6, 8), 0x9a9a9a, s*4, 0.4, -5, PI/2, 0, 0);
-  return (haulerGeo = mergeGeometries(L, false));
-}
+/* ---------- shapes (the skylanes' craft are world/craft/traffic.js) ---------- */
+let birdGeo = null;
 function bird(){   // two wings in a shallow V, tips at y=1 so scaling y beats them (wingspan 1 m, scaled per map)
   if (birdGeo) return birdGeo;
   const g = new THREE.BufferGeometry();
@@ -53,15 +35,17 @@ function bird(){   // two wings in a shallow V, tips at y=1 so scaling y beats t
 
 /* ---------- lanes ---------- */
 // a point on a square loop of half-size r round the middle, u in [0, 1) along its perimeter; writes the heading too
+// (its corners are rounded, so craft turn through them; out.k: how hard it's turning just there, 0..1)
 function onSquare(r, u, out){
-  const side = Math.floor(u * 4) & 3, t = (u * 4 - Math.floor(u * 4)) * 2 - 1;
-  if (side === 0) out.set(t * r, 0, -r), out.h = 0;          // along +x on the north side
-  else if (side === 1) out.set(r, 0, t * r), out.h = 1;      // along +z on the east side
-  else if (side === 2) out.set(-t * r, 0, r), out.h = 2;     // along -x on the south side
-  else out.set(-r, 0, -t * r), out.h = 3;                    // along -z on the west side
+  const c = Math.min(CORNER, r * 0.3), run = 2 * (r - c), arc = PI / 2 * c, L = run + arc, d = u * L * 4, side = Math.floor(d / L) & 3, e = d % L;
+  let a = -(r - c) + e, b = -r, h = 0; out.k = 0;
+  if (e > run){ const t = (e - run) / c; a = r - c + Math.sin(t) * c; b = -(r - c) - Math.cos(t) * c; h = t; out.k = Math.sin(t * 2); }
+  // the north side, along +x, turned round the square a quarter at a time
+  if (side === 0) out.set(a, 0, b); else if (side === 1) out.set(-b, 0, a); else if (side === 2) out.set(-a, 0, -b); else out.set(b, 0, -a);
+  out.yaw = PI / 2 - h - side * PI / 2;
   return out;
 }
-const HEAD = [PI/2, 0, -PI/2, PI];   // the yaw that points +z at each side's heading
+const CORNER = 22;
 
 export function lifeFor(layout){
   const e = LIFE[layout];
@@ -77,20 +61,21 @@ export function buildLife(T, L, os){
   shared.arenaGroup.add(grp);
   const half = L.arena / 2;
   Object.assign(S, { on: true, grp, half, t: 0, craft: [], birds: [], lights: null, birdIM: null });
-  const mat = farHaze(new THREE.MeshToonMaterial({ vertexColors: true }));
+  const paint = toonUnique(0xffffff); paint.vertexColors = true; const mat = farHaze(paint);
   const col = new THREE.Color();
 
   // TRAFFIC
   const F = E.traffic;
   if (F){
     const nH = Math.round(F.craft * (F.hauler ?? 0)), nS = F.craft - nH;
-    const ims = {};
-    if (nS) ims.s = new THREE.InstancedMesh(speeder(), mat, nS);
-    if (nH) ims.h = new THREE.InstancedMesh(hauler(), mat, nH);
+    const ims = {}, geo = trafficGeo(), nC = nS > 2 ? Math.floor(nS / 2) : 0;   // (every other speeder is a covered cab)
+    if (nS) ims.s = new THREE.InstancedMesh(geo.racer, mat, nS - nC);
+    if (nC) ims.c = new THREE.InstancedMesh(geo.cab, mat, nC);
+    if (nH) ims.h = new THREE.InstancedMesh(geo.hauler, mat, nH);
     const lightC = new THREE.Color(F.light ?? T.pal?.lamp ?? T.pal?.windows ?? 0xffc070);
     const lights = F.light === false ? null : new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshBasicMaterial({ color: lightC, toneMapped: false, fog: false }), F.craft * 2);
     S.lights = lights;
-    let iS = 0, iH = 0, nCross = Math.min(F.cross || 0, nS);
+    let iS = 0, iC = 0, iH = 0, nCross = Math.min(F.cross || 0, nS);
     const SO = OUTSKIRTS[os], avenue = !!(SO && SO.avenue);
     // the near end of the city past the edge (where the avenue lanes come down), and the tallest thing standing in
     // the play space (the lanes over the map clear it)
@@ -111,7 +96,7 @@ export function buildLife(T, L, os){
       return top;
     };
     for (let k = 0; k < F.craft; k++){
-      const isH = k >= nS, im = isH ? ims.h : ims.s, i = isH ? iH++ : iS++;
+      const isH = k >= nS, isC = !isH && nC && k % 2 === 1 && iC < nC, im = isH ? ims.h : isC ? ims.c : ims.s, i = isH ? iH++ : isC ? iC++ : iS++;
       col.setHex(F.colors[k % F.colors.length]).multiplyScalar(rand(0.85, 1.1));
       im.setColorAt(i, col);
       const c = { im, i, big: isH, li: k * 2, dir: Math.random() < 0.5 ? 1 : -1, spd: rand(...F.speed) * (isH ? 0.65 : 1) };
@@ -160,7 +145,7 @@ export function updateLife(dt){
   // traffic
   const pxK = 0.75 * 2 * Math.tan(camera.fov * Math.PI / 360) / Math.max(240, innerHeight);   // metres per 0.75 px, per metre out
   for (const c of S.craft){
-    let yaw;
+    let yaw, bank = 0;
     if (c.cross){
       c.s += c.dir * c.spd * dt / c.reach;
       if (c.s > 1.1) c.s = -1.1; else if (c.s < -1.1) c.s = 1.1;   // (out past the horizon haze before it wraps)
@@ -170,12 +155,12 @@ export function updateLife(dt){
       if (c.ax){ _p.set(d, y, c.off); yaw = c.dir > 0 ? PI/2 : -PI/2; }
       else { _p.set(-c.off, y, d); yaw = c.dir > 0 ? 0 : PI; }
     } else {
-      c.u = (c.u + c.dir * c.spd * dt / (8 * c.r) + 1) % 1;
+      { const q = Math.min(CORNER, c.r * 0.3); c.u = (c.u + c.dir * c.spd * dt / (8 * c.r - (8 - PI * 2) * q) + 1) % 1; }
       onSquare(c.r, c.u, _p); _p.y = c.y + Math.sin(S.t * 0.5 + c.r) * 0.6;
-      yaw = HEAD[_p.h] + (c.dir < 0 ? PI : 0);
+      yaw = _p.yaw + (c.dir < 0 ? PI : 0); bank = c.dir * _p.k * (c.big ? 0.22 : 0.5);
     }
     c.at.copy(_p);
-    _q.setFromEuler(_e.set(0, yaw, 0));
+    _q.setFromEuler(_e.set(0, yaw, bank, 'YXZ'));
     c.im.setMatrixAt(c.i, _m.compose(_p, _q, _s.set(1, 1, 1)));
     if (!S.lights) continue;
     // running lights: a head lamp at the nose and a tail light, small enough to read as points at range

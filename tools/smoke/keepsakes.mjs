@@ -12,6 +12,7 @@ import { fileURLToPath, pathToFileURL } from 'url';
 import path from 'path';
 import { launchSimBrowser } from '../sim-browser.mjs';
 import { KEEPSAKES, readKeepsake } from '../../src/data/keepsakes.js';
+import { noPhoneCard } from '../no-phone-card.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), poll = { timeout: 40000, polling: 60 };
 let failed = false;
@@ -36,6 +37,7 @@ for (const [story, list] of Object.entries(KEEPSAKES)){
 
 const browser = await launchSimBrowser(), errors = [];
 const page = await (await browser.newContext({ viewport: { width: 1000, height: 640 }, hasTouch: true })).newPage();
+await noPhoneCard(page);
 page.on('pageerror', e => errors.push(e.stack || e.message)); page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
 await page.addInitScript(() => {
   try { localStorage.setItem('jpt_quality', 'low'); localStorage.setItem('sw_fullscreen', '0'); localStorage.setItem('sw_asktrain', '1'); for (const h of ['jedi', 'mando', 'trooper']) localStorage.setItem('sw_trained_' + h, '1'); } catch(e){}

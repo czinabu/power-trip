@@ -1,0 +1,14 @@
+/* POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
+   ============================================================
+   THE WAY TO AN APPRENTICE (ui/apprentice-ui.js): the ticked steps at their post in the hub and on the PROFILE's tile, on the
+   hero's --hx-* tokens.
+   ============================================================ */
+.ap-steps{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:9px;text-align:left}
+.ap-steps li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:10px;align-items:start;font:500 14px/1.4 var(--hx-read);color:var(--hx-soft)}
+.ap-steps li i{display:grid;place-items:center;width:20px;height:20px;font:600 11px/1 var(--hx-label);font-style:normal;color:var(--hx-soft);box-shadow:inset 0 0 0 1px var(--hx-line)}
+.ap-steps li.next{color:var(--hx-text)}
+.ap-steps li.next i{color:var(--hx-on-accent);background:var(--hx-accent);box-shadow:none}
+.ap-steps li.ok i{color:var(--hx-accent)}
+.ap-steps li em{display:block;margin-top:2px;font:500 13px/1.4 var(--hx-read);font-style:normal;color:var(--hx-soft)}
+#hubpanel .ap-steps{margin:14px 0 0;max-width:52ch}
+[data-hero="jedi"] #hubpanel .ap-steps{margin-inline:auto}

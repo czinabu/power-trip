@@ -578,6 +578,8 @@ import * as KEEPS from './game/keepsakes.js';
 import { KEEPSAKES } from './data/keepsakes.js';
 Object.assign(window.GAME, { keepsakes: { ...KEEPS, all: KEEPSAKES, page: (of) => setProfile(true, 'keeps', of), shot: keepsakeShot, view: keepsakeView } });   // what the stories leave behind (game/keepsakes.js), for tests (tools/smoke/keepsakes.mjs)
 window.GAME.ceremony = { open: openCeremony, on: ceremonyOn, clear: clearCeremony, step: stepStage, stage: stageState };   // the saber built by hand (game/ceremony.js)
+import { apprenticeTile } from './ui/apprentice-ui.js';   // the apprentice's tile on the PROFILE
+window.GAME.APPRENTICE_UI = { apprenticeTile };   // (for tests: tools/smoke/apprentice.mjs)
 import './ui/teachings-ui.js';   // PROFILE > MASTERS
 import * as TEACH from './game/teachings.js';
 import { TEACHINGS } from './data/teachings.js';

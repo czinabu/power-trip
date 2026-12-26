@@ -66,8 +66,8 @@ export function chapterLock(id, hero){
   const list = chapterOrder(null, hero), at = list.findIndex(c => c.id === id), c = list[at];
   if (!c) return 'Play further into your campaign';
   const last = !list.some((d, i) => i > at && d.act === c.act);   // the act's last chapter: say the act
-  const no = chapterNo(at, list).toLowerCase() + (chapterTitle(id, hero) ? ', ' + chapterTitle(id, hero) : '');
-  return last ? 'Finish Act ' + ['I', 'II', 'III', 'IV'][c.act] + ' of your campaign (' + no + ')' : 'Clear ' + no + ' of your campaign';
+  const no = chapterNo(at, list).toLowerCase(), nm = chapterTitle(id, hero) ? ', ' + chapterTitle(id, hero) : '';
+  return last ? 'Finish Act ' + ['I', 'II', 'III', 'IV'][c.act] + ' of your campaign (' + no + nm + ')' : 'Clear ' + no + ' of your campaign' + nm;
 }
 // a chapter slot's title in this hero's own story ('THE PENS' for the Jedi, 'THE GALLOWS' for the Mando), '' if it has none
 export function chapterTitle(id, hero){

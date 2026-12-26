@@ -7,6 +7,7 @@
 
 import { fadeTo, liftFade } from '../world/doorway.js';
 import { wipe, stopWipe } from './wipe.js';
+import { fullscreenSettled } from './fullscreen.js';
 import { G } from '../state.js';
 import { bladeColor } from '../player/helpers.js';
 
@@ -44,6 +45,7 @@ export async function loadInto(build, stillWanted, quick = false){
   // before the build holds the page
   if (over) await new Promise(r => wipe(b, { on: true, done: r }));
   await frame();
+  await fullscreenSettled();   // (the click that starts a run also takes the game fullscreen)
   stage(b, 0.8, 3);   // (the blade goes on growing while the build holds the page: transforms and fades run without it)
   await frame(); await frame();
   if (stillWanted && !stillWanted()){ finish(b); return; }
@@ -72,7 +74,7 @@ export async function dipInto(build, stillWanted){
   loading = true;
   fadeTo(1, DIP, true);
   await new Promise(r => setTimeout(r, DIP * 1000 + 40));
-  await frame();
+  await fullscreenSettled(); await frame();
   if (stillWanted && !stillWanted()){ loading = false; liftFade(); return; }
   try { build(); }
   finally { loading = false; liftFade(); }

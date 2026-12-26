@@ -31,12 +31,11 @@ const install = () => {
   const HOME = 'refuge';
 
   /* ---------- where they are ---------- */
-  const NONE = ['pursuit'];   // (the long chase is a route already)
   const check = (d) => {
     const plan = routes.routePlan(d), why = [];
     GAME.sandboxClear(); GAME.buildArena({ ...d.level, plan });
     const r = R();
-    if (plan.none || NONE.includes(d.level.layout)) return r ? ['it has routes, and shouldn\'t'] : why;
+    if (plan.none || !routes.hasRoutes(d.level)) return r ? ['it has routes, and shouldn\'t'] : why;   // (the map before it had some: they have to go)
     if (!r) return ['no routes'];
     if (r.masts.length < 2 || !r.cables.length) why.push(r.masts.length + ' masts and ' + r.cables.length + ' cables');
     if (!r.paths.length) why.push('no Force path');
@@ -57,7 +56,7 @@ const install = () => {
     maps: Object.fromEntries(['missions', 'arenas'].map(k => [k, () => {
       const list = k === 'missions' ? Object.values(GAME.MISSIONS).filter(d => d.level && d.level.layout) : Object.entries(GAME.mapLevels()).map(([id, level]) => ({ id, level, objectives: [{ kind: 'hold' }] }));
       const bad = []; let n = 0;
-      for (const d of list){ if (!routes.hasRoutes(d.level)) continue; const w = check(k === 'missions' ? d : { ...d, objectives: [{ kind: 'clear' }] }); n++; if (w.length) bad.push(d.id + ': ' + w.join(', ')); }
+      for (const d of list){ const w = check(k === 'missions' ? d : { ...d, objectives: [{ kind: 'clear' }] }); n++; if (w.length) bad.push(d.id + ': ' + w.join(', ')); }
       need(n > 20, 'only ' + n + ' maps'); need(!bad.length, bad.join(' · ')); note(n + ' maps');
     }])),
 

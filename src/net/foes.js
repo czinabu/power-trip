@@ -47,6 +47,7 @@ import { coopRun, hitQueue, striker } from './run.js';
 import { partnerMate } from './partner.js';
 import { STANCES } from '../data/stances.js';
 import { masterBlade } from '../data/saber-cast.js';
+import { namedDress } from '../data/named-looks.js';
 import { POWER_IDS } from '../data/force-foes.js';
 import { duelRec, updatePuppetDuel, netProfile, updateSaberLock, LOCK } from '../enemies/duel.js';
 import { meetFoe, meetSide, meetWarbringer } from '../game/codex.js';
@@ -166,7 +167,7 @@ function makePuppet(rec){
   const [nid, type, , , , , , , sc, hp, maxHp, state, flags, elite] = rec;
   const sword = !!(flags & SWORD), t = sword ? withSword(ENEMY_TYPES[type]) : ENEMY_TYPES[type];   // (a brute with a vibrosword: data/enemies.js BRUTE_BLADE)
   if (!t || (t.beast && !BEAST_KIT.in)) return null;
-  const dress = finaleDress(rec[26]);   // a final boss in his own model (the Iron Magistrate: boss/finale.js)
+  const dress = finaleDress(rec[26]) || (flags & NAMED ? namedDress(rec[28]) : null);   // a final boss in his own model (the Iron Magistrate: boss/finale.js), or a named foe in theirs (data/named-looks.js)
   const named = !!(flags & NAMED) && !(flags & WARBRINGER), worn = foeType(type, named || !!t.beast), side = sword ? withSword(worn) : worn;
   const g = buildEnemyMesh(t.beast ? { ...t, ...(t.coats[(rec[30] || [])[0]] || {}) } : dress ? { ...side, ...dress } : side, { seed: typeof nid === 'number' ? nid : undefined, look: rec[26] || undefined });   // the host's marking and face (enemies/spawn.js), a duel foe's look
   g.scale.setScalar(sc);
@@ -186,7 +187,7 @@ function makePuppet(rec){
   }
   scene.add(g);
   enemies.push(e);
-  meetFoe(type, g); if (flags & WARBRINGER) meetWarbringer(); else if (!named && !t.beast && inRanks(type)) meetSide(e.way);   // the guest's codex too (game/codex.js)
+  if (!dress || dress.model === t.model) meetFoe(type, g); if (flags & WARBRINGER) meetWarbringer(); else if (!named && !t.beast && inRanks(type)) meetSide(e.way);   // the guest's codex too (game/codex.js)
   if (finaleLook(rec[26])){ e.look = rec[26]; e.champion = true; adoptFinalePuppet(e); }   // the host's final boss: his bar and his phases here too (boss/finale.js)
   return e;
 }

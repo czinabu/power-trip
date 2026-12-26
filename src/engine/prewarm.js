@@ -5,7 +5,8 @@ import * as THREE from 'three';
 import { scene, compileLive } from './renderer.js';
 import { arenaBuilt } from '../world/arena.js';
 import { ENEMY_TYPES } from '../data/enemies.js';
-import { SQUAD, MARSHAL } from '../data/allies.js';
+import { SQUAD } from '../data/allies.js';
+import { NAMED_LOOKS } from '../data/named-looks.js';
 import { buildEnemyMesh, variantsOf, facesOf, sideLooks } from '../enemies/mesh.js';
 import { buildCivilian, CIV_PREWARM } from '../enemies/civilian.js';
 import { lookPool } from '../data/foe-looks.js';
@@ -112,7 +113,8 @@ for (const t of [...Object.values(ENEMY_TYPES), withSword(ENEMY_TYPES.brute)]){ 
   if (pool) pool.forEach((_, lookIndex) => jobs.push(() => buildEnemyMesh(t, { lookIndex })));   // every look in its pool (data/foe-looks.js)
   else for (const variant of variantsOf(t)) for (const face of facesOf(t, variant)) jobs.push(() => buildEnemyMesh(t, { variant, face }));   // every marking and face
 }
-jobs.push(() => buildEnemyMesh({ ...ENEMY_TYPES.officer, ...MARSHAL }));   // the trooper story's rival
+for (const [foe, name] of [['officer', 'THE MARSHAL'], ['officer', 'CAPTAIN VORN'], ['duelist', 'THE CHALLENGER'], ['lancer', 'THE JET ACE'], ['duelist', 'THE CLAN CHAMPION'], ['duelist', 'THE IRON WARDEN'], ['lancer', 'THE BUYER']])
+  jobs.push(() => buildEnemyMesh({ ...ENEMY_TYPES[foe], ...NAMED_LOOKS[name] }));   // the named foes who are somebody (data/named-looks.js)
 for (const roster of Object.values(SQUAD.roster)) for (const d of roster) jobs.push(() => buildEnemyMesh({ model: d.model, color: d.color, eye: d.eye, cloth: d.cloth, scale: d.scale || 1, ranged: true }));
 for (const look of CAST_IDS) jobs.push(() => buildEnemyMesh(ENEMY_TYPES.acolyte, { look }));   // the saber cast's named faces (data/saber-cast.js)
 jobs.push(() => buildEnemyMesh({ ...ENEMY_TYPES[MAGISTRATE.type], ...MAGISTRATE.dress }));

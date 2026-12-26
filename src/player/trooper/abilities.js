@@ -214,7 +214,7 @@ function ionBurst(pos, A){
     breakShield(e); primeFoe(e, 'ion', SETUPS.setOff.ion.time);   // set up: the bash or an ordered shot sets the charge off (setups.js)
     damageEnemy(e, A.dmg * player.up.dmg * (player.up.ordnance || 1), null, 0);   // (no way to it: a shove would take a brute out of the stun)
     if (e.dead || e.hyper || e.state === 'lock' || e.state === 'grasped') continue;
-    const mech = e.t.fly || e.t.model === 'b1' || e.t.model === 'magna';
+    const mech = e.t.fly || /^(b1|magna)$/.test(e.group.userData.model);   // (the body it wears: a Mandalorian with a staff is no droid)
     e.state = 'stagger'; e.st = A.stun * (mech ? 2 : 1) * (e.champion || e.fin ? A.champ : e.t.heavy ? A.heavy : 1); e.stumble = 0.2; e.flash = 0.2;
     if (e.aimLine) e.aimLine.visible = false;
     spawnHitSpark(V3(e.group.position.x, 1.5, e.group.position.z), 0x9fe8ff, 1);

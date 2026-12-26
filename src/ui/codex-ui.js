@@ -14,6 +14,7 @@ import { posture } from '../beasts/pose.js';
 import { POSES } from '../beasts/brain.js';
 import { TURNED, PURGE, DRILL, CHOIR } from '../data/factions.js';
 import { ACOLYTES, castId, lookById, masterBlade } from '../data/saber-cast.js';
+import { namedDress } from '../data/named-looks.js';
 import { STANCES } from '../data/stances.js';
 import { buildEnemyMesh } from '../enemies/mesh.js';
 import { dressElite } from '../enemies/elites.js';
@@ -73,9 +74,10 @@ function buildModel(E, k){
   } else if (E.kind === 'side') g = buildEnemyMesh(dressType(L.type, E.look), { ...L.o, wear: 0 });
   else if (E.kind === 'named'){
     const t = ENEMY_TYPES[E.foe], id = castId(E.name, E.mids && E.mids[0]), cast = lookById(id);
-    g = buildEnemyMesh({ ...t, ...(E.uniform || {}), ...(E.dress || {}) }, { look: id || undefined, seed: 7, wear: 0 });
+    const dress = E.dress || namedDress(E.name);
+    g = buildEnemyMesh({ ...t, ...(E.uniform || {}), ...(dress || {}) }, { look: id || undefined, seed: 7, wear: 0 });
     if (E.scale) g.scale.multiplyScalar(E.scale);
-    if (!cast && !E.dress && E.tint != null) g.userData.bodyMat.color.lerp(new THREE.Color(E.tint), 0.5);
+    if (!cast && !dress && E.tint != null) g.userData.bodyMat.color.lerp(new THREE.Color(E.tint), 0.5);
     if (E.form && g.userData.bladeGlow) g.userData.bladeGlow.material.color.setHex(masterBlade(g.userData.look, STANCES[E.form].blade));
   } else if (E.kind === 'warbringer'){
     g = buildEnemyMesh(ENEMY_TYPES.brute, { seed: 4, wear: 0.1 });

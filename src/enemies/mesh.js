@@ -697,7 +697,7 @@ export const facesOf = (t, v) => t.model === 'acolyte' ? ACOLYTES.map((_, i) => 
 /* a unit's LOOK (data/foe-looks.js): o.person, a whole look (a named escort); o.variant / o.face, a marking and one of
    detail.js FACES (the enemy lab); else one from its model's pool; else (clones, Mandalorians) the old marking roll */
 function resolveLook(t, o, rnd){
-  if (o.person) return { v: 0, ...o.person };
+  if (o.person || t.person) return { v: 0, ...(o.person || t.person) };
   const pool = lookPool(t.model);
   if (pool && o.lookIndex != null) return garbed(t, pool[o.lookIndex % pool.length]);
   if (pool && o.variant == null && o.face == null) return garbed(t, pool[Math.floor(rnd() * sideLooks(t, pool.length))]);
@@ -864,10 +864,25 @@ function rifle(k, t, w, long, gear = null){
   return g;
 }
 
+// the electrostaff, and both hands on it: a magnaguard's, or a Mandalorian's who fights with one
+function electrostaff(k, t, w){
+  const staff = k.slot('staff', k.root, [0.55, 1.5, 0.2], [0.3, 0, 0.5]);
+  // both hands on the grips, re-aimed every frame as the staff guards, spins and strikes (enemies/holds.js)
+  holdArm(k, w, 1, staff, [0, -0.3, 0], [0, -1, 0], { rx: 0.033, slot: 'offArmR', fore: 'metal', twist: 0.2, live: ['gripR', 'elbowR', 'handR'] });
+  holdArm(k, w, -1, staff, [0, 0.3, 0], [0, 1, 0], { rx: 0.033, slot: 'offArm', fore: 'metal', twist: -0.2, live: ['gripL', 'elbowL', 'handL'] });
+  k.add(loft([{ y:-0.95, w:0.065, d:0.065 }, { y:0.95, w:0.065, d:0.065 }], ngon(6)), 'metal', staff);
+  for (const s of [-1, 1]){
+    k.add(loft([{ y:0, w:0.1, d:0.1 }, { y:0.08, w:0.09, d:0.09 }], ngon(6)), 'black', staff, [0, 0.82*s, 0], [s < 0 ? PI : 0, 0, 0]);
+    k.add(shard(0.09, 0.26, 0.09), 'metal', staff, [0, 0.9*s, 0], [s < 0 ? PI : 0, 0, 0]);
+    k.glow(new THREE.SphereGeometry(0.1, 8, 6), t.eye, staff, [0, 1.02*s, 0], [0,0,0], { opacity: 0.55, scale: [1, 1.6, 1] });
+  }
+  for (const s of [-0.3, 0.3]) k.add(block(0.08, 0.08, 0.08, 0.35), 'leather', staff, [0, s, 0], [0,0,0], { outline: false });
+}
+
 // a body that usually carries a rifle (the clone, the battle droid), sent in with a blade in its hand
 const bladed = (t) => !t.ranged && (t.weapon === 'sword' || t.weapon === 'pike' || t.weapon === 'maul' || t.weapon === 'greatsword');
 // what those two hold is part of their bake, and which of its two weapons a brute has (every other model always holds the same thing)
-const heldKey = (t) => t.weapon === 'greatsword' ? '/greatsword' : t.model === 'clone' || t.model === 'b1' ? (bladed(t) ? '/' + t.weapon : t.model === 'b1' && t.ranged ? '/gun' : '') : '';
+const heldKey = (t) => t.weapon === 'greatsword' ? '/greatsword' : t.model === 'mandalorian' ? (t.weapon ? '/' + t.weapon : '') + (t.color2 != null || t.suit != null || t.cut ? '/' + JSON.stringify([t.color2, t.suit, t.cut]) : '') : t.model === 'clone' || t.model === 'b1' ? (bladed(t) ? '/' + t.weapon : t.model === 'b1' && t.ranged ? '/gun' : '') : '';
 
 // the Imperial cog as ONE glow mesh: a hex ring and six teeth
 let _cog = null;
@@ -904,6 +919,12 @@ function jetpack(k){
     k.add(loft([{ y:-0.2, w:0.12, d:0.12 }, { y:0.16, w:0.125, d:0.125 }, { y:0.22, w:0.1, d:0.1 }, { y:0.26, w:0.04, d:0.04 }], ngon(12)), 'armor', pack, [0.13*s, 0.02, -0.03]);
     k.add(loft([{ y:-0.07, w:0.06, d:0.06 }, { y:0.05, w:0.1, d:0.1 }], ngon(12)), 'metal', pack, [0.12*s, -0.24, -0.03], [PI, 0, 0]);
   }
+}
+
+// a raised fin over a Mandalorian's helmet, brow to nape, tallest behind the crown
+function beskarCrest(k, h, size){
+  const g = k.group(h); g.scale.setScalar(size);
+  k.add(plate([[-0.17,-0.05],[0.1,-0.03],[0.085,0.02],[-0.02,0.075],[-0.12,0.055],[-0.17,-0.01]], 0.03, 0.01), 'cloth', g, [0, 0.335, 0.0], [0, -PI/2, 0]);
 }
 
 // the Marshal's kama: dark armoured flaps at the hips and back, gold at the hem
@@ -983,17 +1004,7 @@ export const MODELS = {
       ? [[-0.3,0],[0.3,0],[0.36,-0.95],[0.26,-1.18],[0.14,-0.98],[0.02,-1.28],[-0.1,-1.02],[-0.22,-1.22],[-0.36,-1.0]]
       : [[-0.3,0],[0.3,0],[0.36,-1.2],[0.12,-1.32],[-0.12,-1.32],[-0.36,-1.2]], [0, 1.86, -0.21], 0.1, 0.014, torn ? 'rag' : 'cloth');
     if (!torn && !D) k.add(loft([{ y:1.62, w:0.58, d:0.38 }, { y:1.82, w:0.46, d:0.32 }, { y:1.9, w:0.28, d:0.24 }], SOFT_COLLAR), 'cloth');   // (the mantle sized to the FRAME's chest)
-    const staff = k.slot('staff', k.root, [0.55, 1.5, 0.2], [0.3, 0, 0.5]);
-    // both hands on the grips, re-aimed every frame as the staff guards, spins and strikes (enemies/holds.js)
-    holdArm(k, w, 1, staff, [0, -0.3, 0], [0, -1, 0], { rx: 0.033, slot: 'offArmR', fore: 'metal', twist: 0.2, live: ['gripR', 'elbowR', 'handR'] });
-    holdArm(k, w, -1, staff, [0, 0.3, 0], [0, 1, 0], { rx: 0.033, slot: 'offArm', fore: 'metal', twist: -0.2, live: ['gripL', 'elbowL', 'handL'] });
-    k.add(loft([{ y:-0.95, w:0.065, d:0.065 }, { y:0.95, w:0.065, d:0.065 }], ngon(6)), 'metal', staff);
-    for (const s of [-1, 1]){
-      k.add(loft([{ y:0, w:0.1, d:0.1 }, { y:0.08, w:0.09, d:0.09 }], ngon(6)), 'black', staff, [0, 0.82*s, 0], [s < 0 ? PI : 0, 0, 0]);
-      k.add(shard(0.09, 0.26, 0.09), 'metal', staff, [0, 0.9*s, 0], [s < 0 ? PI : 0, 0, 0]);
-      k.glow(new THREE.SphereGeometry(0.1, 8, 6), t.eye, staff, [0, 1.02*s, 0], [0,0,0], { opacity: 0.55, scale: [1, 1.6, 1] });
-    }
-    for (const s of [-0.3, 0.3]) k.add(block(0.08, 0.08, 0.08, 0.35), 'leather', staff, [0, s, 0], [0,0,0], { outline: false });
+    electrostaff(k, t, w);
     if (D){
       const h = k.bone('head', k.root, [0, 1.96, 0], [0,0,0], NECK), bare = k.dv === 2 || k.dv === 4;
       k.rig.head = h;
@@ -1321,16 +1332,20 @@ export const MODELS = {
     k.glow(new THREE.BoxGeometry(0.03, 0.08, 0.012), 0xb06aff, gl.parent, [0, -0.28, 0.075], [0,0,0], { opacity: 0.2, tag: 'signal[]', unique: true });
     helmet(k, 'marshal', t);
   },
-  // MANDALORIAN WARRIOR — a squadmate: beskar in its own colour, a cloth kama, a jetpack, a blaster rifle
+  // MANDALORIAN WARRIOR — a squadmate: beskar in its own colour, a cloth kama, a jetpack, a blaster rifle. A named one you
+  // fight (data/named-looks.js) has a staff or a pike instead, and its own cut (t.cut)
   mandalorian(k, t){
-    const w = 1;
+    const w = 1, C = t.cut || {};
+    const arms = (gear) => { if (t.weapon === 'staff') electrostaff(k, t, w); else if (bladed(t)){ sideArm(k, w, -1, [-0.12, 0, 0]); weaponArm(k, t, w); } else { rifle(k, t, w, false, gear); rifleSling(k, 0.85); } };
     if (dressed('mando')){   // the Mandalorian's own beskar (tools/blender/npc.py)
-      cape(k, [[-0.2,0],[0.2,0],[0.27,-0.5],[0.2,-0.56],[-0.2,-0.56],[-0.27,-0.5]], [0, 1.05, -0.17], 0.09, 0.014);   // the kama
-      k = outfitBody(k);
-      rifle(k, t, w, false, ['carbine']); rifleSling(k, 0.85);
+      if (!t.cut || C.cape) cape(k, [[-0.2,0],[0.2,0],[0.27,-0.5],[0.2,-0.56],[-0.2,-0.56],[-0.27,-0.5]], [0, 1.05, -0.17], 0.09, 0.014);   // the kama
+      k = outfitBody(k, C.build);
+      arms(['carbine']);
       jetpack(k);
-      outfitHead(k, t, 'mando', 'glass', 0.025);
-      dress(k, 'mando', ['base', 'helmet']);
+      const h = outfitHead(k, t, 'mando', 'glass', 0.025, 'helmet', C.build ? C.build.head : 1);
+      if (C.crest) beskarCrest(k, h, C.build ? C.build.head : 1);
+      dress(k, 'mando', ['base', 'helmet'], (key, P) => (C.bells === false && /^bell(rim)?[LR]/.test(P.name)) || (C.stalk === false && /^stalk/.test(P.name)) ? false : C.odd && P.name === 'bellL' ? 'armor2' : null, C.build);
+      if (C.cape === 'half' && dressed('boss')) dress(k, 'boss', ['halfcape'], () => 'cloth', C.build);
       return;
     }
     legs(k, w, { boot: 'leather' }); hips(k, w, { holster: true }); k = upper(k); torso(k, w, { pack: false }); pauldrons(k, w, 'armor', 0.9);
@@ -1338,7 +1353,7 @@ export const MODELS = {
     const pack = k.group(k.root, [0, 1.52, -0.28]);
     k.add(block(0.34, 0.44, 0.16, 0.3), 'armor2', pack);
     for (const s of [-1, 1]) k.add(loft([{ y:-0.2, w:0.12, d:0.12 }, { y:0.18, w:0.12, d:0.12 }, { y:0.24, w:0.06, d:0.06 }], ngon(8, PI/8)), 'metal', pack, [0.15*s, 0.02, -0.04]);
-    rifle(k, t, w, false); rifleSling(k, w);
+    arms();
     helmet(k, 'mandalorian', t);
   },
   /* THE IRON MAGISTRATE — the Mandalorian's final boss (boss/magistrate.js). A beskar
@@ -1479,7 +1494,7 @@ const SURFACE = { ...Object.fromEntries(['storm', 'purge', 'heavy', 'jet', 'riot
 function plateOf(t){
   const S = SURFACE[t.model];
   if (!S || !dressed(S[0])) return {};
-  return { armor: { c: t.color, ...S[1] }, armor2: { c: shade(t.color, 0.62), ...S[1] }, shield: { c: shade(t.color, 1.15), ...S[1] }, ...(S[0] === 'clone' ? { cloth: { c: t.cloth ?? 0x2f7fd6, r: 0.4, m: 0.45, kind: 5, side: THREE.FrontSide } } : {}) };
+  return { armor: { c: t.color, ...S[1] }, armor2: { c: t.color2 ?? shade(t.color, 0.62), ...S[1] }, shield: { c: shade(t.color, 1.15), ...S[1] }, ...(S[0] === 'clone' ? { cloth: { c: t.cloth ?? 0x2f7fd6, r: 0.4, m: 0.45, kind: 5, side: THREE.FrontSide } } : {}) };
 }
 
 export function buildEnemyMesh(t, o = {}){
@@ -1517,6 +1532,7 @@ export function buildEnemyMesh(t, o = {}){
   }, {
     armor: t.color, armor2: shade(t.color, 0.62), shield: shade(t.color, 1.15), ...plateOf(t), ...(SURFACE[t.model] === PLASTOID && dressed('clone') ? {} : { cloth: t.cloth ?? 0x3f382e }), mark: markColor(t.color),
     kitcloth: kitCloth(t.color), rag: t.rag ?? 0x5a2c22, gold: { c: t.trim ?? 0xc9a040, r: 0.35, m: 0.8 },
+    ...(t.suit != null ? { suit: t.suit } : {}),
     ...(F ? { skin: F.skin, hair: F.hair, beard: F.hair } : {}),
     ...(pal || {}),
   });
@@ -1542,7 +1558,7 @@ export function buildEnemyMesh(t, o = {}){
   u.look = look;       // a saber wielder's look (data/saber-cast.js): its blade colour, its side
   if (look && u.bladeGlow) u.bladeGlow.material.color.setHex(lookBlade(look));
   if (u.lids) u.lids.scale.y = LID_OPEN;   // a face's eyes rest open (enemies/upper.js faceLife blinks them)
-  u.holds = HOLDS[t.model] || null;
+  u.holds = HOLDS[u.staff ? 'magna' : t.model] || null;
   u.vis = vis;
   if (u.shield) u.shieldMat = u.shield.children[0].material;
   if (u.eye) u.eyeMat = u.eye.material || u.eye.children[0].material;

@@ -34,6 +34,7 @@ import { solveArm } from './anim/ik.js';
 import { poseGadget, gadgetLean, gunTucked } from './anim/gadgetpose.js';
 import { deadEyeAim } from './gunner-flow.js';
 import { saberPose, guardPose, swingPose, deflectPose, applySaberPose, releaseSaberPose, airGuard } from './anim/saber.js';
+import { runArmsOf, runRate } from './anim/runs.js';
 import { feetClearFloor, advanceGait, gaitLegs, gaitHipOffset, releaseGait } from './anim/gait.js';
 import { stepWeight, turnHips } from './anim/stride.js';
 import { stepAir, airLegs, airTip, airTurn, landDepth, landCurve, landStride } from './anim/air.js';
@@ -692,13 +693,13 @@ function animateArms(dt, dr, vis, R, st, planted, moving, ph, inten, gait){
     // JUDGEMENT pours from his free hand (both, holstered), MEND is that hand over his heart: the casting arms and the body are poseCast's
     // (anim/cast.js). With the saber out it stays in the hand, carried in the form's own run guard (Makashi: close and upright)
     if (!player.holstered && held){
-      guardPose(dt, R, held, grip, form, false, { y: 0, z: 0, off: 0, moving: false, fight: false }, airGuard(grip, form, 'run', held));
+      guardPose(dt, R, held, grip, form, false, { y: 0, z: 0, off: 0, moving: false, fight: false }, runArmsOf(held, grip, true));
       applySaberPose(R, held, true, dt);
     } else releaseSaberPose(R, dt);
     vis.rotation.y = dr(vis.rotation.y, 0, 12);
   } else if (held){
     // GUARD — each form holds its own recognizable ready guard, and its own block (data/poses.js)
-    const blocking = guardUp();
+    const blocking = guardUp() && !(player.flip && player.flip.evade);   // (the flip out of it is made with the blade, button held or not)
     // a moving hero isn't a statue — the guard rides the stride a little (the shape still reads)
     const sway = { y: moving && !blocking ? Math.sin(ph * 2) * 0.025 * inten : Math.sin(G.gt * 1.9) * 0.01,
                    z: moving && !blocking ? Math.sin(ph) * 0.04 * inten * gait.amp : 0,
@@ -706,10 +707,11 @@ function animateArms(dt, dr, vis, R, st, planted, moving, ph, inten, gait){
                    fight: !blocking && inCombat() };   // a guard can carry its free hand differently in a fight (offFight)
     // AGILITY guards: flips hug the hilt in or open the arms, the dive cocks or plunges the blade, the run carries it
     // the form's way with the free hand pumping against the stride (data/agility.js AIR_GUARDS)
-    const running = !isGunner() && moving && !planted && player.grounded && inten > 0.5, GS0 = player._gait || { ahead: 0 };
+    const running = !isGunner() && moving && !planted && player.grounded && inten > 0.5;
     const ag = !isGunner() ? castBlade() || jediAgilityArms(running, held, grip) : null;
+    const rr = runRate(dt, running && !!ag && ag.key === 'run');
+    if (ag && ag.key === 'run'){ ag.over = runArmsOf(held, grip, !running); ag.rate = rr; sway.y = sway.z = sway.off = 0; }   // each form's own run (data/form-runs.js)
     const over = ag && (ag.over || airGuard(grip, form, ag.key, held));
-    if (running && over){ const pump = GS0.ahead * inten; sway.z = pump * 0.1; sway.y += Math.max(0, pump) * 0.045; sway.off = -pump * 0.24 * ((stance().gait && stance().gait.amp) || 1); }
     // a bolt (or blow) just met the blade: the catch for where it arrived, then back into the guard
     const body = player.deflectAnim && !isGunner()
       ? deflectPose(dt, R, held, grip, form, player.deflectAnim)

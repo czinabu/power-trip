@@ -147,6 +147,13 @@ export function acroOff(R){
   player._acroOn = null;
 }
 
+// the trunk on the hips (the rig is mirrored: + turns and leans it to his free side, so his right is −)
+export function acroTrunk(R, fl, p){
+  const M = moveOf(fl), g = c => val(M, c, p);
+  const on = player._acroOn = { R, x: g('lean'), y: g('twist'), z: -g('side'), hx: g('nod') - g('lean') * 0.35, hy: g('look') };
+  R.torso.rotation.x += on.x; R.torso.rotation.y += on.y; R.torso.rotation.z += on.z; R.head.rotation.x += on.hx; R.head.rotation.y += on.hy;
+}
+
 /* The body at p of its move, turned about its middle and set down where the floor lets it. `lowest(R, vis)` is how far the
    lowest part of him is over his boots' level (anim/agility.js). */
 export function acroBody(dt, vis, R, fl, p, lowest){
@@ -163,9 +170,7 @@ export function acroBody(dt, vis, R, fl, p, lowest){
     if (!f.q) f.q = new THREE.Quaternion().setFromEuler(_e.set(f.x, f.y, f.z));
     if (o > 0){ vis.quaternion.slerp(f.q, o); vis.position.x += (f.px - vis.position.x) * o; vis.position.y += (f.py - vis.position.y) * o; vis.position.z += (f.pz - vis.position.z) * o; }
   }
-  // the trunk on the hips (the rig is mirrored: + turns and leans it to his free side, so his right is −)
-  const on = player._acroOn = { R, x: g('lean'), y: g('twist'), z: -g('side'), hx: g('nod') - g('lean') * 0.35, hy: g('look') };
-  R.torso.rotation.x += on.x; R.torso.rotation.y += on.y; R.torso.rotation.z += on.z; R.head.rotation.x += on.hx; R.head.rotation.y += on.hy;
+  acroTrunk(R, fl, p);
   // onto the floor: his lower boot, or whatever is lowest, held on it
   const over = player.grounded ? 0 : Math.max(0, player.group.position.y - (player.groundY || 0)), near = 1 - smooth((over - 0.05) / 0.35);
   const foot = g('foot') * near, hug = g('hug') * near;
@@ -194,7 +199,7 @@ export function acroBody(dt, vis, R, fl, p, lowest){
 const SETTLE = 0.26, KNEE = 0.08;
 export function acroSettleOff(vis){ if (player._acroSink){ vis.position.y -= player._acroSink; player._acroSink = 0; } }
 export function acroSettle(dt, R, vis){
-  const fl = player.flip;
+  const fl = player.flip || (player._stage && !player._stage.light ? player._stage : null);
   if (fl){   // (and all through it, the blend out of the last pose never puts a boot or a knee under the floor)
     player._acroOut = fl.acro ? SETTLE : 0;
     if (!fl.acro || !player.grounded) return;
@@ -205,7 +210,7 @@ export function acroSettle(dt, R, vis){
     return;
   }
   if (!(player._acroOut > 0)) return;
-  if (!player.grounded || player.slamming || player.mantle || player.hang || player.ride){ player._acroOut = 0; return; }
+  if (!player.grounded || player.slamming || player.slamLandT > 0 || player.mantle || player.hang || player.ride){ player._acroOut = 0; return; }
   const k = smooth(player._acroOut / SETTLE * 1.6); player._acroOut -= dt;
   vis.updateWorldMatrix(true, true);
   const y0 = player.group.position.y; let low = Infinity;

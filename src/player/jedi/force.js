@@ -198,7 +198,7 @@ export function forceSlam(){
     player.vel.addScaledVector(fwd(), 3);
   } else player.vy = Math.max(player.vy * 0.3, 3);   // in the air: the climb stalls and hangs a beat
   // a dive out of a double jump arms the big wave (rank II); read now, since landing clears doubleJumped
-  player.slamBig = !!player.doubleJumped && A.bigWave > 0;
+  player.slamBig = (!!player.doubleJumped || !!player.leap) && A.bigWave > 0;   // (or out of a held Force jump: jedi/leap.js)
   player.slamming = true;
   player.slamWind = leap ? SLAM_WIND.leap : SLAM_WIND.air;
   if (leap) player.flip = null;

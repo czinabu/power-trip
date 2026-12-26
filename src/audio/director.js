@@ -76,6 +76,7 @@ function ensureLoops(){
                    lfo: { r: 5.3, d: 600 }, trem: { r: 68, d: 0.85 }, drive: 0.9, verb: 0.1 });
   L.grindLow = sloop({ base: 92, layers: [{ f: 92 }, { f: 92.4, det: -8, g: 0.7 }, { type: 'square', f: 184, g: 0.45 }, { type: 'square', f: 46, g: 0.3 }],
                       filt: { f: 1600, q: 0.9 }, lfo: { r: 7.1, d: 300 }, trem: { r: 34, d: 0.35 }, drive: 1, verb: 0.08 });
+  L.air = loop({ base: 1, layers: [{ noise: 'pink' }], filt: { type: 'bandpass', f: 500, q: 0.8 } });   // the air past a Jedi in a held Force jump
   L.jet = loop({ base: 50, layers: [{ noise: 'brown', g: 1.6 }, { noise: 'pink', g: 0.5 }, { f: 50, g: 0.12 }],
                  filt: { f: 500, q: 0.6 }, lfo: { r: 11, d: 90 } });
   L.flame = loop({ base: 60, layers: [{ noise: 'pink', g: 1 }, { noise: 'brown', g: 1.2 }],
@@ -228,6 +229,10 @@ export function updateAudio(dt){
   }
 
   // ── jetpack + flamethrower ──
+  if (L.air){
+    const v = playing && player.leap ? Math.min(1, Math.hypot(player.vy, player.moveVel.x * 0.5, player.moveVel.z * 0.5) / 20) : 0;
+    L.air.set(v * v * 0.16, 320 + v * 1500, 0, v > 0 ? 0.07 : 0.12);
+  }
   if (L.jet){
     const k = !playing || !isGunner() ? 0 : player.boosting ? 1.25 : player.jetActive ? 1 : player.hovering ? 0.45 : 0;
     L.jet.set(k * 0.16, 400 + k * 1300, 0, k > 0 ? 0.05 : 0.12);

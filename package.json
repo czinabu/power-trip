@@ -64,6 +64,7 @@
     "smoke:moments": "node tools/smoke/moments.mjs",
     "smoke:coop-moments": "node tools/smoke/coop-moments.mjs",
     "smoke:factions": "node tools/smoke/factions.mjs",
+    "smoke:brutes": "node tools/smoke/brutes.mjs",
     "smoke:routes": "node tools/smoke/routes.mjs",
     "smoke:coop-routes": "node tools/smoke/coop-routes.mjs",
     "smoke:coop-factions": "node tools/smoke/coop-factions.mjs",

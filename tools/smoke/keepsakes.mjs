@@ -47,6 +47,7 @@ try {
   await page.goto(pathToFileURL(path.join(root, 'dist/index.html')).href, { timeout: 120000 });
   await page.waitForFunction(() => window.GAME && GAME.G && document.body.classList.contains('booted'), null, { timeout: 90000, polling: 200 });
   await page.evaluate(() => { GAME.gfx.composer.render = () => {}; GAME.gfx.renderer.render = () => {}; });
+  await page.click('#readcard.open .rc-go');   // (a touch screen is told first that it needs a controller: ui/first-card.js)
 
   const missing = await page.evaluate(list => list.filter(g => { const c = GAME.keepsakes.shot('jedi', g, 32); return !c; }), [...gears]);
   check(!missing.length, `every one of the ${gears.size} objects has a model` + (missing.length ? ': not ' + missing.join() : ''));

@@ -11,7 +11,7 @@ import { fileURLToPath, pathToFileURL } from 'url';
 import path from 'path';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), E = process.env;
 const out = process.argv[2] || 'force-film', FORMS = (process.argv[3] || 'niman').split(',');
-/* frames filmed, [[frame, what]...] ('+k' / '-k' a key down or up, 'lmb', '+rmb'), how many foes stand ahead, frames run first with W down */
+/* frames filmed, [[frame, what]...] ('+k' / '-k' a key down or up, 'lmb', '+lmb', '+rmb'), how many foes stand ahead, frames run first with W down */
 const MOVES = {
   push:    [44, [[2, '+f'], [5, '-f']], 3],
   pull:    [50, [[2, '+c'], [5, '-c']], 3],
@@ -33,7 +33,7 @@ const MOVES = {
   uppush:  [44, [[1, 'up'], [2, '+f'], [5, '-f']], 0],
   spear:   [50, [[1, 'teach:spear'], [2, '+f'], [5, '-f']], 3],   // the masters' ways (data/teachings.js)
   breath:  [90, [[1, 'teach:breath'], [2, '+v'], [5, '-v'], [50, '+v'], [53, '-v']], 3],
-  circle:  [90, [[1, 'teach:circle'], [2, '+rmb'], [6, 'lmb'], [10, '-rmb']], 2],
+  circle:  [150, [[1, 'teach:circle'], [2, '+rmb'], [6, '+lmb'], [10, '-rmb'], [126, '-lmb']], 2],
   dash:    [50, [[2, '+Shift'], [5, '-Shift']], 0, 30],
 };
 const DO = (process.argv[4] || Object.keys(MOVES).join(',')).split(',');
@@ -81,6 +81,7 @@ await page.evaluate(({ hands }) => {
     else if (w === 'up') G.pitch = -0.55;
     else if (w === 'lmb'){ btn(0, true); taps.push([3, () => btn(0, false)]); }
     else if (w === '+rmb' || w === '-rmb') btn(2, w[0] === '+');
+    else if (w === '+lmb' || w === '-lmb') btn(0, w[0] === '+');
     else key(w.slice(1), w[0] === '+');
   };
   const step = () => { p.lastHurt = G.gt; p.stam = 100; if (full){ p.force = 100; p.hp = Math.max(p.hp, 100); for (const k in p.cds) p.cds[k] = 0; } __step(); G.yaw = 0;

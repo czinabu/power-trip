@@ -95,9 +95,9 @@ await page.evaluate(({ hands }) => {
     if (M.jump){ key(' ', true); for (let i = 0; i < 3; i++) step(); key(' ', false); for (let i = 0; i < 9; i++) step(); }
     const g = p.group.position, floor = p.groundY || 0, cols = Math.ceil(M.n / every), imgs = [], across = M.hold === 'd' || M.hold === 'a';
     cv.width = cell * cols; cv.height = cell * 2; one.width = 800; one.height = 400;
-    const views = v => { const c = camera, h = g.y - floor, m = floor + 1.25 + h;
+    const views = v => { const c = camera, h = g.y - floor, m = floor + (M.jump ? 1.6 : 1.25) + h;
       if (v) c.position.set(g.x + 0.9, m + 0.9, g.z - 5); else if (across) c.position.set(g.x - 1.2, m + 0.3, g.z + 5); else c.position.set(g.x - 5, m + 0.3, g.z + 1.2);
-      c.lookAt(g.x, m, g.z); c.fov = 38; c.aspect = 1; c.updateProjectionMatrix(); c.updateMatrixWorld(true); };
+      c.lookAt(g.x, m, g.z); c.fov = M.jump ? 52 : 38; c.aspect = 1; c.updateProjectionMatrix(); c.updateMatrixWorld(true); };
     const was = joints.map(j => j.quaternion.clone()); const pts = [R.armL.el, R.armR.el, R.armL.wr, R.armR.wr], lp = pts.map(j => R.torso.worldToLocal(j.getWorldPosition(new V()))); let fl = 0, flAt = '', snap = 0, snapAt = '', low = 9, lowAt = 0, flipT = 0;
     for (let i = 0; i < M.n; i++){
       if (i === 0 && !M.fight) calm = 2;   // (the press is read against the frame before it)

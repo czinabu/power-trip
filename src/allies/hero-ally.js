@@ -106,7 +106,7 @@ function heroRoll(a, side){
 }
 function heroFlip(a){
   const H = a.hb, F = HERO_MOVES.jedi.flip;
-  asStandIn(H.S, () => launchFlip({ ...flipStyle('evade', 'fwd'), t: 0, dur: F.dur, side: 1 }, 'fwd'));
+  asStandIn(H.S, () => launchFlip({ ...flipStyle('double'), t: 0, dur: F.dur, side: 1 }, 'fwd'));   // (the form's own leap: data/acrobatics.js)
   H.vy = F.vy; H.S.state.grounded = false;
   note(H, ACT.flip);
 }

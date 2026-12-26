@@ -23,7 +23,7 @@ export const HERO_MOVES = {
     // FORCE PUSH: when at least `min` of the rank and file stand within `range` m, in front (cos > `cone`), a palm throws
     // them back: `dmg` and a shove of `knock`, every `every` seconds
     push: { every: [7, 11], range: 6.5, cone: 0.5, min: 2, dmg: 10, knock: 15, cast: 0.38 },
-    // the form's evade flip (data/agility.js) to cover ground: running at least `speed` m/s, every `every` seconds
+    // the form's leap (data/acrobatics.js) to cover ground: running at least `speed` m/s, every `every` seconds
     flip: { speed: 5.2, every: [4, 7], vy: 6.2, dur: 0.6 },
   },
   mando: {

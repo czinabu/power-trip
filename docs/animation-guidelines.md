@@ -223,11 +223,36 @@ Dashes, jumps, flips, the Force leap and glide, slam dives, landings and the run
 too. Speeds, durations, i-frames and hitboxes stay in `data/config.js`, `data/mando.js` and `player/movement.js`; the
 body move for each lives in `src/data/agility.js` and is posed by `src/player/anim/agility.js`.
 
+**The Jedi's double jump, dash and duel roll** are keyed whole-body moves, one of each per form and direction, in
+`src/data/acrobatics.js` (its header explains the channels), drawn by `src/player/anim/acro.js`. Each is written from what
+the form's masters do: what the feet do, what the blade is for, and how he ends. Rules they keep:
+
+- Something changes all the way through: no pose is held from take-off to landing.
+- The blade has a job in every key (it leads, trails, shields, whirls), and both hands have a named place (`ARMS`).
+- A roll BACK never somersaults: SHIFT with no key rolls back, toward the camera. A dash back may.
+- Turns are whole by the end, sideways moves are written going right, and a move on the ground ends with `foot: 1`.
+- Soresu's guard is really up through its duel steps, so there the block holds the blade and only the body is keyed.
+
+| Form | Double jump | Dash forward / side / back |
+|---|---|---|
+| I Shii-Cho | the Wide Turn: open like a star, once round | driving bound / star leap / spring back, sweeping |
+| II Makashi | the Count's Leap: one slow, straight somersault | fleche / inquartata / upright retreat |
+| III Soresu | tight tuck in a wheeling blade, down in Obi-Wan's guard | low glide behind one circle / shoulder slip / slide into the guard |
+| IV Ataru | the Corkscrew: laid-out somersault, two twists | front aerial / butterfly / back layout |
+| V Djem So | the Hammer: bent back like a bow, thrown over | shoulder charge / heavy bound / braced skid |
+| V Shien | the Barrel Roll, laid flat | drill / heel sweep / three-point skid |
+| VI Niman | the Swan: a long arch folded over the top | palm-led glide / open whirl / Force shove |
+| VII Juyo | the Saw: two somersaults behind the blade | all but on all fours / whipped off-axis turn / snatched back tuck |
+| VII Vaapad | the Spire: straight up, twice round | one stride, knee first / crossing step / straight back, one wrist turn |
+| Saber staff | split somersault, the staff whirling | front handspring / aerial / back handspring |
+| Jar'Kai | the Wings: a ball behind crossed blades, burst open | dart, arms folded / two-bladed whirl / back flip, blades spread |
+
+Film and measure them with `node tools/shots/acro-film.mjs <out> [forms] [moves]` (boots under the floor, joints and
+elbows that jump; also cuts and slams pressed mid-move, the saber holstered, and the other grips).
+
 | Move | IV · Ataru | VI · Niman | V · Djem So |
 |---|---|---|---|
-| Dash (Shift) | butterfly twist to the side, tuck flips forward/back | a smooth spin dodge, arms open | no spin: a low, driven slide, hips sunk |
 | Tap jump | tucks and turns a full twist | knee drive, tuck, reach | a short, heavy hop |
-| Double jump | front flip with a full twist | clean layout front flip | flipless Force leap, blade cocked overhead |
 | Guard + jump evade | back layout full, twisting handspring, no-hands aerial | single back/front/side flips, open arms | tight, heavy tucks, blade held high |
 | Force leap / glide | hurdler's leap, cat crouch, blade trailing | upright float, off palm steadying | blade up overhead, ready to bring it down |
 | Slam (X) | blade-first plunge, lands kneeling on it | palm-first Force landing | overhead hammer smashed into the ground |

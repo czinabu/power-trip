@@ -1,5 +1,5 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
-// AGILITY — how each form (and the Mando) moves through dashes, jumps, flips, dives and landings.
+// AGILITY — how each form (and the Mando) moves through jumps, evades, wall kicks, dives and landings.
 //
 // Pure presentation: the moves keep their speeds, durations, i-frames and hitboxes (data/config.js, data/mando.js,
 // player/movement.js). This only says what the body does while they play out (docs/animation-guidelines.md).
@@ -14,10 +14,7 @@
 //   twist and spin are WHOLE turns (1, 2): the body must land facing the way it took off. A half turn leaves the hero
 //   landing backwards, which the game then has to turn back round (anim/agility.js settleYaw).
 //
-// `roll` is the ground ROLL, the duel dodge on SHIFT in a fight (player/mobility.js, tuning in data/mobility.js): it
-// stays on the ground, so a negative lift keeps a somersault low (a shoulder roll) and the rest are sidesteps. A roll
-// BACK never somersaults: SHIFT with no key rolls back, toward the camera, and a back roll turned the hero upside
-// down right in front of it. Every form steps, slides or hops back upright instead.
+// The Jedi's second jump, dash and duel roll are not here: each is a keyed move of its own (data/acrobatics.js).
 
 /* ---------------- JEDI — per form ---------------- */
 export const AGILITY = {

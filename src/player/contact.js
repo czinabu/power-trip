@@ -2,9 +2,12 @@
 /* BODY CONTACT — a hero who attacks is stopped by the body he attacks. A cut's step, a punch's lunge, a momentum strike
    and a held W all used to carry him on through the foe and out the other side. While a blow is under way (CONTACT.after
    s past it too) every standing foe holds him off at its body's edge plus CONTACT.gap: he slides round it, never through.
-   A foe that has stepped in on him eases him back instead of shoving him. A dodge, a roll, a slide, a vault or a jump
-   over a foe still goes where it went, and so does plain walking (until he strikes: the foe he hit then holds him for as
-   long as he goes on pushing at it).
+   A foe that has stepped in on him eases him back instead of shoving him.
+
+   A foe is just as solid to a hero who only walks, runs, jumps or flies into it (CONTACT.walk, a little nearer than a blow
+   is struck from): he stops, or slides round it. It never moves him, though: the foe is the one who gives room
+   (enemies/heroroom.js). His way out of a crowd is a dodge, a roll, a slide, a vault or a jump over their heads: those go
+   through as ever, and one that ends inside a body is let out of it (CONTACT.leave).
 
    A finisher that ends BEHIND its foe (data/finishers.js travel: 'past') goes round the body on a curve, unless it leaps
    over it. Every foe, the bosses and a duel's other fighters count, in every mode; only the hero is moved.
@@ -17,12 +20,17 @@ import { bodyRadius } from '../enemies/bodyshape.js';
 import { duelHooks } from '../game/duel-hooks.js';
 import { TROOPER } from '../data/trooper.js';
 import { CONTACT } from '../data/movement.js';
+import { MOBILITY } from '../data/mobility.js';
 import { spotBlocked } from '../world/collision.js';
 
 const FLOORED = { knockdown: 1, getup: 1, ragdoll: 1, fade: 1, spawn: 1 };
-let x0 = 0, z0 = 0, blowAt = -9;
+let x0 = 0, z0 = 0, blowAt = -9, freeAt = -9;
 
 const striking = p => p.atkT > 0 || p.meleeT > 0 || p.palmT > 0 || p.kickT > 0 || p.darkT > 0 || p.bashCd > TROOPER.bash.cd - CONTACT.bash;
+/* a move that goes past a body, not up to it: a dash or roll, the grapple's reel, the aerial cut, a blow that throws him back */
+const rolling = p => (p.dodgeKind === 'roll' || p.dodgeKind === 'dive') && G.gt >= (p.rollAt ?? -9) && G.gt - (p.rollAt ?? -9) < MOBILITY.roll.time;
+export const passing = (p = player) => !!(p.dashT > 0 || rolling(p) || p.flip || p.slideT > 0 || p.slamming || p.airCut || p.airDive || p.thrown || p.grappleActive || p.ride
+  || p.clinch || p.saberLock || p.hang || p.mantle || p.wallRun || p.meleeKind === 'dive' && p.meleeT > 0);
 
 // where he stood before this frame's movement
 export function contactBefore(pp){ x0 = pp.x; z0 = pp.z; }
@@ -33,26 +41,36 @@ export function contactAfter(dt, pp){
   if (striking(p)) blowAt = G.gt; else if (blowAt > G.gt) blowAt = -9;   // (the clock starts over with a new run)
   const K = shared.finale;
   if (dt > 0 && K && K.clear > 0 && K.group && (!p.fin || p.fin.spent) && !p.downed) apart(dt, pp, K.group.position, K.clear - CONTACT.gap, K.clearPace);
-  if (!(dt > 0) || G.gt - blowAt > CONTACT.after || G.cutscene) return;
+  if (!(dt > 0) || G.cutscene || p.downed) return;
+  if (freeAt > G.gt) freeAt = -9;
+  const free = passing(p);
+  if (free || !p.grounded) freeAt = G.gt;
+  if (G.gt - blowAt > CONTACT.after){ if (!free) eachBody(p, null, (at, r) => walkInto(dt, pp, at, r)); return; }
   if (p.flip || p.slideT > 0 || p.slamming || p.clinch || p.saberLock || p.hang || p.mantle || p.wallRun || p.airDive || p.meleeKind === 'dive' && p.meleeT > 0) return;
   const b = p.atkT > 0 && p.swing && p.swing.finBeat;
   const past = b && b.travel === 'past' ? p.fin && p.fin.e : null;
   if (past && past.group && !past.dead){ if (!(b.hop > CONTACT.over)) goRound(p.swing, past, pp); }
+  eachBody(p, past, (at, r) => apart(dt, pp, at, r));
+}
+
+// every standing body that is in his way: the foes, a boss, a duel's other fighters
+function eachBody(p, past, f){
+  const pp = p.group.position;
   for (const e of enemies){
     if (e === past || e.dead || (e.converted && !e.beaten) || FLOORED[e.state] || (e.t && e.t.fly)) continue;
-    apart(dt, pp, e.group.position, bodyRadius(e, pp));
+    f(e.group.position, bodyRadius(e, pp));
   }
   const B = shared.boss;
-  if (B && B.hp > 0 && B !== past) apart(dt, pp, B.group.position, CONTACT.boss);
-  if (G.duel && duelHooks.bodies) for (const d of duelHooks.bodies()) apart(dt, pp, d.pos, d.r);
+  if (B && B.hp > 0 && B !== past) f(B.group.position, CONTACT.boss);
+  if (G.duel && duelHooks.bodies) for (const d of duelHooks.bodies()) f(d.pos, d.r);
 }
 
 // walk: he isn't eased back out of it, he walks out (m/s), unless his back is to something
-function apart(dt, pp, at, r, walk = 0){
-  const reach = r + CONTACT.gap;
+function apart(dt, pp, at, r, walk = 0, afoot = false){
+  const reach = r + (afoot ? CONTACT.walk : CONTACT.gap);
   if (Math.abs(pp.y - at.y) > CONTACT.high) return;
   const ax = x0 - at.x, az = z0 - at.z, d0 = Math.hypot(ax, az), sx = pp.x - x0, sz = pp.z - z0;
-  if (Math.hypot(pp.x - at.x, pp.z - at.z) < reach + CONTACT.touch && Math.hypot(sx, sz) > 1e-4) blowAt = G.gt;   // (while he goes on pushing at it, it goes on holding)
+  if (!afoot && Math.hypot(pp.x - at.x, pp.z - at.z) < reach + CONTACT.touch && Math.hypot(sx, sz) > 1e-4) blowAt = G.gt;   // (while he goes on pushing at it, it goes on holding)
   let nx, nz;
   if (d0 >= reach){
     // he came in from outside: his step goes as far as the body's edge, and what is left of it slides along the edge
@@ -70,7 +88,7 @@ function apart(dt, pp, at, r, walk = 0){
     if (d0 > 0.05){ nx = ax / d0; nz = az / d0; } else { nx = -Math.sin(player.faceYaw); nz = -Math.cos(player.faceYaw); }
     const front = nx * Math.sin(player.faceYaw) + nz * Math.cos(player.faceYaw) < 0;
     const out = sx * nx + sz * nz, go = walk && reach - d0 > CONTACT.touch && player.grounded && !spotBlocked(pp.x + nx * 0.4, pp.z + nz * 0.4, 0.5);
-    const need = Math.min(reach - d0, walk ? go ? walk * dt : 0 : front ? CONTACT.ease * dt : 0);
+    const need = Math.min(reach - d0, walk ? go ? walk * dt : 0 : (afoot ? G.gt - freeAt < CONTACT.leave : front) ? CONTACT.ease * dt : 0);
     if (out < need){ pp.x += nx * (need - out); pp.z += nz * (need - out); }
     if (go){ player.moveVel.x = nx * walk; player.moveVel.z = nz * walk; }   // (which is what his legs go by: player/animation.js)
   }
@@ -79,6 +97,9 @@ function apart(dt, pp, at, r, walk = 0){
   const tr = player.atkT > 0 && player.swing && player.swing.travel;
   if (tr && tr.done < 1){ const into = -(tr.x * nx + tr.z * nz); if (into > 0){ tr.x += nx * into; tr.z += nz * into; } }
 }
+
+// not striking: the same hold, nearer in, and he is only moved out of a body that a dodge or a fall has just left him in
+const walkInto = (dt, pp, at, r) => apart(dt, pp, at, r, 0, true);
 
 // a pass that ends behind the foe: bent out round its body, on the side it already leans to, and back onto its line
 function goRound(sw, e, pp){

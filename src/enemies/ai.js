@@ -51,6 +51,7 @@ import { BUBBLE } from '../data/duel-bubble.js';
 import { hooks } from '../net/run.js';
 import { coverSteer, vsTrooper, heroExposedFrom, suppSlow } from './coverfight.js';
 import { dangerSteer } from './danger.js';
+import { heroRoom } from './heroroom.js';
 import { CIV, CIV_TUNE, civSteer, civSeparate, civTarget } from '../game/civilians.js';
 import { flungPose, flungLegs, slumpDead } from './flung.js';
 import { FLUNG } from '../data/room-react.js';
@@ -934,6 +935,7 @@ export function updateEnemies(dtAll){
     // height is then applied so they STAND on the surface underfoot (flat floor = 0). Tall sheer crates still block.
     if (e.rails && e.state === 'sig' && !e.dead){ if (e.flyY != null) g.position.y = e.flyY; }   // (running from somebody: its route takes it over things, game/runner.js)
     else if (!e.dead && !e.t.fly && e.state !== 'ragdoll' && e.state !== 'knockdown' && e.state !== 'fade' && e.state !== 'spawn' && e.state !== 'leap' && e.state !== 'grasped'){
+      heroRoom(e, dt);   // (nor through a hero: enemies/heroroom.js)
       if (CIV.list.length) civSeparate(g, 0.7 * (e.t.scale || 1));   // (never through someone being got out: game/civilians.js)
       const wx = g.position.x, wz = g.position.z;
       const sup = collideSolids(g.position, 0.7 * (e.t.scale || 1), true);

@@ -14,6 +14,7 @@ import { DEFAULT_LOADOUT, STARTING_FORMS, cleanLoadout, migrateForm } from '../d
 import { clearMeditation } from './meditation.js';
 import { MANDO_WEAPONS, RUN_KIT, cleanKit } from '../data/mando.js';
 import { flushToDisk } from '../engine/save-files.js';
+import { bringPractice } from './upgrades.js';
 
 /* PROGRESS lives in localStorage keys spread across the game (campaign/mission/training wins, bests, the customizer's
    look, the sandbox's picks). A slot copies those keys, so loading one puts every mode's locks and ticks back exactly.
@@ -80,6 +81,7 @@ export function restoreRun(run){
   G.powerLv = clone(run.powerLv) || {}; G.mastery = clone(run.mastery) || {}; G.seenTypes = clone(run.seenTypes) || {};
   G.masteryUse = clone(run.masteryUse) || {};
   G.forceLevel = run.forceLevel || 1; G.formRank = clone(run.formRank) || {}; G.formUse = clone(run.formUse) || {}; G.formSince = clone(run.formSince) || {}; G.gunRank = clone(run.gunRank) || {}; G.gunUse = clone(run.gunUse) || {}; G.gunMoves = clone(run.gunMoves) || {};   // (an older save: level 1, recomputed by checkUnlocks on load)
+  bringPractice();   // (and what this hero has practised in every other mode since: game/practice.js)
   G.xpPoints = run.xpPoints;   // (undefined on an older save: game/upgrades.js starts counting from its XP)
   G.boonOffer = null; G.boonPicked = false;
   Object.assign(player.up, clone(run.up));

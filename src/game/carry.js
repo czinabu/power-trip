@@ -7,9 +7,10 @@
 
 import { G } from '../state.js';
 import { checkUnlocks, missionFormRanks } from './flow.js';
-import { autoLoadout } from './meditation.js';
+import { carriedLoadout } from './meditation.js';
 import { setLoadout } from '../player/jedi/stance.js';
 import { setKit } from './armory.js';
+import { trooperSquad } from '../allies/squad.js';
 import { bestKit } from '../data/mando.js';
 import { storyCarries, zoneFork } from './zone-gate.js';
 import { refreshSandboxScope } from './sandbox-unlocks.js';
@@ -22,7 +23,8 @@ export function carryStoryKit(){
     const kept = zoneFork();   // (Form VII: the one this Jedi kept, once they're past the chapter that offers it)
     if (kept){ G.formFork = kept; (G.stanceUnlocked = G.stanceUnlocked || {})[kept] = true; }
     checkUnlocks();
-    if (G.hero === 'jedi'){ missionFormRanks(); setLoadout(autoLoadout()); }   // (each form at the rank it has earned, the best three slotted)
+    if (G.hero === 'jedi'){ missionFormRanks(); setLoadout(carriedLoadout()); }   // (each form at the rank it has earned, in the three this Jedi carries)
     if (G.hero === 'mando') setKit(bestKit());
+    if (!G.hub) trooperSquad();   // (the clones that kit adds, called in together)
   } finally { G.kitQuiet = was; }
 }

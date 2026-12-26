@@ -29,6 +29,7 @@
     "smoke:pathing": "node tools/smoke/pathing.mjs",
     "smoke:saves": "node tools/smoke/saves.mjs",
     "smoke:apprentice": "node tools/smoke/apprentice.mjs",
+    "smoke:one-save": "node tools/smoke/one-save.mjs",
     "smoke:save-carry": "node tools/smoke/save-carry.mjs",
     "smoke:coop-run": "node tools/smoke/coop-run.mjs",
     "smoke:coop-choice": "node tools/smoke/coop-choice.mjs",

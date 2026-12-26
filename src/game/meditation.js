@@ -47,6 +47,29 @@ const known = () => Object.keys(FORMS).filter(id => FORMS[id].ready && stanceUnl
 // a lone mission: the three most advanced forms its kit teaches
 export const autoLoadout = () => cleanLoadout(known().reverse());
 
+/* THE THREE YOU CARRY, once per save: what was last chosen anywhere (a chapter's meditation, the forms page before a
+   mission or between waves) is what the hub, survival, the zones and a mission start with. A slot saved as '' was emptied
+   on purpose (the ✕ on a slot): it stays empty. A null (a pick from before a form was learned) takes the most advanced
+   learned form not yet in, so there are three when three are known */
+export const CARRY_KEY = 'sw_mission_forms';   // (its name from when only missions asked)
+export function savedPick(key, fallback, known){
+  let list = fallback;
+  try { const v = JSON.parse(localStorage.getItem(key)); if (Array.isArray(v)) list = v; } catch(e){}
+  const cleared = Array.from({ length: LOADOUT_SLOTS }, (_, i) => list[i] === '');
+  list = cleanLoadout(list).map(id => id && known.includes(id) ? id : null);
+  if (!list.some(Boolean)){ list[0] = STARTING_FORMS[0]; cleared[0] = false; }
+  const open = () => list.findIndex((id, i) => !id && !cleared[i]);
+  for (const id of known.slice().reverse()){
+    const at = open(); if (at < 0) break;
+    if (list.includes(id)) continue;
+    const next = list.slice(); next[at] = id;
+    const clean = cleanLoadout(next); if (clean.includes(id)) list = clean;   // (one Form V, one Form VII)
+  }
+  return { loadout: list, cleared };
+}
+export const carriedLoadout = () => savedPick(CARRY_KEY, autoLoadout(), known()).loadout;
+const rememberThree = () => { try { localStorage.setItem(CARRY_KEY, JSON.stringify(G.loadout)); } catch(e){} };
+
 export function queueMeditation(ids){
   if (!formsTaught()) return;
   for (const id of ids) if (!pending.includes(id)) pending.push(id);
@@ -88,7 +111,7 @@ export function repickForms(list){
   const next = cleanLoadout(list);
   if (!next.some(Boolean)) next[0] = STARTING_FORMS[0];
   if (next.every((id, i) => id === G.loadout[i])) return;
-  setLoadout(next); setStanceHud();
+  setLoadout(next); setStanceHud(); rememberThree();
   autosave('form', { notAtClose: true });
 }
 
@@ -220,7 +243,7 @@ function clearSlot(i){
 function rise(){
   if (!draft) return;
   if (!draft.some(Boolean)) draft[0] = STARTING_FORMS[0];
-  setLoadout(draft); draft = null; phase = null; learnedNow = [];
+  setLoadout(draft); draft = null; phase = null; learnedNow = []; rememberThree();
   autosave('form', { notAtClose: true });
   setStanceHud();
   close();
@@ -251,7 +274,7 @@ function train(id){
   const learned = learnedNow.slice();
   draft = draft || G.loadout.slice();
   for (const f of learned) if (!draft.includes(f) && draft.includes(null)) draft = cleanLoadout(draft.map((d, i) => i === draft.indexOf(null) ? f : d));
-  setLoadout(draft); draft = null; phase = null; learnedNow = []; cards = [];
+  setLoadout(draft); draft = null; phase = null; learnedNow = []; cards = []; rememberThree();
   setStanceHud();
   close(true);
   trainHook(id);

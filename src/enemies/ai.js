@@ -931,7 +931,8 @@ export function updateEnemies(dtAll){
     // grounded, living foes can't walk through solid pillars/crates — they path around (skip while airborne-knocked /
     // flying). climb=true lets them MOUNT shallow steps (the temple dais) so they pursue you up it; the support
     // height is then applied so they STAND on the surface underfoot (flat floor = 0). Tall sheer crates still block.
-    if (!e.dead && !e.t.fly && e.state !== 'ragdoll' && e.state !== 'knockdown' && e.state !== 'fade' && e.state !== 'spawn' && e.state !== 'leap' && e.state !== 'grasped'){
+    if (e.rails && e.state === 'sig' && !e.dead){ if (e.flyY != null) g.position.y = e.flyY; }   // (running from somebody: its route takes it over things, game/runner.js)
+    else if (!e.dead && !e.t.fly && e.state !== 'ragdoll' && e.state !== 'knockdown' && e.state !== 'fade' && e.state !== 'spawn' && e.state !== 'leap' && e.state !== 'grasped'){
       if (CIV.list.length) civSeparate(g, 0.7 * (e.t.scale || 1));   // (never through someone being got out: game/civilians.js)
       const wx = g.position.x, wz = g.position.z;
       const sup = collideSolids(g.position, 0.7 * (e.t.scale || 1), true);

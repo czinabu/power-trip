@@ -309,6 +309,23 @@ paid on their own profile.
 - `npm run smoke:bounty` deals 320 hunts and checks each has one answer and can be walked, then plays three whole ones.
   `npm run smoke:coop-bounty` plays one with two players.
 
+## Running somebody down (`game/runner.js`, `data/chases.js`)
+
+Whoever runs from you is a real foe while it runs: the chase only moves its body along the route. So a swing, a bolt, a pull, a
+grapple or a co-op partner's blow does to it what it does to anyone, and it can be caught at any time. The story chases (`pursuit` in
+`data/missions.js`) and Jedha's courier (`game/zone-chase.js`) run on it; a bounty's target borrows its breath and has its own pace
+(`data/bounties.js`).
+
+- **You can't just outrun it.** Close behind it goes flat out, faster than a sprint, and springs clear when you are almost on it.
+- **It tires.** Both cost it its wind. Stay close, or hit it, and it runs out of breath: a jog for nearly three seconds.
+- **A hit trips it up**, a pull hauls it back, a shockwave staggers it. A squadmate's shots only sting it: the catch is yours.
+- **Caught**: a blow lands at arm's length, it is knocked off its feet, it has lost enough on the run, you stay within reach, or you
+  cut it off. It turns and fights; hurt enough, it breaks away with a real lead (about 15 m on somebody running).
+- **What you did to it lasts** into the duel at the end of the chase, down to `floor` of its health.
+- A leg's `pace` is how fast it runs at each distance. Leave the far end slower than a walk-on jog (6.4 m/s), so nobody is lost for good.
+
+A scripted player who sprints, dashes and hits catches it two to four times in a story chase. `smoke:runner` plays each hero after one.
+
 ## Creatures as a third side (`game/wilds.js`, `data/wilds.js`, `data/beasts.js`, `src/beasts/`)
 
 Somebody on the field who is on nobody's side. They are a tool as much as a threat: every one of them can be turned on the

@@ -85,7 +85,7 @@ await part('mando', 'mando', 'jedha', () => {
   T.clues(); T.pick(true);
   const e = T.wanted(); T.need(e && T.until(() => e.state === 'stagger', 60), 'found first time, and not caught cold');
   T.need(T.until(() => T.q().ph === 'run', 400), 'they never bolted');
-  T.need(T.until(() => T.q().ph === 'fight', 1500, () => T.walk(T.q().e.x, T.q().e.z, 8.3, 1)), 'a sprint never caught them'); const ran = T.q().d;
+  let n = 0; T.need(T.until(() => T.q().ph === 'fight', 1500, () => { if (++n % 45 === 0) GAME.damageEnemy(e, e.maxHp * 0.015, e.group.position.clone().set(0, 0, 1), 1); T.walk(T.q().e.x, T.q().e.z, 9.6, 1); }), 'a sprint, a dash now and then and a few hits never caught them'); const ran = T.q().d;
   T.need(T.live().filter(o => o.zq === 'hunt').length === 1, 'caught on the way, and not alone');
   T.need(T.beat() && T.wanted(), 'they never gave up'); T.need(T.wanted().hp > 0, 'dead'); T.step(70);
   const was = T.prof(); T.by(T.wanted(), 1.8); T.step(3); T.f();

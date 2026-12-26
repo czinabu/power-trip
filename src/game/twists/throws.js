@@ -163,8 +163,8 @@ export default {
   heard(tw, a){
     const S = TW.s, c = S.ctx, s = c && c.s, q = c && c.quarry;
     if (a[0] !== 'trip' || S.tripped.has(a[1]) || !s || !q || s.hold || s.clash) return;
-    S.tripped.add(a[1]); s.tripT = tw.trip ?? 1.5; s.burstT = 0;
-    const p = q.g.position; burst(V3(p.x, p.y + 1.1, p.z), 0xffd080, 20, 8, 4, 0.9); SFX.boom(V3(p.x, p.y + 1, p.z), 0.6); floater(V3(p.x, p.y + 2.6, p.z), 'IT STUMBLES', '#ffe27a', 'key');
+    S.tripped.add(a[1]); s.trip = tw.trip ?? 1.5;
+    const p = q.g.position; burst(V3(p.x, p.y + 1.1, p.z), 0xffd080, 20, 8, 4, 0.9); SFX.boom(V3(p.x, p.y + 1, p.z), 0.6);
   },
   snap(){ return null; },
 };

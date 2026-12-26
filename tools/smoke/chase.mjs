@@ -80,6 +80,11 @@ try {
   await until(page, () => GAME.chase.state().state === 'lost', 45, 'the courier getting away');
   await until(page, () => GAME.chase.state().state === 'run' && GAME.chase.state().d < 6, 10, 'the courier bolting again');
   console.log('ok   left behind, he gets away and bolts again from the start');
+  // shot at from behind he stumbles and runs on (he is a real foe while he runs: game/runner.js; tools/smoke/runner.mjs has the rest)
+  await page.waitForFunction(() => GAME.chase.state() && GAME.chase.state().d > 8, null, poll);
+  const shot2 = await page.evaluate(() => { const e = GAME.enemies.find(e => e.rails), c = GAME.chase.state(); if (!e || !c || c.state !== 'run') return null; const p = GAME.player.group.position; p.set(c.q[0] + 9, 0.6, c.q[1] + 9); e.runner.graceT = 0; e.runner.nextTrip = 0; const hp = e.hp; GAME.damageEnemy(e, 4, p.clone().set(0, 0, 1), 1); return [hp - e.hp, e.runner.tripT, GAME.chase.state().state]; });
+  if (!shot2 || !(shot2[0] > 0 && shot2[1] > 0 && shot2[2] === 'run')) throw new Error('a shot at the courier did nothing: ' + shot2);
+  console.log('ok   ' + 'a shot makes him stumble');
   // on his heels: each gate shuts behind him, is solid, and its lock opens it
   const gates = (await state(page)).gates.length;
   if (gates !== 3) throw new Error('the courier\'s route has ' + gates + ' gates, not 3');

@@ -22,12 +22,12 @@ export const HUNT_TUNE = {
   first: [42, 170],   // m: ...and the first of them from the board
   mark: 20,           // m: a stop shows on the compass once you are this near it (the first always does)
   run: [70, 150],     // m: how long the escape is
-  // [gap to the nearest hero (m), the target's speed (m/s)]: fast when you are on its heels, never quite as fast as you
-  pace: [[7, 7.6], [14, 7.9], [26, 7.2], [40, 6.0], [999, 4.6]],
+  // [gap to the nearest hero (m), the target's speed (m/s)]: flat out when you are on its heels, a shade faster than you can
+  // run. Hits, leaps and corners bring it down, and it can't keep that up (its wind: data/chases.js)
+  pace: [[7, 9.8], [14, 8.9], [24, 7.8], [40, 6], [999, 4.6]],
   lead: { cold: 1.9, warm: 3.2 },   // s the target has on you: picked out first time · after a wrong guess
   catch: 2.5,         // m: this close and you have them by the collar
   hurt: 0.62,         // shot down to this share of their health on the run, they turn and fight
-  slow: [0.45, 0.6],  // a hit on the run: × their speed, for this many seconds
   sight: 46,          // m: further than this from every hero they're out of sight, and only their tracks say where they went
   den: 17,            // m: how close you come to where they went to ground before they turn on you
   cold: 2.4,          // s a target picked out first time stands there open-mouthed

@@ -30,6 +30,9 @@ async function open(name){
   // over the default 30 s to load the 5 MB game, so give each its own longer allowance
   await page.goto(url, { timeout: 120000 });
   await page.waitForFunction(() => window.GAME && window.GAME.G, null, { ...poll, timeout: 120000 });
+  // nothing here looks at the picture, and four of them drawn in software run the game at a thirtieth of its speed (17 minutes on
+  // GitHub's slowest machines, with heroes falling to whole volleys in one frame): the drawing is off
+  await page.evaluate(() => { const { composer, renderer } = GAME.gfx; composer.render = () => {}; renderer.render = () => {}; });
   return page;
 }
 const connected = (page) => page.waitForFunction(() => /Connected/.test(document.getElementById('coopstatus').textContent), null, poll);
@@ -109,17 +112,20 @@ try {
   // the run ends with everybody down: what each of them did is on every screen, the same on all (the one who left isn't
   // waited for), and one guest's thanks to another reaches everyone and is kept by the one it was for (game/commendations.js)
   const left = [host, guests[0], guests[1]];
-  // (it only counts as a shared run after 5 s of the game's clock side by side, which takes minutes on a slow runner)
-  for (const page of left) await waitGame(page, () => [0, 1, 2].every(s => s === GAME.coopNet.slot || GAME.commend.tallyNow().with.get(s) > 5.2), null, { what: 'five seconds in the fight together' });
+  // (nobody may fall before it is time: a page that draws a frame every few seconds takes a whole volley at once)
+  for (const page of left) await page.evaluate(() => { const t = setInterval(() => { if (window.falling) clearInterval(t); else if (GAME.G.mode === 'play') GAME.player.hp = 1e5; }, 30); });
   // (the last one's numbers don't get out of that browser until the others have their lines without it: numbers that come in
   // late have to end in the same lines as the rest. Everything else it sends goes through, so the others know it has fallen)
-  const fall = (page) => page.evaluate(() => { setInterval(() => { if (GAME.G.mode === 'play'){ GAME.player.hp = Math.min(GAME.player.hp, 1); GAME.hurtPlayer(999, null, true, false, false, { unblockable: true }); } }, 60); });
   await guests[1].evaluate(() => {
     GAME.commend.deed('hurt', 5000);   // (and theirs is the line the other two would take)
     const send = RTCDataChannel.prototype.send, held = [], text = (x) => typeof x === 'string' ? x : new TextDecoder('latin1').decode(x);
     RTCDataChannel.prototype.send = function(x){ if (!(x instanceof Blob) && text(x).includes('deeds')) held.push([this, x]); else send.call(this, x); };
     window.letGo = () => { RTCDataChannel.prototype.send = send; for (const [c, x] of held) send.call(c, x); return held.length; };
   });
+  // (it only counts as a shared run after 5 s of the game's clock side by side, which takes minutes on a slow runner)
+  for (const page of left) await waitGame(page, () => [0, 1, 2].every(s => s === GAME.coopNet.slot || GAME.commend.tallyNow().with.get(s) > 5.2), null, { what: 'five seconds in the fight together' });
+  for (const [i, page] of left.entries()) if (await page.evaluate(() => GAME.G.mode !== 'play' || !!GAME.player.downed)) throw new Error('player ' + i + ' was out of the run before its end');
+  const fall = (page) => page.evaluate(() => { window.falling = true; setInterval(() => { if (GAME.G.mode === 'play'){ GAME.player.hp = Math.min(GAME.player.hp, 1); GAME.hurtPlayer(999, null, true, false, false, { unblockable: true }); } }, 60); });
   await fall(guests[1]);
   await Promise.all([host, guests[0]].map(fall));
   for (const page of [host, guests[0]]) await page.waitForFunction(() => { const s = GAME.commend.sheetNow(); return s && s.given && s.rows.length === 2; }, null, poll);

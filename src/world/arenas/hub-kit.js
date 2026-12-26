@@ -5,7 +5,7 @@
 
 import * as THREE from 'three';
 import { shared, solids } from '../../state.js';
-import { SIDE_OUT } from '../../data/hub.js';
+import { SIDE_OUT, stationsOf } from '../../data/hub.js';
 import { spot } from '../spots.js';
 
 export const PI = Math.PI;
@@ -64,7 +64,7 @@ export function roundStep(K, x, z, r, h, mat, seg = 40){
    o.tall the ids whose sign hangs high over a big centrepiece, o.stone { stone, trim, glow } the CALLS FOR AID stone's colours */
 export function hubStations(W, K, o = {}){
   const [sx, sz] = W.spawn, ring = holoM(o.ring ?? 0x5ad2ff, 0.55), tall = o.tall || ['map', 'table'];
-  for (const s of W.stations){
+  for (const s of stationsOf(W)){
     const r = Math.min(2.2, (s.r || 3.2) * 0.55);
     live(K.deco(new THREE.RingGeometry(r, r + 0.22, 48), ring, s.x, 0.05, s.z, -PI / 2));
     live(K.deco(new THREE.RingGeometry(r + 0.5, r + 0.58, 48), ring, s.x, 0.05, s.z, -PI / 2));

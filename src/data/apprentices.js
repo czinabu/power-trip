@@ -23,6 +23,9 @@
 //     RANK_XP), plus `kill` for each foe they finish (`elite` for a duellist, a brute...). A stage asks for `xp`, and no
 //     stage runs ahead of your own rank: `cap[rank]` is the highest stage that rank allows (the trooper's long ladder
 //     has its own). Practice (training, the sandbox) pays nothing.
+//   · THE WAY TO ONE IS NEVER A SECRET; who they are is. Before they've come to you, their post's sign says `sign`, and the
+//     post's panel, the profile's tile (ui/apprentice-ui.js) and the side mission's card say what to do. Their name, face
+//     and story wait until you've met.
 
 export const APPRENTICE_XP = { share: 0.25, kill: 1, elite: 3 };
 
@@ -32,7 +35,10 @@ export const APPRENTICES = {
   jedi: {
     name: 'TAVI', title: 'PADAWAN', kicker: 'YOUR PADAWAN', post: 'temple',
     // how they come to you: the side mission that brings Tavi home
-    meet: { side: 'side:ledger-child' }, meetLock: 'Win A NAME IN THE LEDGER (Calls for Aid)',
+    meet: { side: 'side:ledger-child' },
+    sign: 'A PADAWAN', goal: 'TAKE A PADAWAN', promise: 'A Padawan fights beside you in solo play, learns the powers you use, and grows up as you do.',
+    last: 'Meet them in the training wing of the hidden temple, and take them on', pays: 'a Padawan',
+    waiting: 'Tavi is waiting for you in the training wing of the hidden temple. Take them on, and they fight beside you.',
     take: 'TAKE TAVI AS YOUR PADAWAN', takeLine: 'Tavi fights beside you in solo play, in one of your squad\'s places, and learns what you learn',
     blurb: 'Tavi, eight years old and the last name on the Ledger, followed you home from Tessaril.',
     cap: [1, 2, 3, 3],   // by your Order rank: Padawan, Knight, Master, Grand Master
@@ -74,7 +80,10 @@ export const APPRENTICES = {
   },
   mando: {
     name: 'RIN', title: 'FOUNDLING', kicker: 'YOUR FOUNDLING', post: 'covert',
-    meet: { chapter: 'refuge' }, meetLock: 'Clear THE LAST SHIP in the campaign',
+    meet: { chapter: 'refuge' },
+    sign: 'A FOUNDLING', goal: 'TAKE IN A FOUNDLING', promise: 'A foundling comes along in solo play, calls out targets for you, and grows into a warrior of the clan.',
+    last: 'Meet them in the sparring pit of the covert, and take them in', pays: 'a foundling',
+    waiting: 'Rin is waiting for you in the sparring pit of the covert. Take them in, and they fight beside you.',
     take: 'TAKE RIN IN', takeLine: 'Rin comes along in solo play, in one of your squad\'s places, and grows from spotter to fighter',
     blurb: 'Rin, one of the ten foundlings you put on the last ship. Rin stayed in line. Rin wants a helmet more than anything.',
     cap: [1, 2, 3, 3],   // by your clan rank: Foundling, Verd, Alor, Mand'alor
@@ -96,7 +105,10 @@ export const APPRENTICES = {
   },
   trooper: {
     name: null, title: 'SECOND', kicker: 'YOUR SECOND', post: 'kamino',
-    meet: { rank: 1 }, meetLock: 'Make Sergeant (DOCK SHIFT, in the campaign)',
+    meet: { rank: 1 },
+    sign: 'YOUR SECOND', goal: 'NAME A SECOND', promise: 'Your second is a squadmate you promote. They hit harder, take more, and lead the squad when you go down.',
+    last: 'Go to the firing range of the citadel, and pick one of the squad', pays: 'a second',
+    waiting: 'You can name a second now. Go to the firing range of the citadel, and pick one of the squad.',
     take: 'PROMOTE', takeLine: 'Your second hits harder, takes more, and holds the squad together when you are down. Solo play only',
     blurb: 'Pick one of the fire team to be your second: the one who takes the squad when you are down.',
     cap: [0, 1, 2, 2, 3, 3, 3],   // by your service rank: Trooper, Sergeant, Lieutenant, Captain, Commander, ARC, Marshal

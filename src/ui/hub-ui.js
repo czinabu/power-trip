@@ -30,7 +30,7 @@ import { showBanner } from './banners.js';
 import { coopRun } from '../net/run.js';
 import { partnerWorlds } from '../net/partner.js';
 import { savedName } from '../net/names.js';
-import { SIDE_QUESTS, SIDE_PREFIX } from '../data/side-quests.js';
+import { SIDE_QUESTS, SIDE_PREFIX, SIDE_BY_ID } from '../data/side-quests.js';
 import { ZONES } from '../data/zones.js';
 import { zoneLock, zoneLate, sideLockLine } from '../game/zone-gate.js';
 import { sideWon, ngNextTier } from '../game/profile.js';
@@ -46,8 +46,9 @@ import { SHIP_WING, shipOf } from '../data/hero-ships.js';
 import { galaxyPanel, helmPanel, galaxyPick } from './galaxy-ui.js';
 import { takeRaidJump, arriveAt } from '../game/ship-nav.js';
 import { hyperjump } from './hyperspace.js';
-import { apprenticeDef, apprenticeName, apprenticeStage, nextStageNeeds, apprenticeLearned, apprenticeLines, takeApprentice, setApprenticeHome } from '../allies/apprentice.js';
+import { apprenticeDef, apprenticeName, apprenticeStage, nextStageNeeds, apprenticeLearned, apprenticeLines, takeApprentice, setApprenticeHome, apprenticeMet, apprenticeSteps, apprenticeTold } from '../allies/apprentice.js';
 import { apprenticeOf } from '../game/profile.js';
+import { stepsHtml } from './apprentice-ui.js';
 import { challengeable, duelOnHere, toBalcony, practiceOnArrive, duelState, honours } from '../game/duel-mode.js';
 import { openChallenge, openHonours } from './duel-ui.js';
 import { pvpLinkMs } from '../net/pvp.js';
@@ -211,13 +212,20 @@ function options(s){
 }
 /* ---------------- THE APPRENTICE'S POST (allies/apprentice.js, data/apprentices.js) ----------------
    The Padawan, the foundling or the trooper's second, standing at their post: take them on (the trooper picks who),
-   leave them home or bring them along, and hear what they have to say. The head shows how far they've grown. */
+   leave them home or bring them along, and hear what they have to say. The head shows how far they've grown. Before
+   they've come to you, the head is the way there, step by step, and the button starts the next step. */
 let appLine = 0;
 const esc = (t) => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 function apprenticeOptions(){
   const D = apprenticeDef(), st = apprenticeOf(), name = apprenticeName(), home = G.hubId && curHub().home ? curHub().home.toLowerCase() : 'home';
   const re = (fn) => () => { fn(); render(); };
   const out = [];
+  if (!apprenticeMet()){   // (the way to one: the next step's own button. In a party the host picks what's played)
+    const s = apprenticeSteps().find(x => !x.ok), q = s && SIDE_BY_ID[s.go];
+    if (guest()) return [B('THE HOST CHOOSES', 'In a party the host picks the mission. This is one to do in your own game.', null)];
+    return [q ? B(q.title, q.blurb.charAt(0).toUpperCase() + q.blurb.slice(1) + '. ' + q.place, () => hubLaunch('mission', s.go)) : campaignButton()];
+  }
+  apprenticeTold();
   if (G.hero === 'trooper'){
     for (const who of D.pick){
       const mine = st.taken && st.who === who;
@@ -235,10 +243,11 @@ function apprenticeOptions(){
 }
 function apprenticeHead(){
   const D = apprenticeDef(), st = apprenticeOf(), name = apprenticeName();
+  if (!apprenticeMet()) return esc(D.promise) + stepsHtml();
   if (!st.taken) return esc(D.blurb);
   const stg = apprenticeStage(), nx = nextStageNeeds(), learned = apprenticeLearned();
   const lines = apprenticeLines(name), say = lines.length ? lines[appLine % lines.length] : '';
-  const grow = !nx ? 'Fully grown.' : nx.rank ? 'Ready for ' + nx.nm + ': it waits for your own rank to rise.' : Math.floor(nx.xp) + ' / ' + nx.need + ' toward ' + nx.nm + '.';
+  const grow = !nx ? 'Fully grown.' : nx.rank ? 'Ready for ' + nx.nm + ': it waits for your own rank to rise.' : Math.floor(nx.xp) + ' / ' + nx.need + ' toward ' + nx.nm + '. They grow as they fight beside you.';
   return '<b>' + esc(D.title + ' · ' + stg.nm) + '</b><br>' + esc(stg.line) + '<br>' + esc(grow) +
     (learned.length ? '<br>Learned from your run: ' + esc(learned.join(' · ')) : '') +
     (G.hero === 'trooper' ? (st.home ? '<br>Stood down for now.' : '<br>Leads the squad when you go down, in solo play. In co-op they fight as an ordinary squadmate.')
@@ -309,7 +318,7 @@ function showWing(id){
   const who = partnerWorlds().filter(q => q.world === 'hub:' + G.hubId + ':' + w).map(q => q.name);
   const go = w === here ? 'YOU ARE HERE' : (pad.active ? 'SELECT' : matchMedia('(hover: none)').matches ? 'TAP' : 'CLICK') + ' TO TRAVEL';
   el.innerHTML = '<em>' + go + '</em><b>' + Wg.name + '</b><span>' + Wg.blurb + '</span>' + (who.length ? '<i>' + who.join(', ') + '</i>' : '') +
-    '<u>' + Wg.stations.filter(s => s.act !== 'travel').map(s => s.name).join(' · ') + '</u>';
+    '<u>' + stationsOf(Wg).filter(s => s.act !== 'travel').map(s => s.name).join(' · ') + '</u>';
   panel.querySelectorAll('.hm-wing').forEach(t => t.classList.toggle('on', t.dataset.w === id));
 }
 panel.addEventListener('mouseover', (e) => { const t = e.target.closest && e.target.closest('.hm-wing'); if (t) showWing(t.dataset.w); });

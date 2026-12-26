@@ -40,4 +40,4 @@ export function payPlace(hero, x){ if (mine(hero)) L.place = x; }
 export function payCrest(hero, level){ if (mine(hero)) L.crest = level; }
 export function payPart(hero, row, id){ if (mine(hero)) L.parts.push({ row, id }); }
 export function payLooks(hero, list){ if (mine(hero)) for (const { row, id } of list) if (!L.looks.some(x => x.row === row && x.id === id)) L.looks.push({ row, id }); }   // [{ row, id }]
-export function payOpened(id){ if (L && !L.opened.includes(id)) L.opened.push(id); }   // a mode or tier: 'survival' · 'gate' · 'ng'
+export function payOpened(id){ if (L && !L.opened.includes(id)) L.opened.push(id); }   // a mode or tier: 'survival' · 'gate' · 'ng' · 'apprentice'

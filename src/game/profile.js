@@ -506,7 +506,8 @@ export function cleanCard(c){
 export function resetProfile(hero){ const s = load(); s.heroes[hero] = blank(); save(); }
 // THE APPRENTICE (data/apprentices.js, allies/apprentice.js): who grows up beside this hero. met: they've come to you
 // (the side mission, the chapter, the rank) · taken: you took them on · xp, stage: how far they've grown · who: the
-// trooper's second (a squadmate's name) · home: left at the hub (they don't come along)
+// trooper's second (a squadmate's name) · home: left at the hub (they don't come along) ·
+// told: you've been told they're waiting
 export function apprenticeOf(hero = G.hero){
   const p = profileOf(hero);
   return p.apprentice ||= { met: 0, taken: 0, xp: 0, stage: 0, who: null, home: 0 };

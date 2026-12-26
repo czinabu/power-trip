@@ -153,6 +153,8 @@ export const ALL_WINGS = Object.entries(HUBS).flatMap(([hub, H]) => Object.entri
 export const wingByLayout = (layout) => ALL_WINGS.find(w => w.W.level.layout === layout) || null;
 
 
+// a wing's stations as they stand for this hero now (`when`: the apprentice's post is only its own hero's, allies/apprentice.js)
+export const stationsOf = (W) => (W.stations || []).filter(s => !s.when || s.when());
 // the side a door to `to` stands on in wing `from`
 export function doorSide(wings, from, to){
   const d = wings[from] && wings[from].doors;

@@ -6,7 +6,7 @@
 // lists who is in it. Every other wing is a button: click it, tap it, or move the controller's ring onto it and press A,
 // and you travel there. Nothing here is per hub, so a new hub (or wing) draws itself.
 
-import { SIDE_OUT } from '../data/hub.js';
+import { SIDE_OUT, stationsOf } from '../data/hub.js';
 
 const GAP = 22;   // metres of corridor between two wings on the map (room for a wing's title over or under it)
 const PAD = 12;   // metres of margin round the plan (the outer wings' titles)
@@ -136,7 +136,7 @@ export function mapHTML(Hb, hubId, here, you, who, idx){
     let svg = (Wg.map || []).map(k => ART[k] ? ART[k](h) : '').join('');
     // each station drawn where it stands, its name under it (shown on the wing you're in, and the one you point at)
     let labels = '';
-    for (const s of Wg.stations){
+    for (const s of stationsOf(Wg)){
       const [g, drop] = glyph(s);
       svg += g;
       if (s.act === 'travel' && (s.r || 0) < 6) continue;   // (a waystone or beacon: one in every wing, its ◇ says enough)

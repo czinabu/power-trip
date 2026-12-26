@@ -1,85 +1,87 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
-// CO-OP TEAM-UP SMOKE TEST — two browsers on the BUILT game: a Jedi hosts the campaign's siege, a Mando joins it. With a
-// foe in front of the Jedi, both screens offer LIFT & LAUNCH; the host presses, the guest's prompt lights up (its partner
-// is ready), the guest presses, and the host (the referee) sends the go: both heroes play it, and the host's foe takes
-// the rocket. Then a sparring duel (G.pvp) switches team-ups off.
-//   npm run build && npm run smoke:coop-teamup
+// CO-OP TEAM-UP SMOKE TEST (game/teamup.js) — two browsers on the BUILT game with the drawing off. For a foe the fight
+// hasn't opened up nothing is offered; once it reels both screens offer the move, ONE press by either hero sets it off on
+// both, the partner keeps hold of their hero, the key never holsters by mistake, and the host's foes take it. A move that
+// carries its caller lands them where it said; a sparring duel has none of it.
+//   npm run build && npm run smoke:coop-teamup        ONLY=pin runs just that; PEER_PORT=… the signalling port
+import { coopPair, need } from '../coop-pair.mjs';
 
-import { chromium } from 'playwright';
-import { PeerServer } from 'peer';
-import { fileURLToPath, pathToFileURL } from 'url';
-import path from 'path';
+const ONLY = process.env.ONLY ? process.env.ONLY.split(',') : null, errors = [];
+const pair = await coopPair({ port: +(process.env.PEER_PORT || 9023), errors, install: () => {
+  const { G, player, enemies } = GAME;
+  const key = (type, k) => document.body.dispatchEvent(new KeyboardEvent(type, { key: k, bubbles: true, cancelable: true }));
+  C.hold = (k) => key('keydown', k); C.free = (k) => key('keyup', k); C.tap = (k) => { C.hold(k); C.free(k); };
+  C.T = () => GAME.teamup.info();
+  C.face = (yaw) => { G.yaw = yaw; G.pitch = 0.1; player.faceYaw = yaw; };
+  // the host: nobody on the field but these, standing where they are put
+  C.mine = [];
+  C.bring = (type, spots, hp) => { for (const e of [...enemies]) if (!e.dead) GAME.damageEnemy(e, 99999, C.P().clone().set(0, 0, 1), 0);
+    C.mine = spots.map(([x, z]) => { GAME.spawnEnemy(type, C.P().clone().set(x, 0, z)); const e = enemies.at(-1); e.hp = e.maxHp = hp; e.dummy = true; e.home = { x, z }; return e; }); return C.mine.map(e => e.nid); };
+  C.only = () => { const s = C.M().s; if (s && s.prog != null) s.prog = 0; G.spawnQueue.length = 0; for (const e of enemies) if (!e.dead && !C.mine.includes(e)) { e.dead = true; e.state = 'fade'; e.st = 0; } };
+} });
+const { until, each } = pair, X = 4, Z = 2;
+const stand = async (page, x, z, yaw = 0) => page.evaluate(([x, z, yaw]) => { GAME.teamup.reset(); C.put(x, z); C.face(yaw); C.each = () => { C.face(yaw); if (C.only && GAME.net !== 'guest' && !GAME.G.coopGuest) C.only(); }; }, [x, z, yaw]);
+const offered = (page, k) => until(page, `(() => { const c = C.T().cand; return !!c && c.k === '${k}'; })()`, 12, k + ' being offered');
+const quiet = async () => { await pair.host.waitForTimeout(900); for (const p of [pair.host, pair.guest]) need(!(await p.evaluate(() => C.T().cand)), 'a team-up was offered before the fight had set one up'); };
+const did = async (n = 1) => { for (const p of [pair.host, pair.guest]) await until(p, `C.T().runs.length > 0 || C.T().cd > 0`, 5, 'the move playing on both screens'); };
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const url = pathToFileURL(path.join(root, 'dist/index.html')).href + '?peerhost=127.0.0.1&peerport=9023';
-const server = PeerServer({ port: 9023, host: '127.0.0.1', path: '/' });
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
-const errors = [];
-
-async function open(name){
-  const page = await browser.newPage({ viewport: { width: 480, height: 270 } });
-  page.on('pageerror', e => errors.push(name + ': ' + e.message));
-  page.on('console', m => { if (m.type() === 'error') errors.push(name + ': ' + m.text()); });
-  await page.addInitScript(() => {
-    try { localStorage.setItem('jpt_quality', 'low'); localStorage.setItem('sw_fullscreen', '0'); localStorage.setItem('sw_asktrain', '1'); } catch(e){}
-    Element.prototype.requestPointerLock = function(){ return Promise.reject(new DOMException('smoke test', 'NotSupportedError')); };
-  });
-  await page.goto(url);
-  await page.waitForFunction(() => window.GAME && window.GAME.G, null, { timeout: 30000, polling: 250 });
-  return page;
-}
-const connected = (page) => page.waitForFunction(() => /Connected/.test(document.getElementById('coopstatus').textContent), null, { timeout: 30000, polling: 250 });
-// keep both heroes on their feet: this is a test of the team-up, not of surviving the siege
-const sturdy = (page) => page.evaluate(() => { window._keep = setInterval(() => { const p = GAME.player; p.hp = Math.max(p.hp, 200); p.downed = null; if (GAME.G.mode === 'dead') GAME.G.mode = 'play'; }, 200); });
-
-let ok = false;
-try {
-  const host = await open('host'), guest = await open('guest');
-  await host.click('#mode-coop'); await host.click('#coophost');
-  await host.waitForFunction(() => document.querySelector('#coopstatus .code'), null, { timeout: 20000, polling: 250 });
-  const code = await host.evaluate(() => document.querySelector('#coopstatus .code').textContent);
-  await guest.click('#mode-coop'); await guest.fill('#coopcode', code); await guest.click('#coopjoin');
-  await Promise.all([connected(host), connected(guest)]);
-  const begin = (page) => page.evaluate(() => { const b = document.querySelector('#chapcard.open [data-go]'); if (b) b.click(); GAME.cutscene.skipScene(); });
-  const play = async (page) => {
-    for (let i = 0; i < 5; i++){
-      if (await page.evaluate(() => GAME.G.mode === 'play')) break;
-      if (await page.isVisible('#goText')) await page.click('#goText', { timeout: 2000 }).catch(() => {});
-      if (await page.isVisible('#forms [data-go]')) await page.click('#forms [data-go]', { timeout: 2000 }).catch(() => {});
-      await page.waitForTimeout(800);
+const PLAYS = {
+  // a Jedi (host) and a Mando (guest): the GUEST calls it, and the host runs on through it
+  lift: [['jedi', 'mando'], async () => {
+    const { host, guest } = pair;
+    await stand(host, X, Z); await stand(guest, X + 3, Z - 1);
+    await host.evaluate(([x, z]) => C.bring('grunt', [[x, z + 8]], 4000), [X, Z]);
+    await until(guest, () => GAME.enemies.some(e => !e.dead), 8, 'the guest seeing the foe'); await quiet();
+    await host.evaluate(() => { const e = C.mine[0]; e.state = 'stagger'; e.st = 6; });
+    await Promise.all([offered(host, 'lift'), offered(guest, 'lift')]);
+    const z0 = await host.evaluate(() => { C.hold('s'); return C.P().z; }), held = await guest.evaluate(() => { const h = !!GAME.player.holstered; C.tap('4'); C.tap('4'); return h; });
+    await did();
+    await until(host, () => C.mine[0].dead || C.mine[0].hp < 3950, 6, 'the rocket landing on the host\'s foe');
+    const z1 = await host.evaluate(() => { C.free('s'); return C.P().z; });
+    need(Math.abs(z1 - z0) > 1, 'the partner was held in place (moved ' + (z1 - z0).toFixed(2) + ' m)');
+    need((await guest.evaluate(() => !!GAME.player.holstered)) === held, 'the key holstered his weapon as well');
+    for (const p of [host, guest]) need(await p.evaluate(() => C.T().cd > 0 && !C.T().cand), 'both heroes should be waiting for the next one, with nothing on the screen');
+  }],
+  // four in a knot: only the Jedi can call the drop, and lands among them
+  vault: [['mando', 'jedi'], async () => {
+    const { host, guest } = pair;
+    await stand(host, X, Z); await stand(guest, X + 2, Z);
+    await host.evaluate(([x, z]) => C.bring('grunt', [[x, z + 11], [x + 2, z + 11], [x, z + 13], [x + 2, z + 13]], 4000), [X, Z]);
+    await offered(guest, 'vault'); need(!(await host.evaluate(() => C.T().cand)), 'the Mando was offered a throw that is the Jedi\'s to call');
+    await guest.evaluate(() => { C.top = 0; const was = C.each; C.each = () => { was(); C.top = Math.max(C.top, C.P().y); }; C.tap('4'); });
+    await until(host, () => C.mine.filter(e => e.dead || e.hp < 3990).length >= 3, 8, 'the slam landing on the crowd');
+    const [top, d] = await guest.evaluate(([x, z]) => [C.top, Math.hypot(C.P().x - x, C.P().z - z)], [X + 1, Z + 12]);
+    need(top > 2.5 && d < 4, 'the Jedi flew ' + top.toFixed(1) + ' m high and came down ' + d.toFixed(1) + ' m off');
+  }],
+  // a duellist with the fight half out of him: the Jedi calls it and goes in to finish; the trooper calling it leaves the finish to the Jedi
+  pin: [['trooper', 'jedi'], async () => {
+    const { host, guest } = pair;
+    for (const by of ['guest', 'host']){
+      await stand(host, X - 4, Z - 3); await stand(guest, X, Z);
+      await host.evaluate(([x, z]) => { C.bring('duelist', [[x, z + 6]], 4000); }, [X, Z]); await quiet();
+      await host.evaluate(() => { C.mine[0].hp = 2400; });
+      await Promise.all([offered(host, 'pin'), offered(guest, 'pin')]);
+      const z0 = await guest.evaluate(() => { C.fin = false; const was = C.each; C.each = () => { was(); if (GAME.player.fin) C.fin = true; }; return C.P().z; });
+      await pair[by].evaluate(() => C.tap('4'));
+      await until(host, () => C.mine[0].dead || C.mine[0].state === 'stagger', 5, 'the duellist being pinned');
+      if (by === 'guest') await until(guest, () => C.fin, 5, 'the Jedi\'s finisher');
+      else { await guest.waitForTimeout(900); need(await guest.evaluate((z) => !C.fin && Math.abs(C.P().z - z) < 0.5, z0), 'the trooper\'s call moved the Jedi'); }
+      await guest.waitForTimeout(1500);
     }
-  };
-  await host.click('#coopclose'); await host.$eval('#mode-campaign', el => el.click()); await host.$eval('#hero-jedi', el => el.click()); await play(host); await begin(host);
-  await guest.click('#coopclose'); await guest.$eval('#hero-mando', el => el.click());
-  await guest.click('#mode-coop');
-  await guest.waitForFunction(() => document.getElementById('coopjoinrun').style.display !== 'none', null, { timeout: 20000, polling: 250 });
-  await guest.click('#coopjoinrun'); await play(guest); await begin(guest);
-  await host.evaluate(() => GAME.startChapter(1)); await begin(host);
-  await guest.waitForFunction(() => GAME.G.coopGuest && GAME.G.chapter === 1, null, { timeout: 60000, polling: 250 }); await begin(guest);
-  await sturdy(host); await sturdy(guest);
-  // the two heroes side by side, both looking down +z, and a trooper eight metres ahead of the Jedi
-  await host.evaluate(() => { GAME.player.group.position.set(4, 0, 2); GAME.G.yaw = 0; GAME.player.faceYaw = 0; });
-  await guest.evaluate(() => { GAME.player.group.position.set(7, 0, 1); GAME.G.yaw = 0; GAME.player.faceYaw = 0; });
-  for (const page of [host, guest]) await page.waitForFunction(() => GAME.partnerInfo().here, null, { timeout: 30000, polling: 250 });
-  const nid = await host.evaluate(() => { GAME.spawnEnemy('grunt', { x: 4, y: 0, z: 10 }); const e = GAME.enemies[GAME.enemies.length - 1]; e.dummy = true; e.home = { x: 4, z: 10 }; return e.nid; });
-  // both screens offer it (the guest sees the host's foe as a puppet)
-  const offered = (page) => page.waitForFunction(() => { const c = GAME.teamup.info().cand; GAME.player.faceYaw = 0; return c && c.k === 'lift'; }, null, { timeout: 90000, polling: 250 });
-  await Promise.all([offered(host), offered(guest)]);
-  const hp0 = await host.evaluate((n) => GAME.enemies.find(e => e.nid === n).hp, nid);
-  if (!(await host.evaluate(() => GAME.teamup.press()))) throw new Error('the host\'s press was not taken');
-  await guest.waitForFunction(() => GAME.teamup.info().ready === 'lift' && /ready/.test(GAME.teamup.info().prompt), null, { timeout: 20000, polling: 100 });
-  if (!(await guest.evaluate(() => GAME.teamup.press()))) throw new Error('the guest\'s press was not taken');
-  for (const page of [host, guest]) await page.waitForFunction(() => GAME.teamup.info().done === 1, null, { timeout: 20000, polling: 100 });
-  // the rocket lands on the host's foe: it dies, or it's badly hurt
-  await host.waitForFunction(([n, hp]) => { const e = GAME.enemies.find(o => o.nid === n); return !e || e.dead || e.hp < hp - 30; }, [nid, hp0], { timeout: 60000, polling: 250 });
-  const roles = await Promise.all([host, guest].map(p => p.evaluate(() => GAME.teamup.info())));
-  // a sparring duel: no team-ups
-  await host.evaluate(() => { GAME.G.pvp = true; GAME.teamup.reset(); });
-  await host.waitForTimeout(1500);
-  if (await host.evaluate(() => GAME.teamup.info().cand)) throw new Error('a sparring duel should switch team-ups off');
-  ok = true;
-  console.log('ok   co-op team-up: both screens offered LIFT & LAUNCH, the guest saw the host ready, both pressed, the host\'s foe took it (cooldowns ' + roles.map(r => r.cd.toFixed(0)).join(' / ') + 's), and a sparring duel switched it off');
-} catch(e){ errors.push(e.message); for (const p of browser.contexts().flatMap(c => c.pages())) errors.push(JSON.stringify(await p.evaluate(() => ({ t: GAME.teamup.info(), mode: GAME.G.mode, me: GAME.player.group.position.toArray(), info: GAME.partnerInfo(), foes: GAME.enemies.filter(e => !e.dead).length })).catch(x => x.message))); }
-await browser.close(); server.close?.();
-if (!ok || errors.length){ console.error('FAIL co-op team-up\n' + errors.join('\n')); process.exit(1); }
+  }],
+  duel: [['jedi', 'mando'], async () => {
+    const { host, guest } = pair;
+    await stand(host, X, Z); await stand(guest, X + 3, Z - 1);
+    await host.evaluate(([x, z]) => { C.bring('grunt', [[x, z + 8]], 4000); C.mine[0].state = 'stagger'; C.mine[0].st = 9; GAME.G.pvp = true; }, [X, Z]);
+    await host.waitForTimeout(1500);
+    const c = await host.evaluate(() => { const c = C.T().cand; GAME.G.pvp = false; return c; }); need(!c, 'a sparring duel should have no team-ups');
+  }],
+};
+for (const [k, [heroes, play]] of Object.entries(PLAYS)){
+  if (ONLY && !ONLY.includes(k)) continue;
+  try { await pair.start('refuge', 0, heroes); await play(); console.log('ok   ' + k); }
+  catch (e){ errors.push(k + ': ' + e.message + '\n' + JSON.stringify(await Promise.all([pair.host, pair.guest].filter(Boolean).map(p => p.evaluate(() => ({ t: C.T(), mode: GAME.G.mode, hero: GAME.G.hero, at: C.P().toArray(), foes: GAME.enemies.filter(e => !e.dead).map(e => [e.type, e.nid, e.state, e.hp, e.group.position.x, e.group.position.z]) })).catch(() => null))))); }
+}
+await pair.close();
+if (errors.length){ console.error('FAIL co-op team-up\n' + errors.join('\n')); process.exit(1); }
 process.exit(0);

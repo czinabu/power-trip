@@ -20,8 +20,8 @@ page.on('console', m => { if (m.type() === 'error') errors.push('console error: 
 const check = (ok, what) => { if (!ok){ console.error('FAIL: ' + what); process.exitCode = 1; } else console.log('ok: ' + what); };
 const shot = async (n) => { if (!shots) return; await page.waitForTimeout(700); await page.screenshot({ path: path.join(shots, n + '.png') }); };
 const booted = () => page.waitForFunction(() => window.GAME && window.GAME.G && document.body.classList.contains('in-menu'), null, { timeout: 30000 });
-// the loading screen has faded in and out again, on file n
-const switched = (n) => page.waitForFunction((n) => document.getElementById('boot').hidden && document.querySelector('#fileline .fl-file').textContent === 'SAVE FILE ' + n, n, { timeout: 30000, polling: 200 }).then(() => page.waitForTimeout(500));
+// the loading screen has faded in and out again, on file n (the first change builds and links every look again: 26 s with no graphics card)
+const switched = (n) => page.waitForFunction((n) => document.getElementById('boot').hidden && document.querySelector('#fileline .fl-file').textContent === 'SAVE FILE ' + n, n, { timeout: 90000, polling: 200 }).then(() => page.waitForTimeout(500));
 const url = pathToFileURL(path.join(root, 'dist/index.html')).href;
 
 // an old player: progress and settings in the plain keys, as before save files

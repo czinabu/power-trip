@@ -186,6 +186,8 @@ export const LESSONS = {
           toast: 'push' },
         { needs: 'pull', say: 'What you push away, you may also draw near. Tap to pull a foe to you; hold, and you hold them.',
           keys: 'C', do: 'Pull 3 times', use: ['cd', 'pull'], need: 3, respawn: true, spawn: dummies([[0, -8], [-3, -9], [3, -9]]) },
+        { sec: 'FROM ABOVE', say: 'Reach for the Force as you leap, and hold it. High up, look down: the ring is where you will fall.',
+          keys: 'HOLD SPACE · LMB', do: 'Force Jump, then press LMB while a target is ringed: a Dive Strike', ev: 'diveStrike', need: 2, respawn: true, spawn: dummies([[0, -7], [-2.6, -8], [2.6, -8]]) },
         { sec: 'HOLSTERED', say: 'Put the blade away. A Jedi is never unarmed: with both hands free, the Force flows through them harder.',
           keys: '4', do: 'Holster your saber', poll: 'holstered', need: 0.3 },
         { say: 'Strike with the Force in your palms. Jab, cross, hook, and the key you hold picks the finisher.',

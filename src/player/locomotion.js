@@ -32,6 +32,7 @@ import { focusMove } from './lockon.js';
 import { flowPace } from './flow.js';
 import { updateThrown } from './thrown.js';
 import { rideStep } from './ride.js';
+import { leapStart, leapPrice, leapSpent, leapGravity, updateLeap } from './jedi/leap.js';
 
 // Horizontal movement: WASD steering on the ground (or Mando air momentum), plus lunge/dash impulse velocity.
 // Returns whether there is movement input this frame (the pose code reads it).
@@ -221,20 +222,22 @@ export function updateForceJump(dt, pp, f, r){
       player.fjUsed = true; player.leapAt = G.gt;
       const lift = clamp((pow.takeoff - player.vy) / JUMP_COST.fullLift, 0, 1);
       player.vy = Math.max(player.vy, pow.takeoff);   // lift TO the leap speed (never add → no rocket stacking)
-      player.force = Math.max(0, player.force - pow.initCost * lift * jumpCostMul());   // (a stronger Force pays less: data/force-level.js)
-      // a burst of blue/white Force energy off the feet on take-off
-      S.dash(); burst(V3(pp.x, pp.y + 0.1, pp.z), 0x9fd0ff, 14, 7, -2, 0.9); burst(V3(pp.x, pp.y + 0.1, pp.z), 0xffffff, 8, 9, -1, 0.8);
-      spawnGroundShock(V3(pp.x, 0.08, pp.z), 0x9fd0ff, 3.5, 0.3, 0.5);
-      sfx(520, 0.14, 'sine', 0.06, 900);
+      player.force = Math.max(0, player.force - pow.initCost * lift * jumpCostMul() * leapPrice());   // (a stronger Force pays less: data/force-level.js)
+      leapSpent(); leapStart(pp);   // the ground goes, and the leap is on (jedi/leap.js)
     } else {
       // sustained hold / a descending float — always sips Force (no free descent), slower on the way down
       player.force = Math.max(0, player.force - (player.vy > 0 ? pow.holdCost : pow.glideCost) * jumpCostMul() * dt);
     }
-    if (Math.random() < 0.6) burst(V3(pp.x + rand(-0.5,0.5), pp.y + rand(-0.2,0.6), pp.z + rand(-0.5,0.5)), stance().blade, 1, 2, 2, 0.8);
   }
 }
 
 export function updateGravityAndLanding(dt, pp){
+  fallAndLand(dt, pp);
+  updateLeap(dt, pp, landedAt);   // a held Force jump, from the take-off to the ground (jedi/leap.js)
+}
+let landedAt = 0;   // how hard he came down this frame (m/s)
+function fallAndLand(dt, pp){
+  landedAt = 0;
   if (shared.riding){ player.grounded = true; player.vy = 0; player.groundY = pp.y; return; }   // stood in a ship's hatch (game/endings.js)
   if (player.ride){ player.groundY = player.ride.ground || 0; return; }   // on a cable, or between two stones (player/ride.js)
   if (updateHang(dt, pp)){ player.groundY = 0; return; }   // hanging off a ledge
@@ -245,7 +248,7 @@ export function updateGravityAndLanding(dt, pp){
   // A plain Jedi jump falls HARDER than it rose (no hang at the apex) and a wall-run barely loses height.
   const jediFall = (!isGunner() || isTrooper()) && !player.gliding && player.vy < 0;   // (the trooper falls like a man with a pack of gear: data/trooper.js jump)
   const gMul = player.hovering || (player.airCut && player.airCut.phase !== 'fall') ? 0 :   // (the aerial cut flies its own line: jedi/aerial.js)
-               player.wallRun ? MOVE.wallRunGravity : player.gliding ? JEDI_FORCE.riseGravity : jediFall ? (isTrooper() ? TROOPER.jump.fall : MOVE.fallGravity) : 1;
+               player.wallRun ? MOVE.wallRunGravity : player.gliding ? leapGravity(JEDI_FORCE.riseGravity) : jediFall ? (isTrooper() ? TROOPER.jump.fall : MOVE.fallGravity) : 1;
   player.vy -= CFG.player.gravity * gMul * (shared.gravMul ?? 1) * dt;   // (gravMul: a ship losing its gravity, game/twists/nograv.js)
   if (player.gliding && player.vy < -JEDI_FORCE.glideFall) player.vy = -JEDI_FORCE.glideFall;   // graceful (not floaty) descent
   if (player.vy < -MOVE.maxFall) player.vy = -MOVE.maxFall;
@@ -260,6 +263,7 @@ export function updateGravityAndLanding(dt, pp){
                               // (so hovering just over a tall pillar reads as low, not high)
   if (pp.y <= support + 0.001){
     const impact = Math.max(0, -player.vy);   // how hard you came down (drives the touchdown beat)
+    landedAt = impact;
     const slammed = player.slamming || player.stomp;
     pp.y = support; player.vy = 0;
     if (player.stomp){   // the holstered Jedi's Force stomp lands where you come down (jedi/palm.js)

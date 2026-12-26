@@ -57,6 +57,7 @@ import { diffBossCheckpoint } from '../data/difficulty.js';
 import { catchDarksaber } from '../player/mando/darksaber.js';
 import { resetGrasp } from '../player/jedi/grasp.js';
 import { resetAirCut } from '../player/jedi/aerial.js';
+import { resetLeap } from '../player/jedi/leap.js';
 import { hideThrownSaber, stowHandSaber } from '../player/jedi/force.js';
 import { clearSquad, trooperSquad, addSquadmate, noteGuests, carrying } from '../allies/squad.js';
 import { planApprentice } from '../allies/apprentice.js';
@@ -155,7 +156,7 @@ export function startLevel(idx, opts){
   rockets.length = 0;
   G.spawnQueue.length = 0;
   // reset transient combat state
-  player.slamming = false; player.slamWind = 0; player.slamBig = false; resetAirCut();
+  player.slamming = false; player.slamWind = 0; player.slamBig = false; resetAirCut(); resetLeap();
   resetGrasp();
   player.doubleJumped = false;
   player.firing = false; player.trigHeld = false; player.guardDropT = 0; player.fireCd = 0; player.flaming = false; player.jetActive = false; player.boosting = false; player.meleeT = 0; player.lockOn = false;

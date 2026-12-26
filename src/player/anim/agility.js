@@ -10,6 +10,9 @@ import { AGILITY, MANDO_AGILITY } from '../../data/agility.js';
 import { FORM_OF } from '../../data/poses.js';
 import { mocapFlip, flipTurn, flipLegs } from './mocap.js';
 import { airLegs } from './air.js';
+import { ACROBATICS } from '../../data/acrobatics.js';
+import { acroLegs, acroArms, acroBody, acroBareArms, acroJoin } from './acro.js';
+import { offGripIn } from './saber.js';
 import { MOCAP_MOVES } from '../../data/mocap.js';
 import { MANDO_MOBILITY } from '../../data/mobility.js';
 import { TROOPER, gunLook } from '../../data/trooper.js';
@@ -41,6 +44,9 @@ export const agilityOf = (form = formNow()) => AGILITY[form] || AGILITY.niman;
 
 /* The style a move uses for the current form: kind = dash | evade | wall | double, dir = side | fwd | back. */
 export function flipStyle(kind, dir){
+  // (the second jump, the dash and the duel roll are keyed moves of the form's own: data/acrobatics.js, drawn by anim/acro.js)
+  const M = (ACROBATICS[formNow()] || ACROBATICS.niman)[kind];
+  if (M) return { acro: M.keys ? M : M[dir] || M.fwd };
   const A = agilityOf()[kind];
   return { ...(dir ? (A[dir] || A.fwd || A.back) : A) };
 }
@@ -69,6 +75,7 @@ export function launchFlip(fl, dir){
   if (old && vis && (old.p || 0) < 1){
     const w = a => Math.atan2(Math.sin(a), Math.cos(a));
     fl.from = { x: w(vis.rotation.x), y: w(vis.rotation.y), z: w(vis.rotation.z), px: vis.position.x, py: vis.position.y, pz: vis.position.z };
+    if (fl.acro && old.acro){ fl.p0 = acroJoin(old, fl); fl.t = (fl.t || 0) + fl.p0 * fl.dur; }
   }
   player.flip = fl;
   return fl;
@@ -120,6 +127,7 @@ export function flipBody(dt, vis, fl){
   fl.t += dt;
   const p = flipP(fl);
   if (p >= 1){ endFlip(); return; }
+  if (fl.acro){ acroBody(dt, vis, player.rig, fl, p, lowest); return; }
   // the captured flip's turn (anim/mocap.js): a real flip turns slowly off the ground, whips round and eases into the
   // landing; otherwise a symmetric ease
   const cap = mocapFlip(fl);
@@ -261,6 +269,7 @@ export function jediAirLegs(dt, dr, R){
   const fl = player.flip;
   const W = wallState(dt, dr);
   if (W && W.w > 0.02 && !fl && !player.slamming && !player.hang && !player.airCut && !player.gliding){ wallLegs(dr, R, W); return true; }
+  if (fl && fl.acro && (!player.slamming || fl.rush)){ acroLegs(R, fl, flipP(fl)); return true; }
   if (fl && (!player.slamming || fl.rush)){   // (a flip rushed into a jump attack plays out through its wind-up)
     // shape opens at take-off and landing, closes through the middle; a held tuck (Djem So leap) stays closed
     const env = fl.tuckHold ? Math.min(1, Math.sin(Math.PI * flipP(fl)) * 2.2) : fl.legs === 'kneeslide' ? (fl.hold || 0) : Math.pow(fl.env || 0, 0.6);
@@ -307,7 +316,7 @@ export function jediAirLegs(dt, dr, R){
 }
 
 /* which agility guard the saber hand(s) take right now (an AIR_GUARDS key), and how quickly */
-export function jediAgilityArms(running){
+export function jediAgilityArms(running, held, grip){
   const A = agilityOf();
   // WIND-UP — the blade raised high overhead in both hands before the jump attack comes down; drawn back low and level
   // for the aerial cut's dash
@@ -316,6 +325,7 @@ export function jediAgilityArms(running){
   if (player.slamLandT > 0) return { key: A.slam.land, rate: 2.4 };
   if (player.slamming) return { key: A.slam.arms, rate: 2.4 };
   if (player.hang) return { key: 'hang', rate: 3 };   // both hands up on the lip
+  if (player.flip && player.flip.acro) return { over: acroArms(player.flip, flipP(player.flip), grip === 'reverse', offGripIn(held, grip) === 'reverse', !!(held && held.root && held.root.userData.staff)), rate: 60 };
   if (player.flip) return { key: player.flip.arms, rate: player.flip.arms === 'slide' ? 5 : 2.2 };
   if (player._wall && player._wall.w > 0.05) return { key: player._wall.wx > 0 ? 'wallO' : 'wallW', rate: 5 };
   if (!player.grounded){
@@ -355,7 +365,7 @@ export function jediAgilityPost(dt, dr, vis, R, ctx){
   if (player._ankPose){ R.legL.ank.rotation.x = dr(R.legL.ank.rotation.x, player._ankPose[0], 18); R.legR.ank.rotation.x = dr(R.legR.ank.rotation.x, player._ankPose[1], 18); player._ankPose = null; }
   if (player.flip && player.flip.legs === 'kneeslide') slideTwist(dr, R, player.flip.hold || 0, SLIDE_TWIST);
   // saber holstered: no guard to carry the arms, so the slide and the wall-run pose them directly
-  if (player.holstered) bareArms(dr, R);
+  if (player.holstered){ if (player.flip && player.flip.acro) acroBareArms(R, player.flip, player.flip.p || 0); else bareArms(dr, R); }
   // after a slam: the knee goes down and the blade (or palm) stays planted, then he rises out of it
   slamLanding(dt, dr, R, A.slam.kneel, ctx.inten);
   // a driven slide (Djem So's dash) sinks the hips through the move

@@ -71,18 +71,24 @@ export const DOOR_WORDS = {
 export const POST = { kill: 0.17, reach: 1.5, hold: 0.4 };
 
 /* THE WALKER'S CABLE (game/walker-cable.js): hook it at the tow point, run it round the leg, and HEAVE on it as the foot
-   comes up (the needle is the foot's own step: the mark is the top of it). Wound on, one long pull makes it bite.
+   comes up (the needle is the foot's own step: the mark is the top of it). Wound on, one long pull makes it bite. Then the
+   SAME CABLE goes on to the next leg: run it round that one and every leg already caught, and they are dragged together.
+   loop: how far round (radians) a loop about two or three legs takes · lead: m the cable pays out from the last leg caught
+   on the way to the next · grab: how near the next leg you have to come with it · room: m a loop is run out from the feet
+   in it · draw: the share of the way to each other's middle that caught feet are dragged, drawn: how much of that is done
+   by the time the loop is wound on (the last pull does the rest) ·
    hook: the share of the work done by hand at the point · turn: how far round (radians) running alone takes it ·
    heave: what a good heave winds on (radians; a clean one is worth HAND.givePerfect / HAND.give times that), slip: what a
    bad one loses · stagger: what the walker keeps of its pace after a heave (good, clean) · air: running it from off the
    ground (a jump, a jetpack) winds this much faster · force: a Jedi's heave, with the Force in it · mate: each man of the
    trooper's squad within `reach` m of the leg adds this to his, up to `mates` · cinch: s F is held for the last pull,
-   alone: s after which it bites by itself · taut: m from the foot where it starts to drag, slack: where it goes if you
-   stay out there for `grace` s · keep: the share of the work a dropped cable keeps · ring: m, the way round shown on the ground */
-export const CABLE = { hook: 0.22, turn: 9.4, heave: 1.7, slip: 0.6, stagger: [0.5, 0.2], air: 1.4, force: 1.35, mate: 0.15, reach: 14, mates: 3,
-                       cinch: 0.7, alone: 4, taut: 8.5, slack: 11, grace: 0.7, keep: 0.35, ring: 4.6, r: 0.06, color: 0xffd27a, hot: 0xff6a4a };
+   alone: s after which it bites by itself · taut: m out past the ring where it starts to drag, slack: where it goes if you
+   stay out there for `grace` s · keep: the share of the work a dropped cable keeps · ring: m, the way round one leg, shown on the ground */
+export const CABLE = { hook: 0.22, turn: 9.4, loop: 6.6, lead: 26, grab: 4.2, room: 3.6, draw: 0.36, drawn: 0.65, heave: 1.7, slip: 0.6, stagger: [0.5, 0.2], air: 1.4, force: 1.35, mate: 0.15, reach: 14, mates: 3,
+                       cinch: 0.7, alone: 4, taut: 3.9, slack: 6.4, grace: 0.7, keep: 0.35, ring: 4.6, r: 0.06, color: 0xffd27a, hot: 0xff6a4a };
 export const CABLE_WORDS = { run: 'RUN IT ROUND THE LEG', heave: 'HEAVE AS THE FOOT COMES UP', cinch: 'PULL IT TIGHT', taut: 'TOO FAR · THE CABLE IS SLIPPING',
-                             drop: 'THE CABLE SLIPS', hooked: 'HOOKED · RUN IT ROUND THE LEG' };
+                             drop: 'THE CABLE SLIPS', hooked: 'HOOKED · RUN IT ROUND THE LEG',
+                             carry: 'CARRY IT TO THE NEXT LEG', loop: 'RUN IT ROUND THE LEGS', tied: 'NOW RUN IT ROUND THEM ALL', lost: 'THE CABLE RUNS OUT' };
 
 /* TROUBLE: partway through a hold something goes wrong away from the spot, and it has to be put right. A hold with its own
    twist or a named foe on the way has trouble enough and gets none. at: the share of the hold · from: s a hold has to be

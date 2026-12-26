@@ -112,22 +112,24 @@ for (const h of ['jedi', 'mando', 'trooper']) TESTS['cable-' + h] = [h, () => {
   const hook = (k) => { for (let n = 0; n < 900 && !W().anchors[k].hooked; n++){ const a = W().anchors[k]; T.put(a.x, a.z); T.step(); T.clear(); mark(); } return W().anchors[k].hooked; };
   const leg = (k, hands) => {
     if (!hook(k)) return null;
-    let n = 0, held = false; const a0 = W().anchors[k], f0 = W().feet[a0.leg]; let th = Math.atan2(GAME.player.group.position.x - f0[0], GAME.player.group.position.z - f0[2]);
+    let n = 0, held = false; const c0 = W().anchors[k].way; let th = Math.atan2(GAME.player.group.position.x - c0.x, GAME.player.group.position.z - c0.z);
     for (; n < 1500 && !W().anchors[k].done; n++){
-      const f = W().feet[W().anchors[k].leg]; th += 0.022; T.put(f[0] + Math.sin(th) * 4.6, f[2] + Math.cos(th) * 4.6); T.step(); T.clear();
+      const c = W().anchors[k].way; th += 0.1 / c.ring; T.put(c.x + Math.sin(th) * c.ring, c.z + Math.cos(th) * c.ring); T.step(); T.clear();
       if (!hands) continue;
       if (W().anchors[k].tight){ if (!held){ held = true; hold('keydown'); } } else mark();
     }
     if (held) hold('keyup');
     return { s: n / 60, done: W().anchors[k].done, heaves: W().anchors[k].heaves };
   };
-  const slow = leg(0, false), v0 = W().bound; T.step(150);
-  const quick = leg(1, true); T.step(150);
+  // how far apart the two front feet stand, side to side (the walk's own to and fro left out)
+  const apart = () => { let s = 0; for (let n = 0; n < 240; n++){ T.step(); T.clear(); const w = W(), [a, b] = w.feet, c = Math.cos(w.yaw), q = Math.sin(w.yaw); s += Math.abs((b[0] - a[0]) * c - (b[2] - a[2]) * q) / 240; } return s; };
+  const wide = apart(), slow = leg(0, false), v0 = W().bound, lead = !!W().lead; T.step(20);
+  const quick = leg(1, true), narrow = apart();
   if (!slow || !quick) return 'a hook never went on';
-  const on = hook(2); let n = 0; for (; on && n < 200 && W().anchors[2].hooked; n++){ const f = W().feet[W().anchors[2].leg]; T.put(f[0], f[2] - 14); T.step(); }
+  const on = hook(2); let n = 0; for (; on && n < 200 && W().anchors[2].hooked; n++){ const c = W().anchors[2].way; T.put(c.x, c.z - c.ring - 9); T.step(); }
   const slipped = on && !W().anchors[2].hooked && !W().anchors[2].done;
-  return { ok: slow.done && quick.done && v0 > 0 && quick.heaves > 0 && quick.s < slow.s && slipped,
-           say: GAME.G.hero + ': a leg run round in ' + slow.s.toFixed(1) + ' s, ' + quick.s.toFixed(1) + ' s with ' + quick.heaves + ' heave(s) and the last pull' + (slipped ? '; too far off, it slips' : ' (it never SLIPPED)') };
+  return { ok: slow.done && quick.done && v0 > 0 && quick.heaves > 0 && quick.s < slow.s && slipped && lead && narrow < wide * 0.75,
+           say: GAME.G.hero + (lead ? '' : ' (the cable did NOT stay in hand)') + ': front feet ' + wide.toFixed(1) + ' m apart, ' + narrow.toFixed(1) + ' m tied; a leg run round in ' + slow.s.toFixed(1) + ' s, ' + quick.s.toFixed(1) + ' s with ' + quick.heaves + ' heave(s) and the last pull' + (slipped ? '; too far off, it slips' : ' (it never SLIPPED)') };
 }];
 for (const h of ['jedi', 'mando', 'trooper']) TESTS['door-' + h] = [h, () => {
   if (!T.start('killhouse', 1)) return 'the mission did not start';

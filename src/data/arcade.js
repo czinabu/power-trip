@@ -45,7 +45,7 @@ const KIND = {
     say: [ { jedi: 'One road, and you are not walking it. Steer into them before they steer into you.', mando: 'Speeders. Ride them into the walls and you can save the ammunition.', trooper: 'Mounted pursuit. Use the terrain. The walls are on our side.' },
            { jedi: 'Watch the road first and the riders second.', mando: 'Eyes on the road. The rocks shoot better than they do.', trooper: 'Rocks first, riders second.' } ] },
   walker: { name: 'WALKER', titles: ['BRING IT DOWN', 'THE BIG ONE', 'TRIP THE GIANT'],
-    say: [ { jedi: 'A walker, heading for the line. Tangle three of its legs at the tow points, then set a charge on its neck.', mando: 'Walker on the field. Cable three legs, then a charge on the neck. Watch its feet.', trooper: 'Walker inbound. Tow cables on three legs, then a charge on its neck. Stay out from under it.' },
+    say: [ { jedi: 'A walker, heading for the line. Run a cable round one leg, then the next, until three are tied together. Then set a charge on its neck.', mando: 'Walker on the field. Cable three legs together, then a charge on the neck. Watch its feet.', trooper: 'Walker inbound. One tow cable, three legs tied together, then a charge on its neck. Stay out from under it.' },
            { jedi: 'It is big, not clever. Stay off its feet and work the tow points.', mando: 'Big target. Trip it, then finish it.', trooper: 'Trip it, drop it, then the neck charge. By the numbers.' } ] },
   pursuit: { name: 'CHASE', titles: ['RUN IT DOWN', 'NO ESCAPE', 'THE HUNT'],
     say: [ { jedi: 'It is running. Keep it in sight. Over the cover, not around it.', mando: 'Runner. Don\'t lose sight of it. Go over things, not around them.', trooper: 'Target is running. Keep eyes on it at all times.' },

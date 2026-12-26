@@ -1231,8 +1231,8 @@ export const MISSIONS = {
     grant: all([]),
     squad: 2, squadCap: 2,       // VANT and BRISK: the two who refused it with you (and no more: the trooper's run tops up to its own size)
     foeLook: TURNED,
-    escort: all({ model: 'officer', name: 'GENERAL KAST', kicker: 'JEDI · WOUNDED', color: 0x8a7458, eye: 0x5ad2ff, cloth: 0x5a4030, hp: 360,
-                 person: { fem: true, cap: false, face: { skin: 0xc49a7c, hair: 0x5a4a3a, style: 'bun', fem: true, scar: true } } }),   // General Rhenna Kast: the Knight of the Jedi's Hoth chapter, years later (her face as saber-cast.js has it, hair not yet grey)
+    escort: all({ model: 'officer', name: 'GENERAL KAST', kicker: 'JEDI · WOUNDED', color: 0x4a4b50, eye: 0x5ad2ff, cloth: 0x2e2a28, hp: 360,
+                 person: { fem: true, cap: false, face: { skin: 0x8a5536, hair: 0x85817c, style: 'topknot', fem: true, scar: true } } }),   // General Rhenna Kast: her face as her cutscene figure (data/cast.js) and THE KNIGHT (data/saber-cast.js) have it
     objectives: [
       { kind: 'sabotage', title: 'CUT THE COMPANY\'S COMMS', consoleName: 'RELAY', consoleDone: 'CUT',
         doneLine: 'THE RELAYS ARE DOWN', doneSub: 'No gunship will find the General tonight.', music: 'battle',
@@ -1747,7 +1747,7 @@ export const MISSIONS = {
                          mando: 'Drive it out and hold the ring, or draw it away.' },
                  words: { mine: { jedi: 'HOLD THE DOOR', mando: 'HOLD THE RING' }, both: { jedi: 'DRIVE IT OUT OF THE DOOR', mando: 'DRIVE IT OUT OF THE RING' }, his: { jedi: 'TAKE ITS DOOR', mando: 'TAKE THE RING' } },
                  took: 'IT GIVES GROUND', wonName: { jedi: 'THE DOOR IS YOURS', mando: 'THE RING IS YOURS' }, won: { jedi: 'It asked you to show it. You showed it.', mando: 'By the old custom, that is enough.' } },
-        hero: { mando: { foe: 'duelist', form: null, name: 'THE CHALLENGER', tint: 0x7a5a3a, line: 'By the old custom.' } } },
+        hero: { mando: { foe: 'duelist', form: null, name: 'THE CHALLENGER', scale: 1, tint: 0x7a5a3a, line: 'By the old custom.' } } },
     ],
     done: { jedi: 'The Wall steps aside. The younglings are yours to keep now.',
             mando: 'The challenge is answered. The foundlings follow you now. This is the Way.' },
@@ -1773,7 +1773,7 @@ export const MISSIONS = {
         duel: { feint: 0.4, chain: 3, counter: 0.4 },
         rage: 0.5, rageDuel: { chain: 3, delay: 0.3, feint: 0.45 },   // (BALANCE: as Sera's)
         twist: { kind: 'tag', name: 'KEEP UP', tag: 'CATCH IT', line: 'Reach it before the ring closes.' },
-        hero: { mando: { foe: 'lancer', form: null, name: 'THE JET ACE', tint: 0xd2a03a,
+        hero: { mando: { foe: 'lancer', form: null, name: 'THE JET ACE', scale: 1.15, tint: 0xd2a03a,
                          twist: { kind: 'tag', air: 4.4, col: 0xffb050, marks: [0.78, 0.45], name: 'THE JETS', kicker: 'THE JET ACE',
                                   line: 'Fly up after it, or shoot it down before it dives.' } } } },
     ],

@@ -1,7 +1,8 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // SABER CAST SMOKE TEST — duel foes wear their own look (data/saber-cast.js) on the BUILT game: in a mission duel and its
 // entrance, as the Jedi and the Mando, and on a co-op guest's screen. SHOTS=<dir> saves a screenshot of each.
-//   npm run build && npm run smoke:saber-cast
+// The named foes in other models (data/named-looks.js: the Mandalorian's three challengers) are checked the same way.
+//   npm run build && npm run smoke:saber-cast   (ONLY=solo or ONLY=coop for half of it)
 
 import { chromium } from 'playwright';
 import { PeerServer } from 'peer';
@@ -9,8 +10,9 @@ import { fileURLToPath, pathToFileURL } from 'url';
 import path from 'path';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const url = pathToFileURL(path.join(root, 'dist/index.html')).href + '?peerhost=127.0.0.1&peerport=9023';
-const server = PeerServer({ port: 9023, host: '127.0.0.1', path: '/' });
+const ONLY = process.env.ONLY, PORT = ONLY === 'solo' ? 9033 : 9023;   // (its own port, so the two halves can run at once)
+const url = pathToFileURL(path.join(root, 'dist/index.html')).href + '?peerhost=127.0.0.1&peerport=' + PORT;
+const server = PeerServer({ port: PORT, host: '127.0.0.1', path: '/' });
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
 const errors = [];
 const poll = { timeout: 150000, polling: 250 };
@@ -40,7 +42,7 @@ async function toPlay(page){
 const fail = (msg) => { throw new Error(msg); };
 const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, name + '.png'), timeout: 180000 }); };
 // the duel foe's look as built: its id on the foe, and the face it wears
-const foeLook = (page) => page.evaluate(() => { const e = GAME.enemies.find(o => o.champion); const L = e && e.group.userData.look; return e ? { id: e.look, side: L && L.side, style: L && L.face && L.face.style } : null; });
+const foeLook = (page) => page.evaluate(() => { const e = GAME.enemies.find(o => o.champion); const L = e && e.group.userData.look; return e ? { id: e.look, side: L && L.side, style: L && L.face && L.face.style, name: e.callName, model: e.group.userData.model, staff: !!e.group.userData.staff } : null; });
 
 async function duel(page, mid, obj, want, tag){
   await page.evaluate(([m, o]) => GAME.startMission(m, o), [mid, obj]);
@@ -51,13 +53,14 @@ async function duel(page, mid, obj, want, tag){
   await page.evaluate(() => GAME.cutscene.skipScene());
   await page.waitForFunction(() => GAME.enemies.some(e => e.champion), null, poll);
   const got = await foeLook(page);
-  if (!got || got.id !== want.id || got.side !== want.side) fail(tag + ': the duel foe wore ' + JSON.stringify(got) + ', not ' + JSON.stringify(want));
+  if (!got || Object.keys(want).some(k => got[k] !== want[k])) fail(tag + ': the duel foe wore ' + JSON.stringify(got) + ', not ' + JSON.stringify(want));
   if (SHOTS){ await page.waitForTimeout(3500); await shot(page, tag + '-duel'); }
-  console.log(tag + ': ' + mid + ' duel foe is ' + got.id + ' (' + got.side + ', ' + got.style + ')');
+  console.log(tag + ': ' + mid + ' duel foe is ' + (got.id ? got.id + ' (' + got.side + ', ' + got.style + ')' : got.name + ' (' + got.model + ')'));
 }
 
 let ok = false;
 try {
+  if (ONLY !== 'coop'){
   const page = await open('jedi');
   await page.$eval('#hero-jedi', el => el.click()); await page.$eval('#mode-campaign', el => el.click());   // into a run first (a mission starts from inside one)
   await toPlay(page);
@@ -68,6 +71,19 @@ try {
   await duel(page, 'refuge', 2, { id: 'THE INQUISITOR', side: 'inq' }, 'jedi-inquisitor');
   await page.close();
 
+  /* ---------- the Mandalorian's story duels: Kael, Skye and Brakka in their own beskar ---------- */
+  const mando = await open('mando');
+  await mando.$eval('#hero-mando', el => el.click()); await mando.$eval('#mode-campaign', el => el.click());
+  await toPlay(mando);
+  await mando.waitForFunction(() => document.querySelector('#chapcard.open'), null, poll);
+  await mando.evaluate(() => { const b = document.querySelector('#chapcard.open [data-go]'); if (b) b.click(); });
+  await duel(mando, 'trial-wall', 0, { name: 'THE CHALLENGER', model: 'mandalorian', staff: true }, 'mando-kael');
+  await duel(mando, 'trial-acrobat', 0, { name: 'THE JET ACE', model: 'mandalorian', staff: false }, 'mando-skye');
+  await duel(mando, 'trial-knight', 0, { name: 'THE CLAN CHAMPION', model: 'mandalorian', staff: true }, 'mando-brakka');
+  await mando.close();
+  }
+
+  if (ONLY !== 'solo'){
   /* ---------- co-op: the guest's puppet of the host's duel foe wears the same look ---------- */
   const host = await open('host'), guest = await open('guest');
   await host.click('#mode-coop'); await host.click('#coophost');
@@ -97,6 +113,7 @@ try {
   await guest.waitForFunction(() => GAME.enemies.some(e => e.group.userData.look && e.group.userData.look.mask === 'half'), null, poll);
   if (SHOTS){ await guest.waitForTimeout(3000); await shot(guest, 'coop-guest-inquisitor'); }
   console.log('co-op: the guest sees the Inquisitor in its own look');
+  }
   ok = true;
 } catch(e){ console.error('FAIL:', e.message); }
 if (errors.length){ console.error('page errors:\n' + errors.slice(0, 10).join('\n')); ok = false; }

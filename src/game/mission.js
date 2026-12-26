@@ -37,6 +37,7 @@ import { makeEvacuee } from '../world/arenas/refuge.js';
 import { animateCivilian, reachArms } from '../enemies/civilian.js';
 import { startLevel, queueSpawn, checkUnlocks, partyWave } from './flow.js';
 import { endRun } from './summary.js';
+import { buildCrawler } from '../world/craft/crawler.js';
 import { showBanner, bannerTap } from '../ui/banners.js';
 import { storyBeat, comms, commsBusy, clearWords } from './story.js';
 import { stageCard } from '../ui/hud-stage.js';
@@ -1506,6 +1507,7 @@ function leadHero(P){
   }
   return best || players[0];
 }
+const tagY = d => (d.vehicle ? 3.0 : 2.3) * (d.scale || 1);   // how high its marker floats: over its head, or its roof
 function buildVip(d){
   const g = d.vehicle ? buildCrawler(d) : d.kids ? buildKids(d)
           : buildEnemyMesh({ model: d.model, color: d.color, eye: d.eye, cloth: d.cloth, scale: d.scale || 1 }, d.person ? { person: d.person } : { seed: 3 });   // (a named escort wears its own look: data/foe-looks.js)
@@ -1515,24 +1517,6 @@ function buildVip(d){
   M.vip = { g, tag, def: d, hp: d.hp, maxHp: d.hp };
   shared.walking = d.model === 'b1' ? M.vip : null;   // (a droid talks to itself the whole way: audio/voices.js)
   return M.vip;
-}
-// an escort that isn't a person (escort `vehicle`): a salvage crawler, a squat hauler on two treads with its cab up
-// front and the load lashed on the back. It has no legs to walk: animVip rolls its treads instead
-function buildCrawler(d){
-  const g = new THREE.Group(), s = d.scale || 1, col = d.color ?? 0x9a7a4e;
-  const body = new THREE.MeshStandardMaterial({ color: col, roughness: 0.8, metalness: 0.35 });
-  const dark = new THREE.MeshStandardMaterial({ color: 0x2e2a26, roughness: 0.9, metalness: 0.3 });
-  const glow = new THREE.MeshBasicMaterial({ color: d.eye ?? 0xffa040, toneMapped: false });
-  const box = (w, h, l, m, x, y, z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, l), m); b.position.set(x, y, z); b.castShadow = b.receiveShadow = true; g.add(b); return b; };
-  const treads = [-1, 1].map(sx => box(0.5, 0.6, 2.6, dark, sx * 0.85, 0.3, 0));
-  box(1.6, 0.7, 2.4, body, 0, 0.85, -0.1);                 // the bed
-  box(1.3, 0.75, 0.8, body, 0, 1.55, 0.75);                // the cab
-  box(1.1, 0.22, 0.04, glow, 0, 1.62, 1.16);               // its lit window
-  const load = box(1.2, 0.6, 1.1, dark, 0, 1.5, -0.6);     // the cores, lashed down
-  box(0.18, 0.18, 0.18, glow, 0.45, 1.86, -0.6); box(0.18, 0.18, 0.18, glow, -0.45, 1.86, -0.6);
-  g.scale.setScalar(s);
-  g.userData.treads = treads; g.userData.load = load;
-  return g;
 }
 // an escort that is a few children together (escort `kids`: how many, of what kind): the eldest leads, the others close
 // behind. They're the stragglers, so they walk as one
@@ -1560,8 +1544,8 @@ function walkKids(g, dt){
   }
 }
 // the escort's walk, each frame: a person's legs, a crawler's treads
-function animVip(v, g, dt, moving){
-  if (g.userData.treads){ for (const t of g.userData.treads) t.position.y = 0.3 + (moving ? Math.sin(G.gt * 22) * 0.02 : 0); g.userData.load.rotation.z = moving ? Math.sin(G.gt * 3) * 0.03 : 0; return; }
+function animVip(v, g, dt){
+  if (g.userData.roll){ g.userData.roll(dt); return; }
   if (g.userData.kids){ walkKids(g, dt); return; }
   updateLegs(v, g, dt, 'ground'); updateUpper(v, g, dt, null);
 }
@@ -1585,7 +1569,7 @@ function placeVip(fromObjective){
   g.position.set(at[0], 0, at[1]);
   const [ax, az] = next ? next.path[0] : at, [bx, bz] = next ? next.path[1] : [at[0], at[1] - 1];
   g.rotation.y = Math.atan2(bx - ax, bz - az);
-  tag.position.set(at[0], 2.3 * (d.scale || 1), at[1]);
+  tag.position.set(at[0], tagY(d), at[1]);
 }
 // move the escort s.d along its leg (spd m/s for dt seconds; dt 0 just places it), sliding off any cover in the way
 function walkVip(s, dt, spd = 0, rdt = dt){
@@ -1595,12 +1579,18 @@ function walkVip(s, dt, spd = 0, rdt = dt){
   let k = 0; while (k < P.pts.length - 2 && d > P.cum[k+1]) k++;
   const a = P.pts[k], b = P.pts[k+1], t = (d - P.cum[k]) / (P.cum[k+1] - P.cum[k] || 1);
   const want = V3(a[0] + (b[0] - a[0]) * t, 0, a[1] + (b[1] - a[1]) * t);
-  if (dt) collideSolids(want, 0.6, false);
+  if (dt && v.def.vehicle){   // (something this heavy is eased round what's in its way, never hopped aside)
+    const x = want.x, z = want.z, off = v.off ||= { x: 0, z: 0 }, k = 1 - Math.exp(-3 * dt);
+    collideSolids(want, 1.25, false);
+    off.x += (want.x - x - off.x) * k; off.z += (want.z - z - off.z) * k;
+    want.x = x + off.x; want.z = z + off.z;
+  } else if (dt) collideSolids(want, 0.6, false);
+  else if (v.off){ want.x += v.off.x; want.z += v.off.z; }
   const dir = Math.atan2(b[0] - a[0], b[1] - a[1]);
   g.position.set(want.x, 0, want.z);
   g.rotation.y += Math.atan2(Math.sin(dir - g.rotation.y), Math.cos(dir - g.rotation.y)) * Math.min(1, (rdt || 1) * 8);
-  animVip(v, g, rdt, spd > 0);
-  v.tag.position.set(g.position.x, 2.3 * (v.def.scale || 1) + Math.sin(G.gt * 5) * 0.1, g.position.z);
+  animVip(v, g, rdt);
+  v.tag.position.set(g.position.x, tagY(v.def) + Math.sin(G.gt * 5) * 0.1, g.position.z);
 }
 function vipDown(){
   const v = M.vip;
@@ -1986,7 +1976,7 @@ export function missionChecklist(){
 export function missionFigures(){
   if (!M.on) return [];
   const out = [];
-  if (M.vip && M.vip.g.visible !== false) out.push({ key: 'vip', name: M.vip.def.name, pos: M.vip.g.position, g: M.vip.g, h: 2.3 * (M.vip.def.scale || 1) });
+  if (M.vip && M.vip.g.visible !== false) out.push({ key: 'vip', name: M.vip.def.name, pos: M.vip.g.position, g: M.vip.g, h: tagY(M.vip.def) });
   const ev = M.o && M.o.evacuees && M.s && M.s.kids;
   if (ev){
     const kind = evac(M.o).kind || (isMando() ? 'foundling' : 'youngling'), p = playerPos();
@@ -2148,8 +2138,8 @@ function updateMissionGuest(dt){
   if (M.vip && ms.v){
     const v = M.vip, g = v.g, w = ms.v;
     g.position.x += (w[0] - g.position.x) * k; g.position.z += (w[1] - g.position.z) * k; g.rotation.y += ang(g.rotation.y, w[2]) * k;
-    v.tag.position.set(g.position.x, 2.3 * (v.def.scale || 1) + Math.sin(G.gt * 5) * 0.1, g.position.z);
-    animVip(v, g, dt, true);
+    v.tag.position.set(g.position.x, tagY(v.def) + Math.sin(G.gt * 5) * 0.1, g.position.z);
+    animVip(v, g, dt);
   }
 }
 // the host finished the mission: this browser's ends too

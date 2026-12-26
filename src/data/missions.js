@@ -772,7 +772,7 @@ export const MISSIONS = {
         say: { jedi: 'The cores are loaded on the crawler. It is slow, and it will not drive into fire. Walk it back across the yard to the freighter, and keep the salvage crews off it.',
                mando: 'Cores are on the crawler. Slow, and it won\'t drive into fire. Walk it back to the freighter and keep the crews off it.' },
         task: { jedi: 'Stay with the crawler and keep foes off it', mando: 'Stay with the crawler and keep foes off it' },
-        path: [[0, -46], [0, -28], [0, -12], [-10, 2]],
+        path: [[0, -46], [1.5, -42], [1.5, -37], [1.2, -28], [1.2, -11], [-10, 2]],   // (a crawler's width clear of the scrap either side)
         speed: 2.4, leash: 15, threat: 6, dps: 4, regen: 2, aggro: 7,
         ambush: [ { at: [0, -34], group: { grunt: 2, blaster: 2 }, from: [-Math.PI + 0.4, -0.4] },
                   { at: [0, -16], group: { grunt: 2, sniper: 1, grenadier: 1 }, from: [Math.PI - 0.6, Math.PI + 0.6] },
@@ -785,7 +785,7 @@ export const MISSIONS = {
         twist: { kind: 'sandstorm', at: 3, ramp: 8, near: 3, far: 22,
                  line: { jedi: 'Stay by the crawler. They will come out of it close.',
                          mando: 'Stay on the crawler. They\'ll come out of it close.' } },
-        path: [[-10, 2], [-4, 12], [0, 22], [0, 36], [4, 44]],
+        path: [[-10, 2], [-6.2, 5], [-4.5, 9], [-3, 13], [-1.7, 20], [-1.7, 28], [0, 36], [4, 44]],
         speed: 2.3, leash: 12, threat: 6, dps: 4.5, regen: 2, aggro: 7,
         ambush: [ { at: [-4, 12], group: { grunt: 2, bomber: 1, blaster: 1 }, from: [-Math.PI + 0.4, -0.4] },
                   { at: [0, 26], group: { grunt: 2, officer: 1, flyer: 1 }, from: [Math.PI - 0.6, Math.PI + 0.6] },

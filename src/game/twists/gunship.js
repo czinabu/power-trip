@@ -11,20 +11,13 @@ import { V3, rand } from '../../utils.js';
 import { showBanner } from '../../ui/banners.js';
 import { burst } from '../../fx/particles.js';
 import { engine } from '../../audio/sky.js';
+import { craftMesh } from '../../world/craft/index.js';
 
 const SPEED = 34, LEAD = 1.7;   // the gunship's speed along its run, and when its first bolt lands
-// c: its colours (the relief over a last stand flies the same make in ours: game/endings.js); mark: a band on its wings
+// c: its colours (the relief over a last stand flies the same make in ours: game/endings.js): hull, and mark, the bands on it
 export function shipMesh(c = {}){
-  const g = new THREE.Group(), hull = new THREE.MeshStandardMaterial({ color: c.hull ?? 0x5a5e66, roughness: 0.5, metalness: 0.6 }), dark = new THREE.MeshStandardMaterial({ color: c.dark ?? 0x24282e, roughness: 0.6, metalness: 0.5 });
-  const body = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.6, 7.5), hull); g.add(body);
-  const nose = new THREE.Mesh(new THREE.ConeGeometry(1.2, 2.6, 6), hull); nose.rotation.x = Math.PI / 2; nose.position.z = 5; g.add(nose);
-  const wing = new THREE.Mesh(new THREE.BoxGeometry(11, 0.3, 2.4), dark); wing.position.set(0, 0.3, -0.5); g.add(wing);
-  if (c.mark != null) for (const s of [-1, 1]){ const b = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.34, 2.44), new THREE.MeshStandardMaterial({ color: c.mark, roughness: 0.7 })); b.position.set(s * 3, 0.3, -0.5); g.add(b); }
-  for (const s of [-1, 1]){
-    const pod = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 2.6, 8), dark); pod.rotation.x = Math.PI / 2; pod.position.set(s * 4.6, 0.3, -0.6); g.add(pod);
-    const glow = new THREE.Mesh(new THREE.CircleGeometry(0.5, 10), new THREE.MeshBasicMaterial({ color: 0xffa040, toneMapped: false })); glow.position.set(s * 4.6, 0.3, -1.95); glow.rotation.y = Math.PI; g.add(glow);
-  }
-  g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  const g = new THREE.Group(), m = craftMesh('gunship', { color: c.hull ?? 0x7a7e88, color2: c.mark ?? 0x8a2a24, glow: 0xffa040 }, true);
+  m.scale.setScalar(0.48); g.add(m);
   return g;
 }
 // p: { x, z, dx, dz } the run's start and heading: the gunship flies it, low, and is gone

@@ -11,7 +11,9 @@ import { FORM_OF } from '../../data/poses.js';
 import { mocapFlip, flipTurn, flipLegs } from './mocap.js';
 import { airLegs } from './air.js';
 import { ACROBATICS } from '../../data/acrobatics.js';
-import { acroLegs, acroArms, acroBody, acroBareArms, acroJoin } from './acro.js';
+import { LEAPS } from '../../data/leaps.js';
+import { acroLegs, acroArms, acroBody, acroTrunk, acroBareArms, acroJoin } from './acro.js';
+import { stepStage } from './stages.js';
 import { offGripIn } from './saber.js';
 import { MOCAP_MOVES } from '../../data/mocap.js';
 import { MANDO_MOBILITY } from '../../data/mobility.js';
@@ -44,11 +46,9 @@ export const agilityOf = (form = formNow()) => AGILITY[form] || AGILITY.niman;
 
 /* The style a move uses for the current form: kind = dash | evade | wall | double, dir = side | fwd | back. */
 export function flipStyle(kind, dir){
-  // (the second jump, the dash and the duel roll are keyed moves of the form's own: data/acrobatics.js, drawn by anim/acro.js)
-  const M = (ACROBATICS[formNow()] || ACROBATICS.niman)[kind];
-  if (M) return { acro: M.keys ? M : M[dir] || M.fwd };
-  const A = agilityOf()[kind];
-  return { ...(dir ? (A[dir] || A.fwd || A.back) : A) };
+  // (every one a keyed move of the form's own: data/acrobatics.js and data/leaps.js, drawn by anim/acro.js)
+  const M = (ACROBATICS[formNow()] || ACROBATICS.niman)[kind] || (LEAPS[formNow()] || LEAPS.niman)[kind];
+  return { acro: M.keys ? M : M[dir] || M.fwd };
 }
 
 const flipEase = p => p < 0.5 ? 4*p*p*p : 1 - Math.pow(-2*p + 2, 3) / 2;   // hangs at take-off and landing, whips through the tuck
@@ -267,7 +267,7 @@ export function gunnerAgilityLegs(dt, dr, R){
 export function jediAirLegs(dt, dr, R){
   const A = agilityOf();
   const fl = player.flip;
-  const W = wallState(dt, dr);
+  const W = wallState(dt, dr), St = stepStage(dt, SLAM_LAND_T);
   if (W && W.w > 0.02 && !fl && !player.slamming && !player.hang && !player.airCut && !player.gliding){ wallLegs(dr, R, W); return true; }
   if (fl && fl.acro && (!player.slamming || fl.rush)){ acroLegs(R, fl, flipP(fl)); return true; }
   if (fl && (!player.slamming || fl.rush)){   // (a flip rushed into a jump attack plays out through its wind-up)
@@ -288,6 +288,8 @@ export function jediAirLegs(dt, dr, R){
     else poseLegs(R, dr, mixLegs(LEGS.reach, LEGS[legs] || LEGS.tuck, env), 1, 22);
     return true;
   }
+  // the jump attack, the aerial cut and the Force leap: the form's own (data/leaps.js, anim/stages.js)
+  if (St && !St.light){ acroLegs(R, St, St.p); return true; }
   if (player.grounded) return false;
   if (player.hang){ poseLegs(R, dr, LEGS.float, 1, 10); return true; }   // hanging: legs loose against the face
   if (player.slamming){ poseLegs(R, dr, player.slamWind > 0 ? LEGS.tuck : LEGS[A.slam.legs] || LEGS.tuck, player.slamWind > 0 ? 1 : 0.7, 14); return true; }
@@ -320,6 +322,8 @@ export function jediAgilityArms(running, held, grip){
   const A = agilityOf();
   // WIND-UP — the blade raised high overhead in both hands before the jump attack comes down; drawn back low and level
   // for the aerial cut's dash
+  const St = player._stage;
+  if (St) return { over: acroArms(St, St.p, grip === 'reverse', offGripIn(held, grip) === 'reverse', !!(held && held.root && held.root.userData.staff)), rate: St.light ? 1.6 : 60 };
   if (player.slamWind > 0) return { key: 'windup', rate: 3.2 };
   if (player.airCut && player.airCut.phase !== 'fall') return { key: 'cock', rate: 3.2 };
   if (player.slamLandT > 0) return { key: A.slam.land, rate: 2.4 };
@@ -345,6 +349,7 @@ export function jediAgilityPost(dt, dr, vis, R, ctx){
   player._agiGrounded = player.grounded;
   if (player._airSpin && (player.flip || player.slamming || player.grounded)){ settleYaw(vis, player._airSpin.ry); player._airSpin = null; }   // (cut short: no snap back)
   if (player.flip && (!player.slamming || player.flip.rush)){ flipBody(dt, vis, player.flip); if (player.flip && player.flip.legs !== 'kneeslide') offFloor(R, vis); }
+  else if (player._stage) (player._stage.light ? acroTrunk(R, player._stage, player._stage.p) : acroBody(dt, vis, R, player._stage, player._stage.p, lowest));
   else if (player._airSpin){
     const sp = player._airSpin; sp.t += dt;
     const p = clamp(sp.t / sp.dur, 0, 1);
@@ -395,6 +400,7 @@ function slamLanding(dt, dr, R, kneel, inten){
   player._agiSlam = player.slamming;
   if (!(player.slamLandT > 0)) { player._agiDrop = dr(player._agiDrop || 0, 0, 8); return; }
   player.slamLandT -= dt;
+  if (player._stage){ player._agiDrop = dr(player._agiDrop || 0, 0, 8); return; }   // (the form's own landing: data/leaps.js)
   const k = 1 - clamp(player.slamLandT / SLAM_LAND_T, 0, 1);
   const w = Math.min(1, k * 6) * (k > 0.55 ? 1 - (k - 0.55) / 0.45 : 1) * kneel * (1 - clamp(inten, 0, 1) * 0.8);
   poseLegs(R, dr, LEGS.kneel, w, 30);

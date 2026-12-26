@@ -30,7 +30,7 @@ function kindNow(){
   if (p.blockHeld || p.flinchT > 0) return '';
   if (p.judgeT > 0) return 'storm';
   if (p.mendT > 0) return 'mend';
-  if (p.gliding && !p.airCut && !p.flip && !(saberPose.two > 0.5 && !p.holstered)) return G.gt - (p.leapAt ?? -9) < 0.2 ? 'leap' : p.vy > 1.5 ? 'soar' : 'drift';   // (a form that flies with both hands on the hilt keeps them there)
+  if (p.gliding && !p.airCut && !p.flip && !p._stage && !(saberPose.two > 0.5 && !p.holstered)) return G.gt - (p.leapAt ?? -9) < 0.2 ? 'leap' : p.vy > 1.5 ? 'soar' : 'drift';   // (a form that flies with both hands on the hilt keeps them there)
   return '';
 }
 

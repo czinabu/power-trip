@@ -66,7 +66,7 @@ function moveKey(){
     sw ? sw.at : 0, p.blockHeld ? 1 : 0, p.sprinting ? 1 : 0, p.slideT > 0 ? 1 : 0, p.mantle ? 1 : 0, p.hang ? 1 : 0, p.wallRun ? 1 : 0,
     p.cover ? 1 : 0, p.holstered ? 1 : 0, p.stowed ? 1 : 0, p.zoom ? 1 : 0, p.flinchT > 0 ? 1 : 0, p.landStagT > 0 ? 1 : 0,
     p.castT > 0 ? 1 : 0, p.kickT > 0 ? 1 : 0, p.palmT > 0 ? 1 : 0, p.judgeT > 0 ? 1 : 0, p.darkT > 0 ? 1 : 0, p.clinch ? 1 : 0,
-    p.downed ? 1 : 0, p.fin ? 1 : 0, p.saberLock ? 1 : 0, p.airCut ? 1 : 0, p.dashT > 0 ? 1 : 0, p.hovering ? 1 : 0, p.gliding ? 1 : 0,
+    p.downed ? 1 : 0, p.fin ? 1 : 0, p.saberLock ? 1 : 0, p.airCut ? 1 : 0, p.dashT > 0 ? 1 : 0, p.hovering ? 1 : 0, (p.gliding ? 1 : 0) + (p._stage ? p._stage.kind : ''),   // (a stage of the form's own: anim/stages.js)
     isGunner() && p.meleeT > 0 ? p.meleeKind || 'm' : 0, p.beskarPose > 0 ? 1 : 0, isGunner() && (p.aiming > 0 || p.firing) ? 1 : 0].join('|');
 }
 // how long this change takes to blend: a strike answers quickest, a landing takes its time

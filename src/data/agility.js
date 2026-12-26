@@ -4,17 +4,13 @@
 // Pure presentation: the moves keep their speeds, durations, i-frames and hitboxes (data/config.js, data/mando.js,
 // player/movement.js). This only says what the body does while they play out (docs/animation-guidelines.md).
 //
-// A flip is described by turns about the body's own axes, rotated about the centre of mass rather than the feet:
-//   somer — forward somersaults (− = backward)    twist — turns about the long axis (a "full" is 1)
-//   roll  — cartwheel turns (sign = side)          spin  — turns about the vertical (a dash twirl)
-//   tilt  — how far the body lies over during a spin (1.2 ≈ horizontal butterfly twist)
-//   lift  — extra height of the arc, metres        bank / pitch — lean into the move at mid-flight
-//   legs  — tuck · pike · layout · split · slide   arms — an AIR_GUARDS key for the saber hand(s)
-//   ease  — 'flip' (fast through the middle, hanging at the ends) or 'twirl' (even spin)
-//   twist and spin are WHOLE turns (1, 2): the body must land facing the way it took off. A half turn leaves the hero
-//   landing backwards, which the game then has to turn back round (anim/agility.js settleYaw).
-//
-// The Jedi's second jump, dash and duel roll are not here: each is a keyed move of its own (data/acrobatics.js).
+// The Jedi's second jump, dash and duel roll (data/acrobatics.js) and his evade, wall kick, jump attack, aerial cut,
+// Force leap and plain jump (data/leaps.js) are keyed moves, one a form. What is left here is what those don't cover:
+//   jump   how far the knees come up in a plain jump (tuck), and a turn in it (spin: whole turns)
+//   glide · rise   the Force leap with the saber on the belt, or while a cut or a power has his arms
+//   slam   the pose kept under a swing on landing (kneel), and the fallback guards
+//   land · run     how he takes a landing, and carries the blade on the run
+//   legs   a LEGS name in player/anim/agility.js · arms   an AIR_GUARDS key for the saber hand(s)
 
 /* ---------------- JEDI — per form ---------------- */
 export const AGILITY = {
@@ -22,12 +18,6 @@ export const AGILITY = {
   // side-shuffle, simple rolls, a straight jump, and a solid two-footed landing ready to sweep.
   shiicho: {
     jump:   { tuck: 0.55, arms: null },
-    evade: {
-      back: { somer: -1, lift: 0.35, legs: 'tuck', arms: 'tuck' },
-      fwd:  { somer: 1, lift: 0.3, legs: 'tuck', arms: 'tuck' },
-      side: { roll: 1, lift: 0.3, legs: 'split', arms: 'layout' },
-    },
-    wall:   { back: { somer: -1, legs: 'tuck', arms: 'tuck' }, fwd: { somer: 1, legs: 'tuck', arms: 'tuck' } },
     glide:  { legs: 'float', pitch: 0.04, arms: null },
     rise:   { pitch: 0.08, arms: null },
     slam:   { pitch: 0.12, legs: 'tuck', arms: 'hammer', land: 'smash', kneel: 0.8 },
@@ -38,12 +28,6 @@ export const AGILITY = {
   // jumps are small and upright, and the landing is a poised, shallow dip with the blade still out.
   makashi: {
     jump:   { tuck: 0.35, arms: null },
-    evade: {
-      back: { somer: -1, lift: 0.3, legs: 'layout', arms: 'layout' },
-      fwd:  { pitch: 0.14, drop: 0.06, legs: 'stride', arms: null },
-      side: { spin: 1, tilt: 0.2, lift: 0.15, legs: 'stride', arms: null, ease: 'twirl' },
-    },
-    wall:   { back: { somer: -1, legs: 'layout', arms: 'layout' }, fwd: { somer: 1, legs: 'layout', arms: 'layout' } },
     glide:  { legs: 'float', pitch: 0.02, arms: null },             // upright, blade kept on the line
     rise:   { pitch: 0.04, arms: null },
     slam:   { pitch: 0.1, legs: 'tuck', arms: 'plunge', land: 'plunge', kneel: 0.6 },
@@ -54,12 +38,6 @@ export const AGILITY = {
   // almost no flips, and a soft landing that never drops the blade.
   soresu: {
     jump:   { tuck: 0.5, arms: null },
-    evade: {
-      back: { somer: -1, lift: 0.3, legs: 'tuck', arms: 'tuck' },
-      fwd:  { somer: 1, lift: 0.25, legs: 'tuck', arms: 'tuck' },
-      side: { spin: 1, tilt: 0.25, lift: 0.2, legs: 'stride', arms: null, ease: 'twirl' },
-    },
-    wall:   { back: { somer: -1, legs: 'tuck', arms: 'tuck' }, fwd: { somer: 1, legs: 'tuck', arms: 'tuck' } },
     glide:  { legs: 'float', pitch: 0.05, arms: null },             // drops with the guard held
     rise:   { pitch: 0.08, arms: null },
     slam:   { pitch: 0.14, legs: 'tuck', arms: 'palm', land: 'palm', kneel: 0.9 },
@@ -70,12 +48,6 @@ export const AGILITY = {
   // flips, a corkscrew off the second jump, and light cat landings.
   ataru: {
     jump:   { tuck: 1.0, spin: 1, arms: 'tuck' },                    // a tap jump turns a full twist in the tuck
-    evade: {
-      back: { somer: -1, twist: 1, lift: 0.5, legs: 'layout', arms: 'layout' },          // back layout full
-      fwd:  { somer: 1, twist: 1, lift: 0.4, legs: 'pike', arms: 'tuck' },               // front pike, full-out (lands facing on)
-      side: { roll: 1, lift: 0.45, legs: 'split', arms: 'layout' },                      // no-hands aerial
-    },
-    wall:   { back: { somer: -1, twist: 1, legs: 'tuck', arms: 'tuck' }, fwd: { somer: 1, twist: 1, legs: 'tuck', arms: 'tuck' } },
     glide:  { legs: 'tuck', pitch: 0.28, arms: 'trail' },            // a crouched cat drop, blade trailing
     rise:   { pitch: 0.18, arms: 'trail' },                           // hurdler's leap, lead knee high
     slam:   { pitch: 0.12, legs: 'tuck', arms: 'plunge', land: 'plunge', kneel: 0.85 },   // blade-first plunge
@@ -86,12 +58,6 @@ export const AGILITY = {
   // off palm to the ground.
   niman: {
     jump:   { tuck: 0.7, arms: null },
-    evade: {
-      back: { somer: -1, lift: 0.5, legs: 'layout', arms: 'layout' },
-      fwd:  { somer: 1, lift: 0.4, legs: 'tuck', arms: 'tuck' },
-      side: { roll: 1, lift: 0.4, legs: 'split', arms: 'layout' },
-    },
-    wall:   { back: { somer: -1, legs: 'tuck', arms: 'layout' }, fwd: { somer: 1, legs: 'tuck', arms: 'layout' } },
     glide:  { legs: 'float', pitch: 0.06, arms: 'palm' },            // upright float, off palm steadying the fall
     rise:   { pitch: 0.1, arms: 'palm' },
     slam:   { pitch: 0.18, legs: 'tuck', arms: 'palm', land: 'palm', kneel: 1 },        // palm-first Force landing
@@ -104,12 +70,6 @@ export const AGILITY = {
   // landings come down wide and planted with the staff swept out level, then spring straight back up into the guard.
   staff: {
     jump:   { tuck: 0.6, arms: 'vault' },
-    evade: {
-      back: { somer: -1, lift: 0.5, legs: 'layout', arms: 'wheel' },                                   // a back layout, the staff wheeling at the side
-      fwd:  { somer: 1, lift: 0.4, legs: 'tuck', arms: 'wheel' },
-      side: { roll: 1, lift: 0.5, legs: 'split', arms: 'wheel' },                                      // the aerial again, higher
-    },
-    wall:   { back: { somer: -1, legs: 'layout', arms: 'wheel' }, fwd: { somer: 1, legs: 'tuck', arms: 'wheel' } },
     glide:  { legs: 'split', pitch: 0.04, arms: 'vault' },            // drops with the staff level overhead, legs apart
     rise:   { pitch: 0.12, arms: 'vault' },
     slam:   { pitch: 0.14, legs: 'tuck', arms: 'plunge', land: 'sweep', kneel: 0.8 },   // the near blade driven down, then swept out level on the landing
@@ -121,12 +81,6 @@ export const AGILITY = {
   // landing sinks into the ground.
   djemso: {
     jump:   { tuck: 0.45, arms: null },
-    evade: {
-      back: { somer: -1, lift: 0.15, legs: 'tuck', arms: 'hammer' },                  // a tight, heavy back tuck
-      fwd:  { somer: 1, lift: 0.1, legs: 'tuck', arms: 'hammer' },
-      side: { roll: 1, lift: 0.1, legs: 'tuck', arms: 'hammer' },
-    },
-    wall:   { back: { somer: -1, legs: 'tuck', arms: 'hammer' }, fwd: { somer: 1, legs: 'tuck', arms: 'hammer' } },
     glide:  { legs: 'tuck', pitch: -0.08, arms: 'hammer' },          // hangs with the blade up, ready to bring it down
     rise:   { pitch: 0.05, arms: 'hammer' },
     slam:   { pitch: -0.05, legs: 'tuck', arms: 'hammer', land: 'smash', kneel: 0.7 },   // overhead hammer into the ground
@@ -137,12 +91,6 @@ export const AGILITY = {
   // a leap with the blade cocked to hammer down, and a landing that springs straight back in
   juyo: {
     jump:   { tuck: 0.9, spin: 1, arms: 'tuck' },
-    evade: {
-      back: { somer: -1, twist: 1, lift: 0.45, legs: 'tuck', arms: 'tuck' },
-      fwd:  { somer: 1, lift: 0.35, legs: 'tuck', arms: 'hammer' },                     // a front tuck straight into the cut
-      side: { roll: 1, lift: 0.4, legs: 'split', arms: 'layout' },
-    },
-    wall:   { back: { somer: -1, twist: 1, legs: 'tuck', arms: 'tuck' }, fwd: { somer: 1, twist: 1, legs: 'tuck', arms: 'tuck' } },
     glide:  { legs: 'tuck', pitch: 0.2, arms: 'hammer' },
     rise:   { pitch: 0.2, arms: 'hammer' },
     slam:   { pitch: 0.1, legs: 'tuck', arms: 'hammer', land: 'smash', kneel: 0.75 },
@@ -152,12 +100,6 @@ export const AGILITY = {
   // FORM VII VAAPAD — controlled: little wasted motion, a clean sidestep, one decisive flip, a balanced landing
   vaapad: {
     jump:   { tuck: 0.6, arms: null },
-    evade: {
-      back: { somer: -1, lift: 0.4, legs: 'tuck', arms: 'tuck' },
-      fwd:  { somer: 1, lift: 0.3, legs: 'tuck', arms: 'tuck' },
-      side: { roll: 1, lift: 0.3, legs: 'split', arms: 'layout' },
-    },
-    wall:   { back: { somer: -1, legs: 'tuck', arms: 'tuck' }, fwd: { somer: 1, legs: 'tuck', arms: 'tuck' } },
     glide:  { legs: 'float', pitch: 0.04, arms: null },
     rise:   { pitch: 0.06, arms: null },
     slam:   { pitch: 0.06, legs: 'tuck', arms: 'hammer', land: 'smash', kneel: 0.8 },
@@ -168,12 +110,6 @@ export const AGILITY = {
   // sidestep on the blade laid along the arm, tight twisting flips, and a crouched landing with the blade back.
   shien: {
     jump:   { tuck: 0.75, arms: null },                               // knees snapped up, no spin (a half spin landed him backwards)
-    evade: {
-      back: { somer: -1, lift: 0.35, legs: 'tuck', arms: 'tuck' },                    // a tight back tuck, blade hugged along the arm
-      fwd:  { somer: 1, lift: 0.3, legs: 'tuck', arms: 'tuck' },
-      side: { roll: 1, lift: 0.3, legs: 'split', arms: 'tuck' },                      // Ahsoka's aerial, the blade kept in along the arm
-    },
-    wall:   { back: { somer: -1, legs: 'tuck', arms: 'tuck' }, fwd: { somer: 1, twist: 1, legs: 'tuck', arms: 'tuck' } },
     glide:  { legs: 'tuck', pitch: 0.12, arms: 'trail' },            // a crouched drop, blade trailing along the arm
     rise:   { pitch: 0.12, arms: 'trail' },
     slam:   { pitch: 0.1, legs: 'tuck', arms: 'plunge', land: 'plunge', kneel: 0.9 },   // a reverse-grip plunge into the ground

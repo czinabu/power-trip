@@ -62,6 +62,15 @@ export const ARMS = {
   hug:    { h: [0.2, -0.08, 0.28], b: [0.7, 0.7, 0.1], p: DOWN, two: 1 },
   cross:  { h: [0.12, 0.06, 0.36], b: [-0.56, 0.74, 0.36], rb: [0.6, -0.1, -0.78], p: DOWN, o: [-0.12, 0.0, 0.32] },   // Jar'Kai: the blades crossed before him
   spread: { h: [0.62, 0.3, 0.04], b: [0.8, 0.58, 0.1], rb: [0.8, 0.2, -0.56], p: [0.4, -0.85, -0.3], o: [-0.62, 0.3, 0.04] },
+  // coming down: the blade driven, swept or grounded (data/leaps.js)
+  stab:   { h: [0.1, 0.52, 0.3], b: [0.02, -1, 0.12], rb: [0.02, -1, 0.12], p: [0.85, -0.3, -0.3], two: 1 },          // turned point down over the fall, both fists on it
+  stuck:  { h: [0.1, -0.02, 0.46], b: [0.02, -0.96, 0.28], rb: [0.02, -0.96, 0.28], p: [0.8, -0.5, -0.2], two: 1 },    // ...and driven in
+  stuck1: { h: [0.2, 0.04, 0.44], b: [0.04, -0.96, 0.24], rb: [0.04, -0.96, 0.24], p: [0.85, -0.4, -0.3], o: [-0.62, 0.22, -0.1] },   // in one hand, the other thrown up behind
+  smash:  { h: [0.06, -0.2, 0.5], b: [0, -0.5, 0.87], rb: [0.1, -0.9, 0.42], p: [0.6, -0.8, 0], two: 1 },
+  reap:   { h: [0.5, -0.22, 0.32], b: [0.96, -0.14, 0.24], rb: [0.8, -0.1, -0.6], p: OUT, o: [-0.52, -0.02, 0.0] },     // swept out level and low
+  reap2:  { h: [0.5, -0.2, 0.34], b: [0.8, -0.34, 0.5], rb: [0.72, -0.2, -0.66], p: OUT, o: [-0.5, -0.2, 0.34], op: [-0.8, -0.5, -0.3] },   // Jar'Kai: both of them, one to a side
+  point:  { h: [0.26, 0.02, 0.56], b: [0, -0.52, 0.85], p: [0.5, -0.85, 0], o: [-0.2, -0.06, -0.26], op: [-1, 0, -0.1] },   // Makashi: the point laid on the fallen
+  palmG:  { h: [0.5, 0.08, -0.12], b: [0.55, 0.6, -0.58], p: OUT, o: [-0.14, -0.42, 0.5], palm: 1 },              // the free palm put to the floor, the saber held up behind
   fold:   { h: [0.42, -0.2, -0.2], b: [0.56, -0.1, -0.82], rb: [0.4, 0.4, -0.82], p: OUT, o: [-0.42, -0.2, -0.2], op: [-0.8, -0.5, -0.3] },
 };
 

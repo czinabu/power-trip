@@ -698,7 +698,7 @@ function animateArms(dt, dr, vis, R, st, planted, moving, ph, inten, gait){
     vis.rotation.y = dr(vis.rotation.y, 0, 12);
   } else if (held){
     // GUARD — each form holds its own recognizable ready guard, and its own block (data/poses.js)
-    const blocking = guardUp();
+    const blocking = guardUp() && !(player.flip && player.flip.evade);   // (the flip out of it is made with the blade, button held or not)
     // a moving hero isn't a statue — the guard rides the stride a little (the shape still reads)
     const sway = { y: moving && !blocking ? Math.sin(ph * 2) * 0.025 * inten : Math.sin(G.gt * 1.9) * 0.01,
                    z: moving && !blocking ? Math.sin(ph) * 0.04 * inten * gait.amp : 0,

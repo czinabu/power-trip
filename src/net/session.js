@@ -12,7 +12,7 @@ const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';   // no 0/O/1/I: easy to 
 const CODE_LEN = 5;
 export const MAX_GUESTS = 3;
 // what the host passes on from one guest to the rest, stamped with the sender's slot: poses, their shots and powers
-const RELAY = { s: 1, hello: 1, pb: 1, pw: 1, bx: 1, mark: 1, unmark: 1, tu: 1 };   // (mark / unmark: a player's ping marker going up / coming down, net/ping.js; tu: a team-up offer, game/teamup.js)
+const RELAY = { s: 1, hello: 1, pb: 1, pw: 1, bx: 1, mark: 1, unmark: 1 };   // (mark / unmark: a player's ping marker going up / coming down, net/ping.js)
 Object.assign(RELAY, { cred: 1, deeds: 1, thx: 1 });   // (what each player did in a shared run, and the thanks for it: game/commendations.js)
 Object.assign(RELAY, { rpath: 1, rdrop: 1 });   // (a Force path raised, and one of its stones let go: game/routes/forcepath.js)
 // ...and a duel's (game/duel-mode.js, net/pvp.js): its challenge and answer, its state, the blows and their verdicts

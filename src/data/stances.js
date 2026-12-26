@@ -19,6 +19,8 @@ import { STARTING_FORMS } from './forms.js';
    SWING PACE: every form swings a step slower than it first did (Ataru at Niman's old pace, Niman at Djem So's, Djem So
    slower again: a committed, crossguard-style power stroke), with damage per cut raised by the same ratio so damage per
    second is where it was.
+   beat = THE RHYTHM of the three-cut string: how long each cut takes against the plain one ([first, second, finisher]).
+   0.4·a + 0.4·b + 0.52·c must stay 1.32, so a string takes as long as it ever did and damage a second doesn't move.
    BALANCE (damage a second = dmg × speed, before each form's own edge): Djem So ~1.4 and ~2.75 on armour and the boss ·
    Juyo ~1.4, ~1.85 at full fury, at 8 stamina and 5 Force a swing · Makashi ~1.2, ~1.75 on blades · Shien, Vaapad ~1.15 ·
    Ataru ~1.1, ~1.75 on the back line · Niman ~1.1, the cheapest powers · Shii-Cho ~0.95 with the widest arc · Soresu
@@ -41,7 +43,7 @@ export const STANCES = {
   /* FORM II MAKASHI — the duellist's form (Dooku): one hand, side-on, precise and economical, made to beat other blades.
      Narrow, quick cuts and thrusts; it reads a duellist's feints and stands its ground. Its weakness is blaster fire. */
   makashi: { name: 'MAKASHI — DUELS', form: 'makashi', formNo: 'II', blade: 0xffb02e,
-            dmg: 1.55, heavyDmg: 0.9, speed: 0.8, knock: 0.5, stamina: 8, lunge: 1.3, move: 1.05, accel: 1.15, twist: 0.45, bladeLen: 1.0,
+            beat: [0.85, 0.9, 1.19], dmg: 1.55, heavyDmg: 0.9, speed: 0.8, knock: 0.5, stamina: 8, lunge: 1.3, move: 1.05, accel: 1.15, twist: 0.45, bladeLen: 1.0,
             radiusMult: 0.7, parryBonus: 0.06, comboGap: 1.1, fovKick: 2, postureMul: 1.1, forceRegen: 0.9,
             swordDmg: 1.4,        // ROLE: +40% against anything with a blade (duellists, acolytes, the Warbringer's kin excepted, the boss)
             readMul: 0.5,         // reads intent: a duellist's feints and held strikes come half as often
@@ -65,7 +67,7 @@ export const STANCES = {
             gait: { amp: 0.9, lift: 0.9, bob: 0.35, lean: 0.85 },   // MOVEMENT: low, short, controlled
             syn: 'DEFENCE · held guard returns bolts · guard stays up through a dodge · cheapest guard, little chip · tires attackers · widest parry · LOW damage' },
   ataru:  { name: 'ATARU — FAST', form: 'ataru', formNo: 'IV', blade: 0x35c8ff,
-            dmg: 1.18, heavyDmg: 0.85, speed: 0.92, knock: 0.38, stamina: 6, lunge: 1.4, move: 1.15, accel: 1.3, twist: 0.4, bladeLen: 0.94,
+            beat: [0.92, 0.88, 1.15], dmg: 1.18, heavyDmg: 0.85, speed: 0.92, knock: 0.38, stamina: 6, lunge: 1.4, move: 1.15, accel: 1.3, twist: 0.4, bladeLen: 0.94,
             radiusMult: 1.2, parryBonus: 0.03, forceRegen: 1.5,   // (BALANCE: Shii-Cho keeps the widest arc: Ataru's role is the back line, not the crowd) costMult: { push: 0.7, pull: 0.7 },
             comboGap: 1.25, fovKick: 6,
             reach: { lungeMax: 3.9, range: 6.5, from: 1.4, strike: 1.15 },   // ROLE: the lunge closes up to 3.9m (others 2.4) and finds foes out to 6.5m (others 5), enough to cross the 3.2m stalker ring to an officer behind it. Ataru's short, quick cuts land inside ~1.3m, so its lunge starts from 1.4m and stops 1.15m off the foe (it used to leave a dead zone from 1.4 to 2.4m: too far for the blade, too close for the lunge)
@@ -98,7 +100,7 @@ export const STANCES = {
             // carries the blade through. High dmg, shreds armor, weak Force synergy (forceRegen < 1, no powerDmg).
             // clearly the SLOWEST swing (well under medium's 1.0) — heavy, deliberate, weighty — but the big LUNGE
             // and high damage make each committed stroke land hard, so it reads as power, not sluggishness.
-            dmg: 2.25, heavyDmg: 2.23, speed: 0.48, knock: 1.6, stamina: 18, lunge: 1.4, move: 0.85, accel: 0.6, twist: 1.0, bladeLen: 1.14,   // (BALANCE: dmg trimmed from 2.4 / 2.38, the strongest form against champions)
+            beat: [0.95, 1, 1.04], dmg: 2.25, heavyDmg: 2.23, speed: 0.48, knock: 1.6, stamina: 18, lunge: 1.4, move: 0.85, accel: 0.6, twist: 1.0, bladeLen: 1.14,   // (BALANCE: dmg trimmed from 2.4 / 2.38, the strongest form against champions)
             radiusMult: 0.8, postureMul: 1.7, parryBonus: 0.05, forceRegen: 0.7, comboGap: 0.7, fovKick: -4,
             atkDR: 0.15,          // PASSIVE: armored commitment — soak 15% damage WHILE mid-swing
             heavyArmor: 0.45,     // HYPER-ARMOUR: a heavy cut (held) soaks 45% and no blow knocks it loose (player/damage.js)
@@ -116,7 +118,7 @@ export const STANCES = {
      Every bolt it deflects flies straight back at the shooter and hits half again as hard; its cuts are strong but it
      gives up Djem So's raw power against armour. G swaps between the two Form V variants. */
   shien:  { name: 'SHIEN — REDIRECT', form: 'shien', formNo: 'V', blade: 0x2ee6c8,
-            dmg: 2.05, heavyDmg: 1.35, speed: 0.6, knock: 1.3, stamina: 12, lunge: 1.25, move: 0.98, accel: 0.95, twist: 0.8, bladeLen: 1.0,
+            beat: [0.95, 0.9, 1.12], dmg: 2.05, heavyDmg: 1.35, speed: 0.6, knock: 1.3, stamina: 12, lunge: 1.25, move: 0.98, accel: 0.95, twist: 0.8, bladeLen: 1.0,
             radiusMult: 1.05, postureMul: 1.2, comboGap: 0.85, fovKick: -1, parryBonus: 0.11,
             riposteSweep: 1.7,    // THE WHEELING RIPOSTE: the cut answering a parry or block wheels all the way round, 70% further: every blade closing in on you is floored at once (jedi/combat.js)
             crowdRiposte: { n: 2, r: 4.5 },   // …and pressed by two or more blades within 4.5m, a blow taken square on the held guard readies that riposte, as Djem So's always does (player/damage.js FLUID RIPOSTE)
@@ -130,7 +132,7 @@ export const STANCES = {
      driven by the Force itself. Each swing burns Force as well as breath, every cut that lands feeds FURY (up to +35%
      damage), and it gives its defence away for it. Juyo and Vaapad fork: learning one closes the other for the run. */
   juyo:   { name: 'JUYO — FURY', form: 'juyo', formNo: 'VII', blade: 0xff3a3a,
-            dmg: 1.75, heavyDmg: 1.35, speed: 0.78, knock: 1.1, stamina: 8, lunge: 1.4, move: 1.08, accel: 1.2, twist: 0.9, bladeLen: 1.0,
+            beat: [0.8, 0.8, 1.31], dmg: 1.75, heavyDmg: 1.35, speed: 0.78, knock: 1.1, stamina: 8, lunge: 1.4, move: 1.08, accel: 1.2, twist: 0.9, bladeLen: 1.0,
             radiusMult: 1.1, postureMul: 1.3, comboGap: 1.2, fovKick: 4, parryBonus: 0, forceRegen: 1.1,
             forceSwing: 5,        // ROLE: each swing burns this much Force on top of its stamina (no Force: double the stamina)
             furyHit: 0.12,        // every cut that lands feeds fury (player/jedi/fury.js)…
@@ -148,7 +150,7 @@ export const STANCES = {
      aggression: every blow turned on its guard builds fury, a parry finds the attacker's SHATTERPOINT (the next cut on
      that foe lands double and floors it). Juyo and Vaapad fork. */
   vaapad: { name: 'VAAPAD — CONTROL', form: 'vaapad', formNo: 'VII', blade: 0xb04dff,
-            dmg: 1.4, heavyDmg: 1.25, speed: 0.72, knock: 1.0, stamina: 9, lunge: 1.25, move: 1.02, accel: 1.1, twist: 0.8, bladeLen: 1.0,
+            beat: [1.12, 0.8, 1.06], dmg: 1.4, heavyDmg: 1.25, speed: 0.72, knock: 1.0, stamina: 9, lunge: 1.25, move: 1.02, accel: 1.1, twist: 0.8, bladeLen: 1.0,
             radiusMult: 1.0, postureMul: 1.2, comboGap: 1.1, fovKick: 1, parryBonus: 0.08, blockStamMul: 0.7,
             furyBlock: 0.25, furyParry: 0.45, furyHit: 0.04,   // ROLE: its fury comes from what it turns aside…
             furyDmg: 1.5,         // …up to +50% saber damage at full
@@ -163,7 +165,7 @@ export const STANCES = {
      sweeps both). Each cut bites a little less than a single blade's, the long hilt is slower to bring square on a
      block, and with both hands on it the Force comes a beat slower. bladeLen is each blade's (shorter than a saber's). */
   staff:  { name: 'SABER STAFF — SWEEPS', form: 'staff', formNo: null, blade: 0xffd23a,
-            dmg: 1.2, heavyDmg: 0.85, speed: 0.88, knock: 0.7, stamina: 7, lunge: 1.25, move: 1.06, accel: 1.2, twist: 0.7, bladeLen: 0.82,
+            beat: [0.95, 0.95, 1.08], dmg: 1.2, heavyDmg: 0.85, speed: 0.88, knock: 0.7, stamina: 7, lunge: 1.25, move: 1.06, accel: 1.2, twist: 0.7, bladeLen: 0.82,
             radiusMult: 1.15, comboGap: 1.2, fovKick: 3, postureMul: 1.0, parryBonus: 0.07,
             blockStamMul: 1.1,    // COST: a long hilt is slow to bring square: every block and caught bolt costs 10% more
             castMul: 1.2,         // …and with both hands on it, a Force cast comes 20% slower
@@ -180,7 +182,7 @@ export const STANCES = {
      Crossed blades make a cheap block against a blade, but two blades are less exact on bolts, and a hand has to come off
      a hilt to cast. No grip of its own: the hero's preference (Settings / G), both blades together. */
   jarkai: { name: 'JAR’KAI — FLURRY', form: 'jarkai', formNo: null, blade: 0x7dffa8,
-            dmg: 0.85, heavyDmg: 0.8, speed: 0.95, knock: 0.35, stamina: 6, lunge: 1.3, move: 1.12, accel: 1.25, twist: 0.5, bladeLen: 0.92,
+            beat: [0.9, 0.9, 1.15], dmg: 0.85, heavyDmg: 0.8, speed: 0.95, knock: 0.35, stamina: 6, lunge: 1.3, move: 1.12, accel: 1.25, twist: 0.5, bladeLen: 0.92,
             radiusMult: 0.9, comboGap: 1.3, fovKick: 3, postureMul: 0.85, parryBonus: -0.02,
             offDmg: 0.7,          // ROLE: the off hand's follow-up lands 70% of the lead cut (one cut's budget across both)
             scissor: 1.3,         // THE SCISSOR SLIDE: a cut out of a slide crosses both blades low, as wide as a finisher, 25% further and 30% harder (jedi/combat.js)
@@ -269,10 +271,10 @@ export const CUT_ANGLE = {
   strings: {
     ataru:  [0, 225, 45, 180, 315, 135],   // Ataru: quick flat and diagonal cuts whipping side to side
     niman:  [135, 0, 225, 90, 315],        // Niman: round the clock, each cut flowing out of the last
-    djemso: [135, 315, 90, 225, 45, 270],  // Djem So
-    shiicho: [0, 180, 0, 180, 90],        // Shii-Cho: big flat sweeps back and forth, then down the middle
+    djemso: [45, 225, 90, 270, 135, 315],  // Djem So: hammered down, ripped back up the same line, and the overhead on top
+    shiicho: [0, 180, 45, 180, 90],       // Shii-Cho: big flat sweeps back and forth, then down the middle
     makashi: ['thrust', 135, 'thrust', 45, 225],   // Makashi: thrust, a short cut off it, thrust again
-    soresu:  [135, 315, 0, 180],
+    soresu:  [45, 180, 315, 135, 0, 225],   // Soresu: one unbroken figure of eight, every cut starting where the last one ended
     shien:   [180, 0, 225, 315, 135],
     juyo:    [45, 225, 0, 315, 180, 90, 135],   // Juyo: a savage, broken rhythm: diagonals whipped off each other, no two alike
     vaapad:  [135, 315, 180, 45, 90],          // Vaapad: answers on the line the attack came from, then explodes down the middle     // Shien: reverse-grip backhands whipped out to the weapon side and back across          // Soresu: short cuts that come straight back to guard: heavy cuts down from the shoulder and back up the same line

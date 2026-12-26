@@ -128,6 +128,11 @@ export function aimBand(){
   if ((player.lockTarget && !player.lockLoose) || !player.group) return null;
   const pt = dynamicCrosshair() ? heroCrosshair() : crosshairPoint(player.aimOff.x, player.aimOff.y);
   if (lastAim.target) return bandOf(lastAim.target, pt);
+  const best = besideAim();
+  return best ? bandOf(best, _bp) : null;
+}
+/* the foe in a cut's reach that the crosshair's line passes over or beside (it is on nobody), or null */
+export function besideAim(){
   const o = lastAim.o, d = lastAim.d, dh2 = d.x*d.x + d.z*d.z, hp = player.group.position;
   if (dh2 < 1e-6) return null;
   let best = null, bestD = 1e9;
@@ -141,7 +146,7 @@ export function aimBand(){
     if (rx*rx + rz*rz > r*r) continue;
     best = e; bestD = dist; _bp.set(o.x + d.x*t, o.y + d.y*t, o.z + d.z*t);
   }
-  return best ? bandOf(best, _bp) : null;
+  return best;
 }
 
 /* the aim from a point on the hero (a hand, the chest): the unit direction toward what the crosshair is over, plus

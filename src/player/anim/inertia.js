@@ -34,7 +34,7 @@ export const INERTIA = {
 };
 
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion(), _v = new THREE.Vector3(), _v2 = new THREE.Vector3();
-const ID = new THREE.Quaternion();
+const ID = new THREE.Quaternion(), STROKE = 2.5;
 
 // the joints that carry the pose (model/rig.js); vis is the flip pivot under the body's yaw
 function jointsOf(R, vis){
@@ -137,6 +137,10 @@ export function inertiaApply(dt){
      over that joint by joint can swing the arm straight through the chest to get where it is going, so each arm's blend
      is laid on only as far as it keeps the arm out of the body (keepArmsClear, below). */
   const ownArms = saberPose.armsRig === S.rig;
+  // THE STROKE IS NOT A SNAP: a quick form throws its arm round faster than `teleport` in a frame, and blending that away
+  // left the blade gliding in behind the cut, late and high of where it was aimed. From the chamber to the follow-through
+  // the arms are the cut's own, and whatever blend was still closing is let go at STROKE times the pace.
+  const stroke = ownArms && saberPose.stroke && player.atkT > 0;
   if (!ownArms) girdleRest(S.rig, dt);   // (the shoulders ride with a saber arm's reach, and go home for any other pose)
   const blow = player._blowPose; player._blowPose = false;   // a thrown blow starts from where the hands are and must be straight as it lands (anim/blows.js)
   saberPose.armsRig = null;
@@ -147,7 +151,7 @@ export function inertiaApply(dt){
     // how far the pose moved this frame, against how far it moved the last one: a snap is a step out of all proportion
     const step = t.seen ? 2 * Math.acos(Math.min(1, Math.abs(_q.dot(t.rawQ)))) : 0;
     const over = step - t.rawStep * (ratio || 1), fine = t.arm ? !ownArms : t.trunk;
-    const snap = t.seen >= 2 && over > (fine ? INERTIA.jerk : INERTIA.teleport);
+    const snap = t.seen >= 2 && !(stroke && t.arm) && over > (fine ? INERTIA.jerk : INERTIA.teleport);
     if ((changed || snap) && t.seen >= 2 && !(blow && (t.arm || t.trunk))){
       // where the joint would have been had it carried on: last frame's shown pose, moved on by its own last step
       _q2.copy(t.out).multiply(_q3.copy(t.prev).invert());                 // last frame's step (in the parent's frame)
@@ -170,7 +174,7 @@ export function inertiaApply(dt){
     // close the offsets, and lay what's left on the pose
     t.prev.copy(t.out); t.prevP.copy(t.outP);
     if (t.ang > 1e-4){
-      [t.ang, t.vel] = closeOn(t.ang, t.vel, t.w, dt);
+      [t.ang, t.vel] = closeOn(t.ang, t.vel, stroke && t.arm ? t.w * STROKE : t.w, dt);
       if (t.ang < 1e-4) t.ang = t.vel = 0;
       else if (!(ownArms && t.arm)) n.quaternion.premultiply(_q2.setFromAxisAngle(t.axis, t.ang));
     }

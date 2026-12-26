@@ -43,6 +43,7 @@ import { DUEL_PARTS } from '../data/duel-parts.js';
 import { updateParts } from './duel-parts.js';
 import { TIRE } from '../data/duel-tire.js';
 import { FORM_FAMILY } from '../data/foe-forms.js';
+import { strikeAt } from '../data/poses.js';
 // a light cut strains a guard a little less, a heavy one far more (player/jedi/weight.js); other blows keep their own
 const weighed = kind => kind === 'cut' || kind === 'finisher' ? cutMul(player.swing, 'posture') : 1;
 
@@ -453,7 +454,7 @@ function endFlourish(e){
    (guardPose) to be there when the blade arrives. The decision rides on the swing (sw.reads) for duelDefend to use. */
 function readCut(e, dist){
   const sw = player.swing, Rd = DUEL.read;
-  if (!sw || sw.riposte || sw.back || sw.recoil || dist > Rd.range || sw.t > sw.dur * Rd.by) return;
+  if (!sw || sw.riposte || sw.back || sw.recoil || dist > Rd.range || sw.t > sw.dur * Rd.by * strikeAt(sw, isGunner() ? 'darksaber' : stance().form)) return;
   if (sw.reads && sw.reads.has(e)) return;
   if (!canGuard(e)) return;
   const g = e.group, pp = playerPos(), f = fwd();

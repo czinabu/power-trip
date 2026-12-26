@@ -6,6 +6,7 @@
 //          A foe right on top of you takes your hands off it: F is your own power again until you clear them
 //   call   one press when everything is ready (the charge you backed away from, the breach the squad is waiting on)
 //   hold   F held down for as long as it takes, and what you are doing moves with it (a helmet lifted off somebody's head)
+//   pull   F at the top of something that moves by itself (a walker's foot coming up): the needle is that, not a sweep
 // Everything here is in seconds of the job's own `time`, so a mission's numbers mean what they always did.
 // Edit the numbers freely.
 
@@ -25,6 +26,8 @@ export const HAND_WORDS = {
   slice: { jedi: 'TEAR', mando: 'SPLICE', trooper: 'SLICE' },
   door: { jedi: 'CUT', mando: 'PLANT', trooper: 'SET' },
   cable: { jedi: 'HOOK THE CABLE', mando: 'HOOK THE CABLE', trooper: 'HOOK THE CABLE' },
+  heave: { jedi: 'HEAVE', mando: 'HEAVE', trooper: 'HEAVE' },   // (the walker's cable, as its foot comes up: CABLE)
+  cinch: { jedi: 'PULL IT TIGHT', mando: 'PULL IT TIGHT', trooper: 'PULL IT TIGHT' },
   charge: { jedi: 'SET THE CHARGE', mando: 'SET THE CHARGE', trooper: 'SET THE CHARGE' },
   fix: { jedi: 'FREE IT', mando: 'FIX IT', trooper: 'FIX IT' },
   up: { jedi: 'GET HIM UP', mando: 'GET HIM UP', trooper: 'GET HIM UP' },
@@ -67,11 +70,19 @@ export const DOOR_WORDS = {
    worth `kill` of the whole; holding it clear only ticks at `hold`. */
 export const POST = { kill: 0.17, reach: 1.5, hold: 0.4 };
 
-/* THE WALKER'S CABLE: hook it at the tow point, then run it round the leg. hook: the share of the work done by hand at
-   the point · turn: how far round (radians) a hero's own pace takes it · slack: m from the foot before it pulls out of
-   your hands · keep: the share of the work a dropped cable keeps */
-export const CABLE = { hook: 0.35, turn: 5.2, slack: 11, keep: 0.35, color: 0xffd27a };
-export const CABLE_WORDS = { run: 'RUN IT ROUND THE LEG', drop: 'THE CABLE SLIPS', hooked: 'HOOKED · RUN IT ROUND THE LEG' };
+/* THE WALKER'S CABLE (game/walker-cable.js): hook it at the tow point, run it round the leg, and HEAVE on it as the foot
+   comes up (the needle is the foot's own step: the mark is the top of it). Wound on, one long pull makes it bite.
+   hook: the share of the work done by hand at the point · turn: how far round (radians) running alone takes it ·
+   heave: what a good heave winds on (radians; a clean one is worth HAND.givePerfect / HAND.give times that), slip: what a
+   bad one loses · stagger: what the walker keeps of its pace after a heave (good, clean) · air: running it from off the
+   ground (a jump, a jetpack) winds this much faster · force: a Jedi's heave, with the Force in it · mate: each man of the
+   trooper's squad within `reach` m of the leg adds this to his, up to `mates` · cinch: s F is held for the last pull,
+   alone: s after which it bites by itself · taut: m from the foot where it starts to drag, slack: where it goes if you
+   stay out there for `grace` s · keep: the share of the work a dropped cable keeps · ring: m, the way round shown on the ground */
+export const CABLE = { hook: 0.22, turn: 9.4, heave: 1.7, slip: 0.6, stagger: [0.5, 0.2], air: 1.4, force: 1.35, mate: 0.15, reach: 14, mates: 3,
+                       cinch: 0.7, alone: 4, taut: 8.5, slack: 11, grace: 0.7, keep: 0.35, ring: 4.6, r: 0.06, color: 0xffd27a, hot: 0xff6a4a };
+export const CABLE_WORDS = { run: 'RUN IT ROUND THE LEG', heave: 'HEAVE AS THE FOOT COMES UP', cinch: 'PULL IT TIGHT', taut: 'TOO FAR · THE CABLE IS SLIPPING',
+                             drop: 'THE CABLE SLIPS', hooked: 'HOOKED · RUN IT ROUND THE LEG' };
 
 /* TROUBLE: partway through a hold something goes wrong away from the spot, and it has to be put right. A hold with its own
    twist or a named foe on the way has trouble enough and gets none. at: the share of the hold · from: s a hold has to be

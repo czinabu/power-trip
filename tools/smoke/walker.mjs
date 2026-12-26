@@ -83,7 +83,7 @@ try {
   await page.evaluate(() => { const w = GAME.walker.state(); GAME.player.group.position.set(w.x + 2, 0, w.z + 30); });
   await until(page, () => GAME.walker.state().shells > 0, 20, 'its guns firing');
   await shot(page, '1-march');
-  // the tow points: each hooked, then run round until its leg is tangled
+  // the tow points: each hooked, then run round until its leg is tangled (the last pull bites by itself in the end)
   for (let k = 0; k < 3; k++){
     await until(page, (k) => { const w = GAME.walker.state(), a = w.anchors.filter(a => !a.done)[0]; if (!a) return true;
       const f = w.feet[a.leg], P = GAME.player.group.position;   // hook it, then carry the cable round the leg (data/handwork.js CABLE)
@@ -140,7 +140,8 @@ try {
   // the guest hooks a cable with its own hands (each press goes to the host: game/handwork.js) and runs it round the leg
   await host.evaluate(() => { const w = GAME.walker.state(); GAME.player.group.position.set(w.x - 26, 0, w.z); });
   await guest.evaluate(() => {
-    window.__hw = { presses: 0, leg: null };
+    window.__hw = { presses: 0, heaves: 0, leg: null };
+    const key = (type) => document.dispatchEvent(new KeyboardEvent(type, { key: 'f', code: 'KeyF', bubbles: true }));
     const go = () => {
       const w = GAME.walker.state(), k = GAME.work(), P = GAME.player.group.position, H = window.__hw;
       if (!w || H.stop) return;
@@ -150,15 +151,20 @@ try {
         if (s && !H.run){ P.set(s.x, 0, s.z); if (k.at && k.rest <= 0 && !k.crowd && Math.abs(k.needle - k.mark) < 0.12){ for (const t of ['keydown', 'keyup']) document.dispatchEvent(new KeyboardEvent(t, { key: 'f', code: 'KeyF', bubbles: true })); H.presses++; } }
         else if (!s){ H.run = 1; H.th = (H.th ?? Math.atan2(P.x - f[0], P.z - f[2])) + 0.05; P.set(f[0] + Math.sin(H.th) * 4.5, 0, f[2] + Math.cos(H.th) * 4.5); }
         else H.run = 0, H.th = undefined;
+        // the cable is in the guest's hands: a heave as the foot comes up, and the last pull
+        if (k.at === 'h' + H.leg && k.live && k.rest <= 0 && Math.abs(k.needle - k.mark) < 0.14){ key('keydown'); key('keyup'); H.heaves++; }
+        if (k.at === 'c' + H.leg && !k.held){ key('keydown'); H.pulled = 1; }
       }
       requestAnimationFrame(go);
     };
     go();
   });
-  const tied = await until(host, () => { const a = GAME.walker.state().anchors.find(a => a.done); return a && a.style; }, 60, 'the guest tangling a leg by hand');
-  const hw = await guest.evaluate(() => { window.__hw.stop = 1; return window.__hw; });
+  const tied = await until(host, () => { const a = GAME.walker.state().anchors.find(a => a.done); return a && { style: a.style, heaves: a.heaves }; }, 90, 'the guest tangling a leg by hand');
+  const hw = await guest.evaluate(() => { window.__hw.stop = 1; document.dispatchEvent(new KeyboardEvent('keyup', { key: 'f', code: 'KeyF', bubbles: true })); return window.__hw; });
   if (!hw.presses) throw new Error('the guest never pressed on the mark');
-  console.log('ok   co-op: the guest hooked a cable (' + hw.presses + ' presses) and ran it round the leg (' + tied + ')');
+  console.log('ok   co-op: the guest hooked a cable (' + hw.presses + ' presses), ran it round the leg (' + tied.style + '), heaved ' + hw.heaves + ' time(s) (the host counted ' + tied.heaves + ') and ' + (hw.pulled ? 'pulled it tight' : 'let it bite'));
+  if (hw.heaves && !tied.heaves) throw new Error('the guest heaved and the host never counted it');
+  if (!(await guest.evaluate(() => GAME.walker.state().bound))) await until(guest, () => GAME.walker.state().bound, 10, 'the guest seeing the leg caught');
   // the host trips it (dev skip): the guest sees it go down, then fall
   await host.evaluate(() => GAME.walker.skipStep());
   await until(guest, () => GAME.walker.state().phase === 'down', 30, 'the guest seeing it go down');

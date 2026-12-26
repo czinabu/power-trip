@@ -18,6 +18,9 @@
 #handp[data-q="2"] .hnd-bar{box-shadow:0 0 0 2px #ffe27a}
 #handp.crowd{color:#ffb0a0}
 #handp.crowd .hnd-bar{opacity:.3}
+#handp.wait{color:rgba(255,255,255,.75)}
+#handp.wait .hnd-bar{opacity:.35}
+#handp.wait .hnd-bar b{opacity:0}
 body.cutscene #handp{opacity:0 !important}
 /* both hands full (game/held.js, game/snatch.js): the picture, the voice and the needle, and nothing else */
 body.handsfull #hud > :not(#comms,#flash),body.handsfull :is(#boonstrip,#threats,#minimap){opacity:0 !important;transition:opacity .35s}

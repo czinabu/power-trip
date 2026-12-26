@@ -122,7 +122,12 @@ heroes did there (`takeWork`, `takeCall`); the prompt, the needle and co-op come
 - **Doors:** the Jedi cuts through with no fuse; the Mando plants a charge, backs off and blows it by hand, and the room
   reels longer; the trooper stacks the squad and calls it. A charge nobody calls goes off by itself.
 - **Posts:** each foe beaten on a post turns a piece of it (`POST.kill`). Holding it clear only finishes the job.
-- **The walker:** hook the cable at a tow point, then run it round the leg. Let it out too far and it slips.
+- **The walker:** hook the cable at a tow point, run it round the leg, and heave (`F`) as that foot comes up: the needle is the
+  foot's own step, and the mark is the top of it. Wound on, hold `F` to pull it tight. Running alone gets there too, slower. Let
+  it out too far and it slips. From the air it winds faster, a Jedi's heave has the Force in it, and the trooper's squad hauls
+  with him. A heave cuts the walker's step short, a leg caught makes it stumble, and it lists to that side from then on. The
+  work and the look of the cable are in `game/walker-cable.js`, the walker's body in `game/walker-mesh.js`, the numbers in
+  `data/handwork.js` (`CABLE`) and `data/walker.js`.
 - **Trouble in a hold:** partway through, the ramp jams or the relay drops, a run away from the spot. The hold crawls
   until a hero (or the squad, H) puts it right. Holds with a twist or a named foe get none; `trouble: false` turns it
   off for one, `trouble: 'ramp' | 'relay'` picks the words.

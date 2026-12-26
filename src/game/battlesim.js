@@ -217,6 +217,7 @@ let fogWas = null;
 export function battleSetupOpen(){ return BS.open; }
 // hold the sim still and lift the view over the map, with the floor as set up (a battle that's been fought is reset)
 export function enterSetup(){
+  if (shared.arenaLevel && shared.arenaLevel.ride){ showBanner('', 'NOWHERE TO STAND A BATTLE ON THIS ROAD', 1.6); return false; }
   if (!G.sandbox || G.mode !== 'play' || G.coopGuest) return false;
   if (!BS.plan.length && !BS.hero) adoptFloor();
   rebuild();

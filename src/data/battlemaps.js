@@ -9,6 +9,7 @@
 export { GRASSLAND_SPOTS } from '../world/arenas/grassland.js';
 export { ICEFRONT_SPOTS } from '../world/arenas/icefront.js';
 export { GRAVEYARD_SPOTS } from '../world/arenas/graveyard.js';
+import { RUN_LEVEL } from './speeder.js';
 import { GRASSLAND_SPOTS } from '../world/arenas/grassland.js';
 import { ICEFRONT_SPOTS } from '../world/arenas/icefront.js';
 import { GRAVEYARD_SPOTS } from '../world/arenas/graveyard.js';
@@ -24,4 +25,8 @@ export const BATTLE_MAPS = {
     level: { name: 'BATTLEFIELD — THE STARSHIP GRAVEYARD OF JAKKU', sub: 'A field of wrecks from an old war. Move from cover to cover.',
              arena: 160, floor: 0xa88a60, fog: 0xdcc098, sky: 0x4a74b0, layout: 'graveyard', waves: [], hazards: {} } },
 };
+// ...and everywhere the sandbox's panel offers: the battle maps, and the speeder chase's road (nobody walks there, so no
+// survival and no battle set up on it: speeder/drive.js)
+export const SANDBOX_GROUNDS = { ...BATTLE_MAPS, run: { id: 'run', short: 'THE LONG ROAD', ride: true, spots: { allyStart: [0, 0, 0] },
+  level: { ...RUN_LEVEL, name: 'SANDBOX — THE LONG ROAD', sub: 'A speeder, a road without an end, and whoever you call in after you.' } } };
 export const BATTLE_MAP_IDS = Object.keys(BATTLE_MAPS);

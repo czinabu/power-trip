@@ -41,6 +41,7 @@ import { STRIDE_FEEL, JUMPS } from '../data/strides.js';
 import { MOCAP_ON, mocapCut } from './anim/mocap.js';
 import { footingLegs, releaseFooting, restLocal } from './anim/footing.js';
 import { easePose, runArms, easeAmount, atEase, relaxed, flourishReset, flourishApply } from './anim/ease.js';
+import { saddle, saddleLast } from '../speeder/drive.js';
 import { kneelPose } from './anim/kneel.js';
 import { haulPose } from './anim/haul.js';
 import { touchPose } from './anim/touch.js';
@@ -83,6 +84,7 @@ export function animatePlayer(dt, pp, st, f, r, moving){
   if (!isGunner()) stepCast(dt, R);   // a Force power's clock, before the legs: the hips and feet take their share of it
   poseBody(dt, dr, vis, planted, POSE, moving);
   const { ph, inten, gait } = animateLegsAndTorso(dt, dr, R, planted, POSE);
+  saddle();   // on a speeder: his hips and legs, so the arms aim from the seat (speeder/drive.js)
   animateArms(dt, dr, vis, R, st, planted, moving, ph, inten, gait);
   animateForceCast(dt, dr, R);
   // agility (anim/agility.js) poses flips, dives and landings after the arms, so the guard's damping can't blunt them
@@ -96,6 +98,7 @@ export function animatePlayer(dt, pp, st, f, r, moving){
   easePose(dt, vis, R, { ph, inten, moving });
   kneelPose(dt, vis, R);   // down on one knee, to somebody small (anim/kneel.js)
   haulPose(dt, vis, R);    // boots dug in, on the end of a line (anim/haul.js)
+  saddleLast(dt);          // ...and again over whatever has moved the hips since
   touchPose(dt, R);        // a hand on something in front of him (anim/touch.js)
   flourishApply(dt, R);   // the hilt spinning in the fingers as the blade lights or goes out (5)   // (and in play while the blade is put out: the stride swings the arms)   // in a cutscene every hero stands up straight, arms at their sides (anim/ease.js)
   stepHandoffs(dt);   // a hilt changing hands (the belt and back) slides into its new hold (anim/handoff.js)
@@ -211,6 +214,7 @@ function poseBody(dt, dr, vis, planted, POSE, moving){
     const step = wrapAngle(dampAngle(player.faceYaw, face, flipFace ? 30 : inCombatPose ? 26 : 11, dt) - player.faceYaw);
     player.faceYaw += clamp(step, -rate * dt, rate * dt);
   }
+  if (player.ride && player.ride.kind === 'bike') bikeFace();
   player.group.rotation.y = player.faceYaw;
 
   if (player.slamming && !player.flip){
@@ -247,6 +251,14 @@ function poseBody(dt, dr, vis, planted, POSE, moving){
     vis.position.y = dr(vis.position.y, 0, 10);
   }
 
+}
+
+// in the saddle he looks where the road goes till there is something to aim at, and turns no further round than a waist lets him
+function bikeFace(){
+  const way = player.ride.face, hot = player.atkT > 0 || player.blockHeld || player.judgeT > 0 || player.castT > 0 || player.palmT > 0 || player.aiming > 0 || player.firing || player.zoom;
+  player._bikeAim = clamp((player._bikeAim || 0) + (hot ? 0.12 : -0.05), 0, 1);
+  const off = clamp(wrapAngle(player.faceYaw - way), -1.9, 1.9);
+  player.faceYaw = way + off * (isGunner() ? 0.35 + 0.65 * player._bikeAim : player._bikeAim);
 }
 
 /* THE BODY'S LINE ON THE MOVE (every hero): tipped the way he is going by the stride's own lean, out over the driving leg as

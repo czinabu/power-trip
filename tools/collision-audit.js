@@ -156,7 +156,7 @@ export const levelFor = id => levelsByLayout()[id];
    arena builders lean on its scene and data), so this runs inside the game page: `await import('/tools/collision-audit.js')`. */
 export function auditMaps(o = {}){
   const all = levelsByLayout();
-  const ids = o.maps || Object.keys(all), result = [];
+  const ids = o.maps || Object.keys(all).filter(id => !all[id].ride), result = [];   // (ride: the speeder chase's road. Nobody stands on it, and what is in the way there is in its rows: speeder/road.js)
   for (const id of ids){
     if (!all[id]){ result.push({ id, error: 'no level uses this layout' }); continue; }
     try { result.push(auditLayout(id, all[id], o)); } catch (e){ result.push({ id, error: String(e && e.stack || e) }); }

@@ -56,7 +56,7 @@ for (const m in M.MATTER) for (const b in BLOWS){ sounds(`${b} on ${m}`, writeTa
 
 // what goes past: every flyer a world sends over, every hero's ship, and everything else that is given an engine
 const flown = found(/\{ kind: '(\w+)', count: \d+,(?: wing: \d+,)? alt: /g);
-for (const k of names('src/world/flight.js', /\bengine: '(\w+)'/g)) flown.add(k);
+for (const f of ['src/world/flight.js', 'src/speeder/bikes.js']) for (const k of names(f, /\bengine: '(\w+)'/g)) flown.add(k);
 for (const f of readdirSync('src', { recursive: true })) if (f.endsWith('.js') && /audio\/sky\.js'|from '\.\/sky\.js'/.test(read('src/' + f)))
   for (const m of read('src/' + f).matchAll(/\bengine\((?:[^,()]|\([^()]*\))+, ([^,)]*)/g)) for (const [, k] of m[1].matchAll(/'(\w+)'/g)) flown.add(k);
 for (const k of flown) if (!ENGINES[k]) say(`'${k}' has no engine (ENGINES)`);

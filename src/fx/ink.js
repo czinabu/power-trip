@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { scene, camera } from '../engine/renderer.js';
 import { rand } from '../utils.js';
-import { acquireParticle } from './particles.js';
+import { acquireParticle, SWEEP } from './particles.js';
 import { scorchGround } from './scorch.js';
 import { gust } from './wind.js';
 import { G, player } from '../state.js';
@@ -161,7 +161,7 @@ export function updateInk(dt){
     else {
       if (o.grav) u.vel.y -= o.grav * dt;
       if (o.drag) u.vel.multiplyScalar(Math.max(0, 1 - o.drag * dt));
-      m.position.addScaledVector(u.vel, dt);
+      m.position.addScaledVector(u.vel, dt); if (SWEEP.v) m.position.z -= SWEEP.v * dt;
     }
     if (o.spin) m.material.uniforms.uRot.value += o.spin * dt;
     apply(m, k);

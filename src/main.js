@@ -25,6 +25,8 @@ import { updateAudio } from './audio/director.js';
 import { bindWalls, spaceInfo } from './audio/space.js';
 import './utils.js';
 import { updateParticles } from './fx/particles.js';
+import { updateRide, roadBuilt } from './speeder/drive.js';
+import { SPEEDER } from './speeder/for-tests.js';
 import './fx/floaters.js';
 import {
   shared, G, rockets, enemies, bolts, rings, pillars, solids, hazardZones, keys, player
@@ -258,6 +260,7 @@ function tick(ts){
   // a cutscene (either hero's, in co-op) holds the whole fight: foes, shots and waves stand still until it ends
   const wdt = G.cutscene || coopRun.guestScene ? 0 : live ? rawDt : frozen ? 0 : dt;
   if (frozen) dt = 0;
+  updateRide(G.paused || G.skillSelect ? (live ? wdt : 0) : G.mode === 'play' && !G.cutscene ? wdt : rawDt, !frozen);   // the speeder chase: the road goes by, whatever else is happening (speeder/drive.js)
   if ((!frozen || live) && (G.mode === 'play' || G.mode === 'dead')){
     G.gt += wdt;
     if (G.mode === 'play'){
@@ -452,6 +455,7 @@ Object.assign(window.GAME, { FORMS, setLoadout });
 
 /* every map's level, for the art capture tool (tools/shots/maps.mjs): build any arena in place and frame it */
 import { buildArena, arenaBuilt } from './world/arena.js';
+arenaBuilt.push(roadBuilt);   // (off the speeder, or onto it: speeder/drive.js)
 arenaBuilt.push(resetCameraRig);   // (a new place: the view cuts to the hero in it)
 import { aimPicture, giantPicture, pictureAt, pictureNow, armPicture } from './game/first-picture.js';
 arenaBuilt.push(armPicture);   // (...and it opens on a picture of the place)
@@ -470,6 +474,8 @@ import { bindKey, bindPad, keyFor, padFor } from './engine/rebind.js';
 import { MARKS } from './fx/marks-palette.js';
 Object.assign(window.GAME, { caption, binds: { bindKey, bindPad, keyFor, padFor }, MARKS });   // Settings · sound captions, keys and buttons, marker colours, for tests
 Object.assign(window.GAME, { MISSIONS, journey: { state: journeyState }, doorsOpen });   // dev console / tests: the story missions as data
+import { RUN_LEVEL } from './data/speeder.js';
+Object.assign(window.GAME, { speeder: SPEEDER });
 Object.assign(window.GAME, { buildArena, findClearSpawn, edgeSpawn, mapLevels: () => ({
   temple: LEVELS[0], foundry: LEVELS[1], plains: LEVELS[2],
   archive: { ...LEVELS[0], layout: 'archive', arena: 60 }, archiveRoute: MISSIONS.vault.level, sith: { ...LEVELS[2], layout: 'sith', arena: 64 },
@@ -482,6 +488,7 @@ Object.assign(window.GAME, { buildArena, findClearSpawn, edgeSpawn, mapLevels: (
   barge: MISSIONS.gallows.level, holdfast: MISSIONS.holdfast.level, citadel: { ...LEVELS[2], layout: 'citadel', arena: 64 },
   meltworks: MISSIONS.meltworks.level, ironroad: MISSIONS['iron-road'].level, sithGate: MISSIONS['gate-heart'].level, destroyer: MISSIONS['gate-warship'].level,
   ...Object.fromEntries(ALL_WINGS.map(({ W }) => [W.level.layout, W.level])),   // every hub's wings: the temple's, the citadel's… (data/hub.js)
+  run: RUN_LEVEL,
   grassland: BATTLE_MAPS.grassland.level, icefront: BATTLE_MAPS.icefront.level, graveyard: BATTLE_MAPS.graveyard.level,
 }) });
 import { arcadeContract, arcadeBoard, missionById } from './data/arcade.js';

@@ -20,6 +20,7 @@ export function hideIndicators(e){
 // take a foe off the field: its body and every overlay it owns (the caller drops it from `enemies`)
 export function removeEnemy(e){
   scene.remove(e.group);
+  if (e.saddle && e.saddle.bike) e.saddle.bike.drop();   // (and the speeder under him: speeder/riders.js)
   cleanupDuel(e); cleanupTactics(e);
   if (e.aimLine){ scene.remove(e.aimLine); e.aimLine.material.dispose(); e.aimLine = null; }
   if (e.hpBar){ scene.remove(e.hpBar); e.hpBar = null; e.hpBarFill = null; }

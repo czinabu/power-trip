@@ -338,6 +338,47 @@ enemy, dodged, or walked round.
 - Kept out on purpose: a map where you have to deal with one, and a beast that only ever hunts the hero.
 - `npm run smoke:wilds` fights each of them as each hero and finds them on their maps; `npm run smoke:coop-wilds` does it with two players.
 
+## A speeder chase (`src/speeder/`, `game/ride.js`, `data/speeder.js`)
+
+`hardride` is a mission nobody walks a step of: three legs of one road, each a checkpoint, about two minutes in all.
+
+![The canyon, the war skiff on the flats, the old mine](level-design/speeder-chase.jpg)
+
+| Leg | What happens | Ways to answer it |
+| --- | --- | --- |
+| The narrows (`canyon`) | riders come in waves: some ahead shooting back, some alongside throwing themselves at you, some laying charges | shoot or cut them off, send their bolts back, ram them into the wall, hop, guard, leap onto one |
+| The war skiff (`flats`) | it rides ahead rolling charges off its stern, then drops back beside you for a broadside, by turns | it has no health of its own: clear its crew three times over, any way you like, or slam its side to rock them all |
+| The courier (`mine`, then `out`) | he keeps his distance and has a second wind | close on him (he slows when he is hit, and the boost gains on him), then leap onto his speeder, or shoot him off it |
+
+**How it works.** The hero stays near the middle of the world and the road runs back under him at `ROAD.v`. A place on it is
+`x` across (+ is his left) and `a` metres ahead of the middle; `at(x, a)` in `speeder/road.js` turns that into the world, bends
+and all. The road is dealt in rows from one seed, so two players get the same rocks. The hero's speeder is a ride
+(`player/ride.js`): it has his feet and nothing else, so his blade, guns, powers and gadgets work as they do on foot. The riders
+are ordinary foes with a saddle (`e.saddle`), so everything that works on a foe works on them; whatever puts one on the ground
+ends him.
+
+**The keys.** A and D steer, W and S move up and back, SPACE hops, SHIFT with a direction throws the speeder sideways, SHIFT
+alone is the boost, F beside a rider leaps onto his speeder. A swing of the saber pulls the Jedi in close by itself.
+
+**Rules to keep.**
+- The road is the first enemy and it is always fair: what is in the way is seen from 100 m off, and there is always a way past.
+- No more than two riders attack at once (`RIDER.busy`), and each shows it first: a lamp, a swing out wide, a charge that blinks.
+- Never an empty road for long, and never a full one: `calm` brings the next wave early, `busy` holds it back.
+- Two answers at least to everything, for every hero.
+- Nothing here has to be learnt from a menu: a hero's first ride says how to steer and how to ram, once.
+
+**To add a leg:** an entry in `LEGS`, its `begin` and `update` in `game/ride.js`, a par time in `data/medals.js`, and, if it needs
+a new stretch of country, a kind in `STRETCH` and its two sides in `speeder/scenery.js`.
+
+**Where it is:** Side missions on the MISSIONS page, arcade contracts, and the sandbox's map THE LONG ROAD (whoever you send in
+there rides). Not survival, not training, no set-up battles: there is nowhere to stand. Allies stay behind.
+
+**Two players:** the host runs the road, the riders, the skiff and the courier; each screen drives, dodges, slams and leaps for its
+own hero and tells the host (`NET_RIDE`). A partner's speeder is `net/partner-bike.js`. Ride beside a fallen partner to get them up.
+
+`smoke:speeder` drives, rams, leaps, presses every key from every saddle and plays the mission as each hero;
+`smoke:coop-speeder` plays it as two.
+
 ## Protect missions (holds with people to get out: game/lanes.js)
 
 A hold with evacuees (the refuge's younglings, the archivists, the pens' children, the barge's prisoners) is only fair

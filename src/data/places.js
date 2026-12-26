@@ -24,7 +24,7 @@ export const PLACES = [
     name: 'Lava cracks', line: 'Burned black in his forge. The cracks have not gone out.' },
   { id: 'lothal', nm: 'LOTHAL', missions: ['grassland', 'strike', 'trial-acrobat', 'breakout', 'side:temple-droid'],
     name: 'Wind on the grass', line: 'The Grass Sea on a windy day, drawn by someone who missed it.' },
-  { id: 'kheldar', nm: 'KHEL DAR', missions: ['pursuit', 'side:relic-thief'],
+  { id: 'kheldar', nm: 'KHEL DAR', missions: ['pursuit', 'side:relic-thief', 'hardride'],
     name: 'Racing colours', line: 'The spaceport paints anyone who wins a chase through it.' },
   { id: 'tessaril', nm: 'TESSARIL', missions: ['pens', 'side:ledger-child'],
     name: 'Prison iron', line: 'Plate and rivets off the cell doors, numbers and all. They hold nobody now.' },

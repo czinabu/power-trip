@@ -66,6 +66,7 @@ function stickDir(){
 
 export function forceDash(){
   const A = CFG.abilities.dash;
+  if (player.ride && player.ride.dodge) return player.ride.dodge();   // on a speeder: SHIFT is its own (speeder/drive.js)
   if (G.mode !== 'play' || player.mantle || player.hang || player.ride) return;
   if (requestRoll(playerPos())) return;   // SHIFT just before a hard landing rolls out of it instead (free)
   if (player.landStagT > 0) return;

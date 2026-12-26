@@ -37,6 +37,7 @@ export function spendJetCharge(){
    dive, legs only. SHIFT again while the dive is in the air lights the pack (jetDive), and holding it then flies on;
    again just after a dive comes down is the rocket boost. The same in every mode, fight or no fight. */
 export function mandoShift(){
+  if (player.ride && player.ride.dodge) return player.ride.dodge();   // on a speeder: SHIFT is its own (speeder/drive.js)
   if (G.mode !== 'play' || player.mantle || player.hang || player.ride) return;
   const fl = player.flip;
   if (fl && fl.kind === 'dive' && !fl.landT){ jetDive(fl); return; }

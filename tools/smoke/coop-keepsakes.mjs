@@ -14,7 +14,8 @@ const pair = await coopPair({ port: +(process.env.PEER_PORT || 9047), errors });
 // (a page handed over is left alone here: the test closes them)
 const kept = (id) => `!!document.querySelector('#abilitycard.open .ac-keep') && GAME.keepsakes.taleOf(GAME.G.hero, 'jedi').got['${id}']`;
 const next = (p) => p.evaluate(() => { const b = document.querySelector('#abilitycard.open [data-next]'); if (b) b.click(); });
-const tidy = (p) => p.evaluate(() => { for (const s of ['#abilitycard.open [data-next]', '#abilitycard.open [data-pick="0"]', '#meditate.open [data-fork]', '#meditate.open .go', '#armory.open [data-go]']){ const b = document.querySelector(s); if (b) b.click(); } });
+// (never the keepsake's own card: it can open between the look for it and this, and closed here it was never seen)
+const tidy = (p) => p.evaluate(() => { if (document.querySelector('#abilitycard.open .ac-keep')) return; for (const s of ['#abilitycard.open [data-next]', '#abilitycard.open [data-pick="0"]', '#meditate.open [data-fork]', '#meditate.open .go', '#armory.open [data-go]']){ const b = document.querySelector(s); if (b) b.click(); } });
 async function lesson(guestHero){
   await pair.start('refuge', 0, ['jedi', guestHero]);
   const { host, guest } = pair;
@@ -51,7 +52,7 @@ try {
   check(await guest.evaluate(() => !GAME.ceremony.on() && GAME.keepsakes.guestShelf('mando').length === 1), 'the Mandalorian has it from a friend\'s story, and no saber to build');
   check(await host.evaluate(() => GAME.G.mode === 'play') && await guest.evaluate(() => GAME.G.mode === 'play' && GAME.G.coopGuest), 'the guest is still in the run beside them');
   check(await build(host), 'the host builds it and the scene ends');
-  const road = async (p, what) => { let on = false; for (let i = 0; i < 200 && !on; i++){ await tidy(p); on = await p.evaluate(() => document.getElementById('skilltree').style.display === 'flex' || !!GAME.calmTarget() || GAME.shared.levelPhase === 'chapterdone'); await p.waitForTimeout(100); } check(on, what); };
+  const road = async (p, what) => { let on = false; for (let i = 0; i < 200 && !on; i++){ await next(p); await tidy(p); on = await p.evaluate(() => document.getElementById('skilltree').style.display === 'flex' || !!GAME.calmTarget() || GAME.shared.levelPhase === 'chapterdone'); await p.waitForTimeout(100); } check(on, what); };
   await road(host, 'the story goes on after it');
 
   }

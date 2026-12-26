@@ -126,6 +126,7 @@ import { MARSHAL_BOSS } from './bosses.js';
 import { GATE_MISSIONS } from './missions-gate.js';
 import { FINDING_MISSIONS } from './missions-finding.js';
 import { BOARDING_MISSIONS } from './missions-boarding.js';
+import { RIDE_MISSIONS } from './missions-ride.js';
 
 export const MISSION_VOICE = { jedi: 'MASTER VAEL', mando: 'THE ARMORER', trooper: 'THE CAPTAIN' };
 export const MISSION_COLOR = { jedi: 0x5ad2ff, mando: 0xffa040, trooper: 0x4aa8ff };
@@ -1819,6 +1820,8 @@ Object.assign(MISSIONS, FINDING_MISSIONS);
 Object.assign(MISSIONS, GATE_MISSIONS);
 // ...and boarding the Buyer's warship over Jedha (data/missions-boarding.js), on the same shelf
 Object.assign(MISSIONS, BOARDING_MISSIONS);
+// ...and the chase on speeders (data/missions-ride.js)
+Object.assign(MISSIONS, RIDE_MISSIONS);
 
 // SPEARHEAD ON THE ROAD TO THE CITADEL (the campaign's chapter 12): the Grass Sea battle's plan and fight, laid on
 // Exegol's ash (BATTLE_WORLDS.approach) and told in the last act's words. Campaign only: the Missions list keeps the

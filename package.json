@@ -40,6 +40,8 @@
     "smoke:holds": "node tools/smoke/holds.mjs",
     "smoke:handwork": "node tools/smoke/handwork.mjs",
     "smoke:journey": "node tools/smoke/journey.mjs",
+    "smoke:speeder": "node tools/smoke/speeder.mjs",
+    "smoke:coop-speeder": "node tools/smoke/coop-speeder.mjs",
     "smoke:endings": "node tools/smoke/endings.mjs",
     "smoke:front": "node tools/smoke/front.mjs",
     "smoke:coop-front": "node tools/smoke/coop-front.mjs",

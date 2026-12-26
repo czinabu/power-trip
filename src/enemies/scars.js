@@ -20,7 +20,7 @@ import { sparks } from '../fx/ink.js';
 import { cutDefeat } from './defeat.js';
 import { DEFEAT } from '../data/defeats.js';
 import { groundAt } from '../world/collision.js';
-import { burst } from '../fx/particles.js';
+import { burst, SWEEP } from '../fx/particles.js';
 import { enemies } from '../state.js';
 import { chestPos, bodyRadius } from './bodyshape.js';
 
@@ -401,7 +401,7 @@ export function updateSevered(dt){
   updatePlates(dt);   // the torn-off plates (enemies/marks.js)
   for (let i = pieces.length - 1; i >= 0; i--){
     const P = pieces[i], o = P.o;
-    P.t += dt;
+    P.t += dt; if (SWEEP.v){ o.position.z -= (P.rest ? SWEEP.ground : SWEEP.v) * dt; if (o.position.z < -60) P.t = 99; }
     if (!P.rest){
       P.v.y -= 22 * dt;
       o.position.addScaledVector(P.v, dt);

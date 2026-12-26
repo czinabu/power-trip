@@ -16,6 +16,8 @@ import { birdMarks } from '../player/mando/gadgets.js';
 import { SNAP_VENT, MANDO, MANDO_WEAPONS, weaponUnlocked, kitOf, signatureWeapon, BESKAR_GUARD } from '../data/mando.js';
 import { abil } from '../data/mastery.js';
 import { maxHp, maxStam } from '../player/helpers.js';
+import { D as RIDE_D, riding } from '../speeder/state.js';
+import { DRIVE as RIDE_DRIVE } from '../data/speeder.js';
 import { FOCUS, focusTier, focusFill } from '../player/jedi/focus.js';
 import { flowDef, flowTier, flowKeyLabel } from '../player/gunner-flow.js';
 import { furyKind } from '../player/jedi/fury.js';
@@ -474,7 +476,7 @@ export function updateHud(){
                 ['ab-repulse','repulse',abil('repulse').cost],['ab-barrier','barrier',abil('barrier').cost],
                 ['ab-mend','mend',abil('mend').cost]];
   for (const [id, key, cost] of jediSlots) cdSlot(id, key, cost, baseCost(key));
-  dashSlot();
+  dashSlot(); rideSlot();
 }
 
 /* MANDO SHIFT: what it does right now (DIVE on the ground, AIR DODGE in the air), with
@@ -498,6 +500,14 @@ function guardCueHud(){
   cl.toggle('lock', live && !tap && !caught && cue !== 1 && player.beskarLockT > 0);   // (behind a raised guard the brackets already say he is covered)
   const tf = 'translate(' + player.aimOff.x.toFixed(1) + 'px,' + player.aimOff.y.toFixed(1) + 'px)';
   if (gc._tf !== tf){ gc._tf = tf; gc.style.transform = tf; }
+}
+// in the saddle SHIFT is the speeder thrown sideways, for every hero (speeder/drive.js)
+function rideSlot(){
+  if (!riding()) return;
+  for (const id of ['ab-dash', 'ab-boost']){
+    const el = $(id); if (!el || el.style.display === 'none') continue;
+    setText(el.querySelector('.an'), 'RAM'); if (el._chg) setHtml(el._chg, ''); el.style.setProperty('--cd', (RIDE_D.slamCd / RIDE_DRIVE.slam.cd).toFixed(3)); el.classList.toggle('cool', RIDE_D.slamCd > 0); el.classList.remove('nofp');
+  }
 }
 function mandoShiftSlot(){
   const el = $('ab-boost'); if (!el) return;

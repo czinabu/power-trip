@@ -69,6 +69,7 @@ export const MISSION_MEDALS = {
   graveyard:     { bonus: 'escort' },
   forge:         { bonus: 'deathless' },
   pursuit:       { bonus: 'chase' },
+  hardride:      { bonus: 'deathless' },
   'jedha-night': { bonus: 'unseen' },
   strike:        { bonus: 'squad' },
   chains:        { bonus: 'evacuees' },
@@ -137,6 +138,7 @@ export const PAR = {
   flee: 30,                       // the way out
   extract: 42,                    // + the ship's own clock: getting to the prize, and getting on
   front: 200,                     // three stretches, three lines each, their pushes and the charge
+  ride: { narrows: 58, skiff: 62, courier: 55 },   // a leg of the speeder chase (data/speeder.js): the road goes by at its own speed
   walker: 80,                     // the walker takedown: three legs tangled, the neck charge, the fall
   snatch: 45,                     // the day it took Rook (data/rook-taken.js): it takes as long as it takes
   round: 15,
@@ -164,6 +166,7 @@ function objCost(o, def, S){
     case 'walker': return PAR.walker;
     case 'front': return FRONTS[o.map].par || PAR.front;
     case 'snatch': return PAR.snatch;
+    case 'ride': return PAR.ride[o.leg];
   }
   return 30;
 }

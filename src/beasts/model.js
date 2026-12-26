@@ -8,9 +8,10 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import url from './beasts.glb?url';
 import { bakeDesign, instantiate } from '../enemies/kit.js';
 import { ready } from '../enemies/outfit.js';
+import { BEAST_KIT } from '../data/beasts.js';
 
 const SETS = {};   // body → { pieces, bones: { name: { at, up } }, order }
-async function load(){
+async function load(){ try {
   const gl = await new GLTFLoader().loadAsync(url);
   gl.scene.updateMatrixWorld(true);
   gl.scene.traverse(o => {
@@ -21,7 +22,7 @@ async function load(){
     const src = o.geometry.clone(); src.applyMatrix4(o.matrixWorld);
     S.pieces.push({ key, name, part: 'base', src, joints, rest, soft: key === 'armor' || /^(hank|arm|hip|rump|tuft)/.test(name) });
   });
-}
+} catch (e){ BEAST_KIT.in = false; console.warn('beasts.glb did not load; there are no wild animals about', e); } }
 await load();
 
 const COAT = {   // what the parts are made of, over the kit's own (enemies/kit.js NPC_MATERIALS); the hide takes the beast's colour

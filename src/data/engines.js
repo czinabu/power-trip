@@ -19,6 +19,7 @@ export const ENGINES = {
   tie:       { tex: 'tie', lvl: 1.35, near: 12, reach: 22, far: 420, dop: 1, cruise: 45, idle: 0.35, pass: { r: 120, g: 0.036, hz: 1500 } },
   xwing:     { tex: 'xwing', lvl: 1.3, near: 12, reach: 22, far: 420, dop: 1, cruise: 45, idle: 0.35, pass: { r: 120, g: 0.036, hz: 1050 } },
   speeder:   { tex: 'speeder', lvl: 0.6, near: 6, reach: 15, far: 170, dop: 1.7, cruise: 14, idle: 0.4, pass: { r: 45, g: 0.04, hz: 1200 } },
+  swoop:     { tex: 'speeder', rate: 0.78, lvl: 0.7, near: 6, reach: 15, far: 180, dop: 1.7, cruise: 14, idle: 0.45, pass: { r: 45, g: 0.05, hz: 900, low: 0.3 } },
   // the big ones
   gunship:   { tex: 'gunship', lvl: 0.75, near: 10, reach: 44, far: 460, dop: 1.3, cruise: 18, idle: 0.6, pass: { r: 130, g: 0.085, hz: 620, low: 1 } },
   dropship:  { tex: 'shuttle', lvl: 0.6, near: 14, reach: 36, far: 480, dop: 1.5, cruise: 16, idle: 0.6, pass: { r: 70, g: 0.04, hz: 420, low: 0.7 } },

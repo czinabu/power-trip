@@ -5,6 +5,7 @@
 // Then where they turn up, and every hero's whole keyboard on each of them. ONLY=hounds,modes runs just those.
 //   npm run build && npm run smoke:wilds
 
+import { readFileSync } from 'fs';
 import { launchSimBrowser } from '../sim-browser.mjs';
 import { steppedPage } from '../stepped-page.mjs';
 
@@ -65,8 +66,8 @@ const install = () => {
       need(n && over === n, 'jumped ' + n + ' slams, cleared ' + over);
       // off its patch it lets him be
       put(0, -26); wait(() => doing(e) === 'graze', 25, () => 'he is long gone and it is still at ' + doing(e), () => put(0, -26));
-      // a man of theirs, thrown
-      const men = [[2, 12], [-3, 13], [9, 16]].map(([x, z]) => { const m = troop('grunt', x, z); m.dummy = true; m.home = { x, z }; return m; }); let held = false; const did = {}; wait(() => { did[doing(e) + (e.b.tgt ? ':' + e.b.tgt.kind : '')] = 1; held = held || doing(e) === 'hurl'; return held; }, 40, () => 'it never threw anybody: ' + Object.keys(did) + ' ' + men.map(m => m.state + (m.dead ? ' dead' : '') + flat(at(m), at(e)).toFixed(0)), () => { put(0, -26); for (const m of men) if (!m.dead) m.hp = m.maxHp; }); note('throws a man');
+      // a man of theirs, thrown (they can take a slam: it kills the three of them at once, and then there is nobody to throw)
+      const men = [[2, 12], [-3, 13], [9, 16]].map(([x, z]) => { const m = troop('grunt', x, z); m.dummy = true; m.home = { x, z }; m.hp = m.maxHp = 9999; return m; }); let held = false; const did = {}; wait(() => { did[doing(e) + (e.b.tgt ? ':' + e.b.tgt.kind : '')] = 1; held = held || doing(e) === 'hurl'; return held; }, 40, () => 'it never threw anybody: ' + Object.keys(did) + ' ' + men.map(m => m.state + (m.dead ? ' dead' : '') + flat(at(m), at(e)).toFixed(0)), () => { put(0, -26); for (const m of men) if (!m.dead) m.hp = m.maxHp; }); note('throws a man');
     },
     // the troops: they turn on it, and their fire stops in it
     troops(){
@@ -132,23 +133,32 @@ const install = () => {
       const B = GAME.battle; B.clear(); const go = () => { B.BS.armed = true; B.replay(); G.mode = 'play'; step(20); }, pl = (id, x, z) => B.BS.plan.push({ kind: 'foe', id, x, z }); pl('grunt', 0, 14); pl('greathorn', 24, 24); go(); need(live().some(e => e.t.beast) && live().some(e => !e.t.beast), 'the battle has ' + live().map(e => e.type)); T.clear(e => e.t.beast); step(20); need(B.BS.won, 'the battle waits for the beast');
       B.clear(); pl('hound', 0, 14); go(); need(!B.BS.won, 'a battle against beasts is won before it starts'); hit(live()[0], 999); step(20); need(B.BS.won, 'the last beast is down and nobody has won'); note('panel, coats and battles');
     },
+    // the beasts' file never loaded: the game is all there but for them
+    missing(){
+      need(window.__refused, 'the file was never asked for, so this proves nothing'); GAME.sandboxSpawn('hound'); step(30); need(!live().length, 'a hound with no body'); GAME.sandboxSpawn('grunt'); step(30); need(live().length === 1, 'nor a trooper by the panel');
+      need(T.start('holdfast', 0) !== false, 'no mission'); step(900, () => GAME.hurryWilds()); need(!live().some(e => e.t.beast), 'one is on the map'); need(live().length, 'and nobody else is either'); document.getElementById('cxtoggle').click(); const now = [...document.querySelectorAll('#cxtabs [data-tab]')]; for (const t of now) t.click(); need(now.length > 3 && !now.some(t => t.dataset.tab === 'beasts'), 'the codex has a page for what is not there: ' + now.map(t => t.dataset.tab)); note('the game starts and plays without them');
+    },
   };
   const all = { ...window.CHECKS, ...window.MODES };
   window.runCheck = (name, arg) => { T.notes.length = 0; T.tough = true; try { all[name](arg); return { ok: true, say: T.notes.join(' · ') }; } catch(e){ return { ok: false, say: (e.message || e) + (T.notes.length ? ' (' + T.notes.join(' · ') + ')' : '') + (/is not|undefined|null/.test(e.message) ? '\n' + e.stack : '') }; } };
 };
 
 const ONLY = process.env.ONLY ? process.env.ONLY.split(',') : null, HERO = process.env.HERO || 'jedi';
+// 'missing' plays with the beasts' own file refusing to load (told by its first bytes: it is packed into the page)
+const HEAD = readFileSync(new URL('../../src/beasts/beasts.glb', import.meta.url)).toString('base64').slice(0, 400);
+const noBeasts = (page) => page.addInitScript((head) => { const real = window.fetch; window.fetch = (r, o) => String(r.url || r).slice(0, 600).includes(head) ? (window.__refused = true, Promise.reject(new TypeError('Failed to fetch'))) : real(r, o); }, HEAD);
 let jobs = ['hounds', 'parry', 'greathorn', 'longarm', 'troops', 'answers'].map(n => [HERO, n]);
 for (const h of ['jedi', 'mando', 'trooper']) jobs.push([h, 'moves']);
 for (const m of [['grassland', 'greathorn', 1], ['icefront', null, 1], ['strike', null, 1], ['graveyard', 'greathorn', 1], ['holdfast', 'greathorn', 1], ['salthollow', null, 1], ['warcamp', null, 1]]) jobs.push([HERO, 'mission', m]);
-for (const n of ['duel', 'survival', 'campaign', 'none', 'zones', 'sandbox']) jobs.push([HERO, n]);
+for (const n of ['duel', 'survival', 'campaign', 'none', 'zones', 'sandbox', 'missing']) jobs.push([HERO, n]);
 if (ONLY) jobs = jobs.filter(([h, n, a]) => ONLY.includes(n) || ONLY.includes(h + ':' + n) || (a && ONLY.includes(a[0])));
 const browser = await launchSimBrowser(), errors = []; let failed = 0, ran = 0;
 await Promise.all([0, 1].map(async (k) => {
   if (k && jobs.length < 3) return;
   let page = null, who = '';
   while (jobs.length){
-    const [h, n, arg] = jobs.shift(), t0 = Date.now(), e0 = errors.length; if (h !== who){ if (page) await page.close(); page = await steppedPage(browser, h, errors); await page.evaluate(install); who = h; }
+    const [h, n, arg] = jobs.shift(), t0 = Date.now(), e0 = errors.length; const as = n === 'missing' ? 'missing' : h;
+    if (as !== who){ if (page) await page.close(); page = await steppedPage(browser, h, errors, n === 'missing' ? noBeasts : null); await page.evaluate(install); who = as; }
     const r = await page.evaluate(([n, a]) => runCheck(n, a), [n, arg]), bad = !r.ok || errors.length > e0; ran++; if (bad) failed++;
     console.log((bad ? 'FAIL ' : 'ok   ') + (n + (arg ? ' ' + arg[0] : n === 'moves' ? ' ' + h : '')).padEnd(20) + r.say + '  [' + ((Date.now() - t0) / 1000).toFixed(1) + ' s]'); if (errors.length > e0) console.log('     ' + [...new Set(errors.slice(e0))].slice(0, 3).join('\n     ').slice(0, 900));
   }

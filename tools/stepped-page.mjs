@@ -10,7 +10,7 @@ import { fileURLToPath, pathToFileURL } from 'url';
 import path from 'path';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-export async function steppedPage(browser, hero, errors){
+export async function steppedPage(browser, hero, errors, before){   // (before: something of the test's own to do to the page ahead of the game loading)
   const page = await browser.newPage({ viewport: { width: 320, height: 180 } });
   page.on('pageerror', e => errors.push(e.stack || e.message));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
@@ -26,6 +26,7 @@ export async function steppedPage(browser, hero, errors){
     const pump = setInterval(() => window.__frame(), 30); window.__own = () => clearInterval(pump);
     Element.prototype.requestPointerLock = function(){ return Promise.reject(new DOMException('smoke test', 'NotSupportedError')); };
   });
+  if (before) await before(page);
   await page.goto(pathToFileURL(path.join(root, 'dist/index.html')).href, { timeout: 120000 });
   await page.waitForFunction(() => window.GAME && window.GAME.G, null, { timeout: 90000, polling: 200 });
   await page.evaluate((h) => {

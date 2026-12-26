@@ -77,7 +77,7 @@ const owns = (role) => !coop() ? true : sharedFight() ? net.role === 'host' : ro
 function allowed(){
   if (G.mode !== 'play' || G.paused || G.skillSelect || G.cutscene || G.hub || G.noTeamups) return false;
   if (pvpOn() || G.duel || duelRingOn()) return false;   // the duel ring: one on one, always (a sparring or practice duel, a boss duel's ring)
-  if (player.downed || G.zoneFallT > 0) return false;
+  if (player.downed || G.zoneFallT > 0 || player.ride && player.ride.kind === 'bike') return false;   // (nor from the saddle: speeder/drive.js)
   return true;
 }
 export const teamupBusy = () => G.mode === 'play' && G.gt < T.busyUntil;

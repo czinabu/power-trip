@@ -48,6 +48,7 @@ import { event, going } from '../audio/events.js';
 
 import { TW, HEARD, smooth, line, updateEvents, clearEvents, eventsSnap, eventsSync, dispose } from './twists/kit.js';
 import { MORE } from './twists/index.js';
+import { rideHeard } from './ride.js';
 
 /* ---------- the twists ---------- */
 const KINDS = {
@@ -237,6 +238,7 @@ export function twistNote(){
 }
 // what a hero did about it on their own screen (twists/kit.js tell; a co-op guest's comes by net/foefire.js 'twt')
 export function twistHeard(a, mine = false){
+  if (Array.isArray(a) && a[0] === 'ride') return rideHeard(a);   // (a co-op guest's doing on the speeders: game/ride.js)
   const K = TW.tw && !TW.guest && !TW.fade && KINDS[TW.tw.kind];
   if (K && K.heard && Array.isArray(a)) K.heard(TW.tw, a, mine);
 }

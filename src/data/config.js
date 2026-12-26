@@ -184,7 +184,7 @@ export const CFG = {
     crowdMax: 2.6,            // ...capped here, so a brawl always fits on screen
     // MANDO — Helldivers 2's rig: a closer boom held well off the right shoulder, so the hero stands left of centre with the
     // crosshair clear past them, and it tucks in tighter still while aiming
-    mandoDist: 4.5,           // resting follow distance (aiming / flight scale it)
+    rideDist: 1.45, mandoDist: 4.5,           // resting follow distance (aiming / flight scale it)
     mandoLensUp: 1.1,         // the lens rides this much over the pivot: over the helmet (the heroes' heads ride ~2.2-2.4 m up), so with the
                               // crosshair on a foe's head the hero's own helmet sits just UNDER it, out of the shot's way (Caleb's
                               // reference shot). No higher: a high lens looks down on the arena like a tabletop

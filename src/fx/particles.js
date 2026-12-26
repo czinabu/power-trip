@@ -47,14 +47,16 @@ export function burst(pos, color, count, speed, up, size){
     m.userData.life = rand(0.3,0.7);
   }
 }
+export const SWEEP = { v: 0, ground: 0 };   // the road running back under everybody (speeder/drive.js), m/s: what comes off a rider is left behind (v), and what lies on the road goes with it (ground)
 export function updateParticles(dt){
+  const back = SWEEP.v * dt;
   for (let i=0;i<PARTICLE_MAX;i++){
     const p = particles[i], u = p.userData;
     if (!u.active) continue;
     u.life -= dt;
     if (u.life <= 0){ u.active = false; p.visible = false; continue; }
     u.vel.y -= u.grav*dt;
-    p.position.addScaledVector(u.vel, dt);
+    p.position.addScaledVector(u.vel, dt); if (back) p.position.z -= back;
     if (p.position.y < 0.05){ p.position.y = 0.05; u.vel.y *= -0.4; u.vel.x *= 0.7; u.vel.z *= 0.7; }
     p.material.opacity = clamp(u.life*2.5, 0, 1);
     if (u.streak){

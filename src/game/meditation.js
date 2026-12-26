@@ -8,6 +8,7 @@
 // while it is up, the same way those do.
 
 import { autosave } from './autosave.js';
+import { carriedThree, rememberThree } from './equipped.js';
 import { G, shared, isGunner } from '../state.js';
 import { renderer } from '../engine/renderer.js';
 import { audioInit, S } from '../audio/sfx.js';
@@ -47,28 +48,8 @@ const known = () => Object.keys(FORMS).filter(id => FORMS[id].ready && stanceUnl
 // a lone mission: the three most advanced forms its kit teaches
 export const autoLoadout = () => cleanLoadout(known().reverse());
 
-/* THE THREE YOU CARRY, once per save: what was last chosen anywhere (a chapter's meditation, the forms page before a
-   mission or between waves) is what the hub, survival, the zones and a mission start with. A slot saved as '' was emptied
-   on purpose (the ✕ on a slot): it stays empty. A null (a pick from before a form was learned) takes the most advanced
-   learned form not yet in, so there are three when three are known */
-export const CARRY_KEY = 'sw_mission_forms';   // (its name from when only missions asked)
-export function savedPick(key, fallback, known){
-  let list = fallback;
-  try { const v = JSON.parse(localStorage.getItem(key)); if (Array.isArray(v)) list = v; } catch(e){}
-  const cleared = Array.from({ length: LOADOUT_SLOTS }, (_, i) => list[i] === '');
-  list = cleanLoadout(list).map(id => id && known.includes(id) ? id : null);
-  if (!list.some(Boolean)){ list[0] = STARTING_FORMS[0]; cleared[0] = false; }
-  const open = () => list.findIndex((id, i) => !id && !cleared[i]);
-  for (const id of known.slice().reverse()){
-    const at = open(); if (at < 0) break;
-    if (list.includes(id)) continue;
-    const next = list.slice(); next[at] = id;
-    const clean = cleanLoadout(next); if (clean.includes(id)) list = clean;   // (one Form V, one Form VII)
-  }
-  return { loadout: list, cleared };
-}
-export const carriedLoadout = () => savedPick(CARRY_KEY, autoLoadout(), known()).loadout;
-const rememberThree = () => { try { localStorage.setItem(CARRY_KEY, JSON.stringify(G.loadout)); } catch(e){} };
+// the three this Jedi carries into every mode (game/equipped.js), out of the forms known here
+export const carriedLoadout = () => carriedThree(autoLoadout(), known()).loadout;
 
 export function queueMeditation(ids){
   if (!formsTaught()) return;

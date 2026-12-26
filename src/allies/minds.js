@@ -135,7 +135,7 @@ export function dodgeSpot(a){
     else if (!inside(a.dodge.x, a.dodge.z, 0.3)) return a.dodge;   // (it holds there till it has gone off)
   }
   if (!hit || hit.age < mind(a).react) return null;
-  if (hit.g && sendBack(a, hit.g)) return null;
+  if (hit.g && (sendBack(a, hit.g) || waitsFor(a, hit.g))) return null;
   let best = null, bs = 1e9;
   for (let r = 2; r <= hit.r * 2 + 2; r += 1){
     for (let k = 0; k < 12; k++){
@@ -154,6 +154,8 @@ export function dodgeSpot(a){
   a.dodge = { ...best, r: 0.4, run: B.run, chase: true, until: G.gt + 3 };
   return a.dodge;
 }
+// a Jedi with a throw ready stands its ground while it is still on its way over
+const waitsFor = (a, g) => kindOf(a) === 'jedi' && G.gt >= (a.backAt || 0) && !g.landed && g.fuse > 0.4;
 // a Jedi close enough throws it back where it came from
 function sendBack(a, g){
   const B = MINDS.sendBack, p = a.group.position, q = g.ball.position;

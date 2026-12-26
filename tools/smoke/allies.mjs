@@ -1,0 +1,57 @@
+// POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
+// HOW YOUR FRIENDS THINK (src/allies/minds.js, src/data/ally-minds.js), on the BUILT game stepped by hand: each kind does what
+// it is for, everyone looks after themselves and each other, and an order still comes first.   ONLY=mando runs just that
+//   npm run build && npm run smoke:allies
+import { launchSimBrowser } from '../sim-browser.mjs';
+import { steppedPage } from '../stepped-page.mjs';
+
+const ONLY = process.env.ONLY ? process.env.ONLY.split(',') : null, errors = [], browser = await launchSimBrowser();
+let bad = 0;
+const setup = () => {
+  const { G, squad, enemies } = GAME, V = (x, y, z) => T.P().clone().set(x, y, z);
+  window.A = {
+    V, all: () => squad.allies,
+    // the hero in the middle of an empty room, looking up it, with `n` friends at his sides
+    ready(n, cls, spots = [[-3, -1], [3, -1], [-5, -2], [5, -2]]){
+      T.clear(); squad.clearSquad(); G.spawnQueue.length = 0; T.step(30); T.put(0, 10); G.yaw = Math.PI; T.tough = true;
+      for (let i = 0; i < n; i++) squad.addSquadmate({ x: spots[i][0], z: 10 + spots[i][1] }, cls ? { def: squad.heroAllyDef(cls), cap: 99 } : undefined);
+      T.step(20); T.need(squad.allies.length === n, 'the squad came up short: ' + squad.allies.length); return squad.allies;
+    },
+    foe(type, x, z, hp){ GAME.spawnEnemy(type, V(x, 0, z), {}); const e = enemies.at(-1); if (hp) e.hp = e.maxHp = hp; return e; },
+    near: (a, p) => Math.hypot(a.group.position.x - p.x, a.group.position.z - p.z),
+    grenade(x, z){ GAME.tactics.throwGrenade(A.foe0, V(x + 6, 1.6, z), V(x, 0, z), false); return GAME.tactics.grenades.at(-1); },
+  };
+};
+const PLAYS = {
+  trooper: ['jedi', {
+    'runs from a detonator': () => { const [a] = A.ready(1); A.foe0 = A.foe('grenadier', 0, -14, 9e3); T.step(60); const p = a.group.position.clone(), g = A.grenade(p.x, p.z); T.need(T.until(() => a.dodge, 200), 'it never saw it'); T.until(() => g.fuse <= 0.05, 300); T.need(A.near(a, g.ball.position) > g.R * 0.9, 'still beside it: ' + A.near(a, g.ball.position).toFixed(1) + ' m'); },
+    'drops back when hurt': () => { const [a] = A.ready(1); const e = A.foe('blaster', 0, -6, 9e3); T.step(60); a.hp = a.maxHp * 0.36; GAME.squad.hurtAlly(a, 1, e.group.position); T.need(T.until(() => a.fall, 120), 'it fought on'); T.need(GAME.squad.engageCode(a) === 3, 'the HUD says something else'); },
+    'an order comes before dropping back': () => { const [a] = A.ready(1); const e = A.foe('blaster', 0, -6, 9e3); GAME.squad.giveOrder('hold'); T.step(60); T.need(a.ord.kind === 'hold', 'no HOLD: ' + a.ord.kind); a.hp = a.maxHp * 0.36; GAME.squad.hurtAlly(a, 1, e.group.position); T.step(120); T.need(!a.fall, 'it left its post'); },
+    'picks a friend up': () => { const [a, b] = A.ready(2); A.foe('blaster', 0, -12, 9e3); T.step(30); GAME.squad.hurtAlly(a, 9e4, A.V(0, 0, 0)); T.need(a.state === 'down', 'not down'); T.need(T.until(() => b.ord.kind === 'revive', 600, () => { b.hp = b.maxHp; }), 'nobody went'); T.need(T.until(() => a.state !== 'down', 900, () => { b.hp = b.maxHp; }), 'nobody got him up'); },
+    'a hand with a big one, never the last of it': () => { A.ready(4); const e = A.foe('brute', 0, 0); T.step(30); const h = e.hp; T.step(1500); T.need(!e.dead && e.hp < h, 'health ' + h + ' to ' + e.hp + (e.dead ? ' (dead)' : '')); T.need(e.hp > e.maxHp * 0.15, 'they took it too low: ' + (e.hp / e.maxHp).toFixed(2)); },
+    'troopers before the big one': () => { A.ready(3); A.foe('brute', 0, 2, 9e3); const e = A.foe('blaster', 2, -4, 9e3); T.step(120); T.need(A.all().every(a => !a.target || a.target === e), 'one is on the brute with a trooper up'); },
+  }],
+  mando: ['mando', {
+    'burns whoever is in its face': () => { const [a] = A.ready(1); a.flameAt = 0; const e = A.foe('grunt', a.group.position.x, a.group.position.z - 3, 900); T.need(T.until(() => a.flameT > 0, 500, () => { a.hp = a.maxHp; }), 'no flame'); const h = e.hp; T.step(40); T.need(e.hp < h, 'the fire does nothing'); },
+    'jumps, and lands': () => { const [a] = A.ready(1); a.jumpAt = 0; T.put(0, -14); T.need(T.until(() => a.jetY > 0.8, 400), 'it stayed on the floor'); T.need(T.until(() => !a.jet, 200), 'it never came down'); T.step(5); T.need(a.group.position.y < 0.3, 'left hanging at ' + a.group.position.y); },
+  }],
+  jedi: ['jedi', {
+    'throws a detonator back': () => { const [a] = A.ready(1, 'hero-jedi'); A.foe0 = A.foe('grenadier', 0, -10, 9e3); T.step(40); const p = a.group.position, g = A.grenade(p.x + 0.4, p.z - 0.6); T.need(T.until(() => g.byAlly === a, 300), 'it let it lie'); },
+    'goes out for a lone gunman': () => { const [a] = A.ready(1, 'hero-jedi'); const e = A.foe('blaster', 0, -11, 9e3); e.t = { ...e.t, speed: 0 }; T.need(T.until(() => a.target === e && A.near(a, e.group.position) < 4, 900, () => { a.hp = a.maxHp; }), 'it stood by, ' + A.near(a, e.group.position).toFixed(1) + ' m off'); },
+    'a big one turns to it': () => { const [a] = A.ready(1, 'hero-jedi'); const e = A.foe('brute', 0, 4, 9e3); T.need(T.until(() => e.drawBy === a, 900, () => { a.hp = a.maxHp; }), 'it never drew it'); },
+  }],
+};
+for (const [kind, [hero, tests]] of Object.entries(PLAYS)){
+  if (ONLY && !ONLY.includes(kind)) continue;
+  const page = await steppedPage(browser, hero, errors); await page.evaluate(setup);
+  for (const [name, fn] of Object.entries(tests)){
+    const err = await page.evaluate(`(() => { try { (${fn})(); return null; } catch(e){ return e.message; } })()`);
+    if (err) bad++;
+    console.log((err ? 'FAIL ' : 'ok   ') + kind + ': ' + name + (err ? ' · ' + err : ''));
+  }
+  await page.close();
+}
+await browser.close();
+for (const e of errors.slice(0, 5)) console.log('page error: ' + e.slice(0, 600));
+console.log(bad || errors.length ? '\nALLIES SMOKE: FAILED' : '\nALLIES SMOKE: PASSED');
+process.exit(bad || errors.length ? 1 : 0);

@@ -30,7 +30,7 @@ import { rook, rookAt, rookLook, rookReach, rookRap, rookGlad, rookWear, updateR
 import { keepsakeGiven } from './keepsake.js';
 import { bodyOf } from './homecoming-throne.js';
 import { KNOCK } from '../data/rook.js';
-import { FOLK_LOOKS } from '../data/temple-folk.js';
+import { FOLK_LOOKS, folkFigure } from '../data/temple-folk.js';
 import { HOME, ANVIL_TOP } from '../data/homecoming.js';
 
 const D = HOME.forge, UP = THREE.Object3D.DEFAULT_UP, X = new THREE.Vector3(1, 0, 0), QUARTER = Math.PI / 2, HELD = 0.235, SIZE = 0.8488;   // SIZE: the helmet's, the same as on his head
@@ -56,7 +56,7 @@ export function forgeStage(S){
     if (low && q.more) continue; at(q.at[0], 0, q.at[1], _v); const face = yaw + Math.atan2(mid0[0] - q.at[0], mid0[1] - q.at[1]); let F;
     if (q.who) F = makeFigure(q.who, _v.x, _v.z, face, { scene: true });
     else {
-      const L = FOLK_LOOKS[q.look], as = L.as || 'jedi', target = heroFigure({ kind: 'hero', as, look: { [as]: L.looks[q.seed % L.looks.length] } });
+      const L = FOLK_LOOKS[q.look], target = heroFigure(folkFigure(q.look, q.seed));
       F = { name: '', g: target.group, target, kind: 'hero', own: true, scale: L.scale || 1, walk: null, talk: false, look: null, t: q.seed * 1.7 + q.at[0], gest: 0, turn: 0 };
       F.g.scale.setScalar(F.scale); F.g.position.set(_v.x, groundAt(_v.x, _v.z, 3), _v.z); F.g.rotation.y = face; scene.add(F.g); stepFigure(F, 1 / 60); F.target.vis.updateWorldMatrix(true, true); settleCloth(F.target, 1);
     }

@@ -123,7 +123,9 @@ heroes did there (`takeWork`, `takeCall`); the prompt, the needle and co-op come
   reels longer; the trooper stacks the squad and calls it. A charge nobody calls goes off by itself.
 - **Posts:** each foe beaten on a post turns a piece of it (`POST.kill`). Holding it clear only finishes the job.
 - **The walker:** hook the cable at a tow point, run it round the leg, and heave (`F`) as that foot comes up: the needle is the
-  foot's own step, and the mark is the top of it. Wound on, hold `F` to pull it tight. Running alone gets there too, slower. Let
+  foot's own step, and the mark is the top of it. Wound on, hold `F` to pull it tight. The same cable then goes on to the next
+  leg: bring it close and it goes on by itself, and from there you run it round that leg and every leg already caught. The feet
+  are dragged together as it winds on, until three are tied and it trips. Running alone gets there too, slower. Let
   it out too far and it slips. From the air it winds faster, a Jedi's heave has the Force in it, and the trooper's squad hauls
   with him. A heave cuts the walker's step short, a leg caught makes it stumble, and it lists to that side from then on. The
   work and the look of the cable are in `game/walker-cable.js`, the walker's body in `game/walker-mesh.js`, the numbers in

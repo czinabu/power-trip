@@ -21,7 +21,7 @@ function close(){
 }
 function openPhoneCard(){
   phone = true;
-  card.innerHTML = '<div class="rc-box"><h2>You need a keyboard or a controller</h2>' +
+  card.innerHTML = '<div class="rc-box rc-phone"><h2>You need a keyboard or a controller</h2>' +
     '<p>Power Trip has no touch controls, so you can look through the menus here but you can\'t move or fight.</p>' +
     '<p>Open it on a computer, or connect a controller to this device and press any button on it.</p>' +
     '<div class="btn primary rc-go">LOOK AROUND ANYWAY</div></div>';

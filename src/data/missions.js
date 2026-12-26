@@ -87,7 +87,7 @@
 //   walker    a set piece (game/walker.js, data/walker.js): a full-size walker strides along `path` toward the line,
 //               shelling heroes and letting troops down. Tangle three of its legs at their tow points (anchors: [{ leg:
 //               0..3 (front left, front right, hind left, hind right), style: 'seal' | 'sky' | 'line' }], styled locks
-//               any hero can hook: game/locks.js, then run round the leg: game/walker-cable.js), then set the charge on its neck once it's down. It reaching the end
+//               any hero can hook: game/locks.js, then run round the leg and on round the next: game/walker-cable.js), then set the charge on its neck once it's down. It reaching the end
 //               of its path fails the objective. drop: { group } troops from its belly · crew: { type: count } who bail
 //               out when it goes down · trickle, from (see sabotage) · any of data/walker.js WALKER's numbers
 // Any objective can set `doors`: how many of the arena's doors are open when it begins (a retry rebuilds them
@@ -699,10 +699,10 @@ export const MISSIONS = {
 
       // THE WALKER TAKEDOWN (game/walker.js): a real one, striding in from the Imperial line to shell the trench
       { kind: 'walker', title: 'BRING DOWN THE WALKER', start: [0, 18, Math.PI], music: 'battle', doneLine: 'THE WALKER FALLS', doneSub: 'Its guns go quiet.',
-        say: { jedi: 'That walker is coming for the trench. Hook a cable at each of three legs and run it round. Heave when the foot comes up. When it goes down, set a charge on its neck.',
-               mando: 'That walker will level the trench. Hook a cable on three of its legs and fly it round. Heave when the foot comes up. When it drops, put a charge on its neck. This is the Way.',
-               trooper: 'Walker inbound, brother. Tow cables on three of its legs, brothers on the winch line. Heave when the foot comes up. Trip it, then a charge on its neck.' },
-        task: all('Run cables round three of its legs, then set the charge on its neck'),
+        say: { jedi: 'That walker is coming for the trench. Hook a cable on one leg, run it round, and carry it to the next. Tie three of them together. When it goes down, set a charge on its neck.',
+               mando: 'That walker will level the trench. Hook a cable on one leg, fly it round, and take it on to the next. Tie three of them together. When it drops, put a charge on its neck. This is the Way.',
+               trooper: 'Walker inbound, brother. Hook a tow cable on one leg, run it round, and carry it to the next. Tie three together, brothers on the winch line. Trip it, then a charge on its neck.' },
+        task: all('Tie three of its legs together with the cable, then set the charge on its neck'),
         path: [[-25, -64], [-22, -42], [-14, -22], [-6, -2]],
         anchors: [{ leg: 0, style: 'seal' }, { leg: 1, style: 'sky' }, { leg: 3, style: 'line' }],
         drop: { group: { grunt: 2, blaster: 1 } },
@@ -869,10 +869,10 @@ export const MISSIONS = {
 
       // BRING IT DOWN (game/walker.js): they send a walker at the shuttle, and it can't lift with those guns on it
       { kind: 'walker', title: 'BRING DOWN THE WALKER', start: [8, 46, Math.PI], music: 'battle', doneLine: 'THE WALKER FALLS', doneSub: 'The shuttle is clear to lift.',
-        say: { jedi: 'A walker, marching on the pad. The shuttle cannot lift with those guns on it. Run a cable round three of its legs, and heave when the foot comes up. When it goes down, set a charge on its neck.',
-               mando: 'Walker, coming for the pad. The ship can\'t lift under those guns. Cable three legs, and heave when the foot comes up. When it drops, put a charge on its neck.',
-               trooper: 'Walker inbound on the pad. The shuttle can\'t lift under those guns. Tow cables on three legs, brother, and heave when the foot comes up. Then a charge on its neck.' },
-        task: all('Run cables round three of its legs, then set the charge on its neck'),
+        say: { jedi: 'A walker, marching on the pad. The shuttle cannot lift with those guns on it. Hook a cable on one leg, run it round, and carry it to the next. Tie three of them together. When it goes down, set a charge on its neck.',
+               mando: 'Walker, coming for the pad. The ship can\'t lift under those guns. Cable one leg, take it on to the next, and tie three together. When it drops, put a charge on its neck.',
+               trooper: 'Walker inbound on the pad. The shuttle can\'t lift under those guns. Cable one leg, brother, carry it to the next, and tie three together. Then a charge on its neck.' },
+        task: all('Tie three of its legs together with the cable, then set the charge on its neck'),
         path: [[30, -30], [26, -8], [18, 12], [12, 32]],
         anchors: [{ leg: 0, style: 'seal' }, { leg: 1, style: 'sky' }, { leg: 3, style: 'line' }],
         fail: ['THE WALKER REACHED THE PAD', 'Back to where it came in.'],

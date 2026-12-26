@@ -6,6 +6,7 @@ import { chromium } from 'playwright';
 import { fileURLToPath, pathToFileURL } from 'url';
 import path from 'path';
 import { mkdirSync } from 'fs';
+import { noPhoneCard } from '../no-phone-card.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const url = pathToFileURL(path.join(root, 'dist/index.html')).href;
@@ -17,6 +18,7 @@ const MISSION = { jedi: 'refuge', trooper: 'killhouse', mando: 'strike-exegol' }
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 for (const hero of HEROES){
   const page = await browser.newPage(phone ? { viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true, deviceScaleFactor: +(process.env.DSF || 2) } : { viewport: { width: 1280, height: 720 }, deviceScaleFactor: +(process.env.DSF || 2) });
+  await noPhoneCard(page);
   await page.addInitScript(() => {
     try {
       localStorage.setItem('sw_fullscreen', '0'); localStorage.setItem('sw_asktrain', '1'); localStorage.setItem('jpt_quality', 'low');

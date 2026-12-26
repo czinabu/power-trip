@@ -4,17 +4,13 @@
 // Pure presentation: the moves keep their speeds, durations, i-frames and hitboxes (data/config.js, data/mando.js,
 // player/movement.js). This only says what the body does while they play out (docs/animation-guidelines.md).
 //
-// A flip is described by turns about the body's own axes, rotated about the centre of mass rather than the feet:
-//   somer — forward somersaults (− = backward)    twist — turns about the long axis (a "full" is 1)
-//   roll  — cartwheel turns (sign = side)          spin  — turns about the vertical (a dash twirl)
-//   tilt  — how far the body lies over during a spin (1.2 ≈ horizontal butterfly twist)
-//   lift  — extra height of the arc, metres        bank / pitch — lean into the move at mid-flight
-//   legs  — tuck · pike · layout · split · slide   arms — an AIR_GUARDS key for the saber hand(s)
-//   ease  — 'flip' (fast through the middle, hanging at the ends) or 'twirl' (even spin)
-//   twist and spin are WHOLE turns (1, 2): the body must land facing the way it took off. A half turn leaves the hero
-//   landing backwards, which the game then has to turn back round (anim/agility.js settleYaw).
-//
-// The Jedi's second jump, dash and duel roll are not here: each is a keyed move of its own (data/acrobatics.js).
+// The Jedi's second jump, dash and duel roll (data/acrobatics.js) and his evade, wall kick, jump attack, aerial cut,
+// Force leap and plain jump (data/leaps.js) are keyed moves, one a form. What is left here is what those don't cover:
+//   jump   how far the knees come up in a plain jump (tuck), and a turn in it (spin: whole turns)
+//   glide · rise   the Force leap with the saber on the belt, or while a cut or a power has his arms
+//   slam   the pose kept under a swing on landing (kneel), and the fallback guards
+//   land   how he takes a landing (his run is data/form-runs.js)
+//   legs   a LEGS name in player/anim/agility.js · arms   an AIR_GUARDS key for the saber hand(s)
 
 /* ---------------- JEDI — per form ---------------- */
 export const AGILITY = {
@@ -22,81 +18,46 @@ export const AGILITY = {
   // side-shuffle, simple rolls, a straight jump, and a solid two-footed landing ready to sweep.
   shiicho: {
     jump:   { tuck: 0.55, arms: null },
-    evade: {
-      back: { somer: -1, lift: 0.35, legs: 'tuck', arms: 'tuck' },
-      fwd:  { somer: 1, lift: 0.3, legs: 'tuck', arms: 'tuck' },
-      side: { roll: 1, lift: 0.3, legs: 'split', arms: 'layout' },
-    },
-    wall:   { back: { somer: -1, legs: 'tuck', arms: 'tuck' }, fwd: { somer: 1, legs: 'tuck', arms: 'tuck' } },
     glide:  { legs: 'float', pitch: 0.04, arms: null },
     rise:   { pitch: 0.08, arms: null },
     slam:   { pitch: 0.12, legs: 'tuck', arms: 'hammer', land: 'smash', kneel: 0.8 },
     land:   { depth: 1.1, spring: 0.95, splay: 0.2 },                // lands wide, ready to sweep
-    run:    { arms: 'run', twist: 1.0, pump: 1.0 },
   },
   // FORM II MAKASHI — Dooku: the fencer. Footwork, not flips: every dash is a light advance or retreat on the line,
   // jumps are small and upright, and the landing is a poised, shallow dip with the blade still out.
   makashi: {
     jump:   { tuck: 0.35, arms: null },
-    evade: {
-      back: { somer: -1, lift: 0.3, legs: 'layout', arms: 'layout' },
-      fwd:  { pitch: 0.14, drop: 0.06, legs: 'stride', arms: null },
-      side: { spin: 1, tilt: 0.2, lift: 0.15, legs: 'stride', arms: null, ease: 'twirl' },
-    },
-    wall:   { back: { somer: -1, legs: 'layout', arms: 'layout' }, fwd: { somer: 1, legs: 'layout', arms: 'layout' } },
     glide:  { legs: 'float', pitch: 0.02, arms: null },             // upright, blade kept on the line
     rise:   { pitch: 0.04, arms: null },
     slam:   { pitch: 0.1, legs: 'tuck', arms: 'plunge', land: 'plunge', kneel: 0.6 },
     land:   { depth: 0.7, spring: 1.25 },                             // a shallow, poised dip
-    run:    { arms: 'run', twist: 0.8, pump: 0.85 },
   },
   // FORM III SORESU — Obi-Wan: economy of motion. Short controlled slides that keep the guard up, a tight roll,
   // almost no flips, and a soft landing that never drops the blade.
   soresu: {
     jump:   { tuck: 0.5, arms: null },
-    evade: {
-      back: { somer: -1, lift: 0.3, legs: 'tuck', arms: 'tuck' },
-      fwd:  { somer: 1, lift: 0.25, legs: 'tuck', arms: 'tuck' },
-      side: { spin: 1, tilt: 0.25, lift: 0.2, legs: 'stride', arms: null, ease: 'twirl' },
-    },
-    wall:   { back: { somer: -1, legs: 'tuck', arms: 'tuck' }, fwd: { somer: 1, legs: 'tuck', arms: 'tuck' } },
     glide:  { legs: 'float', pitch: 0.05, arms: null },             // drops with the guard held
     rise:   { pitch: 0.08, arms: null },
     slam:   { pitch: 0.14, legs: 'tuck', arms: 'palm', land: 'palm', kneel: 0.9 },
     land:   { depth: 0.9, spring: 1.05 },
-    run:    { arms: 'run', twist: 0.85, pump: 0.9 },
   },
   // FORM IV ATARU — Yoda and Qui-Gon: everything leaves the ground, everything turns. Butterfly twists, twisting
   // flips, a corkscrew off the second jump, and light cat landings.
   ataru: {
     jump:   { tuck: 1.0, spin: 1, arms: 'tuck' },                    // a tap jump turns a full twist in the tuck
-    evade: {
-      back: { somer: -1, twist: 1, lift: 0.5, legs: 'layout', arms: 'layout' },          // back layout full
-      fwd:  { somer: 1, twist: 1, lift: 0.4, legs: 'pike', arms: 'tuck' },               // front pike, full-out (lands facing on)
-      side: { roll: 1, lift: 0.45, legs: 'split', arms: 'layout' },                      // no-hands aerial
-    },
-    wall:   { back: { somer: -1, twist: 1, legs: 'tuck', arms: 'tuck' }, fwd: { somer: 1, twist: 1, legs: 'tuck', arms: 'tuck' } },
     glide:  { legs: 'tuck', pitch: 0.28, arms: 'trail' },            // a crouched cat drop, blade trailing
     rise:   { pitch: 0.18, arms: 'trail' },                           // hurdler's leap, lead knee high
     slam:   { pitch: 0.12, legs: 'tuck', arms: 'plunge', land: 'plunge', kneel: 0.85 },   // blade-first plunge
     land:   { depth: 1.15, spring: 1.35 },                            // deep but quick — springs straight back up
-    run:    { arms: 'run', twist: 1.15, pump: 1.2 },
   },
   // FORM VI NIMAN — balanced: clean single flips with open arms, a smooth spin dodge, and a Force landing with the
   // off palm to the ground.
   niman: {
     jump:   { tuck: 0.7, arms: null },
-    evade: {
-      back: { somer: -1, lift: 0.5, legs: 'layout', arms: 'layout' },
-      fwd:  { somer: 1, lift: 0.4, legs: 'tuck', arms: 'tuck' },
-      side: { roll: 1, lift: 0.4, legs: 'split', arms: 'layout' },
-    },
-    wall:   { back: { somer: -1, legs: 'tuck', arms: 'layout' }, fwd: { somer: 1, legs: 'tuck', arms: 'layout' } },
     glide:  { legs: 'float', pitch: 0.06, arms: 'palm' },            // upright float, off palm steadying the fall
     rise:   { pitch: 0.1, arms: 'palm' },
     slam:   { pitch: 0.18, legs: 'tuck', arms: 'palm', land: 'palm', kneel: 1 },        // palm-first Force landing
     land:   { depth: 1.0, spring: 1.0 },
-    run:    { arms: 'run', twist: 1.0, pump: 1.0 },
   },
   // THE SABER STAFF — Darth Maul and the Temple Guards: a gymnast's acrobatics with the staff whirling through them.
   // The dodges are aerials and handsprings with the staff wheeled at the side like a propeller (the 'wheel' guard
@@ -104,81 +65,46 @@ export const AGILITY = {
   // landings come down wide and planted with the staff swept out level, then spring straight back up into the guard.
   staff: {
     jump:   { tuck: 0.6, arms: 'vault' },
-    evade: {
-      back: { somer: -1, lift: 0.5, legs: 'layout', arms: 'wheel' },                                   // a back layout, the staff wheeling at the side
-      fwd:  { somer: 1, lift: 0.4, legs: 'tuck', arms: 'wheel' },
-      side: { roll: 1, lift: 0.5, legs: 'split', arms: 'wheel' },                                      // the aerial again, higher
-    },
-    wall:   { back: { somer: -1, legs: 'layout', arms: 'wheel' }, fwd: { somer: 1, legs: 'tuck', arms: 'wheel' } },
     glide:  { legs: 'split', pitch: 0.04, arms: 'vault' },            // drops with the staff level overhead, legs apart
     rise:   { pitch: 0.12, arms: 'vault' },
     slam:   { pitch: 0.14, legs: 'tuck', arms: 'plunge', land: 'sweep', kneel: 0.8 },   // the near blade driven down, then swept out level on the landing
     land:   { depth: 1.05, spring: 1.3, splay: 0.3 },                 // lands wide and planted, and springs straight back up
-    run:    { arms: 'run', twist: 0.9, pump: 1.1 },
   },
   // FORM V DJEM SO — Anakin and Vader: grounded and powerful. No spinning about: the dash is a low, driven slide,
   // the second jump is a raw Force leap with the blade raised to hammer, flips are tight and heavy, and every
   // landing sinks into the ground.
   djemso: {
     jump:   { tuck: 0.45, arms: null },
-    evade: {
-      back: { somer: -1, lift: 0.15, legs: 'tuck', arms: 'hammer' },                  // a tight, heavy back tuck
-      fwd:  { somer: 1, lift: 0.1, legs: 'tuck', arms: 'hammer' },
-      side: { roll: 1, lift: 0.1, legs: 'tuck', arms: 'hammer' },
-    },
-    wall:   { back: { somer: -1, legs: 'tuck', arms: 'hammer' }, fwd: { somer: 1, legs: 'tuck', arms: 'hammer' } },
     glide:  { legs: 'tuck', pitch: -0.08, arms: 'hammer' },          // hangs with the blade up, ready to bring it down
     rise:   { pitch: 0.05, arms: 'hammer' },
     slam:   { pitch: -0.05, legs: 'tuck', arms: 'hammer', land: 'smash', kneel: 0.7 },   // overhead hammer into the ground
     land:   { depth: 1.35, spring: 0.75, splay: 0.35 },              // sinks deep and wide, rises slowly
-    run:    { arms: 'run', twist: 0.7, pump: 0.8 },
   },
   // FORM VII JUYO — ferocious and acrobatic: twisting flips and spinning dashes that carry straight into the attack,
   // a leap with the blade cocked to hammer down, and a landing that springs straight back in
   juyo: {
     jump:   { tuck: 0.9, spin: 1, arms: 'tuck' },
-    evade: {
-      back: { somer: -1, twist: 1, lift: 0.45, legs: 'tuck', arms: 'tuck' },
-      fwd:  { somer: 1, lift: 0.35, legs: 'tuck', arms: 'hammer' },                     // a front tuck straight into the cut
-      side: { roll: 1, lift: 0.4, legs: 'split', arms: 'layout' },
-    },
-    wall:   { back: { somer: -1, twist: 1, legs: 'tuck', arms: 'tuck' }, fwd: { somer: 1, twist: 1, legs: 'tuck', arms: 'tuck' } },
     glide:  { legs: 'tuck', pitch: 0.2, arms: 'hammer' },
     rise:   { pitch: 0.2, arms: 'hammer' },
     slam:   { pitch: 0.1, legs: 'tuck', arms: 'hammer', land: 'smash', kneel: 0.75 },
     land:   { depth: 1.1, spring: 1.4 },                              // springs straight back in
-    run:    { arms: 'run', twist: 1.2, pump: 1.2 },
   },
   // FORM VII VAAPAD — controlled: little wasted motion, a clean sidestep, one decisive flip, a balanced landing
   vaapad: {
     jump:   { tuck: 0.6, arms: null },
-    evade: {
-      back: { somer: -1, lift: 0.4, legs: 'tuck', arms: 'tuck' },
-      fwd:  { somer: 1, lift: 0.3, legs: 'tuck', arms: 'tuck' },
-      side: { roll: 1, lift: 0.3, legs: 'split', arms: 'layout' },
-    },
-    wall:   { back: { somer: -1, legs: 'tuck', arms: 'tuck' }, fwd: { somer: 1, legs: 'tuck', arms: 'tuck' } },
     glide:  { legs: 'float', pitch: 0.04, arms: null },
     rise:   { pitch: 0.06, arms: null },
     slam:   { pitch: 0.06, legs: 'tuck', arms: 'hammer', land: 'smash', kneel: 0.8 },
     land:   { depth: 1.0, spring: 1.05 },
-    run:    { arms: 'run', twist: 0.9, pump: 0.95 },
   },
   // FORM V SHIEN — Ahsoka and Starkiller: Djem So's sister, lighter on its feet. A low prowling slide, a spinning
   // sidestep on the blade laid along the arm, tight twisting flips, and a crouched landing with the blade back.
   shien: {
     jump:   { tuck: 0.75, arms: null },                               // knees snapped up, no spin (a half spin landed him backwards)
-    evade: {
-      back: { somer: -1, lift: 0.35, legs: 'tuck', arms: 'tuck' },                    // a tight back tuck, blade hugged along the arm
-      fwd:  { somer: 1, lift: 0.3, legs: 'tuck', arms: 'tuck' },
-      side: { roll: 1, lift: 0.3, legs: 'split', arms: 'tuck' },                      // Ahsoka's aerial, the blade kept in along the arm
-    },
-    wall:   { back: { somer: -1, legs: 'tuck', arms: 'tuck' }, fwd: { somer: 1, twist: 1, legs: 'tuck', arms: 'tuck' } },
     glide:  { legs: 'tuck', pitch: 0.12, arms: 'trail' },            // a crouched drop, blade trailing along the arm
     rise:   { pitch: 0.12, arms: 'trail' },
     slam:   { pitch: 0.1, legs: 'tuck', arms: 'plunge', land: 'plunge', kneel: 0.9 },   // a reverse-grip plunge into the ground
     land:   { depth: 1.2, spring: 1.0, splay: 0.25 },
-    run:    { arms: 'run', twist: 0.9, pump: 0.95 },
   },
 };
 
@@ -207,12 +133,8 @@ export const AIR_GUARDS = {
       layout: { hand: [0.44, 0.06, 0.1], blade: [0.7, 0.6, -0.4], twist: 0.05, off: { hand: [-0.46, 0.06, 0.1], pole: OFF } },
       trail:  { hand: [0.3, -0.24, -0.06], blade: [0.2, -0.32, -0.93], twist: -0.12, off: { hand: [-0.3, 0.02, 0.3], pole: OFF } },
       plunge: { hand: [0.06, -0.06, 0.4], blade: [0.02, -0.92, 0.38], two: true, twist: -0.05, pole: [0.6, -0.4, -0.6] },
-      run:    { hand: [0.3, -0.3, -0.04], blade: [0.2, -0.58, -0.79], twist: -0.08, off: { hand: [-0.28, -0.12, 0.22], pole: OFF } },
     },
-    // THE SABER STAFF moves as Maul does on Naboo: one hand on the middle of the hilt, the arm down and out at the
-    // weapon side, the staff held level along the line of travel, near blade out in front and the far one trailing
-    // past the hip; the free hand swings with the stride
-    // in the air: 'wheel' spins the staff about its middle beside the body (anim/saber.js guardPose, `wheel` turns a
+    // THE SABER STAFF in the air: 'wheel' spins the staff about its middle beside the body (anim/saber.js guardPose, `wheel` turns a
     // second, `axis` the wheel's axle in chest space), 'vault' holds it level overhead in both hands, a bar
     staff: {
       hang:   { hand: [0.16, 0.78, 0.3], blade: [0.98, 0.1, -0.15], twist: 0, off: { hand: [-0.18, 0.78, 0.3], pole: [-0.6, -0.3, -0.5] } },   // hands up on the lip, the staff level
@@ -225,15 +147,6 @@ export const AIR_GUARDS = {
       plunge: { hand: [0.06, -0.06, 0.4], blade: [0.02, -0.92, 0.38], two: true, twist: -0.05, pole: [0.6, -0.4, -0.6] },
       sweep:  { hand: [0.42, -0.3, 0.36], blade: [0.95, -0.12, 0.28], twist: -0.1, lean: 0.12, pole: [0.8, -0.6, 0],
                 off: { hand: [-0.42, -0.1, 0.2], pole: OFF } },    // the landing: swept out level and low across the front
-      run:    { hand: [0.44, -0.1, 0.16], blade: [0.06, 0.04, 1], twist: 0.04, pole: [0.9, -0.4, -0.1],
-                off: { hand: [-0.3, -0.12, 0.22], pole: OFF } },
-    },
-    // Makashi runs like Dooku crossing a courtyard: upright, the saber carried light and close in one hand before the
-    // chest, blade angled up and forward like a fencer's point, the free hand clasped at the small of the back and
-    // held still (sway 0.12) while the legs do the running
-    makashi: {
-      run:    { hand: [0.3, -0.08, 0.3], blade: [0.12, 0.7, 0.7], twist: 0.16, torso: 0.0, pole: [0.5, -0.85, -0.15],
-                off: { hand: [-0.2, -0.02, -0.27], pole: [-1, 0, -0.1], sway: 0.12 } },
     },
     niman: {
       hang:   { hand: [0.16, 0.78, 0.3], blade: [0.35, 0.25, -0.9], twist: 0, off: { hand: [-0.18, 0.78, 0.3], pole: [-0.6, -0.3, -0.5] } },   // hands up on the ledge lip
@@ -242,41 +155,6 @@ export const AIR_GUARDS = {
       tuck:   { hand: [0.2, -0.04, 0.24], blade: [0.35, 0.65, -0.65], twist: 0, off: { hand: [-0.2, -0.04, 0.24], pole: OFF } },
       layout: { hand: [0.46, 0.08, 0.06], blade: [0.75, 0.62, -0.25], twist: 0, off: { hand: [-0.48, 0.1, 0.08], pole: OFF } },
       palm:   { hand: [0.38, -0.06, -0.06], blade: [0.5, 0.62, -0.6], twist: 0.08, off: { hand: [-0.16, -0.4, 0.44], pole: OFF } },
-      // the Force user's run: the saber tipped back over the weapon shoulder, out clear of it, and the free hand leading
-      // low ahead, palm open, ready to push
-      run:    { hand: [0.36, 0.0, 0.16], blade: [0.36, 0.72, -0.6], twist: 0.04, pole: [0.8, -0.55, -0.25], palm: 1,
-                off: { hand: [-0.24, -0.04, 0.42], pole: [-0.5, -0.85, 0.15], sway: 0.35 } },
-    },
-    /* THE OTHER FORMS' RUNS, each its own silhouette (Makashi, Ataru, Djem So and the staff above; Shien below):
-       SHII-CHO (Cal Kestis, Kit Fisto): one-handed, the arm down and out at the side, the blade trailing wide and
-       near level out behind the hip, well outside the legs */
-    shiicho: {
-      run:    { hand: [0.44, -0.22, -0.04], blade: [0.66, -0.2, -0.72], twist: -0.06, pole: [0.85, -0.45, -0.25],
-                off: { hand: [-0.28, -0.1, 0.22], pole: OFF } },
-    },
-    // SORESU (Obi-Wan): never out of guard: the blade carried upright before the face in one hand, a shield on the run,
-    // the free arm pumping
-    soresu: {
-      run:    { hand: [0.2, 0.06, 0.38], blade: [0.04, 0.95, 0.3], twist: 0.1, pole: [0.6, -0.75, -0.25],
-                off: { hand: [-0.3, -0.12, 0.18], pole: OFF, sway: 0.8 } },
-    },
-    // JUYO (Vader's charge, Maul): pitched in and driving, the point carried low and forward out at the weapon side,
-    // aimed at the foe's legs: already on its way in
-    juyo: {
-      run:    { hand: [0.4, -0.22, 0.22], blade: [0.42, -0.42, 0.8], twist: 0.08, pole: [0.8, -0.55, -0.2],
-                off: { hand: [-0.32, -0.08, 0.24], pole: OFF } },
-    },
-    // VAAPAD (Mace Windu): upright and controlled, the fist raised to the weapon shoulder and the blade standing
-    // straight up over it, tipped a little forward: cocked to come down the moment he arrives
-    vaapad: {
-      run:    { hand: [0.36, 0.22, 0.28], blade: [0.06, 0.95, 0.3], twist: 0.02, pole: [0.9, -0.4, -0.15],
-                off: { hand: [-0.28, -0.1, 0.2], pole: OFF, sway: 0.7 } },
-    },
-    // JAR'KAI, BOTH REGULAR (Starkiller, Anakin): both arms swept down and out behind, the blades raked down and back
-    // past either hip like folded wings, clear of the legs
-    jarkai: {
-      run:    { hand: [0.42, -0.22, -0.06], blade: [0.5, -0.5, -0.71], twist: 0, pole: [0.85, -0.4, -0.3],
-                off: { hand: [-0.42, -0.22, -0.06], pole: [-0.85, -0.4, -0.3], sway: 0.35 }, offBlade: [-0.5, -0.5, -0.71] },
     },
     djemso: {
       hang:   { hand: [0.16, 0.78, 0.3], blade: [0.35, 0.25, -0.9], twist: 0, off: { hand: [-0.18, 0.78, 0.3], pole: [-0.6, -0.3, -0.5] } },   // hands up on the ledge lip
@@ -285,40 +163,22 @@ export const AIR_GUARDS = {
       tuck:   { hand: [0.14, 0.12, 0.24], blade: [0.25, 0.65, -0.7], two: true, twist: 0.1, pole: [0.7, -0.6, -0.2] },
       hammer: { hand: [0.08, 0.5, 0.12], blade: [0.05, 0.62, -0.78], two: true, twist: 0.06, pole: [0.7, -0.3, -0.4] },
       smash:  { hand: [0.06, -0.24, 0.5], blade: [0.0, -0.6, 0.8], two: true, twist: 0.0, lean: 0.12, pole: [0.6, -0.8, 0] },
-      run:    { hand: [0.26, 0.08, 0.32], blade: [0.5, 0.78, -0.36], two: true, twist: 0.12, pole: [0.7, -0.6, -0.2] },   // hilt out front, blade up and out clear of the shoulder
     },
   },
   reverse: {
-    // the reverse grip already lays the blade along the forearm: flips just hug it in, and the run sweeps it back
+    // the reverse grip already lays the blade along the forearm: flips just hug it in
     ataru:  { cock: { hand: [0.4, 0.1, 0.08], blade: [0.3, 0.05, -0.95], twist: -0.1, pole: [0.8, -0.3, -0.5], off: { hand: [-0.3, 0.2, 0.42], pole: OFF } },
               windup: { hand: [0.08, 0.9, 0.1], blade: [0.15, -0.35, -0.92], twist: 0, pole: [0.8, -0.3, -0.5], off: { hand: [-0.2, 0.7, 0.2], pole: OFF } },   // fist high, the blade laid down the back
               hang:   { hand: [0.16, 0.78, 0.3], blade: [0.2, -0.4, -0.9], twist: 0, pole: [0.8, -0.3, -0.5], off: { hand: [-0.18, 0.78, 0.3], pole: [-0.6, -0.3, -0.5] } },
-              plunge: { hand: [0.1, 0.14, 0.44], blade: [0.04, -0.97, 0.22], twist: -0.05, pole: [0.8, -0.3, -0.5], off: { hand: [-0.3, -0.2, 0.3], pole: OFF } },
-              run:    { hand: [0.3, -0.24, -0.16], blade: [0.12, 0.3, -0.95], twist: -0.1, pole: [0.8, -0.3, -0.5], off: { hand: [-0.28, -0.1, 0.22], pole: OFF } } },
+              plunge: { hand: [0.1, 0.14, 0.44], blade: [0.04, -0.97, 0.22], twist: -0.05, pole: [0.8, -0.3, -0.5], off: { hand: [-0.3, -0.2, 0.3], pole: OFF } } },
     niman:  { cock: { hand: [0.4, 0.1, 0.08], blade: [0.3, 0.05, -0.95], twist: -0.1, pole: [0.8, -0.3, -0.5], off: { hand: [-0.3, 0.2, 0.42], pole: OFF } },
               windup: { hand: [0.08, 0.9, 0.1], blade: [0.15, -0.35, -0.92], twist: 0, pole: [0.8, -0.3, -0.5], off: { hand: [-0.2, 0.7, 0.2], pole: OFF } },   // fist high, the blade laid down the back
               hang:   { hand: [0.16, 0.78, 0.3], blade: [0.2, -0.4, -0.9], twist: 0, pole: [0.8, -0.3, -0.5], off: { hand: [-0.18, 0.78, 0.3], pole: [-0.6, -0.3, -0.5] } },
-              // Starkiller's run (The Force Unleashed): the saber fist carried up before the weapon side of the chest,
-              // the blade laid back along the forearm past the elbow, and the free hand leading low ahead, palm open
-              run:    { hand: [0.32, 0.04, 0.34], blade: [0.3, 0.06, -0.95], twist: -0.04, pole: [0.8, -0.4, -0.45], palm: 1,
-                        off: { hand: [-0.24, -0.04, 0.42], pole: [-0.5, -0.85, 0.15], sway: 0.35 } },
               palm:   { hand: [0.36, -0.12, -0.08], blade: [0.2, 0.3, -0.93], twist: 0.08, pole: [0.8, -0.3, -0.5], off: { hand: [-0.16, -0.4, 0.44], pole: OFF } } },
     djemso: { cock: { hand: [0.4, 0.1, 0.08], blade: [0.3, 0.05, -0.95], twist: -0.1, pole: [0.8, -0.3, -0.5], off: { hand: [-0.3, 0.2, 0.42], pole: OFF } },
               windup: { hand: [0.08, 0.9, 0.1], blade: [0.15, -0.35, -0.92], twist: 0, pole: [0.8, -0.3, -0.5], off: { hand: [-0.2, 0.7, 0.2], pole: OFF } },   // fist high, the blade laid down the back
               smash:  { hand: [0.1, 0.12, 0.46], blade: [0.04, -0.97, 0.22], twist: 0.0, lean: 0.12, pole: [0.8, -0.3, -0.5] },
-              hang:   { hand: [0.16, 0.78, 0.3], blade: [0.2, -0.4, -0.9], twist: 0, pole: [0.8, -0.3, -0.5], off: { hand: [-0.18, 0.78, 0.3], pole: [-0.6, -0.3, -0.5] } },
-              // the high Shien guard hangs the blade down his back: running, the fist drops to the hip and the blade sweeps back outside the leg
-              run:    { hand: [0.36, -0.12, 0.06], blade: [0.36, -0.2, -0.91], twist: -0.1, pole: [0.8, -0.3, -0.5], off: { hand: [-0.28, -0.1, 0.22], pole: OFF } } },
-    // JAR'KAI, BOTH REVERSE (Ahsoka, The Clone Wars and Rebels): the ninja run: both arms swept back behind the hips,
-    // the blades along the forearms trailing up and out behind
-    jarkai: { run: { hand: [0.38, -0.18, -0.18], blade: [0.34, 0.5, -0.8], twist: 0, pole: [0.8, -0.3, -0.5],
-                     off: { hand: [-0.38, -0.18, -0.18], pole: [-0.8, -0.3, -0.5], sway: 0.25 }, offBlade: [-0.34, 0.5, -0.8] } },
-  },
-  // JAR'KAI, MIXED (the right forward, the left reversed: anim/saber.js airGuard): the forward blade raised ahead, point
-  // up at the foe; the reversed one swept low and back past the off hip
-  'regular/reverse': {
-    jarkai: { run: { hand: [0.36, -0.02, 0.26], blade: [0.25, 0.62, 0.74], twist: 0.06, pole: [0.8, -0.55, -0.25],
-                     off: { hand: [-0.38, -0.2, -0.08], pole: [-0.8, -0.3, -0.5], sway: 0.3 }, offBlade: [-0.5, -0.3, -0.81] } },
+              hang:   { hand: [0.16, 0.78, 0.3], blade: [0.2, -0.4, -0.9], twist: 0, pole: [0.8, -0.3, -0.5], off: { hand: [-0.18, 0.78, 0.3], pole: [-0.6, -0.3, -0.5] } }, },
   },
 };
 

@@ -79,9 +79,10 @@ const payTag = (id) => {
 // in the panel, under the goals: each part or rank this win brings, or the next part it counts toward
 function prizeRows(w){
   const row = (cls, k, what) => `<div class="mpi-pay ${cls}"><b>${svgIcon('spark')}${k}</b><span>${what}</span></div>`, name = (x) => partName(G.hero, x.row, x.part);
-  return w.parts.map(x => row('new', 'NEW ' + partKind(G.hero, x.row), name(x))).join('') + (w.rank ? row('new', 'NEW RANK', ladder()[w.rank].nm) : '') +
+  return (w.brings ? row('new', 'BRINGS YOU', w.brings.charAt(0).toUpperCase() + w.brings.slice(1) + ', who fights beside you and grows') : '') + w.parts.map(x => row('new', 'NEW ' + partKind(G.hero, x.row), name(x))).join('') + (w.rank ? row('new', 'NEW RANK', ladder()[w.rank].nm) : '') +
     (w.toward ? row('', 'COUNTS TOWARD', `${partWords(G.hero, w.toward.row, w.toward.part)} · ${w.toward.have + 1} of ${w.toward.need}`) : '');
 }
+const goalsBrings = (id) => { const w = winPays(id); return w.brings ? `<div class="mpi-medals">${prizeRows({ brings: w.brings, parts: [] })}</div>` : ''; };   // (a locked one worth reaching for)
 // the corner of a card: locked, won, or what winning it pays
 const mark = (id, open, won) => open && !won ? payTag(id) : `<span class="won">${open ? '✓' : '🔒'}</span>`;
 const goalsHtml = (def, id) => { const w = winPays(id); return medalGoalsHtml(def, medalsOf(id), w, goalRows(def, id) + prizeRows(w)); };
@@ -175,7 +176,7 @@ function sideInfo(id){
   if (!sideOpen(id)){
     const need = sideLock(q);
     infoEl.innerHTML = q.post ? `<div class="mpi-t">${q.title}<span class="msn-tag">VETERAN</span></div><div class="mpi-b">A veteran's call: it opens once you have beaten this hero's campaign.</div>`
-      : need && need.startsWith('CLEAR ') ? `<div class="mpi-t">${q.title}<span class="msn-tag">SIDE</span></div><div class="mpi-b">The Council hands this one out further into your story. ${sideLockLine(q)} to unlock it.</div>`
+      : need && need.startsWith('CLEAR ') ? `<div class="mpi-t">${q.title}<span class="msn-tag">SIDE</span></div><div class="mpi-b">The Council hands this one out further into your story. ${sideLockLine(q)} to unlock it.</div>${goalsBrings(id)}`
       : `<div class="mpi-t">${q.title}<span class="msn-tag">SIDE</span></div><div class="mpi-b">The Council hands this one out at ${track().ranks[Math.min(q.rank, track().ranks.length - 1)].nm}. Rise in rank to unlock it.</div>`;
     return;
   }

@@ -159,8 +159,12 @@ Reverse-grip rules (Shien always; Niman when the grip preference is reverse):
   them, so the blow is a lunge and the waist never stretches. Nothing else should slide the torso further than that.
 - **A blow stops at the body** (`src/player/contact.js`, tuned by `CONTACT` in `data/movement.js`): while he strikes, no
   foe lets him through. A cut's step, a lunge or a held W ends at the edge of its body and slides round it, and a
-  finisher that ends behind the foe curves round it. Dodges, rolls, slides, jumps and plain walking are left alone. Film it
-  with the audit's `lunge` and `punch`.
+  finisher that ends behind the foe curves round it. Film it with the audit's `lunge` and `punch`.
+- **Bodies are solid when nobody strikes, too:** walking, running, jumping or flying into a foe stops the hero or slides
+  him round it (`CONTACT.walk`), and a foe never walks into a hero (`src/enemies/heroroom.js`): the foe gives room, the
+  hero is never pushed. Dodges, rolls, slides, vaults and a jump over their heads (`CONTACT.high`) still go past, so a
+  crowd can't pin him: a new move that should go past a body belongs in `passing()` in `contact.js`. Tested by
+  `smoke:bodies`.
 - **A cut that leaps** (`hop` in the swing) tucks the knees (`LEAP_LEGS`) and lets go of the feet until he lands.
 
 ## Arms and blades on the Blender body
@@ -235,7 +239,8 @@ Film them with `node tools/shots/force-film.mjs <out> <forms> <moves>`: strips f
 
 Dashes, jumps, flips, the Force leap and glide, slam dives, landings and the run move like the form (or the Mando)
 too. Speeds, durations, i-frames and hitboxes stay in `data/config.js`, `data/mando.js` and `player/movement.js`; the
-body move for each lives in `src/data/agility.js` and is posed by `src/player/anim/agility.js`.
+body move for each lives in `src/data/acrobatics.js`, `src/data/leaps.js` and `src/data/agility.js`, and is posed by
+`src/player/anim/agility.js`.
 
 **The Jedi's double jump, dash and duel roll** are keyed whole-body moves, one of each per form and direction, in
 `src/data/acrobatics.js` (its header explains the channels), drawn by `src/player/anim/acro.js`. Each is written from what
@@ -264,14 +269,32 @@ the form's masters do: what the feet do, what the blade is for, and how he ends.
 Film and measure them with `node tools/shots/acro-film.mjs <out> [forms] [moves]` (boots under the floor, joints and
 elbows that jump; also cuts and slams pressed mid-move, the saber holstered, and the other grips).
 
-| Move | IV · Ataru | VI · Niman | V · Djem So |
-|---|---|---|---|
-| Tap jump | tucks and turns a full twist | knee drive, tuck, reach | a short, heavy hop |
-| Guard + jump evade | back layout full, twisting handspring, no-hands aerial | single back/front/side flips, open arms | tight, heavy tucks, blade held high |
-| Force leap / glide | hurdler's leap, cat crouch, blade trailing | upright float, off palm steadying | blade up overhead, ready to bring it down |
-| Slam (X) | blade-first plunge, lands kneeling on it | palm-first Force landing | overhead hammer smashed into the ground |
-| Landing | deep but springs straight back up | even | sinks deep and wide, rises slowly |
-| Run | blade trailing low, light and leaning | blade at the side, off hand pumping | two-handed high carry, heavy |
+**Everything else he does off the ground** is keyed the same way, one of each per form, in `src/data/leaps.js`: the flip
+out of a raised guard (forward, side, back), the kick off a wall (back off one he faces, forward off one he runs along),
+the jump attack, the flight of the aerial cut, the Force leap and the arms of a plain jump. The last four last as long as
+he is in the air, so `src/player/anim/stages.js` reads how far through them he is off the move itself (the wind-up left,
+his climb, his height over the floor). Rules they keep:
+
+- The flip out of the guard is down at about 0.76 of its length, so its turns are done and `foot: 1` is set by then.
+- The jump attack touches down at 0.55, whatever the height; `up` is its longer wind-up off the ground, the only one with
+  time for a somersault. Its landing gives way as soon as he walks, cuts or blocks.
+- A cut, a block or a power in the air takes the body back from the Force leap and the plain jump.
+
+| Form | Flip out of the guard, forward / side / back | Jump attack |
+|---|---|---|
+| I Shii-Cho | straddle over the blade / open cartwheel / star | both hands, down wide, the floor swept clear |
+| II Makashi | balestra / upright pass / straight layout | upright, one knee raised, the point laid down |
+| III Soresu | ball in a wheeling blade / shell / neat tuck into the guard | behind the blade, up in Obi-Wan's guard |
+| IV Ataru | front full / Webster / double back | somersault, then blade first |
+| V Djem So | leaping stride into the chop / heavy roll / anvil | bent back like a bow, hammered in |
+| V Shien | split, arms swept back / cheat twist / three points | the reversed blade stabbed down |
+| VI Niman | walkover on the palm / float / long layout | arms open, then the palm to the floor |
+| VII Juyo | pounce / double whip / gainer kick | somersault, down on top of it |
+| VII Vaapad | one turn, one knee / tight side tuck / plank layout | a spear, straight down |
+| Saber staff | round the level staff / flat turn, staff whirling / layout | staff whirled up, stamped in, swept out |
+| Jar'Kai | crossed, thrown open / propeller / back full, blades shut | somersault, both blades at once |
+
+A landing's depth and spring are still each form's row in `src/data/agility.js`.
 
 Knees bend with **+x** on the knee joint (the shin folds back); −x hyperextends. Hips are −x for thigh forward.
 Flips turn about the centre of mass, not the feet. A flip is described by turns about the body's axes (somer, twist,
@@ -335,6 +358,27 @@ on them. The arm swings opposite the leg on its own side, and only while the han
 start pitches him low over the driving leg, a turn banks him. Going sideways the hips turn to the way he is going while
 the `waist` joint (between the hips and the torso) undoes it, so the chest and the gun stay on target; going backwards
 the stride plays in reverse. All of it is shown only: speeds and stopping distances are `MOVE` and never read from here.
+
+**With the saber in hand each form runs its own way** (`src/data/form-runs.js`, drawn by `src/player/anim/runs.js`): its own
+stride (length, height, bounce, lean, shoulders) and the two ends of its arm swing, one for each grip. The arms swing between
+the ends with the legs and the blade trails the hand a little (`drag`), so it streams behind him. Bare-handed he runs on the
+shared strides. Only the look differs: speed is still the form's `data/stances.js`.
+
+| Form | The run |
+|---|---|
+| I Shii-Cho | an open athlete's run, both arms thrown, the blade streaming wide |
+| II Makashi | upright, quick small steps, head level, the point on the line, one hand at his back |
+| III Soresu | the opening guard kept up: blade cocked by the head, two fingers ahead, low even steps |
+| IV Ataru | long bounds, knees high, the blade whipped back past the hip |
+| V Djem So | both hands at the shoulder, the blow already raised, heavy rolling steps |
+| V Shien | a long, low sprint, the reversed blade laid back along the arm |
+| VI Niman | even and floating, the open palm leading, the saber back over the shoulder |
+| VII Juyo | thrown forward, shoulders thrashing, the blade raked round like a scythe |
+| VII Vaapad | a straight back and high knees, the blade standing over the shoulder |
+| Saber staff | tipped end over end at his side with the stride |
+| Jar'Kai | folded low over quick steps, both arms back like wings |
+
+Film them: `SOFT=1 FORM=ataru,juyo node tools/shots/stride-film.mjs <out> jedi loop,go,strafe` (`GRIP=1` turns the grip).
 
 A plain jump is `src/player/anim/air.js` (`JUMPS`): off a run the leading knee drives and the other leg extends, the lead
 foot reaches out as the ground comes up (by time left to fall, so any height works), and the stride picks up on that foot.

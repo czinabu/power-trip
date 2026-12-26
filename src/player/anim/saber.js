@@ -911,13 +911,24 @@ export function applySaberPose(R, held, offFree = true, dt = 1 / 60){
   /* TWO HANDS ON ONE HILT: the off fist closes on the grip below the main one, the same way round (its thumb toward
      the blade too), so both hands wrap the hilt instead of the off wrist resting against it. Its turn and its reach
      onto the hilt fade in with `two`; a free off hand hangs open from a straight wrist. */
-  if (two < 0.01){ solveArmClear(R.armL, _t, _p); R.armL.wr.quaternion.identity(); return; }
+  if (two < 0.01){ solveArmClear(R.armL, _t, _p); onBack(R.armL, _t, _p); R.armL.wr.quaternion.identity(); return; }
   axisInChest(R.chest, held.node, bladeAxis(held, _ax), _bd);
   if (staff) _bd.negate();   // (on the staff the off hand faces the far blade: the two fists hold the hilt as a pole)
   gripAt(R, R.armL, _t, _p, OFF_FIST, () => {
     holdAim(R.chest, R.armL.wr, null, _ax.copy(Y).applyQuaternion(OFF_FLIP), _bd, OFF_REST_Q, null, null, WRIST_LIMITS, undefined, WRIST_RATE);
     if (two < 0.99) R.armL.wr.quaternion.slerp(IDQ, 1 - two);
   }, two);   // (not eased: this fist has to stay closed on the main hilt through the fastest cut)
+}
+/* A HAND SET ON THE BACK (Makashi's off hand at rest): solveArmClear brings any wrist round from behind the body to beside it,
+   which put this one inside his waist. A pose that asks for a hand clear behind the back gets it there: the plain solve,
+   blended in over the last of the way round (BEHIND: how far back it starts, and is all of it: m) */
+const BEHIND = [0.14, 0.25], _bs = new THREE.Quaternion(), _be = new THREE.Quaternion();
+function onBack(A, target, pole){
+  const k = THREE.MathUtils.smoothstep(-target.z, BEHIND[0] * BODY_FIT.z, BEHIND[1] * BODY_FIT.z) * (1 - THREE.MathUtils.smoothstep(Math.abs(target.x), 0.24, 0.32));   // (not one swung back beside him in a run)
+  if (k <= 0) return;
+  _bs.copy(A.sh.quaternion); _be.copy(A.el.quaternion);
+  solveArm(A, target, pole);
+  A.sh.quaternion.slerpQuaternions(_bs, A.sh.quaternion.clone(), k); A.el.quaternion.slerpQuaternions(_be, A.el.quaternion.clone(), k);
 }
 const _aim = new THREE.Vector3(), _bd = new THREE.Vector3();
 const TWO_POLE = new THREE.Vector3(-0.85, -0.5, -0.15).normalize(), TWO_CROSS = new THREE.Vector3(-0.3, -0.95, 0.1).normalize(), _room = new THREE.Vector3();

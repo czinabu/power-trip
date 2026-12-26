@@ -51,12 +51,12 @@ export const G = {
   skillSelect: false, skillPoints: 0, skillSpent: 0,   // between-wave skill-tree pause
   saberGrip: 'regular',   // player preference: 'regular' or 'reverse' lightsaber grip (visual only)
   formFork: null,        // this run's Form VII: 'juyo' or 'vaapad' once chosen (game/meditation.js)
-  missionForms: null,    // the three forms chosen before a mission (ui/forms-ui.js)
   duelFocus: 'on',       // player preference: the lock button locks on ('on') or does nothing ('off'); nothing locks on by itself (player/lockon.js)
   strafeMode: 'toggle',  // player preference: ALT strafe is a 'toggle' (press on, press off) or a 'hold' (player/strafe.js)
   lockMode: 'timed',    // player preference, SABER LOCK: 'timed' (press as each push lands) | 'hold' (hold the button) (data/duel.js lock)
   guardRings: 'fading', // player preference, DUEL CUES: 'fading' (guided: goes as you learn) | 'minimal' (the blades alone) | 'always' (full) (data/guard-rings.js)
   aimHint: true,        // player preference: the Jedi's crosshair turns red on a foe (ui/hud.js); off for a challenge
+  autoStrafe: true,     // player preference: a one on one turns strafe on by itself (player/duel-strafe.js)
   swingMirror: false,   // player preference: flips which way strafe-L/R directional cuts sweep
   saberAssist: 'low',   // player preference: the per-cut saber aim assist, 'low' | 'normal' | 'off' (data/saber-assist.js)
   cutMouse: false,       // player preference: a mouse flick just before a cut picks its angle (off by default: the keys do)

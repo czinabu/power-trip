@@ -22,6 +22,7 @@ import { isRemixId, remixIdFor, weeklyRemixId, REMIX_POOL } from '../data/remixe
 import { missionShelves, missionForHero } from '../data/mission-groups.js';
 import { profileOf, track, ladder, rungOf, rungNeeds, crestLevel, crestToGo, raidWonOn } from './profile.js';
 import { lookOfRank } from '../data/rank-looks.js';
+import { APPRENTICES } from '../data/apprentices.js';
 import { heldAssignment } from './assignments.js';
 import { placeOfMission } from '../data/places.js';
 
@@ -35,6 +36,7 @@ function firstWin(id, p, hero){
 }
 const COUNTS = { mission: 'missions', side: 'sides', arcade: 'arcade', raid: 'raids' };   // what a part asks for (`earn`) that a win of this kind adds one to
 // { why, first, xp, medals: [{ id, xp }] still to win, parts: [{ row, part }] this win earns, rank: the rung it reaches or 0,
+//   brings: 'a Padawan' if it brings your apprentice, or null,
 //   toward: { row, part, have, need } the next part it adds one to when it earns none (or null) }
 export function winPays(id, hero = G.hero){
   const p = profileOf(hero), k = kindOf(id), first = firstWin(id, p, hero);
@@ -52,13 +54,15 @@ export function winPays(id, hero = G.hero){
   const c = COUNTS[k], toward = parts.length || !(first || k === 'arcade' || k === 'raid') ? null
     : earnableOf(hero).filter(([, part]) => part.earn[c] && !partEarned(q, part.earn)).map(([row, part]) => ({ row, part, ...earnProgress(p, part.earn) })).sort((a, b) => a.need - b.need)[0] || null;
   const r = rungOf(hero, p) + 1, rank = ladder(hero)[r] && rungNeeds(hero, q, r).every(n => n.ok) ? r : 0;
-  return { why, first, xp, medals, parts, rank, toward };
+  // (the side mission that brings this hero their apprentice: data/apprentices.js)
+  const A = APPRENTICES[hero], brings = first && A && A.meet.side === id ? A.pays : null;
+  return { why, first, xp, medals, parts, rank, toward, brings };
 }
 // the same in one line, for a list that has only words to say it with (the hub's side missions, the galaxy map): +120 RANK XP
 // · earns the Seeker emitter
 export function payLine(id, hero = G.hero){
   const w = winPays(id, hero), nm = (x) => 'the ' + partName(hero, x.row, x.part);
-  return '+' + w.xp + ' ' + track(hero).unit + (w.parts.length ? ' · earns ' + w.parts.map(nm).join(' and ') : w.toward ? ' · ' + (w.toward.have + 1) + ' of ' + w.toward.need + ' toward ' + nm(w.toward) : '');
+  return '+' + w.xp + ' ' + track(hero).unit + (w.brings ? ' · brings you ' + w.brings : '') + (w.parts.length ? ' · earns ' + w.parts.map(nm).join(' and ') : w.toward ? ' · ' + (w.toward.have + 1) + ' of ' + w.toward.need + ' toward ' + nm(w.toward) : '');
 }
 
 // how a mission's place stands, for the hero in hand: { place, part: its finish, have, need: medals }, or null (data/places.js)

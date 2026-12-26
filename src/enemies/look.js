@@ -3,7 +3,7 @@
 // It dresses the enemy types in that side's uniform; every number stays the type's own. The side may also have a way of
 // fighting of its own (enemies/ways.js). startLevel sets it for the arena being built, and clears it otherwise.
 
-import { ENEMY_TYPES } from '../data/enemies.js';
+import { ENEMY_TYPES, BRUTE_BLADE } from '../data/enemies.js';
 
 let LOOK = null;
 export function setFoeLook(map){ LOOK = map || null; }
@@ -22,6 +22,8 @@ export function dressType(name, look = LOOK, named = false){
 }
 // the type as this arena dresses it (spawns, co-op puppets, cutscene stand-ins)
 export const foeType = (name, named) => dressType(name, LOOK, named);
+// a brute with a vibrosword in place of its maul, in whatever uniform `t` already is
+export const withSword = (t) => ({ ...t, ...BRUTE_BLADE.type });
 // the way of fighting a foe of this type brings with it (data/ways.js), or '' (it fights as the Empire does)
 export const foeWay = (name) => (LOOK && !APART[name] && LOOK.way) || '';
 // every type a side dresses (engine/prewarm.js builds them before the fight)

@@ -73,7 +73,7 @@ export const TEMPLE_FOLK = {
     { kind: 'pupil', x: -8.6, z: 18, toward: [-6, 18], drill: 2.4, phase: 0, grow: 'yard' },
     { kind: 'pupil', x: -3.4, z: 18, toward: [-6, 18], drill: 2.4, phase: Math.PI, grow: 'yard' },
     // (until then) a knight looking over the rubble, wondering where to start
-    { kind: 'knight', x: 22.5, z: 18.5, toward: [26, 22], ruin: 'yard' },
+    { kind: 'knight', x: 18.5, z: 29, toward: [21, 32], ruin: 'yard' },
   ],
   archives: [
     // (once the archives light up) archivists on their rounds of the reading floor, and a knight reading down an aisle

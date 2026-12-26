@@ -21,7 +21,7 @@ import { seeThroughSpecimen, seeSpecimens } from '../world/charfade.js';
 import { BladeGlowMaterial } from '../fx/blade-glow.js';
 import { glowTrailMat, darkTrailMat } from '../fx/trail.js';
 import { makeStyle, MATERIALS } from '../player/model/styles.js';
-import { foeLook, dressType, dressedTypes, lookHooks } from '../enemies/look.js';
+import { withSword, foeLook, dressType, dressedTypes, lookHooks } from '../enemies/look.js';
 import { ensureStones } from '../game/routes/forcepath.js';
 import { ensurePosts } from '../game/routes/posts.js';
 import { findMaterials } from '../world/find-props.js';
@@ -107,7 +107,7 @@ arenaBuilt.push(prewarmShaders);
    hitch), and whatever is still left when an arena is built gets built right there, under the load, so no spawn mid-
    fight pays for it. */
 const jobs = [];
-for (const t of Object.values(ENEMY_TYPES)){
+for (const t of [...Object.values(ENEMY_TYPES), withSword(ENEMY_TYPES.brute)]){   // (and the brute's other weapon)
   const pool = lookPool(t.model);
   if (pool) pool.forEach((_, lookIndex) => jobs.push(() => buildEnemyMesh(t, { lookIndex })));   // every look in its pool (data/foe-looks.js)
   else for (const variant of variantsOf(t)) for (const face of facesOf(t, variant)) jobs.push(() => buildEnemyMesh(t, { variant, face }));   // every marking and face
@@ -139,8 +139,8 @@ lookHooks.warm = warmSide;
 function warmSide(look = foeLook()){
   if (!look || warmed.has(look)) return;
   warmed.add(look);
-  for (const name of dressedTypes(look)){
-    const t = dressType(name, look), pool = lookPool(t.model);
+  for (const t of dressedTypes(look).flatMap(n => n === 'brute' ? [dressType(n, look), withSword(dressType(n, look))] : [dressType(n, look)])){
+    const pool = lookPool(t.model);
     if (pool) for (let i = 0; i < sideLooks(t, pool.length); i++) run(() => buildEnemyMesh(t, { lookIndex: i }));
     else for (const variant of variantsOf(t)) for (const face of facesOf(t, variant)) run(() => buildEnemyMesh(t, { variant, face }));
   }

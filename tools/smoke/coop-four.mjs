@@ -111,20 +111,20 @@ try {
   const left = [host, guests[0], guests[1]];
   // (it only counts as a shared run after 5 s of the game's clock side by side, which takes minutes on a slow runner)
   for (const page of left) await waitGame(page, () => [0, 1, 2].every(s => s === GAME.coopNet.slot || GAME.commend.tallyNow().with.get(s) > 5.2), null, { what: 'five seconds in the fight together' });
-  // (the last of them falls first, and once the others know it nothing more gets out of that browser until the host's lines are
-  // up without it: numbers that come in late have to end in the same lines as the rest)
+  // (the last one's numbers don't get out of that browser until the others have their lines without it: numbers that come in
+  // late have to end in the same lines as the rest. Everything else it sends goes through, so the others know it has fallen)
   const fall = (page) => page.evaluate(() => { setInterval(() => { if (GAME.G.mode === 'play'){ GAME.player.hp = Math.min(GAME.player.hp, 1); GAME.hurtPlayer(999, null, true, false, false, { unblockable: true }); } }, 60); });
-  await guests[1].evaluate(() => GAME.commend.deed('hurt', 5000));   // (and theirs is the line the other two would take)
-  await fall(guests[1]);
-  for (const page of [host, guests[0]]) await page.waitForFunction(() => GAME.partnerInfo().all.find(p => p.slot === 2).down, null, poll);
   await guests[1].evaluate(() => {
-    const send = RTCDataChannel.prototype.send, held = [];
-    RTCDataChannel.prototype.send = function(x){ held.push([this, x]); };
-    window.letGo = () => { RTCDataChannel.prototype.send = send; for (const [c, x] of held) if (c.readyState === 'open') send.call(c, x); };
+    GAME.commend.deed('hurt', 5000);   // (and theirs is the line the other two would take)
+    const send = RTCDataChannel.prototype.send, held = [], text = (x) => typeof x === 'string' ? x : new TextDecoder('latin1').decode(x);
+    RTCDataChannel.prototype.send = function(x){ if (!(x instanceof Blob) && text(x).includes('deeds')) held.push([this, x]); else send.call(this, x); };
+    window.letGo = () => { RTCDataChannel.prototype.send = send; for (const [c, x] of held) send.call(c, x); return held.length; };
   });
+  await fall(guests[1]);
   await Promise.all([host, guests[0]].map(fall));
   for (const page of [host, guests[0]]) await page.waitForFunction(() => { const s = GAME.commend.sheetNow(); return s && s.given && s.rows.length === 2; }, null, poll);
-  await guests[1].evaluate(() => window.letGo());
+  await guests[1].waitForFunction(() => GAME.commend.lastSheet(), null, poll);
+  if (await guests[1].evaluate(() => window.letGo()) !== 1) throw new Error('the last guest\'s numbers were not held back');
   const lines = await Promise.all(left.map(page => page.waitForFunction(() => { const s = GAME.commend.sheetNow(); return GAME.G.mode === 'dead' && document.querySelectorAll('#runsummary .cm-box li').length === 3 && JSON.stringify(s.rows.map(r => [r.slot, r.k, r.n])); }, null, poll).then(h => h.jsonValue())));
   if (process.env.SHOW) console.log(lines);
   if (new Set(lines).size !== 1) throw new Error('the screens tell it differently: ' + lines.join(' · '));

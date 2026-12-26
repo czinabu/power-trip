@@ -135,9 +135,12 @@ export const FOOTING = {
   spinRate: 6,      // the body turning faster than this (rad/s, a spinning cut) pivots the feet with it
 };
 
-/* BODY CONTACT (player/contact.js): how a foe's body stops a hero who is striking */
+/* BODY CONTACT (player/contact.js): how a foe's body stops a hero */
 export const CONTACT = {
   gap: 0.45,     // m kept between his middle and the edge of a foe's body: chest to chest, the head and the hips' lunge clear of it
+  walk: 0.25,    // ...and while he only walks, runs, jumps or flies into it: shoulder to shoulder
+  leave: 0.5,    // s after a dodge or a fall in which he is eased out of a body it ended in
+  yield: 4,      // m/s a foe standing in a hero backs out of him at (enemies/heroroom.js)
   boss: 0.95,    // a boss's body, across (m from its middle)
   after: 0.2,    // s after a blow it still holds
   touch: 0.08,   // ...and for as long as he pushes on within this (m) of its edge

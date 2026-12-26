@@ -40,6 +40,7 @@
     "smoke:coop-boss": "node tools/smoke/coop-boss.mjs",
     "smoke:coop-duo": "node tools/smoke/coop-duo.mjs",
     "smoke:collision": "node tools/smoke/collision.mjs",
+    "smoke:bodies": "node tools/smoke/bodies.mjs",
     "smoke:evacuees": "node tools/smoke/evacuees.mjs",
     "smoke:holds": "node tools/smoke/holds.mjs",
     "smoke:handwork": "node tools/smoke/handwork.mjs",

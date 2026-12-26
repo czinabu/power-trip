@@ -3,7 +3,8 @@
 
 /* THE BALANCE IDEA — the squad holds ground, it doesn't win the fight for you.
    1. WHO FIGHTS WHOM. Squadmates only trade fire with the rank and file (FODDER below). Duellists, lancers, sentinels,
-      brutes, champions and bosses are yours: the squad never shoots them, and they never turn on the squad.
+      brutes, champions and bosses are yours. Once the last trooper is down the squad lends a small hand on a plain big one
+      (never a boss, a champion, or the one you're duelling, and never the last of its health): data/ally-minds.js `big`.
    2. SOFTEN, DON'T STEAL. A squadmate's bolt is weak and slow to come (a trooper takes ~4 of them), so the squad wears
       troopers down and you finish them. Their kills pay half XP and feed no streak, Focus, lifesteal or boon.
    3. SHARED HEAT. Troopers near a squadmate may turn on it instead of you, but never more than `aggroShare` of the

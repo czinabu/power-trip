@@ -58,6 +58,8 @@ import { tutEvent } from '../game/tutor-bus.js';
 import { aimed, bestFor, station, unstation, stationSpot, stationStep, stationLegs, stationDone, updateStations, postOf, onPost, postName, reachOf, sees, riseTo, fallOff, wire, unwire, puppetLine } from './stations.js';
 import { inputKeys } from '../engine/gamepad.js';
 import { lineMen, lineSweep, hurtLine, blastLine } from './line.js';
+import { MINDS } from '../data/ally-minds.js';
+import { paceOf, weigh, helpable, troopsLeft, drawBig, updateMinds, resetMinds, leadOn, dodgeSpot, fallBack, pickUp, tooClose, giveGround, tossAt, boltHome, shieldSpot, mayJump, jumpStep, flameStep, mayMove, playMove } from './minds.js';
 
 export const allies = [];
 /* CO-OP (net/squad.js fills this in; null in solo): the host's browser runs the squad and the guest's draws it as puppets
@@ -168,7 +170,7 @@ export function regroupSquad(){
     if (a.net) return;
     unstation(a);
     const s = findClearSpawn(pp.x - fx * 3 + (i % 2 ? 1.8 : -1.8) * (1 + (i >> 1)), pp.z - fz * 3, 0.9);
-    a.group.position.set(s.x, 0, s.z); a.mv.x = a.mv.z = 0; a.legs = null; a.rt = null; a.fSlot = null;
+    a.group.position.set(s.x, 0, s.z); a.mv.x = a.mv.z = 0; a.legs = null; a.rt = null; a.fSlot = null; a.jet = null; a.jetY = 0; a.fall = a.dodge = null;
   });
   SQ.fYaw = SQ.fYawT = G.yaw; SQ.lp = null;
   allies.forEach(a => { a.ord = FOLLOW; a.mark = null; a.flank = 0; a.eng = null; });
@@ -189,7 +191,7 @@ export function squadInPlace(yaw = G.yaw){
     });
     if (at < 0) continue;
     a.fSlot = free.splice(at, 1)[0]; taken.push(p); p.set(q.x, y, q.z); a.group.rotation.y = yaw;
-    a.mv.x = a.mv.z = 0; a.legs = null; a.rt = null; a.moving = false; if (a.hb) a.hb.applied = 0;
+    a.mv.x = a.mv.z = 0; a.legs = null; a.rt = null; a.moving = false; a.jet = null; a.jetY = 0; if (a.hb) a.hb.applied = 0;
   }
 }
 // one particular squadmate goes (the battle setup taking back what it placed)
@@ -219,6 +221,7 @@ export function clearSquad(){
   SQ.fighting = false; SQ.saidYours = -99;
   SQ.hot = false; SQ.engaged = false; SQ.calmT = 0;
   DUEL.on = false; DUEL.foe = null;
+  resetMinds();
 }
 
 /* ============================================================
@@ -263,8 +266,9 @@ const LABEL = { follow: 'ON ME', hold: 'HOLD', move: 'MOVING', cover: 'COVER', r
 const codeOf = (a) => a.net ? a.netKind : orderCode(a);
 export const orderCode = (a) => !standing(a) ? 'down' : a.mark && !a.mark.dead ? 'attack' : a.ord.kind;
 // FREE ENGAGE: a squadmate on ON ME off at its own fighting spot (1: out in the open on its angle · 2: in cover there)
-export const engageCode = (a) => a.net ? (standing(a) ? a.netEng || 0 : 0) : a.eng && standing(a) && a.ord.kind === 'follow' && !(a.mark && !a.mark.dead) ? (a.inCover ? 2 : 1) : 0;
-const ENG_LABEL = ['', 'FLANKING', 'IN COVER'];
+// (3: hurt, and dropping back: allies/minds.js)
+export const engageCode = (a) => a.net ? (standing(a) ? a.netEng || 0 : 0) : a.fall && standing(a) && a.ord.kind === 'follow' ? 3 : a.eng && standing(a) && a.ord.kind === 'follow' && !(a.mark && !a.mark.dead) ? (a.inCover ? 2 : 1) : 0;
+const ENG_LABEL = ['', 'FLANKING', 'IN COVER', 'FALLING BACK'];
 export const orderLabel = (a) => engageCode(a) ? ENG_LABEL[engageCode(a)] : codeOf(a) === 'post' ? postName(a) : a.net ? (a.netKind === 'down' ? 'DOWN' : a.netKind === 'follow' && DUEL.on ? 'CLEARING' : a.netKind === 'follow' && a.netPartner !== !!G.coopGuest ? 'ON PARTNER' : LABEL[a.netKind] || '') :
   orderCode(a) === 'down' ? 'DOWN' : orderCode(a) === 'follow' && DUEL.on ? 'CLEARING' : a.ord.partner ? 'ON PARTNER' : LABEL[orderCode(a)] || '';
 // a boss is the hero's alone: the level's boss always, and (for a hero whose squad leaves the duel to them: DUEL_RING) a champion too
@@ -366,7 +370,7 @@ const ORDER_FN = {
     for (const a of list){ if (!standing(a)) continue; const d = Math.hypot(a.group.position.x - at.x, a.group.position.z - at.z); if (d < bd){ bd = d; t = a; } }
     const p = t.group.position, dx = at.x - p.x, dz = at.z - p.z, d = Math.hypot(dx, dz);
     if (d > COMMAND.grenadeReach){ at.x = p.x + dx / d * COMMAND.grenadeReach; at.z = p.z + dz / d * COMMAND.grenadeReach; }
-    t.throwAt = at; t.throwT = 0.35; t.kick = 1;
+    t.throwAt = at; t.throwKit = null; t.throwT = 0.35; t.kick = 1;
     SQ.grenadeAt = G.gt;
     say(t, 'FIRE IN THE HOLE!', 'DETONATOR OUT.');
   },
@@ -474,16 +478,17 @@ export const grenadeLeft = () => SQ.netGren != null && guest() ? SQ.netGren : Ma
 /* ============================================================
    TAKING FIRE
    ============================================================ */
-export function hurtAlly(a, dmg, from){
+export function hurtAlly(a, dmg, from, bolt){   // (bolt: what hit it, if it was one: enemies/bolts.js)
   if (a && a.inLine){ hurtLine(a, dmg); return; }   // (one of the men holding a row of the front: allies/line.js)
   if (!a || a.net || a.held || !standing(a) || !(dmg > 0)) return;   // (a co-op guest's puppet: the host's browser does the harm · a.held: the Marshal's last order has him, and nobody but you is getting to him)
   if (a.role.deflect && Math.random() < a.role.deflect){   // a Jedi turns it on the blade
     if (a.hb) heroDeflect(a, from);   // (a hero-class Jedi catches it as you would: allies/hero-ally.js)
     const p = a.group.position, at = V3(p.x + Math.sin(a.group.rotation.y) * 0.5, p.y + 1.4 * a.t.scale, p.z + Math.cos(a.group.rotation.y) * 0.5);
     burst(at, a.t.eye, 5, 6, 3, 0.6); S.deflect(at);
+    if (bolt) boltHome(a, bolt.src, at);   // ...and as often as not it goes home
     return;
   }
-  a.hp -= dmg * SQUAD.takeDmg * diffDmgMul() * (onPost(a) ? POST.take : a.inCover ? (a.eng ? ENGAGE.coverTake : COMMAND.coverTake) : 1) * (player.up.squadDr || 1);   // (the trooper's LEAD FROM THE FRONT)
+  a.hp -= dmg * SQUAD.takeDmg * diffDmgMul() * (onPost(a) ? POST.take : a.inCover ? (a.eng && !a.fall ? ENGAGE.coverTake : COMMAND.coverTake) : 1) * (player.up.squadDr || 1);   // (the trooper's LEAD FROM THE FRONT)
   a.hitAt = G.gt; a.flash = 0.14;
   if (a.hb && a.hp > 0) heroHurt(a, from);
   if (a.hp <= 0) downAlly(a);
@@ -533,7 +538,7 @@ export function allySweep(a, b, pad){
   return best;
 }
 function downAlly(a){
-  a.state = 'down'; a.hp = 0; a.target = null; a.mv.x = a.mv.z = 0;
+  a.state = 'down'; a.hp = 0; a.target = null; a.mv.x = a.mv.z = 0; a.fall = a.dodge = null; a.flameT = 0;
   floater(V3(a.group.position.x, a.group.position.y + 2.2, a.group.position.z), a.name + ' DOWN', '#ff8a7a');
   burst(V3(a.group.position.x, a.group.position.y + 1.2, a.group.position.z), 0xff6a4a, 10, 5, 4);
   if (!SQ.tipped){ SQ.tipped = true; showBanner('SQUADMATE DOWN', 'Stand beside them to get them up, or they rise on their own.', 2.6); }
@@ -641,15 +646,21 @@ function coverTheRun(a){
   }
   a.boundFor = h;
 }
+// how far from you a melee squadmate goes after e: further for a gunman, who won't come to it (unless you told them FOLLOW ME)
+const leashOf = (a, e) => a.role.leash + (e.t.ranged && SQ.engage === 'free' ? MINDS.guard.leash + (a.farOn === e || idleGuard(a) ? MINDS.guard.far : 0) : 0);
+// a Jedi with troopers left on the field and none of them near enough to fight, for a while now
+const idleGuard = (a) => a.role.melee && G.gt - (a.busyT || 0) > MINDS.guard.idle;
+// is something tall enough in the way to stop a rifleman's shot? He fires over what is low: a crate, the wall he is behind
+const noShot = (ax, az, bx, bz, y = 0) => !!segBlockedTall(ax, az, bx, bz, y + MINDS.over);
 function pickTarget(a){
-  const g = a.group.position, pp = playerPos(), at = onPost(a) ? a.ord.p.kind : '', R = reachOf(a);   // (at: the kind of position he's on, allies/stations.js)
-  const shut = (q) => at ? !sees(a, q) : segBlockedBySolids(g.x, g.z, q.x, q.z);
+  const g = a.group.position, pp = playerPos(), at = onPost(a) ? a.ord.p.kind : '', R = a.role.melee ? a.role.range + MINDS.guard.reach + (SQ.engage === 'free' && (idleGuard(a) || (a.farOn && !a.farOn.dead)) ? MINDS.guard.far : 0) : reachOf(a);   // (at: the kind of position he's on, allies/stations.js)
+  const shut = (q) => at ? !sees(a, q) : a.role.melee ? segBlockedBySolids(g.x, g.z, q.x, q.z) : noShot(g.x, g.z, q.x, q.z, g.y);
   // ATTACK TARGET: the mark first, whenever it's in reach and sight
   const m = markLive(a);
   if (m && Math.hypot(m.group.position.x - g.x, m.group.position.z - g.z) < R * 1.3 && !shut(m.group.position)) return m;
   const rs = a.rush && !a.rush.dead && enemies.includes(a.rush) ? a.rush : null;   // the rusher it stepped out to take
   if (rs && Math.hypot(rs.group.position.x - g.x, rs.group.position.z - g.z) < a.role.range * 1.3 &&
-      !segBlockedBySolids(g.x, g.z, rs.group.position.x, rs.group.position.z)) return rs;
+      !noShot(g.x, g.z, rs.group.position.x, rs.group.position.z, g.y)) return rs;
   const focus = G.squadFocus && G.gt - (G.squadFocusT || -99) < SQUAD.focusFor ? G.squadFocus : null;
   const sup = G.suppress && G.suppress.until > G.gt ? G.suppress : null;   // SUPPRESS: the foes in the zone first
   let best = null, bs = 1e9;
@@ -660,8 +671,9 @@ function pickTarget(a){
     if (e.wm === 'd' || e.wm === 'l') continue;   // (down on a knee, or hanging in the Choir's light: no threat, and the hero's to see to. enemies/ways/)
     const d = Math.hypot(e.group.position.x - g.x, e.group.position.z - g.z);
     if (d > R) continue;
+    if (a.role.melee && a.ord.kind === 'follow' && Math.hypot(e.group.position.x - pp.x, e.group.position.z - pp.z) >= leashOf(a, e)) continue;   // (it won't go that far from you: no use standing looking at it)
     // nearest first (the trooper's SCOUT: furthest first, the far line); the trooper you're fighting, one shooting at this squadmate, or one close to you jump the queue
-    const s = (a.role.far ? -d : d) - (e === focus ? 10 : 0) - (e.allyTgt === a ? 4 : 0) - (Math.hypot(e.group.position.x - pp.x, e.group.position.z - pp.z) < 6 ? 3 : 0)
+    const s = (a.role.far ? -d : d) + weigh(a, e) - (e === focus ? 10 : 0) - (e.allyTgt === a ? 4 : 0) - (Math.hypot(e.group.position.x - pp.x, e.group.position.z - pp.z) < 6 ? 3 : 0)
       - (inSup ? TROOPER.command.suppress.prefer + (e.suppT > G.gt + 0.8 ? 0 : TROOPER.command.suppress.fresh) : 0)   // (whoever isn't pinned yet, or is about to come out of it)
       - (a.boundFor && aimsAt(e, a.boundFor) ? TROOPER.bound.prefer : 0)
       - (at === 'high' ? (players.some(h => huntable(h) && aimsAt(e, h)) ? 9 : 0) : at === 'lane' ? (e.suppT > G.gt + 0.5 ? 0 : 7) : at === 'flank' && !isFodder(e) ? 14 : 0)   // OVERWATCH: whoever has a hero in his sights · the GUN LINE: whoever isn't pinned · the FLANK: the big ones
@@ -669,6 +681,19 @@ function pickTarget(a){
     if (s >= bs) continue;
     if (shut(e.group.position)) continue;
     bs = s; best = e;
+  }
+  if (a.role.melee){ if (best && idleGuard(a)) a.farOn = best; if (best || !troopsLeft(a)) a.busyT = G.gt; }
+  return best || bigTarget(a, g, pp, R, shut);
+}
+// nobody of the rank and file left: covering fire on a big one, or a Jedi in on it (data/ally-minds.js big)
+function bigTarget(a, g, pp, R, shut){
+  if (a.role.noFire || troopsLeft(a)) return null;
+  let best = null, bd = R;
+  for (const e of enemies){
+    if (!helpable(e, DUEL.on ? DUEL.foe : null)) continue;
+    const q = e.group.position, d = Math.hypot(q.x - g.x, q.z - g.z);
+    if (d >= bd || (a.role.melee && Math.hypot(q.x - pp.x, q.z - pp.z) >= leashOf(a, e)) || shut(q)) continue;
+    bd = d; best = e;
   }
   return best;
 }
@@ -707,6 +732,7 @@ function flankMul(a, e){
   if (!e.flankSaid || G.gt - e.flankSaid > 6){ e.flankSaid = G.gt; floater(V3(mp.x, mp.y + 2.4, mp.z), 'FLANKED', '#ffd35a'); }
   return TROOPER.command.flank.dmg;
 }
+const LEAD = V3(0, 0, 0);
 function shoot(a, e){
   const g = a.group, sc = a.t.scale;
   const fy = g.rotation.y;
@@ -714,14 +740,16 @@ function shoot(a, e){
   const muzzle = (a.hb && heroMuzzle(a, V3(0, 0, 0))) || V3(g.position.x + Math.sin(fy) * 0.55, g.position.y + 1.42 * sc - 0.4 * (a.kneelOne || 0), g.position.z + Math.cos(fy) * 0.55);
   const mx = muzzle.x, mz = muzzle.z;
   const tp = e.group.position, es = e.group.scale.x || 1;
-  const dir = V3(tp.x - mx, tp.y + 1.3 * es - muzzle.y, tp.z - mz).normalize();
+  leadOn(a, e, muzzle, LEAD);   // (at where it will be: allies/minds.js)
+  const dir = V3(LEAD.x - mx, tp.y + 1.3 * es - muzzle.y, LEAD.z - mz).normalize();
   const sp = a.role.spread;
   dir.x += rand(-sp, sp); dir.y += rand(-sp, sp) * 0.5; dir.z += rand(-sp, sp); dir.normalize();
   a.kick = 1;
-  const F = TROOPER.command.flank, fod = isFodder(e), at = onPost(a) ? a.ord.p.kind : '', tr = isTrooper() || !!at || (a.markTr && e === a.mark), fl = flankMul(a, e) * (at === 'high' ? POST.high : 1);
-  fireBolt(muzzle, dir, a.role.boltSpeed, a.role.dmg * (SQUAD.dmg[diffKey()] || 1) * (fod ? 1 : tr ? (e.fin || e === shared.boss ? F.boss : F.share) : COMMAND.markEliteDmg) * (player.up.squadDmg || 1) * fl * (a.dmgMul || 1) * rally, true, true, a);
+  const F = TROOPER.command.flank, fod = isFodder(e), help = !fod && e !== a.mark && !onPost(a) && !(G.suppress && G.suppress.until > G.gt) && !a.turn, at = onPost(a) ? a.ord.p.kind : '', tr = isTrooper() || !!at || (a.markTr && e === a.mark), fl = flankMul(a, e) * (at === 'high' ? POST.high : 1);
+  fireBolt(muzzle, dir, a.role.boltSpeed, a.role.dmg * (SQUAD.dmg[diffKey()] || 1) * (fod ? 1 : help ? MINDS.big.dmg : tr ? (e.fin || e === shared.boss ? F.boss : F.share) : COMMAND.markEliteDmg) * (player.up.squadDmg || 1) * fl * (a.dmgMul || 1) * rally, true, true, a);
   bolts[bolts.length - 1].ally = a; bolts[bolts.length - 1].pin = at === 'lane' && Math.random() < POST.pins;
-  if (!fod && tr){ const b = bolts[bolts.length - 1]; b.keep = F.keep; b.guard = fl > 1 ? F.guard : 0; b.hold = e !== a.mark; b.marked = e === a.mark; }   // (the trooper's: the last of it is his; hold: SUPPRESS on it, enemies/bolts.js squadBoltTurned)
+  if (help){ const b = bolts[bolts.length - 1]; b.keep = MINDS.big.keep; b.help = true; }   // (nobody asked them to: a hand, no more. data/ally-minds.js big)
+  else if (!fod && tr){ const b = bolts[bolts.length - 1]; b.keep = F.keep; b.guard = fl > 1 ? F.guard : 0; b.hold = e !== a.mark; b.marked = e === a.mark; }   // (the trooper's: the last of it is his; hold: SUPPRESS on it, enemies/bolts.js squadBoltTurned)
   bolts[bolts.length - 1].mark = fod ? null : e;   // an elite only takes the bolts meant for it (enemies/bolts.js)
   bolts[bolts.length - 1].mesh.material.color.setHex(isMando() ? 0xffa040 : 0x4aa8ff);
   burst(muzzle, a.t.eye, 2, 3, 1, 0.5);
@@ -739,7 +767,7 @@ function meleeAlly(a, e, dt, dy){
     if (!e || a.fireT > 0 || Math.abs(dy) > 0.5 || a.hb.S.state.atkT > 0 || a.hb.S.state.flip) return;
     const p = g.position, tp = e.group.position;
     if (Math.hypot(tp.x - p.x, tp.z - p.z) - bodyRadius(e) > R.reach) return;
-    a.fireT = rand(R.every[0], R.every[1]) * (a.fireMul || 1);
+    a.fireT = rand(R.every[0], R.every[1]) * paceOf(a) * (a.fireMul || 1);
     heroCut(a);
     return;
   }
@@ -754,7 +782,7 @@ function meleeAlly(a, e, dt, dy){
   if (!e || a.fireT > 0 || Math.abs(dy) > 0.5) return;
   const p = g.position, tp = e.group.position;
   if (Math.hypot(tp.x - p.x, tp.z - p.z) - bodyRadius(e) > R.reach) return;
-  a.cutT = R.windup; a.fireT = rand(R.every[0], R.every[1]) * (a.fireMul || 1);
+  a.cutT = R.windup; a.fireT = rand(R.every[0], R.every[1]) * paceOf(a) * (a.fireMul || 1);
   event('whirl', V3(p.x, p.y + 1.3, p.z), { k: 0.8 });   // the blade's hum rises into the cut
 }
 function allyCut(a){
@@ -762,10 +790,11 @@ function allyCut(a){
   const arm = g.userData.weaponArm; if (arm){ arm.rotation.x = 0.5; arm.rotation.z = 0; }
   let hit = null;
   for (const e of enemies){
-    if (e.dead || e.converted || e.state === 'spawn' || !isFodder(e)) continue;   // the duellists stay the hero's
+    const big = !isFodder(e);
+    if (e.dead || e.converted || e.state === 'spawn' || (big && (e !== a.target || !helpable(e, DUEL.on ? DUEL.foe : null)))) continue;   // the duellists stay the hero's (but for the one it has gone in on, the troops all down: allies/minds.js)
     const dx = e.group.position.x - p.x, dz = e.group.position.z - p.z, d = Math.hypot(dx, dz);
     if (d - bodyRadius(e) > R.reach || (d > 0.3 && (dx * fx + dz * fz) / d < 0.2)) continue;
-    damageEnemy(e, R.dmg * (SQUAD.dmg[diffKey()] || 1) * (player.up.squadDmg || 1) * (a.dmgMul || 1) * rally, V3(dx / (d || 1), 0, dz / (d || 1)), 4, false, false, { ally: true, by: a });
+    damageEnemy(e, R.dmg * (big ? MINDS.big.cut : 1) * (SQUAD.dmg[diffKey()] || 1) * (player.up.squadDmg || 1) * (a.dmgMul || 1) * rally, V3(dx / (d || 1), 0, dz / (d || 1)), 4, false, false, { ally: true, by: a, keep: big ? MINDS.big.keep : 0 });
     hit = e;
   }
   const at = V3(p.x + fx * 1.2, p.y + 1.2 * a.t.scale, p.z + fz * 1.2);
@@ -792,7 +821,7 @@ function shotFrom(x, z, range){
   for (const e of enemies){
     if (e.dead || e.converted || e.state === 'spawn' || !isFodder(e)) continue;
     const q = e.group.position;
-    if (Math.hypot(q.x - x, q.z - z) < range && !segBlockedBySolids(x, z, q.x, q.z)) return e;
+    if (Math.hypot(q.x - x, q.z - z) < range && !noShot(x, z, q.x, q.z)) return e;
   }
   return null;
 }
@@ -855,11 +884,21 @@ function assignSlots(){
 }
 // the spot this squadmate is making for, and whether it's on revive duty
 function wantSpot(a, medic, dt){
-  const pp = playerPos(), o = a.ord;
+  const pp = playerPos(), o = a.ord, p1 = a.group.position;
   if (medic) return { x: medic.x, z: medic.z, r: 1.3 };
+  const dg = dodgeSpot(a);   // that ground is about to go up: off it, whatever the order (allies/minds.js)
+  if (dg) return dg;
   const i = a.slot % SQUAD.slots.length;
   if (o.kind === 'revive'){ const v = o.who.group.position; return { x: v.x, z: v.z, r: 1.2 }; }
   if (o.kind === 'post') return stationSpot(a);
+  if (o.kind === 'follow'){
+    const fb = fallBack(a, findCover);   // hurt: back into cover for a while
+    if (fb) return fb;
+    const near = tooClose(a), gg = near && giveGround(a, near);   // a blade in a rifleman's face
+    if (gg) return gg;
+    const sh = a.role.melee && !a.ord.partner && shieldSpot();   // you are badly hurt: a Jedi stands in front of you
+    if (sh && Math.hypot(p1.x - pp.x, p1.z - pp.z) > MINDS.guard.near) return sh;
+  } else a.fall = null;
   if (a.rush && o.kind === 'follow'){   // INTERCEPT: out along the rusher's line to the hero, in its path
     const q = a.rush.group.position, hx = q.x - pp.x, hz = q.z - pp.z, hl = Math.hypot(hx, hz) || 1, out = clamp(hl - 1.8, 1.5, INTERCEPT.guard);
     return { x: pp.x + hx / hl * out, z: pp.z + hz / hl * out, r: 0.6, chase: true };
@@ -867,7 +906,7 @@ function wantSpot(a, medic, dt){
   // a MELEE fighter (the Jedi) on a follow order goes in to its foe, blade's length short of it, on a leash to the hero
   if (a.role.melee && o.kind === 'follow' && a.target && !a.target.dead){
     const tp = a.target.group.position, p0 = a.group.position, d = Math.hypot(tp.x - p0.x, tp.z - p0.z) || 1, k = Math.min(1, a.role.reach * 0.75 / d);
-    if (Math.hypot(tp.x - pp.x, tp.z - pp.z) < a.role.leash) return { x: tp.x + (p0.x - tp.x) * k, z: tp.z + (p0.z - tp.z) * k, r: 0.4, chase: true };
+    if (Math.hypot(tp.x - pp.x, tp.z - pp.z) < leashOf(a, a.target)) return { x: tp.x + (p0.x - tp.x) * k, z: tp.z + (p0.z - tp.z) * k, r: 0.4, chase: true };
   }
   // ATTACK TARGET: a mark out of reach or out of sight draws them in, then they go back to their order
   const m = markLive(a), p = a.group.position;
@@ -1074,6 +1113,19 @@ function coverAt(x, z, fx, fz){
   for (const k of [0.9, 1.4]) if (!navOpenAt(x + ux * k, z + uz * k, 0)) return true;
   return !!segBlockedTall(x, z, fx, fz, 1.0) && navClearance(x, z) < 1.2;
 }
+// how long it has had nobody to shoot at, with a fight on; true when that's long enough to go and look for an angle
+function dryFor(a, dt){
+  a.dry = a.target ? 0 : (a.dry || 0) + dt;
+  if (a.dry < MINDS.dry || G.gt < (a.dryAt || 0)) return false;
+  a.dryAt = G.gt + 1.5;
+  return true;
+}
+function nearestFoe(a, lp){
+  const p = a.group.position;
+  let best = null, bd = 1e9;
+  for (const e of enemies){ if (!aggroFoe(e, lp)) continue; const q = e.group.position, d = Math.hypot(q.x - p.x, q.z - p.z); if (d < bd){ bd = d; best = q; } }
+  return best && { x: best.x, z: best.z };
+}
 function engageSpot(a, ld, dt){
   if (SQ.engage !== 'free' || !SQ.hot || a.role.melee || guest() || DUEL.on){ a.eng = null; return null; }   // (the Jedi already goes in with the blade)
   const E = ENGAGE, p = a.group.position, lp = ld.pos;
@@ -1089,10 +1141,11 @@ function engageSpot(a, ld, dt){
       if (!f) return s;   // (the fight just went quiet: hold it till the calm says regroup)
       if (Math.hypot(f.x - s.fx, f.z - s.fz) > E.moved || (s.t <= 0 && !shotFrom(s.x, s.z, a.role.range))) redo = true;
     }
-    if (!redo) return s;
+    if (dryFor(a, dt)) redo = true;
+    if (!redo || !mayMove(a)) return s;   // (clones go by turns: allies/minds.js)
   } else if ((a.engLook = (a.engLook || 0) - dt) > 0) return null;
   a.engLook = 0.4;
-  const f = engageFight(lp);
+  const f = (a.dry > MINDS.dry && nearestFoe(a, lp)) || engageFight(lp);
   if (!f){ a.eng = null; return null; }
   const best = pickEngageSpot(a, lp, f);
   if (!best){ a.eng = null; return null; }
@@ -1132,9 +1185,11 @@ function pickEngageSpot(a, lp, f){
   _cands.sort((x, y) => x.sc - y.sc);
   // a shot from it (the dearest check: only the front runners)
   let best = null;
-  for (const c of _cands.slice(0, 10)){
-    const sc = c.sc + (shotFrom(c.x, c.z, R) ? 0 : E.noShot);
+  const dry = a.dry > MINDS.dry;   // (it has just stood somewhere with nobody to shoot: this time only a spot with a shot will do)
+  for (const c of _cands.slice(0, dry ? 60 : 10)){
+    const shot = shotFrom(c.x, c.z, R), sc = c.sc + (shot ? 0 : dry ? 99 : E.noShot);
     if (!best || sc < best.sc) best = { ...c, sc };
+    if (dry && shot) break;
   }
   return best;
 }
@@ -1150,7 +1205,7 @@ function firingSpot(a, ld, slot, dt){
     else if ((f.chk -= dt) <= 0){
       f.chk = 0.5;
       const q = e.group.position;
-      if (segBlockedBySolids(f.x, f.z, q.x, q.z) || Math.hypot(q.x - f.x, q.z - f.z) > R) a.fire = null;
+      if (noShot(f.x, f.z, q.x, q.z) || Math.hypot(q.x - f.x, q.z - f.z) > R) a.fire = null;
     }
     if (a.fire) return a.fire;
   }
@@ -1256,7 +1311,11 @@ export function updateSquad(dt){
   }
   for (const o of SQ.moves) pulseMarker(o.beacon, dt, G.gt);
   updateMarkTag(dt);
-  if (!guest()){ updateIntercept(dt, pp); updateFocus(dt); updateStations(allies); }
+  if (!guest()){
+    updateMinds(dt); updateIntercept(dt, pp); updateFocus(dt); updateStations(allies);
+    const up = pickUp(dt, a => a.ord.kind === 'follow' && !a.held && !(a.turnT > G.gt) && !(a.dazeT > G.gt) && !(a.mark && !a.mark.dead));   // one of them down: the nearest goes, unasked
+    if (up){ up.by.prevOrd = up.by.ord; up.by.ord = { kind: 'revive', who: up.who }; }
+  }
   const revivers = [];
   tickSquadReact(dt);
   allies.forEach((a, i) => { if (!a.hb && standing(a)) reactBefore(a, dt); if (a.net) updatePuppet(a, dt); else updateAlly(a, dt, a === medic ? medicTo : null, pp); if (!a.hb && standing(a)) reactAfter(a, i, allies.length); });   // (heads down under artillery, a cheer for the gunship: squad-react.js)
@@ -1296,8 +1355,7 @@ function updateIntercept(dt, pp){
 // the rifle butt: a squadmate close on its rusher knocks it back, a short stagger. Only one still running in or winding
 // up a blow (a saboteur with its fuse lit is past shoving: it's shot). A squadmate's shove, not the hero's parry: no
 // hitstop, no camera shake
-function rushShove(a){
-  const e = a.rush;
+function rushShove(a, e = a.rush){
   if (G.gt < (a.shoveT || 0) || e.hyper || (e.state !== 'chase' && e.state !== 'windup')) return;
   const p = a.group.position, q = e.group.position, dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz) || 1;
   if (d - bodyRadius(e) > INTERCEPT.shove) return;
@@ -1381,6 +1439,7 @@ function route(a, w, dt){
 // squadmate's whole hero pose (allies/hero-ally.js: c says what it is doing)
 function bodyStep(a, g, dt, legs, aim, up, c){
   if (a.hb){ stepHeroAlly(a, dt, c); return; }
+  if (a.jet && (a.jetY = jumpStep(a, dt)) > 0){ g.position.y += a.jetY; legs = 'air'; }   // (a Mandalorian's jump: allies/minds.js)
   updateLegs(a, g, dt, legs); updateUpper(a, g, dt, aim, up);
 }
 // a scene holds the fight still (game/cutscene.js), with the squad in its shots: whoever is up stands easy through it,
@@ -1392,6 +1451,7 @@ export function restSquad(dt){
     if (!standing(a) || !g.visible) continue;
     a.mv.x = a.mv.z = 0;
     if (a.hb && a.hb.applied){ g.position.y -= a.hb.applied; a.hb.applied = 0; }
+    if (a.jetY){ g.position.y -= a.jetY; a.jetY = 0; }
     bodyStep(a, g, dt, a.line ? 'air' : stationLegs(a, dt) || 'ground', null, undefined, { e: null, face: g.rotation.y, still: true });
   }
 }
@@ -1424,6 +1484,7 @@ function marchTo(a, to, dt){
 function updateAlly(a, dt, medic, pp){
   const g = a.group, u = g.userData, p = g.position;
   if (a.hb && a.hb.applied){ p.y -= a.hb.applied; a.hb.applied = 0; }   // (a flip's or hop's height last frame: off again before the squad moves it)
+  if (a.jetY){ p.y -= a.jetY; a.jetY = 0; }
   // the hit flash
   if (a.flash > 0){ a.flash -= dt; u.bodyMat.emissive.setHex(0xff4a3a); u.bodyMat.emissiveIntensity = 1.4; }
   else u.bodyMat.emissiveIntensity = 0;
@@ -1486,6 +1547,7 @@ function updateAlly(a, dt, medic, pp){
   if (DUEL.on && !medic && a.ord.kind !== 'revive' && !w.run) w = outOfDuel(w);           // ...nor between you and the boss
   let dx = w.x - p.x, dz = w.z - p.z;
   const dist = Math.hypot(dx, dz);
+  if (a.moving && !medic) mayJump(a, dist);
   const far = Math.hypot(pp.x - p.x, pp.z - p.z);
   if (far > 60 && a.ord.kind === 'follow' && !a.ord.partner){   // left far behind (a long climb, a jetpack flight): catch up out of sight
     const s = findClearSpawn(pp.x - Math.sin(G.yaw) * 4, pp.z - Math.cos(G.yaw) * 4, 0.9);
@@ -1566,13 +1628,16 @@ function updateAlly(a, dt, medic, pp){
 // the rest of his frame, wherever his feet are: his grenade, who he shoots at, which way he faces, and the pose. dist: how far he still has to go
 function fightOn(a, dt, medic, dist){
   const g = a.group, p = g.position;
-  a.inCover = (a.ord.kind === 'cover' && a.ord.found && dist < 1.3) || (!!a.eng && a.eng.cover && dist < 1.3);
+  a.inCover = (a.ord.kind === 'cover' && a.ord.found && dist < 1.3) || (!!a.eng && a.eng.cover && dist < 1.3) || (!!a.fall && a.fall.cover && dist < 1.3);
   // GRENADE: the wind-up, then the lob (enemies/grenades.js, friendly: it hurts foes only)
   if (a.throwAt && (a.throwT -= dt) <= 0){
     const sc = a.t.scale, from = V3(p.x + Math.sin(g.rotation.y) * 0.4, p.y + 1.7 * sc, p.z + Math.cos(g.rotation.y) * 0.4);
-    throwGrenade({ t: COMMAND.grenade }, from, a.throwAt, true);
+    throwGrenade({ t: a.throwKit || COMMAND.grenade }, from, a.throwAt, true);
     if (squadLink.lob) squadLink.lob(from, a.throwAt);
-    a.throwAt = null;
+    a.throwAt = a.throwKit = null;
+  } else if (!a.throwAt && !medic && a.target && a.ord.kind !== 'revive'){
+    const at = tossAt(a);   // a pack of them standing together: one of the squad's own (allies/minds.js)
+    if (at){ a.throwAt = at; a.throwKit = MINDS.toss.kit; a.throwT = 0.35; a.kick = 1; }
   }
   // SHOOT — the rank and file only (data/allies.js FODDER); never while getting the hero up
   coverTheRun(a);
@@ -1586,11 +1651,15 @@ function fightOn(a, dt, medic, dist){
   const dy = Math.atan2(Math.sin(face - g.rotation.y), Math.cos(face - g.rotation.y));
   g.rotation.y += clamp(dy, -9 * dt, 9 * dt);
   const hc = a.hb ? { e, face, fodder: isFodder, push: heroPushHit(a) } : null;
+  if (e && !isFodder(e) && e !== a.mark && a.role.melee) drawBig(a, e);
   if (a.role.melee){ meleeAlly(a, e, dt, dy); bodyStep(a, g, dt, sp2 < 3.2 ? 'walk' : 'ground', e ? e.group.position : null, undefined, hc); return; }
   if (a.role.noFire){ bodyStep(a, g, dt, sp2 < 3.2 ? 'walk' : 'ground', e ? e.group.position : null, undefined, hc); return; }   // (the foundling as a SPOTTER: eyes on, no shots: allies/apprentice.js)
+  // a blade within arm's reach of a rifle: the butt of it (the ARC trooper's rushers have their own: updateIntercept)
+  if (!a.rush && !a.up && G.gt >= (a.shoveT || 0)){ const n = tooClose(a); if (n && isFodder(n) && !n.t.bomber) rushShove(a, n); }
+  if (flameStep(a, dt, (SQUAD.dmg[diffKey()] || 1) * (player.up.squadDmg || 1) * (a.dmgMul || 1) * rally)){ bodyStep(a, g, dt, legs, e ? e.group.position : null, undefined, hc); return; }
   if (a.burstLeft > 0 && e && (a.burstT -= dt) <= 0){ a.burstLeft--; a.burstT = a.role.burstGap; shoot(a, e); }
   if ((a.fireT -= dt) <= 0 && e && Math.abs(dy) < 0.3){
-    a.fireT = rand(a.role.every[0], a.role.every[1]) * (a.fireMul || 1) * (a.inCover && !a.eng ? COMMAND.coverFire : 1) * (G.suppress && G.suppress.until > G.gt ? TROOPER.command.suppress.fire : a.boundFor ? TROOPER.bound.fire : 1);
+    a.fireT = rand(a.role.every[0], a.role.every[1]) * paceOf(a) * (a.fireMul || 1) * (a.inCover && !a.eng ? COMMAND.coverFire : 1) * (G.suppress && G.suppress.until > G.gt ? TROOPER.command.suppress.fire : a.boundFor ? TROOPER.bound.fire : 1);
     shoot(a, e);
     a.burstLeft = a.role.burst - 1; a.burstT = a.role.burstGap;
   }
@@ -1616,7 +1685,7 @@ export function squadSnap(nidOf){
       const g = a.group;
       return [rosterIdx(a), r2(g.position.x), r2(g.position.y), r2(g.position.z), r2(g.rotation.y),
         r2(standing(a) ? a.hp / a.maxHp : a.body ? Math.min(1, a.body.prog / a.body.need) : 0), orderCode(a), a.ord.partner ? 1 : 0,
-        a.target ? nidOf(a.target) : null, a.kick ? 1 : 0, a.spec ? SPECIALISTS.indexOf(a.spec) : 0, engageCode(a), a.hb ? a.hb.act : 0, wire(a)];   // (a.hb.act: a hero-class squadmate's last move, allies/hero-ally.js · wire: the position he's on, allies/stations.js)
+        a.target ? nidOf(a.target) : null, a.kick ? 1 : 0, a.spec ? SPECIALISTS.indexOf(a.spec) : 0, engageCode(a), a.hb ? a.hb.act : 0, wire(a), a.did || 0];   // (a.hb.act: a hero-class squadmate's last move, allies/hero-ally.js · wire: the position he's on, allies/stations.js)
     }) };
 }
 const netBeacons = [];
@@ -1639,6 +1708,7 @@ export function syncNetSquad(m, foeOf){
     a.spec = r[10] > 0 && SPECIALISTS[r[10]] || null;
     a.netAct = r[12] || null;
     unwire(a, r[13]);
+    a.did = r[14] || null;   // (its flame, its jump: allies/minds.js)
     a.netEng = r[11] || 0;   // (FREE ENGAGE: off on its own spot, in cover or not)   // (the host's squad specialist: its tag in the squad panel)
   });
   SQ.formation = m.f || 'wide'; SQ.netGren = m.g || 0; SQ.netEngage = m.e || null;
@@ -1693,7 +1763,8 @@ function updatePuppet(a, dt){
   }
   if (g.rotation.x !== 0) g.rotation.x += (0 - g.rotation.x) * Math.min(1, dt * 8);
   if (a.hb){ stepHeroPuppet(a, dt, a.netAct, false); return; }   // (a hero-class squadmate: the host's moves, played on its own stand-in)
-  updateLegs(a, g, dt, a.netLine ? 'air' : stationLegs(a, dt) || 'ground');
+  const jet = playMove(a, a.did, dt);
+  updateLegs(a, g, dt, a.netLine || jet ? 'air' : stationLegs(a, dt) || 'ground');
   const e = a.target && !a.target.dead ? a.target : null;
   updateUpper(a, g, dt, e ? e.group.position : null);
 }

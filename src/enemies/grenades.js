@@ -179,7 +179,7 @@ function explode(n){
   if (foeDmg > 0) for (const o of enemies){   // (0: the ion grenade does its own, player/trooper/abilities.js)
     if (o.dead || o.converted) continue;
     const d = o.group.position.distanceTo(pos), op = o.group.position;
-    if (d < n.R && !blastCovered(pos, op.x, op.y, op.z)) damageEnemy(o, foeDmg * (1 - d / n.R * 0.4), o.group.position.clone().sub(pos).setY(0).normalize(), knock);
+    if (d < n.R && !blastCovered(pos, op.x, op.y, op.z)) damageEnemy(o, foeDmg * (1 - d / n.R * 0.4), o.group.position.clone().sub(pos).setY(0).normalize(), knock, false, false, n.byAlly ? { ally: true, by: n.byAlly } : undefined);   // (byAlly: a squadmate's: allies/minds.js)
   }
   if (turned && shared.boss && shared.boss.hp > 0 && shared.boss.group.position.distanceTo(pos) < n.R) damageBoss(foeDmg * 0.6);
   for (const b of barrels){ if (b.mesh.position.distanceTo(pos) < n.R && b.fuse < 0) b.fuse = 0.15; }
@@ -196,10 +196,11 @@ function explode(n){
 }
 
 // FORCE PUSH: live detonators in the cone fly back the way they came, toward the nearest foe in that direction
-export function pushGrenades(pp, f, range, cosLim){
+// (only: just this one, a squadmate's throw: allies/minds.js)
+export function pushGrenades(pp, f, range, cosLim, only){
   let n = 0;
   for (const g of grenades){
-    if (g.vel || g.friendly) continue;
+    if (g.vel || g.friendly || (only && g !== only)) continue;
     TMP.subVectors(g.ball.position, pp); TMP.y = 0;
     const d = TMP.length();
     if (d > range + 1 || (d > 0.8 && TMP.normalize().dot(f) < cosLim - 0.15)) continue;

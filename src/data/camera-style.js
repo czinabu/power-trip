@@ -23,14 +23,15 @@
 //   lead      share of the look-ahead into your motion (the gunners' aim point runs ahead of you as you move: a drift)
 //   idleSway  the faint handheld drift while standing still (engine/camera.js; 0 holds the view still)
 //   focusLook share of a mouse or stick look that still turns the view while locked on
+//   leap      share of the way a held Force jump is filmed: the lens left low on the climb, over him at the top (data/leap.js)
 //   open      a new place opens on a picture of it, and the lens comes in from there to the play view (game/first-picture.js)
 import { G } from '../state.js';
 
 export const CAMERA_STYLES = ['comfort', 'standard', 'cinematic'];
 export const CAMERA_STYLE = {
-  comfort:   { fovSwing: 2,   fovRate: 3, roll: 0, list: 0.35, shakeRoll: 0,   zoomRate: 0.45, speedPull: 0.5,  crowdFrom: 3, calm: false, punch: 0.3, glance: false, relock: 'none', focusLook: 0.55, lead: 0.3, idleSway: 0, open: false },
-  standard:  { fovSwing: 4,   fovRate: 4, roll: 0, list: 0.7,  shakeRoll: 0.5, zoomRate: 0.6,  speedPull: 0.75, crowdFrom: 2, calm: true,  punch: 0.6, glance: false, relock: 'near', focusLook: 0.45, lead: 0.5, idleSway: 0, open: true },
-  cinematic: { fovSwing: 1e9, fovRate: 7, roll: 1, list: 1,    shakeRoll: 1,   zoomRate: 1,    speedPull: 1,    crowdFrom: 0, calm: true,  punch: 1,   glance: true,  relock: 'any',  focusLook: 0.15, lead: 1,   idleSway: 1, open: true },
+  comfort:   { fovSwing: 2,   fovRate: 3, roll: 0, list: 0.35, shakeRoll: 0,   zoomRate: 0.45, speedPull: 0.5,  crowdFrom: 3, calm: false, punch: 0.3, glance: false, relock: 'none', focusLook: 0.55, lead: 0.3, idleSway: 0, leap: 0.25, open: false },
+  standard:  { fovSwing: 4,   fovRate: 4, roll: 0, list: 0.7,  shakeRoll: 0.5, zoomRate: 0.6,  speedPull: 0.75, crowdFrom: 2, calm: true,  punch: 0.6, glance: false, relock: 'near', focusLook: 0.45, lead: 0.5, idleSway: 0, leap: 0.8, open: true },
+  cinematic: { fovSwing: 1e9, fovRate: 7, roll: 1, list: 1,    shakeRoll: 1,   zoomRate: 1,    speedPull: 1,    crowdFrom: 0, calm: true,  punch: 1,   glance: true,  relock: 'any',  focusLook: 0.15, lead: 1,   idleSway: 1, leap: 1, open: true },
 };
 export const DEFAULT_CAMERA_STYLE = 'standard';
 // 'near' re-lock: the next foe must sit within this cone of the view's centre (cosine of the angle off it: ~22°)

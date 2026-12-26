@@ -18,7 +18,7 @@ import { MANDO } from '../data/mando.js';
 import { endWave } from './readout.js';
 import { xpPointCheck } from './upgrades.js';
 import { chapterClosed } from './flow.js';
-import { profileOpens, profileOf } from './profile.js';
+import { profileOpens, profileOf, noteFork } from './profile.js';
 import { practiceOf } from './practice.js';
 import { switchWeapon } from '../player/mando/weapons.js';
 import { carrying } from '../allies/squad.js';
@@ -119,6 +119,17 @@ const pickKey = (n) => n.fork || (n.pick && n.id) || null;
 function keptSide(n){
   const k = pickKey(n), p = (profileOf().forks || {})[k];
   return p ? p === n.id : !!practiceOf(G.hero).unlocked[HANDS[n.id] || n.id];
+}
+// which side of its pair a power is: true the one chosen, false the other, null when nothing has been chosen
+export function chosenSide(id){
+  const n = storeSet().find(s => s.id === id); if (!n || !pickKey(n)) return null;
+  if (keptSide(n)) return true;
+  return n.fork && storeSet().some(o => o !== n && o.fork === n.fork && keptSide(o)) ? false : null;
+}
+// a saved run put back: its picks are written down again (another run of this hero's may have chosen otherwise since)
+export function noteRunPicks(){
+  for (const n of storeSet()) if (pickKey(n) && n.owned() && !forkTaken(n, storeSet())) noteFork(pickKey(n), n.id);
+  if (G.hero === 'jedi' && G.formFork) noteFork('f7', G.formFork);
 }
 export function carryPowers(){
   const was = player.weapon; let took = false;

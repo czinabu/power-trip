@@ -23,8 +23,10 @@ import { SANDBOX_GROUNDS } from '../data/battlemaps.js';
 import { buildArena } from '../world/arena.js';
 import { clearGrenades } from '../enemies/grenades.js';
 import { regroupSquad } from '../allies/squad.js';
-import { FORMS, LOADOUT_SLOTS, DEFAULT_LOADOUT, STARTING_FORMS, migrateForm, cleanLoadout } from '../data/forms.js';
-import { setLoadout } from '../player/jedi/stance.js';
+import { FORMS, LOADOUT_SLOTS, DEFAULT_LOADOUT, migrateForm } from '../data/forms.js';
+import { setLoadout, carryForms } from '../player/jedi/stance.js';
+import { carriedThree, pickList, rememberThree } from './equipped.js';
+import { chosenSide } from './progression.js';
 import { refreshSandboxScope, foeOffered, mapOffered, kitOffered, formOffered, sideOffered } from './sandbox-unlocks.js';
 import { battleMapChanged, battleAfterRestart, updateBattle } from './battlesim.js';
 import { SF, frontBegin, frontEnd, updateSandboxFront } from './sandbox-front.js';
@@ -55,7 +57,8 @@ export function startSandbox(opts){
   placeHero();
   const kit = savedKit();
   if (kit) applyKit(kit); else sandboxKitAll(true);   // the first visit: everything (the first of each key-sharing pair)
-  if (!isGunner()) applyForms(savedForms());
+  chosenPowers();
+  if (!isGunner()){ knowForms(); carryForms(carriedThree(pickList('sw_sandbox_forms') || DEFAULT_LOADOUT, sandboxForms()).loadout); }   // (the three carried in every mode: game/equipped.js)
   battleAfterRestart(!!(opts && opts.replay));
   if (again) frontBegin();
 }
@@ -71,17 +74,9 @@ export function sandboxFront(map = 'grassland'){
 // the room is for trying things: every form the story has shown is known and can go in any slot (G swaps Djem So ⇄
 // Shien in place)
 export const sandboxForms = () => Object.keys(FORMS).filter(formOffered);
-function savedForms(){
-  let list = DEFAULT_LOADOUT;
-  try { const v = JSON.parse(localStorage.getItem('sw_sandbox_forms')); if (Array.isArray(v)) list = v; } catch(e){}
-  list = cleanLoadout(list).map(id => id && formOffered(id) ? id : null);
-  if (!list.some(Boolean)) list[0] = STARTING_FORMS[0];   // the starting form, always open
-  return list;
-}
-function applyForms(list){
+function knowForms(){
   G.stanceUnlocked = G.stanceUnlocked || {};
   for (const id of sandboxForms()) G.stanceUnlocked[id] = true;
-  setLoadout(list);
 }
 // a click on a slot steps it to the next ready form not already slotted (then empty, then round again); the last form
 // left can't be emptied (an emptied slot that held the form in hand hands the blade to the next form along)
@@ -96,11 +91,7 @@ export function cycleSandboxSlot(i){
     if (!id && cur.filter(Boolean).length <= 1) continue;
     cur[i] = id; break;
   }
-  let was = [];
-  try { const v = JSON.parse(localStorage.getItem('sw_sandbox_forms')); if (Array.isArray(v)) was = v; } catch(e){}
-  applyForms(cur);
-  // '' = emptied on purpose, so BEFORE THE FIGHT keeps it empty next time (ui/forms-ui.js savedPick)
-  try { localStorage.setItem('sw_sandbox_forms', JSON.stringify(G.loadout.map((id, j) => id || ((j === i || was[j] === '') ? '' : null)))); } catch(e){}
+  knowForms(); setLoadout(cur); rememberThree();
 }
 
 /* ---------- the arena ---------- */
@@ -144,6 +135,13 @@ function syncChips(){ if (isGunner()) syncMandoChips(); else syncJediChips(); }
 function applyKit(ids){
   const on = new Set(ids);
   for (const r of kitRows()) if (r.has() !== on.has(r.id)) r.set(on.has(r.id));
+  syncChips();
+}
+// each visit opens with the side of each pair of powers this hero has chosen (game/progression.js); the other can be
+// switched on to try, and that lasts for the visit: the choice itself is the story's
+function chosenPowers(){
+  for (const r of kitRows()){ const side = chosenSide(r.from || r.id); if (side != null && r.has() !== side && (!side || kitAvailable(r))) r.set(side); }
+  for (const r of kitRows()) if (r.needs && r.has() && !kitAvailable(r)) r.set(false);
   syncChips();
 }
 export function kitAvailable(r){ return !r.needs || !!kitRows().find(o => o.id === r.needs)?.has(); }

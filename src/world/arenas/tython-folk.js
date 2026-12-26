@@ -293,7 +293,7 @@ export function stepTempleFolk(dt){
 }
 
 /* the drill: the saber arm comes up into a guard, cuts down and across, back to guard, on the master's count */
-function drill(F, t, rate, phase){
+export function drill(F, t, rate, phase){
   const R = F.target.rig, k = t * rate + phase, cut = Math.sin(k), across = Math.cos(k);
   R.armR.sh.rotation.set(-1.05 - cut * 0.55, -0.25 + across * 0.3, -0.35);
   R.armR.el.rotation.set(-0.55 + cut * 0.35, 0, 0);
@@ -302,7 +302,7 @@ function drill(F, t, rate, phase){
   R.torso.rotation.y = across * 0.18;
 }
 /* kneeling in meditation: legs folded under, hands on the knees, the head a little bowed */
-function kneel(F){
+export function kneel(F){
   const R = F.target.rig;
   R.legL.hip.rotation.set(-1.45, 0, -0.12); R.legL.knee.rotation.set(2.4, 0, 0);
   R.legR.hip.rotation.set(-1.45, 0, 0.12); R.legR.knee.rotation.set(2.4, 0, 0);

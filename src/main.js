@@ -144,7 +144,7 @@ import { bladeSegment } from './player/jedi/bladehit.js';
 import { updateCoop, partnerShown, partnerInfo, partnerMate } from './net/partner.js';
 import { updateApprentice } from './allies/apprentice.js';
 import { farShadows } from './engine/far-shadow.js';
-import { allies, updateSquad, updateSquadHud, spawnSquad, addSquadmate, squadOrder, hurtAlly, giveOrder, squadOrderName, squadFormation, grenadeLeft, duelRingOn, squadStance, setSquadStance, engageCode, orderLabel } from './allies/squad.js';
+import { allies, updateSquad, updateSquadHud, spawnSquad, addSquadmate, dismissSquadmate, squadOrder, hurtAlly, giveOrder, squadOrderName, squadFormation, grenadeLeft, duelRingOn, squadStance, setSquadStance, engageCode, orderLabel } from './allies/squad.js';
 import { aimed, bestFor, onPost } from './allies/stations.js';
 import { updateWheel, wheelOpen } from './allies/wheel.js';
 import { downed } from './game/revive.js';
@@ -380,7 +380,7 @@ window.GAME = { restyle: refreshWorn, run: RUN_STATE, PROFILE, MEDALS, MEDAL_DAT
   duel: { DUEL, PERFECT, DUEL_PROFILES, MANDO_MELEE, LOCK, startLock, endLock, duelDefend, eliteRamp, foeBlade, bossBlade, contactPoint, bladeSegment, lockPush },
   scars: { scarBody, severLimbs, applyCuts },
   tactics: { RAMP, TROOP_MELEE, TROOP_FIRE, PINCER, ORDERS, GRENADE, LUNGE, tacticsRamp, grenades, pushGrenades, throwGrenade },
-  squad: { allies, spawnSquad, addSquadmate, squadOrder, hurtAlly, giveOrder, squadOrderName, squadFormation, grenadeLeft, wheelOpen, downed, duelRingOn, squadStance, setSquadStance, engageCode, orderLabel, aimed, bestFor, onPost, heroAllyDef },
+  squad: { allies, spawnSquad, addSquadmate, dismissSquadmate, squadOrder, hurtAlly, giveOrder, squadOrderName, squadFormation, grenadeLeft, wheelOpen, downed, duelRingOn, squadStance, setSquadStance, engageCode, orderLabel, aimed, bestFor, onPost, heroAllyDef },
   aim: { heroAim, aimFrom, crosshairPoint, inAim, bossInAim, lastAim },
   zoneMap: { open: openZoneMap, close: closeZoneMap, info: zoneMapInfo },
   zone: { startZone, travelTo, zoneDistrict, stonesTouched, zoneStreamInfo, buildAllChunks, updateZoneStream, zoneStream, zoneQuest, zoneGivers, zonePatrols, zoneQuestMarks },
@@ -517,7 +517,11 @@ Object.assign(window.GAME, { hub: { startHub, goWing, hubs: HUBS, get wings(){ r
 // the post-game (data/ngplus.js, game/profile.js): what the NEW GAME+ smoke suite (tools/smoke/ngplus.mjs) reads
 import { CUSTOMIZE as CUSTOMIZE_ROWS } from './data/customize.js';
 import { optionOpen as lookOpen } from './game/wardrobe.js';
-import { captureRun as captureCampaignRun } from './game/saves.js';
+import { captureRun as captureCampaignRun, resumeRun, readSlot, writeSlot, loadSlotProgress } from './game/saves.js';
+import { openFormsWindow, repickForms } from './game/meditation.js';
+import { switchSlot, swapVariant } from './player/jedi/stance.js';
+import { cycleSandboxSlot } from './game/sandbox.js';
+Object.assign(window.GAME, { cycleSandboxSlot, resumeRun, saves: { readSlot, writeSlot, loadSlotProgress }, equipped: { switchSlot, swapVariant, pick: (three) => { openFormsWindow(); repickForms(three); } } });   // what is equipped, for smoke:one-save
 import { SIDE_QUESTS as SIDE_LIST } from './data/side-quests.js';
 import { pushPopup, popupUp, popupsWaiting, POPUPS } from './ui/popups.js';   // one pop-up at a time
 import { showBanner } from './ui/banners.js';
@@ -578,6 +582,8 @@ import * as KEEPS from './game/keepsakes.js';
 import { KEEPSAKES } from './data/keepsakes.js';
 Object.assign(window.GAME, { keepsakes: { ...KEEPS, all: KEEPSAKES, page: (of) => setProfile(true, 'keeps', of), shot: keepsakeShot, view: keepsakeView } });   // what the stories leave behind (game/keepsakes.js), for tests (tools/smoke/keepsakes.mjs)
 window.GAME.ceremony = { open: openCeremony, on: ceremonyOn, clear: clearCeremony, step: stepStage, stage: stageState };   // the saber built by hand (game/ceremony.js)
+import { apprenticeTile } from './ui/apprentice-ui.js';   // the apprentice's tile on the PROFILE
+window.GAME.APPRENTICE_UI = { apprenticeTile };   // (for tests: tools/smoke/apprentice.mjs)
 import './ui/teachings-ui.js';   // PROFILE > MASTERS
 import * as TEACH from './game/teachings.js';
 import { TEACHINGS } from './data/teachings.js';

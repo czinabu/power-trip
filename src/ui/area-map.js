@@ -12,7 +12,7 @@
 // waypoint you set on the full map (game/area-pin.js). Settings · MINIMAP turns the corner map off here as in a zone.
 
 import { G, shared, player } from '../state.js';
-import { HUBS, SIDE_OUT } from '../data/hub.js';
+import { HUBS, SIDE_OUT, stationsOf } from '../data/hub.js';
 import { compassMarks } from './compass.js';
 import { missionChecklist } from '../game/mission.js';
 import { calmTarget } from '../game/aftermath.js';
@@ -66,7 +66,7 @@ export function areaPanel(pos){
   if (G.hub){
     const H = hub(), W = wing(), h = shared.arenaHalf || 30;
     kicker = H.name; title = W.name;
-    const rooms = (W.stations || []).map(s => {
+    const rooms = stationsOf(W).map(s => {
       marks += '<span class="zm-spot" data-px="' + s.x + '" data-pz="' + s.z + '" style="' + pos(s.x, s.z) + '"><i></i><b>' + esc(s.name) + '</b></span>';
       return '<div class="zm-go" data-px="' + s.x + '" data-pz="' + s.z + '"><b>' + esc(s.name) + '</b><span>' + dist(s.x, s.z) + '</span></div>';
     }).join('');

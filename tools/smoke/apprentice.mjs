@@ -1,6 +1,7 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // APPRENTICE SMOKE TEST (allies/apprentice.js, data/apprentices.js) — boots the BUILT game and, for each hero:
-//   · the apprentice's post in the hub stays hidden until they've come to you, then they stand there and F opens their
+//   · before they've come to you, their post says A PADAWAN (A FOUNDLING, YOUR SECOND) and F tells you the way there, and so
+//     does the PROFILE; then they stand there and F opens their
 //     panel, where you take them on (the trooper promotes a squadmate to second);
 //   · a mission with a squad of two brings one squadmate and the apprentice (a slot, not an extra); the trooper's pick
 //     comes promoted; survival, the sandbox and an open zone bring them too; the training grounds don't;
@@ -30,7 +31,7 @@ for (const hero of HEROES){
     try {
       localStorage.setItem('jpt_quality', 'low'); localStorage.setItem('sw_fullscreen', '0'); localStorage.setItem('sw_asktrain', '1');
       for (const h of ['temple', 'kamino', 'covert']) localStorage.setItem('sw_hubwelcome_' + h, '1');
-      for (const h of ['jedi', 'mando', 'trooper']){ localStorage.setItem('sw_camp_' + h, '1'); localStorage.setItem('sw_trained_' + h, '1'); }
+      for (const h of ['jedi', 'mando', 'trooper']){ localStorage.setItem('sw_trained_' + h, '1'); }
     } catch(e){}
     Element.prototype.requestPointerLock = function(){ return Promise.reject(new DOMException('smoke test', 'NotSupportedError')); };
   });
@@ -68,18 +69,42 @@ for (const hero of HEROES){
     await frames(0.3);
     check(await page.evaluate(() => !GAME.APPRENTICE.apprenticeNow().fig && !GAME.APPRENTICE.apprenticeMet()), `${hero}: nobody at the post before they've come to you`);
 
+    // ...but the post is there, and F says how to get one: unnamed, step by step, with the next step's button
+    const stand = () => page.evaluate((h) => {
+      const P = { jedi: [-18, -18], mando: [12, -14], trooper: [12, -14] }[h], { G, player } = GAME;
+      player.group.position.set(P[0], 0.6, P[1] + 2.4); player.vel.set(0, 0, 0); player.moveVel.set(0, 0, 0);
+      G.yaw = player.faceYaw = Math.PI; G.pitch = 0.05;
+    }, hero);
+    const openPost = async () => {
+      await stand();
+      await page.waitForFunction(() => document.getElementById('hubp').classList.contains('on'), null, { timeout: 20000 }).catch(() => {});
+      await page.keyboard.press('f');
+      await page.waitForFunction(() => document.getElementById('hubpanel').classList.contains('open'), null, { timeout: 5000 }).catch(() => {});
+      return page.evaluate(() => document.getElementById('hubpanel').textContent);
+    };
+    const SIGN = { jedi: 'A PADAWAN', mando: 'A FOUNDLING', trooper: 'YOUR SECOND' }[hero], WAY = { jedi: 'A NAME IN THE LEDGER', mando: 'THE LAST SHIP', trooper: 'DOCK SHIFT' }[hero];
+    const way = await openPost();
+    await shot('00-way');
+    check(way.includes(SIGN) && way.includes(WAY) && !/TAVI|RIN\b/i.test(way), `${hero}: before then, their post says how to get one, and not who`);
+    check(await page.locator('#hubpanel .hb-o:not(.off)').count() === 1, `${hero}: with one button, the next step`);
+    await page.click('#hubpanel .hb-x');
+    const tile = () => page.evaluate((h) => GAME.APPRENTICE_UI.apprenticeTile(h), hero);
+    check((await tile()).includes(WAY), `${hero}: the PROFILE says the same`);
+
     // they come to you: the side mission (Jedi), the refuge (Mando), Sergeant (trooper)
     await page.evaluate((h) => {
       const p = GAME.PROFILE.profileOf(h);
       if (h === 'jedi'){ p.sides = { ...(p.sides || {}), 'side:ledger-child': 1 }; }
       if (h === 'mando') p.cleared.refuge = 1;
       p.rank = Math.max(p.rank, 1);
+      for (const x of ['jedi', 'mando', 'trooper']) localStorage.setItem('sw_camp_' + x, '1');   // (survival and the sandbox, open for what follows)
     }, hero);
     await frames(0.4);
     check(await page.evaluate(() => GAME.APPRENTICE.apprenticeMet() && !!GAME.APPRENTICE.apprenticeNow().fig), `${hero}: met: they stand at their post in the hub`);
+    check(/is waiting|can name a second/.test(await tile()), `${hero}: the PROFILE says they are waiting, and where`);
     // stand in front of them and tap F
     await page.evaluate((h) => {
-      const P = { jedi: [3, -11], mando: [12, -14], trooper: [12, -14] }[h], { G, player } = GAME;
+      const P = { jedi: [-18, -18], mando: [12, -14], trooper: [12, -14] }[h], { G, player } = GAME;
       player.group.position.set(P[0], 0.6, P[1] + 2.4); player.vel.set(0, 0, 0); player.moveVel.set(0, 0, 0);
       G.yaw = player.faceYaw = Math.PI; G.pitch = 0.05;
     }, hero);

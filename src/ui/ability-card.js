@@ -29,6 +29,9 @@ const pending = [];   // unlocks learned and not yet shown
 const esc = (t) => String(t).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
 // (an unlock can carry its own card: the Force Level's, game/flow.js forceLevelCard)
 const cardOf = (u) => u.card || ABILITY_CARDS[u.key];
+const clipOf = (C) => C.clip && typeof C.clip === 'object' ? C.clip[G.hero] : C.clip;   // (a card two heroes share has each one's own)
+const clipHtml = (C) => clipOf(C) ? '<div class="ac-clip"><video src="' + clipOf(C) + '" autoplay loop muted playsinline disablepictureinpicture tabindex="-1" aria-hidden="true" onerror="this.parentNode.remove()"></video></div>' : '';
+function fetchClip(C){ const src = C && clipOf(C); if (!src) return; const v = document.createElement('video'); v.muted = true; v.preload = 'auto'; v.src = src; }
 export const hasAbilityCard = (u) => !!u.play || !!cardOf(u);
 export const abilityCardUp = () => el.classList.contains('open') || !!(shown && shown.play);
 
@@ -39,7 +42,7 @@ export const abilityChoicePending = () => pending.some(u => u.choice) || !!(show
 export function queueAbilityCards(list){
   for (const u of list) if (hasAbilityCard(u) && !pending.includes(u)){
     pending.push(u);
-    const c = !u.play && cardOf(u).clip; if (c) new Image().src = c;   // start fetching its clip now, so it plays the moment the card opens
+    if (!u.play) fetchClip(cardOf(u));   // start fetching its clip now, so it plays the moment the card opens
   }
 }
 // a choice of two (ui/store-ui.js): `pair` the two store nodes, `take(n)` hands the chosen one over, `still(n)` whether a
@@ -48,7 +51,7 @@ export function queueAbilityCards(list){
 export function queueAbilityChoice(pair, take, still){
   if (pending.some(u => u.choice && u.choice[0] === pair[0])) return;
   pending.push({ choice: pair, take, still });
-  for (const n of pair){ const c = cardOf({ key: n.id }); if (c && c.clip) new Image().src = c.clip; }
+  for (const n of pair) fetchClip(cardOf({ key: n.id }));
 }
 // game/flow.js, every frame of play: open once nothing else holds the screen
 let talkAt = 0;   // when a choice began to wait on a line of dialogue alone
@@ -90,7 +93,7 @@ function open(u){
   const C = cardOf(u), name = u.name || C.name, hud = u.hud != null ? u.hud : C.hud;
   el.innerHTML = '<div class="ac-inner hero-' + (isGunner() ? 'mando' : 'jedi') + (C.keep ? ' ac-keep' : '') + '">' +
     (C.keep ? '<div class="ac-thing"><canvas width="480" height="480" aria-label="' + esc(name) + '"></canvas><i>' + KEEPSAKE_WORDS.turn + '</i></div>' : '') +
-    (C.clip ? '<div class="ac-clip"><img src="' + C.clip + '" alt="" onerror="this.parentNode.remove()"></div>' : '') +   // (a card with no clip yet, or the page opened without its files: its words alone)
+    clipHtml(C) +   // (a card with no clip yet, or the page opened without its files: its words alone)
     '<div class="ac-body"><div class="cc-act">' + esc(C.kicker || 'ABILITY UNLOCKED') + '</div><h2 class="ac-title">' + esc(name) + '</h2>' +
     (hud ? '<div class="ac-key">' + esc(hud) + '</div>' : '') + (C.keep ? '<div class="ac-from">' + esc(C.keep.where) + '</div>' : '') +
     C.lines.map(t => '<p>' + esc(t) + '</p>').join('') + (C.foot ? '<p class="ac-foot">' + esc(C.foot) + '</p>' : '') +
@@ -111,7 +114,7 @@ function openChoice(u){
   const half = (n, i) => {
     const C = cardOf({ key: n.id }) || { lines: [n.ds.replace(/<[^>]+>/g, '')] }, name = C.name || n.nm, hud = C.hud;
     return '<div class="acp-half" data-i="' + i + '">' +
-      (C.clip ? '<div class="ac-clip"><img src="' + C.clip + '" alt="" onerror="this.parentNode.remove()"></div>' : '') +
+      clipHtml(C) +
       '<div class="ac-body"><h2 class="ac-title">' + esc(name) + '</h2>' + (hud ? '<div class="ac-key">' + esc(hud) + '</div>' : '') +
       C.lines.map(t => '<p>' + esc(t) + '</p>').join('') +
       '<div class="cc-btns"><div class="btn primary go" data-pick="' + i + '">CHOOSE</div></div></div></div>';

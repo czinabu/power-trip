@@ -23,7 +23,7 @@ import { castPreview } from '../game/cast.js';
 import { svgIcon } from './icons.js';
 import { G } from '../state.js';
 import { syncHolocronPages } from '../game/secrets.js';
-import { dressType } from '../enemies/look.js';
+import { dressType, withSword } from '../enemies/look.js';
 import { findModel } from '../world/find-props.js';
 
 const panel = document.getElementById('codex');
@@ -49,6 +49,7 @@ function looksOf(E){
     if (pool) pool.forEach((L, i) => out.push({ name: lookName(t.model, L), o: { lookIndex: i } }));
     else if (t.model === 'acolyte') ACOLYTES.forEach((_, i) => out.push({ name: 'ACOLYTE', o: { face: i } }));
     else out.push({ name: 'STANDARD', o: { seed: 1 } });
+    if (E.id === 'brute') out.splice(1, 0, { name: 'VIBROSWORD', dress: withSword({}), o: { lookIndex: 0 } });   // (its other weapon: data/enemies.js BRUTE_BLADE)
     for (const [name, U] of UNIFORMS) if (U[E.id]) out.push({ name, dress: U[E.id], o: { seed: 3 } });
     for (const id in ELITES) out.push({ name: 'ELITE · ' + ELITES[id].label, note: ELITE_NOTES[id], elite: id, o: { ...out[0].o } });
   } else if (E.kind === 'beast'){ for (const c in E.coats) out.push({ name: E.coats[c], coat: c });

@@ -68,6 +68,22 @@ export const ENEMY_TYPES = {
              scale: 1.04, color: 0x3a3440, eye: 0x7ad8ff, model: 'lancer', cloth: 0x231f28, ranged: false, weapon: 'pike', lancer: true, score: 3 },
 };
 
+/* ---------- THE BRUTE'S OTHER WEAPON ----------
+   Some brutes carry a great VIBROSWORD in place of the maul (still type 'brute' everywhere: `e.arm` tells them apart).
+   The two ask for opposite answers. The maul is one slow overhead: step out to the SIDE of it. The sword sweeps wide and
+   flat, sooner and lighter, and often comes back the other way (its cuts: data/duel.js BRUTE_BLADE_PROFILE): a sidestep
+   walks into it, so PARRY it or back out of its reach.
+     after   the chance the next brute brings the sword, by what the last one brought (so a pair is usually one of each)
+     type    laid over ENEMY_TYPES.brute (and over a side's uniform: data/factions.js) */
+export const BRUTE_BLADE = {
+  after: { maul: 0.6, sword: 0.2 },
+  type: { weapon: 'greatsword', dmg: 20, speed: 4.4, range: 3.6, windup: 0.66, recover: 0.8, swing: 0.22 },
+};
+
+// the sandbox's and the battle simulator's rows: a row's enemy type and the weapon it asks for (the brute has a row for each)
+export const rowType = (id) => id === 'bruteSword' ? 'brute' : id;
+export const rowArm = (id) => id === 'bruteSword' ? 'sword' : id === 'brute' ? 'maul' : undefined;
+
 /* ---------- ELITE MODIFIERS — variety on top of the base types ----------
    A rolled-in trait that re-skins an ordinary foe into a threat worth noticing:
    SWIFT close fast, VITAL soak punishment, VOLATILE detonate on death. Frequency
@@ -124,6 +140,7 @@ export const ENGAGE = {
   commit: {
     grunt: { lock: 0.26, arc: 30, turn: 7,   whiff: 0.15 },
     brute: { lock: 0.4,  arc: 26, turn: 3.5, whiff: 0.35 },
+    bruteBlade: { lock: 0.22, arc: 65, turn: 4.5, whiff: 0.3 },   // (BRUTE_BLADE: the sweep covers its sides, so only distance clears it)
     pad: 0.4,
   },
 };

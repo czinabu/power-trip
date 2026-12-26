@@ -31,14 +31,14 @@ export const SANDBOX_LEVELS = {
    mid-boss and the hero's end-boss (only one boss at a time). */
 const FOE_NAMES = {
   grunt: 'TROOPER', blaster: 'BLASTER TROOPER', officer: 'OFFICER', lancer: 'PURGE LANCER', phalanx: 'SENTINEL',
-  duelist: 'MAGNAGUARD', acolyte: 'SITH ACOLYTE', brute: 'BRUTE', flyer: 'JET TROOPER', sniper: 'MARKSMAN',
+  duelist: 'MAGNAGUARD', acolyte: 'SITH ACOLYTE', brute: 'BRUTE · MAUL', flyer: 'JET TROOPER', sniper: 'MARKSMAN',
   grenadier: 'GRENADIER', bomber: 'SABOTEUR',
   hound: 'RIDGEBACK HOUND', greathorn: 'GREATHORN', longarm: 'LONGARM',   // (the wild ones: data/beasts.js)
 };
 export const SANDBOX_FOES = [
   ...Object.keys(FOE_NAMES).filter(k => ENEMY_TYPES[k]),
   ...Object.keys(ENEMY_TYPES).filter(k => !FOE_NAMES[k]),
-].map(k => ({ id: k, nm: FOE_NAMES[k] || k.toUpperCase() }))
+].flatMap(k => [{ id: k, nm: FOE_NAMES[k] || k.toUpperCase() }, ...(k === 'brute' ? [{ id: 'bruteSword', nm: 'BRUTE · VIBROSWORD' }] : [])])
  .concat([{ id: 'warbringer', nm: 'WARBRINGER', special: true }, { id: 'boss', nm: { jedi: 'DARTH VEXIS', mando: 'THE IRON MAGISTRATE', trooper: 'THE MARSHAL' }, special: true },
           { id: 'raid', nm: 'DARTH KHAREL', special: true, raid: 'kharel' }]);   // the raid boss (data/raids.js), once Act IV is beaten
 export const SANDBOX_COUNTS = [1, 3, 5];

@@ -42,6 +42,10 @@ export const DUEL_PROFILES = {
              stam: 130, parry: 0.7, elite: true, rally: 0.65, moves: 'niman', finisher: 0.7, footwork: true, side: 0.5 },
 };
 
+/* A BRUTE WITH A VIBROSWORD (data/enemies.js BRUTE_BLADE): planned cuts and short strings on a body that never guards.
+   `open`: it holds no guard line and turns no cut, so your blade lands on it as it does on any brute. */
+export const BRUTE_BLADE_PROFILE = { block: 0, open: true, posture: 90, feint: 0.1, delay: 0.25, chain: 1, counter: 0, thrust: 0, dodge: 0, ramp: true, moves: 'cleave' };
+
 /* SABER DUELLISTS IN FORMS — the acolytes, the magnaguards and every named duellist fight in one of the hero's forms
    at a rank (data/foe-forms.js builds their profile from the keys above). On top of those keys a form adds:
      tire     each of your cuts it blocks costs you this much stamina (Soresu outlasts an attacker)
@@ -315,6 +319,7 @@ export const FOE_CUTS = {
    that closes a string of `finAfter` or more cuts, and only from a foe whose profile has `finisher`. */
 export const FOE_STRINGS = {
   blade:  { cuts: ['diagR', 'flatL', 'overhead', 'diagL'] },                         // the rank and file: a few plain cuts
+  cleave: { cuts: ['flatR', 'flatL', 'diagR', 'flatL'] },                            // a brute's vibrosword: wide sweeps, out and back
   staff:  { cuts: ['flatR', 'flatL', 'overhead', 'sweepLo', 'flatR', 'riseL'], fin: 'spin', finAfter: 2 },   // the magnaguard spins its staff through
   niman:  { cuts: ['diagR', 'riseL', 'flatR', 'overhead', 'diagL', 'sweepLo'], fin: 'spin', finAfter: 2 },   // the acolyte: round the clock
   soresu: { cuts: ['diagR', 'riseR', 'diagL', 'riseL'], fin: 'thrust', finAfter: 2 },  // short cuts that come back to the guard

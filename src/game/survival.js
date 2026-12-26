@@ -100,7 +100,7 @@ function applyMilestone(n, list){
 // THE WARBRINGER — a true MID-BOSS: a wall of HP, a floating health bar, and a signature telegraphed LEAP-SLAM
 // (a tall pounce that quakes the ground where you stood — dash or jump it). Headlines every endless milestone.
 export function spawnChampion(){
-  spawnEnemy('brute', edgeSpawn(0.82, 0.88, 1.8));   // the champion is big: find it a clear patch of the edge
+  spawnEnemy('brute', edgeSpawn(0.82, 0.88, 1.8), { arm: 'maul' });   // the champion is big: find it a clear patch of the edge
   const e = enemies[enemies.length-1]; if (!e) return;
   e.champion = true; e.warbringer = true; e.leapCd = rand(3.5, 5.5);
   initWarbringer(e);                                              // a posture bar and breath, and a longer held overhead (co-op: a taller bar)

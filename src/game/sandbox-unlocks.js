@@ -15,7 +15,7 @@ import { CHAPTERS as ALL_CHAPTERS, chapterOrder, chapterNo, storyMissions } from
 import { LEVELS } from '../data/levels.js';
 import { MISSIONS } from '../data/missions.js';
 import { WILDS, WILD_MISSIONS } from '../data/wilds.js';
-import { ENEMY_TYPES } from '../data/enemies.js';
+import { ENEMY_TYPES, rowType } from '../data/enemies.js';
 import { BEAST_TYPES, BEAST_KIT } from '../data/beasts.js';
 import { SANDBOX_GROUNDS } from '../data/battlemaps.js';
 import { FORMS, STARTING_FORMS } from '../data/forms.js';
@@ -127,7 +127,7 @@ const S = () => scope || refreshSandboxScope();
 export const sandboxIsFull = () => S().full;
 
 // FOES: a regular type, the Warbringer, or 'boss' (the end-boss)
-export const foeOffered = (id) => (BEAST_KIT.in || !BEAST_TYPES[id]) && (S().full || S().foes.has(id) || (id === 'raid' && raidsOpen()));   // (the raid boss: once Act IV is beaten)
+export const foeOffered = (id) => (BEAST_KIT.in || !BEAST_TYPES[id]) && (S().full || S().foes.has(rowType(id)) || (id === 'raid' && raidsOpen()));   // (the raid boss: once Act IV is beaten)
 export const mapOffered = (id) => S().full || S().maps.has(id);
 export const sideOffered = (key) => S().full || S().sides.has(key);   // whose troops (data/factions.js)
 

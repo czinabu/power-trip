@@ -197,7 +197,8 @@ Open the game with `?hitbox` in the URL to draw every foe's hitbox as a wirefram
 Troopers (`FODDER` in `src/data/allies.js`) can turn on a squadmate (`src/allies/squad.js` `foeAllyTarget`) when it is
 `aggroBy` metres closer than the hero, but never more than `aggroShare` of the living fodder at once. A foe on a
 squadmate (`e.onAlly`) skips the hero-only behaviour (attack tokens, officer orders, pincers, stalking, ranged slots)
-and walks straight at its target. Duellists, heavies, champions and bosses never pick a squadmate. While the hero is
+and walks straight at its target. Champions and bosses never pick a squadmate, and a duellist or heavy only turns on a
+Jedi who has gone in on it (`drawBig`, below). While the hero is
 downed, melee foes hold off them and look for the squad instead, so a revive is a race against ranged fire, not a
 foregone death.
 
@@ -205,6 +206,21 @@ foregone death.
 
 `window.GAME.nav` exposes the grid (`NAV`), `navSteer` and `navDist` in the dev console. `NAV.dist[0]` is the
 trooper field and `NAV.dist[1]` the big-body field: walking distance to the hero per cell, row by row from −half.
+
+### How the squad thinks
+
+What a squadmate decides for itself is in `src/allies/minds.js`, every number in `src/data/ally-minds.js`. Orders come
+first; this fills in between them. A squadmate's kind comes from who it is, wherever it joined from:
+
+- **Jedi, the guardian:** whoever threatens the hero first, bolts sent home, detonators thrown back, a body in front of a
+  badly hurt hero. With nobody near to fight for a while it goes further out for a lone gunman.
+- **Mandalorian, the hunter:** a quarry each (jet troopers and marksmen first), a jetpack jump, a short burst of flame.
+- **Trooper, the fire team:** all on one target, moving by turns.
+- **Everyone:** runs from a blast, drops back when hurt, picks up a friend, throws a detonator into a crowd, leads a moving
+  target, and with the last trooper down gives a small hand on a plain big foe (`big`), never a boss or a champion.
+
+The host's browser decides; a co-op guest sees the result through the squad snapshot. `npm run sim:squad` (after a build)
+plays the same fights over and over and prints how long they take and what the squad and the hero lose.
 
 ## Tactics and squad roles
 

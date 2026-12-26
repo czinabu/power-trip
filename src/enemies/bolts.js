@@ -82,6 +82,7 @@ export function fireBolt(pos, dir, speed, dmg, friendly, quiet, src){
   bolts.push(b);
   if (!friendly && src && src.nid != null && hooks.bolt) hooks.bolt(b);   // co-op: the other browser sees it too
   if (!quiet) S.foeShot(pos, foeGun(src, dmg > 20), comesAtMe(pos, b.dir));   // (the hero's, the squad's and a partner's shots play their own gun's sound instead)
+  return b;
 }
 // a shot whose line runs past this hero, near enough to have been meant for them
 function comesAtMe(from, dir){
@@ -206,7 +207,7 @@ export function updateBolts(dt){
       const ah = allySweep(PREV, b.mesh.position, BOLT_R);
       if (ah){
         b.mesh.position.lerpVectors(PREV, b.mesh.position, ah.t);
-        hurtAlly(ah.ally, b.dmg, b.mesh.position); kill = true;
+        hurtAlly(ah.ally, b.dmg, b.mesh.position, b); kill = true;
         boltImpact(b.mesh.position, b.mesh.material.color.getHex(), b.dir); S.boltImpact(b.mesh.position, 'armor');
       }
     }
@@ -414,8 +415,9 @@ export function updateBolts(dt){
 // the trooper's SUPPRESS on a saber duellist: a squadmate's bolt is turned on the blade (harmless: it goes wide), and
 // turning them keeps it standing there (enemies/coverfight.js squadPin). True when it was
 function squadBoltTurned(e, b){
-  if (!b.hold || !e.dp || !e.dp.deflect || !isGuarding(e)) return false;
-  squadPin(e); e.arcFlash = 0.4;
+  if (!(b.hold || b.help) || !e.dp || !e.dp.deflect || !isGuarding(e)) return false;
+  if (b.hold) squadPin(e);   // (help: covering fire of their own accord, allies/minds.js: turned, and that is all)
+  e.arcFlash = 0.4;
   spawnHitSpark(b.mesh.position.clone(), e.t.eye, 0.6); S.deflect(b.mesh.position);
   return true;
 }

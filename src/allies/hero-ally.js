@@ -128,6 +128,8 @@ function heroPush(a, hit){
   note(H, ACT.push);
 }
 
+// the palm alone, thrown at something that isn't a foe (a detonator going back: allies/minds.js)
+export const heroPalm = (a) => { if (a.hb) heroPush(a, null); };
 // a power of its own thrown (the Padawan's: allies/apprentice.js): the palm out, as your push or pull is
 export function heroCast(a, kind = 'push'){
   const H = a.hb;

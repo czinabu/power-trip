@@ -20,6 +20,7 @@ import { SIDE_OUT } from '../../data/hub.js';
 import { growWing } from './growth-kit.js';
 import { buildGrowth } from '../../game/hub-growth.js';
 import { templeFolk } from './tython-folk.js';
+import { lightShaft } from '../sanctum.js';
 import { spot } from '../spots.js';
 
 const pic = (m) => { m.userData.passThrough = true; m.castShadow = false; return m; };   // past the edge: a picture, baked
@@ -104,17 +105,8 @@ function clanBanner(K, M, x, y, z, ry, w, h){
   add(new THREE.ShapeGeometry(sp), gold, 0, h * 0.18, 0.014);
   return grp;
 }
-/* a light SHAFT falling from `from` to `to`: an additive box, bright at the top and gone by the floor (only a picture) */
-function shaft(from, to, w, color, op){
-  const dir = new THREE.Vector3().subVectors(to, from), len = dir.length();
-  const geo = new THREE.BoxGeometry(w, len, w * 0.8, 1, 4, 1), pos = geo.attributes.position, col = [], c = new THREE.Color(color);
-  for (let i = 0; i < pos.count; i++){ const f = Math.pow(Math.min(1, Math.max(0, 0.5 + pos.getY(i) / len)), 1.6) * op; col.push(c.r * f, c.g * f, c.b * f); }
-  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  geo.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize()));
-  geo.translate((from.x + to.x) / 2, (from.y + to.y) / 2, (from.z + to.z) / 2);
-  const m = live(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })));
-  m.renderOrder = 3; shared.arenaGroup.add(m); return m;
-}
+/* a light SHAFT falling from `from` to `to` (world/sanctum.js) */
+const shaft = (from, to, w, color, op) => lightShaft(from, to, w, w * 0.8, color, op);
 
 /* the ROOM: hewn rock walls just past the play square, a pier banded in beskar every `bay` with a brazier at its foot,
    the great doors cut where the wing has them (a beskar frame, the leaves slid back, the hall beyond lit), and a rock

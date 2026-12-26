@@ -57,6 +57,7 @@ export const G = {
   lockMode: 'timed',    // player preference, SABER LOCK: 'timed' (press as each push lands) | 'hold' (hold the button) (data/duel.js lock)
   guardRings: 'fading', // player preference, DUEL CUES: 'fading' (guided: goes as you learn) | 'minimal' (the blades alone) | 'always' (full) (data/guard-rings.js)
   aimHint: true,        // player preference: the Jedi's crosshair turns red on a foe (ui/hud.js); off for a challenge
+  autoStrafe: true,     // player preference: a one on one turns strafe on by itself (player/duel-strafe.js)
   swingMirror: false,   // player preference: flips which way strafe-L/R directional cuts sweep
   saberAssist: 'low',   // player preference: the per-cut saber aim assist, 'low' | 'normal' | 'off' (data/saber-assist.js)
   cutMouse: false,       // player preference: a mouse flick just before a cut picks its angle (off by default: the keys do)

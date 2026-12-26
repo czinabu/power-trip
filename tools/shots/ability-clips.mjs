@@ -33,7 +33,7 @@ export const CLIPS = {
   // ---------------- the Jedi ----------------
   pull:    { hero: 'jedi', stage: 'refuge', secs: 2, kit: ['pull'], foes: [['grunt', 0, 9]], do: [[14, 'tap:c']] },
   grasp:   { hero: 'jedi', stage: 'refuge', secs: 3.4, kit: ['pull'], foes: [['grunt', 0, 6], ['grunt', -4.5, 6.5], ['grunt', -5.6, 5.2]], do: [[8, 'down:c'], [60, 'turn:42:30'], [120, 'up:c'], [124, 'tap:f']], cam: [4.6, 2.3, -4.4], aim: [-1.6, 1.4, 3.4], fov: 44 },
-  jump:    { hero: 'jedi', stage: 'field', secs: 3.2, kit: ['fj'], do: [[0, 'down:w'], [16, 'tap:space'], [34, 'down:space'], [70, 'up:w'], [150, 'up:space']], ...travel },
+  jump:    { hero: 'jedi', stage: 'field', secs: 3.4, kit: ['fj', 'slam'], foes: [['grunt', 0, 15], ['grunt', -1.9, 13.8], ['grunt', -1.7, 16.4]], do: [[0, 'down:w'], [16, 'down:space'], [60, 'up:w'], [104, 'tap:lmb'], [112, 'up:space']], ...travel },   // the leap, and the Dive Strike out of it
   throw:   { hero: 'jedi', stage: 'refuge', secs: 2.4, kit: ['throw'], foes: three, do: [[8, 'down:rmb'], [14, 'tap:lmb'], [24, 'up:rmb']] },
   barrier: { hero: 'jedi', stage: 'refuge', secs: 3, kit: ['barrier'], foes: [['grunt', -0.8, 2.6], ['grunt', 1, 2.8], ['blaster', -2.4, 8, { live: 1 }], ['blaster', 0.4, 9, { live: 1 }], ['blaster', 2.6, 8.4, { live: 1 }]], do: [[14, 'tap:v']], ...far },
   jslam:   { hero: 'jedi', stage: 'refuge', secs: 2.4, kit: ['slam'], foes: [['grunt', -1.4, 5], ['grunt', 0.2, 5.8], ['grunt', 1.6, 5]], do: [[10, 'tap:x']], ...far, follow: [0.4, 0.3] },

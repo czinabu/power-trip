@@ -17,7 +17,7 @@ import { grantStoryPowers, carryPowers } from './progression.js';
 import { resetStory, answer } from './choices.js';
 import { autosave } from './autosave.js';
 import { leanOf } from './profile.js';
-import { setLoadout, setStanceHud } from '../player/jedi/stance.js';
+import { carryForms, setStanceHud } from '../player/jedi/stance.js';
 import { carriedLoadout } from './meditation.js';
 import { zoneFork } from './zone-gate.js';
 import { setKit } from './armory.js';
@@ -78,7 +78,7 @@ export function veteranKit(fresh){
     checkUnlocks();
     carryPowers();
     grantStoryPowers();
-    if (G.hero === 'jedi'){ setLoadout(carriedLoadout()); setStanceHud(); }
+    if (G.hero === 'jedi'){ carryForms(carriedLoadout()); setStanceHud(); }
     if (G.hero === 'mando') setKit(bestKit());
     if (fresh){ G.skillPoints = (G.skillPoints || 0) + VETERAN.points; G.gateKitDue = true; }   // (spent on the upgrade page as the first fight starts: game/campaign.js showCard)
   } finally { G.kitQuiet = was; }

@@ -29,7 +29,7 @@ import { missionKit } from './armory.js';
 import { tickArmory, clearArmory, armoryPending } from '../ui/armory-ui.js';
 import { setHero } from '../player/hero.js';
 import { playerPos, maxHp, maxStam } from '../player/helpers.js';
-import { setStanceHud, switchStance, setLoadout } from '../player/jedi/stance.js';
+import { setStanceHud, switchStance, carryForms } from '../player/jedi/stance.js';
 import { spawnEnemy } from '../enemies/spawn.js';
 import { damageEnemy } from '../enemies/damage.js';
 import { spawnBoss } from '../boss/boss.js';
@@ -47,6 +47,7 @@ import { zoneReached, storyCarries, loneMission, zoneFork, zoneDepth } from './z
 import { STANCES, stanceUnlocked } from '../data/stances.js';
 import { queueAbilityCards, tickAbilityCards, clearAbilityCards, hasAbilityCard, abilityChoicePending, abilityCardsPending } from '../ui/ability-card.js';
 import { queueForceToast, tickForceToast, clearForceToast, forceToastHolds } from '../ui/force-toast.js';
+import { pickList, CARRY_KEY } from './equipped.js';
 import { queueMeditation, formsTaught, carriedLoadout, tickMeditation, clearMeditation, openFormsWindow, tickFormsWindow, meditationPending } from './meditation.js';
 import { chapterOrder, storyHero } from '../data/campaign.js';
 import { openSkillTree } from '../ui/store-ui.js';
@@ -373,7 +374,7 @@ export function checkUnlocks(bannerDelay, closing){
     if (G.forceLevel > was && !G.sandbox && !G.training && !G.hub){ forceUp = G.forceLevel; forceWas = was; }
     // FORM VII comes along too: the one this Jedi kept, or, with none on record, the one just picked for this mission
     if (carry && !G.formFork){
-      const f = zoneFork() || (loneMission() && (G.missionForms || []).find(id => id && FORMS[id].fork && zoneReached({ form: true, key: id })));
+      const f = zoneFork() || (loneMission() && (pickList(CARRY_KEY) || []).find(id => id && FORMS[id].fork && zoneReached({ form: true, key: id })));
       if (f){ G.formFork = f; (G.stanceUnlocked = G.stanceUnlocked || {})[f] = true; }
     }
     for (const u of JEDI_AUTO){
@@ -391,12 +392,7 @@ export function checkUnlocks(bannerDelay, closing){
   if (G.hero === 'mando' && G.mission && G.chapter < 0) missionKit();
   // a mission's forms come with its kit, already in hand: slot the best of them (no meditation, no fanfare)
   if (!isGunner() && G.mission && G.chapter < 0){
-    if (G.missionForms){   // chosen before the fight (ui/forms-ui.js): the mission hands them over
-      G.stanceUnlocked = G.stanceUnlocked || {};
-      // (picked from what the story has opened: a form this hero's own story hasn't taught stays out, game/zone-gate.js)
-      const picked = G.missionForms.map(id => id && stanceUnlocked(id) ? id : null);
-      setLoadout(picked.some(Boolean) ? picked : carriedLoadout());
-    } else setLoadout(carriedLoadout());
+    carryForms(carriedLoadout());   // (chosen before the fight, ui/forms-ui.js, or anywhere since: game/equipped.js)
   }
   if (G.training || (G.mission && G.chapter < 0) || G.sandbox || G.hub || G.kitQuiet) return;   // (and a veteran's kit, handed over at once in Act IV: game/gate.js)   // (the temple: no fanfare either) the training grounds teach the starting kit, a mission and the sandbox hand out their kit up front: no fanfare
   // the Force Level rose (ui/force-toast.js): FORCE LEVEL N across the screen with a Force pulse round the hero, in play.

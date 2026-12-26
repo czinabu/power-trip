@@ -2,6 +2,7 @@
 // Lightsaber stance switching, the three-slot form loadout, and the stance HUD.
 
 import { STANCES, stanceUnlocked } from '../../data/stances.js';
+import { formInHand, rememberThree, rememberHand } from '../../game/equipped.js';
 import { FORMS, LOADOUT_SLOTS, cleanLoadout, otherVariant, isStaff, isDual } from '../../data/forms.js';
 import { sfx, S } from '../../audio/sfx.js';
 import { V3 } from '../../utils.js';
@@ -77,6 +78,12 @@ export function setLoadout(list){
   }
   setStanceHud();
 }
+// a mode starts with the three this Jedi carries, in the form they last held (game/equipped.js)
+export function carryForms(list){
+  setLoadout(list);
+  const hand = formInHand();
+  if (hand && G.loadout.includes(hand) && stanceUnlocked(hand)) switchStance(hand, true);
+}
 // keys 1 / 2 / 3: the form in that slot (an empty slot does nothing)
 export function switchSlot(i){ const id = G.loadout[i]; if (id) switchStance(id); }
 // the mouse wheel: the next earned form along the slots, wrapping round
@@ -97,7 +104,7 @@ export function swapVariant(){
   if (!other) return false;
   const next = G.loadout.slice(); next[next.indexOf(G.stance)] = other;
   G.loadout = cleanLoadout(next);
-  G.stanceCd = 0; switchStance(other);
+  G.stanceCd = 0; switchStance(other); rememberThree();
   return true;
 }
 
@@ -143,6 +150,7 @@ export function switchStance(id, silent){
   if (!silent){ if (!lit) reigniteBlade(); startSwitch(); }   // snap-hiss: the blade re-ignites in the new form's colour and turns into its guard
   setStanceHud();
   if (!silent){
+    rememberHand();   // (the player's own change: the next mode starts in it)
     const pp = playerPos();
     burst(V3(pp.x, 1.6, pp.z), st.blade, 10, 4, 3);
     floater(pp, st.name, hex(st.blade), 'minor');

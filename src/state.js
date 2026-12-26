@@ -51,7 +51,6 @@ export const G = {
   skillSelect: false, skillPoints: 0, skillSpent: 0,   // between-wave skill-tree pause
   saberGrip: 'regular',   // player preference: 'regular' or 'reverse' lightsaber grip (visual only)
   formFork: null,        // this run's Form VII: 'juyo' or 'vaapad' once chosen (game/meditation.js)
-  missionForms: null,    // the three forms chosen before a mission (ui/forms-ui.js)
   duelFocus: 'on',       // player preference: the lock button locks on ('on') or does nothing ('off'); nothing locks on by itself (player/lockon.js)
   strafeMode: 'toggle',  // player preference: ALT strafe is a 'toggle' (press on, press off) or a 'hold' (player/strafe.js)
   lockMode: 'timed',    // player preference, SABER LOCK: 'timed' (press as each push lands) | 'hold' (hold the button) (data/duel.js lock)

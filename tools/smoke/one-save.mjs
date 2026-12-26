@@ -5,6 +5,8 @@
 //   · survival, a lone mission, an open zone, the hub, the sandbox and the training grounds agree on the Force Level, the
 //     powers, the forms, the ranks and the three carried; a mission's own grant never adds the side not taken
 //   · a rank and part-way practice earned in one mode are there in the next, after a reload, and in the campaign run
+//   · the three forms equipped, the one in hand and the powers chosen are the same going into and out of every mode, after a
+//     change made inside any of them and after a reload; the training's lessons and a power tried in the sandbox change nothing
 //   · the campaign still teaches powers, forms and the Force Level chapter by chapter
 //   · the Mando's and the trooper's picks come along the same way, with no clone called into the hub
 //   · another save file has none of it
@@ -48,14 +50,14 @@ await page.addInitScript(([DONE, jedi, mando, trooper]) => {
   run({ unlocked: { medic: true, breach: true, launcher: true }, weapon: 'rifle' })]);
 await boot();
 
-const start = { survival: () => GAME.startEndless(), mission: () => { GAME.G.missionForms = null; GAME.G.missionKit = null; GAME.startMission('holdfast'); }, zone: () => GAME.zone.startZone('jedha'),
+const start = { survival: () => GAME.startEndless(), mission: () => { GAME.G.missionKit = null; GAME.startMission('holdfast'); }, zone: () => GAME.zone.startZone('jedha'),
   hub: () => GAME.hub.startHub(), sandbox: () => GAME.startSandbox(), training: () => GAME.startTutorial() };
 async function enter(mode, hero = 'jedi'){
   await page.evaluate((h) => { const G = GAME.G; G.hero = h; GAME.setHero(h); G.mode = 'play'; G.paused = false; G.chapter = -1; document.getElementById('overlay').style.display = 'none'; }, hero);
   await page.evaluate(start[mode]);
   await page.evaluate(() => { GAME.G.mode = 'play'; GAME.G.paused = false; });
   return page.evaluate(() => { const G = GAME.G, on = (o) => Object.keys(o || {}).filter(k => o[k]).sort();
-    return { powers: on(G.unlocked), forms: on(G.stanceUnlocked), three: G.loadout.slice(), lv: GAME.force.forceLevel(), makashi: GAME.force.formRank('makashi'), soresu: GAME.force.formRank('soresu'),
+    return { powers: on(G.unlocked), forms: on(G.stanceUnlocked), three: G.loadout.slice(), hand: G.stance, lv: GAME.force.forceLevel(), makashi: GAME.force.formRank('makashi'), soresu: GAME.force.formRank('soresu'),
              power: { ...G.mastery }, use: { ...G.masteryUse }, formUse: { ...G.formUse }, grip: !!GAME.player.up.graspMulti, weapon: GAME.player.weapon, allies: GAME.squad.allies.length, dark: !!GAME.player.up.darksaber }; });
 }
 const own = (k) => ['pull', 'barrier', 'mend', 'repulse'].every(p => k.powers.includes(p)) && !['throw', 'slam', 'judge'].some(p => k.powers.includes(p));
@@ -86,6 +88,54 @@ check(!(k.formUse.niman > 0), 'the training grounds still earn nothing');
 await boot();
 k = await enter('hub');
 check(k.soresu === 1 && k.power.barrier === 1 && k.use.mend === 1, 'and after the game is closed and opened again');
+
+// WHAT IS EQUIPPED, both ways: change it in one mode with the player's own controls, and find it in every other
+const slots = (three, how = 'page') => page.evaluate(([three, how]) => {   // (between waves the Forms page: ui/forms-ui.js)
+  if (how === 'page') GAME.equipped.pick(three); else for (let i = 0; i < 3; i++) for (let n = 0; n < 12 && GAME.G.loadout[i] !== three[i]; n++) GAME.cycleSandboxSlot(i); }, [three, how]);
+const hold = (i) => page.evaluate((i) => { GAME.G.stanceCd = 0; GAME.equipped.switchSlot(i); }, i);
+const swap = () => page.evaluate(() => { GAME.G.stanceCd = 0; return GAME.equipped.swapVariant(); });
+const resume = async (over = {}) => {
+  await page.evaluate((r) => { const G = GAME.G; G.hero = 'jedi'; GAME.setHero('jedi'); G.resumeRun = r; GAME.resumeRun(); G.mode = 'play'; G.paused = false; }, run({ hero: 'jedi', chapter: 6, chapterId: 'lothal', loadout: ['shiicho', 'makashi', 'soresu'], stance: 'makashi',
+    unlocked: { push: true, pull: true, barrier: true }, stanceUnlocked: { makashi: true, soresu: true, ataru: true, djemso: true, shien: true, niman: true }, ...over }));
+  return page.evaluate(() => ({ three: GAME.G.loadout.slice(), hand: GAME.G.stance }));
+};
+const same = async (three, hand, from, modes = ['survival', 'mission', 'zone', 'hub', 'sandbox']) => {
+  for (const m of modes){ const k = m === 'campaign' ? await resume() : await enter(m); check(k.three.join() === three && k.hand === hand, from + ' -> ' + m + ': ' + three + ', ' + hand + ' in hand ' + JSON.stringify([k.three, k.hand])); }
+};
+const ALL = ['survival', 'mission', 'zone', 'hub', 'sandbox', 'campaign'];
+await enter('survival'); await slots(['ataru', 'djemso', 'soresu']); await hold(1);
+await same('ataru,djemso,soresu', 'djemso', 'changed in survival', ALL);
+await enter('mission'); await swap();   // G: Djem So for Shien, in the middle of a mission
+await same('ataru,shien,soresu', 'shien', 'swapped in a mission', ALL);
+await enter('sandbox'); await slots(['makashi', 'niman', 'soresu'], 'sandbox'); await hold(2);
+await same('makashi,niman,soresu', 'soresu', 'changed in the sandbox', ALL);
+await enter('hub'); await hold(0);
+await same('makashi,niman,soresu', 'makashi', 'changed in the hub', ALL);
+await enter('zone'); await hold(1);
+await same('makashi,niman,soresu', 'niman', 'changed in a zone', ALL);
+await resume(); await slots(['soresu', 'ataru', 'makashi']); await hold(1);
+await same('soresu,ataru,makashi', 'ataru', 'changed in the campaign', ALL);
+await enter('training'); await hold(1);
+await boot();
+await same('soresu,ataru,makashi', 'ataru', 'after training and a reload', ALL);
+await enter('sandbox'); await slots(['soresu', null, 'makashi'], 'sandbox'); await hold(0);
+await same('soresu,,makashi', 'soresu', 'a slot emptied on purpose', ALL);
+await enter('survival'); await slots(['soresu', 'vaapad', 'makashi']); await hold(1);
+{ const k = await resume(); check(!k.three.includes('vaapad') && k.three[0] === 'soresu' && k.three[2] === 'makashi' && k.three.includes(k.hand), 'a campaign run never slots a form it has not learned ' + JSON.stringify(k)); }
+await same('soresu,vaapad,makashi', 'vaapad', 'and it is still there elsewhere', ['hub', 'mission']);
+// the powers chosen: the sandbox opens with them, and what is tried there stays there
+let sb = await enter('sandbox');
+check(own(sb), 'the sandbox opens with the powers this save chose ' + JSON.stringify(sb.powers));
+await page.evaluate(() => { GAME.setSandboxKit('judge', true); GAME.setSandboxKit('throw', true); });
+for (const m of ['survival', 'mission', 'hub', 'sandbox']) check(own(await enter(m)), m + ': the same chosen powers after trying others in the sandbox');
+await resume({ unlocked: { push: true, pull: true, throw: true } });
+for (const m of ['survival', 'hub', 'sandbox']){ sb = await enter(m); check(sb.powers.includes('throw') && !sb.powers.includes('barrier'), m + ': a loaded run that chose Saber Throw brings that choice along ' + JSON.stringify(sb.powers)); }
+await resume();
+// a save slot keeps what was equipped as it was made
+await enter('hub'); await page.evaluate(() => { GAME.G.hero = 'jedi'; GAME.saves.writeSlot(0); });
+await enter('survival'); await slots(['niman', 'ataru', 'soresu']); await hold(0);
+await page.evaluate(() => GAME.saves.loadSlotProgress(GAME.saves.readSlot(0)));
+await same('soresu,vaapad,makashi', 'vaapad', 'a loaded slot', ['hub']);
 
 // THE CAMPAIGN: the practice comes along, the teaching stays the story's
 await page.evaluate(() => { GAME.G.hero = 'jedi'; GAME.setHero('jedi'); GAME.G.resumeRun = null; GAME.startCampaign(); });

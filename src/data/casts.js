@@ -93,4 +93,8 @@ export const CASTS = {
   // the weapon hand while its saber is away: held out, open, for the blade to come home to; and the give in it as it lands.
   // `rest`: the other hand, with no hilt to hold, down at his side
   await: { t: 0.18, rest: { h: [0.34, -0.8, 0.12], e: [0.5, -0.2, -0.8] }, h: [0.26, -0.16, 0.88], e: [0.5, -0.85, -0.1], wr: -0.35, yaw: -0.22, catch: { time: 0.22, back: 0.4, yaw: 0.3 } },
+  // ...and while it circles him (Sera Quill's: player/teachings/jedi.js), the hand that threw it held right out, palm up and
+  // open, keeping it turning. `turn`: the forearm rolled over (rad) · `follow` how far the hand drifts after the blade
+  // round him, `bob` how it rides (arm's lengths) · on the run the other arm keeps the stride
+  guide: { h: [0.2, -0.2, 0.92], e: [0.35, -0.9, -0.15], wr: 0.1, turn: 1.95, follow: 0.06, bob: 0.015 },
 };

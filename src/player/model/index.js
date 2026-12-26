@@ -171,8 +171,8 @@ function dress(R, S, hero, PARTS, player){
   };
   /* the new body's own outfit (model/body.js): when Blender has armour for this hero, the code-built armour of the
      body slots is left out (all but what hangs off the hands and feet: gloves and boots) and Blender's goes on */
-  // (a piece made for one slot goes on only with the variants it names; a variant with none stays code-built)
-  const meets = w => { if (!w) return true; const no = w[0] === '!', [slot, v] = w.replace('!', '').split('-'); return v.split('+').includes(hero.parts[slot]) !== no; };
+  // (a piece made for one slot goes on only with the variants it names; a variant with none stays code-built. Two tests are joined by &)
+  const meets = w => !w || w.split('&').every(w => { const no = w[0] === '!', [slot, v] = w.replace('!', '').split('-'); return v.split('+').includes(hero.parts[slot]) !== no; });
   // (under a raised hood long hair is swept back out of the way: its fall would come through the cloth. And a beard is
   // tucked away under the shadow's veil)
   const worn = { ...hero.parts };

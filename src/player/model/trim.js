@@ -52,6 +52,11 @@ const bone = {   // the mythosaur's skull, for the cape: half of it, mirrored
 const both = (g, pts, c) => { poly(g, pts, c); poly(g, pts.map(([x, y]) => [-x, y]), c); };
 
 const PATTERNS = {
+  /* a plain hem, on any cloth that wears no other: the turned edge and the thread that holds it, in the cloth's own colour */
+  sewn: { foot: 0.0, tall: 0.036, each: 0.1, side: 1, own: 1, draw: g => {
+    rect(g, 0, 176, W, 13, '#0a0'); rect(g, 0, 189, W, 9, '#004');
+    for (let i = 0; i < 6; i++) rect(g, 14 + i * W / 6, 112, 52, 22, '#0c0');
+  } },
   /* the Jedi's */
   band: { foot: 0.022, tall: 0.1, each: 0.2, side: 1, draw: g => { rect(g, 0, 78, W, 100); rect(g, 0, 24, W, 22); rect(g, 0, 210, W, 22); } },
   key: { foot: 0.02, tall: 0.12, each: 0.24, side: 1, draw: g => {
@@ -189,16 +194,17 @@ function measure(C, both){
    of its own here, since no two pieces are the same width); color: the material whose colour the trim takes. `scale`:
    smaller on a small piece (a tabard's tail); `sides` false: none up its sides, whatever the pattern says; `both`: on both
    its faces (a banner); `over`: more for the cloth's material (styles.js mat) */
+const SEWN = { robetrim: ['plain', 'none'], capetrim: ['plain', 'none'], kamatrim: ['plain'] };   // (what each slot calls bare cloth)
 let _n = 0;
 export function wearTrim(k, C, slot, key, color, { scale = 1, sides = true, both = false, over = {} } = {}){
-  const id = trimOf(k.parts, slot);
+  const id = trimOf(k.parts, slot) || (SEWN[slot] && typeof document !== 'undefined' && SEWN[slot].includes(k.parts[slot] || 'plain') ? 'sewn' : null);
   if (!id) return C;
   if (key) C.mesh.material = k.mat(key, { ...(C.mesh.geometry.attributes.color ? { paint: 1 } : {}), ...over, trim: ++_n });
   return putTrim(C, id, k.mat(color).color, scale, sides, both);
 }
 function putTrim(C, id, color, scale, sides, both){
   const P = PATTERNS[id], m = C.mesh.material, half = measure(C, both), E = P.emblem;
-  const tex = picture(id), col = P.col != null ? new THREE.Color(P.col) : color;
+  const tex = picture(id), col = P.own ? m.color : P.col != null ? new THREE.Color(P.col) : color;
   // (a whole number of repeats from side to side, so both ends finish alike)
   const each = 2 * half / Math.max(1, Math.round(2 * half / (P.each * scale)));
   const U = { uTrimMap: { value: tex }, uTrimCol: { value: col },

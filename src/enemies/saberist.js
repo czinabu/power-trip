@@ -98,6 +98,7 @@ function buildRobed(k, t, L, H){
   if (!L.cloak && L.armour !== 'warden') parts.push('backpouch');   // (a cape would lie through it)
   if (L.armour) parts.push('plates', ...(jedi ? [] : ['ribs']));   // (a Jedi's tabard lies where they would)
   if (L.armour && L.armour !== 'warden') parts.push('bells');
+  if (L.armour === 'general') parts.push('edges');
   if (L.cloak && !robed || lord) H.cape(k, lord ? LORD_CAPE(w) : [[-0.27*w,0],[0.27*w,0],[0.4*w,-1.44],[0.14,-1.55],[-0.14,-1.55],[-0.4*w,-1.44]], [0, lord ? 1.86 : 1.8, lord ? -0.27 : -0.2], 0.07, 0.014, 'cloth', lord ? { skirted: 0.22 } : {});
   if (L.armour === 'warden'){
     wardenPlates(kb, w, true);
@@ -107,8 +108,8 @@ function buildRobed(k, t, L, H){
   H.sideArm(k, 1, -1, [-0.3, 0, 0.06], { bend: -0.5, elbow: 'elbowOff' });
   H.weaponArm(k, t, 1);
   head(k, t, L, f, H);
-  const steel = L.armour === 'general' && { pec: 'steel', ribs: 'steel', blade: 'steel', spine: 'steel', bell: 'steel', guard: 'steel' };
-  H.dress(k, 'robe', parts, (key, P) => (steel && steel[P.name.replace(/[LR]$/, '')]) || (P.name === 'throat' && !jedi ? false : null), B);
+  const steel = L.armour === 'general' && { pec: 'steel', ribs: 'steel', blade: 'steel', spine: 'steel', bell: 'steel', lame: 'steel', guard: 'steel', plate0film: 'steel', plate3film: 'steel', plate1: 'steel' };
+  H.dress(k, 'robe', parts, (key, P) => (steel && steel[P.name.replace(/[LR]1?$/, '')]) || (P.name === 'throat' && !jedi ? false : null), B);
 }
 
 // trousers into tall boots; the Jedi's boots a shade lighter than the Sith's

@@ -397,7 +397,7 @@ for s, x in SIDES:
     c, n = BS.near(S.point(0.4, 1.2, 0.12)); u = n.cross(S.ax).normalized()
     file(f'jedi__trim__lbuckle{s}__legs-boots', box((0, 0, 0), (0.03, 0.036, 0.01), 0.003).moved(lambda p: c + n * (0.01 + p.z) + S.ax * p.y + u * p.x), weight='plate', ink=0.3)
 
-for part in ('jedi_extras.py', 'jedi_robe.py'): exec(open(os.path.join(HERE, part)).read())
+for part in ('jedi_extras.py', 'jedi_robe.py', 'jedi_detail.py'): exec(open(os.path.join(HERE, part)).read())
 
 if __name__ == '__main__':      # (prizes_jedi.py borrows everything above)
     bake_shadow(reach=0.09, rays=22, floor=0.56)

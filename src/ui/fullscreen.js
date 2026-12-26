@@ -10,8 +10,28 @@ export const fullscreenSupported = !!(document.fullscreenEnabled || document.web
 function wantFullscreen(){ try { return localStorage.getItem(PREF) !== '0'; } catch(e){ return true; } }
 function setWant(on){ try { localStorage.setItem(PREF, on ? '1' : '0'); } catch(e){} }
 
+/* THE WAY IN AND OUT TAKES A MOMENT, and the page has to be free for it: held by a level being built, it keeps the size it had
+   and the browser's own grey shows round it until the build is done (Firefox). So whoever is about to hold the page waits
+   for fullscreenSettled() first: the browser's answer, then the page in its new size (or SIZED ms: a window already as big as
+   the screen never changes size), and never longer than LONGEST ms. With no change under way it is over at once. */
+const LONGEST = 2000, SIZED = 350;
+let changing = null;
+function changes(){
+  let told, sized, w = innerWidth, h = innerHeight;
+  const events = ['fullscreenchange', 'webkitfullscreenchange', 'fullscreenerror', 'webkitfullscreenerror'];
+  const answer = new Promise(r => { told = r; events.forEach(e => document.addEventListener(e, told)); });
+  const size = new Promise(r => { sized = () => { if (innerWidth !== w || innerHeight !== h) r(); }; addEventListener('resize', sized); });
+  const wait = (ms) => new Promise(r => setTimeout(r, ms));
+  const mine = changing = Promise.race([answer.then(() => fsEl() ? Promise.race([size, wait(SIZED)]) : wait(60)), wait(LONGEST)]).then(() => {
+    events.forEach(e => document.removeEventListener(e, told)); removeEventListener('resize', sized);
+    if (changing === mine) changing = null;
+  });
+}
+export const fullscreenSettled = async () => { while (changing) await changing; };
+
 function enter(){
   const root = document.documentElement;
+  changes();
   try {
     const p = (root.requestFullscreen || root.webkitRequestFullscreen).call(root, { navigationUI: 'hide' });
     if (p && p.catch) p.catch(refused);
@@ -31,7 +51,7 @@ function refused(){
 export function enterFullscreenIfWanted(){ if (fullscreenSupported && wantFullscreen() && !fsEl()) enter(); }
 export function toggleFullscreen(){
   if (fsEl()){
-    setWant(false);
+    setWant(false); changes();
     try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch(err){}
   } else { setWant(true); enter(); }
 }

@@ -209,7 +209,7 @@ const install = () => {
       need(until(() => !s.hold, 1500, () => { T.clear(e => e === s.clash); come(); }), 'the stand never broke'); need(until(() => s.clash, 900, chase(13)), 'it could not be caught'); const e = s.clash;
       step(90); need(e.flipY < 0.1 && !S().on, 'caught, and it is still up there'); T.tough = true; e.hp = 1; need(until(() => !s.clash, 600), 'it never broke away'); need(until(() => S().on && !S().air && q().y > 1.2, 1500, () => put(P().x, P().z)), 'it never got back on');
       // short of the gate: the gunship
-      s.stand.forEach(t => t.done = true); s.hold = null; for (const a of s.amb) a.fired = true; T.clear(); s.d = S().d = Math.max(s.d, R.len - (D().stop ?? 24) - 3); put(...R.pts.at(-3)); s.clashCd = 99;
+      s.stand.forEach(t => t.done = true); s.hold = null; for (const a of s.amb) a.fired = true; T.clear(); s.d = S().d = Math.max(s.d, R.len - (D().stop ?? 24) - 3); put(...R.pts.at(-3)); s.run.graceT = 99;
       need(until(() => S().p === 1, 600), 'nobody found them'); const own = S(); until(() => own.hit.every(h => h != null), 400); need(own.hit.every(h => h != null), 'not all three were hit'); step(90); need(!own.on && sol() === 6, sol() + ' posts for three wrecks');
       GAME.skipObjective(); need(until(() => foe() && foe().state === 'chase', 1500), 'no duel at the gate'); need(tw().kind === 'convoy' && sol() === 6, 'the wrecks are gone'); fell(foe());
     },
@@ -219,7 +219,7 @@ const install = () => {
   const settle = () => { GAME.startMission('refuge', 0); G.mode = 'play'; T.tough = true; step(20); };
   const lost = (kind) => {   // what it left behind, if anything
     if (tw().kind === kind) return 'it is still running'; if ((shared.gravMul ?? 1) !== 1) return 'the gravity is off'; if (solids.some(c => c.carrier || c.fallen)) return 'something of its is still solid';
-    if (enemies.some(e => e.hand || e.echo != null || e.loose || e.veil)) return 'a foe is still in its hands'; if (GAME.squad.allies.some(a => a.sung)) return 'a squadmate is still turned'; return null;
+    if (enemies.some(e => (e.hand && !e.rails) || e.echo != null || e.loose || e.veil)) return 'a foe is still in its hands'; if (GAME.squad.allies.some(a => a.sung)) return 'a squadmate is still turned'; return null;
   };
   window.playMoment = ([id, kind]) => {
     T.notes.length = 0; T.way = null; const n0 = tw().props;

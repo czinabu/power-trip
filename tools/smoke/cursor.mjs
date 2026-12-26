@@ -24,8 +24,9 @@ for (const hero of (process.env.HEROES || 'jedi,mando,trooper').split(',')){
     localStorage.setItem('jpt_quality', 'low'); localStorage.setItem('sw_fullscreen', '0'); localStorage.setItem('sw_asktrain', '1'); localStorage.setItem('sw_hero', h);
     navigator.getGamepads = () => [];
     window.__locks = 0; document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement) window.__locks++; }, true);
+    window.__given = 0;   // (requests the browser said yes to. On a slow machine a mouse move can let a lock go before its pointerlockchange has run, which then finds no lock)
     const ask = Element.prototype.requestPointerLock;
-    Element.prototype.requestPointerLock = function(...a){ return new Promise((ok, no) => setTimeout(() => Promise.resolve(ask.apply(this, a)).then(ok, no), LATE)); };
+    Element.prototype.requestPointerLock = function(...a){ return new Promise((ok, no) => setTimeout(() => Promise.resolve(ask.apply(this, a)).then((v) => { window.__given++; ok(v); }, no), LATE)); };
   }, [hero, LATE]);
   const locked = () => page.evaluate(() => !!document.pointerLockElement);
   const until = (fn, arg, ms = 60000) => page.waitForFunction(fn, arg, { timeout: ms, polling: 100 });
@@ -40,11 +41,11 @@ for (const hero of (process.env.HEROES || 'jedi,mando,trooper').split(',')){
     await until(() => document.querySelector('#chapcard.open [data-go]'));
     // the same click closes the card and opens the upgrade page, as a chapter's close does a frame apart
     await page.evaluate(() => {
-      const { G } = GAME; G.skillPoints = 2; window.__locks = 0;
+      const { G } = GAME; G.skillPoints = 2; window.__given = 0;
       document.querySelector('#chapcard.open [data-go]').addEventListener('click', () => { window.__opened = GAME.openSkillTree(); });
     });
     await page.click('#chapcard.open [data-go]');
-    await until(() => window.__locks > 0, null, 15000);   // (the late lock did land)
+    await until(() => window.__given > 0, null, 15000);   // (the late lock did land)
     await page.waitForTimeout(1500);
     check(await page.evaluate(() => window.__opened && document.getElementById('skilltree').style.display === 'flex'), 'the upgrade page is not up');
     check(!await locked(), 'the cursor is locked behind the upgrade page');

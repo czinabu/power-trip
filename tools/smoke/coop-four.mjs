@@ -25,6 +25,11 @@ async function open(name){
     try { localStorage.setItem('jpt_quality', 'low'); localStorage.setItem('sw_fullscreen', '0'); localStorage.setItem('sw_asktrain', '1');
           localStorage.setItem('sw_camp_jedi', '1'); localStorage.setItem('sw_camp_mando', '1'); } catch(e){}   // Survival unlocked
     Element.prototype.requestPointerLock = function(){ return Promise.reject(new DOMException('smoke test', 'NotSupportedError')); };
+    // messages a test can hold back (window.holding: which ones). In place before the game connects: in Chromium before 149
+    // webrtc-adapter keeps each channel's own copy of send, so one swapped in later is never called
+    const send = RTCDataChannel.prototype.send, held = [];
+    RTCDataChannel.prototype.send = function(x){ if (window.holding && window.holding(x)) held.push([this, x]); else send.call(this, x); };
+    window.letGo = () => { window.holding = null; for (const [c, x] of held) send.call(c, x); return held.splice(0).length; };
   });
   // four pages share the runner's CPU, and the three already open keep rendering their menus: the last one can take well
   // over the default 30 s to load the 5 MB game, so give each its own longer allowance
@@ -118,9 +123,8 @@ try {
   // late have to end in the same lines as the rest. Everything else it sends goes through, so the others know it has fallen)
   await guests[1].evaluate(() => {
     GAME.commend.deed('hurt', 5000);   // (and theirs is the line the other two would take)
-    const send = RTCDataChannel.prototype.send, held = [], text = (x) => typeof x === 'string' ? x : new TextDecoder('latin1').decode(x);
-    RTCDataChannel.prototype.send = function(x){ if (!(x instanceof Blob) && text(x).includes('deeds')) held.push([this, x]); else send.call(this, x); };
-    window.letGo = () => { RTCDataChannel.prototype.send = send; for (const [c, x] of held) send.call(c, x); return held.length; };
+    const text = (x) => typeof x === 'string' ? x : new TextDecoder('latin1').decode(x);
+    window.holding = (x) => !(x instanceof Blob) && text(x).includes('deeds');
   });
   // (it only counts as a shared run after 5 s of the game's clock side by side, which takes minutes on a slow runner)
   for (const page of left) await waitGame(page, () => [0, 1, 2].every(s => s === GAME.coopNet.slot || GAME.commend.tallyNow().with.get(s) > 5.2), null, { what: 'five seconds in the fight together' });

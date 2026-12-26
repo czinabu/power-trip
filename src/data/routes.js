@@ -11,7 +11,7 @@
 
 import { FRONTS } from './front.js';
 
-/* no routes here: the long chase (it's a route already), the Jedi's dojo (an open floor to spar on), the hubs and the hero ships, the open zones */
+/* no routes here: the long chase (it's a route already), the speeders' road (a level with `ride`), the Jedi's dojo (an open floor to spar on), the hubs and the hero ships, the open zones */
 export const NO_ROUTES = { layouts: ['pursuit', 'dojo'], names: /^(ty|km|mf|sh|zo)[A-Z]/ };
 
 export const STOPS = {

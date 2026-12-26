@@ -34,7 +34,8 @@ jobs:
           - { name: cutscenes and results, suites: 'smoke:cutscenes smoke:payoff smoke:front smoke:keepsakes' }
           - { name: maps, suites: 'smoke:maps smoke:journey smoke:endings smoke:moments smoke:speeder' }
           - { name: story and camera, suites: 'smoke:closes smoke:rook smoke:camera smoke:photo smoke:routes smoke:assignments' }
-          - { name: collision and saves, suites: 'smoke:collision smoke:files smoke:menus smoke:cursor smoke:settings smoke:crash smoke:hud smoke:prizes' }
+          - { name: collision and saves, suites: 'smoke:collision smoke:files smoke:prizes' }
+          - { name: menus and settings, suites: 'smoke:menus smoke:cursor smoke:settings smoke:crash smoke:hud' }
     name: ${{ matrix.name }}
     steps:
       - uses: actions/checkout@v4

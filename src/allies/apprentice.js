@@ -35,8 +35,11 @@ import { APPRENTICES, APPRENTICE_XP, APPRENTICE_POST, APPRENTICE_TALK } from '..
 import { FORMS } from '../data/forms.js';
 import { TREES, JEDI_TREE } from '../data/profile.js';
 import { HUBS, hubOf } from '../data/hub.js';
+import { SIDE_BY_ID } from '../data/side-quests.js';
 import { chapterOrder } from '../data/campaign.js';
-import { profileOf, apprenticeOf, saveProfile, rankIndex, sideWon, leanOf, onRankGain } from '../game/profile.js';
+import { apprenticeOf, saveProfile, rankIndex, sideWon, leanOf, onRankGain, track } from '../game/profile.js';
+import { heroCleared, chapterLock, sideLock } from '../game/zone-gate.js';
+import { payOpened } from '../game/payoff.js';
 import { upToast } from '../game/upgrades.js';
 import { net, connected } from '../net/session.js';
 
@@ -56,8 +59,8 @@ export function apprenticeMet(hero = G.hero){
   const D = apprenticeDef(hero), st = apprenticeOf(hero);
   if (!D) return false;
   if (st.met) return true;
-  const m = D.meet, p = profileOf(hero);
-  const ok = (m.side && sideWon(m.side, hero)) || (m.chapter && p.cleared && p.cleared[m.chapter]) || (m.rank != null && rankIndex(hero) >= m.rank);
+  const m = D.meet;
+  const ok = (m.side && sideWon(m.side, hero)) || (m.chapter && heroCleared(m.chapter, hero)) || (m.rank != null && (rankIndex(hero) >= m.rank || heroCleared(track(hero).ranks[m.rank].chapter, hero)));
   if (ok){ st.met = 1; saveProfile(); }
   return !!ok;
 }
@@ -82,6 +85,22 @@ export function nextStageNeeds(hero = G.hero){
   const D = apprenticeDef(hero), st = apprenticeOf(hero), n = (st.stage || 0) + 1;
   if (n >= D.stages.length) return null;
   return { nm: D.stages[n].nm, xp: st.xp, need: D.stages[n].xp, rank: st.xp >= D.stages[n].xp && stageCap(hero) < n };
+}
+
+// THE WAY TO ONE, step by step, ticked off as it's done: [{ ok, t, d, go }] (d: a word on where or why; go: 'campaign' or a
+// side mission's id, what the post's button starts). The last step is always walking up to them
+export function apprenticeSteps(hero = G.hero){
+  const D = apprenticeDef(hero), m = D.meet, met = apprenticeMet(hero), out = [];
+  const chapter = (id, d) => out.push({ ok: met || heroCleared(id, hero), t: chapterLock(id, hero), d, go: 'campaign' });
+  if (m.side){
+    const q = SIDE_BY_ID[m.side];
+    if (q.after) chapter(q.after, 'It opens the side mission below');
+    out.push({ ok: met, t: 'Win the side mission ' + q.title, d: 'At CALLS FOR AID in your hub, or under SIDE MISSIONS on the Missions page', go: sideLock(q, hero) ? 'campaign' : m.side });
+  }
+  if (m.chapter) chapter(m.chapter);
+  if (m.rank != null){ const R = track(hero).ranks[m.rank]; chapter(R.chapter, 'It makes you a ' + R.nm.charAt(0) + R.nm.slice(1).toLowerCase()); }
+  out.push({ ok: apprenticeTaken(hero), t: D.last });
+  return out;
 }
 
 // take them on (the trooper names who): they come along from the next fight on
@@ -224,7 +243,11 @@ function grow(n){
   if (stageEarned(hero) > (apprenticeOf(hero).stage || 0)) settleStage(hero, true);
 }
 // your rank XP, earned with them beside you this level: their share
-onRankGain((n, hero) => { if (hero === G.hero && A.fought) grow(n * APPRENTICE_XP.share); });
+onRankGain((n, hero) => {
+  if (hero !== G.hero) return;
+  if (apprenticeDef(hero) && !apprenticeOf(hero).met && apprenticeMet(hero)) payOpened('apprentice');   // (this win brought them: the results screen says so, ui/payoff-ui.js)
+  if (A.fought) grow(n * APPRENTICE_XP.share);
+});
 // their stage caught up with what they've earned (XP, or your rank rising): the card, and the new look in the field
 function settleStage(hero, live){
   const st = apprenticeOf(hero), now = stageEarned(hero);
@@ -387,11 +410,12 @@ function updateFig(dt){
   if (A.fig){ const g = A.fig.group; if (A.fig.S) poseHeroIdle(A.fig.S, dt); else { updateLegs(A.fig, g, dt, 'ground'); updateUpper(A.fig, g, dt, null); } }
 }
 const bladeKey = (hero) => hero === 'jedi' ? bladeOf(hero) : 0;
-// the hub's station for the apprentice (ui/hub-ui.js opens it): one per hub, at the post, shown once they've come to you
+// the hub's station for the apprentice (ui/hub-ui.js opens it): one per hub, at the post, for the hero whose home it is.
+// Before they've come to you it says how to get there, and keeps their name to itself
 const STATION = { id: 'apprentice', act: 'apprentice', r: 3.4,
   get x(){ return (APPRENTICE_POST[G.hubId] || {}).x || 0; }, get z(){ return (APPRENTICE_POST[G.hubId] || {}).z || 0; },
-  get name(){ return apprenticeName() || 'YOUR SECOND'; },
-  when: () => hubOf(G.hero) === G.hubId && apprenticeMet(G.hero) };
+  get name(){ return (apprenticeMet(G.hero) && apprenticeName()) || apprenticeDef().sign; },
+  when: () => hubOf(G.hero) === G.hubId && !!apprenticeDef() };
 for (const [hub, P] of Object.entries(APPRENTICE_POST)){ const W = HUBS[hub] && HUBS[hub].wings[P.wing]; if (W && !W.stations.includes(STATION)) W.stations.push(STATION); }
 
 /* ---------------- what they say (game/talk.js) ---------------- */
@@ -403,6 +427,17 @@ export function apprenticeLines(name){
   return [...lean, ...(all[Math.min(st, all.length - 1)] || [])];
 }
 
+// they've come to you and you haven't been to see them (a campaign played straight through never goes home): said once, in
+// the corner, in the next fight. Opening their post's panel counts as told
+function remind(){
+  if (G.paused || G.cutscene || A.checkT < 2 || !HEROES.includes(G.hero)) return;   // (on the beat of the check above)
+  const st = apprenticeOf(G.hero);
+  if (st.taken || st.told || !apprenticeMet(G.hero)) return;
+  st.told = 1; saveProfile();
+  upToast(apprenticeDef().kicker, apprenticeDef().waiting, 'mast');
+}
+export function apprenticeTold(){ const st = apprenticeOf(); if (!st.told && apprenticeMet()){ st.told = 1; saveProfile(); } }
+
 /* ---------------- every frame (main.js) ---------------- */
 export function updateApprentice(dt){
   updateFig(dt);
@@ -411,6 +446,7 @@ export function updateApprentice(dt){
   // their stage caught up with their XP or your rank (in the hub too: the post's panel shows it)
   if ((A.checkT -= dt) <= 0){ A.checkT = 2; if (HEROES.includes(G.hero) && apprenticeTaken(G.hero) && stageEarned(G.hero) !== (apprenticeOf(G.hero).stage || 0)) settleStage(G.hero, !G.hub); }
   if (G.hub) return;
+  remind();
   if (A.due && !G.paused) join();
   if (A.ally && !allies.includes(A.ally)) A.ally = null;
   if (A.secondDue && (!A.second || !allies.includes(A.second))){

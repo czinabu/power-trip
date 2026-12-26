@@ -390,10 +390,11 @@ function tally(field){
 }
 export const noteSquadRevive = () => tally('revives');
 export const noteSquadWave = () => tally('squadWaves');
-// the side of a fork the run took (ui/store-ui.js buyStore; Form VII's at its meditation), kept for the open zones' gates (game/zone-gate.js)
+// the side of a fork the run took (ui/store-ui.js buyStore; Form VII's at its meditation), kept so every other mode hands
+// over the same power (game/progression.js carryPowers; Form VII: game/zone-gate.js zoneFork)
 export function noteFork(fork, id){
-  if (G.hero !== 'jedi' || !fork || !id) return;
-  const p = profileOf('jedi');
+  if (!fork || !id) return;
+  const p = profileOf();
   if (p.forks[fork] === id) return;
   p.forks[fork] = id; save();
 }

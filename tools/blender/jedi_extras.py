@@ -66,24 +66,34 @@ c, nn = TS.near(Vector((-0.045, 1.585, 0.2))); file('jedi__trim__sashbuckle__tor
 # ================= CLONE WARS ARMOUR: a breastplate and a back plate over the tunic, shoulder bells, forearm guards =================
 def shell(outline, at, **kw): return plate(outline, at, back=True, **kw).outward()
 FM, BM = face_map(1, 0.3), face_map(-1, 0.3)
-RIBS = [(0.0, 1.596), (0.085, 1.584), (0.158, 1.602), (0.152, 1.556), (0.095, 1.513), (0.0, 1.5)]
+RIBS = [(0.0, 1.588), (0.085, 1.578), (0.152, 1.594), (0.15, 1.548), (0.095, 1.5), (0.0, 1.486)]
+PEC = [(0.004, 1.795), (0.055, 1.835), (0.115, 1.885), (0.165, 1.875), (0.192, 1.8), (0.196, 1.69), (0.168, 1.618), (0.088, 1.598), (0.004, 1.612)]
+BLADE = [(0.02, 1.9), (0.13, 1.905), (0.18, 1.82), (0.188, 1.7), (0.13, 1.64), (0.02, 1.68)]
+SPINE = [(0.0, 1.655), (0.012, 1.655), (0.1, 1.62), (0.13, 1.6), (0.1, 1.535), (0.0, 1.52)]
 sym = lambda h: h + [(-x, y) for x, y in reversed(h) if x > 0]
 # two breast plates meeting at a keel, a rib plate under them; two shoulder-blade plates and a spine plate behind
 for s, x in SIDES:
     flip = (lambda o: o) if x > 0 else mirror
-    file(f'jedi__clonewar__pec{s}__torso-armour', shell(flip([(0.004, 1.795), (0.055, 1.835), (0.115, 1.885), (0.165, 1.875), (0.192, 1.8), (0.196, 1.69), (0.168, 1.618), (0.088, 1.598), (0.004, 1.612)]), FM, lift=0.03, thick=0.022, bevel=0.01, crown=0.016, ds=0.024, r=0.016), ink=0.9)
-    file(f'jedi__clonewar__blade{s}__torso-armour__!robe-outer', shell(flip([(0.02, 1.9), (0.13, 1.905), (0.18, 1.82), (0.188, 1.7), (0.13, 1.64), (0.02, 1.68)]), BM, lift=0.03, thick=0.02, bevel=0.01, crown=0.013, ds=0.026, r=0.018), ink=0.9)
+    file(f'jedi__clonewar__pec{s}__torso-armour', shell(flip(PEC), FM, lift=0.03, thick=0.022, bevel=0.01, crown=0.016, ds=0.024, r=0.016), ink=0.9)
+    file(f'jedi__clonewar__blade{s}__torso-armour__!robe-outer', shell(flip(BLADE), BM, lift=0.03, thick=0.02, bevel=0.01, crown=0.013, ds=0.026, r=0.018), ink=0.9)
 file('jedi__clonewar__ribs__torso-armour__!robe-outer', shell(sym(RIBS), FM, lift=0.026, thick=0.018, bevel=0.008, crown=0.006, ds=0.024, r=0.012), ink=0.9)
 file('jedi__clonewar__ribsin__torso-armour__robe-outer', shell(sym([(x * 0.66, y) for x, y in RIBS]), FM, lift=0.026, thick=0.018, bevel=0.008, crown=0.006, ds=0.024, r=0.012), ink=0.9)
-file('jedi__clonewar__spine__torso-armour__!robe-outer', shell(sym([(0.0, 1.655), (0.012, 1.655), (0.1, 1.62), (0.13, 1.6), (0.1, 1.535), (0.0, 1.52)]), BM, lift=0.026, thick=0.018, bevel=0.008, crown=0.006, ds=0.026, r=0.012), ink=0.9)
-# the crest of the Order, cut in a darker metal on the breast (his left)
-c, nn = FM(-0.095, 1.765); file('jedi__trim__crest__torso-armour', shell([(-0.118, 1.79), (-0.095, 1.8), (-0.072, 1.79), (-0.078, 1.755), (-0.095, 1.735), (-0.112, 1.755)], FM, lift=0.066, thick=0.012, bevel=0.003, crown=0.0, ds=0.02, r=0.004), ink=0.4)
+file('jedi__clonewar__spine__torso-armour__!robe-outer', shell(sym(SPINE), BM, lift=0.026, thick=0.018, bevel=0.008, crown=0.006, ds=0.026, r=0.012), ink=0.9)
+def shoulder_map(s, x, rx=0.120, ry=0.102, rz=0.122, dx=-0.044, dy=-0.004):
+    """a dome over the point of the shoulder, close on the sleeve: u round it (0 straight out), v up over it (metres)"""
+    c = JOINT[f'arm{s}.sh'] + Vector((dx * x, dy, 0)); R = 0.115
+    def f(u, v):
+        a, e = u / R, v / R; d = Vector((math.cos(a) * math.cos(e) * x, math.sin(e), math.sin(a) * math.cos(e))) if e >= 0 else Vector((math.cos(a) * x * (1 - 0.1 * e * e), e * 0.98, math.sin(a) * (1 - 0.1 * e * e)))
+        return c + Vector((d.x * rx, d.y * ry, d.z * rz)), Vector((d.x / rx, max(0, d.y) / ry, d.z / rz)).normalized()
+    return f
+BELL = [(-0.112, -0.062, 0.03), (0.0, -0.082, 0.05), (0.112, -0.062, 0.03), (0.138, 0.02, 0.04), (0.108, 0.142, 0.05), (-0.108, 0.142, 0.05), (-0.138, 0.02, 0.04)]
+LAMES = [[(-0.1, -0.122, 0.02), (0.0, -0.142, 0.05), (0.1, -0.122, 0.02), (0.106, -0.05), (-0.106, -0.05)], [(-0.086, -0.172, 0.02), (0.0, -0.19, 0.05), (0.086, -0.172, 0.02), (0.092, -0.11), (-0.092, -0.11)]]
+GUARD = [(-0.055, 0.125), (0.0, 0.108), (0.055, 0.125), (0.047, 0.262), (0.0, 0.28), (-0.047, 0.262)]
+# (they ride the joint that takes half the arm's swing, so they stay over the shoulder however high he reaches)
 for s, x in SIDES:
-    U = K.UPPER[s]; ev = lambda t, a: 0.1 * math.sqrt(max(0.12, 1 - (t * UL / 0.082) ** 2)) if t < 0 else 0.1      # (domed over the point of the shoulder)
-    mp = U.map(centre=math.pi / 2, R=0.1, even=ev)
-    cap_ = [(-0.115, 0.03), (-0.06, -0.035), (0.0, -0.05), (0.06, -0.035), (0.115, 0.03), (0.11, 0.09), (0.0, 0.112), (-0.11, 0.09)]
-    aw = {f'arm{s}.sh': 0.6, 'chest': 0.4}
-    file(f'jedi__clonewar__bell{s}__torso-armour__!robe-outer', shell(cap_, mp, lift=0.01, thick=0.018, bevel=0.009, crown=0.01, ds=0.022, r=0.02), weight=aw, ink=1.0)
-    file(f'jedi__clonewar__lame{s}__torso-armour__!robe-outer', shell([(-0.1, 0.1), (0.0, 0.122), (0.1, 0.1), (0.092, 0.15), (0.0, 0.175), (-0.092, 0.15)], mp, lift=0.0, thick=0.014, bevel=0.007, crown=0.004, ds=0.024, r=0.012), weight={f'arm{s}.sh': 0.85, 'chest': 0.15}, ink=0.9)
+    aw = {f'arm{s}.up1': 0.4, f'arm{s}.shm': 0.6}
+    file(f'jedi__clonewar__bell{s}__torso-armour__!robe-outer', shell(BELL, shoulder_map(s, x), lift=0.004, thick=0.017, bevel=0.009, crown=0.003, ds=0.019), weight=aw, ink=1.0)
+    for k, (o, g) in enumerate(zip(LAMES, (0.116, 0.112))):
+        file(f'jedi__clonewar__lame{s}{k or ""}__torso-armour__!robe-outer', shell(o, shoulder_map(s, x, g, 0.1, g + 0.004, -0.03), lift=0.0, thick=0.013, bevel=0.006, crown=0.001, ds=0.022, r=0.014), weight={f'arm{s}.up1': 0.7, f'arm{s}.shm': 0.3}, ink=0.8)
     A = K.ARM[s]; am = A.map(centre=math.pi / 2, R=0.07, even=lambda t, a: 0.066 - 0.012 * t)
-    file(f'jedi__clonewar__guard{s}__torso-armour__!robe-outer', shell([(-0.055, 0.135), (0.0, 0.118), (0.055, 0.135), (0.044, 0.265), (0.0, 0.28), (-0.044, 0.265)], am, lift=0.01, thick=0.014, bevel=0.007, crown=0.004, ds=0.022, r=0.012), weight='plate', ink=0.8)
+    file(f'jedi__clonewar__guard{s}__torso-armour__!robe-outer', shell(GUARD, am, lift=0.01, thick=0.014, bevel=0.007, crown=0.004, ds=0.02, r=0.012), weight='plate', ink=0.8)

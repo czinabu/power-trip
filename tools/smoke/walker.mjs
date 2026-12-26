@@ -86,8 +86,8 @@ try {
   // the tow points: each hooked, then run round until its leg is tangled (the last pull bites by itself in the end)
   for (let k = 0; k < 3; k++){
     await until(page, (k) => { const w = GAME.walker.state(), a = w.anchors.filter(a => !a.done)[0]; if (!a) return true;
-      const f = w.feet[a.leg], P = GAME.player.group.position;   // hook it, then carry the cable round the leg (data/handwork.js CABLE)
-      if (a.hooked){ const th = Math.atan2(P.x - f[0], P.z - f[2]) + 0.3; P.set(f[0] + Math.sin(th) * 4.5, 0, f[2] + Math.cos(th) * 4.5); } else P.set(a.x, 0, a.z);
+      const c = a.way, P = GAME.player.group.position;   // hook it, then carry the cable round the leg (data/handwork.js CABLE)
+      if (a.hooked){ const th = Math.atan2(P.x - c.x, P.z - c.z) + 0.3; P.set(c.x + Math.sin(th) * c.ring, 0, c.z + Math.cos(th) * c.ring); } else P.set(a.x, 0, a.z);
       return w.anchors.filter(a => a.done).length > k; }, 60, 'tow point ' + (k + 1) + ' tangled', k);
     if (!k) await shot(page, '2-tow-point');
   }

@@ -106,7 +106,7 @@ function sendMouse(b, down){
 }
 function press(name, bind){
   if (!bind) return;
-  const v = bind.teamup && !held.has('LB') && shared.teamupUp && shared.teamupUp() ? { key: bind.teamup }   // (teamup: D-pad down answers a team-up prompt while one is up, game/teamup.js)
+  const v = bind.teamup && !held.has('LB') && shared.teamupUp && shared.teamupUp() ? { key: bind.teamup }   // (teamup: D-pad down calls a team-up while one is on offer, game/teamup.js)
     : bind.sandbox && G.sandbox && !held.has('LB') ? { key: bind.sandbox } : bind.zone && shared.mapHere && shared.mapHere() ? { key: bind.zone } : bind;   // (zone: LB + VIEW is the map wherever there is one, ui/zone-map.js)
   held.set(name, v);
   if (v.mouse != null) sendMouse(v.mouse, true); else sendKey(v.key, true);

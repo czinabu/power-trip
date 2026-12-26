@@ -222,7 +222,7 @@ function buyStore(n){
   if (!G.skillSelect || !storeAvail(n) || (G.xp||0) < cost) return;
   G.xp -= cost;
   n.buy();
-  if (n.fork) noteFork(n.fork, n.id);   // (the side taken, kept on the profile: game/profile.js)
+  if (n.fork || n.pick) noteFork(n.fork || n.id, n.id);   // (the side taken, kept on the profile: game/profile.js)
   storeAbilityCard(n);
   if (isGunner()) syncMandoChips(); else syncJediChips();
   document.getElementById('xpval').textContent = G.xp;

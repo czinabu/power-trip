@@ -213,8 +213,12 @@ export const JEDI_PARTS = withBlender({
       k.keep(() => {   // (on the new head, Blender's cap stands in for cap(): the knot still goes on, on its crown)
         const at = HEAD_AT(k), knot = k.group(R.head, at.knot, [-0.35, 0, 0]);
         hair(R, knot, 0.25);
-        k.add(loft([{ y:-0.035, w:0.07, d:0.07 }, { y:0.0, w:0.095, d:0.095 }, { y:0.04, w:0.08, d:0.08 }, { y:0.06, w:0.03, d:0.03 }], ngon(8, Math.PI/8)), 'hair', knot, [0, 0.03, -0.01]);
-        k.add(block(0.08, 0.02, 0.05, 0.3), k.mat('leather'), R.head, [at.knot[0], at.knot[1] + 0.005, at.knot[2]], [-0.35, 0, 0]);   // the tie
+        // the hair is wound round itself: seven strands, turning as they climb, tucked in at the top
+        const wound = turn => Array.from({ length: 28 }, (_, i) => { const a = i / 28 * Math.PI * 2, r = 0.86 + 0.16 * Math.abs(Math.sin(a * 3.5 + turn)); return [Math.cos(a) * r, Math.sin(a) * r]; });
+        k.add(loft([[-0.035, 0.066], [-0.018, 0.088], [0.004, 0.102], [0.024, 0.1], [0.042, 0.084], [0.055, 0.056], [0.061, 0.024]].map(([y, w], i) => ({ y, w, d: w, p: wound(i * 0.42) })), ngon(28)), 'hair', knot, [0, 0.03, -0.01]);
+        // the tie: a cord wrapped twice, its ends hanging behind
+        for (const y of [0.0, 0.0115]) k.add(loft([{ y:-0.006, w:0.07, d:0.07 }, { y:-0.002, w:0.079, d:0.079 }, { y:0.002, w:0.079, d:0.079 }, { y:0.006, w:0.07, d:0.07 }], ngon(12)), k.mat('leather'), knot, [0, y - 0.006, -0.01], [0, 0, 0], { outline: false });
+        for (const s of [-1, 1]) k.add(loft([{ y:-0.05, w:0.007, d:0.005, x: 0.012 * s, z: -0.012 }, { y:0, w:0.006, d:0.005 }], ngon(6)), k.mat('leather'), knot, [0.008 * s, 0, -0.046], [0, 0, 0], { outline: false });
       });
     },
     // shoulder-length, falling behind the ears to the nape
@@ -423,6 +427,7 @@ function robeLow(R, k){ return R.skirt.userData.low || (R.skirt.userData.low = k
 /* the face Blender modelled (tools/blender/jedi_head.py) moves on joints of its own: the jaw, a brow and an upper lid
    each side, standing where Blender put them. model/life.js turns them (blink, express) */
 const MOUTH = new THREE.MeshBasicMaterial({ color: 0x1a0807 });   // the dark of a mouth: nothing lights it
+const TONGUE = new THREE.MeshBasicMaterial({ color: 0x5e211f });
 function faceJoints(R, k){
   const J = {}, U = R.head.userData, by = 1 / k.headBy;   // (Blender's head keeps its size whatever the head knob says, so its joints do too)
   const s = headScale('jedi'), up = headLift('jedi');
@@ -453,6 +458,8 @@ function faceJoints(R, k){
   inside(J.jaw, J.jaw.position, MOUTH, 0.034, 0.03, -0.032, 0.127, 0.35, 0.4);   // (it narrows to the chin, as he does: square, its corner came out through a child's cheek)
   U.teeth = k.group(R.head);   // (up behind the lip until the mouth is open: model/life.js)
   inside(U.teeth, { x: 0, y: 0, z: 0 }, 'sclera', 0.021, 0.012, 0.0004, 0.1395, 0.42);
+  inside(J.jaw, J.jaw.position, k.mat('sclera', { shade: 0.72 }), 0.018, -0.002, -0.0085, 0.1365, 0.42, 0.9);   // the lower teeth, and the tongue behind them, go down with the jaw
+  inside(J.jaw, J.jaw.position, TONGUE, 0.017, 0.003, -0.016, 0.1325, 0.5, 0.8);
 }
 
 /* the face: a chiselled skull, then eyes that look back (white, a dark iris, an upper lid that blinks: model/life.js),

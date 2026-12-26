@@ -25,6 +25,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { rand } from '../utils.js';
 import { shared, G, hazardZones } from '../state.js';
 import { farHaze } from './ink.js';
+import { craftMesh, isCraft } from './craft/index.js';
 import { fightMood } from './atmosphere.js';
 import { distantBoom } from '../audio/director.js';
 import { engine } from '../audio/sky.js';
@@ -36,7 +37,8 @@ const PI = Math.PI;
 const W = { on: false };   // the live battle (one per arena build)
 export const warState = W;   // (world/skywar.js layers the trailer moments on top of it)
 
-/* ---------- ships: each one a single merged, vertex-coloured mesh, nose along +z (so lookAt points it) ---------- */
+/* ---------- ships: nose along +z (so lookAt points them). The fighters, transports and freighters are world/craft; this
+   is the snowspeeder that circles a walker ---------- */
 export function part(list, geo, color, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1){
   const m = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new THREE.Vector3(sx, sy, sz));
   const g = (geo.index ? geo.toNonIndexed() : geo.clone()).applyMatrix4(m);
@@ -47,21 +49,6 @@ export function part(list, geo, color, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz =
   list.push(g);
 }
 const SHIPS = {
-  // TIE fighter (7.2 m → 11 m): ball cockpit, two hexagonal wing panels
-  tie(o){ const L = [], hull = o.color ?? 0x6a7078, panel = o.color2 ?? 0x23262e;
-    part(L, new THREE.IcosahedronGeometry(1.7, 1), hull);
-    part(L, new THREE.CylinderGeometry(0.5, 0.5, 8.4, 6), hull, 0, 0, 0, 0, 0, PI/2);
-    for (const s of [-1, 1]) part(L, new THREE.CylinderGeometry(5.4, 5.4, 0.35, 6), panel, s*4.4, 0, 0, 0, 0, PI/2);
-    return { L, engine: [[0, 0, -1.6]], glow: 0xff6a4a }; },
-  // X-wing (12.5 m → 19 m): long nose, four wings in an X, four engines
-  xwing(o){ const L = [], hull = o.color ?? 0xd0ccc4, mark = o.color2 ?? 0xb0402a;
-    part(L, new THREE.BoxGeometry(1.6, 1.5, 11), hull, 0, 0, 1);
-    part(L, new THREE.ConeGeometry(0.8, 6, 4), hull, 0, 0, 9.4, PI/2, 0, PI/4);
-    for (const [sx, sy] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]){
-      part(L, new THREE.BoxGeometry(8.5, 0.25, 3.2), sx > 0 ? hull : mark, sx*4.6, sy*1.2, -3, 0, 0, sy*sx*0.22);
-      part(L, new THREE.CylinderGeometry(0.55, 0.55, 4, 8), hull, sx*1.6, sy*0.9, -4, PI/2, 0, 0);
-    }
-    return { L, engine: [[1.6, 0.9, -6], [-1.6, 0.9, -6], [1.6, -0.9, -6], [-1.6, -0.9, -6]], glow: 0xff7a5a }; },
   // snowspeeder (5.3 m → 8 m): a flat wedge with a raised cockpit, orange flashes
   speeder(o){ const L = [], hull = o.color ?? 0xd8d2c6, mark = o.color2 ?? 0xd8702a;
     part(L, new THREE.BoxGeometry(4.6, 1.2, 6.4), hull, 0, 0, 0);
@@ -69,51 +56,24 @@ const SHIPS = {
     part(L, new THREE.BoxGeometry(1.8, 0.9, 2.2), mark, 0, 0.9, 0.6);
     for (const s of [-1, 1]) part(L, new THREE.BoxGeometry(0.9, 0.9, 3), mark, s*2.6, 0, -1.4);
     return { L, engine: [[2.6, 0, -3], [-2.6, 0, -3]], glow: 0xffa060 }; },
-  // a troop GUNSHIP (≈26 m): a blunt armoured hull with a glazed nose, open troop doors down each side, stubby wings
-  // swept back to wingtip pods, a ball turret on the spine and two big engines at the tail (world/skywar.js flies them)
-  gunship(o){ const L = [], hull = o.color ?? 0xd6d2c8, mark = o.color2 ?? 0x9a3a2a, dark = 0x3a3c42;
-    part(L, new THREE.BoxGeometry(5.2, 4.6, 15), hull, 0, 0, 0);
-    part(L, new THREE.BoxGeometry(4.4, 3.4, 6), hull, 0, -0.4, 9.6, -0.18, 0, 0);
-    part(L, new THREE.IcosahedronGeometry(2.1, 1), dark, 0, 0.2, 12.4, 0, 0, 0, 1, 0.8, 1.1);
-    for (const s of [-1, 1]){
-      part(L, new THREE.BoxGeometry(0.2, 2.6, 5), dark, s*2.62, -0.3, 1.5);
-      part(L, new THREE.BoxGeometry(9.5, 0.6, 4.4), hull, s*6.8, 1.6, -1.5, 0, s*0.38, s*-0.08);
-      part(L, new THREE.BoxGeometry(1.4, 1.4, 5.2), mark, s*11.2, 1.3, -3.6);
-      part(L, new THREE.CylinderGeometry(1.5, 1.7, 6, 8), hull, s*2.6, 2.4, -7.8, PI/2, 0, 0);
-      part(L, new THREE.BoxGeometry(0.3, 3.2, 3.4), mark, s*1.2, 3.6, -9.8);
-    }
-    part(L, new THREE.BoxGeometry(5.4, 1.2, 15.2), mark, 0, 2.2, 0, 0, 0, 0, 1, 1, 0.4);
-    part(L, new THREE.IcosahedronGeometry(1, 1), dark, 0, 2.8, 3.5);
-    return { L, engine: [[2.6, 2.4, -10.9], [-2.6, 2.4, -10.9]], glow: 0x9ad8ff }; },
-  // Imperial dropship / lander (≈40 m): a slab hull, folded wings, a bank of engines
-  dropship(o){ const L = [], hull = o.color ?? 0x8a8e96, dark = o.color2 ?? 0x50545c;
-    part(L, new THREE.BoxGeometry(10, 6, 26), hull, 0, 0, 0);
-    part(L, new THREE.BoxGeometry(6, 4, 8), dark, 0, 3.4, 6);
-    part(L, new THREE.ConeGeometry(5.5, 8, 4), hull, 0, 0, 17, PI/2, 0, PI/4, 1, 1, 0.6);
-    for (const s of [-1, 1]) part(L, new THREE.BoxGeometry(14, 0.8, 9), dark, s*11, 1.6, -4, 0, 0, s*-0.5);
-    return { L, engine: [[3, 0, -13.2], [-3, 0, -13.2], [0, 1.5, -13.2]], glow: 0x9ad8ff }; },
-  // a light freighter (35 m → 52 m): the saucer, two forward mandibles, the cockpit tube off to the side
-  freighter(o){ const L = [], hull = o.color ?? 0xb8b2a6, dark = o.color2 ?? 0x7a766e;
-    part(L, new THREE.CylinderGeometry(17, 18, 4.5, 20), hull);
-    for (const s of [-1, 1]) part(L, new THREE.BoxGeometry(5, 3.6, 16), hull, s*4.5, 0, 22);
-    part(L, new THREE.CylinderGeometry(2.2, 2.2, 12, 10), dark, 18, 0, 8, PI/2, 0, 0);
-    part(L, new THREE.CylinderGeometry(4, 4, 1.2, 12), dark, 0, 2.8, 0);
-    return { L, engine: [[0, 0, -17.6]], glow: 0x9ad8ff, wide: 20 }; },
 };
 const shipCache = new Map();
 export function shipGeo(kind, o){
   const id = kind + '|' + (o.color ?? '') + '|' + (o.color2 ?? '');
   if (!shipCache.has(id)){
-    const s = SHIPS[kind](o), big = kind === 'dropship' || kind === 'freighter' ? 2.4 : kind === 'gunship' ? 1.8 : 1;
+    const s = SHIPS[kind](o);
     // the engine glows, merged into one unlit mesh per ship
-    const eng = mergeGeometries(s.engine.map(e => new THREE.SphereGeometry(0.7 * big, 8, 6).translate(e[0], e[1], e[2])), false);
+    const eng = mergeGeometries(s.engine.map(e => new THREE.SphereGeometry(0.7, 8, 6).translate(e[0], e[1], e[2])), false);
     shipCache.set(id, { geo: mergeGeometries(s.L, false), eng, glow: s.glow });
   }
   return shipCache.get(id);
 }
+const NIMBLE = new Set(['tie', 'xwing']);
 export const shipMat = farHaze(new THREE.MeshToonMaterial({ vertexColors: true }));
 const glowMats = new Map();
 export const glowMat = c => { if (!glowMats.has(c)) glowMats.set(c, new THREE.MeshBasicMaterial({ color: c, toneMapped: false, fog: false })); return glowMats.get(c); };
+
+function bare(kind, fl){ const s = shipGeo(kind, fl), m = new THREE.Group(); m.add(new THREE.Mesh(s.geo, shipMat), new THREE.Mesh(s.eng, glowMat(fl.glow ?? s.glow))); return m; }
 
 /* ---------- an AT-AT (22.5 m → 34 m tall) that marches: a body and four legs that swing in the walk ---------- */
 function walker(o){
@@ -168,14 +128,12 @@ export function buildWarfront(T, L){
   // FLIGHTS — each entry is a group that crosses the sky, leaves, and comes back on a new heading
   for (const fl of F.flyers || []){
     for (let k = 0; k < (fl.count || 1); k++){
-      const s = shipGeo(fl.kind, fl), wing = [];
+      const wing = [], kind = fl.kind === 'freighter' && Math.random() < 0.5 ? 'lighter' : fl.kind;   // (half the freighters are the box haulers)
       for (let j = 0; j < (fl.wing || 1); j++){
-        const m = new THREE.Group();
-        m.add(new THREE.Mesh(s.geo, shipMat));
-        m.add(new THREE.Mesh(s.eng, glowMat(fl.glow ?? s.glow)));
+        const m = isCraft(kind) ? craftMesh(kind, fl) : bare(kind, fl);
         grp.add(m); wing.push(engine(m, fl.kind));
       }
-      const sh = { fl, wing, t: 0, dur: 0, from: new THREE.Vector3(), to: new THREE.Vector3(), wait: k * rand(2, 5) + rand(0, 3), fireT: rand(0.3, 1.2) };
+      const sh = { fl, wing, bow: new THREE.Vector3(), vel: new THREE.Vector3(), t: 0, dur: 0, from: new THREE.Vector3(), to: new THREE.Vector3(), wait: k * rand(2, 5) + rand(0, 3), fireT: rand(0.3, 1.2) };
       for (const m of wing) m.visible = false;
       W.ships.push(sh);
     }
@@ -222,7 +180,7 @@ export function buildWarfront(T, L){
   const tr = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ toneMapped: false, fog: false, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }), F.troops ? 110 : 80);   // (the sky war shares these: world/skywar.js)
   const fl = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshBasicMaterial({ toneMapped: false, fog: false, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }), 28);
   const smoke = typeof F.smoke === 'object' ? F.smoke : { color: F.smoke }, sOp = smoke.opacity ?? 1;
-  const pf = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, sOp < 1 ? 2 : 1),
+  const pf = new THREE.InstancedMesh(billow(sOp < 1),
     // soft smoke is unlit and see-through, so overlapping puffs blend into one cloud instead of stacking as solid balls
     farHaze(sOp < 1 ? new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: sOp, depthWrite: false }) : new THREE.MeshToonMaterial({ color: 0xffffff })), 240);
   if (sOp < 1) pf.renderOrder = 2;   // soft smoke draws over the far layers it drifts in front of
@@ -235,6 +193,12 @@ export function buildWarfront(T, L){
     every: rand(0.45, 0.8), t: rand(0, 1), size: rand(0.8, 1.4) });
 }
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _v = new THREE.Vector3(), _w = new THREE.Vector3(), _c = new THREE.Color(), _e = new THREE.Euler();
+const UP = new THREE.Vector3(0, 1, 0);
+/* a puff of smoke: a few rounded lumps run together (soft smoke is see-through, so it stays one plain ball: lumps would show through each other) */
+function billow(soft){
+  if (soft) return new THREE.IcosahedronGeometry(1, 2);
+  return mergeGeometries([[0, 0, 0, 0.8], [0.52, 0.2, 0.16, 0.56], [-0.42, 0.3, -0.34, 0.6], [-0.2, -0.22, 0.52, 0.52]].map(([x, y, z, r]) => new THREE.IcosahedronGeometry(r, 1).translate(x, y, z)), false);
+}
 const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
 function hideAll(im){ for (let i = 0; i < im.count; i++) im.setMatrixAt(i, ZERO); im.instanceMatrix.needsUpdate = true; }
 
@@ -334,27 +298,42 @@ export function updateWarfront(dt){
       sh.from.set(W.cx + Math.cos(a) * D + ox, alt, W.cz + Math.sin(a) * D + oz);
       sh.to.set(W.cx - Math.cos(a) * D + ox, alt + rand(-15, 15), W.cz - Math.sin(a) * D + oz);
       sh.dur = sh.from.distanceTo(sh.to) / rand(...(fl.speed || [60, 100])); sh.t = 0;
+      // the pass bends: a fighter's hard, a transport's hardly at all, and always away from the middle, so it's never pulled over the fight
+      const fast = NIMBLE.has(fl.kind), len = sh.from.distanceTo(sh.to), out = Math.sign(off) || 1;
+      sh.bow.set(-Math.sin(a), 0, Math.cos(a)).multiplyScalar(out * len * (fast ? rand(0.04, 0.13) : rand(0.01, 0.04))).setY(fast ? rand(-0.1, 0.35) * alt : 0);
+      sh.roll = fast && Math.random() < 0.45 ? rand(0.3, 0.65) : 0; sh.spin = Math.random() < 0.5 ? 1 : -1; sh.prey = null;
+      // a TIE flight that can will fall in behind an X-wing's, and shoot at it instead of at the ground
+      if (fl.kind === 'tie' && Math.random() < 0.6){
+        const q = W.ships.find(o => o.fl && o.fl.kind === 'xwing' && o.dur > 0 && o.t < o.dur * 0.3 && !W.ships.some(p => p !== sh && p.dur > 0 && p.prey === o));
+        if (q){ sh.from.copy(q.from); sh.to.copy(q.to); sh.bow.copy(q.bow); sh.dur = q.dur; sh.t = q.t - rand(0.8, 1.2); sh.prey = q; }
+      }
       for (const m of sh.wing) m.visible = true;
     }
     sh.t += dt;
-    const k = sh.t / sh.dur;
+    const k = sh.t / sh.dur, bend = Math.sin(k * PI), fast = NIMBLE.has(fl.kind);
+    // where it's heading: the straight line, plus the slope of the bend · bank: into the turn (a bow to one side curves back the other way)
+    sh.vel.subVectors(sh.to, sh.from).addScaledVector(sh.bow, PI * Math.cos(k * PI)).divideScalar(sh.dur);
+    const bank = Math.atan((sh.bow.x * sh.vel.z - sh.bow.z * sh.vel.x) / Math.max(1, sh.vel.length()) * PI * PI / (sh.dur * sh.dur) * bend / 8);
+    // a fighter rolls right over once, on some passes
+    const over = sh.roll ? Math.min(1, Math.max(0, (sh.t - sh.dur * sh.roll) / 1.1)) : 0, twirl = over * over * (3 - 2 * over) * PI * 2 * sh.spin;
     for (let j = 0; j < sh.wing.length; j++){
       const m = sh.wing[j];
       if (m.userData.lost) continue;   // shot down this pass (world/skywar.js): its wreck is falling on its own
       // a loose formation: wingmen trail back and out to alternating sides
-      _v.lerpVectors(sh.from, sh.to, k);
-      _w.subVectors(sh.to, sh.from).normalize();
+      _v.lerpVectors(sh.from, sh.to, k).addScaledVector(sh.bow, bend);
+      _w.copy(sh.vel).normalize();
       const side = j === 0 ? 0 : (j % 2 ? 1 : -1) * Math.ceil(j / 2), back = Math.ceil(j / 2) * 22;
       m.position.set(_v.x - _w.x * back - _w.z * side * 16, _v.y + side * 2 + Math.sin(W.t * 1.3 + j) * 1.5, _v.z - _w.z * back + _w.x * side * 16);
       _s.copy(m.position).add(_w);
-      m.lookAt(_s); m.rotateZ(Math.sin(W.t * 0.9 + j * 2) * 0.25);
+      m.lookAt(_s); m.rotateZ(bank + Math.sin(W.t * 0.9 + j * 2) * (fast ? 0.25 : 0.05) + (j ? 0 : twirl));
     }
     if (fl.fire && (sh.fireT -= dt) <= 0){   // fighters strafe the ground battle as they pass
       sh.fireT = rand(0.4, 1.1) / heat;
       const m = sh.wing[Math.floor(Math.random() * sh.wing.length)];
       if (m.visible && !m.userData.lost){
-      _w.subVectors(sh.to, sh.from).normalize();
-      tracer(m.position, _v.copy(m.position).addScaledVector(_w, 160).setY(0), fl.fire, 340);
+      const mark = sh.prey && sh.prey.dur > 0 && sh.prey.wing.find(p => p.visible && !p.userData.lost);
+      if (mark){ _v.copy(mark.position).addScaledVector(sh.prey.vel, 0.4).add(_s.set(rand(-7, 7), rand(-5, 5), rand(-7, 7))); tracer(m.position, _v.addScaledVector(_w.copy(sh.vel).normalize(), 60), fl.fire, 340); }   // (close, but never through it: world/skywar.js decides who falls)
+      else tracer(m.position, _v.copy(m.position).addScaledVector(_w.copy(sh.vel).normalize(), 160).setY(0), fl.fire, 340);
       }
     }
     if (k >= 1){ sh.dur = 0; sh.wait = rand(...(fl.every || [4, 12])) / heat; for (const m of sh.wing){ m.visible = false; m.userData.lost = false; } }
@@ -461,7 +440,7 @@ export function updateWarfront(dt){
     const k = p.t / p.life;
     p.p.y += p.rise * dt * (1 - k * 0.5); p.p.x += wind[0] * p.drift * dt; p.p.z += wind[1] * p.drift * dt;
     const s = p.size * (0.5 + k * 1.3) * (k > 0.75 ? (1 - k) * 4 : 1);
-    W.pf.setMatrixAt(i, _m.compose(p.p, _q.identity(), _s.setScalar(Math.max(0.01, s))));
+    W.pf.setMatrixAt(i, _m.compose(p.p, _q.setFromAxisAngle(UP, p.drift * 9 + k * 0.6), _s.setScalar(Math.max(0.01, s))));   // (each turned its own way)
     if (p.col) W.pf.setColorAt(i, p.col);   // kicked-up snow
     else W.pf.setColorAt(i, _c.copy(W.smokeCol).multiplyScalar(k < 0.08 ? 2.2 : 1));   // fresh smoke still lit by the fire
     i++;

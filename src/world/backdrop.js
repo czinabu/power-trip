@@ -13,6 +13,7 @@ import { TALL } from './towering.js';
 import { LAND } from './land.js';
 import { OUTSKIRTS } from '../data/outskirts.js';
 import { GIANT_KINDS, addGiant } from './giants.js';
+import { destroyer, portGeo } from './craft/capital.js';
 
 const PI = Math.PI;
 // seeded random so a theme's backdrop is the same every rebuild
@@ -89,6 +90,12 @@ function angles(n, R, skip = []){
     out.push(a);
   }
   return out;
+}
+
+/* a capital ship (world/craft/capital.js, 240 m long) len long, in the theme's two colours, a mesh a role */
+function put240(g, Y, len, o, y = 0){
+  const a = o.color, b = o.color2 || a, C = { hull: a, trim: a, dark: b, seam: dim(b, 0.85), deep: dim(b, 0.45) };
+  for (const [role, geo] of Y.split(len / 240)) put(g, geo, mat(C[role] ?? a), 0, y, 0);
 }
 
 const BUILD = {
@@ -277,11 +284,7 @@ const BUILD = {
     const [x, z] = P(o.az, half * o.r), s = o.scale || 1, g = new THREE.Group();
     g.position.set(x, 0, z); g.rotation.set(0, -o.az + PI/2, 0); grp.add(g);
     const h = new THREE.Group(); h.rotation.set(-0.16, 0, o.roll ?? 0.55); g.add(h);   // bow up, rolled
-    const m = mat(o.color), m2 = mat(o.color2 || o.color);
-    put(h, new THREE.ConeGeometry(14*s, 70*s, 3), m, 0, 6*s, 0, PI/2, 0, 0, [1, 1, 0.22]);             // the dagger hull
-    put(h, new THREE.BoxGeometry(10*s, 4*s, 7*s), m2, 0, 10.5*s, -22*s);                                // superstructure
-    put(h, new THREE.BoxGeometry(14*s, 1.6*s, 2.4*s), m2, 0, 13.4*s, -24*s);                            // bridge
-    for (const ex of [-5, 0, 5]) put(h, new THREE.CylinderGeometry(1.8*s, 2.2*s, 3*s, 10), m2, ex*s, 6*s, -35.5*s, PI/2);   // dead engines
+    put240(h, destroyer({ wreck: true }), 70*s, o, 6*s);   // the dagger, holed through to its ribs
     const sand = put(grp, new THREE.SphereGeometry(1, 12, 6, 0, PI*2, 0, PI/2), mat(o.sand || 0xa4865c), x, -0.2, z, 0, -o.az, 0, [30*s, 5*s, 14*s]);   // sand piled at the impact
     keepOut([g, sand], [g]);   // the hull stays out of the play space; the sand round it may run in (then it's ground)
     hill(grp, sand.position.x, -0.2, sand.position.z, 30*s, 5*s, 14*s, o.az);
@@ -290,11 +293,8 @@ const BUILD = {
   destroyer(grp, o, half){
     const [x, z] = P(o.az, half * o.r), s = o.scale || 1, g = new THREE.Group();
     g.position.set(x, o.y * s, z); g.rotation.set(0.08, -o.az + PI, 0.12); grp.add(g);
-    const m = mat(o.color), m2 = mat(o.color2 || o.color);
-    put(g, new THREE.ConeGeometry(12*s, 60*s, 3), m, 0, 0, 0, PI/2, 0, 0, [1, 1, 0.22]);                    // the dagger hull
-    put(g, new THREE.BoxGeometry(9*s, 3.5*s, 6*s), m2, 0, 3.5*s, -20*s);                                     // superstructure
-    put(g, new THREE.BoxGeometry(12*s, 1.4*s, 2*s), m2, 0, 6*s, -22*s);                                      // bridge
-    if (o.glow) for (const ex of [-4, 0, 4]) put(g, new THREE.CylinderGeometry(1.4*s, 1.4*s, 0.6*s, 10), glowMat(o.glow), ex*s, 0.8*s, -30.2*s, PI/2);
+    const Y = destroyer(); put240(g, Y, 60*s, o);
+    if (o.glow){ const k = 60*s / 240; put(g, portGeo(Y.ports, k), glowMat(new THREE.Color(o.glow).lerp(new THREE.Color(0xffffff), 0.5).getHex()), 0, 0, 0); for (const b of Y.burns) put(g, new THREE.CylinderGeometry(b.r*k, b.r*k, 0.4*k, 14), glowMat(o.glow), b.x*k, b.y*k, b.z*k, PI/2); }
   },
   /* LAVA RIVERS crossing the ground outside the arena: meandering glowing ribbons with a dark crust edge */
   lavaflows(grp, o, half, R){

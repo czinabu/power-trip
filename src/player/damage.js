@@ -188,6 +188,7 @@ export function hurtPlayer(dmg, fromPos, silent, melee, chip, opts){
   if (G.duel && G.duel.fighting && G.duel.phase !== 'fight') return 'none';   // a duel: nothing lands before the FIGHT or after a round is called (game/duel-mode.js)
   if (shared.riding) return 'none';   // aboard, and away (game/endings.js)
   if (shared.lastBlow && !G.sandbox) return 'none';   // the last boss is on his knees: the fight is over (boss/last-blow.js)
+  if (shared.teamupFly && shared.teamupFly()) return 'none';   // carried by a team-up (game/teamup.js)
   if (G.zoneFallT > 0) return 'none';   // fallen in an open zone: on the way back to a waystone (game/zone.js)
   // co-op: the fight runs on while you're in a menu (paused, picking upgrades). Nothing lands while it's open, nor for a
   // moment after (net/foes.js stamps awayAt); foes leave you be meanwhile (player/players.js huntable)

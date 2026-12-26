@@ -20,6 +20,7 @@ import { startFormDodge } from './jedi/form-dodge.js';
 import { addFocus } from './jedi/focus.js';
 import { forceCostMul } from '../data/force-level.js';
 import { JUMP_COST } from '../data/mando.js';
+import { PASS_STEP } from '../data/acrobatics.js';
 
 
 // the current form's mobility tuning (Niman's when the stance has no entry)
@@ -126,7 +127,7 @@ export function groundRoll(){
   }
   tutEvent('dash');   // the dodge lessons count a roll as a dash
   if (flowMove('dodge')) addFocus(MOVE.flow.focus);
-  if (own) launchFlip({ spin: 1, tilt: 0.35, drop: 0.1, legs: 'stride', arms: null, ease: 'twirl', t: 0, dur: FD.dur, side: 1 }, 'fwd');
+  if (own) launchFlip({ acro: PASS_STEP, t: 0, dur: FD.dur, side: 1 }, 'fwd');
   else launchFlip({ ...flipStyle('roll', dd), t: 0, dur: R.time, side: side ? (drr >= 0 ? 1 : -1) : 1 }, dd);
   burst(playerPos().clone().setY(0.25), 0xb9c2cc, 6, 3, 1.5, 0.8);
   S.land(0.25);

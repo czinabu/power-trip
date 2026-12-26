@@ -158,7 +158,7 @@ export function buildMesh(scale){
     const up = piece(S.up, sk), low = piece(S.low, sk), knee = piece(S.knee, sk), foot = piece(S.foot, sk);
     const coil = [new THREE.Mesh(S.coil.clone(), coilMat), new THREE.Mesh(S.coilInk.clone(), coilInk)]; for (const m of coil){ m.visible = false; low.add(m); }
     root.add(up, low, knee, foot);
-    return { L, i, up, low, knee, foot, coil, thin: sk.thin, pos: new THREE.Vector3(), from: new THREE.Vector3(), to: new THREE.Vector3(),
+    return { L, i, up, low, knee, foot, coil, thin: sk.thin, pos: new THREE.Vector3(), from: new THREE.Vector3(), to: new THREE.Vector3(), inn: new THREE.Vector3(),   // (inn: how far a cable has dragged it in)
              swing: false, t: 0, dur: 1, kneeL: new THREE.Vector3(), footL: new THREE.Vector3(), solid: null };
   });
   root.scale.setScalar(scale);

@@ -58,6 +58,7 @@ import { guardUp } from './helpers.js';
 import { gunWeight, gunWeightOff } from './anim/gun-weight.js';
 import { swingBody } from './anim/swing-body.js';
 import { castOff, stepCast, withCast, castBlade, castGrip, poseCast } from './anim/cast.js';
+import { acroOff, acroSettle, acroSettleOff } from './anim/acro.js';
 import { stepActing, actOff, actOn } from './anim/acting.js';
 
 const smooth01 = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
@@ -75,8 +76,10 @@ export function animatePlayer(dt, pp, st, f, r, moving){
   gunWeightOff();   // the last shot's kick, for the same reason as the turn lead (anim/gun-weight.js)
   actOff(R);   // the line he was acting out, off first like the rest (anim/acting.js)
   turnLead(R, 0, 0);   // last frame's turn lead off first: it went on after the blend, and with it still on, the blend can't tell the torso is its own and would leave itself baked in
+  acroSettleOff(vis);   // his height back from the first steps out of a leap or a dash (anim/acro.js)
   inertiaReset();   // every joint back as the pose left it, before the pose damps from it (anim/inertia.js)
   castOff(R);   // the trunk's share of a Force power (anim/cast.js): it went on before the blend, so it comes off after it (the other way round the blend no longer knows the joint as its own, and what it had turned it by stays in the pose for good)
+  acroOff(R);   // ...the trunk's share of a leap or a dash (anim/acro.js)
   driveReset(R);   // ...and the hips back from under the last blow (anim/drive.js)
   handoffReset(); flourishReset();   // the hilt back to its grip before the pose aims it (anim/ease.js: the ignite / retract spin goes on after)
   strideUpper(R, null, dt);   // take last frame's shoulder swing off, so every pose below works from its own values
@@ -104,6 +107,7 @@ export function animatePlayer(dt, pp, st, f, r, moving){
   stepHandoffs(dt);   // a hilt changing hands (the belt and back) slides into its new hold (anim/handoff.js)
   clearHeldBlades(R);   // last of all: no lit blade left inside the body, whatever turned it after the pose (anim/bladeclear.js)
   inertiaApply(dt);   // a change of move blends in instead of snapping (anim/inertia.js)
+  if (!isGunner()) acroSettle(dt, R, vis);
   // TURNING the eyes go first, the shoulders follow, the hips come round last: the turn's speed leads the head and the
   // chest round ahead of the body (less with a gun up, so the sights stay near the reticle)
   const tw = wrapAngle(player.faceYaw - (player._lastFace ?? player.faceYaw)); player._lastFace = player.faceYaw;
@@ -703,8 +707,8 @@ function animateArms(dt, dr, vis, R, st, planted, moving, ph, inten, gait){
     // AGILITY guards: flips hug the hilt in or open the arms, the dive cocks or plunges the blade, the run carries it
     // the form's way with the free hand pumping against the stride (data/agility.js AIR_GUARDS)
     const running = !isGunner() && moving && !planted && player.grounded && inten > 0.5, GS0 = player._gait || { ahead: 0 };
-    const ag = !isGunner() ? castBlade() || jediAgilityArms(running) : null;
-    const over = ag && airGuard(grip, form, ag.key, held);
+    const ag = !isGunner() ? castBlade() || jediAgilityArms(running, held, grip) : null;
+    const over = ag && (ag.over || airGuard(grip, form, ag.key, held));
     if (running && over){ const pump = GS0.ahead * inten; sway.z = pump * 0.1; sway.y += Math.max(0, pump) * 0.045; sway.off = -pump * 0.24 * ((stance().gait && stance().gait.amp) || 1); }
     // a bolt (or blow) just met the blade: the catch for where it arrived, then back into the guard
     const body = player.deflectAnim && !isGunner()

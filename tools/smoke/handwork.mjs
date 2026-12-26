@@ -1,7 +1,7 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // HANDWORK SMOKE TEST — the objectives a hero works with their hands (game/handwork.js) on the BUILT game, frames stepped by
 // hand with the renderer off, so it is quick: a console (a good press, a miss, a foe on top of you), a door opened in each
-// hero's way, a post taken by beating its guard, trouble partway through a hold, and the walker's cable run round a leg.
+// hero's way, a post taken by beating its guard, trouble partway through a hold, and the walker's cable run round a leg, heaved on and pulled tight.
 // ONLY=console,door-jedi,… runs just those.
 //   npm run build && npm run smoke:handwork
 
@@ -101,19 +101,34 @@ const TESTS = {
     T.put(o.at[0], o.at[1]); T.step(5); T.clear(); T.step(5); const b = s.prog; T.step(60);
     return { ok: t.done && slow < 0.5 && s.prog - b > 0.8, say: 'the ramp jammed ' + off.toFixed(0) + ' m off, the hold went at ' + slow.toFixed(2) + ' until it was freed (' + (r.frames / 60).toFixed(1) + ' s), then ' + (s.prog - b).toFixed(2) };
   }],
-  cable: ['jedi', () => {
-    if (!T.start('icefront', 1)) return 'the mission did not start';
-    const W = () => GAME.walker.state();
-    let hooked = 0, th = 0, n = 0;
-    const left = () => W().anchors.findIndex(a => !a.done), first = left();
-    for (; n < 3000 && !W().anchors[first].done; n++){
-      const a = W().anchors[first];
-      if (a.hooked){ hooked++; th += 0.022; const f = W().feet[a.leg]; T.put(f[0] + Math.sin(th) * 4.5, f[2] + Math.cos(th) * 4.5); T.step(); T.clear(); }
-      else { T.put(a.x, a.z); T.step(); T.clear(); const w = GAME.work(); const f = W().feet[a.leg]; th = Math.atan2(a.x - f[0], a.z - f[2]); if (w.at && w.rest <= 0 && !w.crowd && Math.abs(w.needle - w.mark) < 0.03) T.f(); }
-    }
-    return { ok: hooked > 20 && W().anchors[first].done, say: 'hooked, run round and tangled in ' + (n / 60).toFixed(1) + ' s' + (W().anchors[first].done ? '' : ' (NOT done: ' + JSON.stringify(W().anchors[first]) + ')') };
-  }],
 };
+// the walker's cable, by each hero: run round and nothing else, then on the next leg heaving as the foot comes up and pulling
+// it tight by hand, which has to be quicker. Then one carried off too far, which has to slip
+for (const h of ['jedi', 'mando', 'trooper']) TESTS['cable-' + h] = [h, () => {
+  if (!T.start('icefront', 1)) return 'the mission did not start';
+  const W = () => GAME.walker.state(), hold = (type) => document.dispatchEvent(new KeyboardEvent(type, { key: 'f', code: 'KeyF', bubbles: true }));
+  for (let n = 0; n < 600 && !(W() && W().d > 1); n++) T.step();
+  const mark = () => { const w = GAME.work(); if (w.at && w.rest <= 0 && !w.crowd && Math.abs(w.needle - w.mark) < 0.05) T.f(); };
+  const hook = (k) => { for (let n = 0; n < 900 && !W().anchors[k].hooked; n++){ const a = W().anchors[k]; T.put(a.x, a.z); T.step(); T.clear(); mark(); } return W().anchors[k].hooked; };
+  const leg = (k, hands) => {
+    if (!hook(k)) return null;
+    let n = 0, held = false; const a0 = W().anchors[k], f0 = W().feet[a0.leg]; let th = Math.atan2(GAME.player.group.position.x - f0[0], GAME.player.group.position.z - f0[2]);
+    for (; n < 1500 && !W().anchors[k].done; n++){
+      const f = W().feet[W().anchors[k].leg]; th += 0.022; T.put(f[0] + Math.sin(th) * 4.6, f[2] + Math.cos(th) * 4.6); T.step(); T.clear();
+      if (!hands) continue;
+      if (W().anchors[k].tight){ if (!held){ held = true; hold('keydown'); } } else mark();
+    }
+    if (held) hold('keyup');
+    return { s: n / 60, done: W().anchors[k].done, heaves: W().anchors[k].heaves };
+  };
+  const slow = leg(0, false), v0 = W().bound; T.step(150);
+  const quick = leg(1, true); T.step(150);
+  if (!slow || !quick) return 'a hook never went on';
+  const on = hook(2); let n = 0; for (; on && n < 200 && W().anchors[2].hooked; n++){ const f = W().feet[W().anchors[2].leg]; T.put(f[0], f[2] - 14); T.step(); }
+  const slipped = on && !W().anchors[2].hooked && !W().anchors[2].done;
+  return { ok: slow.done && quick.done && v0 > 0 && quick.heaves > 0 && quick.s < slow.s && slipped,
+           say: GAME.G.hero + ': a leg run round in ' + slow.s.toFixed(1) + ' s, ' + quick.s.toFixed(1) + ' s with ' + quick.heaves + ' heave(s) and the last pull' + (slipped ? '; too far off, it slips' : ' (it never SLIPPED)') };
+}];
 for (const h of ['jedi', 'mando', 'trooper']) TESTS['door-' + h] = [h, () => {
   if (!T.start('killhouse', 1)) return 'the mission did not start';
   const { o, s } = T.M(), hero = GAME.G.hero; T.clear();

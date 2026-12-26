@@ -17,7 +17,7 @@ import { ENEMY_TYPES } from '../data/enemies.js';
 import { NET } from '../data/coop.js';
 import { V3, clamp } from '../utils.js';
 import { buildEnemyMesh } from '../enemies/mesh.js';
-import { foeType, foeWay, inRanks } from '../enemies/look.js';
+import { withSword, foeType, foeWay, inRanks } from '../enemies/look.js';
 import { dressElite } from '../enemies/elites.js';
 import { damageEnemy, telegraphWindup, windupSound, bossTelegraph } from '../enemies/damage.js';
 import { S } from '../audio/sfx.js';
@@ -63,7 +63,7 @@ import { riderPuppet } from '../speeder/riders.js';
 import { BEAST_KIT } from '../data/beasts.js';
 import { beastSaid, beastHeard, beastPuppet } from '../beasts/net.js';
 
-const DEAD = 1, WALKING = 2, WARBRINGER = 4, NAMED = 8, ALIGHT = 16, SLUMP = 32, SAG = 64, ROUT = 128, KNEEL = 256;   // (NAMED: a champion or boss, so a guest judges its blade by the named rule: data/duel.js PERFECT)
+const DEAD = 1, WALKING = 2, WARBRINGER = 4, NAMED = 8, ALIGHT = 16, SLUMP = 32, SAG = 64, ROUT = 128, KNEEL = 256, SWORD = 512;   // (NAMED: a champion or boss, so a guest judges its blade by the named rule: data/duel.js PERFECT)
 let sentAt = 0, hitsAt = 0, hostSent = false, runListeners = [];
 const byNid = new Map();   // the guest's puppets, by the host's number for each foe
 
@@ -83,7 +83,7 @@ function snapshot(){
     const g = e.group, u = g.userData;
     list.push([e.nid, e.type, r2(g.position.x), r2(g.position.y), r2(g.position.z), r2(g.rotation.x), r2(g.rotation.y), r2(g.rotation.z),
       r2(g.scale.x), Math.round(e.hp), Math.round(e.maxHp), e.state,
-      (e.dead ? DEAD : 0) | (e.walking ? WALKING : 0) | (e.warbringer ? WARBRINGER : 0) | (e.champion || e.boss ? NAMED : 0) | (e.fireT > G.gt ? ALIGHT : 0) | (e.slump ? (e.slump < 1 ? SAG : SLUMP) : 0) | (e.routT > G.gt ? ROUT : 0) | (e.line && e.kneelOne > 0.5 ? KNEEL : 0), e.elite || '',
+      (e.dead ? DEAD : 0) | (e.arm === 'sword' ? SWORD : 0) | (e.walking ? WALKING : 0) | (e.warbringer ? WARBRINGER : 0) | (e.champion || e.boss ? NAMED : 0) | (e.fireT > G.gt ? ALIGHT : 0) | (e.slump ? (e.slump < 1 ? SAG : SLUMP) : 0) | (e.routT > G.gt ? ROUT : 0) | (e.line && e.kneelOne > 0.5 ? KNEEL : 0), e.elite || '',
       u.weaponArm ? r2(u.weaponArm.rotation.x) : 0, u.staff ? r2(u.staff.rotation.z) : 0,
       u.bodyMat ? u.bodyMat.emissive.getHex() : 0, u.bodyMat ? r2(u.bodyMat.emissiveIntensity) : 0,
       u.weaponArm ? r2(u.weaponArm.rotation.z) : 0, u.staff ? r2(u.staff.rotation.x) : 0,   // (the weapon's other axis: which line a guard or block covers)
@@ -164,15 +164,15 @@ on('gp', (m) => {
 /* ---------------- guest: puppets ---------------- */
 function makePuppet(rec){
   const [nid, type, , , , , , , sc, hp, maxHp, state, flags, elite] = rec;
-  const t = ENEMY_TYPES[type];
+  const sword = !!(flags & SWORD), t = sword ? withSword(ENEMY_TYPES[type]) : ENEMY_TYPES[type];   // (a brute with a vibrosword: data/enemies.js BRUTE_BLADE)
   if (!t || (t.beast && !BEAST_KIT.in)) return null;
   const dress = finaleDress(rec[26]);   // a final boss in his own model (the Iron Magistrate: boss/finale.js)
-  const named = !!(flags & NAMED) && !(flags & WARBRINGER), side = foeType(type, named || !!t.beast);
+  const named = !!(flags & NAMED) && !(flags & WARBRINGER), worn = foeType(type, named || !!t.beast), side = sword ? withSword(worn) : worn;
   const g = buildEnemyMesh(t.beast ? { ...t, ...(t.coats[(rec[30] || [])[0]] || {}) } : dress ? { ...side, ...dress } : side, { seed: typeof nid === 'number' ? nid : undefined, look: rec[26] || undefined });   // the host's marking and face (enemies/spawn.js), a duel foe's look
   g.scale.setScalar(sc);
   if (elite) dressElite(g, elite);
   if (rec[20] && STANCES[rec[20]] && g.userData.bladeGlow) g.userData.bladeGlow.material.color.setHex(masterBlade(g.userData.look, STANCES[rec[20]].blade));   // a form master's blade
-  const e = { net: true, nid, type, t, group: g, hp, maxHp, state, st: 0, vel: V3(0, 0, 0), flash: 0, hitCd: 0, dead: false,
+  const e = { net: true, nid, type, t, arm: sword ? 'sword' : '', group: g, hp, maxHp, state, st: 0, vel: V3(0, 0, 0), flash: 0, hitCd: 0, dead: false,
     netState: state, converted: false, convT: 0, struck: false, stumble: 0, burn: 0, flinch: 0, spd: t.speed, elite: elite || null, shieldHp: 0, shieldBroken: false,
     aimLine: null, want: { pos: V3(rec[2], rec[3], rec[4]), rx: rec[5], ry: rec[6], rz: rec[7] },
     way: named ? '' : foeWay(type),   // its side's way of fighting (enemies/ways.js draws it)

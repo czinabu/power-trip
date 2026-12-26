@@ -74,34 +74,44 @@ export function shelfFaces(){
   return { add, done };
 }
 
-/* the shafts' material: additive vertex colour, faded out close to the lens, so a camera that ends up standing in a
+/* the shafts' material: additive vertex colour, thickest through the middle of the beam and gone at its edges (vQ, vR: the
+   point and the line of sight in the beam's own round section, 1 at its edge; how near that line passes to the middle says
+   how much light it looks through, so there is no hard side or corner from anywhere), faded out close to the lens, so a camera that ends up standing in a
    shaft doesn't see the whole frame wash out, and into the scene's fog far off */
 const shaftMats = new Map();
 function shaftMat(op){
   if (shaftMats.has(op)) return shaftMats.get(op);
   const m = new THREE.ShaderMaterial({
     uniforms: { op: { value: op }, ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog) },
-    vertexShader: `attribute vec3 color; varying vec3 vC; varying float vD;
-      void main(){ vC = color; vec4 mv = modelViewMatrix * vec4(position, 1.0); vD = -mv.z; gl_Position = projectionMatrix * mv; }`,
+    vertexShader: `attribute vec3 color; attribute vec3 beamX; attribute vec3 beamZ; attribute vec3 beamAt; varying vec3 vC; varying float vD; varying vec3 vQ; varying vec2 vR;
+      void main(){ vC = color; vQ = beamAt; vec3 see = (modelMatrix * vec4(position, 1.0)).xyz - cameraPosition; vR = vec2(dot(see, mat3(modelMatrix) * beamX), dot(see, mat3(modelMatrix) * beamZ));
+        vec4 mv = modelViewMatrix * vec4(position, 1.0); vD = -mv.z; gl_Position = projectionMatrix * mv; }`,
     // the scene's fog swallows them like everything else (so a blackout or a storm closing in puts them out too)
-    fragmentShader: `uniform float op; uniform float fogNear; uniform float fogFar; varying vec3 vC; varying float vD;
-      void main(){ gl_FragColor = vec4(vC * op * smoothstep(2.5, 11.0, vD) * (1.0 - smoothstep(fogNear, fogFar, vD)), 1.0); }`,
+    fragmentShader: `uniform float op; uniform float fogNear; uniform float fogFar; varying vec3 vC; varying float vD; varying vec3 vQ; varying vec2 vR;
+      void main(){ float c = vQ.x * vR.y - vQ.z * vR.x, d2 = (c * c + 0.01 * dot(vQ.xz, vQ.xz)) / (dot(vR, vR) + 0.01);
+        float soft = 1.35 * pow(max(0.0, 1.0 - d2), 1.3) * (1.0 - smoothstep(0.86, 1.0, vQ.y));
+        gl_FragColor = vec4(vC * op * soft * smoothstep(2.5, 11.0, vD) * (1.0 - smoothstep(fogNear, fogFar, vD)), 1.0); }`,
     transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: true,
   });
   shaftMats.set(op, m); return m;
 }
 
-/* a light SHAFT: a long box of light from `from` down to `to`, bright at the top and gone by the floor (additive, so black
+/* a light SHAFT: a long soft beam of light from `from` down to `to`, bright at the top and gone by the floor (additive, so black
    is nothing). Only a picture; it passes through everything. Collected into `out` (by opacity) and merged into one
    mesh each at the end of the build (shafts()). */
+const SPREAD = 1.25;
 function shaft(out, from, to, w, d, color, op){
   const dir = new THREE.Vector3().subVectors(to, from), len = dir.length();
-  const geo = new THREE.BoxGeometry(w, len, d, 1, 4, 1), pos = geo.attributes.position, col = [];
+  // (drawn on a box a little wider than asked, as the light thins out before it gets to the sides)
+  const W = w * SPREAD, D = d * SPREAD, geo = new THREE.BoxGeometry(W, len, D, 1, 4, 1), pos = geo.attributes.position, n = pos.count, col = [], at = [];
   const c = new THREE.Color(color);
   // (clamped: a hair under 0 to the power 1.6 is NaN, and one NaN pixel blacks out the whole bloom)
-  for (let i = 0; i < pos.count; i++){ const f = Math.pow(Math.min(1, Math.max(0, 0.5 + pos.getY(i) / len)), 1.6); col.push(c.r * f, c.g * f, c.b * f); }
+  for (let i = 0; i < pos.count; i++){ const f = Math.pow(Math.min(1, Math.max(0, 0.5 + pos.getY(i) / len)), 1.6); col.push(c.r * f, c.g * f, c.b * f); at.push(pos.getX(i) * 2 / W, 0.5 + pos.getY(i) / len, pos.getZ(i) * 2 / D); }
   geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  geo.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize()));
+  const turn = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+  const all = (x, y, z) => { const v = new THREE.Vector3(x, y, z).applyQuaternion(turn); return new THREE.Float32BufferAttribute(Array.from({ length: n }, () => [v.x, v.y, v.z]).flat(), 3); };
+  geo.setAttribute('beamAt', new THREE.Float32BufferAttribute(at, 3)); geo.setAttribute('beamX', all(2 / W, 0, 0)); geo.setAttribute('beamZ', all(0, 0, 2 / D));
+  geo.applyQuaternion(turn);
   geo.translate((from.x + to.x) / 2, (from.y + to.y) / 2, (from.z + to.z) / 2);
   if (!out.has(op)) out.set(op, []);
   out.get(op).push(geo);

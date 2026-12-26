@@ -145,8 +145,12 @@ Reverse-grip rules (Shien always; Niman when the grip preference is reverse):
   them, so the blow is a lunge and the waist never stretches. Nothing else should slide the torso further than that.
 - **A blow stops at the body** (`src/player/contact.js`, tuned by `CONTACT` in `data/movement.js`): while he strikes, no
   foe lets him through. A cut's step, a lunge or a held W ends at the edge of its body and slides round it, and a
-  finisher that ends behind the foe curves round it. Dodges, rolls, slides, jumps and plain walking are left alone. Film it
-  with the audit's `lunge` and `punch`.
+  finisher that ends behind the foe curves round it. Film it with the audit's `lunge` and `punch`.
+- **Bodies are solid when nobody strikes, too:** walking, running, jumping or flying into a foe stops the hero or slides
+  him round it (`CONTACT.walk`), and a foe never walks into a hero (`src/enemies/heroroom.js`): the foe gives room, the
+  hero is never pushed. Dodges, rolls, slides, vaults and a jump over their heads (`CONTACT.high`) still go past, so a
+  crowd can't pin him: a new move that should go past a body belongs in `passing()` in `contact.js`. Tested by
+  `smoke:bodies`.
 - **A cut that leaps** (`hop` in the swing) tucks the knees (`LEAP_LEGS`) and lets go of the feet until he lands.
 
 ## Arms and blades on the Blender body

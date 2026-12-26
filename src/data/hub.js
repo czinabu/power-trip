@@ -12,7 +12,7 @@
 //   room (what the HUD calls a room: 'WING', 'DECK'…), start, order (the map's list), wings }
 // A WING: its level (what buildArena reads: each hub's layouts share a prefix, world/arena.js hands them to its builder),
 //   its doors and its stations. A station's `act` is what tapping F at it does (ui/hub-ui.js options): x, z in metres
-//   from the wing's middle. The acts: travel, council (every mode), training, sparring (sandbox), proving (survival),
+//   from the wing's middle; `sign` { x, y, z, ry, w } hangs its sign somewhere of its own (hub-kit.js). The acts: travel, council (every mode), training, sparring (sandbox), proving (survival),
 //   codex, profile, records, forge (the saber bench for a Jedi, the customizer for all; ARMORY for a gunner), raid (the
 //   raid page: data/raids.js; every hub's mission table carries it too), shuttle (the ship to an open zone: data/zones.js),
 //   duel (the duel ring: challenge a friend, watch from the balcony, practise), honours (the duel record, by the ring).
@@ -73,16 +73,18 @@ const TEMPLE_WINGS = {
     name: 'THE TRAINING WING', short: 'TRAINING',
     blurb: 'Mats, rings and remotes. Learn the moves, spar with anything, or see how long you can hold.',
     level: { name: 'THE HIDDEN TEMPLE — THE TRAINING WING', sub: 'Training, sparring and the proving ground.', arena: 76, layout: 'tyTraining', waves: [], hazards: {} },
+    walk: true,   // its floor has a walk of its own from the door (no lit runner: hub-kit.js hubDoorSigns)
     doors: { w: 'hall' },
     spawn: [-28, 0, Math.PI / 2],
     stations: [
-      { id: 'grounds', x: -6, z: -18, name: 'TRAINING GROUNDS', act: 'training' },
-      { id: 'sparring', x: 14, z: 0, name: 'SPARRING HALL', act: 'sparring' },
-      { id: 'proving', x: -6, z: 18, name: 'PROVING GROUND', act: 'proving' },
-      { id: 'waystone', x: -30, z: 9, name: 'WAYSTONE', act: 'travel' },
-      // DUEL MODE (game/duel-mode.js): the sparring hall's ring is the duel ring; its spectators' balcony and the trophy case
-      { id: 'duelring', x: 14, z: -17, name: 'DUEL RING', act: 'duel' },
-      { id: 'honours', x: 24.6, z: 16.6, name: 'DUEL HONOURS', act: 'honours' },
+      { id: 'grounds', x: -6, z: -18, name: 'TRAINING GROUNDS', act: 'training', sign: { z: -27, y: 4.5, ry: 0, w: 6.4 } },
+      { id: 'sparring', x: 14, z: 0, name: 'SPARRING HALL', act: 'sparring', sign: { x: 39.6, y: 7.8, ry: -Math.PI / 2, w: 9.6 } },
+      { id: 'proving', x: -6, z: 18, name: 'PROVING GROUND', act: 'proving', sign: { z: 27, y: 4.5, ry: Math.PI, w: 6.4 } },
+      { id: 'waystone', x: -30, z: 9, name: 'WAYSTONE', act: 'travel', sign: { y: 3.8, w: 3 } },
+      // DUEL MODE (game/duel-mode.js): the sparring hall's ring is the duel ring; its marker and the trophy case face each
+      // other across it, the spectators' stand behind it
+      { id: 'duelring', x: 14, z: -17, name: 'DUEL RING', act: 'duel', sign: { y: 3.8, w: 3 } },
+      { id: 'honours', x: 14, z: 17, name: 'DUEL HONOURS', act: 'honours', sign: { y: 3.8, w: 3 } },
     ],
   },
   archives: {

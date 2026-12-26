@@ -517,7 +517,11 @@ Object.assign(window.GAME, { hub: { startHub, goWing, hubs: HUBS, get wings(){ r
 // the post-game (data/ngplus.js, game/profile.js): what the NEW GAME+ smoke suite (tools/smoke/ngplus.mjs) reads
 import { CUSTOMIZE as CUSTOMIZE_ROWS } from './data/customize.js';
 import { optionOpen as lookOpen } from './game/wardrobe.js';
-import { captureRun as captureCampaignRun } from './game/saves.js';
+import { captureRun as captureCampaignRun, resumeRun, readSlot, writeSlot, loadSlotProgress } from './game/saves.js';
+import { openFormsWindow, repickForms } from './game/meditation.js';
+import { switchSlot, swapVariant } from './player/jedi/stance.js';
+import { cycleSandboxSlot } from './game/sandbox.js';
+Object.assign(window.GAME, { cycleSandboxSlot, resumeRun, saves: { readSlot, writeSlot, loadSlotProgress }, equipped: { switchSlot, swapVariant, pick: (three) => { openFormsWindow(); repickForms(three); } } });   // what is equipped, for smoke:one-save
 import { SIDE_QUESTS as SIDE_LIST } from './data/side-quests.js';
 import { pushPopup, popupUp, popupsWaiting, POPUPS } from './ui/popups.js';   // one pop-up at a time
 import { showBanner } from './ui/banners.js';

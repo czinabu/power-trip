@@ -61,7 +61,7 @@ let fr = await ranks();
 check((fr.makashi || 0) === 1 && !fr.soresu && !fr.shiicho, 'survival fights each form at its earned rank, no more (' + JSON.stringify(fr) + ')');
 
 // A LONE MISSION whose own kit is lower (the vault: kit 1)
-await page.evaluate(() => { GAME.G.missionForms = null; GAME.startMission('vault'); });
+await page.evaluate(() => { GAME.startMission('vault'); });
 await page.waitForTimeout(800);
 k = await kit();
 check(k.pull && k.su.includes('makashi') && k.su.includes('soresu'), 'a low-kit mission still hands over the story\'s kit (' + JSON.stringify(k) + ')');

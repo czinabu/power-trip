@@ -740,11 +740,12 @@ function cheekMarks(k, h){
 
 /* ---------------- weapons ---------------- */
 
+const GREAT_TILT = [-0.35, 0, 0];   // how far a brute's vibrosword is tipped up in its fist, so the point clears the floor (player/jedi/clash.js GREAT)
 // melee weapon arm: pivots at the +x shoulder, carried at the ready (rotation.x = -0.35)
 export function weaponArm(k, t, w){
   const a = k.slot('weaponArm', k.root, [(k.shx ?? FRAME.shx)*w, 1.74, 0.04], [-0.35, 0, 0]);
   const GR = { sword: 0.024, saber: 0.028, pistol: 0.026, pike: 0.026, spear: 0.03 };   // the handle each fist closes round (a maul's haft: 0.034)
-  const grip = arm(k, a, w, { bend: -0.15, ...(t.weapon === 'deto' ? {} : { hand: 'grip', fist: t.weapon === 'saber', gr: GR[t.weapon] || 0.034, gripRot: t.weapon === 'pike' || t.weapon === 'spear' ? [-1.1, 0, 0] : null }) });
+  const grip = arm(k, a, w, { bend: -0.15, ...(t.weapon === 'deto' ? {} : { hand: 'grip', fist: t.weapon === 'saber', gr: GR[t.weapon] || 0.034, gripRot: t.weapon === 'pike' || t.weapon === 'spear' ? [-1.1, 0, 0] : t.weapon === 'greatsword' ? GREAT_TILT : null }) });
   if (t.weapon === 'none'){   // (a prisoner: nothing in it, game/bounty-quarry.js)
   } else if (t.weapon === 'sword'){
     // vibro-sword: a long single-edged blade with a glowing edge line
@@ -753,6 +754,17 @@ export function weaponArm(k, t, w){
     k.add(block(0.24, 0.045, 0.09, 0.35), 'gun', grip, [0, -0.08, 0]);
     k.add(loft([{ y:-0.08, w:0.045, d:0.045 }, { y:0.12, w:0.04, d:0.04 }], ngon(6)), 'leather', grip);
     k.add(block(0.06, 0.05, 0.06, 0.4), 'gun', grip, [0, 0.14, 0]);
+  } else if (t.weapon === 'greatsword'){
+    // a brute's great vibrosword: a slab of a blade, single-edged and clipped at the point, its live edge lit from guard to
+    // tip, with a long wrapped grip and a square guard (data/enemies.js BRUTE_BLADE)
+    const gs = k.group(grip, [0, 0, 0], GREAT_TILT);
+    k.add(plate([[-0.065,0],[0.075,0],[0.105,-0.98],[0.03,-1.24],[-0.065,-1.08]], 0.036, 0.01), 'metal', gs, [0, -0.1, 0], [0, PI/2, 0]);
+    k.add(plate([[-0.05,-0.05],[0.02,-0.05],[0.02,-0.3],[-0.05,-0.34]], 0.05, 0.006), 'gun', gs, [0, -0.1, 0], [0, PI/2, 0], { outline: false });   // the power cell's housing, at the root of the blade
+    k.glow(new THREE.BoxGeometry(0.012, 1.0, 0.02), t.eye, gs, [0, -0.6, -0.09], [0.03, 0, 0]);   // the live edge...
+    for (const s of [-1, 1]) k.glow(new THREE.BoxGeometry(0.006, 0.86, 0.022), t.eye, gs, [0.026*s, -0.62, -0.01], [0.015, 0, 0]);   // ...and the line that feeds it, down each flat
+    k.add(block(0.3, 0.07, 0.13, 0.3), 'armor2', gs, [0, -0.08, 0]);
+    k.add(loft([{ y:-0.08, w:0.066, d:0.066 }, { y:0.24, w:0.06, d:0.06 }], ngon(6)), 'leather', gs);
+    k.add(block(0.09, 0.08, 0.09, 0.4), 'metal', gs, [0, 0.27, 0]);
   } else if (t.weapon === 'saber'){
     // lightsaber: a ribbed hilt in the fist and a blade of light down the same line the vibro-sword takes. The hilt and
     // blade are a slot of their own (u.saber), so the wrist can tip it and a form can hold it reversed (enemies/foestance.js)
@@ -853,9 +865,9 @@ function rifle(k, t, w, long, gear = null){
 }
 
 // a body that usually carries a rifle (the clone, the battle droid), sent in with a blade in its hand
-const bladed = (t) => !t.ranged && (t.weapon === 'sword' || t.weapon === 'pike' || t.weapon === 'maul');
-// what those two hold is part of their bake (every other model always holds the same thing)
-const heldKey = (t) => t.model === 'clone' || t.model === 'b1' ? (bladed(t) ? '/' + t.weapon : t.model === 'b1' && t.ranged ? '/gun' : '') : '';
+const bladed = (t) => !t.ranged && (t.weapon === 'sword' || t.weapon === 'pike' || t.weapon === 'maul' || t.weapon === 'greatsword');
+// what those two hold is part of their bake, and which of its two weapons a brute has (every other model always holds the same thing)
+const heldKey = (t) => t.weapon === 'greatsword' ? '/greatsword' : t.model === 'clone' || t.model === 'b1' ? (bladed(t) ? '/' + t.weapon : t.model === 'b1' && t.ranged ? '/gun' : '') : '';
 
 // the Imperial cog as ONE glow mesh: a hex ring and six teeth
 let _cog = null;

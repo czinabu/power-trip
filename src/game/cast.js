@@ -148,6 +148,7 @@ export function dropFigure(F){
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const yawTo = (ax, az, bx, bz) => Math.atan2(bx - ax, bz - az);
+const HANG = { out: 0.2, in: 0.09 };   // how far an arm at rest stands out from the body, and how far its forearm hangs back in (rad)
 // a hero-model figure's body: at ease, breathing, weight on one leg; while it talks, its right hand works the line
 function pose(F, dt){
   const R = F.target.rig, t = (F.t += dt);
@@ -161,10 +162,11 @@ function pose(F, dt){
   R.hips.rotation.z = shift * 0.025;
   R.torso.rotation.set(0.02 + breath * 0.012, F.turn * 0.35, -shift * 0.02);
   R.chest.rotation.set(breath * 0.018 - g * 0.03, 0, 0);
-  // arms: hanging loose; the talking hand comes up and opens toward whoever it speaks to
-  R.armL.sh.rotation.set(0.04 - g * 0.1, 0.05, 0.13 + breath * 0.01); R.armL.el.rotation.set(-0.22 - g * 0.25, 0, 0);
-  R.armR.sh.rotation.set(0.02 - g * (0.26 + beat * 0.08), -0.06 + g * 0.22, -0.13 - breath * 0.01 - g * 0.22);
-  R.armR.el.rotation.set(-0.24 - g * (0.7 + beat * 0.16), 0, 0);
+  // arms: hanging loose, the hands clear of the hips and the robe (z above 0 takes the right arm out from the body, below 0 the
+  // left; the elbow's turns the hand back in a little); the talking hand comes up and opens toward whoever it speaks to
+  R.armL.sh.rotation.set(0.04 - g * 0.1, 0.05, -HANG.out - breath * 0.01); R.armL.el.rotation.set(-0.22 - g * 0.25, 0, HANG.in);
+  R.armR.sh.rotation.set(0.02 - g * (0.26 + beat * 0.08), -0.06 + g * 0.06, HANG.out + breath * 0.01);
+  R.armR.el.rotation.set(-0.24 - g * (0.7 + beat * 0.16), 0, -HANG.in * (1 - g));
   // the head turns to whoever it is listening to (the body follows part of the way: F.turn), and nods along while it talks
   R.head.rotation.set(-0.04 + g * Math.sin(t * 5.3) * 0.045, F.turn * 0.65 * MIRROR, 0);
   // walking off (a scene without cuts sends them on their way: game/cutscene.js oneExit): a plain stride over the idle

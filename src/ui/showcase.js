@@ -767,7 +767,7 @@ const shotCam = new THREE.PerspectiveCamera(22, 1, 0.05, 20), _at = new THREE.Ve
 // views: [{ on: a joint of the rig (or none: the subject), off: [x, y, z] from it as the camera sees it, turn: how far the
 //   figure is turned, high: how far above it the camera stands, tall: how much of it the picture holds }]
 // → one <canvas> a view
-const EASY = { armR: { sh: [0.04, 0, -0.2], el: [-0.22, 0, 0] }, armL: { sh: [0.04, 0, 0.2], el: [-0.22, 0, 0] } };   // the Jedi's arms at his sides, no saber
+const EASY = { armR: { sh: [0.04, 0, 0.2], el: [-0.22, 0, -0.09] }, armL: { sh: [0.04, 0, -0.2], el: [-0.22, 0, 0.09] } };   // the Jedi's arms at his sides, no saber
 let film = null;   // (the target a kept subject is drawn to, over and over)
 export const doneWith = (group) => retire(group);   // (a subject with `keep`, once nobody will ask for it again)
 export function photograph({ hero, look, subject = null, paper = null, size = 208, views, saber = false, light = null }){

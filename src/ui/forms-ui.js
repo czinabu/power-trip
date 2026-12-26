@@ -12,7 +12,9 @@
 import { FORM_MASTERY, FORM_RANKS, FORM_RANK_SHARE, FORCE_MAX, POWER_GROWTH, MOVE_ARRIVE, formRank, forceLevel, shareAt, bestRanks, growthGain, costMulFor } from '../data/force-level.js';
 import { CFG } from '../data/config.js';
 import { MASTERY_JEDI, masteryRank } from '../data/mastery.js';
-import { storyForceLevel } from '../game/sandbox-unlocks.js';
+import { ownForceLevel, ownForm } from '../game/zone-gate.js';
+import { practiceOf } from '../game/practice.js';
+import { formWaits } from '../game/upgrades.js';
 import { G } from '../state.js';
 import { FINISHERS } from '../data/finishers.js';
 import { FINISHER_HOW, SIGNATURE_MOVES } from '../data/form-moves.js';
@@ -27,7 +29,7 @@ import { audioInit } from '../audio/sfx.js';
 import { openArmoryCodex } from './armory-ui.js';
 import { famIcon, svgIcon } from './icons.js';
 import { tabRow, pips, rankTrack, stat, LOCK_IC, revealDetail } from './mastery-kit.js';
-import { formsWindowOpen, repickForms } from '../game/meditation.js';
+import { formsWindowOpen, repickForms, savedPick, CARRY_KEY } from '../game/meditation.js';
 
 const panel = document.getElementById('forms');
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -80,19 +82,21 @@ function loreRows(id){
 function liveView(){
   const practise = G.mode === 'play' && !G.training && !G.sandbox;   // (as game/upgrades.js trainForm: only a real fight teaches)
   return { lv: forceLevel(), rank: formRank, pts: practise ? (id) => (G.formUse && G.formUse[id]) || 0 : null,
-    waits: (id) => G.formSince && G.formSince[id] != null && (G.waveTotal || 0) < G.formSince[id] + FORM_RANKS.gap * (formRank(id) + 1),
+    waits: (id) => !!(G.formSince && G.formSince[id] != null) && formWaits(id),
     has: (k) => !!(G.unlocked && G.unlocked[k]), powerRank: masteryRank,
     grasp: !!(G.unlocked && G.unlocked.pull) && (masteryRank('pull') >= GRASP_RANK || !!G.sandbox),   // (as player/jedi/grasp.js graspOpen)
     why: G.sandbox ? 'Sandbox: set the level, the ranks and your three in its panel (B)' : G.training ? 'Level and ranks as far as the story has reached' : '' };
 }
 function savedView(run){
   const fr = run.formRank || {}, fu = run.formUse || {}, un = run.unlocked || {}, pm = run.mastery || {};
-  return { lv: Math.max(1, Math.min(FORCE_MAX, run.forceLevel || 1)), rank: (id) => fr[id] || 0, pts: (id) => fu[id] || 0, waits: () => false,
-    has: (k) => !!un[k], powerRank: (id) => pm[id] || 0, grasp: !!un.pull && (pm.pull || 0) >= GRASP_RANK, why: 'Saved run · ' + resumeLabel() };
+  const b = practiceOf('jedi'), best = bestRanks(), most = (x, y) => Math.max(x || 0, y || 0);   // (what other modes have added since: game/practice.js)
+  return { lv: Math.max(1, Math.min(FORCE_MAX, run.forceLevel || 1)), rank: (id) => most(fr[id], best[id]), pts: (id) => most(fu[id], b.formUse[id]), waits: () => false,
+    has: (k) => !!un[k], powerRank: (id) => most(pm[id], b.power[id]), grasp: !!un.pull && most(pm.pull, b.power.pull) >= GRASP_RANK, why: 'Saved run · ' + resumeLabel() };
 }
 function storyView(){
   const b = bestRanks();
-  return { lv: storyForceLevel(), rank: (id) => b[id] || 0, pts: null, waits: () => false, has: null, powerRank: () => 0, grasp: storyReached('pull'),
+  const pr = practiceOf('jedi');
+  return { lv: ownForceLevel(), rank: (id) => b[id] || 0, pts: (id) => pr.formUse[id] || 0, waits: () => false, has: null, powerRank: (id) => pr.power[id] || 0, grasp: storyReached('pull'),
     why: 'As far as the story has reached · best ranks from any run' };
 }
 const shareOf = (id) => shareAt(id, ctx.view.rank(id));
@@ -135,30 +139,14 @@ let ctx = null;   // { prefight, edit, known: Set, loadout, slot, focus, note, c
 /* ---------- what the page shows ---------- */
 // the forms the story has taught the hero, across every run (the same set the sandbox offers)
 const storyForms = () => { refreshSandboxScope(); return ORDER.filter(formOffered); };
+// the forms this Jedi's own story has taught: what a mission will let them carry
+const ownForms = () => ORDER.filter(ownForm);
 // a lone mission's default: the three most advanced forms the story has taught
 const bestOf = (ids) => cleanLoadout(ids.slice().reverse());
-// a slot saved as '' was emptied on purpose (the ✕ on a slot): it stays empty. A null (a saved pick from before a
-// form was learned) takes the most advanced learned form not yet in, so FIGHT is ready with three when three are known
-function savedPick(key, fallback, known){
-  let list = fallback;
-  try { const v = JSON.parse(localStorage.getItem(key)); if (Array.isArray(v)) list = v; } catch(e){}
-  const cleared = Array.from({ length: LOADOUT_SLOTS }, (_, i) => list[i] === '');
-  list = cleanLoadout(list).map(id => id && known.includes(id) ? id : null);
-  if (!list.some(Boolean)){ list[0] = STARTING_FORMS[0]; cleared[0] = false; }
-  const open = () => list.findIndex((id, i) => !id && !cleared[i]);
-  for (const id of known.slice().reverse()){
-    const at = open(); if (at < 0) break;
-    if (list.includes(id)) continue;
-    const next = list.slice(); next[at] = id;
-    const clean = cleanLoadout(next); if (clean.includes(id)) list = clean;   // (one Form V, one Form VII)
-  }
-  return { loadout: list, cleared };
-}
-
 function prefightContext(){
   const story = storyForms(), m = G.modeSel;
-  if (m === 'mission') return { edit: true, known: story, ...savedPick('sw_mission_forms', bestOf(story), story), key: 'sw_mission_forms',
-    note: 'Choose the three forms you carry into this mission. 1 / 2 / 3 switch between them in the fight.' };
+  if (m === 'mission'){ const own = ownForms(); return { edit: true, known: own, ...savedPick(CARRY_KEY, bestOf(own), own), key: CARRY_KEY,
+    note: 'Choose the three forms you carry into this mission. 1 / 2 / 3 switch between them in the fight.' }; }
   if (m === 'sandbox') return { edit: true, known: story, ...savedPick('sw_sandbox_forms', DEFAULT_LOADOUT, story), key: 'sw_sandbox_forms',
     note: 'Choose the three forms you start with. You can change them any time in the sandbox panel (B).' };
   if (m === 'training') return { edit: false, known: story, loadout: trainingLoadout(),
@@ -193,7 +181,7 @@ function menuContext(){
     if (!loadout.some(Boolean)) loadout[0] = STARTING_FORMS[0];
     return { edit: false, known, loadout, closed: run.formFork, view: savedView(run), stance: run.stance };
   }
-  return { edit: false, known: storyForms(), loadout: null, view: storyView() };
+  return { edit: false, known: ownForms(), loadout: null, view: storyView() };
 }
 
 /* ---------- render: laid out like the profile (ui/mastery-kit.js) ----------

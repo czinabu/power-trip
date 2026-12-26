@@ -37,20 +37,20 @@ import { dropFinale } from '../boss/finale.js';
 import { findClearSpawn, edgeSpawn } from '../world/collision.js';
 import { buildArena } from '../world/arena.js';
 import { spawnChampion, startEndlessWave, endlessWaveCleared } from './survival.js';
-import { applyJetTier, payWaveClear } from './progression.js';
+import { applyJetTier, payWaveClear, carryPowers } from './progression.js';
 import { MANDO_AUTO, JEDI_AUTO } from '../data/store.js';
 import { TROOPER_AUTO } from '../data/trooper-progression.js';
-import { DEFAULT_LOADOUT, RUN_LOADOUT, STARTING_FORMS, FORM_PATH } from '../data/forms.js';
+import { FORMS, DEFAULT_LOADOUT, RUN_LOADOUT, STARTING_FORMS, FORM_PATH } from '../data/forms.js';
 import { FORCE_LEVELS, FORCE_MAX, growthLine, forceShare, forceReady, FORM_MASTERY, bestRanks } from '../data/force-level.js';
 import { storyForceLevel } from './sandbox-unlocks.js';
-import { zoneReached, storyCarries, loneMission } from './zone-gate.js';
+import { zoneReached, storyCarries, loneMission, zoneFork, zoneDepth } from './zone-gate.js';
 import { STANCES, stanceUnlocked } from '../data/stances.js';
 import { queueAbilityCards, tickAbilityCards, clearAbilityCards, hasAbilityCard, abilityChoicePending, abilityCardsPending } from '../ui/ability-card.js';
 import { queueForceToast, tickForceToast, clearForceToast, forceToastHolds } from '../ui/force-toast.js';
-import { queueMeditation, formsTaught, autoLoadout, tickMeditation, clearMeditation, openFormsWindow, tickFormsWindow, meditationPending } from './meditation.js';
+import { queueMeditation, formsTaught, carriedLoadout, tickMeditation, clearMeditation, openFormsWindow, tickFormsWindow, meditationPending } from './meditation.js';
 import { chapterOrder, storyHero } from '../data/campaign.js';
 import { openSkillTree } from '../ui/store-ui.js';
-import { earnWavePoint, noteWavePoint, resetUpgrades, upToast } from './upgrades.js';
+import { earnWavePoint, noteWavePoint, resetUpgrades, bringPractice, upToast } from './upgrades.js';
 import { inCombat } from '../player/mobility.js';
 import { showBanner } from '../ui/banners.js';
 import { diffBossCheckpoint } from '../data/difficulty.js';
@@ -58,7 +58,7 @@ import { catchDarksaber } from '../player/mando/darksaber.js';
 import { resetGrasp } from '../player/jedi/grasp.js';
 import { resetAirCut } from '../player/jedi/aerial.js';
 import { hideThrownSaber, stowHandSaber } from '../player/jedi/force.js';
-import { clearSquad, trooperSquad, addSquadmate, noteGuests } from '../allies/squad.js';
+import { clearSquad, trooperSquad, addSquadmate, noteGuests, carrying } from '../allies/squad.js';
 import { planApprentice } from '../allies/apprentice.js';
 import { clearDowned } from './revive.js';
 import { playBossIntro } from './cutscene.js';
@@ -233,6 +233,7 @@ export function startLevel(idx, opts){
     G.waveTotal = -1; G.mandoChoiceShown = false;
     G.xp = 0; G.xpEarned = 0; G.skillPoints = 0; G.powerLv = {}; G.mastery = {}; G.seenTypes = {}; resetUpgrades();
     G.forceLevel = 1; G.formRank = {}; G.formUse = {}; G.formSince = {};   // the Jedi's Force Level and form mastery (data/force-level.js)
+    bringPractice(); G.storyDepth = zoneDepth();   // (the ranks and the practice this hero has earned in any mode: game/practice.js; how deep their own story is, game/upgrades.js rankOpen)
     G.gunRank = {}; G.gunUse = {}; G.gunMoves = {};   // the gunners' gun mastery (data/gun-moves.js)
     G.boonOffer = null; G.boonPicked = false;
     player.up = freshUp();
@@ -335,11 +336,12 @@ export function checkUnlocks(bannerDelay, closing){
     for (const u of TROOPER_AUTO){
       const reached = storyOnly ? zoneReached(u) : ((u.chapter && G.chapter >= 0) ? chapterClosed(u.chapter) : (G.waveTotal || 0) >= u.stage) || story(u);   // (an open zone: what this hero's story has handed out, game/zone-gate.js)
       if (!reached || u.has()) continue;
-      u.grant();
+      if (G.hub) carrying(u.grant); else u.grant();   // (a peaceful hub: the clone it adds waits for the next fight)
       // a rank's order, at its chapter's close: it rides the promotion's ceremony (game/promotion.js), not a banner
       if (u.promo && storyClose && u.chapter === closeId) promoted = u;
       else announce.push(u.promo ? { ...u, kicker: 'ORDERS' } : u);
     }
+    if (carry || storyOnly) carryPowers();   // (the powers its story has handed out, and the sides taken)
     syncTrooperChips();
   } else if (isGunner()){
     for (const u of MANDO_AUTO){
@@ -354,6 +356,7 @@ export function checkUnlocks(bannerDelay, closing){
         if (u.key === 'jet1' && storyClose && u.chapter === closeId && !G.kitQuiet) queueForceToast(packForged());
       }
     }
+    if (carry || storyOnly) carryPowers();
     syncMandoChips();
   } else {
     const meditates = formsTaught();
@@ -365,14 +368,20 @@ export function checkUnlocks(bannerDelay, closing){
     // fight at the level the story has reached (the sandbox's slider overrides it). Set first: a power waits for its level
     // (a level the save carries in is in hand from the start, no rise to show for it: only the mode's own climb past it)
     const was = Math.max(G.forceLevel || 1, carry ? 1 + FORCE_LEVELS.filter(story).length : 1);
-    G.forceLevel = storyOnly ? 1 + FORCE_LEVELS.filter(jediReached).length : (G.sandbox || G.training) ? storyForceLevel() : G.hub ? Math.max(was, storyForceLevel()) : Math.max(was, 1 + FORCE_LEVELS.filter(jediReached).length);
+    G.forceLevel = storyOnly ? 1 + FORCE_LEVELS.filter(jediReached).length : (G.sandbox || G.training) ? storyForceLevel() : G.hub ? was : Math.max(was, 1 + FORCE_LEVELS.filter(jediReached).length);
     if (G.forceLevel > was && !G.sandbox && !G.training && !G.hub){ forceUp = G.forceLevel; forceWas = was; }
+    // FORM VII comes along too: the one this Jedi kept, or, with none on record, the one just picked for this mission
+    if (carry && !G.formFork){
+      const f = zoneFork() || (loneMission() && (G.missionForms || []).find(id => id && FORMS[id].fork && zoneReached({ form: true, key: id })));
+      if (f){ G.formFork = f; (G.stanceUnlocked = G.stanceUnlocked || {})[f] = true; }
+    }
     for (const u of JEDI_AUTO){
       const reached = jediReached(u);
       if (!reached || u.has() || !forceReady(u.force)) continue;
       if (u.fork && !meditates) continue;   // Form VII is a choice: only a run that can stop to make it offers it
       u.grant(); announce.push(u);
     }
+    if (carry || storyOnly) carryPowers();
     if (G.mission && G.chapter < 0) missionFormRanks();
     syncJediChips();
     setStanceHud();
@@ -385,8 +394,8 @@ export function checkUnlocks(bannerDelay, closing){
       G.stanceUnlocked = G.stanceUnlocked || {};
       // (picked from what the story has opened: a form this hero's own story hasn't taught stays out, game/zone-gate.js)
       const picked = G.missionForms.map(id => id && stanceUnlocked(id) ? id : null);
-      setLoadout(picked.some(Boolean) ? picked : autoLoadout());
-    } else setLoadout(autoLoadout());
+      setLoadout(picked.some(Boolean) ? picked : carriedLoadout());
+    } else setLoadout(carriedLoadout());
   }
   if (G.training || (G.mission && G.chapter < 0) || G.sandbox || G.hub || G.kitQuiet) return;   // (and a veteran's kit, handed over at once in Act IV: game/gate.js)   // (the temple: no fanfare either) the training grounds teach the starting kit, a mission and the sandbox hand out their kit up front: no fanfare
   // the Force Level rose (ui/force-toast.js): FORCE LEVEL N across the screen with a Force pulse round the hero, in play.

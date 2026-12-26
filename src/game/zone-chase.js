@@ -4,9 +4,9 @@
 // and the party runs them down.
 //
 //   · THE RUN: the quarry runs its route at a pace set by how close the nearest hero is (it sprints when you're on its
-//     heels and slows when you fall far behind, so a party is never shaken off by speed alone). Get within arm's reach of
-//     it and it's caught where it stands: a Jedi's leaps, a Mando's jetpack over the roofs or a trooper who reads the
-//     route and cuts a corner all close the gap.
+//     heels and slows when you fall far behind, so a party is never shaken off by speed alone). It is a real foe while it
+//     runs (game/runner.js): a shot makes it stumble, a pull hauls it back, pressing it runs it out of breath, and a blow
+//     or a hand on it catches it where it stands.
 //   · THE GATES: as it passes each one it shuts it behind it, each a STYLED LOCK (game/locks.js) built for one hero's
 //     way: a blast door it seals (a Jedi tears it open with the Force twice as fast), a barricade piled high (worked from
 //     the top: fly, jump or climb, twice as fast) or a checkpoint's shield gate (the trooper and his squad hold the line).
@@ -21,15 +21,19 @@
 // guest ('zc'); each screen draws its own copy, and every gate's barrier is solid on every screen.
 
 import * as THREE from 'three';
-import { G, shared, solids } from '../state.js';
+import { G, shared, solids, enemies } from '../state.js';
 import { V3, clamp, rand } from '../utils.js';
 import { playerPos } from '../player/helpers.js';
 import { players, targetable } from '../player/players.js';
 import { ENEMY_TYPES } from '../data/enemies.js';
 import { buildEnemyMesh } from '../enemies/mesh.js';
+import { spawnEnemy } from '../enemies/spawn.js';
+import { removeEnemy } from '../enemies/cleanup.js';
 import { updateLegs } from '../enemies/gait.js';
 import { updateUpper } from '../enemies/upper.js';
 import { groundAt } from '../world/collision.js';
+import { reinIn, runSpeed, caughtBy, steady, standing, breath } from './runner.js';
+import { puppetOf } from '../net/foes.js';
 import { LOCK, lockRate } from './locks.js';
 import { makeBeacon, setMarkerColor, pulseMarker, removeMarker, mmss } from './objectives.js';
 import { showBanner } from '../ui/banners.js';
@@ -40,8 +44,9 @@ import { event } from '../audio/events.js';
 import { net, on, send, connected } from '../net/session.js';
 
 export const CHASE_TUNE = {
-  pace: [[10, 8.2], [22, 7.2], [36, 5.8], [999, 3.2]],   // [gap to the nearest hero (m), its speed (m/s)]: it sprints when you're close
+  pace: [[9, 11.2], [15, 9.8], [23, 8], [36, 6], [999, 3.2]],   // [gap to the nearest hero (m), its speed (m/s)]: it sprints when you're close (as long as its wind lasts: data/chases.js)
   catch: 2.6,      // m: this close and it's caught
+  hp: 2.2,         // × its kind's health: a runner takes a few hits before one stops it
   sight: 45,       // m: further than this from every hero, it's slipping away...
   lost: 10,        // ...and after this many seconds of that, it's gone
   gate: { time: 4, r: 3.2, h: 4.6 },   // a gate: seconds of work at a hero's pace, how close counts, the barrier's height
@@ -76,14 +81,19 @@ function project(P, x, z){
 
 /* ---------- the quarry ---------- */
 function buildQuarry(q){
-  const g = buildEnemyMesh(ENEMY_TYPES[q.foe] || ENEMY_TYPES.officer, { seed: 11 });   // (seeded: the same look on every screen)
+  // the host's is a real foe, run along the route. A guest's screen draws it with the host's other foes: there only its
+  // mark, and a stand-in until that foe has come over the wire, are drawn here
+  let e = null, g;
+  if (C.host){ const p = pathAt(C.P, 0); spawnEnemy(ENEMY_TYPES[q.foe] ? q.foe : 'officer', V3(p.x, 0, p.z), { plain: true, named: true, keep: true });
+    e = enemies[enemies.length - 1]; e.hp = e.maxHp = Math.round(e.maxHp * CHASE_TUNE.hp); e.callName = q.name; e.zq = C.qid; e.noFloor = true; g = e.group; }
+  else g = buildEnemyMesh(ENEMY_TYPES[q.foe] || ENEMY_TYPES.officer, { seed: 11 });
   if (q.tint != null && g.userData.bodyMat) g.userData.bodyMat.color.lerp(new THREE.Color(q.tint), 0.5);
   const tag = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.6, 4),
     new THREE.MeshBasicMaterial({ color: 0xff4a3a, depthTest: false, transparent: true, opacity: 0.9, toneMapped: false }));
   tag.rotation.x = Math.PI; tag.renderOrder = 998;
   const parent = shared.arenaGroup;   // (it stands in the arena's group: dropped with the zone)
-  parent.add(g, tag);
-  return { g, tag, def: q, yaw: 0, y: 0, parent };
+  parent.add(tag); if (!e) parent.add(g);
+  return { g, tag, def: q, yaw: 0, y: 0, parent, e, run: e && reinIn(e) };
 }
 function placeQuarry(dt, x, z, yaw, moving){
   const q = C.q; if (!q) return;
@@ -91,9 +101,12 @@ function placeQuarry(dt, x, z, yaw, moving){
   q.y = dt ? q.y + (want - q.y) * Math.min(1, dt * 12) : want;
   q.yaw = dt ? q.yaw + Math.atan2(Math.sin(yaw - q.yaw), Math.cos(yaw - q.yaw)) * Math.min(1, dt * 8) : yaw;
   q.g.position.set(x, q.y, z); q.g.rotation.set(0, q.yaw, 0);
-  updateLegs(q, q.g, moving ? dt : 0, 'ground');
-  const near = nearestHero(x, z);
-  updateUpper(q, q.g, dt, near ? near.pos : V3(x, 0, z + 1));
+  if (q.e){ q.e.flyY = q.y; q.e.hrA = q.e.skid = q.e.nudge = null; }   // (the rest of its body is enemies/ai.js's)
+  else {
+    updateLegs(q, q.g, moving ? dt : 0, 'ground');
+    const near = nearestHero(x, z);
+    updateUpper(q, q.g, dt, near ? near.pos : V3(x, 0, z + 1));
+  }
   q.tag.position.set(x, q.y + 2.7 + Math.sin(G.gt * 5) * 0.12, z);
 }
 
@@ -155,10 +168,10 @@ function resetGate(k){
 }
 
 /* ---------- who's where ---------- */
-const standing = () => players.filter(h => h.local ? true : targetable(h));
+const party = () => players.filter(h => h.local ? true : targetable(h));
 function nearestHero(x, z){
   let best = null, bd = Infinity;
-  for (const h of standing()){ const d = Math.hypot(h.pos.x - x, h.pos.z - z); if (d < bd){ bd = d; best = h; } }
+  for (const h of party()){ const d = Math.hypot(h.pos.x - x, h.pos.z - z); if (d < bd){ bd = d; best = h; } }
   return best ? Object.assign(best, { _d: bd }) : null;
 }
 // a hero on the near side of a gate it has shut behind it (they can't reach it through the gate)
@@ -177,10 +190,16 @@ export function startChase(qid, step, host){
   C.gates = (step.gates || []).map(g => buildGate(g, C.P));
   const p = pathAt(C.P, 0); placeQuarry(0, p.x, p.z, p.yaw, false);
 }
+function dropRunner(){
+  const q = C.q; if (!q) return;
+  if (q.e){ const i = enemies.indexOf(q.e); if (i >= 0){ removeEnemy(q.e); enemies.splice(i, 1); } }
+  for (const o of [q.e ? null : q.g, q.tag]) if (o && o.parent) o.parent.remove(o);
+  C.q = null;
+}
 export function stopChase(){
   if (!C.on) return;
   for (const k of C.gates){ resetGate(k); if (k.g.parent) k.g.parent.remove(k.g); }
-  if (C.q){ for (const o of [C.q.g, C.q.tag]) if (o.parent) o.parent.remove(o); }
+  dropRunner();
   Object.assign(C, { on: false, q: null, gates: [], def: null, qid: null, net: null });
 }
 export const chaseOn = () => C.on;
@@ -203,12 +222,15 @@ export function updateChaseHost(dt){
     tellGuests(dt, true);
     return false;
   }
-  const p0 = pathAt(C.P, C.d), near = nearestHero(p0.x, p0.z), gap = near ? near._d : 999;
-  // caught: a hero got to it
-  if (gap < T.catch && C.d > 4 && !behindGate(near)){ return corner(p0, true); }   // (not through a shut gate)
-  // its pace, by how close you are
-  const want = paceFor(gap);
-  C.v += (want - C.v) * Math.min(1, dt * 3);
+  if (!standing(C.q.e)){ dropRunner(); C.q = buildQuarry(C.def.quarry || {}); }   // (taken off the field somehow)
+  const p0 = pathAt(C.P, C.d), near = nearestHero(p0.x, p0.z), gap = near ? near._d : 999, R = C.q.run, up = steady(R);
+  // caught: a hero got to it, or a blow of theirs did
+  const how = caughtBy(R, C.d > 4 && !behindGate(near) ? gap : 99, T.catch, dt);   // (not through a shut gate)
+  if (how){ const g = C.q.g.position; return corner({ x: g.x, z: g.z }, true); }
+  // its pace, by how close you are and how much wind it has left (a hero stuck behind a gate isn't on its heels)
+  const want = up ? runSpeed(R, paceFor(gap), behindGate(near) ? 99 : gap, false, dt) : 0;
+  C.v = want > C.v + 4 || want < C.v - 4 ? want : C.v + (want - C.v) * Math.min(1, dt * 3);
+  if (R.back > 0){ const b = Math.min(R.back, dt * 14); R.back -= b; C.d = Math.max(0, C.d - b); }
   C.d += C.v * dt;
   // a gate it has run through shuts behind it
   for (const k of C.gates) if (!k.shut && !k.open && C.d > k.d + 1.2) shutGate(k);
@@ -222,7 +244,7 @@ export function updateChaseHost(dt){
   }
   C.working = working;
   // slipping away: out of everyone's sight long enough, and nobody at a shut gate
-  const atGate = C.gates.some(k => k.shut && standing().some(h => Math.hypot(h.pos.x - k.lx, h.pos.z - k.lz) < T.gate.r + 3));
+  const atGate = C.gates.some(k => k.shut && party().some(h => Math.hypot(h.pos.x - k.lx, h.pos.z - k.lz) < T.gate.r + 3));
   if (gap > T.sight && !atGate) C.lostT += dt; else C.lostT = Math.max(0, C.lostT - dt * 2);
   if (C.lostT >= T.lost){
     C.state = 'lost'; C.t = 0;
@@ -242,7 +264,7 @@ export function updateChaseHost(dt){
   return false;
 }
 function corner(p, caught){
-  C.state = 'done'; C.caught = [p.x, p.z];
+  C.state = 'done'; C.caught = [p.x, p.z]; dropRunner();   // (the fight's own officer is him from here: the quest's next step)
   burst(V3(p.x, 1.4, p.z), 0xffd24a, 18, 6, 4, 0.8);
   showBanner(caught ? 'CAUGHT' : 'CORNERED', caught ? 'You ran it down. It turns to fight.' : 'Nowhere left to run. It turns to fight.', 2.4, { kicker: C.def.quarry && C.def.quarry.name || '' });
   event('horn', V3(p.x, 1.6, p.z), { down: 1 });
@@ -265,7 +287,7 @@ function tellGuests(dt, now = false){
   C.sendT = CHASE_TUNE.send;
   const q = C.q && C.q.g.position;
   send({ t: 'zc', id: C.qid, r: C.run, s: C.state, d: r2(C.d), v: r2(C.v), q: q ? [r2(q.x), r2(q.z)] : null, c: C.caught,
-         g: C.gates.map(k => [k.shut ? 1 : 0, k.open ? 1 : 0, r2(k.prog)]), l: r2(C.lostT) });
+         n: C.q && C.q.e ? C.q.e.nid : 0, g: C.gates.map(k => [k.shut ? 1 : 0, k.open ? 1 : 0, r2(k.prog)]), l: r2(C.lostT) });
 }
 on('zc', (m) => {
   if (net.role !== 'guest' || !C.on || C.host || m.id !== C.qid) return;
@@ -288,8 +310,10 @@ export function updateChaseGuest(dt){
     else if (!w[0] && !w[1] && (k.shut || k.open)) resetGate(k);
     pulse(k, dt);
   });
-  const p = pathAt(C.P, C.d);
+  const p = pathAt(C.P, C.d), e = m.n ? puppetOf(m.n) : null;
+  C.q.g.visible = !e && m.s !== 'done'; C.q.tag.visible = m.s !== 'done';
   placeQuarry(dt, p.x, p.z, p.yaw, m.s === 'run');
+  if (e){ const g = e.group.position; C.q.tag.position.set(g.x, g.y + 2.7 + Math.sin(G.gt * 5) * 0.12, g.z); }
 }
 
 /* ---------- the HUD's line and the compass's marks (game/zone-quests.js) ---------- */
@@ -301,7 +325,8 @@ export function chaseStatus(){
   const k = C.working;
   if (k) return LOCK.name[k.def.style] + ' · STAY ON IT' + (k.pace > 1.01 ? ' ×' + k.pace.toFixed(1) : '');
   const p = C.q && C.q.g.position, me = playerPos(), gap = p ? Math.round(Math.hypot(p.x - me.x, p.z - me.z)) : 0;
-  return C.lostT > 0.5 ? 'LOSING ' + name + ' · ' + mmss(CHASE_TUNE.lost - C.lostT) : 'RUN ' + name + ' DOWN · ' + gap + ' M';
+  const br = C.q && C.q.run ? breath(C.q.run) : '';
+  return C.lostT > 0.5 ? 'LOSING ' + name + ' · ' + mmss(CHASE_TUNE.lost - C.lostT) : 'RUN ' + name + ' DOWN · ' + gap + ' M' + (br ? ' · ' + br : '');
 }
 export function chaseMarks(){
   if (!C.on) return [];

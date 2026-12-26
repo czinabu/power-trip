@@ -17,10 +17,12 @@ import { G } from '../state.js';
 import { ZONES } from '../data/zones.js';
 import { CHAPTERS, chapterOrder, chapterNo } from '../data/campaign.js';
 import { GATE_CHAPTERS } from '../data/campaign-gate.js';
-import { FORM_PATH, FORMS } from '../data/forms.js';
+import { FORM_PATH, FORMS, STARTING_FORMS, forkClosed } from '../data/forms.js';
 import { profileOf, track, rankIndex } from './profile.js';
 import { chapterEarned, campaignBeaten } from './wardrobe.js';
+import { practiceOf } from './practice.js';
 import { JEDI_STORE, MANDO_STORE } from '../data/store.js';
+import { FORCE_LEVELS } from '../data/force-level.js';
 import { TROOPER_STORE } from '../data/trooper-progression.js';
 
 const heroOf = (h) => h || G.hero;
@@ -106,7 +108,7 @@ export function zoneReached(u, hero){
 export function zoneFork(){
   if (G.hero !== 'jedi') return null;
   let kept = null;
-  try { kept = (profileOf('jedi').forks || {}).f7 || null; } catch(e){}
+  try { kept = (profileOf('jedi').forks || {}).f7 || practiceOf('jedi').formFork || null; } catch(e){}
   const p = kept && FORM_PATH.find(q => q.form === kept);
   return p && FORMS[kept] && FORMS[kept].fork && formReached(p, 'jedi') ? kept : null;
 }
@@ -117,13 +119,25 @@ export function zoneDepth(hero){
   return chapterOrder(null, hero).filter(c => heroCleared(c.id, hero))
     .reduce((n, c) => n + (c.kind === 'waves' ? c.waves[1] - c.waves[0] : c.steps ?? 1), 0);
 }
+// THE FORCE LEVEL this Jedi's own story has reached: what every mode away from the campaign fights at
+export const ownForceLevel = () => 1 + FORCE_LEVELS.filter(u => zoneReached(u, 'jedi')).length;
+// has this Jedi's own story taught them form `id`? (both of Form VII until one is kept, then that one)
+export function ownForm(id){
+  const F = FORMS[id]; if (!F || !F.ready) return false;
+  return STARTING_FORMS.includes(id) || (zoneReached({ form: true, key: id }, 'jedi') && !forkClosed(id, zoneFork()));
+}
+// the store's row for a mission's `grant` key
+export function grantNode(key, hero){
+  hero = heroOf(hero);
+  const id = (GRANT_NODE[key] && GRANT_NODE[key][hero]) || key;
+  return (hero === 'jedi' ? JEDI_STORE : hero === 'trooper' ? TROOPER_STORE : MANDO_STORE).find(s => s.id === id);
+}
 // a mission's `grant` (data/missions.js: 'throw', 'slam', 'grapple', 'birds'), by the story chapter that hands its power
 // out (data/store.js): a lone mission gives it only once this hero's story has (Jump Attack after Sera Quill's trial)
 const GRANT_NODE = { slam: { jedi: 'jslam', mando: 'mslam' } };
 export function grantEarned(key, hero){
   hero = heroOf(hero);
-  const id = (GRANT_NODE[key] && GRANT_NODE[key][hero]) || key;
-  const n = (hero === 'jedi' ? JEDI_STORE : hero === 'trooper' ? TROOPER_STORE : MANDO_STORE).find(s => s.id === id);
+  const n = grantNode(key, hero);
   return n ? zoneReached(n, hero) : beaten(hero);
 }
 

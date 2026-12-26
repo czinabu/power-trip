@@ -35,6 +35,8 @@ const kit = () => {
     look(x, z, pitch = 0){ G.yaw = Math.atan2(-(x - T.P().x), -(z - T.P().z)) + Math.PI; G.yaw = Math.atan2(x - T.P().x, z - T.P().z); G.pitch = pitch; player.faceYaw = G.yaw; T.step(2); },
     // the crosshair laid on somebody standing there
     aim(x, z){ for (let p = -0.2; p < 0.45; p += 0.02){ R.look(x, z, p); if (player.lockOn) return true; } return false; },
+    // the saber throw, on the mouse: the guard up and LMB down (and kept down until letGo)
+    throwIt(){ GAME.player.blockHeld = true; T.down(); }, letGo(){ T.up(); GAME.player.blockHeld = false; },
     key: (power) => T.key(...KEYS[power]),
     hurt: (list) => Math.round(list.reduce((n, e) => n + (4000 - Math.max(0, e.hp)), 0)),
     set(id, on){ const t = GAME.teachings.all.find(t => t.id === id); GAME.teachings.learnTeaching(id); GAME.teachings.pickTeaching(t.hero, t.power, on ? id : ''); },
@@ -57,10 +59,15 @@ const PLAY = {
     });
     both('circle', (on) => {
       R.fresh('throw'); const round = R.foes([[0, 3], [3, 0], [-3, 0], [0, -3]]), far = R.foes([[0, -11]]);
-      GAME.saberThrow(); let t = 0; T.until(() => { t++; return !GAME.saberProj; }, 900);
+      R.throwIt(); let t = 0; T.until(() => { t++; return !GAME.saberProj; }, 900); R.letGo();
       const o = { round: R.hurt(round), far: R.hurt(far), secs: +(t / 60).toFixed(1) };
-      R.fresh('throw'); const row = R.foes([[0, -5], [0, -8], [0, -11], [0, -14]]); R.look(0, -20); GAME.saberThrow(); T.until(() => !GAME.saberProj, 900); o.row = R.hurt(row);
-      R.fresh('throw'); GAME.saberThrow(); T.step(40); GAME.player.cds.throw = 0; GAME.saberThrow(); t = 0; T.until(() => { t++; return !GAME.saberProj; }, 900); o.called = +(t / 60).toFixed(1);
+      R.fresh('throw'); const row = R.foes([[0, -5], [0, -8], [0, -11], [0, -14]]); R.look(0, -20); R.throwIt(); T.until(() => !GAME.saberProj, 900); R.letGo(); o.row = row.slice(1).filter(e => e.hp < 4000).length;
+      R.fresh('throw'); R.throwIt(); T.step(60); o.round60 = !!GAME.saberProj; R.letGo(); t = 0; T.until(() => { t++; return !GAME.saberProj; }, 900); o.called = +(t / 60).toFixed(1);
+      // a tap is the ordinary throw, whichever way is picked
+      R.fresh('throw'); const tap = R.foes([[0, -11]]); R.look(0, -20); R.throwIt(); T.step(5); R.letGo(); t = 0; T.until(() => { t++; return !GAME.saberProj; }, 900); o.tap = R.hurt(tap); o.tapSecs = +(t / 60).toFixed(1);
+      // how far off somebody stands doesn't matter, as long as he is near: beside him, at arm's length, a few steps away, or in and out
+      o.at = [1, 2, 3.2, 4.5, 5.2, 0].map(d => { R.fresh('throw'); const [e] = R.foes([[d || 3, 0]]); let was = e.hp, n = 0; R.look(0, -20); R.throwIt();
+        for (let i = 0; i < 900 && GAME.saberProj; i++){ e.group.position.set(d || 1.2 + 3.6 * Math.abs(Math.sin(i / 50)), 0, 0); T.step(1); if (e.hp < was){ n++; was = e.hp; } } R.letGo(); return n; });
       return o;
     });
     both('spear', (on) => {
@@ -125,9 +132,11 @@ const SAYS = {
     ['one that stopped nothing hurts nobody', m.empty <= u.empty + 3, `${m.empty} to ${u.empty}`]],
   circle: (u, m) => [
     ['the Circling Blade cuts everybody round him, the ordinary throw does not', m.round > u.round * 2, `${m.round} to ${u.round}`],
-    ['the ordinary throw cuts a row further off, the Circling Blade touches none of it', u.row > 0 && m.row === 0, `${u.row} to ${m.row}`],
+    ['the ordinary throw cuts a row further off, the Circling Blade does not', u.row > 0 && m.row === 0, `${u.row} to ${m.row}`],
     ['his hand is empty for longer', m.secs > u.secs * 2 && m.secs < 6, `${m.secs}s to ${u.secs}s`],
-    ['throwing again calls it home', m.called < 1.2, `${m.called}s`]],
+    ['a tap still throws it at whoever is far off', m.tap > 0 && m.tap === u.tap && m.tapSecs === u.tapSecs, `${m.tap} in ${m.tapSecs}s, to ${u.tap} in ${u.tapSecs}s`],
+    ['held, it cuts a foe at any distance near him, every time round', m.at.every(n => n >= 3), m.at.join(' ')],
+    ['letting go calls it home', m.round60 && m.called < 1.2, `${m.called}s`]],
   spear: (u, m) => [
     ['both go through a whole line', u.line === 4 && m.line === 4, `${m.line} and ${u.line}`],
     ['the Spear hits harder', m.lineDmg > u.lineDmg],
@@ -165,7 +174,7 @@ const lessonPlayer = () => {
   let still = false;
   const PLAYS = {
     breath: () => { const l = foes(); near(l[1] || l[0], 2.2); if (!(player.barrierT > 0)) R.key('barrier'); T.step(player.breath >= 40 ? 60 : 20); if (player.barrierT > 0 && player.breath >= 40) R.key('barrier'); },
-    circle: () => { const l = foes(); if (!GAME.saberProj && l[0]){ const c = l.slice(0, 3).reduce((s, e) => [s[0] + at(e).x / Math.min(3, l.length), s[1] + at(e).z / Math.min(3, l.length)], [0, 0]); T.put(c[0], c[1]); GAME.saberThrow(); } T.step(20); near(foes()[0], 2.8); T.step(20); },
+    circle: () => { const l = foes(); if (!GAME.saberProj && l[0]){ const c = l.slice(0, 3).reduce((s, e) => [s[0] + at(e).x / Math.min(3, l.length), s[1] + at(e).z / Math.min(3, l.length)], [0, 0]); T.put(c[0], c[1]); R.letGo(); R.throwIt(); } T.step(20); near(foes()[0], 2.8); T.step(20); },
     spear: () => { const l = foes(); let best = null; for (const a of l) for (const b of l){ if (a === b) continue; const dx = at(b).x - at(a).x, dz = at(b).z - at(a).z, d = Math.hypot(dx, dz); if (d < 1 || d > 13) continue;
         const n = l.filter(e => Math.abs((at(e).x - at(a).x) * dz / d - (at(e).z - at(a).z) * dx / d) < 0.6 && ((at(e).x - at(a).x) * dx + (at(e).z - at(a).z) * dz) / d > -0.5).length; if (!best || n > best.n) best = { n, x: at(a).x - dx / d * 2, z: at(a).z - dz / d * 2, b }; }
       if (best){ T.put(best.x, best.z); R.look(at(best.b).x, at(best.b).z, -0.12); } else if (l[0]){ near(l[0], 6); R.look(at(l[0]).x, at(l[0]).z, -0.12); } if (l[0]) R.key('push'); T.step(30); },

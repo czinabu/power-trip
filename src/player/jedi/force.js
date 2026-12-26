@@ -41,7 +41,7 @@ import { flowCastMul, noteFlowCast } from './flowcast.js';
 import { roomShove } from '../../world/loose.js';
 import { LOOSE } from '../../data/room-react.js';
 import { CASTS } from '../../data/casts.js';
-import { breathOut, breathing, sendRound, flyRound, callBack, spearFx } from '../teachings/jedi.js';
+import { breathOut, breathing, holdRound, flyRound, spearFx } from '../teachings/jedi.js';
 
 // a Jedi power's Force cost after the survival cost cuts (ATTUNEMENT, DEEP RESERVES, FORCE NEXUS) — the same
 // player.up.abilityCostMul the Mando's gadgets already read; before this the Jedi paid full price regardless
@@ -312,11 +312,7 @@ export function stowHandSaber(away){
 export function saberThrow(){
   const A = abil('throw');
   const cost = fcost(A.cost, 'throw');
-  // SERA QUILL's: the blade circles him, and throwing again calls it home (data/teachings.js)
-  if (A.taught === 'circle' && G.mode === 'play' && (shared.saberProj && shared.saberProj.orbit)){
-    if (G.gt - shared.saberProj.at > 0.25) for (const sp of [shared.saberProj, shared.offProj]) if (sp && sp.orbit) callBack(sp);
-    return;
-  }
+  const held = A.taught === 'circle' && !!player.atkHeld;   // SERA QUILL's: kept held, the blade is drawn into a ring round him (teachings/jedi.js holdRound)
   if (!G.unlocked.throw || player.force < cost || shared.saberProj || G.mode !== 'play') return;
   // JAR'KAI throws one saber at a time: the left one first while the right fights on, then the right one too
   // (the left one still cooling down from its own throw: the right one goes instead)
@@ -331,8 +327,7 @@ export function saberThrow(){
     offThrownGlow.material.color.setHex(bladeColor());
     offThrown.rotation.set(0, 0, Math.PI/2); offThrown.position.copy(start); offThrown.visible = true;
     player.offAway = true;
-    shared.offProj = { mesh: offThrown, dir: aim.dir.clone(), traveled: 0, returning: false, hitSet: new Set(), off: true, at: G.gt };
-    if (A.taught === 'circle') sendRound(shared.offProj);
+    shared.offProj = { mesh: offThrown, dir: aim.dir.clone(), traveled: 0, returning: false, hitSet: new Set(), off: true, at: G.gt, held };
     S.swing();
     return;
   }
@@ -352,8 +347,7 @@ export function saberThrow(){
   m.position.copy(start);
   m.visible = true;
   stowHandSaber(true);
-  shared.saberProj = { mesh: m, dir: aim.dir.clone(), traveled: 0, returning: false, hitSet: new Set(), at: G.gt };
-  if (A.taught === 'circle') sendRound(shared.saberProj);
+  shared.saberProj = { mesh: m, dir: aim.dir.clone(), traveled: 0, returning: false, hitSet: new Set(), at: G.gt, held };
   S.swing();
 }
 export function updateSaberThrow(dt){
@@ -384,6 +378,8 @@ function flyThrown(sp, dt){
   const A = abil('throw');
   const pp = playerPos();
   if (!sp.orbit && caughtOnTheRun(sp, pp)) return;
+  // JAR'KAI: the left one drawn into its ring, the right one follows it out (the button is busy, so that hand has nothing to cut with)
+  if (holdRound(sp) && sp.off && !shared.saberProj && player.cds.throw <= 0.3){ player.cds.throw = 0; saberThrow(); }
   if (sp.orbit) flyRound(sp, dt);
   else if (!sp.returning){
     sp.mesh.position.addScaledVector(sp.dir, A.speed * dt);
@@ -422,8 +418,8 @@ function flyThrown(sp, dt){
       sp.hitSet.add(e);
       // a skilled blade standing ready bats it home (past it, coming back at its unguarded back, it lands)
       const back = sp.returning ? -1 : 1;
-      if (batsThrow(e, back > 0 ? sp.dir.x : pp.x - sp.mesh.position.x, back > 0 ? sp.dir.z : pp.z - sp.mesh.position.z)){ sp.returning = true; continue; }
-      damageEnemy(e, A.dmg, sp.dir.clone(), 12);
+      if (batsThrow(e, back > 0 ? sp.dir.x : pp.x - sp.mesh.position.x, back > 0 ? sp.dir.z : pp.z - sp.mesh.position.z)){ sp.returning = true; sp.held = false; continue; }
+      damageEnemy(e, A.dmg, sp.dir.clone(), sp.held ? A.shove : 12);   // (held: not knocked out of the ring it is about to be drawn into)
     }
   }
   const bp = shared.boss && shared.boss.group.position, my = sp.mesh.position.y;

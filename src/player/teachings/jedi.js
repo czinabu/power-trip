@@ -1,7 +1,7 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 /* THE JEDI'S TEACHINGS (data/teachings.js), where the power does something the ordinary one never does:
      HELD BREATH     the barrier keeps what it stops (player/damage.js, enemies/bolts.js) and lets it go as a blast
-     CIRCLING BLADE  the thrown saber flies round the hero (jedi/force.js flyThrown hands it over)
+     CIRCLING BLADE  the button held on a throw draws the blade into a ring round the hero (jedi/force.js flyThrown)
      THE SPEAR       the push's long narrow thrust: only its look is here, its reach is all in the numbers */
 
 import { G, enemies, shared, player } from '../../state.js';
@@ -70,30 +70,61 @@ export function breathOut(){
   tutEvent('breath', { n, k });
 }
 
-/* ---------------- CIRCLING BLADE ---------------- */
+/* ---------------- CIRCLING BLADE ----------------
+   A tap is the ordinary throw. With the button still down `hold` s after it left, the blade in the air is drawn into a ring
+   round him, and goes round for as long as the button is held (`stay` s at most); let go and it comes home. It has no fixed
+   distance: it swings in or out to whoever it comes round to next, from right beside him (`near`) to `reach` m off. */
 let throwNo = 0;
-// a blade just thrown, set going round him (jedi/force.js saberThrow). Jar'Kai's two fly on opposite sides
-export function sendRound(sp){
+const TAU = Math.PI * 2;
+// the button's say over a blade in the air, a frame (jedi/force.js flyThrown). `held` is dropped for good once it is let go, or batted.
+// True on the frame it is drawn in
+export function holdRound(sp){
+  if (!sp.held) return false;
+  if (!player.atkHeld){ sp.held = false; return false; }
+  if (sp.orbit || G.gt - sp.at < abil('throw').hold) return false;
   const pp = playerPos(), m = sp.mesh.position;
-  sp.orbit = { a: Math.atan2(m.x - pp.x, m.z - pp.z), r: 0.8, t: 0, id: ++throwNo, cut: new Set(), at: new Map() };
+  sp.returning = false;
+  sp.orbit = { a: Math.atan2(m.x - pp.x, m.z - pp.z), r: Math.hypot(m.x - pp.x, m.z - pp.z), y: m.y - pp.y, t: 0, id: ++throwNo, cut: new Set(), at: new Map() };
+  for (const e of sp.hitSet) sp.orbit.at.set(e, G.gt);   // (whoever it met on the way out has had this pass's cut)
+  return true;
 }
-export function callBack(sp){ sp.returning = true; sp.hitSet.clear(); sp.orbit = null; }
+function callBack(sp){ sp.returning = true; sp.held = false; sp.hitSet.clear(); sp.orbit = null; }
+const canCut = (e) => !e.dead && !e.converted && e.state !== 'spawn';
+// who it comes round to next: of those close together on its way, the one it has gone longest without cutting
+function nextRound(O, A, way, pp){
+  let best = null, first = TAU;
+  const list = [];
+  const see = (who, p) => {
+    const dx = p.x - pp.x, dz = p.z - pp.z, d = Math.hypot(dx, dz), was = O.at.get(who) ?? -9;
+    if (d > A.reach + 1 || Math.abs(p.y - pp.y) > 2.2 || G.gt - was < A.again * 0.75) return;   // (one just cut is no use steering for; by the time it is round again, it is)
+    const ahead = (((Math.atan2(dx, dz) - O.a) * way) % TAU + TAU) % TAU;
+    first = Math.min(first, ahead); list.push({ ahead, was, d, y: p.y - pp.y });
+  };
+  for (const e of enemies) if (canCut(e)) see(e, e.group.position);
+  if (shared.boss && shared.boss.hp > 0) see(shared.boss, shared.boss.group.position);
+  for (const q of list) if (q.ahead < first + 0.5 && (!best || q.was < best.was)) best = q;
+  return best && best.ahead < 1.8 ? best : null;
+}
 // one frame of it; the flight home is the ordinary one's
 export function flyRound(sp, dt){
-  const A = abil('throw'), O = sp.orbit, pp = playerPos(), m = sp.mesh.position;
-  O.t += dt; O.r += (A.ring - O.r) * Math.min(1, dt * 7); O.a += A.turn * dt * (sp.off ? -1 : 1);
-  m.set(pp.x + Math.sin(O.a) * O.r, pp.y + 1.25 + Math.sin(O.a * 2) * 0.16, pp.z + Math.cos(O.a) * O.r);
+  const A = abil('throw'), O = sp.orbit, pp = playerPos(), m = sp.mesh.position, way = sp.off ? -1 : 1;   // (Jar'Kai's two go opposite ways)
+  O.t += dt;
+  if (!sp.held || O.t > A.stay){ callBack(sp); return; }
+  const q = nextRound(O, A, way, pp), k = Math.min(1, dt * 13);
+  O.r += ((q ? clamp(q.d, A.near, A.reach) : A.ring) - O.r) * k;
+  O.y += ((q ? q.y : 0) + 1.25 - O.y) * k;
+  O.a += A.turn * dt * way;
+  m.set(pp.x + Math.sin(O.a) * O.r, pp.y + O.y + Math.sin(O.a * 2) * 0.12, pp.z + Math.cos(O.a) * O.r);
+  const dmg = A.dmg * A.cut;
   for (const e of enemies){
-    if (e.dead || e.converted || e.state === 'spawn' || G.gt - (O.at.get(e) ?? -9) < A.again || distToBody(e, m) > 0.95) continue;
+    if (!canCut(e) || G.gt - (O.at.get(e) ?? -9) < A.again || distToBody(e, m) > 0.95) continue;
     O.at.set(e, G.gt);
-    const dir = V3(Math.cos(O.a), 0, -Math.sin(O.a)).multiplyScalar(sp.off ? -1 : 1);   // (the way the blade is going)
     if (batsThrow(e, m.x - pp.x, m.z - pp.z)){ callBack(sp); return; }
-    damageEnemy(e, A.dmg, dir, 7);
+    damageEnemy(e, dmg, V3(Math.cos(O.a) * way, 0, -Math.sin(O.a) * way), A.shove);   // (the way the blade is going)
     O.cut.add(e); tutEvent('circled', { n: O.cut.size, id: O.id });
   }
   const B = shared.boss;
-  if (B && B.hp > 0 && G.gt - (O.at.get(B) ?? -9) > A.again && Math.hypot(m.x - B.group.position.x, m.z - B.group.position.z) < 2.2 && Math.abs(m.y - B.group.position.y - 1.6) < 2.6){ O.at.set(B, G.gt); damageBoss(A.dmg); }
-  if (O.t > A.stay) callBack(sp);
+  if (B && B.hp > 0 && G.gt - (O.at.get(B) ?? -9) > A.again && Math.hypot(m.x - B.group.position.x, m.z - B.group.position.z) < 2.2 && Math.abs(m.y - B.group.position.y - 1.6) < 2.6){ O.at.set(B, G.gt); damageBoss(dmg); }
 }
 
 /* ---------------- THE SPEAR ---------------- */

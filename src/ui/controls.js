@@ -55,6 +55,7 @@ const CONTROLS = {
       ['F', 'Push', 'From the start · with a prompt up (TALK, a temple station), F interacts instead'],
       ['C', 'Pull · hold to Grasp', 'Unlocks after wave 2 · hold to Grasp once Pull is rank I · grasped: F throws, C yanks in, Z drops'],
       ['V', 'Barrier', 'Earned with XP · or Saber Throw (RMB + LMB)'],
+      ['RMB + HOLD LMB', 'Circling Blade', 'A tap still throws the saber at your crosshair · keep LMB held and it circles you, cutting whoever is close; let go to call it back · switch it off on PROFILE, under MASTERS'],
       ['X', 'Jump attack', 'Leaps if you\'re on the ground, winds up, then drives the blade down · Earned with XP · or Mend, a self-heal'],
       ['R', 'Judgement', 'Earned with XP · or Repulse'],
     ]},
@@ -209,6 +210,7 @@ import { TELLS, tellCss } from '../fx/tells.js';
 import { formOffered, refreshSandboxScope, storyReached } from '../game/sandbox-unlocks.js';
 import { PAD_GLYPHS, PAD_MENU, padLayout } from '../data/gamepad.js';
 import { PAD_CONTROLS } from '../data/controls-pad.js';
+import { learned } from '../game/teachings.js';
 import { pad, padKey } from '../engine/gamepad.js';
 import { isGunner } from '../state.js';
 import { keyText, keyProse } from '../engine/rebind.js';
@@ -292,6 +294,7 @@ const POWER_ROWS = {
   'Flamethrower': ['flame'], 'Grappling hook': ['grapple', 'mslam'], 'Whistling Birds': ['birds', 'deto'], 'Bacta stim': ['bacta'], 'Jetpack missile': ['jetmissile'],
   'Spear stab': ['disruptor'], 'Darksaber heavy cut': ['darksaber'], 'Darksaber finisher': ['darksaber'], 'Ignite / retract Darksaber': ['darksaber'], 'Darksaber throw': ['darksaber'],
 };
+const TAUGHT_ROWS = { 'Circling Blade': 'circle' };   // (a master's way: once their lesson is won, data/teachings.js)
 export function renderControls(hero){
   const el = document.getElementById('ctl'); if (!el) return;
   wireTip(el); hoverRow = focusRow = null; placeTip();
@@ -302,7 +305,7 @@ export function renderControls(hero){
   // (a power's or gadget's row the same way: POWER_ROWS, once the story has handed it out anywhere)
   refreshSandboxScope();
   const knows = (ids, any) => !ids || (any ? ids.some(formOffered) : ids.every(formOffered));
-  const reached = (action) => !POWER_ROWS[action] || POWER_ROWS[action].some(id => storyReached(id, hero));
+  const reached = (action) => TAUGHT_ROWS[action] ? learned(TAUGHT_ROWS[action]) : !POWER_ROWS[action] || POWER_ROWS[action].some(id => storyReached(id, hero));
   const tips = (TIPS[hero] || TIPS.jedi).filter(t => typeof t === 'string' || knows(t.forms)).map(t => typeof t === 'string' ? t : t.t)
     .map(t => device === 'pad' ? padTip(t, hero) : keyProse(t, hero));
   let html = '';

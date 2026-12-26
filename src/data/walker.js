@@ -3,7 +3,8 @@
    THE WALKER TAKEDOWN (a set piece: game/walker.js runs it, as the mission objective kind `walker`). A full-size
    walker strides across the field toward the line it is shelling. The party trips it by working the tow points at
    three of its legs as they move, each one a STYLED LOCK built for one hero's way of fighting (game/locks.js: a Force
-   seal, a high lock worked from the air, the line), though anyone can work any of them. With three legs tangled it goes
+   seal, a high lock worked from the air, the line), though anyone can work any of them. Hooked, the cable is run round the
+   leg and heaved on as the foot comes up (data/handwork.js CABLE has those numbers). With three legs tangled it goes
    down on its knees, its crew bails out, and someone sets the charge on its neck before it gets back up.
    Edit the numbers and words freely. An objective can override any of these with its own field of the same name.
    ============================================================ */
@@ -21,6 +22,10 @@ export const WALKER = {
   anchor: { time: 6, r: 2.6, decay: 0.35, out: 2.5 },   // a tow point: s of work at a hero's pace, how close counts, work lost a second
                                                         // while nobody is on it, how far out from its foot it is
   neck: { time: 5, r: 3.2 },   // the charge on its neck once it is down (a high lock: worked from the air, it goes twice as fast)
+  drag: 0.3,           // a tangled foot only lifts this much of what it did
+  list: 0.035, sag: 0.45,   // how far it leans toward each tangled leg (radians), and how much lower it rides (m)
+  stumble: { time: 1.9, pitch: 0.15, roll: 0.13, drop: 1.7 },   // the lurch as a leg is caught: s, radians, radians, m
+  fold: 0.2,           // radians its nose goes down by as its front legs give
   trip: 3.2,           // s from the last leg tangled to it being down on its knees
   down: 40,            // s it stays down before it tears the cables and gets back up
   rise: 3,             // s to get up
@@ -44,8 +49,8 @@ export const WALKER_TEXT = {
   hud: { march: 'TANGLE ITS LEGS', eta: 'AT THE LINE IN', working: 'HIT THE MARK', down: 'SET THE CHARGE ON ITS NECK', up: 'IT GETS UP IN',
          trip: 'IT\'S GOING DOWN', fuse: 'CHARGE SET · GET CLEAR', fall: 'THE WALKER FALLS' },
   // the first time a hero is on a tow point of each kind: whose way it is (game/locks.js LOCK.hint says it for a plain lock)
-  hint: { seal: 'Hook the cable, then run it round the leg. A Jedi\'s Force pulls it tight sooner.',
-          sky: 'Hook the cable, then carry it round the leg. From the air it goes on faster.',
-          line: 'Hook the cable, then run it round the leg. Your squad can winch it alone (H).' },
+  hint: { seal: 'Hook it, run it round, and heave as the foot comes up. A Jedi hooks this one twice as fast.',
+          sky: 'Hook it, run it round, and heave as the foot comes up. From the air it goes on faster.',
+          line: 'Hook it, run it round, and heave as the foot comes up. Your squad can winch it alone (H).' },
   neckName: 'NECK CHARGE',
 };

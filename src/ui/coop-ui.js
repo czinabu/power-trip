@@ -118,8 +118,9 @@ export function arrive(inv){
   appA.href = appLink('?join=' + inv.code + (inv.inv ? '&inv=' + inv.inv : ''));
   join(inv.code, false, inv.inv);
 }
-// may the game go in without a click? (pointer lock wants one on a PC; a pad, a phone or a fresh click doesn't)
-const mayGo = () => pad.active || myDevice() === 'PHONE' || !!(navigator.userActivation && navigator.userActivation.isActive);
+// may the game go in without a click? (pointer lock wants one on a PC; a pad, a phone that has read its card (ui/first-card.js) or a
+// fresh click doesn't)
+const mayGo = () => pad.active || (myDevice() === 'PHONE' && !document.getElementById('readcard').classList.contains('open')) || !!(navigator.userActivation && navigator.userActivation.isActive);
 // connected by an invite, on the menu: once the host is in their hub or a run, go after them
 function followHost(){
   if (!follow || net.status !== 'connected' || net.role !== 'guest' || G.mode !== 'menu' || G.coopGuest) return;

@@ -72,8 +72,9 @@ const CASES = {
   },
   async drops(){
     const P = await atTheThrone(); await turn(P.host, 2); await turn(P.host, 3); await sameHall(P);
-    await P.guest.evaluate(() => GAME.coopDrop());
-    await until(P.guest, () => !GAME.G.coopGuest && !!GAME.finale && !GAME.finale.net && GAME.finale.fin.phase === 3, 20, 'Vexis still there with the link down');
+    // (they are back within about 3 s, sooner than a slow machine gets round to asking: their own page keeps watch)
+    await P.guest.evaluate(() => { window.alone = false; setInterval(() => { if (!GAME.G.coopGuest && GAME.finale && !GAME.finale.net && GAME.finale.fin.phase === 3) window.alone = true; }, 20); GAME.coopDrop(); });
+    await until(P.guest, () => window.alone, 20, 'Vexis still there with the link down');
     await until(P.guest, () => GAME.G.coopGuest && !!GAME.finale && GAME.finale.net && GAME.atmos.MOOD.k > 0.98, 60, 'the host\'s Vexis again');
     await sameHall(P); need(await P.guest.evaluate(() => GAME.enemies.filter(e => e.fin || e.finId).length === 1), 'there are two of him');
     return 'he fought on while they were cut off, and is the host\'s again';

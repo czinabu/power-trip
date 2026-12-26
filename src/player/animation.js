@@ -75,8 +75,8 @@ export function animatePlayer(dt, pp, st, f, r, moving){
   gunWeightOff();   // the last shot's kick, for the same reason as the turn lead (anim/gun-weight.js)
   actOff(R);   // the line he was acting out, off first like the rest (anim/acting.js)
   turnLead(R, 0, 0);   // last frame's turn lead off first: it went on after the blend, and with it still on, the blend can't tell the torso is its own and would leave itself baked in
-  castOff(R);   // the trunk's share of a Force power, likewise (anim/cast.js)
   inertiaReset();   // every joint back as the pose left it, before the pose damps from it (anim/inertia.js)
+  castOff(R);   // the trunk's share of a Force power (anim/cast.js): it went on before the blend, so it comes off after it (the other way round the blend no longer knows the joint as its own, and what it had turned it by stays in the pose for good)
   driveReset(R);   // ...and the hips back from under the last blow (anim/drive.js)
   handoffReset(); flourishReset();   // the hilt back to its grip before the pose aims it (anim/ease.js: the ignite / retract spin goes on after)
   strideUpper(R, null, dt);   // take last frame's shoulder swing off, so every pose below works from its own values
@@ -543,7 +543,7 @@ function animateLegsAndTorso(dt, dr, R, planted, POSE){
   // a side-on guard (saberPose.gaze, data/poses.js) turns the head back against the chest and hips so the eyes stay on the foe
   const gaze = !isGunner() && saberPose.live && !(player.atkT > 0) ? saberPose.gaze * (R.chest.rotation.y + R.torso.rotation.y) : 0;
   if (!player.backRun) R.head.rotation.y = dr(R.head.rotation.y, clamp(lookDiff, -0.7, 0.7) * MIRROR - gaze, 10);   // (running away: anim/guns.js turns it to the target)
-  if (!isGunner()) R.head.rotation.x = dr(R.head.rotation.x, 0, 9);   // JEDI level head; the Mando pose drives its own head pitch (don't fight it)
+  if (!isGunner()){ R.head.rotation.x = dr(R.head.rotation.x, 0, 9); R.head.rotation.z = dr(R.head.rotation.z, 0, 9); }   // JEDI level head, tipped to neither side; the Mando pose drives its own head pitch and roll (don't fight it)
   return { ph, inten, gait };
 }
 

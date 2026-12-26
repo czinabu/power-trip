@@ -18,9 +18,9 @@ export const NEWS = [
     } },
   { id: 'apprentice', act: ['apprentice'], step: 'NEW · SOMEONE IS WAITING',
     say: {
-      temple: 'Someone is waiting for you in the training wing. Go and see them: they may fight beside you.',
-      kamino: 'Somebody at the firing range keeps asking for you, brother. Go and see them.',
-      covert: 'A foundling waits for you in the sparring pit. Go to them.',
+      temple: 'Tavi is in the training wing, asking for you. A Knight may take a Padawan. Take Tavi on, and they will fight beside you.',
+      kamino: 'You\'ve made Sergeant, brother, so you can name a second. The squad\'s at the firing range: pick who leads when you go down.',
+      covert: 'Rin, one of the ten, waits for you in the sparring pit. Take the foundling in, and they will hunt beside you.',
     } },
   { id: 'gate', act: ['council'], step: 'NEW · ACT IV',
     say: {

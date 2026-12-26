@@ -154,6 +154,16 @@ power can work (`data/teachings.js`).
 ![The masters' page, as each hero sees it](screenshots/masters-page.jpg)
 ![Each hero's three new ways, in play](screenshots/masters-in-play.jpg)
 
+## Getting an apprentice
+
+The Jedi's Padawan, the Mandalorian's foundling and the trooper's second (`data/apprentices.js`, `ui/apprentice-ui.js`).
+
+- **How to get one is never a secret. Who they are is.** Until they've come to you, only `sign`, `goal`, `promise` and the
+  steps show: no name, no face.
+- **The same steps everywhere** (`allies/apprentice.js` `apprenticeSteps`): their post in the hub, whose button starts the next
+  step, and a tile on the PROFILE's overview. The side mission that brings the Padawan says so on its card.
+- **Once they've come**, the results screen, the hub's guide and one note in the next fight say where they wait.
+
 ## Keepsakes and the saber ceremony
 
 PROFILE › KEEPSAKES (`ui/keepsakes-ui.js`), the card a chapter closes with (`ui/ability-card.js`) and the shelf in each hub

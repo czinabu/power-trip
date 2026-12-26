@@ -77,6 +77,7 @@
     "smoke:rook": "node tools/smoke/rook.mjs",
     "smoke:coop-rook": "node tools/smoke/coop-rook.mjs",
     "smoke:training": "node tools/smoke/training.mjs",
+    "smoke:duel-strafe": "node tools/smoke/duel-strafe.mjs",
     "smoke:saber-cast": "node tools/smoke/saber-cast.mjs",
     "smoke:twists": "node tools/smoke/twists.mjs",
     "smoke:boarding": "node tools/smoke/boarding.mjs",

@@ -321,6 +321,8 @@ grapple or a co-op partner's blow does to it what it does to anyone, and it can 
 `data/missions.js`) and Jedha's courier (`game/zone-chase.js`) run on it; a bounty's target borrows its breath and has its own pace
 (`data/bounties.js`).
 
+![A hit trips the runner up, and caught, it turns and fights](level-design/chases.jpg)
+
 - **You can't just outrun it.** Close behind it goes flat out, faster than a sprint, and springs clear when you are almost on it.
 - **It tires.** Both cost it its wind. Stay close, or hit it, and it runs out of breath: a jog for nearly three seconds.
 - **A hit trips it up**, a pull hauls it back, a shockwave staggers it. A squadmate's shots only sting it: the catch is yours.

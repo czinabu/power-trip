@@ -11,14 +11,17 @@ import { TIER_REQ, TIER_NAME, SKILLS, TIER_NAME_MANDO, MANDO_SKILLS, TIER_CHAPTE
 import { MANDO_STORE, JEDI_STORE } from '../data/store.js';
 import { forceReady } from '../data/force-level.js';
 import { TROOPER_STORE, TROOPER_SKILLS } from '../data/trooper-progression.js';
-import { zoneReached, loneMission } from './zone-gate.js';
+import { zoneReached, loneMission, grantNode } from './zone-gate.js';
 import { renderProgress } from '../ui/store-ui.js';
 import { MASTERY_XP } from '../data/difficulty.js';
 import { MANDO } from '../data/mando.js';
 import { endWave } from './readout.js';
 import { xpPointCheck } from './upgrades.js';
 import { chapterClosed } from './flow.js';
-import { profileOpens } from './profile.js';
+import { profileOpens, profileOf } from './profile.js';
+import { practiceOf } from './practice.js';
+import { switchWeapon } from '../player/mando/weapons.js';
+import { carrying } from '../allies/squad.js';
 import { packChanged } from './pack.js';
 import { ngScale } from '../data/ngplus.js';
 import { runEarns } from './run-state.js';
@@ -108,6 +111,25 @@ export function grantStoryPowers(){
   for (const n of storeSet()) if (!n.fork && !n.pick && storeAvail(n)){ n.buy(); got.push(n); }
   return got;
 }
+/* THE POWERS YOU CHOSE COME WITH YOU (game/flow.js checkUnlocks): away from the campaign, every power this hero's story has
+   handed out is in hand, and of each pair the side they took. A pair with no pick on record (a save from before picks were
+   kept, or a story that hasn't asked yet) is left as the mode has it: a mission's own grant, survival's shop. */
+const HANDS = { jslam: 'slam', mslam: 'slam', darksaber: 'dark', commander: 'artillery', commando: 'launcher' };   // the store ids that go by another name in G.unlocked
+const pickKey = (n) => n.fork || (n.pick && n.id) || null;
+function keptSide(n){
+  const k = pickKey(n), p = (profileOf().forks || {})[k];
+  return p ? p === n.id : !!practiceOf(G.hero).unlocked[HANDS[n.id] || n.id];
+}
+export function carryPowers(){
+  const was = player.weapon; let took = false;
+  carrying(() => { for (const n of storeSet()){
+    if (n.owned() || !zoneReached(n) || !forceReady(n.force) || (n.avail && !n.avail()) || forkTaken(n, storeSet()) || (pickKey(n) && !keptSide(n))) continue;
+    n.buy(); took = true;
+  } });
+  if (took && player.weapon !== was) switchWeapon(was);   // (a signature weapon comes out as it is taken: here it stays on its key)
+}
+// a mission's `grant` never hands over the other side of a pair this hero has already chosen from
+export function grantFree(key){ const n = grantNode(key); return !n || !forkTaken(n, storeSet()); }
 export function storeAvail(n){ return !n.owned() && storeStageOpen(n) && (!n.avail || n.avail()) && !forkTaken(n, storeSet()); }
 // is any ability still to come this run (not owned, not locked out by a fork pick)? — even if its wave hasn't arrived yet
 export function storeRemaining(){ const set = storeSet(); return set.some(n => !n.owned() && (!n.avail || n.avail()) && !forkTaken(n, set)); }

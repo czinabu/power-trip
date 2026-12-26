@@ -101,7 +101,12 @@ export const squadIn = (x, z, r) => allies.filter(a => standing(a) && !(a.dazeT 
 // opts (the sandbox's battle setup, game/battlesim.js): `role` asks for one of that role (any specialist, earned or not),
 // `cap` lets the squad grow past SQUAD.max; `def` is a story's guest fighter instead of the next from the hero's roster
 // (a chapter's `guests`: game/mission.js)
+// a kit handed over whole as a mode starts (game/progression.js carryPowers): its clones are called in with the squad
+// (trooperSquad, which counts them), never one at a time into a hub or past a mission's own cap
+let held = false;
+export function carrying(fn){ const was = held; held = true; try { fn(); } finally { held = was; } }
 export function addSquadmate(at, opts){
+  if (held) return null;
   if (shared.arenaLevel && shared.arenaLevel.ride) return null;   // (nobody walks beside a speeder: speeder/drive.js)
   if (allies.length >= ((opts && opts.cap) || SQUAD.max)) return null;
   if (guest()){ squadLink.add(); return null; }   // co-op guest: the host's browser runs the squad

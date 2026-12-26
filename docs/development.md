@@ -101,6 +101,13 @@ lengths and that every level has a score. Keep every tune original.
 upgrade tree and ranks in the `src/data/` files named for them (`force-level.js`, `trooper-progression.js`,
 `profile.js`…). Check prices against what a campaign pays out in `/tools/progression-lab.html`.
 
+**One save, every mode.** Which powers, forms and Force Level a hero has comes from their own story (`src/game/zone-gate.js`),
+with the side they took of each pair and the Form VII they kept (`profile.js` `forks`, handed over by `progression.js`
+`carryPowers`). What they have practised is one record per save file (`src/game/practice.js`): every run starts with it and
+adds to it. The three forms they carry are the last ones chosen anywhere (`meditation.js` `carriedLoadout`). The campaign
+still teaches powers, forms and Force Levels chapter by chapter, and a duel between players stays level.
+`npm run smoke:one-save` checks all of it.
+
 **What a win pays.** Everything a run adds to a hero's profile goes through `src/game/profile.js`, which also writes it in
 the run's ledger (`src/game/payoff.js`). The results screen (`src/ui/payoff-ui.js`) shows that ledger and nothing else, in
 every mode and on each co-op screen. So a new kind of payment is a number in `RANK_XP` (`src/data/profile.js`) and a line in

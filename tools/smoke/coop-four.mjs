@@ -109,8 +109,22 @@ try {
   // the run ends with everybody down: what each of them did is on every screen, the same on all (the one who left isn't
   // waited for), and one guest's thanks to another reaches everyone and is kept by the one it was for (game/commendations.js)
   const left = [host, guests[0], guests[1]];
-  for (const page of left) await page.evaluate(() => { setInterval(() => { if (GAME.G.mode === 'play'){ GAME.player.hp = Math.min(GAME.player.hp, 1); GAME.hurtPlayer(999, null, true, false, false, { unblockable: true }); } }, 60); });
+  // (the last of them falls first, and once the others know it nothing more gets out of that browser until the host's lines are
+  // up without it: numbers that come in late have to end in the same lines as the rest)
+  const fall = (page) => page.evaluate(() => { setInterval(() => { if (GAME.G.mode === 'play'){ GAME.player.hp = Math.min(GAME.player.hp, 1); GAME.hurtPlayer(999, null, true, false, false, { unblockable: true }); } }, 60); });
+  await guests[1].evaluate(() => GAME.commend.deed('hurt', 5000));   // (and theirs is the line the other two would take)
+  await fall(guests[1]);
+  for (const page of [host, guests[0]]) await page.waitForFunction(() => GAME.partnerInfo().all.find(p => p.slot === 2).down, null, poll);
+  await guests[1].evaluate(() => {
+    const send = RTCDataChannel.prototype.send, held = [];
+    RTCDataChannel.prototype.send = function(x){ held.push([this, x]); };
+    window.letGo = () => { RTCDataChannel.prototype.send = send; for (const [c, x] of held) if (c.readyState === 'open') send.call(c, x); };
+  });
+  await Promise.all([host, guests[0]].map(fall));
+  for (const page of [host, guests[0]]) await page.waitForFunction(() => { const s = GAME.commend.sheetNow(); return s && s.given && s.rows.length === 2; }, null, poll);
+  await guests[1].evaluate(() => window.letGo());
   const lines = await Promise.all(left.map(page => page.waitForFunction(() => { const s = GAME.commend.sheetNow(); return GAME.G.mode === 'dead' && document.querySelectorAll('#runsummary .cm-box li').length === 3 && JSON.stringify(s.rows.map(r => [r.slot, r.k, r.n])); }, null, poll).then(h => h.jsonValue())));
+  if (process.env.SHOW) console.log(lines);
   if (new Set(lines).size !== 1) throw new Error('the screens tell it differently: ' + lines.join(' · '));
   await guests[0].evaluate(() => GAME.commend.thank(2));
   for (const [i, page] of left.entries()) await page.waitForFunction((mine) => { const t = document.querySelector('#runsummary .cm-box').textContent; return mine === 2 ? /thanks you/.test(t) : mine === 1 ? /THANKED/.test(t) : /Thanked by/.test(t); }, i, poll);

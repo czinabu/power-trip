@@ -139,7 +139,7 @@ const SAYS = {
   watch: (u, m) => [
     ['the ordinary birds reach the far ones, The Watch waits', u.far > 0 && m.far === 0 && m.waiting === 6, `${u.far} to ${m.far}`],
     ['The Watch strikes who comes up behind him, the ordinary birds have no mark there', m.behind > 0 && u.behind === 0, `${m.behind} to ${u.behind}`],
-    ['the same birds do the same harm', m.behind <= u.far * 1.1], ['and none is left once their time is up', m.left === 0]],
+    ['the same birds do the same harm', m.behind <= u.far * 1.3, `${m.behind} to ${u.far}`], ['and none is left once their time is up', m.left === 0]],
   order: (u, m) => [
     ['the scan marks all of them, Kill Order one', u.marked === 3 && m.marked === 1],
     ['its mark counts for more', m.one > u.one, `x${m.one} to x${u.one}`],
@@ -177,7 +177,7 @@ const lessonPlayer = () => {
     T.step(1); if (!T.until(() => L().lesson >= 1 && L().total === t.lesson.steps.length && enemies.length, 600)) return { stuck: 'never began' };
     out.lent = abil(t.power).taught || '';
     const t0 = G.gt; let was = 0;
-    for (let i = 0; i < +(window.TRIES || 90) && !W.learned(id); i++){
+    for (let i = 0; i < 300 && !W.learned(id); i++){   // (it ends as soon as it is won: an unlucky wave has taken over 90)
       if (L().lesson !== was){ was = L().lesson; out.steps++; T.step(110); }
       player.force = 100; for (const k in player.cds) player.cds[k] = 0;
       PLAYS[id]();

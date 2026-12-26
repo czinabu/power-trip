@@ -18,13 +18,14 @@ export const AT_EASE = {
   // guard without a lurch at the start or a long crawl into it at the end)
   relaxIn: 0.6,            // putting the blade out: the guard melts away slowly as the hand takes the hilt to the belt (s)
   relaxBack: 0.5,          // lighting it with 5: the arm rises into the guard over a beat, not in a snap (s)
-  // the arms hang loose at the sides, elbows soft, hands a touch in front of the thighs (armR is the weapon hand)
-  armR: { sh: [-0.08, 0.04, -0.07], el: [-0.28, 0, 0], wr: [0.1, 0, 0] },
-  armL: { sh: [-0.06, -0.04, 0.07], el: [-0.24, 0, 0], wr: [0.1, 0, 0] },
+  // the arms hang loose at the sides, elbows soft, hands a touch in front of the thighs and clear of them (armR is the weapon
+  // hand: z above 0 takes it out from the body, below 0 the left; the elbow's z hangs the forearm back in a little)
+  armR: { sh: [-0.08, 0.04, 0.2], el: [-0.28, 0, -0.09], wr: [0.1, 0, 0] },
+  armL: { sh: [-0.06, -0.04, -0.2], el: [-0.24, 0, 0.09], wr: [0.1, 0, 0] },
   // a lit blade in a hanging hand points at the floor ahead, held off the leg; one in a reversed grip trails, its tip near the floor
   // behind (the off hand's, Jar'Kai: the same, mirrored)
-  blade: { sh: [-0.2, 0.1, -0.16], el: [-0.5, 0, 0], wr: [1.15, 0, 0] },
-  trail: { sh: [0.06, 0.1, -0.2], el: [-0.3, 0, 0], wr: [-0.74, 0, 0] },
+  blade: { sh: [-0.2, 0.1, 0.22], el: [-0.5, 0, 0], wr: [1.15, 0, 0] },
+  trail: { sh: [0.06, 0.1, 0.24], el: [-0.3, 0, 0], wr: [-0.74, 0, 0] },
 };
 
 const q = ([x, y, z]) => new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z));

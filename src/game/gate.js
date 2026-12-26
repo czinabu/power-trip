@@ -13,12 +13,13 @@
 import { G, heroKey } from '../state.js';
 import { startChapter } from './campaign.js';
 import { checkUnlocks } from './flow.js';
-import { grantStoryPowers } from './progression.js';
+import { grantStoryPowers, carryPowers } from './progression.js';
 import { resetStory, answer } from './choices.js';
 import { autosave } from './autosave.js';
 import { leanOf } from './profile.js';
 import { setLoadout, setStanceHud } from '../player/jedi/stance.js';
-import { autoLoadout } from './meditation.js';
+import { carriedLoadout } from './meditation.js';
+import { zoneFork } from './zone-gate.js';
 import { setKit } from './armory.js';
 import { bestKit } from '../data/mando.js';
 import { players } from '../player/players.js';
@@ -72,9 +73,12 @@ export function veteranKit(fresh){
     G.levelIdx = 2; G.wave = 4;   // (the Jedi's level gates count a story's last level as reached)
     G.waveTotal = Math.max(G.waveTotal || 0, runDepth());
     if (G.checkpoint) G.checkpoint.waveTotal = G.waveTotal;
+    const kept = zoneFork();   // (the picks of the hero's own story, not asked again: Form VII, then each pair of powers)
+    if (kept){ G.formFork = kept; (G.stanceUnlocked = G.stanceUnlocked || {})[kept] = true; }
     checkUnlocks();
+    carryPowers();
     grantStoryPowers();
-    if (G.hero === 'jedi'){ setLoadout(autoLoadout()); setStanceHud(); }
+    if (G.hero === 'jedi'){ setLoadout(carriedLoadout()); setStanceHud(); }
     if (G.hero === 'mando') setKit(bestKit());
     if (fresh){ G.skillPoints = (G.skillPoints || 0) + VETERAN.points; G.gateKitDue = true; }   // (spent on the upgrade page as the first fight starts: game/campaign.js showCard)
   } finally { G.kitQuiet = was; }

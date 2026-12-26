@@ -13,9 +13,10 @@ import { floater } from '../fx/floaters.js';
 import { G, shared, enemies, isGunner, bossUp } from '../state.js';
 import { playerPos } from '../player/helpers.js';
 import { masterySet, masteryRank } from '../data/mastery.js';
-import { FORM_MASTERY, FORM_RANKS, formRank, noteBestRank, forceShare } from '../data/force-level.js';
+import { FORM_MASTERY, FORM_RANKS, formRank, noteBestRank, bestRanks, forceShare } from '../data/force-level.js';
 import { STANCES } from '../data/stances.js';
 import { noteFormRank, notePowerRank } from './profile.js';
+import { practiceOf, notePractice, flushPractice, keepMost } from './practice.js';
 
 export const SURVIVAL_EVERY = 3;     // survival: the upgrade page opens every 3rd wave cleared
 const RANK_NUM = ['', 'I', 'II', 'III'];
@@ -55,8 +56,22 @@ export function foeTipToast(head, line){
 
 /* ---------------- mastery by use ---------------- */
 const masteryOf = (id) => masterySet().find(m => m.id === id);
-// rank II also waits for its `r2` wave, so an early power still can't be maxed in the first level
-const rankOpen = (m, rank) => rank < 1 || m.r2 == null || (G.waveTotal || 0) >= m.r2;
+// rank II also waits for its `r2` wave, so an early power still can't be maxed in the first level. Away from the campaign
+// this hero's own story counts as waves fought (a lone mission and a zone have none of their own)
+const rankOpen = (m, rank) => rank < 1 || m.r2 == null || (G.waveTotal || 0) >= m.r2 || (!(G.chapter >= 0) && (G.storyDepth || 0) >= m.r2);
+/* ONE HERO, ONE PRACTICE (game/practice.js): a run starts, or is loaded, with every rank and all the practice this hero has
+   earned in any mode. Which powers and forms are in hand is the mode's to say (game/flow.js checkUnlocks): a rank only
+   shows once its power is */
+export function bringPractice(){
+  flushPractice();
+  const b = practiceOf(G.hero);
+  G.mastery = keepMost(G.mastery || {}, b.power);
+  G.masteryUse = keepMost(G.masteryUse || {}, b.powerUse);
+  if (isGunner()) return;
+  G.formRank = keepMost(G.formRank || {}, bestRanks());
+  G.formUse = keepMost(G.formUse || {}, b.formUse);
+  for (const id in G.formRank) if (G.formRank[id] > 0) G.formUse[id] = Math.max(G.formUse[id] || 0, FORM_RANKS.need[Math.min(3, G.formRank[id]) - 1]);   // (a rank from before the record: its practice was done)
+}
 export function masteryUses(id){ return (G.masteryUse && G.masteryUse[id]) || 0; }
 // how far the next rank is: { need, have, open } (need is the total uses that rank asks for), or null when maxed
 export function masteryNext(m){
@@ -68,6 +83,7 @@ function rankUp(m){
   const r = masteryRank(m.id);
   if (!G.mastery) G.mastery = {};
   G.mastery[m.id] = r + 1;
+  keepMost(practiceOf(G.hero).power, { [m.id]: r + 1 }); notePractice(G.hero, true);
   const pp = playerPos();
   floater(pp, m.nm + ' ' + RANK_NUM[r + 1], '#ffd24a');
   burst(pp.clone().setY(1.6), 0xffd24a, 12, 5, 4);
@@ -90,6 +106,7 @@ export function trainAbility(id){
   if (!m || !m.owned() || !masteryNext(m)) return;
   if (!G.masteryUse) G.masteryUse = {};
   G.masteryUse[id] = masteryUses(id) + 1;
+  keepMost(practiceOf(G.hero).powerUse, { [id]: G.masteryUse[id] }); notePractice(G.hero);
   settle(m);
 }
 // a held power (the flamethrower) teaches by the second it spends on foes
@@ -128,14 +145,18 @@ export function trainForm(kind, ctx = {}){
   G.formUse = G.formUse || {}; G.formSince = G.formSince || {};
   if (G.formSince[id] == null) G.formSince[id] = G.waveTotal || 0;   // practice starts the first time it is used
   G.formUse[id] = (G.formUse[id] || 0) + pts;
+  keepMost(practiceOf(G.hero).formUse, { [id]: G.formUse[id] }); notePractice(G.hero);
   settleForm(id);
 }
+// practice is in but the form is too new to this run: only where a run has stages to wait for (the campaign and survival; a
+// lone mission and a zone never move on a stage, so there the practice alone decides)
+export const formWaits = (id, r = formRank(id)) => (G.chapter >= 0 || G.endless || !(G.mission || G.zone)) && (G.waveTotal || 0) < ((G.formSince && G.formSince[id]) || 0) + FORM_RANKS.gap * (r + 1);
 // a rank lands once its practice is in and its stages have passed (also checked at each wave clear: settleMastery)
 function settleForm(id){
   const r = formRank(id), m = FORM_MASTERY[id];
   if (!m || r >= 3) return;
   if ((G.formUse && G.formUse[id] || 0) < FORM_RANKS.need[r]) return;
-  if ((G.waveTotal || 0) < (G.formSince[id] || 0) + FORM_RANKS.gap * (r + 1)) return;
+  if (formWaits(id, r)) return;
   G.formRank = G.formRank || {};
   G.formRank[id] = r + 1;
   noteBestRank(id, r + 1);

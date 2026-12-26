@@ -1,0 +1,30 @@
+// POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
+// HOW YOUR FRIENDS THINK, FOR TWO (src/allies/minds.js): the host's browser decides, and the guest sees the squad jump, burn
+// and drop back.   PEER_PORT=… the signalling port
+//   npm run build && npm run smoke:coop-allies
+import { coopPair, need } from '../coop-pair.mjs';
+
+const errors = [], pair = await coopPair({ port: +(process.env.PEER_PORT || 9087), errors });
+let bad = 0;
+try {
+  await pair.start('refuge', 0, ['mando', 'jedi']); const { host, guest, until } = pair;
+  await host.evaluate(() => {
+    const { G, squad, enemies } = GAME, s = GAME.missionState().s;
+    C.keep = new Set(); setInterval(() => { G.spawnQueue.length = 0; if (s && s.prog != null) s.prog = 0; C.clear(e => C.keep.has(e)); }, 60);
+    if (!squad.allies.length) squad.spawnSquad(2);
+    C.A = squad.allies[0]; C.foe1 = (d) => { const p = C.A.group.position, a = C.A.group.rotation.y; GAME.spawnEnemy('grunt', p.clone().set(p.x + Math.sin(a) * d, 0, p.z + Math.cos(a) * d), {}); const e = enemies.at(-1); e.hp = e.maxHp = 9e3; C.keep.add(e); return e; };
+  });
+  await until(guest, () => GAME.squad.allies.length > 0 && GAME.squad.allies[0].net, 15, 'the guest seeing the squad');
+  await guest.evaluate(() => { C.saw = {}; C.each = () => { for (const a of GAME.squad.allies){ if (a.flameT > 0) C.saw.flame = 1; if (a.jetT > 0) C.saw.jet = 1; if (GAME.squad.engageCode(a) === 3) C.saw.fall = GAME.squad.orderLabel(a); } }; });
+  await host.evaluate(() => { C.A.hp = C.A.maxHp; C.A.flameAt = 0; C.foe1(3); });
+  await until(guest, () => C.saw.flame, 25, 'the flame on the guest\'s screen'); console.log('ok   the guest sees the flame');
+  await host.evaluate(() => { C.keep.clear(); for (const a of GAME.squad.allies) a.jumpAt = 0; const p = C.P(); C.at0 = p.clone(); const r = GAME.navRoute ? [[14, 0], [-14, 0], [0, 14], [0, -14]].map(([x, z]) => GAME.navRoute(p.x, p.z, p.x + x, p.z + z, 0, 60000)).find(q => q && q.length) : null; const e = r ? r.at(-1) : [p.x + 12, p.z]; C.put(e[0], e[1]); });
+  await until(guest, () => C.saw.jet, 25, 'the jump on the guest\'s screen'); console.log('ok   the guest sees the jump');
+  await host.evaluate(() => { const e = C.foe1(8); const a = C.A; a.hp = a.maxHp * 0.29; a.fallRest = 0; GAME.squad.hurtAlly(a, 1, e.group.position); });
+  await until(guest, () => C.saw.fall, 10, 'dropping back on the guest\'s screen'); const l = await guest.evaluate(() => C.saw.fall);
+  need(l === 'FALLING BACK', 'the guest\'s HUD says ' + l); console.log('ok   the guest reads FALLING BACK');
+} catch(e){ bad = 1; console.log('FAIL ' + e.message); }
+await pair.close();
+for (const e of errors.slice(0, 5)) console.log('page error: ' + e.slice(0, 600));
+console.log(bad || errors.length ? '\nCO-OP ALLIES SMOKE: FAILED' : '\nCO-OP ALLIES SMOKE: PASSED');
+process.exit(bad || errors.length ? 1 : 0);

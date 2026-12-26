@@ -16,6 +16,7 @@ import { G } from '../state.js';
 import { audioInit, S } from '../audio/sfx.js';
 import { PAID, WORTH } from '../data/payoff.js';
 import { CUSTOMIZE, wornOption, swatchOf, withPick } from '../data/customize.js';
+import { APPRENTICES } from '../data/apprentices.js';
 import { tierName } from '../data/ngplus.js';
 import { isArcadeId } from '../data/arcade.js';
 import { isRaidId } from '../data/raids.js';
@@ -107,11 +108,12 @@ function looksTile(hero, looks){
 const OPENED = {
   survival: () => ['waves', 'Survival', 'Endless waves and one high score. Every wave you clear pays rank XP.'],
   gate: () => ['gate', 'Act IV · The Sith Gate', 'The chapters after the three stories, for one to four heroes of any kind.'],
+  apprentice: (hero) => ['user', APPRENTICES[hero].name || APPRENTICES[hero].sign, APPRENTICES[hero].waiting, APPRENTICES[hero].kicker],
   ng: (hero) => ['cycle', tierName(ngNextTier(hero)), 'The campaign again with your rank, parts and looks, against tougher foes.'],
 };
 const TILES = 4;   // the most shown at once: any more parts are named on one line under them
 function tilesHtml(L){
-  const open = L.opened.filter(k => OPENED[k]).map(k => { const [ic, nm, line] = OPENED[k](L.hero); return tile('opened', picBox('', ic), 'NOW OPEN', nm, line); });
+  const open = L.opened.filter(k => OPENED[k]).map(k => { const [ic, nm, line, head] = OPENED[k](L.hero); return tile('opened', picBox('', ic), head || 'NOW OPEN', nm, line); });
   const mine = rankLooks(L), byRank = (x) => mine.some(k => k.row === x.row && k.id === x.id);
   const looks = [...mine.slice(-2).map(k => lookTile(L.hero, k)), looksTile(L.hero, L.looks.filter(x => !byRank(x))), L.crest ? crestTile(L.hero, L.crest) : ''].filter(Boolean);
   const room = Math.max(1, TILES - open.length - looks.length);

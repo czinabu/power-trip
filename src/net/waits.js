@@ -33,7 +33,7 @@ let sentKey = null, pickSent = '';
 
 // host: the guests that still have something open (the next wave waits for them: game/flow.js)
 export const pickingSeats = () => [...picking.keys()];
-const sync = () => { coopRun.guestPicking = picking.size > 0; };
+const sync = () => { coopRun.guestPicks = picking.size; coopRun.guestPicking = picking.size > 0; };
 
 // [[seat, state]] for everyone the run is waiting on now, this screen's own included. The host counts itself busy through
 // the chapter's close (the doorway's fade, its last word) until its upgrade page is behind it

@@ -26,6 +26,8 @@ import { updateUpper } from '../enemies/upper.js';
 import { navLineClear } from '../enemies/nav.js';
 import { groundAt } from '../world/collision.js';
 import { disposeTree } from '../player/mesh.js';
+import { runSpeed, stumble, lungs } from './runner.js';
+import { CHASE } from '../data/chases.js';
 import { takeFoe, giveFoe, openFoe, ready, faceTo, closeOn } from './twists/foehand.js';
 import { pickHero } from './twists/kit.js';
 import { sendQuestFoes, zoneTier } from './zone-fights.js';
@@ -38,7 +40,7 @@ import { burst } from '../fx/particles.js';
 import { puff } from '../fx/ink.js';
 import { S as SFX, sfx } from '../audio/sfx.js';
 
-const Q = { ph: null, e: null, D: null, key: null, way: null, d: 0, t: 0, hp: 0, slowT: 0, lead: 0, seen: true, sent: false, right: true, stone: null, len: 0, friends: 0, C: null, end: null, change: null, nid: 0, over: null };
+const Q = { ph: null, e: null, D: null, key: null, way: null, d: 0, t: 0, hp: 0, run: null, lead: 0, seen: true, sent: false, right: true, stone: null, len: 0, friends: 0, C: null, end: null, change: null, nid: 0, over: null };
 export const QUARRY = { get e(){ return Q.e; }, busy: () => Q.ph === 'walk', get led(){ return !!Q.guest; } };   // (led: the host's, followed here)
 const words = () => HUNT_WORDS[G.hero] || HUNT_WORDS.mando;
 const name = () => Q.D.T.name;
@@ -81,9 +83,9 @@ function run(){
   const p = pos(), h = pickHero(p.x, p.z);
   Q.way = wayOut(Q.key, p.x, p.z, h && h.pos);
   if (!Q.way) return fight(false);
-  Q.d = 0; Q.hp = Q.e.hp;
+  Q.d = 0; Q.hp = Q.e.hp; Q.run = lungs(Q.e);
   layTrail(Q.way, words().tint); trailTo(0);
-  showBanner(name() + ' BOLTS', 'Run them down. A hit makes them stumble.', 2.2);
+  showBanner(name() + ' BOLTS', 'Hits make them stumble. Stay close and they tire.', 2.2);
   SFX.dash && SFX.dash();
   to('run');
 }
@@ -97,8 +99,8 @@ function fight(caught, line){
 }
 function stepRun(e, dt){
   const p = e.group.position, near = pickHero(p.x, p.z), gap = near ? Math.hypot(near.pos.x - p.x, near.pos.z - p.z) : 999;
-  if (e.hp < Q.hp - 0.5) Q.slowT = H.slow[1];
-  Q.hp = e.hp; Q.slowT = Math.max(0, Q.slowT - dt); Q.lead = Math.max(0, Q.lead - dt);
+  if (e.hp < Q.hp - 0.5 && !(Q.lead > 0) && G.gt >= Q.run.nextTrip) stumble(Q.run, CHASE.hit.time, CHASE.hit.wind, 'THEY STUMBLE');
+  Q.hp = e.hp; Q.lead = Math.max(0, Q.lead - dt);
   if (e.yielding) return to('fight');
   if (e.hp <= e.maxHp * H.hurt) return fight(false, ['OUT OF BREATH', 'They have had enough of running, and draw.']);
   if (gap < H.catch && Math.abs(near.pos.y - p.y) < 2.4 && !(Q.lead > 0)) return fight(true, ['CAUGHT', 'You have them by the collar, and nobody is here to help them.']);
@@ -109,10 +111,10 @@ function stepRun(e, dt){
     const end = Q.way.pts[Q.way.pts.length - 1], w = wayOf(p.x, p.z, end[0], end[1]);
     if (w){ Q.way = w; Q.d = 0; layTrail(w, words().tint); }
   }
-  let v = Q.lead > 0 ? 9.4 : H.pace[H.pace.length - 1][1];
+  let v = Q.lead > 0 ? 10.5 : H.pace[H.pace.length - 1][1];
   if (!(Q.lead > 0)) for (const [g, s] of H.pace) if (gap < g){ v = s; break; }
-  if (Q.slowT > 0) v *= H.slow[0];
-  Q.v = (Q.v || 0) + (v - (Q.v || 0)) * Math.min(1, dt * 5);
+  v = runSpeed(Q.run, v, Q.lead > 0 ? 99 : gap, false, dt);   // (they tire, stumble and spring clear like any runner)
+  Q.v = (Q.v || 0) + (v - (Q.v || 0)) * Math.min(1, dt * 9);
   const m = Math.min(1, Q.v * dt / (far || 1));
   p.x += (to_.x - p.x) * m; p.z += (to_.z - p.z) * m;
   faceTo(e, to_.x, to_.z, dt, 10);
@@ -327,7 +329,7 @@ export function quarryGuest(key, D, m){
   Q.guest = true; Q.nid = m.n; Q.d = m.d; Q.men = m.m; if (m.f && !Q.friends && was === 'walk') wantBack(); Q.friends = m.f; Q.stone = m.s ? ZONES[key].waystones.find(w => w.id === m.s) : null;
   if (m.p !== was) Q.t = 0;
   Q.ph = m.p;
-  if (m.w && (!Q.way || Q.way.pts.length !== m.w.length || Math.hypot(Q.way.pts[0][0] - m.w[0][0], Q.way.pts[0][1] - m.w[0][1]) > 0.5)){ Q.way = lineOf(m.w); layTrail(Q.way, words().tint); showBanner(name() + ' BOLTS', 'Run them down. A hit makes them stumble.', 2.2); }
+  if (m.w && (!Q.way || Q.way.pts.length !== m.w.length || Math.hypot(Q.way.pts[0][0] - m.w[0][0], Q.way.pts[0][1] - m.w[0][1]) > 0.5)){ Q.way = lineOf(m.w); layTrail(Q.way, words().tint); showBanner(name() + ' BOLTS', 'Hits make them stumble. Stay close and they tire.', 2.2); }
   if (m.p === 'fight' && trailOn()) clearTrail();
   if (trailOn() && Q.way) trailTo(m.d);
   if (m.c){ if (!Q.C){ clearTrail(); prisoner(m.c[0], m.c[1], m.c[2]); walkOn(); } Q.C.net = m.c; }

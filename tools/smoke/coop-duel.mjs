@@ -85,6 +85,8 @@ try {
     const g = await guest.evaluate(() => { const p = GAME.player.group.position; return { x: p.x, z: p.z }; });
     await host.evaluate((g) => { const { G, player } = GAME; player.group.position.set(g.x - 1.3, 0, g.z); player.vel.set(0, 0, 0); G.yaw = player.faceYaw = Math.PI / 2; player.group.rotation.y = G.yaw; G.pitch = 0.05; }, g);
   };
+  await close(); await host.waitForFunction(() => GAME.player.duelStrafe && !GAME.player.strafeLatch, null, poll);
+  step('squared up with the other fighter, strafe comes on by itself');
   await guest.evaluate(() => { GAME.player.blockHeld = false; GAME.player.parryT = 0; });
   for (let i = 0; i < 40; i++){
     const s = await info(host);

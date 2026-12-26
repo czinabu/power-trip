@@ -53,18 +53,18 @@
 //               leg: which leg · sight: how far you can see it (m; walls block the view) · lost: seconds out of
 //               sight before it gets away (the objective restarts) · pace: [[gap m, speed m/s]…] how fast it runs for
 //               how far ahead of you it is (it eases off when you fall behind and sprints when you close in)
-//               shove: how close you can get before it throws you back and breaks away · the route itself is the
+//               shove: how close you have to stay to catch it · the route itself is the
 //               mission's `route` (one polyline per leg) and who runs it is its `quarry`
 //               ambush: [{ at: [x, z] (fires as the quarry runs past here), spots: [[x, z]…], group: { type: count } }]
 //               foes stepping out of doorways (optional: the spaceport keeps its runs clear and fights only at standoffs)
 //               shortcuts: [{ zone: [x0, x1, z0, z1], at: [x, z] }] parkour lanes that cut a corner: a beacon marks the
 //               way in, and inside one the escape clock holds · start: [x, z, yaw] where a retry of this leg begins
 //               standoff: [{ at: [x, z], spots, group, line }] it stops here to cut through a sealed way and its guard
-//               (group, at spots) holds you off; it runs on once they're down (or bolts if you get ahead of it) · clash: { dmg, time, every } catch it on
-//               open ground and it turns to fight until you've taken dmg (a fraction of its hp) off it or `time` runs
-//               out, then breaks away; again no sooner than `every` seconds. The wounds carry into the quarry duel.
+//               (group, at spots) holds you off; it runs on once they're down (or bolts if you get ahead of it) · it is a real foe as it
+//               runs: hit it and it stumbles, press it and it runs out of breath, catch it and it turns to fight, then
+//               breaks away (data/chases.js, game/runner.js). The wounds carry into the quarry duel.
 //               The leg starts as soon as you reach the quarry; standing in its way on its line catches it from a few
-//               metres further off (and sooner after the last clash); running far out ahead of it (30 m, out of sight)
+//               metres further off; running far out ahead of it (30 m, out of sight)
 //               loses it like falling behind; and it only finishes a leg once you can see it or are close.
 //   breach    stack up on one of the arena's doors (world/doors.js, in order), set the charge and clear the room behind it
 //               door: which door · stack: [x, z] where you stand to set it · time: seconds of setting it (each squadmate
@@ -632,8 +632,7 @@ export const MISSIONS = {
                mando: 'The droid has the foundlings\' trail in its memory core. Run it down. Use the jetpack, use the walls. The roofline lane off the cross cuts its corner.' },
         task: { jedi: 'Keep the Inquisitor in sight', mando: 'Keep the bounty in sight' },
         sight: 42, lost: 6, shove: 3.0,
-        pace: [[-6, 11.5], [6, 10.2], [14, 9.0], [24, 8.2], [36, 7.4]],
-        clash: { dmg: 0.12, time: 9, every: 16 },
+        pace: [[-6, 12.6], [5, 12.2], [10, 11.4], [16, 10], [24, 8.6], [36, 6.8]],
         shortcuts: PURSUIT_SPOTS.shortcuts[0],
         standoff: [ { at: [0, -100], spots: [[-10, -104], [10, -104], [-9, -96], [9, -96]], group: { grunt: 2, lancer: 1, blaster: 1 } },
                     { at: [6, 6], spots: [[-6, 0], [14, 14], [-10, 14], [2, 22]], group: { grunt: 2, officer: 1, blaster: 1 } } ],
@@ -648,8 +647,7 @@ export const MISSIONS = {
                mando: 'It\'s heading for the docking bay. Take the causeway. Don\'t lose it in the hangars.' },
         task: { jedi: 'Keep the Inquisitor in sight', mando: 'Keep the bounty in sight' },
         sight: 42, lost: 6, shove: 3.0,
-        pace: [[-6, 11.5], [6, 10.4], [14, 9.2], [24, 8.4], [36, 7.6]],
-        clash: { dmg: 0.12, time: 9, every: 16 },
+        pace: [[-6, 12.6], [5, 12.2], [10, 11.4], [16, 10], [24, 8.6], [36, 6.8]],
         shortcuts: PURSUIT_SPOTS.shortcuts[1],
         standoff: [ { at: [4, 83], spots: [[-8, 92], [0, 92], [8, 75], [-2, 75]], group: { grunt: 2, lancer: 1, grenadier: 1, blaster: 1 } } ],
         twist: { kind: 'throws', name: { jedi: 'IT THROWS THE STREET AT YOU', mando: 'ITS CRATES ARE RIGGED' }, charge: { jedi: false, mando: true, trooper: true }, dmg: 15, speed: 17,
@@ -1909,8 +1907,7 @@ Object.assign(MISSIONS, RIDE_MISSIONS);
         twist: { kind: 'convoy', gap: 9, stop: 24, every: 3.4, shells: 4, r: 2.1, dmg: 14, out: 7, name: 'THE CONVOY', kicker: 'THE LAST TRUCK HAS A GUN',
                  line: all('It shells the road behind it. Weave, or shoot the gun out.'),
                  found: 'THE CLAN HITS THE CONVOY', foot: all('Stand clear of the trucks. The warden is on foot.'), wrecks: IRON_WRECKS },
-        pace: [[-6, 11.2], [6, 10.0], [14, 9.0], [24, 8.2], [36, 7.4]],
-        clash: { dmg: 0.12, time: 9, every: 16 },
+        pace: [[-6, 12.2], [5, 11.6], [10, 10.8], [16, 9.6], [24, 8.4], [36, 6.8]],
         standoff: [ { at: [6, 3], spots: [[0, 8], [12, 8], [2, -4], [11, -2]], group: { grunt: 2, blaster: 2, lancer: 1 } },
                     { at: [13, -24], spots: [[8, -20], [18, -20], [8, -28], [18, -29]], group: { grunt: 2, phalanx: 1, grenadier: 1, blaster: 1 } } ],
         ambush: [ { at: [4, 22], spots: [[-6, 18], [12, 26], [-2, 30]], group: { grunt: 2, blaster: 1 } },

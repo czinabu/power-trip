@@ -64,6 +64,9 @@ import { startBattleFx, stopBattleFx, updateBattleFx } from '../fx/battle.js';
 import { roomToLook } from './blocking.js';
 import { playDuelIntro, resetScenes, playScene, sceneOn, guestsAnswering } from './cutscene.js';
 import { spawnFinale, dropFinale, phaseReached, guestPhase } from '../boss/finale.js';
+import { reinIn, letGo, runSpeed, caughtBy, stumble, steady, standing, breath } from './runner.js';
+import { ready } from './twists/foehand.js';
+import { CHASE } from '../data/chases.js';
 import { beginTwist, updateTwist, endTwist, twistGate, twistTarget, twistStatus, twistNote, twistSnap, twistSync } from './twists.js';
 import { TAUNTS, SCARRED, SCARS, scarOf, pickLine } from '../data/duel-taunts.js';
 import { punchIn } from '../engine/camera.js';
@@ -75,6 +78,7 @@ import { LANE, pickLanes, setLanes, clearLanes, warnLane, updateLanes, laneSpawn
 import { meetNamed } from './codex.js';
 import { noteMissionWon, noteSideWon, noteRaidWon } from './profile.js';
 import { grantEarned } from './zone-gate.js';
+import { grantFree } from './progression.js';
 import { RAIDS } from '../data/raids.js';
 import { medalsBegin, medalsEnd, medalNote, medalsTick, medalsMissed, medalsHostMissed, medalsResult } from './medals.js';
 import { noteMedals, noteAssignment } from './profile.js';
@@ -134,7 +138,7 @@ export function startMission(id = 'refuge', fromObjective = 0, guest = false, op
     startLevel(G.levelIdx, { level: { ...def.level, plan, ...ch.arena, name: ch.name, sub: ch.sub || sub }, mission: true, resume: !ch.fresh, chapter: true, foeLook: def.foeLook, squadCap: def.squadCap });   // the run's hero and build, on the mission's arena (or the chapter's own; fresh: a new run that opens on a mission, a story's prologue, starts a new build)
   } else {
     startLevel(0, { level: { ...def.level, plan, sub }, mission: true, foeLook: def.foeLook, squadCap: def.squadCap });   // fresh hero, kit and stats, on the mission's arena
-    for (const k of (def.grant && heroKey(def.grant)) || []) if (grantEarned(k)) G.unlocked[k] = true;   // (only what this hero's story has handed out: game/zone-gate.js)
+    for (const k of (def.grant && heroKey(def.grant)) || []) if (grantEarned(k) && grantFree(k)) G.unlocked[k] = true;   // (only what this hero's story has handed out: game/zone-gate.js)
     G.waveTotal = def.kit; checkUnlocks();                 // a mid-run kit: forms, Force jump / jetpack boosters, dual blasters
     G.waveTotal = def.foeTier || 0;   // ...but foes as tough as the first wave (HP and elite odds climb with waveTotal); an arcade contract's threat sets its own
   }
@@ -684,21 +688,23 @@ const KINDS = {
     begin(o, s){
       s.P = legPath(o.leg);
       s.d = 0; s.y = M.quarry.g.position.y; s.vy = 0; s.yaw = M.quarry.g.rotation.y;
-      s.lostT = 0; s.seen = true; s.shoveCd = 1.5; s.burstT = 0; s.sweepT = 0;
+      s.lostT = 0; s.seen = true; s.sweepT = 0;
       s.amb = (o.ambush || []).map(a => ({ ...a, d: projectPath(s.P, a.at[0], a.at[1]), fired: false }));
       s.stand = (o.standoff || []).map(a => ({ ...a, d: projectPath(s.P, a.at[0], a.at[1]), done: false }));
-      s.hold = null; s.holdT = 0; s.clash = null; s.clashT = 0; s.clashCd = o.clash ? 2 : 0;
+      s.hold = null; s.holdT = 0; s.clash = null; s.clashT = 0;
       s.cuts = (o.shortcuts || []).map(c => ({ ...c, beacon: makeBeacon(c.at[0], c.at[1], 0, GREEN, 1.6), told: false }));
       for (const c of s.cuts) M.markers.push(c.beacon);
       s.onCut = false;
       M.markers.push(s.last = makeBeacon(0, 0, 0, RED, 1.2)); s.last.visible = false;   // where it was last seen
       if (M.quarry.hidden){ M.quarry.hidden = false; M.quarry.g.visible = true; burst(V3(M.quarry.g.position.x, 1.2, M.quarry.g.position.z), 0xb46bff, 18, 6, 4, 0.8); }   // (it steps out now)
+      s.run = quarryBody(true);   // (off with a start on you) from here on it is a real foe: whatever you hit it with counts (game/runner.js)
       placeOnPath(s, M.quarry);
     },
     update(o, s, dt){
       if (s.clash) return clashUpdate(o, s, dt);
+      if (!standing(M.quarry.e)) s.run = quarryBody();   // (taken off the field somehow: it is back on its line)
       const q = M.quarry, qp = q.g.position, pp = leadHero(s.P).pos, np = nearHero(qp.x, qp.z).pos;   // (co-op: the one furthest along sets the pace, the nearest one sees it)
-      const pd = projectPath(s.P, pp.x, pp.z), gap = s.d - pd;
+      const pd = projectPath(s.P, pp.x, pp.z), gap = s.d - pd, R = s.run, dist = Math.hypot(qp.x - np.x, qp.y - np.y, qp.z - np.z), up = steady(R);
       G.chaseSurgeT = G.gt + 0.25;   // parkour on the run surges you forward (player/parkour.js flowLink)
       // on a shortcut lane: off its line, cutting the corner — the clock holds while you're in it
       const cut = s.cuts.find(c => pp.x > c.zone[0] && pp.x < c.zone[1] && pp.z > c.zone[2] && pp.z < c.zone[3]);
@@ -711,20 +717,22 @@ const KINDS = {
         if (s.deck) placeOnPath(s, q, dt);   // (it stands on its truck: game/twists/convoy.js)
         else if (Math.random() < dt * 8) burst(V3(qp.x + Math.sin(s.yaw) * 0.9, qp.y + 1.3, qp.z + Math.cos(s.yaw) * 0.9), 0xffaa33, 3, 5, 3, 0.4);
         // through once its guard is down (a last straggler off in a doorway doesn't keep it waiting long)
-        const left = hostilesAlive() + G.spawnQueue.length;
+        const left = othersUp() + G.spawnQueue.length;
         if (s.holdT > 1.5 && left === 0 || s.holdT > 14 && left <= 1 || s.holdT > 30) endStandoff(s, q.def.name + ' BREAKS THROUGH');
         else if (gap < s.holdGap - 10) endStandoff(s, q.def.name + ' BOLTS');   // you went round its guard: it runs for it
       } else if (s.d >= s.P.len) faceHero(q, dt);   // at the end of the leg: it stops and looks back for you
       else {
         // it runs at the pace the gap calls for: easing off when you fall behind, flat out when you close in
-        let spd = paceAt(o.pace, gap);
-        if (s.burstT > 0){ s.burstT -= dt; spd = Math.max(spd, 12.5); }
-        if (s.tripT > 0){ s.tripT -= dt; spd *= 0.3; }   // (tripped by its own crate sent back: game/twists/throws.js)
+        // (and for as long as its wind holds out: game/runner.js)
+        if (s.trip > 0){ stumble(R, s.trip, CHASE.hit.wind * 2); s.trip = 0; }   // (tripped by its own crate sent back: game/twists/throws.js)
+        const spd = up ? runSpeed(R, paceAt(o.pace, gap), s.deck ? 99 : dist, gap < -1, dt) : 0;
+        if (R.back > 0){ const b = Math.min(R.back, dt * 14); R.back -= b; s.d = Math.max(0, s.d - b); }
         s.d = Math.min(s.P.len, s.d + spd * dt);
-        placeOnPath(s, q, dt, spd);
+        s.tripT = R.tripT;
+        if (up) placeOnPath(s, q, dt, spd);
+        else { s.d = Math.min(s.P.len, Math.max(s.d, projectPath(s.P, qp.x, qp.z))); s.from = { x: qp.x, z: qp.z, t: 0 }; tagOver(q); }   // (floored on the last steps of a leg: up it gets, and on)
       }
       // can you see it: close enough, and nothing taller than the line of sight in between
-      const dist = Math.hypot(qp.x - np.x, qp.y - np.y, qp.z - np.z);
       const seen = dist < o.sight && !sightBlocked(np.x, np.y + 1.5, np.z, qp.x, qp.y + 1.4, qp.z);
       if (!seen && s.seen){ s.last.position.set(qp.x, 0, qp.z); s.last.visible = true; }
       if (seen) s.last.visible = false;
@@ -733,26 +741,23 @@ const KINDS = {
       // Far out ahead you've overshot it: that loses it as surely as falling behind)
       const overshot = gap < -30, atEnd = s.d >= s.P.len;
       s.lostT = seen ? Math.max(0, s.lostT - dt * 2) : (s.hold || s.onCut || gap <= 0) && !overshot && !atEnd ? s.lostT : s.lostT + dt;
-      q.tag.visible = seen;
+      q.tag.visible = seen; q.e.veil = !seen;   // (and its health over it)
       if (s.last.visible) pulseMarker(s.last, dt, G.gt);
       if (s.lostT >= o.lost){ quarryEscaped(); return; }
-      // caught it: on open ground it turns and fights until you've hurt it enough, then breaks away; otherwise it throws
-      // you back and runs
-      // Cut it off (stand in its way, in front of it on its line) and it's caught too, from further off, and turns on
-      // you sooner: running out ahead of it doesn't leave it running behind you. Not while it's cutting through a
-      // sealed way (its guard first), and not on the last stretch of a leg (the leg's end is where it stops)
-      s.clashCd -= dt;
-      const inWay = gap < -1 && dist < o.shove + 4;
-      if ((s.shoveCd -= dt) <= 0 && seen && (dist < o.shove || inWay)){
-        const ready = o.clash && (s.clashCd <= 0 || gap < -1 && s.clashCd < o.clash.every - 5);
-        if (ready && !s.hold && s.y < 0.2 && s.d < s.P.len - 20){ beginClash(o, s); return; }
-        shove(q, s);
+      // CAUGHT: a blow lands, it is knocked off its feet, you hurt it enough on the run, or you stay within reach of it. It
+      // turns and fights until you've hurt it enough, then breaks away with a lead. Cut it off (stand in its way on its line)
+      // and it's caught from further off. Not in the middle of a leap, and not on the last few steps of a leg (the leg's end
+      // is where it stops)
+      const how = caughtBy(R, seen ? dist : 99, gap < -1 ? o.shove + 3 : o.shove, dt);
+      if (how && (s.y < 0.6 || s.deck || !up)){
+        if (s.d < s.P.len - 8 || !up){ beginClash(o, s, how, gap < -1); return; }
+        R.how = null;
       }
       // troops step out to cover its run as it passes their doorway
       for (const a of s.amb){
         if (a.fired || s.d < a.d) continue;
         a.fired = true;
-        if (hostilesAlive() + G.spawnQueue.length > 9) continue;
+        if (othersUp() + G.spawnQueue.length > 9) continue;
         let k = 0;
         queueGroup(a.group, { at: () => { const [x, z] = a.spots[k++ % a.spots.length], c = findClearSpawn(x, z, 0.9); return V3(c.x, 0, c.z); } });
         showBanner('', o.ambushLine || (q.def.name + ' CALLS FOR COVER'), 1.4);
@@ -762,18 +767,18 @@ const KINDS = {
         s.sweepT = 0.5;
         for (let i = enemies.length - 1; i >= 0; i--){
           const e = enemies[i];
-          if (e.dead || projectPath(s.P, e.group.position.x, e.group.position.z) > pd - 40) continue;
+          if (e.dead || e === q.e || projectPath(s.P, e.group.position.x, e.group.position.z) > pd - 40) continue;
           dropFoe(e); enemies.splice(i, 1);
         }
       }
       for (const c of s.cuts) if (c.beacon.visible) pulseMarker(c.beacon, dt, G.gt);
       const note = o.twist && twistNote();
       setObjectiveHud({ kicker: M.kick, title: o.title, frac: s.d / s.P.len,
-        status: s.hold ? 'CLEAR ITS GUARD · ' + (hostilesAlive() + G.spawnQueue.length) + ' LEFT'
+        status: s.hold ? 'CLEAR ITS GUARD · ' + (othersUp() + G.spawnQueue.length) + ' LEFT'
               : s.onCut ? 'SHORTCUT · CUT IT OFF'
               : !seen && overshot ? 'TOO FAR AHEAD · LET IT COME TO YOU ' + Math.max(0, o.lost - s.lostT).toFixed(1) + 'S'
               : !seen && gap <= 0 && !atEnd ? 'AHEAD OF IT · CUT IT OFF'
-              : seen ? q.def.name + ' IN SIGHT · ' + Math.round(dist) + ' M' + (note ? ' · ' + note : '') : 'OUT OF SIGHT · FIND IT ' + Math.max(0, o.lost - s.lostT).toFixed(1) + 'S',
+              : seen ? q.def.name + ' IN SIGHT · ' + Math.round(dist) + ' M' + (breath(R) ? ' · ' + breath(R) : note ? ' · ' + note : '') : 'OUT OF SIGHT · FIND IT ' + Math.max(0, o.lost - s.lostT).toFixed(1) + 'S',
         warn: !seen && !s.hold && !s.onCut && (gap > 0 || overshot || atEnd) });
       // the end of the leg: it waits there only for you to catch sight of it (out of sight, the escape clock still runs)
       if (atEnd && (seen || dist < 24)){
@@ -921,7 +926,7 @@ const KINDS = {
                               : { mid: M.def.id, finale: !!o.finale, foe: o.foe, dress: o.dress, name: o.name, form: o.form, kicker: o.kicker, tint: o.tint, blade: o.form ? STANCES[o.form].blade : null, scale: o.scale, at: o.at, line: heroText(o.line) })){ s.sceneHold = 1; s.holdAt = 0; s.graceAt = performance.now() / 1000 + INTRO_HOLD.grace; return; }
         }
         if (introHeld(s)) return;
-        if (o.quarry && M.qHp) M.qHp = Math.max(0.6, M.qHp);   // the run wore it down, but it still has a fight in it
+        if (o.quarry && M.qHp) M.qHp = Math.max(CHASE.floor, M.qHp);   // the run wore it down, but it still has a fight in it
         // a FINAL BOSS on the final boss layer (boss/finale.js: the trooper's Marshal at the Broadcast): his own
         // phases, moves and defeat; the duel only waits for him to fall
         if (o.finale){
@@ -1258,11 +1263,39 @@ function makeQuarry(q = heroKey(M.def.quarry)){
   const g = buildEnemyMesh(ENEMY_TYPES[q.foe], { look: castId(q.name, M.def.id), seed: 7 });   // (seed: the same look on both co-op screens)   // its own face and clothes (data/saber-cast.js)
   g.scale.multiplyScalar(q.scale || 1);
   if (!g.userData.look) g.userData.bodyMat.color.lerp(new THREE.Color(q.tint), 0.5);
+  scene.add(g); M.props.push(g);
+  return { g, tag: quarryTag(), def: q };
+}
+function quarryTag(){
   const tag = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.6, 4),
     new THREE.MeshBasicMaterial({ color: RED, depthTest: false, transparent: true, opacity: 0.9, toneMapped: false }));
   tag.rotation.x = Math.PI; tag.renderOrder = 998; tag.visible = false;
-  scene.add(g, tag); M.props.push(g, tag);
-  return { g, tag, def: q };
+  scene.add(tag); M.props.push(tag);
+  return tag;
+}
+function dropQuarry(){ const q = M.quarry; if (!q) return; if (q.nid && q.e){ q.e.veil = q.e.deck = false; q.e.legMode = null; } scene.remove(q.tag); if (!q.e) scene.remove(q.g); M.props = M.props.filter(p => p !== q.g && p !== q.tag); M.quarry = null; }
+// everyone on the field but the one you're chasing
+const othersUp = () => hostilesAlive() - (M.quarry && standing(M.quarry.e) ? 1 : 0);
+// WHILE IT RUNS it is a real foe, moved along its route (game/runner.js); before a chase and after it, only somebody
+// standing there. (Lost off the field somehow, a new one takes its place)
+function quarryBody(away){
+  const q = M.quarry, duel = forHero(M.def.objectives.find(x => x.kind === 'duel' && x.quarry));
+  const { g, def } = q, p = g.position, y = p.y, yaw = g.rotation.y;
+  dropQuarry();
+  const e = spawnQuarryFoe(duel, { x: p.x, z: p.z, yaw });
+  e.group.position.set(p.x, y, p.z);
+  M.quarry = { g: e.group, tag: quarryTag(), def, e };
+  return reinIn(e, away);
+}
+function quarryMesh(){
+  const q = M.quarry, e = q.e;
+  if (!e) return;
+  M.qHp = Math.max(0.05, e.hp / e.maxHp);   // the wounds carry into the last fight
+  const p = q.g.position.clone(), yaw = q.g.rotation.y, i = enemies.indexOf(e);
+  dropQuarry();
+  if (i >= 0) enemies.splice(i, 1);
+  dropFoe(e);
+  M.quarry = makeQuarry(q.def); M.quarry.g.position.copy(p); M.quarry.g.rotation.y = yaw;
 }
 // on (re)start: the quarry waits at the start of the leg you begin on, or where the run ended if you begin at the duel
 // (a mission whose chase comes later, after it has done something else: the quarry isn't there yet. It waits out of
@@ -1298,29 +1331,36 @@ function placeOnPath(s, q, dt = 0, spd = 0){
   q.deck = !!B && !q.air;
   const np = q.deck && nearHero(x, z).pos, face = np ? Math.atan2(np.x - x, np.z - z) : dir;
   s.yaw = dt ? s.yaw + Math.atan2(Math.sin(face - s.yaw), Math.cos(face - s.yaw)) * Math.min(1, dt * 10) : dir;
+  const F = s.from;   // (back onto its line from where it was: a few strides, not a jump)
+  if (F){ if (!F.dx && !F.t){ F.dx = F.x - x; F.dz = F.z - z; } const u = 1 - Math.min(1, (F.t += dt) / 0.45); x += F.dx * u; z += F.dz * u; if (!u) s.from = null; }
   g.position.set(x, y, z);
   g.rotation.set(0, s.yaw, 0);
-  updateLegs(q, g, dt, b[2] === 'leap' || q.air ? 'air' : 'ground');   // its stride, lean and footing are the troopers' (enemies/gait.js)
-  updateUpper(q, g, dt, nearHero(g.position.x, g.position.z).pos);   // and it keeps looking back at you (enemies/upper.js)
-  q.tag.position.set(x, y + 2.7 * g.scale.x + Math.sin(G.gt * 5) * 0.12, z);
+  const legs = b[2] === 'leap' || q.air ? 'air' : 'ground', e = q.e;
+  if (e){ e.flyY = y; e.legMode = legs; e.deck = q.deck; e.hrA = e.skid = e.nudge = null; }   // (a real foe: the rest of its body is enemies/ai.js's)
+  else {
+    updateLegs(q, g, dt, legs);   // its stride, lean and footing are the troopers' (enemies/gait.js)
+    updateUpper(q, g, dt, nearHero(g.position.x, g.position.z).pos);   // and it keeps looking back at you (enemies/upper.js)
+  }
+  tagOver(q);
 }
+const tagOver = (q) => { const p = q.g.position; q.tag.position.set(p.x, p.y + (q.e ? 3.25 : 2.7) * q.g.scale.x + Math.sin(G.gt * 5) * 0.12, p.z); };   // (over its health, when it has some)
 // standing still: turn to face the hero
 function faceHero(q, dt){
   const g = q.g, p = nearHero(g.position.x, g.position.z).pos, want = Math.atan2(p.x - g.position.x, p.z - g.position.z);
   g.rotation.y += Math.atan2(Math.sin(want - g.rotation.y), Math.cos(want - g.rotation.y)) * Math.min(1, dt * 5);
   g.rotation.x = 0;
-  updateLegs(q, g, dt); updateUpper(q, g, dt, p);
+  if (q.e){ q.e.hrA = null; q.e.legMode = null; } else { updateLegs(q, g, dt); updateUpper(q, g, dt, p); }
 }
-function shove(q, s){
-  const qp = q.g.position, hh = nearHero(qp.x, qp.z), pp = hh.pos, dx = pp.x - qp.x, dz = pp.z - qp.z, l = Math.hypot(dx, dz) || 1;
+function shove(q){
+  const qp = q.g.position, hh = nearHero(qp.x, qp.z), pp = hh.pos, dx = pp.x - qp.x, dz = pp.z - qp.z, l = Math.hypot(dx, dz) || 1, close = l < CHASE.away.near;
+  burst(V3(qp.x, 1.2, qp.z), q.def.tint, 18, 9, 3, 0.9);
+  if (!close) return;
   if (hh.local){   // (a partner's shove is theirs to feel: only the flash and the sound reach them from here)
     hurtPlayer(6, V3(qp.x, 1, qp.z), false, false);
     player.vel.x += dx / l * 13; player.vel.z += dz / l * 13; player.vel.y = Math.max(player.vel.y, 5);
   }
-  burst(V3(qp.x, 1.2, qp.z), q.def.tint, 18, 9, 3, 0.9);
   G.shake = Math.max(G.shake, 0.5);
   floater(V3(pp.x, 1.8, pp.z), isGunner() ? 'SHOCK BLAST' : 'FORCE SHOVE', '#ff9a8a');
-  s.burstT = 1.4; s.shoveCd = 4;
 }
 // a standoff: the quarry stops at a sealed way and its guard steps out between you
 function beginStandoff(o, s, st){
@@ -1330,38 +1370,39 @@ function beginStandoff(o, s, st){
   showBanner('', st.line || (M.quarry.def.name + ' CUTS THROUGH · ITS GUARD HOLDS YOU OFF'), 1.8);
 }
 function endStandoff(s, line){
-  s.hold.done = true; s.hold = null; s.burstT = 1.0;
-  s.shoveCd = Math.min(s.shoveCd, 0);   // (whoever has come right up to it by the time its guard is down has caught it, however lately it threw them back)
+  s.hold.done = true; s.hold = null;
   if (line) showBanner('', line, 1.4);
 }
 // a running fight: the quarry turns on you, and breaks away once you've hurt it enough (or held it too long)
-function beginClash(o, s){
-  const duel = forHero(M.def.objectives.find(x => x.kind === 'duel' && x.quarry));
-  const e = spawnQuarryFoe(duel, isGunner() ? 'It turns on you.' : 'It turns to fight.', 'CAUGHT');
-  e.hpFloor = Math.max(1, e.hp - e.maxHp * o.clash.dmg);
-  s.clash = e; s.clashT = 0;
+const CLASH = { blow: 'CAUGHT', down: 'BROUGHT DOWN', bay: 'RUN TO GROUND', reach: 'CAUGHT UP' };
+function beginClash(o, s, how = 'reach', cut = false){
+  const q = M.quarry, e = q.e;
+  letGo(e, how); e.veil = false; e.ward = CHASE.fight.ward;
+  e.hpFloor = Math.max(e.maxHp * CHASE.floor, 1, e.hp - e.maxHp * CHASE.fight.dmg);
+  s.body = q; q.tag.visible = false; M.quarry = null;   // (nobody is running now)
+  s.clash = e; s.clashT = 0; s.last.visible = false;
+  showBanner(q.def.name, isGunner() ? 'It turns on you.' : 'It turns to fight.', 2, { kicker: cut ? 'CUT OFF' : CLASH[how] });
+  S.roar(e.group.position);
 }
 function clashUpdate(o, s, dt){
-  const e = s.clash;
+  const e = s.clash, F = CHASE.fight;
   s.clashT += dt;
-  if (!enemies.includes(e) || e.dead || e.hp <= e.hpFloor + 0.01 || s.clashT > o.clash.time){ breakAway(o, s); return; }
+  const spent = e.hp <= e.hpFloor + 0.01 && s.clashT > F.least || s.clashT > F.time;
+  s.spentT = spent ? (s.spentT || 0) + dt : 0;
+  if (!standing(e) || spent && (ready(e) || s.spentT > F.over)){ s.spentT = 0; breakAway(o, s); return; }   // (once it is on its feet again)
   setObjectiveHud({ kicker: M.kick, title: o.title, frac: e.hp / e.maxHp,
     status: heroKey(M.def.quarry).name + ' FIGHTS BACK · HURT IT', warn: true });
 }
 function breakAway(o, s){
-  const e = s.clash, p = e.group.position.clone(), i = enemies.indexOf(e);
-  M.qHp = Math.max(0.05, e.hp / e.maxHp);   // the wounds carry into the last fight
-  if (i >= 0) enemies.splice(i, 1);
-  dropFoe(e);
-  M.quarry = makeQuarry();
-  s.clash = null; s.clashCd = o.clash.every;
+  const e = s.clash, p = e.group.position.clone(), yaw = e.group.rotation.y;
+  s.clash = null; M.quarry = s.body; s.body = null;
+  s.run = standing(e) ? reinIn(e, true) : quarryBody();
   s.d = Math.max(s.d - 4, Math.min(s.d + 6, projectPath(s.P, p.x, p.z)));   // back onto its line, near where it broke off
-  s.y = 0; s.vy = 0; s.yaw = e.group.rotation.y;
+  s.y = 0; s.vy = 0; s.yaw = yaw; s.from = { x: p.x, z: p.z, t: 0 };
   placeOnPath(s, M.quarry);
-  burst(V3(p.x, 1.2, p.z), M.quarry.def.tint, 22, 9, 4, 1);
   s.seen = true; s.lostT = 0;
   if (s.hold) endStandoff(s);   // fighting free of it ends a standoff too: it bolts through
-  shove(M.quarry, s);
+  shove(M.quarry);
   showBanner('', M.quarry.def.name + ' BREAKS AWAY', 1.4);
 }
 /* MID-DUEL STORY TURNS (data/duel-taunts.js) — at its rage threshold the foe says its one line, under its name, while
@@ -1476,14 +1517,14 @@ function quarryEscaped(){
 // take one foe off the field without counting it as a kill
 function dropFoe(e){ removeEnemy(e); }
 // the quarry stops running and fights: a champion of its type, standing where it stopped
-function spawnQuarryFoe(o, line, kicker){
-  const q = heroKey(M.def.quarry), p = M.quarry.g.position;
+// (runs: { x, z, yaw } it isn't stopping yet, so it steps in without a word: quarryBody)
+function spawnQuarryFoe(o, runs, kicker){
+  const q = heroKey(M.def.quarry), p = runs || M.quarry.g.position, yaw = runs ? runs.yaw : M.quarry.g.rotation.y;
   const e = spawnInquisitor({ ...o, foe: q.foe, name: q.name, scale: q.scale, tint: q.tint }, [p.x, p.z],
-    { kicker: kicker || q.kicker, line: line || (isGunner() ? 'The hunt ends here.' : 'One blade. No one else.') });
+    { quiet: !!runs, kicker: kicker || q.kicker, line: isGunner() ? 'The hunt ends here.' : 'One blade. No one else.' });
   if (M.qHp) e.hp = Math.round(e.maxHp * M.qHp);   // still carrying what you did to it on the run
-  e.state = 'chase'; e.st = 0; e.group.position.y = 0; e.group.rotation.y = M.quarry.g.rotation.y;   // no rise from the ground: it was already here
-  scene.remove(M.quarry.g, M.quarry.tag);
-  M.quarry = null;
+  e.state = 'chase'; e.st = 0; e.group.position.y = 0; e.group.rotation.y = yaw;   // no rise from the ground: it was already here
+  dropQuarry();
   return e;
 }
 
@@ -1626,6 +1667,7 @@ function spawnInquisitor(o, at = o.at, opts = {}){
   e.group.scale.multiplyScalar(o.scale);
   if (!look && !o.dress) e.group.userData.bodyMat.color.lerp(new THREE.Color(o.tint), 0.5);   // (a cast look, or a dress, wears its own colours)
   makeBossBar(e);
+  if (opts.quiet) return e;
   burst(V3(e.group.position.x, 1.2, e.group.position.z), o.tint, 24, 8, 5, 1);
   G.shake = Math.max(G.shake, 0.7);
   showBanner(o.name, opts.line || 'One blade. No one else.', 2.4, { kicker: opts.kicker || 'DUEL' });
@@ -1710,6 +1752,7 @@ const guestCtx = { guest: true, frac: 0, get o(){ return M.o; }, s: null, get vi
   return best;
 } };
 function completeObjective(){
+  if (M.quarry) quarryMesh();   // (the run is over: it stands there and looks back)
   endTwist();   // (it eases off over the breather)
   endInfiltrate();
   clearLanes();
@@ -2010,7 +2053,7 @@ export function missionSnap(){
     hw: workSnap(), hud: hud ? [hud.status || '', hud.frac == null ? -1 : r2(hud.frac), hud.warn ? 1 : 0, hud.as || undefined] : null,
     mk: M.markers.map(m => [m.userData.con ? 1 : 0, r2(m.position.x), r2(m.position.z), r2(m.userData.r || 1), m.userData.ring.material.color.getHex(),
                             m.userData.beam.visible ? 1 : 0, m.visible ? 1 : 0, r2(m.userData.yaw || 0), r2(m.position.y)]),
-    q: q && !q.hidden ? [r2(q.g.position.x), r2(q.g.position.y), r2(q.g.position.z), r2(q.g.rotation.y), q.tag.visible ? 1 : 0] : null,
+    q: q && !q.hidden ? [r2(q.g.position.x), r2(q.g.position.y), r2(q.g.position.z), r2(q.g.rotation.y), q.tag.visible ? 1 : 0, q.e ? q.e.nid : 0, q.e && q.e.legMode === 'air' ? 1 : 0] : null,
     v: v ? [r2(v.g.position.x), r2(v.g.position.z), r2(v.g.rotation.y)] : null, ev: evacSnap(), ln: lanesSnap(), md: medalsMissed(), dr: doorsOpen(), rd: rideSnap(), pn: M.pn || undefined, tw: twistSnap(), inf: infiltrateSnap(), wk: walkerSnap(), jy: journeySnap(), en: endingSnap(), fr: frontSnap(), fd: findingSnap(), sn: snatchSnap(), tr: trailSnap(),
     sw: M.o && M.o.kind === 'duel' && M.s && M.s.scar && M.s.foe && !M.s.foe.dead ? [M.s.foe.nid, M.s.scar.fx, M.s.scar.n] : undefined };   // a wounded duel foe: the guest wears and trails it too
 }
@@ -2089,8 +2132,13 @@ export function coopMissionSync(ms){
     setMarkerColor(m, r[4]);
     m.userData.beam.visible = !!r[5]; m.visible = !!r[6];
   });
-  if (ms.q && !M.quarry && M.def.quarry) M.quarry = makeQuarry(heroKey(M.def.quarry, ms.hh));
-  else if (!ms.q && M.quarry){ const q = M.quarry; scene.remove(q.g, q.tag); M.props = M.props.filter(p => p !== q.g && p !== q.tag); M.quarry = null; }
+  const nid = ms.q ? ms.q[5] || 0 : 0;   // (running, it is one of the host's foes, drawn with the others: only its mark is ours)
+  if (M.quarry && (M.quarry.nid || 0) !== nid) dropQuarry();
+  if (ms.q && !M.quarry && M.def.quarry){
+    const e = nid && puppetOf(nid), def = heroKey(M.def.quarry, ms.hh);
+    if (e) M.quarry = { g: e.group, tag: quarryTag(), def, e, nid }; else if (!nid) M.quarry = makeQuarry(def);
+  }
+  else if (!ms.q && M.quarry) dropQuarry();
   if (ms.v && !M.vip && M.def.escort) buildVip(heroKey(M.def.escort, ms.hh));   // (the host's own: a trooper's is the Mando's where he has none)
   const hud = ms.hud;
   if (M.o && hud) setObjectiveHud({ kicker: M.kick, title: M.o.title, frac: hud[1] < 0 ? null : hud[1], status: hud[0], warn: !!hud[2], as: hud[3] });
@@ -2119,7 +2167,11 @@ function updateMissionGuest(dt){
   if (!ms) return;
   for (const m of M.markers) if (m.visible) pulseMarker(m, dt, G.gt);
   const k = 1 - Math.exp(-14 * dt), ang = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
-  if (M.quarry && ms.q){
+  if (M.quarry && M.quarry.e && ms.q){
+    const q = M.quarry, e = puppetOf(q.nid);
+    if (!e || e !== q.e) dropQuarry();
+    else { q.tag.visible = !!ms.q[4]; e.veil = !ms.q[4]; e.deck = q.deck; e.legMode = ms.q[6] ? 'air' : null; tagOver(q); }
+  } else if (M.quarry && ms.q){
     const q = M.quarry, g = q.g, w = ms.q;
     g.position.x += (w[0] - g.position.x) * k; g.position.y += (w[1] - g.position.y) * k; g.position.z += (w[2] - g.position.z) * k;
     g.rotation.y += ang(g.rotation.y, w[3]) * k; g.rotation.x = 0;

@@ -156,7 +156,7 @@ export default {
       } else this.bed(S, s, q, S.on ? 1 : 0, 0);
     }
     if (!go) return;
-    if (S.trip){ s.tripT = S.trip; S.trip = 0; }   // (its gun blown out from under it, the truck slews)
+    if (S.trip){ s.trip = S.trip; S.trip = 0; }   // (its gun blown out from under it, the truck slews)
     if (!S.told && S.t > 4.6){ S.told = 1; showBanner(words(tw.name, 'THE CONVOY'), line(tw), 4.4, { twist: 1, kicker: words(tw.kicker, 'THE LAST TRUCK HAS A GUN') }); }
     if (s.d > s.P.len - (tw.stop ?? 24) && !s.hold && !fight && s.stand.every(t => t.done)){ this.found(tw, S, s); return; }
     // the gun
@@ -181,7 +181,7 @@ export default {
   // the gunship finds them, short of the gate: they scatter off the road, and it gets all three
   found(tw, S, s){
     S.p = HIT; S.t = 0; S.out = 0; S.from = S.at.map(a => [...a]);
-    s.tripT = 1.3;   // (it lands hard: the trucks are off the road by the time it runs on)
+    s.trip = 1.3;   // (it lands hard: the trucks are off the road by the time it runs on)
     const a = S.at[0], c = S.at[N - 1], dx = c[0] - a[0], dz = c[1] - a[1], l = Math.hypot(dx, dz) || 1;
     ev('flyby', { x: r1(a[0]), z: r1(a[1]), dx: dx / l, dz: dz / l });
     for (let i = 0; i < N; i++){ const [x, z] = this.off(tw, S, i, SWERVE); ev('blast', { x: r1(x), z: r1(z), r: 3.4, fuse: DUE(i), dmg: 12, foe: 60, col: 0x7ad0ff, big: 1 }); }

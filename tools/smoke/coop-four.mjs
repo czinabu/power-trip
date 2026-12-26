@@ -104,8 +104,10 @@ try {
   await host.waitForFunction(([n, hp]) => { const e = GAME.enemies.find(o => o.nid === n); return !e || e.dead || e.hp < hp; }, [target, hp0], poll);
   // two guests with an upgrade screen open hold the host's next wave until both close it
   for (const g of [guests[0], guests[1]]) await g.evaluate(() => { GAME.G.skillSelect = true; });
-  await host.waitForFunction(() => GAME.coopRun.guestPicking, null, poll);
+  // (both must have told the host first: on a slow machine the second one's word can come after the first has closed again)
+  await host.waitForFunction(() => GAME.coopRun.guestPicks === 2, null, poll);
   await guests[0].evaluate(() => { GAME.G.skillSelect = false; });
+  await host.waitForFunction(() => GAME.coopRun.guestPicks < 2, null, poll);
   await host.waitForTimeout(800);
   if (!(await host.evaluate(() => GAME.coopRun.guestPicking))) throw new Error('the host stopped waiting when only one of two guests closed their upgrade screen');
   await guests[1].evaluate(() => { GAME.G.skillSelect = false; });

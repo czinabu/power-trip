@@ -8,6 +8,7 @@ import { chromium } from 'playwright';
 import { fileURLToPath, pathToFileURL } from 'url';
 import { mkdirSync } from 'fs';
 import path from 'path';
+import { noPhoneCard } from '../no-phone-card.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const out = path.resolve(process.argv[2] || 'shots');
@@ -19,6 +20,7 @@ const browser = await chromium.launch({ ...(process.env.PW_CHROMIUM ? { executab
 const errors = [];
 for (const hero of heroes){
   const page = await browser.newPage(phone ? { viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } : { viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
+  await noPhoneCard(page);
   await page.addInitScript(() => {
     try {
       localStorage.setItem('jpt_quality', 'low'); localStorage.setItem('sw_fullscreen', '0'); localStorage.setItem('sw_asktrain', '1');

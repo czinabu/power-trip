@@ -1045,11 +1045,16 @@ window.addEventListener('keydown', (e) => {
   e.preventDefault(); document.getElementById('goText').click();
 });
 // in the unlocked fallback, keep offering the real lock: a click on the game takes it if the browser now allows it
-renderer.domElement.addEventListener('mousedown', () => { if (shared.lockFallback && G.mode === 'play') requestLock(); });
+renderer.domElement.addEventListener('mousedown', () => { if (shared.lockFallback && G.mode === 'play' && !cursorOwned()) requestLock(); });
+// a card, the upgrade page or a panel is up over the fight and needs the cursor. The browser answers a lock request in its
+// own time, so one can land after that screen has already let go of the cursor (pointerlockchange below hands it back). And
+// however a lock came to be held under one, the first move of the mouse frees it
+const cursorOwned = () => G.cardUp || (G.mode === 'play' && G.skillSelect);
+document.addEventListener('mousemove', () => { if (document.pointerLockElement === renderer.domElement && cursorOwned()) document.exitPointerLock(); }, true);
 document.addEventListener('pointerlockchange', () => {
   const locked = document.pointerLockElement === renderer.domElement;
   if (G.skillSelect && !locked) return;   // skill tree owns the cursor — don't show the pause overlay
-  if (locked && G.cardUp){ document.exitPointerLock(); return; }   // a card or the lesson board is up: a lock that lands late (the click's request) is let go so the cursor stays free
+  if (locked && cursorOwned()){ shared.lockWorked = true; shared.lockFallback = false; document.exitPointerLock(); return; }   // a lock that lands late (the click that closed the last card asked for it) is let go so the cursor stays free
   if (locked){
     shared.lockFallback = false;
     shared.lockWorked = true;

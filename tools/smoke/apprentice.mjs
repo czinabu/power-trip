@@ -71,7 +71,7 @@ for (const hero of HEROES){
 
     // ...but the post is there, and F says how to get one: unnamed, step by step, with the next step's button
     const stand = () => page.evaluate((h) => {
-      const P = { jedi: [3, -11], mando: [12, -14], trooper: [12, -14] }[h], { G, player } = GAME;
+      const P = { jedi: [-18, -18], mando: [12, -14], trooper: [12, -14] }[h], { G, player } = GAME;
       player.group.position.set(P[0], 0.6, P[1] + 2.4); player.vel.set(0, 0, 0); player.moveVel.set(0, 0, 0);
       G.yaw = player.faceYaw = Math.PI; G.pitch = 0.05;
     }, hero);
@@ -104,7 +104,7 @@ for (const hero of HEROES){
     check(/is waiting|can name a second/.test(await tile()), `${hero}: the PROFILE says they are waiting, and where`);
     // stand in front of them and tap F
     await page.evaluate((h) => {
-      const P = { jedi: [3, -11], mando: [12, -14], trooper: [12, -14] }[h], { G, player } = GAME;
+      const P = { jedi: [-18, -18], mando: [12, -14], trooper: [12, -14] }[h], { G, player } = GAME;
       player.group.position.set(P[0], 0.6, P[1] + 2.4); player.vel.set(0, 0, 0); player.moveVel.set(0, 0, 0);
       G.yaw = player.faceYaw = Math.PI; G.pitch = 0.05;
     }, hero);

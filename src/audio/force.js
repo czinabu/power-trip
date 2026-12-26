@@ -217,6 +217,21 @@ export function pull(pos){
   windBass(pos, self, { g: 0.44, a: 0.2, d: 0.36, f: 42, f2: 54 });
 }
 
+// the held Force jump: a deep breath of the Force under his feet, and the air thrown up past him as he goes
+export function leap(pos){
+  if (!ensureBus()) return;
+  const self = !pos;
+  windBass(pos, self, { g: 0.34, a: 0.03, d: 0.5, f: 66, f2: 38 });
+  VN({ pos, color: 'pink', g: 0.2, a: 0.05, d: 0.6, filt: { type: 'bandpass', f: 420, f2: 2100, q: 0.8 }, verb: 0.4, jit: 0.08 }, 'force', self);
+  VN({ pos, color: 'brown', g: 0.14, a: 0.002, d: 0.16, filt: { type: 'lowpass', f: 900, f2: 200 } }, 'force', self);   // the ground giving
+}
+// ...and the top of it: everything falls away for a beat
+export function leapTop(){
+  if (!ensureBus()) return;
+  VN({ color: 'pink', g: 0.05, a: 0.16, d: 0.5, filt: { type: 'bandpass', f: 1500, f2: 520, q: 1.4 }, verb: 0.6 });
+  V({ type: 'sine', f: 293.7, g: 0.02, a: 0.14, d: 0.9, verb: 0.7, vib: { r: 4, d: 4 } });
+}
+
 // the repulse: the same recipe round all of you at once — a rush in each ear, a deeper and longer hum, a much bigger crash
 export function repulse(pos, big){
   if (!ensureBus()) return;

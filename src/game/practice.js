@@ -19,7 +19,7 @@ onFileSwitch(() => { for (const h in books) delete books[h]; stale.clear(); });
 const obj = (v) => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
 export function keepMost(into, from){ for (const id in obj(from)) if (from[id] > (into[id] || 0)) into[id] = from[id]; return into; }
 
-function savedRuns(hero){
+export function savedRuns(hero){
   const out = [];
   for (const i of ['auto', 0, 1, 2]){ try { const d = JSON.parse(localStorage.getItem('sw_save_' + i)); if (d && d.run && d.hero === hero) out.push(d); } catch(e){} }
   return out.sort((a, b) => (b.at || 0) - (a.at || 0)).map(d => d.run);

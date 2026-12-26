@@ -2,6 +2,7 @@
 // The Jedi's AERIAL CUT (LMB in the air): a beat of wind-up, then a LOW, LEVEL dash at the nearest foe ahead (the run's
 // momentum carries into it), a horizontal cut on contact and a planted landing. The Jedi's answer to the Mando's dive kick (mando/melee.js). It is a ONE-foe strike (no wave: that's
 // the Jump Attack's job); only the foe it sends flying can bowl over whoever it is knocked into.
+// From up in a held Force leap it is the DIVE STRIKE: straight down the line onto the foe marked below (jedi/leap.js).
 
 import { CFG } from '../../data/config.js';
 import { stamDelay } from '../stamina.js';
@@ -24,17 +25,12 @@ import { inReach } from '../../enemies/bodyshape.js';
 import { SLAM_LAND_T, rushFlip, endFlip } from '../anim/agility.js';
 import { scarBody, severLimbs } from '../../enemies/scars.js';
 import { forceCostMul, floorCost } from '../../data/force-level.js';
+import { AIR_CUT } from './aircut-numbers.js';
+import { LEAP } from '../../data/leap.js';
+import { diveTarget, diveMul, diveLanded } from './leap.js';
 
-/* wind: the beat with the blade drawn back (longer if a flip has to finish first) · dash: the flight in (homes on the
-   foe), reaching full speed over `ramp`, skimming in at `level` above the foe's feet · range/cone: who it picks ·
-   reach: contact distance · stamCost: × the form's swing cost
-   COST — forceCost and a cooldown, plus `recover`: after the landing the blade is slow to swing again, so a whiffed or
-   spammed cut leaves you open. dmgMul × the finisher's damage: a strong opener, not a one-shot (a grunt survives it).
-   minFwd: it only fires carrying forward momentum (W held and moving that way); a standing hop is a plain air swing.
-   fling: the struck foe is thrown for this long, and anyone it crashes into (within flingR) takes flingDmg × the cut */
-export const AIR_CUT = { wind: 0.1, dash: 0.26, speed: 19, ramp: 0.12, level: 0.5, range: 7, cone: 0.6, reach: 1.9,
-                         dmgMul: 0.75, knock: 18, stamCost: 1.5, forceCost: 14, cd: 3, recover: 0.4, minFwd: 3,
-                         minHeight: 0.25, fling: 0.35, flingR: 1.4, flingDmg: 0.3 };
+export { AIR_CUT };
+
 const ease = (x, k) => 1 - Math.pow(k, x);   // frame-rate independent blend factor
 
 const live = (e) => e && !e.dead && !e.converted && e.state !== 'spawn';
@@ -65,9 +61,10 @@ export function airCut(){
       || player.judgeT > 0 || player.mendT > 0 || player.blockHeld) return false;
   const pp = playerPos();
   if (player.vy <= 0 && pp.y - (player.groundY || 0) < AIR_CUT.minHeight) return false;   // about to land: just swing
+  const mark = diveTarget(pp);   // a foe below, from up in a Force leap: the DIVE STRIKE, W held or not
   // only out of a forward run or leap: W held, and actually carrying speed the way you face
   const f0 = fwd();
-  if (!keys['w'] || (player.vel.x + player.moveVel.x) * f0.x + (player.vel.z + player.moveVel.z) * f0.z < AIR_CUT.minFwd) return false;
+  if (!mark && (!keys['w'] || (player.vel.x + player.moveVel.x) * f0.x + (player.vel.z + player.moveVel.z) * f0.z < AIR_CUT.minFwd)) return false;
   const st = stance(), cost = st.stamina * AIR_CUT.stamCost, fcost = floorCost(AIR_CUT.forceCost * (player.up.abilityCostMul || 1) * forceCostMul('airCut'), AIR_CUT.forceCost);
   if (player.cds.airCut > 0 || player.stam < cost || player.force < fcost) return false;   // (not ready: the press is a plain air swing)
   player.stam -= cost; player.stamDelay = stamDelay();
@@ -75,11 +72,12 @@ export function airCut(){
   player.atkT = 0; player.swing = null; player.queuedAtk = false;
   player.gliding = false;
   player.airCutUsed = true;
-  const tgt = pickTarget(pp);
+  const tgt = mark || pickTarget(pp);
   const f = fwd();
   // mid-flip, the flip finishes its somersault through the wind-up instead of being dropped
-  const wind = Math.max(AIR_CUT.wind, rushFlip(AIR_CUT.wind));
+  const wind = Math.max(AIR_CUT.wind, rushFlip(AIR_CUT.wind), mark ? LEAP.dive.wind : 0);
   player.airCut = { phase: 'wind', t: 0, wind, tgt, face: tgt ? Math.atan2(tgt.group.position.x - pp.x, tgt.group.position.z - pp.z) : Math.atan2(f.x, f.z) };
+  if (mark) player.airCut.dive = { mul: diveMul(pp.y - mark.group.position.y) };
   // the run's momentum carries into the dash: it becomes the impulse the dash steers
   player.vel.x += player.moveVel.x; player.vel.z += player.moveVel.z; player.moveVel.set(0, 0, 0);
   sparks(V3(pp.x, pp.y + 1.4, pp.z), st.blade, 6, 5, { dir: f.clone().negate(), cone: 0.6, life: 0.22, grav: 0 });   // the blade draws back
@@ -89,7 +87,7 @@ export function airCut(){
 
 // the cut that lands on contact: ONE foe, the one it flew at (or, with none picked, the nearest right in front of the
 // blade). The blade comes through in a flat sweep (the swing is the look, the hit is here).
-function strike(pp, tgt){
+function strike(pp, tgt, dive){
   const st = stance();
   const dir = fwd();
   if (!tgt){
@@ -101,7 +99,7 @@ function strike(pp, tgt){
     }
   }
   if (tgt){ TMP.subVectors(tgt.group.position, pp); TMP.y = 0; if (TMP.lengthSq() > 0.01) dir.copy(TMP.normalize()); }
-  const dmg = CFG.player.comboDamage[2] * st.dmg * player.up.dmg * focusDmgMul() * AIR_CUT.dmgMul * (st.airCutDmg || 1) * furyMul();   // (Ataru's air cuts land harder)
+  const dmg = CFG.player.comboDamage[2] * st.dmg * player.up.dmg * focusDmgMul() * AIR_CUT.dmgMul * (st.airCutDmg || 1) * furyMul() * (dive ? dive.mul : 1);   // (Ataru's air cuts land harder)
   const knock = AIR_CUT.knock * st.knock * player.up.knock;
   let hit = false;
   if (tgt && tgt === shared.boss){ damageBoss(dmg * st.heavyDmg * edgeMul(tgt)); scarBody(tgt.group, dir, 'neutral', true); hit = true; }
@@ -130,6 +128,7 @@ function strike(pp, tgt){
     inkSprite({ pos: ip, shape: 'star', points: 6, sharp: 0.15, color: st.blade, size: [0.3, 0.8], life: 0.1, steps: 2, coreW: 0.4 });
     S.heavy(ip);
     addFocus(FOCUS.gainFin);
+    if (dive) diveLanded(pp, tgt, dmg);
   }
   S.swing(G.stance);
 }
@@ -187,6 +186,7 @@ export function updateAirCut(dt){
     S.dash(); sfx(320, 0.22, 'sawtooth', 0.05, 90);
     burst(V3(pp.x, pp.y + 1.2, pp.z), stance().blade, 8, 6, 2, 0.6);
   }
+  if (c.dive && tgt){ diveDown(dt, c, tgt, pp); return; }
   // DASH — a LEVEL run at the foe (or straight ahead, with nothing in reach): horizontal, skimming down to just above
   // its feet rather than diving onto it
   if (tgt){ TMP.set(tgt.group.position.x - pp.x, 0, tgt.group.position.z - pp.z); c.face = Math.atan2(TMP.x, TMP.z); }
@@ -202,11 +202,27 @@ export function updateAirCut(dt){
   const d = tgt ? Math.hypot(tgt.group.position.x - pp.x, tgt.group.position.z - pp.z) : 9;
   const near = tgt && d < AIR_CUT.reach + (tgt === shared.boss ? 1.5 : 0) && Math.abs(pp.y - tgt.group.position.y) < 2.6;
   if (!(near || (player.grounded && !tgt) || c.t >= AIR_CUT.dash)) return;   // (with a foe picked, a low dash skims the ground to reach it)
-  // CONTACT — the cut, then the fall into the landing
-  strike(pp, tgt);
+  land(c, pp, tgt);
+}
+
+// CONTACT — the cut, then the fall into the landing
+function land(c, pp, tgt){
+  strike(pp, tgt, c.dive);
   player.vel.multiplyScalar(0.15);   // the cut stops the lunge; a little carry, then gravity takes the fall
   player.vy = player.grounded ? 0 : Math.min(player.vy * 0.4, -3);
   c.phase = 'fall';
+}
+
+// THE DIVE — down the line at the marked foe, gathering speed, and the cut as he reaches it
+function diveDown(dt, c, tgt, pp){
+  const D = LEAP.dive, q = tgt.group.position, reach = AIR_CUT.reach + (tgt === shared.boss ? 1.5 : 0);
+  const dx = q.x - pp.x, dz = q.z - pp.z, flat = Math.hypot(dx, dz), stand = reach - 0.5;   // (down beside it, not on its head)
+  if (flat > 0.3) c.face = Math.atan2(dx, dz);
+  const go = Math.max(0, flat - stand), dy = q.y + 0.3 - pp.y, len = Math.hypot(go, dy) || 1;
+  const sp = Math.min(D.speed * Math.min(1, 0.35 + c.t / AIR_CUT.ramp), len / Math.max(dt, 1e-4)), k = flat > 0.01 ? go / flat : 0;
+  player.vel.set(dx * k / len * sp, 0, dz * k / len * sp); player.moveVel.set(0, 0, 0);
+  player.vy = Math.min(dy / len * sp, 0);
+  if ((flat < reach && Math.abs(pp.y - q.y) < 1.5) || c.t > (D.range + 6) / D.speed + 0.2 || (player.grounded && c.t > 0.5)) land(c, pp, flat < reach + 1 ? tgt : null);
 }
 
 export function resetAirCut(){ player.airCut = null; player.airCutUsed = false; player.airCutFling = null; }

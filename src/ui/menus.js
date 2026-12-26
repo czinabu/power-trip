@@ -951,7 +951,7 @@ document.getElementById('trainYes').addEventListener('click', (e) => { e.stopPro
 document.getElementById('trainNo').addEventListener('click', (e) => { e.stopPropagation(); overlay.classList.remove('asktrain'); launchFromMenu(); });
 // co-op guest: start a run that follows the host's (net/foes.js): Survival (startEndless sees G.coopJoin) or the campaign's level
 export function launchCoopRun(){
-  G.coopJoin = true; G.missionForms = null; G.missionKit = null; G.modeSel = coopRun.k === 'm' ? 'mission' : coopRun.k === 'c' ? 'campaign' : coopRun.k === 'z' ? 'zone' : 'endless';
+  G.coopJoin = true; G.missionKit = null; G.modeSel = coopRun.k === 'm' ? 'mission' : coopRun.k === 'c' ? 'campaign' : coopRun.k === 'z' ? 'zone' : 'endless';
   if (coopRun.k === 'm') G.missionId = coopRun.mid;
   if (coopRun.k === 'z') G.zoneSel = coopRun.mid.slice(ZONE_PREFIX.length);
   setOverlayState('menu');
@@ -1302,7 +1302,7 @@ function followHostRun(party = true){
   closeHubPanel(false);
   if (party){ G.fromHub = true; G.partyRun = true; }
   G.hub = false;
-  G.coopJoin = true; G.missionForms = null; G.missionKit = null; G.modeSel = coopRun.k === 'm' ? 'mission' : coopRun.k === 'c' ? 'campaign' : coopRun.k === 'z' ? 'zone' : 'endless';
+  G.coopJoin = true; G.missionKit = null; G.modeSel = coopRun.k === 'm' ? 'mission' : coopRun.k === 'c' ? 'campaign' : coopRun.k === 'z' ? 'zone' : 'endless';
   if (coopRun.k === 'm') G.missionId = coopRun.mid;
   if (coopRun.k === 'z') G.zoneSel = coopRun.mid.slice(ZONE_PREFIX.length);
   setScreen('menu', 'follow host'); setOverlayState('menu');

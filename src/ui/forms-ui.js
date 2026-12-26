@@ -29,7 +29,8 @@ import { audioInit } from '../audio/sfx.js';
 import { openArmoryCodex } from './armory-ui.js';
 import { famIcon, svgIcon } from './icons.js';
 import { tabRow, pips, rankTrack, stat, LOCK_IC, revealDetail } from './mastery-kit.js';
-import { formsWindowOpen, repickForms, savedPick, CARRY_KEY } from '../game/meditation.js';
+import { formsWindowOpen, repickForms } from '../game/meditation.js';
+import { carriedThree, pickList, formInHand, CARRY_KEY } from '../game/equipped.js';
 
 const panel = document.getElementById('forms');
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -145,17 +146,16 @@ const ownForms = () => ORDER.filter(ownForm);
 const bestOf = (ids) => cleanLoadout(ids.slice().reverse());
 function prefightContext(){
   const story = storyForms(), m = G.modeSel;
-  if (m === 'mission'){ const own = ownForms(); return { edit: true, known: own, ...savedPick(CARRY_KEY, bestOf(own), own), key: CARRY_KEY,
+  if (m === 'mission'){ const own = ownForms(); return { edit: true, known: own, ...carriedThree(bestOf(own), own),
     note: 'Choose the three forms you carry into this mission. 1 / 2 / 3 switch between them in the fight.' }; }
-  if (m === 'sandbox') return { edit: true, known: story, ...savedPick('sw_sandbox_forms', DEFAULT_LOADOUT, story), key: 'sw_sandbox_forms',
+  if (m === 'sandbox') return { edit: true, known: story, ...carriedThree(pickList('sw_sandbox_forms') || DEFAULT_LOADOUT, story),
     note: 'Choose the three forms you start with. You can change them any time in the sandbox panel (B).' };
   if (m === 'training') return { edit: false, known: story, loadout: trainingLoadout(),
     note: 'Training starts with the basics in Shii-Cho. Each form you learn in the story opens its own lesson here, picked between lessons.' };
   if (m === 'campaign' && canResume()){
     const run = G.resumeRun, su = run.stanceUnlocked || {};
     const known = ORDER.filter(id => (STARTING_FORMS.includes(id) || su[id] || (id === 'niman' && oldNimanRun(run))) && !forkClosed(id, run.formFork));
-    const loadout = cleanLoadout(run.loadout || RUN_LOADOUT).map(id => id && (!run.chapterId || known.includes(id)) ? id : null);   // (as the run loads: game/saves.js restoreRun)
-    if (!loadout.some(Boolean)) loadout[0] = STARTING_FORMS[0];
+    const { loadout } = carriedThree(run.loadout || RUN_LOADOUT, known);   // (as the run loads: game/saves.js restoreRun)
     return { edit: false, known, loadout, closed: run.formFork,
       note: 'Your saved run carries these three. They change when you learn a form, and at the start of each chapter.' };
   }
@@ -177,9 +177,8 @@ function menuContext(){
   if (run){
     const su = run.stanceUnlocked || {};
     const known = ORDER.filter(id => (STARTING_FORMS.includes(id) || su[id] || (id === 'niman' && oldNimanRun(run))) && !forkClosed(id, run.formFork));
-    const loadout = cleanLoadout(run.loadout || RUN_LOADOUT).map(id => id && known.includes(id) ? id : null);
-    if (!loadout.some(Boolean)) loadout[0] = STARTING_FORMS[0];
-    return { edit: false, known, loadout, closed: run.formFork, view: savedView(run), stance: run.stance };
+    const { loadout } = carriedThree(run.loadout || RUN_LOADOUT, known), hand = formInHand();
+    return { edit: false, known, loadout, closed: run.formFork, view: savedView(run), stance: loadout.includes(hand) ? hand : run.stance };
   }
   return { edit: false, known: ownForms(), loadout: null, view: storyView() };
 }
@@ -376,10 +375,12 @@ function clearSlot(i){
 }
 
 /* ---------- open / close ---------- */
+const slotsOf = (c) => JSON.stringify(c.loadout.map((id, i) => id || (c.cleared[i] ? '' : null)));
 export const formsOpen = () => panel.classList.contains('open');
 // BEGIN: the page before the fight; `go` starts the mode
 export function openPrefight(go){
   ctx = { prefight: true, slot: 0, onGo: go, cleared: [], tab: 'forms', dtab: 'fight', power: 'push', ...prefightContext() };
+  ctx.asOpened = slotsOf(ctx);
   if (ctx.edit) ctx.slot = nextSlot(LOADOUT_SLOTS - 1);
   ctx.focus = ctx.loadout.find(Boolean) || null;
   // nothing to choose or learn about: training (its lessons pick the form between lessons) or a single learned form
@@ -401,9 +402,9 @@ function close(){ if (ctx && ctx.repick) repickForms(ctx.loadout); panel.classLi
 function fight(){
   if (ctx.edit){
     if (!ctx.loadout.some(Boolean)){ ctx.loadout[0] = STARTING_FORMS[0]; ctx.cleared[0] = false; }
-    try { localStorage.setItem(ctx.key, JSON.stringify(ctx.loadout.map((id, i) => id || (ctx.cleared[i] ? '' : null)))); } catch(e){}
+    const now = slotsOf(ctx);   // (left as it was: a form not known here keeps its slot elsewhere)
+    if (now !== ctx.asOpened){ try { localStorage.setItem(CARRY_KEY, now); } catch(e){} }
   }
-  G.missionForms = G.modeSel === 'mission' ? ctx.loadout.slice() : null;   // game/flow.js slots them as the mission starts
   const go = ctx.onGo; close(); go();
 }
 

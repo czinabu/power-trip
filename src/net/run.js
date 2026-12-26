@@ -8,6 +8,7 @@ import { POWER_IDS } from '../data/force-foes.js';
 /* the host's run, last heard of: on while the host is fighting a Survival run, with its arena and wave */
 export const coopRun = { on: false, k: 'e', mid: '', lv: 0, ch: -1, a2: null, sh: null, ng: 0, wf: 0, ar: 0, as: 1, w: 0, wt: 0, ph: '', mut: null,
   live: false,          // this browser is in a shared fight right now: the world keeps going whatever one hero's pause or hitstop does
+  guestPicks: 0,           // host side: how many guests have something open
   guestPicking: false,     // host side: the guest has its upgrade screen open, so the next wave waits
   guestScene: false,       // host side: the guest is watching a cutscene (game/cutscene.js), so the foes hold
   fight: false,            // a fight is on here, alone or shared, or was a moment ago (net/foes.js)

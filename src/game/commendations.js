@@ -7,8 +7,9 @@
 //     fallen hero up is known where they lie, whose blow made a team strike where the foes are run.
 //   · A run is a payoff ledger (game/payoff.js): a mission with its retries, a Survival run, one chapter of the campaign.
 //   · As it ends here (closeRun) this browser sends everyone its numbers, and gives out the lines once everybody's are in, or
-//     after COMMEND.wait. Every screen has the same numbers, so every screen gives out the same lines. Somebody still later
-//     (a slow link, their own cutscene) is added under them with whatever is left.
+//     after COMMEND.wait. Every screen has the same numbers, so every screen gives out the same lines. When somebody's come
+//     in later still (a slow link, their own cutscene) the lines are given out again with theirs among them, so the screens end
+//     up the same whatever order the numbers came in. A line somebody has been thanked for stays as it is.
 //   · A THANKS goes to everyone, and shows on the line it is for. The one it is for keeps it on their hero (p.thanks).
 //
 // Leaf: the shared state, the ledger and the connection, so the fight's modules can count deeds while they load.
@@ -25,9 +26,10 @@ const nameHere = (slot) => slot === me() ? (savedName() || nameOf(slot)).toUpper
 const whole = (n, most = 9999) => Math.max(0, Math.min(most, Math.round(Number(n) || 0)));
 
 /* ---------------- THE COUNT ---------------- */
+const heard = new Map();   // seat → the numbers it sent before the run ended here, and when
 const blank = (run) => ({ run, n: {}, up: [0, 0, 0, 0], boss: '', with: new Map(), last: null, stats: null });
 let T = blank(null);
-function tally(){ const run = payoff(); if (T.run !== run) T = blank(run); return T; }
+function tally(){ const run = payoff(); if (T.run !== run){ T = blank(run); heard.clear(); } return T; }   // (what was heard before a run began is of an older one)
 
 export const tallyNow = () => T;   // (tests)
 export function deed(id, n = 1){ if (!connected()) return; const t = tally(); t.n[id] = (t.n[id] || 0) + n; }
@@ -71,7 +73,6 @@ function count(t){
 /* ---------------- THE RUN ENDS ---------------- */
 // { run, key, me: this player's seat in it, rows: [{ slot, name, hero, v, up, boss, k: the deed, n, by: seat → name, gone }], given, thanked: Set, crew }
 let sheet = null;
-const heard = new Map();         // seat → the numbers it sent, and when
 const watchers = [];
 export const onSheet = (fn) => { watchers.push(fn); };
 const tell = () => { for (const fn of watchers) fn(sheet); };
@@ -98,7 +99,7 @@ export function closeRun(){
   if (allIn()) give();
 }
 const rowOf = (slot, name, m) => ({ slot, name, hero: m.hero, v: m.v, up: m.up, boss: m.boss, k: null, n: 0, by: new Map(), gone: false });
-const allIn = () => sheet.crew.every(s => sheet.rows.some(r => r.slot === s));
+const allIn = () => sheet.crew.every(s => sheet.rows.some(r => r.slot === s));   // (whoever has left is out of the crew: left)
 function add(slot, m){ if (!sheet.rows.some(r => r.slot === slot)) sheet.rows.push(rowOf(slot, m.name, m)); }
 
 on('deeds', (m) => {
@@ -106,14 +107,16 @@ on('deeds', (m) => {
   if (from === me() || !SEATS.includes(from) || typeof m.key !== 'string' || !HEROES.includes(m.hero)) return;
   const v = {}; for (const d of DEEDS){ const n = whole(m.v && m.v[d.id]); if (n) v[d.id] = n; }
   const told = { key: m.key, name: nameOf(from), hero: m.hero, v, up: SEATS.map(i => whole(Array.isArray(m.up) ? m.up[i] : 0, 99)), boss: cleanLong(m.boss), at: performance.now() };
-  if (!sheet || sheet.key !== m.key || performance.now() - sheet.at > COMMEND.fresh || sheet.rows.some(r => r.slot === from)){ heard.set(from, told); return; }
+  const now = payoff(), again = sheet && now && now !== sheet.run && now.key === m.key;   // (the same thing played over: theirs is of the run you are in)
+  if (!sheet || again || sheet.key !== m.key || performance.now() - sheet.at > COMMEND.fresh || sheet.rows.some(r => r.slot === from)){ heard.set(from, told); return; }
   add(from, told);
   if (sheet.given || allIn()) give();
 });
 
 /* who gets which line: every player's every deed is weighed, and the heaviest is given out first, each deed and each player
-   once. (Ties go by the table's order, then by seat, so that every screen agrees.) */
+   once. (Ties go by the table's order, then by seat, so that every screen agrees.) Given out afresh when one more comes in */
 function give(){
+  for (const r of sheet.rows) if (!r.by.size){ r.k = null; r.n = 0; }
   const rows = sheet.rows.sort((a, b) => a.slot - b.slot), left = rows.filter(r => !r.k), taken = new Set(rows.map(r => r.k));
   const all = left.flatMap(r => DEEDS.filter(d => !taken.has(d.id) && (r.v[d.id] || 0) >= d.from).map(d => {
     const n = r.v[d.id], first = rows.every(o => o === r || (o.v[d.id] || 0) < n);
@@ -164,8 +167,15 @@ on('thx', (m) => {
   }
   tell();
 });
-// somebody left: their line stays, but there is nobody to thank
-const left = (slot) => { const r = sheet && sheet.rows.find(o => o.slot === slot); heard.delete(slot); if (r && !r.gone){ r.gone = true; tell(); } };
+// somebody left: their line stays, but there is nobody to thank. If theirs hadn't come in, nobody waits for it
+function left(slot){
+  T.with.delete(slot); heard.delete(slot);
+  if (!sheet) return;
+  sheet.crew = sheet.crew.filter(s => s !== slot);
+  const r = sheet.rows.find(o => o.slot === slot);
+  if (r && !r.gone){ r.gone = true; tell(); }
+  if (!sheet.given && allIn()) give();
+}
 on('bye', (m) => left(m.slot));
 on('closed', (slot) => { if (slot >= 0) left(slot); });
 on('status', (n) => { if (n.status === 'connected' || n.status === 'hosting' || !sheet) return; for (const r of sheet.rows) if (r.slot !== sheet.me) r.gone = true; tell(); });

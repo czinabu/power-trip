@@ -36,7 +36,7 @@ export const COMMEND = {
   lead: 1.25,      // × for whoever did the most of it
   together: 5,     // s two heroes have to have been in the fight together before the run counts as shared
   wait: 3500,      // ms for everybody's numbers to come in before the lines are given out
-  fresh: 60000,    // ms: numbers that came in earlier than this before the run's own end here belong to another one
+  fresh: 180000,   // ms: numbers that came in earlier than this before the run's own end here belong to another one
   keep: 12,        // the thanks a hero keeps, the oldest dropping off
 };
 

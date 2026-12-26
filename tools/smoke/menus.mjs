@@ -7,12 +7,23 @@
 import { chromium } from 'playwright';
 import { fileURLToPath, pathToFileURL } from 'url';
 import path from 'path';
+import os from 'os';
+import { execSync } from 'child_process';
+import { statfsSync } from 'fs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const url = pathToFileURL(path.join(root, 'dist/index.html')).href, SHOTS = process.env.SHOTS;
 const launch = () => chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
 const BENCH = { jedi: 'SABER', mando: 'FORGE', trooper: 'LOCKER' }, MAST = { jedi: 'MASTERY', mando: 'ARMORY', trooper: 'ARMORY' };
 let failed = false;
+
+// on GitHub the machine itself has been shut down in the middle of this suite (since 2026-12-25, only on its Azure machines):
+// every 10 s, what is left of it, and what takes the most
+if (process.env.CI){
+  const t0 = Date.now(), ps = () => { try { return execSync("ps -eo pcpu,rss,args --sort=-rss | grep -v 'ps -eo' | head -5").toString().split('\n').slice(1, 5).map(l => { const m = l.trim().match(/^(\S+)\s+(\S+)\s+(\S+)(.*)/); return m ? `${path.basename(m[3])}${(m[4].match(/--type=(\S+)/) || ['', ''])[1] && ':' + m[4].match(/--type=(\S+)/)[1]} ${Math.round(m[2] / 1024)}M ${m[1]}%` : ''; }).join(', '); } catch(e){ return ''; } };
+  const disk = () => { try { const d = statfsSync('/tmp'); return Math.round(d.bavail * d.bsize / 2 ** 30) + 'G disk'; } catch(e){ return ''; } };
+  setInterval(() => console.log(`     (${Math.round((Date.now() - t0) / 1000)} s: ${Math.round(os.freemem() / 2 ** 20)}M free of ${Math.round(os.totalmem() / 2 ** 20)}M, ${disk()}, load ${os.loadavg()[0].toFixed(1)} on ${os.cpus().length} · ${ps()})`), 10000).unref();
+}
 
 async function run(hero){
   const browser = await launch();
@@ -105,7 +116,7 @@ async function run(hero){
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, hero + '-pause-settings.png') });
     await page.click('#mbback'); await wait(); await is('no bar', 'back to PAUSED');
     check(await page.evaluate(() => GAME.G.paused && document.getElementById('overlay').classList.contains('st-pause')), 'still paused after closing a page');
-  } catch (e){ problems.push('script: ' + e.message.split('\n').slice(0, 4).join(' | ')); if (SHOTS) await page.screenshot({ path: path.join(SHOTS, hero + '-stuck.png') }).catch(() => {}); }
+  } catch (e){ problems.push('script (line ' + ((e.stack || '').match(/menus\.mjs:(\d+)/) || ['', '?'])[1] + '): ' + e.message.split('\n').slice(0, 4).join(' | ')); if (SHOTS) await page.screenshot({ path: path.join(SHOTS, hero + '-stuck.png') }).catch(() => {}); }
   await browser.close();
   console.log(`${problems.length ? 'FAIL' : 'ok  '} menus as the ${hero}`);
   for (const p of problems) console.log('     ' + p);

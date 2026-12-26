@@ -136,7 +136,7 @@ const install = () => {
     // the beasts' file never loaded: the game is all there but for them
     missing(){
       need(window.__refused, 'the file was never asked for, so this proves nothing'); GAME.sandboxSpawn('hound'); step(30); need(!live().length, 'a hound with no body'); GAME.sandboxSpawn('grunt'); step(30); need(live().length === 1, 'nor a trooper by the panel');
-      need(T.start('holdfast', 0) !== false, 'no mission'); step(900, () => GAME.hurryWilds()); need(!live().some(e => e.t.beast), 'one is on the map'); need(live().length, 'and nobody else is either'); note('the game starts and plays without them');
+      need(T.start('holdfast', 0) !== false, 'no mission'); step(900, () => GAME.hurryWilds()); need(!live().some(e => e.t.beast), 'one is on the map'); need(live().length, 'and nobody else is either'); document.getElementById('cxtoggle').click(); const now = [...document.querySelectorAll('#cxtabs [data-tab]')]; for (const t of now) t.click(); need(now.length > 3 && !now.some(t => t.dataset.tab === 'beasts'), 'the codex has a page for what is not there: ' + now.map(t => t.dataset.tab)); note('the game starts and plays without them');
     },
   };
   const all = { ...window.CHECKS, ...window.MODES };

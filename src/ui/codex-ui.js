@@ -184,7 +184,7 @@ function build(){
   built = true;
   panel.innerHTML = `<div class="howto-panel cx-panel">
     <div class="howto-head"><div class="howto-title">CODEX</div><div class="rm-sub" id="cxcount"></div><div class="howto-x" id="cxclose">✕</div></div>
-    <div class="cz-tabs cx-tabs" id="cxtabs">${CODEX_TABS.map(t => `<span data-tab="${t.id}">${t.name}<b class="cx-dot"></b></span>`).join('')}</div>
+    <div class="cz-tabs cx-tabs" id="cxtabs">${CODEX_TABS.filter(t => BEAST_KIT.in || t.id !== 'beasts').map(t => `<span data-tab="${t.id}">${t.name}<b class="cx-dot"></b></span>`).join('')}</div>
     <div class="cx-body">
       <div class="cx-list" id="cxlist"></div>
       <div class="cx-view">

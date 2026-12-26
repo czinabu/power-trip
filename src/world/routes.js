@@ -23,7 +23,7 @@ import { FRONTS } from '../data/front.js';
 import { NO_ROUTES, STOPS, LINE, PATH, POST, stopsOf } from '../data/routes.js';
 
 const dist = (ax, az, bx, bz) => Math.hypot(ax - bx, az - bz);
-export const hasRoutes = (L) => !!L.layout && !NO_ROUTES.layouts.includes(L.layout) && !NO_ROUTES.names.test(L.layout);
+export const hasRoutes = (L) => !!L.layout && !L.ride && !NO_ROUTES.layouts.includes(L.layout) && !NO_ROUTES.names.test(L.layout);
 
 /* the clearest place to look at (x, z) from, d off it, with room for the camera behind: { x, z, yaw } */
 export function lookFrom(x, z, d){

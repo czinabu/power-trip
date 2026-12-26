@@ -11,7 +11,7 @@
 //   first seen · found, foot: when the gunship comes · wrecks: where each ends up, last truck first: { x, z, yaw, side:
 //   1 or -1, the way it rolls } · after: 1 it is over already (the duel that follows: only the wrecks)
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { buildTruck } from '../../world/craft/truck.js';
 import { TW, ev, prop, line, words, pickHero, puffAt, tell, smooth, paceOf } from './kit.js';
 import { takeFoe, giveFoe, hop, hopping, ours } from './foehand.js';
 import { G, player, solids, isGunner } from '../../state.js';
@@ -32,19 +32,9 @@ const DUE = (i) => 1.5 + i * 0.28, SWERVE = 0.62;       // when each is hit · h
 const r1 = (n) => Math.round(n * 10) / 10, wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.75, metalness: 0.12, ...o });
 
-// a hover truck, facing +z: a slab of a hull on four pods, a cab, and a bed with cargo on it (or the gun)
+// a hover truck, facing +z (world/craft/truck.js), with cargo on its bed or the gun
 function truckMesh(last, i){
-  const g = new THREE.Group(), A = [], B = [], C = [], L = [], box = (l, w, h, d, x, y, z, rx = 0) => { const b = new THREE.BoxGeometry(w, h, d); if (rx) b.rotateX(rx); b.translate(x, y, z); l.push(b); };
-  box(A, 2.7, 0.5, 7.2, 0, 1.2, 0); box(A, 2.5, 1.35, 1.9, 0, 2.05, 2.55); box(A, 2.3, 0.5, 1.1, 0, 1.55, 3.75, 0.5);
-  box(B, 2.9, 0.22, 7.4, 0, 0.92, 0); box(B, 2.2, 0.55, 0.1, 0, 2.35, 3.52, -0.18); for (const s of [-1, 1]){ box(B, 0.12, 0.42, 4.6, s * 1.3, 1.66, -1.1); box(C, 0.06, 0.16, 6.6, s * 1.38, 1.24, 0); }
-  box(B, 2.6, 0.42, 0.12, 0, 1.66, -3.45);
-  for (const x of [-1.15, 1.15]) for (const z of [-2.4, 2.4]){ const p = new THREE.CylinderGeometry(0.52, 0.44, 0.42, 14); p.translate(x, 0.75, z); B.push(p); const d = new THREE.CylinderGeometry(0.4, 0.4, 0.05, 14); d.translate(x, 0.53, z); L.push(d); }
-  for (const x of [-0.7, 0.7]){ const e = new THREE.CylinderGeometry(0.24, 0.3, 0.5, 12); e.rotateX(Math.PI / 2); e.translate(x, 1.2, -3.75); B.push(e); const f = new THREE.CylinderGeometry(0.2, 0.2, 0.04, 12); f.rotateX(Math.PI / 2); f.translate(x, 1.2, -4.01); L.push(f); }
-  if (!last){ box(C, 1.9, 1.15, 1.8, -0.1, 2.05, 0.2); box(A, 1.6, 0.9, 1.5, 0.15, 1.92, -1.9); box(B, 2.0, 0.1, 1.9, -0.1, 2.3, 0.2); }
-  for (const [l, m] of [[A, std(0x9a7a58)], [B, std(0x4a5058)], [C, std(i === 1 ? 0xb06a2c : i ? 0x5c7a86 : 0xc89a34)], [L, new THREE.MeshBasicMaterial({ color: 0xffa050, toneMapped: false })]]){
-    if (!l.length) continue;
-    const q = new THREE.Mesh(mergeGeometries(l.map(b => b.index ? b.toNonIndexed() : b)), m); q.castShadow = l !== L; g.add(q); l.forEach(b => b.dispose());
-  }
+  const g = buildTruck(i, last);
   if (last){
     const t = new THREE.Group(), dark = std(0x5a606a), base = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.55, 0.75, 14), dark); base.position.set(0, 1.8, GUN_Z); g.add(base);
     t.position.set(0, GUN_Y, GUN_Z); const h = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.5, 0.9), dark); t.add(h);
@@ -113,7 +103,7 @@ export default {
           if (!m.userData.down){
             m.userData.down = true;
             if (TW.t - S.hit[i] < 3){ puffAt(bx, bz, 0x6a5a4a, 12); SFX.boom(V3(bx, 0.5, bz), 0.7); }
-            for (const c of m.children) if (c.material && c.material.isMeshStandardMaterial) c.material.color.multiplyScalar(0.42); else if (c.isMesh) c.visible = false;   // (scorched, and its lights are out)
+            for (const c of m.children) if (c.userData.fires) c.visible = false; else if (c.material && c.material.color) (c.material.isMeshBasicMaterial || c.material.color.multiplyScalar(0.42));   // (scorched, and its lights are out)
           }
           if (Math.hypot(bx - p.x, bz - p.z) < 50) this.burn(dt, bx, P[3], bz, P[2]);
         }

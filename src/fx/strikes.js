@@ -22,7 +22,7 @@ import { scorchGround } from './scorch.js';
 import { gust } from './wind.js';
 import { engine } from '../audio/sky.js';
 import { event } from '../audio/events.js';
-import { shipGeo, glowMat } from '../world/warfront.js';
+import { craftMesh } from '../world/craft/index.js';
 import { squadDuck, squadCheer } from '../allies/squad-react.js';
 import { playerPos } from '../player/helpers.js';
 import { groundFire, updateGroundFire, resetTeachings } from '../player/teachings/mando.js';
@@ -121,7 +121,6 @@ function ion(p, R){
 
 /* ---------------- THE GUNSHIP ---------------- */
 const live = [];
-const hullMat = new THREE.MeshToonMaterial({ vertexColors: true, emissive: 0x1c2430 });   // (this close it isn't hazed as the far fleet is)
 const SCALE = 0.44, BOLT_V = 85, GREEN = 0x7dff9a;
 const boltGeo = new THREE.BoxGeometry(0.16, 0.16, 2.6), boltMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.55, 2.2, 0.8), toneMapped: false });
 let shadowGeo = null;
@@ -135,8 +134,8 @@ function shadow(){   // the hull, the wings and the tail, flat on the ground
   m.renderOrder = 3; return m;
 }
 function gunship({ x, z, ux, uz, len, T, s, r }){
-  const q = shipGeo('gunship', { color: 0xd4d8da, color2: 0x2a6796 }), g = new THREE.Group(), eng = new THREE.Mesh(q.eng, glowMat(q.glow)), sh = shadow();
-  g.add(new THREE.Mesh(q.geo, hullMat), eng);
+  const g = craftMesh('gunship', { color: 0xd4d8da, color2: 0x2a6796 }, true), eng = g.userData.fire, sh = shadow();
+  g.children[0].castShadow = false;   // (it lays its own)
   g.scale.setScalar(SCALE); sh.scale.setScalar(SCALE); g.rotation.order = sh.rotation.order = 'YXZ';
   const yaw = Math.atan2(ux, uz); g.rotation.y = sh.rotation.y = yaw;
   scene.add(engine(g, 'gunship', { size: 1.1, bus: 'sfx' }), sh);
@@ -149,7 +148,7 @@ function gunship({ x, z, ux, uz, len, T, s, r }){
   live.push({ t: 0, T, step(k, t, dt){
     g.position.copy(pos(k));
     g.rotation.x = 0.16 * (1 - ease(0.1, 0.36, k)) - 0.3 * ease(0.62, 0.8, k); g.rotation.z = Math.sin(t * 2.2) * 0.05;   // nose down on the way in, up on the way out
-    eng.scale.setScalar(1 + 0.06 * Math.sin(t * 60));
+    eng.scale.set(1, 1, 1 + 0.02 * Math.sin(t * 60));
     const low = clamp((15 - g.position.y) / 6.5, 0, 1);
     sh.position.set(g.position.x + 0.8, 0.08, g.position.z + 0.5); sh.material.opacity = 0.18 + 0.28 * low;
     if ((dust -= dt) <= 0){   // the wash, kicked out to both sides

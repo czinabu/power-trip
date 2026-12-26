@@ -162,6 +162,7 @@ const lessonPlayer = () => {
   const { G, player, enemies, abil } = GAME, W = GAME.teachings;
   const foes = () => enemies.filter(e => !e.dead && e.state !== 'spawn').sort((a, b) => T.dist(a.group.position) - T.dist(b.group.position)), at = (e) => e.group.position;
   const near = (e, d) => { if (e && Math.abs(T.dist(at(e)) - d) > 0.8) T.by(e, d); }, look = (e) => R.aim(at(e).x, at(e).z);
+  let still = false;
   const PLAYS = {
     breath: () => { const l = foes(); near(l[1] || l[0], 2.2); if (!(player.barrierT > 0)) R.key('barrier'); T.step(player.breath >= 40 ? 60 : 20); if (player.barrierT > 0 && player.breath >= 40) R.key('barrier'); },
     circle: () => { const l = foes(); if (!GAME.saberProj && l[0]){ const c = l.slice(0, 3).reduce((s, e) => [s[0] + at(e).x / Math.min(3, l.length), s[1] + at(e).z / Math.min(3, l.length)], [0, 0]); T.put(c[0], c[1]); GAME.saberThrow(); } T.step(20); near(foes()[0], 2.8); T.step(20); },
@@ -172,7 +173,8 @@ const lessonPlayer = () => {
     boots: () => { const l = foes().filter(e => !e.kickedAt || G.gt - e.kickedAt > 8); if (l[0]){ near(l[0], 8); T.step(5); look(l[0]); l[0].kickedAt = G.gt; R.key('grapple'); } T.step(70); },
     watch: () => { if (!W.birds.length) R.key('birds'); near(foes()[0], 4); T.step(30); },
     order: () => { const l = foes(); if (l[0]){ near(l[0], 8); if (!l.some(e => e.scanT > G.gt)){ look(l[0]); R.key('scan'); T.step(8); } const m = foes().find(e => e.scanT > G.gt); if (m) T.hit(m, 9999, 0); } T.step(20); },
-    march: () => { const l = foes(); if (!GAME.keys.w){ R.key('bshield'); T.step(5); } GAME.keys.w = true; if (l[0] && T.dist(at(l[0])) < 5) T.put(0, 9); if (l[0]) R.look(at(l[0]).x, at(l[0]).z); T.step(30); if (!(player.cds.bshield > 0)) R.key('bshield'); },
+    march: () => { const l = foes(); if (!GAME.keys.w){ R.key('bshield'); T.step(5); } GAME.keys.w = true; if (l[0] && (T.dist(at(l[0])) < 5 || still)) T.put(0, 9); if (l[0]) R.look(at(l[0]).x, at(l[0]).z); const p = player.group.position, x = p.x, z = p.z; T.step(30); still = Math.hypot(p.x - x, p.z - z) < 0.5;   // (walked into the pit's furniture: only a bolt stopped on the move counts)
+      if (!(player.cds.bshield > 0)) R.key('bshield'); },
     hammer: () => { const l = foes(); if (l[0]){ near(l[Math.min(1, l.length - 1)], 11); T.step(2); look(l[Math.min(1, l.length - 1)]); R.key('artillery'); for (const e of l) e.stunT = Math.max(e.stunT || 0, 2.5); } T.step(130); },
   };
   R.lesson = (id) => {

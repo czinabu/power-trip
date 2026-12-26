@@ -70,7 +70,7 @@ export const PAD_BINDS = {
       L3: { key: 'control', label: 'Force slide', note: 'Out of a run' },
       R3: { key: 'lockon', label: 'Lock on', note: 'Again to release · flick the right stick to move it to the next foe' },
       ...SLOTS,
-      DOWN: { key: '4', label: 'Holster saber', note: 'With a TEAM-UP prompt up: the team-up', teamup: 'u' },
+      DOWN: { key: '4', label: 'Holster saber', note: 'With a TEAM-UP on offer: the team-up', teamup: 'u' },
       VIEW: { key: 'h', label: 'Squad orders', note: 'Tap for the smart order · hold for the command wheel: the right stick picks, the D-pad picks one squadmate, let go to give it · in the sandbox, opens the sandbox panel (LB + VIEW gives orders there)', sandbox: 'b' },
     },
     lb: {
@@ -98,7 +98,7 @@ export const PAD_BINDS = {
       L3: { key: 'c', label: 'Slide', note: 'Out of any run' },
       R3: { key: 'e', label: 'Close quarters', note: 'Forward + R3 jet charges, in the air a dive kick, on a floored foe a takedown · hold R3 through a blow to grab: R3 headbutts, RT throws' },
       ...SLOTS,
-      DOWN: { key: '4', label: 'Holster', note: 'With a TEAM-UP prompt up: the team-up', teamup: 'u' },
+      DOWN: { key: '4', label: 'Holster', note: 'With a TEAM-UP on offer: the team-up', teamup: 'u' },
       VIEW: { key: 'h', label: 'Squad orders', note: 'Tap for the smart order · hold for the command wheel: the right stick picks, the D-pad picks one squadmate, let go to give it · in the sandbox, opens the sandbox panel (LB + VIEW gives orders there)', sandbox: 'b' },
     },
     lb: {
@@ -131,7 +131,7 @@ export const PAD_BINDS = {
       LEFT:  { key: '1', label: 'DC-15 rifle', note: 'Again with the rifle in hand: its next module' },
       UP:    { key: '2', label: 'Twin DC-17s' },
       RIGHT: { key: '3', label: 'AT launcher', note: 'The Commando' },
-      DOWN: { key: 'g', label: 'Frag grenade', note: 'With a TEAM-UP prompt up: the team-up', teamup: 'u' },
+      DOWN: { key: 'g', label: 'Frag grenade', note: 'With a TEAM-UP on offer: the team-up', teamup: 'u' },
       VIEW: { key: 'h', label: 'Squad orders', note: 'Tap for the smart order · hold for the command wheel: the right stick picks, the D-pad picks one squadmate, let go to give it · in the sandbox, opens the sandbox panel (LB + VIEW gives orders there)', sandbox: 'b' },
     },
     lb: {

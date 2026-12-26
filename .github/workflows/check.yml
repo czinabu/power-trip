@@ -24,7 +24,7 @@ jobs:
       matrix:
         include:
           - { name: heroes, suites: 'smoke smoke:factions smoke:teachings smoke:bounty smoke:wilds' }
-          - { name: co-op runs, suites: 'smoke:coop smoke:coop-run' }
+          - { name: co-op runs, suites: 'smoke:coop smoke:coop-run smoke:coop-teamup smoke:teamup' }
           - { name: final bosses, suites: 'smoke:lastblow smoke:coop-lastblow smoke:vexis smoke:coop-vexis' }
           - { name: the Marshal, suites: 'smoke:marshal smoke:coop-marshal smoke:coop-keepsakes' }
           - { name: Darth Kharel, suites: 'smoke:kharel smoke:coop-kharel' }

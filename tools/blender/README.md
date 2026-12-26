@@ -66,7 +66,12 @@ file is listed in `OUTFITS` (`model/body.js`). `hero-body.glb` holds the body al
 - **A new option:** add the piece under a new variant, name the variant in `MANDO_PARTS` (`model/mando.js`), and add the row in
   `data/customize.js` (a new slot also needs its default in `model/appearance.js`).
 - **A fifth part of the name**, `slot-variant` or `!slot-variant`, asks for or bars a choice in another slot
-  (`jedi__clonewar__bellR__torso-armour__!robe-outer`: the shoulder bells come off under the outer robe).
+  (`jedi__clonewar__bellR__torso-armour__!robe-outer`: the shoulder bells come off under the outer robe). Two are joined by `&`.
+- **The fine work** (seams, stitching, laces, panel lines, bolts, straps) is drawn on the finished pieces at the end, with
+  `detail.py`: `Lay('chest')` is a piece to draw on, and `groove`, `cord`, `stitch`, `rivet`, `patch` and `band` lay a mark along points
+  on it. A mark takes the weights of what it lies on, so it bends with it. Each hero's own list: `jedi_detail.py`,
+  `mando_detail.py`, `trooper/detail_trooper.py`. Give `limb='armR'` where an arm or leg lies close to something else, or a
+  mark can catch the neighbour too and stretch between them.
 - **Weights gone wrong** show as cloth stretched between two joints when he moves. `python3 tools/blender/stretch.py
   src/player/model/hero-<name>.glb` bends the arms, knees and head and lists the pieces that tear.
 - **Calm faces:** `piece(..., normals=[...])` ships a piece's own normals (as `_NRM`), which the game then keeps.

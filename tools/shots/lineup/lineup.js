@@ -37,7 +37,7 @@ const items = [];
 const put = (g, label) => { scene.add(g); items.push({ g, label }); };
 const hero = (which, look = JSON.parse(q.get('look') || '{}')) => {   // &look=<json>: a partial look (model/appearance.js)
   const target = { cloth: [] }, vis = buildHeroModel(target, q.get('style') ? { style: q.get('style'), ...look } : look);
-  const g = new THREE.Group(); g.add(vis);
+  const g = new THREE.Group(); g.add(vis); g.userData.target = target;
   const show = (list, on) => { for (const m of list || []) m.visible = on; };
   show(target.mandoParts, which === 'mando'); show(target.trooperParts, which === 'trooper'); show(target.headBare, which === 'jedi');
   if (target.rig.skirt) target.rig.skirt.visible = which === 'jedi';
@@ -98,9 +98,21 @@ for (const { g, label } of items){
   labels.appendChild(d);
 }
 // one page, many pictures (tools/shots/hero-sheet.mjs): the hero built again in another look, seen from anywhere
-window.__shoot = ({ which, look, turn = 0, eye, at, fov = 30 }) => {
+// face: { m: the mouth [open, wide, round, press, bite], E: an expression (data/feelings.js FACE names), hurt }
+// pose: { 'armR.sh': [x, y, z], ... } turns joints first
+const { express, blink } = await import('../../../src/player/model/life.js');
+window.__shoot = ({ which, look, turn = 0, eye, at, fov = 30, face, pose }) => {
   if (look){ for (const { g } of items) scene.remove(g); items.length = 0; labels.replaceChildren(); put(hero(which, look), which); }
-  for (const { g } of items) g.rotation.y = turn;
+  for (const { g } of items){
+    g.rotation.y = turn; const T = g.userData.target; if (!T) continue;
+    if (face){
+      const E = Object.fromEntries(['brow', 'tilt', 'knit', 'lid', 'low', 'smile', 'side', 'wide', 'press', 'jaw'].map(k => [k, 0]));
+      T.acting = { idle: false, m: face.m || [0, 0, 0, 0, 0], E: { ...E, ...face.E }, w: 0, gaze: { x: 0, y: 0 } };
+      for (let i = 0; i < 60; i++) express(T, 1 / 30, { hurt: face.hurt || 0 });
+      blink(T, 1 / 1000);
+    }
+    for (const [n, r] of Object.entries(pose || {})){ const [a, b] = n.split('.'); (b ? T.rig[a][b] : T.rig[a]).rotation.set(...r); }
+  }
   camera.fov = fov; camera.updateProjectionMatrix(); camera.position.set(...eye); camera.lookAt(...at); composer.render();
   return renderer.domElement.toDataURL('image/jpeg', 0.92);
 };

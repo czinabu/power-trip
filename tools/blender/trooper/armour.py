@@ -5,6 +5,7 @@
 import bpy, sys, os, math
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, os.path.dirname(HERE)]
+import detail_trooper      # (first: the kit it draws with opens the body in a scene of its own)
 from kit import *
 from packglb import pack
 ROOT = os.path.abspath(os.path.join(HERE, '../../..'))
@@ -22,6 +23,7 @@ def _standard():   # the body as the standard build wears it, in the rig's frame
         P.append((sum((FITM.get(names[g.group], np.eye(4)) @ p) * g.weight for g in v.groups) / t)[:3] if v.groups else p[:3])
     P = np.array(P); return P, [list(f.vertices) for f in _b.data.polygons if P[list(f.vertices), 1].min() < 1.99]   # (no head under the bucket)
 BODY = _standard()
+_groups = list(_b.vertex_groups); _bodyW = [{_groups[g.group].name: g.weight for g in v.groups if g.weight > 1e-4} for v in _b.data.vertices]
 for o in [o for o in bpy.data.objects if o.type == 'MESH']: bpy.data.objects.remove(o)
 
 SIDES = (('R', 1), ('L', -1))
@@ -180,14 +182,14 @@ def arms():
         S, L = tube(arm, 'sh', BICEP, 2.25)
         m = lambda pts: [(d, t * L) for d, t in pts]; w = limb_share(f'{arm}.sh', 0.62)
         plate(name('plate', f'bicep{s}', A, *ALL, 'commando'), S, ring(m([(0, .47), (90, .42), (180, .46)]), m([(0, .775), (90, .80), (180, .80)])), w, lift=0.004, thick=0.011, step=0.018, line=0.36, closed=True)
-        film(name('mark', f'bicepstripe{s}', A, 'arc', 'captain'), S, m([(68, .45), (112, .45), (110, .785), (70, .785)]), w, lift=0.0156, step=0.016)
+        film(name('mark', f'bicepstripe{s}', A, 'arc', 'captain'), S, m([(68, .45), (112, .45), (110, .785), (70, .785)]), w, lift=0.0175, step=0.016)
         # THE GAUNTLET: from a peak behind the elbow to the wrist, thick over the forearm, a keypad on the right
         S, L = tube(arm, 'el', FORE, 2.35,
                     lambda d, y: -0.0045 * bump(y - 0.246, 0.004))
         m = lambda pts: [(d, t * L) for d, t in pts]; w = limb_share(f'{arm}.el', 0.6)
         plate(name('plate', f'gauntlet{s}', A, *ALL), S, ring(m([(-180, .06), (-100, .16), (0, .24), (60, .16), (120, .03), (150, .0), (180, .06)]), m([(0, .93), (90, .95), (180, .95)])), w, lift=0.004, thick=0.012, bevel=0.004, step=0.016, line=0.38, closed=True)
         film(name('grey', f'cuffline{s}', A, *ALL), S, ring([(0, .2435), (180, .2435)], [(0, .2485), (180, .2485)]), w, lift=0.0125, step=0.016, closed=True)
-        film(name('mark', f'gauntletstripe{s}', A, 'arc', 'captain'), S, m([(112, .10), (150, .10), (146, .79), (120, .79)]), w, lift=0.0166, step=0.016)
+        film(name('mark', f'gauntletstripe{s}', A, 'arc', 'captain'), S, m([(112, .10), (150, .10), (146, .79), (120, .79)]), w, lift=0.0185, step=0.016)
         # what is fitted to it: buttons on the right, a grapple tube on an ARC's left
         M = seat(S, 62, .48 * L, 0.014)
         if s == 'R':
@@ -229,6 +231,7 @@ def slim(pieces):
 
 # (all of this only as the file's own script: ../prizes_trooper.py borrows the plates to lay its pieces on)
 if __name__ == '__main__':
+    detail_trooper.draw_all(dict(BODY=BODY, _bodyW=_bodyW))
     slim(PIECES)
     # ---- the painted shade in the creases: each look's plates darken each other ----
     if not os.environ.get('FAST'):

@@ -230,7 +230,7 @@ function faceLife(U, o, u, dt, mode, talk){
   if (!u.jaw) return;
   // syllables: a new mouth shape every ~0.1 s while talking, never the same twice
   if ((F.sylT -= dt) <= 0){ F.syl = talk > 0.1 ? 0.25 + Math.random() * 0.75 : 0; F.sylT = 0.07 + Math.random() * 0.08; }
-  const want = mode === 'off' ? 0.3 : Math.max(talk * F.syl * 0.32, hurt * 0.38);
+  const want = mode === 'off' ? 0.18 : Math.max(talk * F.syl * 0.19, hurt * 0.24);
   F.jaw = ease(F.jaw, want, dt, 22);
   u.jaw.rotation.x = F.jaw;
 }

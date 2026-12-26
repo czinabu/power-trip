@@ -25,7 +25,7 @@ const _t = new THREE.Vector3(), _p = new THREE.Vector3(), _ax = new THREE.Vector
    hilt from it). `shiftToMid` moves the hand by however far the blade turned from `from`, keeping that middle still. */
 const STAFF_MID = 0.2;
 const _wd = new THREE.Vector3(), _wf = new THREE.Vector3();
-const shiftToMid = (hand, from, to) => hand.addScaledVector(to, STAFF_MID).addScaledVector(from, -STAFF_MID);
+export const shiftToMid = (hand, from, to) => hand.addScaledVector(to, STAFF_MID).addScaledVector(from, -STAFF_MID);
 
 // cache the data as vectors once
 const vecOff = o => o && { hand: V(o.hand), pole: V(o.pole || [-0.55, -0.8, -0.25]).normalize(), sway: o.sway ?? 1 };   // sway: how much of the stride a free hand picks up (0 = held still, tucked)
@@ -38,7 +38,7 @@ const _mo = new THREE.Vector3(), _mb = new THREE.Vector3();
 const dualIn = (held) => !!(held && held.off && held.root && held.root.userData.dual);
 /* JAR'KAI holds each hand in its own grip (data/forms.js DUAL_GRIPS): the off hand's grip, read off its hilt, and the
    off hand's half of a guard, taken from that grip's guard for the same form and key (ready, block, block2) */
-const offGripIn = (held, grip) => dualIn(held) && held.off.root ? (held.off.root.userData.gripTo === 0 ? 'reverse' : 'regular') : grip;
+export const offGripIn = (held, grip) => dualIn(held) && held.off.root ? (held.off.root.userData.gripTo === 0 ? 'reverse' : 'regular') : grip;
 const DUAL_G = {};
 for (const k in DUAL_GUARDS){ DUAL_G[k] = {}; for (const key in DUAL_GUARDS[k]) DUAL_G[k][key] = { ...vecPose(DUAL_GUARDS[k][key]), mixed: true }; }
 // the guard set a hand pose is drawn from: the grip's for the form, with a mixed-grip Jar'Kai's own guards laid over it

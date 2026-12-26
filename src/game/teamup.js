@@ -1,27 +1,27 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
-// TEAM-UP MOVES (data/teamups.js has the moves and their numbers): things two heroes do together that neither can do
+// TEAM-UP FINISHERS (data/teamups.js has the moves and their numbers): what two heroes do together that neither can do
 // alone. Every mode with a fight has them; the duel ring (a sparring duel, a boss duel's ring) never does.
 //
-//   THE PROMPT   every few frames this screen looks for a partner in reach (online: net/partner.js partnerStand; solo:
-//                the apprentice or a squadmate) and a setup that's right for the pair (a foe to lift, a crowd to drop into,
-//                a duellist to pin...). The first one found is shown under the crosshair: 4 (a pad: D-pad down) and its name.
-//   THE PRESS    online, a press is an OFFER ('tu', passed on to every screen by the host: net/session.js RELAY). Your
-//                partner's prompt lights up ("KIRA IS READY"); when they press too, within TEAMUP.window, the host (the
-//                referee, even when it isn't one of the two) matches the two offers and sends GO ('tug') to everyone.
-//                Solo, the press is the go: the ally plays the other part.
-//   THE MOVE     on GO every screen plays the shared part (the tether between the two, the rocket, the dome, the slam);
-//                each of the two heroes plays their own part on their own screen (facing, gesture, the jetpack flight, the
-//                Jedi's finisher), held to it for the move's length; and the screen that owns the foes (the host in a
-//                shared fight, the only one solo) lands what it does to them. A guest's own blows (the finisher) go to the
-//                host the usual way (net/run.js queueHit).
+//   THE OFFER    every few frames this screen looks for a partner in reach (online: net/partner.js partnerStand; solo:
+//                the apprentice or a squadmate) and a setup the fight has earned (SETUP: a foe reeling, a real crowd, the
+//                team hurt under fire...). It shows at the foot of the screen with a ring on the ground where it would
+//                land, and stays good a moment after the setup slips (TEAMUP.hold). While a hero waits for the next one
+//                nothing shows at all.
+//   THE PRESS    one press, by either hero, is the go. Online a guest asks the host ('tu'), who checks that both heroes are
+//                free and the foe still stands, and sends GO ('tug') to everyone.
+//   THE MOVE     on GO every screen plays both halves. The caller squares up to the target for a breath; the partner's half
+//                goes off from wherever they stand, and they keep full hold of their hero. Only a move that carries the
+//                caller's own body (T.fly) holds the controls. The screen that owns the foes (the host in a shared fight,
+//                the only one solo) lands what it does to them. A guest's own blows (the finisher) go to the host the
+//                usual way (net/run.js queueHit).
 // On a boss each move lands a capped share; a raid boss's sunder bar takes a chunk instead (boss/finale.js teamupSunder).
 
 import * as THREE from 'three';
 import { scene } from '../engine/renderer.js';
-import { G, player, enemies, shared, hasPack } from '../state.js';
+import { G, player, enemies, shared, isGunner } from '../state.js';
 import { V3, clamp } from '../utils.js';
 import { TEAMUP, TEAMUPS, PAIRS, SOLO, pairKey } from '../data/teamups.js';
-import { playerPos } from '../player/helpers.js';
+import { playerPos, maxHp } from '../player/helpers.js';
 import { castGesture } from '../player/jedi/force.js';
 import { finishType, tryFinisher } from '../player/jedi/finisher.js';
 import { damageEnemy, staggerEnemy, flinchEnemy } from '../enemies/damage.js';
@@ -30,6 +30,7 @@ import { damageBoss, bossStagger } from '../boss/boss.js';
 import { teamupSunder } from '../boss/finale.js';
 import { allies, duelRingOn } from '../allies/squad.js';
 import { apprenticeNow } from '../allies/apprentice.js';
+import { segBlockedTall } from '../world/collision.js';
 import { pvpOn } from './pvp-rules.js';
 import { burst } from '../fx/particles.js';
 import { floater, screenFlash } from '../fx/floaters.js';
@@ -37,8 +38,6 @@ import { explosion, sparks, groundRing, motes, puff } from '../fx/ink.js';
 import { spawnGroundShock } from '../fx/vfx.js';
 import { bark } from '../fx/barks.js';
 import { addTeamDome, updateTeamDomes, clearTeamDomes, teamDomeCount } from '../fx/team-dome.js';
-import { SEAT_COLORS } from '../ui/coop-marks.js';
-import { showBanner } from '../ui/banners.js';
 import { pad, padKeys, inputKeys } from '../engine/gamepad.js';
 import { S, sfx } from '../audio/sfx.js';
 import { event } from '../audio/events.js';
@@ -49,19 +48,19 @@ import { runKind } from '../net/foes.js';
 import { deed } from './commendations.js';
 
 const T = {
-  cdUntil: -1e9,      // this hero's next team-up, by the game clock
-  busyUntil: -1e9,    // committed to one until then: no other move (engine/input.js asks teamupBusy)
+  cds: new Map(),     // slot -> when that hero is free for the next one, by the game clock (every screen hears every GO)
   checkT: 0,
-  cand: null,         // the setup found last check: { k, mate, n, x, y, z } (mate: a partner { slot, ... } or an ally)
-  offer: null,        // what this hero pressed for, online: { k, p, at } (performance.now)
-  heard: new Map(),   // slot -> the last offer heard from that player { k, p, n, x, y, z, h, at }
-  offers: new Map(),  // the host (the referee): slot -> that player's offer, this one's own included
+  cand: null,         // the offer that is up: { k, mate, n, x, y, z, seen } (mate: a partner { slot, ... } or an ally; seen: when its setup last held)
+  goneAt: -1e9,       // when the last offer went (performance.now): the key stays quiet a moment longer
+  asked: -1e9,        // a guest's press on its way to the host (performance.now)
+  note: null,         // a partner called one: { text, until }, where the offer would be
   runs: [],           // the moves playing on this screen
-  face: null,         // this hero's facing while committed (player/animation.js reads player.teamFace)
-  fly: null,          // this hero's scripted flight (JETPACK DROP)
+  faceUntil: -1e9,    // the caller squares up until then (player/animation.js reads player.teamFace)
+  fly: null,          // the caller's own body on its way (VAULT DROP, PIN & FINISH): the one time the controls wait
   el: null, shown: '',
   done: 0,            // team-ups this hero has been part of (the smoke test reads it)
 };
+const cdLeft = (slot) => Math.max(0, (T.cds.get(slot) ?? -1e9) - G.gt);
 
 /* ---------------- who's who ---------------- */
 const mySlot = () => (connected() ? net.slot || 0 : 0);
@@ -73,14 +72,16 @@ const sharedFight = () => !!G.coopGuest || (net.role === 'host' && coop() && !!r
 // the two heroes on their own screen's foes
 const owns = (role) => !coop() ? true : sharedFight() ? net.role === 'host' : role != null;
 
-// can team-ups happen at all right now, here?
-function allowed(){
+// can this hero be part of one at all right now?
+function present(){
   if (G.mode !== 'play' || G.paused || G.skillSelect || G.cutscene || G.hub || G.noTeamups) return false;
   if (pvpOn() || G.duel || duelRingOn()) return false;   // the duel ring: one on one, always (a sparring or practice duel, a boss duel's ring)
   if (player.downed || G.zoneFallT > 0 || player.ride && player.ride.kind === 'bike') return false;   // (nor from the saddle: speeder/drive.js)
   return true;
 }
-export const teamupBusy = () => G.mode === 'play' && G.gt < T.busyUntil;
+// ...and call one: not from the middle of something that has hold of his whole body
+const allowed = () => present() && !T.fly && !player.fin && !player.saberLock && !player.hang && !player.mantle && !player.ride && !player.leash && !player.slamming;
+export const teamupBusy = () => G.mode === 'play' && !!T.fly;
 
 const alive = (e) => !!e && !e.dead && !e.converted && e.state !== 'spawn' && e.state !== 'fade' && !e.sparring && e.ward !== 0;
 const bossy = (e) => e === shared.boss || !!e.fin;
@@ -91,6 +92,11 @@ const facing = (yaw) => ({ x: Math.sin(yaw), z: Math.cos(yaw) });
 // (an ally, solo, turns to whatever the hero picks: only a hero's own facing counts)
 const faces = (P, p, cos) => !!P.ally || inFront(P.pos, P.yaw, p, cos);
 const inFront = (from, yaw, p, cos) => { const f = facing(yaw), dx = p.x - from.x, dz = p.z - from.z, d = Math.hypot(dx, dz) || 1; return (dx * f.x + dz * f.z) / d > cos; };
+// a foe the fight has opened up: reeling, or a big one nearly beaten
+const reeling = (e) => e.state === 'stagger' || e.state === 'stunned' || e.state === 'vulnerable';
+const worn = (e, share) => e.hp < (e.maxHp || e.hp) * share;
+const ripe = (e) => reeling(e) || (tough(e) && worn(e, TEAMUP.worn));
+const KEEP = 4;   // m: the foe already offered keeps the offer unless another is this much nearer
 const nidOf = (e) => (e === shared.boss ? 'B' : e.nid);
 const byNid = (n) => (n === 'B' ? shared.boss : n == null ? null : enemies.find(e => e.nid === n) || null);
 
@@ -114,43 +120,46 @@ function bestCrowd(list, from, maxD, minD, r, need){
   return best;
 }
 const SETUP = {
-  lift(D, A, B, list){
+  lift(D, A, B, list, keep){
     let best = null, bd = 1e9;
     for (const e of list){
-      if (tough(e)) continue;
+      if (bossy(e) || e.t.beast || !ripe(e)) continue;
       const q = e.group.position, d = flat(q, A.pos);
       if (d > D.reach || flat(q, B.pos) > D.far || !faces(A, q, 0.2)) continue;
-      if (d < bd){ bd = d; best = e; }
+      const w = d - (tough(e) ? 6 : 0) - (nidOf(e) === keep ? KEEP : 0);   // a big one first
+      if (w < bd){ bd = w; best = e; }
     }
     return best && { n: nidOf(best), p: best.group.position };
   },
-  carry(D, A, B, list){
-    if (!A.packed) return null;
+  vault(D, A, B, list){
     const c = bestCrowd(list.filter(e => !bossy(e)), B.pos, D.far, 6, D.crowd, D.min);
-    return c && { n: null, p: { x: c.x, y: 0, z: c.z } };
+    return c && faces(B, c, 0.2) && !segBlockedTall(B.pos.x, B.pos.z, c.x, c.z, B.pos.y + D.height * 0.6) ? { n: null, p: { x: c.x, y: 0, z: c.z } } : null;
   },
-  pin(D, A, B, list){
+  pin(D, A, B, list, keep){
     let best = null, bd = 1e9;
     for (const e of list){
-      if (bossy(e) || !finishType(e)) continue;
+      // a duellist (or a big blade foe) with some fight knocked out of him and his guard still up: a broken one is the Jedi's already
+      if (bossy(e) || e.t.beast || !finishType(e) || !(e.dp || e.ff || tough(e)) || !worn(e, D.worn) || reeling(e) || e.finUntil > G.gt) continue;
       const q = e.group.position, d = flat(q, B.pos);
       if (d > D.far || flat(q, A.pos) > D.reach) continue;
-      const w = d - (e.dp || e.ff || e.champion ? 3 : 0);   // a duellist first
+      const w = d - (tough(e) ? 3 : 0) - (nidOf(e) === keep ? KEEP : 0);
       if (w < bd){ bd = w; best = e; }
     }
     return best && { n: nidOf(best), p: best.group.position };
   },
   barrier(D, A, B, list){
+    if (player.hp > maxHp() * TEAMUP.hurt) return null;
     const mid = { x: (A.pos.x + B.pos.x) / 2, y: 0, z: (A.pos.z + B.pos.z) / 2 };
     const shooters = list.filter(e => e.t && e.t.ranged && flat(e.group.position, mid) < 40).length;
     return shooters >= D.shooters ? { n: null, p: mid } : null;
   },
-  mark(D, A, B, list){
+  mark(D, A, B, list, keep){
     let seed = null, bd = 1e9;
     for (const e of list){
       const q = e.group.position, d = flat(q, A.pos);
       if (d > D.reach || flat(q, B.pos) > D.far || !(A.ally ? faces(B, q, 0.35) : faces(A, q, 0.35))) continue;
-      if (d < bd){ bd = d; seed = e; }
+      const w = d - (nidOf(e) === keep ? KEEP : 0);
+      if (w < bd){ bd = w; seed = e; }
     }
     if (!seed) return null;
     return marksAround(list, seed.group.position, D).length >= D.min ? { n: nidOf(seed), p: seed.group.position } : null;
@@ -169,15 +178,15 @@ const SETUP = {
     const mid = { x: (A.pos.x + B.pos.x) / 2, y: 0, z: (A.pos.z + B.pos.z) / 2 };
     return list.filter(e => flat(e.group.position, mid) < D.ring).length >= D.min ? { n: null, p: mid } : null;
   },
-  cross(D, A, B, list){
+  cross(D, A, B, list, keep){
     let best = null, bw = -1e9;
     for (const e of list){
       const q = e.group.position, da = flat(q, A.pos), db = flat(q, B.pos);
-      if (da > D.reach || db > D.far || da < 2 || db < 2 || !faces(A, q, 0) || !faces(B, q, 0)) continue;
+      if (!tough(e) || da > D.reach || db > D.far || da < 2 || db < 2 || !faces(A, q, 0) || !faces(B, q, 0)) continue;
       // caught between the two: from the foe, the two heroes stand on opposite sides
       const cos = ((A.pos.x - q.x) * (B.pos.x - q.x) + (A.pos.z - q.z) * (B.pos.z - q.z)) / (da * db);
       if (cos > D.flank) continue;
-      const w = (tough(e) ? 20 : 0) - da - db;   // a big one first
+      const w = (nidOf(e) === keep ? KEEP : 0) - da - db;
       if (w > bw){ bw = w; best = e; }
     }
     return best && { n: nidOf(best), p: best.group.position };
@@ -192,27 +201,32 @@ function marksAround(list, p, D){
   return list.filter(e => flat(e.group.position, p) < D.spread).sort((a, b) => flat(a.group.position, p) - flat(b.group.position, p)).slice(0, D.marks);
 }
 
-function setupFor(k, A, B){
+function setupFor(k, A, B, keep){
   const D = TEAMUPS[k];
+  if (D.calls && !(D.calls === 'a' ? A : B).me) return null;   // (the other hero's to call)
   if (flat(A.pos, B.pos) > D.gap) return null;
-  const s = SETUP[k](D, A, B, foes());
+  const s = SETUP[k](D, A, B, foes(), keep);
   return s ? { k, n: s.n, x: +s.p.x.toFixed(2), y: +(s.p.y || 0).toFixed(2), z: +s.p.z.toFixed(2) } : null;
 }
 
-const meNow = () => ({ slot: mySlot(), hero: G.hero, pos: playerPos(), yaw: player.faceYaw ?? player.group.rotation.y, packed: hasPack(), me: true, group: player.group });
+const meNow = () => ({ slot: mySlot(), hero: G.hero, pos: playerPos(), yaw: player.faceYaw ?? player.group.rotation.y, me: true, group: player.group });
 
 // how far a partner may stand and still count as near (a flanking move wants them across the fight)
 const reachFor = (h1, h2) => Math.max(TEAMUP.near, ...(PAIRS[pairKey(h1, h2)] || []).map(k => TEAMUPS[k].apart || 0));
 
+// the offer already up goes first, so it doesn't swap under your thumb
+const first = (list, was) => was && list.includes(was.k) ? [was.k, ...list.filter(k => k !== was.k)] : list;
+
 /* what this hero could team up on right now: online with the nearest partner in reach, solo with an ally */
-function findCandidate(){
-  const me = meNow();
+function findCandidate(was){
+  const me = meNow(), keep = was ? was.n : undefined;
+  if (cdLeft(me.slot)) return null;
   if (coop()){
-    const mates = partnerStand().filter(P => !P.away && flat(P.pos, me.pos) < reachFor(me.hero, P.hero)).sort((a, b) => flat(a.pos, me.pos) - flat(b.pos, me.pos));
+    const mates = partnerStand().filter(P => !P.away && !cdLeft(P.slot) && flat(P.pos, me.pos) < reachFor(me.hero, P.hero)).sort((a, b) => flat(a.pos, me.pos) - flat(b.pos, me.pos));
     for (const P of mates){
-      const mate = { slot: P.slot, hero: P.hero, pos: P.pos, yaw: P.yaw, packed: P.hero === 'mando' && P.packed, name: P.name, group: P.group };
-      for (const k of PAIRS[pairKey(me.hero, mate.hero)] || []){
-        const { a, b } = partFor(k, me, mate), s = setupFor(k, a, b);
+      const mate = { slot: P.slot, hero: P.hero, pos: P.pos, yaw: P.yaw, name: P.name, group: P.group };
+      for (const k of first(PAIRS[pairKey(me.hero, mate.hero)] || [], was)){
+        const { a, b } = partFor(k, me, mate), s = setupFor(k, a, b, keep);
         if (s) return { ...s, mate };
       }
     }
@@ -225,87 +239,59 @@ function findCandidate(){
     const pool = o.ally === 'apprentice' ? near.filter(a => a === app) : o.ally === 'squad' ? near.filter(a => a !== app) : near;
     for (const a of pool.sort((x, y) => flat(x.group.position, me.pos) - flat(y.group.position, me.pos))){
       const H = TEAMUPS[o.k].heroes, otherHero = H[0] === G.hero ? H[1] : H[0];
-      const mate = { slot: -1, ally: a, hero: otherHero, pos: a.group.position, yaw: a.group.rotation.y, packed: false, name: a.name || 'ALLY', group: a.group };
+      const mate = { slot: -1, ally: a, hero: otherHero, pos: a.group.position, yaw: a.group.rotation.y, name: a.name || 'ALLY', group: a.group };
       const { a: A, b: B } = partFor(o.k, me, mate);
-      const s = setupFor(o.k, A, B);
+      const s = setupFor(o.k, A, B, keep);
       if (s) return { ...s, mate, solo: true };
     }
   }
   return null;
 }
 
-/* ---------------- THE PRESS ---------------- */
-export function teamupPress(){
-  if (!allowed() || teamupBusy()) return false;
-  const now = performance.now(), c = T.cand;
-  // a partner already offered: answer them, even if this screen's own setup check differs
-  const ask = readyFrom();
-  if (G.gt < T.cdUntil){ if (c || ask) floater(playerPos(), 'TEAM-UP IN ' + Math.ceil(T.cdUntil - G.gt) + 'S', '#9fb4c8'); return !!(c || ask); }
-  if (ask){
-    const o = { t: 'tu', k: ask.k, p: ask.slot, n: ask.n, x: ask.x, y: ask.y, z: ask.z, h: G.hero };
-    T.offer = { ...o, at: now }; offerOut(o); return true;
-  }
-  if (!c) return false;
-  if (c.solo){ goSolo(c); return true; }
-  const o = { t: 'tu', k: c.k, p: c.mate.slot, n: c.n, x: c.x, y: c.y, z: c.z, h: G.hero };
-  T.offer = { ...o, at: now };
-  offerOut(o);
-  sfx(880, 0.08, 'triangle', 0.05, 1320);
-  bark(player.group, TEAMUPS[c.k].says[TEAMUPS[c.k].heroes[0] === G.hero ? 0 : 1]);
-  return true;
-}
-function offerOut(o){
-  if (net.role === 'host') referee(mySlot(), o);
-  send(o);   // (the host passes a guest's on to the others: they light their prompt)
-}
-// a partner who has offered this hero a team-up, fresh, and still in reach
-function readyFrom(){
-  const now = performance.now(), me = playerPos();
-  for (const [slot, o] of T.heard){
-    if (o.p !== mySlot() || now - o.at > TEAMUP.window * 1000) continue;
-    const P = partnerStand().find(q => q.slot === slot);
-    if (!P || flat(P.pos, me) > TEAMUPS[o.k].gap * 1.25) continue;
-    if (!(PAIRS[pairKey(G.hero, P.hero)] || []).includes(o.k)) continue;
-    if (TEAMUPS[o.k].pack && G.hero === 'mando' && !meNow().packed) continue;   // (the drop needs this Mando's jetpack)
-    return { ...o, slot, name: P.name };
-  }
-  return null;
+/* the offer that is up, kept steady: it follows its setup while that holds, stays a moment after it slips, and only then
+   gives way to another */
+function offerNow(){
+  const now = performance.now(), was = T.cand, c = findCandidate(was);
+  if (c && (!was || c.k === was.k || now - was.seen > TEAMUP.hold * 1000)) return { ...c, seen: now };
+  if (was && !cdLeft(mySlot()) && now - was.seen < TEAMUP.hold * 1000 && (was.n == null || alive(byNid(was.n)) || !sharedFight() && coop())) return was;
+  return c ? { ...c, seen: now } : null;
 }
 
+/* ---------------- THE PRESS ---------------- */
+// true: the key was a team-up's (called, on its way, or a hair late), so it does nothing else
+export function teamupPress(){
+  if (!allowed()) return false;
+  const now = performance.now(), c = T.cand;
+  if (!c || now - T.asked < TEAMUP.grace * 1000) return teamupAnswerable();
+  const me = meNow(), { a, b } = partFor(c.k, me, c.mate);
+  if (c.solo){ start({ k: c.k, a: a.me ? 0 : -1, b: b.me ? 0 : -1, by: 0, n: c.n, x: c.x, y: c.y, z: c.z, ally: c.mate.ally, solo: true }); return true; }
+  const o = { t: 'tu', k: c.k, a: a.slot, b: b.slot, by: me.slot, n: c.n, x: c.x, y: c.y, z: c.z };
+  T.asked = now;
+  if (net.role === 'host') referee(o); else send(o);
+  return true;
+}
 on('tu', (m) => {
   const from = m.from || 0;
-  if (!TEAMUPS[m.k]) return;
-  T.heard.set(from, { k: m.k, p: m.p, n: m.n, x: +m.x || 0, y: +m.y || 0, z: +m.z || 0, h: m.h, at: performance.now() });
-  if (net.role === 'host') referee(from, m);
+  if (net.role !== 'host' || !TEAMUPS[m.k] || (m.a !== from && m.b !== from) || m.a === m.b) return;
+  referee({ k: m.k, a: m.a, b: m.b, by: from, n: m.n, x: +m.x || 0, y: +m.y || 0, z: +m.z || 0 });
 });
-// THE REFEREE (the host): two offers for each other, for the same move, close enough together, make a GO
-function referee(slot, m){
-  const now = performance.now();
-  T.offers.set(slot, { k: m.k, p: m.p, n: m.n, x: +m.x || 0, y: +m.y || 0, z: +m.z || 0, h: m.h || null, at: now });
-  const mine = T.offers.get(slot), theirs = T.offers.get(m.p);
-  if (!theirs || theirs.p !== slot || theirs.k !== mine.k || now - theirs.at > TEAMUP.window * 1000) return;
-  T.offers.delete(slot); T.offers.delete(m.p);
-  const D = TEAMUPS[mine.k], hs = { [slot]: mine.h, [m.p]: theirs.h };
-  let a = slot, b = m.p;
-  if (D.heroes[0] === D.heroes[1] ? b < a : hs[b] === D.heroes[0]){ a = m.p; b = slot; }
-  // the target: the first offer's, if it's still standing (a shared fight), else the second's
-  const first = theirs.at <= mine.at ? theirs : mine, second = first === mine ? theirs : mine;
-  const pick = first.n == null || alive(byNid(first.n)) || !sharedFight() ? first : second;
-  if (pick.n != null && sharedFight() && !alive(byNid(pick.n))) return;
-  const go = { t: 'tug', k: mine.k, a, b, n: pick.n, x: pick.x, y: pick.y, z: pick.z };
+// THE REFEREE (the host): both heroes here and free, and the foe still standing (else whoever is right beside where it stood)
+function referee(o){
+  const here = partnerStand(), fit = (slot) => !cdLeft(slot) && (slot === mySlot() ? present() : here.some(P => P.slot === slot && !P.away));
+  if (pvpOn() || G.cutscene || !fit(o.a) || !fit(o.b)) return;
+  let n = o.n;
+  if (n != null && sharedFight() && !alive(byNid(n))){
+    const e = nearestTo(o, 5, x => !bossy(x));
+    if (!e) return;
+    n = nidOf(e);
+  }
+  const go = { t: 'tug', k: o.k, a: o.a, b: o.b, by: o.by, n, x: o.x, y: o.y, z: o.z };
   send(go);
   start(go);
 }
 on('tug', (m) => { if (net.role !== 'host' && TEAMUPS[m.k]) start(m); });
 
 /* ---------------- THE MOVE ---------------- */
-function goSolo(c){
-  const me = meNow(), { a, b } = partFor(c.k, me, c.mate);
-  start({ k: c.k, a: a.me ? 0 : -1, b: b.me ? 0 : -1, n: c.n, x: c.x, y: c.y, z: c.z, ally: c.mate.ally, solo: true });
-  bark(player.group, TEAMUPS[c.k].says[a.me ? 0 : 1]);
-  bark(c.mate.ally.group, TEAMUPS[c.k].says[a.me ? 1 : 0]);
-}
-
 // where a part's hero stands (and its body, for the effects), on this screen
 function partOf(run, slot){
   if (slot === -1) return run.m.ally ? { pos: run.m.ally.group.position, group: run.m.ally.group, ally: run.m.ally } : null;
@@ -318,26 +304,45 @@ function start(m){
   const D = TEAMUPS[m.k];
   const me = m.solo ? 0 : mySlot();
   const role = m.a === me ? 'a' : m.b === me ? 'b' : null;
-  T.heard.delete(m.a); T.heard.delete(m.b);
+  const lead = m.by === me, now = performance.now();
+  if (m.solo) T.cds.set(0, G.gt + TEAMUP.soloCd);
+  else for (const s of [m.a, m.b]) T.cds.set(s, G.gt + TEAMUP.cd);
   if (role){
-    T.busyUntil = G.gt + D.dur; T.cdUntil = G.gt + (m.solo ? TEAMUP.soloCd : TEAMUP.cd); T.offer = null; T.done++; if (!m.solo) deed('team');
+    T.done++; if (!m.solo) deed('team');
+    if (T.cand) T.goneAt = now;
+    T.cand = null; T.asked = -1e9;
+  }
+  if (lead){
+    T.faceUntil = G.gt + TEAMUP.square;
     player.teamFace = Math.atan2(m.x - playerPos().x, m.z - playerPos().z);
   }
   const shared_ = sharedFight() || !coop();
-  const run = { k: m.k, D, m, t: 0, role, own: owns(role), fired: {}, fx: [], mul: m.solo ? TEAMUP.soloMul : 1,
+  const run = { k: m.k, D, m, t: 0, role, lead, own: owns(role), fired: {}, mul: m.solo ? TEAMUP.soloMul : 1,
                 at: V3(m.x, m.y || 0, m.z), seats: [m.a, m.b] };
   run.target = m.n == null ? null : shared_ ? byNid(m.n) : nearestTo(run.at, 5);
+  if (run.target && lead) player.teamFace = Math.atan2(run.target.group.position.x - playerPos().x, run.target.group.position.z - playerPos().z);
   T.runs.push(run);
-  // every screen: the name, the beat, the tether between the two
+  // the partner hears whose call it was; the move's own name shows once, where it lands
   const pa = partOf(run, m.a), pb = partOf(run, m.b);
-  if (role) showBanner('TEAM-UP', D.name, 1.4, { kicker: m.solo ? 'WITH ' + (m.ally && m.ally.name || 'YOUR ALLY') : 'WITH ' + nameOf(role === 'a' ? m.b : m.a) });
-  else if (pa) floater(pa.pos.clone().setY(pa.pos.y + 2.4), 'TEAM-UP · ' + D.name, '#ffd24a');
-  run.tether = tether(m.solo ? 0x7fd0ff : SEAT_COLORS[m.a] ?? 0xffd24a, SEAT_COLORS[m.b] ?? 0x5ac8ff);
-  G.slowmo = Math.min(G.slowmo, 0.75); G.slowmoT = Math.max(G.slowmoT, 0.12);
-  sfx(660, 0.12, 'triangle', 0.06, 990); setTimeout(() => sfx(990, 0.16, 'triangle', 0.05, 1480), 90);
+  if (role && !lead) T.note = { text: '<b>' + esc(nameOf(m.by)) + '</b> · ' + D.name, until: now + 1600 };
+  if (pa) bark(pa.group, D.says[0]);
+  if (pb) bark(pb.group, D.says[1]);
+  if (role){ sfx(660, 0.12, 'triangle', 0.06, 990); sfx(990, 0.16, 'triangle', 0.04, 1480); }
   if (MOVES[m.k].start) MOVES[m.k].start(run, pa, pb);
 }
-const nearestTo = (p, r) => { let best = null, bd = r; for (const e of foes()){ const d = flat(e.group.position, p); if (d < bd){ bd = d; best = e; } } return best; };
+// a payoff landing: everyone feels it, only the caller's clock dips (a partner's own fight never stutters for it)
+function impact(run, shake, stop, slow = 1){
+  G.shake = Math.max(G.shake, run.role ? shake : shake * 0.5);
+  if (!run.lead) return;
+  G.hitstop = Math.max(G.hitstop, stop);
+  if (slow){ G.slowmo = Math.min(G.slowmo, TEAMUP.slowmo); G.slowmoT = Math.max(G.slowmoT, TEAMUP.slowT * slow); }
+}
+// this hero's half of the gesture, unless his hands are already busy with the fight
+function gesture(kind, dur){
+  if (isGunner()){ player.aiming = Math.max(player.aiming, dur); return; }
+  if (!(player.atkT > 0) && !player.fin && !player.saberLock && !player.blockHeld) castGesture(kind, dur);
+}
+const nearestTo = (p, r, ok) => { let best = null, bd = r; for (const e of foes()){ if (ok && !ok(e)) continue; const d = flat(e.group.position, p); if (d < bd){ bd = d; best = e; } } return best; };
 
 /* landing a blow from a team-up (the owner of the foes only): a boss takes a capped share, a raid boss's sunder bar a chunk */
 function hit(run, e, dmg, dir, knock, opts){
@@ -358,15 +363,15 @@ const MOVES = {
   /* LIFT & LAUNCH — up it goes in the Force, and the rocket meets it in the air */
   lift: {
     start(run, pa){
-      if (run.role === 'a'){ castGesture('pull', run.D.hit); }
-      if (run.role === 'b'){ player.aiming = run.D.dur; }
-      if (run.own && run.target && run.target !== shared.boss){ const e = run.target; e.state = 'stasis'; e.st = run.D.dur + 0.6; e.vel.set(0, 0, 0); run.y0 = e.group.position.y; }
+      if (run.role) gesture('pull', run.D.hit);
+      if (run.own && run.target && run.target !== shared.boss){ const e = run.target; e.state = 'stasis'; e.st = run.D.dur + 0.6; e.vel.set(0, 0, 0); }
+      if (run.target) run.y0 = run.target.group.position.y;
     },
     step(run, dt, pa, pb){
       const e = run.target, D = run.D;
       if (e && alive(e)){
         const q = e.group.position;
-        if (run.own && run.t < D.hit && e !== shared.boss){ e.state = 'stasis'; q.y = Math.min(run.y0 + D.rise, q.y + D.rise * 2.2 * dt); e.group.rotation.x = Math.sin(run.t * 9) * 0.15; }
+        if (run.own && run.t < D.hit && e !== shared.boss){ e.state = 'stasis'; const k = clamp(run.t / (D.hit * 0.75), 0, 1); q.y = run.y0 + D.rise * (1 - (1 - k) ** 3); e.group.rotation.x = Math.sin(run.t * 5) * 0.12 * k; }
         if (Math.random() < 0.6) motes(q.clone().setY(q.y + 1.2), 0x8fd8ff, 2, 0.8, { life: 0.4 });
       }
       once(run, 'fire', D.hit - 0.45, () => {
@@ -381,8 +386,7 @@ const MOVES = {
       once(run, 'hit', D.hit, () => {
         dropProjectile(run.rocket); run.rocket = null;
         const p = e && (alive(e) || e === shared.boss) ? e.group.position.clone().setY(e.group.position.y + 1.2) : run.at.clone().setY(2);
-        explosion(p, D.splash, true); S.boom(p, 1.6); G.shake = Math.max(G.shake, 1.2); G.hitstop = Math.max(G.hitstop, 0.1);
-        G.slowmo = Math.min(G.slowmo, TEAMUP.slowmo); G.slowmoT = Math.max(G.slowmoT, TEAMUP.slowT);
+        explosion(p, D.splash, true); S.boom(p, 1.6); impact(run, 1.2, 0.1);
         floater(p, 'LIFT & LAUNCH', '#ffd24a');
         if (!run.own) return;
         if (e && alive(e)){ e.state = 'ragdoll'; e.st = 0; e.vel.set(0, 9, 0); hit(run, e, D.dmg, V3(0, 0, 0).add(away(pa ? pa.pos : p, e)), D.knock); if (!e.dead && e !== shared.boss){ e.state = 'ragdoll'; e.vel.y = Math.max(e.vel.y, 8); } }
@@ -391,30 +395,25 @@ const MOVES = {
     },
   },
 
-  /* JETPACK DROP — the Mando hauls the Jedi up and drops them into the crowd: a plunging Force slam where they land */
-  carry: {
+  /* VAULT DROP — the Mando's whipcord catches the Jedi's hand and slings them over the front rank: a plunging Force slam where they land */
+  vault: {
     start(run, pa, pb){
       const D = run.D;
-      if (run.role){
-        const s = playerPos().clone(), dir = V3(run.at.x - s.x, 0, run.at.z - s.z); const L = dir.length() || 1; dir.divideScalar(L);
-        // the Jedi's arc ends on the crowd; the Mando's peels off short of it and sets down
-        const end = run.role === 'b' ? run.at.clone() : V3(run.at.x - dir.x * 4.5, run.at.y, run.at.z - dir.z * 4.5);
-        T.fly = { s, end, h: D.height + (run.role === 'a' ? 1.1 : 0), dur: D.hit, t: 0, jet: run.role === 'a' };
-        if (run.role === 'a'){ player.aiming = 0; S.jetIgnite(); }
-        else castGesture('push', 0.3);
-      }
+      if (run.role === 'a') gesture('pull', 0.4);
+      if (run.role === 'b') T.fly = { s: playerPos().clone(), end: run.at.clone(), h: D.height, dur: D.hit, t: 0, slam: true };
+      run.cord = cord(0xc8ccd0);
+      sfx(900, 0.08, 'square', 0.05, 320);
       groundRing(V3(run.at.x, 0.1, run.at.z), 0xffd24a, 5.5, D.hit, 0.8);
     },
     step(run, dt, pa, pb){
       const D = run.D;
-      if (pa && Math.random() < 0.8) puff(pa.pos.clone().setY(pa.pos.y + 0.9), 0xffb04a, 0.25, 0.25, V3(0, -4, 0), { op: 0.8 });
+      stepCord(run.cord, pa, pb, run.t, D.cord);
       once(run, 'breath', D.hit - 0.3, () => event('breath', run.at, { secs: 0.35 }));
       once(run, 'slam', D.hit, () => {
         const p = V3(run.at.x, 0.1, run.at.z);
         spawnGroundShock(p, 0x8fd8ff, D.radius + 2, 0.6, 0.9); explosion(V3(p.x, 0.6, p.z), D.radius * 0.6, false);
-        S.slam(p); S.boom(p, 1.3); G.shake = Math.max(G.shake, 1.4); G.hitstop = Math.max(G.hitstop, 0.1);
-        G.slowmo = Math.min(G.slowmo, TEAMUP.slowmo); G.slowmoT = Math.max(G.slowmoT, TEAMUP.slowT);
-        floater(V3(p.x, 2, p.z), 'JETPACK DROP', '#ffd24a');
+        S.slam(p); S.boom(p, 1.3); impact(run, 1.4, 0.1);
+        floater(V3(p.x, 2, p.z), 'VAULT DROP', '#ffd24a');
         if (!run.own) return;
         for (const e of foes()){
           const d = flat(e.group.position, p);
@@ -430,7 +429,7 @@ const MOVES = {
   pin: {
     start(run){
       const e = run.target, D = run.D;
-      if (run.role === 'a') player.aiming = D.dur;
+      if (run.role === 'a') gesture('push', D.dur);
       if (run.own && e && alive(e)){
         e.suppT = Math.max(e.suppT || 0, G.gt + D.pinT); e.fear = 0.35; e.fearAt = G.gt;
         staggerEnemy(e, 0, 0, 'PINNED'); e.st = Math.max(e.st || 0, D.pinT); e.stumble = 0;
@@ -444,12 +443,19 @@ const MOVES = {
         const from = pa.pos.clone().setY(pa.pos.y + 1.4), to = e.group.position.clone().setY(e.group.position.y + 1.1 + (Math.random() - 0.5) * 0.6);
         tracer(from, to, run.m.solo ? 0x6fd0ff : 0x7fc0ff); if (Math.random() < 0.4) S.squadShot(from);
       }
-      // the Jedi: in for the kill (a guest's finisher reaches the host as its own blows: net/run.js)
-      once(run, 'fin', D.hit, () => {
-        if (run.role !== 'b' || !e || !alive(e)) return;
-        const pp = playerPos(), q = e.group.position, d = flat(pp, q), r = bodyRadius(e);
-        if (d > r + 1.0){ const k = (d - r - 0.9) / d; pp.x += (q.x - pp.x) * k; pp.z += (q.z - pp.z) * k; burst(pp.clone().setY(1), 0x8fd8ff, 10, 6, 3); }
-        player.teamFace = player.faceYaw = Math.atan2(q.x - pp.x, q.z - pp.z); player.group.rotation.y = player.faceYaw;
+      // the Jedi called it: in at a run while the fire holds him, and the form's finisher (a guest's reaches the host as its
+      // own blows: net/run.js). The trooper called it: he's left reeling, and the finish is the Jedi's to take or leave
+      if (run.role !== 'b' || !run.lead) return;
+      once(run, 'close', D.hit - 0.24, () => {
+        if (!e || !alive(e)) return;
+        const pp = playerPos(), q = e.group.position, d = flat(pp, q), r = bodyRadius(e), k = d > r + 1.0 ? (d - r - 0.9) / d : 0;
+        if (k) T.fly = { s: pp.clone(), end: V3(pp.x + (q.x - pp.x) * k, pp.y, pp.z + (q.z - pp.z) * k), h: 0, dur: 0.24, t: 0 };
+        T.faceUntil = G.gt + 0.4; player.teamFace = Math.atan2(q.x - pp.x, q.z - pp.z);
+      });
+      once(run, 'fin', D.hit + 0.02, () => {
+        if (!e || !alive(e)) return;
+        const pp = playerPos(), q = e.group.position;
+        T.fly = null; player.teamFace = player.faceYaw = Math.atan2(q.x - pp.x, q.z - pp.z);
         if (e.state !== 'stagger' && !e.net){ e.state = 'stagger'; e.st = Math.max(e.st || 0, 1); }
         if (!tryFinisher(e)) damageEnemy(e, D.dmg * 3 * run.mul, away(pp, e), 10, true);
         floater(q.clone().setY(q.y + 2.2), 'PIN & FINISH', '#ffd24a');
@@ -459,7 +465,7 @@ const MOVES = {
 
   /* SHIELD DOME — the Jedi throws a barrier up over the trooper and the squad: every enemy bolt dies on it */
   barrier: {
-    start(run){ if (run.role === 'a') castGesture('push', 0.45); if (run.role === 'b') player.aiming = 0.4; },
+    start(run){ if (run.role) gesture('push', 0.4); },
     step(run, dt, pa){
       const D = run.D;
       once(run, 'dome', D.hit, () => {
@@ -483,7 +489,7 @@ const MOVES = {
     start(run, pa){
       const D = run.D, seed = run.target;
       run.marks = marksAround(foes(), seed && alive(seed) ? seed.group.position : run.at, D);
-      if (run.role) player.aiming = D.dur;
+      if (run.role) gesture('push', 0.6);
       for (const e of run.marks){ const q = e.group.position; groundRing(V3(q.x, 0.1, q.z), 0xff5a4a, 1.4, 0.9, 1); floater(q.clone().setY(q.y + 2.4), 'MARKED', '#ff8a7a'); }
       sfx(1400, 0.06, 'square', 0.03, 1700);
     },
@@ -508,8 +514,7 @@ const MOVES = {
       }
       once(run, 'hit', D.hit, () => {
         for (const b of run.birds || []){ const p = b.p.position.clone(); dropProjectile(b.p); explosion(p, 1.6, false); burst(p, 0xffb04a, 6, 6, 3); }
-        S.boom(run.at, 1.0); G.shake = Math.max(G.shake, 0.8);
-        G.slowmo = Math.min(G.slowmo, TEAMUP.slowmo); G.slowmoT = Math.max(G.slowmoT, TEAMUP.slowT * 0.7);
+        S.boom(run.at, 1.0); impact(run, 0.8, 0, 0.7);
         if (run.own) for (const e of run.marks) hit(run, e, D.dmg, away(pb ? pb.pos : run.at, e), 8);
         run.birds = null;
       });
@@ -520,7 +525,7 @@ const MOVES = {
   sweep: {
     start(run, pa){
       const D = run.D;
-      if (run.role) player.aiming = D.dur;
+      if (run.role) gesture('push', 0.6);
       if (pa){ run.frag = projectile(pa.pos.clone().setY(pa.pos.y + 1.6), 0.12, 0x56605a); run.fragFrom = pa.pos.clone().setY(pa.pos.y + 1.6); S.jump(); }
       groundRing(V3(run.at.x, 0.1, run.at.z), 0xff8a3a, D.radius, D.hit, 0.8);
     },
@@ -530,7 +535,7 @@ const MOVES = {
       once(run, 'boom', D.hit, () => {
         dropProjectile(run.frag); run.frag = null;
         const p = V3(run.at.x, 0.5, run.at.z);
-        explosion(p, D.radius * 0.7, false); S.boom(p, 1.2); G.shake = Math.max(G.shake, 0.9);
+        explosion(p, D.radius * 0.7, false); S.boom(p, 1.2); impact(run, 0.9, 0.05, 0);
         floater(V3(p.x, 2.2, p.z), 'FIRE SWEEP', '#ffb04a');
         if (run.own) for (const e of foes()){ const d = flat(e.group.position, p); if (d < D.radius) hit(run, e, D.dmg * (1 - d / D.radius * 0.4), away(p, e), D.knock); }
       });
@@ -551,7 +556,7 @@ const MOVES = {
 
   /* TWIN PUSH — two pushes as one wave: it floors anything in front, and even the big ones reel */
   push: {
-    start(run){ if (run.role) castGesture('push', run.D.hit + 0.2); },
+    start(run){ if (run.role) gesture('push', run.D.hit + 0.2); },
     step(run, dt, pa, pb){
       const D = run.D;
       once(run, 'wave', D.hit, () => {
@@ -559,8 +564,7 @@ const MOVES = {
         const dir = V3(run.at.x - mid.x, 0, run.at.z - mid.z).normalize();
         for (const q of [pa, pb]) if (q){ const p = q.pos.clone().setY(q.pos.y + 1.3); sparks(p, 0x8fd8ff, 14, 14, { dir, cone: 0.5, life: 0.35, grav: 0, stretch: 4 }); }
         spawnGroundShock(mid.clone().addScaledVector(dir, 3).setY(0.1), 0x8fd8ff, D.range * 0.6, 0.45, 0.8);
-        S.push(mid); S.repulse(mid, true); G.shake = Math.max(G.shake, 1.0); G.hitstop = Math.max(G.hitstop, 0.08);
-        G.slowmo = Math.min(G.slowmo, TEAMUP.slowmo); G.slowmoT = Math.max(G.slowmoT, TEAMUP.slowT);
+        S.push(mid); S.repulse(mid, true); impact(run, 1.0, 0.08);
         floater(mid.clone().setY(2.4), 'TWIN PUSH', '#bfe8ff');
         if (!run.own) return;
         for (const e of foes()){
@@ -580,7 +584,7 @@ const MOVES = {
      player.backT: a melee blow from behind is turned by your partner) */
   backs: {
     start(run){
-      if (run.role){ castGesture('push', 0.3); player.backT = G.gt + run.D.guard; }
+      if (run.role){ gesture('repulse', 0.4); player.backT = G.gt + run.D.guard; }
     },
     step(run, dt, pa, pb){
       const D = run.D;
@@ -588,7 +592,7 @@ const MOVES = {
         const mid = pa && pb ? V3((pa.pos.x + pb.pos.x) / 2, 0, (pa.pos.z + pb.pos.z) / 2) : run.at.clone();
         spawnGroundShock(mid.clone().setY(0.1), 0xbfe8ff, D.cut + 1, 0.4, 0.9);
         groundRing(mid.clone().setY(0.1), 0xffd24a, D.cut, 0.5, 1);
-        S.swing('strong'); G.shake = Math.max(G.shake, 0.6); G.hitstop = Math.max(G.hitstop, 0.06);
+        S.swing('strong'); impact(run, 0.6, 0.06, 0);
         floater(mid.clone().setY(2.4), 'BACK TO BACK', '#bfe8ff');
         if (!run.own) return;
         for (const e of foes()){ const d = flat(e.group.position, mid); if (d < D.cut) hit(run, e, D.dmg, away(mid, e), D.knock, { stagger: true }); }
@@ -598,7 +602,7 @@ const MOVES = {
 
   /* CROSSFIRE — a foe caught between two Mandos: a rocket from each side at once, and the armour cracks */
   cross: {
-    start(run){ if (run.role) player.aiming = run.D.dur; },
+    start(run){ if (run.role) gesture('push', run.D.hit); },
     step(run, dt, pa, pb){
       const e = run.target, D = run.D, launch = D.hit - 0.4;
       const aim = () => (e && (alive(e) || e === shared.boss) ? e.group.position.clone().setY(e.group.position.y + 1.2) : run.at.clone().setY(1.5));
@@ -617,8 +621,7 @@ const MOVES = {
         for (const b of run.birds || []) dropProjectile(b); run.birds = null;
         const p = aim();
         explosion(p, D.splash, true); burst(p, 0xffb04a, 14, 9, 4); S.boom(p, 1.5);
-        G.shake = Math.max(G.shake, 1.1); G.hitstop = Math.max(G.hitstop, 0.1);
-        G.slowmo = Math.min(G.slowmo, TEAMUP.slowmo); G.slowmoT = Math.max(G.slowmoT, TEAMUP.slowT);
+        impact(run, 1.1, 0.1);
         floater(p.clone().setY(p.y + 1), 'CROSSFIRE', '#ffd24a');
         if (!run.own) return;
         if (e && (alive(e) || e === shared.boss)){
@@ -635,7 +638,7 @@ const MOVES = {
   barrage: {
     start(run, pa){
       const D = run.D;
-      if (run.role) player.aiming = D.dur;
+      if (run.role) gesture('push', 0.6);
       if (pa) tracer(pa.pos.clone().setY(pa.pos.y + 1.4), V3(run.at.x, 0.2, run.at.z), 0xff4a3a);
       groundRing(V3(run.at.x, 0.1, run.at.z), 0xff5a4a, D.spread + D.radius, D.hit, 0.9);
       floater(V3(run.at.x, 2.4, run.at.z), 'TARGET PAINTED', '#ff8a7a');
@@ -649,8 +652,8 @@ const MOVES = {
         const a = i * 2.4, r = i === 0 ? 0 : D.spread * (0.45 + 0.55 * (i / D.shells)), p = V3(run.at.x + Math.sin(a) * r, 0.3, run.at.z + Math.cos(a) * r), at = D.hit + i * D.every;
         once(run, 'streak' + i, at - 0.12, () => tracer(p.clone().setY(26), p, 0xffd9a0));
         once(run, 'shell' + i, at, () => {
-          explosion(p, D.radius * 0.8, false); S.boom(p, 1.0); G.shake = Math.max(G.shake, 0.7);
-          if (i === 0){ floater(V3(p.x, 2.4, p.z), 'ARTILLERY CALL', '#ffb04a'); G.slowmo = Math.min(G.slowmo, TEAMUP.slowmo); G.slowmoT = Math.max(G.slowmoT, TEAMUP.slowT * 0.6); }
+          explosion(p, D.radius * 0.8, false); S.boom(p, 1.0); impact(run, 0.7, 0, i ? 0 : 0.6);
+          if (i === 0) floater(V3(p.x, 2.4, p.z), 'ARTILLERY CALL', '#ffb04a');
           if (!run.own) return;
           for (const e of foes()){ const d = flat(e.group.position, p); if (d < D.radius && !bossy(e)) hit(run, e, D.dmg * (1 - d / D.radius * 0.4), away(p, e), D.knock); }
         });
@@ -662,35 +665,32 @@ const MOVES = {
 /* ---------------- every frame ---------------- */
 // before the hero's own update (main.js): the moves play, the prompt shows. dt: the game's (slowed) step
 export function updateTeamups(dt){
-  if (G.mode !== 'play'){ if (T.runs.length) resetTeamups(); prompt(null); aimMark(null); return; }
+  if (G.mode !== 'play'){ if (T.runs.length) resetTeamups(); T.cand = null; prompt(null); aimMark(null); return; }
   updateTeamDomes(dt, G.gt);
   for (let i = T.runs.length - 1; i >= 0; i--){
     const run = T.runs[i];
     run.t += dt;
     const pa = partOf(run, run.m.a), pb = partOf(run, run.m.b);
     if (MOVES[run.k].step) MOVES[run.k].step(run, dt, pa, pb);
-    if (run.m.ally && run.m.ally.group){ const g = run.m.ally.group; g.rotation.y = Math.atan2(run.at.x - g.position.x, run.at.z - g.position.z); }
-    stepTether(run.tether, pa, pb, run.t, run.D.dur);
+    if (run.m.ally && run.m.ally.group){ const g = run.m.ally.group, to = Math.atan2(run.at.x - g.position.x, run.at.z - g.position.z) - g.rotation.y; g.rotation.y += Math.atan2(Math.sin(to), Math.cos(to)) * Math.min(1, dt * 12); }
     if (run.t >= Math.max(run.D.dur, run.D.hit + (run.D.shells || 0) * (run.D.every || 0)) + 0.1){   // (the move plays out past the commitment, for a barrage's last shells)
-      dropTether(run.tether); for (const p of run.fx) dropProjectile(p); T.runs.splice(i, 1); }
+      dropCord(run.cord); T.runs.splice(i, 1); }
   }
-  if (!teamupBusy()){ player.teamFace = null; }
-  else player.moveVel.multiplyScalar(0.5);   // planted: the move is the commitment
-  // the prompt: a few times a second, not every frame
+  if (G.gt >= T.faceUntil && !T.fly || player.firing) player.teamFace = null;
+  // the offer: looked for a few times a second, not every frame
   if ((T.checkT -= dt) <= 0){
     T.checkT = TEAMUP.check;
-    T.cand = allowed() && !teamupBusy() ? findCandidate() : null;
+    const was = T.cand;
+    T.cand = allowed() ? offerNow() : null;
+    if (was && !T.cand) T.goneAt = performance.now();
   }
-  const ready = allowed() && !teamupBusy() ? readyFrom() : null;
-  const waiting = T.offer && performance.now() - T.offer.at < TEAMUP.window * 1000 ? T.offer : (T.offer = null);
-  prompt(teamupBusy() ? null : ready ? { kind: 'ready', k: ready.k, name: ready.name } : waiting ? { kind: 'wait', k: waiting.k, name: nameOf(waiting.p) }
-    : T.cand ? { kind: G.gt < T.cdUntil ? 'cd' : 'go', k: T.cand.k, name: T.cand.mate.name, solo: !!T.cand.solo } : null);
-  // ...and on the ground, where it would land: a gold ring under the foe (or the crowd, or the spot) while you can press
-  const aim = teamupBusy() || G.gt < T.cdUntil ? null : ready || T.cand;
-  aimMark(aim, dt);
+  if (T.note && performance.now() > T.note.until) T.note = null;
+  prompt(T.cand ? { kind: 'go', k: T.cand.k, name: T.cand.mate.name } : T.note ? { kind: 'note', text: T.note.text } : null);
+  // ...and on the ground, where it would land: a gold ring under the foe (or the crowd, or the spot)
+  aimMark(T.cand);
 }
 
-// after the hero's own update: a scripted flight (JETPACK DROP) puts the body where the arc says
+// after the hero's own update: the caller's flight (VAULT DROP, PIN & FINISH) puts the body where the arc says
 export function updateTeamupFlight(dt){
   const F = T.fly;
   if (!F) return;
@@ -700,42 +700,41 @@ export function updateTeamupFlight(dt){
   const x = F.s.x + (F.end.x - F.s.x) * k, z = F.s.z + (F.end.z - F.s.z) * k;
   const y = F.s.y + (F.end.y - F.s.y) * k + F.h * 4 * k * (1 - k);
   pp.set(x, Math.max(0, y), z);
-  player.vel.set(0, 0, 0); player.moveVel.set(0, 0, 0); player.vy = 0; player.grounded = false;
-  if (F.jet && Math.random() < 0.8) puff(pp.clone().setY(pp.y + 0.7), 0xffb04a, 0.22, 0.25, V3(0, -5, 0), { op: 0.8 });
-  if (k >= 1){ player.vy = -8; T.fly = null; }
+  player.vel.set(0, 0, 0); player.moveVel.set(0, 0, 0); player.vy = 0; if (F.h) player.grounded = false;
+  if (F.slam && !F.opened && F.dur - F.t < 0.27){ F.opened = true; castGesture('repulse', 0.6); }   // (folded up in the air, the arms flung open as they land)
+  if (k >= 1){ if (F.slam) player.vy = -8; T.fly = null; }
 }
 
 export function resetTeamups(){
-  for (const run of T.runs){ dropTether(run.tether); dropProjectile(run.rocket); dropProjectile(run.frag); for (const b of run.birds || []) dropProjectile(b.p || b); }
-  T.runs.length = 0; T.fly = null; T.busyUntil = -1e9; T.cdUntil = -1e9; T.offer = null; T.heard.clear(); T.offers.clear(); T.cand = null;
+  for (const run of T.runs){ dropCord(run.cord); dropProjectile(run.rocket); dropProjectile(run.frag); for (const b of run.birds || []) dropProjectile(b.p || b); }
+  T.runs.length = 0; T.fly = null; T.cds.clear(); T.cand = null; T.note = null; T.asked = T.goneAt = T.faceUntil = -1e9;
   player.teamFace = null; player.backT = 0;
   clearTeamDomes(); aimMark(null);
 }
-on('closed', () => { T.heard.clear(); T.offers.clear(); T.offer = null; });
+on('closed', () => { T.cds.clear(); T.cand = null; });
 
 /* ---------------- THE PROMPT (at the foot of the screen) ---------------- */
 function prompt(p){
-  const key = p ? p.kind + p.k + p.name + (p.kind === 'cd' ? Math.ceil(T.cdUntil - G.gt) : '') : '';
+  const key = p ? p.kind + (p.text || p.k + p.name) : '';
   if (key === T.shown && !(p && pad.active !== T.padShown)) return;
   T.shown = key; T.padShown = pad.active;
   if (!T.el){ T.el = document.createElement('div'); T.el.id = 'teamupp'; document.getElementById('hud').appendChild(T.el); }
   if (!p){ T.el.className = ''; return; }
-  const K = pad.active ? padKeys(TEAMUP.alt.toUpperCase()) : inputKeys(TEAMUP.key.toUpperCase()), name = TEAMUPS[p.k].name, who = esc(p.name || '');
-  T.el.innerHTML = p.kind === 'ready' ? '<kbd>' + K + '</kbd><span><b>' + who + '</b> IS READY · ' + name + '</span>'
-    : p.kind === 'wait' ? '<span>' + name + ' · WAITING FOR <b>' + who + '</b></span>'
-    : p.kind === 'cd' ? '<span>TEAM-UP · ' + name + ' · ' + Math.ceil(T.cdUntil - G.gt) + 'S</span>'
-    : '<kbd>' + K + '</kbd><span>TEAM-UP · <b>' + name + '</b>' + (who ? ' · ' + who : '') + '</span>';
+  const K = pad.active ? padKeys(TEAMUP.alt.toUpperCase()) : inputKeys(TEAMUP.key.toUpperCase());
+  T.el.innerHTML = p.kind === 'note' ? '<span>' + p.text + '</span>'
+    : '<kbd>' + K + '</kbd><span><b>' + TEAMUPS[p.k].name + '</b>' + (p.name ? ' · ' + esc(p.name) : '') + '</span>';
   T.el.className = 'on ' + p.kind;
 }
-// a prompt you can answer is up (a pad's D-pad down answers it instead of its own bind: engine/gamepad.js)
-export const teamupAnswerable = () => !!(T.el && / (go|ready)$/.test(T.el.className));
+// an offer is up, or was a moment ago: the key (a pad's D-pad down) is the team-up's and never its own bind (engine/input.js, engine/gamepad.js)
+export const teamupAnswerable = () => G.mode === 'play' && (!!T.cand || performance.now() - T.goneAt < TEAMUP.grace * 1000);
 shared.teamupUp = teamupAnswerable;
+shared.teamupFly = teamupBusy;   // (nothing lands on the caller while the move carries them: player/damage.js)
 const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 /* ---------------- the pieces the moves are drawn with ---------------- */
-// the prompt's ground ring: what the team-up would land on
+// the offer's ground ring: what the team-up would land on
 let mark = null;
-function aimMark(c, dt){
+function aimMark(c){
   if (!c){ if (mark) mark.visible = false; return; }
   if (!mark){
     mark = new THREE.Mesh(new THREE.RingGeometry(0.86, 1, 40), new THREE.MeshBasicMaterial({ color: 0xffd24a, transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
@@ -749,24 +748,22 @@ function aimMark(c, dt){
 }
 
 const _a = new THREE.Vector3(), _b = new THREE.Vector3();
-function tether(c1, c2){
-  const geo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
-  geo.setAttribute('color', new THREE.Float32BufferAttribute([...new THREE.Color(c1).toArray(), ...new THREE.Color(c2).toArray()], 3));
-  const line = new THREE.Line(geo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.9, depthWrite: false, toneMapped: false }));
-  line.frustumCulled = false; line.renderOrder = 7;
-  scene.add(line);
+// the Mando's whipcord, from his hand to the partner's while it slings them
+function cord(color){
+  const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]),
+    new THREE.LineBasicMaterial({ color, transparent: true, depthWrite: false, toneMapped: false }));
+  line.frustumCulled = false; scene.add(line);
   return line;
 }
-function stepTether(line, pa, pb, t, dur){
+function stepCord(line, pa, pb, t, dur){
   if (!line) return;
-  line.visible = !!(pa && pb);
+  line.visible = !!(pa && pb) && t < dur;
   if (!line.visible) return;
-  _a.copy(pa.pos).setY(pa.pos.y + 1.3); _b.copy(pb.pos).setY(pb.pos.y + 1.3);
+  _a.copy(pa.pos).setY(pa.pos.y + 1.4); _b.copy(pb.pos).setY(pb.pos.y + 1.7);
   const at = line.geometry.attributes.position;
   at.setXYZ(0, _a.x, _a.y, _a.z); at.setXYZ(1, _b.x, _b.y, _b.z); at.needsUpdate = true;
-  line.material.opacity = 0.9 * clamp((dur - t) / 0.3, 0, 1) * (0.7 + Math.sin(t * 30) * 0.3);
 }
-function dropTether(line){ if (!line) return; scene.remove(line); line.geometry.dispose(); line.material.dispose(); }
+function dropCord(line){ if (!line) return; scene.remove(line); line.geometry.dispose(); line.material.dispose(); }
 
 function projectile(from, r, color){
   const m = new THREE.Mesh(new THREE.CapsuleGeometry(r, r * 3.5, 4, 6), new THREE.MeshStandardMaterial({ color, metalness: 0.6, roughness: 0.4, emissive: 0xff8a2a, emissiveIntensity: 0.3 }));
@@ -800,6 +797,6 @@ export function updateTeamupFx(dt){
 }
 
 /* ---------------- for the smoke tests ---------------- */
-export const teamupInfo = () => ({ cand: T.cand ? { k: T.cand.k, mate: T.cand.mate.slot, solo: !!T.cand.solo } : null, busy: teamupBusy(), cd: Math.max(0, T.cdUntil - G.gt),
-  runs: T.runs.map(r => ({ k: r.k, t: +r.t.toFixed(2), role: r.role, own: r.own })), done: T.done, offer: T.offer ? T.offer.k : null,
-  ready: (() => { const r = readyFrom(); return r ? r.k : null; })(), prompt: T.el ? T.el.className : '', domes: teamDomeCount(), backs: Math.max(0, (player.backT || 0) - G.gt) });
+export const teamupInfo = () => ({ cand: T.cand ? { k: T.cand.k, n: T.cand.n, mate: T.cand.mate.slot, solo: !!T.cand.solo } : null, busy: teamupBusy(), cd: cdLeft(mySlot()),
+  runs: T.runs.map(r => ({ k: r.k, t: +r.t.toFixed(2), role: r.role, lead: r.lead, own: r.own })), done: T.done,
+  prompt: T.el ? T.el.className : '', domes: teamDomeCount(), backs: Math.max(0, (player.backT || 0) - G.gt) });

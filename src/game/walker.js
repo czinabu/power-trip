@@ -6,7 +6,8 @@
 //
 //   · TANGLE ITS LEGS: a tow point rides beside three of its feet, each a STYLED LOCK (game/locks.js) one hero hooks
 //     fastest and anyone can. Hooked, the cable is in that hero's hands: run it round the leg, heave as the foot comes up,
-//     and pull it tight (game/walker-cable.js). The walker feels each one: a heave cuts its step short, a leg caught makes
+//     and pull it tight. Then carry it on to the next leg and run it round them all: the feet are dragged together
+//     (game/walker-cable.js). The walker feels each one: a heave cuts its step short, a leg caught makes
 //     it stumble, and from then on it lists to that side and drags the foot. Reaching the end of its path fails the
 //     objective (it starts again from where it came in).
 //   · DOWN: three legs tangled, it trips on its own feet: the front goes, then the back, and its crew bails out. Set the charge on its
@@ -44,7 +45,7 @@ import { costOf } from './lineups.js';
 import { heroIn } from './objectives.js';
 import { offerWork, takeWork, driveWork } from './handwork.js';
 import { BODY as B, LEGS, buildMesh, seeLegs } from './walker-mesh.js';
-import { hookCable, workCable, dropCable, cableSnap, cableLook, drawCables, clearCables } from './walker-cable.js';
+import { hookCable, workCable, dropCable, wayRound, holder, cableSnap, cableLook, drawCables, clearCables } from './walker-cable.js';
 import { HAND, CABLE, CABLE_WORDS } from '../data/handwork.js';
 
 const GREEN = 0x7bffae, RED = 0xff4a3a;
@@ -88,7 +89,29 @@ const fwdX = () => Math.sin(W.yaw), fwdZ = () => Math.cos(W.yaw);
 function hipGround(L, ahead, out){
   const s = sc(), hx = L.sx * B.hipX * s, hz = L.sz * B.hipZ * s + ahead;
   const c = Math.cos(W.yaw), sn = Math.sin(W.yaw);
-  return out.set(W.x + hx * c + hz * sn, 0, W.z - hx * sn + hz * c);
+  return out.set(W.x + hx * c + hz * sn, 0, W.z - hx * sn + hz * c).add(W.legs[LEGS.indexOf(L)].inn);
+}
+/* CAUGHT LEGS ARE DRAGGED TOGETHER: each caught foot stands in toward the middle of them all, and a loop being wound on
+   takes them (and the leg it is going round) further with every turn. Each screen works it out from the legs caught */
+const _to = new THREE.Vector3(), _mid = new THREE.Vector3();
+function hipsMid(mask, out){
+  let n = 0; out.set(0, 0, 0);
+  for (const g of W.legs) if (mask & (1 << g.i)){ out.x += g.L.sx * B.hipX; out.z += g.L.sz * B.hipZ; n++; }
+  return n > 1 ? out.multiplyScalar(1 / n) : null;
+}
+function drawIn(looks, dt){
+  const s = sc() * CABLE.draw, c = Math.cos(W.yaw), sn = Math.sin(W.yaw);
+  for (const g of W.legs){
+    const bit = 1 << g.i, hx = g.L.sx * B.hipX, hz = g.L.sz * B.hipZ; let x = 0, z = 0;
+    if (W.bound & bit && hipsMid(W.bound, _mid)){ x = _mid.x - hx; z = _mid.z - hz; }
+    for (const [leg, l] of looks){
+      const mask = W.bound | (1 << leg); if (!(mask & bit) || !hipsMid(mask, _mid)) continue;
+      const u = l.u * CABLE.drawn; x += (_mid.x - hx - x) * u; z += (_mid.z - hz - z) * u;
+    }
+    _to.set((x * c + z * sn) * s, 0, (z * c - x * sn) * s).sub(g.inn).multiplyScalar(Math.min(1, dt * 5));
+    g.inn.add(_to); g.pos.add(_to); g.from.add(_to); g.to.add(_to);
+    if (!g.swing && _to.length() > dt * 1.2 && Math.random() < dt * 22) puff(V3(g.pos.x + rand(-1.5, 1.5), 0.3, g.pos.z + rand(-1.5, 1.5)), 0xe6edf5, 1.5, 0.6, V3(rand(-1, 1), 0.8, rand(-1, 1)), { op: 0.7, inkW: 0.03 });   // (it ploughs across)
+  }
 }
 // feet down where they would stand mid-stride, as it first appears
 function plantFeet(){
@@ -289,7 +312,7 @@ function build(o, host){
   Object.assign(W, { root: m.root, body: m.body, head: m.head, guns: m.guns, tips: m.tips, lamp: m.lamp, eye: m.eye, legs: m.legs, free: m.free, was: 0, lx: 0, lz: 0, ly: 0, stum: null, kick: 0, shudder: 0, hold: 0, slump: 0, van: false,
     P: pathOf(o.path), d: 0, v: 0, gp: 0.1, gpWas: undefined, kn: 0, fk: 0, phase: 'march', pt: 0, bound: 0, hy: 0, bob: 0,
     shells: [], seen: new Set(), shellId: 0, gunT: 3.5, dropT: (W.T.drop.every || 16) * 0.6, pace: null,
-    anchors: [], neck: null, told: {}, crewOut: false, fallHit: false, wreck: null, fired: false, net: null, downT: 0, said: false });
+    anchors: [], lead: null, tied: null, neck: null, told: {}, crewOut: false, fallHit: false, wreck: null, fired: false, net: null, downT: 0, said: false });
   const p = pathAt(W.P, 0); W.x = p.x; W.z = p.z; W.yaw = p.yaw;
   // its feet are solid (each a column standing on the floor; lifted, a slab you can walk under)
   for (const g of W.legs){ g.solid = { x: 0, z: 0, r: W.T.foot * sc(), h: 6.5 * sc() }; solids.push(g.solid); W.solids.push(g.solid); }
@@ -307,8 +330,8 @@ export function clearWalker(){
   if (W.shadow){ scene.remove(W.shadow); dispose(W.shadow); }
   Object.assign(W, { on: false, root: null, body: null, head: null, legs: [], anchors: [], neck: null, wreck: null, shadow: null, net: null });
 }
-export const walkerState = () => W.on ? { phase: W.phase, d: W.d, len: W.P && W.P.len, v: W.v, x: W.x, z: W.z, kn: W.kn, fk: W.fk, bound: W.bound,
-  anchors: W.anchors.map(a => ({ style: a.style, leg: a.leg, hooked: !!a.hooked, tight: !!a.tight, heaves: a.heaves || 0, prog: a.prog, done: a.done, x: a.x, z: a.z })), neck: W.neck && { prog: W.neck.prog, x: W.neck.x, z: W.neck.z },
+export const walkerState = () => W.on ? { phase: W.phase, d: W.d, len: W.P && W.P.len, v: W.v, x: W.x, z: W.z, yaw: W.yaw, kn: W.kn, fk: W.fk, bound: W.bound,
+  anchors: W.anchors.map(a => ({ style: a.style, leg: a.leg, hooked: !!a.hooked, tight: !!a.tight, heaves: a.heaves || 0, prog: a.prog, done: a.done, x: a.x, z: a.z, way: around(a.leg) })), lead: W.lead && { leg: W.lead.leg, seat: W.lead.seat }, neck: W.neck && { prog: W.neck.prog, x: W.neck.x, z: W.neck.z },
   shells: W.shells.length, host: W.host, lifts: W.legs.map(g => g.swing ? g.t / g.dur : null), feet: W.legs.map(g => [g.pos.x, g.pos.y, g.pos.z]) } : null;
 
 function setPhase(p){ W.phase = p; W.pt = 0; }
@@ -357,6 +380,7 @@ function hostUpdate(o, s, dt){
       W.d += W.v * dt;
       if (W.d >= W.P.len){ W.d = W.P.len; const F = o.fail || TXT.fail; API.fail(F[0], F[1]); return false; }
       // the tow points: each worked by whoever is on it, faster in its own way; left alone, it slips back
+      leadOn(dt);
       for (const a of W.anchors){
         if (a.done) continue;
         const id = 'w' + a.leg, rate = lockRate(a.x, a.z, T.anchor.r, a.style);
@@ -367,9 +391,9 @@ function hostUpdate(o, s, dt){
           offerWork({ id, x: a.x, z: a.z, r: T.anchor.r, kind: 'beat', what: 'cable' });
           a.prog = Math.max(0, a.prog + rate * dt * (hero ? HAND.idle : 1) + takeWork(id)); a.pace = rate; at = a;
           if (hero && a.prog >= T.anchor.time * CABLE.hook){
-            hookCable(a, W.legs[a.leg].pos);
-            floater(V3(a.x, 2.2, a.z), CABLE_WORDS.hooked, '#ffd27a'); eventAll('hook', V3(W.legs[a.leg].pos.x, 1.6, W.legs[a.leg].pos.z));
-            showBanner('', CABLE_WORDS.hooked, 1.8);
+            hookCable(a, around(a.leg));
+            floater(V3(a.x, 2.2, a.z), W.bound ? CABLE_WORDS.tied : CABLE_WORDS.hooked, '#ffd27a'); eventAll('hook', V3(W.legs[a.leg].pos.x, 1.6, W.legs[a.leg].pos.z));
+            showBanner('', W.bound ? CABLE_WORDS.tied : CABLE_WORDS.hooked, 1.8);
           }
           if (!W.told[a.style]){ W.told[a.style] = true; showBanner(LOCK.name[a.style], TXT.hint[a.style] || LOCK.hint[a.style], 3.4, { kicker: 'EVERY HERO HAS A WAY' }); }
           if (Math.random() < dt * 8) burst(V3(a.x, 0.6, a.z), LOCK.color[a.style], 2, 3, 3, 0.6);
@@ -382,9 +406,9 @@ function hostUpdate(o, s, dt){
       const done = W.anchors.filter(a => a.done).length;
       frac = (done + W.anchors.reduce((t, a) => t + (a.done ? 0 : a.prog / T.anchor.time), 0)) / Math.max(1, n);
       const eta = (W.P.len - W.d) / Math.max(0.3, W.v);
-      warn = eta < 15 || !!(at && at.hooked && at.d > CABLE.taut);
-      status = at && at.hooked ? (at.d > CABLE.taut ? CABLE_WORDS.taut : at.tight ? CABLE_WORDS.cinch : CABLE_WORDS.run) : at ? LOCK.name[at.style] + ' · ' + TXT.hud.working + (at.pace > 1.01 ? ' ×' + at.pace.toFixed(1) : '')
-                  : TXT.hud.march + ' · ' + done + ' / ' + n + ' · ' + TXT.hud.eta + ' ' + mmss(eta);
+      warn = eta < 15 || !!(at && at.hooked && at.out > CABLE.taut);
+      status = at && at.hooked ? (at.out > CABLE.taut ? CABLE_WORDS.taut : at.tight ? CABLE_WORDS.cinch : W.bound ? CABLE_WORDS.loop : CABLE_WORDS.run) : at ? LOCK.name[at.style] + ' · ' + TXT.hud.working + (at.pace > 1.01 ? ' ×' + at.pace.toFixed(1) : '')
+                  : (W.lead ? CABLE_WORDS.carry : TXT.hud.march) + ' · ' + done + ' / ' + n + ' · ' + TXT.hud.eta + ' ' + mmss(eta);
       if (done >= n && !(W.stum && W.stum.t < 0.5)){ setPhase('trip'); showBanner(TXT.trip[0], TXT.trip[1], 2.6, { kicker: TXT.name }); }
       // troops let down from its belly, and the trickle from the edge
       if ((W.dropT -= dt) <= 0){
@@ -484,15 +508,41 @@ function neckSpot(){
   const [x, , z] = W.headAt, c = Math.sin(W.yaw), d = Math.cos(W.yaw);
   W.neck.x = x - c * 1.2; W.neck.z = z - d * 1.2;   // (just under the neck, behind the head's chin)
 }
+// the way round a leg and every leg already caught
+const around = (leg) => wayRound(W.legs.filter(g => (W.bound | (1 << leg)) & (1 << g.i)).map(g => g.pos));
+/* THE CABLE BETWEEN LEGS: it pays out from the last one caught, and goes on the next by itself as its bearer comes up to it */
+function leadOn(dt){
+  const l = W.lead; if (!l) return;
+  const h = holder(l.seat), f = W.legs[l.leg].pos, left = W.anchors.filter(a => !a.done && !a.hooked);
+  if (!left.length || !(W.bound & (1 << l.leg))){ W.lead = null; return; }
+  if (!h || Math.hypot(h.pos.x - f.x, h.pos.z - f.z) > CABLE.lead * sc()){
+    W.lead = null;
+    if (h) floater(V3(h.pos.x, 2.2, h.pos.z), CABLE_WORDS.lost, '#ff9a8a'); eventAll('snap', V3(f.x, 1.6, f.z), { k: 0.8 });
+    return;
+  }
+  l.end = [h.pos.x, h.pos.y, h.pos.z];
+  if ((l.t -= dt) > 0) return;   // (a moment to see the last one bite)
+  let a = null, bd = CABLE.grab * sc();
+  for (const b of left){ const p = W.legs[b.leg].pos, d = Math.hypot(h.pos.x - p.x, h.pos.z - p.z); if (d < bd){ bd = d; a = b; } }
+  if (!a) return;
+  W.lead = null; hookCable(a, around(a.leg), l.seat); a.prog = Math.max(a.prog, W.T.anchor.time * CABLE.hook);
+  const p = W.legs[a.leg].pos; floater(V3(h.pos.x, 2.2, h.pos.z), CABLE_WORDS.tied, '#ffd27a'); eventAll('hook', V3(p.x, 1.6, p.z));
+}
 /* THE CABLE, hooked and in somebody's hands (game/walker-cable.js): what it does to the walker */
 function carry(a, dt){
-  const g = W.legs[a.leg], f = g.pos, out = workCable(a, f, W.T.anchor.time, dt);
+  const g = W.legs[a.leg], f = g.pos, out = workCable(a, around(a.leg), !!W.bound, W.T.anchor.time, dt);
   if (out === 'slip'){
     dropCable(a, W.T.anchor.time);
     floater(V3(a.x, 2.2, a.z), CABLE_WORDS.drop, '#ff9a8a'); eventAll('snap', V3(f.x, 1.6, f.z), { k: 0.8 });
+    // (it is still fast to the legs already caught: he has the end of it, to try again)
+    if (W.tied != null && W.bound & (1 << W.tied) && holder(a.seat) && !W.lead) W.lead = { leg: W.tied, seat: a.seat, t: 1, end: [a.x, 0, a.z] };
     return false;
   }
-  if (out === 'tight') tangle(a);
+  if (out === 'tight'){
+    tangle(a);
+    // what is left of the cable is still in his hands: on to the next leg with it
+    if (W.anchors.some(b => !b.done && !b.hooked)){ W.lead = { leg: a.leg, seat: a.seat, t: 0.5, end: [a.x, 0, a.z] }; showBanner('', CABLE_WORDS.carry, 2.2); }
+  }
   else if (out && !out.missed) W.v *= CABLE.stagger[out.clean ? 1 : 0];   // (its step is cut short)
   return true;
 }
@@ -502,7 +552,8 @@ driveWork((id) => { const g = W.on && W.phase === 'march' && id[0] === 'h' ? W.l
 function cables(dt){
   const looks = new Map();
   if (W.phase === 'march') for (const a of W.anchors){ const l = cableLook(a); if (l) looks.set(a.leg, l); }
-  for (const i of drawCables(W.legs, looks, W.bound, dt, sc(), !W.wreck && W.phase !== 'fall')){
+  drawIn(looks, dt);
+  for (const i of drawCables(W.legs, looks, W.bound, W.phase === 'march' ? W.lead : null, dt, sc(), !W.wreck && W.phase !== 'fall')){
     const f = W.legs[i].pos; W.shudder = 1;
     sparks(V3(f.x, f.y + 3, f.z), CABLE.color, 12, 11, { life: 0.35 }); eventAll('buckle', V3(f.x, 3, f.z), { k: 0.5 });
     G.shake = Math.max(G.shake, 0.22);
@@ -533,10 +584,10 @@ function landed(){
 function tangle(a){
   a.hooked = a.tight = false; a.line = null;
   a.done = true; a.prog = W.T.anchor.time;
-  W.bound |= 1 << a.leg;
+  W.bound |= 1 << a.leg; W.tied = a.leg;
   if (a.m){ setMarkerColor(a.m, GREEN); a.m.userData.done = true; a.m.visible = false; }
   burst(V3(a.x, 1.2, a.z), LOCK.color[a.style], 20, 7, 5, 0.9); S.reward(1);
-  floater(V3(a.x, 2.2, a.z), TXT.tangled, '#7bffae');
+  floater(V3(a.x, 2.2, a.z), W.bound & (W.bound - 1) ? TXT.tied : TXT.tangled, '#7bffae');
   const f = W.legs[a.leg].pos; eventAll('buckle', V3(f.x, 3, f.z), { k: 1.2 });
 }
 function neckDone(){
@@ -547,7 +598,7 @@ function neckDone(){
 }
 // it gets up: the cables tear on a couple of legs (those tow points to work again)
 function getUp(){
-  setPhase('rise');
+  setPhase('rise'); W.lead = null;
   showBanner(TXT.rise[0], TXT.rise[1], 2.8, { kicker: TXT.name });
   S.uiDeny && S.uiDeny();
   const torn = W.anchors.filter(a => a.done).sort(() => Math.random() - 0.5).slice(0, W.T.snap);
@@ -645,7 +696,7 @@ const r2 = (n) => Math.round(n * 100) / 100;
 export function walkerSnap(){
   if (!W.on || !W.host) return undefined;
   return { i: W.idx, x: r2(W.x), z: r2(W.z), y: r2(W.yaw), g: r2(W.gp), v: r2(W.v), p: PHASES.indexOf(W.phase), t: r2(W.pt), k: r2(W.kn), f: r2(W.fk),
-    cb: W.phase === 'march' && W.anchors.some(a => a.hooked) ? W.anchors.map(cableSnap) : undefined, s: W.side, h: r2(W.hy), b: W.bound, an: W.anchors.map(a => a.style + ':' + a.leg), sh: W.shells.filter(h => !h.hit).map(h => [h.id, r2(h.x), r2(h.z), h.r, h.fuse, r2(h.age), h.dmg, r2(h.fx), r2(h.fy), r2(h.fz)]) };
+    cb: W.phase === 'march' && W.anchors.some(a => a.hooked) ? W.anchors.map(cableSnap) : undefined, ld: W.phase === 'march' && W.lead ? [W.lead.leg, W.lead.seat, ...W.lead.end.map(r2)] : undefined, s: W.side, h: r2(W.hy), b: W.bound, an: W.anchors.map(a => a.style + ':' + a.leg), sh: W.shells.filter(h => !h.hit).map(h => [h.id, r2(h.x), r2(h.z), h.r, h.fuse, r2(h.age), h.dmg, r2(h.fx), r2(h.fy), r2(h.fz)]) };
 }
 // a guest: the objective it belongs to (its data: the path, the size) and the host's latest
 export function walkerSync(o, w){
@@ -655,6 +706,7 @@ export function walkerSync(o, w){
     W.x = w.x; W.z = w.z; W.yaw = w.y; W.gp = w.g; plantFeet();
   }
   W.anchors = (w.an || []).map((s, k) => { const [style, leg] = s.split(':'); return { style, leg: +leg, w: w.cb && w.cb[k] }; });
+  W.lead = w.ld ? { leg: w.ld[0], seat: w.ld[1], end: w.ld.slice(2) } : null;
   W.net = w;
   for (const h of w.sh || []) addShell(h[0], { x: h[1], z: h[2], r: h[3], fuse: h[4], dmg: h[6], fx: h[7], fy: h[8], fz: h[9] }, h[5]);
 }

@@ -110,7 +110,6 @@ function sculpted(k, h, o){
   if (o.marks) parts.push(MARKS[o.markStyle] || 'mirialan');
   if (o.horns) parts.push('horns');
   wear(k, set, parts, joints, key => key === 'lip' && (!o.fem || o.child) ? 'skin' : key, o.child);
-  k.add(block(0.044, 0.02, 0.02, 0.3), 'black', joints.jaw, [0, -0.052, 0.088], [0, 0, 0], NO_INK);   // the dark of the mouth (shows as it opens)
   if (o.sith) sithEyes(k, h, o, EYE_AT);
   if (o.hair !== false) tied(k, h, style, o.bulk);
 }

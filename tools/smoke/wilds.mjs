@@ -66,8 +66,8 @@ const install = () => {
       need(n && over === n, 'jumped ' + n + ' slams, cleared ' + over);
       // off its patch it lets him be
       put(0, -26); wait(() => doing(e) === 'graze', 25, () => 'he is long gone and it is still at ' + doing(e), () => put(0, -26));
-      // a man of theirs, thrown
-      const men = [[2, 12], [-3, 13], [9, 16]].map(([x, z]) => { const m = troop('grunt', x, z); m.dummy = true; m.home = { x, z }; return m; }); let held = false; const did = {}; wait(() => { did[doing(e) + (e.b.tgt ? ':' + e.b.tgt.kind : '')] = 1; held = held || doing(e) === 'hurl'; return held; }, 40, () => 'it never threw anybody: ' + Object.keys(did) + ' ' + men.map(m => m.state + (m.dead ? ' dead' : '') + flat(at(m), at(e)).toFixed(0)), () => { put(0, -26); for (const m of men) if (!m.dead) m.hp = m.maxHp; }); note('throws a man');
+      // a man of theirs, thrown (they can take a slam: it kills the three of them at once, and then there is nobody to throw)
+      const men = [[2, 12], [-3, 13], [9, 16]].map(([x, z]) => { const m = troop('grunt', x, z); m.dummy = true; m.home = { x, z }; m.hp = m.maxHp = 9999; return m; }); let held = false; const did = {}; wait(() => { did[doing(e) + (e.b.tgt ? ':' + e.b.tgt.kind : '')] = 1; held = held || doing(e) === 'hurl'; return held; }, 40, () => 'it never threw anybody: ' + Object.keys(did) + ' ' + men.map(m => m.state + (m.dead ? ' dead' : '') + flat(at(m), at(e)).toFixed(0)), () => { put(0, -26); for (const m of men) if (!m.dead) m.hp = m.maxHp; }); note('throws a man');
     },
     // the troops: they turn on it, and their fire stops in it
     troops(){

@@ -70,7 +70,7 @@ export const ARMS = {
   reap:   { h: [0.5, -0.22, 0.32], b: [0.96, -0.14, 0.24], rb: [0.8, -0.1, -0.6], p: OUT, o: [-0.52, -0.02, 0.0] },     // swept out level and low
   reap2:  { h: [0.5, -0.2, 0.34], b: [0.8, -0.34, 0.5], rb: [0.72, -0.2, -0.66], p: OUT, o: [-0.5, -0.2, 0.34], op: [-0.8, -0.5, -0.3] },   // Jar'Kai: both of them, one to a side
   point:  { h: [0.26, 0.02, 0.56], b: [0, -0.52, 0.85], p: [0.5, -0.85, 0], o: [-0.2, -0.06, -0.26], op: [-1, 0, -0.1] },   // Makashi: the point laid on the fallen
-  palmG:  { h: [0.5, 0.08, -0.12], b: [0.55, 0.6, -0.58], p: OUT, o: [-0.14, -0.42, 0.5], palm: 1 },              // the free palm put to the floor, the saber held up behind
+  palmG:  { h: [0.5, 0.08, -0.12], b: [0.55, 0.6, -0.58], rb: [0.42, 0.3, -0.86], p: [0.85, 0.1, -0.5], o: [-0.14, -0.42, 0.5], palm: 1 },              // the free palm put to the floor, the saber held up behind
   fold:   { h: [0.42, -0.2, -0.2], b: [0.56, -0.1, -0.82], rb: [0.4, 0.4, -0.82], p: OUT, o: [-0.42, -0.2, -0.2], op: [-0.8, -0.5, -0.3] },
 };
 

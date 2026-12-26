@@ -710,7 +710,7 @@ function animateArms(dt, dr, vis, R, st, planted, moving, ph, inten, gait){
     const running = !isGunner() && moving && !planted && player.grounded && inten > 0.5;
     const ag = !isGunner() ? castBlade() || jediAgilityArms(running, held, grip) : null;
     const rr = runRate(dt, running && !!ag && ag.key === 'run');
-    if (ag && ag.key === 'run'){ ag.over = runArmsOf(held, grip); ag.rate = rr; sway.y = sway.z = sway.off = 0; }   // each form's own run (data/form-runs.js)
+    if (ag && ag.key === 'run'){ ag.over = runArmsOf(held, grip, !running); ag.rate = rr; sway.y = sway.z = sway.off = 0; }   // each form's own run (data/form-runs.js)
     const over = ag && (ag.over || airGuard(grip, form, ag.key, held));
     // a bolt (or blow) just met the blade: the catch for where it arrived, then back into the guard
     const body = player.deflectAnim && !isGunner()

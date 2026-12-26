@@ -166,7 +166,7 @@ export const LEAPS = {
         { u: 0.09, somer: 0.04, lean: 0.4, twist: 0.4, legs: 'coil', arm: 'low' },
         { u: 0.3, somer: 0.36, spin: -0.12, lift: 0.5, lean: 0, legs: [-0.7, 0.2, 0.2, 0.3, 0.05], arm: 'tuck' },
         { u: 0.53, somer: 0.72, spin: -0.8, lift: 0.52, lean: -0.1, legs: 'cross', arm: 'tuck' },
-        { u: 0.73, somer: 0.98, spin: -1, lift: 0.12, lean: 0.05, legs: 'bound', arm: 'wide' },
+        { u: 0.74, foot: 1, somer: 0.98, spin: -1, lift: 0.1, lean: 0.05, legs: 'bound', arm: 'wide' },
         { u: 0.94, somer: 1, foot: 1, lean: 0.2, legs: 'plant', arm: 'low' } ] },
       side: { keys: [   // THE WEBSTER: an aerial that turns as it goes over, both legs scything
         { u: 0.09, roll: 0.03, side: 0.35, legs: [-0.4, 0.4, -0.9, 1.3, 0.4, 0.1], arm: 'across' },

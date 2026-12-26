@@ -276,7 +276,7 @@ his climb, his height over the floor). Rules they keep:
 | Saber staff | round the level staff / flat turn, staff whirling / layout | staff whirled up, stamped in, swept out |
 | Jar'Kai | crossed, thrown open / propeller / back full, blades shut | somersault, both blades at once |
 
-A landing's depth and spring and the run's carry are still each form's row in `src/data/agility.js`.
+A landing's depth and spring are still each form's row in `src/data/agility.js`.
 
 Knees bend with **+x** on the knee joint (the shin folds back); −x hyperextends. Hips are −x for thigh forward.
 Flips turn about the centre of mass, not the feet. A flip is described by turns about the body's axes (somer, twist,
@@ -340,6 +340,27 @@ on them. The arm swings opposite the leg on its own side, and only while the han
 start pitches him low over the driving leg, a turn banks him. Going sideways the hips turn to the way he is going while
 the `waist` joint (between the hips and the torso) undoes it, so the chest and the gun stay on target; going backwards
 the stride plays in reverse. All of it is shown only: speeds and stopping distances are `MOVE` and never read from here.
+
+**With the saber in hand each form runs its own way** (`src/data/form-runs.js`, drawn by `src/player/anim/runs.js`): its own
+stride (length, height, bounce, lean, shoulders) and the two ends of its arm swing, one for each grip. The arms swing between
+the ends with the legs and the blade trails the hand a little (`drag`), so it streams behind him. Bare-handed he runs on the
+shared strides. Only the look differs: speed is still the form's `data/stances.js`.
+
+| Form | The run |
+|---|---|
+| I Shii-Cho | an open athlete's run, both arms thrown, the blade streaming wide |
+| II Makashi | upright, quick small steps, head level, the point on the line, one hand at his back |
+| III Soresu | the opening guard kept up: blade cocked by the head, two fingers ahead, low even steps |
+| IV Ataru | long bounds, knees high, the blade whipped back past the hip |
+| V Djem So | both hands at the shoulder, the blow already raised, heavy rolling steps |
+| V Shien | a long, low sprint, the reversed blade laid back along the arm |
+| VI Niman | even and floating, the open palm leading, the saber back over the shoulder |
+| VII Juyo | thrown forward, shoulders thrashing, the blade raked round like a scythe |
+| VII Vaapad | a straight back and high knees, the blade standing over the shoulder |
+| Saber staff | tipped end over end at his side with the stride |
+| Jar'Kai | folded low over quick steps, both arms back like wings |
+
+Film them: `SOFT=1 FORM=ataru,juyo node tools/shots/stride-film.mjs <out> jedi loop,go,strafe` (`GRIP=1` turns the grip).
 
 A plain jump is `src/player/anim/air.js` (`JUMPS`): off a run the leading knee drives and the other leg extends, the lead
 foot reaches out as the ground comes up (by time left to fall, so any height works), and the stride picks up on that foot.

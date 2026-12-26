@@ -111,7 +111,7 @@ def guard():
     U = K.UPPER['L']; J = U.a; VS = [-0.24 + 0.02 * i for i in range(29)]; XS = [math.radians(-100 + 10 * i) for i in range(21)]
     def way(v, x):      # v: metres down the arm or, below 0, up over the shoulder toward the neck; x: the angle round to his front
         p = min(1.95, max(0, -v) / 0.120); e = U.side * math.cos(p) - U.ax * math.sin(p); return J + U.ax * max(0, v), e * math.cos(x) + U.fr * math.sin(x)
-    for when, tag, R, laid in (('torso-tunic+plain__!robe-outer', 'a', 0.104, ('__tunic__torso-tunic', '__band', '__tab')), ('torso-armour__!robe-outer', 'b', 0.112, ('__tunic__torso-tunic', '__band', '__pec', '__blade', '__bellL', '__lameL')), ('__robe-outer', 'c', 0.122, ('__robe__robe-outer', '__band', '__pec', '__lying'))):
+    for when, tag, R, laid in (('torso-tunic+plain__!robe-outer', 'a', 0.104, ('__tunic__torso-tunic', '__band', '__tab')), ('torso-armour__!robe-outer', 'b', 0.112, ('__tunic__torso-tunic', '__band', '__pec', '__blade', '__bellL', '__lameL', '__ribs', '__spine')), ('__robe-outer', 'c', 0.122, ('__robe__robe-outer', '__band', '__pec', '__lying'))):
         slot = 'guard-battle' + ('&' + when if not when.startswith('__') else when)
         on = Skin(*base(*laid)); G = []
         for v in VS:
@@ -159,6 +159,14 @@ def guard():
         # the strap: from the plate's front edge down across the breast, under the other arm and up the back
         path = [(-0.200, 1.915, 0.078), (-0.165, 1.880, 0.100), (-0.105, 1.800, 0.165), (0.0, 1.690, 0.200), (0.100, 1.590, 0.185), (0.178, 1.530, 0.060), (0.150, 1.560, -0.110), (0.030, 1.680, -0.180), (-0.085, 1.790, -0.165), (-0.160, 1.880, -0.100), (-0.200, 1.925, -0.070)]
         S1 = strap(on, path, 0.021, thick=0.011, lift=0.006 if tag != 'a' else 0.016, cols=4, tone=1.55, ease=22)
+        # (then stood off everything it crosses, plates and all, neighbouring points together so it keeps its thickness)
+        near_ = 0.045 if tag == 'b' else 0.03; under = Skin(*base(*[t for t in laid if t[:6] not in ('__bell', '__lame')])); push = []
+        for p in S1.v:
+            r = Vector((p.x, 0, p.z)); d = r.normalized(); hit = under.bvh.ray_cast(Vector((0, p.y, 0)) + d * 0.5, -d, 0.5)[0]
+            push.append(max(0, (hit - Vector((0, p.y, 0))).length + 0.004 - r.length) * smooth(0.175, 0.150, p.x) if hit and r.length > 0.05 else 0)      # (not under the arm: that is his sleeve)
+        push = [max(b for q, b in zip(S1.v, push) if (q - p).length < near_) for p in S1.v]
+        push = [sum(c) / len(c) for p in S1.v for c in [[b for q, b in zip(S1.v, push) if (q - p).length < 0.03]]]
+        S1.v = [p + Vector((p.x, 0, p.z)).normalized() * min(0.09, a) for p, a in zip(S1.v, push)]
         W = [CH if p.y > 1.62 else {'chest': 0.7, 'torso': 0.3} for p in S1.v]; file(f'jedi__leather__gstrap{tag}__{slot}', S1, W, ink=0.6)
         c, nn = Skin(S1).near(Vector((0.004, 1.690, 0.26))); u = Vector((0.68, -0.73, 0)); u = (u - nn * u.dot(nn)).normalized(); v = nn.cross(u)
         file(f'jedi__trim__gbuckle{tag}__{slot}', box((0, 0, 0), (0.040, 0.056, 0.012), 0.005, 1.1).moved(lambda p: c + nn * (0.004 + p.z) + u * p.x + v * p.y), weight=CH, ink=0.4)

@@ -129,9 +129,12 @@ SETS = {
         ('trousers', 'suit', .16), ('shaft*', 'boot', .4), ('foot*', 'boot', .5), ('heel*', 'glove', 1), ('tread*', 'glove', 1), ('lstrap*0', 'leather', .5), ('lstrap*1', 'leather', .5), ('bracer*', 'glove', .5),
         ('bandL', 'armor', .5, 'bands'), ('bandR', 'armor', .5, 'bands'), ('tab*', 'armor2', .35, 'tabard'), ('tail*', 'armor2', 1, 'tabard'),
         ('skirtmid', 'armor', 1, 'mid'), ('skirtlong', 'armor', 1, 'long'), ('skirtshort', 'armor', 1, 'short'),
-        ('robe', 'cloth', .13, 'outer'), ('robeskirt', 'cloth', 1, 'outer'), ('lying', 'cloth', .4, 'lying'), ('cowl', 'cloth', .4, 'cowl'), ('hood', 'cloth', .5, 'hood'),
+        ('robe', 'cloth', .13, 'outer'), ('robeskirt', 'cloth', 1, 'outer'), ('lying', 'cloth', .6, 'lying'), ('cowl', 'cloth', .4, 'cowl'), ('hood', 'cloth', .5, 'hood'),
         ('shortcape', 'cloth', 1, 'mantle'), ('shortcapehemfilm', 'trim', 1, 'mantle'), ('stand', 'armor2', 1, 'collar'),
-        ('pec*', 'armor2', .4, 'plates'), ('ribs', 'armor2', .4, 'ribs'), ('ribsin', 'black', .3, 'ribs'), ('blade*', 'armor2', .4, 'plates'), ('spine', 'armor2', .4, 'plates'), ('bell*', 'armor2', .5, 'bells'), ('lame*', 'armor2', .5, 'bells'), ('guard*', 'armor2', .5, 'plates'),
+        ('pec*', 'armor2', .4, 'plates'), ('ribs', 'armor2', .4, 'ribs'), ('ribsin', 'black', .3, 'ribs'), ('blade*', 'armor2', .4, 'plates'), ('spine', 'armor2', .4, 'plates'), ('bell*', 'armor2', .5, 'bells'), ('lame*', 'armor2', .5, 'bells'), ('lame*1', 'armor2', .5, 'bells'), ('guard*', 'armor2', .5, 'plates'),
+        # what holds the plates on, and (for the few who wear them in close-up) their borders and the Order's crest (jedi_detail.py)
+        ('harness*', 'leather', .8, 'plates'), ('girth*', 'leather', .8, 'plates'), ('harnessbuckle*', 'trim', .3, 'plates'),
+        ('plate0film', 'armor2', .55, 'edges'), ('plate3film', 'armor2', .35, 'edges'), ('plate2film', 'trim', .7, 'edges'), ('plate1', 'armor2', .3, 'edges'),
     ], 0),
 }
 def ov(y, wd, d, cz=0.0, n=26, e=2.3):
@@ -276,6 +279,9 @@ THIN = 0.7   # every keep share below 1, off the helmet, times this: the whole s
 DONE = []
 for name, (file, look, wanted, suit) in SETS.items():
     src = load(file); src.update(buckets() if name == 'imp' else uniform() if name == 'officer' else robes() if name == 'robe' else {}); made = []; ok = SLOT_OK[look]; TRIM[0] = LEGS.get(name, 1.0)
+    if name == 'robe':      # (a Jedi's tabard lies where the rib plates would: their borders and bolts are left off)
+        rib = BVHTree.FromPolygons(src['ribs'][0]['v'], src['ribs'][0]['f']); q = src['plate3film'][0]
+        q['f'] = [f for f in q['f'] if (rib.find_nearest(sum((q['v'][i] for i in f), Vector()) / len(f))[3] or 0) > .012]
     def pick(n):
         n, _, want = n.partition('@'); c = src.get(n.split(':')[-1])
         if not c: raise SystemExit(f'{file} has no piece {n}')
@@ -370,8 +376,13 @@ HAIR = [('crop', 'hair', .16, 'crop'), ('capfilm', 'hair', .3, 'buzz'), ('swept'
         ('scarfilm', 'scar', .3, 'scar'), ('zabrakfilm', 'tattoo', .3, 'zabrak'), ('mirialanfilm', 'tattoo', .4, 'mirialan'), ('horns', 'horn', .5, 'horns')]
 src = load('hero-jedi.glb')
 skull = cut(src['body'][0], lambda p: p.y > 1.875 and abs(p.x) < 0.125 and (p.y > 1.97 or abs(p.x) < 0.07))
-skull = thin(skull, 0.25, guard); headBvh = BVHTree.FromPolygons(skull['v'], skull['f'])
-made = [('body', 'skin', 'face', cut(skull, lambda p: not lips(p))), ('lips', 'lip', 'face', cut(skull, lips))]
+skull = thin(skull, 0.25, guard)
+# (the skin between the lips is the dark of the mouth: a line when shut, and it stretches open with the jaw)
+sealed = lambda f: (lambda c, j: abs(c.x) < .024 and 2.018 < c.y < 2.045 and c.z > .1 and max(j) - min(j) > .3)(sum((skull['v'][i] for i in f), Vector()) / len(f), [skull['w'][i].get('jaw', 0) for i in f])
+maw = [f for f in skull['f'] if sealed(f)]; skull['f'] = [f for f in skull['f'] if not sealed(f)]
+headBvh = BVHTree.FromPolygons(skull['v'], skull['f'])
+made = [('body', 'skin', 'face', cut(skull, lambda p: not lips(p))), ('lips', 'lip', 'face', cut(skull, lips)),
+        ('maw', 'black', 'face', cut({**skull, 'f': maw, 's': [.12] * len(skull['v'])}, lambda p: True))]
 for s, x in SIDES:
     made += [('eye' + s, 'eyew', 'eye', cap(x, EYE_R - 0.0004, -0.02, [(0.45, 1.0), (1.2, 0.72)])),
              ('iris' + s, 'iris', 'iris', cap(x, EYE_R + 0.0004, -0.02, [(0.2, 0.12), (0.22, 1.7), (0.4, 1.5), (0.46, 0.4)])),
@@ -392,7 +403,9 @@ for name, shape in (('man', lambda p: p), ('woman', womanly)):
         if name == 'woman' and key in ('beard', 'stubble'): continue
         v = [shape(p) for p in q['v']]
         if m[:4] == 'brow' and name == 'woman': mid = sum(v, Vector()) / len(v); v = [Vector((p.x, mid.y + 0.003 + (p.y - mid.y) * 0.72, p.z + 0.001)) for p in v]
-        W = [(lambda j: top4({'jaw': j, 'head': 1 - j}) if j > 0.01 else ({'lids': 1} if 'lids' in w else {'head': 1}))(w.get('jaw', 0)) for w in q['w']]
+        # (the corners of the mouth stay shut as the jaw drops, so it opens round, not as a letterbox)
+        hold = lambda p: 1 - ease(.006, .030, abs(p.x)) * ease(1.998, 2.026, p.y) * ease(.085, .11, p.z)
+        W = [(lambda j: top4({'jaw': j, 'head': 1 - j}) if j > 0.01 else ({'lids': 1} if 'lids' in w else {'head': 1}))(w.get('jaw', 0) * hold(p)) for w, p in zip(q['w'], q['v'])]
         DONE.append((f'{name}__{key}__{m}__{part}', [onto(p) for p in v], q['f'], W, q['s']))
     n = {}
     for (nm, v, f, w, s) in DONE:

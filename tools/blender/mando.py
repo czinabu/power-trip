@@ -268,7 +268,7 @@ def belt():
     add_plate(f'mando__strap__apron__{T}', [(-0.055, 1.19), (0.055, 1.19), (0.043, 1.045, 0.02), (-0.043, 1.045, 0.02)], face_map(1, 0.6), HP, lift=0.010, thick=0.010, bevel=0.005, ink=0.6)
 
 # ================= THE ARMS =================
-def pad_map(s, x, rx=0.110, ry=0.092, rz=0.116, dy=-0.010, dx=-0.022):
+def pad_map(s, x, rx=0.110, ry=0.092, rz=0.116, dy=-0.006, dx=-0.034):
     c = JOINT[f'arm{s}.sh'] + Vector((dx * x, dy, 0)); R = 0.112
     def f(u, v):   # u round the shoulder (0 straight out), v up over it
         a, e = u / R, v / R; d = Vector((math.cos(a) * math.cos(e) * x, math.sin(e), math.sin(a) * math.cos(e)))
@@ -705,8 +705,11 @@ def tidy(q):
     for f in M.f:
         n = (M.v[f[1]] - M.v[f[0]]).cross(M.v[f[2]] - M.v[f[0]])
         for i in f: N[i] += n
-    dirs = [Vector((math.cos(a) * 1.6, math.sin(a) * 1.6, 1)).normalized() for a in (i * math.tau / 6 for i in range(6))]
+    # (looking well to the side too: his chest plates stand off him, and from under the arm you see in behind them)
+    dirs = [Vector((math.cos(a) * k, math.sin(a) * k, 1)).normalized() for k in (1.6, 4.5) for a in (i * math.tau / 8 for i in range(8))]
+    BVE = lambda p: 1.55 < p.y < 1.9 and abs(p.x) > 0.115      # (the vest beside his chest plates)
     def sealed(i):
+        if BVE(M.v[i]): return False
         n = N[i].normalized(); a = n.orthogonal().normalized(); b = n.cross(a); o = M.v[i] - n * 0.004
         # (all under the one plate, well in from its edges: two plates part when he bends, and show what is between them)
         hit = {own[h[2]] if h[0] is not None else -1 for h in (bvh.ray_cast(o, a * d.x + b * d.y + n * d.z, 0.09) for d in dirs)}
@@ -720,6 +723,7 @@ if __name__ == '__main__':
     helmet(); cuirass(); pauldrons(); gauntlets(); legs(); suit = flightsuit(); neck(); cowl()
     chest_kits(); helmet_mods(); signets(); markings()
     fit_head()
+    import mando_detail; mando_detail.detail(globals())
 
     # the unearned and heavier pieces cast no baked shadow: they are not on every Mando
     BASE = {'torso', 'legs', 'cape', ''}

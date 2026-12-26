@@ -3,7 +3,7 @@
 //
 // Each name is the speaker's name as the story's lines write it ('MASTER VAEL', 'THE ARMORER'…). A figure is one of
 //   hero   a hero-model figure (player/model): `as` 'jedi' (robes and a face: Jedi, and anyone in plain clothes) or
-//          'mando' (beskar), dressed by `look` (a partial look: player/model/appearance.js, the customizer's options)
+//          'mando' (beskar; `bare`: the helmet off, the face from look.jedi), dressed by `look` (a partial look: player/model/appearance.js, the customizer's options)
 //   foe    a trooper-model figure (enemies/mesh.js MODELS): `t` { model, color, eye, cloth } and `variant` (4: bare-headed)
 //   boss   the campaign boss's own model (boss/mesh.js): `kind` 'sith' or 'mando'
 // `scale` sizes it (a child is about 0.62), `saber` hangs a hilt at its belt (a Jedi). Someone who also fights beside you
@@ -16,6 +16,7 @@
 // line in a lull (game/onset.js; their words: data/talk.js). Someone on set as a hologram never stays.
 // Names the lines use that aren't here (the hero's 'YOU', a stranger) stay off screen: their lines play over comms.
 
+import { ROOK_LOOK } from './foundling.js';
 import { MARSHAL } from './allies.js';
 import { MAGISTRATE, MARSHAL_BOSS } from './bosses.js';
 
@@ -42,7 +43,7 @@ export const CAST = {
   'KAEL VARR': mando({ parts: { helmet: 'tvisor', cape: 'half' }, palette: { beskar: 0x5f6e45, beskar2: 0x7e4428, suit: 0x3c4230, cloth: 0x7b6b52 } }),
   'SKYE': mando({ parts: { helmet: 'clean', arms: 'bare', cape: 'none' }, palette: { beskar: 0x3e5f8a, beskar2: 0xaab4c0, suit: 0x222b40, accent: 0xd8dde2 }, build: { bulk: 0.92, shoulders: 0.95 } }),
   'BRAKKA': mando({ parts: { helmet: 'crest', arms: 'heavy', cape: 'half' }, palette: { beskar: 0x8a2a26, beskar2: 0x4a4f58, suit: 0x16171a, cloth: 0x1e1d20 }, build: { bulk: 1.12, shoulders: 1.08 } }, { scale: 1.06 }),
-  'ROOK': civ({ parts: { hair: 'short', waist: 'panels' }, palette: { skin: 0xa86b45, hair: 0x3a2414, robe: 0x7b6b52, tabard: 0x8c7656, tunic: 0x9c7d58 }, build: { child: true, head: 1.2, bulk: 0.88, shoulders: 0.88 } }, { scale: 0.62 }),
+  'ROOK': { kind: 'hero', as: 'mando', bare: true, look: ROOK_LOOK, scale: 0.62 },   // (a flight suit, no plate and no helmet yet: data/foundling.js)
   'OSSIK VANE': civ({ parts: { hair: 'short', beard: 'goatee' }, palette: { skin: 0xc58c64, hair: 0x85817c, robe: 0x4a3a2a, tabard: 0x7a5c3e, tunic: 0x6e6a66 }, build: { bulk: 1.08 } }),
   'VX-7': { kind: 'foe', t: { model: 'magna', color: 0x4a5a6a, eye: 0xff4a2a, cloth: 0x2a2e34 }, scale: 1.12, foe: true },
   'THE IRON MAGISTRATE': { kind: 'foe', t: { ...MAGISTRATE.dress }, scale: 1.04 * MAGISTRATE.scale, foe: true, room: 1.4, arm: [-1.45, 0, -0.4] },   // his own beskar, shield and spear, held upright (enemies/mesh.js magistrate)

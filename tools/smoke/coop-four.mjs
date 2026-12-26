@@ -109,6 +109,8 @@ try {
   // the run ends with everybody down: what each of them did is on every screen, the same on all (the one who left isn't
   // waited for), and one guest's thanks to another reaches everyone and is kept by the one it was for (game/commendations.js)
   const left = [host, guests[0], guests[1]];
+  // (it only counts as a shared run after 5 s of the game's clock side by side, which takes minutes on a slow runner)
+  for (const page of left) await waitGame(page, () => [0, 1, 2].every(s => s === GAME.coopNet.slot || GAME.commend.tallyNow().with.get(s) > 5.2), null, { what: 'five seconds in the fight together' });
   // (the last of them falls first, and once the others know it nothing more gets out of that browser until the host's lines are
   // up without it: numbers that come in late have to end in the same lines as the rest)
   const fall = (page) => page.evaluate(() => { setInterval(() => { if (GAME.G.mode === 'play'){ GAME.player.hp = Math.min(GAME.player.hp, 1); GAME.hurtPlayer(999, null, true, false, false, { unblockable: true }); } }, 60); });
@@ -131,7 +133,7 @@ try {
   if ((await Promise.all(left.map(page => page.evaluate(() => (GAME.PROFILE.profileOf().thanks || []).length)))).join() !== '0,0,1') throw new Error('the thanks was kept by somebody else');
   ok = true;
   console.log('ok   co-op four: a host and three guests share a Survival run, see each other, take blows meant for them, drop a guest who leaves, and read what each did at the end');
-} catch(e){ errors.push(e.message); for (const p of browser.contexts().flatMap(c => c.pages())) errors.push(JSON.stringify(await p.evaluate(() => ({ mode: GAME.G.mode, guest: GAME.G.coopGuest, partners: GAME.partnerInfo().all.length, foes: GAME.enemies.length, status: document.getElementById('coopstatus').textContent })).catch(x => x.message))); }
+} catch(e){ errors.push(e.message + ' (at ' + ((e.stack || '').match(/coop-four\.mjs:\d+/) || ['?'])[0] + ')'); for (const p of browser.contexts().flatMap(c => c.pages())) errors.push(JSON.stringify(await p.evaluate(() => ({ mode: GAME.G.mode, guest: GAME.G.coopGuest, partners: GAME.partnerInfo().all.length, foes: GAME.enemies.length, gt: Math.round(GAME.G.gt), down: !!GAME.player.downed, beside: [...GAME.commend.tallyNow().with], sheet: (GAME.commend.lastSheet() || { rows: [] }).rows.map(r => [r.slot, r.k]), box: document.querySelectorAll('#runsummary .cm-box li').length, status: document.getElementById('coopstatus').textContent })).catch(x => x.message))); }
 await browser.close(); server.close?.();
 if (!ok || errors.length){ console.error('FAIL co-op four\n' + errors.join('\n')); process.exit(1); }
 process.exit(0);

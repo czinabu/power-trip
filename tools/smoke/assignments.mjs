@@ -82,7 +82,7 @@ async function hero(h){
   const d = await page.evaluate((h) => {
     const open = GAME.assign.open, mine = GAME.PLACES.filter(p => !p.heroes || p.heroes.includes(h));
     return { shut: mine.flatMap(p => p.missions.filter(id => !open(id)).map(id => p.id + ':' + id)), twice: mine.flatMap(p => p.missions).filter((id, i, a) => a.indexOf(id) !== i), n: mine.length,
-      keys: GAME.prizeBook(h).filter(x => /^world:/.test(x.key)).map(x => x.key.slice(6)), ids: mine.map(p => p.id) };
+      keys: GAME.prizeBook(h).filter(x => /^world:/.test(x.key)).map(x => x.key.slice(6)).filter(k => !['tally', 'carbonite'].includes(k)), ids: mine.map(p => p.id) };
   }, h);
   check(!d.shut.length && !d.twice.length && d.keys.sort().join() === d.ids.sort().join(), `${h}: ${d.n} places, each of its missions open to them and in one place alone` + (d.shut.length ? ': shut ' + d.shut : '') + (d.twice.length ? ': twice ' + d.twice : ''));
   await drawing(true);

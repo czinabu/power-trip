@@ -256,7 +256,8 @@ function putTrim(C, id, color, scale, sides, both){
 const THREAD = { lean: 0.013, deep: 0.024 };
 const _dye = new THREE.Color();
 export function dyeThread(model, col, deep){
-  const off = col == null || (model.look && model.look.jedi.parts.paththread === 'hidden');
+  const J = model.look && model.look.jedi;
+  const off = col == null || (J && (J.parts.paththread === 'hidden' || J.world === 'mustafar'));   // (the EMBER HEM is burnt away there: nothing left to dye)
   if (!off) _dye.setHex(col);
   for (const C of model.cloth || []){
     const u = C.mesh.userData.thread;

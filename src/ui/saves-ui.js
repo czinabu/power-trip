@@ -3,7 +3,8 @@
 
 import { G } from '../state.js';
 import { heroName } from '../game/wardrobe.js';   // (the trooper's rank, as that slot has it)
-import { SLOTS, AUTO, readSlot, writeSlot, deleteSlot, loadSlotProgress, clearProgress, slotSummary, latestRun, clearParked } from '../game/saves.js';
+import { writeSlot, deleteSlot, loadSlotProgress, clearProgress, slotSummary } from '../game/saves.js';
+import { SLOTS, AUTO, readSlot, latestRun, clearParked } from '../game/saved-runs.js';
 import { setHero } from '../player/hero.js';
 import { audioInit, S } from '../audio/sfx.js';
 import { sandboxUnlocked } from '../game/sandbox.js';

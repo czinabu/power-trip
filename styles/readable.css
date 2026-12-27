@@ -61,8 +61,8 @@
 #minimap .mm-n,#minimap .mm-key,#minimap .mm-key kbd{font-size:12px}
 #mercyp em{font-size:12px}
 @media (max-width:1100px),(max-height:700px){ .ab.slot{width:54px;height:54px} .ab.slot .an{font-size:11px;letter-spacing:0} .ab.slot .key,#ab-throw .key{font-size:10.5px} }
-/* a phone on its side: the squad under the run line, and the vitals narrow enough for a subtitle beside them, clear of the crosshair */
-@media (max-height:520px){ #squadhud{bottom:112px} #status{width:200px} .barlabel{letter-spacing:.8px} }
+/* a phone on its side: the vitals narrow enough for a subtitle beside them, clear of the crosshair */
+@media (max-height:520px){ #status{width:200px} .barlabel{letter-spacing:.8px} }
 
 /* ---------- SUBTITLES in play (game/story.js): one solid plate, two short even rows. ui/hud-stage.js sets where and how wide ---------- */
 #comms,#comms.low{width:max-content;max-width:min(calc(820px*var(--sub)),calc(100vw - 32px));padding:.4em .9em .48em;border-radius:5px;box-shadow:none;

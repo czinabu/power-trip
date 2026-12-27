@@ -103,6 +103,7 @@ export const MISSION_MEDALS = {
   'strike-exegol': { bonus: 'squad' },
   'chains-alone': { bonus: 'duel' },
   'academy-vael': { bonus: 'escort' },
+  'after-you':   { bonus: 'squad' },
   meltworks:     { bonus: 'slice' },
   'iron-road':   { bonus: 'chase' },
 };
@@ -149,6 +150,8 @@ export const PAR = {
   liftdoor: 60,                   // to the stack, and what the Captain says there (data/lift-door.js)
   loose: 45,                      // up to the Captain, and what he says (data/no-answer.js)
   word: 25,                       // the last assault waits for you to say so (data/the-word.js)
+  reach: 100,                     // three things to look at on the landing, and the scene at the house (data/after-you.js)
+  ramps: 60,                      // the children go aboard (data/after-you.js)
   corps: 45,                      // the Captain asks what you want to be (data/corps.js): it takes as long as you like
   ramp: 40,                       // the run for the Captain (data/ramp.js)
   snatch: 45,                     // the day it took Rook (data/rook-taken.js): it takes as long as it takes
@@ -182,6 +185,8 @@ function objCost(o, def, S){
     case 'ramp': return PAR.ramp;
     case 'loose': return PAR.loose;
     case 'corps': return PAR.corps;
+    case 'reach': return PAR.reach;
+    case 'ramps': return PAR.ramps;
     case 'word': return PAR.word;
     case 'liftdoor': return PAR.liftdoor;
     case 'ride': return PAR.ride[o.leg];

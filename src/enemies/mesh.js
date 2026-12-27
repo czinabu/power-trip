@@ -23,7 +23,7 @@ import { ACOLYTES, lookById, lookBlade } from '../data/saber-cast.js';
 import { softBody, newRig } from './softbody.js';
 import { buildBeast } from '../beasts/model.js';
 import { gearParts } from '../player/model/gear.js';
-import { wear, hang, lens, dressed, FIT } from './outfit.js';
+import { wear, hang, lens, dressed, FIT, doorLine } from './outfit.js';
 import { FRAME, face, FACES, LID_OPEN, CLONE_FACE, belt, chestDetail, thighDetail, pauldronRims, shoulderBadge, hazard, packTallies, rifleSling, strap } from './detail.js';
 
 const PI = Math.PI;
@@ -295,11 +295,12 @@ function outfitHead(k, t, set, glass, lit = 0.1, part = 'helmet', size = 1){
     k.add(block(0.03, 0.05, 0.04, 0.3), 'black', h, [0.122, 0.13, 0.0], [0, 0.2, 0], { outline: false });
     k.glow(new THREE.BoxGeometry(0.018, 0.018, 0.012), t.eye, h, [0.13, 0.15, 0.024], [0,0,0], { tag: 'eye' });
     const g = k.group(k.bone('gearL', k.body, [-0.2, 1.02, 0.06]), [-0.07, -0.2, 0.02], [0.2, -1.1, 0.15]);
-    hang(k, set, part, g);
+    hang(k, set, part, g); if (t.door && set === 'clone') k.add(doorLine(), 'door', g, [0, 0, 0], [0, 0, 0], { outline: false });
     return hb;
   }
   const G = lens(set, glass);
   k.glow(G.geo, t.eye, hb, [G.at[0] * size, G.at[1] * size, G.at[2] * size + 0.003], [0,0,0], { tag: 'eye', opacity: lit, scale: size });
+  if (t.door && set === 'clone') k.add(doorLine(), 'door', hb, [0, 0, 0], [0, 0, 0], { outline: false });   // (one of the Doorkeepers: data/battalion.js)
   return hb;
 }
 
@@ -889,7 +890,8 @@ function longHold(k, w, staff, right, left){
   holdArm(k, w, 1, staff, right.at, right.axis, { rx: 0.03, slot: 'offArmR', twist: 0.2, live: ['gripR', 'elbowR', 'handR'] });
   return holdArm(k, w, -1, staff, left.at, left.axis, { rx: 0.032, slot: 'offArm', twist: -0.2, live: ['gripL', 'elbowL', 'handL'] });
 }
-// the disruptor rifle, pronged at the muzzle: a spear up close, a rifle from afar
+// the disruptor rifle, pronged at the muzzle: a spear up close, a rifle from afar. A gun would be cut in two by a lightsaber,
+// so its barrel is sleeved in beskar and a beskar blade runs under it, back past the grip: that is what turns a blade
 function disruptorSpear(k, t, w){
   const st = k.slot('staff', k.root, [0.5, 1.5, 0.2], [0.3, 0, 0.5]);
   longHold(k, w, st, { at: [0, -0.3, 0], axis: [0, -1, 0] }, { at: [0, 0.22, 0], axis: [0, 1, 0] });
@@ -899,6 +901,9 @@ function disruptorSpear(k, t, w){
     k.add(loft([{ y:0, w:0.05, d:0.05 }, { y:0.55, w:0.042, d:0.042 }], ngon(8, PI/8)), 'gun', g, [0, 0.11, 0.36], [PI/2, 0, 0]);
   }
   for (const s of [-1, 1]) k.add(shard(0.022, 0.24, 0.022), 'metal', g, [0.03*s, 0.11, 1.0], [PI/2, 0, 0]);   // the prongs
+  k.add(loft([{ y:0, w:0.082, d:0.082 }, { y:0.62, w:0.07, d:0.07 }], ngon(6)), 'metal', g, [0, 0.11, 0.34], [PI/2, 0, 0]);   // the sleeve...
+  for (const z of [0.36, 0.62, 0.9]) k.add(loft([{ y:0, w:0.1, d:0.1 }, { y:0.035, w:0.1, d:0.1 }], ngon(6)), 'armor', g, [0, 0.11, z], [PI/2, 0, 0], { outline: false });   // ...and its bands
+  k.add(plate([[-0.03,0],[0.035,0],[0.045,1.2],[0,1.42],[-0.03,1.28]], 0.022, 0.006), 'metal', g, [0, 0.03, -0.2], [PI/2, PI/2, 0]);   // the blade under it
   k.glow(new THREE.SphereGeometry(0.05, 8, 6), 0x7fe0ff, g, [0, 0.11, 0.98], [0,0,0], { opacity: 0.6 });
   k.live(new THREE.Object3D(), g, 'muzzleR').position.set(0, 0.11, 1.08);
 }
@@ -1576,7 +1581,7 @@ export function buildEnemyMesh(t, o = {}){
   const look = t.model === 'acolyte' ? (o.look && lookById(o.look)) || ACOLYTES[(fi < 0 ? 0 : fi) % ACOLYTES.length] : null;
   const carry = L.bare && ((t.bare && typeof t.bare === 'string' && t.bare) || (FOE_LOOKS[t.model] && FOE_LOOKS[t.model].carry) || BARE[t.model]);
   const id = (t.weapon === 'none' ? 'empty:' : '') + (t.unslung ? 'unslung:' : '') + (look ? 'saber:' + (o.look && lookById(o.look) ? o.look : 'acolyte' + fi) + ':' + t.color.toString(16) + ':' + t.eye.toString(16)
-    : t.model + heldKey(t) + ':' + t.color.toString(16) + ':' + t.eye.toString(16) + (t.cloth != null ? ':' + t.cloth.toString(16) : '') + lookKey(L));   // (empty: a prisoner's hands, game/bounty-quarry.js)
+    : t.model + heldKey(t) + ':' + t.color.toString(16) + ':' + t.eye.toString(16) + (t.cloth != null ? ':' + t.cloth.toString(16) : '') + (t.door ? ':door' : '') + (t.bare && t.face ? ':' + JSON.stringify(t.face) : '') + lookKey(L));   // (empty: a prisoner's hands, game/bounty-quarry.js)
   const pal = look ? lookPalette(look) : null;
   if (pal && !(o.look && lookById(o.look))){   // the rank and file keep their type's colours (deeper: black robes, not grey plate), unless their face's look names its own
     const own = look.colors || {};
@@ -1599,7 +1604,7 @@ export function buildEnemyMesh(t, o = {}){
     softBody(k);
   }, {
     armor: t.color, armor2: shade(t.color, 0.62), shield: shade(t.color, 1.15), ...plateOf(t), ...(SURFACE[t.model] === PLASTOID && dressed('clone') ? {} : { cloth: t.cloth ?? 0x3f382e }), mark: markColor(t.color),
-    kitcloth: kitCloth(t.color), rag: t.rag ?? 0x5a2c22, gold: { c: t.trim ?? 0xc9a040, r: 0.35, m: 0.8 },
+    kitcloth: kitCloth(t.color), rag: t.rag ?? 0x5a2c22, door: 0xf4c02c, gold: { c: t.trim ?? 0xc9a040, r: 0.35, m: 0.8 },
     ...(t.suit != null ? { suit: t.suit } : {}),
     ...(F ? { skin: F.skin, hair: F.hair, beard: F.hair } : {}),
     ...(pal || {}),
@@ -1620,6 +1625,7 @@ export function buildEnemyMesh(t, o = {}){
   if (baked.sheets) attachCapes(vis.userData, vis, baked.sheets);
   const u = g.userData = vis.userData;
   u.armSwing = ARM_SWING[t.model] || (bladed(t) ? ARM_SWING.purge : null) || ARM_SWING[t.weapon] || null;
+  u.held = t.weapon;   // what this model really holds (player/jedi/clash.js foeBlade)
   u.model = t.model;   // its stance (enemies/upper.js STANCE), its voice (audio/voices.js) and what it's made of (audio/hits.js)
   u.fem = !!L.fem; u.bareHead = !!L.bare;
   u.soft = true;       // one continuous body: the trunk can bend further without opening a seam (enemies/upper.js BEND)

@@ -20,6 +20,7 @@ try {
   for (const t0 = Date.now(); Date.now() - t0 < 100e3;){
     need(!(await pair.guest.evaluate(() => C.asked())), 'the guest is asked for the host\'s hand');
     if (await pair.host.evaluate(() => { if (!C.asked() || C.t > performance.now()) return false; C.t = performance.now() + 900; C.F('keydown'); C.F('keyup'); return true; })) asked++;
+    if (process.env.DBG) console.log(await pair.host.evaluate(() => JSON.stringify([C.H().id, C.H().i, C.H().t, (C.H().P||{beats:[]}).beats[C.H().i]?.ask, !!document.querySelector('#handp.on'), GAME.work().at, GAME.G.mode, GAME.G.paused])));
     if (!(await pair.host.evaluate(() => C.H().id))) break; await pair.host.waitForTimeout(80);
   }
   need(asked > 0, 'the host is never asked'); await both('!C.H().id && !GAME.shared.handsFull && !GAME.player.kneel', 15, 'it ending'); await both('GAME.missionState().i === 1', 40, 'the mission going on');

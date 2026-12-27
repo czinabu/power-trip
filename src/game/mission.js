@@ -119,6 +119,7 @@ import { routePlan } from '../world/routes.js';
 import { chapterCharge } from '../ui/assignments-ui.js';
 import { makeGuardian, stepGuardian, dropGuardian, guardianWire } from '../allies/guardian.js';
 import { dockDue, playDock, dockOn } from './dock.js';
+import { REACH_KIND, RAMPS_KIND, bindAfterYou, updateAfterYou, clearAfterYou, skipAfterYou, afterYouSpot, afterYouFrac } from './after-you.js';
 
 const RED = 0xff4a3a, GREEN = 0x7bffae;
 const M = { on: false, def: null, i: 0, o: null, s: null, markers: [], props: [], fx: [], panelT: 0, waitT: 0, endT: 0, won: false, over: false,
@@ -184,7 +185,7 @@ export function startMission(id = 'refuge', fromObjective = 0, guest = false, op
   if (def.quarry) placeQuarry(def.objectives[fromObjective], fromObjective);
   if (def.escort) placeVip(fromObjective);
   // a STRIKE TEAM mission: the squad forms up beside the hero (allies/squad.js), and the wider battle rages past the walls
-  if (def.squad) spawnSquad(def.squadCap ? Math.max(0, def.squadCap - allies.length) : def.squad, st);   // (a capped squad counts the trooper's own, already called in)
+  if (def.squad && fromObjective >= (def.squadFrom || 0)) spawnSquad(def.squadCap ? Math.max(0, def.squadCap - allies.length) : def.squad, st);   // (a capped squad counts the trooper's own, already called in)
   // a story's guest fighters for the chapter (the Jedi's Jakku: the Mandalorian after the same cores), beside the squad
   // (one who `leaves` part-way is not back for a retry past that: game/onset.js sees them off)
   if (ch && ch.guests) ch.guests.filter(d => !(d.joins && fromObjective < d.joins.at)).filter(d => !(ch.leaves && ch.leaves.who === d.name && fromObjective >= ch.leaves.at)).forEach((d, i) => addSquadmate(d.post ? { x: d.post[0], z: d.post[1] } : st && { x: st[0] + (i % 2 ? 2.2 : -2.2), z: st[1] - 1.5 }, { def: d, cap: 99 }));
@@ -202,12 +203,13 @@ export function startMission(id = 'refuge', fromObjective = 0, guest = false, op
   setObjectiveHud({ kicker: M.kick, title: forHero(def.objectives[fromObjective]).title, status: 'STAND READY', frac: null });
 }
 // the two armies of a moving front (game/front.js) are on the field from the first moment, and yours is still there after it
-const frontAt = () => M.def.objectives.findIndex(o => o.kind === 'front');
-const menAt = (i) => Math.max(0, M.def.objectives[i].men ?? i - frontAt() - 1);   // which of its posts they are at for objective i (data/front.js garrison)
+// (a mission may have two of them: the one it is at, or came to last)
+const frontAt = (i = M.i) => { let at = -1; M.def.objectives.forEach((o, k) => { if (o.kind === 'front' && (at < 0 || k <= i)) at = k; }); return at; };
+const menAt = (i) => Math.max(0, M.def.objectives[i].men ?? i - frontAt(i) - 1);   // which of its posts they are at for objective i (data/front.js garrison)
 const swarmed = () => M.def.twist === 'swarm' ? 2 : 0;   // (an arcade contract's SWARM: more of them to a row)
 function frontUp(i){
-  const at = frontAt();
-  if (at >= 0) setupFront(M.def.objectives[at].map, i <= at ? 'front' : 'after', true, i > at ? menAt(i) : 0, swarmed());
+  const at = frontAt(i);
+  if (at >= 0 && !(i < at && M.def.objectives[at].later)) setupFront(M.def.objectives[at].map, i <= at ? 'front' : 'after', true, i > at ? menAt(i) : 0, swarmed());
 }
 export function startCoopMission(id){ startMission(id, 0, true); }
 /* THE DUEL'S SECOND HALF IS A CHECKPOINT — fall after a duel foe's rage and the retry begins it already raged, at its
@@ -240,7 +242,7 @@ function clearMission(){
   clearSnatch();
   clearFinding();
   clearTrail();
-  clearTrooperStory(); clearReturns();
+  clearTrooperStory(); clearReturns(); clearAfterYou();
   clearEndings();
   clearFront(); clearHeavyDoor();
   clearRide();
@@ -1068,6 +1070,11 @@ bindFinding({ mark(m){ M.markers.push(m); return m; }, kick: () => M.kick, voice
 KINDS.snatch = SNATCH_KIND;
 // VAEL SHUTS THE DOOR (game/last-ship.js): the run to the last ship at the Ember Academy
 KINDS.lastship = LAST_KIND;
+// AFTER YOU (game/after-you.js): the search of the landing, and what happens at the ramp when it is won
+KINDS.reach = REACH_KIND; KINDS.ramps = RAMPS_KIND;
+bindAfterYou({ mark(m){ M.markers.push(m); return m; }, unmark(m){ removeMarker(m); M.markers = M.markers.filter(k => k !== m); }, kick: () => M.kick, color: () => heroKey(MISSION_COLOR), lift: () => { if (shared.refugeShip) liftOff(); }, gone: () => shipGone(),
+  // the men take the wall, and two of them you (once the scene at the door is over)
+  muster(){ if (M.guest) return; frontUp(M.i + 1); const [x, z] = M.def.objectives[M.i + 1].start; if (!allies.some(a => !a.net)) spawnSquad(M.def.squad, [x, z]); } });
 bindLastShip({ dropKids(){ if (M.vip && M.vip.g) M.vip.g.visible = M.vip.tag.visible = false; }, mark(m){ M.markers.push(m); return m; }, unmark(m){ removeMarker(m); M.markers = M.markers.filter(k => k !== m); }, kick: () => M.kick, color: () => heroKey(MISSION_COLOR) });
 // THE ARC TROOPER'S STORY (game/trooper-story.js): the pieces of it that are played on the field
 Object.assign(KINDS, TROOPER_KINDS);
@@ -1806,6 +1813,7 @@ function objectiveFrac(o, s){
     case 'front': return frontFrac();
     case 'heavydoor': case 'relay': return underFrac(o, s);
     case 'knock': case 'stroll': return findingFrac(o, s);
+    case 'reach': case 'ramps': return afterYouFrac(o);
     case 'snatch': return snatchFrac();
     case 'brothers': case 'ramp': case 'loose': case 'corps': case 'word': case 'liftdoor': return trooperFrac(o);
     case 'ride': return rideFrac(o, s);
@@ -1880,6 +1888,7 @@ function nextSpot(o){
     case 'heavydoor': case 'relay': return o.at;
     case 'knock': case 'stroll': return findingSpot(o);
     case 'lastship': return lastShipSpot();
+    case 'reach': case 'ramps': return afterYouSpot(o);
     case 'brothers': case 'ramp': case 'loose': case 'corps': case 'word': case 'liftdoor': return trooperSpot(o);
     case 'pursuit': { const q = M.quarry ? M.quarry.g.position : M.net && M.net.q ? { x: M.net.q[0], z: M.net.q[2] } : null; return q ? [q.x, q.z] : null; }
   }
@@ -1978,6 +1987,7 @@ function updateMissionHost(dt){
   updateFinding(dt, M.def, M.i, M.s, !!M.o, false);
   updateSnatch(dt, false);
   updateTrooperStory(dt, M.def, M.i, !!M.o, false);
+  updateAfterYou(dt, M.def, M.i);
   updateReturns(dt, M.def, M.i, !!M.o, false);   // (a choice from an earlier chapter: game/returns.js)
   updateTrail(dt, false);   // (it goes on after the last objective: what he left there is for the quiet: game/aftermath.js)
   if (M.panelT > 0 && (M.panelT -= dt) <= 0) hidePanel();
@@ -2037,6 +2047,7 @@ export function skipObjective(){
   else if (M.o.kind === 'walker'){ walkerSkip(); completeObjective(); }   // it lies where it stood, a wreck
   else if (M.o.kind === 'lastship'){ clearInHand(); completeObjective(); }
   else if (skipTrooperStory(M.o.kind)) completeObjective();
+  else if (skipAfterYou(M.o.kind)) completeObjective();
   else if (M.o.kind === 'snatch'){ clearSnatch(); clearFinding(); completeObjective(); }   // (it has gone, and him with it)
   else completeObjective();
   return true;
@@ -2175,7 +2186,7 @@ export function coopMissionSync(ms){
     endTwist(true);
     endInfiltrate();
     clearWalker();
-    clearFront(); clearEndings(); clearSnatch(); clearFinding(); clearTrail(); clearTrooperStory(); clearReturns(); clearRide(); clearJourney(); journeyPlace();   // (a journey's places are far apart: this hero goes back to where the leg starts too)
+    clearFront(); clearEndings(); clearSnatch(); clearFinding(); clearTrail(); clearTrooperStory(); clearReturns(); clearAfterYou(); clearRide(); clearJourney(); journeyPlace();   // (a journey's places are far apart: this hero goes back to where the leg starts too)
   }
   if (ms.i !== M.i){
     const handed = M.i >= 0 && ms.i === M.i + 1;
@@ -2242,6 +2253,7 @@ function updateMissionGuest(dt){
   updateFinding(dt, M.def, Math.max(0, M.i), null, false, true);
   updateSnatch(dt, true);
   updateTrooperStory(dt, M.def, Math.max(0, M.i), !!M.o, true);
+  updateAfterYou(dt, M.def, Math.max(0, M.i));
   updateReturns(dt, M.def, Math.max(0, M.i), !!M.o, true);
   updateTrail(dt, true);
   guestEvacuees(ms, dt);

@@ -33,7 +33,7 @@ import { diffDmgMul, diffWindow } from '../data/difficulty.js';
 import { masteryXp } from '../game/progression.js';
 import { DUEL } from '../data/duel.js';
 import { startLock, lockKindAt, skilled, addPosture, perfectFor } from '../enemies/duel.js';
-import { contactPoint, parryContact, recoilSwing, knockWeapon, formWeight, theirSparks } from './jedi/clash.js';
+import { contactPoint, parryContact, recoilSwing, knockWeapon, formWeight, theirSparks, meetsWeapon } from './jedi/clash.js';
 import { mandoCatch } from './mando/melee.js';
 import { tutEvent } from '../game/tutor-bus.js';
 import { mandoGuarding, beskarBlock, beskarCrushed, beskarTurn } from './mando/weapons.js';
@@ -223,7 +223,7 @@ export function hurtPlayer(dmg, fromPos, silent, melee, chip, opts){
   if (melee && fromPos && !silent && !(opts && opts.noClash) && player.swing && !player.swing.recoil && !player.fin && player.atkT > 0 && (!isGunner() || player.weapon === 'darksaber')){
     const k = player.swing.t / player.swing.dur, C = CFG.player.clash;
     TMP.subVectors(fromPos, playerPos()); TMP.y = 0;
-    if (k >= C.from && k <= C.to && TMP.lengthSq() > 0.001 && TMP.normalize().dot(fwd()) > 0.2 && bladeClash(fromPos)) return 'clashed';
+    if (k >= C.from && k <= C.to && TMP.lengthSq() > 0.001 && TMP.normalize().dot(fwd()) > 0.2 && meetsWeapon(opts && opts.by) && bladeClash(fromPos)) return 'clashed';   // (a brute's maul: only its head stops a saber)
   }
   // perched on high ground — a grounded melee attacker simply can't reach up to you
   if (melee && fromPos && playerPos().y - fromPos.y > MELEE_REACH_UP){

@@ -16,12 +16,12 @@
 
 import * as THREE from 'three';
 import { scene, camera } from '../engine/renderer.js';
-import { G, enemies, solids, shared, heroKey, isGunner, isMando } from '../state.js';
+import { G, enemies, solids, shared, heroKey, isGunner, isMando, isTrooper } from '../state.js';
 import { V3, clamp, rand } from '../utils.js';
 import { qualityLevel } from '../engine/quality.js';
 import { players, targetable } from '../player/players.js';
 import { playerPos } from '../player/helpers.js';
-import { FRONT as F, FRONTS, FRONT_WORDS as T } from '../data/front.js';
+import { FRONT as F, FRONTS, FRONT_LOOKS, FRONT_WORDS as T } from '../data/front.js';
 import { SQUAD } from '../data/allies.js';
 import { ENEMY_TYPES } from '../data/enemies.js';
 import { foeType } from '../enemies/look.js';
@@ -340,15 +340,21 @@ function mark(b, on){
 function stepBack(s, b, dt){
   const front = b.line === s.k && s.ph === 'hold';
   if (b.nest) b.nest.step(dt);
-  if (b.st === 'wait'){ if (W.host && W.stage === 'front' && b.line <= s.k + 1 && (b.line === s.k || nearestHero(b.x, b.z) < F.wake)) wakeBack(b); return; }
+  if (b.st === 'wait'){ if (b.rest > 0){ b.rest -= dt; return; } if (W.host && W.stage === 'front' && b.line <= s.k + 1 && (b.line === s.k || nearestHero(b.x, b.z) < F.wake)) wakeBack(b); return; }
   if (b.st !== 'up') return;
   if (W.host){
-    if (!b.e || b.e.dead || b.e.converted || !enemies.includes(b.e)){ downBack(b); if (front) breakRow(s, 'back'); return; }
+    if (!b.e || b.e.dead || b.e.converted || !enemies.includes(b.e)){ downBack(b); if (front && !(HOLD() && HOLD().relief && nextOne(s, b))) breakRow(s, 'back'); return; }
     const p = b.e.group.position;
     if (b.m) b.m.position.set(p.x, p.y, p.z);
     if (b.nest && b.e.line){ b.nest.turn(b.e.line.gun.yaw); if (b.e.line.gun.kick){ b.e.line.gun.kick = 0; b.nest.kick(); } b.nest.settle(!!b.e.line.gun.on); }
     if (b.light && !b.e.line.free) b.light.at(p.x, p.z);
   }
+}
+// a line held against many (data/front.js `relief`): with him down there is one attack fewer to come, and a wait until somebody takes his place
+function nextOne(s, b){
+  if (s.left > 0) s.left--;
+  if (s.left <= 0 && !s.push) return false;
+  b.st = 'wait'; b.rest = s.left > 0 ? HOLD().relief : 1e9; b.e = null; S.reward(1); showBanner('', T.hold.sent(s.name, s.left), 2.2); return true;
 }
 function downBack(b){
   if (b.st === 'down') return;
@@ -564,7 +570,7 @@ function stepPush(s, dt){
     cry(s, T.cries.hold, '#ffe27a');
     return;
   }
-  const near = nearRow(s) < P.near, kept = !!s.guard, mates = kept ? P.squad : squadIn(s.xc, W.D.ours[s.k], (s.x[1] - s.x[0]) / 2 + 4);
+  const near = nearRow(s) < ((HOLD() && HOLD().near) || P.near), kept = !!s.guard, mates = kept ? P.squad : squadIn(s.xc, W.D.ours[s.k], (s.x[1] - s.x[0]) / 2 + 4);
   if (!near && Q.ph !== 'gather') squadWanted(s.xc, W.D.ours[s.k], 4);
   Q.there = near || mates >= P.squad;
   if (L.length <= P.beat){
@@ -635,12 +641,13 @@ export function frontSnap(){
   if (!W.on || !W.host) return undefined;
   const f = [];   // theirs, the ones who are only figures: number, place, which way, doing what
   for (const m of W.men) if (m.side === THEIRS && !m.e) f.push(m.n, m.sec, n1(m.x), n1(m.z), n1(m.yaw), m.st === 'run' && m.wait > 0 ? 1 : Math.max(0, ST.indexOf(m.st)) + (m.slot && m.slot.stand ? 10 : 0));
-  return { a: W.stage === 'front' ? 0 : 1, p: W.post, c: W.fin ? (W.fin.go ? 2 : 1) : 0, f,
+  return { m: W.map, a: W.stage === 'front' ? 0 : 1, p: W.post, c: W.fin ? (W.fin.go ? 2 : 1) : 0, f,
     s: W.sec.map(s => { const g = s.backs.find(b => b.nest && b.st === 'up' && b.e && b.e.line && b.e.line.gun); return [s.k, PH.indexOf(s.ph), s.push ? QP.indexOf(s.push.ph) : 0, s.push && s.push.there ? 1 : 0, s.backs.map(b => BS.indexOf(b.st)).join(''), g ? n1(g.e.line.gun.yaw) : 0, g && g.e.line.gun.on ? 1 : 0]; }) };
 }
 export function frontSync(w, map, more = 0){
   if (!w){ if (W.on && !W.host) clearFront(); return; }
-  if (!W.on) setupFront(map, w.a ? 'after' : 'front', false, w.p, more);
+  if (W.on && !W.host && w.m && w.m !== W.map) clearFront();   // (the next front of a mission that has two)
+  if (!W.on) setupFront(w.m || map, w.a ? 'after' : 'front', false, w.p, more);
   if (W.host) return;
   if (w.a && W.stage === 'front') won();
   W.post = w.p;
@@ -776,8 +783,8 @@ function garrison(dt){
    SETTING IT UP, AND TAKING IT DOWN
    ============================================================ */
 function beginLook(){
-  const r = heroKey(SQUAD.roster)[0];
-  W.look = { t: { model: r.model, color: r.color, eye: r.eye, cloth: r.cloth, scale: r.scale || 1, ranged: true, weapon: r.weapon }, key: r.model + r.color };
+  const r = heroKey(SQUAD.roster)[0], L = isMando() ? {} : isTrooper() && !W.D.look ? {} : FRONT_LOOKS[W.D.look || 'legion'];
+  W.look = { t: { model: r.model, color: r.color, eye: r.eye, cloth: L.cloth ?? r.cloth, scale: r.scale || 1, ranged: true, weapon: r.weapon, door: !!L.door }, flag: L.flag, key: r.model + r.color };
   FIRE[YOURS] = isMando() ? 0xffa040 : 0x4aa8ff;
 }
 // map: a key of FRONTS · stage: 'front', or 'after' (it is already won: a retry from further along, `post` objectives past it)
@@ -786,7 +793,7 @@ export function setupFront(map, stage = 'front', host = true, post = 0, more = 0
   clearFront();
   const D = FRONTS[map];
   if (!D) return false;
-  Object.assign(W, { on: true, host, D, stage, wait: null, running: false, gt: 0, pushT: D.hold ? D.hold.first : F.push.first, fin: null, told: false, post, more, pushes: 0, aimed: null, sec: [], men: [], anchors: [] });
+  Object.assign(W, { on: true, host, D, map, stage, wait: null, running: false, gt: 0, pushT: D.hold ? D.hold.first : F.push.first, fin: null, told: false, post, more, pushes: 0, aimed: null, sec: [], men: [], anchors: [] });
   beginLook(); battleOnField(true);
   const f = few(), dz = D.ahead, men = most(), behind = N_().behind, cap = [Math.round((men[0] + 5) * 3 * f) + 12, Math.round((men[1] + behind + 4 + more * 2) * 3 * f) + 12];
   W.places = [YOURS, THEIRS].map(side => D.stretches.map(s => (side ? D.theirs : D.ours).map((z, k) => placesOn(z, s.x[0], s.x[1], k === D.ours.length - 1 && !side ? (D.men ? D.men.charge : F.charge.men) : men[side] + (side ? more : 0), side ? -dz : dz))));
@@ -794,7 +801,7 @@ export function setupFront(map, stage = 'front', host = true, post = 0, more = 0
   if (D.hold) W.places[YOURS][D.need] = W.places[YOURS][D.hold.from];   // (held is held: they stay where they are)
   const from = D.hold ? D.hold.from : 0;   // (the line it begins on)
   for (let i = 0; i < 4; i++){ const a = new THREE.Object3D(); scene.add(a); W.anchors.push(a); }
-  const flagOf = isMando() ? [0xb8682a, 0xf1e2c0, 'mando'] : [0x2f6fd0, 0xf2f4f8, 'legion'];
+  const flagOf = isMando() ? [0xb8682a, 0xf1e2c0, 'mando'] : W.look.flag || [0x2f6fd0, 0xf2f4f8, 'legion'];
   D.stretches.forEach((d, i) => {
     const s = { i, name: d.name, x: d.x, xc: (d.x[0] + d.x[1]) / 2, k: 0, ph: 'hold', t: 0, at: 0, left: D.hold ? D.hold.pushes : 0, pool: F.pool, owed: 0, refT: 2, refO: 2, loss: [rand(4, 8), rand(3, 7)], flankT: 0, push: null, cheer: 0, post: -1 };
     s.backs = D.back.map((L, k) => { const q = L[i], [x, z] = placed(q.at); return { kind: q.kind, guard: q.guard, x, z, yaw: dz > 0 ? Math.PI : 0, sec: i, line: k, st: stage === 'front' && k >= from ? 'wait' : 'down', e: null, nest: null, light: null, m: null }; });
@@ -856,7 +863,7 @@ export const FRONT_KIND = {
   begin(o, s){ if (!W.on || W.stage !== 'front') setupFront(o.map); W.running = true; s.saidAt = 1.2; },
   update(o, s, dt){
     if (!W.on) return true;
-    if (s.saidAt > 0 && (s.saidAt -= dt) <= 0 && !W.told){ W.told = true; const w = heroKey(T_('first')); showBanner(w[0], w[1], 4.2, { kicker: 'THE FRONT' }); }
+    if (s.saidAt > 0 && (s.saidAt -= dt) <= 0 && !W.told){ W.told = true; const w = heroKey(T_('first')) || heroKey(T.first); showBanner(w[0], w[1], 4.2, { kicker: 'THE FRONT' }); }
     const P = W.sec.find(q => q.push && !q.push.there) || W.sec.find(q => q.push), H = { ...T.hud, ...(HOLD() ? T.hold.hud : null), ...(W.D.words ? W.D.words.hud : null) }; let status, warn = false;
     if (W.fin) status = H.charge;
     else if (HOLD() && !P){ const lost = W.sec.find(q => q.k < HOLD().from); status = lost ? lost.ph === 'hold' ? H.lost(lost.name) : H.wait : H.next(W.sec.reduce((n, q) => n + (q.k < W.D.need ? q.left : 0), 0)); warn = !!lost; }

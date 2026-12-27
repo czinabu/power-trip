@@ -35,6 +35,8 @@
     "smoke:blade-meets": "node tools/smoke/blade-meets.mjs",
     "smoke:coop-allies": "node tools/smoke/coop-allies.mjs",
     "smoke:battalion": "node tools/smoke/battalion.mjs",
+    "smoke:after-you": "node tools/smoke/after-you.mjs",
+    "smoke:coop-after-you": "node tools/smoke/coop-after-you.mjs",
     "smoke:coop-battalion": "node tools/smoke/coop-battalion.mjs",
     "smoke:padawan": "node tools/smoke/padawan-duel.mjs",
     "smoke:tavi": "node tools/smoke/tavi.mjs",

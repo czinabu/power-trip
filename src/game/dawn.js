@@ -27,7 +27,7 @@ import { groundAt } from '../world/collision.js';
 import { freezePicture, cutTo, templeDoors } from '../world/doorway.js';
 import { swingGate, gateSpots } from '../world/pilgrim-gate.js';
 import { clearSquad } from '../allies/squad.js';
-import { heroCut, heroDeflect } from '../allies/hero-ally.js';
+import { heroDeflect } from '../allies/hero-ally.js';
 import { bringMate, mate, sendOff } from '../allies/company.js';
 import { dropFinale, dropFinalePuppet } from '../boss/finale.js';
 import { removeEnemy } from '../enemies/cleanup.js';
@@ -56,7 +56,7 @@ import { inFrame, lensTo } from './beats.js';
 import { holdHero, freeHero } from './held.js';
 import { getUp } from './revive.js';
 import { answer } from './choices.js';
-import { makeFigure, heroFigure, stepFigure, dropFigure } from './cast.js';
+import { makeFigure, heroFigure, stepFigure, dropFigure, drawBlade } from './cast.js';
 import { sceneBook, playInHand, inHand } from './in-hand.js';
 import { tell, onTold, follows as led } from './story-wire.js';
 import { DAWN as D, DAWN_LEVEL } from '../data/dawn.js';
@@ -85,7 +85,7 @@ const over = () => G.mode === 'menu' || G.hub || H.st > CUT && shared.arenaGroup
 export function clearDawn(){
   W = null; if (!H.st) return;
   if (H.mk) removeMarker(H.mk); if (H.C) H.C.drop(); dropHilt(); sendOff(ILSA_FIGHTS.name);
-  if (H.held){ player.touch = null; freeHero(); } cutTo(); moveOnHint(null); dropComms(TAG); G.calm = false; caption(false); Object.assign(H, FRESH());
+  if (H.held){ player.touch = null; freeHero(); } player.pose = null; cutTo(); moveOnHint(null); dropComms(TAG); G.calm = false; caption(false); Object.assign(H, FRESH());
 }
 function go(st){
   if (H.mk){ removeMarker(H.mk); H.mk = null; }
@@ -147,8 +147,8 @@ function runAt(t, R){   // the two poses it is between at t, and how far
   let was = 'guard', now = 'guard', k = 1; for (const [t0, p, d] of K) if (t >= t0){ was = now; now = p; k = smooth((t - t0) / d); }
   return [was, now, k];
 }
-function posed(F, a, b, k, wob = 0){
-  const R = F.target.rig, A = POSES[a], B = POSES[b], v = (i) => A[i] + (B[i] - A[i]) * k;
+function posed(R, a, b, k, wob = 0){
+  const A = POSES[a], B = POSES[b], v = (i) => A[i] + (B[i] - A[i]) * k;
   R.armR.sh.rotation.set(v(0) + wob, v(1), v(2)); R.armR.el.rotation.set(v(3), 0, 0); R.armL.sh.rotation.set(v(4) + wob, v(5), v(6)); R.armL.el.rotation.set(v(7), 0, 0);
   R.torso.rotation.set(v(9), v(8), 0);
 }
@@ -158,12 +158,12 @@ function company(gate){
   C.seeds.forEach((seed, i) => {
     if (low && i >= C.more) return; const look = FOLK_LOOKS.pupil, child = i === C.pell ? CHILDREN.pell : i === C.early ? CHILDREN.joss : null, target = heroFigure(child ? { ...folkFigure('pupil', 0), look: { jedi: child.look } } : folkFigure('pupil', seed));
     const F = { name: child ? child.who : '', g: target.group, target, kind: 'hero', own: true, scale: look.scale, walk: null, talk: false, look: null, t: seed * 1.7 + i, gest: 0, turn: 0, sort: 'pupil', seed, child: true, busy: true };
-    F.g.scale.setScalar(F.scale * (child ? child.size : 0.94 + (i * 7 % 5) * 0.035)); const hilt = target.saberHand; if (hilt){ hilt.visible = true; if (target.blade) target.blade.blade.visible = target.blade.glow.visible = true; }
+    F.g.scale.setScalar(F.scale * (child ? child.size : 0.94 + (i * 7 % 5) * 0.035)); F.grip = { L: 1, R: 1 }; drawBlade(target, true);
     put(F, C.rows[i], Math.PI); scene.add(F.g); F.g.userData.noBake = true; stepFigure(F, 1 / 60); F.target.vis.updateWorldMatrix(true, true); settleCloth(F.target, 1);
     kids.push({ F, i, lag: i === C.early ? 0 : 0.03 + (i * 37 % 11) * 0.012 });
   });
   const teacher = makeFigure(D.teacher[H.way], H.A.x, H.A.z, H.A.yaw, { scene: true });
-  if (teacher && teacher.target){ teacher.busy = true; const h = teacher.target.saberHand; if (h){ h.visible = true; const b = teacher.target.blade; if (b) b.blade.visible = b.glow.visible = true; } }
+  if (teacher && teacher.target){ teacher.busy = true; teacher.grip = { L: 1, R: 1 }; drawBlade(teacher.target, true); }
   for (const q of D.walk.folk){
     const say = q.teacher ? q[H.way] : q[[answer(q.by), q.and && answer(q.and)].filter(Boolean).join('-')]; if (say == null) continue;
     let F = teacher; if (!q.teacher){
@@ -188,14 +188,21 @@ function company(gate){
       }
       for (const { F, i, lag } of kids){
         F.talk = S && S.speaker === (F.name || '-'); F.look = null; stepFigure(F, dt); const wob = Math.sin(G.gt * 23 + i * 2) * 0.014;
-        if (going){ const early = i === C.early && H.way === 'spared' && mode === 'drill' ? { ...R, three: R.up + 0.55 } : R, [a, b, k] = runAt(t - lag, early); posed(F, a, b, k, b === 'up' ? wob : 0); }
-        else if (mode === 'cheer'){ posed(F, 'rest', 'cheer', smooth(t / 0.25)); F.g.position.y = groundAt(F.g.position.x, F.g.position.z, 1) + Math.max(0, Math.sin(t * 9 + i * 1.3)) * 0.13 * (t < 2.4 ? 1 : 0); }
-        else if (POSES[mode]) posed(F, F.was || 'rest', mode, smooth((t - lag * 1.6) / 0.22), mode === 'up' ? wob : 0);
+        if (going){ const early = i === C.early && H.way === 'spared' && mode === 'drill' ? { ...R, three: R.up + 0.55 } : R, [a, b, k] = runAt(t - lag, early); posed(F.target.rig, a, b, k, b === 'up' ? wob : 0); }
+        else if (mode === 'cheer'){ posed(F.target.rig, 'rest', 'cheer', smooth(t / 0.25)); F.g.position.y = groundAt(F.g.position.x, F.g.position.z, 1) + Math.max(0, Math.sin(t * 9 + i * 1.3)) * 0.13 * (t < 2.4 ? 1 : 0); }
+        else if (POSES[mode]) posed(F.target.rig, F.was || 'rest', mode, smooth((t - lag * 1.6) / 0.22), mode === 'up' ? wob : 0);
         if (face && F.target.rig.head){ const p = F.g.position, d = Math.atan2(face.x - p.x, face.z - p.z) - F.g.rotation.y, w = Math.atan2(Math.sin(d), Math.cos(d)); F.target.rig.head.rotation.y = clamp(w, -0.9, 0.9) * -0.8; }
       }
       const me = playerPos();
       for (const q of folk){ const F = q.F; if (F === teacher) continue; F.talk = commsSay(q.who); F.look = Math.hypot(me.x - q.x, me.z - q.z) < 9 && H.st === WALK ? me : at(0, 1.5, 1.2, _q).clone(); stepFigure(F, dt); }
-      if (teacher && teacher.g.visible){ teacher.talk = commsSay(teacher.name); teacher.look = null; stepFigure(teacher, dt); if (teacher.busy){ if (going){ const [a, b, k] = runAt(t + 0.05, R); posed(teacher, a, b, k); } else posed(teacher, 'rest', 'rest', 1); } }
+      if (teacher && teacher.g.visible){ teacher.talk = commsSay(teacher.name); teacher.look = null; stepFigure(teacher, dt); if (teacher.busy){ if (going){ const [a, b, k] = runAt(t + 0.05, R); posed(teacher.target.rig, a, b, k); } else { const m = mode === 'guard' ? mode : 'rest'; posed(teacher.target.rig, m, m, 1); } } }
+    },
+    // your own hero, in step with the class: the same moves on the same count
+    you(R0){
+      const T = teacher && teacher.target && teacher.target.rig; if (!T) return;
+      for (const a of ['armR', 'armL']) for (const j of ['sh', 'el', 'wr']) R0[a][j].quaternion.copy(T[a][j].quaternion);
+      for (const j of ['torso', 'chest', 'head']) R0[j].quaternion.copy(T[j].quaternion);
+      if (player.saberHand && !player.unlit){ const h = teacher.target.saberHand.userData.held; player.saberHand.position.copy(h.p); player.saberHand.quaternion.copy(h.q); }
     },
     // the blades of all of them, out or lit at once
     light(on, late = 0){ if (on === lit) return; lit = on; for (const { F } of kids){ const b = F.target.blade; if (b) b.blade.visible = b.glow.visible = on; } if (on && late < 0.6) SFX.ignite('ataru', kids[0].F.g.position); },
@@ -230,6 +237,8 @@ sceneBook(ID, (_, s) => {
   const swing = (step, dir, kind) => { if (s.mine && G.hero === 'jedi'){ player.touch = null; const dur = step === 2 ? 0.55 : 0.44; player.deflectAnim = null; player.atkT = dur; player.swing = { t: 0, at: G.gt, applied: true, step, dur, pat: SWING_PATTERNS[dir], dir: dir === 'forward' ? 'neutral' : dir, h: null, back: false }; } SFX.swing(kind); };
   const meet = (v) => { hitAt = 0.19; hitV = v; };
   const say = (who, line) => { if (line && !s.follows) comms([{ who, say: line }], { now: true, brisk: true, tag: TAG }); };
+  // she takes the class again: the one who fought you goes, and the one who was teaching it is back, next to you
+  const beside = () => { sendOff(ILSA_FIGHTS.name); if (C.teacher){ C.put(C.teacher, [-0.85, 0.1], 0); C.teacher.g.visible = true; } };
   const rows = () => { for (const q of C.kids) C.put(q.F, D.class.rows[q.i], Math.PI); };
   return {
     D: X, A: H.A, armed: true, get noSkip(){ return st === 'wait' && spared; },
@@ -238,7 +247,7 @@ sceneBook(ID, (_, s) => {
       if (spared){   // the class makes a ring; and she is here in the flesh, with a blade that can meet yours
         for (const q of C.kids){ const [x, z] = D.class.ring[q.i]; C.put(q.F, [x, z], Math.atan2(-x, 1.1 - z)); }
         if (C.teacher) C.teacher.g.visible = false; if (!s.follows){ const a = bringMate(ILSA_FIGHTS, H.A.x, H.A.z, H.A.yaw); if (a) herself(a); }
-      } else if (C.teacher){ const [x, z, yaw] = D.aside; C.put(C.teacher, [x, z], yaw); C.teacher.busy = false; }
+      } else if (C.teacher){ const [x, z, yaw] = D.aside; C.put(C.teacher, [x, z], yaw); C.teacher.busy = false; C.teacher.grip = null; drawBlade(C.teacher.target, false); }
       C.light(false); C.pose('rest', 1); C.look(at2(0, 1.8, spared ? 1.1 : 0, new THREE.Vector3()));
     },
     act(what, late){
@@ -250,7 +259,7 @@ sceneBook(ID, (_, s) => {
       if (what === 'cheer'){ st = 'cheer'; C.pose('cheer', late); if (s.mine){ player.touch = null; s.stand(...D.apart); } const a = ilsa(); if (a) herself(a); }
       if (what === 'lower'){ st = 'lower'; C.pose('rest', late); C.light(false); if (s.me && !s.slot && !bladeUnlit()) toggleBlade(); }
       // side by side, and the class in its rows again: hers and yours
-      if (what === 'class'){ st = 'class'; rows(); C.look(null); C.light(true, late); C.pose('guard', late); if (s.mine){ player.touch = null; s.stand(0.85, null, 0.1, 0); } const a = ilsa(); if (a && !a.net){ at2(-0.85, 0, 0.1, _q); a.group.position.set(_q.x, a.group.position.y, _q.z); a.hand = () => ({ face: H.A.yaw, still: true }); a.group.rotation.y = H.A.yaw; } }
+      if (what === 'class'){ st = 'class'; rows(); C.look(null); C.light(true, late); C.pose('guard', late); if (s.mine){ player.touch = null; s.stand(0.85, null, 0.1, 0); if (G.hero === 'jedi') player.pose = C.you; } beside(); }
       if (what === 'all'){ st = 'all'; C.look(null); C.set('class', late); }
     },
     step(dt){
@@ -262,9 +271,7 @@ sceneBook(ID, (_, s) => {
         else if (st === 'three' && player.atkT <= 0.12) player.touch = { at: at2(...D.point, _p).clone(), look: eye, elbow: 0.5, lean: 0.12 };
         else if (st === 'wait') player.touch = { at: at2(...D.high[H.way].at, _p).clone(), left: at2(...D.high[H.way].left, _q).clone(), look: eye, elbow: 0.8, lean: -0.04 };   // (over his head, clear of his face)
         else if (st === 'cheer' || st === 'lower') player.touch = { look: eye };
-        if (st === 'all'){ const k = C.t; for (const [i, q, dir] of [[0, D.run.one, 'right'], [1, D.run.two, 'left'], [2, D.run.three, 'forward']]) if (k >= q && k - dt < q) swing(i, dir, i === 2 ? 'strong' : 'fast'); }
       }
-      const a = ilsa(); if (st === 'all' && a && !a.net) for (const [i, q, dir] of [[0, D.run.one, 'right'], [1, D.run.two, 'left'], [2, D.run.three, 'forward']]) if (C.t >= q && C.t - dt < q) heroCut(a, i, dir);
     },
     end(played){ S = null; player.touch = null; if (H.st === CLASS && played){ if (spared && st !== 'all'){ rows(); C.look(null); } if (!['all', 'lower'].includes(st)){ C.light(spared); C.set(spared ? 'class' : 'rest', 1); } } },
     after(){ if (H.st === CLASS) go(DONE); },   // (and it holds on to the picture, for the last card to come up over)

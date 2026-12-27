@@ -83,7 +83,7 @@ const lay = (list) => layBeats(list.map(b => b.ask && !b.for ? { ...b, for: ASK[
 function branch(way){ if (!T.id || T.way || !T.D.then || !T.D.then[way]) return; T.way = way; T.P = lay([...T.D.beats, ...T.D.then[way]]); T.tellT = 0; }
 function putAway(played = false){
   const { K, D, me } = T; dropComms(TAG); if (K.end) K.end(played);
-  player.kneel = player.touch = player.grip = null; if (me && D.out) stand(D.out[0], null, D.out[1], D.out[2]);
+  player.kneel = player.touch = player.grip = player.sit = null; if (me && D.out) stand(D.out[0], null, D.out[1], D.out[2]);
   freeHero(); G.calm = T.calm; Object.assign(T, FRESH());
 }
 export function clearInHand(){ W = null; if (T.id) putAway(); }

@@ -3,6 +3,7 @@
 // shaded (flat facets, cel bands + ink outline, or creased hard-surface with reflections).
 
 import * as THREE from 'three';
+import { LOOK_BAND, LOOK_INK, LOOK_INK_COLOR, LOOK_PARS } from '../../engine/render-look.js';
 import { mergeVertices, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { renderer, hemi, darkFill } from '../../engine/renderer.js';
@@ -112,7 +113,7 @@ const CAST_FOG_GLSL = `
       float fogFactor = smoothstep(fogNear, fogFar, vFogDepth);
     #endif
     fogFactor *= mix(uCastFog, 1.0, smoothstep(0.7, 1.0, fogFactor));
-    gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, fogFactor);
+    gl_FragColor.rgb = lookFog(gl_FragColor.rgb, fogColor, fogFactor, vFogDepth, uCastFog);
   #endif`;
 /* SURFACE DETAIL (a procedural normal map: the models have no UVs, so the bumps come from noise on the part's own
    rest-pose position and tilt the shading normal the way a bump map would). Plates get a faint hammered, pressed
@@ -229,11 +230,12 @@ const DETAIL_FRAG_MERGED = `
    - a Blender piece's painted SHADOW BIAS (inkBias, 0.5 none) moves a point into shadow sooner or keeps it lit, so a
      fold's valley or the hollow under a collar holds its shadow whichever way he turns
    - the shadow steps are tinted, warm on skin and cool on cloth, instead of falling to grey */
-const HERO_BANDS = `
+const HERO_BANDS = `${LOOK_BAND}
   vec3 gBandN; float gBias; vec3 gTint;
   vec3 getGradientIrradiance(vec3 n, vec3 l){
     float x = dot(gBandN, l) * 0.5 + 0.5 + gBias, w = max(fwidth(x) * 0.75, 0.002);
     float b = 0.275 + 0.313 * smoothstep(0.25 - w, 0.25 + w, x) + 0.334 * smoothstep(0.5 - w, 0.5 + w, x) + 0.078 * smoothstep(0.75 - w, 0.75 + w, x);
+    b = lookBand((x - 0.5) * 2.0, b);
     return b * mix(vec3(1.0), gTint, 1.0 - b);
   }`;
 /* ...and their darks lifted: near-black wool, leather and skin come up a little (and a touch less saturated, which the
@@ -260,7 +262,7 @@ function inkSurface(m, metal, rough, rimK = 1, kind = 0, hero = false, merged = 
     sh.vertexShader = 'varying vec3 vDetP;\n' + (merged ? 'attribute vec3 inkCol;\nattribute vec4 inkSurf;\nattribute float inkSel;\nvarying vec3 vInkCol;\nvarying vec4 vInkS;\nvarying float vInkSel;\n' + (hero ? 'attribute float inkBias;\nvarying float vInkBias;\n' : '') : '')
       + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vDetP = position;' + (merged ? ' vInkCol = inkCol; vInkS = inkSurf; vInkSel = inkSel;' + (hero ? ' vInkBias = inkBias;' : '') : ''));
     // (in the source, not m.defines: a unit's own armour material is a clone(), and clone() drops defines)
-    sh.fragmentShader = (merged ? '#define INK_MERGED\n' : `#define DETAIL_KIND ${kind}\n`) + sh.fragmentShader
+    sh.fragmentShader = '#define LOOK_CAST\n' + (merged ? '#define INK_MERGED\n' : `#define DETAIL_KIND ${kind}\n`) + sh.fragmentShader
       .replace('#include <common>', '#include <common>\nuniform vec3 uSky, uGround;\nuniform float uFill, uRim, uDetail, uHero, uCastFog;\nvarying vec3 vDetP;'
         + (merged ? '\n#define uBeskar vInkS.w' : '\n#define uBeskar float(DETAIL_KIND)') + (merged ? '\nuniform vec3 uPlate;\nvarying vec3 vInkCol;\nvarying vec4 vInkS;\nvarying float vInkSel;\n' + (hero ? 'varying float vInkBias;\n' : '') + '#define uMetal vInkS.x\n#define uRough vInkS.y\n#define uRimK vInkS.z\n'
                   : '\nuniform float uMetal, uRough, uRimK;') + DETAIL_GLSL)
@@ -565,11 +567,13 @@ export function makeStyle(name = 'ink', colors = {}){
             inkP = instanceMatrix * inkP;
           #endif
           float inkZ = -(modelViewMatrix * inkP).z / projectionMatrix[1][1];
-          if (inkL > 1e-5) transformed += inkN / inkL * ${cfg.outline.toFixed(4)}${wide ? ' * inkWide' : ''} * clamp(inkZ / ${INK_REF}, ${INK_MIN}, 1.0);
+          if (inkL > 1e-5) transformed += inkN / inkL * ${cfg.outline.toFixed(4)}${wide ? ' * inkWide' : ''} * clamp(inkZ / ${INK_REF}, ${INK_MIN}, 1.0)
+            * lookInk(normalize((modelMatrix * vec4(inkN, 0.0)).xyz));   // thin in the sun, heavier in the shade (engine/render-look.js)
         }`);
+      sh.vertexShader = LOOK_INK + '\n' + sh.vertexShader;
       if (wide) sh.vertexShader = 'attribute float inkWide;\n' + sh.vertexShader;
       // the outline fades with the body it wraps (CAST FOG)
-      sh.fragmentShader = 'uniform float uCastFog;\n' + sh.fragmentShader.replace('#include <fog_fragment>', CAST_FOG_GLSL);
+      sh.fragmentShader = LOOK_PARS + '\nuniform float uCastFog;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n  ' + LOOK_INK_COLOR).replace('#include <fog_fragment>', CAST_FOG_GLSL);
     };
     m.customProgramCacheKey = () => (wide ? 'ink-outline-wide2' : 'ink-outline-castfog2') + cfg.outline.toFixed(4);
     if (wide) wideMat = m; else { outlineMat = m; m.userData.wide = () => inkMaterial(true); }   // (merge.js: a merged hull carries every part's own width)

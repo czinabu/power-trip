@@ -7,15 +7,21 @@ import * as THREE from 'three';
 import { shared, solids } from '../../state.js';
 import { SIDE_OUT, stationsOf } from '../../data/hub.js';
 import { spot } from '../spots.js';
+import { LOOK_PARS } from '../../engine/render-look.js';
 
 export const PI = Math.PI;
 export const std = (c, r = 0.9, m = 0.05, e = 0) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m,
   ...(e ? { emissive: new THREE.Color(c).multiplyScalar(e), emissiveIntensity: 1 } : {}) });
 export const glowM = (c, op = 1) => new THREE.MeshBasicMaterial({ color: c, toneMapped: false, ...(op < 1 ? { transparent: true, opacity: op, depthWrite: false } : {}) });
 export const holoM = (c, op = 0.45) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: op, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide });
-/* POOL WATER in the Ink look: a deep tone toward the middle, a shallow one at the rim, and thin pale ripple bands that
-   ride outward, stepped like the cel bands (no soft gradients). It replaces a flat emissive disc that read as a sheet of
-   cyan plastic. Animated by its own clock (animWater, called from the hub's per-frame list). centre: world x/z. */
+/* POOL WATER: clear and nearly still, deep in the middle and shallow at the rim, with a slow swell that bends the sky's light, a net
+   of it on the floor and the sun's glint. Animated by its own clock (the hub's per-frame list). centre: world x/z. */
+const SWELL = `${LOOK_PARS}
+float wHash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float wNoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(wHash(i), wHash(i + vec2(1.0, 0.0)), f.x), mix(wHash(i + vec2(0.0, 1.0)), wHash(i + vec2(1.0, 1.0)), f.x), f.y); }
+float swell(vec2 p, float t){ return wNoise(p * 1.1 + vec2(t * 0.35, t * 0.2)) * 0.6 + wNoise(p * 2.7 - vec2(t * 0.3, -t * 0.4)) * 0.28 + wNoise(p * 6.1 + t * 0.5) * 0.12; }
+`;
 export function waterM(c, o = {}){
   const m = new THREE.MeshBasicMaterial({ color: c });
   const deep = new THREE.Color(o.deep ?? new THREE.Color(c).multiplyScalar(0.45).getHex()), crest = new THREE.Color(o.crest ?? 0xe8fbff);
@@ -25,22 +31,22 @@ export function waterM(c, o = {}){
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = 'varying vec3 vWW;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  vWW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-    sh.fragmentShader = 'varying vec3 vWW;\nuniform float uT;\nuniform vec2 uC, uR;\nuniform vec3 uDeep, uCrest;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+    sh.fragmentShader = 'varying vec3 vWW;\nuniform float uT;\nuniform vec2 uC, uR;\nuniform vec3 uDeep, uCrest;\n' + SWELL + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
   {
     vec2 d = vWW.xz - uC;
-    float r = length(d), a = atan(d.y, d.x);
+    float r = length(d);
     float k = clamp((r - uR.x) / max(uR.y - uR.x, 1e-3), 0.0, 1.0);
-    // deep in the middle of the band, shallow at both lips: three steps, like the cel ramp
-    float depth = 1.0 - abs(k * 2.0 - 1.0);
-    diffuseColor.rgb = mix(diffuseColor.rgb, uDeep, floor(depth * 3.0) / 3.0 * 0.85);
-    // ripples riding outward, wobbled round the ring so they don't read as perfect circles
-    float w = r * 1.35 - uT * 0.9 + sin(a * 5.0 + uT * 0.4) * 0.35 + sin(a * 11.0 - uT * 0.3) * 0.15;
-    float band = smoothstep(0.86, 0.9, fract(w)) * (1.0 - smoothstep(0.96, 1.0, fract(w)));
-    float px = fwidth(w);
-    band *= 1.0 - smoothstep(0.08, 0.3, px);   // far off the bands thin under a pixel: let them go
-    diffuseColor.rgb = mix(diffuseColor.rgb, uCrest, band * 0.55);
-    // a bright lip where the water meets the stone
-    diffuseColor.rgb = mix(diffuseColor.rgb, uCrest, (1.0 - smoothstep(0.0, 0.035, min(k, 1.0 - k))) * 0.6);
+    float depth = 1.0 - abs(k * 2.0 - 1.0);   // deep in the middle of the band, shallow at both lips
+    // still water, barely moving: a slow swell bends the light, less with distance (or it would shimmer)
+    vec2 q = vWW.xz; float e = 0.06, lw = 0.42 / (1.0 + distance(cameraPosition, vWW) * 0.09), h0 = swell(q, uT);
+    vec3 n = normalize(vec3((h0 - swell(q + vec2(e, 0.0), uT)) * lw, e * 2.2, (h0 - swell(q + vec2(0.0, e), uT)) * lw)), v = normalize(cameraPosition - vWW);
+    vec3 body = mix(diffuse * 0.95, uDeep * 0.95, smoothstep(0.0, 0.7, depth));
+    body += uCrest * pow(1.0 - abs(swell(q * 1.3 + 4.0, uT * 0.7) * 2.0 - 1.0), 7.0) * (1.0 - depth * 0.7) * 0.14;   // light netted on the floor of it
+    vec3 r2 = reflect(-v, n), sky = mix(diffuse * 0.6, mix(diffuse, uCrest, 0.45) * 0.9, smoothstep(0.1, 0.8, r2.y));   // (the sky in it, in the water's own colour)
+    diffuseColor.rgb = mix(body, sky, (0.04 + 0.96 * pow(1.0 - max(dot(n, v), 0.0), 4.0)) * 0.85);
+    diffuseColor.rgb += vec3(1.0, 0.93, 0.8) * pow(max(dot(r2, vec3(uLook[8], uLook[9], uLook[10])), 0.0), 160.0) * 2.2;
+    // a paler lip where the water meets the stone
+    diffuseColor.rgb = mix(diffuseColor.rgb, uCrest * 0.8, (1.0 - smoothstep(0.0, 0.02, min(k, 1.0 - k))) * 0.35);
   }`);
   };
   m.customProgramCacheKey = () => 'ink-pool-water';

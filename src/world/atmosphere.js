@@ -4,7 +4,8 @@
 // touches gameplay.
 
 import * as THREE from 'three';
-import { renderer, scene, camera, hemi, sun, rim, glow, setSceneGlow, setGrade, aoFade } from '../engine/renderer.js';
+import { renderer, scene, camera, hemi, sun, rim, glow, setSceneGlow, setGrade, setGloss, aoFade } from '../engine/renderer.js';
+import { LIGHT, GLOSS, DUST_DULLS } from '../data/render-look.js';
 import { rand, clamp } from '../utils.js';
 import { shared, G, player, bossUp } from '../state.js';
 import { playerPos } from '../player/helpers.js';
@@ -125,7 +126,12 @@ export function applyAtmosphere(T, L, sky){
   aoFade.near = Math.max(12, scene.fog.near * 0.5); aoFade.far = Math.max(aoFade.near + 10, scene.fog.near * 1.1);
   setGrade(gradeFor(T));
   renderer.setClearColor(T.clear ?? _fogC.getHex());
-  sun.color.setHex(lt.sun); sun.intensity = lt.sunI;
+  /* the look (data/render-look.js LIGHT): more sun and less fill than the world was painted with, a bright place the most, so its shadows
+     are shadows; and how much its floor shines */
+  A.bright = brightness(T);
+  const sunI = lt.sunI * lerp(...LIGHT.sun, A.bright), fillI = lt.fill * lerp(...LIGHT.fill, A.bright);
+  setGloss(T.gloss ?? (GLOSS[T.floor && T.floor.kind] || 0) * Math.max(0, 1 - DUST_DULLS * (T.surf ? T.surf.dustAmt ?? 0.5 : 0)));
+  sun.color.setHex(lt.sun); sun.intensity = sunI;
   const d = lt.dir || [30, 50, 20];
   sun.position.set(d[0], d[1], d[2]);
   // a long arena (the pursuit route) or a battle map is far bigger than the sun's shadow box: the light and its box
@@ -133,23 +139,23 @@ export function applyAtmosphere(T, L, sky){
   A.dir = d; A.long = (L.arenaZ || L.arena) > L.arena || shared.arenaBig;
   if (!sun.target.parent) scene.add(sun.target);
   sun.target.position.set(0, 0, 0);
-  hemi.color.setHex(lt.hemiSky); hemi.groundColor.setHex(lt.hemiGround); hemi.intensity = lt.fill;
+  hemi.color.setHex(lt.hemiSky); hemi.groundColor.setHex(lt.hemiGround); hemi.intensity = fillI;
   rim.color.setHex(lt.rim ?? 0x5a7fd8); rim.intensity = lt.rimI ?? 0.5;
   A.T = T; A.sky = sky; A.p = 0; A.flash = 0; A.bolt = 0; A.half = L.arena / 2;
   A.strike = null;
   if (T.storm){ A.strike = makeStrike(T.storm.color ?? 0xeae4ff); shared.arenaGroup.add(A.strike); }
   A.nextBolt = T.storm ? rand(T.storm.every[0], T.storm.every[1]) : 0;
   A.base = { fog: _fogC.clone(), beatFog: T.beats && T.beats.fog != null ? aerialFog(new THREE.Color(), T.beats.fog, T) : null,
-             fill: lt.fill, sunI: lt.sunI, rimI: rim.intensity, near: scene.fog.near, far: scene.fog.far, clear: new THREE.Color(T.clear ?? _fogC.getHex()) };
+             fill: fillI, sunI, rimI: rim.intensity, near: scene.fog.near, far: scene.fog.far, clear: new THREE.Color(T.clear ?? _fogC.getHex()) };
   setMood(null); A.moodOn = false;
-  applyGlow(A.bright = brightness(T));
+  applyGlow(A.bright);
 }
 
 /* an unthemed arena: stop driving the lights */
 /* how far the fight has climbed, 0 → 1, eased (the battle beyond the walls follows it: world/warfront.js) */
 export const fightMood = () => A.p || 0;
 
-export function clearAtmosphere(){ SCALE_U.lit.value = 0; setMood(null); A.moodOn = false; applyGlow(0); setGrade(); aoFade.near = 18; aoFade.far = 46; A.T = null; A.sky = null; A.strike = null; A.long = false; sun.target.position.set(0, 0, 0); }
+export function clearAtmosphere(){ setGloss(0); SCALE_U.lit.value = 0; setMood(null); A.moodOn = false; applyGlow(0); setGrade(); aoFade.near = 18; aoFade.far = 46; A.T = null; A.sky = null; A.strike = null; A.long = false; sun.target.position.set(0, 0, 0); }
 
 /* how far into this level's fight we are, 0 (first wave) → 1 (final wave / boss) */
 function progress(){

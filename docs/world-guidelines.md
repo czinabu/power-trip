@@ -168,6 +168,20 @@ wider than `BIG_ARENA` (100, `world/arena.js`) counts as one, and `shared.arenaB
   the map), and the flow field (filled 46 m of walking distance out; foes beyond that walk straight in).
 - Fog starts nearer as a share of the arena (`fogStart` 0.3–0.45) so the far side softens into the haze.
 
+## The look
+
+One set of numbers draws the whole game: `src/data/render-look.js` (ink, light, air, floors, the final picture), handed to
+every surface by `src/engine/render-look.js`. It changes three.js's own shader pieces, so it covers every material without a
+new program or draw call, and it must be imported before any material is made. A shader of your own that wants the
+same haze or line takes `LOOK_PARS`, `LOOK_INK` and `lookFog` from there.
+
+- **Ink:** a dark warm brown, never black; thin on the sunny side, thicker in shade, and gone with distance.
+- **Light:** a soft turn from lit to dark, and shadows filled with light off the ground and the sky, so they are coloured
+  rather than black. Figures get more of it (`cast`), so whoever you fight reads in the dark.
+- **Air:** a little haze with distance that leans to the sun's colour, before a world's own fog.
+- **Floors that shine:** HIGH only (`src/engine/reflections.js`), by what the floor is made of (`GLOSS`). Sand and dust
+  dull it. A world can say for itself with `gloss` in `data/worlds.js`: 0 none, 1 a wet deck.
+
 ## The painted look
 
 A richer look inside the same ink style, so far on every story map of the Mandalorian's, the Jedi's and the trooper's, in both training rooms, aboard the three heroes' ships (`shJedi`, `shTrooper`, `shMando` in `hero-ship-look.js`; the ships on their pads in `parked-ships-look.js`), in both open zones (the Old City of Jedha, `zoJedha`, and the ruins of the Sith Gate, `zoRuins`, drawn piece by piece in `src/world/zones/zone-look.js` as its chunks stream in), and across all three hubs (the hidden temple's seven wings, `tyHall`… in `tython-look.js`; the hidden covert's five halls, `mfForge`… in `covert-hub-look.js`; the clone citadel's five wings, `kmDeck`… in `clone-citadel-look.js`; `hall`, `forge`; `throne`; `warcamp`, `canyon`, `relay`, `shipyard`, `jungle`, `kamino`, `garrison`, `frigate`, `chipworks`; `destroyer`, `sithGate`; `dojo`, `plains` as Exegol, `approach`, `sith`, `pens`, `hangar`, `grassland`, `prison`, `foundry` as Mustafar, `temple`, `archive`, `jedhaNight`, `refuge`, `icefront`, `pursuit`, `meltworks`, `ironroad`, `graveyard`, `outpost`, `covert`, `barge`,

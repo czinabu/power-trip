@@ -1,6 +1,5 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
-// Ink VFX kit: pooled cel-shaded flare sprites (stars, discs, rings, smoke puffs) with a hot core, a flat colour band
-// and a dark ink rim, so ability and weapon effects match the heroes' Ink look (cel bands + ink outline).
+// VFX kit: pooled flare sprites (stars, discs, rings, smoke and fire) with a hot core that falls away into its colour.
 
 import * as THREE from 'three';
 import { scene, camera } from '../engine/renderer.js';
@@ -11,10 +10,10 @@ import { gust } from './wind.js';
 import { G, player } from '../state.js';
 
 /* ============================================================
-   INK SPRITES — one shader draws every shape, banded like the hero models' toon ramp:
-     core (white-hot, over 1.0 so it blooms) → colour band → ink rim (the same near-black as the model outlines).
-   Shapes: 0 disc · 1 star (n spikes) · 2 ring (shock fronts) · 3 puff (lumpy cel ball with a shadow crescent).
-   Opacity and colour change in STEPS rather than smooth ramps, which is what makes it read as cel animation.
+   INK SPRITES — one shader draws every shape:
+     a white-hot core (over 1.0 so it blooms) falling away into the effect's colour. Nothing here has a drawn rim: the ink
+     belongs to solid things, and light with an outline round it reads as a sticker.
+   Shapes: 0 disc · 1 star (n spikes) · 2 ring (shock fronts) · 3 puff (a billow of smoke, dust or fire).
    A fixed pool (no runtime allocation): every sprite owns its mesh + material, built once at startup.
    ============================================================ */
 const INK = 0x07060a;
@@ -35,8 +34,8 @@ const VERT = /* glsl */`
     }
   }`;
 const FRAG = /* glsl */`
-  uniform vec3 uColor, uCore, uInk;
-  uniform float uOpacity, uShape, uPoints, uSharp, uInner, uCoreW, uInkW, uArc, uShade, uDissolve, uSeed;
+  uniform vec3 uColor, uCore;
+  uniform float uOpacity, uShape, uPoints, uSharp, uInner, uCoreW, uArc, uShade, uDissolve, uSeed, uFire;
   varying vec2 vUv;
   float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   float vnoise(vec2 p){
@@ -54,20 +53,27 @@ const FRAG = /* glsl */`
     if (d > 1.0) discard;
     if (uArc < 3.1 && abs(atan(p.x, p.y)) > uArc) discard;          // crescent: keep an arc centred on +y
     if (uDissolve > 0.0 && vnoise(p * 3.5 + uSeed * 7.0) < uDissolve) discard;   // cel break-up as a puff dies
-    float aa = fwidth(d) * 1.5;
-    vec3 col; float alpha = 1.0;
-    if (uShape > 1.5 && uShape < 2.5){
+    vec3 col; float alpha;
+    if (uShape > 2.5){
+      // smoke and fire: a billow lit from above that frays at its edge; a colour hot enough to burn is lit from inside
+      float n = vnoise(p * 2.3 + uSeed * 5.0) * 0.6 + vnoise(p * 5.1 - uSeed * 3.0) * 0.28 + vnoise(p * 11.0 + uSeed) * 0.12;
+      float lit = 0.55 + 0.45 * (p.y * 0.7 - p.x * 0.35) + (n - 0.5) * 0.9;
+      float burn = clamp((max(uColor.r, uColor.g) - 0.45) * 2.0, 0.0, 1.0) * step(uColor.b * 1.6, uColor.r) * uFire;
+      vec3 fire = uColor * uColor * mix(vec3(1.0, 0.5, 0.25), vec3(1.0, 0.95, 0.9), smoothstep(0.45, 0.75, n * (1.35 - r * 0.8))) * (0.55 + 3.2 * n * n * (1.2 - r));
+      col = mix(uColor * clamp(1.25 - uShade * 2.0 + lit * uShade * 2.0, 0.2, 1.35), fire, burn);
+      alpha = (1.0 - smoothstep(0.35, 0.98, r + (n - 0.5) * 0.75)) * mix(0.62, 0.95, burn);
+    } else if (uShape > 1.5){
       float t = (d - uInner) / (1.0 - uInner);                      // 0 at the inner edge → 1 at the shock front
       if (t < 0.0) discard;
-      col = mix(uColor, uCore, step(1.0 - uInkW - uCoreW, t));      // white-hot leading edge
-      alpha = t < 0.45 ? 0.32 : 0.9;                                 // stepped body, no soft gradient
-      col = mix(col, uInk, smoothstep(1.0 - uInkW - aa, 1.0 - uInkW, t));
+      float e = exp(-pow((t - 0.66) / 0.2, 2.0));                  // the front itself, hot, with its wake falling away behind it
+      col = mix(uColor * 1.25, uCore, e * e * 0.6);
+      alpha = 0.5 * e + 0.5 * smoothstep(0.0, 0.3, t) * (1.0 - smoothstep(0.86, 1.0, t));
     } else {
-      col = mix(uCore, uColor, smoothstep(uCoreW - aa, uCoreW, d));
-      if (uShade > 0.0 && length(p - vec2(-0.28, 0.3) * R) > 0.92 * R) col *= 1.0 - uShade;   // cel shadow crescent
-      col = mix(col, uInk, smoothstep(1.0 - uInkW - aa, 1.0 - uInkW, d));
+      // a flare: white heat falling away into its own colour, with no drawn rim
+      float g = exp(-d * d * mix(9.0, 5.0, clamp(uCoreW / 0.75, 0.0, 1.0)));
+      col = mix(uColor * 1.7, uCore * 1.3, smoothstep(0.25, 0.85, g));
+      alpha = clamp(g * 1.25 + pow(max(1.0 - r, 0.0), 2.5) * 0.35, 0.0, 1.0) * (1.0 - smoothstep(0.75, 1.0, d));
     }
-    alpha *= 1.0 - smoothstep(1.0 - aa, 1.0, d);
     gl_FragColor = vec4(col, alpha * uOpacity);
   }`;
 const SHAPE = { disc: 0, star: 1, ring: 2, puff: 3 };
@@ -78,9 +84,9 @@ let head = 0;
 for (let i = 0; i < POOL; i++){
   const mat = new THREE.ShaderMaterial({
     uniforms: {
-      uColor: { value: new THREE.Color() }, uCore: { value: new THREE.Color() }, uInk: { value: new THREE.Color(INK) },
+      uColor: { value: new THREE.Color() }, uCore: { value: new THREE.Color() },
       uOpacity: { value: 1 }, uShape: { value: 0 }, uPoints: { value: 4 }, uSharp: { value: 0.2 }, uInner: { value: 0.7 },
-      uCoreW: { value: 0.3 }, uInkW: { value: 0.12 }, uArc: { value: 4 }, uShade: { value: 0 }, uDissolve: { value: 0 },
+      uCoreW: { value: 0.3 }, uFire: { value: 0 }, uArc: { value: 4 }, uShade: { value: 0 }, uDissolve: { value: 0 },
       uSeed: { value: 0 }, uBill: { value: 1 }, uRot: { value: 0 },
     },
     vertexShader: VERT, fragmentShader: FRAG,
@@ -93,15 +99,15 @@ for (let i = 0; i < POOL; i++){
   sprites.push(m);
 }
 export const inkProbe = sprites[0];   // a pooled sprite, for engine/prewarm.js to compile the sprite shader before the first one fires
-const _z = new THREE.Vector3(0, 0, 1), _hot = new THREE.Color();
+const _z = new THREE.Vector3(0, 0, 1), _hot = new THREE.Color(), _to = new THREE.Color();
 // a colour pushed past 1.0 so the bloom pass catches it (the composer renders in half-float)
 function hot(hex, k){ return _hot.setHex(hex).multiplyScalar(k); }
 
 /* spawn one ink sprite. o:
    pos, vel, grav, drag · life, delay · size: [from, to], ease (power of the ease-out) · color, core (hex), coreHot,
-   ink · shape ('disc'|'star'|'ring'|'puff'), points, sharp, inner, coreW, inkW, arc, shade · dissolve: [from, to]
-   rot, spin · normal (flat sprite facing this way, turned by rot; billboards when absent) · op, fadeAt, steps · ramp: [[k, hex], …]
-   (stepped colour over life, e.g. fire cooling to smoke) · follow (Object3D to ride) */
+   shape ('disc'|'star'|'ring'|'puff'), points, sharp, inner, coreW, arc, shade · dissolve: [from, to]
+   rot, spin · normal (flat sprite facing this way, turned by rot; billboards when absent) · op, fadeAt · ramp: [[k, hex], …]
+   (colour over life: fire cooling to smoke) · follow (Object3D to ride) */
 export function inkSprite(o){
   const m = sprites[head]; head = (head + 1) % POOL;
   const u = m.userData, U = m.material.uniforms;
@@ -113,13 +119,12 @@ export function inkSprite(o){
   U.uSharp.value = o.sharp != null ? o.sharp : 0.18;
   U.uInner.value = o.inner != null ? o.inner : 0.72;
   U.uCoreW.value = o.coreW != null ? o.coreW : 0.32;
-  U.uInkW.value = o.inkW != null ? o.inkW : 0.14;
+  U.uFire.value = o.ramp ? 1 : 0;   // (only what cools through a ramp is fire: warm dust is dust)
   U.uArc.value = o.arc || 4;
   U.uShade.value = o.shade || 0;
   U.uSeed.value = Math.random() * 10;
   U.uColor.value.setHex(o.color != null ? o.color : 0xffffff);
   U.uCore.value.copy(hot(o.core != null ? o.core : 0xffffff, o.coreHot != null ? o.coreHot : (o.shape === 'ring' ? 1.35 : 2)));
-  U.uInk.value.setHex(o.ink != null ? o.ink : INK);
   U.uDissolve.value = o.dissolve ? o.dissolve[0] : 0;
   U.uRot.value = o.rot != null ? o.rot : rand(0, Math.PI * 2);
   if (o.normal){ U.uBill.value = 0; m.quaternion.setFromUnitVectors(_z, o.normal); if (o.rot != null) m.rotateZ(o.rot); }
@@ -135,16 +140,14 @@ function apply(m, k){
   const e = 1 - Math.pow(1 - k, o.ease || 2);
   const s = s0 + (s1 - s0) * e;
   m.scale.set(s, s, s);
-  // stepped fade: hold full strength, then drop in a few hard steps (cel timing, not a smooth tween)
-  const fa = o.fadeAt != null ? o.fadeAt : 0.4, steps = o.steps || 3;
-  let f = k < fa ? 1 : 1 - (k - fa) / (1 - fa);
-  f = Math.ceil(f * steps) / steps;
+  // hold full strength, then let go
+  const fa = o.fadeAt != null ? o.fadeAt : 0.4, f = k < fa ? 1 : 1 - (k - fa) / (1 - fa);
   U.uOpacity.value = (o.op != null ? o.op : 1) * f;
   if (o.ramp){
-    let hex = o.ramp[0][1];
-    for (const st of o.ramp) if (k >= st[0]) hex = st[1];
-    U.uColor.value.setHex(hex);
-    if (o.rampCore) U.uCore.value.setHex(hex).multiplyScalar(o.rampCore);
+    let a = 0; while (a + 1 < o.ramp.length && k >= o.ramp[a + 1][0]) a++;
+    const from = o.ramp[a], to = o.ramp[a + 1] || from;
+    U.uColor.value.setHex(from[1]).lerp(_to.setHex(to[1]), to === from ? 0 : (k - from[0]) / (to[0] - from[0]));
+    if (o.rampCore) U.uCore.value.copy(U.uColor.value).multiplyScalar(o.rampCore);
   }
   if (o.dissolve) U.uDissolve.value = o.dissolve[0] + (o.dissolve[1] - o.dissolve[0]) * k * k;
 }
@@ -204,10 +207,10 @@ const UP = new THREE.Vector3(0, 1, 0);
 /* MUZZLE FLASH — a two-frame cel flash: a four-point star, a spike thrown down the barrel line and a puff of sparks */
 export function muzzleFlash(pos, dir, color, size = 1){
   const ang = screenAngle(dir);
-  inkSprite({ pos, shape: 'star', points: 4, sharp: 0.22, color, size: [0.55 * size, 0.85 * size], life: 0.07, fadeAt: 0.5, steps: 2,
-              rot: ang + Math.PI / 4 + rand(-0.3, 0.3), coreW: 0.42, inkW: 0.16 });
+  inkSprite({ pos, shape: 'star', points: 4, sharp: 0.22, color, size: [0.55 * size, 0.85 * size], life: 0.07, fadeAt: 0.5,
+              rot: ang + Math.PI / 4 + rand(-0.3, 0.3), coreW: 0.42 });
   inkSprite({ pos: _v.copy(pos).addScaledVector(dir, 0.22 * size), shape: 'star', points: 2, sharp: 0.08, color, size: [0.9 * size, 1.25 * size],
-              life: 0.06, fadeAt: 0.5, steps: 2, rot: ang, coreW: 0.38, inkW: 0.18 });
+              life: 0.06, fadeAt: 0.5, rot: ang, coreW: 0.38 });
   sparks(pos, color, 3, 9 * size, { dir, cone: 0.35, life: 0.14, grav: 0, size: 0.4 });
 }
 
@@ -217,23 +220,23 @@ export function muzzleFlash(pos, dir, color, size = 1){
 /* HIT SPARK — a small cel impact star at the contact point and a few short streaks */
 export function hitSpark(pos, color, power = 1){
   inkSprite({ pos, shape: 'star', points: 6 + (power > 1.4 ? 2 : 0), sharp: 0.2, color, size: [0.18 + 0.08 * power, 0.36 + 0.16 * power],
-              life: 0.09, fadeAt: 0.3, steps: 2, coreW: 0.42 });
-  if (power > 1.2) inkSprite({ pos, shape: 'ring', inner: 0.8, color, size: [0.15, 0.45 + 0.25 * power], life: 0.12, ease: 3, coreW: 0.25, inkW: 0.22, op: 0.75 });
+              life: 0.09, fadeAt: 0.3, coreW: 0.42 });
+  if (power > 1.2) inkSprite({ pos, shape: 'ring', inner: 0.8, color, size: [0.15, 0.45 + 0.25 * power], life: 0.12, ease: 3, coreW: 0.25, op: 0.75 });
   sparks(pos, color, Math.round(3 + 1.5 * power), 6 + 2 * power, { life: 0.18, grav: 10, size: 0.36 });
 }
 
 /* BOLT IMPACT — a small cel splash where a blaster bolt lands, a few sparks kicked back off the surface */
 export function boltImpact(pos, color, dir){
-  inkSprite({ pos, shape: 'star', points: 5, sharp: 0.25, color, size: [0.2, 0.42], life: 0.08, steps: 2, coreW: 0.45 });
+  inkSprite({ pos, shape: 'star', points: 5, sharp: 0.25, color, size: [0.2, 0.42], life: 0.08, coreW: 0.45 });
   sparks(pos, color, 3, 6, { dir: dir ? _d.copy(dir).negate() : null, cone: 0.9, life: 0.16, size: 0.34 });
 }
 
 /* BLOCK / PARRY / DEFLECT — the clash: a white pin-point, a small spinning star and a few sparks, right where the blades
    (or blade and bolt) meet. big: a parry, a bind or a guard break, a touch larger and with a tight ring */
 export function clashFlash(pos, color, big = true){
-  inkSprite({ pos, shape: 'disc', color: 0xffffff, size: [0.12, big ? 0.3 : 0.22], life: 0.05, steps: 2, coreW: 0.75, inkW: 0.1 });
-  inkSprite({ pos, shape: 'star', points: big ? 8 : 6, sharp: 0.14, color, size: [0.22, big ? 0.62 : 0.42], life: 0.1, fadeAt: 0.3, steps: 2, coreW: 0.36, spin: 2 });
-  if (big) inkSprite({ pos, shape: 'ring', inner: 0.8, color, core: color, coreHot: 1.2, size: [0.15, 0.8], life: 0.12, ease: 3, inkW: 0.22, coreW: 0.2, op: 0.7 });
+  inkSprite({ pos, shape: 'disc', color: 0xffffff, size: [0.12, big ? 0.3 : 0.22], life: 0.05, coreW: 0.75 });
+  inkSprite({ pos, shape: 'star', points: big ? 8 : 6, sharp: 0.14, color, size: [0.22, big ? 0.62 : 0.42], life: 0.1, fadeAt: 0.3, coreW: 0.36, spin: 2 });
+  if (big) inkSprite({ pos, shape: 'ring', inner: 0.8, color, core: color, coreHot: 1.2, size: [0.15, 0.8], life: 0.12, ease: 3, coreW: 0.2, op: 0.7 });
   sparks(pos, color, big ? 4 : 3, 7, { life: 0.16, size: 0.34 });
 }
 // the white-hot spit off two blades meeting: a capped handful of short sparks (the call sites used to throw 12-18)
@@ -244,15 +247,15 @@ export function clashSparks(pos, color, n = 4, o = {}){
 /* GROUND SHOCK — a flat ink ring racing outward along the floor */
 export function groundRing(pos, color, maxR, dur, op = 1, o = {}){
   inkSprite({ pos: _v.set(pos.x, (pos.y || 0) + 0.12 + rand(0, 0.02), pos.z), normal: UP, shape: 'ring', inner: o.inner || 0.86,
-              color, size: [o.r0 || 1.1, maxR * 2], ease: 3, life: dur, op: Math.min(1, op * 1.3), fadeAt: 0.3, coreW: 0.1, inkW: 0.18, coreHot: 1.1,
+              color, size: [o.r0 || 1.1, maxR * 2], ease: 3, life: dur, op: Math.min(1, op * 1.3), fadeAt: 0.3, coreW: 0.1, coreHot: 1.1,
               delay: o.delay });
 }
 
 /* SMOKE / DUST PUFF — a lumpy cel ball with a shadow crescent that breaks up as it fades */
 export function puff(pos, color, size, life, vel, o = {}){
   return inkSprite({ pos, vel, shape: 'puff', color, core: color, coreHot: 1, coreW: 0, shade: o.shade != null ? o.shade : 0.38,
-                     size: [size * (o.grow0 || 0.5), size], ease: 2, life, fadeAt: 0.55, steps: 2, dissolve: [0, 0.85],
-                     drag: o.drag != null ? o.drag : 2.5, grav: o.grav || 0, inkW: o.inkW != null ? o.inkW : 0.1, delay: o.delay,
+                     size: [size * (o.grow0 || 0.5), size], ease: 2, life, fadeAt: 0.55, dissolve: [0, 0.85],
+                     drag: o.drag != null ? o.drag : 2.5, grav: o.grav || 0, delay: o.delay,
                      ramp: o.ramp, rampCore: o.ramp ? 1 : 0, op: o.op });
 }
 
@@ -261,8 +264,8 @@ export function puff(pos, color, size, life, vel, o = {}){
 const FIRE = [[0, 0xffe08a], [0.07, 0xffd34a], [0.3, 0xff8a2a], [0.5, 0xc2401c], [0.66, 0x4a3a34]];
 export function explosion(pos, radius, big = false){
   const R = radius * (big ? 0.45 : 0.42);
-  inkSprite({ pos, shape: 'star', points: 8, sharp: 0.18, color: 0xffd34a, size: [R * 1.2, R * 3], life: 0.14, fadeAt: 0.25, steps: 2, coreW: 0.4, coreHot: 1.5 });
-  inkSprite({ pos, shape: 'disc', color: 0xffe9a0, size: [R * 1.4, R * 2], life: 0.06, steps: 1, coreW: 0.6, coreHot: 1.3, inkW: 0.08 });
+  inkSprite({ pos, shape: 'star', points: 8, sharp: 0.18, color: 0xffd34a, size: [R * 1.2, R * 3], life: 0.14, fadeAt: 0.25, coreW: 0.4, coreHot: 1.5 });
+  inkSprite({ pos, shape: 'disc', color: 0xffe9a0, size: [R * 1.4, R * 2], life: 0.06, coreW: 0.6, coreHot: 1.3 });
   const n = big ? 11 : 7;
   for (let i = 0; i < n; i++){
     const a = (i / n) * Math.PI * 2 + rand(-0.3, 0.3), out = rand(0.25, 0.8) * R;
@@ -284,7 +287,7 @@ export function motes(pos, color, n, spread, o = {}){
   for (let i = 0; i < n; i++){
     inkSprite({ pos: _v.set(pos.x + rand(-spread, spread), pos.y + rand(0.1, o.h || 1.6), pos.z + rand(-spread, spread)),
                 vel: _d.set(0, rand(1.5, 3.5), 0), shape: 'star', points: 4, sharp: 0.2, color, size: [0.35, 0.18], life: rand(0.45, 0.8),
-                fadeAt: 0.5, steps: 3, delay: rand(0, o.delay || 0.2), rot: 0, coreW: 0.45, inkW: 0.16 });
+                fadeAt: 0.5, delay: rand(0, o.delay || 0.2), rot: 0, coreW: 0.45 });
   }
 }
 
@@ -302,7 +305,7 @@ export function thrust(dt, power, back){
     for (const nz of player.jetGlow){
       nz.getWorldPosition(_v);
       inkSprite({ pos: _v, vel: dn.clone().multiplyScalar(rand(6, 9) * power), shape: 'star', points: 2, sharp: 0.3, color: 0x59c6ff,
-                  size: [0.5 + 0.35 * power, 0.12], life: rand(0.08, 0.13), steps: 2, rot: ang, coreW: 0.5, inkW: 0.18 });
+                  size: [0.5 + 0.35 * power, 0.12], life: rand(0.08, 0.13), rot: ang, coreW: 0.5 });
     }
     if (Math.random() < 0.35){
       player.jetGlow[0].getWorldPosition(_v);
@@ -325,7 +328,7 @@ export function dustRing(pp, radius, color = 0x8a7f72){
   for (let n = 0; n < 9; n++){
     const a = (n / 9) * Math.PI * 2 + rand(-0.25, 0.25), r = rand(0.8, 1.4);
     puff(_v.set(pp.x + Math.cos(a)*r, (pp.y || 0) + 0.4, pp.z + Math.sin(a)*r), color, rand(1.5, 2.1), rand(0.5, 0.75),
-         new THREE.Vector3(Math.cos(a) * radius * 1.6, rand(0.5, 1.5), Math.sin(a) * radius * 1.6), { drag: 3.4, grow0: 0.45, shade: 0.3, op: 0.7, inkW: 0.03 });
+         new THREE.Vector3(Math.cos(a) * radius * 1.6, rand(0.5, 1.5), Math.sin(a) * radius * 1.6), { drag: 3.4, grow0: 0.45, shade: 0.3, op: 0.7 });
   }
 }
 

@@ -63,7 +63,7 @@ import { holdBolt, stepHeld, steerSent } from '../player/jedi/ward.js';
    PROJECTILES — blaster bolts & boss orbs
    ============================================================ */
 /* A bolt is drawn like the films' blaster fire, inked: a white-hot core inside a saturated colour sheath, wrapped in a
-   thin dark outline so it reads against bright skies too. b.mesh is the colour sheath, so everything that recolours a
+   thin dusky edge so it reads against bright skies too. b.mesh is the colour sheath, so everything that recolours a
    bolt (reflects, deflects) keeps working through b.mesh.material.color. */
 const boltGeo = new THREE.CapsuleGeometry(0.075, 0.72, 3, 6);
 const BOLT_R = 0.08;                               // a bolt's own thickness when it meets a body
@@ -71,7 +71,7 @@ const PREV = new THREE.Vector3(), HIT = new THREE.Vector3();
 const boltCoreGeo = new THREE.CapsuleGeometry(0.034, 0.66, 3, 6);
 const boltInkGeo = new THREE.CapsuleGeometry(0.1, 0.76, 3, 6);
 const boltCoreMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 2.4, 2.4), toneMapped: false });   // over 1.0 → blooms
-const boltInkMat = new THREE.MeshBasicMaterial({ color: 0x07060a, side: THREE.BackSide, transparent: true, opacity: 0.85, depthWrite: false });
+const boltInkMat = new THREE.MeshBasicMaterial({ color: 0x2a1a20, side: THREE.BackSide, transparent: true, opacity: 0.4, depthWrite: false });
 export function boltMesh(color){
   const m = new THREE.Mesh(boltGeo, new THREE.MeshBasicMaterial({ color, toneMapped: false }));
   m.add(new THREE.Mesh(boltCoreGeo, boltCoreMat), new THREE.Mesh(boltInkGeo, boltInkMat));

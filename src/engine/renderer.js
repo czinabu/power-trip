@@ -3,6 +3,9 @@
 // resize handling.
 
 import * as THREE from 'three';
+import { LOOK, LOOK_U, lookFrame, lookStand } from './render-look.js';   // before any material is made (engine/render-look.js)
+import { PICTURE } from '../data/render-look.js';
+import { ReflectPass } from './reflections.js';
 import './still-matrix.js';   // an object's matrix is rebuilt only when it has moved (engine/still-matrix.js)
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -138,7 +141,12 @@ export const shaftPass = new ShaderPass({
 });
 shaftPass.enabled = false;
 composer.addPass(shaftPass);
-export const bloomPass = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.82, 0.55, 0.78);
+/* SHINING FLOORS (engine/reflections.js): with the AO, whose depth it reads, and only in a world whose floor shines */
+export const reflectPass = new ReflectPass(aoPass, camera);
+composer.addPass(reflectPass);
+export function setGloss(k){ reflectPass.gloss = LOOK[23] = k; }
+setGloss(0);
+export const bloomPass = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.82, PICTURE.spread, 0.78);
 /* the bloom's own chain starts at half the size it's given: given CSS pixels rather than device pixels, a high-DPI screen
    blurs a quarter of the pixels (the glow is a blur, it looks the same), and a 1x screen keeps the look it was tuned on */
 { const _bloomSize = bloomPass.setSize.bind(bloomPass);
@@ -162,7 +170,7 @@ export const glow = { b: 0, light: 1 };   // light: multiplier for the blade Poi
 export function setSceneGlow(b){
   glow.b = b;
   bloomPass.threshold = 0.78 + 0.16 * b;
-  bloomPass.strength = 0.82 - 0.24 * b;
+  bloomPass.strength = (0.82 - 0.24 * b) * PICTURE.bloom;
   glow.light = 1 - 0.55 * b;
 }
 composer.addPass(new OutputPass());
@@ -173,10 +181,11 @@ composer.addPass(new OutputPass());
    stand switches it off for its frame (ui/showcase.js). */
 export const gradePass = new ShaderPass({
   uniforms: { tDiffuse: { value: null }, amount: { value: 1 }, sat: { value: 1.1 }, contrast: { value: 1.08 },
-    shadow: { value: new THREE.Color(0.93, 0.97, 1.06) }, high: { value: new THREE.Color(1.05, 1.0, 0.93) } },
+    shadow: { value: new THREE.Color(0.93, 0.97, 1.06) }, high: { value: new THREE.Color(1.05, 1.0, 0.93) }, uLook: LOOK_U,
+    cool: { value: new THREE.Vector3(...PICTURE.cool) }, warm: { value: new THREE.Vector3(...PICTURE.warm) } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
   fragmentShader: `
-    uniform sampler2D tDiffuse; uniform float amount, sat, contrast; uniform vec3 shadow, high;
+    uniform sampler2D tDiffuse; uniform float amount, sat, contrast; uniform vec3 shadow, high, cool, warm; uniform float uLook[24];
     varying vec2 vUv;
     const vec3 LUM = vec3(0.2126, 0.7152, 0.0722);
     void main(){
@@ -187,6 +196,14 @@ export const gradePass = new ShaderPass({
       c = (c - 0.5) * contrast + 0.5;
       vec3 tint = mix(shadow, high, smoothstep(0.12, 0.75, l));
       c *= tint / max(dot(tint, LUM), 1e-3);
+      if (uLook[0] > 0.5){
+        // the picture's own print (data/render-look.js PICTURE): deeper darks, cool shadows against warm light, quieter corners
+        c *= ${PICTURE.exposure.toFixed(3)}; l = max(dot(c, LUM), 0.0);
+        c = (mix(vec3(l), c, ${PICTURE.sat.toFixed(3)}) - 0.45) * ${PICTURE.contrast.toFixed(3)} + 0.45;
+        c = clamp(c, 0.0, 1.0); c = mix(c, c * c * (3.0 - 2.0 * c), ${(PICTURE.toe * 0.55).toFixed(3)});
+        tint = mix(cool, warm, smoothstep(0.1, 0.7, dot(c, LUM))); c *= mix(vec3(1.0), tint / dot(tint, LUM), ${PICTURE.split.toFixed(3)});
+        vec2 q = vUv - 0.5; c *= 1.0 - ${PICTURE.edges.toFixed(3)} * smoothstep(0.18, 0.62, dot(q, q) * 1.7);
+      }
       gl_FragColor = vec4(mix(src.rgb, clamp(c, 0.0, 1.0), amount), src.a);
     }`,
 });
@@ -206,8 +223,8 @@ let _standAO = false, _standShafts = false;
 /* 1 in the arena, 0 on the menu stand (which is already lit bright, so black robes should stay black there) */
 export const darkFill = { value: 1 };
 export function standPost(on){
-  darkFill.value = on ? 0 : 1;
-  if (on){ _standAO = aoPass.enabled; _standShafts = shaftPass.enabled; aoPass.enabled = shaftPass.enabled = false; gradePass.uniforms.amount.value = 0; }
+  darkFill.value = on ? 0 : 1; lookStand(on);
+  if (on){ _standAO = aoPass.enabled; _standShafts = shaftPass.enabled; aoPass.enabled = shaftPass.enabled = reflectPass.enabled = false; gradePass.uniforms.amount.value = 0; }
   else { aoPass.enabled = _standAO; shaftPass.enabled = _standShafts; gradePass.uniforms.amount.value = 1; }
 }
 
@@ -229,6 +246,7 @@ THREE.Skeleton.prototype.update = function(){
 };
 export function drawFrame(){
   scene.updateMatrixWorld();
+  lookFrame(renderer, camera, sun); reflectPass.enabled = aoPass.enabled && reflectPass.gloss > 0;
   scene.matrixWorldAutoUpdate = false;
   frameOnce.on = true; frameOnce.lights = false; _drawN++;
   try { composer.render(); }

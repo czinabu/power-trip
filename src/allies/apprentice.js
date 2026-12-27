@@ -37,6 +37,7 @@ import { TREES, JEDI_TREE } from '../data/profile.js';
 import { HUBS, hubOf } from '../data/hub.js';
 import { SIDE_BY_ID } from '../data/side-quests.js';
 import { chapterOrder } from '../data/campaign.js';
+import { RIN_LOOKS } from '../data/foundling.js';   // (a foundling's plate comes a piece at a time)
 import { apprenticeOf, saveProfile, rankIndex, sideWon, leanOf, onRankGain, track } from '../game/profile.js';
 import { heroCleared, chapterLock, sideLock } from '../game/zone-gate.js';
 import { payOpened } from '../game/payoff.js';
@@ -153,7 +154,7 @@ function defFor(hero){
   // (hero: a hero-class squadmate, the hero's own model and moves at the stage's size: data/hero-allies.js. The Padawan
   // fights in the form you hold, the foundling with the carbine)
   if (hero === 'jedi') return { name: D.name, role: 'jedi', hero: 'jedi', stance: G.stance, blade: bladeOf(hero), heroScale: stg.look.scale, model: D.model, weapon: D.weapon, look: stg.look.look, color: D.color, eye: bladeOf(hero), cloth: D.cloth, scale: stg.look.scale, apprentice: true };
-  if (hero === 'mando') return { name: D.name, role: 'rifle', hero: 'mando', weapon: 'carbine', heroScale: stg.look.scale, heroLook: { mando: { parts: { helmet: 'clean', cape: 'none' }, palette: { beskar: stg.look.color, beskar2: 0x4a4f58, cloth: D.cloth } } }, model: D.model, color: stg.look.color, eye: D.eye, cloth: D.cloth, scale: stg.look.scale, apprentice: true };
+  if (hero === 'mando') return { name: D.name, role: 'rifle', hero: 'mando', weapon: 'carbine', heroScale: stg.look.scale, heroLook: RIN_LOOKS[apprenticeOf(hero).stage || 0], model: D.model, color: stg.look.color, eye: D.eye, cloth: D.cloth, scale: stg.look.scale, apprentice: true };
   return null;
 }
 function roleFor(hero){

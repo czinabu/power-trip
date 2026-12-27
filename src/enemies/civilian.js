@@ -8,14 +8,15 @@
 //   archivist  an elder in the long undyed robes of the temple archive, belled sleeves, a tabard and sash
 //   prisoner   a grown-up in a prison jumpsuit (orange or grey), a number patch on the chest
 //   youngling  a child: a Jedi tunic and tabard, a padawan's side braid or a topknot, a big head on a small frame
-//   foundling  a child of the covert: a cut-down flight suit under a painted breastplate, bare-headed or in a little
-//              beskar helmet with the creed's T-visor. Never a robe or a hood: those are the temple's (data/foundling.js)
+//   foundling  a child of the covert: a cut-down flight suit with a piece or two of painted plate, bare-headed or in a
+//              little beskar helmet with the creed's T-visor. Never a full set, and never a robe or a hood: those are the temple's (data/foundling.js)
 //
 // Children are the same body scaled down with the head scaled UP (as a child's is, against its height), and a softer
 // face (a narrower jaw, a finer nose). Each kind has a small fixed pool of looks (CIV_LOOKS), picked by seed, so every
 // look is baked once (engine/prewarm.js bakes them ahead of a fight).
 
 import * as THREE from 'three';
+import { wearing } from '../data/foundling.js';
 import { loft, limb, plate, block, chamfer, ngon, KEEL } from '../player/model/shapes.js';
 import { rounded } from '../player/model/skin.js';
 import { bakeDesign, instantiate } from './kit.js';
@@ -63,10 +64,10 @@ export const CIV_LOOKS = {
     { c: { armor: 0x9c7d58, armor2: 0x8c7656, suit: 0x7b6b52, trim: 0x6a5238, leather: 0x4a3626, boot: 0x3a2a1e }, face: { skin: 0xa86b45, hair: 0x3a2414, style: 'crop' } },
   ] },
   foundling: { scale: 0.58, head: 1.42, child: true, looks: [
-    { helm: true, plate: true, c: { armor: 0x8a2a26, armor2: 0x9aa7b5, suit: 0x33302e, trim: 0x2a2420, leather: 0x3a2a1e, boot: 0x2a2018, cloth: 0xd8dde2 }, face: { skin: SKIN[2], hair: HAIR[1], style: 'crop' } },
-    { plate: true, c: { armor: 0x3e5f8a, armor2: 0x7c8894, suit: 0x2b3340, trim: 0x2a2420, leather: 0x4d3623, boot: 0x2a2018, cloth: 0xc9a24a }, face: { skin: SKIN[4], hair: HAIR[0], style: 'crop', fem: true } },
-    { helm: true, plate: true, c: { armor: 0x9aa7b5, armor2: 0x2e5a6a, suit: 0x2e343d, trim: 0x2a2420, leather: 0x4d3623, boot: 0x2a2018, cloth: 0xb84327 }, face: { skin: SKIN[1], hair: HAIR[2], style: 'crop' } },
-    { plate: true, c: { armor: 0x5f6e45, armor2: 0x7e4428, suit: 0x353a30, trim: 0x2a2420, leather: 0x4d3623, boot: 0x2a2018, cloth: 0xb84327 }, face: { skin: SKIN[6], hair: HAIR[0], style: 'buzz' } },
+    { helm: true, plate: true, wears: [], c: { armor: 0x8a2a26, armor2: 0x9aa7b5, suit: 0x33302e, trim: 0x2a2420, leather: 0x3a2a1e, boot: 0x2a2018, cloth: 0xd8dde2 }, face: { skin: SKIN[2], hair: HAIR[1], style: 'crop' } },
+    { plate: true, wears: ['shoulderL'], c: { armor: 0x3e5f8a, armor2: 0x7c8894, suit: 0x2b3340, trim: 0x2a2420, leather: 0x4d3623, boot: 0x2a2018, cloth: 0xc9a24a }, face: { skin: SKIN[4], hair: HAIR[0], style: 'crop', fem: true } },
+    { helm: true, plate: true, wears: ['gauntletL'], c: { armor: 0x9aa7b5, armor2: 0x2e5a6a, suit: 0x2e343d, trim: 0x2a2420, leather: 0x4d3623, boot: 0x2a2018, cloth: 0xb84327 }, face: { skin: SKIN[1], hair: HAIR[2], style: 'crop' } },
+    { plate: true, wears: ['chest'], c: { armor: 0x5f6e45, armor2: 0x7e4428, suit: 0x353a30, trim: 0x2a2420, leather: 0x4d3623, boot: 0x2a2018, cloth: 0xb84327 }, face: { skin: SKIN[6], hair: HAIR[0], style: 'buzz' } },
   ] },
 };
 // (a kind not listed, an old save's or a mod's: dressed as a grown-up in plain clothes)
@@ -149,7 +150,13 @@ function smallHelm(k, h){
    soft robes (no bracers: plain sleeves over bare hands), a foundling in the Mandalorian's flight suit, a prisoner in the same tunic and trousers, all one
    colour and with no belt. The frames above build them only when the file is missing */
 // (what a child wears of the clan's outfit: false left off, a name made of that instead)
-const FOUNDLING_WEAR = { cuisse: 'suit', cop: 'suit', belly: 'suit', kidney: 'suit', greave: 'leather', cuisseridge: false, holster: false, drop: false, tie: false, screen: false, heart: false, tube: false, 'tube-': false, toe: 'leather' };
+const FOUNDLING_WEAR = { tube: false, 'tube-': false, toe: 'leather' };
+function foundlingWear(pieces){
+  const { off, soft } = wearing(...pieces), as = { ...FOUNDLING_WEAR };
+  for (const n of off) as[n] = false;
+  for (const n in soft) as[n] = soft[n] === 'strap' ? 'leather' : soft[n];
+  return (name) => as[name] ?? as[name.replace(/[LR]?\d*$/, '')] ?? null;
+}
 function clothed(k, kind, L, P){
   const f = !!(L.face && L.face.fem), child = !!P.child;
   const B = child ? { chest: 0.95, hips: 0.92, deep: 0.94, arm: 0.98, leg: 0.95 } : f ? { ...WOMAN } : { chest: 1.06, hips: 0.98 };
@@ -170,10 +177,11 @@ function clothed(k, kind, L, P){
     // one colour from neck to ankle, no belt
     dress(k, 'robe', ['base', 'short'], (key, Q) => /^(belt|pouch|capsule|buckle|strap)/.test(Q.name) ? false : key === 'skin' ? null : /^(bracer|obi|trousers|inner)/.test(Q.name) ? (Q.name === 'obi' ? 'armor2' : 'armor') : /^(heel|tread)/.test(Q.name) ? 'boot' : null, B);
   } else if (L.plate && dressed('mando')){
-    // a foundling: the clan's own flight suit, plate at the chest, shoulders and forearms, and the rest quilting and leather
+    // a foundling: the clan's own flight suit, with the piece or two of plate they have (L.wears: data/foundling.js PLATE), and the rest quilting and leather
     k.add(loft([{ y:1.14, w:0.27*B.chest, d:0.17 }, { y:1.45, w:0.29*B.chest, d:0.19 }], SOFT_BODY), 'suit', k.root, [0, 0, -0.015], [0,0,0], NO_INK);   // (cloth behind the seam a grown one's cape hides)
     if (!L.helm) k.add(loft([{ y:1.76, w:0.3, d:0.27 }, { y:1.86, w:0.225, d:0.245 }, { y:1.955, w:0.205, d:0.228 }], SOFT), 'suit', k.root, [0, 0, -0.04]);   // the suit's collar, up round a bare neck
-    dress(k, 'mando', ['base'], (key, Q) => Q.name === 'neck' && !L.helm ? false : FOUNDLING_WEAR[Q.name.replace(/[LR]?\d*$/, '')] ?? null, B);
+    const wears = foundlingWear(L.wears);
+    dress(k, 'mando', ['base'], (key, Q) => Q.name === 'neck' && !L.helm ? false : wears(Q.name), B);
   } else {
     const parts = ['base', 'bands', ...(L.robe ? ['tabard', 'long'] : kind === 'youngling' ? ['tabard', 'mid'] : ['short'])];
     if (L.hood) parts.push('hood', 'cowl');

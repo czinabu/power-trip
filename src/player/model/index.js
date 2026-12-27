@@ -33,7 +33,7 @@ export const HERO_FRAME = { arms: 0.8, legs: 0.9, chest: 0.88, waist: 0.88, dept
 /* A MANDALORIAN WITH THE HELMET OFF (the foundlings: data/cast.js, data/temple-folk.js) is two outfits at once: the
    Jedi's bare head (look.jedi.headOnly: the face, hair and neck, and none of the clothes) over the Mando's flight suit
    and plate (look.mando.bareHead: all of it but the helmet). look.mando.off names plates to leave off, by their piece in
-   hero-mando.glb without the L or R ('cuisse', 'greave'), and look.mando.soft gives pieces another material: a plate the
+   hero-mando.glb, with or without the L or R ('cuisse' both, 'bellR' the one), and look.mando.soft gives pieces another material: a plate the
    suit has no cloth under turns to quilting or leather ({ cuisse: 'suit', greave: 'strap' }) and leaves no hole. look.mando.build.small: a child's head and shoulders, helmet on */
 const CLOTHES = ['legs', 'waist', 'torso', 'arms', 'robe', 'neck', 'guard', 'tally'], HELMET = ['helmet', 'helmod', 'helmpaint'], SMALL_HEAD = 1.24;
 const leftOff = hero => hero.headOnly ? CLOTHES : hero.bareHead ? HELMET : [];
@@ -196,7 +196,7 @@ function dress(R, S, hero, PARTS, player){
   for (const slot of without) worn[slot] = null;
   if (heroName === 'jedi' && worn.head === 'hood' && ['long', 'waves', 'locs'].includes(worn.hair)) worn.hair = 'swept';
   if (heroName === 'jedi' && worn.neck === 'veil' && worn.beard !== 'stubble') worn.beard = 'none';
-  const newGear = BODY.on ? BODY.data.gear.filter(g => g.hero === heroName && (!g.slot || g.variants.includes(worn[g.slot])) && (!g.also || g.also.variants.includes(hero.parts[g.also.slot])) && meets(g.when) && !off.has(named(g))) : [];
+  const newGear = BODY.on ? BODY.data.gear.filter(g => g.hero === heroName && (!g.slot || g.variants.includes(worn[g.slot])) && (!g.also || g.also.variants.includes(hero.parts[g.also.slot])) && meets(g.when) && !off.has(named(g)) && !off.has(g.piece)) : [];
   const oldGear = newGear.some(g => !g.slot);
   k.ownBody = newGear.some(g => g.piece === 'body');   // (a whole outfit of its own, gloves and boots too: hero-<name>.glb)
   k.armoured = newGear.length > 0;   // (untagged armour stands in for every body slot)
@@ -246,7 +246,7 @@ function dress(R, S, hero, PARTS, player){
     // (a piece named ...film, the buzz cut and the stubble, lies on the skin with no ink line round it)
     // (a material named ...-matte drops the rim light, which would trace a beard's edge in white, and is lifted just
     // out of the black-cloth fill (styles.js), which greys a black beard at the grazing angles it is all made of)
-    const matOf = g => soft[named(g)] ? soft[named(g)] : g.mat.endsWith('-matte') ? S.mat(g.mat.slice(0, -6), { noRim: 1, shade: 1.25 }) : g.mat;
+    const matOf = g => soft[g.piece] || soft[named(g)] ? soft[g.piece] || soft[named(g)] : g.mat.endsWith('-matte') ? S.mat(g.mat.slice(0, -6), { noRim: 1, shade: 1.25 }) : g.mat;
     const garb = [];
     for (const g of newGear){
       const fitted = fitBody(hero.headOnly && g.piece === 'body' ? headGeo(g.geo) : g.geo, g.W, k.bodyFit);

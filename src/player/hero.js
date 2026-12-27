@@ -39,7 +39,7 @@ export function dressHeroParts(hero = G.hero){
   if (player.saberHand) player.saberHand.visible = !gunner;
   if (player.mandoParts) for (const m of player.mandoParts) m.visible = mando;
   if (player.trooperParts) for (const m of player.trooperParts) m.visible = trooper;
-  if (player.headBare)  for (const m of player.headBare) m.visible = !gunner;
+  if (player.headBare)  for (const m of player.headBare) m.visible = !gunner || !!(mando && player.look && player.look.mando.bareHead);   // (a foundling's bare face: a stand-in's, never yours)
   // the long Jedi ROBE skirt is hidden for the gunners — armoured legs trail straight (no dangling cone in flight)
   if (player.rig && player.rig.skirt) player.rig.skirt.visible = !gunner;
   syncWeaponMesh();

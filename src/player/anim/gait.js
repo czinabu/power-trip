@@ -132,7 +132,7 @@ export function gaitLegs(g, fwd, right, R, vis, base = null, hipYaw = 0, rev = 0
     _p.add(c);
     if (!swing){
       // touch down: lock this spot in the world and hold it for the whole stance
-      if (!locks[i]){ locks[i] = _p.clone().applyMatrix4(vis.matrixWorld); locks[i].y = floorAt(locks[i].x, locks[i].z, i); footDust(locks[i], Math.hypot(player.moveVel.x, player.moveVel.z)); }   // a puff of the floor's dust (fx/footdust.js)
+      if (!locks[i]){ locks[i] = _p.clone().applyMatrix4(vis.matrixWorld); locks[i].y = floorAt(locks[i].x, locks[i].z, i); footDust(locks[i], Math.hypot(player.moveVel.x, player.moveVel.z), 1, Math.atan2(player.moveVel.x, player.moveVel.z)); }   // a puff of the floor's dust (fx/footdust.js)
       else floorAt(locks[i].x, locks[i].z, i);
       // (the body whipped round over a planted foot: past what the leg can reach the foot gives, rather than the hip turning out)
       _q.copy(locks[i]).applyMatrix4(_inv);

@@ -15,5 +15,5 @@
 #helmview.bucket .hv-lip{stroke:#d9b08a;stroke-width:6;stroke-opacity:.75}
 #helmview.bucket .hv-rim{stroke:none}
 /* where the last of the story is, and when (game/homecoming-forge.js), the way a scene has its place */
-#homeplace{position:fixed;left:6vw;top:8vh;z-index:4;pointer-events:none;border-left:2px solid #ffa040;padding-left:10px;font-size:calc(13px*var(--ui,1));line-height:1.55;letter-spacing:3px;
+#homeplace{position:fixed;left:6vw;top:8vh;z-index:4;pointer-events:none;font-size:calc(13px*var(--ui,1));line-height:1.55;letter-spacing:3px;
   color:rgba(240,240,250,.86);text-shadow:0 1px 6px #000;animation:csRise 6s ease both}

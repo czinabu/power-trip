@@ -43,7 +43,7 @@ export const leapGravity = () => player.vy < 0 ? JEDI_FORCE.dropGravity : JEDI_F
 
 /* the foe a dive would fall on: under the crosshair's way or close beneath him, near and centred, with nothing solid between */
 export function diveTarget(pp){
-  const D = LEAP.dive, L = player.leap;
+  const D = LEAP.dive, L = player.leap || player.stoneLeap;   // (stoneLeap: up on the Force path, game/routes/forcepath.js)
   if (!L || isGunner() || player.holstered) return null;
   const f = fwd(), lock = player.lockTarget;
   let best = null, bs = -1e9;
@@ -114,7 +114,10 @@ export function updateLeap(dt, pp, impact){
     else if (!L.topped){ L.topped = true; if (player.gliding){ topFx(pp, heroBladeHex()); S.leapTop(); } }
     else if (player.gliding) driftFx(dt, pp, v, L);
   } else if (player.vy < -8) climbFx(dt, pp, v, null);   // (coming down hard: the air tears past)
-  // THE MARK, looked for a few times a second
+  markDive(dt, pp, L);
+}
+// THE MARK on whoever a dive would fall on, looked for a few times a second. L: the leap it's kept on
+export function markDive(dt, pp, L){
   L.look -= dt;
   if (L.look <= 0){ L.look = 0.08; L.mark = diveReady() ? diveTarget(pp) : null; }
   if (L.mark && (L.mark.dead || !diveReady())) L.mark = null;

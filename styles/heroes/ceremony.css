@@ -27,7 +27,7 @@ body.ceremony-open #overlay *{visibility:hidden!important}
 #ceremony .cy-arrow{flex:none;width:48px;height:48px;padding:0;display:grid;place-items:center;font:500 28px/1 var(--font-body)}
 #ceremony .cy-places{display:flex;gap:2px;max-width:100%}
 #ceremony .cy-place{cursor:pointer;min-width:118px;padding:8px 12px 9px;display:flex;flex-direction:column;gap:3px;background:var(--hx-paper);border-top:2px solid var(--hx-line)}
-#ceremony .cy-place i{font:600 11px/1 var(--hx-label);font-style:normal;letter-spacing:.14em;color:var(--hx-soft)}
+#ceremony .cy-place i{font:600 12px/1 var(--hx-label);font-style:normal;letter-spacing:.04em;color:var(--hx-soft)}
 #ceremony .cy-place b{font:600 14px/1.15 var(--font-body);color:var(--hx-soft)}
 #ceremony .cy-place.set{border-top-color:var(--hx-accent)} #ceremony .cy-place.set b{color:var(--hx-text)}
 #ceremony .cy-place.on{border-top-color:var(--hx-live);background:var(--hx-paper-2)} #ceremony .cy-place.on b{color:var(--hx-text)}
@@ -38,7 +38,7 @@ body.ceremony-open #overlay *{visibility:hidden!important}
 #ceremony kbd{height:auto;min-width:0;margin-right:9px;padding:3px 7px;font:700 12px/1.1 var(--font-body);color:inherit;background:none;box-shadow:none;border:1px solid currentColor;border-radius:3px}
 #ceremony .cy-leave{position:absolute;right:max(22px,env(safe-area-inset-right));top:max(20px,env(safe-area-inset-top));font-size:13px}
 #ceremony .cy-say{position:absolute;left:0;right:0;bottom:13vh;padding:0 24px;text-align:center;font:500 clamp(18px,1.7vw,24px)/1.35 var(--font-body);text-shadow:0 1px 10px rgba(5,7,13,.95),0 0 3px rgba(5,7,13,.9)}
-#ceremony .cy-say b{display:block;margin-bottom:4px;font:600 13px/1.2 var(--hx-label);letter-spacing:.14em;color:var(--hx-accent-hi)}
+#ceremony .cy-say b{display:block;margin-bottom:4px;font:600 13px/1.2 var(--hx-label);letter-spacing:.04em;color:var(--hx-accent-hi)}
 @media (pointer:coarse){ #ceremony kbd:not(.pg){display:none} }
 @media (max-width:700px){
   #ceremony .cy-foot{gap:13px;padding:0 12px;bottom:max(18px,env(safe-area-inset-bottom))}

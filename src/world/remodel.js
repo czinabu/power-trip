@@ -65,7 +65,7 @@ const LOOKS = { crashnight: remodelSaltFlats, saltflats: remodelSaltFlats, outpo
   kmDeck: remodelCloneCitadel, kmWar: remodelCloneCitadel, kmRange: remodelCloneCitadel, kmHalls: remodelCloneCitadel, kmArmory: remodelCloneCitadel,
   shJedi: remodelHeroShip, shTrooper: remodelHeroShip, shMando: remodelHeroShip,
   sallow: remodelSallow,
-  zoJedha: paintZone, zoRuins: paintZone };
+  zoJedha: paintZone, zoRuins: paintZone, zoTython: paintZone };
 export const LOOK_OLD = typeof location !== 'undefined' && new URLSearchParams(location.search).get('look') === 'old';
 
 export function remodel(L, T){

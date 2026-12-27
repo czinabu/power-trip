@@ -51,7 +51,7 @@ function render(){
     const party = ffa ? [data.slot, ...data.others.map(o => o.slot)] : [data.slot];
     const sabers = sabersOk(party), kit = sabers ? kitPick : 'any';
     const who = ffa ? 'EVERYONE HERE (' + (party.length + 1) + ')' : data.name;
-    h = head('DUEL', 'CHALLENGE ' + who, 'Best of 3 rounds. Everyone is levelled: same base numbers, push and pull only, a gunner its base guns and the flamer. Your forms and your looks stay yours.') +
+    h = head('CHALLENGE ' + who, 'Best of 3 rounds, everyone levelled.') +
       '<div class="dl-rules dl-pick">' + Object.entries(RULES).map(([id, R]) => btn(R.name, R.line, 'rule:' + id, id === pick ? 'on' : '')).join('') + '</div>' +
       '<div class="dl-rules dl-kits">' + Object.entries(KITS).map(([id, K]) => btn(K.name, id === 'sabers' && !sabers ? 'Everyone must be a Jedi' : K.line, 'kit:' + id, (id === kit ? 'on' : '') + (id === 'sabers' && !sabers ? ' off' : ''))).join('') + '</div>' +
       (many ? '<div class="dl-rules dl-ffa">' + btn('ONE ON ONE', 'Just ' + data.name, 'ffa:0', ffa ? '' : 'on') +
@@ -60,7 +60,7 @@ function render(){
       '<div class="dl-row">' + btn('SEND CHALLENGE', '', 'send', 'go') + btn('CANCEL', '', 'x') + '</div>';
   } else if (kind === 'incoming'){
     const R = RULES[data.rule], K = KITS[data.kit] || KITS.sabers, ffaIn = data.others && data.others.length;
-    h = head('A CHALLENGE', data.name + (ffaIn ? ' CALLS A FREE-FOR-ALL' : ' CHALLENGES YOU'), R.name + ': ' + R.line + '. ' + K.name + ': ' + K.line + '. Best of 3 rounds, everyone levelled.' +
+    h = head(data.name + (ffaIn ? ' CALLS A FREE-FOR-ALL' : ' CHALLENGES YOU'), R.name + ': ' + R.line + '. ' + K.name + ': ' + K.line + '. Best of 3 rounds, everyone levelled.' +
       (ffaIn ? ' Also asked: ' + data.others.join(', ') + '.' : '')) + linkLine(data.link) +
       '<div class="dl-row">' + btn('ACCEPT', '', 'yes', 'go') + btn('DECLINE', '', 'no') + '</div>';
   } else if (kind === 'over'){
@@ -70,20 +70,20 @@ function render(){
     const score = v.names.length > 2
       ? '<div class="dl-score dl-many">' + v.names.map((n, i) => '<span class="' + (i === v.champ ? 'top' : '') + (v.gone[i] ? ' gone' : '') + '"><em>' + esc(n) + '</em><b>' + v.rounds[i] + '</b></span>').join('') + '</div>'
       : '<div class="dl-score"><span>' + esc(v.names[0]) + '</span><b>' + v.rounds[0] + ' – ' + v.rounds[1] + '</b><span>' + esc(v.names[1]) + '</span></div>';
-    h = head(RULES[v.rule].name + (v.kit === 'any' ? ' · ANY HERO' : '') + (v.ffa ? ' · FREE-FOR-ALL' : ''), won ? 'VICTORY' : 'DEFEAT', '') + score +
+    h = head(won ? 'VICTORY' : 'DEFEAT', '') + score +
       (rec ? '<div class="hb-d">' + esc(rec) + '</div>' : '') +
       (waiting ? '<div class="hb-party">' + esc(waiting) + '</div>' : '') +
       '<div class="dl-row">' + btn(v.meReady ? 'READY' : 'REMATCH', '', v.meReady ? 'noop' : 'again', 'go' + (v.meReady ? ' wait' : '')) + btn('LEAVE THE RING', '', 'leave') + '</div>';
   } else if (kind === 'honours'){
     const rows = Object.entries(honours()).sort((a, b) => (b[1].w - a[1].w) || (b[1].at || 0) - (a[1].at || 0));
-    h = head('THE TROPHY HALL', 'DUEL HONOURS', 'Every duel you have fought against a friend, by their name.') +
+    h = head('DUEL HONOURS', '') +
       '<div class="dl-hon">' + (rows.length ? rows.map(([n, r]) => '<div class="dl-hr"><b>' + esc(n) + '</b><span>' + r.w + ' WON</span><span>' + r.l + ' LOST</span></div>').join('')
         : '<div class="hb-d">No duels yet. Challenge a friend in the training wing.</div>') + '</div>' +
       '<div class="dl-row">' + btn('CLOSE', '', 'x') + '</div>';
   }
   panel.innerHTML = '<div class="hb-box dl-box dl-' + kind + '">' + h + '</div>';
 }
-const head = (k, t, d) => '<div class="hb-k">' + esc(k) + '</div><div class="hb-t">' + esc(t) + '</div>' + (d ? '<div class="hb-d">' + esc(d) + '</div>' : '');
+const head = (t, d) => '<div class="hb-t">' + esc(t) + '</div>' + (d ? '<div class="hb-d">' + esc(d) + '</div>' : '');
 const linkLine = (ms) => '<div class="dl-link ' + linkCls(ms) + '">' + linkWord(ms) + ' · ' + Math.round(ms) + ' MS' +
   (ms > D.lag.poor ? '<i>The parry window widens a little for both of you on this link.</i>' : '') + '</div>';
 

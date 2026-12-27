@@ -40,15 +40,25 @@ import { burst } from '../fx/particles.js';
 import { S, sfx } from '../audio/sfx.js';
 import { V3 } from '../utils.js';
 import { qualityLevel } from '../engine/quality.js';
+import { ZONE_WORLDS } from '../data/worlds.js';
+import { prints } from '../world/zones/tython-look.js';
+import { isBeast } from '../data/beasts.js';
+import { wrong } from '../beasts/brain.js';
+import { players } from '../player/players.js';
 
 export const QUEST_TUNE = {
   talk: 2.8,      // m: close enough to a giver to talk
   reach: 2.4,     // m: close enough to a thing to take it
+  rile: 15,       // m: a `clear` step's beasts go for a hero this close
   wake: 34,       // m: a `clear` step's foes are there once a hero comes this close
   show: { low: 36, medium: 48, high: 56 },   // m: a giver further than this isn't drawn (by quality: phones draw fewer)
   live: { low: 16, medium: 26, high: 30 },   // m: ...and further than this stands still (its face, cloth and breath rest)
 };
 // A BOUNTY HUNT (game/bounty.js) shares the one place a quest has, its prompt, its line on the HUD and its marks; it fills this in
+// Anything else F does in one zone alone (game/valley.js): { pick() -> { words, tap } or null, marks() }
+export const EXTRAS = [];
+// A `wild` STEP: a beast that can be ended two ways (game/valley.js fills these in). pull: a hero has hold of what hurts it
+export const WILD_STEP = { pulled: () => {}, ended: () => {}, pull(){ const a = Q.act; if (!a) return; if (host()) freed(); else send({ t: 'zqf', id: a.id, i: a.i, k: -2 }); } };
 export const HUNT = { on: () => false, pick: () => null, marks: () => [], hud: () => null };
 const Q = { key: null, Z: null, life: null, level: null, people: [], things: [], act: null, near: null, shownKey: '', syncT: 0 };
 let el = null;
@@ -96,7 +106,8 @@ function build(p){
 const glowMat = (c) => new THREE.MeshBasicMaterial({ color: c });
 const stoneMat = new THREE.MeshStandardMaterial({ color: 0x9a8a72, roughness: 0.95 });
 function thing(step, at, k){
-  const lamp = /LAMP/.test(step.name), g = new THREE.Group();
+  const lamp = /LAMP/.test(step.name), tracks = step.look === 'tracks', g = new THREE.Group();
+  if (tracks) return trail(step, at, k, g);
   const base = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.3, lamp ? 1.1 : 0.7, 8), stoneMat);
   base.position.y = lamp ? 0.55 : 0.35; g.add(base);
   const orb = new THREE.Mesh(lamp ? new THREE.SphereGeometry(0.2, 10, 8) : new THREE.OctahedronGeometry(0.24), glowMat(lamp ? 0x6a5a44 : 0x8ad8ff));
@@ -109,6 +120,14 @@ function thing(step, at, k){
   shared.arenaGroup.add(g);
   return { k, x: out.x, z: out.z, g, orb, beam, lamp, taken: false };
 }
+// prints to read in the ground: they stay there once they're read, and each points on to the next
+function trail(step, at, k, g){
+  const to = step.at[k + 1] || (questOf(Q.act.id).steps[Q.act.i + 1] || {}).at || at, a = Math.atan2(at[0] - to[0], at[1] - to[1]);
+  g.add(prints((shared.arenaLevel && ZONE_WORLDS[Q.Z.level.layout] || {}).pal || {}, a, k === step.at.length - 1));
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 7, 8, 1, true), new THREE.MeshBasicMaterial({ color: 0xffe2a0, transparent: true, opacity: 0.24, depthWrite: false, blending: THREE.AdditiveBlending }));
+  beam.position.y = 3.5; g.add(beam); g.position.set(at[0], groundAt(at[0], at[1], 2), at[1]); shared.arenaGroup.add(g);
+  return { k, x: at[0], z: at[1], g, orb: new THREE.Object3D(), beam, tracks: true, taken: false };
+}
 function showThings(){
   for (const t of Q.things) if (t.g.parent) t.g.parent.remove(t.g);
   Q.things = [];
@@ -119,6 +138,7 @@ function showThings(){
 }
 function mark(t, s){
   t.taken = true; t.beam.visible = false;
+  if (t.tracks){ if (s.says && s.says[t.k]) comms({ who: s.name, say: s.says[t.k] }, { remote: true }); return; }
   if (t.lamp) t.orb.material.color.setHex(0xffd890);   // lit, and it stays lit
   else t.g.visible = false;
 }
@@ -149,18 +169,26 @@ function next(){
   tell();
 }
 function finish(q){
+  const how = Q.act.how || null;
   Q.act = null; showThings();
-  if (host() && connected()) send({ t: 'zqd', id: q.id });
+  if (host() && connected()) send({ t: 'zqd', id: q.id, how });
   tell();
-  complete(q);
+  complete(q, how);
 }
+// what the giver says after: a quest that could end two ways has thanks for each
+const thanks = (q) => q.doneBy ? q.doneBy[Object.keys(q.doneBy).find(k => (zoneMemo(Q.key).deeds || {})[q.id + ':' + k]) || Object.keys(q.doneBy)[0]] : q.done;
 // done, on this screen: counted on this hero's profile, thanked, and its choice asked (once)
-function complete(q){
+function complete(q, how){
   noteZone(Q.key, 'quests', q.id);
+  if (how){
+    if (!Object.keys(q.doneBy).some(k => (zoneMemo(Q.key).deeds || {})[q.id + ':' + k])) noteZone(Q.key, 'deeds', q.id + ':' + how);   // (a guest who has settled it in their own valley keeps how)
+    WILD_STEP.ended(how);
+  }
   const why = noteSideWon(sideId(q.id));
   const p = Q.people.find(p => p.q === q); if (p) p.talkT = 4;
-  comms({ who: q.giver.name, say: q.done }, { remote: true });
-  showBanner('SIDE QUEST COMPLETE', q.title + ' · counts as a side mission', 2.8);
+  comms({ who: q.giver.name, say: thanks(q) }, { remote: true });
+  if (how) setTimeout(() => { if (G.zone) showBanner('SIDE QUEST COMPLETE', q.title + ' · counts as a side mission', 2.8); }, 3400);
+  else showBanner('SIDE QUEST COMPLETE', q.title + ' · counts as a side mission', 2.8);
   const at = playerPos(); if (why) floater(V3(at.x, at.y + 2.2, at.z), paidWord(why), '#ffd24a');
   S.reward && S.reward(1);
   if (q.choice && sideChoiceDue(sideId(q.id), q.choice)) setTimeout(() => ask(q), 2200);
@@ -187,12 +215,13 @@ function pick(){
   const me = playerPos(), hunt = HUNT.pick();
   if (hunt) return { kind: 'hunt', ...hunt };
   for (const t of Q.things) if (!t.taken && Math.hypot(t.x - me.x, t.z - me.z) < QUEST_TUNE.reach) return { kind: 'thing', t };
+  for (const X of EXTRAS){ const x = X.pick(); if (x) return { kind: 'extra', ...x }; }
   let best = null, bd = QUEST_TUNE.talk;
   for (const p of Q.people){ const d = Math.hypot(p.x - me.x, p.z - me.z); if (d < bd){ bd = d; best = p; } }
   return best ? { kind: 'giver', p: best } : null;
 }
 function words(n){
-  if (n.kind === 'hunt') return n.words;
+  if (n.kind === 'hunt' || n.kind === 'extra') return n.words;
   if (n.kind === 'thing'){ const s = questOf(Q.act.id).steps[Q.act.i]; return s.verb || 'TAKE IT'; }
   const q = n.p.q;
   if (q.moment) return done(q.id) ? 'TALK' : 'A MOMENT · ' + q.title;
@@ -202,7 +231,7 @@ function words(n){
 }
 // a tap on this screen: the host's acts on it, a guest's asks the host
 function tap(n){
-  if (n.kind === 'hunt') return n.tap();
+  if (n.kind === 'hunt' || n.kind === 'extra') return n.tap();
   if (n.kind === 'thing'){ if (host()) took(n.t.k); else send({ t: 'zqf', id: Q.act.id, i: Q.act.i, k: n.t.k }); return; }
   const q = n.p.q;
   if (q.moment){
@@ -215,7 +244,7 @@ function tap(n){
     return;
   }
   if (Q.act || HUNT.on()) return chat(n.p, 'Come back when you are free, traveller. Somebody else needs you first.');
-  if (done(q.id) && host()) return chat(n.p, q.done);
+  if (done(q.id) && host()) return chat(n.p, thanks(q));
   if (host()) begin(q); else send({ t: 'zqf', id: q.id, i: -1, k: -1 });
 }
 function chat(p, line){ p.talkT = 3; comms({ who: p.q.giver.name, say: line }, { remote: true, front: true }); }
@@ -249,14 +278,15 @@ on('zq', (m) => {
   if (was.i !== a.i){ was.i = a.i; was.got = [...a.got]; showThings(); showBanner('', (q.steps[a.i] || {}).task || '', 2.0); return; }
   if (a.got.length !== was.got.length){ was.got = [...a.got]; const s = q.steps[a.i]; for (const t of Q.things) if (was.got.includes(t.k) && !t.taken) mark(t, s); }
 });
-on('zqd', (m) => { if (net.role !== 'guest' || !G.zone || !Q.life) return; const q = questOf(m.id); Q.act = null; showThings(); if (q) complete(q); });
+on('zqd', (m) => { if (net.role !== 'guest' || !G.zone || !Q.life) return; const q = questOf(m.id); Q.act = null; showThings(); if (q) complete(q, m.how || null); });
 on('zqf', (m) => {   // a guest's tap, at the host
   if (net.role !== 'host' || !G.zone || !Q.life) return;
   const q = questOf(m.id); if (!q || q.moment) return;
   if (m.i < 0){ if (!Q.act && !HUNT.on()) begin(q); return; }
   if (!Q.act || Q.act.id !== m.id || Q.act.i !== m.i) return;
   const s = q.steps[m.i];
-  if (s.kind === 'back' && m.k < 0) next();
+  if (s.kind === 'wild' && m.k === -2) freed();
+  else if (s.kind === 'back' && m.k < 0) next();
   else if (s.kind === 'take') took(m.k);
 });
 
@@ -291,6 +321,20 @@ export function updateZoneQuests(dt){
     e.classList.toggle('on', !!Q.near);
   }
 }
+// whoever of the party is nearest and on their feet, within r (the host asks)
+export function nearestHero(at, r){
+  let best = null, bd = r;
+  for (const p of players){ if (!p.here || p.down) continue; const d = Math.hypot(p.pos.x - at.x, p.pos.z - at.z); if (d < bd){ bd = d; best = p; } }
+  return best;
+}
+// the blade is out: the beast is let go, not beaten (game/valley.js)
+function freed(){
+  const a = Q.act, s = a && questOf(a.id).steps[a.i]; if (!s || s.kind !== 'wild' || !a.foes) return;
+  const e = a.foes[0]; if (!e || e.dead || !enemies.includes(e)) return;
+  a.how = 'calmed'; WILD_STEP.pulled(e); next();
+}
+// still in the fight: not down, and not a beast that has had enough and is running for it
+const left = (id) => enemies.filter(e => e.zq === id && !e.dead && !e.quits);
 // the host's (or a solo hero's) quest moves on: a place reached, the foes beaten
 function stepQuest(dt){
   const a = Q.act, q = questOf(a.id), s = q.steps[a.i];
@@ -298,10 +342,16 @@ function stepQuest(dt){
   const near = (at, r) => H.some(h => Math.hypot(h.x - at[0], h.z - at[1]) < r);
   if (s.kind === 'go'){ if (near(s.at, s.r || 6)) next(); return; }
   if (s.kind === 'chase'){ if (updateChaseHost(dt)){ a.at = chaseEnd(); next(); } return; }   // (the fight after it is where it was caught)
+  if (s.kind === 'wild'){
+    if (!a.foes){ if (near(s.at, QUEST_TUNE.wake)){ a.foes = sendQuestFoes(a.id, [s.foe], s.at); a.foes[0].gentle = true; } return; }
+    const e = a.foes[0]; if (e.dead){ a.how = 'killed'; next(); } else if (!enemies.includes(e)) a.foes = null;   // (gone some other way: another comes)
+    return;
+  }
   if (s.kind === 'clear'){
     const at = a.at || s.at;
     if (!a.foes){ if (near(at, QUEST_TUNE.wake)) a.foes = sendQuestFoes(a.id, s.foes, at); return; }
-    if (!enemies.some(e => e.zq === a.id && !e.dead)) next();
+    if (!left(a.id).length) return next();
+    for (const e of a.foes) if (isBeast(e) && !e.dead && !e.riled){ const h = nearestHero(e.group.position, QUEST_TUNE.rile); if (h) wrong(e, 'hero', h); }   // (it's their den: they don't wait to be hit)
   }
 }
 
@@ -311,11 +361,11 @@ export function zoneQuestHud(){
   if (!q) return HUNT.hud();
   const s = q.steps[a.i];
   if (s.kind === 'chase') return { kicker: 'SIDE QUEST · ' + q.kicker, title: q.title, status: (chaseStatus() || s.task.toUpperCase()) + ' · STEP ' + (a.i + 1) + ' / ' + q.steps.length };
-  const n = s.kind === 'take' ? ' · ' + a.got.length + ' / ' + s.at.length : s.kind === 'clear' && a.foes ? ' · ' + enemies.filter(e => e.zq === a.id && !e.dead).length + ' LEFT' : '';
+  const n = s.kind === 'take' ? ' · ' + a.got.length + ' / ' + s.at.length : s.kind === 'clear' && a.foes ? ' · ' + left(a.id).length + ' LEFT' : '';
   return { kicker: 'SIDE QUEST · ' + q.kicker, title: q.title, status: s.task.toUpperCase() + n + ' · STEP ' + (a.i + 1) + ' / ' + q.steps.length };
 }
 export function zoneQuestMarks(){
-  const out = HUNT.marks();
+  const out = [...HUNT.marks(), ...EXTRAS.flatMap(X => X.marks())];
   if (!Q.life) return out;
   const a = Q.act, q = a && questOf(a.id), s = q && q.steps[a.i];
   if (s){

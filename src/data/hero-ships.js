@@ -26,7 +26,6 @@ const plan = (o) => ({
   name: o.wingName, short: o.short,
   blurb: o.blurb,
   level: { name: o.levelName, sub: 'Plot a course at the galaxy map, then fly it from the helm. Walk down the ramp to leave.', arena: ARENA, layout: o.layout, waves: [], hazards: {} },
-  map: ['hull'],   // what the hub map draws the room with (ui/hub-map.js ART)
   doors: { s: o.exit },   // the ramp: walk down it into the hub
   spawn: [0, 8, PI],
   stations: [
@@ -77,8 +76,8 @@ export const shipOf = (hubId) => HERO_SHIPS[hubId] || HERO_SHIPS.temple;
    has them. `home` is the hub whose ship starts there (the ship's marker sits on it). A story mission no world lists still shows,
    on DEEP SPACE (the last entry). `col` is the world's colour on the map, `ring` a planet ring. */
 export const GALAXY = [
-  { id: 'tython', name: 'TYTHON', region: 'DEEP CORE', x: 50, y: 46, col: '#7fb7d8', home: 'temple', size: 1.1,
-    line: 'The hidden temple, in the light of the galaxy\'s heart.', missions: [], sides: [] },
+  { id: 'tython', name: 'TYTHON', region: 'DEEP CORE', x: 50, y: 46, col: '#7fb7d8', home: 'temple', size: 1.1, zones: ['tython'],
+    line: 'The hidden temple and the valley outside it, in the light of the galaxy\'s heart.', missions: [], sides: [] },
   { id: 'jedha', name: 'JEDHA', region: 'MID RIM', x: 61, y: 34, col: '#d8b07a', size: 1.0, zones: ['jedha', 'ruins'], raid: 'kharel',
     line: 'The holy moon. Its old city, its temple, and the Sith gate under it, and the dead city past the gate.',
     missions: ['last-lesson', 'vault', 'jedha-night', 'gate-wake', 'gate-heart'], sides: ['grave-knight'] },

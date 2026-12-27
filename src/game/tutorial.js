@@ -103,7 +103,7 @@ function baseKit(){
     G.unlocked = {}; player.up.darksaber = false;
     if (player.weapon !== 'rifle' && player.weapon !== 'pistols') switchWeapon('rifle');
   } else {
-    G.unlocked = { push: true, dash: true, pull: storyReached('pull') };
+    G.unlocked = { push: true, dash: true, pull: storyReached('pull'), path: storyReached('path') };
     G.stanceUnlocked = Object.fromEntries(storyForms().map(id => [id, true]));
   }
 }

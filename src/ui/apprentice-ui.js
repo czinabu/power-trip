@@ -18,7 +18,7 @@ export function apprenticeTile(hero){
   if (!apprenticeTaken(hero)) return box(D.kicker, '<p class="pf-note">' + esc(D.waiting) + '</p>');
   const nx = nextStageNeeds(hero), f = nx ? Math.min(1, nx.xp / Math.max(1, nx.need)) : 1;
   return box(D.kicker, '<p class="pf-big"><b>' + esc(apprenticeName(hero)) + '</b> ' + esc(apprenticeStage(hero).nm.toLowerCase()) + '</p>' +
-    '<div class="pf-mbar"><i style="width:' + Math.round(f * 100) + '%"></i></div><p class="pf-note">' + (!nx ? 'Fully grown.' : nx.rank ? 'Ready for <b>' + esc(nx.nm) + '</b>: it waits for your own rank to rise.'
+    '<div class="pf-mbar"><i style="width:' + Math.round(f * 100) + '%"></i></div><p class="pf-note">' + (!nx ? 'Fully grown.' : nx.trial ? (nx.trial === 'won' ? 'The trial is behind them. A braid waits to be cut in the training wing.' : nx.trial === 'ready' ? 'Ready for their trial. It starts at their post in the training wing.' : 'Nearly a <b>Knight</b>. Teach them three lessons in the training wing, and they can face their trial.') : nx.rank ? 'Ready for <b>' + esc(nx.nm) + '</b>: it waits for your own rank to rise.'
       : Math.floor(nx.xp) + ' / ' + nx.need + ' toward <b>' + esc(nx.nm) + '</b>. They grow as they fight beside you.') + '</p>');
 }
 addHomeTile(apprenticeTile);

@@ -8,7 +8,7 @@
 import { G, shared, isGunner } from '../state.js';
 import { renderer } from '../engine/renderer.js';
 import { audioInit, S } from '../audio/sfx.js';
-import { setStationOpener, goWing, hubWing, curHub, runLabel } from '../game/hub.js';
+import { setStationOpener, setWayOut, goWing, hubWing, curHub, runLabel } from '../game/hub.js';
 import { hubLaunch, hubLaunchZone, hubToMenu, hubOpenPanel, survivalUnlocked, joinHostRun, goTemple, setHubPanelCloser, overlay } from './menus.js';
 import { sandboxUnlocked } from '../game/sandbox.js';
 import { canResume } from '../game/saved-runs.js';
@@ -32,22 +32,29 @@ import { partnerWorlds } from '../net/partner.js';
 import { savedName } from '../net/names.js';
 import { SIDE_QUESTS, SIDE_PREFIX, SIDE_BY_ID } from '../data/side-quests.js';
 import { ZONES } from '../data/zones.js';
+import { HUNT_SPOTS } from '../data/bounty-spots.js';
 import { zoneLock, zoneLate, sideLockLine } from '../game/zone-gate.js';
 import { sideWon, ngNextTier } from '../game/profile.js';
 import { tierName, NG_TIERS } from '../data/ngplus.js';
-import { mapHTML, mapLayout } from './hub-map.js';
-import { optHTML, listHTML, headHTML } from './hub-cards.js';
+import { mapHTML, mapLayout, mapStations, stationIcon } from './hub-map.js';
+import { playerPos } from '../player/helpers.js';
+import { optHTML, listHTML, headHTML, footHTML, sayFor, nice } from './hub-cards.js';
 import { svgIcon } from './icons.js';
 import { guidePortrait } from './hub-portrait.js';
 import { pad } from '../engine/gamepad.js';
-import { playerPos } from '../player/helpers.js';
 import { welcomeCard, answerWelcome, guideTo, replayWelcome, replayTour, welcomeStation, setWelcomeOpener } from '../game/hub-welcome.js';
-import { stationsOf } from '../data/hub.js';
 import { SHIP_WING, shipOf } from '../data/hero-ships.js';
 import { galaxyPanel, helmPanel, galaxyPick } from './galaxy-ui.js';
 import { takeRaidJump, arriveAt } from '../game/ship-nav.js';
 import { hyperjump } from './hyperspace.js';
-import { apprenticeDef, apprenticeName, apprenticeStage, nextStageNeeds, apprenticeLearned, apprenticeForms, apprenticeLines, takeApprentice, setApprenticeHome, apprenticeMet, apprenticeSteps, apprenticeTold } from '../allies/apprentice.js';
+import { apprenticeDef, apprenticeName, apprenticeStage, nextStageNeeds, apprenticeLearned, apprenticeForms, apprenticeLines, takeApprentice, setApprenticeHome, apprenticeMet, apprenticeSteps, apprenticeTold, dayDue, trialState } from '../allies/apprentice.js';
+import { PATHS } from '../data/jedi-paths.js';
+import { knows, canLearn, lessonRoom, lessonsKnown, taviPath } from '../allies/tavi-lessons.js';
+import { LESSONS, LESSON, PATH_NAME, TRIAL_LESSONS } from '../data/tavi-lessons.js';
+import { TAVI_DAYS } from '../data/tavi-scenes.js';
+import { TAVI_TRIAL, TRIAL_ID } from '../data/tavi-trial.js';
+import { playDay } from '../game/tavi-scenes.js';
+import { startLesson } from '../game/lesson.js';
 import { apprenticeOf } from '../game/profile.js';
 import { stepsHtml } from './apprentice-ui.js';
 import { challengeable, duelOnHere, toBalcony, practiceOnArrive, duelState, honours } from '../game/duel-mode.js';
@@ -76,6 +83,9 @@ const guest = () => net.role === 'guest' && net.status === 'connected';
 const party = () => net.status === 'connected';
 // a button: [label, line under it, what it does, locked reason]
 const B = (t, d, go, lock) => ({ t, d, go, lock });
+// options under a heading of their own (ui/hub-cards.js listHTML)
+const under = (g, list) => list.map(b => ({ ...b, g }));
+const OPEN = 'Open zones', STORY = 'Story', FIGHTS = 'Fights';
 
 // (each option is a card in the hero's look: ui/hub-cards.js)
 // the open zones (data/zones.js): a button for each, from the mode tables and the maps
@@ -92,13 +102,17 @@ const survivalButton = () => ({ ...B('SURVIVAL', 'Endless waves, one high score'
 // THE SHIP (data/hero-ships.js): board it from the hub's pad or hangar, first on that station's list
 const boardButton = () => { const sh = shipOf(G.hubId); return B(sh.board, sh.boardLine + (party() ? ' · your party can board too' : ''), () => goWing(SHIP_WING)); };
 // a hunt in an open zone (game/bounty.js): the names come up as you land
-const huntButtons = () => Object.entries(ZONES).map(([k, Z]) => B('HUNT SOMEBODY · ' + Z.place, 'Take a name off the board there, track them down, and bring them in', () => askParty(Z.name, () => { shared.huntAsk = true; hubLaunchZone(k); }), zoneLock(k)));
-const zoneButtons = () => Object.entries(ZONES).map(([k, Z]) => ({ ...B('OPEN ZONE · ' + Z.place, Z.blurb, () => askParty(Z.name, () => hubLaunchZone(k)), zoneLock(k)),
+const huntButtons = () => Object.entries(ZONES).filter(([k]) => HUNT_SPOTS[k]).map(([k, Z]) => B('HUNT SOMEBODY · ' + Z.place, 'Take a name off the board there, track them down, and bring them in', () => askParty(Z.name, () => { shared.huntAsk = true; hubLaunchZone(k); }), zoneLock(k)));
+const zoneButtons = (which = () => true) => Object.entries(ZONES).filter(which).map(([k, Z]) => ({ ...B('OPEN ZONE · ' + Z.place, Z.blurb, () => askParty(Z.name, () => hubLaunchZone(k)), zoneLock(k)), pre: 'OPEN ZONE · ',
   later: zoneLate(k) ? 'the ' + Z.short.toLowerCase().replace(/\b\w/g, c => c.toUpperCase()) + ' zone' : null }));   // (a zone past Act IV folds away until then: foldLater)
+// (nobody flies to the valley at the foot of their own stair)
+const flyButtons = () => zoneButtons(([, Z]) => !(Z.door && Z.door.hub === G.hubId)).map(b => ({ ...b, t: b.t.replace('OPEN ZONE · ', 'FLY TO '), pre: 'FLY TO ' }));
+// walked out of the hub on foot (game/hub.js): the host's call in a party, as every way out of it is
+setWayOut((k) => { if (guest()) showBanner(ZONES[k].short, 'The host leads the way out. You go when they do.', 2.4); else askParty(ZONES[k].name, () => hubLaunchZone(k)); });
 // THE CAMPAIGN: first on every mission table. A hero who hasn't begun it is told plainly it's the place to start
 const campaignFresh = () => { if (canResume()) return false; const p = profileOf(); return !p.won && !Object.keys(p.cleared || {}).length; };
 const campaignButton = (title = 'THE CAMPAIGN', cont = 'CONTINUE THE CAMPAIGN') => B(canResume() ? cont : title,
-  canResume() ? 'Pick your story up where you left it' : campaignFresh() ? 'START HERE · the story from its first lesson: 13 chapters in three acts' : '13 chapters, three acts',
+  canResume() ? 'Pick your story up where you left it' : campaignFresh() ? 'Start here' : '13 chapters, three acts',
   () => askParty('THE CAMPAIGN', () => hubLaunch('campaign')));
 // THE FAR-OFF LOCKS: a new hero's table would be half padlocks (Act IV, the raid, survival, the gate's zone), each a whole
 // campaign away. A button with `later` (its short name) folds, with any others, into one MORE TO COME line; a lock that is
@@ -120,9 +134,9 @@ function options(s){
       const W = Hb.wings[id], here = id === G_.hubWing;
       const who = partnerWorlds().filter(p => p.world === 'hub:' + G_.hubId + ':' + id).map(p => p.name);
       return B(W.name, (here ? 'YOU ARE HERE' : W.blurb) + (who.length ? ' · ' + who.join(', ') : ''), here ? null : () => goWing(id));
-    }).concat(guest() ? [] : zoneButtons(), [
-      B('SHOW ME AROUND', 'A short walk past the stations, ending where your first mission starts', () => replayTour()),
-      B('WHAT\'S WHERE', 'Every station in ' + Hb.home.toLowerCase() + ', and which door it is behind', () => replayWelcome()),
+    }).concat(guest() ? [] : under(OPEN, zoneButtons()), [
+      B('SHOW ME AROUND', 'A short walk past the stations', () => replayTour()),
+      B('WHAT\'S WHERE', 'Pick a station and a light leads you there', () => replayWelcome()),
     ]); }
     case 'council': {
       if (guest()){
@@ -133,22 +147,24 @@ function options(s){
       }
       return foldLater([
         campaignButton(),
-        gateButton(),
-        raidButton(),
-        ...ngButton(),
-        B('STORY MISSIONS', 'Choose one from the mission list', () => { hubToMenu('mode'); hubToMissions(); }),
-        B('CHALLENGE', 'A random mission, dealt fresh', () => askParty('A CHALLENGE', () => hubLaunch('mission', randomArcadeId()))),
-        survivalButton(),
-        ...zoneButtons(),
+        ...under(STORY, [
+          B('STORY MISSIONS', 'Choose one from the mission list', () => { hubToMenu('mode'); hubToMissions(); }),
+          gateButton(), ...ngButton()]),
+        ...under(FIGHTS, [
+          B('CHALLENGE', 'A random mission, dealt fresh', () => askParty('A CHALLENGE', () => hubLaunch('mission', randomArcadeId()))),
+          survivalButton(), raidButton()]),
+        ...under(OPEN, zoneButtons()),
         B('EVERY MODE', 'The full list on the title screen', () => hubToMenu('mode')),
       ]);
     }
     case 'quests': {
       // the side missions (data/side-quests.js): each waits for a rank, and a won one keeps its tick
-      return SIDE_QUESTS.map(q => {
+      // (what can be played first, then what is still to open, then what is done)
+      const group = (q) => sideLockLine(q) ? 'Later' : sideWon(SIDE_PREFIX + q.slug) ? 'Done' : 'Open now';
+      return ['Open now', 'Later', 'Done'].flatMap(g => SIDE_QUESTS.filter(q => group(q) === g)).map(q => {
         const id = SIDE_PREFIX + q.slug, won = sideWon(id), lock = sideLockLine(q);
         const d = q.blurb.charAt(0).toUpperCase() + q.blurb.slice(1) + '. ' + q.place + ' · ' + (won ? 'DONE · ' : '') + (lock ? '' : payLine(id));
-        return B(q.title + (won ? '  ✓' : ''), lock ? q.place : d, guest() ? null : () => hubLaunch('mission', id), lock);
+        return { ...B(q.title + (won ? '  ✓' : ''), lock ? q.place : d, guest() ? null : () => hubLaunch('mission', id), lock), g: group(q) };
       }).concat(guest() ? [B('THE HOST CHOOSES', 'In a party the host picks the side mission, and everyone in the temple goes with them.', null)] : []);
     }
     // the covert's hangar (data/hub-covert.js): the ship takes you out on the hunt, the bounty board deals a job
@@ -161,19 +177,15 @@ function options(s){
       ];
       return foldLater([
         boardButton(),
-        campaignButton('THE CAMPAIGN', 'CONTINUE THE HUNT'),
-        ...zoneButtons().map(b => ({ ...b, t: b.t.replace('OPEN ZONE · ', 'FLY TO ') })),   // (the covert's ship is its way to Jedha)
-        gateButton(),
-        raidButton(),
-        ...ngButton(),
-        B('CHALLENGE', 'A random mission, dealt fresh', () => hubLaunch('mission', randomArcadeId())),
-        survivalButton(),
+        ...under(STORY, [campaignButton('THE CAMPAIGN', 'CONTINUE THE HUNT'), gateButton(), ...ngButton()]),
+        ...under(FIGHTS, [B('CHALLENGE', 'A random mission, dealt fresh', () => hubLaunch('mission', randomArcadeId())), survivalButton(), raidButton()]),
+        ...under(OPEN, flyButtons()),   // (the covert's ship is its way to Jedha)
       ]);
     }
     // a ship to an open zone (the temple's landing platform, the citadel's gunship; the covert's own ship lists it too)
     case 'shuttle': {
       if (guest()) return [boardButton(), ...options({ act: 'council' })];
-      return [boardButton(), ...zoneButtons().map(b => ({ ...b, t: b.t.replace('OPEN ZONE · ', 'FLY TO ') }))];
+      return [boardButton(), ...under(OPEN, flyButtons())];
     }
     case 'apprentice': return apprenticeOptions();
     case 'training': { const w = mastersWaiting(G.hero);   // (a master of this hero's waiting there: data/teachings.js)
@@ -233,7 +245,9 @@ function apprenticeOptions(){
       out.push({ ...B(mine ? 'YOUR SECOND · ' + who : D.take + ' ' + who, mine ? 'Already your second' : st.taken && st.who ? 'Makes ' + who + ' your second instead: they start at ' + D.stages[0].nm : D.takeLine,
         mine ? null : re(() => { takeApprentice('trooper', who); appLine = 0; })), stay: true });
     }
-  } else if (!st.taken) out.push({ ...B(D.take, D.takeLine, re(() => { takeApprentice(); appLine = 0; })), stay: true });
+  } else if (!st.taken && G.hero === 'jedi' && !party()) out.push(B(D.take, D.takeLine, () => { takeApprentice(); playDay('take'); }));   // (the first of Tavi's days: game/tavi-scenes.js)
+  else if (!st.taken) out.push({ ...B(D.take, D.takeLine, re(() => { takeApprentice(); appLine = 0; })), stay: true });
+  if (st.taken && G.hero === 'jedi') out.push(...taviOptions());
   if (st.taken && name){
     out.push({ ...B('TALK', 'Hear what ' + name + ' has to say', re(() => { appLine++; })), stay: true });
     const tr = G.hero === 'trooper';
@@ -242,14 +256,30 @@ function apprenticeOptions(){
   }
   return out;
 }
+/* What there is to do with Tavi today: a day that has come (data/tavi-scenes.js), the trial, and the lessons you haven't
+   taught (data/tavi-lessons.js). All of it alone, as Tavi is: a party is told so */
+function taviOptions(){
+  const out = [], day = dayDue(), t = trialState(), alone = party() ? 'Only outside a party' : null;
+  if (day) out.push(B(TAVI_DAYS[day].name, TAVI_DAYS[day].note, () => playDay(day), alone));
+  if (t === 'ready') out.push(B('TAVI\'S TRIAL · ' + TAVI_TRIAL.title, 'Tavi goes in alone, and you play as Tavi. ' + TAVI_TRIAL.place, () => hubLaunch('mission', TRIAL_ID), alone));
+  const room = canLearn(), n = lessonRoom();
+  for (const l of LESSONS) if (!knows(l.id)) out.push(B('TEACH · ' + l.name, PATH_NAME[l.path] + ' · Tavi ' + l.does, () => startLesson(l.id),
+    alone || (room ? null : n < TRIAL_LESSONS ? 'One more lesson when Tavi grows again' : 'The rest wait until Tavi is a Knight')));
+  return out;
+}
+// what's between Tavi and Knight, once it isn't only time any more
+const trialWord = (t) => t === 'won' ? 'The trial is behind them. There is a braid to cut.' : t === 'ready' ? 'Ready for their trial.' : 'Nearly a Knight. Teach them ' + TRIAL_LESSONS + ' lessons, and they can face their trial.';
 function apprenticeHead(){
   const D = apprenticeDef(), st = apprenticeOf(), name = apprenticeName();
   if (!apprenticeMet()) return esc(D.promise) + stepsHtml();
   if (!st.taken) return esc(D.blurb);
   const stg = apprenticeStage(), nx = nextStageNeeds(), learned = apprenticeLearned(), forms = apprenticeForms();
   const lines = apprenticeLines(name), say = lines.length ? lines[appLine % lines.length] : '';
-  const grow = !nx ? 'Fully grown.' : nx.rank ? 'Ready for ' + nx.nm + ': it waits for your own rank to rise.' : Math.floor(nx.xp) + ' / ' + nx.need + ' toward ' + nx.nm + '. They grow as they fight beside you.';
-  return '<b>' + esc(D.title + ' · ' + stg.nm) + '</b><br>' + esc(stg.line) + '<br>' + esc(grow) +
+  const taught = G.hero === 'jedi' ? lessonsKnown().map(id => LESSON[id]).filter(Boolean) : [];
+  const grow = !nx ? 'Fully grown.' : nx.trial ? trialWord(nx.trial) : nx.rank ? 'Ready for ' + nx.nm + ': it waits for your own rank to rise.' : Math.floor(nx.xp) + ' / ' + nx.need + ' toward ' + nx.nm + '. They grow as they fight beside you.';
+  const way = G.hero === 'jedi' && PATHS[taviPath()];
+  return '<b>' + esc(D.title + ' · ' + stg.nm + (way ? ' · ' + way.nm : '')) + '</b><br>' + esc(stg.line) + '<br>' + esc(grow) +
+    (taught.length ? '<br>You taught them: ' + esc(taught.map(l => l.name).join(' · ')) : '') +
     (learned.length ? '<br>Learned from your run: ' + esc(learned.join(' · ')) : '') +
     (forms.length ? '<br>Fights in ' + esc(forms.join(' · ')) + ', whichever they think suits' : '') +
     (G.hero === 'trooper' ? (st.home ? '<br>Stood down for now.' : '<br>Leads the squad when you go down, in solo play. In co-op they fight as an ordinary squadmate.')
@@ -258,6 +288,8 @@ function apprenticeHead(){
 }
 function hubToMissions(){ G.modeSel = 'mission'; document.getElementById('mode-mission').click(); }
 
+// in a party: who picks, over the options
+const partyLine = () => party() ? '<div class="hb-party">' + (net.role === 'host' ? 'You are the host. Your party follows what you pick here.' : 'In a party as ' + escH(savedName() || 'you') + '.') + '</div>' : '';
 function render(){
   if (ready) return renderReady();
   if (station.act === 'welcome') return renderWelcome();
@@ -265,17 +297,22 @@ function render(){
   if (station.act === 'deeds') return renderDeeds();
   if (station.act === 'travel') return renderMap();
   if (station.act === 'galaxy' || station.act === 'helm') return renderShip(station.act);
-  const W = hubWing(), list = options(station);
-  const partyLine = party() ? '<div class="hb-party">' + (net.role === 'host' ? 'YOU ARE THE HOST · your party follows what you launch here' : 'IN A PARTY · ' + (savedName() || 'YOU')) + '</div>' : '';
-  panel.innerHTML = '<div class="hb-box hb-a-' + station.act + '">' + headHTML(W.name, station.name,
-      station.act === 'travel' ? curHub().travel : station.act === 'apprentice' ? apprenticeHead() : station.act === 'quests' ? 'Side missions: calls for help from across the galaxy, answered on the story\'s own worlds. More open up as your rank rises.'  : station.act === 'keeps' ? KEEPSAKE_WORDS.head : W.blurb, partyLine) +
-    listHTML(list, station.act) +
-    '<div class="btn hb-x" data-x="1">CLOSE</div></div>';
+  const list = options(station);
+  panel.innerHTML = '<div class="hb-box hb-a-' + station.act + '">' + headHTML(station.name,
+      station.act === 'apprentice' ? apprenticeHead() : station.act === 'keeps' ? KEEPSAKE_WORDS.head : '', partyLine()) +
+    listHTML(list, station.act) + footHTML() + '</div>';
   panel._list = list;
 }
 
+// a station that is one page (the codex, your profile, the keepsakes, the duel record) opens it at once: no panel with one button on it
+const ONE_PAGE = new Set(['codex', 'profile', 'keeps', 'honours']);
 function open(s){
   if (!G.hub || G.mode !== 'play' || G.paused || G.skillSelect) return false;
+  if (ONE_PAGE.has(s.act)){
+    welcomeStation(s);
+    if (document.pointerLockElement) document.exitPointerLock();
+    options(s)[0].go(); return true;
+  }
   station = s;
   if (s.act !== 'raid' && s.act !== 'ready') takeRaidJump();   // (a raid picked at the helm jumps only from its own page)
   welcomeStation(s);   // (the welcome tour's stop reached, or the hero off on their own: game/hub-welcome.js)
@@ -295,32 +332,26 @@ export function closeHubPanel(relock = true){
 export const hubPanelOpen = isOpen;
 
 /* ---------------- THE MAP (ui/hub-map.js) ----------------
-   The Temple Map, the waystones and every other hub's map stations: the hub drawn from above, YOU where you stand, and
-   every other wing a button that takes you there. Beside it (under it on a tall screen) a line on the wing your pointer
-   or the controller's ring is on, then SHOW ME AROUND and WHAT'S WHERE. */
+   The Temple Map, the waystones and every other hub's map stations: the hub itself seen from above, every room but yours a
+   button that takes you there. Beside it, what is in the room you point at (or the one you're in), the open zones, and at the foot SHOW ME AROUND and WHAT'S WHERE. */
+const meOnMap = () => ({ x: playerPos().x, z: playerPos().z, yaw: G.yaw });
 function renderMap(){
-  const Hb = curHub(), W = hubWing(), here = G.hubWing, list = options(station), p = playerPos();
+  const Hb = curHub(), here = G.hubWing, list = options(station);
   const who = (id) => partnerWorlds().filter(q => q.world === 'hub:' + G.hubId + ':' + id).map(q => q.name);
-  const wingIdx = (id) => Hb.order.indexOf(id);
-  const extra = list.slice(Hb.order.length);
-  const partyLine = party() ? '<div class="hb-party">' + (net.role === 'host' ? 'YOU ARE THE HOST · your party follows what you launch here' : 'IN A PARTY · ' + (savedName() || 'YOU')) + '</div>' : '';
-  panel.innerHTML = '<div class="hb-box hm-box hm-t-' + G.hubId + '"><div class="hm-head"><div class="hb-k">' + W.name + '</div><div class="hb-t">' + station.name + '</div>' +
-    '<div class="hb-d">' + Hb.travel + '</div>' + partyLine + '</div>' +
-    '<div class="hm-body">' + mapHTML(Hb, G.hubId, here, { x: p.x, z: p.z, yaw: G.yaw, half: shared.arenaHalf }, who, wingIdx) +
-    '<div class="hm-side"><div class="hm-info"></div>' +
-    '<div class="hb-list">' + extra.map((b, i) => optHTML(b, Hb.order.length + i)).join('') + '</div>' +
-    '<div class="btn hb-x" data-x="1">CLOSE</div></div></div></div>';
+  const n = Hb.order.length, extra = list.slice(n), zones = extra.filter(b => b.g), help = extra.filter(b => !b.g);
+  panel.innerHTML = '<div class="hb-box hm-box">' + headHTML(station.name, '', partyLine()) +
+    '<div class="hm-body"><div class="hm-plan">' + mapHTML(Hb, here, meOnMap(), who, (id) => Hb.order.indexOf(id)) + '</div>' +
+    '<div class="hm-side"><div class="hm-info"></div>' + (zones.length ? listHTML(zones, 'zones', n) : '') +
+    '<div class="hm-help">' + help.map((b, i) => optHTML(b, n + zones.length + i)).join('') + '</div></div></div>' +
+    footHTML() + '</div>';
   panel._list = list;
   showWing(null);
 }
-// the line beside the map: the wing under the pointer or the ring, or the one you're in
+// the line under the map: the room under the pointer or the ring, or the one you're in, and what is in it
 function showWing(id){
   const el = panel.querySelector('.hm-info'); if (!el) return;
-  const Hb = curHub(), here = G.hubWing, w = Hb.wings[id] ? id : here, Wg = Hb.wings[w];
-  const who = partnerWorlds().filter(q => q.world === 'hub:' + G.hubId + ':' + w).map(q => q.name);
-  const go = w === here ? 'YOU ARE HERE' : (pad.active ? 'SELECT' : matchMedia('(hover: none)').matches ? 'TAP' : 'CLICK') + ' TO TRAVEL';
-  el.innerHTML = '<em>' + go + '</em><b>' + Wg.name + '</b><span>' + Wg.blurb + '</span>' + (who.length ? '<i>' + who.join(', ') + '</i>' : '') +
-    '<u>' + stationsOf(Wg).filter(s => s.act !== 'travel').map(s => s.name).join(' · ') + '</u>';
+  const Hb = curHub(), w = Hb.wings[id] ? id : G.hubWing, Wg = Hb.wings[w];
+  el.innerHTML = '<b>' + escH(nice(Wg.name)) + '</b><ul>' + mapStations(Wg).map(s => '<li>' + stationIcon(s) + escH(nice(s.name).replace(/^The /, '')) + '</li>').join('') + '</ul>';
   panel.querySelectorAll('.hm-wing').forEach(t => t.classList.toggle('on', t.dataset.w === id));
 }
 panel.addEventListener('mouseover', (e) => { const t = e.target.closest && e.target.closest('.hm-wing'); if (t) showWing(t.dataset.w); });
@@ -379,22 +410,22 @@ function renderRaid(){
     const go = () => hubLaunch('mission', raidIdFor(R.id, day)), w = takeRaidJump();   // (picked at the ship's helm with a course plotted: the jump first)
     if (w){ arriveAt(w.id); hyperjump(w, go); } else go();
   }), open_ ? null : 'Beat Act IV to open the raid table'));
-  const role = (h) => { const r = R.roles[h]; return '<div class="rd-role rd-' + h + (h === hero ? ' you' : '') + '"><i>' + HERO_TAG[h] + (h === hero ? ' · YOU' : '') + '</i><b>' + r.job + '</b><span>' + escH(r.line) + '</span></div>'; };
+  const role = (h) => { const r = R.roles[h]; return '<div class="rd-role rd-' + h + (h === hero ? ' you' : '') + '"><i>' + nice(HERO_TAG[h]) + (h === hero ? ', you' : '') + '</i><b>' + r.job + '</b><span>' + escH(r.line) + '</span></div>'; };
   const part = (x) => { const got = x.e.have >= x.e.need;
-    return '<div class="rd-part' + (got ? ' got' : '') + '"><i>' + escH(x.row) + '</i><b>' + escH(x.p.name) + '</b><span>' + (got ? 'YOURS' : Math.min(x.e.have, x.e.need) + ' OF ' + x.e.need + ' RAID' + (x.e.need === 1 ? '' : 'S')) + '</span>' +
+    return '<div class="rd-part' + (got ? ' got' : '') + '"><i>' + escH(x.row) + '</i><b>' + escH(x.p.name) + '</b><span>' + (got ? 'Yours' : Math.min(x.e.have, x.e.need) + ' of ' + x.e.need + ' raid' + (x.e.need === 1 ? '' : 's')) + '</span>' +
       (got ? '' : '<u><s style="width:' + Math.round(Math.min(1, x.e.have / x.e.need) * 100) + '%"></s></u>') + '</div>'; };
   panel.innerHTML = '<div class="hb-box rd-box hero-' + hero + '">' +
-    '<div class="rd-head"><div class="hb-k">' + hubWing().name + ' · THE RAID TABLE</div><div class="rd-t">' + R.name + '</div>' +
-      '<div class="rd-w">' + R.title + ' · ' + R.place + '</div></div>' +
+    '<div class="rd-head"><div class="rd-t">' + R.name + '</div>' +
+      '<div class="rd-w">' + nice(R.title) + ', ' + nice(R.place) + '</div></div>' +
     '<p class="rd-blurb">' + escH(R.blurb) + (open_ ? '' : ' <b>Beat Act IV, as any hero, to open it.</b>') + '</p>' +
     '<div class="rd-sec"><span>Today\'s modifiers</span><em>New in ' + untilNext() + (todayDone ? ' · beaten today ✓' : '') + '</em></div>' +
     '<div class="rd-mods">' + mods.map(m => '<div class="rd-mod" style="--mc:' + MODS[m].col + '"><b>' + MODS[m].name + '</b><span>' + escH(MODS[m].line) + '</span></div>').join('') + '</div>' +
-    '<div class="rd-sec"><span>Every hero a job</span><em>Any hero can do any of them</em></div>' +
+    '<div class="rd-sec"><span>Every hero a job</span></div>' +
     '<div class="rd-roles">' + ['jedi', 'mando', 'trooper'].map(role).join('') + '</div>' +
-    '<div class="rd-sec"><span>Rare parts · ' + HERO_TAG[hero] + '</span><em>' + won + ' raid' + (won === 1 ? '' : 's') + ' won</em></div>' +
+    '<div class="rd-sec"><span>Rare parts</span><em>' + won + ' raid' + (won === 1 ? '' : 's') + ' won</em></div>' +
     '<div class="rd-parts' + (parts.length > 2 ? ' four' : '') + '">' + parts.map(part).join('') + '</div>' +
     '<div class="rd-party">' + (heroes > 1 ? heroes + ' heroes in the party' + (mates ? ', and ' + mates + ' of the squad' : '') + '. He grows with the party.' : 'Alone: ' + mates + ' of the squad come with you, to hold the line and get you up.') + '</div>' +
-    '<div class="hb-list rd-go">' + list.map((b, i) => '<div class="hb-o' + (b.go ? '' : ' off') + (b.lock ? ' locked' : '') + (i === 0 && b.go ? ' rd-main' : '') + '" data-i="' + i + '"><b>' + b.t + '</b><span>' + (b.lock ? 'LOCKED · ' + b.lock : b.d) + '</span></div>').join('') + '</div>' +
+    '<div class="hb-list rd-go">' + list.map((b, i) => '<div class="hb-o' + (b.go ? '' : ' off') + (b.lock ? ' locked' : '') + (i === 0 && b.go && !b.lock ? ' rd-main' : '') + '" data-i="' + i + '"><b>' + b.t + '</b><span>' + (b.lock || b.d) + '</span></div>').join('') + '</div>' +
     '<div class="btn hb-x" data-x="1">CLOSE</div></div>';
   panel._list = list;
 }
@@ -406,22 +437,22 @@ function renderRaid(){
 const fmtDay = (d) => d > 0 ? new Date(d * 86400000).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '';
 function renderDeeds(){
   const L = ledger(), hero = G.hero, Hb = curHub(), done = L.rows.filter(r => r.done).length;
-  const row = (r) => '<div class="rd-part' + (r.done ? ' got' : '') + '"><i>' + escH(r.wingName) + '</i><b>' + escH(r.name) + '</b><span>' +
-    (r.done ? 'RESTORED · ' + escH(r.line) : escH(r.needText).toUpperCase() + (r.prog ? ' · ' + r.prog.have + '/' + r.prog.need : '')) + '</span>' +
+  const row = (r) => '<div class="rd-part' + (r.done ? ' got' : '') + '"><b>' + escH(r.name) + '</b><span>' +
+    (r.done ? escH(r.line) : escH(r.needText) + (r.prog ? ', ' + r.prog.have + ' of ' + r.prog.need : '')) + '</span>' +
     (r.done || !r.prog ? '' : '<u><s style="width:' + Math.round(Math.min(1, r.prog.have / r.prog.need) * 100) + '%"></s></u>') + '</div>';
-  const cup = (t) => '<div class="rd-part' + (t.won ? ' got' : '') + '"><i>' + escH(t.name) + '</i><b>' + escH(t.won ? t.what : '? ? ?') + '</b><span>' +
-    (t.won ? (t.who.length ? 'WITH ' + escH(t.who.join(', ')) : 'WON') : 'NOT YET BEATEN') + '</span></div>';
+  const cup = (t) => '<div class="rd-part' + (t.won ? ' got' : '') + '"><b>' + escH(t.name) + '</b><span>' +
+    (t.won ? escH(t.what) + (t.who.length ? ', with ' + escH(t.who.join(', ')) : '') : 'Not beaten yet') + '</span></div>';
   const ban = L.banners.length ? L.banners.map(b => { const m = raidMods(b.id, b.day); return '<i class="gw-ban" title="' + escH(m.map(k => MODS[k].name).join(' · ')) + '" style="--b1:' + (MODS[m[0]] || {}).col + ';--b2:' + (MODS[m[1]] || {}).col + '"><em>' + fmtDay(b.day) + '</em></i>'; }).join('')
     : '<span class="gw-none">No raid won yet. Each day\'s raid you win hangs a banner here, in that day\'s colours.</span>';
   const pals = L.friends.length ? L.friends.map(f => '<i class="gw-pal"><b>' + escH(f.name) + '</b><em>× ' + f.n + '</em></i>').join('')
     : '<span class="gw-none">Win a raid, an Act IV chapter or a side mission with friends, and their names go on the wall.</span>';
   const whose = L.host ? '<p class="rd-blurb"><b>The host\'s ' + escH(Hb.home.toLowerCase().replace(/^the /, '')) + '.</b> Every win you share here counts in your own hub too.</p>' : '';
   panel.innerHTML = '<div class="hb-box rd-box gw-box hero-' + hero + '">' +
-    '<div class="rd-head"><div class="hb-k">' + escH(hubWing().name) + '</div><div class="rd-t">' + escH(station.name) + '</div>' +
-      '<div class="rd-w">' + escH(Hb.name) + ' · ' + done + ' OF ' + L.rows.length + ' RESTORED</div></div>' + whose +
-    '<div class="rd-sec"><span>Restoration</span><em>Side missions, Act IV and raids bring it back to life</em></div>' +
+    '<div class="rd-head"><div class="rd-t">' + escH(station.name) + '</div>' +
+      '<div class="rd-w">' + done + ' of ' + L.rows.length + ' wings restored</div></div>' + whose +
+    '<div class="rd-sec"><span>Restoration</span></div>' +
     '<div class="rd-parts">' + L.rows.map(row).join('') + '</div>' +
-    '<div class="rd-sec"><span>Trophies</span><em>' + L.trophies.filter(t => t.won).length + ' of ' + L.trophies.length + ' · ' + escH(L.hall ? L.hall.kicker.toLowerCase() : '') + '</em></div>' +
+    '<div class="rd-sec"><span>Trophies</span><em>' + L.trophies.filter(t => t.won).length + ' of ' + L.trophies.length + '</em></div>' +
     '<div class="rd-parts">' + L.trophies.map(cup).join('') + '</div>' +
     '<div class="rd-sec"><span>Raid banners</span><em>' + L.banners.length + ' hung</em></div><div class="gw-bans">' + ban + '</div>' +
     '<div class="rd-sec"><span>' + escH(L.hall ? L.hall.friendsTitle.toLowerCase() : 'friends') + '</span><em>' + L.friends.length + ' named</em></div><div class="gw-pals">' + pals + '</div>' +
@@ -451,7 +482,7 @@ const PLACE_ICON = [[/SIDE/, 'call'], [/SHIP/, 'ship'], [/MISSIONS|HUNT/, 'saga'
 const placeIcon = (label) => (PLACE_ICON.find(([re]) => re.test(label)) || [])[1] || 'spark';
 function renderWelcome(){
   const C = welcomeCard(); if (!C){ panel.innerHTML = ''; panel._list = []; return; }
-  const Hb = curHub(), L = mapLayout(Hb), p = playerPos();
+  const Hb = curHub(), L = mapLayout(Hb);
   const list = [
     B('SHOW ME AROUND', 'A short walk, to your first mission', () => answerWelcome(true)),
     B('CLOSE', '', () => answerWelcome(false)),
@@ -461,8 +492,7 @@ function renderWelcome(){
   // the plan of the hub (ui/hub-map.js), numbers only: YOU where you stand, and a pin at each spot with the number of
   // every place there (the ship's two options share one). A pin steps aside, right, left, below, above, then further,
   // rather than sit on another or on YOU (a pin is about 7% of the plan wide)
-  const pct = (wing, x, z) => { const [cx, cz] = L.at[wing] || [0, 0]; return { x: (cx + x - L.x0) / L.w * 100, y: (cz + z - L.z0) / L.h * 100 }; };
-  const you = pct(G.hubWing, p.x * (L.half(G.hubWing) / (shared.arenaHalf || L.half(G.hubWing))), p.z * (L.half(G.hubWing) / (shared.arenaHalf || L.half(G.hubWing))));
+  const pct = (wing, x, z) => L.spot(wing, x, z), me = meOnMap(), you = L.spot(G.hubWing, me.x, me.z);
   const spots = [];
   C.rows.forEach((r, i) => { const q = spots.find(s => s.wing === r.wing && Math.hypot(s.mx - r.x, s.mz - r.z) < 6); if (q) q.ps.push(i); else spots.push({ wing: r.wing, mx: r.x, mz: r.z, ps: [i] }); });
   const P = 7, ry = L.w / L.h, placed = [{ ...you, w: 1.6 }, { x: you.x, y: you.y - 5.5 * ry, w: 2.4 }];   // (the arrow, and its tag over it)
@@ -474,12 +504,12 @@ function renderWelcome(){
     s.x = x; s.y = y; placed.push({ x, y, w });
   }
   const pin = (s) => '<i class="hw-pin' + (s.ps.length > 1 ? ' two' : '') + '" data-p="' + s.ps[0] + '" data-ps=" ' + s.ps.join(' ') + ' " style="left:' + s.x.toFixed(2) + '%;top:' + s.y.toFixed(2) + '%"><b>' + s.ps.map(i => i + 1).join('·') + '</b></i>';
-  const plan = mapHTML(Hb, G.hubId, G.hubWing, { x: p.x, z: p.z, yaw: G.yaw, half: shared.arenaHalf }, () => [], () => -1)
+  const plan = mapHTML(Hb, G.hubWing, me, () => [], () => -1)
     .replace(/<\/div>$/, spots.map(pin).join('') + '<i class="hw-you" style="left:' + you.x.toFixed(2) + '%;top:' + you.y.toFixed(2) + '%"><b>YOU</b></i></div>');
   const face = guidePortrait(C.guide);
   const tile = (r, i) => '<div class="hw-row" data-i="' + (i + 2) + '" data-p="' + i + '"><i class="hw-no">' + (i + 1) + '</i><i class="hb-ic">' + svgIcon(placeIcon(r.label)) + '</i>' +
     '<div class="hw-n">' + esc(r.label) + '<em>' + esc(r.name) + ' · ' + esc(r.where.replace(/^.* · RIGHT HERE$/, 'RIGHT HERE')) + '</em></div><em class="hb-tag go"></em></div>';
-  panel.innerHTML = '<div class="hb-box hw-box"><div class="hb-k">' + esc(C.kicker) + '</div><div class="hb-t">' + esc(C.title) + '</div>' +
+  panel.innerHTML = '<div class="hb-box hw-box"><div class="hb-t">' + esc(C.title) + '</div>' +
     '<div class="hw-say' + (face ? ' face' : '') + '">' + (face ? '<img class="hw-face" alt="" src="' + face + '">' : '') + '<div><span>' + esc(firstLine(C.hello)) + '</span><b>' + esc(C.guide) + '</b></div></div>' +
     '<div class="hw-body"><div class="hw-plan">' + plan + '<div class="hw-info">Pick a place and a light leads you there.</div></div>' +
     '<div class="hw-rows">' + C.rows.map(tile).join('') + '</div></div>' +
@@ -496,6 +526,10 @@ function welcomePoint(i){
 }
 panel.addEventListener('mouseover', (e) => { const t = e.target.closest && e.target.closest('.hw-row,.hw-pin'); if (t || station && station.act === 'welcome') welcomePoint(t ? t.dataset.p : null); });
 new MutationObserver((ms) => { for (const m of ms) if (m.target.classList && m.target.classList.contains('hw-row') && m.target.classList.contains('padfocus')){ welcomePoint(m.target.dataset.p); return; } })
+  .observe(panel, { subtree: true, attributes: true, attributeFilter: ['class'] });
+// the foot's line: what the option under the pointer or the ring is for
+panel.addEventListener('mouseover', (e) => sayFor(panel, e.target));
+new MutationObserver((ms) => { for (const m of ms) if (m.target.classList && m.target.classList.contains('padfocus')){ sayFor(panel, m.target); return; } })
   .observe(panel, { subtree: true, attributes: true, attributeFilter: ['class'] });
 setWelcomeOpener(() => open({ name: 'WELCOME', act: 'welcome' }));
 setStationOpener(open);
@@ -548,7 +582,7 @@ function renderReady(){
       list.push(B('NOT YET', 'Tell the host you need a moment', () => answer(false)));
     }
   }
-  panel.innerHTML = '<div class="hb-box hb-a-ready">' + headHTML('THE PARTY', 'READY CHECK', line) +
+  panel.innerHTML = '<div class="hb-box hb-a-ready">' + headHTML('READY CHECK', line) +
     '<div class="hb-list">' + list.map((b, i) => optHTML(b, i, { cls: b.d === 'READY' ? 'ready' : '', main: b.go && (b.t === 'READY' || b.t === 'GO NOW'), ic: b.go ? (b.t === 'NOT YET' ? 'door' : 'check') : 'party' })).join('') + '</div>' +
     '<div class="btn hb-x" data-x="1">' + (R.host ? 'CALL IT OFF' : 'CLOSE') + '</div></div>';
   panel._list = list;

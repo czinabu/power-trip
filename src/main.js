@@ -166,11 +166,16 @@ import { updateHub, startHub, goWing, curHub } from './game/hub.js';
 import { updateZone, startZone, travelTo, zoneDistrict, stonesTouched } from './game/zone.js';
 import { zoneQuest, zoneGivers, zoneQuestMarks } from './game/zone-quests.js';
 import { zonePatrols } from './game/zone-fights.js';
+import { valleyNow, groveNow } from './game/valley.js';
 import { zoneStreamInfo, buildAllChunks, updateZoneStream, zoneStream } from './world/zone-stream.js';
 import { welcomeState, welcomeStops, forgetWelcome, replayWelcome, replayTour } from './game/hub-welcome.js';
 import { newsNoted, forgetNews } from './game/hub-news.js';   // the guide's news on coming home, for tests
 import { updateSecrets, secretsPlaced } from './game/secrets.js';
 import { updateAlignment } from './game/alignment.js';
+import { updateJediPath } from './game/jedi-path-show.js';
+import * as JEDI_PATH from './game/jedi-path.js';
+import * as PATH_DATA from './data/jedi-paths.js';
+import './ui/jedi-path-ui.js';   // the Jedi's path on the profile
 import './ui/hub-ui.js';
 import './ui/zone-ui.js';   // the waystone panel in an open zone
 import { updateZoneMap, openZoneMap, closeZoneMap, zoneMapInfo } from './ui/zone-map.js';   // an open zone's minimap and full map (M)
@@ -188,6 +193,10 @@ import { updateDocks, docksApi } from './game/docks.js';
 import { updateSteps, stepsState } from './game/steps.js';
 import { updateQuiet, quietApi } from './game/quiet.js';
 import { updateInHand, handApi } from './game/in-hand.js';
+import { updateLesson, startLesson, lessonState, clearLesson } from './game/lesson.js';
+import { playDay } from './game/tavi-scenes.js';
+import { updateTrial, trialNow } from './game/tavi-trial.js';
+import { lessonsNow, taviPath } from './allies/tavi-lessons.js';
 import { friendState } from './game/friend-opens.js';
 import { updateReturnRoom, returnState } from './game/returns.js';
 import { updateRollCall, rollState } from './game/roll-call.js';
@@ -325,6 +334,7 @@ function tick(ts){
   updateSpeakerArrow();   // ...and which way they are, if they're on the field and out of view (ui/speaker-arrow.js)
   updateHudStage(G.paused || G.skillSelect || G.cutscene ? 0 : rawDt, G.mode === 'play');   // the words on the lower middle keep one column and take turns (ui/hud-stage.js)
   updateTalk(G.paused || G.skillSelect || G.cutscene ? 0 : rawDt);    // walk-up lines from the people on your side, in a lull (game/talk.js)
+  updateJediPath(rawDt);   // Guardian, Consular, Sentinel: the thread on the robes (game/jedi-path-show.js)
   updateAlignment(G.paused || G.skillSelect || G.cutscene ? 0 : rawDt);   // light and dark: the SPARE prompt, the blades thrown down, the look (game/alignment.js)
   updateSecrets(G.paused || G.skillSelect || G.cutscene ? 0 : rawDt);   // the story maps' hidden holocrons, caves and meditation spots (game/secrets.js)
   updateHub(G.paused || G.skillSelect ? 0 : rawDt);   // the hidden temple: its stations, its doors, its turning holograms (game/hub.js)
@@ -340,6 +350,8 @@ function tick(ts){
   updateHomecoming(rawDt);   // ...and the way home from it: the walk up to him, and the forge a season later (game/homecoming.js)
   updateDocks(rawDt);   // ...or the ARC trooper's: the docks, a year on (game/docks.js)
   updateDawn(rawDt);   // ...or the Jedi's: the temple steps, a year on (game/dawn.js)
+  updateLesson(G.paused || G.skillSelect || G.cutscene ? 0 : dt);   // a lesson for Tavi, on the mat (game/lesson.js)
+  updateTrial();   // Tavi's own trial, played as Tavi (game/tavi-trial.js)
   updateQuiet(rawDt);   // the quiet scene some chapters close on: the dark before it, and its place (game/quiet.js)
   updateInHand(rawDt);   // a scene with something in it for your hands to do: the Jedi's story (game/in-hand.js)
   updateTutorial(G.paused || G.skillSelect || G.cutscene ? 0 : dt);   // the training lessons, and the unlock drills in a real run
@@ -391,7 +403,7 @@ setPaint(() => { if (showcaseActive() || G.mode === 'menu') return null; moodDra
 tick();
 
 /* expose configs + API for live tweaking and future edits (dev console) */
-window.GAME = { restyle: refreshWorn, portrait: portraitNow, loadInto, run: RUN_STATE, PROFILE, MEDALS, MEDAL_DATA, arcadeId: () => randomArcadeId(), missionById: defById,
+window.GAME = { JEDI_PATH, PATH_DATA, restyle: refreshWorn, portrait: portraitNow, loadInto, run: RUN_STATE, PROFILE, MEDALS, MEDAL_DATA, arcadeId: () => randomArcadeId(), missionById: defById,
   remixes: { weekly: weeklyRemixId, idFor: remixIdFor, pool: () => REMIX_POOL().map(m => m.id) }, TWIST_DECK, infiltrate: { info: infiltrateInfo, INFIL },
   missionDefs: () => ({ ...MISSION_LIST, ...Object.fromEntries(SIDE_ALL.map(q => [SIDE_PFX + q.slug, defById(SIDE_PFX + q.slug)])) }),
   NGPLUS, ALIGNMENT, shared, coopRun, coopHooks, partnerShown, partnerInfo, partnerMate, teamup: { info: teamupInfo, press: teamupPress, reset: resetTeamups, TEAMUP, TEAMUPS }, CFG, ENEMY_TYPES, LEVELS, BOSS_CFG, BOSS_MANDO, STANCES, SKILLS, MANDO, MANDO_WEAPONS, G, enemies, player, pillars, solids, rockets, detos, bolts,
@@ -409,7 +421,7 @@ window.GAME = { restyle: refreshWorn, portrait: portraitNow, loadInto, run: RUN_
   squad: { allies, squadWanted, spawnSquad, addSquadmate, dismissSquadmate, squadOrder, hurtAlly, giveOrder, squadOrderName, squadFormation, grenadeLeft, wheelOpen, downed, duelRingOn, squadStance, setSquadStance, engageCode, orderLabel, aimed, bestFor, onPost, heroAllyDef, heroCanGoDown },
   aim: { heroAim, aimFrom, crosshairPoint, inAim, bossInAim, lastAim },
   zoneMap: { open: openZoneMap, close: closeZoneMap, info: zoneMapInfo },
-  zone: { startZone, travelTo, zoneDistrict, stonesTouched, zoneStreamInfo, buildAllChunks, updateZoneStream, zoneStream, zoneQuest, zoneGivers, zonePatrols, zoneQuestMarks },
+  zone: { startZone, travelTo, zoneDistrict, stonesTouched, zoneStreamInfo, buildAllChunks, updateZoneStream, zoneStream, zoneQuest, zoneGivers, zonePatrols, zoneQuestMarks, valleyNow, groveNow },
   get boss(){ return shared.boss; }, get finale(){ return shared.finale; }, get saberProj(){ return shared.saberProj; }, get darkProj(){ return shared.darkProj; } };
 
 /* the battle maps (data/battlemaps.js): what's built and what it costs, for the console and tools/smoke/maps.mjs */
@@ -430,6 +442,7 @@ import { SIM_WATCH } from './game/sim-watch.js';
 Object.assign(window.GAME, { simWatch: SIM_WATCH });
 import { heroAllyDef } from './data/hero-allies.js';
 Object.assign(window.GAME, { invite: { last: lastInvite, open: (link) => coopArrive(parseInvite(link)) } });   // co-op invite links (net/invite.js), for tests   // the combat sims' listeners (tools/duel-sim, trooper-sim, mando-sim)
+Object.assign(window.GAME, { TAVI: { startLesson, lessonState, clearLesson, playDay, trialNow, lessonsNow, taviPath } });
 Object.assign(window.GAME, { APPRENTICE, padawanNow });   // the Padawan, the foundling, the trooper's second (allies/apprentice.js), for tests
 Object.assign(window.GAME, { wind: { gust, setBreeze } });   // the air the cloth moves in, for tools/shots/cloth.mjs
 Object.assign(window.GAME, { hearing: spaceInfo });   // the room as the echo has it (audio/space.js), for tests

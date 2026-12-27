@@ -54,6 +54,7 @@ import { pickCut } from '../player/jedi/cutaim.js';
 import { guardDial } from '../player/jedi/guardline.js';
 import { aimPoint, lastAim, dynamicCrosshair } from '../player/aim.js';
 import { floorCost, baseCost } from '../data/force-level.js';
+import { pathCost } from '../game/jedi-path.js';
 import { guardTired } from '../player/jedi/guard-tire.js';
 let gaugeFullAt = -9;   // when the crosshair-side gauge last stood below full (it hides once it's been full a moment)
 
@@ -145,7 +146,7 @@ function cdSlot(id, key, cost, base){
   if (el._cdt) setText(el._cdt, left >= 1 ? String(Math.ceil(left)) : '');
   if (prev > 0 && left <= 0 && (_cdMax[key] || 0) >= 2){ el.classList.remove('ready'); void el.offsetWidth; el.classList.add('ready'); }   // just came off cooldown
   el.classList.toggle('cool', left > 0);
-  if (cost != null) el.classList.toggle('nofp', left <= 0 && player.force < (base ? floorCost(cost * (player.up.abilityCostMul || 1), base) : cost * (player.up.abilityCostMul || 1)));   // the price the cast actually charges (a Jedi power: never under the cost floor)
+  if (cost != null) el.classList.toggle('nofp', left <= 0 && player.force < (base ? floorCost(cost * (player.up.abilityCostMul || 1) * pathCost(), base) : cost * (player.up.abilityCostMul || 1)));   // the price the cast actually charges (a Jedi power: never under the cost floor)
 }
 
 // a put-away gun keeps its heat (player/mando/gunheat.js): its slot shows how hot it still is
@@ -303,7 +304,7 @@ export function updateHud(){
     if (q) setHtml($('waveinfo'), '<span class="wi-l">' + q.kicker + '</span><span class="wi-w">' + q.title + '</span><span class="wi-h">' + q.status + '</span>');
     else setHtml($('waveinfo'), '<span class="wi-l">OPEN ZONE · ' + Z.place + '</span><span class="wi-w">' + (d ? d.name : Z.name) + '</span>' +
       '<span class="wi-h">WAYSTONES ' + stonesTouched().length + ' / ' + Z.waystones.length + ' · F AT A WAYSTONE TO TRAVEL</span>');
-  } else if (G.mission){
+  } else if (G.mission || G.hub && shared.lesson){   // (a lesson for Tavi on the temple's mat: game/lesson.js)
     const o = objectiveHud();
     if (o) setHtml($('waveinfo'), '<span class="wi-l">' + o.kicker + '</span><span class="wi-w">' + o.title + '</span>' +
       '<span class="wi-h' + (o.warn ? ' warn' : '') + '">' + o.status + '</span>' +

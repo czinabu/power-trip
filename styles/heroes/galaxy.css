@@ -8,12 +8,8 @@
    ============================================================ */
 #hubpanel .hb-box.gx-box:not(.hm-box):not(.hw-box){width:min(1180px,100%);padding:16px 18px 14px;gap:8px}
 :is(#hubpanel) .hb-box.gx-again{animation:none}
-.gx-head{display:flex;flex-direction:column;gap:4px}
-.gx-t{font-family:var(--hx-display);font-weight:var(--hx-display-w);letter-spacing:var(--hx-display-ls);font-size:30px;line-height:1.05;color:var(--hx-text);text-shadow:0 2px 0 var(--hx-ink)}
-.gx-sub{font:500 13.5px/1.4 var(--hx-read);color:var(--hx-soft)}
 .gx-body{display:flex;gap:14px;align-items:stretch}
 .gx-side{flex:0 0 clamp(260px,34%,380px);display:flex;flex-direction:column;gap:8px;min-width:0}
-.gx-sec{font:700 11px/1 var(--hx-label);letter-spacing:var(--hx-label-ls);color:var(--hx-accent);margin-top:4px;padding-top:8px;border-top:1px solid var(--hx-line)}
 
 /* ---------- the chart ---------- */
 .gx-map{position:relative;flex:1 1 auto;aspect-ratio:100/62;min-width:0;overflow:hidden;
@@ -27,7 +23,7 @@
     radial-gradient(1px 1px at 94% 82%,rgba(255,255,255,.55),transparent),radial-gradient(1px 1px at 44% 24%,rgba(255,255,255,.5),transparent),
     #05070f;
   box-shadow:inset 0 0 0 1px var(--hx-line),0 0 0 2px var(--hx-ink)}
-.gx-map svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.gx-map > svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
 .gx-lanes line{stroke:rgba(190,210,255,.18);stroke-width:.35;stroke-dasharray:1 1.2;vector-effect:non-scaling-stroke}
 .gx-lanes line{stroke-width:1px}
 .gx-course{stroke:var(--hx-live);stroke-width:2px;stroke-dasharray:6 5;vector-effect:non-scaling-stroke;animation:gxdash 1.2s linear infinite}
@@ -40,7 +36,7 @@
 .gx-w.ring .gx-orb{outline:1.5px solid color-mix(in srgb,var(--gc) 70%,#fff);outline-offset:3px}
 .gx-w.wreck .gx-orb{border-radius:2px;transform:rotate(30deg)}
 .gx-w.deep .gx-orb{background:none;box-shadow:0 0 0 1.5px var(--gc);border-radius:50%}
-.gx-w b{font:700 10.5px/1 var(--font-ui);letter-spacing:.14em;color:var(--hx-soft);white-space:nowrap;text-shadow:0 1px 0 #000,0 0 6px #000}
+.gx-w b{font:700 12px/1 var(--font-ui);letter-spacing:.04em;color:var(--hx-soft);white-space:nowrap;text-shadow:0 1px 0 #000,0 0 6px #000}
 .gx-w.empty{opacity:.55}
 .gx-w:hover b,.gx-w.padfocus b{color:var(--hx-text)}
 .gx-w:hover .gx-orb,.gx-w.padfocus .gx-orb{box-shadow:0 0 0 2px var(--hx-ink),0 0 0 4px var(--hx-accent),0 0 16px var(--gc)}
@@ -49,61 +45,52 @@
 .gx-w.sel::before{content:'';position:absolute;left:50%;top:calc(4px + 8px * var(--gs,1));width:calc(34px * var(--gs,1));height:calc(34px * var(--gs,1));transform:translate(-50%,-50%);
   border:1px dashed var(--hx-live);border-radius:50%;animation:gxspin 9s linear infinite;pointer-events:none}
 @keyframes gxspin{to{transform:translate(-50%,-50%) rotate(360deg)}}
-.gx-ps{display:flex;gap:2px}
-.gx-p{display:grid;place-items:center;min-width:14px;height:14px;padding:0 3px;box-sizing:border-box;font:700 9.5px/1 var(--font-ui);font-style:normal;color:#0a0c10;background:#cfd6e0;box-shadow:0 0 0 1.5px var(--hx-ink)}
-.gx-p .ic{width:10px;height:10px}
-.gx-p.m{background:var(--hx-accent);color:var(--hx-on-accent)} .gx-p.s{background:#b892ff} .gx-p.z{background:#e8c46a} .gx-p.r{background:#b46bff;color:#fff}
+.gx-ps{display:flex;gap:4px}
+.gx-p{display:grid;place-items:center;font-style:normal;filter:drop-shadow(0 1px 1px #000)}
+.gx-p .ic{width:13px;height:13px;stroke-width:2.2}
+.gx-p.m{color:var(--hx-accent)} .gx-p.s{color:#b892ff} .gx-p.z{color:#f3e2b0} .gx-p.r{color:#ff7a8a}
 /* the ship: orbiting the world it's at */
 .gx-ship{position:absolute;width:0;height:0;z-index:2;pointer-events:none;color:var(--hx-live);animation:gxorbit 6s linear infinite}
 .gx-ship .ic{position:absolute;left:14px;top:-9px;width:18px;height:18px;filter:drop-shadow(0 0 3px #000) drop-shadow(0 0 4px var(--hx-live));transform:rotate(90deg)}
 @keyframes gxorbit{to{transform:rotate(360deg)}}
 
 /* ---------- the picked world ---------- */
-.gx-card{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;background:var(--hx-paper);box-shadow:inset 0 0 0 1px var(--hx-line),0 0 0 2px var(--hx-ink)}
+.gx-card{display:flex;gap:12px;align-items:flex-start;padding:4px 10px}
 .gx-big{flex:none;width:44px;height:44px;border-radius:50%;margin-top:2px;
-  background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--gc) 40%,#fff),var(--gc) 45%,color-mix(in srgb,var(--gc) 40%,#000) 100%);box-shadow:0 0 0 2px var(--hx-ink),0 0 18px color-mix(in srgb,var(--gc) 45%,transparent)}
+  background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--gc) 40%,#fff),var(--gc) 45%,color-mix(in srgb,var(--gc) 40%,#000) 100%);box-shadow:0 0 0 2px var(--hx-ink)}
 .gx-n{font-family:var(--hx-display);font-weight:var(--hx-display-w);letter-spacing:var(--hx-display-ls);font-size:22px;line-height:1.05;color:var(--hx-text)}
 .gx-tags{display:flex;flex-wrap:wrap;gap:6px;margin:5px 0 4px}
-.gx-tags em{font:600 10px/1 var(--hx-label);font-style:normal;letter-spacing:var(--hx-label-ls);color:var(--hx-dim)}
-.gx-tags em + em{color:var(--hx-live)}
+.gx-tags{gap:2px 12px}
+.gx-tags:empty{display:none}
+.gx-tags em{font:600 13px/1.3 var(--hx-read);font-style:normal;color:var(--hx-live)}
 .gx-card p{margin:0;font:500 13px/1.4 var(--hx-read);color:var(--hx-soft)}
 #hubpanel .gx-list{flex:1 1 auto;min-height:0;overflow:auto;max-height:min(46vh,420px);padding:2px;margin-top:0}
-#hubpanel .gx-list .hb-o{flex:none;min-height:54px;padding:8px 10px 8px 8px}
+#hubpanel .gx-list .hb-o{flex:none;min-height:42px;padding:6px 10px}
 #hubpanel .gx-list .hb-o b{font-size:15px}
-#hubpanel .gx-list .hb-o span{font-size:12px}
-#hubpanel .gx-list .hb-ic{width:34px;height:34px}
+#hubpanel .gx-list h4 ~ h4{margin-top:14px}
 .gx-none{font:500 13px/1.4 var(--hx-read);color:var(--hx-dim);padding:10px 4px}
 
 /* ---------- the voyages and the crew ---------- */
-#hubpanel .gx-voy{flex:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));margin-top:0}
-#hubpanel .gx-voy .hb-o{min-height:50px;padding:7px 10px 7px 8px}
-#hubpanel .gx-voy .hb-o b{font-size:14px}
-#hubpanel .gx-voy .hb-o span{font-size:11.5px}
-#hubpanel .gx-voy .hb-ic{width:32px;height:32px}
+#hubpanel .gx-voy{flex:none;margin-top:0}
 .gx-crew{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.gx-crew > span{flex:1;font:600 11px/1.3 var(--hx-label);letter-spacing:.12em;color:var(--hx-live)}
+.gx-crew > span{flex:1;font:500 14px/1.3 var(--hx-read);color:var(--hx-live)}
 #hubpanel .gx-crew .hb-o{min-height:46px;flex:0 1 320px}
 
 /* not tall enough for it all: the voyages drop their lines, the chart gives up some height */
 @media (max-height:900px){
-  #hubpanel .gx-voy .hb-o span{display:none}
-  #hubpanel .gx-voy .hb-o{min-height:44px}
   .gx-map{max-height:calc(100dvh - 300px)}
 }
 /* a phone held upright (or a narrow window): the chart the width of the card, the world and its missions under it */
 @media (max-width:760px){
   .gx-body{flex-direction:column}
   .gx-side{flex:none}
-  #hubpanel .gx-voy{grid-template-columns:1fr 1fr}
-  .gx-t{font-size:24px}
-  .gx-w b{font-size:9px;letter-spacing:.08em}
+  .gx-w b{font-size:10px;letter-spacing:.02em}
   #hubpanel .gx-list{max-height:none}
 }
 /* a short screen (a phone on its side): tighter, the long lines dropped */
 @media (min-width:761px) and (max-height:560px){
   #hubpanel .hb-box.gx-box:not(.hm-box):not(.hw-box){padding:10px 14px 10px;gap:5px}
-  .gx-sub,.gx-card p,#hubpanel .gx-voy .hb-o span{display:none}
-  .gx-t{font-size:22px}
+  .gx-card p,#hubpanel .gx-voy .hb-o:not(.main,.locked) span{display:none}
   .gx-map{max-height:calc(100dvh - 225px)}
   .gx-body{max-height:calc(100dvh - 225px)}
   #hubpanel .gx-list{max-height:none}
@@ -111,41 +98,32 @@
   #hubpanel .gx-box :is(.gx-list,.gx-voy) .hb-o{min-height:40px;padding-top:5px;padding-bottom:5px}
   #hubpanel .gx-box :is(.gx-list,.gx-voy) .hb-o b{font-size:13px}
   #hubpanel .gx-box :is(.gx-list,.gx-voy) .hb-ic{width:26px;height:26px}
-  #hubpanel .gx-voy{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(150px,1fr);gap:6px;overflow-x:auto;padding:2px}
-  #hubpanel .gx-box .gx-voy .hb-o b{font-size:12px;line-height:1.1}
-  .gx-sec{margin-top:0;padding-top:5px}
 }
 
 /* ---------- the map plots, the helm flies (game/ship-nav.js) ---------- */
 /* the map's PLOT A COURSE button, over the picked world's list */
 #hubpanel .gx-plot .hb-o{min-height:52px}
 #hubpanel .gx-plot .hb-o.gx-set b{color:var(--hx-live)}
-/* the story across the galaxy: one line of how far it goes, under the chart */
-.gx-story{font:600 11px/1.3 var(--hx-label);letter-spacing:.12em;color:var(--hx-soft)}
-.gx-story b{color:var(--hx-accent-hi);font-weight:700}
 .gx-tags em.done{color:var(--hx-accent)}
 /* a world the course is plotted to: a second ring, in the live colour */
 .gx-w.aim .gx-orb{box-shadow:0 0 0 2px var(--hx-ink),0 0 0 4px var(--hx-live),0 0 22px var(--hx-live)}
 /* the helm's route strip: where the ship is → where it's going */
-.hl-route{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--hx-paper);box-shadow:inset 0 0 0 1px var(--hx-line),0 0 0 2px var(--hx-ink)}
+.hl-route{display:flex;align-items:center;gap:10px;padding:4px 10px}
 .hl-w{display:flex;align-items:center;gap:8px;min-width:0}
 .hl-w i{flex:none;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 35%,color-mix(in srgb,var(--gc) 50%,#fff),var(--gc) 55%,color-mix(in srgb,var(--gc) 40%,#000));box-shadow:0 0 10px var(--gc)}
 .hl-w div{display:flex;flex-direction:column;gap:2px;min-width:0}
-.hl-w em{font:600 9.5px/1 var(--hx-label);font-style:normal;letter-spacing:var(--hx-label-ls);color:var(--hx-dim)}
+.hl-w em{font:500 13px/1.1 var(--hx-read);font-style:normal;color:var(--hx-dim)}
 .hl-w b{font-family:var(--hx-display);font-weight:var(--hx-display-w);letter-spacing:var(--hx-display-ls);font-size:18px;line-height:1.05;color:var(--hx-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hl-arrow{flex:1 1 40px;min-width:30px;height:2px;background:repeating-linear-gradient(90deg,var(--hx-live) 0 8px,transparent 8px 13px);background-size:13px 2px;animation:hlrun .6s linear infinite;position:relative}
 .hl-arrow::after{content:'';position:absolute;right:-2px;top:-4px;border:5px solid transparent;border-left:8px solid var(--hx-live);border-right:0}
 @keyframes hlrun{to{background-position:13px 0}}
-.hl-route.none .hl-arrow{display:none}
-.hl-hint{flex:1;font:500 12.5px/1.35 var(--hx-read);color:var(--hx-soft)}
 #hubpanel .hl-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
 #hubpanel .hl-body .gx-list{max-height:min(44vh,380px)}
 @media (max-width:760px){ #hubpanel .hl-body{grid-template-columns:1fr} .hl-w b{font-size:15px} }
 @media (min-width:761px) and (max-height:560px){
-  .hl-hint{display:none} .hl-route{padding:6px 10px} .hl-w b{font-size:15px} .hl-w i{width:18px;height:18px}
+  .hl-route{padding:6px 10px} .hl-w b{font-size:15px} .hl-w i{width:18px;height:18px}
   #hubpanel .hl-body .gx-list{max-height:calc(100dvh - 210px)}
-  /* the helm's voyages: two to a row down its own column, not a sideways strip */
-  #hubpanel .hl-box .gx-voy{grid-auto-flow:row;grid-template-columns:1fr 1fr;grid-auto-columns:auto;overflow-x:hidden;overflow-y:auto;max-height:calc(100dvh - 230px)}
+  #hubpanel .hl-box .gx-voy{overflow-y:auto;max-height:calc(100dvh - 210px)}
   .hl-box .gx-card{padding:6px 10px} .hl-box .gx-big{width:30px;height:30px}
 }
 
@@ -157,12 +135,9 @@
   background:linear-gradient(90deg,transparent,#cfe6ff 40%,#fff);opacity:0;animation:hypline .95s cubic-bezier(.5,0,.9,.4) var(--d) both}
 @keyframes hypline{0%{opacity:0;transform:rotate(var(--a)) translateX(2vmax) scaleX(.02)}25%{opacity:.9}100%{opacity:1;transform:rotate(var(--a)) translateX(48vmax) scaleX(1.4)}}
 .hyp-to{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;animation:hypto .9s ease-out both}
-.hyp-to span{font:700 12px/1 var(--font-ui);letter-spacing:.3em;color:#9fb6d8}
+.hyp-to span{font:700 12px/1 var(--font-ui);letter-spacing:.04em;color:#9fb6d8}
 .hyp-to b{font:800 clamp(28px,6vw,54px)/1 var(--font-ui);letter-spacing:.16em;color:#fff;text-shadow:0 0 24px var(--gc),0 2px 0 #000}
 @keyframes hypto{0%{opacity:0;transform:translateY(-50%) scale(.9)}25%{opacity:1}100%{opacity:1;transform:translateY(-50%) scale(1.04)}}
 .hyp-flash{position:absolute;inset:0;background:#fff;opacity:0;animation:hypflash 1.05s ease-in both}
 @keyframes hypflash{0%,80%{opacity:0}100%{opacity:.9}}
 @media (prefers-reduced-motion:reduce){ .hyp-lines{display:none} .hyp-flash{animation:none} }
-/* the helm's NEXT IN YOUR STORY: the whole first row of the voyages */
-#hubpanel .gx-voy .hb-o.hl-story{grid-column:1 / -1}
-#hubpanel .gx-voy .hb-o.hl-story span{display:block}

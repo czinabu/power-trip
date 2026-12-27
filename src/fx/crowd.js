@@ -6,7 +6,8 @@
 // his place (game/front.js).
 //
 //   crowdOf(t, n, o)   n soldiers wearing look t (an enemy type or a squadmate's look, as buildEnemyMesh takes it), all hidden
-//                      o: variant (which marking: enemies/mesh.js MARKED), cell (how coarsely he is thinned: CELL)
+//                      o: body, id (a builder of its own in place of t, and a name for it), clips (FOLK_CLIPS)
+//                         variant (which marking: enemies/mesh.js MARKED), cell (how coarsely he is thinned: CELL)
 //     .set(i, x, y, z, yaw, clip, k, size)   where one stands, and what he's doing: a CLIP by name, k 0..1 along it
 //     .step(dt) once a frame before the first set, .flush() after the last · .hide(i) · .dispose()
 //   POSES: aim (on one knee) · duck (down behind it) · stand (aiming on his feet) · run (one stride, k wraps) · cheer · fall
@@ -15,6 +16,8 @@ import * as THREE from 'three';
 import { buildEnemyMesh } from '../enemies/mesh.js';
 import { updateLegs } from '../enemies/gait.js';
 import { updateUpper } from '../enemies/upper.js';
+import { hushSteps } from './footdust.js';
+import { animateCivilian } from '../enemies/civilian.js';
 import { inkMergedMaterial } from '../player/model/styles.js';
 
 const DT = 1 / 60;
@@ -25,15 +28,19 @@ const CHIN = 1.46;
 const FADE = 0.2;        // s from one thing he is doing to the next
 const RUN_SPEED = 5.2;   // m/s the captured stride is taken at
 export const CLIPS = { aim: [0, 1], duck: [1, 1], stand: [2, 1], run: [3, 8], cheer: [11, 3], fall: [14, 6] };   // [first frame, how many]
+/* TOWNSFOLK (o.clips: world/folk.js) use the same frames for a day's business instead: stand · look (over a shoulder) · cower · walk
+   and hurry (a stride each, k wraps) · talk (an arm up and down, k wraps) */
+export const FOLK_CLIPS = { stand: [0, 1], cower: [1, 1], look: [2, 1], walk: [3, 8], talk: [11, 3], hurry: [14, 6] };
+const LOOPS = new Set(['run', 'cheer', 'walk', 'talk', 'hurry']);
 const FRAMES = 20;
 
 /* ---------- one look, taken once ---------- */
 const LOOKS = new Map();
 const keyOf = (t) => [t.model, t.color, t.eye, t.cloth, t.scale, t.weapon, t.ranged ? 1 : 0, t.door ? 1 : 0].join(':');
 function lookOf(t, o){
-  const id = keyOf(t) + '|' + (o.variant ?? 0) + '|' + (o.cell || CELL.near)[0];
+  const id = (o.id || keyOf(t)) + '|' + (o.variant ?? 0) + '|' + (o.cell || CELL.near)[0];
   if (LOOKS.has(id)) return LOOKS.get(id);
-  const L = take(t, o);
+  hushSteps(true); const L = take(t, o); hushSteps(false);
   LOOKS.set(id, L);
   return L;
 }
@@ -48,7 +55,7 @@ function corner(m, i, out, nrm){
 }
 function take(t, opts){
   const [CB, CH] = opts.cell || CELL.near;
-  const g = buildEnemyMesh(t, { seed: 3, wear: 0.2, variant: opts.variant ?? 0 }), u = g.userData;
+  const g = opts.body ? opts.body() : buildEnemyMesh(t, { seed: 3, wear: 0.2, variant: opts.variant ?? 0 }), u = g.userData;
   g.position.set(0, 0, 0); g.rotation.set(0, 0, 0); g.updateMatrixWorld(true);
   const meshes = [];
   g.traverse(o => { if (o.isMesh && o.geometry.attributes.inkCol) meshes.push(o); });
@@ -104,21 +111,37 @@ function take(t, opts){
       data[at+3] = a * 4096 + e;
     }
   };
-  const o = { state: 'chase', idle: false, t: { ranged: true } }, ahead = new THREE.Vector3();
+  const o = { state: 'chase', idle: false, t: { ranged: !opts.body } }, ahead = new THREE.Vector3();
   const hold = (secs, legs, upper, set) => { for (let i = 0; i < secs * 60; i++){ if (set) set(i * DT); ahead.set(g.position.x, g.position.y, g.position.z + 20); updateLegs(o, g, DT, legs); updateUpper(o, g, DT, upper === 'aim' ? ahead : null, upper === 'off' ? 'off' : 'on'); } };
+  // a couple of strides to settle in, then so many shots at even places round one; how far it carries is measured
+  function paces(clip, speed){
+  const N = clip[1];
+  const run = (each) => { g.position.z += speed * DT; updateLegs(o, g, DT, 'ground'); updateUpper(o, g, DT, null, 'on'); return each && each(); };
+  for (let i = 0; i < 90; i++) run();
+  let at = Math.ceil(o.legs.cyc), z0 = null, len = 3, f = 0;
+  for (let i = 0; i < 400 && f <= N; i++) run(() => {
+    if (o.legs.cyc < at + f / N) return;
+    if (f === 0) z0 = g.position.z;
+    if (f === N) len = g.position.z - z0; else shot(clip[0] + f);
+    f++;
+  });
+  return len; }
+  // the townsfolk's day, off the same legs and arms (enemies/civilian.js)
+  function folk(){
+    const F = opts.clips, st = { state: 'chase', idle: false, t: {} }, still = (s, c = 0) => { for (let i = 0; i < s * 60; i++) animateCivilian(g, st, DT, false, c); };
+    still(1); shot(F.stand[0]); if (u.head) u.head.rotation.y += 0.7; if (u.chest) u.chest.rotation.y += 0.25; shot(F.look[0]); if (u.chest) u.chest.rotation.y -= 0.25;
+    still(1); const arm = u.offArmR || u.offArm, ax = arm ? arm.rotation.x : 0;
+    [-0.5, -1.05, -0.8].forEach((a, i) => { if (arm) arm.rotation.x = a; shot(F.talk[0] + i); }); if (arm) arm.rotation.x = ax;
+    still(1.5, 1); shot(F.cower[0]); still(1);
+    strides.walk = paces(F.walk, 1.3); strides.hurry = paces(F.hurry, 4);
+  }
+  let stride = 3; const strides = {};
+  if (opts.clips) folk(); else {
   o.kneelOne = 1; hold(1.2, 'off', 'aim'); shot(CLIPS.aim[0]);
   o.stanceLean = 0.55; hold(0.8, 'off', 'none'); if (u.head) u.head.rotation.x += 0.35; shot(CLIPS.duck[0]); o.stanceLean = 0;
   o.kneelOne = 0; hold(1, 'ground', 'aim'); shot(CLIPS.stand[0]);
   // THE RUN: a couple of strides to settle in, then eight shots at even places round one stride. How far one carries him is measured
-  const run = (each) => { g.position.z += RUN_SPEED * DT; updateLegs(o, g, DT, 'ground'); updateUpper(o, g, DT, null, 'on'); return each && each(); };
-  for (let i = 0; i < 90; i++) run();
-  let at = Math.ceil(o.legs.cyc), z0 = null, stride = 3, f = 0;
-  for (let i = 0; i < 400 && f <= 8; i++) run(() => {
-    if (o.legs.cyc < at + f / 8) return;
-    if (f === 0) z0 = g.position.z;
-    if (f === 8) stride = g.position.z - z0; else shot(CLIPS.run[0] + f);
-    f++;
-  });
+  stride = paces(CLIPS.run, RUN_SPEED);
   // CHEER: the gun arm up and pumping
   hold(1, 'ground', 'none');
   const arm = u.weaponArm, ax = arm ? arm.rotation.x : 0;
@@ -131,6 +154,7 @@ function take(t, opts){
     g.position.y = 0.1 * k; shot(CLIPS.fall[0] + i);
   }
   g.position.y = 0;
+  }
   const geo = new THREE.BufferGeometry(), rest = new Float32Array(n * 3), col = new Float32Array(n * 3), sf = new Float32Array(n * 4);
   V.forEach((v, i) => { rest.set(data.subarray((2 * n + i) * 4, (2 * n + i) * 4 + 3), i * 3); col[i*3] = v.r / v.k; col[i*3+1] = v.g / v.k; col[i*3+2] = v.b / v.k; sf.set(v.s, i * 4); });
   geo.setAttribute('position', new THREE.BufferAttribute(rest, 3));
@@ -141,7 +165,7 @@ function take(t, opts){
   geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 2.5);
   const tex = new THREE.DataTexture(data, n, FRAMES, THREE.RGBAFormat, THREE.FloatType);
   tex.needsUpdate = true;
-  return { geo, tex, stride, n, tris: tris.length / 3 };
+  return { geo, tex, stride, strides, n, tris: tris.length / 3 };
 }
 
 /* ---------- the shader: a corner's place is read from the pose texture, between two frames ---------- */
@@ -199,10 +223,10 @@ export function crowdOf(t, n, o = {}){
   const C = {
     group, n, stride: L.stride, look: L,
     set(i, x, y, z, yaw, clip, k = 0, s = 1){
-      const [f0, fn] = CLIPS[clip];
+      const [f0, fn] = (o.clips || CLIPS)[clip];
       let a = f0, b = f0, w = 0;
       if (fn > 1){
-        const loop = clip === 'run' || clip === 'cheer', p = loop ? (k - Math.floor(k)) * fn : Math.min(k, 1) * (fn - 1);
+        const loop = LOOPS.has(clip), p = loop ? (k - Math.floor(k)) * fn : Math.min(k, 1) * (fn - 1);
         const i0 = Math.floor(p); w = p - i0; a = f0 + (loop ? i0 % fn : Math.min(i0, fn - 1)); b = f0 + (loop ? (i0 + 1) % fn : Math.min(i0 + 1, fn - 1));
       }
       // from one thing he is doing to the next: out of the frame he was last in, over FADE seconds

@@ -81,6 +81,7 @@ export const SOUNDSCAPES = {
   tyHall:     { beds: ['hall', ['peak', 0.45]], every: [6, 13], calls: { songbird: 3, gust: 2, lark: 1 } },
   tyCouncil:  { beds: ['hall', ['peak', 0.6]], every: [8, 16], calls: { gust: 3, songbird: 2 } },
   tyLanding:  { beds: ['peak', 'leaves'], every: [4, 9], calls: { songbird: 5, gust: 3, lark: 2, raptor: 1 } },
+  zoTython:   { beds: [['peak', 0.7], 'leaves'], every: [4, 9], calls: { songbird: 5, gust: 3, lark: 3, raptor: 2 } },
   tyTraining: { beds: ['hall', ['peak', 0.4], ['leaves', 0.4]], every: [4, 9], calls: { songbird: 5, lark: 2, gust: 2 } },
   tyArchive:  { beds: ['hall', 'room'], every: [6, 13], calls: { page: 4, creak: 1, puff: 1 } },
   tyTrophy:   { beds: ['hall', 'room', ['peak', 0.25]], every: [9, 18], calls: { gust: 2, creak: 1 } },

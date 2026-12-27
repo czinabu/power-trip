@@ -137,6 +137,22 @@ training grounds, the indoor sandbox rooms) stay quiet.
 - Cost: three meshes a ship (hull, ink, engine flames), about 1,600 to 4,000 triangles; five meshes per walker, three
   instanced pools (tracers, flashes, smoke).
 
+## Land that carries on
+
+A world's `land` (data/lands.js; Salt Hollow and Orvane's salt flats so far) makes the map a piece of a bigger place
+rather than a set. It is look only: nothing in it has collision, and it works at any `arenaHalf`.
+
+- **Ground** (`world/beyond.js`): the floor's own tile runs on past the edge with no seam, breaks into plates, and turns to
+  the `far` colour over `reach`. `road` runs worn roads out of the map's side middles. `open: ['w']` leaves a side with no
+  town or wall in front of the horizon (keep the layout's edge there low, and its solids as they were).
+- **Life** (`world/folk.js`): `folk` walk the roads and run for cover while there are foes, `herd` is a pack caravan, `skiffs`
+  and `devils` raise dust. Fewer on LOW. None of them can be hit, and none go inside the play space.
+- **Tracks** (`fx/tracks.js`): `track(pos, yaw, { kind: 'foot' | 'skid', size, k })` is the ONE place that marks the ground. Anyone
+  may call it (heroes, partners and foes do, from `footDust`); a mark lasts about 75 seconds, and only worlds with `land.tracks` show any.
+- **Sky:** `sky.worlds` paints planets and moons, with rings if asked; `land.clouds` sends cloud shadows over the ground.
+- Say where a world's design comes from in its comment (data/lands.js), and put in only what fits the story there: no Imperial flags or
+  garrison at Salt Hollow, whose trouble is paid pirates.
+
 ## The district
 
 A `district` backdrop entry packs tall blocks along every side of the play space, `gap` metres past the edge (kept

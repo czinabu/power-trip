@@ -76,7 +76,7 @@ for (const hero of HEROES){
       G.yaw = player.faceYaw = Math.PI; G.pitch = 0.05;
     }, hero);
     const openPost = async () => {
-      await stand();
+      await stand(); await frames(0.4);   // (the prompt left up from the last spot isn't this one's)
       await page.waitForFunction(() => document.getElementById('hubp').classList.contains('on'), null, { timeout: 20000 }).catch(() => {});
       await page.keyboard.press('f');
       await page.waitForFunction(() => document.getElementById('hubpanel').classList.contains('open'), null, { timeout: 5000 }).catch(() => {});
@@ -117,7 +117,11 @@ for (const hero of HEROES){
     const take = hero === 'trooper' ? 'PROMOTE BRISK' : hero === 'jedi' ? 'TAKE TAVI' : 'TAKE RIN';
     await page.locator('#hubpanel .hb-o', { hasText: take }).first().click();
     check(await page.evaluate(() => GAME.APPRENTICE.apprenticeTaken()), `${hero}: ${take} takes them on`);
-    await page.locator('#hubpanel .hb-o', { hasText: 'TALK' }).first().click();
+    if (hero === 'jedi'){   // (taking Tavi on is a scene, tools/smoke/tavi.mjs has them all: past it, and back to the post)
+      await page.waitForFunction(() => GAME.hand.state().id === 'tavi', null, { timeout: 10000 }).catch(() => {});
+      await page.evaluate(() => GAME.hand.finish()); await frames(0.6); await openPost();
+    }
+    await page.locator('#hubpanel .hb-o', { hasText: /Hear what/ }).first().click();
     await shot('02-panel');
     check(await page.evaluate(() => /Fights beside you|Leads the squad/.test(document.getElementById('hubpanel').textContent)), `${hero}: the panel says how they fight with you`);
     await page.click('#hubpanel .hb-x');

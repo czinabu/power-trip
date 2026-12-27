@@ -3,7 +3,8 @@
    a theme's backdrop like any other kind (world/backdrop.js builds them, keeps them out of the play space, and bakes them).
      buttes  wind-cut tablelands: az (angles) or count, r (half-widths out), h, w (radius, m), slim, colors
      arch    one natural rock arch: az, r, span, h, thick, color
-     souk    a desert town packed round the edge: soft-cornered houses, domes, wind towers, arched doors: gap, colors, domes…
+     souk    a desert town packed round the edge: soft-cornered houses, domes, wind towers, arched doors: gap, colors, domes, open (sides with no houses: 'n' −z, 's' +z, 'e' +x, 'w' −x)…
+     saltworks, waymarks, litter   what lies just past the edge (world/salt.js)
      palms   clumps of palms just past the edge: az, r, h, bark, leaf
      peaks   ridged mountains under snow: count, r, h, w, colors, snow, line (where the snow starts, 0..1)
      pines   a belt of conifers past the edge: count, r, h, bark, colors
@@ -16,8 +17,11 @@ import { ConvexGeometry } from 'three/addons/geometries/ConvexGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { roundBlock, archPanel, butte, rockArch, palm, peak, cedar } from './shapes.js';
 
+import { SALT } from './salt.js';
+
 const PI = Math.PI, one = (R, v) => Array.isArray(v) ? v[0] + R() * (v[1] - v[0]) : v;
 export const LAND = {
+  ...SALT,
   buttes(grp, o, half, R, K){
     (o.az || K.angles(o.count, R, o.skip)).forEach((a, i) => {
       const [x, z] = K.P(a, half * one(R, o.r)), w = one(R, o.w), h = one(R, o.h), n0 = grp.children.length;
@@ -35,6 +39,7 @@ export const LAND = {
     const [lx, lz] = K.lim(), gap = o.gap ?? 7, street = o.streets ?? 10, pick = l => l[Math.floor(R() * l.length)];
     const rec = K.mat(o.recess ?? 0x3a2430), beam = K.mat(o.beam ?? 0x6a4028);
     for (let row = 0; row < (o.rows ?? 2); row++) for (const [nx, nz] of [[0, 1], [0, -1], [1, 0], [-1, 0]]){
+      if ((o.open || []).includes(nx > 0 ? 'e' : nx < 0 ? 'w' : nz > 0 ? 's' : 'n')) continue;   // (a side left open: you see out across the land)
       const along = nz ? lx : lz, edge = nz ? lz : lx, ry = Math.atan2(-nx, -nz);
       for (let u = -along - gap - 6 - row * 8; u < along + gap + 6 + row * 8;){
         const w = one(R, o.w), d = one(R, o.d ?? o.w), h = one(R, o.h) * (1 + row * 0.35);

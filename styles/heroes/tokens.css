@@ -19,7 +19,7 @@
   --hx-text:#ecebe6; --hx-soft:#b8b7b0; --hx-dim:#85847e; --hx-line:rgba(236,235,230,.16);
   --hx-accent:#e8c46a; --hx-accent-hi:#f6dc98; --hx-live:#e8c46a; --hx-on-accent:#15120a;
   --hx-display:var(--font-display); --hx-display-w:700; --hx-display-case:normal; --hx-display-ls:.06em;
-  --hx-label:var(--font-ui); --hx-label-ls:.14em;
+  --hx-label:var(--font-ui); --hx-label-ls:.04em;
   --hx-read:var(--font-body);
 }
 /* THE JEDI: a holocron page. Night blue lacquer, temple gold for structure, saber blue only for what is alive right now */
@@ -28,7 +28,7 @@
   --hx-text:#efe4c8; --hx-soft:#cfc3a4; --hx-dim:#958c74; --hx-line:rgba(217,178,94,.45);
   --hx-accent:#d9b25e; --hx-accent-hi:#f3dc9c; --hx-live:#6fc8ff; --hx-on-accent:#0e1230;
   --hx-display:'Cinzel',Georgia,'Times New Roman',serif; --hx-display-w:700; --hx-display-case:normal; --hx-display-ls:.04em;
-  --hx-label:var(--font-ui); --hx-label-ls:.2em;
+  --hx-label:var(--font-ui); --hx-label-ls:.04em;
 }
 /* THE MANDALORIAN: beskar and the covert. Brushed charcoal plate, chamfered corners, an ember edge from the forge */
 [data-hero="mando"],.hero-mando{
@@ -36,7 +36,7 @@
   --hx-text:#e6ddd0; --hx-soft:#bdb5a9; --hx-dim:#8d949b; --hx-line:rgba(230,221,208,.12);
   --hx-accent:#ff7a2e; --hx-accent-hi:#ffb07a; --hx-accent-lo:#a8441a; --hx-live:#ff7a2e; --hx-on-accent:#1c0d04;
   --hx-display:var(--font-stencil); --hx-display-w:400; --hx-display-case:normal; --hx-display-ls:.08em;
-  --hx-label:var(--font-beskar); --hx-label-ls:.14em;
+  --hx-label:var(--font-beskar); --hx-label-ls:.04em;
   --hx-plate:repeating-linear-gradient(90deg,rgba(255,255,255,.025) 0 1px,transparent 1px 3px),linear-gradient(180deg,#34373b,#222427);
   --hx-chamfer:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);
 }
@@ -46,7 +46,7 @@
   --hx-text:#eef1f2; --hx-soft:#b9c0c3; --hx-dim:#80898d; --hx-line:rgba(238,241,242,.22);
   --hx-accent:#f0a52a; --hx-accent-hi:#ffc560; --hx-live:#f0a52a; --hx-on-accent:#101315; --hx-plate-white:#eef1f2;
   --hx-display:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace; --hx-display-w:600; --hx-display-case:normal; --hx-display-ls:0;
-  --hx-label:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace; --hx-label-ls:.08em;
+  --hx-label:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace; --hx-label-ls:0;
   --hx-hazard:repeating-linear-gradient(-45deg,#f0a52a 0 6px,#101315 6px 12px);
   --hx-file:#d8c79b; --hx-file-ink:#2b2416; --hx-stamp:#b8322a;
 }

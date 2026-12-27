@@ -73,6 +73,7 @@ export const SANDBOX_KIT = {
   jedi: [
     { id: 'fj',        nm: tiered('FORCE JUMP'), key: 'HOLD SPACE', tiers: ['fj1', 'fj2'],
       has: () => (player.up.fjTier || 0) >= 1, set(on){ player.up.fjTier = on ? kitTier(this) : 0; } },
+    { id: 'path',      nm: 'FORCE PATH',       key: 'F',        ...flag('path') },
     { id: 'pull',      nm: 'FORCE PULL',       key: 'C',        ...flag('pull') },
     { id: 'graspMulti', nm: "DARK LORD'S GRIP", key: 'HOLD C', needs: 'pull',
       has: () => !!player.up.graspMulti, set: (on) => { player.up.graspMulti = on; } },

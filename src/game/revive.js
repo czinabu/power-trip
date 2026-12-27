@@ -21,6 +21,7 @@ import { showBanner } from '../ui/banners.js';
 import { killHero } from '../player/damage.js';
 import { net } from '../net/session.js';
 import { credit } from './commendations.js';
+import { pathDeed } from './jedi-path.js';
 
 const WHO = { hero: { ally: 1, partner: 1, medic: 1 }, ally: { hero: 1, partner: 1, medic: 1 } };   // a medic: a squadmate sent to GET THEM UP
 export const downed = [];
@@ -56,6 +57,7 @@ export function goDown(body){
 // A fallen hero's own browser knows it, and the host for the squad
 const isPlayer = (r) => r.kind === 'hero' || r.slot != null;
 function gotUp(b, by){
+  if (by && by.slot == null) pathDeed('raised');   // GUARDIAN (game/jedi-path.js; a partner's, on their own screen: game/commendations.js)
   if (by) credit(by.slot ?? net.slot, b.kind === 'hero' ? 'up' : 'squad');
 }
 export function getUp(body, how){

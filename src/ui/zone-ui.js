@@ -8,7 +8,7 @@ import { G, shared } from '../state.js';
 import { optHTML, headHTML } from './hub-cards.js';
 import { renderer } from '../engine/renderer.js';
 import { audioInit, S } from '../audio/sfx.js';
-import { zoneDef, travelTo, setZonePanel, setZoneFade } from '../game/zone.js';
+import { zoneDef, travelTo, setZonePanel, setZoneFade, setZoneHome } from '../game/zone.js';
 import { zoneMemo } from '../game/profile.js';
 import { goTemple } from './menus.js';
 import { loadInto } from './loading.js';
@@ -21,6 +21,8 @@ const isOpen = () => !!panel && panel.classList.contains('open');
 const B = (t, d, go) => ({ t, d, go });
 const esc = (t) => String(t).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 let at = null;
+// back in by the door you walked out of: the wing it opens on, in under its arch
+setZoneHome((wing) => { const z = G.zone; G.hubWing = wing; G.hubArrive = z; goTemple(true); });
 
 function render(){
   const Z = zoneDef(); if (!Z || !at) return;
@@ -30,15 +32,15 @@ function render(){
     const home = (HUBS[G.hubId] || HUBS[hubIdFor()] || HUBS.temple).home;
     const guest = net.role === 'guest' && net.status === 'connected';
     const H = Z.home || {};   // (a zone can say its own way home: the gate ruins' is back through the gate)
-    list.push(B('RETURN TO ' + home, guest ? (H.guest || 'Take the shuttle home. The rest of the party stays in the city.') : (H.line || 'Take the shuttle on the pad home. You can come back any time.'), () => goTemple()));
+    list.push(B('RETURN TO ' + home, guest ? (H.guest || 'Take the shuttle home. The rest of the party stays in the city.') : (H.line || 'Take the shuttle on the pad home. You can come back any time.'), () => { if (Z.door && Z.door.hub === hubIdFor()){ G.hubWing = Z.door.wing; G.hubArrive = G.zone; } goTemple(); }));
   }
   for (const w of Z.waystones){
     if (w.id === at.id) continue;
     const known = !!memo.stones[w.id];
-    list.push(B(w.name, known ? dist(w.district) : 'NOT YET TOUCHED · somewhere in ' + dist(w.district).toLowerCase(), known ? () => travelTo(w.id) : null));
+    list.push(B(w.name, known ? dist(w.district) : 'Not found yet, in ' + dist(w.district).toLowerCase(), known ? () => travelTo(w.id) : null));
   }
   const n = Z.waystones.filter(w => memo.stones[w.id]).length;
-  panel.innerHTML = '<div class="hb-box hb-a-waystone">' + headHTML(esc(Z.name), esc(at.name), 'Walk up to a waystone to touch it, then travel between the ones you have touched. You have touched ' + n + ' of ' + Z.waystones.length + '.') +
+  panel.innerHTML = '<div class="hb-box hb-a-waystone">' + headHTML(esc(at.name), 'Touch a waystone to travel to it. ' + n + ' of ' + Z.waystones.length + ' found.') +
     '<div class="hb-list' + (list.length > 4 ? ' many' : '') + '">' + list.map((b, i) => optHTML({ ...b, t: esc(b.t), d: esc(b.d) }, i, { ic: at.gate && !i ? 'ship' : b.go ? 'compass' : 'lock', main: at.gate && !i })).join('') + '</div>' +
     '<div class="btn hb-x" data-x="1">CLOSE</div></div>';
   panel._list = list;

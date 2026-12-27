@@ -124,9 +124,11 @@ const BESKAR = new Set(['beskar','beskar2']);
 const HARD = new Set(['accent','trim','plate','grey','mark','armor','armor2','shield','metal','gun','gunDark','gunMetal','hilt']);
 const CLOTH = new Set(['robe','tunic','tabard','cloth','suit']);
 const GRAIN = new Set(['leather','strap','boot']);
+const BARE = new Set(['skin','lip','socket']);
 export function detailKind(key){
   if (PLASTOID.has(key)) return 5;
   const k = String(key).replace(/^npc:/, '');
+  if (BARE.has(k) || key === 'npc:glove') return -1;   // (no detail, and its hue kept: inkSurface. An npc's bare hands are its gloves, in skin)
   return BESKAR.has(k) ? 4 : HARD.has(k) ? 1 : CLOTH.has(k) ? 2 : GRAIN.has(k) ? 3 : 0;
 }
 export const surfaceDetail = { value: 1 };   // one knob for the whole cast (0 = smooth plastic, as before)
@@ -243,7 +245,7 @@ const heroLift = kind => `
   { diffuseColor.rgb = max(diffuseColor.rgb, vec3(0.0)); float hl = dot(diffuseColor.rgb, vec3(0.3333)), sk = 1.0 - step(0.5, ${kind}); diffuseColor.rgb = mix(vec3(hl), diffuseColor.rgb, 0.86 - 0.08 * sk) * (1.0 + (0.95 + 0.55 * sk) * exp(-hl * 13.0)); }`;
 const heroBandSetup = (metal, kind, bias) => `
   gBandN = normal; gBias = ${bias};
-  gTint = ${metal} > 0.0 ? vec3(1.0) : ${kind} < 0.5 ? vec3(1.3, 0.86, 0.74) : vec3(0.94, 0.97, 1.16);
+  gTint = ${metal} > 0.0 ? vec3(1.0) : ${kind} < 0.5 ? vec3(1.14, 0.93, 0.86) : vec3(0.94, 0.97, 1.16);
 `;
 /* merged: the MERGED variant (inkMergedMaterial below): metal, roughness, rim and detail kind come per vertex
    (inkSurf), and so does the colour (inkCol), except where inkSel picks the material's own colour (1: diffuse, the part
@@ -347,6 +349,11 @@ function inkSurface(m, metal, rough, rimK = 1, kind = 0, hero = false, merged = 
           /* and a coloured light (his own blade close by) tints him, never dyes him: brown skin went ghostly blue, or magenta */
           float own = max(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)), 0.02);
           outgoingLight = mix(outgoingLight, diffuseColor.rgb * (ol / own), 0.65 * smoothstep(0.0, 0.12, ol));
+          // (skin holds its own hue closer still, and less of it as it falls dark: a sunset and the colour grade over it turned brown skin to brick red)
+          if (${merged ? 'vInkS.w' : 'float(DETAIL_KIND)'} < -0.5 && ol > 0.0){
+            vec3 hue = diffuseColor.rgb / own; hue = mix(vec3(1.14, 0.96, 0.82), hue, mix(0.7, 1.0, smoothstep(0.02, 0.22, ol)));
+            outgoingLight = mix(outgoingLight, hue * ol, 0.75);
+          }
           if (ol > 0.4){
             float over = 1.0 - exp(-(ol - 0.4) / 0.4), dl = max(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)), 0.02);
             outgoingLight = mix(outgoingLight / ol, diffuseColor.rgb / dl, 0.55 * over * over) * (0.4 + 0.24 * over);

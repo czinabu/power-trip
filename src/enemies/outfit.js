@@ -42,11 +42,17 @@ export function ready(P){
   const base = new THREE.BufferGeometry();
   for (const a of ['position', 'skinIndex', 'skinWeight']) base.setAttribute(a, P.src.attributes[a]);
   base.setAttribute('shade', new THREE.BufferAttribute(sh, 1)); base.setIndex(P.src.index);
-  // (the crease pass works to a centimetre: at 100x small parts keep their edges, as player/model/styles.js prep)
-  P.geo = toCreasedNormals(base.clone().scale(100, 100, 100), P.soft ? SOFT : CREASE).scale(0.01, 0.01, 0.01);
+  const calm = P.src.attributes._nrm;
+  // (a face brings its own normals, calmer than its few triangles: tools/blender/npc.py calm. The rest: the crease pass works to a centimetre: at 100x small parts keep their edges, as player/model/styles.js prep)
+  if (calm){ const g = base.clone(); g.setAttribute('normal', calm.clone()); P.geo = g.toNonIndexed(); P.calm = true; }
+  else P.geo = toCreasedNormals(base.clone().scale(100, 100, 100), P.soft ? SOFT : CREASE).scale(0.01, 0.01, 0.01);
   const N = P.geo.attributes.normal;
   for (let i = 0; i < N.count; i++) if (!(N.getX(i) ** 2 + N.getY(i) ** 2 + N.getZ(i) ** 2 > 1e-6)) N.setXYZ(i, 0, 1, 0);
-  if (!P.name.endsWith('film') && !BARE.has(P.key) && !/^(lid|brow|throat)/.test(P.name)){ base.computeVertexNormals(); P.hull = base.toNonIndexed(); }   // (paint has no line of its own)
+  if (!P.name.endsWith('film') && !BARE.has(P.key) && !/^(lid|brow|throat|maw)/.test(P.name)){
+    base.computeVertexNormals();
+    if (c && P.soft){ const ix = base.index.array, keep = []; for (let i = 0; i < ix.length; i += 3) if (c.getY(ix[i]) + c.getY(ix[i+1]) + c.getY(ix[i+2]) > 0.01) keep.push(ix[i], ix[i+1], ix[i+2]); base.setIndex(keep); }   // (none round the eyes)
+    P.hull = base.toNonIndexed();
+  }   // (paint has no line of its own)
   P.src = null;
   return P;
 }
@@ -69,7 +75,7 @@ function young(P){
   if (P.young) return P.young;
   const head = P.rest[P.joints.indexOf('head')], v = new THREE.Vector3();
   const again = src => { const g = src.clone(), p = g.attributes.position; for (let i = 0; i < p.count; i++){ childFace(v.fromBufferAttribute(p, i).sub(head)).add(head); p.setXYZ(i, v.x, v.y, v.z); } return g; };
-  const geo = toCreasedNormals(again(P.geo).scale(100, 100, 100), 2.6).scale(0.01, 0.01, 0.01);   // (no hard line on it but the ink)
+  const geo = P.calm ? again(P.geo) : toCreasedNormals(again(P.geo).scale(100, 100, 100), 2.6).scale(0.01, 0.01, 0.01);   // (no hard line on it but the ink; a calm face keeps the light it had, rounder than a child's cheeks would take it)
   return (P.young = { ...P, geo, hull: P.hull && again(P.hull), rest: P.rest.map((r, i) => /^(jaw|lids)$/.test(P.joints[i]) ? new THREE.Vector3(...facePoint(r.clone().sub(head).toArray())).add(head) : r) });
 }
 // where a face's own joint stands on a child's head (the lids go with the eyes, out to either side of their joint)

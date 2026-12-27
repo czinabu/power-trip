@@ -434,7 +434,8 @@ function robeLow(R, k){ return R.skirt.userData.low || (R.skirt.userData.low = k
 
 /* the face Blender modelled (tools/blender/jedi_head.py) moves on joints of its own: the jaw, a brow and an upper lid
    each side, standing where Blender put them. model/life.js turns them (blink, express) */
-const MOUTH = new THREE.MeshBasicMaterial({ color: 0x1a0807 });   // the dark of a mouth: nothing lights it
+export const MOUTH = new THREE.MeshBasicMaterial({ color: 0x1a0807 });   // the dark of a mouth: nothing lights it
+const TEETH = new THREE.MeshBasicMaterial({ color: 0xa89c8c }), TEETH_LOW = new THREE.MeshBasicMaterial({ color: 0x6f6258 });   // (unlit too: they only ever sit in the lips' shade)
 const TONGUE = new THREE.MeshBasicMaterial({ color: 0x5e211f });
 function faceJoints(R, k){
   const J = {}, U = R.head.userData, by = 1 / k.headBy;   // (Blender's head keeps its size whatever the head knob says, so its joints do too)
@@ -444,7 +445,7 @@ function faceJoints(R, k){
   J.jaw = U.jaw = k.group(R.head, at(0, 0.06, 0.03));
   for (const [s, x] of [['R', 1], ['L', -1]]){
     const lid = J['lid' + s] = k.group(R.head, at(0.0405 * x, 0.0975, 0.1115)), brow = J['brow' + s] = k.group(R.head, at(0.043 * x, 0.128, 0.142));
-    lid.userData.roll = k.bodyFit.child ? [-0.46, 0.2] : [-0.42, 0.26]; U.lids.push(lid);   // open (the lash line on the iris's top edge; a child's clear of it), shut. They open once the skin is on them (index.js)
+    lid.userData.roll = k.bodyFit.child ? [-0.46, 0.2] : [-0.34, 0.26]; U.lids.push(lid);   // open (the lash line on the iris's top edge; a child's clear of it), shut. They open once the skin is on them (index.js)
     brow.userData.rest = { y: brow.position.y, z: k.bodyFit.child ? -0.13 * x : 0, side: x }; U.brows.push(brow);   // (...and his brows aren't set in a frown)
   }
   // ...and the lips, cheeks, lower lids and eyes (model/face.js)
@@ -454,8 +455,8 @@ function faceJoints(R, k){
     g.userData.rest = g.position.clone();
   }
   U.faceJoints = J;
-  /* what is behind his lips. Blender leaves the inside of the mouth out, so with the jaw down you looked in through his
-     head and out the back of it: the dark of the mouth goes down with the jaw, the upper teeth stay with the skull */
+  /* his teeth and tongue, a little behind his lips and curved as they are. The dark behind those is Blender's (`maw` in
+     tools/blender/jedi_head.py): it hangs from the lips themselves. The upper teeth stay with the skull, the rest goes down with the jaw */
   const inside = (parent, from, mat, w, y0, y1, z0, back, foot = 1) => {   // (foot: how wide its lower edge is, of that)
     const P = [], ix = [], N = 6;
     for (const y of [y0, (y0 + y1) / 2, y1]) for (let i = 0; i <= N; i++){ const x = (i / N * 2 - 1) * w * (y === y1 ? foot : 1), q = at(x, y, z0 - Math.abs(x) * back); P.push(q[0] - from.x, q[1] - from.y, q[2] - from.z); }
@@ -463,11 +464,10 @@ function faceJoints(R, k){
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(ix); g.computeVertexNormals();
     k.add(g, mat, parent, [0, 0, 0], [0, 0, 0], { outline: false, shadow: false });
   };
-  inside(J.jaw, J.jaw.position, MOUTH, 0.034, 0.03, -0.032, 0.127, 0.35, 0.4);   // (it narrows to the chin, as he does: square, its corner came out through a child's cheek)
   U.teeth = k.group(R.head);   // (up behind the lip until the mouth is open: model/life.js)
-  inside(U.teeth, { x: 0, y: 0, z: 0 }, 'sclera', 0.021, 0.012, 0.0004, 0.1395, 0.42);
-  inside(J.jaw, J.jaw.position, k.mat('sclera', { shade: 0.72 }), 0.018, -0.002, -0.0085, 0.1365, 0.42, 0.9);   // the lower teeth, and the tongue behind them, go down with the jaw
-  inside(J.jaw, J.jaw.position, TONGUE, 0.017, 0.003, -0.016, 0.1325, 0.5, 0.8);
+  inside(U.teeth, { x: 0, y: 0, z: 0 }, TEETH, 0.0185, 0.012, 0.0004, 0.1505, 0.55);
+  inside(J.jaw, J.jaw.position, TEETH_LOW, 0.0165, -0.002, -0.0085, 0.1475, 0.55, 0.9);   // the lower teeth, and the tongue behind them, go down with the jaw
+  inside(J.jaw, J.jaw.position, TONGUE, 0.0155, -0.005, -0.018, 0.1435, 0.6, 0.8);
 }
 
 /* the face: a chiselled skull, then eyes that look back (white, a dark iris, an upper lid that blinks: model/life.js),

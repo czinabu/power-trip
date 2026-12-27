@@ -28,7 +28,7 @@ export function childHead(v, size = CHILD_HEAD, sink = SINK, thin = 0.36){
   // the lower face: shorter, the cheeks out, the jaw in and the chin back
   const low = smooth(CUT, -0.045, y), short = (Math.max(-0.045, Math.min(CUT, y)) - CUT) * -0.17;
   y += short * (1 - smooth(-0.05, -0.1, y));
-  x *= 1 + 0.09 * bump(y, 0.05, 0.05) * smooth(0.0, 0.05, z) - 0.13 * low * smooth(-0.02, 0.06, z);
+  x *= 1 + 0.09 * bump(y, 0.05, 0.05) * smooth(0.0, 0.05, z) - 0.05 * low * smooth(-0.02, 0.06, z);
   z += 0.004 * bump(y, 0.045, 0.04) * bump(Math.abs(x), 0.055, 0.04) * front - 0.009 * low * front;
   // the corners of the mouth, up: he starts from nearly smiling
   y += 0.006 * smooth(0.004, 0.028, Math.abs(x)) * (1 - smooth(0.032, 0.062, Math.abs(x))) * bump(y, 0.0142, 0.038) * smooth(0.08, 0.11, z);
@@ -41,18 +41,8 @@ export function childHead(v, size = CHILD_HEAD, sink = SINK, thin = 0.36){
   return v;
 }
 
-/* and his skin: round cheeks with no line in them yet. Turns a normal (n) on his face, at v in the head joint's frame as
-   childHead left it, toward the way a ball would face there, all round the mouth but not on it */
-export function childSkin(v, n){
-  const x = Math.abs(v.x) / CHILD_HEAD, y = (v.y + SINK + 0.04) / CHILD_HEAD - 0.04, z = v.z / CHILD_HEAD;
-  const k = 0.8 * smooth(0.026, 0.04, x) * smooth(0.03, 0.07, z) * (1 - smooth(0.055, 0.075, y)) * smooth(-0.06, -0.035, y);
-  if (k <= 0) return n;
-  const a = v.x / CHILD_HEAD, b = y - 0.045, c = z - 0.03, l = Math.hypot(a, b, c) || 1;
-  n.x += (a / l - n.x) * k; n.y += (b / l - n.y) * k; n.z += (c / l - n.z) * k;
-  return n.normalize();
-}
-
 /* the same for the people a mission saves (enemies/outfit.js): their head is this one modelled again, its middle CIV_UP over
-   and CIV_BACK behind this one's, and their kind sizes it (enemies/civilian.js). The neck stays: it has a seam to meet */
+   and CIV_BACK behind this one's, and their kind sizes it (enemies/civilian.js). The neck stays: it has a seam to meet,
+   only its foot is drawn back inside the collar */
 const CIV_UP = 0.0495, CIV_BACK = 0.0055;
-export function childFace(v){ v.y -= CIV_UP; v.z += CIV_BACK; childHead(v, 1, 0, 0); v.y += CIV_UP; v.z -= CIV_BACK; return v; }
+export function childFace(v){ v.y -= CIV_UP; v.z += CIV_BACK; childHead(v, 1, 0, 0); v.z -= 0.035 * smooth(-0.055, -0.1, v.y) * smooth(0, 0.05, v.z); v.y += CIV_UP; v.z -= CIV_BACK; return v; }

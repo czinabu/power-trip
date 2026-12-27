@@ -142,6 +142,10 @@ export const PAR = {
   ride: { narrows: 58, skiff: 62, courier: 55 },   // a leg of the speeder chase (data/speeder.js): the road goes by at its own speed
   walker: 80,                     // the walker takedown: three legs tangled, the neck charge, the fall
   lastship: 40,                   // the run to the last ship, and the door (data/last-ship.js)
+  brothers: 110,                  // two nests and what happens at the third tree (data/midnight.js)
+  liftdoor: 60,                   // to the stack, and what the Captain says there (data/lift-door.js)
+  loose: 45,                      // up to the Captain, and what he says (data/no-answer.js)
+  ramp: 40,                       // the run for the Captain (data/ramp.js)
   snatch: 45,                     // the day it took Rook (data/rook-taken.js): it takes as long as it takes
   round: 15,
   min: 60,
@@ -169,6 +173,10 @@ function objCost(o, def, S){
     case 'front': return FRONTS[o.map].par || PAR.front;
     case 'snatch': return PAR.snatch;
     case 'lastship': return PAR.lastship;
+    case 'brothers': return PAR.brothers;
+    case 'ramp': return PAR.ramp;
+    case 'loose': return PAR.loose;
+    case 'liftdoor': return PAR.liftdoor;
     case 'ride': return PAR.ride[o.leg];
   }
   return 30;

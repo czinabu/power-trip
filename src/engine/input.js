@@ -57,6 +57,7 @@ import { flowSignature } from '../player/gunner-flow.js';
 import { teamupPress, teamupBusy, teamupAnswerable } from '../game/teamup.js';
 import { TEAMUP } from '../data/teamups.js';
 import { lastBlowBusy, lastBlowPress } from '../boss/last-blow.js';
+import { reachOn, reachPress } from '../boss/order-reach.js';
 import { stagedOn } from './killcam.js';
 
 // is a cut primed that should leave from behind a held guard (the mousedown below)?
@@ -80,6 +81,7 @@ document.addEventListener('mousedown', (e) => {
   if (player.downed) return;   // down: nothing to fight with until you're back up (game/revive.js)
   if (teamupBusy() && e.button !== 1) return;   // a team-up is carrying the hero through the air: it lands first (game/teamup.js)
   if (lastBlowBusy()) return;   // ...and to the last blow of a boss fight (boss/last-blow.js)
+  if (reachOn()){ e.preventDefault(); reachPress(e.button); return; }   // the Marshal's order has the trigger (boss/order-reach.js)
   if (e.button === 0 && stagedOn()) return;   // a staged shot of a boss is up: a cut mashed through it waits (engine/killcam.js stageCam)
   // middle mouse: the Jedi's LOCK-ON (player/lockon.js; his squad orders are T and H) · the gunners' SQUAD ORDERS, as H (tap: the smart order · hold: the wheel)
   if (e.button === 1){ e.preventDefault(); if (isGunner()) wheelKeyDown(); else if (!teamupBusy() && !wheelOpen()) toggleLock(); return; }
@@ -197,6 +199,7 @@ document.addEventListener('keydown', (e) => {
   if (player.downed && G.mode === 'play' && k !== 'p' && k !== 'm' && k !== 'escape') return;   // down: wait for your squad
   if (teamupBusy() && 'wasd'.includes(k)){ keys[k] = true; return; }   // (carried by a team-up: a direction held through it is there when he lands)
   if ((teamupBusy() || lastBlowBusy()) && k !== 'p' && k !== 'm' && k !== 'escape' && k !== 'tab') return;   // carried by a team-up, or committed to a boss's last blow: it plays out first (game/teamup.js, boss/last-blow.js)
+  if (reachOn() && !'wasdpm'.includes(k) && k !== 'escape' && k !== 'tab') return;   // (the Marshal's order: only the trigger answers, boss/order-reach.js)
   // TEAM-UP: a partner (or an ally) close and the fight has set one up (game/teamup.js). 4 (above E and R, in reach of WASD) calls it
   // while the offer is up (and does nothing for a moment after it goes, so a late press never holsters), as a pad's D-pad down does;
   // it is HOLSTER the rest of the time. U still works too

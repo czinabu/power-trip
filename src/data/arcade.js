@@ -116,7 +116,7 @@ const pool = () => Object.values(MISSIONS).filter(m => !m.campaignOnly && m.obje
 // (a chase leg or an escort leg needs its own start; a hold, a slice, a take or a duel plays from the mission's start).
 // The quarry's duel needs the chase before it, so it never opens a contract
 // what only a story has: an objective that is a scene of its own, and the twists with somebody of the story's in them
-const STORY_KINDS = new Set(['snatch']), STORY_TWISTS = new Set(['calls', 'plates', 'tells']);
+const STORY_KINDS = new Set(['snatch', 'brothers', 'ramp', 'loose', 'liftdoor']), STORY_TWISTS = new Set(['calls', 'plates', 'tells']);
 function canOpen(m, i){
   const o = m.objectives[i];
   if (STORY_KINDS.has(o.kind)) return false;

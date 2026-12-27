@@ -48,7 +48,7 @@ export const TROOPER_CHAPTERS = {
   // ---------------- PROLOGUE: THE NIGHT OF THE ORDER (the trooper's own chapter: data/campaign.js, `story: 'trooper'`) ----------------
   order: {
     brief: ['A firebase on the edge of the war, and a General we would have followed anywhere.',
-            'At midnight the order came, and the company turned its rifles on the General. Vant, Brisk and you did not.'],
+            'Eight years ago, ten minutes before midnight. Two droid nests to clear, and then we could all sleep.'],
     lines: {
       duel: [rival(MARSHAL, 'You heard the order, brother. Same as I did. Step aside.')],
       escape: ['Let him go. Get the General aboard.'],
@@ -236,11 +236,13 @@ export const TROOPER_CHAPTERS = {
     brief: ['The spire is counting down. When it reaches zero, every clone with a chip in his head hears the order again.',
             'Hold it. Cut it. Then the Marshal.'],
     talk: { where: 'THE SPIRE\'S LIFT, GOING UP',
-      lines: [[CAPT, 'Whatever he says to you up there, remember who you chose to be.'],
-              [YOU, 'I remember.']] },
+      lines: [[CAPT, 'He talked about you the whole way up that canyon. He still thinks you will come round.'],
+              [YOU, 'He was my brother before he was theirs.'],
+              [CAPT, 'I know. So was I.']] },
     lines: {
       duel: [rival(MARSHAL, 'Listen to it, brother. Can you hear it? It has been calling since before Kamino.')],
-      order: [rival(MARSHAL, 'You cut the wires, brother. I can carry it myself.'), 'It has the whole squad. Get to them! Shake them out of it!'],   // (his last order: boss/marshal-order.js)
+      order: [rival(MARSHAL, 'You cut the wires, brother. I can carry it myself.'), 'Not me. Not tonight either. It has the others! Get to them! Shake them out of it!'],   // (his last order: boss/marshal-order.js. The Captain is standing right there, and it doesn't take him)
+      reach: [rival(MARSHAL, 'Then you, brother. You were always the one I wanted. Fire.')],   // (...and then it reaches you: boss/order-reach.js)
       clear: ['The spire is dark.'],
     } },
 };

@@ -20,7 +20,7 @@
 //   label         the HUD's line while it runs
 
 export const CALM_CFG = {
-  after: ['duel', 'hold', 'snatch'],   // the last objective kinds that earn a calm (a wave chapter always does)
+  after: ['duel', 'hold', 'snatch', 'ramp', 'loose'],   // the last objective kinds that earn a calm (a wave chapter always does)
   markAt: 2.4,               // s: the marker and the exchange come up once the CHAPTER COMPLETE banner has been read
   markMax: 8,                // s: ...or with the last of the chapter's own closing words (its `clear` lines), but never later than this
   far: [24, 34],             // m: how far from the hero the rally point is, when nobody is waiting on set to mark it

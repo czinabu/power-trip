@@ -125,7 +125,7 @@ export function addSquadmate(at, opts){
   // a HERO-CLASS squadmate (data/hero-allies.js: a Jedi, a Mandalorian, an ARC trooper) is the hero's own model, posed by
   // the hero's own animation (allies/hero-ally.js); everyone else is a trooper-model figure
   const hs = def.hero ? buildHeroAlly(def) : null;
-  const g = hs ? hs.group : buildEnemyMesh(t);
+  const g = hs ? hs.group : buildEnemyMesh(t, def.variant != null ? { variant: def.variant } : undefined);
   const pp = playerPos(), fx = Math.sin(G.yaw), fz = Math.cos(G.yaw);
   const want = at || { x: pp.x - fx * 3 + rand(-2, 2), z: pp.z - fz * 3 + rand(-2, 2) };
   const s = findClearSpawn(want.x, want.z, 0.9);
@@ -1540,7 +1540,7 @@ function updateAlly(a, dt, medic, pp){
   if (g.rotation.z) g.rotation.z = 0;
   // IN HAND: a piece of the story has them for a moment (game/steps.js, game/last-ship.js): it moves the body (handWalk below) and says how it
   // stands, and the squad only draws it. Nothing hurts them meanwhile
-  if (a.hand){ a.mv.x = a.mv.z = 0; a.eng = a.target = null; const c = a.hand(a, dt) || {}; bodyStep(a, g, dt, 'ground', null, undefined, { e: null, face: g.rotation.y, still: true, ...c }); return; }
+  if (a.hand){ a.mv.x = a.mv.z = 0; a.eng = a.target = null; const c = a.hand(a, dt) || {}; bodyStep(a, g, dt, 'ground', c.aim || null, undefined, { e: null, face: g.rotation.y, still: true, ...c }); return; }
   // recover out of the fight
   if (G.gt - a.hitAt > SQUAD.regenDelay) a.hp = Math.min(a.maxHp, a.hp + SQUAD.regen * dt);
   if (a.role.heal) medicTend(a, dt, pp);   // the ARC trooper's MEDIC patches whoever is near
@@ -1743,7 +1743,7 @@ function addSquadmateNet(def, r){
   const role = SQUAD.roles[def.role];
   const t = { model: def.model, color: def.color, eye: def.eye, cloth: def.cloth, scale: def.scale || 1, ranged: !role.melee, weapon: def.weapon, look: def.look };   // (look: a named saber look, enemies/saberist.js)
   const hs = def.hero ? buildHeroAlly(def) : null;   // (a hero-class squadmate: allies/hero-ally.js)
-  const g = hs ? hs.group : buildEnemyMesh(t);
+  const g = hs ? hs.group : buildEnemyMesh(t, def.variant != null ? { variant: def.variant } : undefined);
   g.position.set(r[1], r[2], r[3]); g.rotation.y = r[4];
   scene.add(g);
   const tag = makeFriendTag(1); scene.add(tag);

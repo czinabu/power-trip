@@ -44,6 +44,7 @@ import { trailDue, trailStart, trailOn, trailTelling, trailSkip, trailHud, trail
 import { handHold } from './in-hand.js';
 import { homeHud, homeTarget, homeHold } from './homecoming.js';
 import { dawnHud, dawnTarget } from './dawn.js';
+import { docksHud, docksTarget } from './docks.js';
 import { CALM, CALM_CFG } from '../data/calm.js';
 import { LEVELS } from '../data/levels.js';
 import { chapterOrder, storyHero, storyVoice, forHero } from '../data/campaign.js';
@@ -170,7 +171,7 @@ function skipNow(){
 const skipping = () => moveOnWords((A.skipT || 0) / SKIP_HOLD);
 // for the HUD (ui/hud.js): the line while it runs, and where the waypoint points
 export function calmHud(){
-  const home = homeHud() || dawnHud(); if (home) return home;   // (the last walk of all: game/homecoming.js, game/dawn.js)
+  const home = homeHud() || dawnHud() || docksHud(); if (home) return home;   // (the last walk of all: game/homecoming.js, game/dawn.js, game/docks.js)
   if (!A.on && !trailAside()) return null;
   const find = trailHud(); if (find) return trailTelling() ? { title: find.title, status: A.guest ? '' : skipping() } : { title: find.title, status: find.status + (A.guest ? '' : ' · ' + skipping()) };
   const d = A.door, st = d ? (A.guest ? A.doorSt || 0 : doorState()) : 0;
@@ -178,7 +179,7 @@ export function calmHud(){
   if (A.t >= CALM_CFG.markAt && !A.guest && st < 2) status += ' · ' + skipping();
   return { title: A.who ? A.label + ' · ' + A.who : A.label, status };
 }
-export const calmTarget = () => homeTarget() || dawnTarget() || (A.on ? trailTarget() || A.at : null);
+export const calmTarget = () => homeTarget() || dawnTarget() || docksTarget() || (A.on ? trailTarget() || A.at : null);
 
 // once a frame of play (main.js)
 export function updateAftermath(dt){

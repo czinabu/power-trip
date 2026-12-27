@@ -3,7 +3,8 @@
    sparks, the freeze, the number) and it remembers who did it (beasts/brain.js wrong). What it doesn't share: nothing cuts a
    piece off it, nothing lifts it but a hound, and it pays less than a trooper, because killing it was never the point.
 
-   opts.wild: the blow is a beast's own, or something it did to itself. opts.foe: the trooper who struck it. opts.by: a squadmate */
+   opts.wild: the blow is a beast's own, or something it did to itself.
+   opts.self: nobody did it to it (a wall, a vent in the floor), so it holds it against no one. opts.foe: the trooper who struck it. opts.by: a squadmate */
 
 import { V3, clamp, rand } from '../utils.js';
 import { G, enemies, player, shared, isGunner } from '../state.js';

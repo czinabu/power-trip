@@ -9,24 +9,23 @@ import { G, player, isGunner } from '../../state.js';
 import { inkSprite } from '../../fx/ink.js';
 
 /* ---------- Force Judgement lightning visuals (pooled ribbons) ----------
-   Each arc is a camera-facing ribbon drawn in Ink bands: a white-hot core, the green body and a dark ink edge, with a
+   Each arc is a camera-facing ribbon: a white-hot core falling away into green, with a
    side fork. The jagged path re-rolls on a stepped beat (not every frame), so the bolt snaps between shapes like
    hand-drawn lightning instead of fizzing. */
 const SEG = 10, FORK = 5;
 const MAIN_W = 0.17, FORK_W = 0.1;
 const COLOR = 0x38f070;   // Electric Judgement burns GREEN
 const mat = new THREE.ShaderMaterial({
-  uniforms: { uColor: { value: new THREE.Color(COLOR) }, uCore: { value: new THREE.Color(0xd8ffe2).multiplyScalar(1.5) },
-              uInk: { value: new THREE.Color(0x07060a) }, uOpacity: { value: 1 } },
+  uniforms: { uColor: { value: new THREE.Color(COLOR) }, uCore: { value: new THREE.Color(0xd8ffe2).multiplyScalar(1.5) }, uOpacity: { value: 1 } },
   vertexShader: /* glsl */`
     attribute float across; varying float vA;
     void main(){ vA = across; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
   fragmentShader: /* glsl */`
-    uniform vec3 uColor, uCore, uInk; uniform float uOpacity; varying float vA;
+    uniform vec3 uColor, uCore; uniform float uOpacity; varying float vA;
     void main(){
       float a = abs(vA);
-      vec3 col = a < 0.2 ? uCore : (a < 0.7 ? uColor : uInk);
-      gl_FragColor = vec4(col, uOpacity * (a < 0.72 ? 1.0 : 0.85));
+      float g = exp(-a * a * 7.0);
+      gl_FragColor = vec4(mix(uColor, uCore, smoothstep(0.55, 0.95, g)), uOpacity * clamp(g * 1.35, 0.0, 1.0) * (1.0 - smoothstep(0.8, 1.0, a)));
     }`,
   transparent: true, depthWrite: false, side: THREE.DoubleSide,
 });

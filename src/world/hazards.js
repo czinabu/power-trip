@@ -82,7 +82,7 @@ export function updateVents(dt){
         if (e.dead) continue;
         if (e.group.position.distanceTo(v.group.position) < 2.4 && e.hitCd <= 0){
           e.hitCd = 0.4;
-          damageEnemy(e, 18, V3(rand(-1,1),0,rand(-1,1)).normalize(), 6);
+          damageEnemy(e, 18, V3(rand(-1,1),0,rand(-1,1)).normalize(), 6, false, false, { self: true });   // (the vent, not the hero: a calmed beast stays calm)
         }
       }
     }
@@ -214,7 +214,7 @@ export function updateHazardZones(dt){
       if (e.dead) continue;
       if (hazardContains(hz, e.group.position.x, e.group.position.z) && e.hitCd <= 0){
         e.hitCd = 0.4;
-        damageEnemy(e, hz.dmg*1.4, V3(rand(-1,1),0,rand(-1,1)).normalize(), 7);
+        damageEnemy(e, hz.dmg*1.4, V3(rand(-1,1),0,rand(-1,1)).normalize(), 7, false, false, { self: true });
       }
     }
   }

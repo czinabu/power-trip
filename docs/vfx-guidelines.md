@@ -1,14 +1,16 @@
 # VFX guidelines
 
-Ability and weapon effects are drawn in the same **Ink** look as the hero and enemy models: flat cel bands, a dark
-ink outline, and a white-hot core that the bloom pass catches. The kit lives in `src/fx/ink.js`.
+Ability and weapon effects sit in the same world as the inked heroes, but the ink belongs to solid things: light, fire and
+smoke have no outline. The kit lives in `src/fx/ink.js`.
 
 ## The language
 
-- **Three bands, hard edges.** Every flare is core (white, pushed over 1.0 so it blooms) → colour → ink rim
-  (`0x07060a`, the model outline colour). No soft radial gradients.
-- **Stepped timing.** Opacity drops in two or three hard steps and fire cools through a stepped colour ramp
-  (white, yellow, orange, ember, smoke). That is what reads as hand-drawn animation rather than a tween.
+- **Light falls away.** A flare is a white-hot core (pushed over 1.0 so it blooms) that falls away into its colour. No
+  drawn rim, no flat bands: a glow with a black line round it reads as a sticker.
+- **Smooth timing.** Opacity holds, then lets go; fire cools without steps through its colour ramp (white, yellow, orange,
+  ember, smoke). Only what is given a `ramp` burns: warm-coloured dust is still dust.
+- **Marks on the floor stay strong.** Rings and marks that tell you something (`groundRing`, `src/enemies/ways/marks.js`)
+  keep a solid band, and the marks keep their dark edge, so they read on snow and sand.
 - **Shapes over particles.** Stars for impacts and muzzle flashes, rings for shock fronts, lumpy shaded puffs for
   fire, smoke and dust. Small debris uses `sparks()`, pooled particles stretched along their velocity.
 - **Effects leave their source.** Force powers come out of the palm: the free (left) hand with the saber drawn, both
@@ -25,12 +27,12 @@ ink outline, and a white-hot core that the bloom pass catches. The kit lives in 
 
 | Call | Use |
 |---|---|
-| `inkSprite(opts)` | One pooled sprite: `shape` disc / star / ring / puff, size over life, velocity, stepped fade, colour ramp, flat (`normal`) or camera-facing |
+| `inkSprite(opts)` | One pooled sprite: `shape` disc / star / ring / puff, size over life, velocity, fade, colour ramp, flat (`normal`) or camera-facing |
 | `sparks(pos, color, n, speed, opts)` | Streak sparks (pooled particles) |
 | `muzzleFlash(pos, dir, color, size)` | Two-frame star + barrel spike |
 | `hitSpark` / `boltImpact` / `clashFlash` / `clashSparks` | Blade hits, bolt hits, parries and deflects: small, at the contact point |
 | `groundRing(pos, color, r, dur, op)` | Flat shock front along the floor |
-| `puff(pos, color, size, life, vel, opts)` | Toon fire / smoke / dust ball (pass `ramp` for fire) |
+| `puff(pos, color, size, life, vel, opts)` | A billow of fire / smoke / dust (pass `ramp` for fire) |
 | `explosion(pos, radius, big)` | Rockets, missile, detonator, whistling birds |
 | `dustRing`, `motes`, `thrust`, `jetIgnite` | Landings, healing, jetpack exhaust and ignition |
 | `barrierMaterial` / `bindBarrier` | A force field's shell (the throne's). The Force Barrier has none: grit hanging in the air, ripples off the palm and the stopped bolts themselves (`src/fx/ward-fx.js`) |

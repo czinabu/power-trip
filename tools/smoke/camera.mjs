@@ -96,10 +96,11 @@ const install = () => {
     },
     'a scene wears a film look, and play never does'(){
       const now = GAME.film.now, tier = (q) => { for (let i = 0; i < 4 && localStorage.getItem('jpt_quality') !== q; i++) GAME.cycleQuality(); need(localStorage.getItem('jpt_quality') === q, 'no ' + q + ' graphics'); };
-      const stub = gfx.composer.render, looks = () => GAME.photo.passes(), sharp = () => { const s = __drawn(() => { __frame(); const g = document.createElement('canvas'); g.width = 320; g.height = 180; const x = g.getContext('2d', { willReadFrequently: true }); x.drawImage(gfx.renderer.domElement, 0, 0); const d = x.getImageData(0, 0, 320, 180).data; let s = 0; for (let i = 4; i < d.length; i += 4) if (i % 1280) s += Math.abs(d[i + 1] - d[i - 3]); return s / 1e3; }); gfx.composer.render = stub; return s; };
+      const stub = gfx.composer.render, looks = () => GAME.photo.passes(), sharp = () => { const s = __drawn(() => { __frame(); const g = document.createElement('canvas'); g.width = 320; g.height = 180; const x = g.getContext('2d', { willReadFrequently: true }); x.drawImage(gfx.renderer.domElement, 0, 0); const d = x.getImageData(0, 0, 320, 180).data; let s = 0; for (let y = 0; y < 90; y++) for (let x = 1; x < 320; x++) if (Math.abs(x - 160) > 60){ const i = (y * 320 + x) * 4; s += Math.abs(d[i + 1] - d[i - 3]); } return s / 1e3; }); gfx.composer.render = stub; return s; };
       let said = '', face = 0, place = 0;
       try {
         tier('high'); GAME.film.force(true); const head = camera.position.clone();
+        // (sharp: the edges in the picture beside and above whoever is in it, who is in focus either way)
         // every frame of an opening: soft whenever a face fills it, and the face itself in focus; sharp when it is of the place
         film(TALK[G.hero], () => { const s = GAME.cutscene.shotNow(), f = now(); if (!s || f.k < 1) return;
           if (s.key && s.kind === 'reverse'){ player.rig.head.getWorldPosition(head); const d = head.sub(camera.position).dot(camera.getWorldDirection(head.clone())); face++; need(f.blur > 0.4, 'nothing soft behind a close-up: ' + f.blur.toFixed(2)); need(Math.abs(d - f.near) < 0.5, 'the focus is ' + Math.abs(d - f.near).toFixed(1) + ' m off the face');

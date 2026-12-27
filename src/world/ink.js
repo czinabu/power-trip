@@ -4,6 +4,7 @@
 // couple of dozen draw calls instead of hundreds.
 
 import * as THREE from 'three';
+import { LOOK_INK, LOOK_INK_COLOR, LOOK_PARS } from '../engine/render-look.js';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { registerProp, fadeTex, FADE_W } from './camblock.js';
 import { DETAIL } from '../data/depth.js';
@@ -104,10 +105,12 @@ export function inkHull(width, grow = 0){
   // the hull is dropped right at the lens: if the camera grazes (or briefly clips into) a prop, the hull's back faces
   // would otherwise fill the view solid black instead of letting you see through
   m.onBeforeCompile = sh => {
-    sh.vertexShader = 'varying float vInkDepth;\n' + sh.vertexShader
-      .replace('#include <begin_vertex>', `vec3 transformed = position + normal * ${push};`)
+    sh.vertexShader = LOOK_INK + '\nvarying float vInkDepth;\n' + sh.vertexShader
+      .replace('#include <begin_vertex>', `vec3 transformed = position + normal * ${push}
+    * lookInk(normalize((modelMatrix * vec4(normal, 0.0)).xyz)) * lookInkFar(distance((modelMatrix * vec4(position, 1.0)).xyz, cameraPosition));`)
       .replace('#include <project_vertex>', '#include <project_vertex>\n  vInkDepth = -mvPosition.z;');
-    sh.fragmentShader = 'varying float vInkDepth;\n' + sh.fragmentShader
+    sh.fragmentShader = LOOK_PARS + '\nvarying float vInkDepth;\n' + sh.fragmentShader
+      .replace('#include <color_fragment>', '#include <color_fragment>\n  ' + LOOK_INK_COLOR)
       .replace('void main() {', 'void main() {\n  if (vInkDepth < 0.6) discard;');
   };
   m.customProgramCacheKey = () => 'inkhull' + id;
@@ -252,7 +255,7 @@ export function farHaze(src){
     sh.fragmentShader = 'uniform float uHazeLen;\nuniform float uHazeMax;\n' + sh.fragmentShader
       .replace('#include <fog_fragment>', `#ifdef USE_FOG
   float fogFactor = uHazeMax * (1.0 - exp(-max(vFogDepth - fogNear, 0.0) / uHazeLen));
-  gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, fogFactor);
+  gl_FragColor.rgb = lookFog(gl_FragColor.rgb, fogColor, fogFactor, vFogDepth, 0.0);
 #endif`);
   };
   m.customProgramCacheKey = () => key + '|haze';

@@ -73,6 +73,7 @@ export async function coopPair({ port, missions = [], errors = [], install, camp
     await g.click('#coopclose'); await g.$eval('#hero-' + hero, el => el.click()); await g.evaluate(() => document.getElementById('mode-coop').click()); await g.click('#coopjoinrun');
     await toPlay(g); pair.guest = g; await pair.until(g, () => GAME.G.coopGuest && (GAME.missionState().def || !GAME.G.mission), 30, 'the guest joining');
   }
+  pair.meet = meet;
   // objective `i` of a mission, the guest brought into it the way a dropped link is mended (net/foes.js)
   pair.start = async (id, i, [a, b]) => {
     if (!pair.host || !pair.guest) await meet();

@@ -11,13 +11,13 @@
 // Co-op: the host's hands hold it, and the guests stand behind him in the bay; how high it hangs goes out with the scene's clock.
 
 import * as THREE from 'three';
-import { G, player, keys, enemies } from '../state.js';
+import { G, player, enemies } from '../state.js';
 import { clamp, V3 } from '../utils.js';
 import { scene, camera } from '../engine/renderer.js';
 import { playerPos } from '../player/helpers.js';
 import { makeBeacon, pulseMarker, setObjectiveHud, nearHero } from './objectives.js';
 import { removeEnemy } from '../enemies/cleanup.js';
-import { offerWork } from './handwork.js';
+import { offerWork, workHeld } from './handwork.js';
 import { commsBusy } from './story.js';
 import { inFrame } from './beats.js';
 import { sceneBook, playInHand, inHand } from './in-hand.js';
@@ -83,14 +83,14 @@ sceneBook(ID, (_, S) => {
     // he won't be done talking until his line is read; and then it is up to you
     wait(b, secs){
       if (b.wait === 'say') return commsBusy() && secs < 6;
-      off = keys.f ? 0 : off + 1 / 60; said = true;
+      off = workHeld(ID) ? 0 : off + 1 / 60; said = true;
       return secs < H.most_s && !(off > H.quit);
     },
     step(dt){
       const holding = st === 'held';
       if (S.mine && holding){ const p = playerPos(); offerWork({ id: ID, x: p.x, z: p.z, r: 2, kind: 'hold', what: said ? 'letgo' : 'holdup', release: said, time: 99, own: true }); }
       if (holding){
-        if (host){ const on = S.me && keys.f; y = clamp(y + (on ? H.up : -H.down * (y - H.least + 0.35)) * dt, H.least, H.most); S.fill = (y - H.least) / (H.most - H.least); }
+        if (host){ const on = S.me && workHeld(ID); y = clamp(y + (on ? H.up : -H.down * (y - H.least + 0.35)) * dt, H.least, H.most); S.fill = (y - H.least) / (H.most - H.least); }
         else y = H.least + S.fill * (H.most - H.least);
         if ((strainT -= dt) <= 0){ strainT = 0.16; sfx(52 + Math.random() * 14, 0.2, 'sawtooth', 0.03, 40); if (Math.random() < 0.6){ S.at((Math.random() - 0.5) * D.w, y + 0.05, -0.1, _p); sparks(_p, 0xffb45a, 2, 3, { life: 0.35, size: 0.18 }); } G.shake = Math.max(G.shake, 0.05); }
         if (S.me && !S.slot){ const s = Math.sin(S.t * 31) * 0.008; const T = player.touch || (player.touch = {}); T.at = S.at(0.55 + 0.34, Math.min(y, 2.75) - 0.06 + s, 0.62, T.at); T.left = S.at(0.55 - 0.34, Math.min(y, 2.75) - 0.06 - s, 0.62, T.left); T.lean = 0.16; T.elbow = 0.7; }

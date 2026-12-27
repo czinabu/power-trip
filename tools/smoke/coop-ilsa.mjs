@@ -32,7 +32,7 @@ async function vote(pick, what){
 }
 // his last fight, from the start of it
 async function toVexis(ilsa, vexis){
-  if (!pair.host || !pair.guest) await pair.chapter('temple');
+  if (!pair.host || !pair.guest) await pair.meet();
   await both(() => { C.each = null; C.leave = false; C.tough = true; });
   await pair.host.evaluate((ilsa) => { const { G } = GAME, list = GAME.chapters(), pos = list.length - 1; G.story = { ilsa, ledger: 'saved' }; G.checkpoint = { idx: list[pos].level, ch: pos, waveTotal: 24, boss: true, bossWaveTotal: 28 }; GAME.startChapter(pos, { retry: true }); }, ilsa);
   await until(pair.host, () => !!(GAME.finale && GAME.finale.fin && !GAME.G.cutscene && !GAME.G.skillSelect), 60, 'Vexis'); await until(pair.guest, () => !!(GAME.finale && GAME.finale.net && !GAME.G.cutscene && !GAME.G.skillSelect), 40, 'Vexis on the guest\'s screen');

@@ -69,7 +69,7 @@ const install = () => {
     ship(){
       chapter('mustafar', 0); const n = M().def.objectives.length - 1; need(M().def.objectives[n].kind === 'lastship', 'the chapter ends in ' + M().def.objectives[n].kind);
       const run = () => { for (let k = 0; k < 20 && i() < n; k++){ const at = i(); if (o()) GAME.skipObjective(); until(() => i() !== at, 200); step(6); } need(until(() => H().id === 'door', 60 * 60, tick(() => { T.walk(4.5, 33, 7, 1); })), 'you never got to it'); };
-      run(); let low = 9; const V = 'MASTER VAEL'; through('door', 'the door', (b) => { hold(!(b && b.wait === 'let') && !!(b && b.wait)); }); hold(false); said(/It only shuts from this side/, 'he didn\'t say it'); said(/Let go/, 'he didn\'t ask you to'); step(5, tick()); free('the door shut'); need(!mate(V), 'he is out here with you');
+      run(); let up = 0, down = 1, was = 0; const V = 'MASTER VAEL'; through('door', 'the door', (b) => { const on = !!(b && b.wait === 'say'), full = H().fill; if (on && was === H().i) up = Math.max(up, full); if (b && b.wait === 'let') down = Math.min(down, full); was = H().i; hold(on); }); hold(false); need(up > 0.8, 'held, and it only comes up ' + up.toFixed(2)); need(down < up - 0.05, 'let go of, and it stays up (' + down.toFixed(2) + ')'); said(/It only shuts from this side/, 'he didn\'t say it'); said(/Let go/, 'he didn\'t ask you to'); step(5, tick()); free('the door shut'); need(!mate(V), 'he is out here with you');
       need(until(() => M().won || closing(), 60 * 30, tick()), 'and the chapter goes on');
       chapter('mustafar', 0); run(); past('door', 'the door'); free('past it'); need(until(() => M().won || closing(), 60 * 30, tick()), 'past it, and the chapter goes on');
     },

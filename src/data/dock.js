@@ -15,7 +15,7 @@ export const DOCK = {
     shots: {
       down: { from: [2.7, 1.25, 4.6], to: [-0.15, 1.25, -0.4], fov: 44, push: 0.08 },
       her: { from: [0.95, 1.62, 1.2], to: [0.0, 1.3, 0.05], fov: 36, push: 0.1 },
-      you: { from: [-0.5, 0.95, 0.0], to: [0.1, 1.92, 1.95], fov: 42, push: 0.05 },
+      you: { from: [-1.15, 1.3, 0.3], to: [0.1, 2.0, 1.95], fov: 38, push: 0.05 },   // (past the blade, with nothing of it over his face)
       two: { from: [4.3, 1.5, 0.95], to: [0, 1.32, 0.95], fov: 40, push: 0.05 },
       hands: { from: [1.5, 1.45, 0.3], to: [0.05, 1.27, 0.76], fov: 34, push: 0.06 },
       up: { from: [2.9, 1.85, 1.75], to: [-0.1, 1.82, 0.85], fov: 38, push: 0.08 },

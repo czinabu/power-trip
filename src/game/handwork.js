@@ -37,6 +37,7 @@ export function takeWork(id){ const n = H.bank.get(id) || 0; if (n) H.bank.delet
 export function takeCall(id){ return H.calls.delete(id); }
 let drive = () => null;
 export function driveWork(fn){ drive = fn; }   // fn(id) → how far through its move a pull's needle is (0..1), or null while there is nothing to pull on
+export const workHeld = (id) => !!(H.at && H.at.id === id && H.held);   // F is down on this one (keys.f isn't: the press went to the work)
 export const workFill = (id) => H.at && H.at.id === id && H.at.kind === 'hold' ? H.fill : 0;
 export function resetWork(){
   H.sites = []; H.frame = []; H.bank.clear(); H.calls.clear(); H.at = null; H.rest = H.fill = 0; H.held = false;

@@ -120,7 +120,7 @@ const install = () => {
     campaign(){ GAME.startLevel(2); G.mode = 'play'; T.tough = true; const ok = until(() => live().some(e => e.came), 60 * 60, () => { GAME.hurryWilds(); for (const e of live()) if (!e.t.beast) e.hp = e.maxHp; }); need(ok, 'no pack in the wave battles'); note(live().filter(e => e.came).length + ' came'); },
     none(){
       GAME.startTutorial && GAME.startTutorial(); step(300, () => GAME.hurryWilds()); need(!live().some(e => e.t.beast), 'one in training'); room(); step(400, () => GAME.hurryWilds()); need(!live().some(e => e.t.beast), 'one in the sandbox nobody called in');
-      T.start('order66', 0); step(1500, () => GAME.hurryWilds()); need(!live().some(e => e.t.beast), 'one on that night'); T.start('academy', 0); step(900, () => GAME.hurryWilds()); need(!live().some(e => e.t.beast), 'one in the temple halls');
+      T.start('order66', 1); step(1500, () => GAME.hurryWilds()); need(!live().some(e => e.t.beast), 'one on that night'); T.start('academy', 0); step(900, () => GAME.hurryWilds()); need(!live().some(e => e.t.beast), 'one in the temple halls');
     },
     zones(){
       GAME.zone.startZone('ruins'); step(60); put(-80, 80); need(until(() => live().some(e => e.stays), 1200), 'no den in the barrow field'); need(until(() => live().some(e => e.came), 60 * 60, () => { GAME.hurryWilds(); for (const e of live()) if (!e.t.beast) e.hp = e.maxHp; }), 'no pack hears the patrol'); note('a den and a pack in the ruins');

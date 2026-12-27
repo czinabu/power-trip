@@ -104,7 +104,8 @@ function lead(a, A, o, quiet){
   a.hand = (a, dt) => {
     const g = a.group, p = g.position, d = Math.hypot(x - p.x, z - p.z), h = nearHero(p.x, p.z).pos, far = Math.hypot(h.x - p.x, h.z - p.z);
     if (d < 0.25 || N.there){ N.there = true; turn(g, face, dt); return { face: g.rotation.y, still: true }; }
-    if (far > D.lead && Math.hypot(h.x - x, h.z - z) > d){ turn(g, Math.atan2(h.x - p.x, h.z - p.z), dt); return { face: g.rotation.y, still: true }; }
+    const f = nearHero(x, z).pos;   // (one of you ahead of him already is enough: he doesn't stand about for the other)
+    if (far > D.lead && Math.hypot(f.x - x, f.z - z) > d){ turn(g, Math.atan2(h.x - p.x, h.z - p.z), dt); return { face: g.rotation.y, still: true }; }
     handWalk(a, x, z, D.walk * (far < 3.5 ? 1.15 : 1), dt); return { still: false };
   };
   if (N.mark) API.unmark(N.mark); const [mx, mz] = spotIn(A, front ? [0, 0] : [0, D.behind]); N.mark = API.mark(makeBeacon(mx, mz, A.y, API.color(), 0.9));

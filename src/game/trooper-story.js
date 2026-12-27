@@ -17,7 +17,9 @@ import { LOOSE_KIND, bindNoAnswer, updateNoAnswer, clearNoAnswer, skipNoAnswer, 
 import { bindList, updateList, clearList, listState } from './the-list.js';
 import { DOOR_KIND, bindLiftDoor, updateLiftDoor, clearLiftDoor, skipLiftDoor, liftDoorSpot, liftDoorFrac, liftDoorState } from './lift-door.js';
 
-export const TROOPER_KINDS = { brothers: BROTHERS_KIND, ramp: RAMP_KIND, loose: LOOSE_KIND, liftdoor: DOOR_KIND };
+// (each keeps where it has got to in its own file: what the mission holds for it says only that it is on)
+const piece = (part, K) => ({ ...K, begin(o, s){ s.part = part; return K.begin(o, s); } });
+export const TROOPER_KINDS = { brothers: piece('brothers', BROTHERS_KIND), ramp: piece('ramp', RAMP_KIND), loose: piece('loose', LOOSE_KIND), liftdoor: piece('liftdoor', DOOR_KIND) };
 const BIND = [bindMidnight, bindRamp, bindNoAnswer, bindLiftDoor, bindList], CLEAR = [clearMidnight, clearRamp, clearNoAnswer, clearLiftDoor, clearList];
 export function bindTrooperStory(api){ for (const f of BIND) f(api); }
 // every frame of a mission: def, i, the objective it is on (or on its way to) · live: it has begun

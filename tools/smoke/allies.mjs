@@ -51,7 +51,7 @@ const PLAYS = {
   // the Jedi a mission walks across the field fight too (src/allies/guardian.js), and Vael at the academy
   guardian: ['jedi', {
     'Vael guards the children': () => { T.start('chains', 1); T.until(() => T.S().A, 300); A.guard(T.S().A); GAME.G.spawnQueue.length = 0; const s = T.M().s; T.need(s.kids.every(k => !(k.down > 0)), 'a child is down'); },
-    'Kast fights her way out': () => { T.start('order66', 1); const v = T.M().vip; T.need(v.guard, 'she has no blade'); T.step(30); A.guard(v.guard); const d = T.M().s.d; T.clear(); T.need(T.until(() => T.M().s.d > d + 1, 900, () => { T.clear(); GAME.G.spawnQueue.length = 0; T.by(v.g.position, 3); }), 'she never walked on'); },
+    'Kast fights her way out': () => { T.start('order66', 2); const v = T.M().vip; T.need(v.guard, 'she has no blade'); T.step(30); A.guard(v.guard); const d = T.M().s.d; T.clear(); T.need(T.until(() => T.M().s.d > d + 1, 900, () => { T.clear(); GAME.G.spawnQueue.length = 0; T.by(v.g.position, 3); }), 'she never walked on'); },
     'Kast is gone with the mission': () => { const g = T.M().vip.g; T.start('refuge', 0); T.need(!T.M().vip && !g.parent, 'she is still on the field'); },
     'Vael fights at the academy, and leaves': () => {
       const { G, squad } = GAME; GAME.startCampaign(); GAME.startChapter(GAME.chapters().findIndex(c => c.id === 'mustafar')); G.mode = 'play'; T.step(60);

@@ -1,7 +1,6 @@
 # Telling a story in play
 
-How the Mandalorian's and the Jedi's campaigns are told with the player's hands on them, and the pieces they leave behind for the
-next hero's. The words, times and places are all in `src/data/`; each file's head says what its fields mean.
+How the three campaigns are told with the player's hands on them, and the pieces they leave behind for the next story. The words, times and places are all in `src/data/`; each file's head says what its fields mean.
 
 ## The Mandalorian's
 
@@ -37,12 +36,38 @@ your guard when you are tired. Everything below is those two things again, and t
 Vael fights beside you through `mustafar` (`data/missions-jedi.js`: the campaign's own copy of a mission, so the Missions page keeps
 the plain one).
 
+## The trooper's
+
+One hand on a shoulder, and one question: was it ever your choice? **"You feel my hand, you go"** is how two brothers take a door
+(`data/midnight.js`). Everything below is that hand again, and somebody deciding whether to do as he is told.
+
+| Part | Where in the story | What the player does | Files |
+| --- | --- | --- | --- |
+| Someone to lose | the prologue (`order`), ten minutes before midnight | goes from wall to wall behind the Marshal when he was your brother, feels his hand, and turns round when it closes | `game/midnight.js`, `data/midnight.js` |
+| He argues back | the end of the war camp (`mustafar`) | puts a hand on his shoulder, and for one breath he is there | `game/ramp.js`, `data/ramp.js` |
+| The loss in your hands | the same | runs for the ramp they are dragging the Captain up, while the Captain and the objective both say STAND DOWN | `game/ramp.js` |
+| Nobody answers | The Hunt (`chase`) | reports at every camp, as always, to nobody; then cuts him loose | `game/no-answer.js`, `data/no-answer.js` |
+| The list comes back | The Last Assault (`spearhead`) | is joined at the lift door by whoever they warned, or fights men who wear their numbers | `game/the-list.js`, `data/the-list.js` |
+| What he never told you | before the last fight (`exegol`) | stacks up on the lift door with the Captain's hand on his shoulder: nobody switched his chip off | `game/lift-door.js`, `data/lift-door.js` |
+| The order reaches you | the Marshal's last order | is told by the game to fire on the squad, and keeps his hands still until it runs out of words | `boss/order-reach.js`, `data/order-reach.js` |
+| The morning | after the last blow, a year on | walks down the docks past whoever is left, to a door that takes two: him, or his helmet on a peg | `game/docks.js`, `data/docks.js` |
+
+Three times the HUD itself gives an order, and three times the story is better for not obeying it: STAND DOWN on the ramp, REPORT with
+nobody there, and FIRE ON YOUR SQUAD. Say it in the HUD's own voice, never with a wink, and let doing nothing (or doing as told) play
+through to the end as well. The Marshal's fight outside this story is what it was: `reachFits()` says when the order may reach you.
+
+The mission reaches all of it through one door, `game/trooper-story.js`: its objective kinds, what runs every frame, and what puts it away.
+
 ## Pieces to build with
 
 - **Beats** (`game/beats.js`): a list of `{ who, say }`, `{ for }`, `shot`, `act`, `ask`, laid out on a clock. `stepBeats` gives you
   every beat the clock has come to, however far it jumped, so a scene can be skipped, resumed or followed from another screen.
 - **Hands full** (`game/held.js`): `holdHero(lens, { ride, ease })` and `freeHero()`. Nothing but F and the menus answers, the fight's
   half of the HUD is down, and the lens is yours. Always one that lets go by itself in the end.
+- **A body with no mind** (`game/bodies.js`): `castBody(who, x, z, yaw)` stands anybody up from the cast for a scene, `stepBody` has him look,
+  talk and breathe, `bind` puts his hands behind him, and `squadAt` posts the squad round a scene and `letGo` gives them back.
+- **A hand on a shoulder** (`game/shoulder.js`): `shoulderOf(who, side)` is where it goes, `reachFor` takes a body's hand there and
+  `youReach` the hero's.
 - **F, held** (`game/handwork.js`, kind `hold`): the work goes as far as the player holds it and runs back when they let go.
   `workFill(id)` is how far, so the thing on screen moves with their hand and not after it. `own: true` is work on this screen alone. `workHeld(id)` is
   whether F is down on it: `keys.f` isn't, because the press went to the work.
@@ -106,6 +131,7 @@ the plain one).
 - `npm run smoke:rook` plays every part alone (`ONLY=night,loss,arrow,throne,home` for some of them).
 - `npm run smoke:coop-rook` plays them as two, with the host leaving in the middle of the ending as well.
 - `npm run smoke:ilsa` and `npm run smoke:coop-ilsa` are the same for the Jedi's (`ONLY=steps,pages,ship,dock,pell,joss,friend,dawn`).
+- `npm run smoke:brothers` and `npm run smoke:coop-brothers` are the same for the trooper's (`ONLY=night,ramp,stay,calls,loose,door,order,warned,left,home,ended`).
 - `npm run smoke:closes` checks that every line of every chapter's close is said once, and that a find comes before what the chapter
   hands over. `SHOW=1` prints a whole story in order: the quickest way to read one.
 

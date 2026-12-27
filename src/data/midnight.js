@@ -69,7 +69,7 @@ export const MIDNIGHT = {
     gap: 0.3, you: [0, null, 0, Math.PI], him: [0.12, 1.02], party: [[-1.25, null, 0.9, Math.PI], [-1.5, null, 2.0, Math.PI], [-1.1, null, 3.0, Math.PI]], out: [0, 0, Math.PI],
     past: [[-0.95, 0.35], [-0.7, -2.5]],   // where he walks to: past you, and in front, as ever
     shots: {
-      two: { from: [-1.75, 1.75, -2.1], to: [0.02, 1.68, 0.5], fov: 40 },
+      two: { from: [-2.45, 1.8, -0.75], to: [0.0, 1.74, 0.5], fov: 44 },
       hand: { from: [1.3, 2.25, -0.8], to: [0.14, 2.02, 0.16], fov: 38 },
       grip: { from: [1.0, 2.3, -0.6], to: [0.33, 2.02, 0.24], fov: 34, push: 0.12 },
       his: { from: [-0.12, 2.2, 0.3], to: [0.12, 2.17, 1.02], fov: 58, push: 0.06 },

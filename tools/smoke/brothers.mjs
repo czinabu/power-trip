@@ -28,7 +28,7 @@ const install = () => {
     hold(false); G.mode = 'play'; G.storyHero = null; G.actTwo = 'lothal'; G.story = { ...story }; GAME.startChapter(GAME.chapters().findIndex(c => c.id === id));
     let calm = 0; need(until(() => { const b = page(); if (b) b.click(); calm = b || G.cardUp || G.cutscene || G.mission && !M().o ? 0 : calm + 1; return calm > 30; }, 2400), id + ' never began');
     for (let k = 0; k < 20 && G.mission && i() < n; k++){ const at = i(); if (o()) GAME.skipObjective(); until(() => i() !== at, 200); step(6); }
-    if (G.mission) need(until(() => i() === n && o() && s() && (/brothers|ramp|loose|liftdoor/.test(o().kind) || Object.keys(s()).length), 900), id + ' never got to ' + n);
+    if (G.mission) need(until(() => i() === n && o() && s() && Object.keys(s()).length, 900), id + ' never got to ' + n);
   };
   const free = (why) => need(!shared.handsFull && !shared.endCam && !shared.riding && !player.kneel && !player.touch && !H().id, why + ': it still has hold of him');
   const lines = (beats) => { for (const b of beats) if (b.say) said(plain(b.say), 'never said: ' + b.say); };

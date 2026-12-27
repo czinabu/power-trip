@@ -288,7 +288,7 @@ export const TROOPER_EPILOGUE = {
             ended: 'We buried the Marshal on Kamino, in the rain, where we were made. Brisk said the words. Nobody else could.' },
           { by: 'halcyon',
             warned: 'Forty-one brothers from our batch answered the Halcyon\'s warning. Some of them crew the ship now. Some just send word that they are still alive.',
-            left: 'Nobody else from our batch ever found us. Brisk checks the purge lists every month. He has stopped saying the names out loud.' },
+            left: 'Nobody else from our batch ever came home. Brisk checks the purge lists every month. He has stopped saying the names out loud.' },
           { by: 'vorn',
             took: 'Patch took Vorn\'s chip out too, in the end. He keeps the ship\'s books, and he still apologises to Brisk every morning.',
             left: 'Nobody talks about the foundry. Vant still has the shipping list, folded in his armour.' },

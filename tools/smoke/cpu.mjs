@@ -30,7 +30,7 @@ const crowd = (map, n) => `GAME.setSandboxMap('${map}'); GAME.startSandbox(); wi
 const SCENES = [
   ['mission garrison (traffic)', 'jedi', `GAME.startMission('killhouse')`],
   ['mission holdfast (birds)',   'jedi', `GAME.startMission('holdfast')`],
-  ['mission jungle (big map)',   'jedi', `GAME.startMission('order66')`],
+  ['mission jungle (big map)',   'jedi', `GAME.startMission('order66', 1)`],
   ['mission kamino',             'mando', `GAME.startMission('drowned')`],
   ['crowd 24 grassland',         'jedi', crowd('grassland', 24)],
   ['crowd 24 mando icefront',    'mando', crowd('icefront', 24)],

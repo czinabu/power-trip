@@ -35,6 +35,7 @@ export const HERO_FRAME = { arms: 0.8, legs: 0.9, chest: 0.88, waist: 0.88, dept
    and plate (look.mando.bareHead: all of it but the helmet). look.mando.off names plates to leave off, by their piece in
    hero-mando.glb, with or without the L or R ('cuisse' both, 'bellR' the one), and look.mando.soft gives pieces another material: a plate the
    suit has no cloth under turns to quilting or leather ({ cuisse: 'suit', greave: 'strap' }) and leaves no hole. look.mando.build.small: a child's head and shoulders, helmet on */
+const EDGES = new WeakMap();   // (k.edgeOf, by the fitted shape)
 const CLOTHES = ['legs', 'waist', 'torso', 'arms', 'robe', 'neck', 'guard', 'tally'], HELMET = ['helmet', 'helmod', 'helmpaint'], SMALL_HEAD = 1.24, BOOT_TOP = 0.86;
 const leftOff = hero => hero.headOnly ? CLOTHES : hero.bareHead ? HELMET : [];
 // (look.mando.plain, a child's: the hero's own suit is only as much cloth as shows between plates, moulded to them. With no plate it
@@ -155,9 +156,9 @@ function dress(R, S, hero, PARTS, player){
     },
     /* a hanging piece of real cloth (see cloth.js): top row pinned to `anchor`, rest(u, v) → [x, y, z] in its frame,
        pushed out of the capsules [[jointA, jointB, radius]] */
-    cloth(mat, anchor, { W, H, rest, thick = 0.02, capsules = [], outline = true, slack, loose, pull, pack, paint, passes, over, axis }){
+    cloth(mat, anchor, { W, H, rest, thick = 0.02, capsules = [], outline = true, slack, loose, pull, pack, paint, passes, over, axis, wrap, seam }){
       if (anchor === R.skirt || anchor === R.hips){ const at = rest; rest = (u, v) => { const p = at(u, v); return [p[0], p[1] < 0 ? p[1] * LEG_SCALE : p[1], p[2]]; }; }   // (what hangs from the belt was cut for shorter legs)
-      const C = makeCloth({ anchor, W, Hn: H, rest, thick, capsules, root: R.vis, slack, loose, pull, pack, paint, passes, over, axis, mirrored: MIRROR < 0,
+      const C = makeCloth({ anchor, W, Hn: H, rest, thick, capsules, root: R.vis, slack, loose, pull, pack, paint, passes, over, axis, wrap, seam, mirrored: MIRROR < 0,
         material: typeof mat !== 'string' ? mat : paint ? S.mat(mat, { paint: 1 }) : S.mat(mat), outlineMaterial: outline ? S.outline() : null });
       player.cloth.push(C); parts.push(C.mesh);
       return C;
@@ -230,6 +231,23 @@ function dress(R, S, hero, PARTS, player){
     for (let o = parent; o; o = o.parent) if (ends.has(o)) return false;
     return true;
   }
+  /* the hem of a piece he wears, for cloth to hang from, on this build. join: a finger's breadth up from it, open: the way round to its
+     front edge (0 in front, toward +x), out(a): how far its outside stands from his middle there */
+  k.edgeOf = piece => {
+    const g = newGear.find(g => g.piece === piece); if (!g) return null;
+    const { geo, weigh } = fitBody(g.geo, g.W, k.bodyFit); if (EDGES.has(geo)) return EDGES.get(geo);
+    const p = geo.attributes.position, trunk = [], arm = BODY.data.joints.map(n => /^arm/.test(n)), v = [0, 0, 0];
+    for (let i = 0; i < p.count; i++){   // (his trunk's part of it: the sleeves hang past the hem)
+      v[0] = p.getX(i); v[1] = p.getY(i); v[2] = p.getZ(i); let w = 0; for (const [j, x] of weigh(...v)) if (arm[j]) w += x;
+      if (w < 0.3) trunk.push([Math.atan2(v[0], v[2]), v[1], Math.hypot(v[0], v[2])]);
+    }
+    const low = trunk.reduce((m, q) => Math.min(m, q[1]), Infinity), N = 180, R = new Float32Array(N), turn = a => (a + Math.PI) / (2 * Math.PI) * N, join = low + 0.012;
+    let open = Math.PI;
+    for (const [a, y, r] of trunk) if (Math.abs(y - join) < 0.012){ const j = Math.floor(turn(a)) % N; R[j] = Math.max(R[j], r); open = Math.min(open, Math.abs(a)); }
+    for (let n = 0; n < N; n++) for (let j = 0; j < N; j++) if (!R[j]) R[j] = Math.max(R[(j + 1) % N], R[(j + N - 1) % N]);   // (across the open front: the edge's own)
+    const edge = { join, open, out: a => { const f = (turn(a) - 0.5 + N) % N, j = Math.floor(f), t = f - j; return R[j % N] * (1 - t) + R[(j + 1) % N] * t; } };
+    EDGES.set(geo, edge); return edge;
+  };
   for (const [slot, variants] of Object.entries(PARTS)){
     if (without.includes(slot)) continue;
     skipSlot = BODY.bare || (oldGear && ['legs', 'torso', 'arms', 'chest', 'vambrace'].includes(slot)) || newGear.some(g => g.slot === slot);

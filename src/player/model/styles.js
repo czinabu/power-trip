@@ -322,10 +322,10 @@ function inkSurface(m, metal, rough, rimK = 1, kind = 0, hero = false, merged = 
         }
         {
           float upw = clamp(inverseTransformDirection(nn, viewMatrix).y, 0.0, 1.0);
-          float band = smoothstep(0.42, 0.52, rim);   // stepped, like the cel bands: an edge, not a glow
+          float band = smoothstep(0.42, 0.52, ${hero ? 'pow(1.0 - clamp(dot(normalize(gBandN), vv), 0.0, 1.0), 3.0)' : 'rim'});   // stepped, like the cel bands: an edge, not a glow
           // where the surface turns edge-on within a pixel or two (a hem, a strap, a plate's lip) the band is thinner than
           // a pixel and breaks up into white specks along the ink: it goes there, and stays on broad curves
-          band *= 1.0 - smoothstep(0.18, 0.5, fwidth(rim));
+          band *= 1.0 - smoothstep(0.18, 0.5, fwidth(rim));${hero ? ' // (a hero: off the clean normal, as his shadows are, or the weave speckles its edge)' : ''}
           vec3 rimC = mix(uSky, vec3(1.0), 0.45) * (0.45 + 0.55 * upw);
           // cloth, leather and skin light up in their own colour, not white (metal and white plate still catch the sky)
           float dl = dot(diffuseColor.rgb, vec3(0.333));
@@ -526,6 +526,9 @@ export function makeStyle(name = 'ink', colors = {}){
     for (const k of Object.keys(c.attributes)) if (k !== 'position' && k !== 'inkWide') c.deleteAttribute(k);
     const m = mergeVertices(c, 1e-4);
     m.computeVertexNormals();
+    // (where a piece has no ink there is no hull either: in a crease that folds through itself it would show as a black shard)
+    const w = m.attributes.inkWide;
+    if (w && m.index){ const ix = m.index.array, keep = []; for (let t = 0; t < ix.length; t += 3) if (w.getX(ix[t]) + w.getX(ix[t+1]) + w.getX(ix[t+2]) > 0) keep.push(ix[t], ix[t+1], ix[t+2]); if (keep.length < ix.length) m.setIndex(keep); }
     g.userData.hull = m;
     HULLS.set(key, m);
     return m;

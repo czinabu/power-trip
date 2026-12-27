@@ -209,7 +209,7 @@ def robes():
     got['skirtmid'] = [hang(1.24, .56, 6, 354, .176, .146, .42, folds=9, deep=.016, C=36, R=5)]
     got['skirtlong'] = [hang(1.24, .84, 7, 353, .176, .146, .62, folds=9, deep=.024, C=36, R=6)]
     got['skirtshort'] = [hang(1.24, .36, 8, 352, .178, .148, .34, folds=7, deep=.012, C=28, R=4)]
-    got['robeskirt'] = [hang(1.17, .91, 38, 322, .256, .252, .42, folds=8, deep=.030, C=36, R=6, front=.6, back=.35)]
+    got['robeskirt'] = [hang(1.27, 1.01, 44, 316, .274, .266, .40, folds=8, deep=.030, C=36, R=7, front=.6, back=.35)]      # (its top just inside the robe body's hem: jedi_robe.py HEMY)
     for s, x in SIDES: got['tail' + s] = [hang(1.25, .60, x * 9, x * 37, .176, .146, .42, C=6, out=.028, taper=.2, point=.02), hang(1.25, .74, x * 171, x * 143, .176, .146, .42, C=6, out=.028, taper=.2, point=.02)]
     for s in 'LR':
         a, b = got['tail' + s]

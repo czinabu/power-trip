@@ -78,7 +78,7 @@ export const JEDI_PARTS = withBlender({
        stand out past the skirt's, so they lie on it instead of falling through */
     panels(R, k){
       const robed = k.parts.robe === 'outer';   // (under the outer robe: a slimmer skirt, and no tails behind, where its own skirts lie)
-      const skirt = tunicSkirt(R, k, robed ? 0.4 : 0.43, robed ? 0.45 : 1, robed ? 1.0 : Math.PI * 1.02);   // (under the outer robe, only the part its open front shows: the rest would kick through the wool)
+      const skirt = tunicSkirt(R, k, robed ? 0.4 : 0.43, robed ? 0.45 : 1, robed ? 1.2 : Math.PI * 1.02);   // (under the outer robe, only the part its open front shows: the rest would kick through the wool)
       const over = k.bodyCapsules().map(([a, b, r]) => [a, b, r + 0.035]);
       if (!robed) hemTrim(k, skirt, 'tunic', { sides: false });
       if (k.parts.torso === 'plain') return;   // (no tabards, so no tails)
@@ -314,18 +314,21 @@ function outerRobe(R, k, hooded){
     ring(T + 0.3,    0.52, 0.34, -0.02, 0.52),
     ring(T + 0.38,   0.38, 0.29, -0.025,0.48, 0.01, 0.95),   // up under the cowl
   ], { bones: [R.torso, R.chest], at: [T], blend: 0.08, profile: hoodRing(0.7), dir: 1, open: true });
-  // the skirts: one sheet wrapped from the front left edge round the back to the front right, flaring to the shins
-  const open = k.bodyHead ? 0.52 : 0.62, len = k.bodyHead ? 1.0 : 0.86;
-  // (over the Blender outfit: its folds run on from the robe's body above, tools/blender/jedi_robe.py `pleat`, b the angle from the spine)
+  // the skirts: one sheet wrapped from the front left edge round the back to the front right, flaring to the shins.
+  // Over the Blender outfit they are sewn to the hem of the robe's body (tools/blender/jedi_robe.py): the top row lies just
+  // inside that edge all the way round, whatever his build, and the body's folds (`pleat`, b the angle from the spine) run on
+  const hem = k.bodyHead && k.edgeOf('robe'), top = hem ? hem.join - DIM.hipY - R.skirt.position.y : 0.04;
+  const open = hem ? hem.open + 0.02 : 0.62, len = hem ? 0.96 : 0.86;
   const pleat = u => { const b = u * (Math.PI - open); return Math.cos(8 * b + 0.9 * Math.sin(2 * b)); };
   // (heavy wool: a short leash and a firm pull back to its drape, so a sprint swings the hem behind instead of
   // flinging it up over the knees)
-  const skirts = k.cloth('robe', R.skirt, { W: k.bodyHead ? 37 : 12, H: 9, paint: k.bodyHead ? u => 0.92 * (1 + 0.24 * pleat(u)) : null, thick: 0.018, slack: 0.26, pull: 0.02,
-    capsules: k.bodyCapsules([[R.skirt, robeLow(R, k), k.bodyHead ? 0.18 : 0.21]]).map(([a, b, r], i) => [a, b, k.bodyHead && i < 4 ? r + 0.06 : r]),   // (the legs stout enough to keep the tunic's skirt and the tabards inside the wool)
-    rest: (u, v) => {
-      const a = Math.PI/2 + open + (u + 1) / 2 * (Math.PI*2 - open*2);
-      const n = k.bodyHead ? 1 : 0, fold = n * pleat(u) * (0.014 + 0.026 * v);
-      const out = n * 0.016 * Math.min(1, v * 8), rx = 0.225 * (n ? k.bodyFit.wide : 1) + out + 0.15 * v + fold, rz = (n ? 0.2 * k.bodyFit.deep : 0.18) + out + (0.12 + n * 0.02) * v + fold;   // (the top just inside the body's hem)
+  const skirts = k.cloth('robe', R.skirt, { W: hem ? 37 : 12, H: hem ? 10 : 9, paint: hem ? u => 0.92 * (1 + 0.24 * pleat(u)) : null, thick: 0.018, slack: 0.26, pull: 0.02, wrap: 4, seam: !!hem,
+    capsules: k.bodyCapsules([[R.skirt, robeLow(R, k), hem ? 0.18 : 0.21], ...(hem ? [clipped(R, k)] : [])]).map(([a, b, r], i) => [a, b, hem && i < 4 ? r + (i % 2 ? 0.06 : 0.035) : r]),   // (the legs stout enough to keep the tunic's skirt and the tabards inside the wool)
+    rest: hem ? (u, v) => {
+      const a = Math.PI - u * (Math.PI - open), r = hem.out(a) - 0.0125 + 0.09 * v + 0.05 * v * v + 0.026 * v * pleat(u);
+      return [Math.sin(a) * r, v ? top + (-len * (0.94 + 0.06 * Math.abs(Math.cos(a))) - top) * v : top, Math.cos(a) * r];
+    } : (u, v) => {
+      const a = Math.PI/2 + open + (u + 1) / 2 * (Math.PI*2 - open*2), rx = 0.225 + 0.15 * v, rz = 0.18 + 0.12 * v;
       return [Math.cos(a) * rx, 0.04 - v * len * (0.94 + 0.06 * Math.abs(Math.sin(a))), Math.sin(a) * rz - 0.01];
     } });
   hemTrim(k, skirts, 'robe');
@@ -424,6 +427,8 @@ function panel(flap, w, len, tilt, z = 0.02, flare = 0.25){
   };
 }
 
+// where a hilt clipped to his belt hangs (player/holster.js STOW), so the robe lies over it instead of the emitter coming through
+function clipped(R, k){ const B = R.sockets.belt; return [k.group(B, [0, -0.08, 0]), k.group(B, [-0.09, -0.5, 0.09]), 0.075]; }
 // the bottom of the robe's under-tube, for the panels to drape over
 function robeLow(R, k){ return R.skirt.userData.low || (R.skirt.userData.low = k.group(R.skirt, [0, -0.36, 0])); }
 

@@ -305,6 +305,9 @@ Two side missions in a row, open once the hero's own story is over (`post`), and
   (`game/twists/crossing.js`). A line past a shaft brings its wounded up, and a push comes for them. If that line falls back while they
   are out, that group is lost. You can leave your companion at a stretch's flag to hold it. The last charge waits until every group is
   home or lost.
+- **THE RISE** (`game/rise.js`, numbers and keys in `data/rise.js`): the turn of The White Field, once everybody is home or lost and just
+  before the last charge. The hero is beaten to their knees, the player holds to get up, and each hero does it their own way. The fight
+  comes back stronger for `RISE.power` seconds. `riseAt(x, z, yaw, …)` can play it on another field.
 - **What it leaves** (`game/hoth-home.js`): the teacher lives in the hero's hub and takes a place in the squad you call, never in a
   story chapter. The clones in the hub are the groups you got across: play it again to bring home one you lost.
 - **People who are only there:** `folk` on a mission, `lie` for somebody on a cot (`game/finding.js`).

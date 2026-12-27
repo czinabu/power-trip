@@ -58,6 +58,7 @@ import { heroRoom } from './heroroom.js';
 import { CIV, CIV_TUNE, civSteer, civSeparate, civTarget } from '../game/civilians.js';
 import { flungPose, flungLegs, slumpDead } from './flung.js';
 import { FLUNG } from '../data/room-react.js';
+import { aweStep } from '../game/aura.js';
 import { routStep } from './rout.js';
 import { fireAt } from './fire.js';
 import { updateWays, drawWays, habitOf, waySteer, walksIn, walkOn } from './ways.js';
@@ -270,7 +271,7 @@ export function updateEnemies(dtAll){
         break;
       case 'chase': {
         if (e.patrol && patrolStep(e, dt)) break;   // a guard on his beat who hasn't seen you (enemies/patrol.js): no fight yet
-        if (e.line && !(e.stunT > 0) && !e.aiHold && !e.dummy && !(e.routT > G.gt) && !(e.panicT > G.gt)){
+        if (e.line && !(e.stunT > 0) && !e.aiHold && !e.dummy && !(e.routT > G.gt) && !(e.aweT > G.gt) && !(e.panicT > G.gt)){
           const does = lineStep(e, dt, hero, hp);
           if (does === 1) break;
           if (does === 2){   // a shot at the hero from his place in the row: the same tell as any trooper's
@@ -291,6 +292,7 @@ export function updateEnemies(dtAll){
           break;
         }
         if (e.routT > G.gt && !e.converted && routStep(e, dt, hp)) break;   // its leader fell: it runs (rout.js)
+        if (e.aweT > G.gt && !e.converted && aweStep(e, dt, hp)) break;   // you are walking at him, and he has seen what you do (game/aura.js)
         if (e.panicT > G.gt && panicStep(e, dt, hp)) break;   // on fire: it runs, whatever it was doing (burning.js)
         // DUELLING — a foe that just turned your blade answers at once (duel.js), if a turn is free for it
         if (e.counterQueued && tgtPos && !e.converted && !onAlly){
@@ -774,6 +776,7 @@ export function updateEnemies(dtAll){
         }
         break;
       case 'ragdoll': {
+        if (e.still){ e.vel.set(0, 0, 0); break; }   // dead on his feet, until you turn your back on him (game/aura.js)
         if (e.slump){   // thrown dead into a wall: down it slides, and it is left sitting there (enemies/flung.js)
           e.vel.y -= 14 * dt; g.position.y = Math.max(0, g.position.y + e.vel.y * dt);
           if (g.position.y <= 0){ e.vel.set(0, 0, 0); e.state = 'fade'; e.st = CORPSE; }

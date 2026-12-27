@@ -26,6 +26,12 @@ try {
   await pair.until(guest, () => GAME.twistState().live.some(e => e.type === 'cross' && e.F.filter(Boolean).length === 3), 20, 'the guest seeing them');
   await pair.until(host, () => K.st()[1] === 'home', 90, 'them getting aboard'); await both(() => K.folk() === 1, 20, 'both counting them');
   await host.evaluate(() => { C.each = null; }); await guest.evaluate(() => { C.each = null; });
+  // THE RISE for two: both on their knees, one pair of hands, and the ring gone on both screens
+  await host.evaluate(() => { const w = K.W(), S = GAME.twistState().s; for (const q of w.sec){ q.k = q.at = 3; q.ph = 'hold'; q.push = null; } S.st = ['home', 'home', 'home']; S.out = null; S.riseT = 0; });
+  await both(() => GAME.hand.state().id === 'rise' && GAME.player.rise && GAME.hand.state().me, 40, 'both beaten down'); need(await guest.evaluate(() => GAME.enemies.filter(e => !e.dead).length >= 12), 'the guest sees no ring');
+  await pair.until(host, () => GAME.hand.state().shot === 'up', 40, 'his turn'); await host.evaluate(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'f', code: 'KeyF', bubbles: true })));
+  await both(() => GAME.hand.state().shot === 'go', 40, 'both getting up'); await host.evaluate(() => document.dispatchEvent(new KeyboardEvent('keyup', { key: 'f', code: 'KeyF', bubbles: true })));
+  await both(() => !GAME.hand.state().id && !GAME.player.rise && !GAME.shared.endCam && !GAME.shared.handsFull && GAME.player.momentumT > 0, 40, 'both their own again'); await both(() => K.W().fin, 20, 'the army going');
   await pair.start('side:white-field', 2, ['jedi', 'mando']);
   await both(() => GAME.squad.allies.some(a => a.def.name === 'MASTER THREL'), 40, 'her coming to the duel');
 } catch(e){ failed = true; console.log('✗ ' + e.message); }

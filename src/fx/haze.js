@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { scene } from '../engine/renderer.js';
 
 let tex = null;
-function cloud(){
+export function cloud(){
   if (tex) return tex;
   const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
   for (let i = 0; i < 46; i++){ const a = r() * 6.28, d = r() * r() * 40, x = 64 + Math.cos(a) * d, y = 64 + Math.sin(a) * d * 0.8, q = 10 + r() * (26 - d * 0.32), f = g.createRadialGradient(x, y, 0, x, y, q); f.addColorStop(0, 'rgba(255,255,255,.16)'); f.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = f; g.fillRect(0, 0, 128, 128); }

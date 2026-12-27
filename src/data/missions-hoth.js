@@ -80,7 +80,7 @@ export const HOTH_MISSIONS = {
       { kind: 'front', map: 'whitefield', title: 'BRING THEM OVER THE SNOW',
         say: all('Three shafts, three groups of wounded. Push the line past a shaft and they can come up behind it. They have to cross all that snow to General Kast\'s ships.'),
         task: all('Push each stretch past its shaft, and keep it while the wounded cross'),
-        twist: { kind: 'crossing', line: 2, shafts: W.shafts, ships: [[-22, 90], [2, 90], [22, 90]], time: 34, count: 3,
+        twist: { kind: 'crossing', line: 2, shafts: W.shafts, ships: [[-22, 90], [2, 90], [22, 90]], time: 34, count: 3, rise: true,
                  chat: { first: [kast('There they are. All of you, on that line. Nobody gets past it.')], home: [[dunn('First of us aboard, General.')], [kast('That is two. I can see their faces from here.')], [kast('That is every name. Every one.')]],
                          lost: [kast('We lost them. Remember the shaft they went back down. I am not finished with it.')] } },
         doneLine: 'THE FIELD IS YOURS', doneSub: 'Now the base, before they send for more.' },

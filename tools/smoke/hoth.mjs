@@ -6,6 +6,7 @@
 //   alone    the same with nobody at your side
 //   relay    the call goes out while you hold the shelter, and the mission is won
 //   cross    a line past a shaft brings its wounded up, a push comes for them, they get aboard, and the charge waits for them all
+//   rise     everybody home: beaten to your knees, HOLD F, the ring gone, the army going, and you your own again (every hero) · gone past, it leaves the same
 //   lost     the line falls back while they are out there: gone, and the battle goes on
 //   post     somebody left at a stretch holds it
 //   won      the guns, the commander, and what is kept: her at the hub and in the squad, not in a story, the clones by how many came home
@@ -67,6 +68,22 @@ const PARTS = {
     T.need(GAME.hothHome.crossed().length === 3, 'not all three counted: ' + GAME.hothHome.crossed());
     for (const i of [0, 1, 2]){ K.at(i); K.take(i, GAME.front.need ? GAME.front.need() : 3); }
     T.need(T.until(() => T.M().i > 0, 3600), 'the army never goes: ' + w.sec.map(s => s.k + s.ph));
+  }],
+  rise: ['jedi', () => {
+    for (const past of [false, true]){
+      K.field(); const w = K.W(), { player, G, shared } = GAME, hand = () => GAME.hand.state(), ready = () => { for (const q of w.sec){ q.k = q.at = 3; q.ph = 'hold'; q.push = null; } K.TW().st = ['home', 'home', 'home']; K.TW().out = null; };
+      K.at(1); ready(); T.step(300); ready(); K.TW().riseT = 0; T.need(T.until(() => hand().id === 'rise', 600), 'he is never knocked down'); player.hp = 40; T.step(40);
+      const ring = GAME.enemies.filter(e => e.aiHold && !e.dead); T.need(ring.length === 15, 'the ring: ' + ring.length); T.need(player.rise && player.rise.k === 1 && !w.fin, 'not on his knees, or they went without him');
+      const S = GAME.front.state, F = (d) => document.dispatchEvent(new KeyboardEvent(d ? 'keydown' : 'keyup', { key: 'f', code: 'KeyF', bubbles: true }));
+      if (past){ F(1); const went = T.until(() => !hand().id, 200); T.need(went, 'F does not go past it: ' + JSON.stringify([hand().id, hand().t, hand().skipT, GAME.keys.f, player.hp, G.mode])); F(0); }
+      else {
+        T.need(T.until(() => hand().shot === 'up', 600), 'never his turn'); const hp = player.hp; F(1); T.step(80); const up = hand().fill; F(0); T.step(40); T.need(up > 0.2 && hand().fill < up, 'let go, and he does not sink: ' + up + ' ' + hand().fill);
+        F(1); T.need(T.until(() => hand().shot === 'go', 400), 'he never gets up'); F(0); T.need(player.hp >= hp, 'hurt while his hands were full'); T.need(T.until(() => !hand().id, 500), 'it never ends');
+      }
+      T.need(ring.every(e => e.dead), 'some of the ring is still standing'); T.need(!player.rise && !shared.endCam && !shared.handsFull && G.slowmo === 1 && !G.calm, 'he is not his own again: ' + JSON.stringify([!!player.rise, !!shared.endCam, shared.handsFull, G.slowmo, G.calm]));
+      T.need(player.hp > 60 && player.momentumT > 0, 'nothing to show for it'); if (G.hero === 'jedi') T.need(!player.unlit, 'the blade is out');
+      T.need(T.until(() => w.fin && w.fin.go, 60), 'the army does not go'); T.need(!GAME.squad.allies.some(a => a.ord.kind === 'hold'), 'they were left where they were');
+    }
   }],
   lost: ['trooper', () => {
     K.field(); const w = K.W(); K.at(0); K.take(0, 2); T.need(T.until(() => K.TW().out, 600), 'nobody comes up'); T.put(0, 80); GAME.squad.clearSquad(); 

@@ -715,6 +715,15 @@ export const MUSIC = (function(){
       crash(t, 0.035);
       for (const c of [0, 7, 12]) lowBrass(t, nf(c + 12), 0.9, 0.018);
       for (const c of [12, 19, 24]) strings(t, nf(c), 2.6, 0.024, 1800); horn(t, nf(24), 1.6, 0.015); },
+    // THE RISE (game/rise.js): somebody who was beaten gets up. One wide chord with the choir on it, no drum anywhere, and then the
+    // hero's own theme over the top of it in the horns, held back until the lens has come round him
+    rise(){ if (!this.ok()) return; const t = AC().currentTime + 0.02, sd = 0.12; restUntil = t + 4.2;
+      for (const c of [0, 7, 12]) lowBrass(t, nf(c + 12), 2.6, 0.04);
+      for (const c of [12, 19, 24, 31, 36]) strings(t, nf(c), 3.8, 0.026, 2600);
+      for (const c of [12, 19, 24]) choir(t + 0.05, nf(c + 12), 3.2, 0.022);
+      voice(t, nf(-12), 3, { type: 'sine', gain: 0.12, attack: 0.03, filter: 260 });
+      for (const [s, n, l] of THEMES[heroKey].lead) if (s < 16){ horn(t + 1.1 + s * sd, nf(n + 12), l * sd * 1.1, 0.034); trumpet(t + 1.1 + s * sd, nf(n + 24), l * sd * 1.05, 0.012); }
+      intensity = 1; },
     // a boss comes on (its title card, over the standoff): everything stops for one low hit, then the head of their theme,
     // alone, in the low brass and the choir. The scene's bed carries on from it
     bossArrives(who){ const V = VILLAINS[who], t = AC().currentTime + 0.02, sd = 0.15, head = V.lead.filter(n => n[0] < 16), end = 0.55 + 16 * sd;

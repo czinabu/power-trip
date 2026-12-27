@@ -9,6 +9,7 @@
 //        act(what, late)   a beat's `act`: do it (late: how many seconds ago it should have been done)
 //        step(dt)          every frame of it · wait(b): true for as long as a beat marked `wait` isn't done
 //        armed             what the hero has in his hands stays there · noSkip: F isn't free to go past this · skipTo(P): F goes only as far as this
+//        lens(camera, dt)  its own lens, in place of the shots
 //        end(played)       it is put away (played: to its end, or past it) · after(): every screen, once the hero is his own again · done(): the host, after that: what comes next
 //   playInHand(id, arg)     the host (or alone) starts it; the guests' screens start their own of it
 //   D.then { key: beats }: what comes after an answer. S.branch(key) lays one of them on the end of the list, on every screen
@@ -67,7 +68,7 @@ function begin(id, arg, asGuest){
   Object.assign(T, { K, D: K.D, A: K.A, }); T.P = lay(K.D.beats);
   if (player.downed) getUp(player.downed, 'home');
   if (!K.armed) G.calm = true; T.me = player.hp > 0 && !player.downed;
-  holdHero((camera) => { const s = T.D && (T.D.shots[T.shot] || T.D.shots[T.P.beats[0].shot]); if (s) lensTo(camera, T.A, s, T); }, { ride: true, ease: !K.ready && !K.armed, armed: !!K.armed });
+  holdHero((camera, dt) => { if (T.K && T.K.lens) return T.K.lens(camera, dt); const s = T.D && (T.D.shots[T.shot] || T.D.shots[T.P.beats[0].shot]); if (s) lensTo(camera, T.A, s, T); }, { ride: true, ease: !K.ready && !K.armed, armed: !!K.armed });
   if (T.me){ const k = slot(), [x, y, z, yaw] = k ? T.D.party[k - 1] || T.D.party[0] : T.D.you; stand(x, y, z, yaw ?? (k ? Math.atan2(-x, -z) : Math.PI)); }
   if (K.begin) K.begin();
   return true;

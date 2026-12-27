@@ -1858,7 +1858,7 @@ function missionComplete(){
   if (!M.chapter) autosave('mission');   // a mission, contract, side mission or raid won: saved at once (a chapter's win is saved at its close: game/campaign.js)
   // a campaign chapter's card carries the first of the chapter's clear lines, under whoever says them; the rest are said
   // aloud as the chapter closes (game/story.js clearWords)
-  const last = clearWords(M.chapter && M.chapter.clear), clearText = last.card || heroText(def.done);
+  const last = clearWords(M.chapter && M.chapter.clear && M.chapter.clear()), clearText = last.card || heroText(def.done);
   const card = (staged) => showPanel(last.who || missionVoice(), clearText, '', M.chapter ? 'Chapter complete' : 'Mission complete', { drill: true, done: true, staged });
   if (!M.guest && hooks.missionDone) hooks.missionDone();   // co-op: the guest's mission ends with it
   if (M.chapter){   // a campaign chapter: no victory screen, the run carries on into the next chapter (game/campaign.js)

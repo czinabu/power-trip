@@ -44,7 +44,8 @@ the plain one).
 - **Hands full** (`game/held.js`): `holdHero(lens, { ride, ease })` and `freeHero()`. Nothing but F and the menus answers, the fight's
   half of the HUD is down, and the lens is yours. Always one that lets go by itself in the end.
 - **F, held** (`game/handwork.js`, kind `hold`): the work goes as far as the player holds it and runs back when they let go.
-  `workFill(id)` is how far, so the thing on screen moves with their hand and not after it. `own: true` is work on this screen alone.
+  `workFill(id)` is how far, so the thing on screen moves with their hand and not after it. `own: true` is work on this screen alone. `workHeld(id)` is
+  whether F is down on it: `keys.f` isn't, because the press went to the work.
 - **A scene in your hands** (`game/in-hand.js`): `sceneBook(id, make)` says what it is in one place (beats, lenses, where everybody stands,
   what each `act` does) and `playInHand(id)` plays it on every screen. A beat can `ask` for a press or a hold, or `wait` for as long as
   you say. The book, the door, the dock, Pell and the morning are all one of these. `then` holds what comes after each answer.

@@ -45,6 +45,8 @@ const install = () => {
   };
   const until = (fn, n, o) => { for (let i = 0; i < n; i++){ if (fn()) return true; step(1, o); } return !!fn(); };
   // whatever page a chapter hands over is read and closed
+  // a choice made in a scene of the chapter, before its close (game/dock.js; smoke:ilsa plays it): it is made by then, whichever way
+  const ANSWERED = { chase: ['ilsa', ['spared', 'struck']] };
   const tidy = () => { for (const s of ['#ceremony.open [data-leave]', '#abilitycard.open [data-next]', '#abilitycard.open [data-pick="0"]', '#meditate.open [data-fork]', '#meditate.open .go', '#meditate.open .btn', '#armory.open [data-go]', '.mx.pre [data-go]']){ const b = up(s); if (b){ b.click(); return true; } } return false; };
   const fell = () => { G.spawnQueue.length = 0; for (const e of [...GAME.enemies]){ e.dead = true; e.state = 'fade'; e.st = 0.1; } };
   const shut = () => { if (q('#skilltree').style.display === 'flex') q('#continueBtn').click(); };
@@ -73,6 +75,7 @@ const install = () => {
           if (p){ const c = GAME.findClearSpawn(p.x + 1.5, p.z + 1.5, 0.8); player.group.position.set(c.x, 0, c.z); }   // (clear of the walls, so there is a way on from there)
           step(20); GAME.clearComms(); GAME.comms([{ who: 'TEST', say: 'a line of the fight, still up on the strip as it ends' }, { who: 'TEST', say: LATE }]); step(2);
         }
+        if (at === n - 1 && ANSWERED[c.id] && !M().won){ const [id, ways] = ANSWERED[c.id]; G.story[id] = out.told = ways[pick]; }
         if (!G.cutscene && !M().won) GAME.skipObjective();
         until(() => closing() || M().i !== at || M().won, 60);
         if (M().i !== at && c.says[M().i] && !closing()){   // the next objective has a line of its own: is it said?
@@ -157,7 +160,7 @@ async function story(hero){
     if (find && went && !r.told) fail(c.id + ': never got to what he left there (stood at ' + r.at + ')'); else if (find && went) for (const [who, l] of find.on){ const n = all.split(l.replace(/\s+/g, ' ').trim().slice(0, 28)).length - 1; if (n !== 1) fail(c.id + ': at what he left there, ' + (n ? 'said ' + n + ' times: ' : 'never said: ') + who + ': ' + l); }
     if (find && went){ const last = r.seen.filter(s => s.kind === 'line' && find.on.at(-1)[1].startsWith(s.say.slice(0, 28)))[0]; if (last && at('page') < last.t) fail(c.id + ': a page came up before what he left there was told'); }
     if (r.pick && at('choice') > at('marker')) fail(c.id + ': its choice came after the marker');
-    say(c.id.padEnd(15) + (r.took.toFixed(0) + ' s').padStart(5) + '  ' + clear.length + ' closing' + (r.says.length ? ', ' + r.says.length + ' of its own on the way' : '') + (r.pick ? ', chose ' + r.pick + ' at ' + at('choice').toFixed(0) + ' s' : '') + (find ? went ? ', what he left there: ' + find.on.length + ' lines' : ', left where it was' : '') + (at('marker') < Infinity ? ', marker at ' + at('marker').toFixed(1) + ' s' : ', no walk') + (SHOW ? '   [' + ((Date.now() - t1) / 1000).toFixed(1) + ' s to test]' : ''));
+    say(c.id.padEnd(15) + (r.took.toFixed(0) + ' s').padStart(5) + '  ' + clear.length + ' closing' + (r.says.length ? ', ' + r.says.length + ' of its own on the way' : '') + (r.pick ? ', chose ' + r.pick + ' at ' + at('choice').toFixed(0) + ' s' : r.told ? ', ' + r.told + ' before it closed' : '') + (find ? went ? ', what he left there: ' + find.on.length + ' lines' : ', left where it was' : '') + (at('marker') < Infinity ? ', marker at ' + at('marker').toFixed(1) + ' s' : ', no walk') + (SHOW ? '   [' + ((Date.now() - t1) / 1000).toFixed(1) + ' s to test]' : ''));
     if (SHOW) for (const s of r.seen) say('   ' + s.t.toFixed(1).padStart(5) + '  ' + s.kind.padEnd(7) + (s.who ? s.who + ': ' : '') + s.say);
   }
   if (!ONLY || ONLY.includes('end')) for (const pick of [0, 1]){

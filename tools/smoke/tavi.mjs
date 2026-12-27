@@ -36,7 +36,8 @@ const shot = async (n) => { if (shots) await page.screenshot({ path: path.join(s
 const wait = async (s) => { const t = await ev(() => GAME.G.gt); await until(([t, s]) => GAME.G.gt > t + s || GAME.G.gt < t, [t, s]); };
 const playing = async () => { const ok = await until(() => GAME.G.mode === 'play' && !GAME.G.paused && !GAME.G.hub && !GAME.G.cutscene, null, 60000); await wait(0.6); return ok; };
 const hub = async () => {
-  await ev(() => GAME.hub.goWing('training')); return until(() => GAME.G.mode === 'play' && GAME.G.hub && GAME.G.hubWing === 'training' && !GAME.G.paused && !GAME.G.skillSelect && GAME.APPRENTICE.apprenticeNow().fig, null, 60000);
+  // (a wing built NEW: asked for while the last loading screen lifts, it is built a moment later, and a scene begun in the old one is gone with it)
+  await ev(() => { window.WING = GAME.shared.arenaGroup; GAME.hub.goWing('training'); }); return until(() => GAME.shared.arenaGroup !== WING && GAME.G.mode === 'play' && GAME.G.hub && GAME.G.hubWing === 'training' && !GAME.G.paused && !GAME.G.skillSelect && GAME.APPRENTICE.apprenticeNow().fig, null, 60000);
 };
 const panel = async () => {
   await ev(() => { const { player, G } = GAME; player.group.position.set(-18, 0.6, -15.6); player.vel.set(0, 0, 0); player.moveVel.set(0, 0, 0); G.yaw = player.faceYaw = Math.PI; });

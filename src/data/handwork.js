@@ -104,9 +104,9 @@ export const CABLE_WORDS = { run: 'RUN IT ROUND THE LEG', heave: 'HEAVE AS THE F
 
 /* TROUBLE: partway through a hold something goes wrong away from the spot, and it has to be put right. A hold with its own
    twist or a named foe on the way has trouble enough and gets none. at: the share of the hold · from: s a hold has to be
-   · dist: how far off it is · time: s of work · slow: the hold's pace until it's fixed · squad: the pace of a squad sent to
+   · line: the same for a hold that walks people out (a shorter clock) · dist: how far off it is · time: s of work · slow: the hold's pace until it's fixed · squad: the pace of a squad sent to
    it alone (H) */
-export const TROUBLE = { at: 0.42, from: 35, dist: [13, 19], time: 3.6, r: 2.2, slow: 0.3, squad: 0.55, color: 0xffa040 };
+export const TROUBLE = { at: 0.42, from: 35, line: 24, dist: [13, 19], time: 3.6, r: 2.2, slow: 0.3, squad: 0.55, color: 0xffa040 };
 export const TROUBLE_WORDS = {
   ramp: { name: 'THE RAMP IS JAMMED', task: 'Get to the release and free it. Nobody boards until you do.', hud: 'FREE THE RAMP RELEASE', done: 'THE RAMP IS CLEAR' },
   relay: { name: 'THE RELAY IS DOWN', task: 'Get to it and bring it back. The hold barely moves without it.', hud: 'BRING THE RELAY BACK UP', done: 'THE RELAY IS BACK' },

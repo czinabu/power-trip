@@ -5,6 +5,7 @@
      arch    one natural rock arch: az, r, span, h, thick, color
      souk    a desert town packed round the edge: soft-cornered houses, domes, wind towers, arched doors: gap, colors, domes, open (sides with no houses: 'n' −z, 's' +z, 'e' +x, 'w' −x)…
      saltworks, waymarks, litter   what lies just past the edge (world/salt.js)
+     ranges, rulers, leviathan, pinnacles   how big the world is, in metres (world/scale.js, data/scale.js)
      palms   clumps of palms just past the edge: az, r, h, bark, leaf
      peaks   ridged mountains under snow: count, r, h, w, colors, snow, line (where the snow starts, 0..1)
      pines   a belt of conifers past the edge: count, r, h, bark, colors
@@ -18,10 +19,11 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { roundBlock, archPanel, butte, rockArch, palm, peak, cedar } from './shapes.js';
 
 import { SALT } from './salt.js';
+import { SCALE } from './scale.js';
 
 const PI = Math.PI, one = (R, v) => Array.isArray(v) ? v[0] + R() * (v[1] - v[0]) : v;
 export const LAND = {
-  ...SALT,
+  ...SALT, ...SCALE,
   buttes(grp, o, half, R, K){
     (o.az || K.angles(o.count, R, o.skip)).forEach((a, i) => {
       const [x, z] = K.P(a, half * one(R, o.r)), w = one(R, o.w), h = one(R, o.h), n0 = grp.children.length;

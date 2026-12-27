@@ -201,6 +201,7 @@ pose (guards, cuts, catches, moving or standing, every mode and the customizer s
   `anim/saber.js`); and the arms keep clear of the trunk as it was measured off the dressed body, by height
   (`TORSO.at` in `anim/ik.js`: refit it if an outfit changes the body's size). Judge a cut to the end of its
   follow-through, front and side: that is where the arm used to sink in.
+- How soon a cut answers and how near the crosshair it lands: `tools/shots/swing-feel.mjs`, on two builds side by side.
 - To measure it: `npm run build && node tools/shots/swing-check.mjs [builds] [form[:grip],…] [moves]` plays every
   form's cuts, standing (`string`, `right`, `left`, `low`, `stab`, `spin`, `guard`) and on the move (`run`, `strafeR`, `strafeL`, `back`,
   `sprint`), on each build, and prints how deep any blade or forearm sinks into the skinned body and every joint that

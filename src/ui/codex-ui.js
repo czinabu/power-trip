@@ -14,7 +14,7 @@ import { posture } from '../beasts/pose.js';
 import { POSES } from '../beasts/brain.js';
 import { TURNED, PURGE, DRILL, CHOIR } from '../data/factions.js';
 import { ACOLYTES, castId, lookById, masterBlade } from '../data/saber-cast.js';
-import { namedDress } from '../data/named-looks.js';
+import { namedDress, shownName } from '../data/named-looks.js';
 import { STANCES } from '../data/stances.js';
 import { buildEnemyMesh } from '../enemies/mesh.js';
 import { dressElite } from '../enemies/elites.js';
@@ -209,7 +209,7 @@ function renderList(){
   document.getElementById('cxlist').innerHTML = rows.map(e => {
     const m = codexMet(e.id), head = e.group && e.group !== group ? `<div class="cx-group">${esc(e.group)}<i>${rows.filter(r => r.group === e.group && codexMet(r.id)).length} / ${rows.filter(r => r.group === e.group).length}</i></div>` : '';
     group = e.group;
-    return head + `<div class="cx-item${m ? '' : ' locked'}${e.id === sel ? ' on' : ''}" data-id="${e.id}">${m ? esc(e.name) : svgIcon('lock', 'lk') + '? ? ?'}${m && codexFresh(e.id) ? '<b class="cx-new">NEW</b>' : ''}</div>`;
+    return head + `<div class="cx-item${m ? '' : ' locked'}${e.id === sel ? ' on' : ''}" data-id="${e.id}">${m ? esc(shownName(e.name)) : svgIcon('lock', 'lk') + '? ? ?'}${m && codexFresh(e.id) ? '<b class="cx-new">NEW</b>' : ''}</div>`;
   }).join('');
   for (const s of document.querySelectorAll('#cxtabs span')){
     s.classList.toggle('on', s.dataset.tab === tab);
@@ -230,7 +230,7 @@ function renderEntry(){
       : `<div class="cx-name dim">? ? ?</div><div class="cx-lore">${E.ally ? 'Not met yet.' : 'Not encountered yet.'} Keep playing to fill this page.</div>`;
     return;
   }
-  info.innerHTML = `<div class="cx-kick">${esc(E.kicker || '')}</div><div class="cx-name">${esc(E.name)}</div>
+  info.innerHTML = `<div class="cx-kick">${esc(E.kicker || '')}</div><div class="cx-name">${esc(shownName(E.name))}</div>
     ${E.threat ? '<div class="cx-threat">THREAT ' + pips(E.threat) + '</div>' : ''}
     <div class="cx-lore">${esc(E.lore)}</div>
     ${E.weapons ? '<div class="cx-sec"><h4>' + (E.ally ? 'CARRIES' : E.kind === 'beast' ? 'FIGHTS WITH' : 'WEAPONS') + '</h4><div class="cx-chips">' + E.weapons.map(w => '<span>' + esc(w) + '</span>').join('') + '</div></div>' : ''}

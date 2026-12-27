@@ -14,6 +14,7 @@
 //
 // Leaf: the shared state, the ledger and the connection, so the fight's modules can count deeds while they load.
 
+import { shownName } from '../data/named-looks.js';
 import { G } from '../state.js';
 import { DEEDS, STOOD, COMMEND, deedOf } from '../data/commendations.js';
 import { payoff } from './payoff.js';
@@ -39,7 +40,7 @@ export function credit(who, id, whom = null){
   if (who !== me()){ send({ t: 'cred', to: who, k: id, b: typeof whom === 'string' ? whom : undefined }); return; }   // (a revive's `whom` is whoever sends it)
   deed(id);
   if (id === 'up' && SEATS.includes(whom)) T.up[whom]++;
-  if (id === 'boss' && whom) T.boss = properName(whom);
+  if (id === 'boss' && whom) T.boss = properName(shownName(whom));
 }
 on('cred', (m) => {
   if (m.to !== me() || !['up', 'squad', 'boss', 'strikes'].includes(m.k) || G.mode === 'menu') return;

@@ -32,7 +32,7 @@ import { buildEnemyMesh } from '../enemies/mesh.js';
 import { foeType } from '../enemies/look.js';
 import { wear } from '../enemies/wear.js';
 import { castId, masterBlade } from '../data/saber-cast.js';
-import { namedDress } from '../data/named-looks.js';
+import { namedDress, shownName } from '../data/named-looks.js';
 import { updateLegs } from '../enemies/gait.js';
 import { updateUpper } from '../enemies/upper.js';
 import { resetCameraRig, updateCamera } from '../engine/camera.js';
@@ -659,10 +659,10 @@ function stepSub(dt){
 function setLine(ln, comms = false, tone = 'hero'){
   const box = $('.cs-line');
   if (!ln){ box.classList.remove('on'); return; }
-  logLine(ln[0], ln[1]);
+  logLine(shownName(ln[0]), ln[1]);
   box.classList.toggle('comms', comms);   // a voice in the hero's ear, not someone on set
   box.classList.toggle('ally', tone === 'ally'); box.classList.toggle('foe', tone === 'foe');
-  $('.cs-who').textContent = ln[0] || '';
+  $('.cs-who').textContent = shownName(ln[0]) || '';
   sub = { parts: splitSay(ln[1]), i: 0, t: 0, of: lineTime(ln) }; showSay(sub.parts[0]);
   box.classList.remove('on'); void box.offsetWidth; box.classList.add('on');
 }
@@ -1587,7 +1587,7 @@ export function playDuelIntro(spec, share = true, stage = null){
   const foeLines = [], rest = [];
   for (const ln of lines) (ln[0] ? rest : foeLines).push(ln);
   const close = actorLines(foeLines.length ? foeLines : [[spec.name, '']], spec.name);
-  close[0].title = { k: spec.kicker || 'DUEL', h: spec.name };
+  close[0].title = { k: spec.kicker || 'DUEL', h: shownName(spec.name) };
   if (!foeLines.length){ close[0].line = null; close[0].t = 2.2; }
   // the hero squares up to it: a beat on their face, low, before the fight (unless they have a line of their own)
   const ready = rest.length ? [] : [shot('hero', [0.5, 0, 0.0], [0.38, 0, -0.05], 1.2, { on: 'hero', ...FACE }, { eye: true, tall: [1.8, 1.55], mirror: true, kind: 'ready' })];
@@ -1599,7 +1599,7 @@ export function playDuelIntro(spec, share = true, stage = null){
   const big = !!spec.finale;
   if (big){ close[0].title = null; ready.unshift(detail('hilt', 1.1)); }
   const shots = [ov, ...(big && track ? [detail('boots', 1.1)] : []), ...(track ? [track] : []),
-    ...(big ? [standoff(3.0, { title: { k: spec.kicker || 'DUEL', h: spec.name } })] : []), ...close, ...heroLines(rest), ...ready, ...(blade ? [drawShot()] : []),
+    ...(big ? [standoff(3.0, { title: { k: spec.kicker || 'DUEL', h: shownName(spec.name) } })] : []), ...close, ...heroLines(rest), ...ready, ...(blade ? [drawShot()] : []),
     ...(big ? [standoff(1.3)] : []), settle({ on: 'actor', h: 1.2 })];
   return start({ key: 'duel:' + spec.mid, shots: filmCut(shots, [true]), actors, face: at, draw: blade, share: share ? { k: 'duel', spec } : null, stage });
 }

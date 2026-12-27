@@ -26,7 +26,7 @@ import { hurtPlayer } from '../player/damage.js';
 import { ENEMY_TYPES } from '../data/enemies.js';
 import { buildEnemyMesh } from '../enemies/mesh.js';
 import { castId, masterBlade } from '../data/saber-cast.js';
-import { namedDress } from '../data/named-looks.js';
+import { namedDress, shownName } from '../data/named-looks.js';
 import { updateLegs } from '../enemies/gait.js';
 import { updateUpper } from '../enemies/upper.js';
 import { spawnEnemy, makeBossBar } from '../enemies/spawn.js';
@@ -976,8 +976,8 @@ const KINDS = {
         s.trickT = o.trickle.every;
         if (hostilesAlive() + G.spawnQueue.length < o.trickle.cap + 1) queueGroup(o.trickle.group, { at: o.from && (() => arcSpawn(o.from[0], o.from[1])) });
       }
-      setObjectiveHud({ kicker: M.kick, title: o.title, frac: gone ? 0 : e.hp / e.maxHp, status: (o.twist && twistStatus()) || o.name, warn: true });
-      if (gone){ showBanner(o.name + ' FALLS', '', 2.2); clearScars(o.name); return true; }
+      setObjectiveHud({ kicker: M.kick, title: o.title, frac: gone ? 0 : e.hp / e.maxHp, status: (o.twist && twistStatus()) || shownName(o.name), warn: true });
+      if (gone){ showBanner(shownName(o.name) + ' FALLS', '', 2.2); clearScars(o.name); return true; }
     },
   },
   infiltrate: INFILTRATE,   // get in unseen: guards, cameras and lights with sight cones, and the alarm (game/infiltrate.js)
@@ -1414,7 +1414,7 @@ function tauntFor(o, scar){
 }
 let pnSeq = 0;   // (never reset, so a retry's punch-in still reads as new to a co-op guest)
 function rageTurn(o, s, e){
-  showBanner(o.name, '\u201c' + tauntFor(o, s.scar) + '\u201d', 2.6, { kicker: 'PRESSES THE ATTACK' });
+  showBanner(shownName(o.name), '\u201c' + tauntFor(o, s.scar) + '\u201d', 2.6, { kicker: 'PRESSES THE ATTACK' });
   S.roar(e.group.position);
   const up = 1.3 * (o.scale || 1);
   punchIn(e.group.position, up);
@@ -1503,7 +1503,7 @@ function escapeDuel(o, e){
   // it isn't leaving: it has what it came for in sight, and nothing takes the field off you while it goes and gets him (game/snatch.js)
   // (what it carries from this fight is told when it is back: SCARS, data/duel-taunts.js)
   const next = M.def.objectives[M.i + 1]; if (next && next.kind === 'snatch') return snatchStart(p, e.group.rotation.y);
-  showBanner(o.name + ' ESCAPES', heroText(o.escapeLine) || '', 3.0, scarred ? { kicker: 'WOUNDED · IT WILL CARRY THIS' } : undefined);
+  showBanner(shownName(o.name) + ' ESCAPES', heroText(o.escapeLine) || '', 3.0, scarred ? { kicker: 'WOUNDED · IT WILL CARRY THIS' } : undefined);
   const c = G.chapter >= 0 && chapterAt(G.chapter);
   playScene(o.escapeScene || 'inq-escape', { mark: [p.x, p.z], lines: (c && c.escapeLines) || undefined });   // its parting words (a story's own, if it has them), where it stood (game/cutscene.js)
   storyBeat('escape', { name: o.name });
@@ -1646,7 +1646,7 @@ function vipDown(){
 // the duel's opponent: an existing duellist, scaled up into a champion with its own bar and a sharper profile
 function spawnInquisitor(o, at = o.at, opts = {}){
   const dress = o.dress || namedDress(o.name);   // a named foe's own model (data/named-looks.js)
-  const e = fieldSpawn(o.foe, at[0], at[1], { look: castId(o.name, M.def.id), dress, name: o.name, named: true });   // a saber wielder in its own look (data/saber-cast.js)
+  const e = fieldSpawn(o.foe, at[0], at[1], { look: castId(o.name, M.def.id), dress, name: shownName(o.name), named: true });   // a saber wielder in its own look (data/saber-cast.js)
   e.champion = true; e.callName = o.name;
   meetNamed(o.name, o.foe, M.def.id);   // its codex entry (game/codex.js)
   const look = e.group.userData.look;
@@ -1672,7 +1672,7 @@ function spawnInquisitor(o, at = o.at, opts = {}){
   if (opts.quiet) return e;
   burst(V3(e.group.position.x, 1.2, e.group.position.z), o.tint, 24, 8, 5, 1);
   G.shake = Math.max(G.shake, 0.7);
-  showBanner(o.name, opts.line || 'One blade. No one else.', 2.4, { kicker: opts.kicker || 'DUEL' });
+  showBanner(shownName(o.name), opts.line || 'One blade. No one else.', 2.4, { kicker: opts.kicker || 'DUEL' });
   S.roar(e.group.position); MUSIC.waveSting();
   return e;
 }

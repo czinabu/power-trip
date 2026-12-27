@@ -1774,7 +1774,7 @@ export const MISSIONS = {
         rage: 0.5, rageDuel: { chain: 3, delay: 0.3, feint: 0.45 },   // (BALANCE: as Sera's)
         twist: { kind: 'tag', name: 'KEEP UP', tag: 'CATCH IT', line: 'Reach it before the ring closes.' },
         hero: { mando: { foe: 'lancer', form: null, name: 'THE JET ACE', scale: 1.15, tint: 0xd2a03a,
-                         twist: { kind: 'tag', air: 4.4, col: 0xffb050, marks: [0.78, 0.45], name: 'THE JETS', kicker: 'THE JET ACE',
+                         twist: { kind: 'tag', air: 4.4, col: 0xffb050, marks: [0.78, 0.45], name: 'THE JETS', kicker: 'SKYE',
                                   line: 'Fly up after it, or shoot it down before it dives.' } } } },
     ],
     done: { jedi: 'The Acrobat laughs for the first time in a year. It will come.',
@@ -1800,7 +1800,7 @@ export const MISSIONS = {
         foe: 'acolyte', form: 'djemso', name: 'THE KNIGHT', hp: 4, dmg: 1, scale: 1.08, tint: 0xd2b23a, at: [0, -8],   // a Djem So master
         duel: { block: 0.72, posture: 160, feint: 0.3, chain: 2, counter: 0.55 },
         rage: 0.45, rageDuel: { chain: 3, counter: 0.6 },   // (BALANCE: was hp 4.5, dmg 1.1, block 0.75, counter 0.7 / 0.72: a trial, not the hardest duel of the act)
-        twist: { kind: 'threecuts', kicker: { jedi: 'THE KNIGHT SALUTES', mando: 'THE CHAMPION SALUTES' },
+        twist: { kind: 'threecuts', kicker: { jedi: 'KAST SALUTES', mando: 'BRAKKA SALUTES' },
                  line: { jedi: 'Each one is called first. Parry them or slip them.', mando: 'Each one is called first. Block them or get clear.' },
                  well: { jedi: 'Three cuts, and not one of them touched you.', mando: 'Three blows, and not one of them landed.' } },
         hero: { mando: { foe: 'duelist', form: null, name: 'THE CLAN CHAMPION', tint: 0x6a7a8a, hp: 4.5, dmg: 1.1,

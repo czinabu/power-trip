@@ -168,7 +168,9 @@ export const THEMES = {
      vexis       harmonic minor, i · ♭VI · iv · V: a slow descending choir line that leans on the tritone
      magistrate  i · ♭VI · ♭II · i: hammered repeated notes in the low brass, like a forge
      marshal     i · v · ♭VI · ♭VII: a minor march, the hero's own drill turned against him
-     rival       i · iv · i · ♭II: a creeping line in the cellos */
+     rival       i · iv · i · ♭II: a creeping line in the cellos
+     kharel      i · ♭II · ♭VI · ♭V: a plainchant a thousand years old, men's voices over a bell, and its last chord is as
+                 far from home as a chord can be: it never comes to rest, and neither has he (his Cantor sings it too) */
 export const VILLAINS = {
   vexis: { calm: 'choir', big: 'sith', choir: true,
     prog: [ { bass: 0, chord: [12,15,19] }, { bass: -4, chord: [12,15,20] }, { bass: 5, chord: [12,17,20] }, { bass: 7, chord: [11,14,19] } ],
@@ -182,6 +184,10 @@ export const VILLAINS = {
     prog: [ { bass: 0, chord: [12,15,19] }, { bass: 7, chord: [14,19,22] }, { bass: -4, chord: [12,15,20] }, { bass: -2, chord: [10,14,17] } ],
     lead: [ [0,31,3],[3,31,1],[4,32,4],[8,31,3],[11,29,1],[12,27,4], [16,26,6],[22,27,2],[24,24,8],
             [32,31,3],[35,31,1],[36,32,4],[40,34,4],[44,32,4], [48,31,6],[54,26,2],[56,24,8] ] },
+  kharel: { calm: 'monks', big: 'crypt', choir: true, bell: true,
+    prog: [ { bass: 0, chord: [12,15,19] }, { bass: 1, chord: [13,17,20] }, { bass: -4, chord: [12,15,20] }, { bass: 6, chord: [13,18,22] } ],
+    lead: [ [0,24,6],[6,25,2],[8,27,4],[12,24,4], [16,29,6],[22,27,2],[24,25,8],
+            [32,27,6],[38,25,2],[40,24,8], [48,22,4],[52,25,4],[56,30,8] ] },
   rival: { calm: 'cello', big: 'brass',
     prog: [ { bass: 0, chord: [12,15,19] }, { bass: 5, chord: [12,17,20] }, { bass: 0, chord: [12,15,19] }, { bass: 1, chord: [13,17,20] } ],
     lead: [ [0,24,2],[4,27,2],[6,26,6], [16,24,2],[20,30,2],[22,29,6],
@@ -189,7 +195,7 @@ export const VILLAINS = {
 };
 // which villain a name (a speaker's, or a boss's look) belongs to; anyone else hostile is the rival
 export const villainOf = (name) => { const n = String(name || '').toUpperCase();
-  return n.includes('VEXIS') ? 'vexis' : n.includes('MAGISTRATE') ? 'magistrate' : n.includes('MARSHAL') ? 'marshal' : 'rival'; };
+  return n.includes('KHAREL') || n.includes('CANTOR') ? 'kharel' : n.includes('VEXIS') ? 'vexis' : n.includes('MAGISTRATE') ? 'magistrate' : n.includes('MARSHAL') ? 'marshal' : 'rival'; };
 
 /* THE LAMENT — the hero's own theme turned minor and slowed, over i · ♭VI · iv · i: what plays once the hero falls */
 export const LAMENT = [ { bass: 0, chord: [12,15,19] }, { bass: -4, chord: [8,12,15] }, { bass: 5, chord: [12,17,20] }, { bass: 0, chord: [12,15,19] } ];
@@ -199,6 +205,70 @@ const LAMENTS = {};
 export const lamentOf = (k) => LAMENTS[k] || (LAMENTS[k] = minorOf(THEMES[k].lead));
 // the tense section: i · ♭II · i° · vii°, no melody (the brass alarms and the tremolo carry it)
 export const TENSE = [ { bass: 0, chord: [12,15,19] }, { bass: 1, chord: [13,17,20] }, { bass: 0, chord: [12,15,18] }, { bass: -1, chord: [11,14,17] } ];
+
+/* TUNES: music for a KIND of moment, wherever it happens. It keeps the place's key and brings everything else: its own
+   tempo (bpm), chords, melody and answer (b), rhythm and drums. Same layout as a palette, and:
+     acc   the steps the low brass and the drums lean on: where the weight falls against the beat
+     vol   its weight in the mix, against the place's own tune
+     ost   its string ostinato (CUES.ost)      big   its melody's voice once it's loud (audio/music.js BIG)
+     run     a chase, on foot or on a speeder: 3-3-4-2-4, so it always seems to be falling forward
+     hunt    a bounty target found: a lone low recorder over a plucked bass and a synth pulse
+     giant   a walker: two steps to the bar, and a tune that can only move as fast as it does
+     beasts  only animals in the fight: drums and a howl, no harmony to speak of
+     stand   survival: one stubborn climb that starts again from the bottom, fuller with every wave */
+export const TUNES = {
+  run: { bpm: 138, vol: 0.76, kit: 'war', calm: 'horn', ost: 'drive', pulse: 0.6, acc: [0, 3, 6, 10, 12],
+    prog: [ { bass: 0, chord: [12,15,19] }, { bass: 0, chord: [12,15,19] }, { bass: -4, chord: [12,15,20] }, { bass: -2, chord: [10,14,17] } ],
+    lead: [ [0,31,2],[2,34,1],[3,36,3],[6,36,2],[8,34,2],[10,31,2],[12,27,4], [16,31,2],[18,34,1],[19,36,3],[22,39,2],[24,38,2],[26,36,2],[28,34,4],
+            [32,36,3],[35,39,3],[38,36,2],[40,32,8], [48,34,3],[51,38,3],[54,41,2],[56,38,4],[60,34,4] ],
+    b: { prog: [ { bass: 5, chord: [12,17,20] }, { bass: 0, chord: [12,15,19] }, { bass: 1, chord: [13,17,20] }, { bass: 7, chord: [11,14,19] } ],
+      lead: [ [0,29,2],[2,32,2],[4,36,4],[8,32,4],[12,29,4], [16,27,2],[18,31,2],[20,36,6],[26,34,2],[28,31,4],
+              [32,37,3],[35,36,1],[36,32,4],[40,29,8], [48,31,3],[51,35,3],[54,38,2],[56,43,8] ] },
+    bass: [1,0,0,1, 0,0,1,0, 0,0,1,0, 1,0,5,0], arp: [0,R,1,R, 2,R,1,R, 3,R,2,R, 1,R,2,R],
+    kick: [0,3,6,10,12], snare: [4,12], hat: [0,2,4,6,8,10,12,14] },
+  hunt: { bpm: 96, kit: 'frame', calm: 'rec', arpv: 'oud', pulse: 0.8, acc: [],
+    prog: [ { bass: 0, chord: [12,15,19] }, { bass: -2, chord: [10,14,17] }, { bass: 5, chord: [12,17,21] }, { bass: 0, chord: [12,15,19] } ],
+    lead: [ [0,31,6],[6,30,1],[7,31,1],[8,27,8], [16,29,6],[22,26,2],[24,22,8], [32,24,3],[35,26,1],[36,29,4],[40,33,8], [48,31,4],[52,27,4],[56,24,8] ],
+    b: { prog: [ { bass: -4, chord: [12,15,20] }, { bass: -2, chord: [10,14,17] }, { bass: 0, chord: [12,15,19] }, { bass: 7, chord: [11,14,19] } ],
+      lead: [ [0,32,8],[8,27,8], [16,34,8],[24,29,8], [32,36,6],[38,34,2],[40,31,8], [48,35,10],[58,38,6] ] },
+    bass: [1,0,0,1, 0,0,1,0, 0,0,1,0, 5,0,0,0], arp: [0,R,R,1, R,R,2,R, 0,R,R,3, R,2,R,1],
+    kick: [0,3,10], snare: [4,12], hat: [2,6,7,10,14,15] },
+  giant: { bpm: 76, vol: 1.3, kit: 'taiko', calm: 'lowhorn', ost: 'march', big: 'forge', acc: [0, 8],
+    prog: [ { bass: 0, chord: [12,15,19] }, { bass: 0, chord: [12,15,19] }, { bass: 1, chord: [13,17,20] }, { bass: 0, chord: [12,15,18] } ],
+    lead: [ [0,24,8],[8,27,4],[12,26,4], [16,24,8],[24,19,8], [32,25,8],[40,29,8], [48,30,8],[56,27,8] ],
+    b: { prog: [ { bass: -4, chord: [12,15,20] }, { bass: 5, chord: [12,17,20] }, { bass: 1, chord: [13,17,20] }, { bass: 7, chord: [11,14,19] } ],
+      lead: [ [0,32,8],[8,27,8], [16,29,8],[24,32,8], [32,37,12],[44,36,4], [48,35,16] ] },
+    bass: [1,0,0,0, 0,0,0,0, 1,0,0,0, 0,0,0,0], arp: [0,R,R,R, 1,R,R,R, 2,R,R,R, 1,R,R,R],
+    kick: [0,8], snare: [4,12], hat: [] },
+  beasts: { bpm: 120, kit: 'frame', calm: 'lowhorn', big: 'howl', acc: [0, 6, 11],
+    prog: [ { bass: 0, chord: [12,15,18] }, { bass: 0, chord: [12,15,18] }, { bass: 6, chord: [13,18,22] }, { bass: 1, chord: [13,17,20] } ],
+    lead: [ [0,24,2],[2,30,10], [32,30,2],[34,37,10], [56,29,2],[58,25,6] ],
+    bass: [1,0,0,1, 0,0,1,0, 0,0,0,1, 0,0,0,0], arp: Array(16).fill(R),
+    kick: [0,3,4,6,8,11,12,14], snare: [], hat: [1,2,5,7,9,10,13,15] },
+  stand: { bpm: 116, kit: 'war', calm: 'horn', ost: 'gallop', acc: [],
+    prog: [ { bass: 0, chord: [12,15,19] }, { bass: -2, chord: [10,14,17] }, { bass: -4, chord: [12,15,20] }, { bass: -2, chord: [10,14,17] } ],
+    lead: [ [0,24,6],[6,26,2],[8,27,8], [16,29,6],[22,27,2],[24,26,8], [32,27,6],[38,29,2],[40,32,8], [48,34,10],[58,31,2],[60,29,4] ],
+    b: { prog: [ { bass: 0, chord: [12,15,19] }, { bass: 7, chord: [11,14,19] }, { bass: -4, chord: [12,15,20] }, { bass: 5, chord: [12,17,20] } ],
+      lead: [ [0,36,6],[6,34,2],[8,31,8], [16,35,6],[22,38,2],[24,31,8], [32,39,6],[38,36,2],[40,32,8], [48,29,4],[52,32,4],[56,36,8] ] },
+    bass: [1,0,0,1, 0,0,1,0, 1,0,0,1, 0,0,5,0], arp: [0,R,1,R, 2,R,3,R, 2,R,1,R, 0,R,1,R],
+    kick: [0,3,6,8,11,14], snare: [4,12], hat: [2,6,10,14] },
+};
+
+/* SNEAKING: an infiltration nobody has noticed. A clock, a held note, and now and then a few notes on a reed, all from one
+   scale of alternating whole and half steps, which has no home: nothing in it can sound finished, and anything laid over it
+   fits. How close they are to seeing you (the alarm meter) brings in the rest: audio/music.js sneakStep. A phrase each */
+export const SNEAK = {
+  bass: [0, 0, 3, 1],
+  leads: [ [ [8,24,4],[12,25,2],[14,27,2],[16,28,8] ], [], [ [40,31,4],[44,30,4],[48,27,10] ], [ [20,22,3],[24,21,8] ], [] ],
+  clock: [[36,37],[39,36]],   // the pizzicato clock: its two notes, by half phrase
+};
+
+/* THE OPEN ZONES, district by district: who carries the place's tune there while you walk (an instrument of audio/music.js
+   INSTR). A district with no line here keeps the zone's own */
+export const DISTRICTS = {
+  jedha: { gate: 'pluck', silent: 'flute', cistern: 'cello', square: 'reed', bazaar: 'pluck', garrison: 'lowhorn', workings: 'rec', temple: 'choir', shrines: 'flute' },
+  ruins: { threshold: 'horn', barrows: 'rec', mere: 'cello', avenue: 'reed', cloister: 'monks', bastion: 'lowhorn', scar: 'cello', tomb: 'monks', masks: 'flute' },
+};
 
 /* CUES — how a story-mission objective steers the score. game/mission.js calls MUSIC.setCue(name, drive) every frame
    with drive = { urgency: 0..1, how close the objective is to done · danger: it's going wrong · focus: the hero is on
@@ -210,6 +280,7 @@ export const TENSE = [ { bass: 0, chord: [12,15,19] }, { bass: 1, chord: [13,17,
      lift           at this urgency the hero's theme takes over (the final push); danger still wins over it
      choir          a choir over the strings throughout
      riser          while focused, a swell that climbs over each bar
+     tune           the music of its own it plays instead of the place's (TUNES)
      bpm            tempo multiplier · dangerBpm  the multiplier while it's going wrong */
 export const CUES = {
   regroup:    { floor: 0.2, ceil: 0.42 },   // between objectives: the fight catches its breath
@@ -217,8 +288,10 @@ export const CUES = {
   battle:     { floor: 0.5, lift: 0.85 },
   defend:     { floor: 0.55, ost: 'gallop', lift: 0.8 },
   infiltrate: { floor: 0.36, ceil: 0.8, ost: 'tick', riser: true },
+  sneak:      { floor: 0.3, ceil: 0.5 },    // not seen yet (SNEAK); the alarm turns it into `infiltrate`, going wrong
+  walker:     { floor: 0.62, tune: 'giant', lift: 0.95 },
   duel:       { floor: 0.72, ost: 'drive', choir: true, lift: 0.75, dangerBpm: 1.08 },
-  chase:      { floor: 0.62, ost: 'drive', bpm: 1.1, lift: 0.85 },
+  chase:      { floor: 0.62, tune: 'run', lift: 0.95 },
 };
 
 /* WHERE EACH PLACE'S MUSIC COMES FROM: a level's layout → its palette. A layout with no line here plays its world's
@@ -247,6 +320,9 @@ export const FORMS = {
   title:   [ { part: 'a', k: 0.6 }, { part: 'b', k: 0.78 }, { part: 'a', up: 1 }, { part: 'b' }, { part: 'a', up: 1 }, { part: 'r', k: 0.6 }, { part: 'b', k: 0.85 }, { part: 'a' } ],
   villain: [ { part: 'a' }, { part: 'a' }, { part: 'r', k: 0.95 }, { part: 'a' } ],
   film:    [ { part: 'a' }, { part: 'b' } ],
+  light:   [ { part: 'a' }, { part: 'r' }, { part: 'b' }, { part: 'r' } ],
+  last:    [ { part: 'a', half: 1 }, { part: 'a', half: 2 } ],
+  trail:   [ { part: 'a', half: 1 }, { part: 's' }, { part: 'a', half: 2 }, { part: 's' }, { part: 'b', half: 1 }, { part: 's' } ],
   home:    [ { part: 'a', half: 1 }, { part: 's' }, { part: 'a', half: 2 }, { part: 's' }, { part: 'b', half: 1, v: 1 }, { part: 's' }, { part: 's' } ],
   roam:    [ { part: 'a', half: 1 }, { part: 's' }, { part: 'a', half: 2 }, { part: 's' }, { part: 's' }, { part: 'b', half: 1 }, { part: 's' }, { part: 'b', half: 2 }, { part: 's' }, { part: 's' } ],
 };

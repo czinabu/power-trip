@@ -6,7 +6,7 @@ import { AE, hush, makeIR } from './engine.js';
 import { S } from './sfx.js';
 import { ORCH } from './orchestra.js';
 import { BLADE_AUDIO } from './saber.js';
-import { PALETTES, PLACES, THEMES, VILLAINS, CUES, LAMENT, TENSE, FORMS, DUEL, villainOf, lamentOf } from '../data/score.js';
+import { PALETTES, PLACES, THEMES, VILLAINS, TUNES, SNEAK, DISTRICTS, CUES, LAMENT, TENSE, FORMS, DUEL, villainOf, lamentOf } from '../data/score.js';
 
 /* ---------- procedural MUSIC engine ----------
    An orchestral score written note by note as you play: string sections, horns and trumpets, a choir, timpani, taiko
@@ -32,6 +32,12 @@ import { PALETTES, PLACES, THEMES, VILLAINS, CUES, LAMENT, TENSE, FORMS, DUEL, v
      villain a boss's own theme (VILLAINS) for its fight, until the hero's takes over
      film    a cutscene's bed: the hero's theme on a solo voice, no drums (filmFoe: the villain's, while a foe speaks)
      lament  the hero's theme in a minor key, slowed, once the hero falls
+     tune:   a kind of moment with music of its own, in the place's key (TUNES): a chase, a walker, a bounty target, a
+             pack of beasts, survival
+     sneak   an infiltration nobody has noticed (SNEAK), tighter as the alarm meter fills
+     trail   the clues of a bounty, before you have found them: the hunt's tune, a few notes at a time
+     brink   badly hurt in a fight: the drums and brass fall away, and a cello has the hero's theme, in minor
+     light   the hero's theme on a few plucked and blown instruments: the training grounds, and the title's own pages
 
    CUTSCENES steer it through MUSIC.scene* (called by game/cutscene.js): the bed, the dip under dialogue, a title's hit,
    a duel's riser into its first clash.
@@ -106,6 +112,11 @@ const SOFT_CEIL = (() => { const n = 4096, K = 0.5, CEIL = 0.89, c = new Float32
     c[i] = Math.sign(x) * (a <= K ? a : K + (CEIL - K) * Math.tanh((a - K) / (CEIL - K))); }
   return c; })();
 
+// the title's pages (each opens as a class on its own panel), for the light hand (see updateState)
+const PAGES = '#overlay.mpage, #overlay.customizing, ' + ['howto', 'settings', 'saves', 'roadmap', 'storylog', 'files', 'profile', 'codex', 'forms', 'coop'].map(k => '#' + k + '.open').join(', ');
+
+const PAGE = 0.36;   // ...and how far the title steps back under one (after its compressor, which would only pull it up again)
+
 export const MUSIC = (function(){
   let bus=null, shelf=null, comp=null, post=null, delay=null, hall=null, timer=null, started=false;
   let nextTime=0, step=0, intensity=0, target=0.16, state='menu', prevState='';
@@ -115,6 +126,7 @@ export const MUSIC = (function(){
   let phr = -1, cur = FORMS.fight[0], keyShift = 0, act = 0, coda = null;   // the phrase playing (FORMS), the survival run's key, the story's act, an ending
   let ship = 0;   // a scene's flight in on a ship lasts until then (shipIn)
   let engaged = false, fightT = 0, stungAt = -9, hitAt = -9, worn = 0;
+  let tune = null, hunt = null, wild = false, hurt = 1, brink = false, brinkT = 0, desk = 0, deskWas = 0, deskT = 0, heat = 0, district = null;   // (what kind of moment it is: see barTop)
   let film = null, villain = null, restUntil = 0, dip = 1;   // film: the cutscene playing ({ foe, talk }), see scene*() below
   const drive = { urgency: 0, danger: false, focus: false };
   let enabled = (() => { try { return localStorage.getItem('sw_music') !== '0'; } catch(e){ return true; } })();
@@ -122,6 +134,9 @@ export const MUSIC = (function(){
   const nf = s => mtof(pal.root + keyShift + s);
   const AC = () => shared.AC;
   const liveCue = () => (cue && G.mission && FIGHTING.has(state)) ? cue : null;
+  // a kind of moment with music of its own (TUNES), or none
+  const tuneNow = C => C && C.tune ? C.tune : !FIGHTING.has(state) || state === 'boss' ? null : G.endless && state !== 'duel' ? 'stand'
+    : G.zone && hunt === 'hunt' && state !== 'lull' ? 'hunt' : wild && (state === 'combat' || state === 'heavy') ? 'beasts' : null;
 
   /* ---------- instruments ---------- */
   function env(g, t, peak, a, dur){
@@ -251,9 +266,12 @@ export const MUSIC = (function(){
                   reed: (t, f, d, g) => ORCH.ready ? ORCH.note('reed', t, f, d, g, { a: 0.04, rel: 0.25 }) : INSTR.flute(t, f, d, g),
                   bugle: (t, f, d, g) => ORCH.ready ? ORCH.note('tpt', t, f, d, g * 0.4, { a: 0.02, rel: 0.2, lp: 2600 }) : horn(t, f / 2, d, g * 0.8),
                   lowhorn: (t, f, d, g) => horn(t, f / 2, d, g * 0.9, 0.7),
+                  monks: (t, f, d, g) => { choir(t, f / 2, d, g * 0.8, 'oh'); choir(t, f / 4, d, g * 0.5, 'oo'); },
                   cello: (t, f, d, g) => ORCH.ready ? ORCH.note('cello', t, f / 2, d, g, { a: 0.05, rel: 0.25 }) : strings(t, f / 2, d, g * 0.9, 1100, true) };
   // a villain's melody once the fight is loud (VILLAINS.big)
-  const BIG = { sith: (t, f, d) => { choir(t, f, d, 0.026); lowBrass(t, f / 2, d * 0.9, 0.016); },
+  const BIG = { crypt: (t, f, d) => { choir(t, f / 2, d, 0.03, 'oh'); choir(t, f, d, 0.016); lowBrass(t, f / 4, d * 0.9, 0.018); },
+                howl: (t, f, d) => { brassSwell(t, f / 2, d, 0.034); horn(t, f / 2, d, 0.026, 1.4); },
+                 sith: (t, f, d) => { choir(t, f, d, 0.026); lowBrass(t, f / 2, d * 0.9, 0.016); },
                 forge: (t, f, d) => { lowBrass(t, f / 2, d * 0.9, 0.02); horn(t, f / 2, d * 0.94, 0.022); },
                 drill: (t, f, d) => { horn(t, f / 2, d * 0.94, 0.024); trumpet(t, f, d * 0.85, 0.016); },
                 brass: (t, f, d) => { horn(t, f / 2, d * 0.94, 0.026); spic(t, f / 2, d * 0.5, 0.02, true); } };
@@ -346,6 +364,9 @@ export const MUSIC = (function(){
       if (acc && I > 0.6) spic(t, low * 2, sd * 1.2, 0.012 + I * 0.01);
     } else if (kind === 'drive'){
       spic(t, nf(P.bass + 12 + DRIVE[inBar]), sd * 0.9, (inBar % 4 === 0 ? 0.03 : 0.018) + I * 0.015, true);
+    } else if (kind === 'march'){   // both feet of something enormous, and the ground settling after each
+      if (inBar % 8 === 0){ spic(t, low, sd * 3, 0.05 + I * 0.03, true); spic(t, low / 2, sd * 3, 0.04 + I * 0.03, true); }
+      else if (I > 0.55 && inBar % 8 > 4) spic(t, low, sd, 0.012 + (inBar % 8 - 4) * 0.006, true);
     } else if (kind === 'tick'){
       if (inBar % (drive.focus ? 2 : 4) === 0) pluck(t, nf(P.chord[2] + 24), sd, inBar % 4 === 0 ? 0.028 : 0.016, 'pizz');
       if (I > 0.5 && inBar % 4 === 2) spic(t, low, sd, 0.02, true);
@@ -421,8 +442,11 @@ export const MUSIC = (function(){
   // palette, section, tempo and hero only ever change on a downbeat
   // keyed on `want`, not the playing palette: leaving the menu drops the lift at once, so a run's first stings
   // never play at the title screen's level while the menu's last bar finishes
-  const level = () => enabled ? LEVEL * (want === 'menu' ? MENU_LIFT : 1) * (film ? FILM_LIFT : 1) * dip : 0.0001;
-  const postLevel = () => !enabled ? 0.0001 : want === 'menu' ? MENU_POST : GAME_POST * (film ? SCENE_POST : LOUD_STATES.has(state) ? FILM_POST : liftAt(intensity));
+  // a tune's own weight in the mix (TUNES.vol; survival's grows with the wave)
+  const mixOf = () => film || want === 'menu' ? 1 : section === 'light' && state === 'combat' ? 1.3
+    : !tune || section === 'trail' ? 1 : tune === 'stand' ? 0.68 + Math.min(0.34, (G.endlessWave || 1) * 0.017) : TUNES[tune].vol || 1;
+  const level = () => enabled ? LEVEL * mixOf() * (want === 'menu' ? MENU_LIFT : 1) * (film ? FILM_LIFT : 1) * dip : 0.0001;
+  const postLevel = () => !enabled ? 0.0001 : want === 'menu' ? MENU_POST * (desk > 2 ? PAGE : 1) : GAME_POST * (film ? SCENE_POST : LOUD_STATES.has(state) ? FILM_POST : liftAt(intensity));
   const shelfDb = () => want === 'menu' ? TITLE_SHELF : 0;
   function setLevel(tc){ const t = AC().currentTime; bus.gain.setTargetAtTime(level(), t, tc); post.gain.setTargetAtTime(postLevel(), t, tc);
     shelf.gain.setTargetAtTime(shelfDb(), t, tc); compFor(t, tc); }
@@ -432,29 +456,34 @@ export const MUSIC = (function(){
     set(comp.threshold, T ? -28 : -15); set(comp.ratio, T ? 10 : 4); set(comp.knee, T ? 8 : 30);
     set(comp.attack, T ? 0.004 : 0.003); set(comp.release, T ? 0.3 : 0.25); }
   function barTop(){
-    if (want !== 'menu') setLevel(1.2);   // the lift follows the intensity (liftAt)
+    if (want !== 'menu' || desk !== deskWas){ setLevel(1.2); deskWas = desk; }   // the lift follows the intensity (liftAt)
     if (want !== palName){ palName = want; pal = PALETTES[want] || PALETTES.menu; step = 0; }
     const hk = G.hero === 'trooper' ? 'trooper' : isGunner() ? 'mando' : 'jedi';
     if (hk !== heroKey){ heroKey = hk; if (section === 'hero') step = 0; }   // a new hero picked: their theme from the top
     const C = liveCue(), b = bossUp();
+    const tn = tuneNow(C);
     villain = state === 'boss' ? bossVillain(b) : null;
     if (step % 64 === 0) keyShift = G.mode === 'play' && G.endless ? (Math.floor((G.endlessWave || 1) / 5) * 2) % 7 : 0;   // survival climbs a tone every fifth wave
     const lift = palName === 'menu' || state === 'victory' || (state === 'duel' && worn > 0.75) || (C ? C.lift != null && drive.urgency >= C.lift
       : !!(b && b.hp > 0 && b.hp < b.maxHp * 0.35 && state === 'boss'));   // a boss on its last legs
-    const tense = C && palName !== 'menu' && (dangerLv > 0.5 || (section === 'tense' && dangerLv > 0.2));
+    const tense = C && C.tune !== 'run' && palName !== 'menu' && (dangerLv > 0.5 || (section === 'tense' && dangerLv > 0.2));
     // a cutscene: the villain's theme while a foe has the floor, the hero's otherwise. Death: the lament. A boss fight
     // plays its villain's theme until the hero's takes over (lift)
     const sec = film ? (film.talk === 'foe' ? 'filmFoe' : 'film') : state === 'dead' ? 'lament'
-      : coda ? 'coda' : tense ? 'tense' : lift ? 'hero' : villain ? 'villain' : state === 'duel' ? 'duel' : state === 'stalk' ? 'stalk'
+      : coda ? 'coda' : desk > 2 && palName === 'menu' ? 'light' : tense ? 'tense' : C && cueName === 'sneak' && state !== 'boss' ? 'sneak' : lift ? 'hero' : villain ? 'villain' : brink && !G.training && (state === 'combat' || state === 'heavy') && !(C && C.tune) ? 'brink' : tn ? 'tune:' + tn : state === 'duel' ? 'duel'
+      : G.training && FIGHTING.has(state) && state !== 'boss' ? 'light' : G.zone && hunt === 'trail' && (state === 'lull' || state === 'stalk') ? 'trail' : state === 'stalk' ? 'stalk'
       : state === 'lull' && (!C || cueName === 'calm') ? (pal.home ? 'home' : 'roam') : pal.home ? 'hero' : 'main';   // (a hub has no fight tune: a bout in one plays the hero's)
-    if (sec !== section){ section = sec; step = 0; phr = -1; entered = !film && !QUIET.has(sec); }
-    bpmMul = film ? 0.9 : section === 'lament' ? 0.72 : section === 'duel' ? 0.94 : section === 'roam' ? 0.88 : C ? (C.bpm || 1) * (section === 'tense' && C.dangerBpm ? C.dangerBpm : 1) : 1;
+    // a tune lays its own rhythm, drums and voices over the place's, and keeps the place's key
+    const nt = sec === 'trail' ? 'hunt' : sec.startsWith('tune:') ? sec.slice(5) : null;
+    if (nt !== tune || pal.of !== palName){ tune = nt; const P = PALETTES[palName] || PALETTES.menu, T = tune && TUNES[tune]; pal = T ? { ...P, home: null, pulse: 0, arpv: undefined, ...T, root: P.root, of: palName } : { ...P, of: palName }; }
+    if (sec !== section){ section = sec; step = 0; phr = -1; entered = !film && !QUIET.has(sec) && sec !== 'light' && sec !== 'brink'; }
+    bpmMul = film ? 0.9 : section === 'lament' ? 0.72 : section === 'duel' ? 0.94 : section === 'brink' ? 0.86 : section === 'roam' ? 0.88 : section === 'trail' ? 0.85 : section === 'light' ? (palName === 'menu' ? 0.9 : Math.min(1, 104 / pal.bpm)) : section === 'sneak' ? 84 / pal.bpm : C ? (C.bpm || 1) * (section === 'tense' && C.dangerBpm ? C.dangerBpm : 1) : 1;
   }
-  const QUIET = new Set(['roam', 'home', 'stalk']);
+  const QUIET = new Set(['roam', 'home', 'stalk', 'trail', 'sneak']);
   // the next four-bar phrase of the section's form
   function nextPhrase(){
     const F = section === 'main' ? FORMS.fight : section === 'hero' || section === 'coda' ? (palName === 'menu' ? FORMS.title : FORMS.hero)
-      : FORMS[section] || (section === 'filmFoe' ? FORMS.film : FORMS.villain);
+      : FORMS[section] || (section === 'filmFoe' ? FORMS.film : section === 'brink' ? FORMS.last : tune ? FORMS.fight : FORMS.villain);
     phr++; cur = F[phr % F.length];
     // act I: the hero's theme is only ever its first line, on its own (the title and the ending have it all)
     if (grown() < 2 && (section === 'hero' || section === 'film') && palName !== 'menu') cur = FORMS.film[0];
@@ -478,7 +507,8 @@ export const MUSIC = (function(){
     }
     const ai = pal.arp[inBar];
     if (ai !== R && (home || inBar % 4 === 0) && (home || Math.random() < 0.6)) pluck(t, nf((ai === 3 ? P.chord[0] + 12 : P.chord[ai]) + 12), sd * 2, 0.022, pal.arpv || (pal.kit === 'frame' ? 'oud' : 'harp'));
-    const v = (home && pal.calmv && pal.calmv[cur.v || 0]) || pal.calm;
+    const v = (home && pal.calmv && pal.calmv[cur.v || 0]) || (G.zone && section === 'roam' && (DISTRICTS[G.zone] || {})[district]) || pal.calm;
+    if (section === 'trail' && inBar % 8 === 0) spic(t, nf(12), sd * 1.5, 0.03, true);   // (somebody is out there: a slow step under it)
     for (const L of S.lead) if (L[0] - off === ls) (INSTR[v] || INSTR.flute)(t, nf(L[1]), sd * L[2] * 1.04, home ? 0.032 : 0.045);
   }
   // on the way in by ship: short low strings in eighths and a drum on the beat, on the root, so the hero's theme can ride over it
@@ -486,6 +516,53 @@ export const MUSIC = (function(){
     if (inBar % 2 === 0) spic(t, nf(inBar % 8 === 6 ? 19 : 12), sd * 1.4, inBar % 4 ? 0.013 : 0.02, true);
     if (inBar === 0 || inBar === 6 || inBar === 8) taiko(t, inBar ? 0.16 : 0.25);
     if (inBar === 0) for (const c of [24, 31]) horn(t, nf(c), sd * 12, 0.009);
+  }
+  /* SNEAKING (SNEAK). heat is the alarm meter, eased: at rest a clock and a held note; seen from the corner of an eye, a
+     bowed pulse and a tremble a half step wide; nearly caught, the clock doubles, a drum like a heartbeat, a riser each bar */
+  function sneakStep(t, ls, bar, inBar, sd){
+    heat += (drive.urgency - heat) * 0.12;
+    const h = heat, bs = SNEAK.bass[bar], ck = SNEAK.clock[bar >> 1];
+    if (inBar === 0){
+      strings(t, nf(bs), barDur() * 1.05, 0.02, 420); voice(t, nf(bs - 12), barDur() * 1.05, { type: 'sine', gain: 0.045, attack: 0.5, filter: 260 });
+      if (bar % 2 === 0) strings(t, nf(31), barDur() * 2, 0.006 + h * 0.006, 1500, true);
+      if (h > 0.12){ trem(t, nf(36), barDur(), 0.007 + h * 0.016); trem(t, nf(37), barDur(), 0.005 + h * 0.014); }
+      if (h > 0.7) riser(t, barDur() * 0.96, 0.03 + h * 0.03);
+    }
+    const every = h > 0.5 ? 2 : 4;
+    if (inBar % every === 0) pluck(t, nf(ck[(inBar / every) & 1]), sd, (inBar % 8 === 0 ? 0.04 : 0.024) + h * 0.012, 'pizz');
+    if (h > 0.12 && inBar % 2 === 0) spic(t, nf(bs + 12 + (inBar === 14 ? 1 : 0)), sd * 1.1, 0.014 + h * 0.03, true);
+    if (h > 0.45 && (inBar === 0 || inBar === 3)) taiko(t, (inBar ? 0.2 : 0.34) * (0.6 + h * 0.6));
+    if (h < 0.5) for (const L of SNEAK.leads[phr % SNEAK.leads.length]) if (L[0] === ls) INSTR.reed(t, nf(L[1]), sd * L[2] * 1.05, 0.036);
+  }
+  /* THE LIGHT HAND: the hero's theme on a harp or plucked strings and one woodwind, a phrase of tune and a phrase without.
+     The training grounds (a brushed snare and a walking bass come in with somebody to practise on), and the title's pages,
+     where you read and dress a hero rather than set out */
+  const LIGHT_ARP = [0, R, 1, R, 2, R, 3, R, 2, R, 1, R, 2, R, 1, R];
+  function lightStep(t, ls, bar, inBar, sd){
+    const T = THEMES[heroKey], S = cur.part === 'b' && T.b ? T.b : T, P = S.prog[bar], menu = palName === 'menu', busy = !menu && (state === 'combat' || state === 'heavy');
+    if (inBar === 0){
+      for (const c of P.chord) strings(t, nf(c), barDur() * 1.05, menu ? 0.016 : 0.01, 1100);
+      strings(t, nf(P.bass), barDur() * 1.05, 0.014, 600);
+      if (menu) voice(t, nf(P.bass - 12), barDur(), { type: 'sine', gain: 0.03, attack: 0.4, filter: 300 });
+    }
+    const ai = LIGHT_ARP[inBar];
+    if (ai !== R && (menu || busy || inBar % 4 === 0)) pluck(t, nf((ai === 3 ? P.chord[0] + 12 : P.chord[ai]) + 12), sd * 2, (menu ? 0.022 : 0.026) + (inBar % 8 ? 0 : 0.008), menu ? 'harp' : 'pizz');
+    if (!menu && (busy ? inBar % 4 === 0 : inBar === 0)) pluck(t, nf(P.bass + (inBar === 8 ? 19 : 12)), sd * 2, 0.045, 'pizz');
+    if (busy && ORCH.ready && DRILL[inBar]) ORCH.note('snare', t, 73.4, 0.3, 0.035 * DRILL[inBar]);
+    if (busy && inBar === 0) frame(t, 0.3);
+    if (cur.part !== 'r') for (const L of S.lead) if (L[0] === ls) INSTR[menu ? T.calm : phr % 4 ? 'reed' : 'flute'](t, nf(L[1]), sd * L[2] * 1.02, menu ? 0.036 : 0.032);
+  }
+  // badly hurt: what's left when everything loud has gone. A pedal, a tremble, one drum, and the hero's own tune still there
+  function brinkStep(t, ls, bar, inBar, sd){
+    const P = LAMENT[bar];
+    if (inBar === 0){
+      strings(t, nf(P.bass), barDur() * 1.05, 0.026, 600); voice(t, nf(P.bass - 12), barDur(), { type: 'sine', gain: 0.07, attack: 0.2, filter: 300 });
+      trem(t, nf(P.chord[0] + 24), barDur(), 0.016); trem(t, nf(P.chord[1] + 12), barDur(), 0.012);
+      taiko(t, 0.5); if (bar % 2 === 0) timpani(t, nf(P.bass + 12), 0.16);
+    }
+    if (inBar % 2 === 0) spic(t, nf(12 + (inBar % 8 === 6 ? 7 : 0)), sd * 1.3, inBar % 8 ? 0.024 : 0.04, true);
+    const off = (cur.half - 1) * 32, slow = ls >> 1;   // (half speed: half the tune to a phrase)
+    if (ls % 2 === 0) for (const L of lamentOf(heroKey)) if (L[0] - off === slow) INSTR.cello(t, nf(L[1] + 12), sd * L[2] * 2.05, 0.085);
   }
   // foes about, none on you yet: a low bowed pulse, a held rub in the high strings, a drum every other bar
   function stalkStep(t, ls, bar, inBar, sd){
@@ -529,7 +606,10 @@ export const MUSIC = (function(){
     const I = Math.min(1, intensity * (cur.k || 1));
     const ls = step % 64, bar = (ls / 16) | 0, inBar = ls % 16, sd = stepDur();
     if (film && t < ship) flight(t, inBar, sd);
-    if (section === 'roam' || section === 'home') return quietStep(t, ls, bar, inBar, sd);
+    if (section === 'light') return lightStep(t, ls, bar, inBar, sd);
+    if (section === 'sneak') return sneakStep(t, ls, bar, inBar, sd);
+    if (section === 'brink') return brinkStep(t, ls, bar, inBar, sd);
+    if (section === 'roam' || section === 'home' || section === 'trail') return quietStep(t, ls, bar, inBar, sd);
     if (section === 'stalk') return stalkStep(t, ls, bar, inBar, sd);
     if (section === 'duel') return duelStep(t, ls, bar, inBar, sd);
     const theme = THEMES[heroKey], heroic = section === 'hero' || section === 'coda', full = grown(), HK = HERO_KIT[heroKey], tense = section === 'tense', C = liveCue();
@@ -557,6 +637,7 @@ export const MUSIC = (function(){
       if (I > 0.4 || (heroic && I > 0.12) || (film && bar === 0)) timpani(t, nf(P.bass + 12), 0.06 + I * 0.2);
       if ((ls === 0 && I > 0.68) || (entered && I > 0.4)) crash(t, 0.04 + I * 0.05);   // the top of each phrase, and a new section
       entered = false;
+      if (V && V.bell && !film){ metal(t, 0.045, nf(12)); if (bar % 2 === 0) boom(t, 0.2); }   // the bell over Kharel's tomb
       if (pal.kit === 'toll' && I > 0.2) metal(t, 0.03 + I * 0.03, nf(P.bass + 12));   // Exegol's bell tolls each bar
       if (pal.kit === 'taiko' && I > 0.5 && bar === 0) metal(t, 0.02, nf(24));
       if (C && C.riser && drive.focus) riser(t, bd * 0.96, 0.03 + I * 0.03);
@@ -566,7 +647,7 @@ export const MUSIC = (function(){
     if (I > 0.3 && b){ const s = b === 2 ? 12 : b === 5 ? 7 : 0;
       bassNote(t, nf(P.bass + s), sd * (pal.kit === 'toll' ? 6 : 1.7), 0.06 + I * 0.06, pal.kit === 'taiko'); }
     // ostinato: the cue's, or the world's own arpeggio with galloping cellos under it once the fight is heavy
-    const ost = (C && C.ost) || 'arp';
+    const ost = (C && C.ost) || pal.ost || 'arp';
     ostinato(ost, t, P, inBar, I, sd);
     if (ost === 'arp' && I > 0.8) ostinato('gallop', t, P, inBar, I, sd, true);
     // drums
@@ -581,6 +662,8 @@ export const MUSIC = (function(){
     // a fill into the top of the loop: the kit, with a timpani roll building under it
     if (I > 0.6 && bar === 3 && inBar >= 12){ const k = pal.kit === 'frame' ? frame : taiko; k(t, 0.25 + (inBar - 12) * 0.08);
       if (inBar === 12) timpRoll(t, nf(P.bass + 12), sd * 4, 0.05 + I * 0.08); }
+    // where a tune leans (TUNES.acc)
+    if (tune && I > 0.5 && pal.acc.includes(inBar)){ for (const c of [0, 7]) lowBrass(t, nf(P.bass + c + 12), sd * 1.6, 0.012 + I * 0.012); if (I > 0.7) taiko(t, 0.12 + I * 0.14); }
     // boss: low brass stabs on the chord
     if (I > 0.9 && (bar === 0 || bar === 2) && (inBar === 0 || inBar === 6 || inBar === 12))
       for (const c of P.chord) soon(() => lowBrass(t, nf(c), sd * (inBar === 12 ? 3 : 2), 0.02));
@@ -597,7 +680,7 @@ export const MUSIC = (function(){
       if (state === 'boss' && !film && EP.phase >= 3 && I > 0.55) soon(() => choir(t, f, d * 0.95, 0.01 + EP.lv * 0.005, 'ah', 0.05));   // phase III: sopranos on the tune
       if (cur.up && I > 0.5 && !(heroic && full < 2)) soon(() => strings(t, f * 2, d, 0.016 + I * 0.012, 3200, true));   // the violins take it up
       if (I < 0.32) INSTR[M.calm || pal.calm](t, f, d, 0.05);
-      else if (V && I > 0.55) BIG[V.big](t, f, d);
+      else if ((V || tune && pal.big) && I > 0.55) BIG[V ? V.big : pal.big](t, f, d);
       else if (I > 0.82 || (heroic && I > 0.5 && full > 1)){ horn(t, f / 2, d * 0.94, 0.03); trumpet(t, f, d * 0.88, 0.02); }
       else if (I > 0.55 || heroic) horn(t, f / 2, d * 0.94, 0.026);
     }
@@ -657,11 +740,18 @@ export const MUSIC = (function(){
       if (bus && lifted !== (w === 'menu')) setLevel(lifted ? 0.12 : 0.6); },   // a world with no palette of its own marches to the refuge's
     // a story-mission objective steering the score (see CUES); null when the mission ends
     setCue(name, d){
+      const was = cueName;
       cueName = name ? (CUES[name] ? name : 'battle') : null; cue = cueName && CUES[cueName];
       drive.urgency = (d && d.urgency) || 0; drive.danger = !!(d && d.danger); drive.focus = !!(d && d.focus);
-    },
+      if (was === 'sneak' && drive.danger) this.alarmSting(); },
+    // (the wire for it: a co-op guest's score follows the host's objective, game/mission.js missionSnap)
+    cueSnap(){ return cueName ? [cueName, Math.round(drive.urgency * 100) / 100, (drive.danger ? 1 : 0) + (drive.focus ? 2 : 0)] : 0; },
+    cueSync(m){ if (m) this.setCue(m[0], { urgency: m[1], danger: m[2] & 1, focus: m[2] & 2 }); else if (m === 0) this.setCue(null); },
+    // once a frame, from whoever knows: the bounty in hand ('trail' its clues, 'hunt' the target found, null), the district
+    // of the open zone, how much of the hero's health is left (0..1)
+    setHunt(k){ hunt = k || null; }, setDistrict(id){ district = id; }, setHurt(k){ hurt = k; },
     setState(s){ if (s === state) return; prevState = state; state = s;
-      if (s !== 'lull' && QUIET.has(section) && !REST[s]) step = Math.ceil(step / 16) * 16;   // out of the quiet on the next bar, whatever phrase it was in
+      if (s !== 'lull' && section !== 'sneak' && QUIET.has(section) && !REST[s]) step = Math.ceil(step / 16) * 16;   // out of the quiet on the next bar, whatever phrase it was in
       if (s === 'boss' && prevState !== 'boss') this.bossSting();
       else if (s === 'victory') this.victorySting();
       else if (s === 'dead') this.deathSting();
@@ -752,6 +842,11 @@ export const MUSIC = (function(){
     ending(kind){ coda = kind || null; if (coda){ phr = -1; step = Math.ceil(step / 16) * 16; } },
 
     /* ---------- stings ---------- */
+    // seen: the clock stops, and the brass land a tritone on a fresh bar with the fight right behind it
+    alarmSting(){ dangerLv = 1; if (!this.ok()) return;
+      const t = AC().currentTime + 0.02; step = Math.ceil(step / 16) * 16; restUntil = t + 0.55; intensity = Math.max(intensity, 0.7);
+      swell(t, 0.08, 0.5); boom(t, 0.4); timpRoll(t, nf(12), 0.5, 0.16);
+      for (const c of [0, 6, 13]) lowBrass(t, nf(c + 12), 0.5, 0.032); trumpet(t, nf(30), 0.45, 0.02); trumpet(t, nf(31), 0.45, 0.016); },
     bossSting(){ if (!this.ok()) return; const t = AC().currentTime;
       timpRoll(t, nf(12), 0.5, 0.2); swell(t, 0.12, 0.5); crash(t + 0.5, 0.12);
       for (const c of [0, 7, 12]) lowBrass(t + 0.5, nf(c + 12), 1.6, 0.045);
@@ -789,7 +884,7 @@ export const MUSIC = (function(){
       strings(t + 0.6, nf(13), 2.0, 0.05, 1000);
       choir(t, nf(24), 2.6, 0.03); timpani(t, nf(12), 0.25); },
 
-    debug(){ return { state, target, epic: { lv: +EP.lv.toFixed(2), phase: EP.phase, surge: +EP.surge.toFixed(2) }, intensity: +intensity.toFixed(3), palette: palName, section, phrase: phr, part: cur.part, key: keyShift, grown: grown(), cue: cueName, villain, film: film && { ...film }, dip, resting: !!restUntil, drive: { ...drive },
+    debug(){ return { state, target, epic: { lv: +EP.lv.toFixed(2), phase: EP.phase, surge: +EP.surge.toFixed(2) }, intensity: +intensity.toFixed(3), palette: palName, section, tune, brink, heat: +heat.toFixed(2), hunt, phrase: phr, part: cur.part, key: keyShift, grown: grown(), cue: cueName, villain, film: film && { ...film }, dip, resting: !!restUntil, drive: { ...drive },
       danger: +dangerLv.toFixed(2), bpm: Math.round(pal.bpm * bpmMul), hero: heroKey, started, enabled, step,
       ctxState: AC() ? AC().state : 'none', ctxTime: AC() ? +AC().currentTime.toFixed(2) : 0 }; },
     updateState(){ if (!started) return;
@@ -798,9 +893,10 @@ export const MUSIC = (function(){
       else if (G.mode === 'dead') s = 'dead';
       else if (G.mode !== 'play') s = 'menu';
       else if (bossUp()) s = 'boss';
-      else { let warb = false, host = 0, near = 1e9, foe = null; const pp = player.group && player.group.position;
-        for (const e of enemies){ if (e.dead || (e.t.beast && !e.riled) || e.converted) continue; host++; foe = e; if (e.warbringer) warb = true;
+      else { let warb = false, host = 0, beasts = 0, near = 1e9, foe = null; const pp = player.group && player.group.position;
+        for (const e of enemies){ if (e.dead || (e.t.beast && !e.riled) || e.converted) continue; host++; foe = e; if (e.t.beast) beasts++; if (e.warbringer) warb = true;
           near = Math.min(near, e.group && pp ? Math.hypot(e.group.position.x - pp.x, e.group.position.z - pp.z) : 0); }
+        wild = host > 0 && beasts === host;
         if (!host) engaged = false; else if (near < STALK || cue) engaged = true;
         const spar = !!(G.duel && G.duel.pvp && G.duel.phase === 'fight');   // two players crossing blades (game/duel-mode.js)
         const one = spar || (host === 1 && !!foe.dp && near < STALK * 1.6);
@@ -810,13 +906,21 @@ export const MUSIC = (function(){
       // a real fight just ended (a few seconds of one, not a stray scout): close it on a chord
       const FT = f => f === 'combat' || f === 'heavy' || f === 'duel', now = AC().currentTime;
       if (FT(s) && !FT(state)) fightT = now;
-      if (s === 'lull' && FT(state) && G.mode === 'play' && now - fightT > 5) this.endFight();
+      // (survival's few seconds between waves are no ending: the tune carries on, thinner)
+      if (s === 'lull' && FT(state) && G.mode === 'play' && !G.endless && now - fightT > 5) this.endFight();
+      // badly hurt: in under a quarter, out again only well clear of it, and never for less than a few seconds
+      if (brink ? (hurt > 0.4 && now - brinkT > 5) || !FT(s) : hurt < 0.25 && FT(s)){ brink = !brink; brinkT = now; }
+      // a page over the title (the armory, the forms, the missions, dressing a hero): the score steps back while you read
+      if (s === 'menu' && want === 'menu'){ if (now - deskT > 0.4 || now < deskT){ deskT = now; const on = !!document.querySelector(PAGES); desk = on ? desk + 1 : 0; } } else desk = 0;
       if (coda && ((s !== 'victory' && state === 'victory') || s === 'menu' || s === 'dead')) coda = null;
       this.setState(s);
-      let t = s === 'menu' && want === 'menu' ? TITLE_I : BASE[s];
+      let t = s === 'menu' && want === 'menu' ? (desk > 2 ? 0.34 : TITLE_I) : BASE[s];
+      if (G.training && s !== 'boss') t = Math.min(t, 0.6);
+      if (brink && !G.training && (s === 'combat' || s === 'heavy')) t = Math.min(t, 0.6);
       if (s === 'duel') t += worn * 0.2;
       if (coda) t = phr < 2 ? BASE.victory : 0.74;   // it opens quietly and ends on the whole orchestra and choir
-      if (G.endless && (s === 'combat' || s === 'heavy')) t = Math.min(0.95, t + (G.endlessWave || 1) * 0.012);   // survival: each wave a little fuller
+      if (G.endless && !brink && (s === 'combat' || s === 'heavy')) t = Math.min(0.95, t - 0.08 + (G.endlessWave || 1) * 0.02);
+      if (G.endless && s === 'lull') t = 0.42;   // survival: each wave a little fuller
       const C = liveCue();
       if (C && s !== 'duel'){   // (a story duel has the duel's own music, whatever its cue asks)
         t = Math.max(t, C.floor + drive.urgency * 0.3 + (drive.focus ? 0.05 : 0) + (drive.danger ? 0.15 : 0));

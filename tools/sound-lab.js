@@ -73,10 +73,22 @@ const who = section('Hero'); for (const h of ['jedi', 'mando', 'trooper']) btn(w
 const sit = section('Situation');
 for (const [n, f] of [['nobody', () => foes(0)], ['far off', () => { foes(0); MUSIC.updateState(); foes(3, 60); }], ['fight', () => foes(4, 5)], ['big fight', () => foes(9, 5)], ['duel', () => foes(1, 4, true)],
   ['duel, foe worn down', () => { foes(1, 4, true); enemies[0].hp = 40; }], ['duel, nearly won', () => { foes(1, 4, true); enemies[0].hp = 15; }]]) btn(sit, n, at(f), true);
+// the kinds of moment with music of their own (data/score.js TUNES, SNEAK), as the game's own modes set them
+const kinds = section('Kinds of moment');
+const kind = f => at(() => { G.mission = G.endless = G.training = false; G.zone = null; MUSIC.setHunt(null); MUSIC.setCue(null); f(); });
+const cued = (c, d, n) => kind(() => { G.mission = true; foes(n, 5); MUSIC.setCue(c, d); });
+for (const [n, f] of [['none', kind(() => foes(0))], ['sneaking', cued('sneak', { urgency: 0, focus: true }, 3)], ['sneaking, half seen', cued('sneak', { urgency: 0.4, focus: true }, 3)],
+  ['sneaking, nearly caught', cued('sneak', { urgency: 0.85, focus: true }, 3)], ['the alarm', cued('infiltrate', { urgency: 1, danger: true }, 5)], ['chase', cued('chase', { urgency: 0.5 }, 3)],
+  ['walker', cued('walker', { urgency: 0.4 }, 5)], ['walker down', cued('walker', { urgency: 1 }, 5)], ['bounty clues', kind(() => { G.zone = 'jedha'; foes(0); MUSIC.setHunt('trail'); })],
+  ['bounty found', kind(() => { G.zone = 'jedha'; foes(4, 5); MUSIC.setHunt('hunt'); })], ['beasts', kind(() => { foes(3, 5); for (const e of enemies){ e.t = { beast: true }; e.riled = true; } })],
+  ['training', kind(() => { G.training = true; foes(0); })], ['training, sparring', kind(() => { G.training = true; foes(3, 5); })]]) btn(kinds, n, f, true);
+for (const w of [1, 5, 10, 20]) btn(kinds, 'survival, wave ' + w, kind(() => { G.endless = true; G.endlessWave = w; foes(4, 5); }), true);
+btn(kinds, 'survival, between waves', kind(() => { G.endless = true; G.endlessWave = 5; foes(0); }), true);
+toggle(kinds, 'badly hurt', on => { player.hp = on ? 12 : 100; });
 btn(sit, 'finisher hit', () => MUSIC.hit(1)); btn(sit, 'light ending', at(() => MUSIC.ending('light'))); btn(sit, 'hard ending', at(() => MUSIC.ending('dark')));
 const ep = section('Boss fight epic layer (pick a world first)');
 const fakeBoss = (id) => { shared.finale = { hp: 100, maxHp: 100, fin: { def: { id }, phase: 1 } }; };
-for (const [n, id] of [['Vexis', 'vexis'], ['Magistrate', 'magistrate'], ['Marshal', 'marshal']])
+for (const [n, id] of [['Vexis', 'vexis'], ['Magistrate', 'magistrate'], ['Marshal', 'marshal'], ['Kharel', 'kharel']])
   btn(ep, 'fight ' + n, () => { fakeBoss(id); MUSIC.setState('boss'); }, true);
 btn(ep, 'driven to a knee', () => MUSIC.bossBeat(2));
 btn(ep, 'phase II', () => { if (shared.finale) shared.finale.fin.phase = 2; MUSIC.bossPhase(2); });
@@ -84,7 +96,7 @@ btn(ep, 'phase III', () => { if (shared.finale) shared.finale.fin.phase = 3; MUS
 btn(ep, 'his fall', () => { MUSIC.bossFinish(); shared.finale = null; });
 const sc = section('Scenes (the cutscene bed, and the moments over it)');
 btn(sc, 'scene starts', () => MUSIC.sceneStart()); btn(sc, 'scene ends', () => MUSIC.sceneEnd(false));
-for (const n of ['VEXIS', 'MAGISTRATE', 'MARSHAL']) btn(sc, n.toLowerCase() + ' arrives', () => { MUSIC.sceneStart(); MUSIC.sceneTitle(true, n); });
+for (const n of ['VEXIS', 'MAGISTRATE', 'MARSHAL', 'KHAREL']) btn(sc, n.toLowerCase() + ' arrives', () => { MUSIC.sceneStart(); MUSIC.sceneTitle(true, n); });
 btn(sc, 'ship opening', () => { MUSIC.sceneStart(); MUSIC.shipIn(6.5, 2.5); }); btn(sc, 'boss down, second look', () => MUSIC.bossDown()); btn(sc, 'wipe', () => MUSIC.wipe(0.85));
 const st = section('Stings');
 for (const [n, f] of [['wave start', 'waveSting'], ['area cleared', 'clearSting'], ['unlock', 'unlockSting'], ['boss rises', 'bossSting'], ['victory', 'victorySting'], ['death', 'deathSting']])

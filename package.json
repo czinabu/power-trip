@@ -134,6 +134,7 @@
     "smoke:hub-stay": "node tools/smoke/hub-stay.mjs",
     "smoke:coop-welcome": "node tools/smoke/coop-welcome.mjs",
     "smoke:desktop": "node tools/smoke/desktop.mjs",
+    "smoke:score": "node tools/smoke/score.mjs",
     "smoke:zone": "node tools/smoke/zone.mjs",
     "smoke:zone-life": "node tools/smoke/zone-life.mjs",
     "smoke:zone-ruins": "node tools/smoke/zone-ruins.mjs",

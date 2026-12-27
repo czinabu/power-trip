@@ -358,7 +358,7 @@ export function walkerComing(o, frac, dt){
 /* ---------- the host: the objective kind (game/mission.js KINDS.walker) ---------- */
 export const WALKER_KIND = {
   cue: 'battle',
-  music: (o, s) => ({ urgency: W.P ? W.d / W.P.len : 0, danger: W.phase === 'march' && W.P && (W.P.len - W.d) / Math.max(0.3, W.v) < 15, focus: !!s.at }),
+  music: (o, s) => ({ cue: 'walker', urgency: W.phase === 'march' ? 0.4 + 0.15 * W.bound.toString(2).replace(/0/g, '').length : 1, danger: W.phase === 'march' && W.P && (W.P.len - W.d) / Math.max(0.3, W.v) < 15, focus: !!s.at }),
   begin(o, s){
     build(o, true); W.idx = API.index();
     const list = o.anchors || [{ leg: 0, style: 'seal' }, { leg: 1, style: 'sky' }, { leg: 3, style: 'line' }];

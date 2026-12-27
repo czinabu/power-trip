@@ -84,7 +84,7 @@ function step(run, dt){
   for (const s of run.st){
     if (s.done) continue;
     up++;
-    if (s.fly){ flying(s, dt); continue; }
+    if (s.fly){ for (let left = dt; left > 0 && !s.done; left -= 0.017) flying(s, Math.min(left, 0.017)); continue; }   // (in small steps: a long frame would carry it past whoever it's meant for)
     if (run.t >= s.at && !s.out) tear(run, s);
     if (!s.shake && run.t > s.go - PATH.drop) s.shake = run.t;
     if (run.t >= s.go && !s.gone){ s.gone = true; s.from = s.y; drop(s); }   // nothing holds it now
@@ -232,8 +232,13 @@ function sendAt(run, s, to, push, at = null){
   const N = push ? PATH.push : PATH.kick, v = V3(to.x - s.x, to.y + 0.4 - s.y, to.z - s.z);
   if (push && Math.hypot(v.x, v.z) < 3){ const f = fwd(); v.x = f.x * 6; v.z = f.z * 6; }   // (never into the floor at his own feet)
   if (at){   // out to one side of him and up, and round onto them: straight ahead he'd hide it from you
-    F.arc = -F.arc;
-    const a = N.wide * F.arc * clamp(Math.hypot(v.x, v.z) / 8 - 0.4, 0, 1), c = Math.cos(a), n = Math.sin(a), x = v.x;
+    // (on whichever side there's nothing in the way out there, turn about; straight at them if there's something on both)
+    const far = Math.hypot(v.x, v.z), free = (k) => {
+      const mx = s.x + v.x * 0.45 - v.z * 0.3 * k, mz = s.z + v.z * 0.45 + v.x * 0.3 * k, y = s.y - 0.4, ey = to.y;
+      return !sweepSolids(s.x, y, s.z, mx, y, mz, 0.9, true) && !sweepSolids(mx, y, mz, s.x + v.x, ey, s.z + v.z, 0.7, true);
+    }, arc = [-F.arc, F.arc].find(free) || 0;
+    if (arc) F.arc = arc;
+    const a = N.wide * arc * clamp(far / 8 - 0.4, 0, 1), c = Math.cos(a), n = Math.sin(a), x = v.x;
     v.x = x * c - v.z * n; v.z = x * n + v.z * c; v.y = Math.max(v.y, 0) + Math.abs(n) * 3;
   }
   v.setLength(N.speed);

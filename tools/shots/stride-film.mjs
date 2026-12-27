@@ -28,6 +28,7 @@ const CASES = {
   diag:   [1.2, [[0.1, '+w'], [0.1, '+d']], 0, ['alt']],
   backpedal: [1.4, [[0.1, '+s'], [1.1, '-s']], 0, ['alt']],
   idle:   [2.0, []],                                                       // stood still (VIEW=front to see him from ahead; CALM=1 out of a fight)
+  block:  [1.6, [[0.4, 'rmb'], [1.1, 'rmb-']]],                            // the guard raised out of the idle, and let down
   jump:   [1.4, [[0.1, '+ '], [0.15, '- ']]],
   runjump: [1.6, [[0.2, '+ '], [0.25, '- ']], 0.9, ['+w']],
   slide:  [1.5, [[0.1, 'slide']], 1.0, ['+w']],
@@ -82,6 +83,7 @@ function install({ hero, HZ, form, gun, lit, grip, calm, front }){
     if (w === 'alt') GAME.keys['alt'] = true;
     else if (w === 'walk'){ p.walking = true; p.sprintOn = false; key('w', true); }
     else if (w === 'slide'){ const k = hero === 'jedi' ? 'Control' : 'c'; key(k, true); taps.push([4, () => key(k, false)]); }
+    else if (w.startsWith('rmb')) document.dispatchEvent(new MouseEvent(w === 'rmb' ? 'mousedown' : 'mouseup', { button: 2, bubbles: true }));
     else if (w.startsWith('yaw:')) yaw = +w.slice(4);
     else key(w.slice(1), w[0] === '+');
   };

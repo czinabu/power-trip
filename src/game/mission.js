@@ -55,7 +55,7 @@ import { chapterAt, askChoice } from './campaign.js';
 import { sideChoice, sideChoiceDue } from './alignment.js';
 import { SIDE_BY_ID } from '../data/side-quests.js';
 import { ALLY_COLOR, addFriendRing, updateFriendRing, makeFriendTag } from '../fx/friend.js';
-import { spawnSquad, addSquadmate, noteGuests, squadIn, squadStanding, allies, regroupSquad } from '../allies/squad.js';
+import { spawnSquad, addSquadmate, noteGuests, squadAides, squadIn, squadStanding, allies, regroupSquad } from '../allies/squad.js';
 import { SQUAD } from '../data/allies.js';
 import { collideSolids } from '../world/collision.js';
 import { players, targetable } from '../player/players.js';
@@ -108,6 +108,7 @@ import { payoffBegin } from './payoff.js';
 import { FRONT_KIND, bindFront, setupFront, updateFront, clearFront, postFront, frontFrac, frontSkip, frontSnap, frontSync, frontSpot } from './front.js';
 import { routePlan } from '../world/routes.js';
 import { chapterCharge } from '../ui/assignments-ui.js';
+import { makeGuardian, stepGuardian, dropGuardian, guardianWire } from '../allies/guardian.js';
 
 const RED = 0xff4a3a, GREEN = 0x7bffae;
 const M = { on: false, def: null, i: 0, o: null, s: null, markers: [], props: [], fx: [], panelT: 0, waitT: 0, endT: 0, won: false, over: false,
@@ -172,7 +173,8 @@ export function startMission(id = 'refuge', fromObjective = 0, guest = false, op
   // a STRIKE TEAM mission: the squad forms up beside the hero (allies/squad.js), and the wider battle rages past the walls
   if (def.squad) spawnSquad(def.squadCap ? Math.max(0, def.squadCap - allies.length) : def.squad, st);   // (a capped squad counts the trooper's own, already called in)
   // a story's guest fighters for the chapter (the Jedi's Jakku: the Mandalorian after the same cores), beside the squad
-  if (ch && ch.guests) ch.guests.forEach((d, i) => addSquadmate(st && { x: st[0] + (i % 2 ? 2.2 : -2.2), z: st[1] - 1.5 }, { def: d, cap: 99 }));
+  // (one who `leaves` part-way is not back for a retry past that: game/onset.js sees them off)
+  if (ch && ch.guests) ch.guests.filter(d => !(ch.leaves && ch.leaves.who === d.name && fromObjective >= ch.leaves.at)).forEach((d, i) => addSquadmate(st && { x: st[0] + (i % 2 ? 2.2 : -2.2), z: st[1] - 1.5 }, { def: d, cap: 99 }));
   if (def.battle) startBattleFx(isMando() ? 0xffa040 : 0x4aa8ff);
   // retrying past the evacuation: the transport has already gone
   if (def.objectives.slice(0, fromObjective).some(o => o.kind === 'hold' && o.evacuees)) shipGone();
@@ -214,7 +216,7 @@ function clearMission(){
   for (const m of M.markers) removeMarker(m);
   M.markers = [];
   for (const p of M.props) scene.remove(p);
-  M.props = []; M.fx = []; M.quarry = null; M.vip = null; M.guest = false; M.net = null; M.begun = -1; M.pn = null; M.pnSeen = undefined; M.gk = null; M.over = false;
+  M.props = []; M.fx = []; M.quarry = null; dropVip(); M.guest = false; M.net = null; M.begun = -1; M.pn = null; M.pnSeen = undefined; M.gk = null; M.over = false;
   CIV.list.length = 0; CIV.onAim = null;
   clearLanes();
   endTwist(true);
@@ -645,7 +647,7 @@ const KINDS = {
         if (a.fired || s.d < a.d) continue;
         a.fired = true;
         if (hostilesAlive() + G.spawnQueue.length > 10) continue;
-        send(a.group, a.from || o.from);
+        send(squadAides() ? { ...a.group, grunt: (a.group.grunt || 0) + 1, blaster: (a.group.blaster || 0) + 1 } : a.group, a.from || o.from);   // (two more of them where a master fights beside you: data/allies.js `elder`)
         showBanner('', o.ambushLine || 'TROOPS MOVING ON THE ' + (v.def.kicker || v.def.name), 1.4);
       }
       if (o.trickle && trickles(o, s, dt)) send(o.trickle.group, o.from, s.pace);
@@ -1551,12 +1553,13 @@ function leadHero(P){
 }
 const tagY = d => (d.vehicle ? 3.0 : 2.3) * (d.scale || 1);   // how high its marker floats: over its head, or its roof
 function buildVip(d){
-  const g = d.vehicle ? buildCrawler(d) : d.kids ? buildKids(d)
+  const W = d.guardian ? makeGuardian(d.name, 0, 0, 0) : null;   // (a Jedi who fights all the way: allies/guardian.js)
+  const g = W ? W.group : d.vehicle ? buildCrawler(d) : d.kids ? buildKids(d)
           : buildEnemyMesh({ model: d.model, color: d.color, eye: d.eye, cloth: d.cloth, scale: d.scale || 1 }, d.person ? { person: d.person } : { seed: 3 });   // (a named escort wears its own look: data/foe-looks.js)
   const tag = makeFriendTag(1.2); addFriendRing(g);
   if (d.ward) carryWard(g, d.ward);
   scene.add(g, tag); M.props.push(g, tag);
-  M.vip = { g, tag, def: d, hp: d.hp, maxHp: d.hp };
+  M.vip = { g, tag, def: d, hp: d.hp, maxHp: d.hp, guard: W, face: 0 };
   shared.walking = d.model === 'b1' ? M.vip : null;   // (a droid talks to itself the whole way: audio/voices.js)
   return M.vip;
 }
@@ -1587,6 +1590,7 @@ function walkKids(g, dt){
 }
 // the escort's walk, each frame: a person's legs, a crawler's treads
 function animVip(v, g, dt){
+  if (v.guard) return;   // (on her feet every frame, walking or not: stepVipGuard)
   if (g.userData.roll){ g.userData.roll(dt); return; }
   if (g.userData.kids){ walkKids(g, dt); return; }
   updateLegs(v, g, dt, 'ground'); updateUpper(v, g, dt, null);
@@ -1602,6 +1606,12 @@ function carryWard(g, col){
   stone.onBeforeRender = () => { stone.rotation.y = G.gt * 1.6; halo.scale.setScalar(1 + Math.sin(G.gt * 3) * 0.12); };
   g.add(w);
 }
+// an escort who fights (escort `guardian`), every frame of the mission: on her walk, and after it too, holding the ground she reached
+function stepVipGuard(dt, act){
+  const v = M.vip;
+  if (v && v.guard && v.g.visible !== false) stepGuardian(v.guard, dt, v.face, M.guest, act);
+}
+function dropVip(){ if (M.vip && M.vip.guard) dropGuardian(M.vip.guard); M.vip = null; }
 function placeVip(fromObjective){
   const d = heroKey(M.def.escort), { g, tag } = buildVip(d);
   // it stands where its walk picks up: the start of the first escort leg from here on, or the end of the last one before
@@ -1610,7 +1620,7 @@ function placeVip(fromObjective){
   const at = next ? next.path[0] : prev ? prev.path[prev.path.length - 1] : (M.def.start || [0, 0]);
   g.position.set(at[0], 0, at[1]);
   const [ax, az] = next ? next.path[0] : at, [bx, bz] = next ? next.path[1] : [at[0], at[1] - 1];
-  g.rotation.y = Math.atan2(bx - ax, bz - az);
+  g.rotation.y = M.vip.face = Math.atan2(bx - ax, bz - az);
   tag.position.set(at[0], tagY(d), at[1]);
 }
 // move the escort s.d along its leg (spd m/s for dt seconds; dt 0 just places it), sliding off any cover in the way
@@ -1630,7 +1640,8 @@ function walkVip(s, dt, spd = 0, rdt = dt){
   else if (v.off){ want.x += v.off.x; want.z += v.off.z; }
   const dir = Math.atan2(b[0] - a[0], b[1] - a[1]);
   g.position.set(want.x, 0, want.z);
-  g.rotation.y += Math.atan2(Math.sin(dir - g.rotation.y), Math.cos(dir - g.rotation.y)) * Math.min(1, (rdt || 1) * 8);
+  if (v.guard) v.face = dir;
+  else g.rotation.y += Math.atan2(Math.sin(dir - g.rotation.y), Math.cos(dir - g.rotation.y)) * Math.min(1, (rdt || 1) * 8);
   animVip(v, g, rdt);
   v.tag.position.set(g.position.x, tagY(v.def) + Math.sin(G.gt * 5) * 0.1, g.position.z);
 }
@@ -1884,7 +1895,8 @@ function listCivilians(){
   CIV.list.length = 0;
   if (M.o && M.o.kind === 'hold' && M.s && M.s.kids) for (const k of M.s.kids) CIV.list.push(k);
   if (M.vip && M.vip.g.visible !== false){
-    if (!M.vipCiv || M.vipCiv.m !== M.vip.g) M.vipCiv = { m: M.vip.g, r: 0.45 * (M.vip.def.scale || 1), h: 2.2 * (M.vip.def.scale || 1) };   // (room only: its own fire rules are the escort's)
+    if (M.vip.guard) M.vipCiv = M.vip.guard.civ;   // (...but for a Jedi: a bolt that reaches her meets her blade)
+    else if (!M.vipCiv || M.vipCiv.m !== M.vip.g) M.vipCiv = { m: M.vip.g, r: 0.45 * (M.vip.def.scale || 1), h: 2.2 * (M.vip.def.scale || 1) };   // (room only: its own fire rules are the escort's)
     CIV.list.push(M.vipCiv);
   }
 }
@@ -1896,6 +1908,7 @@ function updateMissionHost(dt){
   updateBattleFx(dt);
   twistCtx.frac = Math.min(1, objectiveFrac(M.o, M.s));
   updateTwist(dt, twistCtx);
+  stepVipGuard(dt);
   walkerComing(M.def.objectives[M.o ? M.i + 1 : M.i], M.o ? twistCtx.frac : 1, dt);
   updateJourney(dt, M.o || M.def.objectives[M.i]);
   updateEndings(dt, M.o || M.def.objectives[M.i]);
@@ -2056,7 +2069,7 @@ export function missionSnap(){
     mk: M.markers.map(m => [m.userData.con ? 1 : 0, r2(m.position.x), r2(m.position.z), r2(m.userData.r || 1), m.userData.ring.material.color.getHex(),
                             m.userData.beam.visible ? 1 : 0, m.visible ? 1 : 0, r2(m.userData.yaw || 0), r2(m.position.y)]),
     q: q && !q.hidden ? [r2(q.g.position.x), r2(q.g.position.y), r2(q.g.position.z), r2(q.g.rotation.y), q.tag.visible ? 1 : 0, q.e ? q.e.nid : 0, q.e && q.e.legMode === 'air' ? 1 : 0] : null,
-    v: v ? [r2(v.g.position.x), r2(v.g.position.z), r2(v.g.rotation.y)] : null, ev: evacSnap(), ln: lanesSnap(), md: medalsMissed(), dr: doorsOpen(), rd: rideSnap(), pn: M.pn || undefined, tw: twistSnap(), inf: infiltrateSnap(), wk: walkerSnap(), jy: journeySnap(), en: endingSnap(), fr: frontSnap(), fd: findingSnap(), sn: snatchSnap(), tr: trailSnap(),
+    v: v ? [r2(v.g.position.x), r2(v.g.position.z), r2(v.guard ? v.face : v.g.rotation.y), v.guard ? guardianWire(v.guard) : undefined] : null, ev: evacSnap(), ln: lanesSnap(), md: medalsMissed(), dr: doorsOpen(), rd: rideSnap(), pn: M.pn || undefined, tw: twistSnap(), inf: infiltrateSnap(), wk: walkerSnap(), jy: journeySnap(), en: endingSnap(), fr: frontSnap(), fd: findingSnap(), sn: snatchSnap(), tr: trailSnap(),
     sw: M.o && M.o.kind === 'duel' && M.s && M.s.scar && M.s.foe && !M.s.foe.dead ? [M.s.foe.nid, M.s.scar.fx, M.s.scar.n] : undefined };   // a wounded duel foe: the guest wears and trails it too
 }
 // the hold's line as the guest draws it: per evacuee, how far along, pushed aside how far, and down which way (99: up)
@@ -2091,7 +2104,7 @@ export function coopMissionSync(ms){
     for (const m of M.markers) removeMarker(m);
     M.markers = [];
     for (const p of M.props) scene.remove(p);
-    M.props = []; M.quarry = null; M.vip = null; M.gk = null; M.begun = -1; M.i = -1; M.run = ms.run; M.told = -1;
+    M.props = []; M.quarry = null; dropVip(); M.gk = null; M.begun = -1; M.i = -1; M.run = ms.run; M.told = -1;
     clearLanes();
     endTwist(true);
     endInfiltrate();
@@ -2191,9 +2204,10 @@ function updateMissionGuest(dt){
   }
   if (M.vip && ms.v){
     const v = M.vip, g = v.g, w = ms.v;
-    g.position.x += (w[0] - g.position.x) * k; g.position.z += (w[1] - g.position.z) * k; g.rotation.y += ang(g.rotation.y, w[2]) * k;
+    g.position.x += (w[0] - g.position.x) * k; g.position.z += (w[1] - g.position.z) * k; if (v.guard) v.face = w[2]; else g.rotation.y += ang(g.rotation.y, w[2]) * k;
     v.tag.position.set(g.position.x, tagY(v.def) + Math.sin(G.gt * 5) * 0.1, g.position.z);
     animVip(v, g, dt);
+    stepVipGuard(dt, w[3]);
   }
 }
 // the host finished the mission: this browser's ends too

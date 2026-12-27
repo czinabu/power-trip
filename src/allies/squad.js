@@ -94,7 +94,8 @@ export const squadStanding = () => allies.filter(standing).length;
 const allyTag = (a) => a.badge || (a.spec && a.spec.tag) || a.def.tag || '';   // (badge: the apprentice's, allies/apprentice.js)
 // every squadmate on its feet (and at least one of them): a survival wave cleared so counts for the armory locker
 export const squadAllStanding = () => allies.length > 0 && allies.every(standing);
-export const squadIn = (x, z, r) => allies.filter(a => standing(a) && !(a.dazeT > G.gt) && !(a.turnT > G.gt) && Math.hypot(a.group.position.x - x, a.group.position.z - z) < r).length;
+export const squadAides = () => allies.filter(a => a.def.aide && standing(a)).length;   // a story's guest in a mission built for you alone (data/campaign-jedi.js guests `aide`)
+export const squadIn = (x, z, r) => allies.filter(a => standing(a) && !a.def.aide && !(a.dazeT > G.gt) && !(a.turnT > G.gt) && Math.hypot(a.group.position.x - x, a.group.position.z - z) < r).length;
 
 /* ============================================================
    CALLING THEM IN
@@ -1813,7 +1814,9 @@ export function updateSquadHud(){
 }
 
 // the hero can only go down (rather than fall) with someone standing to come for them (game/revive.js)
-addHeroReviver(() => allies.some(standing));
+// (an `aide`, a story's guest in a mission built for you alone, fights beside you, but neither gives you that second chance
+// nor holds a zone in your place: squadIn above)
+addHeroReviver(() => allies.some(a => standing(a) && !a.def.aide));
 // THE SQUAD HOLDS BACK while the hero goes in quietly (the infiltrate objective: game/infiltrate.js), and follows again
 // after. No order is given (no points spent, no banner): they just wait where they stand
 export function squadHoldBack(on){

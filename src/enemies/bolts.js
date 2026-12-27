@@ -373,7 +373,7 @@ export function updateBolts(dt){
           if (b.marked) setOff(e, b.dir, b);   // SET OFF: the trooper's clones on the foe he put them on (player/trooper/setups.js)
           if (b.guard && !e.dead && isGuarding(e)) guardImpact(e, b.guard);   // a flanker wears its guard down (data/trooper.js flank)
           markHit(e.group, b.mesh.position, b.dir, 'scorch');   // the bolt leaves its scorch (enemies/scars.js)
-          if (b.src && b.src.group && !e.dead){ e.avenge = b.src; e.avengeT = G.gt + SQUAD.avengeFor; e.allyCheck = 0; }   // the trooper it hit may turn on whoever shot it (allies/squad.js foeAllyTarget)
+          if (b.src && b.src.group && !b.src.guardian && !e.dead){ e.avenge = b.src; e.avengeT = G.gt + SQUAD.avengeFor; e.allyCheck = 0; }   // the trooper it hit may turn on whoever shot it (allies/squad.js foeAllyTarget)
           boltImpact(b.mesh.position, b.mesh.material.color.getHex(), b.dir);
         } else if (!deflectPlayerBolt(e, b)){   // a saber duellist bats it straight back at you (duel.js)
           let dmg = boltDamage(b);   // range falloff

@@ -35,6 +35,7 @@ import { chapterOrder, storyHero } from '../data/campaign.js';
 import { makeBeacon, pulseMarker, removeMarker, nearHero } from './objectives.js';
 import { offerWork, takeCall } from './handwork.js';
 import { comms, commsSpeaker, commsBusy, dropComms, lineToCome } from './story.js';
+import { roomAt } from './clearing.js';
 import { layBeats, stepBeats, inFrame, lensTo } from './beats.js';
 import { stageHolds } from '../ui/hud-stage.js';
 import { PICKUP } from '../data/endings.js';
@@ -74,7 +75,7 @@ const here = () => place(Array.isArray(T.D.at) ? T.D.at : clearing(...(T.fell ||
 function clearing(x, z){
   const D = T.D, best = { n: -1 }, me = nearHero(x, z).pos, to = Math.atan2(me.x - x, me.z - z);
   for (const [dx, dz] of [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2], [3, 3], [-3, 3], [3, -3], [-3, -3]]){
-    const c = findClearSpawn(x + dx, z + dz, 1.3);
+    const X = x + dx, Z = z + dz, c = roomAt(X, groundAt(X, Z, 3), Z, 1.3) ? { x: X, z: Z } : findClearSpawn(X, Z, 1.3);   // (a landing pad is ground too)
     for (let k = 0; k < 8; k++){
       const yaw = to + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * Math.PI / 4; T.at = { x: c.x, z: c.z, yaw, y: groundAt(c.x, c.z, 3) };
       const [sx, sz] = stands()[0]; spot(sx, 1.3, sz, _q); let n = 0;

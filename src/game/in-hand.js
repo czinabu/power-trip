@@ -28,6 +28,7 @@ import { groundAt } from '../world/collision.js';
 import { spendF } from '../engine/input.js';
 import { offerWork, takeCall, workFill } from './handwork.js';
 import { comms, dropComms, commsSpeaker } from './story.js';
+import { roomFor } from './clearing.js';
 import { layBeats, stepBeats, inFrame, lensTo } from './beats.js';
 import { holdHero, freeHero } from './held.js';
 import { getUp } from './revive.js';
@@ -60,7 +61,8 @@ export function playInHand(id, arg = null){
 }
 function begin(id, arg, asGuest){
   Object.assign(T, FRESH(), { id, arg, led: asGuest, calm: G.calm });
-  const K = BOOK[id](arg, S); if (!K){ Object.assign(T, FRESH()); return false; }
+  let K = null; try { K = BOOK[id](arg, S); } catch(e){ reportError(e); }   // (one that can't be staged is one that isn't played: every caller goes on without it)
+  if (!K){ Object.assign(T, FRESH()); return false; }
   Object.assign(T, { K, D: K.D, A: K.A, }); T.P = lay(K.D.beats);
   if (player.downed) getUp(player.downed, 'home');
   if (!K.armed) G.calm = true; T.me = player.hp > 0 && !player.downed;
@@ -145,4 +147,4 @@ function hear(){
   T.heard = W.at;
 }
 // tests and pictures (window.GAME.hand)
-export const handApi = { state: () => T, play: playInHand, clear: clearInHand, finish, book: BOOK };
+export const handApi = { state: () => T, play: playInHand, clear: clearInHand, finish, book: BOOK, room: roomFor };

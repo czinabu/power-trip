@@ -233,4 +233,4 @@ room code (`src/net/session.js`).
 - `src/engine/save-files.js` writes and reads the backup files made in the SAVE FILES panel (`exportFile`, `readBackup`,
   `importFile`). `npm run smoke:files` covers them.
 - `src/ui/crash-report.js` shows a card when the game hits an error, with a report to copy. Nothing is sent anywhere.
-  `npm run smoke:crash` covers it.
+  Its `Where:` line names the chapter or mission being played and where the hero stood. `npm run smoke:crash` covers it.

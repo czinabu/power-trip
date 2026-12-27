@@ -69,7 +69,10 @@ What a chapter's close shows, in order (each step waits for the one before it, i
 4. **What it hands over**, one at a time, never over a line that is still being said. First what the story itself leaves:
    the chapter's keepsake (`src/game/keepsakes.js`, whose card is worded by the choice just made) and, once, the saber
    ceremony (`src/game/ceremony.js`), a scene that takes its turn in the same line as the cards (`play` in
-   `src/ui/ability-card.js`). Then new powers, forms and guns, the upgrade page, and the road on.
+   `src/ui/ability-card.js`). Then new powers, forms and guns.
+5. **Its quiet scene**, in nine chapters (`src/game/quiet.js`, words in `src/data/quiet.js`): `quietFirst()` in `src/game/flow.js` holds
+   `chapterdone` until it is over, and leaves the screen dark. `G.quietDone` says it was seen, and is kept with the run.
+6. **The upgrade page, and the road on.**
 
 A mission whose way on has an `into` (the Jedi's refuge, prison moon and Hoth) **goes straight into its trial** from step 3
 (`src/game/run-in.js`): no step 4, no chapter card, and the duel's entrance is the next thing on the screen. What step 4 would have

@@ -7,6 +7,7 @@ import { ENEMY_TYPES, BRUTE_BLADE } from '../data/enemies.js';
 import { scene } from '../engine/renderer.js';
 import { V3, rand } from '../utils.js';
 import { G, enemies, shared } from '../state.js';
+import { standY } from '../world/collision.js';
 import { SNIPER_ROOM } from '../data/map-rules.js';
 import { buildEnemyMesh } from './mesh.js';
 import { enemyHpScale, applyElite } from './elites.js';
@@ -76,6 +77,7 @@ export function spawnEnemy(typeName, pos, opts = {}){
   const beast = !!t.beast, named = !!(beast || opts.named || opts.look || opts.dress), side = sword ? withSword(foeType(typeName, named)) : foeType(typeName, named);
   const g = buildEnemyMesh(beast ? { ...t, ...(t.coats[coat] || {}) } : opts.dress ? { ...side, ...opts.dress } : side, { seed: nid, look: opts.look });   // (dressed as the mission has it: enemies/look.js) (its marking and face follow its number: the same on both co-op screens)
   g.position.copy(pos);
+  if (!pos.y) g.position.y = standY(pos.x, pos.z);
   scene.add(g);
   const hp = Math.round(t.hp * enemyHpScale());
   const e = {

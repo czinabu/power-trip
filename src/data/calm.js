@@ -51,10 +51,10 @@ export const CALM = {
     ],
     chapters: {
       siege: [['MASTER VAEL', 'Walk with me to the doors. The archive will still be burning in a minute, and I need you steady when we get there.']],   // (then through them: its `doorway`, data/campaign-jedi.js)
-      mustafar: [['YOU', 'I let go of the door.'], ['GENERAL KAST', 'And thirty children are alive because you did. Go and sit with them, Knight. They are watching how you carry it.']],
+      mustafar: [['YOU', 'I let go of the door.'], ['GENERAL KAST', 'And thirty children are alive because you did. Go and sit with them, Knight.']],   // (and you do: data/quiet.js)
       chase: { by: 'ilsa',
         spared: [['GENERAL KAST', 'You let her up. Good. Keep her where I can see her, and walk back to me.']],
-        struck: [['GENERAL KAST', 'It is done. Walk back to me, and do not look at it any longer than you have to.']] },
+        struck: [['YOU', 'She did not put her guard up.'], ['GENERAL KAST', 'I know. I saw.']] },
       exegol: false,
     },
   },
@@ -74,11 +74,11 @@ export const CALM = {
       siege: { by: 'ossik',
         trusted: [['OSSIK VANE', 'I will pay it back. Every credit, every day of it. Just find her.'], ['THE ARMORER', 'Later, broker. Fly.']],
         marked: [['OSSIK VANE', 'I know what I did, friend. I know.'], ['THE ARMORER', 'Leave him to it. Fly.']] },
-      archive: [['THE ARMORER', 'Reload as you walk. The hangar is through the lower yard, and the droid will not wait long.']],
+      archive: [['THE ARMORER', 'Reload as you walk. The hangar is through the lower yard.']],
       refuge: [['YOU', 'He was counting on me.'], ['THE ARMORER', 'He still is.'], ['YOU', 'He\'ll want this back.'], ['THE ARMORER', 'Then do not lose it. And do not go alone.']],
-      'trial-first': [['THE ARMORER', 'Kael will follow you now. That was the point of the fight, not the fall.'], ['YOU', 'He hits hard.'], ['THE ARMORER', 'So do you. Walk it off.']],
-      'trial-acrobat': [['THE ARMORER', 'Skye will not say it, so I will. She was glad it was you who put her down.']],
-      'trial-knight': [['THE ARMORER', 'Brakka has not lost a fight in twelve years. Expect a foul mood for a day, and loyalty for life.']],
+      'trial-first': [['YOU', 'He hits hard.'], ['THE ARMORER', 'So do you. Walk it off.']],
+      'trial-acrobat': [['SKYE', 'Best of three?'], ['YOU', 'After.'], ['SKYE', 'After.']],
+      'trial-knight': [['BRAKKA', 'Who taught you to drop your shoulder like that?'], ['YOU', 'You did.'], ['BRAKKA', 'Hm. Good.']],
       exegol: false,
     },
   },
@@ -107,7 +107,7 @@ export const CALM = {
         left: [['SGT. VANT', 'I have the list. Walk, and do not look back at it.'], ['YOU', 'Did you?'], ['SGT. VANT', 'Once.']] },
       // (his kit: it comes up the canyon after him, data/corps.js)
       mustafar: [['SGT. VANT', 'He kept his old ARC kit in the gunship. He said it was yours the day you held a line without him.'], ['YOU', 'I would rather have him back.'], ['SGT. VANT', 'Then leave it in the crate, brother. We go and get him, and he can hand it to you himself.']],
-      spearhead: [['THE CAPTAIN', 'Walk to me. I want one minute with my brothers before you go up.']],
+      spearhead: [['GENERAL KAST', 'Trooper. Give me a minute, before you go up.']],   // (data/quiet.js)
       exegol: false,
     },
   },

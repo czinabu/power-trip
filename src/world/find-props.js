@@ -100,6 +100,11 @@ export function loneHelmet(hero, variant, paint, film = null){
   const g = new THREE.Group(), b = bucket(makeStyle('ink', paint), hero, variant, g, [0, 0, 0], [0, 0, 0], SCALE, film); if (!b) return null;
   g.userData.noBake = true; return g;
 }
+// one of the small things, by itself (game/quiet-sets.js): a kettle, a lamp, a wrench. Null if the gear file isn't in
+export function looseThing(id, k = 1){
+  if (!hasGear(id)) return null;
+  const S = makeStyle('ink'), q = new THREE.Group(), g = new THREE.Group(); put(S, id, { ...materials(S, 0xffe0a0, null), glow: lit(0xffc060) }, q); still(q, g); g.scale.setScalar(k); g.userData.noBake = true; return g;
+}
 // a soldier's kit crate (game/corps.js): open(k) swings its lid, 0 shut to 1; what is packed in it is the caller's to put in `load`
 export function kitCrate(mark = 0x2f7fd6){
   if (!hasGear('find-cache')) return null;

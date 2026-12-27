@@ -18,9 +18,11 @@ import { bucketMesh } from './rook.js';
 // at: where the strap is on his hips · face: which way it looks (rad off straight ahead) · size · drop: the strap's length
 const HANG = { at: [0.235, 0.015, -0.13], face: Math.PI - 0.42, size: 0.74, drop: 0.055, swing: 62, still: 6.5, trail: 0.05, most: 0.95 };
 const FROM = 'refuge';   // the chapter he loses him in: it is on his belt from the end of that one
-const K = { now: false, given: false, hang: null, bucket: null, x: 0, z: 0, vx: 0, vz: 0, p: new THREE.Vector3(), v: new THREE.Vector3(), t: 0 };
+const K = { now: false, given: false, held: false, hang: null, bucket: null, x: 0, z: 0, vx: 0, vz: 0, p: new THREE.Vector3(), v: new THREE.Vector3(), t: 0 };
 
 export function keepsakeTaken(on = true){ K.now = on; if (on) K.given = false; }
+// it is off his belt for now, in somebody's hands (game/quiet-sets.js dent)
+export function keepsakeHeld(on){ K.held = on; }
 export function keepsakeGiven(on = true){ K.given = on; if (on) K.now = false; }
 export function carriesBucket(){
   if (K.now) return true;
@@ -40,6 +42,7 @@ function build(){
 const _p = new THREE.Vector3(), _v = new THREE.Vector3();
 // show: false hides it but keeps it hung there, for whoever is about to hand it over (keepsakeSpot)
 export function updateKeepsake(dt, show = true){
+  if (K.held) show = false;
   const T = carriesBucket() || !show ? wearer(K.now || !show) : null, hips = T && T.rig && T.rig.hips;
   if (!hips){ if (K.hang) K.hang.removeFromParent(); return; }
   if (!K.hang) build();

@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { shared, solids, hazardZones, vents, barrels } from '../state.js';
 import { arenaKit } from './arenas/kit.js';
 import { MISSIONS } from '../data/missions.js';
+import { sideQuest, SIDE_PREFIX } from '../data/side-quests.js';
 
 /* A PERCH is a scaffold, honest to its collision: a deck SLAB (world/collision.js: walked under, stood on) on four thin
    posts, so the ground fight runs on underneath it and the floor it covers is still floor. A crate and a low step beside it, on the
@@ -41,8 +42,9 @@ const lip = 0.45;   // deck thickness: the slab is solid from (top − lip) up
    with the zone's radius where it has one */
 const pointsCache = new Map();
 const NOT_PLACES = ['level', 'from', 'lanes', 'every', 'pace', 'spd', 'dmg', 'first', 'len', 'w', 'r0', 'told'];   // number pairs that aren't places
-function missionPoints(layout){
-  if (pointsCache.has(layout)) return pointsCache.get(layout);
+function missionPoints(layout, cut){
+  const key = cut || layout;
+  if (pointsCache.has(key)) return pointsCache.get(key);
   const out = [];
   const walk = (o, r) => {
     if (!o || typeof o !== 'object') return;
@@ -54,8 +56,9 @@ function missionPoints(layout){
     const rr = typeof o.r === 'number' ? o.r : r;
     for (const k in o){ if (!NOT_PLACES.includes(k)) walk(o[k], rr); }
   };
-  for (const m of Object.values(MISSIONS)) if (m && m.level && (m.level.layout === layout || m.level.hall === layout)) walk(m, 0);   // (hall: the room a longer route is built round)
-  pointsCache.set(layout, out);
+  if (cut) walk(sideQuest(SIDE_PREFIX + cut), 0);   // (a call for aid's own plan: its own points, not those of the missions on the map it came from)
+  else for (const m of Object.values(MISSIONS)) if (m && m.level && (m.level.layout === layout || m.level.hall === layout)) walk(m, 0);   // (hall: the room a longer route is built round)
+  pointsCache.set(key, out);
   return out;
 }
 
@@ -88,6 +91,7 @@ export function floorGap(x, z, list = taken){
   for (const h of hazardZones){
     const cx = h.cx ?? h.x, cz = h.cz ?? h.z;
     if (cx == null) continue;
+    if (h.kind === 'line' && h.top){ const u = (x - cx) * h.dirX + (z - cz) * h.dirZ, v = (z - cz) * h.dirX - (x - cx) * h.dirZ; d = Math.min(d, Math.hypot(Math.max(0, Math.abs(u) - h.halfLen), Math.max(0, Math.abs(v) - h.halfW))); continue; }   // (a river of fire right across a map: its own banks, not a circle round all of it)
     const r = h.kind === 'line' ? Math.max(h.halfLen || 0, h.halfW || 0) : (h.r || h.radius || 2);
     d = Math.min(d, Math.hypot(x - cx, z - cz) - r);
   }
@@ -129,7 +133,7 @@ export function buildPerches(L){
   if (L.arena > 100 || (L.arenaZ && L.arenaZ > L.arena)) return 0;   // the battle maps and the long route
   if (highGround() >= PERCH.enough) return 0;
   taken = shared.openGround ? solids.concat(shared.openGround) : solids;
-  const half = shared.arenaHalf, at = shared.spreadAt, pts = at ? missionPoints(L.layout).map(([x, z, r]) => [...at(x, z), r]) : missionPoints(L.layout);   // (a spread map's points move with it: world/spread.js)
+  const half = shared.arenaHalf, at = shared.spreadAt, pts = at ? missionPoints(L.layout, L.cut).map(([x, z, r]) => [...at(x, z), r]) : missionPoints(L.layout, L.cut);   // (a spread map's points move with it: world/spread.js)
   const spawn = [[0, half * 0.5], [0, half * 0.42]];
   const want = PERCH.count.find(([w]) => L.arena < w)[1];
   // score a fixed grid of candidates round the outer ring (deterministic: no randomness, so co-op screens agree)

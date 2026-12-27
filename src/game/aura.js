@@ -61,7 +61,7 @@ function picture(k, a, KC){
   for (const side of [P.side, -P.side]){
     KC.lens.set(p.x + x * d - z * side, gy + P.up, p.z + z * d + x * side);
     KC.look.set(p.x - z * side * 0.55, gy + P.look, p.z + x * side * 0.55); KC.fov = P.fov;
-    if (a > 0 || lensSees(KC.lens, p.x, gy + 1.4, p.z) && lensSees(KC.lens, f.x, f.y + 1.2, f.z)) return true;
+    if (a > 0 || lensSees(KC.lens, p.x, gy + 1.4, p.z) && lensSees(KC.lens, p.x, gy + 0.5, p.z) && lensSees(KC.lens, f.x, f.y + 1.2, f.z)) return true;
   }
   return false;
 }
@@ -71,7 +71,7 @@ function stepStill(raw){
   if (!enemies.includes(e) || e.state !== 'ragdoll' || G.mode !== 'play' || G.cutscene){ e.still = null; S = null; hush(0); return; }
   if (S.drop > 0){ if ((S.drop -= raw) <= 0) fall(); return; }
   if (enemies.some(o => !o.dead && !o.converted) || S.t > ST.most) return fall();   // (somebody else has come, or you only stood and looked at him)
-  if (S.t < ST.least || player.swing || player.atkT > 0) return;
+  if (S.t < ST.least || player.atkT > 0) return;
   if (facing(e.group.position) > ST.back && !putAway()) return;
   shotOf = e; if (facing(e.group.position) < ST.back) stageCam('still', e, picture);
   S.drop = ST.beat;
@@ -95,7 +95,7 @@ const near = (e, r, p = playerPos()) => Math.hypot(e.group.position.x - p.x, e.g
 function stepDread(dt){
   if (!(openT > G.gt) || G.mode !== 'play' || player.hp <= 0 || player.downed || shared.boss || shared.handsFull){ walkT = 0; return; }
   const v = player.moveVel, sp = Math.hypot(v.x, v.z), p = playerPos();
-  const quiet = !player.swing && !(player.atkT > 0) && !player.firing && !(player.dashT > 0) && G.gt - (player.lastStrikeT || -9) > DR.calm;
+  const quiet = !(player.atkT > 0) && !player.firing && !(player.dashT > 0) && G.gt - (player.lastStrikeT || -9) > DR.calm;
   let n = 0;
   if (quiet && player.grounded && sp > DR.pace[0] && sp < DR.pace[1]) for (const e of enemies){
     if (!scared(e)) continue; const dx = e.group.position.x - p.x, dz = e.group.position.z - p.z, l = Math.hypot(dx, dz) || 1;
@@ -114,7 +114,7 @@ export function dread(p){
     if (e.aimLine) e.aimLine.visible = false;
     e.volley = false; e.plan = null; e.troop = null; e.appr = null;
     if (e.state !== 'chase'){ e.state = 'chase'; e.st = 0; e.group.userData.bodyMat.emissiveIntensity = 0; }
-    const T = rand(...DR.time); e.aweT = G.gt + T; e.aweX = null; e.tokenRest = Math.max(e.tokenRest || 0, T + 0.3); e.openUntil = e.aweT;
+    const T = rand(...DR.time); e.aweT = G.gt + T; e.aweX = null; e.routPace = 0; e.tokenRest = Math.max(e.tokenRest || 0, T + 0.3); e.openUntil = e.aweT;
   }
   if (L.length) bark(L[0].group, AURA.cries[cryN++ % AURA.cries.length], { color: '#ffe27a' });
   if (L.length > 3) bark(L[L.length - 1].group, AURA.cries[cryN++ % AURA.cries.length], { color: '#ffe27a' });
@@ -122,14 +122,27 @@ export function dread(p){
 }
 on('dread', (m) => { if (net.role !== 'host' || !connected()) return; const q = partnerMate(m.from); if (q && q.pos) dread(q.pos); });
 export const awed = (e) => !e.dead && e.aweT > G.gt;
-/* BACKING OFF (enemies/ai.js, in the chase: the turn toward you is done already): a step at a time, the weapon down, eyes on you.
-   Caught up with, or with a wall at his back, he runs. True while he does it */
+/* BACKING OFF (enemies/ai.js, in the chase: the turn toward you is done already): the weapon down, eyes on you, the faster the
+   faster you come, so the crowd opens in front of you and is not simply walked through. Run at, he keeps it up for a moment and
+   then turns and runs too; so he does when caught up with, or with a wall at his back. True while he does it */
 export function aweStep(e, dt, from){
-  const g = e.group, p = g.position, dx = p.x - from.x, dz = p.z - from.z, d = Math.hypot(dx, dz) || 1, sp = e.rooted ? 0 : e.spd * DR.speed;
+  const g = e.group, p = g.position, rx = p.x - from.x, rz = p.z - from.z, d = Math.hypot(rx, rz) || 1;
+  if (e.aweX == null){ e.awePace = e.awePush = e.aweStuck = 0; e.aweFx = from.x; e.aweFz = from.z; }
+  // (your own pace, read off where you were: a guest's is not known here any other way)
+  const vx = (from.x - e.aweFx) / Math.max(dt, 1e-4), vz = (from.z - e.aweFz) / Math.max(dt, 1e-4), v = Math.min(Math.hypot(vx, vz), DR.pace[1]);
+  e.aweFx = from.x; e.aweFz = from.z;
+  const own = e.spd * DR.speed, near = Math.min(1, Math.max(0, (DR.room[1] - d) / (DR.room[1] - DR.room[0])));
+  e.awePace = dampToward(e.awePace, own + Math.max(0, Math.min(v, DR.most) - own) * near, dt, 7);
+  const sp = e.rooted ? 0 : e.awePace;
   const went = e.aweX == null ? 1 : Math.hypot(p.x - e.aweX, p.z - e.aweZ) / Math.max(1e-4, sp * dt);
-  e.aweStuck = went < 0.3 ? (e.aweStuck || 0) + dt : 0; e.aweX = p.x; e.aweZ = p.z;
-  if (d < DR.close || e.aweStuck > 0.4){ e.routT = G.gt + rand(...DR.run); e.routTurn = 0; e.aweT = 0; e.openUntil = e.routT; e.tokenRest = Math.max(e.tokenRest || 0, e.routT - G.gt + 0.4); return true; }
-  p.x += dx / d * sp * dt; p.z += dz / d * sp * dt;
+  e.aweStuck = went < 0.3 ? e.aweStuck + dt : 0; e.aweX = p.x; e.aweZ = p.z;
+  if (v > DR.rush && d < DR.room[1]) e.awePush += dt;
+  if (d < DR.close || e.aweStuck > 0.4 || e.awePush > DR.push + (e.nid % 4) * 0.12){
+    e.routT = G.gt + rand(...DR.run); e.routTurn = 0; e.routPace = Math.max(0, Math.min(v * 1.12, DR.pace[1] * 1.1)); e.aweT = 0; e.openUntil = e.routT; e.tokenRest = Math.max(e.tokenRest || 0, e.routT - G.gt + 0.4); return true;
+  }
+  // away from you, and along your way more than out to its sides
+  const k = v > 1 ? 0.8 * near : 0, dx = rx / d + (v > 1 ? vx / v * k : 0), dz = rz / d + (v > 1 ? vz / v * k : 0), l = Math.hypot(dx, dz) || 1;
+  p.x += dx / l * sp * dt; p.z += dz / l * sp * dt;
   const arm = g.userData.weaponArm; if (arm) arm.rotation.x = dampToward(arm.rotation.x, 0.35 + Math.sin(G.gt * 13 + e.nid) * 0.05, dt, 6);
   e.walking = true; e.cvHold = false; e.stepWant = 0;
   return true;

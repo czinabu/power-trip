@@ -26,7 +26,7 @@ const PARTS = {
     T.step(200); e = K.foe('grunt', 0, 3.4); K.kill(e); T.need(!e.still, 'again at once'); T.step(200);
     K.A.clear(); e = K.foe('grunt', 0, 3.4); const f = K.foe('grunt', 6, -8); K.kill(e); T.need(!e.still, 'with others still up'); K.A.clear(); K.kill(f); T.need(!f.still, 'from across the room');
     // left alone he goes by himself, and one who comes in ends it
-    T.step(200); K.A.clear(); e = K.foe('grunt', 0, 3.4); K.kill(e); T.need(e.still, 'not standing the third time'); T.need(T.until(() => !e.still, 200, () => K.turn(Math.PI)), 'stands for ever');
+    T.step(200); K.A.clear(); e = K.foe('grunt', 0, 3.4); K.kill(e); T.need(e.still, 'not standing the third time'); T.need(T.until(() => !e.still, 60 * (3.4) + 30, () => K.turn(Math.PI)), 'stands for ever');
     // a blade's cut waits for him to fall
     if (GAME.G.hero === 'jedi'){ T.step(200); K.A.clear(); e = K.foe('grunt', 0, 3.4); K.kill(e); const before = e.cut || 0; GAME.scars.severLimbs(e, T.P().clone().set(0, 0, -1), 1, { travel: T.P().clone().set(1, 0, 0) }); T.need((e.cut || 0) === before, 'cut before he fell'); T.until(() => !e.still, 200, () => K.turn(0)); T.need((e.cut || 0) !== before, 'never cut'); }
   },

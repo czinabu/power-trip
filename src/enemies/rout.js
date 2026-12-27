@@ -50,7 +50,7 @@ export function breakLine(p, from, radius = ORDERS.rout.radius){
       continue;
     }
     const T = rand(R.time[0], R.time[1]);
-    o.routT = G.gt + T; o.routTurn = 0; o.openUntil = o.routT; o.tokenRest = Math.max(o.tokenRest || 0, T + 0.4);
+    o.routT = G.gt + T; o.routTurn = 0; o.routPace = 0; o.openUntil = o.routT; o.tokenRest = Math.max(o.tokenRest || 0, T + 0.4);
     if (o.state === 'windup' || o.state === 'recover' || o.state === 'strike' || o.state === 'order' || o.state === 'lungewind'){ o.state = 'chase'; o.st = 0; }
   }
   const run = broke.filter(routed);
@@ -76,7 +76,7 @@ export function routSeen(e){
 /* RUNNING (enemies/ai.js, in the chase): away from the hero, round what is in the way, arms up. True while it runs */
 export function routStep(e, dt, from){
   const g = e.group, p = g.position, u = g.userData, R = ORDERS.rout;
-  const went = e.routX == null ? 1 : Math.hypot(p.x - e.routX, p.z - e.routZ) / Math.max(1e-4, e.spd * R.run * dt);
+  const went = e.routX == null ? 1 : Math.hypot(p.x - e.routX, p.z - e.routZ) / Math.max(1e-4, Math.max(e.spd * R.run, e.routPace || 0) * dt);
   e.routX = p.x; e.routZ = p.z;
   if ((e.routTurn -= dt) <= 0 || (went < 0.3 && e.routTurn < 0.45)){
     // (stopped by a wall or the edge: along it, not into it)
@@ -85,7 +85,7 @@ export function routStep(e, dt, from){
   }
   const d = e.routDir - g.rotation.y, w = Math.atan2(Math.sin(d), Math.cos(d));
   g.rotation.y += Math.sign(w) * Math.min(Math.abs(w), MOVE.turnRate * 1.4 * dt);
-  const sp = e.rooted ? 0 : e.spd * R.run;
+  const sp = e.rooted ? 0 : Math.max(e.spd * R.run, e.routPace || 0);   // (routPace: run at by a hero, he runs as hard: game/aura.js)
   p.x += Math.sin(e.routDir) * sp * dt; p.z += Math.cos(e.routDir) * sp * dt;
   if (u.weaponArm) u.weaponArm.rotation.x = dampToward(u.weaponArm.rotation.x, -2.5 + Math.sin(G.gt * 17 + e.nid) * 0.35, dt, 12);
   if (Math.random() < dt * 7) puff(V3(p.x, p.y + 0.15, p.z), 0xc9b79a, rand(0.35, 0.6), rand(0.3, 0.5), V3(rand(-0.4, 0.4), rand(0.4, 0.9), rand(-0.4, 0.4)));

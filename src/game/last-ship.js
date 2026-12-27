@@ -88,7 +88,7 @@ sceneBook(ID, (_, S) => {
     },
     step(dt){
       const holding = st === 'held';
-      if (S.mine && holding){ const p = playerPos(); offerWork({ id: ID, x: p.x, z: p.z, r: 2, kind: 'hold', what: said ? 'letgo' : 'holdup', release: said, time: 99, own: true }); }
+      if (S.mine && holding){ const p = playerPos(); offerWork({ id: ID, x: p.x, z: p.z, r: 2, kind: 'hold', what: said ? 'letgo' : 'holdup', release: said, time: 99, show: S.fill, own: true }); }
       if (holding){
         if (host){ const on = S.me && workHeld(ID); y = clamp(y + (on ? H.up : -H.down * (y - H.least + 0.35)) * dt, H.least, H.most); S.fill = (y - H.least) / (H.most - H.least); }
         else y = H.least + S.fill * (H.most - H.least);

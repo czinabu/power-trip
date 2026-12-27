@@ -29,7 +29,7 @@ const r2 = (v) => Math.round(v * 100) / 100;
 const H = { sites: [], frame: [], bank: new Map(), calls: new Set(), asked: new Map(), at: null, t: 0, dir: 1, mark: 0.6, rest: 0, el: null, shown: '', crowd: false, seen: 0, held: false, fill: 0, live: false };
 const KINDS = ['beat', 'call', 'hold', 'pull'];   // (as a guest is sent them)
 // s: { id, x, z, r, y (a deck's height), kind: 'beat' | 'call' | 'hold' | 'pull', what (HAND_WORDS), time (a hold's), own: only the hero on the
-// host's screen has it, seat: only the hero in that seat has it (net.slot, 0 alone), ahead of anything else in reach, release: it is asking you to let go of a hold }.
+// host's screen has it, seat: only the hero in that seat has it (net.slot, 0 alone), ahead of anything else in reach, release: it is asking you to let go of a hold, show: what its bar says, when that isn't how long it has been held }.
 // Offered afresh every frame it can be worked
 export function offerWork(s){ H.frame.push(s); }
 // the work done by hand at a spot since it was last asked, in seconds (below 0: a slip)
@@ -146,7 +146,7 @@ function draw(){
     el.classList.toggle('crowd', !!H.crowd); el.classList.toggle('call', !!s && s.kind === 'call'); el.classList.toggle('wait', wait);
   }
   el.classList.toggle('on', !!s && !G.cutscene);
-  if (s && H.fillEl) H.fillEl.style.width = (H.fill * 100).toFixed(1) + '%';
+  if (s && H.fillEl) H.fillEl.style.width = ((s.show ?? H.fill) * 100).toFixed(1) + '%';
   if (s && H.needle){
     H.needle.style.left = (Math.min(1, H.t) * 100).toFixed(1) + '%';
     const w = (e, half) => { e.style.left = ((H.mark - half) * 100).toFixed(1) + '%'; e.style.width = (half * 200).toFixed(1) + '%'; };

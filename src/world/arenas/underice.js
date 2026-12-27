@@ -112,7 +112,7 @@ export function buildUndericeArena(L){
   for (const [x, z] of S.cots){ K.box(x, z, 0.62, 1.15, 0.5, metalD, { climbable: true }); see(K.deco(new THREE.BoxGeometry(1.16, 0.1, 2.2), cloth, x, 0.55, z)); }
   for (const [x, z] of [[-14.6, -36.4], [14.6, -39], [-14.8, -47], [5, -52.4], [-5, -52.4]]) K.box(x, z, 0.8, 0.7, 1.1, crate);
   { const [x, z] = S.relay; K.box(x, z, 0.9, 0.7, 1.2, metalD); see(K.deco(new THREE.BoxGeometry(1.2, 0.5, 0.06), holo, x, 1.5, z + 0.2, -0.5));
-    K.deco(new THREE.CylinderGeometry(0.08, 0.14, 7, 6), metal, x, 4.4, z - 0.3).userData.noSolid = true; for (const h of [5, 6, 7]) see(K.deco(new THREE.BoxGeometry(2.4 - (h - 5) * 0.6, 0.07, 0.07), metal, x, h, z - 0.3)); spot('panel', x, 1.4, z, 0.5); }
+    K.deco(new THREE.CylinderGeometry(0.08, 0.14, 7, 6), metal, x, 4.4, z - 0.3).userData.noSolid = true; for (const h of [5, 6, 7]) see(K.deco(new THREE.BoxGeometry(2.4 - (h - 5) * 0.6, 0.07, 0.07), metal, x, h, z - 0.3)); spot('radio', x, 1.4, z, 0.5); }
   for (const [x, z] of S.shafts.slice(0, 2)){ see(K.deco(new THREE.CircleGeometry(1.9, 20), new THREE.MeshBasicMaterial({ color: 0x0a1224 }), x, 0.04, z, -Math.PI / 2)); see(K.deco(new THREE.TorusGeometry(1.9, 0.16, 6, 20), metalD, x, 0.1, z, Math.PI / 2)); }
   light(-16.6, 3, -37, 6); light(16.6, 3, -39, 6); light(2.6, 3.4, -21, 5); light(0, 3.2, -52, 6);
   solids.push({ x: 0, z: 0, hx: 26, hz: 60, y0: HIGH, h: HIGH + 4, box: true });   // (nobody flies out through the roof)

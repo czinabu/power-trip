@@ -8,7 +8,7 @@
 import { G, shared, isGunner } from '../state.js';
 import { renderer } from '../engine/renderer.js';
 import { audioInit, S } from '../audio/sfx.js';
-import { setStationOpener, goWing, hubWing, curHub, runLabel } from '../game/hub.js';
+import { setStationOpener, setWayOut, goWing, hubWing, curHub, runLabel } from '../game/hub.js';
 import { hubLaunch, hubLaunchZone, hubToMenu, hubOpenPanel, survivalUnlocked, joinHostRun, goTemple, setHubPanelCloser, overlay } from './menus.js';
 import { sandboxUnlocked } from '../game/sandbox.js';
 import { canResume } from '../game/saved-runs.js';
@@ -32,6 +32,7 @@ import { partnerWorlds } from '../net/partner.js';
 import { savedName } from '../net/names.js';
 import { SIDE_QUESTS, SIDE_PREFIX, SIDE_BY_ID } from '../data/side-quests.js';
 import { ZONES } from '../data/zones.js';
+import { HUNT_SPOTS } from '../data/bounty-spots.js';
 import { zoneLock, zoneLate, sideLockLine } from '../game/zone-gate.js';
 import { sideWon, ngNextTier } from '../game/profile.js';
 import { tierName, NG_TIERS } from '../data/ngplus.js';
@@ -46,7 +47,14 @@ import { SHIP_WING, shipOf } from '../data/hero-ships.js';
 import { galaxyPanel, helmPanel, galaxyPick } from './galaxy-ui.js';
 import { takeRaidJump, arriveAt } from '../game/ship-nav.js';
 import { hyperjump } from './hyperspace.js';
-import { apprenticeDef, apprenticeName, apprenticeStage, nextStageNeeds, apprenticeLearned, apprenticeForms, apprenticeLines, takeApprentice, setApprenticeHome, apprenticeMet, apprenticeSteps, apprenticeTold } from '../allies/apprentice.js';
+import { apprenticeDef, apprenticeName, apprenticeStage, nextStageNeeds, apprenticeLearned, apprenticeForms, apprenticeLines, takeApprentice, setApprenticeHome, apprenticeMet, apprenticeSteps, apprenticeTold, dayDue, trialState } from '../allies/apprentice.js';
+import { PATHS } from '../data/jedi-paths.js';
+import { knows, canLearn, lessonRoom, lessonsKnown, taviPath } from '../allies/tavi-lessons.js';
+import { LESSONS, LESSON, PATH_NAME, TRIAL_LESSONS } from '../data/tavi-lessons.js';
+import { TAVI_DAYS } from '../data/tavi-scenes.js';
+import { TAVI_TRIAL, TRIAL_ID } from '../data/tavi-trial.js';
+import { playDay } from '../game/tavi-scenes.js';
+import { startLesson } from '../game/lesson.js';
 import { apprenticeOf } from '../game/profile.js';
 import { stepsHtml } from './apprentice-ui.js';
 import { challengeable, duelOnHere, toBalcony, practiceOnArrive, duelState, honours } from '../game/duel-mode.js';
@@ -94,10 +102,13 @@ const survivalButton = () => ({ ...B('SURVIVAL', 'Endless waves, one high score'
 // THE SHIP (data/hero-ships.js): board it from the hub's pad or hangar, first on that station's list
 const boardButton = () => { const sh = shipOf(G.hubId); return B(sh.board, sh.boardLine + (party() ? ' · your party can board too' : ''), () => goWing(SHIP_WING)); };
 // a hunt in an open zone (game/bounty.js): the names come up as you land
-const huntButtons = () => Object.entries(ZONES).map(([k, Z]) => B('HUNT SOMEBODY · ' + Z.place, 'Take a name off the board there, track them down, and bring them in', () => askParty(Z.name, () => { shared.huntAsk = true; hubLaunchZone(k); }), zoneLock(k)));
-const zoneButtons = () => Object.entries(ZONES).map(([k, Z]) => ({ ...B('OPEN ZONE · ' + Z.place, Z.blurb, () => askParty(Z.name, () => hubLaunchZone(k)), zoneLock(k)), pre: 'OPEN ZONE · ',
+const huntButtons = () => Object.entries(ZONES).filter(([k]) => HUNT_SPOTS[k]).map(([k, Z]) => B('HUNT SOMEBODY · ' + Z.place, 'Take a name off the board there, track them down, and bring them in', () => askParty(Z.name, () => { shared.huntAsk = true; hubLaunchZone(k); }), zoneLock(k)));
+const zoneButtons = (which = () => true) => Object.entries(ZONES).filter(which).map(([k, Z]) => ({ ...B('OPEN ZONE · ' + Z.place, Z.blurb, () => askParty(Z.name, () => hubLaunchZone(k)), zoneLock(k)), pre: 'OPEN ZONE · ',
   later: zoneLate(k) ? 'the ' + Z.short.toLowerCase().replace(/\b\w/g, c => c.toUpperCase()) + ' zone' : null }));   // (a zone past Act IV folds away until then: foldLater)
-const flyButtons = () => zoneButtons().map(b => ({ ...b, t: b.t.replace('OPEN ZONE · ', 'FLY TO '), pre: 'FLY TO ' }));
+// (nobody flies to the valley at the foot of their own stair)
+const flyButtons = () => zoneButtons(([, Z]) => !(Z.door && Z.door.hub === G.hubId)).map(b => ({ ...b, t: b.t.replace('OPEN ZONE · ', 'FLY TO '), pre: 'FLY TO ' }));
+// walked out of the hub on foot (game/hub.js): the host's call in a party, as every way out of it is
+setWayOut((k) => { if (guest()) showBanner(ZONES[k].short, 'The host leads the way out. You go when they do.', 2.4); else askParty(ZONES[k].name, () => hubLaunchZone(k)); });
 // THE CAMPAIGN: first on every mission table. A hero who hasn't begun it is told plainly it's the place to start
 const campaignFresh = () => { if (canResume()) return false; const p = profileOf(); return !p.won && !Object.keys(p.cleared || {}).length; };
 const campaignButton = (title = 'THE CAMPAIGN', cont = 'CONTINUE THE CAMPAIGN') => B(canResume() ? cont : title,
@@ -234,7 +245,9 @@ function apprenticeOptions(){
       out.push({ ...B(mine ? 'YOUR SECOND · ' + who : D.take + ' ' + who, mine ? 'Already your second' : st.taken && st.who ? 'Makes ' + who + ' your second instead: they start at ' + D.stages[0].nm : D.takeLine,
         mine ? null : re(() => { takeApprentice('trooper', who); appLine = 0; })), stay: true });
     }
-  } else if (!st.taken) out.push({ ...B(D.take, D.takeLine, re(() => { takeApprentice(); appLine = 0; })), stay: true });
+  } else if (!st.taken && G.hero === 'jedi' && !party()) out.push(B(D.take, D.takeLine, () => { takeApprentice(); playDay('take'); }));   // (the first of Tavi's days: game/tavi-scenes.js)
+  else if (!st.taken) out.push({ ...B(D.take, D.takeLine, re(() => { takeApprentice(); appLine = 0; })), stay: true });
+  if (st.taken && G.hero === 'jedi') out.push(...taviOptions());
   if (st.taken && name){
     out.push({ ...B('TALK', 'Hear what ' + name + ' has to say', re(() => { appLine++; })), stay: true });
     const tr = G.hero === 'trooper';
@@ -243,14 +256,30 @@ function apprenticeOptions(){
   }
   return out;
 }
+/* What there is to do with Tavi today: a day that has come (data/tavi-scenes.js), the trial, and the lessons you haven't
+   taught (data/tavi-lessons.js). All of it alone, as Tavi is: a party is told so */
+function taviOptions(){
+  const out = [], day = dayDue(), t = trialState(), alone = party() ? 'Only outside a party' : null;
+  if (day) out.push(B(TAVI_DAYS[day].name, TAVI_DAYS[day].note, () => playDay(day), alone));
+  if (t === 'ready') out.push(B('TAVI\'S TRIAL · ' + TAVI_TRIAL.title, 'Tavi goes in alone, and you play as Tavi. ' + TAVI_TRIAL.place, () => hubLaunch('mission', TRIAL_ID), alone));
+  const room = canLearn(), n = lessonRoom();
+  for (const l of LESSONS) if (!knows(l.id)) out.push(B('TEACH · ' + l.name, PATH_NAME[l.path] + ' · Tavi ' + l.does, () => startLesson(l.id),
+    alone || (room ? null : n < TRIAL_LESSONS ? 'One more lesson when Tavi grows again' : 'The rest wait until Tavi is a Knight')));
+  return out;
+}
+// what's between Tavi and Knight, once it isn't only time any more
+const trialWord = (t) => t === 'won' ? 'The trial is behind them. There is a braid to cut.' : t === 'ready' ? 'Ready for their trial.' : 'Nearly a Knight. Teach them ' + TRIAL_LESSONS + ' lessons, and they can face their trial.';
 function apprenticeHead(){
   const D = apprenticeDef(), st = apprenticeOf(), name = apprenticeName();
   if (!apprenticeMet()) return esc(D.promise) + stepsHtml();
   if (!st.taken) return esc(D.blurb);
   const stg = apprenticeStage(), nx = nextStageNeeds(), learned = apprenticeLearned(), forms = apprenticeForms();
   const lines = apprenticeLines(name), say = lines.length ? lines[appLine % lines.length] : '';
-  const grow = !nx ? 'Fully grown.' : nx.rank ? 'Ready for ' + nx.nm + ': it waits for your own rank to rise.' : Math.floor(nx.xp) + ' / ' + nx.need + ' toward ' + nx.nm + '. They grow as they fight beside you.';
-  return '<b>' + esc(D.title + ' · ' + stg.nm) + '</b><br>' + esc(stg.line) + '<br>' + esc(grow) +
+  const taught = G.hero === 'jedi' ? lessonsKnown().map(id => LESSON[id]).filter(Boolean) : [];
+  const grow = !nx ? 'Fully grown.' : nx.trial ? trialWord(nx.trial) : nx.rank ? 'Ready for ' + nx.nm + ': it waits for your own rank to rise.' : Math.floor(nx.xp) + ' / ' + nx.need + ' toward ' + nx.nm + '. They grow as they fight beside you.';
+  const way = G.hero === 'jedi' && PATHS[taviPath()];
+  return '<b>' + esc(D.title + ' · ' + stg.nm + (way ? ' · ' + way.nm : '')) + '</b><br>' + esc(stg.line) + '<br>' + esc(grow) +
+    (taught.length ? '<br>You taught them: ' + esc(taught.map(l => l.name).join(' · ')) : '') +
     (learned.length ? '<br>Learned from your run: ' + esc(learned.join(' · ')) : '') +
     (forms.length ? '<br>Fights in ' + esc(forms.join(' · ')) + ', whichever they think suits' : '') +
     (G.hero === 'trooper' ? (st.home ? '<br>Stood down for now.' : '<br>Leads the squad when you go down, in solo play. In co-op they fight as an ordinary squadmate.')

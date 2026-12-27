@@ -8,6 +8,10 @@
 
 import { G, player } from '../state.js';
 
+/* a hero on the Force path fights with its stones (game/routes/forcepath.js fills these in). kick: E, true when it took the
+   press · push: a Force Push has just gone out along `aim` */
+export const stoneMoves = { kick: () => false, push: () => {} };
+
 export function startRide(r){
   endRide('next');
   player.wallRun = player.hang = player.mantle = player.flip = player.thrown = player.cover = null;

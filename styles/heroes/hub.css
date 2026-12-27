@@ -85,6 +85,7 @@
 .hm-hall.v{border-width:0 2px}
 .hm-hall.ramp{background:repeating-linear-gradient(90deg,var(--hx-soft) 0 3px,transparent 3px 7px);filter:none;border:0}
 .hm-hall.v.ramp{background:repeating-linear-gradient(0deg,var(--hx-soft) 0 3px,transparent 3px 7px)}
+.hm-way{position:absolute;transform:translateY(-50%);white-space:nowrap;font:600 clamp(10px,1.7cqw,15px)/1 var(--hx-read);color:var(--hx-live)}
 .hm-wing{position:absolute;background:var(--hm-floor);box-shadow:0 0 0 1.5px var(--hx-ink)}
 .hm-wing:not(.here){cursor:pointer}
 .hm-pic{display:block;width:100%;height:100%;filter:brightness(.74) saturate(.9);transition:filter .12s;user-select:none}
@@ -157,7 +158,7 @@
 #hubpanel .hw-info{align-self:stretch}
 #hubpanel .hw-plan .hm-map{width:100%;max-width:calc(min(46vh,400px) * var(--hm-r));margin:0 auto}
 #hubpanel .hw-plan .hm-wing{pointer-events:none;cursor:default}
-#hubpanel .hw-plan :is(.hm-plate,.hm-st,.hm-you){display:none}   /* (numbers only: the tiles say what each is) */
+#hubpanel .hw-plan :is(.hm-plate,.hm-st,.hm-you,.hm-way){display:none}   /* (numbers only: the tiles say what each is) */
 /* YOU: a bright tag over the hero's arrow, above every pin, ringed and pulsing so it reads at a glance */
 .hw-you{position:absolute;width:0;height:0;z-index:5;pointer-events:none}
 .hw-you::before{content:'';position:absolute;left:-15px;top:-15px;width:30px;height:30px;border-radius:50%;box-sizing:border-box;border:2px solid #7affc0;animation:hwYou 1.6s ease-out infinite}

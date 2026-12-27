@@ -36,6 +36,7 @@
 
 import { MISSIONS } from './missions.js';
 import { DECK } from './twist-deck.js';
+import { TAVI_TRIAL, TRIAL_ID } from './tavi-trial.js';
 import { RECUTS, CUT_SPOTS as AT } from './recuts.js';
 
 export const SIDE_PREFIX = 'side:';
@@ -262,6 +263,7 @@ SIDE_QUESTS.push(
     done: all('The base is taken, and Hoth is quiet. Master Threl has asked if the temple still needs a teacher.') },
 );
 export const SIDE_BY_ID = Object.fromEntries(SIDE_QUESTS.map(q => [SIDE_PREFIX + q.slug, q]));
+SIDE_BY_ID[TRIAL_ID] = TAVI_TRIAL;   // (on no list: it waits at Tavi's post in the temple, allies/apprentice.js)
 
 const clone = (v) => JSON.parse(JSON.stringify(v));   // missions are plain data
 const cache = new Map();
@@ -284,14 +286,15 @@ export function sideQuest(id){
     id, side: true, slug: q.slug, source: src.id, threat: q.threat, rank: q.threat,
     trial: false, campaignOnly: false, heroes: undefined, story: undefined, opening: undefined,
     title: q.title, place: q.place, blurb: q.blurb,
-    level: { ...src.level, ...(cut && { cut: q.slug, arena: cut.arena, arenaZ: undefined }), name: 'SIDE MISSION — ' + q.place, sub: q.blurb.charAt(0).toUpperCase() + q.blurb.slice(1) + '.' },
+    level: { ...src.level, ...(cut && { cut: q.slug, arena: cut.arena, arenaZ: undefined }), name: 'SIDE MISSION — ' + q.place, sub: q.blurb.charAt(0).toUpperCase() + q.blurb.slice(1) + '.', as: q.as },   // (as: who you play it as, game/tavi-trial.js)
     start: q.start || st || src.start,
+    ...(q.tavi ? { squad: 0 } : null),   // (Tavi's trial is walked alone)
     clear: cut ? undefined : src.clear,   // (what's laid out on the big map isn't on its own plan)
     // who you walk and who you chase, only when one of its objectives needs them (the pens' droid stays home)
     escort: objectives.some(o => o.kind === 'escort') ? q.escort || src.escort : undefined,
     quarry: objectives.some(o => o.kind === 'pursuit' || o.quarry) ? q.quarry || src.quarry : undefined,
     route: q.route ? clone(q.route) : q.legs && src.route ? src.route.slice(0, q.legs) : src.route,
-    voice: SIDE_VOICE,
+    voice: q.voice || SIDE_VOICE,
     muts: q.muts ? [...q.muts] : [], veteran: !!q.post, sig: q.sig && DECK[q.sig[1]] ? [DECK[q.sig[1]].name] : [],   // (data/ngplus.js: game/mission.js puts them on as it starts)
     objectives,
     done: q.done,

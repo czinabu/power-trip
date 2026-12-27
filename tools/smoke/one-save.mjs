@@ -61,7 +61,7 @@ async function enter(mode, hero = 'jedi'){
     return { powers: on(G.unlocked), forms: on(G.stanceUnlocked), three: G.loadout.slice(), hand: G.stance, lv: GAME.force.forceLevel(), makashi: GAME.force.formRank('makashi'), soresu: GAME.force.formRank('soresu'),
              power: { ...G.mastery }, use: { ...G.masteryUse }, formUse: { ...G.formUse }, grip: !!GAME.player.up.graspMulti, weapon: GAME.player.weapon, allies: GAME.squad.allies.length, dark: !!GAME.player.up.darksaber }; });
 }
-const own = (k) => ['pull', 'barrier', 'mend', 'repulse'].every(p => k.powers.includes(p)) && !['throw', 'slam', 'judge'].some(p => k.powers.includes(p));
+const own = (k) => ['path', 'pull', 'barrier', 'mend', 'repulse'].every(p => k.powers.includes(p)) && !['throw', 'slam', 'judge'].some(p => k.powers.includes(p));
 
 // EVERY MODE, THE SAME JEDI
 for (const m of ['survival', 'mission', 'zone', 'hub']){

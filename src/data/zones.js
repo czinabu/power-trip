@@ -7,10 +7,11 @@
 // data, and cheap), but a chunk's meshes are only built while someone is near it and thrown away once they are far, so
 // phones and co-op hosts only ever draw the streets round them. game/zone.js runs the mode. Edit the words freely.
 //
-// A ZONE: { name, place, blurb, opensAfter (the chapter that opens it: game/zone-gate.js), size (metres across, square), chunk (metres across a chunk), seed, level (what buildArena
+// A ZONE: { name, place, blurb, opensAfter (the chapter that opens it, or one per hero: { mando: id }; a hero with none has it from the start: game/zone-gate.js), size (metres across, square), chunk (metres across a chunk), seed, level (what buildArena
 //   reads), spawn [x, z, yaw] where you land, districts, waystones, life (its patrols, people and secrets: data/zone-jedha.js),
 //   foeLook (optional: the uniform its foes wear, as a story mission's: enemies/look.js), home (optional: the waystone
-//   panel's line for the way home) }
+//   panel's line for the way home), door (optional: { hub, wing, x0, z0, x1, z1, y }, the way in from a hub on foot: up on it, back
+//   through it. You land at `spawn` at height `y`, not on the ground: game/zone.js) }
 // A DISTRICT: { id, name, kicker, x0, z0, x1, z1 (its rectangle; north is −z), line (the banner's line as you walk in) }.
 //   A spot belongs to the first district whose rectangle holds it.
 // A WAYSTONE: { id, name, x, z, district }: fast travel between the ones you have touched, and where you wake after a fall.
@@ -18,6 +19,7 @@
 
 import { JEDHA_LIFE } from './zone-jedha.js';
 import { RUINS_LIFE } from './zone-ruins.js';
+import { TYTHON_LIFE } from './zone-tython.js';
 import { CHOIR } from './factions.js';
 
 export const ZONE_PREFIX = 'zone:';
@@ -116,6 +118,48 @@ export const ZONES = {
       { id: 'masks', name: 'FIELD OF MASKS', x: 64, z: -62, district: 'masks' },
       { id: 'scar', name: 'BLEEDING SCAR', x: -62, z: -60, district: 'scar' },
       { id: 'barrows', name: 'BARROW FIELD', x: -60, z: 70, district: 'barrows' },
+    ],
+  },
+  // THE VALLEY OUTSIDE THE HIDDEN TEMPLE (world/zones/tython-plan.js, game/valley.js): down the stair from the temple's landing
+  // platform. The Jedi walks out to it from the start; the other two only hear of it once the three stories meet in Act IV.
+  // Four of its places have nothing to do in them yet (the library, the field of names, the seeing stone, the first forge).
+  tython: {
+    name: 'THE HIDDEN VALLEY OF TYTHON', place: 'TYTHON', short: 'HIDDEN VALLEY',
+    blurb: 'The green valley outside the hidden temple. No patrols, no Empire. Something has the beasts frightened.',
+    opensAfter: { mando: 'gate-wake', trooper: 'gate-wake' },
+    size: 240, chunk: 48, seed: 7741, life: TYTHON_LIFE,
+    home: { line: 'Back up the stair and into the temple. The valley will be here.', guest: 'Back up the stair and home. The rest of the party stays in the valley.' },
+    door: { hub: 'temple', wing: 'landing', x0: -14, z0: 106.5, x1: 14, z1: 116, y: 3.6 },
+    level: { name: 'OPEN ZONE — THE HIDDEN VALLEY OF TYTHON', sub: 'Walk the valley. The stair behind you leads back to the temple.', arena: 240, layout: 'zoTython', waves: [], hazards: {} },
+    spawn: [0, 102.4, Math.PI],
+    districts: [
+      { id: 'stair', name: 'THE TEMPLE STAIR', kicker: 'SOUTH', x0: -12, z0: 78, x1: 60, z1: 120,
+        line: 'The temple\'s own front step, worn hollow by a thousand years of feet. Yours are the first in a while.' },
+      { id: 'grove', name: 'THE YOUNG GROVE', kicker: 'SOUTH-WEST', x0: -48, z0: 66, x1: -12, z1: 120,
+        line: 'Rings of stone, most of them empty. Everyone who finds their way home plants a tree here.' },
+      { id: 'meadow', name: 'GREATHORN MEADOW', kicker: 'WEST', x0: -120, z0: 14, x1: -42, z1: 120,
+        line: 'Long grass and old standing rock. The herd is keeping to the far side of it.' },
+      { id: 'ridge', name: 'HOWLING RIDGE', kicker: 'NORTH-WEST', x0: -120, z0: -120, x1: -44, z1: 14,
+        line: 'You can hear them from here. They do not sound like they are hunting.' },
+      { id: 'library', name: 'THE DROWNED LIBRARY', kicker: 'EAST', x0: 34, z0: -6, x1: 120, z1: 44,
+        line: 'The lake came up and the library stayed where it was. Its lamps have been out for a very long time.' },
+      { id: 'names', name: 'THE FIELD OF NAMES', kicker: 'SOUTH-EAST', x0: 60, z0: 44, x1: 120, z1: 120,
+        line: 'A stone for every Jedi the temple has buried. Some of the newest have no name yet.' },
+      { id: 'forge', name: 'THE FIRST FORGE', kicker: 'NORTH-EAST', x0: 44, z0: -120, x1: 120, z1: -30,
+        line: 'They say the first lightsaber was lit here. The hearth is cold.' },
+      { id: 'seeing', name: 'THE SEEING STONE', kicker: 'NORTH', x0: -44, z0: -120, x1: 44, z1: -66,
+        line: 'One stone on a bare hill, older than the temple. The wind stops when you stand beside it.' },
+      { id: 'heart', name: 'THE LONG VALLEY', kicker: 'THE MIDDLE', x0: -120, z0: -120, x1: 120, z1: 120,
+        line: 'The river, the pines, and one old road up the middle of it.' },
+    ],
+    waystones: [
+      { id: 'stair', name: 'TEMPLE STAIR', x: 9, z: 86, district: 'stair', gate: true },
+      { id: 'meadow', name: 'MEADOW EDGE', x: -38, z: 42, district: 'heart' },
+      { id: 'bridge', name: 'THE OLD BRIDGE', x: 11, z: 6, district: 'heart' },
+      { id: 'ridge', name: 'FOOT OF THE RIDGE', x: -64, z: -8, district: 'ridge' },
+      { id: 'lake', name: 'THE LAKE SHORE', x: 40, z: 40, district: 'library' },
+      { id: 'seeing', name: 'BELOW THE STONE', x: 6, z: -68, district: 'seeing' },
+      { id: 'forge', name: 'THE COLD HEARTH', x: 60, z: -56, district: 'forge' },
     ],
   },
 };

@@ -11,7 +11,8 @@
 //   · the full map adds the districts' borders (opts.districts).
 // Colours come from the zone's world palette (data/worlds.js ZONE_WORLDS · pal) where it has one.
 
-import { KINDS } from '../world/zones/zone-kit.js';
+import { KINDS as CITY_KINDS } from '../world/zones/zone-kit.js';
+import { WILD_KINDS } from '../world/zones/tython-kit.js';
 import { ZONE_WORLDS } from '../data/worlds.js';
 
 export const MAP_ART = {
@@ -20,6 +21,7 @@ export const MAP_ART = {
   skipOver: 2,     // a solid that starts this high (an awning, a dome's drum) is overhead, not a footprint
 };
 
+const KINDS = { ...CITY_KINDS, ...WILD_KINDS };
 const hex = (n) => '#' + (n >>> 0).toString(16).padStart(6, '0');
 const mix = (a, b, t) => { const A = [a >> 16 & 255, a >> 8 & 255, a & 255], B = [b >> 16 & 255, b >> 8 & 255, b & 255];
   return (A.map((v, i) => Math.round(v + (B[i] - v) * t)).reduce((s, v) => (s << 8) | v, 0)) >>> 0; };
@@ -32,6 +34,8 @@ const MAP_GROUND = {
   rails: (c, p, C) => { c.strokeStyle = C.ink; c.lineWidth = 1.5; c.setLineDash([4, 3]); c.beginPath();
     if (p.alongX){ c.moveTo(p.x - p.len / 2, p.z); c.lineTo(p.x + p.len / 2, p.z); } else { c.moveTo(p.x, p.z - p.len / 2); c.lineTo(p.x, p.z + p.len / 2); }
     c.stroke(); c.setLineDash([]); },
+  lake: (c, p, C) => { c.beginPath(); c.ellipse(p.x, p.z, p.a, p.b, 0, 0, Math.PI * 2); paint(c, C.water, C.ink, 1.5); },
+  river: (c, p, C) => { line(c, p.to ? [...p.pts, p.to] : p.pts, C.water, p.w * 2); },
   fountain: (c, p, C) => { circle(c, p.x, p.z, p.r * 0.7, C.water, null); },
 };
 
@@ -39,6 +43,7 @@ const MAP_GROUND = {
 let inkPpm = MAP_ART.ppm;
 function rect(c, x0, z0, x1, z1, fill, ink, w = 1){ c.beginPath(); c.rect(x0, z0, x1 - x0, z1 - z0); paint(c, fill, ink, w); }
 function circle(c, x, z, r, fill, ink, w = 1){ c.beginPath(); c.arc(x, z, r, 0, Math.PI * 2); paint(c, fill, ink, w); }
+function line(c, pts, col, w){ c.strokeStyle = col; c.lineWidth = w; c.lineCap = c.lineJoin = 'round'; c.beginPath(); pts.forEach(([x, z], i) => c[i ? 'lineTo' : 'moveTo'](x, z)); c.stroke(); }
 function paint(c, fill, ink, w){
   if (fill){ c.fillStyle = fill; c.fill(); }
   if (ink){ c.strokeStyle = ink; c.lineWidth = w / inkPpm * 1.2; c.stroke(); }
@@ -51,7 +56,7 @@ export function mapColours(pal, ground){
   const stone = pal.stone ?? 0xc29c6e, roof = pal.roof ?? 0x9c5e3a;
   return {
     ink: '#24170d', outside: hex(mix(ground, 0x000000, 0.42)),
-    ground: hex(mix(stone, 0xfff4dc, 0.38)),           // the streets: the palest thing on the map
+    ground: hex(pal.grass ? mix(pal.grass, 0xfff4dc, 0.42) : mix(stone, 0xfff4dc, 0.38)), road: hex(mix(stone, 0xfff4dc, 0.5)),           // the streets: the palest thing on the map
     low: hex(mix(stone, 0xfff4dc, 0.12)),              // a step, a stall, a crate
     mid: hex(mix(stone, roof, 0.3)), high: hex(mix(stone, roof, 0.7)), top: hex(mix(roof, 0x000000, 0.3)),
     rock: hex(pal.rock ?? 0xa07850), water: hex(mix(pal.water ?? 0x3a7a8a, 0x8ad8ff, 0.25)),
@@ -92,6 +97,7 @@ export function zoneMapArt(Z, plan, opts = {}){
   c.fillStyle = C.outside; c.fillRect(-half, -half, size, size);
   c.fillStyle = C.ground; c.fillRect(-Z.size / 2, -Z.size / 2, Z.size, Z.size);
   const pieces = (plan && plan.pieces) || [];
+  for (const [l, w] of (plan && plan.roads) || []) line(c, l, C.road, w * 2);   // (open country's paths; a city's streets are the ground itself)
   for (const p of pieces) if (MAP_GROUND[p.t]) MAP_GROUND[p.t](c, p, C);
   // every footprint, lowest first, so a tower stands over the step at its foot
   const foot = [];

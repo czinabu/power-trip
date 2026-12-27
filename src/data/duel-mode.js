@@ -98,4 +98,4 @@ export const DUEL_MODE = {
      squad, apprentices, allies ............ never in the ring
      ANY HERO: gunners ..................... their base guns (gunKit) and the flamer; no explosives, no darksaber
      difficulty ............................ Knight for both */
-export const DUEL_POWERS = { push: true, pull: true, dash: true };
+export const DUEL_POWERS = { push: true, pull: true, dash: true, path: true };

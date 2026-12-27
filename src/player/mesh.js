@@ -24,7 +24,10 @@ export const lookOf = (picks) => mergeLook(lookFromPicks(picks), picks && picks.
 // the picks the hero wears: what is picked, less what the campaign hasn't unlocked yet (data/customize.js wornPicks)
 export const wornLook = (picks = loadPicks()) => lookOf(wornPicks(picks));
 // ...and on the player himself, the jetpack only once the run has earned it (game/pack.js; the customizer's figure wears it always)
-const playerLook = (picks = loadPicks()) => lookOf(packPicks(wornPicks(picks)));
+const playerLook = (picks = loadPicks()) => playAs ? mergeLook(lookOf({}), playAs) : lookOf(packPicks(wornPicks(picks)));
+// somebody else's look on your own body, for as long as the story has you play as them (Tavi's trial: game/tavi-trial.js), or null
+var playAs = null;   // (a var: the model is built while this file is still loading)
+export function setPlayAs(look){ playAs = look; }
 
 function buildPlayer(){
   const g = player.group;

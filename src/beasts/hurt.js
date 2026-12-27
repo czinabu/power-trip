@@ -35,6 +35,7 @@ export function hurtBeast(e, dmg, dir, knock, finisher, tick, opts){
   const o = opts || {}, M = mind(e), t = e.t, K = t.k, g = e.group, p = g.position, guest = MERC.guest, wild = !!o.wild, ally = !!o.ally, mine = !ally && !wild && !guest;
   if (e.scanT > G.gt && dmg > 0) dmg *= e.scanMul || 1;
   if (e.spotT > G.gt && dmg > 0 && !ally) dmg *= e.spotMul || 1;
+  if (e.gentle && ally) dmg *= 0.2;   // (one a quest means you to choose about: your side doesn't choose for you, game/valley.js)
   if (e.state === 'stasis') dmg *= 1.5;
   if (mine){ player.lastStrikeT = G.gt; if (!tick){ G.squadFocus = e; G.squadFocusT = G.gt; } }
   // open: dazed against a wall, or over on its back

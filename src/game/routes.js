@@ -25,19 +25,20 @@ const R = { map: null, offer: null, el: null, shown: '', mark: null, t: 0, told:
 const live = () => G.mode === 'play' && !G.paused && !G.cutscene && !G.skillSelect && !G.hub && !player.downed;
 const free = () => live() && !player.ride && !player.slamming && !player.saberLock && !player.fin && !player.mantle && !player.hang && !player.grappleActive;
 
+// (way.tip: a key worth telling him about just now, with nothing for F to do)
 // (the trooper's is his orders key's, not F's: allies/squad.js squadOrder. His offer has a `key` and nothing to act)
 onInteract(() => { const o = R.offer; if (!o || o.key || !(o.ride || free())) return false; R.offer = null; o.act(); return true; }, () => !!R.offer && !R.offer.key);
 // where this hero's lesson on it starts, and its foes (game/tutorial.js): { x, z, yaw, foes }, or null where there's none
 export const wayLesson = () => { resetArrive(); const w = WAYS[G.hero]; return shared.routes && w ? w.lesson() : null; };
 export const resetRoutes = () => { for (const w of Object.values(WAYS)) w.reset(); };
-export const routesInfo = () => ({ offer: R.offer && R.offer.words, mark: R.mark && R.mark.visible ? R.mark.position.toArray() : null });   // (tests)
+export const routesInfo = () => ({ offer: R.offer && R.offer.words, mark: R.mark && R.mark.visible ? R.mark.position.toArray() : null, sent: forcepath.flying() });   // (tests)
 
 export function updateRoutes(dt){
   if (R.map !== shared.routes){   // another map
     R.map = shared.routes; resetArrive(); resetRoutes();
   }
   const way = WAYS[G.hero], p = playerPos();
-  if (dt > 0 || !live()) R.offer = player.ride && player.ride.kind === 'bike' ? live() && leapOffer() : R.map && way && free() ? way.offer(p) : null;   // (in the saddle: the rider beside him: speeder/riders.js)
+  if (dt > 0 || !live()) R.offer = player.ride && player.ride.kind === 'bike' ? live() && leapOffer() : R.map && way ? (free() && way.offer(p)) || (live() && way.tip ? way.tip(p) : null) : null;   // (in the saddle: the rider beside him: speeder/riders.js)
   if (dt > 0 && R.map) for (const w of Object.values(WAYS)) w.update(dt);
   if (R.map && way && !G.training && live()) teach(way, R.offer || (way.first && way.first()));
   draw(way);

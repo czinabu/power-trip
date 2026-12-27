@@ -18,6 +18,7 @@ const pic = (level) => PICS['../assets/hub/' + level.layout + '.webp'];
 
 const GAP = 9;      // metres of passage between two rooms (their walls are in their pictures)
 const DOOR = 9;     // ...and how wide it is
+const WAY = 11;     // a way out on foot (a wing's `out`): how far its stair is drawn past the wall
 const SHIP = 1.9;   // a ship is a tenth of a hall: drawn this much over scale, so it can be read and pressed
 const FLOOR = { ty: '#8f897b', mf: '#8a5f45', km: '#7f8d98' };   // the passages' floors, each hub's own
 
@@ -58,7 +59,8 @@ export function mapLayout(Hb){
     at[id] = by || [Math.max(...Object.keys(at).map(o => at[o][0] + half(o))) + GAP + h, 0];
     if (by) links.push({ a: to, b: id, ramp: true });
   }
-  const edge = (i, s) => Math[s < 0 ? 'min' : 'max'](...Object.keys(at).map(id => at[id][i] + s * half(id)));
+  const way = (id, i, s) => { const o = Hb.wings[id].out; return o && SIDE_OUT[o.side][i] === s ? WAY : 0; };   // (room for the stair)
+  const edge = (i, s) => Math[s < 0 ? 'min' : 'max'](...Object.keys(at).map(id => at[id][i] + s * (half(id) + way(id, i, s))));
   const x0 = edge(0, -1), z0 = edge(1, -1), w = edge(0, 1) - x0, h = edge(1, 1) - z0;
   // in per cent of the plan: a room's left, top, width and height, and a spot in it (metres from its middle)
   const box = (id) => ({ x: (at[id][0] - half(id) - x0) / w * 100, y: (at[id][1] - half(id) - z0) / h * 100, w: 2 * half(id) / w * 100, h: 2 * half(id) / h * 100 });
@@ -84,6 +86,12 @@ export function mapHTML(Hb, here, me, who, idx){
     const mid = (Math.max(L.at[a][j] - L.half(a), L.at[b][j] - L.half(b)) + Math.min(L.at[a][j] + L.half(a), L.at[b][j] + L.half(b))) / 2 - DOOR / 2;
     const [x, z, w, h] = flat ? [from, mid, len, DOOR] : [mid, from, DOOR, len];
     out += '<i class="hm-hall' + (flat ? '' : ' v') + (ramp ? ' ramp' : '') + '" style="' + put((x - L.x0) / L.w * 100, (z - L.z0) / L.h * 100, w / L.w * 100, h / L.h * 100) + '"></i>';
+  }
+  for (const id of Hb.order){   // the ways out on foot: a stair past the wall, and where it goes
+    const o = Hb.wings[id].out; if (!o) continue;
+    const [ox, oz] = SIDE_OUT[o.side], d = L.half(id) + WAY / 2, x = L.at[id][0] + ox * d, z = L.at[id][1] + oz * d, w = ox ? WAY + 2 : DOOR, h = ox ? DOOR : WAY + 2;
+    out += '<i class="hm-hall ramp' + (ox ? '' : ' v') + '" style="' + put((x - w / 2 - L.x0) / L.w * 100, (z - h / 2 - L.z0) / L.h * 100, w / L.w * 100, h / L.h * 100) + '"></i>' +
+      '<span class="hm-way" style="' + put((x + (ox ? 0 : DOOR * 0.8) - L.x0) / L.w * 100, (z - L.z0) / L.h * 100) + '">' + esc(nice(o.short)) + '</span>';
   }
   for (const id of Hb.order){
     const Wg = Hb.wings[id], b = L.box(id), isHere = id === here, names = who(id), src = pic(Wg.level);

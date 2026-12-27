@@ -20,6 +20,7 @@ import { playerPos } from '../player/helpers.js';
 import { partnerStand } from '../net/partner.js';
 import { net, connected } from '../net/session.js';
 import { V3 } from '../utils.js';
+import { zoneMemo } from './profile.js';
 
 export const FIGHT_TUNE = {
   near: 22, far: 34,   // m from the hero a patrol comes in
@@ -30,9 +31,9 @@ export const FIGHT_TUNE = {
   capPer: 2,           // co-op: foes the cap rises by for each hero past the first
   partyMax: 2,         // ...and at most this many more in a patrol, one for each more hero walking its district
 };
-const F = { Z: null, life: null, rest: {}, inT: {}, sent: {}, t: 0 };
+const F = { key: null, Z: null, life: null, rest: {}, inT: {}, sent: {}, t: 0 };
 
-export function startZoneFights(Z){ F.Z = Z; F.life = Z.life || null; F.rest = {}; F.inT = {}; F.sent = {}; F.t = 0; }
+export function startZoneFights(Z, key = null){ F.key = key; F.Z = Z; F.life = Z.life || null; F.rest = {}; F.inT = {}; F.sent = {}; F.t = 0; }
 export function stopZoneFights(){ F.Z = null; F.life = null; }
 
 // every hero in the party, where they stand (the host's own and every guest's)
@@ -44,6 +45,8 @@ function heroes(){
 const roaming = () => enemies.filter(e => e.zr && !e.dead);
 export const zonePatrols = () => roaming().length;   // (tests)
 // how tough a foe sent now is: the district's tier (its health is set as it spawns, enemies/elites.js enemyHpScale)
+// a zone's patrols can end for good, once one of its quests is done (data/zone-tython.js `quiet`; in a party, by the host)
+const quiet = () => !!(F.key && F.life.quiet && (zoneMemo(F.key).quests || {})[F.life.quiet]);
 export function zoneTier(x, z){
   const d = F.Z && districtAt(F.Z, x, z), th = d && F.life && F.life.threat[d.id];
   return th && th.tier ? th.tier : 1;
@@ -73,7 +76,7 @@ export function updateZoneFights(dt){
     F.inT[id] = (F.inT[id] || 0) + FIGHT_TUNE.every;
     F.rest[id] = Math.max(0, (F.rest[id] || 0) - FIGHT_TUNE.every);
     const th = F.life.threat[id];
-    if (!th || !th.tier || F.inT[id] < FIGHT_TUNE.first || F.rest[id] > 0) continue;
+    if (!th || !th.tier || quiet() || F.inT[id] < FIGHT_TUNE.first || F.rest[id] > 0) continue;
     const mine = live.filter(e => e.zr === id);
     if (mine.length) continue;   // its patrol is still out
     if (F.sent[id]){ F.sent[id] = 0; F.rest[id] = th.rest; continue; }   // its last one was beaten (or let go): it rests
@@ -100,12 +103,14 @@ function pickSpot(id, hs, H){
   }
   return null;
 }
+let packs = 0;
 function sendPatrol(id, th, at, n = th.n){
+  const pack = 'z' + ++packs;   // (beasts run as one pack: beasts/brain.js)
   const was = G.waveTotal;
   G.waveTotal = th.tier;
   for (let i = 0; i < n; i++){
     const a = i / n * Math.PI * 2, s = findClearSpawn(at.x + Math.sin(a) * 1.8, at.z + Math.cos(a) * 1.8, 1.0);
-    spawnEnemy(th.foes[i % th.foes.length], V3(s.x, 0, s.z));
+    spawnEnemy(th.foes[i % th.foes.length], V3(s.x, 0, s.z), { pack, packN: n, quiet: i > 0 });
     enemies[enemies.length - 1].zr = id;
   }
   G.waveTotal = was;
@@ -116,7 +121,7 @@ export function sendQuestFoes(qid, list, at){
   G.waveTotal = zoneTier(at[0], at[1]);
   list.forEach((type, i) => {
     const a = i / list.length * Math.PI * 2, s = findClearSpawn(at[0] + Math.sin(a) * 2.2, at[1] + Math.cos(a) * 2.2, 1.0);
-    spawnEnemy(type, V3(s.x, 0, s.z));
+    spawnEnemy(type, V3(s.x, 0, s.z), { pack: 'q' + qid, packN: list.length });
     const e = enemies[enemies.length - 1]; e.zq = qid; out.push(e);
   });
   G.waveTotal = was;

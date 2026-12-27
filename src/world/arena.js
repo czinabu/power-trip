@@ -190,6 +190,7 @@ export function buildArena(L){
   setSurfaces(T);   // (which colours take a painted surface: world/surface.js)
   setMatter(T, L);   // (...and what each is made of, for the ear: world/matter.js)
   setBreeze(T && T.ground ? T.ground.wind : 0.6, T && T.mist !== false ? 1.8 : 0);   // a light breeze outdoors, for every cape and robe (fx/wind.js)
+  shared.floorLook = null;
   setTracks(T && T.land && T.land.tracks);   // (ground that takes a footprint: fx/tracks.js)
   if (T) buildWorld(L, T);
   else {
@@ -423,6 +424,7 @@ export function outskirtsStyle(L, T){
   return 'rocks';
 }
 const PLAN = { tex: { value: null }, size: { value: new THREE.Vector2(1, 1) } };   // the ground plan's uniforms, shared by every build
+const FLOOR = { value: new THREE.Vector2(1, 1) };
 function buildWorld(L, T){
   const lt = T.light, sunSpec = T.sky.sun && { ...T.sky.sun, az: T.sky.sun.az ?? Math.atan2(lt.dir[2], lt.dir[0]) };
   const tx = painted(T, () => ({ sky: paintSky({ ...T.sky, sun: sunSpec }), floor: paintFloor(T.floor) }));
@@ -441,7 +443,10 @@ function buildWorld(L, T){
 
   const floorTex = tx.floor;
   floorTex.repeat.set(W/9, D/9);
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, D, 8, long ? 40 : 8), toonGround(0xffffff, { map: floorTex, mix: ORGANIC.has(T.floor.kind), surf: T.surf, plan: T.ground && PLAN, land: T.land && LAND_GROUND }));
+  const ground = { map: floorTex, mix: ORGANIC.has(T.floor.kind), surf: T.surf, plan: T.ground && PLAN, land: T.land && LAND_GROUND };
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, D, 8, long ? 40 : 8), toonGround(0xffffff, ground));
+  FLOOR.value.set(W, D);
+  shared.floorLook = { floor: T.floor, mat: () => toonGround(0xffffff, { ...ground, chunk: FLOOR }) };   // (a piece torn out of it: game/routes/forcepath.js)
   floor.rotation.x = -Math.PI/2; floor.receiveShadow = true; floor.userData.noBake = true;
   shared.arenaGroup.add(floor); shared.floorMesh = floor;
   // the ground past the edge: a plain ring (no outline), a hair lower so the floor always wins where they overlap

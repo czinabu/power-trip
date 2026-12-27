@@ -91,6 +91,7 @@ export function floorGap(x, z, list = taken){
   for (const h of hazardZones){
     const cx = h.cx ?? h.x, cz = h.cz ?? h.z;
     if (cx == null) continue;
+    if (h.kind === 'line' && h.top){ const u = (x - cx) * h.dirX + (z - cz) * h.dirZ, v = (z - cz) * h.dirX - (x - cx) * h.dirZ; d = Math.min(d, Math.hypot(Math.max(0, Math.abs(u) - h.halfLen), Math.max(0, Math.abs(v) - h.halfW))); continue; }   // (a river of fire right across a map: its own banks, not a circle round all of it)
     const r = h.kind === 'line' ? Math.max(h.halfLen || 0, h.halfW || 0) : (h.r || h.radius || 2);
     d = Math.min(d, Math.hypot(x - cx, z - cz) - r);
   }

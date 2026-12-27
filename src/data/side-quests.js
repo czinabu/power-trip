@@ -115,7 +115,7 @@ export const SIDE_QUESTS = [
         from: [-Math.PI, Math.PI], every: [8, 11], cap: 8,
         say: all('That is the marker. K-1 needs a minute with it. They have the high ground on every side, so use the walls.'),
         task: all('Hold the homestead while the droid reads the marker stone') },
-      { i: 1, title: 'ESCORT K-1', start: [6, -2, 0.8], path: AT.droid.walk[1],
+      { i: 1, title: 'ESCORT K-1', start: [6, -2, 0.8], path: AT.droid.walk[1], by: [[18, 17]],
         ambush: [ { at: [15, 11], group: { grunt: 2, phalanx: 1, blaster: 1 }, from: [0.6, 1.6] },
                   { at: [18, 24], group: { grunt: 2, sniper: 1, grenadier: 1 }, from: [-0.6, 0.7] },
                   { at: [4, 33.5], group: { grunt: 2, bomber: 1, blaster: 1 }, from: [-2.4, -1.0] } ],

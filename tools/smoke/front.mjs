@@ -145,7 +145,7 @@ const PARTS = {
     T.start('refuge', 0); const s0 = GAME.solids.length;
     T.start('strike', 1); T.step(60); const w = K.W(); T.need(w.on && w.stage === 'after' && w.men.length && w.men.every(m => m.side === 0), 'the ground is not theirs on a retry');
     T.start('strike', 0); T.need(K.W().stage === 'front' && K.W().sec.every(s => s.k === 0), 'a retry does not start it over');
-    T.start('side:long-trench', 0); T.step(30); T.need(K.W().on && K.W().D.hold, 'no trench in the side mission'); T.start('side:long-trench', 1); T.step(60); T.need(K.W().post === 1 && K.ours(1).every(m => m.z > 26), 'they stayed in the forward trench: ' + K.W().post);
+    T.start('icefront', 0); T.step(30); T.need(K.W().on && K.W().D.hold, 'no trench on the ice front'); T.start('icefront', 2); T.step(60); T.need(K.W().post === 1 && K.ours(1).every(m => m.z > 26), 'they stayed in the forward trench: ' + K.W().post);
     T.start('refuge', 0); T.need(!K.W().on && !GAME.front.men.length && !K.W().men.length, 'the front came along to the next mission'); T.need(GAME.solids.length === s0, 'it left ' + (GAME.solids.length - s0) + ' solids behind');
   }],
 };

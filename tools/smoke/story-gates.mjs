@@ -41,7 +41,7 @@ const locks = () => page.evaluate(() => Object.fromEntries(GAME.SIDE_QUESTS.filt
 // start a lone mission and read back what it put in hand
 const kitIn = (id) => page.evaluate((id) => {
   document.getElementById('overlay').style.display = 'none';
-  GAME.G.chapter = -1; GAME.G.missionId = id; GAME.G.modeSel = 'mission'; GAME.G.missionForms = null; GAME.G.missionKit = null;
+  GAME.G.chapter = -1; GAME.G.missionId = id; GAME.G.modeSel = 'mission'; GAME.G.missionKit = null;
   GAME.startMission(id); GAME.G.mode = 'play'; GAME.G.paused = false;
   const u = GAME.G.unlocked || {};
   return { pull: !!u.pull, slam: !!u.slam, throw: !!u.throw, forms: Object.keys(GAME.G.stanceUnlocked || {}).filter(k => GAME.G.stanceUnlocked[k]), lv: GAME.G.forceLevel };

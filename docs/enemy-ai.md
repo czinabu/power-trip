@@ -54,6 +54,11 @@ Troopers move with the hero's ground handling and legs, so they read as people r
   trooper's quick cut misses a hero already running to the side (`SIDESTEPPED`). The miss leaves the foe facing where you were, a little longer in its recovery. Standing still,
   walking off a trooper's line, or moving too late still gets you hit; backing out of reach works as before. Duellists,
   lancers, sentinels, the Warbringer and bosses still track all the way.
+- **A brute's two weapons:** the maul, or a great vibrosword (`BRUTE_BLADE` in `src/data/enemies.js`; `e.arm` says which,
+  and it stays `type: 'brute'`). The sword comes sooner, hits lighter and sweeps wide, so a sidestep doesn't beat it:
+  parry it or back out of reach. It never guards. About four brutes in ten bring one, less likely right after another.
+  Named brutes and the Warbringer keep the maul. In co-op the weapon travels as a flag (`SWORD`, `src/net/foes.js`).
+  Tests: `npm run smoke:brutes`.
 - **Ranged troopers:** out of range they advance along the field. In range with no shot they hide behind cover and
   peek; after 3s they flank for 4s to find a clear shot instead of firing into the wall.
 

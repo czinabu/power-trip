@@ -34,7 +34,7 @@ export const MASTERY_JEDI = [
             { ds:'Blocks 80% damage · −35% cooldown · wider shoves', add:{ dr:0.1 }, mul:{ cd:0.65, knockR:1.25 } } ] },
   { id:'jslam', nm:'JUMP ATTACK', ico:'▼', cost:[450, 800], uses:[10, 24], r2:6, base:()=>CFG.abilities.slam, owned:()=>!!G.unlocked.slam,
     ranks:[ { ds:'+50% wave damage · +40% strike · +25% radius', mul:{ dmg:1.5, radius:1.25, strike:1.4 } },
-            { ds:'SHOCKWAVE: a dive from a double jump lands a far bigger wave · −25% cooldown', add:{ bigWave:1 }, mul:{ cd:0.75 } } ] },
+            { ds:'SHOCKWAVE: a dive from a double jump or a Force Jump lands a far bigger wave · −25% cooldown', add:{ bigWave:1 }, mul:{ cd:0.75 } } ] },
   { id:'mend', nm:'FORCE MEND', ico:'✚', cost:[450, 800], uses:[5, 12], r2:6, base:()=>CFG.abilities.mend, owned:()=>!!G.unlocked.mend,
     ranks:[ { ds:'Heals 42% vitality (was 30%)', add:{ heal:0.12 } },
             { ds:'−25% cooldown · −25% Force cost', mul:{ cd:0.75, cost:0.75 } } ] },

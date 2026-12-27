@@ -51,13 +51,14 @@ import { weightOf } from '../../data/swing-weight.js';
 import { duelHooks } from '../../game/duel-hooks.js';
 import { MOBILITY } from '../../data/mobility.js';
 
-/* COMBO RHYTHM — fractions of a swing. A press before `open` is too early (and costs this link its flow); a single
+/* COMBO RHYTHM — fractions of a swing. No press is ever thrown away: one before `open` is too early for the rhythm, so
+   its cut still comes, but at `rushed` and without the flow (`early` s: a bounce of the same click, ignored). A single
    press from `open` on links in rhythm, and the next cut leaves at `at` (just after the follow-through). A press up to
    `late` s after a swing that wasn't rushed has ended still links in rhythm: the beat has a far side as well as a near
    one, so "cut again as the first one ends" works whether you are a touch early or a touch late.
    spinHold: a rhythm link whose button has been down this long (s) by the time it leaves is being drawn into a heavy;
    anything shorter is a click, and gets the form's spin (the Sarlacc Advance and the rest: pickSpin). */
-export const FLOW = { open: 0.4, at: 0.8, late: 0.2, spinHold: 0.14 };
+export const FLOW = { open: 0.4, at: 0.8, rushed: 0.9, early: 0.09, late: 0.2, spinHold: 0.14 };
 
 export function tryAttack(flow = false){
   // the blade is MID-FLIGHT (thrown) — no saber strikes until it returns to your hand. Force powers still work.
@@ -70,16 +71,18 @@ export function tryAttack(flow = false){
   // thrown away: it waits, and the cut leaves as the hold ends if that is soon (player/update.js, data/movement.js MOVE.buffer)
   if (player.swingLock > 0 || player.flinchT > 0){ player.atkBuf = G.gt; return; }
   if (player.fin) return;   // a SABER FINISHER plays out on its own (jedi/finisher.js): nothing queues behind it
-  // input buffering, but ONLY in the back half of the current swing — early mashing is ignored so
-  // the combo flows on rhythm instead of spraying three swings off one frantic burst of clicks.
-  // A press in the back half queues the next cut. If that was the ONLY press this swing (no early click), the
+  // input buffering: one press queues the next cut, whenever in the swing it comes (never more than one).
+  // A press in the back half queues it in rhythm. If that was the ONLY press this swing (no early click), the
   // link is IN RHYTHM: the next cut flows straight out of this one's follow-through (animation.js launches it at
   // FLOW.at) instead of waiting out the recovery. Mashing still chains, just without the flow.
   if (player.atkT > 0){
     const sw = player.swing;
     if (!sw || sw.recoil) return;   // thrown back off a blade: nothing chains out of it
-    if (sw.t > sw.dur * FLOW.open) player.queuedAtk = true;
-    else sw.rushed = true;
+    if (sw.t <= sw.dur * FLOW.open){
+      if (G.gt - sw.at < FLOW.early) return;
+      sw.rushed = true;
+    }
+    player.queuedAtk = true;
     return;
   }
   // a foe reeling with its guard broken, in reach in front of you: this attack is the form's FINISHER (jedi/finisher.js)
@@ -119,7 +122,8 @@ export function tryAttack(flow = false){
   // slightly longer arcs read as deliberate sword strokes rather than a twitchy flurry
   // JUYO's fury quickens the blade as well as sharpening it (STANCES.juyo furySpeed: at full fury, cuts take that much less time)
   const quick = !isGunner() && st.furySpeed ? 1 - st.furySpeed * (player.fury || 0) : 1;
-  const dur = (step === 2 ? 0.52 : 0.4) / (st.speed * (player.up.atkSpeed || 1)) * (PF && PF.dur || 1) * quick;
+  const beat = !isGunner() && st.beat ? st.beat[step] : 1;   // the form's rhythm (data/stances.js beat)
+  const dur = (step === 2 ? 0.52 : 0.4) * beat / (st.speed * (player.up.atkSpeed || 1)) * (PF && PF.dur || 1) * quick;
   player.atkT = dur;
   // Jedi Academy style: the movement key picks the cut's direction, where you aim picks its height (cutaim.js)
   const cut = pickCut(step);

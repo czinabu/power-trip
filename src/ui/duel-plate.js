@@ -5,6 +5,7 @@
 // OPEN. A final boss has his own bar (#bosswrap: boss/finale.js); his guard and breath hang under it. Every hero and a
 // co-op guest see the same plate (enemies/duel.js duelMeters reads the host's snapshot).
 
+import { shownName } from '../data/named-looks.js';
 import { G, enemies, player } from '../state.js';
 import { playerPos } from '../player/helpers.js';
 import { PERFECT } from '../data/duel.js';
@@ -24,7 +25,7 @@ const name = el.querySelector('.dp-n'), hp = [...el.querySelectorAll('.dp-hp b')
   breath = el.querySelector('.dp-br'), word = el.querySelector('.dp-w'), boss = document.getElementById('bosswrap');
 
 let foe = null, lostAt = -9, last = '';
-const nameOf = (e) => e.callName || String(e.look || '').split(':').pop() || (ENEMY_TYPES[e.type] || {}).name || 'DUELLIST';
+const nameOf = (e) => shownName(e.callName) || String(e.look || '').split(':').pop() || (ENEMY_TYPES[e.type] || {}).name || 'DUELLIST';
 function pick(){
   const p = playerPos(); let best = null, bd = DUEL_PLATE.range;
   for (const e of enemies){

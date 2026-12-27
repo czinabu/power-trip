@@ -19,7 +19,7 @@ import { playerPos } from '../player/helpers.js';
 import { objectiveTarget, objectiveMarks } from '../game/mission.js';
 import { calmTarget } from '../game/aftermath.js';
 import { trainingTarget } from '../game/tutorial.js';
-import { HUBS, SIDE_OUT } from '../data/hub.js';
+import { HUBS, SIDE_OUT, stationsOf } from '../data/hub.js';
 import { partnerStand } from '../net/partner.js';
 import { seatCss } from './coop-marks.js';
 import { zoneMarks } from '../game/zone.js';
@@ -62,7 +62,7 @@ export function compassMarks(){
   if (G.mode !== 'play') return out;
   if (G.hub){
     const Hb = HUBS[G.hubId] || HUBS.temple, W = Hb.wings[G.hubWing] || Hb.wings[Hb.start], H = shared.arenaHalf || 30;
-    for (const s of W.stations || []) out.push({ x: s.x, z: s.z, kind: 'spot', label: s.name });
+    for (const s of stationsOf(W)) out.push({ x: s.x, z: s.z, kind: 'spot', label: s.name });
     for (const side in W.doors || {}){
       const [ox, oz] = SIDE_OUT[side], to = Hb.wings[W.doors[side]];
       out.push({ x: ox * H, z: oz * H, kind: 'door', label: to ? (to.short || to.name) : '' });

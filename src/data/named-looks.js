@@ -1,0 +1,44 @@
+// POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
+// NAMED FOES WHO ARE SOMEBODY: what a boss or a duel foe wears when the story shows them as a character of their own, by the
+// name on their bar. Edit freely. Only the look changes: they fight by their type's numbers (data/enemies.js). The duel, its
+// entrance, a chase, the codex and a co-op partner's screen all ask here, so they can't disagree. (Lightsaber wielders have
+// their own: data/saber-cast.js. A final boss's is with the rest of him: data/bosses.js `dress`.)
+//
+// WHOEVER A NAME STANDS FOR HAS TO LOOK LIKE THEIR CUTSCENE FIGURE (data/cast.js): the same colours, helmet, cape and build.
+// Change one, change the other.
+//
+// A dress is laid over the type: model (enemies/mesh.js MODELS), color, eye, cloth. A Mandalorian's also takes
+//   color2   the second beskar colour (else a shade of the first)    suit   the flight suit under it
+//   cut      { cape: 'half', odd: true (the left pauldron in the second colour), crest: true (a raised fin on the helmet), bells: false (no pauldrons), stalk: false (no
+//            rangefinder), build: { chest, hips, deep, arm, leg, head } }: each as the hero's own option looks
+
+import { MARSHAL } from './allies.js';
+
+export const NAMED_LOOKS = {
+  // KAEL VARR, the Mandalorian's first challenge (trial-first)
+  'THE CHALLENGER': { model: 'mandalorian', color: 0x5f6e45, color2: 0x7e4428, suit: 0x3c4230, cloth: 0x7b6b52, eye: 0xffb04a, cut: { cape: 'half', odd: true } },
+  // SKYE, the clan's ace (trial-acrobat): light on her feet, bare at the shoulders
+  'THE JET ACE': { model: 'mandalorian', color: 0x3e5f8a, color2: 0xaab4c0, suit: 0x222b40, cloth: 0xd8dde2, eye: 0x8fd0ff, person: { v: 0, fem: true },
+                   cut: { bells: false, stalk: false, build: { chest: 0.95, hips: 0.97, deep: 0.94, arm: 0.92, leg: 0.94, head: 0.97 } } },
+  // BRAKKA, who held the fort on Thane (trial-knight)
+  'THE CLAN CHAMPION': { model: 'mandalorian', color: 0x8a2a26, color2: 0x4a4f58, suit: 0x16171a, cloth: 0x1e1d20, eye: 0xff7a4a,
+                         cut: { cape: 'half', crest: true, stalk: false, build: { chest: 1.1, hips: 1.06, deep: 1.08, arm: 1.12, leg: 1.08, head: 1.03 } } },
+  // the Magistrate's gate warden: a Mandalorian who took his beskar and his orders
+  'THE IRON WARDEN': { model: 'mandalorian', color: 0x4a4a52, color2: 0x2a2a30, suit: 0x141417, cloth: 0x3a1a16, eye: 0xff5a2a,
+                       cut: { cape: 'half', crest: true, stalk: false, build: { chest: 1.12, hips: 1.08, deep: 1.1, arm: 1.12, leg: 1.1, head: 1.04 } } },
+  'THE MARSHAL': MARSHAL,
+  // the Marshal's purge captain, helmet off, as he is when he talks
+  'CAPTAIN VORN': { model: 'clone', color: 0x2c2e34, eye: 0xff2a2a, cloth: 0x8a1a1a, bare: 'clone', person: { v: 0 } },
+  // whoever bought the armour in Act IV: a husk in a warlord's beskar
+  'THE BUYER': { model: 'magistrate', weapon: 'spear', color: 0x7e828c, eye: 0xb46bff, cloth: 0x1a1420, trim: 0x6a4a9a, rag: 0x2a1a30 },
+};
+export const namedDress = (name) => (name && Object.hasOwn(NAMED_LOOKS, name) && NAMED_LOOKS[name]) || null;
+
+/* THE NAME ON THE SCREEN. A trial's foe goes by a title in the data (its look, voice, form, taunts and codex entry are all
+   filed under it), but the story has told you who they are before you draw on them, so the bar, the banners, the scene's
+   title and the codex say so. Someone the story still hides keeps the title: THE INQUISITOR is not in this list */
+const REAL_NAMES = {
+  'THE CHALLENGER': 'KAEL VARR', 'THE JET ACE': 'SKYE', 'THE CLAN CHAMPION': 'BRAKKA',
+  'THE WALL': 'TARN ODO', 'THE ACROBAT': 'SERA QUILL', 'THE KNIGHT': 'GENERAL KAST',
+};
+export const shownName = (name) => (name && Object.hasOwn(REAL_NAMES, name) && REAL_NAMES[name]) || name;

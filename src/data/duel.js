@@ -42,6 +42,10 @@ export const DUEL_PROFILES = {
              stam: 130, parry: 0.7, elite: true, rally: 0.65, moves: 'niman', finisher: 0.7, footwork: true, side: 0.5 },
 };
 
+/* A BRUTE WITH A VIBROSWORD (data/enemies.js BRUTE_BLADE): planned cuts and short strings on a body that never guards.
+   `open`: it holds no guard line and turns no cut, so your blade lands on it as it does on any brute. */
+export const BRUTE_BLADE_PROFILE = { block: 0, open: true, posture: 90, feint: 0.1, delay: 0.25, chain: 1, counter: 0, thrust: 0, dodge: 0, ramp: true, moves: 'cleave' };
+
 /* SABER DUELLISTS IN FORMS — the acolytes, the magnaguards and every named duellist fight in one of the hero's forms
    at a rank (data/foe-forms.js builds their profile from the keys above). On top of those keys a form adds:
      tire     each of your cuts it blocks costs you this much stamina (Soresu outlasts an attacker)
@@ -132,10 +136,10 @@ export const DUEL = {
   // A cut that lands inside `cover` (cover > 0.5) is ALWAYS blocked: the crescent is a wall (enemies/duel.js decide).
   arc: { cover: 40, feather: 25, repeat: 30, high: 30, low: 60 },
   /* READING A CUT — a duellist that holds a guard sees your cut coming: while the blade is still in its chamber (before
-     `by` of the swing) and you are within `range` and squared up to it, it decides then and there whether it will turn
+     `by` of the way to the strike) and you are within `range` and squared up to it, it decides then and there whether it will turn
      it (the same odds as ever), and if so its weapon swings over onto the line your cut comes in on (BLOCK_POSE) and
      holds there `hold` s, so the blades meet where they would in a real duel. `rate` is how fast the weapon gets there. */
-  read: { range: 4.6, by: 0.32, face: 0.55, hold: 0.55, rate: 26 },
+  read: { range: 4.6, by: 0.8, face: 0.55, hold: 0.55, rate: 26 },
   /* MEETING IT (enemies/meet.js) — a block is two blades crossing. A duellist that means to turn a cut takes its weapon to your
      blade, and only a cut that meets it is turned: one that reaches the body first LANDS (a skilled blade loses at least `wound` of
      its health; it is hurt, not stopped: its own strike comes on, and it answers as often as it does off a block). How long it takes, in seconds, by
@@ -326,6 +330,7 @@ export const FOE_CUTS = {
    that closes a string of `finAfter` or more cuts, and only from a foe whose profile has `finisher`. */
 export const FOE_STRINGS = {
   blade:  { cuts: ['diagR', 'flatL', 'overhead', 'diagL'] },                         // the rank and file: a few plain cuts
+  cleave: { cuts: ['flatR', 'flatL', 'diagR', 'flatL'] },                            // a brute's vibrosword: wide sweeps, out and back
   staff:  { cuts: ['flatR', 'flatL', 'overhead', 'sweepLo', 'flatR', 'riseL'], fin: 'spin', finAfter: 2 },   // the magnaguard spins its staff through
   niman:  { cuts: ['diagR', 'riseL', 'flatR', 'overhead', 'diagL', 'sweepLo'], fin: 'spin', finAfter: 2 },   // the acolyte: round the clock
   soresu: { cuts: ['diagR', 'riseR', 'diagL', 'riseL'], fin: 'thrust', finAfter: 2 },  // short cuts that come back to the guard

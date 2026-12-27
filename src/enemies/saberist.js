@@ -29,6 +29,7 @@ export function lookPalette(L){
   const cloth = c => ({ c, r: 0.92, m: 0.04 });
   return {
     armor: L.side === 'inq' ? { c: C.tunic, r: 0.85, m: 0.08 } : cloth(C.tunic), armor2: L.side === 'inq' ? { c: C.tabard, r: 0.55, m: 0.3 } : cloth(C.tabard),
+    ...(C.plate != null ? { steel: { c: C.plate, r: 0.42, m: 0.3 } } : {}),   // (a general's breastplate, painted)
     suit: C.under, cloth: C.cloak, leather: C.belt, trim: C.trim, glove: C.glove, boot: C.boot ?? C.belt,
     skin: F.skin, hair: F.hair, beard: F.beardC ?? F.hair, stubble: F.beardC ?? F.hair, lip: F.lip ?? 0x7a4a3c,
     socket: F.skin != null ? new THREE.Color(F.skin).multiplyScalar(0.72).getHex() : 0x6a4c3a, iris: F.eyes ?? 0x3a2a1c,

@@ -17,11 +17,12 @@ import { bladeSegment } from './bladehit.js';
 /* WHERE THE WEAPON IS — each weapon's line in its slot's own frame (enemies/mesh.js weaponArm: the grip hangs off the
    elbow, which hangs off the shoulder slot; the staff is its own slot; the boss's blade rises out of his hand). */
 const ELBOW = new THREE.Vector3(0, -0.41, 0), WRIST = new THREE.Vector3(0, -0.38, 0.03), BEND = new THREE.Euler(-0.15, 0, 0);
-const PIKE = new THREE.Euler(-1.1, 0, 0);
+const PIKE = new THREE.Euler(-1.1, 0, 0), GREAT = new THREE.Euler(-0.35, 0, 0);
 const inArm = (y, e) => { const v = new THREE.Vector3(0, y, 0); if (e) v.applyEuler(e); return v.add(WRIST).applyEuler(BEND).add(ELBOW); };
 const ARM_LINE = {
   sword: [inArm(-0.05), inArm(-1.08)],
   saber: [inArm(-0.16), inArm(-1.28)],
+  greatsword: [inArm(-0.1, GREAT), inArm(-1.3, GREAT)],
   maul:  [inArm(0), inArm(-1.25)],
   pike:  [inArm(-0.2, PIKE), inArm(-1.98, PIKE)],
 };

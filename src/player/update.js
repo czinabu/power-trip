@@ -43,6 +43,7 @@ import { updateFormDodge } from './jedi/form-dodge.js';
 import { contactBefore, contactAfter } from './contact.js';
 import { breathOut, breathFull, breathMotes } from './teachings/jedi.js';
 import { Color } from 'three';
+import { updateDuelStrafe } from './duel-strafe.js';
 const BREATH = new Color(0xffc45a);
 
 // Per-frame player update. Each step below runs in this exact order every frame; the order matters
@@ -53,6 +54,7 @@ export function updatePlayer(dt){
   updatePlayerMeters(dt, pp, st);
   flushBuffered();
   updateLockOn(dt);   // a soft lock steers the view before anything reads fwd()
+  updateDuelStrafe(dt);   // one on one, strafe comes on by itself (duel-strafe.js)
   const f = fwd(), r = rightV();
   contactBefore(pp);
   const moving = updateMovement(dt, pp, st, f, r);

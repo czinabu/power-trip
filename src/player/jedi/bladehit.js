@@ -87,22 +87,27 @@ export function sweepOffBlade(sw, live){
   return out;
 }
 
-/* the blade swings AROUND the hero, so between two frames its base and tip travel along arcs, not straight chords:
-   interpolate each in cylindrical coordinates about the hero (angle, distance, height), into flat x,y,z samples. A slow
-   frame still can't let a cut skip over a body it visibly passed through. */
+/* the blade swings AROUND the hero, so between two frames it travels along an arc, not a straight chord: the hilt end is
+   carried round the hero (angle, distance, height) and the blade turns about it the shortest way round, over the top for a
+   chop as well as flat for a sweep. Flat x,y,z samples. A slow frame still can't let a cut skip over a body it visibly
+   passed through. */
+const _d0 = new THREE.Vector3(), _d1 = new THREE.Vector3(), _dx = new THREE.Vector3(), _dd = new THREE.Vector3();
 function sweepPoints(PB, B, PT, T, pts){
   const c = player.group.position;
-  const cyl = (v, o) => { o.a = Math.atan2(v.z - c.z, v.x - c.x); o.r = Math.hypot(v.x - c.x, v.z - c.z); o.y = v.y; return o; };
-  const b0 = cyl(PB, {}), b1 = cyl(B, {}), t0 = cyl(PT, {}), t1 = cyl(T, {});
-  const da = (p, q) => { let d = q.a - p.a; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return d; };
-  const dB = da(b0, b1), dT = da(t0, t1);
-  const steps = Math.max(SWEEP, Math.ceil(Math.max(Math.abs(dB), Math.abs(dT)) / 0.2));   // a sample every ~11° of swing
+  const a0 = Math.atan2(PB.z - c.z, PB.x - c.x), r0 = Math.hypot(PB.x - c.x, PB.z - c.z), a1 = Math.atan2(B.z - c.z, B.x - c.x), r1 = Math.hypot(B.x - c.x, B.z - c.z);
+  const dB = Math.atan2(Math.sin(a1 - a0), Math.cos(a1 - a0));
+  _d0.subVectors(PT, PB); _d1.subVectors(T, B);
+  const l0 = _d0.length(), l1 = _d1.length();
+  _d0.normalize(); _d1.normalize();
+  const dT = _d0.angleTo(_d1);
+  _dx.crossVectors(_d0, _d1);
+  if (_dx.lengthSq() < 1e-8) _dx.set(0, 1, 0); else _dx.normalize();
+  const steps = Math.max(SWEEP, Math.ceil(Math.max(Math.abs(dB), dT) / 0.2));   // a sample every ~11° of swing
   for (let i = 1; i <= steps; i++){
-    const s = i / steps;
-    const ab = b0.a + dB * s, rb = b0.r + (b1.r - b0.r) * s, yb = b0.y + (b1.y - b0.y) * s;
-    const at = t0.a + dT * s, rt = t0.r + (t1.r - t0.r) * s, yt = t0.y + (t1.y - t0.y) * s;
-    const bx = c.x + Math.cos(ab) * rb, bz = c.z + Math.sin(ab) * rb, tx = c.x + Math.cos(at) * rt, tz = c.z + Math.sin(at) * rt;
-    for (let j = 0; j < ALONG; j++){ const a = j / (ALONG - 1); pts.push(bx + (tx - bx) * a, yb + (yt - yb) * a, bz + (tz - bz) * a); }
+    const s = i / steps, ab = a0 + dB * s, rb = r0 + (r1 - r0) * s, len = l0 + (l1 - l0) * s;
+    const bx = c.x + Math.cos(ab) * rb, by = PB.y + (B.y - PB.y) * s, bz = c.z + Math.sin(ab) * rb;
+    _dd.copy(_d0).applyAxisAngle(_dx, dT * s);
+    for (let j = 0; j < ALONG; j++){ const a = j / (ALONG - 1) * len; pts.push(bx + _dd.x * a, by + _dd.y * a, bz + _dd.z * a); }
   }
   return pts;
 }

@@ -44,7 +44,8 @@ export const GROWTH = {
       line: 'The rubble is cleared from the training wing, and a class drills on the mats again.',
       say: 'The training wing is clear at last, and there is a class on the mats. Go and watch them.',
       dark: 0.35,
-      ruins: [{ k: 'rubble', x: 26, z: 22, s: 1.3 }, { k: 'drum', x: -20, z: -8, ry: 0.3 }, { k: 'rubble', x: 28, z: -4, s: 1.1 }, { k: 'rubble', x: -24, z: 12, s: 0.9 }] },
+      // (along the walls, off the walk and the mats)
+      ruins: [{ k: 'rubble', x: 21, z: 32, s: 1.2 }, { k: 'drum', x: -34, z: -15, ry: Math.PI / 2 }, { k: 'rubble', x: 21, z: -32, s: 1.0 }, { k: 'rubble', x: -34, z: 20, s: 0.9 }] },
     { id: 'hall', wing: 'council', need: STEP.hall, name: 'THE COUNCIL SITS AGAIN',
       line: 'Masters have come back to the council chamber, and the table is never empty.',
       say: 'The council sits again. Masters have come back from across the galaxy. Go and hear them.',

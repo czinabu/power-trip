@@ -17,7 +17,7 @@ const BODY = ['yaw', 'lean', 'roll', 'head', 'sink', 'z', 'step'], ARM = DIM.upp
 const V = () => new THREE.Vector3(), mix = (a, b, t) => a + (b - a) * t, smooth = t => t * t * (3 - 2 * t);
 const EASE = { snap: t => 1 - (1 - t) * (1 - t) * (1 - t), drive: t => t * (0.35 + 0.65 * t * t) };
 const zero = () => ({ yaw: 0, lean: 0, roll: 0, head: 0, sink: 0, z: 0, step: 0 });
-const hand = () => ({ h: V(), e: V(), wr: 0, w: 0, h0: V(), e0: V(), wr0: 0, w0: 0 });
+const hand = () => ({ h: V(), e: V(), wr: 0, tw: 0, w: 0, h0: V(), e0: V(), wr0: 0, w0: 0 });
 const stateOf = () => player._cast || (player._cast = { kind: '', t: 0, dur: 0.3, last: 0, seen: -9, B: zero(), B0: zero(), L: hand(), R: hand(), on: null, legs: zero(), wait: 0, caught: 9, away: false, yawV: 0, wasYaw: 0 });
 
 /* what he is casting right now, if anything: the timed gestures, the held powers, and the leap */
@@ -30,7 +30,7 @@ function kindNow(){
   if (p.blockHeld || p.flinchT > 0) return '';
   if (p.judgeT > 0) return 'storm';
   if (p.mendT > 0) return 'mend';
-  if (p.gliding && !p.airCut && !p.flip && !(saberPose.two > 0.5 && !p.holstered)) return G.gt - (p.leapAt ?? -9) < 0.2 ? 'leap' : p.vy > 1.5 ? 'soar' : 'drift';   // (a form that flies with both hands on the hilt keeps them there)
+  if (p.gliding && !p.airCut && !p.flip && !p._stage && !(saberPose.two > 0.5 && !p.holstered)) return G.gt - (p.leapAt ?? -9) < 0.2 ? 'leap' : p.vy > 1.5 ? 'soar' : 'drift';   // (a form that flies with both hands on the hilt keeps them there)
   return '';
 }
 
@@ -53,7 +53,7 @@ function keyed(C, keys, from, H, t, body){
   else if (!i){ swing(H.h.copy(H.h0), _t.fromArray(h1), k, K.arc); H.e.copy(H.e0).lerp(_t.fromArray(e1), k); H.wr = mix(H.wr0, w1, k); H.w = 1; }
   else { swing(H.h.fromArray(at(i - 1, 'h')), _t.fromArray(h1), k, K.arc); H.e.fromArray(at(i - 1, 'e')).lerp(_t.fromArray(e1), k); H.wr = mix(at(i - 1, 'wr') || 0, w1, k); H.w = 1; }
 }
-const _t = V(), _s = V(), _p = V(), _e = V(), _o = V(), _q = new THREE.Quaternion(), _inv = new THREE.Quaternion(), _sh = new THREE.Quaternion(), _el = new THREE.Quaternion(), ID = new THREE.Quaternion(), X = new THREE.Vector3(1, 0, 0);
+const _t = V(), _s = V(), _p = V(), _e = V(), _o = V(), _q = new THREE.Quaternion(), _inv = new THREE.Quaternion(), _sh = new THREE.Quaternion(), _el = new THREE.Quaternion(), ID = new THREE.Quaternion(), X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0);
 
 export function castOff(R){
   const C = player._cast, on = C && C.on;
@@ -90,11 +90,15 @@ export function stepCast(dt, R){
   C.yawV += (yv - C.yawV) * Math.min(1, dt * 10);
   if (K) C.two = p.holstered && !K.weapon && !K.one;   // (nothing in his hands: both of them throw it)
   let rightOn = false;
+  // THE BLADE CIRCLING HIM: which hands are out keeping it turning, and where it is round him (0 dead ahead, + his right)
+  const off = p.offSaber && p.offSaber.node.visible, mine = !p.holstered && !(p.atkT > 0) && !(p.kickT > 0);
+  const ringR = mine && p.mainAway && shared.saberProj && shared.saberProj.orbit, ringL = mine && !K && p.offAway && shared.offProj && shared.offProj.orbit;
   if (!K){
     const o = Math.min(1, dt * 11);
     for (const q of BODY) C.B[q] += (0 - C.B[q]) * o;
     const S = CASTS.await.rest;
-    if (p.mainAway && !p.holstered && !(p.atkT > 0) && !(p.offSaber && p.offSaber.node.visible) && !(shared.saberProj && shared.saberProj.orbit)){
+    if (ringL) guide(C.L, ringL, -1, dt);
+    else if (p.mainAway && !p.holstered && !(p.atkT > 0) && !off && !(ringR && p._gait && p._gait.w > 0.3)){
       if (C.L.w < 0.01){ C.L.h.copy(C.L.h0); C.L.e.copy(C.L.e0); }
       C.L.w = 1; C.L.wr *= 1 - o; C.L.h.lerp(_t.fromArray(S.h), o * 0.7); C.L.e.lerp(_t.fromArray(S.e), o * 0.7);
     } else C.L.w = Math.max(0, C.L.w - dt * 7);
@@ -121,7 +125,8 @@ export function stepCast(dt, R){
   C.away = !!p.mainAway; C.caught += dt;
   if (!rightOn && !p.holstered && !isGunner()){
     const D = C.R, back = C.caught < W.catch.time ? Math.sin(Math.PI * C.caught / W.catch.time) : 0;
-    if (p.mainAway && !(p.kickT > 0) && !(shared.saberProj && shared.saberProj.orbit)){
+    if (ringR){ guide(D, ringR, 1, dt); C.wait = Math.min(1, C.wait + dt / W.t); }
+    else if (p.mainAway && !(p.kickT > 0)){
       D.w = 1; const k = Math.min(1, dt * 14);
       D.h.lerp(_t.fromArray(W.h), k); D.e.lerp(_t.fromArray(W.e), k); D.wr += (W.wr - D.wr) * k;
       C.wait = Math.min(1, C.wait + dt / W.t);
@@ -130,10 +135,19 @@ export function stepCast(dt, R){
     C.catchYaw = back * W.catch.yaw * -1;
   } else if (!rightOn) C.R.w = Math.max(0, C.R.w - dt * 7);
   else C.catchYaw = 0;
+  if (!ringL) C.L.tw *= 1 - Math.min(1, dt * 12);
+  if (!ringR) C.R.tw *= 1 - Math.min(1, dt * 12);
   // the hips and feet: only off the ground's push, and less of it on the run
   const g = p._gait ? p._gait.w || 0 : 0, k = p.grounded && !p.flip && !p.slamming && !(p.atkT > 0) ? mix(1, CASTS.run, g) : 0;
   C.legs.sink = C.B.sink * k; C.legs.z = C.B.z * k; C.legs.step = C.B.step * k;
   C.keep = K && k > 0 && p.grounded ? 1 - g : 0;
+}
+// a hand held out, palm up, for a blade going round him (CASTS.guide), from wherever it was
+function guide(H, O, side, dt){
+  const T = CASTS.guide, k = Math.min(1, dt * 11), a = O.a - player.faceYaw;
+  if (H.w < 0.01){ H.h.copy(H.h0); H.e.copy(H.e0); }
+  _t.fromArray(T.h); _t.x += Math.sin(a) * side * T.follow; _t.y += Math.sin(G.gt * 2.1) * T.bob;
+  H.w = 1; H.h.lerp(_t, k); H.e.lerp(_t.fromArray(T.e), k); H.wr += (T.wr - H.wr) * k; H.tw += (T.turn - H.tw) * k;
 }
 // the hips' and feet's share, on top of a cut's own (anim/swing-body.js)
 const _b = {};
@@ -164,7 +178,8 @@ function layArm(R, A, H, side, tip){
   _sh.copy(A.sh.quaternion); _el.copy(A.el.quaternion);
   solveArm(A, _p, _e);
   if (H.w < 0.999){ A.sh.quaternion.copy(_sh.slerp(A.sh.quaternion, H.w)); A.el.quaternion.copy(_el.slerp(A.el.quaternion, H.w)); }
-  A.wr.quaternion.slerp(_el.setFromAxisAngle(X, H.wr), H.w);
+  _el.setFromAxisAngle(X, H.wr); if (Math.abs(H.tw) > 1e-3) _el.premultiply(_sh.setFromAxisAngle(Y, H.tw * side));
+  A.wr.quaternion.slerp(_el, H.w);
 }
 
 export function poseCast(dt, R){

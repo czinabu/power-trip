@@ -19,5 +19,8 @@ export function bossFoes(hpm){
                        rage: 0.5, rageDuel: { feint: 0.4, delay: 0.3, chain: 3 } }),   // the Grand Inquisitor
     trialknight: champ('djemso', 'master', 4, 1, 14, { name: 'THE KNIGHT', keeps: 'djemso', duel: { block: 0.72, posture: 160, feint: 0.3, chain: 2, counter: 0.55 },
                        rage: 0.45, rageDuel: { chain: 3, counter: 0.6 } }),   // the Trial of the Knight
+    // (not bosses: the two weapons a brute may bring, data/enemies.js BRUTE_BLADE, two at a time)
+    brutemaul:   { depth: 6, tmax: 60, foes: [{ type: 'brute', arm: 'maul', hpMul: hpm(6) }, { type: 'brute', arm: 'maul', hpMul: hpm(6) }] },
+    brutesword:  { depth: 6, tmax: 60, foes: [{ type: 'brute', arm: 'sword', hpMul: hpm(6) }, { type: 'brute', arm: 'sword', hpMul: hpm(6) }] },
   };
 }

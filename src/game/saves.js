@@ -11,7 +11,9 @@ import { switchStance } from '../player/jedi/stance.js';
 import { resumeChapter, resumeAtClose, chapterLabel } from './campaign.js';
 import { chapterOrder, chapterNo, forHero, CHAPTER_OF_LEVEL } from '../data/campaign.js';
 import { DEFAULT_LOADOUT, STARTING_FORMS, cleanLoadout, migrateForm } from '../data/forms.js';
-import { clearMeditation } from './meditation.js';
+import { clearMeditation, carriedLoadout } from './meditation.js';
+import { formInHand, equippedNow, equipFrom } from './equipped.js';
+import { noteRunPicks } from './progression.js';
 import { MANDO_WEAPONS, RUN_KIT, cleanKit } from '../data/mando.js';
 import { flushToDisk } from '../engine/save-files.js';
 import { bringPractice } from './upgrades.js';
@@ -81,10 +83,13 @@ export function restoreRun(run){
   G.powerLv = clone(run.powerLv) || {}; G.mastery = clone(run.mastery) || {}; G.seenTypes = clone(run.seenTypes) || {};
   G.masteryUse = clone(run.masteryUse) || {};
   G.forceLevel = run.forceLevel || 1; G.formRank = clone(run.formRank) || {}; G.formUse = clone(run.formUse) || {}; G.formSince = clone(run.formSince) || {}; G.gunRank = clone(run.gunRank) || {}; G.gunUse = clone(run.gunUse) || {}; G.gunMoves = clone(run.gunMoves) || {};   // (an older save: level 1, recomputed by checkUnlocks on load)
+  // the three this Jedi carries now, wherever they were last chosen, out of what the run has learned (game/equipped.js)
+  if (run.chapterId && run.hero === 'jedi') G.loadout = carriedLoadout();
   bringPractice();   // (and what this hero has practised in every other mode since: game/practice.js)
   G.xpPoints = run.xpPoints;   // (undefined on an older save: game/upgrades.js starts counting from its XP)
   G.boonOffer = null; G.boonPicked = false;
   Object.assign(player.up, clone(run.up));
+  noteRunPicks();   // (the run's side of each pair of powers is this hero's in every mode again)
   attune();   // (a save from another crystal takes that one off and puts the fitted one on: game/saber-bench.js)
   player.boon = clone(run.boon) || {}; player.boons = clone(run.boons) || {}; player.skills = clone(run.skills) || {};
   player.momentumStacks = 0; player.momentumT = 0; player.phoenixReady = !!run.phoenixReady;
@@ -95,10 +100,10 @@ export function restoreRun(run){
 // a save from before the chapters had ids (and before Shii-Cho was the only starting form) that carried Niman
 export const oldNimanRun = (run) => !run.chapterId && ((run.loadout || []).includes('niman') || run.stance === 'niman');
 const knownIn = (su, id) => STARTING_FORMS.includes(id) || !!(su && su[id]);
-// the form a loaded run goes back to: the one it was in, if it has learned it, else the first it carries
+// the form a loaded run goes back to: the one this Jedi last held, or the one the run was in, if it carries it, else its first
 function runStance(run){
-  const id = migrateForm(run.stance) || STARTING_FORMS[0];
-  return G.loadout.includes(id) || knownIn(G.stanceUnlocked, id) ? id : (G.loadout.find(Boolean) || STARTING_FORMS[0]);
+  const hand = formInHand(), id = G.loadout.includes(hand) ? hand : migrateForm(run.stance) || STARTING_FORMS[0];
+  return G.loadout.includes(id) ? id : (G.loadout.find(Boolean) || STARTING_FORMS[0]);
 }
 
 // earned forms, keyed by form id (saves from before the forms had ids keyed them fast / strong)
@@ -221,7 +226,7 @@ export function writeSlot(i, opts = {}){
   else { run = waitingRun(); away = !(G.mode === 'menu' || G.training); }   // (the menu, or training from the story: the run is what it waits on)
   if (run) run = clone({ ...run, hero: undefined });
   if (opts.auto && !run && !opts.finished){ const prev = readSlot(i); if (prev && prev.run){ run = prev.run; hero = prev.hero; } }   // (another hero's run, kept)
-  const data = { v: 1, at: Date.now(), hero, diff: G.diff, modeSel: G.modeSel, missionId: G.missionId, progress, where, run };
+  const data = { v: 1, at: Date.now(), hero, diff: G.diff, modeSel: G.modeSel, missionId: G.missionId, progress, where, run, equipped: equippedNow() };
   if (away) data.away = true;
   if (opts.auto) data.auto = true;
   try { localStorage.setItem(slotKey(i), JSON.stringify(data)); } catch(e){ return false; }
@@ -235,6 +240,7 @@ export function loadSlotProgress(data){
     for (const k of progressKeys()) localStorage.removeItem(k);
     for (const k in data.progress) if (PROGRESS.test(k)) localStorage.setItem(k, data.progress[k]);
   } catch(e){}
+  if (!data.auto) equipFrom(data);   // (the autosave is this same game: what is equipped now stays)
 }
 // NEW GAME: wipe the wins, bests and training ticks (the look and the saved slots stay)
 export function clearProgress(){

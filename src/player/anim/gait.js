@@ -12,6 +12,7 @@ import { GAIT } from '../../data/movement.js';
 import { DIM } from '../model/rig.js';
 import { groundAt, STEP_UP } from '../../world/collision.js';
 import { strideAt, strideFoot, strideBody } from './stride.js';
+import { strideName } from './runs.js';
 import { footDust } from '../../fx/footdust.js';
 
 const TAU = Math.PI * 2, LEG = DIM.thigh + DIM.shin;
@@ -45,13 +46,13 @@ export function advanceGait(dt, speed, style){
   // SETTING OFF — the stride picks up from the feet he is standing on: the one behind is the one that swings first
   if (speed > GAIT.blendFrom && !(g.w > 0) && player.rig){
     const along = L => { _p.setFromMatrixPosition(L.ank.matrixWorld); return _p.x * player.moveVel.x + _p.z * player.moveVel.z; };
-    const d = strideAt(G.hero, speed, player.walking).duty;
+    const d = strideAt(strideName(), speed, player.walking).duty;
     g.cyc = Math.floor(g.cyc) + (along(player.rig.legL) < along(player.rig.legR) ? d[0] : d[1] + 0.5);
   }
   // (its shape follows the speed a beat behind: a hard stop crosses from a sprint's stride to a walk's in four frames, and a
   // foot mid-swing jumped through the difference)
   g.shape = g.w > 0 && speed < g.shape ? g.shape + (speed - g.shape) * Math.min(1, dt * GAIT.shapeRate) : speed;
-  const mc = strideAt(G.hero, g.shape, player.walking), W = player._weight, rev = W ? W.rev : 0;
+  const mc = strideAt(strideName(), g.shape, player.walking), W = player._weight, rev = W ? W.rev : 0;
   // (going backwards or crossing over sideways the steps are shorter and quicker)
   const stepWant = mc.stride / 2 * (style.amp || 1) * (1 - GAIT.backStep * rev) * (1 - GAIT.sideStep * (g.side || 0));
   g.step += (stepWant - g.step) * Math.min(1, dt * 6);   // eased, so a speed change doesn't jolt the foot targets, and the first steps off the mark are short
@@ -61,7 +62,6 @@ export function advanceGait(dt, speed, style){
   g.mc = mc;
   g.dutyF = mc.duty;
   g.body = strideBody(mc, g.cyc % 1, g.body || {});   // the pelvis, chest and arms for this moment of the stride
-  g.ahead = strideBody(mc, (g.cyc + 0.12) % 1, _b).pump;   // (the arms a little further on: a saber's guard follows its mark a beat late)
   g.lift = style.lift || 1;
   g.amp = style.amp || 1;
   g.mcLift = style.mcLift ?? 1;   // (a guard walk keeps the feet lower: animation.js)
@@ -87,7 +87,7 @@ export function gaitHipOffset(g, style){
    track off the plain hip line: a guard walk (data/poses.js FOOTWORK walk) keeps the stance's width and stagger in
    the stride. `hipYaw` is how far the hips are turned toward the way he is going and `rev` how much of him is going
    backwards (anim/stride.js turnHips). Returns [hip pitch, knee bend, hip roll, ankle] for the left leg, then the right. */
-const _f = {}, _r = {}, _b = {};
+const _f = {}, _r = {};
 export function gaitLegs(g, fwd, right, R, vis, base = null, hipYaw = 0, rev = 0){
   const out = [], ch = Math.cos(hipYaw), sh = Math.sin(hipYaw), rolls = g.rolls || (g.rolls = [0, 0]);
   // the legs are solved in the pelvis' frame: the captured stride tips and turns the pelvis under the body

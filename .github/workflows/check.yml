@@ -8,10 +8,11 @@ on:
     branches: [main]
 
 # A pull request's older run is stopped when a newer commit arrives, so the queue holds only runs somebody still needs.
-# Each push to main is a group of its own (its run id) and is never stopped: the Windows release waits for main's checks.
+# On main the run that has started always finishes, and of those still waiting only the newest commit's is kept: twenty merges
+# in an hour are two runs, not twenty. The Windows release only ever looks at main's newest commit, so it loses nothing.
 concurrency:
-  group: check-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
-  cancel-in-progress: true
+  group: check-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # The suites run side by side in groups, each on its own machine: one that fails doesn't stop the others from running, and
 # the whole check takes as long as its slowest group. `check` at the end passes only if every group did.
@@ -23,7 +24,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: heroes, suites: 'smoke smoke:factions smoke:teachings smoke:bounty smoke:wilds smoke:allies' }
+          - { name: heroes, suites: 'smoke smoke:leap smoke:factions smoke:teachings smoke:bounty smoke:wilds smoke:allies smoke:brutes' }
           - { name: co-op runs, suites: 'smoke:coop smoke:coop-run smoke:coop-allies smoke:coop-teamup smoke:teamup' }
           - { name: final bosses, suites: 'smoke:lastblow smoke:coop-lastblow smoke:vexis smoke:coop-vexis' }
           - { name: the Marshal, suites: 'smoke:marshal smoke:coop-marshal smoke:coop-keepsakes' }
@@ -34,7 +35,7 @@ jobs:
           - { name: cutscenes and results, suites: 'smoke:cutscenes smoke:payoff smoke:front smoke:keepsakes' }
           - { name: maps, suites: 'smoke:maps smoke:journey smoke:endings smoke:moments smoke:speeder smoke:runner' }
           - { name: story and camera, suites: 'smoke:closes smoke:rook smoke:camera smoke:photo smoke:routes smoke:assignments' }
-          - { name: collision and saves, suites: 'smoke:collision smoke:files smoke:one-save smoke:prizes' }
+          - { name: collision and saves, suites: 'smoke:collision smoke:bodies smoke:files smoke:one-save smoke:prizes' }
           - { name: menus and settings, suites: 'smoke:menus smoke:cursor smoke:settings smoke:crash smoke:hud' }
     name: ${{ matrix.name }}
     steps:

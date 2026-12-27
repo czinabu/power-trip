@@ -104,7 +104,10 @@ upgrade tree and ranks in the `src/data/` files named for them (`force-level.js`
 **One save, every mode.** Which powers, forms and Force Level a hero has comes from their own story (`src/game/zone-gate.js`),
 with the side they took of each pair and the Form VII they kept (`profile.js` `forks`, handed over by `progression.js`
 `carryPowers`). What they have practised is one record per save file (`src/game/practice.js`): every run starts with it and
-adds to it. The three forms they carry are the last ones chosen anywhere (`meditation.js` `carriedLoadout`). The campaign
+adds to it. The three forms they carry and the one in hand are one record too (`src/game/equipped.js`): a
+mode starts with `carryForms`, a loaded run takes them out of what it has learned, and every change the player makes writes
+back, so code that slots forms for its own ends (a lesson) uses `setLoadout` and a silent `switchStance`, which don't. The
+sandbox opens with the chosen side of each pair of powers; the other can be tried there for the visit. The campaign
 still teaches powers, forms and Force Levels chapter by chapter, and a duel between players stays level.
 `npm run smoke:one-save` checks all of it.
 
@@ -152,7 +155,8 @@ number, so two players in co-op stand level whatever they have won.
   at any time. One is a row in `src/data/teachings.js`: who teaches it, the chapter (`at`) that brings them, the numbers it
   lays over the power (`mul`, `add`, `set`, after the hero's ranks) and the lesson, step by step. `src/data/mastery.js`
   `abil()` reads the pick, so a change of numbers alone needs no code; a power that does something new has it in
-  `src/player/teachings/`, asked for with `abil(power).taught`. Each row says what it gives up in `less`, and
+  `src/player/teachings/`, asked for with `abil(power).taught`. Where the master's way can share the key with the ordinary one, let it: Sera's Circling Blade is a
+  held throw, and a tap still throws (two ways fighting over one press is what players trip on). Each row says what it gives up in `less`, and
   `smoke:teachings` holds it to that. A duel between players always has the ordinary powers.
 
 `npm run smoke:keepsakes` checks the keepsakes and builds the saber with the keys, a touch and a controller;

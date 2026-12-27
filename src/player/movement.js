@@ -154,7 +154,7 @@ export function doJump(){
     else if (keys['d']){ dir = 'side'; side = 1; push = rightV().multiplyScalar(21); }          // SIDE flip, right
     const pl = push.length(); commitTo(push.x / pl, push.z / pl);
     player.vel.add(push);
-    launchFlip({ ...flipStyle('evade', dir), t: 0, dur, side }, dir);                           // the form's flip (data/agility.js)
+    launchFlip({ ...flipStyle('evade', dir), t: 0, dur, side, evade: true }, dir);                           // the form's flip (data/agility.js)
     burst(playerPos().clone().setY(0.8), stance().blade, 10, 6, 2);
     sfx(360, 0.12, 'sine', 0.05, 600); S.dash();
     return;

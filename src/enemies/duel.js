@@ -43,6 +43,7 @@ import { DUEL_PARTS } from '../data/duel-parts.js';
 import { updateParts } from './duel-parts.js';
 import { TIRE } from '../data/duel-tire.js';
 import { FORM_FAMILY } from '../data/foe-forms.js';
+import { strikeAt } from '../data/poses.js';
 // a light cut strains a guard a little less, a heavy one far more (player/jedi/weight.js); other blows keep their own
 const weighed = kind => kind === 'cut' || kind === 'finisher' ? cutMul(player.swing, 'posture') : 1;
 
@@ -180,6 +181,8 @@ export function initWarbringer(e){
   initDuel(e, { ...WARBRINGER_PROFILE, posture: Math.round(WARBRINGER.posture * (1 + WARBRINGER.coop * (heroesHere() - 1))) });
   e.swing = WARBRINGER.swing;
 }
+// a foe that swings planned cuts but never holds a guard (a brute's vibrosword: data/duel.js BRUTE_BLADE_PROFILE)
+export const unguarded = e => !!(e.dp && e.dp.open);
 const showsGuard = e => e.dp && e.dp.block >= 0.4;
 /* A SKILLED BLADE (data/duel.js PERFECT): a duellist that holds a guard, on the host's screen or a guest's (the puppet's
    profile comes with the snapshot). Its duels are fought on the blades and end on a perfect strike. */
@@ -294,7 +297,7 @@ export function updateDuel(e, dt, dist){
     g.userData.bodyMat.emissiveIntensity = 0;
     if (e.token) dropToken(e, true);
   }
-  const guarding = !p.brace && !!GUARDING[e.state] && dist < DUEL.guardRange && !e.converted && !e.disarm;   // (a bracing foe holds no guard: no pose, no arc; nor a disarmed one, empty-handed)
+  const guarding = !p.brace && !p.open && !!GUARDING[e.state] && dist < DUEL.guardRange && !e.converted && !e.disarm;   // (a bracing foe holds no guard: no pose, no arc; nor a disarmed one, empty-handed)
   // hold the weapon on the guarded line (the readable tell), back to the carry otherwise
   if (guarding && !(e.dodgeT > 0)){
     readCut(e, dist);
@@ -322,7 +325,7 @@ export function updateDuel(e, dt, dist){
   // posture bar over the head while the guard is under pressure, and its breath under it once it has spent some
   const spent = e.breath != null && e.breath < e.breathMax - 0.5;
   // (and always over the duellist you are locked on to, or one squared up to you with its guard: its meters are the duel)
-  const watched = player.lockTarget === e || (showsGuard(e) && dist < DUEL.guardRange);
+  const watched = (player.lockTarget === e && !unguarded(e)) || (showsGuard(e) && dist < DUEL.guardRange);
   // DUEL CUES · MINIMAL (data/guard-rings.js): one thin line, and only while its guard is under strain
   const lean = minimalCues() && !p.brace;
   if ((lean ? e.posture > 0.5 : e.posture > 0.5 || spent || p.brace || watched) && !e.dead && !e.plated && !e.veil && !e.beaten && (p.brace || dist < DUEL.guardRange * 2)){   // (plated: the duel plate has its meters, ui/duel-plate.js) the Warbringer's bar is always up, like its health bar
@@ -465,7 +468,7 @@ function readCut(e, dist){
     slip(e, ax / al, az / al);
     return;
   }
-  if (!sw || sw.riposte || sw.back || sw.recoil || dist > Rd.range || sw.t > sw.dur * Rd.by) return;
+  if (!sw || sw.riposte || sw.back || sw.recoil || dist > Rd.range || sw.t > sw.dur * Rd.by * strikeAt(sw, isGunner() ? 'darksaber' : stance().form)) return;
   if (sw.reads && sw.reads.has(e)) return;
   if (!canGuard(e)) return;
   const g = e.group, pp = playerPos(), f = fwd();
@@ -724,7 +727,7 @@ export function stringDone(e){
 export function duelDefend(e, line, kind, heavy, at, unmet = false){
   if (e.net) return netDefend(e, line, kind, heavy, at, unmet);   // a co-op guest's blow on the host's duellist (below)
   const p = e.dp;
-  if (!p || e.dead || e.converted) return null;
+  if (!p || p.open || e.dead || e.converted) return null;
   const g = e.group, pp = playerPos();
   const efx = Math.sin(g.rotation.y), efz = Math.cos(g.rotation.y);
   const dx = pp.x - g.position.x, dz = pp.z - g.position.z, dl = Math.hypot(dx, dz) || 1;
@@ -1049,7 +1052,7 @@ function fooledBy(e, line){
 // can it answer a blow from you at all right now (facing you, guard up, not caught open or winded, not a brace)?
 function canGuard(e){
   const p = e.dp;
-  if (!p || p.brace || e.dead || e.converted || !GUARDING[e.state] || e.stunT > 0 || e.dodgeT > 0 || e.disarm) return false;
+  if (!p || p.brace || p.open || e.dead || e.converted || !GUARDING[e.state] || e.stunT > 0 || e.dodgeT > 0 || e.disarm) return false;
   if (G.gt < (e.openUntil || 0) || e.winded) return false;
   const g = e.group, pp = playerPos();
   const dx = pp.x - g.position.x, dz = pp.z - g.position.z, dl = Math.hypot(dx, dz) || 1;
@@ -1063,7 +1066,7 @@ const MEET = { wait: 0, time: 0, line: 'H' };
 export const blockArm = (e, line) => guardArm(e, BLOCK_POSE, line, true);   // where its weapon waits for a cut on `line`
 export function meets(e, sw){
   const p = e.dp, X = DUEL.meet, n = e.net ? e.ng : null;
-  if (!p || p.brace || e.dead || e.converted || e.disarm || e.stunT > 0 || e.dodgeT > 0 || !(player.atkT > 0)) return null;
+  if (!p || p.brace || p.open || e.dead || e.converted || e.disarm || e.stunT > 0 || e.dodgeT > 0 || !(player.atkT > 0)) return null;
   if (sw.recoil || sw.back || sw.finBeat || sw.stomp || (sw.met && sw.met.has(e))) return null;
   if (e.net ? !n || n[NG.winded] : e.winded) return null;
   if (e.boundUntil > G.gt || G.gt < (e.wideUntil || 0) || G.gt < (e.pullOpen || 0)) return null;
@@ -1539,7 +1542,7 @@ const line0 = e => LINES[e.ng ? e.ng[NG.line] : 2] || 'H';
 export function duelRec(e){
   const p = e.dp;
   if (!p) return 0;
-  const up = !p.brace && GUARDING[e.state] && !e.converted && !e.disarm && !(e.stunT > 0) && !(e.dodgeT > 0) && !(G.gt < (e.openUntil || 0)) && !e.winded;
+  const up = !p.brace && !p.open && GUARDING[e.state] && !e.converted && !e.disarm && !(e.stunT > 0) && !(e.dodgeT > 0) && !(G.gt < (e.openUntil || 0)) && !e.winded;
   return [Math.max(0, LINES.indexOf(e.guard)), up ? 1 : 0, Math.round(clamp(e.posture / p.posture, 0, 1) * 100),
     e.breath != null ? Math.round(clamp(e.breath / e.breathMax, 0, 1) * 100) : -1, e.lineStreak >= DUEL.adaptAfter ? 1 : 0,
     Math.round((p.block || 0) * 100), p.brace ? 1 : 0, e.winded ? 1 : 0,
@@ -1581,7 +1584,7 @@ export function netProfile(e){
   const key = n.slice(NG.block, NG.elite + 1).join();
   if (key === e.dpKey) return;
   e.dpKey = key;
-  e.dp = { block: n[NG.block] / 100, brace: !!n[NG.brace], lock: !!n[NG.lock], push: n[NG.push] / 100, deflect: n[NG.deflect] / 100,
+  e.dp = { open: e.arm === 'sword', block: n[NG.block] / 100, brace: !!n[NG.brace], lock: !!n[NG.lock], push: n[NG.push] / 100, deflect: n[NG.deflect] / 100,
     dodge: n[NG.dodge] / 100, parry: n[NG.parry] / 100, flip: n[NG.flip] / 100, side: n[NG.side] / 100, posture: n[NG.max], elite: !!n[NG.elite] };
 }
 // guest: does the host's duellist turn this blow? Same rules as duelDefend, read off the snapshot
@@ -1718,7 +1721,7 @@ export function updatePuppetDuel(e, dt){
   }
   if (e.ff) updateStance(e, dt, !!n[NG.up] && !e.dead && !n[NG.winded], LINES[n[NG.line]] || 'H');   // its form's stance, as the host's (enemies/foestance.js)
   const brace = !!n[NG.brace], hasBreath = n[NG.breath] >= 0, spent = hasBreath && n[NG.breath] < 99;
-  const watched = player.lockTarget === e || (n[NG.block] >= 40 && dist < DUEL.guardRange);   // (as the host's: updateDuel)
+  const watched = (player.lockTarget === e && !unguarded(e)) || (n[NG.block] >= 40 && dist < DUEL.guardRange);   // (as the host's: updateDuel)
   const lean = minimalCues() && !brace;   // (as updateDuel: MINIMAL's one thin line)
   if ((lean ? n[NG.posture] > 0 : n[NG.posture] > 0 || spent || brace || watched) && !e.dead && !e.plated && !e.veil && !e.beaten && (brace || dist < DUEL.guardRange * 2)){
     if (!e.postBar) makePostureBar(e, hasBreath);

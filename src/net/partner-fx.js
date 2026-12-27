@@ -4,6 +4,8 @@
 // what you see. One-shot powers (push, pull, repulse, slam) arrive as events (net/foefire.js) and are drawn by
 // partnerPower. Their Force leaves their palms and their flame their gauntlet, as yours do (fx/palms.js).
 
+import { launchFx } from '../fx/leap-fx.js';
+import { groundAt } from '../world/collision.js';
 import * as THREE from 'three';
 import { scene } from '../engine/renderer.js';
 import { G, player, shared } from '../state.js';
@@ -54,6 +56,8 @@ export function partnerPower(mate, k, color, r, hands, x, z){
   // heard where they stand, placed in the world (your own powers play on the Force bus: audio/force.js)
   const at = V3(x, 1.4, z);
   if (k === 'push' || k === 'spear') S.push(at); else if (k === 'pull') S.pull(at); else if (k === 'repulse') S.repulse(at); else if (k === 'slam') S.slam(at);
+  if (k === 'leap'){ S.leap(at); const y = mate ? mate.group.position.y : 0; launchFx(V3(x, groundAt(x, z, y + 0.5), z), V3(x, y, z), color); return; }   // the held Force jump (fx/leap-fx.js)
+  if (k === 'dive') S.heavy(at);
   if (seen && k === 'spear'){   // (GENERAL KAST's teaching: data/teachings.js)
     const y = mate.group.rotation.y; spearFx(V3(Math.sin(y), 0, Math.cos(y)), r * 2, color, hs, mate); return;
   }

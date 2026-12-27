@@ -26,7 +26,7 @@ import { updateDirector, usesToken, dropToken, claimToken, rangedSlotFree, behin
 import { updateNav, navSteer, navClass, navClearance } from './nav.js';
 import { DUEL, FOOTWORK, PERFECT } from '../data/duel.js';
 import { diffTellMul } from '../data/difficulty.js';
-import { updateDuel, planAttack, quickStrike, windupPose, strikePose, maybeFeint, chainNext, updateSaberLock, tiredDrag, drainBreath, addPosture, rallyOnParry,
+import { unguarded, updateDuel, planAttack, quickStrike, windupPose, strikePose, maybeFeint, chainNext, updateSaberLock, tiredDrag, drainBreath, addPosture, rallyOnParry,
   startCut, cutStep, cutLands, measuring, footReach, stringDone, skilled, parriedBlade } from './duel.js';
 import { TROOP_MELEE, TROOP_FIRE, GRENADE } from '../data/tactics.js';
 import { tickTactics, planTroopMelee, troopFeint, holdTremble, planShot, approachSteer, tryOrder, updateOrder, tryLunge, updateLungeWind,
@@ -52,6 +52,7 @@ import { BUBBLE } from '../data/duel-bubble.js';
 import { hooks } from '../net/run.js';
 import { coverSteer, vsTrooper, heroExposedFrom, suppSlow } from './coverfight.js';
 import { dangerSteer } from './danger.js';
+import { heroRoom } from './heroroom.js';
 import { CIV, CIV_TUNE, civSteer, civSeparate, civTarget } from '../game/civilians.js';
 import { flungPose, flungLegs, slumpDead } from './flung.js';
 import { FLUNG } from '../data/room-react.js';
@@ -119,7 +120,7 @@ function wallBetween(ax, az, b){
 
 /* COMMITTED SWINGS (data/enemies.js ENGAGE.commit) — a plain melee foe of a listed type locks its facing late in the
    wind-up and swings down that line, so stepping out to the side gets you clear. Null: it tracks its target all the way. */
-const commitOf = e => !e.warbringer && !e.t.ranged && ENGAGE.commit[e.type] || null;
+const commitOf = e => !e.warbringer && !e.t.ranged && ENGAGE.commit[e.arm === 'sword' ? 'bruteBlade' : e.type] || null;
 // the line a committed foe is aimed down (e.faceY), picked up from how it stands as its attack begins; a planned cut's
 // body turn (duel.js cutYaw) goes on top of it each frame
 function commitFace(e, g){
@@ -631,10 +632,11 @@ export function updateEnemies(dtAll){
           // and the foe is left facing where you were, a little longer in its recovery
           if (reached && cm && tgtPos && !inSwingArc(g, tgtPos, sx, sz, cm)){
             e.whiffT = cm.whiff;
-            if (heavy){ G.shake = Math.max(G.shake, 0.12); burst(V3(g.position.x+sx*1.6, 0.3, g.position.z+sz*1.6), 0xbbbbbb, 6, 6, 3); }
+            if (heavy && !e.plan){ G.shake = Math.max(G.shake, 0.12); burst(V3(g.position.x+sx*1.6, 0.3, g.position.z+sz*1.6), 0xbbbbbb, 6, 6, 3); }
             if (!e.converted && !onAlly && !remote && tgtPos === hp) floater(V3(g.position.x, g.position.y + 1.2, g.position.z), 'SIDESTEPPED', '#9fe6ff');
           } else if (reached){
-            if (heavy){ G.shake = Math.max(G.shake, 0.3); burst(V3(g.position.x+sx, 0.3, g.position.z+sz), 0xbbbbbb, 6, 6, 3); }
+            if (heavy && e.plan) G.shake = Math.max(G.shake, 0.2);   // (a brute's sword: no floor struck)
+            else if (heavy){ G.shake = Math.max(G.shake, 0.3); burst(V3(g.position.x+sx, 0.3, g.position.z+sz), 0xbbbbbb, 6, 6, 3); }
             if (e.converted){
               if (tgtEnemy) damageEnemy(tgtEnemy, t.dmg * CFG.convertDmgMult, V3(tx,0,tz), 10);
               else if (tgtBoss) damageBoss(t.dmg * CFG.convertDmgMult);
@@ -698,7 +700,7 @@ export function updateEnemies(dtAll){
           if (tgtPos && !e.dead) fireAt(e, tgtPos, TROOP_FIRE.burstSpread, held);
         }
         if (!(e.openUntil > G.gt)) walkOn(e, W, tx, tz, dist, dt);
-        if (!e.dp || dist >= DUEL.guardRange) easeWeaponHome(g, dt);   // (a duellist settles into its guard instead: duel.js)
+        if (!e.dp || unguarded(e) || dist >= DUEL.guardRange) easeWeaponHome(g, dt);   // (a duellist settles into its guard instead: duel.js)
         g.rotation.x = dampToward(g.rotation.x, 0, dt, 10);
         if (g.userData.eye) g.userData.eye.scale.copy(g.userData.eyeBase);
         if (e.st <= 0){ e.state = 'chase'; g.rotation.x = 0; }
@@ -934,6 +936,7 @@ export function updateEnemies(dtAll){
     // height is then applied so they STAND on the surface underfoot (flat floor = 0). Tall sheer crates still block.
     if (e.rails && e.state === 'sig' && !e.dead){ if (e.flyY != null) g.position.y = e.flyY; }   // (running from somebody: its route takes it over things, game/runner.js)
     else if (!e.dead && !e.t.fly && e.state !== 'ragdoll' && e.state !== 'knockdown' && e.state !== 'fade' && e.state !== 'spawn' && e.state !== 'leap' && e.state !== 'grasped'){
+      heroRoom(e, dt);   // (nor through a hero: enemies/heroroom.js)
       if (CIV.list.length) civSeparate(g, 0.7 * (e.t.scale || 1));   // (never through someone being got out: game/civilians.js)
       const wx = g.position.x, wz = g.position.z;
       const sup = collideSolids(g.position, 0.7 * (e.t.scale || 1), true);

@@ -19,6 +19,7 @@ import * as THREE from 'three';
 import { mood, heroBladeHex } from '../fx/mood-light.js';
 import { duelHooks } from '../game/duel-hooks.js';
 import { MOOD } from '../data/mood-light.js';
+import { leapView } from '../player/jedi/leap.js';
 /* the Jedi rig's aim point fixed to the hero (no lag): Jedi Academy draws its crosshair along the view from here, so it
    sits mid-screen at rest and rides out with the hero when a roll or a flip outruns the lens (player/aim.js) */
 export const jaAim = Object.assign(new THREE.Vector3(), { live: false });
@@ -412,7 +413,9 @@ export function updateCamera(dt){
   // (a scoped disruptor keeps its sight picture: no punch-in through a scope)
   // (aiming down the sights: only a touch of it, so the shot and the sight picture stay put)
   const pw = player.zoom ? 0 : punchWeight() * (adsFly ? 0.35 : 1) * S.punch;
-  const d = (camDist + camOwn + dk*3) * (1 - PUNCH_DIST * pw);
+  // THE FORCE LEAP (player/jedi/leap.js): left low behind him on the climb, back and over him at the top
+  const LV = leapView(dt, jedi && !lt && lw <= 0 ? S.leap : 0, settling);
+  const d = (camDist + camOwn + dk*3 + LV.back) * (1 - PUNCH_DIST * pw);
   // THE CALM VIEW (engine/calm-view.js): nobody to fight, so the lens comes in along the line it looks down, and straight down.
   // The aim point goes with it, so the view never turns
   updateCalm(dt, settling);
@@ -430,7 +433,7 @@ export function updateCamera(dt){
     const ov = player.mantle && player.mantle.over ? player.mantle : null;
     const camY = ov ? ov.y0 + (ov.y1 - ov.y0) * clamp(ov.t / ov.dur, 0, 1) + (pp.y - (ov.y0 + (ov.y1 - ov.y0) * clamp(ov.t / ov.dur, 0, 1))) * OVER_RISE : pp.y;
     floorY = camY;
-    const itx = pp.x, itz = pp.z, aimY = camY + J.eye + J.vertOffset + camLift + dk*3;
+    const itx = pp.x, itz = pp.z, aimY = camY + J.eye + J.vertOffset + camLift + dk*3 + LV.up;
     const calmLens = (w, v) => { const r = d - calmIn*w; return v.set(itx - fx*r + rv.x*K.side*w, aimY - fy*r - calmDown(w, aimY - fy*r, camY), itz - fz*r + rv.z*K.side*w); };
     const cw = calmShare(pp, calmLens, dt), dj = d - calmIn*cw, ity = aimY - calmDown(cw, aimY - fy*dj, camY);
     TMP.set(itx - fx*dj, ity - fy*dj, itz - fz*dj);
@@ -467,6 +470,7 @@ export function updateCamera(dt){
     TMP.set(ilx + lx + rv.x*ha, ily + ly, ilz + lz + rv.z*ha);
     LOOK.set(itx + lx + rv.x*ha, ity + ly, itz + lz + rv.z*ha);
     LOOK.y -= Math.tan(J.duelTilt) * d * duelW * clamp(1 - Math.abs(G.pitch) / 0.5, 0, 1);   // THE DUEL VIEW: tipped down onto the pair
+    LOOK.y -= Math.tan(LV.tilt) * d * clamp(1.4 - Math.abs(G.pitch) / 0.5, 0, 1);
     ox = jaTarget.x; oy = jaTarget.y; oz = jaTarget.z;
     jaAim.set(itx + rv.x*ha, pp.y + J.eye, itz + rv.z*ha); jaAim.live = true;   // the hero's eye, no lag: JA traces the crosshair from it (player/aim.js heroCrosshair)
   } else {
@@ -592,7 +596,7 @@ export function updateCamera(dt){
   // previewing the FOV setting (often while paused, dt = 0): snap so the view follows the slider at once
   camFov = G.fovPreview ? restFov : camFov + (restFov - camFov) * Math.min(1, dt * (player.zoom || adsCut > 0 ? C.adsIn : lastAds ? C.adsOut : 7));
   if (adsCut > 0 || player.zoom) lastAds = true; else if (Math.abs(restFov - camFov) < 0.5) lastAds = false;
-  const kickWant = player.zoom ? 0 : (adsCut > 0 ? 0 : (player.dashT > 0 ? 10 : 0) + clamp(speed * 0.2, 0, 6) + (isTrooper() ? TROOPER.sprint.fov * (player._sprK || 0) : 0)) + (stance().fovKick || 0);   // (no speed kick down the sights)
+  const kickWant = player.zoom ? 0 : (adsCut > 0 ? 0 : (player.dashT > 0 ? 10 : 0) + clamp(speed * 0.2, 0, 6) + (isTrooper() ? TROOPER.sprint.fov * (player._sprK || 0) : 0)) + (stance().fovKick || 0) + (jedi ? LV.kick : 0);   // (no speed kick down the sights)
   kickS = G.fovPreview ? kickWant : kickS + (kickWant - kickS) * ease(player.zoom || adsCut > 0 ? Math.max(S.fovRate, C.adsIn) : S.fovRate, dt);   // (going down the sights clears it as fast as the zoom comes in)
   const swing = clamp(kickS - fovPunch - PUNCH_FOV * pw - lw * DUEL.lock.cam.fov * (0.5 + 0.5 * Math.abs(LOCK_CAM.bal)), -S.fovSwing, S.fovSwing);
   const fov = kw > 0 ? KC.fov : camFov + swing;   // (the kill cam is a cut of its own, on its own lens)

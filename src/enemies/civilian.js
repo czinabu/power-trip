@@ -8,7 +8,8 @@
 //   archivist  an elder in the long undyed robes of the temple archive, belled sleeves, a tabard and sash
 //   prisoner   a grown-up in a prison jumpsuit (orange or grey), a number patch on the chest
 //   youngling  a child: a Jedi tunic and tabard, a padawan's side braid or a topknot, a big head on a small frame
-//   foundling  a child: a drab tunic under a rough hooded cloak, or a little beskar helmet with the creed's T-visor
+//   foundling  a child of the covert: a cut-down flight suit under a painted breastplate, bare-headed or in a little
+//              beskar helmet with the creed's T-visor. Never a robe or a hood: those are the temple's (data/foundling.js)
 //
 // Children are the same body scaled down with the head scaled UP (as a child's is, against its height), and a softer
 // face (a narrower jaw, a finer nose). Each kind has a small fixed pool of looks (CIV_LOOKS), picked by seed, so every
@@ -18,7 +19,7 @@ import * as THREE from 'three';
 import { loft, limb, plate, block, chamfer, ngon, KEEL } from '../player/model/shapes.js';
 import { rounded } from '../player/model/skin.js';
 import { bakeDesign, instantiate } from './kit.js';
-import { legBones, upper, sideArm, cape, NECK, outfitBody, dress, WOMAN, SIT } from './mesh.js';
+import { legBones, upper, sideArm, NECK, outfitBody, dress, WOMAN, SIT } from './mesh.js';
 import { dressed, hairBands } from './outfit.js';
 import { newRig } from './softbody.js';
 import { face, LID_OPEN, FRAME } from './detail.js';
@@ -29,7 +30,7 @@ import { updateUpper } from './upper.js';
 const PI = Math.PI;
 const NO_INK = { outline: false };
 const SOFT = rounded(chamfer(0.42)), SOFT_LIMB = rounded(chamfer(0.4)), SOFT_BODY = rounded(chamfer(0.3)), ROBE = rounded(chamfer(0.46));
-const cloth = c => ({ c, r: 0.92, m: 0.04 });
+const cloth = c => ({ c, r: 0.92, m: 0.04 }), beskar = c => ({ c, r: 0.35, m: 0.75, kind: 4 });   // (kind: enemies/mesh.js BESKAR)
 
 const SKIN = [0xe2bea0, 0xcfa282, 0xb88a6a, 0x9c7a62, 0x82604a, 0x6e4a36, 0x553828];
 const HAIR = [0x120c08, 0x2a2018, 0x4a3220, 0x6a4a2c, 0x7a3a1e, 0xa88a5a];
@@ -37,7 +38,7 @@ const GREY = [0xd8d4cc, 0xb8b4ae, 0x8a8682];
 
 /* the looks. Per kind: scale (the whole figure: a grown-up about a man's height, a child near two thirds), head (the
    head's size against the body: a child's is bigger), and a pool of looks, each { colours (the bake's keys), face
-   (enemies/detail.js face: skin, hair, style, beard, fem), and what it wears (robe, hood, helm, braid) } */
+   (enemies/detail.js face: skin, hair, style, beard, fem), and what it wears (robe, hood, helm, plate, braid) } */
 export const CIV_LOOKS = {
   archivist: { scale: 0.86, head: 1.08, looks: [
     { robe: true, c: { armor: 0xd8c8a0, armor2: 0x8c7656, suit: 0xb8a482, trim: 0x6a5238, leather: 0x4a3626, boot: 0x3a2a1e, cloth: 0xc8b48e }, face: { skin: SKIN[0], hair: GREY[0], style: 'bald', beard: 'full' } },
@@ -62,10 +63,10 @@ export const CIV_LOOKS = {
     { c: { armor: 0x9c7d58, armor2: 0x8c7656, suit: 0x7b6b52, trim: 0x6a5238, leather: 0x4a3626, boot: 0x3a2a1e }, face: { skin: 0xa86b45, hair: 0x3a2414, style: 'crop' } },
   ] },
   foundling: { scale: 0.58, head: 1.42, child: true, looks: [
-    { helm: true, c: { armor: 0x6a5a4a, armor2: 0x9aa2aa, suit: 0x4a4038, trim: 0x2a2420, leather: 0x3a2a1e, boot: 0x2a2018, cloth: 0x5a5048 }, face: { skin: SKIN[2], hair: HAIR[1], style: 'crop' } },
-    { hood: true, c: { armor: 0x5a5048, armor2: 0x3a3430, suit: 0x4a4038, trim: 0x2a2420, leather: 0x3a2a1e, boot: 0x2a2018, cloth: 0x6a5a4a }, face: { skin: SKIN[4], hair: HAIR[0], style: 'crop', fem: true } },
-    { helm: true, c: { armor: 0x5a5048, armor2: 0x8a9298, suit: 0x3e3630, trim: 0x2a2420, leather: 0x3a2a1e, boot: 0x2a2018, cloth: 0x6a5a4a }, face: { skin: SKIN[1], hair: HAIR[2], style: 'crop' } },
-    { hood: true, c: { armor: 0x6a5a4a, armor2: 0x4a4038, suit: 0x3e3630, trim: 0x2a2420, leather: 0x3a2a1e, boot: 0x2a2018, cloth: 0x7a6650 }, face: { skin: SKIN[6], hair: HAIR[0], style: 'buzz' } },
+    { helm: true, plate: true, c: { armor: 0x8a2a26, armor2: 0x9aa7b5, suit: 0x33302e, trim: 0x2a2420, leather: 0x3a2a1e, boot: 0x2a2018, cloth: 0xd8dde2 }, face: { skin: SKIN[2], hair: HAIR[1], style: 'crop' } },
+    { plate: true, c: { armor: 0x3e5f8a, armor2: 0x7c8894, suit: 0x2b3340, trim: 0x2a2420, leather: 0x4d3623, boot: 0x2a2018, cloth: 0xc9a24a }, face: { skin: SKIN[4], hair: HAIR[0], style: 'crop', fem: true } },
+    { helm: true, plate: true, c: { armor: 0x9aa7b5, armor2: 0x2e5a6a, suit: 0x2e343d, trim: 0x2a2420, leather: 0x4d3623, boot: 0x2a2018, cloth: 0xb84327 }, face: { skin: SKIN[1], hair: HAIR[2], style: 'crop' } },
+    { plate: true, c: { armor: 0x5f6e45, armor2: 0x7e4428, suit: 0x353a30, trim: 0x2a2420, leather: 0x4d3623, boot: 0x2a2018, cloth: 0xb84327 }, face: { skin: SKIN[6], hair: HAIR[0], style: 'buzz' } },
   ] },
 };
 // (a kind not listed, an old save's or a mod's: dressed as a grown-up in plain clothes)
@@ -144,18 +145,19 @@ function smallHelm(k, h){
   for (const s of [-1, 1]) k.add(block(0.03, 0.09, 0.06, 0.3), 'armor2', h, [0.135*s, 0.12, 0.02]);   // the ear caps
 }
 
-/* THE SAME PEOPLE IN BLENDER CLOTHES (npc.glb, tools/blender/npc.py): an elder, a youngling and a foundling in the saber
-   cast's soft robes (no bracers: plain sleeves over bare hands), a prisoner in the same tunic and trousers, all one
+/* THE SAME PEOPLE IN BLENDER CLOTHES (npc.glb, tools/blender/npc.py): an elder and a youngling in the saber cast's
+   soft robes (no bracers: plain sleeves over bare hands), a foundling in the Mandalorian's flight suit, a prisoner in the same tunic and trousers, all one
    colour and with no belt. The frames above build them only when the file is missing */
+// (what a child wears of the clan's outfit: false left off, a name made of that instead)
+const FOUNDLING_WEAR = { cuisse: 'suit', cop: 'suit', belly: 'suit', kidney: 'suit', greave: 'leather', cuisseridge: false, holster: false, drop: false, tie: false, screen: false, heart: false, tube: false, 'tube-': false, toe: 'leather' };
 function clothed(k, kind, L, P){
   const f = !!(L.face && L.face.fem), child = !!P.child;
   const B = child ? { chest: 0.95, hips: 0.92, deep: 0.94, arm: 0.98, leg: 0.95 } : f ? { ...WOMAN } : { chest: 1.06, hips: 0.98 };
   B.head = P.head;   // (a hood fits the head in it)
-  k.glove = 'glove';
+  k.glove = L.plate ? 'leather' : 'glove';
   k.rig = newRig({});   // (its joints, for the clothes to hang on)
   k = outfitBody(k, B);
   const w = 0.86 * B.chest;
-  if (L.helm || (kind === 'foundling' && !L.hood)) cape(k, [[-0.27*w,0],[0.27*w,0],[0.38*w,-1.0],[0.12,-1.08],[-0.12,-1.08],[-0.38*w,-1.0]], [0, 1.82, -0.19], 0.08);   // a foundling's rough cloak
   for (const s of [-1, 1]) sideArm(k, 1, s, [0.04, 0, -0.04], { bend: -0.22 });
   const hb = k.bone('head', k.root, [0, 1.96, 0], [0,0,0], NECK), sit = k.group(hb, [0, child ? -0.055 : -SIT, 0]), h = k.group(sit);
   k.rig.head = sit;
@@ -167,22 +169,27 @@ function clothed(k, kind, L, P){
     for (const [y, l] of [[0.009, 0.062], [-0.01, 0.042]]) k.add(block(l, 0.009, 0.004, 0.3), 'leather', g, [0, y, 0.006], [0, 0, 0], NO_INK);
     // one colour from neck to ankle, no belt
     dress(k, 'robe', ['base', 'short'], (key, Q) => /^(belt|pouch|capsule|buckle|strap)/.test(Q.name) ? false : key === 'skin' ? null : /^(bracer|obi|trousers|inner)/.test(Q.name) ? (Q.name === 'obi' ? 'armor2' : 'armor') : /^(heel|tread)/.test(Q.name) ? 'boot' : null, B);
+  } else if (L.plate && dressed('mando')){
+    // a foundling: the clan's own flight suit, plate at the chest, shoulders and forearms, and the rest quilting and leather
+    k.add(loft([{ y:1.14, w:0.27*B.chest, d:0.17 }, { y:1.45, w:0.29*B.chest, d:0.19 }], SOFT_BODY), 'suit', k.root, [0, 0, -0.015], [0,0,0], NO_INK);   // (cloth behind the seam a grown one's cape hides)
+    if (!L.helm) k.add(loft([{ y:1.76, w:0.3, d:0.27 }, { y:1.86, w:0.225, d:0.245 }, { y:1.955, w:0.205, d:0.228 }], SOFT), 'suit', k.root, [0, 0, -0.04]);   // the suit's collar, up round a bare neck
+    dress(k, 'mando', ['base'], (key, Q) => Q.name === 'neck' && !L.helm ? false : FOUNDLING_WEAR[Q.name.replace(/[LR]?\d*$/, '')] ?? null, B);
   } else {
     const parts = ['base', 'bands', ...(L.robe ? ['tabard', 'long'] : kind === 'youngling' ? ['tabard', 'mid'] : ['short'])];
-    if (L.hood) parts.push('hood', 'cowl'); else if (kind === 'foundling') parts.push('lying');
+    if (L.hood) parts.push('hood', 'cowl');
     const plain = { bracer: 'armor', capsule0: 'leather', capsule1: 'leather', capsule2: 'leather', buckle2: 'leather', strap: 'leather', heel: 'boot', tread: 'boot' };
     dress(k, 'robe', parts, (key, Q) => plain[Q.name.replace(/[LR]$/, '')] || (key === 'skin' && !L.face ? 'suit' : null), B);
   }
   if (L.helm){
     const H = { ...B, head: P.head * 0.98 };
-    if (dressed('mando')) dress(k, 'mando', ['helmet'], key => ({ armor: 'armor2', visor: 'black' })[key], H); else smallHelm(k, h);
+    if (dressed('mando')) dress(k, 'mando', ['helmet'], key => key === 'visor' ? 'black' : null, H); else smallHelm(k, h);
     return;
   }
   const F = L.face;
   // (a neck inside the neck, one half with the head and one with the shoulders: a big head tipped back opens the skin's seam)
   if (child){
     k.add(loft([{ y:-0.13, w:0.13, d:0.13 }, { y:0.1, w:0.13, d:0.13 }], ngon(10, PI/10)), 'skin', hb, [0, 0, -0.012], [0,0,0], NO_INK);
-    k.add(loft([{ y:1.78, w:0.19, d:0.21 }, { y:1.9, w:0.165, d:0.2 }, { y:2.02, w:0.14, d:0.17 }], ngon(10, PI/10)), 'skin', k.root, [0, 0, -0.045], [0,0,0], NO_INK);
+    if (!L.plate) k.add(loft([{ y:1.78, w:0.19, d:0.21 }, { y:1.9, w:0.165, d:0.2 }, { y:2.02, w:0.14, d:0.17 }], ngon(10, PI/10)), 'skin', k.root, [0, 0, -0.045], [0,0,0], NO_INK);
   }
   face(k, h, { ...F, fine: true, fem: f || child, child, beard: child ? null : F.beard, style: L.hood ? (F.style === 'bald' ? 'bald' : 'buzz') : F.style });
   if (L.braid) braid(k, h);
@@ -194,15 +201,14 @@ function braid(k, h){   // a padawan's, from behind the right ear down to the co
 
 function design(k, kind, L, P){
   if (dressed('robe')) return clothed(k, kind, L, P);
-  const f = !!(L.face && L.face.fem), child = !!P.child;
+  const f = !!(L.face && L.face.fem), child = !!P.child, suit = !!(L.suit || L.plate);   // (a foundling's flight suit)
   const w = (f ? 0.88 : 0.96) * (child ? 1.08 : 1);   // (a child's limbs a touch rounder for its size)
   k.sleeve = 'armor'; k.bell = !!L.robe;   // the arms are sleeves (mesh.js arm), belled at the wrist in a robe
   const thighs = legs(k, w);
-  hips(k, w, thighs, L.robe ? 0.74 : child ? 0.3 : 0, { sash: !L.suit, tabard: L.robe || kind === 'youngling', suit: !!L.suit });
+  hips(k, w, thighs, L.robe ? 0.74 : child && !L.plate ? 0.3 : 0, { sash: !suit, tabard: L.robe || kind === 'youngling', suit });
   k = upper(k);
-  chest(k, w, f, { suit: !!L.suit });
+  chest(k, w, f, { suit });
   if (L.hood) cowl(k, w);
-  if (L.helm || (kind === 'foundling' && !L.hood)) cape(k, [[-0.26*w,0],[0.26*w,0],[0.34*w,-1.0],[0.12,-1.08],[-0.12,-1.08],[-0.34*w,-1.0]], [0, 1.86, -0.2], 0.08);   // a foundling's rough cloak
   // both arms free, hanging and swinging with the walk (enemies/upper.js armsSwing): each its own slot
   for (const s of [-1, 1]) sideArm(k, w, s, [0.04, 0, -0.1], { bend: -0.22 });
   // the head on the neck bone (enemies/upper.js turns it to look about), sized for the kind: a child's big
@@ -225,7 +231,7 @@ export function buildCivilian(kind, seed = 0){
   const P = CIV_LOOKS[kind], li = ((seed % P.looks.length) + P.looks.length) % P.looks.length, L = P.looks[li];
   const F = L.face || {};
   const baked = bakeDesign('civ:' + kind + ':' + li, k => design(k, kind, L, P), {
-    ...L.c, armor: cloth(L.c.armor), armor2: L.helm ? { c: L.c.armor2, r: 0.35, m: 0.75 } : cloth(L.c.armor2), suit: cloth(L.c.suit), cloth: cloth(L.c.cloth ?? L.c.armor),
+    ...L.c, armor: L.plate ? beskar(L.c.armor) : cloth(L.c.armor), armor2: L.plate ? beskar(L.c.armor2) : cloth(L.c.armor2), suit: cloth(L.c.suit), cloth: cloth(L.c.cloth ?? L.c.armor),
     glove: F.skin ?? 0xb88a6a,   // (bare hands: the sleeves' hands are the 'glove' key)
     skin: F.skin, hair: F.hair, beard: F.hair, stubble: F.hair, lip: 0x8a5444,
     socket: F.skin != null ? new THREE.Color(F.skin).multiplyScalar(0.72).getHex() : 0x6a4c3a, iris: 0x3a2a1c,

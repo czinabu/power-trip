@@ -52,10 +52,23 @@ export const HERO_LOOKS = {
   'TAVI 1': { jedi: { parts: { hair: 'braid', robe: 'none' }, palette: { skin: 0x8a5536, hair: 0x140e0a, eyes: 0x5a3a20, tunic: 0xd8ccb0, tabard: 0x8c7656, trim: 0x6e4a2a }, build: { bulk: 0.9 } } },
   'TAVI 2': { jedi: { parts: { hair: 'braid', robe: 'outer' }, palette: { skin: 0x8a5536, hair: 0x140e0a, eyes: 0x5a3a20, tunic: 0xcdb791, robe: 0x5a3d26, trim: 0x3a5a8a }, build: { bulk: 0.92 } } },
   'TAVI 3': { jedi: { parts: { hair: 'topknot', robe: 'outer' }, palette: { skin: 0x8a5536, hair: 0x140e0a, eyes: 0x5a3a20, robe: 0x4a3422, trim: 0x3a5a8a }, build: { bulk: 0.96 } } },
+  // GENERAL KAST eight years before the Jedi's story (data/cast.js has her as she is in it)
+  'KAST THEN': { jedi: { parts: { hair: 'short' }, palette: { skin: 0x8a5536, hair: 0x4a3626, robe: 0x5a4030, tabard: 0x8a7458, tunic: 0xc9b48f } } },
   // the battle simulator's three (below)
   KNIGHT: { jedi: { parts: { hair: 'short', robe: 'outer' }, palette: { skin: 0x8a5536, hair: 0x140e0a, robe: 0x4a3a2a, tabard: 0x8c7656, tunic: 0xd2c4a2 } } },
   WARRIOR: { mando: { parts: { helmet: 'tvisor', cape: 'half' }, palette: { beskar: 0x6e7f8c, beskar2: 0x3a4652, cloth: 0x7a2a22, accent: 0x1f2126 } } },
   ARC: { trooper: { legion: 'blue' } },
+};
+
+/* THE GUARDIANS: Jedi the mission itself walks across the field, who fight from where it has them (allies/guardian.js).
+   see: how far off (m) they turn to a foe · reach: the blade's · dmg, every: a cut's, and the s between two (a def can have
+   its own: both are worn out or wounded, so they cut slower than a squadmate; the mission is still yours to win) */
+export const GUARDIAN = { see: 10, reach: 2.4, dmg: 24, every: [1.5, 2.1] };
+export const GUARDIANS = {
+  // freed of his chains, walking out behind the last of the children (data/missions.js `chains`)
+  'MASTER VAEL': { name: 'MASTER VAEL', hero: 'jedi', cast: 'MASTER VAEL', stance: 'soresu', blade: 0x4a86ff, eye: 0x4a86ff },
+  // the night of the Order (data/missions.js `order66`): the same face as in the scenes, her hair not yet grey
+  'GENERAL KAST': { name: 'GENERAL KAST', hero: 'jedi', look: 'KAST THEN', stance: 'makashi', eye: 0x5ad2ff, blade: 0x5ad2ff, dmg: 20, every: [1.9, 2.6] },
 };
 
 // the BATTLE SIMULATOR's hero-class allies (data/battlesim.js BATTLE_SIM.allies), by its id, for every hero

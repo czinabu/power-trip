@@ -31,6 +31,7 @@ export const MATERIALS = {
   tattoo:  { c: 0x1b2226, r: 0.7, noRim: true },   // a Mirialan's marks, a Zabrak's
   horn:    { c: 0xb9a583, r: 0.6 },
   clonewar: { c: 0xa9a294, r: 0.5, m: 0 },   // the Republic plate a Jedi general wore over his tunic
+  cwmark:  { c: 0xa9a294, r: 0.5, m: 0 },   // the legion's paint on it (none picked: the plate's own colour, index.js)
   sclera:  { c: 0xe6ddd0, r: 0.5, noRim: true },   // the white of an eye, and its highlight
   boot:    { c: 0x1a120c, r: 0.6 },
   trim:    { c: 0xb08a4a, r: 0.4, m: 0.7 },

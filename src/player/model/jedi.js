@@ -127,6 +127,9 @@ export const JEDI_PARTS = withBlender({
   // scars, tattoos and horns: Blender's alone (tools/blender/jedi_extras.py)
   marks: { none(){}, scar(){}, scars(){}, mirialan(){}, zabrak(){} },
 
+  // which Clone Wars armour goes with torso: 'armour' (tools/blender/jedi_extras.py the general's, armour_jedi.py the rest)
+  plate: { general(){}, clone(){}, siege(){}, half(){} },
+
   // what the ranks bring (data/rank-looks.js), Blender's as well (tools/blender/prizes_jedi.py): in code, only the scarf's two ends
   neck: { none(){}, scarf(R, k){ scarfEnds(R, k); }, veil(){} },
   guard: { none(){}, battle(){} },

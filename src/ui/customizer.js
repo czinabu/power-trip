@@ -37,6 +37,8 @@ const ROMAN = ['I', 'II', 'III'];
 // the bench rows (`bench`: the saber's, the trooper's locker's, the Mando's forge's) live on their own screens
 // (ui/workbench.js, ui/kitbench.js), not here
 const rowsShown = (hero) => CUSTOMIZE[hero].filter(r => !r.bench);
+// (a row that `needs` another's pick, the Clone Wars armour's colours, is only listed while that is worn)
+const inUse = (hero, row, mine) => !row.needs || row.needs.of.includes(wornOption(hero, CUSTOMIZE[hero].find(r => r.id === row.needs.row), mine).id);
 // where an option is earned or unlocks, in words
 function optWhere(hero, o){ return o.earn ? earnText(o.earn, (id) => chapterTitle(hero, id)) : 'unlocks in ' + unlockWhere(hero, o.unlock); }
 function chapterTitle(hero, id){ const c = chapterOrder(null, hero).find(ch => ch.id === id); return c ? forHero(c.title, hero) : id.toUpperCase(); }
@@ -63,6 +65,7 @@ function render(){
   document.getElementById('czpage').innerHTML = pageTabs(hero, 'look');   // APPEARANCE | the hero's bench (ui/page-tabs.js)
   let open = 0, all = 0;
   rowsEl.innerHTML = rowsShown(hero).map(row => {
+    if (!inUse(hero, row, mine)){ for (const o of row.options){ all++; if (optionOpen(hero, row, o)) open++; } return ''; }
     const cur = wornOption(hero, row, mine);
     const opts = shownOrder(hero, row).map(o => {
       const shut = !optionOpen(hero, row, o); all++; if (!shut) open++;

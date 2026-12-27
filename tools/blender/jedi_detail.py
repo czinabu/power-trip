@@ -91,7 +91,7 @@ for s, x in SIDES:
 flush('fine')
 
 # ---------- the Clone Wars plate ----------
-ARMT = 'torso-armour'
+ARMT, TOPG = 'torso-armour', '__plate-general&!robe-outer'
 def bordered(on, outline, at, d=0.02, r=0.012, **kw): groove(on, border(outline, at, d, r), closed=True, w=0.0045, **kw)
 for s, x in SIDES:
     flip = (lambda o: o) if x > 0 else mirror
@@ -107,16 +107,16 @@ for s, x in SIDES:
     # the leather that joins breast to back: over the shoulder, and round under the arm
     SH_ = Skin(TUNIC, *[z['M'] for z in PIECES if '__band' in z['name']]); LTH = Lay('tunic', 'band*')
     path = [(0.118 * x, 1.86, 0.13), (0.128 * x, 1.93, 0.075), (0.132 * x, 1.965, 0.0), (0.128 * x, 1.94, -0.07), (0.115 * x, 1.86, -0.13)]
-    file(f'jedi__leather__harness{s}__{ARMT}{TOP}', strap(SH_, path, 0.024, thick=0.01, lift=0.004, cols=4, tone=1.4, ease=8), ink=0.6)
+    file(f'jedi__leather__harness{s}__{ARMT}{TOPG}', strap(SH_, path, 0.024, thick=0.01, lift=0.004, cols=4, tone=1.4, ease=8), ink=0.6)
     HS_ = Lay(own=[PIECES[-1]])
     for e in strap_edges(PIECES[-1], 4, 0.16): stitch(HS_, e, tone=0.5, mat='tunic', w=0.0028)
     c, n, _ = HS_.near((0.13 * x, 1.955, 0.045)); d = Vector((0, -0.45, 0.9)); d = (d - n * d.dot(n)).normalized(); u = d.cross(n)
     fr_ = Mesh()
     for a, b, wd in ((-1, 0, 0.007), (1, 0, 0.007), (0, -1, 0.007), (0, 1, 0.007)): fr_.join(box((a * 0.029, b * 0.017, 0), (0.007 if a else 0.058, 0.007 if b else 0.034, 0.008), 0.002))
     fr_.join(box((0, 0.0, 0.001), (0.006, 0.036, 0.006), 0.002, 1.2))
-    file(f'jedi__trim__harnessbuckle{s}__{ARMT}{TOP}', fr_.moved(lambda p: c + n * (0.006 + p.z) + u * p.x + d * p.y), weight='plate', ink=0.35)
+    file(f'jedi__trim__harnessbuckle{s}__{ARMT}{TOPG}', fr_.moved(lambda p: c + n * (0.006 + p.z) + u * p.x + d * p.y), weight='plate', ink=0.35)
     side = [(0.14 * x, 1.555, 0.13), (0.185 * x, 1.555, 0.06), (0.196 * x, 1.555, 0.0), (0.18 * x, 1.56, -0.06), (0.12 * x, 1.575, -0.12)]
-    file(f'jedi__leather__girth{s}__{ARMT}{TOP}', strap(Skin(TRUNK_), side, 0.017, thick=0.009, lift=0.008, cols=4, tone=1.4, ease=8), weight=waistw, ink=0.6)
+    file(f'jedi__leather__girth{s}__{ARMT}{TOPG}', strap(Skin(TRUNK_), side, 0.017, thick=0.009, lift=0.008, cols=4, tone=1.4, ease=8), weight=waistw, ink=0.6)
     GS = Lay(own=[PIECES[-1]])
     for e in strap_edges(PIECES[-1], 4, 0.18): stitch(GS, e, tone=0.5, mat='tunic', w=0.0026)
     # the shoulder: a rolled border, a painted band, rivets; a border on each lame; the forearm guard's keel and bolts
@@ -147,3 +147,15 @@ star = [(0, 0.036), (0.0035, 0.007), (0.011, 0.003), (0.0035, -0.001), (0, -0.02
 wing = [(0.005, -0.03), (0.018, -0.026), (0.031, -0.012), (0.035, 0.006), (0.031, 0.027), (0.0265, 0.013), (0.024, 0.02), (0.02, 0.005), (0.0165, 0.01), (0.0145, -0.005), (0.008, -0.013)]
 for o in (star, wing, mirror(wing)): paint(CR, [(a + C0.x, b + C0.y) for a, b in o], cf, off=0.0022, ds=0.01, r=0.0012, tone=1.15, mat='trim')
 flush('plate')
+# ...and what can be painted on it (`cwmark`: the ARMOUR PAINT row; unpainted, the game draws it in the plate's own colour)
+CWP = dict(mat='cwmark', off=0.0062, ds=0.013, r=0.003)
+for s, x in SIDES:
+    flip = (lambda o: o) if x > 0 else mirror
+    G = Lay(f'bell{s}'); m = shoulder_map(s, x); g = lambda u, v: G.near(m(u, v)[0] + m(u, v)[1] * 0.02)[0]
+    paint(G, [(-0.0145, -0.044), (0.0145, -0.044), (0.021, 0.094), (-0.021, 0.094)], g, **{**CWP, 'off': 0.0085})
+    for a, b in ((-0.108, -0.032), (0.032, 0.108)): paint(G, [(a, 0.036), (b, 0.036), (b, 0.056), (a, 0.056)], g, **{**CWP, 'off': 0.0022})
+    P = Lay(f'pec{s}'); p = P.front(1); paint(P, flip([(0.03, 1.66), (0.09, 1.642), (0.17, 1.676), (0.166, 1.654), (0.09, 1.62), (0.03, 1.64)]), p, **{**CWP, 'off': 0.0022})
+    D = Lay(f'blade{s}'); q = D.front(-1); paint(D, flip([(0.045, 1.725), (0.165, 1.752), (0.166, 1.724), (0.045, 1.697)]), q, **{**CWP, 'off': 0.0022})
+    A = K.ARM[s]; V_ = Lay(f'guard{s}'); am = A.map(centre=math.pi / 2, R=0.07, even=lambda t, a: 0.066 - 0.012 * t); v_ = lambda u, v: V_.near(am(u, v)[0] + am(u, v)[1] * 0.024)[0]
+    for a, b in ((-0.036, -0.012), (0.012, 0.036)): paint(V_, [(a, 0.175), (b, 0.175), (b, 0.195), (a, 0.195)], v_, **{**CWP, 'off': 0.0022})
+flush('legion')

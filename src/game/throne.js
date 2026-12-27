@@ -115,7 +115,7 @@ function begin(){
   // (a retry from the boss: he is up already)
   if (shared.levelPhase === 'bossfight' || shared.finale || shared.boss){ T.gone = true; T.t = -1; toFront(true); return; }
   const F = T.mag = makeFigure(MAG, x, z + K.sit.z, 0); if (!F) return;
-  F.g.userData.noBake = true; if (F.g.userData.shield) F.g.userData.shield.visible = false;
+  F.idle = false; F.g.userData.noBake = true; if (F.g.userData.shield) F.g.userData.shield.visible = false;
   sit(F, 1 / 60, 0);
 }
 export function clearThrone(again){

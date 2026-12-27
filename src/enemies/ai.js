@@ -42,7 +42,7 @@ import { panicStep } from './burning.js';
 import { hurlFlying, hurlWall, hurlBodies, hitsWall } from './brace.js';
 import { defeatMotion, defeatLife } from './defeat.js';
 import { MOVE } from '../data/movement.js';
-import { patrolStep } from './patrol.js';
+import { patrolStep, unaware } from './patrol.js';
 import { foeAllyTarget, hurtAlly } from '../allies/squad.js';
 import { mutOn } from '../data/ngplus.js';
 import { heroFor } from './targets.js';
@@ -989,7 +989,9 @@ export function updateEnemies(dtAll){
     flungPose(e, g, dt);
     updateLegs(e, g, dt, e.legMode || flungLegs(e) || (e.dead || NO_FEET[e.state] ? 'off' : (t.fly || e.state === 'leap') ? 'air' : e.walking ? 'walk' : 'ground'));   // (legMode: a final boss's move sets it, boss/finale.js)
     // UPPER BODY — aim, look, breathe, kick and flinch over the pose (enemies/upper.js)
-    updateUpper(e, g, dt, tgtPos, e.upperMode || (e.state === 'stasis' ? 'hold' : e.dead || NO_REACT[e.state] ? 'off' : 'on'));
+    const off = unaware(e);   // (a guard who hasn't seen you isn't looking at you: he looks where he faces, and stands easy)
+    e.atEase = off && !e.patrol.look;
+    updateUpper(e, g, dt, off ? null : tgtPos, e.upperMode || (e.state === 'stasis' ? 'hold' : e.dead || NO_REACT[e.state] ? 'off' : 'on'));
     flowArms(e, dt);
     if (e.dead) defeatLife(e, g, dt);   // the knees, a droid's throes, the dropped blaster (enemies/defeat.js)
   }

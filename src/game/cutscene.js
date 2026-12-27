@@ -109,7 +109,7 @@ function makeActor(def, x, z, yaw){
   wear(def.name, g);   // (what it has hung on itself: enemies/wear.js)
   g.position.set(x, groundAt(x, z, 3.2), z); g.rotation.y = yaw;
   scene.add(g);
-  return { g, own: true, scale: def.scale || 1, name: def.name || '', walk: null };
+  return { g, own: true, scale: def.scale || 1, name: def.name || '', walk: null, atEase: false };
 }
 function boundActor(name){
   const g = binders[name] && binders[name]();

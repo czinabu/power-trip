@@ -45,7 +45,7 @@ const BLUE = 0x7fd0ff, LIT = 0x2fa8ff, LAST = 0xffa52a, FLUSH = 0.1, DUST = 0x8a
 /* run: the one he raised himself · next: the stone waiting ahead of him · touch: the one a leap has just come down on · tried: when one was last looked for · lift: how much
    higher than usual looking up has taken it · boot: E pressed in the air, for the stone he's coming to · kicks, pushes: how
    often he's done each, till he needs no telling */
-const F = { runs: [], rest: new Map(), on: null, onT: 0, left: 0, ran: 0, side: 1, t: 0, run: null, next: null, touch: null, tried: -9, lift: 0, boot: false, booted: -9, kicks: 0, pushes: 0 };
+const F = { runs: [], rest: new Map(), on: null, onT: 0, left: 0, ran: 0, side: 1, arc: 1, t: 0, run: null, next: null, touch: null, tried: -9, lift: 0, boot: false, booted: -9, kicks: 0, pushes: 0 };
 const paths = () => shared.routes ? shared.routes.paths : [];
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const live = (e) => !e.dead && !e.converted && e.state !== 'spawn';
@@ -231,6 +231,11 @@ function burst(s){
 function sendAt(run, s, to, push, at = null){
   const N = push ? PATH.push : PATH.kick, v = V3(to.x - s.x, to.y + 0.4 - s.y, to.z - s.z);
   if (push && Math.hypot(v.x, v.z) < 3){ const f = fwd(); v.x = f.x * 6; v.z = f.z * 6; }   // (never into the floor at his own feet)
+  if (at){   // out to one side of him and up, and round onto them: straight ahead he'd hide it from you
+    F.arc = -F.arc;
+    const a = N.wide * F.arc * clamp(Math.hypot(v.x, v.z) / 8 - 0.4, 0, 1), c = Math.cos(a), n = Math.sin(a), x = v.x;
+    v.x = x * c - v.z * n; v.z = x * n + v.z * c; v.y = Math.max(v.y, 0) + Math.abs(n) * 3;
+  }
   v.setLength(N.speed);
   if (s.solid) drop(s);
   fling(s, v, push, true, at);
@@ -449,6 +454,7 @@ stoneMoves.push = (aim) => {
 const foesBy = (p) => enemies.some(e => live(e) && dist(e.group.position, p) < 24) || (shared.boss && shared.boss.hp > 0);
 
 export const forcepath = {
+  flying: () => F.runs.flatMap(r => r.st).filter(s => s.fly).map(s => ({ x: s.x, y: s.y, z: s.z, push: s.fly.push, done: !!s.done, hit: s.fly.hit.size })),   // (tests)
   color: PATH_COLOR,
   told: { title: 'THE FORCE PATH', text: (key) => key('F') + ' raises the first stone. Hold ' + key('W') + ' and the next comes up wherever you look.' },
   offer(p){

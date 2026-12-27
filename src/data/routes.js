@@ -71,8 +71,8 @@ export const PATH = {
   wake: 1.1,           // online: s a stone left behind waits for whoever is following
   learn: 4,            // stones run that pass the lesson on it
   // fighting from them. KICK (E): the stone under him, at one foe. PUSH (F, with the Force Push itself): one bowled along the floor through all of them
-  kick: { speed: 30, range: 28, bend: 9, cone: 0.72, dmg: 44, knock: 30, r: 2.4, splash: 18, every: 0.35, spring: 9, back: 0.35 },   // bend: how sharply it follows him (per s) · spring: up off it with nowhere to go (m/s) · back: this early in a leap it's the stone he's just left
-  push: { speed: 25, far: 24, r: 1.5, dmg: 30, knock: 26 },
+  kick: { speed: 30, range: 28, bend: 7, wide: 0.75, cone: 0.72, dmg: 44, knock: 30, r: 2.4, splash: 18, every: 0.35, spring: 9, back: 0.35 },   // bend: how sharply it follows him (per s) · wide: how far off to one side it sets out (rad) · spring: up off it with nowhere to go (m/s) · back: this early in a leap it's the stone he's just left
+  push: { speed: 25, far: 24, r: 2, dmg: 30, knock: 26 },
   rest: 6,             // s before it can be raised again
   throwR: 1.9, throwDmg: 14, landR: 2.2, landDmg: 34,   // foes on a stone as it's torn out of the floor · under one as it lands
 };

@@ -31,7 +31,7 @@ onInteract(() => { const o = R.offer; if (!o || o.key || !(o.ride || free())) re
 // where this hero's lesson on it starts, and its foes (game/tutorial.js): { x, z, yaw, foes }, or null where there's none
 export const wayLesson = () => { resetArrive(); const w = WAYS[G.hero]; return shared.routes && w ? w.lesson() : null; };
 export const resetRoutes = () => { for (const w of Object.values(WAYS)) w.reset(); };
-export const routesInfo = () => ({ offer: R.offer && R.offer.words, mark: R.mark && R.mark.visible ? R.mark.position.toArray() : null });   // (tests)
+export const routesInfo = () => ({ offer: R.offer && R.offer.words, mark: R.mark && R.mark.visible ? R.mark.position.toArray() : null, sent: forcepath.flying() });   // (tests)
 
 export function updateRoutes(dt){
   if (R.map !== shared.routes){   // another map

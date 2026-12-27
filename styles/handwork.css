@@ -2,7 +2,7 @@
 /* HANDWORK (game/handwork.js): the needle over a console, a door or a jammed ramp, and the one-press call */
 #handp{position:fixed;left:50%;top:calc(50% + 150px);transform:translate(-50%,4px);display:flex;flex-direction:column;align-items:center;gap:8px;
   padding:8px 12px 10px;border-radius:var(--r-lg);background:rgba(8,14,26,.72);box-shadow:0 4px 16px rgba(0,0,0,.3);
-  font:700 13px/1 var(--font-ui);letter-spacing:2.2px;color:var(--ink);opacity:0;transition:opacity .15s,transform .15s;pointer-events:none;z-index:4;white-space:nowrap}
+  font:700 13px/1 var(--font-ui);letter-spacing:.04em;color:var(--ink);opacity:0;transition:opacity .15s,transform .15s;pointer-events:none;z-index:4;white-space:nowrap}
 #handp.on{opacity:1;transform:translate(-50%,0)}
 #handp .hnd-say{display:flex;align-items:center;gap:9px}
 #handp kbd{font:700 12px/1 var(--font-ui);min-width:22px;height:22px;padding:0 5px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;
@@ -29,7 +29,7 @@ body.handsfull :is(#handp,#lastblowp){top:auto;bottom:4vh}
 body.handsfull #cxnote{visibility:hidden}
 /* and how to move on from one that can be (ui/moveon.js): a scene's own words for it, in a scene's own place */
 #moveon{position:fixed;right:3vw;top:5vh;transform:translateY(-50%);z-index:4;pointer-events:none;opacity:0;transition:opacity .35s;
-  padding:6px 12px 7px 9px;border-radius:var(--r-lg);background:rgba(8,12,20,.42);font:700 12px/1 var(--font-ui);letter-spacing:2px;color:rgba(230,240,255,.78)}
+  padding:6px 12px 7px 9px;border-radius:var(--r-lg);background:rgba(8,12,20,.42);font:700 12px/1 var(--font-ui);letter-spacing:.04em;color:rgba(230,240,255,.78)}
 #moveon.on{opacity:1}
 #moveon.holding{color:#fff}
 #moveon svg{width:18px;height:18px;vertical-align:-5px;margin-right:8px;transform:rotate(-90deg)}

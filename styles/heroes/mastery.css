@@ -38,7 +38,7 @@
 .mx :is(.mx-left,.mx-grid,.mx-detail){scrollbar-width:thin;scrollbar-color:var(--hx-line) transparent}
 
 /* labels, the small print */
-.mx-k{display:flex;align-items:center;gap:8px;font:600 11px/1.2 var(--hx-label);letter-spacing:var(--hx-label-ls);color:var(--hx-accent)}
+.mx-k{display:flex;align-items:center;gap:8px;font:600 12px/1.2 var(--hx-label);letter-spacing:var(--hx-label-ls);color:var(--hx-accent)}
 .mx-k em{margin-left:auto;font:italic 500 11px/1 var(--font-body);letter-spacing:0;color:var(--hx-dim)}
 .mx-fam{display:inline-flex;align-items:center;gap:4px;color:var(--fc);white-space:nowrap;font:600 11px/1 var(--hx-label);letter-spacing:.08em}
 .mx-fam-ic{flex:none}
@@ -55,7 +55,7 @@
 .mx-tabs.mx-dtabs span{flex:1;text-align:center;padding:8px 6px}
 
 /* the SHOW NUMBERS switch */
-.mx-numt{margin-left:auto;display:inline-flex;align-items:center;gap:8px;padding:7px 10px;cursor:pointer;font:600 11px/1 var(--hx-label);letter-spacing:var(--hx-label-ls);color:var(--hx-soft);
+.mx-numt{margin-left:auto;display:inline-flex;align-items:center;gap:8px;padding:7px 10px;cursor:pointer;font:600 12px/1 var(--hx-label);letter-spacing:var(--hx-label-ls);color:var(--hx-soft);
   background:var(--hx-paper-2);box-shadow:inset 0 0 0 1px var(--hx-line),0 0 0 2px var(--hx-ink)}
 .mx-numt i{position:relative;width:24px;height:12px;background:var(--hx-ink);box-shadow:inset 0 0 0 1px var(--hx-line)}
 .mx-numt i::after{content:'';position:absolute;left:2px;top:2px;width:8px;height:8px;background:var(--hx-dim)}
@@ -78,11 +78,10 @@
 .mx-slot b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:var(--hx-display-w) 14px/1.1 var(--hx-display);letter-spacing:var(--hx-display-ls);color:var(--hx-text)}
 .mx-slot.empty b{color:var(--hx-dim)}
 .mx-slot .mx-fam-ic{margin-left:auto}
-.mx-slot .mx-blade{position:static;flex:none;width:4px;height:20px}
 .mx-slot .mx-pic{width:26px;height:26px}
 .mx-slot .mx-pic .mx-pic-ic{width:16px;height:16px}
 .mx-sn{min-width:0;display:flex;flex-direction:column;gap:3px}
-.mx-sn span{font:600 10px/1 var(--hx-label);letter-spacing:.12em;color:var(--hx-dim)}
+.mx-sn span{font:600 12px/1 var(--hx-label);letter-spacing:.04em;color:var(--hx-dim)}
 .mx-clear{position:absolute;right:6px;top:50%;margin-top:-11px;width:22px;height:22px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:11px;color:var(--hx-dim);background:var(--hx-paper-solid);box-shadow:inset 0 0 0 1px var(--hx-line)}
 .mx-clear:hover{color:var(--danger-soft,#ff8a7a);box-shadow:inset 0 0 0 1px currentColor}
 .mx-slotw:has(.mx-clear) .mx-slot{padding-right:36px}
@@ -112,18 +111,18 @@
 .mx-bar i{display:block;height:100%;background:var(--hx-accent)}
 
 /* ---------- the tiles ---------- */
-.mx-tile{position:relative;min-width:0;display:flex;flex-direction:column;gap:5px;padding:11px 12px 11px 20px;
+.mx-tile{position:relative;min-width:0;display:flex;flex-direction:column;gap:5px;padding:11px 12px;
   background:var(--hx-paper);box-shadow:inset 0 0 0 1px var(--hx-line),0 0 0 2px var(--hx-ink)}
 .mx-tile:not(.sealed){cursor:pointer}   /* (a sealed tile is never a pick, so the controller's ring passes it by: engine/gamepad.js clickSel) */
 .mx-tile:hover{background:var(--hx-paper-2);box-shadow:inset 0 0 0 1px var(--hx-soft),0 0 0 2px var(--hx-ink)}
 .mx-tile.sel{background:var(--hx-paper-2);box-shadow:inset 0 0 0 2px var(--hx-accent-hi),0 0 0 2px var(--hx-ink),0 0 0 4px var(--hx-accent-hi)}
 .mx-tile :is(.mx-tt,.mx-tf,.mx-tr){display:flex;align-items:center;gap:6px;min-width:0}
-.mx-tt{justify-content:space-between;font:600 10px/1 var(--hx-label);letter-spacing:.12em;color:var(--hx-dim);min-height:18px}
+.mx-tt{justify-content:space-between;font:600 12px/1 var(--hx-label);letter-spacing:.04em;color:var(--hx-dim);min-height:18px}
 .mx-tt span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mx-tile>b{overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere;font:var(--hx-display-w) 16px/1.15 var(--hx-display);letter-spacing:var(--hx-display-ls);color:var(--hx-text)}
-.mx-tf{font:600 10px/1.2 var(--hx-label);letter-spacing:.1em;color:var(--hx-soft)}
+.mx-tf{font:600 12px/1.2 var(--hx-label);letter-spacing:.04em;color:var(--hx-soft)}
 .mx-tr{margin-top:auto;padding-top:3px}
-.mx-tr span{font:600 10px/1 var(--hx-label);letter-spacing:.1em;color:var(--hx-dim)}
+.mx-tr span{font:600 12px/1 var(--hx-label);letter-spacing:.04em;color:var(--hx-dim)}
 .mx-tile.in .mx-tr span{color:var(--hx-soft)}
 .mx-slotb,.mx-badge{flex:none;display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border:0;border-radius:0;box-sizing:border-box;
   font:700 11px/1 var(--font-ui);font-style:normal;letter-spacing:.06em;color:var(--hx-on-accent);background:var(--hx-accent);box-shadow:0 0 0 2px var(--hx-ink)}
@@ -140,9 +139,12 @@
 .mx-ok{color:var(--mx-up)}
 .mx-tile .mx-lock{vertical-align:-2px}
 
-/* a form's blade: a white core in its own colour; a power's or a gun's drawn icon on a small plate */
-.mx-blade{position:absolute;left:8px;top:11px;bottom:11px;width:4px;background:#f4fbff;box-shadow:0 0 0 1px var(--c),0 0 8px var(--c);border-radius:2px}
-.mx-blade.big{position:static;flex:none;width:6px;height:52px;border-radius:3px;box-shadow:0 0 0 1.5px var(--c),0 0 14px var(--c)}
+/* a form's saber, a small tilted picture and never a stripe down a tile's side: a white core in its own colour; a power's or a gun's drawn icon on a small plate */
+.mx-blade{flex:none;position:relative;width:4px;height:18px;margin:0 7px 5px 9px;background:#f4fbff;box-shadow:0 0 0 1px var(--c),0 0 6px var(--c);border-radius:2px 2px 0 0;transform:rotate(35deg)}
+.mx-blade::after{content:'';position:absolute;left:-1px;right:-1px;top:calc(100% + 1px);height:36%;background:#8d949c;border-radius:0 0 1px 1px}
+.mx-tile>.mx-blade{position:absolute;left:12px;top:9px;height:14px;margin:0 5px}
+.mx-tile>.mx-blade+.mx-tt{padding-left:26px}
+.mx-blade.big{width:6px;height:36px;margin:2px 16px 14px 18px;box-shadow:0 0 0 1.5px var(--c),0 0 12px var(--c)}
 .mx-pic{flex:none;display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;color:var(--c,var(--hx-accent));background:var(--hx-paper-solid);box-shadow:inset 0 0 0 1px var(--hx-line),0 0 0 2px var(--hx-ink)}
 .mx-pic .mx-pic-ic{width:22px;height:22px}
 .mx-pic.big{width:54px;height:54px}
@@ -169,7 +171,7 @@
 .mx-ctr.up{box-shadow:inset 0 3px 0 var(--mx-up),inset 0 0 0 1px var(--hx-line)}
 .mx-ctr.dn{box-shadow:inset 0 3px 0 var(--mx-dn),inset 0 0 0 1px var(--hx-line)}
 .mx-ctr.eq{grid-column:1/-1}
-.mx-ctr>span{font:600 10px/1 var(--hx-label);letter-spacing:.14em;color:var(--hx-dim)}
+.mx-ctr>span{font:600 12px/1 var(--hx-label);letter-spacing:.04em;color:var(--hx-dim)}
 .mx-ctr .mx-fam{font-size:13px}
 .mx-ctr em{font:500 12px/1.35 var(--font-body);font-style:normal;color:var(--hx-soft)}
 .mx-ctr small{font:500 11px/1.35 var(--font-body);color:var(--hx-dim)}
@@ -192,7 +194,7 @@
 .mx-move p{font:500 13px/1.4 var(--font-body);color:var(--hx-soft)}
 .mx .fm-how{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:2px;font:500 12px/1.3 var(--font-body);color:var(--hx-soft)}
 .mx .fm-how .fm-step{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
-.mx .fm-how .then{font:600 10px/1 var(--hx-label);letter-spacing:.12em;color:var(--hx-dim);margin-right:2px}
+.mx .fm-how .then{font:600 12px/1 var(--hx-label);letter-spacing:.04em;color:var(--hx-dim);margin-right:2px}
 .mx .fm-how kbd{display:inline-flex;align-items:center;justify-content:center;height:24px;min-width:24px;padding:0 6px;box-sizing:border-box;border:0;border-radius:0;
   font:700 11px/1 var(--font-ui);color:var(--hx-accent-hi);background:var(--hx-ink);box-shadow:inset 0 0 0 1px var(--hx-accent)}
 .mx .fm-how .fm-step>span:not(.then){font-weight:700;color:var(--hx-dim)}
@@ -207,7 +209,7 @@
 .mx-stop i{position:absolute;left:-10px;top:0;width:20px;height:20px;box-sizing:border-box;background:var(--hx-paper-solid);box-shadow:inset 0 0 0 2px var(--hx-dim),0 0 0 2px var(--hx-ink)}
 .mx-stop.done i{background:var(--hx-accent);box-shadow:0 0 0 2px var(--hx-ink)}
 .mx-stop.on i{background:var(--hx-accent-hi);box-shadow:0 0 0 2px var(--hx-ink),0 0 0 4px var(--hx-accent)}
-.mx-stop span{position:absolute;top:28px;left:0;transform:translateX(-50%);white-space:nowrap;font:600 10px/1 var(--hx-label);letter-spacing:.1em;color:var(--hx-dim)}
+.mx-stop span{position:absolute;top:28px;left:0;transform:translateX(-50%);white-space:nowrap;font:600 12px/1 var(--hx-label);letter-spacing:.04em;color:var(--hx-dim)}
 .mx-stop.on span{color:var(--hx-text)}
 .mx-stop:nth-child(2) span{transform:none;left:-10px}
 .mx-stop:last-child span{transform:none;left:auto;right:-10px}
@@ -249,7 +251,7 @@
 .mx[data-hero="jedi"] .mx-tile.sel{box-shadow:inset 0 0 0 1px var(--hx-accent-hi),inset 0 0 0 3px var(--hx-paper-solid),inset 0 0 0 4px var(--hx-accent),0 0 0 2px var(--hx-ink),0 0 0 3px var(--hx-accent-hi)}
 .mx[data-hero="jedi"] :is(.mx-card,.mx-tile.sel)::before{content:'';position:absolute;top:-5px;left:calc(50% - 4px);width:7px;height:7px;background:var(--hx-accent);transform:rotate(45deg);box-shadow:0 0 0 2px var(--hx-ink)}
 .mx[data-hero="jedi"] .mx-card{position:relative}
-.mx[data-hero="jedi"] .mx-k{font-family:'Cinzel',Georgia,serif;font-weight:700;font-size:12px;letter-spacing:.12em}
+.mx[data-hero="jedi"] .mx-k{font-family:'Cinzel',Georgia,serif;font-weight:700;font-size:12px;letter-spacing:.04em}
 .mx[data-hero="jedi"] .mx-card>.mx-k::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,var(--hx-line),transparent)}
 .mx[data-hero="jedi"] .mx-card>.mx-k:has(em)::after{content:none}
 .mx[data-hero="jedi"] .mx-tile>b,.mx[data-hero="jedi"] .mx-slot b{font-size:15px}
@@ -278,9 +280,9 @@
 .mx[data-hero="mando"] .mx-slot{box-shadow:inset 0 0 0 1px var(--hx-line),inset 0 0 0 2px var(--hx-ink)}
 .mx[data-hero="mando"] .mx-ctr.up{box-shadow:inset 0 3px 0 var(--mx-up),inset 0 0 0 1px var(--hx-line)}
 .mx[data-hero="mando"] .mx-ctr.dn{box-shadow:inset 0 3px 0 var(--mx-dn),inset 0 0 0 1px var(--hx-line)}
-.mx[data-hero="mando"] .mx-k{font:600 13px/1.1 var(--hx-label);letter-spacing:.14em;text-transform:uppercase}
+.mx[data-hero="mando"] .mx-k{font:600 13px/1.1 var(--hx-label);letter-spacing:.04em;text-transform:uppercase}
 .mx[data-hero="mando"] :is(.mx-tt,.mx-tf,.mx-tr span,.mx-sn span,.mx-stop span,.mx-ctr>span){font-family:var(--hx-label);font-weight:600;letter-spacing:.14em}
-.mx[data-hero="mando"] .mx-tile>b,.mx[data-hero="mando"] .mx-slot b{font:600 14px/1.15 var(--hx-label);letter-spacing:.12em}
+.mx[data-hero="mando"] .mx-tile>b,.mx[data-hero="mando"] .mx-slot b{font:600 14px/1.15 var(--hx-label);letter-spacing:.04em}
 .mx[data-hero="mando"] .mx-dn b{font-size:24px;letter-spacing:.08em}
 /* rivets in the plates' top corners */
 .mx[data-hero="mando"] :is(.mx-card,.mx-detail){position:relative}
@@ -294,12 +296,12 @@
 .mx[data-hero="mando"] .mx-pips i{width:12px;height:7px;transform:skewX(-18deg)}
 .mx[data-hero="mando"] .mx-pips.lv i{height:9px}
 .mx[data-hero="mando"] :is(.mx-tline,.mx-bar) i{background:repeating-linear-gradient(105deg,var(--hx-accent) 0 9px,transparent 9px 12px);box-shadow:none}
-.mx[data-hero="mando"] .mx-tabs span{font:600 13px/1 var(--hx-label);letter-spacing:.14em}
+.mx[data-hero="mando"] .mx-tabs span{font:600 13px/1 var(--hx-label);letter-spacing:.04em}
 .mx[data-hero="mando"] .mx-tabs span.on{background:linear-gradient(180deg,var(--hx-accent-hi) 0 22%,var(--hx-accent) 22% 70%,var(--hx-accent-lo) 70%)}
-.mx[data-hero="mando"] .mx-actions .btn{background:var(--hx-plate);clip-path:var(--hx-chamfer);box-shadow:inset 0 0 0 1px var(--hx-line);font:600 14px/1 var(--hx-label);letter-spacing:.14em}
+.mx[data-hero="mando"] .mx-actions .btn{background:var(--hx-plate);clip-path:var(--hx-chamfer);box-shadow:inset 0 0 0 1px var(--hx-line);font:600 14px/1 var(--hx-label);letter-spacing:.04em}
 .mx[data-hero="mando"] .mx-actions .btn:hover{box-shadow:inset 0 -3px 0 var(--hx-accent),inset 0 0 0 1px var(--hx-line)}
 .mx[data-hero="mando"] .mx-actions .btn.primary{color:var(--hx-on-accent);background:linear-gradient(180deg,var(--hx-accent-hi) 0 22%,var(--hx-accent) 22% 70%,var(--hx-accent-lo) 70%);box-shadow:none;font-size:16px}
-.mx[data-hero="mando"] .mx-slotb,.mx[data-hero="mando"] .mx-badge{font:600 10px/1 var(--hx-label);letter-spacing:.14em}
+.mx[data-hero="mando"] .mx-slotb,.mx[data-hero="mando"] .mx-badge{font:600 12px/1 var(--hx-label);letter-spacing:.04em}
 .mx[data-hero="mando"] .mx-badge{top:9px;right:9px}   /* (inside the chamfer, which would cut it off) */
 
 /* ======================= THE TROOPER: orders, and the field file ======================= */

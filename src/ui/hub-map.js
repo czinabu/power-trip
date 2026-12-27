@@ -1,159 +1,99 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // THE HUB MAP (ui/hub-ui.js draws it at the Temple Map, the waystones, the citadel's Facility Map and beacons, the
-// covert's map consoles): a drawn top-down plan of the hub's wings, laid out from their doors (data/hub.js: a door on a
-// wing's north side puts the wing it names above it, and so on), each wing to scale by its arena, each station a pin
-// where it stands. The wing you're in carries YOU, an arrow where you stand and the way you face; in co-op a wing
-// lists who is in it. Every other wing is a button: click it, tap it, or move the controller's ring onto it and press A,
-// and you travel there. Nothing here is per hub, so a new hub (or wing) draws itself.
+// covert's map consoles): the hub itself seen from straight above with its roof off. Each room is a photograph of the real one
+// (src/assets/hub/<layout>.webp, taken by tools/shots/hub-plans.mjs), to scale, set where its doors lead (data/hub.js: a door on
+// a room's north side puts the room it names above it, and so on), north up, as the compass has it, with a passage between
+// each two. The arrow is you, where you stand and the way you face; a dot is a station, and the room you point at shows what
+// each one is. In co-op a room names who is in it. Every other room is a button: click it, tap it, or move the controller's
+// ring onto it and press A, and you travel there. Nothing here is per hub, so a new hub (or room) draws itself; one with no
+// picture yet is a plain floor until the tool is run. Drawn in the hero's own look (styles/heroes/hub.css).
 
 import { SIDE_OUT, stationsOf } from '../data/hub.js';
+import { planSpan } from '../data/hub-plan.js';
+import { svgIcon } from './icons.js';
+import { nice } from './hub-cards.js';
 
-const GAP = 22;   // metres of corridor between two wings on the map (room for a wing's title over or under it)
-const PAD = 12;   // metres of margin round the plan (the outer wings' titles)
+const PICS = import.meta.glob('../assets/hub/*.webp', { eager: true, query: '?inline', import: 'default' });
+const pic = (level) => PICS['../assets/hub/' + level.layout + '.webp'];
 
-/* where every wing sits, in metres (x east, z south, as the world has them): a walk out from the start wing, door by door */
+const GAP = 9;      // metres of passage between two rooms (their walls are in their pictures)
+const DOOR = 9;     // ...and how wide it is
+const SHIP = 1.9;   // a ship is a tenth of a hall: drawn this much over scale, so it can be read and pressed
+const FLOOR = { ty: '#8f897b', mf: '#8a5f45', km: '#7f8d98' };   // the passages' floors, each hub's own
+
+/* what a station is, as an icon (ui/icons.js), by what it does */
+const ACT_ICON = { council: 'table', quests: 'call', raid: 'gate', shuttle: 'ship', ship: 'ship', training: 'target', sparring: 'sabers', proving: 'waves', duel: 'sabers',
+  honours: 'cup', codex: 'book', profile: 'user', records: 'list', forge: 'forge', deeds: 'cup', keeps: 'heart', bounties: 'dice', galaxy: 'compass', helm: 'helm', travel: 'map' };
+export const stationIcon = (s) => svgIcon(ACT_ICON[s.act] || 'spark');
+// the stations worth showing: a waystone only says "you can open this map here"
+export const mapStations = (Wg) => stationsOf(Wg).filter(s => s.act !== 'travel');
+
+/* where every room sits, in metres (x east, z south, as the world has them): a walk out from the start room, door by door */
 const cache = new Map();
 export function mapLayout(Hb){
   if (cache.has(Hb)) return cache.get(Hb);
-  const half = (id) => Hb.wings[id].level.arena / 2;
+  const scale = (id) => Hb.wings[id].level.layout.startsWith('sh') ? SHIP : 1, half = (id) => planSpan(Hb.wings[id].level) / 2 * scale(id);
   const at = { [Hb.start]: [0, 0] }, links = [], todo = [Hb.start];
+  const clear = (x, z, h) => Object.keys(at).every(o => Math.abs(at[o][0] - x) >= half(o) + h || Math.abs(at[o][1] - z) >= half(o) + h);
   while (todo.length){
     const id = todo.shift(), [cx, cz] = at[id];
     for (const [side, to] of Object.entries(Hb.wings[id].doors || {})){
       if (!Hb.wings[to]) continue;
-      if (!links.some(l => l.a === to && l.b === id)) links.push({ a: id, b: to, side });
+      if (!links.some(l => l.a === to && l.b === id)) links.push({ a: id, b: to });
       if (at[to]) continue;
-      const [ox, oz] = SIDE_OUT[side], d = half(id) + GAP + half(to);
+      const [ox, oz] = SIDE_OUT[side]; let d = half(id) + GAP + half(to);
+      while (!clear(cx + ox * d, cz + oz * d, half(to))) d += GAP;
       at[to] = [cx + ox * d, cz + oz * d]; todo.push(to);
     }
   }
-  // (a wing no door reaches, like a hub's ship whose ramp leads out into one wing: beside the wing it leads to, on the first
-  // side with room, else set off to the east of everything, so it still has a button)
-  const clear = (x, z, h) => Object.keys(at).every(o => Math.abs(at[o][0] - x) >= half(o) + h + GAP * 0.5 || Math.abs(at[o][1] - z) >= half(o) + h + GAP * 0.5);
+  // (a room no door reaches, like a hub's ship whose ramp leads out into one: against a wall of the room it leads to, sliding
+  // along it until there is space, else east of everything, so it still has a button)
   for (const id of Hb.order){
     if (at[id]) continue;
-    const to = Object.values(Hb.wings[id].doors || {}).find(t => at[t]);
-    if (!to) continue;
-    for (const [ox, oz] of [[0, -1], [1, 0], [-1, 0], [0, 1]]){
-      const d = half(to) + GAP + half(id), x = at[to][0] + ox * d, z = at[to][1] + oz * d;
-      if (clear(x, z, half(id))){ at[id] = [x, z]; break; }
+    const to = Object.values(Hb.wings[id].doors || {}).find(t => at[t]), h = half(id); let by = null;
+    for (let o = 0; to && !by && o < half(to) + h - 8; o += 2) for (const k of [o, -o]) for (const [ox, oz] of [[1, 0], [-1, 0], [0, -1], [0, 1]]){
+      const d = half(to) + GAP + h, x = at[to][0] + ox * d + oz * k, z = at[to][1] + oz * d + ox * k;
+      if (!by && clear(x, z, h + 4)) by = [x, z];
     }
+    at[id] = by || [Math.max(...Object.keys(at).map(o => at[o][0] + half(o))) + GAP + h, 0];
+    if (by) links.push({ a: to, b: id, ramp: true });
   }
-  let east = Math.max(...Object.keys(at).map(id => at[id][0] + half(id)));
-  for (const id of Hb.order) if (!at[id]){ at[id] = [east + GAP + half(id), 0]; east += GAP + 2 * half(id); }
-  let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
-  for (const id in at){ const h = half(id), [x, z] = at[id]; x0 = Math.min(x0, x - h); x1 = Math.max(x1, x + h); z0 = Math.min(z0, z - h); z1 = Math.max(z1, z + h); }
-  x0 -= PAD; z0 -= PAD; x1 += PAD; z1 += PAD;
-  const L = { at, links, x0, z0, w: x1 - x0, h: z1 - z0, half };
+  const edge = (i, s) => Math[s < 0 ? 'min' : 'max'](...Object.keys(at).map(id => at[id][i] + s * half(id)));
+  const x0 = edge(0, -1), z0 = edge(1, -1), w = edge(0, 1) - x0, h = edge(1, 1) - z0;
+  // in per cent of the plan: a room's left, top, width and height, and a spot in it (metres from its middle)
+  const box = (id) => ({ x: (at[id][0] - half(id) - x0) / w * 100, y: (at[id][1] - half(id) - z0) / h * 100, w: 2 * half(id) / w * 100, h: 2 * half(id) / h * 100 });
+  const spot = (id, x, z) => { const r = at[id] ? id : Hb.start, k = scale(r); return { x: (at[r][0] + x * k - x0) / w * 100, y: (at[r][1] + z * k - z0) / h * 100 }; };
+  const L = { at, links, x0, z0, w, h, half, box, spot };
   cache.set(Hb, L);
   return L;
 }
 
 const esc = (t) => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const pc = (v) => (+v.toFixed(3)) + '%';
-const n = (v) => +v.toFixed(2);
+const put = (x, y, w, h) => 'left:' + pc(x) + ';top:' + pc(y) + (w == null ? '' : ';width:' + pc(w) + ';height:' + pc(h));
 
-/* what each station looks like from above, drawn in metres round its spot (an SVG in the wing's own metres), by what
-   it does; and how far its name sits below it */
-// (the colours are the hub's theme, styles/hub.css .hm-t-<hub>: gold, glow and stone mean different things in each hub)
-const GOLD = 'var(--hm-c1)', BLUE = 'var(--hm-c2)', STONE = 'var(--hm-c3)', FIRE = 'var(--hm-c4)';
-function glyph(s){
-  const { x, z } = s, r = s.r || 3.2;
-  switch (s.act){
-    case 'travel': {
-      if (r < 6) return [`<path d="M${n(x)} ${n(z - 2.6)}L${n(x + 2.6)} ${n(z)}L${n(x)} ${n(z + 2.6)}L${n(x - 2.6)} ${n(z)}Z" fill="none" style="stroke:${BLUE}" stroke-width=".9"/><circle cx="${n(x)}" cy="${n(z)}" r=".9" style="fill:${BLUE}"/>`, 3.4];
-      const R = r * 1.45;   // the hub's great map: a ring round a glowing table, four lamps at its corners
-      let o = `<circle cx="${n(x)}" cy="${n(z)}" r="${n(R)}" fill="none" style="stroke:${BLUE}" stroke-width="1"/><circle cx="${n(x)}" cy="${n(z)}" r="${n(R * 0.3)}" style="fill:${BLUE}"/>`;
-      for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) o += `<rect x="${n(x + a * R * 0.78 - 1.1)}" y="${n(z + b * R * 0.78 - 1.1)}" width="2.2" height="2.2" style="fill:${STONE}"/>`;
-      return [o, R + 1.6];
-    }
-    case 'council': {   // the round table, its seats about it
-      const R = r * 1.45;
-      let o = `<circle cx="${n(x)}" cy="${n(z)}" r="${n(R)}" fill="none" style="stroke:${GOLD}" stroke-width=".7"/><circle cx="${n(x)}" cy="${n(z)}" r="${n(R * 0.38)}" style="fill:${BLUE}"/>`;
-      for (let i = 0; i < 8; i++){ if (i === 2) continue; const a = -Math.PI / 2 + (i - 1) * Math.PI * 2 / 8 + Math.PI / 4; o += `<circle cx="${n(x + Math.cos(a) * R * 1.1)}" cy="${n(z + Math.sin(a) * R * 1.1)}" r="1" style="fill:${GOLD}"/>`; }
-      return [o, R * 1.1 + 1.8];
-    }
-    case 'codex': return [`<circle cx="${n(x)}" cy="${n(z)}" r="3" style="fill:${BLUE}"/>`, 3.6];
-    case 'profile': case 'records': return [`<rect x="${n(x - 1.8)}" y="${n(z - 1.8)}" width="3.6" height="3.6" rx=".6" style="fill:${BLUE}" opacity=".85"/>`, 2.6];
-    case 'training': case 'proving': return [`<circle cx="${n(x)}" cy="${n(z)}" r="7" fill="none" style="stroke:${STONE}" stroke-width=".6"/>`, 7.8];
-    case 'sparring': return [`<rect x="${n(x - 3.2)}" y="${n(z - 6)}" width="6.4" height="12" style="fill:${STONE}" opacity=".28"/>`, 6.7];
-    case 'forge': return [`<rect x="${n(x - 4.6)}" y="${n(z - 3)}" width="9.2" height="6" style="fill:${GOLD}"/>`, 3.6];
-    case 'quests': return [`<circle cx="${n(x)}" cy="${n(z)}" r="1.5" style="fill:var(--hm-c5)"/>`, 2.2];
-    case 'ship': case 'shuttle': return [`<path d="M${n(x)} ${n(z - 7)}L${n(x + 5)} ${n(z + 5)}L${n(x)} ${n(z + 3)}L${n(x - 5)} ${n(z + 5)}Z" style="fill:${STONE}" opacity=".75"/>`, 5.6];
-    case 'raid': return [`<circle cx="${n(x)}" cy="${n(z)}" r="2" fill="none" stroke="#b46bff" stroke-width=".9"/><circle cx="${n(x)}" cy="${n(z)}" r=".7" fill="#b46bff"/>`, 2.8];   // the raid table's gate-ring
-    case 'galaxy': return [`<circle cx="${n(x)}" cy="${n(z)}" r="${n(Math.min(4, r * 0.7))}" fill="none" style="stroke:${BLUE}" stroke-width=".7"/><circle cx="${n(x)}" cy="${n(z)}" r="1.1" style="fill:${GOLD}"/>`, Math.min(4, r * 0.7) + 1.4];   // a ship's galaxy table
-    case 'helm': return [`<path d="M${n(x - 3)} ${n(z + 1.4)}L${n(x)} ${n(z - 2)}L${n(x + 3)} ${n(z + 1.4)}" fill="none" style="stroke:${BLUE}" stroke-width=".9"/><circle cx="${n(x)}" cy="${n(z + 1)}" r=".9" style="fill:${GOLD}"/>`, 3.4];   // a ship's helm: a chevron pointing forward
-    case 'deeds': return [`<path d="M${n(x)} ${n(z - 2.4)}L${n(x + 2)} ${n(z + 1.6)}L${n(x - 2)} ${n(z + 1.6)}Z" style="fill:${GOLD}"/>`, 2.6];   // the hall's ledger: a trophy's point
-    case 'keeps': return [`<rect x="${n(x - 3.4)}" y="${n(z - .8)}" width="6.8" height="1.6" style="fill:${GOLD}"/>`, 2.2];   // the keepsake shelf
-    case 'bounties': return [`<rect x="${n(x - 3.5)}" y="${n(z - 1.2)}" width="7" height="2.4" style="fill:${GOLD}"/>`, 2];
-  }
-  return [`<circle cx="${n(x)}" cy="${n(z)}" r="1.6" style="fill:${BLUE}"/>`, 2.2];
-}
-
-/* a wing's own look (its `map` list in data/hub.js and friends): what the room is built of, under its stations */
-const ART = {
-  // a ring of pillars, as round the grand hall
-  pillars: (h) => { let o = ''; for (const x of [-0.6, 0.6]) for (const z of [-0.6, -0.2, 0.2, 0.6]) o += `<circle cx="${n(x * h)}" cy="${n(z * h)}" r="${n(h * 0.045)}" style="fill:${STONE}" opacity=".22"/>`; return o; },
-  // rows of shelves, as in the archives
-  shelves: (h) => { let o = ''; for (const z of [-0.72, -0.48, 0.48, 0.72]) for (const x of [-0.42, 0.42]) o += `<rect x="${n(x * h - h * 0.3)}" y="${n(z * h - h * 0.035)}" width="${n(h * 0.6)}" height="${n(h * 0.07)}" style="fill:${BLUE}" opacity=".45"/>`; return o; },
-  // crystals in the corners, as in the saber forge's cave
-  crystals: (h) => { let o = ''; for (const [x, z, k] of [[-0.82, -0.82, 0.8], [0.82, -0.82, 0.8], [-0.8, 0.8, 1.2], [0.8, 0.8, 1.2]]){ const s = h * 0.07 * k; o += `<path d="M${n(x * h)} ${n(z * h - s)}L${n(x * h + s * 0.6)} ${n(z * h + s * 0.6)}L${n(x * h - s * 0.6)} ${n(z * h + s * 0.6)}Z" style="fill:${BLUE}" opacity=".85"/>`; } return o; },
-  // landing pads, as on the hangar deck
-  pads: (h) => { let o = ''; for (const [x, z] of [[-0.6, -0.6], [0.6, -0.6], [-0.6, 0.6], [0.6, 0.6]]) o += `<circle cx="${n(x * h)}" cy="${n(z * h)}" r="${n(h * 0.17)}" fill="none" style="stroke:${STONE}" stroke-width=".5" stroke-dasharray="1.6 1.2" opacity=".5"/>`; return o; },
-  // rows of tanks, as in the cloning halls
-  tanks: (h) => { let o = ''; for (const z of [-0.72, -0.5, 0.5, 0.72]) for (const x of [-0.6, -0.3, 0, 0.3, 0.6]) o += `<circle cx="${n(x * h)}" cy="${n(z * h)}" r="${n(h * 0.06)}" fill="none" style="stroke:${BLUE}" stroke-width=".6" opacity=".55"/>`; return o; },
-  // a fire pit in the floor, as round the covert's great forge
-  fire: (h) => `<circle cx="0" cy="0" r="${n(h * 0.2)}" style="fill:${FIRE}" opacity=".25"/><circle cx="0" cy="0" r="${n(h * 0.1)}" style="fill:${FIRE}" opacity=".6"/>`,
-  // trophy plinths round the walls, as in the temple's trophy hall
-  plinths: (h) => { let o = ''; for (const [x, z] of [[-0.38, -0.44], [0, -0.53], [0.38, -0.44], [-0.38, 0.44], [0.38, 0.44]]) o += `<rect x="${n(x * h - h * 0.05)}" y="${n(z * h - h * 0.05)}" width="${n(h * 0.1)}" height="${n(h * 0.1)}" style="fill:${GOLD}" opacity=".55"/>`; return o; },
-  // racks along the walls, as in an armory
-  racks: (h) => { let o = ''; for (const x of [-0.86, 0.86]) for (const z of [-0.5, 0, 0.5]) o += `<rect x="${n(x * h - h * 0.04)}" y="${n(z * h - h * 0.13)}" width="${n(h * 0.08)}" height="${n(h * 0.26)}" style="fill:${STONE}" opacity=".4"/>`; return o; },
-  // a hero's ship (data/hero-ships.js): the hull's outline round the cabin, the nose forward (north), the ramp aft
-  hull: (h) => `<path d="M${n(-h * 0.42)} ${n(h * 0.92)}L${n(-h * 0.92)} ${n(h * 0.5)}L${n(-h * 0.92)} ${n(-h * 0.4)}L${n(-h * 0.34)} ${n(-h * 0.96)}L${n(h * 0.34)} ${n(-h * 0.96)}L${n(h * 0.92)} ${n(-h * 0.4)}L${n(h * 0.92)} ${n(h * 0.5)}L${n(h * 0.42)} ${n(h * 0.92)}Z" fill="none" style="stroke:${STONE}" stroke-width=".8" opacity=".6"/>`,
-};
-
-/* the map's markup: `here` the wing you're in, `you` { x, z, yaw, half } where you stand in it, `who(id)` the party
-   members in a wing, `idx(id)` the panel's option index for a wing's button */
-export function mapHTML(Hb, hubId, here, you, who, idx){
-  const L = mapLayout(Hb), X = (x) => pc((x - L.x0) / L.w * 100), Z = (z) => pc((z - L.z0) / L.h * 100);
-  const W_ = (m) => pc(m / L.w * 100), H_ = (m) => pc(m / L.h * 100);
+/* the map's markup: `here` the room you're in, `me` { x, z, yaw } where you stand and the way you face, `who(id)` the party
+   members in a room, `idx(id)` the panel's option index for a room's button */
+export function mapHTML(Hb, here, me, who, idx){
+  const L = mapLayout(Hb);
   let out = '';
-  // the corridors, under the wings: from door to door, as wide as the great doors' arches
-  for (const { a, b, side } of L.links){
-    const [ax, az] = L.at[a], [bx, bz] = L.at[b], [ox, oz] = SIDE_OUT[side];
-    const sx = ax + ox * L.half(a), sz = az + oz * L.half(a), ex = bx - ox * L.half(b), ez = bz - oz * L.half(b);
-    const cw = 18;
-    const l = Math.min(sx, ex) - (ox ? 0 : cw / 2), t = Math.min(sz, ez) - (oz ? 0 : cw / 2);
-    const w = ox ? Math.abs(ex - sx) : cw, h = oz ? Math.abs(ez - sz) : cw;
-    out += '<i class="hm-hall' + (oz ? ' v' : '') + '" style="left:' + X(l) + ';top:' + Z(t) + ';width:' + W_(w) + ';height:' + H_(h) + '"></i>';
+  for (const { a, b, ramp } of L.links){   // the passages, from wall to wall
+    const [ax, az] = L.at[a], [bx, bz] = L.at[b], reach = L.half(a) + L.half(b), flat = Math.abs(ax - bx) >= reach, i = flat ? 0 : 1, j = 1 - i, lo = L.at[a][i] < L.at[b][i] ? a : b, hi = lo === a ? b : a;
+    const from = L.at[lo][i] + L.half(lo) - 2, len = L.at[hi][i] - L.half(hi) + 2 - from;
+    // (across: the middle of the wall they share)
+    const mid = (Math.max(L.at[a][j] - L.half(a), L.at[b][j] - L.half(b)) + Math.min(L.at[a][j] + L.half(a), L.at[b][j] + L.half(b))) / 2 - DOOR / 2;
+    const [x, z, w, h] = flat ? [from, mid, len, DOOR] : [mid, from, DOOR, len];
+    out += '<i class="hm-hall' + (flat ? '' : ' v') + (ramp ? ' ramp' : '') + '" style="' + put((x - L.x0) / L.w * 100, (z - L.z0) / L.h * 100, w / L.w * 100, h / L.h * 100) + '"></i>';
   }
-  const startZ = L.at[Hb.start][1];
   for (const id of Hb.order){
-    const Wg = Hb.wings[id], [cx, cz] = L.at[id], h = L.half(id), isHere = id === here, names = who(id);
-    // its title over it (under it, for a wing south of the start: the plan's bottom edge)
-    const below = cz > startZ + 1;
-    let inner = '<b class="hm-n' + (below ? ' low' : '') + '">' + esc(Wg.name.replace(/^THE /, '')) + '</b>';
-    let svg = (Wg.map || []).map(k => ART[k] ? ART[k](h) : '').join('');
-    // each station drawn where it stands, its name under it (shown on the wing you're in, and the one you point at)
-    let labels = '';
-    for (const s of stationsOf(Wg)){
-      const [g, drop] = glyph(s);
-      svg += g;
-      if (s.act === 'travel' && (s.r || 0) < 6) continue;   // (a waystone or beacon: one in every wing, its ◇ says enough)
-      const tx = Math.max(-0.8, Math.min(0.8, s.x / h)), tz = (s.z + drop) / h;
-      labels += '<em class="hm-l' + (tz > 0.84 ? ' up' : '') + '" style="left:' + pc(50 + tx * 50) + ';top:' + pc(50 + (tz > 0.84 ? (s.z - drop) / h : tz) * 50) + '">' + esc(s.name) + '</em>';
-    }
-    inner += '<svg viewBox="' + [-h, -h, 2 * h, 2 * h].map(n).join(' ') + '" preserveAspectRatio="none" aria-hidden="true">' + svg + '</svg>' + labels;
-    if (isHere && you){
-      const k = 50 / (you.half || h), rot = Math.round((Math.PI - you.yaw) * 180 / Math.PI);
-      const ux = Math.max(4, Math.min(96, 50 + you.x * k)), uz = Math.max(4, Math.min(96, 50 + you.z * k));
-      inner += '<i class="hm-you" style="left:' + pc(ux) + ';top:' + pc(uz) + '"><i style="transform:rotate(' + rot + 'deg)"></i></i>';
-      inner += '<span class="hm-tag' + (below ? '' : ' low') + '">YOU ARE HERE</span>';
-    }
-    if (names.length) inner += '<span class="hm-who' + (below ? '' : ' low') + '">' + names.map(esc).join(' · ') + '</span>';
-    out += '<div class="hm-wing' + (isHere ? ' here' : '') + '" data-w="' + id + '"' + (isHere ? '' : ' data-i="' + idx(id) + '"') +
-      ' style="left:' + X(cx - h) + ';top:' + Z(cz - h) + ';width:' + W_(2 * h) + ';height:' + H_(2 * h) + '">' + inner + '</div>';
+    const Wg = Hb.wings[id], b = L.box(id), isHere = id === here, names = who(id), src = pic(Wg.level);
+    const inRoom = (x, z) => { const s = L.spot(id, x, z); return put((s.x - b.x) / b.w * 100, (s.y - b.y) / b.h * 100); };
+    out += '<div class="hm-wing' + (isHere ? ' here' : '') + '" data-w="' + id + '"' + (isHere ? '' : ' data-i="' + idx(id) + '"') + ' style="' + put(b.x, b.y, b.w, b.h) + '">' +
+      (src ? '<img class="hm-pic" alt="" draggable="false" src="' + src + '">' : '') +
+      mapStations(Wg).map(s => '<i class="hm-st" style="' + inRoom(s.x, s.z) + '">' + stationIcon(s) + '</i>').join('') +
+      (isHere ? '<i class="hm-you" style="' + inRoom(me.x, me.z) + ';transform:rotate(' + Math.round((Math.PI - me.yaw) * 180 / Math.PI) + 'deg)"></i>' : '') +
+      '<span class="hm-plate"><b class="hm-n">' + esc(nice(Wg.name.replace(/^THE /, ''))) + '</b>' + (names.length ? '<span class="hm-who">' + names.map(esc).join(', ') + '</span>' : '') + '</span></div>';
   }
-  out += '<span class="hm-north">N</span>';
-  return '<div class="hm-map hm-t-' + esc(hubId) + '" style="aspect-ratio:' + n(L.w) + '/' + n(L.h) + ';--hm-r:' + n(L.w / L.h * 100) / 100 + '">' + out + '</div>';
+  const floor = FLOOR[Hb.wings[Hb.start].level.layout.slice(0, 2)] || '#888';
+  return '<div class="hm-map" style="aspect-ratio:' + L.w.toFixed(1) + '/' + L.h.toFixed(1) + ';--hm-r:' + (L.w / L.h).toFixed(3) + ';--hm-floor:' + floor + '">' + out + '</div>';
 }

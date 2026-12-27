@@ -126,9 +126,9 @@ for (const hero of HEROES){
     // THE HELM, walked to: the course, what's on Jedha, the voyages
     check(await tapF(0, -6.8, Math.PI), `${hero}: the helm opens`);
     const route = await page.locator('#hubpanel .hl-route').textContent().catch(() => '');
-    check(/COURSE PLOTTED FOR\s*JEDHA/.test(route || ''), `${hero}: the helm shows the course to Jedha (${(route || '').replace(/\s+/g, ' ').trim()})`);
+    check(/COURSE PLOTTED FOR\s*JEDHA/i.test(route || ''), `${hero}: the helm shows the course to Jedha (${(route || '').replace(/\s+/g, ' ').trim()})`);
     check(await page.locator('#hubpanel .gx-list .hb-o', { hasText: 'OPEN ZONE' }).count() > 0, `${hero}: the helm lists Jedha's open zone`);
-    check(await page.locator('#hubpanel .gx-voy .hb-o', { hasText: 'THE GALAXY MAP' }).count() === 1, `${hero}: the helm links back to the galaxy map`);
+    check(await page.locator('#hubpanel .hb-o', { hasText: 'THE GALAXY MAP' }).count() === 1, `${hero}: the helm links back to the galaxy map`);
     check(await page.locator('#hubpanel .gx-voy .hb-o.hl-story', { hasText: 'NEXT IN YOUR STORY' }).count() === 1, `${hero}: the helm names the next chapter of the story`);
     await page.waitForTimeout(400); await shot('helm');
     // a challenge from the helm's voyages, and back aboard

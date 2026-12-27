@@ -16,6 +16,6 @@ body.lastblow #hud > :not(#lastblowp,#comms,#captions,#banner,#netping,#vig,#sta
   font:700 14px/1 var(--hx-label);letter-spacing:var(--hx-label-ls)}
 :is(#lastblowp,#stormp) kbd{font:700 12px/1 var(--font-ui);min-width:22px;height:22px;padding:0 6px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;
   color:var(--hx-on-accent);background:var(--hx-accent);box-shadow:0 0 0 2px var(--hx-ink)}
-:is(#lastblowp,#stormp) small{font:700 10px/1 var(--hx-label);letter-spacing:1.4px;opacity:.75;margin-left:4px}
+:is(#lastblowp,#stormp) small{font:700 10px/1 var(--hx-label);letter-spacing:.04em;opacity:.75;margin-left:4px}
 :is(#lastblowp,#stormp) .lbw-o > *{position:relative;z-index:1}
 :is(#lastblowp,#stormp) .lbw-o > i{position:absolute;z-index:0;left:0;top:0;bottom:0;width:0;background:var(--hx-accent);opacity:.38}

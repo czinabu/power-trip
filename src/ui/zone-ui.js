@@ -35,10 +35,10 @@ function render(){
   for (const w of Z.waystones){
     if (w.id === at.id) continue;
     const known = !!memo.stones[w.id];
-    list.push(B(w.name, known ? dist(w.district) : 'NOT YET TOUCHED · somewhere in ' + dist(w.district).toLowerCase(), known ? () => travelTo(w.id) : null));
+    list.push(B(w.name, known ? dist(w.district) : 'Not found yet, in ' + dist(w.district).toLowerCase(), known ? () => travelTo(w.id) : null));
   }
   const n = Z.waystones.filter(w => memo.stones[w.id]).length;
-  panel.innerHTML = '<div class="hb-box hb-a-waystone">' + headHTML(esc(Z.name), esc(at.name), 'Walk up to a waystone to touch it, then travel between the ones you have touched. You have touched ' + n + ' of ' + Z.waystones.length + '.') +
+  panel.innerHTML = '<div class="hb-box hb-a-waystone">' + headHTML(esc(at.name), 'Touch a waystone to travel to it. ' + n + ' of ' + Z.waystones.length + ' found.') +
     '<div class="hb-list' + (list.length > 4 ? ' many' : '') + '">' + list.map((b, i) => optHTML({ ...b, t: esc(b.t), d: esc(b.d) }, i, { ic: at.gate && !i ? 'ship' : b.go ? 'compass' : 'lock', main: at.gate && !i })).join('') + '</div>' +
     '<div class="btn hb-x" data-x="1">CLOSE</div></div>';
   panel._list = list;

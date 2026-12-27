@@ -186,6 +186,7 @@ import { updateHomecoming, homeApi } from './game/homecoming.js';
 import { updateDawn, dawnApi } from './game/dawn.js';
 import { updateDocks, docksApi } from './game/docks.js';
 import { updateSteps, stepsState } from './game/steps.js';
+import { updateQuiet, quietApi } from './game/quiet.js';
 import { updateInHand, handApi } from './game/in-hand.js';
 import { friendState } from './game/friend-opens.js';
 import { updateReturnRoom, returnState } from './game/returns.js';
@@ -339,6 +340,7 @@ function tick(ts){
   updateHomecoming(rawDt);   // ...and the way home from it: the walk up to him, and the forge a season later (game/homecoming.js)
   updateDocks(rawDt);   // ...or the ARC trooper's: the docks, a year on (game/docks.js)
   updateDawn(rawDt);   // ...or the Jedi's: the temple steps, a year on (game/dawn.js)
+  updateQuiet(rawDt);   // the quiet scene some chapters close on: the dark before it, and its place (game/quiet.js)
   updateInHand(rawDt);   // a scene with something in it for your hands to do: the Jedi's story (game/in-hand.js)
   updateTutorial(G.paused || G.skillSelect || G.cutscene ? 0 : dt);   // the training lessons, and the unlock drills in a real run
   updateFoes();
@@ -459,7 +461,7 @@ import { queueAbilityCards, abilityCardUp } from './ui/ability-card.js';
 Object.assign(window.GAME, { meditation: { queue: queueMeditation }, abilityCards: { queue: queueAbilityCards, up: abilityCardUp } });   // a form learned in a run: the unlock card and the loadout (game/meditation.js), for tests
 Object.assign(window.GAME, { finding: findingApi, word: { state: wordState } });   // the day you found Rook, and Rook himself (game/finding.js, game/rook.js), for tests
 Object.assign(window.GAME, { herRun: runState, steps: stepsState, roll: rollState, gateOpen: gateOpenness });   // the Jedi's story (game/her-run.js, game/steps.js), for tests
-Object.assign(window.GAME, { home: homeApi, dawn: dawnApi, docks: docksApi, hand: handApi, friend: friendState });   // the end of the Mandalorian's story (game/homecoming.js), for tests
+Object.assign(window.GAME, { home: homeApi, dawn: dawnApi, docks: docksApi, quiet: quietApi, hand: handApi, friend: friendState });   // the end of the Mandalorian's story (game/homecoming.js), for tests
 import { trooperApi } from './game/trooper-story.js';
 Object.assign(window.GAME, { trooper: trooperApi, reach: reachState, returns: returnState });   // the ARC trooper's story, on the field (game/trooper-story.js), for tests
 Object.assign(window.GAME, { trail: trailApi });   // what he leaves behind him on the way (game/trail.js)

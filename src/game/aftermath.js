@@ -49,6 +49,7 @@ import { aloft, setDown } from './endings.js';
 import { homeHud, homeTarget, homeHold } from './homecoming.js';
 import { dawnHud, dawnTarget } from './dawn.js';
 import { docksHud, docksTarget } from './docks.js';
+import { quietAhead } from './quiet.js';
 import { CALM, CALM_CFG } from '../data/calm.js';
 import { LEVELS } from '../data/levels.js';
 import { chapterOrder, storyHero, storyVoice, forHero } from '../data/campaign.js';
@@ -280,7 +281,7 @@ function updateGuest(dt){
     const p = playerPos();
     if (Math.hypot(p.x - A.at.x, p.z - A.at.z) < CALM_CFG.reach){ A.reached = true; A.sent = true; if (connected()) send({ t: 'afr' }); }
   }
-  if (A.then && !A.on && !shared.askFirst && !stageHolds() && !trailAhead() && (A.seen || (A.wait -= dt) <= 0)){ const f = A.then; A.then = null; f(); }   // (no calm came, or it ended)
+  if (A.then && !A.on && !shared.askFirst && !stageHolds() && !trailAhead() && !quietAhead(dt) && (A.seen || (A.wait -= dt) <= 0)){ const f = A.then; A.then = null; f(); }   // (no calm came, or it ended)
   if (!G.coopGuest && A.guest){ A.on = false; A.at = null; G.calm = false; dropMark(); A.guest = false; }   // (left the host's run)
 }
 // the host: a guest reached the rally point (it counts as there once the exchange has had its say)

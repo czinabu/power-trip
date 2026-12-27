@@ -116,7 +116,8 @@ export const JEDI_CHAPTERS = {
       duel: [rival('THE INQUISITOR', 'You should not have followed me down here.')],
       escape: ['Let her go. Knight, let her go. The Ledger is still there. Take it, and get out.'],
       clear: ['The archivists are out. The archive is not, and the Ledger is in your hands.',
-              'She knows every parry you have. Then learn one she has never seen: Makashi, the duellist\'s form. You will want it when she comes again.'] } },
+              say(HERO, 'It was Ilsa.'),
+              'I know. She knows every parry you have, so learn one she has never seen: Makashi, the duellist\'s form.'] } },
   refuge: {
     guests: [{ ...TARN_FIGHTS, post: [3.4, 11.4] }],   // (the foot of the ramp)
     called: ILSA,   // (you know who it is by now, so the duel says so)
@@ -125,13 +126,13 @@ export const JEDI_CHAPTERS = {
       burned: ['The younglings reached the refuge. So did Ilsa, and the ash of the Ledger did not slow her down.', 'The last transport is still loading. Hold the ramp. If she comes, meet her.'] },
     opening: { lines: [[VAEL, 'The last transport. Every youngling aboard it is a promise this temple made.'],
               [HERO, { by: 'ledger', saved: 'I know three of their names now.', burned: 'I burned the book. I kept three.' }],   // (Ilsa, Pell and Joss: data/pages.js, data/roll-call.js)
-              [VAEL, 'Ilsa was my student too. I should have seen it.']] },
+              [VAEL, 'Ilsa was my student too.']] },
     escapeLines: [['ILSA VENN', 'Not today. I have seen which way the transport went.']],
-    says: [null, null, 'Ilsa has come for you, not the refuge. Read the blade, not the face. She was always faster than you. She was never calmer.'],
+    says: [null, null, 'Ilsa has come for you, not the refuge. Read the blade, not the face.'],
     lines: {
       chapter: [say(TARN, 'I have the ramp, Knight. Nobody gets up it. The field is yours.')],
       duel: [rival(ILSA, { by: 'ledger', saved: 'Give me the Ledger. You do not know what he will do if I come back without it.', burned: 'You burned it. Twenty years of names, and you burned them. Do you know what you have done to me?' })],
-      escape: ['Let her go. The transport matters more than she does. For now.'],
+      escape: [say(HERO, 'She looked at the transport. She let it go.')],
       clear: ['The transport is away. The one who held that ramp is the refuge\'s keeper: Tarn Odo, the Wall.', 'Tarn will not trust you with the children until Tarn has tested you. And Tarn is right not to, tonight.'] } },
   'trial-first': {
     title: 'TRIAL OF THE WALL', shipGone: true,   // (you have just seen it off)
@@ -145,7 +146,7 @@ export const JEDI_CHAPTERS = {
     lines: {
       clear: [say(TARN, 'Good. You held. Then Soresu is yours: the form that holds.'),
               say(TARN, 'Vael. Tell your Knight about Vexis. All of it. You owe them that before you send them anywhere.'),
-              'Tarn is right. Darth Vexis was my apprentice. I saw the anger in him and I told myself it would pass. I saw it in Ilsa, and I said nothing again.'] } },
+              'Tarn is right. Come and sit with me, Knight.'] } },   // (and there he does: data/quiet.js)
 
   // ---------------- ACT II: THE SCATTERED MASTERS ----------------
   lothal: {
@@ -155,7 +156,8 @@ export const JEDI_CHAPTERS = {
       lothal: [{ by: 'ledger', saved: 'The Ledger marks a moon called Tessaril: the pens, where the Inquisitors keep the children they catch until the ships come for them.', burned: 'Tarn has heard of a moon called Tessaril: the pens, where the Inquisitors keep the children they catch until the ships come for them.' },
                'A year ago Sera Quill tried to empty it, and they caught her. RX-4 has the cell codes. Walk it in, open the pens, and finish what she started.'],
       hoth: ['We are late. A ship came for half the children while we were on Hoth. The rest are still in the pens, and so is Sera.', 'Walk RX-4 in, open what is left of the cells, and get every one of them out.'] },
-    opening: { lines: [[VAEL, 'Tessaril. No sun, no grass, rain that never stops. They chose a moon where nobody would hear the children cry.'],
+    opening: { lines: [[VAEL, 'Tessaril. No sun, no grass, rain that never stops. They chose it well.'],
+                       [HERO, 'Nobody would hear them out here.'],
                        [VAEL, 'RX-4 has the cell codes. Walk it to the gate, and every pen opens at once.']] },
     guests: [{ ...SERA_FIGHTS, joins: { at: 2, from: [2.4, -24], line: 'A year in there, and they send me a droid. Fine. Stay with the little ones. I will be everywhere else.' } }],   // (out of the cell you have just opened)
     says: [null, null, 'The children are running for the ship. Stay with them until the last one is through the gate. Sera is with them. She will not leave until they are clear.',
@@ -163,7 +165,7 @@ export const JEDI_CHAPTERS = {
     lines: {
       chapter: ['RX-4 has sliced the prison\'s cell codes. Walk it to the gate and every pen opens.'],
       duel: ['The Warden of the pens. It never hunted a Jedi in its life: it only kept what the others caught. You do not have to beat it. You have to get her past it.'],
-      clear: [say(SERA, 'A year in that cell, listening to them cry at night. A whole year, and the Order sends one Knight.'), 'She is free, and furious. She is asking the pilot to set you both down again. Let her be furious at you for a while. It will pass.'] } },
+      clear: [say(SERA, 'A year in that cell, listening to them cry at night. A whole year, and the Order sends one Knight.'), say(HERO, 'One was who they had.'), 'She is asking the pilot to set you both down again.'] } },
   'trial-acrobat': {
     title: 'TRIAL OF SERA QUILL', world: 'TESSARIL, THE INQUISITORS\' PRISON MOON', mission: 'trial-sera',
     brief: { by: 'actTwo',
@@ -212,7 +214,7 @@ export const JEDI_CHAPTERS = {
            [KAST, 'That is a reason. Let us see if you are one.']] },
     lines: {
       clear: ['Kast lowers her blade, and teaches you Djem So, the form she breaks a blade with. Form V has another road, she says. She never had the patience for it.',
-              say(KAST, 'My troopers come with me. Where I go, they go. Tell Vael that.')] } },
+              say(KAST, 'My troopers come with me. Where I go, they go. Tell Vael that.'), say(HERO, 'He can hear you.')] } },
   jakku: {
     title: 'SALVAGE RIGHTS', world: 'JAKKU, THE WRECK OF A CHILD TRANSPORT',
     brief: ['The ship that took children from the pens went down on Jakku. Its nav cores know where it was taking them.',
@@ -222,12 +224,14 @@ export const JEDI_CHAPTERS = {
     guests: [{ name: 'THE MANDALORIAN', role: 'heavy', hero: 'mando', cast: 'THE MANDALORIAN', weapon: 'dual', model: 'mandalorian', color: 0x8c8f94, eye: 0xffa040, cloth: 0x3a3a3a }],   // (a Mandalorian as the Mando hero is)
     opening: { lines: [[VAEL, 'A graveyard of ships from the Clone Wars. The newest wreck in it was carrying children.'],
               [MANDO, 'Jedi. You are on my salvage.'],
-              [VAEL, 'A Mandalorian. The clans have been losing their foundlings down the same road. Talk first, Knight.']] },
+              [VAEL, 'A Mandalorian. The clans have been losing their foundlings down the same road.'],
+              [HERO, 'We are looking for children. Are you?']] },
     lines: {
       chapter: [say(MANDO, 'Those cores tell me where my clan\'s foundlings went. Yours too, by the look of you. We can both have that.')],
       clear: ['The cores are clean. Every route ends in the same place: Mustafar.',
-              'And in the wreck, a holocron the crew had stolen: Captain Aurel Dace, who held a cruiser\'s bridge against boarders. Shien, Form V\'s other road: a reverse grip that sends every bolt home.',
-              say(MANDO, 'Mustafar, then. Our roads split here, Jedi. If you find any of ours there, send them home.')] } },
+              'And in the wreck, a stolen holocron: Captain Aurel Dace\'s. Shien, a reverse grip that sends every bolt home.',
+              say(MANDO, 'Mustafar, then. Our roads split here, Jedi. If you find any of ours there, send them home.'),
+              say(HERO, 'You have my word.')] } },
   mustafar: {
     title: 'THE EMBER ACADEMY', world: 'MUSTAFAR, VEXIS\'S ACADEMY', mission: 'academy-vael',   // (data/missions-jedi.js: the last ship at the end of it)
     brief: ['It is not only a forge. Vexis trains the children he has taken here: an academy, built around the fire.',
@@ -240,8 +244,7 @@ export const JEDI_CHAPTERS = {
       chapter: ['The academy is guarded by its own overseers. Do not let the heat drive you into the channels.', rival(VEXIS, 'Oren. You came yourself. I knew the children would bring you.')],
       duel: [rival(VEXIS, 'Take your time, old man. I have kept a place for you.')],
       clear: [say(KAST, 'Knight, this is Kast. I have your ship. Every child is on it, and he is not.'),
-              say(KAST, 'Vexis has taken him alive. The academy was a lure, and Vael was the catch.'),
-              say(KAST, 'Sit with what you have learned. You will need all of it now.')] } },
+              say(KAST, 'Vexis has taken him alive. The academy was a lure, and Vael was the catch.')] } },
 
   // ---------------- ACT III: THE SEVENTH BLADE ----------------
   chase: {
@@ -256,7 +259,7 @@ export const JEDI_CHAPTERS = {
            'She is making for the docks. The causeway is faster, if you can clear the gaps, and the stacks west of the hangars cut straight to the bay.',
            'Her ship is clamped down. Nowhere left to run. Beat her, Knight. Then we will see.'],
     lines: {
-      duel: [rival(ILSA, 'He has Vael. Do you understand? If I go back with nothing, he kills him.'), 'She is not lying. Do not let that stop you. Stop her.'],
+      duel: [rival(ILSA, 'He has Vael. Do you understand? If I go back with nothing, he kills him.'), say(HERO, 'I know he has him. Put the blade down, Ilsa.')],
       clear: { by: 'ilsa',
         spared: [say(ILSA, 'He will kill Vael for this.'), say(HERO, 'Then help me get there first.')],
         struck: ['The refuge is safe tonight. Nobody there will ever ask you what it cost.'] } } },
@@ -280,7 +283,7 @@ export const JEDI_CHAPTERS = {
       duel: [{ by: 'ilsa',
         spared: rival('THE ECHO', 'You spared her on the dock. You will spare him too, when the time comes, and he will kill you for it.'),
         struck: rival('THE ECHO', 'You struck her down on the dock. You will finish what he started. You already have.') },
-        'It is the gate talking, not her. Do not listen. Fight.'],
+        say(HERO, 'I know what I did.')],
       clear: [{ by: 'ilsa', spared: say(ILSA, 'It is open. Exegol is on the other side, and so is Vael.'), struck: 'The gate is open. Exegol is on the other side, and so is Vael.' },
               say(TARN, 'Something else is on the other side too. I felt it look at us.'),
               say(TARN, 'The Temple Guards who held this dais left their staffs here when the temple fell. Take one through with you.')] } },
@@ -290,7 +293,7 @@ export const JEDI_CHAPTERS = {
       spared: ['Everyone you found is here: Tarn, Sera, my troopers. And Ilsa, which I still cannot believe.', 'She knows the Citadel. Break the line in front of its door, and she will open it for us.'],
       struck: ['Everyone you found is here: Tarn, Sera and my troopers.', 'Break their line before the Citadel\'s door. With Ilsa gone, we open it the hard way.'] },
     says: ['My troopers are with you, Knight. Something holds each stretch of their line together: an officer, a gun, a shield. Break it, and we will take the ground.'],
-    opening: { lines: [[KAST, 'Look around you. Masters, troopers, the hope of every child in that Ledger. You built this army.']] },
+    opening: { lines: [[KAST, 'Look behind you, Knight. You built this army.'], [HERO, 'They built it. I only asked.']] },
     talk: { where: 'THROUGH THE GATE, ON THE ROAD TO EXEGOL',
       lines: { by: 'ilsa',
         spared: [[ILSA, 'Why did you spare me?'], [HERO, 'Because you were scared, not cruel. And I need someone who knows the Citadel.'], [ILSA, 'Then I will get you inside it. And after that, I will find out if I can still be a Jedi.']],
@@ -307,7 +310,7 @@ export const JEDI_CHAPTERS = {
       lines: { by: 'ilsa',
         spared: [[ILSA, 'He keeps them in the stands so they can watch. That is how he taught me.'], [HERO, 'Then this is the last thing they watch here.']],
         struck: [[KAST, 'Forty children in those stands, and Vael on his knees in front of them.'], [HERO, 'Not for long.']] } },
-    opening: { lines: [[VAEL, 'You came. I told Ilsa you would. I told Vexis too.']] },
+    opening: { lines: [[VAEL, 'You came. I told Ilsa you would. I told Vexis too.'], [HERO, 'I let go once, Master. Not twice.']] },
     says: [{ by: 'ilsa', spared: 'Ilsa has the left chain. Break the other two. Stand at each anchor until it gives.',
                          struck: 'Three chains, and nobody left who knows them. Stand at each anchor until it gives.' },
            'The children are running for the gate. Hold the floor until the last one is past you. Vael is with them. He will not let one fall behind.',
@@ -323,13 +326,13 @@ export const JEDI_CHAPTERS = {
       wave: [
         ['This is where the Sith once ruled. Do not listen to the voices in the stone.'],
         ['Tarn holds the left, Sera the sky, my troopers the right. Keep moving forward.'],
-        ['He is sending everything now. That means he is afraid.'],
+        ['He is sending everything now.', say(HERO, 'He is afraid.')],
         [{ by: 'ilsa', spared: say(ILSA, 'Vael is at the gate with the children. Keep Vexis looking at you, and he will never reach them.'), struck: 'The last of his guard. Vael is at the gate with the children. Nothing gets past you.' }] ],
       boss: [rival(VEXIS, { by: 'ilsa', spared: 'Ilsa. You brought them here. Then you can watch them die, the way you watched the temple burn.', struck: 'You killed Ilsa. Oren\'s Knight, killing a girl on her knees. You will make a fine Sith.' }),
              say(VAEL, 'Catch his lightning, and do not let him make you angry. He is better at anger than you.')],
       storm: [rival(VEXIS, 'No more blades. Burn!'), say(VAEL, 'Hold your blade to it, and walk. He has nothing left but this.')],   // (his last storm: boss/vexis-storm.js)
       phase2: [rival(VEXIS, { by: 'ilsa', spared: 'You think the girl will save you? She opened one door for me already. She will open another.', struck: 'Do you feel it? The part of you that struck her down on the dock. Let it out.' }),
-               say(VAEL, 'Breathe. He wants you angry.')],
+               { by: 'ilsa', spared: say(HERO, 'She did. This one.'), struck: say(HERO, 'I feel it. You cannot have it.') }],
       phase3: [rival(VEXIS, 'Oren! Watch your Knight die, the way you watched me fall!'),
                { by: 'ilsa', spared: say(ILSA, 'He is tiring. In all my years with him I never saw that. Finish it!'), struck: say(KAST, 'Now, Knight. End it.') }] } },
 };
@@ -394,13 +397,13 @@ export const JEDI_CAST = [VAEL, ILSA, KAST, TARN, SERA, VEXIS, DACE, MANDO, 'THE
 // the words in scenes the Jedi shares with the other heroes (data/cutscenes.js), in the Jedi's version
 export const JEDI_DUELS = {
   refuge: [[null, { by: 'ledger', saved: 'You should have left it in the fire. Give it to me.', burned: 'All those names. You did not even read them first.' }],
-           [VAEL, 'Read the blade, not the face. She has always been faster than you. She has never been calmer.']],
+           [HERO, 'I read three of them.']],
   pursuit: [[null, 'He taught me the seventh form. Let me show you what Vael never would.']],
 };
 export const JEDI_BOSS = [[VEXIS, 'Oren\'s last student. Did he ever tell you what I was to him? Did he tell you about Ilsa?'],
-                          [VAEL, 'Do not listen to him. Finish it.']];
+                          [HERO, 'He told me. He still pours your cup.']];   // (data/quiet.js: the two cups at the refuge)
 export const JEDI_VICTORY = 'THE HERALD OF THE VOID HAS FALLEN';   // the win screen's line under VICTORY (game/summary.js)
-export const JEDI_EPILOGUE_SCENE = { by: 'vexis', vael: [[VAEL, 'Come, my old apprentice. We have a long way to go.']], ended: [[VAEL, 'It is over.']] };
+export const JEDI_EPILOGUE_SCENE = { by: 'vexis', vael: [[VAEL, 'Come, my old apprentice. We have a long way to go.']], ended: [[HERO, 'I am sorry, Master.'], [VAEL, 'So am I. Come home.']] };
 
 // THE WAYS ON (see `doorway` above): the chapters that share a place with the next one walk straight into it
 export const JEDI_WAYS_ON = {

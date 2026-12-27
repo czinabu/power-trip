@@ -110,7 +110,7 @@ function run(tw, S, e, dt){
 // has a hero done for it: a bolt sent back, the blade, a shove, or (a co-op partner) a hand on it
 function struck(at, S, i){
   for (const b of bolts){
-    if (!b.friendly) continue;
+    if (!b.friendly || b.life <= 0) continue;   // (one bolt, one remote: spent on the first, it does nothing to another right beside it)
     if (b.remote){   // off your blade: it goes home to whichever remote is nearest its way, wherever that one darts to
       if (b.home == null || !S.rem[b.home] || S.rem[b.home].dead){
         let d = 1e9; b.home = null; S.rem.forEach((R, j) => { const m = S.mesh[j]; if (R.dead || !m) return; const q = m.position.distanceTo(b.mesh.position) + (j === b.remote - 1 ? -4 : 0); if (q < d){ d = q; b.home = j; } });

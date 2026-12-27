@@ -38,6 +38,7 @@ const LOB_FROM = V3();
 import { updateLegs } from './gait.js';
 import { flowReset, flowPose, flowArms } from './flow.js';
 import { updateUpper } from './upper.js';
+import { meetCut } from './meet.js';
 import { panicStep } from './burning.js';
 import { hurlFlying, hurlWall, hurlBodies, hitsWall } from './brace.js';
 import { defeatMotion, defeatLife } from './defeat.js';
@@ -986,6 +987,7 @@ export function updateEnemies(dtAll){
     }
     // LEGS — the hero's planted-foot gait on what the unit actually did this frame (enemies/gait.js)
     flowPose(e, g, dt);   // one move runs into the next (enemies/flow.js)
+    meetCut(e, dt);       // ...and a duellist's weapon goes to meet your blade (enemies/meet.js)
     flungPose(e, g, dt);
     updateLegs(e, g, dt, e.legMode || flungLegs(e) || (e.dead || NO_FEET[e.state] ? 'off' : (t.fly || e.state === 'leap') ? 'air' : e.walking ? 'walk' : 'ground'));   // (legMode: a final boss's move sets it, boss/finale.js)
     // UPPER BODY — aim, look, breathe, kick and flinch over the pose (enemies/upper.js)

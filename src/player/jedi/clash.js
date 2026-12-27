@@ -7,7 +7,10 @@ import { DUEL } from '../../data/duel.js';
 import { clashSparks } from '../../fx/ink.js';
 import { shared, G, enemies, player, isGunner } from '../../state.js';
 import { playerPos, stance } from '../helpers.js';
-import { cutLine, duelDefend, isGuarding, tiredOf } from '../../enemies/duel.js';
+import { cutLine, duelDefend, isGuarding, rallyParry, skilled, tiredOf } from '../../enemies/duel.js';
+import { meetDone } from '../../enemies/meet.js';
+import { guardTurned } from './combat.js';
+import { SIM_WATCH } from '../../game/sim-watch.js';
 import { bladeClash, jarStamina } from '../damage.js';
 import { bladeSegment } from './bladehit.js';
 
@@ -115,13 +118,15 @@ function seatFoeBlade(e, from, to){
 
 /* READY BLADES — called by sweepBlade with this frame's swept blade samples (flat x,y,z), before any body is struck.
    A foe holding a guard, or one mid-strike, has its weapon where your cut is going: if the blade passes within
-   DUEL.clash.reach of it, the blades meet. A guard that holds (duelDefend's usual roll, so blocks are no more common
-   than before) stops the cut dead and throws it back; a strike in flight clashes (both reel, nobody is hurt). A guard
-   that fails lets the blade carry on through to the body. Returns true when the cut was stopped. */
+   DUEL.clash.reach of it, the blades meet. A guard that holds (duelDefend) stops the cut dead and throws it back; a strike
+   in flight clashes (both reel, nobody is hurt). A guard that fails lets the blade carry on through to the body. This is
+   the only place a blade is blocked: a duellist brings its weapon here to do it (enemies/meet.js), and a cut that gets to
+   the body without passing through here lands. Returns true when the cut was stopped. */
 /* `far`: the samples are the saber staff's far blade (jedi/bladehit.js). A guard or a strike that meets the far end
-   turns that end only: the near blade's cut runs on (no bounce, no lockout), and the foe goes into `sw.farStop` so the
+   turns that end only, unless a skilled guard in front of you did it: the near blade's cut runs on (no bounce, no lockout), and the foe goes into `sw.farStop` so the
    far end doesn't cut it this swing. Before, the far end's contact stopped the whole cut, so a staff in a ring of
    guarding duellists bounced off the one behind it on nearly every swing. */
+const fwdOf = () => ({ x: Math.sin(G.yaw), z: Math.cos(G.yaw) });
 // a cut that sweeps through guards: the form's flag, on a flat cut (from the side), a spin or the finisher's sweep
 const sweeps = (sw) => !!(stance().sweepThrough && !isGunner() && (sw.spin || sw.step === 2 || (sw.pat && (sw.pat.ang === 0 || sw.pat.ang === 180 || sw.dir === 'left' || sw.dir === 'right'))));
 export function meetBlades(sw, pts, far = false){
@@ -131,7 +136,10 @@ export function meetBlades(sw, pts, far = false){
     if (e.dead || e.converted || e.state === 'spawn') continue;
     if (sw.met && sw.met.has(e)) continue;
     const striking = e.state === 'strike' && !e.struck;
-    if (!striking && !(isGuarding(e) && !sw.riposte && !sw.back)) continue;
+    if (!striking && ((sw.cutSet && sw.cutSet.has(e)) || (sw.offCut && sw.offCut.has(e)))) continue;   // this swing has already landed on it: too late to turn it
+    // (a skilled blade meets a riposte too, and comes off its own wind-up to beat a cut aside: data/duel.js PERFECT)
+    const sk = skilled(e) && !sw.back && !sw.stomp;
+    if (!striking && !(sk && e.state === 'windup' && e.meet && e.meet.k > 0.5) && !(isGuarding(e) && !sw.back && (!sw.riposte || sk))) continue;
     const g = e.group.position;
     if (Math.hypot(g.x - pp.x, g.z - pp.z) > 5) continue;
     if (!foeBlade(e, FB, FT)) continue;
@@ -143,8 +151,12 @@ export function meetBlades(sw, pts, far = false){
     if (hit < 0) continue;
     (sw.met || (sw.met = new Set())).add(e);
     const cp = Q.clone();   // (Q: the point on your blade that met theirs)
+    const winding = e.state === 'windup';   // (its arm goes back to its chamber: the AI poses it, enemies/meet.js lets go)
     seatFoeBlade(e, N, cp);
-    if (far){
+    if (!winding) meetDone(e);
+    // (the staff is one piece: its far end caught on a skilled guard in FRONT of you stops the whole cut, as the near end does)
+    const f = fwdOf(), ahead = far && !striking && skilled(e) && (f.x * (g.x - pp.x) + f.z * (g.z - pp.z)) / (Math.hypot(g.x - pp.x, g.z - pp.z) || 1) > 0.5;
+    if (far && !ahead){
       // the far end meets it: a strike from behind is caught on it (its blow is spent), a guard turns that end
       if (striking) e.struck = true;
       else (sw.duel || (sw.duel = new Map())).set(e, duelDefend(e, cutLine(sw), 'cut', false, cp));
@@ -157,14 +169,38 @@ export function meetBlades(sw, pts, far = false){
       continue;
     }
     const isDark = isGunner() && player.weapon === 'darksaber';
-    const res = duelDefend(e, cutLine(sw), sw.step === 2 ? 'finisher' : 'cut', G.stance === 'djemso' || isDark, cp);
+    if (sw.riposte && rallyParry(e, sw, cp)){ guardTurned(e, sw, null); bounceOff(e, cp); return true; }   // still in the exchange: it turns your riposte
+    const was = e.state, res = duelDefend(e, cutLine(sw), sw.riposte ? 'riposte' : sw.step === 2 ? 'finisher' : 'cut', G.stance === 'djemso' || isDark, cp);
     (sw.duel || (sw.duel = new Map())).set(e, res);
+    if (SIM_WATCH.guard) SIM_WATCH.guard(e, res, was, true);
     // SHII-CHO'S SWEEP (stances.js sweepThrough): a wide sweep rolls off a guard that turns it and carries on to the next
     // foe in its arc, instead of stopping dead (the guard still holds for that foe: sw.nearStop keeps the blade off it)
-    if (res === 'block' && sweeps(sw)){ (sw.nearStop || (sw.nearStop = new Set())).add(e); knockWeapon(e, 0.5); theirSparks(e, cp); clashSparks(cp, 0xffe9b0, 3); jarStamina(DUEL.bounce.stam * 0.5); continue; }
-    if (res === 'block'){ bounceOff(e, cp); return true; }
+    if (res === 'block' && sweeps(sw)){ guardTurned(e, sw, fwdOf()); (sw.nearStop || (sw.nearStop = new Set())).add(e); knockWeapon(e, 0.5); theirSparks(e, cp); clashSparks(cp, 0xffe9b0, 3); jarStamina(DUEL.bounce.stam * 0.5); continue; }
+    if (res === 'block'){ guardTurned(e, sw, fwdOf()); bounceOff(e, cp); return true; }
   }
   return false;
+}
+
+/* JAR'KAI'S OFF HAND meets blades on its own (jedi/bladehit.js sweepOffBlade): a guard that catches it turns that blade
+   only. Adds the foes it met to `sw.offMet` with what came of it, and those that turned it aren't cut by it. */
+export function meetOff(sw, pts, live){
+  if (sw.recoil || sw.finBeat || sw.back) return;
+  const met = sw.offMet || (sw.offMet = new Map()), r2 = DUEL.clash.reach * DUEL.clash.reach, pp = playerPos();
+  for (const e of enemies){
+    if (e.dead || e.converted || met.has(e) || (sw.offCut && sw.offCut.has(e)) || !(live && isGuarding(e) && skilled(e))) continue;
+    const g = e.group.position;
+    if (Math.hypot(g.x - pp.x, g.z - pp.z) > 5 || !foeBlade(e, FB, FT)) continue;
+    for (let k = 0; k < pts.length; k += 3){
+      Q.set(pts[k], pts[k + 1], pts[k + 2]);
+      if (nearOnSeg(Q, FB, FT, N) >= r2) continue;
+      const cp = Q.clone(), n = e.rhyN, a = e.rhyAt;
+      seatFoeBlade(e, N, cp); meetDone(e);
+      met.set(e, duelDefend(e, cutLine(sw) || 'H', sw.riposte ? 'riposte' : sw.step === 2 ? 'finisher' : 'cut', false, cp));
+      if (n !== undefined){ e.rhyN = n; e.rhyAt = a; }   // (one swing's second beat, not part of a mash: jedi/combat.js applyOffBladeHit)
+      if (met.get(e) === 'block'){ knockWeapon(e, 0.4); theirSparks(e, cp); }
+      break;
+    }
+  }
 }
 
 /* THE BOUNCE — a guard turned the cut: it jars the arm, costs breath (DUEL.bounce), and the blade kicks back along the

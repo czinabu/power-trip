@@ -1,7 +1,7 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // A PAIR OF HEROES: two pages of the BUILT game that have met online (a signalling server of its own) with the drawing off,
 // for a co-op test to play. They meet once, by the menus, in the first mission; from then on `start` puts both into any
-// objective. In each page `C` is what the test plays with:
+// objective, or with `campaign` they meet in a story and `chapter` puts both into any chapter of it. In each page `C` is what the test plays with:
 //   put(x, z) · by(foe, d) · look(p) · press() · hit(foe, dmg) · clear(keep)   as in tools/stepped-page.mjs
 //   C.each   run every 15 ms (each(page, 'source of a function') sets it) · C.tough: false lets the hero be hurt
 import { PeerServer } from 'peer';
@@ -11,7 +11,7 @@ import { launchSimBrowser } from './sim-browser.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), poll = { timeout: 60000, polling: 200 };
 export const need = (ok, why) => { if (!ok) throw new Error(why); };
-export async function coopPair({ port, missions = [], errors = [], install }){
+export async function coopPair({ port, missions = [], errors = [], install, campaign = null, hero = 'jedi' }){   // campaign: whose story it is (the host's hero) · hero: the guest's
   const url = pathToFileURL(path.join(root, 'dist/index.html')).href + '?peerhost=127.0.0.1&peerport=' + port;
   const server = PeerServer({ port, host: '127.0.0.1', path: '/' }), browser = await launchSimBrowser(), pair = { host: null, guest: null, errors };
   async function open(name){
@@ -40,7 +40,9 @@ export async function coopPair({ port, missions = [], errors = [], install }){
     if (install) await page.evaluate(install);
     return page;
   }
-  const past = () => { const { G } = GAME; if (G.cutscene) GAME.cutscene.skipScene(); const b = document.querySelector('#chapcard.open [data-go]'); if (b) b.click(); if (G.paused){ const o = document.getElementById('goText'); if (o) o.click(); } };
+  // (whatever a chapter hands either of them, but never the story's own choice, and nothing at all while C.leave is set: those are the test's)
+  const past = () => { const { G } = GAME; if (G.cutscene) GAME.cutscene.skipScene();
+    if (!(window.C && C.leave)) for (const sel of ['#chapcard.open [data-go]', '#abilitycard.open [data-pick="0"]', '#abilitycard.open [data-next]', '#meditate.open [data-fork]', '#meditate.open [data-next]', '#meditate.open .go', '#armorypick.open [data-go]', '#armory.open [data-go]']){ const b = document.querySelector(sel); if (b && !b.closest('.cc-choice')){ b.click(); break; } } if (G.paused){ const o = document.getElementById('goText'); if (o) o.click(); } };
   async function toPlay(page){
     for (let i = 0; i < 60 && !(await page.evaluate(() => GAME.G.mode === 'play' && !GAME.G.paused)); i++){
       await page.evaluate(past);
@@ -65,12 +67,13 @@ export async function coopPair({ port, missions = [], errors = [], install }){
     const code = await h.evaluate(() => document.querySelector('#coopstatus .code').textContent);
     await g.evaluate(() => document.getElementById('mode-coop').click()); await g.fill('#coopcode', code); await g.click('#coopjoin');
     for (const p of [h, g]) await p.waitForFunction(() => /Connected/.test(document.getElementById('coopstatus').textContent), null, poll);
-    await h.click('#coopclose'); await h.$eval('#hero-jedi', el => el.click()); await h.$eval('#mode-mission', el => el.click()); await h.evaluate(() => document.getElementById('msn-refuge').click());
-    await toPlay(h);
+    await h.click('#coopclose'); await h.$eval('#hero-' + (campaign || 'jedi'), el => el.click()); await h.$eval(campaign ? '#mode-campaign' : '#mode-mission', el => el.click()); if (!campaign) await h.evaluate(() => document.getElementById('msn-refuge').click());
+    await toPlay(h); if (campaign) await h.evaluate(() => { GAME.startChapter(1); });
     await g.waitForFunction(() => document.getElementById('coopjoinrun').style.display !== 'none', null, poll);
-    await g.click('#coopclose'); await g.$eval('#hero-jedi', el => el.click()); await g.evaluate(() => document.getElementById('mode-coop').click()); await g.click('#coopjoinrun');
-    await toPlay(g); pair.guest = g; await pair.until(g, () => GAME.G.coopGuest && GAME.missionState().def, 30, 'the guest joining');
+    await g.click('#coopclose'); await g.$eval('#hero-' + hero, el => el.click()); await g.evaluate(() => document.getElementById('mode-coop').click()); await g.click('#coopjoinrun');
+    await toPlay(g); pair.guest = g; await pair.until(g, () => GAME.G.coopGuest && (GAME.missionState().def || !GAME.G.mission), 30, 'the guest joining');
   }
+  pair.meet = meet;
   // objective `i` of a mission, the guest brought into it the way a dropped link is mended (net/foes.js)
   pair.start = async (id, i, [a, b]) => {
     if (!pair.host || !pair.guest) await meet();
@@ -80,6 +83,19 @@ export async function coopPair({ port, missions = [], errors = [], install }){
     await guest.evaluate((id) => Object.assign(GAME.G, { coopGuest: false, coopWasGuest: true, mode: 'play', missionId: id }), id);
     await pair.until(host, `GAME.missionState().i === ${i} && !!GAME.missionState().o`, 40, id + ' beginning');
     await pair.until(guest, `GAME.G.coopGuest && GAME.missionState().i === ${i} && !!GAME.missionState().o && GAME.missionState().def.id === '${id}'`, 30, 'the guest following into ' + id);
+    await pair.until(host, () => GAME.partnerInfo().here, 10, 'the guest being there on the host\'s screen');
+  };
+  // a chapter of the story with both of them in it, as far as objective `i` (-1: its last), and what has been chosen by then
+  pair.chapter = async (id, i = 0, story = {}) => {
+    if (!pair.host || !pair.guest) await meet();
+    const { host, guest } = pair;
+    for (const p of [host, guest]) await p.evaluate(() => { C.up(); C.each = null; C.tough = true; C.leave = false; });
+    const n = await host.evaluate(([id, story]) => { GAME.G.story = { ...story }; const n = GAME.chapters().findIndex(c => c.id === id); GAME.startChapter(n); return n; }, [id, story]);
+    // (somebody can still have the last chapter's upgrade page up: here nobody waits for them)
+    for (const [p, w] of [[host, 'host'], [guest, 'guest']]) await pair.until(p, `(() => { const t = document.getElementById('skilltree'), b = document.getElementById('continueBtn'); if (t.style.display === 'flex') b.click(); return GAME.G.chapter === ${n} && !GAME.G.cardUp && !GAME.G.skillSelect && !GAME.G.cutscene && (!GAME.G.mission || !!GAME.missionState().o); })()`, 45, 'the ' + w + ' in ' + id);
+    await pair.until(host, `(() => { const M = GAME.missionState(); if (!GAME.G.mission) return true; const n = M.def.objectives.length; if (M.i === (${i} < 0 ? n + ${i} : ${i})) return !!M.o && !!M.s && Object.keys(M.s).length > 0;
+      if (M.o && !GAME.G.cutscene && !(C.t > performance.now())){ const f = (M.s || {}).foe; if ((M.o.foe || M.o.quarry) && (!f || f.state === 'spawn')) return false; C.t = performance.now() + 500; GAME.skipObjective(); C.clear(); } return false; })()`, 90, id + ' getting that far');
+    const at = await host.evaluate(() => GAME.missionState().i); await pair.until(guest, `!GAME.G.mission || GAME.missionState().i === ${at}`, 20, 'the guest following to it');
     await pair.until(host, () => GAME.partnerInfo().here, 10, 'the guest being there on the host\'s screen');
   };
   // a fresh pair for the next one (after a failure)

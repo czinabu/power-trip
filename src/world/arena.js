@@ -20,6 +20,7 @@ import { remodel } from './remodel.js';
 import { bakeArena, toon, toonGround, farHaze } from './ink.js';
 import { resetCamBlockers } from './camblock.js';
 import { resetDoorway } from './doorway.js';
+import { resetPilgrimGate } from './pilgrim-gate.js';
 import { buildPerches } from './perches.js';
 import { resetSpots, spot } from './spots.js';
 import { ROOM } from '../data/coop.js';
@@ -167,7 +168,7 @@ export function buildArena(L){
   shared.hubAnim = null;   // the hub's turning holograms (world/arenas/tython.js)
   resetSpots();            // what in the arena makes a sound of its own (world/spots.js)
   clearZoneStream();       // an open zone's chunks went with the old arena group (world/zone-stream.js)
-  resetDoorway();   // (the temple layout builds its doors again; a screen that went dark through them comes back up)
+  resetPilgrimGate(); resetDoorway();   // (the temple layout builds its doors again; a screen that went dark through them comes back up)
   shared.grassClear = null; shared.grassMounds = null; clearGrass();   // (an arena builder may set these: world/grass.js)   // cleared each rebuild; the temple layout re-assigns it (so we never flicker a stale mesh)
   pillars.length = 0;
   shared.autoSolids = [];         // (the auto colliders laid this build: world/autosolid.js)
@@ -358,9 +359,10 @@ export function buildArena(L){
   if (!L.ride) buildLandmarks(LP);   // the colossal pieces among the fight: a parked walker, a pylon, a forest giant (world/landmarks.js)
   if (!shared.noAutoSolids && !L.ride) shared.autoSolids.push(...autoSolids(shared.arenaGroup));   // every solid-looking prop the builders left without a collider gets one (world/autosolid.js)
   shared.perches = null;
-  if (!L.ride) buildPerches(LP);
-  if (!L.ride) fillCover(LP);   // real cover in the open holes of the map, clear of the perches (world/coverfill.js, data/map-scale.js COVER_FILL)
-  buildRoutes(LP);   // each hero's own way through: masts and cables, Force stones, squad positions (world/routes.js)
+  const fought = !L.ride && !L.quiet;   // (L.quiet: nobody is going to fight here: data/dawn.js)
+  if (fought) buildPerches(LP);
+  if (fought) fillCover(LP);   // real cover in the open holes of the map, clear of the perches (world/coverfill.js, data/map-scale.js COVER_FILL)
+  if (!L.quiet) buildRoutes(LP);   // each hero's own way through: masts and cables, Force stones, squad positions (world/routes.js)
   if (!shared.noAutoSolids && !L.ride) shared.autoSolids.push(...autoSolids(shared.arenaGroup));   // (and the perches and cover just put down)
   nameSolids(shared.arenaGroup);   // what each one is made of, read off its mesh while it still has one (world/matter.js)
   shared.jetCeiling = jetCeilingFor(L);   // how high the Mando's pack climbs here (data/map-rules.js JET_CEILING)   // the second storey: raised decks round the outer ring of a campaign or story arena (world/perches.js)

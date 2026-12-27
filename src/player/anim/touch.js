@@ -16,6 +16,8 @@ const _at = new THREE.Vector3(), _left = new THREE.Vector3(), _eye = new THREE.V
 const ease = (k) => k * k * (3 - 2 * k), step = (cur, on, dt) => on ? Math.min(1, (cur || 0) + dt * TOUCH.up) : Math.max(0, (cur || 0) - dt * TOUCH.down);
 let lean = 0, elbow = 1;
 
+// (any figure's hand, to a point in the world: also game/dock.js, game/dawn.js. out: how far out the elbow goes)
+export function handTo(R, side, at, s = 1, out = 0.5){ const was = elbow; elbow = out; put(R, side > 0 ? R.armR : R.armL, side, at, s); elbow = was; }
 function put(R, A, side, at, s){
   R.chest.updateWorldMatrix(true, false); R.chest.worldToLocal(_p.copy(at)); _qs.copy(A.sh.quaternion); _qe.copy(A.el.quaternion);
   solveArm(A, _p, _pole.set(side * 0.8 * elbow, -0.7, 0));

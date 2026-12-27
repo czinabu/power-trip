@@ -6,6 +6,7 @@
 // each one is comes from the game clock (G.gt), not from anything they remember, so every screen in a co-op party sees
 // them in the same places. A hero figure costs far more to draw than a prop, so a wing keeps to a handful.
 
+import { kneel } from '../../game/kneeling.js';
 import { shared, G } from '../../state.js';
 import { heroFigure, stepFigure } from '../../game/cast.js';
 import { settleCloth } from '../../player/model/cloth.js';
@@ -301,27 +302,4 @@ export function drill(F, t, rate, phase){
   R.armL.sh.rotation.set(-0.7 - cut * 0.4, 0.3, 0.35);
   R.armL.el.rotation.set(-0.9, 0, 0);
   R.torso.rotation.y = across * 0.18;
-}
-/* kneeling in meditation: legs folded under, hands on the knees, the head a little bowed */
-export function kneel(F){
-  const R = F.target.rig;
-  R.legL.hip.rotation.set(-1.45, 0, -0.12); R.legL.knee.rotation.set(2.4, 0, 0);
-  R.legR.hip.rotation.set(-1.45, 0, 0.12); R.legR.knee.rotation.set(2.4, 0, 0);
-  R.armL.sh.rotation.set(-0.55, 0, 0.2); R.armL.el.rotation.set(-0.7, 0, 0);
-  R.armR.sh.rotation.set(-0.55, 0, -0.2); R.armR.el.rotation.set(-0.7, 0, 0);
-  R.head.rotation.x = 0.25;
-  F.target.vis.position.y = -0.55;   // (down onto the knees)
-  if (!R.skirt.visible) onHeels(F);
-}
-/* no robe to hide the legs (a flight suit): right down on the heels, shins and feet flat along the floor */
-const _k = new THREE.Vector3(), KNEEL_CLEAR = 0.09;   // (KNEEL_CLEAR: m from the floor to the middle of a shin)
-function onHeels(F){
-  const R = F.target.rig, vis = F.target.vis;
-  for (const L of [R.legL, R.legR]){ L.hip.rotation.x = -1.32; L.knee.rotation.x = 2.86; L.ank.rotation.x = 1.15; }
-  if (F.kneelY == null){
-    vis.position.y = 0; F.g.updateWorldMatrix(true, true);
-    const low = Math.min(...[R.legL.knee, R.legL.ank].map(j => F.g.worldToLocal(j.getWorldPosition(_k)).y));
-    F.kneelY = KNEEL_CLEAR - low;
-  }
-  vis.position.y = F.kneelY;
 }

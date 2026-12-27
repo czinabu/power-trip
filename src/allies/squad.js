@@ -260,7 +260,7 @@ function aimedFoe(){
   return best;
 }
 // a squadmate's line: a bark over their head that follows them (fx/barks.js), with their name
-const say = (a, jedi, mando) => { if (a && a.group) bark(a.group, isMando() ? mando : jedi, { who: a.name, color: '#bfe8ff' }); };   // (the trooper's clones talk like the Jedi's)
+const say = (a, jedi, mando) => { if (a && a.group && !a.story) bark(a.group, isMando() ? mando : jedi, { who: a.name, color: '#bfe8ff' }); };   // (the trooper's clones talk like the Jedi's) (story: somebody the story has in its hands, allies/company.js, who says only what is written for them)
 const who = (i) => i == null ? allies : allies[i] ? [allies[i]] : [];
 const lead = (list) => list.find(standing) || null;
 const LABEL = { follow: 'ON ME', hold: 'HOLD', move: 'MOVING', cover: 'COVER', revive: 'REVIVING', attack: 'ATTACK' };
@@ -481,7 +481,7 @@ export const grenadeLeft = () => SQ.netGren != null && guest() ? SQ.netGren : Ma
    ============================================================ */
 export function hurtAlly(a, dmg, from, bolt){   // (bolt: what hit it, if it was one: enemies/bolts.js)
   if (a && a.inLine){ hurtLine(a, dmg); return; }   // (one of the men holding a row of the front: allies/line.js)
-  if (!a || a.net || a.held || !standing(a) || !(dmg > 0)) return;   // (a co-op guest's puppet: the host's browser does the harm · a.held: the Marshal's last order has him, and nobody but you is getting to him)
+  if (!a || a.net || a.held || a.hand || !standing(a) || !(dmg > 0)) return;   // (a co-op guest's puppet: the host's browser does the harm · a.held: the Marshal's last order has him, and nobody but you is getting to him)
   if (a.role.deflect && Math.random() < a.role.deflect){   // a Jedi turns it on the blade
     if (a.hb) heroDeflect(a, from);   // (a hero-class Jedi catches it as you would: allies/hero-ally.js)
     const p = a.group.position, at = V3(p.x + Math.sin(a.group.rotation.y) * 0.5, p.y + 1.4 * a.t.scale, p.z + Math.cos(a.group.rotation.y) * 0.5);
@@ -997,7 +997,7 @@ function updateDuel(dt){
     SQ.slotT = 0;
     if (DUEL.said !== foe && !guest() && (foe.champion || foe === bossUp())){   // (a named duel: not every acolyte's turn)
       DUEL.said = foe;
-      const l = allies.find(o => standing(o) && !o.net);
+      const l = allies.find(o => standing(o) && !o.net && !o.story);
       if (l) say(l, G.hero === 'trooper' ? "HE'S YOURS, SIR! WE'LL HOLD THEM BACK!" : "WE'LL KEEP THEM OFF YOU, GENERAL!", 'THE FIGHT IS YOURS. WE HOLD THE EDGE.');
     }
   }
@@ -1483,6 +1483,16 @@ function marchTo(a, to, dt){
   bodyStep(a, g, dt, 'ground', null, undefined, { e: null, face: g.rotation.y });
   return true;
 }
+// for a squadmate in hand: on toward (x, z) at `speed`, round whatever is in the way (`straight`: right through it, out of the
+// field). → how far it still has to go
+export function handWalk(a, x, z, speed, dt, straight){
+  const p = a.group.position, dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz);
+  if (d < 0.08) return d;
+  const r = !straight && !navLineClear(p.x, p.z, x, z, 0) && route(a, { x, z }, dt) || { x: dx / d, z: dz / d }, v = Math.min(speed, d / Math.max(dt, 1e-3));
+  a.mv.x = r.x * v; a.mv.z = r.z * v; p.x += a.mv.x * dt; p.z += a.mv.z * dt; if (!straight) p.y = groundAt(p.x, p.z, p.y + 0.6);
+  a.group.rotation.y = dampAngle(a.group.rotation.y, Math.atan2(r.x, r.z), 9, dt);
+  return d;
+}
 function updateAlly(a, dt, medic, pp){
   const g = a.group, u = g.userData, p = g.position;
   if (a.hb && a.hb.applied){ p.y -= a.hb.applied; a.hb.applied = 0; }   // (a flip's or hop's height last frame: off again before the squad moves it)
@@ -1491,7 +1501,7 @@ function updateAlly(a, dt, medic, pp){
   if (a.flash > 0){ a.flash -= dt; u.bodyMat.emissive.setHex(0xff4a3a); u.bodyMat.emissiveIntensity = 1.4; }
   else u.bodyMat.emissiveIntensity = 0;
   a.tag.position.set(p.x, p.y + 2.75 * a.t.scale + (standing(a) ? 0 : -1.6), p.z);
-  a.tag.rotation.y += dt * 2;
+  a.tag.rotation.y += dt * 2; a.tag.visible = !shared.handsFull; if (g.userData.friendRing) g.userData.friendRing.visible = !shared.handsFull;   // (nobody wears a marker in a scene: game/held.js)
   a.tag.material.color.setHex(standing(a) ? ALLY_COLOR : ALLY_DOWN);
   updateAllyBar(a);
   updateFriendRing(g, !standing(a));
@@ -1528,6 +1538,9 @@ function updateAlly(a, dt, medic, pp){
     return;
   }
   if (g.rotation.z) g.rotation.z = 0;
+  // IN HAND: a piece of the story has them for a moment (game/steps.js, game/last-ship.js): it moves the body (handWalk below) and says how it
+  // stands, and the squad only draws it. Nothing hurts them meanwhile
+  if (a.hand){ a.mv.x = a.mv.z = 0; a.eng = a.target = null; const c = a.hand(a, dt) || {}; bodyStep(a, g, dt, 'ground', null, undefined, { e: null, face: g.rotation.y, still: true, ...c }); return; }
   // recover out of the fight
   if (G.gt - a.hitAt > SQUAD.regenDelay) a.hp = Math.min(a.maxHp, a.hp + SQUAD.regen * dt);
   if (a.role.heal) medicTend(a, dt, pp);   // the ARC trooper's MEDIC patches whoever is near
@@ -1752,7 +1765,7 @@ function updatePuppet(a, dt){
   g.rotation.y += Math.atan2(Math.sin(a.wantYaw - g.rotation.y), Math.cos(a.wantYaw - g.rotation.y)) * k;
   a.hp = a.netHp * a.maxHp;
   a.tag.position.set(p.x, p.y + 2.75 * a.t.scale + (standing(a) ? 0 : -1.6), p.z);
-  a.tag.rotation.y += dt * 2;
+  a.tag.rotation.y += dt * 2; a.tag.visible = !shared.handsFull; if (g.userData.friendRing) g.userData.friendRing.visible = !shared.handsFull;
   a.tag.material.color.setHex(standing(a) ? ALLY_COLOR : ALLY_DOWN);
   updateAllyBar(a);
   updateFriendRing(g, !standing(a));

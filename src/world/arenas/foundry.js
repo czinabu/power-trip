@@ -8,6 +8,7 @@ import { spawnVent, spawnBarrel } from '../hazards.js';
 import { arenaKit, seeded, at } from './kit.js';
 import { skin } from '../dress.js';
 import { spot } from '../spots.js';
+import { buildLastDoor } from '../last-door.js';
 
 const D = Math.PI / 4;   // the diagonals
 
@@ -97,6 +98,8 @@ export function buildFoundryArena(L){
 
   // ---- OVERWATCH CRANE — the gantry in the south lane, climbing toward the smelter ----
   K.gantry(-1.8, -17 * S, { a: metalD, b: metal, strut: stripe, beacon: pal.beacon ?? 0xff5040 });
+
+  if (L.lastShip) buildLastDoor(K);   // (the Jedi's story: the hangar on the north edge, world/last-door.js)
 
   // ---- a BASTION in each corner: plate steps behind a blast wall ----
   { const c = shared.arenaHalf - 7;

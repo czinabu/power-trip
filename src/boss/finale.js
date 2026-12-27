@@ -441,6 +441,7 @@ export function updateFinale(dt){
   if (!free || e.dummy) return;   // (a sandbox dummy stands and takes it: no moves)
   if (F.queue.length){ const mv = nextOpener(e, F); if (mv){ startSig(e, mv); return; } }
   if (G.gt - F.lastSig < def.sigMin) return;
+  const fr = F.D.look.friend && F.D.look.friend(e, C, F); if (fr){ startSig(e, fr); return; }   // (somebody of the story's steps in: game/friend-opens.js)
   let mv = pickMove(e, F);
   // a party (boss/duo.js): sometimes he turns his move on the hero he wasn't on (then it's weighed again, against them)
   if (mv && !mv.urgent && duoWheel(e, F)){ aim(e, e.hero, F); if (!mv.can(e, C, F)) mv = pickMove(e, F); }

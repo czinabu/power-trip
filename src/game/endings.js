@@ -264,7 +264,12 @@ function takePrize(o){
   const p = o.prize ? o.prize.at : o.take, h = nearHero(p[0], p[1]); E.by = [h.pos.x, h.pos.z];
   S.reward(2); burst(V3(p[0], 1.3, p[1]), 0x9fe8ff, 22, 6, 4, 0.8);
 }
+// what has to happen before somebody can be taken along, by the prize's kind: fn(o, s, dt, its figure) → the objective's line while it
+// waits · true: now, without standing there for it · nothing: as ever (game/roll-call.js: a child who comes only to her name)
+export const BEFORE_TAKE = {};
 const taking = (o, s, dt, at) => {
+  const f = o.prize && BEFORE_TAKE[o.prize.kind], first = f && E.prize ? f(o, s, dt, E.prize) : null; if (first === true) return true;
+  if (first){ s.at = 0; pulseMarker(s.mark, dt, G.gt); setObjectiveHud({ kicker: API.kick(), title: o.title, status: first, frac: 0 }); return false; }
   s.at = heroIn(at[0], at[1], 2.6) ? s.at + dt : 0;
   pulseMarker(s.mark, dt, G.gt);
   setObjectiveHud({ kicker: API.kick(), title: o.title, status: o.takeStatus || W.take, frac: clamp(s.at / EXTRACT.grab, 0, 1) });
@@ -286,7 +291,7 @@ export const EXTRACT_KIND = {
   update(o, s, dt){
     const from = o.from && (() => API.arc(o.from[0], o.from[1]));
     if (s.phase === 'take'){
-      if (o.trickle && paceTick(s.trick, dt, { every: o.trickle.every, cap: o.trickle.cap, alive: API.alive() })) API.group(o.trickle.group, { pace: s.trick, at: from });
+      if (o.trickle && !s.hush && paceTick(s.trick, dt, { every: o.trickle.every, cap: o.trickle.cap, alive: API.alive() })) API.group(o.trickle.group, { pace: s.trick, at: from });
       if (!taking(o, s, dt, o.prize.at)) return;
       s.phase = 'run'; takePrize(o);
       const z = zoneOf(o); API.unmark(s.mark); s.mark = API.mark(makeBeacon(z.x, z.z, 0, API.color(), (o.r || PICKUP.r) / 0.9)); s.zone = z;

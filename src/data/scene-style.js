@@ -45,7 +45,7 @@ export const styleOf = (hero) => SCENE_STYLE[hero] || SCENE_STYLE.jedi;
    and how late it comes */
 export const KEY_LINES = [
   // the Jedi
-  'why the Order hides', 'Ilsa had the watch', 'I already know the way down', 'She was my student too', 'Because I held the steps',
+  'why the Order hides', 'Guard up, this time', 'Three somebodies', 'And I opened it', 'I already know the way down', 'was my student too', 'Because I held the steps',
   'They chose a moon', 'Ilsa did not wait', 'on the night the order came', 'does not find the rest', 'You are on my salvage',
   'He knows we are here', 'You should have let me go', 'He made me stand watch', 'Because you were scared', 'the last thing they watch',
   // the Mandalorian

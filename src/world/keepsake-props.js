@@ -64,6 +64,10 @@ function shown(q){
 const SIZE = 0.36;   // m, the longest side of every one of them
 /* gear: a keepsake's `gear` (data/keepsakes.js) → { g } a group centred on the origin, `lean` applied. look: whose saber.
    whole: in as few draws as it can (the shelf) */
+// Ilsa's practice blade's hilt, in the hand: in the saber's own frame (the fist at the middle of it, the blade up out of it)
+export function practiceHilt(){
+  const g = new THREE.Group(), S = makeStyle('ink'); if (hasGear('keep-blade')) addGear(S, 'keep-blade', g, materials(S, ONE.blade)); g.traverse(o => { o.userData.noBake = true; }); return g;
+}
 export function keepsakeModel(gear, { look = null, whole = false } = {}){
   const g = new THREE.Group(), q = new THREE.Group();
   if (gear === 'saber') q.add(saber(look));

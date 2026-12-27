@@ -49,7 +49,7 @@ export const CALM = {
     ],
     chapters: {
       siege: [['MASTER VAEL', 'Walk with me to the doors. The archive will still be burning in a minute, and I need you steady when we get there.']],   // (then through them: its `doorway`, data/campaign-jedi.js)
-      mustafar: [['YOU', 'He told me to finish the overseer. So I let him go alone.'], ['GENERAL KAST', 'And the children are alive because you stayed. Walk to the ships, Knight. They are watching how you carry it.']],
+      mustafar: [['YOU', 'I let go of the door.'], ['GENERAL KAST', 'And thirty children are alive because you did. Go and sit with them, Knight. They are watching how you carry it.']],
       chase: { by: 'ilsa',
         spared: [['GENERAL KAST', 'You let her up. Good. Keep her where I can see her, and walk back to me.']],
         struck: [['GENERAL KAST', 'It is done. Walk back to me, and do not look at it any longer than you have to.']] },

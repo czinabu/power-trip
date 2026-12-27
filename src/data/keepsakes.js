@@ -38,7 +38,8 @@ export const KEEPSAKES = {
       lines: ['You beat her with it still in her hand. It was the only round she ever lost to you.', 'She hung it on your hook that night instead of her own, and went out. You thought she had been careless.'],
       later: [
         { after: 'archive', line: 'You knew her in the vault, mask and all, by the way she stood. You learned to fight against this blade.' },
-        { after: 'chase', line: { by: 'ilsa', spared: 'She saw it on your shelf and said nothing. She has not asked for it back.', struck: 'Nobody will come and ask for it back.' } } ] },
+        { after: 'chase', line: { by: 'ilsa', spared: 'She saw it on your shelf and said nothing. She has not asked for it back.', struck: 'Nobody will come and ask for it back.' } },
+        { after: 'exegol', line: { by: 'ilsa', spared: 'You gave it back to her on the temple steps, a year late. She hung it up here again. She says it is a loan.', struck: 'You showed the class her run with it. Two of them can nearly wait for the third.' } } ] },
     { id: 'saber', made: true, gear: 'saber', name: 'YOUR LIGHTSABER', where: 'The temple dojo, Jedha',
       lines: ['You built it yourself, on your knees on the dojo floor, with no hand on it but your own.', 'Master Vael watched from the door. He only spoke when it was lit.'],
       later: [
@@ -65,7 +66,7 @@ export const KEEPSAKES = {
         spared: ['She was on her knees, and you let her up. On the way back to the ship she took the red blade apart and gave you the stone out of it.', 'It bled for years. It is clearing, slowly, from one end.'],
         struck: ['She was on her knees, with this out of her reach.', 'It is what they gave her in place of a name. You have never lit it.'],
         else: ['It came out of the red blade she carried for Vexis, the day you ran her down on the docks.', 'It bled for years. It is clearing, slowly, from one end.'] },
-      later: [{ after: 'exegol', line: { by: 'ilsa', spared: 'It is nearly half clear now. She checks.', struck: 'The younglings ask whose it was. You have not found the words yet.' } }] },
+      later: [{ after: 'exegol', line: { by: 'ilsa', spared: 'It is nearly half clear now. She checks.', struck: 'The younglings asked whose it was. You told them.' } }] },
   ],
   // ---------------- THE BROKEN COVERT ----------------
   mando: [

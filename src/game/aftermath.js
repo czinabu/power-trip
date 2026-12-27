@@ -41,7 +41,9 @@ import { answer } from './choices.js';
 import { stageHolds, finishCard } from '../ui/hud-stage.js';
 import { onSetFigures, meetAt } from './onset.js';
 import { trailDue, trailStart, trailOn, trailTelling, trailSkip, trailHud, trailTarget, trailAside, trailAhead } from './trail.js';
+import { handHold } from './in-hand.js';
 import { homeHud, homeTarget, homeHold } from './homecoming.js';
+import { dawnHud, dawnTarget } from './dawn.js';
 import { CALM, CALM_CFG } from '../data/calm.js';
 import { LEVELS } from '../data/levels.js';
 import { chapterOrder, storyHero, storyVoice, forHero } from '../data/campaign.js';
@@ -155,7 +157,7 @@ export function endCalm(quiet){
 // marker: the screen goes dark through a doorway, or the upgrade screen comes up. Not while F has a prompt to answer
 const SKIP_HOLD = 1.0;
 function skipHeld(dt){
-  if (keys.f && !interactReady()) A.skipT = (A.skipT || 0) + dt; else A.skipT = 0;
+  if (keys.f && !interactReady() && handHold() == null) A.skipT = (A.skipT || 0) + dt; else A.skipT = 0;
   if (A.skipT < SKIP_HOLD) return false;
   spendF(); return true;
 }
@@ -168,7 +170,7 @@ function skipNow(){
 const skipping = () => moveOnWords((A.skipT || 0) / SKIP_HOLD);
 // for the HUD (ui/hud.js): the line while it runs, and where the waypoint points
 export function calmHud(){
-  const home = homeHud(); if (home) return home;   // (the last walk of all: game/homecoming.js)
+  const home = homeHud() || dawnHud(); if (home) return home;   // (the last walk of all: game/homecoming.js, game/dawn.js)
   if (!A.on && !trailAside()) return null;
   const find = trailHud(); if (find) return trailTelling() ? { title: find.title, status: A.guest ? '' : skipping() } : { title: find.title, status: find.status + (A.guest ? '' : ' · ' + skipping()) };
   const d = A.door, st = d ? (A.guest ? A.doorSt || 0 : doorState()) : 0;
@@ -176,11 +178,11 @@ export function calmHud(){
   if (A.t >= CALM_CFG.markAt && !A.guest && st < 2) status += ' · ' + skipping();
   return { title: A.who ? A.label + ' · ' + A.who : A.label, status };
 }
-export const calmTarget = () => homeTarget() || (A.on ? trailTarget() || A.at : null);
+export const calmTarget = () => homeTarget() || dawnTarget() || (A.on ? trailTarget() || A.at : null);
 
 // once a frame of play (main.js)
 export function updateAftermath(dt){
-  moveOnHint(homeHold() ?? wordHold() ?? (trailTelling() && !G.coopGuest && G.mode === 'play' ? (A.skipT || 0) / SKIP_HOLD : null));
+  moveOnHint(homeHold() ?? handHold() ?? wordHold() ?? (trailTelling() && !G.coopGuest && G.mode === 'play' ? (A.skipT || 0) / SKIP_HOLD : null));
   if (G.mode === 'menu' || G.chapter < 0){ if (A.on || A.mark) endCalm(true); A.then = null; if (G.mode === 'menu') liftFade(); return; }
   if (A.guest || G.coopGuest){ updateGuest(dt); return; }
   if (trailAside() && dt > 0){ if (skipHeld(dt)){ A.skipT = 0; trailSkip(); } return; }   // (one that isn't found in the quiet: game/trail.js)

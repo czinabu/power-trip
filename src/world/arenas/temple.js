@@ -9,6 +9,7 @@ import { arenaKit, seeded, at } from './kit.js';
 import { setTempleDoors } from '../doorway.js';
 import { skin, setPiece } from '../dress.js';
 import { spot } from '../spots.js';
+import { buildPilgrimGate } from '../pilgrim-gate.js';
 
 /* LEVEL 1 — the TEMPLE COURTYARD (half-size 21). The opener teaches the toolkit on a readable, symmetric plan:
      · a walkable ZIGGURAT in the centre: contested high ground with a summit brazier that ERUPTS on a slow, telegraphed
@@ -51,7 +52,7 @@ export function buildTempleArena(L){
   shared.templeBrazier.userData.noBake = true;   // it flickers (fx/ambient.js)
   spot('fire', 0, 2.2, 0, 1.5);
   // the summit ERUPTS on a slow cycle (1.4s amber warning): it only punishes standing on top
-  hazardZones.push({ kind:'point', snd: 'fire', cx:0, cz:0, r:2.3, period:8, warnDur:1.4, activeDur:1.0, dmg:24, color:fireC, flash:true, t:0 });
+  if (!L.quiet) hazardZones.push({ kind:'point', snd: 'fire', cx:0, cz:0, r:2.3, period:8, warnDur:1.4, activeDur:1.0, dmg:24, color:fireC, flash:true, t:0 });
 
   // ---- GRAND COLUMNS — eight at r 13, offset so the north spawn lane and the cardinal lanes stay open ----
   for (let i = 0; i < 8; i++){
@@ -100,10 +101,12 @@ export function buildTempleArena(L){
   }
 
   // ---- FUEL DRUMS — beside the walls and the south lane, where foes bunch up on their way in ----
-  for (const [x, z] of [[10.2, -1.0], [-10.2, -1.0], [0, -10.2]]) spawnBarrel(V3(x*S, 0, z*S));
+  if (!L.quiet) for (const [x, z] of [[10.2, -1.0], [-10.2, -1.0], [0, -10.2]]) spawnBarrel(V3(x*S, 0, z*S));
 
   // ---- the TEMPLE FRONT behind the spawn, past the edge (no collision: the movement clamp keeps the fight off it) ----
   templeFront(K, { stone, stoneD, trim, fireC, pal });
+  // ---- and the PILGRIM GATE across the court from it, for the night it is opened (the Jedi's first chapter) ----
+  if (L.pilgrimGate) buildPilgrimGate(K, { stone, stoneD, trim });
 }
 
 /* the temple's façade along the +z edge, its great doors in the middle: two leaves on hinges (live meshes, so they
@@ -113,7 +116,7 @@ function templeFront(K, m){
   const mats = [], banners = [];
   const d = (geo, mat, x, y, z, rx, ry, rz) => { const o = K.deco(geo, mat, x, y, z, rx, ry, rz); o.castShadow = false; o.userData.passThrough = true; mats.push(o); return o; };
   const dark = new THREE.MeshStandardMaterial({ color: 0x2a1a10, roughness: 1, emissive: 0x3a1608, emissiveIntensity: 1 });   // (lit by the fire down the hall)
-  const glow = new THREE.MeshBasicMaterial({ color: 0xff7a32, fog: false });
+  const glow = new THREE.MeshBasicMaterial({ color: m.pal.hall ?? 0xff7a32, fog: false });   // (pal.hall: an ordinary morning in there, nothing burning)
   const ember = new THREE.MeshBasicMaterial({ color: 0xffb060 });
   const side = (len - DW) / 4;   // half the length of each wall run beside the doorway
   // the wall, in three pieces round the doorway, a plinth course and a gold cornice along its top
@@ -162,7 +165,7 @@ function templeFront(K, m){
   d(new THREE.PlaneGeometry(DW, 0.02 + P), dark, 0, 0.015, F + P / 2, -Math.PI / 2);
   // (the glow and the embers stay live: unlit colours, which the arena's bake would shade)
   d(new THREE.PlaneGeometry(DW, DH), glow, 0, DH / 2, F + P - 0.05, 0, Math.PI, 0).userData.noBake = true;
-  for (let k = 0; k < 4; k++) d(new THREE.BoxGeometry(0.5, 0.05, 0.5), ember, (k % 2 ? 1 : -1) * 1.2, 0.03, F + 2.2 + k * 1.7).userData.noBake = true;   // embers on the floor
+  if (!m.pal.hall) for (let k = 0; k < 4; k++) d(new THREE.BoxGeometry(0.5, 0.05, 0.5), ember, (k % 2 ? 1 : -1) * 1.2, 0.03, F + 2.2 + k * 1.7).userData.noBake = true;   // embers on the floor
 
   // the DOORS: a leaf on each hinge, shut. Bronze, banded and studded in gold
   const leafM = new THREE.MeshStandardMaterial({ color: m.pal.door ?? 0x5a3e24, roughness: 0.6, metalness: 0.45, emissive: 0x24120a, emissiveIntensity: 1 });   // (a little firelight on the inner faces once they swing in)

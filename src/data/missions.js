@@ -127,6 +127,7 @@ import { GATE_MISSIONS } from './missions-gate.js';
 import { FINDING_MISSIONS } from './missions-finding.js';
 import { BOARDING_MISSIONS } from './missions-boarding.js';
 import { RIDE_MISSIONS } from './missions-ride.js';
+import { jediMissions } from './missions-jedi.js';
 
 export const MISSION_VOICE = { jedi: 'MASTER VAEL', mando: 'THE ARMORER', trooper: 'THE CAPTAIN' };
 export const MISSION_COLOR = { jedi: 0x5ad2ff, mando: 0xffa040, trooper: 0x4aa8ff };
@@ -190,6 +191,7 @@ export const MISSIONS = {
         foe: 'acolyte', name: 'THE INQUISITOR', hp: 4, dmg: 1.1, scale: 1.09, tint: 0xa01a22, at: [0, -6],
         duel: { block: 0.72, posture: 160, feint: 0.3, chain: 2, counter: 0.5 },
         rage: 0.55, rageDuel: { feint: 0.45, delay: 0.45, chain: 3, thrust: 0.2 },
+        run: { marks: [0.8, 0.5] },   // (her string again: data/ilsa.js)
         // it breaks off at this much health instead of falling: the Long Chase is where you finish it
         escape: 0.3, escapeLine: { jedi: 'It is wounded, and it saw which way the transports went.', mando: 'Wounded, and gone. It saw which way the transports went.' } },
     ],
@@ -375,19 +377,21 @@ export const MISSIONS = {
       // ---- THE DARK VAULT ----
       { kind: 'duel', title: 'FACE THE INQUISITOR', start: [0, -50, Math.PI], doors: 1, below: true,
         enter: 'Someone is standing by the Ledger.',
-        say: { jedi: 'It was in the vault before you. It knows how you fight. Do not let it out with the Ledger.',
+        say: { jedi: 'It was in the vault before you. Do not let it out with the Ledger.',
                mando: 'A Jedi hunter, waiting in the vault. Close the distance and break it.',
                trooper: 'Hostile in the vault, red blade. Do not let it leave with the Ledger.' },
         task: { jedi: 'Win the duel', mando: 'Win the duel', trooper: 'Win the duel' },
         foe: 'acolyte', name: 'THE INQUISITOR', hp: 3.5, dmg: 1.1, scale: 1.09, tint: 0xa01a22, at: [0, -66],
         duel: { block: 0.72, posture: 150, feint: 0.3, chain: 2, counter: 0.5 },
         rage: 0.55, rageDuel: { feint: 0.45, delay: 0.4, chain: 3, thrust: 0.2 },
+        // it opens with the string Ilsa taught you last night, and that is all there is to say who it is (data/ilsa.js)
+        run: { marks: [1, 0.66, 0.46], know: 'vault' },
         // the twist (game/twists.js): the last lamps die once it's in, and the duel is fought by the blades' light
         twist: { kind: 'blackout', dim: 0.5, line: { jedi: 'Watch its blade, not its body.',
                                            mando: 'Its blade gives it away.',
                                            trooper: 'Lamps on, and watch its blade.' } },
         // it breaks off: the refuge is where it comes back, and the chase where it ends
-        escape: 0.3, escapeLine: { jedi: 'The mask is off. It runs, and leaves the Ledger behind.', mando: 'Wounded, and gone into the dark. The Ledger is still here.', trooper: 'Gone. The Ledger is still on its stand.' } },
+        escape: 0.3, escapeLine: { jedi: 'The mask is off, and she runs. The Ledger is still on its stand.', mando: 'Wounded, and gone into the dark. The Ledger is still here.', trooper: 'Gone. The Ledger is still on its stand.' } },
 
       // ---- OUT BEFORE IT FALLS ----
       { kind: 'flee', title: 'GET OUT WITH THE LEDGER', start: [0, -67, Math.PI], doors: 1, opens: 2, below: true, take: [0, -73.4], exit: [0, -80], to: [0, -132, 4.05], r: 3.4,
@@ -1007,7 +1011,7 @@ export const MISSIONS = {
         say: { jedi: 'We are one short. A little girl, still hiding at the back of the last block. The ship had to lift with the others and is coming round again. Bring her out to it.',
                mando: 'We\'re one short. A girl, still in the back block. The ship\'s up with the rest and coming round. Go back for her.' },
         task: { jedi: 'Find the last child, and get her to the ship', mando: 'Find the last kid, and get her to the ship' },
-        prize: { kind: 'child', at: [0, -30.5], seed: 5 }, guards: { grunt: 2, blaster: 1 }, takeStatus: 'REACH THE CHILD',
+        prize: { kind: 'child', at: [0, -30.5], seed: 2, name: 'pell' }, guards: { grunt: 2, blaster: 1 }, takeStatus: 'REACH THE CHILD',
         takenLine: 'SHE\'S WITH YOU', takenSub: { jedi: 'She will not let go of your robe. Get her to the pad.', mando: 'She\'s got hold of your cape. Get her to the pad.' },
         pickup: { at: [0, 34], yaw: 0, look: { hull: 0xb8bcc4, dark: 0x3a404c, stripe: 0x5ad2ff } }, time: 38,
         trickle: { every: 14, cap: 5, group: { grunt: 1, blaster: 1 } },
@@ -1059,12 +1063,13 @@ export const MISSIONS = {
     grant: { jedi: [], mando: [] },
     objectives: [
       { kind: 'duel', title: 'SPAR WITH ILSA', music: 'duel',
-        say: 'Training blades, first to yield. Ilsa is faster than you and knows it. Block her chain, then answer when she overreaches.',
+        say: 'Training blades, first to yield. Ilsa is faster than you and knows it. She likes to wait before the third cut. Turn that one aside, then answer.',
         task: 'Win the sparring match',
         enter: 'Ilsa thumbs her training blade to life.', kicker: 'SPARRING',
         line: 'Guard up. You always drop it when you are tired.',
         foe: 'acolyte', form: 'djemso', name: 'ILSA VENN', hp: 2, dmg: 0.45, scale: 1.0, tint: 0x4a7ad2, at: [0, -4],
         duel: { feint: 0.25, chain: 2, counter: 0.3 },
+        run: { marks: [1, 0.42], teach: true },   // one, two, and wait for it: her own string, counted out loud (data/ilsa.js)
         // she thinks you're getting comfortable: two training remotes, and she stands back to watch (game/twists/remotes.js)
         twist: { kind: 'remotes', marks: [0.64], line: 'Send their bolts back, or get close and cut them down.' } },
     ],
@@ -1919,3 +1924,6 @@ Object.assign(MISSIONS, RIDE_MISSIONS);
     ],
     done: { ...S.done, mando: 'The convoy is burning on the road, at the citadel\'s own gate. The Magistrate is behind it, and so is Rook. This is the Way.' } };
 }
+
+// THE JEDI'S STORY, where it plays a mission its own way (data/missions-jedi.js)
+Object.assign(MISSIONS, jediMissions(MISSIONS));

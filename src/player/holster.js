@@ -189,6 +189,12 @@ export function atEase(){
   syncHolster();
 }
 
+// the hilt in the hand with the blade out, no sound, and it stays there: something to give to somebody (game/dawn.js)
+export function hiltInHand(){
+  if (isGunner()) return;
+  player.holstered = false; player.unlit = true; player.stowed = false; player.reach = null; player.stowPend = false; extendBlade(0); syncHolster();
+}
+
 /* ---------- A DUEL'S ENTRANCE (game/cutscene.js) ----------
    Before a fight with a saber wielder, the hero waits through the scene with the hilt on the belt and the blade out (the
    Jedi's saber in any form, the staff, both Jar'Kai hilts, or the Mando's Darksaber when it's the weapon in hand). The
@@ -325,6 +331,7 @@ export function updateBladeAuto(dt){
   if (!G.calm) AUTO.calmDone = false;
   if (G.mode !== 'play' || G.cutscene || isTrooper() || player.downed) { AUTO.quiet = 0; return; }
   stepReach(dt);
+  if (shared.handsFull){ AUTO.quiet = 0; return; }   // (a moment of the story, game/held.js: it says for itself whether the blade is lit)
   if (arrived && bladeUnlit() && !player.manualDraw){ setUnlit(false); return; }   // (not after a duel's entrance: that one's yours to light)
   AUTO.quiet = fight ? 0 : AUTO.quiet + dt;
   const lit = !player.unlit && (isGunner() ? isMando() && player.weapon === 'darksaber' && !shared.darkProj : !player.holstered && !shared.saberProj);

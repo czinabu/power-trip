@@ -59,7 +59,6 @@ const KEEN = /!/, ASKS = /\?\s*$/;
 /* lines whose words don't give them away, by their exact words: mostly the heroes' own, which are short */
 export const SAID = {
   'Vexis is a story Master Vael tells to keep us in the dojo.': 'wry',
-  'Ilsa had the watch.': 'sad',
   'Because I held the steps while she did it.': 'sad',
   'Ilsa did not wait. She opened the temple gate for the Empire.': 'angry',
   'Because you were scared, not cruel. And I need someone who knows the Citadel.': 'warm',
@@ -78,11 +77,24 @@ export const SAID = {
   'Every one of them?': 'shocked',
   'Together?': 'warm',
   'Nothing is chasing me.': 'wry',
-  'He told me to finish the overseer. So I let him go alone.': 'sad',
   'This is the Way.': 'firm',
   'He was counting on me.': 'sad',
   'He hits hard.': 'wry', 'Packs are fine.': 'wry',
   'I would rather have him back.': 'sad',
+  // Ilsa, and what is said to her and about her (the Jedi's story): short with everybody, and it is how she is fond of them
+  'I am here, am I not? Guard up, this time.': 'wry', 'Three somebodies. I will take your left. You always leave it open.': 'wry', 'And Ilsa?': 'worried',
+  'He sent you to the gate.': 'shocked', 'And I opened it. Do not look at me like that. Somebody had to stop hiding.': 'sad', 'Leave the book, Seven. Come home.': 'menace',
+  'You left it on my hook.': 'warm', 'I was saying goodbye. You were supposed to notice.': 'sad', 'I noticed. I was late.': 'sad',
+  '...Fine. That one is yours.': 'wry', 'Do not get used to it.': 'wry', 'From the top. Joss, that means you. One.': 'wry', 'Again! Do it again!': 'warm',
+  'No. It was Ilsa\'s.': 'sad', 'She was faster than me. She taught me this.': 'warm', 'To see if you need the third one.': 'wry',
+  'Go on. He taught me that the Order always finishes it. Prove him right.': 'angry', 'You dropped your guard.': 'worried', 'I know.': 'warm',
+  'They are only children.': 'sad', 'Ilsa is the first one in it.': 'sad', 'I found her on the pilgrim steps. She was counting them.': 'sad',
+  'The gate. Ilsa!': 'afraid', 'She was in there. I have to get to her.': 'worried', 'You were nothing when I found you.': 'menace',
+  // Vael and the door, and the names out of the book
+  'Still hiding them behind you, Oren.': 'menace', 'No! Get in!': 'afraid', 'Then come with me.': 'worried', 'I ran from him once. Let go.': 'warm',
+  'I let go of the door.': 'sad', 'I know three of their names now.': 'warm', 'I burned the book. I kept three.': 'sad',
+  'Pell? Pell Andry, from Garel?': 'warm', '...How do you know my name?': 'worried', 'Somebody wrote it down.': 'warm',
+  'I am Fourteen. Fourteen stays where he is put.': 'sad', 'I was not scared!': 'wry',
   // Rook, and what is said to him and about him (the Mandalorian's story): he is a happy child until he is taken, and again after
   'It\'s right THERE. I can see it from here! Skye doesn\'t need us. Skye, do you need us?': 'warm', 'I AM holding still.': 'warm',
   'That\'s four fingers since last year.': 'warm', 'Four. I measured.': 'warm', 'When you can lift it.': 'warm', 'A Mandalorian.': 'warm',

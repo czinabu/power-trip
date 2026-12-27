@@ -40,6 +40,7 @@ import { JEDI_ACT_TWO_WARN } from '../data/campaign-jedi.js';
 import { resetSet } from './onset.js';
 import { startCalm, guestCalm, endCalm, CALM_TAG } from './aftermath.js';
 import { homecoming } from './homecoming.js';
+import { dawn } from './dawn.js';
 import { pad } from '../engine/gamepad.js';
 import { gateRecapHtml, gateEpilogueHtml, veteranKit } from './gate.js';
 import { PAD_GLYPHS } from '../data/gamepad.js';
@@ -96,7 +97,7 @@ export function startChapter(pos, opts = {}){
     startLevel(c.level, { level: { ...LEVELS[c.level], ...c.arena, name, sub }, waves: c.waves, resume: !opts.fresh, retry: opts.retry, chapter: true, foeLook: c.foeLook, guests: c.guests, coopGuest: !!opts.guest });   // (a story can dress the level's foes in its own uniform)
   } else {
     if (!opts.retry){ G.checkpoint = { idx: G.levelIdx, ch: pos, waveTotal: G.waveTotal, boss: false }; autosave('chapter'); }
-    startMission(c.mission, 0, !!opts.guest, { retry: !!opts.retry, chapter: { name, sub, arena: c.arena, fresh: !!opts.fresh, guests: c.guests, leaves: c.leaves, evacuees: c.evacuees, harder: !!(c.harder && G.actTwo && c.harder === G.actTwo), kicker: no + ' · ' + title, clear: (c.lines && forHero(c.lines.clear, G.hero)) || null, done: chapterCleared } });
+    startMission(c.mission, 0, !!opts.guest, { retry: !!opts.retry, chapter: { name, sub, arena: c.arena, fresh: !!opts.fresh, guests: c.guests, leaves: c.leaves, evacuees: c.evacuees, harder: !!(c.harder && G.actTwo && c.harder === G.actTwo), kicker: no + ' · ' + title, clear: () => { const k = chapterAt(pos); return (k && k.lines && forHero(k.lines.clear, G.hero)) || null; }, done: chapterCleared } });
   }
   if (opts.guest){ G.coopGuest = true; G.coopWasGuest = true; G.coopJoin = false; setPhase(G.mission ? 'mission' : 'between', 0, { sync: true }); }
   if (!opts.retry || opts.card) showCard(pos);
@@ -188,9 +189,10 @@ function chapterCleared(){
    answered, or for ASK.guest seconds when the host never asks; one left on its own by then asks itself. */
 const ASK = { most: 20, guest: 30 };   // s: the longest the words and the last of the fight hold it back · how long a guest waits for the host's
 let askT = 0;
+export const BEFORE_CHOICE = {};   // choice id → a scene that comes before its card (game/pages.js): true for as long as the card has to wait
 export function askAtClose(){
   const c = chapterAt(G.chapter), ch = c && choiceAfter(c.story, c.id);
-  shared.askFirst = ch ? ch.id : null; askT = 0;
+  shared.askFirst = ch ? ch.id : null; shared.askN = (shared.askN || 0) + 1; askT = 0;   // (askN: which close this is, for a scene that has been seen once in it)
 }
 // game/flow.js, once a frame of play
 export function tickChoice(dt){
@@ -200,6 +202,7 @@ export function tickChoice(dt){
   askT += dt;
   if (G.coopGuest){ if (askT > ASK.guest) choiceMade(); return; }   // (it comes with the host's: setOwnChoice below)
   if (!screenClear() || (askT < ASK.most && (coopRun.fight || commsBusy() || stageHolds()))) return;
+  if (Object.hasOwn(BEFORE_CHOICE, id) && BEFORE_CHOICE[id]()) return;
   const ch = storyChoices(storyHero()).find(x => x.id === id);
   if (ch) showChoice(ch, choiceMade, false, true); else choiceMade();
 }
@@ -376,7 +379,7 @@ function showChoice(ch, then, own = false, back = own){
 const alignWords = () => { const W = ALIGN_WORDS[G.hero] || ALIGN_WORDS.jedi; return W.light.toLowerCase() + ' and ' + W.dark.toLowerCase(); };
 // a guest is asked the host's choice (game/alignment.js): its own card, its own meter
 setOwnChoice((id) => {
-  const ch = storyChoices(storyHero()).find(x => x.id === id), fate = !!ch && !!LAST_BLOW.fates[id];   // (the last boss's fate is asked while he kneels there, not after)
+  const ch = storyChoices(storyHero()).find(x => x.id === id), fate = !!ch && (!!LAST_BLOW.fates[id] || shared.sceneAsk === id);   // (the last boss's fate is asked while he kneels there, not after)
   if (!(fate || shared.askFirst ? screenClear() : choiceClear())) return false;   // (asked again next frame: game/alignment.js)
   if (ch && (fate || ch.after !== 'end') && !cardUp()) showChoice(ch, fate ? null : choiceMade, true);
 });
@@ -388,7 +391,14 @@ setOwnChoice((id) => {
      askFate     in co-op the group picks on its cards first (then done(answer)) */
 export const runEnds = () => G.chapter >= 0 && !!chapterAt(G.chapter) && !chapterAt(G.chapter + 1);
 export const fateChoice = (id) => (LAST_BLOW.fates[id] && runEnds() && storyChoices(storyHero()).find(ch => ch.after === 'end' && ch.id === id)) || null;
-export function settleFate(ch, key){ alignChoice(ch.id, key); choose(ch.id, key); autosave('choice', { finished: true }); }
+export function settleFate(ch, key){ alignChoice(ch.id, key); choose(ch.id, key); autosave('choice', { finished: ch.after === 'end' }); }
+/* and one that a chapter ends on can be answered in a scene of it, before its close comes to ask (game/dock.js): the choice, if
+   it is this chapter's and still open; settled alone (settleFate's way); or put to the party over the scene (shared.sceneAsk) */
+export const sceneChoice = (id) => { const c = G.chapter >= 0 && chapterAt(G.chapter); return c && !answered(id) && storyChoices(storyHero()).find(ch => ch.id === id && ch.after === c.id) || null; };
+export const settleChoice = settleFate;
+export function askInScene(ch, done){
+  (function wait(){ if (shared.sceneAsk !== ch.id && shared.sceneAsk !== null) return; if (screenClear()) showChoice(ch, () => done(answer(ch.id)), false, true); else setTimeout(wait, 300); })();
+}
 export function askFate(ch, done){
   (function wait(){
     if (!shared.lastBlow) return;
@@ -435,8 +445,8 @@ export function campaignWon(won){
     MUSIC.ending(hard ? 'dark' : 'light'); if (G.mode === 'play') showEpilogue(then); else then(); };
   // a last look at the hero (game/cutscene.js), then the card. Each screen plays its own in co-op (both get here). A story's
   // last choice (the Jedi's: what becomes of Vexis) comes first; a co-op guest takes the host's
-  // (and the Mandalorian's is no scene: you go and get him yourself. game/homecoming.js)
-  const scene = () => { if (homecoming(card)) return; if (G.mode !== 'play' || !playScene('epilogue', { onDone: card, share: false, lines: lastWords() })) card(); };
+  // (and the Mandalorian's and the Jedi's are no scenes: you go there yourself. game/homecoming.js, game/dawn.js)
+  const scene = () => { if (homecoming(card) || dawn(card)) return; if (G.mode !== 'play' || !playScene('epilogue', { onDone: card, share: false, lines: lastWords() })) card(); };
   // (a co-op guest asks it too, on its own card: a group choice, game/group-choice.js). What becomes of the last boss was
   // settled over him, in the fight (fateChoice above)
   const last = G.coopGuest ? storyChoices(storyHero()).find(ch => ch.after === 'end' && !(LAST_BLOW.fates[ch.id] && answered(ch.id))) : choiceAfter(storyHero(), 'end');

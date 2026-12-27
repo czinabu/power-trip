@@ -1589,7 +1589,7 @@ export function playDuelIntro(spec, share = true, stage = null){
   const foeLines = [], rest = [];
   for (const ln of lines) (ln[0] ? rest : foeLines).push(ln);
   const close = actorLines(foeLines.length ? foeLines : [[spec.name, '']], spec.name);
-  close[0].title = { k: spec.kicker || 'DUEL', h: shownName(spec.name) };
+  close[0].title = { k: spec.kicker || 'DUEL', h: spec.called || shownName(spec.name) };
   if (!foeLines.length){ close[0].line = null; close[0].t = 2.2; }
   // the hero squares up to it: a beat on their face, low, before the fight (unless they have a line of their own)
   const ready = rest.length ? [] : [shot('hero', [0.5, 0, 0.0], [0.38, 0, -0.05], 1.2, { on: 'hero', ...FACE }, { eye: true, tall: [1.8, 1.55], mirror: true, kind: 'ready' })];
@@ -1601,7 +1601,7 @@ export function playDuelIntro(spec, share = true, stage = null){
   const big = !!spec.finale;
   if (big){ close[0].title = null; ready.unshift(detail('hilt', 1.1)); }
   const shots = [ov, ...(big && track ? [detail('boots', 1.1)] : []), ...(track ? [track] : []),
-    ...(big ? [standoff(3.0, { title: { k: spec.kicker || 'DUEL', h: shownName(spec.name) } })] : []), ...close, ...heroLines(rest), ...ready, ...(blade ? [drawShot()] : []),
+    ...(big ? [standoff(3.0, { title: { k: spec.kicker || 'DUEL', h: spec.called || shownName(spec.name) } })] : []), ...close, ...heroLines(rest), ...ready, ...(blade ? [drawShot()] : []),
     ...(big ? [standoff(1.3)] : []), settle({ on: 'actor', h: 1.2 })];
   return start({ key: 'duel:' + spec.mid, shots: filmCut(shots, [true]), actors, face: at, draw: blade, share: share ? { k: 'duel', spec } : null, stage });
 }

@@ -18,7 +18,8 @@
 //     as an ordinary squadmate. In the hub they stand at their post (POST below): walk up and tap F.
 //   · A SLOT, NOT AN EXTRA. They fight in one of the squad's four places (data/allies.js SQUAD.max): a mission that calls
 //     a squad of three brings two plus the apprentice. Every fighting mode brings them (story chapters, missions, side
-//     missions, challenges, raids, survival, the open zones, the sandbox); training and a story's prologue don't.
+//     missions, challenges, raids, survival, the open zones, the sandbox); training and a story's prologue don't, and
+//     neither do the few missions you walk into alone (ALONE below).
 //   · IN A DUEL the Padawan goes in with you, on the boss's flank (data/padawan-duel.js).
 //   · THEY GROW WITH YOU. They earn `share` of every rank XP you earn while they fought beside you (data/profile.js
 //     RANK_XP), plus `kill` for each foe they finish (`elite` for a duellist, a brute...). A stage asks for `xp`, and no
@@ -27,6 +28,19 @@
 //   · THE WAY TO ONE IS NEVER A SECRET; who they are is. Before they've come to you, their post's sign says `sign`, and the
 //     post's panel, the profile's tile (ui/apprentice-ui.js) and the side mission's card say what to do. Their name, face
 //     and story wait until you've met.
+
+// ALONE: the missions an apprentice sits out, by hero and mission id (data/missions.js, as a chapter or from the missions
+// page; a remix or a challenge on the same map still brings them). Each is what they say on the comms as you set off. The
+// card and the missions page say it first, in `stays`.
+const CHILDREN = 'He teaches children like me in there. I can\'t go back into a place like that yet. Bring them out, all of them.',
+  CHASE = 'If this goes wrong, somebody has to get the little ones away. That\'s me. So run fast.';
+export const ALONE = {
+  jedi: {
+    stays: 'Tavi stays at the temple for this one',
+    'academy-vael': CHILDREN, academy: CHILDREN, pursuit: CHASE,
+    'jedha-night': 'It was your home before it burned. I think you should walk in without me. I\'ll leave a light on here.',
+  },
+};
 
 export const APPRENTICE_XP = { share: 0.25, kill: 1, elite: 3 };
 

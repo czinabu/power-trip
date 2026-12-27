@@ -4,7 +4,7 @@
 //   cell     A NAME IN THE LEDGER: the cell opened, Tavi in it, a hand given, and then the way out with Tavi in the line
 //   skip     HOLD F goes past it, and nothing it did is left half done
 //   others   the same refuge as another hero, or off the missions page: no scene
-// The one between the two is a quiet scene (tools/smoke/quiet.mjs `pipe`); when the mission opens is story-gates.mjs. ONLY=ramp,… runs just those. Two players: coop-tavi.mjs.
+// The one between the two is a quiet scene (tools/smoke/quiet.mjs `pipe`); when the mission opens is story-gates.mjs. `alone`: the three missions Tavi sits out. ONLY=ramp,… runs just those. Two players: coop-tavi.mjs.
 //   npm run build && npm run smoke:tavi-early
 import { launchSimBrowser } from '../sim-browser.mjs';
 import { steppedPage } from '../stepped-page.mjs';
@@ -33,6 +33,24 @@ const install = () => {
       const quiet = (what) => { let came = false; until(() => { came = came || H().id === 'tavimeet'; return came || T.M().i > 0 || T.M().won; }, 900); need(!came, what + ': the scene plays'); need(T.M().i > 0 || T.M().won, what + ': it never ends'); };
       G.storyHero = null; G.chapter = -1; need(T.start('refuge', 0), 'no refuge'); step(20); GAME.skipObjective(); quiet('off the missions page');
       G.hero = 'mando'; GAME.setHero('mando'); refuge(); quiet('the Mandalorian\'s story'); G.hero = 'jedi'; GAME.setHero('jedi');
+    },
+    // the three you walk into alone (data/apprentices.js ALONE): the card says so, Tavi says why once, and nobody comes
+    alone(){
+      const A = GAME.APPRENTICE, st = GAME.PROFILE.apprenticeOf('jedi'), text = () => (document.querySelector('#chapcard.open') || {}).textContent || '', SAYS = /stays at the temple/, now = () => A.apprenticeNow(), out = [];
+      const p = GAME.PROFILE.profileOf('jedi'); p.sides = { ...(p.sides || {}), 'side:ledger-child': 1 }; A.takeApprentice('jedi'); GAME.PROFILE.apprenticeOf('jedi').grown = 0;
+      const card = (id) => { G.mode = 'play'; G.storyHero = null; G.actTwo = 'lothal'; G.story = {}; heard.length = 0; GAME.startChapter(GAME.chapters().findIndex(c => c.id === id)); need(until(() => text(), 900), id + ': no card'); return text(); };
+      const off = (id) => need(until(() => { page(); if (G.cutscene) GAME.cutscene.skipScene(); return !G.cardUp && !G.cutscene && T.M().o; }, 1500), id + ' never began');
+      const said = () => heard.filter(h => /like me in there|If this goes wrong|before it burned/.test(h)).length, TAVI = () => GAME.squad.allies.some(a => a.apprentice);
+      for (const id of ['mustafar', 'chase', 'return']){
+        need(SAYS.test(card(id)), id + ': the card never says so'); off(id); let came = false; until(() => { came = came || TAVI() || now().due; T.tough = true; return came || said(); }, 1500);
+        need(!came, id + ': Tavi comes along'); need(said() === 1, id + ': Tavi says nothing: ' + heard.join(' / ')); step(200); need(!TAVI(), id + ': Tavi turns up late');
+        heard.length = 0; { const m = T.M(); GAME.startMission(m.def.id, m.i, false, { chapter: m.chapter, retry: true }); } step(500); need(!TAVI() && !said() && !now().word, id + ': a retry says it again, or brings them'); out.push(id);
+      }
+      need(!SAYS.test(card('spearhead')), 'spearhead: the card says Tavi stays'); off('spearhead'); need(until(TAVI, 300), 'spearhead: Tavi doesn\'t come');
+      st.home = 1; need(!SAYS.test(card('chase')), 'left at home already, and the card says it anyway'); off('chase'); step(300); need(!said(), 'left at home, and says it anyway'); st.home = 0;
+      G.chapter = -1; need(T.start('pursuit', 0), 'no chase off the missions page'); step(300); need(!TAVI(), 'off the missions page, Tavi comes');
+      need(A.staysHome('pursuit') && !A.staysHome('pursuit', 'mando') && !A.staysHome('remix:pursuit') && !A.staysHome('stays'), 'who stays, and where');
+      return out.join(', ');
     },
   };
   window.PARTS = Object.keys(PLAYS);

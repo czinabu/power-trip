@@ -56,6 +56,7 @@ import { doorFading, holdPicture } from '../world/doorway.js';
 import { loadingNow } from '../ui/loading.js';
 import { payoffBegin } from './payoff.js';
 import { chapterPays } from './chapter-pays.js';
+import { staysHome } from '../allies/apprentice.js';
 import { track } from './profile.js';
 import { lastKeepsakes } from './keepsakes.js';
 
@@ -312,6 +313,8 @@ function pays(c, pos){
   return '<div class="cc-pays"><div class="cc-k">CLEARING IT PAYS</div><p><b>+' + w.xp + ' ' + track().unit + '</b>' + (w.rank ? '<span class="up">NEW RANK · ' + esc(w.rank) + '</span>' : '') +
     [...w.gives, ...w.parts, ...(w.looks ? [w.looks + ' new look' + (w.looks === 1 ? '' : 's')] : [])].map(t => '<span>' + esc(t) + '</span>').join('') + '</p></div>';
 }
+// A MISSION YOU WALK INTO ALONE: who stays behind (data/apprentices.js ALONE)
+function alone(c){ const s = c.kind === 'mission' && staysHome(c.mission); return s ? '<p class="cc-alone">' + esc(s) + '.</p>' : ''; }
 // THE STORY, kept light: one line of it in view (keep: which), the rest of the voice's words and the scene between chapters
 // (a `talk`: where, then who says what) folded under "MORE STORY" for whoever wants it. Act II's pick and a story's choice
 // use it; a chapter's briefing shows its one line only (showCard)
@@ -335,7 +338,7 @@ export function showCard(pos){
   const opensAct = !c.prologue && (pos === 0 || list[pos - 1].act !== c.act || list[pos - 1].prologue);   // (a prologue is before the act: its opening line waits for chapter 1)
   const lines = [...(opensAct && pos !== actTwoAt() ? [actOpen(c.act)] : []), ...forHero(c.brief, G.hero)];   // (Act II's opening line was on its pick)
   const line = lines[lines.length > 1 && opensAct && pos !== actTwoAt() ? 1 : 0];
-  openCard('<div class="cc-inner cc-brief hero-' + G.hero + '">' + head(c, pos) + (c.recap ? gateRecapHtml() : '') + goals(c) + pays(c, pos) + (line ? lore([line], storyVoice(undefined, c)) : '') + roster(c.act, pos) +
+  openCard('<div class="cc-inner cc-brief hero-' + G.hero + '">' + head(c, pos) + (c.recap ? gateRecapHtml() : '') + goals(c) + pays(c, pos) + alone(c) + (line ? lore([line], storyVoice(undefined, c)) : '') + roster(c.act, pos) +
     '<div class="cc-btns"><div class="btn primary go" data-go="1">' + (G.coopGuest ? 'READY' : 'BEGIN') + '</div>' +
     (hubWay() ? '<div class="btn cc-hub" data-go="hub">RETURN TO ' + esc(shared.hubHome ? shared.hubHome() : 'THE HUB') + '</div>' : '') + '</div>' +
     beginHint(G.coopGuest ? 'when ready' : 'to begin') + '</div>', (k) => {

@@ -215,6 +215,9 @@ What the Jedi does with Tavi once they are taken on. All of it waits at Tavi's p
 - **Met early** (`data/tavi-meet.js`, `game/tavi-meet.js`): Tavi asks your name at the refuge's ramp (Act I, before the transport lifts),
   is heard through a pipe after Sera Quill's trial (a quiet scene, `data/quiet.js`), and is fetched in A NAME IN THE LEDGER, which waits
   for both of Act II's trials (`after` and `also`). An objective with `tavi: <id>` ends with the scene. A child until the braid: `build.child`.
+- **Three missions without Tavi** (`data/apprentices.js` `ALONE`): The Ember Academy, The Long Chase and Return to Jedha, as chapters or from the
+  missions page. The card says Tavi stays at the temple, Tavi says why once as you set off, and a retry doesn't repeat it. To add one, give its
+  mission id a line there. Test: `ONLY=alone` in `smoke:tavi-early`.
 - **On The Long Road** Tavi has a speeder, as Rin and the trooper's second do (`speeder/mates.js`).
 
 ![Meeting Tavi: the ramp, the pipe, the cell](screenshots/meeting-tavi.jpg)

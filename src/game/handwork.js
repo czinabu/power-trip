@@ -29,7 +29,7 @@ const r2 = (v) => Math.round(v * 100) / 100;
 const H = { sites: [], frame: [], bank: new Map(), calls: new Set(), asked: new Map(), at: null, t: 0, dir: 1, mark: 0.6, rest: 0, el: null, shown: '', crowd: false, seen: 0, held: false, fill: 0, live: false };
 const KINDS = ['beat', 'call', 'hold', 'pull'];   // (as a guest is sent them)
 // s: { id, x, z, r, y (a deck's height), kind: 'beat' | 'call' | 'hold' | 'pull', what (HAND_WORDS), time (a hold's), own: only the hero on the
-// host's screen has it, seat: only the hero in that seat has it (net.slot, 0 alone), ahead of anything else in reach }.
+// host's screen has it, seat: only the hero in that seat has it (net.slot, 0 alone), ahead of anything else in reach, release: it is asking you to let go of a hold }.
 // Offered afresh every frame it can be worked
 export function offerWork(s){ H.frame.push(s); }
 // the work done by hand at a spot since it was last asked, in seconds (below 0: a slip)
@@ -97,7 +97,7 @@ function press(){
   } else { sfx(170, 0.14, 'sawtooth', 0.05, 90); said(p, 'SLIPPED', '#ff9a8a'); }
   return true;
 }
-onInteract(press, () => !!H.at && (H.at.kind === 'pull' ? H.live : H.at.kind !== 'beat' || !H.crowd));
+onInteract(press, () => !!H.at && (H.at.kind === 'pull' ? H.live : H.at.kind !== 'beat' || !H.crowd), true);
 
 on('hw', (m) => {
   if (net.role !== 'host' || typeof m.i !== 'string') return;
@@ -139,7 +139,7 @@ function draw(){
   const key = s ? s.kind + words + H.crowd + wait + inputKeys(INTERACT_KEY) : '';
   if (key !== H.shown){
     H.shown = key;
-    if (s) el.innerHTML = '<div class="hnd-say">' + (H.crowd ? '<span>BEAT THEM BACK FIRST</span>' : wait ? '<span>' + CABLE_WORDS.heave + '</span>' : (s.kind === 'hold' ? '<span>HOLD</span>' : '') + '<kbd>' + inputKeys(INTERACT_KEY) + '</kbd><span>' + words + '</span>') + '</div>'
+    if (s) el.innerHTML = '<div class="hnd-say">' + (H.crowd ? '<span>BEAT THEM BACK FIRST</span>' : wait ? '<span>' + CABLE_WORDS.heave + '</span>' : s.release ? '<span>' + words + ' OF</span><kbd>' + inputKeys(INTERACT_KEY) + '</kbd>' : (s.kind === 'hold' ? '<span>HOLD</span>' : '') + '<kbd>' + inputKeys(INTERACT_KEY) + '</kbd><span>' + words + '</span>') + '</div>'
       + (s.kind === 'call' ? '' : s.kind === 'hold' ? '<div class="hnd-bar"><em></em></div>' : '<div class="hnd-bar"><i class="hnd-mark"></i><i class="hnd-core"></i><b></b></div>');
     H.needle = el.querySelector('b'); H.markEl = el.querySelector('.hnd-mark'); H.coreEl = el.querySelector('.hnd-core'); H.fillEl = el.querySelector('em');
     el.classList.toggle('crowd', !!H.crowd); el.classList.toggle('call', !!s && s.kind === 'call'); el.classList.toggle('wait', wait);

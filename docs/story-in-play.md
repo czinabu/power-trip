@@ -1,9 +1,9 @@
 # Telling a story in play
 
-How the Mandalorian's campaign is told with the player's hands on it, and the pieces it leaves behind for the next hero's.
-The words, times and places are all in `src/data/`; each file's head says what its fields mean.
+How the Mandalorian's and the Jedi's campaigns are told with the player's hands on them, and the pieces they leave behind for the
+next hero's. The words, times and places are all in `src/data/`; each file's head says what its fields mean.
 
-## The shape of it
+## The Mandalorian's
 
 One boy, one sound. Rook bangs **three knocks** on whatever is nearest, always at the same beat (`data/rook.js KNOCK`), and
 draws **one crooked arrow**. Everything below is those two things again.
@@ -18,6 +18,25 @@ draws **one crooked arrow**. Everything below is those two things again.
 
 His bucket hangs on the hero's belt from the loss to the way home (`game/keepsake.js`), in the fights, the covert and the scenes.
 
+## The Jedi's
+
+One friend, one count. Ilsa Venn cuts **one, two, wait, three**, always at the same beat (`data/ilsa.js`), and tells you that you drop
+your guard when you are tired. Everything below is those two things again, and the names of three children.
+
+| Part | Where in the story | What the player does | Files |
+| --- | --- | --- | --- |
+| Her count | the lesson in the dojo, then the duel in the vault | learns it with the numbers called, and has nothing but the beat to know her by when she wears a mask | `game/her-run.js`, `data/ilsa.js` |
+| Someone to lose | the temple steps (`siege`) | holds the first wave beside her; she leaves the third of a big one to you, and goes to a gate alone | `game/steps.js`, `world/pilgrim-gate.js`, `data/temple-steps.js` |
+| The names | the end of `archive`, before the choice | kneels over the open Ledger and turns two leaves of it: Pell, Joss, and Ilsa is the first one in it | `game/pages.js`, `world/ledger-book.js`, `data/pages.js` |
+| The names come back | `lothal`, `chains` | follows a tune to a cell and calls her by her name; tells a boy who says he is Fourteen who he is | `game/roll-call.js`, `audio/hum.js`, `data/roll-call.js` |
+| The loss in your hands | the end of `mustafar` | holds up a door that only shuts from Vael's side, until he asks for it to be let go | `game/last-ship.js`, `world/last-door.js`, `fx/haze.js`, `data/last-ship.js` |
+| The choice | the end of `chase` | stands over her with the blade lit: a press strikes, F held puts it out and leaves a hand where it was | `game/dock.js`, `ui/two-ways.js`, `data/dock.js` |
+| The fight that turns on it | the third phase of Vexis | uses the opening Ilsa's count makes, or General Kast's if she is dead | `game/friend-opens.js`, `data/friend-opens.js` |
+| The morning | after the last blow, a year on | walks in with her practice blade and does one, two, wait, three with her; or gives the count to a class she isn't in | `game/dawn.js`, `data/dawn.js` |
+
+Vael fights beside you through `mustafar` (`data/missions-jedi.js`: the campaign's own copy of a mission, so the Missions page keeps
+the plain one).
+
 ## Pieces to build with
 
 - **Beats** (`game/beats.js`): a list of `{ who, say }`, `{ for }`, `shot`, `act`, `ask`, laid out on a clock. `stepBeats` gives you
@@ -26,6 +45,17 @@ His bucket hangs on the hero's belt from the loss to the way home (`game/keepsak
   half of the HUD is down, and the lens is yours. Always one that lets go by itself in the end.
 - **F, held** (`game/handwork.js`, kind `hold`): the work goes as far as the player holds it and runs back when they let go.
   `workFill(id)` is how far, so the thing on screen moves with their hand and not after it. `own: true` is work on this screen alone.
+- **A scene in your hands** (`game/in-hand.js`): `sceneBook(id, make)` says what it is in one place (beats, lenses, where everybody stands,
+  what each `act` does) and `playInHand(id)` plays it on every screen. A beat can `ask` for a press or a hold, or `wait` for as long as
+  you say. The book, the door, the dock, Pell and the morning are all one of these. `then` holds what comes after each answer.
+- **An answer given with the hands** (`ui/two-ways.js`, `sceneChoice` and `askInScene` in `game/campaign.js`): a story choice made in the
+  scene instead of on a card. A party still votes on its cards, over the same picture, and the host's hands do what they said.
+- **A scene before a choice's card** (`BEFORE_CHOICE` in `game/campaign.js`) and **before a prize is taken** (`BEFORE_TAKE` in `game/endings.js`).
+- **Somebody from the story, in the fight** (`allies/company.js`): `bringMate(def, x, z, yaw)` and `sendOff(name)`. `hand` on them is yours to
+  steer them with, and a guest sees them like any squadmate. `heroCut(mate, i, dir)` makes one swing.
+- **One word to every screen** (`game/story-wire.js`): `tell(key, value)` from the host, `onTold(key, fn)` on a guest, `follows()` for whether
+  this screen is one.
+- **On their knees** (`game/kneeling.js`), for a figure of the cast rather than a hero.
 - **A word with somebody** (`game/word.js`): a few seconds of beats on the spot, with lenses of their own and your hands in the middle of
   it (`told` on a stop in `data/missions-finding.js`). Everything is placed in the spot's own frame: him, up to four players, every lens.
 - **Seeing out of a helmet** (`ui/helm-view.js`): the T of a visor, or two ragged holes in a bucket. `rookUnseen(true)` while the lens
@@ -59,6 +89,9 @@ His bucket hangs on the hero's belt from the loss to the way home (`game/keepsak
   (`game/glance.js`) only turns the view in the CINEMATIC style. The grab, the talks with Rook and all six marks bring their own.
 - **The hero says little, and answers something.** Every line at the end answers one from the day he was found or taken.
 - **A choice changes a thing on the field**, not only a line: freeing the smiths opens the Magistrate's armour a phase sooner.
+- **F belongs to the scene.** While the hands are full nothing else near by answers it: no squadmate to talk to, no stones to raise
+  (`onInteract`'s third argument, `game/interact.js`).
+- **A question can wait for ever; nothing else does.** The dock stands until it is answered, and F goes as far as the question.
 - **Every screen plays all of it.** The host sends a part, a clock and what the hands are doing; each screen draws the rest and stands its
   own hero in a place of their own. Anybody can go to Rook. A host who leaves, or goes quiet, hands the rest of it over.
 
@@ -66,6 +99,7 @@ His bucket hangs on the hero's belt from the loss to the way home (`game/keepsak
 
 - `npm run smoke:rook` plays every part alone (`ONLY=night,loss,arrow,throne,home` for some of them).
 - `npm run smoke:coop-rook` plays them as two, with the host leaving in the middle of the ending as well.
+- `npm run smoke:ilsa` and `npm run smoke:coop-ilsa` are the same for the Jedi's (`ONLY=steps,pages,ship,dock,pell,joss,friend,dawn`).
 - `npm run smoke:closes` checks that every line of every chapter's close is said once, and that a find comes before what the chapter
   hands over. `SHOW=1` prints a whole story in order: the quickest way to read one.
 

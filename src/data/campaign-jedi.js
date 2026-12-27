@@ -22,12 +22,16 @@ const VAEL = 'MASTER VAEL', ILSA = 'ILSA VENN', KAST = 'GENERAL KAST', TARN = 'T
   DACE = 'CAPTAIN DACE', MANDO = 'THE MANDALORIAN', HERO = 'YOU';
 const say = (who, line) => ({ who, say: line });
 const rival = (who, line) => ({ who, say: line, rival: true });
-const VAEL_FIGHTS = { name: VAEL, role: 'jedi', hero: 'jedi', cast: VAEL, stance: 'soresu', blade: 0x4a86ff, model: 'acolyte', color: 0xd2c4a2, eye: 0x4a86ff, cloth: 0x3b2a1e };
+export const VAEL_FIGHTS = { name: VAEL, role: 'jedi', hero: 'jedi', cast: VAEL, stance: 'soresu', blade: 0x4a86ff, model: 'acolyte', color: 0xd2c4a2, eye: 0x4a86ff, cloth: 0x3b2a1e };
+// Ilsa, for the one fight you have beside her (data/temple-steps.js): quick, and never still
+export const ILSA_FIGHTS = { name: ILSA, role: 'jedi', hero: 'jedi', cast: ILSA, stance: 'ataru', blade: 0x59a8ff, model: 'acolyte', color: 0xb9a888, eye: 0x59a8ff, cloth: 0x2a2320 };
+// and Rhenna Kast, for the one blow she has left (data/friend-opens.js)
+export const KAST_FIGHTS = { name: KAST, role: 'jedi', hero: 'jedi', cast: KAST, stance: 'makashi', blade: 0x5ad2ff, model: 'acolyte', color: 0x6b6c72, eye: 0x5ad2ff, cloth: 0x4a4b50 };
 const INQ = { foe: 'acolyte', name: 'THE INQUISITOR', tint: 0xa01a22, scale: 1.09 };   // (data/cutscenes.js INQ.jedi)
 
 export const JEDI_ACTS = [
   { title: 'THE FALL OF JEDHA',
-    open: 'The temple has kept the Ledger of Names for twenty years. Tonight the Empire comes for it, and someone has opened the gate.' },
+    open: 'The temple has kept the Ledger of Names for twenty years. Tonight the Empire comes for it, and it knows exactly where to look.' },
   { title: 'THE SCATTERED MASTERS',
     open: { by: 'ledger',
       saved: 'The Ledger knows where the last masters went: Sera Quill to the Inquisitors\' prison moon, Tessaril, Rhenna Kast to the trenches of Hoth. Find them before Vexis reads it too.',
@@ -62,28 +66,30 @@ export const JEDI_CHAPTERS = {
            [HERO, 'Vexis is a story Master Vael tells to keep us in the dojo.'],
            [ILSA, 'Is he? Then ask Vael why the Order hides, while the Empire hunts children in the open. Ask him why he never answers.']] },
     opening: { lines: [[VAEL, 'One more round, then bed. Both of you.']] },
-    says: ['Training blades, first to yield. Ilsa is faster than you and knows it. Block her chain, then answer when she overreaches.'],
+    says: ['Training blades, first to yield. Ilsa is faster than you and knows it. She likes to wait before the third cut. Turn that one aside, then answer.'],
     lines: {
       duel: [rival(ILSA, 'Guard up. You always drop it when you are tired.')],
       clear: [say(ILSA, 'Fine. That one is yours. Do not get used to it.'),
               say(VAEL, 'Enough for tonight, both of you. Ilsa, a word.'),
               say(ILSA, 'Not tonight, Master. I have somewhere to be.')] } },
   siege: {
-    brief: ['They are already on the pilgrim road. Somebody let them in.',
-            'We hold the steps together, Knight. Then I will find out who. Do not go looking for them yourself.'],
-    // Vael fights beside you on the steps (a melee squadmate: data/allies.js SQUAD.roles.jedi; his look: data/saber-cast.js)
-    guests: [VAEL_FIGHTS],   // (a Jedi as yours is: data/hero-allies.js)
+    brief: ['They are on the pilgrim road, and the gate will not hold them all night.', 'Ilsa is on the steps already. Go and stand with her.'],
+    arena: { pilgrimGate: true },   // (world/pilgrim-gate.js: the old way in from the city, shut for now)
+    // Vael and Ilsa fight beside you on the steps (melee squadmates: data/allies.js SQUAD.roles.jedi; Jedi as yours is: data/hero-allies.js).
+    // What she does there, and where she goes: game/steps.js, data/temple-steps.js
+    guests: [ILSA_FIGHTS, VAEL_FIGHTS],
     talk: { where: 'THE TEMPLE STEPS, BEFORE DAWN',
-      lines: [[VAEL, 'The pilgrim gate is open. Nobody on watch opened it by mistake.'],
-           [HERO, 'Ilsa had the watch.'],
-           [VAEL, 'I know.']] },
-    opening: { lines: [[VAEL, 'Listen. That is the sound of a thousand years ending, unless you stand in its way.'],
-              [VAEL, 'Hold the steps with me, Knight. When they break, I will find out who opened that gate. Do not go looking for her yourself.']] },
+      lines: [[HERO, 'You said you had somewhere to be.'],
+           [ILSA, 'I am here, am I not? Guard up, this time.'],
+           [VAEL, 'The gate is barred. They will come over the walls until they think of something better.']] },
+    opening: { lines: [[VAEL, 'Listen. That is the sound of a thousand years ending, unless somebody stands in its way.'],
+              [ILSA, 'Three somebodies. I will take your left. You always leave it open.']] },
     lines: {
       wave: [
-        ['They came up the pilgrim road. Nobody stopped them at the gate. Meet them on the steps.'],
-        ['Heavier troops behind the first line. Do not let them reach the doors.', 'The archivists are carrying out the Ledger\'s vault. Keep the steps clear.'] ],
-      clear: ['The steps are ours, for now.', 'Smoke over the east wing. The archive is burning, and the Ledger is still inside.'] },
+        ['Over the wall. Meet them on the steps.'],
+        null ],   // (the gate says it: game/steps.js)
+      clear: ['The bar on that gate was lifted from the inside.', say(HERO, 'Then they got to her. We have to look for her.'),
+              'There is smoke over the east wing. The archive is burning, and the Ledger is under it. Come.'] },
     // the walk from the steps into the temple, and through it to the archive (chapter 2 opens at its south doors)
     doorway: { label: 'INTO THE TEMPLE', to: 'WALK TO THE TEMPLE DOORS', through: 'GO THROUGH TO THE ARCHIVE',
       open: [[VAEL, 'Open them. The archive is through the east hall. Stay close to me, and breathe through your sleeve.']] } },
@@ -93,21 +99,25 @@ export const JEDI_CHAPTERS = {
     brief: ['The archive is burning. The Ledger of Names is in the vault below it.',
             'Twenty years of hidden children, written down in one place. Get the archivists out, then get to the vault before anyone else does.'],
     opening: { lines: [[VAEL, 'The archive is burning, and the Ledger of Names is in the vault beneath it. Twenty years of hidden children.'],
-                       [VAEL, 'That Inquisitor knows the way down. Get the archivists out, and get to the vault first.']],
+                       [HERO, 'And Ilsa?'],
+                       [VAEL, 'If she can walk, she will be on her way to that vault. Get there first.']],
                rival: { ...INQ, line: ['THE INQUISITOR', 'Walk them out if you like, Knight. I already know the way down.'] } },
-    escapeLines: [[ILSA, 'Do not look at me like that. Somebody had to stop hiding.'], [VAEL, 'Ilsa. No.']],
+    // nothing gives her away here but how she fights: one, two, and wait for it (game/her-run.js)
+    escapeLines: [[HERO, 'He sent you to the gate.'], [ILSA, 'And I opened it. Do not look at me like that. Somebody had to stop hiding.'], [VEXIS, 'Leave the book, Seven. Come home.']],   // (his voice, out of her own comm: she hasn't had a name with him either)
     lines: {
-      chapter: ['Get to the doors. The archivists are behind them.', rival('THE INQUISITOR', 'You still lean left when you parry. I always told you so.')],
-      duel: [rival('THE INQUISITOR', 'You should not have followed me down here.'), 'It knows how you fight. It knows the vault. I do not like what that means.'],
+      chapter: ['Get to the doors. The archivists are behind them.'],
+      duel: [rival('THE INQUISITOR', 'You should not have followed me down here.')],
       escape: ['Let her go. Knight, let her go. The Ledger is still there. Take it, and get out.'],
       clear: ['The archivists are out. The archive is not, and the Ledger is in your hands.',
-              'She knew every parry you have. Then learn one she has never seen: Makashi, the duellist\'s form. You will want it when she comes again.'] } },
+              'She knows every parry you have. Then learn one she has never seen: Makashi, the duellist\'s form. You will want it when she comes again.'] } },
   refuge: {
+    called: ILSA,   // (you know who it is by now, so the duel says so)
     brief: { by: 'ledger',
       saved: ['The younglings reached the refuge. So did Ilsa, and she has seen the Ledger in your hands.', 'The last transport is still loading. Hold the ramp. If she comes for it, meet her.'],
       burned: ['The younglings reached the refuge. So did Ilsa, and the ash of the Ledger did not slow her down.', 'The last transport is still loading. Hold the ramp. If she comes, meet her.'] },
     opening: { lines: [[VAEL, 'The last transport. Every youngling aboard it is a promise this temple made.'],
-              [VAEL, 'She was my student too. I should have seen it.']] },
+              [HERO, { by: 'ledger', saved: 'I know three of their names now.', burned: 'I burned the book. I kept three.' }],   // (Ilsa, Pell and Joss: data/pages.js, data/roll-call.js)
+              [VAEL, 'Ilsa was my student too. I should have seen it.']] },
     escapeLines: [['ILSA VENN', 'Not today. I have seen which way the transport went.']],
     says: [null, null, 'Ilsa has come for you, not the refuge. Read the blade, not the face. She was always faster than you. She was never calmer.'],
     lines: {
@@ -208,18 +218,18 @@ export const JEDI_CHAPTERS = {
               'And in the wreck, a holocron the crew had stolen: Captain Aurel Dace, who held a cruiser\'s bridge against boarders. Shien, Form V\'s other road: a reverse grip that sends every bolt home.',
               say(MANDO, 'Mustafar, then. Our roads split here, Jedi. If you find any of ours there, send them home.')] } },
   mustafar: {
-    title: 'THE EMBER ACADEMY', world: 'MUSTAFAR, VEXIS\'S ACADEMY', mission: 'academy',   // (the forge's own mission is the Missions list's)
+    title: 'THE EMBER ACADEMY', world: 'MUSTAFAR, VEXIS\'S ACADEMY', mission: 'academy-vael',   // (data/missions-jedi.js: the last ship at the end of it)
     brief: ['It is not only a forge. Vexis trains the children he has taken here: an academy, built around the fire.',
             'I am coming with you this time. Whatever he is making of them, I made him first, and I will see it with my own eyes.'],
     opening: { lines: [[VAEL, 'Feel that heat. He teaches them in that.'],
               [VAEL, 'And something else. He knows we are here.']] },
-    // ...and he means it: blade out beside you till he goes. `aide`: a hand in the fight, not one of your squad (allies/squad.js)
+    // ...and he means it: blade out beside you to the last door (game/last-ship.js). `aide`: a hand in the fight, not one of your squad (allies/squad.js)
     guests: [{ ...VAEL_FIGHTS, role: 'elder', aide: true }],
-    leaves: { who: VAEL, at: 3 },   // (after Vexis, while you face the overseer: nobody is on set when Kast's voice comes up)
     lines: {
       chapter: ['The academy is guarded by its own overseers. Do not let the heat drive you into the channels.', rival(VEXIS, 'Oren. You came yourself. I knew the children would bring you.')],
-      duel: ['Knight, finish the overseer. I am going after him. I should have dealt with him years ago.', rival(VEXIS, 'Come then, old man. I have kept a place for you.')],
-      clear: [say(KAST, 'Knight, this is Kast. The children are on our ships. Vael is not. Vexis took him: the academy was a lure, and Vael was the catch.'),
+      duel: [rival(VEXIS, 'Take your time, old man. I have kept a place for you.')],
+      clear: [say(KAST, 'Knight, this is Kast. I have your ship. Every child is on it, and he is not.'),
+              say(KAST, 'Vexis has taken him alive. The academy was a lure, and Vael was the catch.'),
               say(KAST, 'Sit with what you have learned. You will need all of it now.')] } },
 
   // ---------------- ACT III: THE SEVENTH BLADE ----------------
@@ -236,7 +246,9 @@ export const JEDI_CHAPTERS = {
            'Her ship is clamped down. Nowhere left to run. Beat her, Knight. Then we will see.'],
     lines: {
       duel: [rival(ILSA, 'He has Vael. Do you understand? If I go back with nothing, he kills him.'), 'She is not lying. Do not let that stop you. Stop her.'],
-      clear: ['She is down. Her saber is out of reach.', say(ILSA, 'Go on. He taught me that the Order always finishes it. Prove him right.')] } },
+      clear: { by: 'ilsa',
+        spared: [say(ILSA, 'He will kill Vael for this.'), say(HERO, 'Then help me get there first.')],
+        struck: ['The refuge is safe tonight. Nobody there will ever ask you what it cost.'] } } },
   return: {
     voice: JEDI_VOICE_LATE,
     brief: { by: 'ilsa',
@@ -290,7 +302,7 @@ export const JEDI_CHAPTERS = {
            'The children are running for the gate. Hold the floor until the last one is past you. Vael is with them. He will not let one fall behind.',
            'His Grand Inquisitor. Every hunter who came for the children answered to it. It answers to you now.'],
     lines: {
-      duel: [rival('THE GRAND INQUISITOR', 'Every name in that Ledger was mine to collect.'), say(VAEL, 'Go. I have the children.')],
+      duel: [rival('THE GRAND INQUISITOR', 'Every name in that Ledger was mine to collect.'), say(HERO, 'You only ever gave them numbers.'), say(VAEL, 'Go. I have the children.')],
       clear: [say(VAEL, 'I am free, and they are out. Now there is only my old apprentice.'), 'Vexis is on his feet. He is coming down off that throne.'] } },
   exegol: {
     voice: JEDI_VOICE_LATE,
@@ -317,7 +329,7 @@ export const JEDI_CHAPTERS = {
    it's asked (a save from before it was). `who` says it (the chapter's voice if not). */
 export const JEDI_CHOICES = [
   { id: 'ledger', after: 'archive', default: 'saved', title: 'THE LEDGER OF NAMES',
-    lines: ['Ilsa ran when the vault roof came down. The Ledger of Names is in your hands, and it is already burning at the edges.',
+    lines: ['Twenty years of names, and it is already burning at the edges.',
             'If we carry it out, it can be taken from us. If we burn it, nobody finds those children ever again. Not Vexis. Not us.'],
     options: [
       { key: 'saved', label: 'CARRY IT OUT', line: 'It shows you where the masters are. Vexis can still take it.' },
@@ -354,10 +366,10 @@ export const JEDI_ENDINGS = {
             LEDGER_LINE, GATE_LINE] },
   'struck-vael': { title: 'WHAT IS LEFT', world: 'JEDHA, ONE YEAR LATER',
     lines: ['Vael took Vexis away on the night of Exegol, and has not come back. Kast says he is trying to save one student, since he could not save the other.',
-            'You lead what is left of the Order now. The younglings ask about Ilsa. You have not found the words yet.',
+            'You lead what is left of the Order now. The younglings asked about Ilsa. You told them whose blade it was, and what the wait is for.',
             LEDGER_LINE, GATE_LINE] },
-  'struck-ended': { title: 'THE SEVENTH BLADE', world: 'EXEGOL, ONE YEAR LATER',
-    lines: ['You won. Vexis is dead, and so is Ilsa, and the Order has a champion who does not hesitate.',
+  'struck-ended': { title: 'THE SEVENTH BLADE', world: 'JEDHA, ONE YEAR LATER',
+    lines: ['You won. Vexis is dead, and so is Ilsa, and everything she knew about a blade is yours to teach.',
             'Vael watches you train the younglings and says nothing. He said nothing once before, too.',
             LEDGER_LINE, GATE_LINE] },
 };

@@ -102,6 +102,7 @@ export const MISSION_MEDALS = {
   // the campaign's own tellings of a mission (data/missions.js, at its end)
   'strike-exegol': { bonus: 'squad' },
   'chains-alone': { bonus: 'duel' },
+  'academy-vael': { bonus: 'escort' },
   meltworks:     { bonus: 'slice' },
   'iron-road':   { bonus: 'chase' },
 };
@@ -140,6 +141,7 @@ export const PAR = {
   front: 200,                     // three stretches, three lines each, their pushes and the charge
   ride: { narrows: 58, skiff: 62, courier: 55 },   // a leg of the speeder chase (data/speeder.js): the road goes by at its own speed
   walker: 80,                     // the walker takedown: three legs tangled, the neck charge, the fall
+  lastship: 40,                   // the run to the last ship, and the door (data/last-ship.js)
   snatch: 45,                     // the day it took Rook (data/rook-taken.js): it takes as long as it takes
   round: 15,
   min: 60,
@@ -166,6 +168,7 @@ function objCost(o, def, S){
     case 'walker': return PAR.walker;
     case 'front': return FRONTS[o.map].par || PAR.front;
     case 'snatch': return PAR.snatch;
+    case 'lastship': return PAR.lastship;
     case 'ride': return PAR.ride[o.leg];
   }
   return 30;

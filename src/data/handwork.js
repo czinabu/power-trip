@@ -46,6 +46,18 @@ export const HAND_WORDS = {
   knockgate: { jedi: 'KNOCK', mando: 'KNOCK', trooper: 'KNOCK' },
   kneel: { jedi: 'KNEEL', mando: 'KNEEL', trooper: 'KNEEL' },   // (the day you bring him home: data/homecoming.js)
   helmoff: { jedi: 'LIFT IT OFF', mando: 'LIFT IT OFF', trooper: 'LIFT IT OFF' },
+  page: { jedi: 'TURN THE PAGE', mando: 'TURN THE PAGE', trooper: 'TURN THE PAGE' },   // (the Jedi's story, by its own hands: data/pages.js, data/last-ship.js, data/dock.js, data/dawn.js)
+  front: { jedi: 'BACK TO THE FIRST PAGE', mando: 'BACK TO THE FIRST PAGE', trooper: 'BACK TO THE FIRST PAGE' },
+  holdup: { jedi: 'HOLD THE DOOR', mando: 'HOLD THE DOOR', trooper: 'HOLD THE DOOR' },
+  letgo: { jedi: 'LET GO', mando: 'LET GO', trooper: 'LET GO' },
+  hers: { jedi: 'GIVE IT BACK TO HER', mando: 'GIVE IT BACK TO HER', trooper: 'GIVE IT BACK TO HER' },   // (Ilsa's practice blade, and her run with it)
+  class: { jedi: 'TAKE THE CLASS', mando: 'TAKE THE CLASS', trooper: 'TAKE THE CLASS' },
+  one: { jedi: 'ONE', mando: 'ONE', trooper: 'ONE' },
+  two: { jedi: 'TWO', mando: 'TWO', trooper: 'TWO' },
+  three: { jedi: 'THREE', mando: 'THREE', trooper: 'THREE' },
+  lower: { jedi: 'LOWER THE BLADE', mando: 'LOWER THE BLADE', trooper: 'LOWER THE BLADE' },
+  hername: { jedi: 'CALL HER NAME', mando: 'CALL HER NAME', trooper: 'CALL HER NAME' },   // (the names in the Ledger: data/roll-call.js)
+  hisname: { jedi: 'CALL HIS NAME', mando: 'CALL HIS NAME', trooper: 'CALL HIS NAME' },
   helmon: { jedi: 'PUT IT ON HIM', mando: 'PUT IT ON HIM', trooper: 'PUT IT ON HIM' },
 };
 

@@ -3,6 +3,7 @@
    paint it): a black furnace fed by a fall of lava, six iron ribs meeting over it, machines with fire behind their grilles,
    organ-pipe basalt round the floor with the lava coming down through it. */
 
+import { inBay } from '../last-door.js';
 import * as THREE from 'three';
 import { remodelKit } from '../remodel-kit.js';
 import { roundBlock, archPanel, archFrame, turned, pennon, rng } from '../shapes.js';
@@ -80,7 +81,8 @@ export function remodelForgeworks(group, at, T){
     for (let j = 0; j < 9; j++){
       const row = Math.floor(j / 3), d = (H + 5.5 + row * 4.4) * k + R() * 1.6, b = a + ((j % 3) - 1 + (row % 2) * 0.5) * 0.075, r = 1.9 + R() * 0.7, h = (3.5 + row * 6 + R() * 5 + 5 * Math.sin(i * 1.7) ** 2) * (fall ? 0.72 : 1);
       if (fall && row < 2 && Math.abs(b - a) < 0.09) continue;   // (a gap for the lava to come down)
-      far(new THREE.CylinderGeometry(r, r * 1.04, h, 6).rotateY(R() * 0.5).rotateX((R() - 0.5) * 0.05).translate(Math.cos(b) * d, h / 2 - 0.4, Math.sin(b) * d), (i + j) % 3 ? rock : rockD);
+      const ry = R() * 0.5, rx = (R() - 0.5) * 0.05; if (inBay(Math.cos(b) * d, Math.sin(b) * d, r)) continue;
+      far(new THREE.CylinderGeometry(r, r * 1.04, h, 6).rotateY(ry).rotateX(rx).translate(Math.cos(b) * d, h / 2 - 0.4, Math.sin(b) * d), (i + j) % 3 ? rock : rockD);
     }
     if (fall){ const d = (H + 10.5) * k, F = (w, h, out, m) => far(new THREE.PlaneGeometry(w, h, 1, 1).translate(0, h / 2 - 0.3, out).rotateY(Math.atan2(-Math.cos(a), -Math.sin(a))).translate(Math.cos(a) * d, 0, Math.sin(a) * d), m, flat);
       F(3.4, 10, 0, molten); F(1.2, 10, 0.1, hot); far(new THREE.CircleGeometry(3.4, 16).rotateX(-PI / 2).translate(Math.cos(a) * (d - 3), 0.06, Math.sin(a) * (d - 3)), molten, flat); K.pool(Math.cos(a) * (H - 1), Math.sin(a) * (H - 1), 5, pal.molten, 0.24); }

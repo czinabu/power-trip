@@ -1527,6 +1527,7 @@ export const SHIP_WORLDS = {
 };
 
 export function themeFor(L){
+  if (L.theme) return L.theme;   // (a place the story comes back to, on another day: data/dawn.js)
   if (ZONE_WORLDS[L.layout]) return ZONE_WORLDS[L.layout];
   if (SHIP_WORLDS[L.layout]) return SHIP_WORLDS[L.layout];
   if (HUB_WORLDS[L.layout]) return HUB_WORLDS[L.layout];

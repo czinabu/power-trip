@@ -1,0 +1,155 @@
+// POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
+// ILSA'S STORY: the parts of the Jedi's story that are about her, and the ones that are in your own hands (game/her-run.js,
+// steps.js, pages.js, last-ship.js, dock.js, friend-opens.js, roll-call.js, dawn.js), played on the BUILT game with the frames
+// stepped by hand and the drawing off (tools/stepped-page.mjs). Each does what it says, each goes on by itself when nobody
+// does anything about it, each can be held past, and none of them leaves anything behind it: the lens, the hero's hands, the
+// calm, a figure, a marker. The words around the chapters are in tools/smoke/closes.mjs.
+// ONLY=steps,dock,… runs just those. Two players: tools/smoke/coop-ilsa.mjs.
+//   npm run build && npm run smoke:ilsa
+
+import { launchSimBrowser } from '../sim-browser.mjs';
+import { steppedPage } from '../stepped-page.mjs';
+
+const install = () => {
+  const { G, player, shared, enemies } = GAME, T = window.T, { P, M, live, step, until, put, hit, need, note } = T;
+  const i = () => M().i, s = () => M().s, o = () => M().o, q = (x) => document.querySelector(x), H = () => GAME.hand.state(), D = () => GAME.dawn.state(), allies = () => GAME.squad.allies, mate = (n) => allies().find(a => a.def.name === n);
+  const ILSA = 'ILSA VENN', VAEL = 'MASTER VAEL', KAST = 'GENERAL KAST';
+  const heard = [], hear = () => { const e = q('#comms.on .cm-say'); if (e && heard.at(-1) !== e.textContent) heard.push(e.textContent); }, tick = (each) => () => { hear(); return each && each(); };
+  const said = (re, why) => need(heard.some(l => re.test(l)), why + ' · heard: ' + heard.slice(-6).join(' / ')), plain = (x) => new RegExp(x.slice(0, 26).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  // the game's own timers on the stepped clock too
+  const timers = new Map(), frame = window.__frame; let tid = 1e6;
+  window.setTimeout = (fn, ms = 0, ...a) => { timers.set(++tid, { at: performance.now() + (+ms || 0), fn, a }); return tid; };
+  window.clearTimeout = (id) => { timers.delete(id); };
+  window.__frame = () => { frame(); for (const [id, t] of [...timers]) if (t.at <= performance.now() && timers.delete(id)) t.fn(...t.a); };
+  const page = () => { for (const p of ['#chapcard.open [data-go]', '#abilitycard.open [data-next]', '#abilitycard.open [data-pick="0"]', '#armory.open [data-go]', '#meditate.open .go', '.mx.pre [data-go]']){ const b = q(p); if (b && b.offsetParent) return b; } return null; };
+  const closing = () => /aftermath|chapterdone/.test(shared.levelPhase), f = () => T.key('f', 'KeyF'), hold = (on) => document.dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { key: 'f', code: 'KeyF', bubbles: true }));
+  // a chapter of hers, from its card (story: what has been chosen by then) to objective n
+  const chapter = (id, n = 0, story = {}) => {
+    hold(false); G.mode = 'play'; G.storyHero = null; G.actTwo = 'lothal'; G.story = { ...story }; GAME.startChapter(GAME.chapters().findIndex(c => c.id === id));
+    let calm = 0; need(until(() => { const b = page(); if (b) b.click(); calm = b || G.cardUp || G.cutscene || G.mission && !M().o ? 0 : calm + 1; return calm > 30; }, 2400), id + ' never began');
+    for (let k = 0; k < 20 && G.mission && i() < n; k++){ const at = i(); if (o()) GAME.skipObjective(); until(() => i() !== at, 200); step(6); }
+    if (G.mission) need(until(() => i() === n && o() && s() && Object.keys(s()).length, 900), id + ' never got to ' + n);
+  };
+  const free = (why) => need(!shared.handsFull && !shared.endCam && !shared.riding && !player.kneel && !player.touch && !H().id, why + ': it still has hold of him');
+  const lines = (beats) => { for (const b of beats) if (b.say) said(plain(b.say), 'never said: ' + b.say); };
+  // through a scene in your hands: what it asks for is done as it is asked (each: in between)
+  const through = (id, why, each) => { const asked = new Set(); need(until(() => H().id !== id, 60 * 90, tick(() => { const b = H().P && H().P.beats[H().i]; if (b && b.ask && GAME.work().at && !asked.has(H().i)){ asked.add(H().i); f(); } return each && each(b); })), why + ': it never ends (' + H().i + ')'); return asked.size; };
+  const past = (id, why) => { step(3, tick()); hold(true); need(until(() => H().id !== id, 100, tick()), why + ': F held, and it goes on'); hold(false); step(3, tick()); };
+
+  window.PLAYS = {
+    // HER RUN, IN THE DOJO: one, two, a wait, three, called as they come, and there is an answer to it
+    run(){
+      T.start('last-lesson', 0); const R = GAME.herRun(); need(until(() => T.foe() && T.foe().state !== 'spawn', 900, tick()), 'she never came'); const e = T.foe(), cuts = []; let k0 = '';
+      need(until(() => R.n >= 1 && R.st !== 'idle', 60 * 40, tick(() => { T.by(e, 3.4); G.yaw = Math.atan2(e.group.position.x - P().x, e.group.position.z - P().z); })), 'she never does it');
+      until(() => R.st === 'idle', 60 * 12, tick(() => { const k = R.st + R.k; if (k !== k0){ k0 = k; if (R.st === 'cut') cuts.push(G.gt); } G.yaw = Math.atan2(e.group.position.x - P().x, e.group.position.z - P().z); player.blockHeld = true; }));
+      player.blockHeld = false; need(cuts.length >= 3, 'three cuts, and there were ' + cuts.length); const [a, b, c] = cuts; note('one, two in ' + (b - a).toFixed(2) + ' s, and the third ' + (c - b).toFixed(2) + ' s after'); need(c - b > (b - a) * 1.25, 'she doesn\'t wait for the third');
+      need(!e.dead, 'she is dead of it'); hit(e, 99999, 0); need(until(() => M().won || i() > 0 || G.mode !== 'play', 60 * 20, tick()), 'beaten, and the lesson goes on'); need(R.st === 'off' || R.st === 'idle', 'her run outlived it');
+    },
+    // THE TEMPLE STEPS: she is beside you, leaves you the third of a big one, and goes in at the gate that opens
+    steps(){
+      chapter('siege'); const X = GAME.steps(); need(until(() => X.st === 'first' && mate(ILSA), 600, tick()), 'it is at ' + X.st); need(mate(ILSA) && mate(VAEL), 'she isn\'t here'); const w0 = G.wave;
+      need(until(() => X.st === 'yours', 60 * 90, tick(() => { T.clear((e) => e === X.big); })), 'she never leaves you one (' + X.st + ')'); step(20, tick()); said(/The third one is yours/, 'she didn\'t say so'); const e = X.big; hit(e, 20, 0); need(until(() => e.dead, 30, tick()), 'yours, and one blow won\'t do it');
+      need(until(() => X.st === 'pass' || X.st === 'quiet', 60 * 40, tick(() => { T.clear(); })), 'nobody sends her to the gate (' + X.st + ')'); need(until(() => !mate(ILSA), 60 * 30, tick()), 'she never goes in'); need(X.gate < 1 || X.st === 'opening', 'it was open before she got there');
+      need(until(() => X.st === 'second', 60 * 20, tick()), 'the gate never opened (' + X.st + ')'); need(until(() => G.wave > w0, 60 * 12, tick()), 'and nobody came through it'); until(() => closing(), 60 * 100, tick(() => { T.clear(); })); need(closing(), 'the steps are never held'); need(!mate(ILSA), 'she came back'); said(/The gate\. Ilsa!/, 'nobody said a word about it');
+    },
+    // …and with her on the ground when it is her turn, it all goes on without her
+    without(){
+      chapter('siege'); const X = GAME.steps(); need(until(() => { const a = mate(ILSA); if (a){ a.hp = 0; a.state = 'down'; a.t = 999; } T.clear(); return closing(); }, 60 * 200, tick()), 'she fell, and it waits for her for ever (' + X.st + ')');
+    },
+    // THE NAMES: open in front of you before anybody asks, and the card after
+    pages(){
+      for (const how of ['hands', 'past']){
+        chapter('archive'); for (let k = 0; k < 60 && shared.levelPhase === 'mission'; k++){ if (o()) GAME.skipObjective(); step(40, tick()); }
+        need(until(() => H().id === 'pages', 60 * 40, tick()), 'the book was never opened'); need(!q('#chapcard.open'), 'the card is up already'); need(shared.handsFull && shared.endCam, 'you aren\'t down there with it');
+        if (how === 'hands'){ need(through('pages', 'the book') === 2, 'two leaves to turn'); lines(GAME.hand.book.pages ? [{ say: 'They are only children.' }, { say: 'Ilsa is the first one in it.' }, { say: 'I found her on the pilgrim steps.' }] : []); } else past('pages', 'the book');
+        need(until(() => q('#chapcard.open'), 60 * 12, tick()), 'and nobody asks you about it'); need(!player.kneel && !shared.handsFull, 'he is still knelt over it'); G.mode = 'play';
+      }
+    },
+    // THE LAST SHIP: the door is on you, you hold it until he has said it, and let it go
+    ship(){
+      chapter('mustafar', 0); const n = M().def.objectives.length - 1; need(M().def.objectives[n].kind === 'lastship', 'the chapter ends in ' + M().def.objectives[n].kind);
+      const run = () => { for (let k = 0; k < 20 && i() < n; k++){ const at = i(); if (o()) GAME.skipObjective(); until(() => i() !== at, 200); step(6); } need(until(() => H().id === 'door', 60 * 60, tick(() => { T.walk(4.5, 33, 7, 1); })), 'you never got to it'); };
+      run(); let low = 9; const V = 'MASTER VAEL'; through('door', 'the door', (b) => { hold(!(b && b.wait === 'let') && !!(b && b.wait)); }); hold(false); said(/It only shuts from this side/, 'he didn\'t say it'); said(/Let go/, 'he didn\'t ask you to'); step(5, tick()); free('the door shut'); need(!mate(V), 'he is out here with you');
+      need(until(() => M().won || closing(), 60 * 30, tick()), 'and the chapter goes on');
+      chapter('mustafar', 0); run(); past('door', 'the door'); free('past it'); need(until(() => M().won || closing(), 60 * 30, tick()), 'past it, and the chapter goes on');
+    },
+    // THE DOCK: what you do is the answer
+    dock(){
+      const down = () => { chapter('chase', 0); const n = M().def.objectives.length - 1; for (let k = 0; k < 20 && i() < n; k++){ const at = i(); if (o()) GAME.skipObjective(); until(() => i() !== at, 200); step(6); } need(until(() => H().id === 'dock', 60 * 60, tick(() => { const e = T.foe(); if (e && e.state !== 'spawn' && e.hp > 1) hit(e, 99999, 0); })), 'she never went to her knees'); need(until(() => { const b = H().P.beats[H().i]; return b && b.wait === 'answer'; }, 60 * 30, tick()), 'nobody asks'); step(75, tick()); };
+      for (const how of ['spare', 'strike']){
+        down(); need(!G.story.ilsa, 'answered before you did anything'); step(60 * 45, tick()); need(H().id === 'dock' && !H().way && !G.story.ilsa, 'nobody did anything, and it is answered');
+        const want = how === 'strike' ? 'struck' : 'spared'; if (how === 'spare'){ hold(true); step(80, tick()); hold(false); } else T.press(3);
+        need(until(() => H().way, 60 * 4, tick()) && H().way === want, how + ', and it is ' + H().way);
+        need(until(() => H().id !== 'dock', 60 * 40, tick()), 'the dock never ends'); step(4, tick()); free('the dock'); need(G.story.ilsa === want, 'and what the run remembers is ' + G.story.ilsa);
+        if (want === 'spared') said(/You dropped your guard/, 'she had nothing to say to that'); need(until(() => closing(), 60 * 40, tick()), 'the chapter never ends'); heard.length = 0;
+      }
+    },
+    // HER NAME: heard before she is seen, and she comes to it. Anybody else's story: a child, and no name
+    pell(){
+      const near = () => put(0.4, -27.4), R = GAME.roll(); chapter('lothal', 3); need(o().prize.name === 'pell' && s().phase === 'take', 'she isn\'t the last one out'); step(60, tick(() => { T.clear(); })); near(); step(120, tick(() => { near(); T.clear(); })); need(s().phase === 'take', 'she came without it');
+      need(until(() => GAME.work().at === 'pell', 60 * 12, tick(() => { near(); T.clear(); })), 'no way to call her'); f(); need(until(() => H().id === 'pell', 60, tick()), 'called, and nothing came of it'); through('pell', 'her name'); said(/Pell Andry, from Garel/, 'you didn\'t say it'); said(/How do you know my name/, 'she didn\'t ask'); said(/wrote it down/, 'you didn\'t tell her');
+      step(4, tick()); free('Pell'); need(s().phase === 'run' && GAME.endings().taken, 'she isn\'t with you (' + s().phase + ')'); need(Math.cos(G.yaw) > 0.9, 'you aren\'t looking the way out');
+      chapter('lothal', 3); need(until(() => H().id === 'pell', 60 * 40, tick(() => { near(); T.clear(); })), 'stood there with her, and you never think of it'); past('pell', 'her name'); need(s().phase === 'run', 'past it, and she stays'); free('past it');
+      T.start('pens', 3); need(until(() => s().phase === 'run', 60 * 12, tick(() => { put(0, -29.6); T.clear(); })), 'not the Jedi\'s story, and she won\'t come'); need(!R.called && !H().id, 'not the Jedi\'s story, and he knows her name');
+    },
+    // HIS NAME: called, or Vael does it. He is gone by the end of it either way
+    joss(){
+      for (const how of ['you', 'vael']){
+        chapter('chains', 1, { ilsa: how === 'you' ? 'spared' : 'struck' }); const R = GAME.roll(); need(until(() => R.joss, 60), 'he isn\'t there'); const hold1 = tick(() => { const at = s() && s().at; if (at) put(at[0], at[1]); T.clear(); });
+        need(until(() => R.joss.seen, 60 * 40, hold1), 'nobody sees him'); if (how === 'you'){ need(until(() => GAME.work().at === 'joss', 60 * 5, tick(() => { put(4.4, -13.4); })), 'no way to call him'); f(); need(until(() => R.st === 2, 60, tick()), 'called, and he sits there'); }
+        else need(until(() => R.st === 2, 60 * 60, hold1), 'nobody calls him, and he sits there for ever'); need(until(() => R.st === 3, 60 * 30, hold1), 'he never gets there'); need(!R.joss, 'he is through the gate, and still here'); said(how === 'you' ? /You are Joss Tarrin/ : /I wrote that name down/, 'nobody said it'); said(/I was not scared/, 'he had nothing to say'); heard.length = 0;
+      }
+      T.start('chains', 1); step(60 * 3); need(!GAME.roll().joss, 'not the Jedi\'s story, and he is there');
+    },
+    // SOMEBODY OPENS HIM UP: Ilsa, or Kast if she is gone
+    friend(){
+      for (const [ilsa, who] of [['spared', ILSA], ['struck', KAST]]){
+        hold(false); G.mode = 'play'; G.storyHero = null; G.actTwo = 'lothal'; G.story = { ilsa }; const list = GAME.chapters(), pos = list.length - 1; G.checkpoint = { idx: list[pos].level, ch: pos, waveTotal: 24, boss: true, bossWaveTotal: 28 }; GAME.startChapter(pos, { retry: true });
+        need(until(() => { const b = page(); if (b) b.click(); return shared.finale && shared.finale.fin && !G.cardUp && !G.cutscene; }, 3000), 'no Vexis'); const e = shared.finale, F = e.fin, W = GAME.friend();
+        for (const p of [2, 3]){ e.hp = Math.min(e.hp, Math.ceil(e.maxHp * F.def.phaseAt[p - 2])); need(until(() => F.phase >= p && !F.sig, 1500, tick()), 'he never got to his ' + p); }
+        let open = 0; need(until(() => { if (F.sig && F.sig.id === 'friend' && F.sig.open) open = 1; return open; }, 60 * 60, tick(() => { T.by(e, 7); })), 'nobody opens him up'); need(W.name === who, 'it was ' + W.name); need(mate(who), 'and nobody is there'); note(who.split(' ')[0].toLowerCase());
+        need(until(() => !F.sig, 60 * 20, tick()), 'he stays open for ever'); G.mode = 'play';
+      }
+    },
+    // A YEAR LATER: in through the gate with her blade, and what comes of it by who is left. Both all the way to the last card
+    dawn(){
+      for (const [ilsa, vexis] of [['spared', 'vael'], ['struck', 'ended']]){
+        end(ilsa, vexis); const A = D().A, S = GAME.dawn.data.scenes[ilsa]; need(shared.placeLayout === 'temple' || shared.pilgrimGate !== undefined || A, 'it is somewhere else'); need(!live().length && !G.spawnQueue.length, 'there is a fight on'); need(!shared.handsFull && !shared.endCam, 'the view was taken off you'); need(D().hilt, 'her blade isn\'t in your hand'); need(q('#homeplace'), 'nothing says when it is');
+        const names = D().C.folk.map(x => x.who); need(names.includes(ilsa === 'spared' ? ILSA : 'SERA QUILL') && names.includes(KAST), 'who is there: ' + names); const m = GAME.calmTarget(); need(m && Math.hypot(m.x - A.x, m.z - A.z) < 4, 'the marker is somewhere else');
+        need(until(() => T.walk(A.x, A.z - 2.6, 6.4, 0.5), 60 * 30, tick()), 'no way to them'); need(until(() => GAME.work().at === 'dawn', 60, tick()), 'nothing to do there'); f(); need(until(() => H().id === 'dawn', 60, tick()), 'and nothing comes of it');
+        const n = through('dawn', 'the class', (b) => { if (b && b.act === 'wait' && b.ask) need(0, 'x'); if (b && b.ask === 'two') need(!player.unlit, 'her blade isn\'t lit'); }); need(n === (ilsa === 'spared' ? 3 : 3), 'three things to do, and there were ' + n); lines(S.beats);
+        if (ilsa === 'spared') need(mate(ILSA), 'she isn\'t there'); else need(!mate(ILSA), 'she is there'); need(until(() => q('#chapcard.open'), 60 * 10, tick()), 'the last card never came'); need(D().st === 4 && shared.endCam, 'the morning is gone from behind it'); need(/YEAR LATER/.test(q('#chapcard').textContent), 'it is another card'); step(60);
+        G.mode = 'menu'; step(3); need(!D().st && !shared.endCam && !shared.handsFull && !G.calm && !q('#homeplace') && !mate(ILSA), 'left, and something of it is still going on'); G.mode = 'play'; heard.length = 0;
+      }
+    },
+    // …and past all of it, or with nobody doing anything
+    dawnpast(){
+      end('spared', 'ended'); step(30, tick()); hold(true); need(until(() => D().st === 3, 100, tick()), 'F held on the way, and you still have to walk'); hold(false); step(20, tick()); past('dawn', 'the class'); need(D().st === 4, 'past it, and it is at ' + D().st); need(until(() => q('#chapcard.open'), 60 * 10), 'no card'); G.mode = 'menu'; step(3); G.mode = 'play';
+      end('struck', 'vael'); need(!D().C.folk.some(x => x.who === VAEL), 'Vael took him away, and he is here'); D().t = 900; need(until(() => D().st === 3, 60, tick()), 'it waits for you for ever'); need(until(() => D().st === 4, 60 * 120, tick()), 'nobody does anything, and it never ends'); need(until(() => q('#chapcard.open'), 60 * 10), 'no card'); G.mode = 'menu'; step(3); G.mode = 'play';
+    },
+  };
+  // the last chapter is won, and this is what the run remembers
+  const end = (ilsa, vexis) => { hold(false); G.mode = 'play'; chapter('exegol', 0, { ilsa, vexis, ledger: 'saved' }); for (const e of [...enemies]) e.dead = true; G.spawnQueue.length = 0; shared.levelPhase = 'bossfight'; GAME.campaignWon(() => {}); need(until(() => D().st > 0, 60 * 6, tick()), 'it never began'); need(until(() => D().st === 2, 60 * 12, tick()), 'the morning never came'); };
+  const away = (r) => { hold(false); GAME.setSandboxMap('room'); GAME.startSandbox(); G.mode = 'play'; step(20); return r; };
+  window.play = async (k) => {
+    heard.length = 0; T.notes.length = 0;
+    try { await PLAYS[k](); } catch(e){ const m = M(); return away({ ok: false, say: e.message + '  ' + JSON.stringify({ i: m.i, o: m.o && m.o.kind, mode: G.mode, ph: shared.levelPhase, hand: [H().id, H().i], dawn: D().st, at: P().toArray().map(v => +v.toFixed(1)), heard: heard.slice(-3) }) }); }
+    away();
+    if (H().id || shared.endCam || shared.handsFull || player.kneel || player.touch || document.body.classList.contains('handsfull')) return { ok: false, say: 'something of it still has hold of him' };
+    if (D().st || G.calm || GAME.roll().joss || GAME.steps().st !== 'off' || q('#homeplace')) return { ok: false, say: 'something of it is still going on' };
+    if (allies().some(a => a.story)) return { ok: false, say: 'somebody followed you out of it' };
+    return { ok: true, say: T.notes.filter(Boolean).join(', ') };
+  };
+};
+const ONLY = process.env.ONLY ? process.env.ONLY.split(',') : null;
+const browser = await launchSimBrowser(), errors = []; let failed = 0, ran = 0;
+const open = async () => { const p = await steppedPage(browser, 'jedi', errors); await p.evaluate(install); return p; };
+const first = await open(), list = (await first.evaluate(() => Object.keys(PLAYS))).filter(k => !ONLY || ONLY.includes(k));
+// two at once, no more: each has a browser page of its own
+await Promise.all([first, list.length > 1 ? open() : null].map(async (p) => { const page = await p; if (!page) return;
+  while (list.length){ const k = list.shift(), t0 = Date.now(), e0 = errors.length, r = await page.evaluate(k => play(k), k), bad = !r.ok || errors.length > e0; ran++; if (bad) failed++;
+    console.log((bad ? 'FAIL ' : 'ok   ') + k.padEnd(9) + r.say + '  [' + ((Date.now() - t0) / 1000).toFixed(1) + ' s]'); if (errors.length > e0) console.log('     ' + [...new Set(errors.slice(e0))].slice(0, 2).join('\n     ').slice(0, 900)); }
+  await page.close(); }));
+await browser.close();
+console.log(failed || !ran ? '\nILSA SMOKE FAILED: ' + failed + ' of ' + ran : '\nher story plays through');
+process.exit(failed || !ran ? 1 : 0);

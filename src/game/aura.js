@@ -7,7 +7,8 @@
 //           aweStep), and the one you catch runs (enemies/rout.js)
 //
 // Co-op: the host's screen runs the foes. A guest who walks at them says so ('dread'), and sees them give ground in the
-// snapshot. The one who stands is the host's own moment: on the others' screens he just falls when he falls.
+// snapshot. The one who stands is the moment of whoever killed him: a guest's is held up by the host, who tells them so with the
+// kill (net/foes.js 'kb') and lets him go when they say ('sfall'). On the others' screens he just falls when he falls.
 
 import { G, enemies, player, shared } from '../state.js';
 import { AURA } from '../data/aura.js';
@@ -15,7 +16,7 @@ import { V3, clamp, rand, dampToward } from '../utils.js';
 import { playerPos } from '../player/helpers.js';
 import { panics } from '../enemies/burning.js';
 import { routed } from '../enemies/rout.js';
-import { severLimbs } from '../enemies/scars.js';
+import { severLimbs, applyCuts } from '../enemies/scars.js';
 import { dropToken } from '../enemies/director.js';
 import { stageCam, lensSees } from '../engine/killcam.js';
 import { groundAt } from '../world/collision.js';
@@ -27,31 +28,41 @@ import { send, on, connected, net } from '../net/session.js';
 import { partnerMate } from '../net/partner.js';
 
 const ST = AURA.still, DR = AURA.dread;
-let S = null, stillAt = -999;   // the one who stands: { e, t, drop, cut }
+let S = null, stillAt = -999;   // the one who stands: { e, t, drop, cut, mask, by: the guest whose kill he is }
 let kills = [], openT = 0, walkT = 0, dreadAt = -999, cryN = 0, told = null;
 export const auraState = () => ({ still: S, open: openT - G.gt, wait: dreadAt + DR.cd - G.gt });   // (tests)
 export function clearAura(){ if (S && S.e) S.e.still = null; S = null; kills = []; openT = walkT = 0; stillAt = dreadAt = -999; }
 
 /* ---------- STILL ---------- */
 // the last of the fight has been killed: does he stand? (own: this hero's own blow, not a squadmate's or a guest's)
-export function standStill(e, tick){
-  const g = e.group, p = playerPos();
-  if (S || tick || G.killCam === false || G.gt - stillAt < ST.cd || G.mode !== 'play' || G.training || !g) return false;
+// by: the co-op guest who killed him, on the host's screen. Whether they can take the moment is theirs to say (stoodHere)
+export function standStill(e, tick, by = null){
+  const g = e.group, mate = by != null ? partnerMate(by) : null, p = by != null ? mate && mate.pos : playerPos();
+  if (!p || S || tick || by == null && G.killCam === false || G.gt - stillAt < ST.cd || G.mode !== 'play' || G.training || !g) return false;
   if (e.t.fly || e.t.beast || e.t.bomber || e.fin || e.finId || e.elite === 'volatile' || e.champion || e.warbringer || e.slump || g.position.y > groundAt(g.position.x, g.position.z, g.position.y + 0.5) + 0.3) return false;
-  if (!player.grounded || player.hp <= 0 || player.downed || shared.handsFull || Math.hypot(g.position.x - p.x, g.position.z - p.z) > ST.near) return false;
-  S = { e, t: 0, drop: 0, cut: null }; stillAt = G.gt;
+  if (by == null && !free() || Math.hypot(g.position.x - p.x, g.position.z - p.z) > ST.near) return false;
+  S = { e, t: 0, drop: 0, cut: null, mask: null, by }; stillAt = G.gt;
   e.still = S; e.fall = null; e.fallYaw = 0; e.crumple = false; e.vel.set(0, 0, 0); g.rotation.x = g.rotation.z = 0;
-  hush(ST.most, 0.2);
+  if (by == null) hush(ST.most, 0.2);
   return true;
 }
+const free = () => player.grounded && player.hp > 0 && !player.downed && !shared.handsFull;
+// a guest: the host is holding up the one this hero has just killed
+export function stoodHere(nid){
+  const e = enemies.find(o => o.net && o.nid === nid);
+  if (!e || S || G.killCam === false || !free()) return send({ t: 'sfall', n: nid });
+  S = { e, t: 0, drop: 0, cut: null, mask: null, by: null }; hush(ST.most, 0.2);
+}
+on('sfall', (m) => { if (net.role === 'host' && S && S.by === m.from && S.e.nid === m.n) fall(); });
 const putAway = () => !!(player.unlit || player.holstered || player.stowed);
 const facing = (f) => { const p = playerPos(), dx = f.x - p.x, dz = f.z - p.z, l = Math.hypot(dx, dz) || 1, y = player.group.rotation.y; return (Math.sin(y) * dx + Math.cos(y) * dz) / l; };
 function fall(){
-  const { e, cut } = S; S = null; if (e.still) e.still = null;
+  const { e, cut, mask, by } = S; S = null; if (e.still) e.still = null;
+  if (e.net){ hush(0); send({ t: 'sfall', n: e.nid }); return; }
   if (!enemies.includes(e) || e.state !== 'ragdoll') return;
-  if (cut) severLimbs(...cut);
+  if (cut) severLimbs(...cut); if (mask) applyCuts(e, ...mask);
   if (!e.defeat){ e.crumple = 'front'; const y = e.group.rotation.y; e.vel.set(Math.sin(y) * 0.6, 0.2, Math.cos(y) * 0.6); }
-  const p = e.group.position; hush(0); puff(V3(p.x, p.y + 0.2, p.z), 0xb9ad9c, 0.9, 0.7, V3(0, 0.6, 0), { delay: 0.45 });
+  const p = e.group.position; if (by == null) hush(0); puff(V3(p.x, p.y + 0.2, p.z), 0xb9ad9c, 0.9, 0.7, V3(0, 0.6, 0), { delay: 0.45 });
 }
 // from in front of the hero, low, with him over the shoulder. false: no room for it
 function picture(k, a, KC){
@@ -68,9 +79,11 @@ function picture(k, a, KC){
 let shotOf = null;
 function stepStill(raw){
   const { e } = S; S.t += raw;
-  if (!enemies.includes(e) || e.state !== 'ragdoll' || G.mode !== 'play' || G.cutscene){ e.still = null; S = null; hush(0); return; }
+  const gone = e.state !== 'ragdoll' && !(e.net && S.t < 0.6);   // (a guest hears of the kill before the snapshot shows it)
+  if (!enemies.includes(e) || gone || G.mode !== 'play' || G.cutscene){ e.still = null; if (S.by == null) hush(0); S = null; return; }
   if (S.drop > 0){ if ((S.drop -= raw) <= 0) fall(); return; }
-  if (enemies.some(o => !o.dead && !o.converted) || S.t > ST.most) return fall();   // (somebody else has come, or you only stood and looked at him)
+  if (enemies.some(o => !o.dead && !o.converted) || S.t > ST.most + (S.by != null ? 0.6 : 0)) return fall();   // (somebody else has come, or you only stood and looked at him)
+  if (S.by != null) return;   // (theirs to walk away from)
   if (S.t < ST.least || player.atkT > 0) return;
   if (facing(e.group.position) > ST.back && !putAway()) return;
   shotOf = e; if (facing(e.group.position) < ST.back) stageCam('still', e, picture);

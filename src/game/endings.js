@@ -114,7 +114,9 @@ function flyShip(dt, host){
   g.rotation.x = -Math.min(0.3, go * 0.14); g.rotation.z = -Math.min(0.2, go * 0.07);
   // in the story the chapter's last words come next: cut to it holding over the field while they are said
   if (t > L.over){
-    if (!E.gone){ E.gone = true; if (host){ for (const e of enemies) removeEnemy(e); enemies.length = 0; G.spawnQueue.length = 0; } }   // (whoever is still down there has lost you)
+    // whoever is still down there has lost you, and so has anyone who turns up after: the chapter's close waits for the fight to be
+    // over (net/foes.js holdPopups), and nobody up here can end it
+    if (host && (enemies.length || G.spawnQueue.length)){ for (const e of enemies) removeEnemy(e); enemies.length = 0; G.spawnQueue.length = 0; }
     const u = t - L.over, [hx, hy, hz] = P.hang || [P.at[0], L.hang, P.at[1] - f * 2]; g.position.set(hx, hy + Math.sin(u * 0.9) * 0.4, hz); g.rotation.x = 0; g.rotation.z = Math.sin(u * 0.6) * 0.03; }
   sh.ramp.rotation.x = -0.36 + clamp((t - 0.4) / 1.4, 0, 1) * 0.3;
   if (E.t < 1.6 && Math.random() < dt * 30) burst(V3(P.at[0] + rand(-4, 4), 0.3, P.at[1] + rand(-5, 5)), 0xcfc0a8, 2, 6, 2, 0.8);

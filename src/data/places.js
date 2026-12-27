@@ -17,7 +17,7 @@ import { HUNT_FINISH } from './bounties.js';
 
 export const PLACES = [
   { id: 'refuge', nm: 'THE HIDDEN REFUGE', missions: ['refuge', 'trial-wall'],
-    name: 'Painted hands', line: 'Every child you got out left a hand on you, in whatever paint there was.' },
+    name: 'Hidden star chart', line: 'The only map to the refuge. The Empire has looked right at it and never known.' },
   { id: 'jedha', nm: 'JEDHA', missions: ['vault', 'gate-wake', 'side:grave-knight'],
     name: 'Gold mend', line: 'Broken, and put back together with gold, the way the temple mends its bowls.' },
   { id: 'mustafar', nm: 'MUSTAFAR', missions: ['academy', 'forge', 'side:forge-rekindled'],

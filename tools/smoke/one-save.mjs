@@ -13,11 +13,12 @@
 //   npm run build && npm run smoke:one-save
 
 import { chromium } from 'playwright';
-import { fileURLToPath, pathToFileURL } from 'url';
+import { fileURLToPath } from 'url';
+import { serveGame } from '../serve-game.mjs';
 import path from 'path';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const url = pathToFileURL(path.join(root, 'dist/index.html')).href;
+const url = await serveGame();
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
 const page = await browser.newPage({ viewport: { width: 960, height: 540 } });
 const errors = [];

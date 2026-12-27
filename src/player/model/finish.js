@@ -1,5 +1,5 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
-// THE FINISH a mastered place leaves on a hero (data/places.js): frost off Hoth, Mustafar's cracks, a refuge's painted hands,
+// THE FINISH a mastered place leaves on a hero (data/places.js): frost off Hoth, Mustafar's cracks, the star chart to a refuge,
 // laid over whatever they wear, in their own colours. Drawn in the hero's resting pose (wear.js vHRest), so it is part of the
 // cloth and the plate and moves with them, under the dust and the soot of the fight.
 //
@@ -54,23 +54,37 @@ const PIC = (span) => `
 function rng(seed){ let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
 // drawn nine times over, so whatever runs off one side comes back on the other
 function tiled(x, S, draw){ for (const dx of [-S, 0, S]) for (const dy of [-S, 0, S]){ x.save(); x.translate(dx, dy); draw(); x.restore(); } }
-function hand(x, r, col, left){
-  x.fillStyle = col; x.strokeStyle = col; x.lineCap = 'round';
-  if (left) x.scale(-1, 1);
-  x.beginPath(); x.ellipse(0, r * 0.1, r * 0.4, r * 0.44, 0, 0, 7); x.fill();
-  x.lineWidth = r * 0.185;
-  for (const [a, l] of [[-0.4, 0.92], [-0.13, 1.08], [0.13, 1.04], [0.4, 0.86]]){ x.beginPath(); x.moveTo(Math.sin(a) * r * 0.42, -Math.cos(a) * r * 0.3 + r * 0.05); x.lineTo(Math.sin(a) * r * l, -Math.cos(a) * r * l + r * 0.05); x.stroke(); }
-  x.lineWidth = r * 0.2; x.beginPath(); x.moveTo(-r * 0.3, r * 0.2); x.lineTo(-r * 0.74, -r * 0.16); x.stroke();
-}
-const HANDS = ['#c8452c', '#e0a22e', '#2f7f9a', '#e8dcc0', '#5d8a3a', '#d97b2b', '#7a4a8c'];
-function paintHands(x, S){
-  const R = rng(77), spots = [];
-  for (let i = 0; i < 400 && spots.length < 15; i++){
-    const s = { x: R() * S, y: R() * S, r: S * (0.062 + R() * 0.032), a: (R() - 0.5) * 2.2, l: R() < 0.5, c: HANDS[spots.length % HANDS.length] };
-    const near = (p, q) => { const d = Math.abs(p - q); return Math.min(d, S - d); };
-    if (spots.every(o => Math.hypot(near(o.x, s.x), near(o.y, s.y)) > (o.r + s.r) * 1.12)) spots.push(s);
-  }
-  for (const s of spots) tiled(x, S, () => { x.translate(s.x, s.y); x.rotate(s.a); hand(x, s.r, s.c, s.l); });
+/* the hidden refuge's star chart, three threads in one picture: red the way there and the star it ends at, green the orbits and
+   the lanes nobody takes any more, blue the stars. HOME is the refuge, set to lie on the chest (and between the shoulders) */
+const CHART = { span: 0.74, home: [0.085, 1.07] };
+function paintChart(x, S){
+  const R = rng(19), m = (v) => v / CHART.span * S, at = (px, py) => [((m(px) % S) + S) % S, ((-m(py) % S) + S) % S], TAU = Math.PI * 2;
+  const near = (p, q) => { const d = Math.abs(p - q); return Math.min(d, S - d); }, far = (a, b) => Math.hypot(near(a[0], b[0]), near(a[1], b[1]));
+  x.fillStyle = '#000'; x.fillRect(0, 0, S, S); x.globalCompositeOperation = 'lighter'; x.lineCap = 'round';
+  const RED = '#f00', GREEN = '#0f0', BLUE = '#00f';
+  const ring = (c, r, w, col, dash) => tiled(x, S, () => { x.strokeStyle = col; x.lineWidth = m(w); x.setLineDash((dash || []).map(m)); x.beginPath(); x.arc(c[0], c[1], m(r), 0, TAU); x.stroke(); x.setLineDash([]); });
+  const dot = (c, r, col) => tiled(x, S, () => { x.fillStyle = col; x.beginPath(); x.arc(c[0], c[1], m(r), 0, TAU); x.fill(); });
+  const spark = (c, r, col, n = 4) => tiled(x, S, () => { x.fillStyle = col; x.translate(c[0], c[1]); x.beginPath();
+    for (let i = 0; i < n * 2; i++){ const a = i / (n * 2) * TAU, k = m(i % 2 ? r * 0.24 : i % 4 && n > 4 ? r * 0.55 : r); x.lineTo(Math.sin(a) * k, -Math.cos(a) * k); } x.closePath(); x.fill(); });
+  const on = (c, r, a) => [c[0] + Math.sin(a) * m(r), c[1] - Math.cos(a) * m(r)];
+  // the systems: a sun, its orbits, a world or two on them
+  const home = at(...CHART.home), sys = [[home, [0.046, 0.074, 0.104]], [[home[0] - m(0.18), home[1] + m(0.1)], [0.028, 0.048]], [[home[0] - m(0.1), home[1] + m(0.36)], [0.034, 0.06, 0.08]], [[home[0] + m(0.25), home[1] + m(0.26)], [0.03, 0.054, 0.07]]];
+  sys.forEach(([c, orbits], i) => {
+    orbits.forEach((r, k) => { ring(c, r, 0.0034, GREEN, k === 1 ? [0.007, 0.007] : null); dot(on(c, r, 1.1 + i * 1.7 + k * 2.3), 0.0074 - k * 0.0006, GREEN); });
+    if (i) dot(c, 0.0105, BLUE);
+  });
+  // the way there: in at one edge, from sun to sun by the long way round, and stopping at the refuge
+  const way = [sys[2][0], sys[1][0], home];
+  for (let i = 0; i < 2; i++){ const [a, b] = [way[i], way[i + 1]], bend = i ? 0.05 : -0.05, d = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = -(b[1] - a[1]) / d, ny = (b[0] - a[0]) / d;
+    tiled(x, S, () => { x.strokeStyle = RED; x.lineWidth = m(0.0066); x.setLineDash([m(0.02), m(0.011)]); x.beginPath(); x.moveTo(a[0], a[1]); x.quadraticCurveTo((a[0] + b[0]) / 2 + nx * m(bend), (a[1] + b[1]) / 2 + ny * m(bend), b[0], b[1]); x.stroke(); x.setLineDash([]); }); }
+  spark(home, 0.04, RED, 8);
+  // old lanes from star to star, and the stars that fill the rest of it
+  const stars = [];
+  for (let i = 0; i < 900 && stars.length < 34; i++){ const c = [R() * S, R() * S]; if (stars.every(o => far(o, c) > m(0.075)) && sys.every(([o, r]) => far(o, c) > m(r[r.length - 1] + 0.018))) stars.push(c); }
+  stars.forEach((c, i) => { if (i % 3 === 0) spark(c, 0.0165, BLUE); else dot(c, 0.0044 + R() * 0.0026, BLUE);
+    if (i % 2) return; const to = stars.filter(o => o !== c && Math.hypot(o[0] - c[0], o[1] - c[1]) < m(0.13))[0];
+    if (to) tiled(x, S, () => { x.strokeStyle = GREEN; x.lineWidth = m(0.003); x.beginPath(); x.moveTo(c[0], c[1]); x.lineTo(to[0], to[1]); x.stroke(); }); });
+  x.globalCompositeOperation = 'source-over';
 }
 function paintStencils(x, S){
   const R = rng(31);
@@ -131,10 +145,16 @@ export const FINISH = {
     c = mix(c, mix(c * vec3(0.55, 0.72, 0.5), vec3(0.09, 0.16, 0.09), 0.5 + 0.35 * smoothstep(0.35, 0.7, lumOf(c))), mix(0.3, 0.7, smoothstep(0.35, 0.7, lumOf(c))) + 0.3 * low);
     c = mix(c, r < 0.6 ? vec3(0.78, 0.6, 0.2) : r < 0.85 ? vec3(0.9, 0.82, 0.5) : vec3(0.36, 0.52, 0.24), stroke * 0.95);` },
 
-  refuge: { span: 0.62, paint: paintHands, glsl: `
-    vec4 h = pic(q, n);
-    float dry = smoothstep(0.16, 0.34, fbm(q * vec3(70.0, 55.0, 70.0)));
-    c = mix(c, h.rgb / max(h.a, 0.01) * 0.92, smoothstep(0.35, 0.65, h.a) * (0.62 + 0.34 * dry));` },
+  // the chart is sewn into cloth and cut into plate, in thread that shows on whatever is under it
+  refuge: { span: CHART.span, paint: paintChart, glsl: `
+    vec3 h = smoothstep(0.22, 0.6, pic(q, n).rgb); float l = lumOf(c), pale = smoothstep(0.34, 0.5, l);
+    float see = 1.0 - smoothstep(0.0012, 0.004, px), sewn = mix(1.0, 0.82 + 0.3 * fNoise(q * 420.0), see * soft);   // (the twist of the thread, close up)
+    vec3 line = mix(vec3(0.62, 0.72, 0.8), vec3(0.07, 0.14, 0.3), pale), gold = mix(vec3(1.0, 0.72, 0.26), vec3(0.7, 0.32, 0.02), pale), star = mix(vec3(0.95, 0.96, 0.92), vec3(0.08, 0.14, 0.28), pale);
+    c = mix(c, line * sewn, h.g * 0.78);
+    c = mix(c, star * sewn, h.b * 0.95);
+    c = mix(c, gold * sewn, h.r);
+    // the way there catches the light, a stretch at a time
+    glow = vec3(0.5, 0.3, 0.07) * h.r * (0.25 + 0.75 * smoothstep(0.5, 0.75, fNoise(q * 5.0 + vec3(0.0, -t * 0.35, 0.0))));` },
 
   kheldar: { glsl: `
     float s = q.x - 0.055 - (q.y - 1.1) * 0.12;

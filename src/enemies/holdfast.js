@@ -24,6 +24,7 @@ export function shieldStops(e, px, pz){
   if (!up || e.dead || e.converted || e.state === 'stagger' || e.state === 'knockdown' || e.state === 'getup' || e.state === 'stasis') return false;
   const dx = px - e.group.position.x, dz = pz - e.group.position.z, a = e.group.rotation.y;
   if ((Math.sin(a) * dx + Math.cos(a) * dz) / (Math.hypot(dx, dz) || 1) <= 0.3) return false;
+  e.shieldAt = G.gt;   // (it sets itself behind the shield: enemies/ready.js)
   return mine(e);
 }
 // a light cut on a brute: true when it takes the blow without rocking back

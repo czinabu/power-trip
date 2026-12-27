@@ -123,7 +123,7 @@ export function updateLegs(o, g, dt, mode = 'ground'){
 
   // FIGHTING STANCE — swinging, aiming or on guard, it stands with its weapon side back and its feet apart, front to back,
   // so a coil loads the rear foot and a cut comes off it onto the front one
-  L.stance = ease(L.stance ?? 0, FIGHTS[o.state] || (o.stk || 0) * 0.8, dt, 9);
+  L.stance = ease(L.stance ?? 0, Math.max(FIGHTS[o.state] || 0, (o.stk || 0) * 0.8, o.readyStance || 0), dt, 9);
 
   // GAIT — the captured stride for this speed, in the hero's measure, then sized to this leg
   let mc = null;
@@ -232,7 +232,7 @@ export function updateLegs(o, g, dt, mode = 'ground'){
   const over = -Math.sin(clamp(g.rotation.x, -0.7, 0.7)) * LEG_E.hipY * ls * HIPS_OVER;
   // standing about: the weight over one leg, then the other, the feet where they are (enemies/idle.js)
   const SB = idleBody(o, LEG_E.hipY * ls), sk = 1 - w;
-  vis.position.set(L.sway + (SB ? SB[0] * sk : 0), L.bob + sink - buckle - ((o.cutDrop || 0) + (o.stanceDrop || 0)) / gs - L.stance * 0.03 * ls - (SB ? SB[2] * sk * ls : 0), over);   // (and its form's crouch: enemies/foestance.js)
+  vis.position.set(L.sway + (SB ? SB[0] * sk : 0), L.bob + sink - buckle - ((o.cutDrop || 0) + (o.stanceDrop || 0)) / gs - (o.readyDrop || 0) * ls - L.stance * 0.03 * ls - (SB ? SB[2] * sk * ls : 0), over);   // (and its form's crouch: enemies/foestance.js)
   vis.rotation.set(L.lean, 0, L.bank + (body ? body.roll * 0.5 * w : 0) + (SB ? SB[1] * sk : 0));
 
   // IK — each ankle onto its target, in the body's own frame (so a coil, a lean or a hit reaction never lifts the

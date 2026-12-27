@@ -307,11 +307,11 @@ export function updateDuel(e, dt, dist){
   if (e.ff) updateStance(e, dt, guarding && !(e.dodgeT > 0) && !e.winded, e.blockLine && G.gt - e.blockAt < DUEL.read.hold ? e.blockLine : e.guard);
   // the guard arc: a crescent on the covered side in its form family's colour, brighter as you close in. The blade is
   // the real tell (data/foe-stances.js), so the crescent fades as you learn to read it (GUARD RINGS: enemies/guardcue.js)
+  e.arcFlash = Math.max(0, (e.arcFlash || 0) - dt * 4);
   if (showsGuard(e)){
     if (!g.userData.guardArc) makeGuardArc(e);
     const a = g.userData.guardArc, up = guarding && !e.dead && !e.winded;   // (disarmed: no guard, so no arc)   // winded: the guard is down
     const read = up && e.lineStreak >= DUEL.adaptAfter;
-    e.arcFlash = Math.max(0, (e.arcFlash || 0) - dt * 4);
     if (e.baitLine && G.gt < (e.baitUntil || 0)) e.arcFlash = Math.max(e.arcFlash, 0.45);   // fooled by your feint: the crescent burns for as long as the opening lasts
     if (up){
       const want = e.guard === 'R' ? 0 : e.guard === 'L' ? Math.PI : e.guard === 'Lo' ? -Math.PI / 2 : Math.PI / 2;
@@ -1549,7 +1549,7 @@ export function duelRec(e){
     p.lock ? 1 : 0, Math.round((p.push || 0) * 100), Math.round((p.deflect || 0) * 100), Math.round((p.dodge || 0) * 100),
     Math.round((p.parry || 0) * 100), Math.round((p.flip || 0) * 100), Math.round((p.side || 0) * 100), p.posture || 0, p.elite ? 1 : 0,
     (e.state === 'windup' || e.state === 'strike') && e.plan ? STRIKE_LINES.indexOf(e.plan.side) : -1,
-    e.t.shield && !e.shieldBroken ? 1 : 0, e.digT > 0 ? 1 : 0,
+    e.t.shield && !e.shieldBroken ? (G.gt - (e.shieldAt ?? -9) < 0.25 ? 2 : 1) : 0, e.digT > 0 ? 1 : 0,
     // (20: ms until its strike lands · 21: the seat of the hero it is for · 22, 23: a named duel's part and plan · 24: met one on one)
     e.plan && (e.state === 'windup' || e.state === 'strike') ? Math.round(strikeEta(e) * 1000) : -1, (e.hero && e.hero.slot) || 0,
     e.part || 0, e.partPlan ?? -1, solo(e) ? 1 : 0];
@@ -1579,6 +1579,7 @@ export function duelMeters(e){
 export function netProfile(e){
   const n = e.ng;
   if (n && n[NG.dig]) e.digT = Math.max(e.digT || 0, 0.2);   // (bracing against a shove: enemies/brace.js)
+  if (n && n[NG.shield] === 2) e.shieldAt = G.gt;   // (just struck)
   e.shieldUp = !!(n && n[NG.shield]);   // (a sentinel's shield: enemies/holdfast.js)
   if (!n || n.length <= NG.elite){ e.dp = null; e.dpKey = ''; return; }
   const key = n.slice(NG.block, NG.elite + 1).join();

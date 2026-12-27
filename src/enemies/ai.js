@@ -1,6 +1,7 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // updateEnemies(): per-frame enemy AI.
 
+import { carryOf } from './ready.js';   // (from where it stands ready into the wind-up)
 import { MARKS } from '../fx/marks-palette.js';
 import { CFG } from '../data/config.js';
 import { camera } from '../engine/renderer.js';
@@ -549,11 +550,11 @@ export function updateEnemies(dtAll){
           g.userData.staff.rotation.z = 0.5 - coil * 2.9;
           g.userData.staff.rotation.x = 0.3 + coil * 0.9;
         } else if (g.userData.weaponArm && t.officer){
-          g.userData.weaponArm.rotation.x = -0.35 - coil * 1.15;   // the officer levels its sidearm
-          g.userData.weaponArm.rotation.z = coil * -0.1;
+          g.userData.weaponArm.rotation.x = carryOf(g.userData)[0] * (1 - coil) - coil * 1.5;   // the officer levels its sidearm
+          g.userData.weaponArm.rotation.z = carryOf(g.userData)[1] * (1 - coil) - coil * 0.1;
         } else if (g.userData.weaponArm){
-          g.userData.weaponArm.rotation.x = -0.35 - coil * (heavy ? 2.7 : 2.1);   // brute hauls the maul way overhead (a grenadier: the throw)
-          g.userData.weaponArm.rotation.z = coil * (heavy ? 0.9 : 0.6);
+          g.userData.weaponArm.rotation.x = carryOf(g.userData)[0] * (1 - coil) - coil * (heavy ? 3.05 : 2.45);   // brute hauls the maul way overhead (a grenadier: the throw)
+          g.userData.weaponArm.rotation.z = carryOf(g.userData)[1] * (1 - coil) + coil * (heavy ? 0.9 : 0.6);
         }
         holdTremble(e, wk);   // a held swing shakes at the apex
         // the Warbringer's overhead comes down unblockable: the shared parry-or-dodge tell flares as the hold LETS GO, a
@@ -710,7 +711,7 @@ export function updateEnemies(dtAll){
         const k = 1 - Math.max(e.st, 0)/0.55;
         g.userData.bodyMat.emissive.setHex(0xff3a1a); g.userData.bodyMat.emissiveIntensity = k*2.2;
         g.rotation.x = -0.4*k;
-        if (g.userData.weaponArm){ g.userData.weaponArm.rotation.x = -0.35 - k*2.6; g.userData.weaponArm.rotation.z = k*0.6; }
+        if (g.userData.weaponArm){ g.userData.weaponArm.rotation.x = carryOf(g.userData)[0] * (1 - k) - k*2.95; g.userData.weaponArm.rotation.z = carryOf(g.userData)[1] * (1 - k) + k*0.6; }
         if (k > 0.5 && Math.random() < 0.4) burst(V3(g.position.x, g.position.y+3.2, g.position.z), 0xff5a3a, 1, 4, 4, 0.7);
         if (e.st <= 0){ e.state = 'leap'; e.st = 0.5; S.whoosh(g.position, true, true); }
         break;

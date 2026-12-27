@@ -86,7 +86,7 @@ try {
   await begin(guest);
   // the story's voice lines: what the host's chapter says, the guest hears too (game/story.js comms)
   await host.evaluate(() => GAME.storyBeat('escape'));
-  await guest.waitForFunction(() => /transport matters|foundlings come first/.test(document.querySelector('#comms .cm-say').textContent), null, poll);
+  await guest.waitForFunction(() => /looked at the transport|foundlings come first/.test(document.querySelector('#comms .cm-say').textContent), null, poll);
   // the host moves on to the next level: the guest follows, still a guest
   await guest.evaluate(() => { document.getElementById('skilltree').style.display = 'none'; GAME.G.skillSelect = false; });
   await host.evaluate(() => GAME.startLevel(1, { resume: true }));

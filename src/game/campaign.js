@@ -40,6 +40,7 @@ import { victory } from './summary.js';
 import { JEDI_ACT_TWO_WARN } from '../data/campaign-jedi.js';
 import { resetSet } from './onset.js';
 import { startCalm, guestCalm, endCalm, CALM_TAG } from './aftermath.js';
+import { armRunIn, runInDue, runInHolds, runInto, runInBuild, runInState } from './run-in.js';
 import { homecoming } from './homecoming.js';
 import { dawn } from './dawn.js';
 import { pad } from '../engine/gamepad.js';
@@ -83,6 +84,8 @@ export function startCampaign(){
 export function startChapter(pos, opts = {}){
   const c = chapterAt(pos);
   if (!c) return;
+  const run = runInto(pos, opts);   // straight on out of the mission before it: no card (game/run-in.js)
+  if (run) runInBuild();
   MUSIC.setAct(c.act);   // how much of the hero's theme the story has earned (audio/music.js grown)
   payoffBegin('ch:' + storyHero() + ':' + c.id, !!opts.retry);   // what this chapter pays (game/payoff.js): a retry keeps what it has paid
   G.chapter = pos; G.chapterClosed = null;   // (set again when it closes: game/flow.js chapterClosed)
@@ -98,10 +101,10 @@ export function startChapter(pos, opts = {}){
     startLevel(c.level, { level: { ...LEVELS[c.level], ...c.arena, name, sub }, waves: c.waves, resume: !opts.fresh, retry: opts.retry, chapter: true, foeLook: c.foeLook, guests: c.guests, coopGuest: !!opts.guest });   // (a story can dress the level's foes in its own uniform)
   } else {
     if (!opts.retry){ G.checkpoint = { idx: G.levelIdx, ch: pos, waveTotal: G.waveTotal, boss: false }; autosave('chapter'); }
-    startMission(c.mission, 0, !!opts.guest, { retry: !!opts.retry, chapter: { name, sub, arena: c.arena, fresh: !!opts.fresh, guests: c.guests, leaves: c.leaves, evacuees: c.evacuees, harder: !!(c.harder && G.actTwo && c.harder === G.actTwo), kicker: no + ' · ' + title, clear: () => { const k = chapterAt(pos); return (k && k.lines && forHero(k.lines.clear, G.hero)) || null; }, done: chapterCleared } });
+    startMission(c.mission, 0, !!opts.guest, { retry: !!opts.retry, chapter: { name, sub, arena: c.arena, fresh: !!opts.fresh, guests: c.guests, leaves: c.leaves, evacuees: c.evacuees, shipGone: !!c.shipGone, straight: run, from: run && runInState().from, harder: !!(c.harder && G.actTwo && c.harder === G.actTwo), kicker: no + ' · ' + title, clear: () => { const k = chapterAt(pos); return (k && k.lines && forHero(k.lines.clear, G.hero)) || null; }, done: chapterCleared } });
   }
   if (opts.guest){ G.coopGuest = true; G.coopWasGuest = true; G.coopJoin = false; setPhase(G.mission ? 'mission' : 'between', 0, { sync: true }); }
-  if (!opts.retry || opts.card) showCard(pos);
+  if ((!opts.retry && !run) || opts.card) showCard(pos);
 }
 // after a death: the chapter again from its checkpoint (a wave chapter from its first wave, or the boss)
 export function retryChapter(){ startChapter(G.chapter, { retry: true }); }
@@ -156,9 +159,10 @@ export function joinCampaign(pos, actTwo, wave, waveTotal){
 export function followChapter(pos, actTwo){
   G.actTwo = actTwo || null;
   recordChapters(pos, true);   // the chapter played alongside the host
-  holdPicture();   // (the place they leave, wiped off the next: world/doorway.js)
+  const straight = runInDue() && pos === G.chapter + 1;   // (with the host, into a trial: game/run-in.js)
+  if (!straight) holdPicture();   // (the place they leave, wiped off the next: world/doorway.js)
   startChapter(pos, { guest: true });
-  showBanner('', 'THE HOST MOVES ON', 1.6);
+  if (!straight) showBanner('', 'THE HOST MOVES ON', 1.6);
 }
 
 // a mission chapter's last objective fell (a wave chapter's last wave is game/flow.js's): the clear's XP and second
@@ -174,8 +178,9 @@ function chapterCleared(){
   storyBeat('clear', { afterCard: !!G.mission, brisk: true, tag: CALM_TAG });   // (a mission's closing words begin on its Chapter complete card: game/mission.js. The rest are said here)
   // a story whose last chapter is a mission (the trooper's broadcast): clearing it ends the campaign, as the last boss does
   if (c && !chapterAt(G.chapter + 1)){ victory(); return; }
+  armRunIn();   // (does it walk straight into a trial? game/run-in.js)
   askAtClose();
-  if (G.coopGuest){ checkUnlocks(1600, true); saveAtClose(); guestCalm(openSkillTree); return; }   // (its own save at the close: its progress, the host's run stays the host's)   // (after the host's calm, if it has one: game/aftermath.js; a guest's new powers show at the close too)
+  if (G.coopGuest){ checkUnlocks(1600, true); saveAtClose(); guestCalm(() => { if (!runInHolds()) openSkillTree(); }); return; }   // (its own save at the close: its progress, the host's run stays the host's)   // (after the host's calm, if it has one: game/aftermath.js; a guest's new powers show at the close too)
   // after a duel or a hold: a calm walk back to the rally point first (game/aftermath.js), then the voice's last word, the
   // upgrade screen and the road on (game/flow.js)
   if (!startCalm()) setPhase('chapterdone', 2.6);

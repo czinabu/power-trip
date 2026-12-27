@@ -1579,14 +1579,14 @@ export function playDuelIntro(spec, share = true, stage = null){
       if (c){ pp.x = c.x; pp.z = c.z; pp.y = Math.max(pp.y, groundAt(c.x, c.z, pp.y + 1.5)); }
     }
     const away = Math.atan2(at[0] - pp.x, at[1] - pp.z);
-    const from = walkFrom(at[0], at[1], away, 5);
+    const from = spec.near ? { x: at[0], z: at[1] } : walkFrom(at[0], at[1], away, 5);   // (near: they were standing there already: game/run-in.js)
     a.g.position.set(from.x, groundAt(from.x, from.z, 3.2), from.z); a.g.rotation.y = away + Math.PI;
     actors.push(a);
   }
   const ov = overShoulder(spec.quarry ? 1.8 : 1.3);
-  if (!spec.quarry) ov.walk = [at[0], at[1], spec.finale ? 3.6 : 2.4];
+  if (!spec.quarry && !spec.near) ov.walk = [at[0], at[1], spec.finale ? 3.6 : 2.4];
   // it comes on: low and in front of it, the lens backing off as it walks up (the quarry is already standing: none)
-  const track = !spec.quarry && shot('actor', [0.75, 4.6, 0.45], [0.45, 3.5, 0.75], 1.3, { on: 'actor', h: 1.45 }, { fov: 44, mirror: true, kind: 'walk' });
+  const track = !spec.quarry && !spec.near && shot('actor', [0.75, 4.6, 0.45], [0.45, 3.5, 0.75], 1.3, { on: 'actor', h: 1.45 }, { fov: 44, mirror: true, kind: 'walk' });
   const foeLines = [], rest = [];
   for (const ln of lines) (ln[0] ? rest : foeLines).push(ln);
   const close = actorLines(foeLines.length ? foeLines : [[spec.name, '']], spec.name);

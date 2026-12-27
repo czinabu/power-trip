@@ -40,6 +40,12 @@ your guard when you are tired. Everything below is those two things again, and t
 Vael fights beside you through `mustafar` (`data/missions-jedi.js`: the campaign's own copy of a mission, so the Missions page keeps
 the plain one).
 
+**Who tests you has been in the mission with you.** Tarn keeps the refuge's ramp, Sera comes out of the cell you open, and Kast is
+in the trench on Hoth. In the walk after it they go and stand where the duel starts, say what the trial's card would have had them
+say as you walk over, and the trial begins with no card and no page (`src/game/run-in.js`; what waits, and until when:
+`docs/state-machines.md`). To do it for another trial: the guest on the mission (`guests`, with `post: [x, z]` for one who keeps their
+ground or `joins: { at, from, line }` for one who comes in part-way), an `into` on the mission's `doorway`, and a `talk` on the trial.
+
 ## Pieces to build with
 
 - **Beats** (`game/beats.js`): a list of `{ who, say }`, `{ for }`, `shot`, `act`, `ask`, laid out on a clock. `stepBeats` gives you

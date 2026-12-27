@@ -14,6 +14,8 @@
 // CO-OP: the host's screen runs it; each move goes over the wire as one small action (heroAct, in the squad's snapshot),
 // and the guest's puppet plays the same move on its own stand-in.
 
+import { PATHS } from '../data/jedi-paths.js';
+import { dyeThread } from '../player/model/trim.js';
 import * as THREE from 'three';
 import { G, enemies } from '../state.js';
 import { rand, clamp, V3 } from '../utils.js';
@@ -34,6 +36,7 @@ const ACT = { cut: 1, deflect: 2, flip: 3, push: 4, hop: 5, roll: 6, hurt: 7 };
 export function buildHeroAlly(def){
   const look = def.cast && CAST[def.cast] ? CAST[def.cast].look : typeof def.look === 'string' ? HERO_LOOKS[def.look] : HERO_LOOKS[def.name] || def.heroLook;
   const S = makeStandIn(def.hero, look || {}, { stance: def.stance, weapon: def.weapon, blade: def.blade, scale: def.heroScale });
+  if (def.path && PATHS[def.path]) dyeThread(S.state, PATHS[def.path].dye, true);   // (the path they walk, on the hem: Tavi, allies/tavi-lessons.js)
   const g = S.group;
   g.userData.bodyMat = { emissive: new THREE.Color(), emissiveIntensity: 0 };   // (the squad's hit flash has nothing to tint)
   g.userData.heroAlly = true; g.userData.hero = def.hero;

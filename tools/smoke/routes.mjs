@@ -23,9 +23,10 @@ const install = () => {
   const click = () => { T.down(); T.up(); };
   const on = (id) => until(() => { const m = GAME.missionState(); return m.on && m.def && m.def.id === id && G.mode === 'play' && !G.cutscene; }, 1500);
   // a mission, up and running, with nobody on it but whoever the check brings
-  const play = (id) => { GAME.startMission(id); T.tough = true; need(on(id) && R(), id + ' never started, or has no routes'); step(20); hush(); quiet(); };
-  // the mission sends nobody of its own: a patrol walking in on a long check stood next to the hero, and F was rightly not offered
-  const hush = () => { const m = GAME.missionState(); need(until(() => m.o && m.s && Object.keys(m.s).length, 900), 'its first objective never began'); const s = m.s; if (s.pace) Object.defineProperty(s.pace, 'mood', { get: () => 'peak', set(){} }), s.pace.hold = Infinity; };
+  const play = (id) => { GAME.startMission(id); T.tough = true; need(on(id) && R(), id + ' never started, or has no routes'); step(20); hush(); quiet(); T.had = !!G.unlocked.path; if (G.hero === 'jedi') G.unlocked.path = true; };   // (the path comes late in the story: data/store.js)
+  // the mission sends nobody of its own: a patrol walking in on a long check stood next to the hero, and F was rightly not offered.
+  // Nor does anything break down (game/mission.js `trouble`): its console could stand in a pushed stone's way, or take F for itself
+  const hush = () => { const m = GAME.missionState(); need(until(() => m.o && m.s && Object.keys(m.s).length, 900), 'its first objective never began'); const s = m.s; if (s.pace) Object.defineProperty(s.pace, 'mood', { get: () => 'peak', set(){} }), s.pace.hold = Infinity; s.trouble = { done: true }; };
   const quiet = () => { for (const k of ['w', 'a', 's', 'd', ' ']) free(k); player.ride = null; clear(); G.spawnQueue.length = 0; step(4); };
   const bring = (kinds, at, hp = 5000, still = false) => { const out = kinds.map((k, i) => { const p = P().clone(); p.set(at[i][0], 0, at[i][1]); GAME.spawnEnemy(k, p); return enemies.at(-1); }); out.forEach((e, i) => { if (still){ e.dummy = true; e.home = { x: at[i][0], z: at[i][1] }; } }); step(50); for (const e of out){ e.hp = e.maxHp = hp; if (e.state === 'spawn') e.state = 'chase'; } return out; };
   const HOME = 'refuge';
@@ -51,6 +52,11 @@ const install = () => {
   };
   const ride = (m) => { const c = R().cables.find(c => c.a === m || c.b === m); return { c, to: c.a === m ? c.b : c.a }; };
   const onto = (m, to) => { player.ride = null; put(m.x, m.z, m.h); step(20); for (let i = 0; i < 6; i++){ face(to.x, to.z); step(1); } };
+
+  // up on the first stone of the longest path, W down, looking across the map
+  const up = () => { if (!G.mission || GAME.missionState().def.id !== HOME) play(HOME); quiet(); routes.reset(); step(2); const st = [...R().paths].sort((a, b) => b.stones.length - a.stones.length)[0].stones, [x, z] = st[0]; put(x, z); face(0, 0); player.force = player.stam = 100; for (const k in player.cds) player.cds[k] = 0; need(until(() => offer(), 700), 'the path is not offered: ' + JSON.stringify({ at: P().toArray().map(v => +v.toFixed(1)), grounded: player.grounded, ride: !!player.ride, near: live().map(e => e.state + ' ' + flat(e.group.position, P()).toFixed(1)) })); tap('f'); hold('w'); return { x, z }; };
+  // foes put down at once, [right, ahead] of him along yaw a, with him in the air
+  const bring2 = (kinds, a, at) => kinds.map((k, i) => { const [u, v] = at[i], p = P().clone(); p.set(P().x + Math.sin(a) * v - Math.cos(a) * u, 0, P().z + Math.cos(a) * v + Math.sin(a) * u); GAME.spawnEnemy(k, p); const e = enemies.at(-1); e.hp = e.maxHp = 5000; e.dummy = true; e.home = { x: p.x, z: p.z }; e.state = 'chase'; e.group.position.set(p.x, 0, p.z); return e; });
 
   window.CHECKS = {
     maps: Object.fromEntries(['missions', 'arenas'].map(k => [k, () => {
@@ -105,26 +111,63 @@ const install = () => {
     },
 
     jedi: {
-      // torn up out of the floor, whoever is on it thrown, run to the end, each stone down on whoever's under it
+      // F, W held, and one stone after another comes up ahead of him: whoever is stood there thrown, and each down on whoever's under it
+      // he has it from late in his story on, and before that the cracks in the ground are only cracks
+      story(){
+        play(HOME); const had = T.had, st = R().paths[0].stones[0]; put(st[0], st[1]); step(6);
+        need(offer() === 'RAISE THE PATH', 'he has it, and F offers ' + offer()); G.unlocked.path = false; step(3);
+        need(!offer() && !GAME.routesInfo().mark, 'he has not learned it, and F offers ' + offer()); tap('f'); step(20); need(!player.ride && P().y < 0.5, 'and it takes him up all the same'); quiet(); note('this save ' + (had ? 'has it' : 'has not got to it'));
+      },
       path(){
-        play(HOME); const p = [...R().paths].sort((a, b) => b.stones.length - a.stones.length)[0], st = p.stones, n = st.length, d = [st[1][0] - st[0][0], st[1][1] - st[0][1]], l = Math.hypot(...d);
-        put(st[0][0] - d[0] / l * 1.5, st[0][1] - d[1] / l * 1.5); face(...st[1]); step(4); need(offer() === 'RAISE THE PATH', 'by an end stone F offers ' + offer());
-        const [on, by] = bring(['grunt', 'grunt'], [st[2], [st[1][0] - d[1] / l * 2.05, st[1][1] + d[0] / l * 2.05]], 5000, true); put(st[0][0] - d[0] / l * 1.5, st[0][1] - d[1] / l * 1.5); step(2);
-        player.force = 100; const before = solids.length; tap('f'); need(player.ride && player.ride.kind === 'leap', 'F did not raise it'); need(player.force < 95, 'it cost no Force'); hold('w'); const hp = [on.hp, by.hp]; let far = 0, top = 0, up = 0, thrown = false;
-        for (let i = 0; i < 420; i++){ const k = player.ride && player.ride.n ? player.ride.n.k : far; far = Math.max(far, k); const q = st[Math.min(n - 1, k + 1)]; if (Math.hypot(q[0] - P().x, q[1] - P().z) > 0.5) face(...q); step(1); top = Math.max(top, P().y); up = Math.max(up, solids.length - before); if (on.group.position.y > 0.6 || on.state === 'knockdown') thrown = true; if (far === n - 1 && !player.ride && player.grounded) break; }
-        free('w'); need(far === n - 1, 'he got to stone ' + (far + 1) + ' of ' + n); need(top > 3, 'it only took him ' + top.toFixed(1) + ' m up'); need(up >= n - 3, 'only ' + up + ' stones could be stood on'); need(on.hp < hp[0] && thrown, 'whoever stood on it was not thrown');
-        need(until(() => by.hp < hp[1], 500), 'the stones came down, and whoever was under one is not hurt'); need(until(() => solids.length === before, 900), 'stones left standing: ' + (solids.length - before)); note(n + ' stones, up to ' + top.toFixed(1) + ' m');
-        put(st[0][0], st[0][1]); step(4); need(!offer(), 'raised again at once'); need(until(() => !!offer(), 600), 'it can never be raised again');
+        play(HOME); const p = [...R().paths].sort((a, b) => b.stones.length - a.stones.length)[0], st = p.stones, d = [st[1][0] - st[0][0], st[1][1] - st[0][1]], l = Math.hypot(...d);
+        const back = () => { put(st[0][0] - d[0] / l * 1.5, st[0][1] - d[1] / l * 1.5); face(...st[1]); }; back(); step(4); need(offer() === 'RAISE THE PATH', 'by an end stone F offers ' + offer());
+        const [on, by] = bring(['grunt', 'grunt'], [st[1], [st[0][0] - d[1] / l * 2.05, st[0][1] + d[0] / l * 2.05]], 5000, true); back(); by.group.position.set(st[4][0], 0, st[4][1]); step(2);
+        player.force = 100; const before = solids.length, seen = new Set(); tap('f'); need(player.ride && player.ride.kind === 'leap', 'F did not raise it'); need(player.force < 95, 'it cost no Force'); step(20); by.group.position.set(st[0][0] - d[1] / l * 2.05, 0, st[0][1] + d[0] / l * 2.05); hold('w'); const hp = [on.hp, by.hp]; let top = 0, most = 0, thrown = false, wait = 0, still = 0;
+        for (let i = 0; i < 700; i++){ if (player.ride && player.ride.n) seen.add(player.ride.n.k); face(0, 0); step(1); top = Math.max(top, P().y); most = Math.max(most, solids.length - before); if (on.group.position.y > 0.6 || on.state === 'knockdown') thrown = true; wait = player.ride ? 0 : wait + 1; if (seen.size < 5) still = Math.max(still, wait); if (seen.size >= 5 && Math.hypot(P().x, P().z) < 4) break; }
+        free('w'); need(seen.size >= 5, 'he ran ' + seen.size + ' stones'); need(still < 25, 'he stood ' + still + ' frames waiting for the next'); need(top > 3, 'it only took him ' + top.toFixed(1) + ' m up'); need(most <= 5, most + ' stones up at once'); need(on.hp < hp[0] && thrown, 'whoever stood where it came up was not thrown');
+        need(until(() => by.hp < hp[1], 300), 'the first stone came down, and whoever was under it is not hurt'); need(until(() => solids.length === before, 900), 'stones left standing: ' + (solids.length - before)); note(seen.size + ' stones, up to ' + top.toFixed(1) + ' m');
+        clear(); put(st[0][0], st[0][1]); step(4); need(!offer(), 'raised again at once'); need(until(() => !!offer(), 600), 'it can never be raised again');
         // with somebody on top of him F stays his own
         const [e] = bring(['grunt'], [[st[0][0] + 1.6, st[0][1] + 1.2]]); step(2); need(flat(e.group.position, P()) > 3.2 || !offer(), 'a foe on top of him, and F still offers the path');
       },
-      // run to its end and down among them: they're caught looking the wrong way, the once
+      // the way is his: it goes where he looks, higher when he looks up, round what's in the way, and it ends
+      steer(){
+        const s = up(); const turn = (yaw, pitch, n) => { const seen = []; until(() => seen.length >= n, 260, () => { G.yaw = yaw; G.pitch = pitch; if (player.ride && player.ride.n && seen.at(-1) !== player.ride.n) seen.push(player.ride.n); }); return seen; };
+        let good = 0; const at = Math.atan2(-P().x, -P().z);
+        for (const a of [at, at + 1.3, at - 0.9]){ const q = turn(a, 0.1, 3); if (q.length < 3) continue; const g = Math.atan2(q[2].x - q[1].x, q[2].z - q[1].z) - a; if (Math.abs(Math.atan2(Math.sin(g), Math.cos(g))) < 0.7) good++; }
+        need(good >= 2, 'he looked three ways, and the stones went ' + good + ' of them'); quiet(); routes.reset(); put(s.x, s.z);
+        const high = (pitch) => { up(); let y = 0; until(() => false, 260, () => { face(0, 0, pitch); if (Math.hypot(P().x, P().z) < 6) G.yaw += 1.5; y = Math.max(y, player.ride && player.ride.n ? player.ride.n.top : 0); }); free('w'); return y; };
+        const flatOut = high(0.1), climbed = high(-0.3); need(climbed > flatOut + 1, 'looking up takes him to ' + climbed.toFixed(1) + ' m, and level to ' + flatOut.toFixed(1)); note('up to ' + climbed.toFixed(1) + ' m');
+        // round and round as long as it lasts
+        up(); const seen = new Set(); until(() => seen.size && !player.ride && player.grounded && P().y < 0.5, 1500, () => { const a = Math.atan2(P().x, P().z); if (Math.hypot(P().x, P().z) > 9) face(0, 0); else G.yaw = a + 1.6; if (player.ride && player.ride.n) seen.add(player.ride.n.k); }); free('w');
+        need(seen.size <= routes.PATH.most && P().y < 0.5, 'it never ends: ' + seen.size + ' stones');
+      },
+      // E: the stone he's coming to goes at a foe, and he goes on. A second later another
+      kick(){
+        up(); need(until(() => player.ride && player.ride.n.k === 2, 300, () => face(0, 0)), 'he never got going'); const a = G.yaw, [e, by] = bring2(['grunt', 'grunt'], a, [[0, 12], [1.5, 12.5]]), hp = [e.hp, by.hp];
+        let rode = 0; tap('e'); need(until(() => e.hp < hp[0] - 35 || by.hp < hp[1] - 35, 90, () => { face(e.group.position.x, e.group.position.z); if (player.ride) rode++; }), 'a stone was kicked, and it took ' + (hp[0] - e.hp).toFixed(0)); const hit = e.hp < hp[0] - 35 ? e : by; need(hit.state === 'knockdown', 'and he is on his feet: ' + hit.state); need(e.hp < hp[0], 'and the one it was meant for is not hurt');   // (coming round from a side it can meet the one beside him first)
+        need(rode > 5, 'the kick stopped him where he was');
+        free('w'); need(until(() => player.grounded && !player.ride, 200), 'he never came down'); note('took ' + (hp[0] - e.hp).toFixed(0) + ' and ' + (hp[1] - by.hp).toFixed(0));
+        // stood on one with no key down: up off it
+        quiet(); up(); free('w'); need(until(() => player.grounded && P().y > 0.8, 200), 'he is not on the first stone'); step(8); tap('e'); step(3); need(!player.grounded && player.vy > 3, 'he did not spring off it'); need(until(() => player.grounded, 200) && P().y < 0.5, 'and never came down');
+        tap('e'); step(2); need(player.kickT > 0, 'on the floor E is not his kick any more');
+      },
+      // F: a Force Push takes one along the floor through everyone in line
+      push(){
+        G.unlocked = { ...G.unlocked, push: true }; up(); need(until(() => player.ride && player.ride.n.k === 2 && player.ride.u > 0.3, 300, () => face(0, 0)), 'he never got going');
+        const a = G.yaw, L = bring2(['grunt', 'grunt', 'grunt'], a, [[0, 17], [0.4, 19], [-0.3, 21]]), hp = L.map(e => e.hp); player.cds.push = 0; player.force = 100; face(L[0].group.position.x, L[0].group.position.z, 0.2); tap('f'); need(player.cds.push > 0, 'no Force Push');
+        until(() => L.every((e, i) => e.hp < hp[i] - 20), 120); const n = L.filter((e, i) => e.hp < hp[i] - 20).length; need(n >= 2, 'the stone went through ' + n + ' of 3'); need(until(() => player.grounded && !player.ride, 300, () => free('w')), 'he never came down'); note(n + ' of 3');
+      },
+      // X out of a leap: a stone comes down with him
+      slam(){
+        G.unlocked = { ...G.unlocked, slam: true }; up(); need(until(() => player.ride && player.ride.n.k === 3 && player.ride.u > 0.4, 300, () => face(0, 0)), 'he never got going'); const n = player.ride.n; player.cds.slam = 0; player.force = 100; tap('x'); step(2); need(player.slamming && !player.ride, 'X is not a jump attack'); free('w');
+        need(n.driven, 'the stone stayed up there'); need(until(() => player.grounded && !player.slamming, 200) && P().y < 0.5, 'he landed at ' + P().y.toFixed(1)); step(3); need(n.done && flat(n, P()) < 1.6, 'the stone came down ' + flat(n, P()).toFixed(1) + ' m off');
+      },
+      // over the fight and down among them: they're caught looking the wrong way, the once
       land(){
-        play(HOME); const p = [...R().paths].sort((a, b) => b.stones.length - a.stones.length)[0], st = p.stones, n = st.length, z = st[n - 1], d = [z[0] - st[n - 2][0], z[1] - st[n - 2][1]], l = Math.hypot(...d); routes.reset();
-        let at = 0; const run = () => { put(...st[0]); face(...st[1]); player.force = 100; need(until(() => offer(), 700), 'it is not offered'); tap('f'); hold('w'); at = 0; };
-        run(); const L = bring(['blaster', 'blaster', 'grunt'], [[3, 5], [-3, 5], [0, 7]].map(([u, v]) => [z[0] + (d[0] * v - d[1] * u) / l, z[1] + (d[1] * v + d[0] * u) / l])); let caught = 0;
-        need(until(() => at === n - 1 && !player.ride && player.grounded && P().y < 1.2, 500, () => { if (player.ride && player.ride.n) at = player.ride.n.k; const q = at < n - 1 ? st[at + 1] : [z[0] + d[0], z[1] + d[1]]; if (Math.hypot(q[0] - P().x, q[1] - P().z) > 0.6) face(...q); }), 'he never came down off its end'); step(1); free('w');
-        for (const e of L) if (e.state === 'stagger' && e.st > 1.2) caught++; need(caught, 'he came down among them, and nobody was caught out (' + L.map(e => e.state + ' ' + flat(e.group.position, P()).toFixed(1) + ' m').join(', ') + ')'); note(caught + ' caught out');
+        up(); need(until(() => player.ride && player.ride.n.k === 3, 300, () => face(0, 0)), 'he never got going'); const L = bring2(['blaster', 'blaster', 'grunt'], G.yaw, [[3, 5], [-3, 5], [0, 7]]);
+        tap(' '); free('w'); need(until(() => player.grounded && P().y < 1.2, 300, () => { player.moveVel.set(0, 0, 0); }), 'he never came down off it'); step(1);
+        const caught = L.filter(e => e.state === 'stagger' && e.st > 1.2).length; need(caught, 'he came down among them, and nobody was caught out (' + L.map(e => e.state + ' ' + flat(e.group.position, P()).toFixed(1) + ' m').join(', ') + ')'); note(caught + ' caught out');
       },
       // every way off it: the jump, the cut in the air, off the side
       off(){
@@ -134,7 +177,7 @@ const install = () => {
         start(); need(toStone(2, 0.4), 'he never got to the third stone'); tap(' '); need(!player.ride && player.vy > 4, 'SPACE does not jump out of a leap (' + player.vy.toFixed(1) + ')'); need(until(() => player.grounded, 200), 'he never came down');
         start(); need(toStone(3, 0.2), 'he never got to the fourth stone (at ' + P().toArray().map(v => v.toFixed(1)) + ', offered ' + offer() + ', ' + JSON.stringify(player.ride && { k: player.ride.kind, n: player.ride.n && player.ride.n.k }) + ')'); const y = G.yaw, at = P().clone(); at.set(P().x + Math.sin(y) * 5 + Math.cos(y) * 2, 0, P().z + Math.cos(y) * 5 - Math.sin(y) * 2); GAME.spawnEnemy('grunt', at); const e = enemies.at(-1); e.state = 'chase'; e.hp = e.maxHp = 400;
         T.down(); step(1); T.up(); need(player.airCut || until(() => player.airCut, 10), 'a cut in the air does not go off a leap'); need(until(() => player.grounded && !player.airCut, 200), 'the cut never landed'); need(e.hp < 400, 'the cut hit nobody'); note('cut took ' + (400 - e.hp).toFixed(0));
-        start(); toStone(2, 0.9); free('w'); hold('d'); need(until(() => player.grounded && P().y < 1, 300), 'he cannot get off the side of it'); free('d');
+        start(); toStone(2, 0.9); free('w'); hold('s'); need(until(() => player.grounded && P().y < 1, 300), 'he cannot step back down off it'); free('s');
         start(); until(() => !player.ride && P().y > 1, 200); free('w'); need(until(() => P().y < 0.4, 500), 'stood still on a stone, and it holds him for ever');
       },
       // a row of them close by a wall: he comes down on the next stone, and never off along the wall instead
@@ -143,7 +186,7 @@ const install = () => {
         for (const p of R().paths) for (const st of [p.stones, [...p.stones].reverse()]){
           const last = st.length - 1; let at = 0, ran = false; routes.reset(); player.ride = null; player.force = 100; put(...st[0]); face(...st[1]); step(3); need(offer(), 'path ' + p.i + ' is not offered'); tap('f'); hold('w');
           const got = until(() => at === last && !player.ride && player.grounded, 300, () => { if (player.ride && player.ride.n) at = player.ride.n.k; if (player.wallRun) ran = true; const q = st[Math.min(last, at + 1)]; if (Math.hypot(q[0] - P().x, q[1] - P().z) > 0.5) face(...q); });
-          free('w'); need(!ran, 'path ' + p.i + ': he ran off along the wall'); need(got, 'path ' + p.i + ': he got to stone ' + (at + 1) + ' of ' + (last + 1)); n++;
+          free('w'); need(!ran, 'path ' + p.i + ': he ran off along the wall'); need(got, 'path ' + p.i + ': he got to stone ' + (at + 1) + ' of ' + (last + 1)); need(player.ride == null, 'and is still going'); n++;
         }
         note(n + ' runs');
       },
@@ -186,9 +229,10 @@ const install = () => {
       need(run(600, () => document.getElementById('lessonboard').classList.contains('open')), 'the lesson board never opened'); need(card(), 'it is not on the board'); card().click(); run(120); need(GAME.trainingProgress().total > 1, 'it did not start');
       const r = R(); need(hero === 'jedi' ? r.paths.length && !r.masts.length : r.masts.length && !r.paths.length, 'the room has another hero\'s route'); step(90);
       if (hero === 'jedi'){
-        const go = () => { const near = [...r.paths].flatMap(p => [p.stones, [...p.stones].reverse()]).sort((a, b) => Math.hypot(a[0][0] - P().x, a[0][1] - P().z) - Math.hypot(b[0][0] - P().x, b[0][1] - P().z))[0]; hold('w'); until(() => offer(), 200, () => face(...near[0])); need(offer(), 'the path was never offered'); tap('f');
-          for (let i = 0, at = 0; i < 300; i++){ if (player.ride && player.ride.n) at = player.ride.n.k; const q = near[Math.min(near.length - 1, at + 1)]; if (Math.hypot(q[0] - P().x, q[1] - P().z) > 0.6) face(...q); step(1); if (i > 40 && !player.ride && player.grounded && P().y < 0.6) break; } free('w'); };
-        go(); need(on(2), 'run to its end, and the step did not pass'); step(120); go(); step(200);
+        const go = (each) => { const near = [...r.paths].flatMap(p => [p.stones, [...p.stones].reverse()]).sort((a, b) => Math.hypot(a[0][0] - P().x, a[0][1] - P().z) - Math.hypot(b[0][0] - P().x, b[0][1] - P().z))[0]; hold('w'); until(() => offer(), 200, () => face(...near[0])); need(offer() === 'RAISE THE PATH', 'the path was never offered (' + offer() + ')'); tap('f');
+          for (let i = 0, at = 0; i < 420; i++){ if (player.ride && player.ride.n) at = player.ride.n.k; const q = near[at + 1] || [0, 0]; if (Math.hypot(q[0] - P().x, q[1] - P().z) > 0.6) face(...q); if (each) each(i); step(1); if (i > 40 && !player.ride && player.grounded && P().y < 0.6) break; } free('w'); until(() => !player.ride && P().y < 0.6, 300); };
+        go(); need(on(2), 'the stones run, and the step did not pass'); step(120); go(); need(on(3), 'a target caught by a stone, and the step did not pass'); step(120);
+        go((i) => { const e = [...live()].filter(e => e.dummy).sort((a, b) => flat(a.group.position, P()) - flat(b.group.position, P()))[0]; if (e && i > 45){ face(e.group.position.x, e.group.position.z); if (i % 30 === 0) tap('e'); } }); step(200);
       } else if (hero === 'mando'){
         const m = [...r.masts].sort((a, b) => flat(a, P()) - flat(b, P()))[0]; hold('w'); until(() => offer(), 300, () => face(m.x, m.z)); free('w'); tap('f'); need(on(2), 'winched up, and the step did not pass'); step(60);
         const go = (each) => { const { c, to } = ride(r.masts.find(q => flat(q, P()) < 1.6)); for (let i = 0; i < 5; i++){ face(to.x, to.z); step(1); } tap('f'); need(player.ride, 'he did not take the line'); for (let i = 0; i < 300 && player.ride; i++){ each(i, c); step(1); } };

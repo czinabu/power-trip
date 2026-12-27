@@ -21,7 +21,7 @@ const CONTROLS = {
       ['W', 'Wall-run', 'Jump or flip at a tall wall at any angle and run along it; SPACE kicks off it. Jump at it square and SPACE backflips off it instead', 1],
       ['FLOW', 'Parkour pays', 'Every vault, climb, slide, wall-run and roll refunds Force; chain different moves for more, and the cut right after one hits harder · Dodges, dashes and second jumps link the chain too: it keeps your pace up, and every third different move hands a dash back', 1],
       ['SHIFT', 'Landing roll', 'Just before a hard landing, or you stagger', 1],
-      ['F', 'The Force path', 'At a marked stone: tears a line of them out of the ground · hold W to leap along it, over cover and heads · jump, cut or slam off any of them · each falls once you leave it, on whoever is below', 1],
+      ['F', 'The Force path', 'Where the ground is cracked: tears it up under you, and more wherever you look · hold W to leap along it, over cover and heads · jump, cut or slam off any of them · each falls once you leave it, on whoever is below', 1],
     ]},
     { title: 'FIGHT', rows: [
       ['LMB', 'Saber combo', 'TAP: a quick light cut · HOLD: the blade draws back into a slower, harder heavy cut that cracks guards (costs more stamina) · The key you hold picks the cut, and the needle through the crosshair shows the next one: A / D sweep sideways, W chops overhead (a thrust aimed low), W or S with A / D cut diagonally down or up, S whirls behind you, nothing held walks your form\'s string of cuts · Where the crosshair sits on a foe picks how high the cut goes: head or shoulders high, chest middle, legs low; it turns red on a foe (Settings · AIM HINT turns the red off) · A cut that starts where the last one finished flows on quicker · Every third cut is a finisher · Settings · CUT AIM: MOUSE lets a flick of the mouse just before you click aim the cut at any angle round the clock · Settings · SABER ASSIST (LOW by default, NORMAL, OFF): a foe near the crosshair turns your body a little toward it for that cut and the lunge goes for it; it never holds a lock or moves the view'],
@@ -288,7 +288,7 @@ function wireTip(el){
    hidden until the story has reached it, so the page doesn't name what's still to come. A fork's two halves arrive
    together, so a row may name the other half. */
 const POWER_ROWS = {
-  'Pull · hold to Grasp': ['pull'], 'Barrier': ['barrier', 'throw'], 'Jump attack': ['jslam', 'mend'], 'Judgement': ['judge', 'repulse'],
+  'Pull · hold to Grasp': ['pull'], 'The Force path': ['path'], 'Barrier': ['barrier', 'throw'], 'Jump attack': ['jslam', 'mend'], 'Judgement': ['judge', 'repulse'],
   'Jetpack thrust': ['jet1'], 'Jet dive / rocket boost': ['jet1'], 'Air dodge': ['jet1'], 'Jet charge': ['jet1'],   // (the jetpack: forged at the close of Act I)
   'Flamethrower': ['flame'], 'Grappling hook': ['grapple', 'mslam'], 'Whistling Birds': ['birds', 'deto'], 'Bacta stim': ['bacta'], 'Jetpack missile': ['jetmissile'],
   'Spear stab': ['disruptor'], 'Darksaber heavy cut': ['darksaber'], 'Darksaber finisher': ['darksaber'], 'Ignite / retract Darksaber': ['darksaber'], 'Darksaber throw': ['darksaber'],

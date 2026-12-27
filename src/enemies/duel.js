@@ -1067,7 +1067,7 @@ export const blockArm = (e, line) => guardArm(e, BLOCK_POSE, line, true);   // w
 export function meets(e, sw){
   const p = e.dp, X = DUEL.meet, n = e.net ? e.ng : null;
   if (!p || p.brace || p.open || e.dead || e.converted || e.disarm || e.stunT > 0 || e.dodgeT > 0 || !(player.atkT > 0)) return null;
-  if (sw.recoil || sw.back || sw.finBeat || sw.stomp || (sw.met && sw.met.has(e))) return null;
+  if (sw.recoil || sw.back || sw.finBeat || sw.stomp || (sw.met && sw.met.has(e)) || (sw.cutSet && sw.cutSet.has(e))) return null;
   if (e.net ? !n || n[NG.winded] : e.winded) return null;
   if (e.boundUntil > G.gt || G.gt < (e.wideUntil || 0) || G.gt < (e.pullOpen || 0)) return null;
   const sk = skilled(e), windup = e.state === 'windup';

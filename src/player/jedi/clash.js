@@ -136,6 +136,7 @@ export function meetBlades(sw, pts, far = false){
     if (e.dead || e.converted || e.state === 'spawn') continue;
     if (sw.met && sw.met.has(e)) continue;
     const striking = e.state === 'strike' && !e.struck;
+    if (!striking && ((sw.cutSet && sw.cutSet.has(e)) || (sw.offCut && sw.offCut.has(e)))) continue;   // this swing has already landed on it: too late to turn it
     // (a skilled blade meets a riposte too, and comes off its own wind-up to beat a cut aside: data/duel.js PERFECT)
     const sk = skilled(e) && !sw.back && !sw.stomp;
     if (!striking && !(sk && e.state === 'windup' && e.meet && e.meet.k > 0.5) && !(isGuarding(e) && !sw.back && (!sw.riposte || sk))) continue;
@@ -186,7 +187,7 @@ export function meetOff(sw, pts, live){
   if (sw.recoil || sw.finBeat || sw.back) return;
   const met = sw.offMet || (sw.offMet = new Map()), r2 = DUEL.clash.reach * DUEL.clash.reach, pp = playerPos();
   for (const e of enemies){
-    if (e.dead || e.converted || met.has(e) || !(live && isGuarding(e) && skilled(e))) continue;
+    if (e.dead || e.converted || met.has(e) || (sw.offCut && sw.offCut.has(e)) || !(live && isGuarding(e) && skilled(e))) continue;
     const g = e.group.position;
     if (Math.hypot(g.x - pp.x, g.z - pp.z) > 5 || !foeBlade(e, FB, FT)) continue;
     for (let k = 0; k < pts.length; k += 3){

@@ -119,7 +119,7 @@ export const PERFECT = {
   rank: { strain: 0.65, parry: 0.8, breath: 0.45, regen: 0.4, guardStam: 0.8, hurt: 0, crushed: 0.5 },
   /* ...ONE ON ONE: with nobody within `alone` m of it (and one hero to face) it has only you to watch, so its guard and
      its breath hold a little longer and the duel has time to be one. Never in a pack, nor for the last of one. */
-  solo: { alone: 18, strain: 0.28, parry: 0.4, breath: 0.24 },
+  solo: { alone: 18, strain: 0.25, parry: 0.4, breath: 0.24 },
 };
 
 export const DUEL = {
@@ -150,7 +150,7 @@ export const DUEL = {
        windup    its own wind-up: it has to leave its chamber. In the last `commit` s it is committed and can't
      home: once your cut is loose, s to go from waiting for it on its side to your blade itself
      back: s for the weapon to go home after a cut that never came */
-  meet: { on: { wait: 0, time: 0.09 }, off: { wait: 0.02, time: 0.1 }, open: { wait: 0.02, time: 0.09 }, windup: { wait: 0.04, time: 0.12 }, home: 0.035, commit: 0.1, back: 0.16, wound: { rank: 0.15, named: 0.07 } },
+  meet: { on: { wait: 0, time: 0.065 }, off: { wait: 0.01, time: 0.08 }, open: { wait: 0, time: 0.065 }, windup: { wait: 0.025, time: 0.1 }, home: 0.03, commit: 0.1, back: 0.16, wound: { rank: 0.12, named: 0.045 } },
   // POSTURE — what each kind of blow costs a guard (blocked cuts build it; posture drains back when left alone)
   posture: { cut: 14, finisher: 26, heavyMul: 1.6, kick: 45, parry: 55, punch: 12, punchHeavy: 30, charge: 50, regen: 9, regenDelay: 1.6 },
   jarGap: 0.45,           // seconds: blade contacts (clash, bounce) closer together than this cost stamina once, not each

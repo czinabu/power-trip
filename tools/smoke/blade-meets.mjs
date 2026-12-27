@@ -17,6 +17,7 @@ const fight = (form) => {
     T.clear(); T.step(40); T.put(0, 0);
     GAME.spawnEnemy(type, T.P().clone().set(0, 0, 3), {}); const e = enemies.at(-1); e.hp = e.maxHp = 1e5;
     T.until(() => e.state !== 'spawn', 400);
+    e.group.rotation.y = Math.atan2(T.P().x - e.group.position.x, T.P().z - e.group.position.z);   // squared up from the start: a cut in the back ends it
     for (let i = 0; i < 26; i++){
       e.posture = 0; e.breath = 1e3; e.hp = 1e5; player.stam = 100;   // (fresh every time: a tired guard is another matter)
       G.yaw = Math.atan2(e.group.position.x - T.P().x, e.group.position.z - T.P().z); G.pitch = 0;

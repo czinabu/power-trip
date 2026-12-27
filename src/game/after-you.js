@@ -183,7 +183,8 @@ sceneBook('sixteen', (_, S) => {
     },
   };
   // his rifle, across her back
-  function hand(){ const r = X.wick.g.userData.rifle; if (!r || gun) return; gun = r.clone(); gun.visible = true; unarm(X.wick); gun.position.set(0.1, 1.32, -0.24); gun.rotation.set(0.1, Math.PI / 2, 0.9); X.needle.g.add(gun); SFX.knock(X.needle.g.position, 'armor', 0.35); }
+  function hand(){ const r = X.wick.g.userData.rifle; if (!r || gun) return; const c = r.clone(); c.visible = true; c.position.set(0, 0, 0); c.rotation.set(0, 0, 0); gun = new THREE.Group(); const box = new THREE.Box3().setFromObject(c), l = box.getSize(_p); if (l.x > l.z) c.rotation.y = -Math.PI / 2; c.updateMatrixWorld(); new THREE.Box3().setFromObject(c).getCenter(_p); c.position.sub(_p); gun.add(c);
+    unarm(X.wick); gun.position.set(0, 1.62, -0.27); gun.rotation.set(-Math.PI / 2, -0.6, 0, 'ZXY'); X.needle.g.add(gun); SFX.knock(X.needle.g.position, 'armor', 0.35); }
 });
 
 /* ---------- every screen, every frame ---------- */

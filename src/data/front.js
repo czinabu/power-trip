@@ -116,6 +116,7 @@ export const FRONT_WORDS = {
              trooper: ['THEY WILL COME ALL ALONG IT', 'Be where they push. Or go out and drop who sends them.'] },
     up: (s) => s + ' IS HELD · THEY PULL BACK',
     back: (s) => s + ' TAKES THE TRENCH BACK',
+    sent: (s, n) => n ? 'ONE ATTACK FEWER ON ' + s : 'NOBODY LEFT TO SEND THEM AT ' + s,
     push: (s) => ['THEY\'RE COMING AT ' + s, 'Get there, or let the squad hold it.'],
     lost: (s) => s + ' FALLS BACK · THEY HAVE THE TRENCH',
     hud: { push: (s) => 'THEY\'RE COMING AT ' + s + ' · GET THERE, OR LET THE SQUAD HOLD IT', wait: 'TAKING IT BACK', charge: 'THE TRENCH IS HELD',
@@ -137,6 +138,7 @@ export const FRONT_WORDS = {
    a good run takes (data/medals.js) · places are as the map was laid out, like a mission's (world/spread.js moves them); lines and stretches are as it stands
    hold: a line yours defend. from: the line it begins on (0 is the one they fall back to) · pushes: how many each stretch gets · first,
    every: s to the first, and between them · both: after this many they come two at a time · stand: s a stretch lasts with nobody there ·
+   near: m from the row that counts as there · relief: with their officer down there is one attack fewer, not none, and s until the next officer ·
    after: s between the last of it and the objective ending · groups: who comes, the first push, the second… (the last one repeats) */
 // whose men a front of the Jedi's is: his own squad's look unless it says so (`look`). Kast's are the old legion's, in its blue
 export const FRONT_LOOKS = {
@@ -220,7 +222,7 @@ export const FRONTS = {
       hud: { charge: 'THE WALL IS HELD', lost: (s) => 'TAKE ' + s + ' BACK · CUT THE OFFICER DOWN', next: (n) => n ? 'HOLD THE SEA WALL · ' + n + (n === 1 ? ' ATTACK' : ' ATTACKS') + ' TO COME' : 'THEY\'RE PULLING BACK' } },
     stretches: [{ name: 'THE BOAT SIDE', x: [-28, -4] }, { name: 'THE PILE SIDE', x: [4, 28] }],
     ours: [-17, -9.8, -9.8], theirs: [-6, 10.4, 22.4], rear: 32, stops: [],
-    hold: { from: 1, pushes: 2, first: 9, every: [4, 7], both: 2, stand: 14, after: 1.6,
+    hold: { from: 1, pushes: 3, first: 8, every: [5, 8], both: 2, stand: 14, after: 1.6, near: 8, relief: 15,
       groups: [{ grunt: 3, blaster: 1 }, { grunt: 3, blaster: 2 }, { grunt: 3, blaster: 2, lancer: 1 }, { grunt: 3, blaster: 2, phalanx: 1 }] },
     need: 2,
     back: [[{ kind: 'officer', at: [-16, -4] }, { kind: 'officer', at: [16, -4] }], [{ kind: 'officer', at: [-14.4, 12] }, { kind: 'officer', at: [14.4, 12] }]],

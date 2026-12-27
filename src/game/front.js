@@ -340,15 +340,21 @@ function mark(b, on){
 function stepBack(s, b, dt){
   const front = b.line === s.k && s.ph === 'hold';
   if (b.nest) b.nest.step(dt);
-  if (b.st === 'wait'){ if (W.host && W.stage === 'front' && b.line <= s.k + 1 && (b.line === s.k || nearestHero(b.x, b.z) < F.wake)) wakeBack(b); return; }
+  if (b.st === 'wait'){ if (b.rest > 0){ b.rest -= dt; return; } if (W.host && W.stage === 'front' && b.line <= s.k + 1 && (b.line === s.k || nearestHero(b.x, b.z) < F.wake)) wakeBack(b); return; }
   if (b.st !== 'up') return;
   if (W.host){
-    if (!b.e || b.e.dead || b.e.converted || !enemies.includes(b.e)){ downBack(b); if (front) breakRow(s, 'back'); return; }
+    if (!b.e || b.e.dead || b.e.converted || !enemies.includes(b.e)){ downBack(b); if (front && !(HOLD() && HOLD().relief && nextOne(s, b))) breakRow(s, 'back'); return; }
     const p = b.e.group.position;
     if (b.m) b.m.position.set(p.x, p.y, p.z);
     if (b.nest && b.e.line){ b.nest.turn(b.e.line.gun.yaw); if (b.e.line.gun.kick){ b.e.line.gun.kick = 0; b.nest.kick(); } b.nest.settle(!!b.e.line.gun.on); }
     if (b.light && !b.e.line.free) b.light.at(p.x, p.z);
   }
+}
+// a line held against many (data/front.js `relief`): with him down there is one attack fewer to come, and a wait until somebody takes his place
+function nextOne(s, b){
+  if (s.left > 0) s.left--;
+  if (s.left <= 0 && !s.push) return false;
+  b.st = 'wait'; b.rest = s.left > 0 ? HOLD().relief : 1e9; b.e = null; S.reward(1); showBanner('', T.hold.sent(s.name, s.left), 2.2); return true;
 }
 function downBack(b){
   if (b.st === 'down') return;
@@ -564,7 +570,7 @@ function stepPush(s, dt){
     cry(s, T.cries.hold, '#ffe27a');
     return;
   }
-  const near = nearRow(s) < P.near, kept = !!s.guard, mates = kept ? P.squad : squadIn(s.xc, W.D.ours[s.k], (s.x[1] - s.x[0]) / 2 + 4);
+  const near = nearRow(s) < ((HOLD() && HOLD().near) || P.near), kept = !!s.guard, mates = kept ? P.squad : squadIn(s.xc, W.D.ours[s.k], (s.x[1] - s.x[0]) / 2 + 4);
   if (!near && Q.ph !== 'gather') squadWanted(s.xc, W.D.ours[s.k], 4);
   Q.there = near || mates >= P.squad;
   if (L.length <= P.beat){

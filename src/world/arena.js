@@ -367,7 +367,7 @@ export function buildArena(L){
   const fought = !L.ride && !L.quiet;   // (L.quiet: nobody is going to fight here: data/dawn.js)
   if (fought) buildPerches(LP);
   if (fought) fillCover(LP);   // real cover in the open holes of the map, clear of the perches (world/coverfill.js, data/map-scale.js COVER_FILL)
-  if (!L.quiet) buildRoutes(LP);   // each hero's own way through: masts and cables, Force stones, squad positions (world/routes.js)
+  if (L.quiet) shared.routes = null; else buildRoutes(LP);   // each hero's own way through: masts and cables, Force stones, squad positions (world/routes.js)
   if (!shared.noAutoSolids && !L.ride) shared.autoSolids.push(...autoSolids(shared.arenaGroup));   // (and the perches and cover just put down)
   nameSolids(shared.arenaGroup);   // what each one is made of, read off its mesh while it still has one (world/matter.js)
   shared.jetCeiling = jetCeilingFor(L);   // how high the Mando's pack climbs here (data/map-rules.js JET_CEILING)   // the second storey: raised decks round the outer ring of a campaign or story arena (world/perches.js)

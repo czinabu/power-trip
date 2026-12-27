@@ -43,7 +43,8 @@ const install = () => {
     for (let i = 0; i < 6000 && G.cutscene; i++){ const l = frame(), s = GAME.cutscene.shotNow(); if (!s) break; if (each) each(); player.rig.head.getWorldPosition(head); F.push({ ...l, ...s, up: l.p.y - head.y, share: 0.62 / (2 * l.p.distanceTo(head) * Math.tan(camera.fov / DEG / 2)) }); }
     return F;
   };
-  const TALK = { jedi: 'siege', mando: 'refuge', trooper: 'archive' };
+  // (each one's close-up is on the hero: data/scene-style.js KEY_LINES)
+  const TALK = { jedi: 'trial-first', mando: 'refuge', trooper: 'archive' };
 
   window.PLAYS = {
     'a new place opens on its picture'(){
@@ -104,7 +105,7 @@ const install = () => {
           if (s.key && s.kind === 'reverse'){ player.rig.head.getWorldPosition(head); const d = head.sub(camera.position).dot(camera.getWorldDirection(head.clone())); face++; need(f.blur > 0.4, 'nothing soft behind a close-up: ' + f.blur.toFixed(2)); need(Math.abs(d - f.near) < 0.5, 'the focus is ' + Math.abs(d - f.near).toFixed(1) + ' m off the face');
             if (!said && face > 40){ const soft = sharp(); GAME.film.force(false); const plain = sharp(); need(now().k === 1 && !now().blur, 'a slow machine keeps the soft background'); GAME.film.force(true); G.filmLook = false; frame(); need(!now().worn && !looks().look, 'switched off, it stays'); G.filmLook = true; need(soft < plain * 0.9, 'the picture is as sharp as without it: ' + soft.toFixed(0) + ' and ' + plain.toFixed(0)); said = 'its edges ' + plain.toFixed(0) + ', then ' + soft.toFixed(0); } }
           if (s.kind === 'goal'){ place++; need(f.blur === 0, 'the place itself is soft'); } });
-        need(face > 20 && place > 20, 'no close-up of the hero, or no goal: ' + face + ', ' + place); GAME.shared.opening.stop(); run(60); need(!now().worn && !Object.values(looks()).some(v => v), 'play still wears it: ' + JSON.stringify(looks()));
+        need(face > 20 && place > 20, 'no close-up of the hero, or no goal: ' + face + ', ' + place); GAME.shared.opening.stop(); for (let i = 0; i < 12 && (i < 1 || G.cutscene || G.cardUp); i++){ if (G.cutscene) GAME.cutscene.skipScene(); const b = document.querySelector('#meditate.open [data-fork], #meditate.open .go, #meditate.open .btn'); if (b) b.click(); run(60); } need(!now().worn && !Object.values(looks()).some(v => v), 'play still wears it: ' + JSON.stringify(looks()));
         const seen = (q) => { tier(q); let blur = 0, k = 0; film(TALK[G.hero], () => { blur = Math.max(blur, now().blur); k = Math.max(k, now().k); }); return [blur, k]; };
         let [blur, k] = seen('medium'); need(blur === 0 && k === 1, 'MEDIUM: blur ' + blur + ', colour ' + k); [blur, k] = seen('low'); need(!blur && !k, 'LOW wears it');
       } finally { G.filmLook = true; gfx.composer.render = stub; tier('low'); } note(said);

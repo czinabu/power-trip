@@ -45,6 +45,7 @@ import { MUSIC } from '../audio/music.js';
 import { startZoneFights, updateZoneFights, zoneTier } from './zone-fights.js';
 import { startZoneQuests, updateZoneQuests, zoneQuestMarks } from './zone-quests.js';
 import { startHunts, updateHunts } from './bounty.js';
+import { endMission } from './mission.js';
 import { armDropIn } from './drop-in.js';
 import { roomToLook } from './blocking.js';
 import { payoffBegin } from './payoff.js';
@@ -90,6 +91,7 @@ function hookUp(){
 export function startZone(key = 'jedha', opts = {}){
   const Z = ZONES[key]; if (!Z) return false;
   hookUp();
+  endMission();   // (left for a zone from the menu, a mission would go on giving its orders and its music out here)
   payoffBegin('z:' + key);   // what this visit pays (game/payoff.js)
   ZN.key = key; ZN.Z = Z; ZN.district = null; ZN.named = null; ZN.distT = 0; ZN.near = null; ZN.shownKey = ''; ZN.pin = null;
   G.missionKit = null;   // (not the guns last picked on the Missions page: the zone's kit is your story's)
@@ -182,7 +184,7 @@ export function updateZone(dt){
   // names the one you're in at once
   const d = districtAt(ZN.Z, p.x, p.z);
   ZN.distT = Math.max(0, ZN.distT - dt);
-  if (d) ZN.district = d;
+  if (d){ ZN.district = d; MUSIC.setDistrict(d.id); }
   if (d && d.id !== ZN.named && ZN.distT <= 0 && performance.now() - ZN.arrived > 2600){
     ZN.named = d.id; ZN.distT = T.districtHold;
     const first = noteZone(ZN.key, 'seen', d.id);

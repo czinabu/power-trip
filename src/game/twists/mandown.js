@@ -9,6 +9,7 @@
 //   to · time: s of work to get him up · pace: m/s he can walk · bonus: s the clock gains when he's back ·
 //   line: { … } the first one's banner line · more: the next one's
 import { TW, prop, unprop, line, words, ringMesh, puffAt, heroes } from './kit.js';
+import { G } from '../../state.js';
 import { V3, clamp, dampToward } from '../../utils.js';
 import { showBanner } from '../../ui/banners.js';
 import { floater } from '../../fx/floaters.js';

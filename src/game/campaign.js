@@ -86,7 +86,7 @@ export function startChapter(pos, opts = {}){
   if (!c) return;
   const run = runInto(pos, opts);   // straight on out of the mission before it: no card (game/run-in.js)
   if (run) runInBuild();
-  MUSIC.setAct(c.act);   // how much of the hero's theme the story has earned (audio/music.js grown)
+  MUSIC.setAct(c.act, c.id);   // how much of the hero's theme the story has earned (audio/music.js grown)
   payoffBegin('ch:' + storyHero() + ':' + c.id, !!opts.retry);   // what this chapter pays (game/payoff.js): a retry keeps what it has paid
   G.chapter = pos; G.chapterClosed = null;   // (set again when it closes: game/flow.js chapterClosed)
   shared.askFirst = null;   // (a co-op guest whose host moved on before it was asked)
@@ -135,7 +135,7 @@ function standOnField(c){
 export function resumeAtClose(run){
   G.actTwo = run.actTwo || null; G.storyHero = run.tale || null;
   G.chapter = run.chapter; G.chapterClosed = run.chapter;
-  MUSIC.setAct((chapterAt(run.chapter) || {}).act);
+  MUSIC.setAct((chapterAt(run.chapter) || {}).act, (chapterAt(run.chapter) || {}).id);
   refreshWorn();
   standOnField(chapterAt(run.chapter));
   setPhase('chapterdone', 0.4, { enter: true, why: 'resume at close' });

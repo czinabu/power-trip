@@ -571,7 +571,7 @@ function start(opts){
   if (C.mark && C.mark.yaw == null) C.mark.yaw = yawTo(C.mark.x, C.mark.z, pp.x, pp.z);
   shared.opening.stop();   // (a scene has the lens: a place's first picture, if one is up, gives way to it)
   G.cutscene = true; camera.layers.disable(MARKS);   // (no friends' tags over their heads in a scene)
-  MUSIC.sceneStart();   // the score drops to its film bed under the letterbox (audio/music.js)
+  MUSIC.sceneStart(C.key, C.shots.map(s => s.line));   // the score drops to its film bed under the letterbox (audio/music.js)
   // THE BLADE IN A SCENE: never lit. Every scene opens with the hero's hilt on the belt and the blade out, and play gets
   // back whatever it had when the scene ends (player/holster.js sceneStow / sceneRestore). A duel's entrance: both
   // duellists wait with their hilts on the belt; the foe draws at its last beat (the shot marked `draw`), the hero starts
@@ -715,7 +715,7 @@ function showShot(){
   C.talker = !s.line || s.comms ? null : spk >= 0 && C.actors[spk] && C.actors[spk].g ? C.actors[spk] : heroTalks ? 'hero' : null;
   if (s.line !== C.shown){ const tone = toneOf(s.line, C.talker); setLine(s.line || null, !!s.comms, tone); C.shown = s.line;
     if (s.line && sub){ sub.of = 0; for (let j = C.i; j < C.shots.length && C.shots[j].line === s.line; j++) sub.of += C.shots[j].t; }   // (the time every shot of this line has)
-    MUSIC.sceneLine(s.line ? tone : null, s.line && s.line[0]); }   // the score steps back under the words; a foe's line brings its theme
+    MUSIC.sceneLine(s.line ? tone : null, s.line && s.line[0], s.line && s.line[1]); }   // the score steps back under the words; a foe's line brings its theme
   if (s.title && s.title !== C.titled){ C.titled = s.title; MUSIC.sceneTitle(/^(duel|boss):/.test(C.key), s.title.h); }
   if (s.title) setTitle(s.title); else if (C.i > 0 && C.shots[C.i - 1].title) setTitle(null);
   if (s.where !== undefined) setWhere(s.where);

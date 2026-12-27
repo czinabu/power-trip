@@ -1964,7 +1964,7 @@ function updateMissionHost(dt){
   const K = KINDS[M.o.kind];
   if (M.o.tellAt && !M.s.over && (M.s.since = (M.s.since || 0) + dt) >= M.o.tellAt && M.s.since - dt < M.o.tellAt) tellObjective(M.o);
   if (M.s.over || K.update(M.o, M.s, dt)){ M.s.over = true; if (journeyAfter(M.o) && endingAfter(M.o)) completeObjective(); }   // (something may happen first, once it's done: game/journey.js `after`)
-  else MUSIC.setCue(M.o.music || K.cue || 'battle', K.music && K.music(M.o, M.s));   // the score follows the objective
+  else { const d = K.music && K.music(M.o, M.s); MUSIC.setCue((d && d.cue) || M.o.music || K.cue || 'battle', d); }   // the score follows the objective
 }
 /* ESCORT FOCUS: an escort points you at the one you're walking first, not at where they're going. Until this screen's
    hero has reached them, and whenever you fall back past their leash after, the HUD arrow, the compass and the objective
@@ -2096,7 +2096,7 @@ const r2 = (n) => Math.round(n * 100) / 100;
 export function missionSnap(){
   if (!M.on || M.guest) return null;
   const hud = objectiveHud(), q = M.quarry, v = M.vip;
-  return { id: M.def.id, run: M.run, hh: G.hero, i: M.i, b: M.o ? 1 : 0, f: M.failT > 0 ? 1 : 0,
+  return { id: M.def.id, run: M.run, hh: G.hero, mu: MUSIC.cueSnap(), i: M.i, b: M.o ? 1 : 0, f: M.failT > 0 ? 1 : 0,
     hw: workSnap(), hud: hud ? [hud.status || '', hud.frac == null ? -1 : r2(hud.frac), hud.warn ? 1 : 0, hud.as || undefined] : null,
     mk: M.markers.map(m => [m.userData.con ? 1 : 0, r2(m.position.x), r2(m.position.z), r2(m.userData.r || 1), m.userData.ring.material.color.getHex(),
                             m.userData.beam.visible ? 1 : 0, m.visible ? 1 : 0, r2(m.userData.yaw || 0), r2(m.position.y)]),
@@ -2158,6 +2158,7 @@ export function coopMissionSync(ms){
     if (M.o.kind === 'infiltrate') infiltrateGuestBegin(M.o);   // its cones and cameras, drawn here from the host's (game/infiltrate.js)
   }
   M.net = ms;
+  MUSIC.cueSync(ms.mu);   // the score follows the host's objective here too
   medalsHostMissed(ms.md);   // what the mission itself has missed, as the host saw it (game/medals.js)
   if (ms.tw) twistSync(ms.tw); herRunSync(ms.hr);
   { const wo = ms.wk && M.def.objectives[ms.wk.i]; walkerSync(wo && forHero(wo), ms.wk); }   // the host's walker (game/walker.js)

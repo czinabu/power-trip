@@ -415,7 +415,7 @@ function updatePrompt(dt){
 /* ---------------- the kind, as game/mission.js runs it ---------------- */
 export const INFILTRATE = {
   cue: 'infiltrate',
-  music: (o, s) => ({ urgency: s.alarmed ? 1 : s.alarm || 0, danger: !!s.alarmed, focus: !s.alarmed }),
+  music: (o, s) => ({ cue: s.alarmed ? 'infiltrate' : 'sneak', urgency: s.alarmed ? 1 : s.alarm || 0, danger: !!s.alarmed, focus: !s.alarmed }),
   begin,
   update(o, s, dt){ const done = update(o, s, dt); updatePrompt(dt); return done; },
 };

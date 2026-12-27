@@ -39,6 +39,7 @@ import { floater } from '../fx/floaters.js';
 import { burst } from '../fx/particles.js';
 import { puff } from '../fx/ink.js';
 import { S as SFX, sfx } from '../audio/sfx.js';
+import { MUSIC } from '../audio/music.js';
 
 // a: the hunt in hand, as it is sent · D: the same, dealt out · the rest is what this screen has built of it
 const B = { key: null, Z: null, level: null, board: null, a: null, D: null, folk: [], crowd: [], things: [], coats: [], syncT: 0, welcomeT: 0 };
@@ -259,6 +260,7 @@ on('bhd', (m) => { if (net.role === 'guest' && G.zone && B.board && targetById(m
 export function updateHunts(dt){
   if (!G.zone || G.mode !== 'play' || !B.board || shared.arenaLevel !== B.level) return;
   const me = playerPos(), a = B.a;
+  MUSIC.setHunt(!a ? null : /^(stand|run|den|fight)$/.test(quarryInfo().ph || '') ? 'hunt' : 'trail');   // (audio/music.js)
   if (dt > 0){
     stepBoard(B.board, dt);
     if (B.welcomeT > 0 && (B.welcomeT -= dt) <= 0 && host() && !a) openBoard();

@@ -14,7 +14,7 @@
 
 export const CUT_SPOTS = {
   // a hill of three stone terraces in the cedars, the shrine on top (4.05), three fires in the woods below
-  shrine: { hill: [0, 4], half: [15, 10.5, 6.5], tops: [1.35, 2.7, 4.05], fires: [[-24, -20], [24, -16], [0, 28]], start: [0, -20, Math.PI] },
+  shrine: { hill: [0, 4], half: [15, 10.5, 6.5], tops: [1.35, 2.7, 4.05], fires: [[-24, -20], [24, -16], [0, 28]], start: [0, -20, 0] },
   // three yards with the walls between them open at opposite ends: in by a zigzag, and out by it with a child
   ledger: { start: [17, 32, Math.PI], pad: [16, 27], walls: [14, -8], lock: [-31.5, 3], cell: [8, -27.2], stacks: [[-26, -32], [-9, -32], [8, -32], [25, -32]],
             out: [[8, -26.5], [-12, -22.5], [-25, -18], [-25, 2.5], [25, 2.5], [25, 19], [18, 24]] },

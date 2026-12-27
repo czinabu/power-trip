@@ -26,6 +26,7 @@ import { firstSteps, openFirst, closeFirst, firstDone, newsSteps, gatherNews, ne
 import { onFileSwitch } from '../engine/save-files.js';
 import { nextChapter } from './saved-runs.js';
 import { NEWS_TUNE } from '../data/hub-news.js';
+import { homeSpot, homeGone } from './home-folk.js';
 
 const key = (hub) => 'sw_hubwelcome_' + hub;
 export function welcomeSeen(hub){ try { return localStorage.getItem(key(hub)) === '1'; } catch(e){ return true; } }   // (no storage: never nag)
@@ -42,9 +43,9 @@ const dataNow = () => { const D = WELCOME[G.hubId] || null; return D && D.standI
 // is this hub's guide away, by the campaign this hero would continue (data/hub-welcome.js standIn)
 function guideAway(){
   const I = (WELCOME[G.hubId] || {}).standIn, n = I && hubOf(G.hero) === G.hubId && nextChapter();
-  return !!(n && n.resume && I.next.includes(n.c.id));
+  return !!(n && n.resume && I.next.includes(n.c.id)) || !!I && !!I.place && homeGone(G.hubId, I.place);
 }
-const stationOf = (wing, id) => { const w = hubNow().wings[wing]; return w && w.stations.find(s => s.id === id); };
+const stationOf = (wing, id) => { const w = hubNow().wings[wing]; return w && (w.stations.find(s => s.id === id) || homeSpot(G.hubId, wing, id)); };
 
 let openCard = null;
 export function setWelcomeOpener(fn){ openCard = fn; }   // ui/hub-ui.js

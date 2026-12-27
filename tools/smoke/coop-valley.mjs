@@ -76,7 +76,7 @@ try {
   step('each stands in their own place on the stair');
 
   // each their own grove
-  await stand(guest, -26, 79); await guest.waitForFunction(() => /PLANT YOUR TREE/.test(document.getElementById('zoneqp').textContent), null, poll);
+  await stand(guest, -45, 125); await guest.waitForFunction(() => /PLANT YOUR TREE/.test(document.getElementById('zoneqp').textContent), null, poll);
   await guest.keyboard.down('f'); await guest.waitForTimeout(350); await guest.keyboard.up('f');
   await guest.waitForFunction(() => GAME.zone.valleyNow().trees.includes('you'), null, poll);
   if (await host.evaluate(() => GAME.zone.valleyNow().trees.length)) throw new Error('the guest\'s tree came up in the host\'s grove');
@@ -89,7 +89,7 @@ try {
   await guest.keyboard.down('f'); await guest.waitForTimeout(350); await guest.keyboard.up('f');
   await host.waitForFunction(() => GAME.zone.zoneQuest()?.id === 'meadow', null, poll);
   await guest.evaluate(() => { setInterval(() => { GAME.player.hp = 9999; }, 50); }); await host.evaluate(() => { setInterval(() => { GAME.player.hp = 9999; }, 50); });
-  await stand(guest, -60, 40);
+  await stand(guest, -104, 66);
   await guest.waitForFunction(() => GAME.zone.valleyNow().wild, null, poll);
   await host.waitForFunction(() => { const e = GAME.enemies.find(e => e.zq === 'meadow'); return e && e.b && e.b.do !== 'graze' && e.b.tgt && e.b.tgt.kind === 'hero'; }, null, poll);
   step('the wild greathorn goes for the guest who walks up to it');
@@ -105,8 +105,8 @@ try {
   if (await host.evaluate(() => GAME.enemies.some(e => e.t.body === 'horn' && !e.dead))) throw new Error('the wild greathorn is still a foe');
 
   // back in by the door: a party is asked at the way home's panel
-  await stand(host, 0, 90); await host.waitForTimeout(600);
-  await host.evaluate(() => { GAME.player.group.position.set(0, 3.7, 104); GAME.G.yaw = GAME.player.faceYaw = 0; }); await host.keyboard.down('w');
+  await stand(host, 0, 128); await host.waitForTimeout(600);
+  await host.evaluate(() => { GAME.player.group.position.set(0, 18.1, 176); GAME.G.yaw = GAME.player.faceYaw = 0; }); await host.keyboard.down('w');
   await host.waitForFunction(() => document.getElementById('zonepanel').classList.contains('open'), null, poll); await host.keyboard.up('w');
   await host.locator('#zonepanel .hb-o', { hasText: 'RETURN TO' }).first().click();
   await inHub(host);

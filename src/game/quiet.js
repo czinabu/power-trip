@@ -29,8 +29,6 @@ import { qualityLevel } from '../engine/quality.js';
 import { MUSIC } from '../audio/music.js';
 import { clearSquad } from '../allies/squad.js';
 import { removeEnemy } from '../enemies/cleanup.js';
-import { updateLegs } from '../enemies/gait.js';
-import { LEG_E } from '../enemies/mesh.js';
 import { LEVELS } from '../data/levels.js';
 import { MISSIONS } from '../data/missions.js';
 import { missionById } from '../data/arcade.js';
@@ -44,6 +42,7 @@ import { headTo } from '../player/anim/kneel.js';
 import { heroFigure, makeFigure, stepFigure, dropFigure } from './cast.js';
 import { unarm } from './bodies.js';
 import { reachFor } from './shoulder.js';
+import { sitTrooper } from './seated.js';
 import { answer } from './choices.js';
 import { saveAtClose } from './autosave.js';
 import { endMission } from './mission.js';
@@ -191,18 +190,10 @@ function kit(){
     if (w.t >= w.secs){ const i = tweens.indexOf(w); if (i >= 0) tweens.splice(i, 1); if (w.then) w.then(); }
   }
   function place(){ if (!F) return; const p = inFrame(Q.A, them.x, 0, them.z, _v); F.g.position.set(p.x, groundAt(p.x, p.z, Q.A.y + 0.6), p.z); F.g.rotation.y = Q.A.yaw + them.yaw; them.floor = F.g.position.y; }
-  // one of the trooper models, sat down: folded at the hips and the knees, as the throne has it (game/throne.js)
+  // one of the trooper models, sat down (game/seated.js), a hand on each thing they hold
   function clone(F, dt){
-    const g = F.g, u = g.userData, s = g.scale.x; F.look = them.look; F.atEase = them.high <= 0; stepFigure(F, dt); g.rotation.y = Q.A.yaw + them.yaw;
-    if (them.high > 0 && u.thighL){
-      const J = them.high / s + 0.13, th = Math.acos(clamp((J - LEG_E.kneeY) / (LEG_E.hipY - LEG_E.kneeY), -1, 1)); g.position.y = them.floor + (J - LEG_E.hipY) * s; updateLegs(F, g, dt, 'off');
-      for (const [t, k, f, side] of [[u.thighL, u.shinL, u.footL, -1], [u.thighR, u.shinR, u.footR, 1]]){ t.rotation.set(-th, 0, 0.13 * side); k.rotation.x = th - 0.12 * side; f.rotation.x = 0.06; }
-    }
-    if (them.high > 0 && u.chest){
-      u.chest.rotation.x += 0.16 + them.lean * 0.8;
-      // (the squad is shorter than you: a glance up, not a chin in the air and the dark inside of a helmet)
-      if (u.head){ u.head.updateWorldMatrix(true, false); u.head.getWorldPosition(_v); const L = them.look; u.head.rotation.x = clamp(Math.atan2(_v.y + 0.12 * s - L.y, Math.hypot(L.x - _v.x, L.z - _v.z)), -0.1, 0.6) - u.chest.rotation.x; }
-    }
+    const g = F.g; F.look = them.look; F.atEase = them.high <= 0; stepFigure(F, dt); g.rotation.y = Q.A.yaw + them.yaw;
+    if (them.high > 0) sitTrooper(F, dt, { high: them.high, floor: them.floor, lean: them.lean, look: them.look });
     g.updateMatrixWorld(true); for (const h of them.hands) if (h[3]) reachFor(g, h[0], h[3], smooth(h[2]));
   }
   // anybody built like a hero: sat down, a hand on each thing they hold, and their eyes

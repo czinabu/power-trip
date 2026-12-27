@@ -16,6 +16,7 @@ import { benchOf } from '../data/hero-benches.js';
 import { partEarned } from '../data/saber-parts.js';
 import { apprenticeMet } from '../allies/apprentice.js';
 import { takeGrowthNews, primeGrowth } from './hub-growth.js';
+import { homeNewsStands } from './home-folk.js';
 import { mastersWaiting } from './masters.js';
 import { rollOf } from '../allies/kit.js';
 
@@ -60,12 +61,12 @@ function stationFor(N, hub){
 export function primeNews(fresh){ if (hubOf(G.hero) === G.hubId){ noted(G.hero, fresh); primeGrowth(); } }   // (only at home: a guest's first look at a partner's hub says nothing of their own story)
 /* home from a run (game/hub-quests.js): the next piece of news to tell, marked told, or null
    (primeNews has made the list by now) */
-export function takeNews(){
+export function takeNews(people = true){
   const h = G.hero, hub = G.hubId;
   if (hubOf(h) !== hub) return null;   // (a hero visiting another's hub: its guide isn't theirs to brief)
   const n = noted(h, false);
   // first, the hub growing: a wing restored, a trophy in the hall (game/hub-growth.js: it remembers what it has told)
-  const grew = takeGrowthNews(); if (grew) return grew;
+  const grew = takeGrowthNews(people); if (grew) return grew;
   for (const N of NEWS){
     if (n[N.id] || !truth(N.id, h)) continue;
     const at = stationFor(N, hub), say = N.say[hub];
@@ -75,7 +76,7 @@ export function takeNews(){
   return null;
 }
 // is a piece still worth walking to? (a master's lesson learned meanwhile isn't; a wing restored or a trophy won always is)
-export const newsStands = (id, h = G.hero) => !NEWS.some(N => N.id === id) || truth(id, h);
+export const newsStands = (id, h = G.hero) => !NEWS.some(N => N.id === id) ? homeNewsStands(id) : truth(id, h);
 // for tests (window.GAME.hub.news)
 export const newsNoted = (h = G.hero) => { try { return JSON.parse(get(key(h))) || {}; } catch(e){ return {}; } };
 export function forgetNews(){ for (const h of ['jedi', 'mando', 'trooper']) try { localStorage.removeItem(key(h)); } catch(e){} }

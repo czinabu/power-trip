@@ -28,6 +28,7 @@ import { S } from '../audio/sfx.js';
 import { hostHero } from '../net/partner.js';
 import { setHubInteract, INTERACT_KEY } from './interact.js';
 import { stepTempleFolk } from '../world/arenas/tython-folk.js';
+import { inHand } from './in-hand.js';
 import { welcomeArrive, updateWelcome } from './hub-welcome.js';
 import { SHIP_WING, shipOf } from '../data/hero-ships.js';
 import { partnerWorlds } from '../net/partner.js';
@@ -144,7 +145,7 @@ export function updateHub(dt){
   updateWelcome(dt);   // (game/hub-welcome.js: it tidies itself away out of the hub, so it runs first)
   if (!G.hub || G.mode !== 'play'){ if (el && shownKey){ el.classList.remove('on'); shownKey = ''; } return; }
   for (const a of shared.hubAnim || []) a.fn(a.obj, G.gt, a.base);
-  stepTempleFolk(dt);   // the temple's people going about their day (world/arenas/tython-folk.js)
+  stepTempleFolk(dt, !!shared.lesson || inHand() === 'tavi');   // the temple's people going about their day (world/arenas/tython-folk.js)
   stepGrowthStream();   // the trophy hall's pieces, a few a frame (world/arenas/growth-kit.js)
   near = pickNear();
   const key = near ? near.id + (pad.active ? ':pad' : '') : '';

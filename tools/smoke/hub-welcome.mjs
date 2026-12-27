@@ -182,7 +182,7 @@ for (const hero of HEROES){
       await page.reload();
       await page.evaluate((h) => { localStorage.setItem('sw_hubwelcome_temple', '1'); localStorage.setItem('sw_camp_ch_' + h, JSON.stringify(['siege', 'archive', 'refuge', 'trial-first'])); }, hero);
       const n4 = await home();
-      check(n4 && n4.rows.every(r => r.id === 'keeps') && (await page.evaluate(() => GAME.hub.news.noted)).zone === 1, `${hero}: a file that played before the news: what it already had counts as known (its keepsakes apart: ${JSON.stringify(n4 && n4.rows.map(r => r.task))})`);
+      check(n4 && n4.rows.every(r => r.id === 'keeps' || /^home:/.test(r.id)) && (await page.evaluate(() => GAME.hub.news.noted)).zone === 1, `${hero}: a file that played before the news: what it already had counts as known (its keepsakes, and who has come home, apart: ${JSON.stringify(n4 && n4.rows.map(r => r.task))})`);
     }
   } catch(e){ check(false, `${hero}: ${e.message}`); }
   check(!errors.length, `${hero}: no page or console errors`);

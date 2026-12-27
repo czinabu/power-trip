@@ -13,18 +13,26 @@
 //   HERD, CHILDREN: where the greathorns graze and where the younglings play once it is safe.
 
 // THE GROUND'S LINES (world/zones/tython-plan.js lays them out, data/worlds.js paints the paths, ui/zone-map-art.js draws the map)
-export const RIVER = [[-34, -120], [-36, -82], [-26, -58], [-30, -34], [-10, -14], [16, -8], [38, 6], [58, 18]];
-export const OUTFLOW = [[80, 26], [98, 34], [108, 48], [121, 52]];
-export const LAKE = { x: 68, z: 21, a: 25, b: 17 };
+export const HALF = 192;   // m from the middle to the edge
+export const RIVER = [[-64, -194], [-68, -131], [-50, -93], [-48, -54], [-16, -24], [24, -14], [60, 10], [92, 29]];
+export const OUTFLOW = [[134, 50], [157, 58], [173, 74], [194, 82]];
+export const LAKE = { x: 114, z: 36, a: 42, b: 29 };
 export const PATHS = [   // [points…], half-width
-  [[[0, 92], [-2, 76], [-6, 54], [0, 30], [4, 8], [6, -10], [2, -34], [6, -56], [2, -78]], 2.6],
-  [[[-6, 54], [-26, 46], [-52, 42], [-72, 16], [-70, -12], [-78, -34]], 2],
-  [[[0, 30], [22, 36], [42, 40], [62, 52], [80, 66]], 2],
-  [[[2, -34], [28, -42], [52, -56], [64, -62]], 2],
-  [[[-2, 76], [-14, 79], [-20, 81]], 1.6],
+  [[[0, 137], [-4, 118], [-10, 88], [0, 48], [6, 12], [9, -18], [4, -54], [10, -90], [3, -120], [1, -142]], 3],
+  [[[-10, 88], [-40, 76], [-82, 68], [-112, 26], [-108, -18], [-122, -54], [-128, -72]], 2.4],
+  [[[0, 48], [35, 58], [67, 66], [99, 84], [124, 104]], 2.4],
+  [[[4, -54], [45, -67], [83, -88], [104, -100]], 2.4],
+  [[[-4, 118], [-20, 125], [-33, 127]], 1.8],
 ];
-export const THO_YOR = { x: 18, z: -158, y: 78 };   // where the old ship hangs, over its tower of rock
-export const YARD = [26, 80, 55, 101];
+/* THE LAND: hills that roll up out of the valley floor and back into it, [x, z, half-length along x, along z, how high]. You walk
+   straight over every one (world/collision.js moundY `bell`), and so does a path. Never under water, a waystone or a quest's ground */
+export const SEEING = [0, -147, 54, 44, 17];
+export const HILLS = [SEEING, [-54, 18, 34, 27, 8], [34, 32, 21, 14, 3.4], [60, -62, 36, 30, 9], [72, 100, 31, 22, 6], [-14, -84, 17, 22, 4.5], [-162, -14, 42, 42, 14], [-112, 134, 46, 34, 12],
+  [172, 140, 30, 46, 13], [154, -34, 44, 34, 11], [-122, -160, 40, 28, 12], [84, -164, 44, 32, 13], [-80, -38, 22, 24, 5.5], [30, -112, 16, 20, 4], [-172, 118, 34, 40, 15], [176, -120, 34, 50, 16]];
+const bell = (h, x, z) => { const q = ((x - h[0]) / h[2]) ** 2 + ((z - h[1]) / h[3]) ** 2; return q < 1 ? h[4] * (1 - q) ** 2 : 0; };
+export const landY = (x, z) => HILLS.reduce((y, h) => Math.max(y, bell(h, x, z)), 0);
+export const THO_YOR = { x: 52, z: -520, y: 330, k: 4.4 };   // where the old ship hangs, over its tower of rock (k: how many times the model's 46 m)
+export const YARD = [46, 126, 92, 168];
 
 // a line through the points, bent smoothly, a sample every `step` metres
 export function smooth(pts, step = 3){
@@ -48,30 +56,30 @@ export const TYTHON_LIFE = {
 
   quests: [
     { id: 'meadow', title: 'THE BLADE IN ITS SIDE', kicker: 'GREATHORN MEADOW',
-      giver: { name: 'A YOUNG KNIGHT', at: [-47, 47], face: -2.2, look: robe(0x5a4632, 0xe6e2d8, 0xe0ac86, 0x6a2c16, { hair: 'braid' }) },
+      giver: { name: 'A YOUNG KNIGHT', at: [-86, 74], face: -2.2, look: robe(0x5a4632, 0xe6e2d8, 0xe0ac86, 0x6a2c16, { hair: 'braid' }) },
       ask: 'Careful. The big bull charges anyone on this path. There is an old blade in its side, right up to the hilt. When it hits those stones it stands there dazed. Somebody quick could pull it out. Or somebody could end it. I could not do either.',
       doneBy: {
         calmed: 'You pulled it out. They are kin to the uxibeasts, you know. They pick one friend, and they keep them. I think it just picked you.',
         killed: 'It is over, then. It was in pain. I will put the blade on a stone here, so somebody remembers. I do not think the herd will come back.',
       },
-      steps: [{ kind: 'wild', at: [-70, 34], foe: 'greathorn', task: 'Calm it or daze it on the stones and pull the blade out, or put it down' }],
+      steps: [{ kind: 'wild', at: [-118, 60], foe: 'greathorn', task: 'Calm it or daze it on the stones and pull the blade out, or put it down' }],
     },
     { id: 'ridge', title: 'WHAT CAME DOWN THE RIDGE', kicker: 'HOWLING RIDGE',
-      giver: { name: 'THE GATE WARDEN', at: [-9, 83], face: 2.4, look: robe(0x24331f, 0xd2c4a2, 0x8a5536, 0x85817c, { beard: 'full' }) },
+      giver: { name: 'THE GATE WARDEN', at: [-11, 131], face: 2.4, look: robe(0x24331f, 0xd2c4a2, 0x8a5536, 0x85817c, { beard: 'full' }) },
       ask: 'The ridgebacks never used to come below the ridge. Now they run the whole valley, and I will not let the children past this stair. And that storm has not moved in a week. The valley does that when something in it is wrong. Find out what. Their tracks start west of the river.',
       done: 'A longarm in their den. So they were not hunting us, they had nowhere to go. They will be home by tonight. Look up, the storm is going too. I can let the children out. Some of them have never stood on grass.',
       steps: [
-        { kind: 'take', look: 'tracks', at: [[-57, 27], [-73, 6], [-69, -15]], name: 'TRACKS', verb: 'READ THE TRACKS', task: 'Follow the pack\'s tracks up to the ridge',
+        { kind: 'take', look: 'tracks', at: [[-97, 43], [-116, 12], [-111, -22]], name: 'TRACKS', verb: 'READ THE TRACKS', task: 'Follow the pack\'s tracks up to the ridge',
           says: ['Running, not hunting. Every one of them came down in a hurry.', 'Small prints here too. They brought their young with them.', 'And these are not a ridgeback\'s. Something with hands.'] },
-        { kind: 'clear', at: [-75, -30], foes: ['hound', 'hound', 'hound', 'hound'], task: 'Get past the pack on the ridge' },
-        { kind: 'clear', at: [-79, -47], foes: ['longarm'], task: 'Drive the longarm out of their den' },
+        { kind: 'clear', at: [-121, -48], foes: ['hound', 'hound', 'hound', 'hound'], task: 'Get past the pack on the ridge' },
+        { kind: 'clear', at: [-127, -82], foes: ['longarm'], task: 'Drive the longarm out of their den' },
         { kind: 'back', task: 'Tell the gate warden' },
       ] },
   ],
   secrets: [],
 
   grove: {
-    at: [-26, 82],
+    at: [-45, 128],
     trees: [
       { id: 'you', who: 'YOU', at: [0, -5], name: 'YOUR TREE', say: 'There is a spade, a row of seedlings and an empty ring of stones. The first one is yours.', line: 'The first tree in the grove. You planted it.' },
       { id: 'younglings', who: 'A YOUNGLING', for: ['jedi'], when: 'home', folk: 'youngling', at: [5, -2], name: 'THE YOUNGLINGS\' TREE',
@@ -92,6 +100,6 @@ export const TYTHON_LIFE = {
         say: 'One tree for all of us that got across that snow. We argued about where it goes. For an hour.', line: 'Planted by the wounded you got home from the White Field.' },
     ],
   },
-  herd: { wild: [[-92, 30], [-98, 44], [-88, 54], [-101, 24]], home: [[-13, 64], [14, 67], [-22, 57], [20, 58]] },
-  children: { loops: [{ seed: 0, speed: 2.7, lead: 0 }, { seed: 1, speed: 2.7, lead: 2.6 }], loop: [[8, 76], [16, 70], [9, 62], [-2, 66], [-1, 74]], sits: [{ seed: 2, at: [-15, 74], face: -0.6 }, { seed: 3, at: [-13.6, 74.8], face: -0.9 }] },
+  herd: { wild: [[-146, 50], [-154, 68], [-142, 84], [-160, 46]], home: [[-18, 107], [18, 110], [-28, 98], [26, 99]] },
+  children: { loops: [{ seed: 0, speed: 2.7, lead: 0 }, { seed: 1, speed: 2.7, lead: 2.6 }], loop: [[8, 124], [16, 118], [9, 110], [-2, 114], [-1, 122]], sits: [{ seed: 2, at: [-15, 122], face: -0.6 }, { seed: 3, at: [-13.6, 122.8], face: -0.9 }] },
 };

@@ -262,7 +262,8 @@ function took(k){
 let hooked = false;
 function hookUp(){
   if (hooked) return; hooked = true;
-  onInteract(() => { if (!G.zone || !Q.near) return false; tap(Q.near); return true; }, () => !!G.zone && !!Q.near);
+  // (what is there now, not what was there when the last frame was drawn: a slow frame would lose the press)
+  onInteract(() => { if (!G.zone || !Q.near || !(Q.near = pick())) return false; tap(Q.near); return true; }, () => !!G.zone && !!Q.near);
 }
 
 /* ---------------- co-op ---------------- */

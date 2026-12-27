@@ -117,15 +117,8 @@ export function castPreview(name){
   if (def.kind === 'boss') return buildBoss(def.boss);
   return buildEnemyMesh({ ...inKit(def.t), scale: def.scale || 1 }, { variant: def.variant ?? 0, wear: 0.15, look: def.look });
 }
-// def: a data/cast.js entry · at { x, z } · yaw · opts.holo · opts.scene: one of a scene's cast, so always a figure of its
-// own: the squadmate by that name is held still in the fight's stance while it plays (game/cutscene.js hideTwins) · opts.empty: nothing in their hands
-export function makeFigure(name, x, z, yaw, opts = {}){
-  const def = castOf(name);
-  if (!def) return null;
-  if (def.stays && !opts.holo && !opts.scene){
-    const g = onField(name);
-    if (g) return { name, g, own: false, bound: true, kind: 'foe', scale: g.scale.x || 1, walk: null, talk: false, look: null };
-  }
+// the figure by itself, put nowhere yet and nobody met (also the people at home: world/arenas/tython-folk.js)
+export function castFigure(name, def, opts = {}){
   let F;
   if (def.kind === 'hero'){
     const target = heroFigure(def);
@@ -142,6 +135,18 @@ export function makeFigure(name, x, z, yaw, opts = {}){
     if (def.arm && !opts.empty && g.userData.weaponArm) g.userData.weaponArm.rotation.set(...def.arm);
     F = { name, g, kind: 'foe', own: true, scale: def.scale || 1, walk: null, talk: false, look: null, atEase: !def.foe };   // (enemies/idle.js)
   }
+  return F;
+}
+// def: a data/cast.js entry · at { x, z } · yaw · opts.holo · opts.scene: one of a scene's cast, so always a figure of its
+// own: the squadmate by that name is held still in the fight's stance while it plays (game/cutscene.js hideTwins) · opts.empty: nothing in their hands
+export function makeFigure(name, x, z, yaw, opts = {}){
+  const def = castOf(name);
+  if (!def) return null;
+  if (def.stays && !opts.holo && !opts.scene){
+    const g = onField(name);
+    if (g) return { name, g, own: false, bound: true, kind: 'foe', scale: g.scale.x || 1, walk: null, talk: false, look: null };
+  }
+  const F = castFigure(name, def, opts);
   if (!opts.holo) meetAlly(name);   // a friendly face met in person opens its codex entry (game/codex.js: foes there have none)
   F.g.position.set(x, groundAt(x, z, 3.2), z);
   F.g.rotation.y = yaw;

@@ -83,13 +83,13 @@ const run = async ([hero, part]) => {
     let v = await now();
     if (part === 'door'){
     const p0 = await page.evaluate(() => GAME.player.group.position.toArray());
-    check(Math.abs(p0[0]) < 6 && p0[2] > 90 && p0[1] > 2.5, `${hero}: at the top of the stair (${p0.map(v => v.toFixed(1))})`);
+    check(Math.abs(p0[0]) < 6 && p0[2] > 165 && p0[1] > 17, `${hero}: at the top of the stair (${p0.map(v => v.toFixed(1))})`);
     await shot('stair');
-    await page.keyboard.down('w'); await until(() => GAME.player.group.position.z < 84, null, 60000); await page.keyboard.up('w'); await frames(0.6);
+    await page.keyboard.down('w'); await until(() => GAME.player.group.position.z < 130, null, 90000); await page.keyboard.up('w'); await frames(0.6);
     const p1 = await page.evaluate(() => GAME.player.group.position.toArray());
-    check(p1[2] < 85 && p1[1] < 0.6, `${hero}: walks down the stair to the grass (${p1.map(v => v.toFixed(1))})`);
+    check(p1[2] < 131 && p1[1] < 0.6, `${hero}: walks down the stair to the grass (${p1.map(v => v.toFixed(1))})`);
     // EVERY PLACE can be walked to
-    const reach = await page.evaluate(() => [['grove', -26, 80], ['knight', -47, 49], ['meadow', -70, 34], ['tracks', -73, 6], ['pack', -75, -30], ['den', -79, -45], ['lake', 40, 40], ['stone', 2, -60]].filter(([, x, z]) => !GAME.navRoute(0, 80, x, z, 1, 30000)).map(r => r[0]));
+    const reach = await page.evaluate(() => [['grove', -45, 126], ['knight', -86, 76], ['meadow', -118, 60], ['tracks', -116, 12], ['pack', -121, -48], ['den', -127, -80], ['lake', 64, 60], ['names', 114, 96], ['forge', 104, -100], ['stone', 2, -136]].filter(([, x, z]) => !GAME.navRoute(0, 128, x, z, 1, 90000)).map(r => r[0]));
     check(!reach.length, `${hero}: every place can be walked to from the stair${reach.length ? ': not ' + reach.join(', ') : ''}`);
     check(v.on && v.storm && !v.kids && v.herd.length === 4 && !v.trees.length && v.plants.some(p => p.id === 'you'), `${hero}: a first visit: the storm is up, the children are in, the herd is wild, the grove is bare (${JSON.stringify([v.storm, v.kids, v.herd.length, v.trees, v.plants.map(p => p.id)])})`);
 
@@ -107,31 +107,31 @@ const run = async ([hero, part]) => {
     v = await again();
     check(v.trees.includes('you'), `${hero}: your tree is there next time`);
     check(v.plants.length >= 3, `${hero}: those who came home are waiting at the empty rings (${v.plants.map(p => p.id)})`);
-    await face(-26, 90, -26, 80); await frames(3); await shot('grove-waiting');
-    for (const p of v.plants){ await face(p.x + 1.7, p.z + 0.2, p.x, p.z); if (await says('HELP PLANT IT', 10000)) await tapF(); await until((id) => GAME.zone.valleyNow().trees.includes(id), p.id, 15000); }
-    v = await now(); check(!v.plants.length && v.trees.length >= 4, `${hero}: every one of them planted (${v.trees})`); await face(-26, 92, -26, 80); await frames(4); await shot('grove-grown');
+    await face(-45, 136, -45, 126); await frames(3); await shot('grove-waiting');
+    for (const p of v.plants){ await face(p.x + 1.7, p.z + 0.2, p.x, p.z); await frames(0.3); if (await says('HELP PLANT IT', 10000)) await tapF(); await until((id) => GAME.zone.valleyNow().trees.includes(id), p.id, 15000); }
+    v = await now(); check(!v.plants.length && v.trees.length >= 4, `${hero}: every one of them planted (${v.trees})`); await face(-45, 138, -45, 126); await frames(4); await shot('grove-grown');
     }
     if (part === 'ridge'){
     // HOWLING RIDGE
     const sides = await page.evaluate(() => GAME.PROFILE.sidesWon());
     await talk('ridge'); check((await page.evaluate(() => GAME.zone.zoneQuest()))?.id === 'ridge', `${hero}: the gate warden asks for help`);
-    for (const [x, z] of [[-57, 27], [-73, 6], [-69, -15]]){ await face(x + 1.2, z + 1.2, x, z); await kill(); if (x === -69) await shot('tracks'); await says('TRACKS'); await tapF(); }
+    for (const [x, z] of [[-97, 43], [-116, 12], [-111, -22]]){ await face(x + 1.2, z + 1.2, x, z); await kill(); if (x === -111) await shot('tracks'); await says('TRACKS'); await tapF(); }
     must(await until(() => GAME.zone.zoneQuest()?.i === 1, null, 10000), `${hero}: the three sets of tracks are read`);
-    await stand(-73, -20); must(await until(() => { GAME.player.hp = 9999; return GAME.enemies.filter(e => e.zq === 'ridge' && !e.dead).length === 4; }, null, 30000), `${hero}: the pack is on the ridge`); await frames(1); await shot('pack'); await kill();
+    await stand(-118, -36); must(await until(() => { GAME.player.hp = 9999; return GAME.enemies.filter(e => e.zq === 'ridge' && !e.dead).length === 4; }, null, 30000), `${hero}: the pack is on the ridge`); await frames(1); await shot('pack'); await kill();
     must(await until(() => GAME.zone.zoneQuest()?.i === 2, null, 30000), `${hero}: past the pack`);
-    await stand(-78, -38); must(await until(() => { GAME.player.hp = 9999; return GAME.enemies.some(e => e.zq === 'ridge' && e.t.body === 'longarm' && !e.dead); }, null, 30000), `${hero}: the longarm is in the den`); await frames(2); await shot('longarm');
+    await stand(-126, -68); must(await until(() => { GAME.player.hp = 9999; return GAME.enemies.some(e => e.zq === 'ridge' && e.t.body === 'longarm' && !e.dead); }, null, 30000), `${hero}: the longarm is in the den`); await frames(2); await shot('longarm');
     must(await until(() => { GAME.player.hp = 9999; return GAME.enemies.some(e => e.zq === 'ridge' && e.riled); }, null, 20000), `${hero}: and comes for whoever walks in`); await kill();
     must(await until(() => GAME.zone.zoneQuest()?.i === 3, null, 30000), `${hero}: beaten, it's back to the warden`);
     await kill(); await talk('ridge'); must(await until((n) => !GAME.zone.zoneQuest() && GAME.PROFILE.sidesWon() === n + 1, sides, 10000), `${hero}: the ridge is put right, and it counts as a side mission`);
     must(await until(() => { const v = GAME.zone.valleyNow(); return !v.storm && v.kids > 0; }, null, 60000), `${hero}: the storm lifts and the children come out`);
-    await face(2, 82, 8, 69); await frames(2); await shot('children');
-    await stand(-73, -20); await frames(6); check(await page.evaluate(() => GAME.zone.zonePatrols()) === 0, `${hero}: no more packs come`);
+    await face(2, 130, 8, 117); await frames(2); await shot('children');
+    await stand(-118, -36); await frames(6); check(await page.evaluate(() => GAME.zone.zonePatrols()) === 0, `${hero}: no more packs come`);
     v = await again(); check(!v.storm && v.kids > 0, `${hero}: and it is so next time too`);
     }
     if (part === 'meadow'){
     // GREATHORN MEADOW: the Jedi and the trooper let it live, the Mandalorian puts it down
     await talk('meadow'); check((await page.evaluate(() => GAME.zone.zoneQuest()))?.id === 'meadow', `${hero}: the young knight tells of the bull`);
-    await stand(-58, 44, -2.2);
+    await stand(-103, 68, -2.2);
     must(await until(() => { GAME.player.hp = 9999; return GAME.zone.valleyNow().wild; }, null, 30000), `${hero}: the wild greathorn is in the meadow`);
     must(await until(() => { GAME.player.hp = 9999; const e = GAME.enemies.find(e => e.zq === 'meadow'); return e && e.b && e.b.do !== 'graze'; }, null, 30000), `${hero}: and goes for whoever is on the path`); await shot('greathorn');
     const hp = await page.evaluate(() => { const e = GAME.enemies.find(e => e.zq === 'meadow'), h = e.hp; GAME.damageEnemy(e, 100, null, 0, false, false, { ally: true }); return h - e.hp; });
@@ -142,19 +142,19 @@ const run = async ([hero, part]) => {
       await hold(); check(await says('PULL THE BLADE OUT'), `${hero}: while it stands calm, the blade can be pulled`); await shot('blade'); await hold(); await tapF();
       must(await until(() => !GAME.zone.zoneQuest() && !!(GAME.PROFILE.zoneMemo('tython').deeds || {})['meadow:calmed'], null, 10000), `${hero}: the blade is out and it lives`);
       must(await until(() => { const h = GAME.zone.valleyNow().herd; return h.length === 5 && h.every(c => c.trek); }, null, 40000), `${hero}: the whole herd sets off for the temple`); await shot('herd-leaves');
-      const at = await page.evaluate(() => GAME.zone.valleyNow().herd[0]); await stand(-20, 52); 
-      must(await until(() => { GAME.player.hp = 9999; return GAME.zone.valleyNow().herd.every(c => !c.trek && c.z > 44 && Math.abs(c.x) < 34); }, null, 240000), `${hero}: and is grazing below it (${JSON.stringify(await page.evaluate(() => GAME.zone.valleyNow().herd.map(c => [Math.round(c.x), Math.round(c.z), c.trek])))})`);
-      await face(6, 80, 2, 58); await frames(2); await shot('herd-home');
+      const at = await page.evaluate(() => GAME.zone.valleyNow().herd[0]); await stand(-24, 92); 
+      must(await until(() => { GAME.player.hp = 9999; return GAME.zone.valleyNow().herd.every(c => !c.trek && c.z > 80 && Math.abs(c.x) < 42); }, null, 240000), `${hero}: and is grazing below it (${JSON.stringify(await page.evaluate(() => GAME.zone.valleyNow().herd.map(c => [Math.round(c.x), Math.round(c.z), c.trek])))})`);
+      await face(6, 122, 2, 98); await frames(2); await shot('herd-home');
     } else {
       await kill(); must(await until(() => !GAME.zone.zoneQuest() && !!(GAME.PROFILE.zoneMemo('tython').deeds || {})['meadow:killed'], null, 20000), `${hero}: it is put down`);
-      must(await until(() => { const v = GAME.zone.valleyNow(); return v.cairn; }, null, 60000), `${hero}: a cairn stands where it fell`); await face(-52, 41, -56, 37); await frames(1); await shot('cairn');
+      must(await until(() => { const v = GAME.zone.valleyNow(); return v.cairn; }, null, 60000), `${hero}: a cairn stands where it fell`); await face(-93, 67, -98, 62); await frames(1); await shot('cairn');
       must(await until(() => !GAME.zone.valleyNow().herd.length, null, 180000), `${hero}: and the herd is gone`);
     }
-    v = await again(); check(kind ? v.herd.length === 5 && v.herd.every(c => c.z > 44) : v.cairn && !v.herd.length, `${hero}: and it is so next time too`);
+    v = await again(); check(kind ? v.herd.length === 5 && v.herd.every(c => c.z > 80) : v.cairn && !v.herd.length, `${hero}: and it is so next time too`);
     }
     if (part === 'padawan'){   // WHAT TAVI LEARNED FROM IT
     const wild = (deed) => page.evaluate((deed) => { const P = GAME.PROFILE.profileOf(), m = GAME.PROFILE.zoneMemo('tython'); P.apprentice = Object.assign({ xp: 0, stage: 0 }, P.apprentice, { met: 1, taken: 1 }); m.quests = { ridge: 1, meadow: 1 }; m.deeds = deed ? { 'meadow:calmed': 1 } : { 'meadow:killed': 1 }; GAME.zone.startZone('tython'); }, deed);
-    const met = async () => { await inZone(); await frames(2); await stand(-20, 40); await frames(2);
+    const met = async () => { await inZone(); await frames(2); await stand(-30, 74); await frames(2);
       await page.evaluate(() => { const p = GAME.player.group.position; for (let i = 0; i < 2; i++){ GAME.spawnEnemy('hound', p.clone().add({ x: 5 + i * 2, y: 0, z: -4 }), { pack: 'test', packN: 2 }); const e = GAME.enemies[GAME.enemies.length - 1]; e.hp = e.maxHp = 5000; } window.__soft = 0; window.__watch = setInterval(() => { GAME.player.hp = 9999; if (GAME.enemies.some(e => e.sootheT > GAME.G.gt)) window.__soft = 1; }, 50); }); };
     await wild(true); await met(); check(await until(() => GAME.squad.allies.some(a => a.apprentice || a.hero === 'jedi' || /TAVI/i.test(a.name || '')), null, 20000), 'jedi: Tavi comes along into the valley');
     check(await until(() => window.__soft === 1, null, 60000), 'jedi: Tavi calms a beast that comes at you, having seen you do it');
@@ -164,7 +164,7 @@ const run = async ([hero, part]) => {
     // THE WAY BACK
     if (part !== 'door'){ for (const e of [...new Set(errors)].slice(0, 6)) check(false, `${hero}: ${e}`); return page.close(); }
     if (hero === 'jedi'){
-      await stand(0, 98, 0, 3.7); await page.keyboard.down('w'); const home = await until(() => GAME.G.mode === 'play' && GAME.G.hub && !GAME.G.zone && !GAME.G.paused, null, 120000); await page.keyboard.up('w');
+      await stand(0, 171, 0, 18.1); await page.keyboard.down('w'); const home = await until(() => GAME.G.mode === 'play' && GAME.G.hub && !GAME.G.zone && !GAME.G.paused, null, 120000); await page.keyboard.up('w');
       check(home && await page.evaluate(() => GAME.G.hubWing === 'landing'), 'jedi: up the stair and through the door is the landing platform'); await frames(1);
       const h = await page.evaluate(() => [GAME.player.group.position.x, GAME.player.group.position.z, GAME.shared.arenaHalf]); check(Math.abs(h[0]) < 8 && h[1] < -h[2] + 16, `jedi: in under the arch (${h.map(v => v.toFixed(1))})`); await shot('home');
     }

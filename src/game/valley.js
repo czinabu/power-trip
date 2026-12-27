@@ -56,10 +56,10 @@ export const VALLEY_TUNE = {
   pull: 4.6,             // m: close enough to the wild greathorn's side to take hold of the blade
   grow: 2.6,             // s a tree takes to come up
   wood: 0.09,            // how much bigger every tree is for each one planted
-  herd: 78,              // m: past this the herd isn't drawn or moved
-  walk: 1.1, trek: 3.4,  // m/s the herd grazes about at, and comes down the valley at
-  storm: [-84, 47, -72], // where the storm over the ridge hangs
-  burnt: [[-79, -44, 15], [-66, -30, 9], [-90, -30, 11], [-74, -22, 8], [-60, -48, 10], [-96, -46, 9], [-70, -58, 9], [-82, -14, 7]],   // [x, z, r] the ground it has burnt: green again once it lifts
+  herd: 150,             // m: past this the herd isn't drawn or moved
+  walk: 1.1, trek: 5,    // m/s the herd grazes about at, and comes down the valley at
+  storm: [-134, 82, -112], // where the storm over the ridge hangs
+  burnt: [[-126, -70, 24], [-106, -48, 14], [-140, -58, 17], [-118, -35, 12], [-98, -77, 15], [-156, -80, 14], [-112, -94, 14], [-124, -20, 10]],   // [x, z, r] the ground it has burnt: green again once it lifts
 };
 // who has come home, off this hero's own profile (data/zone-tython.js grove `when`)
 const HOME = {
@@ -77,9 +77,9 @@ export function startValley(key, Z){
   Object.assign(V, { on: true, life: Z.life, pal: ZONE_WORLDS.zoTython.pal, t: 0, level: shared.arenaLevel, trees: [], plants: [], herd: [], kids: [], cairn: null, wild: null, blade: null, storm: null, near: null, going: false });
   const g = V.root = new THREE.Group(); g.name = 'valley'; g.userData.noBake = true; shared.arenaGroup.add(g);
   V.ship = thoYor(V.pal); V.ship.position.set(THO_YOR.x, THO_YOR.y, THO_YOR.z); g.add(V.ship);
-  const rock = towerRock(V.pal, 15, THO_YOR.y - 46); rock.position.set(THO_YOR.x, 0, THO_YOR.z); g.add(rock);
+  V.ship.scale.setScalar(THO_YOR.k); const rock = towerRock(V.pal, 62, THO_YOR.y - 46 * THO_YOR.k * 0.92); rock.position.set(THO_YOR.x, 0, THO_YOR.z); g.add(rock);
   if (!did('ridge')){ V.storm = { g: stormCloud(V.pal), k: 1, t: 4, bolt: null, flash: 0 }; V.storm.g.position.set(...VALLEY_TUNE.storm); g.add(V.storm.g); V.storm.floor = burnt(V.pal, VALLEY_TUNE.burnt); g.add(V.storm.floor); }
-  g.add(moons());
+  const sky = moons(), k = shared.skyR * 0.9 / 558; sky.scale.setScalar(k); g.add(sky);   // (just inside the dome, past the last mountain)
   startGrove(); startHerd(); startKids();
 }
 
@@ -132,6 +132,7 @@ function grove(me, dt){
 }
 
 /* ---------------- THE HERD ---------------- */
+const BULL = [5, 90];   // (where the bull itself grazes, once it is calmed)
 const HORN = () => BEASTS.greathorn;
 function cow(x, z, size, spots){ return { x, z, size, spots, yaw: Math.random() * 6, g: null, to: null, wait: Math.random() * 5, path: null, eat: true, speed: 0 }; }
 function startHerd(){
@@ -139,11 +140,11 @@ function startHerd(){
   if (deed('meadow:killed')){ putCairn(); return; }
   const at = deed('meadow:calmed') ? H.home : H.wild, big = [0.86, 0.94, 0.8, 0.62];
   at.forEach(([x, z], i) => V.herd.push(cow(x, z, big[i % 4], [x, z])));
-  if (deed('meadow:calmed')) V.herd.push(cow(4, 52, 1, [4, 52]));   // (the bull itself, a scar where the blade was)
+  if (deed('meadow:calmed')) V.herd.push(cow(...BULL, 1, BULL));   // (the bull itself, a scar where the blade was)
 }
-function putCairn(){ V.cairn = cairn(V.pal); V.cairn.position.set(-56, 0, 37); V.root.add(V.cairn); }
+function putCairn(){ V.cairn = cairn(V.pal); V.cairn.position.set(-98, 0, 62); V.root.add(V.cairn); }
 // the way there for something its size, round the trees and rocks; straight if none is found
-function send(c, x, z, trek){ c.spots = [x, z]; c.trek = trek; c.to = { x, z }; const r = navRoute(c.x, c.z, x, z, 1, 9000); c.path = r && r.length ? r.map(q => [q[0], q[1]]) : null; c.wait = 0; }
+function send(c, x, z, trek){ c.spots = [x, z]; c.trek = trek; c.to = { x, z }; const r = navRoute(c.x, c.z, x, z, 1, 30000); c.path = r && r.length ? r.map(q => [q[0], q[1]]) : null; c.wait = 0; }
 function herd(me, dt){
   if (!(dt > 0)) return;
   for (let i = V.herd.length - 1; i >= 0; i--){
@@ -182,8 +183,9 @@ function kids(me, dt){
 }
 
 /* ---------------- THE STORM over the ridge ---------------- */
+const STORM_K = 1.6;   // (how much bigger than its model it hangs)
 function bolt(){
-  const P = [], [, y] = VALLEY_TUNE.storm; let x = (Math.random() - 0.5) * 44, z = (Math.random() - 0.5) * 34, a = null;
+  const P = [], y = VALLEY_TUNE.storm[1] / STORM_K; let x = (Math.random() - 0.5) * 44, z = (Math.random() - 0.5) * 34, a = null;
   for (let i = 0; i <= 9; i++){ const q = [x, -i / 9 * y, z]; if (a) P.push(...a, ...q); a = q; x += (Math.random() - 0.5) * 7; z += (Math.random() - 0.5) * 7; }
   const g = new THREE.Group(); for (const o of [0, 0.16, -0.16]){ const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(P.map((v, i) => i % 3 === 0 ? v + o : v), 3)); g.add(new THREE.LineSegments(b, new THREE.LineBasicMaterial({ color: 0xe4d8ff, fog: false, transparent: true, opacity: o ? 0.6 : 1 }))); }
   return g;
@@ -194,8 +196,8 @@ function storm(me, dt){
   if (s.bolt && (s.flash -= dt) <= 0){ s.bolt.traverse(o => { if (o.geometry){ o.geometry.dispose(); o.material.dispose(); } }); s.g.remove(s.bolt); s.bolt = null; }
   s.floor.material.opacity = Math.max(0, Math.min(1, s.k));
   if (s.k <= 0){ V.root.remove(s.g, s.floor); V.storm = null; return; }
-  s.g.rotation.y += dt * 0.02; s.g.scale.setScalar(0.25 + 0.75 * Math.min(1, s.k)); s.g.position.y = VALLEY_TUNE.storm[1] + (1 - Math.min(1, s.k)) * 40;
-  if (s.k >= 1 && (s.t -= dt) <= 0){ s.t = 5 + Math.random() * 8; s.bolt = bolt(); s.flash = 0.16; s.g.add(s.bolt); if (Math.hypot(me.x + 84, me.z + 72) < 95) thunder(); }
+  s.g.rotation.y += dt * 0.02; s.g.scale.setScalar(STORM_K * (0.25 + 0.75 * Math.min(1, s.k))); s.g.position.y = VALLEY_TUNE.storm[1] + (1 - Math.min(1, s.k)) * 60;
+  if (s.k >= 1 && (s.t -= dt) <= 0){ s.t = 5 + Math.random() * 8; s.bolt = bolt(); s.flash = 0.16; s.g.add(s.bolt); if (Math.hypot(me.x - VALLEY_TUNE.storm[0], me.z - VALLEY_TUNE.storm[2]) < 150) thunder(); }
 }
 
 /* ---------------- THE MEADOW'S BEAST ---------------- */
@@ -221,7 +223,7 @@ WILD_STEP.pulled = (e) => {   // (the host's: the blade is out)
 // how it ended, on every screen in the party (game/zone-quests.js)
 WILD_STEP.ended = (how) => {
   if (!V.on) return;
-  const e = V.wild, p = e ? e.group.position : null, at = V.last || (p ? { x: p.x, z: p.z, yaw: e.group.rotation.y } : { x: -66, z: 34, yaw: 0 }); V.last = null;
+  const e = V.wild, p = e ? e.group.position : null, at = V.last || (p ? { x: p.x, z: p.z, yaw: e.group.rotation.y } : { x: -114, z: 60, yaw: 0 }); V.last = null;
   if (how === 'calmed'){
     const c = cow(at.x, at.z, 1, [at.x, at.z]); c.yaw = at.yaw; c.wait = 3; V.herd.push(c); V.herdIn = 7;
     motes(V3(at.x, 1.6, at.z), 0x9fd8ff, 34, 2.4); burst(V3(at.x, 1.8, at.z), 0xb8ac98, 14, 4, 4, 0.8);
@@ -234,11 +236,11 @@ WILD_STEP.ended = (how) => {
 // what follows once the thanks are said
 function after(dt){
   if (V.herdIn > 0 && (V.herdIn -= dt) <= 0){
-    const H = V.life.herd.home; V.herd.forEach((c, i) => { const [x, z] = H[i] || [4, 52]; send(c, x, z, true); });
+    const H = V.life.herd.home; V.herd.forEach((c, i) => { const [x, z] = H[i] || BULL; send(c, x, z, true); });
     comms({ who: 'A YOUNG KNIGHT', say: 'They are going down to the temple. All of them. It is leading them.' }, { remote: true });
     if (G.hero === 'jedi' && apprenticeTaken('jedi')) setTimeout(() => { if (V.on && G.zone === KEY) showBanner(apprenticeName('jedi') + ' WAS WATCHING', 'Your Padawan has learned to calm a beast, and will do it beside you in any fight.', 3.6, { kicker: 'LEARNED FROM YOU' }); }, 5200);
   }
-  if (V.herdOut > 0 && (V.herdOut -= dt) <= 0) for (const c of V.herd){ c.leaves = true; send(c, -112, c.z, true); }
+  if (V.herdOut > 0 && (V.herdOut -= dt) <= 0) for (const c of V.herd){ c.leaves = true; send(c, -180, c.z, true); }
   if (V.cairnIn > 0 && (V.cairnIn -= dt) <= 0) putCairn();
 }
 

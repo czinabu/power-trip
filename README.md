@@ -108,8 +108,9 @@ The same game ships as a Windows `.exe`: an [Electron](https://www.electronjs.or
 
 - **Releases:** the **Desktop release** workflow checks every 3 hours and publishes a new
   [GitHub Release](https://github.com/czinabu/power-trip/releases) if anything was merged into `main` since the last
-  one (or run it by hand from the Actions tab). The installed copy updates itself in the background; the portable
-  `.exe` shows a notice and opens the release page.
+  one (or run it by hand from the Actions tab). The installed copy downloads it in the background and installs it when
+  the game closes, or at once from the update button on the home screen's SYSTEM tab; on the portable `.exe` that button
+  downloads the new file.
 - **A one-off build of any branch:** Actions → **Desktop build** → **Run workflow**, then download
   **PowerTrip-windows** from the run. It isn't code-signed, so SmartScreen asks once: **More info → Run anyway**.
 - **Locally:** `npm run desktop` builds and opens the app; `npm run desktop:exe` writes the `.exe` files to

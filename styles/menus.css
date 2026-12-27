@@ -225,6 +225,7 @@ html.is-fs #fsBtn .fsic .fs-out{display:inline}
 /* exit-game confirm (the desktop app only, ui/exit-game.js): the same swap */
 #exitBtn{display:none}
 html.desktop-app #exitBtn{display:inline-flex}
+#updBtn{display:none}   /* (the SYSTEM tab shows it: styles/heroes/home.css) */
 #exitconfirm{display:none;flex-direction:column;align-items:center;gap:12px;margin-top:22px;padding:16px 22px;cursor:default;
   border:1px solid rgba(200,120,60,.45);border-radius:var(--r-lg);background:rgba(30,16,8,.72);animation:rise .2s var(--ease)}
 #overlay.exitconfirming #exitconfirm{display:flex}

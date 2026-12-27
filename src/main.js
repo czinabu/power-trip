@@ -187,6 +187,7 @@ import { updateHomecoming, homeApi } from './game/homecoming.js';
 import { updateDawn, dawnApi } from './game/dawn.js';
 import { updateDocks, docksApi } from './game/docks.js';
 import { updateSteps, stepsState } from './game/steps.js';
+import { updateQuiet, quietApi } from './game/quiet.js';
 import { updateInHand, handApi } from './game/in-hand.js';
 import { friendState } from './game/friend-opens.js';
 import { updateReturnRoom, returnState } from './game/returns.js';
@@ -211,7 +212,7 @@ const PROFILE = { ...PROFILE_MOD, sideLock, sideLockLine };   // (a side mission
 import * as MEDALS from './game/medals.js';
 import * as MEDAL_DATA from './data/medals.js';
 import { MISSIONS as MISSION_LIST } from './data/missions.js';
-import { SIDE_QUESTS as SIDE_ALL, SIDE_PREFIX as SIDE_PFX } from './data/side-quests.js';
+import { SIDE_QUESTS as SIDE_ALL, SIDE_PREFIX as SIDE_PFX, sideQuest } from './data/side-quests.js';
 import { missionById as defById, randomArcadeId } from './data/arcade.js';
 import { weeklyRemixId, remixIdFor, REMIX_POOL } from './data/remixes.js';
 import { infiltrateInfo } from './game/infiltrate.js';
@@ -340,6 +341,7 @@ function tick(ts){
   updateHomecoming(rawDt);   // ...and the way home from it: the walk up to him, and the forge a season later (game/homecoming.js)
   updateDocks(rawDt);   // ...or the ARC trooper's: the docks, a year on (game/docks.js)
   updateDawn(rawDt);   // ...or the Jedi's: the temple steps, a year on (game/dawn.js)
+  updateQuiet(rawDt);   // the quiet scene some chapters close on: the dark before it, and its place (game/quiet.js)
   updateInHand(rawDt);   // a scene with something in it for your hands to do: the Jedi's story (game/in-hand.js)
   updateTutorial(G.paused || G.skillSelect || G.cutscene ? 0 : dt);   // the training lessons, and the unlock drills in a real run
   updateFoes();
@@ -460,7 +462,7 @@ import { queueAbilityCards, abilityCardUp } from './ui/ability-card.js';
 Object.assign(window.GAME, { meditation: { queue: queueMeditation }, abilityCards: { queue: queueAbilityCards, up: abilityCardUp } });   // a form learned in a run: the unlock card and the loadout (game/meditation.js), for tests
 Object.assign(window.GAME, { finding: findingApi, word: { state: wordState } });   // the day you found Rook, and Rook himself (game/finding.js, game/rook.js), for tests
 Object.assign(window.GAME, { herRun: runState, steps: stepsState, roll: rollState, gateOpen: gateOpenness });   // the Jedi's story (game/her-run.js, game/steps.js), for tests
-Object.assign(window.GAME, { home: homeApi, dawn: dawnApi, docks: docksApi, hand: handApi, friend: friendState });   // the end of the Mandalorian's story (game/homecoming.js), for tests
+Object.assign(window.GAME, { home: homeApi, dawn: dawnApi, docks: docksApi, quiet: quietApi, hand: handApi, friend: friendState });   // the end of the Mandalorian's story (game/homecoming.js), for tests
 import { trooperApi } from './game/trooper-story.js';
 Object.assign(window.GAME, { trooper: trooperApi, reach: reachState, returns: returnState });   // the ARC trooper's story, on the field (game/trooper-story.js), for tests
 Object.assign(window.GAME, { trail: trailApi });   // what he leaves behind him on the way (game/trail.js)
@@ -506,6 +508,7 @@ import { MARKS } from './fx/marks-palette.js';
 Object.assign(window.GAME, { caption, binds: { bindKey, bindPad, keyFor, padFor }, MARKS });   // Settings · sound captions, keys and buttons, marker colours, for tests
 Object.assign(window.GAME, { MISSIONS, journey: { state: journeyState }, doorsOpen });   // dev console / tests: the story missions as data
 import { RUN_LEVEL } from './data/speeder.js';
+import { RECUTS } from './data/recuts.js';
 Object.assign(window.GAME, { speeder: SPEEDER });
 Object.assign(window.GAME, { buildArena, findClearSpawn, edgeSpawn, mapLevels: () => ({
   temple: LEVELS[0], foundry: LEVELS[1], plains: LEVELS[2],
@@ -517,6 +520,7 @@ Object.assign(window.GAME, { buildArena, findClearSpawn, edgeSpawn, mapLevels: (
   jungle: MISSIONS.order66.level, shipyard: { ...LEVELS[0], layout: 'shipyard', arena: 84 }, garrison: MISSIONS.killhouse.level, frigate: MISSIONS.chipfiles.level,   // (the ARC trooper's story: data/campaign-trooper.js)
   kamino: MISSIONS.drowned.level, chipworks: MISSIONS.chipworks.level, warcamp: MISSIONS.warcamp.level, canyon: MISSIONS.hunt.level, relay: MISSIONS.broadcast.level,
   barge: MISSIONS.gallows.level, holdfast: MISSIONS.holdfast.level, citadel: { ...LEVELS[2], layout: 'citadel', arena: 64 },
+  ...Object.fromEntries(Object.keys(RECUTS).map(k => [k, sideQuest(SIDE_PFX + k).level])),   // the calls for aid's own plans (data/recuts.js)
   meltworks: MISSIONS.meltworks.level, ironroad: MISSIONS['iron-road'].level, sithGate: MISSIONS['gate-heart'].level, destroyer: MISSIONS['gate-warship'].level,
   ...Object.fromEntries(ALL_WINGS.map(({ W }) => [W.level.layout, W.level])),   // every hub's wings: the temple's, the citadel's… (data/hub.js)
   run: RUN_LEVEL,
@@ -626,3 +630,6 @@ import * as COMMEND from './game/commendations.js';
 import { watchRun } from './game/commendations.js';
 import { friendsTile } from './ui/commendations-ui.js';
 Object.assign(window.GAME, { commend: { ...COMMEND, tile: friendsTile } });   // what each player did in a shared run, and the thanks for it (tools/smoke/coop-commend.mjs)
+import * as BATTALION from './allies/battalion.js';
+import { BATTALION as BATTALION_DATA } from './data/battalion.js';
+Object.assign(window.GAME, { battalion: { ...BATTALION, D: BATTALION_DATA } });   // the Jedi's calls to the clones as a whole, for tests (tools/smoke/battalion.mjs)

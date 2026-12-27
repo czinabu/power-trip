@@ -1,0 +1,17 @@
+// POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
+// The calls for aid's own plans of the maps you know (data/recuts.js), by slug. world/arena.js builds them.
+import { buildShrine } from './forest-shrine.js';
+import { buildLedgerYards } from './ledger-child.js';
+import { buildSunkenRoad } from './temple-droid.js';
+import { buildSpiralMarket } from './relic-thief.js';
+import { buildDrownedDecks } from './drowned-holocron.js';
+import { buildKnightsGraves } from './grave-knight.js';
+import { buildIceGorge } from './long-trench.js';
+import { buildLavaIslands } from './forge-rekindled.js';
+import { buildBrokenHull } from './wreckers-toll.js';
+
+export const RECUT_BUILDERS = {
+  'forest-shrine': buildShrine, 'ledger-child': buildLedgerYards, 'temple-droid': buildSunkenRoad,
+  'relic-thief': buildSpiralMarket, 'drowned-holocron': buildDrownedDecks, 'grave-knight': buildKnightsGraves,
+  'long-trench': buildIceGorge, 'forge-rekindled': buildLavaIslands, 'wreckers-toll': buildBrokenHull,
+};

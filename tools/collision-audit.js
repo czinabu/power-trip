@@ -22,6 +22,8 @@ import { SANDBOX_LEVELS } from '../src/data/sandbox.js';
 import { TRAINING_LEVELS } from '../src/data/tutorial.js';
 import { CHAPTERS } from '../src/data/campaign.js';
 import { TROOPER_CHAPTERS } from '../src/data/campaign-trooper.js';
+import { RECUTS } from '../src/data/recuts.js';
+import { SIDE_PREFIX, sideQuest } from '../src/data/side-quests.js';
 import { MANDO_CHAPTERS } from '../src/data/campaign-mando.js';
 import { HUBS } from '../src/data/hub.js';
 import { ZONES } from '../src/data/zones.js';
@@ -44,6 +46,7 @@ function levelsByLayout(){
     for (const v of Object.values(o)) walk(v, depth + 1);
   };
   walk({ ZONES, LEVELS, BATTLE_MAPS, MISSIONS, GATE_MISSIONS, SANDBOX_LEVELS, TRAINING_LEVELS, CHAPTERS, MANDO_CHAPTERS, TROOPER_CHAPTERS, HUBS });   // (a chapter can stage its level on its own arena)
+  for (const id in RECUTS) out[id] = sideQuest(SIDE_PREFIX + id).level;   // (a call for aid's own plan of a world that is in here already: its id is the plan's)
   return out;
 }
 

@@ -15,12 +15,12 @@ const both = (fn, s, what) => Promise.all([[pair.host, 'host'], [pair.guest, 'gu
 let bad = '';
 try {
   await pair.chapter('refuge', 0); for (const p of [pair.host, pair.guest]) await p.evaluate(() => { GAME.clearComms(); C.heard.length = 0; });
+  await both('GAME.G.cutscene || GAME.G.cardUp ? (C.still = 0, false) : (C.still = (C.still || 0) + 1) > 20', 60, 'the chapter settling');   // (its opening over on both: a scene waits behind one)
   await pair.host.evaluate(() => GAME.skipObjective()); await both('C.H().id === "tavimeet"', 40, 'Tavi asking');
   const want = await pair.host.evaluate(() => C.H().P.beats.filter(b => b.say).map(b => b.say.slice(0, 16))); let asked = 0;
   for (const t0 = Date.now(); Date.now() - t0 < 100e3;){
     need(!(await pair.guest.evaluate(() => C.asked())), 'the guest is asked for the host\'s hand');
     if (await pair.host.evaluate(() => { if (!C.asked() || C.t > performance.now()) return false; C.t = performance.now() + 900; C.F('keydown'); C.F('keyup'); return true; })) asked++;
-    if (process.env.DBG) console.log(await pair.host.evaluate(() => JSON.stringify([C.H().id, C.H().i, C.H().t, (C.H().P||{beats:[]}).beats[C.H().i]?.ask, !!document.querySelector('#handp.on'), GAME.work().at, GAME.G.mode, GAME.G.paused])));
     if (!(await pair.host.evaluate(() => C.H().id))) break; await pair.host.waitForTimeout(80);
   }
   need(asked > 0, 'the host is never asked'); await both('!C.H().id && !GAME.shared.handsFull && !GAME.player.kneel', 15, 'it ending'); await both('GAME.missionState().i === 1', 40, 'the mission going on');

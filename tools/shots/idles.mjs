@@ -18,11 +18,11 @@ await page.waitForFunction(() => window.__ready, null, { timeout: 200000 });
 await page.evaluate(async () => {
   const at = p => import(/* @vite-ignore */ p);
   const [cast, { CAST }, { FOLK_LOOKS, folkFigure }, mesh, { ENEMY_TYPES }, civ, upper, gait, { SQUAD }, { camera, composer, renderer, hemi }] = await Promise.all(['game/cast', 'data/cast', 'data/temple-folk', 'enemies/mesh', 'data/enemies', 'enemies/civilian', 'enemies/upper', 'enemies/gait', 'data/allies', 'engine/renderer'].map(n => at('/src/' + n + '.js')));
-  const idles = await at('/src/data/idles.js').catch(() => null), stage = hemi.parent;
+  const { easeWeaponHome: home } = await at('/src/enemies/damage.js'), idles = await at('/src/data/idles.js').catch(() => null), stage = hemi.parent;
   // (the same chances every time, so two builds can be laid side by side)
   let sd = 7; Math.random = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
   const fig = (F, name) => ({ name, g: F.g, o: F, step: dt => cast.stepFigure(F, dt) });
-  const trooper = (name, g, o) => ({ name, g, o, step: dt => { gait.updateLegs(o, g, dt, 'ground'); upper.updateUpper(o, g, dt, window.__aim ? { x: g.position.x, y: 0, z: 20 } : null); } });
+  const trooper = (name, g, o) => ({ name, g, o, step: dt => { if (home && o.state === 'chase' && g.userData.weaponArm && !g.userData.saber) home(g, dt); gait.updateLegs(o, g, dt, 'ground'); upper.updateUpper(o, g, dt, window.__aim ? { x: g.position.x, y: 0, z: 20 } : null); } });
   const foe = n => trooper(n, mesh.buildEnemyMesh(ENEMY_TYPES[n], { seed: 3, wear: 0.1 }), { t: ENEMY_TYPES[n], state: 'chase', atEase: !window.__aim });
   const folk = ([n, i]) => { const L = FOLK_LOOKS[n], target = cast.heroFigure(folkFigure(n, i)); target.group.scale.setScalar(L.scale || 1);
     return fig({ g: target.group, target, kind: 'hero', own: true, scale: L.scale || 1, walk: null, talk: false, look: null, t: i, gest: 0, turn: 0, sort: n, seed: i, child: (L.scale || 1) < 0.8, helmet: n === 'clan' }, n + ' ' + i); };

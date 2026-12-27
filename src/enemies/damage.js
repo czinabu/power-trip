@@ -1,6 +1,7 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // damageEnemy(), flinch/stagger, targeting helpers, wind-up telegraphs.
 
+import { carryOf } from './ready.js';
 import { S } from '../audio/sfx.js';
 import { V3, rand, clamp, TMP, dampToward } from '../utils.js';
 import { burst } from '../fx/particles.js';
@@ -516,8 +517,8 @@ export function easeWeaponHome(g, dt){
     g.userData.staff.rotation.z = dampToward(g.userData.staff.rotation.z, 0.5, dt, 8);
     g.userData.staff.rotation.x = dampToward(g.userData.staff.rotation.x, 0.3, dt, 8);
   } else if (g.userData.weaponArm){
-    g.userData.weaponArm.rotation.x = dampToward(g.userData.weaponArm.rotation.x, -0.35, dt, 8);
-    g.userData.weaponArm.rotation.z = dampToward(g.userData.weaponArm.rotation.z, 0, dt, 8);
+    g.userData.weaponArm.rotation.x = dampToward(g.userData.weaponArm.rotation.x, carryOf(g.userData)[0], dt, 8);
+    g.userData.weaponArm.rotation.z = dampToward(g.userData.weaponArm.rotation.z, carryOf(g.userData)[1], dt, 8);   // (how it stands ready: enemies/ready.js)
   }
 }
 // is this foe's attack meant for this browser's hero, and not a squadmate or a co-op partner? (what comes at you sounds

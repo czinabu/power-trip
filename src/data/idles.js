@@ -50,6 +50,32 @@ export const FOE_READY = [
   { id: 'settle', dur: 1.4, in: 0.35, out: 0.5, chest: [-0.05, 0, 0.04], head: [0.05, 0, 0], dip: 0.02, either: true, by: ['gun', 'free', 'heavy'] },
 ];
 
+/* THE READY STANCE: how a fighter on that body stands between blows, squared up to somebody (enemies/ready.js), by what it
+   holds. Low and still enough that nothing in it can be read as a blow starting: a weapon is never raised above the chest.
+     stance  how wide the feet stand, the weapon side back (as enemies/gait.js FIGHTS)
+     drop    how far the hips sink (m) · lean: the trunk over the front foot · twist: + draws the weapon shoulder back
+     carry   the weapon arm between blows [raise (- up), out (- across)], in place of [-0.35, 0]
+     off     the free hand, from its own shoulder [+ across, up, ahead] (m) and tw, the turn that sets its elbow
+     haft    ...or that hand closed on the weapon, this far along it from the other hand (m, - toward the head of it)
+     bob     [how far (m), times a second] the hips ride up and down: light on its feet, or heavy
+     aims    it keeps the stance through its shots too */
+export const READY_IN = 5, READY_OUT = 14;   // how fast it settles into the stance, and out of it into a blow (1/s)
+export const READY_RUN = [3.4, 5.2];         // m/s: walking it keeps the stance, running it lets it go
+export const READY = {
+  sword:      { stance: 0.85, drop: 0.07, lean: 0.12, twist: 0.28, carry: [-0.75, -0.1], off: { at: [0.0, -0.3, 0.46], tw: 0.5 }, bob: [0.012, 0.85] },
+  shield:     { stance: 0.9, drop: 0.09, lean: 0.1, twist: 0.1, carry: [-0.6, 0.15], bob: [0.008, 0.6] },
+  maul:       { stance: 1.15, drop: 0.08, lean: 0.16, twist: 0.2, carry: [-0.62, -0.5], haft: { at: -0.42, tw: 0.4 }, bob: [0.014, 0.42] },
+  greatsword: { stance: 1.1, drop: 0.08, lean: 0.1, twist: 0.22, carry: [-0.95, -0.5], haft: { at: 0.17, tw: 0.4 }, bob: [0.014, 0.48] },
+  pike:       { stance: 1.1, drop: 0.1, lean: 0.12, twist: 0.3, carry: [-0.6, -0.15], bob: [0.012, 0.75] },
+  pistol:     { stance: 0.6, drop: 0.02, lean: 0, twist: 0.12, carry: [-0.8, -0.05], aims: true },
+  deto:       { stance: 0.8, drop: 0.05, lean: 0.06, twist: 0.25, carry: [-0.6, -0.1], off: { at: [-0.02, -0.3, 0.46], tw: 0.5 }, bob: [0.008, 0.7] },
+  gun:        { stance: 0.85, drop: 0.06, lean: 0.13, twist: 0, aims: true, bob: [0.005, 0.5] },
+  long:       { stance: 1.1, drop: 0.1, lean: 0.14, twist: 0, aims: true },
+};
+// a saber or a staff duellist's stance is its form's (data/foe-stances.js); this is only how it breathes in it
+export const FORM_BOB = { ataru: [0.022, 1.15], juyo: [0.02, 1.05], jarkai: [0.018, 1], vaapad: [0.014, 0.8], makashi: [0.012, 0.9], shien: [0.012, 0.8],
+  soresu: [0.006, 0.45], djemso: [0.008, 0.5], other: [0.01, 0.7] };
+
 /* ---------------- the heroes' body ---------------- */
 /* the ways to stand. L, R: where that wrist rests, in the chest's own space (m: the shoulders at y 0.32, the belt near -0.24,
    the breastbone at z 0.17, its left at -x), and which way its elbow points (pole). A hand with none hangs at the side.

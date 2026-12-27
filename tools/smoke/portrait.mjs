@@ -42,6 +42,7 @@ const settled = (page) => page.waitForFunction(() => { const n = GAME.portrait()
 const kept = (page) => page.evaluate(() => __boot.shelf.then(db => new Promise(ok => { const q = db.transaction('portraits').objectStore('portraits').getAll(); q.onsuccess = () => ok(q.result.map(r => r.dark.size + r.lit.size)); })));
 const all = (what) => JSON.stringify({ jedi: what, mando: what, trooper: what });
 
+// (each part closes its game when it is done: left open, half a dozen of them hold 12 GB, and GitHub's machines have 16)
 const PARTS = {
   async new(){
     const { page, errors } = await visit({ sw_asktrain: '1' });
@@ -59,6 +60,7 @@ const PARTS = {
     await settled(page);
     check((await showing(page)).jedi === 'set' && !(await kept(page)).length, 'back to how they came: the set picture again');
     check(!errors.length, 'no errors ' + errors.slice(0, 1));
+    await page.context().close();
   },
   async old(){
     const { page, errors, context } = await visit({ sw_look: JSON.stringify(DRESSED) });
@@ -81,6 +83,7 @@ const PARTS = {
     await use(2); check(JSON.stringify(await showing(next)) === all('set'), 'a new save file starts on the set pictures');
     await use(1); check(JSON.stringify(await showing(next)) === all('own'), 'and the first one still has its own');
     check(!errors.length, 'no errors ' + errors.slice(0, 1));
+    await context.close();
   },
   async slow(){
     // a start so slow that the page is held for longer than the database is waited for
@@ -92,6 +95,7 @@ const PARTS = {
     await next.waitForFunction(() => window.__boot && __boot.first, null, poll);
     check(await next.evaluate(() => __boot.first.sigs.then(s => !!s.jedi)), 'a slow start still finds the kept picture');
     check(!errors.length, 'no errors ' + errors.slice(0, 1));
+    await context.close();
   },
   async play(){
     const { page, errors } = await visit({ sw_look: JSON.stringify(DRESSED), sw_asktrain: '1', sw_camp_jedi: '1', sw_camp_mando: '1', sw_camp_trooper: '1' });
@@ -111,6 +115,7 @@ const PARTS = {
       if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'into-' + hero + '.png') });
     }
     check(!errors.length, 'no errors ' + errors.slice(0, 1));
+    await page.context().close();
   },
   async wide(){
     const { page, errors, context } = await visit({ sw_look: JSON.stringify(WIDEST) }, null, '?looks=all');
@@ -139,6 +144,7 @@ const PARTS = {
     // the set pictures, in the same frame
     await next.evaluate(async () => { for (const h of ['jedi', 'mando', 'trooper']) await __boot.figure(h, null); }); await whole('the set picture', next);
     check(!errors.length, 'no errors ' + errors.slice(0, 1));
+    await context.close();
   },
   async bad(){
     const look = { sw_look: JSON.stringify({ jedi: DRESSED.jedi }) };
@@ -150,8 +156,10 @@ const PARTS = {
     };
     for (const [name, before] of Object.entries(cases)){   // (one at a time: four games at once are too much without a graphics card)
       const { page, errors, context } = await visit(look, before);
-      await up(page); await page.waitForTimeout(name.includes('never') ? 9000 : 6000);
-      const s = await showing(page), db = name.includes('database');
+      const db = name.includes('database'); await up(page);
+      // (the picture is taken in the game's quiet moments, so a slow machine is given longer; one that must never show gets time to go wrong)
+      if (db) await page.waitForFunction(() => document.querySelector('#boot .bt-jedi img').src.startsWith('blob:'), null, poll).catch(() => {}); await page.waitForTimeout(db ? 500 : 6000);
+      const s = await showing(page);
       check(s.jedi === (db ? 'own' : 'set') && s.mando === 'set', name + ': ' + (db ? 'own picture for this visit' : 'the set picture'));
       check(!errors.length, name + ': no errors ' + errors.slice(0, 1));
       await context.close();
@@ -166,6 +174,7 @@ const PARTS = {
     const s = await showing(next);
     check(s.jedi === 'own' && s.mando === 'set', 'a broken picture is thrown away and taken again');
     check(!errors.length, 'broken pictures: no errors ' + errors.slice(0, 1));
+    await context.close();
   },
 };
 const jobs = only.filter(k => PARTS[k]);

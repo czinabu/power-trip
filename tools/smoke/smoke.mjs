@@ -71,7 +71,7 @@ for (const [hero, mode, mission] of [['jedi', 'campaign'], ['mando', 'campaign']
       if (await page.isVisible('#goText')) await page.click('#goText', { timeout: 2000 }).catch(() => {});
       if (await page.isVisible('#trainNo')) await page.click('#trainNo', { timeout: 2000 }).catch(() => {});   // first run asks about training: go straight to the campaign
       if (await page.isVisible('#goText')) await page.click('#goText', { timeout: 3000 }).catch(() => {});   // (a long arena may still be building: the menu can close mid-click)
-      if (await page.isVisible('#trainNo')) await page.click('#trainNo');   // first run asks about training: go straight to the campaign
+      if (await page.isVisible('#trainNo')) await page.click('#trainNo', { timeout: 2000 }).catch(() => {});   // first run asks about training: go straight to the campaign
       // a button can hide between the visibility check and the click (the run starts on its own): a short click that
       // gives up quietly instead of Playwright's 30 s wait for an element that is gone for good
       const tap = async sel => { if (await page.isVisible(sel)) await page.click(sel, { timeout: 1500 }).catch(() => {}); };

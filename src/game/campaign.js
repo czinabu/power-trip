@@ -89,7 +89,7 @@ export function startChapter(pos, opts = {}){
   if (run) runInBuild();
   MUSIC.setAct(c.act, c.id);   // how much of the hero's theme the story has earned (audio/music.js grown)
   payoffBegin('ch:' + storyHero() + ':' + c.id, !!opts.retry);   // what this chapter pays (game/payoff.js): a retry keeps what it has paid
-  G.chapter = pos; G.chapterClosed = null;   // (set again when it closes: game/flow.js chapterClosed)
+  G.chapter = pos; G.chapterClosed = null; G.quietDone = null;   // (set again when it closes: game/flow.js chapterClosed)
   shared.askFirst = null;   // (a co-op guest whose host moved on before it was asked)
   G.ngMuts = chapterMutators(c.id, G.ngPlus);   // a NEW GAME+ chapter's mutators (data/ngplus.js): the same for a retry, a reload and every co-op player
   refreshWorn();   // the looks the last chapter unlocked go on as this one starts (the trooper's ARC kit: game/look-unlocks.js)
@@ -135,7 +135,7 @@ function standOnField(c){
 // close: the upgrade page it hadn't reached yet, then the road on to the next chapter (game/flow.js 'chapterdone')
 export function resumeAtClose(run){
   G.actTwo = run.actTwo || null; G.storyHero = run.tale || null;
-  G.chapter = run.chapter; G.chapterClosed = run.chapter;
+  G.chapter = run.chapter; G.chapterClosed = run.chapter; G.quietDone = run.quiet ? run.chapter : null;   // (its quiet scene seen already: game/quiet.js)
   MUSIC.setAct((chapterAt(run.chapter) || {}).act, (chapterAt(run.chapter) || {}).id);
   refreshWorn();
   standOnField(chapterAt(run.chapter));

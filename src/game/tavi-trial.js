@@ -13,7 +13,10 @@ import { HERO_LOOKS } from '../data/hero-allies.js';
 import { LESSON } from '../data/tavi-lessons.js';
 import { TRIAL_ID, TRIAL_WORDS as W } from '../data/tavi-trial.js';
 import { padawanBlade } from '../allies/apprentice.js';
-import { lessonsKnown, knows, rise } from '../allies/tavi-lessons.js';
+import { PATHS } from '../data/jedi-paths.js';
+import { pathOf } from './jedi-path.js';
+import { dyeThread } from '../player/model/trim.js';
+import { lessonsKnown, knows, rise, taviPath } from '../allies/tavi-lessons.js';
 import { missionState, missionId } from './mission.js';
 import { endingState } from './endings.js';
 import { comms, commsBusy } from './story.js';
@@ -34,6 +37,7 @@ export function dressAs(level){
   rebuildPlayerModel(); applySaberGrip(player, heldGrip(), true);
   const st = STANCES[G.stance]; if (st && player.blade){ player.blade.glow.material.color.setHex(bladeColor(st)); player.blade.light.color.setHex(bladeColor(st)); }
   dressHeroParts();
+  const P = on ? PATHS[taviPath()] : PATHS[pathOf().id]; dyeThread(player, P && P.dye, on || pathOf().deep);
 }
 const HOOK = { guard: () => false, dodged(){}, fall(){ if (T.held || !knows('hold')) return false; T.held = true; rise(LESSON.hold); comms(W.hold.map(([who, line]) => ({ who, say: line })), { now: true }); return true; } };
 

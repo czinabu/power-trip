@@ -1575,7 +1575,7 @@ export function buildEnemyMesh(t, o = {}){
      an acolyte, one of the rank and file's faces (the face index). Every other model wears a look from its pool above */
   const look = t.model === 'acolyte' ? (o.look && lookById(o.look)) || ACOLYTES[(fi < 0 ? 0 : fi) % ACOLYTES.length] : null;
   const carry = L.bare && ((t.bare && typeof t.bare === 'string' && t.bare) || (FOE_LOOKS[t.model] && FOE_LOOKS[t.model].carry) || BARE[t.model]);
-  const id = (t.weapon === 'none' ? 'empty:' : '') + (look ? 'saber:' + (o.look && lookById(o.look) ? o.look : 'acolyte' + fi) + ':' + t.color.toString(16) + ':' + t.eye.toString(16)
+  const id = (t.weapon === 'none' ? 'empty:' : '') + (t.unslung ? 'unslung:' : '') + (look ? 'saber:' + (o.look && lookById(o.look) ? o.look : 'acolyte' + fi) + ':' + t.color.toString(16) + ':' + t.eye.toString(16)
     : t.model + heldKey(t) + ':' + t.color.toString(16) + ':' + t.eye.toString(16) + (t.cloth != null ? ':' + t.cloth.toString(16) : '') + lookKey(L));   // (empty: a prisoner's hands, game/bounty-quarry.js)
   const pal = look ? lookPalette(look) : null;
   if (pal && !(o.look && lookById(o.look))){   // the rank and file keep their type's colours (deeper: black robes, not grey plate), unless their face's look names its own
@@ -1585,6 +1585,7 @@ export function buildEnemyMesh(t, o = {}){
   }
   const real = wearsRealCape(t.model, o.look);   // a boss's cape is real cloth (enemies/realcape.js)
   const baked = bakeDesign(id, k => {
+    k.unslung = !!t.unslung;
     k.realCape = real;
     k.soft = true; k.rig = newRig({ ...LEG_E, waist: WAIST });   // one continuous body under the plates (enemies/softbody.js)
     k.v = L.v || 0; k.dv = L.dv || 0; k.face = F; k.badge = IMPERIAL.has(t.model); k.look = look;

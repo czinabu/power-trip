@@ -37,7 +37,7 @@ export const LIFE = {
   // Tipoca City: a few shuttles running between the stilt towers through the storm
   kamino: { traffic: { craft: 6, rings: [1.6, 3.4], alt: [26, 48], cross: 0, speed: [16, 24], hauler: 0, colors: [0xd8dce0, 0xb8c0c8], light: 0xcfe8ff } },
   // Salt Hollow in the afternoon: a couple of skiffs and a slow hauler out on the flat, low over the salt
-  outpost: { traffic: { craft: 4, rings: [1.5, 3.2], alt: [6, 14], cross: 0, speed: [10, 18], hauler: 0.4, colors: [0xc8b89a, 0x9a8a72], light: false } },
+  outpost: { birds: { flocks: 2, per: 7, color: 0x5a3a3c, span: 1.7, alt: [26, 44], ring: [0.9, 1.8], soar: 0.5 } },   // (its traffic runs on the flats: data/lands.js skiffs)
   // the temple and the forgeworks change planet with the world
   temple: {
     siege: { traffic: { ...garrisonLanes, craft: 34, cross: 12, colors: [0xa8a4a0, 0x7a7e86, 0xb8a888, 0x8a6a5a], light: 0xffd090 } },   // Coruscant

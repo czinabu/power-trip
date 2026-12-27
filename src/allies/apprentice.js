@@ -44,8 +44,9 @@ import { payOpened } from '../game/payoff.js';
 import { upToast } from '../game/upgrades.js';
 import { net, connected } from '../net/session.js';
 import { setPadawan } from './padawan-duel.js';
-import { updateLessons, restLessons, readyForTrial, canLearn, knows } from './tavi-lessons.js';
-import { TAVI_DAYS } from '../data/tavi-scenes.js';
+import { updateLessons, restLessons, readyForTrial, taviPath } from './tavi-lessons.js';
+import { TAVI_PATH } from '../data/tavi-lessons.js';
+import { pathOf } from '../game/jedi-path.js';
 import { TRIAL_ID } from '../data/tavi-trial.js';
 import { playingTavi } from '../game/tavi-trial.js';
 import { padawanForm, padawanForms, choosePadawanForm, resetPadawanForm, padawanFormNow } from './padawan-forms.js';
@@ -150,7 +151,7 @@ export function takeApprentice(hero = G.hero, who = null){
     if (st.who && st.who !== who){ st.xp = 0; st.stage = 0; }   // (a new second starts at the first stripe)
     st.who = who;
   }
-  if (hero === 'jedi' && !st.taken) st.grown = 1;
+  if (hero === 'jedi' && !st.taken){ st.grown = 1; st.path = pathOf().id; }
   st.taken = 1; st.home = 0;
   saveProfile();
   return true;
@@ -190,7 +191,7 @@ function defFor(hero){
   const D = apprenticeDef(hero), stg = lookOf(hero);
   // (hero: a hero-class squadmate, the hero's own model and moves at the stage's size: data/hero-allies.js. The Padawan
   // fights in a form of their own choosing, the foundling with the carbine)
-  if (hero === 'jedi') return { name: D.name, role: 'jedi', hero: 'jedi', stance: padawanForm(), blade: bladeOf(hero), heroScale: stg.look.scale, model: D.model, weapon: D.weapon, look: stg.look.look, color: D.color, eye: bladeOf(hero), cloth: D.cloth, scale: stg.look.scale, apprentice: true };
+  if (hero === 'jedi') return { name: D.name, role: 'jedi', hero: 'jedi', path: taviPath(), stance: padawanForm(), blade: bladeOf(hero), heroScale: stg.look.scale, model: D.model, weapon: D.weapon, look: stg.look.look, color: D.color, eye: bladeOf(hero), cloth: D.cloth, scale: stg.look.scale, apprentice: true };
   if (hero === 'mando') return { name: D.name, role: 'rifle', hero: 'mando', weapon: 'carbine', heroScale: stg.look.scale, heroLook: RIN_LOOKS[apprenticeOf(hero).stage || 0], model: D.model, color: stg.look.color, eye: D.eye, cloth: D.cloth, scale: stg.look.scale, apprentice: true };
   return null;
 }
@@ -209,6 +210,8 @@ function roleFor(hero){
       if (F.deflect) r.deflect = Math.min(0.8, r.deflect + F.deflect);
       if (F.reach) r.reach += F.reach;
     }
+    const P = TAVI_PATH[taviPath()];
+    if (P){ r.dmg *= P.dmg || 1; r.deflect = Math.min(0.8, r.deflect + (P.deflect || 0)); }
   }
   return r;
 }
@@ -381,7 +384,7 @@ function padawan(a, dt){
   if ((A.powT -= dt) > 0) return;
   const stg = apprenticeStage('jedi'), pws = jediPowers(stg);
   if (!pws.length || a.cutT > 0 || !enemies.some(e => !e.dead)){ A.powT = 1; return; }
-  const cdMul = Math.max(0.5, 1 - treePoints().control * APPRENTICES.jedi.tree.control.cd);
+  const cdMul = Math.max(0.5, 1 - treePoints().control * APPRENTICES.jedi.tree.control.cd) * ((TAVI_PATH[taviPath()] || {}).cd || 1);
   const scale = (SQUAD.dmg[G.diff] || 1) * (player.up.squadDmg || 1);
   const order = pws.slice().sort(() => Math.random() - 0.5);
   for (const pw of order) if (usePower(a, pw, scale)){ heroCast(a, pw.id === 'pull' ? 'pull' : 'push'); A.powT = pw.cd * cdMul * rand(0.85, 1.15); A.used = (A.used || 0) + 1; return; }
@@ -441,7 +444,7 @@ function updateFig(dt){
   if (A.lent && A.fig && A.fig.group.parent && G.hub && G.mode === 'play') return;   // (somebody else has them for now: lendFigure)
   A.lent = false; A.wear = null;
   const P = postHere(), hero = G.hero;
-  const key = P ? [G.hubId, G.hubWing, hero, lookStage(hero), apprenticeOf(hero).who, bladeKey(hero), shared.arenaHalf].join(':') : '';
+  const key = P ? [G.hubId, G.hubWing, hero, lookStage(hero), hero === 'jedi' ? taviPath() : apprenticeOf(hero).who, bladeKey(hero), shared.arenaHalf].join(':') : '';
   if (key !== A.figKey || (A.fig && !A.fig.group.parent)){
     dropFig();
     if (!P) return;

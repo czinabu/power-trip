@@ -362,8 +362,9 @@ const BUILD = {
   /* the OUTSKIRTS (data/outskirts.js): the land between the edge and the horizon, filled with the place the map is part
      of, so the floor is one yard of a world instead of a stage in the dark. o: { style, T } (the theme, for colours) */
   outskirts(grp, o, half, R){
-    const S = OUTSKIRTS[o.style]; if (!S) return;
-    const T = o.T || {}, pal = T.pal || {}, list = T.backdrop || [], halfZ = LIM[1];
+    const T = o.T || {}, land = T.land; let S = OUTSKIRTS[o.style]; if (!S) return;
+    if (land && land.fill != null) S = { ...S, fill: land.fill };
+    const pal = T.pal || {}, list = T.backdrop || [], halfZ = LIM[1];
     const city = list.find(b => b.kind === 'district' || b.kind === 'souk') || list.find(b => b.kind === 'towers' || b.kind === 'stacks');
     // hold clear of the map's own edge ring (a district stands just past the wall: start behind it)
     const near = S.clear + (list.some(b => b.kind === 'district' || b.kind === 'souk') ? (list.find(b => b.kind === 'district' || b.kind === 'souk').gap ?? 10) + 16 : 0);
@@ -380,6 +381,7 @@ const BUILD = {
         const cx = x + (R() - 0.5) * S.cell * 0.15, cz = z + (R() - 0.5) * S.cell * 0.15;
         const bw = S.cell * rand2(R, ...S.block), bd = S.cell * rand2(R, ...S.block), r = Math.max(bw, bd) / 2;
         if (!out(cx, cz, r) || R() > S.fill) continue;
+        if (land && land.open && land.open.some(q => { const d = q === 'e' ? cx : q === 'w' ? -cx : q === 's' ? cz : -cz, u = Math.abs(q === 'e' || q === 'w' ? cz : cx); return d > 0 && u < d * 1.15; })) continue;   // (a side left open)
         if (Math.abs(cx) < av + bw / 2 + 2 || Math.abs(cz) < av + bd / 2 + 2) continue;   // the avenues out stay open
         const t = Math.min(1, (dOf(cx, cz) - S.from) / span), h = (S.h[0] + (S.h[1] - S.h[0]) * t) * rand2(R, 0.65, 1.3);
         const col = cols[Math.floor(R() * cols.length)];
@@ -390,6 +392,7 @@ const BUILD = {
         if (S.beacon && h > 26 && R() < S.beacon) put(grp, new THREE.BoxGeometry(0.6, 0.6, 0.6), glowMat(0xff3a2a), cx, h + 1.5, cz);   // an aviation light up top
       }
       // the AVENUES: a road straight out from the middle of each side, to the horizon, lamps along both kerbs
+      if (land) return;   // (its roads are worn into the ground itself: world/beyond.js)
       const road = mat(dim(ground, 0.72));
       for (const [nx, nz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]){
         const edge = nx ? half : halfZ, len = ext - edge, mid = edge + len / 2;

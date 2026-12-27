@@ -116,6 +116,10 @@ try {
   await ev(() => { const d = GAME.TAVI.lessonsNow(); window.AGAIN = d.used.hold; });
   check(await ev(() => { const h = GAME.TAVI.lessonsNow(), r = GAME.shared.tavi.fall(); return r === false && h.used.hold === AGAIN; }), 'hold: once a level, and not twice');
 
+  // the path: two lessons of one make it theirs; until then it is the one you were on when you took them
+  const way = (path, lessons) => ev(([path, lessons]) => { const a = GAME.PROFILE.apprenticeOf('jedi'), was = a.lessons; a.path = path; a.lessons = lessons; const r = GAME.TAVI.taviPath(); a.lessons = was; return r; }, [path, lessons]);
+  check(await way('guardian', ['mercy']) === 'guardian' && await way('guardian', ['mercy', 'back', 'hold']) === 'consular' && await way(null, []) === null, 'your path to begin with, and then the one you taught them');
+
   // everywhere Tavi comes along
   for (const [name, go] of [['a mission', () => GAME.startMission('grassland')], ['survival', () => GAME.startEndless()], ['an open zone', () => GAME.zone.startZone(Object.keys(GAME.ZONES || { jedha: 1 })[0])]]){
     await ev(go); const on = await playing(); check(on && await ev(() => !!GAME.shared.tavi && GAME.TAVI.lessonsNow().held === null), name + ': Tavi and the lessons come along');

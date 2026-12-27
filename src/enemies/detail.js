@@ -297,6 +297,7 @@ export function strap(k, key, a, b, width = 0.035, thick = 0.012, parent = k.roo
 // the rifle sling of a trooper holding the E-11 at the ready (enemies/mesh.js rifle, short): from the gun's grip, up
 // the chest and over the left shoulder
 export function rifleSling(k, w){
+  if (k.unslung) return;   // (a trooper with the rifle put down: game/quiet.js)
   strap(k, 'leather', [0.24, 1.38, 0.22], [0.04, 1.56, 0.24]);
   strap(k, 'leather', [0.04, 1.56, 0.24], [-0.21*w, 1.86, 0.15]);
 }

@@ -38,6 +38,7 @@ import { onInteract, INTERACT_KEY } from './interact.js';
 import { inputKeys } from '../engine/gamepad.js';
 const interactChip = (what) => '<kbd>' + inputKeys(INTERACT_KEY) + '</kbd><span>' + what + '</span>';
 import { noteSecret, secretFound, profileOf, paidWord } from './profile.js';
+import { pathDeed } from './jedi-path.js';
 import { codexMeet, codexQuiet } from './codex.js';
 import { showBanner } from '../ui/banners.js';
 import { floater } from '../fx/floaters.js';
@@ -211,6 +212,7 @@ onInteract(() => {
 function take(s){
   s.taken = true; St.near = null;
   const K = kindFor(s.kind), first = noteSecret(s.id, s.kind, K.pays);
+  if (first) pathDeed('secret');   // SENTINEL (game/jedi-path.js)
   const at = new THREE.Vector3(s.x, s.y + 1.3, s.z);
   burst(at, K.col, 26, 5, 4, 0.9);
   S.reward(1);

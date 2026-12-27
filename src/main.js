@@ -171,6 +171,10 @@ import { welcomeState, welcomeStops, forgetWelcome, replayWelcome, replayTour } 
 import { newsNoted, forgetNews } from './game/hub-news.js';   // the guide's news on coming home, for tests
 import { updateSecrets, secretsPlaced } from './game/secrets.js';
 import { updateAlignment } from './game/alignment.js';
+import { updateJediPath } from './game/jedi-path-show.js';
+import * as JEDI_PATH from './game/jedi-path.js';
+import * as PATH_DATA from './data/jedi-paths.js';
+import './ui/jedi-path-ui.js';   // the Jedi's path on the profile
 import './ui/hub-ui.js';
 import './ui/zone-ui.js';   // the waystone panel in an open zone
 import { updateZoneMap, openZoneMap, closeZoneMap, zoneMapInfo } from './ui/zone-map.js';   // an open zone's minimap and full map (M)
@@ -186,11 +190,12 @@ import { updateHomecoming, homeApi } from './game/homecoming.js';
 import { updateDawn, dawnApi } from './game/dawn.js';
 import { updateDocks, docksApi } from './game/docks.js';
 import { updateSteps, stepsState } from './game/steps.js';
+import { updateQuiet, quietApi } from './game/quiet.js';
 import { updateInHand, handApi } from './game/in-hand.js';
 import { updateLesson, startLesson, lessonState, clearLesson } from './game/lesson.js';
 import { playDay } from './game/tavi-scenes.js';
 import { updateTrial, trialNow } from './game/tavi-trial.js';
-import { lessonsNow } from './allies/tavi-lessons.js';
+import { lessonsNow, taviPath } from './allies/tavi-lessons.js';
 import { friendState } from './game/friend-opens.js';
 import { updateReturnRoom, returnState } from './game/returns.js';
 import { updateRollCall, rollState } from './game/roll-call.js';
@@ -214,7 +219,7 @@ const PROFILE = { ...PROFILE_MOD, sideLock, sideLockLine };   // (a side mission
 import * as MEDALS from './game/medals.js';
 import * as MEDAL_DATA from './data/medals.js';
 import { MISSIONS as MISSION_LIST } from './data/missions.js';
-import { SIDE_QUESTS as SIDE_ALL, SIDE_PREFIX as SIDE_PFX } from './data/side-quests.js';
+import { SIDE_QUESTS as SIDE_ALL, SIDE_PREFIX as SIDE_PFX, sideQuest } from './data/side-quests.js';
 import { missionById as defById, randomArcadeId } from './data/arcade.js';
 import { weeklyRemixId, remixIdFor, REMIX_POOL } from './data/remixes.js';
 import { infiltrateInfo } from './game/infiltrate.js';
@@ -328,6 +333,7 @@ function tick(ts){
   updateSpeakerArrow();   // ...and which way they are, if they're on the field and out of view (ui/speaker-arrow.js)
   updateHudStage(G.paused || G.skillSelect || G.cutscene ? 0 : rawDt, G.mode === 'play');   // the words on the lower middle keep one column and take turns (ui/hud-stage.js)
   updateTalk(G.paused || G.skillSelect || G.cutscene ? 0 : rawDt);    // walk-up lines from the people on your side, in a lull (game/talk.js)
+  updateJediPath(rawDt);   // Guardian, Consular, Sentinel: the thread on the robes (game/jedi-path-show.js)
   updateAlignment(G.paused || G.skillSelect || G.cutscene ? 0 : rawDt);   // light and dark: the SPARE prompt, the blades thrown down, the look (game/alignment.js)
   updateSecrets(G.paused || G.skillSelect || G.cutscene ? 0 : rawDt);   // the story maps' hidden holocrons, caves and meditation spots (game/secrets.js)
   updateHub(G.paused || G.skillSelect ? 0 : rawDt);   // the hidden temple: its stations, its doors, its turning holograms (game/hub.js)
@@ -345,6 +351,7 @@ function tick(ts){
   updateDawn(rawDt);   // ...or the Jedi's: the temple steps, a year on (game/dawn.js)
   updateLesson(G.paused || G.skillSelect || G.cutscene ? 0 : dt);   // a lesson for Tavi, on the mat (game/lesson.js)
   updateTrial();   // Tavi's own trial, played as Tavi (game/tavi-trial.js)
+  updateQuiet(rawDt);   // the quiet scene some chapters close on: the dark before it, and its place (game/quiet.js)
   updateInHand(rawDt);   // a scene with something in it for your hands to do: the Jedi's story (game/in-hand.js)
   updateTutorial(G.paused || G.skillSelect || G.cutscene ? 0 : dt);   // the training lessons, and the unlock drills in a real run
   updateFoes();
@@ -395,7 +402,7 @@ setPaint(() => { if (showcaseActive() || G.mode === 'menu') return null; moodDra
 tick();
 
 /* expose configs + API for live tweaking and future edits (dev console) */
-window.GAME = { restyle: refreshWorn, portrait: portraitNow, loadInto, run: RUN_STATE, PROFILE, MEDALS, MEDAL_DATA, arcadeId: () => randomArcadeId(), missionById: defById,
+window.GAME = { JEDI_PATH, PATH_DATA, restyle: refreshWorn, portrait: portraitNow, loadInto, run: RUN_STATE, PROFILE, MEDALS, MEDAL_DATA, arcadeId: () => randomArcadeId(), missionById: defById,
   remixes: { weekly: weeklyRemixId, idFor: remixIdFor, pool: () => REMIX_POOL().map(m => m.id) }, TWIST_DECK, infiltrate: { info: infiltrateInfo, INFIL },
   missionDefs: () => ({ ...MISSION_LIST, ...Object.fromEntries(SIDE_ALL.map(q => [SIDE_PFX + q.slug, defById(SIDE_PFX + q.slug)])) }),
   NGPLUS, ALIGNMENT, shared, coopRun, coopHooks, partnerShown, partnerInfo, partnerMate, teamup: { info: teamupInfo, press: teamupPress, reset: resetTeamups, TEAMUP, TEAMUPS }, CFG, ENEMY_TYPES, LEVELS, BOSS_CFG, BOSS_MANDO, STANCES, SKILLS, MANDO, MANDO_WEAPONS, G, enemies, player, pillars, solids, rockets, detos, bolts,
@@ -434,7 +441,7 @@ import { SIM_WATCH } from './game/sim-watch.js';
 Object.assign(window.GAME, { simWatch: SIM_WATCH });
 import { heroAllyDef } from './data/hero-allies.js';
 Object.assign(window.GAME, { invite: { last: lastInvite, open: (link) => coopArrive(parseInvite(link)) } });   // co-op invite links (net/invite.js), for tests   // the combat sims' listeners (tools/duel-sim, trooper-sim, mando-sim)
-Object.assign(window.GAME, { TAVI: { startLesson, lessonState, clearLesson, playDay, trialNow, lessonsNow } });
+Object.assign(window.GAME, { TAVI: { startLesson, lessonState, clearLesson, playDay, trialNow, lessonsNow, taviPath } });
 Object.assign(window.GAME, { APPRENTICE, padawanNow });   // the Padawan, the foundling, the trooper's second (allies/apprentice.js), for tests
 Object.assign(window.GAME, { wind: { gust, setBreeze } });   // the air the cloth moves in, for tools/shots/cloth.mjs
 Object.assign(window.GAME, { hearing: spaceInfo });   // the room as the echo has it (audio/space.js), for tests
@@ -466,7 +473,7 @@ import { queueAbilityCards, abilityCardUp } from './ui/ability-card.js';
 Object.assign(window.GAME, { meditation: { queue: queueMeditation }, abilityCards: { queue: queueAbilityCards, up: abilityCardUp } });   // a form learned in a run: the unlock card and the loadout (game/meditation.js), for tests
 Object.assign(window.GAME, { finding: findingApi, word: { state: wordState } });   // the day you found Rook, and Rook himself (game/finding.js, game/rook.js), for tests
 Object.assign(window.GAME, { herRun: runState, steps: stepsState, roll: rollState, gateOpen: gateOpenness });   // the Jedi's story (game/her-run.js, game/steps.js), for tests
-Object.assign(window.GAME, { home: homeApi, dawn: dawnApi, docks: docksApi, hand: handApi, friend: friendState });   // the end of the Mandalorian's story (game/homecoming.js), for tests
+Object.assign(window.GAME, { home: homeApi, dawn: dawnApi, docks: docksApi, quiet: quietApi, hand: handApi, friend: friendState });   // the end of the Mandalorian's story (game/homecoming.js), for tests
 import { trooperApi } from './game/trooper-story.js';
 Object.assign(window.GAME, { trooper: trooperApi, reach: reachState, returns: returnState });   // the ARC trooper's story, on the field (game/trooper-story.js), for tests
 Object.assign(window.GAME, { trail: trailApi });   // what he leaves behind him on the way (game/trail.js)
@@ -512,6 +519,7 @@ import { MARKS } from './fx/marks-palette.js';
 Object.assign(window.GAME, { caption, binds: { bindKey, bindPad, keyFor, padFor }, MARKS });   // Settings · sound captions, keys and buttons, marker colours, for tests
 Object.assign(window.GAME, { MISSIONS, journey: { state: journeyState }, doorsOpen });   // dev console / tests: the story missions as data
 import { RUN_LEVEL } from './data/speeder.js';
+import { RECUTS } from './data/recuts.js';
 Object.assign(window.GAME, { speeder: SPEEDER });
 Object.assign(window.GAME, { buildArena, findClearSpawn, edgeSpawn, mapLevels: () => ({
   temple: LEVELS[0], foundry: LEVELS[1], plains: LEVELS[2],
@@ -523,6 +531,7 @@ Object.assign(window.GAME, { buildArena, findClearSpawn, edgeSpawn, mapLevels: (
   jungle: MISSIONS.order66.level, shipyard: { ...LEVELS[0], layout: 'shipyard', arena: 84 }, garrison: MISSIONS.killhouse.level, frigate: MISSIONS.chipfiles.level,   // (the ARC trooper's story: data/campaign-trooper.js)
   kamino: MISSIONS.drowned.level, chipworks: MISSIONS.chipworks.level, warcamp: MISSIONS.warcamp.level, canyon: MISSIONS.hunt.level, relay: MISSIONS.broadcast.level,
   barge: MISSIONS.gallows.level, holdfast: MISSIONS.holdfast.level, citadel: { ...LEVELS[2], layout: 'citadel', arena: 64 },
+  ...Object.fromEntries(Object.keys(RECUTS).map(k => [k, sideQuest(SIDE_PFX + k).level])),   // the calls for aid's own plans (data/recuts.js)
   meltworks: MISSIONS.meltworks.level, ironroad: MISSIONS['iron-road'].level, sithGate: MISSIONS['gate-heart'].level, destroyer: MISSIONS['gate-warship'].level,
   ...Object.fromEntries(ALL_WINGS.map(({ W }) => [W.level.layout, W.level])),   // every hub's wings: the temple's, the citadel's… (data/hub.js)
   run: RUN_LEVEL,
@@ -632,3 +641,6 @@ import * as COMMEND from './game/commendations.js';
 import { watchRun } from './game/commendations.js';
 import { friendsTile } from './ui/commendations-ui.js';
 Object.assign(window.GAME, { commend: { ...COMMEND, tile: friendsTile } });   // what each player did in a shared run, and the thanks for it (tools/smoke/coop-commend.mjs)
+import * as BATTALION from './allies/battalion.js';
+import { BATTALION as BATTALION_DATA } from './data/battalion.js';
+Object.assign(window.GAME, { battalion: { ...BATTALION, D: BATTALION_DATA } });   // the Jedi's calls to the clones as a whole, for tests (tools/smoke/battalion.mjs)

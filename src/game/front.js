@@ -40,6 +40,8 @@ import { battleOnField } from '../fx/battle.js';
 import { bark } from '../fx/barks.js';
 import { lineMen, lendBody, takeBody, poseBody, lineFrame, dropBodies } from '../allies/line.js';
 import { squadIn, squadWanted } from '../allies/squad.js';
+import { answer, batNow, batOn, batReward } from '../allies/battalion.js';
+import { BATTALION } from '../data/battalion.js';
 import { hooks } from '../net/run.js';
 import { S } from '../audio/sfx.js';
 import { event, eventAll } from '../audio/events.js';
@@ -176,7 +178,7 @@ function stepMan(m, dt){
   if (m.st === 'cheer'){ m.k += dt * 1.5; if ((m.t -= dt) <= 0){ m.st = 'down'; m.t = rand(0.2, 1); } return; }
   if (Math.abs(off) > 1.2 || m.st === 'down') m.yaw += off * Math.min(1, dt * 7);
   if ((m.t -= dt) <= 0){
-    m.st = m.st === 'up' ? 'down' : 'up'; m.t = m.st === 'up' ? rand(F.up[0], F.up[1]) : rand(F.down[0], F.down[1]);
+    m.st = m.st === 'up' ? 'down' : 'up'; m.t = m.st === 'up' ? rand(F.up[0], F.up[1]) : rand(F.down[0], F.down[1]) * (m.side === YOURS && batOn('hold') ? BATTALION.hold.down : 1);
     if (m.st === 'up') m.shotT = rand(0.2, 0.8);
   }
 }
@@ -238,7 +240,8 @@ function lineLosses(s, dt){
   for (const side of [YOURS, THEIRS]){
     if (side === THEIRS && !W.host) continue;
     if ((s.loss[side] -= dt) > 0) continue;
-    s.loss[side] = rand(F.loss[0], F.loss[1]);
+    if (s.out && side === YOURS) continue;   // (out of the trench with a Jedi: that has its own price, charge below)
+    s.loss[side] = rand(F.loss[0], F.loss[1]) * (side === YOURS && batOn('hold') ? BATTALION.hold.losses : 1);
     const L = rowOf(side, s.i, s.k).filter(m => !m.e && !m.colours && (m.st === 'up' || m.st === 'down'));
     if (L.length < 5) continue;
     const m = L[Math.floor(Math.random() * L.length)];
@@ -378,6 +381,7 @@ function breakRow(s, why){
   if (s.ph !== 'hold' || s.k >= TOP()) return;
   if (s.push && s.push.m) API.unmark(s.push.m);
   s.ph = 'break'; s.t = F.whistle; s.push = null; s.flankT = 0;
+  if (why === 'back' && s.backs[s.k] && F.kinds[s.backs[s.k].kind].type !== 'officer') batReward();   // (an officer's own fall says so itself: enemies/tactics.js)
   const b = s.backs[s.k];
   let near = null;
   if (b){
@@ -432,16 +436,49 @@ function reinforce(side, s, k){
   return newMan(side, s.i, k, P, { x, z, yaw: P.yaw }, 'run');
 }
 
+// everybody of a stretch to the line they are on
+function fallIn(s, fwd){
+  const P = placesFor(YOURS, s.at, s.i), L = W.men.filter(m => m.side === YOURS && m.sec === s.i && up(m)).sort((a, b) => a.x - b.x), step = L.length > 1 ? (P.length - 1) / (L.length - 1) : 0;
+  L.forEach((m, i) => { m.line = s.at; sendMan(m, m.colours ? standard(s, s.at) : P[Math.min(P.length - 1, Math.round(i * step))], m.colours ? 0 : rand(0.05, fwd ? 0.95 : 0.3), fwd ? F.run : F.flee); });
+}
+/* WITH ME, from a Jedi (allies/battalion.js): every stretch that is holding gets up and goes out at the row across from it, as far as a hero
+   has gone there and a few metres where none has. It keeps heads down and thins them, and costs men; then they run back to their own line.
+   s.out: m past it that they have gone (0: they are on it). Each screen moves its own men, and the host sees to theirs */
+answer({ here: () => W.on && W.stage === 'front' && !W.fin && W.men.length > 0, cry(list){ const s = [...W.sec].sort((a, b) => nearRow(a) - nearRow(b))[0]; if (!s) return false; cry(s, list, '#ffe27a'); return true; } });
+function charge(s, dt){
+  const K = BATTALION.with, on = batNow() === 'with' && s.ph === 'hold' && s.k < TOP() && !s.push && !W.fin;
+  if (!on){ if (s.out){ s.out = 0; if (s.at === wants(s)) fallIn(s, false); } return; }
+  const own = W.D.ours[s.at], gap = Math.abs(W.D.theirs[s.k] - own) - K.stop;
+  if (!s.out){ s.lookT = 0; s.costT = rand(K.costs[0], K.costs[1]); s.killT = rand(K.kills[0], K.kills[1]); }
+  if ((s.lookT -= dt) <= 0){
+    s.lookT = K.look;
+    let far = K.out; for (const p of players) if (targetable(p) && p.pos.x > s.x[0] - 4 && p.pos.x < s.x[1] + 4) far = Math.max(far, (p.pos.z - own) * W.D.ahead + 1.5);
+    far = clamp(far, 1, Math.max(1, gap));
+    if (!s.out || far > s.out + K.step){
+      s.out = far;
+      for (const m of rowOf(YOURS, s.i, s.at)) if (!m.colours){
+        const z = own + W.D.ahead * (far + (m.n % 3 - 1) * 0.9), x = [0, 1.4, -1.4, 2.8, -2.8].map(o => clamp(m.x + o, s.x[0], s.x[1])).find(o => !spotBlocked(o, z, 0.5));
+        if (x != null) sendMan(m, { x, z, y: groundAt(x, z, TOPS()), yaw: W.D.ahead > 0 ? 0 : Math.PI, stand: true, over: 0 }, rand(0, 0.35), F.charge.run);
+      }
+    }
+  }
+  if ((s.costT -= dt) <= 0){ s.costT = rand(K.costs[0], K.costs[1]); const L = rowOf(YOURS, s.i, s.at).filter(m => !m.colours); if (L.length > 4){ const m = L[Math.floor(Math.random() * L.length)]; fall(m, { x: m.x, z: W.D.theirs[s.k] }); } }
+  if (!W.host) return;
+  const row = rowOf(THEIRS, s.i, s.k);
+  for (const m of row) if (m.e && m.e.line && !m.guard && m.k0 !== 0 && (m.k0 ??= Math.random() < K.nerve ? 0 : 1)) m.e.line.pin = G.gt + 0.2;
+  if ((s.killT -= dt) <= 0){ s.killT = rand(K.kills[0], K.kills[1]); const L = row.filter(m => !m.e && !m.guard); if (row.length > K.leaves && L.length){ const m = L[Math.floor(Math.random() * L.length)]; fall(m, { x: m.x, z: own }); } }
+}
+
 function stepSec(s, dt){
   s.t -= dt;
   const n = Math.round(most()[0] * few());
   // yours: wherever the line is, they go; and whoever fell is made up from behind
   if (s.at !== wants(s)){
     const fwd = wants(s) > s.at; s.at = wants(s);
-    const P = placesFor(YOURS, s.at, s.i), L = W.men.filter(m => m.side === YOURS && m.sec === s.i && up(m)).sort((a, b) => a.x - b.x), step = L.length > 1 ? (P.length - 1) / (L.length - 1) : 0;
-    L.forEach((m, i) => { m.line = s.at; sendMan(m, m.colours ? standard(s, s.at) : P[Math.min(P.length - 1, Math.round(i * step))], m.colours ? 0 : rand(0.05, fwd ? 0.95 : 0.3), fwd ? F.run : F.flee); });
+    s.out = 0; fallIn(s, fwd);
     if (fwd){ cry(s, goWords()); s.cheer = 0.35; }
   } else if ((s.refO -= dt) <= 0 && s.ph !== 'break'){ s.refO = rand(1.2, 2.2); if (rowOf(YOURS, s.i, s.at).filter(m => !m.colours).length < n && !W.fin) reinforce(YOURS, s, s.at); }
+  charge(s, dt);
   if (s.cheer > 0 && (s.cheer -= dt) <= 0) event('cheer', V3(s.xc, 1.5, W.D.ours[Math.max(0, s.at - 1)]));
   if (!W.host){
     if (s.ph === 'hold') lineLosses(s, dt);
@@ -513,7 +550,7 @@ export function frontGuard(i, on){ const s = W.on && W.sec[i]; if (s) s.guard = 
 export function frontWait(fn){ W.wait = fn; }
 const nearRow = (s) => { const z = W.D.ours[Math.min(s.k, W.D.ours.length - 1)]; let d = 1e9; for (const p of players) if (targetable(p)) d = Math.min(d, Math.hypot(p.pos.x - clamp(p.pos.x, s.x[0] + 4, s.x[1] - 4), p.pos.z - z)); return d; };
 function pushKill(s){
-  s.push.killT = rand(F.push.kills[0], F.push.kills[1]);
+  s.push.killT = rand(F.push.kills[0], F.push.kills[1]) * (batOn('hold') ? BATTALION.hold.losses : 1);
   const mine = rowOf(YOURS, s.i, s.k).filter(m => !m.colours);
   if (mine.length > 2) fall(mine[Math.floor(Math.random() * mine.length)], { x: s.xc, z: W.D.theirs[Math.min(s.k, TOP())] });
 }
@@ -545,7 +582,7 @@ function stepPush(s, dt){
     else s.push.killT = rand(P.kills[0], P.kills[1]);
     if (!near && mates >= P.squad){ const m = L.find(o => !o.e); if (m){ fall(m, { x: m.x, z: W.D.ours[s.k] }); } }
   }
-  if (!Q.there && (Q.hold -= dt) <= 0){ API.unmark(Q.m); fallBack(s); }
+  if (!Q.there && (Q.hold -= dt / (batOn('hold') ? BATTALION.hold.stands : 1)) <= 0){ API.unmark(Q.m); fallBack(s); }
 }
 
 /* ---------- the whole line goes ---------- */

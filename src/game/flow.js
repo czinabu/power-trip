@@ -74,6 +74,7 @@ import { nextChapter, askAtClose, tickChoice, retryChapter, chapterAt } from './
 import { clearHome } from './homecoming.js';
 import { clearDawn } from './dawn.js';
 import { clearDocks } from './docks.js';
+import { clearQuiet, quietFirst } from './quiet.js';
 import { clearInHand } from './in-hand.js';
 import { startCalm } from './aftermath.js';
 import { storyBeat, clearComms, commsBusy } from './story.js';
@@ -135,7 +136,7 @@ export function startLevel(idx, opts){
   G.zone = (opts && opts.zone) || null; G.zoneFallT = 0;   // an open zone (game/zone.js): a mission's kit, no objectives of its own, roaming fights
   clearLesson();   // (a lesson for Tavi: game/lesson.js)
   clearInHand();   // (a scene your hands were in: game/in-hand.js)
-  clearHome(); clearDawn(); clearDocks();   // (the end of one of the three stories, if that is where this starts from: game/homecoming.js, game/dawn.js, game/docks.js)
+  clearHome(); clearDawn(); clearDocks(); clearQuiet();   // (the end of one of the three stories, if that is where this starts from: game/homecoming.js, game/dawn.js, game/docks.js)
   if (!G.hub) for (const fn of runHooks()) fn();   // a run setting off (the hub's welcome tour ends: game/hub-welcome.js), before this mode puts up a panel of its own
   setFoeLook(opts && opts.foeLook);   // a story mission's uniform for the foes it sends (enemies/look.js), or none
   G.squadCap = (opts && opts.squadCap) || 0;   // and the most squadmates its story has (allies/squad.js trooperSquad), or no cap
@@ -681,7 +682,8 @@ export function updateFlow(dt){
     if (G.endless) startEndlessWave(); else startWave();
   } else if (straight && shared.levelPhase === 'chapterdone' && shared.phaseT <= 0 && !shared.askFirst && !G.skillSelect){
     setPhase('travel', 0);
-  } else if (shared.levelPhase === 'chapterdone' && shared.phaseT <= 0 && !shared.askFirst && !G.skillSelect && !abilityChoicePending() && (!popups || shared.phaseT < -40) && !forceToastHolds() && ((!commsBusy() && !stageHolds()) || shared.phaseT < -14)){   // a chapter's close (game/campaign.js): its last line said, its card read (ui/hud-stage.js), its choice made and its Force Level's rise up (ui/force-toast.js), then the upgrade screen
+  } else if (shared.levelPhase === 'chapterdone' && shared.phaseT <= 0 && !shared.askFirst && !G.skillSelect && !abilityChoicePending() && (!popups || shared.phaseT < -40) && !forceToastHolds() && ((!commsBusy() && !stageHolds()) || shared.phaseT < -14)){   // a chapter's close (game/campaign.js): its last line said, its card read (ui/hud-stage.js), its choice made and its Force Level's rise up (ui/force-toast.js), then its quiet scene, if it has one (game/quiet.js), then the upgrade screen
+    if (quietFirst()) return;
     setPhase('travel', 1.6);
     openSkillTree();
   } else if (shared.levelPhase === 'travel' && shared.phaseT <= 0 && (straight || !holdScene)){

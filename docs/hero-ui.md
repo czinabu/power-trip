@@ -130,6 +130,13 @@ A shared run's end tells each player what the others did best in it, with a THAN
 
 ![What each player did, on the results screen, and the thanks a hero keeps](screenshots/your-team.jpg)
 
+## The Jedi's path
+
+PROFILE › OVERVIEW, YOUR PATH (`ui/jedi-path-ui.js`): the Jedi's three paths as a drawn triangle with a stone where they stand,
+their title and two short lines. No menu: a path is walked, never picked.
+
+![The path on the profile, and its colour on the hem](screenshots/jedi-paths.jpg)
+
 ## The prizes page
 
 PROFILE › PRIZES: every part and look a hero can win. `data/prize-rows.js` names the rows, `ui/prizes-ui.js` fills them from
@@ -172,6 +179,24 @@ The Jedi's Padawan, the Mandalorian's foundling and the trooper's second (`data/
 - **The same steps everywhere** (`allies/apprentice.js` `apprenticeSteps`): their post in the hub, whose button starts the next
   step, and a tile on the PROFILE's overview. The side mission that brings the Padawan says so on its card.
 - **Once they've come**, the results screen, the hub's guide and one note in the next fight say where they wait.
+
+## Raising Tavi
+
+What the Jedi does with Tavi once they are taken on. All of it waits at Tavi's post in the training wing, alone only.
+
+![Tavi's days](screenshots/raising-tavi.jpg)
+
+- **Six lessons** (`data/tavi-lessons.js`), played on the mat with your own keys (`game/lesson.js`), one for each stage Tavi has
+  reached and the rest once they are a Knight. Each is one thing Tavi then does unasked in a fight (`allies/tavi-lessons.js`,
+  run by `allies/apprentice.js`, reached from `player/damage.js` through `shared.tavi`). On a boss they help and never win it (HELP).
+- **Tavi's path** (`taviPath`): yours on the day you took them, until two lessons of one path make it their own. It is on their hem.
+- **Four days** (`data/tavi-scenes.js`, `game/tavi-scenes.js`): taken on, the braid, the blade, the knighting. Tavi looks the part
+  only once the day has been seen (`lookStage`); a Tavi from an older save keeps what they had.
+- **The trial** (`data/tavi-trial.js`, `game/tavi-trial.js`): `side:tavi-trial`, on no list, played as Tavi (`level.as`) with no squad.
+  XP alone makes nobody a Knight: three lessons, the trial, then the knighting.
+- **Traps:** a cut's `onStrike` runs while `player` is the figure being posed (`player/stand-in.js`), so note it and act after. A look
+  passed to `setPlayAs` is a resolved one: `wear` is a number there, and a word turns the whole model black.
+- **Test:** `npm run smoke:tavi` (PARTS=temple,fights,trial).
 
 ## Keepsakes and the saber ceremony
 

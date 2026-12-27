@@ -48,7 +48,8 @@ import { galaxyPanel, helmPanel, galaxyPick } from './galaxy-ui.js';
 import { takeRaidJump, arriveAt } from '../game/ship-nav.js';
 import { hyperjump } from './hyperspace.js';
 import { apprenticeDef, apprenticeName, apprenticeStage, nextStageNeeds, apprenticeLearned, apprenticeForms, apprenticeLines, takeApprentice, setApprenticeHome, apprenticeMet, apprenticeSteps, apprenticeTold, dayDue, trialState } from '../allies/apprentice.js';
-import { knows, canLearn, lessonRoom, lessonsKnown } from '../allies/tavi-lessons.js';
+import { PATHS } from '../data/jedi-paths.js';
+import { knows, canLearn, lessonRoom, lessonsKnown, taviPath } from '../allies/tavi-lessons.js';
 import { LESSONS, LESSON, PATH_NAME, TRIAL_LESSONS } from '../data/tavi-lessons.js';
 import { TAVI_DAYS } from '../data/tavi-scenes.js';
 import { TAVI_TRIAL, TRIAL_ID } from '../data/tavi-trial.js';
@@ -271,7 +272,8 @@ function apprenticeHead(){
   const lines = apprenticeLines(name), say = lines.length ? lines[appLine % lines.length] : '';
   const taught = G.hero === 'jedi' ? lessonsKnown().map(id => LESSON[id]).filter(Boolean) : [];
   const grow = !nx ? 'Fully grown.' : nx.trial ? trialWord(nx.trial) : nx.rank ? 'Ready for ' + nx.nm + ': it waits for your own rank to rise.' : Math.floor(nx.xp) + ' / ' + nx.need + ' toward ' + nx.nm + '. They grow as they fight beside you.';
-  return '<b>' + esc(D.title + ' · ' + stg.nm) + '</b><br>' + esc(stg.line) + '<br>' + esc(grow) +
+  const way = G.hero === 'jedi' && PATHS[taviPath()];
+  return '<b>' + esc(D.title + ' · ' + stg.nm + (way ? ' · ' + way.nm : '')) + '</b><br>' + esc(stg.line) + '<br>' + esc(grow) +
     (taught.length ? '<br>You taught them: ' + esc(taught.map(l => l.name).join(' · ')) : '') +
     (learned.length ? '<br>Learned from your run: ' + esc(learned.join(' · ')) : '') +
     (forms.length ? '<br>Fights in ' + esc(forms.join(' · ')) + ', whichever they think suits' : '') +

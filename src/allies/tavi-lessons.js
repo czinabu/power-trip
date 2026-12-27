@@ -28,7 +28,7 @@ import { unaware } from '../enemies/patrol.js';
 import { navOpenAt } from '../enemies/nav.js';
 import { segBlockedBySolids, groundAt } from '../world/collision.js';
 import { SQUAD } from '../data/allies.js';
-import { LESSONS, LESSON, HELP, TRIAL_LESSONS } from '../data/tavi-lessons.js';
+import { LESSONS, LESSON, HELP, TRIAL_LESSONS, TAVI_PATH } from '../data/tavi-lessons.js';
 import { apprenticeOf, saveProfile } from '../game/profile.js';
 import { isFodder } from './squad.js';
 import { heroCut, heroDeflect, heroCast } from './hero-ally.js';
@@ -41,6 +41,13 @@ export const lessonRoom = () => { const s = apprenticeOf('jedi').stage || 0; ret
 export const canLearn = () => lessonsKnown().length < lessonRoom();
 export const readyForTrial = () => lessonsKnown().length >= TRIAL_LESSONS;
 export function learn(id){ if (!LESSON[id] || knows(id)) return false; lessonsKnown().push(id); saveProfile(); return true; }
+
+// the path they walk: the first one two lessons agree on, or the one you were on when you took them (`st.path`), or none yet
+export function taviPath(){
+  const n = {}; let at = null;
+  for (const id of lessonsKnown()){ const p = LESSON[id] && LESSON[id].path; n[p] = (n[p] || 0) + 1; if (n[p] === TAVI_PATH.turn && !at) at = p; }
+  return at || apprenticeOf('jedi').path || null;
+}
 
 /* ---------- in the fight ---------- */
 const T = { a: null, next: {}, held: null, used: {}, leap: null };

@@ -82,6 +82,16 @@ export const HAND_WORDS = {
   takehelm: { jedi: 'PUT IT ON', mando: 'PUT IT ON', trooper: 'PUT IT ON' },
   theword: { jedi: 'GIVE THE WORD', mando: 'GIVE THE WORD', trooper: 'GIVE THE WORD' },
   helmon: { jedi: 'PUT IT ON HIM', mando: 'PUT IT ON HIM', trooper: 'PUT IT ON HIM' },
+  takebowl: { jedi: 'TAKE THE BOWL', mando: 'TAKE THE BOWL', trooper: 'TAKE THE BOWL' },   // (the quiet scenes: data/quiet.js)
+  eat: { jedi: 'EAT', mando: 'EAT', trooper: 'EAT' },
+  knockhull: { jedi: 'KNOCK ON THE HULL', mando: 'KNOCK ON THE HULL', trooper: 'KNOCK ON THE HULL' },
+  tobelt: { jedi: 'TIE IT TO YOUR BELT', mando: 'TIE IT TO YOUR BELT', trooper: 'TIE IT TO YOUR BELT' },
+  hiscup: { jedi: 'DRINK HIS TEA', mando: 'DRINK HIS TEA', trooper: 'DRINK HIS TEA' },
+  writename: { jedi: 'WRITE HIS NAME', mando: 'WRITE HIS NAME', trooper: 'WRITE HIS NAME' },
+  sitdown: { jedi: 'SIT DOWN', mando: 'SIT DOWN', trooper: 'SIT DOWN' },
+  openbar: { jedi: 'OPEN IT FOR HIM', mando: 'OPEN IT FOR HIM', trooper: 'OPEN IT FOR HIM' },
+  barrel: { jedi: 'LOCK THE BARREL', mando: 'LOCK THE BARREL', trooper: 'LOCK THE BARREL' },
+  herhand: { jedi: 'TAKE HER HAND', mando: 'TAKE HER HAND', trooper: 'TAKE HER HAND' },
 };
 
 /* DOORS (a breach objective): each hero opens one their own way, by whoever worked it last

@@ -97,7 +97,7 @@ export function buildHeroModel(target, lookIn = {}, only = null){
   // dust, scuffs and the fight's soot (model/wear.js): each hero worn as much as its look says
   target.wearU = [heroWear(jedi.parts, look.jedi.wear ?? 0.4), heroWear(mando.parts, look.mando.wear ?? 0.4), heroWear(trooper.parts, look.trooper.wear ?? 0.4)];
   // the finish of a place they have mastered (model/finish.js, data/places.js), if they wear one
-  for (const [h, of] of [[jedi, look.jedi], [mando, look.mando], [trooper, look.trooper]]) if (of.world) heroFinish(h.parts, of.world);
+  for (const [h, of, who] of [[jedi, look.jedi, 'jedi'], [mando, look.mando, 'mando'], [trooper, look.trooper, 'trooper']]) if (of.world) heroFinish(h.parts, of.world, who, of.parts.robe === 'outer');
   return R.vis;
 }
 

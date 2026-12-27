@@ -15,6 +15,8 @@
 // say · does: what Tavi does with it · call: what Tavi shouts as they do it · tag: over their head · recall: what Tavi says
 // to themselves at the trial, with nobody there to say it (data/tavi-trial.js)
 
+import { PATHS, PATH_IDS } from './jedi-paths.js';
+
 const TAVI = 'TAVI', YOU = 'YOU';
 
 export const LESSONS = [
@@ -56,7 +58,11 @@ export const LESSONS = [
     call: ['BOO.', 'LOOK DOWN.', 'YOU DIDN\'T COUNT ME.'], tag: 'OUT OF SIGHT', recall: 'Small, quick, and nobody looks down.' },
 ];
 export const LESSON = Object.fromEntries(LESSONS.map(l => [l.id, l]));
-export const PATH_NAME = { guardian: 'GUARDIAN', consular: 'CONSULAR', sentinel: 'SENTINEL' };
+export const PATH_NAME = Object.fromEntries(PATH_IDS.map(id => [id, PATHS[id].nm]));
+/* TAVI'S OWN PATH (data/jedi-paths.js has the Order's three): the one you walked the day you took them on, until two of the
+   lessons you taught them belong to another. Then it is theirs (allies/tavi-lessons.js taviPath). It shows on the hem of
+   their robe, and it is a small thing in a fight, as yours is: dmg, deflect (added), cd (between powers) */
+export const TAVI_PATH = { turn: 2, guardian: { deflect: 0.06 }, consular: { cd: 0.9 }, sentinel: { dmg: 1.06 } };
 
 export const HELP = { most: 0.03, keep: 0.15 };   // on a boss or anyone with a name: the most one of these takes off them (share of their health), and where Tavi stops
 export const TRIAL_LESSONS = 3;                   // how many Tavi has to know before the trial

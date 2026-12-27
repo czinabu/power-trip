@@ -3,6 +3,7 @@
 // Poses come from data/poses.js as hand positions + blade directions in chest space; this solves them onto the rig.
 
 import * as THREE from 'three';
+import { G } from '../../state.js';
 import { SABER_GUARDS, DUAL_GUARDS, SABER_SWINGS, SWING_STYLE, SWING_OFF, SABER_DEFLECTS, SWING_VARIANTS, SWING_SPIN_KEYS, SWING_KEY_LOOK, SWING_SHAPE } from '../../data/poses.js';
 import { AIR_GUARDS } from '../../data/agility.js';
 import { CUT_ANGLE } from '../../data/stances.js';
@@ -56,10 +57,10 @@ function offGuard(held, grip, form, G0, g){
   if (og === grip || g.mixed) return g;
   const O = GUARDS[og] && GUARDS[og][form];
   if (!O) return g;
-  return g === G0.block2 ? O.block2 || O.block : g === G0.block ? O.block : g === G0.ready ? O.ready : g;
+  return g === G0.block2 ? O.block2 || O.block : g === G0.block ? O.block : g === G0.ready ? O.ready : g === G0.calm ? O.calm || O.ready : g;
 }
 const GUARDS = {}, SWINGS = {};
-for (const g in SABER_GUARDS){ GUARDS[g] = {}; for (const f in SABER_GUARDS[g]) GUARDS[g][f] = { ready: vecPose(SABER_GUARDS[g][f].ready), block: vecPose(SABER_GUARDS[g][f].block), block2: vecPose(SABER_GUARDS[g][f].block2) }; }
+for (const g in SABER_GUARDS){ GUARDS[g] = {}; for (const f in SABER_GUARDS[g]) GUARDS[g][f] = { ready: vecPose(SABER_GUARDS[g][f].ready), calm: vecPose(SABER_GUARDS[g][f].calm), block: vecPose(SABER_GUARDS[g][f].block), block2: vecPose(SABER_GUARDS[g][f].block2) }; }
 const AIR = {};
 for (const g in AIR_GUARDS){ AIR[g] = {}; for (const f in AIR_GUARDS[g]){ AIR[g][f] = {}; for (const k in AIR_GUARDS[g][f]) AIR[g][f][k] = vecPose(AIR_GUARDS[g][f][k]); } }
 /* an agility guard (data/agility.js AIR_GUARDS) for this grip and form, or null to keep the form's ready guard. A form
@@ -220,15 +221,20 @@ function seed(R, held){
 /* GUARD — damp the live pose toward the form's ready or block guard. `sway` adds stride carriage while moving
    (sway.off swings a free off hand with the stride). `over` swaps in an agility guard (airGuard) for flips, dives,
    landings and the run; `rate` scales how fast the pose gets there. */
+const _td = new THREE.Vector3();
+const tipDrift = (b, a, w) => { _td.copy(b); _td.x += Math.cos(a * 0.6) * 0.05 * w; _td.y += Math.sin(a) * 0.06 * w; return _td.normalize(); };
 export function guardPose(dt, R, held, grip, form, blocking, sway, over = null, rate = 1){
   if (!saberPose.live) seed(R, held);
   const G0 = guardSet(held, grip, form);
   if (blocking && !wasBlocking && G0.block2) blockAlt = !blockAlt;
   wasBlocking = blocking;
-  const g = (!blocking && over) || (blocking ? (blockAlt && G0.block2) || G0.block : G0.ready);
+  const g = (!blocking && over) || (blocking ? (blockAlt && G0.block2) || G0.block : sway.calm && G0.calm || G0.ready);   // (a form can stand another way out of a fight)
   switchT = Math.max(0, switchT - dt);
   const k = Math.min(1, dt * (blocking ? 18 : switchT > 0 ? SWITCH_RATE : 9) * rate);
   _t.copy(g.hand); _t.y += sway.y; _t.z += sway.z;
+  // two blades held out are never quite still: each hand rides its own slow round, the tips a little after it (`drift`)
+  const dw = g.drift ? g.drift * (sway.moving ? 0.3 : 1) : 0, d1 = G.gt * 1.15, d2 = d1 + 2.1;
+  if (dw){ _t.y += Math.sin(d1) * 0.016 * dw; _t.x += Math.cos(d1 * 0.6) * 0.012 * dw; }
   // an air guard can whirl the weapon (data/agility.js 'wheel': `wheel` turns a second about `axis`, in chest space):
   // the target spins and the pose chases it fast, the staff turning about its middle
   let wd = null;
@@ -242,17 +248,17 @@ export function guardPose(dt, R, held, grip, form, blocking, sway, over = null, 
   if (out){ _t.x += 0.12 * out; _t.z += 0.08 * out; }
   saberPose.hand.lerp(_t, k);
   if (wd) slerpDir(saberPose.blade, wd, Math.min(1, dt * 30), saberPose.blade);
-  else slerpDir(saberPose.blade, out ? _ax.copy(g.blade).addScaledVector(OUTX, SWITCH_OUT * out).normalize() : g.blade, k, saberPose.blade);
+  else slerpDir(saberPose.blade, out ? _ax.copy(g.blade).addScaledVector(OUTX, SWITCH_OUT * out).normalize() : dw ? tipDrift(g.blade, d1 - 0.7, dw) : g.blade, k, saberPose.blade);
   saberPose.pole.lerp(g.pole, k).normalize();
   saberPose.two += ((g.two ? 1 : 0) - saberPose.two) * Math.min(1, dt * 14);
   // a guard can rest its free hand while idle and bring it up as soon as the hero moves (offMove) or a fight is on (offFight)
   const gO = offGuard(held, grip, form, G0, g);   // (Jar'Kai with the hands in different grips)
   const off = (sway.fight && gO.offFight) || (sway.moving && gO.offMove) || gO.off;
   if (off){
-    _p.copy(off.hand); if (sway.off){ const so = sway.off * off.sway; _p.z += so; _p.y += Math.abs(so) * 0.3; }
+    _p.copy(off.hand); if (dw){ _p.y += Math.sin(d2) * 0.016 * dw; _p.x += Math.cos(d2 * 0.6) * 0.012 * dw; } if (sway.off){ const so = sway.off * off.sway; _p.z += so; _p.y += Math.abs(so) * 0.3; }
     saberPose.off.lerp(_p, Math.min(1, dt * 8 * rate)); saberPose.offPole.lerp(off.pole, k).normalize();
   }
-  if (dualIn(held)){ slerpDir(saberPose.offBlade, gO.offBlade || mirror(saberPose.blade, _mo), k, saberPose.offBlade); saberPose.offLive = false; }
+  if (dualIn(held)){ slerpDir(saberPose.offBlade, gO.offBlade ? (dw ? tipDrift(gO.offBlade, d2 - 0.7, dw) : gO.offBlade) : mirror(saberPose.blade, _mo), k, saberPose.offBlade); saberPose.offLive = false; }
   saberPose.palm += ((g.palm && off === g.off ? g.palm : 0) - saberPose.palm) * Math.min(1, dt * 8);
   saberPose.gaze += ((g.gaze || 0) - saberPose.gaze) * Math.min(1, dt * 9 * rate);
   saberPose.sink += ((g.sink || 0) - saberPose.sink) * Math.min(1, dt * 8 * rate);

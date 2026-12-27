@@ -369,7 +369,10 @@ patrols of the Empire's (the temple is hidden).
 - **Greathorn Meadow**: a quest step of kind `wild`, which can end two ways (`doneBy`). The beast is `gentle`: a squad or a
   Padawan does a fifth of the damage, so they don't choose for you. The ending is kept in the profile's `zones.tython.deeds` as
   `meadow:calmed` or `meadow:killed`. Calmed, the herd lives by the stair and the Padawan calms beasts (`allies/apprentice.js` calms).
-- **Kept free**: the First Forge (north-east) and a flat yard by the stair (`YARD`).
+- **The clones' yard** (`YARD`, the flat ground by the stair): a Jedi's after the chapter After You, and it fills up as the battalion does.
+  Tents, people, their lines and the paint pots are `CAMP` in `data/battalion-grows.js`; `game/clone-yard.js` puts them up. `need` on a row is
+  how far the battalion has come. Men with nothing to say are a crowd (`rows`), so a full yard stays cheap.
+- **Kept free**: the First Forge (north-east).
 
 **What makes it feel big** (Caleb: "we need to give it a bigger sense of scale"). Keep these when adding to it:
 - You arrive eighteen metres up and look down an open middle; the woods stand at the sides (`open` in the plan). Keep that view clear.

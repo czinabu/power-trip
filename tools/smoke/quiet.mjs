@@ -42,7 +42,7 @@ const install = () => {
   };
   const PLAYS = {
     jedi: {
-      tea(){ chapter('trial-first'); return whole(); }, names(){ chapter('mustafar'); return whole(); }, pipe(){ chapter('trial-acrobat'); return whole(); },
+      tea(){ chapter('trial-first'); return whole(); }, hilt(){ chapter('jakku'); return whole(); }, names(){ chapter('mustafar'); return whole(); }, pipe(){ chapter('trial-acrobat'); return whole(); },
       steps(){ chapter('return', { ilsa: 'spared' }); return whole(); }, 'steps-alone'(){ chapter('return', { ilsa: 'struck' }); const r = whole(); need(!heard.some(h => /I was six/.test(h)), 'she is there'); return r; },
       // nobody touches a key: it does it for them
       idle(){ chapter('trial-first'); return whole(false); },

@@ -18,12 +18,14 @@ import { apprenticeMet } from '../allies/apprentice.js';
 import { takeGrowthNews, primeGrowth } from './hub-growth.js';
 import { homeNewsStands } from './home-folk.js';
 import { mastersWaiting } from './masters.js';
+import { rollOf } from '../allies/kit.js';
 
 const get = (k) => { try { return localStorage.getItem(k); } catch(e){ return null; } };
 // what makes each piece of news true, for a hero
 export const NEW = {
   zone: (h) => zoneOpen('jedha', h),
   apprentice: (h) => apprenticeMet(h),
+  yard: (h) => h === 'jedi' && rollOf().door,
   gate: () => gateOpen(),
   sandbox: () => sandboxUnlocked(),
   survival: () => get('sw_camp_jedi') === '1' && get('sw_camp_mando') === '1',

@@ -162,7 +162,8 @@ function stepLights(dt){
 /* ---------- YOUR COLOURS: carried at the head of each stretch, so where the line has got to shows from anywhere ---------- */
 const flagTex = new Map(), FLAG_T = { value: 0 };
 function flagMap(color, mark, key){
-  if (flagTex.has(key)) return flagTex.get(key);
+  const id = key === 'door' ? key + color + ':' + mark : key;
+  if (flagTex.has(id)) return flagTex.get(id);
   const c = document.createElement('canvas'); c.width = 192; c.height = 120;
   const g = c.getContext('2d'), hex = (n) => '#' + n.toString(16).padStart(6, '0');
   g.fillStyle = '#07060a'; g.fillRect(0, 0, 192, 120);
@@ -173,11 +174,13 @@ function flagMap(color, mark, key){
   if (key === 'mando'){   // the clan's: a helm's visor, cut out of a shield
     g.beginPath(); g.moveTo(80, 28); g.lineTo(140, 28); g.lineTo(140, 66); g.lineTo(110, 98); g.lineTo(80, 66); g.closePath(); g.stroke(); g.fill();
     g.fillStyle = hex(color); g.fillRect(88, 46, 44, 9); g.fillRect(105, 46, 10, 34);
+  } else if (key === 'door'){   // the Doorkeepers': a door left ajar, and the light down its edge
+    g.fillStyle = '#07060a'; g.fillRect(82, 20, 56, 82); g.fillStyle = hex(color); g.fillRect(88, 26, 34, 76); g.fillStyle = hex(mark); g.fillRect(122, 26, 9, 76); g.beginPath(); g.arc(114, 66, 3.4, 0, 7); g.fill();
   } else {                // the legion's: three chevrons over one another
     for (let i = 0; i < 3; i++){ const y = 34 + i * 24; g.beginPath(); g.moveTo(76, y); g.lineTo(110, y - 16); g.lineTo(144, y); g.lineTo(144, y + 12); g.lineTo(110, y - 4); g.lineTo(76, y + 12); g.closePath(); g.stroke(); g.fill(); }
   }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
-  flagTex.set(key, t);
+  flagTex.set(id, t);
   return t;
 }
 export function makeFlag(color, mark, key){

@@ -9,6 +9,7 @@
 //     the herd comes down to graze by the temple and Tavi learns to calm beasts; killed, the meadow is empty but for a cairn.
 //   · THE RIDGE: a Force storm hangs over it until the quest there is done. Then it lifts, the packs stay home (data `quiet`),
 //     and the younglings are let out to play below the stair.
+//   · THE DOORKEEPERS' YARD: the clones' camp by the stair, for a Jedi (game/clone-yard.js).
 //   · THE OLD SHIP: a Tho Yor, over its tower of rock past the north cliffs.
 //
 // CO-OP: each player's valley is their own profile's: their grove, their herd, their sky. The two quests are the party's (the host keeps
@@ -38,6 +39,7 @@ import { restoredOf } from './hub-growth.js';
 import { threlHome, groupsHome } from './hoth-home.js';
 import { apprenticeTaken, apprenticeName } from '../allies/apprentice.js';
 import { EXTRAS, WILD_STEP, zoneQuest, nearestHero, QUEST_TUNE } from './zone-quests.js';
+import { startYard, updateYard, yardNow } from './clone-yard.js';
 import { comms } from './story.js';
 import { showBanner } from '../ui/banners.js';
 import { floater } from '../fx/floaters.js';
@@ -70,6 +72,7 @@ const planted = (id) => !!(memo().trees || {})[id];
 export const valleyDeed = (how) => deed('meadow:' + how);   // 'calmed' | 'killed' (allies/apprentice.js: what the Padawan learned from it)
 
 export function startValley(key, Z){
+  startYard(key);   // the clones' camp by the stair (game/clone-yard.js)
   V.on = false; V.root = null; if (key !== KEY) return;
   Object.assign(V, { on: true, life: Z.life, pal: ZONE_WORLDS.zoTython.pal, t: 0, level: shared.arenaLevel, trees: [], plants: [], herd: [], kids: [], cairn: null, wild: null, blade: null, storm: null, near: null, going: false });
   const g = V.root = new THREE.Group(); g.name = 'valley'; g.userData.noBake = true; shared.arenaGroup.add(g);
@@ -263,6 +266,6 @@ export function updateValley(dt){
   const me = playerPos(); V.t += dt; builtNow = false;
   V.ship.position.y = THO_YOR.y + Math.sin(V.t * 0.25) * 1.2; V.ship.rotation.y = 0.5 + V.t * 0.012;
   if (did('ridge') && !V.kids.some(k => k.run)) startKids();   // (let out as soon as the warden has heard)
-  beast(me, dt); after(dt); grove(me, dt); herd(me, dt); kids(me, dt); storm(me, dt);
+  beast(me, dt); after(dt); grove(me, dt); herd(me, dt); kids(me, dt); storm(me, dt); updateYard(dt);
 }
-export const valleyNow = () => ({ on: V.on, storm: !!V.storm, kids: (V.kids || []).filter(k => k.run || k.sit).length, herd: (V.herd || []).map(c => ({ x: c.x, z: c.z, trek: !!c.trek })), plants: (V.plants || []).map(P => ({ id: P.T.id, x: P.x, z: P.z })), trees: (V.trees || []).map(t => t.T.id), wild: !!V.wild, still: !!(V.wild && still(V.wild)), cairn: !!V.cairn });   // (tests)
+export const valleyNow = () => ({ yard: yardNow(), on: V.on, storm: !!V.storm, kids: (V.kids || []).filter(k => k.run || k.sit).length, herd: (V.herd || []).map(c => ({ x: c.x, z: c.z, trek: !!c.trek })), plants: (V.plants || []).map(P => ({ id: P.T.id, x: P.x, z: P.z })), trees: (V.trees || []).map(t => t.T.id), wild: !!V.wild, still: !!(V.wild && still(V.wild)), cairn: !!V.cairn });   // (tests)

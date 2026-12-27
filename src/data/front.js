@@ -143,7 +143,7 @@ export const FRONT_WORDS = {
 // whose men a front of the Jedi's is: his own squad's look unless it says so (`look`). Kast's are the old legion's, in its blue
 export const FRONT_LOOKS = {
   legion: { cloth: 0x2f63c4, flag: [0x2f6fd0, 0xf2f4f8, 'legion'] },
-  door: { cloth: 0x8f9296, door: true, flag: [0x3a4048, 0xf4c02c, 'legion'] },   // the Doorkeepers
+  door: { cloth: 0x8f9296, door: true, flag: [0x3a4048, 0xf4c02c, 'door'] },   // the Doorkeepers (allies/kit.js has the last word on both)
 };
 export const FRONTS = {
   grassland: {
@@ -171,6 +171,8 @@ export const FRONTS = {
   // HOTH: the forward trench, and the rear one to fall back to. Theirs dig in across no-man's land
   icefront: {
     ahead: -1,
+    // in the Jedi's story and the trooper's, the left of it is the Doorkeepers' and the rest General Kast's own (whose: FRONT_LOOKS, one a stretch)
+    story: ['door', 'legion', 'legion'],
     stretches: [{ name: 'THE LEFT', x: [-45, -15] }, { name: 'THE CENTRE', x: [-13, 13] }, { name: 'THE RIGHT', x: [15, 45] }],
     ours: [32, 11, 11], theirs: [7, -20, -47], rear: -60,
     par: 130,

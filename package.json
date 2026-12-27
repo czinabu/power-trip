@@ -38,6 +38,8 @@
     "smoke:coop-aura": "node tools/smoke/coop-aura.mjs",
     "smoke:battalion": "node tools/smoke/battalion.mjs",
     "smoke:after-you": "node tools/smoke/after-you.mjs",
+    "smoke:battalion-grows": "node tools/smoke/battalion-grows.mjs",
+    "smoke:coop-battalion-grows": "node tools/smoke/coop-battalion-grows.mjs",
     "smoke:coop-after-you": "node tools/smoke/coop-after-you.mjs",
     "smoke:coop-battalion": "node tools/smoke/coop-battalion.mjs",
     "smoke:padawan": "node tools/smoke/padawan-duel.mjs",

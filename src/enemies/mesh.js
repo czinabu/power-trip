@@ -1581,7 +1581,7 @@ export function buildEnemyMesh(t, o = {}){
   const look = t.model === 'acolyte' ? (o.look && lookById(o.look)) || ACOLYTES[(fi < 0 ? 0 : fi) % ACOLYTES.length] : null;
   const carry = L.bare && ((t.bare && typeof t.bare === 'string' && t.bare) || (FOE_LOOKS[t.model] && FOE_LOOKS[t.model].carry) || BARE[t.model]);
   const id = (t.weapon === 'none' ? 'empty:' : '') + (t.unslung ? 'unslung:' : '') + (look ? 'saber:' + (o.look && lookById(o.look) ? o.look : 'acolyte' + fi) + ':' + t.color.toString(16) + ':' + t.eye.toString(16)
-    : t.model + heldKey(t) + ':' + t.color.toString(16) + ':' + t.eye.toString(16) + (t.cloth != null ? ':' + t.cloth.toString(16) : '') + (t.door ? ':door' : '') + (t.bare && t.face ? ':' + JSON.stringify(t.face) : '') + lookKey(L));   // (empty: a prisoner's hands, game/bounty-quarry.js)
+    : t.model + heldKey(t) + ':' + t.color.toString(16) + ':' + t.eye.toString(16) + (t.cloth != null ? ':' + t.cloth.toString(16) : '') + (t.door ? ':door' + Number(t.door) : '') + (t.bare && t.face ? ':' + JSON.stringify(t.face) : '') + lookKey(L));   // (empty: a prisoner's hands, game/bounty-quarry.js)
   const pal = look ? lookPalette(look) : null;
   if (pal && !(o.look && lookById(o.look))){   // the rank and file keep their type's colours (deeper: black robes, not grey plate), unless their face's look names its own
     const own = look.colors || {};
@@ -1604,7 +1604,7 @@ export function buildEnemyMesh(t, o = {}){
     softBody(k);
   }, {
     armor: t.color, armor2: shade(t.color, 0.62), shield: shade(t.color, 1.15), ...plateOf(t), ...(SURFACE[t.model] === PLASTOID && dressed('clone') ? {} : { cloth: t.cloth ?? 0x3f382e }), mark: markColor(t.color),
-    kitcloth: kitCloth(t.color), rag: t.rag ?? 0x5a2c22, door: 0xf4c02c, gold: { c: t.trim ?? 0xc9a040, r: 0.35, m: 0.8 },
+    kitcloth: kitCloth(t.color), rag: t.rag ?? 0x5a2c22, door: t.door > 1 ? t.door : 0xf4c02c, gold: { c: t.trim ?? 0xc9a040, r: 0.35, m: 0.8 },
     ...(t.suit != null ? { suit: t.suit } : {}),
     ...(F ? { skin: F.skin, hair: F.hair, beard: F.hair } : {}),
     ...(pal || {}),

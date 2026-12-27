@@ -33,9 +33,12 @@ const _m = new THREE.Matrix4(), _inv = new THREE.Matrix4(), _a = new THREE.Vecto
    root (vis: the mesh lives under it so it hides with the hero), passes (constraint passes a step: a wide, short cloth on a
    tight leash holds together with fewer), over: the cloth this one lies on (made first), which it never sinks into; axis:
    the joint whose upright line "out" is measured from there (the anchor, for what hangs from the belt)
+   wrap: how many of the first capsules are the legs a skirt goes round. Its cloth is always put back on the OUTSIDE of them
+     (see wrapOut): pushed out the short way, a fast step or a spin left some of it behind the leg and the skirt tore open
+   seam: the top row runs on from a sewn piece that lies over it, so its ink line doesn't lean up out of the join
    mirrored: the model is turned inside out once it is dressed (rig.js MIRROR). C.outer comes back as the layer that faces
    out: 0 the front one, 1 the back one (which it is depends on the way `rest` runs round the body) */
-export function makeCloth({ anchor, W, Hn, rest, thick, capsules, root, material, outlineMaterial, slack = 0.5, loose = 0, pull = 0.004, pack = null, paint = null, passes = ITER, sparse = false, over = null, axis = anchor, mirrored = false, steady = null }){
+export function makeCloth({ anchor, W, Hn, rest, thick, capsules, root, material, outlineMaterial, slack = 0.5, loose = 0, pull = 0.004, pack = null, paint = null, passes = ITER, sparse = false, over = null, axis = anchor, mirrored = false, steady = null, wrap = 0, seam = false }){
   const n = W * Hn;
   const local = [];
   for (let r = 0; r < Hn; r++) for (let c = 0; c < W; c++)
@@ -98,7 +101,7 @@ export function makeCloth({ anchor, W, Hn, rest, thick, capsules, root, material
   const C = { mesh, anchor, axis, root, W, Hn, n, outer, local, pos, prev, links, lk, ll, lw, tether, reach, pull, passes, thick, capsules, pack, sparse, over, h: H, live: false, wound: null, scale: 1,
               pin: new Float32Array(n * 3), pin0: new Float32Array(n * 3), pin1: new Float32Array(n * 3),
               segs: new Float32Array(capsules.length * 7), segs0: new Float32Array(capsules.length * 7), segs1: new Float32Array(capsules.length * 7) };
-  C.steady = steady;
+  C.steady = steady; C.wrap = wrap; C.seam = seam;
   resetCloth(C);
   return C;
 }
@@ -131,6 +134,28 @@ export function resetCloth(C){
   C.feel = null;   // (its wearer's motion is read afresh)
   pinAll(C, C.pin1); capsules(C, C.segs1);
   writeMesh(C);
+}
+
+/* a skirt round the legs: seen from the middle of him, nothing of it may lie nearer than the far side of a leg. Each particle
+   goes straight out, the way it hangs, until it is past every leg in its way: over the heel too, when a run kicks it up behind.
+   (each limb as a row of balls, on past the ankle for the boot). It takes no speed from being moved */
+const BALLS = [0, 0.2, 0.4, 0.6, 0.8, 1, 1.22];
+function wrapOut(C, segs){
+  const P = C.pos, Q = C.prev, T = C.pin, m = C.anchor.matrixWorld.elements, most = 0.6 * C.scale;
+  for (let i = C.W; i < C.n; i++){
+    let dx = T[i*3] - m[12], dz = T[i*3+2] - m[14]; const l = Math.sqrt(dx*dx + dz*dz); if (l < 1e-4) continue;
+    dx /= l; dz /= l;
+    const x = P[i*3], y = P[i*3+1], z = P[i*3+2]; let out = 0;
+    for (let s = 0; s < C.wrap * 7; s += 7){
+      const r = segs[s+6], ax = segs[s] - x, ay = segs[s+1] - y, az = segs[s+2] - z, ex = segs[s+3] - segs[s], ey = segs[s+4] - segs[s+1], ez = segs[s+5] - segs[s+2];
+      if (Math.min(ay, ay + ey * 1.22) > r || Math.max(ay, ay + ey * 1.22) < -r) continue;
+      for (let b = 0; b < (s % 14 ? 7 : 6); b++){
+        const t = BALLS[b], qx = ax + ex * t, qy = ay + ey * t, qz = az + ez * t, along = qx * dx + qz * dz, k = r * r - (qx*qx + qy*qy + qz*qz - along*along);
+        if (k > 0) out = Math.max(out, along + Math.sqrt(k));
+      }
+    }
+    if (out > 0){ if (out > most) out = most; P[i*3] += dx * out; P[i*3+2] += dz * out; Q[i*3] += dx * out; Q[i*3+2] += dz * out; }
+  }
 }
 
 // push each particle out of the capsules (segs: ax, ay, az, bx, by, bz, r per capsule)
@@ -207,7 +232,7 @@ function step(C, segs, floor, iters = ITER, h = H, air = true){
       const dx = P[i*3] - ax, dy = P[i*3+1] - ay, dz = P[i*3+2] - az, d = Math.sqrt(dx*dx + dy*dy + dz*dz), max = C.reach[i] * s;
       if (d > max){ const k = max / d; P[i*3] = ax + dx * k; P[i*3+1] = ay + dy * k; P[i*3+2] = az + dz * k; }
     }
-    if (it === iters - 1 || (iters === ITER && (!C.sparse || it % 2))) collide(C, segs);
+    if (it === iters - 1 || (iters === ITER && (!C.sparse || it % 2))){ collide(C, segs); if (C.wrap && it >= iters - 2) wrapOut(C, segs); }
     if (C.pack && it >= iters - 2) packOut(C);
   }
   for (let i = W; i < C.n; i++) if (P[i*3+1] < floor) P[i*3+1] = floor;
@@ -288,7 +313,7 @@ function writeMesh(C){
     fx = x - nx * half; fy = y - ny * half; fz = z - nz * half;
     V[n3+i] = e0 * fx + e4 * fy + e8 * fz + e12; V[n3+i+1] = e1 * fx + e5 * fy + e9 * fz + e13; V[n3+i+2] = e2 * fx + e6 * fy + e10 * fz + e14;
     // outward from the cloth's edge
-    let ox = 0, oy = 0, oz = 0; const ci = c === 0 ? -1 : c === W - 1 ? 1 : 0, ri = r === 0 ? -1 : r === Hn - 1 ? 1 : 0;
+    let ox = 0, oy = 0, oz = 0; const ci = c === 0 ? -1 : c === W - 1 ? 1 : 0, ri = r === 0 ? (C.seam ? 0 : -1) : r === Hn - 1 ? 1 : 0;
     if (ci){ k = 0.8 * ci / (Math.sqrt(ax*ax + ay*ay + az*az) || 1); ox += ax * k; oy += ay * k; oz += az * k; }
     if (ri){ k = 0.8 * ri / (Math.sqrt(bx*bx + by*by + bz*bz) || 1); ox += bx * k; oy += by * k; oz += bz * k; }
     for (let s = 1, o = i; s >= -1; s -= 2, o += n3){

@@ -94,6 +94,8 @@ body's own surface with `grown()`, then folded), the obi, belt, bracers and boot
 - `jedi_robe.py`: the outer robe and hood, last, because it is pushed clear of everything under it. The robe is modelled with his
   arms held out, one skin over what he wears, then folded down, so its armpits stay open cloth when he raises them. Its long
   folds (`pleat`) run on into the cloth skirts, which `outerRobe` in `src/player/model/jedi.js` hangs: change the two together.
+  The body stops just under the belt (`HEMY`), carried there by the hips alone, and the game pins the skirts to that edge as it finds it on each build (`k.edgeOf`,
+  `model/index.js`); the NPCs' skinned `robeskirt` in `npc.py` starts there too.
   Under it he wears `tunicin`, the tunic cut back to what the open front and cuffs show. The hood is a fan of arches hinged at
   the collarbones when up, resting on his scalp (`hoodb`) or his hair (`hood`), and a roll round the neck with folds to mid back when down. The saber cast, the Choir and the civilians
   wear the same pieces, so run `npc.py` after it.

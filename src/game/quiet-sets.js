@@ -14,7 +14,8 @@ import { clamp } from '../utils.js';
 import { S as SFX, sfx } from '../audio/sfx.js';
 import { flame } from '../world/shapes.js';
 import { toon } from '../world/ink.js';
-import { heroFigure, stepFigure, dropFigure } from './cast.js';
+import { heroFigure, stepFigure, dropFigure, makeFigure, drawBlade } from './cast.js';
+import { stepBody, unarm } from './bodies.js';
 import { folkFigure } from '../data/temple-folk.js';
 import { bucketMesh } from './rook.js';
 import { keepsakeHeld } from './keepsake.js';
@@ -100,6 +101,32 @@ export const SETS = {
         if (what === 'sat') C.seat('you', [0.6, 0, -0.35], 0.36);
         if (what === 'count'){ C.them.eyes = () => [-0.2, 0, 2.2]; C.you.eyes = () => [0.2, 0, 2.4]; }
       }, step(){},
+    };
+  },
+
+  /* ---------- her master's lightsaber ---------- */
+  hilt(C){
+    const p = C.at(1.9, 0, 0.1), man = makeFigure('COMMANDER SEXTON', p.x, p.z, C.yaw - 1.5, { scene: true }), F = C.F; if (man) unarm(man);
+    const hilt = C.add(new THREE.Group(), 0.2, 1.05, -0.35); hilt.visible = false; C.cyl(0.017, 0.017, 0.2, 0x8c9096, 0, 0, 0, hilt); C.cyl(0.021, 0.021, 0.05, 0x2a2622, 0, -0.05, 0, hilt); C.cyl(0.022, 0.018, 0.035, 0xc9a24a, 0, 0.1, 0, hilt); hilt.rotation.z = Math.PI / 2;
+    C.light(0xc8dcff, 5, 9, -0.3, 2.9, 1.8); let lit = false, glow = null;
+    const his = () => [1.9, 2.0, 0.1], wrist = [-0.32, 1.38, 0.32], low = [-0.52, 1.0, 0.36]; let w = [...low], want = low, hold = false;
+    const blade = (on) => { lit = on; if (F && F.target){ drawBlade(F.target, on); F.grip = { L: 0.35, R: on ? 1 : 0.35 }; } };
+    C.them.eyes = C.you.eyes = null;
+    return {
+      act(what, late){
+        if (what === 'light'){ blade(true); want = wrist; C.them.hand(1, () => w); C.them.eyes = his; if (late < 0.4) SFX.ignite('ataru', C.at(...wrist)); if (!glow) glow = C.light(0x35c8ff, 5, 6, -0.1, 1.7, 0.4); }
+        if (what === 'held'){ C.S.fill = 1; hold = true; C.you.hand(1, () => [w[0] - 0.02, w[1] + 0.06, w[2] + 0.02]); }
+        if (what === 'out'){ blade(false); want = low; hold = false; C.you.hand(1, null); if (glow) glow.intensity = 0; if (late < 0.4) SFX.retract('ataru', C.at(...wrist)); C.them.eyes = null; }
+        if (what === 'offer'){ C.them.hand(1, null); hilt.visible = true; C.move(hilt, [-0.16, 1.44, 0.04], 0.9); C.you.hand(1, on(hilt, 0.08, -0.02, -0.04)); C.them.eyes = on(hilt); }
+        if (what === 'back'){ C.move(hilt, [0.12, 1.08, -0.32], 0.7, { then(){ hilt.visible = false; C.you.hand(1, null); } }); C.them.eyes = his; }
+        if (what === 'rest') C.them.eyes = () => [-2.5, 1.5, 3];
+      },
+      step(dt){
+        for (let i = 0; i < 3; i++) w[i] += (want[i] - w[i]) * Math.min(1, dt * 4);
+        if (C.asking === 'herarm') C.you.hand(1, () => [w[0] - 0.02, w[1] + 0.06, w[2] + 0.02]);
+        const q = C.at(-0.75, 0, 0.1); if (man) stepBody(man, dt, { look: q, talk: !!C.S && C.S.speaker === 'COMMANDER SEXTON' });
+      },
+      drop(){ if (F && F.target && lit) drawBlade(F.target, false); if (man) dropFigure(man); },
     };
   },
 

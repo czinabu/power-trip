@@ -32,6 +32,7 @@ your guard when you are tired. Everything below is those two things again, and t
 | The names | the end of `archive`, before the choice | kneels over the open Ledger and turns two leaves of it: Pell, Joss, and Ilsa is the first one in it | `game/pages.js`, `world/ledger-book.js`, `data/pages.js` |
 | The names come back | `lothal`, `chains` | follows a tune to a cell and calls her by her name; tells a boy who says he is Fourteen who he is | `game/roll-call.js`, `audio/hum.js`, `data/roll-call.js` |
 | The clones who left | `after-you`, the first chapter of Act II | follows small footprints beside big ones to a door, and knocks; holds a wall and takes a landing with the men behind it; takes their commander's hand | `game/after-you.js`, `data/after-you.js`, `world/arenas/sallow.js` |
+| The men who said no | `lothal`, `hoth`, `trial-knight`, `jakku` | opens a block with clones in it as well as children, who walk out hand in hand; holds a trench beside two flags; opens a crate of armour nobody ever wore | `game/battalion-grows.js`, `data/battalion-grows.js`, `allies/kit.js`, `data/front.js` |
 | The loss in your hands | the end of `mustafar` | holds up a door that only shuts from Vael's side, until he asks for it to be let go | `game/last-ship.js`, `world/last-door.js`, `fx/haze.js`, `data/last-ship.js` |
 | The choice | the end of `chase` | stands over her with the blade lit: a press strikes, F held puts it out and leaves a hand where it was | `game/dock.js`, `ui/two-ways.js`, `data/dock.js` |
 | The fight that turns on it | the third phase of Vexis | uses the opening Ilsa's count makes, or General Kast's if she is dead | `game/friend-opens.js`, `data/friend-opens.js` |
@@ -45,6 +46,14 @@ WICK join the Jedi as squadmates at the end of the scene at the door, and the Je
 The chapter has two moving fronts, one after the other (`data/front.js` `sallowYard`, `sallowLanding`).
 
 ![The search, the door, the wall and the ramp](screenshots/after-you.jpg)
+
+**The battalion grows** in the three chapters after it. Act II's two worlds go in either order, so each brings fewer men if it is second
+(`MEN`, `joins()`). Until the crate on Jakku every man keeps his old paint; after it they wear one colour and one line, in every mode
+(`allies/kit.js` `inKit`: ask it for the look of anybody with the line on him). The Jedi's profile keeps the choice (`battalion`), made at
+the paint pots of their yard on Tython (`game/clone-yard.js`). In co-op the host's colours are on every screen.
+Tests: `npm run smoke:battalion-grows`, `npm run smoke:coop-battalion-grows`.
+
+![The pens, the trench on Hoth, the crate and the yard](screenshots/battalion-grows.jpg)
 
 **Who tests you has been in the mission with you.** Tarn keeps the refuge's ramp, Sera comes out of the cell you open, and Kast is
 in the trench on Hoth. In the walk after it they go and stand where the duel starts, say what the trial's card would have had them
@@ -160,7 +169,7 @@ the trooper's own road came back already (`game/friend-opens.js`, `game/the-list
 
 ## The quiet scenes, and a hero who speaks
 
-One chapter an act closes on two people, something small to do with your hands, and nobody to fight. About a minute, and then the
+One chapter an act closes on two people, something small to do with your hands, and nobody to fight (the Jedi's second act has two). About a minute, and then the
 upgrade page. The words, the lenses and the places are in `src/data/quiet.js`; `src/game/quiet-sets.js` lays the table;
 `src/game/quiet.js` plays them, on the scene engine of `src/game/in-hand.js`.
 
@@ -168,6 +177,7 @@ upgrade page. The words, the lenses and the places are in `src/data/quiet.js`; `
 |---|---|---|---|
 | Jedi | The first trial | Master Vael | the second cup he puts out for Vexis, and you drink it |
 | Jedi | The Ember Academy | Pell | the names of thirty children, and the one left out |
+| Jedi | Jakku | Sera Quill and Commander Sexton | a Padawan who ran from clones, a clone who kept a dead General's lightsaber |
 | Jedi | Return to Jedha | Ilsa, or Tarn if you struck her down | two hundred and twelve steps |
 | Mandalorian | The first trial | the Armorer | "He will ask me if you ate." |
 | Mandalorian | Mustafar | Nell, Ossik's girl | knocking, so you know nobody has gone anywhere |

@@ -2119,6 +2119,7 @@ export function missionFigures(){
 export const missionId = () => M.on && M.def ? M.def.id : null;
 // dev console / tests: the running mission's state (the quarry, the current objective's state)
 export const missionState = () => M;
+export const missionLine = () => twistCtx.line;   // the children a hold is walking out, on this screen (game/battalion-grows.js)
 // is this browser's hero standing where the objective is being held (on the ground itself, or by the people in its line)?
 export function holdingHere(){
   const o = M.o; if (!M.on || M.over || !o || o.kind !== 'hold' || player.downed) return false;

@@ -165,7 +165,7 @@ export const TROOPER_CHAPTERS = {
               [YOU, 'You switched our chips off, General. The night before the order.'],
               [KAST, 'I did. Hold the forward trench with me, and I will tell you why. There is a Jedi on the line with us, Master Iro. Do not shoot him.']] },
     lines: {
-      chapter: [say(KAST, 'Clones on the left, rebels on the right. You take the middle, trooper. Just like old times.')],
+      chapter: [say(KAST, 'The ones on the left with the yellow line came here with a Jedi. They are good men. Mine have the rest. You take the middle, trooper. Just like old times.')],
       duel: [say(KAST, 'Their siege trooper. I have the left. Take it.')],
       clear: ['The line held, and every transport cleared the shield.', say(KAST, 'The hangar, when the last ship is loading. I will answer you there, but you will have to earn it.')],
     } },

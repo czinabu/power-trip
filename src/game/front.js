@@ -38,6 +38,8 @@ import { makeNest, makeLight, makeFlag, lightAcross, updateFrontProps } from '..
 import { boltImpact, explosion, groundRing, puff } from '../fx/ink.js';
 import { battleOnField } from '../fx/battle.js';
 import { bark } from '../fx/barks.js';
+import { inKit, kitFlag } from '../allies/kit.js';
+import { storyHero } from '../data/campaign.js';
 import { lineMen, lendBody, takeBody, poseBody, lineFrame, dropBodies } from '../allies/line.js';
 import { squadIn, squadWanted } from '../allies/squad.js';
 import { answer, batNow, batOn, batReward } from '../allies/battalion.js';
@@ -108,14 +110,14 @@ const placesFor = (side, k, s) => { const P = W.places[side][s]; return P[Math.m
    ============================================================ */
 let count = 0;
 function newMan(side, s, k, place, at, st = 'run'){
-  const C = W.crowd[side];
+  const cr = side === YOURS && W.looks[s] !== W.look ? 2 : side, C = W.crowd[cr];   // (a stretch of somebody else's men: W.looks)
   if (!C.free.length){   // (every figure is out: whoever is running off the field, furthest from anybody, is the one to go. Lines taken fast would leave none for a push)
-    let far = null, fd = 24; for (const m of W.men) if (m.side === side && m.leave && !m.e){ const d = nearestHero(m.x, m.z); if (d > fd){ fd = d; far = m; } }
+    let far = null, fd = 24; for (const m of W.men) if (m.cr === cr && m.leave && !m.e){ const d = nearestHero(m.x, m.z); if (d > fd){ fd = d; far = m; } }
     if (far) dropMan(far);
   }
   const ci = C.free.length ? C.free.pop() : -1;
   if (ci < 0) return null;
-  const m = { n: ++count, side, sec: s, line: k, slot: place, x: at.x, y: at.y || 0, z: at.z, yaw: at.yaw ?? place.yaw, st, t: rand(0.2, 2.4), k: Math.random(), path: null, wait: 0, run: F.run * rand(0.92, 1.1), shotT: rand(0.3, 2), hp: side ? 1 : F.hp, ci, e: null, body: null, flash: 0,
+  const m = { n: ++count, side, cr, sec: s, line: k, slot: place, x: at.x, y: at.y || 0, z: at.z, yaw: at.yaw ?? place.yaw, st, t: rand(0.2, 2.4), k: Math.random(), path: null, wait: 0, run: F.run * rand(0.92, 1.1), shotT: rand(0.3, 2), hp: side ? 1 : F.hp, ci, e: null, body: null, flash: 0,
     type: 'blaster', group: { position: null }, inLine: side === YOURS, tint: rand(-0.05, 0.05) };
   m.group.position = m;   // (what the rest of the game asks a squadmate for: enemies/ai.js, enemies/bolts.js)
   W.men.push(m);
@@ -123,7 +125,7 @@ function newMan(side, s, k, place, at, st = 'run'){
   return m;
 }
 function dropMan(m){
-  const C = W.crowd[m.side];
+  const C = W.crowd[m.cr];
   if (m.body) takeBody(m);
   C.crowd.hide(m.ci); C.free.push(m.ci); C.free.sort((a, b) => b - a);
   const i = W.men.indexOf(m); if (i >= 0) W.men.splice(i, 1);
@@ -167,7 +169,7 @@ function stepMan(m, dt){
       tx = m.path[0][0]; tz = m.path[0][1];
     }
     const lx = tx - m.x, lz = tz - m.z, l = Math.hypot(lx, lz) || 1, v = Math.min(m.run * dt, d);
-    m.x += lx / l * v; m.z += lz / l * v; m.k += v / W.crowd[m.side].crowd.stride;
+    m.x += lx / l * v; m.z += lz / l * v; m.k += v / W.crowd[m.cr].crowd.stride;
     const want = Math.atan2(lx, lz), off = Math.atan2(Math.sin(want - m.yaw), Math.cos(want - m.yaw));
     m.yaw += off * Math.min(1, dt * 10);
     m.y += (groundAt(m.x, m.z, m.y + 1.2) - m.y) * Math.min(1, dt * 12);
@@ -683,7 +685,7 @@ export function frontSync(w, map, more = 0){
 function stepPuppet(m, dt){
   if (m.st === 'fall' || !m.want) return;
   const w = m.want, k = 1 - Math.exp(-10 * dt), dx = (w.x - m.x) * k, dz = (w.z - m.z) * k;
-  m.x += dx; m.z += dz; m.k += Math.hypot(dx, dz) / W.crowd[m.side].crowd.stride;
+  m.x += dx; m.z += dz; m.k += Math.hypot(dx, dz) / W.crowd[m.cr].crowd.stride;
   if (m.st !== 'up') m.yaw += Math.atan2(Math.sin(w.yaw - m.yaw), Math.cos(w.yaw - m.yaw)) * k;
   m.y += (groundAt(m.x, m.z, m.y + 1.2) - m.y) * Math.min(1, dt * 12);
 }
@@ -729,10 +731,10 @@ function draw(dt){
   const L = [...lineMen].sort((a, b) => a.d - b.d), most = Math.round(F.mates * (few() < 1 ? 0.5 : 1));
   L.forEach((m, i) => { if (m.body && (m.d > F.oursFar || i >= most + 3)) takeBody(m); });
   let n = L.filter(m => m.body).length;
-  for (const m of L){ if (n >= most || m.d > F.ours) break; if (!m.body && m.st !== 'fall' && lendBody(m, W.look, F.mates + 2)) n++; }
-  for (const side of [YOURS, THEIRS]) W.crowd[side].crowd.step(dt);
+  for (const m of L){ if (n >= most || m.d > F.ours) break; if (!m.body && m.st !== 'fall' && lendBody(m, W.looks[m.sec], F.mates + (W.looks.length && W.crowd[2] ? 7 : 2))) n++; }
+  for (const C of W.crowd) if (C) C.crowd.step(dt);
   for (const m of W.men){
-    const C = W.crowd[m.side].crowd;
+    const C = W.crowd[m.cr].crowd;
     if (m.body){
       const o = m.st === 'up' ? targetNear(m) : null;
       poseBody(m, dt, o); C.hide(m.ci); continue;
@@ -741,7 +743,7 @@ function draw(dt){
     const run = m.st === 'run' && !(m.wait > 0);
     C.set(m.ci, m.x, m.y, m.z, m.yaw, run ? 'run' : m.st === 'run' ? 'stand' : m.st === 'up' ? (m.slot.stand ? 'stand' : 'aim') : m.st === 'down' ? 'duck' : m.st, m.k, 1 + m.tint);
   }
-  for (const side of [YOURS, THEIRS]) W.crowd[side].crowd.flush();
+  for (const C of W.crowd) if (C) C.crowd.flush();
   for (const s of W.sec) if (s.flag){
     const m = s.bearer;
     if (!m || !W.men.includes(m) || !up(m)){ s.bearer = newBearer(s, m); continue; }
@@ -782,9 +784,15 @@ function garrison(dt){
 /* ============================================================
    SETTING IT UP, AND TAKING IT DOWN
    ============================================================ */
+const lookFor = (id) => {
+  const r = heroKey(SQUAD.roster)[0], L = isMando() ? {} : !id && isTrooper() ? {} : FRONT_LOOKS[id || 'legion'], door = !!L.door, own = door && isTrooper() ? SQUAD.roster.jedi[0] : r;
+  const t = inKit({ model: own.model, color: own.color, eye: own.eye, cloth: L.cloth ?? own.cloth, scale: own.scale || 1, ranged: true, weapon: own.weapon, door });
+  return { t, flag: isMando() ? [0xb8682a, 0xf1e2c0, 'mando'] : door ? kitFlag() : L.flag || [0x2f6fd0, 0xf2f4f8, 'legion'], key: [t.model, t.color, t.cloth, Number(t.door)].join() };
+};
+// W.look: most of them · W.looks: a stretch each (two different ones at the most)
 function beginLook(){
-  const r = heroKey(SQUAD.roster)[0], L = isMando() ? {} : isTrooper() && !W.D.look ? {} : FRONT_LOOKS[W.D.look || 'legion'];
-  W.look = { t: { model: r.model, color: r.color, eye: r.eye, cloth: L.cloth ?? r.cloth, scale: r.scale || 1, ranged: true, weapon: r.weapon, door: !!L.door }, flag: L.flag, key: r.model + r.color };
+  const own = W.D.story && !isMando() && G.chapter >= 0 && storyHero() !== 'gate' ? W.D.story : null, one = lookFor(own ? null : W.D.look), two = own && lookFor('door');
+  W.look = one; W.looks = W.D.stretches.map((s, i) => own && own[i] === 'door' ? two : one);
   FIRE[YOURS] = isMando() ? 0xffa040 : 0x4aa8ff;
 }
 // map: a key of FRONTS · stage: 'front', or 'after' (it is already won: a retry from further along, `post` objectives past it)
@@ -797,11 +805,10 @@ export function setupFront(map, stage = 'front', host = true, post = 0, more = 0
   beginLook(); battleOnField(true);
   const f = few(), dz = D.ahead, men = most(), behind = N_().behind, cap = [Math.round((men[0] + 5) * 3 * f) + 12, Math.round((men[1] + behind + 4 + more * 2) * 3 * f) + 12];
   W.places = [YOURS, THEIRS].map(side => D.stretches.map(s => (side ? D.theirs : D.ours).map((z, k) => placesOn(z, s.x[0], s.x[1], k === D.ours.length - 1 && !side ? (D.men ? D.men.charge : F.charge.men) : men[side] + (side ? more : 0), side ? -dz : dz))));
-  W.crowd = [[W.look.t, cap[0], { variant: 0, cell: CELL.near }], [foeType('blaster'), cap[1], { variant: 1, cell: CELL.far }]].map(([t, n, o]) => { const crowd = crowdOf(t, n, o); scene.add(crowd.group); return { crowd, free: Array.from({ length: n }, (_, i) => n - 1 - i) }; });
+  W.crowd = [[W.look.t, cap[0], { variant: 0, cell: CELL.near }], [foeType('blaster'), cap[1], { variant: 1, cell: CELL.far }], ...(W.looks.some(l => l !== W.look) ? [[W.looks.find(l => l !== W.look).t, Math.ceil(cap[0] / 2) + 6, { variant: 0, cell: CELL.near }]] : [])].map(([t, n, o]) => { const crowd = crowdOf(t, n, o); scene.add(crowd.group); return { crowd, free: Array.from({ length: n }, (_, i) => n - 1 - i) }; });
   if (D.hold) W.places[YOURS][D.need] = W.places[YOURS][D.hold.from];   // (held is held: they stay where they are)
   const from = D.hold ? D.hold.from : 0;   // (the line it begins on)
   for (let i = 0; i < 4; i++){ const a = new THREE.Object3D(); scene.add(a); W.anchors.push(a); }
-  const flagOf = isMando() ? [0xb8682a, 0xf1e2c0, 'mando'] : W.look.flag || [0x2f6fd0, 0xf2f4f8, 'legion'];
   D.stretches.forEach((d, i) => {
     const s = { i, name: d.name, x: d.x, xc: (d.x[0] + d.x[1]) / 2, k: 0, ph: 'hold', t: 0, at: 0, left: D.hold ? D.hold.pushes : 0, pool: F.pool, owed: 0, refT: 2, refO: 2, loss: [rand(4, 8), rand(3, 7)], flankT: 0, push: null, cheer: 0, post: -1 };
     s.backs = D.back.map((L, k) => { const q = L[i], [x, z] = placed(q.at); return { kind: q.kind, guard: q.guard, x, z, yaw: dz > 0 ? Math.PI : 0, sec: i, line: k, st: stage === 'front' && k >= from ? 'wait' : 'down', e: null, nest: null, light: null, m: null }; });
@@ -814,7 +821,7 @@ export function setupFront(map, stage = 'front', host = true, post = 0, more = 0
       const P = placesFor(THEIRS, k, i), m = Math.round(n * f), step = P.length / Math.min(m, P.length);
       for (let j = 0; j < Math.min(m, P.length); j++) newMan(THEIRS, i, k, P[Math.floor(j * step)], P[Math.floor(j * step)], Math.random() < 0.5 ? 'up' : 'down');
     }
-    s.flag = makeFlag(...flagOf); s.bearer = newBearer(s, null);
+    s.flag = makeFlag(...W.looks[i].flag); s.bearer = newBearer(s, null);
   });
   warmNoise(['crowd']);   // (their shout, written before it is wanted: audio/events.js cheer)
   return true;

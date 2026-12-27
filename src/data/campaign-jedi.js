@@ -203,10 +203,10 @@ export const JEDI_CHAPTERS = {
     talk: { where: 'HOTH, THE COMMAND TRENCH',
       lines: [[KAST, 'You are Vael\'s? Then you are late, and so is he. Hold the forward trench until the transports are away, and we will talk after.'],
            [HERO, 'Those clones fight for you.'],
-           [KAST, 'They got me out on the night the order came. Now they keep forty children alive with me. I have been trying to deserve them since.']] },
+           [KAST, 'Three men got me out the night the order came. The rest of the company came looking for me. Your medic, Needle, cut the chips out of them one at a time, and every one of them asked to stay.']] },
     says: [null, null, 'The transports with the children are launching. Fall back to the rear trench and hold it until the last one clears the shield.'],
     lines: {
-      chapter: [say(KAST, 'Clones on the left, rebels on the right. You take the middle, Knight.')],
+      chapter: [say(KAST, 'Your Doorkeepers have the left. My company has the rest. You take the middle, Knight.')],
       duel: [say(KAST, 'Their siege trooper. I have the left. Take it, and I will see how you fight.')],
       // (Hoth first: the enclave's holocron teaches Ataru here, before the Knight's Djem So trial: data/forms.js FORM_PATH)
       clear: ['The line held, and every transport cleared the shield. Kast saw you hold it.',
@@ -223,7 +223,8 @@ export const JEDI_CHAPTERS = {
            [KAST, 'That is a reason. Let us see if you are one.']] },
     lines: {
       clear: ['Kast lowers her blade, and teaches you Djem So, the form she breaks a blade with. Form V has another road, she says. She never had the patience for it.',
-              say(KAST, 'My troopers come with me. Where I go, they go. Tell Vael that.'), say(HERO, 'He can hear you.')] } },
+              { by: 'actTwo', hoth: say(KAST, 'Sixty troopers come with me. Where I go, they go. Tell Vael that.'),
+                lothal: say(KAST, 'Forty troopers come with me. A week ago it was sixty. Where I go, they go. Tell Vael that.') }, say(HERO, 'He can hear you.')] } },
   jakku: {
     title: 'SALVAGE RIGHTS', world: 'JAKKU, THE WRECK OF A CHILD TRANSPORT',
     brief: ['The ship that took children from the pens went down on Jakku. Its nav cores know where it was taking them.',

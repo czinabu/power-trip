@@ -28,6 +28,7 @@ import { updateLegs } from '../enemies/gait.js';
 import { updateUpper } from '../enemies/upper.js';
 import { groundAt } from '../world/collision.js';
 import { allies } from '../allies/squad.js';
+import { inKit } from '../allies/kit.js';
 import { meetAlly } from './codex.js';
 import { HOLO, holoMaterial } from '../fx/holo.js';
 
@@ -114,7 +115,7 @@ export function castPreview(name){
     return target.group;
   }
   if (def.kind === 'boss') return buildBoss(def.boss);
-  return buildEnemyMesh({ ...def.t, scale: def.scale || 1 }, { variant: def.variant ?? 0, wear: 0.15, look: def.look });
+  return buildEnemyMesh({ ...inKit(def.t), scale: def.scale || 1 }, { variant: def.variant ?? 0, wear: 0.15, look: def.look });
 }
 // def: a data/cast.js entry · at { x, z } · yaw · opts.holo · opts.scene: one of a scene's cast, so always a figure of its
 // own: the squadmate by that name is held still in the fight's stance while it plays (game/cutscene.js hideTwins) · opts.empty: nothing in their hands
@@ -136,7 +137,7 @@ export function makeFigure(name, x, z, yaw, opts = {}){
     stripLights(g);
     F = { name, g, kind: 'boss', own: true, scale: g.scale.x, walk: null, talk: false, look: null, t: 0 };
   } else {
-    const g = buildEnemyMesh({ ...def.t, ...(opts.empty ? { weapon: 'none' } : {}), ...(opts.unslung ? { unslung: true } : {}), scale: def.scale || 1 }, { variant: def.variant ?? 0, wear: 0.15, look: def.look });
+    const g = buildEnemyMesh({ ...inKit(def.t), ...(opts.empty ? { weapon: 'none' } : {}), ...(opts.unslung ? { unslung: true } : {}), scale: def.scale || 1 }, { variant: def.variant ?? 0, wear: 0.15, look: def.look });
     stripLights(g);
     if (def.arm && !opts.empty && g.userData.weaponArm) g.userData.weaponArm.rotation.set(...def.arm);
     F = { name, g, kind: 'foe', own: true, scale: def.scale || 1, walk: null, talk: false, look: null, atEase: !def.foe };   // (enemies/idle.js)

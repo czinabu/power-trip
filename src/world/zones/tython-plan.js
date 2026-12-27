@@ -10,7 +10,7 @@
 //   · the river comes in at the north-west, down past the bridge, into the lake and out at the east. It is shallow: you
 //     wade it anywhere, and so does everything else;
 //   · the grove by the stair is where everyone who comes home plants a tree (game/valley.js grows them);
-//   · the flat ground east of the stair (YARD) is left open on purpose, for the clone battalion's yard.
+//   · the flat ground east of the stair (YARD) is left open on purpose: the clone battalion's yard stands there (game/clone-yard.js).
 // Raised ground a beast walks on is only ever a mound or CLIMBABLE steps, as in every zone. Woods fill what is left, never
 // on a path, in the water or where something happens.
 

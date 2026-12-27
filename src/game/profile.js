@@ -245,6 +245,7 @@ export function noteChapterCleared(id, last = false){
   const p = profileOf();
   const first = !p.cleared[id];
   p.cleared[id] = (p.cleared[id] || 0) + 1;
+  if (G.hero === 'jedi' && (id === 'lothal' || id === 'trial-knight') && G.actTwo) (p.battalion ||= {}).first = G.actTwo;   // (which of the two brought its men first: allies/kit.js rollOf)
   earn(first ? (TRIALS.includes(id) ? 'trial' : 'chapter') : G.ngPlus > 0 ? 'ngChapter' : 'replay');   // (a NEW GAME+ chapter pays more: data/ngplus.js)
   if (id.startsWith('gate-')) deed('gate');   // (Act IV: its chapters restore the hub, game/hub-growth.js)
   settle(G.hero, !last);

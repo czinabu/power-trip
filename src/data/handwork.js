@@ -73,6 +73,8 @@ export const HAND_WORDS = {
   standwith: { jedi: 'STAND WITH HER', mando: 'STAND WITH HER', trooper: 'STAND WITH HER' },
   holdon: { jedi: 'HOLD ON', mando: 'HOLD ON', trooper: 'HOLD ON' },
   hishand: { jedi: 'TAKE HIS HAND', mando: 'TAKE HIS HAND', trooper: 'TAKE HIS HAND' },
+  herarm: { jedi: 'HOLD HER ARM', mando: 'HOLD HER ARM', trooper: 'HOLD HER ARM' },   // (Sera and the Commander: data/quiet.js)
+  oldcrate: { jedi: 'OPEN THE CRATE', mando: 'OPEN THE CRATE', trooper: 'OPEN THE CRATE' },   // (their old armour, on Jakku: data/battalion-grows.js)
   report: { jedi: 'REPORT TO THE CAPTAIN', mando: 'REPORT TO THE CAPTAIN', trooper: 'REPORT TO THE CAPTAIN' },
   cutloose: { jedi: 'CUT HIM LOOSE', mando: 'CUT HIM LOOSE', trooper: 'CUT HIM LOOSE' },
   gohand: { jedi: 'GO', mando: 'GO', trooper: 'GO' },   // (at the lift door: data/lift-door.js)

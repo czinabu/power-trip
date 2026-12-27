@@ -60,6 +60,8 @@ export const APPRENTICES = {
     model: 'acolyte', weapon: 'saber', color: 0xd2c4a2, cloth: 0x6b4f37,
     // the blade: the practice blade until they build their own, then by your lean (game/profile.js leanOf)
     blade: { training: 0xffe6a0, light: 0x3aff8c, mid: 0x4a86ff, dark: 0xff5a2a },
+    // (what you teach Tavi, the days each stage is marked by, and the trial before KNIGHT: data/tavi-lessons.js, tavi-scenes.js,
+    // tavi-trial.js. KNIGHT takes all of its xp, your rank and the trial)
     // THE POWERS (stage `powers` of them, picked from what your run has: the first that's open, in this order). `need`: a
     // run unlock (G.unlocked) or a Force Tree card (player.skills), any of them. cd: seconds between, before the
     // CONTROL branch's cut

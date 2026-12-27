@@ -122,7 +122,7 @@ export const SETS = {
       step(dt){
         t += dt; const w = 0.86 + Math.sin(t * 11) * 0.07 + Math.sin(t * 17.3) * 0.05; if (lamp) lamp.intensity = 4 * w;
         F.forEach((o, i) => { const k = 1 + Math.sin(t * (9 + i * 3) + i) * 0.13; o.scale.set(1, k, 1); o.position.y = 0.1 + o.userData.h * k / 2; o.rotation.y += dt * (1.2 + i); });
-        if (C.asking === 'eat'){ const k = smooth(C.S.fill * 1.6), [x, y, z] = C.mouth('you'); mine.position.set(0.5 + (x - 0.5) * k, 0.86 + (y - 0.05 - 0.86) * k, 0.02 + (z - 0.02) * k); mine.rotation.z = -0.5 * k; eat = k; } else if (mine.rotation.z) mine.rotation.z *= 1 - Math.min(1, dt * 6);
+        if (C.asking === 'eat'){ const k = smooth(C.S.fill * 1.6), [x, y, z] = C.mouth('you'); mine.position.set(0.5 + (x - 0.5) * k, 0.86 + (y - 0.05 - 0.86) * k, 0.02 + (z - 0.02) * k); mine.rotation.z = -0.5 * k; } else if (mine.rotation.z) mine.rotation.z *= 1 - Math.min(1, dt * 6);
       },
     };
   },

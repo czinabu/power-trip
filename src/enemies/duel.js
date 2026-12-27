@@ -212,10 +212,13 @@ function tooSlow(e, line, where){
   return Math.random() < TIRE.slip[where] * tireOf(e).slip * Math.pow(k, TIRE.slip.curve) * (sameCut(e, line, arrival(player.swing)) ? TIRE.slip.repeat : 1);
 }
 // it does: the weapon is still on its way as the blade goes by (perfectStrike makes it a late cut's wound)
-function slipIn(e, line){
+function slipIn(e, line, unmet = false){
+  e.lateSw = player.swing; e.lateUnmet = unmet;
   pressGuard(e, line, arrival(player.swing));
   e.lateNext = G.gt + (named(e) ? TIRE.restNamed : TIRE.rest); e.lateHit = G.gt;
   e.blockLine = line; e.blockAt = G.gt; e.blockLate = true; e.lineStreak = 0;
+  // struck, but not beaten: it comes back at you as often as it does off a block (duelDefend)
+  if (unmet && !e.net && GUARDING[e.state] && e.breath != null && !e.winded && G.gt - e.counterAt > DUEL.counterCd && Math.random() < e.dp.counter * diffMul() * skill(e) * left(e, 'counter')) e.counterQueued = true;
   return null;
 }
 const strainOf = e => e.net ? (e.ng ? e.ng[NG.posture] / 100 : 0) : clamp((e.posture || 0) / ((e.dp && e.dp.posture) || 1), 0, 1);
@@ -264,7 +267,8 @@ export function updateDuel(e, dt, dist){
     if (e.cutDrop) e.cutDrop = dampToward(e.cutDrop, 0, dt, 10);
     if (e.cutTwist) e.cutTwist = dampToward(e.cutTwist, 0, dt, 10);
     e.cutYaw = 0;
-    if (g.userData.weaponArm && g.userData.weaponArm.rotation.y) g.userData.weaponArm.rotation.y = dampToward(g.userData.weaponArm.rotation.y, 0, dt, 12);
+    const arm = g.userData.staff || g.userData.weaponArm;   // (a staff turned onto your blade too: enemies/meet.js)
+    if (arm && arm.rotation.y) arm.rotation.y = dampToward(arm.rotation.y, 0, dt, 12);
   }
   if (e.skipT > 0){
     e.skipT -= dt;
@@ -453,6 +457,14 @@ function endFlourish(e){
    (guardPose) to be there when the blade arrives. The decision rides on the swing (sw.reads) for duelDefend to use. */
 function readCut(e, dist){
   const sw = player.swing, Rd = DUEL.read;
+  // the cut it means to slip is loose: it goes now, so the blade passes where it was (not once the blade is in it)
+  const due = sw && sw.reads && sw.reads.get(e);
+  if (due && due.dec === 'dodge' && !sw.recoil && sw.t / sw.dur >= ((sw.anim && sw.anim.tc) || 0.25) * 0.6 && canGuard(e) && spend(e, DUEL.breath.dodge)){
+    const pp = playerPos(), ax = pp.x - e.group.position.x, az = pp.z - e.group.position.z, al = Math.hypot(ax, az) || 1;
+    due.dec = null; due.line = null;
+    slip(e, ax / al, az / al);
+    return;
+  }
   if (!sw || sw.riposte || sw.back || sw.recoil || dist > Rd.range || sw.t > sw.dur * Rd.by) return;
   if (sw.reads && sw.reads.has(e)) return;
   if (!canGuard(e)) return;
@@ -707,8 +719,10 @@ export function stringDone(e){
 /* ---------------- defence: does this blow get turned? ---------------- */
 // kind: 'cut' | 'finisher' | 'punch' | 'punchHeavy'. Returns 'block', 'dodge', 'break' (guard shattered, blow lands)
 // or null (it lands normally).
-export function duelDefend(e, line, kind, heavy, at){
-  if (e.net) return netDefend(e, line, kind, heavy, at);   // a co-op guest's blow on the host's duellist (below)
+// `unmet`: the blade has reached its body without crossing its weapon (enemies/meet.js), so nothing is there to turn it:
+// it can still have slipped clear, but it can't block
+export function duelDefend(e, line, kind, heavy, at, unmet = false){
+  if (e.net) return netDefend(e, line, kind, heavy, at, unmet);   // a co-op guest's blow on the host's duellist (below)
   const p = e.dp;
   if (!p || e.dead || e.converted) return null;
   const g = e.group, pp = playerPos();
@@ -721,7 +735,7 @@ export function duelDefend(e, line, kind, heavy, at){
   if (front && openWide(e)) return null;   // knocked WIDE by a run of different cuts (pressGuard): this one lands
   if (sk && front && !e.disarm && !(e.stunT > 0)){
     if (e.dodgeT > 0) return 'dodge';
-    if (e.state === 'windup' || (e.state === 'strike' && !e.struck)) return beatAside(e, at, dx / dl, dz / dl, kind, heavy);
+    if (e.state === 'windup' || (e.state === 'strike' && !e.struck)) return unmet ? slipIn(e, line, true) : beatAside(e, at, dx / dl, dz / dl, kind, heavy);
   }
   if (!GUARDING[e.state] || e.stunT > 0 || e.dodgeT > 0 || e.disarm) return null;
   // RHYTHM — how quickly this blow follows your last one at it (DUEL.rhythm): a mash builds a streak it can read
@@ -739,7 +753,7 @@ export function duelDefend(e, line, kind, heavy, at){
   }
   if (e.winded) return null;                             // out of breath: nothing left to guard with
   // caught recovering from its own swing: the guard isn't up yet (a skilled blade still gets its weapon there, late)
-  if (sk && G.gt < (e.openUntil || 0) && tooSlow(e, line, 'open')) return slipIn(e, line);
+  if (sk && G.gt < (e.openUntil || 0) && (unmet || tooSlow(e, line, 'open'))) return slipIn(e, line, unmet);
   if (G.gt < (e.openUntil || 0)) return sk ? lateBlock(e, line, kind, heavy, at, dx / dl, dz / dl, PERFECT.open) : null;
   const m = diffMul() * skill(e);
   // what it does with this blow: the call it made when it read the cut in the chamber (readCut), else made now
@@ -752,15 +766,13 @@ export function duelDefend(e, line, kind, heavy, at){
   if (dec === 'late' || (kind === 'riposte' && tooSlow(e, line, 'open'))) return slipIn(e, line);   // tired: its blade isn't there in time
   // a light cut seen coming: the agile ones slip it with a backstep
   if (dec === 'dodge' && spend(e, DUEL.breath.dodge)){
-    e.dodgeT = p.flip ? DUEL.flipTime : 0.3; e.dodgeX = -dx / dl; e.dodgeZ = -dz / dl;
-    // a SIDESTEP: out to one side of the cut and round you a little, instead of straight back
-    e.dodgeSide = !p.flip && Math.random() < (p.side || 0) ? (Math.random() < 0.5 ? 1 : -1) : 0;
-    if (e.dodgeSide){ const sx = -dz / dl * e.dodgeSide - dx / dl * 0.35, sz = dx / dl * e.dodgeSide - dz / dl * 0.35, sl = Math.hypot(sx, sz); e.dodgeX = sx / sl; e.dodgeZ = sz / sl; }
-    e.state = 'recover'; e.st = Math.max(e.st, e.dodgeT + 0.05);
-    floater(V3(g.position.x, g.position.y + 1.2, g.position.z), p.flip ? 'FLIPPED CLEAR' : e.dodgeSide ? 'SIDESTEP' : 'SLIPPED', '#c8d4e0');
-    S.dash();
-    if (Math.random() < p.counter * m * left(e, 'counter')) e.counterQueued = true;
+    slip(e, dx / dl, dz / dl);
     return 'dodge';
+  }
+  // nothing in the way of it: it lands, and the guard comes over to that side
+  if (unmet){
+    e.guard = LINES.includes(line) ? line : e.guard; e.guardT = rand(DUEL.guardShift[0], DUEL.guardShift[1]); e.lineStreak = 0;
+    return sk ? slipIn(e, line, true) : null;
   }
   // PARRY — a mash is read, whatever line it comes in on: the blade is thrown off and it answers at once
   if (dec === 'parry' && spend(e, DUEL.breath.block)){
@@ -805,6 +817,18 @@ export function duelDefend(e, line, kind, heavy, at){
   return 'block';
 }
 
+/* it slips the cut: a backstep, a sidestep or a flip clear. (ax, az): from it toward you */
+function slip(e, ax, az){
+  const p = e.dp, g = e.group;
+  e.dodgeT = p.flip ? DUEL.flipTime : 0.3; e.dodgeX = -ax; e.dodgeZ = -az;
+  // a SIDESTEP: out to one side of the cut and round you a little, instead of straight back
+  e.dodgeSide = !p.flip && Math.random() < (p.side || 0) ? (Math.random() < 0.5 ? 1 : -1) : 0;
+  if (e.dodgeSide){ const sx = -az * e.dodgeSide - ax * 0.35, sz = ax * e.dodgeSide - az * 0.35, sl = Math.hypot(sx, sz); e.dodgeX = sx / sl; e.dodgeZ = sz / sl; }
+  e.state = 'recover'; e.st = Math.max(e.st, e.dodgeT + 0.05);
+  floater(V3(g.position.x, g.position.y + 1.2, g.position.z), p.flip ? 'FLIPPED CLEAR' : e.dodgeSide ? 'SIDESTEP' : 'SLIPPED', '#c8d4e0');
+  S.dash();
+  if (Math.random() < p.counter * diffMul() * skill(e) * left(e, 'counter')) e.counterQueued = true;
+}
 // what a blow costs the guard that turns it (DUEL.posture), by its kind, your form's weight and the form counter
 function strainFor(e, kind, heavy){
   const P = DUEL.posture;
@@ -909,7 +933,9 @@ export function perfectStrike(e, dmg, ax, az){
   // (a staggered or frozen foe already takes × 1.5: enemies/damage.js)
   // (an opening made by pressing its guard, not breaking it, is worth less: data/duel.js press.wound)
   // (a cut that slipped past a tired guard is worth less again, and the duel goes straight on: data/duel-tire.js)
-  if (G.gt - (e.lateHit ?? -9) < 0.05 && e.state !== 'stagger') return lateCut(e, dmg, max * (big ? TIRE.wound.named : TIRE.wound.rank));
+  // (the second blade of the same swing, Jar'Kai's, adds its own cut and no more)
+  if (e.lateSw && e.lateSw === player.swing && G.gt - e.lateHit >= 0.05 && e.state !== 'stagger') return dmg;
+  if (G.gt - (e.lateHit ?? -9) < 0.05 && e.state !== 'stagger'){ const L = e.lateUnmet ? DUEL.meet.wound : TIRE.wound; return lateCut(e, dmg, max * (big ? L.named : L.rank)); }
   const part = G.gt - (e.wideHit ?? -9) < 0.05 ? DUEL.press.wound : 1;
   const need = max * (big ? W.named : W.rank) * part / (e.state === 'stagger' || e.state === 'stasis' ? 1.5 : 1);
   const g = e.group, cp = V3(g.position.x, g.position.y + 1.5, g.position.z);
@@ -923,10 +949,12 @@ export function perfectStrike(e, dmg, ax, az){
   return Math.max(dmg, need);
 }
 
+// it has just taken a cut its weapon never met (slipIn `unmet`): it is hurt, not stopped, and its own strike comes on
+export const cutPast = e => !!e.lateUnmet && G.gt - (e.lateHit ?? -9) < 0.05;
 // a cut that got in because the guard was too slow: called out, a short catch of the breath, no throw
 function lateCut(e, dmg, need){
   const p = e.group.position;
-  floater(V3(p.x, p.y + 1.9, p.z), 'LATE BLOCK', '#ffd24a');
+  floater(V3(p.x, p.y + 1.9, p.z), e.lateUnmet ? 'CUT THROUGH' : 'LATE BLOCK', '#ffd24a');
   clashFlash(V3(p.x, p.y + 1.5, p.z), 0xffd24a, true);
   G.hitstop = Math.max(G.hitstop, 0.09);
   return Math.max(dmg, need);
@@ -1026,6 +1054,35 @@ function canGuard(e){
   const g = e.group, pp = playerPos();
   const dx = pp.x - g.position.x, dz = pp.z - g.position.z, dl = Math.hypot(dx, dz) || 1;
   return (Math.sin(g.rotation.y) * dx + Math.cos(g.rotation.y) * dz) / dl >= (skilled(e) ? PERFECT.flank : 0.35);
+}
+
+/* IS IT GOING FOR YOUR BLADE (enemies/meet.js), and how quick: { wait, time } in seconds (DUEL.meet), or null. What it
+   decided when it read the cut (readCut) stands: one it slips, was fooled by or is too tired for, it doesn't go to meet. A
+   skilled blade goes for every cut, slower on the side it wasn't covering. */
+const MEET = { wait: 0, time: 0, line: 'H' };
+export const blockArm = (e, line) => guardArm(e, BLOCK_POSE, line, true);   // where its weapon waits for a cut on `line`
+export function meets(e, sw){
+  const p = e.dp, X = DUEL.meet, n = e.net ? e.ng : null;
+  if (!p || p.brace || e.dead || e.converted || e.disarm || e.stunT > 0 || e.dodgeT > 0 || !(player.atkT > 0)) return null;
+  if (sw.recoil || sw.back || sw.finBeat || sw.stomp || (sw.met && sw.met.has(e))) return null;
+  if (e.net ? !n || n[NG.winded] : e.winded) return null;
+  if (e.boundUntil > G.gt || G.gt < (e.wideUntil || 0) || G.gt < (e.pullOpen || 0)) return null;
+  const sk = skilled(e), windup = e.state === 'windup';
+  if (!(GUARDING[e.state] || (windup && sk)) || (sw.riposte && !sk)) return null;
+  const g = e.group, pp = playerPos(), f = fwd(), dx = g.position.x - pp.x, dz = g.position.z - pp.z, dl = Math.hypot(dx, dz) || 1;
+  if (dl > DUEL.read.range || -(Math.sin(g.rotation.y) * dx + Math.cos(g.rotation.y) * dz) / dl < (sk ? PERFECT.flank : 0.35)) return null;
+  if ((f.x * dx + f.z * dz) / dl < 0) return null;
+  const line = cutLine(sw), rd = sw.reads && sw.reads.get(e);
+  if (baited(e, line) || (rd && (rd.dec === 'late' || rd.dec === 'dodge'))) return null;
+  const read = rd && (rd.dec === 'block' || rd.dec === 'parry');
+  if (!sk && !read && !(e.net && n[NG.up])) return null;
+  let k;
+  if (windup){ if ((strikeEta(e) ?? 1) < X.commit) return null; k = X.windup; }
+  else if (sw.riposte ? !(e.exch && e.rallyT > G.gt) : e.net ? !n[NG.up] : G.gt < (e.openUntil || 0)) k = X.open;
+  else k = read || line === (e.net ? line0(e) : e.guard) ? X.on : X.off;
+  const slow = sk ? 1 / (1 - TIRE.slow * tiredOf(e)) : 1;
+  MEET.wait = k.wait * slow; MEET.time = k.time * slow; MEET.line = line;
+  return MEET;
 }
 
 // your mashed cut is parried: the swing is thrown wide, the arm jars and the breath goes out of you
@@ -1528,7 +1585,7 @@ export function netProfile(e){
     dodge: n[NG.dodge] / 100, parry: n[NG.parry] / 100, flip: n[NG.flip] / 100, side: n[NG.side] / 100, posture: n[NG.max], elite: !!n[NG.elite] };
 }
 // guest: does the host's duellist turn this blow? Same rules as duelDefend, read off the snapshot
-function netDefend(e, line, kind, heavy, at){
+function netDefend(e, line, kind, heavy, at, unmet){
   const n = e.ng;
   if (!n || e.dead) return null;
   const g = e.group, pp = playerPos();
@@ -1555,6 +1612,8 @@ function netDefend(e, line, kind, heavy, at){
     if (pressed) return throwWide(e, cp);
     return 'block';
   };
+  if (sk && unmet && !n[NG.winded] && (GUARDING[e.state] || e.state === 'windup' || e.state === 'strike')) return slipIn(e, line, true);
+  if (unmet) return null;
   if (sk && (e.state === 'windup' || e.state === 'strike')) return beatAside(e, at, dx / dl, dz / dl, kind, heavy);
   if (sk && !n[NG.winded] && GUARDING[e.state] && (kind === 'riposte' || !n[NG.up]) && tooSlow(e, line, 'open')) return slipIn(e, line);
   if (!n[NG.up]) return sk && GUARDING[e.state] && !n[NG.winded] && n[NG.posture] < 100 ? late(PERFECT.open) : null;

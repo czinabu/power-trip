@@ -77,8 +77,8 @@ export const WARBRINGER_PROFILE = { block: 0, brace: true, posture: WARBRINGER.p
    fighter and named duellist) or another player. The rank and file (grunts, the phalanx, troopers, brutes, the
    Warbringer's brace) are not: they fight and fall as they always have.
 
-   While a skilled blade's guard is up and FRESH, no cut gets through it from the front (as it tires its blocks come late
-   and cuts begin to slip in: data/duel-tire.js). A cut it would have missed before is
+   While a skilled blade's guard is up and FRESH, it goes to meet every cut from the front, and turns the ones its
+   blade reaches (one that gets past it lands: DUEL.meet; as it tires more do: data/duel-tire.js). A cut it would have missed before is
    turned LATE instead, and a late block costs its guard far more. Everything you do well strains its guard (its posture):
      `strain`   × DUEL.posture for every blow a skilled guard turns: its guard is built to last a duel, not three cuts
      `beaten`   × a cut on a line it was not covering (read the blade, cut to the open side)
@@ -115,7 +115,7 @@ export const PERFECT = {
   rank: { strain: 0.65, parry: 0.8, breath: 0.45, regen: 0.4, guardStam: 0.8, hurt: 0, crushed: 0.5 },
   /* ...ONE ON ONE: with nobody within `alone` m of it (and one hero to face) it has only you to watch, so its guard and
      its breath hold a little longer and the duel has time to be one. Never in a pack, nor for the last of one. */
-  solo: { alone: 18, strain: 0.32, parry: 0.4, breath: 0.24 },
+  solo: { alone: 18, strain: 0.28, parry: 0.4, breath: 0.24 },
 };
 
 export const DUEL = {
@@ -136,6 +136,17 @@ export const DUEL = {
      it (the same odds as ever), and if so its weapon swings over onto the line your cut comes in on (BLOCK_POSE) and
      holds there `hold` s, so the blades meet where they would in a real duel. `rate` is how fast the weapon gets there. */
   read: { range: 4.6, by: 0.32, face: 0.55, hold: 0.55, rate: 26 },
+  /* MEETING IT (enemies/meet.js) — a block is two blades crossing. A duellist that means to turn a cut takes its weapon to your
+     blade, and only a cut that meets it is turned: one that reaches the body first LANDS (a skilled blade loses at least `wound` of
+     its health; it is hurt, not stopped: its own strike comes on, and it answers as often as it does off a block). How long it takes, in seconds, by
+     what it is answering: `wait` before the weapon sets off, `time` to get there. A tired guard is slower (TIRE.slow).
+       on        a cut on the side it covers, or one it has read
+       off       the open side: it has to come across
+       open      its recovery, or your riposte
+       windup    its own wind-up: it has to leave its chamber. In the last `commit` s it is committed and can't
+     home: once your cut is loose, s to go from waiting for it on its side to your blade itself
+     back: s for the weapon to go home after a cut that never came */
+  meet: { on: { wait: 0, time: 0.09 }, off: { wait: 0.02, time: 0.1 }, open: { wait: 0.02, time: 0.09 }, windup: { wait: 0.04, time: 0.12 }, home: 0.035, commit: 0.1, back: 0.16, wound: { rank: 0.15, named: 0.07 } },
   // POSTURE — what each kind of blow costs a guard (blocked cuts build it; posture drains back when left alone)
   posture: { cut: 14, finisher: 26, heavyMul: 1.6, kick: 45, parry: 55, punch: 12, punchHeavy: 30, charge: 50, regen: 9, regenDelay: 1.6 },
   jarGap: 0.45,           // seconds: blade contacts (clash, bounce) closer together than this cost stamina once, not each

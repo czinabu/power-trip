@@ -30,6 +30,7 @@
     "smoke:pathing": "node tools/smoke/pathing.mjs",
     "smoke:saves": "node tools/smoke/saves.mjs",
     "smoke:allies": "node tools/smoke/allies.mjs",
+    "smoke:blade-meets": "node tools/smoke/blade-meets.mjs",
     "smoke:coop-allies": "node tools/smoke/coop-allies.mjs",
     "smoke:apprentice": "node tools/smoke/apprentice.mjs",
     "smoke:one-save": "node tools/smoke/one-save.mjs",

@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { shared, G, enemies, barrels, player, isGunner } from '../../state.js';
 import { stance } from '../helpers.js';
 import { pointHit, partsOf } from '../../enemies/bodyshape.js';
-import { meetBlades } from './clash.js';
+import { meetBlades, meetOff } from './clash.js';
 import { STAFF, saberIsStaff, saberIsDual } from '../model/weapons.js';
 import { tutEvent } from '../../game/tutor-bus.js';
 import { duelHooks } from '../../game/duel-hooks.js';
@@ -61,8 +61,10 @@ export function sweepOffBlade(sw, live){
   const cut = sw.offCut || (sw.offCut = new Set()), out = [], pts = [];
   sweepPoints(OPB, OB, OPT, OT, pts);
   const at = sw.offAt || (sw.offAt = new Map());
+  meetOff(sw, pts, live);   // a guard in this blade's way turns it
   for (const e of enemies){
     if (e.dead || e.converted || e.state === 'spawn' || cut.has(e)) continue;
+    if (sw.offMet && sw.offMet.get(e) === 'block') continue;
     for (let k = 0; k < pts.length; k += 3){
       const part = pointHit(e, P.set(pts[k], pts[k + 1], pts[k + 2]), BODY.edge);
       if (part){
@@ -128,8 +130,8 @@ export function sweepBlade(sw, live){
   const nearN = pts.length;   // (samples past this one are the far blade's)
   // a READY blade in the way (a guard that holds, a strike in flight) stops the cut before it reaches any body
   if (meetBlades(sw, pts)) return out;
-  // the staff's far blade meets blades on its own: one it meets turns that end only (jedi/clash.js meetBlades `far`)
-  if (far){ const fp = []; sweepPoints(FPB, FB, FPT, FT, fp); meetBlades(sw, fp, true); for (const v of fp) pts.push(v); }
+  // the staff's far blade meets blades on its own: one it meets turns that end only, unless it is a duellist's guard in front (jedi/clash.js meetBlades `far`)
+  if (far){ const fp = []; sweepPoints(FPB, FB, FPT, FT, fp); if (meetBlades(sw, fp, true)) return out; for (const v of fp) pts.push(v); }
   const test = (obj, x, z, y0, y1, r) => {
     if (cut.has(obj)) return;
     r += BODY.edge;

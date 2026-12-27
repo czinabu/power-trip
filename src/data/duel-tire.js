@@ -21,7 +21,7 @@
               one that doesn't make it, so you see the blade chasing yours */
 export const TIRE = {
   varied: 1.35, same: 0.6, rate: [0.75, 1.9],
-  slip: { on: 0.45, off: 0.65, open: 0.75, repeat: 0.3, curve: 0.65 },
+  slip: { on: 0.3, off: 0.42, open: 0.5, repeat: 0.3, curve: 0.65 },
   wound: { rank: 0.2, named: 0.08 }, rest: 1.1, restNamed: 2,
   into: 0.4, slow: 0.6, late: 5,
   /* HOW EACH FAMILY TIRES. from: the strain it starts at · slip: × the odds · dodge / parry / counter: how much of its

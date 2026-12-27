@@ -66,6 +66,7 @@ export const RISE = {
   color: { jedi: 0x7fc4ff, mando: 0xffa050, trooper: 0xff7a3a },
   lamp: { jedi: 0xcfe8ff, mando: 0xffd9b0, trooper: 0xffd2bc },   // what falls on his face as it gathers
   at: [15, -36],                                 // where on the White Field, facing their last line
+  men: [[-3.4, -8], [3.1, -8.6], [-6.2, -9.5], [5.6, -10.4], [1.9, -11.6], [-2.2, -12], [8.4, -9.2], [-9, -11], [4.4, -13.6], [-5, -14], [11, -12], [-12, -13]],   // where your own line has got to behind him, in the powder: they run on past him
   power: 14,                                     // s he is more than he was, after
   words: {
     fall: { who: 'GENERAL KAST', say: 'The line is gone. Fall back!' },

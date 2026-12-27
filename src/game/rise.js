@@ -26,6 +26,7 @@ import { spawnEnemy } from '../enemies/spawn.js';
 import { sweepAway } from '../enemies/damage.js';
 import { removeEnemy } from '../enemies/cleanup.js';
 import { inLine } from '../enemies/line.js';
+import { frontRally } from './front.js';
 import { dread } from './aura.js';
 import { allies } from '../allies/squad.js';
 import { standMate } from '../allies/company.js';
@@ -95,7 +96,7 @@ sceneBook('rise', (arg, S) => {
       if (late > 0.6 && w !== 'line') return;   // (gone past: only what it leaves behind)
       if (w === 'up'){ st = 'up'; breathIn(); }
       if (w === 'go'){
-        st = 'go'; tOut = 0; up = 1; body = UP; riseOff(); hush(0); fx.go(); findHome(); G.shake = Math.max(G.shake, 0.9); MUSIC.rise(); SFX.chargeRelease && jedi && SFX.chargeRelease(G.stance, 1); SFX.repulse(null, true);
+        st = 'go'; tOut = 0; up = 1; body = UP; riseOff(); hush(0); fx.go(); findHome(); frontRally(D.men.map(([x, z]) => { S.at(x, 0, z, _p); return [_p.x, _p.z]; })); G.shake = Math.max(G.shake, 0.9); MUSIC.rise(); SFX.chargeRelease && jedi && SFX.chargeRelease(G.stance, 1); SFX.repulse(null, true);
         gust(V3(A.x, A.y + 1, A.z), 26, 42, 1.1); flashLight(D.color[hero], 14, 22, V3(A.x, A.y + 1.4, A.z), 0.5);
         if (jedi) wakeBlade(); else if (hero === 'mando'){ SFX.jetIgnite(); jetIgnite(playerPos()); flock(); } else guns();
       }

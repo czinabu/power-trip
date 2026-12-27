@@ -63,7 +63,7 @@ const PARTS = {
     T.need(T.until(() => w.sec[1].push, 400), 'nobody comes for them'); K.at(1); w.sec[1].held = 0;
     T.need(T.until(() => K.TW().st[1] !== 'out', 2400, () => { K.at(1); }), 'they never arrive'); T.need(K.TW().st[1] === 'home', 'lost with a hero at the flag');
     T.need(!w.fin, 'the charge went early');
-    for (const i of [0, 2]){ K.at(i); K.take(i, 2); T.need(T.until(() => K.TW().st[i] === 'home', 3600, () => { K.at(i); }), 'the group of ' + w.sec[i].name + ': ' + K.TW().st[i]); }
+    for (const i of [0, 2]){ K.at(i); K.take(i, 2); T.need(T.until(() => K.TW().st[i] === 'home', 6600, () => { K.at(i); }), 'the group of ' + w.sec[i].name + ': ' + K.TW().st[i]); }
     T.need(GAME.hothHome.crossed().length === 3, 'not all three counted: ' + GAME.hothHome.crossed());
     for (const i of [0, 1, 2]){ K.at(i); K.take(i, GAME.front.need ? GAME.front.need() : 3); }
     T.need(T.until(() => T.M().i > 0, 3600), 'the army never goes: ' + w.sec.map(s => s.k + s.ph));

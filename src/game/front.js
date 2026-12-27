@@ -106,7 +106,12 @@ const placesFor = (side, k, s) => { const P = W.places[side][s]; return P[Math.m
    ============================================================ */
 let count = 0;
 function newMan(side, s, k, place, at, st = 'run'){
-  const C = W.crowd[side], ci = C.free.length ? C.free.pop() : -1;
+  const C = W.crowd[side];
+  if (!C.free.length){   // (every figure is out: whoever is running off the field, furthest from anybody, is the one to go. Lines taken fast would leave none for a push)
+    let far = null, fd = 24; for (const m of W.men) if (m.side === side && m.leave && !m.e){ const d = nearestHero(m.x, m.z); if (d > fd){ fd = d; far = m; } }
+    if (far) dropMan(far);
+  }
+  const ci = C.free.length ? C.free.pop() : -1;
   if (ci < 0) return null;
   const m = { n: ++count, side, sec: s, line: k, slot: place, x: at.x, y: at.y || 0, z: at.z, yaw: at.yaw ?? place.yaw, st, t: rand(0.2, 2.4), k: Math.random(), path: null, wait: 0, run: F.run * rand(0.92, 1.1), shotT: rand(0.3, 2), hp: side ? 1 : F.hp, ci, e: null, body: null, flash: 0,
     type: 'blaster', group: { position: null }, inLine: side === YOURS, tint: rand(-0.05, 0.05) };

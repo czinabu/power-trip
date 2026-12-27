@@ -49,8 +49,10 @@ const PLAYS = {
     const was = G.loadout.slice(), all = G.stanceUnlocked; G.loadout = ['shiicho', 'makashi', 'soresu']; G.stanceUnlocked = { ...all, makashi: true, soresu: true };
     const wait = (id, f) => { T.need(T.until(() => now().forms.form === id, 1500, () => { D.a().hp = D.a().maxHp; for (const e of GAME.enemies) e.hp = e.maxHp; f && f(); }), 'never took ' + id + ', but ' + now().forms.form); T.need(held() === id, 'not dressed for ' + id); };
     foes('grunt', 5, 3); wait('shiicho'); const dmg = D.a().role.dmg;
-    D.duel(); wait('makashi', () => D.hold()); T.need(D.a().role.dmg > dmg, 'the form does nothing for them');
-    const mine = G.stance; for (const id of ['shiicho', 'soresu']){ G.stance = id; T.step(60, () => D.hold()); T.need(held() === 'makashi', 'followed your ' + id); } G.stance = mine;
+    // (a form of its own that neither helps nor hurts: against one that beats Makashi, Tavi may well leave it be)
+    const even = () => { D.e.ff = 'soresu'; D.hold(); };
+    D.duel(); wait('makashi', even); T.need(D.a().role.dmg > dmg, 'the form does nothing for them');
+    const mine = G.stance; for (const id of ['shiicho', 'soresu']){ G.stance = id; T.step(60, even); T.need(held() === 'makashi', 'followed your ' + id); } G.stance = mine;
     foes('blaster', 4, 14); wait('soresu', () => { const p = D.a().group.position; GAME.enemies.forEach((e, i) => e.group.position.set(p.x + Math.sin(i * 1.57) * 14, 0, p.z + Math.cos(i * 1.57) * 14)); });
     G.loadout = ['shiicho', null, null]; T.need(now().forms.three.join() === 'shiicho,makashi,soresu', 'not three: ' + now().forms.three); G.loadout = was; G.stanceUnlocked = all; },
 };

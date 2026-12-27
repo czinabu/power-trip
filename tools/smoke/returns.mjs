@@ -34,9 +34,10 @@ const install = () => {
   const names = (id, n, saved) => {
     chapter(id, n, { ledger: saved ? 'saved' : 'burned' }); const a = comes(saved ? 'saved' : 'burned');
     need(until(() => a.tags.filter(t => t && t.s.visible).length >= 2, 60 * 25, tick(() => { calm(); const k = child(0); if (k) put(k.m.position.x + 6, k.m.position.z); })), 'nothing over their heads');
-    if (saved) return need(a.tags.every(t => !t || t.known), 'a child without a name');
+    const last = (re) => { need(until(() => heard.some(l => re.test(l)) || M().i !== n, 60 * 150, tick(calm)), 'no last word on them'); need(M().i === n, 'the last word on them came after they were gone'); };
+    if (saved){ need(a.tags.every(t => !t || t.known), 'a child without a name'); return last(id === 'chains' ? /I read every one of them/ : /Fourteen names/); }
     need(a.tags.some(t => t && !t.known), 'they know their names already'); const n0 = a.told.size;
-    need(until(() => a.told.size >= n0 + 3, 60 * 25, tick(walkWith)), 'you walk beside them and they tell you nothing (' + a.told.size + ')'); return a.told.size + ' told';
+    need(until(() => a.told.size >= n0 + 3, 60 * 25, tick(walkWith)), 'you walk beside them and they tell you nothing (' + a.told.size + ')'); const t = a.told.size; last(id === 'chains' ? /I did not hear them all|You did not need the book/ : /Not all of them told me|That was all of them/); return t + ' told';
   };
   const road = (each) => { const m = M(), at = m.quarry && m.quarry.g.position; if (s().hold){ if (++road.t % 40 === 0){ const e = live().find(e => e !== s().run && !e.runner); if (e) hit(e, 9999, 0); } } if (at && Math.hypot(at.x - P().x, at.z - P().z) > 8) T.walk(at.x, at.z, 13, 3); if (each) each(); }; road.t = 0;
   const PLAYS = {

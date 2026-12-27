@@ -11,6 +11,7 @@ import { V3, clamp } from '../../utils.js';
 import { S as SFX } from '../../audio/sfx.js';
 import { plate, dropPlate } from '../name-tag.js';
 
+const LATE = [0.8, 0.97];   // of the way through their run
 const HIGH = 2.36, WIDE = 1.5;   // over their feet and across, in their own size
 const number = (W, i) => 'No. ' + String(W.first + i * 3 + (i > 3 ? 1 : 0)).padStart(3, '0');
 function tag(A, i, k){
@@ -23,7 +24,7 @@ function tag(A, i, k){
 export const NAMES = {
   begin(A){ A.tags = []; A.told = new Set(); if (A.W.known) A.W.names.forEach((n, i) => A.told.add(i)); },
   step(A, dt, host){
-    const L = A.API.line(), W = A.W; if (!L || !L.kids || !L.kids.length) return A.past ? finish(A, host) : undefined;
+    const L = A.API.line(), W = A.W; if (!L || !L.kids || !L.kids.length) return A.past ? false : undefined;
     const me = playerPos(); A.n = L.kids.length;
     L.kids.forEach((k, i) => {
       const p = k.m.position, out = k.m.visible && k.d > 0 && k.d < L.len - 0.4;
@@ -35,11 +36,12 @@ export const NAMES = {
       T.pop = Math.max(0, T.pop - dt * 2.5);
       const q = WIDE * (1 + T.pop * 0.5); T.s.scale.set(q, q * 0.2476, 1);
     });
-    if (host && A.on && A.told.size >= A.n && !W.known) A.close();
-    if (A.past) return finish(A, host);
+    // (the last word on them while the last of them run: what comes next has words of its own)
+    const f = A.API.frac(); if (host && A.on && (A.told.size >= A.n && !W.known || f >= LATE[0] && f < LATE[1])) last(A);
+    if (A.past) return false;
   },
   snap: (A) => [...A.told],
   sync(A, w){ for (const i of w) A.told.add(i); },
   end(A){ for (const T of A.tags) if (T) dropPlate(T.s); A.tags = []; },
 };
-function finish(A, host){ if (host) A.close(A.W.known || A.told.size >= (A.n || 14) ? A.W.said : A.W.some); return false; }
+const last = (A) => A.close(A.W.known || A.told.size >= (A.n || 14) ? A.W.said : A.W.some);

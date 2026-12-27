@@ -171,6 +171,10 @@ import { valleyNow, groveNow } from './game/valley.js';
 import { zoneStreamInfo, buildAllChunks, updateZoneStream, zoneStream } from './world/zone-stream.js';
 import { welcomeState, welcomeStops, forgetWelcome, replayWelcome, replayTour } from './game/hub-welcome.js';
 import { newsNoted, forgetNews } from './game/hub-news.js';   // the guide's news on coming home, for tests
+import { homePlaces } from './world/arenas/tython-folk.js';   // (who is home, for the tests)
+import { homeCard } from './game/home-folk.js';
+import { newsSteps } from './game/hub-quests.js';
+import { forgetGrowthNews } from './game/hub-growth.js';
 import { updateSecrets, secretsPlaced } from './game/secrets.js';
 import { updateAlignment } from './game/alignment.js';
 import { updateJediPath } from './game/jedi-path-show.js';
@@ -565,7 +569,7 @@ Object.assign(window.GAME, { cover: TROOPER_COVER, coverFight: COVER_FIGHT, troo
 window.GAME.squad.clearSquad = clearSquad;
 window.GAME.duelView = { glintsUp, bladeGlint, duelPlate, cueLevel, bladeDim };
 window.GAME.guard = { guardMeets, guardState, baitGuards, pvpOn };   // the soft directional block and the feint (player/jedi/guardline.js, enemies/duel.js)
-Object.assign(window.GAME, { hub: { startHub, goWing, hubs: HUBS, get wings(){ return curHub().wings; }, get id(){ return GAME.G.hubId; }, welcome: { get state(){ return welcomeState(); }, get stops(){ return welcomeStops(); }, get target(){ return welcomeState().target; }, forget: forgetWelcome, open: replayWelcome, tour: replayTour }, news: { get noted(){ return newsNoted(); }, forget: forgetNews }, launch: hubLaunch } });   // the hubs (game/hub.js), for tests and shots: wings are the current hub's
+Object.assign(window.GAME, { hub: { startHub, goWing, hubs: HUBS, get wings(){ return curHub().wings; }, get id(){ return GAME.G.hubId; }, welcome: { get state(){ return welcomeState(); }, get stops(){ return welcomeStops(); }, get target(){ return welcomeState().target; }, forget: forgetWelcome, open: replayWelcome, tour: replayTour }, news: { get noted(){ return newsNoted(); }, forget: forgetNews }, launch: hubLaunch, home: homePlaces, homeCard: () => homeCard(GAME.G.hero), quests: () => newsSteps(GAME.G.hubId), forgetHome: forgetGrowthNews } });   // the hubs (game/hub.js), for tests and shots: wings are the current hub's
 // the post-game (data/ngplus.js, game/profile.js): what the NEW GAME+ smoke suite (tools/smoke/ngplus.mjs) reads
 import { CUSTOMIZE as CUSTOMIZE_ROWS } from './data/customize.js';
 import { optionOpen as lookOpen } from './game/wardrobe.js';

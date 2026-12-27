@@ -190,6 +190,33 @@ upgrade page. The words, the lenses and the places are in `src/data/quiet.js`; `
 
 ![Six of the quiet scenes](screenshots/quiet-scenes.jpg)
 
+## Home tells the story
+
+What a story did to its people shows in that hero's hub. Whoever you win over moves in; whoever is taken leaves a place
+with a light by it; what you chose decides who is there at the end. The files:
+
+| File | What |
+| --- | --- |
+| `src/data/home-folk.js` | Every place: who, which wing, what they do, what is beside them, and the stages of their story with their lines. Its header is the manual |
+| `src/game/home-folk.js` | Which stage holds, worked out each time from the hero's record (`p.tales`, game/keepsakes.js). Nothing of its own is saved |
+| `src/game/home-talk.js` | F at each of them (TALK, or LOOK at an empty place), and the one time each stage speaks first |
+| `src/world/arenas/home-figures.js`, `home-props.js` | Their bodies and what their hands are doing; the lectern, the rail of practice blades, the cell, the kit crates and the rest |
+| `src/world/arenas/tython-folk.js` | Stands them among the hub's other people, live up close and folded from afar |
+
+- The LAST stage in a place's list whose conditions hold is the one shown. A stage with `win: [taken, back]` beats them all
+  while that person is missing, and a story played again takes them away again (it reads the run in progress).
+- Coming home, the questline sends you to somebody new, two at a time at most (`news`). A save from before all this is told
+  once, for everybody: "See who has come home".
+- CO-OP: the hub is the host's, so its people are the host's story. Who is home rides on the growth card a host sends
+  (`p`, game/hub-growth.js). A guest who plays another hero hears that hero's own lines under the host's hero.
+- Keep a place at least 2.6 m from any station, out of the walk between the doors, and off the training mat at (-6, -18),
+  which Tavi's lessons use: whoever stands on it steps out while one is on.
+- The far figures carry a merged body's own colours and ink. A new vertex attribute that the hero shader needs has to be
+  named in `INK_AT` (tython-folk.js), or people turn black from across the room.
+
+`npm run smoke:home-story` visits every stage of every place for all three heroes; `npm run smoke:coop-home-story` puts a
+guest with another story in the host's hub (`HOST=`).
+
 ## Rules it keeps
 
 - **Teach it where it is safe, then lean on it.** The prologue's knocks are free. VX-7's cost a hit. The Magistrate's decide the fight.

@@ -9,13 +9,13 @@ export function kneel(F){
   const R = F.target.rig;
   R.legL.hip.rotation.set(-1.45, 0, -0.12); R.legL.knee.rotation.set(2.4, 0, 0);
   R.legR.hip.rotation.set(-1.45, 0, 0.12); R.legR.knee.rotation.set(2.4, 0, 0);
-  R.armL.sh.rotation.set(-0.55, 0, 0.2); R.armL.el.rotation.set(-0.7, 0, 0);
-  R.armR.sh.rotation.set(-0.55, 0, -0.2); R.armR.el.rotation.set(-0.7, 0, 0);
+  R.armL.sh.rotation.set(-0.15, 0, 0.16); R.armL.el.rotation.set(-0.6, 0, 0);
+  R.armR.sh.rotation.set(-0.15, 0, -0.16); R.armR.el.rotation.set(-0.6, 0, 0);
   R.head.rotation.x = 0.25;
   F.target.vis.position.y = -0.55;   // (down onto the knees)
-  if (!R.skirt.visible) onHeels(F);
+  onHeels(F);
 }
-/* no robe to hide the legs (a flight suit): right down on the heels, shins and feet flat along the floor */
+/* right down on the heels, shins and feet flat along the floor */
 const _k = new THREE.Vector3(), KNEEL_CLEAR = 0.09;   // (KNEEL_CLEAR: m from the floor to the middle of a shin)
 export function onHeels(F){
   const R = F.target.rig, vis = F.target.vis;

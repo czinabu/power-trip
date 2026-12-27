@@ -29,6 +29,7 @@ import { isRemixId, parseRemixId, remixIdFor, weeklyRemixId, REMIX_POOL } from '
 import { DECK } from '../data/twist-deck.js';
 import { winPays, partName, partKind, partWords } from '../game/next-up.js';
 import { svgIcon } from './icons.js';
+import { staysHome } from '../allies/apprentice.js';
 // a mission's signature twists (data/twist-deck.js: the arcade's, a remix's, a veteran call's), as tags on its card
 const sigTags = (names) => (names || []).map(n => '<span class="msn-tag tw">' + n + '</span>').join('');
 // a veteran side mission's mutators, as small coloured tags on its card
@@ -262,7 +263,7 @@ function refreshInfo(){
   const n = m.objectives.length;
   infoEl.innerHTML = `<div class="mpi-t">${missionTitle(m.id)}${m.squad ? '<span class="msn-tag">SQUAD</span>' : ''}${m.trial ? '<span class="msn-tag">TRIAL</span>' : ''}</div>
     <div class="mpi-w">${where}</div>
-    <div class="mpi-b">${m.blurb.charAt(0).toUpperCase() + m.blurb.slice(1)}.${sideInfoLine(m)}</div>${goalsHtml(m, m.id)}
+    <div class="mpi-b">${m.blurb.charAt(0).toUpperCase() + m.blurb.slice(1)}.${sideInfoLine(m)}${staysHome(m.id) ? ` <b>${staysHome(m.id)}.</b>` : ''}</div>${goalsHtml(m, m.id)}
     <div class="mpi-meta"><span>THREAT ${pips(missionRank(m, G.hero))}</span><span>${n} OBJECTIVE${n === 1 ? '' : 'S'}</span><span>ON ${DIFF_NAME[G.diff] || 'STANDARD'}</span><span class="mpi-won">${marks}</span></div>`;
 }
 function arcadeInfo(c){

@@ -206,6 +206,7 @@ export function updateRide(dt, live = true){
 // a new place (main.js, world/arena.js arenaBuilt): the old road goes with the old one. Its own is laid by its builder, before this
 export function roadBuilt(){
   if (riding()) player.ride = null;
+  if (FIELD.leave) FIELD.leave();
   dropBike();
   if (shared.arenaLevel && shared.arenaLevel.ride) return;
   if (ROAD.on){ stopRoad(); dropScenery(); }

@@ -487,12 +487,16 @@ alone is the boost, F beside a rider leaps onto his speeder. A swing of the sabe
 a new stretch of country, a kind in `STRETCH` and its two sides in `speeder/scenery.js`.
 
 **Where it is:** Side missions on the MISSIONS page, arcade contracts, and the sandbox's map THE LONG ROAD (whoever you send in
-there rides). Not survival, not training, no set-up battles: there is nowhere to stand. Allies stay behind.
+there rides). Not survival, not training, no set-up battles: there is nowhere to stand.
+
+**Who comes along:** your Padawan, foundling or second, on a speeder of their own (`speeder/mates.js`, numbers in `MATE`). They keep a
+place beside you, steer round rocks, and Tavi goes alongside a rider to use the blade. Hurt, they hang on behind you until they are up.
+The rest of a squad stays behind in the mission, and rides too when the sandbox turns into the road around them. Alone only, as ever.
 
 **Two players:** the host runs the road, the riders, the skiff and the courier; each screen drives, dodges, slams and leaps for its
 own hero and tells the host (`NET_RIDE`). A partner's speeder is `net/partner-bike.js`. Ride beside a fallen partner to get them up.
 
-`smoke:speeder` drives, rams, leaps, presses every key from every saddle and plays the mission as each hero;
+`smoke:speeder` (`ONLY=mate` for whoever rides with you) drives, rams, leaps, presses every key from every saddle and plays the mission as each hero;
 `smoke:coop-speeder` plays it as two.
 
 ## Protect missions (holds with people to get out: game/lanes.js)

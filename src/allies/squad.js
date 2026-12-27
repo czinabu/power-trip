@@ -115,7 +115,7 @@ let held = false;
 export function carrying(fn){ const was = held; held = true; try { fn(); } finally { held = was; } }
 export function addSquadmate(at, opts){
   if (held) return null;
-  if (shared.arenaLevel && shared.arenaLevel.ride) return null;   // (nobody walks beside a speeder: speeder/drive.js)
+  if (shared.arenaLevel && shared.arenaLevel.ride && !(opts && opts.ride)) return null;   // (nobody walks beside a speeder; an apprentice has one: `ride`, speeder/mates.js)
   if (allies.length >= ((opts && opts.cap) || SQUAD.max)) return null;
   if (guest()){ squadLink.add(); return null; }   // co-op guest: the host's browser runs the squad
   const full = [...(heroKey(SQUAD.roster) || SQUAD.roster.jedi)], askRole = opts && opts.role;
@@ -548,7 +548,7 @@ export function hurtAlly(a, dmg, from, bolt){   // (bolt: what hit it, if it was
   }
   a.hp -= dmg * SQUAD.takeDmg * diffDmgMul() * (onPost(a) ? POST.take : a.inCover ? (a.eng && !a.fall ? ENGAGE.coverTake : COMMAND.coverTake) : 1) * (a.bat && batOn(a.bat) ? BATTALION[a.bat].take : 1) * (player.up.squadDr || 1) * guardedMul(a.group.position);   // (the trooper's LEAD FROM THE FRONT; a Guardian standing near: game/jedi-path.js)
   a.hitAt = G.gt; a.flash = 0.14;
-  if (a.hb && a.hp > 0) heroHurt(a, from);
+  if (a.hb && a.hp > 0) heroHurt(a, from, !a.seat);
   if (a.hp <= 0) downAlly(a);
 }
 // a blast (a detonator, a saboteur) catches any squadmate inside it. walls: a wall between shields them (a detonator's
@@ -1589,6 +1589,9 @@ export function handWalk(a, x, z, speed, dt, straight){
   a.group.rotation.y = dampAngle(a.group.rotation.y, Math.atan2(r.x, r.z), 9, dt);
   return d;
 }
+// ON THE LONG ROAD they ride, and speeder/mates.js has their feet: what it borrows of the squad's
+export const squadRide = { step: null };
+const RIDE_HANDS = { shoot: (a, e) => shoot(a, e), cut: (a, e, dt) => meleeAlly(a, e, dt, 0), body: (...w) => bodyStep(...w) };
 function updateAlly(a, dt, medic, pp){
   const g = a.group, u = g.userData, p = g.position;
   if (a.hb && a.hb.applied){ p.y -= a.hb.applied; a.hb.applied = 0; }   // (a flip's or hop's height last frame: off again before the squad moves it)
@@ -1601,6 +1604,7 @@ function updateAlly(a, dt, medic, pp){
   a.tag.material.color.setHex(standing(a) ? ALLY_COLOR : ALLY_DOWN);
   updateAllyBar(a);
   updateFriendRing(g, !standing(a));
+  if (squadRide.step && squadRide.step(a, dt, RIDE_HANDS)){ if (standing(a) && G.gt - a.hitAt > SQUAD.regenDelay) a.hp = Math.min(a.maxHp, a.hp + SQUAD.regen * dt); return; }
   if (!standing(a)){
     g.rotation.x += (-1.2 - g.rotation.x) * Math.min(1, dt * 7);
     if (a.up) fallOff(a, dt);

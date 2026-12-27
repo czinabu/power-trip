@@ -1,5 +1,5 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
-// ONE QUIET SCENE AN ACT, for each of the three stories (played by game/quiet.js, its props by game/quiet-sets.js): a chapter's last
+// ONE QUIET SCENE AN ACT, for each of the three stories, and one more for the Jedi's Tavi (played by game/quiet.js, its props by game/quiet-sets.js): a chapter's last
 // fight is over, the screen goes dark, and it comes up on two people and something small to do with your hands. Nobody to fight,
 // about a minute, and then the road on. Edit freely.
 //
@@ -20,10 +20,10 @@
 // Nobody answers a prompt for you to get on with it: after a while it does itself. HOLD F goes past the rest.
 
 const VAEL = 'MASTER VAEL', ILSA = 'ILSA VENN', TARN = 'TARN ODO', PELL = 'PELL', ARM = 'THE ARMORER', NELL = 'NELL', BRAKKA = 'BRAKKA',
-  BRISK = 'BRISK', VANT = 'SGT. VANT', KAST = 'GENERAL KAST';
+  BRISK = 'BRISK', VANT = 'SGT. VANT', KAST = 'GENERAL KAST', TAVI = 'TAVI', SERA = 'SERA QUILL';
 const line = (who) => (say, o) => ({ who, say, ...o });
 const you = line('YOU'), vael = line(VAEL), ilsa = line(ILSA), tarn = line(TARN), pell = line(PELL), arm = line(ARM), nell = line(NELL), brakka = line(BRAKKA),
-  brisk = line(BRISK), vant = line(VANT), kast = line(KAST);
+  brisk = line(BRISK), vant = line(VANT), kast = line(KAST), tavi = line(TAVI), sera = line(SERA);
 
 export const QUIET_CFG = { sun: 0.45, fill: 0.62, out: 0.9, black: 1.7, up: 1.3, away: 1.0, gap: 0.5, lost: 6, wait: 24 };   // sun, fill: how much of its own light a place keeps · s: the dark coming down · under it · coming up · going down again · between two lines · a guest without a word from the host · ...and before the host has said anything at all
 
@@ -61,6 +61,39 @@ export const QUIET = {
         { shot: 'you', ...you('It is cold.') },
         { shot: 'them', ...vael('It always is. Nobody has ever picked it up.', { gap: 0.8 }) },
         { shot: 'out', act: 'rest', for: 2.6 },
+      ],
+    },
+    // the child from the refuge's ramp (data/tavi-meet.js), at the other end of a pipe. Two rooms, 9 m apart in the frame, and nobody is
+    // ever in the other's: you at the grate in Sera's old cell, Tavi at the one it comes out of
+    'trial-acrobat': {
+      where: ['TESSARIL, SERA\'S OLD CELL', 'BEFORE THE SHIP LEAVES'], place: 'field', at: [0, 1, 0],
+      with: TAVI, them: [-9, -0.3, 0.45], high: 0.3, sit: 0.36, you: [0.5, null, -0.3, -0.45], set: 'pipe',   // (backs to the wall, the grate between each of them and the lens's middle)
+      shots: {
+        wide: { from: [-0.9, 1.45, 3.3], to: [0.25, 1.0, -0.3], fov: 42, push: 0.07 },
+        you: { from: [-0.35, 1.3, 1.35], to: [0.42, 1.28, -0.25], fov: 34, push: 0.05 },
+        grate: { from: [-0.5, 1.2, 1.05], to: [0.1, 1.0, -0.5], fov: 38, push: 0.07 },
+        far: { from: [-8.0, 1.45, 3.2], to: [-8.85, 0.85, -0.3], fov: 42, push: 0.06 },
+        them: { from: [-8.25, 1.1, 1.2], to: [-8.95, 1.0, -0.25], fov: 34, push: 0.05 },
+        hers: { from: [-8.1, 1.15, 0.85], to: [-8.7, 0.95, -0.5], fov: 38, push: 0.06 },
+        out: { from: [-7.9, 1.7, 3.3], to: [-8.95, 0.8, -0.3], fov: 46, push: -0.1 } },
+      beats: [
+        { shot: 'wide', ...sera('Every night, since they brought that one in. Listen.') },
+        { shot: 'grate', act: 'hark', ...tavi('Hello? What are you called?', { gap: 0.9 }) },
+        { shot: 'you', ...you('...Tavi?', { gap: 0.7 }) },
+        { shot: 'far', act: 'heard', ...tavi('You don\'t sound like a guard.') },
+        { shot: 'you', ...you('You were on the ship. I put you on it myself.') },
+        { shot: 'them', ...tavi('They stopped it. They wanted one of us, and everybody was crying.') },
+        { shot: 'them', ...tavi('So I said it was me.', { gap: 1.0 }) },
+        { shot: 'you', ...you('That was not your job.') },
+        { shot: 'them', ...tavi('It was somebody\'s.', { gap: 0.9 }) },
+        { shot: 'wide', ...sera('Two walls between you, and their ships land within the hour. We have a pad full of children, Knight.', { gap: 0.8 }) },
+        { shot: 'grate', ask: 'ongrate', hold: true, time: 1.6 },
+        { shot: 'you', ...you('I have to go. I will come back for you.') },
+        { shot: 'hers', act: 'hand', ...tavi('You said that last time.', { gap: 0.6 }) },
+        { shot: 'you', ...you('And here I am.') },
+        { shot: 'them', ...tavi('I still haven\'t thought of a name for you.', { gap: 0.6 }) },
+        { shot: 'you', ...you('Keep thinking.', { gap: 0.8 }) },
+        { shot: 'out', act: 'rest', for: 2.8 },
       ],
     },
     // thirty children out of the academy, and Vael isn't on the ship

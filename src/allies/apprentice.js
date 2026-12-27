@@ -31,7 +31,7 @@ import { bodyRadius } from '../enemies/bodyshape.js';
 import { segBlockedBySolids } from '../world/collision.js';
 import { allies, addSquadmate, removeSquadmate, holdSquadSlot, setSquadRally, setExtraRevives, setFirstPick, isFodder } from './squad.js';
 import { SQUAD, REVIVE } from '../data/allies.js';
-import { APPRENTICES, APPRENTICE_XP, APPRENTICE_POST, APPRENTICE_TALK } from '../data/apprentices.js';
+import { APPRENTICES, APPRENTICE_XP, APPRENTICE_POST, APPRENTICE_TALK, ALONE } from '../data/apprentices.js';
 import { FORMS } from '../data/forms.js';
 import { TREES, JEDI_TREE } from '../data/profile.js';
 import { HUBS, hubOf } from '../data/hub.js';
@@ -41,8 +41,9 @@ import { RIN_LOOKS } from '../data/foundling.js';   // (a foundling's plate come
 import { isBeast } from '../data/beasts.js';
 import { soothe } from '../beasts/wilds.js';
 import { zoneMemo, apprenticeOf, saveProfile, rankIndex, sideWon, leanOf, onRankGain, track } from '../game/profile.js';
-import { heroCleared, chapterLock, sideLock } from '../game/zone-gate.js';
+import { heroCleared, chapterLock, sideLock, sideChapters } from '../game/zone-gate.js';
 import { payOpened } from '../game/payoff.js';
+import { comms } from '../game/story.js';
 import { upToast } from '../game/upgrades.js';
 import { net, connected } from '../net/session.js';
 import { setPadawan } from './padawan-duel.js';
@@ -57,7 +58,7 @@ const HEROES = ['jedi', 'mando', 'trooper'];
 // this level's apprentice: due (coming, not yet here), ally (the squadmate), second (the trooper's, found in the squad),
 // fought (they stood beside you this level: your rank XP pays them a share), the spotter's mark and the powers' clock
 const A = { due: false, ally: null, second: null, secondDue: false, fought: false, spot: null, spotT: 2, spotTag: null, powT: 3,
-            saidDown: false, dirty: false, saveT: 0, checkT: 0, fig: null, figKey: '', lent: false };
+            saidDown: false, dirty: false, saveT: 0, checkT: 0, fig: null, figKey: '', lent: false, word: null };
 
 export const apprenticeDef = (hero = G.hero) => APPRENTICES[hero] || null;
 const coop = () => net.status === 'connected' || connected() || !!G.coopGuest;
@@ -135,7 +136,7 @@ export function apprenticeSteps(hero = G.hero){
   const chapter = (id, d) => out.push({ ok: met || heroCleared(id, hero), t: chapterLock(id, hero), d, go: 'campaign' });
   if (m.side){
     const q = SIDE_BY_ID[m.side];
-    if (q.after) chapter(q.after, 'It opens the side mission below');
+    for (const id of sideChapters(q)) chapter(id, 'It opens the side mission below');
     out.push({ ok: met, t: 'Win the side mission ' + q.title, d: 'At CALLS FOR AID in your hub, or under SIDE MISSIONS on the Missions page', go: sideLock(q, hero) ? 'campaign' : m.side });
   }
   if (m.chapter) chapter(m.chapter);
@@ -224,6 +225,10 @@ function prologue(){
   const c = chapterOrder(G.actTwo)[G.chapter];
   return !!(c && c.prologue);
 }
+// a mission you walk into alone (data/apprentices.js ALONE): what they say as you go, or null
+const aloneOn = (id, hero = G.hero) => (id && id !== 'stays' && ALONE[hero] && ALONE[hero][id]) || null;
+// its card's line, when there is somebody who would have come (ui/missions-ui.js, ui/galaxy-ui.js, game/campaign.js showCard)
+export const staysHome = (id, hero = G.hero) => aloneOn(id, hero) && !coop() && apprenticeTaken(hero) && !apprenticeOf(hero).home ? ALONE[hero].stays : null;
 function comes(opts){
   const hero = G.hero;
   if (!HEROES.includes(hero) || coop() || (opts && (opts.hub || opts.coopGuest)) || G.hub || G.training || (G.mission && opts && opts.level && opts.level.as)) return false;
@@ -237,8 +242,8 @@ export function planApprentice(opts){
   A.spot = null; A.spotT = 2; A.powT = 3;
   if (A.spotTag) A.spotTag.visible = false;
   setSquadRally(1); setExtraRevives(0);
-  const go = comes(opts);
-  const hero = G.hero;
+  const hero = G.hero, could = comes(opts), alone = could && aloneOn(opts && opts.missionId), go = could && !alone;
+  A.word = alone && !opts.again ? alone : null;   // (said once you are on your way, and not again on a retry)
   if (go && apprenticeOf(hero).stage !== stageEarned(hero)) settleStage(hero, false);
   A.due = go && hero !== 'trooper';
   A.secondDue = go && hero === 'trooper';
@@ -252,7 +257,7 @@ function join(){
   if (!comes() || G.mode !== 'play') { holdSquadSlot(false); return; }
   const hero = G.hero, def = defFor(hero);
   if (!def) return;
-  const a = addSquadmate(null, { def, roleObj: roleFor(hero), cap: 99 });
+  const a = addSquadmate(null, { def, roleObj: roleFor(hero), cap: 99, ride: true });
   if (!a) return;
   dress(a, hero);
   A.ally = a; A.fought = true;
@@ -305,7 +310,7 @@ function settleStage(hero, live){
   if (A.ally && allies.includes(A.ally)){
     const was = A.ally, p = was.group.position, at = { x: p.x, z: p.z }, hp = was.hp / was.maxHp;
     removeSquadmate(was);
-    const a = addSquadmate(at, { def: defFor(hero), roleObj: roleFor(hero), cap: 99 });
+    const a = addSquadmate(at, { def: defFor(hero), roleObj: roleFor(hero), cap: 99, ride: true });
     if (a){ dress(a, hero); a.hp = Math.max(1, Math.round(a.maxHp * Math.max(hp, 0.5))); A.ally = a; burst(V3(at.x, 1.4, at.z), 0xfff0b0, 18, 7, 4, 0.9); }
     else A.ally = null;
   }
@@ -525,7 +530,9 @@ export function updateApprentice(dt){
   if (G.hub) return;
   remind();
   if (A.due && !G.paused) join();
+  if (A.word && !G.paused && !G.skillSelect && !G.cutscene && !G.cardUp){ comms([{ who: apprenticeName(), say: A.word }], { next: true }); A.word = null; }
   if (A.ally && !allies.includes(A.ally)) A.ally = null;
+  if (A.secondDue && !A.second && !allies.length && !G.paused && !G.training && shared.arenaLevel && shared.arenaLevel.ride) addSquadmate(null, { ride: true, cap: 1 });   // (on the road the squad stays behind, and the second rides: speeder/mates.js)
   if (A.secondDue && (!A.second || !allies.includes(A.second))){
     A.second = null;
     const who = apprenticeOf('trooper').who, a = allies.find(o => !o.net && o.def && o.def.name === who && !o.apprentice);
@@ -541,4 +548,4 @@ export function updateApprentice(dt){
   if (A.second) second(A.second, dt);
 }
 // tools and tests
-export const apprenticeNow = () => ({ ally: A.ally, second: A.second, due: A.due, fought: A.fought, fig: A.fig && A.fig.group, spot: A.spot, powers: A.used || 0, forms: padawanFormNow() });
+export const apprenticeNow = () => ({ ally: A.ally, second: A.second, due: A.due, fought: A.fought, fig: A.fig && A.fig.group, spot: A.spot, word: A.word, powers: A.used || 0, forms: padawanFormNow() });

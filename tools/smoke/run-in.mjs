@@ -48,7 +48,7 @@ async function way(w){
   // with you in the mission
   const last = await go(() => GAME.missionState().def.objectives.length - 1);
   for (let i = 0; i <= last; i++){
-    await need(await go((i) => R.until(() => { R.tidy(); return R.at(i); }, 2400, true), i), 'objective ' + i + ' never began');
+    await need(await go((i) => R.until(() => { R.tidy(); if (GAME.hand.state().id === 'tavimeet') GAME.skipObjective(); return R.at(i); }, 2400, true), i), 'objective ' + i + ' never began');
     await go(() => R.step(60, true));
     const m = await go((who) => { const a = R.mate(who); return a && { x: a.group.position.x, z: a.group.position.z }; }, w.who);
     await need(!!m === i >= w.seen, w.who + (m ? ' is there already' : ' is not there') + ' at objective ' + i);

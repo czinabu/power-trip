@@ -59,6 +59,8 @@ export const CAST = {
   'KAEL VARR': mando({ parts: { helmet: 'tvisor', cape: 'half' }, palette: { beskar: 0x5f6e45, beskar2: 0x7e4428, suit: 0x3c4230, cloth: 0x7b6b52 } }),
   'SKYE': mando({ parts: { helmet: 'clean', arms: 'bare', cape: 'none' }, palette: { beskar: 0x3e5f8a, beskar2: 0xaab4c0, suit: 0x222b40, accent: 0xd8dde2 }, build: { bulk: 0.92, shoulders: 0.95 } }),
   'BRAKKA': mando({ parts: { helmet: 'crest', arms: 'heavy', cape: 'half' }, palette: { beskar: 0x8a2a26, beskar2: 0x4a4f58, suit: 0x16171a, cloth: 0x1e1d20 }, build: { bulk: 1.12, shoulders: 1.08 } }, { scale: 1.06 }),
+  // (Tavi before the temple: data/tavi-meet.js, data/quiet.js. The same face as data/saber-cast.js TAVI 0, in what the refuge gave them)
+  'TAVI, EIGHT': civ({ parts: { robe: 'none', hair: 'buzz' }, palette: { skin: 0x8a5536, hair: 0x140e0a, eyes: 0x5a3a20, tabard: 0x9a7f5e, tunic: 0xd8ccb0 }, build: { child: true, head: 1.06, bulk: 0.88, shoulders: 0.88 } }, { scale: 0.72 }),
   'ROOK': { kind: 'hero', as: 'mando', bare: true, look: ROOK_LOOK, scale: 0.62 },   // (a flight suit, no plate and no helmet yet: data/foundling.js)
   'RIN': { kind: 'hero', as: 'mando', bare: true, look: RIN_LOOKS[1], scale: 0.8 },   // (the codex's figure; in the field and the hub, by stage: allies/apprentice.js)
   'OSSIK VANE': civ({ parts: { hair: 'short', beard: 'goatee' }, palette: { skin: 0xc58c64, hair: 0x85817c, robe: 0x4a3a2a, tabard: 0x7a5c3e, tunic: 0x6e6a66 }, build: { bulk: 1.08 } }),

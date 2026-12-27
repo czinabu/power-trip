@@ -167,6 +167,7 @@ export const MISSIONS = {
         say: { jedi: 'The younglings are coming out for the transport. Walk them to the ramp, and nothing reaches them until they are aboard.',
                mando: 'The foundlings are coming out for the transport. Walk them to the ramp and keep them covered till it lifts. This is the Way.' },
         task: { jedi: 'Guard the younglings to the ramp', mando: 'Guard the foundlings to the ramp' },
+        tavi: 'ramp',   // (the last one in the line: data/tavi-meet.js, the Jedi's story only)
         at: [0, 9], r: 6, time: 26, awayRate: 0.5,
         evacuees: { count: 16, spacing: 1.2, speed: 2.8, name: { jedi: 'YOUNGLINGS', mando: 'FOUNDLINGS' },
                     path: [...REFUGE_SPOTS.path, ...REFUGE_SPOTS.ramp] },

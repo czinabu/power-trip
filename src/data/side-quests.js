@@ -28,6 +28,7 @@
 //   legs      (a chase) how many of the source's pursuit legs its route keeps
 //   escort / quarry (optional) replace the source mission's own (who you walk, who you chase)
 //   post      a VETERAN side mission (the post-game): it waits for the hero's campaign to be beaten, as NEW GAME+ does
+//   also      a second chapter it waits for (Act II is played in either order)
 //   needs     the slug of the side mission that has to be won first · then: the one this leads straight into (game/next-up.js offers it)
 //   muts      the mutators it always runs with (data/ngplus.js NG_MUTATORS), shown on its card
 //   sig       [n, twist] a signature twist from the deck (data/twist-deck.js) laid on its n-th objective, shown on its card
@@ -66,12 +67,12 @@ export const SIDE_QUESTS = [
       options: [ { key: 'go', side: 'light', label: 'LET THEM GO', line: 'They leave the forest with what they carry, and the shrine keeps its peace.' },
                  { key: 'example', side: 'dark', label: 'MAKE AN EXAMPLE', line: 'Nobody hunts near this shrine again. Everyone will know why.' } ] } },
 
-  { slug: 'ledger-child', title: 'A NAME IN THE LEDGER', place: 'THE PENS ON TESSARIL', threat: 3, rank: 0, after: 'trial-knight', from: 'pens',   // (a Knight takes a Padawan: TRIAL OF GENERAL KAST knights you)
-    blurb: 'slip in through three prison yards, and bring a child from the Ledger back out',
-    ask: 'One name in the Ledger was never brought out: Tavi, eight years old, in the last cell block on Tessaril. The Inquisitors moved the child behind a second wall after the breakout. Bring Tavi home.',
+  { slug: 'ledger-child', title: 'A NAME IN THE LEDGER', place: 'THE PENS ON TESSARIL', threat: 3, rank: 0, after: 'trial-knight', also: 'trial-acrobat', from: 'pens',   // (a Knight takes a Padawan: TRIAL OF GENERAL KAST knights you)
+    blurb: 'slip in through three prison yards, and bring Tavi back out',
+    ask: 'Tavi is still on Tessaril: eight years old, behind the second wall, where you heard them through the pipe. You said you would come back. Their ships have gone, and the guard is thin tonight. Go and get Tavi.',
     start: AT.ledger.start,
     take: [
-      { kind: 'infiltrate', title: 'REACH TAVI\'S CELL', markName: 'LOCK', markDone: 'OPEN', doneLine: 'THE CELL IS OPEN', doneSub: 'Tavi is coming out.',
+      { kind: 'infiltrate', tavi: 'cell', title: 'REACH TAVI\'S CELL', markName: 'LOCK', markDone: 'OPEN', doneLine: 'THE CELL IS OPEN', doneSub: 'Tavi is inside.',
         quiet: ['THE CELL IS OPEN', 'Nobody on Tessaril knows you are here.'],
         marks: [{ at: AT.ledger.lock }, { at: AT.ledger.cell }], time: 3.5, r: 2.2,
         guards: [ { type: 'blaster', path: [[-18, 22.5], [3, 17.2]], pause: 2 },
@@ -86,7 +87,7 @@ export const SIDE_QUESTS = [
         say: all('Two walls, and the gates are at opposite ends. The lock is at the far end of the row, and the cell is at the back of the last yard. They have not seen you yet.'),
         task: all('Open the row\'s lock, then Tavi\'s cell, without being seen') },
       { i: 2, title: 'WALK TAVI OUT', start: [8, -24.5, 0], doneLine: 'TAVI IS OUT', doneSub: 'Across the pad and running for the ship.', time: 46, at: [8, -26.5],
-        evacuees: { kind: 'youngling', count: 1, spacing: 1.5, speed: 3.2, ramp: false, verb: 'OUT', name: all('TAVI'), path: AT.ledger.out },
+        evacuees: { kind: 'youngling', who: 'tavi', count: 1, spacing: 1.5, speed: 3.2, ramp: false, verb: 'OUT', name: all('TAVI'), path: AT.ledger.out },
         from: [-Math.PI, Math.PI], every: [7, 10], cap: 7,
         say: all('Tavi is out of the cell, and the whole prison is awake. The way out is the way you came in. Stay with the child, every step of it.'),
         task: all('Guard Tavi out through all three yards') },

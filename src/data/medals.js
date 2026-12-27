@@ -158,7 +158,7 @@ export const PAR = {
 const len = (pts) => { let n = 0; for (let i = 1; i < (pts || []).length; i++) n += Math.hypot(pts[i][0] - pts[i-1][0], pts[i][1] - pts[i-1][1]); return n; };
 // how much wider than laid out its map is built (world/spread.js): its paths are that much longer
 function spreadOf(def){
-  const lv = def.level || {}, at = SPREAD[lv.layout];
+  const lv = def.level || {}, at = lv.cut ? 0 : SPREAD[lv.layout];   // (a call for aid's own plan is built as it's drawn: data/recuts.js)
   return at ? Math.max(1, Math.max(lv.arena || at, GROW[lv.layout] || 0) / at) : 1;
 }
 function objCost(o, def, S){

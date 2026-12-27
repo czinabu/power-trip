@@ -1,0 +1,57 @@
+// POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
+// THE CALLS FOR AID'S OWN PLANS. A call for aid (data/side-quests.js) goes back to a world a story mission already fought
+// on, so it gets that world laid out afresh: the same place, sky, colours, sound and foes, on ground built for what THIS call
+// asks. The story mission's own map is untouched. `level.cut` names the plan, and `level.layout` stays the world's, so
+// everything keyed by layout (looks, sound, prizes, wildlife) comes along; what is keyed by WHERE things stand does not.
+//
+//   arena    metres across. A plan is built as drawn: it is never spread for co-op (its stairs and bridges have to meet)
+//   ground   paths painted on the floor over the world's own (data/worlds.js `ground`): streets in half-widths (−1…1), width in
+//            metres last; plaza { at: metres, r, colours }
+//   cover    (optional) { style, hole, max } fills bare floor as data/map-rules.js COVER_FILL does. Left out: only what the plan draws
+//   perches  false: no perch towers put up by rule
+// The builder of each: world/arenas/recuts/<slug>.js. Every place its mission uses is in CUT_SPOTS, read by both.
+// How to add one: docs/level-design.md, "Fresh maps for the calls for aid".
+
+export const CUT_SPOTS = {
+  // a hill of three stone terraces in the cedars, the shrine on top (4.05), three fires in the woods below
+  shrine: { hill: [0, 4], half: [15, 10.5, 6.5], tops: [1.35, 2.7, 4.05], fires: [[-24, -20], [24, -16], [0, 28]], start: [0, -20, Math.PI] },
+  // three yards with the walls between them open at opposite ends: in by a zigzag, and out by it with a child
+  ledger: { start: [17, 32, Math.PI], pad: [16, 27], walls: [14, -8], lock: [-31.5, 3], cell: [8, -27.2], stacks: [[-26, -32], [-9, -32], [8, -32], [25, -32]],
+            out: [[8, -26.5], [-12, -22.5], [-25, -18], [-25, 2.5], [25, 2.5], [25, 19], [18, 24]] },
+  // a dry riverbed cut 2.7 m into the plain, a homestead where it widens, the landing field at its end
+  droid: { bed: [[-26, -47], [-26, -26], [-4, -18], [4, 0], [18, 14], [18, 30], [-6, 37]], home: [4, 0], homeR: 13.5, field: [-11, 36], fieldR: 11.5, top: 2.7,
+           walk: [[[-26, -40], [-26, -26], [-5, -18.5], [0, -9]], [[9, 3], [18, 14], [18, 29], [2, 34], [-9, 36]]], start: [-26, -45, 0] },
+  // a market town in a spiral: once round the outside, once round the inside, and into the well square
+  thief: { start: [-35, -35, Math.PI / 2], line: [[-23, -35], [-4, -35], [-1, -35, 'leap'], [35, -35], [35, -3], [35, 0, 'leap'], [35, 35], [4, 35], [1, 35, 'leap'], [-35, 35], [-35, -14], [-2, -14], [1, -14, 'leap'], [16, -14], [16, 14], [6, 12], [0, 6]],
+           corners: [[22, 30, -30, -22], [22, 30, 22, 30], [-30, -22, 22, 30]], square: [0, 5] },
+  // dry decks (0.9) over a drowned hall, joined by causeways
+  holocron: { top: 0.9, start: [0, -31, 0], pad: [0, -26], stacks: [[-26, 2], [26, 2], [0, 25]] },
+  // a graveyard: rows of tombs, three sealed crypts, an open ring of pillars in the middle
+  knight: { start: [0, 25, Math.PI], ring: [0, -2], ringR: 9.5, seals: [[-21, 5], [21, -5.4], [-5, -22]] },
+  // one winding gorge in the ice with three trenches across it
+  trench: { gorge: [[2, -54], [-12, -30], [14, -6], [-10, 18], [2, 38], [2, 54]], half: 11, start: [4, -6, Math.PI], holds: [[2, -15], [2, 7], [-2, 33]], lines: [-20, 2, 27] },
+  // islands in the lava: three banks and two burning rivers, bridges between
+  forge: { start: [0, 29, Math.PI], rivers: [-11, 11], feeds: [[-21, 1], [21, -1], [0, -25]], stands: [[0, -23], [15, 0], [0, 23]] },
+  // down the inside of a broken warship: a spine under its ribs, holds torn open either side
+  toll: { start: [0, 42, Math.PI], cores: [[-32, 23], [32, 4], [-32, -13], [31, -31]], walk: [[[0, -42], [0, -30], [-4, -20], [4, -8], [2, 2]], [[2, 2], [-4, 12], [0, 24], [0, 38]]] },
+};
+const S = CUT_SPOTS;
+const px = (v, half) => +(v / half).toFixed(3);
+const path = (pts, half, w) => [...pts.map(p => [px(p[0], half), px(p[1], half)]), w];
+
+export const RECUTS = {
+  'forest-shrine': { arena: 72, perches: false,
+    ground: { streets: [path([[0, -32], [0, -13]], 36, 4.4), path([[0, -20], [-13, -22], [-24, -20]], 36, 2.4), path([[0, -20], [13, -20], [24, -16]], 36, 2.4),
+                        path([[-24, -20], [-26, 4], [-18, 4]], 36, 2.2), path([[24, -16], [26, 4], [18, 4]], 36, 2.2), path([[-26, 4], [-16, 25], [0, 28], [16, 25], [26, 4]], 36, 2.2)] } },
+  'ledger-child': { arena: 72, perches: false, ground: { streets: [path(S.ledger.out, 36, 4)] } },
+  'temple-droid': { arena: 96, perches: false, ground: { streets: [path(S.droid.bed, 48, 6)] } },
+  'relic-thief': { arena: 84, perches: false, ground: { streets: [path(S.thief.line, 42, 5)] } },
+  'drowned-holocron': { arena: 76, perches: false, ground: {} },
+  'grave-knight': { arena: 60, perches: false,
+    ground: { streets: [path([[0, 27], [0, 9]], 30, 4), path([[-21, 8], [-8, 0]], 30, 2.4), path([[21, -8], [8, -4]], 30, 2.4), path([[-5, -26], [-3, -11]], 30, 2.4)],
+              plaza: { at: S.knight.ring, r: 8.6, stone: 0x5a5464, stone2: 0x46404e, tile: 0x4a3a78, tile2: 0x3a3644 } } },
+  'long-trench': { arena: 108, perches: false, ground: { streets: [path(S.trench.gorge, 54, 5)] } },
+  'forge-rekindled': { arena: 72, perches: false, ground: {} },
+  'wreckers-toll': { arena: 96, perches: false, ground: { streets: [path([...S.toll.walk[0], ...S.toll.walk[1].slice(1)], 48, 5)] } },
+};
+export const recutOf = L => (L && L.cut && RECUTS[L.cut]) || {};

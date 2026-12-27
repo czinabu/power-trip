@@ -38,7 +38,9 @@ import { HUBS, hubOf } from '../data/hub.js';
 import { SIDE_BY_ID } from '../data/side-quests.js';
 import { chapterOrder } from '../data/campaign.js';
 import { RIN_LOOKS } from '../data/foundling.js';   // (a foundling's plate comes a piece at a time)
-import { apprenticeOf, saveProfile, rankIndex, sideWon, leanOf, onRankGain, track } from '../game/profile.js';
+import { isBeast } from '../data/beasts.js';
+import { soothe } from '../beasts/wilds.js';
+import { zoneMemo, apprenticeOf, saveProfile, rankIndex, sideWon, leanOf, onRankGain, track } from '../game/profile.js';
 import { heroCleared, chapterLock, sideLock } from '../game/zone-gate.js';
 import { payOpened } from '../game/payoff.js';
 import { upToast } from '../game/upgrades.js';
@@ -339,9 +341,19 @@ function takeForm(a){
   const { dmg, every, deflect, reach } = roleFor('jedi');
   Object.assign(a.role, { dmg, every, deflect, reach });
 }
+// LEARNED IN THE MEADOW (game/valley.js): once you have calmed the wild greathorn, your Padawan calms beasts too, one every so often.
+// Never one that a quest means you to choose about
+function calms(a, dt){
+  if ((A.calmT = (A.calmT ?? 4) - dt) > 0) return;
+  A.calmT = 1; if (!(zoneMemo('tython', 'jedi').deeds || {})['meadow:calmed'] || a.cutT > 0) return;
+  const p = a.group.position, e = enemies.find(o => isBeast(o) && !o.dead && o.riled && !o.zq && !(o.sootheT > G.gt) && Math.hypot(o.group.position.x - p.x, o.group.position.z - p.z) < APPRENTICES.jedi.calm.r);
+  if (!e) return;
+  soothe(e); heroCast(a, 'pull'); A.calmT = APPRENTICES.jedi.calm.cd; A.calmed = (A.calmed || 0) + 1;
+}
 function padawan(a, dt){
   const P = a.hb && a.hb.S.state;
   if (choosePadawanForm(a, dt, a.cutT > 0 || (P && (P.atkT > 0 || P.flip || a.hb.air > 0)))) takeForm(a);
+  calms(a, dt);
   if ((A.powT -= dt) > 0) return;
   const stg = apprenticeStage('jedi'), pws = jediPowers(stg);
   if (!pws.length || a.cutT > 0 || !enemies.some(e => !e.dead)){ A.powT = 1; return; }

@@ -341,6 +341,36 @@ It is then in `GAME.mapLevels()`, so these cover it by its slug:
     MAPS=<slug> npm run smoke:collision
     HERO=maps npm run smoke:routes
 
+## The valley outside the temple (`data/zones.js` ZONES.tython, `game/valley.js`)
+
+![The stair, the Young Grove, the herd below the temple, the ridge under its storm](screenshots/tython-valley.jpg)
+
+The third open zone is walked into. The Jedi temple's landing wing has a way `out` (`data/hub.js`): under its arch and the zone
+starts (`game/hub.js` setWayOut), at the top of the stair. The zone's `door` is the other end: alone and at home, walking into it
+goes straight back to the landing platform; a party, or another hero, gets the way home's panel. The other two heroes reach it from
+their mode table after THE GATE WAKES. In co-op the host leads, as out of any hub.
+
+The rule for anything put out there: **it leaves something changed that you can see.** No kill counts, nothing to collect, no
+patrols of the Empire's (the temple is hidden).
+
+- **The ground**: `world/zones/tython-plan.js` (what stands where), `tython-kit.js` (what is solid), `tython-look.js` (the drawing).
+- **The words and places**: `data/zone-tython.js`.
+- **The Young Grove**: `grove.trees`. Each has `for` (heroes), `when` (a key of HOME in `game/valley.js`, read off the hero's
+  profile) and `folk` (who stands there until you help). Someone new comes home in a later story: add a row and, if needed, a key.
+- **Howling Ridge**: an ordinary quest. While it isn't done, a Force storm hangs over burnt ground and packs roam (`quiet` names the
+  quest that ends them); after it the storm lifts and `children` come out.
+- **Greathorn Meadow**: a quest step of kind `wild`, which can end two ways (`doneBy`). The beast is `gentle`: a squad or a
+  Padawan does a fifth of the damage, so they don't choose for you. The ending is kept in the profile's `zones.tython.deeds` as
+  `meadow:calmed` or `meadow:killed`. Calmed, the herd lives by the stair and the Padawan calms beasts (`allies/apprentice.js` calms).
+- **Kept free**: the First Forge (north-east) and a flat yard by the stair (`YARD`).
+
+**From Star Wars**: the Tho Yor over its tower, the pyramid ships that brought the first Jedi; the seeing stone in its ring; the moons
+Ashla and Bogan; storms where the Force is out of balance; a ridge burnt black; greathorns as kin to the uxibeasts.
+
+**Co-op**: the quests are the party's, the valley is each player's own (their grove, their herd, their storm, from their profile).
+
+Tests: `smoke:valley` (PARTS=door,grove,ridge,meadow,padawan · HEROES=…), `smoke:coop-valley`.
+
 ## Bounty hunts in the open zones (`game/bounty.js`, `data/bounties.js`)
 
 A reason to cross the big maps: somebody is hiding in them. One hunt is about four to six minutes.

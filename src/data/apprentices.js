@@ -42,6 +42,7 @@ export const APPRENTICES = {
     waiting: 'Tavi is waiting for you in the training wing of the hidden temple. Take them on, and they fight beside you.',
     take: 'TAKE TAVI AS YOUR PADAWAN', takeLine: 'Tavi fights beside you in solo play, in one of your squad\'s places, and learns what you learn. T calls them onto a boss\'s flank',
     blurb: 'Tavi, eight years old and the last name on the Ledger, followed you home from Tessaril.',
+    calm: { r: 14, cd: 16 },   // m, s: the beasts Tavi calms, once you have shown how (allies/apprentice.js calms)
     cap: [1, 2, 3, 3],   // by your Order rank: Padawan, Knight, Master, Grand Master
     stages: [
       { nm: 'YOUNGLING', xp: 0, line: 'Tavi trains with a practice blade. It stings. It doesn\'t cut much.',

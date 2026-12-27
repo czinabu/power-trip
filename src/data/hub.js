@@ -58,9 +58,10 @@ const TEMPLE_WINGS = {
   // data/zones.js), once the story has opened it (game/zone-gate.js)
   landing: {
     name: 'THE LANDING PLATFORM', short: 'LANDING',
-    blurb: 'A terrace past the council chamber where the pilgrim shuttles set down. One still runs to the old city of Jedha.',
+    blurb: 'A terrace past the council chamber where the pilgrim shuttles set down. One still runs to the old city of Jedha, and a stair at the far end goes down into the valley.',
     level: { name: 'THE HIDDEN TEMPLE — THE LANDING PLATFORM', sub: 'The Dawnreach on its pad, ready for anywhere in the galaxy.', arena: 64, layout: 'tyLanding', waves: [], hazards: {} },
     doors: { s: 'council' },
+    out: { side: 'n', zone: 'tython', short: 'THE VALLEY' },   // a way out on foot: through its arch and down the stair (data/zones.js `door` is the other end)
     spawn: [0, 20, Math.PI],
     stations: [
       { id: 'shuttle', x: 0, z: 2, name: 'THE DAWNREACH', act: 'shuttle', r: 4 },

@@ -13,7 +13,7 @@ import path from 'path';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const url = pathToFileURL(path.join(root, 'dist/index.html')).href + '?peerhost=127.0.0.1&peerport=9019';
 const server = PeerServer({ port: 9019, host: '127.0.0.1', path: '/' });
-const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
 const errors = [];
 const poll = { timeout: 120000, polling: 250 };   // on a timer (only one page is in the foreground), and long: on a slow runner two to four browsers run the sim at a fraction of real time
 
@@ -53,6 +53,8 @@ try {
   // the Jedi's story opens on its prologue, a one-on-one sparring duel: go on to chapter 1, the siege's waves
   await host.evaluate(() => GAME.startChapter(1)); await begin(host);
   await host.evaluate(() => GAME.squad.clearSquad());   // (Master Vael fights on the steps beside the host: only the foes' sync is tested here, so he doesn't thin the wave out first)
+  // (nobody plays the host while the guest comes in, and its first foes can end the run before the guest is there)
+  await host.evaluate(() => { setInterval(() => { if (GAME.G.mode === 'play' && !GAME.player.downed) GAME.player.hp = 9999; }, 100); });
   // the guest sees the run and joins it
   await guest.waitForFunction(() => document.getElementById('coopjoinrun').style.display !== 'none', null, poll);
   await guest.click('#coopclose'); await guest.$eval('#hero-mando', el => el.click());

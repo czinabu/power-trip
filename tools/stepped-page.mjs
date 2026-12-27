@@ -33,7 +33,7 @@ export async function steppedPage(browser, hero, errors, before){   // (before: 
     const { G, gfx } = GAME;
     const comp = gfx.composer, r = gfx.renderer, real = [comp.render.bind(comp), r.render];
     const off = () => { comp.render = () => {}; r.render = () => {}; };
-    window.__drawn = (fn) => { [comp.render, r.render] = real; try { return fn(); } finally { off(); } };   // (a frame or two really drawn, for what has to be seen)
+    window.__drawn = (fn) => { [comp.render, r.render] = real; window.__drawAll = 1; try { return fn(); } finally { window.__drawAll = 0; off(); } };   // (a frame or two really drawn, for what has to be seen. __drawAll: every one of them, tools/smoke/draw-less.mjs)
     off();
     G.hero = h; GAME.setHero(h); GAME.setSandboxMap('room'); GAME.startSandbox(); G.mode = 'play'; G.paused = false;
   }, hero);

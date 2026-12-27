@@ -38,7 +38,9 @@ for (const hero of (process.env.HEROES || 'jedi,mando,trooper').split(',')){
     await page.evaluate(() => { for (const s of ['#goText', '#trainNo', '#forms [data-go]']){ const x = document.querySelector(s); if (x && x.offsetParent) x.click(); } });
     await page.waitForTimeout(500);
   }
-  await page.waitForTimeout(3000);
+  // (three seconds of the GAME: in three of the clock's a slow machine had hardly set the hero down, and then nobody walked anywhere)
+  await page.evaluate(() => { GAME.gfx.composer.render = () => {}; window.__from = GAME.G.gt; });
+  await page.waitForFunction(() => GAME.G.gt - __from > 3, null, { timeout: 120000, polling: 100 });
   await page.evaluate(() => __hold());
   await page.waitForTimeout(600);
 

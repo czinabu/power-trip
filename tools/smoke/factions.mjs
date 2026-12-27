@@ -147,7 +147,8 @@ const install = () => {
       for (let r = 0; r < GAME.ENDLESS_ARENAS.length; r++){ if (r){ G.endlessWave = r * 5; GAME.startEndlessWave(); } need(until(() => ranks().length >= 1, 1800), 'arena ' + r + ': nobody came'); const w = ways(); need(w.length === 1, 'arena ' + r + ' sends ' + w); got.push(w[0]); T.clear(); G.spawnQueue.length = 0; step(30); }
       need(new Set(got).size === 5 && got[0] === 'empire', 'the arenas send ' + got); note(got.join(', ')); GAME.setSandboxMap('room'); GAME.startSandbox(); G.mode = 'play'; step(30);
     },
-    codex(){ const met = JSON.parse(localStorage.getItem('sw_codex') || '{}'); for (const k of ['empire', 'choir']) need(met['side-' + k], 'no page on ' + k + ' after meeting them'); note(Object.keys(met).filter(k => k.startsWith('side-')).join(' ')); },
+    // (met here: the checks are shared out between two games, and this one may not have come across them)
+    codex(){ GAME.setSandboxMap('room'); GAME.startSandbox(); G.mode = 'play'; step(10); clear(); GAME.spawnEnemy('grunt', P().clone()); step(5); bring('choir', ['grunt'], [[0, 8]]); clear(); const met = JSON.parse(localStorage.getItem('sw_codex') || '{}'); for (const k of ['empire', 'choir']) need(met['side-' + k], 'no page on ' + k + ' after meeting them'); note(Object.keys(met).filter(k => k.startsWith('side-')).join(' ')); },
   };
   const all = { ...window.CHECKS };
   window.runCheck = (name, arg) => { T.notes.length = 0; T.tough = true; try { (all[name] || window.MODES[name])(arg); if (all[name]) clear(); return { ok: true, say: T.notes.join(' · ') }; } catch(e){ T.tough = true; return { ok: false, say: (e.message || e) + '   (' + [...T.notes, live().map(x => x.type + ':' + (x.wm || '-') + '/' + x.state).join(' ')].join(' · ') + ')' }; } };

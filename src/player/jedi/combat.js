@@ -21,7 +21,8 @@ import { spawnHitSpark, spawnGroundShock } from '../../fx/vfx.js';
 import { inkSprite, sparks, clashFlash, clashSparks } from '../../fx/ink.js';
 import { scorchGround } from '../../fx/scorch.js';
 import { DUEL, PERFECT as DUEL_PERFECT } from '../../data/duel.js';
-import { cutLine, duelDefend, isGuarding, guardImpact, rallyParry, baitGuards, canBait, skilled, perfectStrike } from '../../enemies/duel.js';
+import { SIM_WATCH } from '../../game/sim-watch.js';
+import { cutLine, duelDefend, isGuarding, guardImpact, cutPast, baitGuards, canBait, skilled, perfectStrike } from '../../enemies/duel.js';
 import { FEINT } from '../../data/duel-guard.js';
 import { bodyRadius } from './bladehit.js';
 import { bounceOff, contactPoint } from './clash.js';
@@ -364,6 +365,15 @@ export function cancelSwing(feint){
    through this frame, and only those are struck. An empty list is the swing's once-per-cut pass at the strike point
    (the arc flash) with nothing hit. With no list at all (no blade in hand) it falls back to
    striking everything in the swing's arc and radius. */
+/* A GUARD HAS TURNED THIS CUT (jedi/clash.js, where the blades met): what your cut still does to it. A turned swing pays a
+   little Force. `f`: the way you face (null: only that) */
+export function guardTurned(e, sw, f){
+  earnSwing(sw, false);
+  if (!f || !sw) return;
+  if (sw.step === 2 && sw.perfect) addPosture(e, DUEL.posture.finisher * (PERFECT.posture - 1), f.x, f.z);   // a perfect finisher strains the guard that turns it
+  // DJEM SO — THE SUNDERING OVERHEAD: a heavy overhead (W, held) caught on a guard still caves in most of it
+  if (stance().sunder && sw.heavy && sw.dir === 'forward' && e.dp && !e.dp.brace) addPosture(e, e.dp.posture * stance().sunder, f.x, f.z);
+}
 // a blade's blow: where it met the foe (bladehit.js), and the cap on how far it throws it (data/config.js saberShove)
 export const bladeOpts = (at) => Object.assign({ shove: CFG.player.saberShove.max, blade: true }, at);
 const FINISHER_FLOOR = 27;   // over the 26 a blow needs to floor a brute (enemies/damage.js)
@@ -463,18 +473,16 @@ export function applySwingDamage(step, only){
       }
       // a duellist's guard may turn it (a riposte, the answer to a parry, always lands)
       // (a guard the blade already met on the way in has had its say: player/jedi/clash.js)
-      if (riposte && !sw0.stomp && rallyParry(e, sw0, sw0 && sw0.hitAt && sw0.hitAt.get(e) && sw0.hitAt.get(e).at)){
-        turned++; if (!blocker){ blocker = e; blockAt = sw0.hitAt && sw0.hitAt.get(e) && sw0.hitAt.get(e).at; } return false;
-      }
       // (a SKILLED BLADE meets even a riposte: its guard gets there late, at a heavy cost to it. data/duel.js PERFECT)
       if ((!riposte || skilled(e)) && !back && mom !== 'overflip'){
         const pre = sw0 && sw0.duel && sw0.duel.get(e);
+        // the blade is at its body, and never met its weapon on the way (jedi/clash.js): nothing turns it (enemies/meet.js)
+        const unmet = !!(only && only.length && !sw0.finBeat && !sw0.stomp);
         const at = pre === undefined && only && only.length ? contactPoint(e) : undefined;
-        const dres = pre !== undefined ? pre : duelDefend(e, line, riposte ? 'riposte' : finisher ? 'finisher' : 'cut', G.stance === 'djemso' || isDark, at);
+        const was = e.state, dres = pre !== undefined ? pre : duelDefend(e, line, riposte ? 'riposte' : finisher ? 'finisher' : 'cut', G.stance === 'djemso' || isDark, at, unmet);
+        if (SIM_WATCH.guard && pre === undefined && e.dp) SIM_WATCH.guard(e, dres, was, false);
         if (dres === 'block' || dres === 'dodge'){
-          if (dres === 'block' && perfect) addPosture(e, DUEL.posture.finisher * (PERFECT.posture - 1), f.x, f.z);   // a perfect finisher strains the guard that turns it
-          // DJEM SO — THE SUNDERING OVERHEAD: a heavy overhead (W, held) caught on a guard still caves in most of it
-          if (dres === 'block' && st.sunder && sw0 && sw0.heavy && sw0.dir === 'forward' && e.dp && !e.dp.brace) addPosture(e, e.dp.posture * st.sunder, f.x, f.z);
+          if (dres === 'block' && pre === undefined) guardTurned(e, sw0, f);   // (one that met its blade has paid this already: jedi/clash.js)
           // DJEM SO — THE FORWARD STOMP on a skilled blade: the guard that turns it loses half of itself (data/duel.js PERFECT.lock)
           if (dres === 'block' && riposte && sw0.stomp && e.dp && !e.net) addPosture(e, e.dp.posture * DUEL_PERFECT.lock, f.x, f.z);
           turned++; if (dres === 'block' && !blocker){ blocker = e; blockAt = at; } return false;
@@ -507,9 +515,9 @@ export function applySwingDamage(step, only){
       // the blade leaves its mark: a burnt cut where it crossed, and a killing blow may take the sword arm (enemies/scars.js)
       scarBody(e.group, f, sw0 && sw0.dir, finisher || G.stance === 'djemso' || isDark, sw0 && sw0.hitAt && sw0.hitAt.get(e));
       if (e.dead) severLimbs(e, f, finisher ? 0.8 : G.stance === 'djemso' || isDark ? 0.55 : 0.35, sw0 && sw0.hitAt && sw0.hitAt.get(e));
-      if (!riposte && !e.dead) interruptEnemy(e, f, finisher || st.form === 'djemso' || isDark);   // striking first beats a wind-up
+      if (!riposte && !e.dead && !cutPast(e)) interruptEnemy(e, f, finisher || st.form === 'djemso' || isDark);   // striking first beats a wind-up
       if (mom === 'slide' && !riposte && !e.dead) staggerEnemy(e, f.x, f.z);   // a SLIDE CUT sweeps the legs out
-      if (riposte && !e.dead) staggerEnemy(e, f.x, f.z, sw0.stomp && e.dp ? 'GUARD BROKEN' : undefined);   // a RIPOSTE floors what it answers — a true counter, wide open after
+      if (riposte && !e.dead && (sw0.stomp || !cutPast(e))) staggerEnemy(e, f.x, f.z, sw0.stomp && e.dp ? 'GUARD BROKEN' : undefined);   // a RIPOSTE floors what it answers — a true counter, wide open after
       if (riposte && sw0.stomp && e.dp && !e.dead){ e.posture = 0; e.st += 0.3; }   // (the Forward Stomp breaks the guard: it stays open a touch longer)
       // MAKASHI — BIND AND DISARM: the riposte off a bound blade takes it out of the duellist's hand (enemies/disarm.js)
       if (riposte && st.bind && !e.dead && disarmBlade(e, f.x, f.z, st.bind)) tutEvent('disarm');
@@ -617,7 +625,8 @@ export function applyOffBladeHit(only){
     if ((!sw0.riposte || skilled(e)) && !sw0.back){
       const n = e.rhyN, a = e.rhyAt;
       const at = sw0.offAt && sw0.offAt.get(e);
-      const dres = duelDefend(e, line, sw0.riposte ? 'riposte' : finisher ? 'finisher' : 'cut', false, at && at.at);
+      const pre = sw0.offMet && sw0.offMet.get(e);   // (its weapon met this blade, and didn't hold: jedi/clash.js meetOff)
+      const dres = pre !== undefined ? pre : duelDefend(e, line, sw0.riposte ? 'riposte' : finisher ? 'finisher' : 'cut', false, at && at.at, true);
       if (e.rhyN !== undefined){ e.rhyN = n; e.rhyAt = a; }   // (not part of a mash: see above)
       if (dres === 'block' || dres === 'dodge'){ turned++; if (!blocker) blocker = e; continue; }
     }
@@ -625,7 +634,7 @@ export function applyOffBladeHit(only){
     damageEnemy(e, perfectStrike(e, dmg * (e.t.heavy ? st.heavyDmg : 1) * edgeMul(e), f.x, f.z), f.clone(), knock, false, false, bladeOpts(at));
     scarBody(e.group, f, sw0.dir === 'left' ? 'right' : sw0.dir === 'right' ? 'left' : sw0.dir, false, at);
     if (e.dead) severLimbs(e, f, 0.35, at);
-    else interruptEnemy(e, f, false);   // the second blade gets inside the wind-up
+    else if (!cutPast(e)) interruptEnemy(e, f, false);   // the second blade gets inside the wind-up
     hits++;
   }
   if (hits){ G.shake = Math.max(G.shake, 0.15); tutEvent('offBlade'); }

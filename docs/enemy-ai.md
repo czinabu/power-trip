@@ -89,6 +89,12 @@ frame per living duellist.
   and Sith acolytes also show a pale arc on that side. A cut on the covered line is turned at the profile's `block`
   chance, other lines at a fraction of it (`DUEL.offLine`). The line a cut comes in on is where its swing starts
   (`cutLine()`): D starts on the left, A on the right, W and finishers come down high.
+- **Meeting your blade** (`src/enemies/meet.js`, times in `DUEL.meet`): a block is two blades crossing, for every foe with
+  a guard and in every mode. A foe that means to turn a cut waits for it on that side while your blade is chambered, then
+  goes for the blade itself. `meetBlades` (`src/player/jedi/clash.js`) is the only place a saber cut is blocked. A cut that
+  reaches the body without crossing the weapon lands (`CUT THROUGH`: a small wound on a skilled blade, which can still
+  answer). A foe that slips a cut leaves as it comes loose. Stomps, finishers and the Mandalorian's fists keep the
+  older rule, decided on contact.
 - **Reading you:** the same line twice in a row and the guard locks onto it (amber arc, `READ YOU`) until you change it.
 - **Posture:** each turned blow adds strain (more for finishers and Djem So, a lot for a kick or a jet charge). Past the
   profile's `posture` the guard breaks: the foe staggers, wide open. Posture drains back when left alone.
@@ -97,7 +103,7 @@ frame per living duellist.
   (`LATE BLOCK`: a small wound, then a short rest before the next). The odds climb until the guard breaks. Varied cuts
   tire it, the same cut barely does. Your form's weight times the form counter sets the rate, kept inside `TIRE.rate`;
   its family sets what goes first (speed: footwork, guard: holds longest, power: slow answers). The strain bar turns
-  orange when cuts can slip in. A cut into its attack is still beaten aside, for a little strain.
+  orange when cuts can slip in. A cut into its wind-up is beaten aside for a little strain, if its blade gets there.
 - **Your guard tires too**, more gently (`TIRE_YOURS` in the same file, `src/player/jedi/guard-tire.js`): every duellist's
   blow on a guard you hold adds to `player.guardTire`, by your form's family and the form counter. Tired, the guard sets
   off later and turns slower, so the late cuts of a string can find it on the `WRONG SIDE`, and a blow costs more breath.

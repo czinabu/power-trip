@@ -89,7 +89,7 @@ function buildModel(E, k){
   } else if (E.kind === 'boss') g = castPreview(E.boss === 'sith' ? 'DARTH VEXIS' : E.boss === 'gate' ? 'DARTH KHAREL' : E.boss === 'trooper' ? 'THE MARSHAL AT THE SPIRE' : 'THE IRON MAGISTRATE') || buildBoss(E.boss);   // (each is a foe's body in his own armour: data/cast.js)
   else if (E.kind === 'squad'){
     const d = E.def;
-    g = buildEnemyMesh({ model: d.model, color: d.color, eye: d.eye, cloth: d.cloth, scale: d.scale || 1, ranged: d.role !== 'jedi', weapon: d.weapon, look: d.look }, { seed: 5, wear: 0.15 });
+    g = d.figure ? castPreview(d.figure) : buildEnemyMesh({ model: d.model, color: d.color, eye: d.eye, cloth: d.cloth, scale: d.scale || 1, ranged: d.role !== 'jedi', weapon: d.weapon, look: d.look }, { seed: 5, wear: 0.15 });
     if (d.look && g.userData.bladeGlow) g.userData.bladeGlow.material.color.setHex(0x3aff8c);
   } else if (E.kind === 'cast') g = castPreview(E.name);
   else if (E.kind === 'find') g = findModel(E);   // (as it stands on the map: world/find-props.js)

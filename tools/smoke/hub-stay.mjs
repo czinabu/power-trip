@@ -5,6 +5,7 @@
 //   · the council's EVERY MODE and the title screen's way back to the hub: the same spot;
 //   · pause, MAIN MENU, then the hub tile again: the same spot;
 //   · the pause screen, and a page over the hub (the codex): never moved;
+//   · the hub's map opens, and each place on it tells what it is under the pointer;
 //   · a wing picked on the map, and the ship boarded: their own arrival, never the spot left before.
 //   npm run build && npm run smoke:hub-stay   (HEROES=jedi,mando,trooper)
 
@@ -75,6 +76,20 @@ for (const hero of HEROES){
       await frames(0.5);
       const now = await pose();
       check(same(at, now), `${hero}: back where you stood after the customizer: ${fmt(at)} → ${fmt(now)}`);
+    }
+
+    // the map: it opens, and pointing at each place names it
+    await go(await wingWith('travel'));
+    at = await atStation('travel');
+    check(!!at, `${hero}: the hub's map opens`);
+    if (at){
+      const places = await page.evaluate(() => [...document.querySelectorAll('#hubpanel .hm-wing')].map(t => {
+        t.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+        return [GAME.hub.wings[t.dataset.w].name, (document.querySelector('#hubpanel .hm-info b') || {}).textContent];
+      }));
+      check(places.length > 1 && places.every(([name, says]) => name === says), `${hero}: pointing at each place on the map names it (${places.map(p => p[1]).join(', ')})`);
+      await page.evaluate(() => document.querySelector('#hubpanel .hb-x').click());
+      await page.waitForFunction(() => !document.querySelector('#hubpanel.open'), null, { timeout: 5000 }).catch(() => {});
     }
 
     // the council: EVERY MODE, then the title screen's way back

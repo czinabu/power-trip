@@ -23,7 +23,8 @@ import { FORMS, FORM_CODEX, LOADOUT_SLOTS, DEFAULT_LOADOUT, RUN_LOADOUT, STARTIN
 import { STANCES, stanceUnlocked } from '../data/stances.js';
 import { FAMILIES, FORM_FAMILY, MATCHUP, LORE_EDGES, LORE_EDGE } from '../data/foe-forms.js';
 import { formOffered, refreshSandboxScope, storyReached } from '../game/sandbox-unlocks.js';
-import { canResume, oldNimanRun, resumeLabel } from '../game/saves.js';
+import { oldNimanRun } from '../game/saves.js';
+import { canResume, resumeLabel } from '../game/saved-runs.js';
 import { trainingLoadout } from '../game/tutorial.js';
 import { audioInit } from '../audio/sfx.js';
 import { openArmoryCodex } from './armory-ui.js';

@@ -18,7 +18,7 @@
 // KNIGHT), anyone else theirs in data/named-looks.js (Kael is THE CHALLENGER, Skye THE JET ACE, Brakka THE CLAN CHAMPION).
 // Names the lines use that aren't here (the hero's 'YOU', a stranger) stay off screen: their lines play over comms.
 
-import { ROOK_LOOK } from './foundling.js';
+import { ROOK_LOOK, RIN_LOOKS } from './foundling.js';
 import { MARSHAL } from './allies.js';
 import { MAGISTRATE, MARSHAL_BOSS } from './bosses.js';
 import { NAMED_LOOKS } from './named-looks.js';
@@ -47,6 +47,7 @@ export const CAST = {
   'SKYE': mando({ parts: { helmet: 'clean', arms: 'bare', cape: 'none' }, palette: { beskar: 0x3e5f8a, beskar2: 0xaab4c0, suit: 0x222b40, accent: 0xd8dde2 }, build: { bulk: 0.92, shoulders: 0.95 } }),
   'BRAKKA': mando({ parts: { helmet: 'crest', arms: 'heavy', cape: 'half' }, palette: { beskar: 0x8a2a26, beskar2: 0x4a4f58, suit: 0x16171a, cloth: 0x1e1d20 }, build: { bulk: 1.12, shoulders: 1.08 } }, { scale: 1.06 }),
   'ROOK': { kind: 'hero', as: 'mando', bare: true, look: ROOK_LOOK, scale: 0.62 },   // (a flight suit, no plate and no helmet yet: data/foundling.js)
+  'RIN': { kind: 'hero', as: 'mando', bare: true, look: RIN_LOOKS[1], scale: 0.8 },   // (the codex's figure; in the field and the hub, by stage: allies/apprentice.js)
   'OSSIK VANE': civ({ parts: { hair: 'short', beard: 'goatee' }, palette: { skin: 0xc58c64, hair: 0x85817c, robe: 0x4a3a2a, tabard: 0x7a5c3e, tunic: 0x6e6a66 }, build: { bulk: 1.08 } }),
   'VX-7': { kind: 'foe', t: { model: 'magna', color: 0x4a5a6a, eye: 0xff4a2a, cloth: 0x2a2e34 }, scale: 1.12, foe: true },
   'THE IRON MAGISTRATE': { kind: 'foe', t: { ...MAGISTRATE.dress }, scale: 1.04 * MAGISTRATE.scale, foe: true, room: 1.4, arm: [-1.45, 0, -0.4] },   // his own beskar, shield and spear, held upright (enemies/mesh.js magistrate)

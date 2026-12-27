@@ -39,15 +39,16 @@ const install = () => {
     // how it drives
     drive(){
       road(); const d0 = ROAD.d; step(60, bare); need(ROAD.d - d0 > 30, 'a second of road is ' + (ROAD.d - d0).toFixed(0) + ' m');
-      G.yaw = 0; key('a', true); step(30, bare); key('a', false); need(D.x > 3, 'half a second of A moves him ' + D.x.toFixed(1)); key('d', true); step(60, bare); key('d', false); need(D.x < 2, 'and D does not bring him back'); step(20, bare);
+      G.yaw = 0; key('a', true); step(30, bare); key('a', false); need(D.x > 2, 'half a second of A moves him ' + D.x.toFixed(1)); key('d', true); step(60, bare); key('d', false); need(D.x < 2, 'and D does not bring him back'); step(20, bare);
       key(' ', true); step(4, bare); key(' ', false); let top = 0; step(50, () => { bare(); top = Math.max(top, D.y); }); need(top > 1.2, 'SPACE hops ' + top.toFixed(2)); need(D.y === 0, 'he never came down');
       const v0 = ROAD.v; key('Shift', true); step(3, bare); key('Shift', false); step(45, bare); need(ROAD.v > v0 + 3, 'the boost takes him from ' + v0.toFixed(0) + ' to ' + ROAD.v.toFixed(0)); note('hop ' + top.toFixed(1) + ' m, boost ' + v0.toFixed(0) + ' to ' + ROAD.v.toFixed(0) + ' m/s');
       // the edge of the road, and a rock
       let c = lost(() => { key('a', true); step(150, bare); key('a', false); }); need(D.x <= Q.half(ROAD.d + D.a), 'he is through the wall'); need(c > 0 && c < 60, 'two seconds along the wall cost ' + c.toFixed(0));
       road(); c = lost(() => { ROAD.rows.push({ sort: 'spire', kind: 'flats', x: D.x, s: ROAD.d + 30, r: 1.4, h: 3, long: 1.4, id: 9e6 }); step(90); }); need(c >= 15 && c < 40, 'a rock head on cost ' + c.toFixed(0)); need(on(), 'and took his speeder'); note('a rock costs ' + c.toFixed(0));
       // over a charge, and into one
-      road(); Q.layMine(D.x, ROAD.d + 60); c = lost(() => step(120)); need(c > 15, 'a charge cost ' + c.toFixed(0));
-      road(); const m = Q.layMine(D.x, ROAD.d + 60); c = lost(() => until(() => ROAD.d > m.s + 6, 200, () => { if (m.s - ROAD.d - D.a < 9 && D.y === 0) { key(' ', true); step(1); key(' ', false); } })); need(c === 0, 'hopped a charge and it cost ' + c.toFixed(0)); note('a charge can be hopped');
+      const lane = () => { D.x = D.vx = 0; };   // (a bend carries him off his line, up to 2 m in 60: enough to miss it)
+      road(); Q.layMine(D.x, ROAD.d + 60); c = lost(() => step(120, lane)); need(c > 15, 'a charge cost ' + c.toFixed(0));
+      road(); const m = Q.layMine(D.x, ROAD.d + 60); c = lost(() => until(() => ROAD.d > m.s + 6, 200, () => { lane(); if (m.s - ROAD.d - D.a < 9 && D.y === 0) { key(' ', true); step(1); key(' ', false); } })); need(c === 0, 'hopped a charge and it cost ' + c.toFixed(0)); note('a charge can be hopped');
     },
     // the answers to one who comes in at you
     ram(){

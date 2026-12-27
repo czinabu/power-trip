@@ -49,6 +49,7 @@ import { STANCES } from '../data/stances.js';
 import { masterBlade } from '../data/saber-cast.js';
 import { namedDress } from '../data/named-looks.js';
 import { POWER_IDS } from '../data/force-foes.js';
+import { meetCut } from '../enemies/meet.js';
 import { duelRec, updatePuppetDuel, netProfile, updateSaberLock, LOCK } from '../enemies/duel.js';
 import { meetFoe, meetSide, meetWarbringer } from '../game/codex.js';
 import { duelWon } from '../enemies/guardcue.js';
@@ -467,6 +468,7 @@ export function updatePuppets(dt){
     if (e.saddle && riderPuppet(e, dt)) continue;   // (on a speeder: speeder/riders.js)
     if (e.t.beast){ beastPuppet(e, dt); continue; }   // (its legs and its body are its own: beasts/net.js)
     flowPose(e, g, dt);
+    meetCut(e, dt);   // (this player's own cut, met on this screen: enemies/meet.js)
     flungPose(e, g, dt);
     if (e.kneels) e.kneelOne = clamp((e.kneelOne || 0) + clamp(e.knee - (e.kneelOne || 0), -dt * 6, dt * 5), 0, 1);
     updateLegs(e, g, dt, e.legMode || (e.kneels && e.kneelOne > 0.02 ? 'off' : '') || flungLegs(e) || (e.dead || NO_FEET[e.state] ? 'off' : (e.t.fly || e.state === 'leap') ? 'air' : e.walking ? 'walk' : 'ground'));

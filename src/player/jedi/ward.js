@@ -57,6 +57,15 @@ export function stepHeld(b, dt){
   return true;
 }
 
+// a thrown one stays on the foe it was thrown at (the shove it left with is moving him), and flies on straight once past him
+const _to = V3();
+export function steerSent(b){
+  const e = b.to, X = e === shared.boss;
+  if (e.dead || (X && e.hp <= 0)){ b.to = null; return; }
+  if (X) _to.copy(e.group.position).setY(e.group.position.y + 1.8); else _to.copy(chestPos(e));
+  if (_to.sub(b.mesh.position).dot(b.dir) <= 0){ b.to = null; return; }
+  b.dir.copy(_to.normalize()); b.mesh.quaternion.setFromUnitVectors(UP, b.dir);
+}
 // who the bolts go to: whoever is under the crosshair first, then by how far off the aim they stand
 function targets(aim){
   const pp = playerPos(), l = Math.hypot(aim.dir.x, aim.dir.z) || 1, out = [];
@@ -83,7 +92,7 @@ export function sendBack(early){
     b.held = null; b.mesh.scale.copy(h.scale); b.mesh.position.copy(h.at);
     b.dir.copy(t ? t.at : point).sub(h.at); if (b.dir.lengthSq() < 0.01) b.dir.copy(aim.dir); b.dir.normalize();
     b.mesh.quaternion.setFromUnitVectors(UP, b.dir);
-    b.friendly = b.deflected = b.sent = true; b.speed = B.speed; b.dmg = dmg; b.life = 3; b.flinch = 0.9; b.pvpRes = 'deflected';
+    b.friendly = b.deflected = b.sent = true; b.speed = B.speed; b.dmg = dmg; b.life = 3; b.to = t && t.o.group ? t.o : null; b.flinch = 0.9; b.pvpRes = 'deflected';
     b.mesh.material.color.setHex(0x6fd0ff);
     sparks(h.at, WARD_BLUE, 4, 14, { dir: b.dir, cone: 0.25, life: 0.2, grav: 0, stretch: 4, size: 0.4 });
     if (hooks.pbolt && !G.duel) hooks.pbolt(b, 0x6fd0ff, 1);   // co-op: the partner sees them go

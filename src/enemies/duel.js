@@ -1138,7 +1138,7 @@ export function deflectPlayerBolt(e, b){
   if (Math.random() >= p.deflect * diffMul()) return false;
   const pp = playerPos(), from = b.mesh.position.clone();
   if (b.sent){   // one of a volley thrown back off a FORCE BARRIER: it is turned wide, never home again
-    b.dir.set(rand(-1, 1), rand(0.5, 1.2), rand(-1, 1)).normalize(); b.mesh.quaternion.setFromUnitVectors(V3(0, 1, 0), b.dir); b.ghost = true; b.life = 0.5;
+    b.dir.set(rand(-1, 1), rand(0.5, 1.2), rand(-1, 1)).normalize(); b.mesh.quaternion.setFromUnitVectors(V3(0, 1, 0), b.dir); b.ghost = true; b.to = null; b.life = 0.5;
     e.guard = 'H'; e.arcFlash = 0.5; clashFlash(from, e.t.eye, false); S.deflect(from);
     if (!e.net) addPosture(e, DUEL.posture.parry * 0.25, b.dir.x, b.dir.z);   // (turning a volley wears its guard: four of them count as one parry)
     return true;

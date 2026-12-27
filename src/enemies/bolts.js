@@ -57,7 +57,7 @@ import { shotOpts, shotFlinch } from './shotreact.js';
 import { SHOT_HIT } from '../data/gun-weight.js';
 import { breathIn } from '../player/teachings/jedi.js';
 import { beastSweep } from '../beasts/wilds.js';
-import { holdBolt, stepHeld } from '../player/jedi/ward.js';
+import { holdBolt, stepHeld, steerSent } from '../player/jedi/ward.js';
 
 /* ============================================================
    PROJECTILES — blaster bolts & boss orbs
@@ -148,6 +148,7 @@ export function updateBolts(dt){
   for (let i = bolts.length-1; i >= 0; i--){
     const b = bolts[i];
     if (b.held){ if (!stepHeld(b, dt)){ scene.remove(b.mesh); bolts.splice(i, 1); } continue; }   // stopped in the air by a FORCE BARRIER (player/jedi/ward.js)
+    if (b.to) steerSent(b);
     b.life -= dt;
     PREV.copy(b.mesh.position);   // where it was last frame: friendly bolts sweep the whole step for bodies
     b.mesh.position.addScaledVector(b.dir, b.speed * dt);

@@ -53,12 +53,12 @@ const PLAYS = {
     'Vael guards the children': () => { T.start('chains', 1); T.until(() => T.S().A, 300); A.guard(T.S().A); GAME.G.spawnQueue.length = 0; const s = T.M().s; T.need(s.kids.every(k => !(k.down > 0)), 'a child is down'); },
     'Kast fights her way out': () => { T.start('order66', 2); const v = T.M().vip; T.need(v.guard, 'she has no blade'); T.step(30); A.guard(v.guard); const d = T.M().s.d; T.clear(); T.need(T.until(() => T.M().s.d > d + 1, 900, () => { T.clear(); GAME.G.spawnQueue.length = 0; T.by(v.g.position, 3); }), 'she never walked on'); },
     'Kast is gone with the mission': () => { const g = T.M().vip.g; T.start('refuge', 0); T.need(!T.M().vip && !g.parent, 'she is still on the field'); },
-    'Vael fights at the academy, and leaves': () => {
+    'Vael fights at the academy': () => {
       const { G, squad } = GAME; GAME.startCampaign(); GAME.startChapter(GAME.chapters().findIndex(c => c.id === 'mustafar')); G.mode = 'play'; T.step(60);
       const V = () => squad.allies.find(a => a.name === 'MASTER VAEL'), a = V(); T.need(a && a.role.melee && a.hb, 'he is not at your side');
       GAME.G.reviveLeft = 3; T.need(!squad.heroCanGoDown(), 'he gives you a second chance the mission never had');
       T.put(0, 12); T.step(120); T.clear(); const p = a.group.position, e = A.foe('grunt', p.x + 3, p.z); e.hp = 1; T.need(T.until(() => e.dead, 600), 'he let it be');
-      GAME.missionState().i = 3; G.yaw = Math.atan2(T.P().x - a.group.position.x, T.P().z - a.group.position.z); T.need(T.until(() => !V(), 600), 'he never left');
+      T.need(V(), 'he left before the last ship');   // (where he goes from here: smoke:ilsa, the last ship)
     },
   }],
 };

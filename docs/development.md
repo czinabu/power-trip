@@ -22,6 +22,7 @@ code to declarations where possible and do setup in functions. The menu is the e
 `src/ui/menus.js` loads, before most of the game is in, and what it asks for depends on the save. Whatever that first
 draw reads belongs in a file that never imports its way back to the menu (`src/game/saved-runs.js`, not `saves.js`).
 `npm run smoke:start` starts the game on every kind of save, from its source files and built.
+`npm run smoke:portrait` checks your own hero on the loading screen (`src/ui/portrait.js`).
 
 **Data first.** Tuning and content live in `src/data/` (heroes, forms, enemies, levels, missions, campaigns, cutscene
 words, upgrades, looks, co-op tuning…). Balance changes usually only touch that folder; run `npm run balance:check`

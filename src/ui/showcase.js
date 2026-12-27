@@ -766,18 +766,19 @@ const shotCam = new THREE.PerspectiveCamera(22, 1, 0.05, 20), _at = new THREE.Ve
 // posed ({ group, keep: it is asked for again and again (ui/keepsake-view.js) } in the world, its middle at the origin) · paper: the backdrop, a texture · size: px, square
 // views: [{ on: a joint of the rig (or none: the subject), off: [x, y, z] from it as the camera sees it, turn: how far the
 //   figure is turned, high: how far above it the camera stands, tall: how much of it the picture holds }]
+// develop: takes the first view its own way, handed { stage, cam, figure, lights }, and gives back what is returned here (ui/portrait-art.js)
 // → one <canvas> a view
 const EASY = { armR: { sh: [0.04, 0, 0.2], el: [-0.22, 0, -0.09] }, armL: { sh: [0.04, 0, -0.2], el: [-0.22, 0, 0.09] } };   // the Jedi's arms at his sides, no saber
 let film = null;   // (the target a kept subject is drawn to, over and over)
 export const doneWith = (group) => retire(group);   // (a subject with `keep`, once nobody will ask for it again)
-export function photograph({ hero, look, subject = null, paper = null, size = 208, views, saber = false, light = null }){
+export function photograph({ hero, look, subject = null, paper = null, size = 208, views, saber = false, light = null, develop = null }){
   const keep = { ...fig }, was = { R, hipsY, cpuSkinned, shown, rifleOn, figTop, standWarm, warmAt, bg: stage.background, turn: table.rotation.y, group: fig.group.visible, spot: spot.intensity };
   const hid = [...STAND_BITS, ...kitSets().flatMap(k => [k.room, k.pad])].filter(o => o.visible);
   const target = renderer.getRenderTarget(), rim = inkRim.value, own = heroRim.value; _sky.copy(hemi.color);
   // (8-bit and sRGB: the picture comes out as the page shows it. The game's tone mapping is its post's own, so the lights are
   // brought down to where a white plate stays short of blown out)
   const kept = subject && subject.keep, rt = kept && film && film.width === size ? film : new THREE.WebGLRenderTarget(size, size, { type: THREE.UnsignedByteType, samples: 4, colorSpace: THREE.SRGBColorSpace });
-  const lit = [key, rimL, rimR].map(l => [l, l.intensity]), out = [];
+  const lit = [key, rimL, rimR].map(l => [l, l.intensity]), keyAt = key.position.clone(), out = [];
   try {
     for (const o of hid) o.visible = false;
     setTheme(hero, false);
@@ -807,6 +808,7 @@ export function photograph({ hero, look, subject = null, paper = null, size = 20
       shotCam.near = Math.max(0.05, far - 1.4); shotCam.far = far + 3; shotCam.updateProjectionMatrix();
       shotCam.position.set(_at.x, _at.y + Math.sin(up) * far, _at.z + Math.cos(up) * far);
       shotCam.lookAt(_at);
+      if (develop) return develop({ stage, cam: shotCam, figure: fig.vis, lights: { key, rimL, rimR, spot } });
       renderer.setRenderTarget(rt); renderer.clear(); renderer.render(stage, shotCam);
       renderer.readRenderTargetPixels(rt, 0, 0, size, size, px);
       const c = document.createElement('canvas'); c.width = c.height = size;
@@ -820,6 +822,7 @@ export function photograph({ hero, look, subject = null, paper = null, size = 20
     if (!kept) rt.dispose(); else if (rt !== film){ if (film) film.dispose(); film = rt; }
     inkRim.value = rim; heroRim.value = own; hemi.color.copy(_sky);
     for (const [l, n] of lit) l.intensity = n;
+    key.position.copy(keyAt); stage.overrideMaterial = null;
     if (subject){ stage.remove(subject.group); if (!kept) retire(subject.group); }
     else if (fig.vis !== keep.vis){
       if (fig.vis){ fig.group.remove(fig.vis); retire(fig.vis); }

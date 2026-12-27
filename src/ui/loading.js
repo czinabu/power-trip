@@ -22,6 +22,8 @@ function stage(b, p, over, label){
 const frame = () => new Promise(r => requestAnimationFrame(() => r()));
 
 export const loadingNow = () => loading;
+// ui/portrait.js fills this in: a hero whose look has changed since their picture was taken has a new one taken, behind the screen
+export const portraitHooks = { fresh: null };
 
 /* run `build` (the synchronous start of a mode) behind the loading screen. `stillWanted`, when given, is asked once the
    screen is up: false (the player backed out to the menu in the meantime) skips the build and lifts the screen. `quick`: no wipe on (one
@@ -46,6 +48,7 @@ export async function loadInto(build, stillWanted, quick = false){
   if (over) await new Promise(r => wipe(b, { on: true, done: r }));
   await frame();
   await fullscreenSettled();   // (the click that starts a run also takes the game fullscreen)
+  if (portraitHooks.fresh) await portraitHooks.fresh(G.hero);
   stage(b, 0.8, 3);   // (the blade goes on growing while the build holds the page: transforms and fades run without it)
   await frame(); await frame();
   if (stillWanted && !stillWanted()){ finish(b); return; }

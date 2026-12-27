@@ -107,8 +107,9 @@ The same game ships as a Windows `.exe`: an [Electron](https://www.electronjs.or
 `dist/index.html` (see `desktop/`). Nothing in the game changes for it.
 
 - **Releases:** the **Desktop release** workflow checks every 3 hours and publishes a new
-  [GitHub Release](https://github.com/czinabu/power-trip/releases) if anything was merged into `main` since the last
-  one (or run it by hand from the Actions tab). The installed copy downloads it in the background and installs it when
+  [GitHub Release](https://github.com/czinabu/power-trip/releases) of the newest commit on `main` that passed its
+  checks, if there is one since the last release. Run it by hand from the Actions tab to release `main` as it is, without
+  waiting for the checks. The installed copy downloads it in the background and installs it when
   the game closes, or at once from the update button on the home screen's SYSTEM tab; on the portable `.exe` that button
   downloads the new file.
 - **A one-off build of any branch:** Actions → **Desktop build** → **Run workflow**, then download

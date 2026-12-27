@@ -1,10 +1,9 @@
 # Publishes a new version of the Windows desktop app as a GitHub Release. Installed copies (PowerTrip-…-setup.exe) find it
 # the next time they start, download it in the background and install it when the game is closed; the portable .exe
 # says a new version is out and links here.
-# It runs by itself every 3 hours and releases only if main has changed since the last release; to release
-# right away, run it from the Actions tab: "Desktop release" -> Run workflow (on main).
-# It also waits for main's own checks (check.yml): a commit they failed, or haven't finished with, is not released. The next
-# run looks again. Run workflow releases without waiting.
+# It runs by itself every 3 hours and releases the newest commit on main that has passed main's checks (check.yml), if
+# that is newer than the last release. Commits merged since, whose checks are still waiting or failed, are left for a later run.
+# To release main as it is right now, checks or not, run it from the Actions tab: "Desktop release" -> Run workflow.
 # Each release is numbered <major>.<minor>.<this workflow's run number>, so every one is newer than the last.
 # The website, Vercel previews and the main check don't depend on any of this.
 name: Desktop release
@@ -12,44 +11,49 @@ name: Desktop release
 on:
   workflow_dispatch:
   schedule:
-    - cron: '0 */3 * * *'   # every 3 hours; skipped when nothing was merged since the last release
+    - cron: '0 */3 * * *'   # every 3 hours; skipped when nothing new has passed since the last release
 
 permissions:
-  contents: write   # create the release and upload the .exe files
-  actions: read     # see whether main's checks passed
+  contents: write   # tag the commit, create the release and upload the .exe files
+  actions: read     # see which of main's commits passed their checks
 
 concurrency:
   group: desktop-release
   cancel-in-progress: false
 
 jobs:
-  changed:
-    # the scheduled run releases only when main has moved on from the last release's commit (Run workflow always releases)
+  pick:
+    # the scheduled run only: which commit to release, or none. Run workflow skips it, so it waits for one machine, not two
+    if: github.event_name == 'schedule'
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
     outputs:
-      go: ${{ steps.check.outputs.go }}
+      sha: ${{ steps.pick.outputs.sha }}
     steps:
-      - id: check
+      - id: pick
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
         run: |
-          if [ "${{ github.event_name }}" != "schedule" ]; then echo "go=true" >> "$GITHUB_OUTPUT"; exit 0; fi
-          checks=$(gh api "repos/$REPO/actions/workflows/check.yml/runs?head_sha=${{ github.sha }}&event=push&per_page=1" --jq '.workflow_runs[0].conclusion // .workflow_runs[0].status // "none"')
-          if [ "$checks" != "success" ]; then echo "::warning::main's checks: $checks. Not releasing ${{ github.sha }}."; echo "go=false" >> "$GITHUB_OUTPUT"; exit 0; fi
-          tag=$(gh api "repos/$REPO/releases/latest" --jq .tag_name 2>/dev/null || true)
-          if [ -z "$tag" ]; then echo "No release yet: releasing."; echo "go=true" >> "$GITHUB_OUTPUT"; exit 0; fi
-          last=$(gh api "repos/$REPO/commits/$tag" --jq .sha)
-          if [ "$last" = "${{ github.sha }}" ]; then echo "Nothing merged since $tag: skipping."; echo "go=false" >> "$GITHUB_OUTPUT"
-          else echo "main moved on since $tag: releasing."; echo "go=true" >> "$GITHUB_OUTPUT"; fi
+          sha=$(gh api "repos/$REPO/actions/workflows/check.yml/runs?branch=main&event=push&status=success&per_page=1" --jq '.workflow_runs[0].head_sha // empty')
+          if [ -z "$sha" ]; then echo "::warning::No commit on main has passed its checks. Not releasing."; exit 0; fi
+          tag=$(gh api "repos/$REPO/releases/latest" --jq .tag_name 2>/dev/null) || tag=''
+          if [ -n "$tag" ]; then
+            moved=$(gh api "repos/$REPO/compare/$tag...$sha" --jq .status)
+            if [ "$moved" != "ahead" ]; then echo "The newest commit that passed, $sha, is not newer than $tag ($moved): skipping."; exit 0; fi
+          fi
+          echo "Releasing $sha (last release: ${tag:-none})."
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
 
   release:
-    needs: changed
-    if: needs.changed.outputs.go == 'true'
+    needs: pick
+    if: ${{ !cancelled() && (github.event_name == 'workflow_dispatch' || needs.pick.outputs.sha != '') }}
     runs-on: windows-latest
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.pick.outputs.sha || github.sha }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -59,6 +63,15 @@ jobs:
             desktop/package-lock.json
       - run: npm ci
       - run: npm ci --prefix desktop
+      - name: Tag the commit being released   # (left to itself, GitHub tags main's newest commit, which may not be this one)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          tag="v$(node -p "require('./package.json').version.split('.').slice(0, 2).join('.')").${{ github.run_number }}"
+          sha=$(git rev-parse HEAD)
+          # (a re-run of a release that failed finds its tag already there)
+          [ "$(gh api "repos/${{ github.repository }}/commits/$tag" --jq .sha 2>/dev/null)" = "$sha" ] || gh api "repos/${{ github.repository }}/git/refs" -f ref="refs/tags/$tag" -f sha="$sha"
       - run: node desktop/build.mjs release ${{ github.run_number }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

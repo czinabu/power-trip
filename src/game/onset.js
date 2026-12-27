@@ -70,6 +70,7 @@ export function keepCast(figs, yaw, put){
   const move = put ? figs.filter(F => F.g.visible === false) : figs, at = spots(move.length, yaw), pp = playerPos();
   move.forEach((F, k) => place(F, at[k]));
   for (const F of figs) if (!move.includes(F)){ F.walk = null; F.talk = false; F.look = pp; }
+  for (const F of figs) F.film = false;   // (off the set: game/cast-idle.js)
 }
 function clearFigs(){ for (const F of S.figs) dropFigure(F); S.figs = []; }
 // a mission's twist needs one of them for a part in it (the Captain's drill: game/twists/mandown.js): theirs until it is given

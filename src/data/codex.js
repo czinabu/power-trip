@@ -290,7 +290,7 @@ const ALLY_LIST = [
   // the apprentices (data/apprentices.js): who grows up beside you
   { squad: 'TAVI', role: 'jedi', guest: { model: 'acolyte', look: 'TAVI 1', weapon: 'saber', color: 0xd2c4a2, eye: 0xffe6a0, cloth: 0x6b4f37, scale: 0.94 },
     kicker: 'YOUR PADAWAN', lore: 'A child of the Ledger, walked out of the pens on Tessaril. Learns what you learn.' },
-  { squad: 'RIN', role: 'rifle', guest: { model: 'mandalorian', color: 0x7c8a96, eye: 0xffa040, cloth: 0x2e5a6a, scale: 0.8 },
+  { squad: 'RIN', role: 'rifle', guest: { figure: 'RIN', model: 'mandalorian', color: 0x7c8a96, eye: 0xffa040, cloth: 0x2e5a6a, scale: 0.8 },
     kicker: 'YOUR FOUNDLING', lore: 'One of the ten on the last ship out. Calls the targets, and wants a helmet.' },
   // ---- the Jedi's story ----
   { cast: 'MASTER VAEL', kicker: 'YOUR MASTER', lore: 'Your teacher, and the voice in your ear.' },

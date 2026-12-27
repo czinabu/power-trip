@@ -23,7 +23,7 @@
 import { G } from '../state.js';
 import { GALAXY, LANES, shipOf } from '../data/hero-ships.js';
 import { shipAt, shipCourse, plotCourse, clearCourse, arriveAt, shareNav, armRaidJump } from '../game/ship-nav.js';
-import { nextChapter } from '../game/saves.js';
+import { nextChapter } from '../game/saved-runs.js';
 import { hyperjump } from './hyperspace.js';
 import { MISSIONS } from '../data/missions.js';
 import { missionForHero } from '../data/mission-groups.js';

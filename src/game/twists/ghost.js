@@ -63,7 +63,7 @@ export default {
     if (ctx.guest && far < 8){ const k = Math.min(1, dt * 7); g.position.x += dx * k; g.position.z += dz * k; } else { g.position.x = S.x; g.position.z = S.z; }
     if (S.p === RUN && far > 0.01){ const w = Math.atan2(dx, dz), d = Math.atan2(Math.sin(w - g.rotation.y), Math.cos(w - g.rotation.y)); g.rotation.y += d * Math.min(1, dt * 9); }
     F.look = S.p === WORK && S.aim ? { x: S.aim[0], z: S.aim[1] } : S.p === DONE ? playerPos() : null;
-    stepFigure(F, dt);
+    F.walking = S.p === RUN && far > 0.01; stepFigure(F, dt);
   },
   run(tw, S, dt, ctx){
     const s = ctx.s, o = ctx.o, n = o.posts.length;

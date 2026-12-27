@@ -3,7 +3,8 @@
 // lesson or trial passed and a form learned, the game writes the AUTO save slot (game/saves.js) and blinks a small SAVING
 // note. Same in every mode and in co-op (a guest keeps its progress, not the host's run).
 
-import { writeSlot, AUTO } from './saves.js';
+import { writeSlot } from './saves.js';
+import { AUTO } from './saved-runs.js';
 import { G } from '../state.js';
 
 const note = document.getElementById('autosave');

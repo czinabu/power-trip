@@ -54,6 +54,7 @@ import { pickCut } from '../player/jedi/cutaim.js';
 import { guardDial } from '../player/jedi/guardline.js';
 import { aimPoint, lastAim, dynamicCrosshair } from '../player/aim.js';
 import { floorCost, baseCost } from '../data/force-level.js';
+import { pathCost } from '../game/jedi-path.js';
 import { guardTired } from '../player/jedi/guard-tire.js';
 let gaugeFullAt = -9;   // when the crosshair-side gauge last stood below full (it hides once it's been full a moment)
 
@@ -145,7 +146,7 @@ function cdSlot(id, key, cost, base){
   if (el._cdt) setText(el._cdt, left >= 1 ? String(Math.ceil(left)) : '');
   if (prev > 0 && left <= 0 && (_cdMax[key] || 0) >= 2){ el.classList.remove('ready'); void el.offsetWidth; el.classList.add('ready'); }   // just came off cooldown
   el.classList.toggle('cool', left > 0);
-  if (cost != null) el.classList.toggle('nofp', left <= 0 && player.force < (base ? floorCost(cost * (player.up.abilityCostMul || 1), base) : cost * (player.up.abilityCostMul || 1)));   // the price the cast actually charges (a Jedi power: never under the cost floor)
+  if (cost != null) el.classList.toggle('nofp', left <= 0 && player.force < (base ? floorCost(cost * (player.up.abilityCostMul || 1) * pathCost(), base) : cost * (player.up.abilityCostMul || 1)));   // the price the cast actually charges (a Jedi power: never under the cost floor)
 }
 
 // a put-away gun keeps its heat (player/mando/gunheat.js): its slot shows how hot it still is

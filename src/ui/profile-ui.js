@@ -45,7 +45,8 @@ let hero = 'jedi', armed = false, view = 'home';   // view: the right column's O
 const MORE = [];
 export const addProfileView = (v) => { MORE.push(v); };
 // a tile of another module's on the OVERVIEW, and a block at the head of the upgrade page's left column: fn(hero) → its HTML, fn() → its element, or nothing
-const homeTiles = [], runBlocks = [];
+const homeTiles = [], runBlocks = [], whoLines = [];
+export const addWhoLine = (fn) => { whoLines.push(fn); };   // (...and a line under the rank, left)
 export const addHomeTile = (fn) => { homeTiles.push(fn); };
 export const addRunBlock = (fn) => { runBlocks.push(fn); };
 const moreView = () => MORE.find(v => v.id === view);
@@ -150,7 +151,7 @@ function leftCol(h){
   const T = track(h), p = profileOf(h), R = ladder(h)[rungOf(h, p)];
   return `<div class="pf-col pf-left">
     <div class="pf-who"><div class="pf-kick">${esc(T.name)} · ${esc(HERO_NAME[h])}</div>
-    <div class="pf-rank" style="--long:${Math.max(...R.nm.split(' ').map(w => w.length))}">${esc(R.nm)}</div>
+    <div class="pf-rank" style="--long:${Math.max(...R.nm.split(' ').map(w => w.length))}">${esc(R.nm)}</div>${whoLines.map(fn => fn(h)).join('')}
     <div class="pf-xp"><b>${num(p.xp)}</b> ${esc(T.unit)}</div></div>
     ${journey(h)}
     ${rankBox(h)}
@@ -174,7 +175,7 @@ function homeCol(h){
   const openN = (side) => tree.filter(n => n.align === side && alignOpen(n)).length;
   const sideT = tile('pf-t-side', esc(W.light) + ' &amp; ' + esc(W.dark),
     '<div class="pf-sidecount"><div class="dk"><b>' + openN('dark') + '</b>/3<span>' + esc(W.dark) + '</span></div><div class="lt"><b>' + openN('light') + '</b>/3<span>' + esc(W.light) + '</span></div></div>' +
-    '<p class="pf-note">' + (lean ? 'You lean ' + esc(W[lean]) + '.' : 'Balanced: lean past ' + ALIGN.lean + ' to unlock a side.') + '</p>', 'sides', 'SEE PATHS');
+    '<p class="pf-note">' + (lean ? 'You lean ' + esc(W[lean]) + '.' : 'Balanced: lean past ' + ALIGN.lean + ' to unlock a side.') + '</p>', 'sides', 'SEE BOTH');
   return `<div class="pf-col pf-right">
     ${viewTabs(h)}
     <div class="pf-mob">${rankAt[h] != null ? '' : rankBox(h)}${meter(h)}</div>
@@ -467,7 +468,7 @@ function render(){
   panel.dataset.page = view + hero;
   panel.dataset.hero = hero;   // the panel wears the shown hero's look (styles/heroes/tokens.css), whoever is being played
   panel.innerHTML = `<div class="howto-panel pf-panel hero-${hero}${entering ? ' enter' : ''}">
-    <div class="howto-head"><div class="howto-title">PROFILE</div><div class="rm-sub">Your rank and cards, shared by every mode</div><div class="howto-x" id="pfclose">✕</div></div>
+    <div class="howto-head"><div class="howto-title">PROFILE</div><div class="howto-x" id="pfclose">✕</div></div>
     <div class="cz-tabs pf-tabs">${Object.keys(HERO_NAME).map(h => '<span data-h="' + h + '"' + (h === hero ? ' class="on"' : '') + '>' + HERO_NAME[h] + '</span>').join('')}</div>
     <div class="pf-body${runLive() ? ' pf-live' : ''}">${leftCol(hero)}${right}</div>
     <div class="pf-foot"><span class="btn pf-wipe${armed ? ' armed' : ''}" data-reset="profile">${armed ? 'CLICK AGAIN TO RESET ' + HERO_NAME[hero] : 'RESET THIS PROFILE'}</span></div>

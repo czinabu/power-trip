@@ -205,7 +205,7 @@ function partnerSteps(P, dt){
   [R.legL, R.legR].forEach((L, i) => {
     L.ank.getWorldPosition(_ank);
     const v = F.init ? _ank.distanceTo(F.prev[i]) / dt : 0;
-    if (F.init && F.v[i] > 2 && v < 0.8 && _ank.y < g.position.y + 0.25) footDust(_ank.clone().setY(g.position.y), speed);
+    if (F.init && F.v[i] > 2 && v < 0.8 && _ank.y < g.position.y + 0.25) footDust(_ank.clone().setY(g.position.y), speed, 1, g.rotation.y);
     F.v[i] = v; F.prev[i].copy(_ank);
   });
   F.init = true;

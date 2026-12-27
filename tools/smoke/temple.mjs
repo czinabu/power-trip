@@ -57,7 +57,9 @@ for (const hero of HEROES){
     const gt = await page.evaluate(() => GAME.G.gt);
     await page.waitForFunction((gt) => GAME.G.gt > gt + 0.15 && document.getElementById('hubp').classList.contains('on'), gt, { timeout: 20000 }).catch(() => {});
     await page.keyboard.press('f');
-    await page.waitForFunction(() => document.getElementById('hubpanel').classList.contains('open'), null, { timeout: 5000 }).catch(() => {});
+    if (label !== null) await page.waitForFunction(() => document.getElementById('hubpanel').classList.contains('open'), null, { timeout: 5000 }).catch(() => {});
+    // (a station with one page opens it straight away, with no list to pick from: label null)
+    if (label === null) return page.waitForFunction(() => document.querySelector("#codex.open"), null, { timeout: 10000 }).then(() => true, () => false);
     if (!(await panelUp())){ console.log('  (no panel:', await page.evaluate(() => JSON.stringify({ wing: GAME.G.hubWing, p: GAME.player.group.position, yaw: GAME.G.yaw, prompt: document.getElementById('hubp').textContent, paused: GAME.G.paused, sk: GAME.G.skillSelect, mode: GAME.G.mode, ov: document.getElementById('overlay').style.display, ovc: document.getElementById('overlay').className, card: GAME.G.cardUp, cut: GAME.G.cutscene, hub: GAME.G.hub, gt: GAME.G.gt, loading: !document.querySelector('#boot, #loading')?.hidden })) + ')'); return false; }
     // (`wing:<id>` is a wing's button on the hub map: ui/hub-map.js)
     const o = label.startsWith('wing:') ? page.locator('#hubpanel .hm-wing[data-w="' + label.slice(5) + '"][data-i]') : page.locator('#hubpanel .hb-o', { hasText: label }).first();
@@ -138,7 +140,7 @@ for (const hero of HEROES){
 
     // the ARCHIVES: the codex over the temple, and closed back into it
     check(await travel(P.archives), `${hero}: travel to the archives`);
-    check(await station(3, 0, -Math.PI / 2, 'THE CODEX'), `${hero}: the archive terminal offers the codex`);
+    check(await station(3, 0, -Math.PI / 2, null), `${hero}: the archive terminal offers the codex`);
     await page.waitForTimeout(400);
     check(await page.evaluate(() => GAME.G.hub && GAME.G.paused && GAME.G.mode === 'play'), `${hero}: the codex opens over the temple`);
     check(await page.evaluate(() => !document.getElementById('goText').checkVisibility({ visibilityProperty: true })), `${hero}: no pause screen behind the codex`);

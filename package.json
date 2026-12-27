@@ -39,6 +39,7 @@
     "smoke:padawan": "node tools/smoke/padawan-duel.mjs",
     "smoke:apprentice": "node tools/smoke/apprentice.mjs",
     "smoke:one-save": "node tools/smoke/one-save.mjs",
+    "smoke:jedi-path": "node tools/smoke/jedi-path.mjs",
     "smoke:save-carry": "node tools/smoke/save-carry.mjs",
     "smoke:coop-run": "node tools/smoke/coop-run.mjs",
     "smoke:coop-choice": "node tools/smoke/coop-choice.mjs",

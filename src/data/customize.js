@@ -164,6 +164,11 @@ export const CUSTOMIZE = {
       { id: 'black', name: 'Black',    set: pal({ tunic: 0x2e2a28 }), unlock: 'chase' },
     ] },
     rankRow('jedi', 'robetrim'),
+    // the edge of the robes in the colour of the path they walk (data/jedi-paths.js), once they have one
+    { id: 'paththread', label: 'PATH COLOUR', kind: 'part', options: [
+      { id: 'shown',  name: 'On the hem', set: parts({ paththread: 'shown' }) },
+      { id: 'hidden', name: 'Hidden',     set: parts({ paththread: 'hidden' }) },
+    ] },
     // belt, bracers and boots, as one set of leathers
     { id: 'leather', label: 'LEATHERS', kind: 'color', options: [
       { id: 'dark',    name: 'Dark brown', set: pal({ leather: 0x23170f, boot: 0x1a120c }) },

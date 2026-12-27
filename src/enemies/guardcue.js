@@ -9,6 +9,7 @@ import { clamp } from '../utils.js';
 import { BLADE_CUE } from '../data/guard-rings.js';
 import { BLADE } from '../fx/blade-glow.js';
 import { noteDuelWon } from '../game/profile.js';
+import { pathDeed } from '../game/jedi-path.js';
 import { runEarns } from '../game/run-state.js';
 import { bareCues, cueLevel, setCueWins } from '../game/cue-level.js';
 
@@ -32,6 +33,7 @@ export function duelWon(e){
   if (!guards) return;
   e._duelWon = true; wins++; setCueWins(wins);
   try { localStorage.setItem(KEY, String(wins)); } catch(err){}
+  pathDeed('duel');
   noteDuelWon();   // rank XP for your profile (game/profile.js: real fights only)
 }
 

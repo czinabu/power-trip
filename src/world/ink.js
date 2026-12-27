@@ -46,17 +46,18 @@ export function toon(color, o = {}){
    up. Laid-out floors (flagstones, deck plates, boards) keep their grid and only get the patches. */
 const groundCache = new Map();
 export function toonGround(color, o = {}){
-  const id = color + '|' + (o.map ? o.map.uuid : '') + '|' + (o.mix ? 1 : 0) + '|' + (o.macro ?? 0.08) + (o.surf ? '|' + (o.surf.id ||= ++surfId) : '') + (o.plan ? '|p' : '');
+  const id = color + '|' + (o.map ? o.map.uuid : '') + '|' + (o.mix ? 1 : 0) + '|' + (o.macro ?? 0.08) + (o.surf ? '|' + (o.surf.id ||= ++surfId) : '') + (o.plan ? '|p' : '') + (o.land ? '|l' : '');
   if (groundCache.has(id)) return groundCache.get(id);
   const m = new THREE.MeshToonMaterial({ color, gradientMap: ramp() });
   if (o.map) m.map = o.map;
   const macro = (o.macro ?? 0.08).toFixed(3), mix = o.mix && o.map;
   // a world with painted surfaces (o.surf): its shadows take the same lean on the ground, and o.plan ({ value: texture }, size)
   // lays the arena's painted plan over the tile (world/groundplan.js)
-  const S = o.surf, plan = o.plan;
+  const S = o.surf, plan = o.plan, land = o.land;   // (o.land: the country past the edge, world/beyond.js)
   m.onBeforeCompile = sh => {
     if (S) sh.uniforms.uShade = shadeOf(S);
     if (plan){ sh.uniforms.uPlan = plan.tex; sh.uniforms.uPlanSize = plan.size; }
+    if (land) Object.assign(sh.uniforms, land.U);
     sh.vertexShader = 'varying vec3 vGWorld;\n' + sh.vertexShader
       .replace('#include <project_vertex>', '#include <project_vertex>\n  vGWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     sh.fragmentShader = `varying vec3 vGWorld;
@@ -67,22 +68,25 @@ export function toonGround(color, o = {}){
         vec2 i = floor(p), f = fract(p); f = f*f*(3.0 - 2.0*f);
         return mix(mix(gHash(i), gHash(i + vec2(1.0, 0.0)), f.x), mix(gHash(i + vec2(0.0, 1.0)), gHash(i + vec2(1.0, 1.0)), f.x), f.y);
       }
+      ${land ? land.PARS : ''}
       ` + sh.fragmentShader.replace('#include <map_fragment>', `
       #ifdef USE_MAP
-        vec4 gTex = texture2D(map, vMapUv);
+        vec2 gUv = ${land ? land.UV : 'vMapUv'};
+        vec4 gTex = texture2D(map, gUv);
         ${mix ? `
-        vec2 gUvB = mat2(0.8, -0.6, 0.6, 0.8) * vMapUv * 0.73 + vec2(0.37, 0.71);
+        vec2 gUvB = mat2(0.8, -0.6, 0.6, 0.8) * gUv * 0.73 + vec2(0.37, 0.71);
         float gSel = smoothstep(0.46, 0.54, gNoise(vGWorld.xz * 0.06 + 3.1));
         gTex = mix(gTex, texture2D(map, gUvB), gSel);` : ''}
         diffuseColor *= gTex;
       #endif
       float gMac = gNoise(vGWorld.xz * 0.025) * 0.65 + gNoise(vGWorld.xz * 0.08 + 7.0) * 0.35;
       diffuseColor.rgb *= 1.0 + (gMac - 0.5) * 2.0 * ${macro};${plan ? `
-      { vec4 gp = texture2D(uPlan, vec2(vGWorld.x / uPlanSize.x + 0.5, 0.5 - vGWorld.z / uPlanSize.y));
-        diffuseColor.rgb = mix(diffuseColor.rgb, gp.rgb * (0.75 + 0.25 * diffuseColor.rgb / max(diffuse, 1e-3)), gp.a); }` : ''}`);
+      { vec4 gp = texture2D(uPlan, vec2(vGWorld.x / uPlanSize.x + 0.5, 0.5 - vGWorld.z / uPlanSize.y));${land ? '\n        gp.a *= smoothstep(0.0, 5.0, uLandHalf.x - abs(vGWorld.x)) * smoothstep(0.0, 5.0, uLandHalf.y - abs(vGWorld.z));' : ''}
+        diffuseColor.rgb = mix(diffuseColor.rgb, gp.rgb * (0.75 + 0.25 * diffuseColor.rgb / max(diffuse, 1e-3)), gp.a); }` : ''}
+      ${land ? land.BODY : ''}`);
     if (S) sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>' + SHADE_GLSL);
   };
-  m.customProgramCacheKey = () => 'toon-ground' + (mix ? 'm' : '') + macro + (S ? 's' : '') + (plan ? 'p' : '');
+  m.customProgramCacheKey = () => 'toon-ground' + (mix ? 'm' : '') + macro + (S ? 's' : '') + (plan ? 'p' : '') + (land ? 'l' : '');
   groundCache.set(id, m);
   return m;
 }

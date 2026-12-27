@@ -8,14 +8,19 @@ import * as THREE from 'three';
 import { camera, hemi } from '../engine/renderer.js';
 import { shared } from '../state.js';
 import { puff } from './ink.js';
+import { track } from './tracks.js';
 import { rand } from '../utils.js';
 
 const NO_DUST = new Set(['foundry', 'meltworks', 'barge']);   // metal grating
 const DUST = new THREE.Color(0x9a8c78), _c = new THREE.Color(), _v = new THREE.Vector3(), _d = new THREE.Vector3();
-let budget = 0, last = 0;
+let budget = 0, last = 0, mute = false;
+/* a body being run through its paces out of sight (fx/crowd.js) kicks nothing up */
+export function hushSteps(on){ mute = on; }
 
-/* a foot lands at `pos` (world) at `speed` m/s; w: how heavy the step (0.6 a light trooper … 1.6 a brute) */
-export function footDust(pos, speed, w = 1){
+/* a foot lands at `pos` (world) at `speed` m/s; yaw: the way it is going (left out, it leaves no print: fx/tracks.js); w: how heavy the step (0.6 a light trooper … 1.6 a brute) */
+export function footDust(pos, speed, w = 1, yaw = null){
+  if (mute) return;
+  if (yaw != null && speed > 0.5) track(pos, yaw, { size: w > 1.2 ? 0.62 : 0.44 });
   if (speed < 2.4 || NO_DUST.has(shared.arenaLayout)) return;
   const now = performance.now() / 1000;
   budget = Math.min(10, budget + (now - last) * 14); last = now;   // ~14 puffs a second at most

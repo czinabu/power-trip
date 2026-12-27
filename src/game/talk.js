@@ -21,6 +21,7 @@ import { pad, inputKeys } from '../engine/gamepad.js';
 import { S } from '../audio/sfx.js';
 import { INTERACT_KEY } from './interact.js';
 import { alignLines } from './alignment.js';
+import { pathLines } from './jedi-path.js';
 import { apprenticeLines } from '../allies/apprentice.js';
 import { inCombat } from '../player/mobility.js';
 
@@ -44,7 +45,7 @@ function linesFor(f){
   const mid = missionId(), own = mid && MISSION_TALK[mid] && MISSION_TALK[mid][f.name];
   const base = f.kind ? TALK[f.kind] : TALK[f.name];
   const pick = (v) => !v ? [] : Array.isArray(v) ? v : (heroKey(v) || v.jedi || v.trooper || v.mando || []);
-  return [...apprenticeLines(f.name), ...pick(chapterLines(f.name)), ...pick(own), ...alignLines(f.kind || f.name), ...pick(base)];   // (apprenticeLines: the Padawan, the foundling, the second: allies/apprentice.js)   // (alignLines: what they say once you lean, game/alignment.js)
+  return [...apprenticeLines(f.name), ...pick(chapterLines(f.name)), ...pick(own), ...pathLines(f.kind || f.name), ...alignLines(f.kind || f.name), ...pick(base)];   // (apprenticeLines: the Padawan, the foundling, the second: allies/apprentice.js)   // (alignLines: what they say once you lean, game/alignment.js)
 }
 
 // everyone who could be talked to right now

@@ -40,6 +40,7 @@ import { mandoGuarding, beskarBlock, beskarCrushed, beskarTurn } from './mando/w
 import { MOBILITY, MANDO_MOBILITY } from '../data/mobility.js';
 import { refundCharge, airGuardLost, airParryOk, airDamageMul, airborneInCombat, knockOutOfAir } from './mobility.js';
 import { noteDamage, noteDefense } from '../game/readout.js';
+import { pathParry, pathSlip, guardedMul } from '../game/jedi-path.js';
 import { heroCanGoDown, downHero, hitDownedHero, heroCanSitOut, sitOut } from '../game/revive.js';
 import { coopRun } from '../net/run.js';
 import { flowHurt } from './gunner-flow.js';
@@ -96,6 +97,7 @@ export function perfectDodge(fromPos){
   sfx(1400, 0.1, 'sine', 0.05, 700); sfx(300, 0.25, 'sine', 0.06, 150);
   if (G.stats) G.stats.perfectDodges = (G.stats.perfectDodges || 0) + 1;
   noteDefense('dodges');
+  if (!isGunner()) pathSlip();   // SENTINEL (game/jedi-path.js)
   masteryXp('perfectDodge');
   tutEvent('perfectDodge');
   return true;
@@ -299,6 +301,7 @@ export function hurtPlayer(dmg, fromPos, silent, melee, chip, opts){
         player.ripLine = (opts && opts.line) || null;   // a duellist's strike: the riposte cuts back on the line it left open (jedi/guardline.js)
         player.force = clamp(player.force + 12 + player.up.parryForce + (stance().parryRefund || 0), 0, CFG.player.maxForce);   // skillful defense feeds the Force (NIMAN refunds extra)
         if (!isGunner() && stance().parryBreath) player.stam = Math.min(maxStam(), player.stam + stance().parryBreath);   // NIMAN: a clean parry steadies the breath too
+        pathParry();   // GUARDIAN: a parry steadies the breath (game/jedi-path.js)
         if (player.up.parryHeal) player.hp = clamp(player.hp + player.up.parryHeal, 0, maxHp());   // the light path's THE LIGHT ENDURES (data/alignment.js)
         G.hitstop = Math.max(G.hitstop, 0.1);
         G.shake = Math.max(G.shake, 0.35);
@@ -377,6 +380,7 @@ export function hurtPlayer(dmg, fromPos, silent, melee, chip, opts){
   // THE PERFECT STRIKE on you: a skilled duellist's blade got past your guard (not a sparring partner's: the duel mode scores those)
   if (duelBlow && !pvpBlow && !G.duel && !opts.palm) dmg = Math.max(dmg, maxHp() * perfectFor(opts.by, 'hurt'));   // (the rank and file's floor is 0: PERFECT.rank. `palm`: an open hand, not his blade)
   dmg *= (1 - (player.up.dr || 0));   // UNSTOPPABLE damage reduction
+  if (!chip) dmg *= guardedMul(playerPos(), true);   // a co-op partner deep on the Guardian's path stands near (game/jedi-path.js)
   if (!chip) dmg *= trooperHurtMul(fromPos, melee);   // THE ARC TROOPER: thin plate in the open, the face soaking it in cover (trooper/cover.js)
   if (player.boon && player.boon.adrenal && player.hp < maxHp()*0.35) dmg *= 0.75;   // ADRENALINE boon — tougher when cornered
   // DJEM SO: armored commitment mid-swing, and a HEAVY cut is HYPER-ARMOURED: it soaks far more and nothing knocks it loose

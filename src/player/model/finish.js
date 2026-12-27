@@ -11,11 +11,13 @@
 // and changes
 //   c     the colour, before any light falls on it
 //   glow  light of its own, added after (keep it small: a hero is not a lamp)
+// These are everyone's. The Jedi wears drawings of his own under the same ids (finish-jedi.js), where he has one.
 // A finish with a `paint` draws a square picture once, `span` metres across, that repeats over the hero: pic(q, n) reads it.
 //
 // Only a hero wearing one pays for it: the plain hero keeps the shader they had.
 
 import * as THREE from 'three';
+import { JEDI_FINISH } from './finish-jedi.js';
 
 const TIME = { value: 0 };
 export const finishClock = (s) => { TIME.value = s % 600; };
@@ -288,20 +290,22 @@ export const FINISH = {
     c = mix(c, vec3(0.93, 0.9, 0.78), deep * step(0.86, fHash(k)) * smoothstep(0.24, 0.17, length(o)) * see);` },
 };
 
-const pics = {};
-function picture(id){
-  if (pics[id]) return pics[id];
+// a hero's own drawing of a finish comes before everyone's
+const OWN = { jedi: JEDI_FINISH };
+const pics = new Map();
+function picture(F){
+  if (pics.has(F)) return pics.get(F);
   const S = 1024, cv = document.createElement('canvas'); cv.width = cv.height = S;
-  FINISH[id].paint(cv.getContext('2d'), S);
+  F.paint(cv.getContext('2d'), S);
   const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; t.colorSpace = THREE.SRGBColorSpace;
-  return pics[id] = t;
+  pics.set(F, t); return t;
 }
 
 /* lay the finish `id` over every material of one hero's parts. After heroWear (wear.js), which it goes under and whose
-   resting place it reads */
-export function heroFinish(parts, id){
-  const F = FINISH[id]; if (!F) return;
-  const U = { uFinT: TIME, ...(F.paint ? { uFinPic: { value: picture(id) } } : {}) }, seen = new Set();
+   resting place it reads. `hero`: whose parts, `long`: they wear the long robe */
+export function heroFinish(parts, id, hero, long){
+  const own = OWN[hero] && OWN[hero][id], F = own || FINISH[id]; if (!F) return;
+  const U = { uFinT: TIME, ...(F.paint ? { uFinPic: { value: picture(F) } } : {}), ...(own ? { uLong: { value: long ? 1 : 0 } } : {}) }, seen = new Set();
   const patch = (m) => {
     if (!m || seen.has(m) || !m.userData.heroWear || m.transparent) return;
     seen.add(m);
@@ -311,7 +315,7 @@ export function heroFinish(parts, id){
       Object.assign(sh.uniforms, U);
       sh.vertexShader = 'varying vec3 vFinN;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vFinN = normal;');
       sh.fragmentShader = sh.fragmentShader
-        .replace('void main() {', 'varying vec3 vFinN;' + LIB + (F.span ? PIC(F.span) : '') + 'void main() {\n  vec3 finGlow = vec3(0.0); float finCoat = 0.0;')
+        .replace('void main() {', 'varying vec3 vFinN;' + LIB + (F.span ? PIC(F.span) : '') + (F.lib || '') + 'void main() {\n  vec3 finGlow = vec3(0.0); float finCoat = 0.0;')
         // (on bare beskar a finish is a coat of paint: the mirror goes dull under it)
         .replace('float bare = beskarBare(diffuseColor.rgb);', 'float bare = beskarBare(diffuseColor.rgb) * (1.0 - 0.85 * finCoat);')
         .replace('#include <color_fragment>', `#include <color_fragment>
@@ -327,7 +331,7 @@ export function heroFinish(parts, id){
         }`)
         .replace('#include <opaque_fragment>', 'outgoingLight += finGlow;\n#include <opaque_fragment>');
     };
-    m.customProgramCacheKey = () => key + '-fin-' + id;
+    m.customProgramCacheKey = () => key + '-fin-' + (own ? hero + '-' : '') + id;
     m.needsUpdate = true;
   };
   for (const p of parts) p.traverse(o => { if (o.isMesh) (Array.isArray(o.material) ? o.material : [o.material]).forEach(patch); });

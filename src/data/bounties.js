@@ -115,8 +115,10 @@ export const TARGETS = [
 ];
 export const targetById = (id) => TARGETS.find(t => t.id === id) || null;
 
-/* ---------- the prizes for bringing them in: two finishes, for every hero (player/model/finish.js draws them) ---------- */
+/* ---------- the prizes for bringing them in: two finishes, for every hero (player/model/finish.js draws them; `jedi`: his own, as in data/places.js) ---------- */
 export const HUNT_FINISH = [
-  { id: 'tally', name: 'Tally marks', earn: { bounties: 3 }, line: 'A stroke for everyone you went looking for and found. There is room for more.' },
-  { id: 'carbonite', name: 'Carbonite', earn: { alive: 6 }, line: 'It gets on you when you load them. It has been six of them now, all breathing.' },
+  { id: 'tally', name: 'Tally marks', earn: { bounties: 3 }, line: 'A stroke for everyone you went looking for and found. There is room for more.',
+    jedi: { name: 'Temple Guard', line: 'They gave up their names to guard the temple and the prisoners in it. You have brought in three.' } },
+  { id: 'carbonite', name: 'Carbonite', earn: { alive: 6 }, line: 'It gets on you when you load them. It has been six of them now, all breathing.',
+    jedi: { name: 'Uneti tree', line: 'It grew in the temple, and the Force grew in it. Six of them brought in, and every one still breathing.' } },
 ];

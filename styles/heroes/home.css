@@ -130,14 +130,17 @@ body.pad-ps .mb-k[data-k="prev"]::before{content:'L1'} body.pad-ps .mb-k[data-k=
 
 /* the buttons under the column: BEGIN on the ready step, a page's tiles on HERO and SYSTEM */
 #overlay.st-menu .ov-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:16px}
+#overlay.st-menu:is(.newconfirming,.exitconfirming) .ov-actions{display:none}   /* (their question takes the buttons' place) */
 #overlay.st-menu .ov-actions .btn:not(.go){display:none}
 #overlay.st-menu .ov-actions .go{grid-column:1 / -1;box-sizing:border-box;padding:19px 24px;font-size:20px}
 #overlay.st-menu:is(.tab-hero,.tab-system) .ov-actions .go{display:none}
 #overlay.st-menu.tab-hero .ov-actions :is(#cztoggle,#wbBtn,#formsBtn,#pfBtn,#cxtoggle),
 #overlay.st-menu.tab-system .ov-actions :is(#settoggle,#ctltoggle,#filesBtn,#rmtoggle,#fsBtn),
-html.desktop-app #overlay.st-menu.tab-system .ov-actions #exitBtn{position:relative;box-sizing:border-box;display:grid;grid-template-columns:auto auto 1fr;align-items:center;gap:6px 10px;min-height:88px;padding:14px 16px;text-align:left}
+html.desktop-app #overlay.st-menu.tab-system .ov-actions :is(#updBtn.on,#exitBtn){position:relative;box-sizing:border-box;display:grid;grid-template-columns:auto auto 1fr;align-items:center;gap:6px 10px;min-height:88px;padding:14px 16px;text-align:left}
 #overlay.st-menu :is(#cztoggle,#settoggle){order:1} #overlay.st-menu :is(#wbBtn,#ctltoggle){order:2} #overlay.st-menu :is(#formsBtn,#filesBtn){order:3}
-#overlay.st-menu :is(#pfBtn,#rmtoggle){order:4} #overlay.st-menu :is(#cxtoggle,#fsBtn){order:5} #overlay.st-menu #exitBtn{order:6}
+#overlay.st-menu :is(#pfBtn,#rmtoggle){order:4} #overlay.st-menu :is(#cxtoggle,#fsBtn){order:5} #overlay.st-menu :is(#updBtn,#exitBtn){order:6}
+/* a new version is waiting (ui/update-button.js): its tile leads the page */
+#overlay.st-menu.tab-system .ov-actions #updBtn.fresh{order:0;grid-column:1 / -1;box-shadow:inset 0 0 0 2px var(--hx-accent),0 0 0 2px var(--hx-ink)}
 #overlay.st-menu.tab-hero .ov-actions #cztoggle,#overlay.st-menu.tab-system .ov-actions #settoggle{grid-column:1 / -1}
 #overlay.st-menu .ov-actions .btn .bi,#overlay.st-menu #fsBtn .fsic{display:block;width:22px;height:22px;font-size:22px;color:var(--hx-accent)}
 #overlay.st-menu #fsBtn .fsic{fill:none;stroke:currentColor;stroke-width:1.5}

@@ -88,6 +88,7 @@ function draw(){
       const on = pagesEl.querySelector('.on'); if (on) on.scrollIntoView({ block: 'nearest', inline: 'center' });
     }
   } else drawn = '';
+  flag(tabsEl.querySelector('[data-tab=system]'), 'fresh', $('updBtn').classList.contains('fresh'));   // (the Windows app: a new version waits)
   flag(tabsEl.querySelector('[data-tab=hero]'), 'fresh', $('pfBtn').classList.contains('fresh') || !!$('cxtoggle').querySelector('.cx-badge').textContent);
   hints(up, p);
 }
@@ -105,7 +106,7 @@ let queued = false;
 const queue = () => { if (!queued){ queued = true; requestAnimationFrame(() => { queued = false; draw(); }); } };
 { const mo = new MutationObserver(queue), on = { attributes: true, attributeFilter: ['class', 'style'] };
   mo.observe(overlay, on); mo.observe(document.body, { attributes: true, attributeFilter: ['class', 'data-hero'] });
-  for (const id of ['forms', 'profile', 'codex', 'coop', 'settings', 'howto', 'files', 'roadmap', 'storylog', 'readcard', 'saves', 'armory', 'pfBtn']) mo.observe($(id), on);
+  for (const id of ['forms', 'profile', 'codex', 'coop', 'settings', 'howto', 'files', 'roadmap', 'storylog', 'readcard', 'saves', 'armory', 'pfBtn', 'updBtn']) mo.observe($(id), on);
   new MutationObserver(dressTiles).observe($('heroselect'), { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class'] });
   dressTiles(); draw(); }
 

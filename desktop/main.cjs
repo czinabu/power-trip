@@ -11,7 +11,7 @@
 const { app, BrowserWindow, protocol, net, shell, session, ipcMain } = require('electron');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
-const { startUpdateCheck } = require('./updates.cjs');
+const { startUpdateCheck, updateState, pressUpdate } = require('./updates.cjs');
 
 const GAME_DIR = path.join(__dirname, 'game');
 const WEB_URL = (process.env.POWER_TRIP_WEB_URL || 'https://power-trip.vercel.app').replace(/\/+$/, '');
@@ -88,7 +88,10 @@ else {
     ipcMain.on('power-trip:quit', () => app.quit());   // the game's EXIT GAME button (desktop/preload.cjs)
     serveGame();
     createWindow(inviteIn(process.argv));
-    startUpdateCheck();
+    // the game's update button: where the update stands, and a press of it (desktop/updates.cjs)
+    ipcMain.handle('power-trip:update-state', () => updateState());
+    ipcMain.on('power-trip:update-press', () => pressUpdate());
+    startUpdateCheck((s) => { for (const w of BrowserWindow.getAllWindows()) w.webContents.send('power-trip:update', s); });
   });
   app.on('window-all-closed', () => app.quit());
   /* SAVES REACH THE DISK BEFORE THE APP GOES. Chromium writes localStorage out lazily, a few seconds after the game sets it,

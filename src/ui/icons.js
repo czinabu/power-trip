@@ -57,6 +57,7 @@ const P = {
   list:    '<path d="M9 6.5h11M9 12h11M9 17.5h11"/><circle cx="4.8" cy="6.5" r="1"/><circle cx="4.8" cy="12" r="1"/><circle cx="4.8" cy="17.5" r="1"/>',
   party:   '<circle cx="9" cy="8.5" r="3.2"/><path d="M3 19.5c.6-3.3 3-5.3 6-5.3s5.4 2 6 5.3"/><circle cx="16.5" cy="9" r="2.6"/><path d="M16.5 14.2c2.4 0 4.2 1.7 4.6 4.6"/>',
   target:  '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>',
+  update:  '<path d="M12 3.5v11M7.5 10.5l4.5 4.5 4.5-4.5"/><path d="M4 16.5v4h16v-4"/>',
   door:    '<path d="M6 21V4.5L15 3v18"/><path d="M15 5h3.5v16M3.5 21h17"/><circle cx="12.5" cy="12.5" r=".8"/>',
   holo:    '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/>',
   call:    '<path d="M12 3v3M5.5 6.5l2 2M18.5 6.5l-2 2"/><path d="M8 21h8M9 21v-5.5a3 3 0 0 1 6 0V21"/><path d="M6.5 12.5a5.5 5.5 0 0 1 11 0"/>',

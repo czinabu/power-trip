@@ -1,8 +1,8 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // DESKTOP SMOKE TEST — opens the desktop app (desktop/main.cjs, Electron) on the built game, checks it loads from its
 // own app:// origin with no errors, that its /api/turn route answers, that online co-op connects between the desktop
-// app (hosting) and a plain browser on the website build (joining), through a local PeerServer, and that EXIT GAME
-// (the app only) asks first and then closes it.
+// app (hosting) and a plain browser on the website build (joining), through a local PeerServer, that the
+// update button says what the app tells it, and that EXIT GAME (the app only) asks first and then closes it.
 //   npm run desktop:prepare && npm run smoke:desktop      (Linux needs a display: xvfb-run -a npm run smoke:desktop)
 
 import { chromium, _electron } from 'playwright';
@@ -18,7 +18,7 @@ const peer = '?peerhost=127.0.0.1&peerport=9019';
 const server = PeerServer({ port: 9019, host: '127.0.0.1', path: '/' });
 const errors = [];
 const prefs = () => {
-  try { localStorage.setItem('jpt_quality', 'low'); localStorage.setItem('sw_fullscreen', '0'); localStorage.setItem('sw_asktrain', '1'); } catch(e){}
+  try { localStorage.setItem('jpt_quality', 'low'); localStorage.setItem('sw_fullscreen', '0'); localStorage.setItem('sw_asktrain', '1'); localStorage.setItem('sw_readcard', '1'); } catch(e){}
 };
 const watch = (page, name) => {
   page.on('pageerror', e => errors.push(name + ': ' + e.message));
@@ -39,16 +39,34 @@ try {
   const turn = await win.evaluate(async () => { const r = await fetch('/api/turn'); return { status: r.status, json: !!(await r.json().catch(() => null)) }; });
   if (!turn.json) throw new Error('/api/turn should answer with JSON, got ' + JSON.stringify(turn));
   console.log('desktop: loaded from', where, '· /api/turn', turn.status);
+  await win.evaluate(prefs); await win.goto('app://game/index.html'); await ready(win);   // (again, without the first launch's cards)
   // EXIT GAME shows in the app (never in a browser, checked below) and asks first; Esc backs out of it
   const shown = (sel) => win.evaluate((s) => { const el = document.querySelector(s); return !!el && el.offsetParent !== null; }, sel);
+  await win.click('#menubar [data-tab=system]');   // (both are on the SYSTEM tab)
   if (!(await shown('#exitBtn'))) throw new Error('EXIT GAME should show on the desktop app\'s title screen');
   await win.click('#exitBtn');
   if (!(await shown('#exitYes')) || await shown('#exitBtn')) throw new Error('EXIT GAME should swap the buttons for a confirm');
   await win.keyboard.press('Escape');
   if (await shown('#exitYes') || !(await shown('#exitBtn'))) throw new Error('Esc should cancel the exit confirm');
 
+  // THE UPDATE BUTTON: hidden in a dev run; told of an update (as desktop/updates.cjs would), it says so, and a press goes back to the app
+  if (await shown('#updBtn')) throw new Error('the update button should stay hidden when the app is not packaged');
+  const press = app.evaluate(({ ipcMain }) => new Promise(res => ipcMain.once('power-trip:update-press', () => res(true))));
+  const say = async (s, name, fresh) => {
+    await app.evaluate(({ BrowserWindow }, st) => BrowserWindow.getAllWindows()[0].webContents.send('power-trip:update', st), s);
+    await win.waitForFunction(([n, f]) => { const b = document.getElementById('updBtn');
+      return b.offsetParent && b.querySelector('.bl').textContent === n && !!document.querySelector('#menubar [data-tab=system] .mb-new').offsetParent === f; }, [name, fresh], { timeout: 10000, polling: 100 });
+    if (process.env.SHOTS) await win.screenshot({ path: path.join(process.env.SHOTS, 'update-' + s.state + '.png') });
+  };
+  await say({ state: 'current' }, 'UP TO DATE', false);
+  await say({ state: 'downloading', version: '9.9.9', percent: 42 }, 'DOWNLOADING 42%', false);
+  await say({ state: 'available', version: '9.9.9' }, 'DOWNLOAD UPDATE', true);
+  await say({ state: 'ready', version: '9.9.9' }, 'RESTART TO UPDATE', true);
+  await win.click('#updBtn');
+  await Promise.race([press, new Promise((_, rej) => setTimeout(() => rej(new Error('pressing the update button did not reach the app')), 5000))]);
+  console.log('desktop: the update button follows the app and answers a press');
+
   // co-op: the desktop app hosts, a browser on the website build joins with the code
-  await win.evaluate(prefs);
   await win.goto('app://game/index.html' + peer); await ready(win);
   browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
   const guest = await browser.newPage({ viewport: { width: 480, height: 270 } });
@@ -68,7 +86,7 @@ try {
   // ...and EXIT GAME, confirmed, closes the app
   await win.click('#coopclose');
   const closed = new Promise((res) => app.once('close', res));
-  await win.click('#exitBtn'); await win.click('#exitYes');
+  await win.click('#menubar [data-tab=system]'); await win.click('#exitBtn'); await win.click('#exitYes');
   await Promise.race([closed, new Promise((_, rej) => setTimeout(() => rej(new Error('EXIT GAME did not close the app')), 10000))]);
   app = null;
   console.log('desktop: EXIT GAME asks first, then closes the app');

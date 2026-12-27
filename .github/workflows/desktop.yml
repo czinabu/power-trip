@@ -30,6 +30,7 @@ jobs:
             desktop/package-lock.json
       - run: npm ci
       - run: npm ci --prefix desktop
+      - run: node desktop/node_modules/electron/install.js   # (npm ci no longer downloads the app's own Chromium)
       - run: npx playwright install --with-deps chromium
       - run: npm run desktop:prepare
       - run: xvfb-run -a -s "-screen 0 1600x900x24" npm run smoke:desktop

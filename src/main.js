@@ -231,6 +231,7 @@ import { dropLink as coopDrop, net as coopNet } from './net/session.js';
 import { hooks as coopHooks, coopRun } from './net/run.js';
 import { continueOnLaunch } from './ui/saves-ui.js';
 import './ui/exit-game.js';   // EXIT GAME on the title and pause screens, in the desktop app only
+import './ui/update-button.js';   // CHECK FOR UPDATES on the SYSTEM tab, in the desktop app only
 import './ui/menubar.js';   // the bar that ties the home screen's tabs and every menu page together
 import './ui/files-ui.js';   // the title screen's save file line and the files panel   // NEW GAME / SAVE GAME / LOAD GAME and the save-slot panel
 import { KILLCAM } from './data/killcam.js';

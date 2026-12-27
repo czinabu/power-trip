@@ -233,9 +233,17 @@ first; this fills in between them. A squadmate's kind comes from who it is, wher
 The host's browser decides; a co-op guest sees the result through the squad snapshot. `npm run sim:squad` (after a build)
 plays the same fights over and over and prints how long they take and what the squad and the hero lose.
 
-**Orders are the trooper's alone.** `giveOrder` and the wheel answer only to a trooper (a co-op trooper partner's still reach
+**Orders to one man are the trooper's alone.** `giveOrder` and the wheel answer only to a trooper (a co-op trooper partner's still reach
 another hero's squad). A Jedi's or a Mandalorian's squad always fights FREE ENGAGE, and a mission with a place that wants
 holding calls `squadWanted(x, z, r)` each frame: the two nearest rifles step onto it while no hero is there.
+
+**The Jedi's calls** (`src/allies/battalion.js`, numbers and words in `src/data/battalion.js`): a Jedi leads the clones as a whole and
+never one of them. H, tapped, is WITH ME: the squad goes in beside the hero (`chargeSpot` in `squad.js`), and every stretch of a
+moving front that is holding gets up and goes out at the row across from it (`charge` in `game/front.js`), as far as a hero has gone. H,
+held, is HOLD THE LINE: the squad takes cover, the rows lose fewer men, and a push nobody meets takes over twice as long to go through.
+A charge never breaks a row (`leaves`), and leaves alone whatever holds it together. Whoever answers signs up with `answer()`. The host
+keeps the clock and sends it (`bat`, `bts` in `net/squad.js`). With a trooper in the party the squad answers to them and the Jedi has only
+the line. Tests: `npm run smoke:battalion`, `npm run smoke:coop-battalion`.
 
 **The Padawan in a duel** (`src/allies/padawan-duel.js`, numbers in `src/data/padawan-duel.js`): in a boss or named duel Tavi
 leaves the squad's ring for the foe's flank. `yourWork` reads what the hero is doing (press, hold, open, lock) and picks the

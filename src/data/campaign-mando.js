@@ -24,6 +24,8 @@
 // Words here are plain (not per hero): whoever plays the Mando's story, a Jedi guest included, hears this story.
 // The Jedi's story and the trooper's keep the chapters' own words and maps (and the trooper's file).
 
+import { IRON, RAW } from './factions.js';
+
 export const MANDO_VOICE = 'THE ARMORER';
 // the cast who talk over comms or off screen: a cutscene line of theirs doesn't move the hero's mouth (game/cutscene.js)
 export const MANDO_CAST = new Set(['ROOK', 'THE BOY', 'OSSIK VANE', 'VX-7', 'THE IRON MAGISTRATE', 'KAEL VARR', 'SKYE', 'BRAKKA', 'NELL']);
@@ -252,7 +254,7 @@ export const MANDO_CHAPTERS = {
     } },
   exegol: {
     title: 'THE IRON THRONE', world: 'THE IRON CITADEL, DUREN',
-    arena: { layout: 'citadel', arena: 64 },
+    arena: { layout: 'citadel', arena: 64 }, foeLook: { by: 'smiths', freed: IRON, buried: RAW },   // (and what else that did to them: data/returns.js throne)
     comes: 'The Magistrate gets to his feet.',
     talk: { where: 'THE GATE OF THE IRON CITADEL',
       lines: [['YOU', 'Rook.'],

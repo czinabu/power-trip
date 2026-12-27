@@ -173,7 +173,7 @@ function makePuppet(rec){
   const [nid, type, , , , , , , sc, hp, maxHp, state, flags, elite] = rec;
   const sword = !!(flags & SWORD), t = sword ? withSword(ENEMY_TYPES[type]) : ENEMY_TYPES[type];   // (a brute with a vibrosword: data/enemies.js BRUTE_BLADE)
   if (!t || (t.beast && !BEAST_KIT.in)) return null;
-  const dress = finaleDress(rec[26]) || (flags & NAMED ? namedDress(rec[28]) : null);   // a final boss in his own model (the Iron Magistrate: boss/finale.js), or a named foe in theirs (data/named-looks.js)
+  const dress = finaleDress(rec[26]) || namedDress(rec[28]);   // a final boss in his own model (the Iron Magistrate: boss/finale.js), or a named foe in theirs (data/named-looks.js)
   const named = !!(flags & NAMED) && !(flags & WARBRINGER), worn = foeType(type, named || !!t.beast), side = sword ? withSword(worn) : worn;
   const g = buildEnemyMesh(t.beast ? { ...t, ...(t.coats[(rec[30] || [])[0]] || {}) } : dress ? { ...side, ...dress } : side, { seed: typeof nid === 'number' ? nid : undefined, look: rec[26] || undefined });   // the host's marking and face (enemies/spawn.js), a duel foe's look
   g.scale.setScalar(sc);

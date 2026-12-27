@@ -81,6 +81,9 @@ export const CAST = {
   // Vael's old apprentice: a pale, scarred face under the hood, half of it behind the cracked mask the temple left him
   'DARTH VEXIS': { side: 'sith', build: 'm', w: 1.16, height: 1.08, face: { skin: 0xb9aca8, hair: 0x120e0e, style: 'bald', scar: true, marks: 0x4a0c12, markStyle: 'lines', sith: true },
                    mask: 'lord', armour: 'lord', cloak: true, hood: true, colors: { tunic: 0x141116, tabard: 0x0a090c, cloak: 0x0b0709, trim: 0xb3121e, belt: 0x120d0d } },
+  // what the stone under his throne kept of him (data/returns.js): his shape, and nothing in it
+  'AN ECHO OF VEXIS': { side: 'sith', build: 'm', w: 1.16, height: 1.08, face: { skin: 0x3a2c58, hair: 0x120e0e, style: 'bald', void: true, sith: true, eyeC: 0xd8b0ff }, blade: 0xb46bff,
+                   mask: 'lord', armour: 'lord', cloak: true, hood: true, colors: { tunic: 0x3a2c58, tabard: 0x2a2044, cloak: 0x241a3c, trim: 0xb46bff, belt: 0x2a2044 } },
   // DARTH KHAREL, Act IV's gate guardian (data/boss-kharel.js): a thousand years dead, in a VESSEL of the clans' beskar.
   // No face under the lord's mask, only the void and violet eyes; the armour is beskar grey with the old violet trim
   'DARTH KHAREL': { side: 'sith', build: 'm', w: 1.2, height: 1.1, face: { skin: 0x0c0a12, hair: 0x0c0a12, style: 'bald', void: true, sith: true, eyeC: 0xb46bff },
@@ -134,7 +137,8 @@ export function lookById(id){
 }
 // every named look's id (engine/prewarm.js bakes them all before play)
 // (not the Padawan's: Tavi is built in a squadmate's colours, a bake of its own, when Tavi joins: allies/apprentice.js)
-export const CAST_IDS = [...Object.keys(CAST).filter(n => !n.startsWith('TAVI ')), ...Object.entries(MISSION_CAST).flatMap(([m, o]) => Object.keys(o).map(n => m + ':' + n))];
+// (nor the echo's: one player in a few meets it, once)
+export const CAST_IDS = [...Object.keys(CAST).filter(n => !n.startsWith('TAVI ') && !n.startsWith('AN ECHO')), ...Object.entries(MISSION_CAST).flatMap(([m, o]) => Object.keys(o).map(n => m + ':' + n))];
 // the side's palette with the look's own colours over it, and its blade
 export function lookColors(L){ return { ...SIDES[L.side] || SIDES.sith, ...L.colors }; }
 // the blade it burns: its own, else its side's (red for the Empire), else the Order's blue

@@ -41,7 +41,8 @@ const install = () => {
   const past = (id, why) => { step(3, tick()); hold(true); need(until(() => H().id !== id, 100, tick()), why + ': F held, and it goes on'); hold(false); step(3, tick()); };
 
   // to a mark on the ground, until fn
-  const go = (x, z, fn, why, sp = 7) => need(until(() => fn() || !T.walk(x, z, sp, 0.4) && false, 60 * 40, tick()), why);
+  // (a way for the squad can lead over low cover, which they climb: held up by some, he jumps it as a player would)
+  const go = (x, z, fn, why, sp = 7) => { let n = 0, px = 1e9, pz = 1e9; need(until(() => { if (fn()) return true; n = Math.hypot(P().x - px, P().z - pz) < 0.02 ? n + 1 : 0; px = P().x; pz = P().z; if (n > 30 && !T.walk(x, z, 0, 0.4)){ n = 0; T.key(' ', 'Space'); } T.walk(x, z, sp, 0.4); return false; }, 60 * 40, tick()), why); };
   const onto = (kind) => need(until(() => o() && o().kind === kind && s(), 60 * 20, tick()), 'it never came to ' + kind + ' (' + (o() && o().kind) + ')');
   // the prologue up to the scene: from cover to cover behind him
   const toTheRuin = () => {

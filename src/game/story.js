@@ -61,23 +61,23 @@ export function fightHot(){
   }
   return n >= QUIET.foes;
 }
-const waits = (l) => !l.urgent && l.say.length > QUIET.long && (l.held || 0) < QUIET.holdMax;
+const waits = (l) => !l.urgent && !l.next && l.say.length > QUIET.long && (l.held || 0) < QUIET.holdMax;
 // queue lines on the strip. Co-op: the host's lines go over to the guest too (its own beats stay quiet: game/flow.js
 // doesn't run there), so both screens hear the same thing
 // opts.now: cut in, dropping whatever's queued · opts.front: cut in ahead of the queue, which plays on after it (an
-// objective's hand-off: a story line still waiting for a lull isn't lost to it) · opts.remote: this screen only
+// objective's hand-off: a story line still waiting for a lull isn't lost to it) · opts.next: as soon as the line up now is done, ahead of the queue · opts.remote: this screen only
 export function comms(lines, opts = {}){
   if (!lines) return;
   lines = Array.isArray(lines) ? lines : [lines];
   if (!lines.length) return;
-  const list = lines.map(l => ({ who: speaker(l), say: words(l), rival: typeof l === 'object' && !!l.rival, urgent: !!(opts.now || opts.front), talk: !!opts.talk, brisk: !!opts.brisk, tag: opts.tag || '' }));
+  const list = lines.map(l => ({ who: speaker(l), say: words(l), rival: typeof l === 'object' && !!l.rival, urgent: !!(opts.now || opts.front), talk: !!opts.talk, brisk: !!opts.brisk, next: !!opts.next, tag: opts.tag || '' }));
   enqueue(list, !!opts.now, !!opts.front);
   if (hooks.comms && !opts.remote) hooks.comms(list, !!opts.now, !!opts.front);
 }
 function enqueue(list, now, front){
   if (now || front){ cur = null; left = 0; }
   if (now) dropQueue();
-  if (front) queue.unshift(...list); else queue.push(...list);
+  if (front) queue.unshift(...list); else if (list[0].next) queue.splice(queue.findLastIndex(l => l.next) + 1, 0, ...list); else queue.push(...list);
 }
 // from the host, already worked out (net/foefire.js)
 export function remoteComms(list, now, front){ enqueue(list, now, front); }

@@ -18,6 +18,7 @@ import { answer } from './choices.js';
 import { comms, commsBusy, dropComms } from './story.js';
 import { flyIn, rampState } from './ramp.js';
 import { tell, onTold } from './story-wire.js';
+import { plate, dropPlate } from './name-tag.js';
 import { LIST as D } from '../data/the-list.js';
 
 let API = { spawn: () => null, state: () => null };
@@ -28,12 +29,6 @@ export const listState = () => N;
 const lines = (q, o) => comms(q, { brisk: true, tag: TAG, ...o });
 
 /* ---------- a number on somebody ---------- */
-function plate(text){
-  const c = document.createElement('canvas'); c.width = 256; c.height = 64; const x = c.getContext('2d');
-  x.fillStyle = 'rgba(12,12,16,.72)'; x.fillRect(0, 6, 256, 52); x.fillStyle = '#e8dcb4'; x.fillRect(0, 6, 6, 52); x.font = '700 38px "IBM Plex Mono", monospace'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, 131, 34);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, toneMapped: false })); s.scale.set(1.05, 0.26, 1); return s;
-}
 // it hangs over his head, and there is a white plate of the old armour on his shoulder
 function mark(e, text){
   if (!e || N.marks.some(m => m.e === e)) return;
@@ -42,7 +37,7 @@ function mark(e, text){
   if (arm){ cap.position.y = 0.03; arm.add(cap); }
   N.marks.push({ e, text, s, cap, dead: false });
 }
-function unmark(m){ if (m.s.parent) m.s.parent.remove(m.s); m.s.material.map.dispose(); m.s.material.dispose(); if (m.cap.parent) m.cap.parent.remove(m.cap); m.cap.geometry.dispose(); m.cap.material.dispose(); }
+function unmark(m){ dropPlate(m.s); if (m.cap.parent) m.cap.parent.remove(m.cap); m.cap.geometry.dispose(); m.cap.material.dispose(); }
 function fallen(m){
   m.dead = true; N.down++; m.s.visible = false; const p = m.e.group.position; floater(V3(p.x, p.y + 2.2, p.z), m.text + ' · ' + D.left.fell, '#e8dcb4', 'key'); burst(V3(p.x, p.y + 1.4, p.z), 0xe8dcb4, 8, 3, 3, 0.8);
 }

@@ -127,6 +127,30 @@ The mission reaches all of it through one door, `game/trooper-story.js`: its obj
 - **When the words come**: `tellAt` on an objective holds its title and first line back until the moment before it has been seen, and
   notes and unlocks wait for a scene, for full hands and for `shared.unlockHold` (`ui/popups.js`).
 
+## Choices that come back
+
+Each story choice puts something on the field in a later chapter, whichever way it was answered. The rows are in `data/returns.js`
+(which chapter, from how far into it, and the numbers), the engine is `game/returns.js`, and each kind of return is a file in
+`game/returns/`.
+
+| Choice | Comes back in | One way | The other way |
+|---|---|---|---|
+| The Ledger | the children out of the pens, and out of the Citadel | their names over their heads | only numbers, until you walk beside them and they tell you |
+| Ossik Vane | the iron road | he lands and patches you up at his ramp | he makes one bombing run for you and is hit |
+| The smiths of Caldus | the throne room | chalk crosses where the armour is thin: a hit does more | bare armour out of the mould, and less of it |
+| Captain Vorn | holding the Marshal's gate | he turns the gate's guns round, for 4.5 s of every 12 | he comes at you, burned |
+| Vexis | the stones under the throne | walked in in cuffs, he silences one himself | an echo of him keeps it until you beat it |
+| The Iron Magistrate | the Buyer's moulds | walked in in cuffs, he opens one himself | the last of his guard hold it |
+| The Marshal | the sealed archive | he is at the door, and stays to the end | FLINT and CASS of his company are |
+
+The last three go by the endings of stories the host has finished: a story nobody has finished says nothing. Ilsa, the Halcyon's list and
+the trooper's own road came back already (`game/friend-opens.js`, `game/the-list.js`, `game/the-word.js`).
+
+- **Adding one**: a row, and a play with `begin`, `step` (return `false` when it is over), `snap` and `sync` for a guest, and `end` to take
+  it all away again. The host says the words. `from` is always how far through the objective it begins.
+- **`patient: true`** waits for the objective's own briefing. Lines said with `next` go ahead of a story line that is waiting for a lull.
+- Somebody brought in as a prisoner is made with `castBody(who, x, z, yaw, { empty: true })`: nothing in their hands.
+
 ## Rules it keeps
 
 - **Teach it where it is safe, then lean on it.** The prologue's knocks are free. VX-7's cost a hit. The Magistrate's decide the fight.
@@ -149,6 +173,7 @@ The mission reaches all of it through one door, `game/trooper-story.js`: its obj
 - `npm run smoke:coop-rook` plays them as two, with the host leaving in the middle of the ending as well.
 - `npm run smoke:ilsa` and `npm run smoke:coop-ilsa` are the same for the Jedi's (`ONLY=steps,pages,ship,dock,pell,joss,friend,dawn`).
 - `npm run smoke:brothers` and `npm run smoke:coop-brothers` are the same for the trooper's (`ONLY=night,ramp,stay,calls,loose,door,order,warned,left,home,ended`).
+- `npm run smoke:returns` and `npm run smoke:coop-returns` play every choice that comes back, both ways (`ONLY=pens-saved,road-marked,…`).
 - `npm run smoke:closes` checks that every line of every chapter's close is said once, and that a find comes before what the chapter
   hands over. `SHOW=1` prints a whole story in order: the quickest way to read one.
 

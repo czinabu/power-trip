@@ -300,6 +300,8 @@ const ALLY_LIST = [
   { cast: 'TARN ODO', kicker: 'THE WALL', lore: 'A Soresu master who outlasted the Purge.' },
   { cast: 'SERA QUILL', kicker: 'THE ACROBAT', lore: 'An Ataru master, found in a cell and still quick.' },
   { cast: 'GENERAL KAST', kicker: 'THE KNIGHT', lore: 'Rhenna Kast, a Jedi general who never stopped fighting.' },
+  { cast: 'MASTER THREL', kicker: 'THE LOST TEACHER', lore: 'Took the ones who could not run deeper under Hoth, and kept them alive for eight years.' },
+  { cast: 'CORPORAL DUNN', kicker: 'KAST\'S REAR GUARD', lore: 'Held the trench on Hoth so the children could go. Reported dead.' },
   { cast: 'CAPTAIN DACE', kicker: 'JEDI CAPTAIN', lore: 'Held a cruiser\'s bridge against boarders. Left a holocron behind.' },
   { cast: 'THE MANDALORIAN', kicker: 'HUNTER', lore: 'A hunter in beskar, on your side for once.' },
   // ---- the Mandalorian's story ----

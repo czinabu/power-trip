@@ -204,6 +204,7 @@ import { parseInvite } from './net/invite.js';
 import './ui/profile-ui.js';
 import * as PROFILE_MOD from './game/profile.js';
 import { sideLock, sideLockLine } from './game/zone-gate.js';
+import { recruits, groupsHome, crossedHome } from './game/hoth-home.js';
 const PROFILE = { ...PROFILE_MOD, sideLock, sideLockLine };   // (a side mission's lock lives with the story gates now: game/zone-gate.js)
 import * as MEDALS from './game/medals.js';
 import * as MEDAL_DATA from './data/medals.js';
@@ -430,10 +431,11 @@ Object.assign(window.GAME, { wind: { gust, setBreeze } });   // the air the clot
 Object.assign(window.GAME, { hearing: spaceInfo });   // the room as the echo has it (audio/space.js), for tests
 Object.assign(window.GAME, { endings: endingState });   // the ship, the prize and the gunships (game/endings.js), for tests
 Object.assign(window.GAME, { work: workInfo });   // the handwork prompt (game/handwork.js), for tests
-import { frontState, setupFront, clearFront } from './game/front.js';
+import { frontState, setupFront, clearFront, frontSec, frontPush } from './game/front.js';
 import { FRONT } from './data/front.js';
 import { lineMen } from './allies/line.js';
-Object.assign(window.GAME, { front: { state: frontState, setup: setupFront, clear: clearFront, FRONT, men: lineMen, sandbox: sandboxFront } });   // the moving front (game/front.js), for tests
+Object.assign(window.GAME, { hothHome: { crossed: crossedHome, recruits, groups: groupsHome } });   // (game/hoth-home.js, for tests)
+Object.assign(window.GAME, { front: { frontSec, frontPush, state: frontState, setup: setupFront, clear: clearFront, FRONT, men: lineMen, sandbox: sandboxFront } });   // the moving front (game/front.js), for tests
 Object.assign(window.GAME, { bladeLook: BLADE_U });   // the lightsaber glow's live tuning (fx/blade-glow.js), for tests
 Object.assign(window.GAME.duel, { info: duelInfo, practice: startPractice, challenge: duelChallenge, answer: duelAnswer, rematch: duelRematch, leave: leaveDuel, balcony: toBalcony, honours: duelHonours, open: openChallenge, testBlow: pvpTestBlow, guardAgo: pvpGuardAgo, strikeMark, startParts, lastPart, pvp: pvpInfo });   // duel mode (game/duel-mode.js), for tests
 Object.assign(window.GAME, { walker: { state: walkerState, skipStep: walkerSkipStep }, chase: { state: chaseState } });   // the walker takedown (game/walker.js) and the zone chase (game/zone-chase.js), for tests
@@ -515,7 +517,7 @@ Object.assign(window.GAME, { buildArena, findClearSpawn, edgeSpawn, mapLevels: (
   meltworks: MISSIONS.meltworks.level, ironroad: MISSIONS['iron-road'].level, sithGate: MISSIONS['gate-heart'].level, destroyer: MISSIONS['gate-warship'].level,
   ...Object.fromEntries(ALL_WINGS.map(({ W }) => [W.level.layout, W.level])),   // every hub's wings: the temple's, the citadel's… (data/hub.js)
   run: RUN_LEVEL,
-  grassland: BATTLE_MAPS.grassland.level, icefront: BATTLE_MAPS.icefront.level, graveyard: BATTLE_MAPS.graveyard.level,
+  grassland: BATTLE_MAPS.grassland.level, icefront: BATTLE_MAPS.icefront.level, graveyard: BATTLE_MAPS.graveyard.level, whitefield: BATTLE_MAPS.whitefield.level,
 }) });
 import { arcadeContract, arcadeBoard, missionById } from './data/arcade.js';
 Object.assign(window.GAME, { arcade: { arcadeContract, arcadeBoard, missionById }, secrets: { placed: secretsPlaced } });   // the arcade's dealt contracts (data/arcade.js), for tests

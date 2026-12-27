@@ -145,6 +145,11 @@ export const SCENES = {
     jedi:  [['THE BOY', 'Your friend doesn\'t have a face.'], ['YOU', 'It\'s a helmet.'], ['THE BOY', 'Can I have one?'], ['YOU', 'Can you run?']],
     mando: [['THE BOY', 'You don\'t have a face.'], ['YOU', 'It\'s a helmet.'], ['THE BOY', 'Can I have one?'], ['YOU', 'Can you run?']] },
   // the ARC trooper's story: the Marshal breaks off at the war camp and in the canyon (data/missions.js warcamp, hunt)
+  // under the ice on Hoth (data/missions-hoth.js): the door is up, and she is standing in the light
+  'threl-found': { shots: 'mark', actor: { jedi: 'MASTER THREL', mando: 'MASTER THREL', trooper: 'MASTER THREL' },
+    jedi: [['MASTER THREL', 'I taught the children one rule. Never up. I did not think anyone would come down.'], ['YOU', 'Come home, Master.'], ['MASTER THREL', 'Not without them. Kast\'s rear guard. She thinks they are dead.']],
+    mando: [['MASTER THREL', 'A Mandalorian. Eight years, and that is who hears me.'], ['YOU', 'I can get you out.'], ['MASTER THREL', 'Not without them. Kast\'s rear guard. She thinks they are dead.']],
+    trooper: [['MASTER THREL', 'That armour. For a moment I thought you had come to finish it.'], ['YOU', 'We\'re here to take you home, ma\'am.'], ['MASTER THREL', 'Then take them. They are your brothers. Kast thinks they are dead.']] },
   'marshal-camp': { shots: 'mark', actor: { jedi: MARSHAL, mando: MARSHAL },
     jedi: [['THE MARSHAL', 'Keep the camp, brother. I am keeping your Captain.']], mando: [['THE MARSHAL', 'Keep the camp, brother. I am keeping your Captain.']] },
   'marshal-canyon': { shots: 'mark', actor: { jedi: MARSHAL, mando: MARSHAL },

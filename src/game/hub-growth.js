@@ -12,6 +12,7 @@
 //   · Each hub builder (world/arenas/tython.js, covert-hub.js, clone-citadel.js) asks `hubGrowth()` what to build;
 //     world/arenas/growth-kit.js builds the ruins, the dark and the trophy hall, streaming its pieces in a few a frame.
 
+import { threlHome, groupsHome } from './hoth-home.js';
 import { G } from '../state.js';
 import { GROWTH, GROWTH_IDS, TROPHIES, TROPHY_IDS, DEEDS_HALL, FRIENDS_MAX, FRIENDS_SHOWN, NEEDS_TEXT } from '../data/hub-growth.js';
 import { HUBS, hubOf } from '../data/hub.js';
@@ -110,6 +111,7 @@ export function growthCard(hero){
     t: Object.keys(trophiesOf(hero)).filter(id => TROPHIES[id]),
     b: raidDaysOf(hero).slice(0, 8).map(r => [r.id, r.day]),
     f: friendsOf(hero).slice(0, FRIENDS_SHOWN).map(x => [x.name, x.n]),
+    h: threlHome(hero) ? 1 + groupsHome(hero) : 0,   // who came home from Hoth (game/hoth-home.js): 1 the teacher, 2 to 4 with that many groups less one
     k: shelfCard(hero),   // the keepsake on each stand of the shelf (game/keepsakes.js)
   };
 }
@@ -121,6 +123,7 @@ export function cleanGrowth(c){
     t: arr(c.t).filter(id => TROPHY_IDS.includes(id)),
     b: arr(c.b).filter(x => Array.isArray(x) && RAIDS[x[0]] && (x[1] | 0) > 0).slice(0, 8).map(x => [x[0], x[1] | 0]),
     f: arr(c.f).filter(x => Array.isArray(x) && cleanName(x[0])).slice(0, FRIENDS_SHOWN).map(x => [cleanName(x[0]), Math.max(1, Math.min(9999, x[1] | 0))]),
+    h: Math.max(0, Math.min(4, c.h | 0)),
     k: arr(c.k).slice(0, 6).map(g => typeof g === 'string' ? g.slice(0, 16) : null),   // (checked against its hero's own list where it is read: hubGrowth)
   };
 }
@@ -133,16 +136,16 @@ export function hubGrowth(hubId = G.hubId){
   const hostCard = net.role === 'guest' && connected() ? (partnerCards().find(c => c.slot === 0) || {}).card : null;
   const g = hostCard && hostCard.g && hostCard.h && hubOf(hostCard.h) === hubId ? hostCard.g : null;
   let st;
-  if (g) st = { hub: hubId, restored: new Set(g.o), trophies: Object.fromEntries(g.t.map(id => [id, { w: [] }])), banners: g.b.map(([id, d]) => ({ id, day: d })), friends: g.f.map(([name, n]) => ({ name, n })), keeps: cleanShelf(g.k, hostCard.h), story: hostCard.h, host: true };
+  if (g) st = { hub: hubId, restored: new Set(g.o), trophies: Object.fromEntries(g.t.map(id => [id, { w: [] }])), banners: g.b.map(([id, d]) => ({ id, day: d })), friends: g.f.map(([name, n]) => ({ name, n })), keeps: cleanShelf(g.k, hostCard.h), hoth: g.h || 0, story: hostCard.h, host: true };
   else {
     // your own (or, before the host is heard, the hub's own hero if it's one of yours: it's what you'd see on your own)
     const hero = hubOf(G.hero) === hubId ? G.hero : HEROES.find(h => hubOf(h) === hubId) || G.hero;
     const c = growthCard(hero);
-    st = { hub: hubId, restored: new Set(c.o), trophies: trophiesOf(hero), banners: raidDaysOf(hero).slice(0, 8), friends: friendsOf(hero).slice(0, FRIENDS_SHOWN), keeps: c.k, story: hero, host: false };
+    st = { hub: hubId, restored: new Set(c.o), trophies: trophiesOf(hero), banners: raidDaysOf(hero).slice(0, 8), friends: friendsOf(hero).slice(0, FRIENDS_SHOWN), keeps: c.k, hoth: c.h, story: hero, host: false };
   }
   return st;
 }
-const keyOf = (st) => [...st.restored].sort().join() + '|' + Object.keys(st.trophies).sort().join() + '|' + st.banners.length + '|' + st.friends.map(f => f.name + f.n).join() + '|' + st.keeps.join();
+const keyOf = (st) => [...st.restored].sort().join() + '|' + Object.keys(st.trophies).sort().join() + '|' + st.banners.length + '|' + st.friends.map(f => f.name + f.n).join() + '|' + st.keeps.join() + '|' + st.hoth;
 // a wing builder: what to build, remembered so a guest can tell when the host's hub has grown under them
 export function buildGrowth(hubId){ const st = hubGrowth(hubId); built = keyOf(st); return st; }
 // (once for each new state: a wing that isn't built from it, the ship's say, never asks again)

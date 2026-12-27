@@ -34,6 +34,10 @@ export const CAST = {
   'ILSA VENN': jedi({ parts: { hair: 'braid' }, palette: { skin: 0xe0ac86, hair: 0x6a2c16, eyes: 0x2f5a34, robe: 0x17161b, tabard: 0x2c2a31, tunic: 0x6e6a66 }, build: { bulk: 0.9, shoulders: 0.94 } }),
   'TARN ODO': jedi({ parts: { hair: 'bald', beard: 'stubble' }, palette: { skin: 0x3f261a, robe: 0x24331f, tabard: 0x3e5236, tunic: 0x9c7d58 }, build: { bulk: 1.12, shoulders: 1.08 } }, { scale: 1.06 }),
   'SERA QUILL': jedi({ parts: { hair: 'topknot', marks: 'mirialan' }, palette: { skin: 0x8aa66a, hair: 0x140e0a, robe: 0x8c7656, tabard: 0xb39d78, tunic: 0xe6e2d8 }, build: { bulk: 0.9, shoulders: 0.94 } }),
+  // Hoth, eight years on (data/missions-hoth.js): the children's old teacher, and the rear guard she kept alive
+  'MASTER THREL': jedi({ parts: { hair: 'long', robe: 'outer' }, palette: { skin: 0xc58c64, hair: 0xd8d4cc, eyes: 0x4a6a4a, robe: 0x4c5648, tabard: 0x8a8f7a, tunic: 0xc9c4b0, trim: 0x6e6a50 }, build: { bulk: 0.92 } }, { stays: true }),
+  'CORPORAL DUNN': clone(0x8a8d90, { variant: 2 }),
+  'WOUNDED CLONE': { kind: 'foe', t: { model: 'clone', color: 0xc4c6c4, eye: 0x5ab8ff, cloth: 0x8a8d90, weapon: 'none' }, variant: 4 },
   'GENERAL KAST': jedi({ parts: { hair: 'topknot', marks: 'scar', torso: 'armour' }, palette: { skin: 0x8a5536, hair: 0x85817c, robe: 0x4a4b50, tabard: 0x6b6c72, tunic: 0x2e2a28 } }),
   'CAPTAIN DACE': jedi({ parts: { hair: 'short', beard: 'moustache' }, palette: { skin: 0xf1c9a5, hair: 0xb89656, robe: 0x1e2a4a, tabard: 0x34466e } }),
   'THE MANDALORIAN': mando({ parts: { helmet: 'clean', cape: 'full' }, palette: { beskar: 0x8c8f94, beskar2: 0x4a4f58, cloth: 0x3a3a3a, accent: 0x1f2126 } }),

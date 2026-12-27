@@ -271,7 +271,7 @@ export const PLACES = {
   plains: 'plains', sith: 'plains', sithGate: 'plains', approach: 'plains', jedhaNight: 'plains',
   foundry: 'foundry', forge: 'foundry', chipworks: 'foundry', meltworks: 'foundry', ironroad: 'foundry', citadel: 'foundry',
   refuge: 'refuge', throne: 'refuge', covert: 'refuge',
-  hangar: 'ice', icefront: 'ice', warcamp: 'ice', frozen: 'ice',
+  hangar: 'ice', icefront: 'ice', whitefield: 'ice', underice: 'ice', warcamp: 'ice', frozen: 'ice',
   kamino: 'sea', barge: 'sea', pens: 'sea', relay: 'sea', jungle: 'sea',
   frigate: 'ship', destroyer: 'ship', shipyard: 'ship', garrison: 'ship', prison: 'ship',
   crashnight: 'covert', saltflats: 'wild', outpost: 'wild', canyon: 'wild', graveyard: 'wild', grassland: 'wild', run: 'wild', holdfast: 'wild',

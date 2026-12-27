@@ -40,7 +40,7 @@ jobs:
           - { name: cutscenes and results, suites: 'smoke:cutscenes smoke:payoff smoke:front smoke:keepsakes' }
           - { name: maps, suites: 'smoke:maps smoke:journey smoke:endings smoke:moments smoke:speeder smoke:runner' }
           - { name: story and camera, suites: 'smoke:closes smoke:rook smoke:camera smoke:photo smoke:routes smoke:assignments' }
-          - { name: collision and Ilsa, suites: 'smoke:collision smoke:bodies smoke:ilsa smoke:runin' }
+          - { name: collision and Ilsa, suites: 'smoke:collision smoke:bodies smoke:ilsa smoke:runin smoke:hoth' }
           - { name: menus and settings, suites: 'smoke:menus smoke:cursor smoke:settings smoke:start smoke:crash smoke:hud smoke:portrait' }
     name: ${{ matrix.name }}
     steps:

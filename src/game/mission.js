@@ -110,6 +110,8 @@ import { updateTrail, trailSnap, trailSync, clearTrail, trailTake, trailTaking }
 import { EXTRACT_KIND, ESCAPE_KIND, bindEndings, updateEndings, endingAfter, endingSnap, endingSync, endingSpot, clearEndings } from './endings.js';
 import { RIDE_KIND, bindRide, setupRide, clearRide, rideFrac, skipRide, rideSnap, rideSync } from './ride.js';
 import { payoffBegin } from './payoff.js';
+import { HEAVYDOOR_KIND, RELAY_KIND, bindHeavyDoor, updateHeavyDoor, underFrac, doorSnap, doorSync, clearHeavyDoor } from './heavy-door.js';
+import { noteHoth, HOTH_WON } from './hoth-home.js';
 import { FRONT_KIND, bindFront, setupFront, updateFront, clearFront, postFront, frontFrac, frontSkip, frontSnap, frontSync, frontSpot } from './front.js';
 import { routePlan } from '../world/routes.js';
 import { chapterCharge } from '../ui/assignments-ui.js';
@@ -166,7 +168,7 @@ export function startMission(id = 'refuge', fromObjective = 0, guest = false, op
   shared.secretFrom = def.start || st || null;   // where the map's secrets are walked out from (game/secrets.js): the same for every player and every retry
   if (st){ playerPos().set(st[0], 0, st[1]); G.yaw = player.faceYaw = st[2] || 0; regroupSquad(); }   // (the trooper's clones come along: startLevel called them in where the map begins)
   if (ch && ch.shipGone) shipGone();   // (the refuge after its last transport left: the Jedi's first trial)
-  noteGuests(ch && ch.guests);   // (both screens: a co-op guest draws them by name, allies/squad.js syncNetSquad)
+  noteGuests((ch && ch.guests) || def.guests);   // (both screens: a co-op guest draws them by name, allies/squad.js syncNetSquad)
   if (guest){   // co-op guest: the host runs the objectives; this browser shows them (coopMissionSync)
     const fresh = G.coopJoin;   // (joining from the menu, not back in after a dropped link)
     G.coopGuest = true; G.coopWasGuest = true; G.coopJoin = false;
@@ -238,7 +240,7 @@ function clearMission(){
   clearTrail();
   clearTrooperStory();
   clearEndings();
-  clearFront();
+  clearFront(); clearHeavyDoor();
   clearRide();
   resetWork();
   stopBattleFx();
@@ -1050,6 +1052,9 @@ bindJourney({
   spawn(t, x, z){ const e = fieldSpawn(t, x, z); return e; },
   alive: (e) => !e.dead && enemies.includes(e), sweep: sweepField,
 });
+// UNDER THE ICE (game/heavy-door.js): the door that needs two, and the call that has to get through
+KINDS.heavydoor = HEAVYDOOR_KIND; KINDS.relay = RELAY_KIND;
+bindHeavyDoor({ mark(m){ M.markers.push(m); return m; }, kick: () => M.kick, color: () => heroKey(MISSION_COLOR), spawn: (t, x, z) => fieldSpawn(t, x, z), alive: (e) => !e.dead && enemies.includes(e), later: (fn) => M.fx.push(fn) });
 // THE SPEEDER CHASE (game/ride.js)
 KINDS.ride = RIDE_KIND; bindRide({ kick: () => M.kick, bar: makeBossBar });
 // THE DAY YOU FOUND HIM (game/finding.js): somebody knocking, and a walk with Rook
@@ -1729,8 +1734,9 @@ const tellObjective = (o) => showBanner(o.title, heroText(o.task) || '', o.tellA
 function hush(){ document.getElementById('banner').style.opacity = '0'; }   // (the level's own name, put up as it was built)
 // a story's guest who comes in part-way (`joins`: { at: which objective, from: [x, z], line }): the prisoner you have just let out
 function joining(i){
-  if (M.guest || !M.chapter || !M.chapter.guests) return;
-  for (const d of M.chapter.guests){
+  const L = M.chapter ? M.chapter.guests : M.def.guests;   // (a side mission can have its own: data/missions-hoth.js)
+  if (M.guest || !L) return;
+  for (const d of L){
     if (!d.joins || d.joins.at !== i || allies.some(a => a.def.name === d.name)) continue;
     addSquadmate({ x: d.joins.from[0], z: d.joins.from[1] }, { def: d, cap: 99 });
     if (d.joins.line) comms([{ who: d.name, say: d.joins.line }]);
@@ -1789,6 +1795,7 @@ function objectiveFrac(o, s){
     case 'flee': return s.phase === 'run' ? 0.5 : 0;
     case 'extract': return s.phase === 'take' ? 0 : clamp(s.t / o.time, 0, 1);
     case 'front': return frontFrac();
+    case 'heavydoor': case 'relay': return underFrac(o, s);
     case 'knock': case 'stroll': return findingFrac(o, s);
     case 'snatch': return snatchFrac();
     case 'brothers': case 'ramp': case 'loose': case 'liftdoor': return trooperFrac(o);
@@ -1859,6 +1866,7 @@ function nextSpot(o){
     case 'advance': case 'flee': return journeySpot(o);
     case 'extract': return endingSpot(o);
     case 'front': return frontSpot();
+    case 'heavydoor': case 'relay': return o.at;
     case 'knock': case 'stroll': return findingSpot(o);
     case 'lastship': return lastShipSpot();
     case 'brothers': case 'ramp': case 'loose': case 'liftdoor': return trooperSpot(o);
@@ -1883,7 +1891,7 @@ function missionComplete(){
   if (def.arcade) noteArcadeWin(G.hero);   // an arcade contract counts toward the hero's tally (and saves nothing: it's a one-off)
   else if (!def.raid) try { localStorage.setItem('sw_mission_' + def.id + '_' + G.hero, '1'); } catch(e){}
   if (def.raid) noteRaidWon(def.raid);   // a raid (data/raids.js): its count for the rare parts, its own rank XP
-  else if (def.side) noteSideWon(def.id);   // a side mission from the temple (data/side-quests.js): its own rank XP
+  else if (def.side){ noteSideWon(def.id); if (def.id === HOTH_WON) noteHoth(); }   // a side mission from the temple (data/side-quests.js): its own rank XP
   else if (!M.chapter) noteMissionWon(def.id, !!def.arcade);   // rank XP for your profile (game/profile.js; a chapter's counts at its close)
   if (!M.chapter) autosave('mission');   // a mission, contract, side mission or raid won: saved at once (a chapter's win is saved at its close: game/campaign.js)
   // a campaign chapter's card carries the first of the chapter's clear lines, under whoever says them; the rest are said
@@ -1933,6 +1941,7 @@ export function updateMission(dt){
   try { updateMissionHost(dt); } finally { bannerTap.fn = null; }
 }
 // who's on the field to be got out, this frame (game/civilians.js): the hold's line, and the escort (a twist adds its own)
+const doorPast = () => { const at = M.def.objectives.findIndex(o => o.kind === 'heavydoor'); return at >= 0 && M.i > at; };
 function listCivilians(){
   CIV.list.length = 0;
   if (M.o && M.o.kind === 'hold' && M.s && M.s.kids) for (const k of M.s.kids) CIV.list.push(k);
@@ -1954,7 +1963,7 @@ function updateMissionHost(dt){
   walkerComing(M.def.objectives[M.o ? M.i + 1 : M.i], M.o ? twistCtx.frac : 1, dt);
   updateJourney(dt, M.o || M.def.objectives[M.i]);
   updateEndings(dt, M.o || M.def.objectives[M.i]);
-  updateFront(dt);
+  updateFront(dt); updateHeavyDoor(dt, doorPast());
   updateFinding(dt, M.def, M.i, M.s, !!M.o, false);
   updateSnatch(dt, false);
   updateTrooperStory(dt, M.def, M.i, !!M.o, false);
@@ -2114,7 +2123,7 @@ export function missionSnap(){
     mk: M.markers.map(m => [m.userData.con ? 1 : 0, r2(m.position.x), r2(m.position.z), r2(m.userData.r || 1), m.userData.ring.material.color.getHex(),
                             m.userData.beam.visible ? 1 : 0, m.visible ? 1 : 0, r2(m.userData.yaw || 0), r2(m.position.y)]),
     q: q && !q.hidden ? [r2(q.g.position.x), r2(q.g.position.y), r2(q.g.position.z), r2(q.g.rotation.y), q.tag.visible ? 1 : 0, q.e ? q.e.nid : 0, q.e && q.e.legMode === 'air' ? 1 : 0] : null,
-    v: v ? [r2(v.g.position.x), r2(v.g.position.z), r2(v.guard ? v.face : v.g.rotation.y), v.guard ? guardianWire(v.guard) : undefined] : null, ev: evacSnap(), ln: lanesSnap(), md: medalsMissed(), dr: doorsOpen(), rd: rideSnap(), pn: M.pn || undefined, tw: twistSnap(), hr: herRunSnap(), inf: infiltrateSnap(), wk: walkerSnap(), jy: journeySnap(), en: endingSnap(), fr: frontSnap(), fd: findingSnap(), sn: snatchSnap(), tr: trailSnap(),
+    v: v ? [r2(v.g.position.x), r2(v.g.position.z), r2(v.guard ? v.face : v.g.rotation.y), v.guard ? guardianWire(v.guard) : undefined] : null, ev: evacSnap(), ln: lanesSnap(), hd: doorSnap(), md: medalsMissed(), dr: doorsOpen(), rd: rideSnap(), pn: M.pn || undefined, tw: twistSnap(), hr: herRunSnap(), inf: infiltrateSnap(), wk: walkerSnap(), jy: journeySnap(), en: endingSnap(), fr: frontSnap(), fd: findingSnap(), sn: snatchSnap(), tr: trailSnap(),
     sw: M.o && M.o.kind === 'duel' && M.s && M.s.scar && M.s.foe && !M.s.foe.dead ? [M.s.foe.nid, M.s.scar.fx, M.s.scar.n] : undefined };   // a wounded duel foe: the guest wears and trails it too
 }
 // the hold's line as the guest draws it: per evacuee, how far along, pushed aside how far, and down which way (99: up)
@@ -2182,6 +2191,7 @@ export function coopMissionSync(ms){
   findingSync(ms.fd);   // the knocking, the locker's door, Rook (game/finding.js)
   snatchSync(ms.sn);   // the droid that has him, its ship, the line (game/snatch.js)
   trailSync(ms.tr);   // what he left there (game/trail.js)
+  doorSync(ms.hd);   // how high the door under the ice hangs (game/heavy-door.js)
   lanesSync(ms.ln);   // the host's approach lanes, lit as its waves are called in
   if (ms.pn && ms.pn[0] !== M.pnSeen){ M.pnSeen = ms.pn[0]; punchIn({ x: ms.pn[1], y: 0, z: ms.pn[2] }, ms.pn[3]); }   // the host's foe hit its rage: this lens punches in too
   if (ms.dr != null) setDoorsOpen(ms.dr);   // the doors the host has breached
@@ -2216,7 +2226,7 @@ function updateMissionGuest(dt){
   walkerComing(M.def.objectives[M.i + 1], guestCtx.frac, dt);
   updateJourney(dt, M.def.objectives[Math.max(0, M.i)], true, M.def);
   updateEndings(dt, M.def.objectives[Math.max(0, M.i)], true);
-  updateFront(dt);
+  updateFront(dt); updateHeavyDoor(dt, doorPast());
   updateFinding(dt, M.def, Math.max(0, M.i), null, false, true);
   updateSnatch(dt, true);
   updateTrooperStory(dt, M.def, Math.max(0, M.i), !!M.o, true);

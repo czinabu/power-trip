@@ -39,6 +39,8 @@ import { buildDojoArena } from './arenas/dojo.js';
 import { buildThroneArena } from './arenas/throne.js';
 import { buildGrasslandArena } from './arenas/grassland.js';
 import { buildIcefrontArena } from './arenas/icefront.js';
+import { buildUndericeArena } from './arenas/underice.js';
+import { buildWhitefieldArena } from './arenas/whitefield.js';
 import { buildGraveyardArena } from './arenas/graveyard.js';
 import { buildArchiveArena } from './arenas/archive.js';
 import { buildOutpostArena } from './arenas/outpost.js';
@@ -155,6 +157,7 @@ export function buildArena(L){
   shared.arenaLevel = L;
   shared.arenaBig = L.arena > BIG_ARENA;            // a battle map: spawns, pathing, light and sky work around the hero (see BIG_ARENA)
   shared.ambient = null; shared.mist = null;
+  shared.heavyDoor = null;   // (the door under the ice on Hoth: game/heavy-door.js)
   shared.wreck = null;   // (the salt flats' freighter: what burns, its locker's door, Skye's ship: game/finding.js)
   shared.archive = null; shared.pit = null;   // (the archive's route: the pieces its set pieces move, and the hole in its floor: game/journey.js)
   shared.arenaWalled = false;    // a room walled in on all four sides (the sandbox rooms): bolts stop at its walls
@@ -244,6 +247,8 @@ export function buildArena(L){
   else if (L.layout === 'throne'){ buildThroneArena(LP); }
   else if (L.layout === 'grassland'){ buildGrasslandArena(LP); }
   else if (L.layout === 'icefront'){ buildIcefrontArena(LP); }
+  else if (L.layout === 'underice'){ buildUndericeArena(LP); }   // Hoth, the tunnels under the enclave (data/missions-hoth.js)
+  else if (L.layout === 'whitefield'){ buildWhitefieldArena(LP); }   // Hoth again, bare: the attack on the old base (data/missions-hoth.js)
   else if (L.layout === 'graveyard'){ buildGraveyardArena(LP); }
   else if (L.layout === 'approach'){ buildGrasslandArena(LP); }   // the Grass Sea's plan, in Exegol's ash (the spearhead chapter)
   else if (L.layout === 'archive'){ buildArchiveArena(LP); }

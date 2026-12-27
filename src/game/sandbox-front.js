@@ -11,6 +11,7 @@ import { MUSIC } from '../audio/music.js';
 const BOX = {
   grassland: { title: 'BREAK THEIR LINE', won: 'Their line is broken' },
   icefront: { title: 'HOLD THE TRENCH', won: 'The trench is held' },
+  whitefield: { title: 'CROSS THE WHITE FIELD', won: 'The field is yours' },
 };
 let O = null;   // the battle being fought, as an objective
 export const SF = { map: 'grassland', up: false, live: false, s: null };

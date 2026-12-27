@@ -107,7 +107,10 @@ export const MISSION_MEDALS = {
   'iron-road':   { bonus: 'chase' },
 };
 // a side mission's (data/side-quests.js, ids 'side:<slug>'): its own here, else the first that fits what it plays
-export const SIDE_MEDALS = {};
+export const SIDE_MEDALS = {
+  'side:never-up':    { bonus: 'deathless' },
+  'side:white-field': { bonus: 'squad' },
+};
 
 // the order a mission with no goal of its own tries them in
 const DEFAULT_ORDER = ['unseen', 'evacuees', 'escort', 'chase', 'slice', 'duel', 'deathless'];

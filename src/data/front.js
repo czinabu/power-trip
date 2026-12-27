@@ -186,6 +186,26 @@ export const FRONTS = {
        [[14, 31.4, 3.14, 1], [20, 31.4, 3.14, 1], [26, 35.4, 3.14, 1], [29, 35.4, 3.14, 1], [37, 35.4, 3.14, 1]]],
     ],
   },
+  // THE WHITE FIELD OF HOTH: the largest there is. Open ground, three stretches a run apart, and more men to a row
+  whitefield: {
+    ahead: -1, par: 260, hill: true,
+    men: { men: [13, 12], behind: 6, charge: 16 },
+    stretches: [{ name: 'THE RIDGE', x: [-86, -36] }, { name: 'THE OPEN SNOW', x: [-25, 25] }, { name: 'THE LAKE', x: [36, 86] }],
+    ours: [62, 36, 10, -18, -52], theirs: [35, 8, -20, -60], rear: -70,
+    stops: [[-54, 8], [2, -21], [62, 8]],
+    need: 3,
+    back: [
+      [{ kind: 'officer', at: [-62, 35] }, { kind: 'gun', at: [0, 34] }, { kind: 'shield', at: [62, 35] }],
+      [{ kind: 'gun', at: [-60, 8] }, { kind: 'shield', at: [3, 7] }, { kind: 'officer', at: [62, 7] }],
+      [{ kind: 'shield', at: [-52, -21] }, { kind: 'officer', at: [2, -21] }, { kind: 'gun', at: [62, -21] }],
+    ],
+    garrison: [
+      // the gate posts: a third of them at each way through the wall
+      [[[-41, -70, 3.14], [-37, -69, 3.14], [-30, -69, 3.14], [-26, -70, 3.14]], [[-6, -70, 3.14], [-2, -69, 3.14], [2, -69, 3.14], [6, -70, 3.14]], [[26, -70, 3.14], [30, -69, 3.14], [37, -69, 3.14], [41, -70, 3.14]]],
+      // the yard: in a wide ring, watching
+      [[[-24, -80, 2.2], [-26, -86, 1.8], [-26, -92, 1.4], [-24, -98, 1]], [[-14, -77, 2.8], [-7, -76, 3], [7, -76, -3], [14, -77, -2.8]], [[24, -80, -2.2], [26, -86, -1.8], [26, -92, -1.4], [24, -98, -1]]],
+    ],
+  },
   // THE RELAY SPIRE (the trooper's Last Assault): the company is pinned on the beach by three guns. Take one and it is yours, until they come for it
   relay: {
     ahead: 1, par: 120,

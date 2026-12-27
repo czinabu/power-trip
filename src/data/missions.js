@@ -128,6 +128,7 @@ import { MARSHAL_BOSS } from './bosses.js';
 import { GATE_MISSIONS } from './missions-gate.js';
 import { FINDING_MISSIONS } from './missions-finding.js';
 import { BOARDING_MISSIONS } from './missions-boarding.js';
+import { HOTH_MISSIONS } from './missions-hoth.js';
 import { RIDE_MISSIONS } from './missions-ride.js';
 import { jediMissions } from './missions-jedi.js';
 
@@ -1848,6 +1849,8 @@ Object.assign(MISSIONS, FINDING_MISSIONS);
 Object.assign(MISSIONS, GATE_MISSIONS);
 // ...and boarding the Buyer's warship over Jedha (data/missions-boarding.js), on the same shelf
 Object.assign(MISSIONS, BOARDING_MISSIONS);
+// UNDER THE ICE, and the battle over it: only ever played as side missions (data/side-quests.js)
+Object.assign(MISSIONS, HOTH_MISSIONS);
 // ...and the chase on speeders (data/missions-ride.js)
 Object.assign(MISSIONS, RIDE_MISSIONS);
 

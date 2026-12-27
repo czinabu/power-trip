@@ -48,6 +48,7 @@ import { goDown, getUp, downed, addHeroReviver, updateRevive, heroDownState } fr
 import { MISSION_COLOR } from '../data/missions.js';
 import { ALLY_COLOR, ALLY_DOWN, addFriendRing, updateFriendRing, makeFriendTag } from '../fx/friend.js';
 import { meetAlly } from '../game/codex.js';
+import { recruits, RECRUIT_DEFS } from '../game/hoth-home.js';
 import { buildHeroAlly, attachHeroAlly, dropHeroAlly, stepHeroAlly, stepHeroPuppet, heroCut, heroDeflect, heroHurt, heroShot, heroMuzzle } from './hero-ally.js';
 import { heroAllyDef } from '../data/hero-allies.js';
 import { unaware } from '../enemies/patrol.js';
@@ -114,13 +115,14 @@ export function addSquadmate(at, opts){
   if (shared.arenaLevel && shared.arenaLevel.ride) return null;   // (nobody walks beside a speeder: speeder/drive.js)
   if (allies.length >= ((opts && opts.cap) || SQUAD.max)) return null;
   if (guest()){ squadLink.add(); return null; }   // co-op guest: the host's browser runs the squad
-  const full = heroKey(SQUAD.roster) || SQUAD.roster.jedi, askRole = opts && opts.role;
+  const full = [...(heroKey(SQUAD.roster) || SQUAD.roster.jedi)], askRole = opts && opts.role;
+  const team = full[0]; if (!askRole) for (const r of recruits()) full.splice(r.at, 0, r.def);   // (somebody you brought home: game/hoth-home.js)
   const roster = askRole && full.some(d => d.role === askRole) ? full.filter(d => d.role === askRole)
-    : full.filter(d => !d.need || G.unlocked[d.need]);   // (a specialist the run hasn't earned yet waits)
+    : full.filter(d => !d.need || d.need === 'threl' || G.unlocked[d.need]);   // (a specialist the run hasn't earned yet waits)
   const def = (opts && opts.def) || (!askRole && firstPick && roster.find(d => d.name === firstPick && !allies.some(a => a.def === d))) || roster.find(d => !allies.some(a => a.def === d)) || roster[allies.length % roster.length];   // (firstPick: the trooper's second comes first)
   // the ARMORY LOCKER's SQUAD SPECIALIST (data/trooper-locker.js): the trooper's first squadmate (SGT. VANT) fights in
   // the specialist's role. Only the hero's own roster, never a battle setup's asked-for role or a story's guest
-  const spec = isTrooper() && !askRole && !(opts && opts.def) && def === full[0] ? squadSpecialist() : null;
+  const spec = isTrooper() && !askRole && !(opts && opts.def) && def === team ? squadSpecialist() : null;
   const role = (opts && opts.roleObj) || SQUAD.roles[spec ? spec.role : def.role];   // (roleObj: an apprentice's own numbers, allies/apprentice.js)
   const t = { model: def.model, color: def.color, eye: def.eye, cloth: def.cloth, scale: def.scale || 1, ranged: !role.melee, weapon: def.weapon, look: def.look };   // (look: a named saber look, enemies/saberist.js)
   // a HERO-CLASS squadmate (data/hero-allies.js: a Jedi, a Mandalorian, an ARC trooper) is the hero's own model, posed by
@@ -1731,8 +1733,9 @@ const r2 = (n) => Math.round(n * 100) / 100;
 // a story's guest fighters (a chapter's `guests`: not on any roster) go over the wire by name, and each screen knows the
 // chapter's guests by name (game/flow.js, game/mission.js note them as the chapter starts, on the host and the guest alike)
 const GUESTS = new Map();
+const guestDef = (n) => GUESTS.get(n) || RECRUIT_DEFS.find(d => d.name === n);
 export function noteGuests(defs){ for (const d of defs || []) if (d && d.name) GUESTS.set(d.name, d); }
-const rosterIdx = (a) => { const i = heroKey(SQUAD.roster).indexOf(a.def); return i >= 0 ? i : a.def.bsId ? 'hero:' + a.def.bsId : GUESTS.has(a.def.name) ? a.def.name : i; };   // (bsId: a battle setup's hero-class ally, data/hero-allies.js)
+const rosterIdx = (a) => { const i = heroKey(SQUAD.roster).indexOf(a.def); return i >= 0 ? i : a.def.bsId ? 'hero:' + a.def.bsId : guestDef(a.def.name) ? a.def.name : i; };   // (bsId: a battle setup's hero-class ally, data/hero-allies.js)
 export function squadSnap(nidOf){
   const mk = allies.map(a => standing(a) && markLive(a)).find(Boolean);
   return { h: G.hero, f: SQ.formation, e: SQ.engage, g: Math.round(grenadeLeft() * 10) / 10, mk: mk ? nidOf(mk) : null,
@@ -1750,7 +1753,7 @@ export function syncNetSquad(m, foeOf){
   while (allies.length > rows.length){ const a = allies.pop(); removeAlly(a); }
   rows.forEach((r, i) => {
     let a = allies[i];
-    const roster = SQUAD.roster[m.h] || SQUAD.roster.jedi, def = (typeof r[0] === 'string' && (r[0].startsWith('hero:') ? heroAllyDef(r[0].slice(5)) : GUESTS.get(r[0]))) || roster[r[0]] || roster[i % roster.length];   // (the host's hero's squad, or a story's guest by name)
+    const roster = SQUAD.roster[m.h] || SQUAD.roster.jedi, def = (typeof r[0] === 'string' && (r[0].startsWith('hero:') ? heroAllyDef(r[0].slice(5)) : guestDef(r[0]))) || roster[r[0]] || roster[i % roster.length];   // (the host's hero's squad, or a story's guest by name)
     if (a && (a.def !== def || !a.net)){ removeAlly(a); allies.splice(i, 1); a = null; }   // (one this screen called in itself before it knew it was a guest: the host's puppet takes its place)
     if (!a){
       a = addSquadmateNet(def, r);

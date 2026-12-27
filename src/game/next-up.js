@@ -17,7 +17,7 @@ import { LAST_CHAPTER, TRIALS } from '../data/profile.js';
 import { chapterOrder, forHero } from '../data/campaign.js';
 import { isArcadeId } from '../data/arcade.js';
 import { isRaidId, parseRaidId, raidsOpen } from '../data/raids.js';
-import { isSideId, SIDE_QUESTS, SIDE_PREFIX } from '../data/side-quests.js';
+import { isSideId, SIDE_QUESTS, SIDE_BY_ID, SIDE_PREFIX } from '../data/side-quests.js';
 import { isRemixId, remixIdFor, weeklyRemixId, REMIX_POOL } from '../data/remixes.js';
 import { missionShelves, missionForHero } from '../data/mission-groups.js';
 import { profileOf, track, ladder, rungOf, rungNeeds, crestLevel, crestToGo, raidWonOn } from './profile.js';
@@ -194,6 +194,9 @@ export const rankAsk = (n, hero = G.hero) => n.what === 'xp' ? 'Earn ' + (n.need
 export function nextMission(id, open, hero = G.hero){
   if (isArcadeId(id) || isRaidId(id)) return null;
   const p = profileOf(hero), h = heldAssignment(hero);
+  // (a side mission that leads straight into another)
+  const then = isSideId(id) && (SIDE_BY_ID[id] || {}).then;
+  if (then && firstWin(SIDE_PREFIX + then, p, hero) && open(SIDE_PREFIX + then)) return SIDE_PREFIX + then;
   // (the assignment in hand goes on to its next one first: game/assignments.js)
   const step = h && h.steps.find(s => !s.done && s.id !== id && open(s.id));
   if (step) return step.id;

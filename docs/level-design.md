@@ -289,6 +289,23 @@ afterwards. Heroes' routes keep off those places and lead to its `stops`. The sa
 
 `npm run smoke:front` plays every part of it alone, `npm run smoke:coop-front` as two.
 
+## Under the ice, and the White Field (`data/missions-hoth.js`)
+
+Two side missions in a row, open once the hero's own story is over (`post`), and the second only once the first is won (`needs` and
+`then`, `data/side-quests.js`). `then` puts it first on the results screen (`game/next-up.js`).
+
+- **NEVER UP** (`world/arenas/underice.js`): a rescue. Its door (`game/heavy-door.js`, kind `heavydoor`) stays up only while a hero stands
+  under it, and somebody else sets the lock on the far side: your Padawan, foundling or second, another player in a party, or, with
+  nobody along, whoever was tapping. `relay` is a place to hold while a call goes out.
+- **THE WHITE FIELD** (`world/arenas/whitefield.js`, 230 m of open snow): a moving front with somebody to get over the ground it takes
+  (`game/twists/crossing.js`). A line past a shaft brings its wounded up, and a push comes for them. If that line falls back while they
+  are out, that group is lost. You can leave your companion at a stretch's flag to hold it. The last charge waits until every group is
+  home or lost.
+- **What it leaves** (`game/hoth-home.js`): the teacher lives in the hero's hub and takes a place in the squad you call, never in a
+  story chapter. The clones in the hub are the groups you got across: play it again to bring home one you lost.
+- **People who are only there:** `folk` on a mission, `lie` for somebody on a cot (`game/finding.js`).
+- **Tests:** `npm run smoke:hoth` (one player), `npm run smoke:coop-hoth` (two).
+
 ## Bounty hunts in the open zones (`game/bounty.js`, `data/bounties.js`)
 
 A reason to cross the big maps: somebody is hiding in them. One hunt is about four to six minutes.

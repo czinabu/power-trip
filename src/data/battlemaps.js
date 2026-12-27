@@ -9,6 +9,8 @@
 export { GRASSLAND_SPOTS } from '../world/arenas/grassland.js';
 export { ICEFRONT_SPOTS } from '../world/arenas/icefront.js';
 export { GRAVEYARD_SPOTS } from '../world/arenas/graveyard.js';
+export { WHITEFIELD_SPOTS } from '../world/arenas/whitefield.js';
+import { WHITEFIELD_SPOTS } from '../world/arenas/whitefield.js';
 import { RUN_LEVEL } from './speeder.js';
 import { GRASSLAND_SPOTS } from '../world/arenas/grassland.js';
 import { ICEFRONT_SPOTS } from '../world/arenas/icefront.js';
@@ -24,6 +26,9 @@ export const BATTLE_MAPS = {
   graveyard: { id: 'graveyard', short: 'GRAVEYARD', spots: GRAVEYARD_SPOTS,
     level: { name: 'BATTLEFIELD — THE STARSHIP GRAVEYARD OF JAKKU', sub: 'A field of wrecks from the Clone Wars. Move from cover to cover.',
              arena: 160, floor: 0xa88a60, fog: 0xdcc098, sky: 0x4a74b0, layout: 'graveyard', waves: [], hazards: {} } },
+  whitefield: { id: 'whitefield', short: 'WHITE FIELD', spots: WHITEFIELD_SPOTS,
+    level: { name: 'BATTLEFIELD — THE WHITE FIELD OF HOTH', sub: 'A ridge, open snow and a frozen lake, and the old base past them.',
+             arena: 230, floor: 0x8a98aa, fog: 0xa4b0c0, sky: 0x5a6e8a, layout: 'whitefield', waves: [], hazards: {} } },
 };
 // ...and everywhere the sandbox's panel offers: the battle maps, and the speeder chase's road (nobody walks there, so no
 // survival and no battle set up on it: speeder/drive.js)

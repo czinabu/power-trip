@@ -72,7 +72,7 @@ function jump(d){
 const SB_FORMS = ['shiicho', 'makashi', 'soresu', 'ataru', 'djemso', 'shien', 'niman', 'juyo', 'jarkai'];   // (a magnaguard always fights with its staff)
 function pill(id, on){ const el = $(id); el.classList.toggle('on', on); el.querySelector('.setval').textContent = on ? 'ON' : 'OFF'; }
 const LATER = 'Later in the campaign';
-const FRONT_BTN = [['sbfront', 'grassland'], ['sbtrench', 'icefront']];   // the big battles (game/sandbox-front.js)
+const FRONT_BTN = [['sbfront', 'grassland'], ['sbtrench', 'icefront'], ['sbfield', 'whitefield']];   // the big battles (game/sandbox-front.js)
 const HIDDEN = '? ? ?';   // anything the story hasn't reached yet shows no name, so the menu spoils nothing
 function render(){
   const full = sandboxIsFull(), prog = sandboxProgress();

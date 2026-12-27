@@ -2,7 +2,7 @@
 // HERO ROUTES: each hero's own way through a map (docs/level-design.md, "A route for each hero"). Edit the numbers freely.
 //
 //   THE HIGH LINE     the Mandalorian: masts with a small deck, and a cable from one to the next, over the fight
-//   THE FORCE PATH    the Jedi: old stones in the floor start it, and each one after tears out of the ground wherever he heads
+//   THE FORCE PATH    the Jedi: it starts where the ground is cracked, and each piece of it after that tears out of the ground wherever he heads
 //   SQUAD POSITIONS   the ARC trooper: marked spots round each place that matters, a squadmate sent to each
 //
 // They're placed by rule when a map is built (world/routes.js) round its STOPS: the places a mission sends you to, in
@@ -43,7 +43,7 @@ export const LINE = {
    · near: how far from its two stops it starts and ends · count: fewest and most stones · gap: floor kept clear round one
    · rise: their tops, from the end you raise it at (the last value holds) · thick: a stone's depth · over: the tallest thing
    a path may leap over · head: air a runner needs over the highest stone · low: under a roof, the lowest a path's top may be.
-   The old stones are where a run starts, and are used again where he passes over one; the rest he raises himself, one
+   The two ends of a line are where a run can start (cracked ground); the spots between are used again where he passes over one, and nothing shows there; the rest he raises himself, one
    ahead of his feet at a time, the way he's heading */
 export const PATH = {
   step: 4.5, half: 0.95, near: 5.5, count: [4, 9], gap: 0.45, keep: 1.6, max: 4, thick: 0.75, over: 2.8, head: 2.8, low: 1.6,
@@ -59,7 +59,7 @@ export const PATH = {
   steer: 1.35,         // how far off a stone somebody else raised (rad) you may be heading and still be carried to it
   force: 3,            // Force back for each stone
   // the way he makes for himself
-  most: 12,            // stones in one run (the last one's ring is amber)
+  most: 12,            // stones in one run (the last one's edge is amber)
   reachOut: [5, 4.2, 5.8, 6.6, 7.6],   // m to the next stone: the one it wants, then what it settles for round what's in the way
   bend: [0, 0.2, 0.4, 0.65, 0.95, 1.25],   // rad off the way he's heading it will bend to get by something, to either side
   look: 0.4,           // share of a leap gone before the next stone is raised (later: it follows him better, and comes up closer)

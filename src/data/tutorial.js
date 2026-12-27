@@ -251,11 +251,11 @@ export const LESSONS = {
       ] },
 
     /* ---------------- THE FORMS — each opens when the story teaches it (data/forms.js FORM_PATH) ---------------- */
-    { id: 'path', group: 'more', way: true, name: 'THE FORCE PATH', sub: 'Stones raised as you run, and sent at whoever is below', loadout: BASE,
-      done: 'Wherever you see those rings in the floor, there is a way over the fight. Take it.',
+    { id: 'path', group: 'more', kit: 'path', way: true, name: 'THE FORCE PATH', sub: 'The ground raised as you run, and sent at whoever is below', loadout: BASE,
+      done: 'Wherever the ground is cracked like that, there is a way over the fight. Take it.',
       steps: [
-        { sec: 'THE FORCE PATH', say: 'You see the rings in the floor? A stone, set there long ago for those who can lift it. Call it up, and run. Another will rise wherever you look to go. Each one bears you only a moment.',
-          keys: 'F · HOLD W', do: 'Press F at the marked stone, then hold W and run 4 stones, any way you like', ev: 'pathEnd', need: 1 },
+        { sec: 'THE FORCE PATH', say: 'You see where the ground is cracked? It wants to move. Tear it loose, and run. More will rise wherever you look to go. Each piece bears you only a moment.',
+          keys: 'F · HOLD W', do: 'Press F at the cracked ground, then hold W and run 4 stones, any way you like', ev: 'pathEnd', need: 1 },
         { say: 'What you raise throws whoever stands on it. What falls behind you falls on someone. Let it.',
           keys: 'F · HOLD W', do: 'Run the path again and catch a target with a stone, coming up or coming down', ev: 'stoneHit', need: 1, respawn: true, spawn: 'way' },
         { say: 'And a stone under your foot is a stone you can send.',
@@ -723,6 +723,7 @@ export const DRILLS = {
     djemso:  { say: 'Djem So. Meet force with greater force.', key: '3', use: ['stance', 'djemso'] },
     fj1:     { say: 'The Force carries you higher now.', key: 'HOLD SPACE' },
     fj2:     { say: 'Higher still. Trust it.', key: 'HOLD SPACE' },
+    path:    { say: 'The ground itself will carry you now. Find where it is cracked, and call it up.', key: 'F · HOLD W', use: ['flag', 'stoneLeap'] },
     barrier: { say: 'Raise your hand and their fire stops. Again, and it goes back.', key: 'V', use: ['cd', 'barrier'] },
     throw:   { say: 'Let the blade fly. It will come home to your hand.', key: 'RMB + LMB', use: ['cd', 'throw'] },
     slam:    { say: 'Leap high, raise the blade, and bring it down like a hammer.', key: 'X', use: ['cd', 'slam'] },

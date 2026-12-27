@@ -53,7 +53,7 @@ const PLAYS = {
   path: [['jedi', 'jedi'], async () => {
     const { host, guest } = pair, took = [];
     for (const [me, other, who, them] of [[guest, host, 'guest', 'host'], [host, guest, 'host', 'guest']]){
-      const st = await me.evaluate((i) => { const st = C.R().paths[i].stones; GAME.player.force = 100; C.put(...st[0]); C.face(...st[1]); return st; }, who === 'guest' ? 0 : 1);
+      const st = await me.evaluate((i) => { const st = C.R().paths[i].stones; GAME.G.unlocked.path = true; GAME.player.force = 100; C.put(...st[0]); C.face(...st[1]); return st; }, who === 'guest' ? 0 : 1);
       // the other hero is stood where the second stone will come up: how high it takes them
       await other.evaluate((st) => { C.put(...st[1]); C.seen.top = C.seen.last = 0; C.each = () => { C.seen.top = Math.max(C.seen.top, C.P().y); C.seen.last = Math.max(C.seen.last, C.stones().length); }; }, st);
       await until(me, () => C.offer() === 'RAISE THE PATH', 5, `the path offering itself to the ${who}`);

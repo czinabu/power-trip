@@ -1,8 +1,9 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
-// THE FORCE PATH: the Jedi's way through a map (data/routes.js PATH has the numbers, world/routes.js sets the old stones in
-// the floor). F at either end of a line of them tears the first up under him. From there the way is his own: with W held a
-// stone tears out of the ground just ahead of his feet, wherever he's heading, and he leaps to it as it comes; look up and
-// they climb. It bends round what's in the way, uses an old stone where it passes one, and throws whoever is stood there.
+// THE FORCE PATH: the Jedi's way through a map (data/routes.js PATH has the numbers, world/routes.js picks where one
+// can start, where the ground is cracked). F there tears a piece of the floor up under him. From there the way is his own: with
+// W held another tears out just ahead of his feet, wherever he's heading, and he leaps to it as it comes; look up and they
+// climb. It bends round what's in the way, and throws whoever is stood there. He has it from late in the story (data/store.js
+// 'path'); a partner without it can still follow along somebody else's.
 // SPACE, a cut in the air, a dive and the jump attack all go out of a leap. Each stone bears him a moment, lets go behind
 // him, and comes down on whoever is under it.
 //
@@ -18,7 +19,7 @@ import { G, player, shared, enemies, solids } from '../../state.js';
 import { CFG } from '../../data/config.js';
 import { V3, clamp, rand } from '../../utils.js';
 import { PATH } from '../../data/routes.js';
-import { stoneTop, stoneSpot, clearHop } from '../../world/routes.js';
+import { stoneTop, stoneSpot, clearHop, floorOf } from '../../world/routes.js';
 import { sweepSolids } from '../../world/collision.js';
 import { playerPos, forcePower, fwd } from '../../player/helpers.js';
 import { aimPoint, lastAim } from '../../player/aim.js';
@@ -34,14 +35,16 @@ import { puff, sparks, motes, dustRing, groundRing } from '../../fx/ink.js';
 import { floater } from '../../fx/floaters.js';
 import { S, sfx } from '../../audio/sfx.js';
 import { event, going } from '../../audio/events.js';
-import { toon, inkHull, hullGeo } from '../../world/ink.js';
+import { toon, inkHull } from '../../world/ink.js';
+import { cutAt, cutsOf, dustOf } from '../../world/chunks.js';
 import { scene } from '../../engine/renderer.js';
 import { net, on, send, connected } from '../../net/session.js';
 import { tutEvent } from '../tutor-bus.js';
 import { arrive } from './arrive.js';
 
 export const PATH_COLOR = '#7fd0ff';
-const BLUE = 0x7fd0ff, LIT = 0x2fa8ff, LAST = 0xffa52a, FLUSH = 0.1, DUST = 0x8a7f72;
+const BLUE = 0x7fd0ff, LIT = 0x2fa8ff, LAST = 0xffa52a, FLUSH = 0.02;
+let dust = 0x8a7f72;   // (the ground's own, once a map is up: kit)
 /* run: the one he raised himself · next: the stone waiting ahead of him · touch: the one a leap has just come down on · tried: when one was last looked for · lift: how much
    higher than usual looking up has taken it · boot: E pressed in the air, for the stone he's coming to · kicks, pushes: how
    often he's done each, till he needs no telling */
@@ -133,8 +136,8 @@ function tear(run, s){
   solids.push(s.solid);
   const at = V3(s.x, s.base + 0.2, s.z);
   event('upheave', at, { u: Math.min(1, s.k / 6) });
-  for (let i = 0; i < 4; i++){ const a = i * 1.57 + s.a, c = Math.cos(a), n = Math.sin(a); puff(V3(s.x + c, s.base + 0.35, s.z + n), DUST, rand(0.9, 1.3), rand(0.4, 0.6), V3(c * 2.6, rand(0.8, 1.6), n * 2.6), { drag: 3, op: 0.75 }); }
-  sparks(at, DUST, 5, 7, { dir: V3(0, 1, 0), cone: 0.6, life: 0.4, size: 0.4 });
+  for (let i = 0; i < 4; i++){ const a = i * 1.57 + s.a, c = Math.cos(a), n = Math.sin(a); puff(V3(s.x + c, s.base + 0.35, s.z + n), dust, rand(0.9, 1.3), rand(0.4, 0.6), V3(c * 2.6, rand(0.8, 1.6), n * 2.6), { drag: 3, op: 0.75 }); }
+  sparks(at, dust, 5, 7, { dir: V3(0, 1, 0), cone: 0.6, life: 0.4, size: 0.4 });
   motes(at, BLUE, 2, 0.8, { h: 1.2 });
   if (dist(playerPos(), s) < 14) G.shake = Math.max(G.shake, s.k ? 0.18 : 0.4);
   if (s.mine && hurt(s, PATH.throwR, PATH.throwDmg, 9)) tutEvent('stoneHit');
@@ -149,7 +152,7 @@ function land(s){
   s.done = true;
   const at = V3(s.x, s.base + 0.12, s.z);
   event('slab', at, { k: 0.5 + (s.top - s.base) * 0.12 });
-  dustRing(at, 1.5, DUST); groundRing(at, BLUE, PATH.landR + 0.4, 0.3, 0.7);
+  dustRing(at, 1.5, dust); groundRing(at, BLUE, PATH.landR + 0.4, 0.3, 0.7);
   if (dist(playerPos(), s) < 16) G.shake = Math.max(G.shake, 0.32);
   if (s.mine && hurt(s, PATH.landR, PATH.landDmg, 4)) tutEvent('stoneHit');
 }
@@ -190,7 +193,7 @@ function flying(s, dt){
     if (f.push){ if (f.v.y < 0){ f.v.y = 0; const h = Math.hypot(f.v.x, f.v.z) || 1; f.v.x *= PATH.push.speed / h; f.v.z *= PATH.push.speed / h; event('slab', V3(s.x, s.base, s.z), { k: 0.6 }); } }
     else return burst(s);
   }
-  if (f.push && s.y <= low + 0.05 && Math.random() < dt * 40) puff(V3(s.x, s.base + 0.3, s.z), DUST, rand(0.8, 1.2), 0.45, V3(rand(-1, 1), 1.4, rand(-1, 1)), { drag: 3, op: 0.7 });
+  if (f.push && s.y <= low + 0.05 && Math.random() < dt * 40) puff(V3(s.x, s.base + 0.3, s.z), dust, rand(0.8, 1.2), 0.45, V3(rand(-1, 1), 1.4, rand(-1, 1)), { drag: 3, op: 0.7 });
   const wall = sweepSolids(x, y - 0.4, z, s.x, s.y - 0.4, s.z, 0.5, true);
   if ((wall && !wall.thin) || Math.abs(s.x) > shared.arenaHalf - 0.8 || Math.abs(s.z) > shared.arenaHalfZ - 0.8) return burst(s);
   const R = f.push ? PATH.push.r : 1.3, met = (q, up, by = 0) => Math.hypot(q.x - s.x, q.z - s.z) < R + by && s.y > q.y - 0.3 && s.y - 1.4 < q.y + up;
@@ -206,7 +209,7 @@ function flying(s, dt){
 }
 function strike(s, e){
   const f = s.fly, N = f.push ? PATH.push : PATH.kick, g = e.group.position, at = V3(g.x, g.y + 1.1, g.z);
-  sparks(at, DUST, 7, 9, { dir: V3(f.v.x, 3, f.v.z).normalize(), cone: 0.8, life: 0.35, size: 0.42 });
+  sparks(at, dust, 7, 9, { dir: V3(f.v.x, 3, f.v.z).normalize(), cone: 0.8, life: 0.35, size: 0.42 });
   if (dist(playerPos(), s) < 24){ G.shake = Math.max(G.shake, 0.35); G.hitstop = Math.max(G.hitstop, f.push ? 0.03 : 0.06); }
   if (!s.mine) return;
   // straight on with it, and a little to whichever side of it they stood
@@ -221,8 +224,8 @@ function burst(s){
   const f = s.fly, at = V3(s.x, s.y - 0.4, s.z);
   s.done = true;
   event('slab', at, { k: 1 });
-  sparks(at, DUST, 14, 10, { dir: V3(0, 1, 0), cone: 1.4, life: 0.5, size: 0.5 });
-  for (let i = 0; i < 5; i++){ const a = i * 1.26 + s.a; puff(at, DUST, rand(0.9, 1.4), rand(0.4, 0.6), V3(Math.cos(a) * 4, rand(1, 2.4), Math.sin(a) * 4), { drag: 3, op: 0.75 }); }
+  sparks(at, dust, 14, 10, { dir: V3(0, 1, 0), cone: 1.4, life: 0.5, size: 0.5 });
+  for (let i = 0; i < 5; i++){ const a = i * 1.26 + s.a; puff(at, dust, rand(0.9, 1.4), rand(0.4, 0.6), V3(Math.cos(a) * 4, rand(1, 2.4), Math.sin(a) * 4), { drag: 3, op: 0.75 }); }
   if (s.y - s.base < 1.6) groundRing(V3(s.x, s.base + 0.12, s.z), BLUE, PATH.kick.r + 0.4, 0.3, 0.7);
   if (dist(playerPos(), s) < 18) G.shake = Math.max(G.shake, 0.4);
   if (s.mine && !f.push && hurt(s, PATH.kick.r, PATH.kick.splash, 5, s.y - 1, f.hit)) tutEvent('stoneKick');
@@ -252,7 +255,7 @@ function fling(s, v, push, mine, foe){
   s.fly = { v, push, at: foe, t: 0, hit: new Set() }; s.mine = mine; s.gone = true; s.driven = false;
   const at = V3(s.x, s.y, s.z), dir = v.clone().normalize();
   event('crack', at, { k: 1 });
-  sparks(at, DUST, 9, 9, { dir: dir.clone().negate(), cone: 0.7, life: 0.35, size: 0.42 });
+  sparks(at, dust, 9, 9, { dir: dir.clone().negate(), cone: 0.7, life: 0.35, size: 0.42 });
   motes(at, BLUE, 3, 0.8, { h: 0.6 });
 }
 /* who a kick from `s` is meant for: whoever he's locked onto or has the crosshair on, else the nearest to the middle of his
@@ -273,6 +276,7 @@ function kickAt(s){
 }
 
 /* ---------- him ---------- */
+const him = () => G.hero === 'jedi' && G.mode === 'play' && !!G.unlocked.path;   // (data/store.js: late in the story)
 const busy = (p) => F.runs.some(r => r.p === p) || G.gt < (F.rest.get(p) ?? 0);
 // the end stone nearest `at` of a path that's lying ready, within r of him
 function endBy(at, r){
@@ -343,7 +347,7 @@ function leap(run, n, least = 0.26){
   startRide({ kind: 'leap', run, n, was, x0: p.x, y0: p.y, z0: p.z, T: clamp(d / PATH.hop, least, 0.55), u: 0, side: F.side, step: leaping, off: leapt,
     jump: () => { endRide('jump'); return false; } });   // (and the press goes on to be the jump it always is)
   S.jump();
-  puff(V3(p.x, p.y + 0.15, p.z), DUST, 0.7, 0.3);
+  puff(V3(p.x, p.y + 0.15, p.z), dust, 0.7, 0.3);
 }
 function leaping(r, dt, pp){
   r.dt = dt;
@@ -415,7 +419,7 @@ function stand(dt){
 
 /* KICK (E): the stone under him goes at a foe, and he goes on to the next, or up off it if there's nowhere to go. Pressed in
    the air it's for the one he's coming to; just out of a leap, for the one he has only now left */
-const able = () => G.hero === 'jedi' && G.mode === 'play' && !player.saberLock && !player.slamming && !player.airCut && !player.fin && !(player.judgeT > 0) && !(player.mendT > 0) && !(player.flinchT > 0);
+const able = () => him() && !player.saberLock && !player.slamming && !player.airCut && !player.fin && !(player.judgeT > 0) && !(player.mendT > 0) && !(player.flinchT > 0);
 const mineToUse = (s) => s && s.out && !s.done && !s.fly && !s.driven;
 function boot(run, s){
   player.kickT = player.kickMax = 0.36; player.kickKind = 'front'; player.spinLanded = true;
@@ -461,30 +465,30 @@ const foesBy = (p) => enemies.some(e => live(e) && dist(e.group.position, p) < 2
 export const forcepath = {
   flying: () => F.runs.flatMap(r => r.st).filter(s => s.fly).map(s => ({ x: s.x, y: s.y, z: s.z, push: s.fly.push, done: !!s.done, hit: s.fly.hit.size })),   // (tests)
   color: PATH_COLOR,
-  told: { title: 'THE FORCE PATH', text: (key) => key('F') + ' raises the first stone. Hold ' + key('W') + ' and the next comes up wherever you look.' },
+  told: { title: 'THE FORCE PATH', text: (key) => key('F') + ' tears the cracked ground up under you. Hold ' + key('W') + ' and more comes up wherever you look.' },
   offer(p){
-    const n = player.grounded && p.y < 0.6 ? endBy(p, PATH.reach) : null;
+    const n = him() && player.grounded && p.y < 0.6 ? endBy(p, PATH.reach) : null;
     if (!n || enemies.some(e => live(e) && dist(e.group.position, p) < 3.2)) return null;   // (with somebody on top of him, F stays Force Push)
     return { words: 'RAISE THE PATH', act: () => tearUp(n) };
   },
   // up on it with foes about: what else he can do with a stone, the first few times
   tip(p){
-    if (!F.on && !(player.ride && player.ride.kind === 'leap') || !foesBy(p)) return null;
+    if (!him() || !F.on && !(player.ride && player.ride.kind === 'leap') || !foesBy(p)) return null;
     return F.kicks < 2 ? { words: 'KICK THE STONE', key: 'E' } : F.pushes < 2 && G.unlocked.push ? { words: 'PUSH A STONE', key: 'F' } : null;
   },
   mark(p){
-    if (p.y > 2.5) return null;
+    if (p.y > 2.5 || !him()) return null;
     const n = endBy(p, 26);
     return n && { x: n.x, y: 1.3, z: n.z };
   },
   update(dt){
     F.t += dt;
-    const him = G.hero === 'jedi' && G.mode === 'play';
-    if (him) through(playerPos());
+    const up = G.hero === 'jedi' && G.mode === 'play';
+    if (up) through(playerPos());
     F.runs = F.runs.filter(r => { if (step(r, dt)) return true; F.rest.set(r.p, G.gt + (G.training ? 0.5 : PATH.rest)); if (F.on && F.on.run === r) F.on = null; return false; });
     if (F.run && !F.runs.includes(F.run)) F.run = F.next = null;
-    if (him) stand(dt); else F.on = null;
-    aloft(dt, him);
+    if (up) stand(dt); else F.on = null;
+    aloft(dt, up);
     draw();
   },
   // where a lesson on it starts: a few steps short of an end stone, looking along the path (the straightest there is, from
@@ -533,81 +537,60 @@ on('rfly', (m) => {
   fling(s, V3(...m.v), !!m.p, false, m.n != null && enemies.find(e => e.nid === m.n));
 });
 
-/* ---------- what's drawn: every stone that's up, in five draws ----------
-   the slab and the root of rock under it, their outline, the hole each came out of, and the ring on top, lit while it bears */
-const MOST = 40, _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _one = new THREE.Vector3(1, 1, 1), _c = new THREE.Color();
+/* ---------- what's drawn ----------
+   each stone is a piece of the ground it came from (world/chunks.js), in one of three cuts: its body and outline, and the hole
+   it left. The Force shows as light along its broken edge while it bears; amber on the last. At the end of a path he could
+   start, the cracks in the floor light up */
+const MOST = 40, _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _one = new THREE.Vector3(1, 1, 1), _c = new THREE.Color(), _y = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0);
 let K = null;
-/* a ragged root: three rings of eight points drawn in to a tip, and what broke off it hanging underneath */
-function rootGeo(){
-  const H = PATH.half, pos = [];
-  const ring = (y, k, j) => Array.from({ length: 8 }, (_, i) => { const a = i * Math.PI / 4, c = Math.cos(a), s = Math.sin(a), m = H * k * (1 + j * Math.sin(i * 2.7 + y * 9)) / Math.max(Math.abs(c), Math.abs(s)); return new THREE.Vector3(c * m, y + j * 0.4 * Math.sin(i * 4.1 + y * 5), s * m); });
-  const n = new THREE.Vector3(), u = new THREE.Vector3(), v = new THREE.Vector3();
-  const tri = (a, b, c) => {   // (each face turned to look out from the middle of it)
-    n.crossVectors(u.subVectors(b, a), v.subVectors(c, a));
-    const out = n.dot(u.copy(a).add(b).add(c).multiplyScalar(1 / 3).add(v.set(0, 0.6, 0))) > 0;
-    for (const q of out ? [a, b, c] : [a, c, b]) pos.push(q.x, q.y, q.z);
-  };
-  const R = [ring(-0.28, 0.97, 0), ring(-0.62, 0.78, 0.14), ring(-0.95, 0.42, 0.26)], tip = new THREE.Vector3(0.12, -1.3, -0.08);
-  for (let i = 0; i < 8; i++){
-    const j = (i + 1) % 8;
-    for (const q of [0, 1]){ tri(R[q][i], R[q][j], R[q + 1][i]); tri(R[q][j], R[q + 1][j], R[q + 1][i]); }
-    tri(R[2][i], R[2][j], tip);
-  }
-  for (const [x, y, z, r] of [[0.75, -1.05, 0.3, 0.14], [-0.6, -1.2, -0.45, 0.17], [0.1, -1.62, 0.2, 0.11]]){
-    const o = new THREE.OctahedronGeometry(r, 0).toNonIndexed().rotateX(x * 3).translate(x, y, z).attributes.position;
-    for (let i = 0; i < o.count * 3; i++) pos.push(o.array[i]);
-  }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
-  return g;
-}
-function ringGeo(){
-  const pos = [], col = [], idx = [];
-  for (const [r0, r1, y, c] of [[0.34, 0.66, 0.012, 0.03], [0.42, 0.57, 0.024, 1]]) for (let i = 0, n = pos.length / 3; i < 6; i++){
-    for (const r of [r0, r1]){ const a = i * Math.PI / 3; pos.push(Math.cos(a) * r, y, Math.sin(a) * r); col.push(c, c, c); }
-    const a = n + i * 2, b = n + (i + 1) % 6 * 2; idx.push(a, b, a + 1, b, b + 1, a + 1);
-  }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx);
-  return g;
-}
 function kit(){
-  if (K) return K;
-  const slab = new THREE.BoxGeometry(PATH.half * 2, 0.3, PATH.half * 2).translate(0, -0.15, 0), root = rootGeo(), whole = new THREE.BufferGeometry();
-  const a = slab.toNonIndexed().attributes.position.array, b = root.attributes.position.array, pos = new Float32Array(a.length + b.length);
-  pos.set(a); pos.set(b, a.length); whole.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  const flat = (o) => new THREE.MeshBasicMaterial({ toneMapped: false, ...o });
-  const make = (geo, mat, solid) => { const m = new THREE.InstancedMesh(geo, mat, MOST); m.frustumCulled = false; m.castShadow = m.receiveShadow = !!solid; m.userData.noBake = true; m.count = 0; m.visible = false; scene.add(m); return m; };
-  K = { slab: make(slab, toon(0x6a6a70), true), root: make(root, toon(0x4a4a50), true), hull: make(hullGeo(whole), inkHull(0.04)),
-        hole: make(new THREE.BoxGeometry(PATH.half * 2 + 0.12, 0.03, PATH.half * 2 + 0.12), flat({ color: 0x0b090d })), ring: make(ringGeo(), flat({ vertexColors: true, side: THREE.DoubleSide })), map: null };
-  K.ring.setColorAt(0, _c.set(LIT));
-  return K;
+  const f = floorOf(shared.routes.look), cuts = cutsOf(f, PATH.half), mat = shared.floorLook ? shared.floorLook.mat() : toon(f.base);
+  if (K && K.cuts === cuts){ if (K.mat !== mat){ K.mat = mat; for (const k of K.of) k.body.material = mat; } return K; }
+  if (K) for (const m of K.all) scene.remove(m);
+  const flat = (o) => new THREE.MeshBasicMaterial({ toneMapped: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, ...o });
+  const dark = K ? K.of[0].hole.material : flat({ vertexColors: true }), glow = K ? K.of[0].crack.material : flat({ color: 0xffffff });
+  const make = (geo, m, solid) => { const o = new THREE.InstancedMesh(geo, m, MOST); o.frustumCulled = false; o.castShadow = o.receiveShadow = !!solid; o.userData.noBake = true; o.count = 0; o.visible = false; scene.add(o); return o; };
+  const of = cuts.map(c => {
+    const g = new THREE.BufferGeometry(); for (const k in c.body.attributes) g.setAttribute(k, c.body.attributes[k]);
+    for (const [k, w] of [['aHome', 4], ['aLit', 3]]) g.setAttribute(k, new THREE.InstancedBufferAttribute(new Float32Array(MOST * w), w));
+    return { body: make(g, mat, true), hull: make(c.hull, inkHull(0.03)), hole: make(c.hole, dark), crack: make(c.crack, glow), n: 0, c: 0 };
+  });
+  dust = dustOf(f);
+  return K = { cuts, mat, of, all: of.flatMap(k => [k.body, k.hull, k.hole, k.crack]) };
 }
-const PARTS = ['slab', 'root', 'hull', 'hole', 'ring'];
 // (built with the map, so the first path torn up doesn't hitch: engine/prewarm.js)
-export const ensureStones = () => paths().length ? PARTS.map(k => kit()[k]) : [];
+export const ensureStones = () => paths().length ? kit().all : [];
 function draw(){
-  const hint = G.hero === 'jedi' && G.mode === 'play' && !player.ride ? endBy(playerPos(), 9) : null;
-  if (!F.runs.length && !hint){ if (K) for (const k of PARTS) K[k].visible = false; return; }
+  const hint = him() && !player.ride ? endBy(playerPos(), 9) : null;
+  if (!shared.routes || (!F.runs.length && !hint)){ if (K) for (const m of K.all) m.visible = false; return; }
   kit();
-  if (K.map !== shared.routes && shared.routes){ K.map = shared.routes; const L = shared.routes.look; K.slab.material = toon(L.top); K.root.material = toon(L.body); }
-  let n = 0, r = 0;
-  const put = (m, i, x, y, z, turn) => m.setMatrixAt(i, _m.compose(_p.set(x, y, z), turn || _q.identity(), _one));
-  const light = (x, y, z, k, turn, c = LIT) => { if (r < MOST){ put(K.ring, r, x, y, z, turn); K.ring.setColorAt(r++, _c.set(c).multiplyScalar(k)); } };
+  const kind = floorOf(shared.routes.look).kind;
+  for (const k of K.of) k.n = k.c = 0;
   for (const run of F.runs) for (const s of run.st){
-    if (!s.out || s.done || n >= MOST) continue;
+    if (!s.out || s.done) continue;
+    const c = s.cut || (s.cut = cutAt(s.hx, s.hz, kind)), k = K.of[c.cut], i = k.n;
+    if (i >= MOST) continue;
+    k.n++;
     const letting = !s.fly && s.shake && !s.gone, u = s.gone ? Math.min(1, (run.t - s.go) / PATH.fall) : 0;
     const j = letting ? (Math.floor(run.t * 24) % 2 ? 0.035 : -0.035) : 0, tip = s.gone ? Math.sin(Math.PI * u) * 0.2 : letting ? 0.03 : 0;
     if (s.fly){ const h = Math.hypot(s.fly.v.x, s.fly.v.z) || 1, roll = s.fly.t * (s.fly.push ? 7 : 11); _q.setFromAxisAngle(_p.set(s.fly.v.z / h, 0, -s.fly.v.x / h), roll); }   // (end over end, the way it's going)
     else _q.setFromEuler(_e.set(Math.cos(s.a) * tip, 0, Math.sin(s.a) * tip));
-    const turn = _q.clone();
-    for (const k of ['slab', 'root', 'hull']) put(K[k], n, s.x + j, s.y, s.z - j, turn);
-    put(K.hole, n, s.hx ?? s.x, s.base + 0.112, s.hz ?? s.z);
-    n++;
-    light(s.x + j, s.y, s.z - j, s.fly ? 0.9 : s.gone ? 0.25 : letting ? 0.5 : 1, turn, s.last ? LAST : LIT);
+    _y.setFromAxisAngle(UP, c.yaw);
+    k.hole.setMatrixAt(i, _m.compose(_p.set(s.hx, s.base + 0.03, s.hz), _y, _one));
+    _m.compose(_p.set(s.x + j, s.y, s.z - j), _q.multiply(_y), _one);
+    k.body.setMatrixAt(i, _m); k.hull.setMatrixAt(i, _m);
+    k.body.geometry.attributes.aHome.setXYZW(i, s.hx, s.hz, Math.cos(c.yaw), Math.sin(c.yaw));
+    _c.set(s.last ? LAST : LIT).multiplyScalar((s.fly ? 0.9 : s.gone ? 0.15 : letting ? 0.4 : 0.75) * (s.last ? 1.8 : 1));
+    k.body.geometry.attributes.aLit.setXYZ(i, _c.r, _c.g, _c.b);
   }
-  if (hint){   // a path lying ready: its rings light one after another, the way it runs
-    const list = hint.e ? [...hint.p.stones].reverse() : hint.p.stones, at = Math.floor(F.t * 8) % (list.length + 5);
-    list.forEach(([x, z], k) => light(x, 0.12, z, k === at ? 1 : k === at - 1 ? 0.7 : 0.38));
+  if (hint){
+    const c = cutAt(hint.x, hint.z, kind), k = K.of[c.cut];
+    k.crack.setMatrixAt(k.c, _m.compose(_p.set(hint.x, 0.035, hint.z), _y.setFromAxisAngle(UP, c.yaw), _one));
+    k.crack.setColorAt(k.c++, _c.set(LIT).multiplyScalar(0.65 + 0.35 * Math.sin(F.t * 4)));
   }
-  for (const k of PARTS){ const m = K[k], c = k === 'ring' ? r : n; m.count = c; m.visible = c > 0; m.instanceMatrix.needsUpdate = true; }
-  K.ring.instanceColor.needsUpdate = true;
+  for (const k of K.of){
+    for (const [m, n] of [[k.body, k.n], [k.hull, k.n], [k.hole, k.n], [k.crack, k.c]]){ m.count = n; m.visible = n > 0; m.instanceMatrix.needsUpdate = true; }
+    k.body.geometry.attributes.aHome.needsUpdate = k.body.geometry.attributes.aLit.needsUpdate = true;
+    if (k.crack.instanceColor) k.crack.instanceColor.needsUpdate = true;
+  }
 }

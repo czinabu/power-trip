@@ -18,6 +18,7 @@ import { shared, solids } from '../state.js';
 import { arenaKit } from './arenas/kit.js';
 import { floorGap } from './perches.js';
 import { NOT_PLACES } from './spread.js';
+import { cracksAt } from './chunks.js';
 import { sweepSolids, segBlockedTall, moundY } from './collision.js';
 import { FRONTS } from '../data/front.js';
 import { NO_ROUTES, STOPS, LINE, PATH, POST, stopsOf } from '../data/routes.js';
@@ -452,11 +453,14 @@ function drawCable(c, M){
   const n = Math.max(1, Math.round(c.len / 6));   // tags along it, so its height and its run read from below
   for (let i = 1; i < n; i++){ const p = cableAt(c.a, c.b, i / n); add(new THREE.OctahedronGeometry(0.12, 0), M.trim).position.copy(p); }
 }
-function drawStones(K, paths, M){
-  for (const p of paths) for (const [x, z] of p.stones){
-    const o = K.deco(new THREE.BoxGeometry(PATH.half * 2, 0.1, PATH.half * 2), M.top, x, 0.05, z); o.userData.passThrough = true; o.castShadow = false;
-    const r = K.deco(new THREE.RingGeometry(0.42, 0.56, 6), M.trim, x, 0.108, z, -Math.PI / 2); r.userData.passThrough = r.userData.noOutline = true; r.castShadow = false;
-  }
+/* the ground a stone comes out of (data/worlds.js floor) */
+export const floorOf = (look) => shared.floorLook ? shared.floorLook.floor : { kind: 'flagstone', base: look.top };
+function drawStones(paths, look){
+  if (!paths.length) return;   // (cracked ground at either end of a path, and nothing else: the rest of it is only floor until he tears it up)
+  const m = new THREE.Mesh(cracksAt(floorOf(look), PATH.half, paths.flatMap(p => [p.stones[0], p.stones[p.stones.length - 1]])), new THREE.MeshBasicMaterial({ color: 0x0b090d, transparent: true, opacity: 0.6, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+  m.position.y = 0.02; m.renderOrder = -1;
+  m.userData.passThrough = m.userData.noBake = m.userData.noOutline = m.userData.noLens = true;
+  shared.arenaGroup.add(m);
 }
 
 /* the routes of the map just built. L: its level, with `plan` (routePlan) where a mission is played on it */
@@ -484,12 +488,12 @@ export function buildRoutes(L){
   if (!paths.length && stops !== ring) paths = planPaths(G, ring, keep, lanes, spawn, masts);
   const posts = forHim('trooper') ? planPosts(G, stops, masts, paths, keep, lanes) : [];
   const pal = L.pal || {}, mat = (c, r, m) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m });
-  const look = { body: pick(pal, ['metalD', 'stoneD', 'wallD', 'hullD', 'rockD', 'woodD'], 0x4a4a50), top: pick(pal, ['stone', 'metal', 'wall', 'hull', 'rock', 'wood'], 0x6a6a70) };   // (what a stone torn up is made of: game/routes/forcepath.js)
+  const look = { body: pick(pal, ['metalD', 'stoneD', 'wallD', 'hullD', 'rockD', 'woodD'], 0x4a4a50), top: pick(pal, ['stone', 'metal', 'wall', 'hull', 'rock', 'wood'], 0x6a6a70) };
   const M = { body: mat(look.body, 0.8, 0.3), top: mat(look.top, 0.9, 0.1), trim: mat(pick(pal, ['trim', 'stripe', 'yellow', 'beskar', 'inlay'], 0xc8a03a), 0.5, 0.5), dark: mat(0x23262b, 0.6, 0.4) };
   const K = arenaKit(), n0 = solids.length;
   for (const m of masts) drawMast(K, m, cables, M);
   for (const c of cables) drawCable(c, M);
-  drawStones(K, paths, M);
+  drawStones(paths, look);
   for (let i = n0; i < solids.length; i++){
     solids[i].route = true;   // (nothing the jetpack's ceiling is measured from: world/arena.js)
     if (!solids[i].box) solids[i].thin = true;   // (a mast's post hides nobody: whoever stands on its deck is in plain view)

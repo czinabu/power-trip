@@ -23,7 +23,7 @@ const install = () => {
   const click = () => { T.down(); T.up(); };
   const on = (id) => until(() => { const m = GAME.missionState(); return m.on && m.def && m.def.id === id && G.mode === 'play' && !G.cutscene; }, 1500);
   // a mission, up and running, with nobody on it but whoever the check brings
-  const play = (id) => { GAME.startMission(id); T.tough = true; need(on(id) && R(), id + ' never started, or has no routes'); step(20); hush(); quiet(); };
+  const play = (id) => { GAME.startMission(id); T.tough = true; need(on(id) && R(), id + ' never started, or has no routes'); step(20); hush(); quiet(); T.had = !!G.unlocked.path; if (G.hero === 'jedi') G.unlocked.path = true; };   // (the path comes late in the story: data/store.js)
   // the mission sends nobody of its own: a patrol walking in on a long check stood next to the hero, and F was rightly not offered
   const hush = () => { const m = GAME.missionState(); need(until(() => m.o && m.s && Object.keys(m.s).length, 900), 'its first objective never began'); const s = m.s; if (s.pace) Object.defineProperty(s.pace, 'mood', { get: () => 'peak', set(){} }), s.pace.hold = Infinity; };
   const quiet = () => { for (const k of ['w', 'a', 's', 'd', ' ']) free(k); player.ride = null; clear(); G.spawnQueue.length = 0; step(4); };
@@ -111,6 +111,12 @@ const install = () => {
 
     jedi: {
       // F, W held, and one stone after another comes up ahead of him: whoever is stood there thrown, and each down on whoever's under it
+      // he has it from late in his story on, and before that the cracks in the ground are only cracks
+      story(){
+        play(HOME); const had = T.had, st = R().paths[0].stones[0]; put(st[0], st[1]); step(6);
+        need(offer() === 'RAISE THE PATH', 'he has it, and F offers ' + offer()); G.unlocked.path = false; step(3);
+        need(!offer() && !GAME.routesInfo().mark, 'he has not learned it, and F offers ' + offer()); tap('f'); step(20); need(!player.ride && P().y < 0.5, 'and it takes him up all the same'); quiet(); note('this save ' + (had ? 'has it' : 'has not got to it'));
+      },
       path(){
         play(HOME); const p = [...R().paths].sort((a, b) => b.stones.length - a.stones.length)[0], st = p.stones, d = [st[1][0] - st[0][0], st[1][1] - st[0][1]], l = Math.hypot(...d);
         const back = () => { put(st[0][0] - d[0] / l * 1.5, st[0][1] - d[1] / l * 1.5); face(...st[1]); }; back(); step(4); need(offer() === 'RAISE THE PATH', 'by an end stone F offers ' + offer());

@@ -227,7 +227,7 @@ are built on every map from the same list: the places the mission sends you to, 
 | Hero | The way | What it's for | What stops it being a safe seat |
 | --- | --- | --- | --- |
 | Mandalorian | **The high line.** `F` at a mast winches him up; `F` again, or running off the deck, rides the cable to the next | A ride costs no fuel and pays some back, shots off it hit harder, and a slam out of it is free | Shooters and jet troopers reach a deck, and one sat on for eight seconds gets a detonator lobbed up |
-| Jedi | **The Force path.** `F` at a marked stone tears it up under them; hold `W` and another comes up ahead of every leap, wherever they look (look up to climb), throwing whoever stands there | It goes anywhere over cover and everyone's heads. `E` kicks the stone underfoot at a foe, a Force Push bowls one along the floor through a group, the jump attack brings one down with them, and a cut or a dive goes out of any leap | Each stone bears them about a second, then falls; a run is 12 stones at most (the last one's ring is amber), and the old line rests a while after |
+| Jedi | **The Force path.** From late in the story (after the chase, `data/store.js` `path`), `F` where the ground is cracked tears a piece of it up under them; hold `W` and another comes up ahead of every leap, wherever they look (look up to climb), throwing whoever stands there | It goes anywhere over cover and everyone's heads. `E` kicks the stone underfoot at a foe, a Force Push bowls one along the floor through a group, the jump attack brings one down with them, and a cut or a dive goes out of any leap | Each stone bears them about a second, then falls; a run is 12 stones at most (the last one's edge glows amber), and the start rests a while after. Each is cut from the floor it came out of (`world/chunks.js`: turf over soil, snow over ice, paving over rubble, deck plate over beams), so a new map needs nothing for it |
 | ARC trooper | **Squad positions.** A blue figure kneels wherever a clone does the most good; look at one and tap the orders button | OVERWATCH up a mast sees over cover, the GUN LINE's fire pins, big foes turn on the man on the FLANK, and two men on one stop make a crossfire | He is without that man at his side, and a man up there can still be shot down |
 
 Coming down among foes off your own route catches them out, once an objective or wave (`ARRIVE`).
@@ -243,7 +243,7 @@ Coming down among foes off your own route catches them out, once an objective or
   has the floor).
 - **Ground that has to be seen whole** (`clear: [[ax, az, bx, bz, half width], …]` on a mission): no mast, no stone and no cable
   over that lane. The scrap yard's keeps them off the arrow Rook left there, which is read from the air.
-- **The masts and stones are there for every hero**, so two heroes share one map. Only the marks and the use are each hero's
+- **The masts and the cracked ground are there for every hero**, so two heroes share one map. Only the marks and the use are each hero's
   own. A training room has its own hero's alone (`roomPlan`), and each hero has a lesson on theirs (`data/tutorial.js`:
   `path`, `line`, `posts`).
 - **Two players.** A hero's ride goes over with their pose, a path with `rpath`, `rdrop` and `rfly`, and an arrival with `rarr`. The

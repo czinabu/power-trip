@@ -46,7 +46,7 @@ export function toon(color, o = {}){
    up. Laid-out floors (flagstones, deck plates, boards) keep their grid and only get the patches. */
 const groundCache = new Map();
 export function toonGround(color, o = {}){
-  const id = color + '|' + (o.map ? o.map.uuid : '') + '|' + (o.mix ? 1 : 0) + '|' + (o.macro ?? 0.08) + (o.surf ? '|' + (o.surf.id ||= ++surfId) : '') + (o.plan ? '|p' : '');
+  const id = color + '|' + (o.map ? o.map.uuid : '') + '|' + (o.mix ? 1 : 0) + '|' + (o.macro ?? 0.08) + (o.surf ? '|' + (o.surf.id ||= ++surfId) : '') + (o.plan ? '|p' : '') + (o.chunk ? '|c' : '');
   if (groundCache.has(id)) return groundCache.get(id);
   const m = new THREE.MeshToonMaterial({ color, gradientMap: ramp() });
   if (o.map) m.map = o.map;
@@ -54,12 +54,25 @@ export function toonGround(color, o = {}){
   // a world with painted surfaces (o.surf): its shadows take the same lean on the ground, and o.plan ({ value: texture }, size)
   // lays the arena's painted plan over the tile (world/groundplan.js)
   const S = o.surf, plan = o.plan;
+  // o.chunk ({ value: the floor's size }): the same ground on a piece torn out of it (world/chunks.js), wherever that has got to:
+  // its top is drawn as the patch it came from (aHome: where that was, and how it's turned), its sides in their own colours
+  // (aSkin), with the Force's light on them (aLit)
+  const chunk = o.chunk;
   m.onBeforeCompile = sh => {
     if (S) sh.uniforms.uShade = shadeOf(S);
+    if (chunk) sh.uniforms.uFloor = chunk;
     if (plan){ sh.uniforms.uPlan = plan.tex; sh.uniforms.uPlanSize = plan.size; }
     sh.vertexShader = 'varying vec3 vGWorld;\n' + sh.vertexShader
       .replace('#include <project_vertex>', '#include <project_vertex>\n  vGWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-    sh.fragmentShader = `varying vec3 vGWorld;
+    if (chunk) sh.vertexShader = 'attribute vec4 aSkin;\nattribute vec4 aHome;\nattribute vec3 aLit;\nuniform vec2 uFloor;\nvarying vec4 vSkin;\nvarying vec3 vLit;\n' + sh.vertexShader
+      .replace('#include <uv_vertex>', `#include <uv_vertex>
+  vec2 gHome = aHome.xy + vec2(aHome.z * position.x + aHome.w * position.z, aHome.z * position.z - aHome.w * position.x);
+  vSkin = aSkin; vLit = aLit;
+  #ifdef USE_MAP
+    vMapUv = (mapTransform * vec3(gHome.x / uFloor.x + 0.5, 0.5 - gHome.y / uFloor.y, 1.0)).xy;
+  #endif`)
+      .replace('vGWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;', 'vGWorld = vec3(gHome.x, 0.0, gHome.y);');
+    sh.fragmentShader = `varying vec3 vGWorld;${chunk ? '\nvarying vec4 vSkin;\nvarying vec3 vLit;' : ''}
       ${S ? 'uniform vec3 uShade; const float vHatch = 0.0, uHatch = 0.0;' : ''}
       ${plan ? 'uniform sampler2D uPlan; uniform vec2 uPlanSize;' : ''}
       float gHash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -79,10 +92,15 @@ export function toonGround(color, o = {}){
       float gMac = gNoise(vGWorld.xz * 0.025) * 0.65 + gNoise(vGWorld.xz * 0.08 + 7.0) * 0.35;
       diffuseColor.rgb *= 1.0 + (gMac - 0.5) * 2.0 * ${macro};${plan ? `
       { vec4 gp = texture2D(uPlan, vec2(vGWorld.x / uPlanSize.x + 0.5, 0.5 - vGWorld.z / uPlanSize.y));
-        diffuseColor.rgb = mix(diffuseColor.rgb, gp.rgb * (0.75 + 0.25 * diffuseColor.rgb / max(diffuse, 1e-3)), gp.a); }` : ''}`);
+        diffuseColor.rgb = mix(diffuseColor.rgb, gp.rgb * (0.75 + 0.25 * diffuseColor.rgb / max(diffuse, 1e-3)), gp.a); }` : ''}${chunk ? `
+      bool gTop = vSkin.a > 0.95;
+      if (!gTop) diffuseColor.rgb = vSkin.rgb;` : ''}`);
+    if (chunk) sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      if (!gTop) totalEmissiveRadiance += vSkin.rgb * 0.26;   // (its own colour holds in the blue of a painted shadow: earth stays brown)
+      totalEmissiveRadiance += vLit * (gTop ? smoothstep(1.55, 1.9, vSkin.a) * 0.3 : vSkin.a);`);
     if (S) sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>' + SHADE_GLSL);
   };
-  m.customProgramCacheKey = () => 'toon-ground' + (mix ? 'm' : '') + macro + (S ? 's' : '') + (plan ? 'p' : '');
+  m.customProgramCacheKey = () => 'toon-ground' + (mix ? 'm' : '') + macro + (S ? 's' : '') + (plan ? 'p' : '') + (chunk ? 'c' : '');
   groundCache.set(id, m);
   return m;
 }

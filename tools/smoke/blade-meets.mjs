@@ -11,26 +11,35 @@ import { NAMED_LOOKS } from '../../src/data/named-looks.js';
 const ONLY = process.env.ONLY ? process.env.ONLY.split(',') : null, errors = [], browser = await launchSimBrowser();
 let bad = 0, through = 0;
 const fight = (form, foes = [['duelist'], ['acolyte']]) => {
-  const { G, enemies, player, simWatch } = GAME, n = { met: 0, body: 0, through: 0, slipped: 0 };
+  const { G, enemies, player, simWatch } = GAME, n = { cuts: 0, met: 0, body: 0, through: 0, slipped: 0 };
   if (form === 'darksaber'){ player.up.darksaber = true; GAME.switchWeapon('darksaber'); T.need(player.weapon === 'darksaber', 'no Darksaber in hand'); }
   else { G.loadout = [form, null, null]; GAME.switchStance(form, true); G.stance = form; }
   simWatch.guard = (e, res, state, met) => { if (res === 'block' || res === 'parry') n[met ? 'met' : 'body']++; else if (res === 'dodge') n.slipped++; else if (!met) n.through++; };
   for (const [type, dress, name] of foes){
-    T.clear(); T.step(40); T.put(0, 0);
-    GAME.spawnEnemy(type, T.P().clone().set(0, 0, 3), dress ? { dress, name, named: true } : {}); const e = enemies.at(-1); e.gearCd = 1e9;   // (their guns are smoke:mando-foes' business)
-    e.hp = e.maxHp = 1e5;
-    T.until(() => e.state !== 'spawn', 400);
-    e.group.rotation.y = Math.atan2(T.P().x - e.group.position.x, T.P().z - e.group.position.z);   // squared up from the start: a cut in the back ends it
-    for (let i = 0; i < 26; i++){
+    let e = null;
+    const enter = () => {
+      T.clear(); T.step(40); T.put(0, 0);
+      GAME.spawnEnemy(type, T.P().clone().set(0, 0, 3), dress ? { dress, name, named: true } : {}); e = enemies.at(-1); e.gearCd = 1e9;   // (their guns are smoke:mando-foes' business)
+      e.hp = e.maxHp = 1e5;
+      T.until(() => e.state !== 'spawn', 400);
+      e.group.rotation.y = Math.atan2(T.P().x - e.group.position.x, T.P().z - e.group.position.z);   // squared up from the start: a cut in the back ends it
+    };
+    enter();
+    // twenty-six cuts it could have met: one that ended it early has another step in, and blades that lock are let come apart first (with
+    // neither, half the fight could be swung at a body or spent in a lock, and the guards looked as if they met nothing)
+    for (let i = 0, tries = 0; i < 26 && tries < 80; tries++){
+      if (e.dead || !enemies.includes(e)) enter();
+      if (e.state === 'lock') T.until(() => e.state !== 'lock', 900);
       e.posture = 0; e.breath = 1e3; e.hp = 1e5; player.stam = 100;   // (fresh every time: a tired guard is another matter)
       G.yaw = Math.atan2(e.group.position.x - T.P().x, e.group.position.z - T.P().z); G.pitch = 0;
       if (T.dist(e.group.position) > 2.3) T.by(e, 2);
-      T.press(2); T.step(26 + (i * 7) % 20);
+      T.press(2); if (player.swing){ i++; n.cuts++; } T.step(26 + (tries * 7) % 20);
     }
   }
   simWatch.guard = null;
   T.need(!n.body, n.body + ' cuts were turned by a guard they never met: ' + JSON.stringify(n));
-  T.need(n.met >= foes.length * 2.5, 'the guards hardly met the blade: ' + JSON.stringify(n));
+  T.need(n.cuts === foes.length * 26, 'only ' + n.cuts + ' cuts were made');
+  T.need(n.met >= foes.length * 4, 'the guards hardly met the blade: ' + JSON.stringify(n));
   return n;
 };
 // one winding up on a friend of yours has no line planned (enemies/ai.js): your cut at it then is met, or lands, like any other

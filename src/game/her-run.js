@@ -20,6 +20,7 @@ import { storyHero } from '../data/campaign.js';
 import { diffTellMul } from '../data/difficulty.js';
 import { quickStrike, windupPose } from '../enemies/duel.js';
 import { ready, takeFoe, giveFoe, openFoe, faceTo, closeOn, nearHero } from './twists/foehand.js';
+import { TW } from './twists/kit.js';
 import { comms, commsShowing } from './story.js';
 import { showBanner } from '../ui/banners.js';
 import { floater } from '../fx/floaters.js';
@@ -38,7 +39,7 @@ export function beginHerRun(o, guest = false){
   if (!o || !o.run) return;
   Object.assign(R, { o, guest, st: 'idle', t: 0, k: 0, n: 0, next: 0, seen: 0, call: 0, said: 0, foe: null, knew: false });
 }
-export function endHerRun(){ if (R.st !== 'off' && !R.guest && R.foe && !R.foe.dead && R.st !== 'idle') giveFoe(R.foe); R.st = 'off'; R.o = null; R.foe = null; }
+export function endHerRun(){ if (R.st !== 'off' && !R.guest && R.foe && !R.foe.dead && R.st !== 'idle') giveFoe(R.foe); if (R.foe) R.foe.ran = false; R.st = 'off'; R.o = null; R.foe = null; }
 export const herRunSnap = () => R.o && R.o.run.teach ? R.call : undefined;
 export function herRunSync(w){ if (w != null && R.guest) R.call = w; }
 
@@ -51,7 +52,7 @@ export function updateHerRun(dt, ctx){
     const c = R.call % 10; if (e && c && R.o && R.o.run.teach){ const p = e.group.position; floater(V3(p.x, p.y + 2.55 * e.group.scale.y, p.z), COUNT[c - 1], c === 3 ? '#8fd0ff' : '#ffe27a', 'key'); }
   }
 }
-const go = (st) => { R.st = st; R.t = 0; };
+const go = (st) => { R.st = st; R.t = 0; if (R.foe) R.foe.ran = st !== 'idle'; };   // (ran: a remix's own turn waits until hers is done: twists/foehand.js ready)
 const hold = () => ({ hyper: true, ward: H.ward });
 function say(c){ R.call = R.n * 10 + c; if (R.foe && c !== 3) heard(R.foe.group, 'CUT', '', [0, 0.95, 1.05, 1, 1.3][c]); }
 function host(e, dt){
@@ -61,7 +62,7 @@ function host(e, dt){
   switch (R.st){
     case 'idle': {
       const mark = run.marks[R.n];
-      if (mark == null || R.seen < 0.9 || run.teach && commsShowing() && R.seen < 6 || G.gt < R.next || e.hp / e.maxHp > mark || dist > 16 || !ready(e)) return;
+      if (mark == null || R.seen < 0.9 || run.teach && commsShowing() && R.seen < 6 || G.gt < R.next || e.hp / e.maxHp > mark || dist > 16 || !ready(e) || e.hand && TW.s && TW.s.phase) return;   // (nor does she start in the middle of the remix's)
       takeFoe(e, hold()); go('close'); if (!R.n && run.teach) comms([{ who: R.o.name, say: RUN_SAID.teach, rival: true }], { now: true, brisk: true });
       return;
     }

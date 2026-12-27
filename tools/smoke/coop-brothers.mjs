@@ -57,8 +57,8 @@ const PLAYS = {
   },
   // the secret is for both, and he goes in with both
   async door(){
-    await pair.chapter('exegol', 2); await forget(); const [x, z] = await pair.host.evaluate(() => { const m = GAME.shared.signalMast; return [m.x - 0.55, m.z - 5.4]; }); await until(pair.host, () => GAME.trooper.liftDoor().st === 'go', 20, 'the stack'); await stand(x, z); await until(pair.host, () => C.H().id === 'door', 25, 'the stack forming');
-    const n = await through('door'); await all('C.M().o && C.M().o.kind === "duel"', 30, 'the last fight'); await all(`!!C.mate('${CAPT}')`, 20, 'the Captain beside them'); await all('C.free()', 10, 'hands back'); return n + ' lines on both screens';
+    await pair.chapter('exegol', 2); await forget(); const [x, z] = await pair.host.evaluate(() => { const m = GAME.shared.signalMast; return [m.x - 0.55, m.z - 5.4]; }); await until(pair.host, () => GAME.trooper.liftDoor().st === 'go', 20, 'the stack'); await stand(x, z); await until(pair.host, () => C.H().id === 'liftdoor', 25, 'the stack forming');
+    const n = await through('liftdoor'); await all('C.M().o && C.M().o.kind === "duel"', 30, 'the last fight'); await all(`!!C.mate('${CAPT}')`, 20, 'the Captain beside them'); await all('C.free()', 10, 'hands back'); return n + ' lines on both screens';
   },
   // the order is the troopers' own: on each trooper's screen, and never on anybody else's
   async order(){

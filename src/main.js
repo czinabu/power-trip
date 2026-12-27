@@ -26,6 +26,7 @@ import { bindWalls, spaceInfo } from './audio/space.js';
 import './utils.js';
 import { updateParticles } from './fx/particles.js';
 import { updateRide, roadBuilt } from './speeder/drive.js';
+import './speeder/mates.js';   // (whoever rides with you)
 import { SPEEDER } from './speeder/for-tests.js';
 import './fx/floaters.js';
 import {

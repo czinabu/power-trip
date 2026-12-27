@@ -80,7 +80,7 @@ function makeMark(){
   return g;
 }
 function mark(dt, way, p){
-  const at = R.map && way && live() && !stagedOn() && !player.ride && way.mark ? way.mark(p) : null;
+  const at = R.map && way && live() && !stagedOn() && !shared.handsFull && !player.ride && way.mark ? way.mark(p) : null;
   if (!at){ if (R.mark) R.mark.visible = false; return; }
   const m = R.mark || (R.mark = makeMark());
   R.t += dt;

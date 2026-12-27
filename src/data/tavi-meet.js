@@ -17,13 +17,14 @@ const tavi = (say, o) => ({ who: 'TAVI', say, ...o }), you = (say, o) => ({ who:
 export const TAVI_MEET = {
   ramp: {
     at: [0, 11.4, Math.PI], story: true,   // (x, z, yaw of the frame · story: only as the Jedi's chapter)
+    squad: [[-3.6, 4.2], [3.8, 4.6], [-5.0, 5.4], [5.2, 6.0]],   // (whoever fights beside you: behind you, and out of the lenses)
     go: { to: [0, -6.2], secs: 3.2 },      // up the ramp, in the frame
     you: [0, null, 1.35, Math.PI], party: [[-1.9, null, 2.4], [2.0, null, 2.5], [0.9, null, 3.4]], out: [0, 2.2, Math.PI], gap: 0.4,
     shots: {
       wide: { from: [3.4, 1.7, 2.9], to: [0, 1.5, 0.2], fov: 44, push: 0.06 },
-      them: { from: [0.8, 1.72, 1.4], to: [0, 1.52, 0], fov: 36, push: 0.06 },
+      them: { from: [0.8, 1.62, 1.4], to: [0, 1.45, 0], fov: 34, push: 0.06 },
       you: { from: [-0.75, 1.6, -0.45], to: [0.05, 1.8, 1.35], fov: 40, push: 0.05 },
-      hands: { from: [1.9, 1.45, 0.75], to: [0, 1.25, 0.6], fov: 42, push: 0.06 },
+      hands: { from: [-2.0, 1.45, 0.75], to: [0, 1.25, 0.65], fov: 42, push: 0.06 },
       off: { from: [1.7, 2.1, 3.9], to: [0, 1.7, -3.2], fov: 42, push: 0.05 },
     },
     beats: [
@@ -43,6 +44,7 @@ export const TAVI_MEET = {
 
   cell: {
     at: [8, -26.9, 0], sit: 0.36, door: true,   // (sit: m up what Tavi sits on · door: the cell stands open behind them)
+    squad: [[-3.4, 4.6], [3.8, 4.8], [-5.0, 6.0], [5.2, 6.2]],
     you: [0, null, 1.6, Math.PI], party: [[-2.0, null, 2.5], [2.1, null, 2.6], [1.0, null, 3.6]], out: [0, 2.4, 0], gap: 0.45,
     shots: {
       wide: { from: [3.0, 1.9, 3.6], to: [0, 1.15, 0.2], fov: 44, push: 0.07 },

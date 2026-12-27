@@ -252,7 +252,7 @@ function join(){
   if (!comes() || G.mode !== 'play') { holdSquadSlot(false); return; }
   const hero = G.hero, def = defFor(hero);
   if (!def) return;
-  const a = addSquadmate(null, { def, roleObj: roleFor(hero), cap: 99 });
+  const a = addSquadmate(null, { def, roleObj: roleFor(hero), cap: 99, ride: true });
   if (!a) return;
   dress(a, hero);
   A.ally = a; A.fought = true;
@@ -305,7 +305,7 @@ function settleStage(hero, live){
   if (A.ally && allies.includes(A.ally)){
     const was = A.ally, p = was.group.position, at = { x: p.x, z: p.z }, hp = was.hp / was.maxHp;
     removeSquadmate(was);
-    const a = addSquadmate(at, { def: defFor(hero), roleObj: roleFor(hero), cap: 99 });
+    const a = addSquadmate(at, { def: defFor(hero), roleObj: roleFor(hero), cap: 99, ride: true });
     if (a){ dress(a, hero); a.hp = Math.max(1, Math.round(a.maxHp * Math.max(hp, 0.5))); A.ally = a; burst(V3(at.x, 1.4, at.z), 0xfff0b0, 18, 7, 4, 0.9); }
     else A.ally = null;
   }
@@ -526,6 +526,7 @@ export function updateApprentice(dt){
   remind();
   if (A.due && !G.paused) join();
   if (A.ally && !allies.includes(A.ally)) A.ally = null;
+  if (A.secondDue && !A.second && !allies.length && !G.paused && !G.training && shared.arenaLevel && shared.arenaLevel.ride) addSquadmate(null, { ride: true, cap: 1 });   // (on the road the squad stays behind, and the second rides: speeder/mates.js)
   if (A.secondDue && (!A.second || !allies.includes(A.second))){
     A.second = null;
     const who = apprenticeOf('trooper').who, a = allies.find(o => !o.net && o.def && o.def.name === who && !o.apprentice);

@@ -18,6 +18,7 @@ import { headTo } from '../player/anim/kneel.js';
 import { S as SFX } from '../audio/sfx.js';
 import { sceneBook, playInHand, inHand } from './in-hand.js';
 import { makeFigure, stepFigure, dropFigure } from './cast.js';
+import { squadAt, letGo } from './bodies.js';
 import { clearComms } from './story.js';
 import { hear } from './hear.js';
 import { TAVI_MEET } from '../data/tavi-meet.js';
@@ -42,10 +43,10 @@ sceneBook(ID, (id, S) => {
   const F = makeFigure('TAVI, EIGHT', ax, az, ayaw + (id === 'ramp' ? Math.PI : 0), { scene: true }); if (!F) return null;
   F.name = 'TAVI';
   const props = [], add = (m, x, y, z) => { S.at(x, y, z, m.position); m.rotation.y = A.yaw; m.userData.noBake = true; scene.add(m); props.push(m); return m; };
-  let sit = D.sit ? 1 : 0, seated = !!D.sit, hold = 0, held = false, reach = 0, offered = false, saw = !D.sit, eyes = null;
+  let posted = [], sit = D.sit ? 1 : 0, seated = !!D.sit, hold = 0, held = false, reach = 0, offered = false, saw = !D.sit, eyes = null;
   const eyeOf = (out) => { const h = F.target.rig.head; h.getWorldPosition(out); out.y += 0.12; return out; };
   // (where the two hands meet: lower while Tavi is sat down)
-  const meet = () => S.at(0.04, 1.3 - 0.22 * sit, id === 'cell' ? 0.78 : 0.66, v3());
+  const meet = () => S.at(0.04, 1.28 - 0.2 * sit, id === 'cell' ? 1.05 - 0.27 * sit : 0.66, v3());
   F.lay = (dt) => {
     const R = F.target.rig; if (sit > 0) sitRig(R, F.target.vis, D.sit, ease(sit), { size: F.scale, lean: 0.22 });
     if (reach > 0) handTo(R, 1, meet(), ease(reach), 0.35);
@@ -54,6 +55,7 @@ sceneBook(ID, (id, S) => {
   return {
     D, A,
     begin(){
+      if (!S.follows) posted = squadAt(A, D.squad, 0, 0, () => false);
       if (D.sit){ const m = new THREE.Mesh(new THREE.BoxGeometry(0.6, D.sit, 0.5), toon(0x4a4e58)); m.castShadow = m.receiveShadow = true; inkify(m, 0.006); add(m, 0, D.sit / 2, -0.08); }
       if (D.door){ const m = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 3.9), new THREE.MeshBasicMaterial({ color: 0x54402a })); add(m, 0, 1.96, -1.24); }
       for (let i = 0; i < 20; i++) stepFigure(F, 1 / 30);
@@ -73,9 +75,10 @@ sceneBook(ID, (id, S) => {
       if (F.turning != null){ const g = F.g, off = Math.atan2(Math.sin(F.turning - g.rotation.y), Math.cos(F.turning - g.rotation.y)); g.rotation.y += off * Math.min(1, dt * 4); if (Math.abs(off) > 1) eyes = null; }
       sit = near(sit, seated ? 1 : 0, dt * 1.6); reach = near(reach, held || offered && S.fill >= 1 ? 1 : 0, dt * 3); hold += dt;
       F.talk = S.speaker === 'TAVI'; F.busy = !F.walk && sit > 0; hear(F.target, 'TAVI'); F.grip = { L: 0.4, R: reach > 0.5 ? 0.6 : 0.4 }; stepFigure(F, dt);
+      if (D.sit){ const p = S.at(0, 0, 0.5 * (1 - ease(sit)), v3()); F.g.position.x = p.x; F.g.position.z = p.z; }   // (up, and a step out from the box)
       if (S.mine){ const h = eyeOf(v3()); if (F.walk || S.shot === 'off') player.touch = { look: h }; else { const p = meet(); if (held) p.y += Math.sin(hold * 9) * 0.03 * Math.max(0, 1 - hold); player.touch = held || offered ? { at: p, look: h, elbow: 0.35, lean: 0.12 } : { look: h }; } }
     },
-    end(){ player.touch = null; dropFigure(F); for (const m of props){ scene.remove(m); m.traverse(o => { if (o.isMesh){ o.geometry.dispose(); } }); } },
+    end(){ letGo(posted); player.touch = null; dropFigure(F); for (const m of props){ scene.remove(m); m.traverse(o => { if (o.isMesh){ o.geometry.dispose(); } }); } },
   };
 });
 

@@ -91,7 +91,7 @@ export const SETS = {
 
   /* ---------- one pipe, two cells ---------- */
   pipe(C){
-    const W = 0x6a7380, W2 = 0x59616d, FL = 0x4a5058, grates = [];
+    const W = 0x8a8378, W2 = 0x6e695f, FL = 0x5a564e, grates = [];
     const room = (x, w) => {   // three walls and a floor, open to the lens
       C.box(w, 2.9, 0.16, W, x, 1.45, -0.86); for (const s of [-1, 1]) C.box(0.16, 2.9, 4.6, W2, x + s * w / 2, 1.45, 1.44); C.box(w, 0.04, 5.0, FL, x, 0.02, 1.6);
       for (const y of [0.42, 2.3]) C.box(w - 0.2, 0.07, 0.1, IRON, x, y, -0.76);
@@ -103,15 +103,15 @@ export const SETS = {
     };
     room(0.1, 4.4); room(-8.8, 3.6); const mine = grate(-0.12), hers = grate(-8.42);
     C.box(0.8, 0.36, 0.5, 0x3c4450, 0.5, 0.18, -0.42, C.you.yaw); C.box(0.72, 0.3, 0.5, 0x3c4450, -9, 0.15, -0.42, C.them.yaw);
-    C.light(0xa8c4ff, 9, 8, -0.4, 2.3, 1.5); C.light(0xffc890, 8, 8, -8.3, 2.2, 1.5);
-    C.them.eyes = () => [-8.8, 0.25, 0.9]; C.you.eyes = () => [-0.12, 0.95, -0.2]; let held = false;
+    C.light(0xdfe6ff, 16, 9, -0.7, 1.9, 2.0); C.light(0xffc890, 8, 8, -8.3, 2.2, 1.5);
+    C.them.eyes = () => [-8.8, 0.25, 0.9]; C.you.eyes = () => [-0.4, 1.3, 0.3]; let held = false;
     const palm = (o, w) => () => [o.position.x + w, 0.86, -0.6], call = () => { for (const f of [330, 247]) sfx(f, 0.7, 'sine', 0.012, f * 0.9); };   // (the pipe rings a little under a voice)
     return {
       act(what, late){
         if (what === 'hark' && late < 1) call();
-        if (what === 'heard'){ C.them.eyes = () => [-8.42, 0.9, -0.3]; if (late < 1) call(); }
+        if (what === 'heard'){ C.them.eyes = () => [-8.2, 1.0, 0.25]; if (late < 1) call(); }
         if (what === 'hand'){ C.them.hand(-1, palm(hers, -0.05)); C.you.hand(1, palm(mine, 0.05)); }
-        if (what === 'rest'){ C.you.hand(1, null); C.them.eyes = () => [-8.42, 0.9, -0.3]; }
+        if (what === 'rest'){ C.you.hand(1, null); C.them.eyes = () => [-8.2, 1.0, 0.25]; }
       },
       step(){ if (C.asking === 'ongrate' && C.S.fill > 0.03 && !held){ held = true; tap(300, 0.03); C.you.hand(1, palm(mine, 0.05)); } },
     };

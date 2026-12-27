@@ -87,7 +87,7 @@ export const SIDE_QUESTS = [
         say: all('Two walls, and the gates are at opposite ends. The lock is at the far end of the row, and the cell is at the back of the last yard. They have not seen you yet.'),
         task: all('Open the row\'s lock, then Tavi\'s cell, without being seen') },
       { i: 2, title: 'WALK TAVI OUT', start: [8, -24.5, 0], doneLine: 'TAVI IS OUT', doneSub: 'Across the pad and running for the ship.', time: 46, at: [8, -26.5],
-        evacuees: { kind: 'youngling', count: 1, spacing: 1.5, speed: 3.2, ramp: false, verb: 'OUT', name: all('TAVI'), path: AT.ledger.out },
+        evacuees: { kind: 'youngling', who: 'tavi', count: 1, spacing: 1.5, speed: 3.2, ramp: false, verb: 'OUT', name: all('TAVI'), path: AT.ledger.out },
         from: [-Math.PI, Math.PI], every: [7, 10], cap: 7,
         say: all('Tavi is out of the cell, and the whole prison is awake. The way out is the way you came in. Stay with the child, every step of it.'),
         task: all('Guard Tavi out through all three yards') },

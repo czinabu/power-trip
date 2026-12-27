@@ -433,7 +433,7 @@ const KINDS = {
       setLanes(s.lanes);
     },
     update(o, s, dt){
-      if (s.tavi === 'on' && taviWaits(o, s)) return;
+      if (s.tavi === 'on' && taviAsks(o, s)) return;
       if (o.twist && o.twist.zones) fallBack(o, s);
       if (o.twist && o.twist.zones && s.laneAt !== o.at){ s.laneAt = o.at; s.lanes = pickLanes(o, o.evacuees ? evac(o).path : null); setLanes(s.lanes); }   // (the stand moved: so do its lanes)
       if (s.escort) followLine(o, s, dt);
@@ -509,7 +509,7 @@ const KINDS = {
                : mates ? 'SQUAD HOLDING ' + mmss(o.time - s.prog) : (o.unguarded || (s.escort ? (heroKey(evac(o).name) || 'LINE') + ' UNGUARDED' : 'RAMP UNGUARDED')) + ' ' + mmss(o.time - s.prog)) + total,
         warn: rate === 0 || !!bad || !!(gate && gate.warn) });
       if (s.prog >= o.time){
-        if (taviWaits(o, s)) return;   // (one of them has something to ask you first)
+        if (taviAsks(o, s)) return;   // (one of them has something to ask you first)
         for (const e of enemies) e.civHunt = false;
         showBanner(o.doneLine || 'TRANSPORT AWAY', o.doneLine ? (o.doneSub || '') : 'Its guns clear the field as it climbs.', 2.4);
         G.shake = Math.max(G.shake, 0.6);
@@ -1107,7 +1107,7 @@ function beginEvacuees(ev, s){
   s.kids = [];
   const kind = ev.kind || (isMando() ? 'foundling' : 'youngling'), grown = kind === 'prisoner' || kind === 'archivist';
   for (let i = 0; i < ev.count; i++){
-    const m = makeEvacuee(kind, i);
+    const m = makeEvacuee(kind, ev.who || i);   // (who: somebody in particular, enemies/civilian.js `own`)
     m.rotation.order = 'YXZ';   // (a lean or a fall tips them along the way they face)
     scene.add(m); M.props.push(m);
     // the head of the line is already at the ramp; the rest queue back toward the shelter door
@@ -1820,6 +1820,8 @@ const guestCtx = { guest: true, frac: 0, get o(){ return M.o; }, s: null, get vi
   if (!best) for (const e of enemies) if (!e.dead && e.type === M.o.foe && (!best || e.maxHp > best.maxHp)) best = e;
   return best;
 } };
+// meeting Tavi, as an objective ends (game/tavi-meet.js): its marks are put out for as long as that takes
+const taviAsks = (o, s) => { const w = taviWaits(o, s); if (w) for (const m of M.markers) m.visible = false; return w; };
 function completeObjective(){
   if (M.quarry) quarryMesh();   // (the run is over: it stands there and looks back)
   endTwist(); endHerRun();   // (it eases off over the breather)
@@ -1994,7 +1996,7 @@ function updateMissionHost(dt){
   escortFocus(dt);
   const K = KINDS[M.o.kind];
   if (M.o.tellAt && !M.s.over && (M.s.since = (M.s.since || 0) + dt) >= M.o.tellAt && M.s.since - dt < M.o.tellAt) tellObjective(M.o);
-  if (M.s.over || K.update(M.o, M.s, dt)){ M.s.over = true; if (!taviWaits(M.o, M.s) && journeyAfter(M.o) && endingAfter(M.o)) completeObjective(); }   // (something may happen first, once it's done: game/journey.js `after`)
+  if (M.s.over || K.update(M.o, M.s, dt)){ M.s.over = true; if (!taviAsks(M.o, M.s) && journeyAfter(M.o) && endingAfter(M.o)) completeObjective(); }   // (something may happen first, once it's done: game/journey.js `after`)
   else { const d = K.music && K.music(M.o, M.s); MUSIC.setCue((d && d.cue) || M.o.music || K.cue || 'battle', d); }   // the score follows the objective
 }
 /* ESCORT FOCUS: an escort points you at the one you're walking first, not at where they're going. Until this screen's

@@ -59,6 +59,7 @@ import { SHOT_HIT } from '../data/gun-weight.js';
 import { breathIn } from '../player/teachings/jedi.js';
 import { beastSweep } from '../beasts/wilds.js';
 import { holdBolt, stepHeld, steerSent } from '../player/jedi/ward.js';
+import { scorned } from '../game/aura.js';
 
 /* ============================================================
    PROJECTILES — blaster bolts & boss orbs
@@ -335,7 +336,7 @@ export function updateBolts(dt){
         S.block(b.mesh.position); floater(pp, 'BLOCK', '#9cc8e8'); noteDefense('blocks', null, { src: b.src }); b.pvpRes = 'blocked';
         kill = true;
       } else if (d < 1.2 && inBand(b.mesh.position.y - pp.y) && !(player.slideT > 0 && b.mesh.position.y > pp.y + 0.8)){   // a slide ducks under fire · ducked behind low cover, it flies over (trooper/cover.js)
-        b.pvpRes = hurtPlayer(b.dmg, b.mesh.position, false, false, false, { src: b.src, arc: BG.arc }); kill = true;
+        b.pvpRes = !b.pvp && scorned(b.mesh.position, b.dir) ? 'blocked' : hurtPlayer(b.dmg, b.mesh.position, false, false, false, { src: b.src, arc: BG.arc }); kill = true;   // (the Mandalorian walking at them: game/aura.js)
         boltImpact(b.mesh.position, b.mesh.material.color.getHex(), b.dir);
         if (isTrooper()){ suppressHero(SUPP.onHero.perHit); b.suppd = true; }
       }

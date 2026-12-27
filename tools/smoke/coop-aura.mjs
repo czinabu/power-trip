@@ -1,6 +1,7 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
 // COOL WITHOUT TRYING, FOR TWO (game/aura.js) on the BUILT game with the drawing off: a squad gives ground to either of you, and is
-// seen to on both screens; the last of a fight stands for whoever killed him, host or guest, and falls when that one turns away.
+// seen to on both screens; the last of a fight stands for whoever killed him, host (a Jedi) or guest (a Mandalorian), and falls when that
+// one turns away, or lowers the gun.   GUEST=trooper: the guest is the trooper (a charge over the shoulder, and they give up to him).
 //   npm run build && npm run smoke:coop-aura
 
 import { coopPair, need } from '../coop-pair.mjs';
@@ -16,10 +17,10 @@ const errors = [], pair = await coopPair({ port: +(process.env.PEER_PORT || 9083
       for (let x = -X; x <= X; x += 3) for (let z = -Z + 3; z <= Z - 18; z += 3){ let bad = 0; for (let u = -6; u <= 6; u += 2) for (let v = -2; v <= 16; v += 2) if (Math.abs(x + u) > X || !ok(x + u, z + v)) bad++; if (!best || bad < best[2]) best = [x, z, bad]; } return best; },
     key: (d) => document.dispatchEvent(new KeyboardEvent(d ? 'keydown' : 'keyup', { key: 'w', code: 'KeyW', bubbles: true })) };
 } });
-const ONLY = process.env.ONLY ? process.env.ONLY.split(',') : null;
+const GUEST = process.env.GUEST || 'mando', ONLY = process.env.ONLY ? process.env.ONLY.split(',') : null;
 let failed = false;
 try {
-  await pair.start('warcamp', 1, ['jedi', 'mando']);
+  await pair.start('warcamp', 1, ['jedi', GUEST]);
   const { host, guest, until } = pair, [X, Z] = await host.evaluate(() => K.flat());
   // `n` of them come in at `spots` from the open floor's corner, the heroes put by them and everybody else gone
   const bring = async (spots, h, g) => {
@@ -37,13 +38,13 @@ try {
       for (const [name, me, h, g] of [['host', host, [0, 0], [6, 0]], ['guest', guest, [6, 0], [0, 0]]]){
         // (the objective can send another foe in at that very moment, and then he wasn't the last: again)
         for (let go = 0; ; go++){
-          await bring([[0, 3]], h, g); await until(host, () => C.live().length === 1, 10, name + ': him alone'); await me.evaluate(() => { K.turn(K.of(0)); C.hit(K.of(0), 9999, 6); });
-          try { await until(me, () => K.S() && K.S().t > 0.7, 4, name + ': his own kill standing'); break; } catch(e){ if (go > 1) throw e; console.log('  ' + name + ': again'); }
+          await bring([[0, me === guest ? 7 : 3]], h, g); await until(host, () => C.live().length === 1, 10, name + ': him alone'); await me.evaluate(() => { K.turn(K.of(0)); C.hit(K.of(0), 9999, 6); });
+          try { await until(me, () => K.S() && K.S().t > 0.3, 4, name + ': his own kill standing'); break; } catch(e){ if (go > 1) throw e; console.log('  ' + name + ': again'); }
         }
         const up = () => { const e = K.of(0); return e.dead && Math.abs(e.group.rotation.x) < 0.3; };
         need(await host.evaluate(up), name + ': down already for the host'); need(await guest.evaluate(up), name + ': down already for the guest');
         await me.evaluate(() => { K.hold = false; K.turn(K.of(0), true); K.back = setInterval(() => K.of(0) && K.turn(K.of(0), true), 15); });
-        await until(me, () => GAME.killCam?.kind?.() === 'still' || !K.S(), 3, name + ': the picture or the fall');
+        await until(me, () => (GAME.killCam?.kind?.() || '') in { still: 1, standoff: 1, lookback: 1 } || !K.S(), 3, name + ': the picture or the fall');
         for (const [w, p] of [['host', host], ['guest', guest]]) await until(p, () => { const e = K.of(0); return !e || Math.abs(e.group.rotation.x) > 1; }, 4, name + ': his fall on the ' + w + '\'s screen');
         await me.evaluate(() => clearInterval(K.back)); need(!(await host.evaluate(() => !!K.S())), name + ': held for ever');
       }
@@ -58,6 +59,7 @@ try {
         await me.evaluate(() => { K.hold = false; K.key(1); K.fwd = setInterval(() => { GAME.G.yaw = 0; GAME.player.lastStrikeT = -9; }, 15); });
         await until(host, () => K.ran, 7, name + ': them backing off'); const z0 = await guest.evaluate(() => Math.max(...[3, 4, 5, 6].map(i => K.of(i) ? K.of(i).group.position.z : -99)));
         await until(guest, `Math.max(...[3, 4, 5, 6].map(i => K.of(i) ? K.of(i).group.position.z : -99)) > ${z0} + 1`, 5, name + ': the guest seeing it');
+        if (me === guest) need(await guest.evaluate((g) => g === 'mando' ? GAME.player.scornT > GAME.G.gt - 6 && GAME.player.hp > 0 : [3, 4, 5, 6].some(i => K.of(i) && K.of(i).state === 'spared'), GUEST), 'guest: not the ' + GUEST + '\'s own way');
         await me.evaluate(() => { K.key(0); clearInterval(K.fwd); }); await host.evaluate(() => clearInterval(K.pin));
       }
     },

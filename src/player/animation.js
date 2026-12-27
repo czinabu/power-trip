@@ -45,6 +45,7 @@ import { easePose, runArms, easeAmount, atEase, relaxed, flourishReset, flourish
 import { saddle, saddleLast } from '../speeder/drive.js';
 import { kneelPose } from './anim/kneel.js';
 import { risePose } from './anim/rise.js';
+import { coolPose, coolReset } from './anim/cool.js';
 import { sitPose } from './anim/sit.js';
 import { haulPose } from './anim/haul.js';
 import { touchPose } from './anim/touch.js';
@@ -86,7 +87,7 @@ export function animatePlayer(dt, pp, st, f, r, moving){
   castOff(R);   // the trunk's share of a Force power (anim/cast.js): it went on before the blend, so it comes off after it (the other way round the blend no longer knows the joint as its own, and what it had turned it by stays in the pose for good)
   acroOff(R);   // ...the trunk's share of a leap or a dash (anim/acro.js)
   driveReset(R);   // ...and the hips back from under the last blow (anim/drive.js)
-  handoffReset(); flourishReset();   // the hilt back to its grip before the pose aims it (anim/ease.js: the ignite / retract spin goes on after)
+  handoffReset(); coolReset(); flourishReset();   // the hilt back to its grip before the pose aims it (anim/ease.js: the ignite / retract spin goes on after)
   strideUpper(R, null, dt);   // take last frame's shoulder swing off, so every pose below works from its own values
   stepWeight(player, dt, player.moveVel.x, player.moveVel.z, player.grounded && !player.flip && !player.slamming);   // the weight in a start, a stop, a turn (anim/stride.js)
   if (!isGunner()) stepCast(dt, R);   // a Force power's clock, before the legs: the hips and feet take their share of it
@@ -107,6 +108,7 @@ export function animatePlayer(dt, pp, st, f, r, moving){
   easePose(dt, vis, R, { ph, inten, moving });
   kneelPose(dt, vis, R);   // down on one knee, to somebody small (anim/kneel.js)
   risePose(vis, R);        // beaten down, and up again (anim/rise.js)
+  coolPose(dt, R);         // a pistol turned on the finger, a charge flicked back over the shoulder (anim/cool.js)
   sitPose(dt, vis, R);     // ...or sat down (anim/sit.js)
   if (player.pose) player.pose(R);   // ...or the pose a scene has them hold, joint by joint (the class at the end of the Jedi's story: game/dawn.js)
   haulPose(dt, vis, R);    // boots dug in, on the end of a line (anim/haul.js)

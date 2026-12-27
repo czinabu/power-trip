@@ -229,9 +229,9 @@ room code (`src/net/session.js`).
 
 ## Checks and releases
 
+- A pull request's checks stop when it is merged or closed: `main`'s own cover it from there.
 - `.github/workflows/check.yml` runs the smoke suites in groups, each on its own machine, so one failure doesn't hide
   the others. Its last job, `check`, passes only when every group did. Add a new suite to the group it belongs with.
-  A pull request's checks stop when it is merged or closed: `main`'s own cover it from there.
 - The scheduled Windows release (`desktop-release.yml`) goes out only when `check` passed on `main` for that commit.
   Starting the workflow by hand skips that wait.
 - Run co-op suites one at a time on a small machine: each opens several games at once, and two together time out.

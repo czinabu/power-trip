@@ -7,6 +7,7 @@ import { FAMILIES, FORM_FAMILY, NAMED_FORMS, FOE_FORMS, BOSS_FORM } from './foe-
 import { FORMS } from './forms.js';
 import { HOLOCRONS } from './secrets.js';
 import { BESKAR, BROTHERS, SAYS } from './finds.js';
+import { ERA_PAGE } from './era.js';
 import { CODEX_BEASTS } from './codex-beasts.js';
 
 /* Every entry is short on purpose: a lore line, what it carries, two things to watch for and two ways to beat it.
@@ -24,6 +25,7 @@ import { CODEX_BEASTS } from './codex-beasts.js';
    takes that type's weapons / watch / beat unless it has its own (a form master fights in its form). `mids` tells
    apart two foes with one name (THE WARDEN), `dress` is the uniform its mission puts it in, tint / scale as the mission
    has them (a cast look in data/saber-cast.js wears its own colours).
+   TIMELINE is one page, when the game takes place (data/era.js), open from the start.
    BOSSES: the Warbringer and the two finales. CREATURES: data/codex-beasts.js. */
 export const CODEX_TABS = [
   { id: 'troops', name: 'TROOPS' },
@@ -33,6 +35,7 @@ export const CODEX_TABS = [
   { id: 'beasts', name: 'CREATURES' },
   { id: 'allies', name: 'ALLIES' },
   { id: 'holocrons', name: 'LOST & FOUND' },
+  { id: 'era', name: 'TIMELINE' },
 ];
 
 const TROOPS = [
@@ -329,7 +332,8 @@ const HOLO = [
   ...BROTHERS.map(page('trooper', 'FALLEN BROTHERS', 'Not found yet. Somewhere off the path on a story map, a rifle stands in the ground with a helmet on it. A clone would stop.')),
 ];
 
-export const CODEX = [...TROOPS, ...SIDES, ...DUELISTS, ...BOSSES, ...CODEX_BEASTS, ...ALLIES, ...HOLO];
+export const CODEX = [...TROOPS, ...SIDES, ...DUELISTS, ...BOSSES, ...CODEX_BEASTS, ...ALLIES, ...HOLO,
+  { ...ERA_PAGE, tab: 'era', kind: 'era' }];   // (when the game takes place: data/era.js)
 export const CODEX_BY_ID = Object.fromEntries(CODEX.map(e => [e.id, e]));
 export const BOSS_ENTRY = { sith: 'vexis', mando: 'magistrate', trooper: 'marshal', gate: 'kharel' };
 

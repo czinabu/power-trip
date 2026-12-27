@@ -91,7 +91,7 @@ export const GALAXY = [
   { id: 'hoth', name: 'HOTH', region: 'OUTER RIM', x: 20, y: 78, col: '#dfe9f2', size: 0.9,
     line: 'The ice front, and an enclave under it.', missions: ['icefront', 'trial-knight'], sides: ['long-trench'] },
   { id: 'jakku', name: 'JAKKU', region: 'INNER RIM', x: 38, y: 74, col: '#d8b880', size: 0.85,
-    line: 'A desert of fallen starships.', missions: ['graveyard'], sides: ['wreckers-toll'] },
+    line: 'A desert of starships that fell in the Clone Wars.', missions: ['graveyard'], sides: ['wreckers-toll'] },
   { id: 'mustafar', name: 'MUSTAFAR', region: 'OUTER RIM', x: 54, y: 82, col: '#e0623a', size: 0.8,
     line: 'Fire, a forge, and the academy built over it.', missions: ['forge', 'academy'], sides: ['forge-rekindled'] },
   { id: 'kheldar', name: 'KHEL DAR', region: 'MID RIM', x: 70, y: 58, col: '#c8a0d8', size: 0.75,

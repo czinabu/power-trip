@@ -70,7 +70,7 @@ const yawTo = (ax, az, bx, bz) => Math.atan2(bx - ax, bz - az);
 const el = document.createElement('div');
 el.id = 'cutscene';
 el.innerHTML = '<div class="cs-bar top"></div><div class="cs-bar bot"></div>' +
-  '<div class="cs-title"><div class="cs-k"></div><div class="cs-h"></div><div class="cs-p"></div></div>' +
+  '<div class="cs-title"><div class="cs-k"></div><div class="cs-h"></div><div class="cs-p"></div><div class="cs-e"></div></div>' +
   '<div class="cs-line"><div class="cs-who"></div><div class="cs-say"></div></div><div class="cs-mark"><i></i></div>' +
   '<div class="cs-where"></div><div class="cs-goal"><div class="cs-gk">OBJECTIVE</div><div class="cs-gh"></div></div>' +
   '<div class="cs-skip"><svg class="cs-ring" viewBox="0 0 20 20"><circle class="bg" cx="10" cy="10" r="8"/>' +
@@ -671,7 +671,8 @@ function setLine(ln, comms = false, tone = 'hero'){
 function setTitle(t){
   const box = $('.cs-title');
   if (!t){ box.classList.remove('on'); return; }
-  $('.cs-k').textContent = t.k || ''; $('.cs-h').textContent = t.h || ''; $('.cs-p').textContent = t.p || '';
+  $('.cs-k').textContent = t.k || ''; $('.cs-h').textContent = t.h || ''; $('.cs-p').textContent = t.p || ''; $('.cs-e').textContent = t.e || '';   // (e: when it takes place, as a story opens: data/era.js)
+ 
   box.classList.remove('on'); void box.offsetWidth; box.classList.add('on');
 }
 // the place under a scene, and the objective at its end

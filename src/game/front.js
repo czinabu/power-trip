@@ -863,7 +863,7 @@ export const FRONT_KIND = {
   begin(o, s){ if (!W.on || W.stage !== 'front') setupFront(o.map); W.running = true; s.saidAt = 1.2; },
   update(o, s, dt){
     if (!W.on) return true;
-    if (s.saidAt > 0 && (s.saidAt -= dt) <= 0 && !W.told){ W.told = true; const w = heroKey(T_('first')); showBanner(w[0], w[1], 4.2, { kicker: 'THE FRONT' }); }
+    if (s.saidAt > 0 && (s.saidAt -= dt) <= 0 && !W.told){ W.told = true; const w = heroKey(T_('first')) || heroKey(T.first); showBanner(w[0], w[1], 4.2, { kicker: 'THE FRONT' }); }
     const P = W.sec.find(q => q.push && !q.push.there) || W.sec.find(q => q.push), H = { ...T.hud, ...(HOLD() ? T.hold.hud : null), ...(W.D.words ? W.D.words.hud : null) }; let status, warn = false;
     if (W.fin) status = H.charge;
     else if (HOLD() && !P){ const lost = W.sec.find(q => q.k < HOLD().from); status = lost ? lost.ph === 'hold' ? H.lost(lost.name) : H.wait : H.next(W.sec.reduce((n, q) => n + (q.k < W.D.need ? q.left : 0), 0)); warn = !!lost; }

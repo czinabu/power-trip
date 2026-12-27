@@ -41,7 +41,7 @@ const frame = (D) => ({ x: D.at.x, y: groundAt(D.at.x, D.at.z, 1), z: D.at.z, ya
 export const REACH_KIND = {
   cue: 'calm',
   music: () => ({ urgency: 0.15 * N.k, danger: false, focus: true }),
-  begin(o, s){ N.k = 0; N.st = 'go'; N.t = 0; beacon(); },
+  begin(o, s){ s.on = true; N.k = 0; N.st = 'go'; N.t = 0; beacon(); },
   update(o, s, dt){
     if (N.st === 'over') return true;
     N.t += dt;
@@ -67,7 +67,7 @@ function beacon(){ const [x, z] = Q.signs[N.k].at; N.mark = API.mark(makeBeacon(
 export const RAMPS_KIND = {
   cue: 'calm',
   music: () => ({ urgency: 0, danger: false, focus: true }),
-  begin(){ N.st = 'back'; N.t = 0; const { x, z } = RAMP.at; N.mark = API.mark(makeBeacon(x, z, groundAt(x, z, 1), API.color(), 1.8)); },
+  begin(o, s){ s.on = true; N.st = 'back'; N.t = 0; const { x, z } = RAMP.at; N.mark = API.mark(makeBeacon(x, z, groundAt(x, z, 1), API.color(), 1.8)); },
   update(o, s, dt){
     if (N.st === 'gone') return true;
     N.t += dt;

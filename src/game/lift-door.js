@@ -19,7 +19,7 @@ import { burst } from '../fx/particles.js';
 import { S as SFX, sfx } from '../audio/sfx.js';
 import { hush } from '../audio/engine.js';
 import { bringMate, mate } from '../allies/company.js';
-import { handWalk } from '../allies/squad.js';
+import { handWalk, noteGuests } from '../allies/squad.js';
 import { CAPTAIN } from '../data/allies.js';
 import { makeBeacon, pulseMarker, setObjectiveHud, nearHero } from './objectives.js';
 import { sceneBook, playInHand, inHand, clearInHand } from './in-hand.js';
@@ -112,7 +112,7 @@ function light(o, dt){
   const m = shared.signalMast; N.band.position.set(m.x, N.y, m.z); const r = (N.y < 2 ? 2.4 : 2.2 - (N.y - 2) / 28 * 1.3) + 0.3; N.band.scale.set(r, 1, r); N.band.material.opacity = (0.55 + 0.25 * Math.sin(G.gt * 9)) * (1 - N.open);
 }
 export function updateLiftDoor(def, i, dt, live, guest){
-  const o = def.objectives[i]; if (!o) return;
+  const o = def.objectives[i]; if (!o) return; if (guest && (o.kind === 'liftdoor' || o.captain)) noteGuests([CAPTAIN]);   // (so the host's Captain is the Captain here too: allies/squad.js)
   if (o.kind === 'liftdoor') return light(o, dt);
   if (N.band){ if (N.fall && (N.open < 1 || (N.hold += dt) < 6)) light(o, dt); else drop(); }
   // the last fight, whichever way it was got to: he is at your back

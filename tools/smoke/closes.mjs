@@ -111,13 +111,13 @@ const install = () => {
       fell(); step(90); G.story = {}; Object.assign(GAME.PROFILE.profileOf(G.hero), { tales: null, cleared: {} }); GAME.keepsakes.holdLast(GAME.keepsakes.noteKeepsakes('exegol')); eye = true;   // (as game/summary.js recordWin does when the last foe falls, for somebody who never saw this end: told the same way twice, it says nothing)
       F = 0; GAME.campaignWon(() => { won = true; });
       let key = null; const N = GAME.home.state(), f = () => T.key('f', 'KeyF'), F_ = (type) => document.dispatchEvent(new KeyboardEvent(type, { key: 'f', code: 'KeyF', bubbles: true }));
-      const D = GAME.dawn.state(); let k = 0;   // (the Jedi's: F held on the way there, then what it asks for in front of them. smoke:ilsa plays it)
-      until(() => { if (D.st === GAME.dawn.WALK && !D.skipT){ F_('keyup'); F_('keydown'); } else if (D.st === GAME.dawn.CLASS && ++k % 20 === 0){ F_('keyup'); if (GAME.work().at) f(); }
+      const E = G.hero === 'trooper' ? GAME.docks : GAME.dawn, D = E.state(), there = E.CLASS || E.DOOR; let k = 0;   // (the Jedi's, and the ARC trooper's: F held on the way there, then what it asks for at the end of it. smoke:ilsa and smoke:brothers play them)
+      until(() => { if (D.st === E.WALK && !D.skipT){ F_('keyup'); F_('keydown'); } else if (D.st === there && ++k % 20 === 0){ F_('keyup'); if (GAME.work().at) f(); }
         if (N.st && N.st < GAME.home.DONE && !N.skipT && !(N.st === GAME.home.WALK && GAME.commsBusy())){ F_('keyup'); F_('keydown'); }   // (a story that walks you home: its words, then F held past each part of it. smoke:rook plays it)
         if (q('#chapcard.open .cc-choice')){ step(20, { scenes: true }); const o = [...document.querySelectorAll('#chapcard .cc-opt')]; key = o[pick].dataset.go; o[pick].click(); } else { fell(); tidy(); } return /EPILOGUE/.test(text(q('#chapcard.open .cc-act'))); }, 6000, { scenes: true });
       F_('keyup'); eye = false; const out = { key, title: text(q('#chapcard .cc-title')), scene: seen.filter(s => s.kind === 'scene').map(s => s.who + ': ' + s.say) };
       if (N.st) out.scene = GAME.home.words().filter(l => seen.some(s => s.kind === 'line' && l.startsWith(s.who + ': ' + s.say.slice(0, 28))));   // (they are said aloud, on the way to him)
-      if (D.st) out.scene = GAME.dawn.data.scenes[D.way].beats.filter(b => b.say).map(b => b.who + ': ' + b.say).filter(l => seen.some(s => s.kind === 'line' && l.startsWith(s.who + ': ' + s.say.slice(0, 28))));
+      if (D.st) out.scene = E.data.scenes[D.way].beats.filter(b => b.say).map(b => b.who + ': ' + b.say).filter(l => seen.some(s => s.kind === 'line' && l.startsWith(s.who + ': ' + s.say.slice(0, 28))));
       const b = q('#chapcard.open [data-go]'); if (b) b.click(); step(5);
       const kept = q('#abilitycard.open .ac-keep'); out.left = GAME.keepsakes.all[G.hero].some(K => K.after === 'exegol'); out.early = won; out.kept = kept ? text(q('#abilitycard .ac-title')) : null; if (kept){ q('#abilitycard [data-next]').click(); step(5); }   // (what the last chapter leaves, once its epilogue is read)
       out.won = won; return out;

@@ -11,7 +11,7 @@ import { G, enemies } from '../state.js';
 import { V3 } from '../utils.js';
 import { groundAt } from '../world/collision.js';
 import { bringMate, mate } from '../allies/company.js';
-import { handWalk } from '../allies/squad.js';
+import { handWalk, noteGuests } from '../allies/squad.js';
 import { floater } from '../fx/floaters.js';
 import { burst } from '../fx/particles.js';
 import { answer } from './choices.js';
@@ -69,7 +69,7 @@ function landed(o, dt){
 
 /* ---------- every screen, every frame ---------- */
 export function updateList(def, i, dt, live, guest){
-  const o = def.objectives[i]; if (!o) return;
+  const o = def.objectives[i]; if (!o) return; if (guest && def.objectives.some(q => q.list)) noteGuests(D.warned.men);   // (who they are, for the host's to be drawn as)
   if (o.list && live && !guest && N.st === 'off'){ const s = API.state(); if (s && s.prog >= o.time * D.from) begin(o); }
   if (N.st === 'off') return;
   N.t += dt;

@@ -15,7 +15,8 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # The suites run side by side in groups, each on its own machine: one that fails doesn't stop the others from running, and
-# the whole check takes as long as its slowest group. `check` at the end passes only if every group did.
+# the whole check takes as long as its slowest group. GitHub's slow machines need about twice the time of its fast ones: keep a
+# group under 20 minutes on a fast one, and give a new suite to the shortest group. `check` at the end passes only if every group did.
 jobs:
   suites:
     runs-on: ubuntu-24.04   # Playwright 1.56 has no Chromium for ubuntu-latest (26.04)
@@ -24,18 +25,18 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: heroes, suites: 'smoke smoke:leap smoke:factions smoke:teachings smoke:bounty smoke:wilds smoke:allies smoke:blade-meets smoke:brutes' }
+          - { name: heroes, suites: 'smoke smoke:leap smoke:factions smoke:teachings smoke:allies smoke:blade-meets smoke:brutes' }
           - { name: co-op runs, suites: 'smoke:coop smoke:coop-run smoke:coop-allies smoke:coop-teamup smoke:teamup' }
           - { name: final bosses, suites: 'smoke:lastblow smoke:coop-lastblow smoke:vexis smoke:coop-vexis' }
           - { name: the Marshal, suites: 'smoke:marshal smoke:coop-marshal smoke:coop-keepsakes' }
-          - { name: Darth Kharel, suites: 'smoke:kharel smoke:coop-kharel' }
+          - { name: Darth Kharel and the wilds, suites: 'smoke:kharel smoke:coop-kharel smoke:bounty smoke:wilds' }
           - { name: the Magistrate, suites: 'smoke:magistrate smoke:coop-magistrate smoke:mando-foes' }
-          - { name: co-op story, suites: 'smoke:coop-campaign smoke:coop-mission' }
+          - { name: co-op story and saves, suites: 'smoke:coop-campaign smoke:coop-mission smoke:files smoke:one-save smoke:prizes' }
           - { name: co-op rooms, suites: 'smoke:coop-invite smoke:coop-silent smoke:coop-three smoke:coop-four smoke:coop-teachings smoke:coop-commend' }
           - { name: cutscenes and results, suites: 'smoke:cutscenes smoke:payoff smoke:front smoke:keepsakes' }
           - { name: maps, suites: 'smoke:maps smoke:journey smoke:endings smoke:moments smoke:speeder smoke:runner' }
-          - { name: story and camera, suites: 'smoke:closes smoke:rook smoke:ilsa smoke:camera smoke:photo smoke:routes smoke:assignments' }
-          - { name: collision and saves, suites: 'smoke:collision smoke:bodies smoke:files smoke:one-save smoke:prizes' }
+          - { name: story and camera, suites: 'smoke:closes smoke:rook smoke:camera smoke:photo smoke:routes smoke:assignments' }
+          - { name: collision and Ilsa, suites: 'smoke:collision smoke:bodies smoke:ilsa' }
           - { name: menus and settings, suites: 'smoke:menus smoke:cursor smoke:settings smoke:start smoke:crash smoke:hud smoke:portrait' }
     name: ${{ matrix.name }}
     steps:

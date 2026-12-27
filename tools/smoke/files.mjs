@@ -6,7 +6,8 @@
 //   npm run build && npm run smoke:files            (SHOTS=<dir> also saves screenshots)
 
 import { chromium } from 'playwright';
-import { fileURLToPath, pathToFileURL } from 'url';
+import { fileURLToPath } from 'url';
+import { serveGame } from '../serve-game.mjs';
 import path from 'path';
 import { readFile } from 'fs/promises';
 
@@ -22,7 +23,7 @@ const shot = async (n) => { if (!shots) return; await page.waitForTimeout(700); 
 const booted = () => page.waitForFunction(() => window.GAME && window.GAME.G && document.body.classList.contains('in-menu'), null, { timeout: 30000 });
 // the loading screen has faded in and out again, on file n (the first change builds and links every look again: 26 s with no graphics card)
 const switched = (n) => page.waitForFunction((n) => document.getElementById('boot').hidden && document.querySelector('#fileline .fl-file').textContent === 'SAVE FILE ' + n, n, { timeout: 90000, polling: 200 }).then(() => page.waitForTimeout(500));
-const url = pathToFileURL(path.join(root, 'dist/index.html')).href;
+const url = await serveGame();
 
 // an old player: progress and settings in the plain keys, as before save files
 await page.goto(url);

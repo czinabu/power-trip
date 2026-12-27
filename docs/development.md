@@ -231,8 +231,8 @@ room code (`src/net/session.js`).
 
 - `.github/workflows/check.yml` runs the smoke suites in groups, each on its own machine, so one failure doesn't hide
   the others. Its last job, `check`, passes only when every group did. Add a new suite to the group it belongs with.
-- The scheduled Windows release (`desktop-release.yml`) goes out only when `check` passed on `main` for that commit.
-  Starting the workflow by hand skips that wait.
+- The scheduled Windows release (`desktop-release.yml`) releases the newest commit on `main` that passed `check`,
+  even if later ones are still waiting. Starting the workflow by hand releases `main` as it is, checked or not.
 - Run co-op suites one at a time on a small machine: each opens several games at once, and two together time out.
 
 ## Backups and crash reports

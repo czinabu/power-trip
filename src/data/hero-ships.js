@@ -77,8 +77,8 @@ export const shipOf = (hubId) => HERO_SHIPS[hubId] || HERO_SHIPS.temple;
    has them. `home` is the hub whose ship starts there (the ship's marker sits on it). A story mission no world lists still shows,
    on DEEP SPACE (the last entry). `col` is the world's colour on the map, `ring` a planet ring. */
 export const GALAXY = [
-  { id: 'tython', name: 'TYTHON', region: 'DEEP CORE', x: 50, y: 46, col: '#7fb7d8', home: 'temple', size: 1.1,
-    line: 'The hidden temple, in the light of the galaxy\'s heart.', missions: [], sides: [] },
+  { id: 'tython', name: 'TYTHON', region: 'DEEP CORE', x: 50, y: 46, col: '#7fb7d8', home: 'temple', size: 1.1, zones: ['tython'],
+    line: 'The hidden temple and the valley outside it, in the light of the galaxy\'s heart.', missions: [], sides: [] },
   { id: 'jedha', name: 'JEDHA', region: 'MID RIM', x: 61, y: 34, col: '#d8b07a', size: 1.0, zones: ['jedha', 'ruins'], raid: 'kharel',
     line: 'The holy moon. Its old city, its temple, and the Sith gate under it, and the dead city past the gate.',
     missions: ['last-lesson', 'vault', 'jedha-night', 'gate-wake', 'gate-heart'], sides: ['grave-knight'] },

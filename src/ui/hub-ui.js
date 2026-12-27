@@ -8,7 +8,7 @@
 import { G, shared, isGunner } from '../state.js';
 import { renderer } from '../engine/renderer.js';
 import { audioInit, S } from '../audio/sfx.js';
-import { setStationOpener, goWing, hubWing, curHub, runLabel } from '../game/hub.js';
+import { setStationOpener, setWayOut, goWing, hubWing, curHub, runLabel } from '../game/hub.js';
 import { hubLaunch, hubLaunchZone, hubToMenu, hubOpenPanel, survivalUnlocked, joinHostRun, goTemple, setHubPanelCloser, overlay } from './menus.js';
 import { sandboxUnlocked } from '../game/sandbox.js';
 import { canResume } from '../game/saved-runs.js';
@@ -32,6 +32,7 @@ import { partnerWorlds } from '../net/partner.js';
 import { savedName } from '../net/names.js';
 import { SIDE_QUESTS, SIDE_PREFIX, SIDE_BY_ID } from '../data/side-quests.js';
 import { ZONES } from '../data/zones.js';
+import { HUNT_SPOTS } from '../data/bounty-spots.js';
 import { zoneLock, zoneLate, sideLockLine } from '../game/zone-gate.js';
 import { sideWon, ngNextTier } from '../game/profile.js';
 import { tierName, NG_TIERS } from '../data/ngplus.js';
@@ -92,9 +93,11 @@ const survivalButton = () => ({ ...B('SURVIVAL', 'Endless waves, one high score'
 // THE SHIP (data/hero-ships.js): board it from the hub's pad or hangar, first on that station's list
 const boardButton = () => { const sh = shipOf(G.hubId); return B(sh.board, sh.boardLine + (party() ? ' · your party can board too' : ''), () => goWing(SHIP_WING)); };
 // a hunt in an open zone (game/bounty.js): the names come up as you land
-const huntButtons = () => Object.entries(ZONES).map(([k, Z]) => B('HUNT SOMEBODY · ' + Z.place, 'Take a name off the board there, track them down, and bring them in', () => askParty(Z.name, () => { shared.huntAsk = true; hubLaunchZone(k); }), zoneLock(k)));
+const huntButtons = () => Object.entries(ZONES).filter(([k]) => HUNT_SPOTS[k]).map(([k, Z]) => B('HUNT SOMEBODY · ' + Z.place, 'Take a name off the board there, track them down, and bring them in', () => askParty(Z.name, () => { shared.huntAsk = true; hubLaunchZone(k); }), zoneLock(k)));
 const zoneButtons = () => Object.entries(ZONES).map(([k, Z]) => ({ ...B('OPEN ZONE · ' + Z.place, Z.blurb, () => askParty(Z.name, () => hubLaunchZone(k)), zoneLock(k)),
   later: zoneLate(k) ? 'the ' + Z.short.toLowerCase().replace(/\b\w/g, c => c.toUpperCase()) + ' zone' : null }));   // (a zone past Act IV folds away until then: foldLater)
+// walked out of the hub on foot (game/hub.js): the host's call in a party, as every way out of it is
+setWayOut((k) => { if (guest()) showBanner(ZONES[k].short, 'The host leads the way out. You go when they do.', 2.4); else askParty(ZONES[k].name, () => hubLaunchZone(k)); });
 // THE CAMPAIGN: first on every mission table. A hero who hasn't begun it is told plainly it's the place to start
 const campaignFresh = () => { if (canResume()) return false; const p = profileOf(); return !p.won && !Object.keys(p.cleared || {}).length; };
 const campaignButton = (title = 'THE CAMPAIGN', cont = 'CONTINUE THE CAMPAIGN') => B(canResume() ? cont : title,

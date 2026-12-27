@@ -20,17 +20,21 @@ import { bakeArena } from './ink.js';
 import { autoSolids } from './autosolid.js';
 import { nameSolids } from './matter.js';
 import { propOwner, dropProps } from './camblock.js';
-import { KINDS, zoneMats, meshKit } from './zones/zone-kit.js';
-import { ZONE_LOOKS, lookKit } from './zones/zone-look.js';
+import { KINDS as CITY_KINDS, zoneMats, meshKit } from './zones/zone-kit.js';
+import { ZONE_LOOKS as CITY_LOOKS, lookKit } from './zones/zone-look.js';
+import { WILD_KINDS } from './zones/tython-kit.js';
+import { WILD_LOOKS } from './zones/tython-look.js';
 import { spotsOf } from './zones/zone-spots.js';
 import { planJedha } from './zones/jedha-plan.js';
 import { planRuins } from './zones/ruins-plan.js';
+import { planTython } from './zones/tython-plan.js';
 import { ZONE_TUNE as T, zoneByLayout } from '../data/zones.js';
 import { qualityLevel } from '../engine/quality.js';
 
 const LOOK_OLD = typeof location !== 'undefined' && new URLSearchParams(location.search).get('look') === 'old';   // (as world/remodel.js)
 
-const PLANS = { zoJedha: planJedha, zoRuins: planRuins };
+const KINDS = { ...CITY_KINDS, ...WILD_KINDS }, ZONE_LOOKS = { ...CITY_LOOKS, ...WILD_LOOKS };
+const PLANS = { zoJedha: planJedha, zoRuins: planRuins, zoTython: planTython };
 const planCache = new Map();
 let RAW = false;   // the collision audit (tools/collision-audit.js): every chunk built at once, unbaked, so each prop is its own mesh
 const ZS = { on: false, Z: null, n: 0, size: 0, chunk: 0, chunks: [], root: null, M: null, ink: 0.045, built: 0, job: null, extra: [], stats: { builds: 0, drops: 0, ms: 0 } };
@@ -78,6 +82,13 @@ export function buildZoneArena(L, opts = {}){
       g.traverse(o => { if (o.geometry) o.geometry.dispose(); });
     }
     ZS.stats.autoMs = performance.now() - t0;
+  }
+  // open country (data/worlds.js `grass`): grass keeps off the roads and out of the water, and grows up the swells
+  if (L.grass || plan.roads){
+    const clear = shared.grassClear = [];
+    for (const [line, w] of [...(plan.roads || []), ...(plan.water || []).map(l => [l, 4])]) for (const [x, z] of line) clear.push([x - w, z - w, x + w, z + w]);
+    for (const p of plan.pieces) if (p.t === 'lake') for (let z = -p.b; z <= p.b; z += 2){ const hw = p.a * Math.sqrt(1 - (z / p.b) ** 2); clear.push([p.x - hw, p.z + z - 1, p.x + hw, p.z + z + 1]); }
+    shared.grassMounds = plan.pieces.filter(p => p.t === 'knoll' && !p.rock).map(p => ({ x: p.x, z: p.z, rx: p.a, rz: p.b, h: p.h }));
   }
   shared.arenaGroup.add(sky);   // (baked with the arena: it never leaves)
   ZS.root = new THREE.Group(); ZS.root.name = 'zone-chunks'; ZS.root.userData.noBake = true;   // (each chunk bakes itself as it's built)

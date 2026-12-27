@@ -16,10 +16,10 @@ import { roundBlock, archPanel, archFrame, awning, flame, turned, jar, agave, pa
 
 let LITE = false;   // (the Low setting: the smallest repeated details are left off. Set as each chunk's kit is made)
 const PI = Math.PI, flat = { flat: true }, thin = { thin: true };
-const B = (w, h, d, x = 0, y = 0, z = 0) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
-const C = (r0, r1, h, x = 0, y = 0, z = 0, n = 8) => new THREE.CylinderGeometry(r0, r1, h, n).translate(x, y, z);
-const block = (hx, h, hz, o = {}) => roundBlock(hx, h, hz, { r: 0.2, batter: 0.03, lip: 0.08, seg: 2, ...o }).translate(0, h / 2, 0);   // (its foot on y = 0)
-const gem = (r, d = 0.05) => new THREE.CircleGeometry(r, 4).translate(0, 0, d / 2);   // a lozenge facing +z
+export const B = (w, h, d, x = 0, y = 0, z = 0) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
+export const C = (r0, r1, h, x = 0, y = 0, z = 0, n = 8) => new THREE.CylinderGeometry(r0, r1, h, n).translate(x, y, z);
+export const block = (hx, h, hz, o = {}) => roundBlock(hx, h, hz, { r: 0.2, batter: 0.03, lip: 0.08, seg: 2, ...o }).translate(0, h / 2, 0);   // (its foot on y = 0)
+export const gem = (r, d = 0.05) => new THREE.CircleGeometry(r, 4).translate(0, 0, d / 2);   // a lozenge facing +z
 
 export function lookKit(group, pal){
   LITE = qualityLevel() === 'low';
@@ -84,9 +84,9 @@ function merlon(hx, h, hz, along = true){
   const g = new THREE.ExtrudeGeometry(s, { depth: d * 2, bevelEnabled: false }).translate(0, 0, -d); return along ? g : g.rotateY(PI / 2);
 }
 // a heap of fallen stones
-const rubble = (S, mat, R, x, z, r, n, y = 0, k = 1) => { for (let i = 0; i < n; i++){ const a = R() * 6.28, d = r * Math.sqrt(R()), s = (0.16 + R() * 0.26) * k; S(new THREE.DodecahedronGeometry(s, 0).scale(1.2, 0.7, 1).rotateY(R() * 3).translate(x + Math.cos(a) * d, y + s * 0.4, z + Math.sin(a) * d), mat, R() < 0.5 ? flat : {}); } };
+export const rubble = (S, mat, R, x, z, r, n, y = 0, k = 1) => { for (let i = 0; i < n; i++){ const a = R() * 6.28, d = r * Math.sqrt(R()), s = (0.16 + R() * 0.26) * k; S(new THREE.DodecahedronGeometry(s, 0).scale(1.2, 0.7, 1).rotateY(R() * 3).translate(x + Math.cos(a) * d, y + s * 0.4, z + Math.sin(a) * d), mat, R() < 0.5 ? flat : {}); } };
 // a natural ROCK hill, hugging the mound a hero walks on
-function hill(a, h, b, seed, seg = 20){
+export function hill(a, h, b, seed, seg = 20){
   const R = rng(seed), P = [], I = [], rows = 7, ph = [R() * 6, R() * 6, R() * 6];
   for (let j = 0; j <= rows; j++) for (let i = 0; i < seg; i++){ const t = j / rows * PI / 2, q = i / seg * PI * 2, f = 1 + (0.035 * Math.sin(q * 3 + ph[0]) + 0.03 * Math.sin(q * 7 + ph[1] + j)) * Math.cos(t), step = Math.round(Math.sin(t) * 6) / 6 * 0.35 + Math.sin(t) * 0.65;
     P.push(Math.cos(q) * Math.cos(t) * a * f, step * h - (j === 0 ? 0.3 : 0), Math.sin(q) * Math.cos(t) * b * f); }

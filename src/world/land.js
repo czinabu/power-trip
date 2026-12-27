@@ -7,7 +7,8 @@
      palms   clumps of palms just past the edge: az, r, h, bark, leaf
      peaks   ridged mountains under snow: count, r, h, w, colors, snow, line (where the snow starts, 0..1)
      pines   a belt of conifers past the edge: count, r, h, bark, colors
-     hulk    a wedge of a warship run aground, broadside on, sunk in the sand: az, r, len, color, color2, dark, sand, flip */
+     hulk    a wedge of a warship run aground, broadside on, sunk in the sand (a Republic
+             cruiser, from the Clone Wars): az, r, len, color, color2, dark, mark (its paint), sand, flip */
 
 import { qualityLevel } from '../engine/quality.js';
 import * as THREE from 'three';
@@ -97,9 +98,16 @@ export const LAND = {
     // one wedge in plan, `a` its stern, `b` its bow, from y0 up to y1, drawn in toward the top
     const wedge = (a, b, w, y0, y1, k = 0.8) => solid([V(b, y0, 0), V(a, y0, w), V(a, y0, -w), V(a + (b - a) * (1 - k) * 0.4, y1, w * k), V(a + (b - a) * (1 - k) * 0.4, y1, -w * k), V(a + (b - a) * k, y1, 0)]);
     K.put(h, wedge(-0.5, 0.5, W, 0, H, 0.72), m, 0, 0, 0); K.put(h, wedge(-0.49, 0.48, W * 0.98, -H * 0.18, 0, 1.0), dk, 0, 0, 0); K.put(h, wedge(-0.5, 0.5, W, -H, -H * 0.18, 1.0), m2, 0, 0, 0);
-    K.put(h, wedge(-0.44, 0.1, W * 0.5, H, H * 1.5, 0.85), m2, 0, 0, 0); K.put(h, wedge(-0.42, -0.04, W * 0.36, H * 1.5, H * 1.95, 0.85), m, 0, 0, 0);
-    K.put(h, new THREE.BoxGeometry(L * 0.05, H * 1.1, W * 0.22), m2, -L * 0.36, H * 2.4, 0); K.put(h, new THREE.BoxGeometry(L * 0.055, H * 0.42, W * 0.62), m, -L * 0.355, H * 3.05, 0);
-    for (const s of [-1, 1]) K.put(h, new THREE.IcosahedronGeometry(H * 0.24, 1), m, -L * 0.36, H * 3.45, s * W * 0.2);
+    // the Republic's: a flight deck down the spine, open to the dark, painted along both sides, and two towers side by side aft
+    const red = K.mat(o.mark ?? o.color2), slab = (len, high, wide) => new THREE.BoxGeometry(L * len, H * high, W * wide);
+    K.put(h, wedge(-0.46, 0.34, W * 0.5, H * 0.7, H * 1.3, 0.85), m2, 0, 0, 0);
+    K.put(h, slab(0.5, 0.12, 0.13), dk, -L * 0.12, H * 1.3, 0);
+    for (const s of [-1, 1]){
+      K.put(h, slab(0.5, 0.2, 0.05), red, -L * 0.12, H * 1.34, s * W * 0.1);
+      K.put(h, slab(0.2, 0.5, 0.2), m, -L * 0.33, H * 1.5, s * W * 0.24);                         // the block a tower stands on
+      K.put(h, slab(0.036, 1.7, 0.1), m2, -L * 0.36, H * 2.4, s * W * 0.24);
+      K.put(h, slab(0.075, 0.5, 0.28), m, -L * 0.352, H * 3.4, s * W * 0.24); K.put(h, slab(0.077, 0.14, 0.285), red, -L * 0.352, H * 3.72, s * W * 0.24);
+    }
     for (const s of [-0.55, 0, 0.55]) K.put(h, new THREE.CylinderGeometry(H * 0.62, H * 0.5, L * 0.05, 12, 1), dk, -L * 0.52, 0, s * W, 0, 0, PI / 2);
     // the sand it ploughed up, along both sides
     for (let i = 0; i < 7; i++) K.put(grp, new THREE.SphereGeometry(1, 12, 5, 0, PI * 2, 0, PI / 2), K.mat(o.sand), x + Math.cos(g.rotation.y) * (i / 6 - 0.45) * L * 1.05, -0.4, z - Math.sin(g.rotation.y) * (i / 6 - 0.45) * L * 1.05, 0, R() * 3, 0, [L * (0.13 + R() * 0.05), L * (0.035 + R() * 0.035), L * (0.12 + R() * 0.04)]);

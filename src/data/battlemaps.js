@@ -22,7 +22,7 @@ export const BATTLE_MAPS = {
     level: { name: 'BATTLEFIELD — THE ICE FRONT ON HOTH', sub: 'Two trench lines between the walkers and the shield generator. Hold them.',
              arena: 140, floor: 0x8a98aa, fog: 0xa4b0c0, sky: 0x5a6e8a, layout: 'icefront', waves: [], hazards: {} } },
   graveyard: { id: 'graveyard', short: 'GRAVEYARD', spots: GRAVEYARD_SPOTS,
-    level: { name: 'BATTLEFIELD — THE STARSHIP GRAVEYARD OF JAKKU', sub: 'A field of wrecks from an old war. Move from cover to cover.',
+    level: { name: 'BATTLEFIELD — THE STARSHIP GRAVEYARD OF JAKKU', sub: 'A field of wrecks from the Clone Wars. Move from cover to cover.',
              arena: 160, floor: 0xa88a60, fog: 0xdcc098, sky: 0x4a74b0, layout: 'graveyard', waves: [], hazards: {} } },
 };
 // ...and everywhere the sandbox's panel offers: the battle maps, and the speeder chase's road (nobody walks there, so no

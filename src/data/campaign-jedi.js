@@ -97,8 +97,8 @@ export const JEDI_CHAPTERS = {
     // a mission of its own in the Jedi's story (data/missions.js vault), standing in for the level's last two waves
     title: 'THE BURNING ARCHIVE', kind: 'mission', mission: 'vault', steps: 2,
     brief: ['The archive is burning. The Ledger of Names is in the vault below it.',
-            'Twenty years of hidden children, written down in one place. Get the archivists out, then get to the vault before anyone else does.'],
-    opening: { lines: [[VAEL, 'The archive is burning, and the Ledger of Names is in the vault beneath it. Twenty years of hidden children.'],
+            'Every child the temple has taken in for twenty years, and where each one has been hidden since the Purge. Get the archivists out, then get to the vault before anyone else does.'],
+    opening: { lines: [[VAEL, 'The archive is burning, and the Ledger of Names is in the vault beneath it. Twenty years of names, and since the Purge, where every one of them is hidden.'],
                        [HERO, 'And Ilsa?'],
                        [VAEL, 'If she can walk, she will be on her way to that vault. Get there first.']],
                rival: { ...INQ, line: ['THE INQUISITOR', 'Walk them out if you like, Knight. I already know the way down.'] } },
@@ -177,7 +177,7 @@ export const JEDI_CHAPTERS = {
       hoth: [{ by: 'ledger', saved: 'The Ledger lists an enclave under the ice on Hoth: forty children, hidden there since the Purge.', burned: 'Tarn says there is an enclave under the ice on Hoth: forty children, hidden there since the Purge.' },
              'The Empire has found it. General Rhenna Kast and her clones are holding the trenches until the transports carrying them clear the shield. Fight beside her.'],
       lothal: ['We are late. Hoth\'s forward trench fell two days ago, and Kast has pulled back to the rear line with the last of the children behind her.', 'Win the trench back beside her, and she might forgive us for taking so long.'] },
-    opening: { lines: [[VAEL, 'Cold enough to stop a heart. Kast\'s line has held for nine days so the children could stay hidden. Help it hold a tenth.']] },
+    opening: { lines: [[VAEL, 'Cold enough to stop a heart, and on nobody\'s map. That is why we hid them here. Kast\'s line has held for nine days so the children could stay hidden. Help it hold a tenth.']] },
     talk: { where: 'HOTH, THE COMMAND TRENCH',
       lines: [[KAST, 'You are Vael\'s? Then you are late, and so is he. Hold the forward trench until the transports are away, and we will talk after.'],
            [HERO, 'Those clones fight for you.'],
@@ -209,7 +209,7 @@ export const JEDI_CHAPTERS = {
     // the Mandalorian fights beside you here (a squadmate for the chapter: allies/squad.js); their own story has this meeting too
     says: ['The transport broke apart over four wrecks, and each still holds a nav core. Pull every one before the salvage crews burn them. Mind the snipers on the hulls.'],
     guests: [{ name: 'THE MANDALORIAN', role: 'heavy', hero: 'mando', cast: 'THE MANDALORIAN', weapon: 'dual', model: 'mandalorian', color: 0x8c8f94, eye: 0xffa040, cloth: 0x3a3a3a }],   // (a Mandalorian as the Mando hero is)
-    opening: { lines: [[VAEL, 'A graveyard of ships, and one of them was carrying children.'],
+    opening: { lines: [[VAEL, 'A graveyard of ships from the Clone Wars. The newest wreck in it was carrying children.'],
               [MANDO, 'Jedi. You are on my salvage.'],
               [VAEL, 'A Mandalorian. The clans have been losing their foundlings down the same road. Talk first, Knight.']] },
     lines: {
@@ -256,7 +256,7 @@ export const JEDI_CHAPTERS = {
       struck: ['Tarn found it in the archive\'s ashes. Vexis never came to Jedha for the Ledger. He came for the old Sith gate under the dais, his own road to Exegol.', 'Nobody living knows how to open it. Go back to the temple and find out.'] },
     talk: { where: 'JEDHA, THE TEMPLE\'S GREAT HALL AT NIGHT',
       lines: [[TARN, 'I grew up on these steps. I never once wondered what was under the dais.'],
-           [KAST, 'An old Sith gate. A road to Exegol that no fleet can follow, and the Empire has kept it for him.'],
+           [KAST, 'An old Sith gate. Exegol is on no chart, and no fleet has ever found it. This is his road there, and the Empire has kept it for him.'],
            { by: 'ilsa',
              spared: [ILSA, 'He made me stand watch over it the night I opened the temple. I never asked where it went. I should have.'],
              struck: [HERO, 'Then we take his road.'] }] },

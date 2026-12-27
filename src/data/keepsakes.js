@@ -49,7 +49,7 @@ export const KEEPSAKES = {
       name: { by: 'ledger', burned: 'THE LEDGER\'S LAST CORNER', else: 'A PAGE OF THE LEDGER' },
       lines: { by: 'ledger',
         saved: ['One leaf of the Ledger of Names tore loose as you carried it up out of the fire.', 'Fourteen children, hidden before you were a Knight. Every name can still be read.'],
-        burned: ['You burned the Ledger of Names, twenty years of hidden children, so that nobody could ever use it.', 'This corner of the cover would not burn.'],
+        burned: ['You burned the Ledger of Names, twenty years of children\'s names, so that nobody could ever use it.', 'This corner of the cover would not burn.'],
         else: ['One leaf of the Ledger of Names, torn loose the night the archive burned.', 'Fourteen children, hidden before you were a Knight. Every name can still be read.'] },
       later: [
         { after: 'chase', line: { by: 'ledger', saved: 'Ilsa stole the book from the refuge. She never knew it was a page short.', burned: 'Vexis searched for it for months. He never read one name.' } },

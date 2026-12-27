@@ -245,13 +245,30 @@ export function repulse(pos, big){
   if (self) duck(0.4, 0.2);
 }
 
-// the barrier snapping up: the shove's crack, then the bubble itself rings like a struck bowl over a low shimmering hum
-export function barrier(){
+// the barrier going up: the air clenches, a low strained drone with a rough edge under it
+export function barrier(pos){
   if (!ensureBus()) return;
-  bowl(523, { at: 0.02, g: 0.06, d: 1.6, verb: 0.6 });
-  bowl(784, { at: 0.06, g: 0.028, d: 1.2, verb: 0.6 });
-  V({ type: 'sawtooth', f: 110, g: 0.045, a: 0.06, d: 0.6, filt: { type: 'lowpass', f: 560 }, vib: { r: 7, d: 25 } });
-  VN({ g: 0.03, a: 0.08, d: 0.7, filt: { type: 'highpass', f: 7000 }, verb: 0.5 });
+  const self = !pos;
+  hum(pos, self, { at: 0.02, g: 0.2, a: 0.05, hold: 0.5, d: 0.9, f: 62, f2: 50 });
+  VN({ pos, color: 'pink', g: 0.07, a: 0.05, d: 1.1, filt: { type: 'bandpass', f: 380, f2: 240, q: 4 }, verb: 0.4 }, 'force', self);
+}
+// a bolt stopped in the air: its scream dragged down to a growl in a tenth of a second
+export function boltHold(pos){
+  if (!ensureBus()) return;
+  V({ pos, type: 'sawtooth', f: 1150, f2: 85, ft: 0.13, g: 0.085, a: 0.001, d: 0.26, filt: { type: 'lowpass', f: 3200, f2: 420 }, drive: 0.4, jit: 0.08 });
+  V({ pos, type: 'sine', f: 120, f2: 46, g: 0.15, a: 0.002, d: 0.2 });
+}
+// ...and hanging there, spitting
+export function boltHum(pos){
+  if (!ensureBus()) return;
+  V({ pos, type: 'sawtooth', f: rand(92, 120), g: 0.022, a: 0.01, d: 0.2, vib: { r: 27, d: 300 }, filt: { type: 'bandpass', f: 900, q: 1.5 }, drive: 0.5 });
+  VN({ pos, g: 0.03, a: 0.001, d: 0.02, filt: { type: 'highpass', f: 4500 }, drive: 0.6, jit: 0.2 });
+}
+// all of them let go at once: a push with the bolts' scream wound back up on top of it
+export function sendBack(n = 1, pos){
+  if (!ensureBus()) return;
+  push(pos);
+  for (let i = 0; i < Math.min(5, n); i++) V({ pos, at: 0.02 + i * 0.022, type: 'sawtooth', f: rand(180, 260), f2: rand(1300, 1700), ft: 0.07, g: 0.07, a: 0.002, d: 0.2, filt: { type: 'lowpass', f: 3600, f2: 900 }, drive: 0.35 }, 'force', !pos);
 }
 
 /* ---------- lightning ---------- */

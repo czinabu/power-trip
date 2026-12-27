@@ -2,6 +2,7 @@
 // THE MASTERS' WAYS FOR TWO (data/teachings.js, tools/smoke/teachings.mjs): a guest uses a power the way a master teaches it,
 // on the BUILT game with the drawing off. The host's own powers stay as the host set them, the guest's way does its work on
 // the host's foes, and the host sees it.
+// The ordinary Force Barrier is here too: the host's bolts stop on the guest's, both see them hang, and they go back.
 // ONLY=order runs just that; PEER_PORT=… the signalling port (to run two copies side by side).
 //   npm run build && npm run smoke:coop-teachings
 import { coopPair, need } from '../coop-pair.mjs';
@@ -29,6 +30,16 @@ async function bring(spots){
 const usual = async (id) => need(await pair.host.evaluate((id) => { const t = GAME.teachings.all.find(t => t.id === id); return !GAME.teachings.pickOf(t.hero, t.power); }, id), 'the host\'s own power changed with the guest\'s');
 
 const PLAYS = {
+  // (not a master's way: the ordinary Force Barrier, between two screens)
+  barrier: [['mando', 'jedi'], async () => {
+    const { host, guest } = pair, ids = await bring([[0, -9]]);
+    await guest.evaluate(() => { C.full(); GAME.G.unlocked = { ...GAME.G.unlocked, barrier: true, throw: false }; }); await guest.waitForTimeout(200); await guest.evaluate(() => C.key('v'));
+    await host.waitForTimeout(150); await host.evaluate((id) => { const e = C.foe(id), a = e.group.position.clone().setY(1.4); for (const x of [-0.4, 0, 0.4]){ const at = a.clone(); at.x += x; at.z += 1; GAME.fireBolt(at, at.clone().set(0, 0, 1), 30, 6, false, true, e); } }, ids[0]);
+    await until(guest, 'GAME.bolts.filter(b => b.held).length === 3', 4, 'the host\'s bolts stopping on the guest\'s barrier');
+    // the grit in the air and the three bolts, on the host's screen; the host's own copies are gone
+    await until(host, `(() => { let grit = false, hung = 0; for (const o of GAME.player.group.parent.children){ if (o.isInstancedMesh && o.visible && o.count === 22) grit = true; if (o.isMesh && o.visible && o.geometry.type === 'CapsuleGeometry' && !GAME.bolts.some(b => b.mesh === o)) hung++; } return grit && hung === 3 && !GAME.bolts.length; })()`, 3, 'the host seeing them hang there');
+    const was = await host.evaluate(lost(ids[0])); await guest.evaluate(() => C.key('v')); await until(host, `${lost(ids[0])} > ${was + 40}`, 5, 'the guest\'s return hurting the host\'s foe'); return 'three stopped, seen on both screens, and thrown back into the host\'s foe';
+  }],
   scorch: [['jedi', 'mando'], async () => {
     const { host, guest } = pair, ids = await bring([[0, -4], [0.8, -5]]);
     await guest.evaluate(() => { C.way('scorch'); C.full(); GAME.G.pitch = 0.12; GAME.keys.f = true; }); await until(host, () => GAME.teachings.fires().length >= 3, 10, 'the guest\'s fire on the host\'s floor');

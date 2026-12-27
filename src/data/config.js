@@ -115,9 +115,9 @@ export const CFG = {
     // the late ULTIMATES are deliberately TAXING — big Force cost + long cooldown so they're a deliberate beat, never spam
     judge:  { cost: 72, cd: 12.0, range: 14, angle: 0.9, targets: 4, time: 1.3, tick: 0.12, dmg: 7 },  // chain lightning channel
     repulse:{ cost: 66, cd: 11.0, radius: 13, dmg: 38, knock: 28 },   // FORCE REPULSE — a 360° concussive blast: hurls harder than a Push from the day it is earned, and floors the big ones close in
-    // FORCE BARRIER — the kit's lone DEFENSIVE power: a brief bubble that soaks damage and auto-deflects bolts.
-    // `cd` starts when the bubble DROPS (see forceBarrier), so a cast comes back every cd + dur = 11s, as before.
-    barrier:{ cost: 35, cd: 8.0, dur: 3.0, dr: 0.7, radius: 2.4, knockR: 6.5, castKnock: 20, expireKnock: 11 },
+    // FORCE BARRIER — the kit's lone DEFENSIVE power: for a few seconds bolts stop in the air round him, to be thrown back (jedi/ward.js; `sendDmg` each).
+    // `cd` starts when it DROPS (see forceBarrier), so a cast comes back every cd + dur = 11s, as before.
+    barrier:{ cost: 35, cd: 8.0, dur: 3.0, dr: 0.7, sendDmg: 24, radius: 2.4, knockR: 6.5, castKnock: 20, expireKnock: 11 },
     // FORCE MEND — pour the Force into your own wounds: a big restorative pulse. Steep cost + long cd (no spamming).
     mend:   { cost: 55, cd: 16.0, heal: 0.30 },   // heal = fraction of MAX vitality (a strong relief, not a full reset — pressure persists). shared by Bacta Stim
   },

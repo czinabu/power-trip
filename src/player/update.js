@@ -17,7 +17,7 @@ import { shared, G, player, isGunner, isMando, isTrooper } from '../state.js';
 import { fwd, rightV, playerPos, stance, maxHp, maxStam } from './helpers.js';
 import { focusRegenMul, updateFocus } from './jedi/focus.js';
 import { passiveForce } from './jedi/earn.js';
-import { barrierShove, mendComplete, updateJudgement, updateJumpAttack, updateCastWind } from './jedi/force.js';
+import { mendComplete, updateJudgement, updateJumpAttack, updateCastWind } from './jedi/force.js';
 import { updateAirCut } from './jedi/aerial.js';
 import { updateGrasp } from './jedi/grasp.js';
 import { updateMandoCombat } from './mando/weapons.js';
@@ -44,7 +44,9 @@ import { contactBefore, contactAfter } from './contact.js';
 import { breathOut, breathFull, breathMotes } from './teachings/jedi.js';
 import { Color } from 'three';
 import { updateDuelStrafe } from './duel-strafe.js';
-const BREATH = new Color(0xffc45a);
+import { sendBack, updateWard } from './jedi/ward.js';
+import { WARD_BLUE } from '../fx/ward-fx.js';
+const BREATH = new Color(0xffc45a), wardTint = new Color();
 
 // Per-frame player update. Each step below runs in this exact order every frame; the order matters
 // (e.g. movement feeds the jetpack, both feed gravity/landing, and the pose reads the landed state).
@@ -127,22 +129,15 @@ function updatePlayerMeters(dt, pp, st){
   if (player.atkT > 0 || player.riposteT > 0) player.siegeT = 0;
   else if (player.blockHeld){ player.siegeT = (player.siegeT || 0) + dt; player.siegeOff = 0; }
   else if ((player.siegeOff = (player.siegeOff || 0) + dt) > 0.8) player.siegeT = 0;
-  // FORCE BARRIER bubble — track its life and animate the shimmering shell around the player
+  // FORCE BARRIER — its life, and the air it holds still round him (jedi/ward.js)
   if (player.barrierT > 0){
     const wasUp = player.barrierT;
     player.barrierT -= dt;
     const breath = abil('barrier').taught === 'breath';   // (HELD BREATH: data/teachings.js)
-    if (player.barrierT <= 0 && wasUp > 0){ if (breath) breathOut(); else barrierShove(0.45, abil('barrier').expireKnock); }   // EXPIRY — a small parting shove
+    if (player.barrierT <= 0 && wasUp > 0){ if (breath) breathOut(); else sendBack(false); }   // EXPIRY — what it stopped goes back, with a small parting shove
     else if (breath) breathMotes(dt);
-    if (shared._barrierMesh){
-      shared._barrierMesh.visible = true;
-      shared._barrierMesh.position.set(pp.x, pp.y + 1.4, pp.z);
-      shared._barrierMesh.scale.setScalar(1 + Math.sin(G.gt*9)*0.04);
-      shared._barrierMesh.rotation.y += dt*0.8;
-      shared._barrierMesh.material.uniforms.uColor.value.setHex(0x6fd0ff).lerp(BREATH, breath ? breathFull() : 0);   // it warms to gold as it fills
-      shared._barrierMesh.material.opacity = (player.barrierT < 0.5 ? Math.max(0,player.barrierT)/0.5 : 1) * 0.22;   // fade out at the end
-    }
-  } else if (shared._barrierMesh && shared._barrierMesh.visible) shared._barrierMesh.visible = false;
+    updateWard(dt, breath ? wardTint.setHex(WARD_BLUE).lerp(BREATH, breathFull()).getHex() : WARD_BLUE);   // (Held Breath warms to gold as it fills)
+  } else updateWard(dt);
   // FORCE MEND channel — a stream of blue force + green healing motes rises while it winds up; the heal lands at the end
   if (player.mendT > 0){
     player.mendT -= dt;

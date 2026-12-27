@@ -57,6 +57,7 @@ import { shotOpts, shotFlinch } from './shotreact.js';
 import { SHOT_HIT } from '../data/gun-weight.js';
 import { breathIn } from '../player/teachings/jedi.js';
 import { beastSweep } from '../beasts/wilds.js';
+import { holdBolt, stepHeld, steerSent } from '../player/jedi/ward.js';
 
 /* ============================================================
    PROJECTILES — blaster bolts & boss orbs
@@ -71,10 +72,14 @@ const boltCoreGeo = new THREE.CapsuleGeometry(0.034, 0.66, 3, 6);
 const boltInkGeo = new THREE.CapsuleGeometry(0.1, 0.76, 3, 6);
 const boltCoreMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 2.4, 2.4), toneMapped: false });   // over 1.0 → blooms
 const boltInkMat = new THREE.MeshBasicMaterial({ color: 0x07060a, side: THREE.BackSide, transparent: true, opacity: 0.85, depthWrite: false });
+export function boltMesh(color){
+  const m = new THREE.Mesh(boltGeo, new THREE.MeshBasicMaterial({ color, toneMapped: false }));
+  m.add(new THREE.Mesh(boltCoreGeo, boltCoreMat), new THREE.Mesh(boltInkGeo, boltInkMat));
+  return m;
+}
 // src: who fired it (a foe, or the boss), so a deflect can send it back down the line (see redirect below)
 export function fireBolt(pos, dir, speed, dmg, friendly, quiet, src){
-  const m = new THREE.Mesh(boltGeo, new THREE.MeshBasicMaterial({ color: friendly ? 0x66ccff : 0xff3322, toneMapped: false }));
-  m.add(new THREE.Mesh(boltCoreGeo, boltCoreMat), new THREE.Mesh(boltInkGeo, boltInkMat));
+  const m = boltMesh(friendly ? 0x66ccff : 0xff3322);
   m.position.copy(pos);
   m.quaternion.setFromUnitVectors(V3(0,1,0), dir.clone().normalize());
   scene.add(m);
@@ -142,6 +147,8 @@ export function updateBolts(dt){
   const BG = boltGuard(), RD = 2.6 + BG.reach;   // the blade's front and reach against fire, this frame
   for (let i = bolts.length-1; i >= 0; i--){
     const b = bolts[i];
+    if (b.held){ if (!stepHeld(b, dt)){ scene.remove(b.mesh); bolts.splice(i, 1); } continue; }   // stopped in the air by a FORCE BARRIER (player/jedi/ward.js)
+    if (b.to) steerSent(b);
     b.life -= dt;
     PREV.copy(b.mesh.position);   // where it was last frame: friendly bolts sweep the whole step for bodies
     b.mesh.position.addScaledVector(b.dir, b.speed * dt);
@@ -271,16 +278,9 @@ export function updateBolts(dt){
       if (d < abil('barrier').radius && near && player.barrierT > 0 && breathIn(abil('barrier').bolt, b.mesh.position)){
         b.pvpRes = 'blocked'; kill = true;   // HELD BREATH (data/teachings.js): swallowed, not sent back
         spawnHitSpark(b.mesh.position.clone(), 0xffd98a, 0.7);
-      } else if (d < abil('barrier').radius && near && player.barrierT > 0){
-        // FORCE BARRIER auto-deflects bolts from any angle back into the crowd — no aim, no timing
-        const caught = G.gt - (player.barrierAt ?? -9) < FORCE_FOES.barrier.catch;   // caught as the bubble snapped up: straight back at the shooter, and harder
-        b.friendly = true; b.deflected = true; b.speed *= 1.3; b.dmg = caught ? FORCE_FOES.barrier.bolt : 20; b.pvpRes = 'deflected';
-        const tgt = caught && b.src && b.src.group && !b.src.dead ? b.src : nearestEnemyInCone(40, -1);
-        if (tgt && tgt !== shared.boss) b.dir.subVectors(tgt.group.position, b.mesh.position).setY(0).normalize();
-        else b.dir.negate();
-        b.mesh.material.color.setHex(0x6fd0ff);
-        spawnHitSpark(b.mesh.position.clone(), 0x6fd0ff, 0.7);
-        S.deflect(b.mesh.position);
+      } else if (d < FORCE_FOES.barrier.reach && near && player.barrierT > 0 && !abil('barrier').taught){
+        // FORCE BARRIER: it stops in the air, from any side, and waits to be thrown back (player/jedi/ward.js)
+        if (!holdBolt(b)){ kill = true; b.pvpRes = 'blocked'; }
       } else if (d < RD && deflecting){
         deflectAnim(b.mesh.position);   // the blade moves to meet it (skipped mid-swing: the cut is already there)
         if (parried) player.parryT = 0;

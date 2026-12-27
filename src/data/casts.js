@@ -53,11 +53,18 @@ export const CASTS = {
     letgo: { grip: 0, blade: [['layout', 0, 0.6]], keys: [
       { u: 0.18, h: [0.84, 0.2, 0.42], e: [0.2, -0.95, -0.2], wr: -0.9, yaw: 0, lean: -0.2, head: -0.22, sink: 0.12, step: 0.22, go: 'snap' },
       { u: 0.55, h: [0.9, 0.24, 0.26], lean: -0.24, head: -0.25, sink: 0.13 } ] },
-    // BARRIER: the open hand comes up off his hip and lifts the dome over his own head, feet set under it
-    barrier: { grip: 0, keys: [
-      { u: 0.1,  h: [0.1, -0.7, 0.4], e: LOW, wr: -0.5, yaw: -0.1, lean: 0.14, head: 0.1, sink: 0.18, go: 'snap' },
-      { u: 0.36, h: [0.06, 0.82, 0.48], e: [0.9, -0.3, -0.1], wr: -0.95, yaw: 0.16, lean: -0.1, head: -0.18, sink: 0.13, step: 0.12, go: 'snap' },
-      { u: 0.68, h: [0.1, 0.85, 0.42], lean: -0.11, sink: 0.13 } ] },
+    // BARRIER going up: the hand snaps out flat at them, STOP, the weight dropped back behind it
+    barrier: { grip: 0, aim: true, blade: [['run', 0, 1.01]], keys: [
+      { u: 0.22, h: [0.08, -0.1, 0.45], e: OUT, wr: -0.9, yaw: 0.05, lean: 0.06, sink: 0.05, go: 'snap' },
+      { u: 0.6,  h: [-0.1, 0.24, 0.95], e: OUT, wr: -1.2, yaw: 0.42, lean: -0.05, sink: 0.15, z: -0.06, step: 0.2, go: 'drive' },
+      { u: 1,    h: [-0.08, 0.24, 0.92], yaw: 0.4, lean: -0.06, sink: 0.16, z: -0.08, step: 0.22 } ] },
+    // ...and up: the arm stays out, shaking with what it is holding
+    ward: { grip: 0.12, hold: true, aim: true, t: 0.1, shake: 0.012, blade: 'run', to: { h: [-0.06, 0.24, 0.9], e: OUT, wr: -1.2, yaw: 0.4, lean: -0.06, sink: 0.16, z: -0.08, step: 0.22 } },
+    // ...and what it stopped thrown back: the hand turns over, gathers it in, and flings it down the line
+    sendback: { grip: [0.7, 0.24, 0], aim: true, blade: [['run', 0, 0.6]], keys: [
+      { u: 0.16, h: [0.2, 0.12, 0.5], e: OUT, wr: -0.4, yaw: -0.05, lean: -0.1, sink: 0.18, z: -0.12, step: 0.2, go: 'snap' },
+      { u: 0.36, h: [-0.2, 0.06, 0.97], e: OUT, wr: -0.9, yaw: 0.62, lean: 0.24, sink: 0.16, z: 0.15, step: 0.26, go: 'drive' },
+      { u: 0.62, h: [-0.28, 0.0, 0.95], yaw: 0.7, lean: 0.26, sink: 0.16, z: 0.16, step: 0.26 } ] },
     // THE SABER THROWN: wound back over the weapon shoulder and let go sidearm. This is the free hand's half of it, thrown
     // out ahead and pulled in as the weapon arm comes through (`arm` below)
     throw: { grip: 0.2, weapon: { keys: [

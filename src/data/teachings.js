@@ -26,12 +26,12 @@ export const TEACHINGS = [
   /* ---------------- THE JEDI ---------------- */
   { id: 'breath', hero: 'jedi', power: 'barrier', by: 'TARN ODO', at: 'trial-first', name: 'HELD BREATH', std: 'FORCE BARRIER',
     ds: 'The barrier keeps everything it stops, then lets it go in one blast.',
-    more: 'The more you take, the harder the blast. V again lets it go early', less: 'Bolts are swallowed, not sent back, and raising it shoves nobody far',
+    more: 'The more you take, the harder the blast. V again lets it go early', less: 'Bolts are swallowed, not thrown back, and raising it shoves nobody far',
     mul: { castKnock: 0.45 }, set: { full: 65, bolt: 9, blast: { dmg: 72, near: 5, far: 9, knock: 12, rise: 16 } },
     lesson: { have: { barrier: true, throw: false }, loadout: BASE, sub: 'A barrier that keeps what it stops, then gives it back',
       done: 'You stood, and you did not answer until it was time. That is the whole of it.',
       steps: [
-        { sec: 'HELD BREATH', say: 'Your barrier throws everything back the moment it lands. That is a flinch. Take their fire in, and keep it.', heal: true,
+        { sec: 'HELD BREATH', say: 'You stop their fire, and then you hurry to throw it back. That is a flinch. Take it in, and keep it.', heal: true,
           keys: 'V', do: 'Raise your barrier and let their bolts fill it, then let it go', ev: 'breath', min: { k: 0.35 }, need: 1, spawn: shooters([[-4, -4], [4, -4], [0, -6]]) },
         { say: 'Now choose the moment. Hold it until they are close, then press again.',
           keys: 'V · V', do: 'Let it go on 3 targets at once', ev: 'breath', min: { n: 3 }, need: 1, respawn: true, spawn: spread(KNOT) },

@@ -62,6 +62,7 @@ import { routStep } from './rout.js';
 import { fireAt } from './fire.js';
 import { updateWays, drawWays, habitOf, waySteer, walksIn, walkOn } from './ways.js';
 import { inLine, lineTick, lineTarget, lineStep } from './line.js';
+import { stepHaul } from './haul.js';
 import { riderStep } from '../speeder/riders.js';
 import { updateBeast } from '../beasts/brain.js';
 import { beastFor, beastAim, foeStrikes } from '../beasts/wilds.js';
@@ -199,6 +200,7 @@ export function updateEnemies(dtAll){
     if ((e.saddle || e.swept) && riderStep(e, dt)) continue;   // on a speeder: nothing below is his till he's off it (speeder/riders.js)
     if (e.t.officer || e.t.lancer) tickTactics(e, dt);   // order / lunge cooldowns (tactics.js)
     if (e.stunT > 0) e.stunT -= dt;
+    stepHaul(e, dt);   // lifted by an unarmed takedown (haul.js)
     // HELD (e.aiHold: a duel's mirror on its mark through the count and between rounds, game/duel-mode.js): a blow it had
     // started is let go, and in the chase it stands its post (e.home) like a training dummy until it's let loose
     if (e.aiHold && !e.dead && HOLD_DROP[e.state]){

@@ -59,6 +59,7 @@ import { bossDown } from '../game/autosave.js';
 import { noteTrophy } from '../game/hub-growth.js';
 import { stepDropIn } from '../game/drop-in.js';
 import { fallOf } from '../enemies/shotreact.js';
+import { haulFoe, stepHaul } from '../enemies/haul.js';
 import { flungPose, flungLegs } from '../enemies/flung.js';
 import { FLUNG } from '../data/room-react.js';
 import { routSeen } from '../enemies/rout.js';
@@ -149,6 +150,7 @@ on('ctl', (m) => {
   if (!CTL[m.s] || (e.t.heavy && m.s !== 'recover' && m.s !== 'stagger')) return;
   e.state = m.s; e.st = m.st; e.heldAt = performance.now();
   if (m.v) e.vel.set(m.v[0], m.v[1], m.v[2]);
+  if (m.up > 0) haulFoe(e, 0, 1 / m.up);   // (a guest's takedown: enemies/haul.js)
 });
 
 // a Force power or a parry on the guest's side opens the real boss up
@@ -450,7 +452,8 @@ export function updatePuppets(dt){
     }
     if (e.held){ flowDrop(e); updateLegs(e, g, dt, e.state === 'lock' ? 'ground' : 'off'); continue; }   // the grasp (or the bind) moves it
     g.position.x = damp(g.position.x, w.pos.x, 20, dt);
-    g.position.y = damp(g.position.y, w.pos.y, 20, dt);
+    stepHaul(e, dt);
+    g.position.y = damp(g.position.y, e.haul ? Math.max(w.pos.y, (e.haul.floor ??= w.pos.y) + e.haul.y) : w.pos.y, 20, dt);   // (this hero's own takedown lifts it here at once, ahead of the host's word)
     g.position.z = damp(g.position.z, w.pos.z, 20, dt);
     g.rotation.x += angDiff(g.rotation.x, w.rx) * (1 - Math.exp(-20 * dt));   // the short way round (an Ataru master's backflip wraps)
     g.rotation.z = damp(g.rotation.z, w.rz, 20, dt);

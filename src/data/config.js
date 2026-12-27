@@ -80,7 +80,7 @@ export const CFG = {
     sweep: { dmg: 14, reach: 3.4, arc: 1.9, knock: 6, recover: 0.6, stamina: 11, contact: 0.45, down: 1.1 },
     // LMB at a foe that is reeling or floored: a Force TAKEDOWN. Reeling: the foe is hauled in by the collar and thrown
     // to the ground; floored: a palm driven down through it. `maxFrac` is a share of a normal foe's life on top of `dmg`
-    takedown: { range: 3.6, dmg: 40, maxFrac: 0.35, stamina: 12, dur: 0.62, contact: 0.5, floorDur: 0.5, floorContact: 0.46 },
+    takedown: { range: 3.6, dmg: 40, maxFrac: 0.35, stamina: 12, dur: 0.62, contact: 0.5, floorDur: 0.5, floorContact: 0.46, lift: 0.75 },
     // WARD (RMB): a blow turned on the Force costs more breath than a blade's guard would (`stamMul`), but a TAPPED
     // ward that meets a blow in time is a Force parry: the attacker reels, and your next strike is a free COUNTER that
     // staggers everyone it finds

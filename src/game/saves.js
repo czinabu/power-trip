@@ -47,7 +47,7 @@ function snapshotRun(){
     stats: G.stats ? { ...clone({ ...G.stats, summary: null }), elapsed: G.gt - (G.stats.startGt || 0) } : null,
     // saved as its chapter closes (the unlock screen's TRAIN, game/meditation.js): the trial is won, so the run picks up at
     // that close (its upgrade page, then the next chapter) instead of fighting it again; waveTotal already counts it
-    closed: G.chapter >= 0 && G.chapterClosed === G.chapter, waveTotal: G.waveTotal,
+    closed: G.chapter >= 0 && G.chapterClosed === G.chapter, quiet: G.chapter >= 0 && G.quietDone === G.chapter || undefined, waveTotal: G.waveTotal,
     ng: G.ngPlus || 0,   // NEW GAME+'s tier (data/ngplus.js): 0 on a first run
   };
 }

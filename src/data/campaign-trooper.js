@@ -50,7 +50,7 @@ export const TROOPER_CHAPTERS = {
     brief: ['A firebase on the edge of the war, and a General we would have followed anywhere.',
             'Eight years ago, ten minutes before midnight. Two droid nests to clear, and then we could all sleep.'],
     lines: {
-      duel: [rival(MARSHAL, 'You heard the order, brother. Same as I did. Step aside.')],
+      duel: [rival(MARSHAL, 'You heard the order, brother. Same as I did. Step aside.'), say(YOU, 'I heard it. No.')],
       escape: ['Let him go. Get the General aboard.'],
       clear: ['The General is aboard. Get to the ship, brother. The rest of us are right behind you.',
               'Nobody is coming to save the clones who said no. So we save each other, starting tonight.'],
@@ -71,10 +71,10 @@ export const TROOPER_CHAPTERS = {
     lines: {
       wave: [
         ['They are fanning out through the containers. Keep them off the freighter.', say(VANT, 'Brisk, stay on my side of the hull!')],
-        [rival(MARSHAL, 'Eight years on a dock. Is this what you refused the order for, brother?'), 'That voice. The Marshal. Do not answer him. Hold the yard.'],
+        [rival(MARSHAL, 'Eight years on a dock. Is this what you refused the order for, brother?'), say(YOU, 'Yes.'), 'That was the Marshal. Hold the yard, brother.'],
       ],
       clear: ['The yard is ours, for a moment.', say(VANT, 'Captain, Brisk is gone. They dragged him onto a speeder, toward the garrison block.'),
-              'Then that is where we are going.',
+              say(YOU, 'Then that is where we are going.'),
               'And brother: you ran that yard like a sergeant. Wear the green.'],   // (a promotion: game/wardrobe.js PROMOTIONS)
     } },
   archive: {
@@ -110,7 +110,8 @@ export const TROOPER_CHAPTERS = {
       duel: [rival('CAPTAIN VORN', 'The Marshal said you would come here. He said you always come back for the paperwork.')],
       clear: ['The files are ours, and they say what I was afraid they would.',
               'Your chip did not fail, brother. Someone switched it off, the night before the order. Someone who wanted a few of us to say no.',
-              'You got us through a dead ship without losing anyone. That is a lieutenant\'s work. Wear the blue.'],   // (a promotion)
+              say(YOU, 'Then it was not me who said no.'),
+              'It was only off, brother. You said the rest. And that was a lieutenant\'s work tonight. Wear the blue.'],   // (a promotion)
     } },
   'trial-first': {
     title: 'BROTHERS IN ARMS', world: 'THE HALCYON, AFTER',
@@ -126,7 +127,7 @@ export const TROOPER_CHAPTERS = {
       clear: ['That is a squad. And you led it, brother.',
               say(BRISK, 'Thirty-one, and good at it.'),
               'As of tonight you are a captain, same as me. My spare helmet and pauldron are in the locker. Paint them how you like.',
-              'One more thing in those files. The officer who switched our chips off signed it: General Rhenna Kast. She knew, brother. She always knew.'],
+              'One more thing in those files. The officer who switched our chips off signed it: General Rhenna Kast.', say(YOU, 'Then we ask her.')],
     } },
 
   // ---------------- ACT II: WHERE WE WERE MADE ----------------
@@ -143,7 +144,7 @@ export const TROOPER_CHAPTERS = {
               [CAPT, 'Both of you, eyes up. The Marshal\'s men landed an hour ago.']] },
     lines: {
       chapter: ['The pods are empty. Every one of them. Stay sharp, the Marshal\'s men are in the archive.'],
-      clear: ['The file is ours, and it was no fault. Somebody switched his chip on by hand. Somebody with the code.'],
+      clear: ['The file is ours, and it was no fault. Somebody switched his chip on by hand. Somebody with the code.', say(YOU, 'He never got to choose.')],
     } },
   'trial-acrobat': {
     title: 'THE OLD KILL HOUSE', world: 'KAMINO, THE TRAINING LEVEL',
@@ -179,7 +180,8 @@ export const TROOPER_CHAPTERS = {
     lines: {
       clear: ['Kast lowers her blade, and laughs. Hammer joins the squad: he held her line for eight years, and he says he is owed a better war.',
               say(KAST, 'Someone else had the code, trooper. He used it the other way. Find out who switched the Marshal on, and you will find out who wants the order given again.'),
-              say(KAST, 'The Republic is gone, but I still hold a commission, and I am giving you one. Commander. Wear the yellow.')],   // (a promotion)
+              say(KAST, 'The Republic is gone, but I still hold a commission, and I am giving you one. Commander. Wear the yellow.'),
+              say(YOU, 'I will wear it, General. No more orders, though.')],   // (a promotion)
     } },
   jakku: {
     title: 'THE CHIP FOUNDRY', world: 'THE FOUNDRY UNDER A DEAD VOLCANO',
@@ -187,7 +189,7 @@ export const TROOPER_CHAPTERS = {
     brief: ['The order list names a foundry in a dead volcano\'s shadow. The Empire said it stopped making chips when it stopped making clones.',
             'Go and see what it makes now.'],
     lines: {
-      chapter: ['Those are chips on the line. New ones. They never stopped, brother.'],
+      chapter: ['Those are chips on the line. New ones. They never stopped, brother.', say(YOU, 'Not one of them gets out of here.')],
       clear: ['The foundry burns, and its last shipment went to the Marshal.', 'He is not making soldiers. He is making a signal.'],
     } },
   mustafar: {
@@ -199,7 +201,7 @@ export const TROOPER_CHAPTERS = {
       chapter: ['His company is forming up. Our old company, brother, painted black.',
                 { by: 'vorn', took: say(VANT, 'Vorn says the gate guns cycle every twelve seconds. First useful thing he has said.'),
                   left: say(VANT, 'No inside man this time. We find the gate\'s weak spot the hard way.') }],
-      duel: [rival(MARSHAL, 'You were always a step behind me, brother. Today too.')],
+      duel: [rival(MARSHAL, 'You were always a step behind me, brother. Today too.'), say(YOU, 'I was watching your back.')],
       // (the second promotion, ARC, in the Captain's old kit, is Vant's to tell on the walk back: data/calm.js mustafar)
       clear: [say(VANT, 'He has the Captain. His orders name a relay spire, and he means to give the order again, to every clone with a chip still in his head.')],
     } },
@@ -280,7 +282,7 @@ export const TROOPER_CHOICES = [
 ];
 
 // the last look at the hero, once that choice is made and before the epilogue's card (data/cutscenes.js SCENES.epilogue)
-export const TROOPER_EPILOGUE_SCENE = { by: 'marshal', home: [[CAPT, 'Easy. Easy, brother. We have you.']], ended: [[CAPT, 'It is done, brother. Nobody is giving that order again.']] };
+export const TROOPER_EPILOGUE_SCENE = { by: 'marshal', home: [[CAPT, 'Easy. Easy, brother.'], [YOU, 'I have you, brother. You can sleep now.']], ended: [[YOU, 'Sleep for a week, brother.'], [CAPT, 'Nobody is giving that order again.']] };
 
 // the ending, with the door left open for the three heroes' last fight (the Jedi's and the Mando's stories point the same way)
 export const TROOPER_EPILOGUE = {

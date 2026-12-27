@@ -151,6 +151,37 @@ the trooper's own road came back already (`game/friend-opens.js`, `game/the-list
 - **`patient: true`** waits for the objective's own briefing. Lines said with `next` go ahead of a story line that is waiting for a lull.
 - Somebody brought in as a prisoner is made with `castBody(who, x, z, yaw, { empty: true })`: nothing in their hands.
 
+## The quiet scenes, and a hero who speaks
+
+One chapter an act closes on two people, something small to do with your hands, and nobody to fight. About a minute, and then the
+upgrade page. The words, the lenses and the places are in `src/data/quiet.js`; `src/game/quiet-sets.js` lays the table;
+`src/game/quiet.js` plays them, on the scene engine of `src/game/in-hand.js`.
+
+| Story | At the close of | With | What it is about |
+|---|---|---|---|
+| Jedi | The first trial | Master Vael | the second cup he puts out for Vexis, and you drink it |
+| Jedi | The Ember Academy | Pell | the names of thirty children, and the one left out |
+| Jedi | Return to Jedha | Ilsa, or Tarn if you struck her down | two hundred and twelve steps |
+| Mandalorian | The first trial | the Armorer | "He will ask me if you ate." |
+| Mandalorian | Mustafar | Nell, Ossik's girl | knocking, so you know nobody has gone anywhere |
+| Mandalorian | The chase | Brakka | the dent in Rook's bucket |
+| ARC trooper | The archive | Brisk | a ration bar he can't open |
+| ARC trooper | Mustafar | Vant | the Captain's rifle, clean since the first time |
+| ARC trooper | Spearhead | General Kast | why she chose the three of you |
+
+- **Adding one**: an entry under its story and chapter id, and a set. A beat's `act` goes to the set; `ask` is F, by the names in
+  `data/handwork.js`. `{ by: 'ossik', trusted: beat, else: beat }` is a beat that goes by a choice; a whole scene can too (`by` on the entry).
+- **Hands follow things, never the other way round**: move the cup, and `C.you.hand(1, on(cup))` keeps up with it. A hand reaches 0.7 m;
+  past that the body leans.
+- The place is the chapter's own map with most of its light taken out (`night`), or the hero's ship. `dim: false` leaves the light alone.
+- Nobody in them says what they feel. How a line is said is in `data/feelings-quiet.js`.
+- **The hero speaks at the turning points** now, in a few words, and the mentors lost the lines that explained what you had just seen. Fit a
+  new line in by cutting one: a close gives its words about 14 seconds.
+- A figure's lit blade goes through `drawBlade` (`game/cast.js`): in the hand and lit, or out and on the belt. In the last scene of the
+  Jedi's story you, the teacher and the class are posed off the one count (`you` in `game/dawn.js`, `player.pose`).
+
+![Six of the quiet scenes](screenshots/quiet-scenes.jpg)
+
 ## Rules it keeps
 
 - **Teach it where it is safe, then lean on it.** The prologue's knocks are free. VX-7's cost a hit. The Magistrate's decide the fight.
@@ -174,6 +205,7 @@ the trooper's own road came back already (`game/friend-opens.js`, `game/the-list
 - `npm run smoke:ilsa` and `npm run smoke:coop-ilsa` are the same for the Jedi's (`ONLY=steps,pages,ship,dock,pell,joss,friend,dawn`).
 - `npm run smoke:brothers` and `npm run smoke:coop-brothers` are the same for the trooper's (`ONLY=night,ramp,stay,calls,loose,door,order,warned,left,home,ended`).
 - `npm run smoke:returns` and `npm run smoke:coop-returns` play every choice that comes back, both ways (`ONLY=pens-saved,road-marked,…`).
+- `npm run smoke:quiet` and `npm run smoke:coop-quiet` play the quiet scenes, alone and as two (`ONLY=tea,skip,…`, `HOST=mando`).
 - `npm run smoke:closes` checks that every line of every chapter's close is said once, and that a find comes before what the chapter
   hands over. `SHOW=1` prints a whole story in order: the quickest way to read one.
 

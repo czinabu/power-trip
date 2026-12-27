@@ -121,6 +121,10 @@ export function holdPicture(cut = false){
 let pinned = false;
 export const freezePicture = () => holdPicture(true);
 export function cutTo(){ if (!pinned) return; pinned = false; veil.style.transition = 'none'; veil.style.opacity = '0'; dropPicture(); }
+// a place built in the middle of the story (game/quiet.js): the black stays up through the build, until whoever holds it lets it
+// go · and black from here on, with nothing under it to see: as it is past a doorway
+export function keepDark(on){ if (on){ fadeTo(1, 0); pinned = true; } else pinned = false; }
+export function stayDark(){ D.state = 2; D.t = FADE_OUT; D.then = null; fadeTo(1, 0.2); }
 export function liftFade(){
   if (pinned || !veil || veil.style.opacity === '0' || lifting) return;
   if (plain || veil.style.opacity !== '1'){ fadeTo(0, FADE_IN); return; }

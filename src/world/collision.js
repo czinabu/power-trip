@@ -260,6 +260,12 @@ export function spotBlocked(x, z, margin, rubble){
   }
   return false;
 }
+/* the ground a body put down here starts on: a terrace or a causeway (a step too tall to mount from the floor under it) */
+export function standY(x, z){
+  let y = 0;
+  for (const c of solids) if (c.step && c.h > STEP_UP && c.h > y && Math.abs(x - c.x) <= c.hx && Math.abs(z - c.z) <= c.hz) y = c.h;
+  return y;
+}
 export function findClearSpawn(x0, z0, margin){
   if (!spotBlocked(x0, z0, margin)) return { x: x0, z: z0 };
   // spiral outward in rings around the intended spot until a clear circle of `margin` radius is found

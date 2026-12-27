@@ -81,7 +81,7 @@ export function buildLife(T, L, os){
     // the play space (the lanes over the map clear it)
     const near = half + (SO ? SO.clear : 16) + ((T.backdrop || []).some(b => b.kind === 'district') ? 40 : 0);
     S.near = near; S.descend = 36;
-    const lmTop = Math.max(0, ...((LANDMARKS[L.layout] || {}).pieces || []).map(p => (p.h || 0) * (p.kind === 'pylon' ? 1.2 : 1.1)));
+    const lmTop = Math.max(0, ...((L.cut ? {} : LANDMARKS[L.layout] || {}).pieces || []).map(p => (p.h || 0) * (p.kind === 'pylon' ? 1.2 : 1.1)));
     // the highest roof a square loop of half-size r (half-widths) could pass over: the outskirts' blocks there, and the
     // map's own backdrop where its ring overlaps the loop (a square loop runs r to r·√2 out from the middle)
     const roofTop = r => {

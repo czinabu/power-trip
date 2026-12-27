@@ -26,7 +26,7 @@ const plan = (o) => ({
   name: o.wingName, short: o.short,
   blurb: o.blurb,
   level: { name: o.levelName, sub: 'Plot a course at the galaxy map, then fly it from the helm. Walk down the ramp to leave.', arena: ARENA, layout: o.layout, waves: [], hazards: {} },
-  map: ['hull'],   // what the hub map draws the room with (ui/hub-map.js ART)
+  icon: 'ship',   // the room's sign on the hub map (ui/icons.js)
   doors: { s: o.exit },   // the ramp: walk down it into the hub
   spawn: [0, 8, PI],
   stations: [

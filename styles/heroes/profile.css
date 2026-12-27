@@ -66,7 +66,7 @@
 #profile .pf-stop:hover i,#profile .pf-stop:focus-visible i{box-shadow:inset 0 0 0 2px var(--hx-text),0 0 0 2px var(--hx-ink)}
 #profile .pf-stop.pick i::after{content:'';position:absolute;inset:-6px;box-shadow:0 0 0 2px var(--hx-text)}
 #profile .pf-stop:focus-visible{outline:none}
-#profile .pf-jends{align-items:center;font:600 11px/1 var(--hx-label);letter-spacing:.1em;color:var(--hx-dim)}
+#profile .pf-jends{align-items:center;font:600 12px/1 var(--hx-label);letter-spacing:.04em;color:var(--hx-dim)}
 #profile .pf-jends.many em{display:none}
 #profile .pf-jends em{font:italic 500 11px/1 var(--font-body);letter-spacing:0;color:var(--hx-dim);opacity:.8}
 
@@ -80,7 +80,7 @@
 #profile .pf-crest>div{flex:1;min-width:0}
 #profile .pf-next.crest h4{color:var(--hx-accent)}
 #profile .pf-rline{margin:0;font:500 13px/1.4 var(--font-body);color:var(--hx-text)}
-#profile .pf-op{display:block;margin-top:12px;font:600 11px/1 var(--hx-label);letter-spacing:var(--hx-label-ls);color:var(--hx-dim)}
+#profile .pf-op{display:block;margin-top:12px;font:600 12px/1 var(--hx-label);letter-spacing:var(--hx-label-ls);color:var(--hx-dim)}
 #profile .pf-op + .pf-chips{margin-top:6px;padding-top:0;border-top:0}
 #profile .pf-chips{border-top-color:var(--hx-line)}
 #profile .pf-chips span{border-radius:0;border:0;padding:5px 8px;font:600 12px/1 var(--font-body);color:var(--hx-text);background:var(--hx-paper-2);box-shadow:inset 0 0 0 1px var(--hx-accent)}
@@ -103,7 +103,7 @@
 #profile .pf-al-bar .zone{border-radius:0}
 #profile .pf-al-bar .lean{background:var(--hx-ink);width:3px;margin-left:-1.5px}
 #profile .pf-al-bar b{border-radius:0;transform:rotate(45deg);background:var(--hx-text);box-shadow:0 0 0 2px var(--hx-ink);transition:left .3s steps(4)}
-#profile .pf-al-ends{font:600 11px/1 var(--hx-label);letter-spacing:.12em}
+#profile .pf-al-ends{font:600 12px/1 var(--hx-label);letter-spacing:.04em}
 #profile .pf-al-ends .mid{font:500 12px/1 var(--font-body);color:var(--hx-dim)}
 #profile .pf-al-line{font:italic 500 12px/1.4 var(--font-body);color:var(--hx-dim)}
 #profile .pf-align.big{padding:14px 16px}
@@ -120,7 +120,7 @@
 #profile .pf-sidecount div{border-radius:0;border:0;background:var(--hx-paper-2);color:var(--hx-soft)}
 #profile .pf-sidecount .dk{box-shadow:inset 0 3px 0 var(--pf-dk),0 0 0 2px var(--hx-ink)}
 #profile .pf-sidecount .lt{box-shadow:inset 0 3px 0 var(--pf-lt),0 0 0 2px var(--hx-ink)}
-#profile .pf-sidecount span{font:600 11px/1 var(--hx-label);letter-spacing:.12em}
+#profile .pf-sidecount span{font:600 12px/1 var(--hx-label);letter-spacing:.04em}
 #profile .pf-sidecount .dk span{color:var(--pf-dk)} #profile .pf-sidecount .lt span{color:var(--pf-lt)}
 #profile .pf-sidecount .dk b,#profile .pf-sidecount .lt b{color:var(--hx-text)}
 #profile .pf-sb i{border-radius:0;box-shadow:0 0 0 2px var(--hx-ink),0 0 10px var(--c)}
@@ -148,7 +148,7 @@
 #profile .pf-dcard.al-light{border-top:0;box-shadow:inset 0 3px 0 var(--pf-lt),inset 0 0 0 1px var(--hx-line),0 0 0 2px var(--hx-ink)}
 #profile .pf-dcard.al-dark{border-top:0;box-shadow:inset 0 3px 0 var(--pf-dk),inset 0 0 0 1px var(--hx-line),0 0 0 2px var(--hx-ink)}
 #profile .pf-dcard.sel,#profile .pf-pnode.sel{box-shadow:inset 0 0 0 2px var(--hx-accent-hi),0 0 0 2px var(--hx-ink),0 0 0 4px var(--hx-accent-hi)}
-#profile .pf-dcard .pf-tier-k,#profile .pf-tier-k{font:600 10px/1 var(--hx-label);letter-spacing:.1em}
+#profile .pf-dcard .pf-tier-k,#profile .pf-tier-k{font:600 12px/1 var(--hx-label);letter-spacing:.04em}
 #profile .pf-tier-k.al-light{color:var(--pf-lt)} #profile .pf-tier-k.al-dark{color:var(--pf-dk)}
 #profile .pf-slot{border:0;border-radius:0;background:transparent;box-shadow:inset 0 0 0 1px var(--hx-line);color:var(--hx-dim);
   background-image:repeating-linear-gradient(-45deg,transparent 0 6px,rgba(255,255,255,.03) 6px 8px)}
@@ -164,7 +164,7 @@
 #profile .pf-detail.al-light{box-shadow:inset 0 3px 0 var(--pf-lt),inset 0 0 0 1px var(--hx-line),0 0 0 2px var(--hx-ink)}
 #profile .pf-detail.al-dark{box-shadow:inset 0 3px 0 var(--pf-dk),inset 0 0 0 1px var(--hx-line),0 0 0 2px var(--hx-ink)}
 #profile .pf-dh b{font-family:var(--hx-display);font-weight:var(--hx-display-w);font-size:16px;letter-spacing:var(--hx-display-ls);color:var(--hx-text)}
-#profile .pf-dh div span{font:600 11px/1 var(--hx-label);letter-spacing:.1em;color:var(--hx-dim)}
+#profile .pf-dh div span{font:600 12px/1 var(--hx-label);letter-spacing:.04em;color:var(--hx-dim)}
 #profile .pf-detail .pf-ds li,#profile .pf-detail>p{color:var(--hx-text)}
 #profile .pf-detail .pf-ds li::before{border-radius:0;transform:rotate(45deg);background:var(--hx-accent)}
 #profile .pf-detail.al-light .pf-ds li::before{background:var(--pf-lt)} #profile .pf-detail.al-dark .pf-ds li::before{background:var(--pf-dk)}
@@ -172,7 +172,7 @@
 #profile .pf-dact{border-top-color:var(--hx-line)}
 #profile .pf-got{font:600 12px/1.2 var(--hx-label);letter-spacing:.08em;color:var(--pf-ok)}
 #profile .pf-lock,#profile .pf-dact .pf-lock{font:600 12px/1.35 var(--font-body);color:var(--hx-soft)}
-#profile .pf-unlock span{font:600 11px/1 var(--hx-label);letter-spacing:var(--hx-label-ls);color:var(--hx-dim)}
+#profile .pf-unlock span{font:600 12px/1 var(--hx-label);letter-spacing:var(--hx-label-ls);color:var(--hx-dim)}
 #profile .pf-unlock li{color:var(--hx-text)}
 #profile .pf-unlock li i{color:var(--hx-dim)}
 #profile .pf-unlock li.ok{color:var(--hx-dim)} #profile .pf-unlock li.ok i{color:var(--pf-ok)}
@@ -205,7 +205,7 @@
 #profile .pf-pnode.t-learned .pf-orb{color:var(--hx-on-accent);background:var(--hx-accent)}
 #profile .pf-pnode.shut b{color:var(--hx-soft)}
 #profile .pf-fork{border-left:0;border-radius:0;margin-top:auto;background:var(--hx-paper-2);box-shadow:inset 0 0 0 1px var(--hx-line)}
-#profile .pf-fork span{font:600 10px/1.1 var(--hx-label);letter-spacing:.1em;color:var(--hx-dim)}
+#profile .pf-fork span{font:600 12px/1.1 var(--hx-label);letter-spacing:.04em;color:var(--hx-dim)}
 #profile .pf-fork b{font:600 12px/1.2 var(--font-ui);color:var(--hx-soft)}
 #profile .pf-fork em{color:var(--hx-live);font-size:12px}
 /* the tree: three branches beside the detail */
@@ -226,7 +226,7 @@
   box-shadow:inset 0 0 0 1px var(--hx-line),inset 0 0 0 3px transparent,0 0 0 2px var(--hx-ink)}
 #profile[data-hero="jedi"] :is(.pf-tile,.pf-detail)::before{content:'';position:absolute;top:-5px;left:calc(50% - 4px);width:7px;height:7px;background:var(--hx-accent);transform:rotate(45deg);box-shadow:0 0 0 2px var(--hx-ink)}
 #profile[data-hero="jedi"] .pf-detail{box-shadow:inset 0 0 0 1px var(--hx-accent),inset 0 0 0 3px var(--hx-paper-solid),inset 0 0 0 4px var(--hx-line),0 0 0 2px var(--hx-ink)}
-#profile[data-hero="jedi"] :is(.pf-next h4,.pf-tile h4,.pf-trh b){font-family:'Cinzel',Georgia,serif;font-weight:700;font-size:13px;letter-spacing:.12em}
+#profile[data-hero="jedi"] :is(.pf-next h4,.pf-tile h4,.pf-trh b){font-family:'Cinzel',Georgia,serif;font-weight:700;font-size:13px;letter-spacing:.04em}
 #profile[data-hero="jedi"] .pf-tile h4{display:flex;align-items:center;gap:10px}
 #profile[data-hero="jedi"] .pf-tile h4::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,var(--hx-line),transparent)}
 /* the bars are a lit blade: a white core in the saber's blue */
@@ -273,7 +273,7 @@
 #profile[data-hero="mando"] .pf-dcard.al-light{box-shadow:inset 0 3px 0 var(--pf-lt),inset 0 0 0 1px var(--hx-line),inset 0 0 0 2px var(--hx-ink)}
 #profile[data-hero="mando"] .pf-dcard.al-dark{box-shadow:inset 0 3px 0 var(--pf-dk),inset 0 0 0 1px var(--hx-line),inset 0 0 0 2px var(--hx-ink)}
 #profile[data-hero="mando"] .pf-dcard.sel{clip-path:none;box-shadow:inset 0 0 0 2px var(--hx-accent-hi),0 0 0 2px var(--hx-ink),0 0 0 4px var(--hx-accent-hi)}
-#profile[data-hero="mando"] .pf-dcard b,#profile[data-hero="mando"] .pf-pnode b{font:600 12px/1.2 var(--hx-label);letter-spacing:.1em}
+#profile[data-hero="mando"] .pf-dcard b,#profile[data-hero="mando"] .pf-pnode b{font:600 12px/1.2 var(--hx-label);letter-spacing:.04em}
 #profile[data-hero="mando"] .pf-orb{clip-path:polygon(25% 0,75% 0,100% 25%,100% 75%,75% 100%,25% 100%,0 75%,0 25%);background:linear-gradient(180deg,#3a3d41,#1d1f22);box-shadow:inset 0 0 0 2px currentColor}
 #profile[data-hero="mando"] .pf-pnode.t-learned .pf-orb,#profile[data-hero="mando"] .pf-dcard.indeck .pf-orb{color:var(--hx-on-accent);background:var(--hx-accent)}
 /* the stops are slanted plates; the bars, plate segments */
@@ -286,10 +286,10 @@
 #profile[data-hero="mando"] .pf-ring{background:conic-gradient(var(--hx-accent) calc(var(--f)*360deg),var(--hx-ink) 0)}
 #profile[data-hero="mando"] .pf-chain::before{background:repeating-linear-gradient(180deg,#8d949b 0 6px,var(--hx-ink) 6px 9px);box-shadow:0 0 0 1px var(--hx-ink)}
 #profile[data-hero="mando"] .pf-al-bar b{transform:skewX(-18deg)}
-#profile[data-hero="mando"] .pf-panel .btn{background:var(--hx-plate);clip-path:var(--hx-chamfer);box-shadow:inset 0 0 0 1px var(--hx-line);font:600 13px/1 var(--hx-label);letter-spacing:.14em}
+#profile[data-hero="mando"] .pf-panel .btn{background:var(--hx-plate);clip-path:var(--hx-chamfer);box-shadow:inset 0 0 0 1px var(--hx-line);font:600 13px/1 var(--hx-label);letter-spacing:.04em}
 #profile[data-hero="mando"] .pf-panel .btn:hover{box-shadow:inset 0 -3px 0 var(--hx-accent),inset 0 0 0 1px var(--hx-line)}
 #overlay #profile[data-hero="mando"] .pf-panel :is(.pf-add,.pf-build,.pf-learn){color:var(--hx-on-accent);background:linear-gradient(180deg,var(--hx-accent-hi) 0 22%,var(--hx-accent) 22% 70%,var(--hx-accent-lo) 70%);box-shadow:none}
-#profile[data-hero="mando"] .cz-tabs span{font:600 13px/1 var(--hx-label);letter-spacing:.14em}
+#profile[data-hero="mando"] .cz-tabs span{font:600 13px/1 var(--hx-label);letter-spacing:.04em}
 #profile[data-hero="mando"] .cz-tabs span.on{background:linear-gradient(180deg,var(--hx-accent-hi) 0 22%,var(--hx-accent) 22% 70%,var(--hx-accent-lo) 70%)}
 #profile[data-hero="mando"] .pf-sidecount .dk{box-shadow:inset 0 3px 0 var(--pf-dk),inset 0 0 0 1px var(--hx-line)}
 #profile[data-hero="mando"] .pf-sidecount .lt{box-shadow:inset 0 3px 0 var(--pf-lt),inset 0 0 0 1px var(--hx-line)}
@@ -303,7 +303,7 @@
 #profile[data-hero="trooper"] .pf-rank{font-size:34px;letter-spacing:0}
 #profile[data-hero="trooper"] .pf-kick{color:var(--hx-accent)}
 #profile[data-hero="trooper"] :is(.pf-next,.pf-tile,.pf-pside,.pf-align.big){background:rgba(238,241,242,.03)}
-#profile[data-hero="trooper"] :is(.pf-next h4,.pf-tile h4,.pf-trh b){font:600 12px/1 var(--hx-label);letter-spacing:.1em;color:var(--hx-accent)}
+#profile[data-hero="trooper"] :is(.pf-next h4,.pf-tile h4,.pf-trh b){font:600 12px/1 var(--hx-label);letter-spacing:.04em;color:var(--hx-accent)}
 #profile[data-hero="trooper"] .pf-tiles{counter-reset:pft}
 #profile[data-hero="trooper"] .pf-tile h4::before{counter-increment:pft;content:'[0' counter(pft) '] ';color:var(--hx-dim)}
 /* the rank stops are checkboxes: a tick for each rank held */
@@ -337,7 +337,7 @@
   color:var(--hx-file-ink);background:var(--hx-file);box-shadow:0 0 0 2px var(--hx-ink)}
 #profile[data-hero="trooper"] .pf-detail.al-dark{box-shadow:inset 0 4px 0 var(--pf-dk),0 0 0 2px var(--hx-ink)}
 #profile[data-hero="trooper"] .pf-detail.al-light{box-shadow:inset 0 4px 0 var(--pf-lt),0 0 0 2px var(--hx-ink)}
-#profile[data-hero="trooper"] .pf-detail .pf-dh b{display:inline-block;align-self:flex-start;padding:4px 7px;font:600 13px/1.1 var(--hx-display);letter-spacing:.08em;color:var(--hx-stamp);border:2px solid var(--hx-stamp);transform:rotate(-2deg)}
+#profile[data-hero="trooper"] .pf-detail .pf-dh b{display:inline-block;align-self:flex-start;padding:4px 7px;font:600 13px/1.1 var(--hx-display);letter-spacing:.04em;color:var(--hx-stamp);border:2px solid var(--hx-stamp);transform:rotate(-2deg)}
 #profile[data-hero="trooper"] .pf-detail :is(.pf-ds li,.pf-unlock li),#profile[data-hero="trooper"] .pf-detail>p:not(.pf-fl){font:500 13px/1.45 var(--hx-display)}
 #profile[data-hero="trooper"] .pf-detail .pf-ds li::before{content:'[ ]';width:auto;height:auto;left:-2px;top:0;background:none;transform:none;font:500 12px/1.45 var(--hx-display);color:var(--hx-dim)}
 #profile[data-hero="trooper"] .pf-detail .pf-ds li{padding-left:28px}
@@ -379,7 +379,7 @@
 }
 
 /* NEW: a card opened since you last looked (ui/profile-ui.js isNew), and a card's RANK PIPS: how often a run can stack it */
-#profile .pf-new{display:inline-block;padding:3px 5px;font:700 10px/1 var(--font-ui);font-style:normal;letter-spacing:.1em;color:var(--hx-on-accent);background:var(--hx-accent-hi);box-shadow:0 0 0 2px var(--hx-ink);vertical-align:middle}
+#profile .pf-new{display:inline-block;padding:3px 5px;font:700 12px/1 var(--font-ui);font-style:normal;letter-spacing:.04em;color:var(--hx-on-accent);background:var(--hx-accent-hi);box-shadow:0 0 0 2px var(--hx-ink);vertical-align:middle}
 #profile .pf-dot{display:inline-block;width:7px;height:7px;margin:0 0 1px 4px;background:var(--hx-accent-hi);box-shadow:0 0 0 2px var(--hx-ink)}   /* (the same on a tab: something new is on it) */
 #profile .pf-dcard>.pf-new{position:absolute;top:-6px;left:-4px;z-index:1}
 #profile .pf-tile h4 .pf-new{margin-left:6px}
@@ -521,7 +521,7 @@
   #profile .pf-runhead .st-wallet{grid-column:2;grid-row:1 / span 3;flex-direction:column;gap:6px;margin:0}
   #profile .pf-runhead .coin{min-width:0;padding:6px 10px}
   #profile .pf-runhead .coin b{font-size:20px}
-  #profile .pf-runhead .coin .cl{font-size:9px;letter-spacing:1.4px}
+  #profile .pf-runhead .coin .cl{font-size:11px;letter-spacing:.04em}
   #profile .pf-runfoot .st-foot{flex-direction:column;gap:8px}
   #profile .pf-runfoot #continueBtn{width:100%}
 }

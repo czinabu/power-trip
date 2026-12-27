@@ -63,6 +63,11 @@ const P = {
   call:    '<path d="M12 3v3M5.5 6.5l2 2M18.5 6.5l-2 2"/><path d="M8 21h8M9 21v-5.5a3 3 0 0 1 6 0V21"/><path d="M6.5 12.5a5.5 5.5 0 0 1 11 0"/>',
   forge:   '<path d="M4 14h12l-2 4H6z"/><path d="M16 14c0-2.5 1.5-4 4-4M8.5 14V9.5h3V14"/><path d="M7 21h6"/>',
   helm:    '<path d="M5 13a7 7 0 0 1 14 0v7h-4.5v-3.5h-5V20H5z"/><path d="M8 12.5h8"/>',
+  // the rooms on the hub map (data/hub.js `icon`)
+  hall:    '<path d="M3 9.5L12 3.5l9 6"/><path d="M4.5 9.5h15M6.5 9.5V19M12 9.5V19M17.5 9.5V19M3.5 20.5h17"/>',
+  table:   '<ellipse cx="12" cy="10.5" rx="8.5" ry="3.6"/><path d="M3.5 10.5v2c0 2 3.8 3.6 8.5 3.6s8.5-1.6 8.5-3.6v-2M9.5 16v3.5M14.5 16v3.5M8 19.5h8"/>',
+  cup:     '<path d="M7.5 4h9v5.5a4.5 4.5 0 0 1-9 0z"/><path d="M7.5 5.5H4.5c0 3 1 4.8 3.4 5.2M16.5 5.5h3c0 3-1 4.8-3.4 5.2M12 14v4M8 20.5h8M9.5 18h5"/>',
+  pads:    '<circle cx="12" cy="12" r="8.5" stroke-dasharray="4 2.7"/><path d="M12 7l3.8 9L12 14.2 8.2 16z"/>',
   check:   '<path d="M4.5 12.5l4.5 4.5 10.5-10.5"/>',
 };
 // the glyph ids used across data/ (skills, store, boons, survival powers) → drawn icon

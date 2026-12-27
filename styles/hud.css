@@ -9,31 +9,31 @@ body.in-menu #hud,body.in-menu #boonstrip,body.stance-preview #hud,body.stance-p
 
 /* ---------- top-left: run progress ---------- */
 #objective{position:fixed;top:18px;left:20px;display:flex;align-items:stretch;gap:10px}
-#waveinfo{padding:7px 14px 8px 12px;border-left:2px solid var(--accent);
+#waveinfo{padding:7px 14px 8px 12px;
   background:linear-gradient(90deg,rgba(6,16,30,.7),rgba(6,16,30,0));text-shadow:0 1px 8px rgba(0,10,20,.9)}
-#waveinfo .wi-l{display:block;font-size:11px;letter-spacing:1.8px;color:var(--ink-dim)}
+#waveinfo .wi-l{display:block;font-size:11px;letter-spacing:.04em;color:var(--ink-dim)}
 #waveinfo .wi-w{display:block;font:700 21px/1.1 var(--font-ui);letter-spacing:1.8px;color:var(--ink);margin-top:2px}
 #waveinfo .wi-w b{color:var(--ink);font-weight:800}
-#waveinfo .wi-h{display:block;font-size:12px;letter-spacing:1.5px;color:var(--ink-soft);margin-top:3px}
+#waveinfo .wi-h{display:block;font-size:12px;letter-spacing:.04em;color:var(--ink-soft);margin-top:3px}
 #waveinfo .wi-h em{font-style:normal;color:#ff9a8a}
 #waveinfo .wi-h.warn{color:#ff9a8a}
 /* a story mission's objective progress (game/objectives.js) */
 #waveinfo .wi-bar{display:block;width:220px;height:4px;margin-top:6px;border-radius:2px;background:rgba(255,255,255,.14);overflow:hidden}
 #waveinfo .wi-bar i{display:block;height:100%;background:var(--gold);box-shadow:0 0 8px rgba(255,210,90,.6);transition:width .2s linear}
-#waveinfo .wi-mut{display:inline-block;margin-left:2px;padding:0 7px;border-radius:var(--r-chip);border:1px solid currentColor;font-size:10px;letter-spacing:1.5px}
+#waveinfo .wi-mut{display:inline-block;margin-left:2px;padding:0 7px;border-radius:var(--r-chip);border:1px solid currentColor;font-size:10px;letter-spacing:.04em}
 #xphud{align-self:flex-start;margin-top:4px;padding:5px 11px;border-radius:var(--r-chip);border:1px solid rgba(60,200,120,.35);
   background:rgba(8,26,18,.55);font:700 15px/1 var(--font-ui);color:var(--xp);text-shadow:0 0 10px var(--xp-glow);letter-spacing:1px}
 /* mid-fight notes: a skill point ready, a power mastered (game/upgrades.js) — small, under the XP chip, gone in a few s */
 #uptoasts{position:fixed;top:96px;left:20px;display:flex;flex-direction:column;gap:6px;align-items:flex-start;pointer-events:none}
 .uptoast{display:flex;flex-direction:column;gap:2px;max-width:300px;padding:7px 12px;border-radius:var(--r-chip);border:1px solid rgba(120,190,255,.35);
   background:rgba(6,16,30,.72);animation:rise .3s var(--ease) both;transition:opacity .5s,transform .5s}
-.uptoast b{font:700 13px/1.1 var(--font-ui);letter-spacing:1.8px;color:var(--ink)}
+.uptoast b{font:700 13px/1.1 var(--font-ui);letter-spacing:.04em;color:var(--ink)}
 .uptoast span{font-size:12.5px;color:var(--ink-soft)}
 .uptoast.sp{border-color:rgba(255,210,90,.5)} .uptoast.sp b{color:var(--gold)}
 .uptoast.mast{border-color:rgba(255,210,90,.5)} .uptoast.mast b{color:#ffe9a8}
 .uptoast.foe{border-color:rgba(255,120,100,.45)} .uptoast.foe b{color:#ff9a8a}
 .uptoast.out{opacity:0;transform:translateX(-10px)}
-#xphud .xpk{font-size:10px;letter-spacing:2.5px;color:#5fae84;margin-right:6px;vertical-align:1px}
+#xphud .xpk{font-size:10px;letter-spacing:.04em;color:#5fae84;margin-right:6px;vertical-align:1px}
 #streak{position:fixed;top:96px;left:20px;font:700 26px/1 var(--font-display);letter-spacing:2px;color:var(--gold);
   text-shadow:0 0 14px #a06000;opacity:0;transition:opacity .2s}
 /* active boons (survival) */
@@ -48,8 +48,8 @@ body.in-menu #hud,body.in-menu #boonstrip,body.stance-preview #hud,body.stance-p
 #status{position:fixed;left:20px;bottom:20px;width:300px;display:flex;flex-direction:column;gap:7px}
 .meter{display:flex;flex-direction:column;gap:3px}
 .mrow{display:flex;justify-content:space-between;align-items:baseline;text-shadow:0 1px 6px rgba(0,0,0,.9)}
-.barlabel{font-size:11px;letter-spacing:2.5px;font-weight:700;color:var(--ink-soft)}
-.mval{font-size:12px;letter-spacing:1px;color:var(--ink);font-variant-numeric:tabular-nums}
+.barlabel{font-size:11px;letter-spacing:.04em;font-weight:700;color:var(--ink-soft)}
+.mval{font-size:12px;letter-spacing:.04em;color:var(--ink);font-variant-numeric:tabular-nums}
 .barwrap{position:relative;height:9px;background:rgba(4,10,20,.72);border:1px solid var(--edge);border-radius:6px;overflow:hidden;
   box-shadow:0 2px 10px rgba(0,0,0,.45)}
 .bar{height:100%;width:100%;transition:width .12s ease-out;box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -3px 6px rgba(0,0,0,.22)}
@@ -80,13 +80,13 @@ body.in-menu #hud,body.in-menu #boonstrip,body.stance-preview #hud,body.stance-p
   background:radial-gradient(circle,rgba(170,225,255,.6),rgba(80,170,255,0) 62%);animation:ftglow 1.8s ease-out both;pointer-events:none}
 #forcetoast .ft-rays{position:absolute;left:50%;top:50%;width:520px;height:2px;margin:-1px 0 0 -260px;pointer-events:none;
   background:linear-gradient(90deg,rgba(150,215,255,0),rgba(220,242,255,.95) 50%,rgba(150,215,255,0));animation:ftrays 1.1s var(--ease) both}
-#forcetoast .ft-k{position:relative;font:700 12px/1 var(--font-ui);letter-spacing:4px;color:#8fd4ff}
+#forcetoast .ft-k{position:relative;font:700 12px/1 var(--font-ui);letter-spacing:.04em;color:#8fd4ff}
 #forcetoast .ft-t{position:relative;margin-top:8px;font:700 44px/1 var(--font-display);letter-spacing:6px;color:#f2f8ff;text-shadow:0 0 18px rgba(120,200,255,.8),0 2px 0 rgba(0,0,0,.4)}
 #forcetoast .ft-t b{color:#bfe8ff;display:inline-block;animation:ftnum .9s var(--ease) .2s both}
 #forcetoast .ft-rule{position:relative;width:120px;height:1px;margin:12px auto 0;background:linear-gradient(90deg,transparent,#8fd4ff,transparent)}
 #forcetoast .ft-l{position:relative;margin-top:10px;font:600 15px/1.35 var(--font-body);color:var(--ink)}
 #forcetoast .ft-x{position:relative;margin-top:6px;font:500 13px/1.35 var(--font-body);color:var(--ink-soft)}
-.ft-form{display:inline-flex;align-items:center;gap:6px;margin-top:6px;font:600 11.5px/1 var(--font-ui);letter-spacing:1.2px;color:var(--ink-soft);text-transform:uppercase}
+.ft-form{display:inline-flex;align-items:center;gap:6px;margin-top:6px;font:600 11.5px/1 var(--font-ui);letter-spacing:.04em;color:var(--ink-soft);text-transform:uppercase}
 .ft-form i{width:14px;height:3px;border-radius:2px;background:var(--c);box-shadow:0 0 6px var(--c)}
 .ft-form b{color:#9fd6a8}
 #forcetoast .ft-form{position:relative;display:flex;justify-content:center}
@@ -137,9 +137,9 @@ body.mando #gfmeter.on{display:block}
 .stance{position:relative;display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:7px;align-items:center;
   min-width:84px;padding:5px 10px 6px 7px;border-radius:7px;opacity:.55;transition:opacity .15s,background .15s}
 .stance .num{grid-row:1/3;font:700 12px/1 var(--font-ui);color:var(--ink-dim);border:1px solid var(--edge-mid);border-radius:4px;padding:3px 5px}
-.stance .snm{font-size:12px;letter-spacing:1.5px;color:var(--ink);line-height:1.1}
+.stance .snm{font-size:12px;letter-spacing:.04em;color:var(--ink);line-height:1.1}
 .stance .sfam{display:inline-block;vertical-align:-1px;margin-right:4px}
-.stance .sty{font-size:9.5px;letter-spacing:2px;color:var(--ink-dim);line-height:1.1}
+.stance .sty{font-size:9.5px;letter-spacing:.04em;color:var(--ink-dim);line-height:1.1}
 .stance::after{content:'';position:absolute;left:8px;right:8px;bottom:1px;height:2px;border-radius:2px;background:var(--c);opacity:0;transition:opacity .15s}
 .stance.active{opacity:1;background:rgba(255,255,255,.06)}
 .stance.active::after{opacity:1;box-shadow:0 0 10px var(--c)}
@@ -156,7 +156,7 @@ body.mando #gfmeter.on{display:block}
 .weaponbox{display:none;align-items:center;gap:10px;padding:5px 6px 5px 5px;border-radius:var(--r);background:var(--panel);
   border:1px solid var(--edge);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);box-shadow:var(--shadow)}
 .wslots{display:flex;gap:3px}
-.wslot{display:flex;align-items:center;gap:5px;padding:4px 8px;border-radius:6px;font-size:10.5px;letter-spacing:1.5px;color:var(--ink-dim)}
+.wslot{display:flex;align-items:center;gap:5px;padding:4px 8px;border-radius:6px;font-size:10.5px;letter-spacing:.04em;color:var(--ink-dim)}
 .wslot .kc{font-size:10px}
 /* a put-away gun still hot: a heat line along its slot, red while it is locked */
 .wslot.warm{background:linear-gradient(90deg,#ff9a5a,#ff9a5a) left bottom/var(--heat,0%) 2px no-repeat}
@@ -175,7 +175,7 @@ body.mando #gfmeter.on{display:block}
 .weaponbox.nofp{border-color:rgba(255,120,90,.6)}
 /* basic moves: light-weight key hints, no chrome */
 #basics{display:flex;gap:12px;justify-content:flex-end;flex-wrap:wrap;max-width:520px}
-.ab.hint{display:flex;align-items:center;gap:5px;font-size:11px;letter-spacing:1.5px;color:var(--ink-soft);
+.ab.hint{display:flex;align-items:center;gap:5px;font-size:11px;letter-spacing:.04em;color:var(--ink-soft);
   text-shadow:0 1px 5px rgba(0,0,0,.95);transition:opacity .15s,color .15s}
 .ab.hint .key{font:700 10px/1 var(--font-ui);letter-spacing:0.5px;color:var(--ink);padding:3px 5px;border-radius:4px;
   border:1px solid var(--edge-mid);background:rgba(10,22,38,.7)}
@@ -232,7 +232,7 @@ body.mando #stancebox,body.mando #xh,body.mando #fcmeter,body.mando #fymeter{dis
 /* ---------- centre banners ---------- */
 #banner{position:fixed;top:20%;left:0;right:0;text-align:center;opacity:0;transition:opacity .4s}
 #bannerk{display:none;margin:0 auto 10px;width:max-content;padding:4px 14px;border-radius:var(--r-chip);border:1px solid var(--gold);
-  font-size:12px;letter-spacing:2.4px;color:var(--gold);background:rgba(40,30,8,.55);text-shadow:0 0 10px #6a4a00}
+  font-size:12px;letter-spacing:.04em;color:var(--gold);background:rgba(40,30,8,.55);text-shadow:0 0 10px #6a4a00}
 #banner.kick #bannerk{display:block}
 #banner h1{margin:0;font:700 60px/1 var(--font-display);letter-spacing:6px;color:#f2f8ff;text-transform:uppercase;text-shadow:0 2px 0 rgba(0,0,0,.45),0 0 30px rgba(42,169,255,.35)}
 #banner h1:empty{display:none}
@@ -248,7 +248,7 @@ body.mando #stancebox,body.mando #xh,body.mando #fcmeter,body.mando #fymeter{dis
 /* a final boss (boss/finale.js): the phase under the bar, a notch at each phase's threshold, and phase III's darker bar */
 #bossbarbg{position:relative}
 .bossnotch{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:rgba(255,230,220,.7);box-shadow:0 0 4px rgba(0,0,0,.8);pointer-events:none}
-#bossphase{display:none;margin-top:6px;font:700 11px/1 var(--font-display);letter-spacing:3px;color:rgba(255,200,190,.85);text-shadow:0 0 8px #3a0000}
+#bossphase{display:none;margin-top:6px;font:700 11px/1 var(--font-display);letter-spacing:.04em;color:rgba(255,200,190,.85);text-shadow:0 0 8px #3a0000}
 #bosswrap.finale #bossphase{display:block}
 #bosswrap:not(.finale) .bossnotch{display:none}
 #bosswrap.finale[data-phase="3"] #bossbar{background:linear-gradient(90deg,#6a0a1a,#d01a3a)}
@@ -256,7 +256,7 @@ body.mando #stancebox,body.mando #xh,body.mando #fcmeter,body.mando #fymeter{dis
 
 /* ---------- bottom-centre XP meter ---------- */
 #xpmeter{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:min(380px,30vw);display:flex;flex-direction:column;gap:4px}
-#xpmetertxt{text-align:center;font-size:11.5px;letter-spacing:2px;color:#cfeede;text-shadow:0 1px 5px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#xpmetertxt{text-align:center;font-size:11.5px;letter-spacing:.04em;color:#cfeede;text-shadow:0 1px 5px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #xpmetertxt .nx{color:var(--ink-dim)}
 #xpmeterbar{height:6px;background:rgba(6,18,14,.7);border:1px solid rgba(60,150,100,.4);border-radius:4px;overflow:hidden}
 #xpmeterfill{height:100%;width:0;background:linear-gradient(90deg,#1f9e5a,#7fe0a8);box-shadow:inset 0 1px 0 rgba(255,255,255,.25);transition:width .25s ease-out}
@@ -293,10 +293,10 @@ body.mando.dynxh #xh{display:block!important}body.dynxh #reticle{display:none!im
 /* floaters */
 /* barks: a mid-fight line over the speaker's head (fx/barks.js) */
 #barks{position:fixed;inset:0;pointer-events:none;z-index:6}
-.bark{position:absolute;left:0;top:0;max-width:240px;width:max-content;padding:4px 9px 5px;border-radius:6px;background:rgba(6,12,18,.62);border-left:2px solid var(--bk,#bfe8ff);
+.bark{position:absolute;left:0;top:0;max-width:240px;width:max-content;padding:4px 9px 5px;border-radius:6px;background:rgba(6,12,18,.62);
   font:600 13px/1.25 var(--font-ui);letter-spacing:.6px;color:#f2f6fa;text-shadow:0 1px 2px #000;opacity:0;will-change:transform,opacity}
 .bark::after{content:'';position:absolute;left:50%;bottom:-5px;margin-left:-5px;border-left:5px solid transparent;border-right:5px solid transparent;border-top:5px solid rgba(6,12,18,.62)}
-.bark .bk-who{display:block;font-size:10px;letter-spacing:2px;color:var(--bk,#bfe8ff);margin-bottom:1px}
+.bark .bk-who{display:block;font-size:10px;letter-spacing:.04em;color:var(--bk,#bfe8ff);margin-bottom:1px}
 .fl.word{letter-spacing:1px;z-index:7}
 .fl.call{font-size:30px;letter-spacing:2px;-webkit-text-stroke:1px rgba(0,0,0,.55);text-shadow:0 0 10px currentColor,0 0 4px #000,0 2px 3px #000;z-index:8}
 .fl{position:fixed;font:700 16px/1 var(--font-ui);letter-spacing:0.5px;text-shadow:0 0 6px #000,0 1px 2px #000;transform:translate(-50%,-50%);transition:all .7s ease-out;pointer-events:none}
@@ -418,7 +418,7 @@ body.mando #guardcue{display:block}
 /* ---------- centre: SABER LOCK — the bind's balance, yours on the right ---------- */
 #lockbar{position:fixed;left:50%;top:70%;transform:translate(-50%,6px);width:min(360px,80vw);text-align:center;opacity:0;transition:opacity .15s,transform .15s;pointer-events:none}
 #lockbar.on{opacity:1;transform:translate(-50%,0)}
-#lockbar .lb-k{font:700 13px/1 var(--font-ui);letter-spacing:3px;color:#ffe6b0;text-shadow:0 0 10px rgba(255,170,60,.6);margin-bottom:7px}
+#lockbar .lb-k{font:700 13px/1 var(--font-ui);letter-spacing:.04em;color:#ffe6b0;text-shadow:0 0 10px rgba(255,170,60,.6);margin-bottom:7px}
 #lockbar .lb-track{position:relative;height:10px;border-radius:5px;background:linear-gradient(90deg,rgba(255,60,50,.28),rgba(30,20,20,.65) 50%,rgba(90,200,255,.28));
   box-shadow:0 0 0 1px rgba(255,255,255,.18),0 2px 10px rgba(0,0,0,.5)}
 /* the winning side fills out from the middle in its own colour (enemies/duel.js drawLockBar) */
@@ -433,7 +433,7 @@ body.mando #guardcue{display:block}
 /* the time left in the bind: when it runs out, whoever is ahead takes it */
 #lockbar .lb-time{position:relative;height:2px;margin:6px auto 0;width:60%;background:rgba(255,255,255,.12);border-radius:1px;overflow:hidden}
 #lockbar .lb-time i{position:absolute;inset:0;background:rgba(255,230,176,.75);transform-origin:50% 50%}
-#lockbar .lb-hint{margin-top:7px;font-size:11px;letter-spacing:1.5px;color:var(--ink-soft)}
+#lockbar .lb-hint{margin-top:7px;font-size:11px;letter-spacing:.04em;color:var(--ink-soft)}
 #lockbar .lb-hint b{color:var(--ink)}
 /* the foe's surge (enemies/duel.js): the track's edge glows as it gathers itself, then flares red while it bears down */
 #lockbar.tell .lb-track{box-shadow:0 0 0 1px rgba(255,200,150,.7),0 0 14px rgba(255,150,80,.55)}
@@ -449,10 +449,10 @@ body.mando #guardcue{display:block}
 /* ---------- THE VOICE PANEL (game/objectives.js): training, drills and story missions — the task is the headline
    (keys, what to do, the count), and the speaker's line sits under it as a quieter, attributed aside ---------- */
 #tutor{position:fixed;left:50%;top:13%;transform:translate(-50%,-8px);width:min(620px,calc(100vw - 32px));padding:11px 18px 12px;box-sizing:border-box;
-  border:1px solid var(--edge-mid);border-left:3px solid var(--gold);border-radius:var(--r-lg);background:linear-gradient(90deg,rgba(6,14,26,.88),rgba(6,14,26,.72));
+  border:1px solid var(--edge-mid);border-radius:var(--r-lg);background:linear-gradient(90deg,rgba(6,14,26,.88),rgba(6,14,26,.72));
   box-shadow:0 8px 28px rgba(0,0,0,.45);opacity:0;transition:opacity .3s,transform .3s;pointer-events:none}
 #tutor.on{opacity:1;transform:translate(-50%,0)}
-#tutor .tt-step{font:700 11px/1 var(--font-ui);letter-spacing:2.2px;color:var(--gold);opacity:.85;margin-bottom:8px}
+#tutor .tt-step{font:700 11px/1 var(--font-ui);letter-spacing:.04em;color:var(--gold);opacity:.85;margin-bottom:8px}
 #tutor .tt-step:empty{display:none}
 #tutor .tt-do{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px}
 #tutor .tt-do:has(.tt-keys:empty):has(.tt-task:empty):has(.tt-count:empty){display:none}
@@ -460,7 +460,7 @@ body.mando #guardcue{display:block}
 #tutor .tt-keys:empty{display:none}
 #tutor .tt-keys kbd{font-size:13px;height:28px;min-width:28px;color:var(--gold);border-color:rgba(255,210,90,.7)}
 #tutor .tt-keys span{font:700 14px/1 var(--font-ui);color:var(--ink-dim)}
-#tutor .tt-keys .then{font:600 11px/1 var(--font-ui);letter-spacing:1.5px;color:var(--ink-dim);text-transform:uppercase;margin:0 3px}
+#tutor .tt-keys .then{font:600 11px/1 var(--font-ui);letter-spacing:.04em;color:var(--ink-dim);text-transform:uppercase;margin:0 3px}
 #tutor .tt-task{font:700 19px/1.28 var(--font-ui);letter-spacing:.6px;color:var(--ink);text-shadow:0 1px 6px rgba(0,0,0,.8);flex:1;min-width:180px}
 #tutor .tt-task:empty{display:none}
 #tutor .tt-count{font:700 19px/1 var(--font-ui);letter-spacing:1.5px;color:var(--ink);margin-left:auto;padding-left:6px}
@@ -470,24 +470,24 @@ body.mando #guardcue{display:block}
 #tutor .tt-voice:has(.tt-say:empty){display:none}
 #tutor .tt-say::before{content:'\201C'}
 #tutor .tt-say::after{content:'\201D'}
-#tutor .tt-who{font:600 10.5px/1 var(--font-ui);font-style:normal;letter-spacing:1.8px;text-transform:uppercase;color:var(--gold);opacity:.75;white-space:nowrap;margin-left:8px}
+#tutor .tt-who{font:600 10.5px/1 var(--font-ui);font-style:normal;letter-spacing:.04em;text-transform:uppercase;color:var(--gold);opacity:.75;white-space:nowrap;margin-left:8px}
 #tutor .tt-who:empty{display:none}
 #tutor .tt-who::before{content:'\2014\00a0'}
 /* no task on the card (a lesson's or mission's closing words): the line is all there is, so it takes the stage */
 #tutor:has(.tt-do .tt-keys:empty):has(.tt-do .tt-task:empty):has(.tt-do .tt-count:empty) .tt-voice{margin-top:0;padding-top:0;border-top:0;font-size:16px;color:var(--ink-soft)}
-#tutor.done{border-left-color:var(--xp)}
+#tutor.done{border-color:var(--xp)}
 #tutor.done .tt-count{color:var(--xp)}
 @media (max-width:700px){ #tutor{top:10%} #tutor .tt-task,#tutor .tt-count{font-size:16px} #tutor .tt-voice{font-size:12.5px} }
 body.training #xpmeter,body.training #xphud{display:none !important}   /* nothing to buy in training */
 body.sandbox #xpmeter,body.sandbox #xphud{display:none !important}   /* the sandbox hands everything out */
 
 /* ---------- online co-op: partner name tag + connection ping ---------- */
-.partnertag{position:fixed;transform:translate(-50%,-100%);display:none;pointer-events:none;font:700 12px/1 var(--font-ui);letter-spacing:2px;
+.partnertag{position:fixed;transform:translate(-50%,-100%);display:none;pointer-events:none;font:700 12px/1 var(--font-ui);letter-spacing:.04em;
   color:var(--accent);text-shadow:0 1px 6px #000}
 .partnertag .crest{width:26px;height:26px;margin:-8px 7px -8px 0;vertical-align:middle}
 /* co-op chips (ui/coop-marks.js): a downed partner and pings, over the spot or pinned to the screen edge with an arrow */
 .coopchip{--cc:#ff8a7a;position:fixed;display:none;transform:translate(-50%,-100%);pointer-events:none;z-index:11;text-align:center;white-space:nowrap;
-  font:700 12px/1.25 var(--font-ui);letter-spacing:1.6px;color:var(--cc);text-shadow:0 1px 6px #000}
+  font:700 12px/1.25 var(--font-ui);letter-spacing:.04em;color:var(--cc);text-shadow:0 1px 6px #000}
 .coopchip .cc-dot{display:block;width:12px;height:12px;margin:0 auto 4px;background:var(--cc);transform:rotate(45deg);border:2px solid rgba(0,0,0,.6);box-shadow:0 0 12px var(--cc)}
 .coopchip .cc-t{display:block}
 .coopchip .cc-d{display:block;font-weight:600;font-size:11px;color:var(--ink-soft)}
@@ -499,15 +499,15 @@ body.sandbox #xpmeter,body.sandbox #xphud{display:none !important}   /* the sand
 .coopchip.urgent{animation:ccblink .5s steps(2) infinite}
 @keyframes ccpulse{50%{transform:scale(1.35)}}
 @keyframes ccblink{50%{opacity:.55}}
-#netping{position:fixed;top:18px;right:20px;display:none;font:600 12px/1 var(--font-ui);letter-spacing:1.5px;color:var(--ink-dim);text-shadow:0 1px 6px #000}
+#netping{position:fixed;top:18px;right:20px;display:none;font:600 12px/1 var(--font-ui);letter-spacing:.04em;color:var(--ink-dim);text-shadow:0 1px 6px #000}
 #netping.on{display:block}
 
 /* ---------- top-right: objectives checklist (training lessons, story-mission objectives) ---------- */
 #objlist{position:fixed;top:44px;right:20px;width:290px;display:none;padding:10px 14px 11px;box-sizing:border-box;pointer-events:none;z-index:12;
-  border:1px solid var(--edge);border-right:3px solid var(--gold);border-radius:var(--r-chip);background:rgba(6,16,30,.78);backdrop-filter:blur(4px);
+  border:1px solid var(--edge);border-radius:var(--r-chip);background:rgba(6,16,30,.78);backdrop-filter:blur(4px);
   box-shadow:0 4px 18px rgba(0,0,0,.45);text-shadow:0 1px 6px rgba(0,10,20,.9)}
 #objlist.on{display:block}
-#objlist .ol-h{font:700 12px/1 var(--font-ui);letter-spacing:2.4px;color:var(--gold);text-align:right;margin-bottom:6px}
+#objlist .ol-h{font:700 12px/1 var(--font-ui);letter-spacing:.04em;color:var(--gold);text-align:right;margin-bottom:6px}
 #objlist .ol-i{display:flex;justify-content:flex-end;align-items:baseline;gap:8px;margin-top:4px;text-align:right;font:600 14px/1.25 var(--font-ui);letter-spacing:.8px;color:var(--ink-dim)}
 #objlist .ol-i b{order:2;flex:none;width:14px;text-align:center;font-weight:700}
 #objlist .ol-i.now{color:var(--ink)}
@@ -517,48 +517,48 @@ body.sandbox #xpmeter,body.sandbox #xphud{display:none !important}   /* the sand
 #objlist .ol-s{margin:3px 22px 0 0;text-align:right;font:500 12px/1.35 var(--font-ui);letter-spacing:.6px;color:var(--ink-soft)}
 #objlist .ol-b{display:block;height:4px;margin-top:5px;border-radius:2px;background:rgba(255,255,255,.14);overflow:hidden}
 #objlist .ol-b i{display:block;height:100%;background:var(--gold);box-shadow:0 0 8px rgba(255,210,90,.6);transition:width .2s linear}
-#objlist .ol-n{margin-top:6px;font:600 11px/1 var(--font-ui);letter-spacing:1.8px;color:var(--ink-dim);text-align:right}
+#objlist .ol-n{margin-top:6px;font:600 11px/1 var(--font-ui);letter-spacing:.04em;color:var(--ink-dim);text-align:right}
 @media (max-width:700px){ #objlist{width:200px;top:40px} }
 
 /* ---------- the squad (allies/squad.js): a strip above the vitals, and the prompt while you're down ---------- */
 #squadhud{position:fixed;left:20px;bottom:170px;width:240px;display:flex;flex-direction:column;gap:3px;pointer-events:none;
   text-shadow:0 1px 6px rgba(0,0,0,.9)}
-#squadhud .sq-head{display:flex;justify-content:space-between;font:700 11px/1 var(--font-ui);letter-spacing:2px;color:var(--ink-dim);margin-bottom:2px}
+#squadhud .sq-head{display:flex;justify-content:space-between;font:700 11px/1 var(--font-ui);letter-spacing:.04em;color:var(--ink-dim);margin-bottom:2px}
 #squadhud .sq-ord{color:var(--accent)}
 #squadhud .sq-ord kbd{font:700 9px/1 var(--font-ui);padding:1px 4px;border:1px solid currentColor;border-radius:3px;margin-left:3px}
-#squadhud .sq-row{display:flex;align-items:center;gap:8px;font-size:11px;letter-spacing:1px;color:var(--ink-soft)}
+#squadhud .sq-row{display:flex;align-items:center;gap:8px;font-size:11px;letter-spacing:.04em;color:var(--ink-soft)}
 #squadhud .sq-n{width:84px;white-space:nowrap;overflow:hidden}
 #squadhud .sq-tag{font-weight:700;color:#ffd35a;margin-right:4px}
 #squadhud .sq-bar{flex:1;height:4px;border-radius:2px;background:rgba(255,255,255,.14);overflow:hidden}
 #squadhud .sq-bar i{display:block;height:100%;background:var(--accent);transition:width .15s linear}
 #squadhud .sq-row.down{color:#ff9a8a}
 #squadhud .sq-row.down .sq-bar i{background:#7bffae}
-#squadhud .sq-cp{display:flex;align-items:center;gap:8px;font:700 11px/1 var(--font-ui);letter-spacing:1.5px;color:#ffd35a;margin:1px 0 3px}
+#squadhud .sq-cp{display:flex;align-items:center;gap:8px;font:700 11px/1 var(--font-ui);letter-spacing:.04em;color:#ffd35a;margin:1px 0 3px}
 #squadhud .sq-cpbar{flex:1;height:5px;border-radius:2px;background:rgba(255,211,90,.16);overflow:hidden}
 #squadhud .sq-cpbar i{display:block;height:100%;background:#ffd35a;transition:width .2s linear}
 #squadhud .sq-cp .sq-ord kbd{font:700 9px/1 var(--font-ui);padding:1px 4px;border:1px solid currentColor;border-radius:3px;margin-left:3px}
-#squadhud .sq-o{width:58px;font-size:9px;letter-spacing:1.4px;color:var(--accent);white-space:nowrap}
+#squadhud .sq-o{width:58px;font-size:9px;letter-spacing:.04em;color:var(--accent);white-space:nowrap}
 #squadhud .sq-row.down .sq-o{color:#ff9a8a}
-#squadhud .sq-gr{font-size:10px;letter-spacing:1.4px;color:var(--ink-dim);margin-top:2px}
+#squadhud .sq-gr{font-size:10px;letter-spacing:.04em;color:var(--ink-dim);margin-top:2px}
 #squadhud .sq-gr.ready{color:#ffc46a}
-#squadhud .sq-rev{font-size:10px;letter-spacing:1.4px;color:var(--ink-dim);margin-top:2px}
+#squadhud .sq-rev{font-size:10px;letter-spacing:.04em;color:var(--ink-dim);margin-top:2px}
 #downed{position:fixed;left:50%;top:58%;transform:translateX(-50%);text-align:center;pointer-events:none;text-shadow:0 1px 10px rgba(0,0,0,.95)}
 #downed .dn-t{font:700 26px/1 var(--font-display);letter-spacing:4px;color:#ff8a7a}
-#downed .dn-s{font-size:13px;letter-spacing:2px;color:var(--ink-soft);margin-top:6px}
+#downed .dn-s{font-size:13px;letter-spacing:.04em;color:var(--ink-soft);margin-top:6px}
 #downed .dn-bar{width:220px;height:5px;margin:8px auto 0;border-radius:3px;background:rgba(255,255,255,.14);overflow:hidden}
 #downed .dn-bar i{display:block;height:100%;background:#7bffae;box-shadow:0 0 8px rgba(120,255,170,.6)}
 
 /* ---------- combat readout: the sandbox's live box (ui/readout-ui.js) ---------- */
 #readout{position:fixed;top:60px;right:20px;width:250px;display:none;box-sizing:border-box;padding:10px 12px 9px;pointer-events:none;z-index:12;
-  border:1px solid var(--edge);border-radius:var(--r);background:rgba(6,16,30,.62);font:600 11px/1.3 var(--font-ui);letter-spacing:1.2px;color:var(--ink-soft)}
-.ro-h{display:flex;justify-content:space-between;font-size:11px;letter-spacing:2px;color:var(--ink-dim);margin-bottom:6px}
-.ro-tot{display:flex;flex-wrap:wrap;gap:3px 12px;font-size:10.5px;letter-spacing:1.4px;color:var(--ink-dim)}
+  border:1px solid var(--edge);border-radius:var(--r);background:rgba(6,16,30,.62);font:600 11px/1.3 var(--font-ui);letter-spacing:.04em;color:var(--ink-soft)}
+.ro-h{display:flex;justify-content:space-between;font-size:11px;letter-spacing:.04em;color:var(--ink-dim);margin-bottom:6px}
+.ro-tot{display:flex;flex-wrap:wrap;gap:3px 12px;font-size:10.5px;letter-spacing:.04em;color:var(--ink-dim)}
 .ro-tot b{color:var(--ink);font-weight:700}
 .ro-bars{display:flex;flex-direction:column;gap:3px;margin-top:7px}
-.ro-bar{position:relative;display:flex;justify-content:space-between;padding:2px 6px;font-size:10.5px;letter-spacing:1.4px;overflow:hidden}
+.ro-bar{position:relative;display:flex;justify-content:space-between;padding:2px 6px;font-size:10.5px;letter-spacing:.04em;overflow:hidden}
 .ro-bar i{position:absolute;left:0;top:0;bottom:0;background:rgba(255,106,58,.28);z-index:0}
 .ro-bar span,.ro-bar b{position:relative;z-index:1;color:var(--ink)}
-.ro-none,.ro-hint{font-size:10.5px;letter-spacing:1.4px;color:var(--ink-faint)}
+.ro-none,.ro-hint{font-size:10.5px;letter-spacing:.04em;color:var(--ink-faint)}
 .ro-hint{margin-top:6px}
 
 /* ---------- CAMPAIGN COMMS (game/story.js): the voice in your ear during a chapter, as a subtitle ---------- */
@@ -566,7 +566,7 @@ body.sandbox #xpmeter,body.sandbox #xphud{display:none !important}   /* the sand
   padding:8px 16px 9px;box-sizing:border-box;text-align:center;border-radius:var(--r-lg);background:rgba(4,10,20,.62);
   box-shadow:0 6px 22px rgba(0,0,0,.35);opacity:0;transition:opacity .3s,transform .3s;pointer-events:none;z-index:4}
 #comms.on{opacity:1;transform:translate(-50%,0)}
-#comms .cm-who{font:700 13px/1 var(--font-ui);letter-spacing:2.6px;color:var(--gold);margin-bottom:5px}
+#comms .cm-who{font:700 13px/1 var(--font-ui);letter-spacing:.04em;color:var(--gold);margin-bottom:5px}
 #comms .cm-say{font:500 21px/1.35 var(--font-body);color:var(--ink);text-shadow:0 1px 6px rgba(0,0,0,.8)}
 #comms.rival .cm-who{color:#ff5a5a}
 #comms.rival .cm-say{font-style:italic}
@@ -581,7 +581,7 @@ body.sandbox #xpmeter,body.sandbox #xphud{display:none !important}   /* the sand
 /* ---------- WALK-UP LINES (game/talk.js): the TALK prompt, under the crosshair, by someone on your side in a lull ---------- */
 #talkp{position:fixed;left:50%;top:calc(50% + 46px);transform:translate(-50%,4px);display:flex;align-items:center;gap:8px;
   padding:5px 12px 5px 6px;border-radius:var(--r-lg);background:rgba(4,10,20,.6);box-shadow:0 4px 16px rgba(0,0,0,.3);
-  font:700 12px/1 var(--font-ui);letter-spacing:2.2px;color:var(--ink);opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;z-index:4;white-space:nowrap}
+  font:700 12px/1 var(--font-ui);letter-spacing:.04em;color:var(--ink);opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;z-index:4;white-space:nowrap}
 #talkp.on{opacity:1;transform:translate(-50%,0)}
 #talkp.up{top:calc(50% - 74px)}
 #talkp kbd{font:700 12px/1 var(--font-ui);min-width:22px;height:22px;padding:0 5px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;
@@ -615,7 +615,7 @@ body.pic-on #hud>:is(#xh,#reticle,#waypoint),body.pic-on #threats{opacity:0 !imp
 #cutscene.one .cs-skip{top:5vh}
 #cutscene .cs-title{position:absolute;left:6vw;bottom:calc(var(--bars,11vh) + 17vh);opacity:0;max-width:70vw}
 #cutscene .cs-title.on{animation:csRise 3.4s ease both}
-#cutscene .cs-k{font-size:13px;letter-spacing:3px;color:var(--accent,#5ad2ff)}
+#cutscene .cs-k{font-size:13px;letter-spacing:.04em;color:var(--accent,#5ad2ff)}
 #cutscene.mando .cs-k{color:#ffa040}
 #cutscene .cs-h{margin-top:6px;font:700 clamp(30px,4.6vw,56px)/1 var(--font-display,inherit);letter-spacing:4px;color:#f2f8ff;text-shadow:0 2px 24px rgba(0,0,0,.6)}
 #cutscene .cs-p{margin-top:6px;font-size:15px;letter-spacing:2.4px;color:rgba(230,240,255,.75)}
@@ -640,7 +640,7 @@ body.pic-on #hud>:is(#xh,#reticle,#waypoint),body.pic-on #threats{opacity:0 !imp
 #cutscene .cs-mark.on{opacity:.9}
 #cutscene .cs-mark i{display:block;width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;border-top:9px solid currentColor;filter:drop-shadow(0 0 4px currentColor) drop-shadow(0 1px 2px #000);animation:csMark 1.4s ease-in-out infinite}
 @keyframes csMark{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
-#cutscene .cs-skip{position:absolute;right:3vw;top:calc(var(--bars,11vh) * .5);transform:translateY(-50%);font-size:12px;letter-spacing:2px;color:rgba(230,240,255,.55)}
+#cutscene .cs-skip{position:absolute;right:3vw;top:calc(var(--bars,11vh) * .5);transform:translateY(-50%);font-size:12px;letter-spacing:.04em;color:rgba(230,240,255,.55)}
 #cutscene .cs-skip b{color:rgba(230,240,255,.85);font-weight:600}
 #cutscene .cs-ring{width:18px;height:18px;vertical-align:-5px;margin-right:8px;transform:rotate(-90deg);opacity:.75;transition:opacity .15s,transform .15s}
 #cutscene .cs-ring circle{fill:none;stroke-width:2.4}
@@ -653,13 +653,13 @@ body.pic-on #hud>:is(#xh,#reticle,#waypoint),body.pic-on #threats{opacity:0 !imp
 #cutscene .cs-line.comms .cs-who::before{content:'';display:inline-block;width:7px;height:7px;margin:0 8px 1px 0;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor;animation:csPing 1.1s ease-in-out infinite}
 #cutscene .cs-line.comms .cs-say{font-style:italic}
 /* the place under a scene on set, high on the left under the top bar */
-#cutscene .cs-where{position:absolute;left:6vw;top:calc(var(--bars,11vh) + 3vh);font-size:clamp(11px,1vw,14px);letter-spacing:3px;color:rgba(230,240,255,.8);text-shadow:0 1px 6px #000;opacity:0;border-left:2px solid var(--accent,#5ad2ff);padding-left:10px}
+#cutscene .cs-where{position:absolute;left:6vw;top:calc(var(--bars,11vh) + 3vh);font-size:clamp(11px,1vw,14px);letter-spacing:3px;color:rgba(230,240,255,.8);text-shadow:0 1px 6px #000;opacity:0}
 #cutscene.mando .cs-where{border-color:#ffa040}
 #cutscene .cs-where.on{animation:csRise 5s ease both}
 /* the objective at the end of a chapter's opening: what you are there to do */
 #cutscene .cs-goal{position:absolute;left:50%;bottom:calc(var(--bars,11vh) + 6vh);transform:translateX(-50%);width:max-content;max-width:min(900px,88vw);text-align:center;opacity:0}
 #cutscene .cs-goal.on{animation:csGoal .6s ease both}
-#cutscene .cs-gk{display:inline-block;font-size:12px;letter-spacing:4px;font-weight:700;color:#06121c;background:var(--accent,#5ad2ff);padding:3px 10px;border-radius:3px}
+#cutscene .cs-gk{display:inline-block;font-size:12px;letter-spacing:.04em;font-weight:700;color:#06121c;background:var(--accent,#5ad2ff);padding:3px 10px;border-radius:3px}
 #cutscene.mando .cs-gk{background:#ffa040}
 #cutscene .cs-gh{margin-top:10px;font:700 clamp(20px,2.4vw,34px)/1.25 var(--font-display,inherit);letter-spacing:1.5px;color:#fff;text-shadow:0 1px 3px #000,0 2px 18px rgba(0,0,0,.9)}
 @keyframes csGoal{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}
@@ -681,7 +681,7 @@ body.mission-play #objlist{width:330px;border-color:rgba(255,210,90,.5);backgrou
 @keyframes objflash{0%,30%{box-shadow:0 0 0 2px var(--gold),0 0 30px var(--gold-glow);transform:scale(1.06);transform-origin:top right}100%{box-shadow:0 4px 18px rgba(0,0,0,.45);transform:none}}
 #waveinfo .wi-w{font-size:23px}
 #waveinfo .wi-h{font-size:13.5px;color:var(--ink)}
-#waypoint{position:fixed;display:none;transform:translate(-50%,-50%);pointer-events:none;z-index:11;text-align:center;font:700 12px/1 var(--font-ui);letter-spacing:1.4px;color:var(--gold);text-shadow:0 1px 6px #000}
+#waypoint{position:fixed;display:none;transform:translate(-50%,-50%);pointer-events:none;z-index:11;text-align:center;font:700 12px/1 var(--font-ui);letter-spacing:.04em;color:var(--gold);text-shadow:0 1px 6px #000}
 #waypoint.on{display:block}
 #waypoint i{display:block;width:16px;height:16px;margin:0 auto 4px;background:var(--gold);transform:rotate(45deg);border:2px solid rgba(0,0,0,.6);box-shadow:0 0 14px var(--gold-glow);animation:wpbob 1.2s ease-in-out infinite}
 #waypoint.edge{opacity:.85}
@@ -697,15 +697,15 @@ body.mission-play #objlist{width:330px;border-color:rgba(255,210,90,.5);backgrou
   background:rgba(14,26,42,.78);border:1px solid rgba(255,255,255,.12);color:var(--ink-soft);transition:transform .08s,background .08s,border-color .08s;
   text-shadow:0 1px 4px rgba(0,0,0,.9)}
 #sqwheel .sw-o b{display:block;font:700 20px/1 var(--font-ui);color:var(--accent)}
-#sqwheel .sw-o span{display:block;margin-top:4px;font:700 11px/1.05 var(--font-ui);letter-spacing:1.2px}
-#sqwheel .sw-o em{display:block;min-height:10px;margin-top:2px;font:600 9px/1 var(--font-ui);font-style:normal;letter-spacing:1px;color:#ffc46a}
+#sqwheel .sw-o span{display:block;margin-top:4px;font:700 11px/1.05 var(--font-ui);letter-spacing:.04em}
+#sqwheel .sw-o em{display:block;min-height:10px;margin-top:2px;font:600 9px/1 var(--font-ui);font-style:normal;letter-spacing:.04em;color:#ffc46a}
 #sqwheel .sw-o.on{background:rgba(92,198,255,.28);border-color:var(--accent);color:#fff;box-shadow:0 0 18px var(--accent-glow)}
 #sqwheel .sw-o.cool{opacity:.5}
 #sqwheel .sw-c{position:absolute;left:-76px;top:-30px;width:152px;text-align:center;text-shadow:0 1px 6px rgba(0,0,0,.95)}
-#sqwheel .sw-t{font:700 14px/1 var(--font-ui);letter-spacing:2px;color:#fff}
+#sqwheel .sw-t{font:700 14px/1 var(--font-ui);letter-spacing:.04em;color:#fff}
 #sqwheel .sw-n{margin-top:5px;font:600 11px/1.25 var(--font-ui);letter-spacing:.6px;color:var(--ink-soft);min-height:28px}
 #sqwheel .sw-who{position:absolute;left:-260px;top:-262px;width:520px;display:flex;justify-content:center;gap:6px}
-#sqwheel .sw-who span{white-space:nowrap;font:700 11px/1 var(--font-ui);letter-spacing:1px;padding:6px 9px;border-radius:6px;background:rgba(6,12,22,.7);border:1px solid rgba(255,255,255,.12);color:var(--ink-dim)}
+#sqwheel .sw-who span{white-space:nowrap;font:700 11px/1 var(--font-ui);letter-spacing:.04em;padding:6px 9px;border-radius:6px;background:rgba(6,12,22,.7);border:1px solid rgba(255,255,255,.12);color:var(--ink-dim)}
 #sqwheel .sw-who span.on{background:var(--accent);color:#06121e}
 #sqwheel .sw-who span.down{color:#ff9a8a}
 #sqwheel .sw-who kbd{font:700 9px/1 var(--font-ui);margin-right:3px;opacity:.8}
@@ -714,8 +714,8 @@ body.mission-play #objlist{width:330px;border-color:rgba(255,210,90,.5);backgrou
 /* a checklist on the right (story missions, training) carries the objective, its status and its bar: the top-left run
    line would only say it again, so it steps aside (the kicker above the checklist keeps the run's name) */
 body.has-checklist #waveinfo{display:none}
-#objlist .ol-k{font:600 11px/1.2 var(--font-ui);letter-spacing:1.8px;color:var(--ink-soft);text-align:right;margin-bottom:3px}
-#objlist .ol-mut{text-align:right;margin:2px 0 4px;font:700 10px/1.6 var(--font-ui);letter-spacing:1.5px}
+#objlist .ol-k{font:600 11px/1.2 var(--font-ui);letter-spacing:.04em;color:var(--ink-soft);text-align:right;margin-bottom:3px}
+#objlist .ol-mut{text-align:right;margin:2px 0 4px;font:700 10px/1.6 var(--font-ui);letter-spacing:.04em}
 #objlist .ol-mut .wi-mut{display:inline-block;padding:0 6px;border-radius:var(--r-chip);border:1px solid currentColor;margin-left:3px}
 #objlist .ol-s.warn{color:#ff9a8a}
 /* every small HUD label gets a tight dark rim, not just a soft glow, so it holds against a white sky */
@@ -729,9 +729,8 @@ body.has-checklist #waveinfo{display:none}
 /* the mission card (#tutor.drill: a power's drill, the Chapter / Mission complete card) sits in the top-right column under the
    objectives list, out of the way of the hero and the fight. The HUD stage (ui/hud-stage.js) sets its top under the list
    each beat; 44px is only where it starts */
-#tutor.drill{left:auto;right:20px;top:44px;bottom:auto;width:330px;padding:10px 14px 11px;transform:translateX(10px);
-  border-left:1px solid var(--edge-mid);border-right:3px solid var(--gold)}
-#tutor.drill.done{border-left-color:var(--edge-mid);border-right-color:var(--xp)}
+#tutor.drill{left:auto;right:20px;top:44px;bottom:auto;width:330px;padding:10px 14px 11px;transform:translateX(10px)}
+#tutor.drill.done{border-color:var(--xp)}
 #tutor.drill.on{transform:none}
 #tutor.drill .tt-do{justify-content:flex-end;text-align:right}
 #tutor.drill .tt-task{font-size:16px;flex:0 1 auto;min-width:0}
@@ -753,11 +752,11 @@ body.stage-card #stancesyn{opacity:0 !important;transition:opacity .2s}
   border:1px solid var(--edge-mid);border-top:3px solid var(--gold);border-radius:var(--r-lg);background:rgba(6,16,30,.88);backdrop-filter:blur(6px);
   box-shadow:0 10px 34px rgba(0,0,0,.55);text-shadow:0 1px 6px rgba(0,10,20,.9);text-align:center;color:var(--ink)}
 #objview.on{opacity:1;visibility:visible;transform:translate(-50%,0);transition:opacity .12s var(--ease),transform .12s var(--ease)}
-#objview .ov-k{font:700 12px/1.2 var(--font-ui);letter-spacing:2.6px;color:var(--ink-dim)}
-#objview .ov-step{margin-top:8px;font:700 13px/1 var(--font-ui);letter-spacing:3px;color:var(--gold)}
+#objview .ov-k{font:700 12px/1.2 var(--font-ui);letter-spacing:.04em;color:var(--ink-dim)}
+#objview .ov-step{margin-top:8px;font:700 13px/1 var(--font-ui);letter-spacing:.04em;color:var(--gold)}
 #objview .ov-h{margin-top:6px;font:700 28px/1.05 var(--font-display);letter-spacing:1.4px;text-transform:uppercase}
 #objview .ov-t{margin-top:7px;font:500 16px/1.35 var(--font-body);color:var(--ink-soft)}
-#objview .ov-s{margin-top:10px;font:600 13px/1.3 var(--font-ui);letter-spacing:1.4px;color:var(--ink)}
+#objview .ov-s{margin-top:10px;font:600 13px/1.3 var(--font-ui);letter-spacing:.04em;color:var(--ink)}
 #objview .ov-s.warn{color:var(--danger)}
 #objview .ov-s em{font-style:normal;color:var(--gold)}
 #objview .ov-bar{display:block;height:5px;margin-top:6px;border-radius:3px;background:rgba(255,255,255,.14);overflow:hidden}
@@ -770,9 +769,9 @@ body.stage-card #stancesyn{opacity:0 !important;transition:opacity .2s}
 #objview .ov-i.now b{color:var(--gold)}
 #objview .ov-i.done{color:var(--xp)}
 #objview .ov-i.done b{color:var(--xp)}
-#objview .ov-p{display:flex;align-items:center;gap:10px;margin-top:14px;font:700 11px/1 var(--font-ui);letter-spacing:2px;color:var(--ink-dim)}
+#objview .ov-p{display:flex;align-items:center;gap:10px;margin-top:14px;font:700 11px/1 var(--font-ui);letter-spacing:.04em;color:var(--ink-dim)}
 #objview .ov-p .ov-bar{flex:1;margin:0;height:6px}
-#objview .ov-story{margin-top:10px;font:600 11px/1 var(--font-ui);letter-spacing:2px;color:var(--ink-dim)}
+#objview .ov-story{margin-top:10px;font:600 11px/1 var(--font-ui);letter-spacing:.04em;color:var(--ink-dim)}
 /* while it is up, the top-right list would only say it twice */
 body.objview :is(#objlist,#questline){opacity:.25}
 /* the view has turned to the objective (game/look.js): the card shrinks to what and how far, out of the way (the tracker beside it has
@@ -783,11 +782,11 @@ body.looking #objview .ov-step{margin-top:0} body.looking #objview .ov-h{font-si
 body.looking #objview .ov-s em{white-space:nowrap}
 body.looking #banner{opacity:0 !important}
 body.looking #hud>:is(#xh,#reticle,#waypoint),body.looking :is(#threats,#minimap,#objlist,#questline){opacity:0 !important}
-#objlist .ol-hold{margin-top:7px;font:600 10px/1 var(--font-ui);letter-spacing:1.8px;color:var(--ink-faint);text-align:right}
+#objlist .ol-hold{margin-top:7px;font:600 10px/1 var(--font-ui);letter-spacing:.04em;color:var(--ink-faint);text-align:right}
 @media (max-width:700px){ #objview{top:12vh;padding:12px 14px} #objview .ov-h{font-size:22px} #objview .ov-t{font-size:14px} }
 
 /* co-op skip votes (game/cutscene.js): who has asked to skip, under the skip hint */
-#cutscene .cs-vote{position:absolute;right:0;top:calc(100% + 12px);white-space:nowrap;font:700 12px/1 var(--font-ui);letter-spacing:2px;color:var(--gold);
+#cutscene .cs-vote{position:absolute;right:0;top:calc(100% + 12px);white-space:nowrap;font:700 12px/1 var(--font-ui);letter-spacing:.04em;color:var(--gold);
   padding:6px 10px;border:1px solid rgba(255,210,74,.45);border-radius:var(--r-chip);background:rgba(10,14,22,.7);display:none}
 #cutscene .cs-vote.on{display:block;animation:csVote .9s ease-in-out infinite alternate}
 #cutscene .cs-vote span{color:var(--ink);margin-left:2px}
@@ -806,7 +805,7 @@ body.killcam :is(#cxnote,#banner){opacity:0!important;transition:none!important}
   backdrop-filter:saturate(.55);-webkit-backdrop-filter:saturate(.55);
   -webkit-mask-image:radial-gradient(ellipse at center, transparent 38%, #000 80%);mask-image:radial-gradient(ellipse at center, transparent 38%, #000 80%)}
 #coverchip{position:fixed;left:50%;top:calc(50% + 46px);transform:translateX(-50%);pointer-events:none;z-index:6;opacity:0;
-  transition:opacity .15s;font:700 11px/1 var(--font-display, sans-serif);letter-spacing:.18em;color:#bfe8ff;
+  transition:opacity .15s;font:700 11px/1 var(--font-display, sans-serif);letter-spacing:.04em;color:#bfe8ff;
   padding:4px 9px 4px 24px;border:1px solid rgba(120,200,255,.45);border-radius:3px;background:rgba(10,20,30,.45);
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1 2 3.5v4C2 11 4.6 14 8 15c3.4-1 6-4 6-7.5v-4z' fill='none' stroke='%23bfe8ff' stroke-width='1.6'/%3E%3C/svg%3E");
   background-repeat:no-repeat;background-size:12px 12px;background-position:7px 50%}
@@ -820,14 +819,14 @@ body.killcam :is(#cxnote,#banner){opacity:0!important;transition:none!important}
 #compass::before{content:'';position:absolute;left:0;right:0;top:0;height:19px;border-radius:3px;background:linear-gradient(180deg,rgba(4,10,20,.55),rgba(4,10,20,.32));border-bottom:1px solid rgba(220,235,255,.28)}
 #compass .cp-tape{position:absolute;left:0;top:0;height:16px;width:480%;will-change:transform}
 #compass .cp-t{position:absolute;top:12px;width:1px;height:6px;margin-left:-.5px;background:rgba(220,235,255,.5)}
-#compass .cp-l{position:absolute;top:2px;transform:translateX(-50%);font:700 14px/1 var(--font-ui);letter-spacing:1px;color:rgba(236,244,255,.88);text-shadow:0 1px 3px rgba(0,0,0,.95)}
+#compass .cp-l{position:absolute;top:2px;transform:translateX(-50%);font:700 14px/1 var(--font-ui);letter-spacing:.04em;color:rgba(236,244,255,.88);text-shadow:0 1px 3px rgba(0,0,0,.95)}
 #compass .cp-l.mid{top:4px;font-size:10.5px;color:rgba(220,235,255,.6)}
 #compass .cp-l.n{color:rgba(255,214,110,.92)}
 #compass .cp-mid{position:absolute;left:50%;top:15px;width:0;height:0;margin-left:-4px;border:4px solid transparent;border-bottom:5px solid rgba(255,255,255,.7);border-top:0}
 #compass .cp-marks{position:absolute;inset:0}
 #compass .cp-m{position:absolute;top:16px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;--mc:#ffd24a}
 #compass .cp-g{display:block;width:7px;height:7px;transform:rotate(45deg);background:var(--mc);box-shadow:0 0 6px var(--mc),0 0 1px #000}
-#compass .cp-n{margin-top:3px;font:700 9.5px/1 var(--font-ui);letter-spacing:1px;color:rgba(255,232,170,.9);white-space:nowrap;text-shadow:0 1px 3px #000}
+#compass .cp-n{margin-top:3px;font:700 9.5px/1 var(--font-ui);letter-spacing:.04em;color:rgba(255,232,170,.9);white-space:nowrap;text-shadow:0 1px 3px #000}
 #compass .cp-n:empty{display:none}
 #compass .cp-m.obj .cp-g{width:9px;height:9px}
 #compass .cp-m.part{opacity:.5}
@@ -854,7 +853,7 @@ body.compass-on #bosswrap{top:48px}
 /* ---------- TEAM-UP (game/teamup.js): the prompt at the foot of the screen, clear of the hero, when a partner (or an ally) is close and the setup is right ---------- */
 #teamupp{position:fixed;left:50%;bottom:62px;transform:translate(-50%,4px);display:flex;align-items:center;gap:8px;
   padding:6px 14px 6px 6px;border-radius:var(--r-lg);background:rgba(4,10,20,.72);box-shadow:0 4px 16px rgba(0,0,0,.35);border:1px solid rgba(255,210,90,.25);
-  font:700 13px/1 var(--font-ui);letter-spacing:2.2px;color:var(--ink);opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;z-index:4;white-space:nowrap}
+  font:700 13px/1 var(--font-ui);letter-spacing:.04em;color:var(--ink);opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;z-index:4;white-space:nowrap}
 #teamupp.on{opacity:1;transform:translate(-50%,0)}
 #teamupp.go{border-color:rgba(255,210,90,.6);animation:teamupPop .28s cubic-bezier(.2,1.6,.4,1)}
 #teamupp kbd{font:700 13px/1 var(--font-ui);min-width:24px;height:24px;padding:0 5px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;

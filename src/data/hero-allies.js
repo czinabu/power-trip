@@ -58,6 +58,17 @@ export const HERO_LOOKS = {
   ARC: { trooper: { legion: 'blue' } },
 };
 
+/* THE GUARDIANS: Jedi the mission itself walks across the field, who fight from where it has them (allies/guardian.js).
+   see: how far off (m) they turn to a foe · reach: the blade's · dmg, every: a cut's, and the s between two (a def can have
+   its own: both are worn out or wounded, so they cut slower than a squadmate; the mission is still yours to win) */
+export const GUARDIAN = { see: 10, reach: 2.4, dmg: 24, every: [1.5, 2.1] };
+export const GUARDIANS = {
+  // freed of his chains, walking out behind the last of the children (data/missions.js `chains`)
+  'MASTER VAEL': { name: 'MASTER VAEL', hero: 'jedi', cast: 'MASTER VAEL', stance: 'soresu', blade: 0x4a86ff, eye: 0x4a86ff },
+  // the night of the Order (data/missions.js `order66`): the same face and clothes as in the scenes
+  'GENERAL KAST': { name: 'GENERAL KAST', hero: 'jedi', cast: 'GENERAL KAST', stance: 'makashi', eye: 0x5ad2ff, blade: 0x5ad2ff, dmg: 20, every: [1.9, 2.6] },
+};
+
 // the BATTLE SIMULATOR's hero-class allies (data/battlesim.js BATTLE_SIM.allies), by its id, for every hero
 export const HERO_ALLY_DEFS = {
   'hero-jedi':    { name: 'JEDI KNIGHT', role: 'jedi', hero: 'jedi', look: 'KNIGHT', stance: 'soresu', model: 'acolyte', color: 0xd2c4a2, eye: 0x4a86ff, cloth: 0x4a3a2a },

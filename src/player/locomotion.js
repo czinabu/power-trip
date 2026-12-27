@@ -248,9 +248,9 @@ function fallAndLand(dt, pp){
   // A plain Jedi jump falls HARDER than it rose (no hang at the apex) and a wall-run barely loses height.
   const jediFall = (!isGunner() || isTrooper()) && !player.gliding && player.vy < 0;   // (the trooper falls like a man with a pack of gear: data/trooper.js jump)
   const gMul = player.hovering || (player.airCut && player.airCut.phase !== 'fall') ? 0 :   // (the aerial cut flies its own line: jedi/aerial.js)
-               player.wallRun ? MOVE.wallRunGravity : player.gliding ? leapGravity(JEDI_FORCE.riseGravity) : jediFall ? (isTrooper() ? TROOPER.jump.fall : MOVE.fallGravity) : 1;
+               player.wallRun ? MOVE.wallRunGravity : player.gliding ? leapGravity() : jediFall ? (isTrooper() ? TROOPER.jump.fall : MOVE.fallGravity) : 1;
   player.vy -= CFG.player.gravity * gMul * (shared.gravMul ?? 1) * dt;   // (gravMul: a ship losing its gravity, game/twists/nograv.js)
-  if (player.gliding && player.vy < -JEDI_FORCE.glideFall) player.vy = -JEDI_FORCE.glideFall;   // graceful (not floaty) descent
+  if (player.gliding && player.vy < -JEDI_FORCE.glideFall) player.vy = -JEDI_FORCE.glideFall;   // the glide: slower than a fall, but he has weight
   if (player.vy < -MOVE.maxFall) player.vy = -MOVE.maxFall;
   pp.y += player.vy * dt;
   // resolve solid obstacles horizontally + find the surface underfoot (floor or a platform top)
@@ -283,7 +283,7 @@ function fallAndLand(dt, pp){
       const lp = pp.clone().setY(support + 0.15);
       burst(lp, 0xb9c2cc, Math.round(4 + dustAmt*16), 4 + dustAmt*8, 2, 0.85);
       if (isGunner()) burst(lp, 0x9ad8ff, Math.round(2 + dustAmt*5), 3 + dustAmt*4, -2, 0.7);   // jetpack exhaust wash
-      S.land(dustAmt);   // a low thud, deeper the harder you land
+      S.land(player.leap ? Math.max(dustAmt, 0.35) : dustAmt);   // a low thud, deeper the harder you land (off a Force leap, always one you hear)
       if (impact > 13){
         const hard = clamp((impact - 13) / 16, 0, 1);
         spawnGroundShock(lp, isGunner() ? 0x9ad8ff : 0xbfe8ff, 2.6 + hard*4, 0.34, 0.45 + hard*0.4);

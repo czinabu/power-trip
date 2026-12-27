@@ -9,7 +9,7 @@ const CONTROLS = {
       ['W A S D', 'Move'],
       ['MOUSE', 'Look'],
       ['SPACE', 'Jump', 'Tap again in the air to double-jump'],
-      ['HOLD SPACE', 'Force Jump', 'A high leap on the Force that hangs at the top, then a slow glide down · spends Force'],
+      ['HOLD SPACE', 'Force Jump', 'A high leap on the Force that hangs at the top, then a glide down · spends Force'],
       ['SHIFT', 'Roll / dash', 'In a fight, SHIFT on the ground is a quick roll any way you press: it costs some stamina (each form spends its own share), with a moment of invulnerability, shorter each time if you roll over and over · each form dodges its own way (see its card) · tap it again mid-roll (or press it in the air) to Force dash, which spends a charge (the pips on the slot) and some Force · out of a fight it just dashes, free, but a blow still lands · roll or dash just as a blow lands for a perfect dodge'],
       ['Q', 'Run / walk', 'Switches between run (the default; forward sprints) and walk; the sprint turns wide, and in a fight it burns stamina (it gives out before your guard does), the walk is a brisk, menacing pace, fights included'],
       ['ALT', 'Strafe', 'Keeps you facing the crosshair while you move: sidestep, backpedal and circle a foe without turning your back · no sprint while strafing · Settings · STRAFE: TOGGLE (the default) turns it on with one press and off with the next, HOLD strafes only while ALT is held · comes on by itself in a one on one (Settings · DUEL STRAFE)'],

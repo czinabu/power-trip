@@ -62,7 +62,7 @@ const checks = await page.evaluate(() => {
   key(' ', true); const land = step(260, i => { top = Math.max(top, pos().y - y0); const d = camera.position.y - pos().y - lens0; low = Math.min(low, d); high = Math.max(high, d); return i > 20 && p.grounded; }); key(' ', false);
   const tier = p.up.fjTier || 0;
   ok('it goes as high as it did, to a hand', tier === 2 && Math.abs(top - 5.67) < 0.2, { top: r2(top), tier });
-  ok('and comes down in good time', land > 90 && land < 190, { s: r2(land / 60) });
+  ok('and comes down in good time', land > 90 && land < 125, { s: r2(land / 60) });
   ok('the lens is left low on the climb and rises over him at the top', low < -0.8 && high > 0.3, { low: r2(low), high: r2(high) });
   step(90); ok('and comes home', Math.abs(camera.position.y - pos().y - lens0) < 0.1 && !p.leap, { off: r2(camera.position.y - pos().y - lens0) });
   at(); key(' ', true); step(4); key(' ', false); step(3); ok('a tap is a plain jump', !p.leap && !p.grounded, {}); step(80);

@@ -222,8 +222,8 @@ export const BESKAR_PARRY = { window: 0.2, lock: 0.4, dmg: 2.4, min: 34, speed: 
 export const BESKAR_GUARD = { bolts: 0.34, blows: 0.1, bolt: 5, blow: 5, saber: 2, push: 2, back: 0.5, low: 0.2 };
 // JEDI aerial Force-control — only kicks in when you HOLD space (a tap is just a normal jump). The TAKEOFF
 // costs the bulk of the Force up front, then a slow drain while held; it arcs to an apex under gentled gravity
-// then a graceful (not floaty) glide-down. Power LEVELS UP automatically (player.up.fjTier), like the jetpack.
-export const JEDI_FORCE = { soarAccel: 20, soarMax: 11.5, riseGravity: 0.72, glideFall: 4.2 };
+// then a glide down with some weight in it: full gravity until he falls at glideFall m/s, and held there. Power LEVELS UP automatically (player.up.fjTier), like the jetpack.
+export const JEDI_FORCE = { soarAccel: 20, soarMax: 11.5, riseGravity: 0.72, dropGravity: 1, glideFall: 6.2 };
 /* A leap is paid for by what it lifts: `fullLift` m/s or more on top of the climb he already has is the whole cost, less
    is a share of it, and held on out of a double jump that already climbs as fast costs nothing to start.
    `explore`: outside a fight leaps, double jumps and wall kicks cost this share, so getting about a map leaves a Force to

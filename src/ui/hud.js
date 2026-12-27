@@ -303,7 +303,7 @@ export function updateHud(){
     if (q) setHtml($('waveinfo'), '<span class="wi-l">' + q.kicker + '</span><span class="wi-w">' + q.title + '</span><span class="wi-h">' + q.status + '</span>');
     else setHtml($('waveinfo'), '<span class="wi-l">OPEN ZONE · ' + Z.place + '</span><span class="wi-w">' + (d ? d.name : Z.name) + '</span>' +
       '<span class="wi-h">WAYSTONES ' + stonesTouched().length + ' / ' + Z.waystones.length + ' · F AT A WAYSTONE TO TRAVEL</span>');
-  } else if (G.mission){
+  } else if (G.mission || G.hub && shared.lesson){   // (a lesson for Tavi on the temple's mat: game/lesson.js)
     const o = objectiveHud();
     if (o) setHtml($('waveinfo'), '<span class="wi-l">' + o.kicker + '</span><span class="wi-w">' + o.title + '</span>' +
       '<span class="wi-h' + (o.warn ? ' warn' : '') + '">' + o.status + '</span>' +

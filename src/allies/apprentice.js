@@ -44,13 +44,17 @@ import { payOpened } from '../game/payoff.js';
 import { upToast } from '../game/upgrades.js';
 import { net, connected } from '../net/session.js';
 import { setPadawan } from './padawan-duel.js';
+import { updateLessons, restLessons, readyForTrial, canLearn, knows } from './tavi-lessons.js';
+import { TAVI_DAYS } from '../data/tavi-scenes.js';
+import { TRIAL_ID } from '../data/tavi-trial.js';
+import { playingTavi } from '../game/tavi-trial.js';
 import { padawanForm, padawanForms, choosePadawanForm, resetPadawanForm, padawanFormNow } from './padawan-forms.js';
 
 const HEROES = ['jedi', 'mando', 'trooper'];
 // this level's apprentice: due (coming, not yet here), ally (the squadmate), second (the trooper's, found in the squad),
 // fought (they stood beside you this level: your rank XP pays them a share), the spotter's mark and the powers' clock
 const A = { due: false, ally: null, second: null, secondDue: false, fought: false, spot: null, spotT: 2, spotTag: null, powT: 3,
-            saidDown: false, dirty: false, saveT: 0, checkT: 0, fig: null, figKey: '' };
+            saidDown: false, dirty: false, saveT: 0, checkT: 0, fig: null, figKey: '', lent: false };
 
 export const apprenticeDef = (hero = G.hero) => APPRENTICES[hero] || null;
 const coop = () => net.status === 'connected' || connected() || !!G.coopGuest;
@@ -80,14 +84,45 @@ export function stageEarned(hero = G.hero){
   const D = apprenticeDef(hero), st = apprenticeOf(hero);
   let s = 0;
   while (s + 1 < D.stages.length && st.xp >= D.stages[s + 1].xp) s++;
-  return Math.max(0, Math.min(s, stageCap(hero)));
+  s = Math.max(0, Math.min(s, stageCap(hero)));
+  if (hero === 'jedi' && s === KNIGHT && !(st.stage >= KNIGHT) && !days(st).knight) s = KNIGHT - 1;   // (a Knight is made on the mat, after the trial)
+  return s;
 }
+/* THE DAYS (data/tavi-scenes.js): the braid, the blade and the knighting are scenes you play at Tavi's post, and they look the way each
+   leaves them from then on. A Tavi taken on before there were any (no `grown`) keeps the look they had, and the days still wait to be seen */
+const KNIGHT = 3, DAY_STAGE = { braid: 1, blade: 2, knight: 3 };
+const days = (st) => st.days ||= {};
+export const trialWon = () => sideWon(TRIAL_ID, 'jedi');
+function lookStage(hero){
+  const st = apprenticeOf(hero), s = st.stage || 0;
+  if (hero !== 'jedi' || !st.grown) return s;
+  const d = days(st); return Math.min(s, !d.braid ? 0 : !d.blade ? 1 : !d.knight ? 2 : 3);
+}
+const lookOf = (hero) => { const S = apprenticeDef(hero).stages; return S[Math.min(A.wear ?? lookStage(hero), S.length - 1)]; };
+// the day waiting at the post, if one is ('take' · 'braid' · 'blade' · 'knight'), or null
+export function dayDue(){
+  const st = apprenticeOf('jedi'); if (G.hero !== 'jedi' || !apprenticeTaken('jedi')) return null;
+  const d = days(st), s = st.stage || 0;
+  if (st.grown && !d.take) return 'take';
+  for (const k of ['braid', 'blade']) if (!d[k] && s >= DAY_STAGE[k]) return k;
+  return !d.knight && trialWon() && (s >= KNIGHT || trialState() === 'won') ? 'knight' : null;
+}
+export function dayDone(id){ const st = apprenticeOf('jedi'); days(st)[id] = 1; saveProfile(); if (id === 'knight') settleStage('jedi', false); }
+// where the trial stands: null (not yet grown enough) · 'lessons' (they need three) · 'ready' · 'won'
+export function trialState(){
+  const st = apprenticeOf('jedi'), D = APPRENTICES.jedi; if (!apprenticeTaken('jedi')) return null;
+  if (trialWon()) return 'won';
+  if (!(st.stage >= KNIGHT) && (st.xp < D.stages[KNIGHT].xp || stageCap('jedi') < KNIGHT)) return null;
+  return readyForTrial() ? 'ready' : 'lessons';
+}
+export const padawanBlade = () => { const l = leanOf('jedi'), B = APPRENTICES.jedi.blade; return l === 'light' ? B.light : l === 'dark' ? B.dark : B.mid; };
 export const apprenticeStage = (hero = G.hero) => apprenticeDef(hero).stages[Math.min(apprenticeOf(hero).stage || 0, apprenticeDef(hero).stages.length - 1)];
 // what holds the next stage back: { xp, need, rank } (rank: true when it's your rank that waits, not their XP), or null at the top
 export function nextStageNeeds(hero = G.hero){
   const D = apprenticeDef(hero), st = apprenticeOf(hero), n = (st.stage || 0) + 1;
   if (n >= D.stages.length) return null;
-  return { nm: D.stages[n].nm, xp: st.xp, need: D.stages[n].xp, rank: st.xp >= D.stages[n].xp && stageCap(hero) < n };
+  const trial = hero === 'jedi' && n === KNIGHT ? trialState() : null;
+  return { nm: D.stages[n].nm, trial, xp: st.xp, need: D.stages[n].xp, rank: st.xp >= D.stages[n].xp && stageCap(hero) < n };
 }
 
 // THE WAY TO ONE, step by step, ticked off as it's done: [{ ok, t, d, go }] (d: a word on where or why; go: 'campaign' or a
@@ -115,6 +150,7 @@ export function takeApprentice(hero = G.hero, who = null){
     if (st.who && st.who !== who){ st.xp = 0; st.stage = 0; }   // (a new second starts at the first stripe)
     st.who = who;
   }
+  if (hero === 'jedi' && !st.taken) st.grown = 1;
   st.taken = 1; st.home = 0;
   saveProfile();
   return true;
@@ -145,13 +181,13 @@ export const apprenticeForms = (hero = G.hero) => hero === 'jedi' ? padawanForms
 
 // the look and numbers they fight in at this stage
 function bladeOf(hero){
-  const D = APPRENTICES.jedi, stg = apprenticeStage(hero);
+  const D = APPRENTICES.jedi, stg = lookOf(hero);
   if (!stg.look.own) return D.blade.training;
   const lean = leanOf(hero);
   return lean === 'light' ? D.blade.light : lean === 'dark' ? D.blade.dark : D.blade.mid;
 }
 function defFor(hero){
-  const D = apprenticeDef(hero), stg = apprenticeStage(hero);
+  const D = apprenticeDef(hero), stg = lookOf(hero);
   // (hero: a hero-class squadmate, the hero's own model and moves at the stage's size: data/hero-allies.js. The Padawan
   // fights in a form of their own choosing, the foundling with the carbine)
   if (hero === 'jedi') return { name: D.name, role: 'jedi', hero: 'jedi', stance: padawanForm(), blade: bladeOf(hero), heroScale: stg.look.scale, model: D.model, weapon: D.weapon, look: stg.look.look, color: D.color, eye: bladeOf(hero), cloth: D.cloth, scale: stg.look.scale, apprentice: true };
@@ -185,14 +221,14 @@ function prologue(){
 }
 function comes(opts){
   const hero = G.hero;
-  if (!HEROES.includes(hero) || coop() || (opts && (opts.hub || opts.coopGuest)) || G.hub || G.training) return false;
+  if (!HEROES.includes(hero) || coop() || (opts && (opts.hub || opts.coopGuest)) || G.hub || G.training || (G.mission && opts && opts.level && opts.level.as)) return false;
   if (!apprenticeTaken(hero) || apprenticeOf(hero).home) return false;
   if (hero === 'trooper' && !apprenticeOf(hero).who) return false;
-  return !prologue();
+  return !prologue() && !playingTavi();
 }
 // a level is starting (game/flow.js startLevel, after the old squad is cleared)
 export function planApprentice(opts){
-  A.ally = null; setPadawan(null); resetPadawanForm(); A.second = null; A.fought = false; A.saidDown = false;
+  A.ally = null; restLessons(); setPadawan(null); resetPadawanForm(); A.second = null; A.fought = false; A.saidDown = false;
   A.spot = null; A.spotT = 2; A.powT = 3;
   if (A.spotTag) A.spotTag.visible = false;
   setSquadRally(1); setExtraRevives(0);
@@ -402,8 +438,10 @@ function figDef(hero){
 }
 function dropFig(){ if (A.fig){ scene.remove(A.fig.group); if (A.fig.S) dropStandIn(A.fig.S); A.fig = null; } A.figKey = ''; }
 function updateFig(dt){
+  if (A.lent && A.fig && A.fig.group.parent && G.hub && G.mode === 'play') return;   // (somebody else has them for now: lendFigure)
+  A.lent = false; A.wear = null;
   const P = postHere(), hero = G.hero;
-  const key = P ? [G.hubId, G.hubWing, hero, apprenticeOf(hero).stage, apprenticeOf(hero).who, bladeKey(hero), shared.arenaHalf].join(':') : '';
+  const key = P ? [G.hubId, G.hubWing, hero, lookStage(hero), apprenticeOf(hero).who, bladeKey(hero), shared.arenaHalf].join(':') : '';
   if (key !== A.figKey || (A.fig && !A.fig.group.parent)){
     dropFig();
     if (!P) return;
@@ -418,6 +456,21 @@ function updateFig(dt){
   }
   if (A.fig){ const g = A.fig.group; if (A.fig.S) poseHeroIdle(A.fig.S, dt); else { updateLegs(A.fig, g, dt, 'ground'); updateUpper(A.fig, g, dt, null); } }
 }
+/* THE ONE AT THE POST, LENT to a lesson or a scene on the mat (game/lesson.js, game/tavi-scenes.js), which moves them until it gives them
+   back. stage: in the look of that one, whatever they look like today, with one blade and as tall as at stage `tall` */
+export function lendFigure(stage = null, tall = stage){
+  if (!postHere() || G.hero !== 'jedi') return null;
+  if (stage != null || !A.fig){
+    const at = A.fig && A.fig.group.position.clone(), yaw = A.fig && A.fig.group.rotation.y;
+    A.lent = false; dropFig(); A.wear = stage; const d = { ...defFor('jedi') }; if (stage != null){ d.stance = 'niman'; d.heroScale = APPRENTICES.jedi.stages[tall].look.scale; }
+    const S = buildHeroAlly(d), g = S.group;
+    if (at){ g.position.copy(at); g.rotation.y = yaw; } scene.add(g);
+    A.fig = { group: g, S, t: { model: d.model, color: d.color, eye: d.eye, cloth: d.cloth, scale: d.scale || 1, weapon: d.weapon, look: d.look } };
+  }
+  A.lent = true; const r = A.fig.group.userData.friendRing; if (r) r.visible = false;
+  return A.fig;
+}
+export function returnFigure(){ if (!A.lent) return; A.lent = false; A.wear = null; dropFig(); }
 const bladeKey = (hero) => hero === 'jedi' ? bladeOf(hero) : 0;
 // the hub's station for the apprentice (ui/hub-ui.js opens it): one per hub, at the post, for the hero whose home it is.
 // Before they've come to you it says how to get there, and keeps their name to itself
@@ -464,6 +517,7 @@ export function updateApprentice(dt){
     if (a) promote(a);
   }
   setPadawan(G.hero === 'jedi' && A.ally && !A.ally.net ? A.ally : null);   // (in on your duels: allies/padawan-duel.js)
+  updateLessons(G.hero === 'jedi' && A.ally && !A.ally.net ? A.ally : null);   // (what you taught them: allies/tavi-lessons.js)
   if (G.paused) return;
   if (A.ally && standing(A.ally) && !A.ally.net){
     if (G.hero === 'jedi') padawan(A.ally, dt);

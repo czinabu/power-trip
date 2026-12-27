@@ -111,8 +111,9 @@ A hub's stations, the galaxy map, the helm, a zone's waystones and the duel ring
 - **One frame, nothing framed inside it.** A row is an icon and a name. Related rows stand together under a short heading.
 - **What a row is for is said once**, in the line at the panel's foot, for the row pointed at. A touch screen shows it under each name.
 - **A station that leads to one page opens that page.** No list of one (`ONE_PAGE` in `ui/hub-ui.js`).
-- **The map is a floor plan** (`ui/hub-map.js`): a tile for each room, placed by where its doors lead, with an `icon` for what is in it.
-  The filled tile and arrow are you. A new room in `data/hub.js` finds its own place on it.
+- **The map is the place itself** (`ui/hub-map.js`): each room photographed from straight above with its roof off
+  (`src/assets/hub/`), to scale, joined at its doors, with you where you stand. After changing a room or adding one (it needs an
+  entry in `data/hub.js`), run `npm run build && node tools/shots/hub-plans.mjs`. A room with no picture shows as a plain floor.
 - `node tools/shots/hub-panels.mjs [outDir] [heroes]` takes a picture of every one (`PHONE=1` sideways, `PHONE=up` upright).
 
 ![The temple map before and after](screenshots/hub-map-before-after.jpg)

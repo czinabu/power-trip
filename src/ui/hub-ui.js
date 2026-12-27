@@ -11,7 +11,7 @@ import { audioInit, S } from '../audio/sfx.js';
 import { setStationOpener, goWing, hubWing, curHub, runLabel } from '../game/hub.js';
 import { hubLaunch, hubLaunchZone, hubToMenu, hubOpenPanel, survivalUnlocked, joinHostRun, goTemple, setHubPanelCloser, overlay } from './menus.js';
 import { sandboxUnlocked } from '../game/sandbox.js';
-import { canResume } from '../game/saves.js';
+import { canResume } from '../game/saved-runs.js';
 import { gateOpen } from '../game/gate.js';
 import { RAIDS, MODS, raidMods, raidIdFor, today, nextRotationIn, raidsOpen } from '../data/raids.js';
 import { benchOf } from '../data/hero-benches.js';

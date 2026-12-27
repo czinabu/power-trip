@@ -86,18 +86,19 @@ function flingPlate(group, at, dir){
   m.castShadow = true;
   m.position.copy(at);
   m.scale.setScalar(group.scale.x * (u.legScale || 1));
-  scene.add(m);
   const d = dir ? _dir.set(dir.x, 0, dir.z) : _dir.set(rand(-1, 1), 0, rand(-1, 1));
   if (d.lengthSq() < 1e-4) d.set(1, 0, 0);
   d.normalize();
   const v = new THREE.Vector3(d.x * rand(3, 5.5) + rand(-1, 1), rand(3, 5.5), d.z * rand(3, 5.5) + rand(-1, 1));
-  plates.push({ o: m, v, spin: new THREE.Vector3(rand(-14, 14), rand(-10, 10), rand(-14, 14)), t: 0, rest: false, floor: group.position.y + 0.02 });   // (lands at the unit's feet)
+  throwPiece(m, v, new THREE.Vector3(rand(-14, 14), rand(-10, 10), rand(-14, 14)), group.position.y + 0.02);   // (lands at the unit's feet)
   burst(at, 0x9aa3ad, 4, 5, 4, 0.5);
 }
 
 
 // the torn plates in flight, then lying on the floor a while (stepped with the severed limbs: enemies/scars.js)
 const plates = [];
+// a loose piece `o` takes flight (a torn plate, half a cut shield): it lands on `floor`, lies there, then sinks. done: its own clean-up
+export function throwPiece(o, v, spin, floor, done){ scene.add(o); plates.push({ o, v, spin, t: 0, rest: false, floor, done }); }
 const HOLD = 6, SINK = 1.2;
 export function updatePlates(dt){
   for (let i = plates.length - 1; i >= 0; i--){
@@ -115,7 +116,7 @@ export function updatePlates(dt){
       }
     }
     if (P.t > HOLD) o.position.y -= dt * 0.1 / SINK;
-    if (P.t > HOLD + SINK){ scene.remove(o); plates.splice(i, 1); }
+    if (P.t > HOLD + SINK){ scene.remove(o); if (P.done) P.done(); plates.splice(i, 1); }
   }
 }
-export function clearPlates(){ for (const P of plates) scene.remove(P.o); plates.length = 0; }
+export function clearPlates(){ for (const P of plates){ scene.remove(P.o); if (P.done) P.done(); } plates.length = 0; }

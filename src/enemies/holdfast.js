@@ -1,6 +1,7 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
-/* HOLDING FAST (numbers: data/duel.js HOLDFAST) — the big plain foes ask for more than light cuts. A SENTINEL's shield
-   stops a light cut from the front dead (the blade bounces: player/jedi/combat.js), and a BRUTE that has been rocked by
+/* HOLDING FAST (numbers: data/duel.js HOLDFAST) — the big plain foes ask for more than light cuts. A SENTINEL behind its
+   shield isn't moved by a light cut from the front: the blade carves through the plate and carries on, never bounces
+   (player/jedi/combat.js, enemies/shield-cuts.js), but its swing still comes. And a BRUTE that has been rocked by
    a couple of light cuts stops flinching and swings through them (enemies/damage.js). A finisher, a heavy, a riposte,
    any Djem So cut, a flank, a kick or a power works on both as ever. Only ONE foe in the fight does this at a time, so
    a crowd of them never turns into a wall. */
@@ -18,12 +19,16 @@ function mine(e){
   cur = e; until = G.gt + HOLDFAST.keep;
   return true;
 }
-// a light cut on a shield from its front (px, pz: where the hero stands): does the shield stop the blade?
-export function shieldStops(e, px, pz){
+// is it behind its shield, seen from (px, pz)?
+export function shieldFaces(e, px, pz){
+  const dx = px - e.group.position.x, dz = pz - e.group.position.z, a = e.group.rotation.y;
+  return (Math.sin(a) * dx + Math.cos(a) * dz) / (Math.hypot(dx, dz) || 1) > 0.3;
+}
+// a light cut on a shield from its front (px, pz: where the hero stands): does the bearer stand its ground behind it?
+export function shieldHolds(e, px, pz){
   const up = e.net ? !!e.shieldUp : !!(e.t.shield && !e.shieldBroken);
   if (!up || e.dead || e.converted || e.state === 'stagger' || e.state === 'knockdown' || e.state === 'getup' || e.state === 'stasis') return false;
-  const dx = px - e.group.position.x, dz = pz - e.group.position.z, a = e.group.rotation.y;
-  if ((Math.sin(a) * dx + Math.cos(a) * dz) / (Math.hypot(dx, dz) || 1) <= 0.3) return false;
+  if (!shieldFaces(e, px, pz)) return false;
   e.shieldAt = G.gt;   // (it sets itself behind the shield: enemies/ready.js)
   return mine(e);
 }

@@ -39,7 +39,7 @@ export const ENEMY_TYPES = {
   // it out of the sky outright, whatever its health.
   flyer:   { hp: 46,  speed: 7.6, dmg: 10, range: 17,  windup: 0.66, recover: 1.05,
              scale: 0.96, color: 0x55708e, eye: 0x66ccff, model: 'jet', ranged: true, boltSpeed: 25, fly: true, blastKnock: 28, score: 2 },
-  // SENTINEL — a riot-shield trooper. Its deflector eats FRONTAL chip damage; you must FLANK it, or break its
+  // SENTINEL — a riot-shield trooper. Its shield eats FRONTAL damage (a saber carves through it, a gash a cut); you must FLANK it, or break its
   // guard with a finisher / Djem-So heavy / a RIPOSTE. Slow, durable, anchors a line. Shield shatters, then it's open.
   phalanx: { hp: 95,  speed: 4.8, dmg: 16, range: 2.9, windup: 0.6,  recover: 0.72, swing: 0.18,
              scale: 1.14, color: 0x44546e, eye: 0x8fe0ff, model: 'riot', cloth: 0x5a5040, ranged: false, weapon: 'sword', shield: true, shieldHp: 70, score: 3 },

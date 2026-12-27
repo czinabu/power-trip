@@ -422,7 +422,7 @@ function flyThrown(sp, dt){
       // a skilled blade standing ready bats it home (past it, coming back at its unguarded back, it lands)
       const back = sp.returning ? -1 : 1;
       if (batsThrow(e, back > 0 ? sp.dir.x : pp.x - sp.mesh.position.x, back > 0 ? sp.dir.z : pp.z - sp.mesh.position.z)){ sp.returning = true; sp.held = false; continue; }
-      damageEnemy(e, A.dmg, sp.dir.clone(), sp.held ? A.shove : 12);   // (held: not knocked out of the ring it is about to be drawn into)
+      damageEnemy(e, A.dmg, sp.dir.clone(), sp.held ? A.shove : 12, false, false, { gash: true, at: sp.mesh.position });   // (gash: it goes through a sentinel's shield; held: not knocked out of the ring it is about to be drawn into)
     }
   }
   const bp = shared.boss && shared.boss.group.position, my = sp.mesh.position.y;

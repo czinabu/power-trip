@@ -196,6 +196,7 @@ export function damageEnemy(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
       const guardBreak = !!isFinisher || (!away && ((!isGunner() && G.stance === 'djemso') || !!(player.swing && (player.swing.riposte || player.swing.heavy))));
       const light = !guardBreak && !byAlly && !!(opts && opts.blade);   // a light cut: the shield all but shrugs it off (enemies/holdfast.js)
       e.shieldHp -= dmg * (guardBreak ? 2.4 : light ? HOLDFAST.shield.wear : 1.0);
+      e.shieldAt = G.gt;   // (it sets itself behind the shield: enemies/ready.js)
       const sp = V3(e.group.position.x + efx*0.55, 1.45, e.group.position.z + efz*0.55);
       spawnHitSpark(sp, e.t.eye, 0.8);
       if (!isGunner() || player.darkT > 0 || shared.saberProj) S.saberHit(sp, 1); else S.shieldHit(sp);   // a saber on it: the clash

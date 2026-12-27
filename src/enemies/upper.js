@@ -27,7 +27,7 @@ import { stepLooseHair } from './loosehair.js';
 import { stanceArms, fistFollow } from './foestance.js';
 import { wayPose } from './ways/pose.js';
 import { stepIdle, idleArms, chestBack } from './idle.js';
-import { readyArm } from './ready.js';
+import { readyArm, blockBody } from './ready.js';
 
 const ease = (cur, want, dt, rate) => cur + (want - cur) * (1 - Math.exp(-rate * dt));
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -128,6 +128,7 @@ export function updateUpper(o, g, dt, aim, mode = 'on'){
     ch.rotation.x += I.R.lean * I.rk; ch.rotation.y += I.R.twist * I.rk;
     if (hd){ hd.rotation.x -= I.R.lean * I.rk * 0.85; hd.rotation.y -= I.R.twist * I.rk * 0.9; }
   }
+  blockBody(I, ch, hd);   // ...and in behind its weapon or its shield as it blocks
   if (hd){ hd.rotation.x += IP.head[0]; hd.rotation.y += IP.head[1]; hd.rotation.z += IP.head[2]; }
   // MOVED BY THE FORCE (enemies/flung.js): thrown, the trunk folds round the shove (or arches, thrown forward); skidding, it
   // folds over its braced legs; down a wall, the chest sags and the head hangs

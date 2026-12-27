@@ -67,6 +67,7 @@ export const OFF_HAND = {
   ward:   { at: [0.14, -0.18, 0.66],  tw: 0.3 },    // out ahead, open, warding
   spring: { at: [-0.5, -0.4, 0.3],    tw: 0.5 },    // out to the side, low, for balance
   claw:   { at: [0.02, -0.08, 0.52],  tw: 0.9 },    // up and forward, bent, clawed
+  under:  { at: [0.02, 0.32, 0.42],   tw: 0.6 },    // up under a high block, by the hands that can't reach the hilt there
   pair:   { at: [0.04, -0.3, 0.6],    tw: 0.5 },    // Jar'Kai: out ahead and a little low, its own saber up
 };
 // two hands: where the off hand closes on the hilt (in the saber's own frame: up the hilt from the sword hand, toward the
@@ -84,5 +85,7 @@ export const STAFF_STANCE = {
   at: [-0.3, 0.02, 0.12],
   twist: 0.15, drop: 0.06,
 };
+/* BEHIND A SHIELD the sword stays on its own side of it, whichever line it watches: the point forward past the rim */
+export const SHIELD_GUARD = { R: [-1.0, 0.45], L: [-0.95, 0.2], H: [-1.9, 0.35], Lo: [-0.6, 0.3] };
 // how fast the body settles into its stance (and out of it, into a cut)
 export const STANCE_RATE = { body: 7, wrist: 12 };

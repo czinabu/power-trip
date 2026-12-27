@@ -7,7 +7,10 @@
 // puppet stands its form on both screens.
 
 import * as THREE from 'three';
-import { FOE_STANCE, OFF_HAND, TWO_HAND, STAFF_STANCE, STANCE_RATE } from '../data/foe-stances.js';
+import { FOE_STANCE, OFF_HAND, TWO_HAND, STAFF_STANCE, SHIELD_GUARD, STANCE_RATE } from '../data/foe-stances.js';
+import { DUEL } from '../data/duel.js';
+import { BLOCK_BOTH } from '../data/idles.js';
+import { G } from '../state.js';
 import { reachPose } from './mesh.js';
 
 const damp = (a, b, dt, r) => a + (b - a) * (1 - Math.exp(-r * dt));
@@ -23,6 +26,7 @@ export function guardArm(e, P, line, blk){
     if (e.ff && !blk && STAFF_STANCE.guard[line]) return STAFF_STANCE.guard[line];
     return P.staff[line] || P.staff.H;
   }
+  if (u.shield && u.shield.visible && !e.ff) return SHIELD_GUARD[line] || SHIELD_GUARD.H;
   const base = P.sword[line] || P.sword.H, S = stanceOf(e);
   if (!S) return base;
   const own = blk ? S.block : S.guard, p = own && own[line] ? own[line] : base, a = S.arm;
@@ -65,7 +69,9 @@ export function updateStance(e, dt, on, line){
     }
   }
   // both hands on the hilt for a two-handed form, through the guard and its cuts (not in a bind: the arm is solved alone)
-  e.twoHand = !!(S && S.off === 'hilt' && !lock && (on || cut));
+  // (and for a block, in the forms that brace one: data/idles.js BLOCK_BOTH)
+  const blk = on && !cut && BLOCK_BOTH[e.ff] && (e.blockLine && !e.blockLate && G.gt - e.blockAt < DUEL.read.hold || e.arcFlash > 0.1);
+  e.twoHand = !!(S && !lock && (S.off === 'hilt' ? on || cut : blk));
 }
 
 /* THE FREE HAND (enemies/upper.js, after the arm's own swing): eased into its form's pose while it guards, or closed on
@@ -122,6 +128,14 @@ export function stanceArms(o, u, dt){
     reachPose(a.position, P, H.tw, out, Qp);
     a.quaternion.slerp(Qp, k);
     bend += (-out.b - bend) * k;
+  }
+  // a high block, the hilt out of its reach: the free hand up under it
+  const hi = o.idling && o.idling.B && S && S.off !== 'fencer' && !dual ? (o.idling.B.hi || 0) : 0;
+  if (hi > 0.001){
+    const F = OFF_HAND.under;
+    P.set(a.position.x + F.at[0], a.position.y + F.at[1], a.position.z + F.at[2]);
+    reachPose(a.position, P, F.tw, out, Qp);
+    a.quaternion.slerp(Qp, hi); bend += (-out.b - bend) * hi;
   }
   // two hands: the pommel within reach of the off shoulder?
   const want = o.twoHand && pommel(u, a).distanceTo(a.position) < TWO_HAND.reach ? 1 : 0;

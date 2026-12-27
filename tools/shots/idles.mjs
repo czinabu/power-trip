@@ -3,6 +3,7 @@
 //   npx vite --port 5181 &   then   node tools/shots/idles.mjs <out-dir> [cast|folk|foes|squad|civ|<names, comma separated>...]
 //   HOW=sheet (the default) shoots each row from the front and the side · HOW=film writes SECS seconds of frames at FPS
 //   MOVE=<ids of small moves, data/idles.js> holds everyone who can do it in the middle of it · AIM=1 squares foes up to the lens
+//   BLOCK=<R,L,H,Lo> with AIM=1: blocking a cut on that line (guard: just its guard) · a duellist's form after a colon (acolyte:soresu)
 //   PAGE=<n> only that page of a row, PER figures to each
 //   URL=<another dev server> CHROMIUM=<a chromium> WARM=<s stood first> TURN=<rad>
 import { chromium } from 'playwright';
@@ -22,8 +23,18 @@ await page.evaluate(async () => {
   // (the same chances every time, so two builds can be laid side by side)
   let sd = 7; Math.random = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
   const fig = (F, name) => ({ name, g: F.g, o: F, step: dt => cast.stepFigure(F, dt) });
-  const trooper = (name, g, o) => ({ name, g, o, step: dt => { if (home && o.state === 'chase' && g.userData.weaponArm && !g.userData.saber) home(g, dt); gait.updateLegs(o, g, dt, 'ground'); upper.updateUpper(o, g, dt, window.__aim ? { x: g.position.x, y: 0, z: 20 } : null); } });
-  const foe = n => trooper(n, mesh.buildEnemyMesh(ENEMY_TYPES[n], { seed: 3, wear: 0.1 }), { t: ENEMY_TYPES[n], state: 'chase', atEase: !window.__aim });
+  const trooper = (name, g, o) => ({ name, g, o, step: dt => { if (window.__block !== undefined && o.t && window.__aim) fight(o, g, dt); else if (home && o.state === 'chase' && g.userData.weaponArm && !g.userData.saber) home(g, dt); gait.updateLegs(o, g, dt, 'ground'); upper.updateUpper(o, g, dt, window.__aim ? { x: g.position.x, y: 0, z: 20 } : null); } });
+  // BLOCK=<R L H Lo, or 'guard'>: a duellist's guard, or its weapon out to meet a cut on that line (enemies/duel.js guardPose)
+  const { guardArm, updateStance } = await at('/src/enemies/foestance.js'), { GUARD_POSE, BLOCK_POSE } = await at('/src/data/duel.js'), { G } = await at('/src/state.js');
+  const fight = (o, g, dt) => {
+    const blk = window.__block !== 'guard', line = blk ? window.__block : 'R', u = g.userData;
+    o.group = g; o.blockLine = blk ? line : null; o.blockAt = G.gt; o.guard = line; if (blk) o.shieldAt = G.gt;
+    if (o.ff) updateStance(o, dt, true, line);
+    const p = guardArm(o, blk ? BLOCK_POSE : GUARD_POSE, line, blk), k = 1 - Math.exp(-dt * (blk ? 26 : 9)), a = u.staff || u.weaponArm; if (!a) return;
+    const [x, z] = u.staff ? [p[1], p[0]] : p; a.rotation.x += (x - a.rotation.x) * k; a.rotation.z += (z - a.rotation.z) * k;
+  };
+  const foe = s => { const [n, ff] = s.split(':'), F = plain(n); if (ff){ F.o.ff = ff; F.name = s; } return F; };
+  const plain = n => trooper(n, mesh.buildEnemyMesh(ENEMY_TYPES[n], { seed: 3, wear: 0.1 }), { t: ENEMY_TYPES[n], state: 'chase', atEase: !window.__aim });
   const folk = ([n, i]) => { const L = FOLK_LOOKS[n], target = cast.heroFigure(folkFigure(n, i)); target.group.scale.setScalar(L.scale || 1);
     return fig({ g: target.group, target, kind: 'hero', own: true, scale: L.scale || 1, walk: null, talk: false, look: null, t: i, gest: 0, turn: 0, sort: n, seed: i, child: (L.scale || 1) < 0.8, helmet: n === 'clan' }, n + ' ' + i); };
   const mates = () => ['trooper', 'jedi', 'mando'].flatMap(h => (SQUAD.roster[h] || []).slice(0, 3)).map(m => trooper(m.name, mesh.buildEnemyMesh({ scale: 1, ...m }), { t: m, state: 'move', atEase: true }));
@@ -34,7 +45,7 @@ await page.evaluate(async () => {
     squad: mates,
     civ: () => Object.keys(civ.CIV_LOOKS).flatMap(k => civ.CIV_LOOKS[k].looks.map((_, i) => { const g = civ.buildCivilian(k, i); return trooper(k + ' ' + i, g, {}); })),
   };
-  const one = n => CAST[n] ? fig(cast.makeFigure(n, 0, 0, 0), n) : ENEMY_TYPES[n] ? foe(n) : FOLK_LOOKS[n.split(' ')[0]] ? folk([n.split(' ')[0], +n.split(' ')[1] || 0]) : null;
+  const one = n => CAST[n] ? fig(cast.makeFigure(n, 0, 0, 0), n) : ENEMY_TYPES[n.split(':')[0]] ? foe(n) : FOLK_LOOKS[n.split(' ')[0]] ? folk([n.split(' ')[0], +n.split(' ')[1] || 0]) : null;
   let L = [];
   window.__row = (names, { warm, move, aim, turn, per, page }) => {
     for (const F of L) stage.remove(F.g);
@@ -52,10 +63,10 @@ await page.evaluate(async () => {
   window.__snap = (dt, turn) => { for (const F of L){ if (turn != null) F.g.rotation.y = turn; const n = Math.max(1, Math.round(dt * 30)); if (dt > 0) for (let i = 0; i < n; i++) F.step(dt / n); } composer.render(); return renderer.domElement.toDataURL('image/jpeg', 0.88); };
 });
 const save = (n, u) => writeFileSync(path.join(out, n + '.jpg'), Buffer.from(u.split(',')[1], 'base64')), per = +(E.PER || 8);
-for (const move of (E.MOVE || '').split(',')) for (const r of rows.length ? rows : ['cast', 'folk', 'squad', 'foes', 'civ']) for (let p = 0, all = 1; p * per < all; p++){
+for (const block of (E.BLOCK || '').split(',')) for (const move of (E.MOVE || '').split(',')) for (const r of rows.length ? rows : ['cast', 'folk', 'squad', 'foes', 'civ']) for (let p = 0, all = 1; p * per < all; p++){
   if (E.PAGE && p !== +E.PAGE - 1){ all = 1e9; if (p > +E.PAGE - 1) break; continue; }
-  const o = { warm: +(E.WARM || 4), move, aim: !!E.AIM, turn: +(E.TURN || 0), per, page: p }, tag = (move && move + '-') + r.split(',')[0].replace(/\W+/g, '-') + (p ? '-' + (p + 1) : '');
-  const got = await page.evaluate(([n, q]) => window.__row(n, q), [r, o]); all = got[0]; console.log(tag, got[1].join(' | '));
+  const o = { warm: +(E.WARM || 4), move, aim: !!E.AIM, turn: +(E.TURN || 0), per, page: p }, tag = (block && block + '-') + (move && move + '-') + r.split(',')[0].replace(/\W+/g, '-') + (p ? '-' + (p + 1) : '');
+  const got = await page.evaluate(([n, q, b]) => { window.__block = b; return window.__row(n, q); }, [r, o, block || undefined]); all = got[0]; console.log(tag, got[1].join(' | '));
   if (film){ const fps = +(E.FPS || 12), n = (+(E.SECS || 6)) * fps; for (let i = 0; i < n; i++) save(tag + '-' + String(i).padStart(4, '0'), await page.evaluate(d => window.__snap(d), 1 / fps)); if (E.ONE) break; }
   else { save(tag + '-front', await page.evaluate(() => window.__snap(0))); save(tag + '-side', await page.evaluate(() => window.__snap(0, 1.25))); }
 }

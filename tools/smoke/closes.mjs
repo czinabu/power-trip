@@ -76,6 +76,7 @@ const install = () => {
           step(20); GAME.clearComms(); GAME.comms([{ who: 'TEST', say: 'a line of the fight, still up on the strip as it ends' }, { who: 'TEST', say: LATE }]); step(2);
         }
         if (at === n - 1 && ANSWERED[c.id] && !M().won){ const [id, ways] = ANSWERED[c.id]; G.story[id] = out.told = ways[pick]; }
+        if (at === 0) until(() => !GAME.commsBusy(), 600);   // (nobody wins the first of them before the words it opened on are over)
         if (!G.cutscene && !M().won) GAME.skipObjective();
         until(() => closing() || M().i !== at || M().won, 60);
         if (M().i !== at && c.says[M().i] && !closing()){   // the next objective has a line of its own: is it said?

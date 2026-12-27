@@ -16,7 +16,7 @@ const install = () => {
   const R = () => GAME.finding.rook(), F = () => GAME.finding.state(), i = () => M().i, s = () => M().s, o = () => M().o;
   const near = (x, z) => Math.hypot(P().x - x, P().z - z), rookAt = (x, z) => R() ? Math.hypot(R().x - x, R().z - z) : 99;
   const heard = []; const words = () => { const e = document.querySelector('#comms.on .cm-say'); if (e && heard.at(-1) !== e.textContent) heard.push(e.textContent); };
-  const tick = (each) => () => { words(); return each && each(); };
+  const tick = (each) => () => { words(); { const h = GAME.home.state(), b = (h.st === 2 || h.st === 4) && h.P && h.P.beats[h.i]; T.prompt(b && b.ask && h.t < b.t1 ? b.ask : null, 'the way home'); } return each && each(); };
   const over = (n, why, each) => need(until(() => i() !== n || M().won || G.mode !== 'play', 60 * 60, tick(each)), why);
   const said = (re, why) => need(heard.some(l => re.test(l)), why + ' · heard: ' + heard.slice(-6).join(' / '));
   const f = () => T.key('f', 'KeyF');
@@ -238,7 +238,7 @@ const install = () => {
 };
 const ONLY = process.env.ONLY ? process.env.ONLY.split(',') : null;
 const browser = await launchSimBrowser(), errors = []; let failed = 0, ran = 0;
-const open = async () => { const p = await steppedPage(browser, 'mando', errors); await p.evaluate(install); return p; };
+const open = async () => { const p = await steppedPage(browser, 'mando', errors); await p.setViewportSize({ width: 1280, height: 720 }); await p.evaluate(install); return p; };
 const first = await open(), list = (await first.evaluate(() => Object.keys(PLAYS))).filter(k => !ONLY || ONLY.includes(k));
 // two at once, no more: each has a browser page of its own
 await Promise.all([first, list.length > 1 ? open() : null].map(async (p) => { const page = await p; if (!page) return;

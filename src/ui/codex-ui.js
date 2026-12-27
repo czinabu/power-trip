@@ -6,7 +6,7 @@
 import { pushPopup } from './popups.js';
 import * as THREE from 'three';
 import { CODEX, CODEX_TABS, CODEX_BY_ID, ELITE_NOTES } from '../data/codex.js';
-import { codexMet, codexFresh, codexRead, codexCount, codexNewCount, codexHooks } from '../game/codex.js';
+import { codexMet, codexFresh, codexRead, codexCount, codexNewCount, codexHooks, codexQuiet } from '../game/codex.js';
 import { ENEMY_TYPES, ELITES } from '../data/enemies.js';
 import { lookPool } from '../data/foe-looks.js';
 import { BEAST_KIT } from '../data/beasts.js';
@@ -92,11 +92,12 @@ function buildModel(E, k){
     g = d.figure ? castPreview(d.figure) : buildEnemyMesh({ model: d.model, color: d.color, eye: d.eye, cloth: d.cloth, scale: d.scale || 1, ranged: d.role !== 'jedi', weapon: d.weapon, look: d.look }, { seed: 5, wear: 0.15 });
     if (d.look && g.userData.bladeGlow) g.userData.bladeGlow.material.color.setHex(0x3aff8c);
   } else if (E.kind === 'cast') g = castPreview(E.name);
+  else if (E.kind === 'era') g = findModel({ ...E.stands, hero: 'trooper' });   // (a clone's grave)
   else if (E.kind === 'find') g = findModel(E);   // (as it stands on the map: world/find-props.js)
   if (!g) g = new THREE.Group();
   const holder = new THREE.Group();
   holder.add(g);
-  const m = { holder, g, F: {}, broad: E.kind === 'find' || E.kind === 'beast', beast: E.kind === 'beast' && E.id, ...measure(holder) };
+  const m = { holder, g, F: {}, broad: E.kind === 'find' || E.kind === 'era' || E.kind === 'beast', beast: E.kind === 'beast' && E.id, ...measure(holder) };
   _models.set(key, m);
   return m;
 }
@@ -216,7 +217,7 @@ function renderList(){
     s.querySelector('.cx-dot').classList.toggle('on', CODEX.some(e => e.tab === s.dataset.tab && codexFresh(e.id)));
   }
   const n = CODEX.filter(e => e.tab === tab && codexMet(e.id)).length;
-  document.getElementById('cxcount').textContent = n + ' / ' + rows.length + (tab === 'holocrons' ? ' found · ' : ' met · ') + codexCount() + ' / ' + CODEX.length + ' in all';
+  document.getElementById('cxcount').textContent = n + ' / ' + rows.length + (tab === 'holocrons' ? ' found · ' : tab === 'era' ? ' read · ' : ' met · ') + codexCount() + ' / ' + CODEX.length + ' in all';
 }
 function renderEntry(){
   const E = CODEX_BY_ID[sel], met = codexMet(sel), L = looksOf(E), info = document.getElementById('cxinfo');
@@ -234,7 +235,7 @@ function renderEntry(){
     ${E.threat ? '<div class="cx-threat">THREAT ' + pips(E.threat) + '</div>' : ''}
     <div class="cx-lore">${esc(E.lore)}</div>
     ${E.weapons ? '<div class="cx-sec"><h4>' + (E.ally ? 'CARRIES' : E.kind === 'beast' ? 'FIGHTS WITH' : 'WEAPONS') + '</h4><div class="cx-chips">' + E.weapons.map(w => '<span>' + esc(w) + '</span>').join('') + '</div></div>' : ''}
-    <div class="cx-cols">${list('WATCH FOR', E.watch)}${list(E.kind === 'beast' ? 'WHAT TO DO' : 'HOW TO BEAT IT', E.beat)}${list('IN THE FIELD', E.field)}${list('WORKING WITH THEM', E.tips)}${list(E.says, E.lines)}</div>`;
+    <div class="cx-cols">${list('WATCH FOR', E.watch)}${list(E.kind === 'beast' ? 'WHAT TO DO' : 'HOW TO BEAT IT', E.beat)}${list('IN THE FIELD', E.field)}${list('WORKING WITH THEM', E.tips)}${list(E.says, E.lines)}${(E.sections || []).map(([t, rows]) => list(t, rows)).join('')}</div>`;
   if (codexFresh(sel)){ codexRead(sel); renderList(); refreshButton(); }
 }
 function pick(id){
@@ -248,6 +249,7 @@ function setTab(id){
 }
 
 export function setCodex(open){
+  if (open) codexQuiet('era');   // (when it takes place: a page open from the start, with no NEW mark)
   if (open) syncHolocronPages();   // (what your heroes found on the maps, in this save slot's codex too)
   if (open && !built) build();
   panel.classList.toggle('open', open);

@@ -70,7 +70,7 @@ const yawTo = (ax, az, bx, bz) => Math.atan2(bx - ax, bz - az);
 const el = document.createElement('div');
 el.id = 'cutscene';
 el.innerHTML = '<div class="cs-bar top"></div><div class="cs-bar bot"></div>' +
-  '<div class="cs-title"><div class="cs-k"></div><div class="cs-h"></div><div class="cs-p"></div></div>' +
+  '<div class="cs-title"><div class="cs-k"></div><div class="cs-h"></div><div class="cs-p"></div><div class="cs-e"></div></div>' +
   '<div class="cs-line"><div class="cs-who"></div><div class="cs-say"></div></div><div class="cs-mark"><i></i></div>' +
   '<div class="cs-where"></div><div class="cs-goal"><div class="cs-gk">OBJECTIVE</div><div class="cs-gh"></div></div>' +
   '<div class="cs-skip"><svg class="cs-ring" viewBox="0 0 20 20"><circle class="bg" cx="10" cy="10" r="8"/>' +
@@ -671,7 +671,8 @@ function setLine(ln, comms = false, tone = 'hero'){
 function setTitle(t){
   const box = $('.cs-title');
   if (!t){ box.classList.remove('on'); return; }
-  $('.cs-k').textContent = t.k || ''; $('.cs-h').textContent = t.h || ''; $('.cs-p').textContent = t.p || '';
+  $('.cs-k').textContent = t.k || ''; $('.cs-h').textContent = t.h || ''; $('.cs-p').textContent = t.p || ''; $('.cs-e').textContent = t.e || '';   // (e: when it takes place, as a story opens: data/era.js)
+ 
   box.classList.remove('on'); void box.offsetWidth; box.classList.add('on');
 }
 // the place under a scene, and the objective at its end
@@ -1578,14 +1579,14 @@ export function playDuelIntro(spec, share = true, stage = null){
       if (c){ pp.x = c.x; pp.z = c.z; pp.y = Math.max(pp.y, groundAt(c.x, c.z, pp.y + 1.5)); }
     }
     const away = Math.atan2(at[0] - pp.x, at[1] - pp.z);
-    const from = walkFrom(at[0], at[1], away, 5);
+    const from = spec.near ? { x: at[0], z: at[1] } : walkFrom(at[0], at[1], away, 5);   // (near: they were standing there already: game/run-in.js)
     a.g.position.set(from.x, groundAt(from.x, from.z, 3.2), from.z); a.g.rotation.y = away + Math.PI;
     actors.push(a);
   }
   const ov = overShoulder(spec.quarry ? 1.8 : 1.3);
-  if (!spec.quarry) ov.walk = [at[0], at[1], spec.finale ? 3.6 : 2.4];
+  if (!spec.quarry && !spec.near) ov.walk = [at[0], at[1], spec.finale ? 3.6 : 2.4];
   // it comes on: low and in front of it, the lens backing off as it walks up (the quarry is already standing: none)
-  const track = !spec.quarry && shot('actor', [0.75, 4.6, 0.45], [0.45, 3.5, 0.75], 1.3, { on: 'actor', h: 1.45 }, { fov: 44, mirror: true, kind: 'walk' });
+  const track = !spec.quarry && !spec.near && shot('actor', [0.75, 4.6, 0.45], [0.45, 3.5, 0.75], 1.3, { on: 'actor', h: 1.45 }, { fov: 44, mirror: true, kind: 'walk' });
   const foeLines = [], rest = [];
   for (const ln of lines) (ln[0] ? rest : foeLines).push(ln);
   const close = actorLines(foeLines.length ? foeLines : [[spec.name, '']], spec.name);

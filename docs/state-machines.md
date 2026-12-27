@@ -71,6 +71,10 @@ What a chapter's close shows, in order (each step waits for the one before it, i
    ceremony (`src/game/ceremony.js`), a scene that takes its turn in the same line as the cards (`play` in
    `src/ui/ability-card.js`). Then new powers, forms and guns, the upgrade page, and the road on.
 
+A mission whose way on has an `into` (the Jedi's refuge, prison moon and Hoth) **goes straight into its trial** from step 3
+(`src/game/run-in.js`): no step 4, no chapter card, and the duel's entrance is the next thing on the screen. What step 4 would have
+handed over waits for the trial's own close. `npm run smoke:runin` checks it, and `npm run smoke:coop-runin` checks it for two.
+
 `npm run smoke:closes` plays every mission chapter of every story to its end and checks this.
 
 A story's **end** starts at `campaignWon` (`src/game/campaign.js`), with the screen still `play` and the phase still `bossfight`: the

@@ -22,9 +22,10 @@
 #handp.wait .hnd-bar{opacity:.35}
 #handp.wait .hnd-bar b{opacity:0}
 body.cutscene #handp{opacity:0 !important}
-/* both hands full (game/held.js, game/snatch.js): the picture, the voice and the needle, and nothing else */
-body.handsfull #hud > :not(#comms,#flash),body.handsfull :is(#boonstrip,#threats,#minimap){opacity:0 !important;transition:opacity .35s}
-body.handsfull #handp{top:auto;bottom:4vh}
+/* both hands full (game/held.js, game/snatch.js): the picture, the voice and what is being asked of you, and nothing else.
+   ANYTHING A SCENE WAITS FOR MUST STAY ON THE SCREEN: #handp is outside the HUD, #lastblowp (ui/two-ways.js) is in it */
+body.handsfull #hud > :not(#comms,#flash,#lastblowp),body.handsfull :is(#boonstrip,#threats,#minimap){opacity:0 !important;transition:opacity .35s}
+body.handsfull :is(#handp,#lastblowp){top:auto;bottom:4vh}
 body.handsfull #cxnote{visibility:hidden}
 /* and how to move on from one that can be (ui/moveon.js): a scene's own words for it, in a scene's own place */
 #moveon{position:fixed;right:3vw;top:5vh;transform:translateY(-50%);z-index:4;pointer-events:none;opacity:0;transition:opacity .35s;

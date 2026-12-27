@@ -19,6 +19,7 @@
 //   · A SLOT, NOT AN EXTRA. They fight in one of the squad's four places (data/allies.js SQUAD.max): a mission that calls
 //     a squad of three brings two plus the apprentice. Every fighting mode brings them (story chapters, missions, side
 //     missions, challenges, raids, survival, the open zones, the sandbox); training and a story's prologue don't.
+//   · IN A DUEL the Padawan goes in with you, on the boss's flank (data/padawan-duel.js).
 //   · THEY GROW WITH YOU. They earn `share` of every rank XP you earn while they fought beside you (data/profile.js
 //     RANK_XP), plus `kill` for each foe they finish (`elite` for a duellist, a brute...). A stage asks for `xp`, and no
 //     stage runs ahead of your own rank: `cap[rank]` is the highest stage that rank allows (the trooper's long ladder
@@ -36,10 +37,10 @@ export const APPRENTICES = {
     name: 'TAVI', title: 'PADAWAN', kicker: 'YOUR PADAWAN', post: 'temple',
     // how they come to you: the side mission that brings Tavi home
     meet: { side: 'side:ledger-child' },
-    sign: 'A PADAWAN', goal: 'TAKE A PADAWAN', promise: 'A Padawan fights beside you in solo play, learns the powers you use, and grows up as you do.',
+    sign: 'A PADAWAN', goal: 'TAKE A PADAWAN', promise: 'A Padawan fights beside you in solo play, works a boss\'s flank while you hold its front, learns the powers you use, and grows up as you do.',
     last: 'Meet them in the training wing of the hidden temple, and take them on', pays: 'a Padawan',
     waiting: 'Tavi is waiting for you in the training wing of the hidden temple. Take them on, and they fight beside you.',
-    take: 'TAKE TAVI AS YOUR PADAWAN', takeLine: 'Tavi fights beside you in solo play, in one of your squad\'s places, and learns what you learn',
+    take: 'TAKE TAVI AS YOUR PADAWAN', takeLine: 'Tavi fights beside you in solo play, in one of your squad\'s places, and learns what you learn. T calls them onto a boss\'s flank',
     blurb: 'Tavi, eight years old and the last name on the Ledger, followed you home from Tessaril.',
     cap: [1, 2, 3, 3],   // by your Order rank: Padawan, Knight, Master, Grand Master
     stages: [

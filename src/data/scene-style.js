@@ -53,7 +53,7 @@ export const KEY_LINES = [
   'Then she flies off it', 'Yes.', 'Brakka never answers', 'Then find out', 'I have nothing left to sell', 'making helmets for children',
   'The boy asks for you', 'Then let us knock',
   // the trooper
-  'we are not following it', 'Same face', 'the way they taught us', 'The ship that put the chips in', 'thirty-one and good at it',
+  'we are not following it', 'Same face', 'the way they taught us', 'The ship that put the chips in', 'twenty-one and good at it',
   'dream about the rain', 'You switched our chips off', 'Because you three asked questions', 'It is an invitation', 'Not mine. Ours', 'I remember.',
 ];
 export const KEY_FEEL = { sad: 3, afraid: 3, shocked: 2.6, angry: 2.4, menace: 2.2, warm: 2, worried: 1.6, firm: 1, wry: 0.8, asking: 0.8, calm: 0 };

@@ -29,7 +29,7 @@ await page.evaluate(async () => {
   const heroArms = window.__heroArms;
 
   /* ---- who, and how each is stepped ---- */
-  const lines = ['I grew up on these steps. I never once wondered what was under the dais.', 'An old Sith gate. A road to Exegol that no fleet can follow, and the Empire has kept it for him.'];
+  const lines = ['I grew up on these steps. I never once wondered what was under the dais.', 'An old Sith gate. Exegol is on no chart, and no fleet has ever found it. This is his road there, and the Empire has kept it for him.'];
   const talker = (F, name) => ({ name, g: F.g, arms: heroArms(F.target.rig), skip: [F.target.saberHand], poses: { listens: () => { F.talk = false; F.walking = false; }, talks: () => { F.talk = true; }, walks: () => { F.talk = false; F.walking = true; } }, step: dt => cast.stepFigure(F, dt) });
   const SETS = {
     cast: () => Object.keys(CAST).filter(n => CAST[n].kind === 'hero').map(n => talker(cast.makeFigure(n, 0, 0, 0, { scene: true }), n)),

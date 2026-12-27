@@ -7,6 +7,7 @@ import { FAMILIES, FORM_FAMILY, NAMED_FORMS, FOE_FORMS, BOSS_FORM } from './foe-
 import { FORMS } from './forms.js';
 import { HOLOCRONS } from './secrets.js';
 import { BESKAR, BROTHERS, SAYS } from './finds.js';
+import { ERA_PAGE } from './era.js';
 import { CODEX_BEASTS } from './codex-beasts.js';
 
 /* Every entry is short on purpose: a lore line, what it carries, two things to watch for and two ways to beat it.
@@ -24,6 +25,7 @@ import { CODEX_BEASTS } from './codex-beasts.js';
    takes that type's weapons / watch / beat unless it has its own (a form master fights in its form). `mids` tells
    apart two foes with one name (THE WARDEN), `dress` is the uniform its mission puts it in, tint / scale as the mission
    has them (a cast look in data/saber-cast.js wears its own colours).
+   TIMELINE is one page, when the game takes place (data/era.js), open from the start.
    BOSSES: the Warbringer and the two finales. CREATURES: data/codex-beasts.js. */
 export const CODEX_TABS = [
   { id: 'troops', name: 'TROOPS' },
@@ -33,6 +35,7 @@ export const CODEX_TABS = [
   { id: 'beasts', name: 'CREATURES' },
   { id: 'allies', name: 'ALLIES' },
   { id: 'holocrons', name: 'LOST & FOUND' },
+  { id: 'era', name: 'TIMELINE' },
 ];
 
 const TROOPS = [
@@ -240,7 +243,7 @@ const BOSSES = [
     watch: ['Phase I: a Djem So master in beskar. The armour takes a little off every blow',
             'Phase II: he kneels behind a ward and lights THREE WARDS round the floor. Nothing lands on him while he kneels',
             'Phase III: the lights die. Blink chains, the storm, the wards again, and a last stand'],
-    beat: ['Split up for the wards: a Jedi holds the Force seal fastest, the high lock is worked from above, the squad can hold the line alone (H)',
+    beat: ['Split up for the wards: a Jedi holds the Force seal fastest, the high lock is worked from above, the squad can hold the line alone',
            'Break all three in time and he is thrown open. Too slow and the NOVA rings out across the floor: dodge or jump it',
            'Between the wards he fights like an old Sith duellist: PARRY the Guard Breaker, dash the choke, catch the lightning'] },
   { id: 'magistrate', kind: 'boss', boss: 'mando', name: 'THE IRON MAGISTRATE', kicker: 'WARLORD OF THE OUTER RIM', threat: 5,
@@ -273,7 +276,7 @@ const ROLE = {
   scout: { weapons: ['Long rifle'], field: ['Picks off the far line first', 'Hits hard, fires slowly'] },
   jedi:  { weapons: ['Lightsaber'], field: ['Cuts down the rank and file around you', 'Turns most of the bolts that reach it'] },
 };
-const SQUAD_TIPS = ['Order them from the command wheel: on me, move there, attack', 'Down is not dead: stand by them to get them up'];
+const SQUAD_TIPS = ['The trooper gives them orders; with anyone else they pick their own fights and hold what needs holding', 'Down is not dead: stand by them to get them up'];
 const ALLY_LIST = [
   // ---- the squad ----
   { squad: 'SGT. VANT', kicker: 'SQUAD · SERGEANT', lore: 'Refused the order with you, and never looked back.' },
@@ -329,7 +332,8 @@ const HOLO = [
   ...BROTHERS.map(page('trooper', 'FALLEN BROTHERS', 'Not found yet. Somewhere off the path on a story map, a rifle stands in the ground with a helmet on it. A clone would stop.')),
 ];
 
-export const CODEX = [...TROOPS, ...SIDES, ...DUELISTS, ...BOSSES, ...CODEX_BEASTS, ...ALLIES, ...HOLO];
+export const CODEX = [...TROOPS, ...SIDES, ...DUELISTS, ...BOSSES, ...CODEX_BEASTS, ...ALLIES, ...HOLO,
+  { ...ERA_PAGE, tab: 'era', kind: 'era' }];   // (when the game takes place: data/era.js)
 export const CODEX_BY_ID = Object.fromEntries(CODEX.map(e => [e.id, e]));
 export const BOSS_ENTRY = { sith: 'vexis', mando: 'magistrate', trooper: 'marshal', gate: 'kharel' };
 

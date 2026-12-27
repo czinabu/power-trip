@@ -3,6 +3,9 @@
 How the Mandalorian's and the Jedi's campaigns are told with the player's hands on them, and the pieces they leave behind for the
 next hero's. The words, times and places are all in `src/data/`; each file's head says what its fields mean.
 
+The game takes place eight years after Order 66. What that allows and rules out in a line, a place or a uniform is at the top of
+`src/data/era.js`.
+
 ## The Mandalorian's
 
 One boy, one sound. Rook bangs **three knocks** on whatever is nearest, always at the same beat (`data/rook.js KNOCK`), and
@@ -36,6 +39,12 @@ your guard when you are tired. Everything below is those two things again, and t
 
 Vael fights beside you through `mustafar` (`data/missions-jedi.js`: the campaign's own copy of a mission, so the Missions page keeps
 the plain one).
+
+**Who tests you has been in the mission with you.** Tarn keeps the refuge's ramp, Sera comes out of the cell you open, and Kast is
+in the trench on Hoth. In the walk after it they go and stand where the duel starts, say what the trial's card would have had them
+say as you walk over, and the trial begins with no card and no page (`src/game/run-in.js`; what waits, and until when:
+`docs/state-machines.md`). To do it for another trial: the guest on the mission (`guests`, with `post: [x, z]` for one who keeps their
+ground or `joins: { at, from, line }` for one who comes in part-way), an `into` on the mission's `doorway`, and a `talk` on the trial.
 
 ## Pieces to build with
 

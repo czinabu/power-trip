@@ -34,10 +34,17 @@ const PLAYS = {
   trooper: ['jedi', {
     'runs from a detonator': () => { const [a] = A.ready(1); A.foe0 = A.foe('grenadier', 0, -14, 9e3); T.step(60); const p = a.group.position.clone(), g = A.grenade(p.x, p.z); T.need(T.until(() => a.dodge, 200), 'it never saw it'); T.until(() => g.fuse <= 0.05, 300); T.need(A.near(a, g.ball.position) > g.R * 0.9, 'still beside it: ' + A.near(a, g.ball.position).toFixed(1) + ' m'); },
     'drops back when hurt': () => { const [a] = A.ready(1); const e = A.foe('blaster', 0, -6, 9e3); T.step(60); a.hp = a.maxHp * 0.36; GAME.squad.hurtAlly(a, 1, e.group.position); T.need(T.until(() => a.fall, 120), 'it fought on'); T.need(GAME.squad.engageCode(a) === 3, 'the HUD says something else'); },
-    'an order comes before dropping back': () => { const [a] = A.ready(1); const e = A.foe('blaster', 0, -6, 9e3); GAME.squad.giveOrder('hold'); T.step(60); T.need(a.ord.kind === 'hold', 'no HOLD: ' + a.ord.kind); a.hp = a.maxHp * 0.36; GAME.squad.hurtAlly(a, 1, e.group.position); T.step(120); T.need(!a.fall, 'it left its post'); },
     'picks a friend up': () => { const [a, b] = A.ready(2); A.foe('blaster', 0, -12, 9e3); T.step(30); GAME.squad.hurtAlly(a, 9e4, A.V(0, 0, 0)); T.need(a.state === 'down', 'not down'); T.need(T.until(() => b.ord.kind === 'revive', 600, () => { b.hp = b.maxHp; }), 'nobody went'); T.need(T.until(() => a.state !== 'down', 900, () => { b.hp = b.maxHp; }), 'nobody got him up'); },
     'a hand with a big one, never the last of it': () => { A.ready(4); const e = A.foe('brute', 0, 0); T.step(30); const h = e.hp; T.step(1500); T.need(!e.dead && e.hp < h, 'health ' + h + ' to ' + e.hp + (e.dead ? ' (dead)' : '')); T.need(e.hp > e.maxHp * 0.15, 'they took it too low: ' + (e.hp / e.maxHp).toFixed(2)); },
     'troopers before the big one': () => { A.ready(3); A.foe('brute', 0, 2, 9e3); const e = A.foe('blaster', 2, -4, 9e3); T.step(120); T.need(A.all().every(a => !a.target || a.target === e), 'one is on the brute with a trooper up'); },
+  }],
+  // (the orders are the trooper's alone)
+  orders: ['trooper', {
+    'an order comes before dropping back': () => { const [a] = A.ready(1); const e = A.foe('blaster', 0, -6, 9e3); GAME.squad.giveOrder('hold'); T.step(60); T.need(a.ord.kind === 'hold', 'no HOLD: ' + a.ord.kind); a.hp = a.maxHp * 0.36; GAME.squad.hurtAlly(a, 1, e.group.position); T.step(120); T.need(!a.fall, 'it left its post'); },
+  }],
+  unasked: ['jedi', {
+    'takes no orders from a Jedi': () => { const [a] = A.ready(1); T.need(GAME.squad.giveOrder('hold') === false && a.ord.kind === 'follow', 'it took one: ' + a.ord.kind); T.key('h', 'KeyH'); T.step(30); T.need(!GAME.squad.wheelOpen() && a.ord.kind === 'follow', 'the wheel opened'); },
+    'holds a post nobody is on': () => { A.ready(3); const at = [8, 2]; const stand = () => A.all().filter(a => A.near(a, { x: 8, z: 2 }) < 3).length; T.need(T.until(() => stand() === 2, 900, () => GAME.squad.squadWanted(at[0], at[1], 3)), stand() + ' on it'); T.put(8, 2); T.step(200, () => { GAME.squad.squadWanted(at[0], at[1], 3); }); T.put(-2, 12); T.need(T.until(() => stand() === 0, 900), 'they stayed on it'); },
   }],
   mando: ['mando', {
     'burns whoever is in its face': () => { const [a] = A.ready(1); a.flameAt = 0; const e = A.foe('grunt', a.group.position.x, a.group.position.z - 3, 900); T.need(T.until(() => a.flameT > 0, 500, () => { a.hp = a.maxHp; }), 'no flame'); const h = e.hp; T.step(40); T.need(e.hp < h, 'the fire does nothing'); },

@@ -619,6 +619,8 @@ body.pic-on #hud>:is(#xh,#reticle,#waypoint),body.pic-on #threats{opacity:0 !imp
 #cutscene.mando .cs-k{color:#ffa040}
 #cutscene .cs-h{margin-top:6px;font:700 clamp(30px,4.6vw,56px)/1 var(--font-display,inherit);letter-spacing:4px;color:#f2f8ff;text-shadow:0 2px 24px rgba(0,0,0,.6)}
 #cutscene .cs-p{margin-top:6px;font-size:15px;letter-spacing:2.4px;color:rgba(230,240,255,.75)}
+#cutscene .cs-e{margin-top:10px;font-size:16px;font-weight:600;letter-spacing:2.4px;color:#f2f8ff;text-shadow:0 1px 2px #000,0 0 10px rgba(0,0,0,.85)}
+#cutscene .cs-e:empty{display:none}
 /* the subtitle: no box, just the words over a soft shadow low in the frame, narrow enough to leave the scene in view. The
    name is tinted for who speaks (the hero's own colour, a friend's gold, a foe's red: game/cutscene.js setLine) */
 #cutscene .cs-line{position:absolute;left:50%;bottom:calc(var(--bars,11vh) + 2vh);transform:translate(-50%,0);width:max-content;max-width:min(760px,82vw);box-sizing:border-box;padding:6px 18px 8px;

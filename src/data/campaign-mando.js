@@ -84,7 +84,7 @@ export const MANDO_CHAPTERS = {
     brief: ['Ossik Vane has put work your way for ten years, and he says this one is easy: a deserter with a price on him, drinking in Salt Hollow.',
             'Collect him and come home. Rook is waiting up.'],
     opening: { lines: [[OSSIK, 'Funny thing. The deserter left an hour ago. The men who came in after him did not.'], [A, 'That is not a bounty. That is an ambush. Fight your way to the pad.']] },
-    says: ['Imperial armour outside the door. Remnant troops, the Magistrate\'s colours. They were waiting for you. Clear the street.',
+    says: ['Imperial armour outside the door, in the Magistrate\'s colours. They were waiting for you. Clear the street.',
            'Ossik has gone quiet. They have clamped the Cinderwake to the pad. The clamp relays are round the square. Cut all three.',
            'The engines take time from cold. Hold the pad until she lifts. Then home.'],
     lines: {
@@ -202,7 +202,7 @@ export const MANDO_CHAPTERS = {
               ['YOU', 'Why should I believe you?'],
               [OSSIK, 'Because I have nothing left to sell. He still has Nell. Get the cores and you find where he keeps them both.'],
               ['SKYE', 'And watch yourself out there. Somebody with a lightsaber is digging in the same wrecks.']] },
-    brief: ['Ossik says the Magistrate\'s routes are written in the nav cores of Jakku\'s old wrecks. Ossik has lied before.',
+    brief: ['Ossik says the Magistrate\'s routes are written in the nav cores of Jakku\'s wrecks, left there by the Clone Wars. Ossik has lied before.',
             'Pull the cores anyway. If he is telling the truth, they lead to the meltworks.'],
     lines: {
       duel: ['The salvage master wants the cores back, and that Jedi from the wrecks is on its other flank.', 'Work with it. Just this once. Then get to the ship.'],

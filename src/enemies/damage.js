@@ -199,7 +199,7 @@ export function damageEnemy(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
     const dl = Math.hypot(dpx, dpz) || 1;
     if ((efx*dpx + efz*dpz)/dl > 0.3){   // attacker is in the shield's frontal arc
       const guardBreak = !!isFinisher || (!away && ((!isGunner() && G.stance === 'djemso') || !!(player.swing && (player.swing.riposte || player.swing.heavy))));
-      const light = !guardBreak && !byAlly && !!(opts && opts.blade);   // a light cut: it goes through, but the shield keeps most of it off the body (data/duel.js HOLDFAST)
+      const light = !guardBreak && !byAlly && !!(opts && (opts.blade || (guest && opts.gash && !knockPow)));   // a light cut: it goes through, but the shield keeps most of it off the body (data/duel.js HOLDFAST; a co-op guest's comes with no shove: jedi/combat.js)
       const cut = !!(opts && (opts.blade || opts.gash));   // a lightsaber, in the hand or thrown
       if (cut) gashShield(e, opts.at, opts.cut);
       e.shieldHp -= dmg * (guardBreak ? 2.4 : light ? HOLDFAST.shield.wear : 1.0);

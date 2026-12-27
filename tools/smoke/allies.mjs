@@ -47,7 +47,7 @@ const PLAYS = {
     'holds a post nobody is on': () => { A.ready(3); const at = [8, 2]; const stand = () => A.all().filter(a => A.near(a, { x: 8, z: 2 }) < 3).length; T.need(T.until(() => stand() === 2, 900, () => GAME.squad.squadWanted(at[0], at[1], 3)), stand() + ' on it'); T.put(8, 2); T.step(200, () => { GAME.squad.squadWanted(at[0], at[1], 3); }); T.put(-2, 12); T.need(T.until(() => stand() === 0, 900), 'they stayed on it'); },
   }],
   mando: ['mando', {
-    'burns whoever is in its face': () => { const [a] = A.ready(1); a.flameAt = 0; const e = A.foe('grunt', a.group.position.x, a.group.position.z - 3, 900); T.need(T.until(() => a.flameT > 0, 500, () => { a.hp = a.maxHp; }), 'no flame'); const h = e.hp; T.step(40); T.need(e.hp < h, 'the fire does nothing'); },
+    'burns whoever is in its face': () => { const [a] = A.ready(1); a.flameAt = 0; const e = A.foe('grunt', a.group.position.x, a.group.position.z - 3, 900); /* (it steps back from whoever closes in: they stay in its face) */ T.need(T.until(() => a.flameT > 0, 500, () => { const p = a.group.position, y = a.group.rotation.y; a.hp = a.maxHp; e.group.position.set(p.x + Math.sin(y) * 2, 0, p.z + Math.cos(y) * 2); }), 'no flame'); const h = e.hp; T.step(40); T.need(e.hp < h, 'the fire does nothing'); },
     'jumps, and lands': () => { const [a] = A.ready(1); a.jumpAt = 0; T.put(0, -14); T.need(T.until(() => a.jetY > 0.8, 400), 'it stayed on the floor'); T.need(T.until(() => !a.jet, 200), 'it never came down'); T.step(5); T.need(a.group.position.y < 0.3, 'left hanging at ' + a.group.position.y); },
   }],
   jedi: ['jedi', {

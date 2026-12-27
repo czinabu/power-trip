@@ -19,7 +19,7 @@
 // Names the lines use that aren't here (the hero's 'YOU', a stranger) stay off screen: their lines play over comms.
 
 import { ROOK_LOOK, RIN_LOOKS } from './foundling.js';
-import { MARSHAL } from './allies.js';
+import { MARSHAL, BROTHER, TAKEN } from './allies.js';
 import { MAGISTRATE, MARSHAL_BOSS } from './bosses.js';
 import { NAMED_LOOKS } from './named-looks.js';
 
@@ -58,6 +58,8 @@ export const CAST = {
   'BRISK': clone(0x2f7fd6, { variant: 4 }),
   'HAMMER': clone(0x2f7fd6, { scale: 1.06 }),
   'THE MARSHAL': { kind: 'foe', t: { ...MARSHAL }, scale: 1.12, foe: true },
+  'YOUR BROTHER': { kind: 'foe', t: { ...BROTHER }, scale: 1.12 },   // (the same man, before the order: data/midnight.js. And after it, if he came home: data/docks.js)
+  'THE MARSHAL THAT NIGHT': { kind: 'foe', t: { ...TAKEN }, scale: 1.12, foe: true },
   'THE MARSHAL AT THE SPIRE': { kind: 'foe', t: { ...MARSHAL_BOSS.dress }, scale: 1.04 * MARSHAL_BOSS.scale, foe: true },   // the final boss: helmet off, two pistols, the baton (enemies/mesh.js commander)   // his own black-and-gold commander's armour (enemies/mesh.js marshal)
   'CAPTAIN VORN': { kind: 'foe', t: { ...NAMED_LOOKS['CAPTAIN VORN'] }, foe: true },
 };

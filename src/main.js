@@ -63,6 +63,7 @@ import { lastBlowNow, lastBlowState } from './boss/last-blow.js';
 import * as VEXIS_ROOM from './boss/vexis-room.js';
 import * as VEXIS_STORM from './boss/vexis-storm.js';
 import { orderInfo } from './boss/marshal-order.js';
+import { reachState } from './boss/order-reach.js';
 import { gateInfo } from './boss/kharel-gate.js';
 import { skyInfo } from './boss/magistrate-sky.js';
 import * as ATMOS from './world/atmosphere.js';
@@ -183,6 +184,7 @@ import { updateKeepsake, keepsakeApi } from './game/keepsake.js';
 import { updateThrone, throneState } from './game/throne.js';
 import { updateHomecoming, homeApi } from './game/homecoming.js';
 import { updateDawn, dawnApi } from './game/dawn.js';
+import { updateDocks, docksApi } from './game/docks.js';
 import { updateSteps, stepsState } from './game/steps.js';
 import { updateInHand, handApi } from './game/in-hand.js';
 import { friendState } from './game/friend-opens.js';
@@ -332,6 +334,7 @@ function tick(ts){
   updateKeepsake(G.paused || G.skillSelect ? 0 : rawDt);   // his bucket, on the Mandalorian's belt until it goes back on him (game/keepsake.js)
   updateThrone(G.paused || G.skillSelect ? 0 : rawDt);   // the last chapter's throne: who sits on it, who stands beside it, and the shield over them (game/throne.js)
   updateHomecoming(rawDt);   // ...and the way home from it: the walk up to him, and the forge a season later (game/homecoming.js)
+  updateDocks(rawDt);   // ...or the ARC trooper's: the docks, a year on (game/docks.js)
   updateDawn(rawDt);   // ...or the Jedi's: the temple steps, a year on (game/dawn.js)
   updateInHand(rawDt);   // a scene with something in it for your hands to do: the Jedi's story (game/in-hand.js)
   updateTutorial(G.paused || G.skillSelect || G.cutscene ? 0 : dt);   // the training lessons, and the unlock drills in a real run
@@ -452,7 +455,9 @@ import { queueAbilityCards, abilityCardUp } from './ui/ability-card.js';
 Object.assign(window.GAME, { meditation: { queue: queueMeditation }, abilityCards: { queue: queueAbilityCards, up: abilityCardUp } });   // a form learned in a run: the unlock card and the loadout (game/meditation.js), for tests
 Object.assign(window.GAME, { finding: findingApi, word: { state: wordState } });   // the day you found Rook, and Rook himself (game/finding.js, game/rook.js), for tests
 Object.assign(window.GAME, { herRun: runState, steps: stepsState, roll: rollState, gateOpen: gateOpenness });   // the Jedi's story (game/her-run.js, game/steps.js), for tests
-Object.assign(window.GAME, { home: homeApi, dawn: dawnApi, hand: handApi, friend: friendState });   // the end of the Mandalorian's story (game/homecoming.js), for tests
+Object.assign(window.GAME, { home: homeApi, dawn: dawnApi, docks: docksApi, hand: handApi, friend: friendState });   // the end of the Mandalorian's story (game/homecoming.js), for tests
+import { trooperApi } from './game/trooper-story.js';
+Object.assign(window.GAME, { trooper: trooperApi, reach: reachState });   // the ARC trooper's story, on the field (game/trooper-story.js), for tests
 Object.assign(window.GAME, { trail: trailApi });   // what he leaves behind him on the way (game/trail.js)
 Object.assign(window.GAME, { snatch: snatchApi, keepsake: keepsakeApi, throne: throneState, throneCalls: callState });   // and the day it took him (game/snatch.js), and what he left (game/keepsake.js)
 Object.assign(window.GAME, { onSet: onSetFigures, calm: { on: calmOn, target: calmTarget, cfg: CALM_CFG } });   // the story's voice on set (game/onset.js) and the calm after a chapter (game/aftermath.js), for tests

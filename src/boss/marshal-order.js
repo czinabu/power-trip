@@ -4,6 +4,7 @@
 //               stand: it burns their chips out. Yours are walked off across the floor, and turn their guns on you
 //   YOUR SQUAD  a line of light runs from his hand to each man he holds. Get to one and stay by him a moment, and he shakes it off,
 //               and turns his gun on the Marshal. Each one you win back takes a share of what is left of his bar
+//   YOU         in the ARC trooper's own story, it reaches for you last (boss/order-reach.js), and the Captain it never takes at all
 //   THE END     all of them back: they raise their guns together and bring him to his knees, and the last blow is yours
 //               (boss/last-blow.js)
 // Nobody is stuck in it: go down, and the nearest of them breaks out of it to get you up; after `most` s he has nothing left and lies
@@ -38,6 +39,9 @@ import { floater } from '../fx/floaters.js';
 import { spawnGroundShock } from '../fx/vfx.js';
 import { storyBeat } from '../game/story.js';
 import { hooks } from '../net/run.js';
+import { reachFits, reachMine, reachBegin, reachFrame, reachDrop, standRound, standDown } from './order-reach.js';
+import { REACH } from '../data/order-reach.js';
+import { reply, onReply } from '../game/story-wire.js';
 import { S } from '../audio/sfx.js';
 import { hush } from '../audio/engine.js';
 import { MUSIC } from '../audio/music.js';
@@ -49,7 +53,7 @@ const r2 = n => Math.round(n * 100) / 100;
 const up = a => a.state !== 'down';
 
 /* the order going on, on this screen, or null
-     e: him (or the puppet of him) · host: this screen runs him · at: 'wind' | 'hold' | 'volley' | 'spent' · age: s of that · sent: the ring is out
+     e: him (or the puppet of him) · host: this screen runs him · at: 'wind' | 'hold' | 'reach' | 'volley' | 'spent' · age: s of that · sent: the ring is out
      men: [{ i: which of the squad, a: him, to: { x, z } where it walks him, k: 0..1 of the way to shaking it off, on: it has him, free, fx }]
      hp0: his bar as it began (host) · next: s to his next ring (host) */
 let T = null;
@@ -93,7 +97,7 @@ function shortest(men, at){
 
 /* ---------------- HIS SIDE (the host, or a solo fight) ---------------- */
 const net = (e, s, extra) => { if (hooks.fin) hooks.fin({ k: 'lo', n: e.nid, s, ...extra }); };
-const squad = () => allies.filter(a => !a.net && a.group);
+const squad = () => allies.filter(a => !a.net && a.group && !a.def.own);   // (own: his mind is his own, data/allies.js CAPTAIN)
 export const lastOrder = {
   id: 'lastOrder', once: true, alone: true,   // (alone: nobody else is sent in while it runs, game/mission.js)
   // (he never reaches for it himself: it is what the blow that takes him to its share of his bar brings on, boss/finale.js lastMoves)
@@ -119,6 +123,11 @@ export const lastOrder = {
       return false;
     }
     if (T.at === 'hold') return hold(e, C, M, dt);
+    if (T.at === 'reach'){   // (the troopers of the party, each on their own screen, until every one of them has said no)
+      e.hpFloor = Math.min(e.hp, share(0));
+      if (T.back >= players.filter(p => p.here && !p.down && p.trooper).length || T.age > REACH.most + REACH.after + 4){ standDown(squad()); volley(); net(e, 'volley'); }
+      return false;
+    }
     if (T.at === 'volley'){
       e.hpFloor = 2; e.hp = Math.max(2, Math.min(e.hp, share(0) * (1 - ss(0.3, c.volley, T.age))));
       if (T.age < c.volley) return false;
@@ -167,7 +176,10 @@ function hold(e, C, M, dt){
     if (by.length) a.turnFire = Math.max(a.turnFire, 0.5);   // (with your hands on him he isn't firing)
     if (m.k >= 1) free(e, m);
   }
-  if (!heldMen().length){ volley(); net(e, 'volley'); return false; }
+  if (!heldMen().length){
+    if (reachFits()){ net(e, 'reach'); clearShots(); reach(); standRound(squad().filter(up)); storyBeat('reach'); } else { volley(); net(e, 'volley'); }
+    return false;
+  }
   if (T.age > c.most[0] + c.most[1] * T.men.length){ spent(); net(e, 'spent'); return false; }
   // a ring across the floor now and then: jump it or dash it
   if ((T.next -= dt) < c.tell && !T.told){ T.told = true; tellFx('dodge', e.group.position, 2.6, c.tell); S.windup(e.group.position, true); }
@@ -182,7 +194,7 @@ function hold(e, C, M, dt){
   return false;
 }
 // what a blow on him is worth while it runs (his look's damage)
-export const orderArmour = (dmg) => !T || !T.host || T.at === 'spent' ? dmg : T.at === 'hold' ? dmg * c.part : null;
+export const orderArmour = (dmg) => !T || !T.host || T.at === 'spent' ? dmg : T.at === 'hold' ? dmg * c.part : null;   // (nothing lands while it reaches for you)
 // a man won back: his gun is on the Marshal from here
 function free(e, m){
   const a = m.a, left = heldMen().length - 1;
@@ -230,8 +242,17 @@ function freed(m){
   const g = T.e.group; T.jolt = 1;
   burst(V3(g.position.x, 1.8 * g.scale.y, g.position.z), VIOLET, 16, 8, 4, 0.8); S.zap(g.position); G.shake = Math.max(G.shake, 0.3);
 }
+// it has nobody left but you
+onReply('reach', () => { if (T) T.back++; });
+function reach(){
+  for (const m of T.men) if (!m.free) freed(m);
+  stage('reach'); T.back = 0; hudSay(reachMine() ? 'THE LAST ORDER' : REACH.partner);
+  S.roar(T.e.group.position);
+  if (reachMine()) reachBegin(T.e, () => T ? T.men.map(m => m.a).filter(a => a && a.group && up(a)) : [], () => { if (T && T.host) T.back++; else reply('reach', 1); });
+}
 /* ALL OF THEM: their guns come up together */
 function volley(){
+  reachDrop();
   for (const m of T.men) if (!m.free) freed(m);
   stage('volley'); hudSay('YOUR SQUAD');
   const e = T.e, g = e.group;
@@ -252,6 +273,7 @@ function spent(){
 }
 export function orderDrop(){
   if (!T) return;
+  reachDrop(); if (T.host && T.at === 'reach') standDown(squad());
   for (const m of T.men){ dropFx(m); if (T.host && m.a){ m.a.held = false; if (m.a.turn && (m.a.turn.src === T.e)){ m.a.turnT = 0; m.a.turn = null; } } }
   if (!T.host){ T.e.legMode = null; T.e.upperMode = null; T.e.kneel = 0; }
   signalGlow(T.e, 0.35); T.e.group.rotation.x = 0;
@@ -272,7 +294,7 @@ export function orderFrame(e, dt){
     for (const m of T.men) if (!m.on){ const a = allies[m.i]; if (!a || flat(a.group.position, g.position) < 1.5 + T.since * c.spd) takes(m); }
   }
   handAt(e, _h);
-  const k = T.at === 'wind' ? ss(0.2, c.send, T.age) : T.at === 'hold' ? 0.55 + 0.1 * Math.sin(G.gt * 9) - 0.4 * T.jolt : 0;
+  const k = T.at === 'wind' ? ss(0.2, c.send, T.age) : T.at === 'hold' || T.at === 'reach' ? 0.55 + 0.1 * Math.sin(G.gt * 9) - 0.4 * T.jolt : 0;
   signal(k);
   let left = 0;
   T.men.forEach((m, i) => { if (m.on && !m.free){ left++; mark(m, i, dt); } });
@@ -282,7 +304,12 @@ export function orderFrame(e, dt){
   } else if (T.at === 'wind'){
     if (Math.random() < dt * 40 * k) burst(_h, VIOLET, 1, 3, 2, 0.6);
     if (T.sent) G.shake = Math.max(G.shake, 0.15);
+  } else if (T.at === 'reach'){
+    reachFrame(dt); if (!T) return;
+    players.filter(p => p.here && !p.down && p.trooper).forEach((p, i) => beam(12 + i, _h, _t.set(p.pos.x, p.pos.y + 1.9, p.pos.z), 0.05 + 0.03 * Math.sin(G.gt * 23), T.at === 'reach' ? 0.9 : 0));
+    if (Math.random() < dt * 20) burst(_h, VIOLET, 1, 3, 2, 0.5);
   } else if (T.at === 'volley'){
+    for (let i = 12; i < 16; i++) if (beams[i]) beams[i].visible = false;
     if (T.age > 0.3 && Math.random() < dt * 22){ const at = V3(g.position.x + rand(-0.4, 0.4), rand(0.8, 2) * g.scale.y, g.position.z + rand(-0.4, 0.4)); burst(at, 0x4aa8ff, 4, 6, 3, 0.6); T.jolt = Math.max(T.jolt, 0.8); }
   }
 }
@@ -290,7 +317,7 @@ export function orderFrame(e, dt){
 function pose(e, dt){
   const g = e.group, t = T.age, j = T.jolt;
   if (T.at === 'wind'){ const k = ss(0, 0.8, t); offArmOut(e, 0.3 * k, 1.55 * k, dt, 9); rightArm(e, -0.3, dt); g.rotation.x = -0.14 * k; signalGlow(e, k); batonGlow(e, 0.2); }
-  else if (T.at === 'hold'){ offArmOut(e, 0.3 + 0.3 * j, 1.55 - 0.7 * j, dt, 12); rightArm(e, -0.3 + 0.3 * j, dt); g.rotation.x = -0.1 + 0.3 * j; signalGlow(e, 1 - 0.7 * j); batonGlow(e, 0.2); }
+  else if (T.at === 'hold' || T.at === 'reach'){ offArmOut(e, 0.3 + 0.3 * j, 1.55 - 0.7 * j, dt, 12); rightArm(e, -0.3 + 0.3 * j, dt); g.rotation.x = -0.1 + 0.3 * j; signalGlow(e, 1 - 0.7 * j); batonGlow(e, 0.2); }
   else if (T.at === 'volley'){ const k = ss(0.25, 0.6, t); offArmOut(e, 0.2, 0.25 * (1 - k), dt, 8); rightArm(e, 0.5 * k, dt); g.rotation.x = -0.12 * k - 0.1 * j * k; g.rotation.z = 0.06 * Math.sin(G.gt * 31) * k; signalGlow(e, (1 - k) * Math.random()); batonGlow(e, 0.1); }
   else { e.kneel = 0.7 * ss(0, 0.4, t) * (1 - ss(c.open - 0.5, c.open, t)); e.legMode = 'off'; g.rotation.x = 0.3 * e.kneel; signalGlow(e, 0); batonGlow(e, 0.15); }
 }
@@ -387,6 +414,7 @@ export function orderNet(m, e){
   if (m.s === 'k' && (!T || T.e !== e)){ T = null; begin(e, m.m, false); T.sent = true; stage('hold'); for (const q of T.men) q.on = true; }   // (this browser came in in the middle of it)
   if (!T || T.e !== e) return;
   if (m.s === 'send') sendIt();
+  else if (m.s === 'reach') reach();
   else if (m.s === 'k'){ if (T.at === 'wind') stage('hold'); m.m.forEach(([, , , k, f], i) => { const q = T.men[i]; if (!q) return; q.on = true; q.k = k; if (f && !q.free){ q.a = allies[q.i] || q.a; freed(q); } }); }
   else if (m.s === 'volley') volley();
   else if (m.s === 'spent') spent();

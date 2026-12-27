@@ -23,7 +23,7 @@ import { caption } from '../audio/captions.js';
 import { S } from '../audio/sfx.js';
 
 const L = { map: null, D: null, plan: null, t: 0, next: 0, packs: 0, calm: 0, look: 0, pack: 0, wave: 0, due: null, told: {}, rest: {}, denT: {} };
-const NO_PACK = { infiltrate: 1, pursuit: 1, snatch: 1, knock: 1, stroll: 1, duel: 1, flee: 1 };
+const NO_PACK = { infiltrate: 1, pursuit: 1, snatch: 1, brothers: 1, ramp: 1, loose: 1, liftdoor: 1, knock: 1, stroll: 1, duel: 1, flee: 1 };
 const flat = (x, z, a, b) => Math.hypot(x - a, z - b);
 const beasts = () => enemies.filter(e => isBeast(e) && !e.dead);
 const off = () => !BEAST_KIT.in || G.training || G.sandbox || G.hub || G.duel || G.tutorial;

@@ -70,6 +70,7 @@ import { resetReadout, beginWave } from './readout.js';
 import { nextChapter, askAtClose, tickChoice, retryChapter, chapterAt } from './campaign.js';
 import { clearHome } from './homecoming.js';
 import { clearDawn } from './dawn.js';
+import { clearDocks } from './docks.js';
 import { clearInHand } from './in-hand.js';
 import { startCalm } from './aftermath.js';
 import { storyBeat, clearComms, commsBusy } from './story.js';
@@ -130,7 +131,7 @@ export function startLevel(idx, opts){
   G.hub = !!(opts && opts.hub);   // the hidden temple (game/hub.js): no foes, no waves, no run
   G.zone = (opts && opts.zone) || null; G.zoneFallT = 0;   // an open zone (game/zone.js): a mission's kit, no objectives of its own, roaming fights
   clearInHand();   // (a scene your hands were in: game/in-hand.js)
-  clearHome(); clearDawn();   // (the end of the Mandalorian's story, or the Jedi's, if that is where this starts from: game/homecoming.js, game/dawn.js)
+  clearHome(); clearDawn(); clearDocks();   // (the end of one of the three stories, if that is where this starts from: game/homecoming.js, game/dawn.js, game/docks.js)
   if (!G.hub) for (const fn of runHooks()) fn();   // a run setting off (the hub's welcome tour ends: game/hub-welcome.js), before this mode puts up a panel of its own
   setFoeLook(opts && opts.foeLook);   // a story mission's uniform for the foes it sends (enemies/look.js), or none
   G.squadCap = (opts && opts.squadCap) || 0;   // and the most squadmates its story has (allies/squad.js trooperSquad), or no cap

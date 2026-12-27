@@ -24,8 +24,8 @@ try {
   await until(guest, () => C.saw.fall, 10, 'dropping back on the guest\'s screen'); const l = await guest.evaluate(() => C.saw.fall);
   need(l === 'FALLING BACK', 'the guest\'s HUD says ' + l); console.log('ok   the guest reads FALLING BACK');
   // a Jedi the mission walks (src/allies/guardian.js): the host's cuts, on the guest's screen
-  for (const [id, who, name] of [['chains', () => GAME.twistState().s.A, 'Vael'], ['order66', () => GAME.missionState().vip.guard, 'Kast']]){
-    await pair.start(id, 1, ['jedi', 'jedi']);
+  for (const [id, who, name, i] of [['chains', () => GAME.twistState().s.A, 'Vael', 1], ['order66', () => GAME.missionState().vip.guard, 'Kast', 2]]){
+    await pair.start(id, i, ['jedi', 'jedi']);
     const has = `!!(${who})()`; await until(host, has, 30, name + ' on the host\'s field'); await until(guest, `(() => { try { return ${has}; } catch(e){ return false; } })()`, 20, name + ' on the guest\'s field');
     await guest.evaluate(`C.saw = 0, C.each = () => { const a = (${who})(); if (a && a.hb && a.hb.S.state.atkT > 0) C.saw++; }`);
     await host.evaluate(`(() => { const a = (${who})(), p = a.group.position; GAME.spawnEnemy('grunt', p.clone().set(p.x - Math.sin(a.wantYaw) * 2, 0, p.z - Math.cos(a.wantYaw) * 2), {}); C.keep.clear(); C.keep.add(GAME.enemies.at(-1)); })()`);

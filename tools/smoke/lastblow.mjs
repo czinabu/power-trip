@@ -83,8 +83,8 @@ const CASES = {
     let asked = false, drawn = 0, inWay = 0, lost = 0;
     const mate = GAME.squad.allies.find(a => a.group), { KC } = GAME.killcam, comp = GAME.gfx.composer, draw = comp.render;
     comp.render = () => { if (mate && KC.w && G.mode === 'play'){ drawn++; if (mate.group.visible) inWay++; } };
-    // (a story with an ending of its own that you play: F held past each part of it. smoke:rook and smoke:ilsa play them)
-    const ends = [GAME.home, GAME.dawn].map(E => [E, E.state()]), hand = GAME.hand.state(), moveOn = () => { if (!hand.skipT && ends.some(([E, N]) => N.st && N.st < E.DONE && !N.skipT)){ key('keyup'); key('keydown'); } };
+    // (a story with an ending of its own that you play: F held past each part of it. smoke:rook, smoke:ilsa and smoke:brothers play them)
+    const ends = [GAME.home, GAME.dawn, GAME.docks].map(E => [E, E.state()]), hand = GAME.hand.state(), moveOn = () => { if (!hand.skipT && ends.some(([E, N]) => N.st && N.st < E.DONE && !N.skipT)){ key('keyup'); key('keydown'); } };
     T.until(() => G.mode === 'victory', 60 * 60, () => { asked = asked || !!document.querySelector('#chapcard.open .cc-choice'); T.pops(); moveOn();
       if (mate && KC.w){ if (!mate.group.visible) lost++; mate.group.position.set(KC.lens.x + (KC.look.x - KC.lens.x) * 0.35, mate.group.position.y, KC.lens.z + (KC.look.z - KC.lens.z) * 0.35); } });
     comp.render = draw;

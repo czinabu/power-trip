@@ -47,7 +47,7 @@ const PLAYS = {
     'holds a post nobody is on': () => { A.ready(3); const at = [8, 2]; const stand = () => A.all().filter(a => A.near(a, { x: 8, z: 2 }) < 3).length; T.need(T.until(() => stand() === 2, 900, () => GAME.squad.squadWanted(at[0], at[1], 3)), stand() + ' on it'); T.put(8, 2); T.step(200, () => { GAME.squad.squadWanted(at[0], at[1], 3); }); T.put(-2, 12); T.need(T.until(() => stand() === 0, 900), 'they stayed on it'); },
   }],
   mando: ['mando', {
-    'burns whoever is in its face': () => { const [a] = A.ready(1); a.flameAt = 0; const e = A.foe('grunt', a.group.position.x, a.group.position.z - 3, 900); T.need(T.until(() => a.flameT > 0, 500, () => { a.hp = a.maxHp; }), 'no flame'); const h = e.hp; T.step(40); T.need(e.hp < h, 'the fire does nothing'); },
+    'burns whoever is in its face': () => { const [a] = A.ready(1); a.flameAt = 0; const e = A.foe('grunt', a.group.position.x, a.group.position.z - 3, 900); /* (it steps back from whoever closes in: they stay in its face) */ T.need(T.until(() => a.flameT > 0, 500, () => { const p = a.group.position, y = a.group.rotation.y; a.hp = a.maxHp; e.group.position.set(p.x + Math.sin(y) * 2, 0, p.z + Math.cos(y) * 2); }), 'no flame'); const h = e.hp; T.step(40); T.need(e.hp < h, 'the fire does nothing'); },
     'jumps, and lands': () => { const [a] = A.ready(1); a.jumpAt = 0; T.put(0, -14); T.need(T.until(() => a.jetY > 0.8, 400), 'it stayed on the floor'); T.need(T.until(() => !a.jet, 200), 'it never came down'); T.step(5); T.need(a.group.position.y < 0.3, 'left hanging at ' + a.group.position.y); },
   }],
   jedi: ['jedi', {
@@ -58,14 +58,14 @@ const PLAYS = {
   // the Jedi a mission walks across the field fight too (src/allies/guardian.js), and Vael at the academy
   guardian: ['jedi', {
     'Vael guards the children': () => { T.start('chains', 1); T.until(() => T.S().A, 300); A.guard(T.S().A); GAME.G.spawnQueue.length = 0; const s = T.M().s; T.need(s.kids.every(k => !(k.down > 0)), 'a child is down'); },
-    'Kast fights her way out': () => { T.start('order66', 1); const v = T.M().vip; T.need(v.guard, 'she has no blade'); T.step(30); A.guard(v.guard); const d = T.M().s.d; T.clear(); T.need(T.until(() => T.M().s.d > d + 1, 900, () => { T.clear(); GAME.G.spawnQueue.length = 0; T.by(v.g.position, 3); }), 'she never walked on'); },
+    'Kast fights her way out': () => { T.start('order66', 2); const v = T.M().vip; T.need(v.guard, 'she has no blade'); T.step(30); A.guard(v.guard); const d = T.M().s.d; T.clear(); T.need(T.until(() => T.M().s.d > d + 1, 900, () => { T.clear(); GAME.G.spawnQueue.length = 0; T.by(v.g.position, 3); }), 'she never walked on'); },
     'Kast is gone with the mission': () => { const g = T.M().vip.g; T.start('refuge', 0); T.need(!T.M().vip && !g.parent, 'she is still on the field'); },
-    'Vael fights at the academy, and leaves': () => {
+    'Vael fights at the academy': () => {
       const { G, squad } = GAME; GAME.startCampaign(); GAME.startChapter(GAME.chapters().findIndex(c => c.id === 'mustafar')); G.mode = 'play'; T.step(60);
       const V = () => squad.allies.find(a => a.name === 'MASTER VAEL'), a = V(); T.need(a && a.role.melee && a.hb, 'he is not at your side');
       GAME.G.reviveLeft = 3; T.need(!squad.heroCanGoDown(), 'he gives you a second chance the mission never had');
       T.put(0, 12); T.step(120); T.clear(); const p = a.group.position, e = A.foe('grunt', p.x + 3, p.z); e.hp = 1; T.need(T.until(() => e.dead, 600), 'he let it be');
-      GAME.missionState().i = 3; G.yaw = Math.atan2(T.P().x - a.group.position.x, T.P().z - a.group.position.z); T.need(T.until(() => !V(), 600), 'he never left');
+      T.need(V(), 'he left before the last ship');   // (where he goes from here: smoke:ilsa, the last ship)
     },
   }],
 };

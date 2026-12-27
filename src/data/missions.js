@@ -121,8 +121,9 @@ import { WARCAMP_SPOTS } from '../world/arenas/warcamp.js';
 import { CANYON_SPOTS } from '../world/arenas/canyon.js';
 import { RELAY_SPOTS } from '../world/arenas/relay.js';
 import { OUTPOST_SPOTS } from '../world/arenas/outpost.js';
-import { MARSHAL } from './allies.js';
+import { MARSHAL, TAKEN } from './allies.js';
 import { TURNED, PURGE, DRILL } from './factions.js';
+import { DROIDS } from './midnight.js';
 import { MARSHAL_BOSS } from './bosses.js';
 import { GATE_MISSIONS } from './missions-gate.js';
 import { FINDING_MISSIONS } from './missions-finding.js';
@@ -1230,16 +1231,25 @@ export const MISSIONS = {
     title: 'THE NIGHT OF THE ORDER',
     campaignOnly: true,
     blurb: 'get the General out when the company turns',
-    level: { name: 'MISSION — THE NIGHT OF THE ORDER', sub: all('Eight years ago. The order came at midnight.'),
-             arena: 84, floor: 0x34442a, fog: 0x18302a, sky: 0x070c18, layout: 'jungle', waves: [], hazards: {} },
-    start: JUNGLE_SPOTS.start,   // the ruin's courtyard, where the General fell back, looking south at the firebase
+    level: { name: 'MISSION — THE NIGHT OF THE ORDER', sub: all('Eight years ago. Ten minutes before midnight.'),
+             also: DROIDS, arena: 84, floor: 0x34442a, fog: 0x18302a, sky: 0x070c18, layout: 'jungle', waves: [], hazards: {} },
+    start: [31, 6, -2.6],   // the edge of the trees, where the two of you come off watch
     kit: 2,
     grant: all([]),
     squad: 2, squadCap: 2,       // VANT and BRISK: the two who refused it with you (and no more: the trooper's run tops up to its own size)
     foeLook: TURNED,
     escort: all({ guardian: true, name: 'GENERAL KAST', kicker: 'JEDI · WOUNDED', color: 0x8a7458, eye: 0x5ad2ff, hp: 360 }),   // General Rhenna Kast: the Knight of the Jedi's Hoth chapter, as her cutscene figure has her (data/cast.js). Hurt, but her blade is lit the whole way (allies/guardian.js)
     objectives: [
-      { kind: 'sabotage', title: 'CUT THE COMPANY\'S COMMS', consoleName: 'RELAY', consoleDone: 'CUT',
+      // ten minutes with the Marshal when he was still your brother (game/midnight.js). `at` a stack's place, `nest` what is on the
+      // other side of the tree; the last one is yours, and what you are looking at is the General's ruin
+      { kind: 'brothers', title: 'TEN MINUTES TO MIDNIGHT', music: null,
+        task: all('Clear the droid nests with your brother'),
+        ruin: JUNGLE_SPOTS.walk[0],
+        stacks: [ { at: [24.9, -6.7], nest: [17, -13], guards: { blaster: 3, grunt: 1 } },
+                  { at: [17.7, 5.4], nest: [5, 12], guards: { blaster: 3, grunt: 1 }, more: { grunt: 2, blaster: 1 } },
+                  { at: [-2.2, 10.27], nest: JUNGLE_SPOTS.walk[0] } ] },
+
+      { kind: 'sabotage', title: 'CUT THE COMPANY\'S COMMS', start: JUNGLE_SPOTS.start, consoleName: 'RELAY', consoleDone: 'CUT',
         doneLine: 'THE RELAYS ARE DOWN', doneSub: 'No gunship will find the General tonight.', music: 'battle',
         say: all('They turned on the General mid-sentence, brother. Our own company. Their relays are calling the gunships down on that ruin. Cut both.'),
         task: all('Stand at each relay console to cut it'),
@@ -1269,10 +1279,10 @@ export const MISSIONS = {
         every: [8, 12], cap: 8, from: [-Math.PI + 0.2, -0.2], aggro: 8 },
 
       { kind: 'duel', title: 'FACE THE MARSHAL', start: [6, 24, Math.PI],
-        say: all('The Marshal. Same batch, same tank, same instructors. He is the one who gave the order to fire. Put him down, or at least make him run.'),
+        say: all('It is him, brother. Same batch, same tank, same instructors, and there is nobody you know behind that visor tonight. Put him down, or at least make him run.'),
         task: all('Beat the Marshal while the squad holds the pad'),
         enter: all('The company falls back. One of them keeps walking.'),
-        foe: 'officer', dress: MARSHAL, name: 'THE MARSHAL', kicker: 'COMMANDER · YOUR BATCH', hp: 4, dmg: 1.1, scale: 1.12, tint: 0xc9a040, at: JUNGLE_SPOTS.duel,
+        foe: 'officer', dress: TAKEN, name: 'THE MARSHAL', kicker: 'COMMANDER · YOUR BATCH', hp: 4, dmg: 1.1, scale: 1.12, tint: 0xc9a040, at: JUNGLE_SPOTS.duel,
         line: all('Good soldiers follow orders, brother. You were the best of us.'),
         rage: 0.5, rageDuel: {},
         // he breaks off instead of falling: the trooper's campaign is where it ends
@@ -1587,6 +1597,13 @@ export const MISSIONS = {
         rage: 0.5, rageDuel: {},
         escape: 0.3, escapeLine: all('He breaks off, and his gunship lifts from behind the barracks. The Captain is aboard it.'), escapeScene: 'marshal-camp',
         trickle: { every: 13, cap: 4, group: { grunt: 2, blaster: 1 } }, from: [-Math.PI / 2 - 0.8, -Math.PI / 2 + 0.8] },
+      // HIS ANSWER, AND THE RUN FOR THE CAPTAIN (game/ramp.js, data/ramp.js). at: where his gunship puts down, tail to the gate · held:
+      // where they have the Captain · mark: where the two of you talk, if he goes down somewhere there is no room for it · clear: its
+      // landing and the way to it, which the map keeps free of cover and lookouts (world/coverfill.js, world/perches.js)
+      { kind: 'ramp', title: 'GET TO THE CAPTAIN', music: 'chase', tellAt: Infinity,   // (it is said on the field, once he has had his say)
+        start: [0, 13, Math.PI], at: [0, -24], held: [-4.4, -17.6], mark: [0, 12.6], r: 3,
+        clear: [[0, -28], [-3, -24], [3, -24], [0, -20], [0, -17], [-3, -17], [0, -13]],
+        task: all('Get to the Captain before his gunship leaves') },
     ],
     done: all('He has the Captain. His orders name one place: a relay spire, out past the Rim. He is going to give the order again, brother, to every clone with a chip in his head. And he wants us to watch.'),
   },
@@ -1619,7 +1636,7 @@ export const MISSIONS = {
         cams: [ { at: [-3, -11], y: 3, yaw: Math.PI, sweep: 0.9, period: 8 } ],
         alarm: { group: { grunt: 2, blaster: 2, sniper: 1 }, at: [[-20, 10], [20, 10]], line: all('They have seen us. Tag the sleds anyway, then we take the camps the hard way.'),
                  trickle: { every: 13, cap: 6, group: { grunt: 1, blaster: 1 } } } },
-      { kind: 'capture', title: 'FOLLOW HIS TRAIL', music: 'battle', postName: 'CAMP',
+      { kind: 'capture', title: 'FOLLOW HIS TRAIL', music: 'battle', postName: 'CAMP', report: true,   // (report: F at each camp taken, and nobody answers: game/no-answer.js)
         say: all('Three camps up the canyon, brother, and he has left a rear guard at every one. Take each camp. Tally, eyes on the ridges.'),
         task: all('Take each of his camps, one after another'),
         twist: { kind: 'rockslide', first: 6, every: 8, ahead: 9, r: 1.4, spd: 13, fuse: 1.8, dmg: 22, foeDmg: 90,
@@ -1636,8 +1653,11 @@ export const MISSIONS = {
         foe: 'officer', dress: MARSHAL, name: 'THE MARSHAL', kicker: 'COMMANDER · YOUR BATCH', hp: 5, dmg: 1.2, scale: 1.12, tint: 0xc9a040, at: CANYON_SPOTS.duel,
         line: all('You were always good at following, brother. Keep up.'),
         rage: 0.5, rageDuel: {},
-        escape: 0.3, escapeLine: all('He breaks for his ship at the canyon\'s head. The Captain is bound in the last camp, alive.'), escapeScene: 'marshal-canyon',
+        escape: 0.3, escapeLine: all('He breaks for his ship at the canyon\'s head.'), escapeScene: 'marshal-canyon',
         trickle: { every: 13, cap: 4, group: { grunt: 2, blaster: 1 } }, from: [Math.PI / 2 - 0.8, Math.PI / 2 + 0.8] },
+      // where his ship was (game/no-answer.js, data/no-answer.js)
+      { kind: 'loose', title: 'CUT THE CAPTAIN LOOSE', music: 'calm', start: [2, 18, 0], at: CANYON_SPOTS.ship, r: 3,
+        task: all('Get up to the head of the canyon') },
     ],
     done: all('He left the Captain alive, so we would know he could have done otherwise. The Captain heard him talk, brother. The spire is not his idea. Something under it asked him to come.'),
   },
@@ -1667,6 +1687,7 @@ export const MISSIONS = {
       { kind: 'hold', title: 'HOLD THE LIFT DOOR', music: 'battle', start: [0, 0, 0],
         say: all('Vant is on the lift door. Hold it while he cuts it open and the company comes up behind us. Nobody goes through it but us.'),
         task: all('Hold the lift door until Vant has it open'),
+        list: [-10, -8], clear: [[-10, -14], [-10, -8], [-10, -3], [-10, 0], [-13, -8], [-7, -8], [-6, 3]],   // (list: who was on the Halcyon's list, and where a ship can put down: game/the-list.js)
         at: RELAY_SPOTS.door, r: 6.5, time: 50, awayRate: 0.3, squadRate: 0.6, holding: 'CUTTING THE DOOR',
         overrun: 'CLEAR THE DOOR', unguarded: 'DOOR UNGUARDED', doneLine: 'THE DOOR IS OPEN', doneSub: 'Up the spire.',
         pulses: [ { grunt: 3, blaster: 2 }, { blaster: 2, grenadier: 1, lancer: 1 }, { grunt: 2, officer: 1, sniper: 1 }, { grunt: 2, brute: 1, blaster: 1 },
@@ -1710,8 +1731,10 @@ export const MISSIONS = {
                     { at: RELAY_SPOTS.pylons[2], guards: { grunt: 2, blaster: 2, officer: 1 } } ],
         time: 4, r: 2.6, hitLoss: 1.0,
         trickle: { every: 12, cap: 8, group: { grunt: 2, blaster: 1 } }, from: [-Math.PI / 2 - 1.0, -Math.PI / 2 + 1.0] },
-      { kind: 'duel', title: 'THE MARSHAL', start: [0, -4, 0], music: 'duel',
-        say: all('He is coming down the spire himself. No more running, for either of you. Remember how he fights.'),
+      // (game/lift-door.js, data/lift-door.js: the place is the spire's own door, so it says none)
+      { kind: 'liftdoor', title: 'STACK UP AT THE LIFT DOOR', music: 'calm', tellAt: Infinity, start: [0, 0, 0], task: all('Stack up on the lift door with the squad') },
+      { kind: 'duel', title: 'THE MARSHAL', start: [0, -4, 0], music: 'duel', captain: true,   // (captain: he is at your back in it)
+        say: all('No more running, for either of you. Remember how he fights.'),
         task: all('Face the Marshal'),
         enter: all('The Marshal walks out of the lift. His helmet is off.'),
         // the trooper's final boss (boss/marshal.js): his own phases and moves on the final boss layer

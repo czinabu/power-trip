@@ -43,6 +43,7 @@ import { startCalm, guestCalm, endCalm, CALM_TAG } from './aftermath.js';
 import { armRunIn, runInDue, runInHolds, runInto, runInBuild, runInState } from './run-in.js';
 import { homecoming } from './homecoming.js';
 import { dawn } from './dawn.js';
+import { docks } from './docks.js';
 import { pad } from '../engine/gamepad.js';
 import { gateRecapHtml, gateEpilogueHtml, veteranKit } from './gate.js';
 import { PAD_GLYPHS } from '../data/gamepad.js';
@@ -457,8 +458,8 @@ export function campaignWon(won){
     MUSIC.ending(hard ? 'dark' : 'light'); if (G.mode === 'play') showEpilogue(then); else then(); };
   // a last look at the hero (game/cutscene.js), then the card. Each screen plays its own in co-op (both get here). A story's
   // last choice (the Jedi's: what becomes of Vexis) comes first; a co-op guest takes the host's
-  // (and the Mandalorian's and the Jedi's are no scenes: you go there yourself. game/homecoming.js, game/dawn.js)
-  const scene = () => { if (homecoming(card) || dawn(card)) return; if (G.mode !== 'play' || !playScene('epilogue', { onDone: card, share: false, lines: lastWords() })) card(); };
+  // (and the three heroes' own are no scenes: you go there yourself. game/homecoming.js, game/dawn.js, game/docks.js)
+  const scene = () => { if (homecoming(card) || dawn(card) || docks(card)) return; if (G.mode !== 'play' || !playScene('epilogue', { onDone: card, share: false, lines: lastWords() })) card(); };
   // (a co-op guest asks it too, on its own card: a group choice, game/group-choice.js). What becomes of the last boss was
   // settled over him, in the fight (fateChoice above)
   const last = G.coopGuest ? storyChoices(storyHero()).find(ch => ch.after === 'end' && !(LAST_BLOW.fates[ch.id] && answered(ch.id))) : choiceAfter(storyHero(), 'end');

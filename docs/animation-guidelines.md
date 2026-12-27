@@ -95,10 +95,11 @@ Reverse-grip rules (Shien always; Niman when the grip preference is reverse):
 
 ## Combos and deflects
 
-- **Combo rhythm** (`FLOW` in `src/player/jedi/combat.js`): a press before 50% of a swing is ignored and marks that
-  swing as rushed. One press from 50% on queues the next cut. If the swing wasn't rushed the link is *in rhythm*: the
-  next cut leaves at 80% (just after the follow-through) with a faint ring, instead of waiting out the recovery to
-  100%. Mashing still chains, just on the slower beat. Damage, hit arcs, stamina and swing lengths are unchanged.
+- **Combo rhythm** (`FLOW` in `src/player/jedi/combat.js`): one press queues the next cut, and none is thrown away. A press
+  from `open` on links in rhythm: the next cut leaves at `at`, straight out of the follow-through. An earlier one is
+  rushed: its cut still comes, at `rushed`, without the flow's spins or a perfect string. `beat` in `data/stances.js`
+  shares a string's time out between its three cuts (Juyo two quick and one long, Makashi quick, quick, held); its sum is
+  always that of an even string, so damage a second doesn't move.
 - **Flow between cuts:** every cut starts from where the blade actually is. When the last cut ended on the far side
   from the next chamber, the wind-up wraps over the top (hand past the head, blade rolled up and back; laid along the
   forearm in reverse grip) instead of dragging back across the front. A linked cut eases out of the last one's body
@@ -123,6 +124,19 @@ Reverse-grip rules (Shien always; Niman when the grip preference is reverse):
   once, even when it looks smoother: the tip goes from a quarter of its top speed to all of it in about three frames, and
   peaks near 140 m/s on average (100 in Djem So, 180 in Jar'Kai). Limits meant for the arms (`ARM_MOST`, `CLEAR_RATE`,
   `ELBOW_MOST`, `FOLLOW.rate`) must leave the arm quick enough to keep up with that, or it is dragged through the body.
+- **The hit answers the click:** `ts` in `SWING_STYLE` is the wait from the press to the blade in the foe. It was 0.4 of
+  the swing in every form, 0.22 s in Niman and 0.32 s in Djem So, which players feel as lag however fast the blade then is. Keep
+  it near 0.3 and put a form's weight elsewhere: how deep it loads (`SWING_SHAPE`), how hard it lands (`accel`, `bite`) and how long it
+  carries on. Everything that needs the moment of the strike asks `strikeAt` (`data/poses.js`); never write 0.35. An
+  ordinary click holds the button for about 0.1 s, so a held cut waits just past its chamber (`drawAt`) and makes up the wait (`catchUp`).
+- **Nothing blends the stroke:** pose inertia took a fast stroke for a snap and blended it over 0.16 s, so the blade came
+  in behind the cut, late and high. Between the chamber and the follow-through (`saberPose.stroke`) it leaves the arms alone.
+- **The strike is always a frame:** a quick stroke lasts three or four frames, so the swing's clock stops on the strike instead of
+  stepping over it (`strikeFrame` in `jedi/weight.js`).
+- **On the crosshair** (`steerCut` in `anim/saber.js`, `anim/steer.js`, `cutPoint` in `jedi/cutaim.js`): as the stroke gathers,
+  the hilt and the blade are brought over so the blade's line runs through the point the crosshair is on. A miss along the
+  way the tip is travelling is left alone: that is only a matter of when. The hips and the chest are mirrored against
+  each other in the rig, so what each has left to turn counts opposite ways.
 - **Deflects:** catching a bolt (block or parry) moves the blade to one of the catches in `SABER_DEFLECTS`
   (`src/data/poses.js`): high, mid or low, on the weapon side or across the body, two or three per zone and per grip.
   The side comes from where the bolt arrives; bolts down the middle alternate forehand and cross-body, and the height
@@ -192,6 +206,7 @@ pose (guards, cuts, catches, moving or standing, every mode and the customizer s
   `anim/saber.js`); and the arms keep clear of the trunk as it was measured off the dressed body, by height
   (`TORSO.at` in `anim/ik.js`: refit it if an outfit changes the body's size). Judge a cut to the end of its
   follow-through, front and side: that is where the arm used to sink in.
+- How soon a cut answers and how near the crosshair it lands: `tools/shots/swing-feel.mjs`, on two builds side by side.
 - To measure it: `npm run build && node tools/shots/swing-check.mjs [builds] [form[:grip],…] [moves]` plays every
   form's cuts, standing (`string`, `right`, `left`, `low`, `stab`, `spin`, `guard`) and on the move (`run`, `strafeR`, `strafeL`, `back`,
   `sprint`), on each build, and prints how deep any blade or forearm sinks into the skinned body and every joint that

@@ -40,6 +40,9 @@ import { columnInAim } from '../player/aim.js';
 import { worldKey } from '../player/players.js';
 import { blastCovered } from '../world/collision.js';
 import { dashSafe } from '../player/helpers.js';
+import { strikeAt } from '../data/poses.js';
+import { stance } from '../player/helpers.js';
+import { isGunner } from '../state.js';
 
 const r2 = (n) => Math.round(n * 100) / 100;
 const fromOf = (m) => m.from || 0;   // (the host's own messages carry no seat: it is seat 0)
@@ -76,8 +79,9 @@ duelHooks.swingStart = (sw) => {
   if (!fighting()) return;
   sw.pvpId = ++swingN;
   const pp = playerPos();
-  send({ t: 'dsw', to: foeSeats(), i: sw.pvpId, at: Math.round(performance.now()), d: r2(sw.dur), l: lineOf(sw), h: sw.heavy || sw.charging ? 1 : 0, x: r2(pp.x), z: r2(pp.z) });
+  send({ t: 'dsw', to: foeSeats(), i: sw.pvpId, at: Math.round(performance.now()), d: r2(sw.dur * strikeAt(sw, isGunner() ? 'darksaber' : stance().form) / STRIKE_SHARE), l: lineOf(sw), h: sw.heavy || sw.charging ? 1 : 0, x: r2(pp.x), z: r2(pp.z) });
 };
+const STRIKE_SHARE = 0.35;   // (`d` tells when the cut lands: the strike's time over this share)
 const lineOf = (sw) => (sw && sw.pat && (sw.pat.line || (sw.pat.h === 'low' ? 'Lo' : sw.pat.yF < -0.5 ? 'L' : sw.pat.yF > 0.5 ? 'R' : 'H'))) || 'H';
 
 duelHooks.swingHit = (body, b) => {
@@ -139,7 +143,7 @@ duelHooks.flame = (aim, range, cosLim, dmg, dt) => {
 const incoming = [];
 on('dsw', (m) => {
   if (!forMe(m) || !isFoe(fromOf(m))) return;
-  const strike = Math.max(0.05, (+m.d || 0.4) * 0.35 - pvpLinkMs() / 2000);   // (the strike point, less the half of the link it spent getting here)
+  const strike = Math.max(0.05, (+m.d || 0.4) * STRIKE_SHARE - pvpLinkMs() / 2000);   // (the strike point, less the half of the link it spent getting here)
   incoming.push({ id: m.i, line: facing(m.l), x: +m.x, z: +m.z, t: G.gt + strike, until: G.gt + strike + 0.4 });
   if (incoming.length > 6) incoming.shift();
 });

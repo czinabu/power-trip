@@ -33,3 +33,12 @@ export const NAMED_LOOKS = {
   'THE BUYER': { model: 'magistrate', weapon: 'spear', color: 0x7e828c, eye: 0xb46bff, cloth: 0x1a1420, trim: 0x6a4a9a, rag: 0x2a1a30 },
 };
 export const namedDress = (name) => (name && Object.hasOwn(NAMED_LOOKS, name) && NAMED_LOOKS[name]) || null;
+
+/* THE NAME ON THE SCREEN. A trial's foe goes by a title in the data (its look, voice, form, taunts and codex entry are all
+   filed under it), but the story has told you who they are before you draw on them, so the bar, the banners, the scene's
+   title and the codex say so. Someone the story still hides keeps the title: THE INQUISITOR is not in this list */
+const REAL_NAMES = {
+  'THE CHALLENGER': 'KAEL VARR', 'THE JET ACE': 'SKYE', 'THE CLAN CHAMPION': 'BRAKKA',
+  'THE WALL': 'TARN ODO', 'THE ACROBAT': 'SERA QUILL', 'THE KNIGHT': 'GENERAL KAST',
+};
+export const shownName = (name) => (name && Object.hasOwn(REAL_NAMES, name) && REAL_NAMES[name]) || name;

@@ -3,6 +3,7 @@
 // collected in every mode and shown in the run summary (game/summary.js) and the sandbox's live panel (ui/hud.js).
 // Waves have their own segment; modes without waves (training, missions, the sandbox, the boss) run as one.
 
+import { shownName } from '../data/named-looks.js';
 import { G, shared, enemies, player, bossUp } from '../state.js';
 import { maxStam } from '../player/helpers.js';
 import { CODEX_BY_ID } from '../data/codex.js';
@@ -54,7 +55,7 @@ function findSource(fromPos, opts){
   if (opts && opts.by && opts.by === shared.finale) return 'boss';   // (a final boss's own blows and powers: boss/finale.js)
   if (opts && opts.blast) return 'grenade';
   const s = opts && opts.src;
-  if (s) named = s.callName || '';
+  if (s) named = shownName(s.callName) || '';
   if (s) return s === shared.boss ? 'boss' : (s.type || 'hazard');
   if (shared.boss && shared.boss.hp > 0 && (!fromPos || shared.boss.group.position.distanceTo(fromPos) < 0.01)) return 'boss';
   if (!fromPos) return 'hazard';
@@ -62,7 +63,7 @@ function findSource(fromPos, opts){
   for (const e of enemies){
     if (e.converted) continue;
     const d = Math.hypot(e.group.position.x - fromPos.x, e.group.position.z - fromPos.z);
-    if (d < bd){ bd = d; best = e.type; named = e.callName || ''; }
+    if (d < bd){ bd = d; best = e.type; named = shownName(e.callName) || ''; }
   }
   return best;
 }

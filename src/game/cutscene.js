@@ -32,7 +32,7 @@ import { buildEnemyMesh } from '../enemies/mesh.js';
 import { foeType } from '../enemies/look.js';
 import { wear } from '../enemies/wear.js';
 import { castId, masterBlade } from '../data/saber-cast.js';
-import { namedDress } from '../data/named-looks.js';
+import { namedDress, shownName } from '../data/named-looks.js';
 import { updateLegs } from '../enemies/gait.js';
 import { updateUpper } from '../enemies/upper.js';
 import { resetCameraRig, updateCamera } from '../engine/camera.js';
@@ -156,6 +156,8 @@ function dropActors(){
   for (const a of C.actors) if (a.g){ a.g.userData.talk = false; endLine(a.target || a.g.userData); }
   // whoever stays on set (data/cast.js `stays`: the story's voice, there in person) is handed to game/onset.js, which keeps
   // them on the field behind the hero; the rest go
+  // (one who fights beside you, back from a scene without cuts: from where their figure stood, so nobody pops)
+  if (C.one) for (const m of C.twins){ const a = !m.net && m.def.aide && C.actors.find(a => a.name === m.def.name && a.g); if (a){ m.group.position.copy(a.g.position); m.group.rotation.y = a.g.rotation.y; } }
   const stay = [...C.kept, ...C.actors.filter(a => a.stays && a.g)];
   for (const a of C.actors){ if (a.stays) continue; if (a.kind) dropFigure(a); else if (a.own) scene.remove(a.g); }
   C.actors = []; C.kept = [];
@@ -659,10 +661,10 @@ function stepSub(dt){
 function setLine(ln, comms = false, tone = 'hero'){
   const box = $('.cs-line');
   if (!ln){ box.classList.remove('on'); return; }
-  logLine(ln[0], ln[1]);
+  logLine(shownName(ln[0]), ln[1]);
   box.classList.toggle('comms', comms);   // a voice in the hero's ear, not someone on set
   box.classList.toggle('ally', tone === 'ally'); box.classList.toggle('foe', tone === 'foe');
-  $('.cs-who').textContent = ln[0] || '';
+  $('.cs-who').textContent = shownName(ln[0]) || '';
   sub = { parts: splitSay(ln[1]), i: 0, t: 0, of: lineTime(ln) }; showSay(sub.parts[0]);
   box.classList.remove('on'); void box.offsetWidth; box.classList.add('on');
 }
@@ -1505,7 +1507,7 @@ export function playOpening(id, title, own){
   // a scene without cuts (data/cutscene-stage.js `oneshot`): the cast stands off to one side, so the hero turns to them to
   // talk and back to the field for the objective. Only for a few words between the hero and the cast (ONE.talk, ONE.alone)
   const one = stage.oneshot && !actors.length && all.reduce((t, l) => t + lineTime(l), 0) <= ONE.talk
-    && !allies.some(a => a.group && Math.hypot(a.group.position.x - pp.x, a.group.position.z - pp.z) < ONE.alone) ? { sd: 1, goalYaw: field } : null;
+    && !allies.some(a => a.group && !(a.def.aide && plan.get(a.def.name) === 'on') && Math.hypot(a.group.position.x - pp.x, a.group.position.z - pp.z) < ONE.alone) ? { sd: 1, goalYaw: field } : null;
   if (cast.length){
     const names = cast.filter(m => !m.holo).map(m => m.who);
     const big = cast.map(m => girthOf(m.who));
@@ -1587,7 +1589,7 @@ export function playDuelIntro(spec, share = true, stage = null){
   const foeLines = [], rest = [];
   for (const ln of lines) (ln[0] ? rest : foeLines).push(ln);
   const close = actorLines(foeLines.length ? foeLines : [[spec.name, '']], spec.name);
-  close[0].title = { k: spec.kicker || 'DUEL', h: spec.name };
+  close[0].title = { k: spec.kicker || 'DUEL', h: shownName(spec.name) };
   if (!foeLines.length){ close[0].line = null; close[0].t = 2.2; }
   // the hero squares up to it: a beat on their face, low, before the fight (unless they have a line of their own)
   const ready = rest.length ? [] : [shot('hero', [0.5, 0, 0.0], [0.38, 0, -0.05], 1.2, { on: 'hero', ...FACE }, { eye: true, tall: [1.8, 1.55], mirror: true, kind: 'ready' })];
@@ -1599,7 +1601,7 @@ export function playDuelIntro(spec, share = true, stage = null){
   const big = !!spec.finale;
   if (big){ close[0].title = null; ready.unshift(detail('hilt', 1.1)); }
   const shots = [ov, ...(big && track ? [detail('boots', 1.1)] : []), ...(track ? [track] : []),
-    ...(big ? [standoff(3.0, { title: { k: spec.kicker || 'DUEL', h: spec.name } })] : []), ...close, ...heroLines(rest), ...ready, ...(blade ? [drawShot()] : []),
+    ...(big ? [standoff(3.0, { title: { k: spec.kicker || 'DUEL', h: shownName(spec.name) } })] : []), ...close, ...heroLines(rest), ...ready, ...(blade ? [drawShot()] : []),
     ...(big ? [standoff(1.3)] : []), settle({ on: 'actor', h: 1.2 })];
   return start({ key: 'duel:' + spec.mid, shots: filmCut(shots, [true]), actors, face: at, draw: blade, share: share ? { k: 'duel', spec } : null, stage });
 }

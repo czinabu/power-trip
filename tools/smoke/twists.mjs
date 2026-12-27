@@ -91,7 +91,7 @@ async function play(page, seconds, push = true){
         if (o.kind === 'capture' && S.cur) S.cur.prog = Math.min(o.time - 0.05, S.cur.prog + 0.05);
       }
       const { kind, k, t, events, props, s } = GAME.twistState();
-      return { gt: G.gt, mode: G.mode, tw: { kind, k, t, events, props, figure: !!(s && s.F) } };
+      return { gt: G.gt, mode: G.mode, tw: { kind, k, t, events, props, figure: !!(s && (s.F || s.A)) } };
     }, [push]);
     if (s.gt - t0 >= seconds || s.mode !== 'play') return s;
     await page.waitForTimeout(150);
@@ -118,7 +118,7 @@ const stepped = ([mid, kind, seconds]) => {
     }
     T.step(1);
   }
-  const { kind: k, k: mood, t, events, props, s } = GAME.twistState(), out = { kind: k, k: mood, t, events: events - ev0, props, figure: !!(s && s.F) };
+  const { kind: k, k: mood, t, events, props, s } = GAME.twistState(), out = { kind: k, k: mood, t, events: events - ev0, props, figure: !!(s && (s.F || s.A)) };
   GAME.skipObjective(); T.step(30);   // and it lets go cleanly when the objective is done
   return out;
 };

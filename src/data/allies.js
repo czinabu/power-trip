@@ -35,6 +35,9 @@ export const SQUAD = {
        bolts and blows that reach it are turned on the blade */
     jedi:  { hp: 240, speed: 7.4, dmg: 34, range: 13, reach: 2.3, every: [0.8, 1.1], windup: 0.22, leash: 16, melee: true, deflect: 0.6,
              spread: 0, burst: 1, burstGap: 0, boltSpeed: 0 },
+    // an old master at your side in a mission built for you alone (Master Vael at the academy): slower blows, nearer to you
+    elder: { hp: 240, speed: 6.4, dmg: 18, range: 9, reach: 2.3, every: [1.7, 2.3], windup: 0.22, leash: 11, melee: true, deflect: 0.7,
+             spread: 0, burst: 1, burstGap: 0, boltSpeed: 0 },
   },
   // who comes when the hero calls: in this order (looks: enemies/mesh.js MODELS · cloth = the unit markings)
   roster: {

@@ -22,6 +22,7 @@ const VAEL = 'MASTER VAEL', ILSA = 'ILSA VENN', KAST = 'GENERAL KAST', TARN = 'T
   DACE = 'CAPTAIN DACE', MANDO = 'THE MANDALORIAN', HERO = 'YOU';
 const say = (who, line) => ({ who, say: line });
 const rival = (who, line) => ({ who, say: line, rival: true });
+const VAEL_FIGHTS = { name: VAEL, role: 'jedi', hero: 'jedi', cast: VAEL, stance: 'soresu', blade: 0x4a86ff, model: 'acolyte', color: 0xd2c4a2, eye: 0x4a86ff, cloth: 0x3b2a1e };
 const INQ = { foe: 'acolyte', name: 'THE INQUISITOR', tint: 0xa01a22, scale: 1.09 };   // (data/cutscenes.js INQ.jedi)
 
 export const JEDI_ACTS = [
@@ -71,7 +72,7 @@ export const JEDI_CHAPTERS = {
     brief: ['They are already on the pilgrim road. Somebody let them in.',
             'We hold the steps together, Knight. Then I will find out who. Do not go looking for them yourself.'],
     // Vael fights beside you on the steps (a melee squadmate: data/allies.js SQUAD.roles.jedi; his look: data/saber-cast.js)
-    guests: [{ name: VAEL, role: 'jedi', hero: 'jedi', cast: VAEL, stance: 'soresu', blade: 0x4a86ff, model: 'acolyte', color: 0xd2c4a2, eye: 0x4a86ff, cloth: 0x3b2a1e }],   // (a Jedi as yours is: data/hero-allies.js)
+    guests: [VAEL_FIGHTS],   // (a Jedi as yours is: data/hero-allies.js)
     talk: { where: 'THE TEMPLE STEPS, BEFORE DAWN',
       lines: [[VAEL, 'The pilgrim gate is open. Nobody on watch opened it by mistake.'],
            [HERO, 'Ilsa had the watch.'],
@@ -212,6 +213,8 @@ export const JEDI_CHAPTERS = {
             'I am coming with you this time. Whatever he is making of them, I made him first, and I will see it with my own eyes.'],
     opening: { lines: [[VAEL, 'Feel that heat. He teaches them in that.'],
               [VAEL, 'And something else. He knows we are here.']] },
+    // ...and he means it: blade out beside you till he goes. `aide`: a hand in the fight, not one of your squad (allies/squad.js)
+    guests: [{ ...VAEL_FIGHTS, role: 'elder', aide: true }],
     leaves: { who: VAEL, at: 3 },   // (after Vexis, while you face the overseer: nobody is on set when Kast's voice comes up)
     lines: {
       chapter: ['The academy is guarded by its own overseers. Do not let the heat drive you into the channels.', rival(VEXIS, 'Oren. You came yourself. I knew the children would bring you.')],

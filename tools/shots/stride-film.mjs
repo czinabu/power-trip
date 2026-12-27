@@ -7,7 +7,7 @@
 //   · pops:  joints that turned far faster on one frame than on the frames round it
 //   npm run build && node tools/shots/stride-film.mjs <out-dir> [heroes] [cases]
 //   DIST=<an index.html> films another build · EVERY=<n> keeps every nth frame of a strip · CELL=<px> · HZ=<frames a second>
-//   FRAMES=1 also writes every 2nd frame of each case as a jpg (for a gif) · FORM=<saber form, several with commas, or hands> · GRIP=<n> presses G · GUN=<weapon> · LIT=0 blade put out
+//   FRAMES=1 also writes every 2nd frame of each case as a jpg (for a gif) · FORM=<saber form, several with commas, or hands> · GRIP=<n> presses G · GUN=<weapon> · LIT=0 blade put out · CALM=1 out of a fight · VIEW=front
 import { chromium } from 'playwright';
 import { mkdirSync, writeFileSync } from 'fs';
 import { fileURLToPath, pathToFileURL } from 'url';
@@ -27,6 +27,7 @@ const CASES = {
   strafe: [2.0, [[0.1, '+d'], [1.0, '-d'], [1.0, '+a'], [1.8, '-a']], 0, ['alt']],
   diag:   [1.2, [[0.1, '+w'], [0.1, '+d']], 0, ['alt']],
   backpedal: [1.4, [[0.1, '+s'], [1.1, '-s']], 0, ['alt']],
+  idle:   [2.0, []],                                                       // stood still (VIEW=front to see him from ahead; CALM=1 out of a fight)
   jump:   [1.4, [[0.1, '+ '], [0.15, '- ']]],
   runjump: [1.6, [[0.2, '+ '], [0.25, '- ']], 0.9, ['+w']],
   slide:  [1.5, [[0.1, 'slide']], 1.0, ['+w']],
@@ -67,11 +68,11 @@ async function open(browser, hero){
   await page.waitForTimeout(1200);
   await page.evaluate(() => __hold());
   await page.waitForTimeout(300);
-  await page.evaluate(install, { hero, HZ, form: FORMS[0], gun: E.GUN || '', lit: E.LIT !== '0', grip: +(E.GRIP || 0) });
+  await page.evaluate(install, { hero, HZ, form: FORMS[0], gun: E.GUN || '', lit: E.LIT !== '0', grip: +(E.GRIP || 0), calm: !!E.CALM, front: E.VIEW === 'front' });
   return page;
 }
 
-function install({ hero, HZ, form, gun, lit, grip }){
+function install({ hero, HZ, form, gun, lit, grip, calm, front }){
   const { G, player: p, solids, camera, gfx } = GAME, R = p.rig, V = p.group.position.constructor;
   const draw = gfx.composer.render.bind(gfx.composer);
   gfx.composer.render = () => {};
@@ -84,7 +85,7 @@ function install({ hero, HZ, form, gun, lit, grip }){
     else if (w.startsWith('yaw:')) yaw = +w.slice(4);
     else key(w.slice(1), w[0] === '+');
   };
-  const step = () => { if (lit && hero === 'jedi') p.lastHurt = G.gt; p.stam = 100; p.force = 100; p.hp = Math.max(p.hp, 1000); if (p.jetMax) p.jet = p.jetMax;
+  const step = () => { if (lit && !calm && hero === 'jedi') p.lastHurt = G.gt; p.stam = 100; p.force = 100; p.hp = Math.max(p.hp, 1000); if (p.jetMax) p.jet = p.jetMax;
     Y += yaw / HZ; G.yaw = Y; __step(); G.yaw = Y; taps = taps.filter(t => { if (--t[0] > 0) return true; t[1](); return false; }); };
   const reset = () => { taps = []; yaw = Y = 0; p.faceYaw = 0; for (const k of ['w', 'a', 's', 'd', ' ', 'Shift', 'Control', 'c']) key(k, false); GAME.keys['alt'] = false;
     GAME.sandboxClear && GAME.sandboxClear(); solids.length = 0; G.sandboxGod = true; G.yaw = 0; G.pitch = 0.12; p.walking = false; p.sprintOn = true;
@@ -116,7 +117,7 @@ function install({ hero, HZ, form, gun, lit, grip }){
     for (let i = -3; i <= 3; i++) for (const [a, b] of [[pt(px + i, pz - 3), pt(px + i, pz + 3)], [pt(px - 3, pz + i), pt(px + 3, pz + i)]]) if (a[2] < 1 && b[2] < 1){ c2.beginPath(); c2.moveTo(a[0], a[1]); c2.lineTo(b[0], b[1]); c2.stroke(); }
   };
   const view = v => { const g = p.group.position, c = camera;
-    if (v === 'side') c.position.set(g.x - 6.6, g.y * 0.5 + 1.25, g.z); else c.position.set(g.x - 2.4, g.y * 0.5 + 2.0, g.z - 6.2);
+    if (front) c.position.set(g.x + (v === 'side' ? -0.2 : -4.4), g.y * 0.5 + 1.5, g.z + (v === 'side' ? 6.6 : 4.4)); else if (v === 'side') c.position.set(g.x - 6.6, g.y * 0.5 + 1.25, g.z); else c.position.set(g.x - 2.4, g.y * 0.5 + 2.0, g.z - 6.2);
     c.lookAt(g.x, g.y * 0.9 + 1.1, g.z); c.fov = 30; c.aspect = innerWidth / innerHeight; c.updateProjectionMatrix(); c.updateMatrixWorld(true); };
   const shoot = (c2, x, y, w, h) => { draw(); c2.save(); c2.beginPath(); c2.rect(x, y, w, h); c2.clip(); c2.drawImage(gfx.renderer.domElement, x, y, w, h); grid(c2, x, y, w, h); c2.restore(); };
   window.__film = ({ secs, ev, pre = 0, first = [], every, cell, frames }) => {

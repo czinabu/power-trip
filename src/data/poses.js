@@ -49,6 +49,8 @@ export const FOOTWORK = {
                walk: { base: 0.8, amp: 0.66, lift: 0.65, crouch: 0.55 } },
   jarkaiMix: { crouch: -0.2,  splay: 0.48, lead: -0.14, lean: 0.16, width: 1.45, roll: -0.08, shift: -0.36, sit: 0.08,   // Jar'Kai, mixed grip (Ahsoka): a wide low lunge onto the bent right knee, the left leg stretched out after it, the left shoulder leading
                walk: { base: 0.5, amp: 0.64, lift: 0.6, crouch: 0.6, shift: 0.15 } },
+  jarkaiCalm: { crouch: -0.04, splay: 0.2, lead: 0.16, lean: 0, width: 1.1,         // Jar'Kai out of a fight, any grip: stood tall, weight on the back foot
+               walk: { base: 0.6, amp: 0.8, lift: 0.8, crouch: 1 } },
   darksaber: { crouch: -0.12,  splay: 0.34, lead: 0.2,  lean: 0.1, width: 1.25,
                walk: { base: 0.75, amp: 0.7, lift: 0.6, crouch: 0.8 } },   // braced against a blade that pulls (guard walk: braced behind the heavy blade, short steps)
   forceReady:{ crouch: -0.16,  splay: 0.42, lead: 0.04, lean: 0.1,  width: 1.35,
@@ -180,8 +182,13 @@ export const SABER_GUARDS = {
        forward to frame the face; the left fist low before the off hip, its blade pointed ahead and down at the foe's
        knees, both tips well clear of the floor */
     jarkai: {
-      ready: { hand: [0.38, 0.1, 0.34], blade: [0.42, 0.78, 0.46], twist: -0.12, torso: -0.05, lean: 0.06, gaze: 0.6, pole: [0.8, -0.5, -0.3],
-               off: { hand: [-0.34, -0.2, 0.36], pole: [-0.75, -0.6, -0.25], sway: 0.3 }, offBlade: [-0.3, -0.36, 0.88] },
+      // IN A FIGHT: side-on, the off blade held out on the line to keep the foe where he is, the lead one cocked high
+      // beside the head and pointing over it, ready to fall
+      ready: { hand: [0.36, 0.46, 0.1], blade: [-0.42, 0.18, 0.89], twist: 0.34, torso: 0.06, lean: 0.06, gaze: 1, drift: 1, pole: [0.9, -0.1, -0.35],
+               off: { hand: [-0.2, 0.04, 0.54], pole: [-0.7, -0.7, -0.1], sway: 0.3 }, offBlade: [-0.24, 0.24, 0.94] },
+      // OUT OF ONE: stood tall and open, both arms hanging, the two blades let down to either side
+      calm: { hand: [0.36, -0.5, 0.16], blade: [0.4, -0.5, 0.77], twist: 0.1, gaze: 0.6, drift: 0.7, pole: [0.45, -0.3, -0.85],
+              off: { hand: [-0.39, -0.47, 0.04], pole: [-0.45, -0.3, -0.85], sway: 0.6 }, offBlade: [-0.58, -0.52, 0.62] },
       // Ahsoka (live action): the lead saber thrust out before the chest, its blade laid level across the body; the off
       // arm raised up behind on its own side, its blade standing up over the shoulder
       block: { hand: [0.14, 0.12, 0.5], blade: [-0.9, 0.22, 0.36], twist: 0.18, lean: 0.1, pole: [0.75, -0.55, -0.35],
@@ -237,13 +244,14 @@ export const SABER_GUARDS = {
       block2: { hand: [0.04, 0.52, 0.38], blade: [0.85, -0.35, 0.35], twist: 0.1, lean: 0.06, pole: [0.9, 0.2, -0.4],
                off: { hand: [-0.28, -0.04, 0.34], pole: OFF_POLE } },
     },
-    /* JAR'KAI, BOTH REVERSE — Ahsoka (The Clone Wars), Maul: a CROSSED guard. The off fist drawn in before the
-       weapon side of the chest, the forearm across the body and its blade laid along it, out past the off side; the
-       right fist low before the hip, its blade swept down and back out past the weapon side. One bar high across the
-       body, one blade low and wide: balanced, and unmistakably reversed */
+    /* JAR'KAI, BOTH REVERSE — Ahsoka (The Clone Wars), Maul. In a fight both fists come up before the chest, the lead one
+       ahead, and the blades run back and down along the forearms, out past either elbow, like a mantis' arms: nothing in
+       front but knuckles, and two cuts folded up behind them. Out of one the arms hang and the blades trail like wings */
     jarkai: {
-      ready: { hand: [0.36, -0.06, 0.32], blade: [0.68, -0.4, -0.62], twist: 0.06, torso: 0.02, lean: 0.1, pole: [0.8, -0.5, -0.3],
-               off: { hand: [0.06, 0.12, 0.44], pole: [-0.85, -0.45, -0.25], sway: 0.25 }, offBlade: [-0.9, -0.3, 0.12] },
+      ready: { hand: [0.2, 0.26, 0.46], blade: [0.74, -0.36, -0.57], twist: -0.14, torso: 0.02, lean: 0.12, gaze: 0.8, drift: 1, pole: [0.85, -0.5, -0.1],
+               off: { hand: [-0.32, 0.03, 0.36], pole: [-0.85, -0.45, -0.25], sway: 0.25 }, offBlade: [-0.76, -0.24, -0.6] },
+      calm: { hand: [0.38, -0.46, 0.12], blade: [0.46, -0.16, -0.87], twist: 0.06, gaze: 0.6, drift: 0.7, pole: [0.45, -0.2, -0.85],
+              off: { hand: [-0.4, -0.42, 0.02], pole: [-0.45, -0.2, -0.85], sway: 0.5 }, offBlade: [-0.52, -0.1, -0.85] },
       // one arm before the body, one held back (Ahsoka, The Clone Wars; Starkiller): the lead fist up in front of the
       // chest, its blade laid level out past the weapon side; the off arm down and out at its own side, its blade raked
       // back from the pinky side and a little up (Starkiller's own guard, mirrored). (The off fist used to be drawn in
@@ -263,18 +271,18 @@ export const SABER_GUARDS = {
 };
 
 /* JAR'KAI WITH THE HANDS IN DIFFERENT GRIPS (data/forms.js DUAL_GRIPS: the right forward, the left reversed), keyed 'main/off': its own guards (Ahsoka,
-   The Clone Wars). Idle: the forward blade stood straight up by the shoulder, the reversed one angled down and back out
-   past the off hip from a fist beside it. Block: hunched in, the right arm high with its blade angled down at the foe, the left
+   The Clone Wars). Idle: `ready` in a fight, `calm` out of one. Block: hunched in, the right arm high with its blade angled down at the foe, the left
    arm straight out. Every other block: the reversed fist thrown
    up before the brow with its blade laid back along the forearm out past the off side, the forward blade low and level
    out past the weapon hip. */
 export const DUAL_GUARDS = {
   'regular/reverse': {
-    // the right fist up by the shoulder, its blade standing straight up; the reversed left fist low before the waist,
-    // its blade laid level out past the off hip
-    // (the reversed blade angled down and back out past the hip, so it reads clear of the fist's glow from any side)
-    ready: { hand: [0.38, 0.26, 0.16], blade: [0.06, 0.98, -0.14], twist: 0.5, torso: 0.12, lean: 0.02, gaze: 1, pole: [0.9, -0.4, -0.2],
-             off: { hand: [-0.28, -0.1, 0.32], pole: [-0.85, -0.4, -0.3], sway: 0.3 }, offBlade: [-0.72, -0.36, -0.6] },
+    // IN A FIGHT: the forward blade out ahead on the line, the reversed fist up by the jaw, its blade laid back past the elbow
+    ready: { hand: [0.32, -0.02, 0.48], blade: [0.1, 0.4, 0.91], twist: -0.16, torso: 0, lean: 0.06, gaze: 1, drift: 1, pole: [0.8, -0.6, -0.15],
+             off: { hand: [-0.27, 0.27, 0.43], pole: [-0.9, -0.4, -0.2], sway: 0.3 }, offBlade: [-0.93, 0.06, -0.36] },
+    // OUT OF ONE: the forward blade let down ahead of him, the reversed one trailing behind the other hip
+    calm: { hand: [0.36, -0.49, 0.18], blade: [0.3, -0.46, 0.84], twist: 0.14, gaze: 0.6, drift: 0.7, pole: [0.45, -0.3, -0.85],
+            off: { hand: [-0.4, -0.42, 0.0], pole: [-0.45, -0.2, -0.85], sway: 0.5 }, offBlade: [-0.52, -0.1, -0.85] },
     // (Ahsoka's) dropped low and hunched in behind it: the right fist drawn back and high, palm down, its blade
     // pointed forward and down at the foe; the left arm thrust straight out ahead, fist forward, the reversed blade
     // laid out to the left and a little up

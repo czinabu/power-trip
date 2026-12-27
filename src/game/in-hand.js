@@ -42,7 +42,8 @@ const T = FRESH();
 let W = null;   // a guest: the host's last word on it, { t, f, at }
 const r2 = (n) => Math.round(n * 100) / 100, _p = new THREE.Vector3();
 
-export const sceneBook = (id, make) => { BOOK[id] = make; };
+// (two scenes by one name, and the first is never played: said at once, so any test that loads the game fails on it)
+export const sceneBook = (id, make) => { if (BOOK[id]) reportError(new Error('two scenes in your hands are called ' + id)); BOOK[id] = make; };
 export const inHand = () => T.id;
 export const handState = () => T;
 const follows = () => T.led && !T.alone;

@@ -62,14 +62,14 @@ export const DOOR_KIND = {
     setObjectiveHud({ kicker: API.kick(), title: D.hud.title, as: D.hud.title, status: D.hud.status + ' · ' + Math.round(d) + ' M', frac: null });
     if (N.mark) pulseMarker(N.mark, dt, G.gt); if (d > D.near) return false;
     if (N.mark){ API.unmark(N.mark); N.mark = null; } N.st = 'scene'; N.t = 0; dropComms(TAG); setObjectiveHud(null);
-    if (!playInHand('door', null)) N.st = 'over';
+    if (!playInHand('liftdoor', null)) N.st = 'over';
     return false;
   },
 };
 
 /* ---------- the scene ---------- */
 const ease = (cur, want, dt, up, down = up) => cur + clamp(want - cur, -down * dt, up * dt), _p = new THREE.Vector3(), _q = new THREE.Vector3();
-sceneBook('door', (arg, S) => {
+sceneBook('liftdoor', (arg, S) => {
   const A = doorFrame(); if (!A) return null; let k = 0, want = 0, posted = [], C = null, look = null;
   return {
     D: D.door, A, ready: true,
@@ -119,7 +119,7 @@ export function updateLiftDoor(def, i, dt, live, guest){
   if (o.captain && live && !guest && !captain() && N.called < 3){ const A = doorFrame(); N.called++; const a = A && call([0.4, 5.4], A); if (a) a.hand = null; }
 }
 function drop(){ for (const m of [N.band, N.leaf]) if (m){ scene.remove(m); m.geometry.dispose(); m.material.dispose(); } N.band = N.leaf = null; }
-export function clearLiftDoor(){ if (inHand() === 'door') clearInHand(); dropComms(TAG); if (N.mark) API.unmark(N.mark); drop(); N = FRESH(); }
-export const skipLiftDoor = () => { if (inHand() === 'door') clearInHand(); const a = captain(); if (a) a.hand = null; N.fall = 1; };
+export function clearLiftDoor(){ if (inHand() === 'liftdoor') clearInHand(); dropComms(TAG); if (N.mark) API.unmark(N.mark); drop(); N = FRESH(); }
+export const skipLiftDoor = () => { if (inHand() === 'liftdoor') clearInHand(); const a = captain(); if (a) a.hand = null; N.fall = 1; };
 export const liftDoorSpot = () => { const A = doorFrame(); return A && [A.x, A.z]; };
 export const liftDoorFrac = () => N.st === 'scene' ? 0.5 : N.st === 'over' ? 1 : 0;

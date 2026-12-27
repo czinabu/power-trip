@@ -14,7 +14,7 @@ import { S as SFX } from '../../audio/sfx.js';
 import { heroes, pickHero } from './kit.js';
 
 // can it be taken now? Between exchanges only: never out of a swing, a lock, a stagger or the floor
-export const ready = (e) => (e.state === 'chase' || e.state === 'recover') && !e.dead && !e.converted && !(e.stunT > 0) && !(e.dodgeT > 0) && !e.disarm && !e.winded;
+export const ready = (e) => (e.state === 'chase' || e.state === 'recover') && !e.dead && !e.converted && !(e.stunT > 0) && !(e.dodgeT > 0) && !e.disarm && !e.winded && !e.ran;   // (ran: she is in the middle of a string of her own, game/her-run.js)
 // opts.hyper: a blow can't knock it out of our hands · opts.ward: × the damage it takes meanwhile (0: none)
 export function takeFoe(e, opts = {}){
   if (e.token) dropToken(e, true);

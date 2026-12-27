@@ -76,10 +76,10 @@ const install = () => {
     loose(){ chapter('chase', 2); GAME.skipObjective(); onto('loose'); const [x, z] = o().at; go(x, z, () => H().id === 'loose', 'you are there and nothing happens'); through('loose', 'the Captain'); said(/You took your time/, 'he never says it'); said(/Wind, mostly/, 'and never says what he hears'); need(until(() => M().won || closing(), 60 * 20, tick()), 'he is free and it never ends'); free('after him'); },
     // BEFORE THE LAST FIGHT: his hand is on your shoulder, and nobody switched his off
     door(){
-      chapter('exegol', 2); onto('liftdoor'); const m = shared.signalMast, N = X.liftDoor(); go(m.x - 0.55, m.z - 5.4, () => H().id === 'door', 'the stack never forms (' + N.st + ')'); through('door', 'the lift door'); said(/Nobody switched mine off/, 'he never tells you'); said(/Hands still/, 'nor how');
+      chapter('exegol', 2); onto('liftdoor'); const m = shared.signalMast, N = X.liftDoor(); go(m.x - 0.55, m.z - 5.4, () => H().id === 'liftdoor', 'the stack never forms (' + N.st + ')'); through('liftdoor', 'the lift door'); said(/Nobody switched mine off/, 'he never tells you'); said(/Hands still/, 'nor how');
       onto('duel'); need(mate(CAPT), 'he said he was right behind you'); free('at the door');
     },
-    doorpast(){ chapter('exegol', 2); onto('liftdoor'); const m = shared.signalMast; go(m.x - 0.55, m.z - 5.4, () => H().id === 'door', 'the stack never forms'); past('door', 'the lift door'); onto('duel'); need(mate(CAPT), 'held past, and he isn\'t there'); },
+    doorpast(){ chapter('exegol', 2); onto('liftdoor'); const m = shared.signalMast; go(m.x - 0.55, m.z - 5.4, () => H().id === 'liftdoor', 'the stack never forms'); past('liftdoor', 'the lift door'); onto('duel'); need(mate(CAPT), 'held past, and he isn\'t there'); },
     // THE LAST ORDER, AND IT IS YOURS: fight it and it comes back, keep your hands still and it runs out of words
     order(){ reach(true); },
     ordertime(){ reach(false); },

@@ -27,7 +27,10 @@ try {
     // (a mission entered at its duel starts its heroes at its own beginning: over to the foe)
     for (const [p, dx] of [[host, 0], [guest, 3]]) await p.evaluate(`(() => { const p = ${foe}.group.position; GAME.player.group.position.set(p.x + ${dx}, 0, p.z + 9); })()`);
     // (they fight of their own accord: one of the moves comes by itself, with the heroes standing off)
-    await until(host, `(() => { const e = ${foe}; e.hp = e.maxHp; return !!e.gm; })()`, 60, kit + ' using any of it');
+    await until(host, `(() => { const e = ${foe}, h = GAME.player.group.position, p = e.group.position; e.hp = e.maxHp; if (e.gm) return true;
+      e.lungeCd = 9; GAME.G.yaw = Math.atan2(p.x - h.x, p.z - h.z);   // (looking at it: nothing is shot at a hero from behind their camera)
+      if (e.state === 'chase' && Math.hypot(p.x - h.x, p.z - h.z) < 5) p.set(h.x + Math.sin(GAME.G.yaw) * 8, 0, h.z + Math.cos(GAME.G.yaw) * 8);
+      return false; })()`, 60, kit + ' using any of it');
     await host.evaluate(`${foe}.gearCd = 99`);
     for (const id of F.moves){
       await until(host, `!${foe}.gm && ['chase', 'recover'].includes(${foe}.state)`, 40, kit + ' being done');

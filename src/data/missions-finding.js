@@ -116,7 +116,7 @@ export const FINDING_MISSIONS = {
     grant: all([]),
     objectives: [
       { kind: 'advance', title: 'GET TO THE WRECK', status: 'FIGHT UP THE FURROW', dist: 60,
-        say: all('Remnant troops, all down the furrow. They are not looking for survivors. They are making sure.'),
+        say: all('Imperial troops, all down the furrow. They are not looking for survivors. They are making sure.'),
         task: all('Fight your way up to the freighter'),
         groups: [ { group: { grunt: 2, blaster: 1 }, spots: [[-3, 15], [4, 13], [0, 9]] },
                   { group: { grunt: 2, blaster: 2 }, spots: [[-6, -3], [5, -6], [0, -8], [-2, -1]], z: 6 },

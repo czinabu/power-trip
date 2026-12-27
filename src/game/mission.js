@@ -102,6 +102,7 @@ import { offerWork, takeWork, takeCall, resetWork, workSnap, workGuest } from '.
 import { ADVANCE_KIND, FLEE_KIND, bindJourney, journeyAfter, updateJourney, journeySnap, journeySync, clearJourney, journeySpot, journeyPlace } from './journey.js';
 import { KNOCK_KIND, STROLL_KIND, bindFinding, updateFinding, findingSnap, findingSync, findingSpot, findingFrac, clearFinding } from './finding.js';
 import './film-found.js';
+import { taviWaits } from './tavi-meet.js';
 import { LAST_KIND, bindLastShip, lastShipSpot } from './last-ship.js';
 import { bindReturns, updateReturns, clearReturns } from './returns.js';
 import { TROOPER_KINDS, bindTrooperStory, updateTrooperStory, clearTrooperStory, skipTrooperStory, trooperSpot, trooperFrac, trooperEscape } from './trooper-story.js';
@@ -432,6 +433,7 @@ const KINDS = {
       setLanes(s.lanes);
     },
     update(o, s, dt){
+      if (s.tavi === 'on' && taviWaits(o, s)) return;
       if (o.twist && o.twist.zones) fallBack(o, s);
       if (o.twist && o.twist.zones && s.laneAt !== o.at){ s.laneAt = o.at; s.lanes = pickLanes(o, o.evacuees ? evac(o).path : null); setLanes(s.lanes); }   // (the stand moved: so do its lanes)
       if (s.escort) followLine(o, s, dt);
@@ -507,6 +509,7 @@ const KINDS = {
                : mates ? 'SQUAD HOLDING ' + mmss(o.time - s.prog) : (o.unguarded || (s.escort ? (heroKey(evac(o).name) || 'LINE') + ' UNGUARDED' : 'RAMP UNGUARDED')) + ' ' + mmss(o.time - s.prog)) + total,
         warn: rate === 0 || !!bad || !!(gate && gate.warn) });
       if (s.prog >= o.time){
+        if (taviWaits(o, s)) return;   // (one of them has something to ask you first)
         for (const e of enemies) e.civHunt = false;
         showBanner(o.doneLine || 'TRANSPORT AWAY', o.doneLine ? (o.doneSub || '') : 'Its guns clear the field as it climbs.', 2.4);
         G.shake = Math.max(G.shake, 0.6);
@@ -1991,7 +1994,7 @@ function updateMissionHost(dt){
   escortFocus(dt);
   const K = KINDS[M.o.kind];
   if (M.o.tellAt && !M.s.over && (M.s.since = (M.s.since || 0) + dt) >= M.o.tellAt && M.s.since - dt < M.o.tellAt) tellObjective(M.o);
-  if (M.s.over || K.update(M.o, M.s, dt)){ M.s.over = true; if (journeyAfter(M.o) && endingAfter(M.o)) completeObjective(); }   // (something may happen first, once it's done: game/journey.js `after`)
+  if (M.s.over || K.update(M.o, M.s, dt)){ M.s.over = true; if (!taviWaits(M.o, M.s) && journeyAfter(M.o) && endingAfter(M.o)) completeObjective(); }   // (something may happen first, once it's done: game/journey.js `after`)
   else { const d = K.music && K.music(M.o, M.s); MUSIC.setCue((d && d.cue) || M.o.music || K.cue || 'battle', d); }   // the score follows the objective
 }
 /* ESCORT FOCUS: an escort points you at the one you're walking first, not at where they're going. Until this screen's

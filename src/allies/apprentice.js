@@ -41,7 +41,7 @@ import { RIN_LOOKS } from '../data/foundling.js';   // (a foundling's plate come
 import { isBeast } from '../data/beasts.js';
 import { soothe } from '../beasts/wilds.js';
 import { zoneMemo, apprenticeOf, saveProfile, rankIndex, sideWon, leanOf, onRankGain, track } from '../game/profile.js';
-import { heroCleared, chapterLock, sideLock } from '../game/zone-gate.js';
+import { heroCleared, chapterLock, sideLock, sideChapters } from '../game/zone-gate.js';
 import { payOpened } from '../game/payoff.js';
 import { upToast } from '../game/upgrades.js';
 import { net, connected } from '../net/session.js';
@@ -135,7 +135,7 @@ export function apprenticeSteps(hero = G.hero){
   const chapter = (id, d) => out.push({ ok: met || heroCleared(id, hero), t: chapterLock(id, hero), d, go: 'campaign' });
   if (m.side){
     const q = SIDE_BY_ID[m.side];
-    if (q.after) chapter(q.after, 'It opens the side mission below');
+    for (const id of sideChapters(q)) chapter(id, 'It opens the side mission below');
     out.push({ ok: met, t: 'Win the side mission ' + q.title, d: 'At CALLS FOR AID in your hub, or under SIDE MISSIONS on the Missions page', go: sideLock(q, hero) ? 'campaign' : m.side });
   }
   if (m.chapter) chapter(m.chapter);

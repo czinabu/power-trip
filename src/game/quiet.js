@@ -123,6 +123,7 @@ export function clearQuiet(){ if (Q.st){ if (inHand() === ID) clearInHand(); clo
 /* ---------- who is in it, and what is on the table ---------- */
 const NELL = { kind: 'hero', as: 'jedi', look: { jedi: NELL_LOOK } };
 function somebody(who){
+  if (who === 'TAVI'){ const F = makeFigure('TAVI, EIGHT', Q.A.x, Q.A.z, 0, { scene: true }); F.name = who; return F; }   // (data/cast.js: Tavi before the temple)
   if (who !== 'PELL' && who !== 'NELL') return makeFigure(who, Q.A.x, Q.A.z, 0, { scene: true, unslung: true });
   const P = CHILDREN.pell, target = heroFigure(who === 'PELL' ? { ...folkFigure('pupil', 0), look: { jedi: P.look } } : NELL), k = who === 'PELL' ? 0.62 * P.size : 0.66;
   if (target.saberHand) target.saberHand.visible = false;

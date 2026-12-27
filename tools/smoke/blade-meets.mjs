@@ -33,6 +33,25 @@ const fight = (form, foes = [['duelist'], ['acolyte']]) => {
   T.need(n.met >= foes.length * 2.5, 'the guards hardly met the blade: ' + JSON.stringify(n));
   return n;
 };
+// one winding up on a friend of yours has no line planned (enemies/ai.js): your cut at it then is met, or lands, like any other
+const friend = () => {
+  const { G, enemies, player } = GAME; let n = 0;
+  for (const type of ['duelist', 'acolyte']){
+    T.clear(); T.step(40); T.put(0, 0);
+    GAME.spawnEnemy(type, T.P().clone().set(0, 0, 3), {}); const e = enemies.at(-1); e.gearCd = 1e9; e.hp = e.maxHp = 1e5; T.until(() => e.state !== 'spawn', 400);
+    for (let i = 0; i < 8; i++){
+      e.posture = 0; e.breath = 1e3; e.hp = 1e5; player.stam = 100; T.by(e, 2); G.yaw = Math.atan2(e.group.position.x - T.P().x, e.group.position.z - T.P().z); G.pitch = 0;
+      e.group.rotation.y = G.yaw + Math.PI; T.press(2);
+      for (let k = 0; k < 24; k++){ if (player.swing && e.state !== 'strike'){ e.state = 'windup'; e.st = e.wu = 0.6; e.plan = null; n++; } T.step(1); }
+    }
+  }
+  T.need(n > 20, 'nobody was cut at while they wound up: ' + n); return { frames: n };
+};
+if (!ONLY || ONLY.includes('friend')){
+  const page = await steppedPage(browser, 'jedi', errors);
+  try { console.log('ok   friend ' + JSON.stringify(await page.evaluate(`(${friend})()`))); } catch(e){ bad++; console.log('FAIL friend: ' + e.message.split('\n').slice(0, 3).join(' ')); }
+  await page.close();
+}
 for (const [hero, forms] of [['jedi', ['niman', 'shien', 'staff', 'jarkai']], ['mando', ['darksaber', ...Object.keys(NAMED_LOOKS).filter(k => ['hunter', 'champion', 'warden'].includes(NAMED_LOOKS[k].kit))]]]){
   const run = forms.filter(f => !ONLY || ONLY.includes(f));
   if (!run.length) continue;

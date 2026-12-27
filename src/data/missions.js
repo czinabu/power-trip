@@ -1147,14 +1147,14 @@ export const MISSIONS = {
         say: 'The children Vexis took from the academy are running for the gate. Stay with them, and keep everything off them until the last one is through.',
         task: 'Guard the children out to the gate',
         twist: { kind: 'vael', path: [[2, -18], [2, -8], [1.5, 0], [1.5, 7]], who: 'MASTER VAEL',
-                 line: all('He follows the children out. Stay with him.') },
+                 line: all('He has a blade again, and the children\'s backs. Stay close.') },
         at: [0, -6], r: 7, time: 45, awayRate: 0.35, squadRate: 0.55,
         evacuees: { kind: 'youngling', count: 14, spacing: 1.5, speed: 2.6, ramp: false, verb: 'OUT', name: { jedi: 'CHILDREN', mando: 'CHILDREN' },
                     path: [[0, -22], [0, -12], [0, -2], [0, 8]] },
         overrun: 'CLEAR THE FLOOR', unguarded: 'FLOOR UNGUARDED', doneLine: 'THE CHILDREN ARE OUT', doneSub: 'Kast\'s troopers have them at the gate.',
-        pulses: [ { grunt: 2, blaster: 2 }, { grunt: 2, lancer: 1, grenadier: 1 }, { grunt: 2, officer: 1, flyer: 1 }, { grunt: 2, phalanx: 1, sniper: 1 } ],
+        pulses: [ { grunt: 2, blaster: 3 }, { grunt: 3, blaster: 1, lancer: 1, grenadier: 1 }, { grunt: 2, blaster: 2, officer: 1, flyer: 1 }, { grunt: 3, blaster: 1, phalanx: 1, sniper: 1 } ],   // (BALANCE: a trooper or two more in each since Vael walks out with a blade)
         // (the children run up the middle of the floor from the throne: the troops come down off the stands either side)
-        every: [8, 12], cap: 9, from: [-0.8, 0.8], lanes: [[-0.8, 0.8], [Math.PI - 0.8, Math.PI + 0.8]], aggro: 8 },
+        every: [7, 11], cap: 11, from: [-0.8, 0.8], lanes: [[-0.8, 0.8], [Math.PI - 0.8, Math.PI + 0.8]], aggro: 8 },
 
       { kind: 'duel', title: 'DEFEAT THE GRAND INQUISITOR', music: 'duel', start: [0, -4, Math.PI],
         say: 'His Grand Inquisitor. Every hunter who came for the children answered to it. It answers to you now.',
@@ -1231,8 +1231,7 @@ export const MISSIONS = {
     grant: all([]),
     squad: 2, squadCap: 2,       // VANT and BRISK: the two who refused it with you (and no more: the trooper's run tops up to its own size)
     foeLook: TURNED,
-    escort: all({ model: 'officer', name: 'GENERAL KAST', kicker: 'JEDI · WOUNDED', color: 0x4a4b50, eye: 0x5ad2ff, cloth: 0x2e2a28, hp: 360,
-                 person: { fem: true, cap: false, face: { skin: 0x8a5536, hair: 0x85817c, style: 'topknot', fem: true, scar: true } } }),   // General Rhenna Kast: her face as her cutscene figure (data/cast.js) and THE KNIGHT (data/saber-cast.js) have it
+    escort: all({ guardian: true, name: 'GENERAL KAST', kicker: 'JEDI · WOUNDED', color: 0x8a7458, eye: 0x5ad2ff, hp: 360 }),   // General Rhenna Kast: the Knight of the Jedi's Hoth chapter, as her cutscene figure has her (data/cast.js). Hurt, but her blade is lit the whole way (allies/guardian.js)
     objectives: [
       { kind: 'sabotage', title: 'CUT THE COMPANY\'S COMMS', consoleName: 'RELAY', consoleDone: 'CUT',
         doneLine: 'THE RELAYS ARE DOWN', doneSub: 'No gunship will find the General tonight.', music: 'battle',
@@ -1849,7 +1848,7 @@ Object.assign(MISSIONS, RIDE_MISSIONS);
     objectives: [
       { ...chain, say: 'Three chains, and nobody left who knows them. Stand at each anchor until it gives.',
         consoles: [ { at: [-16, -24], guards: { grunt: 2, blaster: 1, grenadier: 1 } }, ...chain.consoles ] },
-      { ...hold, time: 55, cap: 10,
+      { ...hold, time: 55, cap: 12,
         pulses: [ ...hold.pulses, { grunt: 2, lancer: 1, phalanx: 1 } ] },
       duel,
     ] };

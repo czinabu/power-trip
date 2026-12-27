@@ -233,6 +233,12 @@ first; this fills in between them. A squadmate's kind comes from who it is, wher
 The host's browser decides; a co-op guest sees the result through the squad snapshot. `npm run sim:squad` (after a build)
 plays the same fights over and over and prints how long they take and what the squad and the hero lose.
 
+**Jedi the mission walks** (Vael behind the children in `chains`, General Kast in `order66`) aren't squadmates: the mission
+says where they stand, and `src/allies/guardian.js` has them fight from there (cut the rank and file in reach, push a crowd,
+catch bolts). To make an escort one, give it `guardian: true` and an entry in `GUARDIANS` (`src/data/hero-allies.js`). A
+story guest in a mission built for the hero alone (Vael at the academy) is a squadmate marked `aide`: he fights, but gives
+no second chance, doesn't hold zones, and each ambush on an escort brings two more troopers (`game/mission.js`).
+
 ## Tactics and squad roles
 
 The data is `src/data/tactics.js`; the code is `src/enemies/tactics.js` (plus `src/enemies/grenades.js`). `ai.js` calls

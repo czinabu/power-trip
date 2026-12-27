@@ -72,6 +72,7 @@ export function animatePlayer(dt, pp, st, f, r, moving){
   // planted = settled AND holding ground (standing still or block-walking) — drives footwork
   const settled = player.atkT <= 0 && !player.flip && !player.slamming && player.judgeT <= 0;
   const planted = settled && player.grounded && (!moving || player.blockHeld);
+  stepCalm(dt);
   const POSE = footwork();
 
   const vis = player.vis, R = player.rig;
@@ -715,7 +716,7 @@ function animateArms(dt, dr, vis, R, st, planted, moving, ph, inten, gait){
     // a moving hero isn't a statue — the guard rides the stride a little (the shape still reads)
     const sway = { y: moving && !blocking ? Math.sin(ph * 2) * 0.025 * inten : Math.sin(G.gt * 1.9) * 0.01,
                    z: moving && !blocking ? Math.sin(ph) * 0.04 * inten * gait.amp : 0,
-                   off: moving && !blocking ? -Math.sin(ph) * 0.08 * inten : 0, moving: moving && !blocking,   // a free hand swings with the step
+                   off: moving && !blocking ? -Math.sin(ph) * 0.08 * inten : 0, moving: moving && !blocking, calm: (player._calm || 0) > 0.5,   // a free hand swings with the step
                    fight: !blocking && inCombat() };   // a guard can carry its free hand differently in a fight (offFight)
     // AGILITY guards: flips hug the hilt in or open the arms, the dive cocks or plunges the blade, the run carries it
     // the form's way with the free hand pumping against the stride (data/agility.js AIR_GUARDS)
@@ -897,13 +898,27 @@ function heldBlade(){
    settles the body down into the guard with the arm instead of dropping it there in one go */
 const FW_KEYS = ['crouch', 'splay', 'lead', 'lean', 'width', 'roll', 'shift', 'sit'], _fw = {};
 export function footwork(){
-  const F = formFootwork(), e = easeAmount(), s = e * e * (3 - 2 * e);
+  const F = calmFoot(formFootwork()), e = easeAmount(), s = e * e * (3 - 2 * e);
   if (s <= 0.001 && !(atEase() || relaxed())) return F;
   if (s >= 0.999) return FOOTWORK.atEase;
   const A = FOOTWORK.atEase;
   for (const k of FW_KEYS) _fw[k] = (F[k] || 0) + ((A[k] || 0) - (F[k] || 0)) * s;
   _fw.width = (F.width || 1) + ((A.width || 1) - (F.width || 1)) * s;
   return _fw;
+}
+/* OUT OF A FIGHT a form can stand another way (data/poses.js `calm`; Jar'Kai): player._calm eases there slowly once things are
+   quiet, and back at once when they aren't */
+const CALM = { in: 1.4, out: 7 }, _cf = {};
+function stepCalm(dt){
+  const on = !isGunner() && !player.holstered && isDual(G.stance) && !inCombat() && !player.blockHeld && !(player.atkT > 0);
+  player._calm = clamp((player._calm || 0) + dt * (on ? CALM.in : -CALM.out), 0, 1);
+}
+function calmFoot(F){
+  const c = player._calm || 0; if (c <= 0 || isGunner() || player.holstered || !isDual(G.stance)) return F;
+  const s = c * c * (3 - 2 * c), A = FOOTWORK.jarkaiCalm;
+  for (const k of FW_KEYS) _cf[k] = (F[k] || 0) + ((A[k] || 0) - (F[k] || 0)) * s;
+  _cf.walk = c > 0.5 ? A.walk : F.walk;
+  return _cf;
 }
 function formFootwork(){
   if (isGunner() && player.weapon === 'fists') return FOOTWORK.brawler;

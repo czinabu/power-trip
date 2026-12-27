@@ -10,6 +10,7 @@
 //     aim line marks each shot, so it can be stopped
 // An entry: { m: its model (Object3D), r: its radius, h: its height, down: seconds still on the ground (0 standing),
 //             vx, vz: how it's moving (for a hunter's lead), hit(by): what a hit does (none: it can't be hit),
+//             guard: a Jedi who catches what is shot at them (allies/guardian.js): no hunter is sent to aim at one,
 //             shove(dx, dz): how a foe pushing past moves it (none: it stands its ground) }
 export const CIV = { list: [] };
 
@@ -110,7 +111,7 @@ export function civBlast(x, z, R, by, covered){
 export function civTarget(x, z, range, out){
   let best = null, bd = range * range;
   for (const c of CIV.list){
-    if (!c.hit || !civUp(c)) continue;
+    if (!c.hit || c.guard || !civUp(c)) continue;
     const dx = c.m.position.x - x, dz = c.m.position.z - z, d2 = dx * dx + dz * dz;
     if (d2 < bd){ bd = d2; best = c; }
   }

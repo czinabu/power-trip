@@ -4,8 +4,9 @@
 //   · an old save gets one for each hero it has dressed, without touching anything, and it is up on the next visit before the
 //     game itself has started; each save file has its own;
 //   · every way into play goes past it, and a look earned mid-run is on the next loading screen;
+//   · the widest things a hero can wear are all in it, on both sides, and a picture framed the old way is taken again;
 //   · a broken picture, a wrong one, no database, or a canvas that gives back noise: the set pictures, and the game starts.
-//   npm run build && npm run smoke:portrait            (ONLY=new,old,play,bad runs some of it; SHOTS=<dir> saves the screens)
+//   npm run build && npm run smoke:portrait            (ONLY=new,old,play,wide,bad runs some of it; SHOTS=<dir> saves the screens)
 
 import { chromium } from 'playwright';
 import { mkdirSync } from 'fs';
@@ -13,20 +14,22 @@ import { fileURLToPath, pathToFileURL } from 'url';
 import path from 'path';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), url = pathToFileURL(path.join(root, 'dist/index.html')).href;
-const only = (process.env.ONLY || 'new,old,play,bad').split(','), SHOTS = process.env.SHOTS;
+const only = (process.env.ONLY || 'new,old,play,wide,bad').split(','), SHOTS = process.env.SHOTS;
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 const check = (ok, what) => { if (!ok){ console.error('FAIL: ' + what); process.exitCode = 1; } else console.log('ok: ' + what); };
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
+// (what reaches furthest out of each hero, to either side and up)
+const WIDEST = { jedi: { outerRobe: 'on', guard: 'battle', build: 'broad', hair: 'topknot' }, mando: { shoulders: 'heavy', banner: 'war', jetpack: 'falcon', build: 'heavy', helmod: 'antlers' }, trooper: { shoulders: 'commando', build: 'heavy', hgear: 'antenna', backpack: 'radio' } };
 const poll = { timeout: +process.env.WAIT || 90000, polling: 100 }, DRESSED = { jedi: { skin: 'umber' }, mando: { paint: 'stripes' }, trooper: { legion: 'grey' } };
 
-async function visit(save, before){
+async function visit(save, before, ask = ''){
   const context = await browser.newContext({ viewport: { width: 960, height: 540 } }), errors = [];
   await context.addInitScript((save) => { if (localStorage.getItem('jpt_quality')) return; localStorage.setItem('jpt_quality', 'low'); localStorage.setItem('sw_fullscreen', '0'); for (const k in save) localStorage.setItem(k, save[k]); }, save);
   if (before) await context.addInitScript(before);
   const page = await context.newPage();
   page.on('pageerror', e => errors.push(e.stack || e.message));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
-  await page.goto(url, { waitUntil: 'commit' });
+  await page.goto(url + ask, { waitUntil: 'commit' });
   return { page, errors, context };
 }
 const up = (page) => page.waitForFunction(() => window.GAME && document.body.classList.contains('booted') && document.getElementById('boot').hidden, null, poll);
@@ -98,6 +101,34 @@ const PARTS = {
     }
     check(!errors.length, 'no errors ' + errors.slice(0, 1));
   },
+  async wide(){
+    const { page, errors, context } = await visit({ sw_look: JSON.stringify(WIDEST) }, null, '?looks=all');
+    await up(page); await settled(page);
+    // each side of the picture above the blade, and its top: how solid the figure is there
+    const read = (page) => page.evaluate(() => Promise.all([...document.querySelectorAll('#boot .bt-fig > img')].map(async (im) => {
+      const c = document.createElement('canvas'), n = c.width = c.height = im.naturalWidth, x = c.getContext('2d'); x.drawImage(im, 0, 0);
+      const most = (...a) => { const d = x.getImageData(...a).data; let m = 0; for (let i = 3; i < d.length; i += 4) m = Math.max(m, d[i]); return m; };
+      return [im.parentNode.className.replace(/bt-fig| /g, ''), most(0, 0, 3, n), most(n - 3, 0, 3, n), most(0, 0, n, 3)];
+    })));
+    const whole = async (what, on = page) => { for (const [who, l, r, t] of await read(on)) check(l < 9 && r < 9 && t < 9, `${who}: nothing of ${what} is cut off (left ${l}, right ${r}, top ${t})`); };
+    await whole('the widest look');
+    if (SHOTS) for (const who of ['jedi', 'mando', 'trooper']){
+      await page.evaluate((who) => { const b = document.getElementById('boot'); b.hidden = false; b.classList.remove('out', 'full', 'wiping'); b.classList.add('again', 'solo'); b.dataset.who = who; b.style.setProperty('--p', '.95'); }, who);
+      await page.waitForTimeout(900); await page.screenshot({ path: path.join(SHOTS, 'widest-' + who + '.png') });
+    }
+    // a picture from before the frame grew
+    await page.evaluate(() => __boot.shelf.then(db => new Promise(ok => { const t = db.transaction('portraits', 'readwrite'), s = t.objectStore('portraits'), q = s.get('1:jedi');
+      q.onsuccess = () => { const { frame, ...old } = q.result; s.put(old, '1:jedi'); }; t.oncomplete = ok; })));
+    const next = await context.newPage(); next.on('pageerror', e => errors.push(e.stack || e.message)); await page.close();
+    await next.goto(url + '?looks=all', { waitUntil: 'commit' });
+    await next.waitForFunction(() => window.__boot && __boot.first, null, poll);
+    check(await next.evaluate(() => __boot.first.sigs.then(s => s.jedi === null && !!s.mando)), 'a picture framed the old way is not shown');
+    await up(next); await settled(next);
+    check((await showing(next)).jedi === 'own', '...and is taken again');
+    // the set pictures, in the same frame
+    await next.evaluate(async () => { for (const h of ['jedi', 'mando', 'trooper']) await __boot.figure(h, null); }); await whole('the set picture', next);
+    check(!errors.length, 'no errors ' + errors.slice(0, 1));
+  },
   async bad(){
     const look = { sw_look: JSON.stringify({ jedi: DRESSED.jedi }) };
     const cases = {
@@ -118,7 +149,7 @@ const PARTS = {
     const { page, errors, context } = await visit(look);
     await up(page); await settled(page);
     await page.evaluate(() => __boot.shelf.then(db => new Promise(ok => { const t = db.transaction('portraits', 'readwrite'), s = t.objectStore('portraits');
-      s.put({ sig: GAME.portrait().have.jedi, dark: new Blob(['no']), lit: new Blob(['no']) }, '1:jedi'); s.put('rubbish', '1:mando'); t.oncomplete = ok; })));
+      s.put({ sig: GAME.portrait().have.jedi, frame: __boot.frame, dark: new Blob(['no']), lit: new Blob(['no']) }, '1:jedi'); s.put('rubbish', '1:mando'); t.oncomplete = ok; })));
     const next = await context.newPage(); next.on('pageerror', e => errors.push(e.stack || e.message)); await page.close();
     await next.goto(url, { waitUntil: 'commit' }); await up(next); await settled(next);
     const s = await showing(next);

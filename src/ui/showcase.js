@@ -771,7 +771,7 @@ const shotCam = new THREE.PerspectiveCamera(22, 1, 0.05, 20), _at = new THREE.Ve
 const EASY = { armR: { sh: [0.04, 0, 0.2], el: [-0.22, 0, -0.09] }, armL: { sh: [0.04, 0, -0.2], el: [-0.22, 0, 0.09] } };   // the Jedi's arms at his sides, no saber
 let film = null;   // (the target a kept subject is drawn to, over and over)
 export const doneWith = (group) => retire(group);   // (a subject with `keep`, once nobody will ask for it again)
-export function photograph({ hero, look, subject = null, paper = null, size = 208, views, saber = false, light = null, develop = null }){
+export function photograph({ hero, look, subject = null, paper = null, size = 208, views, saber = false, develop = null }){
   const keep = { ...fig }, was = { R, hipsY, cpuSkinned, shown, rifleOn, figTop, standWarm, warmAt, bg: stage.background, turn: table.rotation.y, group: fig.group.visible, spot: spot.intensity };
   const hid = [...STAND_BITS, ...kitSets().flatMap(k => [k.room, k.pad])].filter(o => o.visible);
   const target = renderer.getRenderTarget(), rim = inkRim.value, own = heroRim.value; _sky.copy(hemi.color);
@@ -797,7 +797,6 @@ export function photograph({ hero, look, subject = null, paper = null, size = 20
       stage.updateMatrixWorld(true); holdHands(fig, 1); settleCloth(fig); updateCpuSkin();
     }
     inkRim.value = STAND_RIM; heroRim.value = 1; hemi.color.setHex(0xdfe8f2).lerp(tmpC.setHex(THEMES[hero].glow), 0.3);   // (a part shows its own colours: only a touch of the hero's light)
-    if (light) light({ key, rimL, rimR, hemi, spot, stage });   // (tools/shots/boot-art.mjs lights the loading screen's figures its own way, on a page of its own)
     const px = new Uint8Array(size * size * 4);
     for (const v of views){
       table.rotation.y = v.turn || 0;
@@ -822,7 +821,7 @@ export function photograph({ hero, look, subject = null, paper = null, size = 20
     if (!kept) rt.dispose(); else if (rt !== film){ if (film) film.dispose(); film = rt; }
     inkRim.value = rim; heroRim.value = own; hemi.color.copy(_sky);
     for (const [l, n] of lit) l.intensity = n;
-    key.position.copy(keyAt); stage.overrideMaterial = null;
+    key.position.copy(keyAt); stage.overrideMaterial = null; shotCam.clearViewOffset();
     if (subject){ stage.remove(subject.group); if (!kept) retire(subject.group); }
     else if (fig.vis !== keep.vis){
       if (fig.vis){ fig.group.remove(fig.vis); retire(fig.vis); }

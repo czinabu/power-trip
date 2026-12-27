@@ -59,7 +59,7 @@ async function take(hero){
     if (of !== file || !have) return;   // (another save file is up by now)
     if (!await boot.figure(hero, { dark, lit }) || of !== file || !have) return;
     have[hero] = sig; failed[hero] = undefined;
-    store(hero, { sig, dark, lit });
+    store(hero, { sig, frame: boot.frame, dark, lit });
   } catch(e){ console.warn('portrait:', e); }
 }
 

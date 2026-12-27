@@ -1,7 +1,6 @@
 // POWER TRIP © 2026 Caleb Zinabu. All rights reserved. See LICENSE.
-// A PORTRAIT FOR THE LOADING SCREEN: a hero in the look they wear, lit by the loading blade the way the set pictures in
-// src/assets/boot are. Those were drawn by tools/shots/boot-art.mjs and lit by boot-art.py; this is the same light, done on
-// the graphics card, so a player's own hero and a set picture sit side by side. Change one and change the other.
+// A PORTRAIT FOR THE LOADING SCREEN: a hero in the look they wear, lit by the loading blade. The set pictures in
+// src/assets/boot are taken by this too (tools/shots/boot-art.mjs): run that again after a change here or to the models.
 //
 //   dark   the figure as a black shape with a cold edge of light behind it (its outline is the picture's alpha)
 //   lit    the light the loading blade throws up on them, white on black: styles/boot.css tints it and adds it on top
@@ -11,7 +10,11 @@ import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { renderer } from '../engine/renderer.js';
 import { photograph } from './showcase.js';
 
-const DRAWN = 1400, SIZE = 840;   // px, square: as drawn, and as kept (on LOW graphics, a SMALL share of both: the smoothing keeps its reach)
+// The figure's square is the head and chest. The picture is that with room round it, in shares of the square:
+// a shoulder guard, a sleeve, a jetpack's wings, a banner on its pole all reach past it (styles/boot.css .bt-fig lays it out:
+// change one and change the other, and FRAME in index.html, so that pictures kept from before are taken again)
+const SIDE = 0.175, OVER = 0.35, WHOLE = 1 + OVER;
+const DRAWN = 1600, SIZE = 1080;   // px, square: as drawn, and as kept (on LOW graphics, a SMALL share of both: the smoothing keeps its reach)
 const SMALL = 0.65;
 const VIEW = { on: 'head', off: [0, -0.02, 0], turn: 0, high: -0.06, tall: 0.96 };
 // soft: how far the surfaces' slopes are smoothed (px) · shine: how much bare metal gleams · top: the brightest band, held back
@@ -44,7 +47,7 @@ const lightQuad = () => quad({ tBlack: val(null), tWhite: val(null), tSoft: val(
     float to(float a, float b, float x){ return smoothstep(a, b, x); }
     vec4 one(vec2 p){
       vec3 black = seen(texture2D(tBlack, p).rgb); vec4 s = texture2D(tSoft, p);
-      float alpha = solid(p, black), y = 1.0 - p.y;
+      float alpha = solid(p, black), y = (1.0 - p.y) * ${WHOLE.toFixed(3)} - ${OVER.toFixed(3)};   // (y: down the figure's square)
       vec3 n = s.rgb * 2.0 - 1.0; n /= max(length(n), 1e-4);
       float line = 1.0 - to(0.03, 0.13, max(black.r, max(black.g, black.b)));   // (the ink stays ink)
       if (!dark){
@@ -61,7 +64,7 @@ const lightQuad = () => quad({ tBlack: val(null), tWhite: val(null), tSoft: val(
       float side = max(dot(n, normalize(vec3(-0.86, 0.42, -0.12))), dot(n, normalize(vec3(0.86, 0.42, -0.12))));
       float edge = to(0.66, 0.78, side) * (1.0 - to(0.3, 0.62, n.z)) * (1.0 - 0.8 * line) * (1.0 - to(0.25, 1.0, y) * 0.6);
       // ...which draws a thin line along the top of the whole outline too, ink or not
-      vec2 over = p + vec2(0.0, 9.0 / ${DRAWN}.0);
+      vec2 over = p + vec2(0.0, ${(9 / 1400 / WHOLE).toFixed(7)});
       float crown = alpha * to(0.12, 0.75, 1.0 - (over.y > 1.0 ? 0.0 : texture2D(tSoft, over).a)) * (1.0 - 0.55 * to(0.35, 1.0, y));
       vec3 px = vec3(0.008, 0.014, 0.03) + black * vec3(0.03, 0.042, 0.07) + edge * (0.25 + 0.75 * black) * vec3(0.5, 0.72, 1.0) + crown * vec3(0.62, 0.82, 1.0);
       return vec4(clamp(px, 0.0, 1.0), alpha * (1.0 - to(0.92, 1.0, y)));
@@ -76,11 +79,13 @@ const lightQuad = () => quad({ tBlack: val(null), tWhite: val(null), tSoft: val(
    gave nothing usable back. It holds the page while it draws: ui/portrait.js picks the moment */
 export function portrait(hero, look, small = false){
   const drawnAt = small ? Math.round(DRAWN * SMALL) : DRAWN, size = small ? Math.round(SIZE * SMALL) : SIZE;
+  const reach = 1 / 1400 / WHOLE;   // (one step of the smoothing)
   const how = HOW[hero], bin = [], keep = (x) => { bin.push(x); return x; };
   const target = (n, opts) => keep(new THREE.WebGLRenderTarget(n, n, { type: THREE.UnsignedByteType, ...opts }));
   try {
     const [out] = photograph({ hero, look, views: [VIEW], develop({ stage, cam, figure, lights: { key, rimL, rimR, spot } }){
       key.intensity = 3; key.position.set(0, 0.5, 6); spot.intensity = rimL.intensity = rimR.intensity = 0;
+      cam.setViewOffset(1, 1, -SIDE, -OVER, WHOLE, WHOLE);
       const drawn = (paper) => {
         const rt = target(drawnAt, { samples: 4, colorSpace: THREE.SRGBColorSpace });
         stage.background = new THREE.Color(paper);
@@ -96,8 +101,8 @@ export function portrait(hero, look, small = false){
 
       const pass = (q, rt, set) => { for (const k in set) q.material.uniforms[k].value = set[k]; renderer.setRenderTarget(rt); q.render(renderer); return rt; };
       const soft = keep(softQuad()), light = keep(lightQuad()); bin.push(soft.material, light.material);
-      const across = pass(soft, target(drawnAt), { tBlack: black, tWhite: white, tFaces: faces, soft: how.soft, dir: new THREE.Vector2(1 / DRAWN, 0) });
-      const both = pass(soft, target(drawnAt), { tSoft: across.texture, dir: new THREE.Vector2(0, 1 / DRAWN) });
+      const across = pass(soft, target(drawnAt), { tBlack: black, tWhite: white, tFaces: faces, soft: how.soft, dir: new THREE.Vector2(reach, 0) });
+      const both = pass(soft, target(drawnAt), { tSoft: across.texture, dir: new THREE.Vector2(0, reach) });
       const end = target(size), px = new Uint8Array(size * size * 4);
       const take = (dark) => {
         pass(light, end, { tBlack: black, tWhite: white, tSoft: both.texture, dark, shine: how.shine, top: how.top, gain: how.gain });
@@ -113,7 +118,7 @@ export function portrait(hero, look, small = false){
 function usable(px, dark){
   let n = 0, all = 0;
   for (let i = 0; i < px.length; i += 4 * 97){ all++; if (dark ? px[i + 3] > 128 : px[i] + px[i + 1] + px[i + 2] > 24) n++; }
-  return n > all * (dark ? 0.15 : 0.01) && n < all * 0.95;
+  return n > all * (dark ? 0.1 : 0.005) && n < all * 0.95;
 }
 function onCanvas(px, size){
   const c = document.createElement('canvas'), row = size * 4; c.width = c.height = size;

@@ -108,7 +108,7 @@ const run = async ([hero, part]) => {
     check(v.trees.includes('you'), `${hero}: your tree is there next time`);
     check(v.plants.length >= 3, `${hero}: those who came home are waiting at the empty rings (${v.plants.map(p => p.id)})`);
     await face(-45, 136, -45, 126); await frames(3); await shot('grove-waiting');
-    for (const p of v.plants){ await face(p.x + 1.7, p.z + 0.2, p.x, p.z); if (await says('HELP PLANT IT', 10000)) await tapF(); await until((id) => GAME.zone.valleyNow().trees.includes(id), p.id, 15000); }
+    for (const p of v.plants){ await face(p.x + 1.7, p.z + 0.2, p.x, p.z); await frames(0.3); if (await says('HELP PLANT IT', 10000)) await tapF(); await until((id) => GAME.zone.valleyNow().trees.includes(id), p.id, 15000); }
     v = await now(); check(!v.plants.length && v.trees.length >= 4, `${hero}: every one of them planted (${v.trees})`); await face(-45, 138, -45, 126); await frames(4); await shot('grove-grown');
     }
     if (part === 'ridge'){

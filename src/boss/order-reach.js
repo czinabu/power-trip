@@ -44,7 +44,7 @@ export const reachState = () => R;
 
 export function reachBegin(e, men, done){
   reachDrop(); R = { e, men, done, t: 0, k: 0, still: 9, shots: 0, man: null, no: -1, hand: 0, hinted: 0, shown: -1, over: false };
-  player.firing = player.trigHeld = false; player.zoom = false; shared.ordered = D.walk; document.body.classList.add('ordered'); paint();
+  player.firing = player.trigHeld = false; player.zoom = false; shared.heldPace = D.walk; document.body.classList.add('ordered'); paint();
   hush(6, 0.25, true); sfx(70, 1.2, 'sawtooth', 0.05, 40); S.zap(playerPos()); G.shake = Math.max(G.shake, 0.4);
 }
 // a press: what it wanted
@@ -91,14 +91,14 @@ export function reachFrame(dt){
 }
 function gone(n){ sfx(240 - n * 34, 0.5, 'sine', 0.09, 60); sfx(1700, 0.06, 'square', 0.02, 500, 'ui'); hush(3, 0.25 + n * 0.12, true); }
 function no(){
-  R.no = 0; shared.ordered = 1; player.blockHeld = false; document.body.classList.add('ordered-no'); hush(0); S.boom(playerPos(), 0.6);
+  R.no = 0; shared.heldPace = 1; player.blockHeld = false; document.body.classList.add('ordered-no'); hush(0); S.boom(playerPos(), 0.6);
   G.slowmo = Math.min(G.slowmo, 0.5); G.slowmoT = Math.max(G.slowmoT, 0.35); dropComms(TAG); comms(D.end, { now: true, brisk: true, front: true, tag: TAG });
 }
 function finish(){ const f = R.done; reachDrop(); if (f) f(); }
 export function reachDrop(){
   if (!R) return; const C = mate(CAPTAIN.name); if (C && C.group) reachFor(C.group, 1, null, 0);
   if (R.no < 0) player.blockHeld = false;
-  R = null; shared.ordered = null; document.body.classList.remove('ordered', 'ordered-no'); hush(0);
+  R = null; shared.heldPace = null; document.body.classList.remove('ordered', 'ordered-no'); hush(0);
 }
 
 /* ---------- on the screen ---------- */

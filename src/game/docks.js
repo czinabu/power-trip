@@ -50,7 +50,7 @@ import { DOCKS as D, DOCKS_LEVEL } from '../data/docks.js';
 
 export const CUT = 1, WALK = 2, DOOR = 3, DONE = 4;
 const ID = 'docks', TAG = 'docks', SKIP = 1.0;
-const FRESH = () => ({ st: 0, t: 0, then: null, room: null, A: null, way: 'home', cut: null, mk: null, skipT: 0, tellT: 0, born: 0, alone: false, C: null, said: null, held: false });
+const FRESH = () => ({ st: 0, t: 0, then: null, room: null, A: null, way: 'home', cut: null, mk: null, skipT: 0, tellT: 0, born: 0, alone: false, there: 0, C: null, said: null, held: false });
 const H = FRESH();
 let W = null;   // a guest: the host's last word, { s, at }
 const _p = new THREE.Vector3(), _q = new THREE.Vector3(), smooth = (k) => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
@@ -70,12 +70,13 @@ export function docks(then){
 const over = () => G.mode === 'menu' || G.hub || H.st > CUT && shared.arenaGroup !== H.room;
 export function clearDocks(){
   W = null; if (!H.st) return;
-  if (H.mk) removeMarker(H.mk); if (H.C) H.C.drop();
+  shared.heldPace = 0; if (H.mk) removeMarker(H.mk); if (H.C) H.C.drop();
   if (H.held){ player.touch = null; freeHero(); } cutTo(); moveOnHint(null); dropComms(TAG); G.calm = false; caption(false); Object.assign(H, FRESH());
 }
 function go(st){
   if (H.mk){ removeMarker(H.mk); H.mk = null; }
   Object.assign(H, { st, t: 0, skipT: 0, tellT: 0 });
+  shared.heldPace = st === WALK ? D.walk.pace : 0;
   if (st === WALK){ caption(true); H.said = new Set(); }
   if (st === DOOR) dropComms(TAG);
   if (st === DONE){ moveOnHint(null); hold(); const f = H.then; H.then = null; if (f) f(); }
@@ -103,7 +104,7 @@ function build(){
   clearSquad(); buildArena(DOCKS_LEVEL); shared.opening.stop(); H.room = shared.arenaGroup;
   const x = D.door.x, hull = hullFace(x), z = hull - D.door.off; H.A = { x, y: groundAt(x, z, 1), z, yaw: Math.PI, hull };
   H.C = company();
-  if (player.hp > 0){ const p = playerPos(), k = led() ? 1 : 0; p.set(k * 1.6, 0, D.walk.from - k); p.y = groundAt(p.x, p.z, 1); face(0.1); }
+  if (player.hp > 0){ const p = playerPos(), k = led() ? 1 : 0; at(-k * 1.6, 0, D.walk.from + k, _q); p.copy(_q); p.y = groundAt(p.x, p.z, 1); face(H.A.yaw + Math.PI); }
 }
 // how far down the yard the freighter's side is
 const _ray = new THREE.Raycaster();
@@ -129,7 +130,7 @@ function bigDoor(){
     drop(){ scene.remove(g); g.traverse(o => { if (o.isMesh){ o.geometry.dispose(); o.material.dispose(); } }); } };
 }
 function company(){
-  const folk = [], home = H.way === 'home', door = bigDoor(), put = (who, [x, z], yaw) => { at(x, 0, z, _q); return castBody(who, _q.x, _q.z, yaw == null ? Math.atan2(-_q.x * 0.5, D.walk.from - _q.z) : H.A.yaw + yaw); };
+  const folk = [], home = H.way === 'home', door = bigDoor(), put = (who, [x, z], yaw) => { at(x, 0, z, _q); return castBody(who, _q.x, _q.z, yaw == null ? H.A.yaw + Math.atan2(-x * 0.5, D.walk.from - z) : H.A.yaw + yaw); };
   for (const q of D.walk.folk){ const say = q[answer(q.by)]; if (say == null) continue; const F = put(q.who, q.at); if (F){ unarm(F); folk.push({ F, q, say, who: q.who, x: F.g.position.x, z: F.g.position.z }); } }
   for (const [who, p] of D.walk.crew){ const F = put(who, p, 0.6 + p[0]); if (F){ unarm(F); folk.push({ F, q: { r: 0 }, say: null, who, x: F.g.position.x, z: F.g.position.z, busy: true }); } }
   const him = put(home ? D.him.home : 'SGT. VANT', D.him.at[H.way], Math.PI); if (him) unarm(him);
@@ -159,10 +160,14 @@ function walk(dt){
   if (!H.mk) H.mk = makeBeacon(x, z, H.A.y, D.color, 1.2);
   const me = playerPos(), h = nearHero(x, z).pos, d = Math.hypot(h.x - x, h.z - z); H.mk.userData.beam.visible = Math.hypot(me.x - x, me.z - z) > 7; pulseMarker(H.mk, dt, G.gt);
   if (!led() || H.alone) for (const q of H.C.folk){
-    if (!q.say || H.said.has(q) || commsBusy() || Math.hypot(me.x - q.x, me.z - q.z) > q.q.r) continue;
+    if (!q.say || H.said.has(q)) continue;
+    const far = Math.hypot(me.x - q.x, me.z - q.z); q.due = q.due ? far < D.walk.wait : far < q.q.r;   // (whoever you went past while somebody else was talking says it to your back)
+    if (!q.due || commsBusy()) continue;
     H.said.add(q); saying = { who: q.who, till: G.gt + 5 }; comms([{ who: q.who, say: q.say }], { brisk: true, tag: TAG });
   }
-  if (!follows() && (d < D.walk.reach || H.t > D.walk.by[connected() ? 1 : 0])) begin();
+  const here = d < D.walk.reach; if (here) H.there += dt;
+  const owed = H.C.folk.some(q => q.q.must && q.say && !H.said.has(q)) || commsBusy();   // (somebody is still telling you something: it waits, but not for long)
+  if (!follows() && (here && (!owed || H.there > D.walk.hear) || H.t > D.walk.by[connected() ? 1 : 0])) begin();
 }
 function begin(){ go(DOOR); if (!playInHand(ID)) go(DONE); }
 

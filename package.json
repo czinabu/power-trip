@@ -81,6 +81,7 @@
     "smoke:rook": "node tools/smoke/rook.mjs",
     "smoke:coop-rook": "node tools/smoke/coop-rook.mjs",
     "smoke:ilsa": "node tools/smoke/ilsa.mjs",
+    "smoke:brothers": "node tools/smoke/brothers.mjs",
     "smoke:coop-ilsa": "node tools/smoke/coop-ilsa.mjs",
     "smoke:training": "node tools/smoke/training.mjs",
     "smoke:duel-strafe": "node tools/smoke/duel-strafe.mjs",

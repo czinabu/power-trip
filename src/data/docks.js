@@ -7,7 +7,7 @@
 // taken. Brought home, he says it again. Buried, his helmet hangs by the door, and it is Vant's hand.
 //
 //   walk     from the gate of the yard to the door: who has something to say as you pass (at: m from the door's frame; r: how near),
-//            and which choice says what. No words for an answer: they aren't there
+//            and which choice says what. No words for an answer: they aren't there · must: the door waits for this one
 //   scenes   what happens at the door, by what became of him (game/beats.js). `ask` is F, by the names in data/handwork.js HAND_WORDS
 // The frame: the door is at -z, +x to the right of whoever faces it.
 
@@ -40,22 +40,22 @@ export const DOCKS = {
   cut: { hits: [0.5, 1.35, 2.05], third: 3.0, frames: 5 },
   hud: { title: 'START OF SHIFT', to: { home: 'WALK DOWN TO THE BIG DOOR', ended: 'WALK DOWN TO THE BIG DOOR' } },
   door: { x: 4.8, off: 2.5, wide: 4.4, high: 3.9 },   // the freighter's hold: where along its side · m from it to the scene's own middle · the door
-  walk: { from: -27, to: [0.4, 1.1], reach: 2.4, by: [150, 45],
+  walk: { from: 34, to: [0.4, 1.1], reach: 2.4, by: [150, 45], pace: 0.45, wait: 13, hear: 9,   // m out from the door it starts · where the door is reached · s before it goes on by itself, alone and in a party · how fast you go (of a run) · m past somebody they still say it from · s at the door it waits for somebody still talking
     folk: [
-      { who: KAST, at: [-7.5, 24.5], r: 7, by: 'halcyon',
-        warned: 'I came to ask if the yards had room for eleven more. Your Captain said yes before I finished.',
+      { who: KAST, at: [-4.2, 28], r: 8, by: 'halcyon',
+        warned: 'I had eleven more who needed a roof. Your Captain said yes before I finished.',
         left: 'I still look for the rest of your batch. I will go on looking. I owe you that much.' },
-      { who: VORN, at: [7.2, 19.5], r: 7, by: 'vorn', took: 'Manifest is right to the last crate. I counted it twice. I am sorry, was that loud?', left: null },
-      { who: BRISK, at: [-6.6, 14.8], r: 7, by: 'halcyon',
-        warned: 'Forty-one of them on shift today. I know every name. Go on, ask me one.',
+      { who: VORN, at: [4.4, 20.5], r: 8, by: 'vorn', took: 'Manifest is right to the last crate. I counted it twice.', left: null },
+      { who: BRISK, at: [-4.4, 14], r: 7.5, by: 'halcyon',
+        warned: 'Forty-one of them on shift today, and I know every name.',
         left: 'The purge list came in. I read it. I am all right. Go on, you will be late.' },
-      { who: CAPT, at: [5.2, 9.4], r: 6.5, by: 'marshal',
+      { who: CAPT, at: [3.6, 7.6], r: 9, by: 'marshal', must: true,
         home: 'Patch took mine out in the spring. It is so quiet, brother. I sleep like a cadet. Go on. He is on the door already.',
         ended: 'Patch took mine out in the spring. It is so quiet, brother. I keep waking up to check.' },
     ],
     crew: [[HAMMER, [-9.5, 6.5]], [HAMMER, [9.8, 13.5]]] },   // (and somebody to be busy)
-  him: { home: { model: 'clone', color: 0x9a9c98, eye: 0x5ab8ff, cloth: 0xc9a040, variant: 4 }, at: { home: [-0.55, 0.15], ended: [-1.75, 0.3] } },
-  peg: [-2.75, 2.05, -2.28],   // where his helmet hangs, if that is all there is of him
+  him: { home: { model: 'clone', color: 0x9a9c98, eye: 0x5ab8ff, cloth: 0xc9a040, variant: 4 }, at: { home: [-0.55, 0.15], ended: [-3.15, -0.35] } },
+  peg: [-2.45, 2.0, -1.62],   // where his helmet hangs, if that is all there is of him
   scenes: {
     home: {
       gap: 0.45, you: [0.75, null, 0.55, -1.87], party: [[-2.6, null, 1.9, 2.6], [2.8, null, 1.7, -2.7], [0.6, null, 3.1, Math.PI]], out: [0.75, 0.55, Math.PI],
@@ -84,13 +84,13 @@ export const DOCKS = {
       ],
     },
     ended: {
-      gap: 0.45, you: [-1.75, null, -0.55, Math.PI + 0.55], party: [[2.2, null, 1.9, -2.7], [3.0, null, 0.4, -2.2], [0.8, null, 3.1, Math.PI]], out: [0, 0.35, Math.PI],
+      gap: 0.45, you: [-1.75, null, -0.45, Math.PI + 0.54], party: [[2.2, null, 1.9, -2.7], [3.0, null, 0.4, -2.2], [0.8, null, 3.1, Math.PI]], out: [0, 0.35, Math.PI],
       shots: {
         wide: { from: [2.9, 1.3, 3.3], to: [-1.7, 1.7, -0.9], fov: 46, push: 0.07 },
-        helm: { from: [-1.25, 2.25, -1.0], to: [-2.75, 2.05, -2.28], fov: 34, push: 0.14 },
-        you: { from: [-3.1, 2.25, -1.75], to: [-1.65, 2.12, -0.3], fov: 38, push: 0.05 },
-        his: { from: [-0.75, 2.2, -0.75], to: [-1.75, 2.12, 0.35], fov: 36, push: 0.06 },
-        two: { from: [0.2, 1.95, -2.1], to: [-0.2, 1.9, 0.5], fov: 50, push: 0.05 },
+        helm: { from: [-2.4, 2.12, -0.3], to: [-2.45, 2.0, -1.62], fov: 34, push: 0.14 },
+        you: { from: [-2.95, 2.2, -1.35], to: [-1.75, 2.1, -0.45], fov: 38, push: 0.05 },
+        his: { from: [-1.75, 2.15, -1.75], to: [-3.1, 2.0, -0.35], fov: 36, push: 0.06 },
+        two: { from: [0.3, 1.95, -1.9], to: [-2.2, 1.9, -0.35], fov: 44, push: 0.05 },
         hand: { from: [-1.35, 2.5, -0.85], to: [0.1, 2.02, 0.35], fov: 40, push: 0.08 },
         front: { from: [-1.55, 2.15, -1.9], to: [-0.12, 2.02, 0.4], fov: 40, push: 0.06 },
         out: { from: [1.9, 1.5, 4.7], to: [0, 2.1, -2.4], fov: 50, push: 0.12 },

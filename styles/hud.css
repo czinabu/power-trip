@@ -526,6 +526,8 @@ body.sandbox #xpmeter,body.sandbox #xphud{display:none !important}   /* the sand
 #squadhud .sq-head{display:flex;justify-content:space-between;font:700 11px/1 var(--font-ui);letter-spacing:.04em;color:var(--ink-dim);margin-bottom:2px}
 #squadhud .sq-ord{color:var(--accent)}
 #squadhud .sq-ord kbd{font:700 9px/1 var(--font-ui);padding:1px 4px;border:1px solid currentColor;border-radius:3px;margin-left:3px}
+#squadhud .sq-bat{display:flex;gap:10px;font:700 11px/1 var(--font-ui);letter-spacing:1px;margin:1px 0 4px;white-space:nowrap}
+#squadhud .sq-ord.sq-bat kbd{margin:0 5px 0 0}
 #squadhud .sq-row{display:flex;align-items:center;gap:8px;font-size:11px;letter-spacing:.04em;color:var(--ink-soft)}
 #squadhud .sq-n{width:84px;white-space:nowrap;overflow:hidden}
 #squadhud .sq-tag{font-weight:700;color:#ffd35a;margin-right:4px}

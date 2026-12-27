@@ -25,6 +25,7 @@ import { behindCamera } from './director.js';
 import { foeTipToast } from '../game/upgrades.js';
 import { breakLine, routed } from './rout.js';
 import { wayLeaderDown } from './ways.js';
+import { batReward } from '../allies/battalion.js';
 
 /* ---------------- the ramp ---------------- */
 // 0..1-ish: how much of each trick's full chance applies right now (run depth × difficulty)
@@ -189,6 +190,7 @@ export function updateOrder(e, dt, tx, tz){
 // an officer falls: the troops near it lose their nerve for a moment
 export function officerDown(e){
   if (e.converted) return;
+  batReward();   // (the Jedi's next charge comes sooner: allies/battalion.js)
   if (e.way && wayLeaderDown(e)) return;   // (a side with its own answer to that: the Purge go wild, the Choir sing on... enemies/ways.js)
   const F = ORDERS.falter, p = e.group.position;
   const broke = breakLine(p, e);   // the rank and file run, or give up (enemies/rout.js)

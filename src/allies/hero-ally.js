@@ -137,8 +137,8 @@ export function heroCast(a, kind = 'push'){
   const P = H.S.state;
   P.castT = P.castMax = HERO_MOVES.jedi.push.cast; P.castKind = kind; P.lead = 'L';
 }
-// the form it holds follows yours (the Padawan learns the form you fight in)
-export function heroFollowForm(a, stance){
+// into another form (the Padawan picks between their own: allies/padawan-forms.js)
+export function heroTakeForm(a, stance){
   const H = a.hb;
   if (H && H.hero === 'jedi' && stance && H.S.g.stance !== stance) setStandInKit(H.S, { stance });
 }

@@ -47,7 +47,7 @@ import { SHIP_WING, shipOf } from '../data/hero-ships.js';
 import { galaxyPanel, helmPanel, galaxyPick } from './galaxy-ui.js';
 import { takeRaidJump, arriveAt } from '../game/ship-nav.js';
 import { hyperjump } from './hyperspace.js';
-import { apprenticeDef, apprenticeName, apprenticeStage, nextStageNeeds, apprenticeLearned, apprenticeLines, takeApprentice, setApprenticeHome, apprenticeMet, apprenticeSteps, apprenticeTold } from '../allies/apprentice.js';
+import { apprenticeDef, apprenticeName, apprenticeStage, nextStageNeeds, apprenticeLearned, apprenticeForms, apprenticeLines, takeApprentice, setApprenticeHome, apprenticeMet, apprenticeSteps, apprenticeTold } from '../allies/apprentice.js';
 import { apprenticeOf } from '../game/profile.js';
 import { stepsHtml } from './apprentice-ui.js';
 import { challengeable, duelOnHere, toBalcony, practiceOnArrive, duelState, honours } from '../game/duel-mode.js';
@@ -246,11 +246,12 @@ function apprenticeHead(){
   const D = apprenticeDef(), st = apprenticeOf(), name = apprenticeName();
   if (!apprenticeMet()) return esc(D.promise) + stepsHtml();
   if (!st.taken) return esc(D.blurb);
-  const stg = apprenticeStage(), nx = nextStageNeeds(), learned = apprenticeLearned();
+  const stg = apprenticeStage(), nx = nextStageNeeds(), learned = apprenticeLearned(), forms = apprenticeForms();
   const lines = apprenticeLines(name), say = lines.length ? lines[appLine % lines.length] : '';
   const grow = !nx ? 'Fully grown.' : nx.rank ? 'Ready for ' + nx.nm + ': it waits for your own rank to rise.' : Math.floor(nx.xp) + ' / ' + nx.need + ' toward ' + nx.nm + '. They grow as they fight beside you.';
   return '<b>' + esc(D.title + ' · ' + stg.nm) + '</b><br>' + esc(stg.line) + '<br>' + esc(grow) +
     (learned.length ? '<br>Learned from your run: ' + esc(learned.join(' · ')) : '') +
+    (forms.length ? '<br>Fights in ' + esc(forms.join(' · ')) + ', whichever they think suits' : '') +
     (G.hero === 'trooper' ? (st.home ? '<br>Stood down for now.' : '<br>Leads the squad when you go down, in solo play. In co-op they fight as an ordinary squadmate.')
       : st.home ? '<br>Staying here for now.' : '<br>Fights beside you in solo play, in one of your squad\'s places. In co-op they stay here.') +
     (say ? '<br><i>' + esc(name) + ': \u201c' + esc(say) + '\u201d</i>' : '');

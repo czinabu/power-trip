@@ -22,7 +22,7 @@ import { S } from '../audio/sfx.js';
 import { event } from '../audio/events.js';
 import { makeFriendTag, addFriendRing } from '../fx/friend.js';
 import { buildEnemyMesh } from '../enemies/mesh.js';
-import { buildHeroAlly, heroCast, heroFollowForm, poseHeroIdle } from './hero-ally.js';
+import { buildHeroAlly, heroCast, heroTakeForm, poseHeroIdle } from './hero-ally.js';
 import { dropStandIn } from '../player/stand-in.js';
 import { updateLegs } from '../enemies/gait.js';
 import { updateUpper } from '../enemies/upper.js';
@@ -44,6 +44,7 @@ import { payOpened } from '../game/payoff.js';
 import { upToast } from '../game/upgrades.js';
 import { net, connected } from '../net/session.js';
 import { setPadawan } from './padawan-duel.js';
+import { padawanForm, padawanForms, choosePadawanForm, resetPadawanForm, padawanFormNow } from './padawan-forms.js';
 
 const HEROES = ['jedi', 'mando', 'trooper'];
 // this level's apprentice: due (coming, not yet here), ally (the squadmate), second (the trooper's, found in the squad),
@@ -121,7 +122,7 @@ export function takeApprentice(hero = G.hero, who = null){
 // leave them at the hub (they don't come along) or bring them again
 export function setApprenticeHome(home, hero = G.hero){ const st = apprenticeOf(hero); st.home = home ? 1 : 0; saveProfile(); }
 
-// what the Padawan has picked up from your run: the powers it can use and the form it fights in (the panel lists them)
+// what the Padawan has picked up from your run: the powers it can use (the panel lists them)
 function jediPowers(stage){
   const D = APPRENTICES.jedi, n = stage.powers || 0;
   if (!n) return [];
@@ -137,11 +138,10 @@ function treePoints(){
 }
 export function apprenticeLearned(hero = G.hero){
   if (hero !== 'jedi') return [];
-  const out = jediPowers(apprenticeStage('jedi')).map(p => p.nm);
-  const f = FORMS[G.stance];
-  if (f && APPRENTICES.jedi.forms[f.tag]) out.push(f.name);
-  return out;
+  return jediPowers(apprenticeStage('jedi')).map(p => p.nm);
 }
+// the three forms the Padawan picks between (allies/padawan-forms.js)
+export const apprenticeForms = (hero = G.hero) => hero === 'jedi' ? padawanForms().map(id => FORMS[id].name) : [];
 
 // the look and numbers they fight in at this stage
 function bladeOf(hero){
@@ -153,8 +153,8 @@ function bladeOf(hero){
 function defFor(hero){
   const D = apprenticeDef(hero), stg = apprenticeStage(hero);
   // (hero: a hero-class squadmate, the hero's own model and moves at the stage's size: data/hero-allies.js. The Padawan
-  // fights in the form you hold, the foundling with the carbine)
-  if (hero === 'jedi') return { name: D.name, role: 'jedi', hero: 'jedi', stance: G.stance, blade: bladeOf(hero), heroScale: stg.look.scale, model: D.model, weapon: D.weapon, look: stg.look.look, color: D.color, eye: bladeOf(hero), cloth: D.cloth, scale: stg.look.scale, apprentice: true };
+  // fights in a form of their own choosing, the foundling with the carbine)
+  if (hero === 'jedi') return { name: D.name, role: 'jedi', hero: 'jedi', stance: padawanForm(), blade: bladeOf(hero), heroScale: stg.look.scale, model: D.model, weapon: D.weapon, look: stg.look.look, color: D.color, eye: bladeOf(hero), cloth: D.cloth, scale: stg.look.scale, apprentice: true };
   if (hero === 'mando') return { name: D.name, role: 'rifle', hero: 'mando', weapon: 'carbine', heroScale: stg.look.scale, heroLook: RIN_LOOKS[apprenticeOf(hero).stage || 0], model: D.model, color: stg.look.color, eye: D.eye, cloth: D.cloth, scale: stg.look.scale, apprentice: true };
   return null;
 }
@@ -166,7 +166,7 @@ function roleFor(hero){
     r.dmg *= 1 + pts.combat * T.combat.dmg;
     r.deflect = Math.min(0.8, r.deflect + pts.sense * T.sense.deflect);
     r.hp = Math.round(r.hp * (1 + pts.sense * T.sense.hp));
-    const f = FORMS[G.stance], F = f && D.forms[f.tag];
+    const f = FORMS[padawanForm()], F = f && D.forms[f.tag];
     if (F){
       if (F.dmg) r.dmg *= F.dmg;
       if (F.every) r.every = r.every.map(v => v * F.every);
@@ -192,7 +192,7 @@ function comes(opts){
 }
 // a level is starting (game/flow.js startLevel, after the old squad is cleared)
 export function planApprentice(opts){
-  A.ally = null; setPadawan(null); A.second = null; A.fought = false; A.saidDown = false;
+  A.ally = null; setPadawan(null); resetPadawanForm(); A.second = null; A.fought = false; A.saidDown = false;
   A.spot = null; A.spotT = 2; A.powT = 3;
   if (A.spotTag) A.spotTag.visible = false;
   setSquadRally(1); setExtraRevives(0);
@@ -333,8 +333,15 @@ function usePower(a, pw, scale){
   }
   return false;
 }
+// into the form they've picked: how they stand and cut (allies/hero-ally.js), and what it does for them
+function takeForm(a){
+  heroTakeForm(a, padawanForm());
+  const { dmg, every, deflect, reach } = roleFor('jedi');
+  Object.assign(a.role, { dmg, every, deflect, reach });
+}
 function padawan(a, dt){
-  heroFollowForm(a, G.stance);   // (a hero-class Padawan holds the form you hold: allies/hero-ally.js)
+  const P = a.hb && a.hb.S.state;
+  if (choosePadawanForm(a, dt, a.cutT > 0 || (P && (P.atkT > 0 || P.flip || a.hb.air > 0)))) takeForm(a);
   if ((A.powT -= dt) > 0) return;
   const stg = apprenticeStage('jedi'), pws = jediPowers(stg);
   if (!pws.length || a.cutT > 0 || !enemies.some(e => !e.dead)){ A.powT = 1; return; }
@@ -465,4 +472,4 @@ export function updateApprentice(dt){
   if (A.second) second(A.second, dt);
 }
 // tools and tests
-export const apprenticeNow = () => ({ ally: A.ally, second: A.second, due: A.due, fought: A.fought, fig: A.fig && A.fig.group, spot: A.spot, powers: A.used || 0 });
+export const apprenticeNow = () => ({ ally: A.ally, second: A.second, due: A.due, fought: A.fought, fig: A.fig && A.fig.group, spot: A.spot, powers: A.used || 0, forms: padawanFormNow() });

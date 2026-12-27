@@ -243,6 +243,11 @@ mode: wait, round, strike, back, clear, cover. T is the one call. Limits: `most`
 the blow that breaks its guard, and a cut from the front meets the blade. Test: `npm run smoke:padawan`. Balance:
 `node tools/duel-sim/sim.mjs bosses --padawan 2` against the same run without the flag.
 
+**The Padawan's form** (`src/allies/padawan-forms.js`, numbers in `src/data/padawan-forms.js`): Tavi knows three, the ones in
+the hero's slots with Shii-Cho, Makashi and Soresu filling any empty one, and picks by the fight: a crowd, one blade, guns,
+something big, being badly hurt, plus a little plain liking. Never by the form in the hero's hand. At most one change in `hold`
+seconds and never mid-cut. Test: `npm run smoke:padawan`.
+
 **Jedi the mission walks** (Vael behind the children in `chains`, General Kast in `order66`) aren't squadmates: the mission
 says where they stand, and `src/allies/guardian.js` has them fight from there (cut the rank and file in reach, push a crowd,
 catch bolts). To make an escort one, give it `guardian: true` and an entry in `GUARDIANS` (`src/data/hero-allies.js`). A

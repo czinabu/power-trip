@@ -26,6 +26,7 @@ import { hooks } from '../../net/run.js';
 import { tutEvent } from '../../game/tutor-bus.js';
 import { growPower } from '../../data/force-level.js';
 import { PALMS } from '../../data/palms.js';
+import { haulFoe, haulDown } from '../../enemies/haul.js';
 import { landKick } from './combat.js';
 
 const POSTURE = { palm: 20, burst: 40, spin: 30, stomp: 25 };   // how hard each blow cracks a duellist's guard (the front kick is DUEL.posture.kick)
@@ -131,37 +132,24 @@ function startTakedown(e){
   player.palm = { B: { kind: low ? 'takedownLow' : 'takedown', contact: low ? K.floorContact : K.contact, dur, takedown: true }, hand: 'both', side: 1, landed: false, td: e, dir };
   player.vel.copy(dir).multiplyScalar(Math.max(0, d - bodyRadius(e) - (low ? 0.2 : 0.7)) * 9); player.vel.y = 0;   // close the last step
   e.stunT = Math.max(e.stunT || 0, dur);   // held where it is until the Force arrives
-  if (e.state === 'stagger') e.st = Math.max(e.st, dur);
+  if (!low) e.st = Math.max(e.st, dur);
+  if (e.net && !low && hooks.hold) hooks.hold(e, dur, dur * K.contact);   // co-op: the host keeps its foe reeling, and hauls it up on its own screen
   sfx(120, 0.2, 'sawtooth', 0.05, 340);   // the Force closing round it
 }
-// the reeling foe comes up off its feet as the hands haul (e.flipY: enemies/ai.js stands it that far over the ground),
-// hangs there, and is let down fast if the takedown is broken off
-let hauled = null;
-function haulFoe(dt){
-  const P = player.palm, e = player.palmT > 0 && P && P.B.kind === 'takedown' && !P.landed ? P.td : null;
-  if (hauled && hauled !== e){
-    const h = hauled;
-    if (h.dead || h.state === 'knockdown'){ h.flipY = 0; h.legMode = null; hauled = null; }   // (thrown: the fall has the body now)
-    else if ((h.flipY = h.flipY - dt * 7) <= 0){ h.flipY = 0; h.legMode = null; hauled = null; }
-  }
-  if (!e || e.dead || e.state !== 'stagger') return;
-  if (hauled !== e){
-    if (hauled || e.net || e.t.heavy || e.t.fly || e.flipY || e.flyY != null || e.legMode) return;
-    hauled = e;
-  }
-  const u = clamp((player.palmMax - player.palmT) / (P.B.dur * P.B.contact), 0, 1), k = clamp((u - 0.2) / 0.38, 0, 1), d = clamp((u - 0.7) / 0.27, 0, 1);
-  e.flipY = H().takedown.lift * k * k * (3 - 2 * k) * (1 - d * d);   // (up, a beat hung there, then driven down: it meets the floor as the blow lands)
-  e.legMode = e.flipY > 0.05 ? 'air' : null;
+// the reeling foe comes up off its feet as the hands haul (enemies/haul.js)
+function haul(){
+  const P = player.palm;
+  if (player.palmT > 0 && P && P.B.kind === 'takedown' && !P.landed && P.td) haulFoe(P.td, clamp((player.palmMax - player.palmT) / (P.B.dur * P.B.contact), 0, 1));
 }
 function landTakedown(P){
   const e = P.td, K = H().takedown;
   if (!e || e.dead) return;
   const g = e.group, low = P.B.kind === 'takedownLow', dir = P.dir, col = stance().blade;
-  if (hauled === e){ g.position.y -= e.flipY; e.flipY = 0; }   // (feet on the floor as the slam lands)
+  const hauled = haulDown(e);
   const big = e.t.heavy || e.warbringer || e.champion;
   const dmg = (K.dmg + (big ? 0 : (e.maxHp || e.hp) * K.maxFrac)) * blowMul();
   damageEnemy(e, dmg, dir, 20 * forcePower(), true, false, { launch: false });
-  if (!e.dead && !e.net && !e.t.heavy && !e.t.fly){ e.state = 'knockdown'; e.st = 1.0; e.vel.set(dir.x * 2.5, low ? 0 : hauled === e ? 0 : 3.5, dir.z * 2.5); }   // slammed flat at your feet
+  if (!e.dead && !e.net && !e.t.heavy && !e.t.fly){ e.state = 'knockdown'; e.st = 1.0; e.vel.set(dir.x * 2.5, low ? 0 : hauled ? 0 : 3.5, dir.z * 2.5); }   // slammed flat at your feet
   const ip = V3(g.position.x, g.position.y + (low ? 0.4 : 1.0), g.position.z);
   spawnGroundShock(V3(g.position.x, g.position.y + 0.1, g.position.z), col, 2.6, 0.35, 0.7);
   sparks(ip, col, 12, 9, { dir: V3(0, 1, 0), cone: 1.2, life: 0.25, grav: 1, size: 0.4 });
@@ -303,7 +291,7 @@ export function updateForceStrike(dt){
   if (player.kickKind === 'spin' && player.kickT > 0 && !player.spinLanded && player.kickT < player.kickMax * 0.6){ player.spinLanded = true; landSpin(); }
   if (player.kickKind === 'sweep' && player.kickT > 0 && !player.spinLanded && player.kickT < player.kickMax * (1 - H().sweep.contact)){ player.spinLanded = true; landSweep(); }
   if (player.kickKind === 'front' && player.kickT > 0 && !player.spinLanded && player.kickT < player.kickMax * (1 - PALMS.moves.front.at)){ player.spinLanded = true; landKick(); }
-  haulFoe(dt);
+  haul();
   updateFistGlow(dt);
   if (player.wardHit){ player.wardHit.t += dt; if (player.wardHit.t >= player.wardHit.dur) player.wardHit = null; }
   if (!(player.palmT > 0)) return;

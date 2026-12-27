@@ -561,6 +561,6 @@ With the saber on the belt every blow, kick, guard and rest is keyed in `src/dat
   not only the hands. Feet stay planted on the floor until a key steps them.
 - **Hands** are placed in arm lengths from their own shoulder (`h`), with the way the elbow hangs (`e`). Keep elbows down.
 - **Rests**: `calm` out of a fight, `guard` in one, `ward` for the block, `gather` for the charged palm.
-- **A takedown** lifts a reeling enemy with the hands and drives it into the floor on the blow (`haulFoe` in `src/player/jedi/palm.js`).
+- **A takedown** lifts a reeling enemy with the hands and drives it into the floor on the blow (`src/enemies/haul.js`).
 
 Film with `HANDS=1 node tools/shots/force-film.mjs <out> niman string,burst,spin,takedown` (the unarmed moves are listed there).

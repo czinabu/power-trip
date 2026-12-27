@@ -148,12 +148,13 @@ export function buildOutpostArena(L){
   // ---- the guild's LOOKOUT scaffold: the overwatch climb (south-west) ----
   K.gantry(-16, -18, { a: adobeD, b: rust, strut: trim, beacon: pal.lamp ?? 0xffc070 }, [-1, 1]);
 
-  // ---- the town's EDGE: low adobe walls and lean-tos just past the play space, broken where the streets run out ----
+  // ---- the town's EDGE: low adobe walls and lean-tos just past the play space, broken where the streets run out,
+  // and only a kerb on the west, where you look out over the saltworks ----
   for (const side of ['n', 's', 'e', 'w']){
     const ns = side === 'n' || side === 's', s = side === 'n' || side === 'e' ? 1 : -1, d = H + 2.2;
     for (let a = -H + 2; a < H - 1; a += 6.5){
       if (Math.abs(a) < 6) continue;   // the main street runs straight out
-      const len = 3 + R() * 2, h = 1.6 + R() * 2.4, m = R() < 0.5 ? adobe : adobeD;
+      const len = 3 + R() * 2, h = (1.6 + R() * 2.4) * (side === 'w' ? 0.28 : 1), m = R() < 0.5 ? adobe : adobeD;
       at.edge.push(ns ? K.deco(new THREE.BoxGeometry(len, h, 2.2), m, a, h/2, s*d) : K.deco(new THREE.BoxGeometry(2.2, h, len), m, s*d, h/2, a));
     }
   }

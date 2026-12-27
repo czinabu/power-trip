@@ -59,6 +59,13 @@ export const CIV_LOOKS = {
     { c: { armor: 0xc9b48f, armor2: 0x5a4632, suit: 0xa89070, trim: 0x6a5238, leather: 0x4a3626, boot: 0x3a2a1e }, face: { skin: SKIN[0], hair: HAIR[4], style: 'braid', fem: true } },
     { c: { armor: 0xe6e2d8, armor2: 0x8c7656, suit: 0xb39d78, trim: 0x7a5a3a, leather: 0x3a2a1e, boot: 0x2e2218 }, face: { skin: SKIN[3], hair: HAIR[1], style: 'bald' } },
   ] },
+  // the people of a desert trade town, seen only from a way off (world/folk.js): a raker of salt, a porter under a load of it, a trader, an elder
+  townsfolk: { scale: 0.86, head: 1.08, far: true, looks: [
+    { hood: true, c: { armor: 0xd8c4a4, armor2: 0xb4503a, suit: 0x9a7a62, trim: 0x74452c, leather: 0x4a3024, boot: 0x3a2a22, cloth: 0xb4503a }, face: { skin: SKIN[4], hair: HAIR[0], style: 'buzz' } },
+    { load: true, c: { armor: 0x8a6a58, armor2: 0x5c3c30, suit: 0x74584a, trim: 0xdf9a2e, leather: 0x4a3024, boot: 0x3a2a22 }, face: { skin: SKIN[5], hair: HAIR[0], style: 'crop', beard: 'full' } },
+    { robe: true, hood: true, c: { armor: 0x2f7f80, armor2: 0xdf9a2e, suit: 0x1c5c66, trim: 0xe6d2b4, leather: 0x4a3024, boot: 0x2e2218, cloth: 0x23707a }, face: { skin: SKIN[2], hair: HAIR[1], style: 'bun', fem: true } },
+    { robe: true, c: { armor: 0xe6d8c4, armor2: 0x8a3432, suit: 0xb8a088, trim: 0x8a3432, leather: 0x4a3626, boot: 0x3a2a1e, cloth: 0xc87a4e }, face: { skin: SKIN[6], hair: GREY[0], style: 'bald', beard: 'full' } },
+  ] },
   // the boy in the freighter's locker, three years old (data/missions-finding.js): the Mandalorian's Rook, in what he had on
   rook3: { scale: 0.47, head: 1.6, child: true, looks: [
     { c: { armor: 0x9c7d58, armor2: 0x8c7656, suit: 0x7b6b52, trim: 0x6a5238, leather: 0x4a3626, boot: 0x3a2a1e }, face: { skin: 0xa86b45, hair: 0x3a2414, style: 'crop' } },
@@ -210,7 +217,13 @@ function braid(k, h){   // a padawan's, from behind the right ear down to the co
   for (let i = 0; i < 6; i++) k.add(block(0.032 - i*0.002, 0.045, 0.03, 0.45), 'hair', b['hair' + (i >> 1)], [(i % 2)*0.003, -0.02 - (i % 2)*0.042, (i % 2)*0.012], [0.1 * (i % 2 ? 1 : -1), 0, 0.08]);
 }
 
+// slabs of cut salt roped on the back, the way it is carried off every flat there is
+function saltLoad(k){
+  for (let i = 0; i < 3; i++) k.add(block(0.62 - i * 0.05, 0.24, 0.26, 0.12), 'salt', k.root, [0, 1.3 + i * 0.27, -0.36], [0.12, i * 0.05, 0]);
+  for (const s of [-1, 1]) k.add(block(0.05, 0.95, 0.31, 0.2), 'leather', k.root, [s * 0.17, 1.57, -0.36], [0.12, 0, 0], NO_INK);
+}
 function design(k, kind, L, P){
+  if (L.load) saltLoad(k);
   if (dressed('robe')) return clothed(k, kind, L, P);
   const f = !!(L.face && L.face.fem), child = !!P.child, suit = !!(L.suit || L.plate);   // (a foundling's flight suit)
   const w = (f ? 0.88 : 0.96) * (child ? 1.08 : 1);   // (a child's limbs a touch rounder for its size)
@@ -243,7 +256,7 @@ export function buildCivilian(kind, seed = 0){
   const F = L.face || {};
   const baked = bakeDesign('civ:' + kind + ':' + li, k => design(k, kind, L, P), {
     ...L.c, armor: L.plate ? beskar(L.c.armor) : cloth(L.c.armor), armor2: L.plate ? beskar(L.c.armor2) : cloth(L.c.armor2), suit: cloth(L.c.suit), cloth: cloth(L.c.cloth ?? L.c.armor),
-    glove: F.skin ?? 0xb88a6a,   // (bare hands: the sleeves' hands are the 'glove' key)
+    salt: 0xf0e6de, glove: F.skin ?? 0xb88a6a,   // (bare hands: the sleeves' hands are the 'glove' key)
     skin: F.skin, hair: F.hair, beard: F.hair, stubble: F.hair, lip: new THREE.Color(F.skin ?? 0xb88a6a).lerp(new THREE.Color(0x7a3a30), 0.35).getHex(),   // (their own skin, a little redder)
    
     socket: F.skin != null ? new THREE.Color(F.skin).multiplyScalar(0.72).getHex() : 0x6a4c3a, iris: 0x3a2a1c,
@@ -264,7 +277,7 @@ export function buildCivilian(kind, seed = 0){
 }
 
 // every look of every kind, for engine/prewarm.js to bake ahead
-export const CIV_PREWARM = Object.entries(CIV_LOOKS).flatMap(([kind, P]) => P.looks.map((_, i) => [kind, i]));
+export const CIV_PREWARM = Object.entries(CIV_LOOKS).filter(([, P]) => !P.far).flatMap(([kind, P]) => P.looks.map((_, i) => [kind, i]));
 
 /* THE COWER: arms up over the head, hunched (a line overrun, a foe shoving past, a child frozen where it hid), laid over
    whatever enemies/upper.js posed, by `c` 0 → 1 */

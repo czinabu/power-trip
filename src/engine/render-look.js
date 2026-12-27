@@ -11,8 +11,9 @@ import { INK_LINE, LIGHT, AIR } from '../data/render-look.js';
 
 /* 0 on · 1 ink lit · 2 ink dark · 3 ink far · 4-6 ink colour · 7 sheen on hard surfaces · 8-10 the sun's direction, world ·
    11 haze · 12 sun in the air · 13-15 the sun's direction, view · 16-18 the sun's colour · 19-20 one over the picture's size ·
-   21-22 the lens's half width and height at a metre · 23 the floor's shine (surfaces facing up) */
-export const LOOK = new Float32Array(24);
+   21-22 the lens's half width and height at a metre · 23 the floor's shine (surfaces facing up) ·
+   24-27 the shadows of clouds: how far they have drifted (x, z), their scale, how dark (0: none; world/folk.js) */
+export const LOOK = new Float32Array(28);
 const ink = new THREE.Color(INK_LINE.color);
 LOOK.set([1, INK_LINE.lit, INK_LINE.dark, INK_LINE.far, ink.r, ink.g, ink.b, LIGHT.sheen, 0, 1, 0, AIR.haze, AIR.sun]);
 export const LOOK_U = { value: LOOK };
@@ -21,13 +22,15 @@ const f = v => v.toFixed(4);
 export const LOOK_PARS = `
 #ifndef LOOK_PARS
 #define LOOK_PARS
-uniform float uLook[24];
+uniform float uLook[28];
 #endif`;
 /* how much of a light a surface gets, by the dot of the two: a drawn edge, soft over a few degrees, with the form still
    turning on the lit side of it. was: the flat bands it takes the place of */
 export const LOOK_BAND = `${LOOK_PARS}
 #ifndef LOOK_BAND
 #define LOOK_BAND
+float lookHash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float lookNoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(lookHash(i), lookHash(i + vec2(1.0, 0.0)), f.x), mix(lookHash(i + vec2(0.0, 1.0)), lookHash(i + 1.0), f.x), f.y); }
 float lookBand(float d, float was){
   if (uLook[0] < 0.5) return was;
   return ${f(LIGHT.floor)} + ${f(1 - LIGHT.floor)} * (0.62 * smoothstep(${f(0.06 - LIGHT.soft)}, ${f(0.06 + LIGHT.soft)}, d) + 0.38 * smoothstep(0.0, 1.0, d));
@@ -73,6 +76,11 @@ C.fog_fragment = C.fog_fragment.replace('gl_FragColor.rgb = mix( gl_FragColor.rg
    player/model/styles.js) gets light along its edge; everything else a glint and the sky at a slant */
 C.lights_fragment_end += `
 #if defined( TOON ) && NUM_DIR_LIGHTS > 0
+  if (uLook[27] > 0.0){   // a cloud over the sun: found by going up the sun's own ray, so one shadow lies across the ground, a wall and whoever stands there
+    vec3 lkW = cameraPosition - (vec4(vViewPosition, 0.0) * viewMatrix).xyz;
+    vec2 lkC = (lkW.xz - lkW.y * vec2(uLook[8], uLook[10]) / max(uLook[9], 0.2) + vec2(uLook[24], uLook[25])) * uLook[26];
+    reflectedLight.directDiffuse *= 1.0 - uLook[27] * smoothstep(0.55, 0.66, lookNoise(lkC) * 0.72 + lookNoise(lkC * 3.1 + 7.0) * 0.28);
+  }
   #ifdef LOOK_CAST
     #define LOOK_FILL ${f(LIGHT.cast)}
   #else

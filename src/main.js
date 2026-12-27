@@ -186,6 +186,8 @@ import { updateHomecoming, homeApi } from './game/homecoming.js';
 import { updateDawn, dawnApi } from './game/dawn.js';
 import { updateDocks, docksApi } from './game/docks.js';
 import { updateSteps, stepsState } from './game/steps.js';
+import { updateAura, auraState, clearAura, dread, awed } from './game/aura.js';
+import { AURA } from './data/aura.js';
 import { updateInHand, handApi } from './game/in-hand.js';
 import { friendState } from './game/friend-opens.js';
 import { updateReturnRoom, returnState } from './game/returns.js';
@@ -296,6 +298,7 @@ function tick(ts){
       updateApprentice(dt);   // the Padawan's powers, the foundling's eye, the trooper's second; and in the hub, at their post (allies/apprentice.js)
     }
     if (G.coopGuest) updatePuppets(wdt); else updateEnemies(wdt);   // co-op guest: the host's foes, followed rather than thought for (net/foes.js)
+    updateAura(dt, rawDt);   // the last one standing, and the ones who back away (game/aura.js)
     updateBolts(wdt);
     updateGrenades(wdt);
     updateOrbs(dt);
@@ -402,7 +405,7 @@ window.GAME = { restyle: refreshWorn, portrait: portraitNow, loadInto, run: RUN_
   hitMarker, spawnBlasterBolt, mandoWeapon, updateBolts, updateHud,
   hazardZones, updateHazardZones, hazardContains, setOverlayState, nav: { NAV, buildNav, updateNav, navSteer, navDist },
   duel: { DUEL, PERFECT, DUEL_PROFILES, MANDO_MELEE, LOCK, startLock, endLock, duelDefend, eliteRamp, foeBlade, bossBlade, contactPoint, bladeSegment, lockPush },
-  scars: { scarBody, severLimbs, applyCuts },
+  scars: { scarBody, severLimbs, applyCuts }, aura: { AURA, state: auraState, clear: clearAura, dread, awed },
   tactics: { RAMP, TROOP_MELEE, TROOP_FIRE, PINCER, ORDERS, GRENADE, LUNGE, tacticsRamp, grenades, pushGrenades, throwGrenade },
   squad: { allies, squadWanted, spawnSquad, addSquadmate, dismissSquadmate, squadOrder, hurtAlly, giveOrder, squadOrderName, squadFormation, grenadeLeft, wheelOpen, downed, duelRingOn, squadStance, setSquadStance, engageCode, orderLabel, aimed, bestFor, onPost, heroAllyDef, heroCanGoDown },
   aim: { heroAim, aimFrom, crosshairPoint, inAim, bossInAim, lastAim },

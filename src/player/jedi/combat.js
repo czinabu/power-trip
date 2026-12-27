@@ -16,7 +16,7 @@ import { shared, G, enemies, barrels, keys, player, isGunner } from '../../state
 import { fwd, rightV, playerPos, stance, heldGrip } from '../helpers.js';
 import { damageEnemy, flinchEnemy, nearestEnemyInCone, staggerEnemy, interruptEnemy } from '../../enemies/damage.js';
 import { damageBoss } from '../../boss/boss.js';
-import { shieldStops } from '../../enemies/holdfast.js';
+import { shieldHolds } from '../../enemies/holdfast.js';
 import { FOCUS, cutFocus, focusTier, focusDmgMul, addFocus, freeRiposte } from './focus.js';
 import { spawnHitSpark, spawnGroundShock } from '../../fx/vfx.js';
 import { inkSprite, sparks, clashFlash, clashSparks } from '../../fx/ink.js';
@@ -489,11 +489,12 @@ export function applySwingDamage(step, only){
           turned++; if (dres === 'block' && !blocker){ blocker = e; blockAt = at; } return false;
         }
       }
-      // a SENTINEL'S SHIELD stops a light cut from the front dead (enemies/holdfast.js): it wears the shield and bounces
-      if (!isDark && !finisher && !riposte && !back && !mom && !(sw0 && sw0.heavy) && G.stance !== 'djemso' && shieldStops(e, pp.x, pp.z)){
+      // a SENTINEL'S SHIELD can't stop a lightsaber: a light cut from the front carves through it and carries on, but the
+      // bearer stands its ground behind it, neither shoved nor interrupted (enemies/holdfast.js, enemies/shield-cuts.js)
+      if (!isDark && !finisher && !riposte && !back && !mom && !(sw0 && sw0.heavy) && G.stance !== 'djemso' && shieldHolds(e, pp.x, pp.z)){
         damageEnemy(e, dmg, f.clone(), 0, false, false, bladeOpts(sw0 && sw0.hitAt && sw0.hitAt.get(e)));
-        turned++; if (!blocker){ blocker = e; blockAt = sw0 && sw0.hitAt && sw0.hitAt.get(e) && sw0.hitAt.get(e).at; }
-        return false;
+        foesHit++;
+        return;
       }
       // VAAPAD — SHATTERPOINT: the foe whose attack you parried takes the next cut ×2, and it floors it
       const shat = !!(st.shatter && e.shatterUntil > G.gt);

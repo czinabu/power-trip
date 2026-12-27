@@ -530,7 +530,7 @@ Object.assign(window.GAME, { buildArena, findClearSpawn, edgeSpawn, mapLevels: (
   temple: LEVELS[0], foundry: LEVELS[1], plains: LEVELS[2],
   archive: { ...LEVELS[0], layout: 'archive', arena: 60 }, archiveRoute: MISSIONS.vault.level, sith: { ...LEVELS[2], layout: 'sith', arena: 64 },
   hall: TRAINING_LEVELS.jedi, forge: TRAINING_LEVELS.mando, dojo: SANDBOX_LEVELS.jedi, throne: SANDBOX_LEVELS.mando,
-  refuge: MISSIONS.refuge.level, pursuit: MISSIONS.pursuit.level, prison: byLayout('prison'), pens: MISSIONS.pens.level, jedhaNight: MISSIONS['jedha-night'].level,
+  refuge: MISSIONS.refuge.level, pursuit: MISSIONS.pursuit.level, prison: byLayout('prison'), pens: MISSIONS.pens.level, jedhaNight: MISSIONS['jedha-night'].level, sallow: MISSIONS['after-you'].level,
   hangar: byLayout('hangar'), approach: MISSIONS['strike-exegol'].level,
   outpost: { ...LEVELS[0], layout: 'outpost', arena: 60 }, covert: MISSIONS.covert.level, crashnight: MISSIONS.finding.level, saltflats: MISSIONS['finding-day'].level,   // (the Mando's story: data/campaign-mando.js)
   jungle: MISSIONS.order66.level, shipyard: { ...LEVELS[0], layout: 'shipyard', arena: 84 }, garrison: MISSIONS.killhouse.level, frigate: MISSIONS.chipfiles.level,   // (the ARC trooper's story: data/campaign-trooper.js)
@@ -649,3 +649,6 @@ Object.assign(window.GAME, { commend: { ...COMMEND, tile: friendsTile } });   //
 import * as BATTALION from './allies/battalion.js';
 import { BATTALION as BATTALION_DATA } from './data/battalion.js';
 Object.assign(window.GAME, { battalion: { ...BATTALION, D: BATTALION_DATA } });   // the Jedi's calls to the clones as a whole, for tests (tools/smoke/battalion.mjs)
+import { afterYouState } from './game/after-you.js';
+import * as AFTER_YOU from './data/after-you.js';
+Object.assign(window.GAME, { afterYou: { state: afterYouState, D: AFTER_YOU } });   // the Jedi's chapter with the clones, for tests (tools/smoke/after-you.mjs)

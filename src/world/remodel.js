@@ -48,6 +48,7 @@ import { remodelCloneCitadel } from './arenas/clone-citadel-look.js';
 import { remodelHeroShip } from './arenas/hero-ship-look.js';
 import { zoneGround } from './zones/zone-look.js';
 import { zonePlan, paintSkyline } from './zone-stream.js';
+import { remodelSallow } from './arenas/sallow.js';
 
 const paintZone = (group, at, T) => { if (T.surf){ paintSkyline(); zoneGround(zonePlan(), T.pal); } };   // (an open zone's pieces are drawn chunk by chunk: world/zone-stream.js)
 
@@ -63,6 +64,7 @@ const LOOKS = { crashnight: remodelSaltFlats, saltflats: remodelSaltFlats, outpo
   mfForge: remodelCovertHub, mfClan: remodelCovertHub, mfPit: remodelCovertHub, mfVault: remodelCovertHub, mfHangar: remodelCovertHub,
   kmDeck: remodelCloneCitadel, kmWar: remodelCloneCitadel, kmRange: remodelCloneCitadel, kmHalls: remodelCloneCitadel, kmArmory: remodelCloneCitadel,
   shJedi: remodelHeroShip, shTrooper: remodelHeroShip, shMando: remodelHeroShip,
+  sallow: remodelSallow,
   zoJedha: paintZone, zoRuins: paintZone, zoTython: paintZone };
 export const LOOK_OLD = typeof location !== 'undefined' && new URLSearchParams(location.search).get('look') === 'old';
 

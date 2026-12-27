@@ -6,6 +6,8 @@
 //    (#objlist) or the sandbox readout (#readout), out of the way of the hero and the fight. An objective's own task isn't a
 //    card at all: it is on the objectives list already (game/mission.js say). Measured each beat, so the card follows the
 //    list as it grows and shrinks, on every screen size
+//  · THE TOP LEFT, from the top: the run line (#waveinfo), the squad (#squadhud), then what comes and goes (a streak, a note) and a
+//    run's boons. Each starts where the one above it ends, so with no squad they are where they always were
 //  · ONE VOICE AT A TIME: a closing card is the chapter's last words. It waits for a line already on the strip to finish,
 //    then the strip holds its next line until the card has been read (a line that cuts in still does: game/story.js asks
 //    stageHolds; the calm's brisk exchange only waits for it to be up a moment: game/aftermath.js), and the upgrade screen waits
@@ -85,6 +87,7 @@ function setPx(el, prop, px){
 }
 export function layout(){
   const { xp, tutor, comms, above } = boxes(), H = innerHeight, W = innerWidth, gap = STAGE.gap, z = uiScale();   // (a box the HUD scales is set in its own px: screen px / z)
+  placeLeft(H, gap, z);
   placeMinimap(above, tutor.classList.contains('drill'), W, H, gap);
   // the card: under whatever the top-right column already shows (the objective keeps its place while its banner has the word: ui/hud-show.js)
   if (tutor.classList.contains('drill')){
@@ -115,6 +118,19 @@ export function layout(){
   const cap = H * (H < 520 ? S.topShort : S.top);
   setPx(comms, 'maxWidth', best.up > cap ? Math.min(W - 32, S.tight * em) : best.w);
   setPx(comms, 'bottom', Math.min(best.up, cap));
+}
+// THE LEFT COLUMN. On a narrow screen the boss's bar and the compass reach over it, and the squad goes under those too
+function placeLeft(H, gap, z){
+  const sq = $('squadhud'), wi = $('waveinfo'), q = sq && sq.getBoundingClientRect(), notes = $('uptoasts'), streak = $('streak'), boons = $('boonstrip');
+  if (!q || !q.height){ for (const el of [sq, notes, streak, boons]) if (el) setPx(el, 'top', null); setPx(boons, 'maxHeight', null); return; }
+  let top = 18 * z; const under = (b) => { if (b.height) top = Math.max(top, b.bottom + gap * 0.7); }, boss = $('bosswrap').getBoundingClientRect();
+  if (wi.textContent && (!wi.classList.contains('hv-gone') || boss.height)) under(wi.getBoundingClientRect());   // (behind a boss's bar it is only out of sight: the squad doesn't jump up and down)
+  for (const id of ['bosswrap', 'duelplate', 'compass']){ const el = $(id), b = el && el.getBoundingClientRect(); if (b && b.height && b.left < q.right + gap && getComputedStyle(el).opacity !== '0' && getComputedStyle(el).visibility !== 'hidden') under(b); }
+  setPx(sq, 'top', top / z);
+  const next = top + q.height + gap;
+  setPx(notes, 'top', Math.max(96, next / z)); setPx(streak, 'top', Math.max(96, next / z));
+  const low = Math.max(130, next / z + 34), v = $('status').getBoundingClientRect();
+  setPx(boons, 'top', low); setPx(boons, 'maxHeight', Math.min(H * 0.44, (v.height ? v.top : H * 0.8) - low * z - gap) / z);
 }
 // THE MINIMAP in a story map or a hub (ui/zone-map.js, ui/area-map.js): under the objectives list (or the sandbox
 // readout) when one is up, a gap below it, shrunk to keep above STAGE.miniLow of the screen; if that would leave it too

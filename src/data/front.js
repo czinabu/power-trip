@@ -116,6 +116,7 @@ export const FRONT_WORDS = {
              trooper: ['THEY WILL COME ALL ALONG IT', 'Be where they push. Or go out and drop who sends them.'] },
     up: (s) => s + ' IS HELD · THEY PULL BACK',
     back: (s) => s + ' TAKES THE TRENCH BACK',
+    sent: (s, n) => n ? 'ONE ATTACK FEWER ON ' + s : 'NOBODY LEFT TO SEND THEM AT ' + s,
     push: (s) => ['THEY\'RE COMING AT ' + s, 'Get there, or let the squad hold it.'],
     lost: (s) => s + ' FALLS BACK · THEY HAVE THE TRENCH',
     hud: { push: (s) => 'THEY\'RE COMING AT ' + s + ' · GET THERE, OR LET THE SQUAD HOLD IT', wait: 'TAKING IT BACK', charge: 'THE TRENCH IS HELD',
@@ -137,7 +138,13 @@ export const FRONT_WORDS = {
    a good run takes (data/medals.js) · places are as the map was laid out, like a mission's (world/spread.js moves them); lines and stretches are as it stands
    hold: a line yours defend. from: the line it begins on (0 is the one they fall back to) · pushes: how many each stretch gets · first,
    every: s to the first, and between them · both: after this many they come two at a time · stand: s a stretch lasts with nobody there ·
+   near: m from the row that counts as there · relief: with their officer down there is one attack fewer, not none, and s until the next officer ·
    after: s between the last of it and the objective ending · groups: who comes, the first push, the second… (the last one repeats) */
+// whose men a front of the Jedi's is: his own squad's look unless it says so (`look`). Kast's are the old legion's, in its blue
+export const FRONT_LOOKS = {
+  legion: { cloth: 0x2f63c4, flag: [0x2f6fd0, 0xf2f4f8, 'legion'] },
+  door: { cloth: 0x8f9296, door: true, flag: [0x3a4048, 0xf4c02c, 'legion'] },   // the Doorkeepers
+};
 export const FRONTS = {
   grassland: {
     ahead: -1,
@@ -205,6 +212,33 @@ export const FRONTS = {
       // the yard: in a wide ring, watching
       [[[-24, -80, 2.2], [-26, -86, 1.8], [-26, -92, 1.4], [-24, -98, 1]], [[-14, -77, 2.8], [-7, -76, 3], [7, -76, -3], [14, -77, -2.8]], [[24, -80, -2.2], [26, -86, -1.8], [26, -92, -1.4], [24, -98, -1]]],
     ],
+  },
+  // SALLOW REACH (the Jedi's After You: data/after-you.js), twice over the same ground, and a dozen men are all there are. First the sea wall in front
+  // of the house is theirs to hold; then they come over it with you, to the landing. (look: whose men these are, FRONT_LOOKS)
+  sallowYard: {
+    ahead: 1, par: 95, look: 'door', men: { men: [6, 6], behind: 3, charge: 8 },
+    words: { first: { jedi: ['TWELVE MEN AND A WALL', 'Be where they push. H calls all of them at once: tap WITH ME, hold HOLD THE LINE.'] },
+      up: (s) => s + ' IS HELD · THEY PULL BACK', back: (s) => s + ' TAKES THE WALL BACK', lost: (s) => s + ' FALLS BACK · THEY HAVE THE WALL',
+      hud: { charge: 'THE WALL IS HELD', lost: (s) => 'TAKE ' + s + ' BACK · CUT THE OFFICER DOWN', next: (n) => n ? 'HOLD THE SEA WALL · ' + n + (n === 1 ? ' ATTACK' : ' ATTACKS') + ' TO COME' : 'THEY\'RE PULLING BACK' } },
+    stretches: [{ name: 'THE BOAT SIDE', x: [-28, -4] }, { name: 'THE PILE SIDE', x: [4, 28] }],
+    ours: [-17, -9.8, -9.8], theirs: [-6, 10.4, 22.4], rear: 32, stops: [],
+    hold: { from: 1, pushes: 3, first: 8, every: [5, 8], both: 2, stand: 14, after: 1.6, near: 8, relief: 15,
+      groups: [{ grunt: 3, blaster: 1 }, { grunt: 3, blaster: 2 }, { grunt: 3, blaster: 2, lancer: 1 }, { grunt: 3, blaster: 2, phalanx: 1 }] },
+    need: 2,
+    back: [[{ kind: 'officer', at: [-16, -4] }, { kind: 'officer', at: [16, -4] }], [{ kind: 'officer', at: [-14.4, 12] }, { kind: 'officer', at: [14.4, 12] }]],
+    garrison: [[[[-25, -10, 0, 1], [-21.6, -10, 0, 1], [-16.6, -10, 0, 1], [-14, -10, 0, 1], [-9, -10, 0, 1], [-6.6, -10, 0, 1]],
+                [[25, -10, 0, 1], [21.6, -10, 0, 1], [16.6, -10, 0, 1], [14, -10, 0, 1], [9, -10, 0, 1], [6.6, -10, 0, 1]]]],
+  },
+  sallowLanding: {
+    ahead: 1, par: 75, look: 'door', men: { men: [6, 6], behind: 3, charge: 8 },
+    words: { first: { jedi: ['OVER THE WALL', 'A gun and a shield hold the landing. Bring them down and your men take it. Tap H, and they go in with you.'] },
+      charge: ['THE LANDING IS OPEN', 'All of them. Go with them.'], hud: { charge: 'ALL THE WAY TO THE SHIP', ahead: 'THEY ARE COMING UP BEHIND YOU' } },
+    stretches: [{ name: 'THE BOAT SIDE', x: [-28, -4] }, { name: 'THE PILE SIDE', x: [4, 28] }],
+    ours: [-9.8, 7, 14], theirs: [10.4, 22.4, 31], rear: 33, stops: [[-14.4, 11.8], [14.4, 11.4]],
+    need: 1, tries: 1, away: 14,
+    back: [[{ kind: 'gun', at: [-14.4, 11.8] }, { kind: 'shield', at: [14.4, 11.4] }], [{ kind: 'officer', at: [-20.4, 24] }, { kind: 'officer', at: [20.4, 24] }]],
+    garrison: [[[[-11, 13.4, 3.6, 1], [-13.6, 16.4, 4.4, 1], [-14.4, 20, 4.7, 1], [-13.4, 26, 5.2, 1], [-6.4, 10.4, 3.3, 1]],
+                [[11, 13.4, 2.7, 1], [13.6, 16.4, 1.9, 1], [14.4, 20, 1.6, 1], [13.4, 26, 1.1, 1], [6.4, 10.4, 3, 1]]]],
   },
   // THE RELAY SPIRE (the trooper's Last Assault): the company is pinned on the beach by three guns. Take one and it is yours, until they come for it
   relay: {

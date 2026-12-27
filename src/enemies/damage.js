@@ -20,7 +20,8 @@ import { gainXp, killBonus } from '../game/progression.js';
 import { ENGAGE } from '../data/enemies.js';
 import { DUEL } from '../data/duel.js';
 import { HOLDFAST } from '../data/duel.js';
-import { shrugs } from './holdfast.js';
+import { shieldFaces, shrugs } from './holdfast.js';
+import { gashShield, dropShield } from './shield-cuts.js';
 import { earnForce } from '../player/jedi/earn.js';
 import { digIn, showBrace, reelBrute, stormLock, armHurl, armWall } from './brace.js';
 import { FORCE_FOES } from '../data/force-foes.js';
@@ -117,6 +118,7 @@ function netBlow(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
   // (a shove counts here too, so this screen knows if the pulled foe's guard is open: duel.js netDefend)
   if (opts && opts.power && knockDir && !tick && digIn(e, opts.power) < 1 && opts.power === 'pull') e.pullOpen = G.gt + FORCE_FOES.pull.open;
   const p = e.group.position, kill = !tick && !kept && dmg > 0 && e.hp > 0 && dmg >= e.hp && !(e.netKillT > G.gt - NET_KILL_HOLD);
+  if (e.shieldUp && opts && (opts.blade || opts.gash) && dmg > 0 && !tick && shieldFaces(e, playerPos().x, playerPos().z)) gashShield(e, opts.at, opts.cut);
   let cut;
   if (opts && opts.blade && !tick && dmg > 0 && knockDir && !e.t.beast){
     const f = knockDir.clone().setY(0); if (f.lengthSq() > 1e-6) f.normalize();
@@ -192,8 +194,9 @@ export function damageEnemy(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
   }
   // TEAM STRIKE (online co-op): a blow on a foe another hero struck a moment ago lands harder (game/teamstrike.js)
   if (!tick && !byAlly && knockDir && dmg > 0 && !e.converted) dmg *= teamCheck(e, guest ? 'g' + (MERC.from ?? '') : 'me');
-  // SENTINEL frontal deflector — chip damage from the front mostly bounces; FLANK it, or break the guard with a
-  // finisher / Djem-So heavy / a RIPOSTE. The shield shatters once depleted, leaving it open & staggered.
+  // SENTINEL's riot shield — it takes most of what comes from the front; FLANK it, or break the guard with a
+  // finisher / Djem-So heavy / a RIPOSTE. The shield comes apart once depleted, leaving it open & staggered.
+  // (a lightsaber is never stopped by it: each cut goes through and leaves a gash, enemies/shield-cuts.js)
   // (a body held up as a HUMAN SHIELD takes its own side's fire on the back and flank, limp: no deflector, enemies/bolts.js)
   if (e.t.shield && !e.shieldBroken && knockDir && !tick && dmg > 0 && !(opts && opts.bodyShield)){
     const ang = e.group.rotation.y, efx = Math.sin(ang), efz = Math.cos(ang);
@@ -203,7 +206,9 @@ export function damageEnemy(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
     const dl = Math.hypot(dpx, dpz) || 1;
     if ((efx*dpx + efz*dpz)/dl > 0.3){   // attacker is in the shield's frontal arc
       const guardBreak = !!isFinisher || (!away && ((!isGunner() && G.stance === 'djemso') || !!(player.swing && (player.swing.riposte || player.swing.heavy))));
-      const light = !guardBreak && !byAlly && !!(opts && opts.blade);   // a light cut: the shield all but shrugs it off (enemies/holdfast.js)
+      const light = !guardBreak && !byAlly && !!(opts && (opts.blade || (guest && opts.gash && !knockPow)));   // a light cut: it goes through, but the shield keeps most of it off the body (data/duel.js HOLDFAST; a co-op guest's comes with no shove: jedi/combat.js)
+      const cut = !!(opts && (opts.blade || opts.gash));   // a lightsaber, in the hand or thrown
+      if (cut) gashShield(e, opts.at, opts.cut);
       e.shieldHp -= dmg * (guardBreak ? 2.4 : light ? HOLDFAST.shield.wear : 1.0);
       e.shieldAt = G.gt;   // (it sets itself behind the shield: enemies/ready.js)
       const sp = V3(e.group.position.x + efx*0.55, 1.45, e.group.position.z + efz*0.55);
@@ -211,14 +216,14 @@ export function damageEnemy(e, dmg, knockDir, knockPow, isFinisher, tick, opts){
       if (!isGunner() || player.darkT > 0 || shared.saberProj) S.saberHit(sp, 1); else S.shieldHit(sp);   // a saber on it: the clash
       if (e.shieldHp <= 0){
         e.shieldBroken = true;
-        if (e.group.userData.shield) e.group.userData.shield.visible = false;
+        dropShield(e, cut);
         floater(e.group.position, 'GUARD BROKEN', '#ffd24a');
         burst(sp, e.t.eye, 16, 9, 6); G.shake = Math.max(G.shake, 0.35);
         staggerEnemy(e, -efx, -efz);     // shattering the guard staggers it wide open
         dmg *= guardBreak ? 0.7 : 0.35;  // the breaking blow still bleeds some through
       } else {
         dmg *= guardBreak ? 0.5 : light ? HOLDFAST.shield.chip : 0.12;  // chip mostly deflects off the front
-        if (!guardBreak) floater(e.group.position, 'BLOCKED', '#8fbfe0');
+        if (cut) floater(e.group.position, 'SHIELD CUT', '#ffb060', 'minor'); else if (!guardBreak) floater(e.group.position, 'BLOCKED', '#8fbfe0');
       }
     }
   }

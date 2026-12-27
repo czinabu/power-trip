@@ -26,7 +26,7 @@ import { NAMED_LOOKS } from './named-looks.js';
 const jedi = (look, o = {}) => ({ kind: 'hero', as: 'jedi', look: { jedi: look }, saber: true, ...o });
 const mando = (look, o = {}) => ({ kind: 'hero', as: 'mando', look: { mando: look }, ...o });
 const civ = (look, o = {}) => ({ kind: 'hero', as: 'jedi', look: { jedi: look }, ...o });   // plain clothes: the robe, no hilt
-const clone = (cloth, o = {}) => ({ kind: 'foe', t: { model: 'clone', color: 0xe4e7ea, eye: 0x5ab8ff, cloth }, ...o });
+const clone = (cloth, o = {}, t = {}) => ({ kind: 'foe', t: { model: 'clone', color: 0xe4e7ea, eye: 0x5ab8ff, cloth, ...t }, ...o });
 // Harrow Squad: Katarn plate, their own teal on it, and a different place for it on each of them (data/corps.js)
 const katarn = (parts, o = {}) => ({ kind: 'hero', as: 'trooper', look: { trooper: { parts: { helmet: 'commando', torso: 'commando', legs: 'commando', arms: 'commando', kama: 'none', ...parts }, palette: { plate: 0x8f9a96, mark: 0x2f8a80, ...o.paint }, wear: 0.8, ...(o.build ? { build: o.build } : {}) } }, ...(o.scale ? { scale: o.scale } : {}) });
 
@@ -40,6 +40,13 @@ export const CAST = {
   'MASTER THREL': jedi({ parts: { hair: 'long', robe: 'outer' }, palette: { skin: 0xc58c64, hair: 0xd8d4cc, eyes: 0x4a6a4a, robe: 0x4c5648, tabard: 0x8a8f7a, tunic: 0xc9c4b0, trim: 0x6e6a50 }, build: { bulk: 0.92 } }, { stays: true }),
   'CORPORAL DUNN': clone(0x8a8d90, { variant: 2 }),
   'WOUNDED CLONE': { kind: 'foe', t: { model: 'clone', color: 0xc4c6c4, eye: 0x5ab8ff, cloth: 0x8a8d90, weapon: 'none' }, variant: 4 },
+  // the Doorkeepers (data/after-you.js): the Commander with his helmet on and with it off, and the medic who took their chips out
+  'COMMANDER SEXTON': { kind: 'foe', t: { model: 'clone', color: 0xe4e7ea, eye: 0x5ab8ff, cloth: 0x8f9296, door: true, bare: 'clone', face: { style: 'crop', hair: 0x8d8983, beard: 'full', scar: true } }, variant: 1 },
+  'HINGE': clone(0x4f7a4a, { variant: 0 }, { door: true }),
+  'WICK': clone(0xa8482e, { variant: 2 }, { door: true }),
+  'DEADBOLT': clone(0x46587c, { variant: 3, scale: 1.06 }, { door: true }),
+  'TRANSOM': clone(0x7c4f86, { variant: 0 }, { door: true }),
+  'NEEDLE': civ({ parts: { hair: 'topknot', robe: 'none' }, palette: { skin: 0x7a4a32, hair: 0x2a2220, robe: 0x4a5a58, tabard: 0xc8b48a, tunic: 0x8a4a3a, trim: 0xd9a43a }, build: { bulk: 0.9 } }),
   'GENERAL KAST': jedi({ parts: { hair: 'topknot', marks: 'scar', torso: 'armour' }, palette: { skin: 0x8a5536, hair: 0x85817c, robe: 0x4a4b50, tabard: 0x6b6c72, tunic: 0x2e2a28 } }),
   'CAPTAIN DACE': jedi({ parts: { hair: 'short', beard: 'moustache' }, palette: { skin: 0xf1c9a5, hair: 0xb89656, robe: 0x1e2a4a, tabard: 0x34466e } }),
   'THE MANDALORIAN': mando({ parts: { helmet: 'clean', cape: 'full' }, palette: { beskar: 0x8c8f94, beskar2: 0x4a4f58, cloth: 0x3a3a3a, accent: 0x1f2126 } }),

@@ -282,3 +282,4 @@ On a quiet screen (SCREEN ELEMENTS on SMART or MINIMAL, `ui/quiet.js`), a mark s
 - **The duel plate** (`ui/duel-plate.js`): one for the named foe you face, each health block one perfect strike. It hides the bars over that foe's head (`e.plated`) and hangs under a final boss's own bar.
 - **The saber lock** (`enemies/duel.js`, numbers in `data/duel.js` `lock`): one press answers each wave, on the beat the bar's two marks meet. Settings · SABER LOCK · HOLD (`G.lockMode`) needs no timing.
 - **The duel view** (`data/config.js` `camera.ja.duelTilt`): the Jedi's view tips down onto the pair, slowly and without leaving the centre, and `player/blade-dim.js` lowers your own blade's glow.
+- **The left column** (`ui/hud-stage.js` `placeLeft`): the wave line, then the squad's health bars and its calls, then streak, notes and boons, each under the last. On a narrow screen the column starts below a boss's bar.

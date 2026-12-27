@@ -34,7 +34,7 @@ export function makeBossBar(e){
 }
 // FIRST-ENCOUNTER TIPS — the first time a notable foe shows up in a run, a one-line banner teaches its counter.
 const TYPE_TIPS = {
-  phalanx: ['SENTINEL', 'Its shield eats frontal fire — FLANK it, or break the guard with a finisher / heavy / RIPOSTE.'],
+  phalanx: ['SENTINEL', 'Its shield eats frontal fire. FLANK it, carve the shield apart with a saber, or break it with a finisher / heavy / RIPOSTE.'],
   bomber:  ['SABOTEUR', 'It rushes, then DETONATES — and blows on death. Kill it at range, PUSH it off, or DASH clear.'],
   sniper:  ['MARKSMAN', 'A laser marks you as it charges a hard shot. Break line of sight, DASH as it fires, or close in.'],
   brute:   ['BRUTE', 'A wall of muscle — too heavy to stagger lightly. Parry its swing, or floor it with a heavy blow.'],

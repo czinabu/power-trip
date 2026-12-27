@@ -149,6 +149,15 @@ export const JEDI_CHAPTERS = {
               'Tarn is right. Come and sit with me, Knight.'] } },   // (and there he does: data/quiet.js)
 
   // ---------------- ACT II: THE SCATTERED MASTERS ----------------
+  // (the clones who defected: words and scenes in data/after-you.js, the two battles in data/front.js)
+  'after-you': {
+    title: 'AFTER YOU', world: 'SALLOW REACH, A FERRY LANDING ON THE MUD',
+    brief: ['The masters will have to wait a night. The transport Tarn held that ramp for has gone quiet, with sixteen of our children aboard.', 'Its last signal came from Sallow Reach, a ferry landing nobody has used in years. Find it. Go softly.'],
+    opening: { lines: [[VAEL, 'Sixteen children, Knight. I counted them up that ramp myself.'],
+                       [HERO, 'Ilsa saw which way they went.'],
+                       [VAEL, 'I know. If you see white armour down there, you do not talk. You run.']] },
+    lines: {
+      clear: ['Eight years I have crossed the street from that armour. I should like to thank him myself, one day.', say(HERO, 'He would rather you held a door for somebody, Master.')] } },
   lothal: {
     harder: 'hoth',   // left for second (Hoth picked first): its foes are dug in (game/mission.js queueGroup)
     title: 'THE PENS', world: 'TESSARIL, THE INQUISITORS\' PRISON MOON', mission: 'pens',

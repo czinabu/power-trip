@@ -31,6 +31,7 @@ your guard when you are tired. Everything below is those two things again, and t
 | Someone to lose | the temple steps (`siege`) | holds the first wave beside her; she leaves the third of a big one to you, and goes to a gate alone | `game/steps.js`, `world/pilgrim-gate.js`, `data/temple-steps.js` |
 | The names | the end of `archive`, before the choice | kneels over the open Ledger and turns two leaves of it: Pell, Joss, and Ilsa is the first one in it | `game/pages.js`, `world/ledger-book.js`, `data/pages.js` |
 | The names come back | `lothal`, `chains` | follows a tune to a cell and calls her by her name; tells a boy who says he is Fourteen who he is | `game/roll-call.js`, `audio/hum.js`, `data/roll-call.js` |
+| The clones who left | `after-you`, the first chapter of Act II | follows small footprints beside big ones to a door, and knocks; holds a wall and takes a landing with the men behind it; takes their commander's hand | `game/after-you.js`, `data/after-you.js`, `world/arenas/sallow.js` |
 | The loss in your hands | the end of `mustafar` | holds up a door that only shuts from Vael's side, until he asks for it to be let go | `game/last-ship.js`, `world/last-door.js`, `fx/haze.js`, `data/last-ship.js` |
 | The choice | the end of `chase` | stands over her with the blade lit: a press strikes, F held puts it out and leaves a hand where it was | `game/dock.js`, `ui/two-ways.js`, `data/dock.js` |
 | The fight that turns on it | the third phase of Vexis | uses the opening Ilsa's count makes, or General Kast's if she is dead | `game/friend-opens.js`, `data/friend-opens.js` |
@@ -38,6 +39,12 @@ your guard when you are tired. Everything below is those two things again, and t
 
 Vael fights beside you through `mustafar` (`data/missions-jedi.js`: the campaign's own copy of a mission, so the Missions page keeps
 the plain one).
+
+**The Doorkeepers** are clones who defected: white plate with a yellow line over the helmet (`door` in a look: `enemies/outfit.js`). HINGE and
+WICK join the Jedi as squadmates at the end of the scene at the door, and the Jedi calls them only as a whole (`allies/battalion.js`).
+The chapter has two moving fronts, one after the other (`data/front.js` `sallowYard`, `sallowLanding`).
+
+![The search, the door, the wall and the ramp](screenshots/after-you.jpg)
 
 **Who tests you has been in the mission with you.** Tarn keeps the refuge's ramp, Sera comes out of the cell you open, and Kast is
 in the trench on Hoth. In the walk after it they go and stand where the duel starts, say what the trial's card would have had them
@@ -203,6 +210,7 @@ upgrade page. The words, the lenses and the places are in `src/data/quiet.js`; `
 - `npm run smoke:rook` plays every part alone (`ONLY=night,loss,arrow,throne,home` for some of them).
 - `npm run smoke:coop-rook` plays them as two, with the host leaving in the middle of the ending as well.
 - `npm run smoke:ilsa` and `npm run smoke:coop-ilsa` are the same for the Jedi's (`ONLY=steps,pages,ship,dock,pell,joss,friend,dawn`).
+- `npm run smoke:after-you` and `npm run smoke:coop-after-you` play the chapter with the clones (`ONLY=search,wall,landing,ramp,…`).
 - `npm run smoke:brothers` and `npm run smoke:coop-brothers` are the same for the trooper's (`ONLY=night,ramp,stay,calls,loose,door,order,warned,left,home,ended`).
 - `npm run smoke:returns` and `npm run smoke:coop-returns` play every choice that comes back, both ways (`ONLY=pens-saved,road-marked,…`).
 - `npm run smoke:quiet` and `npm run smoke:coop-quiet` play the quiet scenes, alone and as two (`ONLY=tea,skip,…`, `HOST=mando`).

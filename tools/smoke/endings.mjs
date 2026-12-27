@@ -7,6 +7,8 @@
 //   stand      strike, strike-exegol: the clock runs out, the gunships clear the field, the warden with it
 //   walker     grassland: the walker marches on the pad, and the mission ends when it falls
 //   again      a retry in the middle of each starts it clean; another mission after it has nothing left over
+//   aboard     a story chapter that ends on a ship, twice in one sitting: the foes left on the ground go both times (and so does
+//              one who turns up late), so the forms and powers it hands over come up and the chapter closes
 //   dealt      the arcade deals an extraction and a contract with one starts; remixes and par times build
 // HERO=jedi|mando|trooper (all three by turns if not given), ONLY=pens,forge runs just those.
 //   npm run build && npm run smoke:endings
@@ -165,6 +167,28 @@ const caught = () => {   // standing still in the flood hurts, and a foe in it d
   let t = 0; while (player.hp > 60 && t < 1500){ T.put(24, 21); T.step(); t++; } T.tough = true;
   return { ok: player.hp <= 60, say: 'burned after ' + (t / 60).toFixed(1) + ' s' };
 };
+const aboard = () => {
+  const { G, shared, enemies, player } = GAME, M = T.M, E = GAME.endings(), q = (s) => document.querySelector(s), out = [], live = () => enemies.filter(e => !e.dead).length;
+  const tidy = () => { for (const s of ['#ceremony.open [data-leave]', '#abilitycard.open [data-next]', '#abilitycard.open [data-pick="0"]', '#meditate.open [data-fork]', '#meditate.open .go', '#meditate.open .btn', '#armory.open [data-go]', '#chapcard.open [data-go]']){ const b = q(s); if (b && b.offsetParent) return void b.click(); } };
+  const until = (fn, n) => { for (let i = 0; i < n; i++){ if (fn()) return true; T.step(); if (i % 20 === 19) tidy(); } return !!fn(); };
+  G.storyHero = null; G.actTwo = 'lothal'; G.story = {}; T.tough = true;
+  const at = GAME.chapters().findIndex(c => c.id === 'jakku');
+  for (const go of ['first', 'second']){
+    const fail = (s) => ({ ok: false, say: 'the ' + go + ' time ' + s + ' (phase ' + shared.levelPhase + ', ' + live() + ' foes)' });
+    GAME.startChapter(at); if (!until(() => M().o && !G.cardUp, 1500)) return fail('it did not start');
+    while (M().i < M().def.objectives.length - 1){ const i = M().i; GAME.skipObjective(); if (!until(() => M().i !== i && M().o, 900)) return fail('objective ' + (i + 1) + ' never ended'); }
+    G.stanceUnlocked = { niman: true }; G.formFork = null; G.forceLevel = 6; G.unlocked = {};   // (so the chapter has a form and a Force Level to hand over)
+    const o = M().o, s = M().s; T.put(o.prize.at[0] + 1, o.prize.at[1]); if (!until(() => s.phase === 'run', 300)) return fail('the prize could not be taken');
+    s.t = o.time - 9; if (!until(() => { T.put(0, 26); return E.st === 2; }, 900)) return fail('no ship');
+    if (!until(() => { T.put(0, 34.6); return E.st === 3; }, 600)) return fail('it never left');
+    const n = live(); if (!n) return fail('nobody was left on the ground');
+    until(() => E.t > 6.6, 500); if (live()) return fail('they were still there');
+    GAME.spawnEnemy('grunt', T.P().clone().set(0, 0, 0)); T.step(3); if (live()) return fail('a late one stayed');
+    if (!until(() => shared.levelPhase === 'travel', 60 * 40)) return fail('the chapter never closed');
+    if (!G.stanceUnlocked.shien) return fail('no form was handed over'); out.push(n + ' left behind');
+  }
+  return { ok: true, say: out.join(', then ') + ', and it closed both times' };
+};
 const dealt = () => {
   let id = null, kinds = {}; for (let k = 1; k < 900; k++){ const d = GAME.missionById('arcade:' + k); d.kinds.forEach(q => kinds[q] = (kinds[q] || 0) + 1); if (!id && d.kinds[0] === 'extract') id = d.id; }
   if (!id) return { ok: false, say: 'no contract opens with one' };
@@ -173,14 +197,14 @@ const dealt = () => {
   return { ok: !T2.some(x => /NONE/.test(x)), say: JSON.stringify(kinds) + ' · ' + T2.join(' · ') };
 };
 
-const heroes = process.env.HERO ? process.env.HERO.split(',') : ['jedi', 'mando', 'trooper'], names = [...Object.keys(PLAN), 'caught', 'dealt'].filter(n => !ONLY || ONLY.includes(n));
+const heroes = process.env.HERO ? process.env.HERO.split(',') : ['jedi', 'mando', 'trooper'], names = [...Object.keys(PLAN), 'caught', 'aboard', 'dealt'].filter(n => !ONLY || ONLY.includes(n));
 let k = 0;
-const work = names.flatMap(n => PLAN[n] && process.env.HERO ? heroes.map(h => [n, h]) : [[n, n === 'meltworks' ? 'mando' : n === 'pens' ? 'jedi' : heroes[k++ % heroes.length]]]);
+const work = names.flatMap(n => PLAN[n] && process.env.HERO ? heroes.map(h => [n, h]) : [[n, n === 'meltworks' ? 'mando' : n === 'pens' || n === 'aboard' ? 'jedi' : heroes[k++ % heroes.length]]]);
 const pages = {};
 async function lane(list){
   for (const [n, h] of list){
     const page = pages[h] || (pages[h] = await open(h));
-    const r = n === 'caught' ? await page.evaluate(caught) : n === 'dealt' ? await page.evaluate(dealt) : await page.evaluate(run, [n, PLAN[n]]);
+    const r = n === 'caught' ? await page.evaluate(caught) : n === 'aboard' ? await page.evaluate(aboard) : n === 'dealt' ? await page.evaluate(dealt) : await page.evaluate(run, [n, PLAN[n]]);
     console.log((r.ok ? 'ok   ' : 'FAIL ') + n + ' (' + h + '): ' + r.say); if (!r.ok) failed = true;
   }
 }

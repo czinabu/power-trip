@@ -20,7 +20,7 @@ import { net, connected } from '../net/session.js';
 import { S } from '../audio/sfx.js';
 import { onRunStart } from './flow.js';
 import { takeNews, primeNews } from './hub-news.js';
-import { nextChapter } from './saves.js';
+import { nextChapter } from './saved-runs.js';
 import { NEWS_TUNE } from '../data/hub-news.js';
 
 const key = (hub) => 'sw_hubwelcome_' + hub;

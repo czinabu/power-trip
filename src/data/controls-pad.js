@@ -13,7 +13,7 @@ export const PAD_CONTROLS = {
       ['{LS}', 'Move', 'Steers any way, at the stick\'s angle'],
       ['{mouse}', 'Look', 'Speed: Settings · STICK SENSITIVITY · with CUT AIM: MOUSE, a flick just before {lmb} aims the cut'],
       ['{space}', 'Jump', 'Again in the air to double-jump'],
-      ['HOLD {space}', 'Force Jump', 'A high leap on the Force that hangs at the top, then a slow glide down · spends Force'],
+      ['HOLD {space}', 'Force Jump', 'A high leap on the Force that hangs at the top, then a glide down · spends Force'],
       ['{shift}', 'Roll / dash', 'In a fight, a quick roll any way you push {LS}: it costs some stamina (each form spends its own share), with a moment of invulnerability, shorter each time if you roll over and over · each form dodges its own way (see its card) · again mid-roll (or in the air) to Force dash, which spends a charge (the pips on the slot) and some Force · out of a fight it just dashes, free, but a blow still lands · roll or dash just as a blow lands for a perfect dodge'],
       ['{q}', 'Run / walk', 'Switches between run (the default; forward sprints) and walk; the sprint turns wide, and in a fight it burns stamina (it gives out before your guard does), the walk is a brisk, menacing pace, fights included'],
       ['HOLD {alt}', 'Strafe', 'Keeps you facing the crosshair while you move: sidestep, backpedal and circle a foe · no sprint while strafing · it also opens the {alt} layer: hold it for the Force powers · a quick tap of {alt} on its own toggles strafe on and off (Settings · STRAFE: HOLD turns the tap off) · comes on by itself in a one on one (Settings · DUEL STRAFE)'],

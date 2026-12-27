@@ -16,7 +16,7 @@ import jediArmourUrl from './hero-armour-jedi.glb?url';
 import jediPrizesUrl from './hero-prizes-jedi.glb?url';
 import trooperPrizesUrl from './hero-prizes-trooper.glb?url';
 import { reshape, reshapeJoint } from './proportion.js';
-import { childHead, childSkin } from './child.js';
+import { childHead } from './child.js';
 import { MUSCLES, FACE_BONES, isFace, faceWeights } from './face.js';
 
 // a hero's own outfit file (tools/blender/<hero>.py or <hero>/): all he wears; hero-body.glb is the body alone
@@ -98,7 +98,6 @@ async function load(){
         W.set(key(p.getX(i), p.getY(i), p.getZ(i)), w);
       }
       if (!own) geo.computeVertexNormals();
-      if (c && joints.includes('jaw')) geo.setIndex(openLips(geo, rest[joints.indexOf('head')]));
       return { geo, W, wOf, ink };
     };
     gl.scene.updateMatrixWorld(true);
@@ -235,17 +234,6 @@ export function bodyHelpers(R, group){
   R.vis.userData.bodyHelpers = made;
 }
 export const bodyWeigh = (x, y, z) => filed(BODY.data.W, x, y, z);
-/* the face as Blender left it, its lips parted: the last of the mouth's own walls, a ragged edge just behind the lips, comes
-   off, so an opening mouth shows what is put in it (jedi.js faceJoints) and not torn skin. at: the head joint at rest */
-function openLips(geo, at){
-  const p = geo.attributes.position, c = geo.attributes.color, ix = geo.index.array, keep = [];
-  const wall = i => {   // 2: on the wall · 1: on the lip's own edge, where the paint is dark · 0: his face
-    const x = Math.abs(p.getX(i) - at.x), y = p.getY(i) - at.y, z = p.getZ(i) - at.z - (0.15 - 13.5 * x * x);   // (z: from the line the lips run along)
-    return x > 0.0335 || y < -0.006 || y > 0.028 || z < -0.05 ? 0 : z < -0.0022 ? 2 : z < 0.0012 && c.getX(i) < 0.35 ? 1 : 0;
-  };
-  for (let t = 0; t < ix.length; t += 3){ const a = wall(ix[t]), b = wall(ix[t+1]), d = wall(ix[t+2]); if (!(a && b && d && a + b + d > 3)) keep.push(ix[t], ix[t+1], ix[t+2]); }
-  return keep;
-}
 /* THE BUILD ON THE BODY (the customizer's lean / standard / broad): the body and every outfit piece cut from it are
    taken in toward their bones, vertex by vertex, by how much each bone carries the vertex: a limb round its own axis,
    the trunk toward the spine (wide across, deep front to back). The joints never move, so poses, holds and hitboxes
@@ -294,13 +282,15 @@ export function fitBody(geo, W, fit){
     W2.set(key(Math.fround(sum.x), Math.fround(sum.y), Math.fround(sum.z)), ws);   // (as the float32 attribute holds it)
   }
   if (geo.userData.ownNormals){   // (its own normals turn with the surface: by as much as the plain ones do)
+    const STILL = new THREE.Quaternion();
     const was = geo.clone(); was.computeVertexNormals();
     const own = out.attributes.normal.clone(); out.computeVertexNormals();
     const a = was.attributes.normal, b = out.attributes.normal, turn = new THREE.Quaternion();
     for (let i = 0; i < own.count; i++){
       turn.setFromUnitVectors(d.fromBufferAttribute(a, i), q.fromBufferAttribute(b, i));
+      // (a child's face keeps the calm light it was drawn with: turned with his button nose and round cheeks it came out in patches)
+      if (fit.child) turn.slerp(STILL, Math.max(0, Math.min(1, (pos.getY(i) - neck.y + 0.12) / 0.05)));
       v.fromBufferAttribute(own, i).applyQuaternion(turn);
-      if (fit.child) childSkin(d.fromBufferAttribute(pos, i).sub(neck), v);
       own.setXYZ(i, v.x, v.y, v.z);
     }
     out.setAttribute('normal', own); out.userData.ownNormals = true;

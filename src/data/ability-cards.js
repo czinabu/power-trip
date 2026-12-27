@@ -40,7 +40,7 @@ export const ABILITY_CARDS = {
   // opened by Force Pull's rank I (game/upgrades.js rankUp)
   grasp: { clip: grasp, name: 'FORCE GRASP', hud: 'HOLD C', kicker: 'FORCE PULL MASTERED', lines: ['Hold C to lock a foe in your Force Grasp. It hangs in the air and follows your aim: sweep it into other foes to bowl them over.',
                               'While you hold it, F hurls it, a tap of C yanks it onto your blade and Z drops it. A quick tap of C is still a plain Force Pull.'] },
-  fj1:  { clip: jump, lines: ['Hold SPACE in the air to leap on the Force: a high arc, then a slow glide down.',
+  fj1:  { clip: jump, lines: ['Hold SPACE in the air to leap on the Force: a high arc, then a glide down.',
                               'The take-off takes its Force up front, then a little for as long as you hold it. With nobody to fight, it all costs half.',
                               'High up, a ring marks a foe below: press LMB to dive onto it. Leap again as you land and it costs half, or nothing if the dive killed.'] },
   fj2:  { clip: jump, lines: ['Force Jump grows: a higher take-off, a cheaper hold and a cheaper glide.',

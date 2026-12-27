@@ -3,8 +3,9 @@
    the DIVE STRIKE that comes out of it. What it costs and how high it goes are data/mando.js (forceJumpPow, JUMP_COST):
    the maps' perches are built to that height, so nothing here adds more than a hand's breadth to it. */
 export const LEAP = {
-  // THE TOP OF THE ARC: gravity eases to `grav` × the climb's while he moves slower than `band` m/s up or down
-  hang: { band: 2.2, grav: 0.55 },
+  // THE TOP OF THE ARC: gravity eases to `grav` × the climb's while he moves slower than `band` m/s on the way up; past the top
+  // the glide's own weight takes over (data/mando.js JEDI_FORCE.dropGravity)
+  hang: { band: 2.2, grav: 0.8 },
   /* THE CAMERA (Jedi rig only), × the CAMERA style's `leap` (data/camera-style.js). Climbing, the lens is left low behind
      him and he climbs up the picture; over the top it draws back, rises and tips down, so what he can come down on shows.
      back m further off · up m the lens and its aim point ride higher (− lower) · tilt rad the view tips down (− up) ·

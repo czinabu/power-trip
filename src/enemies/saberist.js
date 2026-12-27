@@ -348,8 +348,8 @@ function outerRobe(k, w){
 
 // the Inquisitor's rebreather: a dark plate over the mouth and jaw, red vents, straps to the ears
 function rebreather(k, h){
-  k.add(loft([{ y:-0.03, w:0.13, d:0.06, z:0.115 }, { y:0.05, w:0.18, d:0.08, z:0.11 }, { y:0.115, w:0.19, d:0.07, z:0.105 }], SOFT_LIMB), 'armor2', h);
-  for (const x of [-0.035, 0, 0.035]) k.add(block(0.012, 0.05, 0.01, 0.3), 'trim', h, [x, 0.055, 0.15], [0,0,0], NO_INK);
+  k.add(loft([{ y:-0.03, w:0.13, d:0.06, z:0.115 }, { y:0.05, w:0.18, d:0.1, z:0.118 }, { y:0.115, w:0.19, d:0.1, z:0.116 }], SOFT_LIMB), 'armor2', h);
+  for (const x of [-0.035, 0, 0.035]) k.add(block(0.012, 0.05, 0.01, 0.3), 'trim', h, [x, 0.055, 0.168], [0,0,0], NO_INK);
   for (const s of [-1, 1]) k.add(block(0.01, 0.022, 0.09, 0.3), 'black', h, [0.1*s, 0.1, 0.06], [0, 0.35*s, 0], NO_INK);
 }
 
